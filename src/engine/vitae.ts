@@ -8,6 +8,7 @@ import { EVENTS, type EventDef } from './events';
 import { GRAVE, GRAVE_TITLES, MEDIUM, RUIN_TITLES, RUINS, WANTS, type Grave, type Told0 } from '../data/vitae';
 import { about, saidBy } from './forma';
 import { bestFriend } from './intima';
+import { isFreedman } from './libertusState';
 import { has, heard, nextAt, quoted, unpack } from './vitaeState';
 import { told, type Beat, type Ctx, type Pick } from './scenae';
 import { age, houseHasMasks, player, shortName, yearLabel } from './util';
@@ -38,7 +39,7 @@ function told0(s: GameState, c: Ctx): Told0 {
     ...a, k: String(c.k ?? ''), v: Number(c.v ?? 0), age: age(s, pc),
     best: b?.name ?? '', bestT: b?.t ?? '', bestSaid: b ? saidBy(b) : '', bestF: !!b?.f,
     worst: w?.name ?? '', worstT: w?.t ?? '', worstSaid: w ? saidBy(w) : '', worstF: !!w?.f,
-    masks: houseHasMasks(s), senator: !!Number(c.senator ?? 0), year: s.year, did: String(c.did ?? ''), name: String(c.name ?? ''),
+    masks: houseHasMasks(s), senator: !!Number(c.senator ?? 0), year: s.year, did: String(c.did ?? ''), name: String(c.name ?? ''), freed: isFreedman(s),
   };
 }
 const byId = (s: GameState, x: unknown): Person | undefined => { const p = unpack(x); return p ? s.people[p.pid] : undefined; };

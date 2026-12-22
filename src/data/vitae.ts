@@ -15,13 +15,15 @@ export interface Told0 {
   /** what he chose in the beat before */
   did: string;
   name: string;
+  /** born a slave: his father had no standing to stand higher than */
+  freed: boolean;
 }
 const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 const NUM: Record<number, string> = { 38: 'thirty-eight', 39: 'thirty-nine', 40: 'forty', 41: 'forty-one', 42: 'forty-two', 43: 'forty-three', 44: 'forty-four', 45: 'forty-five', 46: 'forty-six' };
 const some = (...xs: (Pick | false | '' | undefined)[]): Pick[] => xs.filter((x): x is Pick => !!x);
 
 // —— near forty ——
-export const WANTS: Record<string, string> = { honor: 'to stand higher than his father stood', house: 'to see his table full', money: 'never to be afraid of a bill', quiet: 'a wall with the sun on it, and to be let alone' };
+export const WANTS: Record<string, string> = { honor: 'to stand higher than his father stood', cap: 'to have them forget that he had ever worn the cap', house: 'to see his table full', money: 'never to be afraid of a bill', quiet: 'a wall with the sun on it, and to be let alone' };
 
 export const MEDIUM: ((t: Told0) => Beat)[] = [
   (t) => {
@@ -69,7 +71,8 @@ export const MEDIUM: ((t: Told0) => Beat)[] = [
     return {
       text: `${t.wife ? `In the evening it is too warm to go in. ${t.wife} has her sandals off.` : t.friend ? `In the evening ${t.friend} comes round, eats most of the olives, and hears about it.` : `In the evening ${t.steward} brings the lamp, and does not go.`} "You are half-way," ${asker === t.wife ? 'she' : 'he'} says. "If you are lucky. What is it that you still want? I do not mean what you ought to want. I have heard that one."\n\nNobody has asked you for years. You find that there is an answer.`,
       opts: [
-        { say: '"To stand higher than my father stood."', then: t.wife ? '"And then?" she says. You had not got as far as that. "Well," she says, "I shall need another dress"' : '"And then?" You had not got as far as that. The olives go round again', g: { stress: 1, influence: 1 }, k: 'honor' },
+        t.freed ? { say: '"To have them forget that I ever wore the cap."', then: '"They will not," you are told. "But your son will. He will be quite unbearable." You think about that, and find that it would do', g: { stress: 1, influence: 1 }, k: 'cap' }
+          : { say: '"To stand higher than my father stood."', then: t.wife ? '"And then?" she says. You had not got as far as that. "Well," she says, "I shall need another dress"' : '"And then?" You had not got as far as that. The olives go round again', g: { stress: 1, influence: 1 }, k: 'honor' },
         { say: '"This. The table full, and everybody shouting."', then: `You hear yourself say it. ${t.child ? `${t.child}, who was supposed to be asleep, says from behind the door that ${t.childF ? 'she' : 'he'} is hungry` : 'Nobody laughs. A plate is pushed across to you, as if it might be a beginning'}`, g: { stress: -4 }, k: 'house' },
         { say: '"Never to be afraid of a bill again."', then: '"You do not want much," you are told. "Only what nobody has"', g: { stress: -1 }, k: 'money' },
         { say: '"A wall with the sun on it, and to be let alone."', then: '"You would be back in a month," you are told, "to see who had come to the door." It may be true. You think about the wall for the rest of the evening', g: { stress: -4 }, k: 'quiet' },

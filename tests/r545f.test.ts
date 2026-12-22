@@ -208,8 +208,8 @@ describe('the secrets of the house', () => {
 });
 
 describe('a life has a shape', () => {
-  const t0: Told0 = { k: 'exile', v: 0, age: 40, wife: 'Livia', child: 'Gaius', childF: false, mother: 'Aurelia', friend: 'M. Bibulus', steward: 'Pallas', he: 'Marcus', best: 'A. Rupilius', bestT: 'you voted to spare him', bestSaid: 'he voted to spare me', bestF: false, worst: 'M. Silus', worstT: 'you ruined him', worstSaid: 'he ruined me', worstF: false, masks: true, senator: true, year: -60, did: '', name: 'the Dacians' };
-  const bare: Told0 = { ...t0, wife: '', child: '', mother: '', friend: '', best: '', bestT: '', worst: '', worstT: '', masks: false, senator: false };
+  const t0: Told0 = { k: 'exile', v: 0, age: 40, wife: 'Livia', child: 'Gaius', childF: false, mother: 'Aurelia', friend: 'M. Bibulus', steward: 'Pallas', he: 'Marcus', best: 'A. Rupilius', bestT: 'you voted to spare him', bestSaid: 'he voted to spare me', bestF: false, worst: 'M. Silus', worstT: 'you ruined him', worstSaid: 'he ruined me', worstF: false, masks: true, senator: true, year: -60, did: '', name: 'the Dacians', freed: false };
+  const bare: Told0 = { ...t0, wife: '', child: '', mother: '', friend: '', best: '', bestT: '', worst: '', worstT: '', masks: false, senator: false, freed: true };
   it('every beat is whole, for a man with everybody and for a man with nobody', () => {
     for (const t of [t0, bare]) for (const v of [0, 1, 2]) for (const did of ['', 'best', 'worst', 'none', 'read']) {
       for (const f of MEDIUM) cleanBeat(f({ ...t, v, did }));

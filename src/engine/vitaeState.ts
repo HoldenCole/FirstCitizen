@@ -7,6 +7,8 @@ import { about, marks, saidBy, type Mark } from './forma';
 import { steady, wifeNow } from './intima';
 import type { Ctx } from './scenae';
 import { isWard } from './childState';
+import { newToRome } from './house';
+import { isFreedman } from './libertusState';
 import { age, player, yearLabel } from './util';
 
 const now = (s: GameState): number => s.stats.monthsPlayed;
@@ -26,7 +28,7 @@ export function mediumScene(s: GameState): { eventId: string; ctx: Ctx } | undef
   if (s.flags.medium !== undefined || old < 39 || old > 45 || !s.player.inRome || player(s).exiled || s.player.soldier || isWard(s) || s.gameOver) return undefined;
   if (now(s) - (s.flags.nearAt ?? -99) < 2) return undefined;
   s.flags.medium = now(s); s.flags.nearAt = now(s);
-  return { eventId: 'vitae_medium', ctx: { n: 0, v: Math.floor(steady(s.seed, s.playerId, 'medium') * 3), ...pair(s) } };
+  return { eventId: 'vitae_medium', ctx: { n: 0, v: isFreedman(s) ? 0 : Math.floor(steady(s.seed, s.playerId, 'medium') * (newToRome(s) ? 2 : 3)), ...pair(s) } };
 }
 
 /** The numbers of a fall are taken by the system that knows them (the courts, the censors, the war); this is what it was

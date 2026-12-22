@@ -224,7 +224,7 @@ export const RES_AMICI: Res[] = [
       ['"Send her brother a letter. That is how it is done."', '"She has no brother," he says. "She does it all herself. That is what is so frightening."', 3],
       ['"You are a grown man."', '"I know that," he says. "I did not have this when I was a boy. I had a horse."', 2],
     ] },
-    { open: () => 'You meet him in the street of the lamp-makers, by the green door, with a lamp under each arm. "I have bought eleven," he says. "The shop is opposite." He has had his hair cut. He looks up at a window, and drops one of the lamps. "I had it ready," he says. "I had it by heart. She came out, and she said, are you looking for somebody? and I said, no, I am looking for a lamp."',
+    { open: () => 'You meet him in the street of the lamp-makers, by the green door, with a lamp under each arm. "I have bought eleven," he says. "The shop is opposite." He has had his hair cut. He looks up at a window, and drops one of the lamps. "I had it ready," he says. "I had it by heart. She came out, and she asked was I looking for somebody, and I said no, I was looking for a lamp."',
     ans: () => [
       ['Knock on the green door.', 'He tries to stop you. She opens it, a woman of forty with flour on her hands, and looks at the two of you, and at the lamps. "I had begun to think that you were going to open a shop," she says to him. You remember that you are wanted somewhere else.', 9],
       ['Write down for him, on a tablet, what he is to say.', 'He gives it to her, tablet and all, without a word, and runs. She has kept it. It is in your handwriting, and she has never let either of you forget it.', 7],
@@ -238,7 +238,7 @@ export const RES_AMICI: Res[] = [
       ['"There are other doors."', '"There are," he says. "I have looked at some of them. They are only doors."', 4],
       ['"I should have made you knock. I am sorry."', '"You had bought the wine," he says. "It was good wine." He has never held it against you. You hold it against yourself, now and then, in the street of the lamp-makers.', 7],
     ] : [
-      ['"What did you say to her in the end?"', '"I never did," he says. "She said, are you going to stand there? and I said no, and I went in." It seems to be all that there is to it.', 8, 'calm'],
+      ['"What did you say to her in the end?"', '"I never did," he says. "She asked me if I was going to stand there, and I said no, and I went in." It seems to be all that there is to it.', 8, 'calm'],
       ['Light one of the lamps.', 'There is a shout from the kitchen. She comes in with a spoon, and looks at it burning, and does not say anything; and then she lights the others from it, all eleven, one after another, and you eat your dinner by them.', 9],
       ['"I ought to go home."', '"Yes," he says. "It has that effect on people." You go home, and you look at your own door for some time before you knock.', 6],
     ]) }],
