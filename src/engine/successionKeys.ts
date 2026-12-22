@@ -6,7 +6,7 @@ import type { GameState, Person, PlayerState } from './types';
 
 /** His own, by flag. */
 export const HIS_FLAGS = [
-  'campLost', 'tiroGoneAt',
+  'campLost', 'tiroGoneAt', 'stageEdge',
   // the courts and the Forum
   'nearAt', 'pythiaAt', 'pythiaYear', 'juryBribes', 'delatorNamed', 'casesWon', 'acqCases', 'vis', 'deposedTribune', 'backlashHeat', 'quaestioBribes', 'falseOmens', 'skiesAt',
   // the polls: his defeats aside (repulsa_, below), what he won for one year's vote and what barred him from it

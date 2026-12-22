@@ -307,16 +307,16 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => `${openingText(NEW[K(c)], s, c)}\n\nYou are ${age(s, player(s))}. It will not go away by itself, and there are three things a man can do about that.`,
     options: [
       { label: 'Fight it.', labelFn: (_s, c) => FIGHT[K(c)].label,
-        hint: (s, c) => `−${FIGHT_COST} denarii, stress +3; ${pct(fightOdds(s))} that it is held off for four years or more; otherwise you are ${weighs(K(c))}, and everyone knows`,
+        hint: (s, c) => `−${FIGHT_COST} denarii, stress +3; ${pct(fightOdds(s))} that it is held off for four years or more; otherwise it stays, as ${weighs(K(c))}, and everyone knows`,
         blocked: (s) => (s.player.money < FIGHT_COST ? `You need ${FIGHT_COST} denarii.` : null),
         effect: (s, c) => {
           const k = K(c), paid = fx.money(s, -FIGHT_COST), st = fx.stress(s, 3);
           if (fx.roll(s, fightOdds(s))) { s.flags[`aetHeld_${k}`] = now(s); return fx.join(FIGHT[k].good, paid, st); }
           return fx.join(FIGHT[k].bad, takes(s, k), paid, st);
         } },
-      { label: 'Hide it.', hint: (_s, c) => `You are ${weighs(K(c))}. No one is told, so no one can refuse you a command for it; but each year ${pct(HIDE_OUT)} that it comes out in public (dignitas −${-HIDE_DIG}). Stress +4`,
+      { label: 'Hide it.', hint: (_s, c) => `It stays, as ${weighs(K(c))}. No one is told, so no one can refuse you a command for it; but each year ${pct(HIDE_OUT)} that it comes out in public (dignitas −${-HIDE_DIG}). Stress +4`,
         effect: (s, c) => { const k = K(c); const t = takes(s, k); s.flags[`aetHid_${k}`] = 1; return fx.join('You say nothing, and arrange your days so that no one will have to ask. It is astonishing how much of a day that takes', t, fx.stress(s, 4)); } },
-      { label: 'Say so, and live with it.', labelFn: (_s, c) => LIVE[K(c)].label, hint: (_s, c) => `You are ${weighs(K(c))}. It is known, and ${LIVE[K(c)].why}; stress −5`,
+      { label: 'Say so, and live with it.', labelFn: (_s, c) => LIVE[K(c)].label, hint: (_s, c) => `It stays, as ${weighs(K(c))}. It is known, and ${LIVE[K(c)].why}; stress −5`,
         effect: (s, c) => { const k = K(c); const t = takes(s, k); if (k === 'dim_eyes') s.flags.aetReader = 1; return fx.join(LIVE[k].gain, t, fx.stress(s, -5)); } },
     ],
   },
