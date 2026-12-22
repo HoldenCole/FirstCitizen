@@ -43,6 +43,8 @@ export interface NewGameOptions {
   look?: Look;
   /** the dials on the new-game screen (engine/rules.ts); any left out are ordinary */
   rules?: Partial<GameRules>;
+  /** what the player has been told in earlier games (engine/told.ts), kept by the page; none: nothing is held back */
+  heard?: Record<string, number>;
 }
 
 /** Full names the player cannot take in this game: those of the famous men whose lives touch his (born before he is
@@ -343,6 +345,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
     log: [],
     flags: {},
     sflags: {},
+    ...(opts.heard ? { heard: { ...opts.heard } } : {}),
     nextId: 1,
     magistrates: {},
     electedNext: {},

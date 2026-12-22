@@ -5,6 +5,7 @@ import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { DAYS_REPUBLIC, type DayScene, type Place } from '../data/dailyLife';
 import { DAYS_EMPIRE } from '../data/dailyLifeEmpire';
+import { DAYS_MORE } from '../data/dailyLifeMore';
 import { CALLING_WORDS, OFFICE_WORDS, RANK_WORDS, type Rung } from '../data/periodWords';
 import { periodOf, type Period } from '../data/periods';
 import { christianStatus } from './faithState';
@@ -12,7 +13,7 @@ import { hasAtrium } from './house';
 import { ofStanding } from './station';
 import { tellIndex, untold } from './told';
 
-export const DAYS: DayScene[] = [...DAYS_REPUBLIC, ...DAYS_EMPIRE];
+export const DAYS: DayScene[] = [...DAYS_REPUBLIC, ...DAYS_EMPIRE, ...DAYS_MORE];
 const BY_ID = new Map(DAYS.map((d) => [d.id, d]));
 const BY_PLACE = new Map<Place, DayScene[]>();
 for (const d of DAYS) BY_PLACE.set(d.place, [...(BY_PLACE.get(d.place) ?? []), d]);
@@ -37,7 +38,8 @@ export function rung<T extends { id: string; desc: string }>(s: GameState, kind:
 /** A governor before a jury court of senators and knights: no man of the street, and no freed slave, was given that to speak. */
 const OF_STANDING = new Set(['r_advocate_bench']);
 /** Mornings of a great house, whose matter is its hall, its storeroom or its slaves: not for a man in a rented room. */
-const OF_THE_HALL = new Set(['h_callers_lists', 'h_callers_levy', 'h_callers_slave', 'r_callers_votes', 'e_callers_rounds']);
+const OF_THE_HALL = new Set(['h_callers_lists', 'h_callers_levy', 'h_callers_slave', 'r_callers_votes', 'e_callers_rounds',
+  'h2_callers_refugee', 'e2_callers_dole', 'e2_callers_poet', 't2_callers_tenant', 'c2_callers_widow', 'c2_callers_deacon']);
 const suits = (s: GameState, id: string): boolean => (!OF_STANDING.has(id) || ofStanding(s)) && (!OF_THE_HALL.has(id) || hasAtrium(s));
 /** The days of this place that belong to the year and to the man, and have not been told in this life. */
 function left(s: GameState, p: Place): number[] {
@@ -54,7 +56,9 @@ export function takeDay(s: GameState, p: Place): string {
 /** A day chosen but not shown after all is untold again. */
 export function putBack(s: GameState, id: unknown): void {
   const d = dayOf(id), i = d ? daysAt(d.place).indexOf(d) : -1;
-  if (d && i >= 0) s.flags[`told_day_${d.place}`] &= ~(1 << i);
+  if (!d || i < 0) return;
+  s.flags[`told_day_${d.place}`] &= ~(1 << i);
+  if (s.heard?.[`day_${d.place}`]) s.heard[`day_${d.place}`] &= ~(1 << i);
 }
 /** Scenes that come so seldom (twice at the same work in one month) that the age's own goes first. */
 const SELDOM = new Set<Place>(['advocate', 'speech', 'trade', 'desk']);

@@ -7,6 +7,7 @@ import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { absMonth } from './courts';
 import { PRAENOMINA_M } from '../data/names';
+import { CLIENT_TRADES } from '../data/dailyLifeMore';
 import { chance, pick, randInt } from './rng';
 import { player, stat, yearLabel, yearsBetween } from './util';
 import * as fx from './effects';
@@ -32,7 +33,8 @@ export interface Acquaintance {
 }
 
 const NOMINA = ['Sextius', 'Vettius', 'Otacilius', 'Mamilius', 'Plaetorius', 'Saufeius', 'Tettius', 'Numisius', 'Afranius', 'Lartius', 'Ovinius', 'Rubrius'];
-export const TRADES = ['fuller', 'baker', 'shipwright', 'dyer', 'wine-seller', 'lamp-maker', 'tanner', 'goldsmith'];
+/** What small men do for a living in this age: eight trades, whatever the year (one throw of the dice). */
+export const tradesOf = (year: number): readonly string[] => CLIENT_TRADES.find(([to]) => year <= to)![1];
 const MAX_KNOWN = 8;
 const MEET_GAP = 14;
 
@@ -93,7 +95,7 @@ export function acquaintancesMonthly(s: GameState): void {
   s.flags[`acqN_${kind}_${s.playerId}`] = (s.flags[`acqN_${kind}_${s.playerId}`] ?? 0) + 1;
   s.flags.acqMet = now;
   s.flags.acqCases = s.flags.casesWon ?? 0;
-  s.pending.push({ eventId: `acq_meet_${kind}`, ctx: { name: freshName(s), trade: pick(s, TRADES), v: telling(s, `meet_${kind}`) } });
+  s.pending.push({ eventId: `acq_meet_${kind}`, ctx: { name: freshName(s), trade: pick(s, tradesOf(s.year)), v: telling(s, `meet_${kind}`) } });
 }
 
 type Ctx = Record<string, string | number>;

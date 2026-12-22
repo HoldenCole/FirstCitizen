@@ -2,6 +2,7 @@
 // remembers what this life has heard). A line in brackets belongs to the years given with it.
 import type { Line } from '../engine/told';
 import type { Manner } from './talk';
+import { ASKS_BY_AGE } from './dailyLifeMore';
 
 // ————— the circus —————
 /** WHO is the colour backed ("the Greens"), or the favourite. A colour is many and a favourite one: [win|wins]. */
@@ -114,6 +115,7 @@ export const ASK_WORDS: Record<AskId, Line[]> = {
   dowry: ['help with a dowry for his sister. She is thirty, and has been keeping house for five brothers, and has at last been asked', 'something toward a dowry. The young man is a good young man, and his mother can count', 'help with a dowry: he had one saved, and then there was the fire'],
   creditor: ['protection from the man he owes, who has taken to standing outside the shop every morning and saying nothing', 'help with a debt that was forty and is now two hundred, and he cannot find out how', 'a word to his landlord, who has had the door taken off its hinges as a hint'],
 };
+for (const k of Object.keys(ASK_WORDS) as AskId[]) ASK_WORDS[k].push(...ASKS_BY_AGE[k]); // what each age asks for, after the older lines
 export const TURNED_AWAY: Line[] = [
   'He goes away without looking at anyone, pulling his toga straight. Others in the atrium saw it',
   '"No, sir. Of course, sir," he says, and stands there a moment longer, in case you had not finished. Others in the atrium saw it',

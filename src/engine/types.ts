@@ -796,6 +796,8 @@ export interface GameState {
   flags: Record<string, number>;
   /** string-valued flags (ids, choices) */
   sflags: Record<string, string>;
+  /** what this player has been told in earlier games (engine/told.ts): handed over by the page at the start, never by a test or a simulation */
+  heard?: Record<string, number>;
   /** the age's crises played as stories (engine/arcs.ts) */
   arcs?: Record<string, ArcState>;
   nextId: number;

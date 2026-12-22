@@ -2,6 +2,10 @@
 // picked because something in the game makes it true today (his office, a war, a law just voted, what you once did to him);
 // how he puts it depends on his manner, and how he takes your answer on his nature (engine/sermo.ts).
 import type { Grant } from './voices';
+import { ASKS_HANNIBAL, TABLE_HANNIBAL, TALK_HANNIBAL } from './talkHannibal';
+import { ASKS_EMPIRE, TABLE_EMPIRE, TALK_EMPIRE } from './talkEmpire';
+import { ASKS_THIRD, TABLE_THIRD, TALK_THIRD } from './talkThird';
+import { ASKS_CHRISTIAN, TABLE_CHRISTIAN, TALK_CHRISTIAN } from './talkChristian';
 
 export type Manner = 'blunt' | 'smooth' | 'kind' | 'grave';
 export type Tone = 'frank' | 'kind' | 'bold' | 'sly' | 'firm' | 'wry';
@@ -17,6 +21,8 @@ export interface Topic {
   id: string;
   /** the years in which he could say it */
   from?: number; to?: number;
+  /** the older topic whose conditions it shares: his son, his office, his wife who receives you (R541c) */
+  like?: string;
   /** for a walk at his side, and not for a call */
   follow?: 1;
   /** said by the man on the throne */
@@ -399,6 +405,8 @@ export const TOPICS: Topic[] = [
       ['kind', '"My house would be honoured. It would be hot."', '"It would come with two hundred men, and be cold by the time they had looked under the couches. But I shall remember that somebody asked me."', '"There it is," he says. "Everybody asks me to dinner in the end."', 'dig'],
       ['frank', '"I was not hungry. I was coming here."', '"That is honest," he says. "I do that to people. I have never got used to it."', '"Is it so bad?" says Caesar, and you see too late that it was the wrong thing.'],
     ] },
+  // ————— the talk of each age (new ones go after these: the memory counts by place) —————
+  ...TALK_HANNIBAL, ...TALK_EMPIRE, ...TALK_THIRD, ...TALK_CHRISTIAN,
 ];
 
 /** What he asks of you, or offers, when the first matter is done. */
@@ -510,7 +518,7 @@ export const ASKS: Ask[] = [
       ['"That I learned it from you, and he may go and ask you himself."', '"You will go far," he says, "if you do not get knocked down first."', 3],
       ['"I shall say nothing."', '"Then he will think it was bad," he says. "Say something. Say that I was tall."', 2, 'vow:quiet'],
     ] },
-  { id: 'w_street', where: 'follow', say: () => 'A woman takes hold of his toga in the open street. She has flour up to the elbows. "You told me the Ides," she says to him. "It is past the Ides. My son is still in the lock-up, and my husband has stood at your door every morning for two years." He looks at you across her head. It is the look of a man in deep water.',
+  { id: 'w_street', from: -133, to: -31, where: 'follow', say: () => 'A woman takes hold of his toga in the open street. She has flour up to the elbows. "You told me the Ides," she says to him. "It is past the Ides. My son is still in the lock-up, and my husband has stood at your door every morning for two years." He looks at you across her head. It is the look of a man in deep water.',
     ans: () => [
       ['"I have his name, mother. I shall go there now."', 'You go there now. It takes until dark, and one of his seals, and he is out, and he is not at all grateful; but she is. Bread comes to the house every morning for a month.', 4, 'calm'],
       ['"The senator is expected in court."', 'It gets him away. Neither of you speaks until the Rostra. "Which Ides did I say?" he asks at last.', 1],
@@ -535,6 +543,8 @@ export const ASKS: Ask[] = [
       ['"You have years yet."', '"That is what my cousin says," he answers. "He looks at the ceiling when he says it, too."', -1],
     ] },
 ];
+/** What each age asks for, kept as a list of its own (its memory is a second number). */
+export const ASKS_AGE: Ask[] = [...ASKS_HANNIBAL, ...ASKS_EMPIRE, ...ASKS_THIRD, ...ASKS_CHRISTIAN];
 
 /** What follows from a table matter, each number shown under the answer. `who` is the speaker's own opinion of you. */
 export interface TableGain { who?: number; wife?: number; guest?: number; house?: number; money?: number; influence?: number; dignitas?: number; popularity?: number; stress?: number }
@@ -637,6 +647,7 @@ export const TABLE: TableScene[] = [
       ['You raise your voice, and propose the health of Caesar.', 'Everybody drinks it, standing. Everybody has understood. The talk is of racing from there on, and not one of them can have come to harm by you, and they know it.', { influence: 2, stress: 2 }],
       ['"Bring him in, and give him a place."', 'He is made to recline next to a senator, and he is given a napkin. He has never been so wretched. He goes before the fruit, and does not come again; but there will be a line about you somewhere.', { dignitas: 2, stress: 3 }],
     ] },
+  ...TABLE_HANNIBAL, ...TABLE_EMPIRE, ...TABLE_THIRD, ...TABLE_CHRISTIAN,
 ];
 
 /** What a man brings up again, from what passed between you before: said when he sees you next. */
