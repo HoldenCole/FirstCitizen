@@ -55,9 +55,9 @@ export function FocusBar({ s }: { s: GameState }) {
       <span class="focus-pass">
         <span class="small muted">Pass the time:</span>
         {left > 0 && <button class="btn small primary" disabled={!!why} data-tip={why ?? 'Something stopped the clock. Let the rest of the time go by as you asked.'} onClick={() => passAndReport(s, left)}>Go on: {left} month{left === 1 ? '' : 's'} left</button>}
-        {SPANS.map(([m, name]) => (
+        <span class="seg">{SPANS.map(([m, name]) => (
           <button class="btn small" key={m} disabled={!!why} data-tip={why ?? `Let ${m} months go by${cur ? ' on your focus' : ''}; your household sees to callers, market days and feasts. The clock stops when an office opens to you. Births, deaths, elections, wars and the crises of the age still stop the clock. You abstain in the Senate meanwhile.`} onClick={() => passAndReport(s, m)}>{name}</button>
-        ))}
+        ))}</span>
       </span>
     </div>
   );

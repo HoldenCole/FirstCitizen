@@ -47,7 +47,7 @@ const named = (l: string): boolean => l.length <= 60 && l.split(' ').length <= 9
 const LABEL_FIRST = new RegExp(`^(.+?) (${NUM})(?:( denarii| quadrigati| points?| more| years?| months?| men| in the elections?| at the polls| at elections))?(?: (\\(.+\\)|now .+|a (?:month|year|season)\\b.*|for .+|in .+|from .+|at .+|each\\b.*|every .*|and [a-z]+))?$`);
 const FIGURE_FIRST = new RegExp(`^(${NUM})(?: (.+))?$`);
 /** a sum, or a count of things, which stay figures in either language */
-const COUNTED = /\b(denarii|money|savings|treasury|share|dowry|loan|price|costs?|chance|odds|votes?|elections?|polls|actions?|men|cohorts?|legions?|ships?|months?|years?|slaves|gladiators|properties|followers|condition|income|rent|debts?|purse|modii|talents)\b/i;
+const COUNTED = /\b(denarii|money|savings|treasury|share|dowry|loan|price|costs?|chance|odds|votes?|elections?|polls|actions?|(?<!['’]s )men|cohorts?|legions?|ships?|months?|years?|slaves|gladiators|properties|followers|condition|income|rent|debts?|purse|modii|talents)\b/i;
 
 /** One clause as a fact, if it is one. */
 export function factOf(raw: string, mode: Mode): Fact | undefined {

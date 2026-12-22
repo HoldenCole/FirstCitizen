@@ -13,13 +13,40 @@ function Line({ f }: { f: Fact }) {
 }
 export const Facts = ({ facts }: { facts: Fact[] }) => <span class="fx">{facts.map((f, i) => <Line f={f} key={i} />)}</span>;
 
+/** The names that lose their capital inside a line. */
+const COMMON = /^(Popularity|Dignitas|Influence|Stress|Health|Pietas|Piety|Wealth|Money|Oratory|Martial|Intrigue|Learning|Stewardship|Standing|Prestige|Clients|Regard|Opinion|Votes|Stability|Unrest|Grain|Treasury|Morale|Loyalty|His|Her|Their|Your|The|A|An|He|She|It|They|You|Then|More|Less|No|If|One|Some|Nothing|Nobody|Whoever)\b/;
+const low = (t: string): string => (COMMON.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
+interface Group { labels: string[]; f: Fact }
+/** Things that change alike are said together: "Popularity and piety up". Figures, chances and notes keep a place of their own. */
+export function grouped(facts: Fact[]): Group[] {
+  const out: Group[] = [];
+  for (const f of facts) {
+    const g = f.value && !f.note && !f.odds && !/\d/.test(f.value) ? out.find((x) => x.f.value === f.value && x.f.cls === f.cls && !x.f.note && !x.f.odds) : undefined;
+    if (g) g.labels.push(f.label); else out.push({ labels: [f.label], f });
+  }
+  return out;
+}
+const names = (l: string[]): string => l.map((t, i) => (i ? low(t) : t)).join(', ').replace(/, ([^,]*)$/, l.length > 1 ? ' and $1' : ', $1');
+/** What a choice may bring, as a line to read and not a form to fill: "Nobles and dignitas a little up; stress down". */
+function Said({ facts }: { facts: Fact[] }) {
+  const g = grouped(facts);
+  return (
+    <span class="fs">
+      {g.map(({ labels, f }, i) => {
+        const l = names(labels), money = f.label === 'Money' && f.value, end = i < g.length - 1 ? (f.value || !/[.!?]$/.test(f.label) ? '; ' : ' ') : '';
+        return <span class="fs-i" key={i}>{f.odds ? <b class="fx-odds">{f.odds} </b> : null}{money ? null : <>{i ? low(l) : l}{f.value ? ' ' : ''}</>}{f.value ? <span class={`fx-v ${f.cls ?? ''}`}>{f.value}</span> : null}{f.note ? <i> {f.note}</i> : null}{end}</span>;
+      })}
+    </span>
+  );
+}
+
 /** Under a choice (inside its button, so all of it is spans): the plain facts, then the two ways of a cast of the dice, the
  *  good one always first. */
 export function ChoiceFacts({ parts }: { parts: Part[] }) {
   return (
     <span class="ch">
       {parts.map((p, i) => {
-        if ('facts' in p) return <Facts facts={p.facts} key={i} />;
+        if ('facts' in p) return <Said facts={p.facts} key={i} />;
         const { fork: k } = p, by = !k.by ? k.aside ?? '' : STATS.has(k.by) ? `by your ${k.by.toLowerCase()}` : `the ${k.by.toLowerCase()} check`, aside = k.by ? k.aside : undefined;
         const a = { odds: k.odds, facts: k.a, name: k.good === 'a' ? 'If it goes well' : k.good === 'b' ? 'If it goes badly' : 'If it comes to that', cls: k.good === 'a' ? 'well' : k.good === 'b' ? 'ill' : '' };
         const b = { odds: k.other, facts: k.b, name: k.alt ?? (k.good === 'a' ? 'If it goes badly' : k.good === 'b' ? 'If it goes well' : 'If not'), cls: k.good === 'a' ? 'ill' : k.good === 'b' ? 'well' : '' };
@@ -28,7 +55,7 @@ export function ChoiceFacts({ parts }: { parts: Part[] }) {
             {(k.good === 'b' ? [b, a] : [a, b]).map((w, n) => (
               <span class={`fk-side ${w.cls}`} key={n}>
                 <span class="fk-h">{w.name}<b>{w.odds}</b>{by && n === 0 ? <i>{by}{aside ? `, ${aside}` : ''}</i> : null}</span>
-                <Facts facts={w.facts} />
+                <Said facts={w.facts} />
               </span>
             ))}
           </span>

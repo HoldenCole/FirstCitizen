@@ -82,7 +82,9 @@ export const Continue = () => <div class="oc-foot" data-result><button class="bt
 export function EventWindow({ s, told }: { s: GameState; told?: Shown }) {
   const pe = told ? undefined : s.pending[0], ev = pe && EVENTS[pe.eventId];
   const fresh = useMemo(() => (told ? undefined : sceneNow(s)), [pe, told]), sc = told?.scene ?? fresh;
-  const top = useRef<HTMLDivElement>(null), stood = useRef(0);
+  // an action that brought this matter to the door has its own result first
+  const before = useMemo(() => (told || (pe && EVENTS[pe.eventId]?.goesOn) ? [] : store.takeNotes()), []);
+  const top = useRef<HTMLDivElement>(null), stood = useRef(0), opened = useRef(pe);
   const shown = ev ? ev.options.map((o, i) => ({ o, i })).filter(({ o }) => !o.hidden?.(s, pe.ctx)) : [];
   const choose = (i: number) => {
     if (!pe || !ev) return;
@@ -134,6 +136,7 @@ export function EventWindow({ s, told }: { s: GameState; told?: Shown }) {
   return (
     <Modal size="event">
       <div ref={top} class="ev-top"><Head s={s} sc={sc} /></div>
+      {opened.current === pe && before.map((t) => <p class="ev-before" key={t.id}><b>{t.title}.</b> <Lexed text={t.text} year={s.year} seen={new Set()} marked /></p>)}
       <div class={`ev-body ${sc.letter ? 'ev-letter' : ''}`}>{body}</div>
       <div class="opts">
         {shown.map(({ o, i }, n) => {

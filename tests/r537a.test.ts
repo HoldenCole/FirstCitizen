@@ -99,8 +99,8 @@ describe('notes', () => {
     expect((store.lastResult as { title: string } | undefined)?.title).toBe('Train');
   });
   it('the steward has one tablet', () => {
-    store.tablet('January'); store.toast('Bought a vineyard.'); store.tablet('February');
-    expect(store.toasts.map((t) => t.text)).toEqual(['Bought a vineyard.', 'February']);
+    store.tablet('January', 'Net +5.'); store.toast('Bought a vineyard.'); store.tablet('February', 'Net +7.');
+    expect(store.toasts.map((t) => t.title ?? t.text)).toEqual(['Bought a vineyard.', 'February']);
   });
   it('wait while an event or a result is on the table', () => {
     expect(store.notesWait).toBe(false);

@@ -11,7 +11,7 @@
 @media (min-width: 1600px) { .modal.modal-event, .modal.modal-event:has(.opts):not(.modal-stage) { max-width: 64rem; } }
 .modal-event > .ev-body, .modal-event > .opts, .modal-event > .tut-line, .modal-event > .oc-foot, .ev-top > .ev-body, .ev-chose { margin-left: var(--pad); margin-right: var(--pad); }
 .ev-head { position: relative; }
-.ev-band { height: clamp(104px, 21vh, 236px); overflow: hidden; background: var(--ts-low); border-bottom: 1px solid var(--rule); }
+.ev-band { height: var(--band, clamp(104px, 21vh, 236px)); overflow: hidden; background: var(--ts-low); border-bottom: 1px solid var(--rule); }
 .ev-band svg { display: block; width: 100%; height: 100%; }
 .ev-titles { padding: 14px var(--pad) 0; }
 .modal .ev-titles h2 { text-align: left; font-size: 1.75rem; line-height: 1.12; margin: 0 0 3px; padding: 0; text-wrap: balance; }
@@ -20,7 +20,7 @@
 .ev-steps { list-style: none; display: flex; gap: 5px; margin: 0; padding: 0; }
 .ev-steps li { width: 18px; border-top: 2px solid var(--rule); } .ev-steps li.past { border-color: var(--ink-2); } .ev-steps li.now { border-color: var(--rubric); border-top-width: 4px; margin-top: -1px; }
 /* whoever is there stands before the place, at the right hand, his shoulders above its foot */
-.ev-cast { position: absolute; right: var(--pad); top: calc(clamp(104px, 21vh, 236px) - 74px); display: flex; gap: 16px; align-items: flex-start; }
+.ev-cast { position: absolute; right: var(--pad); top: calc(var(--band, clamp(104px, 21vh, 236px)) - 74px); display: flex; gap: 16px; align-items: flex-start; }
 .ev-cast .cast-member { width: 88px; gap: 2px; }
 .ev-cast .cast-member .portrait { box-shadow: none; }
 .ev-cast .portrait.face { background: var(--paper-hi); border: 1px solid var(--rule); }
@@ -63,8 +63,8 @@
 
 @media (max-width: 720px) {
   .modal.modal-event, .modal.modal-event:has(.opts):not(.modal-stage) { --pad: 16px; }
-  .ev-band { height: 116px; }
-  .ev-cast { top: 58px; gap: 8px; } .ev-cast .cast-member { width: 66px; } .ev-cast .cast-member .portrait, .ev-cast .cast-member .portrait canvas { width: 58px !important; height: 70px !important; } .ev-cast .cast-name { font-size: 0.72rem; } .ev-cast .cast-name span { display: none; }
+  .ev-band { height: var(--band, 116px); }
+  .ev-cast { top: calc(var(--band, 116px) - 58px); gap: 8px; } .ev-cast .cast-member { width: 66px; } .ev-cast .cast-member .portrait, .ev-cast .cast-member .portrait canvas { width: 58px !important; height: 70px !important; } .ev-cast .cast-name { font-size: 0.72rem; } .ev-cast .cast-name span { display: none; }
   .ev-head.has-cast .ev-titles { padding-right: calc(var(--pad) + 74px); min-height: 48px; } .ev-head.cast-2 .ev-titles { padding-right: calc(var(--pad) + 148px); }
   /* three people leave no room beside a title on a phone: it goes under them */
   .ev-head.cast-3 .ev-titles { padding-right: var(--pad); padding-top: 58px; }
@@ -72,7 +72,7 @@
   .ch, .modal-event .opt .hint { margin-left: 0; } .modal-event .opt { padding: 9px 4px 10px; }
 }
 @container (max-width: 33rem) { .fk { grid-template-columns: 1fr; gap: 6px; } }
-@media (max-height: 820px) and (min-width: 900px) { .ev-band { height: 132px; } .ev-cast { top: 58px; } }
+@media (max-height: 820px) and (min-width: 900px) { .ev-band { height: var(--band, 132px); } .ev-cast { top: calc(var(--band, 132px) - 74px); } }
 
 /* ——— this month, and everything else he may do ——— */
 .act-list { display: block; container-type: inline-size; }
@@ -105,3 +105,53 @@ html[data-input="keys"] .act-row:focus-visible, html[data-input="pad"] .act-row:
 .page-band svg { display: block; }
 .modal:has(> .oc-foot) .modal-more { display: none; }
 @media (max-width: 720px) { .ev-cast .cast-name { font-size: min(0.72rem, 12px); overflow-wrap: normal; } }
+
+/* ——— what a choice may bring, read as a line ——— */
+.fs { display: block; max-width: 46rem; text-wrap: pretty; } .fs-i i { font-size: 0.96em; } .fs .fx-v { white-space: normal; text-align: left; }
+.fk-side .fs { padding-top: 1px; }
+
+/* ——— the result of what he just did, at the head of the matter it brought ——— */
+.ev-before { margin: 12px var(--pad) 0; padding: 0 0 9px; border-bottom: 1px solid var(--rule); font-size: 0.97rem; color: var(--ink-2); } .ev-before b { color: var(--rubric); font-weight: 400; font-family: var(--head); }
+
+/* ——— small faces fill their frame ——— */
+.portrait.face.tiny { width: fit-content; height: fit-content; }
+.rail-near li { grid-template-columns: 48px minmax(0, 1fr); }
+.picker-list.faces .btn { grid-template-columns: 48px minmax(0, 10fr) minmax(0, 13fr); }
+.picker-head.faces, .picker-list.cols.faces .btn { grid-template-columns: 48px minmax(0, 1fr) repeat(var(--cols), 5.4rem); }
+
+/* ——— choosing from a list: the question and the search stay, the names move under them ——— */
+.modal.modal-picker { display: flex; flex-direction: column; overflow: hidden; }
+.modal-picker > .picker-top { flex: none; } .modal-picker > .picker-list { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; scrollbar-gutter: stable; }
+.modal-picker > .modal-more { display: none; }
+.modal-picker .picker-head { scrollbar-gutter: stable; overflow: hidden; }
+
+/* ——— a figure at the top says for a moment what it changed by ——— */
+.res-item { position: relative; }
+.res-by { position: absolute; left: 0; top: 100%; font-size: 0.84rem; line-height: 1; font-weight: 600; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; animation: res-by 5s ease both; pointer-events: none; }
+.res-by.up { color: #b5d69c; } .res-by.down { color: #f3a08e; }
+@keyframes res-by { 0% { opacity: 0; transform: translateY(-9px); } 8%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+
+/* ——— decisions: a name, what it is, what it costs ——— */
+.drows { display: block; }
+.drow { display: grid; grid-template-columns: minmax(11rem, 17rem) minmax(0, 1fr) auto; column-gap: 18px; align-items: baseline; width: 100%; box-sizing: border-box; padding: 7px 2px; font-size: 1rem; }
+.drow .dname { font-size: 1.06rem; text-wrap: balance; } .drow.open .dname { color: var(--ink); } .drow:hover .dname, .drow.active .dname { color: var(--rubric); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.drow .dwhy { font-style: italic; color: var(--ink-2); } .drow .dstate { font-size: 0.95rem; color: var(--ink-2); }
+.dlater > summary { cursor: pointer; padding: 9px 2px; color: var(--ink-2); font-style: italic; border-bottom: 1px solid var(--rule); } .dlater > summary:hover { color: var(--rubric); } .dlater .drows { padding-left: 18px; }
+.dgroup { margin-top: 20px; }
+@media (max-width: 720px) {
+  .drow { grid-template-columns: minmax(0, 1fr) auto; padding: 9px 0; } .drow .dwhy { grid-column: 1 / -1; grid-row: 2; }
+  .picker-list.faces .btn { grid-template-columns: 48px minmax(0, 1fr); } .res-by { font-size: 0.74rem; }
+}
+@media (max-width: 720px) {
+  .picker-head.faces, .picker-list.cols.faces .btn { grid-template-columns: 46px minmax(0, 1fr) repeat(var(--cols), 3.6rem); gap: 2px 8px; } .picker-list.cols.faces .picker-face { grid-row: auto; }
+  .modal-picker .picker-list .btn { padding-left: 0; padding-right: 0; } .picker-list.cols .btn .picker-n { text-align: right; }
+}
+/* where the bar is full, the change stands for a moment in the place of the figure's name */
+@media (max-width: 720px) { .res-by { top: 0; left: 0; right: 0; text-align: center; background: var(--bar); padding: 3px 0; } }
+html:is([data-text="130"], [data-text="150"]) .res-by { top: 0; right: 0; background: var(--bar); padding: 3px 0; }
+/* a line or two too long: the answers stand a little closer, and nothing is cut */
+.modal-event.tight .opt { padding-top: 6px; padding-bottom: 6px; } .modal-event.tight .opts { margin-top: 6px; margin-bottom: 8px; } .modal-event.tight .ev-body { margin-top: 6px; } .modal-event.tight .ev-titles { padding-top: 9px; }
+/* ——— the map: names dark enough to read; what is only hearsay says so where there is room for it ——— */
+.worldmap .map-power { fill: color-mix(in srgb, var(--pc, #5f5344) 48%, #1d130b) !important; }
+.worldmap .map-sea { fill: #56736c; } html[data-theme="dark"] .worldmap .map-sea { fill: #3f5650; }
+.map-by-hearsay { display: none; } .worldmap.full .map-by-hearsay { display: inline; }

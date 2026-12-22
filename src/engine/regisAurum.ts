@@ -136,7 +136,7 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => `${openingText(OPEN, s, c)} ${!rivalOf(s, c) ? 'His house is set against you' : planNow(s, c) > 0 ? `His house is ${planNow(s, c)}/100 along its plan against you` : 'His house has no plan against you yet, and the king\'s friends could give it one'}; the court's regard for you stands at ${num(youNow(s, c))}.`,
     options: [
       { label: 'Expose the king\'s gold in the House.',
-        hint: (s, c) => `${pct(odds(s))} chance (oratory): if the House believes you, ${planHint(s, c, GOLD.exposePlan)}dignitas ${sg(GOLD.exposeDig)}, and the court's regard for you ${sg(GOLD.exposeRegard)} (${num(youNow(s, c))} → ${num(youAfter(s, c, GOLD.exposeRegard))}); if not, dignitas ${sg(GOLD.failDig)}, his plan ${sg(GOLD.failPlan)} (${planNow(s, c)} → ${planAfter(s, c, GOLD.failPlan)}) and the court's regard ${sg(GOLD.failRegard)}`,
+        hint: (s, c) => `Oratory check ${pct(odds(s))}: ${planHint(s, c, GOLD.exposePlan)}dignitas ${sg(GOLD.exposeDig)}, and the court's regard for you ${sg(GOLD.exposeRegard)} (${num(youNow(s, c))} → ${num(youAfter(s, c, GOLD.exposeRegard))}); if not, dignitas ${sg(GOLD.failDig)}, his plan ${sg(GOLD.failPlan)} (${planNow(s, c)} → ${planAfter(s, c, GOLD.failPlan)}) and the court's regard ${sg(GOLD.failRegard)}`,
         effect: (s, c) => {
           const name = rivalName(s, c);
           const r = rivalOf(s, c);

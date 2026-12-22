@@ -238,6 +238,15 @@ class Store {
     }
     this.note(text, title);
   }
+  /** What an action was worth, kept for the corner until the scene it opened is over. */
+  after(title: string, text: string) { if (text && this.prefs.results !== 'quiet') this.note(text, title); }
+  /** What an action just did, where that action has also brought a matter to the door: it is read at the head of the matter,
+   *  and not in a corner after it. */
+  takeNotes(): Toast[] {
+    const got = this.toasts.filter((t) => t.title && !t.tablet);
+    if (got.length) this.toasts = this.toasts.filter((t) => !got.includes(t));
+    return got;
+  }
   /** The result on the table has been read: the next one that waited, if any, takes its place. */
   readResult() {
     this.lastResult = this.waiting.shift();
@@ -249,9 +258,10 @@ class Store {
     this.note(text);
   }
   /** the month's accounts, scratched on the steward's wax tablet */
-  tablet(text: string) {
+  tablet(month: string, text: string, news: string[] = []) {
     if (!text || !this.prefs.notices) return;
-    this.note(text, this.game && !hasSteward(this.game) ? 'Your accounts' : 'Your steward’s accounts', true);
+    const whose = this.game && !hasSteward(this.game) ? 'Your accounts' : 'Your steward’s accounts';
+    this.note(`${news.length ? `${news.join('\n')}\n` : ''}${whose}: ${text[0].toLowerCase()}${text.slice(1)}`, month, true);
   }
   private note(text: string, title?: string, tablet = false) {
     const id = ++this.toastId;

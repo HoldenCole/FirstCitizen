@@ -8,7 +8,7 @@ export type Words = Partial<Record<Period, Word>>;
 
 export const ACTION_WORDS: Record<string, Words> = {
   study_rhetoric: {
-    hannibalic: { name: 'Learn to Speak', desc: 'No man teaches speaking for a fee here. Stand among the old senators, listen, and say it over again to the wall at home until it is short enough.' },
+    hannibalic: { name: 'Learn to Speak', desc: 'No man teaches speaking for a fee here. Stand among the old senators, listen, and say it over again to the wall at home until it is short enough. The money goes on the dinners you give them.' },
     tetrarchy: { desc: 'A rhetor may ask 250 a month by the edict of 301, and more than one asks it. He teaches you to praise an emperor under thirty heads, and to plead before a judge who has no time.' },
     christian: { desc: 'The rhetor\'s chair is as full as ever. He teaches the praise of emperors, and half his pupils mean to be bishops.' },
   },

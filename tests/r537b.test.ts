@@ -13,7 +13,6 @@ import { yearLabel } from '../src/engine/util';
 import type { GameState, Person } from '../src/engine/types';
 import { SEAS } from '../src/data/mapRegions';
 import { figuresOf, firstOrder, sortKeys, sortOptions } from '../src/ui/common';
-import { openCount } from '../src/ui/decisions';
 import { lifeYears } from '../src/ui/familyTree';
 import { cityGrowth } from '../src/ui/forumArt';
 import { seaSpot } from '../src/ui/map';
@@ -103,10 +102,6 @@ describe('the pages agree with each other', () => {
     expect(line).toContain(yearLabel(n.year));
     pc.offices.push({ office: 'military_tribune', year: s.year } as never);
     expect(nextOffice(s)!.office).toBe('quaestor');
-  });
-  it('counts open decisions in words, never a 0 beside a circle (defect 16)', () => {
-    expect(openCount(0, 3)).toBe('none open, 3 to work toward');
-    for (const [o, a] of [[0, 1], [1, 1], [4, 4], [2, 5]]) expect(openCount(o, a)).not.toMatch(/\b0\b/);
   });
   it('a verdict is not a wine jar (defect 19)', () => {
     for (const id of ['trial_verdict', 'trial_jury', 'jury_duty', 'proconsul_lot']) expect(EVENTS[id].image, id).toBe('🗳');

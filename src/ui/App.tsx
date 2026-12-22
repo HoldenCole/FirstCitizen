@@ -15,7 +15,7 @@ import type { GameState } from '../engine/game';
 import { TitleScreen } from './title';
 import { enterWorksIt, lastBy, choicesInView, moveFocus, scrollPane, setBy, tabForKey, tabKey, toggleFull, topWindow, typing, TAB_GROUPS, TAB_ORDER } from './keys';
 import { watchPad } from './pad';
-import { accounts } from './accounts';
+import { accounts, monthNews } from './accounts';
 import { pledgeOf } from '../engine/bonds';
 import { focusAction } from '../engine/focus';
 import { endMonth } from '../engine/game';
@@ -58,7 +58,7 @@ export function App() {
       if (e.defaultPrevented || typing(e)) return;
       if ((e.key === 'f' || e.key === 'F') && !e.repeat) { e.preventDefault(); void toggleFull(); }
       // the arrows walk down a list of choices
-      if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && (document.activeElement?.closest('.title-menu, .menu-list, .modal .opts, .modal-stage') || choicesInView())) { e.preventDefault(); moveFocus(e.key === 'ArrowUp' ? 'up' : 'down'); }
+      if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && (document.activeElement?.closest('.title-menu, .menu-list, .picker-list, .modal .opts, .modal-stage') || choicesInView())) { e.preventDefault(); moveFocus(e.key === 'ArrowUp' ? 'up' : 'down'); }
       // left and right walk along a row of words to choose from
       const row = (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && document.activeElement?.closest('.seg, .look-row .row, .ng-body .row');
       if (row) { e.preventDefault(); const all = [...row.querySelectorAll<HTMLElement>('button:not([disabled])')], i = all.indexOf(document.activeElement as HTMLElement) + (e.key === 'ArrowLeft' ? -1 : 1); all[(i + all.length) % all.length]?.focus(); }
@@ -135,13 +135,14 @@ function GameScreen({ s }: { s: GameState }) {
     if (s.pending.length) return;
     if (p.actionsLeft > 0 && !(p.focus && focusAction(s, p.focus)) && !tutorialActive() && !armed) { setArmed(true); setTimeout(() => setArmed(false), 4000); return; }
     setArmed(false);
-    const before = p.money;
+    const before = p.money, told = s.log.length ? s.log[s.log.length - 1] : undefined;
+    st.toasts = []; // last month's notes are last month's
     const focusName = p.focus && p.actionsLeft > 0 ? focusAction(s, p.focus) : undefined;
     const rep = endMonth(s, st.vote === 'unset' ? pledgeOf(s)?.stance ?? 'abstain' : st.vote); // a promised vote is cast unless you choose otherwise
     st.vote = 'unset';
     play(s.gameOver ? 'death' : 'turn');
     // on a small screen the note would lie over the page every month: the purse at the top says it, unless money was lost
-    if (!s.gameOver && (innerWidth > 720 || rep.income < rep.upkeep)) st.tablet(`${monthsFor(s.year)[s.month]} ${yearLabel(s.year)}. ${accounts(before, p.money, rep.income, rep.upkeep, focusName)}${focusName ? ' Your unused actions went to your focus: see the log.' : ''}`);
+    if (!s.gameOver && (innerWidth > 720 || rep.income < rep.upkeep)) st.tablet(`${monthsFor(s.year)[s.month]} ${yearLabel(s.year)}`, `${accounts(before, p.money, rep.income, rep.upkeep, focusName)}${focusName ? ' Your unused actions went to your focus.' : ''}`, monthNews(s, told));
     st.commit();
   };
   // Enter ends the month (twice with actions left, as the button does) when no window is open
@@ -199,12 +200,12 @@ function GameScreen({ s }: { s: GameState }) {
         <button type="button" class="brand" onClick={() => setMenu(true)} title="Menu (Escape)" aria-label="Menu"><svg class="brand-bars" viewBox="0 0 20 16" width="20" height="16" aria-hidden="true"><path d="M0 1.5H20M0 8H20M0 14.5H20" stroke="currentColor" stroke-width="1.6" /></svg><span class="brand-name">First Citizen</span></button>
         <span class="date">{monthsFor(s.year)[sceneDate(s)[1]]} {yearLabel(sceneDate(s)[0])} <span class="auc">{indiction(s) ? `indiction ${indiction(s)}` : `AUC ${auc(s.year)}`}</span>{(() => { const l = placeLine(s); return l ? <span class="place" data-tip={`Where you are: ${l}`}>{l}</span> : null; })()}{consulship(s) ? <span class="cos" title={`Romans named each year after its two consuls: ${consulship(s)}`}>{cap(consulship(s))}</span> : null}<Ahead s={s} /></span>
         <div class="res">
-          <Res lbl="Denarii" val={fmtMoney(p.money)} tip="Your cash. Income and upkeep are settled at the end of each month." bad={p.money < 0} />
-          <Res lbl="Dignitas" val={String(pc.dignitas)} tip={`Prestige: your standing among the Roman elite. Your offices and triumphs guarantee ${dignitasFloor(s)}; anything above that fades by about 1% of the excess each month${pc.dignitas > dignitasFloor(s) ? ` (about −${Math.max(1, Math.round((pc.dignitas - dignitasFloor(s)) * 0.01))} a month now)` : ''}. Hold office to raise the floor.`} />
-          <Res lbl="Influence" val={String(p.influence)} tip={`Political capital to spend on lobbying, laws and favours. The most you can hold now is ${influenceCap(s)}: it rises with your rank (office) and your dignitas.`} />
-          <Res lbl="Popularity" val={String(Math.round(p.popularity))} tip={`Favour of the common people. Left alone it drifts back towards ${popularityRest(s)} (a little each month); higher office raises that level.`} />
-          <Res lbl="Health" val={String(Math.round(pc.health))} tip="If it reaches zero, you die." bad={pc.health < 30} />
-          <Res lbl="Stress" val={String(Math.round(p.stress))} tip="High stress harms health and costs actions." bad={p.stress > 70} />
+          <Res lbl="Denarii" n={p.money} val={fmtMoney(p.money)} tip="Your cash. Income and upkeep are settled at the end of each month." bad={p.money < 0} />
+          <Res lbl="Dignitas" n={pc.dignitas} val={String(pc.dignitas)} tip={`Prestige: your standing among the Roman elite. Your offices and triumphs guarantee ${dignitasFloor(s)}; anything above that fades by about 1% of the excess each month${pc.dignitas > dignitasFloor(s) ? ` (about −${Math.max(1, Math.round((pc.dignitas - dignitasFloor(s)) * 0.01))} a month now)` : ''}. Hold office to raise the floor.`} />
+          <Res lbl="Influence" n={p.influence} val={String(p.influence)} tip={`Political capital to spend on lobbying, laws and favours. The most you can hold now is ${influenceCap(s)}: it rises with your rank (office) and your dignitas.`} />
+          <Res lbl="Popularity" n={Math.round(p.popularity)} val={String(Math.round(p.popularity))} tip={`Favour of the common people. Left alone it drifts back towards ${popularityRest(s)} (a little each month); higher office raises that level.`} />
+          <Res lbl="Health" n={Math.round(pc.health)} val={String(Math.round(pc.health))} tip="If it reaches zero, you die." bad={pc.health < 30} />
+          <Res lbl="Stress" n={Math.round(p.stress)} worse val={String(Math.round(p.stress))} tip="High stress harms health and costs actions." bad={p.stress > 70} />
         </div>
         <div class="pips" title="Actions left this month">{Array.from({ length: Math.max(3, p.actionsLeft) }, (_, i) => <span class={`pip ${i < p.actionsLeft ? 'on' : ''}`} key={i} />)}</div>
         <SoundToggle />
@@ -261,11 +262,21 @@ function GameScreen({ s }: { s: GameState }) {
 /** labels that fit a sixth of a phone's width */
 const SHORT_LBL: Record<string, string> = { Influence: 'Influ.', Popularity: 'Popul.', Dignitas: 'Dignit.' };
 
-function Res({ lbl, val, tip, bad }: { lbl: string; val: string; tip: string; bad?: boolean }) {
+/** What a figure at the top has changed by, shown under it for a few seconds: it waits while a window is read, so that the
+ *  change is seen when the page is. */
+function useChange(n: number): number {
+  const st = useStore(), was = useRef(n), [d, setD] = useState(0), waits = st.notesWait;
+  useEffect(() => { const by = n - was.current; was.current = n; if (by) setD((x) => x + by); }, [n]);
+  useEffect(() => { if (!d || waits) return; const h = setTimeout(() => setD(0), 5000); return () => clearTimeout(h); }, [d, waits]);
+  return waits ? 0 : d;
+}
+function Res({ lbl, val, tip, bad, n, worse }: { lbl: string; val: string; tip: string; bad?: boolean; n: number; worse?: boolean }) {
+  const d = useChange(n);
   return (
     <div class="res-item" data-tip={tip}>
       <span class="lbl"><span class="lbl-long">{lbl}</span><span class="lbl-short">{SHORT_LBL[lbl] ?? lbl}</span></span>
       <span class="val" style={bad ? { color: '#ff9b84' } : undefined}>{val}</span>
+      {d ? <span class={`res-by ${(d > 0) !== !!worse ? 'up' : 'down'}`} key={`${n}`}>{d > 0 ? '+' : '−'}{fmtMoney(Math.abs(d))}</span> : null}
     </div>
   );
 }

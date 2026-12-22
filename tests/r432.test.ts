@@ -208,7 +208,7 @@ it('every answer of every kind shows three options, each doing what its hint say
     expect(back).toBeGreaterThan(0);
     const opts = visible('tie_reply', s, c);
     expect(opts.length).toBe(3);
-    for (const o of EVENTS.tie_reply.options.filter((x) => !opts.includes(x))) expect(o.blocked!(s, c)).toBe('Not this letter');
+    for (const o of EVENTS.tie_reply.options.filter((x) => !opts.includes(x) && !x.last)) expect(o.blocked!(s, c)).toBe('Not this letter');
     for (const o of opts) {
       const t = structuredClone(s);
       const y0 = foreignView(t, pid)!.you ?? 0; const m0 = t.player.money; const d0 = player(t).dignitas; const i0 = t.player.influence; const c0 = t.player.clients; const st0 = t.player.stress;

@@ -5,6 +5,7 @@ import type { GameState } from '../engine/types';
 import { store } from './store';
 import { Picker, Section, oddsClass, pct } from './common';
 import { fmtMoney } from '../engine/util';
+import { firstSentence } from './logFold';
 import { decisionBlocked, decisionDesc, decisionKind, decisionName, decisionReqs, gateFails, gateTags, otherLives, takeDecision, visibleDecisions, availableDecisions, type DecisionDef, type DecisionGroup } from '../engine/decisions';
 
 const KINDS = [['all', 'All'], ['state', 'The state'], ['career', 'Career'], ['family', 'Family'], ['religion', 'Religion'], ['life', 'Daily life']] as const;
@@ -23,9 +24,6 @@ export function newDecisions(s: GameState): number {
   const seen = new Set(s.player.decisionsSeen);
   return availableDecisions(s).filter((d) => !seen.has(d.id)).length;
 }
-
-/** How many of a group stand open, in words: a bare 0 beside the list's circles read as another mark. */
-export const openCount = (open: number, all: number): string => (open === 0 ? `none open, ${all} to work toward` : open === all ? (all === 1 ? 'open' : `all ${all} open`) : `${open} open, ${all - open} to work toward`);
 
 function run(s: GameState, d: DecisionDef, arg?: string) {
   const text = takeDecision(s, d.id, arg);
@@ -68,12 +66,14 @@ function DecisionDetail({ s, d, other, onDecide }: { s: GameState; d: DecisionDe
 function DecisionRow({ s, d, other, active, onOpen }: { s: GameState; d: DecisionDef; other?: boolean; active: boolean; onOpen: (el: HTMLElement) => void }) {
   const reqs = other ? [] : decisionReqs(s, d);
   const met = reqs.filter((r) => r.ok).length;
-  const open = !other && !decisionBlocked(s, d);
+  const open = !other && !decisionBlocked(s, d), c = open ? d.cost?.(s) ?? {} : {}, odds = open ? d.odds?.(s) : undefined;
+  // what is open says in a line what it is; what is not, the first thing it waits for
+  const why = open ? firstSentence(decisionDesc(s, d)) : other ? '' : reqs.find((r) => !r.ok)?.label ?? decisionBlocked(s, d) ?? '';
   return (
     <button class={`drow ${open ? 'open' : 'locked'} ${other ? 'other' : ''} ${d.group} ${active ? 'active' : ''}`} aria-expanded={active} onClick={(e) => onOpen(e.currentTarget as HTMLElement)}>
-      <span class="dot" aria-hidden="true">{open ? '●' : '○'}</span>
       <span class="dname">{decisionName(s, d)}</span>
-      <span class="dstate">{other ? gateTags(d.gate)[0] ?? gateFails(s, d.gate)[0] ?? 'Another life' : open ? 'Open' : reqs.length ? `${met}/${reqs.length}` : 'Locked'}</span>
+      <span class="dwhy">{why}</span>
+      <span class="dstate">{other ? gateTags(d.gate)[0] ?? gateFails(s, d.gate)[0] ?? 'Another life' : open ? [c.money ? `${fmtMoney(c.money)} den.` : '', c.influence ? `${c.influence} influence` : '', odds !== undefined && odds >= 0 ? pct(odds) : ''].filter(Boolean).join(', ') : reqs.length > 1 ? `${met} of ${reqs.length} met` : ''}</span>
     </button>
   );
 }
@@ -99,17 +99,23 @@ export function Decisions({ s }: { s: GameState }) {
       <Section title="Decisions" latin="Consilia" right={<span class="small">They cost no actions</span>}>
         <Intro s={s} tab="decisions" />
         <div class="decision-filter">
-          {KINDS.map(([k, name]) => <button class={`btn small ${kind === k ? 'primary' : ''}`} key={k} onClick={() => setKind(k)}>{name}</button>)}
+          <span class="seg">{KINDS.map(([k, name]) => <button class={`btn small ${kind === k ? 'primary' : ''}`} aria-pressed={kind === k} key={k} onClick={() => setKind(k)}>{name}</button>)}</span>
           <label class="small" style={{ marginLeft: 'auto', display: 'inline-flex', gap: 6, alignItems: 'center', whiteSpace: 'nowrap' }}><input type="checkbox" checked={others} onChange={() => setOthers(!others)} /> Other lives ({elsewhere.length})</label>
         </div>
       </Section>
       {GROUPS.map((g) => {
         const ds = list.filter((d) => d.group === g.id).sort((a, b) => Number(!!decisionBlocked(s, a)) - Number(!!decisionBlocked(s, b)) || a.name.localeCompare(b.name));
         if (!ds.length) return null;
+        const row = (d: DecisionDef) => <DecisionRow key={d.id} s={s} d={d} active={sel?.d.id === d.id} onOpen={(el) => toggle(d, el)} />;
+        const free = ds.filter((d) => !decisionBlocked(s, d)), later = ds.filter((d) => !free.includes(d));
         return (
           <div key={g.id} class="dgroup">
-            <h3 data-tip={g.blurb}>{g.name} <span class="latin small">{g.latin}</span> <span class="small muted dcount">{openCount(ds.filter((d) => !decisionBlocked(s, d)).length, ds.length)}</span></h3>
-            <div class="drows">{ds.map((d) => <DecisionRow key={d.id} s={s} d={d} active={sel?.d.id === d.id} onOpen={(el) => toggle(d, el)} />)}</div>
+            <h3 data-tip={g.blurb}>{g.name} <span class="latin small">{g.latin}</span> </h3>
+            {free.length > 0 && <div class="drows">{free.map(row)}</div>}
+            {/* the great ones are always in sight, however far off: they are what a life is worked toward */}
+            {later.length > 0 && (g.id === 'major' ? <div class="drows">{later.map(row)}</div> : (
+              <details class="dlater"><summary>{later.length} more to work toward</summary><div class="drows">{later.map(row)}</div></details>
+            ))}
           </div>
         );
       })}

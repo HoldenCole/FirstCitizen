@@ -153,6 +153,7 @@ export function Overview({ s }: { s: GameState }) {
           <div class="ov-title">{pc.currentOffice ? OFFICES[pc.currentOffice].name : cap(standingTitle(s, pc))}</div>
           <div>{RANKS[r].name}{RANKS[r].latin !== RANKS[r].name && <> <span class="latin">{RANKS[r].latin}</span></>}</div>
           <div>Aged {age(s, pc)}, {fam.patrician ? 'patrician' : 'plebeian'}, of the {gentes(fam.nomen)}</div>
+          {p.generation === 1 && s.sflags.background === 'nobilis' && !pc.offices.length && <div>Grandson of a consul</div>}
           <div class="muted">Generation {p.generation} of the house. Heir: {heir ? <Who s={s} p={heir} /> : 'none yet'}</div>
           <Traits p={pc} />
         </div>
@@ -388,7 +389,8 @@ export function runAction(s: GameState, a: ActionDef, arg?: string) {
   const text = performAction(s, a.id, arg);
   if (s.player.actionsLeft < before) { done.push({ mk: monthKey(s), id: a.id, arg }); if (done.length > 40) done.splice(0, done.length - 40); }
   // what you did opens a talk: the talk is the answer, and the line about the month stays in the log
-  if (!s.pending.some((e) => EVENTS[e.eventId]?.goesOn)) store.report(actionName(s, a), text);
+  // a talk follows it: the scene comes first, and what the hour was worth is read when the talk is over
+  if (s.pending.some((e) => EVENTS[e.eventId]?.goesOn)) store.after(actionName(s, a), text); else store.report(actionName(s, a), text);
   store.commit();
 }
 
@@ -536,7 +538,6 @@ export function Career({ s }: { s: GameState }) {
   const cand = s.player.candidacy;
   const canDeclare = declaring(s) && !cand && !pc.exiled && !s.player.command;
   const throne = s.princepsId === s.playerId || pc.offices.some((o) => o.office === 'princeps');
-  const open = canDeclare && [...ELECTED_OFFICES, 'censor'].some((o) => eligibility(s, pc, o).ok);
   const next = nextOffice(s);
   const go = (o: string) => { store.toast(declareCandidacy(s, o)); store.commit(); };
   const stand = (o: string) => {
@@ -546,11 +547,14 @@ export function Career({ s }: { s: GameState }) {
     else go(o);
   };
   const mayStand = canDeclare ? [...ELECTED_OFFICES].reverse().concat(['censor']).filter((o) => eligibility(s, pc, o).ok) : [];
+  // an office below the highest he has held or holds is no step for him: it stays open, in a quiet line
+  const top = Math.max(-1, ...[...pc.offices.map((o) => o.office), pc.currentOffice ?? ''].map((o) => OFFICES[o]?.rank ?? -1));
+  const back = mayStand.filter((o) => (OFFICES[o].rank ?? 0) < top), onward = mayStand.filter((o) => !back.includes(o));
   const nextLine = throne ? 'You stand above the ladder: other men ask you for these offices.'
     : pc.exiled ? 'Exiles may not stand for office.'
     : s.player.command ? 'You cannot canvass while governing a province.'
-    : open ? `You may declare your candidacy. Candidates must declare by the end of ${monthsFor(s.year)[declareMonths(s)[1]]}.`
-    : `${!declaring(s) ? `${declareClosed(s) ? 'Declarations for this year have closed. They open again' : 'The names of candidates are taken'} from ${monthsFor(s.year)[declareMonths(s)[0]]}.` : 'No office is open to you this year.'}${next ? ` The next you may stand for is ${OFFICES[next.office].name}, in ${yearLabel(next.year)}.` : ''}`;
+    : onward.length ? `You may declare your candidacy. Candidates must declare by the end of ${monthsFor(s.year)[declareMonths(s)[1]]}.`
+    : `${!declaring(s) ? `${declareClosed(s) ? 'Declarations for this year have closed. They open again' : 'The names of candidates are taken'} from ${monthsFor(s.year)[declareMonths(s)[0]]}.` : back.length ? 'No higher office is open to you this year.' : 'No office is open to you this year.'}${next ? ` The next you may stand for is ${OFFICES[next.office].name}, in ${yearLabel(next.year)}.` : ''}`;
   return (
     <div>
       <Section title="The Course of Honours" latin="Cursus Honorum" />
@@ -584,7 +588,8 @@ export function Career({ s }: { s: GameState }) {
             <>
               <p class="small">{nextLine}</p>
               {emperorNames(s, 'consul') && !throne && <p class="small muted">{NAMED_NOTE}</p>}
-              {mayStand.length > 0 && <div class="stand-row">{mayStand.map((o) => <button class="btn small primary" key={o} onClick={() => stand(o)}>Stand for {OFFICES[o].name}{o === 'censor' ? '' : `, ${pct(winChance(s, o))}`}</button>)}</div>}
+              {onward.length > 0 && <div class="stand-row">{onward.map((o) => <button class="btn small primary" key={o} onClick={() => stand(o)}>Stand for {OFFICES[o].name}{o === 'censor' ? '' : `, ${pct(winChance(s, o))}`}</button>)}</div>}
+              {back.length > 0 && <p class="small muted">Behind you, but still open: {back.map((o, i) => <span key={o}>{i ? ', ' : ''}<button class="linkish" onClick={() => stand(o)}>{OFFICES[o].name}, {pct(winChance(s, o))}</button></span>)}.</p>}
             </>
           )}
         </div>

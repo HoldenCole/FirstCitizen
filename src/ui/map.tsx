@@ -1422,8 +1422,8 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
           {powerLabels.map((l) => l && (l.hearsay ? (
             // R463: a people Rome has not dealt with, dim, as traders name them
             <g key={l.o} class={`map-power-hearsay${l.o === selected ? ' sel' : ''}`} data-hearsay={l.o} pointer-events="none">
-              <text x={l.x} y={l.y} text-anchor="middle" class="map-power" style={{ fontSize: `${l.size}px`, fill: '#857868' }} {...halo}>{l.text}</text>
-              <text x={l.x} y={l.y + l.size * 0.95} text-anchor="middle" style={{ fontFamily: 'var(--body)', fontStyle: 'italic', fontSize: `${(l.size * 0.7).toFixed(1)}px`, fill: '#857868' }} {...halo}>known by hearsay</text>
+              <text x={l.x} y={l.y} text-anchor="middle" class="map-power" style={{ fontSize: `${l.size}px`, fill: '#5f5344' }} {...halo}>{l.text}</text>
+              <text class="map-by-hearsay" x={l.x} y={l.y + l.size * 0.95} text-anchor="middle" style={{ fontFamily: 'var(--body)', fontStyle: 'italic', fontSize: `${(l.size * 0.7).toFixed(1)}px`, fill: '#5f5344' }} {...halo}>known by hearsay</text>
             </g>
           ) : <text key={l.o} x={l.x} y={l.y} text-anchor="middle" class={`map-power${l.o === selected ? ' sel' : ''}`} fill={POWERS[l.o][1]} style={{ '--pc': POWERS[l.o][1] }} {...halo}>{l.text}</text>))}
           {/* in the house view, the peoples your house last made peace with */}

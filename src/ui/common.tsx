@@ -6,7 +6,7 @@ import { TRAITS } from '../data/traits';
 import { age, fullName } from '../engine/util';
 import type { ActionArgSpec } from '../engine/actions';
 import { eraFactionWords } from '../engine/factionNames';
-import { firstChoice, giveBack, placeNow } from './keys';
+import { firstChoice, giveBack, lastBy, placeNow } from './keys';
 import { store } from './store';
 import { markup } from './marks';
 import { coinSpec, coinSvg } from './coinSvg';
@@ -74,7 +74,7 @@ export function Portrait({ p, s, big, tiny, style }: { p: Person; s: GameState; 
     ...(big ? { role: 'button' as const, tabIndex: 0, onKeyDown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); store.showPerson(p.id); } } } : {}) };
   const sp = coinSpec(s, p);
   if (!castReady || (style ?? store.prefs.portraits) === 'coin') return <div class={`portrait coin clickable ${size}`} {...open} dangerouslySetInnerHTML={{ __html: coinSvg(sp, big ? 132 : 56) }} />;
-  return <div class={`portrait face ${sp.metal} clickable ${size}`} {...open}><Face p={p} s={s} w={big ? 150 : tiny ? 32 : 76} close={!big} style={style} /></div>;
+  return <div class={`portrait face ${sp.metal} clickable ${size}`} {...open}><Face p={p} s={s} w={big ? 150 : tiny ? 44 : 76} close={!big} style={style} /></div>;
 }
 
 export function Traits({ p }: { p: Person }) {
@@ -89,7 +89,7 @@ export function Traits({ p }: { p: Person }) {
   );
 }
 
-export function Modal({ children, onClose, wide, size }: { children: ComponentChildren; onClose?: () => void; wide?: boolean; size?: 'map' | 'stage' | 'event' }) {
+export function Modal({ children, onClose, wide, size }: { children: ComponentChildren; onClose?: () => void; wide?: boolean; size?: 'map' | 'stage' | 'event' | 'picker' }) {
   const box = useRef<HTMLDivElement>(null);
   // a long window says that it goes on, and lets go of its choices when they would fill it (styles.css .opts)
   const [more, setMore] = useState(false);
@@ -102,6 +102,15 @@ export function Modal({ children, onClose, wide, size }: { children: ComponentCh
       if (opts && !(e instanceof Event)) {
         const at = el.scrollTop;
         opts.classList.remove('pinned');
+        // a picture gives up some of its height before the text loses a line, where that is enough
+        const band = el.querySelector<HTMLElement>('.ev-band');
+        if (band) {
+          el.style.removeProperty('--band');
+          el.classList.remove('tight');
+          const room = band.offsetHeight - (el.querySelector('.ev-cast') ? 84 : 60); let over = el.scrollHeight - el.clientHeight;
+          if (over > room && over <= room + 34) { el.classList.add('tight'); over = el.scrollHeight - el.clientHeight; if (over > room) el.classList.remove('tight'); }
+          if (over > 0 && over <= room) el.style.setProperty('--band', `${band.offsetHeight - Math.ceil(over) - 1}px`);
+        }
         const pin = opts.offsetHeight < innerHeight * 0.42 && el.scrollHeight > el.clientHeight + 4
           // and only where enough of the telling is left to read above them, under the picture of the place
           && el.clientHeight - opts.offsetHeight - (el.querySelector<HTMLElement>('.ev-head')?.offsetHeight ?? 0) > 150;
@@ -254,9 +263,18 @@ export function Picker({ spec, s, onPick, onClose }: { spec: ActionArgSpec; s: G
   if (li > 0 && !chosen) opts.unshift(...opts.splice(li, 1));
   // where the choice is of people, or of houses, you see whom you choose
   const faces = all.length <= 60 && all.some((o) => whoIs(s, o.value));
+  // by key or pad, the first name in the list is where the choice begins; a letter typed goes to the search
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (lastBy() !== 'pointer') requestAnimationFrame(() => list.current?.querySelector<HTMLElement>('button:not([disabled])')?.focus({ preventScroll: true })); }, []);
+  const seek = (e: KeyboardEvent) => {
+    const el = list.current?.closest('.modal')?.querySelector<HTMLInputElement>('.picker-tools input');
+    if (el && e.target !== el && /^[a-z]$/i.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) { e.stopPropagation(); el.focus(); }
+    if (el && e.target === el && e.key === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); list.current?.querySelector<HTMLElement>('button:not([disabled])')?.focus(); }
+  };
   const pickIt = (v: string) => { lastPick.set(spec.label, v); onPick(v); };
   return (
-    <Modal onClose={onClose}>
+    <Modal onClose={onClose} size="picker">
+      <div class="picker-top" onKeyDown={seek}>
       <h2>{spec.label}</h2>
       {all.length > 5 && (
         <div class="picker-tools">
@@ -275,10 +293,11 @@ export function Picker({ spec, s, onPick, onClose }: { spec: ActionArgSpec; s: G
           {table.cols.map((c) => <button key={c.key} aria-pressed={by === c.key} onClick={() => setBy(c.key)}>{c.key[0].toUpperCase() + c.key.slice(1)}</button>)}
         </div>
       )}
-      <div class={`picker-list ${faces ? 'faces' : ''} ${table ? 'cols' : ''} ${table && table.cols.length > 2 ? 'many' : ''}`} style={table && { '--cols': table.cols.length }}>
+      </div>
+      <div ref={list} onKeyDown={seek} class={`picker-list ${faces ? 'faces' : ''} ${table ? 'cols' : ''} ${table && table.cols.length > 2 ? 'many' : ''}`} style={table && { '--cols': table.cols.length }}>
         {opts.length === 0 && <p class="muted">No options available.</p>}
         {opts.map((o) => (
-          <button class="btn" disabled={!!o.disabled} onClick={() => pickIt(o.value)} key={o.value} title={o.disabled}>
+          <button class="btn" data-first disabled={!!o.disabled} onClick={() => pickIt(o.value)} key={o.value} title={o.disabled}>
             {faces && <span class="picker-face">{whoIs(s, o.value) ? <Portrait p={whoIs(s, o.value)!} s={s} tiny /> : null}</span>}
             <span class="picker-name">{o.label}{o.value === last && !o.disabled && <span class="tag gold">last time</span>}{table && (o.disabled ?? table.rest(o)) ? <span class="picker-rest">{o.disabled ?? words(table.rest(o))}</span> : null}</span>
             {table ? table.cols.map((c) => { const v = table.cell(o, c.key); return <span class="picker-n" key={c.key}><span class="sr-only">{c.key} </span>{v === undefined ? '' : `${v < 0 ? '−' : ''}${Math.abs(v).toLocaleString()}${c.pct ? '%' : ''}`}</span>; })

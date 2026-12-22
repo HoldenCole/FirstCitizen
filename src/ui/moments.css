@@ -79,3 +79,5 @@
   html:is([data-text="130"], [data-text="150"]) .st:not(.st-one) .st-foot { grid-template-columns: minmax(0, 13rem) minmax(0, 1.25fr) minmax(0, 1fr); gap: 0 1.6rem; padding-left: 26px; padding-right: 26px; }
   html:is([data-text="130"], [data-text="150"]) .st:not(.st-one) .st-art { min-height: 38vh; max-height: 42vh; }
 }
+/* where the scene stands on the ground, the sky is what can be spared */
+.st-art > .st-plate[preserveAspectRatio^="xMidYMax"] { --st-focus: 0.95; }
