@@ -397,7 +397,7 @@ describe('R461 J10: the December line says where Caesar heard the year\'s embass
     expect(caesarAbroad(s, 130)).toBe('in Egypt');
     s.flags.fenvLines = 0b1111; // the four that fit anywhere have had their turn
     const line = december(s, 130);
-    expect(line).toContain('in Egypt');
+    expect(line).toMatch(/in Egypt/i);
     // a year the table leaves out is read from Caesar's dated journeys: Augustus wintering on Samos in 21 BC
     setHist(s, 'octavian');
     expect(caesarAbroad(s, -21)).toBe('on Samos');

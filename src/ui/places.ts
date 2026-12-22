@@ -207,7 +207,7 @@ const BY_TITLE: Record<string, PlaceId> = {
   'A Theme for Boys': 'school', 'As He Tells It': 'dinner', 'Who Is Speaking': 'curia', 'Her Hand on the Pole': 'street',
 };
 export function placeFor(s: GameState, e: Told, at: Place = placeOf(s)): PlaceId {
-  if ((e.id === 'day_told' || e.id === 'quoted') && BY_TITLE[e.title]) return inYear(BY_TITLE[e.title], s.year, false);
+  if ((e.id === 'day_told' || (e.id === 'quoted' && at.home)) && BY_TITLE[e.title]) return inYear(BY_TITLE[e.title], s.year, false);
   const here = HERE[at.kind], tale = /^hg_/.test(e.id), said = wordsPlace(e, at.home && !tale), abroad = !at.home;
   let p = said.place ?? here.else;
   // a man at home in Rome goes to no camp of a sudden: only a matter that is all of war is shown there, or an hour of the
