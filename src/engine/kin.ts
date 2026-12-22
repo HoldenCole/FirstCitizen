@@ -24,7 +24,7 @@ const grown = (s: GameState) => !isWard(s) && age(s, player(s)) >= 18 && !player
 
 const loanSize = (s: GameState) => Math.round(clamp(s.player.money * 0.08, 500, 20_000) / 100) * 100;
 const askers = (s: GameState) => kinsfolk(s, { minAge: 20, maxAge: 70, men: true }).filter((p) => p.opinion > -50 && !p.exiled && !s.flags[`kinloan_${p.id}`]);
-const climbers = (s: GameState) => kinsfolk(s, { minAge: 18, maxAge: 40, men: true }).filter((p) => !p.currentOffice && !p.exiled && p.id !== s.player.heirId);
+const climbers = (s: GameState) => kinsfolk(s, { minAge: 18, maxAge: 40, men: true }).filter((p) => !p.currentOffice && !p.exiled && p.id !== s.player.heirId && !s.flags[`told_kinPost_${p.id}`]); // each asks once: told_ goes with the man asked (successionKeys.ts)
 const sons = (s: GameState) => player(s).childrenIds.map((id) => s.people[id]).filter((p): p is Person => !!p?.alive && p.gender === 'm' && age(s, p) >= 18 && age(s, p) <= 35 && !p.exiled);
 const inLaws = (s: GameState) => kinsfolk(s, { minAge: 25, men: true, outside: true }).filter((p) => isInLaw(s, p) && !p.exiled);
 const kinSenators = (s: GameState) => kinsfolk(s, { minAge: 25, men: true }).filter((p) => p.senator && !p.exiled);
@@ -45,6 +45,16 @@ const LOAN_TROUBLES = [
   'The partners in a building contract have quarrelled, the work has stopped, and the men who lent on it want their money now.',
 ] as const;
 
+/** How a kinsman asks for a start: one man's way is not another's. */
+const POST_WISHES = [
+  'wants a start: a place on a governor\'s staff, a clerkship at the Treasury, a word in the right ear. Every great man in Rome finds places for his kin. It is expected.',
+  'has been sent to you by the women of the family, and says so at once. They would like him to be somewhere where he has to get up in the morning. He would like it to be somewhere with horses.',
+  'has written out what he can do on a tablet: he can keep accounts, he can ride, he has some Greek. He puts it down in front of you, and moves it a little nearer. There must be a governor, he says, who needs a man like that.',
+  'has waited until your other callers have gone. All the friends he had at school are on somebody\'s staff by now. He does not say whose fault that is. He asks if you have ever thought of him.',
+  'does not ask for anything. He tells you that a place has fallen vacant with a governor you know, that it will be given away before the Ides, and that he only mentions it.',
+  'came home from the country in the spring, and has been sitting in your atrium ever since. He is willing to go anywhere. He is willing to copy letters. It would take one line in your own hand.',
+] as const;
+
 const KIN_EVENTS: Record<string, EventDef> = {
   kin_loan: {
     id: 'kin_loan', image: '👛', title: (s, c) => `${shortName(who(s, c))} Needs Money`,
@@ -60,13 +70,13 @@ const KIN_EVENTS: Record<string, EventDef> = {
   },
   kin_post: {
     id: 'kin_post', image: '📜', title: (s, c) => `A Place for ${shortName(who(s, c))}`,
-    weight: (s) => (grown(s) && (player(s).senator || !!s.player.command || !!s.player.post) && climbers(s).length ? 1.2 : 0), cooldown: 18,
+    weight: (s) => (grown(s) && (player(s).senator || !!s.player.command || !!s.player.post) && climbers(s).length ? 1.2 : 0), cooldown: 30,
     ctx: (s) => pickOne(s, climbers(s)),
     valid: alive,
-    text: (s, c) => `${kinName(s, who(s, c)).replace(/^./, (x) => x.toUpperCase())} wants a start: a place on a governor's staff, a clerkship at the Treasury, a word in the right ear. Every great man in Rome finds places for his kin. It is expected.`,
+    text: (s, c) => `${kinName(s, who(s, c)).replace(/^./, (x) => x.toUpperCase())} ${vary(s, POST_WISHES, Number(String(c.pid).replace(/\D/g, '')) || 0)}`,
     options: [
-      { label: 'Find him a place.', labelFn: (s) => (s.player.command ? 'Take him onto your own staff.' : 'Write to a friend on his behalf.'), hint: () => 'Influence −4; his opinion +20; he gains experience and standing', effect: (s, c) => { const p = who(s, c); addOpinion(p, 20, 'You found him a place'); p.dignitas += 10; p.stats.stewardship = Math.min(25, p.stats.stewardship + 1); return fx.join(fx.influence(s, -4), `${shortName(p)} has his start (opinion +20)`); } },
-      { label: 'Tell him to make his own way, as you did.', hint: () => 'His opinion −12', effect: (s, c) => { addOpinion(who(s, c), -12, 'You would not help his career'); return 'He thinks you could have done more (opinion −12).'; } },
+      { label: 'Find him a place.', labelFn: (s) => (s.player.command ? 'Take him onto your own staff.' : 'Write to a friend on his behalf.'), hint: () => 'Influence −4; his opinion +20; he gains experience and standing', effect: (s, c) => { const p = who(s, c); s.flags[`told_kinPost_${p.id}`] = 1; addOpinion(p, 20, 'You found him a place'); p.dignitas += 10; p.stats.stewardship = Math.min(25, p.stats.stewardship + 1); return fx.join(fx.influence(s, -4), `${shortName(p)} has his start (opinion +20)`); } },
+      { label: 'Tell him to make his own way, as you did.', hint: () => 'His opinion −12', effect: (s, c) => { s.flags[`told_kinPost_${who(s, c).id}`] = 1; addOpinion(who(s, c), -12, 'You would not help his career'); return 'He thinks you could have done more (opinion −12).'; } },
     ],
   },
   kin_son_command: {

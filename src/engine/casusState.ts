@@ -73,6 +73,12 @@ export const heckled = (s: GameState): string => lineOf(s, 'sibilus', HECKLERS);
 
 /** Months between two of these scenes. */
 export const CASUS_GAP = 5;
+/** Once a life has had every case of a list, months before one of them comes back: with eight in a list, none is met twice
+ *  in fifty years. */
+export const CASUS_REST = 72;
+/** The lists of engine/casus.ts, which fills them in, by event: the years each case belongs to. */
+export const CASES: Record<string, readonly { from?: number; to?: number }[]> = {};
+const inList = (s: GameState, ev: string): number => (CASES[ev] ?? []).filter((x) => (x.from === undefined || s.year >= x.from) && (x.to === undefined || s.year <= x.to)).length;
 const SCENE: Record<string, string> = { plead_case: 'casus_causa', patronage: 'casus_cliens', speech_rostra: 'casus_contio', practise_calling: 'casus_opus' };
 /** The callings of the pen; the others buy, sell and build. */
 const DESK = new Set(['jurist', 'scriba', 'teacher']);
@@ -85,14 +91,19 @@ export function noteRepeat(s: GameState, id: string): void {
   s.flags[`casAt_${id}`] = now;
   if (!again || s.pending.length || s.gameOver || !s.player.inRome || now - (s.flags.casusAt ?? -1e6) < CASUS_GAP) return;
   if (id === 'practise_calling' && s.player.calling?.id === 'advocate') ev = 'casus_causa';
-  s.flags.casusAt = now;
-  s.flags.casusOwed = 1; // the next chance event stays away for it (engine/turn.ts)
-  const k = `casV_${ev}`;
-  const v = s.flags[k] ?? (s.seed % 7);
-  s.flags[k] = v + 1;
+  const k = `casV_${ev}`, first = s.seed % 7;
+  const v = s.flags[k] ?? first;
   // the same call upon him as this age had it (data/dailyLife.ts)
   const place = ev === 'casus_causa' ? 'advocate' : ev === 'casus_cliens' ? 'callers' : ev === 'casus_contio' ? 'speech' : DESK.has(s.player.calling?.id ?? '') ? 'desk' : 'trade';
   const day = dayInstead(s, place);
+  if (!day) {
+    // every case of this work has been heard: the work goes on, and one stops at the door only now and then
+    if (v - first >= inList(s, ev) && now - (s.flags[`casAt_${ev}`] ?? -1e6) < CASUS_REST) return;
+    s.flags[k] = v + 1; // a day of the age leaves the case for the next time
+    s.flags[`casAt_${ev}`] = now;
+  }
+  s.flags.casusAt = now;
+  s.flags.casusOwed = 1; // the next chance event stays away for it (engine/turn.ts)
   s.pending.push({ eventId: ev, ctx: day ? { v, day } : { v } });
 }
 /** The chance event due this month gives its place to the scene already had. */

@@ -183,6 +183,12 @@ export function layNature(): void {
     const ev = EVENTS[id];
     if (!ev) throw new Error(`natureRules: no event ${id}`);
     const { text } = ev;
-    ev.text = keep((s, c) => { const t = player(s).traits.find((y) => lines[y]); return t ? `${text(s, c)}\n\n${lines[t]}` : text(s, c); }, text);
+    ev.text = keep((s, c) => {
+      const t = player(s).traits.find((y) => lines[y]);
+      const l = t ? lines[t] : '';
+      // of several, the one for the month: the same as long as the scene is open
+      const line = typeof l === 'string' ? l : l[(Math.imul((s.seed ^ s.stats.monthsPlayed) >>> 0, 0x9e3779b1) >>> 8) % l.length];
+      return line ? `${text(s, c)}\n\n${line}` : text(s, c);
+    }, text);
   }
 }

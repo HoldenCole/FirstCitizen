@@ -49,6 +49,8 @@ const SENT: { province: string; from: number; to: number; nomen: string; cognome
   { province: 'hispania_citerior', from: -136, to: -136, nomen: 'Aemilius', cognomen: 'Lepidus Porcina', consul: -137 },
   { province: 'hispania_citerior', from: -135, to: -135, nomen: 'Calpurnius', cognomen: 'Piso', consul: -135 },
   { province: 'hispania_citerior', from: -134, to: -133, nomen: 'Cornelius', cognomen: 'Scipio Aemilianus', consul: -134 },
+  // Caesar went out in March 58 BC and kept the command through 50 (Caesar, Gallic War 1.7, 8.49-52)
+  { province: 'gallia_transalpina', from: -58, to: -50, nomen: 'Julius', cognomen: 'Caesar', consul: -59 },
   { province: 'hispania_ulterior', from: -138, to: -136, nomen: 'Junius', cognomen: 'Brutus', consul: -138 },
 ];
 function sent(s: GameState, provId: string): Person | undefined {

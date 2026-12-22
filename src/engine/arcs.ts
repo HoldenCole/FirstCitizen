@@ -91,7 +91,9 @@ export function arcsMonthly(s: GameState): void {
       st.waiting = eventId;
     }
     else {
-      const line = stage.absent(s);
+      // a man kept from the scene may still be in Rome (ill, or in office): it is no news from Rome to him
+      const home = s.player.inRome && !s.player.staffPost && !s.player.soldier && !s.player.command && !s.player.post?.province && !player(s).exiled;
+      const line = home ? stage.absent(s).replace(/^News from Rome: ([a-z])?/, (_m, a?: string) => (a ?? '').toUpperCase()) : stage.absent(s);
       // dated on the stage's own month (the hook runs the month before), so "the Nones of December" is not filed in November
       if (line) { s.log.push({ year: ny, month: nm, text: line, kind: 'politics' }); if (s.log.length > 600) s.log.splice(0, s.log.length - 600); }
       const stance = stage.absentStance?.(s);

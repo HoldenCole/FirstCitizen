@@ -88,10 +88,22 @@ const market = (kind: string): Line[] => [...TEXT[kind], ...(MARKET_MORE[kind] ?
 /** The petition told, by its place in the list. */
 const toldAt = (c: Record<string, string | number>): number => (Number(c.t ?? -1) >= 0 ? Number(c.t) : Math.floor(Number(c.v ?? 0) / KINDS.length) % TEXT.petition.length);
 
+/** The words of the day. The porters' song is about a senator only when he is one. */
+const wordsOf = (s: GameState, c: Record<string, string | number>): string => {
+  const k = TEXT[String(c.kind)] ? String(c.kind) : 'petition', t = TEXT[k];
+  const text = told(t[Math.floor(Number(c.v ?? 0) / KINDS.length) % t.length], market(k), Number(c.t ?? -1) + 1);
+  return player(s).senator ? text : text.replace('and it is about a senator.', 'and it is about somebody in your street.');
+};
+/** Who has come in from the farm: the bailiff, his wife, his boy, or only word of them. */
+const comer = (s: GameState, c: Record<string, string | number>): 'he' | 'she' | 'boy' | 'word' => {
+  const t = wordsOf(s, c);
+  return t.includes('The bailiff\'s wife has come') ? 'she' : t.includes('bailiff\'s boy') ? 'boy' : /sends word with a neighbour|^News from the farms/.test(t) ? 'word' : 'he';
+};
+
 const EV: Record<string, EventDef> = {
   nundinae: {
     id: 'nundinae', image: '🧺', title: () => 'Market day',
-    text: (_s, c) => { const k = TEXT[String(c.kind)] ? String(c.kind) : 'petition', t = TEXT[k]; return told(t[Math.floor(Number(c.v ?? 0) / KINDS.length) % t.length], market(k), Number(c.t ?? -1) + 1); },
+    text: wordsOf,
     options: [
       // petition
       { label: 'Hear them out, and judge it.', hint: () => 'Clients +1; stress +2', hidden: (_s, c) => c.kind !== 'petition', blocked: (_s, c) => (c.kind !== 'petition' ? 'Not today' : null),
@@ -109,10 +121,10 @@ const EV: Record<string, EventDef> = {
       { label: 'Pass it by.', hint: () => 'Nothing gained or lost', hidden: (_s, c) => c.kind !== 'dealer', blocked: (_s, c) => (c.kind !== 'dealer' ? 'Not today' : null),
         effect: () => 'He calls after you with a lower price, then a lower one. You keep walking.' },
       // farms
-      { label: 'Ride out with him and see the farms.', hint: () => 'Stress −3', hidden: (_s, c) => c.kind !== 'farms', blocked: (_s, c) => (c.kind !== 'farms' ? 'Not today' : null),
-        effect: (s) => fx.join(tell(s, 'rodeOut', RODE_OUT), fx.stress(s, -3)) },
-      { label: 'Tell him to do as he thinks best.', hint: () => 'Nothing gained or lost', hidden: (_s, c) => c.kind !== 'farms', blocked: (_s, c) => (c.kind !== 'farms' ? 'Not today' : null),
-        effect: () => 'He rides back with the market crowd, pleased to be trusted.' },
+      { label: 'Ride out with him and see the farms.', labelFn: (s, c) => ({ he: 'Ride out with him and see the farms.', she: 'Ride out with her and see the farms.', boy: 'Ride out with him and see the farms.', word: 'Ride out and see the farms.' })[comer(s, c)], hint: () => 'Stress −3', hidden: (_s, c) => c.kind !== 'farms', blocked: (_s, c) => (c.kind !== 'farms' ? 'Not today' : null),
+        effect: (s, c) => { const who = comer(s, c); return fx.join(tell(s, 'rodeOut', RODE_OUT).replace('the ditches with him', who === 'she' ? 'the ditches with her' : 'the ditches with the bailiff'), fx.stress(s, -3)); } },
+      { label: 'Tell him to do as he thinks best.', labelFn: (s, c) => ({ he: 'Tell him to do as he thinks best.', she: 'Tell her to do as she thinks best.', boy: 'Send him home: his father is to do as he thinks best.', word: 'Send word that the bailiff is to do as he thinks best.' })[comer(s, c)], hint: () => 'Nothing gained or lost', hidden: (_s, c) => c.kind !== 'farms', blocked: (_s, c) => (c.kind !== 'farms' ? 'Not today' : null),
+        effect: (s, c) => ({ he: 'He goes back with the market crowd, pleased to be trusted.', she: 'She goes back with the market crowd, and does not say that she had been doing so already.', boy: 'The boy goes back with the market crowd, saying it over to himself so as to have it right.', word: 'Your answer goes back with the market crowd.' })[comer(s, c)] },
     ],
   },
 };

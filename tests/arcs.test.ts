@@ -80,7 +80,7 @@ it('every arc event exists and is tagged', () => {
 it('in 123 Gaius Gracchus remembers which side you took', () => {
   for (const tally of [3, -3]) {
     const s = createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background: 'nobilis', seed: 7, scenario: 'gracchi' });
-    s.arcs = { gracchi: { stage: 6, tally, stances: [], done: true } };
+    s.arcs = { gracchi: { stage: 6, tally, stances: tally < 0 ? ['Followed Nasica up the Capitol against Tiberius Gracchus, 133 BC'] : [], done: true } }; // what he did that day is what is remembered (r540a)
     s.year = -123; s.month = 0; s.pending = [];
     s.people[s.playerId].birthYear = -155;
     arcsMonthly(s);

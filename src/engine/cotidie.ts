@@ -7,7 +7,8 @@ import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef, type EventOption } from './events';
 import { ACTIONS } from './actions';
-import type { DayGain, DayReply, DayScene, Place } from '../data/dailyLife';
+import { FREED_WORDS, type DayGain, type DayReply, type DayScene, type Place } from '../data/dailyLife';
+import { isFreedman } from './libertusState';
 import { DECISIONS } from './decisions';
 import { ACTION_WORDS, DECISION_WORDS, type Words } from '../data/periodWords';
 import { PROPERTY_TYPES } from '../data/world';
@@ -34,7 +35,8 @@ function give(s: GameState, c: Ctx, g: DayGain): string[] {
   if (g.house && s.families[String(c.fam)]) { addRelation(s, String(c.fam), g.house); out.unshift(`their house ${sgn(g.house)}`); }
   return out;
 }
-const names = (s: GameState, c: Ctx, t: string): string => {
+const names = (s: GameState, c: Ctx, t0: string): string => {
+  const t = isFreedman(s) ? FREED_WORDS.reduce((a, [x, y]) => a.replace(x, y), t0) : t0;
   const p = s.people[String(c.pid ?? '')], h = c.fam ? houseManInRome(s, String(c.fam)) : undefined;
   return t.replace(/\bPATRON\b/g, p ? shortName(p) : 'the great man').replace(/(^|[.!?"] )?\bHOST\b/g, (_m, a?: string) => (a ?? '') + (h ? shortName(h) : a === undefined ? 'your host' : 'Your host'));
 };

@@ -112,6 +112,8 @@ export const FIRST_YEAR: readonly (readonly [string, number])[] = [
 ];
 const seen = (s: GameState, id: string): boolean => s.flags[id] !== undefined;
 const sons = (s: GameState): Person[] => player(s).childrenIds.map((id) => s.people[id]).filter((k): k is Person => !!k?.alive && k.gender === 'm' && k.familyId === s.playerFamilyId);
+/** The eldest of his sons who was born free. */
+const bornFree = (s: GameState): Person | undefined => sons(s).filter((k) => !s.flags[`freed_${k.id}`]).sort((a, b) => age(s, b) - age(s, a))[0];
 const freebornKids = (s: GameState): Person[] => player(s).childrenIds.map((id) => s.people[id]).filter((k): k is Person => !!k?.alive && !s.flags[`freed_${k.id}`]);
 const schoolboy = (s: GameState): Person | undefined => sons(s).find((k) => age(s, k) >= 7 && age(s, k) <= 12 && !s.flags[`freed_${k.id}`]);
 /** A son of his who is standing for office, or has been elected to one. */
@@ -145,7 +147,8 @@ export function libertusMonthly(s: GameState): void {
     const dead = p ? shortName(p) : 'your patron';
     if (next) { s.sflags.libPatron = next.id; s.sflags.libMind = mindOf(s) === 'avarus' ? 'gloriosus' : 'avarus'; s.flags.libPromise = s.flags.libPromise === 1 ? 3 : s.flags.libPromise ?? 0; } else delete s.sflags.libPatron;
     delete s.flags.libGrudge;
-    return push('lib_heres', { dead, heir: next ? 1 : 0 });
+    const n = s.flags.libHeirs = (s.flags.libHeirs ?? 0) + 1;
+    return push('lib_heres', { dead, heir: next ? 1 : 0, n });
   }
   for (const [id, at] of FIRST_YEAR) if (!seen(s, id) && m >= at) {
     if (id === 'lib_pretium' && !stillSlave(s)) { s.flags[id] = now; continue; }
@@ -164,9 +167,11 @@ export function libertusMonthly(s: GameState): void {
   if (pt && !seen(s, 'lib_ingratus') && s.year >= 4 && pt.opinion <= -20 && (s.flags.libGrudge ?? 0) >= 2) return push('lib_ingratus');
   const boy = schoolboy(s);
   if (boy && !seen(s, 'lib_ludus')) return push('lib_ludus', { pid: boy.id });
-  if (pt && !pt.exiled && now - (s.flags.lib_vocat ?? now) >= LIB.callGap && (s.flags.libCalls ?? 0) < CALLS.avarus.length) { const k = s.flags.libCalls ?? 0; s.flags.libCalls = k + 1; return push('lib_vocat', { k, mind: mindOf(s) }); }
+  if (pt && !pt.exiled && now - (s.flags.lib_vocat ?? now) >= LIB.callGap && (s.flags.libCalls ?? 0) < CALLS.avarus.length) { const k = s.flags.libCalls ?? 0; s.flags.libCalls = k + 1; return push('lib_vocat', { k, mind: mindOf(s), g: risen(s) ? 1 : 0 }); }
   if (s.flags.lib_vocat === undefined) s.flags.lib_vocat = now;
 }
+/** Years since the freedman died: the game's years have no nought. */
+const sinceFather = (s: GameState): number => { const y = s.people[player(s).fatherId ?? '']?.deathYear; return y === undefined ? 0 : s.year - y - (y < 0 && s.year > 0 ? 1 : 0); };
 function sonMonthly(s: GameState, push: (id: string, ctx?: Ctx) => void, since: number): void {
   const pc = player(s);
   if (!seen(s, 'lib_titulus') && since >= 2) return push('lib_titulus');
@@ -193,7 +198,34 @@ export const CALLS: Record<'avarus' | 'gloriosus' | 'senex', readonly string[]> 
     'He has lost at the board to everyone who still visits him. He would like to win a game tonight.',
   ],
 };
-const callOf = (c: Ctx): string => (CALLS[String(c.mind ?? 'avarus') as 'avarus'] ?? CALLS.avarus)[Number(c.k ?? 0) % CALLS.avarus.length];
+/** What he sends for when the man he freed has a knight's ring, a post or a knight's fortune: he does not want his hands now. */
+export const GREAT_CALLS: Record<'avarus' | 'gloriosus' | 'senex', readonly string[]> = {
+  avarus: [
+    'He is selling a piece of land at Nomentum, and the buyer is slow to come to the point. He would like you beside him at the table. "You need not say anything," he tells the messenger to tell you. "He knows who you are now."',
+    'He has a quarrel about a party wall, and it comes on before the judge today. He wants you on his bench, near the front, where the judge can see what has become of his freedman.',
+    'He has lent money to a man who has gone to live with his brother at Ostia. He asks you to go down there with him. He thinks that the man will find it quickly, if it is you who are looking at him.',
+  ],
+  gloriosus: [
+    'He is walking down to the Forum to speak for a friend. He has people enough to walk behind him. What he wants is you beside him, so that men will ask who that is, and he can tell them.',
+    'He gives a dinner to people who matter. You used to carry the wine in that room. He wants you on the middle couch tonight, so that he can say across the table that you have your name from him.',
+    'His name is to be cut on a repaired fountain, and he wants you in the front row when they take the cloth off, next to him, in whatever you have that shines.',
+  ],
+  senex: [
+    'He is not well, and he cannot sleep. He knows that you are a busy man now. But he says that nobody else in that house reads aloud without yawning.',
+    'He wants to see the farm at Nomentum once more, and he wants you in the carriage, because you remember where the old dog is buried and his son does not. He has asked whether you would mind going in his carriage. Yours is the better one.',
+    'He has lost at the board to everyone who still visits him. He would like to win a game tonight, and it would be something, he says, to win it from you.',
+  ],
+};
+/** He has risen past the door he came out of: the ring, a post of Caesar's above the street's, or a knight's fortune. */
+const risen = (s: GameState): boolean => !!s.flags.equestrian || netWorth(s) >= 100_000 || [...(s.player.postsHeld ?? []), ...(s.player.post ? [s.player.post.id] : [])].some((id) => !STREET_POSTS.has(id));
+const STREET_POSTS = new Set(['vigil', 'viator', 'optio_vigilum', 'lictor', 'scriba_q']);
+const callOf = (c: Ctx): string => { const l = Number(c.g) ? GREAT_CALLS : CALLS; return (l[String(c.mind ?? 'avarus') as 'avarus'] ?? l.avarus)[Number(c.k ?? 0) % CALLS.avarus.length]; };
+/** How the call comes: a boy, the same boy grown, a line in the patron's own hand. */
+const summons = (s: GameState, c: Ctx): string => [
+  `The messenger is a boy you do not know. There are new ones now. He says, "${pname(s)} wants ${ownName(s)}," and then he remembers, and says all three names.`,
+  `It is not yet light, and there is somebody at the door. "From ${pname(s)}," he says. He has run all the way, and he has been told to run back with you.`,
+  `Nobody comes this time. There is a tablet at your door, tied with a thread, with ${pname(s)}'s seal on it and three lines in his own hand.`,
+][Number(c.k ?? 0) % 3];
 const serviceStress = (s: GameState): number => ((s.flags.libDays ?? LIB.oathDays) > LIB.fewDays ? LIB.service : LIB.service / 2);
 
 const haggle = (s: GameState) => fx.checkChance(s, 'intrigue', 6);
@@ -241,7 +273,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Ask him to promise her to you at half, for a year\'s good service.', hint: (s) => `${pct(promiseOdds(s))} he gives his word; he keeps it at the year's turn if his opinion of you is ${LIB.promise} or better (now ${Math.round(patronOf(s)?.opinion ?? 0)}). Otherwise his opinion ${sgn(LIB.promiseAsk)}`,
         effect: (s) => { if (fx.roll(s, promiseOdds(s))) { s.flags.libPromise = 1; return `"You have my word," says ${pname(s)}. He says it easily. You repeat the sum to him, and the month, so that he has heard himself agree to it`; } return fx.join('"Let us see how we go on," he says, which is what he says to tradesmen', regard(s, LIB.promiseAsk, 'You asked him for a promise')); } },
       { label: 'Offer him your evenings against part of the price.', hint: () => `Her price falls by a quarter for good; stress +${LIB.promiseWork}`, effect: (s) => { s.flags.libWork = 1; return fx.join(`You do his accounts by lamplight until the Kalends, at the same table and with the same ink as before. Her price is ${n0(kinPrice(s))} denarii now`, fx.stress(s, LIB.promiseWork)); } },
-      { label: 'Tell him that it is a shameful thing to sell.', hint: () => `Dignitas +1; his opinion ${sgn(LIB.demand)}, and he will remember it`, effect: (s) => { grudge(s); return fx.join('"I bought you," he says, quite mildly, "and you did not think it shameful to be fed." You find that you are in the street', fx.dignitas(s, 1), regard(s, LIB.demand, 'You called him a dealer in his own house')); } },
+      { label: 'Tell him that it is a shameful thing to sell.', hint: () => `Dignitas +1; his opinion ${sgn(LIB.demand)}, and he will remember it`, effect: (s) => { grudge(s); return fx.join(`${kin(s) === 'mater' ? '"You were born under this roof," he says, quite mildly' : s.flags.libHeirs ? '"My father bought you," he says, quite mildly' : '"I bought you," he says, quite mildly'}, "and you did not think it shameful to be fed." You find that you are in the street`, fx.dignitas(s, 1), regard(s, LIB.demand, 'You called him a dealer in his own house')); } },
     ],
   },
   lib_cena: {
@@ -312,7 +344,7 @@ const EV: Record<string, EventDef> = {
   lib_iuvenis: {
     id: 'lib_iuvenis', image: '🎲', title: () => 'The Young Master',
     valid: (s) => withPatron(s) && !!heirOf(s),
-    text: (s) => { const h = heirOf(s)!; return `${shortName(h)}, your patron's son, comes to your door by himself, which he has never done. You taught him to swim. He was carried on your shoulders until he was too heavy, and then he was told that one does not do that.\n\nHe has lost ${LIB.youngGift} denarii at dice to a man who will not wait, and his father is not to know. He does not ask you to sit down in your own house, and then he sees that he has not, and goes red. When the old man dies, everything you owe to the father you will owe to him.`; },
+    text: (s) => { const h = heirOf(s)!; return `${shortName(h)}, your patron's son, comes to your door by himself, which he has never done. ${elder(s, h) ? 'You taught him to swim. He was carried on your shoulders until he was too heavy, and then he was told that one does not do that.' : 'You are almost of an age. You carried his books to school and waited for him in the street, and the two of you played at knucklebones on the way home, until he was told that one does not do that.'}\n\nHe has lost ${LIB.youngGift} denarii at dice to a man who will not wait, and his father is not to know. He does not ask you to sit down in your own house, and then he sees that he has not, and goes red. When the old man dies, everything you owe to the father you will owe to him.`; },
     options: [
       { label: 'Give him the money.', blocked: (s) => need(s, LIB.youngGift), hint: () => `−${LIB.youngGift} denarii; the son's opinion ${sgn(LIB.youngOp)}`, effect: (s) => { const h = heirOf(s)!; addOpinion(h, LIB.youngOp, 'You paid his debt'); return fx.join('He says that he will pay you back, and you both know what that is worth. At the corner he turns round and lifts his hand', fx.money(s, -LIB.youngGift), `${shortName(h)}'s opinion ${sgn(LIB.youngOp)}`); } },
       { label: 'Go with him to his father.', hint: () => `Your patron's opinion ${sgn(LIB.oath)}; the son's opinion ${sgn(LIB.youngCold)}`, effect: (s) => { const h = heirOf(s)!; addOpinion(h, LIB.youngCold, 'You took him to his father'); return fx.join('It is a short interview. The father thanks you, and pays. The son looks at you across the table the whole time, and you see him write it down in his head', regard(s, LIB.oath, 'You brought his son home'), `${shortName(h)}'s opinion ${sgn(LIB.youngCold)}`); } },
@@ -320,10 +352,10 @@ const EV: Record<string, EventDef> = {
     ],
   },
   lib_annus: {
-    id: 'lib_annus', image: '🕯', title: () => 'A Year Since the Cap',
+    id: 'lib_annus', image: '🕯', title: (s) => (s.stats.monthsPlayed <= 13 ? 'A Year Since the Cap' : 'The First Year'),
     valid: withPatron,
     text: (s) => {
-      const p = PATRONUS(s), lines = [`It is a year since they put the cap on you. ${shortName(p)} has remembered the day, and has you in after the other callers have gone.`];
+      const p = PATRONUS(s), lines = [`${s.stats.monthsPlayed <= 13 ? `It is a year since they put the cap on you. ${shortName(p)} has remembered the day, and has you in` : `It is more than a year since they put the cap on you. ${shortName(p)} let the day go by, and has thought of it since. He has you in`} after the other callers have gone.`];
       if (s.flags.libSocius) lines.push(`First there is the matter of his money. His steward has the figure: ${LIB.loanBack} denarii, his share.`);
       if (s.flags.libPromise === 1) lines.push(keeps(s) ? `Then there is ${kinName(s)}. "I gave you my word," he says. He says it to the room as much as to you, though there is nobody in it. "Half. Bring the money when you like."` : `Then there is ${kinName(s)}. He looks at the window. "I said that we would see," he says. That is not what he said. You remember every word, and he can see you remembering. "Prices have gone up."`);
       else if (stillSlave(s)) lines.push(`${kinName(s)} is standing behind his chair with a jug. Neither of you has mentioned her.`);
@@ -339,18 +371,20 @@ const EV: Record<string, EventDef> = {
   lib_vocat: {
     id: 'lib_vocat', image: '🚪', title: () => 'Your Patron Sends for You',
     valid: withPatron,
-    text: (s, c) => `The messenger is a boy you do not know. There are new ones now. He says, "${pname(s)} wants ${ownName(s)}," and then he remembers, and says all three names.\n\n${callOf(c)}`,
+    text: (s, c) => `${summons(s, c)}\n\n${callOf(c)}`,
     options: [
-      { label: 'Go.', hint: (s) => `His opinion ${sgn(LIB.serviceOp)}; stress +${serviceStress(s)}`, effect: (s, c) => fx.join(String(c.mind) === 'senex' ? 'You stay until the lamps are out. He falls asleep in the middle of a sentence, and you finish it for him, in case he is listening' : 'It takes the whole day. Your own door has been shut since morning, and two customers have written what they think of it on the wall', regard(s, LIB.serviceOp, 'You came when he called'), fx.stress(s, serviceStress(s))) },
+      { label: 'Go.', hint: (s) => `His opinion ${sgn(LIB.serviceOp)}; stress +${serviceStress(s)}`, effect: (s, c) => fx.join(String(c.mind) === 'senex' ? 'You stay until the lamps are out. He falls asleep in the middle of a sentence, and you finish it for him, in case he is listening' : Number(c.g) ? 'It takes the whole day. When you come home the people who wanted you have gone away again, and somebody has written down their names' : s.player.ventures?.length || s.player.calling || s.player.properties.some((p) => ['bakery', 'workshop', 'ship', 'horrea', 'baths', 'brickworks'].includes(p.type)) ? 'It takes the whole day. Your own door has been shut since morning, and two customers have written what they think of it on the wall' : 'It takes the whole day. He thanks you when it is over, in front of people, and asks whether you have eaten', regard(s, LIB.serviceOp, 'You came when he called'), fx.stress(s, serviceStress(s))) },
       { label: 'Send a man you pay to do it.', blocked: (s) => need(s, LIB.sendCost), hint: () => `−${LIB.sendCost} denarii; his opinion ${sgn(LIB.sendOp)}`, effect: (s) => fx.join('It is what he would have done himself, and he can find nothing to say against it. He says that the man was very good', fx.money(s, -LIB.sendCost), regard(s, LIB.sendOp, 'You sent a man in your place')) },
-      { label: 'Say that you are busy.', hint: (s) => `Dignitas +2; his opinion ${sgn(LIB.refuseOp)}, and he will remember it${s.year >= 4 ? ': a patron may accuse an ungrateful freedman before the magistrate' : ''}`, effect: (s) => { grudge(s); return fx.join('The boy\'s mouth falls open. He asks you to say it again, slowly, so that he has it right', fx.dignitas(s, 2), regard(s, LIB.refuseOp, 'You would not come when he called')); } },
+      { label: 'Say that you are busy.', hint: (s) => `Dignitas +2; his opinion ${sgn(LIB.refuseOp)}, and he will remember it${s.year >= 4 ? ': a patron may accuse an ungrateful freedman before the magistrate' : ''}`, effect: (s, c) => { grudge(s); return fx.join(['The boy\'s mouth falls open. He asks you to say it again, slowly, so that he has it right', 'He stands there for a while, getting his breath, in case there is more. Then he walks back. He does not run', 'You write it underneath, on his own wax, and tie the thread again, and send it back. It is the shortest letter that he has ever had from you'][Number(c.k ?? 0) % 3], fx.dignitas(s, 2), regard(s, LIB.refuseOp, 'You would not come when he called')); } },
     ],
   },
   lib_heres: {
     id: 'lib_heres', image: '⚱', title: (_s, c) => (Number(c.heir) ? 'He Is Dead, and You Are Inherited' : 'He Is Dead, and You Are Nobody\'s'),
     valid: (s, c) => mine(s) && (!Number(c.heir) || !!patronOf(s)),
-    text: (s, c) => `${String(c.dead)} is dead. You walk behind the bier with the other freedmen, in your cap, eleven of you, as a proof of what a good master he was. ${Number(c.heir)
-      ? `You had not expected to mind, and you do.\n\nWhat you owed to him you owe to ${pname(s)} now. The son goes along the line afterwards and has a word for each of you. ${(patronOf(s)?.opinion ?? 0) >= 10 ? '"You taught me to swim," he says.' : '"We shall have to go through all that," he says, "you and I," and passes on to the next man.'}${s.flags.libPromise === 3 ? ' Whatever his father promised you, he has not heard of it.' : ''}`
+    text: (s, c) => `${String(c.dead)} is dead. ${again(c) ? 'You walk behind the bier in your cap, as you walked behind his father\'s. There were eleven of you that day, and now there are four, and one of them is carried.' : 'You walk behind the bier with the other freedmen, in your cap, eleven of you, as a proof of what a good master he was.'} ${Number(c.heir)
+      ? again(c)
+        ? `He was never your master. You were left to him with the spoons, and you had got used to one another.\n\nWhat you owed to him you owe to ${pname(s)} now, who was not born when you wore no cap, or was too small to know it. ${(patronOf(s)?.opinion ?? 0) >= 10 ? '"My grandfather had an eye," he says, when he comes to you. "My father always said so."' : 'He has a list, and he finds you on it, and makes a mark beside your name.'}`
+        : `You had not expected to mind, and you do.\n\nWhat you owed to him you owe to ${pname(s)} now. The son goes along the line afterwards and has a word for each of you. ${(patronOf(s)?.opinion ?? 0) >= 10 ? (patronOf(s) && elder(s, patronOf(s)!) ? '"You taught me to swim," he says.' : '"You used to carry my books," he says.') : '"We shall have to go through all that," he says, "you and I," and passes on to the next man.'}${s.flags.libPromise === 3 ? ' Whatever his father promised you, he has not heard of it.' : ''}`
       : 'There is no son, and nobody else the law would hear. You had not expected to mind, and you do. On the way home it comes to you that there is no one left alive to whom you must go when he calls.'}`,
     options: [
       { label: 'Pay your share of the funeral.', blocked: (s) => need(s, LIB.heirGift), hint: (s) => `−${LIB.heirGift} denarii; dignitas +2${patronOf(s) ? `; the heir's opinion ${sgn(LIB.heirOp)}` : ''}`, effect: (s) => fx.join('Your name is on the list of those who gave, between a cousin and a fishmonger', fx.money(s, -LIB.heirGift), fx.dignitas(s, 2), regard(s, LIB.heirOp, 'You paid for his father\'s funeral')) },
@@ -374,7 +408,7 @@ const EV: Record<string, EventDef> = {
   lib_census: {
     id: 'lib_census', image: '🐎', title: () => 'A Knight\'s Money',
     valid: mine,
-    text: (s) => `You have done the sum three times. It comes to more than a hundred thousand denarii, and that is what a knight must have. You put on a clean toga and go to the ${s.year >= -27 ? 'office where Caesar\'s list is kept' : 'censors\' clerk'}.\n\nHe is very pleasant about the money. He has not seen so much of it in one hand all week. Then he comes to the line below. "Father?" he says. You say that you have none. He puts his pen down. No sum will do it: the order takes the freeborn, and you were born a slave. ${s.year >= 23 ? 'Only Caesar can give the gold ring to a man like you, and it has been known.' : 'If you had a son,' + ' he says, and does not finish. Your son could walk in here and be written down.'}`,
+    text: (s) => `You have done the sum three times. It comes to more than a hundred thousand denarii, and that is what a knight must have. You put on a clean toga and go to the ${s.year >= -27 ? 'office where Caesar\'s list is kept' : 'censors\' clerk'}.\n\nHe is very pleasant about the money. He has not seen so much of it in one hand all week. Then he comes to the line below. "Father?" he says. You say that you have none. He puts his pen down. No sum will do it: the order takes the freeborn, and you were born a slave. ${s.year >= 23 ? 'Only Caesar can give the gold ring to a man like you, and it has been known.' : bornFree(s) ? `"But you have a son," he says, and turns the tablet round to read it. ${bornFree(s)!.praenomen} was born free. ${age(s, bornFree(s)!) >= 17 ? 'He could walk in here tomorrow and be written down.' : 'When he is a man he may walk in here and be written down.'}` : 'If you had a son, he says, and does not finish. A son born to you now could walk in here one day and be written down.'}`,
     options: [
       { label: 'Buy the shops on both sides of his office.', hint: () => `Popularity ${sgn(LIB.censusPop)}; influence +4`, effect: (s) => fx.join('It takes you a month. You do not raise his rent. You only send your man round for it on the first of the month, punctually, with a bow', fx.popularity(s, LIB.censusPop), fx.influence(s, 4)) },
       { label: 'Feed your street for a week.', blocked: (s) => need(s, LIB.censusGift), hint: () => `−${n0(LIB.censusGift)} denarii; popularity ${sgn(LIB.censusPop * 2)}, dignitas ${sgn(LIB.censusDig)}`, effect: (s) => fx.join('There are tables from the fountain to the fuller\'s. Nobody there asks who your father was. Half of them could not tell you their own', fx.money(s, -LIB.censusGift), fx.popularity(s, LIB.censusPop * 2), fx.dignitas(s, LIB.censusDig)) },
@@ -398,7 +432,7 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => { const k = s.people[String(c.pid)]; return `${k.praenomen} is ${age(s, k)}. He wears the leather bulla of a freeborn boy, and you have never got used to the sight of it. Down the street there is a master who teaches reckoning to the sons of centurions for eight coppers a month. Across the city there is another, who teaches the sons of senators, and whose stick is famous.\n\nHe came home yesterday with his lip cut. It was about his father, he said. He asked you what a slave is. You told him to wash his face.`; },
     options: [
       { label: 'The senators\' school, and walk him there yourself.', blocked: (s) => need(s, LIB.schoolCost), hint: () => `−${LIB.schoolCost} denarii; his learning +2 and oratory +1, his opinion ${sgn(LIB.schoolOp)}; dignitas ${sgn(LIB.schoolDig)}`, effect: (s, c) => { const k = s.people[String(c.pid)]; k.stats.learning += 2; k.stats.oratory += 1; addOpinion(k, LIB.schoolOp, 'You walked him to school'); s.flags.libSchool = 1; return fx.join(`Other boys have a slave to carry their books. ${k.praenomen} has you. You sit at the back of every lesson with the other men's slaves, and by the summer you know some Homer. He is asked who you are, and he says it, quite loudly`, fx.money(s, -LIB.schoolCost), 'his learning +2, his oratory +1', `his opinion ${sgn(LIB.schoolOp)}`, fx.dignitas(s, LIB.schoolDig)); } },
-      { label: 'The senators\' school, with a slave to carry his books.', blocked: (s) => need(s, LIB.schoolCost + LIB.schoolSlave), hint: () => `−${LIB.schoolCost + LIB.schoolSlave} denarii; his learning +2 and intrigue +1; influence +2`, effect: (s, c) => { const k = s.people[String(c.pid)]; k.stats.learning += 2; k.stats.intrigue += 1; return fx.join(`You go to the dealers by the temple of Castor to buy him one. You have not been there since you were the one on the platform. You take the first who can read, and pay what they ask, and walk home behind him. The boys take ${k.praenomen} for somebody's son`, fx.money(s, -(LIB.schoolCost + LIB.schoolSlave)), 'his learning +2, his intrigue +1', fx.influence(s, 2)); } },
+      { label: 'The senators\' school, with a slave to carry his books.', blocked: (s) => need(s, LIB.schoolCost + LIB.schoolSlave), hint: () => `−${LIB.schoolCost + LIB.schoolSlave} denarii; his learning +2 and intrigue +1; influence +2`, effect: (s, c) => { const k = s.people[String(c.pid)]; k.stats.learning += 2; k.stats.intrigue += 1; return fx.join(`You go to the dealers by the temple of Castor to buy him one. ${kin(s) === 'mater' ? 'You were born in a kitchen, and nobody ever had to stand you on that platform. You look at it for some time.' : 'You have not been there since you were the one on the platform.'} You take the first who can read, and pay what they ask, and walk home behind him. The boys take ${k.praenomen} for somebody's son`, fx.money(s, -(LIB.schoolCost + LIB.schoolSlave)), 'his learning +2, his intrigue +1', fx.influence(s, 2)); } },
       { label: 'The master down the street. He must learn to earn.', blocked: (s) => need(s, LIB.schoolCheap), hint: () => `−${LIB.schoolCheap} denarii; his stewardship +2; popularity +2`, effect: (s, c) => { const k = s.people[String(c.pid)]; k.stats.stewardship += 2; return fx.join('Take one twelfth from five twelfths, and what is left? A third. By the winter he does it faster than you, and he has beaten the boy who cut his lip, a centurion\'s son, and is friends with him', fx.money(s, -LIB.schoolCheap), 'his stewardship +2', fx.popularity(s, 2)); } },
     ],
   },
@@ -428,7 +462,7 @@ const EV: Record<string, EventDef> = {
   lib_titulus: {
     id: 'lib_titulus', image: '⚱', title: () => 'What to Cut on the Stone',
     valid: (s) => free(s) && isFreedSon(s),
-    text: (s) => `The mason wants the words. ${s.flags.libTomb ? 'The tomb is there already: your father saw to it, and stood over them, and sent back a cornice.' : 'There is a plain stone, and your father\'s ashes in a jar beside it.'} There is one place left on it, after the name.\n\nA free man writes there whose son he was. Your father was nobody's. The custom is to write whose freedman, with a single letter for it, and everyone who passes on that road can read that letter. ${player(s).praenomen}, the mason says, looking at you and not at the stone, there are gentlemen who leave it out.`,
+    text: (s) => `${sinceFather(s) <= 2 ? `The mason wants the words. ${s.flags.libTomb ? 'The tomb is there already: your father saw to it, and stood over them, and sent back a cornice.' : 'There is a plain stone, and your father\'s ashes in a jar beside it.'} There is one place left on it, after the name.` : `Your father has been dead ${sinceFather(s)} years. ${s.flags.libTomb ? 'He saw to the tomb himself, and stood over them, and sent back a cornice' : 'There is a plain stone over him'}, and one place on it, after the name, was left empty when he was laid there. Nobody asked you for the words at the time, and you did not ask yourself. This morning you have come out with a mason.`}\n\nA free man writes there whose son he was. Your father was nobody's. The custom is to write whose freedman, with a single letter for it, and everyone who passes on that road can read that letter. ${player(s).praenomen}, the mason says, looking at you and not at the stone, there are gentlemen who leave it out.`,
     options: [
       { label: '"Freedman." Cut it deep.', hint: () => `−${LIB.stoneCost} denarii; popularity ${sgn(LIB.stonePop)}, dignitas ${sgn(LIB.stoneDig)}`, blocked: (s) => need(s, LIB.stoneCost), effect: (s) => fx.join('Under it you put what he was: that he was honest, that he paid, that he took his son to school. It runs to more lines than you had meant, and the mason charges by the letter', fx.money(s, -LIB.stoneCost), fx.popularity(s, LIB.stonePop), fx.dignitas(s, LIB.stoneDig)) },
       { label: 'Leave the place empty.', hint: () => `House prestige ${sgn(LIB.stonePrestige)}; stress +4`, effect: (s) => { s.families[s.playerFamilyId].prestige += LIB.stonePrestige; return fx.join('It looks quite natural. You find, when you visit it, that you stand so that nobody can see where the letter would have been', `house prestige ${sgn(LIB.stonePrestige)}`, fx.stress(s, 4)); } },
@@ -456,7 +490,11 @@ const EV: Record<string, EventDef> = {
     ],
   },
 };
+/** Old enough, when the other was small, to have carried him. */
+const elder = (s: GameState, h: Person): boolean => age(s, player(s)) - age(s, h) >= 8;
 function heirOf(s: GameState): Person | undefined { const p = patronOf(s); return p?.childrenIds.map((id) => s.people[id]).find((x) => x?.alive && x.gender === 'm' && !x.exiled); }
+/** The second patron he has buried, or a later one. */
+const again = (c: Ctx): boolean => Number(c.n ?? 1) > 1;
 const settle = (s: GameState): string => (s.flags.libSocius ? `; his share, −${LIB.loanBack} denarii` : '') + (s.flags.libPromise === 1 ? (keeps(s) ? '; he keeps his promise' : '; he breaks his promise') : '');
 /** What the year's turn settles: his share of the trade, and whether he keeps his word. */
 function year1(s: GameState): string {
@@ -485,7 +523,7 @@ ACTIONS.push(
     desc: 'Go to his door in the morning with the others, walk behind him, and ask after his chest. A patron who thinks well of you keeps his promises, and brings no charges.',
     visible: (s) => withPatron(s) && !patronOf(s)!.exiled,
     gain: (s) => `${pname(s)}'s opinion +3 to +5 (now ${Math.round(patronOf(s)!.opinion)}); a coin or two at the door.`,
-    run: (s) => { const d = 3 + (s.month % 3); const old = s.flags.libWaited === s.year; s.flags.libWaited = s.year; return fx.join(pick([`${pname(s)} has a word for you, between a man who wants a loan and a man who has brought a hare`, `You stand in the line you used to keep in order. ${pname(s)} tells the man beside you that you were always clean`, `He leans on your arm as far as the temple of Castor. "You were heavier," he says, "when I bought you"`], s.month), regard(s, d, 'You wait on him in the mornings'), old ? '' : fx.money(s, 5)); },
+    run: (s) => { const d = 3 + (s.month % 3); const old = s.flags.libWaited === s.year; s.flags.libWaited = s.year; return fx.join(pick([`${pname(s)} has a word for you, between a man who wants a loan and a man who has brought a hare`, `You stand in the line you used to keep in order. ${pname(s)} tells the man beside you that you were always clean`, `He leans on your arm as far as the temple of Castor. ${s.flags.libHeirs ? '"My father used to do this," he says, "and I used to laugh at him"' : kin(s) === 'mater' ? '"You were no weight at all," he says, "the first time I saw you"' : '"You were heavier," he says, "when I bought you"'}`], s.month), regard(s, d, 'You wait on him in the mornings'), old ? '' : fx.money(s, 5)); },
   },
   {
     id: 'lib_monumentum', name: 'Build Your Tomb', category: 'self',
@@ -523,7 +561,7 @@ export function libertusRung(s: GameState): string | undefined {
   if (stillSlave(s) && seen(s, 'lib_pretium')) return `${KIN[kin(s)!].short}, ${kinName(s)}, is still a slave in ${pname(s)}'s house. Her price is ${n0(kinPrice(s))} denarii (Actions, Self).`;
   if (isLatin(s)) return `You are a Latin, not a citizen: when you die, all you have goes to your patron. The ways to the citizenship are a wife and a child a year old, a term in the watch,${s.year >= 100 ? ' a bakery kept three years,' : ''} or, from the age of thirty, a patron who thinks well enough of you (45) to free you again with the rod.`;
   const boys = sons(s).filter((k) => !s.flags[`freed_${k.id}`]);
-  const shut = 'No office, no Senate and no legion is open to a man born a slave.';
+  const shut = `No office, no Senate and no legion is open to a man born a slave.${s.flags.equestrian && s.era === 'principate' ? ' But you wear the ring, and Caesar may give a knight\'s post outside the legions to whom he likes.' : ''}`;
   if (!boys.length) return `${shut} They are open to a son born to you now. ${player(s).spouseId ? 'You have none yet.' : 'Find a wife in your own street (Family page).'}`;
   if (!s.flags.libMagister && !clubsShut(s)) return `${shut} The ward will have you for its master (Actions, Politics), and your son ${boys[0].praenomen} may have the rest.`;
   if (!s.flags.libTomb && s.flags.libPlot) return `${shut} Make a fortune for ${boys[0].praenomen}, who may have them all, and build something on the road that people will read (Actions, Self).`;
@@ -555,6 +593,8 @@ export const RETOLD: Readonly<Record<string, readonly (readonly [string, string]
   haruspices: [["in your grandfather's day", "in his grandfather's day"]],
   intro_faith: [["Your father's house kept", 'The house you were a slave in kept'], ["Your mother's freedwoman sang", 'An old woman in the kitchen sang'], ['as your father did', 'as they did there']],
   athens_letter: [['your grandfather, who owned one cloak', 'a man who owns one cloak']],
+  casus_contio: [['not been seen since your grandfather', 'not been seen since your old master was a boy']],
+  casus_cliens: [['has written four hundred lines on your ancestors', 'has written four hundred lines on where you come from'], ['There is one ancestor in it whom you have never heard of', 'There is a king in it whom you have never heard of']],
 };
 /** A wrapped option keeps the source it was written with: the tests read it. */
 const keep = <F extends (...a: never[]) => unknown>(f: F, from: unknown): F => { const src = String(from); f.toString = () => src; return f; };

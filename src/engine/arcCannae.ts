@@ -3,12 +3,14 @@
 // this game: a battle the consul won is told as won. Below 0 is Fabius' patience; above 0, battle.
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
-import { ARCS, inTheCity, living, takeSide, withdraw } from './arcs';
+import { ARCS, inTheCity, living, takeSide } from './arcs';
 import { age, player } from './util';
 import { playerDies } from './family';
 import { heirNote } from './heirNote';
 import { rand } from './rng';
 import * as fx from './effects';
+import { isFreedman, NO_LEGION } from './libertusState';
+import { clearCapt, soldIntoGreece, takeCaptive } from './captivitas';
 
 const ARC = 'cannae';
 const OF = 5;
@@ -36,6 +38,15 @@ function comeHome(s: GameState): void {
   s.player.inRome = true;
   delete s.flags.exileUntil;
   delete s.flags.cannaeCaptive;
+  clearCapt(s);
+}
+/** Sold with the rest: from here he is a captive like any other (engine/captivitas.ts), whom his house may buy back, and no exile. */
+function sold(s: GameState): void {
+  const pc = player(s);
+  delete s.flags.cannaeCaptive;
+  if (pc.exiled && s.flags.withdrawn) { pc.exiled = false; delete s.flags.exileUntil; delete s.flags.withdrawn; } // saves from before he was held as a captive
+  if (!s.sflags.capt) takeCaptive(s, 'hannibal', 'staff', 'cannae');
+  soldIntoGreece(s);
 }
 
 ARCS[ARC] = {
@@ -96,7 +107,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Cheer Varro when he speaks.', hint: () => '+8 standing with the Populares, −4 with the Optimates', effect: (s) => fx.join('Varro tells the crowd that the nobles brought the war to Italy, and that he will end it. He and Paullus will command on alternate days', fx.standing(s, 'populares', 8), fx.standing(s, 'optimates', -4), takeSide(s, ARC, 2, 'Cheered Varro when he promised to finish the war')) },
       { label: 'Stand with Paullus and the men who want patience.', hint: () => '+8 standing with the Optimates', effect: (s) => fx.join('Paullus says in the Senate that he would rather be blamed by a fool than praised by Hannibal. He and Varro will command on alternate days', fx.standing(s, 'optimates', 8), takeSide(s, ARC, -1, 'Stood with Paullus, who wanted patience')) },
       { label: 'Ride with the legions.', hint: () => 'Dignitas +3. You will be on the field when they meet Hannibal, and a battle can cost your life',
-        blocked: (s) => (age(s, player(s)) > 46 ? 'At your age you would only slow the column.' : player(s).currentOffice && player(s).currentOffice !== 'military_tribune' ? 'You hold office in Rome this year.' : null),
+        blocked: (s) => (isFreedman(s) ? NO_LEGION : age(s, player(s)) > 46 ? 'At your age you would only slow the column.' : player(s).currentOffice && player(s).currentOffice !== 'military_tribune' ? 'You hold office in Rome this year.' : null),
         effect: (s) => { s.flags.cannaeArmy = 1; return fx.join('You are given a horse and a place among the young officers. The column marches out in the summer, toward Apulia', fx.dignitas(s, 3), takeSide(s, ARC, 1, 'Rode with the eight legions against Hannibal')); } },
     ],
   },
@@ -120,7 +131,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Throw down your arms.', hint: () => 'You live, as Hannibal\'s prisoner; dignitas −10', effect: (s) => {
         delete s.flags.cannaeArmy;
         s.flags.cannaeCaptive = 1;
-        withdraw(s, 3);
+        takeCaptive(s, 'hannibal', 'staff', 'cannae');
         return fx.join('You are marched to Hannibal\'s camp with eight thousand others', fx.dignitas(s, -10), takeSide(s, ARC, 0, 'Surrendered at Cannae'));
       } },
     ],
@@ -142,6 +153,8 @@ const EV: Record<string, EventDef> = {
       { label: 'Stand with Fabius: no envoy, no peace.', hint: () => '+6 standing with the Optimates, dignitas +3', effect: (s) => fx.join('The envoy is told to leave Roman territory before nightfall', fx.standing(s, 'optimates', 6), fx.dignitas(s, 3), takeSide(s, ARC, -1, 'Stood with Fabius after Cannae: no envoy, no peace')) },
       { label: 'Say openly that Rome should hear him.', hint: () => '−10 standing with the Optimates, popularity −6, dignitas −6', effect: (s) => fx.join('Men turn away from you in the Forum. The envoy is sent away unheard all the same', fx.standing(s, 'optimates', -10), fx.popularity(s, -6), fx.dignitas(s, -6), takeSide(s, ARC, 0, 'Spoke for hearing Hannibal\'s envoy after Cannae')) },
       { label: 'Give slaves for the new legions.', hint: () => `−${SLAVES_COST.toLocaleString()} denarii; dignitas +5, popularity +4`, effect: (s) => fx.join('The state is buying eight thousand slaves to arm. You give yours freely, and they march out as the volunteer legions', fx.money(s, -SLAVES_COST), fx.dignitas(s, 5), fx.popularity(s, 4), takeSide(s, ARC, 0, 'Gave slaves to the volunteer legions after Cannae')) },
+      // the slaves bought for the legions were asked one by one whether they would serve (Livy 22.57.11)
+      { label: 'Go down to the table where they are asking the slaves whether they will serve.', hidden: (s) => !isFreedman(s), blocked: (s) => (isFreedman(s) ? null : 'You have never been a slave.'), hint: () => 'Popularity +4, stress +2', effect: (s) => fx.join('Each man is asked it by himself, and may say no. Nobody has asked them anything before. Some of them know you, and look across at the cap you came in. "What is it like?" one says, and you tell him, as well as you can, while the clerk waits', fx.popularity(s, 4), fx.stress(s, 2), takeSide(s, ARC, 0, 'Spoke to the slaves who were enrolled after Cannae')) },
     ],
   },
   han_relief: {
@@ -171,12 +184,12 @@ const EV: Record<string, EventDef> = {
       { label: 'Buy your own freedom.', hint: () => `−${OWN_RANSOM.toLocaleString()} denarii; home now, dignitas −6`,
         blocked: (s) => (s.player.money < OWN_RANSOM ? `You need ${OWN_RANSOM.toLocaleString()} denarii.` : null),
         effect: (s) => { comeHome(s); s.flags.cannHome = 2; return fx.join('Your steward\'s silver reaches the camp. You are home by winter, and no one at dinner asks how', fx.money(s, -OWN_RANSOM), fx.dignitas(s, -6)); } },
-      { label: 'Try to escape.', hint: (s) => `Martial check, ${pct(fx.checkChance(s, 'martial', BREAKOUT_DIFF))}: home and dignitas +5, or health −15`, effect: (s) => {
+      { label: 'Try to escape.', hint: (s) => `Martial check, ${pct(fx.checkChance(s, 'martial', BREAKOUT_DIFF))}: home and dignitas +5; otherwise health −15, and you are sold with the rest`, effect: (s) => {
         if (fx.roll(s, fx.checkChance(s, 'martial', BREAKOUT_DIFF))) { comeHome(s); s.flags.cannHome = 2; return fx.join('You go over the stockade on a moonless night and walk to Rome on goat paths', fx.dignitas(s, 5)); }
-        delete s.flags.cannaeCaptive;
-        return fx.join('The Numidians ride you down before dawn', fx.health(s, -15));
+        sold(s);
+        return fx.join('The Numidians ride you down before dawn. By the new moon you are in Achaea, with a chain on your ankle, and a master', fx.health(s, -15));
       } },
-      { label: 'Wait.', hint: () => 'Stress +10; years in captivity', effect: (s) => { delete s.flags.cannaeCaptive; return fx.join('You are sold to a master in Achaea', fx.stress(s, 10)); } },
+      { label: 'Wait.', hint: () => 'Stress +10; years as a slave in Greece, until you get away or your house buys you back', effect: (s) => { sold(s); return fx.join('You are sold to a master in Achaea', fx.stress(s, 10)); } },
     ],
   },
 };

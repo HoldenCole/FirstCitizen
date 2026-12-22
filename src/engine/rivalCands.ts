@@ -38,7 +38,7 @@ function smears(s: GameState): string[] {
   const wife = pc.spouseId ? s.people[pc.spouseId] : undefined;
   return [
     isFreedSon(s) ? 'that your father was a slave, and what he was sold for' : 'that your grandfather was a freedman who sold fish',
-    pc.offices.some((o) => o.office === 'military_tribune') || s.flags.veteran ? 'that you ran from the line in your first campaign' : 'that you have never seen a battle line and never will',
+    pc.offices.some((o) => o.office === 'military_tribune') || s.flags.veteran || s.flags.italiaRebel || s.player.soldier || s.player.command || s.player.decorations?.length ? 'that you ran from the line in your first campaign' : 'that you have never seen a battle line and never will',
     wife?.alive ? 'that your wife dines with other men' : 'that you keep a Greek flute-girl in a house on the Quirinal',
     'that you owe money to half the bankers of the Forum',
   ];

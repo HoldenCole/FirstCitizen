@@ -11,7 +11,9 @@ const key = (id: string) => `hn_${id}`;
 /** What the player's own game says against a line that history would tell. */
 const NOT: Record<string, (s: GameState) => boolean> = {
   // only after the treaty, and not to the man who stands on the guard at the gate that year (engine/clades.ts)
-  mancinus_handed_over: (s) => s.sflags.hwc_numantia_treaty !== 'lost' || s.sflags.hwy_numantia_treaty === '1' || s.flags.cladesMancinusAt !== undefined,
+  mancinus_handed_over: (s) => s.sflags.hwc_numantia_treaty !== 'lost' || s.sflags.hwy_numantia_treaty === '1' || s.flags.cladesMancinusAt !== undefined
+    // the consul himself is in this game: he is handed over by name a month later (engine/onTheDay.ts)
+    || Object.values(s.people).some((p) => p.alive && p.nomen === 'Hostilius' && p.cognomen === 'Mancinus' && s.flags[`handedOver_${p.id}`] !== undefined),
   // the war still burns in the East, so there is no triumph
   pompey_triumph: (s) => s.world.wars.some((w) => /Mithridates/.test(w.name)),
   // the player has a pact of three of his own

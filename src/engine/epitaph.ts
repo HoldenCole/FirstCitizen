@@ -9,11 +9,18 @@ import { age, player } from './util';
 import { OFFICES } from '../data/offices';
 import { isChristian } from './religionState';
 import * as fx from './effects';
+import { POST_BY_ID } from './imperial';
 
 export const BOAST_AT = 300; // dignitas at which the boast is believed
 export const STONE = 2000;
 
 const yl = (s: GameState) => (s.year < 0 ? `${-s.year} BC` : `AD ${s.year}`);
+/** The posts he held under the emperors (engine/imperial.ts), in their order: for a knight or a man of the street they are the career. */
+export const postsOf = (s: GameState): string[] => {
+  const ids = [...(s.player.postsHeld ?? []), ...(s.player.post ? [s.player.post.id] : [])];
+  return [...new Set(ids)].filter((id) => POST_BY_ID[id]).map((id) => POST_BY_ID[id].name.toLowerCase().replace('egypt', 'Egypt').replace('vigiles', 'Vigiles'));
+};
+const career = (s: GameState): string[] => [...postsOf(s), ...cursus(s)];
 /** The offices he held, highest last, each named once. */
 export const cursus = (s: GameState): string[] => {
   const seen = new Set<string>(); const out: string[] = [];
@@ -40,11 +47,11 @@ function carve(s: GameState, words: string): string {
 const EV: Record<string, EventDef> = {
   epitaph: {
     id: 'epitaph', image: '🪦', title: () => 'Words for the stone',
-    text: (s) => `A stonecutter comes up from the road outside the gate, where the tombs stand, with wax tablets of drafts. Your tomb is built; the marble is waiting; he needs to know what it should say to the men who walk past it after you are gone.\n\nThe Scipios listed their offices. Old soldiers list their wars. ${cursus(s).length ? `Yours would read: ${cursus(s).join(', ')}.` : 'You have no offices to list.'}`,
+    text: (s) => `A stonecutter comes up from the road outside the gate, where the tombs stand, with wax tablets of drafts. Your tomb is built; the marble is waiting; he needs to know what it should say to the men who walk past it after you are gone.\n\nThe Scipios listed their offices. Old soldiers list their wars. ${career(s).length ? `Yours would read: ${career(s).join(', ')}.` : 'You have no offices to list.'}`,
     options: [
       { label: 'Your offices, one after another, as the Scipios did.', hint: () => `−${STONE.toLocaleString()}; dignitas +3; the words go into your house's history`,
-        blocked: (s) => (!cursus(s).length ? 'You held no office to list' : null),
-        effect: (s) => fx.join('He cuts it plain and deep, office after office, so that a man on the road can read your life in the time it takes to pass.', carve(s, `${player(s).praenomen}: ${cursus(s).join(', ')}.`), fx.dignitas(s, 3)) },
+        blocked: (s) => (!career(s).length ? 'You held no office to list' : null),
+        effect: (s) => fx.join('He cuts it plain and deep, office after office, so that a man on the road can read your life in the time it takes to pass.', carve(s, `${player(s).praenomen}: ${career(s).join(', ')}.`), fx.dignitas(s, 3)) },
       { label: '"Most men agree he was the best of good men."', hint: (s) => `−${STONE.toLocaleString()}; if Rome thinks so too (dignitas ${BOAST_AT}+, you have ${Math.round(player(s).dignitas)}) dignitas +6; if not, the city laughs (popularity −3)`,
         effect: (s) => {
           const ok = player(s).dignitas >= BOAST_AT;
