@@ -160,5 +160,7 @@ html:is([data-text="130"], [data-text="150"]) .res-by { top: 0; right: 0; backgr
   .modal.modal-event.broad, .modal.modal-event.broad:has(.opts):not(.modal-stage) { max-width: 76rem; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); grid-auto-rows: min-content; align-content: start; }
   .modal-event.broad > * { grid-column: 1 / -1; }
   .modal-event.broad > .ev-body { grid-column: 1; margin-right: 8px; }
+  /* each way of the dice on a line of its own, its odds before its words */
+  .modal-event.broad .fk { display: block; } .modal-event.broad .fk-side { display: block; border: 0; padding: 1px 0 0; margin: 0; } .modal-event.broad .fk-side > * { display: inline; margin: 0; } .modal-event.broad .fk-h { margin-right: 0.5em; } .modal-event.broad .fk-h > * { margin-left: 0.4em; }
   .modal-event.broad > .opts { grid-column: 2; margin-left: 18px; margin-top: 8px; }
 }
