@@ -104,6 +104,7 @@ export const NO_VOTE = new Set(['gallus', 'aemilian', 'valerian', 'tacitus_e', '
 export function legionsThere(prov: string, year: number, war: boolean): number | undefined {
   if (prov === 'asia' && year < -27) return war || year < -127 || (year >= -89 && year <= -67) ? undefined : 0;
   if (year < -27) return undefined;
+  if (year >= 284 && prov !== 'africa' && prov !== 'asia') return undefined; // a dux or comes, who is no senator, is sent with soldiers
   if (prov === 'africa') return year < 39 ? 1 : 0;
   if (prov === 'macedonia') return year < 6 ? undefined : 0;
   return ['asia', 'sicilia', 'sardinia', 'hispania_ulterior', 'cilicia'].includes(prov) ? 0 : undefined;

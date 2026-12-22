@@ -592,7 +592,7 @@ const CITY: Situation[] = [
       { label: 'Ask the Senate to spare the women and children.', k: 'oratory', win: { merit: 2, popularity: 6, dignitas: 3 }, lose: { merit: -4, popularity: 2 } },
       { label: 'Refer it to the Princeps.', d: { merit: -2 } },
     ] },
-  { id: 'appeal', title: 'An Appeal', posts: ['praef_urbi', 'praef_praetorio'],
+  { id: 'appeal', title: 'An Appeal', posts: ['praef_urbi', 'praef_praetorio', 'vicarius_urbis'],
     text: (_s, c) => `An appeal comes before your court from ${at(['a shipper of Puteoli', 'a widow of Carthage', 'a town councillor of Lugdunum', 'a merchant of Ephesus', 'a veteran of the Danube legions'], c.n)}: a freedman of a great house has seized an inheritance that was not his, and every lower court found for the freedman.`,
     answers: [
       { label: 'Find for the appellant.', d: { merit: 8, influence: -3 } },
@@ -613,7 +613,7 @@ const CITY: Situation[] = [
       { label: 'Find for the guild: Rome must eat.', d: { merit: 3, grain: 2, stress: 2 } },
       bribe('Take the guild\'s present, and find for the guild.', 7000, 5),
     ] },
-  { id: 'astrologers', title: 'The Astrologers', posts: ['praef_urbi', 'praef_praetorio'],
+  { id: 'astrologers', title: 'The Astrologers', posts: ['praef_urbi', 'praef_praetorio', 'vicarius_urbis'],
     text: () => 'Astrologers in the Forum are selling horoscopes that give the year of the Princeps\' death, and doing a brisk trade.',
     answers: [
       { label: 'Expel every astrologer from the city.', d: { merit: 6, opinion: 3 } },

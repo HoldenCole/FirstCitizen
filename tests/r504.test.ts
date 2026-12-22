@@ -186,7 +186,7 @@ function atWar(name: string, prov: string, year: number): GameState {
   pc.offices.push({ office: 'praetor', year: s.year - 3 });
   s.world.wars = [{ id: 'wx', name, province: prov, enemyStrength: 40, startedYear: s.year - 1, progress: 70, severity: 2 }];
   s.pending = [];
-  giveCommand(s, 'consul', prov, { years: 3 });
+  giveCommand(s, 'consul', prov, { years: 3, imperial: year > -27 }); // (the lot gives no legions in Asia or Baetica: the emperor's own man has them, R545d)
   s.pending = [{ eventId: 'enemy_envoys', ctx: { war: 'wx' } }];
   return s;
 }

@@ -12,6 +12,7 @@ import { enlist } from './soldierState';
 import { initReligion } from './religionState';
 import { HIST_WARS } from '../data/histwars';
 import { OFFICES } from '../data/offices';
+import { OFFICE_ENDS } from '../data/imperium';
 import { CONTEMPORARIES, famousNames, figuresFor, bioScenarioOf, figureOf, houseNameOk, interludeYear, LATER_LISTS, namesakeClash, nomenKey, sameMan, type Figure } from '../data/contemporaries';
 import { eponyms, isFastiMan, prepareFasti } from './fasti';
 import { FASTI } from '../data/fasti';
@@ -233,6 +234,8 @@ export function nameTheNameless(s: GameState): void {
   }
 }
 
+/** No record says he held an office that was no longer filled (data/imperium.ts OFFICE_ENDS, R545d); his dice and his name are the same. */
+const wasFilled = (office: string, year: number): boolean => year <= (OFFICE_ENDS[office] ?? Infinity);
 /** Simulates the past career of an NPC so the world starts populated with ex-magistrates. */
 function backfillCareer(s: GameState, p: Person, fam: Family): void {
   const ladder: [string, number, number][] = [
@@ -255,7 +258,7 @@ function backfillCareer(s: GameState, p: Person, fam: Family): void {
     }
     const year = p.birthYear + minAge + randInt(s, 0, Math.max(0, Math.min(4, a - minAge - 1)));
     if (year >= s.year) break;
-    p.offices.push({ office, year });
+    if (wasFilled(office, year)) p.offices.push({ office, year });
     if (office === 'quaestor' || office === 'aedile' || office === 'praetor' || office === 'consul' || office === 'censor') p.senator = true;
     p.dignitas += { military_tribune: 8, quaestor: 20, aedile: 25, praetor: 45, consul: 100, censor: 120 }[office] ?? 0;
   }
@@ -263,7 +266,7 @@ function backfillCareer(s: GameState, p: Person, fam: Family): void {
   if (!fam.patrician && a > 28 && a < 45 && chance(s, 0.2 * p.ambition)) {
     const y = p.birthYear + randInt(s, 28, Math.min(a - 1, 40));
     if (y < s.year) {
-      p.offices.push({ office: 'tribune_plebs', year: y });
+      if (wasFilled('tribune_plebs', y)) p.offices.push({ office: 'tribune_plebs', year: y });
       p.dignitas += 18;
     }
   }
@@ -624,6 +627,7 @@ function makeFather(s: GameState, fam: Family, pc: Person, mother: Person, facti
   });
   const by = f.birthYear;
   f.offices.push({ office: 'military_tribune', year: by + 22 }, { office: 'quaestor', year: by + 31 }, { office: 'aedile', year: by + 37 }, { office: 'praetor', year: by + 40 });
+  f.offices = f.offices.filter((o) => wasFilled(o.office, o.year));
   f.senator = true;
   f.dignitas = 220;
   f.spouseId = mother.id;

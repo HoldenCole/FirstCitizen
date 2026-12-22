@@ -5,6 +5,7 @@
 import type { Faction, GameState, Motion, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp } from './rng';
+import { factionName } from './factionNames';
 import { addOpinion, addStanding, player, sgn, shortName } from './util';
 import { ARGUMENTS, motionStance, seniority, speak, speechChance } from './senate';
 import * as fx from './effects';
@@ -157,7 +158,7 @@ function walk(s: GameState, p: Person, side: 'for' | 'against'): string {
   const st = motionStance(m);
   const other = FACTIONS.filter((f) => f !== p.faction && Math.sign(st[f]) === (side === 'for' ? -1 : 1));
   for (const f of other) addStanding(s, f, -1);
-  return fx.join(`You cross the floor and stand at ${shortName(p)}'s shoulder. He notices`, `${shortName(p)}'s opinion +10`, `${p.faction} standing +2`, other.length ? `${other.join(', ')} standing −1` : '');
+  return fx.join(`You cross the floor and stand at ${shortName(p)}'s shoulder. He notices`, `${shortName(p)}'s opinion +10`, `${factionName(s, p.faction)} standing +2`, other.length ? `${other.join(', ')} standing −1` : '');
 }
 
 Object.assign(EVENTS, EV);

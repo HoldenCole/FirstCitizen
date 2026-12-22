@@ -235,6 +235,8 @@ describe('R545d: a late senator\'s career', () => {
     const s = at('decius', 'gallus', 252, 3);
     for (const o of ['aedile', 'tribune_plebs']) expect(eligibility(s, player(s), o).reasons.join(), o).toMatch(/Nobody holds this office/);
     player(s).offices.push({ office: 'praetor', year: 270 }); player(s).senator = true;
+    const c = game('constantine');
+    expect(Object.values(c.people).flatMap((p) => p.offices).filter((o) => o.year > 250 && (o.office === 'aedile' || o.office === 'tribune_plebs'))).toEqual([]);
     s.year = 275; expect(POST_BY_ID.corrector.needs(s)).toMatch(/no governors yet/);
     s.year = 290; expect(POST_BY_ID.corrector.needs(s) ?? '').not.toMatch(/no governors yet|praetors/);
     expect(POST_BY_ID.vicarius_urbis.needs(s)).toMatch(/No vicar/);

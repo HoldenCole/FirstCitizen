@@ -7,7 +7,7 @@ import { COURSES, TIER_NAMES } from '../data/schools';
 import type { GameState, Person, StatKey } from './types';
 import { OFFICES } from '../data/offices';
 import { LAWS, lawOfAge } from '../data/laws';
-import { eraFactionWords, imperialNames } from './factionNames';
+import { eraFactionWords, factionName, imperialNames } from './factionNames';
 import { remember } from './rivalState';
 import { chance, clamp, rand, randInt, pick } from './rng';
 import { clericHouse } from '../data/contemporaries';
@@ -343,7 +343,7 @@ export const ACTIONS: ActionDef[] = [
       kind: 'person', label: 'Whose shadow will you be?',
       options: (s) => Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && p.senator && !p.exiled && !s.families[p.familyId].isPlayer && !wearsPurple(s, p) && canCallOn(s, p) && p.offices.some((o) => o.office === 'consul' || o.office === 'praetor'))
         .sort((a, b) => b.dignitas - a.dignitas).slice(0, 25).sort((a, b) => stat(b, 'oratory') - stat(a, 'oratory')) // the best speakers first: they are the ones to learn from
-        .map((p) => ({ value: p.id, label: shortName(p), detail: `Oratory ${stat(p, 'oratory')} · ${p.faction} · opinion ${p.opinion} · ${tiroLearnChance(s, p) ? `${Math.round(tiroLearnChance(s, p) * 100)}% a month to learn oratory from him` : 'he speaks no better than you'}` })),
+        .map((p) => ({ value: p.id, label: shortName(p), detail: `Oratory ${stat(p, 'oratory')} · ${factionName(s, p.faction)} · opinion ${p.opinion} · ${tiroLearnChance(s, p) ? `${Math.round(tiroLearnChance(s, p) * 100)}% a month to learn oratory from him` : 'he speaks no better than you'}` })),
     },
     gain: () => 'His opinion +4 to +8, his house +3 and your standing with his faction +2 (until he thinks the world of you, at 60); dignitas +1 and influence +1 for the first four months a year; a chance to learn oratory if he speaks better than you (shown by each name).',
     run: (s, pid) => {
@@ -497,7 +497,7 @@ export const ACTIONS: ActionDef[] = [
     blocked: (s) => notInRome(s) ?? (s.player.trial ? 'You are already involved in a trial.' : age(s, player(s)) < 20 ? 'You are too young: a man prosecutes from the age of 20.' : null),
     arg: {
       kind: 'person', label: 'Whom will you accuse?',
-      options: (s) => prosecutionTargets(s).map((p) => ({ value: p.id, label: shortName(p), disabled: doubleJeopardy(s, p), detail: `Dignitas ${p.dignitas} · ${p.faction} · evidence ${evidenceAgainst(s, p)}% · conviction ${Math.round(estimateConviction(s, p) * 100)}% unprepared${informerCount(s) >= 3 ? ` · your ${ordinal(informerCount(s) + 1)} prosecution in ten years: juries trust an informer less` : ''}${bonded(s, p.id) ? ' · YOU ARE BOUND TO HIM: prosecuting him breaks faith' : ''}` })),
+      options: (s) => prosecutionTargets(s).map((p) => ({ value: p.id, label: shortName(p), disabled: doubleJeopardy(s, p), detail: `Dignitas ${p.dignitas} · ${factionName(s, p.faction)} · evidence ${evidenceAgainst(s, p)}% · conviction ${Math.round(estimateConviction(s, p) * 100)}% unprepared${informerCount(s) >= 3 ? ` · your ${ordinal(informerCount(s) + 1)} prosecution in ten years: juries trust an informer less` : ''}${bonded(s, p.id) ? ' · YOU ARE BOUND TO HIM: prosecuting him breaks faith' : ''}` })),
     },
     run: (s, pid) => {
       const p = s.people[pid!];
