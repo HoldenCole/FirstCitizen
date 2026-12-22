@@ -8,7 +8,7 @@ import { addYears, shortName, yearsBetween } from './util';
 import { FASTI, readFasti } from '../data/fasti';
 import { CENSORS, CHIEF_PRIESTS, COLONY_YEARS, DATED_LAWS, DEATHS, FIRST_MEN, FREE_LAWS, LAST_SEEN, NO_NAMES, PROVINCE_WARS, type AsWent, type DatedDeath } from '../data/historyLock';
 import { figureOf } from '../data/contemporaries';
-import { aside, eponyms, openingPrinces, fastiOnRails, freeName, isFastiMan, mintConsul } from './fasti';
+import { aside, colleagueFor, eponyms, passedOver, openingPrinces, fastiOnRails, freeName, isFastiMan, mintConsul } from './fasti';
 import { imperialNames } from './factionNames';
 import { caesarsWar } from './timeline';
 import { marchYear, pollYear } from './romanYear';
@@ -123,10 +123,15 @@ export const censorSeat = (s: GameState, id: string, office: string, year: numbe
 export function consulsOut(s: GameState, winners: string[]): string[] {
   const next = addYears(pollYear(s), 1);
   const list = FASTI[next];
-  if (!list || !fastiOnRails(s) || winners.includes(s.playerId)) return winners;
+  if (!list || !fastiOnRails(s)) return winners;
+  // the player has won one chair: the other is history's man's, so that one man and no more is passed over (R545d)
+  if (winners.includes(s.playerId)) { const c = colleagueFor(s, next, winners); return c ? [s.playerId, c.id] : winners; }
   const his = (s.sflags[`fasti_${next}`] ?? '').split(',').filter((id) => s.people[id]?.alive && !s.people[id].exiled);
   if (list.length === 1 && his.length === 1 && covered(s, next)) return his;
-  return [...his, ...winners.filter((id) => !his.includes(id))].slice(0, Math.max(winners.length, his.length));
+  // a chair whose own man is dead or gone falls to one passed over before, if any lives
+  const chairs = list.filter((e) => readFasti(e).man).length;
+  const again = his.length < chairs ? passedOver(s, next).map((p) => p.id).filter((id) => !his.includes(id) && !Object.values(s.electedNext).some((x) => x.includes(id))).slice(0, chairs - his.length) : [];
+  return [...his, ...again, ...winners.filter((id) => !his.includes(id) && !again.includes(id))].slice(0, Math.max(winners.length, his.length));
 }
 /** January under the emperors: a famous man whom history made suffect this year (Hadrian in AD 108) has his consulship,
  *  though the seats of the game's college are the year's first pair's. */

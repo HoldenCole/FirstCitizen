@@ -4,6 +4,7 @@ import { HOME_NEWS, type HomeNews } from '../data/homeNews';
 import { figure, hasFled, isAlive, isFree, onThrone, recordFlight, recordReturn, republicStands } from './timeline';
 import type { GameState } from './types';
 import { log } from './util';
+import { asSeated } from './fastiPassed';
 
 const month = (y: number, m: number) => (y < 0 ? y + 1 : y) * 12 + m;
 const key = (id: string) => `hn_${id}`;
@@ -50,7 +51,7 @@ export function homeNewsMonthly(s: GameState): void {
   for (const n of HOME_NEWS) {
     if (now < month(...n.at) || now > month(...n.until) || s.flags[key(n.id)] !== undefined || !holds(s, n)) continue;
     s.flags[key(n.id)] = s.year;
-    if (!s.flags[LIVED[n.id]] && !ARC_TELLS[n.id]?.(s)) log(s, n.text, 'politics');
+    if (!s.flags[LIVED[n.id]] && !ARC_TELLS[n.id]?.(s)) log(s, asSeated(s, n.text, true), 'politics');
     if (n.id === 'cicero_exile' && cicero) recordFlight(s, cicero, -56, true); // out of Rome until he is called back
   }
 }

@@ -10,6 +10,7 @@ import { aside, fastiOnRails } from './fasti';
 import { seatFigure } from './newgame';
 import { nameDictatorOnTheDay } from './dictator';
 import { killPerson } from './family';
+import { lostChair } from './fastiPassed';
 import { heldElsewhere } from './presence';
 import { asItWent, censorsOf, chiefPriestOf, deathOf, happens, lookUp, read, seat, toldAs } from './historyLock';
 
@@ -54,6 +55,7 @@ function deaths(s: GameState): void {
     if (!d || d.dies !== s.year || s.month < (d.month ?? 7) || !happens(s, d)) continue;
     // a battle's dead fall with it: the day may still be to come this month
     if (d.battle && !s.sflags[`hwc_${d.battle}`] && s.world.wars.some((w) => w.hist === d.battle!.split('_')[0])) continue;
+    if (d.battle && lostChair(s, p.id, d.of)) continue; // another man led that army (R545d)
     const last = s.log[s.log.length - 1];
     killPerson(s, p, d.how, d.quiet);
     if (d.quiet) while (s.log.length && s.log[s.log.length - 1] !== last) s.log.pop(); // told once, by the news

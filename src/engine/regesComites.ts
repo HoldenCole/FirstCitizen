@@ -38,6 +38,7 @@ import { counselKey, currentChapter } from './histwars';
 import { governorOf } from './provstate';
 import { foreignOf } from './foreignState';
 import { knowExterus, moveRegard, noteExterus } from './exteri';
+import { lostChair } from './fastiPassed';
 import { HIST_BY_ID, HIST_GENERALS } from '../data/histwars';
 import { POWER_DEFS } from '../data/powers';
 
@@ -227,7 +228,7 @@ export const CONSILIUM_BY_ID: Record<string, Consilium> = Object.fromEntries(CON
  *  game and alive (data/histwars.ts HIST_GENERALS), else the governor of the war's province. */
 function generalOf(s: GameState, war: War, ch: string): Person | undefined {
   const keys = HIST_GENERALS[`${war.hist}.${ch}`] ?? [];
-  return keys.map((k) => Object.values(s.people).find((p) => p.alive && p.hist === k)).find(Boolean) ?? governorOf(s, war.province);
+  return keys.map((k) => Object.values(s.people).find((p) => p.alive && p.hist === k && !lostChair(s, p.id, s.year))).find(Boolean) ?? governorOf(s, war.province);
 }
 /** Where you stand in the army that fights the war: its commander, a man of its general's council (a staff post or a
  *  post of Caesar's in its province), or a soldier of its ranks of at least the counsel's rank. */

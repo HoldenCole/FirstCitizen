@@ -10,6 +10,7 @@
 // 56.20-21), Tapae (Dio 68.8). Dust at Vercellae (Plutarch, Marius 26) and Carrhae (Plutarch, Crassus 25).
 import type { GameState, Person } from './types';
 import type { BattleGround, FoeLook, StageView } from './stage';
+import { lostChair } from './fastiPassed';
 import { HIST_BY_ID, HIST_GENERALS } from '../data/histwars';
 
 export type Sky = 'clear' | 'fog' | 'sleet' | 'snow' | 'dust' | 'storm' | 'night' | 'dusk';
@@ -94,7 +95,7 @@ export function generalOf(s: GameState, c: Ctx, id: string): { id?: string; name
   const k = dayKey(c, id), day = k ? dayOf(c, id) : undefined;
   if (!k) return undefined;
   const lived = (p: Person) => p.alive || (!!day && p.deathYear !== undefined && p.deathYear >= day.year);
-  const p = (HIST_GENERALS[k] ?? []).map((h) => Object.values(s.people).find((q) => q.hist === h && lived(q))).find(Boolean);
+  const p = (HIST_GENERALS[k] ?? []).map((h) => Object.values(s.people).find((q) => q.hist === h && lived(q) && !(day && lostChair(s, q.id, day.year)))).find(Boolean);
   if (p) return { id: p.id };
   const [w, ch] = k.split('.'), npc = HIST_BY_ID[w]?.chapters.find((x) => x.id === ch)?.npcGeneral ?? FIELDS[k]?.who;
   return npc ? { name: plain(npc) } : undefined;
