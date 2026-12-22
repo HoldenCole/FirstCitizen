@@ -102,7 +102,7 @@ const EV: Record<string, EventDef> = {
   },
   han_field: {
     id: 'han_field', image: '⚔', arc: tag(4), title: () => 'Cannae',
-    valid: (s) => player(s).alive && atTheBattle(s), // not his heir, if he fell on the wing before it (engine/cannaeEquites.ts, R538b)
+    valid: (s, c) => player(s).alive && (c.man === undefined || c.man === s.playerId), // not his heir, if he fell on the wing before it (engine/cannaeEquites.ts, R538b)
     text: () => 'A hot plain by the river Aufidus, the dust blowing into Roman faces. Hannibal\'s centre bowed back before the legions, and the legions pressed into it, deeper and deeper. Then the Africans on both his wings turned inward, and the Numidian horse came in behind.\n\nThere is no front any more. Men are packed too tight to lift their swords. The consul Paullus sits his horse in the middle of it, bleeding from a sling-stone.',
     options: [
       { label: 'Cut your way out with the young tribunes.', hint: (s) => `${pct(ESCAPE_DEATH)} you die${heirNote(s)}; otherwise health −15 and dignitas +6`, effect: (s) => {

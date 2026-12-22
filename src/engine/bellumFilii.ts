@@ -122,8 +122,8 @@ scene({
 export function filiusMonthly(s: GameState): void {
   const k = kept(s);
   if (!k) { delete s.sflags[FILIUS_KEY]; return; }
-  // he is the head of the house now, or is dead already of something else
-  if (!k.p.alive || k.p.id === s.playerId) { delete s.sflags[FILIUS_KEY]; return; }
+  // he has died already of something else
+  if (!k.p.alive || k.p.fatherId !== s.playerId) { delete s.sflags[FILIUS_KEY]; return; }
   if (absMonth(s) < k.at) return;
   delete s.sflags[FILIUS_KEY];
   const war = HIST_BY_ID[k.hw]?.title ?? 'the war';

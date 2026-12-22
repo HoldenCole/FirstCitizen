@@ -4,7 +4,11 @@ import { endMonth } from '../src/engine/game';
 import { createNewGame } from '../src/engine/newgame';
 import { EVENTS, resolveEvent } from '../src/engine/events';
 import { allStances, ARCS, arcsMonthly } from '../src/engine/arcs';
+import { headingOnly } from '../src/engine/hingeDays';
 import type { GameState } from '../src/engine/types';
+
+/** A scene of an arc that runs by the calendar; the hinge days round it (hg_, R538b) have their own tests (r538b.test.ts). */
+const ofArc = (id?: string): boolean => { const a = EVENTS[id ?? '']?.arc; return !!a && !headingOnly(a.id); };
 
 /** Answer the event in front: the given option, or the first one open if that is blocked (a man with no money cannot pay a physician). */
 function answer(s: GameState, i: number): string {
@@ -97,7 +101,7 @@ function playArc(scenario: string, seed: number, until: number, pick: number | R
     s.player.money = Math.max(s.player.money, 50_000);
     for (let k = 0; k < 30 && s.pending.length; k++) {
       const ev = EVENTS[s.pending[0].eventId];
-      if (ev?.arc) seen.push(s.pending[0].eventId);
+      if (ofArc(ev?.id)) seen.push(s.pending[0].eventId);
       const want = typeof pick === 'number' ? pick : (pick[s.pending[0].eventId] ?? 0);
       answer(s, ev?.arc ? Math.min(want, ev.options.length - 1) : 0);
     }
@@ -199,7 +203,7 @@ function playHannibal(seed: number, ride: number) {
     delete s.player.staffPost; delete s.player.soldier; delete s.player.command;
     for (let k = 0; k < 30 && s.pending.length; k++) {
       const id = s.pending[0].eventId;
-      if (EVENTS[id]?.arc) seen.push(id);
+      if (ofArc(id)) seen.push(id);
       answer(s, EVENTS[id]?.arc ? (id === 'han_election' ? ride : 0) : 0);
     }
     endMonth(s);

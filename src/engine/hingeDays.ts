@@ -11,6 +11,7 @@
 import type { Faction, GameState, Person, StatKey } from './types';
 import { EVENTS, type EventDef, type EventOption } from './events';
 import { ARCS, living, takeSide } from './arcs';
+import { onCaesarsRoad } from './comitatus';
 import * as fx from './effects';
 import { heirNote } from './heirNote';
 import { playerDies } from './family';
@@ -91,7 +92,7 @@ export interface Choice {
   /** a plain chance p of the bad end; `say` and `gain` are the good one */
   risk?: { p: number; what: string; say: Say; gain?: Gain };
   /** a chance of his death */
-  die?: { p: number; how: string };
+  die?: { p: number; how: string; first?: (s: GameState) => void };
   /** he loses a tentmate, as the line says */
   loses?: string;
   /** hidden unless this is his to do: why not, or null */
@@ -132,7 +133,7 @@ export function optionOf(o: Choice): EventOption {
       return parts.join('; ');
     },
     effect: (s, c) => {
-      if (o.die && rand(s) < o.die.p) { playerDies(s, o.die.how); return ''; }
+      if (o.die && rand(s) < o.die.p) { o.die.first?.(s); playerDies(s, o.die.how); return ''; }
       if (o.loses) loseComrade(s, 'battle', undefined, o.loses);
       if (o.check && !fx.roll(s, fx.checkChance(s, o.check.stat, o.check.dc))) { const t = fx.join(say(o.check.say, s, c), give(s, o.check.gain, true)); then(s, c); return t; }
       if (o.risk && rand(s) < o.risk.p) { const t = fx.join(say(o.risk.say, s, c), give(s, o.risk.gain, true)); then(s, c); return t; }
@@ -160,7 +161,7 @@ export function scene(d: Scene): void {
 // —— who is there to see it ——
 const grown = (s: GameState, from = 16) => { const pc = player(s); return !!pc?.alive && !pc.exiled && age(s, pc) >= from && !captive(s) && s.princepsId !== s.playerId; };
 /** A grown man in the city, free to walk in it. */
-export const inCity = (s: GameState): boolean => grown(s) && s.player.inRome && !sol(s) && !s.player.staffPost && !s.player.command;
+export const inCity = (s: GameState): boolean => grown(s) && s.player.inRome && !sol(s) && !s.player.staffPost && !s.player.command && !onCaesarsRoad(s);
 export const senatorHere = (s: GameState): boolean => inCity(s) && !!player(s).senator;
 export const commonerHere = (s: GameState): boolean => inCity(s) && !player(s).senator;
 export const inRanks = (...prov: string[]) => (s: GameState): boolean => !!player(s)?.alive && !captive(s) && prov.includes(sol(s)?.province ?? '');

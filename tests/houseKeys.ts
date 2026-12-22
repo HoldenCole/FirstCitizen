@@ -82,7 +82,7 @@ eugenius evocatioTown exEmperor familiaArm familiaFreed familiaLanista familiaSt
 fenvRef feudLast follisCrown follisSons fosterHeir_* fosterLife fosterManu_* fosterOf_* fosterSonName fosterWife friendWithdrew fw_* garrison
 grAchaios grAchaiosHome groomedHeir grudge_* heirFather heirInherited historiaLine historiaOf horoscopeOf hospes hospesAt hostage hostageGens
 hostageLord hostagePid hostageWas hostageWay hostageWhy hwLost hw_* hw_cimbri hw_gaul hw_jewish hw_social hwa_* hwa_hannibal_zama hwc_*
-hwc_cimbri_arausio hwc_dacia_* hwc_dacia_bridge hwc_hannibal_* hwc_hannibal_cannae hwc_hannibal_metaurus hwc_hannibal_zama hwc_jewish_jerusalem
+hwc_cimbri_arausio hwc_dacia_* hwc_dacia_bridge hwc_goths_abritus hwc_goths_beroe hwc_social_consul_dead hwc_hannibal_* hwc_hannibal_cannae hwc_hannibal_metaurus hwc_hannibal_zama hwc_jewish_jerusalem
 hwc_jugurtha_bocchus hwc_parthia2_armenia hwc_parthia2_ctesiphon hwp_* hwr_* hwt_* hwy_* hwy_hannibal_zama hwy_jugurtha_bocchus imperLast inheritedFoe
 inst:past iterProv iterTablet iterVowBy iterVowGod iterWho jugDone julianMan kingClient kingFriend kingKey kingPid kingRealm kingsLost lastIssues
 lastWonWar lcRes_* legateRedeem letterCity letterFriend letterKind letterLast letterWhat limesNoble limesNobleWho loyalAlly lr_* lrb_* lrt_* lrw_*
