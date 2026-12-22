@@ -14,6 +14,7 @@ import { REMARKS } from '../data/toldTexts';
 import { natureOf, tellingDeed, type Nature } from './natura';
 import { bonded } from './bonds';
 import { wifeOf } from './wife';
+import { hasAtrium, hasFreedmen, hasSteward } from './house';
 import { SERVANT_NAMES, servant } from './householdState';
 import { addOpinion, addRelation, age, fmtMoney, gentes, player, shortName, yearsBetween } from './util';
 import * as fx from './effects';
@@ -90,7 +91,7 @@ export function factsOf(s: GameState, p: Person): Facts & { deedGood?: boolean }
     deed: deed ? toMe(deed.r) : '', deedYear: deed ? ago(s, deed.y) : '', deedGood: deed ? deed.v > 0 : undefined,
     son: called(son), daughter: called(daughter), wife: w?.alive && w.gender === 'f' ? shortName(w) : '',
     dead: lost ? `His ${KIN.find(([is]) => is(lost, p))![1]} ${called(lost)}` : '', to: called(lost),
-    myOffice: mine && OFFICES[mine] ? lower(OFFICES[mine].name) : '', money: fmtMoney(m?.sum || loanSum(p)),
+    myOffice: mine && OFFICES[mine] ? lower(OFFICES[mine].name) : '', money: fmtMoney(m?.sum || loanSum(p)), age: age(s, p),
   };
 }
 
@@ -329,6 +330,8 @@ export function secondCourse(s: GameState, guest: Person): number {
     const t = TABLE[i];
     if ((t.from !== undefined && s.year < t.from) || (t.to !== undefined && s.year > t.to)) return false;
     if (t.by === 'wife') return !!w;
+    // the steward with his tablet, the cook who weeps and the rich freedman belong to a great house
+    if (t.by === 'steward' && !hasSteward(s) || t.by === 'cook' && !hasAtrium(s) || t.by === 'freedman' && !hasFreedmen(s)) return false;
     if (t.id === 's_taster') return !!s.princepsId;
     if (t.id === 'h_son') return factsOf(s, guest).son !== '';
     return true;

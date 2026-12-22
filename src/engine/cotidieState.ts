@@ -8,6 +8,7 @@ import { DAYS_EMPIRE } from '../data/dailyLifeEmpire';
 import { CALLING_WORDS, OFFICE_WORDS, RANK_WORDS, type Rung } from '../data/periodWords';
 import { periodOf, type Period } from '../data/periods';
 import { christianStatus } from './faithState';
+import { hasAtrium } from './house';
 import { ofStanding } from './station';
 import { tellIndex, untold } from './told';
 
@@ -35,10 +36,13 @@ export function rung<T extends { id: string; desc: string }>(s: GameState, kind:
 
 /** A governor before a jury court of senators and knights: no man of the street, and no freed slave, was given that to speak. */
 const OF_STANDING = new Set(['r_advocate_bench']);
+/** Mornings of a great house, whose matter is its hall, its storeroom or its slaves: not for a man in a rented room. */
+const OF_THE_HALL = new Set(['h_callers_lists', 'h_callers_levy', 'h_callers_slave', 'r_callers_votes', 'e_callers_rounds']);
+const suits = (s: GameState, id: string): boolean => (!OF_STANDING.has(id) || ofStanding(s)) && (!OF_THE_HALL.has(id) || hasAtrium(s));
 /** The days of this place that belong to the year and to the man, and have not been told in this life. */
 function left(s: GameState, p: Place): number[] {
   const y = dayYear(s);
-  return y === undefined ? [] : untold(s, `day_${p}`, daysAt(p).map((d, i) => (y >= d.from && y <= d.to && (!OF_STANDING.has(d.id) || ofStanding(s)) ? i : -1)).filter((i) => i >= 0));
+  return y === undefined ? [] : untold(s, `day_${p}`, daysAt(p).map((d, i) => (y >= d.from && y <= d.to && suits(s, d.id) ? i : -1)).filter((i) => i >= 0));
 }
 export const hasDay = (s: GameState, p: Place): boolean => left(s, p).length > 0;
 

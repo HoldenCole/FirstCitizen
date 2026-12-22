@@ -53,6 +53,8 @@ import { caesarName } from './convivaCaesar';
 import { exterus, knowExterus, noteExterus } from './exteri';
 import { addOpinion, age, log, player, rankOf, shortName } from './util';
 import { chance, clamp } from './rng';
+import { cannotGive } from './house';
+import { ofStanding } from './station';
 import * as fx from './effects';
 
 const sg = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
@@ -349,7 +351,7 @@ const EV: Record<string, EventDef> = {
     id: 'rr_juba', image: '⛵', title: () => 'A King for Mauretania', valid: stillOn('rr_juba'),
     text: () => 'Juba was a baby when he was carried in Caesar\'s African triumph behind the spoils of his father\'s kingdom. He grew up in Rome, and has turned out the most learned young man in it: he writes histories in Greek, and he has ridden in Augustus\' wars. Now Augustus has written from Spain to give him a kingdom of his own: the lands of Bocchus and Bogud in Mauretania, and a part of the Gaetulians. Octavia gives him for his queen Cleopatra Selene, the daughter of Antony and Cleopatra, who grew up in her house.\n\nHalf of Rome comes to the house where the young pair are packing for Africa.',
     options: [
-      { label: 'Send the bride a wedding gift.', hint: (s) => joinHint(cost(R.juGift), caesarHint(s, R.juGiftCaesar), regardHint(s, 'mauri', R.juGiftRegard), `in two years, if he still reigns, Dignitas ${sg(R.juTableDig)} when the queen's thanks come`),
+      { label: 'Send the bride a wedding gift.', blocked: (s) => cannotGive(s, R.juGift), hint: (s) => joinHint(cost(R.juGift), caesarHint(s, R.juGiftCaesar), regardHint(s, 'mauri', R.juGiftRegard), `in two years, if he still reigns, Dignitas ${sg(R.juTableDig)} when the queen's thanks come`),
         effect: (s) => {
           meet(s, jub, 'went out from Rome to his throne and parted from you with your gift');
           did(s, 'juba', 'gift');
@@ -436,7 +438,7 @@ const EV: Record<string, EventDef> = {
           did(s, 'agrippa', 'vote');
           return fx.join('The motion passes without a voice against it, and the king thanks you on the steps', caesarOp(s, R.agVoteCaesar));
         } },
-      { label: 'Call on the king and the queen with a gift.', hint: (s) => joinHint(cost(R.agGift), titusHint(s, R.agGiftTitus)),
+      { label: 'Call on the king and the queen with a gift.', blocked: (s) => (ofStanding(s) ? cannotGive(s, R.agGift) : 'The queen\'s ushers do not know your name, and there are forty men before you who have one.'), hint: (s) => joinHint(cost(R.agGift), titusHint(s, R.agGiftTitus)),
         effect: (s) => {
           meet(s, agr, 'came back to Rome a king and parted from you with your gift');
           did(s, 'agrippa', 'gift');
