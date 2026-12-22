@@ -1,6 +1,7 @@
 // Scenes: the moments that deserve more than a paragraph. The results board on election night, the
 // triumph winding up to the Capitol, the wax masks of your ancestors in the atrium, and the Senate
 // dividing on a motion. Each is drawn from the game state; none of them changes it.
+import { overWord } from './pointing';
 import { useState } from 'preact/hooks';
 import type { GameState, Person } from '../engine/types';
 import { OFFICES } from '../data/offices';
@@ -245,7 +246,7 @@ export function ForumView({ s }: { s: GameState }) {
           </g>
         ))}
       </svg>
-      <div class="small forum-caption">{hover ?? `The Forum in ${yearLabel(s.year)}, from the Capitol. ${mine.length ? `Your house has raised ${mine.length} building${mine.length > 1 ? 's' : ''} here (in gold).` : 'Endow a public building (Actions) to see your name in stone here.'} Hover over a building.`}</div>
+      <div class="small forum-caption">{hover ?? `The Forum in ${yearLabel(s.year)}, from the Capitol. ${mine.length ? `Your house has raised ${mine.length} building${mine.length > 1 ? 's' : ''} here (in gold).` : 'Endow a public building (Actions) to see your name in stone here.'} ${overWord()} a building.`}</div>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { overWord } from './pointing';
 import { yearLabel } from '../engine/util';
 import { provinceKind } from '../engine/imperial';
 import { warStory } from './province';
@@ -1399,9 +1400,9 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
           life && lifeRec ? (lifePick && lifeRec.places.some((p) => p.key === lifePick) ? <LifeInfo s={s0} life={lifeRec} k={lifePick} year={year} toYear={toYear} /> : <span class="muted">{lifeSummary(s0, lifeRec)} Move the years to see the world as it stood in any year of your life; click a mark for that year's lines about the place.</span>)
           : view === 'gods' ? <span class="muted">{godsSummary(s)}</span>
           : view === 'trade' ? <span class="muted">{roadsLine(roads.map((r) => r.v.state))}</span>
-          : temper ? <span class="muted">{temperSummary(s, legendPowers)} Hover over a land for its mind to Rome{onSelect ? '; click it to read of its people' : ''}.</span> : regard ? <span class="muted">{houseLine(s)}</span> : <span class="muted">
+          : temper ? <span class="muted">{temperSummary(s, legendPowers)} {overWord()} a land for its mind to Rome{onSelect ? '; click it to read of its people' : ''}.</span> : regard ? <span class="muted">{houseLine(s)}</span> : <span class="muted">
             {warsSummary(s)}{' '}
-            {`${pinLine(s0)}. `}Hover over a land for details; click a province to open its map{onSelect ? ', or a foreign land to read of its people' : ''}.
+            {`${pinLine(s0)}. ${overWord()} `}a land for details; click a province to open its map{onSelect ? ', or a foreign land to read of its people' : ''}.
           </span>
         )}
       </div>
@@ -1616,7 +1617,7 @@ function RegionInfo({ s, r, known, regard, past, temper, gone }: { s: GameState;
 function roadsLine(states: RoadState[]): string {
   const n = (k: RoadState) => states.filter((x) => x === k).length;
   const parts = [`${n('open')} open`, n('uneasy') ? `${n('uneasy')} uneasy` : '', n('war') ? `${n('war')} shut by war` : '', n('winter') ? `${n('winter')} closed for the winter` : ''].filter(Boolean);
-  return `${states.length} trade roads: ${parts.join(', ')}. Hover over a road for what it carries, who holds its way, and how a venture along it would fare.`;
+  return `${states.length} trade roads: ${parts.join(', ')}. ${overWord()} a road for what it carries, who holds its way, and how a venture along it would fare.`;
 }
 
 /** A trade road, hovered: what it carries, its state and why, the venture along it with its odds, and your cargoes on it. */

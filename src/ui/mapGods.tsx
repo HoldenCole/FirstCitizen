@@ -11,6 +11,7 @@
 // R499: the faith goes out: Christ's roads run beyond the frontier, each ending in an arrowhead, to the kingdoms whose
 // kings took it (Armenia, Iberia, Aksum) and the peoples it reached (the Goths, the Himyarites); and the old gods' end:
 // Rome stops paying for their worship in 382 and forbids every sacrifice in 392, and their sanctuaries are shut.
+import { overWord } from './pointing';
 import type { Exterus, GameState } from '../engine/types';
 import { project } from '../data/mapPath';
 import { POWER_DEFS, seatIn } from '../data/powers';
@@ -247,7 +248,7 @@ export function godsSummary(s: GameState): string {
   const mine = rs.filter((r) => own.has(r.id)).map((r) => r.god);
   const gifts = friendGods(s).map(({ x }) => x.deus!.short);
   const yours = [mine.length ? `you worship ${list(mine)} yourself` : '', gifts.length ? `your house keeps ${list(gifts)}, sent by ${gifts.length > 1 ? 'friends' : 'a friend'} abroad` : ''].filter(Boolean);
-  return `The gods of the known world in ${yearLabel(s.year)}.${parts.length ? ` ${cap(parts.join('; '))}.` : ''}${abroad.length ? ` ${cap(abroad.join('; '))}.` : ''}${yours.length ? ` ${cap(yours.join('; '))}.` : ''} Hover over a sanctuary or a god's road for its story.`;
+  return `The gods of the known world in ${yearLabel(s.year)}.${parts.length ? ` ${cap(parts.join('; '))}.` : ''}${abroad.length ? ` ${cap(abroad.join('; '))}.` : ''}${yours.length ? ` ${cap(yours.join('; '))}.` : ''} ${overWord()} a sanctuary or a god's road for its story.`;
 }
 
 const ROAD_STROKE: Record<GodPath['state'], string> = { vote: ROAD_INK, devotion: ROAD_INK, banned: BANNED_INK };

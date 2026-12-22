@@ -1,0 +1,269 @@
+// The title screen, and the making of a new life in four pages: the age, the birth, the person, and what it comes to.
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
+import { createNewGame, describeSave, loadFromStorage, type Background, type GameState } from '../engine/game';
+import { BACKGROUNDS, CHILD_START_OK, backgroundDesc, playerPraenomen } from '../engine/newgame';
+import { birthChristianChance } from '../engine/faithState';
+import { DEFAULT_RULES, RULE_KEYS, RULE_LEVELS } from '../engine/rules';
+import type { GameRules, Look, Person } from '../engine/types';
+import { fmtMoney, yearLabel } from '../engine/util';
+import { COGNOMINA_NEW, PLAYER_NOMINA, PRAENOMINA_M } from '../data/names';
+import { DEFAULT_SCENARIO, SCENARIOS, scenarioOf } from '../data/scenarios';
+import { BIRTH_TRAITS, TRAITS } from '../data/traits';
+import { castReady } from './castArt';
+import { setLook } from './looks';
+import { LookEditor } from './lookEditor';
+import { RULE_TEXT, rulesLine } from './rulesText';
+import { SettingsWindow } from './settings';
+import { store } from './store';
+import { titleScene } from './titleScene';
+import { startTutorial, tutorialSeen } from './tutorial';
+import { vignetteFor } from './vignettes';
+import { SavesWindow, overAutosave, saveDate } from './windows';
+
+export function TitleScreen() {
+  const saved = useMemo(() => loadFromStorage(), []);
+  const [mode, setMode] = useState<'menu' | 'new'>(store.wantsNew ? 'new' : 'menu');
+  const [win, setWin] = useState<'saves' | 'settings'>();
+  const menu = useRef<HTMLElement>(null);
+  useEffect(() => { store.wantsNew = false; }, []);
+  useEffect(() => { if (mode === 'menu') menu.current?.querySelector('button')?.focus({ preventScroll: true }); }, [mode]);
+  const life = saved && describeSave(saved);
+  const [name] = useState(anyName);
+  return (
+    <div class={`title-scene ${mode === 'new' ? 'under' : ''}`}>
+      <div class="ts" dangerouslySetInnerHTML={{ __html: titleScene() }} />
+      {mode === 'new' ? <NewGame first={name} onBack={() => setMode('menu')} /> : (
+        <div class="title-words">
+          <h1><span>First</span> <span>Citizen</span></h1>
+          <p class="title-hook">One family. Five centuries of Rome.</p>
+          <nav class="title-menu" aria-label="Title" ref={menu}>
+            {saved && life && <button onClick={() => store.setGame(saved)}><b>Continue</b><span>{saved.gameOver ? `${life.name}. The house has ended: read what it left.` : `${life.name}, ${life.age}, ${life.rank}. ${saveDate(life)}`}</span></button>}
+            {!saved && <button onClick={() => begin({ ...plainLife(name) })}><b>Begin at once</b><span>{`${name.praenomen} ${name.nomen}, sixteen, of a consul's house, ${yearLabel(scenarioOf(DEFAULT_SCENARIO).year)}`}</span></button>}
+            <button onClick={() => setMode('new')}><b>New life</b><span>choose the age, the birth and the man</span></button>
+            <button onClick={() => setWin('saves')}><b>Saved games</b></button>
+            <button onClick={() => setWin('settings')}><b>Settings</b></button>
+          </nav>
+        </div>
+      )}
+      {win === 'saves' && <SavesWindow onClose={() => setWin(undefined)} />}
+      {win === 'settings' && <SettingsWindow onClose={() => setWin(undefined)} />}
+    </div>
+  );
+}
+
+interface Name { praenomen: string; nomen: string }
+const anyName = (): Name => ({ praenomen: 'Marcus', nomen: PLAYER_NOMINA[Math.floor(Math.random() * PLAYER_NOMINA.length)] });
+type Life = Parameters<typeof createNewGame>[0];
+/** the life of a newcomer who asks nothing: the best first game, from a house that has held the consulship */
+const plainLife = (n: Name): Life => ({ ...n, background: 'nobilis', difficulty: 'normal', rules: { ...DEFAULT_RULES }, traits: [], scenario: DEFAULT_SCENARIO, startAge: 16, look: {} });
+function begin(life: Life) {
+  const firstGame = !tutorialSeen();
+  overAutosave('Begin a new life?', 'Begin', () => {
+    store.setGame(createNewGame(life));
+    if (firstGame) startTutorial();
+  });
+}
+
+/** the player before the game exists: a man of the chosen year and age, only to be looked at */
+function sitter(year: number, a: number, look: Look): { s: GameState; p: Person } {
+  const p = { id: 'sitter', praenomen: 'Marcus', nomen: 'Tullius', gender: 'm', birthYear: year - a - (year > 0 && year - a <= 0 ? 1 : 0), birthMonth: 0, familyId: 'house', alive: true, traits: [], health: 80, offices: [], childrenIds: [], look } as unknown as Person;
+  return { p, s: { year, month: 6, people: { sitter: p }, families: {}, playerId: 'sitter', playerFamilyId: 'house', magistrates: {}, player: { houseHistory: [] }, flags: {}, sflags: {} } as unknown as GameState };
+}
+
+/** The emblem of each starting age, carved: Hannibal's war, the Gracchi's grain, the allies' shields, Catiline's dagger, the contested crown of AD 68, Trajan's eagles, the altar of Decius' certificates, Diocletian's edict, and Constantine's labarum. */
+const SCEN_EMBLEM: Record<string, string> = { hannibal: '⚔', gracchi: '🌾', social: '🛡', catiline: '🗡', nero: '👑', trajan: '🦅', decius: '🔥', diocletian: '📜', constantine: '🦅' };
+function TitleVignette({ id, year }: { id: string; year: number }) {
+  const art = vignetteFor(SCEN_EMBLEM[id] ?? '🏛', year);
+  return art ? <div class="title-vignette" aria-hidden="true" dangerouslySetInnerHTML={{ __html: art }} /> : null;
+}
+
+/** the longest name the lists and cards have room for */
+const NAME_MAX = 18;
+const PAGES = ['The age', 'The birth', 'The person', 'The life'] as const;
+const AGES: Record<number, string> = { 16: 'A man of sixteen', 13: 'A boy of thirteen', 10: 'A boy of ten', 7: 'A boy of seven', 3: 'A child of three' };
+const HARD: Record<GameState['difficulty'], string> = { easy: 'Easy: Fortuna smiles', normal: 'Normal', hard: 'Hard: Rome is cruel' };
+
+function NewGame({ first, onBack }: { first: Name; onBack: () => void }) {
+  const [page, setPage] = useState(0);
+  const [praenomen, setPraenomen] = useState(first.praenomen);
+  const [nomen, setNomen] = useState(first.nomen);
+  const [cognomen, setCognomen] = useState('');
+  const [bg, setBg] = useState<Background>('nobilis');
+  const [scen, setScen] = useState(DEFAULT_SCENARIO);
+  const sc = scenarioOf(scen);
+  const pickScen = (id: string) => { setScen(id); if (!scenarioOf(id).backgrounds.includes(bg)) setBg('nobilis'); };
+  const [diff, setDiff] = useState<GameState['difficulty']>('normal');
+  const [rules, setRules] = useState<GameRules>({ ...DEFAULT_RULES });
+  const [traits, setTraits] = useState<string[]>([]);
+  const [faith, setFaith] = useState<'pagan' | 'christian' | 'fate'>('fate');
+  const [startAge, setStartAge] = useState(16);
+  const [look, setLookState] = useState<Look>({});
+  const [lookAge, setLookAge] = useState(0);
+  const empire = sc.era === 'principate' && sc.year >= 50;
+  const origin = bg === 'provincial' || bg === 'socius' ? sc.auxLevy ?? sc.levy : 'italia';
+  const odds = empire ? birthChristianChance(sc.year, origin) : 0;
+  const ageNow = CHILD_START_OK(bg) ? startAge : 16;
+  const toggleTrait = (t: string) => {
+    if (traits.includes(t)) setTraits(traits.filter((x) => x !== t));
+    else if (traits.length < 2) {
+      const opp = TRAITS[t].opposite;
+      setTraits([...traits.filter((x) => x !== opp), t]);
+    }
+  };
+  const nm = nomen.trim().replace(/^./, (c) => c.toUpperCase());
+  const cog = cognomen.trim() || undefined;
+  // a famous Roman of these years keeps his name: say so before the game begins (engine/newgame.ts, playerPraenomen)
+  const real = nm ? playerPraenomen({ praenomen, nomen: nm, cognomen: cog, scenario: scen }) : praenomen;
+  const whole = [real, nm, cog].filter(Boolean).join(' ');
+  const start = () => begin({ praenomen, nomen: nm, cognomen: cog, background: bg, difficulty: diff, rules, traits, scenario: scen, faith: empire ? faith : undefined, startAge: ageNow, look });
+
+  const sheet = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  // each page begins at its top, and with what is chosen on it in view
+  useEffect(() => { body.current?.scrollTo(0, 0); sheet.current?.focus({ preventScroll: true }); body.current?.querySelector('.sel')?.scrollIntoView({ block: 'nearest' }); }, [page]);
+  const back = () => (page ? setPage(page - 1) : onBack());
+  const backRef = useRef(back); backRef.current = back;
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('.modal')) { e.preventDefault(); backRef.current(); } };
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  }, []);
+  const b = BACKGROUNDS[bg];
+  const faithText = odds < 0.01 ? 'The Christians are a tiny, illegal sect; a Christian upbringing would be rare and secret.' : `Born ${origin === 'italia' ? 'in Italy' : `in ${origin.replace(/_/g, ' ')}`} in ${sc.year - 16 > 0 ? `AD ${sc.year - 16}` : 'these years'}: about ${Math.round(odds * 100)} in 100 boys like you were raised Christian${sc.persecution ? ', and the persecution has just begun' : ''}. The Christians are thicker in the Greek East and Africa than in the West.`;
+  const faithName = { pagan: 'The gods of Rome', christian: 'Christian, baptised as a child', fate: `As fate wills (${odds < 0.01 ? '<1' : Math.round(odds * 100)}% Christian)` };
+
+  return (
+    <div class="ng" ref={sheet} tabIndex={-1}>
+      <ol class="ng-steps" aria-label="A new life">
+        {PAGES.map((x, i) => <li key={x} class={i === page ? 'now' : i < page ? 'past' : ''}><button onClick={() => setPage(i)} disabled={i === 3 && !nm} aria-current={i === page ? 'step' : undefined}><i>{['I', 'II', 'III', 'IV'][i]}</i>{x}</button></li>)}
+      </ol>
+      <div class="ng-body" ref={body}>
+        {page === 0 && (
+          <div class="ng-two">
+            <div class="ng-list">
+              {SCENARIOS.map((x) => (
+                <button class={scen === x.id ? 'sel' : ''} aria-pressed={scen === x.id} key={x.id} onClick={() => pickScen(x.id)}>
+                  <b>{x.name}</b><span>{yearLabel(x.year)}{x.id === DEFAULT_SCENARIO ? <em>best first game</em> : null}</span>
+                </button>
+              ))}
+            </div>
+            <div class="ng-tell">
+              <TitleVignette id={sc.id} year={sc.year} />
+              <h2>{sc.name}</h2>
+              <p class="ng-lead">{sc.tagline}</p>
+              <p>{sc.intro}</p>
+            </div>
+          </div>
+        )}
+        {page === 1 && (
+          <div class="ng-two">
+            <div class="ng-list">
+              {sc.backgrounds.map((k) => (
+                <button class={bg === k ? 'sel' : ''} aria-pressed={bg === k} onClick={() => setBg(k)} key={k}>
+                  <b>{BACKGROUNDS[k].name}</b><span>{fmtMoney(BACKGROUNDS[k].money)} denarii</span>
+                </button>
+              ))}
+            </div>
+            <div class="ng-tell">
+              <h2>{b.name}</h2>
+              <p>{backgroundDesc(bg, scen)}</p>
+              <dl class="ng-facts"><div><dt>Denarii</dt><dd>{fmtMoney(b.money)}</dd></div><div><dt>Ancestry</dt><dd>{b.prestige}</dd></div><div><dt>Clients</dt><dd>{b.clients}</dd></div></dl>
+              <h3>Begin as</h3>
+              <div class="row">
+                {[16, 13, 10, 7, 3].map((a) => (
+                  <button class={`btn ${ageNow === a ? 'primary' : ''}`} aria-pressed={ageNow === a} key={a} disabled={a < 16 && !CHILD_START_OK(bg)} onClick={() => setStartAge(a)}>{AGES[a]}</button>
+                ))}
+              </div>
+              <p class="small muted">{CHILD_START_OK(bg) ? 'A boy is a ward: a guardian runs the estate until he comes of age at 16, or at 14 or 15 if he is a prodigy.' : 'This birth begins at sixteen.'}</p>
+            </div>
+          </div>
+        )}
+        {page === 2 && (
+          <div class="ng-two even">
+            <div>
+              <h3>Your name</h3>
+              <div class="ng-name">
+                <label><span>First name</span><select value={praenomen} onChange={(e) => setPraenomen((e.target as HTMLSelectElement).value)}>
+                  {PRAENOMINA_M.map((p) => <option key={p}>{p}</option>)}
+                </select></label>
+                <label><span>Family name</span><input maxLength={NAME_MAX} value={nomen} onInput={(e) => setNomen((e.target as HTMLInputElement).value)} /></label>
+                <label><span>Third name, if any</span><input maxLength={NAME_MAX} value={cognomen} onInput={(e) => setCognomen((e.target as HTMLInputElement).value)} list="cogs" /></label>
+                <datalist id="cogs">{COGNOMINA_NEW.map((c) => <option value={c} key={c} />)}</datalist>
+              </div>
+              {!nm && <p class="small bad" role="alert">Your house needs a name.</p>}
+              {real !== praenomen && <p class="small muted">{[praenomen, nm, cog].filter(Boolean).join(' ')} is the name of a famous Roman of these years: you will be {whole}.</p>}
+              <h3>Your nature <span class="small muted">up to two, or leave it to fate</span></h3>
+              <div class="traits">
+                {BIRTH_TRAITS.map((t) => (
+                  <button class={`btn small ${traits.includes(t) ? 'primary' : ''}`} aria-pressed={traits.includes(t)} key={t} onClick={() => toggleTrait(t)} data-tip={TRAITS[t].desc}>{TRAITS[t].name}</button>
+                ))}
+              </div>
+              {traits.length > 0 && <p class="small muted">{traits.map((t) => `${TRAITS[t].name}: ${TRAITS[t].desc}`).join(' ')}</p>}
+              {empire && <>
+                <h3>Your faith <span class="small muted">the house you were raised in</span></h3>
+                <div class="row">{(['pagan', 'christian', 'fate'] as const).map((f) => <button class={`btn small ${faith === f ? 'primary' : ''}`} aria-pressed={faith === f} key={f} onClick={() => setFaith(f)}>{faithName[f]}</button>)}</div>
+                <p class="small muted">{faithText} You can convert later, through instruction and baptism.</p>
+              </>}
+            </div>
+            <div>
+              <h3>Difficulty</h3>
+              <div class="seg" role="group" aria-label="Difficulty">
+                {(['easy', 'normal', 'hard'] as const).map((d) => <button class={`btn small ${diff === d ? 'primary' : ''}`} aria-pressed={diff === d} key={d} onClick={() => setDiff(d)}>{HARD[d]}</button>)}
+              </div>
+              {/* the rules of the world (engine/rules.ts): each dial moves one thing by the factor its line states */}
+              <h3>The world's rules</h3>
+              <p class="small muted">The middle choice of each is the ordinary world. They hold for you and your heirs; the menu shows them during the game.</p>
+              <div class="rule-dials">
+                {RULE_KEYS.map((k) => (
+                  <div class="rule-dial" key={k}>
+                    <div class="rule-name">{RULE_TEXT[k].name}</div>
+                    <div>
+                      <div class="seg" role="group" aria-label={RULE_TEXT[k].name}>
+                        {RULE_LEVELS.map((lv) => (
+                          <button class={`btn small ${rules[k] === lv ? 'primary' : ''}`} key={lv} aria-pressed={rules[k] === lv} data-tip={RULE_TEXT[k].desc(lv)} onClick={() => setRules((r) => ({ ...r, [k]: lv }))}>{RULE_TEXT[k].label[lv]}</button>
+                        ))}
+                      </div>
+                      <div class="small muted rule-desc">{RULE_TEXT[k].desc(rules[k])}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            {castReady && <div class="ng-face">
+              <h3>Your face</h3>
+              <p class="small muted">Your children will take after you. You can change your appearance at any time during the game, from your own card.</p>
+              <LookEditor {...sitter(sc.year, lookAge || ageNow, look)} preview="new" change={(x) => setLookState((l) => { const p = { look: l } as Person; setLook(p, x); return p.look ?? {}; })} />
+              <div class="row"><span class="small muted">See yourself at</span>{[ageNow, 30, 45, 57, 70].map((a, i) => <button class={`btn small ${(lookAge || ageNow) === a ? 'primary' : ''}`} key={a} onClick={() => setLookAge(i ? a : 0)}>{a}</button>)}</div>
+            </div>}
+          </div>
+        )}
+        {page === 3 && (
+          <div class="ng-sum">
+            <h2>{whole}</h2>
+            <p class="ng-lead">{AGES[ageNow]} in {yearLabel(sc.year)}.</p>
+            <dl>
+              <Line name="The age" to={() => setPage(0)}><b>{sc.name}</b> {sc.tagline}</Line>
+              <Line name="The birth" to={() => setPage(1)}><b>{b.name}</b> {fmtMoney(b.money)} denarii, ancestry {b.prestige}, {b.clients} clients.</Line>
+              <Line name="Your nature" to={() => setPage(2)}><b>{traits.length ? traits.map((t) => TRAITS[t].name).join(' and ') : 'As fate wills'}</b></Line>
+              {empire && <Line name="Your faith" to={() => setPage(2)}><b>{faithName[faith]}</b></Line>}
+              <Line name="Difficulty" to={() => setPage(2)}><b>{HARD[diff]}</b></Line>
+              <Line name="The world's rules" to={() => setPage(2)}>{sumRules(rules)}</Line>
+            </dl>
+            <p class="small muted">The great families are history's; the men and women of your house are not.</p>
+          </div>
+        )}
+      </div>
+      <div class="ng-foot">
+        <button class="btn" data-back onClick={back}>{page ? 'Back' : 'Title'}</button>
+        <span class="ng-who">{page < 3 && nm ? <button class="linkish" onClick={start}>Leave the rest as it is, and begin</button> : null}</span>
+        {page < 3 ? <button class="btn primary ng-next" disabled={page === 2 && !nm} onClick={() => setPage(page + 1)}>Next: {PAGES[page + 1].toLowerCase()}</button>
+          : <button class="btn primary ng-next" disabled={!nm} onClick={start}>Begin</button>}
+      </div>
+    </div>
+  );
+}
+const sumRules = (rules: GameRules): string => rulesLine({ rules } as GameState);
+function Line({ name, to, children }: { name: string; to: () => void; children: ComponentChildren }) {
+  return <div><dt>{name}</dt><dd>{children}</dd><button class="linkish small" onClick={to} aria-label={`Change: ${name}`}>Change</button></div>;
+}

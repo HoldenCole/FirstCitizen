@@ -1,7 +1,7 @@
 // Colour the numbers in a result: a gain in green, a loss in red. Stress, enmity, unrest, debt and risk read the other
 // way round (a fall is good news). Only signed numbers are marked, so prose like "in 63 BC" is left alone.
 export interface Piece { t: string; cls?: 'up' | 'down' }
-const NUM = /([+−-]\d[\d,]*(?:\.\d+)?%?)/g;
+const NUM = /([+−-]\d+(?:,\d{3})*(?:\.\d+)?%?)/g;
 const BAD = /\b(stress|enmity|unrest|debt|risk|suspicion|scandal|infamia|disgust|grievance|heat)\b/i;
 
 export function markup(text: string): Piece[] {

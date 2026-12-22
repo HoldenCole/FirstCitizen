@@ -50,8 +50,6 @@ export function SoundToggle({ volume = true }: { volume?: boolean }) {
     <div
       ref={root}
       class={`sound-toggle sound-toggle--${state}${open ? ' sound-toggle--open' : ''}`}
-      // Enter on these buttons presses them; it must not reach the page's Enter, which ends the month
-      onKeyDown={(e) => { if (e.key === 'Enter') e.stopPropagation(); }}
     >
       <button type="button" class="sound-toggle__btn" title={text} aria-label={text}
         onClick={() => { if (cycleSound() === 'all') play('note'); }}>

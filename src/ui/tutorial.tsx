@@ -1,9 +1,12 @@
 // A guided first month: a coach card walks a new player through the real interface, step by step.
 // Its progress lives in localStorage, not in the save, so it never touches the simulation.
-import { useEffect } from 'preact/hooks';
+import { useEffect, useRef } from 'preact/hooks';
 import type { GameState } from '../engine/types';
 import { age, player } from '../engine/util';
 import { store, type Tab } from './store';
+import { useHeightVar } from './common';
+import { touch } from './pointing';
+import { Sign } from './signs';
 
 const KEY = 'first-citizen-tutorial';
 
@@ -21,7 +24,6 @@ interface Step {
 }
 
 const tabIs = (t: Tab) => () => store.tab === t;
-const touch = () => typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
 const boy = (s: GameState) => age(s, player(s)) < 16;
 const narrow = () => typeof matchMedia !== 'undefined' && matchMedia('(max-width: 760px)').matches;
 
@@ -80,7 +82,7 @@ export const STEPS: Step[] = [
   {
     title: 'Ready',
     target: '.brand',
-    text: () => 'That is all you need. The ☰ menu holds the full guide, this tutorial, saving and loading, and the cheats. Live long, marry well, and may your house be remembered. Good luck.',
+    text: () => 'That is all you need. The menu at the top left (Escape opens it too) holds the guide, this tour, your saved games, the settings and the cheats. Live long, marry well, and may your house be remembered. Good luck.',
   },
 ];
 
@@ -97,6 +99,12 @@ function write(t: TutState | 'done'): void {
 
 /** Has the player ever started or dismissed the tutorial? */
 export const tutorialSeen = (): boolean => { try { return localStorage.getItem(KEY) !== null; } catch { return true; } };
+
+/** Leave the tour, for good. */
+export function closeTutorial(): void {
+  write('done');
+  store.emit();
+}
 
 export function startTutorial(): void {
   write({ step: 0, base: 0 });
@@ -138,22 +146,22 @@ export function Tutorial({ s }: { s: GameState }) {
     if (t && scrolledFor !== t.step) { scrolledFor = t.step; el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' }); }
     return () => el.classList.remove('tut-focus');
   });
+  const card = useRef<HTMLDivElement>(null);
+  const shown = !!t && !!step && !s.gameOver && !s.pending.length;
+  useHeightVar(card, '--tut-h', shown);
   if (!t || !step || s.gameOver) return null;
-  if (s.pending.length > 0) return (
-    <div class="tutorial waiting" role="status" aria-label="Tutorial">
-      <b>{step.title}</b>
-      <div class="small" style={{ margin: '4px 0 0' }}>An event needs your answer first. Read the options, then choose one: the tour picks up again after it.</div>
-    </div>
-  );
+  // an event says in its own window that the tour waits (App.tsx); under any other window the card steps aside (styles.css)
+  if (s.pending.length > 0) return null;
   return (
-    <div class="tutorial" role="dialog" aria-label="Tutorial">
-      <div class="spread">
+    <div class="tutorial" role="dialog" aria-label="Tour" ref={card}>
+      <div class="tut-head">
         <b>{step.title}</b>
         <span class="small muted">{t.step + 1} / {STEPS.length}</span>
+        <button class="tut-shut" onClick={closeTutorial} aria-label="Leave the tour" title="Leave the tour"><Sign name="cross" size={16} /></button>
       </div>
       <div class="small" style={{ margin: '6px 0 8px' }}>{step.text(s)}</div>
       <div class="spread">
-        <button class="btn small ghost" onClick={() => { write('done'); store.emit(); }}>Skip tutorial</button>
+        <button class="btn small ghost" onClick={closeTutorial}>Leave the tour</button>
         <span>
           {t.step > 0 && <button class="btn small" onClick={() => go(s, t.step - 1)}>Back</button>}{' '}
           {!step.done && <button class="btn small primary" onClick={() => go(s, t.step + 1)}>{t.step === STEPS.length - 1 ? 'Finish' : 'Next'}</button>}

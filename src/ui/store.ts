@@ -10,7 +10,7 @@ export type Tab = 'overview' | 'actions' | 'decisions' | 'career' | 'senate' | '
 /** An open province map, or the map of your estates. */
 export type MapView = { kind: 'province'; id: string } | { kind: 'estates' };
 
-interface Toast {
+export interface Toast {
   id: number;
   text: string;
   /** a result note has a title; a plain notice has none */
@@ -43,8 +43,11 @@ export interface Prefs {
   theme: 'light' | 'dark';
   /** how people are shown: living faces, or struck on coins */
   portraits: 'cast' | 'coin';
+  /** the size of the letters, in parts of a hundred */
+  textSize: number;
 }
-export const DEFAULT_PREFS: Prefs = { results: 'window', events: 'window', longAsWindow: true, noteSecs: 6, notePlace: 'bottom-right', notices: true, noteStack: 3, sound: true, volume: 0.6, theme: 'light', portraits: 'cast' };
+export const TEXT_SIZES = [100, 115, 130, 150] as const;
+export const DEFAULT_PREFS: Prefs = { results: 'note', events: 'note', longAsWindow: true, noteSecs: 6, notePlace: 'bottom-right', notices: true, noteStack: 3, sound: true, volume: 0.6, theme: 'light', portraits: 'cast', textSize: 100 };
 const PREFS_KEY = 'first-citizen-prefs-v1';
 function loadPrefs(): Prefs {
   try {
@@ -54,12 +57,17 @@ function loadPrefs(): Prefs {
     return { ...DEFAULT_PREFS };
   }
 }
-/** put the chosen colours on the page (styles.css reads html[data-theme]) */
-export function applyTheme(theme: Prefs['theme']) {
-  if (typeof document !== 'undefined') document.documentElement.dataset.theme = theme === 'dark' ? 'dark' : 'light';
+/** put the chosen colours and size of letters on the page (styles.css reads html[data-theme], and sizes its text in rem) */
+export function applyLook(p: Pick<Prefs, 'theme' | 'textSize'>) {
+  if (typeof document === 'undefined') return;
+  document.documentElement.dataset.theme = p.theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.style.fontSize = p.textSize === 100 ? '' : `${p.textSize}%`;
 }
 /** a result worth a window even in note mode: long, or in paragraphs */
 export const isLongResult = (text: string): boolean => text.length > 280 || text.includes('\n');
+
+/** how many seconds a note stays: one with more to read a little longer; 0 is until it is clicked */
+export const noteTime = (text: string, secs: number): number => (secs > 0 ? secs + Math.min(8, Math.floor(text.length / 80) * 2) : 0);
 
 /** A question put in the game's own window (ui/windows.tsx). */
 export interface Question { title: string; text: string; yes: string; no?: string; run: () => void; alt?: { label: string; run: () => void } }
@@ -69,6 +77,13 @@ class Store {
   /** counts the games opened, so that a new one starts with every window of the old one shut */
   gameNo = 0;
   question?: Question;
+  /** the title screen opens on the new life, not on its first page (the menu's "Begin another life") */
+  wantsNew = false;
+  /** a controller is in the player's hands: the buttons are named for it */
+  pad = false;
+  /** what the page in play does when a controller asks (App.tsx) */
+  onEnd?: () => void;
+  onMenu?: () => void;
   tab: Tab = 'overview';
   toasts: Toast[] = [];
   prefs: Prefs = loadPrefs();
@@ -108,7 +123,7 @@ class Store {
     const ok = saveToStorage(this.game);
     if (!ok && !this.saveWarned) {
       this.saveWarned = true;
-      this.toast('Autosave failed: the browser will not store this game. Export your save from the menu to keep it.', true);
+      this.toast('This game could not be kept: there is no room for it on this machine. Open Saved games in the menu and save it as a file.', true);
     } else if (ok) this.saveWarned = false;
   }
   setGame(g: GameState | undefined) {
@@ -118,6 +133,7 @@ class Store {
     this.mapView = undefined;
     this.personId = undefined;
     this.lastResult = undefined;
+    this.toasts = [];
     this.vote = 'unset';
     this.commit();
   }
@@ -153,7 +169,7 @@ class Store {
   setPrefs(p: Partial<Prefs>) {
     this.prefs = { ...this.prefs, ...p };
     try { localStorage.setItem(PREFS_KEY, JSON.stringify(this.prefs)); } catch { /* the setting lasts this session */ }
-    applyTheme(this.prefs.theme);
+    applyLook(this.prefs);
     this.emit();
   }
   /** Show what came of something the player did, as the player has asked results to be shown. */
@@ -184,11 +200,14 @@ class Store {
   }
   private note(text: string, title?: string, tablet = false) {
     const id = ++this.toastId;
-    this.toasts = [...this.toasts, { id, text, title, tablet }].slice(-Math.max(1, this.prefs.noteStack));
+    // the steward has one tablet: this month's accounts take the place of the last
+    const kept = tablet ? this.toasts.filter((t) => !t.tablet) : this.toasts;
+    this.toasts = [...kept, { id, text, title, tablet }].slice(-Math.max(1, this.prefs.noteStack));
     this.emit();
-    const secs = this.prefs.noteSecs;
-    // a note with more to read stays a little longer
-    if (secs > 0) setTimeout(() => this.dismiss(id), (secs + Math.min(6, Math.floor(text.length / 120) * 2)) * 1000);
+  }
+  /** Notes wait while something needs an answer or a result is being read, and their time runs only once they are seen. */
+  get notesWait(): boolean {
+    return !!this.question || !!this.game && (!!this.lastResult || !!this.game.gameOver || this.game.pending.length > 0);
   }
   dismiss(id: number) {
     if (!this.toasts.some((t) => t.id === id)) return;

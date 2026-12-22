@@ -1,4 +1,5 @@
 // Tooltips and popovers positioned with Floating UI (@floating-ui/dom): they flip and shift to stay on screen.
+import { giveBack, topWindow } from './keys';
 import { arrow, autoUpdate, computePosition, flip, offset, shift, size, type Placement } from '@floating-ui/dom';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
@@ -118,11 +119,12 @@ export function Popover({ anchor, onClose, children, label }: { anchor: HTMLElem
       if (boxRef.current?.contains(t) || anchor.contains(t) || (t as Element).closest?.('.modal, .overlay')) return;
       onClose();
     };
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !topWindow()) onClose(); };
     document.addEventListener('pointerdown', down);
     document.addEventListener('keydown', key);
-    boxRef.current?.focus();
-    return () => { document.removeEventListener('pointerdown', down); document.removeEventListener('keydown', key); };
+    const el = boxRef.current;
+    el?.focus();
+    return () => { giveBack(anchor, el); document.removeEventListener('pointerdown', down); document.removeEventListener('keydown', key); };
   }, [anchor, onClose]);
   return (
     <div class="fpop" role="dialog" aria-label={label} tabIndex={-1} ref={boxRef}>

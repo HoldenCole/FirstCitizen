@@ -24,6 +24,32 @@ export function AskWindow() {
   );
 }
 
+const KEYS: [string, string, string][] = [
+  ['End the month', 'Enter', 'X'],
+  ['Answer an event', '1 to 9', 'the cross, then A'],
+  ['Open a tab', '1 to 9, 0', ''],
+  ['The tab before, the tab after', '[ and ]', 'L1 and R1'],
+  ['Move from one thing to the next', 'Tab', 'the cross or left stick'],
+  ['Work what you stand on', 'Enter or Space', 'A'],
+  ['Shut the window, go back', 'Escape', 'B'],
+  ['Open the menu', 'Escape', 'Menu'],
+  ['Read on down the page', 'Page Down', 'the right stick, L2 and R2'],
+  ['Full screen', 'F', ''],
+];
+/** What each key and button does. */
+export function KeysWindow({ onClose }: { onClose: () => void }) {
+  return (
+    <Modal onClose={onClose}>
+      <h2>Keys and controller</h2>
+      <table class="keys-table">
+        <thead><tr><th></th><th>Keyboard</th><th>Controller</th></tr></thead>
+        <tbody>{KEYS.map(([what, k, c]) => <tr key={what}><td>{what}</td><td>{k}</td><td>{c || <span class="muted">none</span>}</td></tr>)}</tbody>
+      </table>
+      <p class="small muted">A list or a slider under the controller turns with left and right.</p>
+    </Modal>
+  );
+}
+
 export const saveDate = (x: { year: number; month: number }): string => `${monthsFor(x.year)[x.month]} ${yearLabel(x.year)}`;
 const lifeOf = (x: SlotInfo): string => `${x.name}, ${x.rank}, ${saveDate(x)}`;
 export const freeSlot = (): string | undefined => SAVE_SLOTS.find((n) => !slotInfo(n));

@@ -1,10 +1,12 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import type { RefObject } from 'preact';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { GameState, Person } from '../engine/types';
 import { TRAITS } from '../data/traits';
 import { age, fullName } from '../engine/util';
 import type { ActionArgSpec } from '../engine/actions';
 import { eraFactionWords } from '../engine/factionNames';
+import { firstChoice, giveBack, placeNow } from './keys';
 import { store } from './store';
 import { markup } from './marks';
 import { coinSpec, coinSvg } from './coinSvg';
@@ -85,8 +87,11 @@ export function Modal({ children, onClose, wide, size }: { children: ComponentCh
     if (!el) return;
     const look = () => {
       const opts = el.querySelector<HTMLElement>(':scope > .opts');
+      const left = el.scrollHeight - el.clientHeight - el.scrollTop;
       opts?.classList.toggle('pinned', opts.offsetHeight < innerHeight * 0.42 && el.scrollHeight > el.clientHeight + 4);
-      setMore(!opts?.classList.contains('pinned') && el.scrollHeight - el.clientHeight - el.scrollTop > 40);
+      const pinned = !!opts?.classList.contains('pinned');
+      opts?.classList.toggle('cut', pinned && left > 8); // the text runs on under the choices: they say so
+      setMore(!pinned && left > 40);
     };
     look();
     el.addEventListener('scroll', look, { passive: true });
@@ -95,7 +100,7 @@ export function Modal({ children, onClose, wide, size }: { children: ComponentCh
     for (const c of el.children) ro?.observe(c);
     return () => { el.removeEventListener('scroll', look); ro?.disconnect(); };
   }, [children]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!onClose) return;
     // Escape shuts the window on top, not the ones under it
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && [...document.querySelectorAll('.modal')].pop() === box.current) onClose(); };
@@ -105,15 +110,18 @@ export function Modal({ children, onClose, wide, size }: { children: ComponentCh
   // a window takes the keyboard when it opens, keeps Tab inside, and gives the focus back when it closes
   const opened = useRef(Date.now());
   useEffect(() => {
-    const from = document.activeElement as HTMLElement | null, el = box.current;
-    if (el && !el.contains(from)) el.focus({ preventScroll: true });
-    return () => { if (from?.isConnected) from.focus({ preventScroll: true }); };
+    const from = placeNow(), el = box.current;
+    if (el && !el.contains(document.activeElement)) el.focus({ preventScroll: true });
+    return () => giveBack(from, el);
   }, []);
   const tab = (e: KeyboardEvent) => {
     if (e.key !== 'Tab' || !box.current) return;
     const all = [...box.current.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), select, textarea, summary, [tabindex]:not([tabindex="-1"])')].filter((x) => x.offsetParent);
     if (!all.length) { e.preventDefault(); return; }
     const at = document.activeElement, first = all[0], last = all[all.length - 1];
+    // the first Tab goes to the answers, past the glossed words of the text (Shift+Tab goes back to them)
+    const answer = firstChoice(box.current);
+    if (!e.shiftKey && at === box.current && answer) { e.preventDefault(); answer.focus(); e.stopPropagation(); return; }
     if (e.shiftKey && (at === first || at === box.current)) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
     e.stopPropagation();
   };
@@ -128,6 +136,17 @@ export function Modal({ children, onClose, wide, size }: { children: ComponentCh
       </div>
     </div>
   );
+}
+
+/** Tells the stylesheet how tall something in a corner is, so that nothing else is laid over it. */
+export function useHeightVar(ref: RefObject<HTMLElement | null>, name: string, on: unknown = true) {
+  useEffect(() => {
+    const el = ref.current, root = document.documentElement.style;
+    if (!el || typeof ResizeObserver === 'undefined') { root.removeProperty(name); return; }
+    const ro = new ResizeObserver(() => root.setProperty(name, `${Math.ceil(el.offsetHeight)}px`));
+    ro.observe(el);
+    return () => { ro.disconnect(); root.removeProperty(name); };
+  }, [on]);
 }
 
 /** Option picker for actions that need a target */
@@ -190,6 +209,8 @@ export function Marked({ text }: { text: string }) {
 const DATELINE = /^(\d+ BC|AD \d+)\.\s+/;
 /** a drop capital only where a paragraph opens with a word: never a number, a quotation or an abbreviation ("AD 303", "M. Tullius") */
 const LEDE = /^\p{L}(\p{Ll}|\s)/u;
+/** and only where there are lines enough beside it: it stands two lines high */
+export const opensLarge = (p: string): boolean => LEDE.test(p) && p.length >= 110;
 
 /** An event's text in paragraphs; with the year, its Roman words are glossed (ui/lexicon.tsx), each once per scene. */
 export function EventText({ text, year }: { text: string; year?: number }) {
@@ -200,7 +221,7 @@ export function EventText({ text, year }: { text: string; year?: number }) {
   return (
     <div class="text ev-text">
       {date ? <div class="ev-dateline">{date[1]}</div> : null}
-      {paras.map((p, i) => <p key={i} class={`${i === 0 && LEDE.test(p) ? 'lede' : ''} ${/^["“]/.test(p) && /["”]$/.test(p) ? 'speech' : ''}`}>{year === undefined ? p : <Lexed text={p} year={year} seen={seen} />}</p>)}
+      {paras.map((p, i) => <p key={i} class={`${i === 0 && opensLarge(p) ? 'lede' : ''} ${/^["“]/.test(p) && /["”]$/.test(p) ? 'speech' : ''}`}>{year === undefined ? p : <Lexed text={p} year={year} seen={seen} />}</p>)}
     </div>
   );
 }
