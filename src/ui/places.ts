@@ -199,7 +199,15 @@ export function wordsPlace(e: Told, home = false): { place?: PlaceId; score: num
 }
 
 /** The place an event opens on. */
+/** One event told in several places (engine/dayTold.ts, engine/quoted.ts): its title says which. */
+const BY_TITLE: Record<string, PlaceId> = {
+  'What They Did to Octavius': 'rostra', 'The Legs of the Benches': 'doorstep', 'Its Weight in Gold': 'river', 'Soldiers in the Street': 'street', 'The White Boards': 'forum',
+  'A Litter With One Arm': 'street', 'Nobody at the Gate': 'street', 'The Roof of Jupiter': 'temple',
+  'A Tribune Pulled Down': 'desk', 'What Was in the River': 'desk', 'Three Thousand': 'desk', 'Inside the Walls': 'desk', 'A Copy of the List': 'desk', 'The Ides': 'desk', 'The Rings': 'desk', 'Jupiter\'s House': 'desk',
+  'A Theme for Boys': 'school', 'As He Tells It': 'dinner', 'Who Is Speaking': 'curia', 'Her Hand on the Pole': 'street',
+};
 export function placeFor(s: GameState, e: Told, at: Place = placeOf(s)): PlaceId {
+  if ((e.id === 'day_told' || e.id === 'quoted') && BY_TITLE[e.title]) return inYear(BY_TITLE[e.title], s.year, false);
   const here = HERE[at.kind], tale = /^hg_/.test(e.id), said = wordsPlace(e, at.home && !tale), abroad = !at.home;
   let p = said.place ?? here.else;
   // a man at home in Rome goes to no camp of a sudden: only a matter that is all of war is shown there, or an hour of the

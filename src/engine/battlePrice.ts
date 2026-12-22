@@ -86,15 +86,15 @@ const EV: Record<string, EventDef> = {
   battle_price: {
     id: 'battle_price', image: '🔥', title: () => 'The Price of the Day',
     valid: (s, c) => !!s.player.command?.battle?.tactic && !!his(s, c.p),
-    text: (s, c) => { const p = his(s, c.p)!, e = his(s, c.e); return `${OPENS[Number(c.o) % OPENS.length](s, fullName(p), field.foe?.(s) ?? 'the enemy')}\n\nHe is ${age(s, p)}${e ? `, and of the house of ${shortName(e)}` : ''}. The day is yours (${odds(s, 0)}). What is left to settle is what you pay for it.`; },
+    text: (s, c) => { const p = his(s, c.p)!, e = his(s, c.e); return `${OPENS[Number(c.o) % OPENS.length](s, fullName(p), field.foe?.(s) ?? 'the enemy')}\n\nHe is ${age(s, p)}${e ? `, and of the house of ${shortName(e)}` : ''}. The day is yours (victory ${odds(s, 0)}, ${gain(s, {})}). What is left to settle is what you pay for it.`; },
     options: [
-      { label: 'Send him the reserve.', hint: (s) => `Victory ${odds(s, 0.07)}; he is brought off alive; strength −${SAVE.spent} in every legion, and the enemy gets away: ${gain(s, SAVE)} instead of ${gain(s, {}).slice(8)}`, effect: (s, c) => {
+      { label: 'Send him the reserve.', hint: (s) => `He is brought off alive; the enemy gets away: ${gain(s, SAVE)}; every legion −${SAVE.spent} strength`, effect: (s, c) => {
         const p = his(s, c.p)!, r = decide(s, 0.07, 'The covers come off the shields, and the reserve goes left at a run. You watch the road, and what is getting away down it.', SAVE);
         if (!r.won) return lostToo(s, c, r.text);
         addOpinion(p, 25, 'You sent the reserve to him'); addRelation(s, p.familyId, 8); after(s, c, 'saved');
         return fx.join(r.text, `${shortName(p)} walks back in the middle of them, carrying somebody else's helmet. (His opinion +25; his house +8)`);
       } },
-      { label: 'Finish it. Everything after the ones who are running.', hint: (s, c) => { const p = his(s, c.p); return `Victory ${odds(s, 0)}; the beaten enemy is run down: ${gain(s, FINISH)} instead of ${gain(s, {}).slice(8)}; ${pct(FINISH_FALLS)} ${p ? shortName(p) : 'he'} is dead when you get to him; ${legionName(s)} −${LEGION_SPENT} strength either way`; }, effect: (s, c) => {
+      { label: 'Finish it. Everything after the ones who are running.', hint: (s, c) => { const p = his(s, c.p); return `${pct(FINISH_FALLS)} ${p ? shortName(p) : 'he'} is dead when you get to him; ${gain(s, FINISH)}; ${legionName(s)} −${LEGION_SPENT} strength`; }, effect: (s, c) => {
         const p = his(s, c.p)!, n = shortName(p), r = decide(s, 0, 'You point at the road. Nobody asks about the left.', FINISH), l = legionOf(s);
         if (!r.won) return lostToo(s, c, r.text);
         if (l) l.strength = clamp(l.strength - LEGION_SPENT, 5, 100);
@@ -103,7 +103,7 @@ const EV: Record<string, EventDef> = {
         addOpinion(p, -15, 'You left him in the ring'); after(s, c, 'back');
         return fx.join(r.text, `You ride over at dusk. ${n} is sitting on a shield, alive, with eleven men. He gets up for you. He does not say anything. (His opinion −15) ${cost}`);
       } },
-      { label: 'Go to him yourself, with whoever is near.', hint: (s, c) => { const p = his(s, c.p); return `Victory ${odds(s, 0)}; ${pct(RIDE_DEATH)} you are killed${heirNote(s)}; ${pct(RIDE_WOUND)} you are wounded (health −15); ${pct(1 - RIDE_FALLS)} you bring ${p ? shortName(p) : 'him'} off alive; dignitas +4, legion loyalty +${RIDE.loyalty} more`; }, effect: (s, c) => {
+      { label: 'Go to him yourself, with whoever is near.', hint: (s, c) => { const p = his(s, c.p); return `${pct(1 - RIDE_FALLS)} you bring ${p ? shortName(p) : 'him'} off alive; ${pct(RIDE_WOUND)} a wound (health −15); ${pct(RIDE_DEATH)} you are killed${heirNote(s)}; dignitas +4, loyalty +${RIDE.loyalty}`; }, effect: (s, c) => {
         const p = his(s, c.p)!, n = shortName(p);
         if (chance(s, RIDE_DEATH)) { const r = decide(s, 0, 'You have your horse round before anyone can speak. Forty of them follow you.', RIDE); playerDies(s, 'riding to bring off a young officer who was cut off on the left'); return r.text; }
         const r = decide(s, 0, 'You have your horse round before anyone can speak. Forty of them follow you, and the trumpeter, who has no sword.', RIDE);
@@ -113,7 +113,7 @@ const EV: Record<string, EventDef> = {
         addOpinion(p, 40, 'You came for him yourself'); addRelation(s, p.familyId, 12); after(s, c, 'saved');
         return fx.join(r.text, `${n} looks up from behind a dead horse and says, "Oh, good." The whole left has that by nightfall. (His opinion +40; his house +12)`, hurt, fx.dignitas(s, 4));
       } },
-      { label: 'Sound the recall for him, and let the left go.', hint: (s) => `Victory ${odds(s, 0)}, and half the glory: the way out is open; he lives; strength −${BACK.spent} in every legion covering him; his opinion −8`, effect: (s, c) => {
+      { label: 'Sound the recall for him, and let the left go.', hint: () => `He lives; half the glory; every legion −${BACK.spent} strength; his opinion −8`, effect: (s, c) => {
         const p = his(s, c.p)!, r = decide(s, 0, 'The recall goes up, twice, because the first time nobody on the left believes it.', BACK);
         if (!r.won) return lostToo(s, c, r.text);
         addOpinion(p, -8, 'You called him off the field'); after(s, c, 'back');
@@ -145,7 +145,7 @@ const EV: Record<string, EventDef> = {
         return 'You write that he stood where he was put, and that you have known consuls who could not. It is read aloud at dinner, in front of him, which he bears. (His house +4; his opinion +8)';
       } },
       { label: 'Say that no messenger ever reached you.', hidden: (_s, c) => c.how !== 'fell', blocked: (_s, c) => (c.how === 'fell' ? null : 'There is nothing to hide.'),
-        hint: () => 'His house +6; 35% a rider who lived says otherwise: his house −30, dignitas −4', effect: (s, c) => {
+        hint: () => '65%: his house +6; otherwise a rider who lived tells him, and his house −30, dignitas −4', effect: (s, c) => {
           const e = his(s, c.e)!;
           if (rand(s) < 0.35) { addRelation(s, e.familyId, -30); addOpinion(e, -40, 'You lied to him about his boy'); return fx.join('He thanks you. A month later he meets a man with one arm at the baths, who had been a very good rider. (His house −30)', fx.dignitas(s, -4)); }
           addRelation(s, e.familyId, 6);

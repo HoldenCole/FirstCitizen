@@ -20,7 +20,8 @@ it('the scene names a living young man with a house, and says the odds of every 
   const s = priced(), c = s.pending[0].ctx, p = s.people[String(c.p)];
   expect(p.alive).toBe(true);
   expect(EVENTS.battle_price.text(s, c)).toContain(p.nomen);
-  for (const o of EVENTS.battle_price.options) { expect(o.hint!(s, c)).toMatch(/Victory \d+%/); expect(o.hint!(s, c)).not.toMatch(/undefined|NaN/); }
+  expect(EVENTS.battle_price.text(s, c)).toMatch(/victory \d+%/);
+  for (const o of EVENTS.battle_price.options) { expect(o.hint!(s, c)).not.toMatch(/undefined|NaN/); }
 });
 
 it('each answer pays its price, and the house writes two months on', () => {
