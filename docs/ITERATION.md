@@ -10,6 +10,8 @@ Keep going without asking, for at least twelve cycles. One cycle:
 
 Balance tuning stays on hold. Keep pushes few (each can send an email). It is an RPG, not a strategy game.
 
+Commits are authored as HoldenCole (`git config author.name` / `author.email`, the GitHub no-reply address; never the private one). Set it again in a fresh checkout.
+
 | Cycle | QA defects found / fixed | Ratings (overall) | What the three passes did | Commit |
 |---|---|---|---|---|
 | 1 | under way | | | |
