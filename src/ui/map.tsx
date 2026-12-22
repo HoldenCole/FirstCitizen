@@ -1077,11 +1077,20 @@ function refugeSpanOf(s: GameState, list: Refuge[], i: number): string {
 
 /** The Roman world: who holds each land, Rome's provinces, wars and your command, on a map of the Mediterranean
  * or (frame 'known') of the known world, where clicking a foreign land selects its power. */
-export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, onSelect }: { s: GameState; compact?: boolean; frame?: MapFrame; selected?: string; onSelect?: (powerId: string) => void }) {
+export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, onSelect: pick }: { s: GameState; compact?: boolean; frame?: MapFrame; selected?: string; onSelect?: (powerId: string) => void }) {
   const [hover, setHover] = useState<string | undefined>();
   const [near, setNear] = useState(false); // drawn large, in a frame that scrolls: the only way to read it on a phone
   const frameBox = useRef<HTMLDivElement>(null);
-  useEffect(() => { const f = frameBox.current; if (near && f) { f.scrollLeft = (f.scrollWidth - f.clientWidth) * 0.42; f.scrollTop = (f.scrollHeight - f.clientHeight) * 0.45; } }, [near]);
+  const [full, setFull] = useState(false); // the map as the room he stands in: the whole window, until Escape or Close
+  // a people picked on the wide map is read of below the small one
+  const onSelect = pick && ((id: string) => { setFull(false); pick(id); });
+  useEffect(() => {
+    if (!full) return;
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('.modal')) { e.stopPropagation(); setFull(false); } };
+    document.addEventListener('keydown', key, true);
+    return () => document.removeEventListener('keydown', key, true);
+  }, [full]);
+  useEffect(() => { const f = frameBox.current; if ((near || full) && f) { f.scrollLeft = (f.scrollWidth - f.clientWidth) * 0.42; f.scrollTop = (f.scrollHeight - f.clientHeight) * 0.45; } }, [near, full]);
   const [view, setView] = useState<View>('wars');
   // R463 (Your life): the slider's step (undefined: this year), and the mark clicked, whose year's lines stay in the line
   // beneath the map until another is clicked
@@ -1130,11 +1139,14 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
 
   let romanN = 0;
   return (
-    <div class="worldmap">
+    <div class={full ? 'worldmap full' : 'worldmap'}>
       {!compact && (
-        <div class="map-views small">
-          {VIEWS.map((v) => <button key={v.id} class={`btn small ${view === v.id ? 'primary' : ''}`} onClick={() => setView(v.id)}>{v.name}</button>)}
+        <div class="map-head">
+          <div class="map-views" role="group" aria-label="What the map shows">
+            {VIEWS.map((v) => <button key={v.id} class="map-view" aria-pressed={view === v.id} onClick={() => setView(v.id)}>{v.name}</button>)}
+          </div>
           <span class="map-zoom">
+            <button class="btn small" aria-pressed={full} onClick={() => setFull(!full)}>{full ? 'Close the map' : 'Fill the window'}</button>
             <button class="btn small" aria-pressed={near} onClick={() => setNear(!near)}>{near ? 'The whole map' : 'Closer'}</button>
             {!life && here.prov && <button class="btn small" onClick={() => store.showMap({ kind: 'province', id: here.prov! })}>Where you are</button>}
             <button class="btn small" onClick={() => store.showMap({ kind: 'estates' })}>Your estates</button>
@@ -1478,6 +1490,7 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
         )}
       </div>
       {!compact && (
+        <details class="map-signs"><summary class="small">What the signs mean</summary>
         <div class="map-legend small muted">
           {view !== 'prosperity' && view !== 'unrest' && <span><i class="sw" style={{ background: onPaper('rgba(140,28,19,.25)') }} /> Roman province</span>}
           <span><i class="sw dashed" style={{ background: onPaper('rgba(140,28,19,.12)') }} /> Roman, not a province you can be sent to</span>
@@ -1514,6 +1527,7 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
           {known && <span><svg class="pin-ico" viewBox="-6 -6 12 12" width="11" height="11"><circle r="5" fill="#f7f0de" stroke="#2b1d14" stroke-width="1.4" /><circle r="2.3" fill="#8a6a2f" /></svg> a capital (click it to read of its people)</span>}
           {known && <span><svg class="pin-ico" viewBox="0 -7 26 10" width="22" height="9"><path d="M1 2L5 -4L9 2M9 2L13 -4L17 2M17 2L21 -4L25 2" fill="none" stroke="#4a3626" stroke-width="1.3" stroke-linejoin="round" opacity=".7" /></svg> mountains</span>}
         </div>
+        </details>
       )}
     </div>
   );

@@ -505,8 +505,8 @@ describe('words in good English', () => {
     // and the Senate's eve: no doors, no dinners for a seat already won
     const t = make('trajan', 9);
     t.people[t.playerId].birthYear = t.year - 31;
-    t.player.influence = 40; t.player.money = 1e6; t.people[t.playerId].dignitas = 3000; t.player.popularity = 95; // far ahead of the whole field, new men of the towns included
-    t.player.candidacy = { office: 'quaestor', year: t.year, effort: 2, spent: 0, endorsements: [] };
+    t.player.influence = 40; t.player.money = 1e6; t.people[t.playerId].dignitas = 5000; t.player.popularity = 100; t.player.clients = 400; // far ahead of the whole field, new men of the towns included
+    t.player.candidacy = { office: 'quaestor', year: t.year, effort: 200, spent: 0, endorsements: [] };
     expect(winChance(t, 'quaestor')).toBe(1);
     expect(EVENTS.senate_eve.options[1].blocked!(t, {})).toBe(CERTAIN);
     expect(EVENTS.senate_eve.options[2].blocked!(t, {})).toBe(CERTAIN);
@@ -613,8 +613,8 @@ describe('the night before the Senate votes', () => {
     s.pending = [];
     s.people[s.playerId].birthYear = s.year - 31;
     s.player.inRome = true;
-    s.player.candidacy = { office: 'quaestor', year: s.year, effort: 2, spent: 0, endorsements: [] };
-    s.people[s.playerId].dignitas = 3000; s.player.popularity = 95; // far ahead of the whole field, new men of the towns included
+    s.player.candidacy = { office: 'quaestor', year: s.year, effort: 200, spent: 0, endorsements: [] };
+    s.people[s.playerId].dignitas = 5000; s.player.popularity = 100; s.player.clients = 400; // far ahead of the whole field, new men of the towns included
     s.month = ELECTION_MONTH - 1;
     expect(winChance(s, 'quaestor')).toBe(1);
     expect(senateStake(s, 'quaestor')).toBe('');
