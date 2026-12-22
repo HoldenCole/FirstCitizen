@@ -736,6 +736,8 @@ Object.assign(EVENTS, EV);
 
 const sacrificeCost = (s: GameState) => Math.min(3000, 150 + Math.round(Math.max(0, s.player.money) * 0.01));
 const notChristian = (s: GameState) => (isChristian(s) ? 'Your faith forbids sacrifice.' : null);
+/** Theodosius' law of February 391 (Codex Theodosianus 16.10.10): no victims, no temples, no reading of entrails. */
+const banned = (s: GameState) => (s.year > 391 ? 'The emperors\' law of 391 forbids it: no man may kill a victim or enter a temple.' : null);
 const inRome = (s: GameState) => (s.player.inRome ? null : 'You must be in Rome.');
 
 ACTIONS.push(
@@ -744,7 +746,7 @@ ACTIONS.push(
     desc: 'A white bull to Jupiter on the Capitol, incense for the Lares at home, a lamb at the shrine of your family\'s god. Piety fades if it is not renewed, and Rome notices who keeps the old ways. Costs a share of your wealth.',
     visible: (s) => !isChristian(s) && !s.player.soldier,
     cost: sacrificeCost,
-    blocked: (s) => notChristian(s) ?? notInRome(s) ?? (s.player.money < sacrificeCost(s) ? 'You cannot afford the victims.' : null),
+    blocked: (s) => notChristian(s) ?? banned(s) ?? notInRome(s) ?? (s.player.money < sacrificeCost(s) ? 'You cannot afford the victims.' : null),
     run: (s) => fx.join(fx.money(s, -sacrificeCost(s)), pietas(s, 8), pax(s, 0.6), fx.stress(s, player(s).traits.includes('pious') ? -8 : -3)),
   },
   {
@@ -752,7 +754,7 @@ ACTIONS.push(
     desc: 'An Etruscan diviner reads the liver of a sheep for the year ahead. Good omens are worth votes; bad ones are best kept quiet, and can be sacrificed away.',
     visible: (s) => !isChristian(s) && !s.player.soldier,
     cost: () => 400,
-    blocked: (s) => notChristian(s) ?? (rel(s).omen?.year === s.year ? 'You already know this year\'s omens.' : s.player.money < 400 ? 'You need 400 denarii.' : null),
+    blocked: (s) => notChristian(s) ?? banned(s) ?? (rel(s).omen?.year === s.year ? 'You already know this year\'s omens.' : s.player.money < 400 ? 'You need 400 denarii.' : null),
     odds: (s) => clamp(0.55 + rel(s).pietas / 400, 0.4, 0.8),
     run: (s) => {
       const good = rand(s) < clamp(0.55 + rel(s).pietas / 400, 0.4, 0.8);

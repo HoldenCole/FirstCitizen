@@ -4,6 +4,7 @@ import { createNewGame } from '../src/engine/newgame';
 import { EVENTS } from '../src/engine/events';
 import { giveCommand } from '../src/engine/military';
 import { beginBattle } from '../src/engine/battle';
+import { ACTIONS } from '../src/engine/actions';
 
 function camp(wins: number, martial: number, strength: number) {
   const s = createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background: 'nobilis', seed: 3, scenario: 'gracchi' });
@@ -23,4 +24,15 @@ describe('R565: ground that cannot change the odds is not asked about over and o
     expect(EVENTS.battle_deploy.valid!(s, pe.ctx)).toBe(true); expect(EVENTS.battle_deploy.text(s, pe.ctx)).not.toMatch(/undefined/);
   });
   it('still asks where the ground matters', () => expect(camp(2, 6, 70).pending[0].eventId).toBe('battle'));
+});
+describe('R565: the law of 391', () => {
+  it('ends the victims and the reading of entrails', () => {
+    const s = createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background: 'nobilis', seed: 3, scenario: 'gracchi' });
+    s.player.money = 90_000; s.pending = [];
+    for (const id of ['sacrifice', 'consult_haruspex']) {
+      const a = ACTIONS.find((x) => x.id === id)!;
+      s.year = 390; expect(a.blocked!(s, undefined as never) ?? '', id).not.toMatch(/391/);
+      s.year = 392; expect(a.blocked!(s, undefined as never), id).toMatch(/391/);
+    }
+  });
 });

@@ -362,3 +362,14 @@ export function EventText({ text, year, dated }: { text: string; year?: number; 
     </div>
   );
 }
+
+/** A part of a page kept shut until it is wanted: its name, and in a few words what is in it. It stays as it was left. */
+const unfolded = new Set<string>();
+export function Fold({ id, name, note, children }: { id: string; name: string; note: ComponentChildren; children: ComponentChildren }) {
+  return (
+    <details class="ov-fold" open={unfolded.has(id)} onToggle={(e) => { if ((e.currentTarget as HTMLDetailsElement).open) unfolded.add(id); else unfolded.delete(id); }}>
+      <summary><span class="ov-fold-name">{name}</span><span class="ov-fold-note">{note}</span></summary>
+      {children}
+    </details>
+  );
+}

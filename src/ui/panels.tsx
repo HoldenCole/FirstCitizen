@@ -26,7 +26,7 @@ import { Popover } from './floating';
 import type { GameState, Property } from '../engine/types';
 import { store } from './store';
 import { Sign, propertySign } from './signs';
-import { Bar, Tilt, Meter, Picker, Portrait, Section, Traits, oddsClass, pct } from './common';
+import { Fold, Bar, Tilt, Meter, Picker, Portrait, Section, Traits, oddsClass, pct } from './common';
 import { ACTIONS, actionBlocked, actionDesc, actionName, actionShown, performAction, declareCandidacy, withdrawCandidacy, buyProperty, canBuyProperty, sellProperty, repairProperty, repairCost, type ActionCategory, type ActionDef } from '../engine/actions';
 import { EVENTS } from '../engine/events';
 import { STAT_KEYS, STAT_NAMES, STAT_LATIN, addYears, age, auc, fmtMoney, fullName, player, rankOf, stat, netWorth, hasHeld, estateValue, strippedOf, seatsFor, yearLabel, signed, gentes } from '../engine/util';
@@ -210,8 +210,7 @@ export function Overview({ s }: { s: GameState }) {
         <ForumTalk s={s} />
       </div>
       <Contemporaries s={s} />
-      <div class="card">
-        <div class="spread"><h3>Legacy of the House</h3><span class="tag gold">Legacy score {legacyScore(s).toLocaleString()}</span></div>
+      <Fold id="legacy" name="Legacy of the house" note={`score ${legacyScore(s).toLocaleString()}, ${p.triumphs === 1 ? '1 triumph' : `${p.triumphs || 'no'} triumphs`}`}><div class="card">
         <div class="small muted">Prestige of the house: {Math.round(fam.prestige)} · Triumphs: {p.triumphs} · Laws carried: {s.stats.lawsPassed} · Elections won/lost: {s.stats.electionsWon}/{s.stats.electionsLost}</div>
         <HouseAmbitions s={s} />
         <Honours s={s} />
@@ -225,7 +224,7 @@ export function Overview({ s }: { s: GameState }) {
             {p.houseHistory.slice(-8).reverse().map((h, i) => <li key={i}>{h}</li>)}
           </ul>
         )}
-      </div>
+      </div></Fold>
       <div class="card mobile-log"><MonthLog s={s} /></div>
     </div>
   );

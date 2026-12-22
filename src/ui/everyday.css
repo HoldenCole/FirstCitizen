@@ -164,3 +164,11 @@ html:is([data-text="130"], [data-text="150"]) .res-by { top: 0; right: 0; backgr
   .modal-event.broad .fk { display: block; } .modal-event.broad .fk-side { display: block; border: 0; padding: 1px 0 0; margin: 0; } .modal-event.broad .fk-side > * { display: inline; margin: 0; } .modal-event.broad .fk-h { margin-right: 0.5em; } .modal-event.broad .fk-h > * { margin-left: 0.4em; }
   .modal-event.broad > .opts { grid-column: 2; margin-left: 18px; margin-top: 8px; }
 }
+/* parts of the first page kept shut until wanted */
+.ov-fold { border-top: 1px solid var(--rule); }
+.ov-fold > summary { display: flex; align-items: baseline; gap: 16px; padding: 12px 0; cursor: pointer; list-style: none; }
+.ov-fold > summary::-webkit-details-marker { display: none; }
+.ov-fold > summary::before { content: '+'; color: var(--rubric); width: 0.7em; } .ov-fold[open] > summary::before { content: '\2212'; }
+.ov-fold-name { font-family: var(--head); font-size: 1.12rem; } .ov-fold > summary:hover .ov-fold-name { color: var(--rubric); }
+.ov-fold-note { margin-left: auto; color: var(--ink-2); font-style: italic; font-size: 0.94rem; }
+.ov-fold > .card { border-top: 0; padding-top: 0; margin-top: 0; }

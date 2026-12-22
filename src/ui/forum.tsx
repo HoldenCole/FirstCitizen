@@ -1,3 +1,4 @@
+import { Fold } from './common';
 import type { GameState, Person } from '../engine/types';
 import { Who } from './character';
 import { shownRuler } from '../engine/throneNews';
@@ -59,8 +60,7 @@ export function Contemporaries({ s }: { s: GameState }) {
   const men = contemporaries(s).filter((p) => p.alive || (p.deathYear ?? s.year) >= s.year - 15).sort((a, b) => Number(b.alive) - Number(a.alive) || a.birthYear - b.birthYear);
   if (!men.length) return null;
   return (
-    <div class="card contemporaries">
-      <h3>Men of the Age <span class="latin small">viri illustres</span></h3>
+    <Fold id="men" name="Men of the age" note={`${men.filter((p) => p.alive).length} living`}><div class="card contemporaries">
       <div class="small muted">Real men of this time. History gave them careers, and they will try to have them; you may get in the way.</div>
       <table class="ladder-table">
         <tbody>
@@ -78,6 +78,6 @@ export function Contemporaries({ s }: { s: GameState }) {
           })}
         </tbody>
       </table>
-    </div>
+    </div></Fold>
   );
 }
