@@ -218,6 +218,7 @@ it('a death history dates to a month does not come before it, and comes in it', 
   const s = game('catiline');
   const p = man(s, 'pompey_m');
   s.year = -48;
+  s.era = 'civil_war'; s.sflags.cwRebel = man(s, 'caesar').id; // he dies on that beach only if Caesar's war came
   for (let m = 0; m < 8; m++) { s.month = m; contemporariesMonthly(s); expect(p.alive, `month ${m}`).toBe(true); }
   s.month = 8; contemporariesMonthly(s);
   expect(p.alive).toBe(false);
