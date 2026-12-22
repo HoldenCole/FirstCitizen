@@ -122,6 +122,8 @@ const SAYS: Record<Nature, Record<Band, string[]>> = {
   proud: { friend: ['My family does not give its hand often. You have it.', 'I let few men come in without waiting. Notice it.'], plain: ['You know who my grandfather was, I suppose.', 'You may speak.'], foe: ['My house does not forget a slight, and I am my house.', 'I receive you because it is the custom. It is the only reason.'] },
   easy: { friend: ['There you are. Nothing is urgent. Have some figs.', 'Tell me everything, slowly.'], plain: ['Is it about something? It usually is.', 'I am sure it will all come right without us.'], foe: ['Must we? It was a pleasant day.', 'I find I dislike you. It is very tiring.'] },
 };
+/** The driven man at the top of the ladder: he does not stand any more, and still counts. */
+const RISEN = ['I have been where I was going. Sit down, and tell me where you are going.', 'They all come to ask me how it is done. You never asked. I noticed that.'];
 export const bandOf = (p: Person): Band => (p.opinion >= 25 ? 'friend' : p.opinion <= -25 ? 'foe' : 'plain');
 /** What he says when he sees you: by his nature and how he feels. The line stays the same through a year. Rolls no dice.
  *  Nothing for the player's own house, whose voices are their own (familyVoices.ts), a child, an exile or Caesar. */
@@ -129,7 +131,8 @@ export function saysText(s: GameState, p: Person): string | undefined {
   if (!p.alive || p.exiled || p.id === s.princepsId || p.familyId === s.playerFamilyId || p.id === s.people[s.playerId]?.spouseId || s.year - p.birthYear < 16) return undefined;
   const n = natureOf(p);
   // a lady does not stand for office or in the line
-  const pool = SAYS[p.gender === 'f' ? (n === 'driven' ? 'proud' : n === 'bold' ? 'upright' : n) : n][bandOf(p)];
+  // a man who has been consul has stood for the last time that matters (R542)
+  const pool = p.gender === 'm' && n === 'driven' && bandOf(p) === 'friend' && p.offices.some((o) => o.office === 'consul') ? RISEN : SAYS[p.gender === 'f' ? (n === 'driven' ? 'proud' : n === 'bold' ? 'upright' : n) : n][bandOf(p)];
   let h = s.year;
   for (const ch of p.id) h = (h * 31 + ch.charCodeAt(0)) | 0;
   return pool[Math.abs(h) % pool.length];

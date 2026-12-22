@@ -119,6 +119,8 @@ import { migrantesMonthly } from './migrantes';
 import { belliReditusMonthly } from './belliReditus';
 import { profugiMonthly } from './profugi';
 import { jugurthaMonthly } from './jugurtha';
+import { exitusMonthly } from './exitus';
+import { versuraeMonthly } from './versurae';
 import { rivalFuneralMonthly } from './rivalFuneral';
 import { wifeMonthly } from './wife';
 import { nearMonthly, nearScene } from './coniunx';
@@ -771,6 +773,8 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   // some lines were already logged where they happened (ventures, schooling): don't repeat them a month later
   const logged = new Set(s.log.slice(-80).map((e) => e.text));
   for (const l of report.lines) if (!logged.has(l)) log(s, l, reportTone(l));
+  versuraeMonthly(s); // one of his men has fallen, or the mountain has burst (engine/versurae.ts, R542)
+  exitusMonthly(s); // the deaths of the month: the nearest is a scene, the far ones are named in it, the rest come after (engine/exitus.ts, R542)
   heldScenesMonthly(s); // scenes set in Rome wait for a man who is away, and come when he is home (engine/homeScenes.ts)
   feastInItsPlace(s);
   if (s.pending.length) s.flags.sceneMonth = s.stats.monthsPlayed;

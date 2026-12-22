@@ -8,7 +8,10 @@ import { houseWords } from './house';
 
 /** No Caesar has ruled yet, and none lives who will: the man on the throne is of another house. */
 export function beforeCaesar(s: Pick<GameState, 'era' | 'year' | 'princepsId' | 'people'>): boolean {
-  if (!imperialNames(s) || !s.princepsId || s.year >= -27 || s.people[s.princepsId]?.nomen === 'Julius') return false;
+  const r = s.princepsId ? s.people[s.princepsId] : undefined;
+  if (!imperialNames(s) || !r || s.year >= 68 || r.nomen === 'Julius') return false;
+  // after 27 BC too, if the man on the throne is none of history's and no Julius has ever sat there (R542)
+  if (s.year >= -27 && (r.hist || Object.values(s.people).some((p) => p.nomen === 'Julius' && p.offices.some((o) => o.office === 'princeps')))) return false;
   return !Object.values(s.people).some((p) => p.alive && p.hist === 'caesar');
 }
 

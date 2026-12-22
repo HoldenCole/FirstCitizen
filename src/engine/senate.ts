@@ -1,3 +1,4 @@
+import { noteTriumph } from './versuraeState';
 import { bonded, boundSenators, breach, keepPledge } from './bonds';
 import { figureOf } from '../data/contemporaries';
 import { coloniesNow, diceMayMove, freeMen } from './historyLock';
@@ -1022,7 +1023,10 @@ function enactDecree(s: GameState, m: Motion): void {
           const tribunes = (s.magistrates.tribune_plebs ?? []).map((id) => s.people[id]).filter((p) => p?.alive && p.familyId !== s.playerFamilyId && p.opinion < 10);
           const t = tribunes.length && chance(s, 0.35) ? pick(s, tribunes) : undefined;
           s.pending.push(t ? { eventId: 'triumph_veto', ctx: { tid: t.id } } : { eventId: 'triumph', ctx: { verse: Math.floor(rand(s) * 5) } });
-        } else log(s, `${shortName(g)} rides in triumph through the streets of Rome.`, 'politics');
+        } else {
+          log(s, `${shortName(g)} rides in triumph through the streets of Rome.`, 'politics');
+          noteTriumph(s, g); // his own man's day (engine/versurae.ts, R542)
+        }
       }
       break;
     }

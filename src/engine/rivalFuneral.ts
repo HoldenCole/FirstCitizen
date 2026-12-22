@@ -6,6 +6,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { grievanceText, rivals, headOf, remember } from './rivalState';
 import { isWard } from './childState';
+import { disgraced } from './exitusState';
 import { chance } from './rng';
 import { addOpinion, addRelation, gentes, player, shortName } from './util';
 import * as fx from './effects';
@@ -21,6 +22,8 @@ export function rivalFuneralMonthly(s: GameState): void {
     const head = headOf(s, f);
     const key = `rivalHead_${r.famId}`;
     const was = s.sflags[key];
+    // his funeral waits for the month's other business, and is not lost to it (R542)
+    if (head && was && was !== head.id && s.pending.length && s.player.inRome && !s.people[was]?.alive && s.year - (s.people[was]?.deathYear ?? s.year) < 1) return;
     if (head) s.sflags[key] = head.id;
     if (!was || !head || was === head.id || s.people[was]?.alive) continue;
     // a boy does not answer for his father's quarrels at the pyre (the new head is noted all the same)
@@ -30,16 +33,13 @@ export function rivalFuneralMonthly(s: GameState): void {
   }
 }
 
-/** How a man's death was told in the annals bars a funeral in the Forum: proscribed, executed, condemned, killed on
- *  someone's orders, or his body thrown away. */
-const DISGRACE = /proscri|execut|condemn|strangl|Tullianum|Gemonian|nailed|sentence|orders?\b|centurion sent|into the Tiber|clubbed to death/i;
 /** Whether the dead man is denied a public funeral: he died in exile, or the annals tell of a proscription or an execution. */
 export function deniedFuneral(s: GameState, dead: Person | undefined): boolean {
   if (!dead) return false;
   if (dead.exiled) return true;
   const said = `${shortName(dead)} has died`;
   const told = [...s.log].reverse().find((e) => e.text.startsWith(said) && (dead.deathYear === undefined || e.year >= dead.deathYear - 1));
-  return !!told && DISGRACE.test(told.text.slice(said.length));
+  return !!told && disgraced(told.text.slice(said.length));
 }
 const CURULE = ['aedile', 'praetor', 'consul', 'censor', 'dictator'];
 const curule = (p: Person | undefined): boolean => !!p?.offices.some((o) => CURULE.includes(o.office));

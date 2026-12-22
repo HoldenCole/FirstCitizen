@@ -1,5 +1,6 @@
 // The Ides of March, 44–43 BC: the crown at the Lupercalia, the daggers, Antony and the boy Octavius,
 // and the triumvirs' lists. Below 0 is the side of the Liberators; above 0, Caesar's.
+import { noteIdes } from './versuraeState';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ARCS, arcState, inTheCity, living, reachable, takeSide, whereAway, withdraw } from './arcs';
@@ -47,6 +48,7 @@ function killCaesar(s: GameState): void {
   killPerson(s, c, ', stabbed twenty-three times at the foot of Pompey\'s statue, on the Ides of March');
   // told as February closes to a man who is away: the line is dated in March, as arcs.ts dates its news
   if (s.year === -44 && s.month === 1) for (const e of s.log.slice(from)) if (e.text.includes('Ides of March')) e.month = 2;
+  noteIdes(s, c); // the evening of it, for a man who was his (engine/versurae.ts, R542)
   idesFallen(s, c.id);
   applyWorldDeltas(s, { stability: -12, plebUnrest: 12 });
 }
@@ -77,7 +79,7 @@ ARCS[ARC] = {
       after: killCaesar,
       absent: (s) => !heirsAct(s) ? '' : `News from Rome: after ${antony(s)}'s speech at Caesar's funeral the crowd burned the body in the Forum and went looking for the murderers with torches. ${brutus(s)} and Cassius have left the city. Caesar's heir, a boy of eighteen named Octavius, has landed in Italy.` },
     { year: -43, month: 11, eventId: (s) => (tally(s) < 0 ? 'id_proscribed' : 'id_spoils'), present: (s) => reachable(s) && tally(s) !== 0 && heirsAct(s),
-      absent: (s) => !heirsAct(s) ? '' : 'News from Rome: Antony, Lepidus and young Caesar have divided the world between them and posted lists in the Forum, as Sulla did. Cicero is caught on the road at Formiae; his head and his right hand are nailed to the Rostra.' },
+      absent: (s) => !heirsAct(s) ? '' : 'News from Rome: Antony, Lepidus and young Caesar have divided the world between them and posted lists in the Forum, as Sulla did.' + (living(s, 'cicero') ? ' Cicero is caught on the road at Formiae; his head and his right hand are nailed to the Rostra.' : ' The first names on them are Lepidus\' own brother and Antony\'s uncle.') },
   ],
 };
 
@@ -125,7 +127,7 @@ const EV: Record<string, EventDef> = {
   id_proscribed: {
     id: 'id_proscribed', image: '📜', arc: tag(4), title: () => 'The Triumvirs\' Lists',
     valid: (s) => reachable(s) && tally(s) < 0,
-    text: () => `Antony, Lepidus and the young Caesar have met on an island in a river near Bononia and divided the world. Their price was each other's enemies. The lists are up in the Forum, as in Sulla's day, with a reward for every head. Cicero is on them. So are you.`,
+    text: (s) => `Antony, Lepidus and the young Caesar have met on an island in a river near Bononia and divided the world. Their price was each other's enemies. The lists are up in the Forum, as in Sulla's day, with a reward for every head. ${living(s, 'cicero') ? 'Cicero is on them. So are you.' : 'You read down as far as your own name, and then there is no need to read further.'}`,
     options: [
       { label: 'Sail to Brutus in Macedonia.', hint: () => 'Three years away; your house survives', effect: (s) => { withdraw(s, 3); return fx.join(`You reach ${brutus(s)}'s army in Asia by the spring, and march with it to Philippi in the autumn`, takeSide(s, ARC, -1, 'Fled the triumvirs\' lists to Brutus\' army')); } },
       { label: 'Buy your name off the list.', hint: (s) => `Half your money (${Math.max(0, Math.round(s.player.money / 2)).toLocaleString()} denarii)`, blocked: (s) => (s.player.money < 20_000 ? 'You need at least 20,000 denarii to make it worth their while.' : null), effect: (s) => fx.join('Fulvia, Antony\'s wife, has a price for everything', fx.money(s, -Math.round(s.player.money / 2)), takeSide(s, ARC, 0, 'Bought his name off the triumvirs\' lists')) },

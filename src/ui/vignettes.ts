@@ -1513,7 +1513,7 @@ const GLYPHS = new Map<string, string>(Object.entries({
   '🔨': 'bust', '👴': 'bust', // statues thrown down or sold; an old man
   '🐕': 'bulla', '👊': 'bulla', '🪜': 'chains', '🐄': 'wheat',
   '🪖': 'scutum', '⚜': 'scutum', '🎖': 'victory', '🍺': 'krater', '🍯': 'krater', '🦂': 'dagger',
-  '📋': 'tablets', '⚫': 'hands', '🌕': 'moon', '🪝': 'walls', '📐': 'scroll', '🧎': 'hands', '🌐': 'temple', '🌧': 'amphora', // the lives near to you and the great days (R542, R543)
+  '🌋': 'peaks', '🌘': 'moon', '📋': 'tablets', '⚫': 'hands', '🌕': 'moon', '🪝': 'walls', '📐': 'scroll', '🧎': 'hands', '🌐': 'temple', '🌧': 'amphora', // the lives near to you and the great days (R542, R543)
   '🔑': 'door', '🏪': 'door', '🥈': 'coins', '🩸': 'swords', '🍲': 'krater',
 }));
 

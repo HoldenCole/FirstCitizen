@@ -19,6 +19,7 @@
 // of the world's news, the first meeting that sends Rome's envoys between the kings) hears no plea beside it (answered).
 // Round 473: under the emperors the plea comes to Caesar, and a man Caesar would call to his council hears it there
 // (scene fw_plea_caesar, at most once a year); Caesar answers as he leans (engine/foreign.ts leanOf).
+import { namesHold } from './historyNames';
 import type { ForeignWar, GameState } from './types';
 import { EVENTS, openingText, rollOpening, type EventDef } from './events';
 import { POWER_DEFS, bordersIn, footingIn, powerExists, rulerIn } from '../data/powers';
@@ -376,6 +377,7 @@ function adoptDated(s: GameState): void {
  *  being fought, which it waits for. A partner history puts beside a side (`ally`) fights there from the first. */
 function startDated(s: GameState, r: RivalryDef, win: WarWindow): void {
   const key = datedKey(r, win);
+  if (win.begin && !namesHold(s, win.begin)) return; // a war made by an order nobody gave here (Herod's on Malichus, 32 BC; R542)
   if (s.flags[key] !== undefined || s.year < win.from || s.year >= win.to || !stands(s, r.a) || !stands(s, r.b)) return;
   const wars = (s.foreignWars ??= []);
   if (wars.some((w) => w.id === r.id)) return;

@@ -163,6 +163,7 @@ export function caesarsWar(s: GameState): boolean {
 const DEATH_NEEDS: Record<string, (s: GameState) => boolean> = {
   pompey: caesarsWar, pompey_m: caesarsWar, cato: caesarsWar,
   cicero: (s) => s.sflags.triumviri !== undefined,
+  pliny: (s) => !offScriptRuler(s), licinius: (s) => !offScriptRuler(s), // Trajan's legate; the man Constantine broke (R542)
 };
 /** A death history tells in its detail ("stabbed on a beach in Egypt") is not true of a man who wore a purple history
  *  never gave him, or of a man the game has made a fugitive: his end is no longer history's. */

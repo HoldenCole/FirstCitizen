@@ -22,6 +22,7 @@ import { inheritDynast } from './dynastState';
 import { inheritFollowing } from './followingState';
 import { veiled } from './virgoState';
 import { friendDeath, isFriend } from './intima';
+import { markDeath } from './exitusState';
 import { lifeDeeds } from './highPoints';
 import { ruleScale } from './rules';
 import { abroadSuccession } from './abroadState';
@@ -393,12 +394,12 @@ export function killPerson(s: GameState, p: Person, cause = '', quiet = false): 
     // a sworn friend is a scene, never one name among the month's deaths (engine/coniunx.ts amicus_mortuus)
     log(s, `${shortName(p)}, your friend, has died${cause}.`, 'family');
     friendDeath(s, p, cause);
-  } else if (!fam.isPlayer && (p.dignitas > 150 || leads)) {
+  } else if (!fam.isPlayer && ((!quiet && markDeath(s, p, cause, leads)) || p.dignitas > 150 || leads)) {
     // a Roman house names its eldest son for his father: say so, or the son's next deed reads like a dead man's
     const namesake = heir && shortName(heir) === shortName(p)
       ? ` His ${heir.fatherId === p.id ? 'son' : 'kinsman'} of the same name, ${age(s, heir)} years old, now leads the ${gentes(fam.nomen)}.`
       : '';
-    log(s, `${shortName(p)} has died${cause}.${namesake}`, 'info');
+    log(s, `${shortName(p)} has died${/^\w/.test(cause) ? ' ' : ''}${cause}.${namesake}`, 'info');
   }
   if (leads) fam.headId = heir?.id;
   if (s.senate.princepsSenatus === p.id) delete s.senate.princepsSenatus; // his place is empty until the next censors fill it

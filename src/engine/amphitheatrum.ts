@@ -20,7 +20,7 @@ const emp = (s: GameState) => reigningPrinceps(s);
 const EV: Record<string, EventDef> = {
   amphitheatrum: {
     id: 'amphitheatrum', image: '🏟', title: () => 'A hundred days of games',
-    text: (s) => `Where Nero's lake stood, ${emp(s) ? shortName(emp(s)!) : 'the emperor'} opens the great amphitheatre his father began: four storeys of travertine, fifty thousand seats, an awning worked by sailors from the fleet. The games will last a hundred days. On the first, five thousand beasts die; later they will flood the arena for a sea-fight. ${player(s).senator ? 'The senators sit in the front rows in their togas, where the emperor can see who came and who did not.' : 'The tickets are free, and the crowd fights for them.'}`,
+    text: (s) => `Where Nero's lake stood, ${emp(s) ? shortName(emp(s)!) : 'the emperor'} opens the great amphitheatre ${emp(s)?.hist === 'titus' ? 'his father' : 'an emperor before him'} began: four storeys of travertine, fifty thousand seats, an awning worked by sailors from the fleet. The games will last a hundred days. On the first, five thousand beasts die; later they will flood the arena for a sea-fight. ${player(s).senator ? 'The senators sit in the front rows in their togas, where the emperor can see who came and who did not.' : 'The tickets are free, and the crowd fights for them.'}`,
     options: [
       { label: 'Go every day you can.', hint: (s) => `Stress −5; popularity +1${emp(s) ? `; ${shortName(emp(s)!)} +5 (he sees you there)` : ''}`,
         effect: (s) => { const e = emp(s); if (e) addOpinion(e, 5, 'He came to my games'); return fx.join('You watch the sea-fight from the front row, wet with spray', fx.stress(s, -5), fx.popularity(s, 1), e ? `${shortName(e)} +5` : ''); } },

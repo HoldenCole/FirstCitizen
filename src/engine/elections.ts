@@ -52,6 +52,9 @@ export const senateChooses = (s: GameState): boolean => imperialNames(s) && s.ye
 const inArms = (s: GameState, p: Person): boolean => s.era === 'civil_war' && p.id === s.sflags.cwRebel;
 
 /** Can this person stand for `office` in the elections held this year (taking office next year)? */
+/** The offices of a man's first years in public life: none for a man past LAST_AGE. */
+const YOUNG_OFFICES = ['military_tribune', 'quaestor', 'tribune_plebs', 'aedile'];
+
 export function eligibility(s: GameState, p: Person, office: string, electionYear = pollYear(s)): Eligibility {
   const def = OFFICES[office];
   const reasons: string[] = [];
@@ -80,7 +83,7 @@ export function eligibility(s: GameState, p: Person, office: string, electionYea
   const minAge = def.minAge - (isPatrician(s, p) && office !== 'military_tribune' ? 2 : 0) - (exempt ? 8 : 0);
   if (ageInYear(p, termYear) < minAge) reasons.push(`Minimum age ${minAge}${isPatrician(s, p) && office !== 'military_tribune' ? ' (patrician)' : ''}.`);
   // the young men's offices: the consul who takes the names need not take an old man's
-  if (p.id === s.playerId && ['military_tribune', 'quaestor', 'tribune_plebs', 'aedile'].includes(office) && ageInYear(p, termYear) > LAST_AGE) reasons.push(`A young man's office: the consul takes no name for it from a man past ${LAST_AGE}.`);
+  if (p.id === s.playerId && YOUNG_OFFICES.includes(office) && ageInYear(p, termYear) > LAST_AGE) reasons.push(`A young man's office: the consul takes no name for it from a man past ${LAST_AGE}.`);
   if (def.plebeianOnly && isPatrician(s, p)) reasons.push('Patricians cannot be tribunes of the plebs.');
   if (def.requires.length && !def.requires.some((r) => hasHeld(p, r)) && !(exempt && office === 'consul')) reasons.push(`Requires having been ${def.requires.map((r) => OFFICES[r].name).join(' or ')}.`);
   // no stepping down the ladder: an ex-consul does not stand for quaestor. The tribunate sits beside the ladder:
@@ -286,12 +289,18 @@ function eligibleFame(s: GameState): Person[] {
 function npcCandidates(s: GameState, office: string, year: number, opts: { fill?: boolean } = {}): Person[] {
   const seats = seatsFor(s, office);
   const fastiNext = new Set(fastiMen(s, addYears(year, 1)).map((p) => p.id));
-  const eligible = Object.values(s.people).filter(
+  let eligible = Object.values(s.people).filter(
     (p) => p.id !== s.playerId && !s.families[p.familyId].isPlayer && !clericHouse(s.families[p.familyId]) && p.gender === 'm' && p.alive && !rivalWithdrawn(s, p.id) && eligibility(s, p, office, year).ok
       && !(fastiNext.has(p.id) && office !== 'consul') && !fastiLater(s, p, office, year) && !namesake(s, p, year),
   );
   // ambition-weighted selection; ensure competition
   const wanted = Math.max(seats + (seats <= 2 ? 4 : 2), Math.round(seats * 1.5));
+  // the consul takes no name for a young man's office from any man past LAST_AGE, you or another, while there are younger
+  // men to stand (R542: quaestors of sixty and more). The first year's offices are as the world was made.
+  if (YOUNG_OFFICES.includes(office) && s.stats.monthsPlayed > 0) {
+    const younger = eligible.filter((p) => ageInYear(p, addYears(year, 1)) <= LAST_AGE);
+    if (younger.length >= wanted || (OFFICES[office].requires.length === 0 && !OFFICES[office].plebeianOnly)) eligible = younger;
+  }
   // the same order the projected field uses (projectRace), so the men in the projection are the men on the ballot
   eligible.sort((a, b) => b.ambition * 2 + b.dignitas / 300 - (a.ambition * 2 + a.dignitas / 300));
   // Men whom history gave this office stand for it in that year, by dispensation if need be (Scipio was
@@ -486,6 +495,9 @@ export function collegeBarred(s: GameState, office: string, year: number, id: st
   if (!p || id === s.playerId) return false;
   const fasti = histSeat(s, p, office, year);
   if (seatsFor(s, office) <= 2 && colleagues.some((c) => c !== id && s.people[c]?.nomen === p.nomen && !(fasti && s.people[c] && histSeat(s, s.people[c], office, year)))) return true;
+  // no two men of one name and surname among the year's praetors either, history's men and your own house aside (R542)
+  if (office === 'praetor' && !fasti && p.cognomen && s.stats.monthsPlayed > 0 && !s.families[p.familyId]?.isPlayer
+    && colleagues.some((c) => c !== id && s.people[c]?.nomen === p.nomen && s.people[c]?.cognomen === p.cognomen)) return true;
   if (office !== 'consul' || id === s.princepsId || fasti) return false;
   const last = lastHeld(p, 'consul');
   return last !== undefined && yearsBetween(last, addYears(year, 1)) < 10;
