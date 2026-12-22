@@ -316,6 +316,29 @@ export function houseYear(s: GameState, list: PowerDef[]): { def: PowerDef; text
   return out;
 }
 
+/** Where a sea's name is written: on its own water, moved in from an edge of the frame it would run over; null when the
+ *  middle of that water is outside the frame, or a slanting name would be cut by its edge. */
+export function seaSpot([x, y]: [number, number], rows: string[], fs: number, frame: { x: number; y: number; w: number; h: number }, turn = 0): [number, number] | null {
+  const half = (Math.max(...rows.map((r) => r.length)) * fs * 0.72) / 2, m = fs * 0.9;
+  const a = (turn * Math.PI) / 180, hx = turn ? Math.abs(Math.cos(a)) * half : 0, hy = turn ? Math.abs(Math.sin(a)) * half : 0;
+  if (x - hx < frame.x || x + hx > frame.x + frame.w || y - hy < frame.y || y + hy > frame.y + frame.h) return null;
+  if (turn) return [x, y];
+  return [
+    Math.max(frame.x + m + half, Math.min(frame.x + frame.w - m - half, x)),
+    Math.max(frame.y + m + fs, Math.min(frame.y + frame.h - m - (rows.length - 1) * fs * 1.15, y)),
+  ];
+}
+
+/** The names of the seas: `over`, those written above the small islands of their own water; the rest lie under the land. */
+const seaNames = (over: boolean, known: boolean, z: number, box: { x: number; y: number; w: number; h: number }, halo = {}) => SEAS.filter((sea) => (known || !sea.wide) && !!sea.over === over).map((sea) => {
+  const fs = known ? Math.round(sea.size * 1.3 * z) : sea.size;
+  const rows = sea.stack ? sea.name.split(' ') : [sea.name];
+  const at = seaSpot(project(...sea.at), rows, fs, box, sea.rotate);
+  if (!at) return null;
+  const [x, y] = at;
+  return <text key={sea.name} text-anchor="middle" class="map-sea" font-size={fs} transform={sea.rotate ? `rotate(${sea.rotate} ${x.toFixed(1)} ${y.toFixed(1)})` : undefined} pointer-events="none" {...halo}>{rows.map((r, i) => <tspan key={r} x={x} y={y + i * fs * 1.15}>{r}</tspan>)}</text>;
+});
+
 /** Where a guest-friend's house goes (the middle of its foot, for HOUSE_D drawn at scale k): standing on his own town,
  *  or beside his court's mark (a dot of radius r at cx, cy), first on the side away from the court's name (`side`:
  *  where that name is written), at the first spot that covers no name or mark already written (`taken`) and stays in
@@ -460,6 +483,7 @@ export function mapLayout(s0: GameState, frame: MapFrame, view: View, selected?:
     return [nx, ny];
   };
   const powerBoxes: Box[] = [];
+  const airy = (b: Box, m = 3 * z): Box => [b[0] - m, b[1] - m * 0.6, b[2] + m, b[3] + m * 0.6]; // a name with a little air round it
   const powerLabels = powersShown.map((o) => {
     const homeId = (frame === 'known' && POWER_HOME_WIDE[o]) || POWER_HOME[o];
     const home = REGIONS.findIndex((q) => q.id === homeId);
@@ -479,9 +503,10 @@ export function mapLayout(s0: GameState, frame: MapFrame, view: View, selected?:
     const fit = fitIn(...project(...at), text.length * size * 0.7, size, BOUNDS.get(r.id));
     if (!fit) return null;
     // a name pushed in from the frame's edge may land on another people's: step it down or up, or leave it to the hover
-    const placed = [0, 1.3, -1.3, 2.6].map((k) => [fit[0], fit[1] + k * size] as const).find(([x, y]) => {
+    const wide = text.length * size * 0.35;
+    const placed = [[0, 0], [0, 1.3], [0, -1.3], [0.6, 0], [0.6, 1.1], [0, 2.6], [1, 0.6]].map(([dx, dy]) => [fit[0] + dx * wide, fit[1] + dy * size] as const).find(([x, y]) => {
       const b = boxOf(x, y);
-      return b[1] >= box.y && b[3] <= box.y + box.h && !powerBoxes.some((q) => overlaps(q, b));
+      return b[0] >= box.x && b[2] <= box.x + box.w && b[1] >= box.y && b[3] <= box.y + box.h && !powerBoxes.some((q) => overlaps(q, airy(b)));
     });
     if (!placed) return null;
     const [x, y] = placed;
@@ -671,7 +696,7 @@ export function mapLayout(s0: GameState, frame: MapFrame, view: View, selected?:
     for (const [x, y, a] of tries) {
       const b = textBox(x, y, c.name, 18 * z, a, 0.58);
       if (b[0] < box.x + 14 * z || b[2] > box.x + box.w - 14 * z || b[1] < box.y + 14 * z || b[3] > box.y + box.h - 14 * z) continue;
-      if (taken.some((t) => overlaps(t, b))) continue;
+      if (taken.some((t) => overlaps(t, airy(b, 2 * z)))) continue;
       taken.push(b);
       return { x, y, a, b };
     }
@@ -1106,7 +1131,7 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
           ))}
         </defs>
         <rect x={box.x} y={box.y} width={box.w} height={box.h} fill="#cdd5cc" />
-        {SEAS.filter((sea) => known || !sea.wide).map((sea) => { const [x, y] = project(...sea.at); return <text key={sea.name} x={x} y={y} text-anchor="middle" class="map-sea" font-size={known ? Math.round(sea.size * 1.3 * z) : sea.size} transform={sea.rotate ? `rotate(${sea.rotate} ${x.toFixed(1)} ${y.toFixed(1)})` : undefined} pointer-events="none">{sea.name}</text>; })}
+        {seaNames(false, known, z, box)}
         <RaiderSeas seas={raid.seas} hover={hover} setHover={setHover} />
         <path d={LAND_PATH} fill="#f4ecda" />
         <g clip-path="url(#wm-land)">
@@ -1311,6 +1336,7 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
             );
           })}
           {L.letter && <LetterDays way={L.letter} halo={halo} />}
+          {seaNames(true, known, z, box, halo)}
           {romanLands.map((l) => <text key={l.id} x={l.x} y={l.y} text-anchor="middle" class="map-region-name" {...halo}>{l.name}</text>)}
           {rangeNames.map((g) => <text key={g.name} x={g.x} y={g.y} text-anchor="middle" class="map-range" {...halo}>{g.name}</text>)}
           {/* the names of foreign powers, once each */}
@@ -1320,7 +1346,7 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
               <text x={l.x} y={l.y} text-anchor="middle" class="map-power" style={{ fontSize: `${l.size}px`, fill: '#857868' }} {...halo}>{l.text}</text>
               <text x={l.x} y={l.y + l.size * 0.95} text-anchor="middle" style={{ fontFamily: 'var(--body)', fontStyle: 'italic', fontSize: `${(l.size * 0.7).toFixed(1)}px`, fill: '#857868' }} {...halo}>known by hearsay</text>
             </g>
-          ) : <text key={l.o} x={l.x} y={l.y} text-anchor="middle" class={`map-power${l.o === selected ? ' sel' : ''}`} fill={POWERS[l.o][1]} {...halo}>{l.text}</text>))}
+          ) : <text key={l.o} x={l.x} y={l.y} text-anchor="middle" class={`map-power${l.o === selected ? ' sel' : ''}`} fill={POWERS[l.o][1]} style={{ '--pc': POWERS[l.o][1] }} {...halo}>{l.text}</text>))}
           {/* in the house view, the peoples your house last made peace with */}
           {peaceLabels.map(({ o, x, y, text, p }) => {
             const tip = `${p.kind === 'easy' ? 'Easy terms' : 'Hard terms'}, ${p.mine ? 'your own peace' : `granted by ${p.by}`}, in ${yearLabel(p.year)}`;

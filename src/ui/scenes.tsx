@@ -1,7 +1,6 @@
 // Scenes: the moments that deserve more than a paragraph. The results board on election night, the
 // triumph winding up to the Capitol, the wax masks of your ancestors in the atrium, and the Senate
 // dividing on a motion. Each is drawn from the game state; none of them changes it.
-import { overWord } from './pointing';
 import { useState } from 'preact/hooks';
 import type { GameState, Person } from '../engine/types';
 import { OFFICES } from '../data/offices';
@@ -9,6 +8,7 @@ import { houseHasMasks, player, playerHouseAll, shortName, yearLabel } from '../
 import { coinSpec, smokeOf, waxSvg } from './coinSvg';
 import { vignetteFor } from './vignettes';
 import { Sign, type SignName } from './signs';
+import { ForumBuilding, ForumPlate, PLATE, type ForumKind } from './forumArt';
 
 // ————————————————— Election night —————————————————
 
@@ -155,8 +155,7 @@ export function Procession({ s }: { s: GameState }) {
 
 // ————————————————— The Forum —————————————————
 
-type Kind = 'temple' | 'round' | 'basilica' | 'arch' | 'curia' | 'rostra' | 'portico' | 'column';
-interface Landmark { name: string; kind: Kind; x: number; w: number; from: number; to?: number; tip: string }
+interface Landmark { name: string; kind: ForumKind; x: number; w: number; from: number; to?: number; tip: string }
 
 /** The Forum Romanum seen from the Capitol, west (left) to east, as it stood in a given year. */
 const FORUM: Landmark[] = [
@@ -178,75 +177,40 @@ const FORUM: Landmark[] = [
   { name: 'Basilica of Maxentius', kind: 'basilica', x: 600, w: 74, from: 312, tip: 'The last and greatest basilica, vaulted like a bath. Constantine finished it and put his own colossal statue inside.' },
   { name: 'Arch of Titus', kind: 'arch', x: 678, w: 30, from: 81, tip: 'For the capture of Jerusalem; the relief shows the menorah carried in triumph.' },
 ];
-const FW = 760, BASE = 120;
-
-function Building({ kind, x, w, mine }: { kind: Kind; x: number; w: number; mine?: boolean }) {
-  const stone = mine ? '#f0d58a' : '#efe6cf', edge = mine ? '#b8892d' : '#8a7350';
-  const cols = (top: number, n: number) => Array.from({ length: n }, (_, i) => <rect key={i} x={x + 3 + (i * (w - 8)) / (n - 1)} y={top} width="2.4" height={BASE - 6 - top} fill={stone} stroke={edge} stroke-width="0.4" />);
-  switch (kind) {
-    case 'temple': return (<g>
-      <rect x={x} y={BASE - 6} width={w} height="6" fill={stone} stroke={edge} stroke-width="0.6" />
-      {cols(BASE - 46, Math.max(4, Math.round(w / 8)))}
-      <rect x={x} y={BASE - 50} width={w} height="4" fill={stone} stroke={edge} stroke-width="0.6" />
-      <path d={`M ${x - 1} ${BASE - 50} L ${x + w / 2} ${BASE - 64} L ${x + w + 1} ${BASE - 50} Z`} fill={stone} stroke={edge} stroke-width="0.6" />
-    </g>);
-    case 'round': return (<g>
-      <rect x={x} y={BASE - 5} width={w} height="5" fill={stone} stroke={edge} stroke-width="0.6" />
-      {cols(BASE - 34, 5)}
-      <path d={`M ${x} ${BASE - 34} Q ${x + w / 2} ${BASE - 52} ${x + w} ${BASE - 34} Z`} fill="#c9a26a" stroke={edge} stroke-width="0.6" />
-    </g>);
-    case 'basilica': case 'portico': return (<g>
-      <rect x={x} y={BASE - 4} width={w} height="4" fill={stone} stroke={edge} stroke-width="0.6" />
-      {cols(BASE - 30, Math.round(w / 6))}
-      <rect x={x} y={BASE - 34} width={w} height="4" fill={stone} stroke={edge} stroke-width="0.6" />
-      {kind === 'basilica' && <><rect x={x + 6} y={BASE - 46} width={w - 12} height="12" fill={stone} stroke={edge} stroke-width="0.6" />
-        <path d={`M ${x + 4} ${BASE - 46} L ${x + w / 2} ${BASE - 54} L ${x + w - 4} ${BASE - 46} Z`} fill="#a8573a" stroke={edge} stroke-width="0.5" /></>}
-    </g>);
-    case 'arch': return (<g>
-      <rect x={x} y={BASE - 44} width={w} height="44" fill={stone} stroke={edge} stroke-width="0.6" />
-      <path d={`M ${x + w * 0.3} ${BASE} V ${BASE - 22} A ${w * 0.2} ${w * 0.2} 0 0 1 ${x + w * 0.7} ${BASE - 22} V ${BASE} Z`} fill="#6b5640" />
-      <rect x={x - 1} y={BASE - 48} width={w + 2} height="5" fill={stone} stroke={edge} stroke-width="0.6" />
-    </g>);
-    case 'curia': return (<g>
-      <rect x={x} y={BASE - 40} width={w} height="40" fill="#d8c3a0" stroke={edge} stroke-width="0.6" />
-      <rect x={x + w / 2 - 4} y={BASE - 18} width="8" height="18" fill="#6b5640" />
-      <path d={`M ${x - 1} ${BASE - 40} L ${x + w / 2} ${BASE - 50} L ${x + w + 1} ${BASE - 40} Z`} fill="#a8573a" stroke={edge} stroke-width="0.5" />
-    </g>);
-    case 'rostra': return (<g>
-      <rect x={x} y={BASE - 14} width={w} height="14" fill="#d8c3a0" stroke={edge} stroke-width="0.6" />
-      {[0.2, 0.4, 0.6, 0.8].map((f) => <path key={f} d={`M ${x + w * f} ${BASE - 9} l 4 2 l -4 2 Z`} fill="#6b5a2a" />)}
-    </g>);
-    default: return null;
-  }
-}
+/** the gaps between the great buildings, where a new one shows above the roofs */
+const SITES = [132, 596, 664, 500, 224, 306];
+/** the year Rome began to be faced in marble: Augustus boasted of finding it brick */
+const MARBLE = -20;
 
 /** The Forum as it stands this year, with the buildings your house has raised among the old ones. */
 export function ForumView({ s }: { s: GameState }) {
   const now = FORUM.filter((l) => s.year >= l.from && (l.to === undefined || s.year <= l.to));
   const mine = s.player.works ?? [];
-  // your works stand on the slopes behind, along the top of the drawing
-  const slots = mine.slice(-6).map((w, i) => ({ ...w, x: 30 + i * 118, wd: w.kind === 'temple' ? 34 : w.kind === 'portico' ? 54 : 70 }));
-  const [hover, setHover] = useState<string | null>(null);
+  // your works stand on the slopes behind, above the roofs of the square
+  const slots = mine.slice(-6).map((w, i) => ({ ...w, x: SITES[i], wd: w.kind === 'temple' ? 38 : w.kind === 'portico' ? 58 : 74 }));
+  const [told, setTold] = useState<string | null>(null);
+  const tell = (text: string) => ({ tabIndex: 0, role: 'img' as const, 'aria-label': text, onMouseEnter: () => setTold(text), onMouseLeave: () => setTold(null), onFocus: () => setTold(text), onBlur: () => setTold(null), onClick: () => setTold(text) });
   return (
     <div class="forum-view">
-      <svg viewBox={`0 0 ${FW} 150`} role="img" aria-label={`The Forum in ${yearLabel(s.year)}: ${now.map((l) => l.name).join(', ')}`}>
-        <rect x="0" y="0" width={FW} height={BASE} fill="#f3e3bf" />
-        <path d={`M 0 ${BASE - 70} Q 120 ${BASE - 98} 260 ${BASE - 84} T 520 ${BASE - 80} T ${FW} ${BASE - 92} V ${BASE} H 0 Z`} fill="#e6d3a8" />
-        {slots.map((w, i) => (
-          <g key={i} transform={`translate(0 -58) scale(1)`} onMouseEnter={() => setHover(`${w.name} (${yearLabel(w.year)}): built by your house`)} onMouseLeave={() => setHover(null)}>
-            <Building kind={w.kind} x={w.x} w={w.wd} mine />
-          </g>
-        ))}
-        <rect x="0" y={BASE} width={FW} height={150 - BASE} fill="#c9b089" />
-        <path d={`M 0 ${BASE + 12} H ${FW}`} stroke="#b39a73" stroke-dasharray="6 5" />
-        <text x={FW / 2} y={BASE + 24} text-anchor="middle" font-size="8" fill="#5b4636">VIA SACRA</text>
-        {now.map((l) => (
-          <g key={l.name} onMouseEnter={() => setHover(`${l.name}: ${l.tip}`)} onMouseLeave={() => setHover(null)} style={{ cursor: 'help' }}>
-            <Building kind={l.kind} x={l.x} w={l.w} />
-          </g>
-        ))}
-      </svg>
-      <div class="small forum-caption">{hover ?? `The Forum in ${yearLabel(s.year)}, from the Capitol. ${mine.length ? `Your house has raised ${mine.length} building${mine.length > 1 ? 's' : ''} here (in gold).` : 'Endow a public building (Actions) to see your name in stone here.'} ${overWord()} a building.`}</div>
+      <div class="forum-plate">
+        <svg class="forum-art" viewBox={`0 0 ${PLATE.w} ${PLATE.h}`} role="group" aria-label={`The Forum in ${yearLabel(s.year)}: ${now.map((l) => l.name).join(', ')}`}>
+          <ForumPlate year={s.year} back={slots.map((w, i) => (
+            <g key={i} class="fa-place" {...tell(`${w.name} (${yearLabel(w.year)}): built by your house`)}>
+              <rect x={w.x - 5} y={PLATE.hill} width={w.wd + 10} height="30" class="fa-terrace" />
+              <g transform={`translate(${(w.x * 0.18).toFixed(1)} ${(PLATE.hill * 0.18).toFixed(1)}) scale(.82)`}><ForumBuilding kind={w.kind} x={w.x + w.wd * 0.11} w={w.wd} base={PLATE.hill} m="mine" /></g>
+              <rect x={w.x - 5} y={PLATE.hill - 68} width={w.wd + 10} height="76" fill="transparent" />
+            </g>
+          ))}>
+            {now.map((l) => (
+              <g key={l.name} class="fa-place" {...tell(`${l.name}: ${l.tip}`)}>
+                <ForumBuilding kind={l.kind} x={l.x + 6} w={l.w * 0.985} base={PLATE.base} m={s.year >= MARBLE ? 'stone' : 'tufa'} />
+                <rect x={l.x + 4} y={PLATE.base - 70} width={l.w + 2} height="70" fill="transparent" />
+              </g>
+            ))}
+          </ForumPlate>
+        </svg>
+      </div>
+      <div class="small forum-caption">{told ?? `The Forum in ${yearLabel(s.year)}, from the Capitol. ${mine.length ? `Your house has raised ${mine.length} building${mine.length > 1 ? 's' : ''} here, ${mine.length > 1 ? 'those' : 'the one'} in gold on the hill.` : 'Endow a public building (Actions) to see your name in stone here.'} Point at a building, or press it, to read of it.`}</div>
     </div>
   );
 }

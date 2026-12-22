@@ -1,5 +1,6 @@
 import { dowryBack } from '../engine/family';
 import { Atrium, ForumView } from './scenes';
+import { FamilyTree } from './familyTree';
 import { clericHouse } from '../data/contemporaries';
 import { Who } from './character';
 import { warStory } from './province';
@@ -92,7 +93,8 @@ export function Family({ s }: { s: GameState }) {
     <div>
       <Section title={`The House of the ${gentes(s.families[s.playerFamilyId].nomen)}`} latin="Domus" />
       <Boyhood s={s} />
-      <KinElsewhere s={s} />
+      <FamilyTree s={s} onMatch={(p) => (canMarry(s, p) ? () => setMatchFor(p.id) : undefined)} />
+      <div class="fam-acts">
       <div class="card">
         <div class="spread">
           <h3>Heir</h3>
@@ -107,16 +109,19 @@ export function Family({ s }: { s: GameState }) {
           <button class="btn small" disabled={!canAct} onClick={() => setAdopting(true)} data-tip="Romans adopted adult heirs from allied houses. Costs 1 action.">Adopt an heir…</button>
         </div>
       </div>
-      <div class="grid2">
+      {!pc.spouseId && age(s, pc) >= 16 && (
+        <div class="card hl"><div class="spread"><h3>Marriage</h3><button class="btn primary" disabled={!canAct} onClick={() => setMatchFor(pc.id)}>Seek a wife</button></div><div class="small">You are unmarried. A marriage brings a dowry, an alliance with another house, and heirs.</div></div>
+      )}
+      </div>
+      <Section title="The living" latin="Familia" />
+      <div class="people-grid">
         <PersonCard s={s} p={pc} me />
         {members.map((p) => (
           <PersonCard s={s} p={p} key={p.id}
             onMatch={canMarry(s, p) ? () => setMatchFor(p.id) : undefined} />
         ))}
       </div>
-      {!pc.spouseId && age(s, pc) >= 16 && (
-        <div class="card hl"><div class="spread"><span>You are unmarried. A marriage brings a dowry, an alliance with another house, and heirs.</span><button class="btn primary" disabled={!canAct} onClick={() => setMatchFor(pc.id)}>Seek a wife</button></div></div>
-      )}
+      <KinElsewhere s={s} />
       <Household s={s} />
       <Atrium s={s} />
       {matchFor && <MatchModal s={s} forId={matchFor} onClose={() => setMatchFor(null)} spend={spend} />}

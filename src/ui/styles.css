@@ -32,7 +32,7 @@
   --muted: var(--ink-2);
   --shadow: 0 8px 28px rgba(20, 16, 12, 0.18);
   --radius: 2px;
-  --head: 'Marcellus', 'Trajan Pro', Georgia, serif;
+  --head: 'Codex Figures', 'Marcellus', 'Trajan Pro', Georgia, serif;
   --body: 'Spectral', Georgia, 'Times New Roman', serif;
   --serif: var(--body);
 }
@@ -64,7 +64,7 @@ body {
   font-family: var(--body);
   font-size: 1.0625rem;
   line-height: 1.5;
-  font-feature-settings: 'kern', 'liga', 'onum';
+  font-feature-settings: 'kern', 'liga', 'lnum';
   -webkit-font-smoothing: antialiased;
 }
 button { font-family: var(--body); font-size: 1rem; }
@@ -1387,6 +1387,149 @@ body:has(.modal) .tutorial { display: none; } body:has(.modal) .toasts { width: 
 }
 @media (max-height: 820px) and (min-width: 721px) { .ng-tell .title-vignette { max-width: 300px; margin-bottom: 12px; } .ng-body { padding-top: 16px; } .ng-list button { padding: 7px 12px; } .title-words { top: 6vh; } }
 /* ═══════ end of R537a ═══════ */
+
+/* ═══════ r537b: the family tree, the wide page, the Forum plate, the maps by lamplight ═══════ */
+/* Marcellus has only old-style figures, whose nought reads as the letter O: every figure is Spectral's, standing full height */
+@font-face { font-family: 'Codex Figures'; font-style: normal; font-weight: 400; font-display: swap; unicode-range: U+0030-0039; src: url('@fontsource/spectral/files/spectral-latin-400-normal.woff2') format('woff2'); }
+
+/* small italics and notes: never too small or too pale to read */
+.small { font-size: max(0.88em, 0.90625rem); }
+.latin { color: color-mix(in srgb, var(--ink-2) 78%, var(--ink)); }
+.small.muted, .muted.small { color: color-mix(in srgb, var(--ink-2) 82%, var(--ink)); }
+.tag, .tag.gold, .tag.red, .tag.green, .tag.blue, .tag.purple { font-size: max(0.88em, 0.90625rem); }
+.res-item .lbl, .date .auc, .date .cos, .date .place, .next-fest { font-size: 0.86rem; color: color-mix(in srgb, var(--bar-dim) 70%, var(--bar-ink)); }
+.log-entry .d { font-size: 0.86rem; }
+.action .why { font-size: 0.88rem; }
+.annals .annal-auc, .annal-auc { font-size: 0.86rem; opacity: 1; }
+.imago-title { font-size: 0.84rem; } .imago-name { font-size: 0.88rem; }
+.cursus .step span { font-size: 0.86rem; } .cursus .rival { font-size: 0.9rem; }
+.cast-name span { font-size: 0.82rem; opacity: 0.8; }
+.chair .who, .fasces { font-size: 0.84rem; }
+.honours-head { font-size: 0.84rem; letter-spacing: 0.06em; }
+
+/* the wide page: columns fill it, and an empty one is given to its neighbours */
+.main .grid2 { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); align-items: start; }
+.main .grid3 { grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); }
+.meter { grid-template-columns: minmax(120px, 170px) 1fr minmax(40px, auto); }
+
+/* the Overview: the man himself first, with what lies before him */
+.ov-head { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.35fr); gap: 14px 34px; align-items: start; margin: 0 0 20px; }
+.ov-face .portrait.coin.big { width: 176px; height: 176px; }
+.ov-face .portrait.coin.big svg { width: 100%; height: 100%; }
+.ov-who { min-width: 0; line-height: 1.55; }
+.ov-who h2 { font-size: 2.1rem; line-height: 1.12; margin: 0 0 6px; overflow-wrap: break-word; }
+.ov-title { font-size: 1.15rem; color: var(--rubric); }
+.ov-who .traits { margin-top: 8px; gap: 2px 12px; }
+.ov-next { margin: 4px 0 0; }
+.ov-next li { margin-bottom: 5px; }
+.ov-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 38px; }
+.ov-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 38px; align-items: start; }
+.ov-pair > :only-child { grid-column: 1 / -1; }
+
+/* the Career page: the ladder, the year's elections and the men in office side by side */
+.career-top { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 9fr); gap: 0 38px; align-items: start; }
+.magistrates td:first-child { width: 9.5em; }
+
+/* Estates: the accounts, the calling and the cargoes */
+.estate-top { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 0 38px; align-items: start; }
+
+.section-title + .estate-top > .card:first-child, .section-title + .career-top > .card:first-child { border-top: 0; padding-top: 0; }
+@media (min-width: 721px) { .section-title + .estate-top > .card, .section-title + .career-top > div > .card:first-child, .section-title + .people-grid > .card.hl { border-top: 0; padding-top: 0; } }
+
+/* the family tree */
+.stemma { margin: 0 0 18px; }
+.stemma-tools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 18px; margin-bottom: 6px; }
+.stemma-do { display: flex; flex-wrap: wrap; gap: 6px; }
+.stemma-box { overflow: auto; max-height: min(640px, 72vh); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); background: color-mix(in srgb, var(--paper-hi) 55%, transparent); cursor: grab; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
+.stemma-box:active { cursor: grabbing; }
+.stemma-room { margin: 0 auto; overflow: hidden; }
+.stemma-page { position: relative; transform-origin: 0 0; }
+.stemma-page > svg { position: absolute; inset: 0; overflow: visible; }
+.stemma-line { fill: none; stroke: var(--ink-2); stroke-width: 1.3; }
+.stemma-wed { fill: none; stroke: var(--gold); stroke-width: 1.2; }
+.stemma-node { position: absolute; text-align: center; }
+.stemma-who { display: block; width: 100%; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; line-height: 1.2; cursor: pointer; }
+.stemma-face { display: flex; align-items: center; justify-content: center; }
+.stemma-face .portrait { margin: 0 auto; flex: none; }
+.stemma-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 4px; font-size: 0.90625rem; font-weight: 600; }
+.stemma-role, .stemma-when { display: block; font-size: 0.84375rem; color: color-mix(in srgb, var(--ink-2) 80%, var(--ink)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stemma-role { font-style: italic; }
+.stemma-who:hover .stemma-name { color: var(--rubric); }
+.stemma-node.you .stemma-name, .stemma-node.you .stemma-role { color: var(--rubric); }
+.stemma-node.you .stemma-face .portrait { outline: 2px solid var(--rubric); outline-offset: 3px; }
+.stemma-node.gone .portrait { filter: grayscale(1) contrast(0.6) brightness(1.18); opacity: 1; }
+html[data-theme="dark"] .stemma-node.gone .portrait { filter: grayscale(1) contrast(0.75) brightness(0.55); }
+.stemma-node.gone .stemma-name { color: var(--ink-2); font-weight: 400; }
+.stemma-match { font-size: 0.84375rem; }
+.fam-acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 0 38px; align-items: start; }
+.people-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 0 38px; }
+
+/* the target picker: names in one column, what is known in the other */
+.picker-tools { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 10px; }
+.picker-tools input { flex: 1 1 200px; }
+.picker-list { gap: 0; border-top: 1px solid var(--rule); }
+.picker-list .btn { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 13fr); gap: 2px 18px; align-items: baseline; border: 0; border-bottom: 1px solid var(--rule); padding: 8px 8px; line-height: 1.35; }
+.picker-name { overflow-wrap: break-word; } .picker-name .tag { margin-left: 8px; }
+.picker-what { font-size: 0.92em; color: color-mix(in srgb, var(--ink-2) 80%, var(--ink)); }
+
+/* chairs, benches and rods, inked in the page's own ink */
+.curia-line { stroke: var(--ink); }
+
+/* the Forum plate: by day, and by night with lamps in the doors */
+.forum-plate { overflow-x: auto; }
+.forum-view .forum-art { border: 0; border-radius: 0; min-width: 640px;
+  --fa-ink: #3f2a14; --fa-frame: #8a7350; --fa-sky-hi: #dccfae; --fa-sky-lo: #f0e6cc; --fa-hill-hi: #c2b186; --fa-hill-lo: #d9c9a0; --fa-ground-hi: #cdb88e; --fa-ground-lo: #e0cfa8;
+  --fa-stone-hi: #fbf5e4; --fa-stone-lo: #d6c6a0; --fa-tufa-hi: #ecdcb6; --fa-tufa-lo: #bfa677; --fa-mine-hi: #f3d684; --fa-mine-lo: #b98a34;
+  --fa-clay-hi: #c3714c; --fa-clay-lo: #8e4229; --fa-clayfar-hi: #bd8763; --fa-clayfar-lo: #a56f50; --fa-house-hi: #ead9b2; --fa-house-lo: #cbb588;
+  --fa-bronze-hi: #a88f4a; --fa-bronze-lo: #5f4d22; --fa-door-hi: #5b3a22; --fa-door-lo: #2e1b0e; --fa-deep: #a18a62; --fa-gold: #d2a845; --fa-toga: #f7efdb; --fa-skin: #b98a62; --fa-lit: #6b4a2c; --fa-smoke: #7a6a50; }
+html[data-theme="dark"] .forum-view .forum-art {
+  --fa-ink: #0d0906; --fa-frame: #6a5638; --fa-sky-hi: #10141c; --fa-sky-lo: #2b2a2c; --fa-hill-hi: #26221c; --fa-hill-lo: #1b1713; --fa-ground-hi: #3a3025; --fa-ground-lo: #221c16;
+  --fa-stone-hi: #9c8f78; --fa-stone-lo: #574c3c; --fa-tufa-hi: #85745a; --fa-tufa-lo: #453a2b; --fa-mine-hi: #b8913f; --fa-mine-lo: #6a4d1a;
+  --fa-clay-hi: #6f3b27; --fa-clay-lo: #3f1f15; --fa-clayfar-hi: #472e22; --fa-clayfar-lo: #35221a; --fa-house-hi: #4d4233; --fa-house-lo: #30281f;
+  --fa-bronze-hi: #7d6a35; --fa-bronze-lo: #3a2f16; --fa-door-hi: #f0b355; --fa-door-lo: #a35a1e; --fa-deep: #2a2119; --fa-gold: #b98f3a; --fa-toga: #b5a88e; --fa-skin: #7a5a41; --fa-lit: #e8a94c; --fa-smoke: #8d7c62; }
+.fa-ink { stroke: var(--fa-ink); stroke-width: 0.85; stroke-linejoin: round; }
+.fa-ink.thin { stroke-width: 0.5; } .fa-ink.far { stroke-width: 0.4; }
+.fa-cut { fill: none; stroke: var(--fa-ink); stroke-width: 0.45; opacity: 0.55; } .fa-cut.faint { opacity: 0.28; }
+.fa-sky { fill: none; stroke: var(--fa-ink); stroke-width: 0.4; opacity: 0.16; }
+.fa-line { stroke: var(--fa-ink); stroke-width: 0.9; } .fa-frame { fill: none; stroke: var(--fa-frame); stroke-width: 6; }
+.fa-finial { fill: none; stroke: var(--fa-gold); stroke-width: 1.5; stroke-linecap: round; }
+.fa-bronze { fill: var(--fa-bronze-hi); stroke: var(--fa-ink); stroke-width: 0.5; }
+.fa-arm { stroke: var(--fa-skin); stroke-width: 1.3; stroke-linecap: round; }
+.fa-smoke { fill: none; stroke: var(--fa-smoke); stroke-width: 1; opacity: 0.7; }
+.fa-lit { fill: var(--fa-lit); } .fa-shut { fill: var(--fa-ink); opacity: 0.55; }
+.fa-terrace { fill: var(--fa-hill-hi); stroke: var(--fa-ink); stroke-width: 0.5; }
+.fa-name { font-family: var(--body); font-style: italic; font-size: 0.625rem; letter-spacing: 1.5px; fill: var(--ink); paint-order: stroke; stroke: var(--fa-ground-lo); stroke-width: 3px; }
+.fa-place { cursor: help; outline: none; }
+.fa-place:hover > g, .fa-place:focus > g { filter: brightness(1.14); }
+.fa-place:focus-visible > rect:last-child { stroke: var(--rubric); stroke-width: 1.5; }
+
+.worldmap > svg, .pm-map { border: 0; border-radius: 0; }
+/* the maps by lamplight: the same plate with its lights turned over and its hues kept */
+html[data-theme="dark"] .worldmap > svg, html[data-theme="dark"] .pm-map, html[data-theme="dark"] .map-legend .sw, html[data-theme="dark"] .map-legend .pin-ico { filter: invert(0.88) hue-rotate(180deg) sepia(0.18) saturate(1.1); }
+html[data-theme="dark"] .worldmap .map-power { fill: color-mix(in srgb, var(--pc, #857868) 52%, #000) !important; }
+html[data-theme="dark"] .worldmap .map-sea { fill: #3f5650; }
+.dcount { margin-left: 10px; padding-left: 10px; border-left: 1px solid var(--rule); font-family: var(--body); font-style: normal; }
+
+@media (max-width: 1620px) {
+  .ov-head { grid-template-columns: auto minmax(0, 1fr); }
+  .ov-next { grid-column: 1 / -1; }
+  .ov-cols, .estate-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .career-top { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); }
+  .ov-state, .estate-ships { grid-column: 1 / -1; }
+  .ov-pair { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 1101px) and (max-width: 1440px) { .body { grid-template-columns: 180px 1fr 290px; } .main { padding: 24px 30px 44px; } }
+@media (max-width: 720px) {
+  .ov-head { gap: 10px 16px; }
+  .ov-face .portrait.coin.big { width: 104px; height: 104px; }
+  .ov-face .portrait.face.big canvas { width: 104px !important; height: auto !important; }
+  .ov-who h2 { font-size: 1.45rem; }
+  .ov-cols, .estate-top, .career-top { grid-template-columns: minmax(0, 1fr); }
+  .meter { grid-template-columns: 128px 1fr auto; }
+  .stemma-box { max-height: 62vh; }
+  .stemma-do .btn { min-width: 44px; }
+  .picker-list .btn { grid-template-columns: minmax(0, 1fr); }
+}
 
 @media (max-width: 1100px) {
   .prop { grid-template-columns: 26px minmax(0, 1fr) 120px; }

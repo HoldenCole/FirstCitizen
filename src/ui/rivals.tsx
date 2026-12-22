@@ -4,15 +4,26 @@ import { planDone, planVerb } from '../engine/rivalState';
 import { Who } from './character';
 import { Bar } from './common';
 import { gentes } from '../engine/util';
+import { nemesis, nemesisHead } from '../engine/houses';
 import { TEMPER_NAME, temperOf } from '../engine/rivalDeals';
 
 /** The houses set against you, what they plan, and what they remember. */
 export function RivalHouses({ s }: { s: GameState }) {
   const list = rivals(s);
+  // a feud is sworn apart from the rivals' plans (engine/houses.ts), and the Overview speaks of it: say it here too
+  const foe = nemesis(s);
+  const foeHead = nemesisHead(s);
+  const feud = foe && !list.some((r) => r.famId === foe.id);
   return (
     <div class="card rivals">
       <h3>Rival Houses <span class="latin small">inimici</span></h3>
-      {list.length === 0 ? <p class="small muted">No house has set itself against you. Win elections, prosecute senators and vote down their laws, and that will change.</p> : (
+      {feud && (
+        <div class="rival">
+          <div class="spread"><b>The {gentes(foe.nomen)}</b><span class="small muted">{foeHead ? <>led by <Who s={s} p={foeHead} /> · </> : null}relation {Math.round(foe.relation)}</span></div>
+          <div class="small"><span class="bad">In a blood feud with your house.</span> They work against you at elections and in the Senate. Reconcile with them, or dig for dirt (Actions).</div>
+        </div>
+      )}
+      {list.length === 0 ? (feud ? <p class="small muted">No other house has set itself against you.</p> : <p class="small muted">No house has set itself against you. Win elections, prosecute senators and vote down their laws, and that will change.</p>) : (
         <>
           <p class="small muted">Each rival house works toward a plan you can see coming. Spoil it (Actions → Social, 10 influence), or make peace.</p>
           {list.map((r) => {

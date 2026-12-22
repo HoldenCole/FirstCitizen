@@ -117,7 +117,7 @@ export function SenateSeats({ s }: { s: GameState }) {
           const mk = marks[i];
           return (
             <circle key={i} cx={p.x} cy={p.y} r={mk === 'you' ? 5.4 : 4.1}
-              stroke={mk === 'you' ? '#2b1d14' : mk === 'kin' ? '#5b1f4a' : mk === 'debtor' ? '#b8892d' : 'none'} stroke-width={mk === 'you' ? 1.6 : mk ? 2 : 0}
+              stroke={mk === 'you' ? 'var(--ink)' : mk === 'kin' ? '#5b1f4a' : mk === 'debtor' ? '#b8892d' : 'none'} stroke-width={mk === 'you' ? 1.6 : mk ? 2 : 0}
               opacity={vote ? 0.92 : 1} style={{ fill: mk === 'you' ? '#d9b45a' : fill, transform: move, transition: `transform 1.3s ease-in-out ${(i % 50) * 18}ms` }}>
               <title>{mk === 'you' ? 'Your seat' : `${factionName(s, f)}${mk === 'kin' ? ' · a kinsman by marriage' : mk === 'debtor' ? ' · in your debt' : ''}${vote ? (aye.has(i) ? ' · aye' : ' · no') : ''}`}</title>
             </circle>
@@ -140,7 +140,7 @@ export function SenateSeats({ s }: { s: GameState }) {
         {LEFT_TO_RIGHT.map((f) => <span key={f} data-tip={factionDesc(f)}>{!vote && !dividing && <i style={{ background: FACTION_COLOR[f] }} />}{factionName(s, f)} {seats[f]}</span>)}
         {(vote || dividing) && <span><i style={{ background: AYE }} />Aye</span>}
         {(vote || dividing) && <span><i style={{ background: NO }} />No</span>}
-        {isSenator && <span><i style={{ background: '#d9b45a', border: '1px solid #2b1d14' }} />Your seat</span>}
+        {isSenator && <span><i style={{ background: '#d9b45a', border: '1px solid var(--ink)' }} />Your seat</span>}
         {kinSenators(s).length > 0 && <span><i style={{ background: '#999', border: '2px solid #5b1f4a' }} />Kinsmen {kinSenators(s).length}</span>}
         {debtors > 0 && <span><i style={{ background: '#999', border: '2px solid #b8892d' }} />Your debtors {debtors}</span>}
         {vote && <b class={yes > no ? 'good' : 'bad'}>Projected: {yes} aye · {no} no</b>}
@@ -156,12 +156,12 @@ export function CuruleChair({ size = 28, you = false }: { size?: number; you?: b
   const ivory = you ? '#d9b45a' : '#efe6cf';
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M3 8.5 H21" stroke="#2b1d14" stroke-width="2.6" stroke-linecap="round" />
+      <path d="M3 8.5 H21" class="curia-line" stroke-width="2.6" stroke-linecap="round" />
       <path d="M3 8.5 H21" stroke={ivory} stroke-width="1.4" stroke-linecap="round" />
-      <path d="M5 9 C 9 13, 15 16, 19 21 M19 9 C 15 13, 9 16, 5 21" fill="none" stroke="#2b1d14" stroke-width="2.6" stroke-linecap="round" />
+      <path d="M5 9 C 9 13, 15 16, 19 21 M19 9 C 15 13, 9 16, 5 21" fill="none" class="curia-line" stroke-width="2.6" stroke-linecap="round" />
       <path d="M5 9 C 9 13, 15 16, 19 21 M19 9 C 15 13, 9 16, 5 21" fill="none" stroke={ivory} stroke-width="1.3" stroke-linecap="round" />
-      <path d="M3.5 21 H7 M17 21 H20.5" stroke="#2b1d14" stroke-width="1.6" stroke-linecap="round" />
-      <circle cx="12" cy="14.6" r="1.4" fill="#b8892d" stroke="#2b1d14" stroke-width="0.6" />
+      <path d="M3.5 21 H7 M17 21 H20.5" class="curia-line" stroke-width="1.6" stroke-linecap="round" />
+      <circle cx="12" cy="14.6" r="1.4" fill="#b8892d" class="curia-line" stroke-width="0.6" />
     </svg>
   );
 }
@@ -170,8 +170,8 @@ export function CuruleChair({ size = 28, you = false }: { size?: number; you?: b
 function Bench({ size = 28, you = false }: { size?: number; you?: boolean }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-      <rect x="2.5" y="9" width="19" height="3.4" rx="1" fill={you ? '#d9b45a' : '#a07a4e'} stroke="#2b1d14" stroke-width="1" />
-      <path d="M5 12.4 V20 M19 12.4 V20" stroke="#2b1d14" stroke-width="1.8" stroke-linecap="round" />
+      <rect x="2.5" y="9" width="19" height="3.4" rx="1" fill={you ? '#d9b45a' : '#a07a4e'} class="curia-line" stroke-width="1" />
+      <path d="M5 12.4 V20 M19 12.4 V20" class="curia-line" stroke-width="1.8" stroke-linecap="round" />
     </svg>
   );
 }
@@ -181,9 +181,9 @@ function Fasces({ n }: { n: number }) {
   return (
     <span class="fasces" title={`${n} lictors carry the fasces before him`}>
       <svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true">
-        <rect x="3.5" y="3" width="5" height="16" rx="1" fill="#a07a4e" stroke="#2b1d14" stroke-width="0.8" />
+        <rect x="3.5" y="3" width="5" height="16" rx="1" fill="#a07a4e" class="curia-line" stroke-width="0.8" />
         <path d="M3.5 7 H8.5 M3.5 11 H8.5 M3.5 15 H8.5" stroke="#8c1c13" stroke-width="0.9" />
-        <path d="M8.5 2 C 12 2, 12 6.5, 8.5 6.5 Z" fill="#c9c9c9" stroke="#2b1d14" stroke-width="0.7" />
+        <path d="M8.5 2 C 12 2, 12 6.5, 8.5 6.5 Z" fill="#c9c9c9" class="curia-line" stroke-width="0.7" />
       </svg>
       ×{n}
     </span>

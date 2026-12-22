@@ -23,6 +23,9 @@ export function newDecisions(s: GameState): number {
   return availableDecisions(s).filter((d) => !seen.has(d.id)).length;
 }
 
+/** How many of a group stand open, in words: a bare 0 beside the list's circles read as another mark. */
+export const openCount = (open: number, all: number): string => (open === 0 ? `none open, ${all} to work toward` : open === all ? (all === 1 ? 'open' : `all ${all} open`) : `${open} open, ${all - open} to work toward`);
+
 function run(s: GameState, d: DecisionDef, arg?: string) {
   const text = takeDecision(s, d.id, arg);
   store.report(d.name, text);
@@ -104,7 +107,7 @@ export function Decisions({ s }: { s: GameState }) {
         if (!ds.length) return null;
         return (
           <div key={g.id} class="dgroup">
-            <h3 data-tip={g.blurb}>{g.name} <span class="latin small">{g.latin}</span> <span class="small muted">· {ds.filter((d) => !decisionBlocked(s, d)).length} open of {ds.length}</span></h3>
+            <h3 data-tip={g.blurb}>{g.name} <span class="latin small">{g.latin}</span> <span class="small muted dcount">{openCount(ds.filter((d) => !decisionBlocked(s, d)).length, ds.length)}</span></h3>
             <div class="drows">{ds.map((d) => <DecisionRow key={d.id} s={s} d={d} active={sel?.d.id === d.id} onOpen={(el) => toggle(d, el)} />)}</div>
           </div>
         );

@@ -274,18 +274,18 @@ export const ROADS: { name: string; from: number; pts: LonLat[] }[] = [
 ];
 
 /** Sea names; `wide` ones are written only on the map of the known world. */
-export const SEAS: { name: string; at: LonLat; size: number; wide?: boolean; rotate?: number }[] = [
+export const SEAS: { name: string; at: LonLat; size: number; wide?: boolean; rotate?: number; /** written in two lines, where the water is narrow */ stack?: boolean; /** written over the small islands of its own water */ over?: boolean }[] = [
   { name: 'Mare Internum', at: [17.5, 34.6], size: 15 },
   { name: 'Oceanus', at: [-9.3, 46.3], size: 13 },
   { name: 'Pontus Euxinus', at: [34.5, 43.4], size: 13 },
-  { name: 'Mare Aegaeum', at: [25.2, 38.9], size: 10 },
-  { name: 'Mare Hadriaticum', at: [15.2, 43.0], size: 10 },
-  { name: 'Mare Tyrrhenum', at: [12.0, 40.0], size: 10 },
+  { name: 'Mare Aegaeum', at: [25.0, 38.7], size: 9, stack: true, over: true },
+  { name: 'Mare Hadriaticum', at: [15.75, 42.75], size: 9, rotate: 41 },
+  { name: 'Mare Tyrrhenum', at: [12.35, 40.35], size: 10, stack: true },
   { name: 'Mare Caspium', at: [50.6, 41.2], size: 10, wide: true, rotate: 72 },
   { name: 'Sinus Persicus', at: [51.3, 27.05], size: 8, wide: true, rotate: 29 },
   { name: 'Sinus Arabicus', at: [38.3, 21.0], size: 9, wide: true, rotate: 61 },
   { name: 'Mare Erythraeum', at: [59.0, 16.5], size: 13, wide: true },
   { name: 'Oceanus Germanicus', at: [3.2, 55.6], size: 12, wide: true },
-  { name: 'Mare Suebicum', at: [18.2, 55.9], size: 11, wide: true },
-  { name: 'Palus Maeotis', at: [36.6, 46.3], size: 9, wide: true },
+  { name: 'Mare Suebicum', at: [18.3, 55.75], size: 9, wide: true, stack: true },
+  { name: 'Palus Maeotis', at: [36.75, 46.25], size: 7, wide: true, stack: true },
 ];

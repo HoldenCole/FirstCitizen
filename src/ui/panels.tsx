@@ -27,10 +27,11 @@ import { houseExpectation, nemesis, nemesisHead } from '../engine/houses';
 import { candidateScore, eligibility, projectedWinChance, projectRace, winChance } from '../engine/elections';
 import { expectedIncome, forecast, propertyCapacity, propertyTotals, stabilityTarget } from '../engine/turn';
 import { absMonth } from '../engine/courts';
-import { highestTitle, legacyScore } from '../engine/family';
+import { currentHeir, highestTitle, legacyScore } from '../engine/family';
+import { Who } from './character';
 import { ERA_NAMES } from '../engine/era';
 import { factionName } from '../engine/senate';
-import { lawEnacted, lastHeld, shortName } from '../engine/util';
+import { lawEnacted, lastHeld, shortName, yearsBetween } from '../engine/util';
 import { isWard, TOGA_AGE } from '../engine/childState';
 import { isProdigy, studied } from '../engine/education';
 import { COURSES } from '../data/schools';
@@ -54,13 +55,21 @@ export function nextOffice(s: GameState): { office: string; year: number } | und
   const pc = player(s);
   if (pc.offices.some((o) => o.office === 'princeps') || s.princepsId === s.playerId) return undefined;
   const top = Math.max(-1, ...CURSUS.map((o, i) => (hasHeld(pc, o) || pc.currentOffice === o ? i : -1)));
+  /** the first year in which neither his age nor a wait bars him, as years from now */
+  const wait = (office: string): number | undefined => {
+    for (let n = s.month > DECLARE_BY_MONTH ? 1 : 0; n <= 40; n++) if (!eligibility(s, pc, office, addYears(s.year, n)).reasons.some((x) => /^(Minimum age|Must wait|Two years must)/.test(x))) return n;
+    return undefined;
+  };
   for (const office of CURSUS.slice(top + 1)) {
     if (office === 'censor') return undefined; // chosen every five years, and not at all under the emperors
-    for (let n = s.month > DECLARE_BY_MONTH ? 1 : 0; n <= 40; n++) {
-      const year = addYears(s.year, n);
-      // what will pass with time is an age or a wait; what must be held first is the rung before it
-      if (!eligibility(s, pc, office, year).reasons.some((x) => /^(Minimum age|Must wait|Two years must)/.test(x))) return { office, year };
+    const n = wait(office);
+    if (n === undefined) continue; // what must be held first is the rung before it
+    // a man with no office yet may be a military tribune first, years before he is old enough for quaestor
+    if (top < 0 && !hasHeld(pc, 'military_tribune') && pc.currentOffice !== 'military_tribune') {
+      const m = wait('military_tribune');
+      if (m !== undefined && m < n && eligibility(s, pc, 'military_tribune', addYears(s.year, m)).ok) return { office: 'military_tribune', year: addYears(s.year, m) };
     }
+    return { office, year: addYears(s.year, n) };
   }
   return undefined;
 }
@@ -100,14 +109,17 @@ function CursusRibbon({ s }: { s: GameState }) {
   );
 }
 
+const cap = (t: string) => t.replace(/^./, (c) => c.toUpperCase());
+
 export function Overview({ s }: { s: GameState }) {
   const pc = player(s);
   const p = s.player;
   const fam = s.families[s.playerFamilyId];
   const r = rankOf(s, pc);
   const goals = nextGoals(s);
-  const goalsCard = (cls: string) => (
-    <div class={`card hl ${cls}`}>
+  const heir = currentHeir(s);
+  const goalsCard = (
+    <div class="card hl ov-next">
       <h3>What next?</h3>
       <ul style={{ margin: 0, paddingLeft: 18 }}>
         {goals.map((g, i) => <li key={i}>{g}</li>)}
@@ -116,20 +128,23 @@ export function Overview({ s }: { s: GameState }) {
   );
   return (
     <div>
-      {goalsCard('mobile-only')}
-      <Section title={fullName(pc)} latin={RANKS[r].latin}>
+      <div class="ov-head">
+        <div class="ov-face"><Portrait p={pc} s={s} big /></div>
+        <div class="ov-who">
+          <h2>{fullName(pc)}</h2>
+          <div class="ov-title">{pc.currentOffice ? OFFICES[pc.currentOffice].name : cap(highestTitle(s, pc))}</div>
+          <div>{RANKS[r].name} <span class="latin">{RANKS[r].latin}</span></div>
+          <div>Aged {age(s, pc)}, {fam.patrician ? 'patrician' : 'plebeian'}, of the {gentes(fam.nomen)}</div>
+          <div class="muted">Generation {p.generation} of the house. Heir: {heir ? <Who s={s} p={heir} /> : 'none yet'}</div>
+          <Traits p={pc} />
+        </div>
+        {goalsCard}
+      </div>
         <CursusRibbon s={s} />
-        <div class="grid2">
+        <div class="ov-cols">
           <div class="card">
-            <div class="face-row">
-              <Portrait p={pc} s={s} />
-              <div>
-                <div><b>{RANKS[r].name}</b> · age {age(s, pc)} · {fam.patrician ? 'Patrician' : 'Plebeian'}</div>
-                <div class="small muted">House of the {gentes(fam.nomen)} · generation {p.generation} · {pc.currentOffice ? `currently ${OFFICES[pc.currentOffice].name}` : highestTitle(s, pc)}</div>
-                <Traits p={pc} />
-              </div>
-            </div>
-            <div style={{ marginTop: 10 }}>
+            <h3>Gifts and health</h3>
+            <div>
               {STAT_KEYS.map((k) => (
                 <div class="meter" key={k} data-tip={statTip(k)}>
                   <span>{STAT_NAMES[k]} <span class="latin small">{STAT_LATIN[k]}</span></span>
@@ -152,12 +167,7 @@ export function Overview({ s }: { s: GameState }) {
               <div class="meter" key={f}><span>{factionName(s, f)}</span><Bar value={p.standing[f] + 100} max={200} color={p.standing[f] >= 0 ? 'var(--green)' : 'var(--red-2)'} /><b>{signed(p.standing[f])}</b></div>
             ))}
           </div>
-        </div>
-      </Section>
-      <Threads s={s} />
-      <div class="grid2">
-        {goalsCard('desktop-only')}
-        <div class="card">
+        <div class="card ov-state">
           <h3>{ERA_NAMES[s.era]}</h3>
           <Meter label="Stability" value={s.world.stability} tip={`Trending toward ${Math.round(stabilityTarget(s))}. ${s.era === 'principate' ? 'A restless empire loosens Caesar\'s hold on the throne, and the legions look for an emperor of their own.' : 'Below 33 the Republic enters crisis; civil war becomes possible.'}`} />
           <Meter label="Plebeian unrest" value={s.world.plebUnrest} invert />
@@ -166,7 +176,10 @@ export function Overview({ s }: { s: GameState }) {
           <button class="btn small" style={{ marginTop: 6 }} onClick={() => store.setTab('republic')}>{s.era === 'principate' ? 'State of the Empire' : 'State of the Republic'} →</button>
         </div>
       </div>
-      <ForumTalk s={s} />
+      <div class="ov-pair">
+        <Threads s={s} />
+        <ForumTalk s={s} />
+      </div>
       <Contemporaries s={s} />
       <div class="card">
         <div class="spread"><h3>Legacy of the House</h3><span class="tag gold">Legacy score {legacyScore(s).toLocaleString()}</span></div>
@@ -304,13 +317,14 @@ export function nextGoals(s: GameState): string[] {
   }
   // nothing to stand for yet: say what the next rung is and when
   if (!p.candidacy && !elect && !pc.exiled && !out.some((x) => x.startsWith('You may declare') || x.startsWith('Next year you may'))) {
-    const step = [...ELECTED_OFFICES].reverse().find((o) => !hasHeld(pc, o) && onward(o) && !(o === 'tribune_plebs' && (curbBites || s.families[s.playerFamilyId].patrician)) && OFFICES[o].requires.every((r) => hasHeld(pc, r)));
-    if (step && OFFICES[step].minAge > a) out.push(`Your next rung is ${OFFICES[step].name}, from the age of ${OFFICES[step].minAge} (in ${OFFICES[step].minAge - a} year${OFFICES[step].minAge - a === 1 ? '' : 's'}). Build dignitas, clients and friends meanwhile.`);
+    const step = nextOffice(s); // the Career page says the same office and the same year
+    const n = step ? yearsBetween(s.year, step.year) : 0;
+    if (step && n > 0) out.push(`Your next rung is ${OFFICES[step.office].name}: you may stand in ${yearLabel(step.year)}, ${n === 1 ? 'next year' : `${n} years from now`}. Build dignitas, clients and friends meanwhile.`);
   }
   if (pc.senator && s.senate.motion && p.inRome) out.push(`The Senate is debating "${s.senate.motion.title}". Speak and vote on the Senate page.`);
   if (!pc.spouseId && a >= 18) out.push('You are unmarried. A good marriage brings a dowry, an alliance and heirs (Family page).');
   if (pc.spouseId && !pc.childrenIds.some((id) => s.people[id]?.alive && s.people[id].gender === 'm') && a > 30) out.push('You have no living son. Without an heir your house will die with you — consider adoption.');
-  if (p.soldier) { /* the legion is your school */ } else if (a < 20) out.push('You are young: Follow a Great Man (the tirocinium fori) or Join a General\'s Staff (the contubernium) — both under Actions. At 20 you may stand for military tribune.');
+  if (p.soldier) { /* the legion is your school */ } else if (a < 20) out.push('You are young: Follow a Great Man (the tirocinium fori) or Join a General\'s Staff (the contubernium) — both under Actions.');
   else if (a < 30 && !hasHeld(pc, 'quaestor')) out.push(`Build your name for the quaestorship at 30: plead cases (oratory, clients), study, ${hasHeld(pc, 'military_tribune') ? 'and keep your patrons close' : 'and stand for military tribune (Career)'}.`);
   const exp = houseExpectation(s);
   if (exp && !exp.met && a >= exp.byAge - 6) out.push(`Your house expects you to be ${OFFICES[exp.office].name} by ${exp.byAge}${a > exp.byAge ? ' — you are overdue' : ''}.`);
@@ -500,7 +514,7 @@ export function Career({ s }: { s: GameState }) {
           <p class="small">{BOARD_BY_ID[s.player.board.id].desc} Your year on the board ends in {Math.max(1, s.player.board.until - (s.year * 12 + s.month))} month{s.player.board.until - (s.year * 12 + s.month) === 1 ? '' : 's'}: its own work is on the Actions tab, and dignitas +5 waits at the end.</p>
         </div>
       )}
-      <div class="grid2">
+      <div class="career-top">
         <div class="card">
           <h3>Social Rank</h3>
           <div class="ladder">
@@ -512,6 +526,7 @@ export function Career({ s }: { s: GameState }) {
             ))}
           </div>
         </div>
+        <div>
         <div class="card">
           <h3>Elections — {monthsFor(s.year)[ELECTION_MONTH]} {yearLabel(s.year)}</h3>
           {cand ? (
@@ -519,6 +534,17 @@ export function Career({ s }: { s: GameState }) {
           ) : (
             <p class="small">{nextLine}</p>
           )}
+        </div>
+        <div class="card">
+          <h3>Current Magistrates of Rome</h3>
+          <table class="magistrates">
+            <tbody>
+              {['consul', 'censor', 'praetor', 'aedile', 'tribune_plebs', 'pontifex_maximus'].map((o) => (s.magistrates[o]?.length ? (
+                <tr key={o}><td><b>{OFFICES[o].name}</b></td><td class="small">{s.magistrates[o].map((id) => s.people[id]).filter(Boolean).map((p, i) => <span key={p.id}>{i ? ' · ' : ''}<Who s={s} p={p} short={false} /></span>)}</td></tr>
+              ) : null))}
+            </tbody>
+          </table>
+        </div>
         </div>
       </div>
       <div class="card">
@@ -548,16 +574,6 @@ export function Career({ s }: { s: GameState }) {
           </tbody>
         </table>
         <p class="small muted">Patricians may stand two years younger. Two years must pass between curule magistracies (aedile, praetor, consul). After the praetorship and consulship you govern a province.</p>
-      </div>
-      <div class="card">
-        <h3>Current Magistrates of Rome</h3>
-        <table>
-          <tbody>
-            {['consul', 'censor', 'praetor', 'aedile', 'tribune_plebs', 'pontifex_maximus'].map((o) => (s.magistrates[o]?.length ? (
-              <tr key={o}><td style={{ width: 160 }}><b>{OFFICES[o].name}</b></td><td class="small">{s.magistrates[o].map((id) => s.people[id]).filter(Boolean).map((p) => `${p.praenomen} ${p.nomen} ${p.cognomen ?? ''}`).join(' · ')}</td></tr>
-            ) : null))}
-          </tbody>
-        </table>
       </div>
     </div>
   );
@@ -637,7 +653,7 @@ export function Estates({ s }: { s: GameState }) {
   return (
     <div>
       <Section title="Estates & Fortune" latin="Res Familiaris" />
-      <div class="grid2">
+      <div class="estate-top">
         <div class="card">
           <h3>Finances</h3>
           <table><tbody>
@@ -654,7 +670,6 @@ export function Estates({ s }: { s: GameState }) {
             <table class="small"><tbody>{(p.debts ?? []).map((d) => { const m = d.due - absMonth(s); return <tr key={d.personId}><td>{s.people[d.personId] ? shortName(s.people[d.personId]) : '—'}</td><td style={{ textAlign: 'right' }}>{fmtMoney(d.amount)}</td><td class={m <= 6 ? 'bad' : 'muted'} style={{ textAlign: 'right' }}>{m <= 0 ? 'due now' : `due in ${m} months`}</td></tr>; })}</tbody></table>
             <p class="small muted">When a debt falls due its creditor wants money, your votes for his kin, or more time at a price. A creditor owed 100,000 or more may stop you at the gate when you leave for a province.</p></div> : null}
         </div>
-        <div>
         <div class="card">
           <h3>Your Calling</h3>
           {!cl || !cdef ? (
@@ -668,7 +683,7 @@ export function Estates({ s }: { s: GameState }) {
             </div>
           )}
         </div>
-        <div class="card">
+        <div class="card estate-ships">
           <h3>Ventures ({p.ventures?.length ?? 0}/{MAX_VENTURES})</h3>
           {!p.ventures?.length && <p class="small muted">No cargoes at sea. Finance one under Actions → Trade &amp; Business (ships sail April to October).</p>}
           <table><tbody>
@@ -677,7 +692,6 @@ export function Estates({ s }: { s: GameState }) {
             ))}
           </tbody></table>
           <p class="small muted" data-tip="100 is a normal price. Grain is dear before the harvest and when the supply is short; farms and grain cargoes follow it, bakeries suffer from it.">Market prices: {marketLine(s)}{marketCauses(s).length ? ` — ${marketCauses(s).join(', ')}` : ''}</p>
-        </div>
         </div>
       </div>
       <div class="card">

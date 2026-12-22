@@ -58,6 +58,9 @@ export function Face({ p, s, w, close }: { p: Person; s: GameState; w: number; c
 
 /** A person's portrait in the style chosen in Settings: the living face, or struck as a Roman coin (ui/coinSvg.ts). Either
  *  way it ages with them, and its frame or its metal turns silver and gold as they rise. */
+/** Whether people are shown as painted faces now, or as coins. */
+export const facesShown = (): boolean => castReady && store.prefs.portraits !== 'coin';
+
 export function Portrait({ p, s, big, tiny, style }: { p: Person; s: GameState; big?: boolean; tiny?: boolean; style?: 'cast' | 'coin' }) {
   const size = `${big ? 'big' : tiny ? 'tiny' : ''} ${p.gender === 'f' ? 'f' : ''} ${p.alive ? '' : 'dead'}`;
   const open = { title: `${fullName(p)}, ${age(s, p)}: click for details`, onClick: (e: Event) => { e.stopPropagation(); store.showPerson(p.id); } };
@@ -149,28 +152,74 @@ export function useHeightVar(ref: RefObject<HTMLElement | null>, name: string, o
   }, [on]);
 }
 
-/** Option picker for actions that need a target */
 /** The last choice made in each picker this session, offered first next time. */
 const lastPick = new Map<string, string>();
 
+type Opt = ReturnType<ActionArgSpec['options']>[number];
+/** The figures a line of detail gives ("Relation 12 · chance 40%"), each by its name in lower case. */
+export function figuresOf(detail: string | undefined): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const part of (detail ?? '').split(' · ')) {
+    const m = part.trim().match(/^([A-Za-z][A-Za-z ]{1,24}?) ([+−-]?)(\d[\d,]*)%?$/);
+    if (m) out.set(m[1].toLowerCase(), Number(m[3].replace(/,/g, '')) * (m[2] === '−' || m[2] === '-' ? -1 : 1));
+  }
+  return out;
+}
+/** What a list may be put in order of: every figure all but a few of its lines state. */
+export function sortKeys(opts: Opt[]): string[] {
+  const n = new Map<string, number>();
+  for (const o of opts) for (const k of figuresOf(o.detail).keys()) n.set(k, (n.get(k) ?? 0) + 1);
+  return [...n].filter(([, c]) => c >= opts.length * 0.8 && c > 1).map(([k]) => k);
+}
+/** The list in the order asked for: as the game lists it, by name, or by a figure, the highest first. Closed lines come last. */
+export function sortOptions(opts: Opt[], by: string): Opt[] {
+  const shut = (o: Opt) => Number(!!o.disabled);
+  if (by === 'given') return [...opts].sort((a, b) => shut(a) - shut(b));
+  if (by === 'name') return [...opts].sort((a, b) => shut(a) - shut(b) || a.label.localeCompare(b.label));
+  return [...opts].sort((a, b) => shut(a) - shut(b) || (figuresOf(b.detail).get(by) ?? -Infinity) - (figuresOf(a.detail).get(by) ?? -Infinity));
+}
+
+/** The order a list opens in, so its heading can always say it: the figure it already runs down by, else by name when it is
+ *  too long to take in at a look, else as the game gives it. */
+export function firstOrder(opts: Opt[]): string {
+  const run = sortKeys(opts).find((k) => {
+    const v = opts.filter((o) => !o.disabled).map((o) => figuresOf(o.detail).get(k) ?? -Infinity);
+    return new Set(v).size > 2 && v.every((x, i) => !i || x <= v[i - 1]);
+  });
+  return run ?? (opts.length > 8 ? 'name' : 'given');
+}
+
+/** Option picker for actions that need a target: names in one column, what is known of them in the other. */
 export function Picker({ spec, s, onPick, onClose }: { spec: ActionArgSpec; s: GameState; onPick: (v: string) => void; onClose: () => void }) {
   const [q, setQ] = useState('');
+  const [chosen, setBy] = useState<string>();
   const last = lastPick.get(spec.label);
   const all = spec.options(s);
-  const opts = all.filter((o) => !q || o.label.toLowerCase().includes(q.toLowerCase()));
+  const keys = sortKeys(all);
+  const by = chosen ?? firstOrder(all);
+  const opts = sortOptions(all.filter((o) => !q || o.label.toLowerCase().includes(q.toLowerCase())), by);
   const li = opts.findIndex((o) => o.value === last && !o.disabled);
-  if (li > 0) opts.unshift(...opts.splice(li, 1));
+  if (li > 0 && !chosen) opts.unshift(...opts.splice(li, 1));
   const pickIt = (v: string) => { lastPick.set(spec.label, v); onPick(v); };
   return (
     <Modal onClose={onClose}>
       <h2>{spec.label}</h2>
-      {all.length > 8 && <input placeholder="Search…" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} style={{ width: '100%', marginBottom: 8 }} />}
+      {all.length > 5 && (
+        <div class="picker-tools">
+          {all.length > 8 && <input placeholder="Search…" aria-label="Search the list" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} />}
+          <label class="small">In order of <select value={by} onChange={(e) => setBy((e.target as HTMLSelectElement).value)}>
+            <option value="given">the game's own list</option>
+            <option value="name">name</option>
+            {keys.map((k) => <option key={k} value={k}>{k}, highest first</option>)}
+          </select></label>
+        </div>
+      )}
       <div class="picker-list">
         {opts.length === 0 && <p class="muted">No options available.</p>}
         {opts.map((o) => (
           <button class="btn" disabled={!!o.disabled} onClick={() => pickIt(o.value)} key={o.value} title={o.disabled}>
-            <span>{o.label}{o.value === last && !o.disabled && <span class="tag gold" style={{ marginLeft: 6 }}>last time</span>}</span>
-            <span class="small muted">{o.disabled ?? eraFactionWords(s, o.detail ?? '')}</span>
+            <span class="picker-name">{o.label}{o.value === last && !o.disabled && <span class="tag gold">last time</span>}</span>
+            <span class="picker-what">{o.disabled ?? eraFactionWords(s, o.detail ?? '')}</span>
           </button>
         ))}
       </div>
