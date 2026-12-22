@@ -129,11 +129,12 @@ ACTIONS.push(
     visible: (s) => holds(s, 'quaestor') && s.sflags.quaestorPost === 'ostiensis',
     blocked: (s) => (s.flags.grainMonth === s.stats.monthsPlayed ? 'Once a month.' : null),
     odds: (s) => fx.checkChance(s, 'stewardship', 7),
+    gain: () => 'Stewardship check: Rome\'s grain +4, popularity +2; failure: nothing',
     run: (s) => {
       s.flags.grainMonth = s.stats.monthsPlayed;
       if (fx.roll(s, fx.checkChance(s, 'stewardship', 7))) {
         s.world.grain = clamp(s.world.grain + 4, 0, 100);
-        return fx.join('The convoys come in on time. (Grain +4)', fx.popularity(s, 2));
+        return fx.join('The convoys come in on time', 'grain +4', fx.popularity(s, 2));
       }
       return 'Storms, sharp shippers and short measures. Nothing you do helps this month.';
     },

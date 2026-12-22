@@ -25,7 +25,7 @@ const EV: Record<string, EventDef> = {
     valid: (s) => !!s.flags.otium,
     text: () => `Two senators ride up the lane in the dust and find you among the vines. There is trouble in Rome, a quarrel no one in the Curia can settle, and men are saying that only you have the weight left to end it. They have brought your toga.`,
     options: [
-      { label: 'Put down the pruning hook and go.', hint: () => 'Your retirement ends; dignitas +3; influence +3', effect: (s) => fx.join(`You ride into Rome the next morning, and the crowd in the Forum parts for you`, back(s), fx.dignitas(s, 3), fx.influence(s, 3)) },
+      { label: 'Put down the pruning hook and go.', hint: () => 'Your retirement ends; dignitas +3; influence +3', effect: (s) => fx.join('You ride into Rome the next morning, and the crowd in the Forum parts for you.', `${back(s).replace(/^[a-z]/, (c) => c.toUpperCase())}`, fx.dignitas(s, 3), fx.influence(s, 3)) },
       { label: 'Send them back. Rome must learn to do without you.', hint: () => 'You stay retired; dignitas +1', effect: (s) => fx.join(`You give them dinner and send them home. The story of it goes round Rome faster than they do`, fx.dignitas(s, 1)) },
     ],
   },

@@ -27,7 +27,7 @@ export function friendRaceMonthly(s: GameState): void {
 }
 
 const him = (s: GameState, c: Record<string, unknown>) => s.people[String(c.pid)];
-const votes = (s: GameState, n: number, why: string) => { s.flags.friendVotes = n; s.flags.friendVotesYear = s.player.candidacy!.year; s.sflags.friendVotesWhy = why; return `${n >= 0 ? '+' : ''}${n} at the election`; };
+const votes = (s: GameState, n: number, why: string) => { s.flags.friendVotes = n; s.flags.friendVotesYear = s.player.candidacy!.year; s.sflags.friendVotesWhy = why; return `${n >= 0 ? '+' : '−'}${Math.abs(n)} at the election`; };
 const EV: Record<string, EventDef> = {
   friend_race: {
     id: 'friend_race', image: '🗳️', title: (s, c) => `${shortName(him(s, c))} Stands Too`,

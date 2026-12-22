@@ -157,7 +157,7 @@ const moments: Record<string, EventDef> = {
     text: () => 'From a ridge you spot the enemy army on the march, much closer than anyone thinks. You could ride back with the news now, or shadow them a day longer to learn their numbers and route.',
     options: [
       { label: 'Ride back at once.', hint: () => 'Officers\' regard +4; war +2', effect: (s, c) => { const sol = s.player.soldier!; sol.regard = clamp(sol.regard + 4, 0, 100); const w = s.world.wars.find((x) => x.id === c.war); if (w) w.progress = Math.min(w.hist ? 90 : 100, w.progress + 2); return 'The general has a day\'s warning. Officers\' regard +4, war +2.'; } },
-      { label: 'Shadow them a day longer.', hint: (s) => `Martial check: ${pct(fx.checkChance(s, 'martial', 9))}: full intelligence (renown +7, officers' regard +8, war +5); otherwise a chase (health −12 at most, never below 20)`, effect: (s, c) => {
+      { label: 'Shadow them a day longer.', hint: (s) => `Martial check ${pct(fx.checkChance(s, 'martial', 9))}: full intelligence (renown +7, officers' regard +8, war +5); otherwise a chase (health −12 at most, never below 20)`, effect: (s, c) => {
         const sol = s.player.soldier!;
         if (fx.roll(s, fx.checkChance(s, 'martial', 9))) { sol.renown += 7; sol.regard = clamp(sol.regard + 8, 0, 100); const w = s.world.wars.find((x) => x.id === c.war); if (w) w.progress = Math.min(w.hist ? 90 : 100, w.progress + 5); return 'You bring back their numbers, their route and their camp. Renown +7, officers\' regard +8, war +5.'; }
         const h = Math.min(12, player(s).health - 20);
@@ -170,7 +170,7 @@ const moments: Record<string, EventDef> = {
     valid: (s) => s.player.soldier?.role === 'engineers',
     text: () => 'The general wants the siege ramp finished in ten days. Done properly it takes twenty. The chief engineer asks your opinion in front of the officers.',
     options: [
-      { label: 'Say it can be done in ten, and drive the men.', hint: (s) => `Stewardship check: ${pct(fx.checkChance(s, 'stewardship', 9))}: the ramp reaches the wall (renown +5, officers' regard +8, war +4); otherwise it collapses (officers' regard −6)`, effect: (s, c) => {
+      { label: 'Say it can be done in ten, and drive the men.', hint: (s) => `Stewardship check ${pct(fx.checkChance(s, 'stewardship', 9))}: the ramp reaches the wall (renown +5, officers' regard +8, war +4); otherwise it collapses (officers' regard −6)`, effect: (s, c) => {
         const sol = s.player.soldier!;
         if (fx.roll(s, fx.checkChance(s, 'stewardship', 9))) { sol.renown += 5; sol.regard = clamp(sol.regard + 8, 0, 100); const w = s.world.wars.find((x) => x.id === c.war); if (w) w.progress = Math.min(w.hist ? 90 : 100, w.progress + 4); return 'The ramp reaches the wall on the tenth day. Renown +5, officers\' regard +8, war +4.'; }
         sol.regard = clamp(sol.regard - 6, 0, 100); return 'The ramp collapses in the rain, with men on it. Officers\' regard −6.';
@@ -183,7 +183,7 @@ const moments: Record<string, EventDef> = {
     valid: (s) => s.player.soldier?.role === 'guard',
     text: (s) => { const g = governorOf(s, s.player.soldier!.province); return `Late at night, ${g ? shortName(g) : 'the general'} looks up from his maps and asks you, a common soldier, what the men are saying about him.`; },
     options: [
-      { label: 'Tell him the truth: they think he is too careful.', hint: (s) => `Oratory check: ${pct(fx.checkChance(s, 'oratory', 8))}: a friend in a high place (the general's opinion +12, officers' regard +6); otherwise he goes cold (his opinion −8)`, effect: (s) => {
+      { label: 'Tell him the truth: they think he is too careful.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 8))}: a friend in a high place (the general's opinion +12, officers' regard +6); otherwise he goes cold (his opinion −8)`, effect: (s) => {
         const sol = s.player.soldier!; const g = governorOf(s, sol.province);
         if (fx.roll(s, fx.checkChance(s, 'oratory', 8))) { if (g) { addOpinion(g, 12); sol.patronId = g.id; } sol.regard = clamp(sol.regard + 6, 0, 100); return `He laughs and pours you wine. You have a friend in a high place. ${g ? `${shortName(g)}'s opinion +12, ` : ''}officers' regard +6.`; }
         if (g) addOpinion(g, -8); return 'He goes cold. You are back on night watch tomorrow.';
@@ -202,7 +202,7 @@ const moments: Record<string, EventDef> = {
         return '+150 denarii, and nobody knows.';
       } },
       { label: 'Report him to the tribune.', hint: () => 'Officers\' regard +8; renown +3', effect: (s) => { const sol = s.player.soldier!; sol.regard = clamp(sol.regard + 8, 0, 100); sol.renown += 3; return 'The quartermaster is broken to the ranks; the men eat. Officers\' regard +8, renown +3.'; } },
-      { label: 'Requisition grain from the villages.', hint: (s) => `Stewardship check: ${pct(fx.checkChance(s, 'stewardship', 7))}: full rations again (bond +6, officers' regard +4); otherwise the villages have nothing left`, effect: (s) => {
+      { label: 'Requisition grain from the villages.', hint: (s) => `Stewardship check ${pct(fx.checkChance(s, 'stewardship', 7))}: full rations again (bond +6, officers' regard +4); otherwise the villages have nothing left`, effect: (s) => {
         const sol = s.player.soldier!;
         if (fx.roll(s, fx.checkChance(s, 'stewardship', 7))) { sol.bond = clamp(sol.bond + 6, 0, 100); sol.regard = clamp(sol.regard + 4, 0, 100); return 'Full rations again. Bond +6, officers\' regard +4.'; }
         return 'The villages have nothing left to give.';

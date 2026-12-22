@@ -101,7 +101,7 @@ function electSuffect(s: GameState, withPlayer: boolean): string {
   const chair = have.length === 1 ? s.people[have[0]] : undefined;
   const year = addYears(s.year, -1);
   const ranked = runElection(s, 'consul', year, withPlayer).ranking.map((r) => r.id);
-  const parts: string[] = [];
+  const parts: string[] = [], others: string[] = [];
   while (have.length < 2) {
     const free = (id: string) => !have.includes(id) && !s.people[id].currentOffice;
     const w = ranked.find((id) => free(id) && !collegeBarred(s, 'consul', year, id, have)) ?? ranked.find(free) ?? ranked.find((id) => !have.includes(id));
@@ -114,8 +114,9 @@ function electSuffect(s: GameState, withPlayer: boolean): string {
     s.magistrates.consul = [...have];
     log(s, !chair ? `${shortName(p)} is elected suffect consul under an interrex.` : chair.id === s.playerId ? `You hold the election for your colleague: ${shortName(p)} is elected suffect consul.` : `${shortName(p)} is elected suffect consul at an election held by his colleague ${shortName(chair)}.`, 'politics');
     if (w === s.playerId) { s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(p)} was suffect consul.`); parts.push(fx.join('You are consul (suffect) for the rest of the year', fx.dignitas(s, 100))); }
-    else parts.push(`${shortName(p)} is the new consul.`);
+    else others.push(shortName(p));
   }
+  if (others.length) parts.push(`${others.join(' and ')} ${others.length > 1 ? 'are the new consuls' : 'is the new consul'}.`);
   return parts.length ? fx.join(...parts) : 'No candidate could be found.';
 }
 
@@ -142,7 +143,7 @@ const EV: Record<string, EventDef> = {
   magister_offer: {
     id: 'magister_offer', image: '🐎', title: () => 'Master of the Horse',
     valid: (s) => !!dictator(s) && dictator(s)!.id !== s.playerId,
-    text: (s) => `${shortName(dictator(s)!)}, the new dictator, sends for you. He must name a master of the horse — his second, who commands the cavalry and keeps Rome while the dictator takes the field — and he names you.`,
+    text: (s) => `${shortName(dictator(s)!)}, the new dictator, sends for you. He must name a master of the horse, his second, who commands the cavalry and keeps Rome while the dictator takes the field, and he names you.`,
     options: [
       { label: 'Accept the post.', hint: () => 'Dignitas +40, influence +8; the dictator\'s opinion +5',
         effect: (s) => { s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(player(s))} was master of the horse to the dictator ${shortName(dictator(s)!)}.`); s.flags.magisterEquitum = s.year; addOpinion(dictator(s)!, 5); return fx.join(fx.dignitas(s, 40), fx.influence(s, 8)); } },

@@ -131,7 +131,7 @@ const CW_EVENTS: Record<string, EventDef> = {
         return fx.join(`${shortName(p)} rides off to the enemy with his cohorts.`, push(s, -10));
       } },
       { label: 'Have him arrested.', hint: () => 'Loyalty −5; his house −20', effect: (s, c) => { const cmd = s.player.command; if (cmd) { cmd.staff = (cmd.staff ?? []).filter((x) => x !== String(c.pid)); cmd.loyalty = clamp(cmd.loyalty - 5, 0, 100); } addRelation(s, s.people[String(c.pid)].familyId, -20); return 'He goes to Rome in chains. His house will not forget.'; } },
-      { label: 'Let him go — and save your breath.', hint: () => 'War −6', effect: (s) => push(s, -6) },
+      { label: 'Let him go, and save your breath.', hint: () => 'War −6', effect: (s) => push(s, -6) },
     ],
   },
   cw_town: {

@@ -89,8 +89,8 @@ const sol = (s: GameState) => s.player.soldier;
 const inLine = (s: GameState) => !!player(s)?.alive && !!sol(s) && !captive(s);
 const living = (s: GameState, key: string): Person | undefined => Object.values(s.people).find((p) => p.alive && p.hist === key);
 function renown(s: GameState, n: number): string { const x = sol(s); if (!x) return ''; x.renown += n; return `renown +${n}`; }
-function regard(s: GameState, n: number): string { const x = sol(s); if (!x) return ''; x.regard = clamp(x.regard + n, 0, 100); return `officers' regard ${n > 0 ? '+' : ''}${n}`; }
-function bond(s: GameState, n: number): string { const x = sol(s); if (!x) return ''; x.bond = clamp(x.bond + n, 0, 100); return `bond with your tentmates ${n > 0 ? '+' : ''}${n}`; }
+function regard(s: GameState, n: number): string { const x = sol(s); if (!x) return ''; x.regard = clamp(x.regard + n, 0, 100); return `officers' regard ${n > 0 ? '+' : '−'}${Math.abs(n)}`; }
+function bond(s: GameState, n: number): string { const x = sol(s); if (!x) return ''; x.bond = clamp(x.bond + n, 0, 100); return `bond with your tentmates ${n > 0 ? '+' : '−'}${Math.abs(n)}`; }
 /** the next beat comes straight after this one */
 function next(s: GameState, c: Ctx, id: string, extra: Ctx = {}): void { s.pending.unshift({ eventId: id, ctx: { ...c, ...extra } }); }
 function remember(s: GameState, line: string): void { s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(player(s))} ${line}`); }

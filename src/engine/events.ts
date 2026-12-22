@@ -538,7 +538,7 @@ export const EVENTS: Record<string, EventDef> = {
       { label: 'Cross the boundary and stand for the consulship.', hint: (s) => `You give up the triumph to canvass${s.year >= -59 ? ' (as Caesar did)' : ''}; dignitas +6, Populares +3`,
         blocked: (s) => (eligibility(s, player(s), 'consul').ok ? null : 'You could not stand for the consulship this year anyway'),
         effect: (s) => fx.join('You lay down your command at the gate and walk into the Forum in a white toga. The boni are furious: they had hoped the triumph would keep you out of the race.', fx.dignitas(s, 6), fx.standing(s, 'populares', 3)) },
-      { label: 'Decline — the victory speaks for itself.', hint: () => 'You give up the triumph; dignitas +10, Optimates +4', effect: (s) => fx.join(fx.dignitas(s, 10), fx.standing(s, 'optimates', 4)) },
+      { label: 'Decline. The victory speaks for itself.', hint: () => 'You give up the triumph; dignitas +10, Optimates +4', effect: (s) => fx.join(fx.dignitas(s, 10), fx.standing(s, 'optimates', 4)) },
     ],
   },
   triumph_ornaments: {
@@ -592,12 +592,12 @@ export const EVENTS: Record<string, EventDef> = {
   },
   scu_threat: {
     id: 'scu_threat', image: '⚔', title: () => 'The Final Decree',
-    text: () => 'The Senate has passed the senatus consultum ultimum. Armed senators and their slaves patrol the Forum. Men known as friends of the people are being rounded up — some are found in the Tiber. Your name is mentioned.',
+    text: () => 'The Senate has passed the senatus consultum ultimum. Armed senators and their slaves patrol the Forum. Men known as friends of the people are being rounded up, and some are found in the Tiber. Your name is mentioned.',
     options: [
       { label: 'Lie low until the storm passes.', hint: () => 'Popularity −6, Populares −5; stress +10', effect: (s) => fx.join(fx.popularity(s, -6), fx.standing(s, 'populares', -5), fx.stress(s, 10)) },
       { label: 'Defy them publicly.', hint: (s) => `${odds(s, 'intrigue', 9)}: they dare not touch you (popularity +12, Populares +10); otherwise a mob catches you (health −30, popularity +8). Optimates −10 either way`, effect: (s) => {
         if (fx.roll(s, fx.checkChance(s, 'intrigue', 9))) return `You stand on the steps of the Temple of Castor and dare them. They don't. ${fx.join(fx.popularity(s, 12), fx.standing(s, 'populares', 10), fx.standing(s, 'optimates', -10))}`;
-        return `A mob of senatorial clients catches you near the Capitol. You escape with your life — barely. ${fx.join(fx.health(s, -30), fx.popularity(s, 8), fx.standing(s, 'optimates', -10))}`;
+        return `A mob of senatorial clients catches you near the Capitol. You escape with your life, barely. ${fx.join(fx.health(s, -30), fx.popularity(s, 8), fx.standing(s, 'optimates', -10))}`;
       } },
     ],
   },
@@ -933,8 +933,8 @@ export const EVENTS: Record<string, EventDef> = {
     // beginning: Diodorus 34/35.2.5–7, 2.27–31)
     text: (s) => vary(s, SLAVE_UNREST, 13),
     options: [
-      { label: 'Crack down hard.', hint: () => 'Slave unrest +2; 25%: a revolt (your latifundium condition −40)', effect: (s) => { s.world.slaveUnrest = clamp(s.world.slaveUnrest + 2, 0, 100); return chance(s, 0.25) ? (s.player.properties.find((p) => p.type === 'latifundium')!.condition -= 40, 'The crackdown sparks a revolt; buildings burn before it is crushed.') : 'Order is restored by the whip.'; } },
-      { label: 'Improve their rations and promise manumission for the loyal.', hint: () => '−3,000 denarii', effect: (s) => fx.join(fx.money(s, -3000), fx.standing(s, 'populares', 1)) },
+      { label: 'Crack down hard.', hint: () => 'Slave unrest +2; 25%: a revolt (your latifundium condition −40)', effect: (s) => { s.world.slaveUnrest = clamp(s.world.slaveUnrest + 2, 0, 100); return chance(s, 0.25) ? (() => { const farm = s.player.properties.find((p) => p.type === 'latifundium'); if (farm) farm.condition = Math.max(0, farm.condition - 40); return 'The crackdown sparks a revolt, and buildings burn before it is crushed. Slave unrest +2, your latifundium\'s condition −40'; })() : 'Order is restored by the whip. Slave unrest +2'; } },
+      { label: 'Improve their rations and promise manumission for the loyal.', hint: () => '−3,000 denarii; Populares +1', effect: (s) => fx.join('The two who ran come back down from the hills within the week', fx.money(s, -3000), fx.standing(s, 'populares', 1)) },
     ],
   },
   // Rome's own pestilence (ROME_ONLY); a man serving abroad meets plague_abroad instead

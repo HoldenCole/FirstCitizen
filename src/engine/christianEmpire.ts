@@ -40,7 +40,7 @@ const yl = (s: GameState) => (s.year < 0 ? `${-s.year} BC` : `AD ${s.year}`);
 export const churchRank = (s: GameState) => (isChristian(s) ? s.flags.churchRank ?? 0 : 0);
 const merit = (s: GameState, d: number) => {
   s.flags.churchMerit = clamp((s.flags.churchMerit ?? 0) + d, 0, 200);
-  return d ? `Standing in the Church ${d > 0 ? '+' : ''}${d}` : '';
+  return d ? `Standing in the Church ${d > 0 ? '+' : '−'}${Math.abs(d)}` : '';
 };
 const princepsHist = (s: GameState) => reigningPrinceps(s)?.hist;
 /** an emperor who favours the Church */
@@ -514,7 +514,7 @@ ACTIONS.push(
       const pc = player(s);
       s.flags.churchAt = absMonth(s);
       const gain = 2 + Math.round((stat(pc, 'learning') + stat(pc, 'oratory')) / 10);
-      const parts = [fx.money(s, -300 * (churchRank(s) + 1)), merit(s, gain), fx.clients(s, 1), fx.stress(s, -4)];
+      const parts = ['You read at the dawn meeting, carry bread to the prison and stand at a poor man\'s burial', fx.money(s, -300 * (churchRank(s) + 1)), merit(s, gain), fx.clients(s, 1), fx.stress(s, -4)];
       const next = CHURCH_MERIT[churchRank(s) + 1];
       if (next !== undefined) parts.push(`(${Math.round(s.flags.churchMerit ?? 0)}/${next} toward ${CHURCH_RANKS[churchRank(s) + 1].toLowerCase()}${age(s, pc) < CHURCH_AGE[churchRank(s) + 1] ? `, from age ${CHURCH_AGE[churchRank(s) + 1]}` : ''})`);
       if (s.flags.persecution && rand(s) < 0.06) { s.pending.push({ eventId: 'christian_denounced', ctx: {} }); parts.push('Someone followed you home from the meeting'); }

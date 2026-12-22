@@ -21,7 +21,7 @@ export function tribeOf(n: string): string {
 }
 /** Goodwill in your tribe, 0..10. */
 export const tribeFavor = (s: GameState) => s.flags.tribeFavor ?? 3;
-export const bump = (s: GameState, d: number) => { s.flags.tribeFavor = Math.max(0, Math.min(10, tribeFavor(s) + d)); return `your tribe's goodwill ${d >= 0 ? '+' : ''}${d} (now ${tribeFavor(s)}/10)`; };
+export const bump = (s: GameState, d: number) => { s.flags.tribeFavor = Math.max(0, Math.min(10, tribeFavor(s) + d)); return `your tribe's goodwill ${d >= 0 ? '+' : '−'}${Math.abs(d)} (now ${tribeFavor(s)}/10)`; };
 export const comitia = (s: GameState) => s.year < 14;
 
 /** A rival house enrolled in your own tribe: its men split the tribe's vote with you. */

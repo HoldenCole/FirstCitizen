@@ -211,7 +211,7 @@ function noticed(s: GameState, sol: Soldier, renown: number, regard: number): st
     addOpinion(gov, 2);
     if (sol.regard >= 50) sol.patronId = gov.id;
   }
-  return `Renown +${renown}${regard ? `, officers' regard ${regard > 0 ? '+' : ''}${regard}` : ''}`;
+  return `Renown +${renown}${regard ? `, officers' regard ${regard > 0 ? '+' : '−'}${Math.abs(regard)}` : ''}`;
 }
 
 function fightScene(c: Record<string, string | number>): string {
@@ -506,7 +506,7 @@ const camp: Record<string, EventDef> = {
     text: (s) => `${s.month >= 5 && s.month <= 8 ? 'Bad water and summer heat' : s.month >= 10 || s.month <= 1 ? 'Wet tents, short rations and the cold' : 'Bad water and crowded lines'}: fever runs through the camp. Men are dying in the hospital tents.`,
     options: [
       { label: 'Go to the hospital tent and rest.', hint: () => 'Health −6; stress −4', effect: (s) => `${fx.health(s, -6)}, but you live. ${fx.stress(s, -4)}.` },
-      { label: 'Keep drilling and sweat it out.', hint: (s) => `Health check: ${pct(Math.min(0.9, player(s).health / 110))}: you shake it off (officers' regard +3); otherwise it lays you flat for a month (health −14)`, effect: (s) => {
+      { label: 'Keep drilling and sweat it out.', hint: (s) => `Health check ${pct(Math.min(0.9, player(s).health / 110))}: you shake it off (officers' regard +3); otherwise it lays you flat for a month (health −14)`, effect: (s) => {
         const sol = s.player.soldier!;
         if (chance(s, Math.min(0.9, player(s).health / 110))) { sol.regard = clamp(sol.regard + 3, 0, 100); return 'You shake it off. Officers\' regard +3.'; }
         return `It lays you flat for a month. ${fx.health(s, -14)}.`;

@@ -155,14 +155,14 @@ export function doer(s: GameState, key: string): { choice: string; who: string; 
 
 // ————— the lines for everyone else —————
 
-const LAST_WORDS = '"Let us free the Roman people from their long fear," he said, "since they cannot wait for an old man to die."';
+const LAST_WORDS = '"Let us free the Roman people from their long fear," he says, "since they cannot wait for an old man to die."';
 /** "Titus Quinctius Flamininus", while he lives. */
 const flamName = (s: GameState): string | undefined => { const f = living(s, 'flamininus'); return f ? [f.praenomen, f.nomen, f.cognomen].filter(Boolean).join(' ') : undefined; };
 /** The day told to a man who was not there. */
 function away(s: GameState, d: LegateDay): string {
   if (d.id === 'lr_libyssa') {
     const f = flamName(s);
-    return `${f ?? 'The Senate\'s envoys'} ${f ? 'has' : 'have'} gone to King Prusias of Bithynia and asked for Hannibal. Prusias' soldiers surrounded the old man's house at Libyssa, and he drank the poison he had long kept ready. ${LAST_WORDS}`;
+    return `${f ?? 'The Senate\'s envoys'} ${f ? 'has' : 'have'} gone to King Prusias of Bithynia and asked for Hannibal. Prusias' soldiers surrounded the old man's house at Libyssa, and he drank the poison he had long kept ready. ${LAST_WORDS.replace('he says', 'he said')}`;
   }
   if (d.id === 'lr_pharnaces') return 'The Senate\'s envoys have gone out to King Pharnaces of Pontus and King Eumenes of Pergamon, to look into their war and bid them keep the peace. The kings have received them with honour, and the war goes on.';
   return '';

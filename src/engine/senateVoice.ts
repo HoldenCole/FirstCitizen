@@ -5,7 +5,7 @@
 import type { Faction, GameState, Motion, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp } from './rng';
-import { addOpinion, addStanding, player, shortName } from './util';
+import { addOpinion, addStanding, player, sgn, shortName } from './util';
 import { ARGUMENTS, motionStance, seniority, speak, speechChance } from './senate';
 import * as fx from './effects';
 
@@ -58,15 +58,17 @@ const live = (s: GameState, c: Record<string, unknown>) => s.senate.motion?.id =
 function first(s: GameState, stance: 'for' | 'against'): string {
   const m = s.senate.motion!;
   const arg = bestArg(s, stance);
+  const d0 = player(s).dignitas, i0 = s.player.influence;
   const r = speak(s, stance, arg);
-  const parts = [`You speak first, ${ARGUMENTS[arg].name.toLowerCase()}. ${r.text}`];
+  const dd = Math.round(player(s).dignitas - d0), di = Math.round(s.player.influence - i0);
+  const parts = [`You speak first, and ${ARGUMENTS[arg].name.toLowerCase()}. ${r.text}`];
   if (r.quality === 'triumph' || r.quality === 'success') {
     const dir = stance === 'for' ? 1 : -1;
     for (const f of FACTIONS) m.support[f] = clamp(m.support[f] + dir * FRAME, 0.01, 0.99);
-    parts.push(`the men asked after you answer your words rather than the motion (every bloc ${dir > 0 ? '+' : '−'}${FRAME * 100} points ${stance})`);
+    parts.push(`the men asked after you answer your words rather than the motion (every bloc ${dir > 0 ? '+' : '−'}${FRAME * 100} points ${stance})`, dd ? `dignitas ${sgn(dd)}` : '', di ? `influence ${sgn(di)}` : '');
   } else {
     player(s).dignitas = Math.max(0, player(s).dignitas - 2);
-    parts.push('a poor first word is remembered as the frame of the day', 'dignitas −2');
+    parts.push('a poor first word is remembered as the frame of the day', `dignitas −${Math.round(d0 - player(s).dignitas)}`);
   }
   return fx.join(...parts);
 }
@@ -78,18 +80,18 @@ const EV: Record<string, EventDef> = {
     title: () => 'Rogatus sententiam',
     text: (s) => {
       const m = s.senate.motion;
-      return `"${shortName(player(s))}, dic, quid censes?" The consul turns to you before any other man on the benches. The matter is ${m ? m.title : 'before the House'}. Whatever you say first, the men asked after you must answer. The princeps senatus watches you with his hands folded.`;
+      return `"${shortName(player(s))}, dic, quid censes?" The consul turns to you before any other man on the benches. ${m ? `The motion is "${m.title}".` : ''} Whatever you say first, the men asked after you must answer. The princeps senatus watches you with his hands folded.`;
     },
     valid: (s, c) => live(s, c),
     options: [
       {
         label: 'Speak for the motion, and set the frame',
-        hint: (s) => `Your best argument: ${pct(speechChance(s, bestArg(s, 'for'), 'for'))} to land. If it lands, every bloc a further +${FRAME * 100} points; if not, dignitas −2. Counts as your speech`,
+        hint: (s) => `Your best argument: ${pct(speechChance(s, bestArg(s, 'for'), 'for'))} to land. If it lands, every bloc a further +${FRAME * 100} points, dignitas +3 and influence +2 (twice as much for a triumph); if not, dignitas −2 (−4 if you stumble outright). Counts as your speech`,
         effect: (s) => first(s, 'for'),
       },
       {
         label: 'Speak against it, and set the frame',
-        hint: (s) => `Your best argument: ${pct(speechChance(s, bestArg(s, 'against'), 'against'))} to land. If it lands, every bloc a further −${FRAME * 100} points; if not, dignitas −2. Counts as your speech`,
+        hint: (s) => `Your best argument: ${pct(speechChance(s, bestArg(s, 'against'), 'against'))} to land. If it lands, every bloc a further −${FRAME * 100} points; if not, dignitas −2 (−4 if you stumble outright). Counts as your speech`,
         effect: (s) => first(s, 'against'),
       },
       {

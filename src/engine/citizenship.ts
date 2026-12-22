@@ -65,35 +65,35 @@ const EV: Record<string, EventDef> = {
     options: [
       {
         label: 'Stay with the legion. Rome will have to reward the allies who kept faith.',
-        hint: () => 'Officers\' regard +12; tentmates bond −10; you become a citizen as soon as Rome gives way to the loyal allies',
+        hint: () => 'Officers\' regard +12; tentmates bond −10; Optimates +5; you become a citizen as soon as Rome gives way to the loyal allies',
         effect: (s) => {
           s.sflags.alliedChoice = 'loyal';
           s.sflags.loyalAlly = '1';
           const sol = s.player.soldier;
           if (sol) { sol.regard = clamp(sol.regard + 12, 0, 100); sol.bond = clamp(sol.bond - 10, 0, 100); }
-          return fx.join('Officers\' regard +12', 'Bond −10', fx.standing(s, 'optimates', 5));
+          return fx.join('You keep your place in the line, and the officers see it; the men of your tent do not forgive it', 'officers\' regard +12', 'bond −10', fx.standing(s, 'optimates', 5));
         },
       },
       {
         label: 'Ask to be posted far from Italy.',
-        hint: () => 'You sit the war out in the provinces; regard −5',
+        hint: () => 'You sit the war out in the provinces; officers\' regard −5',
         effect: (s) => {
           s.sflags.alliedChoice = 'away';
           const sol = s.player.soldier;
           if (sol) { sol.regard = clamp(sol.regard - 5, 0, 100); sol.province = s.sflags.garrison ?? 'hispania_citerior'; }
-          return 'Regard −5. You are sent to a quiet province to wait for the war to end.';
+          return 'You are sent to a quiet province to wait for the war to end, officers\' regard −5';
         },
       },
       {
         label: 'Desert to Italia, and fight for your own people.',
-        hint: () => 'You leave the legion with nothing; populares +12, optimates −20; you are a citizen when the war ends, as all Italy will be, but Rome remembers',
+        hint: () => 'You leave the legion with nothing; health −15; clients +20; popularity +4; Populares +12, Optimates −20; you are a citizen when the war ends, as all Italy will be, but Rome remembers',
         effect: (s) => {
           s.sflags.alliedChoice = 'rebel';
           delete s.player.soldier;
           delete s.flags.soldierIdle;
           s.player.inRome = true;
           s.flags.italiaRebel = 1;
-          return fx.join(fx.health(s, -15), fx.clients(s, 20), fx.standing(s, 'populares', 12), fx.standing(s, 'optimates', -20), fx.popularity(s, 4), 'You slip away by night with two of your tentmates, and fight the rest of the war in the hills for Italia. When peace comes you settle in Rome among the new citizens, who remember who stood with them');
+          return fx.join('You slip away by night with two of your tentmates, and fight the rest of the war in the hills for Italia. When peace comes you settle in Rome among the new citizens, who remember who stood with them', fx.health(s, -15), fx.clients(s, 20), fx.standing(s, 'populares', 12), fx.standing(s, 'optimates', -20), fx.popularity(s, 4));
         },
       },
     ],
@@ -119,6 +119,7 @@ ACTIONS.push({
     return null;
   },
   odds: petitionOdds,
+  gain: () => 'You become a Roman citizen, with the vote and the right to stand for office; if refused, the gifts are lost and you wait a year',
   run: (s) => {
     const p = petitionOdds(s);
     s.flags.petitionAt = absMonth(s);
@@ -129,8 +130,8 @@ ACTIONS.push({
       if (head) addOpinion(head, 5);
       const by = s.era === 'principate' ? 'by decree of the Princeps' : head ? `on the motion of ${shortName(head)}` : 'by a decree of the people';
       grant(s, by, 'petition');
-      return fx.join(paid, `The petition is granted, ${by}`);
+      return fx.join(`The petition is granted, ${by}`, paid);
     }
-    return fx.join(paid, 'The petition is refused. Perhaps next year, with a better patron.');
+    return fx.join('The petition is refused. Perhaps next year, with a better patron', paid);
   },
 });

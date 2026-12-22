@@ -141,7 +141,7 @@ const done: EventDef = {
     const house = c.target ? s.families[String(c.target)] : undefined;
     return `What you set out to do ${s.player.ambition ? `in ${yearLabel(s.player.ambition.since)}` : ''} is done: ${def.desc.charAt(0).toLowerCase()}${def.desc.slice(1)}${house ? ` The ${gentes(house.nomen)} count you a friend.` : ''}\n\nMen notice a man who does what he says he will. Choose another ambition when you are ready.`;
   },
-  options: [{ label: 'Well done.', effect: (s, c) => {
+  options: [{ label: 'Well done.', hint: (_s, c) => AMBITION_BY_ID[String(c.id)]?.rewardText ?? '', effect: (s, c) => {
     const def = AMBITION_BY_ID[String(c.id)];
     const a = s.player.ambition!;
     const pc = player(s);

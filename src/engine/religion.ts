@@ -629,7 +629,7 @@ const EV: Record<string, EventDef> = {
     id: 'bacchanalia', image: '🍇', title: () => 'The Bacchanalia Scandal',
     text: () => 'A freedwoman has told the consul everything about the night rites of Bacchus: the oaths, the crimes said to be committed in the dark, the thousands sworn in. The Senate has decreed that the cult be hunted down across Italy. Lists are being drawn up. Your name is known to the priestess.',
     options: [
-      { label: 'Denounce the cult first, and name others.', hint: () => 'Safe; your fellow initiates are ruined; pietas +5; stress +10', effect: (s) => { const r = rel(s); r.cults = r.cults.filter((x) => x !== 'bacchus'); return fx.join(pietas(s, 5), fx.stress(s, 10), fx.standing(s, 'optimates', 4), fx.popularity(s, -3)); } },
+      { label: 'Denounce the cult first, and name others.', hint: () => 'Safe; your fellow initiates are ruined; pietas +5; stress +10; Optimates +4, popularity −3', effect: (s) => { const r = rel(s); r.cults = r.cults.filter((x) => x !== 'bacchus'); return fx.join('The consul\'s clerk writes down every name you give him, and leaves yours off', pietas(s, 5), fx.stress(s, 10), fx.standing(s, 'optimates', 4), fx.popularity(s, -3)); } },
       { label: 'Burn your tokens and keep silent.', hint: (s) => `${pct(0.55 + stat(player(s), 'intrigue') * 0.02)}: no one names you; otherwise dignitas −30 and a heavy fine (−${Math.round(Math.max(2000, s.player.money * 0.2)).toLocaleString()} denarii)`, effect: (s) => { const r = rel(s); r.cults = r.cults.filter((x) => x !== 'bacchus'); if (rand(s) < 0.55 + stat(player(s), 'intrigue') * 0.02) return 'No one names you.'; return fx.join(fx.dignitas(s, -30), fx.money(s, -Math.round(Math.max(2000, s.player.money * 0.2))), 'Named before the consul'); } },
     ],
   },
@@ -664,7 +664,7 @@ const EV: Record<string, EventDef> = {
     id: 'christians_accused', image: '✝', title: () => 'Christians Before Your Tribunal',
     text: (_s, c) => `In ${PROVINCES[String(c.province)].name}, an anonymous pamphlet has been nailed up naming dozens of people as Christians: tradesmen, slaves, two of the town council, and a widow of good family. The temple priests say the sacrifices go unbought and the gods are neglected. The law is unclear. Those who admit it and persist are, in principle, to be executed for their obstinacy.`,
     options: [
-      { label: 'Follow the emperor\'s line: do not hunt them; punish only those accused openly who refuse to sacrifice.', hint: () => 'Provincial stability; pietas +2; some executions', effect: (s) => fx.join(pietas(s, 2), fx.dignitas(s, 2), 'A few die. Most sacrifice and go home. The pamphlet is ignored.') },
+      { label: 'Follow the emperor\'s line: do not hunt them; punish only those accused openly who refuse to sacrifice.', hint: () => 'Pietas +2; dignitas +2; some executions', effect: (s) => fx.join(pietas(s, 2), fx.dignitas(s, 2), 'A few die. Most sacrifice and go home. The pamphlet is ignored.') },
       { label: 'Make an example of them.', hint: () => 'Pietas +5 with the temples; the Christians remember you; 20%: riots in the city (your legions\' loyalty −5, if you hold a command)', effect: (s) => { s.flags.persecutor = 1; const parts = [pietas(s, 5)]; if (rand(s) < 0.2 && s.player.command) { s.player.command.loyalty = clamp(s.player.command.loyalty - 5, 0, 100); parts.push('Riots: loyalty −5'); } return fx.join(...parts, 'The arena has its victims.'); } },
       { label: 'Throw out anonymous accusations: they have no place in our age.', hint: () => 'Pietas −2; a reputation for justice (dignitas +4)', effect: (s) => fx.join(pietas(s, -2), fx.dignitas(s, 4)) },
     ],
@@ -750,13 +750,14 @@ ACTIONS.push(
       if (absMonth(s) - (s.flags.skiesAt ?? -1e6) < 12) return 'Twice in a year and no one will believe your omens.';
       return null;
     },
+    gain: () => 'The law cannot be voted on; its proposer\'s opinion −20, his house −15; Optimates +3, popularity −3, pietas −2',
     run: (s) => {
       const m = s.senate.motion!;
       m.vetoed = true;
       s.flags.skiesAt = absMonth(s);
       const prop = s.people[m.proposerId];
       if (prop) { addRelation(s, prop.familyId, -15); addOpinion(prop, -20); }
-      return fx.join(`"Alio die!" You report lightning in the west: "${m.title}" cannot be voted on`, prop ? `The ${gentes(s.families[prop.familyId].nomen)}: relation −15` : '', fx.standing(s, 'optimates', 3), fx.popularity(s, -3), pietas(s, -2));
+      return fx.join(`"Alio die!" You report lightning in the west: "${m.title}" cannot be voted on`, prop ? `The ${gentes(s.families[prop.familyId].nomen)}: relation −15, his own opinion −20` : '', fx.standing(s, 'optimates', 3), fx.popularity(s, -3), pietas(s, -2));
     },
   },
   {
@@ -778,6 +779,7 @@ ACTIONS.push(
     desc: 'After a prodigy, the keepers of the Books consult the Sibylline Books. The verses are obscure; you decide what they mean. Swing the Senate for or against the motion before it.',
     visible: (s) => collegeOf(s) === 'xvvir',
     blocked: (s) => (!s.senate.motion ? 'There is no motion before the Senate.' : absMonth(s) - rel(s).prodigyAt > 6 && absMonth(s) - (s.flags.sibylAt ?? -1e6) > 6 ? 'The Books are opened only after a prodigy (within six months).' : absMonth(s) - (s.flags.oracleAt ?? -1e6) < 12 ? 'You produced an oracle this year already.' : null),
+    gain: () => 'Support for the motion ±10 points in every bloc, as you read the verses; pietas −1',
     arg: { kind: 'route', label: 'What do the Books say?', options: () => [{ value: 'for', label: 'The gods favour the motion' }, { value: 'against', label: 'The gods forbid it' }] },
     run: (s, arg) => {
       const m = s.senate.motion!;
@@ -792,7 +794,9 @@ ACTIONS.push(
     desc: 'At the Roman and Plebeian Games the epulones lay a banquet for Jupiter, Juno and Minerva on the Capitol, and feast the Senate. You may add to it from your own purse.',
     visible: (s) => collegeOf(s) === 'epulo',
     blocked: (s) => (s.month !== 8 && s.month !== 10 ? 'Only at the Ludi Romani (September) or Plebeii (November).' : s.player.money < 3000 ? 'You need 3,000 denarii.' : (s.flags.feastYear ?? -1e6) === s.year * 12 + s.month ? 'Done this festival.' : null),
-    run: (s) => { s.flags.feastYear = s.year * 12 + s.month; return fx.join(fx.money(s, -3000), fx.popularity(s, 6), fx.influence(s, 4), pietas(s, 4)); },
+    cost: () => 3000,
+    gain: () => 'Popularity +6, influence +4, pietas +4',
+    run: (s) => { s.flags.feastYear = s.year * 12 + s.month; return fx.join('Jupiter reclines on his couch and Juno and Minerva sit in their chairs, and the Senate dines before them at your expense', fx.money(s, -3000), fx.popularity(s, 6), fx.influence(s, 4), pietas(s, 4)); },
   },
   {
     id: 'take_auspices', name: 'Take the Auspices', category: 'command',

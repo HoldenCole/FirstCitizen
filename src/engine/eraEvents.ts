@@ -204,10 +204,10 @@ const ERA_EVENTS: Record<string, EventDef> = {
   rubicon: {
     id: 'rubicon', image: '🎲', title: (s) => (imperialNames(s) ? 'Ave Imperator' : 'Alea Iacta Est'),
     text: (s) => (!imperialNames(s)
-      ? 'At dawn your legions wade across the little river that marks the edge of your province. Beyond it, under the law, you are a public enemy. The Senate will declare you hostis. Only victory can make this legal now.\n\nYou must defeat the armies of the Republic in the field. If you win, Rome is yours. If you lose — there is no coming back.'
+      ? 'At dawn your legions wade across the little river that marks the edge of your province. Beyond it, under the law, you are a public enemy. The Senate will declare you hostis. Only victory can make this legal now.\n\nYou must defeat the armies of the Republic in the field. If you win, Rome is yours. If you lose, there is no coming back.'
       // a usurper's words by his years: no emperor and no purple before Augustus' settlement, no shield before Julian's
-      : `At dawn your legions break camp and take the road for Italy. They have ${s.year >= 360 ? 'raised you on a shield and hailed you emperor' : s.year >= -27 ? 'hailed you emperor and sworn the oath to you' : 'hailed you imperator and sworn to follow you'}; by the time the news reaches Rome the Senate will have declared you a public enemy, as it must while another man holds the city.\n\nYou must beat his armies in the field. If you win, ${s.year >= -27 ? 'the purple is yours' : 'Rome is yours'} and the Senate will discover that it always loved you. If you lose — there is no coming back.`),
-    options: [{ label: 'Forward, to Rome.', effect: (s) => fx.join(fx.standing(s, 'optimates', -40), fx.popularity(s, 5)) }],
+      : `At dawn your legions break camp and take the road for Italy. They have ${s.year >= 360 ? 'raised you on a shield and hailed you emperor' : s.year >= -27 ? 'hailed you emperor and sworn the oath to you' : 'hailed you imperator and sworn to follow you'}; by the time the news reaches Rome the Senate will have declared you a public enemy, as it must while another man holds the city.\n\nYou must beat his armies in the field. If you win, ${s.year >= -27 ? 'the purple is yours' : 'Rome is yours'} and the Senate will discover that it always loved you. If you lose, there is no coming back.`),
+    options: [{ label: 'Forward, to Rome.', hint: () => 'The civil war begins: the Optimates −40, popularity +5', effect: (s) => fx.join('The standards go forward, and no one looks back', fx.standing(s, 'optimates', -40), fx.popularity(s, 5)) }],
   },
   cw_battle: {
     valid: (s) => s.era === 'civil_war',
@@ -243,10 +243,10 @@ const ERA_EVENTS: Record<string, EventDef> = {
   },
   became_princeps: {
     id: 'became_princeps', image: '👑', title: () => 'First Citizen',
-    text: (s) => `It is over. Your enemies are dead, fled, or kneeling. The Senate — what remains of it — votes you every honour it can invent. ${s.year < 14 ? 'You refuse the crown, of course. You are merely Princeps: first among equals.' : s.year < 284 ? 'You take the names every emperor takes, Caesar and Augustus, and the Senate confers the powers in one decree, as it has for every emperor since Vespasian.' : 'You are Augustus now. Men kneel to kiss the hem of your purple, and the court learns your moods.'}\n\nBut the legions are yours, the treasury is yours, and the elections will return whomever you commend. Now begins the harder task: to rule, and to survive. Keep the legions paid, the Senate flattered, the people fed — and choose an heir worthy of the masks of the ${gentes(s.families[s.playerFamilyId].nomen)}.`,
+    text: (s) => `It is over. Your enemies are dead, fled, or kneeling. The Senate, or what remains of it, votes you every honour it can invent. ${s.year < 14 ? 'You refuse the crown, of course. You are merely Princeps: first among equals.' : s.year < 284 ? 'You take the names every emperor takes, Caesar and Augustus, and the Senate confers the powers in one decree, as it has for every emperor since Vespasian.' : 'You are Augustus now. Men kneel to kiss the hem of your purple, and the court learns your moods.'}\n\nBut the legions are yours, the treasury is yours, and the elections will return whomever you commend. Now begins the harder task: to rule, and to survive. Keep the legions paid, the Senate flattered, the people fed — and choose an heir worthy of the masks of the ${gentes(s.families[s.playerFamilyId].nomen)}.`,
     options: [
-      { label: 'Restore the Republic — in name.', labelFn: (s) => (s.year < 14 ? 'Restore the Republic — in name.' : 'Rule with the Senate, as the good emperors did.'), hint: () => 'Senate favour +15; Optimates +20, dignitas +20', effect: (s) => { s.flags.senateFavour = (s.flags.senateFavour ?? 40) + 15; return fx.join(fx.standing(s, 'optimates', 20), fx.dignitas(s, 20)); } },
-      { label: 'Rule openly as Dictator for life.', labelFn: (s) => (s.year < 14 ? 'Rule openly as Dictator for life.' : 'Rule by the army, and let the Senate learn its place.'), hint: () => 'Legion loyalty +10, Senate favour −20; Optimates −20, popularity +6', effect: (s) => { s.flags.legionLoyalty = (s.flags.legionLoyalty ?? 60) + 10; s.flags.senateFavour = (s.flags.senateFavour ?? 40) - 20; return fx.join(fx.standing(s, 'optimates', -20), fx.popularity(s, 6)); } },
+      { label: 'Restore the Republic, in name.', labelFn: (s) => (s.year < 14 ? 'Restore the Republic, in name.' : 'Rule with the Senate, as the good emperors did.'), hint: () => 'Senate favour +15; Optimates +20, dignitas +20', effect: (s) => { s.flags.senateFavour = (s.flags.senateFavour ?? 40) + 15; return fx.join('You sit among the senators and ask their opinions in turn, and they thank you for it', 'the Senate\'s favour +15', fx.standing(s, 'optimates', 20), fx.dignitas(s, 20)); } },
+      { label: 'Rule openly as Dictator for life.', labelFn: (s) => (s.year < 14 ? 'Rule openly as Dictator for life.' : 'Rule by the army, and let the Senate learn its place.'), hint: () => 'Legion loyalty +10, Senate favour −20; Optimates −20, popularity +6', effect: (s) => { s.flags.legionLoyalty = (s.flags.legionLoyalty ?? 60) + 10; s.flags.senateFavour = (s.flags.senateFavour ?? 40) - 20; return fx.join('The soldiers cheer. The Senate votes what it is told to vote, and hates you for it', 'legion loyalty +10', 'the Senate\'s favour −20', fx.standing(s, 'optimates', -20), fx.popularity(s, 6)); } },
     ],
   },
   npc_princeps: {
@@ -312,15 +312,15 @@ const ERA_EVENTS: Record<string, EventDef> = {
         label: 'Buy the army back: a donative to every legion.',
         hint: (s) => `Treasury −3,000,000${s.world.treasury < 3_000_000 ? ' (the treasury cannot pay it)' : ''}; legion loyalty +25; the war swings 30 your way`,
         blocked: (s) => (s.world.treasury < 3_000_000 ? 'The treasury cannot pay it.' : null),
-        effect: (s) => { s.world.treasury -= 3_000_000; s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 0) + 25, 0, 100); s.flags.cwProgress = (s.flags.cwProgress ?? 0) - 30; return 'Gold goes north by the wagonload. Treasury −3,000,000; legion loyalty +25; the war swings your way (−30)'; },
+        effect: (s) => { s.world.treasury -= 3_000_000; s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 0) + 25, 0, 100); s.flags.cwProgress = (s.flags.cwProgress ?? 0) - 30; return 'Gold goes north by the wagonload. Treasury −3,000,000; legion loyalty +25; the war swings 30 your way'; },
       },
       {
         label: 'Take the field yourself.',
         hint: (s) => `${pct(0.35 + stat(player(s), 'martial') * 0.025)}: the war swings 45 your way, legion loyalty +15; otherwise it swings 25 his way and you are wounded (health −20)`,
         effect: (s) => {
-          if (rand(s) < 0.35 + stat(player(s), 'martial') * 0.025) { s.flags.cwProgress = (s.flags.cwProgress ?? 0) - 45; s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 0) + 15, 0, 100); return 'The legions see their emperor in armour, and remember their oath. The war swings your way (−45); legion loyalty +15'; }
+          if (rand(s) < 0.35 + stat(player(s), 'martial') * 0.025) { s.flags.cwProgress = (s.flags.cwProgress ?? 0) - 45; s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 0) + 15, 0, 100); return 'The legions see their emperor in armour, and remember their oath. The war swings 45 your way; legion loyalty +15'; }
           s.flags.cwProgress = (s.flags.cwProgress ?? 0) + 25;
-          return fx.join('A rout on the road north. The war swings his way (+25)', fx.health(s, -20));
+          return fx.join('A rout on the road north. The war swings 25 his way', fx.health(s, -20));
         },
       },
       { label: 'Trust your generals and the Praetorians.', hint: () => 'No cost; the war is fought by others', effect: () => 'You stay in the palace and wait for the dispatches.' },
@@ -331,12 +331,12 @@ const ERA_EVENTS: Record<string, EventDef> = {
     text: (_s, c) => `Your agents uncover a plot against your life. ${c.cause === 'legions' ? 'Officers of the legions, unpaid and resentful, are involved.' : c.cause === 'senate' ? 'Leading senators, nostalgic for liberty, are behind it.' : 'The people’s love has cooled, and the conspirators count on that.'}`,
     options: [
       { label: 'Strike first: arrests and executions.', hint: () => 'Safe: the Senate’s favour −12, popularity −4, stress +8', effect: (s) => { s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) - 12, 0, 100); return fx.join('The plotters die. The Senate’s favour −12', fx.popularity(s, -4), fx.stress(s, 8)); } },
-      { label: 'Pardon them publicly — clementia.', hint: (s) => `Survival: ${pct(0.55 + stat(player(s), 'intrigue') * 0.02)}: the Senate's favour +15, dignitas +15, popularity +5; otherwise the men you pardoned stab you${heirNote(s)}`, effect: (s) => {
-        if (rand(s) < 0.55 + stat(player(s), 'intrigue') * 0.02) { s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) + 15, 0, 100); return fx.join(fx.dignitas(s, 15), fx.popularity(s, 5)); }
+      { label: 'Pardon them publicly, for clemency’s sake.', hint: (s) => `Survival: ${pct(0.55 + stat(player(s), 'intrigue') * 0.02)}: the Senate's favour +15, dignitas +15, popularity +5; otherwise the men you pardoned stab you${heirNote(s)}`, effect: (s) => {
+        if (rand(s) < 0.55 + stat(player(s), 'intrigue') * 0.02) { s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) + 15, 0, 100); return fx.join('The plotters go free, and Rome talks of nothing else. The Senate’s favour +15', fx.dignitas(s, 15), fx.popularity(s, 5)); }
         playerDies(s, 'stabbed by conspirators he had pardoned');
         return '';
       } },
-      { label: 'Pay a donative to the legions.', hint: () => '−200,000 denarii; legion loyalty +25', blocked: (s) => (s.player.money < 200_000 ? 'Not enough money' : null), effect: (s) => { s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) + 25, 0, 100); return fx.money(s, -200_000); } },
+      { label: 'Pay a donative to the legions.', hint: () => '−200,000 denarii; legion loyalty +25', blocked: (s) => (s.player.money < 200_000 ? 'Not enough money' : null), effect: (s) => { s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) + 25, 0, 100); return fx.join('The donative is paid out before the standards, and the talk in the camps stops. Legion loyalty +25', fx.money(s, -200_000)); } },
     ],
   },
   // A new First Citizen is a scene, not a line (R526): how he came to it (history's man, the dead man's kin, the

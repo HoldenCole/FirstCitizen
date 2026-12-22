@@ -581,14 +581,14 @@ for (const def of HIST_WARS) {
         labelFn: (s: GameState) => cur(s).choices[oi].label,
         hint: (s: GameState) => {
           const o = cur(s).choices[oi];
-          const sw = (n: number) => `war ${n >= 0 ? '+' : '−'}${Math.abs(n)}`;
+          const sw = (n: number) => (n ? `, war ${n >= 0 ? '+' : '−'}${Math.abs(n)}` : '');
           const crown = ch.swing[1] <= -20 ? ', the grass crown' : '';
-          const win = ch.final ? `the war is won, dignitas +10${crown}` : `dignitas +4, ${sw(ch.swing[0])}${crown}`;
+          const win = ch.final ? `the war is won, dignitas +10${crown}` : `dignitas +4${sw(ch.swing[0])}${crown}`;
           const money = o.money ? `${o.money > 0 ? '+' : '−'}${Math.abs(o.money).toLocaleString('en-US')} denarii either way; ` : '';
-          const lose = endsLost ? `the war is lost (dignitas −${WAR_LOST_DIGNITAS} more)` : sw(ch.swing[1]);
+          const lose = endsLost ? `, the war is lost (dignitas −${WAR_LOST_DIGNITAS} more)` : sw(ch.swing[1]);
           const counsel = counselShift(s, def.id, ch.id);
           const from = counsel ? ` (${counsel > 0 ? '+' : '−'}${Math.abs(Math.round(counsel * 100))}% from a king's counsel)` : '';
-          return `${money}${STAT_NAMES[o.stat]} check ${pct(chapterCheck(s, def.id, ch.id, o.stat, o.diff))}${from}: ${win}, loyalty +4; otherwise dignitas −4, ${lose}, loyalty −4${o.money && o.stat === 'intrigue' ? ', bribery risk +20' : ''}`;
+          return `${money}${STAT_NAMES[o.stat]} check ${pct(chapterCheck(s, def.id, ch.id, o.stat, o.diff))}${from}: ${win}, loyalty +4; otherwise dignitas −4${lose}, loyalty −4${o.money && o.stat === 'intrigue' ? ', bribery risk +20' : ''}`;
         },
         effect: (s: GameState, c) => {
           const war = s.world.wars.find((x) => x.id === c.war)!;
@@ -599,13 +599,20 @@ for (const def of HIST_WARS) {
           if (o.money && o.stat === 'intrigue' && !good) s.player.bribeRisk += 20;
           parts.push(fx.dignitas(s, good ? (ch.final ? 10 : 4) : -4));
           if (good && ch.swing[1] <= -20) parts.push(fx.decorate(s, 'graminea', `when the army he led was saved from disaster (${shown.title})`));
-          const before = player(s).dignitas;
+          const before = player(s).dignitas, w0 = war.progress;
           applyChapter(s, war, ch, good, shortName(player(s)));
+          const dw = Math.round(war.progress - w0);
+          if (!ch.final && dw) parts.push(`war progress ${sgn(dw)}`);
           if (endsLost && !good) {
             const fell = Math.round(before - player(s).dignitas);
             parts.push(fell > 0 ? `The war is lost with the battle: ${sgn(-fell)} Dignitas` : 'The war is lost with the battle');
           }
-          if (s.player.command) s.player.command.loyalty = clamp(s.player.command.loyalty + (good ? 4 : -4), 0, 100);
+          const cmd = s.player.command;
+          if (cmd) {
+            const l0 = cmd.loyalty;
+            cmd.loyalty = clamp(l0 + (good ? 4 : -4), 0, 100);
+            if (Math.round(cmd.loyalty - l0)) parts.push(`the legions' loyalty ${sgn(Math.round(cmd.loyalty - l0))}`);
+          }
           return fx.join(...parts);
         },
       })),

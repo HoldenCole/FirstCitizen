@@ -18,6 +18,8 @@ import { startAthens } from './athens';
 import * as fx from './effects';
 
 const daughters = (s: GameState, fam = playerFamilyMembers(s)) => fam.filter((p) => p.gender === 'f' && p.fatherId === s.playerId && p.alive);
+/** What a steward with two sets of books has taken. */
+const stolen = (s: GameState, c: Record<string, string | number>): string => Math.round(3000 + (household(s).find((x) => x.id === c.id)?.skill ?? 0) * 600).toLocaleString('en-US');
 const vestalOf = (s: GameState, fam = playerFamilyMembers(s)) => fam.find((p) => isVestal(s, p));
 const wife = (s: GameState): Person | undefined => { const id = player(s).spouseId; const w = id ? s.people[id] : undefined; return w?.alive ? w : undefined; };
 
@@ -153,12 +155,12 @@ const EV: Record<string, EventDef> = {
   steward_theft: {
     id: 'steward_theft', image: '🧾', title: () => 'The Accounts Do Not Add Up',
     valid: (s, c) => !!sv(s, c),
-    text: (s, c) => `Your steward ${sv(s, c)!.name} has been keeping two sets of books. The difference, as far as you can tell, comes to about ${Math.round(3000 + sv(s, c)!.skill * 600).toLocaleString()} denarii.`,
+    text: (s, c) => `Your steward ${sv(s, c)!.name} has been keeping two sets of books. The difference, as far as you can tell, comes to about ${stolen(s, c)} denarii.`,
     options: [
-      { label: 'Sell him to the mines.', hint: () => 'He is gone; the household is frightened (loyalty −10)',
+      { label: 'Sell him to the mines.', hint: (s, c) => `He is gone, and the money with him (−${stolen(s, c)} denarii); the household is frightened (loyalty −10)`,
         effect: (s, c) => { const x = sv(s, c)!; s.player.household = household(s).filter((y) => y !== x); for (const y of household(s)) y.loyalty -= 10; return fx.join(`${x.name} goes to the silver mines of Spain`, fx.money(s, -Math.round(3000 + x.skill * 600)), 'Household loyalty −10'); } },
-      { label: 'Forgive him, and watch him.', hint: () => 'His loyalty +25',
-        effect: (s, c) => { const x = sv(s, c)!; x.loyalty += 25; return fx.join(fx.money(s, -Math.round(3000 + x.skill * 600)), `${x.name} weeps and swears by every god. Loyalty +25`); } },
+      { label: 'Forgive him, and watch him.', hint: (s, c) => `The money is gone (−${stolen(s, c)} denarii); his loyalty +25`,
+        effect: (s, c) => { const x = sv(s, c)!; x.loyalty += 25; return fx.join(`${x.name} weeps and swears by every god`, fx.money(s, -Math.round(3000 + x.skill * 600)), 'his loyalty +25'); } },
     ],
   },
   freedman_fortune: {

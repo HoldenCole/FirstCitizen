@@ -718,7 +718,7 @@ export function amendMotion(s: GameState, clauseId: string): string {
     const d = (c.stance[f] ?? 0) * 0.42;
     if (!d) continue;
     m.support[f] = clamp(m.support[f] + d, 0.01, 0.99);
-    moved.push(`${factionName(s, f)} ${d > 0 ? '+' : ''}${Math.round(d * s.senate.seats[f])} votes`);
+    moved.push(`${factionName(s, f)} ${d > 0 ? '+' : '−'}${Math.abs(Math.round(d * s.senate.seats[f]))} votes`);
   }
   return `You add a clause: ${c.name}. ${moved.join(', ')}${c.plebs ? `; the people ${c.plebs > 0 ? 'like' : 'dislike'} it` : ''}.`;
 }

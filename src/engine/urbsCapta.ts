@@ -338,6 +338,9 @@ const dedicateLabel = (s: GameState) => (s.year >= 330 ? 'Send them to adorn the
 /** under the emperors (era follows stability, so an AD year in crisis still counts: R530) */
 const imperial = (s: GameState) => s.era === 'principate' || s.year > -27;
 const court = (s: GameState) => (imperial(s) ? 'before the Senate' : s.year < -149 ? 'before the people, on a tribune\'s motion' : 'before the extortion court');
+/** "six years", or the figure past twelve; Years() begins a sentence. */
+const years = (c: Ctx) => { const n = Number(c.ago); return `${['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'][n] ?? n} year${n === 1 ? '' : 's'}`; };
+const Years = (c: Ctx) => { const w = years(c); return w[0].toUpperCase() + w.slice(1); };
 const censor = (s: GameState) => (imperial(s) ? 'an informer' : 'the censors');
 
 function convict(s: GameState, c: Ctx, line: string): string {
@@ -447,8 +450,8 @@ const EV: Record<string, EventDef> = {
     valid: (s) => s.player.inRome && !player(s).exiled,
     text: (s, c) => {
       const why = c.kind === 'gods'
-        ? `${Number(c.ago)} years ago you sent their gods home from your quay instead of shipping them to Rome. The statues stand in their temples again, and the town has not forgotten whose name is cut on the bases.`
-        : `${Number(c.ago)} years ago you spared their town when its gates opened to you, and took the sons of its leading men as hostages. One of the envoys was among those boys; he speaks Latin like a Roman, because he grew up in a Roman house.`;
+        ? `${Years(c)} ago you sent their gods home from your quay instead of shipping them to Rome. The statues stand in their temples again, and the town has not forgotten whose name is cut on the bases.`
+        : `${Years(c)} ago you spared their town when its gates opened to you, and took the sons of its leading men as hostages. One of the envoys was among those boys; he speaks Latin like a Roman, because he grew up in a Roman house.`;
       return `Envoys have come to Rome from ${town(c)}, in ${provName(c)}: grave men in their best cloaks, with a bronze tablet wrapped in linen. ${why}\n\nTheir council has voted to take you and your descendants as patrons for ever, and themselves as your clients.${s.year > -211 ? ' The Marcelli have been patrons of Sicily in the same way ever since Marcellus took Syracuse.' : ''}`;
     },
     options: [
@@ -477,7 +480,7 @@ const EV: Record<string, EventDef> = {
       const galba = s.year > -149
         ? 'Servius Galba sold the Lusitanians who had surrendered to him, and when he was brought to trial for it old Cato spoke against him. Galba wept, and held up his little sons before the people, and they let him go.'
         : 'No law says a general may not sell those who surrendered to him. But Romans hold that faith once given binds even towards an enemy, and the people can be made to feel it.';
-      return `${Number(c.ago)} years ago you sold the people of ${town(c)} to the dealers, under the crown. Some have come back: men who bought their freedom or were bought back by kinsmen, and sons who were children in the lines at the gate. They have found a young man in a hurry to prosecute you ${court(s)}, for selling a people who had given themselves into the faith of Rome.\n\n${galba}`;
+      return `${Years(c)} ago you sold the people of ${town(c)} to the dealers, under the crown. Some have come back: men who bought their freedom or were bought back by kinsmen, and sons who were children in the lines at the gate. They have found a young man in a hurry to prosecute you ${court(s)}, for selling a people who had given themselves into the faith of Rome.\n\n${galba}`;
     },
     options: [
       { label: 'Defend yourself: the law of war gave them to you.',
@@ -505,7 +508,7 @@ const EV: Record<string, EventDef> = {
   // the sacked town's priest's curse (rare)
   urbs_curse: {
     id: 'urbs_curse', image: '🕯', title: () => 'The Curse of the Burned Temple',
-    text: (_s, c) => `For a year nothing in your house has gone right: a slave dead of a fever, a fire in the kitchen, your sleep full of smoke. A soothsayer you did not send for stops you in the street. A curse is on you, he says, laid ${Number(c.ago)} years ago by a priest on the steps of his burning temple in ${town(c)}, by his gods and by yours.\n\nYou remember the priest.`,
+    text: (_s, c) => `For a year nothing in your house has gone right: a slave dead of a fever, a fire in the kitchen, your sleep full of smoke. A soothsayer you did not send for stops you in the street. A curse is on you, he says, laid ${years(c)} ago by a priest on the steps of his burning temple in ${town(c)}, by his gods and by yours.\n\nYou remember the priest.`,
     options: [
       { label: 'Send gold to rebuild their temple.', hint: () => `−${fmtMoney(REBUILD)} denarii; pietas +${REBUILD_PIETAS}, stress ${sgn(REBUILD_CALM)}: the curse is lifted`,
         blocked: (s) => (s.player.money < REBUILD ? `You need ${fmtMoney(REBUILD)} denarii.` : null),
@@ -527,7 +530,7 @@ const EV: Record<string, EventDef> = {
     id: 'urbs_tomb', image: '🌿', title: () => 'A Tomb in the Brambles',
     text: (s, c) => {
       const cicero = s.year > -75 ? ' Cicero found the tomb of Archimedes so, outside the gate of Syracuse, and was prouder of it than of most of his speeches.' : '';
-      return `A letter from a young quaestor in ${provName(c)}, a man who reads Greek and walks about old cemeteries. Outside the gate of ${town(c)}, under thorn and brambles, he found a tomb with a worn inscription: the one you raised ${Number(c.ago)} years ago for its ${sageOf(c)}, whom your soldier killed in the sack.${geometer(c) ? ' He knew it by the sphere and cylinder cut on top, as the old man had wished.' : ''} The townspeople had forgotten it was there. He asks whether you wish it cleared.${cicero}`;
+      return `A letter from a young quaestor in ${provName(c)}, a man who reads Greek and walks about old cemeteries. Outside the gate of ${town(c)}, under thorn and brambles, he found a tomb with a worn inscription: the one you raised ${years(c)} ago for its ${sageOf(c)}, whom your soldier killed in the sack.${geometer(c) ? ' He knew it by the sphere and cylinder cut on top, as the old man had wished.' : ''} The townspeople had forgotten it was there. He asks whether you wish it cleared.${cicero}`;
     },
     options: [
       { label: 'Pay to have it cleared, and the verses cut again.', hint: () => `−${fmtMoney(TOMB_COST)} denarii; dignitas +${TOMB_DIGNITAS}, pietas +${TOMB_PIETAS}`,
@@ -542,9 +545,9 @@ const EV: Record<string, EventDef> = {
     id: 'urbs_bronzes', image: '🗿', title: () => 'The Gods in Your Dining Room',
     valid: (s) => s.player.inRome && !player(s).exiled,
     text: (s, c) => {
-      if (imperial(s)) return `An informer has mentioned in the Senate, with an air of great innocence, the bronze gods of ${town(c)} in your dining room: holy things taken ${Number(c.ago)} years ago from a people under Caesar's protection, to stand among a private man's couches. Nobody looks at you. Everybody is listening.`;
+      if (imperial(s)) return `An informer has mentioned in the Senate, with an air of great innocence, the bronze gods of ${town(c)} in your dining room: holy things taken ${years(c)} ago from a people under Caesar's protection, to stand among a private man's couches. Nobody looks at you. Everybody is listening.`;
       const cato = s.year > -195 ? ' Old Cato said it of the statues of Syracuse: "I fear these things will capture us, rather than we them."' : '';
-      return `The censors are revising the roll of the Senate, and one of them has asked, before witnesses, about the bronze gods of ${town(c)} that stand in your dining room. ${Number(c.ago)} years ago they stood in their temples. A Roman general, he says, used to bring the gods of the conquered home for the temples of the Roman people, not for his own couches.${cato}`;
+      return `The censors are revising the roll of the Senate, and one of them has asked, before witnesses, about the bronze gods of ${town(c)} that stand in your dining room. ${Years(c)} ago they stood in their temples. A Roman general, he says, used to bring the gods of the conquered home for the temples of the Roman people, not for his own couches.${cato}`;
     },
     options: [
       { label: 'Give them to a temple now.', hint: () => `Dignitas +${GIVE_DIGNITAS}, pietas +${GIVE_PIETAS}`,

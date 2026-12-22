@@ -15,7 +15,7 @@ const living = (s: GameState, key: string): Person | undefined => Object.values(
 
 function standing(s: GameState, f: 'optimates' | 'populares' | 'moderates', d: number): string {
   s.player.standing[f] = clamp(s.player.standing[f] + d, -100, 100);
-  return `${d > 0 ? '+' : ''}${d} standing with the ${f[0].toUpperCase()}${f.slice(1)}`;
+  return `${d > 0 ? '+' : '−'}${Math.abs(d)} standing with the ${f[0].toUpperCase()}${f.slice(1)}`;
 }
 
 /** Called each month (before the calendar turns: an event pushed now is seen next month). */

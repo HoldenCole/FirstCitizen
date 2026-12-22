@@ -42,7 +42,7 @@ ACTIONS.push(
       fx.money(s, -25_000);
       const d = s.sflags.cwSide === 'rebel' ? 8 : -8;
       s.flags.cwProgress = (s.flags.cwProgress ?? 0) + d;
-      return `Your silver pays for a fresh legion's arms. (War ${d > 0 ? '+' : ''}${d})`;
+      return `Your silver pays for a fresh legion's arms. (War ${d > 0 ? '+' : '−'}${Math.abs(d)})`;
     },
   },
   {
@@ -54,7 +54,7 @@ ACTIONS.push(
       if (fx.roll(s, fx.checkChance(s, 'oratory', 9))) {
         const d = s.sflags.cwSide === 'rebel' ? 6 : -6;
         s.flags.cwProgress = (s.flags.cwProgress ?? 0) + d;
-        return `Towns of Italy declare for your cause. (War ${d > 0 ? '+' : ''}${d})`;
+        return `Towns of Italy declare for your cause. (War ${d > 0 ? '+' : '−'}${Math.abs(d)})`;
       }
       return 'Your appeals fall on frightened ears.';
     },

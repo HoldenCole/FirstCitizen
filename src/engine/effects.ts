@@ -123,8 +123,12 @@ export function decorate(s: GameState, id: string, why: string): string {
 }
 
 /** Clean the seams a result leaves when one of its parts says nothing: ", ." and " ," and doubled stops or spaces. */
+/** A loss is printed with a true minus sign, whichever way the line was written. */
+export const minus = (text: string): string => text.replace(/(^|[\s(])-(?=\d)/g, '$1−');
+/** A hint as the player reads it: true minus signs, and a capital to begin. */
+export const hintLine = (text: string): string => minus(text).replace(/^[a-z]/, (c) => c.toUpperCase());
 export function tidy(text: string): string {
-  return text
+  return minus(text)
     .replace(/[ \t]+([.,;:!?])/g, '$1')
     .replace(/([.,;:])(?:\s*[,;])+/g, '$1')
     .replace(/,(\s*[.!?])/g, '$1')

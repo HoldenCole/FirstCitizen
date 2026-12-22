@@ -273,7 +273,7 @@ if (succ) {
 }
 
 function carried(s: GameState, c: Ctx): string {
-  const arrow = (a: unknown, b: unknown) => (n(a) === n(b) ? `${n(b)}` : `${n(a)} → ${n(b)}`);
+  const arrow = (a: unknown, b: unknown) => fx.minus(n(a) === n(b) ? `${n(b)}` : `${n(a)} → ${n(b)}`);
   const st = (['optimates', 'moderates', 'populares'] as const).map((f) => `${factionName(s, f)} ${arrow(c[`${f}B`], c[`${f}A`])}`).join(', ');
   return `What passes to you: ${fmtMoney(n(c.inherit))} denarii; clients ${arrow(c.cliB, c.cliA)} (some of his men will not follow a new patron); influence ${arrow(c.infB, c.infA)}; popularity ${arrow(c.popB, c.popA)}; standing with the ${st} (halved: they knew him, not you). The house's prestige is ${n(c.prestige)}. His dignitas was ${n(c.digDead)}; yours is ${n(c.digHeir)}.`;
 }

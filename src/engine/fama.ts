@@ -44,7 +44,7 @@ export function famaMonthly(s: GameState): void {
 
 const T = (c: Record<string, unknown>) => String(c.trait);
 const N = (c: Record<string, unknown>) => NAMES.find((n) => n.trait === T(c))!;
-const bonus = (t: string) => Object.entries(TRAITS[t].stats ?? {}).map(([k, v]) => `${k} ${v! > 0 ? '+' : ''}${v}`).join(', ');
+const bonus = (t: string) => Object.entries(TRAITS[t].stats ?? {}).map(([k, v]) => `${k} ${v! > 0 ? '+' : '−'}${Math.abs(v!)}`).join(', ');
 const wear = (t: string) => `You gain the trait ${TRAITS[t].name}${bonus(t) ? ` (${bonus(t)})` : ''}${TRAITS[t].opposite ? `, replacing ${TRAITS[TRAITS[t].opposite!].name} if you have it` : ''}`;
 
 const EV: Record<string, EventDef> = {

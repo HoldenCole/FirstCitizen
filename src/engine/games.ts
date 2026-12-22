@@ -17,7 +17,7 @@ import { hostTown } from './hospites';
 import { exterus, knowExterus } from './exteri';
 
 export type Hitch = 'flaw' | 'panthers' | 'crowd';
-const pietas = (s: GameState, d: number): string => { const r = rel(s); const b = r.pietas; r.pietas = Math.max(0, Math.min(100, r.pietas + d)); const g = Math.round(r.pietas - b); return g ? `Pietas ${g > 0 ? '+' : ''}${g}.` : ''; };
+const pietas = (s: GameState, d: number): string => { const r = rel(s); const b = r.pietas; r.pietas = Math.max(0, Math.min(100, r.pietas + d)); const g = Math.round(r.pietas - b); return g ? `Pietas ${g > 0 ? '+' : '−'}${Math.abs(g)}.` : ''; };
 const cost = (c: Record<string, unknown>) => Number(c.cost) || 30_000;
 export const repeatCost = (c: Record<string, unknown>) => Math.round(cost(c) / 2);
 export const dealerCost = (c: Record<string, unknown>) => Math.round(cost(c) * 0.3);

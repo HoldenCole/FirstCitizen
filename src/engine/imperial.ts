@@ -233,7 +233,7 @@ export function imperialMonthly(s: GameState): void {
 
 // ————————————————— Events —————————————————
 
-const merit = (s: GameState, d: number) => { const p = s.player.post; if (!p) return ''; const b = p.merit; p.merit = clamp(p.merit + d, 0, 100); const g = Math.round(p.merit - b); return g ? `Merit ${g > 0 ? '+' : ''}${g}` : ''; };
+const merit = (s: GameState, d: number) => { const p = s.player.post; if (!p) return ''; const b = p.merit; p.merit = clamp(p.merit + d, 0, 100); const g = Math.round(p.merit - b); return g ? `Merit ${sgn(g)}` : ''; };
 const postName = (c: Record<string, unknown>) => POST_BY_ID[String(c.id)]?.name ?? 'your post';
 const provOf = (s: GameState) => (s.player.post?.province ? PROVINCES[s.player.post.province]?.name : 'Rome');
 
@@ -732,7 +732,7 @@ const EV: Record<string, EventDef> = {
     id: 'post_recalled', image: '✉', title: () => 'Recalled',
     valid: (s, c) => s.player.post?.id === String(c.id),
     text: (s, c) => `A courier from the Palatine: you are relieved of your post as ${postName(c)}, effective at once, "so that you may rest". Everyone in ${provOf(s)} knows what it means.`,
-    options: [{ label: 'Go home.', effect: (s) => endPost(s, 'recalled') }],
+    options: [{ label: 'Go home.', hint: (_s, c) => `Your post ends; dignitas −${Math.round((POST_BY_ID[String(c.id)]?.dignitas ?? 0) / 2)}`, effect: (s) => endPost(s, 'recalled') }],
   },
   post_military: {
     id: 'post_military', image: '⚔', title: (_s, c) => `${postName(c)}: ${sitOf('military', c).title}`,

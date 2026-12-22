@@ -18,7 +18,7 @@ export const RIPE = 12, GAP = 12, CALL = 0.05;
 const him = (s: GameState, c: Record<string, unknown>) => s.people[String(c.pid)];
 /** What he asks: the sum he lent you, if this debt was a loan, else a share of your fortune. */
 const due = (s: GameState, c: Record<string, unknown>) => Number(c.sum) || loanAsk(s);
-const pietasUp = (s: GameState, d: number) => { const r = rel(s); const b = r.pietas; r.pietas = Math.max(0, Math.min(100, r.pietas + d)); const g = Math.round(r.pietas - b); return g ? `pietas ${g > 0 ? '+' : ''}${g}` : ''; };
+const pietasUp = (s: GameState, d: number) => { const r = rel(s); const b = r.pietas; r.pietas = Math.max(0, Math.min(100, r.pietas + d)); const g = Math.round(r.pietas - b); return g ? `pietas ${g > 0 ? '+' : '−'}${Math.abs(g)}` : ''; };
 const settleCost = (s: GameState) => bonds(s).filter((b) => b.kind === 'gratia' && b.broken === undefined).reduce((n, b) => n + (b.sum ?? 2_000), 0);
 export const loanAsk = (s: GameState) => Math.round(Math.min(20_000, Math.max(2_000, s.player.money * 0.05)) / 500) * 500;
 const sonOf = (s: GameState, p: Person) => Object.values(s.people).find((q) => q.fatherId === p.id && q.alive && q.gender === 'm' && age(s, q) >= 15 && age(s, q) <= 25);
@@ -183,7 +183,7 @@ const EV: Record<string, EventDef> = {
   },
   last_accounts: {
     id: 'last_accounts', image: '🕯️', title: () => 'The Accounts of a Life',
-    text: (s) => { const owe = bonds(s).filter((b) => b.kind === 'gratia' && b.broken === undefined).length, broken = bonds(s).filter((b) => b.broken !== undefined && s.people[b.pid]?.alive).length; return `You are old. One winter evening you have the steward bring the household books, and then, because they are not in the books, you make a list of the other debts: ${owe ? `${owe} m${owe === 1 ? 'an' : 'en'} you still owe` : 'no man you still owe'}, ${broken ? `${broken} living m${broken === 1 ? 'an' : 'en'} whose faith you broke` : 'no living man whose faith you broke'}. ${s.year >= -44 ? 'Cicero wrote that friendship is the only thing in human life on whose usefulness everyone agrees.' : 'Your father used to say that a man is worth what his friends will do for him.'}`; },
+    text: (s) => { const owe = bonds(s).filter((b) => b.kind === 'gratia' && b.broken === undefined).length, broken = bonds(s).filter((b) => b.broken !== undefined && s.people[b.pid]?.alive).length; return `You are old. One winter evening you have the steward bring the household books, and then, because they are not in the books, you make a list of the other debts: ${owe ? `${owe === 1 ? 'one man' : `${owe} men`} you still owe` : 'no man you still owe'}, ${broken ? `${broken === 1 ? 'one living man' : `${broken} living men`} whose faith you broke` : 'no living man whose faith you broke'}. ${s.year >= -44 ? 'Cicero wrote that friendship is the only thing in human life on whose usefulness everyone agrees.' : 'Your father used to say that a man is worth what his friends will do for him.'}`; },
     options: [
       { label: 'Repay every debt you owe, in coin, before you die.', hint: (s) => `−${settleCost(s).toLocaleString()} denarii (each loan at its full sum, other debts 2,000); every debt of gratia is repaid (each man +5), and none passes to your son`,
         blocked: (s) => (!bonds(s).some((b) => b.kind === 'gratia' && b.broken === undefined) ? 'You owe no one' : s.player.money < settleCost(s) ? 'You cannot afford it' : null),

@@ -235,7 +235,7 @@ function boundToRome(s: GameState, id: string): boolean {
 function regard(s: GameState, id: string, d: number): string {
   const f = foreignOf(s, id);
   f.you = clamp((f.you ?? 0) + d, -100, 100);
-  return `${poss(name(id))} court's regard for you ${sg(d)}`;
+  return `the regard of ${poss(name(id))} court for you ${sg(d)}`;
 }
 function attitude(s: GameState, id: string, d: number): string {
   const f = foreignOf(s, id);

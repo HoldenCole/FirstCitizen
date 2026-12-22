@@ -85,8 +85,8 @@ export function courtiersMonthly(s: GameState): void {
 }
 
 interface Petition { id: string; ask: string; grant: (s: GameState) => string; grantHint: string }
-const sf = (s: GameState, d: number) => { s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) + d, 0, 100); return `Senate's favour ${d >= 0 ? '+' : ''}${d}`; };
-const ll = (s: GameState, d: number) => { s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) + d, 0, 100); return `legions' loyalty ${d >= 0 ? '+' : ''}${d}`; };
+const sf = (s: GameState, d: number) => { s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) + d, 0, 100); return `Senate's favour ${d >= 0 ? '+' : '−'}${Math.abs(d)}`; };
+const ll = (s: GameState, d: number) => { s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) + d, 0, 100); return `legions' loyalty ${d >= 0 ? '+' : '−'}${Math.abs(d)}`; };
 
 export const PETITIONS: Record<CourtRole, Petition[]> = {
   freedman: [

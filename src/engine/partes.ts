@@ -31,7 +31,7 @@ export function partesMonthly(s: GameState): void {
     s.flags.partesYear = s.year;
     if (s.year === -88) { const lost = Math.round(partes(s) / 2); s.flags.partes = partes(s) - lost; log(s, `Mithridates has butchered the Romans of Asia. Your company's tax collectors are dead and its shares are worth half what they were (−${lost.toLocaleString('en-US')} denarii in value).`, 'bad'); }
     else if (!companiesOpen(s)) { const back = partes(s); delete s.flags.partes; log(s, fx.join('The great tax companies are wound up; your front man returns your stake', fx.money(s, back)), 'event'); }
-    else { const r = randInt(s, DIVIDEND.min, DIVIDEND.max); const d = Math.round(partes(s) * r / 100); log(s, d ? fx.join(`Your company's year (${r >= 0 ? '+' : ''}${r}%)`, fx.money(s, d)) : 'Your company breaks even this year: no dividend, and no loss.', d > 0 ? 'good' : d < 0 ? 'bad' : 'info'); }
+    else { const r = randInt(s, DIVIDEND.min, DIVIDEND.max); const d = Math.round(partes(s) * r / 100); log(s, d ? fx.join(`Your company's year (${r >= 0 ? '+' : '−'}${Math.abs(r)}%)`, fx.money(s, d)) : 'Your company breaks even this year: no dividend, and no loss.', d > 0 ? 'good' : d < 0 ? 'bad' : 'info'); }
   }
   if (s.pending.length || !companiesOpen(s) || age(s, pc) < 25) return;
   if (s.flags.partesAt !== undefined && s.stats.monthsPlayed - s.flags.partesAt < 60) return;

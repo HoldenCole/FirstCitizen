@@ -309,7 +309,7 @@ export const HIST_WARS: HistWarDef[] = [
         scene: 'Days across the desert with water in skins, then the walls of a town where the king keeps his treasure.',
         orders: 'Thala, where the king keeps his treasure, lies across fifty miles of waterless desert.',
         choices: [
-          { label: 'Carry water and march.', stat: 'stewardship', diff: 9, money: 15_000, good: 'Thala falls, and the treasure with it.', bad: 'The water runs out; the army turns back.' },
+          { label: 'Carry water and march.', stat: 'stewardship', diff: 9, money: 15_000, good: 'Thala falls, and the treasure with it.', bad: 'The water runs out, and the army turns back with what plunder the villages gave it.' },
           { label: 'Bribe a desert guide.', stat: 'intrigue', diff: 8, good: 'He finds the wells and the army arrives fresh.', bad: 'The guide leads you to Jugurtha\'s ambush.' },
         ],
       },
@@ -442,7 +442,7 @@ export const HIST_WARS: HistWarDef[] = [
         world: [{ stability: 3, treasury: 1_000_000 }, { stability: -2 }],
         orders: 'The king offers peace: he will give up his conquests and pay. He keeps his throne. Rome is calling you home.',
         choices: [
-          { label: 'Take the peace and the money.', stat: 'oratory', diff: 9, money: 40_000, good: 'The war is over, for now.', bad: 'The talks drag on, and the king slips back into Asia.' },
+          { label: 'Take the peace and the money.', stat: 'oratory', diff: 9, money: 40_000, good: 'The war is over, for now.', bad: 'He pays a first sum, the talks drag on, and he slips back into Asia.' },
           { label: 'Destroy him once and for all.', stat: 'martial', diff: 14, good: 'Mithridates flees to the Crimea with a handful of horsemen.', bad: 'He retreats into Pontus and the war goes on.' },
         ],
       },
@@ -1064,7 +1064,7 @@ HIST_WARS.push(
         orders: 'Sarmizegetusa stands on its mountain. Decebalus is inside, with his treasure hidden under a river.',
         choices: [
           { label: 'Storm the walls.', stat: 'martial', diff: 11, good: 'The capital falls.', bad: 'The walls hold.' },
-          { label: 'Find the king\'s treasure first.', stat: 'intrigue', diff: 10, money: 30_000, good: 'A captured noble shows you the river where the gold is hidden; without it, the king\'s allies desert.', bad: 'The noble lies.' },
+          { label: 'Find the king\'s treasure first.', stat: 'intrigue', diff: 10, money: 30_000, good: 'A captured noble shows you the river where the gold is hidden; without it, the king\'s allies desert.', bad: 'A captured noble gives up a few chests and lies about the rest.' },
         ],
       },
     ],

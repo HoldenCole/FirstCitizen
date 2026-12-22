@@ -157,7 +157,7 @@ const KIN_DECISIONS: DecisionDef[] = [
       kind: 'person', label: 'Whom will you ask?',
       options: (s) => kinsfolk(s, { minAge: 20, men: true }).filter((p) => !p.exiled).sort((a, b) => b.opinion - a.opinion).slice(0, 20).map((p) => ({
         value: p.id, label: `${shortName(p)} · your ${kinTie(s, p)}`,
-        detail: `opinion ${p.opinion > 0 ? '+' : ''}${p.opinion} · ${pct(callOdds(s, p.id))} he helps · ${p.senator ? `a senator: money or votes` : `money (up to ${fmtMoney(callGift(s, p))})`}`,
+        detail: `opinion ${p.opinion > 0 ? '+' : p.opinion < 0 ? '−' : ''}${Math.abs(p.opinion)} · ${pct(callOdds(s, p.id))} he helps · ${p.senator ? `a senator: money or votes` : `money (up to ${fmtMoney(callGift(s, p))})`}`,
       })),
     },
     odds: callOdds,

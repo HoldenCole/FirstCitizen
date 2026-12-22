@@ -88,7 +88,7 @@ const EV: Record<string, EventDef> = {
     id: 'athens_home', image: '⛵', title: (s, c) => `${s.people[String(c.pid)]?.praenomen ?? 'Your son'} comes home`,
     text: (s, c) => { const p = s.people[String(c.pid)]; return `${p.praenomen} comes home from Athens with a beard, a Greek accent he will lose within a month, and two cases of books. At dinner he quotes Plato at you, and catches himself, and grins. He is a man now, and a better-read one than his father. (His learning +1)`; },
     valid: (s, c) => !!s.people[String(c.pid)]?.alive,
-    options: [{ label: 'Welcome him home.', effect: (s, c) => { addOpinion(s.people[String(c.pid)], 5, 'you welcomed him home from Athens'); return 'His opinion +5'; } }],
+    options: [{ label: 'Welcome him home.', hint: () => 'His opinion +5', effect: (s, c) => { addOpinion(s.people[String(c.pid)], 5, 'you welcomed him home from Athens'); return 'He talks until the lamps are out, and you let him. His opinion +5'; } }],
   },
 };
 Object.assign(EVENTS, EV);

@@ -254,7 +254,7 @@ function faceLine(s: GameState, pr?: Person): string {
   if (h === 'hadrian') return ' Hadrian is a man of many moods, and nobody at the table can tell which one this is.';
   const m = mannerOf(pr);
   if (m === 'cruel') return ` ${n} is watching you over the rim of his cup, and smiling.`;
-  if (m === 'closed') return ` ${poss(n)} face shows nothing at all.`;
+  if (m === 'closed') return ' His face shows nothing at all.';
   return ` ${n} has set down his cup.`;
 }
 

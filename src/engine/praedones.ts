@@ -489,7 +489,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Slip away from their camp in the dark.',
         hint: (s, c) => `Military check ${pct(fleeOdds(s))}: you get away, Dignitas +${PRAEDO.fleeDig}, stress +${PRAEDO.stress}; if not, a beating (health ${PRAEDO.fleeHurt}), stress +${PRAEDO.longStress}, and your house pays the ransom after all (−${den(ask(c))}, all it can raise)`,
         effect: (s, c) => {
-          if (fx.roll(s, fleeOdds(s))) { captured(s, c, 'Gothic raiders', 'got away'); return fx.join('You wait for a night when the guards are drunk on the wine of the towns, and walk out between the ships to the hills. Two days later you reach a Roman post', fx.dignitas(s, PRAEDO.fleeDig), fx.stress(s, PRAEDO.stress)); }
+          if (fx.roll(s, fleeOdds(s))) { captured(s, c, 'Gothic raiders', 'got away'); return fx.join('You wait for a night when the guards are drunk on the wine of the towns, and walk out between the ships and away inland. Two days later you reach a Roman post', fx.dignitas(s, PRAEDO.fleeDig), fx.stress(s, PRAEDO.stress)); }
           captured(s, c, 'Gothic raiders');
           return fx.join('A dog barks, and they bring you back with a broken nose. Your house pays for you in the end', fx.health(s, PRAEDO.fleeHurt), fx.stress(s, PRAEDO.longStress), pay(s, ask(c)));
         } },

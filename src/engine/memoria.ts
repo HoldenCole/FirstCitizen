@@ -340,7 +340,7 @@ const EV: Record<string, EventDef> = {
           const o0 = k.opinion;
           addOpinion(k, REX.kinOpinion, 'A place at a king\'s court');
           log(s, `${k.praenomen} of your house goes to the court of ${rulerMid(s, pidOf(c))}, who grew up in your house.`, 'good');
-          return fx.join(`${k.praenomen} sails east with letters of introduction and a new cloak, and comes back a year later speaking of kings as other young men speak of horses`, `his dignitas ${sg(k.dignitas - d0)}`, k.opinion !== o0 ? `his opinion of you ${sg(k.opinion - o0)} (now ${num(k.opinion)})` : '');
+          return fx.join(`${k.praenomen} sets out with letters of introduction and a new cloak, and comes back a year later speaking of kings as other young men speak of horses`, `his dignitas ${sg(k.dignitas - d0)}`, k.opinion !== o0 ? `his opinion of you ${sg(k.opinion - o0)} (now ${num(k.opinion)})` : '');
         } },
       { label: 'Ask nothing, and keep the friendship clean.',
         hint: (s, c) => (regardHint(s, pidOf(c), REX.clean) ? `${cap(regardHint(s, pidOf(c), REX.clean))}: a king remembers the friend who asked for nothing` : 'A king remembers the friend who asked for nothing'),

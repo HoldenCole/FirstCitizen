@@ -91,7 +91,7 @@ ACTIONS.push(
   {
     id: 'board_watch', name: 'Keep the Night Watch', category: 'office', desc: 'Walk the streets after dark with the watchmen and the lictors\' slaves: fires, thieves and drunk young nobles.',
     visible: (s) => onBoard(s, 'capitales'), blocked: notInRome,
-    gain: () => 'Intrigue check: popularity +2, and sometimes a secret; failure: stress +4',
+    gain: () => 'Intrigue check: popularity +2, and 30% of the time influence +2 as well; failure: stress +4',
     odds: (s) => fx.checkChance(s, 'intrigue', 8),
     run: (s) => (fx.roll(s, fx.checkChance(s, 'intrigue', 8))
       ? fx.join(pick(s, ['You put out a fire in the Subura before it takes the block.', 'You catch a gang of housebreakers with the silver still on them.', 'You find a senator\'s son face down in a gutter, and send him home quietly. His father will remember.']), fx.popularity(s, 2), rand(s) < 0.3 ? fx.influence(s, 2) : '')
