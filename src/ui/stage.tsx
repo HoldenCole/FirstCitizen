@@ -105,7 +105,7 @@ function Tide({ v }: { v: StageView }) {
 }
 
 /** Where a picture may be cut when the window is too low for all of it: 0 keeps its sky, 1 its foreground. */
-const FOCUS: Partial<Record<StageView['look']['set'], number>> = { forum: 0.18, campus: 0.45, curia: 0.6, night: 0.85, hall: 0.75, house: 0.8, road: 0.6, capitol: 0.15, treasury: 0.6, parade: 0.5, gate: 0.5, trophy: 0.5, retreat: 0.8 };
+const FOCUS: Partial<Record<StageView['look']['set'], number>> = { forum: 0.18, campus: 0.45, curia: 0.6, night: 0.85, hall: 0.75, house: 0.8, road: 0.6, capitol: 0.15, treasury: 0.6, parade: 0.5, gate: 0.5, trophy: 0.5, retreat: 0.8, wedding: 0.5 };
 const focusOf = (v: StageView): number => (v.kind === 'battle' ? 0.55 : v.kind === 'triumph' ? 0.12 : v.poll ? (v.poll.phase === 'count' ? 0.55 : v.look.set === 'curia' ? 0.18 : 0.3) : FOCUS[v.look.set] ?? 0.5);
 function Plate({ v }: { v: StageView }) {
   const box = useRef<HTMLDivElement>(null), key = plateKey(v);

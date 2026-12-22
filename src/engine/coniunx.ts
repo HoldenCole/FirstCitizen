@@ -20,7 +20,7 @@ import { PLANS, rivals } from './rivalState';
 import { rel } from './religionState';
 import { ACTIONS, type ActionDef } from './actions';
 import { bondYears } from './bonds';
-import { addOpinion, addRelation, age, gentes, hasHeld, log, player, shortName, stat, STAT_NAMES, yearLabel, ownTriumphs } from './util';
+import { houseHasMasks, addOpinion, addRelation, age, gentes, hasHeld, log, player, shortName, stat, STAT_NAMES, yearLabel, ownTriumphs } from './util';
 import * as fx from './effects';
 
 type Ctx = Record<string, string | number>;
@@ -309,7 +309,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   nuptiae_meae: {
-    id: 'nuptiae_meae', image: '💍', title: (s, c) => (P(s, c) ? `You Marry ${shortName(P(s, c)!)}` : 'Your Wedding'), valid: wed,
+    id: 'nuptiae_meae', image: '💍', stage: (s, c) => ({ them: [String(c.pid)], kind: 'honour', set: 'wedding', rite: isChristian(s) && s.year >= 313 ? 'christian' : player(s).senator || s.flags.equestrian || houseHasMasks(s) ? 'noble' : 'plain', title: 'The wedding', place: s.player.inRome ? 'Rome' : 'Your house' }), title: (s, c) => (P(s, c) ? `You Marry ${shortName(P(s, c)!)}` : 'Your Wedding'), valid: wed,
     text: (s, c) => { const w = P(s, c)!; const xian = isChristian(s) && s.year >= 313; const want = wantOf(s, w) ?? WANTS[nextWant(s, w, 'wife') ?? 'nurse'];
       return `${xian ? 'The priest has said his prayer over the two of you, and her aunts, who do not hold with only a prayer, have done the rest as it was always done.' : 'The omens were taken before it was light, and were good, as they are at weddings.'} She wore the veil the colour of flame. Her mother held on to her, as the custom is, and you pulled her away, as the custom is. The boys shouted "Talassio" all the way home, and sang things about you that were mostly true. They lifted her over your threshold, and you gave her fire and water. "Where you are Gaius," she said, "I am Gaia." She had been practising it.\n\nNow the guests have gone, and the two of you sit by the hearth like people waiting for a ship. You ask her what she hopes for. ${want.asks(s, w)}`; },
     options: [

@@ -60,7 +60,7 @@
   .st-person .portrait, .st-figure { flex: none; margin: 0; } .st-person .portrait.face canvas { width: 40px !important; height: 48px !important; } .st-figure { width: 40px; height: 48px; }
   .st-name { overflow-wrap: normal; font-size: 0.8rem; line-height: 1.18; margin: 0; } .st-name span { font-size: 0.76rem; }
   .st-election .st-us .st-name, .st-election.st-one .st-side { display: none; }
-  .st-honour .st-side { display: none; }
+  .st-honour:not(:has(.st-them .st-person)) .st-side { display: none; }
   .modal .st .opt { padding-top: 6px; padding-bottom: 6px; }
   /* a scene with one answer has it under its title, and its words in two columns */
   .st-one .st-foot { grid-template-columns: minmax(0, 21rem) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 10px 3rem; }
@@ -69,6 +69,6 @@
   .st-one .st-does { grid-column: 1; grid-row: 2; }
 }
 @media (min-width: 1700px) and (min-height: 950px) { .st-foot { grid-template-columns: minmax(0, 25rem) minmax(0, 1fr) minmax(0, 1.2fr); gap: 0 3.4rem; padding: 22px 56px 30px; } .st-text { font-size: 1.16rem; } .modal .st-mid h2 { font-size: 2.05rem; } .st-person { max-width: 11rem; } .st-person .portrait.face canvas { width: 60px !important; height: 72px !important; } .st-figure { width: 60px; height: 72px; } .st-name { font-size: 0.9rem; } }
-@media (max-width: 1099px) and (min-width: 721px) { .st-art { flex: 0 0 auto; height: min(38.75vw, 50vh); max-height: none; } .st-honour .st-band { grid-template-columns: 1fr; } .st-honour .st-side { display: none; } }
-@media (max-width: 720px) { .st-honour .st-side { display: none; } .st-art { height: 33vh; min-height: 200px; } .st-text .st-count { font-size: 0.92rem; } }
+@media (max-width: 1099px) and (min-width: 721px) { .st-art { flex: 0 0 auto; height: min(38.75vw, 50vh); max-height: none; } .st-honour .st-band { grid-template-columns: 1fr; } .st-honour:not(:has(.st-them .st-person)) .st-side { display: none; } }
+@media (max-width: 720px) { .st-honour:not(:has(.st-them .st-person)) .st-side { display: none; } .st-art { height: 33vh; min-height: 200px; } .st-text .st-count { font-size: 0.92rem; } }
 @media (prefers-reduced-motion: reduce) { .st-new { animation: none; } }

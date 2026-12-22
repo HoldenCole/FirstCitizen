@@ -3,7 +3,7 @@
 // line as ui/stageArt.ts. All that matters stands between x 380 and 1220, which is what a phone shows.
 import { cloud, drawn, fill, hatch, house, line, n, poly, rect, series, temple, tree } from './titleScene';
 import * as F from './stageFigures';
-import { Cast, fir, ground, H, hills, sky, tower, W, wall } from './stageKit';
+import { Cast, fir, ground, H, hills, shine, sky, tower, W, wall } from './stageKit';
 import { column, crowdFront, curia, forum, paving, pens } from './stageArt';
 import type { StageView } from '../engine/stage';
 
@@ -189,10 +189,46 @@ function warEnd(v: StageView, c: Cast): string {
 /** smoke over the hills, a long way off */
 const blazeFar = (): string => line('M 1180 318 C 1150 270 1214 244 1184 196 C 1166 160 1220 140 1206 96 M 1194 318 C 1222 274 1176 250 1212 206 C 1238 172 1204 146 1236 108 M 1330 322 C 1306 286 1352 262 1330 224 C 1316 196 1356 180 1346 146 M 1342 322 C 1362 290 1330 268 1358 232', 3, 0.8, 'smoke');
 
+/** The road home on a wedding night: a flute, boys with torches, the bride in the veil the colour of flame between two of them,
+ *  her people behind; and the door, hung with leaves, where he stands with fire and water (Catullus 61; Plutarch, Roman
+ *  Questions 1 and 31). */
+function wedding(v: StageView, c: Cast): string {
+  const r = series(71), noble = v.look.rite !== 'plain';
+  const fl = (x: number, y: number, k: number): string => `${shine(x, y - 12 * k, 15 * k, 34 * k)}${fill(`M ${n(x)} ${n(y)} c ${n(-9 * k)} ${n(-9 * k)} ${n(-3 * k)} ${n(-17 * k)} ${n(k)} ${n(-28 * k)} c ${n(4 * k)} ${n(10 * k)} ${n(10 * k)} ${n(17 * k)} ${n(-k)} ${n(28 * k)} Z`, 'sun')}`;
+  let o = sky(330, [1420, 150, 34], true);
+  for (const [x, y] of [[120, 60], [260, 120], [420, 48], [560, 96], [700, 40], [1080, 60], [1200, 150], [1480, 60], [1540, 140]]) o += line(`M ${x - 5} ${y} h 10 M ${x} ${y - 5} v 10`, 1.2, 0.8);
+  const back = `${o}${paving(352)}`; o = '';
+  // the street: houses shut, a lamp in a window here and there, people at the corners
+  for (let x = -210; x < 940;) { const w = 74 + r() * 56, h = 96 + r() * 84, q = house(x + w * 0.3, 372, w, h, r); o += q.still + q.lamp; x += w * 1.16; }
+  for (let x = 1330; x < 1860;) { const w = 80 + r() * 50, h = 100 + r() * 70, q = house(x + w * 0.3, 372, w, h, r); o += q.still + q.lamp; x += w * 1.16; }
+  // his house: the door between two columns, open, the light behind it, and leaves over all of it
+  o += drawn(rect(940, 122, 392, 344), 'wall', 1.9) + hatch(rect(940, 122, 392, 344), 'h1', 0.5) + drawn(poly([920, 124], [1136, 52], [1352, 124]), noble ? 'marble' : 'roof', 1.9) + drawn(rect(920, 122, 432, 16), 'marble', 1.6);
+  o += drawn(rect(1062, 204, 148, 262), 'marble', 1.8) + fill(rect(1076, 218, 120, 248), 'sun') + hatch(rect(1076, 218, 120, 248), 'h1', 0.35) + drawn(poly([1076, 218], [1052, 232], [1052, 480], [1076, 466]), 'roof', 1.6) + drawn(poly([1196, 218], [1220, 232], [1220, 480], [1196, 466]), 'roof', 1.6);
+  if (noble) o += column(988, 466, 44, 324) + column(1286, 466, 44, 324);
+  o += drawn(rect(1040, 466, 192, 14), 'marble', 1.6) + drawn(rect(1020, 480, 232, 14), 'marble', 1.6);
+  const swag = 'M 946 146 C 990 196 1036 196 1062 160 C 1096 206 1176 206 1210 160 C 1236 196 1284 196 1326 146';
+  o += line(swag, 13) + line(swag, 9, 1, 'leaf'); for (const [x, y] of [[1004, 182], [1062, 160], [1100, 188], [1136, 195], [1172, 188], [1210, 160], [1268, 182]]) o += drawn(`M ${x - 6} ${y} a 6 6 0 1 0 12 0 a 6 6 0 1 0 -12 0 Z`, 'red', 1.1);
+  // those who came out to look, and the guests behind the bride
+  for (let i = -5; i < 26; i++) { const id = (i + 6) % 6; o += c.put(`w${id}`, () => (id > 3 ? F.woman({ cloth: id === 4 ? 'edge' : 'toga2', arm: id === 5 ? 'up' : 'fold' }) : F.citizen({ cloth: ['toga', 'edge', 'toga2', 'hill'][id], arm: id === 0 ? 'up' : id === 2 ? 'out' : 'down' })), 24 + i * 34 + r() * 12, 414 + r() * 10, 0.86); }
+  for (let i = -4; i < 7; i++) o += c.put(`g${(i + 4) % 4}`, () => ((i + 4) % 4 === 1 ? F.woman({ cloth: 'toga2' }) : (i + 4) % 4 === 3 ? F.woman({ cloth: 'edge', arm: 'up' }) : F.citizen({ cloth: i % 4 ? 'edge' : 'toga', arm: i % 4 ? 'carry' : 'up' })), 40 + i * 58, 520 + ((i + 4) % 2) * 14, 1.3);
+  const boy = (x: number, y: number, k: number, i: number): string => c.put(`b${i % 2}`, () => F.warrior({ helm: 'hair', shield: 'none', tunic: i % 2 ? 'toga2' : 'toga', arm: 'none', stride: 0.6 }), x, y, k) + line(`M ${n(x + 12 * k)} ${n(y - 58 * k)} L ${n(x + 22 * k)} ${n(y - 116 * k)}`, 5) + line(`M ${n(x + 12 * k)} ${n(y - 58 * k)} L ${n(x + 22 * k)} ${n(y - 116 * k)}`, 2.8, 1, 'roof') + fl(x + 22 * k, y - 114 * k, 0.95 * k);
+  o += boy(456, 548, 1.18, 0) + c.put('mum', () => F.woman({ cloth: 'edge', head: 'veil', arm: 'out' }), 540, 566, 1.5) + boy(604, 572, 1.2, 1);
+  // the veil falls to her knees over the white gown, and a boy leads her on either side
+  o += c.put('bride', () => F.woman({ cloth: 'marble', head: 'long', arm: 'out' }) + drawn('M -4 -104 C 5 -106 10 -99 9 -92 C 5 -96 1 -94 0 -88 C 0 -80 4 -76 3 -68 C 2 -56 6 -44 5 -30 C -4 -26 -14 -26 -19 -31 C -16 -48 -14 -62 -12 -76 C -12 -90 -12 -101 -4 -104 Z', 'sun', 1.5) + line('M -6 -98 C -10 -82 -11 -58 -14 -36 M -1 -88 C -4 -70 -4 -50 -5 -31', 1, 0.7) + line('M -4 -101 C 2 -103 7 -100 9 -95', 3, 1, 'leaf'), 706, 590, 1.72);
+  o += boy(782, 596, 1.24, 1) + c.put('pipe', () => F.citizen({ arm: 'pipe', cloth: 'toga2' }), 860, 566, 1.46) + boy(916, 556, 1.14, 0);
+  // he stands on the step, with a brand in one hand and a bowl at his feet
+  o += c.put('you', () => F.citizen({ arm: 'out', cloth: 'toga', border: noble }), 1120, 492, 1.66, true) + line('M 1068 374 L 1060 330', 5) + line('M 1068 374 L 1060 330', 2.8, 1, 'roof') + fl(1060, 332, 1.1);
+  o += drawn('M 1032 478 C 1034 500 1070 500 1072 478 Z', 'gold', 1.6) + fill('M 1036 478 H 1068 L 1064 483 H 1040 Z', 'far');
+  if (v.look.mother) o += c.put('mother', () => F.woman({ cloth: 'hill', head: 'veil' }), 1196, 480, 1.5, true);
+  o += c.put('fr', () => F.citizen({ arm: 'up', cloth: 'edge' }), 1290, 566, 1.5, true) + c.put('fr2', () => F.citizen({ arm: 'up', cloth: 'toga' }), 1360, 578, 1.54, true) + c.put('fr3', () => F.woman({ cloth: 'toga2', arm: 'up' }), 1436, 572, 1.5, true) + c.put('fr', () => F.citizen({ arm: 'up', cloth: 'edge' }), 1512, 580, 1.54, true) + c.put('fr2', () => F.citizen({ arm: 'up', cloth: 'toga' }), 1590, 570, 1.5, true);
+  // drawn a little smaller than the other plates, so the gable and the feet are both in the picture
+  return back + F.g(o, 'translate(112 46) scale(0.86)') + crowdFront(c, 664, 1.5, 74, -20, 380, 3) + crowdFront(c, 664, 1.5, 74, 1250, W, 9);
+}
+
 /** The plate for a count or a great day, or nothing if the scene has one of the older plates. */
 export function momentPlate(v: StageView, c: Cast): string | undefined {
   if (v.kind === 'election' && v.poll) return v.poll.phase === 'count' ? count(v, c) : ending(v, c);
   if (v.kind !== 'honour') return undefined;
   const set = v.look.set;
-  return set === 'capitol' ? capitol(v, c) : set === 'treasury' ? treasury(v, c) : set === 'parade' || set === 'gate' ? parade(v, c) : set === 'trophy' || set === 'retreat' ? warEnd(v, c) : set === 'forum' ? tribunal(v, c) : undefined;
+  return set === 'wedding' ? wedding(v, c) : set === 'capitol' ? capitol(v, c) : set === 'treasury' ? treasury(v, c) : set === 'parade' || set === 'gate' ? parade(v, c) : set === 'trophy' || set === 'retreat' ? warEnd(v, c) : set === 'forum' ? tribunal(v, c) : undefined;
 }

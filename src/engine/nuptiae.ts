@@ -373,7 +373,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   nuptiae_deductio: {
-    id: 'nuptiae_deductio', image: '🔥', title: () => 'The Torches',
+    id: 'nuptiae_deductio', image: '🔥', stage: (s, c) => ({ kind: 'honour', set: 'wedding', rite: isChristian(s) && s.year >= 313 ? 'christian' : 'noble', title: 'The road to his door', place: 'Rome', them: [String(c.d), String(c.g)] }), title: () => 'The Torches',
     valid: (s, c) => { const d = D(s, c); const g = G(s, c); return !!d?.alive && !!g?.alive && d.spouseId === g.id; },
     text: (s, c) => {
       const d = D(s, c)!; const g = G(s, c)!;
