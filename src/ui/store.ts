@@ -43,7 +43,7 @@ export interface Prefs {
   /** the colours of the page: pale stone (the default) or a dark room */
   theme: 'light' | 'dark';
   /** how people are shown: living faces, or struck on coins */
-  portraits: 'cast' | 'coin';
+  portraits: 'cast' | 'paint' | 'coin';
   /** the size of the letters, in parts of a hundred */
   textSize: number;
   /** what a choice in an event will do: told in words, or with every figure (odds and money always keep theirs) */

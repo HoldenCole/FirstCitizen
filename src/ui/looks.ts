@@ -81,10 +81,13 @@ export function fashion(s: GameState, p: Person): { hair: string; beard: string;
   const sp = coinSpec(s, p), h = hash(p.id), female = p.gender === 'f';
   const when = !p.alive && p.deathYear != null ? p.deathYear : s.year, a = yearsOld(s, p);
   if (sp.child) return { hair: female ? (h % 2 ? 'knot' : 'loose') : h % 2 ? 'short' : 'curls', beard: 'none', dress: female ? 'stola' : 'tunic' };
+  if (female && (h >>> 5) % 3 === 1 && sp.hair === 'bun') return { hair: (h >>> 9) % 2 ? 'waves' : 'crown', beard: 'none', dress: p.spouseId || a >= 28 ? 'palla' : 'stola' };
   if (female) return { hair: ({ nodus: 'nodus', bun: 'knot', orbis: 'tower', faustina: 'waves', plait: 'crown' } as Record<string, string>)[sp.hair] ?? 'knot', beard: 'none', dress: p.spouseId || a >= 28 ? 'palla' : 'stola' };
   const hair = sp.hair === 'curls' ? (when >= 117 ? 'locks' : 'curls') : sp.hair === 'crop' || sp.hair === 'receding' || sp.hair === 'bald' ? sp.hair : 'fringe';
+  // not every man goes to the fashionable barber
+  const own = hair === 'receding' || hair === 'bald' ? hair : [hair, hair, 'fringe', 'crop', 'swept', hair, 'locks'][(h >>> 5) % 7];
   const beard = sp.stubble ? (h % 3 ? 'stubble' : 'short') : sp.beard ? (a < 24 ? 'stubble' : a >= 50 && h % 5 === 0 ? 'long' : h % 3 === 0 ? 'short' : 'full') : 'none';
-  return { hair, beard, dress: sp.armour ? 'cloak' : 'toga' };
+  return { hair: own, beard, dress: sp.armour ? 'cloak' : 'toga' };
 }
 
 /** the wall behind him when nobody has chosen one */

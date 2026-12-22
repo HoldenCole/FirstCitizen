@@ -43,7 +43,7 @@ function CompareRow({ s }: { s: GameState }) {
   const me = s.people[s.playerId];
   const near = [me.id, me.spouseId, me.fatherId, me.motherId, ...me.childrenIds, ...Object.values(s.families).map((f) => f.headId)];
   const shown = [...new Set(near)].map((id) => (id ? s.people[id] : undefined)).filter((x) => x?.alive).slice(0, 4);
-  return <>{(['cast', 'coin'] as const).map((k) => <div class="portrait-row" key={k}>{shown.map((x) => <Portrait key={x!.id} p={x!} s={s} style={k} />)}</div>)}</>;
+  return <>{(['cast', 'paint', 'coin'] as const).map((k) => <div class="portrait-row" key={k}>{shown.map((x) => <Portrait key={x!.id} p={x!} s={s} style={k} />)}</div>)}</>;
 }
 
 export function SettingsWindow({ onClose }: { onClose: () => void }) {
@@ -85,7 +85,7 @@ export function SettingsWindow({ onClose }: { onClose: () => void }) {
           {castReady && <tr>
             <th>Portraits<div class="small muted">How the people of the game are shown.</div></th>
             <td>
-              <Seg value={p.portraits} opts={[{ v: 'cast', label: 'Living faces', desc: 'As they look, at their age and in the fashion of the year.' }, { v: 'coin', label: 'Coins', desc: 'In profile, struck in bronze, silver or gold.' }]} onPick={(v) => set({ portraits: v })} />
+              <Seg value={p.portraits} opts={[{ v: 'cast', label: 'Engraved', desc: 'As they look, at their age and in the fashion of the year, cut on a plate like the scenes.' }, { v: 'paint', label: 'Painted', desc: 'The same faces, smooth and in full colour.' }, { v: 'coin', label: 'Coins', desc: 'In profile, struck in bronze, silver or gold.' }]} onPick={(v) => set({ portraits: v })} />
               {st.game && <CompareRow s={st.game} />}
             </td>
           </tr>}

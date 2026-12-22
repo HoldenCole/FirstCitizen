@@ -43,12 +43,12 @@ export function Meter({ label, value, max = 100, color, tip, invert, shown }: { 
 }
 
 /** A person's face, mixed from the rendered layers (ui/looks.ts, ui/castArt.ts). Small ones are cut closer to the face. */
-export function Face({ p, s, w, close }: { p: Person; s: GameState; w: number; close?: boolean }) {
+export function Face({ p, s, w, close, style }: { p: Person; s: GameState; w: number; close?: boolean; style?: 'cast' | 'paint' | 'coin' }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const spec = portray(s, p), key = JSON.stringify(spec);
+  const spec = portray(s, p), engraved = (style ?? store.prefs.portraits) !== 'paint', key = JSON.stringify(spec);
   useEffect(() => {
     let on = true;
-    void compose(spec).then((img) => {
+    void compose(spec, engraved).then((img) => {
       const c = ref.current;
       if (!on || !c) return;
       const k = Math.min(3, Math.max(1.5, window.devicePixelRatio || 1)), h = w * 1.2;
@@ -58,7 +58,7 @@ export function Face({ p, s, w, close }: { p: Person; s: GameState; w: number; c
       if (close) x.drawImage(img, 45, 12, 215, 258, 0, 0, c.width, c.height); else x.drawImage(img, 0, 0, W, H, 0, 0, c.width, c.height);
     });
     return () => { on = false; };
-  }, [key, w, close]);
+  }, [key, w, close, engraved]);
   return <canvas ref={ref} style={{ width: `${w}px`, height: `${Math.round(w * 1.2)}px` }} aria-hidden="true" />;
 }
 
@@ -67,14 +67,14 @@ export function Face({ p, s, w, close }: { p: Person; s: GameState; w: number; c
 /** Whether people are shown as painted faces now, or as coins. */
 export const facesShown = (): boolean => castReady && store.prefs.portraits !== 'coin';
 
-export function Portrait({ p, s, big, tiny, style }: { p: Person; s: GameState; big?: boolean; tiny?: boolean; style?: 'cast' | 'coin' }) {
+export function Portrait({ p, s, big, tiny, style }: { p: Person; s: GameState; big?: boolean; tiny?: boolean; style?: 'cast' | 'paint' | 'coin' }) {
   const size = `${big ? 'big' : tiny ? 'tiny' : ''} ${p.gender === 'f' ? 'f' : ''} ${p.alive ? '' : 'dead'}`;
   const open = { title: `${fullName(p)}, ${age(s, p)}: click for details`, onClick: (e: Event) => { e.stopPropagation(); store.showPerson(p.id); },
     // the large one stands alone, with no name beside it that opens the same page
     ...(big ? { role: 'button' as const, tabIndex: 0, onKeyDown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); store.showPerson(p.id); } } } : {}) };
   const sp = coinSpec(s, p);
   if (!castReady || (style ?? store.prefs.portraits) === 'coin') return <div class={`portrait coin clickable ${size}`} {...open} dangerouslySetInnerHTML={{ __html: coinSvg(sp, big ? 132 : 56) }} />;
-  return <div class={`portrait face ${sp.metal} clickable ${size}`} {...open}><Face p={p} s={s} w={big ? 150 : tiny ? 32 : 76} close={!big} /></div>;
+  return <div class={`portrait face ${sp.metal} clickable ${size}`} {...open}><Face p={p} s={s} w={big ? 150 : tiny ? 32 : 76} close={!big} style={style} /></div>;
 }
 
 export function Traits({ p }: { p: Person }) {
