@@ -595,7 +595,7 @@ export const ACTIONS: ActionDef[] = [
     },
   },
   {
-    id: 'lend_senators', name: 'Lend to Senators', category: 'politics', desc: 'Half the Senate lives beyond its means. Lend at easy interest, and a debtor learns to vote as his creditor wishes.',
+    id: 'lend_senators', name: 'Keep a Loan Book', category: 'politics', desc: 'Put money out among many small debtors at once: half the Senate lives beyond its means. Lend at easy interest, and a debtor learns to vote as his creditor wishes.',
     visible: (s) => player(s).senator || (s.flags.loanBook ?? 0) > 0,
     blocked: (s) => notInRome(s),
     arg: {

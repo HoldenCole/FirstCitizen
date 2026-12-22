@@ -297,7 +297,7 @@ export function askable(s: GameState): Person[] {
     .sort((a, b) => b.opinion - a.opinion).slice(0, 4);
 }
 ACTIONS.push({
-  id: 'ask_favour', name: 'Ask a favour', category: 'politics',
+  id: 'ask_favour', name: 'Ask a Favour', category: 'politics',
   desc: 'Ask a man who thinks well of you for a service: a loan without interest, or his endorsement. If he grants it, you owe him (gratia), and one day he will ask something back.',
   visible: (s) => askable(s).length > 0,
   blocked: (s) => (!s.player.inRome ? 'You must be in Rome.' : s.flags.askedAt === s.stats.monthsPlayed ? 'You have asked one favour this month already.' : null),
