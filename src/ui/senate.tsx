@@ -34,28 +34,6 @@ export function Senate({ s }: { s: GameState }) {
   return (
     <div>
       <Section title="The Senate of Rome" latin="Senatus Populusque Romanus" />
-      <div class="card">
-        <div class="spread"><h3>Composition of the House</h3><span class="small muted">{total} senators</span></div>
-        <SenateSeats s={s} />
-        <div class="bloc-heads">
-          {FACTIONS.map((f) => {
-            const l = factionLeader(s, f);
-            return <div key={f} data-tip="To lead a bloc you need rank 3+ (praetorian), standing 60+ with the faction, and a stronger claim (dignitas, rank, standing) than its senior man. A leader's vote swings about 12% of the bloc, adds +3 at elections and 2 influence a month.">
-              {l && <Portrait p={l} s={s} tiny />}
-              <div>{l ? (l.id === s.playerId ? <b class="good">You</b> : <Who s={s} p={l} />) : 'Nobody'}<span class="small muted">{l?.id === s.playerId ? 'lead' : 'leads'} the {factionName(s, f)}</span></div>
-            </div>;
-          })}
-        </div>
-        <div class="small muted" style={{ marginTop: 2 }}>
-          Princeps Senatus: {s.senate.princepsSenatus && s.people[s.senate.princepsSenatus]?.alive ? shortName(s.people[s.senate.princepsSenatus]) : '—'} · Presiding {(s.magistrates.consul ?? []).length === 1 ? 'consul' : 'consuls'}: {(s.magistrates.consul ?? []).map((id) => shortName(s.people[id])).join(', ') || '—'}
-        </div>
-      </div>
-      <div class="remit">
-        <p><i>The House still decides.</i> {remit.still}</p>
-        {remit.gone && <p><i>It does not decide.</i> {remit.gone}</p>}
-      </div>
-      <Magistrates s={s} />
-
       {!pc.senator && !tribune && (
         <div class="card"><p>You are not a senator. Win the <b>quaestorship</b> (age 30) to take a seat in the Senate for life. Until then you may watch the debates from the doors of the Curia, like every ambitious young Roman.</p></div>
       )}
@@ -229,6 +207,29 @@ export function Senate({ s }: { s: GameState }) {
       ) : (
         <div class="card"><p class="muted">No motion is before the House this month.{pc.currentOffice && OFFICES[pc.currentOffice]?.canPropose ? ' As a magistrate you may propose one (Actions: Propose a Law).' : ''}</p></div>
       )}
+
+      {/* who sits there comes after what is to be decided */}
+      <div class="card">
+        <div class="spread"><h3>Composition of the House</h3><span class="small muted">{total} senators</span></div>
+        <SenateSeats s={s} />
+        <div class="bloc-heads">
+          {FACTIONS.map((f) => {
+            const l = factionLeader(s, f);
+            return <div key={f} data-tip="To lead a bloc you need rank 3+ (praetorian), standing 60+ with the faction, and a stronger claim (dignitas, rank, standing) than its senior man. A leader's vote swings about 12% of the bloc, adds +3 at elections and 2 influence a month.">
+              {l && <Portrait p={l} s={s} tiny />}
+              <div>{l ? (l.id === s.playerId ? <b class="good">You</b> : <Who s={s} p={l} />) : 'Nobody'}<span class="small muted">{l?.id === s.playerId ? 'lead' : 'leads'} the {factionName(s, f)}</span></div>
+            </div>;
+          })}
+        </div>
+        <div class="small muted" style={{ marginTop: 2 }}>
+          Princeps Senatus: {s.senate.princepsSenatus && s.people[s.senate.princepsSenatus]?.alive ? shortName(s.people[s.senate.princepsSenatus]) : '—'} · Presiding {(s.magistrates.consul ?? []).length === 1 ? 'consul' : 'consuls'}: {(s.magistrates.consul ?? []).map((id) => shortName(s.people[id])).join(', ') || '—'}
+        </div>
+      </div>
+      <div class="remit">
+        <p><i>The House still decides.</i> {remit.still}</p>
+        {remit.gone && <p><i>It does not decide.</i> {remit.gone}</p>}
+      </div>
+      <Magistrates s={s} />
 
       {favours.length > 0 && (
         <div class="card">

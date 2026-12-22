@@ -1861,3 +1861,9 @@ html:is([data-text="130"], [data-text="150"]) .st-side > * { min-width: 6.2em; }
   .worldmap.full { padding: 8px; }
   .worldmap.full .map-frame > svg, .worldmap.full .map-frame > svg.known { width: auto; height: 100%; min-width: 1000px; max-width: none; }
 }
+/* a large screen is read from further off: letters and measures grow with it, unless the player has chosen a size */
+@media (min-width: 1700px) and (min-height: 950px) { html:not([data-text]), html[data-text="100"] { font-size: 112.5%; } }
+@media (min-width: 2300px) and (min-height: 1250px) { html:not([data-text]), html[data-text="100"] { font-size: 137.5%; } }
+@media (min-width: 1441px) { .page-band { width: calc(100% + 80px); } }
+/* the bar across the top keeps its height wherever he is */
+@media (min-width: 1101px) { .date:has(.place) .next-fest { display: none; } }
