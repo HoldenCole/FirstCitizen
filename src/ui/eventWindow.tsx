@@ -35,8 +35,9 @@ function sceneNow(s: GameState): EventScene | undefined {
   const title = rulerWords(s, ev.title(s, pe.ctx)), [y, m] = sceneDate(s), where = placeOf(s).where;
   return {
     id: pe.eventId, title, view: sceneOf(s, { id: pe.eventId, image: ev.image, title, text: ev.text(s, pe.ctx) }), cast: castOf(s, pe.eventId, pe.ctx), letter: ev.image === '✉',
-    // an hour out of the histories (hg_) is told where it happened, a captive's days where he is held: their own words say it
-    where: /^(hg|pirates)_/.test(pe.eventId) ? '' : where, date: `${MONTHS[m]}, ${yearLabel(y)}`,
+    // an hour out of the histories (hg_) is told where it happened, a captive's days where he is held, an inn or a robber where the
+    // road has got to, and the Senate's gold crown is carried to Constantinople: their own words say it
+    where: /^(hg|pirates|iter)_|^vis_tricennalia$/.test(pe.eventId) ? '' : where, date: `${MONTHS[m]}, ${yearLabel(y)}`,
     // the story's name over the scene's, unless they are the same words or it is a story of one scene
     ...(ev.arc && ev.arc.of > 1 ? { arc: { name: ARCS[ev.arc.id]?.title === title ? '' : ARCS[ev.arc.id]?.title ?? '', stage: ev.arc.stage, of: ev.arc.of } } : {}),
   };

@@ -5,7 +5,8 @@ import type { GameState, Person } from './types';
 import { EVENTS } from './events';
 import { ACTIONS } from './actions';
 import { ARC_DEFS, chose, finish, needs, onward, scenes, whose } from './sui';
-import { addOpinion, age, player } from './util';
+import { addOpinion, age, player, yearsBetween } from './util';
+import { inWords } from './house';
 import { innerOf, keepInMind, mindOf, motherNow, motherWidowed, nameOf, steady } from './intima';
 import { isWard } from './childState';
 import { isFreedman } from './libertusState';
@@ -19,13 +20,17 @@ const mind = (s: GameState, text: string, v: number): string => { const m = M(s)
 const HOME_TOWN = ['miles', 'socius', 'provincial', 'libertus'];
 const VAT = 800;
 
+/** Months since she died, by the calendar; and how long the visit to her grave can be put off before it is no longer this one. */
+const deadFor = (s: GameState, m: Person): number => (m.deathYear === undefined ? 0 : yearsBetween(m.deathYear, s.year) * 12 + s.month - (m.diedMonth ?? 0));
+const TOMB_LATEST = 24;
+
 ARC_DEFS.push({
   key: K, place: 'rome',
   start: (s) => {
     const m = motherNow(s), a = age(s, player(s));
     return m && motherWidowed(s) && a >= 18 && a <= 45 && !isFreedman(s) && !HOME_TOWN.includes(s.sflags.background ?? '') ? { w: m.id, ev: 'mater_basket' } : undefined;
   },
-  holds: (s, a) => !!s.people[a.w] && player(s).motherId === a.w && (a.st === 'mater_end' ? !s.people[a.w].alive : !!s.people[a.w].alive),
+  holds: (s, a) => !!s.people[a.w] && player(s).motherId === a.w && (a.st === 'mater_end' ? !s.people[a.w].alive && deadFor(s, s.people[a.w]) <= TOMB_LATEST : !!s.people[a.w].alive),
   turn: (s, a) => { // however far it had come, it ends at her grave
     if (s.people[a.w]?.alive || a.st === 'mater_end') return;
     a.st = a.did.length ? 'mater_end' : ''; a.at = s.stats.monthsPlayed + 1;
@@ -73,10 +78,11 @@ Object.assign(EVENTS, scenes(K, {
     image: '⚱', title: () => 'The Man at the Edge of the Crowd',
     text: (s) => {
       const known = chose(s, K, 'brother');
-      const say = known ? 'He has carried the bier with you, on the other side, and nobody has asked him by what right.'
+      const m = M(s), n = m ? deadFor(s, m) : 0, late = n > 2;
+      const say = known ? (late ? 'He carried the bier when you were not there to, and nobody asked him by what right.' : 'He has carried the bier with you, on the other side, and nobody has asked him by what right.')
         : chose(s, K, 'lied') ? '"A bargeman told me that she was dead," he says. "I had been thinking of writing. I thought that perhaps she did not want to hear from me, since she never wrote." You look at the ground, and there is nothing written there either.'
           : chose(s, K, 'door', 'paid') ? 'He has put on a clean tunic, and has scrubbed his arms, and they are still blue.' : 'He does not come any nearer. He has the look of a man who has been told not to touch things.';
-      return `On the ninth day after the funeral you go out to the tomb with the salt and the lentils and the wine. ${known ? 'Crescens is with you.' : 'There is a man standing on the other side of the road, on one leg.'} ${say}\n\nAmong your mother's things was a cloth, washed and folded, with a coin in the corner and his name on a scrap of wax. It is what was to have gone in the next basket.`;
+      return `${late ? `You were not free on the ninth day. It is ${inWords(n)} months after the funeral that you go out to the tomb at last,` : 'On the ninth day after the funeral you go out to the tomb'} with the salt and the lentils and the wine. ${known ? 'Crescens is with you.' : 'There is a man standing on the other side of the road, on one leg.'} ${say}\n\nAmong your mother's things was a cloth, washed and folded, with a coin in the corner and his name on a scrap of wax. It is what was to have gone in the next basket.`;
     },
     options: [
       { label: 'Call him over, and pour the wine with him.', hint: () => 'Stress −5, popularity +2; dignitas −1: it is a public road, and your cousins are there', effect: (s) => { finish(s, K, 'kin'); return fx.join('He does it badly. So did your father. You divide the lentils, and he tells you what she used to say about you, all those years, over the basket', fx.stress(s, -5), fx.popularity(s, 2), fx.dignitas(s, -1)); } },

@@ -71,6 +71,7 @@ export function friendDeath(s: GameState, p: Person, cause: string): void {
   const years = b ? Math.floor((s.stats.monthsPlayed - b.since) / 12) : 0;
   const son = p.childrenIds.map((id) => s.people[id]).find((k) => k?.alive && k.gender === 'm' && age(s, k) >= 7);
   const best = saidLines(s, p).filter((x) => x.v > 0).sort((x, y) => y.v - x.v)[0];
+  s.sflags.amicusDead = p.id; // engine/aemulus.ts: the rival who was a friend is not buried twice
   s.pending.push({ eventId: 'amicus_mortuus', ctx: { pid: p.id, to: s.playerId, name: shortName(p), years, cause, boy: (s.player.friends ?? []).includes(p.id) ? 1 : 0, ...(b ? { why: b.why } : {}), ...(son ? { son: son.id } : {}), ...(best ? { kept: best.text } : {}) } });
   s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(p)}, ${years >= 2 && b && !bondYears(s, b).own ? `friend of the house for ${years} years` : years >= 2 ? `friend of ${player(s).praenomen} ${player(s).nomen} for ${years} years` : `sworn friend of ${player(s).praenomen} ${player(s).nomen}`}, died.`);
 }

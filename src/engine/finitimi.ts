@@ -34,6 +34,7 @@ import { reigningPrinceps } from './court';
 import { provState } from './provstate';
 import { provinceNameIn } from '../data/world';
 import { capitalIn } from '../data/mapRegions';
+import { seaBetween } from './vicinus';
 import { chance, clamp, pick, weightedPick } from './rng';
 import { addOpinion, log, sgn } from './util';
 import * as fx from './effects';
@@ -113,6 +114,7 @@ export function finCourts(s: GameState, p: string, k: FinKind): string[] {
   return powersNow(s).filter((d) => bordersIn(d, s.year).includes(p) && friendly(s, d.id) && d.kind !== 'empire').filter((d) => {
     if (k === 'levy') return true;
     if (!rulerNow(s, d.id) || chiefs(d.id)) return false;
+    if (k === 'plot' && (seaBetween(d.id, p) || (s.player.command?.province === p && !s.player.command.legions))) return false; // no eagles to show at a border, or no border
     // Roman lenders lent to kings and cities (Ptolemy XII, Ariobarzanes III, Salamis), and to the chiefs of Britain
     // under a king (Dio 62.2.1)
     return k !== 'lend' || d.kind === 'kingdom' || d.kind === 'city' || d.title === 'king';
@@ -133,6 +135,8 @@ function court(s: GameState, c: Ctx, you: number, att = 0): string {
 }
 const sgnNum = (n: number): string => (n < 0 ? `−${-n}` : `${n}`);
 const courtHint = (you: number, att = 0): string => fx.join(you ? `their regard for you ${sgn(you)}` : '', att ? `their attitude to Rome ${sgn(att)}` : '');
+/** Whose loyalty it is: the proconsul of Asia had soldiers, and no legion. */
+const ranks = (s: GameState): string => (s.player.command?.legions ? 'the legions\'' : 'your soldiers\'');
 /** The legions' loyalty to you (nothing said when it can move no further). */
 function loyalty(s: GameState, d: number): string {
   const cmd = s.player.command;
@@ -140,7 +144,7 @@ function loyalty(s: GameState, d: number): string {
   const before = cmd.loyalty;
   cmd.loyalty = clamp(before + d, 0, 100);
   const real = Math.round(cmd.loyalty - before);
-  return real ? `the legions' loyalty ${sgn(real)}` : '';
+  return real ? `${ranks(s)} loyalty ${sgn(real)}` : '';
 }
 /** The province's unrest, or its regard for your house (nothing said when it can move no further). */
 function province(s: GameState, c: Ctx, k: 'unrest' | 'rep', d: number): string {
@@ -227,14 +231,14 @@ const EV: Record<string, EventDef> = {
     id: 'fin_levy', image: '⚔',
     title: (s, c) => (ruled(s, c) && kingly(s, c) ? `A ${cap1(rank(s, c))}'s Levy` : 'A Levy from Beyond the Border'),
     valid: (s, c) => live(s, c),
-    text: (s, c) => `${openingText(OPENS.levy, s, c)}\n\nAn army of friends is an army all the same: it must be fed, and it does not always love the legions it marches beside.`,
+    text: (s, c) => `${openingText(OPENS.levy, s, c)}\n\nAn army of friends is an army all the same: it must be fed, and it does not always love the soldiers it marches beside.`,
     options: [
       { label: 'Take the whole levy into your camp.',
         blocked: costBlock(LEVY.grain),
-        hint: (s, c) => fx.join(`−${den(LEVY.grain)} for their grain`, courtHint(LEVY.takeYou, LEVY.takeAtt), warIn(s, prov(c)) ? `the war in your province ${sgn(LEVY.takeWar)}` : `the province's unrest ${sgn(LEVY.takeUnrest)}`, `and a ${pct(LEVY.quarrel)} chance their men and your legions quarrel over plunder and precedence (the legions' loyalty ${sgn(LEVY.quarrelLoyalty)})`),
+        hint: (s, c) => fx.join(`−${den(LEVY.grain)} for their grain`, courtHint(LEVY.takeYou, LEVY.takeAtt), warIn(s, prov(c)) ? `the war in your province ${sgn(LEVY.takeWar)}` : `the province's unrest ${sgn(LEVY.takeUnrest)}`, `and a ${pct(LEVY.quarrel)} chance their men and your soldiers quarrel over plunder and precedence (${ranks(s)} loyalty ${sgn(LEVY.quarrelLoyalty)})`),
         effect: (s, c) => {
           const whose = ruled(s, c) && !chiefly(c) ? `The ${rank(s, c)}'s men` : POWER_DEFS[pid(c)]?.kind === 'tribes' ? 'The chiefs\' men' : 'Their men';
-          const head = fx.join(`${whose} march in under their own standards and pitch their tents beside the legions'`, fx.money(s, -LEVY.grain), court(s, c, LEVY.takeYou, LEVY.takeAtt), warIn(s, prov(c)) ? war(s, c, LEVY.takeWar) : province(s, c, 'unrest', LEVY.takeUnrest));
+          const head = fx.join(`${whose} march in under their own standards and pitch their tents beside your own men's`, fx.money(s, -LEVY.grain), court(s, c, LEVY.takeYou, LEVY.takeAtt), warIn(s, prov(c)) ? war(s, c, LEVY.takeWar) : province(s, c, 'unrest', LEVY.takeUnrest));
           const sends = !ruled(s, c) ? 'send their young men' : chiefly(c) ? `sends ${his(s, c)} young men` : `sends ${his(s, c)} levy`;
           log(s, `${cap1(ruler(s, c))} ${sends} to serve under the governor of ${provN(s, c)}.`, 'world');
           if (fx.roll(s, LEVY.quarrel)) return fx.join(head, 'Within a month there is a brawl over a mule and a girl, and two of your men are dead', loyalty(s, LEVY.quarrelLoyalty));
@@ -242,8 +246,8 @@ const EV: Record<string, EventDef> = {
         } },
       { label: 'Take only the horse.',
         blocked: costBlock(LEVY.horse),
-        hint: () => fx.join(`−${den(LEVY.horse)} for fodder and pay`, courtHint(LEVY.horseYou, LEVY.horseAtt), `the legions' loyalty ${sgn(LEVY.horseLoyalty)}: horsemen to scout spare the legionaries the work`),
-        effect: (s, c) => fx.join('The horsemen come in by squadrons and take the scouting off the legions\' hands', fx.money(s, -LEVY.horse), court(s, c, LEVY.horseYou, LEVY.horseAtt), loyalty(s, LEVY.horseLoyalty)) },
+        hint: (s) => fx.join(`−${den(LEVY.horse)} for fodder and pay`, courtHint(LEVY.horseYou, LEVY.horseAtt), `${ranks(s)} loyalty ${sgn(LEVY.horseLoyalty)}: horsemen to scout spare the legionaries the work`),
+        effect: (s, c) => fx.join('The horsemen come in by squadrons and take the scouting off your men\'s hands', fx.money(s, -LEVY.horse), court(s, c, LEVY.horseYou, LEVY.horseAtt), loyalty(s, LEVY.horseLoyalty)) },
       { label: 'Thank them, and send the men home.',
         hint: () => fx.join(`Dignitas ${sgn(LEVY.sendDig)}: Rome's legions need no one's help`, courtHint(LEVY.sendYou)),
         effect: (s, c) => fx.join(`You thank the envoys, praise ${ruled(s, c) && !chiefly(c) ? `${his(s, c)} loyalty` : 'their courage'}, and send them home. Rome, you tell them, will call when it needs its friends`, fx.dignitas(s, LEVY.sendDig), court(s, c, LEVY.sendYou)) },

@@ -59,7 +59,8 @@ const EV: Record<string, EventDef> = {
     valid: (s) => !!trajan(s) && wonIt(s),
     text: (s, c: Ctx) => {
       const b = friend(s);
-      const his = b === 'house' ? '\n\nBicilis is standing in your courtyard. Somebody has already told him. He asks you whether the eyes were shut.'
+      const his = b === 'house' && c.at === 'away' ? '\n\nBicilis is in your house in Rome. Somebody will have told him by now. He will want to know whether the eyes were shut.'
+        : b === 'house' ? '\n\nBicilis is standing in your courtyard. Somebody has already told him. He asks you whether the eyes were shut.'
         : b === 'away' ? '\n\nYou know one man up there by name. Bicilis was the king\'s companion, and nobody in Rome can tell you what has become of the king\'s companions.' : '';
       if (c.at === 'house') return `The letter is wound with laurel. The consul reads it to the House standing: Sarmizegetusa is taken, Decebalus is dead by his own hand, and Dacia is a province of the Roman people. The fathers are on their feet and shouting before he has reached the end. Then they go out to see the rest of it, for the king's head has come with the letter, and it is lying on the Gemonian stairs, where the bodies of traitors are thrown.${his}`;
       if (c.at === 'street') return `You hear the shouting from the next street and run with everyone else. The laurelled letters have come: Sarmizegetusa is taken, Decebalus is dead by his own hand, and Dacia belongs to Rome. They have sent his head. It has been thrown down on the Gemonian stairs, a grey thing with a long beard, and the crowd is six deep, and a man beside you is holding up his little son to see.${his}`;
@@ -75,7 +76,7 @@ const EV: Record<string, EventDef> = {
         hint: () => `Influence ${sgn(ROMAE.goldInfluence)}, Stress ${sgn(ROMAE.goldStress)}`,
         effect: (s) => fx.join(ofStanding(s) ? 'Dacia has more gold than any kingdom Rome ever took. By evening you know which of Caesar\'s procurators will have the mines, and you have dined with his cousin' : 'Dacia has more gold than any kingdom Rome ever took. The contractors are already hiring diggers and clerks behind the Temple of Castor, and you stand near enough to learn their names', fx.influence(s, ROMAE.goldInfluence), fx.stress(s, ROMAE.goldStress)) },
       { label: 'Ask after Bicilis.', labelFn: (s) => (friend(s) === 'house' ? 'Tell him they were shut, and sit with him.' : 'Ask everyone who has come from the Danube about Bicilis.'),
-        hidden: (s) => !friend(s), blocked: (s) => (friend(s) ? null : 'You know nobody in Dacia.'),
+        hidden: (s, c) => !friend(s) || (friend(s) === 'house' && c.at === 'away'), blocked: (s, c) => (!friend(s) ? 'You know nobody in Dacia.' : friend(s) === 'house' && c.at === 'away' ? 'He is in your house in Rome.' : null),
         hint: (s) => `Bicilis' regard for you ${sgn(ROMAE.askRegard)}, Stress ${sgn(ROMAE.askStress)}${friend(s) === 'house' ? '' : `, Caesar's opinion ${sgn(ROMAE.askCaesar)} (it is noticed whom you ask for)`}`,
         effect: (s) => (friend(s) === 'house'
           ? fx.join('He nods. He tells you that the king had a good voice and sang badly, and that he was afraid of nothing but his sister. You have not heard him say so much in a year', regard(s, ROMAE.askRegard), fx.stress(s, ROMAE.askStress))

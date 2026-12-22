@@ -72,7 +72,7 @@ import { dayStands } from '../data/histwars';
 import { exterus, knowExterus, noteExterus } from './exteri';
 import { noteJourney } from './iterVitae';
 import { dateLabel } from './place';
-import { addOpinion, age, log, player, rankOf, shortName, yearLabel } from './util';
+import { addOpinion, age, log, player, rankOf, shortName, yearLabel, yearsBetween } from './util';
 import { greatKinsman, ofStanding, wellBorn } from './station';
 import { chance, clamp } from './rng';
 import * as fx from './effects';
@@ -476,6 +476,14 @@ export const OUT: Record<string, string> = {
   it_severus: 'for the East', it_severus2: 'for Britain, with both his sons', it_aurelianus: 'for the East, against the queen of Palmyra',
 };
 
+/** A man on a post is asked when the road nears his province, which can be a year after Caesar set out: he is not "leaving". */
+function longGone(s: GameState, it: Iter): string | undefined {
+  const gone = tNow(s) - ymIndex(...it.from);
+  if (!onPost(s) || !OUT[it.id] || gone < 3) return undefined;
+  const y = yearsBetween(it.from[0], s.year);
+  return `${leadName(s, it)} left Rome ${y === 0 ? 'this year' : y === 1 ? 'last year' : `${y} years ago`} ${OUT[it.id]}, and a rider has come ahead of him with letters for the men who serve along the road. One of them is for you.`;
+}
+
 function terms(s: GameState, it: Iter): string {
   // the legs of Round 490 tell the situation in CALL and ask here, so that a young man's letter can ask otherwise
   const ask = it.young ? `${leadName(s, it)} asks you to go with him. ` : '';
@@ -615,7 +623,7 @@ const EV: Record<string, EventDef> = {
   comes_invitatio: {
     id: 'comes_invitatio', image: '✉', title: (_s, c) => { const it = iterById(c.it); return it?.lead ? `In ${poss(it.lead.name)} Company` : 'In Caesar\'s Company'; },
     valid: (s, c) => { const it = iterById(c.it); return !!it && invitable(s, it); },
-    text: (s, c) => { const it = iterOf(c); return `${CALL[it.id]?.(s) ?? `${leadName(s, it)} is leaving Rome, and asks you to go with him.`}\n\n${terms(s, it)}`; },
+    text: (s, c) => { const it = iterOf(c); return `${longGone(s, it) ?? CALL[it.id]?.(s) ?? `${leadName(s, it)} is leaving Rome, and asks you to go with him.`}\n\n${terms(s, it)}`; },
     options: [
       { label: 'Go with Caesar.',
         labelFn: (_s, c) => { const it = iterById(c.it); return it?.lead ? `Go with ${it.lead.name}.` : 'Go with Caesar.'; },
@@ -1521,6 +1529,8 @@ function invite(s: GameState): void {
   for (const it of legs) {
     if (OUT[it.id] && s.flags[outKey(it)] === undefined && t >= ymIndex(...it.from)) {
       s.flags[outKey(it)] = s.year;
+      // the vows on the Capitol, or the news of them, have told it already this spring (traianusRomae.ts)
+      if (it.id === 'it_dacicus' && s.flags.hg_tra_departure !== undefined) continue;
       log(s, `${leadName(s, it)} has left Rome ${OUT[it.id]}.`, 'world');
     }
   }

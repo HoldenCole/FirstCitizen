@@ -16,6 +16,7 @@ import { marriageCandidates, proposeMarriage, type Match } from './family';
 import { isChristian } from './religionState';
 import { veiled } from './virgoState';
 import { isWard } from './childState';
+import { onThrone } from './whoNow';
 import { PLANS, rivals } from './rivalState';
 import { rel } from './religionState';
 import { ACTIONS, type ActionDef } from './actions';
@@ -195,8 +196,11 @@ export function nearMonthly(s: GameState): void {
     }
     const w = WANTS[m.want];
     if (!w) { delete m.want; continue; } // a wish from a later version of the game
-    if (m.want === 'home') m.home = s.player.inRome && !s.player.command && !s.player.candidacy && !player(s).currentOffice ? (m.home ?? 0) + 1 : 0;
+    // the year is counted from the evening she asked for it
+    if (m.want === 'home') m.home = m.told && s.player.inRome && !s.player.command && !s.player.candidacy && !player(s).currentOffice ? (m.home ?? 0) + 1 : 0;
     if (w.done?.(s, p)) { if (m.told) { const died = s.log.slice(-12).some((l) => l.year === s.year && l.month === s.month && l.kind === 'family' && / dies | has died|died in/.test(l.text)); const got = meet(s, p); log(s, died ? `${shortName(p)} has what ${he(p)} asked of you, and does not speak of it this month. ${got}.` : `${shortName(p)} has what ${he(p)} asked of you: you ${w.met.replace('{him}', him(p))}. ${got}.`, 'family'); } else settle(s, p, true); continue; }
+    // a wish kept to oneself and grown out of (the puppy, at twenty) is not told any more
+    if (!m.told && !w.fits(s, p)) { delete m.want; delete m.home; m.since = now(s) - REST + TELL; continue; }
     if (m.by !== undefined && now(s) >= m.by) {
       const about = w.about;
       settle(s, p, false);
@@ -214,7 +218,7 @@ export function nearMonthly(s: GameState): void {
 
 // ——— the scenes: a wish told, a quarrel had out ———
 const TELL = 5; // months a wish is kept to oneself before it is told
-const askers = (s: GameState): Person[] => near(s).filter((p) => { const m = mindOf(s, p); return !!m.want && !m.told && now(s) - (m.since ?? 0) >= TELL; });
+const askers = (s: GameState): Person[] => near(s).filter((p) => { const m = mindOf(s, p); return !!m.want && !m.told && now(s) - (m.since ?? 0) >= TELL && !!WANTS[m.want]?.fits(s, p); });
 const quarrellers = (s: GameState): Person[] => near(s).filter((p) => { const m = mindOf(s, p); return !!m.feud && !m.feud.had && now(s) - m.feud.at >= 3; });
 const calmTime = (s: GameState) => s.player.inRome && !player(s).exiled && !s.player.soldier && !isWard(s);
 const canGive = (s: GameState, w: Want): string | null => (!w.give ? 'Only time can give that' : w.give.cost && s.player.money < w.give.cost ? `You need ${den(w.give.cost)}` : w.give.influence && s.player.influence < w.give.influence ? `You need ${w.give.influence} influence` : null);
@@ -290,7 +294,19 @@ const saysToFault = (s: GameState, w: Person): string => {
 };
 // ——— a child of an age to marry ———
 const MATCH_EVERY = 48;
-const best = (s: GameState, k: Person): Match | undefined => marriageCandidates(s, k.id).filter((m) => m.acceptChance >= 0.3 && Math.abs(age(s, m.person) - age(s, k)) <= 15)
+/** The aunts do not send a man who wants sons to a woman older than this. */
+const OLDEST_BRIDE = 30;
+/** What is said of a child still unmarried, by its years: the matter comes up every four, and not in the same words. */
+const UNWED = {
+  son: ['The matchmaking aunts have begun to look at him the way dealers look at a horse.', 'His friends are married, all but two, and their wives have begun to ask him to dinner with their cousins.', 'He has got used to his own rooms, and to being asked about it. He has an answer ready for each aunt.', 'The aunts have stopped sending him to look at girls. They have begun to send you.', 'People no longer ask when. They ask if there is something the matter, and are told that there is not, and nod.'],
+  daughter: ['Her friends are pinning up their hair like married women, one after another, and she has been to more weddings this year than you have.', 'Most of her friends have a child by now. They are all very fond of her, they say, since she is always free to hold it.', 'She has run half of your house for years, and the callers have begun to speak to her as they do to a married woman.', 'She does not go to weddings now if she can help it. She sends something useful.', 'The women have stopped talking about it when she comes in.'],
+  caesarSon: ['There is no house in Rome that has not a girl who might do, and every one of them has been mentioned to you.', 'Four senators have told you this month that a throne needs grandsons. Three of them have daughters.', 'The question is asked in the camps as well, in the form of a song.', 'It has become a matter of state, and he answers it like one, with a delay.', 'The heralds have begun to leave his marriage out of the prayers, so as not to seem to press.'],
+  caesarDaughter: ['Whoever marries her will be thought of whenever you have a cough, and everybody at your table knows it.', 'Men of good family grow thoughtful when they are put next to her at dinner.', 'She has been spoken of for eleven men in five years, and has kept a list.', 'She says that you are afraid of a son-in-law. She says it kindly.', 'Nobody asks any more. They look at you, and then at her, and praise the fish.'],
+} as const;
+const unwed = (s: GameState, k: Person): string => { const l = UNWED[onThrone(s) ? (f(k) ? 'caesarDaughter' : 'caesarSon') : f(k) ? 'daughter' : 'son']; return l[Math.min(l.length - 1, Math.max(0, Math.floor((age(s, k) - (f(k) ? 15 : 20)) / 4)))]; };
+/** The mother's word on the match, by the same count. */
+const HER_WORD = ['I have seen worse. You have seen worse.', 'The mother is dull, but one does not marry the mother.', 'We have said no to better, and I still know their names.', 'I am too old to go on looking at other people\'s curtains.', 'I should take it, if I were asked. I am not asking to be asked.'] as const;
+const best = (s: GameState, k: Person): Match | undefined => marriageCandidates(s, k.id).filter((m) => m.acceptChance >= 0.3 && Math.abs(age(s, m.person) - age(s, k)) <= 15 && (f(k) || age(s, m.person) <= OLDEST_BRIDE))
   .sort((a, b) => b.acceptChance * (1 + stat(b.person, 'learning') / 40) - a.acceptChance * (1 + stat(a.person, 'learning') / 40))[0];
 export const ofAge = (s: GameState, k: Person): boolean => !k.spouseId && !k.betrothedTo && k.vestal === undefined && !k.exiled && k.familyId === s.playerFamilyId && !k.studying && !veiled(s, k)
   && (f(k) ? age(s, k) >= 15 && age(s, k) <= 32 : age(s, k) >= 20 && age(s, k) <= 40);
@@ -364,10 +380,10 @@ const EV: Record<string, EventDef> = {
     ],
   },
   nubilis: {
-    id: 'nubilis', image: '💍', title: (s, c) => (P(s, c) ? `${nameOf(P(s, c)!)} Is of an Age to Marry` : 'Of an Age to Marry'),
+    id: 'nubilis', image: '💍', title: (s, c) => { const k = P(s, c); return !k ? 'Of an Age to Marry' : age(s, k) >= (f(k) ? 23 : 28) ? `${nameOf(k)} Is Still Not Married` : `${nameOf(k)} Is of an Age to Marry`; },
     valid: (s, c) => { const k = P(s, c); return !!k?.alive && ofAge(s, k) && !!matchNow(s, c); },
     text: (s, c) => { const k = P(s, c)!, m = matchNow(s, c)!, w = wifeNow(s); const say = w && mindOf(s, w).had?.includes('match') && f(k);
-      return `${nameOf(k)} is ${age(s, k)}. ${f(k) ? 'Her friends are pinning up their hair like married women, one after another, and she has been to more weddings this year than you have.' : 'The matchmaking aunts have begun to look at him the way dealers look at a horse.'} ${w ? `${nameOf(w)} has been to see the ${gentes(m.familyName)}. "${shortName(m.person)}," she says. "${age(s, m.person)}, sound teeth, and ${stat(m.person, 'learning') >= 10 ? 'reads' : stat(m.person, 'stewardship') >= 10 ? 'can keep accounts' : has(m.person, 'honest') ? 'does not lie' : 'a good laugh'}. I have seen worse. You have seen worse."${say ? ' You promised her a say in this, and she is having it.' : ''}` : `A friend of the ${gentes(m.familyName)} lets fall, in the baths, that ${shortName(m.person)} is ${age(s, m.person)} and not promised to anyone.`}`; },
+      return `${nameOf(k)} is ${age(s, k)}. ${unwed(s, k)} ${w ? `${nameOf(w)} has been to see the ${gentes(m.familyName)}. "${shortName(m.person)}," she says. "${age(s, m.person)}, sound teeth, and ${stat(m.person, 'learning') >= 10 ? 'reads' : stat(m.person, 'stewardship') >= 10 ? 'can keep accounts' : has(m.person, 'honest') ? 'does not lie' : 'a good laugh'}. ${HER_WORD[Math.min(HER_WORD.length - 1, Math.max(0, Math.floor((age(s, k) - (f(k) ? 15 : 20)) / 4)))]}"${say ? ' You promised her a say in this, and she is having it.' : ''}` : `A friend of the ${gentes(m.familyName)} lets fall, in the baths, that ${shortName(m.person)} is ${age(s, m.person)} and not promised to anyone.`}`; },
     options: [
       { label: 'Send to them.', labelFn: (s, c) => { const m = matchNow(s, c); return m ? `Send to the ${gentes(m.familyName)} for ${shortName(m.person)}.` : 'Send to them.'; },
         hint: (s, c) => { const k = P(s, c), m = matchNow(s, c); return m && k ? `${pctOf(m.acceptChance)} they agree: the houses are joined (their house +30)${f(k) ? `; her dowry costs ${den(Math.round(Math.max(1000, s.player.money * 0.05)))}` : `; the dowry brings ${den(m.dowry)}`}. Otherwise their house −3` : 'They have answered already'; },

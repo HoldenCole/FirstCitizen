@@ -11,6 +11,7 @@ import { periodOf, type Period } from '../data/periods';
 import { christianStatus } from './faithState';
 import { hasAtrium } from './house';
 import { ofStanding } from './station';
+import { newlyCrowned } from './timeline';
 import { tellIndex, untold } from './told';
 
 export const DAYS: DayScene[] = [...DAYS_REPUBLIC, ...DAYS_EMPIRE, ...DAYS_MORE];
@@ -40,7 +41,9 @@ const OF_STANDING = new Set(['r_advocate_bench']);
 /** Mornings of a great house, whose matter is its hall, its storeroom or its slaves: not for a man in a rented room. */
 const OF_THE_HALL = new Set(['h_callers_lists', 'h_callers_levy', 'h_callers_slave', 'r_callers_votes', 'e_callers_rounds',
   'h2_callers_refugee', 'e2_callers_dole', 'e2_callers_poet', 't2_callers_tenant', 'c2_callers_widow', 'c2_callers_deacon']);
-const suits = (s: GameState, id: string): boolean => (!OF_STANDING.has(id) || ofStanding(s)) && (!OF_THE_HALL.has(id) || hasAtrium(s));
+/** A journey to wish an emperor joy, and another man in his place: only when the throne has just changed hands. */
+const OF_AN_ACCESSION = new Set(['t2_mentor_envoy']);
+const suits = (s: GameState, id: string): boolean => (!OF_AN_ACCESSION.has(id) || newlyCrowned(s, 3)) && (!OF_STANDING.has(id) || ofStanding(s)) && (!OF_THE_HALL.has(id) || hasAtrium(s));
 /** The days of this place that belong to the year and to the man, and have not been told in this life. */
 function left(s: GameState, p: Place): number[] {
   const y = dayYear(s);

@@ -24,6 +24,7 @@
 // or condemned by a public court (and so stripped of his citizenship), leaves your power and your line under the mark
 // emancipation sets (flags.emancipated_<id>, engine/decisionState.ts), which keeps him out of family.ts#heirCandidates.
 // A wife you put away has her dowry claimed back through engine/dos.ts#oweDowry, less the shares the law let you keep.
+import { onThrone } from './whoNow';
 import { houseOfBirth } from './gensName';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef, type EventOption } from './events';
@@ -190,7 +191,7 @@ const EVENT_OF: Record<Kind, string> = { extortion: 'idom_son_charged', plot: 'i
 
 export function iudiciumDomesticumMonthly(s: GameState): void {
   const pc = player(s);
-  if (s.gameOver || s.pending.length || pc.exiled || !s.player.inRome || age(s, pc) < MIN_AGE) return;
+  if (s.gameOver || s.pending.length || pc.exiled || !s.player.inRome || onThrone(s) || age(s, pc) < MIN_AGE) return; // nobody charges Caesar's wife before Caesar's prefect
   if (s.flags.idomAt !== undefined && s.stats.monthsPlayed - s.flags.idomAt < COOLDOWN) return;
   const k = customStrength(s.year);
   if (!k || !isPaterfamilias(s) || !chance(s, CHANCE * k)) return;

@@ -19,6 +19,7 @@ import { STOOD_THIRD, THIRD_CENTURY } from '../data/imperium';
 import { RISINGS, figure, playerProvinces, risingWho, ruler } from './timeline';
 import { provinceNameIn } from '../data/world';
 import { age } from './util';
+import { caesarInRome } from './presence';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 
@@ -95,6 +96,25 @@ const cwBattleOdds = (s: GameState, t: Tactic): number => clamp(civilBattleOdds(
 
 // ————— a new First Citizen, and a rising in your own province (R526) —————
 
+/** He can be called on: both of them are in Rome, and he is not still on the road home from the war that made him. */
+const nearHim = (s: GameState, c: Record<string, unknown>): boolean => { const p = s.people[String(c.pid)]; return s.player.inRome && c.how !== 'victory' && !!p && caesarInRome(s, p); };
+/** What is said of a new reign, near him and far from him: each in its turn, so that no life hears one twice running. */
+const SUCC_SAID = {
+  court: ['The courtiers are already rearranging themselves around him.', 'The masons have been told to leave room on the bases for another name.', 'By evening the shops by the Forum have his portrait, or somebody\'s.', 'Men who had not been seen for years are out in clean togas, all going the same way.'],
+  news: ['The rider who brought it has gone on to the next town, with the same words.', 'His portrait will be here in a month or two. Until then nobody can say what he looks like.', 'The old portraits are being taken down with great care, by men who have done it before.', 'It is already an old story where it happened, and here it is the only one.'],
+  respect: ['You are among the first at his door.', 'You wait from dawn in a room full of men who have all come early by chance. He has a word for each, and gives you yours.', 'He is still being measured for the clothes. He holds out a hand to you over the tailor\'s head.', 'You are nineteenth on the steward\'s list, and there are four hundred names on it.'],
+  respectFar: ['You take the oath to him in the open, with as many as will come to hear it, and the letter that says so goes the same night.', 'You swear by his name, and the men with you swear after you, not quite together. You send a list of those who were there.', 'You write before you have slept, and put the hour on it. A clerk will read it, and clerks notice hours.', 'You repeat the oath from a copy that still has the last name scratched out. Then you write to tell him that it was done, and on what day.'],
+  serve: ['He thanks you, and a secretary writes your name down.', 'He asks what you can do, and seems to listen to the answer. The secretary asks how you spell it.', '"I shall need men," he says. He says it to all of them, but he has looked at you.', 'You are given a chair to wait in, and then a better chair, and then a quarter of an hour.'],
+  serveFar: ['You write that you are his to use, here or anywhere. An answer comes in the end, in a secretary\'s hand, with a line at the foot in another.', 'You tell him what you know of the place where you are, in one page, and that you would be glad to be asked for more. You are asked for more.', 'You offer him your services by the first rider. A month later his office writes to know what they are.', 'Your letter goes with forty others in one bag. Yours has figures in it, and it is kept.'],
+  letter: ['A polite letter, and no more.', 'You write four lines, and cross out one of them.', 'You send good wishes by a freedman, who is given wine and sent home.', 'Your secretary has the form of it from the last time. You change the name yourself, to be sure.'],
+} as const;
+const pickTurn = (s: GameState, xs: readonly string[]): string => xs[(s.flags.succN ?? 0) % xs.length];
+/** The answer in its turn; the count goes on once for each reign. */
+function inTurn(s: GameState, c: Record<string, unknown>, what: 'respect' | 'serve' | 'letter'): string {
+  const said = pickTurn(s, what === 'letter' ? SUCC_SAID.letter : nearHim(s, c) ? SUCC_SAID[what] : SUCC_SAID[`${what}Far`]);
+  s.flags.succN = (s.flags.succN ?? 0) + 1;
+  return said;
+}
 const SUCC = { respect: 10, serve: 5, serveInf: 3, letter: 2, letterStress: 2 } as const;
 /** What history's man was already when the throne came to him, where the game's list of magistracies does not say it: the
  *  Caesars and colleagues of a reigning emperor, and the two officers the army chose in 363 and 364 (Suetonius, Domitian
@@ -210,7 +230,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
     text: (s) => {
       const rebel = shortName(s.people[s.sflags.cwRebel]);
       // a soldier in the ranks: his legion has chosen for him (Round 503)
-      const tail = legionLine(s) ?? (onThrone(s) ? 'Everybody in the palace is looking at you.' : 'Every man in Rome must choose.');
+      const tail = legionLine(s) ?? (onThrone(s) ? 'Everybody in the palace is looking at you.' : s.player.inRome ? 'Every man in Rome must choose.' : 'You are a long way off, and every man who writes to you wants to know which of them you are for.');
       if (!imperialNames(s)) return `${rebel} has crossed into Italy at the head of his legions, declaring he comes to "free the Republic from a faction". The consuls are levying troops in panic; half the Senate is packing for Greece.${owesEither(s)}\n\n${tail}`;
       // a war for the throne, empty or held, in the words of its years: no purple and no Praetorians before 27 BC, and no
       // Praetorians after Constantine disbanded them (AD 312)
@@ -402,12 +422,12 @@ const ERA_EVENTS: Record<string, EventDef> = {
                 ? `Antony is dead, Cleopatra is dead, and the war is over. ${nm}, ${rec}, left Rome one of three masters of the world and is coming home the only one. The doors of Janus are to be shut, which no man living has seen, and the armies on both sides want only land and their discharge. The Senate meets to think of honours, and finds he has most of them already.`
               : `The throne has stood empty, and the Senate and the armies settle at last on ${nm}, ${rec}.`;
       const op = p.opinion >= 30 ? 'He knows your name, and thinks well of you.' : p.opinion <= -30 ? 'He knows your name, and does not like it.' : 'He hardly knows your name yet.';
-      return `${first}\n\nHe is ${age(s, p)}. ${op} The courtiers are already rearranging themselves around him.`;
+      return `${first}\n\nHe is ${age(s, p)}. ${op} ${nearHim(s, c) ? pickTurn(s, SUCC_SAID.court) : pickTurn(s, SUCC_SAID.news)}`;
     },
     options: [
-      { label: 'Pay your respects at once.', hint: () => `His opinion of you +${SUCC.respect}`, effect: (s, c) => { const p = s.people[String(c.pid)]; addOpinion(p, SUCC.respect, 'You paid your respects when he came to the throne'); return `You are among the first at his door. ${poss(shortName(p))} opinion of you +${SUCC.respect}`; } },
-      { label: 'Offer him your services.', hint: () => `His opinion of you +${SUCC.serve}; influence +${SUCC.serveInf}`, effect: (s, c) => { const p = s.people[String(c.pid)]; addOpinion(p, SUCC.serve, 'You offered him your services'); return fx.join(`He thanks you, and a secretary writes your name down. ${poss(shortName(p))} opinion of you +${SUCC.serve}`, fx.influence(s, SUCC.serveInf)); } },
-      { label: 'Keep your distance, and send a letter.', hint: () => `His opinion of you +${SUCC.letter}; stress −${SUCC.letterStress}`, effect: (s, c) => { const p = s.people[String(c.pid)]; addOpinion(p, SUCC.letter); return fx.join(`A polite letter, and no more. ${poss(shortName(p))} opinion of you +${SUCC.letter}`, fx.stress(s, -SUCC.letterStress)); } },
+      { label: 'Pay your respects at once.', labelFn: (s, c) => (nearHim(s, c) ? 'Pay your respects at once.' : 'Swear to him the same day, and write to say so.'), hint: () => `His opinion of you +${SUCC.respect}`, effect: (s, c) => { const p = s.people[String(c.pid)]; addOpinion(p, SUCC.respect, 'You paid your respects when he came to the throne'); return fx.join(inTurn(s, c, 'respect'), `${poss(shortName(p))} opinion of you +${SUCC.respect}`); } },
+      { label: 'Offer him your services.', hint: () => `His opinion of you +${SUCC.serve}; influence +${SUCC.serveInf}`, effect: (s, c) => { const p = s.people[String(c.pid)]; addOpinion(p, SUCC.serve, 'You offered him your services'); return fx.join(inTurn(s, c, 'serve'), `${poss(shortName(p))} opinion of you +${SUCC.serve}`, fx.influence(s, SUCC.serveInf)); } },
+      { label: 'Keep your distance, and send a letter.', labelFn: (s, c) => (nearHim(s, c) ? 'Keep your distance, and send a letter.' : 'Send the letter that everybody sends.'), hint: () => `His opinion of you +${SUCC.letter}; stress −${SUCC.letterStress}`, effect: (s, c) => { const p = s.people[String(c.pid)]; addOpinion(p, SUCC.letter); return fx.join(inTurn(s, c, 'letter'), `${poss(shortName(p))} opinion of you +${SUCC.letter}`, fx.stress(s, -SUCC.letterStress)); } },
     ],
   },
   // A rising in the player's own province (R526): a civil war's rebel who governs it or raised his standard there (Galba in

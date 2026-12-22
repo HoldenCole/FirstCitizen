@@ -328,7 +328,7 @@ export function captivitasMonthly(s: GameState): void {
 export function comeHome(s: GameState, how: CaptEnd): string {
   const c = captorOf(s.sflags.capt);
   const pc = player(s);
-  const served = !!s.flags.captServed;
+  const served = !!s.flags.captServed, ranks = s.sflags.captSeat === 'ranks';
   const held = heldFor(s);
   const where = s.sflags.captAt ?? c.camp;
   const cannae = !!s.flags.captCannae;
@@ -336,6 +336,7 @@ export function comeHome(s: GameState, how: CaptEnd): string {
   s.player.inRome = true;
   if (cannae) s.flags.cannHome = 2; // home from Hannibal's camp in the war's years, the decree finds him (engine/cannenses.ts, R489)
   const parts: string[] = [`By the law of return your rights as a citizen come back to you, as if you had never been taken`];
+  if (ranks) parts.push('Your legion struck you off its roll when you were taken, and has filled the place, and nobody asks you to come back to it');
   if (how === 'escape') parts.push(fx.dignitas(s, CAPT.escapeDig), fx.popularity(s, CAPT.escapePop));
   if (how === 'ransom') parts.push(fx.dignitas(s, CAPT.ransomDig));
   if (how === 'peace') parts.push(fx.popularity(s, CAPT.peacePop));

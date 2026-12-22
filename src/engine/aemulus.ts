@@ -1,6 +1,7 @@
 // The rival of your own stature. Great Romans rose in pairs, each measured against the other: Marius and Sulla,
 // Pompey and Crassus, Caesar and Cato, Octavian and Antony. Once Rome begins to speak of you, it speaks of one other
 // man in the same breath, and he keeps pace with you. You can outdo him, befriend him, or try to pull him down.
+import { imperialNames } from './factionNames';
 import { onThrone } from './whoNow'; // nobody is spoken of in one breath with Caesar
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
@@ -36,6 +37,7 @@ export function aemulusMonthly(s: GameState): void {
     const dead = s.people[s.sflags.aemulus];
     delete s.sflags.aemulus;
     s.flags.aemulusGone = s.year;
+    if (dead && !dead.alive && s.sflags.amicusDead === dead.id) return; // he was your sworn friend too, and has been buried as one (coniunx.ts amicus_mortuus)
     if (dead && !dead.alive && !pc.exiled && s.player.inRome) { s.pending.push({ eventId: 'aemulus_dies', ctx: { pid: dead.id } }); return; }
     if (dead && !dead.alive) { log(s, `Word reaches you abroad: ${shortName(dead)} is dead, and buried before you could have come. Rome will speak of you alone now.`, 'politics'); return; }
     if (dead && reigns(s, dead)) { log(s, `${shortName(dead)} is emperor. For years Rome spoke of the two of you in one breath; nobody will do it again, and you are careful to have forgotten it first.`, 'politics'); return; }
@@ -60,7 +62,7 @@ export function aemulusMonthly(s: GameState): void {
   if (r.opinion >= -10 && !s.flags.aemulusSworn) kinds.push('aemulus_offer');
   const kind = pick(s, kinds);
   if (kind === 'aemulus_glory') r.dignitas += 10;
-  s.pending.push({ eventId: kind, ctx: { pid: r.id, deed: pick(s, r.senator ? ['has been voted a triumph for his war in Spain', 'has won the case of the year in the Basilica, and the crowd carried him home', 'has given games with three hundred pairs of gladiators', 'has dedicated a temple from his spoils, with his name across the front'] : ['has won the case of the year in the Basilica, and the crowd carried him home', 'has been decorated with the civic crown for saving a citizen in battle', 'has given funeral games for his father that Rome still talks about']) } });
+  s.pending.push({ eventId: kind, ctx: { pid: r.id, deed: pick(s, r.senator && imperialNames(s) ? ['has read a panegyric in the Senate that people are asking to have copied', 'has won the case of the year in the Basilica, and the crowd carried him home', 'has been asked for by name by a whole province, to plead its case against the last governor', 'has given his native town a library and a bath, and the town has given him a statue on a horse'] : r.senator ? ['has been voted a triumph for his war in Spain', 'has won the case of the year in the Basilica, and the crowd carried him home', 'has given games with three hundred pairs of gladiators', 'has dedicated a temple from his spoils, with his name across the front'] : ['has won the case of the year in the Basilica, and the crowd carried him home', 'has been decorated with the civic crown for saving a citizen in battle', 'has given funeral games for his father that Rome still talks about']) } });
 }
 
 const him = (s: GameState, c: Record<string, unknown>) => s.people[String(c.pid)];

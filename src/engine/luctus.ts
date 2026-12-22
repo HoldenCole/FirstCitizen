@@ -68,6 +68,9 @@ export type Kin = 'wife' | 'son' | 'daughter' | 'father' | 'mother' | 'brother' 
 const RANK: Record<Kin, number> = { wife: 0, son: 0, daughter: 0, father: 1, mother: 1, brother: 2, sister: 2 };
 
 const now = (s: GameState) => s.stats.monthsPlayed;
+/** He can still be mourning: not a man with a new wife in the dead one's place, nor one who sits in office or is asking for
+ *  votes, whom the city has seen every day in white. */
+const inBlack = (s: GameState, kin: Kin | undefined): boolean => { const pc = player(s); return !!kin && !pc.currentOffice && !s.player.candidacy && !(kin === 'wife' && !!pc.spouseId && !!s.people[pc.spouseId]?.alive); };
 const P = (s: GameState, id: unknown): Person | undefined => (id ? s.people[String(id)] : undefined);
 const her = (p: Person | undefined) => (p?.gender === 'f' ? 'her' : 'him');
 const ageAtDeath = (s: GameState, p: Person) => yearsBetween(p.birthYear, p.deathYear ?? s.year);
@@ -176,7 +179,7 @@ export function luctusMonthly(s: GameState): void {
   if (!pid) return;
   const p = P(s, pid);
   const kin = p && !p.alive ? closeKin(s, p) : undefined;
-  if (!p || !kin) { untrack(s, 'luctusPid', 'luctusDied'); return; }
+  if (!p || !kin || !inBlack(s, kin)) { untrack(s, 'luctusPid', 'luctusDied'); return; }
   const since = now(s) - (s.flags.luctusDied ?? 0);
   if (since < WINDOW_FROM || !s.player.inRome || s.player.soldier) return;
   if (s.flags.luctusAt !== undefined && now(s) - s.flags.luctusAt < GAP) return;
@@ -203,14 +206,14 @@ const kinOf = (c: Ctx) => String(c.rel) as Kin;
 const EV: Record<string, EventDef> = {
   luctus_annus: {
     id: 'luctus_annus', image: '🕯', title: () => 'The Year of Mourning',
-    valid: (s, c) => { const p = P(s, c.pid); return !!p && !p.alive && !!closeKin(s, p); },
+    valid: (s, c) => { const p = P(s, c.pid); return !!p && !p.alive && inBlack(s, closeKin(s, p)); },
     text: (s, c) => {
       const p = P(s, c.pid)!;
       const n = Number(c.months);
       const cicero = s.year >= TULLIA
         ? 'Everyone knows how Cicero bore the death of Tullia: he fled to his villa at Astura and hid in the woods, read everything ever written on grief and wrote a Consolation to himself, and wanted to build her a shrine, until Servius Sulpicius wrote from Athens to remind him who he was.'
         : 'The philosophers have written whole books on how a man should bear such a loss; your friends have read them, and quote them to you.';
-      return `${n} months since ${KIN_NAME[kinOf(c)]} ${shortName(p)} died, and you still wear the dark toga. You have let your beard grow, kept away from dinners and the baths, and the house has been quiet. ${lawText(s, p, kinOf(c))}\n\nYour friends write. Some say grief is a debt the living owe; others that it is a weakness a man indulges. ${cicero}`;
+      return `${n} months since ${KIN_NAME[kinOf(c)]} ${shortName(p)} died, and you still wear the dark toga. You have let your beard grow, and gone to no dinner that you could decently refuse, and the house has been quiet. ${lawText(s, p, kinOf(c))}\n\nYour friends write. Some say grief is a debt the living owe; others that it is a weakness a man indulges. ${cicero}`;
     },
     options: [
       { label: 'Go back to the Forum, as your friends urge.',

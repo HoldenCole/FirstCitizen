@@ -12,6 +12,7 @@ import { addOpinion, addRelation, age, fmtMoney, gentes, log, player, rankOf, sh
 import { kinTie } from './family';
 import { isInLaw, kinName, kinsfolk } from './kinState';
 import { remember } from './rivalState';
+import { inTheField } from './provstate';
 import { isWard } from './childState';
 import * as fx from './effects';
 
@@ -24,7 +25,9 @@ const grown = (s: GameState) => !isWard(s) && age(s, player(s)) >= 18 && !player
 
 const loanSize = (s: GameState) => Math.round(clamp(s.player.money * 0.08, 500, 20_000) / 100) * 100;
 const askers = (s: GameState) => kinsfolk(s, { minAge: 20, maxAge: 70, men: true }).filter((p) => p.opinion > -50 && !p.exiled && !s.flags[`kinloan_${p.id}`]);
-const climbers = (s: GameState) => kinsfolk(s, { minAge: 18, maxAge: 40, men: true }).filter((p) => !p.currentOffice && !p.exiled && p.id !== s.player.heirId && !s.flags[`told_kinPost_${p.id}`]); // each asks once: told_ goes with the man asked (successionKeys.ts)
+/** He has a place already: on your own staff, or on another governor's. */
+const placed = (s: GameState, p: Person): boolean => inTheField(s, p.id);
+const climbers = (s: GameState) => kinsfolk(s, { minAge: 18, maxAge: 40, men: true }).filter((p) => !p.currentOffice && !p.exiled && !p.senator && !p.offices.length && !placed(s, p) && p.id !== s.player.heirId && !s.flags[`told_kinPost_${p.id}`]); // each asks once: told_ goes with the man asked (successionKeys.ts)
 const sons = (s: GameState) => player(s).childrenIds.map((id) => s.people[id]).filter((p): p is Person => !!p?.alive && p.gender === 'm' && age(s, p) >= 18 && age(s, p) <= 35 && !p.exiled);
 const inLaws = (s: GameState) => kinsfolk(s, { minAge: 25, men: true, outside: true }).filter((p) => isInLaw(s, p) && !p.exiled);
 const kinSenators = (s: GameState) => kinsfolk(s, { minAge: 25, men: true }).filter((p) => p.senator && !p.exiled);

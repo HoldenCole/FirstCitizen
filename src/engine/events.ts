@@ -154,6 +154,18 @@ const LOST_OPEN: Opening[] = [
   { ok: (s, c) => defeatOf(s, c) === 'rout', text: (_s, c) => `You placed ${c.place} of ${c.of}. You walk home by the back streets with your secretary and the boy who carries the tablets, and none of the three of you can think of anything to say.` },
   { ok: (s, c) => defeatOf(s, c) === 'rout', text: (_s, c) => `The men who came down with you this morning have remembered their shops. You placed ${c.place} of ${c.of}. A boy asks whether you have finished with the bench.` },
 ];
+/** The emperors named another man: one wording for each time, in turn. */
+const NOT_NAMED: ((place: string) => string)[] = [
+  (p) => `The letter from the court is read out in the Curia, with the names of next year's consuls, and yours is not in it. It stood ${p} that were put before the emperors. No one tells you who spoke against you, or whether anyone spoke at all.`,
+  (p) => `This year the letter has two names in it, and you had only wanted to be one of them. Yours had stood ${p} on the list that went to the palace. The Senate cheers both men by name, eleven times each, and you cheer with it.`,
+  (p) => `A friend at court has written ahead, so that you should not hear it standing up. Another man is to be consul. You were ${p} on the list, he says, and it was looked at, and somebody said that there was no hurry.`,
+  (p) => `The names come from the palace with the month's oil and the lamp wicks. You know before the reader has opened his mouth, because he does not look for you. You stood ${p}. Afterwards several people tell you how well you are looking.`,
+  (p) => `They have named a man who did not ask for it. You did, and stood ${p}. In the porch of the Curia he takes your arm, and says that he hardly knows what one does all day.`,
+];
+const OMEN_LIVER = ['The liver is clean on both sides, and he shows it to you as a fishmonger would', 'He finds a small mark near the edge, and thinks about it, and says that it refers to somebody else', 'The bull goes quietly, which is half of it. He tells you to begin nothing before the Kalends', 'He is a long time over it, with his sleeves rolled up. "It has been dealt with," he says at last', 'It takes two sheep. The first was not satisfactory, and he would rather not say why'];
+const OMEN_YES = ['The people agree: the gods mark you for greatness.', 'By evening there are three versions of it in the street, and in all of them you come out well.', 'An old man says that he saw the same thing in his father\'s time, before a great year. You could embrace him.', 'You say it with such a straight face that you half believe it. They believe the whole of it.'];
+const OMEN_NO = ['People snigger.', 'Somebody at the back makes the noise of thunder with his lips.', '"Jupiter might have sent a letter," says a man with a basket, and he gets the laugh that you had wanted for the god.', 'They hear you out politely, and look at the sky, and then at you.'];
+const OMEN_IDLE = ['Nothing happens. The neighbours find something else to talk about.', 'Nothing comes of it. In a week you have forgotten what it was, and so has everyone else.', 'You step round it, and the day goes on, and is a day like another.', 'You say that it is weather. It is weather the next day as well.'];
 const lostSeed = (s: GameState, c: Ctx) => `${c.office}|${s.year}|${c.place}|${s.stats.electionsLost}`;
 const lostOpening = (s: GameState, c: Ctx) => steadyOpening(LOST_OPEN, s, c, 'lost', lostSeed(s, c));
 /** Record the defeat's opening as shown, so the next defeat opens differently. Every election_lost effect calls it first. */
@@ -511,7 +523,7 @@ export const EVENTS: Record<string, EventDef> = {
   },
   election_lost: {
     id: 'election_lost', image: '🗳', title: (s, c) => (emperorNames(s, String(c.office)) ? 'Another Man Is Named' : defeatOf(s, c) === 'near' ? 'Lost by a Few Votes' : 'Defeated at the Polls'),
-    text: (s, c) => emperorNames(s, String(c.office)) ? `The letter from the court is read out in the Curia, with the names of next year's consuls, and yours is not in it. It stood ${nth(Number(c.place))} of the ${c.of} that were put before the emperors. No one tells you who spoke against you, or whether anyone spoke at all.` : LOST_OPEN[lostOpening(s, c)].text(s, c),
+    text: (s, c) => emperorNames(s, String(c.office)) ? NOT_NAMED[Math.max(0, repulsae(s, c) - 1) % NOT_NAMED.length](`${nth(Number(c.place))} of the ${c.of}`) : LOST_OPEN[lostOpening(s, c)].text(s, c),
     options: [
       { label: 'Accept it with dignity.', hint: () => 'Dignitas +1; stress +5', effect: (s, c) => { markLost(s, c); return fx.join(fx.dignitas(s, 1), fx.stress(s, 5)); } },
       { label: 'Blame bribery by your rivals, loudly.', hint: () => 'Popularity +2; optimates −3; stress +2', effect: (s, c) => { markLost(s, c); return fx.join(fx.popularity(s, 2), fx.standing(s, 'optimates', -3), fx.stress(s, 2)); } },
@@ -798,9 +810,9 @@ export const EVENTS: Record<string, EventDef> = {
     // where you are decides what can be seen: no Capitol steps in exile, no ancestors' masks in a tent
     text: (s, c) => `${openingText(OMEN_OPEN, s, c)} What does it mean?`,
     options: [
-      { label: 'Consult the haruspices and sacrifice.', hint: (s) => `−400 denarii; stress ${player(s).traits.includes('pious') ? '−10' : '−4 (−10 for a pious man)'}; popularity +1`, blocked: (s) => (isChristian(s) ? 'A Christian does not sacrifice.' : null), effect: (s) => fx.join(fx.money(s, -400), player(s).traits.includes('pious') ? fx.stress(s, -10) : fx.stress(s, -4), fx.popularity(s, 1)) },
-      { label: 'Declare it a sign of Jupiter’s favour!', blocked: (s) => (isChristian(s) ? 'A Christian does not speak for Jupiter.' : null), hint: (s) => `${odds(s, 'oratory', 8)}: popularity +5, dignitas +2; otherwise people snigger (popularity −2)`, effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 8)) ? `The people agree: the gods mark you for greatness. ${fx.join(fx.popularity(s, 5), fx.dignitas(s, 2))}` : `People snigger. ${fx.popularity(s, -2)}` },
-      { label: 'It is weather. Ignore it.', hint: (s) => (player(s).traits.includes('pious') ? 'You are pious: stress +10' : 'Nothing happens (only a pious man would fret: stress +10)'), effect: (s) => (player(s).traits.includes('pious') ? fx.stress(s, 10) : 'Nothing happens. The neighbours find something else to talk about.') },
+      { label: 'Consult the haruspices and sacrifice.', hint: (s) => `−400 denarii; stress ${player(s).traits.includes('pious') ? '−10' : '−4 (−10 for a pious man)'}; popularity +1`, blocked: (s) => (isChristian(s) ? 'A Christian does not sacrifice.' : null), effect: (s) => fx.join(vary(s, OMEN_LIVER, 1), fx.money(s, -400), player(s).traits.includes('pious') ? fx.stress(s, -10) : fx.stress(s, -4), fx.popularity(s, 1)) },
+      { label: 'Declare it a sign of Jupiter’s favour!', blocked: (s) => (isChristian(s) ? 'A Christian does not speak for Jupiter.' : null), hint: (s) => `${odds(s, 'oratory', 8)}: popularity +5, dignitas +2; otherwise people snigger (popularity −2)`, effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 8)) ? `${vary(s, OMEN_YES, 2)} ${fx.join(fx.popularity(s, 5), fx.dignitas(s, 2))}` : `${vary(s, OMEN_NO, 3)} ${fx.popularity(s, -2)}` },
+      { label: 'It is weather. Ignore it.', hint: (s) => (player(s).traits.includes('pious') ? 'You are pious: stress +10' : 'Nothing happens (only a pious man would fret: stress +10)'), effect: (s) => (player(s).traits.includes('pious') ? fx.stress(s, 10) : vary(s, OMEN_IDLE, 4)) },
     ],
   },
   street_gang: {
@@ -929,7 +941,9 @@ export const EVENTS: Record<string, EventDef> = {
     id: 'mother_marriage', image: '👪', title: () => 'Your Mother Speaks',
     valid: (s) => !player(s).spouseId && !!(player(s).motherId && s.people[player(s).motherId!]?.alive),
     weight: (s) => { const pc = player(s); const m = pc.motherId ? s.people[pc.motherId] : undefined; return m?.alive && !pc.spouseId && !pc.childrenIds.length && age(s, pc) >= 22 && age(s, pc) < 36 && (s.flags[`motherNag_${s.playerId}`] ?? 0) < 3 ? 3 : 0; }, cooldown: 18,
-    text: (s) => `"You are past twenty and still unmarried. ${sonsOfFather(s)} Who will ${houseHasMasks(s) ? 'carry the masks of this house' : 'keep the name of this house'} when you are gone? Find a wife — a good family, a good dowry. I can give you three names before you have your sandals on."`,
+    text: (s) => (s.flags[`motherNag_${s.playerId}`] ?? 0) === 1 ? `Your mother has brought her sewing into your study, which she never does. "I met a woman at the baths," she says, "with a daughter. I say nothing. I only say that I met her." She sews. "I shall not be here for ever, you know, to ${houseHasMasks(s) ? 'dust the masks' : 'count the spoons'}."`
+      : (s.flags[`motherNag_${s.playerId}`] ?? 0) >= 2 ? '"I have stopped asking," says your mother. "I told your aunt so. I said, he knows his own mind, and I have stopped asking." She waits. "Your aunt says that there is a very good girl in her street."'
+      : `"You are past twenty and still unmarried. ${sonsOfFather(s)} Who will ${houseHasMasks(s) ? 'carry the masks of this house' : 'keep the name of this house'} when you are gone? Find a wife — a good family, a good dowry. I can give you three names before you have your sandals on."`,
     options: [
       { label: '"Yes, mother."', hint: () => 'Stress +3', effect: (s) => { s.flags[`motherNag_${s.playerId}`] = (s.flags[`motherNag_${s.playerId}`] ?? 0) + 1; return fx.stress(s, 3); } },
       { label: '"I am married to the Republic."', labelFn: (s) => (!imperialNames(s) ? '"I am married to the Republic."' : '"I am married to my work."'), hint: () => 'Stress +6', effect: (s) => { s.flags[`motherNag_${s.playerId}`] = (s.flags[`motherNag_${s.playerId}`] ?? 0) + 1; return fx.stress(s, 6); } },

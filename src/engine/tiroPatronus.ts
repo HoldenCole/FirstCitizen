@@ -342,11 +342,11 @@ export const TASKS: Task[] = [
   { id: 'tiro_t_notes', ok: always, ctx: none },
   { id: 'tiro_t_letter', ok: always, ctx: none },
   { id: 'tiro_t_names', ok: always, ctx: none },
-  { id: 'tiro_t_dinner', ok: always, ctx: none },
+  { id: 'tiro_t_dinner', ok: (s, p) => !unwell(s, p), ctx: none },
   { id: 'tiro_t_law', ok: always, ctx: none },
   { id: 'tiro_t_accounts', ok: always, ctx: none },
   { id: 'tiro_t_quarrel', ok: (s) => republic(s), ctx: none },
-  { id: 'tiro_t_reading', ok: (s) => !republic(s), ctx: none },
+  { id: 'tiro_t_reading', ok: (s, p) => !republic(s) && !unwell(s, p), ctx: none }, // a dying man gives no readings
   { id: 'tiro_t_son', ok: (s, p) => !!sonOf(s, p), ctx: (s, p) => ({ son: sonOf(s, p)!.id }) },
   { id: 'tiro_t_canvass', ok: (s, p) => !!hisCandidate(s, p), ctx: (s, p) => { const h = hisCandidate(s, p)!; return { cand: h.q.id, office: h.office }; } },
   { id: 'tiro_t_office', ok: (_s, p) => !!p.currentOffice && !!OFFICE_WORK[p.currentOffice], ctx: (_s, p) => ({ office: p.currentOffice! }) },

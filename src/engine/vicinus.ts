@@ -47,7 +47,7 @@ import { provState } from './provstate';
 import { provinceNameIn } from '../data/world';
 import { reigningPrinceps } from './court';
 import { chance, clamp, pick, rand, weightedPick } from './rng';
-import { addOpinion, age, log, player, playerFamilyMembers, sgn, yearLabel } from './util';
+import { addOpinion, age, log, player, playerFamilyMembers, sgn, vary, yearLabel } from './util';
 import * as fx from './effects';
 import { DEATH_LINE, bareName, exterKey, exteriOf, exterus, fateOf, friendRecord, guestRole, isHouseFriend, knowExterus, noteExterus, recordsNamed } from './exteri';
 import { placeOf } from './place';
@@ -138,9 +138,14 @@ const SEA: Record<string, Record<string, string>> = {
   britons: { gallia_transalpina: 'across the Ocean' },
   goths: { asia: 'across the Black Sea' },
   cretans: { macedonia: 'across the sea from Crete', asia: 'across the sea from Crete' },
+  rhodes: { asia: 'across the strait from Rhodes' },
 };
 /** The sea crossing between his people and the province, if they lie across the sea; else undefined. */
-const sea = (c: Ctx): string | undefined => SEA[pid(c)]?.[String(c.prov)];
+export const seaBetween = (power: string, prov: string): string | undefined => SEA[power]?.[prov];
+const sea = (c: Ctx): string | undefined => seaBetween(pid(c), String(c.prov));
+/** How his go-between arrives: on a horse, or out of a boat. */
+const comesIn = (c: Ctx): string => (sea(c) ? 'lands' : 'rides in');
+const tookOff = (c: Ctx): string => (sea(c) ? 'driven the cattle down to their boats' : 'driven off the cattle');
 const across = (s: GameState, c: Ctx): string => { const w = sea(c); if (w) return w; const r = river(s, c); return r ? `across ${r}` : 'across the border'; };
 const bank = (s: GameState, c: Ctx): string => { if (sea(c)) return 'in a harbour'; const r = river(s, c); return r ? `on the bank of ${r}` : 'at the border'; };
 /** How a man looks who has just come over: mud to the knees from the fords, or salt from the crossing. */
@@ -322,6 +327,12 @@ function goMonthly(s: GameState): void {
   // he is a record from his first coming (engine/exteri.ts): a man your house knew already keeps his own; a son or a
   // kinsman of his is recorded with `of`
   if (!done) knowExterus(s, id, String(c.name), c.tie === 'self' && isHouseFriend(s, id, String(c.name)) ? 'friend' : 'go', { ...(c.tie && c.tie !== 'self' && s.sflags.vicOf ? { of: s.sflags.vicOf } : {}), note: `came to your tribunal when you governed ${provN(s, c)}` });
+  // what the tablets say of him is read out once, until there is something new in them
+  if (c.tie) {
+    const k = `told_past_${pid(c)}`, n = (ofRec(s, c)?.notes.filter((m) => !m.t.includes(`when you governed ${provN(s, c)}`)).length ?? 0) + 1;
+    if (s.flags[k] === n) c.again = 1;
+    s.flags[k] = n;
+  }
   s.pending.push({ eventId: `vicinus_${beat}`, ctx: c });
 }
 /** The scene's ctx: his people, his name, the province, and the tie (vicTie, vicOf, vicTown) when your house knows him. */
@@ -551,12 +562,14 @@ function province(s: GameState, c: Ctx, k: 'prosperity' | 'rep' | 'unrest', d: n
   ps[k] = clamp(ps[k] + d, k === 'rep' ? -100 : 0, 100);
   return `${k === 'rep' ? 'the province\'s regard' : k === 'prosperity' ? 'the province\'s prosperity' : 'the province\'s unrest'} ${sgn(d)}`;
 }
+/** Whose loyalty it is: the proconsul of Asia had soldiers, and no legion. */
+const ranks = (s: GameState): string => (s.player.command?.legions ? 'the legions\'' : 'your soldiers\'');
 function loyalty(s: GameState, d: number): string {
   const cmd = s.player.command;
   if (!cmd) return '';
   const before = cmd.loyalty;
   cmd.loyalty = clamp(before + d, 0, 100);
-  return `the legions' loyalty ${sgn(cmd.loyalty - before)}`;
+  return `${ranks(s)} loyalty ${sgn(cmd.loyalty - before)}`;
 }
 
 /** Add a line to his record (made if an old save's scene has none): what passed between him and your house. */
@@ -593,6 +606,8 @@ function pastLine(s: GameState, c: Ctx): string {
   if (!x) return `Your steward finds ${whose} name in your house's tablets of guest-friends.`;
   const old = x.notes.filter((m) => !DEATH_LINE.test(m.t) && !m.t.includes(`when you governed ${provN(s, c)}`));
   const m = old[old.length - 1];
+  // the same fact a second time is not the same sentence
+  if (m && c.again) return vary(s, [`You do not send for the tablets this time. You know what stands in them under ${whose} name, ${yearLabel(m.y)}: ${m.t}.`, `The steward has the old entry by heart now (${yearLabel(m.y)}: ${m.t}), and begins to say it, and you hold up your hand.`, `There is nothing newer under ${whose} name in your house's tablets than ${yearLabel(m.y)}: ${m.t}.`], 7);
   return m ? `Your steward finds ${whose} name in your house's tablets, ${yearLabel(m.y)}: ${m.t}.` : `Your steward finds ${whose} name in your house's tablets, since ${yearLabel(x.since)}.`;
 }
 const tied = (_s: GameState, c: Ctx): boolean => !!c.tie;
@@ -643,17 +658,17 @@ const MARKET_OPEN: Opening[] = [
 ];
 const RAID_OPEN: Opening[] = [
   // a people of tribes: the young men's raid
-  { ok: strangerOf('tribes'), text: (s, c) => `Smoke on the skyline: young men of ${people(c)} have come ${across(s, c)}, burned two farms in ${provN(s, c)} and driven off the cattle. Before your horsemen can saddle, ${String(c.name)} of ${town(s, c)} rides in under a green branch. ${cap1(lordOf(s, c))} did not send them, he swears; among his people a raid beyond their own borders is no disgrace, only a young man's schooling, and he has come to settle it.` },
+  { ok: strangerOf('tribes'), text: (s, c) => `Smoke on the skyline: young men of ${people(c)} have come ${across(s, c)}, burned two farms in ${provN(s, c)} and ${tookOff(c)}. Before your horsemen can saddle, ${String(c.name)} of ${town(s, c)} ${comesIn(c)} under a green branch. ${cap1(lordOf(s, c))} did not send them, he swears; among his people a raid beyond their own borders is no disgrace, only a young man's schooling, and he has come to settle it.` },
   { ok: strangerOf('tribes'), text: (s, c) => `${String(c.name)} of ${town(s, c)} is waiting in your courtyard at dawn, ${worn(c)}. Thirty of his people's young men crossed in the night against ${lordsOwn(s, c)} word and are out among the farms of ${provN(s, c)}; he has come to make amends before you make war, and ${rulerDoes(s, c, 'wants', 'want')} no war with Rome.` },
   { ok: strangerOf('tribes'), text: (s, c) => `The village headmen of ${provN(s, c)} come to you in a body: raiders from ${across(s, c)} have taken their cattle and burned a granary. That afternoon ${String(c.name)} of ${town(s, c)} follows them into your tribunal with an offer. The young men are hot-headed, he says, and ${lordOf(s, c)} ashamed.` },
-  { ok: tied, text: (s, c) => `${cap1(raiders(c))} have come ${across(s, c)} and burned farms in ${provN(s, c)}, and before the smoke clears ${String(c.name)} of ${town(s, c)}, ${tieWho(s, c)}, rides in to settle it himself, for your house's sake. ${pastLine(s, c)}` },
+  { ok: tied, text: (s, c) => `${cap1(raiders(c))} have come ${across(s, c)} and burned farms in ${provN(s, c)}, and before the smoke clears ${String(c.name)} of ${town(s, c)}, ${tieWho(s, c)}, ${comesIn(c)} to settle it himself, for your house's sake. ${pastLine(s, c)}` },
   { ok: tied, text: (s, c) => `${String(c.name)} of ${town(s, c)}, ${tieWho(s, c)}, waits in your courtyard at dawn, ashamed to come on such business: ${hisRaiders(c)} crossed in the night against ${lordsOwn(s, c)} word and are out among the farms of ${provN(s, c)}. ${pastLine(s, c)} He asks you, as a friend of your house, to let him make it good.` },
   // a kingdom: a border lord's men, riding against the king's peace
-  { ok: strangerOf('kingdom'), text: (s, c) => `Smoke on the skyline: horsemen from ${homeOf(c)} have come ${across(s, c)}, burned two farms in ${provN(s, c)} and driven off the cattle. Before your own horsemen can saddle, ${String(c.name)} of ${town(s, c)} rides in under a green branch. ${cap1(lordOf(s, c))} did not send them, he swears: they are the men of a border lord who thinks ${lordsOwn(s, c)} peace ends at his own gate, and he has come to settle it.` },
+  { ok: strangerOf('kingdom'), text: (s, c) => `Smoke on the skyline: horsemen from ${homeOf(c)} have come ${across(s, c)}, burned two farms in ${provN(s, c)} and ${tookOff(c)}. Before your own horsemen can saddle, ${String(c.name)} of ${town(s, c)} ${comesIn(c)} under a green branch. ${cap1(lordOf(s, c))} did not send them, he swears: they are the men of a border lord who thinks ${lordsOwn(s, c)} peace ends at his own gate, and he has come to settle it.` },
   { ok: strangerOf('kingdom'), text: (s, c) => `${String(c.name)} of ${town(s, c)} is waiting in your courtyard at dawn, ${worn(c)}. Thirty riders of a border lord's household crossed in the night against ${lordsOwn(s, c)} peace and are out among the farms of ${provN(s, c)}; he has come to make amends before you make war, and ${rulerDoes(s, c, 'wants', 'want')} no war with Rome.` },
   { ok: strangerOf('kingdom'), text: (s, c) => `The village headmen of ${provN(s, c)} come to you in a body: raiders from ${across(s, c)} have taken their cattle and burned a granary. That afternoon ${String(c.name)} of ${town(s, c)} follows them into your tribunal with an offer from ${lordMid(s, c)}. The raiders are outlaws, he says, whom ${lordsOwn(s, c)} own officers are hunting, and the court is ashamed.` },
   // a city or a league of cities: outlaws and hired men whom the council disowns
-  { ok: strangerOf('city'), text: (s, c) => `Smoke on the skyline: armed men out of ${homeOf(c)} have come ${across(s, c)}, burned two farms in ${provN(s, c)} and driven off the cattle. Before your horsemen can saddle, ${String(c.name)} of ${town(s, c)} rides in under a green branch. The council did not send them, he swears: they are outlaws and hired men who answer to no magistrate, and he has come in the council's name to settle it.` },
+  { ok: strangerOf('city'), text: (s, c) => `Smoke on the skyline: armed men out of ${homeOf(c)} have come ${across(s, c)}, burned two farms in ${provN(s, c)} and ${tookOff(c)}. Before your horsemen can saddle, ${String(c.name)} of ${town(s, c)} ${comesIn(c)} under a green branch. The council did not send them, he swears: they are outlaws and hired men who answer to no magistrate, and he has come in the council's name to settle it.` },
   { ok: strangerOf('city'), text: (s, c) => `${String(c.name)} of ${town(s, c)} is waiting in your courtyard at dawn, ${worn(c)}. A band of hired men, out of work since the last war, crossed in the night and are out among the farms of ${provN(s, c)}; the council disowns them, and he has come in its name to make amends before you make war.` },
 ];
 const ASK_OPEN: Opening[] = [
@@ -712,9 +727,9 @@ const askText = (s: GameState, c: Ctx): string => {
   }
   return `He asks you to speak for ${people(c)} in Rome: that ${whoseHouse(s)} hear their envoys and count them friends of the Roman people. It will cost you credit with men who think every one of ${people(c)} a raider.`;
 };
-const grantHint = (c: Ctx): string => {
+const grantHint = (s: GameState, c: Ctx): string => {
   const a = askOf(c);
-  const cost = a === 'son' ? `−${den(ASK.sonCost)}` : a === 'quarrel' ? `the legions' loyalty ${sgn(ASK.quarrelLoyalty)}` : `influence ${sgn(ASK.wordInf)}`;
+  const cost = a === 'son' ? `−${den(ASK.sonCost)}` : a === 'quarrel' ? `${ranks(s)} loyalty ${sgn(ASK.quarrelLoyalty)}` : `influence ${sgn(ASK.wordInf)}`;
   return fx.join(cost, courtHint(ASK.grantYou, ASK.grantAtt));
 };
 
@@ -832,7 +847,7 @@ const EV: Record<string, EventDef> = {
       // raiders who came by sea are caught on the shore before they sail (R470): no frontier is crossed, so no recall
       { label: 'Cross the border after the raiders.',
         labelFn: (_s, c) => (sea(c) ? 'Catch the raiders on the shore before they sail.' : 'Cross the border after the raiders.'),
-        hint: (s, c) => fx.join(`Martial check (${pct(strikeOdds(s))}): you catch them (dignitas +${RAID.winDig}, the legions' loyalty ${sgn(RAID.winLoyalty)}, ${courtHint(RAID.winYou, RAID.winAtt)}${recallOdds(s) && !sea(c) ? `; then a ${pct(recallOdds(s))} chance Caesar calls you back across the border${s.year >= 47 ? ', as Claudius called Corbulo' : ''}: Caesar's opinion ${sgn(RAID.recallOp)}` : ''})`, `or ${sea(c) ? 'they get away to their ships' : 'they lead you into the woods'} (dignitas ${sgn(RAID.failDig)}, the legions' loyalty ${sgn(RAID.failLoyalty)}, the province's prosperity ${sgn(RAID.failProsp)}, ${courtHint(RAID.failYou)})`),
+        hint: (s, c) => fx.join(`Martial check (${pct(strikeOdds(s))}): you catch them (dignitas +${RAID.winDig}, ${ranks(s)} loyalty ${sgn(RAID.winLoyalty)}, ${courtHint(RAID.winYou, RAID.winAtt)}${recallOdds(s) && !sea(c) ? `; then a ${pct(recallOdds(s))} chance Caesar calls you back across the border${s.year >= 47 ? ', as Claudius called Corbulo' : ''}: Caesar's opinion ${sgn(RAID.recallOp)}` : ''})`, `or ${sea(c) ? 'they get away to their ships' : 'they lead you into the woods'} (dignitas ${sgn(RAID.failDig)}, ${ranks(s)} loyalty ${sgn(RAID.failLoyalty)}, the province's prosperity ${sgn(RAID.failProsp)}, ${courtHint(RAID.failYou)})`),
         effect: (s, c) => {
           if (sea(c)) {
             if (fx.roll(s, strikeOdds(s))) {
@@ -870,7 +885,7 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Grant what he asks.',
         blocked: (s, c) => (askOf(c) === 'son' && s.player.money < ASK.sonCost ? 'You cannot afford the boy\'s keep.' : null),
-        hint: (_s, c) => grantHint(c),
+        hint: (s, c) => grantHint(s, c),
         effect: (s, c) => {
           const a = askOf(c);
           const cost = a === 'son' ? fx.money(s, -ASK.sonCost) : a === 'quarrel' ? loyalty(s, ASK.quarrelLoyalty) : fx.influence(s, ASK.wordInf);

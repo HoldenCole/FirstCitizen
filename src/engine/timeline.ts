@@ -25,7 +25,7 @@ import type { GameState, Person } from './types';
 import { figureOf } from '../data/contemporaries';
 import { SCENARIO_BY_ID } from '../data/scenarios';
 import { governorOf } from './provstate';
-import { log, shortName } from './util';
+import { lastHeld, log, shortName, yearsBetween } from './util';
 
 // ————— who is who —————
 
@@ -75,6 +75,13 @@ export function rulerSince(s: GameState): { year: number; month: number } | unde
   if (!at || s.sflags.tl_throne !== s.princepsId) return undefined;
   const [y, m] = at.split(':').map(Number);
   return { year: y, month: m };
+}
+/** The man on the throne came to it within this many months (the start of a game counts his own year, not the first month played). */
+export function newlyCrowned(s: GameState, months: number): boolean {
+  const at = rulerSince(s), r = s.princepsId ? s.people[s.princepsId] : undefined;
+  if (!at || !r) return false;
+  const year = lastHeld(r, 'princeps');
+  return (year === undefined || yearsBetween(year, at.year) <= 0) && (s.year - at.year) * 12 + s.month - at.month <= months;
 }
 /** The Republic stands: no First Citizen holds Rome, and no civil war has made one of an emperor's heir. */
 export function republicStands(s: GameState): boolean {

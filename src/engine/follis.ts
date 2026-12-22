@@ -162,7 +162,7 @@ export function follisMonthly(s: GameState): void {
     return;
   }
   // the census office enters (or re-enters) your land on the roll
-  if (censusDue(s) && chance(s, s.sflags.follisGrade ? 0.005 : 0.01)) {
+  if (censusDue(s) && s.player.inRome && chance(s, s.sflags.follisGrade ? 0.005 : 0.01)) {
     s.flags.follisCensusAt = now; s.flags.follisAt = now;
     s.pending.push({ eventId: 'follis_census', ctx: {} });
   }

@@ -177,6 +177,12 @@ export function electionNews(s: GameState, office: 'consul' | 'censor', winners:
     }
   }
   if (!names.length) return undefined;
+  // he has won a chair in a year that the emperor opens himself: both are said now, and not one in July and the other in January
+  const opens = office === 'consul' && free && winners.includes(shortName(s.people[s.playerId])) && !consulsNamed(s.year) ? openingPrinces(s, next) ?? [] : [];
+  if (opens.length === 1 && winners.length > 1) {
+    const mine = shortName(s.people[s.playerId]), other = winners.find((n) => n !== mine);
+    return `The consuls elected for next year: ${names.join(' and ')}. ${opens[0]} means to open the year himself, with ${mine} beside him, and ${other} is to have the chair when he lays it down.`;
+  }
   if (office === 'consul' && imperialNames(s) && consulsNamed(s.year)) return `${namers(s.year)} named the consuls for next year: ${names.join(' and ')}.`;
   return `The ${office === 'consul' ? 'consuls' : 'censors'} elected for ${marchYear(next) ? 'the year that begins on the Ides of March' : 'next year'}: ${names.join(' and ')}.`;
 }

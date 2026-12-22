@@ -4,7 +4,7 @@ import type { GameState } from './types';
 import { EVENTS } from './events';
 import { BELT, COOKSHOP, TENT_LIVES, type TentTold } from '../data/tentLives';
 import { ARC_DEFS, arcOf, finish, onward, SHARED, type Ctx } from './sui';
-import { nickOf } from './soldierState';
+import { makeComrade, nickOf } from './soldierState';
 import { told, type Beat } from './scenae';
 import { PROVINCES } from '../data/world';
 import { age, player } from './util';
@@ -23,7 +23,7 @@ for (const l of TENT_LIVES) ARC_DEFS.push({
     const w = sol.comrades.find((n) => !taken(s).includes(n));
     return w ? { w, ev: 'contubernalis' } : undefined;
   },
-  holds: (s, a) => !!s.player.soldier?.comrades.includes(a.w),
+  holds: (s, a) => !!s.player.soldier?.comrades.includes(a.w) && !(l.id === 'boy' && a.did.length === l.scenes.length - 1 && s.player.soldier.rank >= 2), // he inspects the tin of a man below him
 });
 // years later, a smell in a street: only when the man with the belt is dead (while he lives he comes himself: contubernales.ts)
 ARC_DEFS.push({
@@ -34,6 +34,14 @@ ARC_DEFS.push({
   },
   holds: () => true,
 });
+
+/** His last scene takes him out of the tent, home with his discharge or to the optios' own lines: a recruit has his blanket. */
+function leavesTent(s: GameState, n?: string): void {
+  const sol = s.player.soldier, i = n ? sol?.comrades.indexOf(n) ?? -1 : -1;
+  if (!sol || i < 0) return;
+  sol.comrades.splice(i, 1);
+  sol.comrades.push(makeComrade(s));
+}
 
 const told0 = (s: GameState, key: string): TentTold => {
   const a = arcOf(s, key), n = nickOf(a?.w ?? 'the Mule');
@@ -51,7 +59,7 @@ Object.assign(EVENTS, {
     beat,
     then: (s, c, i, x) => {
       const l = lifeOf(c), n = Number(c.n), k = String(c.k), what = x.k ?? String(i);
-      if (!l || n + 1 >= l.scenes.length) finish(s, k, what); else onward(s, k, what, 'contubernalis', l.gaps[n] ?? 8);
+      if (!l || n + 1 >= l.scenes.length) { finish(s, k, what); if (l) leavesTent(s, arcOf(s, k)?.w); } else onward(s, k, what, 'contubernalis', l.gaps[n] ?? 8);
     },
   }),
   taberna_felis: told({

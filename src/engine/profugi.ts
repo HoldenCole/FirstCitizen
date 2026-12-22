@@ -175,7 +175,7 @@ export function profugiMonthly(s: GameState): void {
   const l = refuges(s).filter((r) => r.done !== 3 && (here(r.fk) || here(r.sk)));
   saveRefuges(s, l);
   if (s.pending.length > 1) return;
-  for (const r of l) {
+  if (s.player.inRome) for (const r of l) { // the boy at his knee and the envoys at the door are in the house in Rome
     const f = s.exteri?.[r.fk], b = s.exteri?.[r.sk];
     const pid = (f ?? b)!.power;
     const base: Ctx = { pid, fk: r.fk, sk: r.sk, name: bareName(f?.name ?? ''), son: bareName(b?.name ?? '') };

@@ -75,6 +75,12 @@ function sender(s: GameState, def: PowerDef): string {
   return r && !civicPower(def) ? `${r} of ${def.name}` : def.people;
 }
 
+/** The same envoys at the year's end: a king who has died since he sent them, or whose kingdom is a province now, is not named. */
+function senderNow(s: GameState, who: string): string {
+  const def = Object.values(POWER_DEFS).find((d) => d.rulers.some((r) => `${r.name} of ${d.name}` === who));
+  return def && (rulerNow(s, def.id) !== who.slice(0, -` of ${def.name}`.length) || !powersNow(s).some((d) => d.id === def.id)) ? def.people : who;
+}
+
 /** Is Rome fighting the power: a war under its name, or a great war of history fought against it (Jugurtha, Carrhae)? */
 function fighting(s: GameState, def: PowerDef): boolean {
   const words = [def.name, stem(def.people), adjOf(def.people)];
@@ -656,8 +662,8 @@ const HOUSE_LINE = (who: string, late: boolean): string => `${late ? 'The Senate
 /** December (or the first month of a year that finds last year's untold): the year's embassies heard without you, in
  *  one line, said where Caesar heard them. Returns the line, or ''. */
 export function envoyYear(s: GameState): string {
-  const heard = (s.sflags.fenvHeard ?? '').split('|').filter(Boolean);
-  const sent = (s.sflags.fenvRef ?? '').split('|').filter(Boolean);
+  const heard = (s.sflags.fenvHeard ?? '').split('|').filter(Boolean).map((w) => senderNow(s, w));
+  const sent = (s.sflags.fenvRef ?? '').split('|').filter(Boolean).map((w) => senderNow(s, w));
   const at = s.flags.fenvHeardYear;
   if (!heard.length && !sent.length) { delete s.flags.fenvHeardYear; return ''; }
   const late = at !== undefined && at !== s.year;
