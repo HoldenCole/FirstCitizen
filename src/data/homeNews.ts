@@ -23,6 +23,13 @@ export const HOME_NEWS: HomeNews[] = [
   { id: 'mancinus_handed_over', at: [-136, 4], until: [-136, 9], men: [], throne: null,
     text: 'The Senate will not keep the treaty of Mancinus, and to free Rome of the oath it has given back the man who swore it. The consul Furius Philus had him led to the gate of Numantia, stripped, with his hands bound, and left there. The Numantines would not take him. He stood before the wall until night, and then was brought back to the camp.',
     source: 'Cicero, On Duties 3.109; Appian, Iberica 83; Plutarch, Tiberius Gracchus 7; Velleius 2.1.5' },
+  // the month is not recorded: the summer of the consuls Piso and Laenas
+  { id: 'viriathus_dead', at: [-139, 7], until: [-139, 11], men: [], throne: null,
+    text: 'Viriathus is dead. He sent three friends to the Roman camp to talk of peace, and they came back to him with a price agreed. He slept little, and in his armour, and his friends might come in to him at any hour, so they came in and cut his throat where the armour stopped. They have asked for their money. They have been told that they may keep what they had in advance, and that for the rest they must apply to Rome.',
+    source: 'Appian, Iberica 74; Livy, Summaries 54' },
+  { id: 'fregellae_falls', at: [-125, 8], until: [-125, 11], men: [], throne: null,
+    text: 'Fregellae is gone. It was a Latin town that had stood by Rome against Hannibal, and it took up arms alone, when it heard that the allies would not be made citizens after all. The praetor Lucius Opimius was let in by one of its own men, Numitorius Pullus. The walls are down, and the people are to be settled in the plain, at a new town, Fabrateria. No other town moved.',
+    source: 'Livy, Summaries 60; Cicero, On Ends 5.62; Velleius 1.15.4, 2.6.4' },
   { id: 'bona_dea', at: [-62, 11], until: [-61, 1], men: ['caesar', 'clodius'], throne: null,
     text: 'The women were keeping the night of the Good Goddess at Caesar\'s house, where no man may come, when a maid found a lute-player whose voice was a man\'s. All Rome says it was Publius Clodius, in a woman\'s dress, come for Caesar\'s wife. The Vestals have kept the rites again from the beginning.',
     source: 'Plutarch, Caesar 9-10; Cicero, Letters to Atticus 1.12.3, 1.13.3' },

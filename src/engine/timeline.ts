@@ -281,6 +281,8 @@ export interface Rising {
   news: string;
   /** what the scene says of the rising in the player's province */
   here: string;
+  /** what it costs to swear to him, when he is no man of the game with an opinion to give */
+  withHint?: string;
   /** true while the history the line tells is the game's */
   ok: (s: GameState) => boolean;
 }
@@ -299,6 +301,12 @@ export const RISINGS: Rising[] = [
   { id: 'vespasian', year: 69, month: 6, who: 'Vespasian', hist: 'vespasian', provinces: ['syria', 'aegyptus'], ok: (s) => flavian(s) && isFree(s, 'vespasian') && !onThrone(s, 'vespasian'),
     news: 'On the first of July the legions in Egypt swear to Vespasian, and those in Judaea and Syria follow within days. Mucianus, the governor of Syria, sets out for Italy with the eastern army.',
     here: 'On the first of July the legions in Egypt swear to Vespasian, and the army in Judaea hails him in his own camp days later. Mucianus is gathering the eastern legions for the march on Italy, and every camp in your province is being asked to swear.' },
+  // R545d: Postumus, governor on the lower Rhine, after Valerian was taken; Saloninus and his guardian Silvanus given up at
+  // Cologne (Zosimus 1.38; Zonaras 12.24; Historia Augusta, Thirty Tyrants 3). What followed is engine/galliae.ts.
+  { id: 'postumus', year: 260, month: 8, who: 'Postumus', provinces: ['gallia_transalpina', 'britannia', 'hispania_citerior', 'hispania_ulterior'],
+    ok: (s) => onThrone(s, 'gallienus') || onThrone(s, 'valerian'), withHint: 'You stay where you are, under Postumus, and it will be held against you in Rome when you come home',
+    news: 'The army of the lower Rhine has hailed its general, Postumus, emperor. He had shared out among his men the plunder they took back from the Franks; the prefect Silvanus, who kept the emperor\'s young son Saloninus at Cologne, ordered them to hand it in. They have besieged Cologne, and the town has given up both, and both are dead. Gaul and the Rhine obey Postumus.',
+    here: 'The army of the lower Rhine has hailed its general, Postumus. The emperor\'s young son Saloninus and his guardian were given up to him at Cologne, and are dead. Now his letter has come to your province, with a new face on the seal. He does not mean to march on Rome, it says. He means to keep the Franks out, which somebody must. The towns have sworn already.' },
 ];
 
 // ————— each month —————

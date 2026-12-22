@@ -9,6 +9,7 @@ import { namesHold } from './historyNames';
 import type { Exterus, Faction, ForeignPower, GameState, LogEntry, Person, War } from './types';
 import { EVENTS, fitting, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { bordersIn, civicPower, footingIn, POWER_DEFS, powerExists, rulerIn, seatIn, strengthIn, type PowerDef } from '../data/powers';
+import { asSeated } from './fastiPassed';
 import { FOREIGN_NEWS, reignsNow, type ForeignNews } from '../data/foreignNews';
 import { beatDue, warOpen } from './histwars';
 import { STANCE_TARGET, atWarWithRome, attitudeWord, foreignOf, foreignView, powersNow, regardWord, rulerNow } from './foreignState';
@@ -430,7 +431,7 @@ function worldNews(s: GameState): void {
     if (n.attitude) bump(f, 'attitude', n.attitude);
     if (n.might) bump(f, 'might', n.might);
     // what Rome knew of it, filed by whether Rome was a party (R461)
-    const text = newsText(s, n);
+    const text = asSeated(s, newsText(s, n) ?? '', true); // the commander there is, not one passed over (R545d)
     if (text && !(LIVED[n.id] ?? []).some((k) => s.flags[k])) log(s, text, newsKind(s, n));
   }
 }

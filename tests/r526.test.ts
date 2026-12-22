@@ -147,6 +147,7 @@ describe('R526: Marius in flight', () => {
     timelineMonthly(s);
     const marius = figure(s, 'marius')!, sulla = figure(s, 'sulla')!;
     for (const p of [marius, sulla]) { p.alive = true; p.exiled = false; }
+    s.families[marius.familyId].patrician = true; // (for the control below: before Sulla the first man of the Senate was a patrician, R545d)
     s.year = -88; s.month = 9; s.era = 'republic';
     republicBeats(s);
     expect(s.log.some((l) => l.text.includes('Marius escapes to Africa'))).toBe(true);

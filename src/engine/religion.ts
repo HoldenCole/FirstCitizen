@@ -1,6 +1,7 @@
 import { hasSlaves } from './house';
 import { imperialNames } from './factionNames';
 import { passio } from './martyr';
+import { NO_VOTE } from '../data/imperium';
 import { addBond } from './bonds';
 // The gods of Rome. Religion here is politics and texture, as it was for a Roman senator: the peace
 // with the gods (pax deorum) is a public matter the Senate must keep; priesthoods are offices held for
@@ -152,7 +153,7 @@ export function religionMonthly(s: GameState): void {
   if (s.era === 'principate' && s.princepsId) {
     if (r.lastPrinceps && r.lastPrinceps !== s.princepsId) {
       const dead = s.people[r.lastPrinceps];
-      if (dead && !dead.alive && dead.id !== s.playerId && pc.senator && !pending(s, 'deification')) s.pending.push({ eventId: 'deification', ctx: { pid: dead.id } });
+      if (dead && !dead.alive && dead.id !== s.playerId && pc.senator && !(dead.hist && NO_VOTE.has(dead.hist)) && !pending(s, 'deification')) s.pending.push({ eventId: 'deification', ctx: { pid: dead.id } });
     }
     r.lastPrinceps = s.princepsId;
     if (s.month === 11 && s.princepsId !== s.playerId && rankOf(s, pc) >= 1 && !s.player.soldier && !isWard(s) && christianStatus(s) < 3 && !s.gameOver) imperialVows(s); // a Christian emperor's vows are prayers in church, not sacrifice; a boy makes none // December's hook: shown on the 3rd of January

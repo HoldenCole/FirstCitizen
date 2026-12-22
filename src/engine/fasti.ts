@@ -10,6 +10,8 @@ import { gensOf } from '../data/names';
 import { randInt } from './rng';
 import { makePerson, seatFigure } from './newgame';
 import { offScriptRuler } from './timeline';
+import { notePassed, passedIn } from './fastiPassed';
+import { HIST_GENERALS } from '../data/histwars';
 
 /** "the consulship of X and Y", with the player first if he is one of them. Under the emperors, while history runs on
  *  its rails, a year an emperor opened as consul keeps his name (the men of the game's college are its suffects). */
@@ -31,12 +33,16 @@ export function consulship(s: GameState, plain = false, year = s.year): string {
 // sflags.fasti_<year>: the year's seats, comma-joined: a man's id, '' (not yet found: asked again before the
 // elections) or '-' (an emperor's seat, or a man history gave it who was gone before his year).
 // sflags.fastiMan_<id>: a real consul the fasti seated, not a namesake of a famous man (data/contemporaries.ts).
-// flags.fasti_drift: the game's own history has left the fasti, and the elections run free from now on.
+// sflags.fastiOut_<year>: the man of history whose chair another holds that year (engine/fastiPassed.ts). One chair lost
+// breaks nothing: the next year goes back to its recorded men (R545d).
+// flags.fasti_drift: the game's own history has left the fasti for good, and the elections run free from now on: the
+// player has worn the purple, or the Republic still stands when Augustus should have held it.
 
-/** Is the game's history still history's? Not once a consulship history gave another has gone to the player or to a
- *  man of the game's making, nor once the timeline has recorded a divergence (engine/timeline.ts offScriptRuler). */
+/** Is the game's history still history's? Not once the player has ruled Rome, nor while the Republic outlives its years,
+ *  nor while a man history never put there holds the throne (engine/timeline.ts offScriptRuler). */
 export function fastiOnRails(s: GameState): boolean {
   if (s.flags.fasti_drift) return false;
+  if (s.year >= -26 && !imperialNames(s)) return false; // a Republic that never fell
   // a throne off history's course ends the rails; one man's exile or early death does not (the seating brings a living
   // consul forward or makes one of his house), nor does the timeline's bookkeeping (tl_init) or the player's sides
   if (offScriptRuler(s)) return false;
@@ -162,9 +168,15 @@ function prepareInner(s: GameState, year: number, list: string[]): void {
   s.sflags[`fasti_${year}`] = seats.join(',');
 }
 
-/** January: the year's consuls take office. If they are not the men history gave it (the player, or a man of the game's
- *  making in a seat history gave a real man), the fasti have left history. An emperor's seat is a suffect's: no matter. */
+/** January: the year's consuls take office. Where one of them is not the man history gave it (the player, or a man of the
+ *  game's making in the chair of one who is dead or gone), that one chair is noted, the man passed over is told of, and
+ *  the years after keep to their recorded men (R545d). An emperor's seat is a suffect's: no matter. Only a player who has
+ *  worn the purple sets the elections free for good. */
 export function fastiInaugurated(s: GameState): void {
+  if (s.princepsId === s.playerId && s.people[s.playerId]?.alive && !s.flags.fasti_drift) {
+    s.flags.fasti_drift = 1;
+    s.sflags.fasti_driftWhy = `${s.year}: the player rules Rome`;
+  }
   const list = FASTI[s.year];
   if (!list || !fastiOnRails(s)) return;
   const seats = seatsOf(s, s.year) ?? [];
@@ -173,14 +185,37 @@ export function fastiInaugurated(s: GameState): void {
   // a famous man history let die about his year (Marius in 86, Verginius Rufus in 97) leaves it as history did
   const diedOnTime = (id: string) => { const f = figureOf(s.people[id]); return !!f && f.dies !== undefined && Math.abs(f.dies - s.year) <= 1 && !s.people[id].alive; };
   const missing = men.filter((x) => !x.id || x.id === '-' || (!sitting.includes(x.id) && !diedOnTime(x.id)));
-  // a famous man history made suffect that year (Hadrian in 108) is no stranger to the fasti
-  const stranger = sitting.some((id) => !seats.includes(id) && !(s.people[id] && careerHas(s.people[id], s.year)));
-  // the year the emperors opened themselves has no man of history's to lose: the player sits as their suffect
-  if (missing.length && (sitting.includes(s.playerId) || stranger)) {
-    s.flags.fasti_drift = 1;
-    const who = missing.map((x) => (x.id && s.people[x.id] ? shortName(s.people[x.id]) : shortName({ ...x.man!, gender: 'm' } as unknown as Person)));
-    s.sflags.fasti_driftWhy = `${s.year}: ${sitting.includes(s.playerId) ? 'the player' : 'a man of the game'} held the consulship history gave ${who.join(' and ') || 'another'}`;
+  // a famous man history made suffect that year (Hadrian in 108) is no stranger to the fasti; the year the emperors opened
+  // themselves has no man of history's to lose: the player sits as their suffect
+  const strangers = sitting.filter((id) => !seats.includes(id) && (id === s.playerId || !(s.people[id] && careerHas(s.people[id], s.year))));
+  notePassed(s, s.year, missing.slice(0, strangers.length).map((x, i) => ({ lost: x.id && x.id !== '-' ? x.id : '', name: nameKey(x.man!), holder: strangers[i] })));
+  const mine = passedIn(s, s.year).find((x) => x.holder === s.playerId);
+  const lost = mine && s.people[mine.lost];
+  if (lost?.alive && !lost.exiled) log(s, `${shortName(lost)}, whom most of Rome had down for the consulship you hold, has been passed over. His friends give out that he will wait for the next empty chair.`, 'politics');
+}
+
+/** The men who lost a consulship to another in the last ten years and have not had one since, living and free: an empty
+ *  chair is theirs before it is a stranger's. The first passed over comes first. */
+export function passedOver(s: GameState, year: number): Person[] {
+  const out: Person[] = [];
+  for (let i = 10; i >= 1; i--) for (const x of passedIn(s, addYears(year, -i))) {
+    const p = s.people[x.lost];
+    if (p?.alive && !p.exiled && !out.includes(p) && !p.offices.some((o) => o.office === 'consul' && o.year > addYears(year, -i)) && ageIn(p, year) <= 75) out.push(p);
   }
+  return out;
+}
+
+/** The men whose consulship the wars and the great scenes of the age are hung on: beside a player who has won a chair, the
+ *  other is theirs before any other man's. */
+const PIVOTS: ReadonlySet<string> = new Set([...Object.values(HIST_GENERALS).flat(), 'cicero']);
+/** The player has won a chair of `year`: the colleague history leaves him, and so the man who loses his. The man the age is
+ *  hung on is kept, then a famous man, then the better placed in the poll; no two of one gens, and before 172 BC a plebeian
+ *  beside a patrician (Livy 42.9.8: the first two plebeians). undefined: none of history's men is there to sit. */
+export function colleagueFor(s: GameState, year: number, winners: string[]): Person | undefined {
+  const pc = s.people[s.playerId], patrician = (p: Person) => !!s.families[p.familyId]?.patrician;
+  const poll = (p: Person) => { const i = winners.indexOf(p.id); return i < 0 ? 99 : i; };
+  const worth = (p: Person) => (p.hist && PIVOTS.has(p.hist) ? 8 : 0) + (p.nomen !== pc.nomen ? 4 : 0) + (year < -172 && patrician(p) !== patrician(pc) ? 2 : 0) + (p.hist ? 1 : 0);
+  return fastiMen(s, year).sort((a, b) => worth(b) - worth(a) || poll(a) - poll(b))[0];
 }
 
 /** An emperor's seat: the prince, if he lives, or died in the year that bears his name (Galba in 69, Decius in 251: the
@@ -217,6 +252,7 @@ export function eponyms(s: GameState, year = s.year, others?: string[]): string[
   const rails = fastiOnRails(s);
   const own = others ?? (s.magistrates.consul ?? []).filter((id) => s.people[id]).map((id) => shortName(s.people[id]));
   return read.map((r, i) => (r.prince ? r.prince.label : !rails ? own.find((n) => !princes.includes(n)) ?? ''
+    : passedIn(s, year).some((x) => x.name === nameKey(r.man!) && s.people[x.holder]) ? shortName(s.people[passedIn(s, year).find((x) => x.name === nameKey(r.man!))!.holder])
     : s.people[seats[i]] ? shortName(s.people[seats[i]]) : shortName({ ...r.man!, gender: 'm' } as unknown as Person))).filter(Boolean);
 }
 

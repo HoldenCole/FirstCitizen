@@ -120,6 +120,7 @@ export const CAPTORS: Record<string, Captor> = {
   jugurtha: { who: 'Jugurtha', power: 'numidia', camp: 'a Numidian fortress', ransom: 'house', price: 500, escape: 9 },
   numantia: { who: 'the Numantines', power: 'iberians', camp: 'Numantia', ransom: 'house', price: 300, escape: 9 },
   servile: { who: 'the slave king Antiochus', camp: 'Enna', ransom: 'none', price: 0, escape: 8, why: 'The slaves sell no masters back.' },
+  aristonicus: { who: 'Aristonicus', camp: 'Leucae', ransom: 'house', price: 400, escape: 8 },
   social: { who: 'the Italian rebels', camp: 'Corfinium, the rebels\' capital', ransom: 'house', price: 400, escape: 8 },
   sertorius: { who: 'Sertorius', camp: 'Osca', ransom: 'house', price: 400, escape: 9 },
   jewish: { who: 'the rebels', power: 'judaea', camp: 'Jerusalem', ransom: 'none', price: 0, escape: 10, why: 'The rebels hold no Roman for silver.' },
@@ -140,6 +141,7 @@ export const captorOf = (hw: string | undefined): Captor => (hw && CAPTORS[hw]) 
  *  mutinies or the treaties; with the chance that the rout reaches him (a great disaster always does). */
 export const ROUT_CHAPTERS: Record<string, number> = {
   'numantia.wall': 0.5, 'numantia.fall': 0.5, 'servile.tauromenium': 0.5, 'servile.enna': 0.5,
+  'aristonicus.leucae': 1, 'aristonicus.stratonicea': 0.5,
   'jugurtha.muthul': 0.5, 'jugurtha.thala': 0.5,
   'cimbri.noreia': 1, 'cimbri.arausio': 1, 'cimbri.aquae': 0.5, 'cimbri.vercellae': 0.5,
   'mithridates.athens': 0.5, 'mithridates.chaeronea': 0.5,
@@ -163,6 +165,7 @@ const ROUT_LINES: Record<string, string> = {
   'cimbri.arausio': 'Both armies are broken against the Rhône. The Cimbri are killing every man they catch: they have vowed all the spoil of the day to their gods.',
   'carrhae.carrhae': 'The general has gone down to the Parthian commander to treat, and he has not come back. Cassius is riding for Syria with five hundred horsemen; the rest of the army waits on the hill for the Parthians\' terms.',
   'spartacus.consuls_beaten': 'The consul\'s army is broken in the Apennines, and the slave army is rounding up the men who could not run.',
+  'aristonicus.leucae': 'The column is broken between the hills and the sea. The general has been dragged off his horse, and the carts are burning with the statues still in them.',
   'batavi.vetera': 'Vetera has held through the winter, and there is nothing left to eat. Civilis offers the garrison its lives if it marches out without its arms.',
   'goths.beroe': 'The Goths have fallen on the camp at Beroe out of nowhere, and the army is scattering into the hills.',
   'goths.abritus': 'The army is caught in the marsh of Abritus. Decius and his son are dead in it, and the Goths are closing round the men stuck in the mud.',

@@ -16,6 +16,13 @@ import { age, log, player } from './util';
 export const LOTS = [5000, 20000];
 export const partes = (s: GameState) => s.flags.partes ?? 0;
 /** The years the great companies flourished. */
+/** Caesar took the tithe of Asia from the companies in 48 BC and let the cities gather it themselves (Dio 42.6.3; Plutarch,
+ *  Caesar 48; Appian, Civil Wars 5.4); what was left to them were the harbour dues and the pastures. */
+const tithe = (s: GameState) => s.year >= -123 && s.year < -47;
+/** The censors let the contracts, in the years there were censors to do it; when there were none, the consuls or the
+ *  praetors did (Cicero, Verrines 2.3.18; none completed a census between 70 and 28 BC). */
+const lets = (s: GameState) => (s.year >= -69 ? 'the consuls are' : 'the censors are');
+const farms = (s: GameState) => (tithe(s) ? 'the company that farms the taxes of Asia' : s.year >= -47 ? 'the company that farms the harbour dues of Asia, which is all that Caesar left it' : 'a company that holds the army\'s supply contracts, grain and cloaks for the legions in Spain');
 export const companiesOpen = (s: GameState) => s.year >= -200 && s.year < -30;
 /** Asia's taxes went to the Roman companies by Gaius Gracchus' law of 123 BC; before it they lived on army contracts (Livy 23.48-49, 25.3) */
 const asia = (s: GameState) => s.year >= -123;
@@ -45,7 +52,7 @@ const EV: Record<string, EventDef> = {
   partes_offer: {
     id: 'partes_offer', image: '📈', title: () => 'Shares in a tax company',
     valid: (s) => companiesOpen(s) && !partes(s),
-    text: (s) => `An equestrian friend has a place in ${asia(s) ? 'the company that farms the taxes of Asia' : 'a company that holds the army\'s supply contracts, grain and cloaks for the legions in Spain'}, and the censors are letting the contracts again. Shares are changing hands on the steps of the temple of Castor. A senator may not bid for a public contract, but nobody asks whose money is behind a knight's name.`,
+    text: (s) => `An equestrian friend has a place in ${farms(s)}, and ${lets(s)} letting the contracts again. Shares are changing hands on the steps of the temple of Castor. A senator may not bid for a public contract, but nobody asks whose money is behind a knight's name.`,
     options: [
       { label: `Buy ${LOTS[0].toLocaleString('en-US')} denarii of shares.`, hint: () => `−${LOTS[0].toLocaleString('en-US')} denarii; each January the company pays ${DIVIDEND.min}% to +${DIVIDEND.max}% of your stake; you can sell at any time for what you paid`,
         blocked: (s) => (s.player.money < LOTS[0] ? `You need ${LOTS[0].toLocaleString('en-US')} denarii` : null), effect: (s) => buy(s, LOTS[0]) },

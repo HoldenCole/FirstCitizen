@@ -3,8 +3,10 @@ import { magYear } from './romanYear';
 import type { Command, GameState, Person, ProvinceState } from './types';
 import { clamp } from './rng';
 import { log, yearsBetween } from './util';
+import { passedIn } from './fastiPassed';
 import { sullaTakesNoProvince } from './sullaAway';
 import { WHEREABOUTS } from '../data/whereabouts';
+import { apartKey, obeysRome } from './galliae';
 import { PROVINCES, isRomanIn, joinedToItaly, type ProvinceDef } from '../data/world';
 
 export function provState(s: GameState, id: string): ProvinceState {
@@ -22,7 +24,7 @@ export function provState(s: GameState, id: string): ProvinceState {
 const govCache = new WeakMap<GameState, { key: string; value: Record<string, Person> }>();
 
 export function npcGovernors(s: GameState): Record<string, Person> {
-  const key = `${magYear(s)}:${s.princepsId ?? ''}:${s.player.command?.province ?? ''}:${s.world.wars.some((w) => PROVINCES[w.province]?.theatre) ? 'T' : ''}:${SENT.filter((x) => x.month !== undefined && x.from === s.year && s.month >= x.month).length}`;
+  const key = `${apartKey(s)}:${magYear(s)}:${s.princepsId ?? ''}:${s.player.command?.province ?? ''}:${s.world.wars.some((w) => PROVINCES[w.province]?.theatre) ? 'T' : ''}:${SENT.filter((x) => x.month !== undefined && x.from === s.year && s.month >= x.month).length}`;
   const hit = govCache.get(s);
   if (hit && hit.key === key && Object.values(hit.value).every((p) => p.alive)) return hit.value;
   const value = computeGovernors(s);
@@ -60,6 +62,13 @@ const SENT: { province: string; from: number; to: number; nomen: string; cognome
   { province: 'hispania_citerior', from: -136, to: -136, nomen: 'Aemilius', cognomen: 'Lepidus Porcina', consul: -137 },
   { province: 'hispania_citerior', from: -135, to: -135, nomen: 'Calpurnius', cognomen: 'Piso', consul: -135 },
   { province: 'hispania_citerior', from: -134, to: -133, nomen: 'Cornelius', cognomen: 'Scipio Aemilianus', consul: -134 },
+  // Eunus' war: Orosius 5.9.6; Livy, Summary 56-59; Diodorus 34/35.2.20-23. Aristonicus' war: Strabo 14.1.38; Livy, Summary 59
+  { province: 'sicilia', from: -134, to: -134, nomen: 'Fulvius', cognomen: 'Flaccus', consul: -134 },
+  { province: 'sicilia', from: -133, to: -133, nomen: 'Calpurnius', cognomen: 'Piso Frugi', consul: -133 },
+  { province: 'sicilia', from: -132, to: -131, nomen: 'Rupilius', consul: -132 },
+  { province: 'asia', from: -131, to: -130, nomen: 'Licinius', cognomen: 'Crassus Mucianus', consul: -131 },
+  { province: 'asia', from: -130, to: -130, nomen: 'Perperna', consul: -130 },
+  { province: 'asia', from: -129, to: -126, nomen: 'Aquillius', consul: -129 },
   // Caesar went out in March 58 BC and kept the command through 50 (Caesar, Gallic War 1.7, 8.49-52)
   { province: 'gallia_transalpina', from: -58, to: -50, nomen: 'Julius', cognomen: 'Caesar', consul: -59 },
   { province: 'hispania_ulterior', from: -138, to: -136, nomen: 'Junius', cognomen: 'Brutus', consul: -138 },
@@ -70,6 +79,10 @@ function sent(s: GameState, provId: string): Person | undefined {
     if (x.province !== provId || year < x.from || year > x.to || (x.month !== undefined && year === x.from && s.month < x.month)) continue;
     const p = Object.values(s.people).find((q) => q.alive && !q.exiled && q.id !== s.playerId && q.nomen === x.nomen && (x.cognomen === undefined || q.cognomen === x.cognomen) && q.offices.some((o) => (x.praetor !== undefined ? o.office === 'praetor' && o.year === x.praetor : o.office === 'consul' && o.year === x.consul)) && !noCommand(s, q.id));
     if (p) return p;
+    // another man sat in that consul's chair here, and the command went with it (engine/fastiPassed.ts)
+    const lost = x.consul !== undefined ? passedIn(s, x.consul).find((y) => { const [, nomen, cog] = y.name.split('|'); return nomen === x.nomen && (x.cognomen === undefined || cog === x.cognomen); }) : undefined;
+    const in_ = lost && s.people[lost.holder];
+    if (in_?.alive && !in_.exiled && in_.id !== s.playerId && !noCommand(s, in_.id)) return in_;
   }
   return undefined;
 }
@@ -102,7 +115,8 @@ function computeGovernors(s: GameState): Record<string, Person> {
 
 /** Roman this year, and for a theatre of war (Italy), only while a war is fought there. */
 export function provinceActive(s: GameState, p: ProvinceDef): boolean {
-  return isRomanIn(p, s.year) && (!p.theatre || s.world.wars.some((w) => w.province === p.id));
+  if (p.armies !== undefined && s.year < p.from) return s.year >= p.armies && s.world.wars.some((w) => w.province === p.id);
+  return isRomanIn(p, s.year) && obeysRome(s, p.id) && (!p.theatre || s.world.wars.some((w) => w.province === p.id));
 }
 
 export function governorOf(s: GameState, provId: string): Person | undefined {

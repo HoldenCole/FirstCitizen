@@ -550,7 +550,7 @@ export const LIMES_RECORD: AnnalWar[] = [
     news: 'A great host of Goths comes by land and sea out of the Black Sea: they besiege Thessalonica and spread through Moesia and Macedonia.',
     end: 'Claudius destroys the Goths at Naissus, and hunger and plague finish the rest.' },
   // Claudius routs the Alamanni near Lake Benacus, scarcely half escaping (Epitome de Caesaribus 34.2).
-  { id: 'benacus268', name: 'the Alamanni', province: 'gallia_cisalpina', from: 268, month: 7, to: 268, endMonth: 10, commander: 'Claudius', severity: 2, outcome: 'won',
+  { id: 'benacus268', name: 'the Alamanni', province: 'gallia_cisalpina', from: 268, month: 9, to: 268, endMonth: 10, endReigns: ['claudius_g'], commander: 'Claudius', severity: 2, outcome: 'won',
     news: 'The Alamanni come over the Alps into northern Italy again.',
     end: 'The Alamanni are routed near Lake Benacus, and scarcely half of them get away.' },
   // The Iuthungi in Italy in 271, while Aurelian dealt with the Vandals; Aurelian beaten near Placentia, then victorious

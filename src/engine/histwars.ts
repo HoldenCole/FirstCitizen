@@ -36,6 +36,7 @@
 // beats waits with it (beatDue).
 import { holdOutcome } from './sceneDate';
 import { awayFromWar } from './historyNames';
+import { asSeated, lostChair } from './fastiPassed';
 import type { Person, GameState, War } from './types';
 import { EVENTS, type EventDef } from './events';
 import { HIST_BY_ID, HIST_GENERALS, HIST_WARS, type HistChapter, type HistTruce, type HistWarDef, type WarBeat } from '../data/histwars';
@@ -150,7 +151,7 @@ function startHistWars(s: GameState, january: boolean): void {
     if (!dated && !january) continue;
     if (s.year > def.to) { s.sflags[key] = 'missed'; continue; }
     if (dated ? absMonth(s) < dated.year * 12 + dated.month : s.year < def.from) continue;
-    if (PROVINCES[def.province] && !isRomanIn(PROVINCES[def.province], s.year)) continue;
+    if (PROVINCES[def.province] && !isRomanIn(PROVINCES[def.province], s.year) && s.year < (PROVINCES[def.province].armies ?? 9999)) continue;
     // a dated war held back by its `when` tries again next month, and is missed only once `to` has passed (above)
     if (def.when && !def.when(s)) { if (!dated && s.year >= def.to) s.sflags[key] = 'missed'; continue; }
     if (!dated) {
@@ -344,13 +345,13 @@ const elsewhere = awayFromWar;
 /** The man who leads a chapter without you: the man history gave the battle, if he is alive and in the game; otherwise
  *  the chapter's own general, or whoever governs the province. */
 const histGeneral = (s: GameState, def: HistWarDef, ch: HistChapter): Person | undefined =>
-  (HIST_GENERALS[`${def.id}.${ch.id}`] ?? []).map((k) => Object.values(s.people).find((p) => p.alive && p.hist === k && !elsewhere(s, def.id, p))).find(Boolean);
+  (HIST_GENERALS[`${def.id}.${ch.id}`] ?? []).map((k) => Object.values(s.people).find((p) => p.alive && p.hist === k && !elsewhere(s, def.id, p) && !lostChair(s, p.id, s.year))).find(Boolean); // nor a man passed over for that year's consulship
 function npcGeneral(s: GameState, war: War, def: HistWarDef, ch: HistChapter): string {
   const hg = histGeneral(s, def, ch);
   const gov = governorOf(s, war.province);
   // the man history gave the day is in arms at home, or rules: the governor leads it, and not a man who is not there (R542)
   const gone = (HIST_GENERALS[`${def.id}.${ch.id}`] ?? []).some((k) => Object.values(s.people).some((p) => p.alive && p.hist === k && elsewhere(s, def.id, p)));
-  return hg ? shortName(hg) : (gone ? undefined : ch.npcGeneral) ?? (gov ? shortName(gov) : 'the consul');
+  return hg ? shortName(hg) : (gone || !ch.npcGeneral ? undefined : asSeated(s, ch.npcGeneral, true)) ?? (gov ? shortName(gov) : 'the consul');
 }
 
 /** Apply a chapter's outcome to the war and the Republic, and move the story on. Returns the news. */
@@ -364,7 +365,7 @@ export function applyChapter(s: GameState, war: War, chapter: HistChapter, good:
   const histMen = war.hist ? HIST_GENERALS[`${war.hist}.${chapter.id}`] ?? [] : [];
   const histHolds = histMen.every((k) => actsAsHistory(s, k) && !Object.values(s.people).some((p) => p.alive && p.hist === k && elsewhere(s, war.hist, p))) || histMen.some((k) => isFree(s, k) && !Object.values(s.people).some((p) => p.alive && p.hist === k && elsewhere(s, war.hist, p)));
   const src = npc && ch.npcNews && histHolds ? ch.npcNews : ch.news;
-  const news = (good ? src[0] : src[1]).replace(/\{gov\}/g, general);
+  const news = asSeated(s, good ? src[0] : src[1], true).replace(/\{gov\}/g, general);
   war.chapterAt = absMonth(s);
   // the consul who swore the treaty is handed over naked at Numantia's gate: he leads no army next year (provstate.ts)
   if (npc && !good && war.hist === 'numantia' && ch.id === 'treaty') {
@@ -470,7 +471,7 @@ export function datedAt(ch: HistChapter): number | undefined {
  *  Numantia falls in 133 BC, after some fifteen months of siege (Appian, Iberica 90–98), not a winter late; the
  *  Metaurus is fought in 207 BC and Zama in 202. */
 export function heldBy(ch: HistChapter): number | undefined {
-  return ch.year !== undefined && ch.month === undefined ? ch.year * 12 + END_MONTH : undefined;
+  return ch.year !== undefined && ch.month === undefined ? ch.year * 12 + (ch.by ?? END_MONTH) : undefined;
 }
 
 /** The war must fight its chapter now to keep the day of its next dated battle (data/histwars.ts `month`): the battle

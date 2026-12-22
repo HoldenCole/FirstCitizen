@@ -66,16 +66,16 @@ describe('R527: the fasti name the real consuls while history runs true', () => 
     }
   });
 
-  it('a consulship that leaves history (the player, or a man of the game) sets the elections free', () => {
+  it('a consulship of the player\'s passes over one man of history, and the years after keep to theirs (R545d: it used to set the elections free for good)', () => {
     const s = createNewGame({ praenomen: 'Marcus', nomen: 'Plautius', background: 'nobilis', seed: 7, scenario: 'social' });
     const next = s.sflags['fasti_-90'].split(',');
     expect(fastiSeat(s, next[0], 'consul', -91)).toBe(true);
     s.year = -90;
     s.magistrates.consul = [s.playerId, next[1]];
     fastiInaugurated(s);
-    expect(fastiOnRails(s)).toBe(false);
-    expect(s.sflags.fasti_driftWhy).toMatch(/^-90: the player held the consulship history gave L\. Julius Caesar/);
-    expect(fastiSeat(s, next[1], 'consul', -91)).toBe(false);
+    expect(fastiOnRails(s)).toBe(true);
+    expect(s.sflags['fastiOut_-90']).toBe(`${next[0]}~Lucius|Julius|Caesar~${s.playerId}`);
+    expect(fastiSeat(s, next[1], 'consul', -91)).toBe(true);
     // the real men taking their own seats changes nothing
     const t = createNewGame({ praenomen: 'Marcus', nomen: 'Plautius', background: 'nobilis', seed: 7, scenario: 'social' });
     t.year = -90;

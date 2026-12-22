@@ -6,6 +6,7 @@
 // another war, join a crack legion, take an officer's post, or become a great man's client.
 // Young nobles get the same kind of choice as military tribunes: whose army to serve in.
 import { termLeft } from './romanYear';
+import { factionName } from './factionNames';
 import type { GameState, Person, Soldier } from './types';
 import { EVENTS, type EventDef } from './events';
 import { PROVINCES } from '../data/world';
@@ -284,7 +285,7 @@ const offers: Record<string, EventDef> = {
     text: (s, c) => {
       const g = s.people[String(c.gen)];
       const war = s.world.wars.find((w) => w.province === c.province)!;
-      return `${shortName(g)} (${g.faction}, martial ${stat(g, 'martial')}) commands against ${war.name} in ${provName(String(c.province))} and is asking for veterans by name. Yours is on his list.\n\nFollow him and he becomes your general and patron: a new war, a new camp, a man who knows you. When it gets about the tent, ${s.player.soldier && s.player.soldier.comrades.length > 1 ? 'the others go to the centurion one after another, and give in their names as well' : 'nobody says anything'}. The rest of the century will not forgive any of you.`;
+      return `${shortName(g)} (${factionName(s, g.faction).toLowerCase()}, martial ${stat(g, 'martial')}) commands against ${war.name} in ${provName(String(c.province))} and is asking for veterans by name. Yours is on his list.\n\nFollow him and he becomes your general and patron: a new war, a new camp, a man who knows you. When it gets about the tent, ${s.player.soldier && s.player.soldier.comrades.length > 1 ? 'the others go to the centurion one after another, and give in their names as well' : 'nobody says anything'}. The rest of the century will not forgive any of you.`;
     },
     options: [
       { labelFn: (s, c) => `Follow ${shortName(s.people[String(c.gen)])} to ${provName(String(c.province))}.`, label: 'Follow him.', hint: () => 'He becomes your general and patron (his opinion +10); officers\' regard at least 50; bond −15 for the century you leave; your tentmates come with you', effect: (s, c) => {
@@ -396,7 +397,7 @@ const tribuneGeneral: EventDef = {
       if (!g) return '';
       const war = s.world.wars.find((w) => w.province === c[`p${i}`]);
       const fam = s.families[g.familyId];
-      return `${g.faction}, martial ${stat(g, 'martial')}; the ${gentes(fam.nomen)} (relation ${Math.round(fam.relation)}); against ${war?.name ?? 'rebels'}${war?.hist ? ', a great war' : ''}, war at ${Math.min(100, Math.round(war?.progress ?? 0))}/100${crossingHint(s, String(c[`p${i}`]), 'the crossing')}.`;
+      return `${factionName(s, g.faction).toLowerCase()}, martial ${stat(g, 'martial')}; the ${gentes(fam.nomen)} (relation ${Math.round(fam.relation)}); against ${war?.name ?? 'rebels'}${war?.hist ? ', a great war' : ''}, war at ${Math.min(100, Math.round(war?.progress ?? 0))}/100${crossingHint(s, String(c[`p${i}`]), 'the crossing')}.`;
     },
     effect: (s: GameState, c: Record<string, string | number>) => {
       const g = s.people[String(c[`g${i}`])];

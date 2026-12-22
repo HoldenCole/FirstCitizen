@@ -10,6 +10,8 @@ import * as fx from './effects';
 import { factionName } from './factionNames';
 import type { GameState, Person, Trial } from './types';
 import { chance, clamp, rand } from './rng';
+import { fastiMen } from './fasti';
+import { pollYear } from './romanYear';
 import { addOpinion, addRelation, addYears, lawEnacted, log, newId, player, shortName, stat, addStanding, kinSenators, yearLabel, yearsBetween, wearsPurple, isPrinceps } from './util';
 import { npcGovernors } from './provstate';
 import { OFFICES } from '../data/offices';
@@ -196,6 +198,9 @@ export function unseat(s: GameState, id: string): string {
     if (at < 0) continue;
     const last = s.player.lastElection;
     const next = last && last.office === office && last.year === s.year ? last.rows.find((r) => !ids.includes(r.id) && s.people[r.id]?.alive && !s.people[r.id]?.exiled) : undefined;
+    // a consul history gave the year, beaten in the poll by the condemned man or by you, has the chair before a stranger (R545d)
+    const his = office === 'consul' ? fastiMen(s, addYears(pollYear(s), 1)).find((p) => p.id !== id && !ids.includes(p.id)) : undefined;
+    if (his && next?.id !== s.playerId) { ids[at] = his.id; return `The seat passes to the next man in the poll, ${shortName(his)}.`; }
     if (!next) { ids.splice(at, 1); return 'His seat stays empty until next year.'; }
     ids[at] = next.id;
     const name = OFFICES[office]?.name ?? office;

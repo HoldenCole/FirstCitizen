@@ -1,3 +1,4 @@
+import { SENATORS_UNARMED, civilTitle, legionsThere } from '../data/imperium';
 import { princeless } from './historyNames';
 import { imperialNames } from './factionNames';
 import { offerPatronage } from './patronCity';
@@ -439,7 +440,9 @@ const consularLot = (provId: string) => provId === 'asia' || provId === 'africa'
 export function commandTitle(s: GameState, rank: 'praetor' | 'consul', provId: string, opts: CommandOpts = {}): string {
   const legate = "the Princeps' legate (legatus Augusti pro praetore)";
   if (s.year < -27) return opts.imperial ? legate : rank === 'consul' ? 'proconsul' : 'propraetor';
+  if (unarmed(s) && s.year < 284) return !opts.imperial || publicProvince(provId, s.year) ? 'proconsul' : 'the emperor\'s governor';
   if (s.year < 284) return !opts.imperial && publicProvince(provId, s.year) ? 'proconsul' : legate;
+  if (unarmed(s)) return civilTitle(provId, s.year);
   if (!opts.imperial && !opts.extraordinary && consularLot(provId)) return 'proconsul';
   // the companions of the emperor (comites) are given armies from Constantine's day; the tetrarchs' generals were duces
   return s.year >= 313 && (rank === 'consul' || opts.imperial || opts.extraordinary) ? 'comes rei militaris' : 'dux';
@@ -478,9 +481,25 @@ export function swapChance(s: GameState): number {
 
 export interface CommandOpts { legions?: number; years?: number; extraordinary?: boolean; imperial?: boolean }
 
+/** A senator from Gallienus' day on (data/imperium.ts SENATORS_UNARMED): he governs, and other men have the soldiers. */
+export const unarmed = (s: GameState): boolean => s.year >= SENATORS_UNARMED && player(s).senator && s.princepsId !== s.playerId;
+/** The legions a man is given with a province, of the number the game would give him (R545d): none where there were none, and
+ *  none to a senator once they had been taken from senators. */
+export function legionsFor(s: GameState, provId: string, usual: number, opts: CommandOpts = {}): number {
+  if (unarmed(s)) return 0;
+  const war = s.world.wars.some((w) => w.province === provId);
+  // the emperor's own general, or the Senate's for a war, is sent with an army; the lot gives what stands there
+  if (opts.extraordinary || (opts.imperial && war)) return usual;
+  const n = legionsThere(provId, s.year, war);
+  return n === undefined ? usual : Math.min(usual, n);
+}
+export const legionWord = (n: number): string => (n === 0 ? 'no legions' : `${n} legion${n === 1 ? '' : 's'}`);
+
 export function giveCommand(s: GameState, rank: 'praetor' | 'consul', provId: string, opts: CommandOpts = {}): string {
-  const war = s.world.wars.find((w) => w.province === provId);
-  const legions = opts.legions ?? (rank === 'consul' ? 4 : 2);
+  const legions = legionsFor(s, provId, opts.legions ?? (rank === 'consul' ? 4 : 2), opts);
+  // a governor without soldiers has no part in the war: another man fights it
+  const fought = s.world.wars.find((w) => w.province === provId);
+  const war = legions ? fought : undefined;
   // kinsmen and allies go out as your legates
   const pc = player(s);
   const mine = new Set(followers(s).map((p) => p.id)); // your following asks to go with you (engine/following.ts)
@@ -506,11 +525,12 @@ export function giveCommand(s: GameState, rank: 'praetor' | 'consul', provId: st
   const title = commandTitle(s, rank, provId, opts);
   noteJourney(s, provId, 'command', title); // the map of a life (engine/iterVitae.ts, R463)
   const name = PROVINCES[provId].name;
+  const aloneThere = legions ? '' : fought ? ` The war with ${foeName(fought.name)} is another man's: the soldiers have their own commander.` : unarmed(s) ? ' You have lictors, clerks and a guard for the road. The soldiers answer to officers of their own.' : ' There is no army there: you have lictors, a staff, and a few hundred men to guard the roads.';
   const soldier = title === 'dux' || title.startsWith('comes');
   log(s, `You go out as ${title} ${soldier ? `to command the troops in ${name}` : `to govern ${name}`}.`, 'war');
   if (!s.pending.some((e) => e.eventId === 'governor_arrival' && e.ctx.province === provId)) s.pending.push({ eventId: 'governor_arrival', ctx: { province: provId } });
   const aide = s.year >= 284 ? 'officer' : 'legate';
-  return `You set out for ${name} as ${title} with ${legions} legion${legions === 1 ? '' : 's'}${staff.length ? `, taking ${namesApart(s, staff).join(' and ')} as your ${aide}${staff.length > 1 ? 's' : ''}` : ''}.${war ? ` War with ${foeName(war.name)} awaits.` : ' The province is quiet: there is money to be made, honestly or otherwise.'} While abroad you cannot attend the Senate or canvass in Rome.`;
+  return `You set out for ${name} as ${title} with ${legionWord(legions)}${staff.length ? `, taking ${namesApart(s, staff).join(' and ')} as your ${aide}${staff.length > 1 ? 's' : ''}` : ''}.${war ? ` War with ${foeName(war.name)} awaits.` : `${aloneThere}${fought ? '' : ' The province is quiet: there is money to be made, honestly or otherwise.'}`} While abroad you cannot attend the Senate or canvass in Rome.`;
 }
 
 export function endCommand(s: GameState): void {

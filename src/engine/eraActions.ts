@@ -25,7 +25,7 @@ ACTIONS.push(
     id: 'cross_rubicon', name: 'Cross the Rubicon', category: 'command',
     desc: 'March your legions on Rome. Win, and the Republic is yours. Lose, and you die a traitor.',
     // the Republic's march on Rome: not once the Principate has begun (a bid for the purple is engine/purple.ts)
-    visible: (s) => !!s.player.command && s.year <= -28 && (s.era === 'crisis' || (s.era === 'republic' && s.world.stability < 45)),
+    visible: (s) => !!s.player.command?.legions && s.year <= -28 && (s.era === 'crisis' || (s.era === 'republic' && s.world.stability < 45)),
     blocked: (s) => canCrossRubicon(s),
     run: (s) => {
       beginCivilWar(s, s.playerId, 'senate');

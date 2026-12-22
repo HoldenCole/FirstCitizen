@@ -6,10 +6,11 @@ import type { GameState, Person } from './types';
 import { ACTIONS } from './actions';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick, randInt } from './rng';
+import { factionName } from './factionNames';
 import { addOpinion, addRelation, addStanding, fmtMoney, log, player, rankOf, shortName, gentes, wearsPurple } from './util';
 import { makeDecreeMotion, openDebate } from './senate';
 import { termsParams, termsWar } from './paxSenatus';
-import { commandTitle, giveCommand, provinceLabel, swapChance } from './military';
+import { commandTitle, giveCommand, legionWord, legionsFor, provinceLabel, swapChance } from './military';
 import { joinStaff } from './provinces';
 import { npcGovernors } from './provstate';
 import * as fx from './effects';
@@ -218,7 +219,7 @@ ACTIONS.push(
       kind: 'person', label: 'Whose name will you strike?',
       options: (s) => Object.values(s.people).filter((p) => p.alive && p.senator && !p.exiled && p.id !== s.playerId && p.gender === 'm' && rankOf(s, p) <= 3)
         .sort((a, b) => a.opinion - b.opinion).slice(0, 25)
-        .map((p) => ({ value: p.id, label: shortName(p), detail: `${p.faction} · opinion of you ${p.opinion}${s.sflags.nemesis === p.familyId ? ' · YOUR FEUD' : ''}${p.traits.includes('greedy') ? ' · notoriously greedy' : ''}` })),
+        .map((p) => ({ value: p.id, label: shortName(p), detail: `${factionName(s, p.faction)} · opinion of you ${p.opinion}${s.sflags.nemesis === p.familyId ? ' · YOUR FEUD' : ''}${p.traits.includes('greedy') ? ' · notoriously greedy' : ''}` })),
     },
     run: (s, pid) => {
       const p = s.people[pid!];
@@ -264,7 +265,7 @@ ACTIONS.push(
       kind: 'person', label: 'Whom will you name first man of the Senate?',
       options: (s) => Object.values(s.people).filter((p) => p.alive && p.senator && !p.exiled && p.gender === 'm' && !wearsPurple(s, p) && (p.offices.some((o) => o.office === 'consul' || o.office === 'censor')))
         .sort((a, b) => b.dignitas - a.dignitas).slice(0, 15)
-        .map((p) => ({ value: p.id, label: p.id === s.playerId ? `${shortName(p)} (yourself!)` : shortName(p), detail: `${p.faction} · dignitas ${p.dignitas}${p.id !== s.playerId ? ` · opinion ${p.opinion}` : ''}` })),
+        .map((p) => ({ value: p.id, label: p.id === s.playerId ? `${shortName(p)} (yourself!)` : shortName(p), detail: `${factionName(s, p.faction)} · dignitas ${p.dignitas}${p.id !== s.playerId ? ` · opinion ${p.opinion}` : ''}` })),
     },
     run: (s, pid) => {
       const p = s.people[pid!];
@@ -340,7 +341,7 @@ const OFFICE_EVENTS: Record<string, EventDef> = {
     id: 'province_lots', image: '🎲', title: () => 'The Allotment of Provinces',
     text: (s, c) => `Your year of office is over; the provinces are drawn by lot. The urn gives you ${provinceLabel(s, String(c.drawn))}.${c.alt ? `\n\nA colleague drew ${provinceLabel(s, String(c.alt))}.` : ''}\n\nSome men refuse a province altogether, preferring to stay at the centre of affairs in Rome.`,
     options: [
-      { label: 'Accept the lot.', hint: (s, c) => `Govern ${provinceLabel(s, String(c.drawn))} as ${commandTitle(s, c.rank === 'consul' ? 'consul' : 'praetor', String(c.drawn))} with ${c.rank === 'consul' ? 4 : 2} legions; you leave Rome`, effect: (s, c) => giveCommand(s, c.rank === 'consul' ? 'consul' : 'praetor', String(c.drawn)) },
+      { label: 'Accept the lot.', hint: (s, c) => `Govern ${provinceLabel(s, String(c.drawn))} as ${commandTitle(s, c.rank === 'consul' ? 'consul' : 'praetor', String(c.drawn))} with ${legionWord(legionsFor(s, String(c.drawn), c.rank === 'consul' ? 4 : 2))}; you leave Rome`, effect: (s, c) => giveCommand(s, c.rank === 'consul' ? 'consul' : 'praetor', String(c.drawn)) },
       {
         label: 'Arrange a swap with your colleague.', hint: (s, c) => (c.alt ? `For ${provinceLabel(s, String(c.alt))}: intrigue check ${Math.round(swapChance(s) * 100)}%; you will owe him a favour; otherwise you keep the lot you drew` : 'No other province to trade for'),
         blocked: (_s, c) => (c.alt ? null : 'No other province is available.'),

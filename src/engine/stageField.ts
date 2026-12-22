@@ -10,6 +10,7 @@
 // 56.20-21), Tapae (Dio 68.8). Dust at Vercellae (Plutarch, Marius 26) and Carrhae (Plutarch, Crassus 25).
 import type { GameState, Person } from './types';
 import type { BattleGround, FoeLook, StageView } from './stage';
+import { lostChair } from './fastiPassed';
 import { HIST_BY_ID, HIST_GENERALS } from '../data/histwars';
 
 export type Sky = 'clear' | 'fog' | 'sleet' | 'snow' | 'dust' | 'storm' | 'night' | 'dusk';
@@ -26,6 +27,7 @@ const F = (ground: BattleGround, sky: Sky = 'clear', x: Omit<Field, 'ground' | '
 export const FIELDS: Record<string, Field> = {
   'numantia.treaty': F('hills', 'fog', { who: 'C. Hostilius Mancinus' }), 'numantia.wall': F('rampart'), 'numantia.fall': F('walls'),
   'servile.king': F('plain'), 'servile.tauromenium': F('walls', 'clear', { who: 'P. Rupilius' }), 'servile.enna': F('walls', 'clear', { who: 'P. Rupilius' }),
+  'aristonicus.leucae': F('hills', 'clear', { who: 'P. Licinius Crassus Mucianus' }), 'aristonicus.stratonicea': F('walls', 'clear', { who: 'M. Perperna' }), 'aristonicus.springs': F('walls', 'clear', { dry: true, who: "M'. Aquillius" }),
   'jugurtha.gold': F('desert', 'dust', { folk: 'numidians' }), 'jugurtha.yoke': F('plain', 'night', { folk: 'numidians' }), 'jugurtha.muthul': F('desert', 'dust', { elephants: true, folk: 'numidians' }),
   'jugurtha.thala': F('walls', 'clear', { dry: true, folk: 'numidians' }), 'jugurtha.bocchus': F('desert', 'dust', { folk: 'numidians' }),
   'cimbri.noreia': F('forest', 'storm', { folk: 'germans' }), 'cimbri.arausio': F('river', 'clear', { folk: 'germans' }), 'cimbri.aquae': F('hills', 'clear', { folk: 'germans' }), 'cimbri.vercellae': F('plain', 'dust', { folk: 'germans' }),
@@ -94,7 +96,7 @@ export function generalOf(s: GameState, c: Ctx, id: string): { id?: string; name
   const k = dayKey(c, id), day = k ? dayOf(c, id) : undefined;
   if (!k) return undefined;
   const lived = (p: Person) => p.alive || (!!day && p.deathYear !== undefined && p.deathYear >= day.year);
-  const p = (HIST_GENERALS[k] ?? []).map((h) => Object.values(s.people).find((q) => q.hist === h && lived(q))).find(Boolean);
+  const p = (HIST_GENERALS[k] ?? []).map((h) => Object.values(s.people).find((q) => q.hist === h && lived(q) && !(day && lostChair(s, q.id, day.year)))).find(Boolean);
   if (p) return { id: p.id };
   const [w, ch] = k.split('.'), npc = HIST_BY_ID[w]?.chapters.find((x) => x.id === ch)?.npcGeneral ?? FIELDS[k]?.who;
   return npc ? { name: plain(npc) } : undefined;

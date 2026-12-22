@@ -462,6 +462,7 @@ export function ripaPost(s: GameState): RipaPost | undefined {
   if (!pc?.alive || pc.exiled) return undefined;
   const at = (kind: RipaKind, prov: string | undefined, title: string): RipaPost | undefined => (prov && frontierOf(s, prov) ? { kind, prov, title } : undefined);
   const cmd = s.player.command;
+  if (cmd && !cmd.legions) return undefined; // he governs the towns; the bank has a commander of its own (R545d)
   if (cmd) return at('governor', cmd.province, cmd.imperial ? 'Caesar\'s legate' : 'governor');
   const post = s.player.post;
   if (post?.province) {

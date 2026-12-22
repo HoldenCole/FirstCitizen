@@ -17,6 +17,7 @@ import { christianStatus } from './faithState';
 import { pietas, pax } from './religion';
 import { favour } from './faith';
 import { provState } from './provstate';
+import { obeysRome } from './galliae';
 import { PROVINCES, isRomanIn, joinedToItaly } from '../data/world';
 import { PHILOSOPHIES, isEmancipated, isPatrician, pactActive } from './decisionState';
 import * as fx from './effects';
@@ -257,7 +258,7 @@ const COLONY_SITES = (s: GameState) => {
   const cmd = s.player.command?.province;
   const base = ['gallia_transalpina', 'africa', 'hispania_ulterior', 'macedonia', 'gallia_cisalpina', 'asia'];
   // only land Rome holds this year: no colony in Asia before the kingdom is willed to Rome
-  const list = (cmd && !base.includes(cmd) ? [cmd, ...base] : base).filter((p) => (!PROVINCES[p] || isRomanIn(PROVINCES[p], s.year)) && !joinedToItaly(p, s.year));
+  const list = (cmd && !base.includes(cmd) ? [cmd, ...base] : base).filter((p) => (!PROVINCES[p] || (isRomanIn(PROVINCES[p], s.year) && obeysRome(s, p))) && !joinedToItaly(p, s.year));
   return list.map((p) => ({ value: p, label: `${PROVINCES[p]?.name ?? p}${p === cmd ? ' (your province)' : ''}`, detail: p === cmd ? 'Your veterans are already here; the province will look to your house as patron.' : 'Land for your veterans and the city poor; the province will look to your house as patron.' }));
 };
 
@@ -313,7 +314,9 @@ export const DECISIONS: DecisionDef[] = [
   {
     id: 'triumvirate', name: 'Form a Pact of Three', group: 'major',
     desc: 'A private compact with the two greatest men in Rome: you share the consulships, the commands and the courts between you, and the Senate can do nothing. For five years, your partners\' clients and money vote for you. The optimates will call it a conspiracy against the Republic, and they will be right.',
-    gate: { eras: ['republic', 'crisis'], notPaths: ['soldier'] },
+    // no one had thought of it before the men of the last generation (Pompey, Crassus and Caesar, 60 BC): the gate is the age of
+    // the great commands (R545d)
+    gate: { eras: ['republic', 'crisis'], notPaths: ['soldier'], from: -70 },
     cooldown: 120,
     cost: () => ({ influence: 40 }),
     reqs: (s) => {

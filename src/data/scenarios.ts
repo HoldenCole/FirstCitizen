@@ -86,7 +86,7 @@ export const SCENARIOS: Scenario[] = [
   {
     id: 'nero', name: 'The Year of Four Emperors', year: 68, era: 'principate', allies: false, npcPrinceps: true, garrison: 'hispania_citerior',
     tagline: 'AD 68. Nero sings while the provinces rise. Four men will wear the purple within a year.',
-    intro: 'The last of Augustus\' line sits on the throne: Nero, thirty years old, who has murdered his mother and his wife, rebuilt Rome after the great fire as a palace for himself, and toured Greece as a singer. The Senate hates him and the treasury is empty. In Gaul a governor has revolted; in Spain the old general Galba, seventy and stern, is being urged to take the purple. Everyone in Rome is choosing a side, quietly. By next year four men will have been Princeps, and three of them will be dead.',
+    intro: 'The last of Augustus\' line sits on the throne: Nero, thirty years old, who has murdered his mother and his wife, rebuilt Rome after the great fire as a palace for himself, and toured Greece as a singer. The Senate hates him and the treasury is empty. In Gaul a governor, Julius Vindex, is writing letters to the other governors; in Spain the old general Galba, seventy and stern, is being urged to take the purple. Everyone in Rome is choosing a side, quietly. By next year four men will have been Princeps, and three of them will be dead.',
     world: { treasury: 3_000_000, stability: 30, plebUnrest: 45, alliesDiscontent: 5, corruption: 60, grain: 55, militaryStrength: 64, slaveUnrest: 25, popularPower: 50 },
     laws: ['lex_frumentaria', 'lex_repetundae', 'lex_tabellaria', 'lex_militaris', 'lex_civitate', 'lex_cornelia_magistratibus', 'lex_maiestas', 'lex_viae', 'lex_aqua'],
     seats: { optimates: 300, moderates: 230, populares: 70 },
@@ -126,7 +126,7 @@ export const SCENARIOS: Scenario[] = [
   {
     id: 'constantine', name: 'In This Sign', year: 312, era: 'principate', allies: false, npcPrinceps: true, faithChoice: true,
     tagline: 'AD 312. Maxentius holds Rome; Constantine is marching on it from Gaul.',
-    intro: 'The order Diocletian built has collapsed into war among his heirs. In Rome, Maxentius, son of an old emperor, holds the city with the Praetorian Guard and the people\'s love, and the Senate\'s money. In Gaul, Constantine, son of Constantius, has his father\'s army and a mother, Helena, who is said to favour the Christians. The great persecution has ended in exhaustion: the dying Galerius granted the Christians toleration last year. Now Constantine is crossing the Alps.',
+    intro: 'The order Diocletian built has collapsed into war among his heirs. In Rome, Maxentius, son of an old emperor, holds the city with the Praetorian Guard and the people\'s love, and the Senate\'s money. In Gaul, Constantine, son of Constantius, has his father\'s army and a mother, Helena, once an innkeeper\'s girl, they say, who lives at his court like an empress. The great persecution has ended in exhaustion: the dying Galerius granted the Christians toleration last year. Now Constantine is crossing the Alps.',
     world: { treasury: 6_000_000, stability: 32, plebUnrest: 40, alliesDiscontent: 5, corruption: 50, grain: 55, militaryStrength: 64, slaveUnrest: 25, popularPower: 50 },
     laws: ['lex_frumentaria', 'lex_repetundae', 'lex_tabellaria', 'lex_militaris', 'lex_civitate', 'lex_cornelia_magistratibus', 'lex_maiestas', 'lex_viae', 'lex_aqua'],
     seats: { optimates: 300, moderates: 230, populares: 70 },

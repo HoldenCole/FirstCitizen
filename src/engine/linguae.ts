@@ -82,14 +82,15 @@ export const POWER_TONGUE: Record<string, string> = {
   thracians: 'thracian', dacians: 'thracian', getae: 'thracian',
 };
 /** Each province's tongues while its people still speak them. Pannonia's men knew Latin (Velleius 2.110.5); Cisalpine
- *  Gaul is Latin with its citizenship (49 BC); Baetica had forgotten its own tongue by Augustus' day (Strabo 3.2.15). */
+ *  Gaul is Latin with its citizenship (49 BC); the last writing in Iberian is of the first century, and after it Tarraconensis
+ *  speaks Latin (R545d); Baetica had forgotten its own tongue by Augustus' day (Strabo 3.2.15). */
 export const PROVINCE_TONGUES: Record<string, { t: string[]; until?: number }> = {
   // Cicero was blamed for speaking Greek in the senate of Syracuse (Verrines 2.4.147)
   sicilia: { t: ['greek'] }, macedonia: { t: ['greek'] }, asia: { t: ['greek'] }, cilicia: { t: ['greek'] }, aegyptus: { t: ['greek'] },
   syria: { t: ['greek', 'aramaic'] },
   sardinia: { t: ['punic'] }, africa: { t: ['punic'] },
   // a Spaniard or a Carthaginian in the Senate would need an interpreter (Cicero, On Divination 2.131)
-  hispania_citerior: { t: ['iberian'] }, hispania_ulterior: { t: ['iberian'], until: -27 },
+  hispania_citerior: { t: ['iberian'], until: 100 }, hispania_ulterior: { t: ['iberian'], until: -27 },
   gallia_cisalpina: { t: ['celtic'], until: -49 }, gallia_transalpina: { t: ['celtic'] }, britannia: { t: ['celtic'] },
   // Ovid's Tomis (Tristia 5.12.58)
   dacia: { t: ['thracian'] }, moesia: { t: ['thracian'] },
@@ -98,7 +99,7 @@ export const PROVINCE_TONGUES: Record<string, { t: string[]; until?: number }> =
 const GREEK_TOWNS = new Set([...EXILE_SEATS.filter((x) => x.island !== 'tyrrhenian').map((x) => x.name.toLowerCase()),
   'athens', 'rhodes', 'alexandria', 'delphi', 'troy', 'ilium', 'pergamum', 'ephesus', 'antioch', 'corinth', 'syracuse', 'neapolis', 'tarentum', 'byzantium', 'aegium']);
 /** Captors whose own power does not say their tongue (engine/captivitas.ts CAPTORS). */
-const CAPT_TONGUE: Record<string, string> = { cimbri: 'germanic', batavi: 'germanic', servile: 'greek', hannibal: 'punic' };
+const CAPT_TONGUE: Record<string, string> = { cimbri: 'germanic', batavi: 'germanic', servile: 'greek', aristonicus: 'greek', hannibal: 'punic' };
 /** The places of a season abroad (engine/abroad.ts abroad_season). */
 const SEASON_TOWN: Record<string, string> = { alexandria: 'Alexandria', athens: 'Athens', rhodes: 'Rhodes', delphi: 'Delphi', troy: 'Troy' };
 

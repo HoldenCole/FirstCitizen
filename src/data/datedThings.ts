@@ -82,6 +82,9 @@ export const DATED: DatedThing[] = [
     before: [[/\ba grammaticus\b/g, 'a half-Greek tutor'], [/\bGrammaticus\b/g, 'Litterae Graecae'], [/\bgrammaticus\b/g, 'Greek tutor'], [/\bgrammatici\b/g, 'Greek tutors'], [/\ba grammarian\b/g, 'a Greek tutor'], [/\bGrammarian(s?)\b/g, 'Greek tutor$1'], [/\bgrammarian(s?)\b/g, 'Greek tutor$1']] },
   { id: 'rhetor', kind: 'author', from: -165, re: /\brhetors?\b|\brhetoric(?:al|ians?)?\b/i, source: 'Suetonius, On Grammarians 25; Gellius 15.11',
     before: [[/\bwith the rhetor, declaiming\b/g, 'in the Forum with an old friend of the house, learning to speak'], [/\bfrom the grammaticus and the rhetors\b/g, 'from Greek tutors'], [/\ba Greek rhetor\b/g, 'a Greek tutor'], [/\bGreek rhetor(s|icians)\b/g, 'Greek teachers'], [/\bGreek Rhetoricians\b/g, 'Greek Teachers'], [/\brhetor's\b/g, 'teacher\'s'], [/\bRhetor(s|icians)\b/g, 'Teachers of speaking'], [/\brhetor(s|icians)\b/g, 'teachers of speaking'], [/\bRhetor(ician)?\b/g, 'Ars dicendi'], [/\brhetor(ician)?\b/g, 'teacher of speaking'], [/\bRhetorical\b/g, 'Spoken'], [/\brhetorical\b/g, 'spoken'], [/\bRhetoric\b/g, 'Speaking'], [/\brhetoric\b/g, 'speaking']] },
+  // nor had a boy at Rome heard how Demosthenes learned to speak, before there were Greeks to tell him (R545d)
+  { id: 'demosthenes', kind: 'author', from: -165, re: /\b(?:like|as) Demosthenes\b/, source: 'the rhetors expelled in 161 BC (Suetonius, On Grammarians 25)',
+    before: [[/, like Demosthenes, and\b/g, ', as an old actor told you to, and'], [/, as Demosthenes did, and\b/g, ', and']] },
   // the port is given up in the third century, and the pepper ships use Berenice (the Periplus names both)
   { id: 'myos_hormos', kind: 'town', to: 230, re: /\bMyos Hormos\b/, source: 'the last datable finds at Quseir al-Qadim are of the early third century',
     after: [[/\bMyos Hormos\b/g, 'Berenice']] },
@@ -160,6 +163,9 @@ export const DATED: DatedThing[] = [
     before: [[/\bBaetican\b/g, 'Spanish'], [/\bBaetica\b/g, 'Further Spain']] },
   { id: 'hispania_citerior', kind: 'town', to: -28, re: /\bHispania Citerior\b/, source: 'Pliny, Natural History 3.6; Cassius Dio 53.12', after: [[/\bHispania Citerior\b/g, 'Hispania Tarraconensis']] },
   { id: 'hispania_ulterior', kind: 'town', to: -28, re: /\bHispania Ulterior\b/, source: 'Pliny, Natural History 3.6; Cassius Dio 53.12', after: [[/\bHispania Ulterior\b/g, 'Baetica']] },
+  // Augustus gave the old province the name Narbonensis, and the camps were on the Rhine (Pliny, Natural History 3.31; the
+  // Verona List has Viennensis, the Narbonenses and the Germanies): the game's one Gaul is Gaul from then on (R545d)
+  { id: 'gallia_transalpina', kind: 'town', to: -28, re: /\bGallia Transalpina\b/, source: 'Pliny, Natural History 3.31; the Verona List', after: [[/\bGallia Transalpina\b/g, 'Gaul']] },
   { id: 'corinth_new', kind: 'town', from: -44, to: 14, re: /\bCaesar's new colony\b/, source: 'Strabo 8.6.23', after: [[/\bCaesar's new colony\b/g, 'Caesar\'s colony']] },
   { id: 'constantinople_new', kind: 'town', from: 324, re: /\bNew Rome\b/, source: 'Socrates, Church History 1.16' },
 

@@ -173,7 +173,7 @@ export const DEATHS: DatedDeath[] = [
   { name: 'Gaius|Claudius|Pulcher', of: -177, dies: -167, how: '' }, // Livy 45.44.3
   { name: 'Marcus|Aemilius|Lepidus', of: -187, dies: -152, how: ', chief priest of Rome' }, // Livy, Summary 48
   // ——— the Gracchi to Marius ———
-  { name: 'Publius|Licinius|Crassus Mucianus', of: -131, dies: -130, month: 0, how: ', taken and killed in Asia in the war with Aristonicus' }, // Livy, Summary 59; Velleius 2.4.1
+  { name: 'Publius|Licinius|Crassus Mucianus', of: -131, dies: -130, month: 0, battle: 'aristonicus_leucae', how: ', taken and killed in Asia in the war with Aristonicus' }, // Livy, Summary 59; Velleius 2.4.1
   { name: 'Marcus|Perperna|', of: -130, dies: -129, how: ', at Pergamum, on his way home from the victory over Aristonicus' }, // Strabo 14.1.38
   { name: 'Marcus|Fulvius|Flaccus', of: -125, dies: -121, month: 1, how: ', killed with his son in the fall of Gaius Gracchus', after: 'gaius_dead' }, // Plutarch, Gaius Gracchus 16
   { name: 'Gaius|Papirius|Carbo', of: -120, dies: -119, how: ', by his own hand, after young Crassus had him condemned' }, // Cicero, Letters to Friends 9.21.3

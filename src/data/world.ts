@@ -14,6 +14,9 @@ export interface ProvinceDef {
   consular: boolean; // traditionally a consular (greater) command
   /** a theatre of war, not a governed province: it appears only while a war is fought there (Italy) */
   theatre?: boolean;
+  /** the first year Rome's armies fight here, before the land is a province: active only while a war burns there (Asia in
+   *  131 BC, engine/provstate.ts provinceActive) */
+  armies?: number;
   /** map position (approximate centre) */
   lon: number;
   lat: number;
@@ -74,7 +77,7 @@ const ENEMY_YEARS: Record<string, Span | Span[]> = {
   // Mithridates' wars end with his death in 63 BC (Appian, Mithridatic Wars 111); his son Pharnaces' war with Rome is its
   // own, 48–47 BC, ended at Zela (Alexandrian War 34–41, 65–77; Suetonius, Julius 35); the Goths and Boranoi at sea,
   // 256–257 (Zosimus 1.31–35), at Ephesus in 262 (Jordanes, Getica 107) and the Heruli in 267–268 (Zosimus 1.39, 1.42)
-  'Pontic armies': [-89, -63], 'King Pharnaces’ armies': [-48, -47], 'Aristonicus’ rebels': [-133, -129], 'Cilician pirates': [-140, -67],
+  'Pontic armies': [-89, -63], 'King Pharnaces’ armies': [-48, -47], 'Aristonicus’ rebels': [-133, -130], 'Cilician pirates': [-140, -67],
   'Gothic sea-raiders': [[256, 257], [262, 262], [267, 269]],
   // the Isaurians after Servilius Isauricus' war (Orosius 5.23.21–22), in AD 6 (Dio 55.28.3), under Lydius, 278–280
   // (Zosimus 1.69–70), at Seleucia, 353–354 (Ammianus 14.2), in 359 (Ammianus 19.13) and 368 (Ammianus 27.9.6–7); the
@@ -159,7 +162,7 @@ export const PROVINCES: Record<string, ProvinceDef> = {
   // Historia Augusta, Gallienus 13.8), the 'Gothic sea-raiders' of Asia's list.
   macedonia: { id: 'macedonia', name: 'Macedonia', wealth: 11000, warRisk: 0.18, enemies: ['the Scordisci', 'the Thracians', 'the Dardani', 'the Costoboci', 'Gothic sea-raiders'], from: -146, consular: true, lon: 22.5, lat: 40.9 },
   africa: { id: 'africa', name: 'Africa', wealth: 10000, warRisk: 0.08, enemies: ['Numidian raiders', 'the Gaetuli', 'the Moorish tribes', 'the Quinquegentanei', 'the Garamantes', 'the Nasamones', 'the rebels of Gildo'], from: -146, consular: false, lon: 9.7, lat: 35.8 },
-  asia: { id: 'asia', name: 'Asia', wealth: 18000, warRisk: 0.1, enemies: ['Pontic armies', 'King Pharnaces’ armies', 'Aristonicus’ rebels', 'Cilician pirates', 'Gothic sea-raiders', 'Isaurian brigands'], from: -129, consular: true, lon: 28.4, lat: 38.6 },
+  asia: { id: 'asia', name: 'Asia', wealth: 18000, warRisk: 0.1, enemies: ['Pontic armies', 'King Pharnaces’ armies', 'Aristonicus’ rebels', 'Cilician pirates', 'Gothic sea-raiders', 'Isaurian brigands'], armies: -131, from: -129, consular: true, lon: 28.4, lat: 38.6 },
   gallia_transalpina: { id: 'gallia_transalpina', name: 'Gallia Transalpina', wealth: 8000, warRisk: 0.2, enemies: ['the Arverni', 'the Allobroges', 'the Cimbri', 'the Germans across the Rhine', 'the Franks', 'the Alamanni', 'the Bagaudae', 'the rebels of Sacrovir', 'the brigands of Maternus', 'Saxon pirates'], from: -121, consular: true, lon: 4.6, lat: 43.9 },
   italia: { id: 'italia', name: 'Italia', wealth: 6000, warRisk: 0, enemies: [], from: -500, consular: true, theatre: true, lon: 15.2, lat: 41.2 },
   syria: { id: 'syria', name: 'Syria', wealth: 16000, warRisk: 0.12, enemies: ['Parthian raiders', 'Arab sheikhs', 'Ituraean brigands', 'Jewish rebels', 'the Persians', 'the Palmyrenes', 'Saracen raiders'], from: -64, consular: true, lon: 37.2, lat: 35.2 },
