@@ -89,6 +89,14 @@ export function offerGrounds(s: GameState): string[] {
 export function beginBattle(s: GameState): void {
   const cmd = s.player.command!;
   cmd.battle = { grounds: offerGrounds(s) };
+  // after the first battles of a war, ground that cannot change the odds is not asked about again (R565): the day begins at the
+  // deployment, and its first words name the ground
+  const b = bat(s), later = (s.player.command?.campaign?.wins ?? 0) >= 2;
+  if (b && later && b.grounds.length > 1 && sameOdds(b.grounds.map((g) => bestTactic(s, g as Ground)[1]))) {
+    b.ground = b.grounds[0];
+    s.pending.push({ eventId: 'battle_deploy', ctx: { v: tell(s, DEPLOYS, 'battleDeploySeen')?.key ?? '' } });
+    return;
+  }
   s.pending.push({ eventId: 'battle', ctx: { o: nextGroundOpening(s) } });
 }
 

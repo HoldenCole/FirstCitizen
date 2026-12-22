@@ -36,7 +36,7 @@ const clone = (s: GameState): GameState => JSON.parse(JSON.stringify(s));
 function toCrisis(s: GameState, tactic = 1) {
   s.pending = [];
   beginBattle(s);
-  resolveEvent(s, 0);
+  if (s.pending[0].eventId === 'battle') resolveEvent(s, 0); // later battles skip ground that cannot change the odds (r565)
   const deploy = s.pending[0];
   resolveEvent(s, tactic);
   return { deploy, crisis: s.pending[0] };
