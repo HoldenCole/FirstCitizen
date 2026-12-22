@@ -18,8 +18,9 @@ export function markup(text: string): Piece[] {
     const rest = text.slice(i + m[1].length);
     const end = rest.search(/[.,;)]\s|[.,;)]$/);
     const ctx = text.slice(from, i) + (end < 0 ? rest : rest.slice(0, end));
+    // a man's opinion of you, his house's too, is yours to win or lose; only what he owns reads the other way
     // a loss to someone else ("his dignitas −10", "her opinion −60") is not your loss: read it the other way
-    const theirs = /\b(his|her|their)\b/i.test(ctx) && !/\b(your|you)\b/i.test(ctx);
+    const theirs = /\b(his|her|their|enemy|enemy's)\b/i.test(ctx) && /\b(dignitas|popularity|influence|prestige|health|strength|money|denarii|clients|standing|numbers|men|legions?)\b/i.test(ctx) && !/\b(your|you)\b/i.test(ctx);
     const bad = BAD.test(ctx) !== theirs;
     out.push({ t: m[1], cls: up !== bad ? 'up' : 'down' });
     last = i + m[1].length;

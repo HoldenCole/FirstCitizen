@@ -738,6 +738,12 @@ export function kinTie(s: GameState, p: Person): string | undefined {
   return undefined;
 }
 
+/** How he is styled today: a man out of office is a former consul, not consul for life. */
+export function standingTitle(s: GameState, p: Person): string {
+  const t = highestTitle(s, p);
+  return p.alive && !p.currentOffice && s.princepsId !== p.id && p.offices.length > 0 && t !== 'First Citizen' ? `former ${t}` : t;
+}
+
 export function highestTitle(s: GameState, p: Person): string {
   const order = ['princeps', 'dictator', 'censor', 'consul', 'praetor', 'aedile', 'tribune_plebs', 'quaestor', 'military_tribune'];
   const names: Record<string, string> = {

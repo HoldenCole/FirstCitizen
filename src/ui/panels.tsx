@@ -37,7 +37,7 @@ import { emperorNames } from '../engine/historyLock';
 import { candidateScore, eligibility, imperialTribunes, projectedWinChance, projectRace, winChance } from '../engine/elections';
 import { expectedIncome, forecast, propertyCapacity, propertyTotals, stabilityTarget } from '../engine/turn';
 import { absMonth } from '../engine/courts';
-import { currentHeir, highestTitle, legacyScore } from '../engine/family';
+import { currentHeir, standingTitle, legacyScore } from '../engine/family';
 import { Who } from './character';
 import { ERA_NAMES } from '../engine/era';
 import { factionName } from '../engine/senate';
@@ -148,7 +148,7 @@ export function Overview({ s }: { s: GameState }) {
         <div class="ov-face"><Portrait p={pc} s={s} big /></div>
         <div class="ov-who">
           <h2>{fullName(pc)}</h2>
-          <div class="ov-title">{pc.currentOffice ? OFFICES[pc.currentOffice].name : cap(highestTitle(s, pc))}</div>
+          <div class="ov-title">{pc.currentOffice ? OFFICES[pc.currentOffice].name : cap(standingTitle(s, pc))}</div>
           <div>{RANKS[r].name}{RANKS[r].latin !== RANKS[r].name && <> <span class="latin">{RANKS[r].latin}</span></>}</div>
           <div>Aged {age(s, pc)}, {fam.patrician ? 'patrician' : 'plebeian'}, of the {gentes(fam.nomen)}</div>
           <div class="muted">Generation {p.generation} of the house. Heir: {heir ? <Who s={s} p={heir} /> : 'none yet'}</div>
@@ -659,7 +659,7 @@ function ElectionRace({ s, office }: { s: GameState; office: string }) {
       <table style={{ marginTop: 6 }}>
         <tbody>
           {sc.parts.filter(([, v]) => Math.abs(v) >= 3).map(([k, v]) => <tr key={k}><td class="small">{k}</td><td class="small" style={{ textAlign: 'right' }}>{signed(v)}</td></tr>)}
-          {small.length > 0 && <tr><td class="small muted">{small.length} smaller factors (below)</td><td class="small muted" style={{ textAlign: 'right' }}>{signed(small.reduce((a, [, v]) => a + v, 0))}</td></tr>}
+          {small.length > 0 && <tr><td class="small muted">{small.length === 1 ? 'One smaller factor' : `${small.length} smaller factors`} (below)</td><td class="small muted" style={{ textAlign: 'right' }}>{signed(small.reduce((a, [, v]) => a + v, 0))}</td></tr>}
           <tr><td><b>Your strength</b></td><td style={{ textAlign: 'right' }}><b>{sc.total}</b></td></tr>
         </tbody>
       </table>

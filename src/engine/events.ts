@@ -400,7 +400,8 @@ const CLIENT_TROUBLE: [string, string, string][] = [
 
 /** Has any earlier man of the player's house (or its long ancestry, for an old noble house) been consul? */
 function playerHouseHadConsul(s: GameState): boolean {
-  if (s.families[s.playerFamilyId].prestige >= 50) return true;
+  // the birth he chose says that his grandfather was consul: the mask is there from the first day
+  if (s.families[s.playerFamilyId].prestige >= 50 || s.sflags.background === 'nobilis') return true;
   return Object.values(s.people).some((p) => p.familyId === s.playerFamilyId && p.id !== s.playerId && p.offices.some((o) => o.office === 'consul'));
 }
 
@@ -550,6 +551,9 @@ export const EVENTS: Record<string, EventDef> = {
       const him = Number(c.male) ? 'him' : 'her';
       const open = atHome(s) || inNewRome(s)
         ? `The midwife washes the child and lays ${him} on the floor before the household gods, where by old custom a father takes up the children he means to raise: ${fullName(kid)}, to be purified and named on the ${Number(c.male) ? 'ninth' : 'eighth'} day.`
+        : player(s).exiled
+        // she followed him into exile (the day-book says the same: engine/family.ts birthTick)
+        ? `The child is born here, ${farFromHome(s)}, for your wife followed you into exile. There is no altar of your own to lay ${him} before: the midwife puts ${him} down on a blanket, on a hired floor, and you take up ${fullName(kid)} in your arms as your father did with you. The naming day comes and goes with four guests.`
         : `A letter from home finds you ${farFromHome(s)}. The midwife laid the child on the floor before the household gods, where by old custom a father takes up the children he means to raise, and ${standInFor(s, kid)} lifted ${him} up in your place: ${fullName(kid)}, purified and named on the ${Number(c.male) ? 'ninth' : 'eighth'} day while you were away.`;
       return `${open}${Number(c.male) ? '\n\nA son: an heir to carry the name of the house.' : '\n\nA daughter: one day, a marriage alliance with a great house.'}`;
     },
@@ -584,7 +588,7 @@ export const EVENTS: Record<string, EventDef> = {
     options: [{ label: 'Set out with your lictors and staff.', effect: () => '' }],
   },
   triumph_request: {
-    id: 'triumph_request', image: '🏆', title: () => 'Petition for a Triumph',
+    id: 'triumph_request', image: '🏆', title: () => 'Petition for a Triumph', valid: (s) => !player(s).exiled,
     text: () => 'Your war is won. Outside the sacred boundary of the city, with your legions camped on the Campus Martius, you may petition the Senate for the highest honour Rome can give: a triumph.',
     options: [
       { label: 'Petition the Senate, and wait outside the walls.', hint: () => 'You keep your command and wait beyond the sacred boundary until the vote: you cannot stand for office meanwhile (up to 6 months)',
@@ -656,7 +660,7 @@ export const EVENTS: Record<string, EventDef> = {
     ],
   },
   prosecuted: {
-    id: 'prosecuted', image: '⚖', title: (_s, c) => `Charged with ${CHARGES[String(c.charge)].name}`,
+    id: 'prosecuted', image: '⚖', title: (_s, c) => `Charged with ${CHARGES[String(c.charge)].name.toLowerCase()}`,
     valid: (s) => !s.player.trial && !isPrinceps(s),
     text: (s, c) => `${ACCUSED_OPEN[(s.flags.timesAccused ?? 0) % ACCUSED_OPEN.length](CHARGES[String(c.charge)].latin)} ${String(c.charge) === 'repetundae' ? 'The provincials have sent a delegation to testify about your governorship.' : 'Witnesses claim to have seen your agents with bags of coin.'} The trial will be held next month.`,
     options: [{

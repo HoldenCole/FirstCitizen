@@ -549,7 +549,7 @@ function scheduleMotionInner(s: GameState): void {
   if (s.flags.triumphPetition) {
     const gen = s.people[s.sflags.triumphPetitionId ?? ''] as Person | undefined;
     delete s.flags.triumphPetition;
-    if (gen) {
+    if (gen && !gen.exiled) {
       s.senate.motion = makeDecreeMotion(s, 'triumph', presiding, { general: gen.id }, `Grant a Triumph to ${shortName(gen)}`);
       if (gen.id === s.playerId) s.senate.motion.support.moderates += 0.1;
       return;
@@ -1016,7 +1016,7 @@ function enactDecree(s: GameState, m: Motion): void {
     case 'triumph': {
       const gid = String(m.params?.general ?? '');
       const g = s.people[gid];
-      if (g) {
+      if (g && !g.exiled) { // sent into exile before the vote: the decree falls
         g.dignitas += 60;
         s.families[g.familyId].prestige += 4;
         if (g.id === s.playerId) {

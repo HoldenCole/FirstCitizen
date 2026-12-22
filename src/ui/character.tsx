@@ -5,7 +5,7 @@ import { allStances } from '../engine/arcs';
 import type { GameState, Person } from '../engine/types';
 import { ACTIONS, actionBlocked, actionName, actionShown, type ActionDef } from '../engine/actions';
 import { DECISIONS, decisionBlocked, decisionName, decisionVisible, takeDecision, type DecisionDef } from '../engine/decisions';
-import { highestTitle, kinTie } from '../engine/family';
+import { standingTitle, kinTie } from '../engine/family';
 import { factionName } from '../engine/senate';
 import { OFFICES } from '../data/offices';
 import { age, fullName, gentes, opinionBreakdown, player, shortName, signed, stat, STAT_KEYS, STAT_NAMES } from '../engine/util';
@@ -111,7 +111,7 @@ export function CharacterWindow({ s, id }: { s: GameState; id: string }) {
             {p.gender === 'm' ? <> · <span style={{ color: FACTION_COLOR[p.faction] }}>{factionName(s, p.faction)}</span></> : null}
             {p.exiled ? ' · in exile' : ''}
           </div>
-          <div class="small">{me ? 'You' : kinTie(s, p) ? `Your ${kinTie(s, p)}` : ''}{p.currentOffice ? `${me || kinTie(s, p) ? ' · ' : ''}${p.currentOffice === 'princeps' ? 'Princeps' : `${OFFICES[p.currentOffice]?.name ?? p.currentOffice} this year`}` : p.gender === 'm' && offices.length ? `${me || kinTie(s, p) ? ' · ' : ''}${highestTitle(s, p)}` : ''}</div>
+          <div class="small">{me ? 'You' : kinTie(s, p) ? `Your ${kinTie(s, p)}` : ''}{p.currentOffice ? `${me || kinTie(s, p) ? ' · ' : ''}${p.currentOffice === 'princeps' ? 'Princeps' : `${OFFICES[p.currentOffice]?.name ?? p.currentOffice} this year`}` : p.gender === 'm' && offices.length ? `${me || kinTie(s, p) ? ' · ' : ''}${standingTitle(s, p)}` : ''}</div>
           <Traits p={p} />
           <div style={{ marginTop: 8 }}><ChangeLook s={s} p={p} /></div>
           {!me && p.alive && saysText(s, p) && <p class="says">“{saysText(s, p)}”</p>}
