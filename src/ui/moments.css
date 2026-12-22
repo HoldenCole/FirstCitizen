@@ -74,3 +74,8 @@
 @media (max-width: 1099px) and (min-width: 721px) { .st-art { flex: 0 0 auto; height: min(38.75vw, 50vh); max-height: none; } .st-honour .st-band { grid-template-columns: 1fr; } .st-honour:not(:has(.st-them .st-person)) .st-side { display: none; } }
 @media (max-width: 720px) { .st-honour:not(:has(.st-them .st-person)) .st-side { display: none; } .st-art { height: 33vh; min-height: 200px; } .st-text .st-count { font-size: 0.92rem; } }
 @media (prefers-reduced-motion: reduce) { .st-new { animation: none; } }
+/* large type on a small desk: the story gets the wide column, and the picture gives up some height */
+@media (min-width: 1100px) and (max-width: 1699px) {
+  html:is([data-text="130"], [data-text="150"]) .st:not(.st-one) .st-foot { grid-template-columns: minmax(0, 13rem) minmax(0, 1.25fr) minmax(0, 1fr); gap: 0 1.6rem; padding-left: 26px; padding-right: 26px; }
+  html:is([data-text="130"], [data-text="150"]) .st:not(.st-one) .st-art { min-height: 38vh; max-height: 42vh; }
+}
