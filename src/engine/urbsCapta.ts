@@ -433,7 +433,7 @@ const EV: Record<string, EventDef> = {
           return fx.join(rough(c) ? 'The arm-rings go to the melting pot. The oak gods and the cauldron go to your villa, where your guests stare at them and lower their voices.' : 'The plate goes to the melting pot. The gods go to your villa, where they look out over your fishponds with an expression your guests find hard to describe.', fx.money(s, v), fx.dignitas(s, VILLA_DIGNITAS));
         } },
       { label: 'Send the town back its gods.',
-        hint: (s, c) => `${list(`Pietas +${RETURN_PIETAS}`, `dignitas +${RETURN_DIGNITAS}`, loyHint(s, RETURN_LOYALTY) && `${loyHint(s, RETURN_LOYALTY)} (they expected a share)`)}. ${town(c)} will know who sent them home`,
+        hint: (s, c) => `${list(`Pietas +${RETURN_PIETAS}`, `dignitas +${RETURN_DIGNITAS}`, loyHint(s, RETURN_LOYALTY) && `${loyHint(s, RETURN_LOYALTY)} (they expected a share)`)}. ${town(c).charAt(0).toUpperCase() + town(c).slice(1)} will know who sent them home`,
         effect: (s, c) => {
           remember(s, 'gods', c);
           const fabius = s.year >= -209 ? ' "Let us leave the Tarentines their angry gods," Fabius said at Tarentum; you give these back their temples.' : '';

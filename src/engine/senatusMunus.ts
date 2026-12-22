@@ -89,7 +89,7 @@ function go(s: GameState, c: Record<string, unknown>, hard: boolean): string {
   const place = l ? l.city : 'the mining towns of Spain';
   if (l) delete s.sflags.usura; // the debt is settled, one way or the other
   const how = l
-    ? (hard ? `You go out with six lictors, an escort and the contract. ${l.city} finds the money in a fortnight, and pays for your lodging, your mules and your dinners besides` : `You go out with the lictors but pay for your own bed, and take the principal and the lawful interest. ${l.city}'s council thanks you, a little stiffly`)
+    ? (hard ? `You go out with six lictors, an escort and the contract. ${l.city.charAt(0).toUpperCase() + l.city.slice(1)} finds the money in a fortnight, and pays for your lodging, your mules and your dinners besides` : `You go out with the lictors but pay for your own bed, and take the principal and the lawful interest. ${l.city.charAt(0).toUpperCase() + l.city.slice(1)}'s council thanks you, a little stiffly`)
     : (hard ? 'You ride up from New Carthage with the lictors and go through the company\'s books and the mining towns\' purses together. The arrears of your share appear' : 'You sit two days with the company\'s ledgers at New Carthage, and leave the towns alone. A month of your share was in the wrong column');
   return fx.join(how, fx.money(s, take), fx.influence(s, -AWAY), chance(s, p) ? complain(s, place) : 'No one writes to Rome about it');
 }

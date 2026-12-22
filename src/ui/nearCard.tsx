@@ -8,7 +8,7 @@ export function NearCard({ s, p }: { s: GameState; p: Person }) {
   const x = p.id === s.playerId ? undefined : nearLines(s, p);
   if (!x || !(x.lines.length || x.said.length)) return null;
   return (
-    <div class="card near-card">
+    <div class="card">
       <h3>{x.head}</h3>
       {x.lines.map((l, i) => <p class="small" key={i} style={{ margin: '4px 0' }}>{l}</p>)}
       {x.said.length > 0 && <>
