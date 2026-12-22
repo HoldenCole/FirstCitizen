@@ -5,6 +5,7 @@
 // history did, and live with what follows. A pagan finds his way to the Church by meeting it: a
 // physician, a slave's courage, martyrs in the arena. The Church itself is the Church of the Mass,
 // the Easter vigil, the relics of the martyrs and the bishop of Rome.
+import { passio } from './martyr';
 import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
@@ -192,7 +193,7 @@ const FAITH_EVENTS: Record<string, EventDef> = {
       { label: 'Report sick that day.', hint: (s) => `Intrigue check ${pct(fx.checkChance(s, 'intrigue', 8))}: the surgeon writes you down with a fever (the Christians' regard +3); if caught, the officers' regard −15`, effect: (s) => { if (fx.roll(s, fx.checkChance(s, 'intrigue', 8))) return fx.join('The surgeon, a quiet man, writes you down with a fever', favour(s, 3)); s.player.soldier!.regard = clamp(s.player.soldier!.regard - 15, 0, 100); return 'The centurion has you dragged from your bunk. The officers\' regard −15.'; } },
       { label: 'Report the Christians in your century.', hint: () => 'The officers\' regard +6; your tentmates\' bond −10; the Christians\' regard −10', blocked: (s) => (isChristian(s) ? 'You could not.' : null), effect: (s) => { const sol = s.player.soldier!; sol.regard = clamp(sol.regard + 6, 0, 100); sol.bond = clamp(sol.bond - 10, 0, 100); return fx.join('Two men are flogged and thrown out of the camp', favour(s, -10), 'The officers\' regard +6', 'Bond −10'); } },
       { label: 'Throw down your belt: "I serve Christ the King."', hint: (s) => `Christians only. 35%: you are executed, a martyr${heirNote(s)}; otherwise flogged and disgraced (regard −30, bond +8), and the Church honours you (${meritNote(s, 30)})`, blocked: (s) => (isChristian(s) ? null : 'You are not a Christian.'), effect: (s) => {
-        if (rand(s) < 0.35) { s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} was executed before the standards for refusing to sacrifice, a soldier-martyr.`); playerDies(s, 'beheaded before the standards, a soldier-martyr of Christ'); return 'The legate has no choice, he says.'; }
+        if (rand(s) < 0.35) { s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} was executed before the standards for refusing to sacrifice, a soldier-martyr.`); const dead = player(s); playerDies(s, 'beheaded before the standards, a soldier-martyr of Christ'); return passio(s, dead, 'standards'); }
         const sol = s.player.soldier!; sol.regard = clamp(sol.regard - 30, 0, 100); sol.bond = clamp(sol.bond + 8, 0, 100);
         return fx.join('They flog you before the legion and leave you in the stockade, and then, unaccountably, let you go', merit(s, 30), 'Regard −30', 'Bond +8');
       } },

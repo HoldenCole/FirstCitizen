@@ -56,6 +56,10 @@ interface Want {
   met: string;
   about: string;
 }
+/** Months since the wedding (the flag that marks it; a marriage from before the game has none, and counts as long). */
+const wedFor = (s: GameState, p: Person): number => (s.flags[`wed_${p.id}`] === undefined ? (player(s).spouseId === p.id && !wedNow(s, p) ? 999 : 0) : s.year * 12 + s.month - s.flags[`wed_${p.id}`]);
+/** Their wedding night, still to be answered. */
+const wedNow = (s: GameState, p: Person): boolean => s.pending.some((e) => (e.eventId === 'nuptiae_meae' || e.eventId === 'sponsa_loquitur') && e.ctx.pid === p.id);
 const ownsVilla = (s: GameState) => s.player.properties.some((x) => x.type === 'villa');
 /** Twelve months together in Rome with no command and no canvass (counted in Inner.home). */
 const HOME_MONTHS = 12;
@@ -72,7 +76,7 @@ export const WANTS: Record<string, Want> = {
   villa: { tie: 'wife', fits: (s) => !ownsVilla(s), page: () => 'a house by the sea, away from the callers',
     asks: (s) => `"${hallWords(s)} before it is light. I know their coughs. I want a house by the sea with a door that nobody knocks on. I do not say this year."`,
     done: ownsVilla, met: 'bought a house by the sea', about: 'the house by the sea' },
-  brother: { tie: 'wife', fits: (s, p) => !!brotherOf(s, p), page: (s, p) => `a good word from you for ${brotherOf(s, p) ? shortName(brotherOf(s, p)!) : 'her brother'}`,
+  brother: { tie: 'wife', fits: (s, p) => wedFor(s, p) >= 12 && !!brotherOf(s, p), page: (s, p) => `a good word from you for ${brotherOf(s, p) ? shortName(brotherOf(s, p)!) : 'her brother'}`,
     asks: (s, p) => `"You have dined with my brother eleven times and never once asked him what he hopes for. ${brotherOf(s, p) ? shortName(brotherOf(s, p)!) : 'He'} will not ask you himself. So I am asking. A word from you in the right house would do it."`,
     give: { label: () => 'Speak for her brother', influence: 4, run: (s, p) => { const b = brotherOf(s, p); if (!b) return ''; b.dignitas += 8; keepInMind(s, b, 'spoke for him when his sister asked', 12); addRelation(s, b.familyId, 6); return `${shortName(b)}: dignitas +8, his opinion +12, his house +6`; } }, met: 'put in a word for her brother', about: 'her brother' },
   nurse: { tie: 'wife', fits: () => true, page: () => 'freedom for the old nurse who came with her',
@@ -81,7 +85,7 @@ export const WANTS: Record<string, Want> = {
   shrine: { tie: 'wife', fits: (s) => !isChristian(s) || s.year >= 313, page: (s) => (isChristian(s) ? 'a lamp and oil for the church, for ever, in her own name' : 'a shrine mended, with her own name on the stone'),
     asks: (s) => (isChristian(s) ? '"The church where I was baptised is dark after the ninth hour. I want to give it oil. Every year, and after I am dead. And I want it said who gave it, which the bishop tells me is vanity."' : '"There is a shrine by the spring, under the hill where I was born, with half a roof. I want to mend it. I want it to say on the stone that I did it, and not whose wife I was. Well. Both."'),
     give: { label: () => 'Pay for it, and let the stone carry her name', cost: 2000, run: (s) => { const r = rel(s); r.pietas = Math.min(100, r.pietas + 2); return 'pietas +2'; } }, met: 'let her put her own name on a stone', about: 'the stone with her name on it' },
-  home: { tie: 'wife', fits: (s) => player(s).offices.length > 0 || !!s.player.candidacy, page: () => 'one year of you at home, holding no command and standing for nothing',
+  home: { tie: 'wife', fits: (s, p) => wedFor(s, p) >= 24 && (player(s).offices.length > 0 || !!s.player.candidacy), page: () => 'one year of you at home, holding no command and standing for nothing',
     asks: () => '"I counted. In all the time we have been married you have eaten here, with nobody else at the table, nineteen times. I want a year. No province, no canvass, no friends from the Senate who are just passing. One. I will not ask again."',
     done: (s, p) => (mindOf(s, p).home ?? 0) >= HOME_MONTHS, met: 'gave her a whole year', about: 'the year you never gave her' },
   consul: { tie: 'wife', fits: (s, p) => has(p, 'ambitious') && player(s).senator && !hasHeld(player(s), 'consul'), page: () => 'to be the wife of a consul',
@@ -192,7 +196,7 @@ export function nearMonthly(s: GameState): void {
     const w = WANTS[m.want];
     if (!w) { delete m.want; continue; } // a wish from a later version of the game
     if (m.want === 'home') m.home = s.player.inRome && !s.player.command && !s.player.candidacy && !player(s).currentOffice ? (m.home ?? 0) + 1 : 0;
-    if (w.done?.(s, p)) { if (m.told) log(s, `${shortName(p)} has what ${he(p)} asked of you: you ${w.met.replace('{him}', him(p))}. ${meet(s, p)}.`, 'family'); else settle(s, p, true); continue; }
+    if (w.done?.(s, p)) { if (m.told) { const died = s.log.slice(-12).some((l) => l.year === s.year && l.month === s.month && l.kind === 'family' && / dies | has died|died in/.test(l.text)); const got = meet(s, p); log(s, died ? `${shortName(p)} has what ${he(p)} asked of you, and does not speak of it this month. ${got}.` : `${shortName(p)} has what ${he(p)} asked of you: you ${w.met.replace('{him}', him(p))}. ${got}.`, 'family'); } else settle(s, p, true); continue; }
     if (m.by !== undefined && now(s) >= m.by) {
       const about = w.about;
       settle(s, p, false);
@@ -251,7 +255,8 @@ const where = (s: GameState, p: Person): [string, string] => { const tie = tieOf
 const FEUD_TEXT: Record<Tie, (s: GameState, p: Person, about: string) => string> = {
   wife: (_s, p, about) => `It begins with the salt. ${nameOf(p)} asks who moved it, and you say that nobody moved it, and by the end of the meal she has said what it is really about: ${about}. ${has(p, 'wrathful') ? 'She says it standing up.' : has(p, 'calm') ? 'She says it quite quietly, and has the year and the month.' : 'She says it to the wall behind you.'} "You remember every vote you ever lost," she says. "I thought that you might remember this."`,
   child: (s, p, about) => (age(s, p) < 14 ? `${nameOf(p)} will not come to table, and will not say why. The nurse says why: ${about}.` : `${nameOf(p)} says it in front of your guests, lightly, as a joke, and everyone laughs but the two of you. It is about ${about}.`),
-  mother: (_s, p, about) => `${nameOf(p)} has been ill, you hear, and is better, you hear, and it is the neighbours who tell you both. When you go to see her she calls you by your full name. It is about ${about}. "I did not send for you," she says. "I know how busy you are. Everyone tells me."`,
+  // she lives in his house: the neighbours do not have to tell him how she is
+  mother: (_s, p, about) => `${nameOf(p)} has taken her meals in her own room for nine days, and has told the maid, and not you, that nothing is the matter. When you go in to see her she calls you by your full name. It is about ${about}. "I did not send for you," she says. "I know how busy you are. Everyone tells me."`,
   friend: (_s, p, about) => `${shortName(p)} has not been to your house for two months. You meet him by chance under a portico in the rain, and he talks about the weather, and then he does not talk about the weather. It is ${about}. "I never asked you for much," he says.`,
 };
 const PEACE: Record<Tie, number> = { wife: 1000, child: 200, friend: 500, mother: 300 };

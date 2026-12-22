@@ -532,7 +532,7 @@ const camp: Record<string, EventDef> = {
       { label: 'Send home most of your savings.', hint: (s) => `${fmtMoney(-sendHome(s))} denarii (half your savings); stress −8`,
         blocked: (s) => (s.player.money < SEND_MIN ? `You have almost nothing saved (under ${SEND_MIN} denarii).` : null),
         effect: (s) => fx.join(fx.money(s, -sendHome(s)), fx.stress(s, -8), 'Your family keeps the farm') },
-      { label: 'You have nothing to spare.', hint: () => 'Stress +8', effect: (s) => fx.stress(s, 8) },
+      { label: 'You have nothing to spare.', hint: () => 'Stress +8', effect: (s) => fx.join('You write that things are hard here too, and that you are well. The scribe will read it out to her. You see him doing it', fx.stress(s, 8)) },
     ],
   },
   camp_fever: {

@@ -166,7 +166,7 @@ const EV: Record<string, EventDef> = {
   },
   parentalia_friends: {
     id: 'parentalia_friends', image: '🌸', title: () => 'The Parentalia',
-    text: (s, c) => `${(PARENTALIA_OPENINGS[Number(c.o ?? 0)] ?? PARENTALIA_OPENINGS[0]).text(s, c)} Your own dead have their rites. So do your friends: ${String(c.ids).split(',').map((id) => shortName(s.people[id])).join(', ')}, whose wills named you. Their sons will notice who comes.`,
+    text: (s, c) => `${(PARENTALIA_OPENINGS[Number(c.o ?? 0)] ?? PARENTALIA_OPENINGS[0]).text(s, c)} Your own dead have their rites. So do your friends: ${String(c.ids).split(',').map((id) => shortName(s.people[id])).join(', ')}, whose will${String(c.ids).includes(',') ? 's' : ''} named you. ${String(c.ids).includes(',') ? 'Their sons' : 'His family'} will notice who comes.`,
     options: [
       { label: 'Go out to their tombs yourself, with offerings.', hint: (_s, c) => `−${(300 * String(c.ids).split(',').length).toLocaleString()} denarii; pietas +2; each friend's house +5`,
         effect: (s, c) => { const ids = String(c.ids).split(','); for (const id of ids) { const f = s.families[s.people[id]?.familyId ?? '']; if (f) addRelation(s, f.id, 5); } return fx.join('You stand at each tomb on the Appian Way while the slaves set out the violets. The sons see you', fx.money(s, -300 * ids.length), pietasUp(s, 2), `${ids.length === 1 ? 'his house' : 'their houses'} +5`); } },

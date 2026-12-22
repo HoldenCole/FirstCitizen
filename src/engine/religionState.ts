@@ -118,6 +118,15 @@ export function riteLog(s: GameState, key: string, text: string, ahead = 0): voi
     if (s.player.inRome) s.flags[`riteHome_${key}`] = 1; else delete s.flags[`riteHome_${key}`];
     return;
   }
+  said(s, key, text);
+}
+/** The feast goes by every year; the day-book says so once in three (R545e), or it stands beside a death in the house with
+ *  the same weight. */
+export const RITE_EVERY = 36;
+function said(s: GameState, key: string, text: string): void {
+  const k = `riteL_at_${key}`;
+  if (absMonth(s) - (s.flags[k] ?? -999) < RITE_EVERY) return;
+  s.flags[k] = absMonth(s);
   log(s, text, 'info');
 }
 /** Write the rite lines whose month has come (each month, from religionMonthly). */
@@ -133,7 +142,7 @@ export function flushRites(s: GameState): void {
     const home = !!s.flags[`riteHome_${key}`];
     delete s.flags[`riteHome_${key}`];
     if (home && !s.player.inRome) continue;
-    log(s, text, 'info');
+    said(s, key, text);
   }
 }
 

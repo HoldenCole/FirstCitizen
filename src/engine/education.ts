@@ -307,7 +307,7 @@ export function schoolingMonthly(s: GameState, lines: string[]): number {
     const c = COURSES[p.studying.course];
     // a house in debt keeps its children at home
     if (s.player.money - fees < c.fee * 3) {
-      if (s.month === 0) lines.push(`You cannot pay ${p.praenomen || shortName(p)}'s teachers: ${c.name} waits until the house has money.`);
+      if (s.month === 0) lines.push(s.player.soldier ? `There is no money at home for ${p.praenomen || shortName(p)}'s teachers: ${c.name} waits, and ${p.gender === 'f' ? 'she' : 'he'} is wanted on the farm.` : `You cannot pay ${p.praenomen || shortName(p)}'s teachers: ${c.name} waits until the house has money.`);
       continue;
     }
     fees += c.fee;

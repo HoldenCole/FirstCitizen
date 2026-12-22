@@ -48,18 +48,19 @@ describe('R406: no guest-friend bears a king\'s name', () => {
 });
 
 describe('R406: every house at every start holds a tie', () => {
-  it('every background each start date offers opens with a tie, at a court that stands and is at peace with Rome', () => {
+  it('every noble or trading house opens with a tie, and no soldier with a friend at court (R545e), at a court that stands and is at peace with Rome', () => {
     const none: string[] = [];
     for (const sc of SCENARIOS) for (const bg of sc.backgrounds as Background[]) for (const seed of [1, 7, 23]) {
       const s = start(sc.id, bg, seed);
       // a man freed this morning had no father in law to inherit a guest-friend from (R538e)
       if (bg === 'libertus') { expect(s.sflags.tieAbroad).toBeUndefined(); continue; }
+      if (['miles', 'socius', 'provincial'].includes(bg)) { const t = TIES.find((x) => x.id === s.sflags.tieAbroad); if (t) expect(t.plain, `${sc.id} ${bg} ${t.id}`).toBe(true); continue; }
       if (!s.sflags.tieAbroad) none.push(`${sc.id} ${bg} ${seed}`);
     }
     expect(none).toEqual([]);
   });
-  it('the soldier and the ally of 218 BC and the provincial of AD 68 have ties of their own', () => {
-    expect(start('hannibal', 'miles').sflags.tieAbroad).toBe('illyrian_parthini');
+  it('the ally of 218 BC and the provincial of AD 68 have private friends of their own, and the soldier of 218 BC has none', () => {
+    expect(start('hannibal', 'miles').sflags.tieAbroad).toBeUndefined();
     expect(start('hannibal', 'socius').sflags.tieAbroad).toBe('brundisium_alexandria');
     expect(start('nero', 'provincial').sflags.tieAbroad).toBe('batavian_kin');
   });

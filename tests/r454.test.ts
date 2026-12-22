@@ -35,12 +35,13 @@ const pend = (s: GameState, id: string) => s.pending.find((p) => p.eventId === i
 
 describe('R454: more than one tie where a start offered one', () => {
   const ids = (sc: string, bg: Background) => { const out = new Set<string>(); for (let seed = 1; seed <= 24; seed++) out.add(game(sc, bg, seed).sflags.tieAbroad); return out; };
-  it('an old house of 218 BC, AD 68, 98, 250, 303 and 312, and the soldiers of 91 BC, AD 68 and 303, can inherit more than one tie', () => {
+  it('an old house of 218 BC, AD 68, 98, 250, 303 and 312, and only the soldier of 91 BC, can inherit more than one tie', () => {
     expect(ids('hannibal', 'nobilis').size).toBeGreaterThan(1);
     for (const sc of ['nero', 'trajan', 'decius', 'diocletian', 'constantine']) expect(ids(sc, 'nobilis').size, sc).toBeGreaterThan(1);
     expect(ids('social', 'miles')).toContain('celtiberian_token');
-    expect(ids('nero', 'miles').size).toBeGreaterThan(1);
-    expect(ids('diocletian', 'miles')).toContain('narseh_queens');
+    // a man from the ranks has no friend at a king's court (R545e)
+    expect([...ids('nero', 'miles')]).toEqual([undefined]);
+    expect([...ids('diocletian', 'miles')]).toEqual([undefined]);
   });
   it('each new tie names its friend in the chronicle, with no gaps, at every start that offers it', () => {
     const fresh = ['ilium_letter', 'phraates_sons', 'commagene_restored', 'cotys_aquila', 'malichus_archers', 'pharasmanes_rome', 'narseh_queens', 'celtiberian_token'];

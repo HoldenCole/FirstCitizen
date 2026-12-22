@@ -152,7 +152,7 @@ function endTroupe(s: GameState): void {
   s.flags.familiaOfferAt = s.stats.monthsPlayed;
 }
 function clearStar(s: GameState): void {
-  delete s.sflags.familiaStar; delete s.sflags.familiaArm; delete s.flags.familiaWins; delete s.flags.familiaNext;
+  delete s.sflags.familiaStar; delete s.sflags.familiaArm; delete s.flags.familiaWins; delete s.flags.familiaNext; delete s.flags.familiaRudisSaid;
 }
 /** The men's condition: a troupe's own, or the school property's (which its income follows). */
 function wear(s: GameState, d: number): string {
@@ -202,6 +202,9 @@ function starFights(s: GameState): void {
     return;
   }
   s.flags.familiaWins = wins(s) + 1;
+  // the first of them is news, and every fifth, and the call for the wooden sword: not each one, beside a death in the house (R545e)
+  if (wins(s) !== 1 && wins(s) % 5 !== 0 && !(rudisDue(s) && !s.flags.familiaRudisSaid)) return;
+  if (rudisDue(s)) s.flags.familiaRudisSaid = 1;
   log(s, `News from ${from(s)}: ${n} has won${wins(s) > 1 ? ' again' : ''} at ${where}, his ${nth(wins(s))} victory. They chant his name in the taverns.${rudisDue(s) ? ' The crowd has begun to call for the wooden sword.' : ''}`, 'good');
 }
 

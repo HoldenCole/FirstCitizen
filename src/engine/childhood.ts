@@ -184,7 +184,7 @@ ACTIONS.push(
       const p = libraryOdds(s); // roll at the odds shown, before this month's study is marked
       s.player.lastStudy.learning = s.stats.monthsPlayed;
       const ok = rand(s) < p;
-      return [shelf, ok ? `You read about Regulus going back to Carthage to die, and do not sleep that night. ${fx.improve(s, 'learning')}.` : 'The Greek defeats you this month. (no improvement this time)'].filter(Boolean).join(' ');
+      return [shelf, ok ? `You read about Regulus going back to Carthage to die, and do not sleep that night. ${fx.improve(s, 'learning')}.` : 'The Greek defeats you this month (no improvement this time)'].filter(Boolean).join(' ');
     },
   },
 );

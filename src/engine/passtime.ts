@@ -4,23 +4,24 @@
 import type { GameState } from './types';
 import { endMonth } from './turn';
 import { absMonth } from './courts';
-import { player } from './util';
+import { player, shortName } from './util';
+import { before, yearTold } from './annus';
 import { eligibility } from './elections';
 import { declaring } from './romanYear';
 import { ELECTED_OFFICES } from '../data/offices';
 
 /** What your household sees to without you while the months pass: small scenes of a day, with nothing in them that a man
- *  would stop his clock for. Everything else (letters, offers, births, deaths, trials, wars) still comes to you. */
+ *  would stop his clock for. The great man he follows, a guest-friend at his table and those he loves are never among them
+ *  (R545e). Everything else (letters, offers, births, deaths, trials, wars) still comes to you. */
 const HOUSE: [RegExp, string][] = [
   [/^(casus_|cotidie$|honorarium_gift$)/, 'the day\'s work'],
   [/^nundinae$/, 'market days'],
   [/^(salutatio|acq_meet_client|acq_back_client|tribules)$/, 'callers at the door'],
-  [/^tiro_t_/, 'errands for your patron'],
   [/^(robigalia|october_horse|compitalia|caristia|imperial_vows)$/, 'the feasts of the calendar'],
   [/^balneae_(?!hadrian)/, 'the baths'],
   [/^(circus_colour|circus_star|scaena_star)$/, 'the shows'],
   [/^ripa_(market|feast)$/, 'the riverbank'],
-  [/^tie_(table|guest|reply)$/, 'guests from abroad'],
+  [/^tie_reply$/, 'letters from abroad'],
 ];
 export const houseSees = (id: string): string | undefined => HOUSE.find(([r]) => r.test(id))?.[1];
 
@@ -37,6 +38,8 @@ export interface PassSummary {
   clients: number;
   /** small things the household saw to meanwhile, and how many of each */
   seen: Record<string, number>;
+  /** what the months were, in words (engine/annus.ts) */
+  told: string;
 }
 
 /** Why time cannot be passed now, or null. */
@@ -57,17 +60,18 @@ const OPEN_FROM = 6;
 export function passTime(s: GameState, months: number): PassSummary {
   const pc = player(s);
   const start = { money: s.player.money, dignitas: pc.dignitas, popularity: s.player.popularity, influence: s.player.influence, clients: s.player.clients };
-  const sum: PassSummary = { months: 0, money: 0, dignitas: 0, popularity: 0, influence: 0, clients: 0, seen: {} };
+  const sum: PassSummary = { months: 0, money: 0, dignitas: 0, popularity: 0, influence: 0, clients: 0, seen: {}, told: '' };
   if (passBlocked(s)) return sum;
   const until = absMonth(s) + months, firstId = s.playerId, known = new Set([...openTo(s), ...player(s).offices.map((o) => o.office)]);
   let since = 0;
+  const was = before(s), who: string[] = [];
   for (let m = 0; m < months; m++) {
     if (since < OPEN_FROM) s.player.quietUntil = until; else delete s.player.quietUntil;
     since++;
     endMonth(s);
     sum.months++;
     if (s.gameOver || s.playerId !== firstId) break;
-    s.pending = s.pending.filter((p) => { const what = houseSees(p.eventId); if (what) sum.seen[what] = (sum.seen[what] ?? 0) + 1; return !what; });
+    s.pending = s.pending.filter((p) => { const what = houseSees(p.eventId); const g = what === 'callers at the door' ? s.people[String(p.ctx.pid ?? '')] : undefined; if (g?.alive && !who.includes(shortName(g))) who.push(shortName(g)); if (what) sum.seen[what] = (sum.seen[what] ?? 0) + 1; return !what; });
     sum.opened = openTo(s).find((o) => !known.has(o));
     if (s.pending.length) { sum.stoppedBy = s.pending[0].eventId; break; }
     if (s.player.candidacy || s.player.trial) break;
@@ -81,6 +85,7 @@ export function passTime(s: GameState, months: number): PassSummary {
     sum.popularity = Math.round(s.player.popularity - start.popularity);
     sum.influence = Math.round(s.player.influence - start.influence);
     sum.clients = Math.round(s.player.clients - start.clients);
+    sum.told = yearTold(s, sum.months, was, sum.seen, who);
   }
   return sum;
 }

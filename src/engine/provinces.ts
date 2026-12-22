@@ -303,7 +303,7 @@ export function joinStaff(s: GameState, gov: Person, province: string, role: 'le
   noteServed(s, gov.id);
   // the annals of the year remember where he went, not only the cases he won before he sailed (engine/annals.ts)
   log(s, `You join the staff of ${shortName(gov)} in ${provName(province)}.`, 'war');
-  return `You sail for ${provName(province)} as ${staffWord(s, role)} ${role === 'tribune' ? 'under' : 'to'} ${shortName(gov)}, until ${termEnd(s.player.staffPost.untilYear)}.`;
+  return `${province === 'italia' ? 'You set out down the Appian Way for' : 'You sail for'} ${province === 'italia' ? 'your post in Italy' : provName(province)} as ${staffWord(s, role)} ${role === 'tribune' ? 'under' : 'to'} ${shortName(gov)}, until ${termEnd(s.player.staffPost.untilYear)}.`;
 }
 
 // ————————————————— Works —————————————————

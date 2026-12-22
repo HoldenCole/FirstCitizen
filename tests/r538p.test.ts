@@ -7,8 +7,8 @@ import { FOCI } from '../src/engine/focus';
 
 describe('passing the time', () => {
   it('leaves the small things to the household, and only those', () => {
-    for (const id of ['nundinae', 'salutatio', 'casus_causa', 'tiro_t_law', 'balneae_fur', 'robigalia', 'october_horse', 'tribules', 'honorarium_gift', 'acq_back_client']) { expect(EVENTS[id], id).toBeDefined(); expect(houseSees(id), id).toBeTruthy(); }
-    for (const id of ['letter', 'tie_letter', 'tiro_pick', 'favour_asked', 'hw_begins', 'balneae_hadrian', 'post_offer', 'youth_love', 'civil_war', 'staff_battle']) expect(houseSees(id), id).toBeUndefined();
+    for (const id of ['nundinae', 'salutatio', 'casus_causa', 'balneae_fur', 'robigalia', 'october_horse', 'tribules', 'honorarium_gift', 'acq_back_client']) { expect(EVENTS[id], id).toBeDefined(); expect(houseSees(id), id).toBeTruthy(); }
+    for (const id of ['tiro_t_law' /* the patron's own scene is never swallowed (R545e) */, 'letter', 'tie_letter', 'tiro_pick', 'favour_asked', 'hw_begins', 'balneae_hadrian', 'post_offer', 'youth_love', 'civil_war', 'staff_battle']) expect(houseSees(id), id).toBeUndefined();
   });
   it('goes on past a caller, says so, and stops for what matters', () => {
     let seen = 0, stopped = 0;

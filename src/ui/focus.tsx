@@ -21,9 +21,10 @@ function passAndReport(s: GameState, months: number) {
   const ev = sum.stoppedBy ? EVENTS[sum.stoppedBy] : undefined;
   const title = ev ? ev.title(s, s.pending[0]?.ctx ?? {}) : '';
   const lines = [
+    sum.told,
     `${sum.months} month${sum.months === 1 ? '' : 's'} pass${sum.months === 1 ? 'es' : ''}${s.player.focus ? ' on your focus' : ''}${sum.months < months ? '' : ', quietly'}.`,
     `Denarii ${sum.money >= 0 ? '+' : '−'}${fmtMoney(Math.abs(sum.money))}, dignitas ${signed(sum.dignitas)}, popularity ${signed(sum.popularity)}, influence ${signed(sum.influence)}, clients ${signed(sum.clients)}.`,
-    Object.keys(sum.seen).length ? `Your household saw to the small things: ${Object.entries(sum.seen).map(([k, n]) => (n > 1 ? `${k} (${n})` : k)).join(', ')}.` : '',
+    !sum.told && Object.keys(sum.seen).length ? `Your household saw to the small things: ${Object.entries(sum.seen).map(([k, n]) => (n > 1 ? `${k} (${n})` : k)).join(', ')}.` : '',
     sum.opened ? `You may stand for ${OFFICES[sum.opened].name} this year. Declare on the Career page.` : '',
     s.gameOver || (sum.opened && !ev) ? '' : ev ? `The clock stops: ${title || 'something needs your answer'}.` : sum.months < months ? 'The clock stops: something needs your attention.' : '',
   ].filter(Boolean);

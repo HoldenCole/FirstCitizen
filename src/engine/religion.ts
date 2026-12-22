@@ -1,4 +1,5 @@
 import { imperialNames } from './factionNames';
+import { passio } from './martyr';
 import { addBond } from './bonds';
 // The gods of Rome. Religion here is politics and texture, as it was for a Roman senator: the peace
 // with the gods (pax deorum) is a public matter the Senate must keep; priesthoods are offices held for
@@ -252,8 +253,8 @@ const PARENTALIA: Opening[] = [
     text: (s, c) => {
       const d = named(s, c, 'dead');
       if (!d) return PARENTALIA[1].text(s, c);
-      const grown = (d.deathYear ?? s.year) - d.birthYear >= 14;
-      return `The first Parentalia without ${shortName(d)}. Not long ago ${he(d)} ${grown ? 'stood beside you at the family tomb with the wine' : 'carried the violets out to the tombs for you'}; this February the slaves set out a new lamp, a new jar of wine and a cake on a new altar, and the stonecutter's letters on ${his(d)} tomb are still sharp.`;
+      const years = (d.deathYear ?? s.year) - d.birthYear, grown = years >= 14;
+      return `The first Parentalia without ${shortName(d)}. ${years < 5 ? `Last year ${he(d)} was left at home with the nurse, being too small for the road` : `Not long ago ${he(d)} ${grown ? 'stood beside you at the family tomb with the wine' : 'carried the violets out to the tombs for you'}`}; this February the slaves set out a new lamp, a new jar of wine and a cake on a new altar, and the stonecutter's letters on ${his(d)} tomb are still sharp.`;
     } },
   // your mother keeps the list
   { ok: (s) => !!s.people[player(s).motherId ?? '']?.alive,
@@ -694,7 +695,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Burn the incense. God will understand, or will not.', hint: () => 'You go free and leave the Church; stress +20', effect: (s) => { const r = rel(s); r.cults = r.cults.filter((x) => x !== 'christ'); return fx.join(fx.stress(s, 20), 'You are free. The brethren will not look at you.'); } },
       { label: 'Buy off the informer and the magistrate\'s clerks.', hint: (s) => `−${Math.max(5000, Math.round(s.player.money * 0.25)).toLocaleString()} denarii; 70%: the charge is dropped, otherwise you must choose again`, effect: (s) => { const cost = Math.max(5000, Math.round(s.player.money * 0.25)); const parts = [fx.money(s, -cost)]; if (rand(s) < 0.7) return fx.join(...parts, 'The charge is dropped.'); s.pending.unshift({ eventId: 'christian_denounced', ctx: { again: 1 } }); return fx.join(...parts, 'The magistrate is not for sale.'); } },
       { label: 'Flee to a distant province.', hint: () => 'Five years in exile; you lose your office; dignitas −40', effect: (s) => { const pc = player(s); pc.exiled = true; s.player.inRome = false; s.flags.exileUntil = s.year + 5; delete pc.currentOffice; return fx.join(fx.dignitas(s, -40), 'You slip away by night with your family.'); } },
-      { label: '"Christianus sum." Confess, and die.', hint: (s) => `You will be executed${heirNote(s) || '; your heir inherits'}; the Church will remember you as a martyr`, effect: (s) => { s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} died a martyr for the Christian faith.`); playerDies(s, 'a martyr for the faith of Christ'); return 'You are led away.'; } },
+      { label: '"Christianus sum." Confess, and die.', hint: (s) => `You will be executed${heirNote(s) || '; your heir inherits'}; the Church will keep your tomb and your day`, effect: (s) => { s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} died a martyr for the Christian faith.`); const dead = player(s); playerDies(s, 'a martyr for the faith of Christ'); return passio(s, dead, 'sword'); } },
     ],
   },
 };

@@ -373,8 +373,11 @@ export function yearlyHealth(s: GameState): string[] {
 }
 
 /** `quiet`: the caller tells the death itself (no separate Mourning scene, which would hide its text). */
+/** Whose death is always a scene, whatever house they died in. */
+const NEAR_KIN = new Set(['wife', 'husband', 'daughter', 'son', 'mother', 'father', 'adoptive father', 'brother', 'sister']);
 export function killPerson(s: GameState, p: Person, cause = '', quiet = false): void {
   const rel = relationLabel(s, p); // before the marriage is dissolved: a wife is still a wife on the day she dies
+  const widower = s.people[p.spouseId ?? ''];
   p.alive = false;
   p.deathYear = s.year; p.diedMonth = s.month;
   if (p.spouseId) {
@@ -405,6 +408,10 @@ export function killPerson(s: GameState, p: Person, cause = '', quiet = false): 
     }
     if (p.id === s.sflags.oldHead && !quiet && !cause) s.pending.push({ eventId: 'pater_lectus', ctx: { pid: p.id, name: shortName(p), rel, age: age(s, p) } });
     else if (!quiet) s.pending.push(kinDeathScene(s, p, rel, { name: fullName(p), rel, age: age(s, p) }));
+  } else if (p.id !== s.playerId && !quiet && NEAR_KIN.has(rel)) {
+    // a sister or a daughter married into another house, a mother married again: hers is a death in his family too (R545e)
+    log(s, `${shortName(p)}, your ${rel}, has died${cause}.`, 'family');
+    s.pending.push(kinDeathScene(s, p, rel, { name: fullName(p), rel, age: age(s, p), ...(widower?.alive ? { house: shortName(widower) } : {}) }));
   } else if (!fam.isPlayer && !quiet && isFriend(s, p)) {
     // a sworn friend is a scene, never one name among the month's deaths (engine/coniunx.ts amicus_mortuus)
     log(s, `${shortName(p)}, your friend, has died${cause}.`, 'family');

@@ -19,6 +19,7 @@ describe('R401: an inherited tie abroad', () => {
     for (const sc of SCENARIOS) {
       for (const bg of sc.backgrounds as Background[]) {
         const s = start(sc.id, bg);
+        if (['miles', 'socius', 'provincial', 'libertus'].includes(bg)) continue; // a man from the ranks has at most a private friend (R545e)
         combos++;
         const id = s.sflags.tieAbroad;
         if (['patrician', 'nobilis', 'heir', 'novus', 'plebs'].includes(bg)) expect(id, `${sc.id} ${bg}`).toBeTruthy();
@@ -39,8 +40,7 @@ describe('R401: an inherited tie abroad', () => {
         expect(line!.text.charAt(0)).toMatch(/[A-Z]/);
       }
     }
-    // most starts have one; the soldiers of the Hannibalic war and the Spanish auxiliary of AD 68 may not
-    expect(tied / combos).toBeGreaterThan(0.85);
+    expect(tied).toBe(combos);
   });
 
   it('rolls no dice: the world after the tie is the world before it', () => {

@@ -397,7 +397,7 @@ describe('defect 4: a chance of death says when it would end the house', () => {
     };
     const ev = EVENTS[id];
     expect(ev).toBeTruthy();
-    const deadly = ev.options.filter((o) => /playerDies|confess\(|betrayed|strike/.test(String(o.effect))); // (imports are rewritten under test: no paren after the name)
+    const deadly = ev.options.filter((o) => /playerDies|confess\(|betrayed\(s|strike\(s\)/.test(String(o.effect))); // (imports are rewritten under test: no paren after the name)
     expect(deadly.length).toBeGreaterThan(0);
     for (const o of deadly) {
       const s = setup();

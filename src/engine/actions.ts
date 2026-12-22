@@ -114,7 +114,7 @@ export function study(s: GameState, k: StatKey, flavour: [string, string], fails
   // a master has nothing left to learn here: say so, instead of failing him month after month
   if (mastered(s, k, p)) return `${pick(s, MASTERY[k])} (You are a master: Training has nothing left to teach you.)`;
   if (rand(s) < p) return `${flavour[0]} ${fx.improve(s, k)}.`;
-  return `${pick(s, [flavour[1], ...(fails ?? STUDY_FAILS[k])])} (no improvement this time)`;
+  return `${pick(s, [flavour[1], ...(fails ?? STUDY_FAILS[k])]).replace(/\.$/, '')} (no improvement this time)`;
 }
 
 /** What a master does with a month of practice. */

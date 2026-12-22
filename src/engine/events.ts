@@ -362,6 +362,14 @@ function hasProp(s: GameState, type: string) {
 
 /** The funeral speech: what the dead man himself did, spoken by his heir (or, for a boy, by the eldest man of the house). */
 /** He died condemned for the Christian faith, while the magistrates still put Christians to death. */
+/** What his mother holds up to him: only what was so of his own father. */
+function sonsOfFather(s: GameState): string {
+  const pc = player(s), dad = s.people[pc.fatherId ?? ''];
+  if (!dad) return 'Your father was a married man at your age.';
+  const at = dad.birthYear + age(s, pc); // the year in which his father was as old as he is now
+  const sons = Object.values(s.people).filter((p) => p.gender === 'm' && p.fatherId === dad.id && p.birthYear <= at).length;
+  return sons >= 2 ? 'Your father had two sons by your age.' : sons === 1 && pc.birthYear <= at ? 'Your father was a married man by your age, with you on his knee.' : 'Your father was a married man at your age.';
+}
 const condemned = (s: GameState, c: Ctx): boolean => s.year < 313 && /^a martyr\b/.test(String(c.cause ?? ''));
 function eulogy(s: GameState, deadId: string, heir: Person, crowns = '', high = ''): string {
   const d = s.people[deadId];
@@ -907,7 +915,7 @@ export const EVENTS: Record<string, EventDef> = {
     id: 'mother_marriage', image: '👪', title: () => 'Your Mother Speaks',
     valid: (s) => !player(s).spouseId && !!(player(s).motherId && s.people[player(s).motherId!]?.alive),
     weight: (s) => { const pc = player(s); const m = pc.motherId ? s.people[pc.motherId] : undefined; return m?.alive && !pc.spouseId && !pc.childrenIds.length && age(s, pc) >= 22 && age(s, pc) < 36 && (s.flags[`motherNag_${s.playerId}`] ?? 0) < 3 ? 3 : 0; }, cooldown: 18,
-    text: (s) => `"You are past twenty and still unmarried. Your father had two sons by your age. Who will ${houseHasMasks(s) ? 'carry the masks of this house' : 'keep the name of this house'} when you are gone? Find a wife — a good family, a good dowry. Go to the Family page."`,
+    text: (s) => `"You are past twenty and still unmarried. ${sonsOfFather(s)} Who will ${houseHasMasks(s) ? 'carry the masks of this house' : 'keep the name of this house'} when you are gone? Find a wife — a good family, a good dowry. I can give you three names before you have your sandals on."`,
     options: [
       { label: '"Yes, mother."', hint: () => 'Stress +3', effect: (s) => { s.flags[`motherNag_${s.playerId}`] = (s.flags[`motherNag_${s.playerId}`] ?? 0) + 1; return fx.stress(s, 3); } },
       { label: '"I am married to the Republic."', labelFn: (s) => (!imperialNames(s) ? '"I am married to the Republic."' : '"I am married to my work."'), hint: () => 'Stress +6', effect: (s) => { s.flags[`motherNag_${s.playerId}`] = (s.flags[`motherNag_${s.playerId}`] ?? 0) + 1; return fx.stress(s, 6); } },

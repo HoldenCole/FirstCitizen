@@ -302,6 +302,7 @@ const KIN_EV: EventDef = {
     const rel = String(c.rel);
     const name = p ? fullName(p) : String(c.name ?? '');
     if (inExile(p)) return `${name}, your ${rel}, is dead in exile.\n\n${Number(c.age ?? 60) >= 55 ? `The letter is from the freedman who went with ${himOf(rel)}. ${cap(sheOf(rel))} had been failing since the winter, he writes, and at the end talked of nothing but the house.` : `The letter is from the freedman who went with ${himOf(rel)}. It was a fever, he writes, and it was quick.`}\n\nA stranger's town gave ${himOf(rel)} a tomb. The freedman asks whether he may bring ${herOf(rel)} ${burns(s) ? 'ashes' : 'body'} home to the tomb of the house.`;
+    if (c.house && present(s)) return `${name}, your ${rel}, is dead.\n\n${howDied(s, c, p)}\n\nIt was in ${c.house}'s house, and a boy came running from there. By the time you had found your shoes it was over. ${cap(sheOf(rel))} lies in ${c.house}'s atrium with ${himOf(rel) === 'him' ? 'his' : 'her'} feet to the door, among another family's lamps, and they make room for you at the head.`;
     const where = present(s)
       ? `You catch the last breath with a kiss, as the next of kin must, close the eyes, and call ${himOf(rel)} by name three times. The house takes up the cry.`
       : `The letter finds you ${s.player.soldier ? 'in camp' : 'far from Rome'}, a month late. Someone else closed the eyes.`;
