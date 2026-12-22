@@ -18,6 +18,7 @@ import { bonds } from './bonds';
 import { isChristian } from './religionState';
 import { factionName } from './factionNames';
 import { drinks, healthTier, HEALTH_WELL, illDeath, STRESS_CALM, stressTier, warned } from './valetudoState';
+import { placeOf } from './place';
 import './supremi';
 
 type Ctx = Record<string, string | number>;
@@ -49,11 +50,14 @@ export function naturalDeath(s: GameState): void {
 }
 
 type Kind = 'health' | 'stress' | 'drink';
-type Who = 'medicus' | 'wife' | 'freedman' | 'friend' | 'surgeon' | 'mother';
+type Who = 'medicus' | 'wife' | 'freedman' | 'friend' | 'surgeon' | 'mother' | 'road';
+/** Away from his house, on service, at his studies or in exile: his wife and friends are not at the bedside, nor the Forum outside. */
+const afar = (s: GameState): boolean => !placeOf(s).home;
 
 function speaker(s: GameState, kind: Kind): { who: Who; name: string } {
   const pc = player(s);
   if (s.player.soldier) return { who: 'surgeon', name: 'the surgeon of the cohort' };
+  if (afar(s)) return { who: 'road', name: household(s).find((x) => x.freed)?.name ?? pick(s, SERVANT_NAMES) };
   const mum = pc.motherId ? s.people[pc.motherId] : undefined;
   if (age(s, pc) < 16 && mum?.alive) return { who: 'mother', name: shortName(mum) };
   const opts: { who: Who; name: string; w: number }[] = [];
@@ -92,6 +96,11 @@ const OPEN: Record<Who, Opening[]> = {
     { text: (_s, c) => `${c.name} walks you home from the Forum, the long way round, and says at your door what he could not say in the street.` },
     { text: (_s, c) => `${c.name} writes, though he lives three streets away: some things a friend finds easier to put on wax.` },
   ],
+  road: [
+    { text: (_s, c) => `${c.name}, who has looked after you since you left home, sets down the lamp and does not go away.` },
+    { text: () => 'The physician they have found for you here has buried a good many Romans, and does not soften what he says.' },
+    { text: (_s, c) => `${c.name} has written a letter to your house in Rome and has not sent it. He wants you to hear it first.` },
+  ],
   surgeon: [
     { text: () => 'The surgeon of the cohort, a Greek with a bag of bronze hooks, pulls you out of the line at morning muster.' },
     { text: () => 'The capsarius who binds the cohort\'s wounds sits down beside you at the fire, uninvited, and looks at your hands.' },
@@ -114,9 +123,9 @@ function what(s: GameState, c: Ctx): string {
   const kind = c.kind as Kind; const t = n(c.tier);
   const nums = `Your health is ${n(c.h)} of 100, your stress ${n(c.st)} of 100.`;
   const risk = `As you are, the chance you die in any month is ${pct(monthlyDeathChance(s))}.`;
-  if (kind === 'drink') return `"The wine," comes the answer, when you ask what is wrong. You drink it neat now, before noon, and your hands shake until you have. ${nums} The Drunkard costs you 2 health every year, and men in the Forum have begun to count your cups.`;
+  if (kind === 'drink') return `"The wine," comes the answer, when you ask what is wrong. You drink it neat now, before noon, and your hands shake until you have. ${nums} The Drunkard costs you 2 health every year, and ${afar(s) ? 'the men about you' : 'men in the Forum'} have begun to count your cups.`;
   if (kind === 'stress') return t >= 2
-    ? `You have not slept a night through in a month. You weep at nothing, you shout at the slaves, and yesterday in the Forum you forgot the name of a man you have known twenty years. ${nums} Above 85 your stress eats 2 health every month, and above 90 you have only 2 actions a month. ${risk}`
+    ? `You have not slept a night through in a month. You weep at nothing, you shout at the slaves, and yesterday${afar(s) ? '' : ' in the Forum'} you forgot the name of a man you have known twenty years. ${nums} Above 85 your stress eats 2 health every month, and above 90 you have only 2 actions a month. ${risk}`
     : `You lie awake counting debts, cases and votes, and rise grey. ${nums} Above 85 your stress eats 2 health every month; above 90 it costs you an action every month. ${risk}`;
   return t >= 3
     ? `It is a fever that comes back every third day, and each time it leaves less of you. You cannot climb the stairs of the house without stopping. ${nums} ${risk} Without rest and care this is how men die.`
@@ -155,7 +164,7 @@ const EV: Record<string, EventDef> = {
       rest(),
       { label: 'Take the waters at the springs of Campania.', hint: () => `−${fmtMoney(CURE)} denarii; health +15, stress −20; you lose next month's actions`,
         hidden: (_s, c) => c.kind === 'drink',
-        blocked: (s, c) => (c.kind === 'drink' ? 'Not for this.' : null) ?? away(s) ?? (player(s).exiled ? 'An exile cannot go to Campania.' : s.player.money < CURE ? `You need ${fmtMoney(CURE)} denarii.` : null),
+        blocked: (s, c) => (c.kind === 'drink' ? 'Not for this.' : null) ?? away(s) ?? (player(s).exiled ? 'An exile cannot go to Campania.' : afar(s) ? 'Campania is too far from here.' : s.player.money < CURE ? `You need ${fmtMoney(CURE)} denarii.` : null),
         effect: (s) => { seen(s); return fx.join(s.year < -100 ? 'You take a house by the hot springs at Cumae and sit in the sulphur water until your skin wrinkles.' : 'You take a house at Baiae, sweat in the sulphur caves above the bay and are rubbed down twice a day.', fx.money(s, -CURE), fx.health(s, 15), fx.stress(s, -20), loseMonth(s)); } },
       { label: 'Go to the camp hospital.', hint: () => 'Health +8, stress −10; you lose next month\'s actions',
         hidden: (s) => !s.player.soldier, blocked: (s) => (s.player.soldier ? null : 'Only in camp.'),
@@ -165,7 +174,7 @@ const EV: Record<string, EventDef> = {
         blocked: (s, c) => (c.kind === 'drink' ? 'Not for this.' : s.player.money < OFFERING ? `You need ${OFFERING} denarii.` : null),
         effect: (s) => {
           seen(s);
-          const where = isChristian(s) ? 'You keep a vigil at the shrine of the martyrs and give to the poor at the door' : s.year >= -291 ? 'You sleep a night in the portico of Aesculapius on the Tiber Island, among the sick, and vow him a silver cup' : 'You vow a silver cup to Apollo the Healer';
+          const where = isChristian(s) ? 'You keep a vigil at the shrine of the martyrs and give to the poor at the door' : afar(s) ? 'You vow a silver cup to Aesculapius, before the little image your freedman carries in the baggage' : s.year >= -291 ? 'You sleep a night in the portico of Aesculapius on the Tiber Island, among the sick, and vow him a silver cup' : 'You vow a silver cup to Apollo the Healer';
           return chance(s, VOW) ? fx.join(`${where}. In the morning the fever is lighter.`, fx.money(s, -OFFERING), fx.health(s, 8), fx.stress(s, -10)) : fx.join(`${where}. You dream of nothing at all.`, fx.money(s, -OFFERING), fx.stress(s, -5));
         } },
       { label: 'Water your wine, and keep to it.', hint: (s) => `Learning check ${pct(fx.checkChance(s, 'learning', 9))}: you lose the Drunkard trait, health +5; otherwise stress +5`,

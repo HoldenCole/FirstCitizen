@@ -22,8 +22,8 @@ const N = '(\\d+(?:,\\d{3})*)(?![\\dk]|,\\d{3}|\\.\\d)';
 const UNIT = '(?!–|-\\d|/\\d|\\s*(?:%|points?\\b|denarii\\b|a month\\b|a year\\b|a season\\b|each\\b|for (?:\\d|each|every)|to\\b|per\\b|now\\b|more\\b|months?\\b|years?\\b|men\\b|strength\\b|at (?:every|the|elections)\\b|in elections\\b))';
 const AFTER = new RegExp(`([A-Za-z’'éë]+(?:\\s\\([A-Z][a-z]+\\))?) ([+−])${N}${UNIT}(?: \\(−?\\d+ → −?\\d+\\))?`, 'g');
 const NOUN = 'dignitas|popularity|influence|stress|health|loyalty|opinion|clients|standing|regard|martial|oratory|learning|intrigue|stewardship|pietas|piety|house prestige|prestige|bond';
-const BEFORE = new RegExp(`(?<![A-Za-z’'] )([+−])${N} (${NOUN})\\b((?: with the [A-Z][a-z]+)?)(?! [+−])`, 'gi');
-const WITH = new RegExp(`([+−])${N} (with the [A-Z][a-z]+)`, 'g');
+const BEFORE = new RegExp(`(?<![A-Za-z’'] )([+−])${N} (${NOUN})\\b((?: with the [A-Z][a-z]+(?:['’]s [a-z]+)?)?)(?! [+−])`, 'gi');
+const WITH = new RegExp(`([+−])${N} (with the [A-Z][a-z]+(?:['’]s [a-z]+)?)`, 'g');
 const BARE = / \([+−]\d+\)/g;
 /** a figure in brackets that the words before it cannot carry: a sum paid, or votes */
 const SUM = /\b(dowry|pay|pays|paid|price|costs?|debt|loan|gift|fine|fee|sum|elections?|votes?|polls)\b[^;.]*$/i;

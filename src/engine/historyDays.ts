@@ -5,25 +5,34 @@ import type { GameState, Person } from './types';
 import { applyWorldDeltas, log, shortName } from './util';
 import { LAWS } from '../data/laws';
 import { CENSORS, CENSOR_ENDS, DATED_LAWS, DATED_NEWS, DEATHS, DICTATORS, SUFFECTS } from '../data/historyLock';
-import { fastiOnRails } from './fasti';
+import { COME_FORWARD, figureByKey, figureOf, sameMan } from '../data/contemporaries';
+import { aside, fastiOnRails } from './fasti';
+import { seatFigure } from './newgame';
 import { nameDictatorOnTheDay } from './dictator';
 import { killPerson } from './family';
 import { heldElsewhere } from './presence';
-import { censorsOf, chiefPriestOf, deathOf, happens, lookUp, read, seat } from './historyLock';
+import { asItWent, censorsOf, chiefPriestOf, deathOf, happens, lookUp, read, seat, toldAs } from './historyLock';
 
 /** An empty consulship of the Republic, filled as history filled it. */
 function suffects(s: GameState): void {
   for (const x of SUFFECTS[s.year] ?? []) {
-    const k = `hl_suf_${s.year}`;
-    if (s.month < x.month || s.flags[k] || (s.magistrates.consul?.length ?? 0) >= 2) continue;
+    const k = `hl_suf_${s.year}_${read(x.name).nomen}`;
+    if (s.month < x.month || s.flags[k] || !happens(s, x)) continue;
+    const before = lookUp(s, read(x.instead), s.year);
+    const yielding = x.yields && before && before.id !== s.playerId && s.magistrates.consul?.includes(before.id) ? before : undefined;
+    if ((s.magistrates.consul?.length ?? 0) >= 2 && !yielding) continue;
     s.flags[k] = 1;
     const p = seat(s, x.name, s.year);
     if (!p || p.currentOffice === 'consul') continue;
+    if (yielding) {
+      s.magistrates.consul = s.magistrates.consul!.filter((id) => id !== yielding.id);
+      if (yielding.currentOffice === 'consul') yielding.currentOffice = undefined;
+    }
     p.offices.push({ office: 'consul', year: s.year });
     p.currentOffice = 'consul';
     p.dignitas += 60;
     s.magistrates.consul = [...(s.magistrates.consul ?? []), p.id];
-    log(s, `${shortName(p)} is consul for the rest of the year in the place of ${shortName({ ...read(x.instead), gender: 'm' } as unknown as Person)}.`, 'politics');
+    log(s, `${shortName(p)} is consul for the rest of the year in the place of ${shortName(before ?? ({ ...read(x.instead), gender: 'm' } as unknown as Person))}${yielding ? ', who lays the office down' : ''}.`, 'politics');
   }
 }
 
@@ -70,13 +79,27 @@ function laws(s: GameState): void {
       s.laws = s.laws.filter((x) => x !== l);
       applyWorldDeltas(s, LAWS[d.id].onEnact, -0.6); // as engine/senate.ts takes a repealed law off the scales
     }
-    log(s, d.text, 'politics');
+    log(s, toldAs(s, d) ?? d.text, 'politics');
   });
 }
 
-const alive = (s: GameState, key: string) => Object.values(s.people).some((p) => p.hist === key && p.alive);
+/** A famous man whose great command comes before his own list is seated is brought forward for it, with the career behind
+ *  him, on dice of his own. It is only his coming: what he does then is the game's. */
+function comeForward(s: GameState): void {
+  for (const c of COME_FORWARD) {
+    const f = figureByKey(c.key), k = `hl_fwd_${c.key}`;
+    if (s.year !== c.year || s.flags[k] || !f) continue;
+    s.flags[k] = 1;
+    if (Object.values(s.people).some((p) => p.hist && sameMan(figureOf(p), f))) continue;
+    aside(s, s.year * 31 + c.key.length, () => { seatFigure(s, f); });
+    s.flags.figGen = (s.flags.figGen ?? 0) + 1;
+  }
+}
+
 export function historyDaysMonthly(s: GameState): void {
-  if (s.gameOver || !fastiOnRails(s)) return;
+  if (s.gameOver) return;
+  comeForward(s);
+  if (!fastiOnRails(s)) return;
   const republic = s.era === 'republic' || s.era === 'crisis' || (s.era === 'principate' && s.year < -27); // Caesar's years too
   deaths(s);
   if (s.month <= 6) censorsOf(s, s.year); // the summer's censors are met before the polls open
@@ -86,11 +109,15 @@ export function historyDaysMonthly(s: GameState): void {
     for (const d of DICTATORS) {
       const k = `hl_dict_${d.year}_${d.month}`;
       if (d.year !== s.year || s.month < d.month || s.flags[k] || (d.rules && s.sflags.dictator)) continue;
+      const went = asItWent(s, d);
+      if (went === 'wait') continue;
       s.flags[k] = 1;
+      const text = toldAs(s, d);
+      if (text === undefined) continue; // the day went another way, and no dictator was wanted
       const p = seat(s, d.name, s.year);
       if (!p) continue;
       if (d.rules) nameDictatorOnTheDay(s, p); else p.offices.push({ office: 'dictator', year: s.year });
-      log(s, d.text, 'politics');
+      log(s, text, 'politics');
     }
     for (const c of CENSOR_ENDS) {
       const k = `hl_cens_${c.office}`;
@@ -108,7 +135,9 @@ export function historyDaysMonthly(s: GameState): void {
   for (const n of DATED_NEWS) {
     const k = `hl_news_${n.id}`;
     if (n.year !== s.year || s.month < n.month || s.flags[k]) continue;
+    if (asItWent(s, n) === 'wait') continue;
     s.flags[k] = 1;
-    if (n.needs?.every((x) => alive(s, x)) ?? true) log(s, n.text, n.kind);
+    const text = toldAs(s, n);
+    if (text) log(s, text, n.kind);
   }
 }

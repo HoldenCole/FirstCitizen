@@ -111,7 +111,7 @@ export const REGII: RegiusDef[] = [
   // led as a child in Caesar's triumph of 46 BC (Plutarch, Caesar 55); given Mauretania in 25 BC (Dio 53.26); Juba II
   // reigned 25 BC–AD 23 (data/powers.ts)
   { id: 'juba', name: 'Juba', power: 'mauri', ruler: 'Juba II', from: -46, to: -26, born: -50, by: 'caesar',
-    came: 'the son of King Juba of Numidia, who killed himself after Thapsus; the boy walked in Caesar\'s triumph',
+    came: 'the son of King Juba of Numidia, who killed himself after Thapsus; the boy was carried in Caesar\'s triumph, too small to know what it was',
     leaves: 'Caesar gives him a kingdom in Mauretania, and he sails with more books than soldiers',
     leavesYou: 'you give him a kingdom in Mauretania, and he sails with more books than soldiers',
     leavesHouse: 'the Senate gives him a kingdom in Mauretania, and he sails with more books than soldiers' },

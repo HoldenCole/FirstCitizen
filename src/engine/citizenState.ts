@@ -11,6 +11,8 @@ export function grantCitizenship(s: GameState, why: string): string {
   if (isCitizen(s)) return '';
   delete s.flags.peregrinus;
   delete s.flags.latinus; // a Junian Latin (engine/libertus.ts)
+  // an Italian made a citizen serves in the legions from now on: there is no allied wing for him to go back to
+  if (s.player.soldier?.unit === 'ala') delete s.player.soldier.unit;
   const pc = player(s);
   s.flags.newCitizen = s.year;
   s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${pc.praenomen} ${pc.nomen} was made a citizen of Rome, ${why}.`);

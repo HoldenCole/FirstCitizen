@@ -28,6 +28,7 @@ import { pietas } from './religion';
 import { remember } from './rivalState';
 import { beatDue } from './histwars';
 import type { WarBeat } from '../data/histwars';
+import { consulToCome } from './historyLock';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -41,10 +42,22 @@ const wardOnly = (s: GameState) => isWard(s);
 export function playmates(s: GameState): Person[] {
   const a = myAge(s);
   const mine = new Set(s.player.friends ?? []);
-  return Object.values(s.people)
+  // no two boys who answer to one name, and at most two of one house, your friends counted; and no boy who bears the
+  // full name of a consul still to come, while that man may yet be met himself (engine/fasti.ts frees such names)
+  const names = new Set(friendsOf(s).map(shortName)), house: Record<string, number> = {};
+  for (const f of friendsOf(s)) house[f.familyId] = (house[f.familyId] ?? 0) + 1;
+  const boys = Object.values(s.people)
     .filter((p) => p.alive && p.gender === 'm' && !s.families[p.familyId]?.isPlayer && !mine.has(p.id) && Math.abs(age(s, p) - a) <= 3 && age(s, p) >= 6 && age(s, p) <= 18)
-    .sort((x, y) => s.families[y.familyId].prestige - s.families[x.familyId].prestige)
-    .slice(0, 24);
+    .sort((x, y) => s.families[y.familyId].prestige - s.families[x.familyId].prestige);
+  const out: Person[] = [];
+  for (const p of boys) {
+    if (out.length >= 24) break;
+    if (names.has(shortName(p)) || (house[p.familyId] ?? 0) >= 2 || (!p.hist && consulToCome(s, p))) continue;
+    names.add(shortName(p));
+    house[p.familyId] = (house[p.familyId] ?? 0) + 1;
+    out.push(p);
+  }
+  return out;
 }
 export const MAX_FRIENDS = 5;
 const friendship = (s: GameState, id: string) => s.flags[`fr_${id}`] ?? 0;
@@ -177,7 +190,7 @@ ACTIONS.push(
 ACTIONS.push(
   {
     id: 'child_nurse', name: 'Your Nurse\'s Stories', category: 'boyhood', desc: 'Romulus and the wolf, Horatius at the bridge, the geese on the Capitol, and the Greek tales your nurse half remembers. The first things a Roman learns.',
-    visible: wardOnly, odds: (s) => growthChance(s, 'learning'),
+    visible: (s) => wardOnly(s) && s.sflags.nurseDead !== s.playerId, odds: (s) => growthChance(s, 'learning'),
     run: (s) => {
       const g = childStudy(s, 'learning', [pick(s, ['You make her tell Horatius at the bridge three times, and then hold the bridge yourself against the cat.', 'She teaches you the names of the gods on the household shrine, and which ones to be afraid of.', 'She tells you about Cloelia swimming the Tiber, and you decide to be braver than a girl.']), 'You fall asleep before Romulus kills Remus.']);
       return `${g} ${fx.stress(s, -4)}.`;
@@ -341,11 +354,11 @@ const CHILD_EVENTS: Record<string, EventDef> = {
   child_fever: {
     id: 'child_fever', image: '🤒', title: () => 'A Childhood Fever',
     weight: childWeight(3, 15, 1.5), cooldown: 24,
-    text: () => 'You wake burning and cannot keep down water. Your old nurse sits by you with wet cloths. Children die of less every summer in Rome.',
+    text: (s) => `You wake burning and cannot keep down water. ${s.sflags.nurseDead === s.playerId ? (mother(s) ? 'Your mother' : 'One of the kitchen women') : 'Your old nurse'} sits by you with wet cloths. Children die of less every summer in Rome.`,
     options: [
       { label: 'Send for a Greek doctor.', hint: () => '−300 denarii; health −4', blocked: (s) => (s.player.money < 300 ? 'Not enough money' : null), effect: (s) => fx.join('He bleeds you, starves you and prescribes cabbage, and you recover', fx.money(s, -300), fx.health(s, -4)) },
-      { label: 'Trust the old remedies.', hint: () => 'Health −4 to −15', effect: (s) => fx.join('Your nurse doses you with herbs and old charms', fx.health(s, -randInt(s, 4, 15))) },
-      { label: 'Vow a gift to Febris.', hint: () => 'Health −8; piety +3', blocked: (s) => (isChristian(s) ? 'You are a Christian.' : null), effect: (s) => fx.join('Your mother makes the vow at the shrine of Febris on the Palatine', fx.health(s, -8), pietas(s, 3)) },
+      { label: 'Trust the old remedies.', hint: () => 'Health −4 to −15', effect: (s) => fx.join(`${s.sflags.nurseDead === s.playerId ? 'The kitchen women dose' : 'Your nurse doses'} you with herbs and old charms`, fx.health(s, -randInt(s, 4, 15))) },
+      { label: 'Vow a gift to Febris.', hint: () => 'Health −8; piety +3', blocked: (s) => (isChristian(s) ? 'You are a Christian.' : null), effect: (s) => fx.join(`${mother(s) ? 'Your mother' : 'Your guardian'} makes the vow at the shrine of Febris on the Palatine`, fx.health(s, -8), pietas(s, 3)) },
     ],
   },
   child_whisper: {
@@ -419,8 +432,8 @@ const CHILD_EVENTS: Record<string, EventDef> = {
     weight: childWeight(9, 15, 1), once: true,
     text: () => 'Your nurse, the slave woman who raised you, is old and ill. She asks for one thing before she dies: her freedom, so she may die a freedwoman with her name on a stone.',
     options: [
-      { label: 'Free her, and pay for the stone.', hint: () => '−200 denarii; dignitas +1, stress −5', blocked: (s) => (s.player.money < 200 ? 'Not enough money' : null), effect: (s) => fx.join('She dies a week later, free. The stone reads: "To the best of nurses, from her foster-son"', fx.money(s, -200), fx.dignitas(s, 1), fx.stress(s, -5)) },
-      { label: 'Your guardian will not allow it.', hint: () => 'Stress +6', effect: (s) => fx.stress(s, 6) },
+      { label: 'Free her, and pay for the stone.', hint: () => '−200 denarii; dignitas +1, stress −5', blocked: (s) => (s.player.money < 200 ? 'Not enough money' : null), effect: (s) => { s.sflags.nurseDead = s.playerId; return fx.join('She dies a week later, free. The stone reads: "To the best of nurses, from her foster-son"', fx.money(s, -200), fx.dignitas(s, 1), fx.stress(s, -5)); } },
+      { label: 'Your guardian will not allow it.', hint: () => 'Stress +6', effect: (s) => { s.sflags.nurseDead = s.playerId; return fx.join('She dies before the month is out, a slave, and there is no stone', fx.stress(s, 6)); } },
     ],
   },
   child_omen: {

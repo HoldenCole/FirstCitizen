@@ -92,7 +92,9 @@ function findConsul(s: GameState, n: FastiName, year: number): string {
       s.flags.figGen = (s.flags.figGen ?? 0) + 1; // the elections' list of famous men is read afresh
       return p.id;
     }
-    const plain = living.find((p) => !p.hist && !p.exiled && ageIn(p, year) >= 33 && ageIn(p, year) <= 75);
+    // the consul's age: forty-two by the law on offices of 180 BC, less before it and under the emperors
+    const least = year > -180 && year < -27 ? 42 : year <= -180 ? 30 : 33;
+    const plain = living.find((p) => !p.hist && !p.exiled && ageIn(p, year) >= least && ageIn(p, year) <= 75);
     if (plain) return plain.id;
     freeName(s, n); // an exile or a boy of his house who goes by his name is not he
   }

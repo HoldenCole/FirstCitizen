@@ -280,7 +280,7 @@ const MORE: DecisionDef[] = [
   {
     id: 'adopt_heir', name: 'Adopt a Son and Heir', group: 'personal', cooldown: 60,
     gate: { family: ['noSon'], minAge: 35 },
-    desc: 'A house without a son ends with you. Adopt a young man from a friendly house, as Aemilius Paullus\' son became Scipio Aemilianus: he takes your name and inherits everything.',
+    desc: 'A house without a son ends with you. Adopt a young man from a friendly house, as the great houses do when a line fails: he takes your name and inherits everything.',
     reqs: (s) => [req(`A young man from a friendly house (${adoptionCandidates(s).length} available)`, adoptionCandidates(s).length > 0)],
     arg: { kind: 'person', label: 'Whom?', options: (s) => adoptionCandidates(s).map((p) => ({ value: p.id, label: shortName(p), detail: `Aged ${age(s, p)}, of the ${gentes(p.nomen)}.` })) },
     run: (s, arg) => adopt(s, arg!),

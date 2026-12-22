@@ -312,7 +312,7 @@ const KIN_EV: EventDef = {
   },
   options: [
     // —— a wife ——
-    { label: 'Write her epitaph yourself, and set it up by the road.',
+    { label: 'Write her epitaph yourself, and set it up by the road.', labelFn: (_s, c) => `Write ${himOf(String(c.rel)) === 'him' ? 'his' : 'her'} epitaph yourself, and set it up by the road.`,
       hint: () => `−${KIN.epitaph} denarii; stress ${KIN.epitaphStress}; the words go into the house's history`,
       hidden: (_s, c) => groupOf(String(c.rel)) !== 'spouse' && groupOf(String(c.rel)) !== 'child',
       blocked: (s, c) => (groupOf(String(c.rel)) !== 'spouse' && groupOf(String(c.rel)) !== 'child' ? 'Not for this death.' : s.player.money < KIN.epitaph ? `You need ${KIN.epitaph} denarii.` : null),

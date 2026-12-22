@@ -51,6 +51,7 @@ import { endure } from './paxSenatus';
 import * as fx from './effects';
 import { actsAsHistory, isFree } from './timeline';
 import { handOver } from './provstate';
+import { killPerson } from './family';
 import { giveName, noEnlisting } from './soldierState';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -383,6 +384,8 @@ export function applyChapter(s: GameState, war: War, chapter: HistChapter, good:
   }
   const deltas = ch.world?.[good ? 0 : 1];
   if (deltas) applyWorldDeltas(s, deltas);
+  const slain = good && ch.kills ? Object.values(s.people).find((p) => p.alive && p.hist === ch.kills && p.id !== s.playerId) : undefined;
+  if (slain) { const lines = s.log.length; killPerson(s, slain, '', true); s.log.splice(lines); } // the news of the day tells it
   log(s, `${ch.title}: ${news}`, good ? 'war' : 'bad');
   if (ch.final && good) {
     war.chapter = (war.chapter ?? 0) + 1;

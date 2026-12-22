@@ -21,6 +21,8 @@ export interface RulerDef {
   to: number;
   /** a few words on the ruler for the card, sourced */
   note?: string;
+  /** he died late in the last year of his reign: word of it comes the January after, and the next reign is told then */
+  late?: true;
   /** a queen reigning in her own right */
   queen?: boolean;
   /** R518: the year he died, where his reign did not end with his life (taken, driven out, or a magistrate's year) */
@@ -89,10 +91,11 @@ export const POWER_DEFS: Record<string, PowerDef> = {
   ...EAST_POWERS,
   ...GREEK_POWERS,
   numidia: {
-    id: 'numidia', name: 'Numidia', people: 'the Numidians', kind: 'kingdom', title: 'king', from: -206, to: -46,
+    id: 'numidia', name: 'Numidia', people: 'the Numidians', kind: 'kingdom', title: 'king', from: -203, to: -46,
     capital: { name: 'Cirta', lon: 6.61, lat: 36.37 },
     rulers: [
-      { name: 'Masinissa', from: -206, to: -148, note: 'Scipio\'s friend at Zama, who rode bareback into his nineties (Polybius 36.16)',
+      // Syphax held Cirta and all Numidia until Laelius and Masinissa took him there in 203 BC (Livy 30.12)
+      { name: 'Masinissa', from: -203, to: -148, note: 'Scipio\'s friend at Zama, who rode bareback into his nineties (Polybius 36.16)',
         retold: { war: 'hannibal', chapter: 'zama', yours: 'who led the Numidian horse for {you} at Zama, and rode bareback into his nineties', other: 'Rome\'s friend against Hannibal, who rode bareback into his nineties' } },
       { name: 'Micipsa', from: -148, to: -118, note: 'Masinissa\'s son, who adopted his nephew Jugurtha and regretted it (Sallust, Jugurtha 9–10)' },
       // Micipsa left the kingdom to his sons Adherbal and Hiempsal and to Jugurtha together; Jugurtha had Hiempsal
@@ -105,8 +108,8 @@ export const POWER_DEFS: Record<string, PowerDef> = {
       { name: 'Hiempsal', from: -88, to: -60, note: 'Hiempsal II, a scholar-king who wrote books in Punic (Sallust, Jugurtha 17)' },
       { name: 'Juba', from: -60, to: -46, note: 'Juba I, who destroyed Curio\'s army in 49 BC and died after Thapsus (Caesar, Civil War 2.40–42)' },
     ],
-    footing: [[-206, 'ally'], [-112, 'war'], [-105, 'client'], [-49, 'hostile']],
-    strength: [[-206, 45], [-150, 60], [-112, 55], [-105, 35], [-60, 45], [-46, 40]],
+    footing: [[-203, 'ally'], [-112, 'war'], [-105, 'client'], [-49, 'hostile']],
+    strength: [[-203, 45], [-150, 60], [-112, 55], [-105, 35], [-60, 45], [-46, 40]],
     borders: ['africa'], warName: 'Numidian raiders',
     gods: 'Baal Hammon and Tanit, the gods of Carthage, and the cult of their dead kings',
     goods: ['yellow marble from the quarries of Simitthus', 'horses', 'lions and leopards for the games', 'grain', 'ivory'],

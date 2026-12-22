@@ -558,7 +558,9 @@ export function holdElections(s: GameState): void {
     s.electedNext[office] = res.winners;
     const names = res.winners.map((id) => shortName(s.people[id]));
     const news = office === 'consul' || office === 'censor' ? electionNews(s, office, names, playerRuns) : undefined;
-    if (news) log(s, news, 'politics');
+    // a kinsman of yours stands for it, and his result comes next month (engine/kinAmbitions.ts): the names wait for it
+    const kin = s.player.kinRun;
+    if (news && !(kin && kin.office === office && kin.year === year)) log(s, news, 'politics');
     if (playerRuns) {
       const won = res.winners.includes(pc.id);
       const place = res.ranking.findIndex((r) => r.id === pc.id) + 1;
@@ -614,7 +616,7 @@ export function inaugurate(s: GameState): void {
       s.magistrates.pontifex_maximus = [pr.id];
       if (!pr.offices.some((o) => o.office === 'pontifex_maximus')) pr.offices.push({ office: 'pontifex_maximus', year: s.year });
     }
-  } else if (s.year < -12 && !heldElsewhere(s)) {
+  } else if (s.year < -12 && !heldElsewhere(s) && !s.pending.some((e) => e.eventId === 'pm_race')) { // the race is already open to you (engine/pontifex.ts)
     // the tribes choose a new chief priest from among the senior pontiffs: here, the first consular of the Senate.
     // From 12 BC the robe waits for the next man on the throne (a war for it included); after Gratian, for no one.
     const pm = chiefPriestOf(s) ?? Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.id !== s.playerId && p.offices.some((o) => o.office === 'consul')).sort((a, b) => b.dignitas - a.dignitas)[0];

@@ -48,6 +48,9 @@ export function isFree(s: GameState, key: string): boolean {
   const p = figure(s, key);
   return !!p && p.alive && !p.exiled && !hasFled(s, key);
 }
+/** May a line set in his years still have him speaking in Rome? Not if this game has buried or banished him. One the game
+ *  has not seated leaves the line to its years. */
+export const mayStillSpeak = (s: GameState, ...keys: string[]): boolean => !keys.some((k) => known(s, k) && !isFree(s, k));
 /** He wears the purple now (the player's own house excluded: then the player is Caesar). */
 export function onThrone(s: GameState, key: string): boolean {
   const r = ruler(s);

@@ -27,6 +27,7 @@ import { ensureRoster } from './campaign';
 import { addressAs, wellBorn } from './station';
 import { houseManInRome, inRomeNow } from './presence';
 import { truthHolds } from './truthGate';
+import { mayStillSpeak } from './timeline';
 import { isFreedSon, shutToFreed } from './libertusState';
 import { inUse } from '../data/datedThings';
 import { setEdge, stageEdge } from './stageEdge';
@@ -778,7 +779,7 @@ export const EVENTS: Record<string, EventDef> = {
   philosopher: {
     id: 'philosopher', image: '📜', title: () => 'A Greek Philosopher',
     weight: (s) => (age(s, player(s)) < 45 ? 1.5 : 0.5), cooldown: 30,
-    text: (s) => (s.year < -149 ? `A Greek philosopher has come to Rome with an embassy from Athens. He lectures daily to crowds of young nobles, arguing for justice one day and against it the next. ${s.year >= -184 ? 'Old Cato wants him sent home before he spoils the youth.' : 'The old senators want him sent home before he spoils the youth.'}`
+    text: (s) => (s.year < -149 ? `A Greek philosopher has come to Rome with an embassy from Athens. He lectures daily to crowds of young nobles, arguing for justice one day and against it the next. ${s.year >= -184 && mayStillSpeak(s, 'cato_e') ? 'Old Cato wants him sent home before he spoils the youth.' : 'The old senators want him sent home before he spoils the youth.'}`
       : s.year < -27 ? 'A famous philosopher from Rhodes has arrived in Rome with an embassy. He lectures daily to crowds of young nobles; the elder Cato would have had him expelled.'
       : s.year < 312 ? 'A bearded Stoic, famous in every city of the Greek East, is lecturing in a hall near the Forum. Young senators crowd in, and the Princeps\' freedmen take note of who attends.'
       : 'A Platonist from Alexandria is lecturing on the One and the soul\'s ascent to it. Half his hearers are Christians, and the other half think the Christians fools.'),

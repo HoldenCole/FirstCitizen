@@ -313,7 +313,7 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => {
       const n = shortName(P(s, c));
       if (c.mode === 'charge') {
-        const what = c.charge === 'civil' ? (estateOf(s, String(c.pid)) ? 'he is suing you for the farm you bought at the auction of his goods' : 'finding no crime, he is suing you over money and land') : `he has laid a charge of ${chargeName(c.charge)} against you before the praetor`;
+        const what = c.charge === 'civil' ? (estateOf(s, String(c.pid)) ? 'he is suing you for the farm you bought at the auction of his goods' : 'he has gone to the praetor: he could find no crime to charge you with, and is suing you over money and land') : `he has laid a charge of ${chargeName(c.charge)} against you before the praetor`;
         return `${n} has not forgotten the years in exile, and he spent them collecting witnesses. This morning ${what}. Half the Forum is delighted: a man who was ruined by an accusation has turned accuser.`;
       }
       return `In the Curia ${n}, grey from his years away, asks leave to speak about the informers. Then he turns and names you, and tells the Senate what his exile cost him.${s.year >= 98 ? ' The fathers remember what Pliny did to Publicius Certus.' : ''}${c.hard ? ' Nobody moves to stop him.' : ''}`;

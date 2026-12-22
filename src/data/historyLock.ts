@@ -13,11 +13,27 @@
 
 /** Suffect consuls of the Republic, by the year and month they came in. Every other empty seat of the Republic stayed
  *  empty: none was chosen for Paullus in 216, for Marcellus and Crispinus in 208, for Metellus in 68 BC. */
-export const SUFFECTS: Record<number, { month: number; name: string; instead: string }[]> = {
+export interface Suffect {
+  month: number; name: string; instead: string;
+  /** what must be so in this game for him to come in */
+  after?: DatedDeath['after'];
+  /** the man he follows lays the office down for him (43 BC); every other suffect fills a seat already empty */
+  yields?: boolean;
+}
+export const SUFFECTS: Record<number, Suffect[]> = {
   [-217]: [{ month: 6, name: 'Marcus|Atilius|Regulus@-227', instead: 'Gaius|Flaminius|' }], // Livy 22.25.16
   [-180]: [{ month: 6, name: '!Quintus|Fulvius|Flaccus', instead: 'Gaius|Calpurnius|Piso' }], // Livy 40.37.6
   [-86]: [{ month: 1, name: '!Lucius|Valerius|Flaccus', instead: 'Gaius|Marius|' }], // Velleius 2.23.2; Appian, Civil Wars 1.75
   [-44]: [{ month: 3, name: 'Publius|Cornelius|Dolabella', instead: 'Gaius|Julius|Caesar' }], // Dio 44.22
+  // Caesar's heir on 19 August with his cousin Pedius, in the places of the consuls dead at Mutina; after the triumvirate
+  // was made in November he laid the office down, Pedius died, and two of Caesar's old officers had the last weeks of the
+  // year (Appian, Civil Wars 3.94, 4.2, 4.6; Velleius 2.65; Dio 46.45, 47.15; the fasti)
+  [-43]: [
+    { month: 7, name: 'Gaius|Octavius|', instead: 'Gaius|Vibius|Pansa Caetronianus', after: 'ides' },
+    { month: 7, name: 'Quintus|Pedius|', instead: 'Aulus|Hirtius|', after: 'ides' },
+    { month: 11, name: 'Publius|Ventidius|', instead: 'Gaius|Octavius|', after: 'ides', yields: true },
+    { month: 11, name: 'Gaius|Carrinas|', instead: 'Quintus|Pedius|', after: 'ides' },
+  ],
 };
 
 /** Censors by the year they took office. No others were chosen in the Republic's years the game covers. */
@@ -89,16 +105,22 @@ export const CHIEF_PRIESTS: [from: number, name: string][] = [
   [-44, 'Marcus|Aemilius|Lepidus'], // Dio 44.53.6
 ];
 
+/** What a dated line rests on, where this game may have gone another way (engine/historyLock.ts asItWent): a day of a
+ *  great war that Rome won or lost, famous men who must be alive, famous men who must be dead. `other`: what is said
+ *  instead when it did not go so; without it nothing is said, and nothing done. */
+export interface AsWent { day?: [battle: string, went: 'won' | 'lost']; needs?: string[]; gone?: string[]; other?: string }
+
 /** Dictators after Fabius in 217 BC (engine/onTheDay.ts names him), named in their months: those named to hold the
  *  elections, as the elections come in the game's year. `rules`: he takes the field
  *  with the six months' power; the rest were named for one task and laid the office down when it was done. */
-export const DICTATORS: { year: number; month: number; name: string; rules?: boolean; text: string }[] = [
-  { year: -216, month: 8, name: 'Marcus|Junius|Pera', rules: true, text: 'With one consul dead and the other gathering the survivors at Canusium, M. Junius Pera is named dictator. He arms eight thousand slaves, bought from their masters, and takes down the Gallic spoils from the temples for want of weapons.' }, // Livy 22.57.9-11, 23.14.2-4
-  { year: -216, month: 10, name: 'Marcus|Fabius|Buteo', text: 'So many senators died at Cannae that the oldest living censor, M. Fabius Buteo, is made a second dictator for one day\'s work. He reads out one hundred and seventy-seven new names, lays down his office on the Rostra and walks home.' }, // Livy 23.22.10-23.23
+export const DICTATORS: ({ year: number; month: number; name: string; rules?: boolean; text: string } & AsWent)[] = [
+  { year: -216, month: 8, name: 'Marcus|Junius|Pera', rules: true, day: ['hannibal_cannae', 'lost'], gone: ['paullus'], text: 'With one consul dead and the other gathering the survivors at Canusium, M. Junius Pera is named dictator. He arms eight thousand slaves, bought from their masters, and takes down the Gallic spoils from the temples for want of weapons.' }, // Livy 22.57.9-11, 23.14.2-4
+  { year: -216, month: 10, name: 'Marcus|Fabius|Buteo', day: ['hannibal_cannae', 'lost'], text: 'So many senators died at Cannae that the oldest living censor, M. Fabius Buteo, is made a second dictator for one day\'s work. He reads out one hundred and seventy-seven new names, lays down his office on the Rostra and walks home.' }, // Livy 23.22.10-23.23
   { year: -213, month: 6, name: 'Gaius|Claudius|Centho', text: 'C. Claudius Centho is named dictator to hold the consular elections, and lays the office down when the votes are counted.' }, // Livy 25.2.3
   { year: -210, month: 6, name: 'Quintus|Fulvius|Flaccus', text: 'Q. Fulvius Flaccus is named dictator to hold the consular elections. The tribunes object that he comes out of them a consul himself, and the Senate lets it stand.' }, // Livy 27.5-6
-  { year: -208, month: 10, name: 'Titus|Manlius|Torquatus', text: 'Both consuls went down in one ambush, and Rome is left without either. T. Manlius Torquatus is named dictator, holds the great games, and lays the office down.' }, // Livy 27.33.6-8
-  { year: -207, month: 6, name: 'Marcus|Livius|Salinator', text: 'The consul M. Livius Salinator, home from the Metaurus, is named dictator to hold the consular elections.' }, // Livy 28.10.1
+  { year: -208, month: 10, name: 'Titus|Manlius|Torquatus', gone: ['marcellus'], text: 'Both consuls went down in one ambush, and Rome is left without either. T. Manlius Torquatus is named dictator, holds the great games, and lays the office down.' }, // Livy 27.33.6-8
+  { year: -207, month: 6, name: 'Marcus|Livius|Salinator', day: ['hannibal_metaurus', 'won'], text: 'The consul M. Livius Salinator, home from the Metaurus, is named dictator to hold the consular elections.',
+    other: 'The consul M. Livius Salinator is named dictator to hold the consular elections.' }, // Livy 28.10.1
   { year: -205, month: 6, name: 'Quintus|Caecilius|Metellus', text: 'Q. Caecilius Metellus is named dictator to hold the consular elections.' }, // Livy 29.10.2
   { year: -203, month: 6, name: 'Publius|Sulpicius|Galba', text: 'P. Sulpicius Galba is named dictator, to call the consul Servilius back from his plan of crossing to Africa and to hold the elections.' }, // Livy 30.24.1-4
   { year: -202, month: 6, name: 'Gaius|Servilius|Geminus', text: 'C. Servilius Geminus is named dictator to hold the consular elections. Storms break up one day named for them after another.' }, // Livy 30.39.4
@@ -205,6 +227,7 @@ export const DEATHS: DatedDeath[] = [
   { name: 'Servius|Sulpicius|Rufus', of: -51, dies: -43, month: 0, how: ', on the Senate\'s embassy to Antony', after: 'ides' }, // Cicero, Philippics 9
   { name: 'Aulus|Hirtius|', of: -43, dies: -43, month: 3, how: ', killed in the camp of Antony before Mutina, in his consulship', after: 'ides' }, // Cicero, Letters to Friends 11.13.2
   { name: 'Gaius|Vibius|Pansa Caetronianus', of: -43, dies: -43, month: 3, how: ', of the wounds he took before Mutina, in his consulship', after: 'ides' }, // the same
+  { name: 'Quintus|Pedius|', of: -43, dies: -43, month: 11, how: ', in his consulship, worn out by one night of quieting the city while the first men on the lists were hunted', after: 'ides' }, // Appian, Civil Wars 4.6
   { name: 'Gaius|Claudius|Marcellus', of: -50, dies: -40, how: '' }, // Plutarch, Antony 31
   { name: 'Marcus|Aemilius|Lepidus', of: -46, dies: -13, how: ', chief priest still, at Circeii, where he had been sent to live out of the way' }, // Dio 54.27.2; Suetonius, Augustus 16.4
   // ——— the Empire ———
@@ -228,12 +251,13 @@ export const LAST_SEEN: Record<string, number> = {
 };
 
 /** The Republic's laws that history dates, with the man who carried them. `act` 'end': the law ceased to be in force. */
-export interface DatedLaw { id: string; year: number; month: number; act: 'law' | 'end'; by?: string; text: string }
+export interface DatedLaw { id: string; year: number; month: number; act: 'law' | 'end'; by?: string; text: string; needs?: string[]; other?: string }
 export const DATED_LAWS: DatedLaw[] = [
   { id: 'lex_claudia', year: -218, month: 2, act: 'law', text: 'The tribune Q. Claudius carries his law against the whole Senate: no senator, nor senator\'s son, may own a sea-going ship of more than three hundred amphorae. Of all the senators only Flaminius spoke for it.' }, // Livy 21.63.3-4
   { id: 'lex_oppia', year: -215, month: 1, act: 'law', text: 'The tribune C. Oppius carries a law for the length of the war: no woman may own more than half an ounce of gold, wear dyed clothes, or ride in a carriage in the city.' }, // Livy 34.1.3
   { id: 'lex_vectigalia', year: -199, month: 7, act: 'law', text: 'The censors Scipio and Aelius Paetus let out the harbour tolls of Capua, Puteoli and Castrum.' }, // Livy 32.7.3
-  { id: 'lex_oppia', year: -195, month: 3, act: 'end', text: 'The Lex Oppia is repealed. The women of Rome filled every street to the Forum until the tribunes who meant to forbid the vote gave way, and Cato\'s speech did not save the law.' }, // Livy 34.1-8
+  { id: 'lex_oppia', year: -195, month: 3, act: 'end', needs: ['cato_e'], text: 'The Lex Oppia is repealed. The women of Rome filled every street to the Forum until the tribunes who meant to forbid the vote gave way, and Cato\'s speech did not save the law.',
+    other: 'The Lex Oppia is repealed. The women of Rome filled every street to the Forum until the tribunes who meant to forbid the vote gave way.' }, // Livy 34.1-8
   { id: 'lex_sumptuaria', year: -182, month: 4, act: 'law', text: 'The tribune C. Orchius carries a law on banquets: it sets how many guests a man may have at his table.' }, // Macrobius, Saturnalia 3.17.2
   { id: 'lex_ambitus', year: -181, month: 4, act: 'law', text: 'The consuls Cethegus and Baebius carry a law against the buying of votes, on the authority of the Senate.' }, // Livy 40.19.11
   { id: 'lex_tabellaria', year: -139, month: 4, act: 'law', text: 'The tribune A. Gabinius carries his ballot law: from now on the people elect their magistrates by written tablet, and no patron can see what is on it.' }, // Cicero, On the Laws 3.35
@@ -244,7 +268,8 @@ export const DATED_LAWS: DatedLaw[] = [
   { id: 'lex_frumentaria', year: -81, month: 2, act: 'end', by: 'sulla', text: 'The dictator Sulla ends the sale of cheap grain.' }, // Sallust, Histories 1.55.11
   { id: 'lex_judiciaria_senatus', year: -81, month: 2, act: 'law', by: 'sulla', text: 'The dictator Sulla gives the juries of the standing courts back to the senators.' }, // Velleius 2.32.3
   { id: 'lex_frumentaria', year: -73, month: 5, act: 'law', text: 'The consuls M. Lucullus and C. Cassius carry a law that brings back cheap grain, five measures a month, for a list of citizens.' }, // Cicero, Verrines 2.3.163, 2.5.52
-  { id: 'lex_tribunicia_limit', year: -70, month: 1, act: 'end', by: 'pompey', text: 'The consuls Pompey and Crassus give the tribunes back all that Sulla took from them.' }, // Livy, Summary 97; Velleius 2.30.4
+  { id: 'lex_tribunicia_limit', year: -70, month: 1, act: 'end', by: 'pompey', needs: ['crassus'], text: 'The consuls Pompey and Crassus give the tribunes back all that Sulla took from them.',
+    other: 'The consul Pompey gives the tribunes back all that Sulla took from them.' }, // Livy, Summary 97; Velleius 2.30.4
   { id: 'lex_judiciaria_senatus', year: -70, month: 8, act: 'end', text: 'The senators lose the juries that Sulla gave them.' },
   { id: 'lex_aurelia', year: -70, month: 8, act: 'law', text: 'The praetor L. Aurelius Cotta carries his law on the juries: a third from the senators, a third from the knights, a third from the treasury tribunes.' }, // Asconius 17 C; Velleius 2.32.3
   { id: 'lex_gabinia', year: -67, month: 1, act: 'law', by: 'pompey', text: 'The tribune A. Gabinius carries his law against the pirates, over a Senate that nearly killed him for it: one man is to command the whole sea, and every shore of it for fifty miles inland. Everyone knows the man is Pompey.' }, // Dio 36.23-37; Velleius 2.31
@@ -310,11 +335,13 @@ export const PROVINCE_WARS: { province: string; foe: string; from: number; to: n
 ];
 
 /** Dated news the chronicle has nowhere else, told once in its month while history runs on its rails. */
-export const DATED_NEWS: { id: string; year: number; month: number; kind: 'war' | 'politics'; needs?: string[]; text: string }[] = [
+export const DATED_NEWS: ({ id: string; year: number; month: number; kind: 'war' | 'politics'; text: string } & AsWent)[] = [
+  // Livy 23.24.3: named at the end of the year, before the news from Gaul
+  { id: 'postumius_elected', year: -216, month: 10, kind: 'politics', text: 'The consuls elected for next year: L. Postumius Albinus and Ti. Sempronius Gracchus. Postumius is in Cisalpine Gaul with two legions, and was chosen in his absence.' },
   // Livy 23.24.6-13
   { id: 'litana', year: -216, month: 11, kind: 'war', text: 'The consul elect L. Postumius Albinus marched two legions into the Litana forest in Cisalpine Gaul. The Boii had sawn the trees almost through along the road, and pushed them over on the column. Of twenty-five thousand men not ten came out.' },
   // Livy 23.31.7-14
-  { id: 'fabius_elected', year: -215, month: 0, kind: 'politics', text: 'M. Claudius Marcellus was elected in the place of the dead Postumius. It thundered as he took office, the augurs found a fault in the vote, and he stood down. Q. Fabius Maximus is consul with Ti. Sempronius Gracchus.' },
+  { id: 'fabius_elected', year: -215, month: 2, kind: 'politics', needs: ['fabius', 'marcellus'], text: 'M. Claudius Marcellus was elected in the place of the dead Postumius. It thundered as he took office, the augurs found a fault in the vote, and he stood down. Q. Fabius Maximus is consul with Ti. Sempronius Gracchus.' },
   // Appian, Civil Wars 1.65; Velleius 2.22.2
   { id: 'cinna_deposed', year: -87, month: 6, kind: 'politics', needs: ['sulla'], text: 'The consuls have fought in the Forum over the new citizens\' votes. Cinna is driven out of Rome, the Senate declares that he is consul no longer, and L. Cornelius Merula, the priest of Jupiter, is made consul in his place. Cinna has gone to the army at Nola.' },
   { id: 'merula', year: -87, month: 11, kind: 'politics', needs: ['sulla'], text: 'L. Cornelius Merula has opened his veins at the altar of Jupiter, after laying aside his priest\'s cap so that the god should not be polluted. He had never asked to be consul in Cinna\'s place.' }, // Appian, Civil Wars 1.74
@@ -332,7 +359,7 @@ export const DATED_NEWS: { id: string; year: number; month: number; kind: 'war' 
 /** Summers when no one could say who would be consul in January, or the men then named never took office: what the city
  *  hears in place of two names. Keyed by the consuls' year. */
 export const NO_NAMES: Record<number, string> = {
-  [-215]: 'The consuls elected for next year: L. Postumius Albinus and Ti. Sempronius Gracchus.', // Livy 23.24.3
+  [-215]: 'L. Postumius Albinus is dead in Gaul with his legions before he could take office. Ti. Sempronius Gracchus will be consul from the Ides of March, and the people must vote again for his colleague.', // Livy 23.24-25, 23.31
   [-86]: 'The summer ends with no consuls elected. Cinna is out of Rome raising an army against the men who drove him out, and no one can hold a vote.', // Appian, Civil Wars 1.65-66, 1.75
   [-55]: 'The summer ends with no consuls elected. The tribunes forbid every day named for the vote, and Pompey and Crassus wait for the winter.', // Dio 39.27-31
   [-53]: 'The summer ends with no consuls elected. Every candidate is accused of buying votes, and the elections are put off again.', // Cicero, To Atticus 4.17; Dio 40.17, 40.45

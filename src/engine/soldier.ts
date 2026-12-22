@@ -79,7 +79,7 @@ function nearest<W extends { province: string; hist?: string }>(wars: W[], from?
 /** Why the legion is moved, by what it has been doing: the war here won, a camp hardly dug, or months of nothing. */
 function ordersWhy(s: GameState): string {
   const sol = s.player.soldier!;
-  const men = sol.unit === 'auxilia' ? 'The cohort' : sol.unit === 'ala' ? 'The allied wing' : 'The legion';
+  const men = sol.unit === 'auxilia' ? 'The cohort' : sol.unit === 'ala' && !isCitizen(s) ? 'The allied wing' : 'The legion';
   const fought = s.flags.soldierWarYear !== undefined && s.year - s.flags.soldierWarYear <= 1;
   if (fought) return `The war in ${provName(sol.province)} is over, and ${men.toLowerCase()} is wanted where there is another.`;
   if (s.year - sol.enlistedYear < 1) return `You have hardly learned the way to the latrines when the trumpet calls everyone out. ${men} is needed elsewhere, and recruits march as well as anybody.`;

@@ -101,7 +101,7 @@ it('an heir under sixteen becomes a ward', () => {
 });
 
 it('a child game plays to the toga and beyond without breaking', () => {
-  const s = boy(9, 10);
+  const s = boy(8, 10);
   for (let m = 0; m < 12 * 8; m++) {
     let g = 0;
     while (s.pending.length && g++ < 20) {

@@ -36,6 +36,7 @@ export const WHEREABOUTS: Record<string, Absence[]> = {
   varro: [a(-216, 6, -216, 8, 'with the army in Apulia', DUTY)],
   marcellus: [a(-216, 7, -216, 10, 'with the army at Nola', DUTY), a(-214, 8, -211, 8, 'in Sicily, before Syracuse', DUTY)],
   africanus: [a(-218, 5, -218, 11, 'in the north with his father\'s army'), a(-210, 8, -206, 10, 'in Spain with the legions'), a(-205, 4, -201, 8, 'in Sicily and Africa with the legions', DUTY)],
+  flamininus: [a(-198, 4, -194, 6, 'in Greece with the legions', DUTY)], // Livy 32.9, 34.52
   // Numantia
   caepio_140: [a(-139, 0, -139, 11, 'in Further Spain')],
   aemilianus: [a(-134, 2, -132, 3, 'before Numantia', DUTY)],
@@ -60,7 +61,7 @@ export const WHEREABOUTS: Record<string, Absence[]> = {
   bibulus: [a(-51, 6, -50, 11, 'governing Syria'), a(-49, 2, -48, 11, 'with Pompey\'s fleet')],
   brutus: [a(-46, 3, -45, 2, 'governing Cisalpine Gaul'), a(-44, 8, -42, 11, 'in the East, raising an army')],
   antony: [a(-57, 0, -55, 11, 'in Syria and Egypt, with Gabinius'), a(-54, 0, -53, 8, 'in Gaul with Caesar'), a(-42, 6, -41, 11, 'in the East'), a(-39, 9, -30, 11, 'in the East, with Cleopatra')],
-  octavian: [a(-45, 9, -44, 2, 'at Apollonia, at his studies'), a(-31, 2, -29, 6, 'in the East, at war with Antony', DUTY), a(-27, 6, -24, 4, 'in Gaul and Spain', DUTY), a(-16, 5, -13, 5, 'in Gaul', DUTY)],
+  octavian: [a(-45, 9, -44, 2, 'at Apollonia, at his studies'), a(-31, 2, -30, 6, 'in the East, at war with Antony', DUTY), a(-30, 7, -29, 6, 'in the East, settling Egypt and Asia', DUTY), a(-27, 6, -24, 4, 'in Gaul and Spain', DUTY), a(-16, 5, -13, 5, 'in Gaul', DUTY)],
   agrippa: [a(-16, 6, -13, 5, 'in the East')],
   // the first Caesars
   tiberius_c: [a(5, 2, 9, 9, 'with the armies in Germany and Pannonia'), a(10, 3, 12, 8, 'with the armies on the Rhine')],

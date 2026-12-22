@@ -529,7 +529,10 @@ function candidates(s: GameState, prov: string, id: string): RipaChief[] {
   const r = rulerHere(s, id, prov);
   if (r) add({ name: r.name, power: id, people: r.tribe ?? people, king: true, she: !!d?.rulers.find((x) => x.name === r.name)?.queen, ruler: true, met: !!known(r.name), regard: regard(r.name) });
   for (const c of CHIEFS) if (c.power === id && c.provs.includes(prov) && s.year >= c.from && s.year <= c.to) add({ name: c.name, power: id, people: c.tribe, king: !!c.king, she: !!c.she, ruler: false, met: !!known(c.name), regard: regard(c.name) });
-  const nobles = hostNames(s, id).filter((n) => n !== rulerNow(s, id));
+  // the plain pool holds some names of real chiefs: out of their years no man here answers to them
+  const pool = hostNames(s, id).filter((n) => n !== rulerNow(s, id));
+  const plain = pool.filter((n) => !CHIEFS.some((c) => c.power === id && c.name === n));
+  const nobles = plain.length ? plain : pool;
   if (nobles.length) {
     const start = hash(`${s.sflags.ripaKey ?? prov}|${s.flags.ripaStart ?? 0}|${id}`) % nobles.length;
     for (let i = 0; i < Math.min(2, nobles.length); i++) { const n = nobles[(start + i) % nobles.length]; add({ name: n, power: id, people: tribeOf(s, prov, id, n), king: false, she: false, ruler: false, met: !!known(n), regard: regard(n) }); }
@@ -538,7 +541,8 @@ function candidates(s: GameState, prov: string, id: string): RipaChief[] {
 }
 /** The people a man is of on this frontier: his line in the chiefs' list, else the stretch's name for his people. */
 function chiefTribe(s: GameState, prov: string, id: string, name: string): string {
-  const c = CHIEFS.find((x) => x.power === id && x.name === name);
+  // a real chief in his own years, or remembered from them; a man of the same name long before him is another
+  const c = CHIEFS.find((x) => x.power === id && x.name === name && s.year >= x.from - 1 && s.year <= x.to + 40);
   if (c) return c.tribe;
   const r = RULER_TRIBE[name];
   if (r) return r[0];

@@ -294,8 +294,14 @@ const HOSPITES: Record<string, Host[]> = {
  *  Agedincum (6.44); the Iberians' kings ruled from Harmozica, but the Colchian chief Olthaces writes from Phasis, the
  *  Colchians' town (Strabo 11.2.17), and Cabalaca is the Albanians' own seat since Round 508 (data/powersEast.ts);
  *  Ancyra was the Tectosages' town and Pessinus the Tolistobogii's (Strabo 12.5.2–3). */
+const AMBER = 'the shore of the Aestii';
 const HOST_TOWNS: Record<string, Record<string, string>> = {
-  gauls: { Eporedorix: 'Bibracte', Cotus: 'Bibracte', Viridomarus: 'Bibracte', Moritasgus: 'Agedincum' },
+  gauls: { Eporedorix: 'Bibracte', Cotus: 'Bibracte', Viridomarus: 'Bibracte', Moritasgus: 'Agedincum',
+    // the wine merchants of the Aedui and their sons (data/trades.ts wine_gaul), met at Bibracte
+    Cintugnatos: 'Bibracte', Litumaros: 'Bibracte', Ollognatos: 'Bibracte', Andecombos: 'Bibracte', Ategnatos: 'Bibracte', Cingetos: 'Bibracte', Uxellos: 'Bibracte', Eposognatos: 'Bibracte' },
+  // the pepper merchants of the Malabar coast and the amber merchants of the Aestii, met at their own markets
+  india: { Cattan: 'Muziris', Kannan: 'Muziris', Korran: 'Muziris', Nakan: 'Muziris', Atan: 'Muziris', Elan: 'Muziris', Kuttan: 'Muziris', Pittan: 'Muziris' },
+  germans: { Gaiso: AMBER, Hariso: AMBER, Albio: AMBER, Thiudo: AMBER, Liubo: AMBER, Ermo: AMBER, Vido: AMBER, Rando: AMBER },
   caucasus: { Olthaces: 'Phasis' },
   // Eposognatus and Ortiagon, chiefs of the Tolistobogii (Livy 38.18–19); Brogitarus, whom Clodius' law made priest of
   // the Great Mother at Pessinus (Cicero, On the Responses of the Haruspices 28)
@@ -307,6 +313,11 @@ const HOST_TOWNS: Record<string, Record<string, string>> = {
  *  seatIn: Hecatompylos before 141 BC, not Ctesiphon), else its capital. */
 export const hostTown = (id: string, name?: string, year?: number): string => {
   const d = POWER_DEFS[id];
+  // the young Antiochus, before Lucullus gave him Antioch in 69 BC: with his mother Selene, whose city still shut its
+  // gates on Tigranes (Josephus, Antiquities 13.419-420)
+  if (id === 'seleucids' && name === 'Antiochus XIII' && year !== undefined && year < -69) return 'Ptolemais';
+  // Rando the Alaman of AD 368 is not the amber merchant's son
+  if (id === 'germans' && name === 'Rando' && year !== undefined && year > 300) return seatIn(d, year).name;
   return (name && HOST_TOWNS[id]?.[name]) || (d && (year === undefined ? d.capital : seatIn(d, year)).name) || 'his country';
 };
 /** A name as a ruler's list and a noble's might spell it, for telling one man from another: no regnal number, no

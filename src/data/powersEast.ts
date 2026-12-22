@@ -516,8 +516,8 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     // Reigns: Appian, Mithridatic Wars 110–113; Dio 42.46–48, 54.24, 60.8; Strabo 11.2.11; Lucian, Long Lives 17;
     // Tacitus, Annals 12.15–21; the later Tiberii Julii from their dated coins and inscriptions.
     rulers: [
-      { name: 'Pharnaces II', from: -63, to: -47, note: 'Mithridates\' son, who turned his father\'s army against him and was given the Bosporus by Pompey (Appian, Mithridatic Wars 110–113); he seized Pontus while Rome fought itself and was beaten by Caesar at Zela four hours after Caesar first saw him (Suetonius, Julius 35)' },
-      { name: 'Asander', from: -47, to: -17, note: 'Pharnaces\' governor, who killed him and married his daughter Dynamis (Dio 42.46–47); still fighting on horseback at ninety, he starved himself to death at ninety-three (Lucian, Long Lives 17)' },
+      { name: 'Pharnaces II', from: -63, to: -47, late: true, note: 'Mithridates\' son, who turned his father\'s army against him and was given the Bosporus by Pompey (Appian, Mithridatic Wars 110–113); he seized Pontus while Rome fought itself and was beaten by Caesar at Zela four hours after Caesar first saw him (Suetonius, Julius 35)' },
+      { name: 'Asander', from: -46, to: -17, note: 'Pharnaces\' governor, who killed him and married his daughter Dynamis (Dio 42.46–47); still fighting on horseback at ninety, he starved himself to death at ninety-three (Lucian, Long Lives 17)' },
       { name: 'Dynamis', from: -17, to: -14, queen: true, note: 'Mithridates\' granddaughter, who married the adventurer Scribonius and then, at Agrippa\'s bidding, Polemon (Dio 54.24.4–6)' },
       { name: 'Polemon', from: -14, to: -8, note: 'king of Pontus, given the Bosporus by Agrippa and killed fighting the tribes of the Maeotic lake (Strabo 11.2.11; Dio 54.24.6)' },
       { name: 'Dynamis', from: -8, to: 7, queen: true, note: 'ruling alone, honoured on her inscriptions as a friend of the Romans' },

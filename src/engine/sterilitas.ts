@@ -364,7 +364,7 @@ const EV: Record<string, EventDef> = {
   sterilitas_adopt: {
     id: 'sterilitas_adopt', image: '🏛', title: () => 'A Son by Adoption',
     valid: (s) => liberi(s) === 0 && !isWard(s),
-    text: (s) => `If the gods will not give you a son, the law will. A young man in his father's power can pass into yours: his father sells him three times in the old form, and the praetor awards him to you as your son. He takes your name, ${ancestorsMasked(s) ? 'your ancestors\' masks' : 'your house'} and your household's rites, as Aemilius Paullus' son became Scipio Aemilianus. Rome expects the man who adopts to have tried, while he could, for sons of his own; you have.${papiaText(s) ? ' The lex Papia counts a son by adoption as a son.' : ''}\n\nThese houses friendly to yours have a younger son to spare:`,
+    text: (s) => `If the gods will not give you a son, the law will. A young man in his father's power can pass into yours: his father sells him three times in the old form, and the praetor awards him to you as your son. He takes your name, ${ancestorsMasked(s) ? 'your ancestors\' masks' : 'your house'} and your household's rites${s.year >= -167 ? ', as Aemilius Paullus\' son became Scipio Aemilianus' : ''}. Rome expects the man who adopts to have tried, while he could, for sons of his own; you have.${papiaText(s) ? ' The lex Papia counts a son by adoption as a son.' : ''}\n\nThese houses friendly to yours have a younger son to spare:`,
     options: [
       ...[0, 1, 2].map((i) => {
         const cand = (s: GameState, c: Ctx) => P(s, c[`c${i + 1}`]);

@@ -57,6 +57,9 @@ export interface HistChapter {
   /** the commander's dilemma */
   orders: string;
   choices: [HistChoice, HistChoice];
+  /** a famous man (hist key) whom the enemy's own side kills on the day it goes well for Rome: he dies with the news
+   *  (Sertorius at his lieutenant's table), and not a second time by his recorded year */
+  kills?: string;
   /** winning this chapter wins the war */
   final?: boolean;
   /** a last battle in the field that history won, lost in this game and fought again (R524, consultant review 38 L9):
@@ -573,7 +576,7 @@ export const HIST_WARS: HistWarDef[] = [
         ],
       },
       {
-        id: 'britannia', title: 'Beyond the Ocean', at: 3, year: -55, history: 'won', odds: 0.5, swing: [10, -5],
+        id: 'britannia', title: 'Beyond the Ocean', at: 3, year: -55, month: 7, history: 'won', odds: 0.5, swing: [10, -5],
         news: ['{gov} crosses the Ocean to Britannia. Rome declares twenty days of thanksgiving.', 'The fleet of {gov} is wrecked by a storm in the Ocean.'],
         scene: 'Grey sea, cliffs, and painted warriors on the beach. The eagle-bearer jumps first.',
         world: [{ stability: 2 }, {}],
@@ -662,8 +665,10 @@ HIST_WARS.push(
         ],
       },
       {
-        id: 'delay', title: 'The Delayer', at: 3, history: 'won', odds: 0.7, swing: [15, -5],
+        // Fabius was consul again in 215 and 214 BC, before Capua (Livy 23.31, 23.39, 23.46, 24.9)
+        id: 'delay', title: 'No Battle in Campania', at: 3, year: -215, history: 'won', odds: 0.7, swing: [15, -5],
         news: ['{gov} shadows Hannibal through the hills, never giving battle. Italy bleeds, but Rome endures, and the allies stay loyal.', 'Some of the allies of the south go over to Hannibal; Capua opens its gates.'],
+        npcNews: ['Q. Fabius Maximus has the army again. He burns the farms of Campania around Hannibal\'s camp, keeps his own men on the hills and gives no battle, as he did before Cannae.', 'Q. Fabius Maximus has the army again and will not fight. Hannibal burns the farms of Campania under his eyes, and more of the towns of the south go over.'],
         scene: 'Endless marches in the hills, shadowing Hannibal\'s army and never fighting it. The men call the general "Hannibal\'s paedagogus": the slave who trails behind a schoolboy.',
         world: [{ alliesDiscontent: -4 }, { alliesDiscontent: 8 }],
         orders: 'After the disasters, the strategy is to shadow Hannibal and never fight him. The men hate it. The people hate it.',
@@ -798,6 +803,8 @@ HIST_WARS.push(
       {
         id: 'decimation', title: 'The Decimation', at: 2, year: -72, history: 'won', odds: 0.65, swing: [15, -5],
         news: ['{gov} decimates the legions that ran from Spartacus, and the army fears its general more than the enemy.', 'The legions, terrified of the slave army, desert in hundreds.'],
+        // Plutarch, Crassus 10; Appian, Civil Wars 1.118
+        npcNews: ['The Senate has taken the war from the beaten consuls and given it to M. Licinius Crassus, praetor last year, with the power of a proconsul and six new legions. He begins with the cohorts that ran from Spartacus: one man in ten is clubbed to death by the others.', 'The Senate has taken the war from the beaten consuls and given it to M. Licinius Crassus with the power of a proconsul. His legions still run from the slave army and desert in hundreds.'],
         scene: 'The legion paraded unarmed. Every tenth man is pulled out to be clubbed to death by his comrades.',
         orders: 'Two of your legions ran from the slaves. The old punishment is decimation.',
         choices: [
@@ -871,7 +878,7 @@ HIST_WARS.push(
         ],
       },
       {
-        id: 'perperna', title: 'A Dinner at Osca', at: 6, year: -73, gate: 70, history: 'won', odds: 0.75, swing: [100, -10], final: true,
+        id: 'perperna', title: 'A Dinner at Osca', kills: 'sertorius', at: 6, year: -73, gate: 70, history: 'won', odds: 0.75, swing: [100, -10], final: true,
         news: ['At a banquet in Osca, Sertorius is stabbed by his own lieutenant Perperna. Perperna is beaten in his first battle and executed; Spain submits.', 'The rebels hold out another year in the mountain towns.'],
         scene: 'Letters, secret meetings, and a rebel officer who has had enough of his general.',
         orders: 'Perperna, Sertorius\' second-in-command, sends word that he would welcome a pardon. He also offers you the letters of half the Senate who wrote to Sertorius.',

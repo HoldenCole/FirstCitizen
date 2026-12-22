@@ -9,7 +9,7 @@ import { absMonth } from './courts';
 import { PRAENOMINA_M } from '../data/names';
 import { CLIENT_TRADES } from '../data/dailyLifeMore';
 import { chance, pick, randInt } from './rng';
-import { player, stat, yearLabel, yearsBetween } from './util';
+import { aOrAn, player, stat, yearLabel, yearsBetween } from './util';
 import * as fx from './effects';
 
 export type AcqKind = 'client' | 'poet' | 'centurion' | 'informer';
@@ -99,6 +99,8 @@ export function acquaintancesMonthly(s: GameState): void {
 }
 
 type Ctx = Record<string, string | number>;
+/** "An armourer", "A fuller", to open a sentence. */
+const A = (c: Ctx): string => aOrAn(String(c.trade)).replace(/^a/, 'A');
 const who = (s: GameState, c: Ctx) => list(s).find((a) => a.id === String(c.acq));
 const since = (s: GameState, a: Acquaintance) => `whom you met ${a.met === s.year ? 'this year' : `in ${yearLabel(a.met)}`}`;
 /** You sent him away, or he owes you nothing: he does not come back out of gratitude. */
@@ -107,10 +109,10 @@ const close = (s: GameState, c: Record<string, string | number>, what: string) =
 
 /** What the man was sued for, and what he brings with him. */
 const CASES: ((c: Ctx) => string)[] = [
-  (c) => `A ${c.trade} named ${c.name} is waiting at your door with a basket of figs and his whole family. You won his case in the courts: a neighbour had sued him over a party wall, and would have ruined him.`,
-  (c) => `${c.name}, a ${c.trade}, has walked across the city in his good tunic to stand in your doorway. You won his case: a partner had said the money in the strongbox was all his. He has brought you a goose, alive, and does not know where to put it.`,
-  (c) => `There is a ${c.trade} at your door this morning, ${c.name}, with his mother on his arm. You won his case: the landlord wanted three years' rent for a room that had burned down. The old woman kisses your hand before anyone can stop her.`,
-  (c) => `A ${c.trade} called ${c.name} has sent in a jar of his own oil with your name scratched on the neck, and is waiting outside to see whether you like it. You won his case: a buyer had sworn before the judge that he never had the goods he had not paid for.`,
+  (c) => `${A(c)} named ${c.name} is waiting at your door with a basket of figs and his whole family. You won his case in the courts: a neighbour had sued him over a party wall, and would have ruined him.`,
+  (c) => `${c.name}, ${aOrAn(String(c.trade))}, has walked across the city in his good tunic to stand in your doorway. You won his case: a partner had said the money in the strongbox was all his. He has brought you a goose, alive, and does not know where to put it.`,
+  (c) => `There is ${aOrAn(String(c.trade))} at your door this morning, ${c.name}, with his mother on his arm. You won his case: the landlord wanted three years' rent for a room that had burned down. The old woman kisses your hand before anyone can stop her.`,
+  (c) => `${A(c)} called ${c.name} has sent in a jar of his own oil with your name scratched on the neck, and is waiting outside to see whether you like it. You won his case: a buyer had sworn before the judge that he never had the goods he had not paid for.`,
 ];
 /** The men who hear things, and where they hear them. */
 const EARS: { how: string; text: (c: Ctx) => string }[] = [

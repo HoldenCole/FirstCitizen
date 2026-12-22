@@ -7,6 +7,7 @@ import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
 import { age, log, player } from './util';
 import { PROPERTY_TYPES } from '../data/world';
+import { mayStillSpeak } from './timeline';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -17,7 +18,7 @@ export const LEAVE_FALLS = 0.12;
 export const SALE = 0.6; // of the block's price
 const hasInsula = (s: GameState) => s.player.properties.some((p) => p.type === 'insula');
 export const salePrice = () => Math.round(PROPERTY_TYPES.insula.cost * SALE);
-const crassus = (s: GameState) => s.year >= -85 && s.year <= -54;
+const crassus = (s: GameState) => s.year >= -85 && s.year <= -54 && mayStillSpeak(s, 'crassus');
 
 export function insulaMonthly(s: GameState): void {
   const pc = player(s);
