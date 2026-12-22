@@ -116,7 +116,7 @@ function list(t: string, mode: Mode, strict = false): Fact[] | undefined {
 const ODDS = /(?:^|(?<=[;.,·:] ?)|(?<=^[^;.]{0,40}[:·] ))((?:(?:(?:an? )?([A-Z]?[a-z]+(?: [a-z]+)?) check:? |(?:Escape|Mercy|Flight|Passes|He yields|He agrees):? ))?(\d{1,3})%(?: chance| _+)?:?,? )/;
 const ELSE = /(?:[;.,:—]| —)? (?:otherwise|if not,|if it fails,|failing[:,]|or else)[,:]? (?:_+ )?/i;
 /** the other way told by what goes wrong: "; if they see through it: ...", ". If it falls flat, ..." */
-const WRONG = /[;.] (if (?!not\b|he keeps\b|you\b)[a-z][^:,;.%_]{2,40})[:,] /i;
+const WRONG = /[;.] (if (?!not\b|(?:he|she) keeps\b|you\b|they do\b|it lands\b)[a-z][^:,;.%_]{2,40})[:,] /i;
 const ILL = /\b(die|dies|death|dead|killed|cut down|executed|refus\w+|lost|loses?|fails?|beaten|caught|condemned|denounced|burn\w*|ambush\w*|wound\w*|offended|exile\w*|struck from|worse|angry|turns? on you|robbed|found out|arrested|scar\w*|you pay|laugh\w*|resent\w*|too late)\b/i;
 /** The two ways are called good and bad only where the game itself says so: a check of your own gifts, or figures that all
  *  point one way on this side and the other way on that. Anything else is left to the reader. */
@@ -135,14 +135,14 @@ export function readChoice(hint: string, mode: Mode): Part[] {
   if (m) {
     const at = m.index, start = at + m[1].length, rest = shield(text).slice(start), w = WRONG.exec(rest), o = ELSE.exec(rest), alt = w && (!o || w.index < o.index) ? w : undefined, e = alt ?? o;
     if (e) {
-      const told = /(?:^|[;.] )([^;.:]{3,40}): $/.exec(text.slice(0, at)), before = text.slice(0, told ? told.index : at).replace(/[;,.:]\s*$/, ''), a = text.slice(start, start + e.index); let b = text.slice(start + e.index + e[0].length), after = '';
+      const told = /(?:^|; |(?<=[a-z\d)])\. )([^;:]{3,40}): $/.exec(text.slice(0, at)), before = text.slice(0, told ? told.index : at).replace(/[;,.:]\s*$/, ''), a = text.slice(start, start + e.index); let b = text.slice(start + e.index + e[0].length), after = '';
       // a second die after the first: its own fork
       const next = [...shield(b).matchAll(/[;.] (?=(?:[A-Z]?[a-z]+(?: [a-z]+)? check:? )?\d{1,3}%)/g)].find((x) => ELSE.test(shield(b).slice(x.index + 2)));
       if (next) { after = b.slice(next.index + 2); b = b.slice(0, next.index); }
       const bits = cut(b, /[.;]/); let k = bits.length; while (k > 1 && ANYWAY.test(bits[k - 1].t)) k--;
       const own = bits.slice(0, k), late = bits.slice(k).map((x) => x.t).join('; ');
       const A = flat(a), B = own.flatMap((p) => list(p.t, mode) ?? []), rawB = own.map((x) => x.t).join(' ');
-      const n = Number(m[3]), aside = /\(([^()]*)\)/.exec(text.slice(at, start))?.[1] ?? told?.[1].toLowerCase();
+      const n = Number(m[3]), aside = /\(([^()]*)\)/.exec(text.slice(at, start))?.[1] ?? (told ? told[1].replace(/^[A-Z](?=[a-z]+(?: [a-z]|$))/, (c) => c.toLowerCase()) : /^(Escape|Mercy|Flight)\b/.exec(m[1])?.[1].toLowerCase());
       const good = m[2] || better(A, B, a) || (alt && !ILL.test(a)) ? 'a' as const : better(B, A, rawB) ? 'b' as const : undefined;
       const fork: Fork = { odds: `${n}%`, other: `${100 - n}%`, a: A, b: B, ...(m[2] ? { by: cap(m[2]) } : {}), ...(aside ? { aside } : {}), ...(good ? { good } : {}), ...(alt ? { alt: cap(alt[1]) } : {}) };
       const lead = [...flat(before), ...flat(late)];
