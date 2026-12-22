@@ -20,6 +20,8 @@ import { capitalIn } from '../data/mapRegions';
 import { provState } from './provstate';
 import { ensureRoster } from './campaign';
 import { addressAs, wellBorn } from './station';
+import { houseManInRome, inRomeNow } from './presence';
+import { truthHolds } from './truthGate';
 
 export interface EventOption {
   label: string;
@@ -804,7 +806,8 @@ export const EVENTS: Record<string, EventDef> = {
     weight: (s) => (s.player.inRome ? 2.5 : 0), cooldown: 10,
     text: (s, c) => {
       const f = s.families[String(c.fam)];
-      const host = f.headId ? shortName(s.people[f.headId]) : 'The head of the house';
+      const man = houseManInRome(s, f.id); // the head of the house may be governing a province, or be Caesar at Nicomedia
+      const host = man ? shortName(man) : 'The head of the house';
       const scenes = [
         `${host} invites you to dine. The guest list includes half the Senate. It is an honour — and an expensive one to return.`,
         `${host} is giving a dinner for his son's betrothal, nine couches in the summer dining room. You are asked to recline at the host's right hand.`,
@@ -1279,7 +1282,7 @@ export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | u
   }
   // fill context
   if (ev.id === 'dinner_invitation') {
-    const fams = Object.values(s.families).filter((f) => !f.isPlayer && f.relation > -20 && f.prestige > 30);
+    const fams = Object.values(s.families).filter((f) => !f.isPlayer && f.relation > -20 && f.prestige > 30 && !!houseManInRome(s, f.id));
     if (!fams.length) return;
     ctx.fam = pick(s, fams).id;
   }
@@ -1288,7 +1291,7 @@ export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | u
     ctx.fam = pick(s, fams).id;
   }
   if (ev.id === 'friend_loan') {
-    const ps = Object.values(s.people).filter((p) => p.alive && p.senator && p.gender === 'm' && p.opinion > 10 && !s.families[p.familyId].isPlayer);
+    const ps = Object.values(s.people).filter((p) => p.alive && p.senator && p.gender === 'm' && p.opinion > 10 && !s.families[p.familyId].isPlayer && inRomeNow(s, p));
     if (!ps.length) return;
     ctx.pid = pick(s, ps).id;
   }
@@ -1299,13 +1302,14 @@ export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | u
   return { eventId: ev.id, ctx };
 }
 
-/** Drop pending events whose premise no longer holds (e.g. the trial ended because the player died), and put by those set
+/** Drop pending events whose premise no longer holds (e.g. the trial ended because the player died) or whose named man
+ *  cannot be there (engine/truthGate.ts), and put by those set
  *  in Rome while he is away from it (engine/homeScenes.ts). */
 export function cleanPending(s: GameState): void {
   s.pending = s.pending.flatMap((pe) => {
     const ev = EVENTS[pe.eventId];
     if (!ev) return [];
-    if (!ev.valid || ev.valid(s, pe.ctx)) return [pe];
+    if (!ev.valid || ev.valid(s, pe.ctx)) return truthHolds(s, pe) ? [pe] : [];
     const other = ev.orElse?.(s, pe.ctx);
     return other ? [other] : [];
   });
@@ -1314,7 +1318,7 @@ export function cleanPending(s: GameState): void {
 /** Bring back a scene that waited for him, once he is home. */
 export function heldScenesMonthly(s: GameState): void {
   holdHomeScenes(s);
-  releaseHomeScenes(s, (pe) => { const ev = EVENTS[pe.eventId]; return !!ev && (!ev.valid || ev.valid(s, pe.ctx)) && (!ev.weight || ev.weight(s) > 0); });
+  releaseHomeScenes(s, (pe) => { const ev = EVENTS[pe.eventId]; return !!ev && (!ev.valid || ev.valid(s, pe.ctx)) && truthHolds(s, pe) && (!ev.weight || ev.weight(s) > 0); });
 }
 
 export function optionLabel(s: GameState, o: EventOption, ctx: Ctx): string {

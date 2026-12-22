@@ -61,6 +61,7 @@ import { acquaintancesMonthly } from './acquaintances';
 import { kinAmbitionsMonthly } from './kinAmbitions';
 import { flavianBeats } from './imperialBeats';
 import { dictatorMonthly } from './dictator';
+import { onTheDayMonthly } from './onTheDay';
 import { householdMonthly } from './household';
 import { rivalsMonthly } from './rivals';
 import { regisAurumMonthly } from './regisAurum';
@@ -539,6 +540,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   acquaintancesMonthly(s);
   kinAmbitionsMonthly(s);
   flavianBeats(s);
+  onTheDayMonthly(s); // before the dictatorship's dice: Fabius in 217 BC is history's
   dictatorMonthly(s);
   householdMonthly(s);
   rivalsMonthly(s);

@@ -4,6 +4,7 @@ import { addBond } from './bonds';
 // life with real powers (an augur can stop an assembly); a general takes the auspices and vows temples;
 // the household keeps its festivals; private men seek salvation in the mysteries. Under the Principate
 // come the emperor's cult and, slowly, the Christians.
+import { caesarInRome } from './presence';
 import { priestBonus } from './education';
 import { isWard } from './childState';
 import type { GameState, Person } from './types';
@@ -98,7 +99,7 @@ export const inSentence = (name: string): string => name.replace(/^The /, 'the '
 const INITIATION: Record<string, string> = {
   bacchus: 'By torchlight in a grove outside the city you are initiated into the Bacchic mysteries: wine, drums, and a secret you swear never to tell.',
   isis: 'Shaven priests in white linen lead you through ten days of fasting to the night of initiation in the temple of Isis. You come out a new man, they say.',
-  magna_mater: 'You join the brotherhood of the Great Mother, and walk in her procession at the Megalesia.',
+  magna_mater: 'You join the brotherhood of the Great Mother, and take your turn to give the dinner at the Megalesia, as the great houses do for one another.',
   mithras: 'In a cave lit by lamps, under the image of the god slaying the bull, you are made a Raven, the first of the seven grades of Mithras.',
 };
 
@@ -219,7 +220,7 @@ const SATURNALIA: Opening[] = [
   { ok: (s) => s.world.grain < 30,
     text: () => 'A thin Saturnalia. Grain is dear this winter, the tenements of the Subura have little to feast with, and the public banquet at the temple of Saturn is mobbed. The custom says that slaves eat first and masters serve them; your steward asks, carefully, whether the household is to have its usual extra wine and pork this year, with bread the price it is.' },
   // the emperor's lottery
-  { ok: (s) => s.era === 'principate' && s.year >= -27 && !churchAge(s) && !!s.princepsId && s.princepsId !== s.playerId,
+  { ok: (s) => s.era === 'principate' && s.year >= -27 && !churchAge(s) && !!s.princepsId && s.princepsId !== s.playerId && !!s.people[s.princepsId] && caesarInRome(s, s.people[s.princepsId]),
     text: (s) => `The Saturnalia. ${s.year >= 14 ? 'At the palace the emperor draws lots for presents as Augustus used to' : s.people[s.princepsId ?? '']?.hist === 'octavian' ? 'At his house on the Palatine Augustus draws lots for presents with his friends' : 'At his house Caesar draws lots for presents with his friends'}: tickets from an urn for prizes of wildly unequal value, a gold cup or a sponge, a book of verses or a pair of slippers. In the city the booksellers sell little books of two-line verses to send with presents, and every senator is counting what he sent against what came back.` },
   // the bishops preach against it
   { ok: churchAge,
@@ -414,30 +415,34 @@ const consulElect = (s: GameState) => !!s.electedNext?.consul?.includes(s.player
 const hated = (s: GameState) => { const r = ruler(s); return !!r && (r.traits.includes('wrathful') || r.opinion <= -40); };
 const loved = (s: GameState) => { const r = ruler(s); return !!r && !r.traits.includes('wrathful') && r.opinion > -40 && r.traits.some((t) => t === 'honest' || t === 'pious' || t === 'stoic'); };
 
+const home = (s: GameState) => s.player.inRome && !s.player.soldier && !player(s).exiled;
 const VOWS: Opening[] = [
   { text: (s, c) => `The third of January: across ${imperial(s) ? 'the Empire' : 'Rome and her provinces'}, magistrates, priests and soldiers renew their vows to the gods for the safety of ${rulerName(s, c)}, and pour incense before his image. Who attends, and who is generous, is noted.` },
-  { text: (s, c) => `The third of January, the day of the vows. On the Capitol the consuls pay last year's vows for the safety of ${rulerName(s, c)}, since he is still alive, and take new ones for the year to come: an ox with gilded horns for Jupiter, a cow for Juno, a cow for Minerva, if he lives. The senators stand in their ranks behind them, and a freedman with a tablet notes who has come, and who has sent excuses.` },
+  { ok: home, text: (s, c) => `The third of January, the day of the vows. On the Capitol the consuls pay last year's vows for the safety of ${rulerName(s, c)}, since he is still alive, and take new ones for the year to come: an ox with gilded horns for Jupiter, a cow for Juno, a cow for Minerva, if he lives. The senators stand in their ranks behind them, and a freedman with a tablet notes who has come, and who has sent excuses.` },
   // a new reign
-  { ok: (s) => !!s.sflags.riteEmp && s.sflags.riteEmp !== s.princepsId, stake: true, ctx: (s) => ({ prev: s.sflags.riteEmp ?? '' }),
-    text: (s, c) => { const p = named(s, c, 'prev'); return `The first vows of a new reign. The last time you stood on the Capitol for the vows, the same priests prayed in the same words for the safety of ${p ? shortName(p) : 'another man'}; this morning they pray for ${rulerName(s, c)}, and nobody stumbles over the name. Who comes, and who is generous, is noted, and this year the list goes to a new master.`; } },
+  { ok: (s) => home(s) && !!s.sflags.riteEmp && s.sflags.riteEmp !== s.princepsId, stake: true, ctx: (s) => ({ prev: s.sflags.riteEmp ?? '' }),
+    text: (s, c) => { const p = named(s, c, 'prev'); return `The first vows of a new reign. The last time you stood in the crowd for the vows, the priests prayed in the same words for the safety of ${p ? shortName(p) : 'another man'}; this morning they pray for ${rulerName(s, c)}, and nobody stumbles over the name. Who comes, and who is generous, is noted, and this year the list goes to a new master.`; } },
   // a victory
-  { ok: (s) => !!wonLately(s), stake: true, ctx: (s) => ({ where: wonLately(s) ?? '' }),
+  { ok: (s) => home(s) && !!wonLately(s), stake: true, ctx: (s) => ({ where: wonLately(s) ?? '' }),
     text: (s, c) => `The vows are paid gladly this year. The war in ${c.where || 'the provinces'} is won, the laurelled dispatches have been read in the Senate, and ${rulerName(s, c)} is being hailed for it on every street corner. On the Capitol the consuls pay last year's vows and take new ones, and for once nobody needs reminding to look pleased.` },
   // a treason trial
-  { ok: treasonLately, stake: true,
+  { ok: (s) => home(s) && treasonLately(s), stake: true,
     text: (s, c) => `The vows are taken in a frightened year. Since the treason trial in the Senate every man watches who prays loudest for the safety of ${rulerName(s, c)}, and who has a cold that morning. There are informers on the temple steps, and the freedman with the tablet takes his time over each name.` },
   // you pronounce them
-  { ok: consulElect, stake: true,
+  { ok: (s) => home(s) && consulElect(s), stake: true,
     text: (s, c) => `This year the vows are yours to pronounce. On the first of January you take office as consul, and on the third you lead the Senate up to the Capitol and read out the vows for the safety of ${rulerName(s, c)}, word for word from the pontiffs' text, with a priest at your elbow to prompt you. A stumble is an omen. ${imperial(s) ? 'The palace' : 'His household'} will hear how you said them.` },
   // through gritted teeth
-  { ok: hated,
+  { ok: (s) => home(s) && hated(s),
     text: (s, c) => `On the third of January the Senate climbs to the Capitol to pray for the safety of ${rulerName(s, c)}, and men who would light a lamp to Jupiter if he died tonight say the words in clear, steady voices. Nobody looks at anybody. The incense goes up before his image, and the freedman with the tablet notes who is there, and how he looked.` },
   // and meant
-  { ok: loved,
+  { ok: (s) => home(s) && loved(s),
     text: (s, c) => `The vows for the safety of ${rulerName(s, c)}, and this year the crowd on the Capitol means them. The old men remember worse ${imperial(s) ? 'emperors' : 'masters'}, and the young men have heard about them; when the consul prays that the gods keep him safe another year, a murmur runs through the ranks of the Senate that sounds very like a prayer of their own.` },
   // the Christians stand at the back
-  { ok: (s) => christianStatus(s) === 2 && s.year >= 250,
+  { ok: (s) => home(s) && christianStatus(s) === 2 && s.year >= 250,
     text: (s, c) => `The third of January, and the vows for the safety of ${rulerName(s, c)} are taken on the Capitol as they always were. But since the edict of toleration the Christians in the Senate stand openly at the back and burn no incense, and nobody dares denounce them for it now. Who sacrifices, and who does not, is noted all the same.` },
+  // away from Rome: the vows are taken in every camp and every governor's town the same day (Pliny, Letters 10.35, 10.100)
+  { ok: (s) => !home(s),
+    text: (s, c) => `The third of January, and you are far from the Capitol; but the vows are taken here as they are there. Before the standards or in the governor's court the words are read out for the safety of ${rulerName(s, c)}, the officers and the men of the towns repeat them, and incense is burned before his image. The names of those present go to ${imperial(s) ? 'the palace' : 'his household'} with the next dispatches.` },
 ];
 
 /** The vows for the ruler's safety, every January: a scene the first time, for a new reign's first vows, when you are
@@ -456,7 +461,9 @@ function imperialVows(s: GameState): void {
     return;
   }
   const n = shortName(pr);
-  riteLog(s, 'vows', riteLine(s, 'vows', isChristian(s)
+  riteLog(s, 'vows', riteLine(s, 'vows', !home(s) && !isChristian(s)
+    ? [`The third of January: the vows for the safety of ${n} are taken where you are, as they are on the Capitol, and you say the words with the rest.`]
+    : isChristian(s)
     ? [
       `The vows for the safety of ${n} are renewed on the Capitol on the third of January. You keep to your house, and this year nobody comes to ask why.`,
       `The third of January: the Senate takes the vows for the safety of ${n}. You are unwell that morning, as you are most years, and no one remarks on it.`,
@@ -643,12 +650,13 @@ const EV: Record<string, EventDef> = {
   },
   imperial_vows: {
     id: 'imperial_vows', image: '🏺', title: (s) => (s.year < -27 ? 'Vows for the Safety of the First Citizen' : 'Vows for the Emperor\'s Safety'),
-    valid: (s) => !isWard(s),
+    // nobody takes vows for a dead man's safety
+    valid: (s, c) => !isWard(s) && (!c.emp || (s.princepsId === String(c.emp) && !!s.people[String(c.emp)]?.alive)),
     text: (s, c) => `${riteOpening(s, VOWS, c)}${isChristian(s) ? '\n\nYou are a Christian. You cannot burn incense to his genius.' : ''}`,
     options: [
       { label: 'Sacrifice generously and be seen to do it.', hint: () => '−1,000 denarii; his opinion +5; pietas +3', blocked: (s) => (isChristian(s) ? 'Your faith forbids it.' : null), effect: (s) => { const pr = s.princepsId ? s.people[s.princepsId] : undefined; if (pr) addOpinion(pr, 5); return fx.join(fx.money(s, -1000), pietas(s, 3), 'The Princeps\' opinion +5'); } },
       { label: 'Attend, as everyone does.', hint: () => 'Nothing', blocked: (s) => (isChristian(s) ? 'Your faith forbids it.' : null), effect: () => 'You pour the incense with the rest.' },
-      { label: 'Find a reason to be away from Rome.', hint: (s) => `His opinion −4; ${isChristian(s) ? '30%' : '10%'}: an informer notices`, effect: (s) => { const pr = s.princepsId ? s.people[s.princepsId] : undefined; if (pr) addOpinion(pr, -4); if (rand(s) < (isChristian(s) ? 0.3 : 0.1)) { s.pending.push({ eventId: isChristian(s) ? 'christian_denounced' : 'court_suspicion', ctx: {} }); return 'The Princeps\' opinion −4. Someone noticed.'; } return 'The Princeps\' opinion −4.'; } },
+      { label: 'Find a reason to be away from Rome.', labelFn: (s) => (home(s) ? 'Find a reason to be away from Rome.' : 'Find a reason to be out on the road that day.'), hint: (s) => `His opinion −4; ${isChristian(s) ? '30%' : '10%'}: an informer notices`, effect: (s) => { const pr = s.princepsId ? s.people[s.princepsId] : undefined; if (pr) addOpinion(pr, -4); if (rand(s) < (isChristian(s) ? 0.3 : 0.1)) { s.pending.push({ eventId: isChristian(s) ? 'christian_denounced' : 'court_suspicion', ctx: {} }); return 'The Princeps\' opinion −4. Someone noticed.'; } return 'The Princeps\' opinion −4.'; } },
     ],
   },
   deification: {
@@ -840,7 +848,7 @@ ACTIONS.push(
     id: 'join_cult', name: 'Seek Initiation', category: 'religion',
     desc: 'The public gods keep Rome safe; the mysteries promise something for you. Each cult brings comfort and friends, and risks of its own.',
     visible: (s) => !s.player.soldier && availableCults(s).length > 0,
-    arg: { kind: 'route', label: 'Which mysteries?', options: (s) => availableCults(s).map((c) => ({ value: c.id, label: c.name, detail: c.id === 'christ' && s.flags.lapsed ? `${readmitHint(s)}.` : `${c.desc} Risk: ${c.risk}`, disabled: c.id === 'christ' && !s.flags.heardGospel && rel(s).christians < 2 ? 'You know no Christians who would trust you yet.' : undefined })) },
+    arg: { kind: 'route', label: 'Which mysteries?', options: (s) => availableCults(s).map((c) => ({ value: c.id, label: c.name, detail: c.id === 'christ' && s.flags.lapsed ? `${readmitHint(s)}.` : `${c.desc} Risk: ${c.risk}`, disabled: c.id === 'magna_mater' && !home(s) ? 'Her brotherhoods meet in Rome, and you are away.' : c.id === 'christ' && !s.flags.heardGospel && rel(s).christians < 2 ? 'You know no Christians who would trust you yet.' : undefined })) },
     run: (s, arg) => {
       const c = CULTS[arg ?? ''];
       if (!c) return 'Nothing happens.';

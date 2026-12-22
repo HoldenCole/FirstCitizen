@@ -156,8 +156,8 @@ describe('R503 L7: a great war the sources date breaks out in its year, with no 
       const o = outbreak(def);
       expect(o, def.id).toBeDefined();
       expect(def.chance, def.id).toBe(1);
-      // Numantia burns from the game's own 140 BC start, three years before Mancinus' trap
-      expect(o!.year, def.id).toBe(def.id === 'numantia' ? -140 : first.year);
+      // Numantia burns from the game's own 140 BC start, three years before Mancinus' trap; Civilis rose in August 69, and Vetera fell to him in March 70
+      expect(o!.year, def.id).toBe(def.id === 'numantia' ? -140 : def.id === 'batavi' ? 69 : first.year);
       expect(def.from <= def.to, def.id).toBe(true);
     }
     expect(HIST_WARS.filter((d) => !outbreak(d)).map((d) => d.id).sort()).toEqual(['sertorius', 'servile']);

@@ -17,6 +17,7 @@ const IDS = ['conviva_crystal', 'conviva_gold', 'conviva_fare'];
 /** A senator who has been praetor, in Rome under Trajan, rich, whom Caesar likes. */
 const game = (seed: number): GameState => {
   const s = createNewGame({ praenomen: 'Gaius', nomen: 'Plinius', background: 'nobilis', seed, scenario: 'trajan' });
+  s.year = 100; // Trajan stayed with the legions on the Rhine and the Danube until the autumn of 99
   s.pending = []; s.player.inRome = true; s.player.money = 400_000;
   const pc = s.people[s.playerId]; pc.senator = true; pc.dignitas = 100; pc.offices.push({ office: 'praetor', year: s.year - 6 });
   reigningPrinceps(s)!.opinion = 40;

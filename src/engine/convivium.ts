@@ -6,13 +6,15 @@ import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, pick } from './rng';
 import { addOpinion, addRelation, gentes, player, shortName, stat } from './util';
-import { headOf, rivals } from './rivalState';
+import { rivals } from './rivalState';
+import { houseManInRome } from './presence';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 export const listenChance = (s: GameState) => clamp(0.3 + stat(player(s), 'intrigue') * 0.035, 0.1, 0.9);
 export const reconcileChance = (s: GameState) => clamp(0.35 + stat(player(s), 'oratory') * 0.02 + (player(s).traits.includes('charismatic') ? 0.1 : 0), 0.1, 0.85);
-const guest = (s: GameState, famId: string): Person | undefined => { const f = s.families[String(famId)]; return f ? headOf(s, f) : undefined; };
+/** the man of a house who comes to dinner: the first of it who is in Rome (engine/presence.ts) */
+const guest = (s: GameState, famId: string): Person | undefined => houseManInRome(s, String(famId));
 
 // every banquet now opens the scene at the table
 const banquet = ACTIONS.find((a) => a.id === 'banquet');
@@ -23,7 +25,7 @@ if (banquet) {
     if (fid && guest(s, fid) && !s.pending.some((e) => e.eventId === 'convivium')) {
       // the second guest: a rival of yours if you have one (enemies at one table), otherwise another great house
       const rv = rivals(s).find((r) => r.famId !== fid && guest(s, r.famId));
-      const others = Object.values(s.families).filter((f) => !f.isPlayer && f.id !== fid && headOf(s, f)).sort((a, b) => b.prestige - a.prestige).slice(0, 6);
+      const others = Object.values(s.families).filter((f) => !f.isPlayer && f.id !== fid && guest(s, f.id)).sort((a, b) => b.prestige - a.prestige).slice(0, 6);
       const second = rv?.famId ?? (others.length ? pick(s, others).id : undefined);
       if (second) s.pending.push({ eventId: 'convivium', ctx: { fam: fid, second, rival: rv ? 1 : 0 } });
     }

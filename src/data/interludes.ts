@@ -25,6 +25,7 @@ export const INTERLUDES: Record<string, Interlude> = {
   i_175: { year: 175 },
   i_205: { year: 205 },
   i_223: { year: 223 },
+  i_252: { year: 252 },
   i_268: { year: 268 },
   i_335: { year: 335 },
   i_355: { year: 355 },
@@ -126,6 +127,12 @@ export const INTERLUDE_FIGURES: Record<string, Figure[]> = {
       bio: 'A gentle boy from Syria, ruled by his mother Julia Mamaea.', reign: 222, dies: 235, deathMonth: 2, death: 'murdered with his mother in their tent at Moguntiacum by soldiers who wanted a fighter' },
     { key: 'maximinus', praenomen: 'Gaius', nomen: 'Julius', cognomen: 'Verus Maximinus', born: 173, faction: 'populares', stats: [3, 18, 6, 7, 2], traits: ['brave', 'wrathful', 'veteran'],
       bio: 'A Thracian peasant\'s son of gigantic size, risen from the ranks; they say he can pull a loaded cart by himself.', reign: 235, dies: 238, death: 'murdered by his own soldiers outside Aquileia, which he could not take', house: { patrician: false, prestige: 0, wealth: 40_000 } },
+  ],
+  // Zosimus 1.28-29; Eutropius 9.5-6; Aurelius Victor, Caesars 31: governor in Moesia, he beat the Goths, was hailed by his
+  // men and marched on Gallus in the summer of 253; three months later his own soldiers killed him by Spoletium.
+  i_252: [
+    { key: 'aemilian', praenomen: 'Marcus', nomen: 'Aemilius', cognomen: 'Aemilianus', born: 207, faction: 'moderates', stats: [8, 14, 11, 9, 7], traits: ['brave', 'ambitious'],
+      bio: 'An African-born general on the Danube, sent to hold Moesia against the Goths. His men like him better than they like the emperor.', reign: 253, dies: 253, deathMonth: 9, death: 'killed by his own soldiers near Spoletium after three months in the purple, as Valerian came down from the Rhine with a greater army', house: { patrician: false, prestige: 15, wealth: 200_000 } },
   ],
   i_268: [
     { key: 'claudius_g', praenomen: 'Marcus', nomen: 'Aurelius', cognomen: 'Claudius', born: 214, faction: 'moderates', stats: [9, 16, 10, 12, 8], traits: ['brave', 'honest'],

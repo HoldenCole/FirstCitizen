@@ -99,6 +99,9 @@ function record(p: Person): string {
   const [o, y] = top;
   return `${o === 'aedile' ? 'an aedile' : `${o === 'quaestor' ? 'a quaestor' : o === 'praetor' ? 'praetor' : 'consul'}`} in ${y! < 0 ? `${-y!} BC` : `AD ${y}`}`;
 }
+/** Galba in the spring of 68: he declared himself in Spain and set out only on the news of Nero's death (Suetonius, Galba
+ *  10-11; Plutarch, Galba 4-7). */
+const fromSpain = (s: GameState): boolean => { const p = s.people[s.sflags.cwRebel]; return s.year === 68 && s.month < 6 && p?.nomen === 'Sulpicius' && p.cognomen === 'Galba'; };
 /** The numbers of a rising's three answers. */
 export const RISE = { withBond: 3, withOpinion: 25, romeDig: 3, romeOpinion: -25, romeFailHealth: -10, romeFailStress: 6, romeStress: 3, outStress: -2, outFailStress: 3, rulerOpinion: 10 } as const;
 /** The chance to get away to those who hold Rome, and to keep out of it: a quick wit counts. Pure. */
@@ -154,6 +157,7 @@ function risingAnswer(s: GameState, c: Record<string, unknown>, a: 'with' | 'rom
       return fx.join('The centurions catch you at the gate. They do not kill you; they need every man. You march in the column with the rest', fx.health(s, RISE.romeFailHealth), fx.stress(s, RISE.romeFailStress), dl);
     }
     const dl = side('neutral');
+    if (man) s.sflags.risingHeld = man.id; // provinces.ts heldByRising
     if (man) addOpinion(man, RISE.romeOpinion, 'You tried to run from his rising');
     return fx.join(`${who}'s men stop you on the road and keep you under guard until it is over`, man ? `${poss(who)} opinion of you −${-RISE.romeOpinion}` : '', fx.stress(s, RISE.romeFailStress), dl);
   }
@@ -176,7 +180,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
     ],
   },
   civil_war: {
-    id: 'civil_war', image: '⚔', title: (s) => `${shortName(s.people[s.sflags.cwRebel])} Marches on Rome`,
+    id: 'civil_war', image: '⚔', title: (s) => (fromSpain(s) ? `${shortName(s.people[s.sflags.cwRebel])} Declares Against Nero` : `${shortName(s.people[s.sflags.cwRebel])} Marches on Rome`),
     text: (s) => {
       const rebel = shortName(s.people[s.sflags.cwRebel]);
       // a soldier in the ranks: his legion has chosen for him (Round 503)
@@ -186,6 +190,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
       // Praetorians after Constantine disbanded them (AD 312)
       const holder = s.princepsId && s.people[s.princepsId]?.alive ? shortName(s.people[s.princepsId]) : '';
       if (s.year < -27) return `${rebel} marches on Rome at the head of his legions ${holder ? `to take the state from ${holder}` : 'to make himself First Citizen'}. The veterans are arming; the Senate says nothing and writes letters to both sides.\n\n${tail}`;
+      if (fromSpain(s)) return `In Spain ${rebel} has let his soldiers hail him, and calls himself the legate of the Senate and People of Rome. He has one legion and is raising another; in Gaul the governor Vindex is already in arms${holder ? ` against ${holder}` : ''}. The Praetorians are listening to offers; the Senate says nothing and writes letters to both sides.\n\n${tail}`;
       return `${rebel} has crossed the Alps with his legions ${holder ? `to take the purple from ${holder}` : 'to claim the empty throne'}. ${s.year > 312 ? 'The palace guards' : 'The Praetorians'} are sharpening their swords; the Senate says nothing and writes letters to both sides.\n\n${tail}`;
     },
     // a soldier in the ranks: each answer keeps his legion's side (civilwar.ts legionSide), and is only his own part in it

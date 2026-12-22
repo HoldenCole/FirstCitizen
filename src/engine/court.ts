@@ -10,6 +10,7 @@ import { heirNote } from './heirNote';
 import { beginCivilWar, strongmanCandidates, throneClaimant } from './era';
 import { exilePlayer } from './courts';
 import * as fx from './effects';
+import { caesarAwayNow } from './presence';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 
@@ -19,6 +20,8 @@ export function reigningPrinceps(s: GameState): Person | undefined {
   const p = s.people[s.princepsId];
   return p?.alive ? p : undefined;
 }
+/** where the reigning Princeps is, if he is not in Rome */
+const courtAway = (s: GameState): string | undefined => { const pr = reigningPrinceps(s); return pr ? caesarAwayNow(s, pr) : undefined; };
 const underPrinceps = (s: GameState) => !!reigningPrinceps(s) && !player(s).exiled;
 
 export function prefect(s: GameState): Person | undefined {
@@ -239,12 +242,24 @@ ACTIONS.push(
     id: 'court_salutatio', name: 'Attend the Princeps’ Morning Reception', category: 'politics',
     desc: 'Join the crowd of senators waiting at his door at dawn. Be seen; be remembered kindly.',
     visible: underPrinceps,
+    // the emperor is not in Rome (engine/presence.ts): his friends keep themselves in his mind by letter
+    nameNow: (s) => (courtAway(s) ? 'Write to the Emperor' : 'Attend the Princeps’ Morning Reception'),
+    descNow: (s) => (courtAway(s) ? `${shortName(reigningPrinceps(s)!)} is not in Rome: he is ${courtAway(s)}. A letter with the couriers, short and well judged, keeps a man in his mind.` : 'Join the crowd of senators waiting at his door at dawn. Be seen; be remembered kindly.'),
     // Galba was hailed in Spain and recognised in June 68, but only reached Rome in October (engine/arcFourEmperors.ts)
     blocked: (s) => notInRome(s) ?? (reigningPrinceps(s)?.cognomen === 'Galba' && s.year === 68 && s.month < 9 ? 'Galba is still on the road from Spain; he will not reach Rome before the autumn.' : null) ?? ((s.flags.salutatioMonth ?? -9) === s.stats.monthsPlayed ? 'Once a month.' : null),
     odds: (s) => fx.checkChance(s, 'intrigue', 8),
     run: (s) => {
       const pr = reigningPrinceps(s)!;
       s.flags.salutatioMonth = s.stats.monthsPlayed;
+      const away = courtAway(s);
+      if (away) {
+        const won = fx.roll(s, fx.checkChance(s, 'intrigue', 8));
+        addOpinion(pr, won ? 6 : -1);
+        const now = `${pr.opinion < 0 ? '−' : ''}${Math.abs(Math.round(pr.opinion))}`;
+        return won
+          ? `Your letter reaches ${shortName(pr)} ${away}. ${vary(s, ['The answer is in a secretary\'s hand, with a line added in his own.', 'His answer is three lines long, and you read them to your friends.', 'A courier brings his thanks, and asks what they are saying in the Senate.'], s.stats.monthsPlayed)} (His opinion +6 → ${now})`
+          : `Your letter goes to ${shortName(pr)} ${away}, with several hundred others. ${vary(s, ['No answer comes.', 'A secretary acknowledges it.'], s.stats.monthsPlayed)} (His opinion −1 → ${now})`;
+      }
       const op = () => `${pr.opinion < 0 ? '−' : ''}${Math.abs(Math.round(pr.opinion))}`;
       if (fx.roll(s, fx.checkChance(s, 'intrigue', 8))) {
         addOpinion(pr, 6);
@@ -423,7 +438,7 @@ const COURT_EVENTS: Record<string, EventDef> = {
   court_dinner: {
     id: 'court_dinner', image: '🍷', title: () => 'Dinner on the Palatine',
     text: (s) => `${shortName(reigningPrinceps(s)!)} invites you to dine. The couches are close; the conversation is dangerous.`,
-    weight: (s) => (underPrinceps(s) && rankOf(s, player(s)) >= 2 && s.player.inRome ? 2 : 0), cooldown: 24,
+    weight: (s) => (underPrinceps(s) && rankOf(s, player(s)) >= 2 && s.player.inRome && !courtAway(s) ? 2 : 0), cooldown: 24,
     valid: (s) => !!reigningPrinceps(s) && s.player.inRome,
     options: [
       { label: 'Flatter him shamelessly.', hint: () => 'His opinion +8, your dignitas −5', effect: (s) => { const p = reigningPrinceps(s)!; addOpinion(p, 8); return fx.join(`His opinion +8 → ${p.opinion}.`, fx.dignitas(s, -5)); } },
@@ -437,7 +452,7 @@ const COURT_EVENTS: Record<string, EventDef> = {
   },
   court_post: {
     id: 'court_post', image: '🏛', title: (s) => `A Friend of ${reigningPrinceps(s)?.nomen === 'Iulius' || reigningPrinceps(s)?.nomen === 'Julius' || s.year >= -27 ? 'Caesar' : 'the Princeps'}`,
-    text: (s) => `${shortName(reigningPrinceps(s)!)} offers you a place among his council of friends and the prefecture of the City.`,
+    text: (s) => `${courtAway(s) ? `A letter comes from ${shortName(reigningPrinceps(s)!)}, ${courtAway(s)}: he` : shortName(reigningPrinceps(s)!)} offers you a place among his council of friends and the prefecture of the City.`,
     weight: (s) => { const p = reigningPrinceps(s); return p && p.opinion > 35 && !s.flags.amicus && rankOf(s, player(s)) >= 3 && s.player.inRome && !s.player.command ? 3 : 0; }, cooldown: 36,
     valid: (s) => !!reigningPrinceps(s) && s.player.inRome && !s.player.command,
     options: [

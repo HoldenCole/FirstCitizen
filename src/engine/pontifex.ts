@@ -9,6 +9,7 @@ import { ACTIONS } from './actions';
 import { chance, clamp } from './rng';
 import { addRelation, gentes, log, player, shortName } from './util';
 import { rel } from './religionState';
+import { heldElsewhere } from './presence';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -34,6 +35,7 @@ export function pontifexMonthly(s: GameState): void {
   if (s.gameOver || !republican(s)) return;
   const cur = s.magistrates.pontifex_maximus?.filter((id) => s.people[id]?.alive) ?? [];
   if (cur.length) { s.magistrates.pontifex_maximus = cur; return; }
+  if (heldElsewhere(s)) return;
   const pc = player(s);
   if (s.pending.some((e) => e.eventId === 'pm_race')) return;
   // a man abroad, outside the Senate or of no account does not stand: the tribes choose among the consulars without him

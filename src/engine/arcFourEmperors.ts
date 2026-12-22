@@ -61,7 +61,7 @@ const EV: Record<string, EventDef> = {
   fe_galba: {
     id: 'fe_galba', image: '🦅', arc: tag(1), title: () => 'The Old Man From Spain',
     valid: here,
-    text: () => `Galba is coming up the Flaminian Way at last, seventy-one years old and carried in a litter. At the Milvian Bridge the marines Nero had raised came out to ask for their standards; he had his cavalry ride them down. In Rome he has cancelled Nero's gifts and refused the Praetorians the donative they were promised: "I levy soldiers; I do not buy them."\n\nMarcus Salvius Otho, who came with him from Lusitania and expected to be named his heir, is deep in debt and dining the Praetorian centurions one by one.`,
+    text: () => `Galba is coming up the Flaminian Way at last, sixty-nine years old and carried in a litter. At the Milvian Bridge the marines Nero had raised came out to ask for their standards; he had his cavalry ride them down. In Rome he has cancelled Nero's gifts and refused the Praetorians the donative they were promised: "I levy soldiers; I do not buy them."\n\nMarcus Salvius Otho, who came with him from Lusitania and expected to be named his heir, is deep in debt and dining the Praetorian centurions one by one.`,
     options: [
       { label: 'Ride out to meet the emperor on the road.', hint: () => 'Influence +3; Galba remembers who came out to meet him (his opinion +15)', effect: (s) => { const gb = s.princepsId ? s.people[s.princepsId] : undefined; if (gb?.alive) addOpinion(gb, 15, 'You rode out to meet him on the road'); return fx.join('Galba looks at you from his litter for a long moment, and nods', fx.influence(s, 3)); } },
       { label: `Lend Otho money.`, blocked: (s) => (s.player.money < OTHO_LOAN ? `You need ${OTHO_LOAN.toLocaleString()} denarii.` : null),

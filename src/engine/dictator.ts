@@ -13,6 +13,7 @@ import { beginCivilWar } from './era';
 import { collegeBarred, eligibility, runElection, winChance } from './elections';
 import { figureOf } from '../data/contemporaries';
 import { contemporaries } from './contemporaries';
+import { inRomeNow } from './presence';
 import * as fx from './effects';
 
 const republic = (s: GameState) => s.era === 'republic' || s.era === 'crisis';
@@ -25,7 +26,7 @@ const worstWar = (s: GameState) => s.world.wars.filter((w) => w.progress <= -35 
 /** The man the Senate would name: the ablest living consular, or the one history named this year. */
 export function bestDictator(s: GameState): Person | undefined {
   const pool = Object.values(s.people).filter(
-    (p) => p.alive && !p.exiled && p.gender === 'm' && p.id !== s.playerId && !s.families[p.familyId]?.isPlayer && hasHeld(p, 'consul'),
+    (p) => p.alive && !p.exiled && p.gender === 'm' && p.id !== s.playerId && !s.families[p.familyId]?.isPlayer && hasHeld(p, 'consul') && !notHisYear(s, p),
   );
   const fated = contemporaries(s).filter((p) => p.alive && !p.exiled && hasHeld(p, 'consul')).find((p) => figureOf(p)?.fate?.some(([o, y]) => o === 'dictator' && y === s.year));
   if (fated) return fated;
@@ -43,6 +44,7 @@ function name(s: GameState, p: Person, warId?: string): string {
   s.flags.dictatorUntil = absMonth(s) + 6;
   s.flags.dictatorAt = absMonth(s);
   p.offices.push({ office: 'dictator', year: s.year });
+  if (p.id !== s.playerId) p.currentOffice ??= 'dictator';
   const war = s.world.wars.find((w) => w.id === warId);
   const parts: string[] = [];
   if (p.id === s.playerId) parts.push(fx.dignitas(s, 80)); else p.dignitas += 80;
@@ -63,6 +65,21 @@ function name(s: GameState, p: Person, warId?: string): string {
   return fx.join(...parts);
 }
 
+/** The dictator history named, on his day (engine/onTheDay.ts): the office and its six months, and nothing on the scales,
+ *  since the war's own chapters already tell what he did. */
+export function nameDictatorOnTheDay(s: GameState, p: Person): void {
+  s.sflags.dictator = p.id;
+  s.flags.dictatorUntil = absMonth(s) + 6;
+  s.flags.dictatorAt = absMonth(s);
+  p.offices.push({ office: 'dictator', year: s.year });
+  p.currentOffice ??= 'dictator';
+  log(s, `${shortName(p)} is named dictator for six months. Twenty-four lictors walk before him.`, 'politics');
+}
+
+/** A sitting consul names the dictator and is not named himself, and a man whom history made dictator in another year
+ *  (Caesar, first in 49 BC) is not made one before it, nor is a man away with an army in the East. */
+const notHisYear = (s: GameState, p: Person): boolean => p.currentOffice === 'consul' || !inRomeNow(s, p) || !!figureOf(p)?.fate?.some(([o, y]) => o === 'dictator' && y > s.year);
+
 export function dictatorMonthly(s: GameState): void {
   if (!republic(s) || s.gameOver) return;
   const now = absMonth(s);
@@ -70,7 +87,7 @@ export function dictatorMonthly(s: GameState): void {
   const d = dictator(s);
   if (d && now >= (s.flags.dictatorUntil ?? 0)) {
     if (d.id === s.playerId && d.alive) { if (!s.pending.some((e) => e.eventId === 'dictator_term_ends')) s.pending.push({ eventId: 'dictator_term_ends', ctx: {} }); }
-    else { if (d.alive) log(s, `${shortName(d)} lays down the dictatorship after six months.`, 'politics'); delete s.sflags.dictator; }
+    else { if (d.alive) log(s, `${shortName(d)} lays down the dictatorship after six months.`, 'politics'); if (d.currentOffice === 'dictator') d.currentOffice = undefined; delete s.sflags.dictator; }
   }
   if (!s.sflags.dictator && now - (s.flags.dictatorAt ?? -1e6) >= 36) {
     const war = worstWar(s);
@@ -79,7 +96,8 @@ export function dictatorMonthly(s: GameState): void {
     const p = (crisis ? 0.1 : 0) + (fatedNow && war ? 0.25 : 0);
     if (p > 0 && (dictatorOpen(s) || fatedNow) && chance(s, p)) {
       if (pc.senator && s.player.inRome && !s.pending.some((e) => e.eventId === 'dictator_crisis')) s.pending.push({ eventId: 'dictator_crisis', ctx: { war: war?.id ?? '' } });
-      else { const b = bestDictator(s); if (b) name(s, b, war?.id); }
+      // between Sulla and Caesar the Senate met its crises without one (none was named from 81 to 49 BC)
+      else if (fatedNow || s.year < -80 || s.year >= -49) { const b = bestDictator(s); if (b) name(s, b, war?.id); }
     }
   }
   // a consulship falls vacant: the surviving consul holds the election for a suffect colleague. Only when both seats are

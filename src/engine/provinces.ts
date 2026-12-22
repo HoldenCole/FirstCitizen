@@ -12,7 +12,7 @@ import { giveCommand, recordOf, underEmperors } from './military';
 import { absMonth } from './courts';
 import { isPrinceps, reigningPrinceps } from './court';
 import { isWard } from './childState';
-import { governorOf, npcGovernors, provState, prosperityWord } from './provstate';
+import { governorOf, heldByRising, inTheField, npcGovernors, provState, prosperityWord } from './provstate';
 import { ensureRoster, inWinterQuarters, isWinter, raiseRoster, syncLegions, campaignMonthly, winterSeason } from './campaign';
 import { POWER_DEFS, bordersIn, footingIn, rulerIn } from '../data/powers';
 import { atWarWithRome, foreignOf, powersNow, rulerNow } from './foreignState';
@@ -102,12 +102,12 @@ export function provincesMonthly(s: GameState): void {
   if (cmd) governingMonthly(s, cmd);
   handOverStaff(s);
   const sp = s.player.staffPost;
-  if (sp && !s.pending.some((e) => e.eventId.startsWith('staff_'))) {
+  if (sp && !s.pending.some((e) => e.eventId.startsWith('staff_')) && !heldByRising(s)) {
     const war = s.world.wars.some((w) => w.province === sp.province);
     // in the campaigning season a staff officer sees battle: a fair chance a month, and at least once a summer
     const season = s.month >= 3 && s.month <= 8;
     const due = season && s.flags.staffBattleYear !== s.year && (chance(s, 0.2) || s.month === 8);
-    if (war && sp.role !== 'quaestor' && due) { s.flags.staffBattleYear = s.year; s.pending.push({ eventId: 'staff_battle', ctx: {} }); }
+    if (war && sp.role !== 'quaestor' && due && !warRests(s, sp.province)) { s.flags.staffBattleYear = s.year; s.pending.push({ eventId: 'staff_battle', ctx: {} }); }
     else if (!s.flags.staffExtortionAsked && s.year - (s.flags.staffExtortionYear ?? -9999) >= EXTORTION_GAP && chance(s, 0.08)) {
       s.flags.staffExtortionAsked = 1;
       // only a man of that character strips a province: the governor if he is one, else a colleague who is, else no one
@@ -123,6 +123,9 @@ export function provincesMonthly(s: GameState): void {
   careerOffers(s);
 }
 
+/** The war in Judaea stood still from the news of Nero's death, in the summer of 68, until Titus led the army against
+ *  Jerusalem in the spring of 70 (Josephus, Jewish War 4.497-502, 5.39-41; Tacitus, Histories 5.10). */
+const warRests = (s: GameState, province: string): boolean => s.world.wars.some((w) => w.province === province && w.hist === 'jewish') && ((s.year === 68 && s.month >= 6) || s.year === 69 || (s.year === 70 && s.month < 3));
 /** The governor you serve becomes emperor: he commands no province now, and another man takes it over with his staff.
  *  Vespasian left the war in Judaea to his son Titus (Tacitus, Histories 4.51; Josephus, Jewish War 4.658); any other
  *  hands it to this year's governor of the province, or to the senior former consul or praetor who is free. */
@@ -144,7 +147,7 @@ export const EXTORTION_GAP = 5;
  *  corrupt man of the right age to be one of his legates or tribunes; otherwise nobody, and the year passes clean. */
 export function extortioner(s: GameState, gov: Person | undefined): Person | undefined {
   if (gov?.alive && corrupt(gov)) return gov;
-  const pool = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.gender === 'm' && !p.hist && p.id !== s.playerId && p.id !== gov?.id
+  const pool = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.gender === 'm' && !p.hist && p.id !== s.playerId && p.id !== gov?.id && !s.magistrates.consul?.includes(p.id) && !inTheField(s, p.id)
     && p.familyId !== s.playerFamilyId && !p.currentOffice && age(s, p) >= 24 && age(s, p) <= 45 && corrupt(p));
   return pool.length ? pick(s, pool) : undefined;
 }
@@ -991,7 +994,7 @@ const PROV_EVENTS: Record<string, EventDef> = {
       const war = s.world.wars.find((w) => w.province === sp.province)!;
       const kind = warFace(war.name);
       const mine = sp.role === 'tribune' ? 'two cohorts of the left' : 'the whole left wing';
-      return `${g ? shortName(g) : 'The general'} gives battle against ${war.name}, ${kind.name}, and puts you in command of ${mine}. ${kind.deploy}\n\n${kind.crisis.split('.')[0]}, and it is happening in front of you.`;
+      return `${g ? shortName(g) : 'The general'} gives battle against ${war.name}${/\b(rebels|raiders)\b/i.test(war.name) ? '' : `, ${kind.name}`}, and puts you in command of ${mine}. ${kind.deploy}\n\n${kind.crisis.split('.')[0]}, and it is happening in front of you.`;
     },
     options: [
       { label: 'Counter-attack before it spreads.', hint: (s) => `Martial check ${pct(staffOdds(s, 9))}: the day turns on you (dignitas +15, martial +1, the veteran trait, the war +6, the general's opinion +10); otherwise you are carried from the field (health −12, dignitas +3)`, effect: (s) => {

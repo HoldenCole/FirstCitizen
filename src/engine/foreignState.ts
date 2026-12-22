@@ -1,6 +1,7 @@
 // The powers beyond the frontier as they stand now: read helpers shared by the engine (engine/foreign.ts) and the
 // World tab (ui/world.tsx). Nothing here draws a random number or changes the state, except seedForeign (a new game,
 // an old save) and foreignOf (which makes a power's record the first time the engine touches it).
+import { FOREIGN_NEWS } from '../data/foreignNews';
 import type { ForeignPower, GameState, War } from './types';
 import { POWER_DEFS, footingIn, powerExists, rulerIn, strengthIn, type PowerDef, type Stance } from '../data/powers';
 import { HIST_BY_ID, type WarAlly } from '../data/histwars';
@@ -41,6 +42,8 @@ export function seedForeign(s: GameState): Record<string, ForeignPower> {
 
 /** Who rules the power this year: a ruler of the game's making while he lasts, else the one history gives. */
 export function rulerNow(s: GameState, id: string): string | undefined {
+  // a dated line has told the end of him and his kingdom (Mithridates, dead in the spring of 63 BC): nobody writes to him after it
+  if (FOREIGN_NEWS.some((n) => n.ends && n.power === id && s.flags[`fn_${n.id}`] !== undefined)) return undefined;
   const f = s.foreign?.[id];
   if (f?.ruler && (f.rulerUntil === undefined || s.year <= f.rulerUntil)) return f.ruler;
   const def = POWER_DEFS[id];

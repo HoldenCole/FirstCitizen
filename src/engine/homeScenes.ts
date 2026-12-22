@@ -10,6 +10,8 @@
 // scene here if its text sets it in his house or in the city; leave it out if it can be true anywhere.
 import type { GameState, PendingEvent } from './types';
 
+/** Not kept at all: whatever queued it will queue it again when he is home (a trial waits for him: turn.ts). */
+const GONE = -1;
 /** Months a scene is kept for his return. */
 const SOON = 2;
 const SEASON = 6;
@@ -17,16 +19,19 @@ const SEASON = 6;
 const LONG = 40;
 
 const HOME: Record<number, string[]> = {
+  [GONE]: ['trial_day', 'trial_speech', 'trial_verdict'],
   // told of this month's business in Rome: stale by the time he is home from anywhere far
   [SOON]: ['bribe_offer', 'favour_called', 'trib_levy', 'jugurtha_commission', 'jury_duty', 'contio_called', 'theatre_verdict', 'sententia_first', 'rival_invective',
-    'haruspices', 'mask_funeral', 'promise_ask', 'grain_riot', 'chariot_races', 'vestal_scandal', 'court_dinner', 'plague', 'fever', 'allied_envoys', 'philosopher'],
+    'haruspices', 'mask_funeral', 'promise_ask', 'grain_riot', 'chariot_races', 'vestal_scandal', 'court_dinner', 'plague', 'fever', 'allied_envoys', 'philosopher',
+    'dynast_ask', 'pact_offer', 'consilium', 'ac_salutatio', 'ac_test', 'black_banquet', 'circus_caesar_dine', 'circus_caesar_ask', 'convivium', 'praevaricatio', 'trial_witness', 'balneae_sermo', 'balneae_comitatus', 'prodigy_noticed'],
   [SEASON]: ['rival_terms', 'king_offer', 'assassination_plot', 'poet_verses', 'poet', 'street_gang', 'dinner_invitation', 'client_in_trouble', 'rival_smear',
     'kin_loan', 'kin_trial', 'kin_feud', 'kin_son_command', 'loan_request', 'friend_loan', 'merchant_venture',
     'feud_clients', 'feud_informer', 'feud_dinner', 'feud_rumour', 'infra_accounts', 'infra_nobilis', 'favour_asked', 'officium_son', 'protege_asks', 'acq_meet_client',
     'court_suspicion', 'meet_christian', 'persec_son', 'mask_exposed', 'boni_combine', 'rival_letters', 'youth_case', 'sumptuary_lictor', 'morning_crowd', 'follower_poached',
-    'wife_salon_move', 'operae', 'urbs_curse', 'captatio_will', 'avus_knee', 'oath_ruin', 'house_disappointed'],
+    'wife_salon_move', 'operae', 'urbs_curse', 'captatio_will', 'avus_knee', 'oath_ruin', 'house_disappointed',
+    'insula_cracks', 'fire_insula', 'library_offer', 'hospitium_offer', 'bailiff_caught', 'omens_questioned', 'calumnia', 'laud_return'],
   // (the two trial scenes go when the trial does, by their own `valid`, and the trial waits for him: turn.ts)
-  [LONG]: ['trial_friend', 'trial_terms', 'promise_due', 'faction_leader', 'sec_slave', 'christian_household', 'horoscope_found', 'mask_titulus', 'maiden_speech',
+  [LONG]: ['trial_friend', 'trial_terms', 'promise_due', 'faction_leader', 'sec_slave', 'christian_household', 'horoscope_found', 'mask_titulus', 'maiden_speech', 'senate_enrolled', 'horoscope_cast',
     'hostage_toga', 'memoria_hostage_gift', 'heir_calls', 'tutela_year', 'tutela_account', 'witness_returns', 'foster_freedom', 'foster_savings', 'foster_heir'],
 };
 /** Each scene set in his house or in the city, and the months it is kept for him. */
@@ -38,15 +43,18 @@ export const tooFarFor = (s: GameState, id: string): boolean => !s.player.inRome
 const people = (s: GameState, pe: PendingEvent) => Object.values(pe.ctx).filter((v): v is string => typeof v === 'string' && !!s.people[v]);
 const free = (s: GameState, id: string) => !!s.people[id]?.alive && !s.people[id].exiled;
 
+/** a trial begun against an exile runs on without him: it has no homecoming to wait for */
+const holds = (s: GameState, id: string) => HOME_SCENES.has(id) && !(HOME_SCENES.get(id) === GONE && s.people[s.playerId]?.exiled);
+
 /** Take the scenes he is too far away for out of the queue and keep them. A scene of a kind already kept replaces it. */
 export function holdHomeScenes(s: GameState): void {
   if (s.player.inRome || !s.pending.some((pe) => HOME_SCENES.has(pe.eventId))) return;
   for (const pe of s.pending) {
     const months = HOME_SCENES.get(pe.eventId);
-    if (months === undefined) continue;
+    if (months === undefined || !holds(s, pe.eventId)) continue;
     s.held = [...(s.held ?? []).filter((h) => h.eventId !== pe.eventId), { ...pe, until: s.stats.monthsPlayed + months, men: people(s, pe).filter((id) => free(s, id)) }];
   }
-  s.pending = s.pending.filter((pe) => !HOME_SCENES.has(pe.eventId));
+  s.pending = s.pending.filter((pe) => !holds(s, pe.eventId));
 }
 
 /** Once a month: drop what has waited too long, and, if he is in Rome with nothing else to answer, bring one scene back.

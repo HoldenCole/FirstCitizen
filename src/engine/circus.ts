@@ -30,6 +30,7 @@
 // scene), circusNoStar (the year he sent a driver away), circusLastName, circusMastersYr, circusChantYr, circusBishop, and
 // circusCaesar_<emperor key> once a reign. Every key but the last two is cleared at succession in family.ts (an heir
 // is not asked about his colour twice by one emperor, and the driver names keep turning over).
+import { caesarInRome } from './presence';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, pick, randInt, weightedPick } from './rng';
@@ -173,7 +174,7 @@ const histOf = (p: Person) => p.hist ?? (p.praenomen === 'Nero' && p.nomen === '
 const caesarOf = (s: GameState): Person | undefined => { const pr = reigningPrinceps(s); return pr && pr.id !== s.playerId ? pr : undefined; };
 function caesarNow(s: GameState) {
   const pr = caesarOf(s);
-  return pr ? CAESARS.find((c) => c.hist === histOf(pr) && s.year >= c.from && s.year <= c.to) : undefined;
+  return pr && caesarInRome(s, pr) ? CAESARS.find((c) => c.hist === histOf(pr) && s.year >= c.from && s.year <= c.to) : undefined;
 }
 const caesarName = (s: GameState) => { const pr = caesarOf(s); return pr ? shortName(pr) : 'Caesar'; };
 const caesarOp = (s: GameState, d: number, why: string) => {
@@ -319,8 +320,10 @@ const yours = (s: GameState) => { const c = colourOf(s); return isColour(c) ? NA
 
 // ————— the crowd —————
 const underCaesar = (s: GameState) => !!caesarOf(s);
-const bowLabel = (s: GameState) => (underCaesar(s) ? 'Turn to the imperial box and bow, as if they cheered Caesar.' : 'Turn to the consuls\' seats and bow, as a modest man should.');
-const bowHint = (s: GameState) => (underCaesar(s) ? `${caesarName(s)}'s opinion of you ${sgn(BOW_OP)}; popularity ${sgn(BOW_POP)}` : `Dignitas ${sgn(BOW_DIG)}`);
+/** Caesar is in his box: he reigns, he is not you, and he is in Rome (engine/presence.ts) */
+const boxed = (s: GameState): boolean => underCaesar(s) && caesarInRome(s, s.people[s.princepsId!]);
+const bowLabel = (s: GameState) => (boxed(s) ? 'Turn to the imperial box and bow, as if they cheered Caesar.' : 'Turn to the consuls\' seats and bow, as a modest man should.');
+const bowHint = (s: GameState) => (boxed(s) ? `${caesarName(s)}'s opinion of you ${sgn(BOW_OP)}; popularity ${sgn(BOW_POP)}` : `Dignitas ${sgn(BOW_DIG)}`);
 
 const DEFS: Record<string, EventDef> = {
   circus_colour: {
@@ -478,20 +481,20 @@ const DEFS: Record<string, EventDef> = {
     id: 'circus_cheer', image: '📣', title: () => 'The Circus chants your name',
     valid: (s) => atLeisure(s),
     text: (s) => {
-      const curio = !underCaesar(s) && s.year > -59 ? '\n\nIn the year Caesar was first consul, the crowd at a show of gladiators stood up for young Curio and met Caesar in silence, and every man in Rome knew what it meant.' : '';
-      const box = underCaesar(s) ? ` In the imperial box ${caesarName(s)} turns his head to see whom they are cheering.` : '';
+      const curio = !boxed(s) && s.year > -59 ? '\n\nIn the year Caesar was first consul, the crowd at a show of gladiators stood up for young Curio and met Caesar in silence, and every man in Rome knew what it meant.' : '';
+      const box = boxed(s) ? ` In the imperial box ${caesarName(s)} turns his head to see whom they are cheering.` : '';
       return `You come into the Circus late, ${isSenator(s) ? 'along the front of the senators\' seats' : 'climbing to your bench'}, and someone on the benches sees you. The chant starts by the starting gates and runs the length of the course: your name, over and over, from a hundred thousand throats.${box}${curio}`;
     },
     options: [
       { label: 'Stand and raise your hand to them.',
-        hint: (s) => `Popularity ${sgn(CHEER_POP)}${underCaesar(s) ? `; ${pct(JEALOUS)} ${caesarName(s)} does not like it (his opinion ${sgn(JEALOUS_OP)})` : ''}`,
+        hint: (s) => `Popularity ${sgn(CHEER_POP)}${boxed(s) ? `; ${pct(JEALOUS)} ${caesarName(s)} does not like it (his opinion ${sgn(JEALOUS_OP)})` : ''}`,
         effect: (s) => {
-          const jealous = underCaesar(s) && chance(s, JEALOUS);
+          const jealous = boxed(s) && chance(s, JEALOUS);
           return fx.join('You raise your hand, and the roar doubles', fx.popularity(s, CHEER_POP), jealous ? fx.join('Caesar watches it with no expression at all', caesarOp(s, JEALOUS_OP, 'the Circus cheered you')) : '');
         } },
       { label: 'Turn and bow to the box.', labelFn: (s) => bowLabel(s),
         hint: (s) => bowHint(s),
-        effect: (s) => (underCaesar(s)
+        effect: (s) => (boxed(s)
           ? fx.join('You turn to the imperial box and bow low, and the crowd, a little puzzled, cheers Caesar', caesarOp(s, BOW_OP, 'you turned the cheers to him'), fx.popularity(s, BOW_POP))
           : fx.join('You bow to the consuls\' seats and sit down. The old senators like it better than the crowd does', fx.dignitas(s, BOW_DIG))) },
       { label: 'Take your seat and watch the track.',

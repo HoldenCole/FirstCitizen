@@ -199,6 +199,7 @@ export const MIGRATIONES: Wandering[] = [
         won: 'At Beroe they fall on the Roman army while it rests from its march, and are beaten off.',
         source: 'Jordanes, Getica 102–103' },
       { year: 250, lon: 24.75, lat: 42.15, place: 'Philippopolis', after: { war: 'goths', chapter: 'beroe' }, only: 'lost',
+        heard: { year: 250, month: 11 }, // after a long siege: the staff hears of it in December (engine/comitatusDuces.ts comes_priscus)
         text: 'Philippopolis, the great city of Thrace, left without help, falls to them after a long siege and is sacked.',
         source: 'Ammianus 31.5.17; Jordanes, Getica 103; Dexippus, Scythica' },
       // June 251

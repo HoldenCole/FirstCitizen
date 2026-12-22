@@ -7,7 +7,7 @@ import { bonaLibertorumMonthly, claim } from '../src/engine/bonaLibertorum';
 it('a freedman dies; the patron\'s claim follows the law of the day', () => {
   const s = createNewGame({ praenomen: 'Gaius', nomen: 'Plinius', background: 'nobilis', seed: 339, scenario: 'social' });
   s.pending = []; s.player.money = 1000;
-  s.player.household = [{ id: 'fx1', name: 'Gaius Plinius Eros', role: 'scriba', skill: 6, loyalty: 80, freed: true, since: 0 }];
+  s.player.household = [{ id: 'fx1', name: 'Gaius Plinius Eros', role: 'scriba', skill: 6, loyalty: 80, freed: true, since: s.year * 12 + s.month - 400 }];
   s.stats.monthsPlayed = 400;
   for (let k = 0; k < 3000 && !s.pending.length; k++) bonaLibertorumMonthly(s);
   const ev = s.pending[0];

@@ -1,6 +1,7 @@
 // The lesser offices: the boards of the vigintisexviri, a young man's first year of public work before
 // the quaestorship. The mint, the night watch and the prisons, the freedom courts, the streets: each
 // has its own month-by-month work, one hard case in the middle of the year, and a name at the end.
+import { comitia } from './tribus';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS, notInRome } from './actions';
@@ -74,7 +75,7 @@ ACTIONS.push(
       if (rand(s) < p) {
         s.player.board = { id: b.id, until: absMonth(s) + 12, since: absMonth(s) };
         log(s, `You take your seat as ${b.name} (${b.latin}).`, 'politics');
-        return fx.join(`The tribes give you your place: ${b.name}, for a year`, `Influence −${SEEK_COST}`);
+        return fx.join(`${comitia(s) ? 'The tribes give you your place' : 'The Senate gives you your place'}: ${b.name}, for a year`, `Influence −${SEEK_COST}`);
       }
       return fx.join('Other men had more friends this year. Try again next year', `Influence −${SEEK_COST}`);
     },

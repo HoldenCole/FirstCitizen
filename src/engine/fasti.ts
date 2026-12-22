@@ -165,11 +165,13 @@ export function fastiInaugurated(s: GameState): void {
   }
 }
 
-/** An emperor's seat: the prince, if he lives. */
-function prince(s: GameState, pr: FastiPrince): Person | undefined {
-  if (pr.key) return Object.values(s.people).find((p) => p.alive && p.hist === pr.key);
+/** An emperor's seat: the prince, if he lives, or died in the year that bears his name (Galba in 69, Decius in 251: the
+ *  year kept the names of the men who opened it). */
+function prince(s: GameState, pr: FastiPrince, year: number): Person | undefined {
+  const opened = (p: Person) => p.alive || (p.deathYear !== undefined && p.deathYear >= year);
+  if (pr.key) return Object.values(s.people).find((p) => opened(p) && p.hist === pr.key);
   const key = pr.name && nameKey(pr.name);
-  return Object.values(s.people).find((p) => p.alive && p.gender === 'm' && nameKey(p) === key);
+  return Object.values(s.people).find((p) => opened(p) && p.gender === 'm' && nameKey(p) === key);
 }
 
 /** The names a year under the emperors bears, while history runs true and one of its princes opened it. */
@@ -177,7 +179,7 @@ export function eponyms(s: GameState, year = s.year): string[] | undefined {
   const list = FASTI[year];
   if (s.era !== 'principate' || !list || !fastiOnRails(s)) return undefined;
   const read = list.map(readFasti);
-  if (!read.some((r) => r.prince && prince(s, r.prince))) return undefined;
+  if (!read.some((r) => r.prince && prince(s, r.prince, year))) return undefined;
   const seats = seatsOf(s, year) ?? [];
   return read.map((r, i) => (r.prince ? r.prince.label : s.people[seats[i]] ? shortName(s.people[seats[i]]) : shortName({ ...r.man!, gender: "m" } as unknown as Person)));
 }

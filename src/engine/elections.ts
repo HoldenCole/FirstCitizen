@@ -1,4 +1,5 @@
 import { electionReligion } from './religionState';
+import { heldElsewhere } from './presence';
 import { chargeable } from './courts';
 import { iusLiberorumPart } from './iusLiberorum';
 import { tribusPart } from './tribus';
@@ -578,7 +579,7 @@ export function inaugurate(s: GameState): void {
       s.magistrates.pontifex_maximus = [pr.id];
       if (!pr.offices.some((o) => o.office === 'pontifex_maximus')) pr.offices.push({ office: 'pontifex_maximus', year: s.year });
     }
-  } else if (s.year < -12) {
+  } else if (s.year < -12 && !heldElsewhere(s)) {
     // the tribes choose a new chief priest from among the senior pontiffs: here, the first consular of the Senate.
     // From 12 BC the robe waits for the next man on the throne (a war for it included); after Gratian, for no one.
     const pm = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.id !== s.playerId && p.offices.some((o) => o.office === 'consul')).sort((a, b) => b.dignitas - a.dignitas)[0];

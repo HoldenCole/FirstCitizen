@@ -94,7 +94,9 @@ export function beginCivilWar(s: GameState, rebelId: string, _against: 'senate')
     // a rising in the player's own province is his to answer there and then (engine/eraEvents.ts tl_rising)
     const here = risingHere(s, rebelId);
     log(s, imperial
-      ? `CIVIL WAR: the legions hail ${shortName(rebel)} ${emperor ? 'emperor' : 'imperator'}, and he marches on Rome ${!holder ? (emperor ? 'to claim the empty throne' : 'to make himself First Citizen') : from(holder.id === s.playerId ? 'you' : shortName(holder))}!`
+      ? s.year === 68 && rebel.cognomen === 'Galba' ? `CIVIL WAR: in Spain ${shortName(rebel)} declares against ${holder ? shortName(holder) : 'the palace'}, as legate of the Senate and People of Rome!`
+      : rebel.hist === 'constantine' && s.year === 312 ? `CIVIL WAR: ${shortName(rebel)}, whom his father's army hailed at Eburacum six years ago, marches on Rome against ${holder ? shortName(holder) : 'the men who hold it'}!`
+      : `CIVIL WAR: the legions hail ${shortName(rebel)} ${emperor ? 'emperor' : 'imperator'}, and he marches on Rome ${!holder ? (emperor ? 'to claim the empty throne' : 'to make himself First Citizen') : from(holder.id === s.playerId ? 'you' : shortName(holder))}!`
       : `CIVIL WAR: ${shortName(rebel)} marches on Rome with his legions!`, 'war');
     s.pending.push(here ? { eventId: 'tl_rising', ctx: { kind: 'cw', rebel: rebelId, prov: here } } : { eventId: 'civil_war', ctx: { rebel: rebelId } });
   }
@@ -273,7 +275,7 @@ function historicalHeir(s: GameState): Person | undefined {
       const r = figureOf(p)?.reign;
       return r !== undefined && p.alive && !p.exiled && p.id !== s.playerId && !s.families[p.familyId]?.isPlayer && r <= s.year + 1 && r >= s.year - 3 && !p.offices.some((o) => o.office === 'princeps');
     })
-    .sort((a, b) => figureOf(a)!.reign! - figureOf(b)!.reign! || a.birthYear - b.birthYear)[0];
+    .sort((a, b) => figureOf(a)!.reign! - figureOf(b)!.reign! || (figureOf(a)!.dies ?? 9999) - (figureOf(b)!.dies ?? 9999) || a.birthYear - b.birthYear)[0];
 }
 
 /** Who takes a throne no heir of the dead emperor's house takes: the man history made emperor about now, else the first

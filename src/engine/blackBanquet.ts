@@ -4,6 +4,7 @@
 // only of death and slaughter. Every man expected to be killed. They were sent home in strange litters, and that
 // night, as each waited for the knock, there came a messenger from the palace with the slab, now of silver, and
 // the dishes, and the boy, washed (Cassius Dio 67.9).
+import { caesarInRome } from './presence';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
@@ -16,7 +17,7 @@ const jestOdds = (s: GameState) => fx.checkChance(s, 'oratory', 10);
 export const GIFTS = 1500;
 
 export function blackBanquetMonthly(s: GameState): void {
-  if (s.flags.blackBanquetSeen || s.year < 85 || s.year > 96 || s.era !== 'principate' || !player(s).senator || s.princepsId === s.playerId || s.gameOver || s.pending.length || !chance(s, 0.03)) return;
+  if (s.flags.blackBanquetSeen || s.year < 85 || s.year > 96 || s.era !== 'principate' || !player(s).senator || s.princepsId === s.playerId || s.gameOver || s.pending.length || !s.player.inRome || !reigningPrinceps(s) || !caesarInRome(s, reigningPrinceps(s)!) || !chance(s, 0.03)) return;
   s.flags.blackBanquetSeen = 1;
   s.pending.push({ eventId: 'black_banquet', ctx: {} });
 }

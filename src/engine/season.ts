@@ -216,6 +216,7 @@ const seasonEnd: EventDef = {
   id: 'season_end', image: '🍂', title: () => 'The Campaign Ends',
   valid: (s) => !!s.player.soldier,
   text: (s) => {
+    if (lostAll(s)) return 'The leaves are turning and what is left of the legion goes into winter quarters. The baggage, the tents and the season\'s takings are with the enemy. There is nothing to share out but the men\'s own savings in the strongbox under the standards, and a dead man\'s part goes to his tent.';
     const sol = s.player.soldier!;
     const se = sol.season;
     const war = warHere(s, sol);
@@ -223,8 +224,8 @@ const seasonEnd: EventDef = {
     return `The leaves are turning and the legion goes into winter quarters. ${tally}${war ? ` The war against ${war.name} stands at ${Math.round(war.progress)}.` : ' The war here is over.'}\n\nThe spoils of the season are being shared out.`;
   },
   options: [
-    { label: 'Take your fair share.', hint: (s) => `+${spoils(s)} denarii`, effect: (s) => fx.money(s, spoils(s)) },
-    { label: 'Take more than your share.', hint: (s) => `+${spoils(s) * 3} denarii; 30% chance you are caught (regard −15, bond −10)`, effect: (s) => {
+    { label: 'Take your fair share.', labelFn: (s) => (lostAll(s) ? 'Draw your bread, and wait for the pay.' : 'Take your fair share.'), hint: (s) => (lostAll(s) ? 'Nothing to share' : `+${spoils(s)} denarii`), effect: (s) => (lostAll(s) ? 'You draw your bread with the rest. Nobody talks about the summer.' : fx.money(s, spoils(s))) },
+    { label: 'Take more than your share.', hidden: lostAll, blocked: (s) => (lostAll(s) ? 'There is nothing to take.' : null), hint: (s) => `+${spoils(s) * 3} denarii; 30% chance you are caught (regard −15, bond −10)`, effect: (s) => {
       const sol = s.player.soldier!;
       const m = fx.money(s, spoils(s) * 3);
       if (chance(s, 0.3)) { sol.regard = clamp(sol.regard - 15, 0, 100); sol.bond = clamp(sol.bond - 10, 0, 100); return `${m}. You are caught: officers' regard −15, bond −10.`; }
@@ -234,6 +235,8 @@ const seasonEnd: EventDef = {
   ],
 };
 
+/** The army lost its camp and its baggage this year, with him in the line (engine/clades.ts). */
+function lostAll(s: GameState): boolean { return s.flags.campLost === s.year; }
 function spoils(s: GameState): number {
   const sol = s.player.soldier;
   if (!sol) return 0;

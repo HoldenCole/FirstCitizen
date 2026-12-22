@@ -44,6 +44,7 @@
 //   body was never found, Gallus let the Goths go with their plunder and prisoners and promised them gold (Zosimus
 //   1.23–24; Lactantius, On the Deaths of the Persecutors 4.3).
 import type { GameState, Person } from './types';
+import { HIST_BY_ID } from '../data/histwars';
 import { EVENTS, type EventDef, type EventOption } from './events';
 import { ARCS } from './arcs';
 import { CAPTORS, captive, takeCaptive } from './captivitas';
@@ -104,10 +105,25 @@ const money = (s: GameState, n: number) => fx.money(s, -Math.min(Math.max(0, Mat
 // —— taking the day over ——
 /** Run each month from soldierMonthly (after histwars and captivitas have queued the day): a lost dated chapter the
  *  soldier stands in becomes its set piece; any other named battle gets the battle head; Teutoburg comes on its date. */
+/** The news of the day goes round when the day is over, not before the man in the line has lived it: its line waits a month. */
+function holdNews(s: GameState, d: CladesDef): void {
+  const title = CLADES_TITLES[d.key] ?? '';
+  let i = s.log.length - 1;
+  while (i >= 0 && !(s.log[i].year === s.year && s.log[i].month === s.month && s.log[i].kind === 'bad' && s.log[i].text.startsWith(`${title}: `))) i--;
+  if (title && i >= 0) s.sflags.cladesNews = s.log.splice(i, 1)[0].text;
+}
+function tellNews(s: GameState): void {
+  if (!s.sflags.cladesNews || s.pending.some((e) => e.eventId.startsWith('clades_'))) return;
+  log(s, s.sflags.cladesNews, 'bad');
+  delete s.sflags.cladesNews;
+}
+/** the title each disaster's day bears in its war (data/histwars.ts), as its news begins */
+const CLADES_TITLES: Record<string, string> = Object.fromEntries(Object.values(CLADES).filter((d) => d.hw).map((d) => [d.key, HIST_BY_ID[d.hw!]?.chapters.find((c) => c.id === d.ch)?.title ?? '']));
 let tagged = false;
 export function cladesMonthly(s: GameState): void {
   if (!tagged) { tagged = true; tagBattles(); } // the commander's chapters register in engine/histwars.ts, which may load after this file
   warEnds(s);
+  tellNews(s);
   const x = sol(s);
   if (!x || !player(s).alive || captive(s)) return;
   for (let i = 0; i < s.pending.length; i++) {
@@ -119,6 +135,8 @@ export function cladesMonthly(s: GameState): void {
       && !(key === 'cannae' && s.flags.cannaeArmy); // the officer at Cannae has the arc's own field scene (engine/arcCannae.ts)
     if (d && ok) {
       s.flags[`clades_${key}`] = 1;
+      s.flags.campLost = s.year; // engine/season.ts: nothing to share out this autumn
+      holdNews(s, d);
       s.pending[i] = { eventId: d.first, ctx: { war: String(p.ctx.war ?? ''), hw: String(p.ctx.hw), ch: String(p.ctx.ch) } };
       s.pending = s.pending.filter((e) => !(e.eventId === 'capt_rout' && e.ctx.hw === p.ctx.hw && e.ctx.ch === p.ctx.ch));
     } else s.pending[i] = { eventId: 'soldier_battle', ctx: p.ctx }; // a named day: the same fight, as a scene

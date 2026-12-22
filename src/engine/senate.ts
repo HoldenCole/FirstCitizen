@@ -309,9 +309,11 @@ export const HISTORY_LAWS: Record<string, [number, number]> = {
   lex_cornelia_magistratibus: [-81, 2],
   lex_tribunicia_limit: [-81, 2],
 };
+/** ... and the land law again, as Caesar carried it in 59 BC (engine/onTheDay.ts). */
+const CAESAR_LAND: [number, number] = [-59, 2];
 /** History is about to carry this law: within 18 months, and not yet in force. */
 export function historyCarriesSoon(s: GameState, id: string): boolean {
-  const h = HISTORY_LAWS[id];
+  const h = id === 'lex_agraria' && s.year > -133 ? CAESAR_LAND : HISTORY_LAWS[id];
   if (!h || lawEnacted(s, id) || s.flags[`repealed_${id}`]) return false;
   const months = (h[0] - s.year - (h[0] > 0 && s.year < 0 ? 1 : 0)) * 12 + h[1] - s.month;
   return months >= 0 && months <= 18;

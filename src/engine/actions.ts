@@ -13,6 +13,7 @@ import { chance, clamp, rand, randInt, pick } from './rng';
 import { clericHouse } from '../data/contemporaries';
 import {
   addOpinion, addRelation, withCause, yearLabel, age, debtorSenators, fmtMoney, lawEnacted, log, player, rankOf, shortName, stat, STAT_NAMES, propertyValue, estateValue, strippedOf, gentes, vary, yearsBetween, wearsPurple, isPrinceps } from './util';
+import { houseManInRome, inRomeNow, stateEnemy } from './presence';
 import { PROPERTY_TYPES } from '../data/world';
 import { patronGrowth } from './faithState';
 import { decisionGrowth } from './decisionState';
@@ -129,6 +130,9 @@ export function armsGround(s: GameState): { flavour: [string, string]; fails?: s
 
 /** the age a bill is judged by: a civil war fought under the emperors is not the Republic come back (as senate.ts lawAvailable has it) */
 const lawEra = (s: GameState) => (imperialNames(s) ? 'principate' : s.era);
+
+/** At home in Rome to a caller: not away, not an outlaw, and not Caesar, who has his own morning (court.ts). */
+const canCallOn = (s: GameState, p: Person): boolean => inRomeNow(s, p) && !stateEnemy(s, p) && p.id !== s.princepsId;
 
 export const notInRome = (s: GameState): string | null => {
   if (player(s).exiled) return 'You are in exile.';
@@ -314,7 +318,7 @@ export const ACTIONS: ActionDef[] = [
     visible: (s) => age(s, player(s)) < 24 && !player(s).senator, blocked: notInRome,
     arg: {
       kind: 'person', label: 'Whose shadow will you be?',
-      options: (s) => Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && p.senator && !p.exiled && !s.families[p.familyId].isPlayer && !wearsPurple(s, p) && p.offices.some((o) => o.office === 'consul' || o.office === 'praetor'))
+      options: (s) => Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && p.senator && !p.exiled && !s.families[p.familyId].isPlayer && !wearsPurple(s, p) && canCallOn(s, p) && p.offices.some((o) => o.office === 'consul' || o.office === 'praetor'))
         .sort((a, b) => b.dignitas - a.dignitas).slice(0, 25)
         .map((p) => ({ value: p.id, label: shortName(p), detail: `Oratory ${stat(p, 'oratory')} · ${p.faction} · opinion ${p.opinion} · ${tiroLearnChance(s, p) ? `${Math.round(tiroLearnChance(s, p) * 100)}% a month to learn oratory from him` : 'he speaks no better than you'}` })),
     },
@@ -373,7 +377,7 @@ export const ACTIONS: ActionDef[] = [
     blocked: notInRome,
     arg: {
       kind: 'family', label: 'Guest of honour from which house?',
-      options: (s) => Object.values(s.families).filter((f) => !f.isPlayer && !clericHouse(f)).sort((a, b) => b.prestige - a.prestige).map((f) => ({ value: f.id, label: `${f.nomen} ${f.cognomen ?? ''}`, detail: `Relation ${f.relation}` })),
+      options: (s) => Object.values(s.families).filter((f) => !f.isPlayer && !clericHouse(f)).sort((a, b) => b.prestige - a.prestige).map((f) => ({ value: f.id, label: `${f.nomen} ${f.cognomen ?? ''}`, detail: `Relation ${f.relation}`, disabled: houseManInRome(s, f.id) ? undefined : 'No man of the house is in Rome this month' })),
     },
     run: (s, fid) => {
       const c = banquetCost(s);
@@ -398,7 +402,7 @@ export const ACTIONS: ActionDef[] = [
     blocked: notInRome,
     arg: {
       kind: 'person', label: 'Whom will you visit?',
-      options: (s) => Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && !p.exiled && !s.families[p.familyId].isPlayer && age(s, p) >= 18 && (p.senator || s.families[p.familyId].headId === p.id))
+      options: (s) => Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && !p.exiled && !s.families[p.familyId].isPlayer && age(s, p) >= 18 && canCallOn(s, p) && (p.senator || s.families[p.familyId].headId === p.id))
         .sort((a, b) => b.dignitas - a.dignitas).slice(0, 40)
         .map((p) => ({ value: p.id, label: shortName(p), detail: `${OFFICES[p.currentOffice ?? '']?.name ?? (p.senator ? 'Senator' : 'Head of house')} · age ${age(s, p)} · opinion ${p.opinion}` })),
     },

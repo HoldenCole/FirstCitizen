@@ -34,15 +34,45 @@ export const HANDED_OVER_YEARS = 10;
 export const handOver = (s: GameState, id: string): void => { s.flags[`handedOver_${id}`] = s.year; };
 const noCommand = (s: GameState, id: string): boolean => { const y = s.flags[`handedOver_${id}`]; return y !== undefined && yearsBetween(y, s.year) < HANDED_OVER_YEARS; };
 
+/** The generals history sent to a war of the game, by province and year, each known by the consulship that sent him: the
+ *  man goes himself in his consul's year and stays while he is listed. Numantia: Appian, Iberica 76-84 (Pompeius,
+ *  Popillius Laenas, Mancinus, Lepidus Porcina, Piso, Aemilianus); Brutus in the west, 71-73. Italy against Hannibal:
+ *  Livy 21.51-56 (Longus), 22.3-7 (Flaminius), 22.8 (Fabius), 22.35-49 (Varro and Paullus). */
+const SENT: { province: string; from: number; to: number; nomen: string; cognomen?: string; consul: number }[] = [
+  { province: 'italia', from: -218, to: -218, nomen: 'Sempronius', cognomen: 'Longus', consul: -218 },
+  { province: 'italia', from: -217, to: -217, nomen: 'Flaminius', consul: -217 },
+  { province: 'italia', from: -217, to: -217, nomen: 'Fabius', cognomen: 'Maximus', consul: -233 },
+  { province: 'italia', from: -216, to: -216, nomen: 'Terentius', cognomen: 'Varro', consul: -216 },
+  { province: 'hispania_citerior', from: -140, to: -140, nomen: 'Pompeius', consul: -141 },
+  { province: 'hispania_citerior', from: -139, to: -138, nomen: 'Popillius', cognomen: 'Laenas', consul: -139 },
+  { province: 'hispania_citerior', from: -137, to: -137, nomen: 'Hostilius', cognomen: 'Mancinus', consul: -137 },
+  { province: 'hispania_citerior', from: -136, to: -136, nomen: 'Aemilius', cognomen: 'Lepidus Porcina', consul: -137 },
+  { province: 'hispania_citerior', from: -135, to: -135, nomen: 'Calpurnius', cognomen: 'Piso', consul: -135 },
+  { province: 'hispania_citerior', from: -134, to: -133, nomen: 'Cornelius', cognomen: 'Scipio Aemilianus', consul: -134 },
+  { province: 'hispania_ulterior', from: -138, to: -136, nomen: 'Junius', cognomen: 'Brutus', consul: -138 },
+];
+function sent(s: GameState, provId: string): Person | undefined {
+  for (const x of SENT) {
+    if (x.province !== provId || s.year < x.from || s.year > x.to) continue;
+    const p = Object.values(s.people).find((q) => q.alive && !q.exiled && q.id !== s.playerId && q.nomen === x.nomen && (x.cognomen === undefined || q.cognomen === x.cognomen) && q.offices.some((o) => o.office === 'consul' && o.year === x.consul) && !noCommand(s, q.id));
+    if (p) return p;
+  }
+  return undefined;
+}
+
 function computeGovernors(s: GameState): Record<string, Person> {
   const active = Object.values(PROVINCES).filter((p) => provinceActive(s, p) && !joinedToItaly(p.id, s.year) && p.id !== s.player.command?.province);
+  const out: Record<string, Person> = {};
+  for (const p of active) { const g = sent(s, p.id); if (g) out[p.id] = g; }
+  const gone = new Set(Object.values(out).map((p) => p.id));
+  // the consul of 140 went to no province that history knows
+  if (s.year === -139) for (const p of Object.values(s.people)) if (p.hist === 'laelius') gone.add(p.id);
   const men = Object.values(s.people)
-    .filter((p) => p.alive && !p.exiled && p.id !== s.playerId && p.id !== s.princepsId && p.currentOffice !== 'censor' && !noCommand(s, p.id) && !sullaTakesNoProvince(s, p) && p.offices.some((o) => (o.office === 'consul' || o.office === 'praetor') && o.year === s.year - 1)) // a sitting censor stays in Rome to take the census
+    .filter((p) => p.alive && !p.exiled && p.id !== s.playerId && p.id !== s.princepsId && !gone.has(p.id) && p.currentOffice !== 'censor' && !noCommand(s, p.id) && !sullaTakesNoProvince(s, p) && p.offices.some((o) => (o.office === 'consul' || o.office === 'praetor') && o.year === s.year - 1)) // a sitting censor stays in Rome to take the census
     .sort((a, b) => Number(b.offices.some((o) => o.office === 'consul' && o.year === s.year - 1)) - Number(a.offices.some((o) => o.office === 'consul' && o.year === s.year - 1)) || (a.id < b.id ? -1 : 1));
   const consular = active.filter((p) => p.consular);
   const rest = active.filter((p) => !p.consular);
-  const order = [...consular, ...rest];
-  const out: Record<string, Person> = {};
+  const order = [...consular, ...rest].filter((p) => !out[p.id]);
   order.forEach((p, i) => { if (men[i]) out[p.id] = men[i]; });
   return out;
 }
@@ -60,6 +90,13 @@ export function governorOf(s: GameState, provId: string): Person | undefined {
 export function inTheField(s: GameState, id: string): boolean {
   return Object.values(npcGovernors(s)).some((p) => p.id === id) || s.world.wars.some((w) => w.commanderId === id)
     || !!s.player.command?.staff?.includes(id) || s.player.staffPost?.governorId === id;
+}
+
+/** You refused the man whose legions rose in your province, and he keeps you under guard until the war is decided
+ *  (engine/eraEvents.ts tl_rising): no cohorts and no general's place for you while it lasts. */
+export function heldByRising(s: GameState): boolean {
+  const by = s.sflags.risingHeld;
+  return !!by && !!s.people[by]?.alive && s.princepsId !== by && s.player.staffPost?.governorId === by;
 }
 
 const PROSPERITY_WORDS = ['ruined', 'impoverished', 'struggling', 'steady', 'prosperous', 'flourishing'];

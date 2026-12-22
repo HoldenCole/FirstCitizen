@@ -43,7 +43,7 @@ import { reigningPrinceps } from './court';
 import { isAmicus } from './amicusCaesaris';
 import { factionName } from './factionNames';
 import { household } from './householdState';
-import { caesarAwayAt } from '../data/itinera';
+import { LATE_COURT, caesarInRome } from './presence';
 
 type Ctx = Record<string, string | number>;
 type Kind = 'crystal' | 'gold' | 'fare';
@@ -64,7 +64,7 @@ export const RICH = 100_000;
 /** Caesar's opinion of you that brings him to your table (his friendship does it too); Vitellius came to anyone who could pay. */
 export const REGARD = 20;
 /** From Diocletian the emperors kept court away from Rome. */
-export const LATE_COURT = 285;
+export { LATE_COURT, caesarInRome };
 
 // ————— the crystal cup —————
 /** Your crystal: a share of the money you have in hand. */
@@ -147,22 +147,6 @@ export function tasteOf(pr?: Person): Taste {
   if (pr.traits.includes('epicurean') || pr.traits.includes('drunkard')) return 'glutton';
   if (pr.traits.includes('stoic')) return 'thrift';
   return 'measure';
-}
-
-/** Caesar must be in Rome to dine there: not on a dated journey or in a year the sources put him in his camps or at his
- *  court abroad (data/itinera.ts caesarAwayAt, R470), nor in the years below. */
-export function caesarInRome(s: GameState, pr: Person): boolean {
-  const h = histOf(pr), y = s.year;
-  if (y >= LATE_COURT) return h === 'maxentius';
-  if (caesarAwayAt(y, s.month, h)) return false;
-  if (h === 'tiberius_c') return y < 26;
-  if (h === 'trajan_f') return y < 114;
-  if (h === 'marcus') return !((y >= 170 && y <= 175) || y >= 179);
-  if (h === 'severus') return !((y >= 198 && y <= 201) || y >= 208);
-  if (h === 'maximinus') return false;
-  if (h === 'vespasian') return !(y === 69 || (y === 70 && s.month < 6));
-  if (pr.cognomen === 'Galba') return !(y === 68 && s.month < 9);
-  return true;
 }
 
 /** A consular or praetorian senator in Rome, rich, whom the reigning Caesar regards well, and not yet his host this reign. */

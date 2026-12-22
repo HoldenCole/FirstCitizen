@@ -3,6 +3,7 @@
 // and at the end, perhaps, the letter that renounces your friendship (renuntiatio amicitiae). Men answered that letter
 // by pleading, by vanishing to their villas, or by opening their veins before the verdict so that the estate passed
 // whole to their sons. A dead man's goods could not be confiscated.
+import { caesarInRome } from './presence';
 import type { GameState, Person } from './types';
 import { enemyOf } from './rivalState';
 import { EVENTS, type EventDef } from './events';
@@ -90,7 +91,7 @@ export function amicusMonthly(s: GameState): void {
     const d = delatorOf(s);
     if (d) { mark(s, 'acDelatorAt'); s.pending.push({ eventId: 'ac_delator', ctx: { pid: pr.id, did: d.id } }); return; }
   }
-  if (!s.player.inRome || s.pending.length) return;
+  if (!s.player.inRome || s.pending.length || !caesarInRome(s, pr)) return;
   if (since(s, 'acSalutAt') >= 12 && chance(s, 0.06)) { mark(s, 'acSalutAt'); const v = ((s.flags.acSalutV ?? -1) + 1) % SALUT_OPENINGS; s.flags.acSalutV = v; s.pending.push({ eventId: 'ac_salutatio', ctx: { pid: pr.id, v } }); return; }
   if (since(s, 'acTestAt') >= 18 && chance(s, 0.04)) { mark(s, 'acTestAt'); s.pending.push({ eventId: 'ac_test', ctx: { pid: pr.id, kind: pick(s, ['poem', 'condemned', 'omen']) } }); }
 }

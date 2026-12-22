@@ -26,7 +26,7 @@ import { addOpinion, addRelation, age, hasHeld, log, player, sgn, shortName, sta
 import { factionName, imperialNames } from './factionNames';
 import { isWard } from './childState';
 import { togaNew } from './station';
-import { npcGovernors } from './provstate';
+import { awayFromRome, inRomeNow, stateEnemy } from './presence';
 import { candidateScore, eligibility, senateChooses, winChance } from './elections';
 import { ELECTION_MONTH, OFFICES } from '../data/offices';
 
@@ -45,6 +45,8 @@ export const TAKE = { opinion: 10, standing: 3, influence: 1 };
 /** Months before the offer comes again, after you said no, or after you lost a patron. */
 export const ASK_AGAIN = 12;
 export const AFTER_LOSS = 3;
+/** Months a patron may be out of Rome before his pupil is free of him. */
+export const GONE_MONTHS = 12;
 /** The escort to the Forum adds this to your canvass. */
 export const DEDUCTIO_EFFORT = 3;
 export const DEDUCTIO_MIN_OPINION = 40;
@@ -104,9 +106,8 @@ function fresh(s: GameState, key: string, n: number, keep: number, ok: (i: numbe
 /** Living consulars and praetorians in Rome (not out governing a province), who do not dislike you: the action's picker. */
 export function candidates(s: GameState): Person[] {
   const pc = player(s);
-  const gov = new Set(Object.values(npcGovernors(s)).map((p) => p.id));
   const ok = Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && p.senator && !p.exiled && p.id !== s.playerId && !s.families[p.familyId]?.isPlayer
-    && p.offices.some((o) => o.office === 'consul' || o.office === 'praetor') && p.id !== s.princepsId && p.id !== s.sflags.pretender && !gov.has(p.id)
+    && p.offices.some((o) => o.office === 'consul' || o.office === 'praetor') && p.id !== s.princepsId && p.id !== s.sflags.pretender && inRomeNow(s, p) && !stateEnemy(s, p)
     && age(s, p) < 78 && p.opinion > -10 && (s.families[p.familyId]?.relation ?? 0) > -20 && p.familyId !== s.sflags.nemesis);
   const score = (p: Person) => (p.faction === pc.faction ? 30 : 0) + (s.families[p.familyId]?.relation ?? 0) * 0.5 + p.opinion * 0.5
     + (hasHeld(p, 'consul') ? 10 : 0) + (s.families[p.familyId]?.alliance ? 15 : 0) + p.dignitas / 50 + (p.id === s.sflags.prodigyPatron ? 40 : 0);
@@ -138,14 +139,14 @@ const describe = (s: GameState, p: Person) => `${shortName(p)} (${factionName(s,
 
 /** A son of his, 15 to 27, alive and in Rome. */
 export function sonOf(s: GameState, p: Person): Person | undefined {
-  return p.childrenIds.map((id) => s.people[id]).find((k) => !!k && k.alive && k.gender === 'm' && !k.exiled && k.id !== s.playerId && age(s, k) >= 15 && age(s, k) <= 27);
+  return p.childrenIds.map((id) => s.people[id]).find((k) => !!k && k.alive && k.gender === 'm' && !k.exiled && k.id !== s.playerId && inRomeNow(s, k) && age(s, k) >= 15 && age(s, k) <= 27);
 }
 const RUNGS = ['military_tribune', 'quaestor', 'aedile', 'praetor'];
 /** A man of his house who can stand this year, before the election: his candidate. */
 export function hisCandidate(s: GameState, p: Person): { q: Person; office: string } | undefined {
   if (s.month >= ELECTION_MONTH) return undefined;
   for (const q of Object.values(s.people)) {
-    if (q.familyId !== p.familyId || q.id === p.id || !q.alive || q.gender !== 'm' || q.exiled || q.id === s.playerId) continue;
+    if (q.familyId !== p.familyId || q.id === p.id || !q.alive || q.gender !== 'm' || q.exiled || q.id === s.playerId || !inRomeNow(s, q)) continue;
     const office = RUNGS.find((o) => eligibility(s, q, o).ok && (o === 'military_tribune' || !hasHeld(q, o)));
     if (office) return { q, office };
   }
@@ -168,6 +169,7 @@ function clearPatron(s: GameState, lostName?: string): void {
   if (lostName) s.sflags.tiroLost = lostName;
   delete s.sflags.tiroPatron;
   delete s.flags.tiroDone;
+  delete s.flags.tiroGoneAt;
   s.flags.tiroNext = s.stats.monthsPlayed + AFTER_LOSS;
 }
 
@@ -185,14 +187,16 @@ export function tiroPatronusMonthly(s: GameState): void {
   // a new head of the house does not inherit his father's patron, or his father's apprenticeship
   if (s.sflags.tiroOf && s.sflags.tiroOf !== s.playerId) {
     for (const k of ['tiroPatron', 'tiroOf', 'tiroLost']) delete s.sflags[k];
-    for (const k of ['tiroDone', 'tiroCommended', 'tiroNext', 'tiroTaskAt', 'tiroSeason', 'tiroTasks']) delete s.flags[k];
+    for (const k of ['tiroDone', 'tiroCommended', 'tiroNext', 'tiroTaskAt', 'tiroSeason', 'tiroTasks', 'tiroGoneAt']) delete s.flags[k];
   }
   const p = patron(s);
   if (s.sflags.tiroPatron) {
     if (!p || !p.alive) {
       const name = p ? shortName(p) : 'your patron';
       // a death long past (you were abroad) is news, not a funeral
-      if (p && s.year - (p.deathYear ?? s.year) <= 1) s.pending.push({ eventId: 'tiro_funeral', ctx: { pid: p.id, o: fresh(s, 'tiroFunOpen', 3, 1), son: sonOf(s, p) ? 1 : 0 } });
+      // and a man killed in arms against the state has no funeral
+      if (p && stateEnemy(s, p)) log(s, `${name}, who took you to the Forum when you were young, died an enemy of the state. There is no funeral to walk in, and his house keeps its shutters closed.`, 'bad');
+      else if (p && s.year - (p.deathYear ?? s.year) <= 1) s.pending.push({ eventId: 'tiro_funeral', ctx: { pid: p.id, o: fresh(s, 'tiroFunOpen', 3, 1), son: sonOf(s, p) ? 1 : 0 } });
       else log(s, `You learn that ${name}, who took you to the Forum when you were young, is dead.`, 'info');
       clearPatron(s, name);
       return;
@@ -203,7 +207,23 @@ export function tiroPatronusMonthly(s: GameState): void {
       return;
     }
     if (p.id === s.princepsId) { log(s, `${shortName(p)} is Caesar now: the Palatine has no use for a young man's errands.`, 'info'); clearPatron(s); return; }
+    if (stateEnemy(s, p)) {
+      log(s, `${shortName(p)}, whose pupil you were, is in arms against the state. His door is shut, and you do not remind anyone how often you stood at it.`, 'bad');
+      clearPatron(s, shortName(p));
+      return;
+    }
     if (s.year >= TIRO_END) return;
+    // he is out of Rome: no errands, no commendation, until he is home; after a year a young man looks for another
+    const gone = awayFromRome(s, p);
+    if (gone) {
+      s.flags.tiroGoneAt ??= s.stats.monthsPlayed;
+      if (s.stats.monthsPlayed - s.flags.tiroGoneAt >= GONE_MONTHS) {
+        log(s, `${shortName(p)}, whose pupil you are, has been a year away, ${gone}. You thank him by letter, and are free to follow another man.`, 'info');
+        clearPatron(s, shortName(p));
+      }
+      return;
+    }
+    delete s.flags.tiroGoneAt;
     if (!s.flags.tiroCommended && firstCandidacy(s)) {
       s.flags.tiroCommended = 1;
       s.pending.push({ eventId: 'tiro_commend', ctx: { pid: p.id } });

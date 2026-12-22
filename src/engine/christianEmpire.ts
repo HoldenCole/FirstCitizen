@@ -251,7 +251,7 @@ function tetrarchyBeats(s: GameState): void {
     if (mx && s.princepsId !== s.playerId) {
       mx.hist = 'maxentius';
       crown(mx.id);
-      log(s, `Rome will not be taxed like a province. The Praetorian Guard and the people hail ${shortName(mx)}, son of the old emperor Maximian, as their emperor. The city, the Senate and Italy are his.`, 'politics');
+      if (s.year === 306) log(s, `Rome will not be taxed like a province. The Praetorian Guard and the people hail ${shortName(mx)}, son of the old emperor Maximian, as their emperor. The city, the Senate and Italy are his.`, 'politics');
     }
   }
   // 312: Constantine crosses the Alps against Maxentius, to be met at the Milvian Bridge in October
@@ -282,6 +282,8 @@ function historyBeats(s: GameState): void {
 // ————————————————— Events —————————————————
 
 /** the choice every man must make before the commission */
+/** with the army: on a staff, in the ranks, or in command */
+const serving = (s: GameState): boolean => !!(s.player.staffPost || s.player.soldier || s.player.command);
 function sacrificeEvent(id: string, title: string, intro: string | ((s: GameState) => string), prison: number, bribe: number): EventDef {
   return {
     id, image: '🔥', title: () => title,
@@ -341,7 +343,7 @@ const CE_EVENTS: Record<string, EventDef> = {
     ],
   },
   decian_libellus: sacrificeEvent('decian_libellus', 'The Certificate of Sacrifice',
-    'The commissioners have set up an altar in the forum. One by one, the citizens come forward, pour a little wine and burn a pinch of incense before the image of the gods, and taste the sacrificial meat. A clerk writes out a certificate: "I have always sacrificed to the gods, and now in your presence I have poured a libation and tasted the offerings." Two witnesses sign it. Your turn has come.', 0.12, 3000),
+    (s) => `${s.player.inRome ? 'The commissioners have set up an altar in the forum.' : serving(s) ? 'The edict has reached the camp, and the commissioners have set up an altar before the headquarters.' : 'The edict has reached the town where you are staying, and the commissioners have set up an altar in its market place.'} One by one, the ${!s.player.inRome && serving(s) ? 'men' : 'citizens'} come forward, pour a little wine and burn a pinch of incense before the image of the gods, and taste the sacrificial meat. A clerk writes out a certificate: "I have always sacrificed to the gods, and now in your presence I have poured a libation and tasted the offerings." Two witnesses sign it. Your turn has come.`, 0.12, 3000),
   great_sacrifice: {
     ...sacrificeEvent('great_sacrifice', 'The Fourth Edict', (s) => {
       const now = s.year * 12 + s.month;

@@ -14,6 +14,7 @@ import * as fx from './effects';
 import { addOpinion, age, highestOffice, log, player, shortName, wearsPurple } from './util';
 import { officeship, OFFICES } from '../data/offices';
 import { dynastsNow } from './dynastState';
+import { inRomeNow } from './presence';
 import { addBond, bonded } from './bonds';
 import { wellBorn } from './station';
 
@@ -73,7 +74,7 @@ export const GRUDGE_COLD = 5;
 /** The great man who could keep a famous actress now: the dynast of the hour, else the first of the famous men, else
  *  the first senator in Rome (never you, your house or the emperor). Pure: no dice. */
 export function greatMan(s: GameState): Person | undefined {
-  const ok = (p: Person) => p.alive && !p.exiled && p.gender === 'm' && p.id !== s.playerId && !wearsPurple(s, p) && p.familyId !== s.playerFamilyId && age(s, p) >= 30;
+  const ok = (p: Person) => p.alive && !p.exiled && p.gender === 'm' && p.id !== s.playerId && !wearsPurple(s, p) && p.familyId !== s.playerFamilyId && age(s, p) >= 30 && inRomeNow(s, p);
   const byDig = (a: Person, b: Person) => b.dignitas - a.dignitas;
   const men = Object.values(s.people).filter(ok);
   return dynastsNow(s).filter(ok)[0] ?? men.filter((p) => p.hist).sort(byDig)[0] ?? men.filter((p) => p.senator).sort(byDig)[0];

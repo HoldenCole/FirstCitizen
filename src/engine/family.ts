@@ -254,6 +254,10 @@ export function educationTick(s: GameState): void {
   }
 }
 
+/** Real men the game knows only as names on its houses' lists, and the year they died: Hortensius the orator in 50 BC
+ *  (Cicero, Brutus 1-6). */
+const LIVED_TO: Record<string, number> = { 'Quintus|Hortensius|Hortalus': -50 };
+
 export function mortality(s: GameState, p: Person): number {
   const a = age(s, p);
   let base = a < 5 ? 0.06 : a < 16 ? 0.008 : a < 40 ? 0.008 : a < 55 ? 0.018 : a < 65 ? 0.04 : a < 75 ? 0.09 : 0.18;
@@ -263,6 +267,8 @@ export function mortality(s: GameState, p: Person): number {
   if (s.flags.fourEmperors === 1 && p.id === s.princepsId) return 0;
   // a man whose death an arc under way will tell on its date does not die in bed before it
   if (arcScripted(s, p.hist)) return 0;
+  // nor does a real man of the day who bears his full name and has no entry of his own (LIVED_TO)
+  if (s.year < (LIVED_TO[`${p.praenomen}|${p.nomen}|${p.cognomen ?? ''}`] ?? -Infinity)) return 0;
   const fame = fameMortality(s, p);
   if (fame === 0) return 0; // a famous man with history still ahead of him lives to see it (violence can still take him)
   base *= fame;

@@ -39,7 +39,7 @@ export function flavianBeats(s: GameState): void {
     const atWar = s.era === 'civil_war';
     const nero = Object.values(s.people).find((p) => p.alive && (p.praenomen === 'Nero' || p.cognomen === 'Nero') && p.offices.some((o) => o.office === 'princeps'));
     const galba = byName(s, 'Sulpicius', 'Galba');
-    log(s, `The Senate declares Nero a public enemy. He flees the city and dies by his own hand. ${galba ? `${shortName(galba)}, seventy-one, is hailed emperor and ${atWar ? 'is on the road to Rome' : 'marches on Rome'} from Spain.` : 'The legions will choose his successor.'} The line of Augustus is ended.`, 'politics');
+    log(s, `The Senate declares Nero a public enemy. He flees the city and dies by his own hand. ${galba ? `${shortName(galba)}, sixty-nine, hears of it in Spain, takes the name of Caesar and sets out for Rome.` : 'The legions will choose his successor.'} The line of Augustus is ended.`, 'politics');
     if (atWar) endCivilWar(s, true);
     if (nero?.alive) killPerson(s, nero, ', by his own hand in a freedman\'s villa outside the city, crying "What an artist dies in me!"');
     if (galba) crown(s, galba);

@@ -11,12 +11,16 @@ import { joinStaff } from './provinces';
 import { tribuneChoiceCtx } from './season';
 import * as fx from './effects';
 import { crossingHint } from './praedones';
+import { heldByRising } from './provstate';
 import { monthsSinceToga } from './station';
 
 const provName = (id: string) => PROVINCES[id]?.name ?? id;
 const onPost = (s: GameState) => !!s.player.staffPost && player(s).alive;
 const atWar = (s: GameState) => !!s.player.staffPost && s.world.wars.some((w) => w.province === s.player.staffPost!.province);
 const gov = (s: GameState) => (s.player.staffPost ? s.people[s.player.staffPost.governorId] : undefined);
+/** He is in the province to fall ill in it: Vespasian left Judaea for Syria and Egypt when his men hailed him in July 69
+ *  (Tacitus, Histories 2.79-82, 3.48); a man kept under guard is handed no province. */
+const govThere = (s: GameState): boolean => !heldByRising(s) && !(gov(s)?.hist === 'vespasian' && (s.year > 69 || (s.year === 69 && s.month >= 6)));
 const govName = (s: GameState) => { const g = gov(s); return g && g.id !== s.playerId ? shortName(g) : 'the governor'; };
 const here = (s: GameState) => provName(s.player.staffPost?.province ?? '');
 /** Where the ambush on a staff officer's road comes (post_ambush): every one ends with men in the way and the road home behind. */
@@ -102,8 +106,8 @@ const EV: Record<string, EventDef> = {
   },
   post_governor_ill: {
     id: 'post_governor_ill', image: '🤒', title: () => 'The Governor Is Ill',
-    weight: (s) => (onPost(s) && gov(s)?.alive && gov(s)!.id !== s.playerId && s.player.staffPost!.role !== 'quaestor' ? 1.5 : 0), cooldown: 24,
-    valid: (s) => onPost(s) && !!gov(s)?.alive,
+    weight: (s) => (onPost(s) && gov(s)?.alive && govThere(s) && gov(s)!.id !== s.playerId && s.player.staffPost!.role !== 'quaestor' ? 1.5 : 0), cooldown: 24,
+    valid: (s) => onPost(s) && !!gov(s)?.alive && govThere(s),
     text: (s) => `${govName(s)} is down with a marsh fever and cannot sit a horse. For a month the province is yours to keep. ${atWar(s) ? 'The enemy will hear of it within days.' : 'The bandits in the hills will hear of it within days.'}`,
     options: [
       { label: 'Take the field and strike first.', hint: (s) => `Martial check: ${Math.round(fx.checkChance(s, 'martial', 12) * 100)}%. Success: dignitas +8, martial +1; failure: dignitas −4 and a wound (health −12)`, effect: (s) => {

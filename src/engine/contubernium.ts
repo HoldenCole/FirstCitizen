@@ -275,6 +275,14 @@ function howDied(s: GameState, c: Ctx, p: Person | undefined): string {
   ], seed);
 }
 
+/** What a brother remembers, by the dead's sex and age: nobody speaks of the wedding of a girl of nine. */
+function kept(s: GameState, c: Ctx): string {
+  const p = kinPerson(s, c);
+  const a = Number(c.age ?? (p ? age(s, p) : 30));
+  if (c.rel === 'brother') return a < 17 ? 'the boy who stole figs, and swore on his amulet that he had not' : 'the boy who stole figs, the young man on his first campaign';
+  return a < 15 ? 'the girl who stole figs and blamed the dog, and would not go to sleep without her doll' : p?.spouseId || p?.childrenIds.length ? 'the girl who stole figs, the bride who laughed at the wrong moment' : 'the girl who stole figs, and grew up to manage the whole house';
+}
+
 /** Dead in exile: nobody of the house was at the bedside, and the body does not lie in the atrium. */
 const inExile = (p: Person | undefined): boolean => !!p?.exiled;
 function present(s: GameState): boolean { return s.player.inRome && !s.player.soldier && !s.player.command; }
@@ -364,10 +372,11 @@ const KIN_EV: EventDef = {
       blocked: (s, c) => (groupOf(String(c.rel)) !== 'sibling' ? 'Not for this death.' : s.player.money < KIN.debts ? `You need ${KIN.debts.toLocaleString()} denarii.` : null),
       effect: (s, c) => fx.join(`The moneylenders who came to the funeral to count the mourners go away paid. No one will say ${herOf(String(c.rel))} name with a sneer`, fx.money(s, -KIN.debts), fx.dignitas(s, KIN.debtsDig)) },
     { label: 'Speak the eulogy yourself, at the tomb.',
+      labelFn: (s) => (present(s) ? 'Speak the eulogy yourself, at the tomb.' : 'Write the eulogy, and have it read at the tomb.'),
       hint: () => `Dignitas +${KIN.eulogyDig}, stress ${KIN.eulogyStress}`,
       hidden: (_s, c) => groupOf(String(c.rel)) !== 'sibling',
       blocked: (_s, c) => (groupOf(String(c.rel)) !== 'sibling' ? 'Not for this death.' : null),
-      effect: (s, c) => fx.join(`You tell them the things only a brother knows: the boy who stole figs, the young man at ${herOf(String(c.rel))} first ${c.rel === 'brother' ? 'campaign' : 'wedding'}. Half of them weep`, fx.dignitas(s, KIN.eulogyDig), fx.stress(s, KIN.eulogyStress)) },
+      effect: (s, c) => fx.join(`${present(s) ? 'You tell them' : 'You write down'} the things only ${player(s).gender === 'f' ? 'a sister' : 'a brother'} knows: ${kept(s, c)}. ${present(s) ? 'Half of them weep' : 'Your steward reads it to the family, and writes that half of them wept'}`, fx.dignitas(s, KIN.eulogyDig), fx.stress(s, KIN.eulogyStress)) },
     // —— a father or mother ——
     { label: 'Free the old slaves, as the will asks.',
       hint: () => `−${KIN.freedCost} denarii (the tax of a twentieth); clients +${KIN.freedClients}`,

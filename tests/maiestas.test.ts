@@ -107,6 +107,7 @@ it('the walkout is recorded; when Caesar turns, an informer charges you with it,
 
 it('under a mild Caesar (Trajan) the sentence is commuted to exile, and he dislikes a vote for death', () => {
   const s = game('trajan', 8);
+  s.year = 100; // he was with the legions until the autumn of 99, and he presides here
   const pr = reigningPrinceps(s)!;
   expect(temperOf(pr)).toBe('mild');
   const c = drive(s, 'maiestas_sententia');

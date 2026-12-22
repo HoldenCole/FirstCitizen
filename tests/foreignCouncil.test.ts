@@ -8,6 +8,7 @@ import type { GameState } from '../src/engine/types';
 
 function senatorUnderTrajan(seed: number): GameState {
   const s = createNewGame({ praenomen: 'Marcus', nomen: 'Tullius', background: 'nobilis', seed, scenario: 'trajan' });
+  s.year = 100; // Trajan came home from the frontier in the autumn of 99
   const pc = s.people[s.playerId];
   pc.birthYear = s.year - 45; pc.senator = true;
   pc.offices.push({ office: 'praetor', year: s.year - 5 } as never);

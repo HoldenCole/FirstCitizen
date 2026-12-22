@@ -18,6 +18,7 @@ it('a vacant chief priesthood is a race; staking everything raises the odds; the
   let won: ReturnType<typeof senator> | undefined;
   for (let k = 0; k < 30 && !won; k++) {
     const s = senator();
+    s.year = -82; // the year Scaevola was killed: in the years about it a man outside the game holds the priesthood
     s.rng = (s.rng + k * 7919) >>> 0;
     s.magistrates.pontifex_maximus = [];
     pontifexMonthly(s);

@@ -111,6 +111,7 @@ const LESSONS: Record<number, string[]> = {
   3: ['A month of hard study.', 'You fill a notebook with what your teacher says.', 'The work is long, and you are getting better at it.', 'Your teacher sets you a problem and lets you find the answer yourself.', 'You copy out a master\'s notes, and begin to see how he thinks.', 'A month of reading: some of it sticks.'],
 };
 
+const GROWN_LETTERS = ['The schoolmaster makes you copy fair letters until your hand no longer looks like a carter\'s.', 'You reckon interest on the abacus, by the month and by the year, until the answers come right.', 'You read the Twelve Tables aloud, and learn what the old words mean.', 'You go through your own steward\'s accounts with the schoolmaster, and find where he rounds.'];
 export function attend(s: GameState): string {
   const why = attendBlocked(s);
   if (why) return why;
@@ -119,7 +120,8 @@ export function attend(s: GameState): string {
   fx.money(s, -c.fee);
   sc.months += 1;
   s.flags.lessonAt = s.stats.monthsPlayed;
-  const lines = LESSONS[c.tier];
+  // a grown man at his letters is mending what he was taught, not learning his alphabet
+  const lines = c.tier === 0 && age(s, player(s)) >= 14 ? GROWN_LETTERS : LESSONS[c.tier];
   const lesson = lines[(((sc.months + s.year) % lines.length) + lines.length) % lines.length]; // BC years are negative
   let abroad = '';
   if (c.abroad) abroad = ` Far from the Forum, Rome forgets you a little: ${fx.popularity(s, -1)}.`;

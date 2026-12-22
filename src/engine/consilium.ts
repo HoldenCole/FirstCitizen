@@ -2,6 +2,7 @@
 // trusted, and asked their opinions before he gave his own. Juvenal's fourth satire has Domitian call them to his
 // Alban villa at dawn, in terror, to advise what is to be done with a turbot too large for any dish; Pliny's letters
 // show Trajan's council hearing real cases, and Pliny himself giving honest counsel and being thanked (Ep. 6.31).
+import { caesarInRome } from './presence';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
@@ -17,7 +18,8 @@ export function consiliumMonthly(s: GameState): void {
   const pc = player(s);
   if (s.era !== 'principate' || !pc.senator || pc.exiled || !s.player.inRome || s.princepsId === s.playerId || !pc.offices.some((o) => o.office === 'consul') || s.gameOver || s.pending.length) return;
   if (s.flags.consiliumYear && s.year - s.flags.consiliumYear < 10) return;
-  if (!reigningPrinceps(s) || !chance(s, 0.006)) return;
+  const pr = reigningPrinceps(s);
+  if (!pr || !caesarInRome(s, pr) || !chance(s, 0.006)) return;
   s.flags.consiliumYear = s.year;
   s.pending.push({ eventId: 'consilium', ctx: {} });
 }

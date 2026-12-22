@@ -16,6 +16,7 @@ import * as fx from './effects';
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 export const RITE_SAVES = 0.55;
 export const LEAVE_SPREADS = 0.5;
+const present = (s: GameState): boolean => s.player.inRome && !s.player.soldier && !s.player.command;
 /** Years after the rust before it can come again, and the odds each April after that. */
 export const RUST_GAP = 6;
 export const RUST_CHANCE = 0.35;
@@ -103,9 +104,9 @@ const EV: Record<string, EventDef> = {
     id: 'robigalia', image: '🌾', title: () => 'Rust in the wheat',
     text: (s, c) => `${riteOpening(s, REPORTS, c)}\n\n${sequel(s)}`,
     options: [
-      { label: 'Go out to the grove of Robigus, and make your own offering.', hint: (s) => `Pietas +1; ${pct(RITE_SAVES)} the weather turns dry and the crop is saved; otherwise money −${rustLoss(s).toLocaleString()}`,
+      { label: 'Go out to the grove of Robigus, and make your own offering.', labelFn: (s) => (present(s) ? 'Go out to the grove of Robigus, and make your own offering.' : 'Make your own offering to Robigus where you are, and write home to have one made at the grove.'), hint: (s) => `Pietas +1; ${pct(RITE_SAVES)} the weather turns dry and the crop is saved; otherwise money −${rustLoss(s).toLocaleString()}`,
         hidden: (s) => isChristian(s), blocked: (s) => (isChristian(s) ? 'A Christian will not sacrifice to Robigus' : null),
-        effect: (s) => fx.join('You pour wine and incense into the flame at the grove, and say the old prayer: "Rough Robigus, spare the young wheat."', pietas(s, 1), rust(s, 1 - RITE_SAVES, 'A dry wind comes down from the hills. The rust stops where it is.')) },
+        effect: (s) => fx.join(present(s) ? 'You pour wine and incense into the flame at the grove, and say the old prayer: "Rough Robigus, spare the young wheat."' : 'You pour wine and incense on a camp brazier, a long way from the grove, and say the old prayer: "Rough Robigus, spare the young wheat."', pietas(s, 1), rust(s, 1 - RITE_SAVES, 'A dry wind comes down from the hills. The rust stops where it is.')) },
       { label: 'Have the priest bless the fields.', hint: (s) => `${pct(RITE_SAVES)} the weather turns dry and the crop is saved; otherwise money −${rustLoss(s).toLocaleString()}`,
         hidden: (s) => !isChristian(s), blocked: (s) => (!isChristian(s) ? 'There is no priest of Christ to ask' : null),
         effect: (s) => fx.join('The priest walks the field boundaries with a cross and holy water, and your tenants follow him singing.', rust(s, 1 - RITE_SAVES, 'A dry wind comes down from the hills. The rust stops where it is.')) },

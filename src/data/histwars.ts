@@ -175,7 +175,7 @@ export const HIST_WARS: HistWarDef[] = [
       {
         id: 'treaty', title: 'Trapped in the Fog', at: 3, year: -137, history: 'lost', odds: 0.35, swing: [8, -20],
         news: ['{gov} slips the army out of a Numantine trap before the snows.', 'Trapped and starving, the army of {gov} buys its life with a treaty of equals. The Senate repudiates it in shame.'],
-        npcNews: ['The consul C. Hostilius Mancinus slips his army out of a Numantine trap before the snows.', 'Trapped and starving, the army of the consul C. Hostilius Mancinus buys its life with a treaty of equals, sworn on the word of his quaestor, the young Tiberius Gracchus. The Senate repudiates it in shame and hands Mancinus over to the Numantines, naked and in chains. They refuse him.'],
+        npcNews: ['The consul C. Hostilius Mancinus slips his army out of a Numantine trap before the snows.', 'Trapped and starving, the army of the consul C. Hostilius Mancinus buys its life with a treaty of equals, sworn on the word of his quaestor, the young Tiberius Gracchus. In the Senate they are already saying that Rome is not bound by it.'],
         scene: 'Fog fills the valley. The enemy is on every ridge, and the rumour in the tents is that the general is talking terms.',
         world: [{}, { stability: -3, militaryStrength: -4 }],
         orders: 'Your army is caught in broken country, short of food, with the Numantines on every ridge. Their envoys offer to let you march out under a treaty of equals. The Senate will hate it.',
@@ -896,7 +896,7 @@ HIST_WARS.push(
         id: 'towns', title: 'The Rebel Towns', at: 0, year: 67, history: 'won', odds: 0.6, swing: [12, -10], wall: true,
         news: ['{gov} takes the rebel towns of Galilee one by one; only Jerusalem and the desert fortresses are left.', 'The rebel towns of Galilee hold out behind their walls, and {gov} loses a summer before them.'],
         npcGeneral: 'Vespasian',
-        npcNews: ['Vespasian takes the rebel towns one by one: Jotapata after a siege of forty-seven days, where the rebel general Josephus is taken alive and tells him he will be emperor, then Gamala on its ridge, then Jericho. Only Jerusalem and the desert fortresses are left.', 'The rebel towns hold out. At Gamala the legions break in through a breach and are driven out again over their own dead, and Vespasian loses a summer before the walls.'],
+        npcNews: ['Vespasian takes the rebel towns one by one: Jotapata after a siege of forty-seven days, where the rebel general Josephus is taken alive and tells him he will be emperor, then Gamala on its ridge. Jerusalem, the valley of the Jordan and the desert fortresses are left.', 'The rebel towns hold out. At Gamala the legions break in through a breach and are driven out again over their own dead, and Vespasian loses a summer before the walls.'],
         scene: 'A town on a hill, its walls black with the boiling oil poured on the ramp, and slingers on the towers who never miss.',
         world: [{}, { stability: -2 }],
         orders: 'The rebels of Galilee have shut themselves up in their walled hill towns. Your engineers say each will take a summer.',
@@ -934,13 +934,13 @@ HIST_WARS.push(
     ],
   },
   {
-    id: 'batavi', name: 'Julius Civilis and the Batavians', when: (s) => s.era === 'principate', title: 'The Batavian Revolt', province: 'gallia_transalpina', from: 69, to: 69, chance: 1, strength: 64, severity: 3,
+    id: 'batavi', name: 'Julius Civilis and the Batavians', when: (s) => s.era === 'principate', title: 'The Batavian Revolt', province: 'gallia_transalpina', from: 69, to: 69, breaks: 7, chance: 1, strength: 64, severity: 3,
     intro: 'While Romans fight Romans for the purple, Julius Civilis, a one-eyed Batavian prince who has served Rome for twenty-five years, has called his people to arms on the Rhine. He says he is fighting for Vespasian. Nobody believes him. The legions at Vetera are besieged, and the Gauls talk of an empire of their own.',
     // History's day (Round 481): Vetera, lost (Tacitus, Histories 4.59–60); Cerialis on the Rhine, won (Histories
     // 5.14–26).
     chapters: [
       {
-        id: 'vetera', title: 'The Siege of Vetera', at: 0, year: 69, history: 'lost', odds: 0.35, swing: [8, -20],
+        id: 'vetera', title: 'The Siege of Vetera', at: 0, year: 70, month: 2, history: 'lost', odds: 0.35, swing: [8, -20],
         npcNews: ['Under Munius Lupus, the starving garrison of Vetera lasts the winter on its horses, its mules and then the grass between the stones, and surrenders in March. The long defence has bought Rome time to gather a relief army.', 'Vetera falls. Its starving garrison surrenders and is massacred on the march. Two legions swear allegiance to an "Empire of the Gauls".'],
         news: ['{gov} holds Vetera through the winter.', 'Vetera falls. Its starving garrison surrenders and is massacred on the march. Two legions swear allegiance to an "Empire of the Gauls".'],
         scene: 'A legionary fortress under siege, eating its horses, watching siege towers built by men Rome trained.',
@@ -1118,7 +1118,7 @@ HIST_WARS.push(
     chapters: [
       {
         id: 'beroe', title: 'Surprise at Beroe', at: 0, year: 250, month: 6, history: 'lost', odds: 0.4, swing: [10, -18],
-        news: ['{gov} beats off a Gothic night attack at Beroe and keeps the army together.', 'Cniva falls on the Roman camp at Beroe at night. The army scatters into the mountains, and Philippopolis, left without help, is sacked.'],
+        news: ['{gov} beats off a Gothic night attack at Beroe and keeps the army together.', 'Cniva falls on the Roman camp at Beroe at night. The army scatters into the mountains, and Philippopolis is left to stand its siege without help.'],
         npcGeneral: 'Decius',
         scene: 'A camp in the Thracian hills, the horses unsaddled, and then, out of the dark, shouting in a language no one knows.',
         world: [{}, { stability: -4, militaryStrength: -5 }],
