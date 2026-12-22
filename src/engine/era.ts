@@ -3,6 +3,7 @@ import { isWard } from './childState';
 import { figureOf } from '../data/contemporaries';
 import { ACCESSION_NOTICE, CALLED_CAESAR } from '../data/imperium';
 import { noAugustus } from './annus337';
+import { lateHeir, lateInterregnum, lateUsurper } from './lateThrone';
 import type { GameState, Person } from './types';
 import { chance, clamp, gauss, rand } from './rng';
 import { addStanding, age, fullName, log, player, rankOf, shortName, stat, yearLabel } from './util';
@@ -243,7 +244,7 @@ export function endCivilWar(s: GameState, rebelWon: boolean): void {
       log(s, `${shortName(rebel)} is master of Rome. Your own guards open the palace doors to his men.`, 'war');
       playerDies(s, `killed by the soldiers of ${shortName(rebel)}, who took the purple from him`);
     } else {
-      log(s, fromPrincipate ? `${shortName(rebel)} is master of Rome. The Senate hastens to vote him every title his rival held.` : (s.year < -27 ? `${shortName(rebel)} is master of Rome. The Senate votes him the dictatorship${rebel.hist === 'caesar' && s.year < -44 ? '' : ' for life'} and every honour it can invent. The Republic is ended, though no one says so.` : `${shortName(rebel)} is master of Rome. The Senate votes him the title Princeps — First Citizen. The Republic is ended, though no one says so.`), 'war');
+      log(s, fromPrincipate ? (s.year >= 282 ? `${shortName(rebel)} is master of Rome. The Senate is told so, and is glad.` : `${shortName(rebel)} is master of Rome. The Senate hastens to vote him every title his rival held.`) : (s.year < -27 ? `${shortName(rebel)} is master of Rome. The Senate votes him the dictatorship${rebel.hist === 'caesar' && s.year < -44 ? '' : ' for life'} and every honour it can invent. The Republic is ended, though no one says so.` : `${shortName(rebel)} is master of Rome. The Senate votes him the title Princeps — First Citizen. The Republic is ended, though no one says so.`), 'war');
       s.pending.push({ eventId: 'npc_princeps', ctx: { won: playerWon ? 1 : 0, side } });
       // the emperor he beat holds the office no longer (his death, where history tells it, comes from the beats that know it)
       for (const p of Object.values(s.people)) if (p.currentOffice === 'princeps' && p.id !== rebel.id && p.id !== s.playerId) p.currentOffice = undefined;
@@ -366,14 +367,16 @@ function principateMonthly(s: GameState): void {
     s.player.money += 20_000;
   } else if (s.princepsId) {
     const pr = s.people[s.princepsId];
-    if (pr && noAugustus(s, pr)) return; // the summer of 337: the laws go out in the dead man's name (engine/annus337.ts)
+    if (pr && (noAugustus(s, pr) || lateInterregnum(s, pr))) return; // the summer of 337: the laws go out in the dead man's name (engine/annus337.ts); and the gaps of 392, 423 and 425
+    const taken = lateUsurper(s); // Maximus over the Alps, in the autumn of 387 (engine/lateThrone.ts)
+    if (taken) { delete taken.gone.currentOffice; crownSuccessor(s, taken.next, '', 'history', taken.gone); return; }
     if (!pr?.alive) {
       // succession: the man history put on the throne about now, an heir of the princeps' house, a new strongman, or
       // at the last the first man of the Senate
       // an heir of his house is his kin by blood (a son, a brother, a nephew), not a man who only shares his name (R526)
       const heir = pr ? Object.values(s.people).filter((p) => p.alive && !p.exiled && p.gender === 'm' && age(s, p) >= 18 && p.id !== s.sflags.retiredPrinceps && p.id !== s.playerId && !s.families[p.familyId]?.isPlayer && !p.offices.some((o) => o.office === 'princeps') && !!kinWord(s, pr, p))
         .sort((a, b) => KIN_ORDER.indexOf(kinWord(s, pr, a)!) - KIN_ORDER.indexOf(kinWord(s, pr, b)!) || a.birthYear - b.birthYear)[0] : undefined;
-      const hist = historicalHeir(s);
+      const hist = lateHeir(s, pr) ?? historicalHeir(s);
       const next = hist ?? heir ?? throneClaimant(s, true, pr);
       if (next) {
         const kin = pr ? kinWord(s, pr, next) : undefined;

@@ -3,7 +3,7 @@
 import { imperialNames } from './factionNames';
 import type { Faction, Family, GameState, Person } from './types';
 import { addYears, log, newId, shortName, yearsBetween } from './util';
-import { FASTI, readFasti, type FastiName, type FastiPrince } from '../data/fasti';
+import { AFTER_CONSULS, FASTI, readFasti, type FastiName, type FastiPrince } from '../data/fasti';
 import { DEATHS } from '../data/historyLock';
 import { figureOf, figuresNamed, sameMan } from '../data/contemporaries';
 import { gensOf } from '../data/names';
@@ -17,7 +17,11 @@ import { HIST_GENERALS } from '../data/histwars';
  *  its rails, a year an emperor opened as consul keeps his name (the men of the game's college are its suffects). */
 export function consulship(s: GameState, plain = false, year = s.year): string {
   const ids = (s.magistrates.consul ?? []).filter((id) => s.people[id]);
-  if (!ids.length) return '';
+  if (!ids.length && year < 284) return '';
+  const mine = !plain && ids.includes(s.playerId);
+  if (!mine && AFTER_CONSULS[year] && imperialNames(s) && fastiOnRails(s)) return AFTER_CONSULS[year]; // no one was named that year
+  const one = soleConsul(s, year);
+  if (one) return mine && one !== shortName(s.people[s.playerId]) ? `your consulship, with ${one}` : mine ? 'your consulship' : `the consulship of ${one}`;
   if (!plain && ids.includes(s.playerId)) {
     const other = ids.find((id) => id !== s.playerId);
     const pr = openingPrinces(s, year) ?? [];
@@ -27,6 +31,25 @@ export function consulship(s: GameState, plain = false, year = s.year): string {
   const named = eponyms(s, year);
   if (named) return `the consulship of ${named.join(' and ')}`;
   return `the consulship of ${ids.map((id) => shortName(s.people[id])).join(' and ')}`;
+}
+
+/** A late year that Rome dated by one man, because it did not own the other court's consul (394, 399, 400): his name, or
+ *  the name of the man who holds his chair in this game. */
+function soleConsul(s: GameState, year: number): string | undefined {
+  if (year < 284 || FASTI[year]?.length !== 1 || !imperialNames(s) || !fastiOnRails(s)) return undefined;
+  const { man } = readFasti(FASTI[year][0]);
+  if (!man) return undefined;
+  const sitting = s.people[(s.sflags[`fasti_${year}`] ?? '').split(',')[0]];
+  const holder = passedIn(s, year).find((x) => x.name === nameKey(man))?.holder;
+  return shortName(s.people[holder ?? ''] ?? sitting ?? ({ ...man, gender: 'm' } as unknown as Person));
+}
+/** Who gives this year its name, and which of the game's sitting consuls do not: the men who sit in the chairs at Rome as
+ *  suffects, since the year is another's (an emperor's, or a man's the other court named). One source for the header, the Senate
+ *  page and the Career page (R556). */
+export function yearConsuls(s: GameState): { named: string; suffects: Person[] } {
+  const named = consulship(s);
+  const sitting = (s.magistrates.consul ?? []).map((id) => s.people[id]).filter((p): p is Person => !!p);
+  return { named, suffects: named ? sitting.filter((p) => p.id !== s.playerId && !named.includes(shortName(p))) : [] };
 }
 
 // ————— The fasti on history's rails (data/fasti.ts) —————

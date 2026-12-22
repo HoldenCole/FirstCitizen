@@ -52,7 +52,7 @@ export function informerAge(s: GameState): number {
     case 'vespasian': return 0.7;
     case 'titus': case 'trajan_f': return 0.3;
     case 'nerva': case 'antoninus': case 'pertinax': return 0.4;
-    case 'marcus': case 'severus_a': return 0.5;
+    case 'marcus': case 'severus_a': case 'gratian': case 'johannes': return 0.5;
     case 'julian': return 0.6;
     default: return 1;
   }

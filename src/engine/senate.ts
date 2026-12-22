@@ -347,6 +347,16 @@ export function historyCarriesSoon(s: GameState, id: string): boolean {
   return months >= 0 && months <= 18;
 }
 
+/** How Rome confirms a new emperor. The people's law is known for Vespasian (ILS 244) and was still named by Gaius (1.5) and Ulpian
+ *  (Digest 1.4.1) under the Severans; Maximinus in 235 was the first the army made alone (Eutropius 9.1); the Senate's decree went on to
+ *  Probus (Historia Augusta, Probus 11-12), and after him Carus only wrote to say that he was emperor (Aurelius Victor 37.5). From then on the Senate is told, and shouts
+ *  its good wishes (the acclamations of the Theodosian Code, Gesta Senatus 5). R556. */
+export function powersLine(name: string, year: number): string {
+  if (year < 235) return `The Senate votes ${name} all the powers held by the principes before him, by one decree, and the people make it law. No one speaks against it.`;
+  if (year < 282) return `The Senate votes ${name} all the powers held by the emperors before him, by one decree. The soldiers have hailed him already, and no one speaks against it.`;
+  return `${name} is emperor now, and the Senate has been told. It has shouted its good wishes, the usual number of times, and a clerk has counted them.`;
+}
+
 /** Under the emperors each new Princeps is voted the powers of those before him by the Senate's decree and a law (the
  *  bronze lex de imperio Vespasiani, ILS 244; Tacitus, Histories 4.3): a formality, never refused, and no senator moves it
  *  as a bill of his own. Recorded once per reign; the first reign of a game is already in force. */
@@ -360,7 +370,7 @@ function imperiumConferred(s: GameState): void {
     s.laws.push({ id: 'lex_de_imperio', enactedYear: s.year, proposerId: '' });
     if (!first) applyWorldDeltas(s, LAWS.lex_de_imperio.onEnact);
   }
-  if (!first) log(s, `The Senate votes ${shortName(pr)} all the powers held by the principes before him, by one decree, and the people make it law. No one speaks against it.`, 'politics');
+  if (!first) log(s, powersLine(shortName(pr), s.year), 'politics');
 }
 
 // ————— The debate: named senators speak in order of seniority —————

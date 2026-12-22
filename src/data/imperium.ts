@@ -2,6 +2,8 @@
 // emperor of 251 to 285 came by the purple, what Rome called him, and the summer of 337. Data and texts only; engine/
 // galliae.ts reads the provinces and engine/eraEvents.ts and era.ts the accessions.
 
+import { LATE_NOTICE, LATE_STOOD, LATE_WAY } from './lateEmperors';
+
 type When = [year: number, month: number];
 
 // ————— provinces that obeyed another master —————
@@ -58,16 +60,19 @@ export const CALLED_CAESAR: Record<string, string> = {
   decius: 'Decius', gallus: 'Gallus', aemilian: 'Aemilianus', valerian: 'Valerian', gallienus: 'Gallienus', claudius_g: 'Claudius', aurelian: 'Aurelian', tacitus_e: 'Tacitus',
   florian: 'Florianus', probus: 'Probus', carus: 'Carus', carinus: 'Carinus', diocletian_r: 'Diocletian', diocletian: 'Diocletian', constantine: 'Constantine', constantine_y: 'Constantine', constans: 'Constans', magnentius: 'Magnentius',
   constantius_ii: 'Constantius', julian: 'Julian', jovian: 'Jovian', valentinian: 'Valentinian',
+  gratian: 'Gratian', valentinian_ii: 'Valentinian', maximus_e: 'Maximus', eugenius: 'Eugenius', theodosius: 'Theodosius', honorius: 'Honorius', johannes: 'John', valentinian_iii: 'Valentinian', petronius_maximus: 'Maximus',
 };
 
 /** Offices the game's list of magistracies does not have. */
 export const STOOD_THIRD: Record<string, string> = {
+  ...LATE_STOOD,
   gallus: 'governor of Moesia, and consul before that', aemilian: 'governor of Moesia', valerian: 'an old man of the Senate, consul before most of its members were in it',
   claudius_g: 'the second man of the army, who was at Ticinum when it happened', aurelian: 'commander of the cavalry', carus: 'prefect of Probus\' guard', diocletian_r: 'commander of the emperor\'s household guard',
 };
 
 /** The notice in the annals where "X is dead. Y succeeds him" would be false or would leave out the thing that mattered. */
 export const ACCESSION_NOTICE: Record<string, { after: string[]; text: (dead: string, next: string) => string }> = {
+  ...LATE_NOTICE,
   gallus: { after: ['decius'], text: (d, n) => `The army on the Danube has hailed its governor, ${n}, in the place of ${d}. The Senate has voted what was asked.` },
   aemilian: { after: ['gallus'], text: (d, n) => `${d} is dead by his own soldiers' hands. The Senate, which declared ${n} an enemy last month, votes him every title.` },
   valerian: { after: ['aemilian', 'gallus'], text: (d, n) => `${d} is dead, and ${n}, with the army of the Rhine behind him, is emperor. His son Gallienus is to be Augustus beside him.` },
@@ -79,6 +84,7 @@ export const ACCESSION_NOTICE: Record<string, { after: string[]; text: (dead: st
 
 /** The same, for the scene. Aurelius Victor 30-39; Eutropius 9.5-20; Zosimus 1.24-73; Zonaras 12.21-31; Epitome 34-38. */
 export const THIRD_CENTURY: Record<string, { after: string[]; text: (dead: string, nm: string, rec: string) => string }> = {
+  ...LATE_WAY,
   gallus: { after: ['decius'], text: (d, n, r) => `${d} is dead in a marsh at Abritus, and his elder son with him, and nobody has found the body. The army that was left could not wait for Rome. It hailed ${n}, ${r}. He has bought the Goths off: they are to go home with everything they took and everyone, and have a sum of gold every year for not coming back. He has taken the dead man's younger son, Hostilian, for his own, and that is much praised. In the Senate they praise it and look at their hands. Some of the officers say that ${n} was in no hurry on the day.` },
   aemilian: { after: ['gallus'], text: (d, n, r) => `This was a mutiny, and it has won. ${n}, ${r}, beat the Goths, and gave his men the gold that was meant for them, and the men gave him the empire. When the two armies came in sight of each other at Interamna, the soldiers of ${d} counted, and killed ${d} and his son, and went over. In the summer the Senate voted ${n} an enemy of the Roman people. This morning it has voted him Father of his Country. The same clerk read out both.` },
   valerian: { after: ['aemilian', 'gallus'], text: (d, n, r) => `${d} was emperor for less time than it takes to have the coins cut. ${n} was on his way down from the Rhine with an army meant to save Gallus; he came too late for that, and his soldiers saw no reason to go home. ${of(d)} men killed him by a bridge near Spoletium and sent their oaths across. ${n} is ${r}, and the House is happy, for once without being told: he is one of its own. He asks that his son Gallienus be Augustus beside him, for there are wars at both ends of the world.` },
@@ -90,10 +96,6 @@ export const THIRD_CENTURY: Record<string, { after: string[]; text: (dead: strin
   diocletian_r: { after: ['carinus'], text: (d, n, r) => `The armies met at the river Margus, and ${d} was winning when one of his own tribunes killed him, over a wife. So it is ${n}, ${r}. The troops of the East had hailed him already at Nicomedia, after young Numerian was found dead in his litter, by the smell; ${n} swore to the Sun that he had no part in it, and then killed the prefect Aper on the platform with his own hand, before Aper could say anything. He has kept ${of(d)} ministers in their places. Nobody can remember that being done before.` },
   constans: { after: ['constantine', 'constantine_y'], text: (d, n, r) => `On the ninth of September there are Augusti again, three of them. For three months and more the laws went out in the name of ${d}, who was in his tomb. The sons met in Pannonia and divided it. Constantine, the eldest, has Gaul, Britain and Spain; Constantius has the East; and Rome, with Italy, Africa and Illyricum, has the youngest, ${n}, ${r}. There were to have been five heirs. The letter does not mention the other two, and in the Senate no one asks after them.` },
 };
-
-/** The Senate neither made a god of him nor damned his name, or nobody put the question: no vote is held. (Florian: neither
- *  deified nor condemned, D. Kienast, Römische Kaisertabelle. Valerian: a prisoner.) */
-export const NO_VOTE = new Set(['gallus', 'aemilian', 'valerian', 'tacitus_e', 'florian', 'carinus', 'magnentius', 'constans']);
 
 // ————— the legions a governor had —————
 

@@ -99,6 +99,7 @@ export function historicalRuler(s: GameState, p: Person): boolean {
   const f = figureOf(p);
   if (f && (f.ruler || f.scripted)) return true;
   if (f?.reign !== undefined && f.reign <= s.year + 1 && f.reign >= s.year - 4) return true;
+  if (f?.reign !== undefined && f.reign >= 375 && f.reign <= s.year && s.year <= (f.dies ?? f.reign)) return true; // the younger Valentinian, put back in 388
   // Caesar, master of Rome from his war to the Ides (49 to 44 BC): the throne he holds is the one history gave him (R541)
   if (p.hist === 'caesar' && s.year >= -49 && s.year <= -44) return true;
   return scenarioMan(s, p);

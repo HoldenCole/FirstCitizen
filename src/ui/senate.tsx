@@ -12,6 +12,7 @@ import { DECREES, LAWS } from '../data/laws';
 import { CLAUSES, clausesFor } from '../data/clauses';
 import { monthsFor } from '../data/world';
 import { debtorSenators, kinSenators, player, shortName, yearLabel, rankOf, stat, opinionTip } from '../engine/util';
+import { yearConsuls } from '../engine/fasti';
 import { OFFICES } from '../data/offices';
 import { quaestorAge, threeHold } from '../engine/elections';
 import { Magistrates, SenateSeats } from './curia';
@@ -224,7 +225,7 @@ export function Senate({ s }: { s: GameState }) {
           })}
         </div>
         <div class="small muted" style={{ marginTop: 2 }}>
-          Princeps Senatus: {s.senate.princepsSenatus && s.people[s.senate.princepsSenatus]?.alive ? shortName(s.people[s.senate.princepsSenatus]) : '—'} · Presiding {(s.magistrates.consul ?? []).length === 1 ? 'consul' : 'consuls'}: {(s.magistrates.consul ?? []).map((id) => shortName(s.people[id])).join(', ') || '—'}
+          Princeps Senatus: {s.senate.princepsSenatus && s.people[s.senate.princepsSenatus]?.alive ? shortName(s.people[s.senate.princepsSenatus]) : '—'} · {(() => { const y = yearConsuls(s); return y.suffects.length ? `The year is ${y.named}. In the chair at Rome as ${y.suffects.length === 1 ? 'suffect' : 'suffects'}: ${y.suffects.map(shortName).join(', ')}` : `Presiding ${(s.magistrates.consul ?? []).length === 1 ? 'consul' : 'consuls'}: ${(s.magistrates.consul ?? []).map((id) => shortName(s.people[id])).join(', ') || '—'}`; })()}
         </div>
       </div>
       <div class="remit">

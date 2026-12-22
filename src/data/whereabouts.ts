@@ -105,4 +105,8 @@ export const ROMAN_VISITS: Record<string, [[number, number], [number, number]][]
   diocletian: [[[303, 10], [303, 11]]], diocletian_r: [[[303, 10], [303, 11]]],
   constantine: [[[312, 9], [313, 0]], [[315, 6], [315, 8]], [[326, 6], [326, 8]]], constantine_y: [[[312, 9], [313, 0]], [[315, 6], [315, 8]], [[326, 6], [326, 8]]],
   constantius_ii: [[[357, 3], [357, 4]]],
+  // Honorius for his sixth consulship, in the winter of 407 to 408, and in 416 (Zosimus 5.29-31; Prosper); Valentinian III from
+  // his crowning on 23 October 425 to the next year, in 440, and from 450 for much of the time, dead there on 16 March 455 (his laws, and Prosper)
+  honorius: [[[404, 0], [404, 6]], [[407, 10], [408, 4]], [[416, 4], [416, 7]]],
+  valentinian_iii: [[[425, 9], [426, 2]], [[440, 0], [440, 2]], [[450, 1], [450, 5]], [[454, 8], [455, 2]]],
 };

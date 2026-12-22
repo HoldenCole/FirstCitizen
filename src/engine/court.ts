@@ -119,7 +119,7 @@ export function claimPurple(s: GameState, killed?: Person): void {
   delete s.sflags.throneClaim;
   if (killed) {
     s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(pc)} was one of the men who killed ${shortName(killed)}, and was hailed emperor by the guard the same day.`);
-    log(s, `${shortName(killed)} is stabbed at the games, and the guard hails ${shortName(pc)}, one of the men who did it. The Senate votes him the dead man's powers.`, 'politics');
+    log(s, `${shortName(killed)} is stabbed at the games, and the guard hails ${shortName(pc)}, one of the men who did it. ${s.year >= 282 ? 'The Senate has been told.' : 'The Senate votes him the dead man\'s powers.'}`, 'politics');
     return;
   }
   s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(pc)} succeeded as First Citizen.`);
@@ -322,7 +322,7 @@ const FAMINE_OPEN: Opening[] = [
 const COURT_EVENTS: Record<string, EventDef> = {
   purple_passes: {
     id: 'purple_passes', image: '👑', title: () => 'The Purple Passes',
-    text: (s, c) => `The legions swear the oath to you; the Senate votes you every power your predecessor held. You are Princeps. (Peaceful succession was ${c.p}% likely.)\n\nLegion loyalty ${Math.round(s.flags.legionLoyalty ?? 60)}, Senate favour ${Math.round(s.flags.senateFavour ?? 40)}.`,
+    text: (s, c) => `The legions swear the oath to you; ${s.year >= 282 ? 'the Senate has been told, and shouts its good wishes' : 'the Senate votes you every power your predecessor held'}. You are Princeps. (Peaceful succession was ${c.p}% likely.)\n\nLegion loyalty ${Math.round(s.flags.legionLoyalty ?? 60)}, Senate favour ${Math.round(s.flags.senateFavour ?? 40)}.`,
     options: [{ label: 'Rule.', effect: () => '' }],
   },
   purple_contested: {
