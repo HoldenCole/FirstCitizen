@@ -1,5 +1,6 @@
 // The great houses as actors: ancestral expectations on the player's house, and feuds with
 // rival houses that scheme against the player month by month.
+import { isFreedman } from './libertusState';
 import type { Family, GameState, Person } from './types';
 import { clericHouse } from '../data/contemporaries';
 import { EVENTS, type EventDef } from './events';
@@ -31,6 +32,7 @@ const BY_AGE: Record<string, number> = { quaestor: 34, praetor: 43, consul: 47, 
 export function houseExpectation(s: GameState): Expectation | undefined {
   // no house asks a consulship of the man who gives them out
   if (s.princepsId === s.playerId) return { office: 'consul', byAge: 99, met: true, why: 'No ancestor of yours stood so high.' };
+  if (isFreedman(s)) return undefined; // the law shuts every office to him: his house begins with his son
   const pc = player(s);
   const fam = s.families[s.playerFamilyId];
   const father = pc.fatherId ? s.people[pc.fatherId] : undefined;

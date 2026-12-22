@@ -84,6 +84,7 @@ export function nextOffice(s: GameState): { office: string; year: number } | und
 function CursusRibbon({ s }: { s: GameState }) {
   const pc = player(s);
   if (pc.offices.some((o) => o.office === 'princeps') || s.princepsId === s.playerId) return null;
+  if (isFreedman(s)) return null; // no rung is his, and the list above has said so
   // the first election year in which the age law no longer bars him (the scan stops after forty years)
   const standsIn = (o: string): number | undefined => {
     for (let n = 0; n <= 40; n++) {
@@ -102,11 +103,13 @@ function CursusRibbon({ s }: { s: GameState }) {
     const aged = y !== undefined && y !== s.year;
     return { o, cls: '', note: aged ? `old enough to stand in ${yearLabel(y!)}` : el.reasons[0]?.replace(/\.$/, '') ?? '' };
   });
+  // one reason that shuts every rung is said once
+  const same = steps.every((x) => !x.cls && x.note && x.note === steps[0].note) ? steps[0].note : '';
   const foe = nemesisHead(s);
   const foeTop = foe ? [...foe.offices].filter((x) => OFFICES[x.office]).sort((a, b) => (OFFICES[b.office].rank ?? 0) - (OFFICES[a.office].rank ?? 0) || b.year - a.year)[0] : undefined;
   return (
     <div class="cursus" aria-label="Your course of honours">
-      {steps.map((x) => (
+      {same ? <p class="small" style={{ margin: 0 }}>{same}.</p> : steps.map((x) => (
         <div class={`step ${x.cls}`} key={x.o} data-tip={rung(s, 'office', OFFICES[x.o]).desc}>
           <b>{x.cls === 'done' ? '✓ ' : x.cls === 'now' ? '★ ' : ''}{OFFICES[x.o].name}</b>
           <span>{x.note}</span>
@@ -333,7 +336,7 @@ export function nextGoals(s: GameState): string[] {
     if (step && n > 0) out.push(`Your next rung is ${OFFICES[step.office].name}: you may stand in ${yearLabel(step.year)}, ${n === 1 ? 'next year' : `${n} years from now`}. Build dignitas, clients and friends meanwhile.`);
   }
   if (pc.senator && s.senate.motion && p.inRome) out.push(`The Senate is debating "${s.senate.motion.title}". Speak and vote on the Senate page.`);
-  if (!pc.spouseId && a >= 18) out.push('You are unmarried. A good marriage brings a dowry, an alliance and heirs (Family page).');
+  if (!pc.spouseId && a >= 18 && !isFreedman(s)) out.push('You are unmarried. A good marriage brings a dowry, an alliance and heirs (Family page).');
   if (pc.spouseId && !pc.childrenIds.some((id) => s.people[id]?.alive && s.people[id].gender === 'm') && a > 30) out.push('You have no living son. Without an heir your house will die with you — ' + (isFreedman(s) ? 'the law gives your patron a part of what you leave, too.' : 'consider adoption.'));
   if (p.soldier) { /* the legion is your school */ } else if (isFreedman(s)) { /* his ladder is libertusRung */ } else if (a < 20) out.push('You are young: Follow a Great Man (the tirocinium fori) or Join a General\'s Staff (the contubernium) — both under Actions.');
   else if (a < 30 && !street && !hasHeld(pc, 'quaestor')) out.push(`Build your name for the quaestorship${eligibility(s, pc, 'quaestor', s.year).ok || eligibility(s, pc, 'quaestor', s.year + 1).ok ? '' : ' at 30'}: plead cases (oratory, clients), study, ${hasHeld(pc, 'military_tribune') ? 'and keep your patrons close' : imperialTribunes(s) ? 'and ask for a tribune\'s commission among the imperial posts (Career)' : 'and stand for military tribune (Career)'}.`);
