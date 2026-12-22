@@ -31,18 +31,26 @@ export const HIS_FLAGS = [
   'libCalls', 'libHeirs', 'libDays', 'libGrudge', 'libPromise', 'libSchool', 'libSocius', 'libWaited', 'libWork', 'libMagister', 'libSevir', 'lib_pretium', 'libUxorN', 'libUxorDay', 'lib_vocat',
   // the plot he had joined (coniuratio.ts)
   'coniStep', 'coniAt', 'coniEdge', 'coniCall', 'coniWait', 'coniThanks', 'postLeftAt',
+  // the last tribune who forbade a bill of his (backlash.ts)
+  'vetoYear', 'vetoEnd',
+  // the line of his last month's work at a post (imperial.ts)
+  'dutyN',
+  // the young man at the bad end of the field, and his father's letter (battlePrice.ts)
+  'priceN', 'priceAt', 'priceNext',
+  // his public stands, quoted (quoted.ts)
+  'quotedNext', 'quotedN', 'quotedOff',
 ];
 /** His own, by string flag. */
 export const HIS_SFLAGS = [
   'wants', 'graveWord', 'curiaClash', 'risingHeld', 'tl_rose_postumus', 'matchNo', 'libMind', 'decianPaper',
   'pythia', 'pythiaRead', 'pythiaSnap', 'pythiaLast', 'councilLast',
-  'friendVotesWhy', 'ranAgainst', 'leaderOf', 'pact', 'amicusOf', 'boundMotion', 'boundTo', 'boundVote', 'tribuneWith', 'tribuneProv',
+  'priceMan', 'priceHow', 'quotedDone', 'friendVotesWhy', 'ranAgainst', 'leaderOf', 'pact', 'amicusOf', 'boundMotion', 'boundTo', 'boundVote', 'tribuneWith', 'tribuneProv',
   'soldierPatronFamily', 'morbusCare', 'quaestorPost', 'prodigyPatron', 'lastWarProv', 'filiusAt', 'tiroMen', 'talkLast', 'coniOf', 'coniMan', 'coniMade', 'amicusDead', 'postLeft',
 ];
 /** Keys made of a prefix and an office, or (R537e) a list of texts he has read (told.ts); what he did in the great
  *  days (hgx_: engine/hingeDays.ts, R538b); and what age did to him (aet: oldAge.ts, R538d);
  *  the deaths still to be told him, and the men he followed (exi_: exitus.ts, R542). */
-export const HIS_PREFIXES = ['echo_', 'repulsa_', 'repulsaYear_', 'told_', 'hgx_', 'aet', 'exi_', 'ver_', 'campN_', 'sat_'];
+export const HIS_PREFIXES = ['echo_', 'repulsa_', 'repulsaYear_', 'told_', 'hgx_', 'aet', 'exi_', 'ver_', 'campN_', 'sat_', 'hab_'];
 /** String keys of a prefix and a person: what he promised or refused a man in talk (sermo.ts). */
 export const HIS_SPREFIXES = ['talk_', 'res_', 'aet', 'exi_'];
 

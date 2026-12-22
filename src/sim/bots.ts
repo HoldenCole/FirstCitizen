@@ -69,6 +69,7 @@ function handleEvents(s: GameState, persona: Persona): void {
     if (pe.eventId === 'battle') choice = persona === 'random' ? choice : bestGroundIndex(s);
     if (pe.eventId === 'battle_deploy') choice = persona === 'random' ? choice : bestTacticIndex(s);
     if (pe.eventId === 'battle_crisis') choice = persona === 'warlord' ? 1 : persona === 'random' ? choice : 0;
+    if (pe.eventId === 'battle_price' && persona !== 'random') choice = persona === 'warlord' ? 1 : 0;
     if (pe.eventId === 'civil_war') choice = persona === 'warlord' || persona === 'demagogue' ? 1 : 0;
     if (pe.eventId === 'rubicon_lost' || pe.eventId === 'purple_lost') choice = 1;
     if (pe.eventId === 'purple_battle' && persona !== 'random') choice = bestPurpleTactic(s);

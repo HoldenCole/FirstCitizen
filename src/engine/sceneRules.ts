@@ -4,7 +4,7 @@
 // the scenes you can also open with an action, and rarely for the rest.
 import type { GameState } from './types';
 
-export const SCENE_KEYS = ['salutatio', 'market', 'festivals', 'eve', 'agents', 'ventures', 'rivals'] as const;
+export const SCENE_KEYS = ['salutatio', 'market', 'festivals', 'eve', 'agents', 'ventures', 'rivals', 'habits'] as const;
 export type SceneKey = (typeof SCENE_KEYS)[number];
 export type SceneLevel = 'more' | 'normal' | 'less';
 export const SCENE_LEVELS: SceneLevel[] = ['more', 'normal', 'less'];
@@ -26,6 +26,7 @@ interface SceneNums {
   agents: { gap: number; chance: number };
   ventures: { chance: number; gap: number };
   rivals: { scenes: number; chance: number };
+  habits: { run: number; fold: number };
 }
 /** The numbers each level means, for each kind of scene (the engine files read them from here). */
 export const SCENE_NUMBERS: { [K in SceneKey]: Record<SceneLevel, SceneNums[K]> } = {
@@ -43,6 +44,8 @@ export const SCENE_NUMBERS: { [K in SceneKey]: Record<SceneLevel, SceneNums[K]> 
   ventures: { more: { chance: 0.5, gap: 0 }, normal: { chance: 0.25, gap: 6 }, less: { chance: 0.1, gap: 12 } },
   /** a rival candidate's moves: scenes in a campaign at most, and a month's chance */
   rivals: { more: { scenes: 99, chance: 0.55 }, normal: { scenes: 2, chance: 0.35 }, less: { scenes: 1, chance: 0.2 } },
+  /** a small scene he has answered alike `run` times running is dealt with for him `fold` times before he is asked again (habits.ts) */
+  habits: { more: { run: Infinity, fold: 0 }, normal: { run: 2, fold: 3 }, less: { run: 1, fold: 8 } },
 };
 
 export const sceneNums = <K extends SceneKey>(s: GameState, k: K): SceneNums[K] => SCENE_NUMBERS[k][sceneLevel(s, k)];

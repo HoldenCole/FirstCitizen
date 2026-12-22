@@ -243,6 +243,7 @@ describe('the army\'s words by age', () => {
 describe('each scene told several ways', () => {
   function campaign(o: Setup, battles: number) {
     const s = atWar(o);
+    s.flags.priceNext = 1e9; // the crisis itself, not the scene of the day's price that may take its place (tests/r559)
     const crises: string[] = [], deploys: string[] = [], texts: string[] = [];
     for (let i = 0; i < battles; i++) {
       const cmd = s.player.command!;

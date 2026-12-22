@@ -13,6 +13,7 @@ import { COGNOMINA_NEW, PLAYER_NOMINA, PRAENOMINA_M } from '../data/names';
 import { DEFAULT_SCENARIO, SCENARIOS, scenarioOf } from '../data/scenarios';
 import { BIRTH_TRAITS, TRAITS } from '../data/traits';
 import { castReady } from './castArt';
+import { moveFocus, typing } from './keys';
 import { bloodOf, faceIndex, setLook, wallOf } from './looks';
 import { LookEditor } from './lookEditor';
 import { RULE_TEXT } from './rulesText';
@@ -94,6 +95,7 @@ function TitleVignette({ id, year }: { id: string; year: number }) {
 const NAME_MAX = 18;
 const PAGES = ['The age', 'The birth', 'The person', 'The life'] as const;
 const AGES: Record<number, string> = { 16: 'A man of sixteen', 13: 'A boy of thirteen', 10: 'A boy of ten', 7: 'A boy of seven', 3: 'A child of three', 22: 'Freed at twenty-two', 30: 'Freed at thirty' };
+const SEEN: Record<number, string> = { 3: 'three', 7: 'seven', 10: 'ten', 13: 'thirteen', 16: 'sixteen', 22: 'twenty-two', 30: 'thirty', 45: 'forty-five', 57: 'fifty-seven', 70: 'seventy' };
 const HARD: Record<GameState['difficulty'], string> = { easy: 'Easy: Fortuna smiles', normal: 'Normal', hard: 'Hard: Rome is cruel' };
 
 function NewGame({ first, onBack }: { first: Name; onBack: () => void }) {
@@ -139,13 +141,34 @@ function NewGame({ first, onBack }: { first: Name; onBack: () => void }) {
   const back = () => (page ? setPage(page - 1) : onBack());
   const backRef = useRef(back); backRef.current = back;
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('.modal')) { e.preventDefault(); backRef.current(); } };
+    const key = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || document.querySelector('.modal')) return;
+      if (e.key === 'Escape') { e.preventDefault(); backRef.current(); }
+      else if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && !typing(e)) { e.preventDefault(); moveFocus(e.key === 'ArrowUp' ? 'up' : 'down'); }
+    };
     document.addEventListener('keydown', key);
     return () => document.removeEventListener('keydown', key);
   }, []);
   const b = BACKGROUNDS[bg];
   const faithText = odds < 0.01 ? 'The Christians are a tiny, illegal sect; a Christian upbringing would be rare and secret.' : `Born ${origin === 'italia' ? 'in Italy' : `in ${origin.replace(/_/g, ' ')}`} in ${sc.year - 16 > 0 ? `AD ${sc.year - 16}` : 'these years'}: about ${Math.round(odds * 100)} in 100 boys like you were raised Christian${sc.persecution ? ', and the persecution has just begun' : ''}. The Christians are thicker in the Greek East and Africa than in the West.`;
   const faithName = { pagan: 'The gods of Rome', christian: 'Christian, baptised as a child', fate: `As fate wills (${odds < 0.01 ? '<1' : Math.round(odds * 100)}% Christian)` };
+
+  const naming = (
+    <div>
+      <h3>Your name</h3>
+      {slave && <p class="small muted">The first two are your master's, and yours from today. The third is what they called you as a slave.</p>}
+      <div class="ng-name">
+        <label><span>{slave ? 'Your master\'s first name' : 'First name'}</span><select value={praenomen} onChange={(e) => setPraenomen((e.target as HTMLSelectElement).value)}>
+          {PRAENOMINA_M.map((p) => <option key={p}>{p}</option>)}
+        </select></label>
+        <label><span>{slave ? 'His family name' : 'Family name'}</span><input maxLength={NAME_MAX} value={nomen} onInput={(e) => setNomen((e.target as HTMLInputElement).value)} /></label>
+        <label><span>{slave ? 'Your name as a slave (or leave it to fate)' : 'Third name, if any'}</span><input maxLength={NAME_MAX} value={cognomen} onInput={(e) => setCognomen((e.target as HTMLInputElement).value)} list="cogs" /></label>
+        <datalist id="cogs">{(slave ? [...SERVILE] : COGNOMINA_NEW).map((c) => <option value={c} key={c} />)}</datalist>
+      </div>
+      {!nm && <p class="small bad" role="alert">Your house needs a name.</p>}
+      {real !== praenomen && <p class="small muted">{[praenomen, nm, cog].filter(Boolean).join(' ')} is the name of a famous Roman of these years: you will be {whole}.</p>}
+    </div>
+  );
 
   return (
     <div class="ng" ref={sheet} tabIndex={-1}>
@@ -184,9 +207,9 @@ function NewGame({ first, onBack }: { first: Name; onBack: () => void }) {
               <p>{backgroundDesc(bg, scen)}</p>
               <dl class="ng-facts"><div><dt>{dated('Denarii', sc.year)}</dt><dd>{fmtMoney(b.money)}</dd></div><div><dt>Ancestry</dt><dd>{b.prestige}</dd></div><div><dt>Clients</dt><dd>{b.clients}</dd></div></dl>
               <h3>Begin as</h3>
-              <div class="row">
+              <div class="row ng-begin">
                 {(slave ? [...FREED_AGES] : [16, 13, 10, 7, 3]).map((a) => (
-                  <button class={`btn ${ageNow === a ? 'primary' : ''}`} aria-pressed={ageNow === a} key={a} disabled={a < 16 && !CHILD_START_OK(bg)} onClick={() => setStartAge(a)}>{AGES[a]}</button>
+                  <button class={`btn small ${ageNow === a ? 'primary' : ''}`} aria-pressed={ageNow === a} key={a} disabled={a < 16 && !CHILD_START_OK(bg)} onClick={() => setStartAge(a)}>{AGES[a]}</button>
                 ))}
               </div>
               <p class="small muted">{CHILD_START_OK(bg) ? 'A boy is a ward: a guardian runs the estate until he comes of age at 16, or at 14 or 15 if he is a prodigy.' : slave ? (sc.era === 'principate' ? 'At thirty the praetor\'s rod makes you a citizen. At twenty-two you are freed among friends, and are a Latin until you earn the citizenship: until then everything you have goes to your patron when you die.' : 'The praetor\'s rod makes you a citizen at either age.') : 'This birth begins at sixteen.'}</p>
@@ -195,26 +218,9 @@ function NewGame({ first, onBack }: { first: Name; onBack: () => void }) {
         )}
         {page === 2 && (
           <div class="ng-person">
-            <div>
-              <h3>Your name</h3>
-              {slave && <p class="small muted">The first two are your master's, and yours from today. The third is what they called you as a slave.</p>}
-              <div class="ng-name">
-                <label><span>{slave ? 'Your master\'s first name' : 'First name'}</span><select value={praenomen} onChange={(e) => setPraenomen((e.target as HTMLSelectElement).value)}>
-                  {PRAENOMINA_M.map((p) => <option key={p}>{p}</option>)}
-                </select></label>
-                <label><span>{slave ? 'His family name' : 'Family name'}</span><input maxLength={NAME_MAX} value={nomen} onInput={(e) => setNomen((e.target as HTMLInputElement).value)} /></label>
-                <label><span>{slave ? 'Your name as a slave (or leave it to fate)' : 'Third name, if any'}</span><input maxLength={NAME_MAX} value={cognomen} onInput={(e) => setCognomen((e.target as HTMLInputElement).value)} list="cogs" /></label>
-                <datalist id="cogs">{(slave ? [...SERVILE] : COGNOMINA_NEW).map((c) => <option value={c} key={c} />)}</datalist>
-              </div>
-              {!nm && <p class="small bad" role="alert">Your house needs a name.</p>}
-              {real !== praenomen && <p class="small muted">{[praenomen, nm, cog].filter(Boolean).join(' ')} is the name of a famous Roman of these years: you will be {whole}.</p>}
-            </div>
-            {castReady && <div class="ng-face">
-              <h3>Your face</h3>
-              <p class="small muted">Your children will take after you. You can change your appearance at any time during the game, from your own card.</p>
-              <LookEditor {...sitter(sc.year, lookAge || ageNow, look, sitterId)} preview="new" change={(x) => setLookState((l) => { const p = { look: l } as Person; setLook(p, x); return p.look ?? {}; })} />
-              <div class="row"><span class="small muted">See yourself at</span>{[ageNow, 30, 45, 57, 70].map((a, i) => <button class={`btn small ${(lookAge || ageNow) === a ? 'primary' : ''}`} key={a} onClick={() => setLookAge(i ? a : 0)}>{a}</button>)}</div>
-            </div>}
+            {castReady ? <LookEditor {...sitter(sc.year, lookAge || ageNow, look, sitterId)} head={naming} name={whole} change={(x) => setLookState((l) => { const p = { look: l } as Person; setLook(p, x); return p.look ?? {}; })}
+              seen={{ ages: [...new Set([ageNow, 30, 45, 57, 70])], at: lookAge || ageNow, words: (a) => (a === ageNow ? `${SEEN[a]}, as you begin` : SEEN[a]), pick: (a) => setLookAge(a === ageNow ? 0 : a) }} /> : naming}
+            {castReady && <p class="small muted">Your children will take after you. You can change your appearance at any time during the game, from your own card.</p>}
             <div>
               <h3>Your nature <span class="small muted">up to two, or leave it to fate</span></h3>
               {/* a temper stands beside its opposite: only one of the two can be yours; those without one come last */}

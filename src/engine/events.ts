@@ -1458,6 +1458,8 @@ function toVerdict(s: GameState, d: number, line: string): string {
 /** The scene just answered goes on: its next turn is the one now open. */
 export const talkGoesOn = (s: GameState, id: string): boolean => !!EVENTS[id]?.goesOn && !!s.pending[0] && !!EVENTS[s.pending[0].eventId]?.goesOn && (Number(s.pending[0].ctx.turn) > 1 || s.pending[0].ctx.out !== undefined);
 
+/** Told of every answer given (engine/habits.ts). */
+export const answered: ((s: GameState, id: string, opt: number) => void)[] = [];
 export function resolveEvent(s: GameState, optionIndex: number): string {
   const asked = s.pending[0];
   cleanPending(s);
@@ -1473,6 +1475,7 @@ export function resolveEvent(s: GameState, optionIndex: number): string {
   const title = ev.title(s, pe.ctx);
   const at = sceneDate(s, pe), lines = s.log.length;
   s.pending.shift();
+  answered.forEach((f) => f(s, pe.eventId, optionIndex));
   const regard = regardNow(s);
   const told = (): string => { const r = opt.effect(s, pe.ctx); return s.gameOver ? r : saidOf(pe.eventId, optionIndex, r, s.stats.monthsPlayed); };
   const out = withUnsaid(s, regard, rulerWords(s, eraFactionWords(s, fx.tidy(withCause(title, told)))));

@@ -126,3 +126,65 @@ export function setLook(p: Person, x: Partial<Look>): void {
   for (const k of Object.keys(l) as (keyof Look)[]) if (l[k] === undefined || l[k] === false) delete l[k];
   if (Object.keys(l).length) p.look = l; else delete p.look;
 }
+
+/** What sets each face apart, in the order they were made (the genes in scripts/portraits/cast.py): three men, or two women, to a bloodline. */
+export const FACES_M = ['wide-set eyes, thin lips', 'small mouth, flared nostrils', 'small mouth, upturned nose', 'heavy jaw, hooked nose', 'hollow cheeks, broad nose', 'high forehead, close-set eyes',
+  'long face, bowed nose', 'narrow face, strong jaw', 'cleft chin, narrow eyes', 'lean face, drooping nose', 'lean face, short chin', 'broad chin, high forehead',
+  'slanting eyes, small chin', 'high cheekbones, stern mouth', 'heavy nose, narrow eyes', 'full face, fine nose', 'full face, small eyes', 'narrow face, raised brows',
+  'low forehead, cleft chin', 'jutting chin, wide-set eyes', 'strong jaw, full lower lip', 'narrow face, jutting chin', 'long nose, open eyes', 'large nose, weak chin',
+  'broad face, wide-set eyes', 'short face, upturned nose', 'blunt nose, thick neck', 'narrow face, scooped nose', 'long face, broad temples', 'high forehead, small eyes',
+  'blunt nose, small mouth', 'large eyes, small mouth', 'high forehead, large eyes', 'thin face, hooded eyes', 'drooping nose, wide mouth', 'gaunt face, stern mouth'] as const;
+export const FACES_F = ['full cheeks, small mouth', 'high cheekbones, small mouth', 'full lips, wide mouth', 'large eyes, wide mouth', 'thin face, small mouth', 'full lower lip, short nose',
+  'low brows, fine nose', 'full upper lip, short chin', 'pointed chin, bowed nose', 'high cheekbones, wide-set eyes', 'open eyes, raised brows', 'slender neck, wide-set eyes',
+  'high cheekbones, stern mouth', 'low brows, round face', 'pointed chin, hollow cheeks', 'large eyes, pointed chin', 'short face, short nose', 'short nose, stern mouth',
+  'full lower lip, short chin', 'scooped nose, pointed chin', 'open eyes, long neck', 'large eyes, hollow cheeks', 'fine nose, bowed lips', 'full lips, drooping nose'] as const;
+
+/** One thing about a person's looks that can be changed: what it can be, in words, and which of these it is now. */
+export interface LookLine { id: string; name: string; at: number; options: { words: string; look: Partial<Look> }[] }
+/** The lines of the face editor. Hair, beard and dress begin with what fashion gives; the look it gives now stands last,
+ *  so that the first step away from it always shows something else. What age or sex rules out has no line. */
+export function lookLines(s: GameState, p: Person): LookLine[] {
+  const female = p.gender === 'f', a = yearsOld(s, p), child = a < 14, l = p.look ?? {}, b = bloodOf(s, p), auto = fashion(s, p), h = hash(p.id);
+  const who = child ? (female ? 'g' : 'b') : female ? 'f' : 'm', per = perLine(female), n = LINES * per, face = faceIndex(s, p);
+  const out: LookLine[] = [];
+  const swatches = (id: 'skin' | 'cloth' | 'wrap' | 'wall', name: string, list: Swatch[], now: number) => out.push({ id, name, at: now, options: list.map((x, i) => ({ words: x.name.toLowerCase(), look: { [id]: i } })) });
+  const fashioned = (id: 'hair' | 'beard' | 'dress', name: string, list: Options, given: string) => {
+    const g = Math.max(0, list.findIndex((x) => x[0] === given)), ring = [...list.slice(g + 1), ...list.slice(0, g + 1)];
+    out.push({ id, name, at: ring.findIndex((x) => x[0] === l[id]) + 1, options: [{ words: `by fashion: ${list[g][1].toLowerCase()}`, look: { [id]: undefined } }, ...ring.map((x) => ({ words: x[1].toLowerCase(), look: { [id]: x[0] } }))] });
+  };
+  // one bloodline after another, so that each step shows a different cast of face; the kin come round later
+  out.push({ id: 'face', name: 'Face', at: (face % per) * LINES + Math.floor(face / per), options: Array.from({ length: n }, (_, i) => { const f = (i % LINES) * per + Math.floor(i / LINES); return { words: (female ? FACES_F : FACES_M)[f], look: { face: f } }; }) });
+  if (a >= 4) fashioned('hair', 'Hair', HAIRS[who], auto.hair);
+  out.push({ id: 'hue', name: 'Hair colour', at: Math.max(0, HUES.findIndex((x) => x.id === (l.hue ?? b.hue))), options: HUES.map((x) => ({ words: x.name.toLowerCase(), look: { hue: x.id } })) });
+  if (a >= 38) out.push({ id: 'dyed', name: 'Grey hair', at: l.dyed ? 1 : 0, options: [{ words: 'left to show', look: { dyed: undefined } }, { words: 'dyed, so it does not show', look: { dyed: true } }] });
+  if (who === 'm' && a >= 16) fashioned('beard', 'Beard', BEARDS, auto.beard);
+  out.push({ id: 'eyes', name: 'Eyes', at: Math.max(0, EYES.findIndex((x) => x.id === (l.eyes ?? b.eyes))), options: EYES.map((x) => ({ words: x.name.toLowerCase(), look: { eyes: x.id } })) });
+  swatches('skin', 'Skin', SKINS, l.skin ?? b.skin);
+  if (!child) fashioned('dress', 'Dress', DRESSES[female ? 'f' : 'm'], auto.dress);
+  const dress = l.dress ?? auto.dress;
+  if (female || child || dress !== 'toga') swatches('cloth', female ? 'Stola' : 'Tunic', CLOTHS, l.cloth ?? (female ? 1 + (h % 9) : h % 3 ? 0 : 7));
+  if (!child && (dress === 'palla' || dress === 'cloak')) swatches('wrap', female ? 'Palla' : 'Cloak', CLOTHS, l.wrap ?? (female ? 1 + ((h >>> 4) % 9) : 1));
+  swatches('wall', 'Background', WALLS, l.wall ?? wallOf(p));
+  return out;
+}
+const shuffled = <T,>(l: readonly T[], seed: string): T[] => l.map((x, i) => ({ x, k: hash(`${seed}~${i}`) })).sort((a, b) => a.k - b.k).map((o) => o.x);
+/** Six people to begin from, as unlike as the cast allows: each of another bloodline, skin and hair. Two turns show all
+ *  twelve bloodlines. `ages` are the ages they are drawn at; `settled` says that he will wear the look at that age, and
+ *  not from his youth, so that thin hair and a full beard may be offered. The dress is left as it is. */
+export function sixLooks(seed: string, turn: number, female: boolean, ages: readonly number[], settled: boolean): Look[] {
+  const per = perLine(female), t = `${seed}~${turn}`, half = (turn % 2) * 6;
+  const lines = shuffled(Array.from({ length: LINES }, (_, i) => i), `${seed}~${Math.floor(turn / 2)}`).slice(half, half + 6);
+  const byTone = [...lines].sort((x, y) => STOCK[x][0] - STOCK[y][0]), odd = turn % 2 === 1;
+  const hues = [odd ? 'golden' : 'fair', odd ? 'red' : 'chestnut', 'brown', 'dark', 'black', 'black'], eyes = ['blue', 'grey', 'hazel', 'brown', 'brown', 'brown'];
+  const walls = shuffled(WALLS.map((_, i) => i), `${t}~wall`), cloths = shuffled(CLOTHS.map((_, i) => i), `${t}~cloth`), beards = shuffled([0, 1, 2, 3, 4, 5], `${t}~beard`);
+  return lines.map((line, i) => {
+    const a = ages[i], tone = byTone.indexOf(line), old = settled && a >= 35;
+    const who = a < 14 ? (female ? 'g' : 'b') : female ? 'f' : 'm';
+    const hair = shuffled(HAIRS[who].map((x) => x[0]).filter((x) => x !== 'none' && (old || (x !== 'receding' && x !== 'bald'))), `${t}~${who}`);
+    const beard = who === 'm' && a >= 20 ? (settled ? ['short', 'full', a >= 50 ? 'long' : 'stubble'] : ['short', 'stubble'])[beards[i]] : undefined;
+    const look: Look = { face: line * per + (hash(`${t}~${line}`) % per), skin: tone === 5 && odd ? 6 : tone, hue: hues[tone], eyes: eyes[tone], hair: hair[i % hair.length], cloth: cloths[i], wrap: cloths[i + 1], wall: walls[i] };
+    return { ...look, ...(beard ? { beard } : {}), ...(settled && a >= 45 && beards[i] >= 4 ? { dyed: true } : {}) };
+  });
+}
+/** Everything about the looks but the dress, given back to blood and fashion: what a suggestion is laid over. */
+export const BARE: Partial<Look> = { face: undefined, skin: undefined, eyes: undefined, hue: undefined, hair: undefined, beard: undefined, dyed: undefined, cloth: undefined, wrap: undefined, wall: undefined };

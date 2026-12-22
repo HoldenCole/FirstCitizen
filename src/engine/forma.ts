@@ -37,7 +37,7 @@ export function saidBy(m: { t: string; f: boolean }): string {
   const rest = m.t.replace(/^you /, '');
   if (DEED_WORDS.has(rest)) return t; // a great choice of his life: "him" in it is another man
   const own = m.t.replace(/^you \w+/, '');
-  if (m.f) { if (/\b(her|she|herself)\b/.test(own)) t = t.replace(/\bher (?=(own |dead )?(father|brother|sister|son|daughter|house|family|mother|hand|money|dowry|name|husband|people|kin|word|hair|room|keys|day|bedside|ring|chair|fever)\b)/g, 'my ').replace(/\bher\b/g, 'me').replace(/\bherself\b/g, 'myself').replace(/\bshe was\b/g, 'I was').replace(/\bshe\b/g, 'I'); }
+  if (m.f) { if (/\b(her|she|herself)\b/.test(own)) t = t.replace(/\bher (?=(own |dead )?(father|brother|sister|son|daughter|house|family|mother|hand|money|dowry|name|husband|people|kin|word|hair|room|keys|day|bedside|ring|chair|fever|will|wishes|side|sake)\b)/g, 'my ').replace(/\bher\b/g, 'me').replace(/\bherself\b/g, 'myself').replace(/\bshe was\b/g, 'I was').replace(/\bshe\b/g, 'I'); }
   else if (/\b(him|his|he|himself)\b/.test(own)) {
     // the first word is the dead man; every "he" and "him" of the old sentence was the speaker
     const [head, tail] = [m.t.match(/^you \w+/)![0], own];

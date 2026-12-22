@@ -75,35 +75,60 @@ const VETO_OPEN: Opening[] = [
 const deposed = (s: GameState): string => (s.flags.deposedTribune !== undefined ? 'It was done at your asking once before, and the Senate has not forgotten it.'
   : s.year > -133 ? 'Tiberius Gracchus had it done to Octavius, and the Senate has called it the beginning of everything since.' : 'It has never been done.');
 const vetoOpening = (s: GameState, c: Ctx) => steadyOpening(VETO_OPEN, s, c, 'veto', `${c.law}|${absMonth(s)}`);
-const markVeto = (s: GameState, c: Ctx) => { s.flags.open_veto = vetoOpening(s, c); };
+const markVeto = (s: GameState, c: Ctx, end: number = END.lapsed) => { s.flags.open_veto = vetoOpening(s, c); s.flags.vetoYear = s.year; s.flags.vetoEnd = end; };
+/** How his last veto ended: the same man, if it is the same year, has it on his face. */
+const END = { lapsed: 1, leaned: 2, bought: 3, cheated: 4, shamed: 5, brazen: 6, bargained: 7, deposed: 8 };
+const SAME_MAN: Record<number, string> = {
+  1: 'It is the same tribune as last time, and he does not meet your eye. You rolled up your bill for him once, and he has told people so.',
+  2: 'It is the same tribune as last time. You had a word with his father then; the father is standing at the back today with his arms folded.',
+  3: 'It is the same tribune as last time. He has spent what you gave him.',
+  4: 'It is the same tribune as last time, the one who took your silver and said it all the same. He is wearing some of it.',
+  5: 'It is the same tribune as last time, the one you asked who had paid him. He has brought an answer with him this time, and friends to cheer it.',
+  6: 'It is the same tribune as last time, the one who laughed when you asked who had paid him.',
+  7: 'It is the same tribune as last time. You struck out a clause for him then, and he has come to see what else you would strike out.',
+};
+const lastVeto = (s: GameState): string => (s.flags.vetoYear === s.year ? SAME_MAN[s.flags.vetoEnd ?? 0] ?? '' : '');
+const shameChance = (s: GameState) => fx.checkChance(s, 'oratory', s.flags.vetoYear === s.year && s.flags.vetoEnd === END.shamed ? 13 : 11);
 
 const EV: Record<string, EventDef> = {
   tribune_veto: {
     id: 'tribune_veto', image: '✋', title: () => 'Veto',
     valid: motionLive,
-    text: (s, c) => `${VETO_OPEN[vetoOpening(s, c)].text(s, c)}${canDepose(s) ? '\n\nYou are a tribune yourself. The tribes could vote him out of office, here and now. ' + deposed(s) : ''}`,
+    text: (s, c) => `${VETO_OPEN[vetoOpening(s, c)].text(s, c)}${lastVeto(s) ? `\n\n${lastVeto(s)}` : ''}${canDepose(s) ? '\n\nYou are a tribune yourself. The tribes could vote him out of office, here and now. ' + deposed(s) : ''}`,
     options: [
       { label: 'Let the bill lapse.', hint: () => 'Dignitas −2', effect: (s, c) => { markVeto(s, c); lapse(s); return fx.join('You roll up the bill. Another year, perhaps', fx.dignitas(s, -2)); } },
       { label: 'Lean on him.', hint: (s) => `Influence −${LEAN_INFLUENCE}; ${pct(leanChance(s))} he withdraws his veto; otherwise the bill lapses`, blocked: (s) => (s.player.influence < LEAN_INFLUENCE ? `Needs ${LEAN_INFLUENCE} influence.` : null), effect: (s, c) => {
-        markVeto(s, c);
+        const yields = rand(s) < leanChance(s);
+        markVeto(s, c, yields ? END.leaned : END.lapsed);
         s.player.influence -= LEAN_INFLUENCE;
-        if (rand(s) < leanChance(s)) return fx.join('A word with his father, a word with his creditors. He discovers he was mistaken', `Influence −${LEAN_INFLUENCE}`);
+        if (yields) return fx.join('A word with his father, a word with his creditors. He discovers he was mistaken', `Influence −${LEAN_INFLUENCE}`);
         lapse(s);
         return fx.join('He has stronger friends than you. The bill lapses', `Influence −${LEAN_INFLUENCE}`);
       } },
       { label: 'Buy him.', hint: () => `−${BUY_COST.toLocaleString()} denarii; 60% he withdraws, otherwise the bill lapses; bribery exposure +10`, blocked: (s) => (s.player.money < BUY_COST ? `Needs ${BUY_COST.toLocaleString()} denarii.` : null), effect: (s, c) => {
-        markVeto(s, c);
         s.player.bribeRisk += 10;
-        const paid = fx.money(s, -BUY_COST);
-        if (rand(s) < 0.6) return fx.join('He takes the money and remembers an urgent journey to his estates', paid, 'Bribery exposure +10');
+        const paid = fx.money(s, -BUY_COST), kept = rand(s) < 0.6;
+        markVeto(s, c, kept ? END.bought : END.cheated);
+        if (kept) return fx.join('He takes the money and remembers an urgent journey to his estates', paid, 'Bribery exposure +10');
         lapse(s);
         return fx.join('He takes the money and keeps his veto', paid, 'Bribery exposure +10');
       } },
       { label: 'Have the tribes depose him.', hint: () => 'The bill goes to the vote; popularity +4; −15 standing with the Optimates, and the backlash will be fierce', blocked: (s) => (canDepose(s) ? null : 'Only a tribune carrying a bill to the Plebeian Council can do this.'), effect: (s, c) => {
-        markVeto(s, c);
+        markVeto(s, c, END.deposed);
         addHeat(s, 10);
         s.flags.deposedTribune = s.year;
         return fx.join('Tribe after tribe votes him out of office, and your freedmen drag him from the Rostra. The vote on your bill goes ahead. The Senate calls it tyranny', fx.standing(s, 'optimates', -15), fx.popularity(s, 4));
+      } },
+      { label: 'Ask him, in front of everyone, who paid him.', hint: (s) => `Oratory check, ${pct(shameChance(s))}: he withdraws his veto, popularity +3; otherwise the bill lapses and people laugh (dignitas −4)`, effect: (s, c) => {
+        const won = fx.roll(s, shameChance(s));
+        markVeto(s, c, won ? END.shamed : END.brazen);
+        if (won) return fx.join('You ask it quietly, and then you wait, and the crowd waits with you. He looks for a face in it, and the face has gone. He says that on reflection he does not object', fx.popularity(s, 3));
+        lapse(s);
+        return fx.join('"Nobody," he says. "Who paid you?" It gets a very good laugh, and the bill lapses in the middle of it', fx.dignitas(s, -4));
+      } },
+      { label: 'Strike out the clause he was sent to stop.', hint: () => 'He withdraws his veto and a weaker bill goes to the vote; popularity −4, Optimates +2', effect: (s, c) => {
+        markVeto(s, c, END.bargained);
+        return fx.join('It takes an hour, with a stylus, on the steps. He goes away with his clause, you keep the rest, and a man at the front who had walked in from Tibur for that clause goes away too', fx.popularity(s, -4), fx.standing(s, 'optimates', 2));
       } },
     ],
   },

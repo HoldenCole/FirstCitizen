@@ -19,7 +19,7 @@ import type { GameState, StatKey } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, pick, rand } from './rng';
-import { addOpinion, age, hasHeld, log, player, sgn, shortName, stat, STAT_NAMES, vary } from './util';
+import { addOpinion, age, hasHeld, log, player, sgn, shortName, stat, STAT_NAMES } from './util';
 import { absMonth } from './courts';
 import { legionWord, legionsFor, giveCommand } from './military';
 import { beginCivilWar } from './era';
@@ -294,9 +294,9 @@ const provOf = (s: GameState) => (s.player.post?.province ? PROVINCES[s.player.p
 
 /** what a month at each kind of post looks like */
 const DUTY: Record<string, string[]> = {
-  military: ['You inspect the camp ditches and find them two feet shallow. The centurions dig.', 'A month of route marches, weapons drill and arguments about the grain ration.', 'You ride the forts along the frontier and read the scouts\' reports by lamplight.', 'Deserters are brought in; you sit in judgement under the standards.'],
-  fiscal: ['You audit the accounts of the imperial estates and find a steward who has been inventive.', 'A month of contracts, receipts and letters to the Palatine about arrears.', 'You ride out to see the mines for yourself. The overseers are not pleased to see you.', 'The tax-collectors\' returns are late again. You send soldiers to remind them.'],
-  city: ['Petitioners from dawn to dusk, and a stack of reports from the watch.', 'You walk the city with your staff and see what the reports leave out.', 'A month of hearings, rosters and complaints from senators who expect favours.', 'A warehouse collapses at the river port; you spend a week on the inquiry.'],
+  military: ['You inspect the camp ditches and find them two feet shallow. The centurions dig.', 'A month of route marches, weapons drill and arguments about the grain ration.', 'You ride the forts along the frontier and read the scouts\' reports by lamplight.', 'Deserters are brought in; you sit in judgement under the standards.', 'The granary floor has gone soft. You have it lifted, and find out what the last prefect was selling.', 'A tribune of twenty wants to attack somebody. You give him the latrines to dig, and he digs them very well.', 'Forty remounts arrive, and nine of them can be ridden. You write to the dealer, and then to the dealer\'s cousin on the governor\'s staff.', 'You take the men out for three days in the rain without tents. On the third day they begin to sing.'],
+  fiscal: ['You audit the accounts of the imperial estates and find a steward who has been inventive.', 'A month of contracts, receipts and letters to the Palatine about arrears.', 'You ride out to see the mines for yourself. The overseers are not pleased to see you.', 'The tax-collectors\' returns are late again. You send soldiers to remind them.', 'Two villages both say the same olive press is taxed in the other. You go and look at the press.', 'A chest comes in a hundredweight light, with every seal unbroken. You have the seals looked at.', 'The lessees of the pasture want a year\'s grace for the drought. You ride until you find the drought, and it is where they said.', 'You sign four hundred receipts, and read the first two hundred.'],
+  city: ['Petitioners from dawn to dusk, and a stack of reports from the watch.', 'You walk the city with your staff and see what the reports leave out.', 'A month of hearings, rosters and complaints from senators who expect favours.', 'A warehouse collapses at the river port; you spend a week on the inquiry.', 'A block in the Subura has been shored up with a mast. You have the people out by nightfall and the landlord in by morning.', 'The bakers say it is the millers, and the millers say it is the barges. You spend a month on the river finding out.', 'Someone has been selling the lead pipes, a length at a time, from the street end inwards.', 'You post the price of bread, and walk back at noon to see whether anyone has looked at it.'],
   // the road curator has his own month: milestones and culverts, not tax returns
   curator_viarum: ['You ride the road from milestone to milestone and note every rut. The contractors will hear of each one.', 'A spring flood carries off a culvert below a hill town; you spend the month on masons and gravel.', 'The landowners along the road owe its upkeep by ancient custom, and every one of them has a reason why not this year.', 'You inspect the posting-stations and find the post horses lent out to the station-master\'s friends.', 'A new bridge is to be built in stone; you read the bids and choose the one that will not fall down.'],
   corrector: ['You hear cases for nine days in a town that has not seen a governor since the spring. Most are about water.', 'Two town councillors have joined the clergy, and their colleagues want to know who will pay their share. You write to ask.', 'You ride from one council house to the next with the tax lists. In each of them the best chairs are empty.', 'The bath-house at a small town has been closed for want of wood, and the money for the wood is in the accounts. You find it, in part.'],
@@ -307,8 +307,11 @@ const DUTY: Record<string, string[]> = {
   viator: ['You carry eleven summonses up eleven hills. Four of the men are at home.', 'You walk to Tibur and back with a letter that turns out to say no.', 'A month on doorsteps. You know every doorkeeper in Rome by name, and what each of them drinks.'],
   lictor: ['You walk in front with the rods on your shoulder, and the street opens.', 'Three processions, two funerals and a day in the sun outside the Senate house.', 'You stand behind a chair for a month and hear a good deal, and look as if you had not.'],
   scriba_q: ['Receipts, fines and contracts. You find a false total in the third tablet you try.', 'You copy the year\'s contracts fair, and find where the last clerk had been generous.', 'The quaestor asks you what the rule is. You show him the place, and he says that is what he thought.'],
-  egypt: ['You sail up the Nile to inspect the dykes before the flood.', 'The grain fleet sails for Ostia on time, which is all Rome asks of you.', 'Riots between Greeks and Jews in Alexandria take a week to quiet.', 'You hear petitions in the great hall at Alexandria, in Greek, all day.'],
+  egypt: ['You sail up the Nile to inspect the dykes before the flood.', 'The grain fleet sails for Ostia on time, which is all Rome asks of you.', 'Riots between Greeks and Jews in Alexandria take a week to quiet.', 'You hear petitions in the great hall at Alexandria, in Greek, all day.', 'You open the seals on a village\'s tax rolls. The village moved away nine years ago, and has paid every year since.', 'A crocodile has been put in a rival\'s bath. The petition runs to eleven columns, and you hear all of it.', 'The river rises two fingers short. The priests, the engineers and the grain clerks each bring you a different number, and you send Rome the worst.', 'You go up as far as the statue that sings at dawn. It sings, or something does, and you write nothing about it in the report.'],
 };
+
+/** The month's line: the next in the list each time he works at it, so that three in a month are three different ones. */
+const dutyLine = (s: GameState, xs: string[]): string => { s.flags.dutyN = (s.flags.dutyN ?? age(s, player(s))) + 1; return xs[s.flags.dutyN % xs.length]; };
 
 // ————————————————— Scenes at a post —————————————————
 // Each kind of post has its own troubles, and each trouble its own three answers: a bribe is answered with a
@@ -1007,7 +1010,7 @@ ACTIONS.push(
       // once your record is spotless, the work still earns you something: the Princeps hears of it
       const pr = reigning(s);
       const extra = m ? '' : pr ? (addOpinion(pr, 2), `Your record is already spotless; the Palatine notices (${shortName(pr)}'s opinion +2)`) : fx.dignitas(s, 1);
-      return fx.join(vary(s, DUTY[def.id] ?? DUTY[def.kind] ?? DUTY.city, s.stats.monthsPlayed), m, extra, fx.stress(s, 3));
+      return fx.join(dutyLine(s, DUTY[def.id] ?? DUTY[def.kind] ?? DUTY.city), m, extra, fx.stress(s, 3));
     },
   },
   {

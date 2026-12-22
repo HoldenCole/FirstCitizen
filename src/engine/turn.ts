@@ -1,3 +1,4 @@
+import { runHabits } from './habits';
 import { isPauper, whoNow } from './whoNow';
 import { resMeets } from './res';
 import { magistratesTurn, marchYear, oldSave, seated, toPolls } from './romanYear';
@@ -62,6 +63,8 @@ import { ambitionsMonthly } from './ambitions';
 import { boardsMonthly } from './boards';
 import { rivalCandidatesMonthly } from './rivalCands';
 import { backlashMonthly } from './backlash';
+import { priceMonthly } from './battlePrice';
+import { quotedMonthly } from './quoted';
 import { acquaintancesMonthly } from './acquaintances';
 import { kinAmbitionsMonthly } from './kinAmbitions';
 import { flavianBeats } from './imperialBeats';
@@ -459,6 +462,7 @@ export const AFTER_SCENE = 0.5;
 export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain' = 'abstain'): MonthReport {
   const purse = s.player.money;
   const report = playMonth(s, playerVote);
+  runHabits(s); // what he always answers alike is answered for him (engine/habits.ts)
   // the steward's sums add up: the routine's gains and costs, and whatever else came in or went out as the month turned
   // (interest, instalments, a ship home), stand on one side or the other, so that income less upkeep is what the purse shows
   const other = s.player.money - purse - (report.routine ?? 0) - (report.income - report.upkeep);
@@ -580,6 +584,8 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   boardsMonthly(s);
   rivalCandidatesMonthly(s);
   backlashMonthly(s);
+  quotedMonthly(s); // somebody quotes a public stand he once took (engine/quoted.ts)
+  priceMonthly(s); // a father writes about the day his boy was spent, or was not (engine/battlePrice.ts)
   acquaintancesMonthly(s);
   kinAmbitionsMonthly(s);
   flavianBeats(s);

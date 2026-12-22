@@ -55,7 +55,7 @@ const seen = (x: HTMLElement): boolean => x.getClientRects().length > 0 && getCo
 export const topWindow = (): HTMLElement | undefined => [...document.querySelectorAll<HTMLElement>('.modal')].pop();
 /** the part of the screen the player is dealing with */
 const layer = (): HTMLElement => topWindow() ?? document.querySelector<HTMLElement>('.fpop') ?? document.body;
-const choices = (el: HTMLElement): HTMLElement[] => [...el.querySelectorAll<HTMLElement>(CAN)].filter((x) => seen(x) && !x.matches('.side .lex')); // the stick passes over the words of the day-book
+const choices = (el: HTMLElement): HTMLElement[] => [...el.querySelectorAll<HTMLElement>(CAN)].filter((x) => seen(x) && !x.matches('.side .lex, .look-line button')); // the stick passes over the words of the day-book, and over the arrows of the face editor (left and right work them)
 /** Where to begin in a window: its first answer or the button marked for it, never a glossed word in the text. */
 export const firstChoice = (el: HTMLElement): HTMLElement | undefined => [...el.querySelectorAll<HTMLElement>('.opts .opt:not([disabled]), [data-first]:not([disabled])')].find(seen);
 
@@ -78,10 +78,11 @@ export function moveFocus(dir: Dir): void {
     if (start) put(start);
     return;
   }
-  const rest = all.filter((x) => x !== at && !x.contains(at));
-  const i = nextInDirection(at.getBoundingClientRect(), rest.map((x) => x.getBoundingClientRect()), dir);
-  const v = dir === 'up' || dir === 'down';
-  const pane = scroller(at, box);
+  const v = dir === 'up' || dir === 'down', pane = scroller(at, box);
+  const step = (l: HTMLElement[]) => nextInDirection(at.getBoundingClientRect(), l.map((x) => x.getBoundingClientRect()), dir);
+  let rest = all.filter((x) => x !== at && !x.contains(at)), i = step(rest);
+  // on the pages of a new life what is still below comes before the buttons at the foot
+  if (v && pane?.matches('.ng-body') && !pane.contains(rest[i] ?? null)) { const inside = rest.filter((x) => pane.contains(x)), j = step(inside); if (j >= 0) { rest = inside; i = j; } }
   // a long passage between two controls is read through, not jumped over
   if (i >= 0 && v && pane) {
     const r = rest[i].getBoundingClientRect(), p = pane.getBoundingClientRect(), far = dir === 'down' ? r.top - p.bottom : p.top - r.bottom;

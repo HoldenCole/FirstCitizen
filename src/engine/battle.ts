@@ -20,6 +20,7 @@ import { killPerson, playerDies } from './family';
 import { heirNote } from './heirNote';
 import { foeOf, foeName } from './foeName';
 export { foeOf } from './foeName';
+import { field, queuePrice } from './battlePrice';
 import * as fx from './effects';
 
 type Ctx = Record<string, string | number>;
@@ -547,6 +548,9 @@ const EV: Record<string, EventDef> = {
       },
       effect: (s: GameState) => {
         bat(s)!.tactic = t;
+        // a day that is his whatever he does asks what it costs, and whom (engine/battlePrice.ts, R559)
+        const sure = sameOdds(crisisShown(s));
+        if (sure && parseInt(sure, 10) >= 80 && queuePrice(s)) return `The trumpets sound: ${TACTICS[t].name.toLowerCase()}.`;
         s.pending.unshift({ eventId: 'battle_crisis', ctx: { v: tell(s, CRISES, 'battleCrisisSeen')?.key ?? '', o: officerFor(s) } });
         return `The trumpets sound: ${TACTICS[t].name.toLowerCase()}.`;
       },
@@ -630,6 +634,7 @@ const EV: Record<string, EventDef> = {
   },
 };
 Object.assign(EVENTS, EV);
+field.decide = decide; field.odds = crisisOdds; field.foe = (s) => foeOf(warOf(s)?.name ?? 'the enemy');
 
 /** The ground a battle is fought on, for the bots: the one with the best odds. */
 export function bestGroundIndex(s: GameState): number {

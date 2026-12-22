@@ -63,4 +63,12 @@ export const SCENE_TEXT: Record<SceneKey, SceneRow> = {
       less: { label: 'Rarely', tip: 'Once in a campaign at most.' },
     },
   },
+  habits: {
+    name: 'Things you always answer alike', desc: 'Omens, tolls and markets on a frontier, the smaller feasts. Your household learns your answer, gives it for you, and writes it in the day-book.',
+    levels: {
+      more: { label: 'Always ask me', tip: 'Every one of them is brought to you.' },
+      normal: { label: 'Learn my answer', tip: 'After the same answer twice running, they answer for you three times, then ask again.' },
+      less: { label: 'Learn it at once', tip: 'After one answer, they answer for you eight times, then ask again.' },
+    },
+  },
 };

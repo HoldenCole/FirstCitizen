@@ -6,7 +6,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { OFFICES, officeship } from '../data/offices';
 import { chance, pick } from './rng';
-import { addOpinion, log, seatsFor, shortName } from './util';
+import { addOpinion, log, seatsFor, shortName, vary } from './util';
 import { emperorNames } from './historyLock';
 import { canvassed, crowding, holdElections, projectRace, senateChooses, SUREST, winChance } from './elections';
 import * as fx from './effects';
@@ -79,12 +79,23 @@ export function electionEveMonthly(s: GameState): void {
   const won = certain(w) && !!s.flags.eveSeen;
   if (lv !== 'less' && !won && ((lv === 'normal' && !s.flags.eveSeen) || c.office === 'consul' || (w >= doubt && w <= 1 - doubt))) { s.flags.eveSeen = 1; s.pending.push({ eventId: 'election_eve', ctx: {} }); }
   s.flags.prerogFor = chance(s, w) ? 1 : 0; // the lot for the prerogative century, drawn now and shown on the day
+  // a race nothing done on the day could save is a line in the day-book, not a scene (R558)
+  if (lv !== 'more' && Math.max(withDay(s, GREET), withDay(s, 0, true), w) < 0.01) {
+    log(s, vary(s, HOPELESS, s.year)(officeship(c.office)), 'politics');
+    return;
+  }
   s.pending.push({ eventId: 'polling_day', ctx: {} });
   // written tablets came in with the ballot laws of 139–107 BC (the Senate's own vote, from AD 14, returned above)
   const tablets = s.year >= -139;
   if (tablets && !certain(w) && s.player.candidacy?.rival && chance(s, BASKETS)) s.pending.push({ eventId: 'polling_baskets', ctx: {} }); // the count, at the ballot baskets
 }
 
+const HOPELESS: ((o: string) => string)[] = [
+  (o) => `Polling day for the ${o}. You stand on the Campus in the white toga from dawn, and by noon even your own clients have stopped looking at you.`,
+  (o) => `They vote for the ${o} today. Your name is on the board, and you hear it read out, and hear nothing after it.`,
+  (o) => `The vote for the ${o}. You walk down to the Campus because a candidate must, and stand where the shade is.`,
+  (o) => `Polling day. Nobody has told you to your face that the ${o} is out of your reach this year; they have all been very kind.`,
+];
 const DAY = new Set(['election_eve', 'senate_eve', 'polling_day', 'polling_baskets']);
 /** The last thing a candidate can do on the day has been done: the votes are counted at once, and what they came to is the
  *  next scene. Only the window calls this (ui/stage.tsx), as with the first steps of a scene (stageBeats.ts); played by a

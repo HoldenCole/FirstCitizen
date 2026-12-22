@@ -97,7 +97,7 @@ export function foeLook(name: string): FoeLook {
 }
 
 const STEPS: Record<string, [StageKind, number, number]> = {
-  battle: ['battle', 1, 3], battle_deploy: ['battle', 2, 3], battle_crisis: ['battle', 3, 3],
+  battle: ['battle', 1, 3], battle_deploy: ['battle', 2, 3], battle_crisis: ['battle', 3, 3], battle_price: ['battle', 3, 3],
   soldier_fight: ['battle', 2, 2], soldier_battle: ['battle', 3, 3], staff_battle: ['battle', 2, 2], ambush: ['battle', 2, 2],
   tribune_skirmish: ['battle', 2, 2], post_ambush: ['battle', 2, 2], cw_battle: ['battle', 2, 2], purple_battle: ['battle', 2, 2],
   capt_rout: ['battle', 1, 1], town_falls: ['battle', 1, 1],
@@ -371,7 +371,7 @@ export function stageEnd(s: GameState, v: StageView, pe: PendingEvent, was: Reco
   let won: Outcome, tide = v.tide;
   if (v.kind === 'battle') {
     if (/^hwc_/.test(main)) won = now.loyal === was.loyal ? undefined : now.loyal > was.loyal ? 'won' : 'lost';
-    else if (main === 'battle' || main === 'battle_deploy' || main === 'battle_crisis') won = was.field && !now.field ? (now.battles > was.battles ? 'won' : 'lost') : undefined;
+    else if (main === 'battle' || main === 'battle_deploy' || main === 'battle_crisis' || main === 'battle_price') won = was.field && !now.field ? (now.battles > was.battles ? 'won' : 'lost') : undefined;
     else if (main === 'cw_battle') won = now.cw > was.cw ? 'won' : 'lost';
     else if (main === 'purple_battle') won = s.princepsId === s.playerId ? 'won' : 'lost';
     else if (c.good !== undefined && main !== 'capt_rout') won = Number(c.good) ? 'won' : 'lost';
