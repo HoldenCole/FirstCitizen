@@ -244,7 +244,7 @@ ACTIONS.push(
     desc: 'Join the crowd of senators waiting at his door at dawn. Be seen; be remembered kindly.',
     visible: underPrinceps,
     // the emperor is not in Rome (engine/presence.ts): his friends keep themselves in his mind by letter
-    nameNow: (s) => (courtAway(s) ? 'Write to the Emperor' : 'Attend the Princeps’ Morning Reception'),
+    nameNow: (s) => (courtAway(s) ? (s.year < -27 ? 'Write to the Princeps' : 'Write to the Emperor') : 'Attend the Princeps’ Morning Reception'),
     descNow: (s) => (courtAway(s) ? `${shortName(reigningPrinceps(s)!)} is not in Rome: he is ${courtAway(s)}. A letter with the couriers, short and well judged, keeps a man in his mind.` : 'Join the crowd of senators waiting at his door at dawn. Be seen; be remembered kindly.'),
     // Galba was hailed in Spain and recognised in June 68, but only reached Rome in October (engine/arcFourEmperors.ts)
     blocked: (s) => notInRome(s) ?? (reigningPrinceps(s)?.cognomen === 'Galba' && s.year === 68 && s.month < 9 ? 'Galba is still on the road from Spain; he will not reach Rome before the autumn.' : null) ?? ((s.flags.salutatioMonth ?? -9) === s.stats.monthsPlayed ? 'Once a month.' : null),
