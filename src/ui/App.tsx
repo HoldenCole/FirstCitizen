@@ -64,7 +64,7 @@ export function App() {
       if (e.defaultPrevented || typing(e)) return;
       if ((e.key === 'f' || e.key === 'F') && !e.repeat) { e.preventDefault(); void toggleFull(); }
       // the arrows walk down a list of choices
-      if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && document.activeElement?.closest('.title-menu, .menu-list, .modal .opts')) { e.preventDefault(); moveFocus(e.key === 'ArrowUp' ? 'up' : 'down'); }
+      if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && document.activeElement?.closest('.title-menu, .menu-list, .modal .opts, .modal-stage')) { e.preventDefault(); moveFocus(e.key === 'ArrowUp' ? 'up' : 'down'); }
     };
     document.addEventListener('keydown', key);
     watchPad(padAct, () => { if (!store.pad) { store.pad = true; store.emit(); } });

@@ -12,7 +12,7 @@ import { digest, goesOn, stageAsk, stageEnd, stageView, type Outcome, type Stage
 import { openStages } from '../engine/stageBeats';
 import { shortName } from '../engine/util';
 import { EventText, Modal, Portrait } from './common';
-import { typing } from './keys';
+import { firstChoice, lastBy, typing } from './keys';
 import { Lexed } from './lexicon';
 import { ElectionBoard } from './scenes';
 import { kindFor, kindForEvent, play } from './sound';
@@ -143,7 +143,7 @@ export function StageWindow({ s }: { s: GameState }) {
     if (pe) play(kindForEvent(pe.eventId, ev?.image));
     // a new step begins at its beginning, for the eye and for the keyboard
     const box = top.current?.closest<HTMLElement>('.modal');
-    if (box) { box.scrollTop = 0; box.focus({ preventScroll: true }); }
+    if (box) { box.scrollTop = 0; (act.current.over && lastBy() === 'pad' ? firstChoice(box) ?? box : box).focus({ preventScroll: true }); }
     const key = (e: KeyboardEvent) => {
       if (typing(e) || document.querySelectorAll('.modal').length > 1) return;
       const a = act.current;
