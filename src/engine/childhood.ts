@@ -402,7 +402,7 @@ const CHILD_EVENTS: Record<string, EventDef> = {
     text: () => 'You chased a runaway goat into the Subura and now it is dark: no lamps, upper storeys leaning together overhead, men in doorways watching you.',
     options: [
       { label: 'Ask a shopkeeper the way.', hint: () => '75%: he takes you home, and becomes a client of the house (clients +1); 25%: he wants paying first (up to −20 denarii)', effect: (s) => (chance(s, 0.75) ? fx.join('A cobbler walks you home and will not take a coin. He comes to the morning salutation ever after', fx.clients(s, 1)) : fx.join('He wants paying first', fx.money(s, -Math.min(20, Math.max(0, s.player.money))))) },
-      { label: 'Climb onto a roof and wait for morning.', hint: () => 'Stress +8; martial +1', effect: (s) => fx.join('A long cold night among the chimneys', fx.stress(s, 8), fx.improve(s, 'martial')) },
+      { label: 'Climb onto a roof and wait for morning.', hint: () => 'Stress +8; martial +1', effect: (s) => fx.join('A long cold night among the roof tiles', fx.stress(s, 8), fx.improve(s, 'martial')) },
     ],
   },
   child_dog: {

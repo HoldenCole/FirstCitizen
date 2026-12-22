@@ -29,6 +29,7 @@ import { togaNew } from './station';
 import { awayFromRome, inRomeNow, stateEnemy } from './presence';
 import { candidateScore, eligibility, senateChooses, winChance } from './elections';
 import { ELECTION_MONTH, OFFICES } from '../data/offices';
+import { inUse } from '../data/datedThings';
 
 type Ctx = Record<string, string | number>;
 
@@ -382,7 +383,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Thank them, and make your own way for now.', hint: () => `No patron; the offer comes again in ${ASK_AGAIN} months`, effect: (s) => { s.flags.tiroNext = s.stats.monthsPlayed + ASK_AGAIN; return 'You thank them all. The Forum is wide, and you will find your own way across it.'; } }],
   },
 
-  tiro_t_notes: task('tiro_t_notes', '📜', (s, c) => `${shortName(P(s, c))} in Court`, (s) => `He is pleading a case ${republic(s) ? 'in the Forum, before the praetor\'s tribunal and the benches of the jurors' : s.year >= -46 ? 'in the Basilica Julia before the Hundred Men' : 'before the Hundred Men in the Forum, where a spear planted before the benches marks the court'}, and he wants you on the bench behind him with tablets and a stylus.`, [
+  tiro_t_notes: task('tiro_t_notes', '📜', (s, c) => `${shortName(P(s, c))} in Court`, (s) => `He is pleading a case ${republic(s) ? (inUse('jury', s.year) ? 'in the Forum, before the praetor\'s tribunal and the benches of the jurors' : 'in the Forum, before the praetor\'s tribunal, with the crowd standing round') : s.year >= -46 ? 'in the Basilica Julia before the Hundred Men' : 'before the Hundred Men in the Forum, where a spear planted before the benches marks the court'}, and he wants you on the bench behind him with tablets and a stylus.`, [
     { label: 'Take down every argument, his and theirs.', hint: (s) => `Learning check ${pct(notesOdds(s))}: his opinion +${T.notes.win}, Dignitas +${T.notes.dignitas}; otherwise his opinion ${sgn(T.notes.lose)}, Stress +${T.notes.stress}`,
       effect: (s, c) => check(s, notesOdds(s), () => fx.join('Your notes catch the other side contradicting themselves, and he uses it in his reply', opn(s, c, T.notes.win, GOOD), fx.dignitas(s, T.notes.dignitas)), () => fx.join('Your tablets are a mess of half-sentences; he says nothing, which is worse', opn(s, c, T.notes.lose, POOR), fx.stress(s, T.notes.stress))) },
     { label: 'Watch how he speaks, not what he says.', hint: (s, c) => `${pct(watchOdds(s, P(s, c)))} to learn: Oratory +1, his opinion +${T.watch.win}; otherwise Stress +${T.watch.stress}`,

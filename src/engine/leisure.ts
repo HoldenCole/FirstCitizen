@@ -6,6 +6,7 @@ import type { GameState } from './types';
 import { ACTIONS, growthChance, notInRome } from './actions';
 import { chance, pick } from './rng';
 import * as fx from './effects';
+import { inUse } from '../data/datedThings';
 import { addOpinion, age, player, shortName } from './util';
 
 export const BATH_COST = 25;
@@ -18,11 +19,19 @@ export const COLOURS = [
   { value: 'red', label: 'the Reds', odds: 0.12, pays: 7, crowd: 0 },
   { value: 'white', label: 'the Whites', odds: 0.08, pays: 11, crowd: 0 },
 ];
+/** The team a man backs by the year: chariots without a colour in the early Republic, the Reds and the Whites from the
+ *  70s BC, all four colours under the emperors (data/datedThings.ts). The odds of the four choices are the same. */
+const TEAMS: Record<string, [string, string]> = {
+  green: ['the favourites', 'the Reds\' first team'], blue: ['the Campanian team', 'the Whites\' first team'],
+  red: ['the Sicilian team', 'the Reds\' second team'], white: ['the outsiders', 'the Whites\' second team'],
+};
+export const teamName = (s: GameState, c: { value: string; label: string }) => (inUse('greens', s.year) ? c.label : TEAMS[c.value][inUse('reds', s.year) ? 1 : 0]);
 const grownUp = (s: GameState) => age(s, player(s)) >= 16;
 /** overheard secrets teach a beginner more than an old hand: never more than the study actions would */
 export const overhearChance = (s: GameState) => Math.min(OVERHEAR, growthChance(s, 'intrigue'));
 /** the Greens became the people's colour under the emperors (Caligula and Nero backed them) */
 export const crowdColour = (s: GameState) => s.year >= 14;
+const upper = (t: string) => t[0].toUpperCase() + t.slice(1);
 const once = (s: GameState, k: string) => ((s.flags[k] ?? -9) === s.stats.monthsPlayed ? 'Once a month.' : null);
 
 ACTIONS.push(
@@ -43,13 +52,13 @@ ACTIONS.push(
   },
   {
     id: 'go_races', name: 'A Day at the Races', category: 'social',
-    desc: 'A day of races in the Circus Maximus, the crowd roaring for its colours. Back a colour, and bet if you like. Once a month.',
+    desc: 'A day of races in the Circus Maximus, the crowd roaring for its favourites. Back a team, and bet if you like. Once a month.',
     visible: grownUp, blocked: (s) => notInRome(s) ?? once(s, 'raceMonth'),
     arg: {
-      kind: 'route', label: 'Back which colour, with how much?',
+      kind: 'route', label: 'Back which team, with how much?',
       options: (s) => COLOURS.flatMap((c) => [0, ...BETS].map((b) => ({
         value: `${c.value}:${b}`,
-        label: `${c.label[0].toUpperCase()}${c.label.slice(1)}${b ? `, ${b.toLocaleString('en-US')} denarii` : ', no bet'}`,
+        label: `${upper(teamName(s, c))}${b ? `, ${b.toLocaleString('en-US')} denarii` : ', no bet'}`,
         detail: `${Math.round(c.odds * 100)}% they win the big race${b ? ` (+${Math.round(b * (c.pays - 1)).toLocaleString('en-US')}; otherwise −${b.toLocaleString('en-US')})` : ''}${c.crowd && b && crowdColour(s) ? `; the crowd's colour: popularity +${c.crowd}` : ''}; stress −3`,
         disabled: b > s.player.money ? `You need ${b.toLocaleString('en-US')} denarii` : undefined,
       }))),
@@ -64,7 +73,7 @@ ACTIONS.push(
       const out = [fx.stress(s, -3)];
       if (c.crowd && b && crowdColour(s)) out.push(fx.popularity(s, c.crowd));
       if (b) out.push(fx.money(s, won ? Math.round(b * (c.pays - 1)) : -b));
-      return fx.join(won ? `${c.label[0].toUpperCase()}${c.label.slice(1)} take the big race by a length, and you are on your feet with the rest` : `${c.label[0].toUpperCase()}${c.label.slice(1)} crash at the turning post`, ...out);
+      return fx.join(won ? `${upper(teamName(s, c))} ${/team$/.test(teamName(s, c)) ? 'takes' : 'take'} the big race by a length, and you are on your feet with the rest` : `${upper(teamName(s, c))} ${/team$/.test(teamName(s, c)) ? 'crashes' : 'crash'} at the turning post`, ...out);
     },
   },
 );

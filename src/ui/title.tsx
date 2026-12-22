@@ -1,3 +1,4 @@
+import { dated } from '../data/datedThings';
 // The title screen, and the making of a new life in four pages: the age, the birth, the person, and what it comes to.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
@@ -161,7 +162,7 @@ function NewGame({ first, onBack }: { first: Name; onBack: () => void }) {
             <div class="ng-list">
               {sc.backgrounds.map((k) => (
                 <button class={bg === k ? 'sel' : ''} aria-pressed={bg === k} onClick={() => setBg(k)} key={k}>
-                  <b>{BACKGROUNDS[k].name}</b><span>{fmtMoney(BACKGROUNDS[k].money)} denarii</span>
+                  <b>{BACKGROUNDS[k].name}</b><span>{fmtMoney(BACKGROUNDS[k].money)} {dated('denarii', sc.year)}</span>
                 </button>
               ))}
             </div>
@@ -244,7 +245,7 @@ function NewGame({ first, onBack }: { first: Name; onBack: () => void }) {
             <p class="ng-lead">{AGES[ageNow]} in {yearLabel(sc.year)}.</p>
             <dl>
               <Line name="The age" to={() => setPage(0)}><b>{sc.name}</b> {sc.tagline}</Line>
-              <Line name="The birth" to={() => setPage(1)}><b>{b.name}</b> {fmtMoney(b.money)} denarii, ancestry {b.prestige}, {b.clients} clients.</Line>
+              <Line name="The birth" to={() => setPage(1)}><b>{b.name}</b> {fmtMoney(b.money)} {dated('denarii', sc.year)}, ancestry {b.prestige}, {b.clients} clients.</Line>
               <Line name="Your nature" to={() => setPage(2)}><b>{traits.length ? traits.map((t) => TRAITS[t].name).join(' and ') : 'As fate wills'}</b></Line>
               {empire && <Line name="Your faith" to={() => setPage(2)}><b>{faithName[faith]}</b></Line>}
               <Line name="Difficulty" to={() => setPage(2)}><b>{HARD[diff]}</b></Line>

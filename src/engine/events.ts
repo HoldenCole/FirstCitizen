@@ -22,6 +22,7 @@ import { ensureRoster } from './campaign';
 import { addressAs, wellBorn } from './station';
 import { houseManInRome, inRomeNow } from './presence';
 import { truthHolds } from './truthGate';
+import { inUse } from '../data/datedThings';
 
 export interface EventOption {
   label: string;
@@ -240,7 +241,7 @@ const VETERANS_OPEN: Opening[] = [
   { ok: (s) => s.flags.veteransLast === 2, text: () => `Word has got round that you once gave money to old soldiers. A new delegation, with new scars and old grievances, waits outside your door at dawn. ${GAVE}` },
   { ok: (s) => s.flags.veteransLast === 3, text: () => 'The old soldiers you walked past last time are still in the Forum, and this time they block your way. "We gave Rome everything," their spokesman says, louder than before. "What does Rome give us?"' },
   { ok: (s) => imperialNames(s) && s.year >= 6, text: () => `Petitioners from a veterans' colony on the frontier have come all the way to Rome: their discharge bounties are years late, and the treasury clerks send them from office to office. ${GAVE}` },
-  { text: () => `An old centurion with one arm stands at the foot of the Rostra every day, holding up his discharge for anyone who will read it. Today he catches your eye. ${GAVE}` },
+  { text: () => `An old centurion with one arm stands at the foot of the Rostra every day, showing his scars to anyone who will stop. Today he catches your eye. ${GAVE}` },
   { text: () => `Outside the temple of Saturn, where the treasury is kept, a line of old soldiers waits with petitions no clerk will take. One of them, a standard-bearer by his scars, knows your face. ${GAVE}` },
   { text: () => `A veteran with a ruined knee sits every day at the corner of your street. Today he has brought his old comrades, and they stand in your way. ${GAVE}` },
 ];
@@ -372,10 +373,12 @@ function cargo(s: GameState): { what: string; wreck: string } {
 }
 /** the circus factions: none in the early Republic, Reds and Whites by the 70s BC, Greens and Blues under the emperors */
 function colours(s: GameState): [string, string, string] {
-  if (s.year < -77) return ['favourite', '', 'The four-horse chariots are lined up in the gates, and the betting is fierce.'];
-  if (s.year < 14) return ['Reds', 'Whites', 'The Reds and the Whites are neck and neck in the betting.'];
+  if (!inUse('reds', s.year)) return ['favourite', '', 'The four-horse chariots are lined up in the gates, and the betting is fierce.'];
+  if (!inUse('greens', s.year)) return ['Reds', 'Whites', 'The Reds and the Whites are neck and neck in the betting.'];
   return vary(s, [['Greens', 'Blues', 'The Greens and the Blues are neck and neck in the betting.'], ['Blues', 'Greens', 'The Blues have won six races running, and the Greens\' partisans are in an ugly mood.']], 5) as [string, string, string];
 }
+
+const raceFor = (s: GameState, n: number) => (inUse('greens', s.year) ? `for the ${['Greens', 'Blues', 'Reds', 'Whites'][n % 4]}` : inUse('reds', s.year) ? `for the ${['Reds', 'Whites'][n % 2]}` : 'at the Roman Games');
 
 /** The games that end in chariot races, by the month they were held (and from the year they were founded). */
 const CIRCUS_GAMES: Record<number, [string, number]> = { 3: ['games of Ceres', -202], 6: ['games of Apollo', -212], 8: ['Roman Games', -9999], 10: ['Plebeian Games', -220] };
@@ -395,7 +398,7 @@ const debtorSons = (s: GameState): Person[] => playerFamilyMembers(s).filter((p)
 /** What a son spends money he does not have on (son_debts): the base sum, which grows by half each time he does it again. */
 export const SON_DEBTS: { base: number; ok?: (s: GameState, p: Person) => boolean; text: (s: GameState, sum: string, p: Person | undefined) => string }[] = [
   { base: 6000, text: (_s, sum) => `gambling debts of ${sum} denarii at the dice tables of the Subura, owed to some very unpleasant people` },
-  { base: 12_000, text: (_s, sum, p) => `${sum} denarii for a team of racehorses he means to race for the ${['Greens', 'Blues', 'Reds', 'Whites'][Math.abs(p?.birthYear ?? 0) % 4]}; the dealer wants paying` },
+  { base: 12_000, text: (s, sum, p) => `${sum} denarii for a team of racehorses he means to race ${raceFor(s, Math.abs(p?.birthYear ?? 0))}; the dealer wants paying` },
   { base: 8000, text: (_s, sum) => `${sum} denarii on a mistress, a freedwoman who sings, kept in an apartment on the Aventine with jewels, a litter and eight bearers, all on credit` },
   { base: 15_000, text: (s, sum) => `${sum} denarii for a party ${s.year >= -100 ? 'at Baiae' : 'on the Bay of Naples'} that is still talked about, with a hired yacht, a hundred guests and roses floating on the water` },
   { base: 10_000, text: (_s, sum) => `${sum} denarii promised to a dancing girl from Gades, whose manager has come to collect` },
@@ -1091,7 +1094,14 @@ export const EVENTS: Record<string, EventDef> = {
   },
   equestrian_status: {
     id: 'equestrian_status', image: '🐎', title: () => 'Enrolled Among the Knights',
-    text: () => 'The census confirms your fortune exceeds 100,000 denarii. You are enrolled in the equestrian order: you may wear the narrow purple stripe and the gold ring, and you are eligible to sit on juries.',
+    // before Gaius Gracchus the courts were the senators'; under the emperors a consul's son already wears the broad stripe
+    text: (s) => {
+      const f = s.people[player(s).fatherId ?? ''];
+      const broad = s.year >= -27 && !!f && (f.senator || f.offices.some((o) => o.office !== 'princeps'));
+      const jury = s.year >= -122 && inUse('jury', s.year) && !(s.year >= -81 && s.year < -70);
+      const how = s.year >= -27 ? 'Your fortune exceeds 100,000 denarii, the knights\' census, and the emperor\'s list has your name.' : 'The census confirms your fortune exceeds 100,000 denarii.';
+      return `${how} You are enrolled in the equestrian order: you may wear ${broad ? 'the gold ring, with the broad stripe you already have as a senator\'s son' : s.year < -133 ? 'the gold ring' : 'the narrow purple stripe and the gold ring'}${jury ? ', and you are eligible to sit on juries' : ''}.`;
+    },
     options: [{ label: 'Wear the gold ring with pride.', effect: (s) => { s.flags.equestrian = 1; return fx.dignitas(s, 5); } }],
   },
   senate_enrolled: {

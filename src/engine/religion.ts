@@ -62,6 +62,7 @@ export function pestRite(s: GameState): PestRite | undefined {
 import * as fx from './effects';
 import { humbleBorn } from './station';
 import { festGap, festOff } from './sceneRules';
+import { inUse } from '../data/datedThings';
 
 const pending = (s: GameState, id: string) => s.pending.some((e) => e.eventId === id);
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -196,14 +197,17 @@ const his = (p: Person) => (p.gender === 'f' ? 'her' : 'his');
 const named = (s: GameState, c: Ctx, k: string): Person | undefined => (c[k] ? s.people[String(c[k])] : undefined);
 const grandchildren = (s: GameState) => player(s).childrenIds.some((id) => s.people[id]?.childrenIds.some((g) => s.people[g]?.alive));
 
+// the lot for a king of the feast is first told of Nero's Saturnalia (Tacitus, Annals 13.15); before it the house only
+// turns the places at table round. The public banquet and the cry are from December 217 BC (Livy 22.1).
+const lots = (s: GameState) => inUse('misrule', s.year);
 const SATURNALIA: Opening[] = [
-  { text: () => 'December, and the best of days. The schools and the courts close, the togas come off, and senators and slaves alike go about in the felt cap of a freed man. Dice are legal for a week. In your house the lot for king of misrule falls on the kitchen boy, who orders you to sing.' },
-  { text: () => 'The seventeenth of December. At the temple of Saturn below the Capitol the priests untie the woollen bands that bind the old god\'s feet all year round, and the Senate and people sit down together to a public banquet in the Forum. By dusk the whole city is shouting "Io Saturnalia!", and the stalls of the Sigillaria are selling wax candles and little clay dolls for presents.' },
+  { text: (s) => 'December, and the best of days. The schools and the courts close, the togas come off, and senators and slaves alike go about in the felt cap of a freed man. Dice are legal for a week. ' + (lots(s) ? 'In your house the lot for king of misrule falls on the kitchen boy, who orders you to sing.' : 'In your house the kitchen boy lies in your place at the table, and orders you to sing.') },
+  { ok: (s) => inUse('io_saturnalia', s.year), text: () => 'The seventeenth of December. At the temple of Saturn below the Capitol the priests untie the woollen bands that bind the old god\'s feet all year round, and the Senate and people sit down together to a public banquet in the Forum. By dusk the whole city is shouting "Io Saturnalia!", and the stalls of the Sigillaria are selling wax candles and little clay dolls for presents.' },
   // the household
   { ok: (s) => !!wifeOf(s) || !!childAged(s, 4, 12), ctx: (s) => ({ wife: wifeOf(s)?.id ?? '', kid: childAged(s, 4, 12)?.id ?? '' }),
     text: (s, c) => {
       const w = named(s, c, 'wife'), k = named(s, c, 'kid');
-      const kid = k ? `little ${homeName(k)}, who drew ${k.gender === 'f' ? 'queen' : 'king'} of misrule by lot, orders everyone to wear their tunics inside out and you to fetch the wine` : 'the cook stands at your elbow criticising your serving';
+      const kid = k ? `little ${homeName(k)}, ${lots(s) ? `who drew ${k.gender === 'f' ? 'queen' : 'king'} of misrule by lot,` : 'who has your place at the head of the table,'} orders everyone to wear their tunics inside out and you to fetch the wine` : 'the cook stands at your elbow criticising your serving';
       return `The Saturnalia, and the house turned upside down. ${w ? `${shortName(w)} has the slaves lie on the dining couches while the family carries in the dishes` : 'The slaves lie on the dining couches while you carry in the dishes'}, as the custom is, and ${kid}. Nobody in Rome does any work for a week.`;
     } },
   // a senator's week off
@@ -215,7 +219,7 @@ const SATURNALIA: Opening[] = [
     } },
   // a year of war
   { ok: (s) => !!gravestWar(s), ctx: (s) => ({ where: gravestWar(s)?.where ?? '' }),
-    text: (_s, c) => `The Saturnalia comes in a year of war. There are empty places at the tables of the Subura, and between the dice games men read out the latest lists from ${c.where || 'the frontier'}. The feast goes on all the same, louder than usual, as if noise could keep the news away, and the slaves who sit at your table tonight drink to the legions.` },
+    text: (_s, c) => `The Saturnalia comes in a year of war. There are empty places at the tables of the Subura, and between the dice games men read out the latest letters from ${c.where || 'the frontier'}. The feast goes on all the same, louder than usual, as if noise could keep the news away, and the slaves who sit at your table tonight drink to the legions.` },
   // a hungry winter
   { ok: (s) => s.world.grain < 30,
     text: () => 'A thin Saturnalia. Grain is dear this winter, the tenements of the Subura have little to feast with, and the public banquet at the temple of Saturn is mobbed. The custom says that slaves eat first and masters serve them; your steward asks, carefully, whether the household is to have its usual extra wine and pork this year, with bread the price it is.' },
@@ -227,7 +231,7 @@ const SATURNALIA: Opening[] = [
     text: () => 'The Saturnalia, though the bishop preached against it on Sunday: no Christian, he said, should wear Saturn\'s cap or throw dice in a demon\'s honour. Half his congregation is in the streets with candles all the same, the shops sell the little clay dolls as they always have, and the Kalends of January, with its presents and its drunken New Year, is only a week away.' },
   // the emperor keeps it
   { ok: (s) => s.princepsId === s.playerId && s.year >= -27,
-    text: (s) => `The Saturnalia, and an emperor is expected to play. ${s.year >= 14 ? 'Augustus drew lots for presents with his friends at dinner; the' : 'The'} palace freedmen want to know what you will give the Senate, the Guard and your own household, and whether you will sit down to dice with the slaves as a king of misrule should. Half Rome will know what the presents were by morning.` },
+    text: (s) => `The Saturnalia, and an emperor is expected to play. ${s.year >= 14 ? 'Augustus drew lots for presents with his friends at dinner; the' : 'The'} palace freedmen want to know what you will give the Senate, the Guard and your own household, and whether you will sit down to dice with the slaves${lots(s) ? ' as a king of misrule should' : ''}. Half Rome will know what the presents were by morning.` },
   // a young man
   { ok: (s) => age(s, player(s)) <= 19,
     text: (s) => `A young man's Saturnalia. Not long ago you were playing for nuts at the children's end of the table; now you have money to lose at dice like everyone else, a felt cap pushed back on your head, and an invitation to a dinner on the Aventine that ${s.people[player(s).fatherId ?? '']?.alive ? 'your father' : 'the household'} need not hear about.` },
@@ -378,8 +382,8 @@ function saturnalia(s: GameState, quiet: boolean): void {
   if (!quiet && !festOff(s) && riteDue(s, 'saturnalia', festGap(s, RITE_GAP.saturnalia))) { queueRite(s, 'saturnalia', 'fest_saturnalia', SATURNALIA); return; }
   riteLog(s, 'saturnalia', riteLine(s, 'saturnalia', [
     'The Saturnalia: a week of dice, felt caps and candles. You wait on your slaves at dinner, as the custom is, and the steward beats you at dice, for nuts.',
-    'The Saturnalia: the city shouts "Io Saturnalia!" for a week, your friends\' candles come in, and yours go out.',
-    'The Saturnalia: the courts and the Senate are shut, the slaves sit at your table, and the kitchen boy is king for a week.',
+    inUse('io_saturnalia', s.year) ? 'The Saturnalia: the city shouts "Io Saturnalia!" for a week, your friends\' candles come in, and yours go out.' : null,
+    'The Saturnalia: the courts and the Senate are shut, the slaves sit at your table, and the kitchen boy ' + (lots(s) ? 'is king for a week.' : 'gives the orders for a week.'),
     churchAge(s) ? 'The Saturnalia: the bishop preaches against it, and the city keeps it anyway, candles, dice and all.' : null,
   ]), 1);
 }
@@ -450,7 +454,7 @@ const VOWS: Opening[] = [
  *  year for a Christian under the old laws, and otherwise every few years; a line in the log between. */
 function imperialVows(s: GameState): void {
   const pr = ruler(s);
-  if (!pr) return;
+  if (!pr?.alive) return; // no vows are taken for a dead man while the throne changes hands (Gallus, January 254)
   const yrs = riteYears(s, 'vows');
   const hunted = isChristian(s) && christianStatus(s) < 2;
   const stake = (!!s.sflags.riteEmp && s.sflags.riteEmp !== pr.id) || consulElect(s) || (hunted && yrs >= VOWS_GAP_HUNTED)
@@ -579,7 +583,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   fest_saturnalia: {
-    id: 'fest_saturnalia', image: '🎲', title: () => 'Io Saturnalia!',
+    id: 'fest_saturnalia', image: '🎲', title: (s) => (inUse('io_saturnalia', s.year) ? 'Io Saturnalia!' : 'The Saturnalia'),
     text: (s, c) => riteOpening(s, SATURNALIA, c),
     options: [
       { label: 'Throw open your house: feast your clients and your household.', hint: () => '−1,500 denarii; clients +6; stress −12; your household\'s loyalty +5', blocked: (s) => (s.player.money < 1500 ? 'You need 1,500 denarii.' : null), effect: (s) => { for (const x of s.player.household ?? []) x.loyalty = Math.min(100, x.loyalty + 5); return fx.join(fx.money(s, -1500), fx.clients(s, 6), fx.stress(s, -12), (s.player.household ?? []).length ? 'your household\'s loyalty +5' : ''); } },
@@ -642,7 +646,7 @@ const EV: Record<string, EventDef> = {
   },
   isis_banned: {
     id: 'isis_banned', image: '𓋹', title: () => 'The Altars of Isis Torn Down',
-    text: () => 'The Senate has ordered the altars of Isis on the Capitol destroyed. No workman would touch them; the consul took an axe to the temple door himself. Those known to be her devotees are being watched.',
+    text: () => 'The Senate has ordered the altars of Isis on the Capitol destroyed. The workmen stood before the shrine and would not lift a hand; a magistrate took off his toga, picked up an axe and broke the door himself. Those known to be her devotees are being watched.',
     options: [
       { label: 'Keep your devotion private.', hint: () => 'Stress +4', effect: (s) => fx.stress(s, 4) },
       { label: 'Speak in the goddess\'s defence.', hint: () => 'Populares +4; optimates −5', effect: (s) => fx.join(fx.standing(s, 'populares', 4), fx.standing(s, 'optimates', -5)) },

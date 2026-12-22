@@ -185,7 +185,7 @@ export const ISSUES: Issue[] = [
     hintA: '+20,000 denarii; dignitas −2; Senate’s favour −2', hintB: '−40,000 denarii; dignitas +4; Senate’s favour +3',
     doA: (s) => fx.join('The tax comes in, late, with stones in the bottom of the sacks', fx.money(s, 20_000), fx.dignitas(s, -2), sf(s, -2)), doB: (s) => fx.join('They put up a statue to you before they put up their own roofs', fx.money(s, -40_000), fx.dignitas(s, 4), sf(s, 3)) },
   { id: 'fire', title: 'A Quarter Burned', a: 'freedman', b: 'heir', what: 'Fire has taken a quarter of the city between the river and the Aventine. Four thousand people are sleeping in the porticoes.',
-    more: ['The fire began in an oil store and burned for two nights. What is left of the street is a row of chimneys and a crowd that wants to know what you will do.', 'A tenement block has burned with its stairs, and the blocks on either side of it. The dead have not all been counted.'],
+    more: ['The fire began in an oil store and burned for two nights. What is left of the street is a row of roofs and a crowd that wants to know what you will do.', 'A tenement block has burned with its stairs, and the blocks on either side of it. The dead have not all been counted.'],
     caseA: 'let his friends buy the ground cheaply and build it up again for rent, with a share for your house', caseB: 'let him go down among the people and pay for their losses in your name and his own',
     hintA: '+25,000 denarii; popularity −4', hintB: '−30,000 denarii; popularity +4; your heir’s auctoritas +5 (at most 60)',
     doA: (s) => fx.join('The new blocks are a storey higher than the old ones, and so are the rents', fx.money(s, 25_000), fx.popularity(s, -4)),

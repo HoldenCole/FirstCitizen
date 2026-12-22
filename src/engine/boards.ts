@@ -11,6 +11,7 @@ import { absMonth } from './courts';
 import { isWard } from './childState';
 import * as fx from './effects';
 import { ancestorsMasked } from './station';
+import { inUse } from '../data/datedThings';
 
 export interface BoardDef {
   id: string;
@@ -58,7 +59,7 @@ ACTIONS.push(
   {
     id: 'seek_board', name: 'Seek a Lesser Office', category: 'politics',
     desc: 'The twenty-six: the young men who mint the coin, keep the prison, judge the freedom suits and sweep the streets. A year\'s work before the quaestorship, and the first time your name is spoken as a magistrate\'s.',
-    visible: (s) => !isWard(s) && !s.flags.boardHeld && !s.player.board && age(s, player(s)) >= MIN_AGE && age(s, player(s)) <= MAX_AGE && !player(s).offices.some((o) => o.office === 'quaestor'),
+    visible: (s) => inUse('vigintivirate', s.year) && !isWard(s) && !s.flags.boardHeld && !s.player.board && age(s, player(s)) >= MIN_AGE && age(s, player(s)) <= MAX_AGE && !player(s).offices.some((o) => o.office === 'quaestor'),
     blocked: seekBlocked,
     odds: boardChance,
     gain: () => `Influence −${SEEK_COST} to ask. Win a place: a year on the board, its own work each month, and dignitas +5 at the end. One try a year.`,
@@ -138,15 +139,23 @@ export function boardsMonthly(s: GameState): void {
   }
 }
 
+const imperialMint = (s: GameState) => s.year > -28 && !inUse('mint_names', s.year);
+const earlyMint = (s: GameState) => !inUse('mint_types', s.year);
+const MINT_TEXT = 'Each year the masters of the mint choose what the Republic\'s silver shows. For a century it was always Roma in her helmet, and the Twins on horseback. Now young men put their own ancestors on it: the founder of the house, a famous victory, a pun on the family name. The die-cutter waits for your design.';
 const EV: Record<string, EventDef> = {
   board_coin: {
     id: 'board_coin', image: '🪙', title: () => 'Your Coin',
     valid: (s) => !!s.player.board,
-    text: () => 'Each year the masters of the mint choose what the Republic\'s silver shows. For a century it was always Roma in her helmet, and the Twins on horseback. Now young men put their own ancestors on it: the founder of the house, a famous victory, a pun on the family name. The die-cutter waits for your design.',
+    // the emperor's head and the types of his house once the moneyers' names are gone (about 4 BC); Roma and the Twins, and no
+    // more than a small mark of the moneyer's own, before about 137 BC; the two-faced god and the chariot before the denarius
+    text: (s) => (imperialMint(s)
+      ? 'The coin is the emperor\'s now: his head is on one side of it, and the palace has the last word on the other. But someone has to put a design before the palace, and this year it falls to your board. The die-cutter waits to hear what you will propose.'
+      : earlyMint(s) ? `Rome's silver shows what it has shown since the first of it was struck: ${inUse('denarius', s.year) ? 'Roma in her helmet, and the Twins on horseback' : 'the young god with two faces, and Jupiter in his chariot'}. The masters of the mint may add no more than a small mark of their own beside the horses. The die-cutter waits to hear what yours will be.`
+      : MINT_TEXT),
     options: [
-      { label: 'Your ancestors.', labelFn: (s) => (ancestorsMasked(s) ? 'Your ancestors.' : 'Your own name, and the story of how you came by it.'), hint: () => 'House prestige +2, dignitas +3; a few old senators find it vulgar', effect: (s) => { s.families[s.playerFamilyId].prestige += 2; return fx.join(ancestorsMasked(s) ? 'For a year every purse in Italy carries your family\'s story' : 'For a year every purse in Italy carries your name, and the old houses learn it', 'House prestige +2', fx.dignitas(s, 3)); } },
-      { label: 'The gods of Rome.', hint: () => 'Popularity +2, and the priests approve', effect: (s) => fx.join('Jupiter in his chariot, hurling the thunderbolt. Nobody objects to Jupiter', fx.popularity(s, 2), fx.standing(s, 'optimates', 2)) },
-      { label: 'A message for the times.', hint: () => '+4 standing with the Populares, −2 with the Optimates', effect: (s) => fx.join('Liberty in her cap, and a voting urn. Everyone who handles the coin understands it', fx.standing(s, 'populares', 4), fx.standing(s, 'optimates', -2)) },
+      { label: 'Your ancestors.', labelFn: (s) => (imperialMint(s) ? 'The emperor\'s own ancestors.' : earlyMint(s) ? 'The first letters of your name.' : ancestorsMasked(s) ? 'Your ancestors.' : 'Your own name, and the story of how you came by it.'), hint: () => 'House prestige +2, dignitas +3; a few old senators find it vulgar', effect: (s) => { s.families[s.playerFamilyId].prestige += 2; return fx.join(imperialMint(s) ? 'The palace takes the design as it stands, and the old houses hear whose it was' : earlyMint(s) ? 'For a year every purse in Italy carries three letters of your name' : ancestorsMasked(s) ? 'For a year every purse in Italy carries your family\'s story' : 'For a year every purse in Italy carries your name, and the old houses learn it', 'House prestige +2', fx.dignitas(s, 3)); } },
+      { label: 'The gods of Rome.', labelFn: (s) => (earlyMint(s) ? 'A thunderbolt, for Jupiter.' : 'The gods of Rome.'), hint: () => 'Popularity +2, and the priests approve', effect: (s) => fx.join(earlyMint(s) ? 'A thunderbolt no bigger than a grain of wheat. Nobody objects to Jupiter' : 'Jupiter in his chariot, hurling the thunderbolt. Nobody objects to Jupiter', fx.popularity(s, 2), fx.standing(s, 'optimates', 2)) },
+      { label: 'A message for the times.', labelFn: (s) => (earlyMint(s) ? 'An ear of wheat, for the farmers.' : 'A message for the times.'), hint: () => '+4 standing with the Populares, −2 with the Optimates', effect: (s) => fx.join(imperialMint(s) ? 'Liberty in her cap, as emperors like to show her. Everyone who handles the coin may think what he likes' : earlyMint(s) ? 'An ear of wheat under the horses. The farmers who come in to market show it to one another' : 'Liberty in her cap, and a voting urn. Everyone who handles the coin understands it', fx.standing(s, 'populares', 4), fx.standing(s, 'optimates', -2)) },
     ],
   },
   board_execution: {

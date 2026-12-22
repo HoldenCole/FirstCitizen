@@ -203,7 +203,7 @@ export const LAWS: Record<string, LawDef> = {
     effectsText: 'Corruption −5, popular power +3. Senators are kept out of sea trade; the knights take it over.',
   },
   lex_oppia: {
-    id: 'lex_oppia', name: 'Lex Oppia', short: 'Women\'s Gold for the War', category: 'morals', years: [-216, -196],
+    id: 'lex_oppia', name: 'Lex Oppia', short: 'Women\'s Gold for the War', category: 'morals', years: [-215, -196],
     desc: 'In the emergency of the war, no woman may own more than half an ounce of gold, wear dyed clothes, or ride in a carriage in the city. The rest goes to the treasury.',
     history: 'Passed after Cannae in 215 BC; repealed in 195 over Cato\'s furious protest, after the women of Rome blockaded the Forum.',
     stance: { optimates: 0.5, populares: -0.1, moderates: 0.2 }, plebs: 0.1,
@@ -220,7 +220,7 @@ export const LAWS: Record<string, LawDef> = {
     effectsText: 'Corruption −6, stability +3.',
   },
   lex_papia: {
-    id: 'lex_papia', name: 'Lex Papia de Peregrinis', short: 'Expel the Foreigners', category: 'citizenship', years: [-70, -40],
+    id: 'lex_papia', name: 'Lex Papia de Peregrinis', short: 'Expel the Foreigners', category: 'citizenship', years: [-65, -40],
     desc: 'All non-citizens are to leave Rome, and any who pretend to citizenship are to be tried for it.',
     history: 'Carried by the tribune C. Papius in 65 BC, aimed at the Transpadanes whom Crassus wished to enrol.',
     stance: { optimates: 0.45, populares: -0.4, moderates: 0 }, plebs: 0.35,

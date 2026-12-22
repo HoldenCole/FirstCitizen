@@ -6,6 +6,7 @@ import { visibleDecisions } from '../src/engine/decisions';
 import { botMonth, type Persona } from '../src/sim/bots';
 import { createNewGame } from '../src/engine/newgame';
 import type { GameState } from '../src/engine/types';
+import { DATED, dated, outOfYear } from '../src/data/datedThings';
 
 /**
  * Bot lives across every age, with every scene, choice, result, visible action and decision checked against the year
@@ -89,10 +90,19 @@ const ANACHRONISMS: Rule[] = [
 
 interface Hit { rule: string; year: number; where: string; text: string; n: number }
 
-function audit(scenarios: string[], personas: Persona[], years: number, seed0: number): Hit[] {
+function audit(scenarios: string[], personas: Persona[], years: number, seed0: number, background: 'nobilis' | 'novus' = 'nobilis'): Hit[] {
   const hits = new Map<string, Hit>();
   const check = (year: number, where: string, text: string) => {
     if (!text) return;
+    // the table of dated things (data/datedThings.ts), on the text as the player reads it: a thing named outside its years
+    const shown = dated(text, year);
+    for (const d of outOfYear(shown, year)) {
+      const m = d.re.exec(shown)!;
+      const k = `dated: ${d.id}|${where}`;
+      const h = hits.get(k);
+      if (h) h.n++;
+      else hits.set(k, { rule: `dated: ${d.id}`, year, where, text: shown.slice(Math.max(0, m.index - 60), m.index + 80).replace(/\s+/g, ' '), n: 1 });
+    }
     for (const [rule, re, bad] of ANACHRONISMS) {
       if (!bad(year)) continue;
       const m = re.exec(text);
@@ -131,7 +141,7 @@ function audit(scenarios: string[], personas: Persona[], years: number, seed0: n
   try {
     let seed = seed0;
     for (const sc of scenarios) for (const p of personas) {
-      const s = createNewGame({ praenomen: 'Marcus', nomen: 'Tullius', background: 'nobilis', seed: seed++, scenario: sc });
+      const s = createNewGame({ praenomen: 'Marcus', nomen: 'Tullius', background, seed: seed++, scenario: sc });
       // the log keeps its last 600 entries: follow the newest entry seen by identity, not the log's length
       let last = s.log[s.log.length - 1];
       for (let i = 0; i < 12 * years && !s.gameOver; i++) {
@@ -156,4 +166,27 @@ describe('nothing is shown out of its age', () => {
     const hits = audit(['hannibal', 'gracchi', 'social', 'catiline', 'nero', 'trajan', 'decius', 'diocletian', 'constantine'], ['careerist', 'warlord'], 35, 701);
     expect(hits.map((h) => `${h.rule} | ${h.where} | ${h.year} | ×${h.n} | ${h.text}`)).toEqual([]);
   }, 600_000);
+
+  it('the other starts of a life: a new man and a knight\'s son, other lives, the same ages', () => {
+    const hits = audit(['hannibal', 'gracchi', 'catiline', 'trajan', 'decius', 'constantine'], ['demagogue'], 25, 9701, 'novus');
+    expect(hits.map((h) => `${h.rule} | ${h.where} | ${h.year} | ×${h.n} | ${h.text}`)).toEqual([]);
+  }, 600_000);
+});
+
+describe('the table of dated things (data/datedThings.ts)', () => {
+  it('each thing has a year, one name each, and words that are themselves in their year', () => {
+    expect(new Set(DATED.map((d) => d.id)).size).toBe(DATED.length);
+    for (const d of DATED) {
+      expect(d.from !== undefined || d.to !== undefined, d.id).toBe(true);
+      expect(d.re.global, `${d.id}: the test of a name keeps no place`).toBe(false);
+      if (d.before) expect(d.from, d.id).toBeDefined();
+      if (d.after) expect(d.to, d.id).toBeDefined();
+      for (const [re] of [...(d.before ?? []), ...(d.after ?? [])]) expect(re.global, `${d.id}: ${re}`).toBe(true);
+    }
+  });
+
+  it('turning a text twice changes nothing more', () => {
+    const t = 'The jury votes; no juror, no jury. +500 denarii, ten thousand sesterces, +4 with the Populares, Optimates −2. Homer and Ennius. He says Mass; the whole Mass.';
+    for (const y of [-218, -180, -140, 100, 250, 300, 390]) expect(dated(dated(t, y), y), String(y)).toBe(dated(t, y));
+  });
 });

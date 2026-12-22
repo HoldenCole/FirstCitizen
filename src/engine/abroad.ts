@@ -1653,7 +1653,7 @@ const TALK_WHERE: Record<PlaceId, string> = { alexandria: 'At a merchant\'s tabl
 const TALK_WHY: Record<PlaceId, string> = { alexandria: 'come down to the sea with the goods of his country', athens: 'in Athens to hear the philosophers', rhodes: 'come to Rhodes to hear the rhetors', delphi: 'come to ask the god a question for his people', troy: 'come to see where Troy stood' };
 function partnerText(s: GameState, c: Ctx): string {
   const p = placeId(c), d = POWER_DEFS[String(c.pid)];
-  return `${TALK_WHERE[p]} you fall in with ${String(c.name)}, one of ${d?.people ?? 'the strangers here'}, ${TALK_WHY[p]}. He keeps you talking until the lamps burn down: Rome's armies and its feuds, its laws and its great men, and what ${emperor(s) ? 'Caesar' : 'the Senate'} means to do next in the East.`;
+  return `${TALK_WHERE[p]} you fall in with ${String(c.name)}, one of ${d?.people ?? 'the strangers here'}, ${TALK_WHY[p]}. He keeps you talking until the lamps burn down: Rome's armies and its feuds, its laws and its great men, and what ${!emperor(s) ? 'the Senate means' : s.year >= 286 && s.year < 324 ? 'the emperors mean' : 'Caesar means'} to do next in the East.`;
 }
 /** The man met at a place joins the house's list. */
 function metPartner(s: GameState, c: Ctx): void {

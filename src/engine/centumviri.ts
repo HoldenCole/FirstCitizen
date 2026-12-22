@@ -23,6 +23,7 @@ import { trialBonus } from './education';
 import { isCitizen } from './citizenState';
 import { freshName } from './acquaintances';
 import { PRAENOMINA_M, femaleName } from '../data/names';
+import { inUse } from '../data/datedThings';
 
 type C = Record<string, string | number>;
 type Kind = 'daughter' | 'stepmother' | 'brother';
@@ -111,7 +112,7 @@ export function centumviriMonthly(s: GameState): void {
 // ————— the brief —————
 const BRIEF_TEXT: Record<Kind, (s: GameState, c: C) => string> = {
   daughter: (s, c) => `${N(c)}, a daughter of ${house(s, c)}, comes to your morning door with her husband. In his last year her father married again, and made a new will at his young wife's urging: everything to the wife, and to his daughter nothing, not even a reason. ${N(c)} wants to bring the complaint of the undutiful will, the querela inofficiosi testamenti, before the Hundred Men ${venue(s)}. The argument is an old and a cruel one: that a father who cuts out his own child without cause cannot have been in his right mind.`,
-  stepmother: (s, c) => `${N(c)} of ${house(s, c)}, widow of old ${String(c.other)}, was left his whole estate. His son by a first marriage, cut out of the will, has brought the complaint of the undutiful will against her before the Hundred Men ${venue(s)}: no father in his right mind, he says, leaves everything to a second wife. She needs an advocate to defend the will, and the whole Forum has already cast her as the wicked stepmother of the rhetoric schools.`,
+  stepmother: (s, c) => `${N(c)} of ${house(s, c)}, widow of old ${String(c.other)}, was left ${s.year >= -169 && s.year < -18 ? 'the half of his estate, as much as the Voconian law lets a rich man leave a woman' : 'his whole estate'}. His son by a first marriage, cut out of the will, has brought the complaint of the undutiful will against her before the Hundred Men ${venue(s)}: no father in his right mind, he says, leaves ${s.year >= -169 && s.year < -18 ? 'so much' : 'everything'} to a second wife. She needs an advocate to defend the will, and the whole Forum has already cast her as the wicked stepmother of the rhetoric schools.`,
   brother: (s, c) => `${N(c)}, of ${house(s, c)}, has been passed over in his brother's will for ${s.year >= -22 ? 'a pantomime dancer' : 'a mime actress'} the dead man adored. A brother, the jurists say, may bring the complaint of the undutiful will when a person of no repute is preferred to his own blood. He asks you to plead it before the Hundred Men ${venue(s)}.`,
 };
 const BRIEF_WIN: Record<Kind, (c: C) => string> = {
@@ -180,7 +181,7 @@ const EV: Record<string, EventDef> = {
         effect: (s, c) => plead(s, c, false) },
       { label: 'Take the case for a fee.',
         hint: (s, c) => `+${FEE.toLocaleString('en-US')} denarii (10,000 sesterces, the most the law allows), paid whatever the verdict. Oratory check ${pct(briefOdds(s))}${withClaque(s)}: win, and dignitas +1, clients +1; lose, and dignitas −1, stress +3. ${they(c)} has paid you, and owes you nothing more.${claqueHint(s)}`,
-        blocked: (s) => (feeAllowed(s) ? null : 'The lex Cincia (204 BC) forbids an advocate any fee or gift for pleading.'),
+        blocked: (s) => (feeAllowed(s) ? null : inUse('lex_cincia', s.year) ? 'The lex Cincia (204 BC) forbids an advocate any fee or gift for pleading.' : 'An advocate pleads for friendship. To ask a fee for it would shame you before the whole Forum.'),
         effect: (s, c) => plead(s, c, true) },
       { label: 'Decline: you have cases enough.',
         hint: (s, c) => `Stress −2; ${house(s, c)} −3`,

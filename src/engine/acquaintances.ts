@@ -105,7 +105,7 @@ const MEET: Record<string, EventDef> = {
   },
   acq_meet_centurion: {
     id: 'acq_meet_centurion', image: '🛡', title: (_s, c) => `Centurion ${c.name}`,
-    text: (_s, c) => `In a wine-shop by the Porta Capena a scarred centurion, ${c.name}, recognises you from the legion. He has his discharge and a plot of land promised in Campania, but no money to stock it.`,
+    text: (s, c) => `In a wine-shop by the Porta Capena a scarred centurion, ${c.name}, recognises you from the legion. ${s.year < -107 ? 'His campaigns are served, and he has gone home to the few acres his father left him, but he has' : `He has his discharge and a plot of land ${s.year >= 6 ? 'in a veterans\' colony' : 'promised by his general'}, but`} no money to stock ${s.year < -107 ? 'them' : 'it'}.`,
     options: [
       { label: 'Lend him the money.', hint: () => '−1,000 denarii; he will owe you', blocked: (s) => (s.player.money < 1000 ? 'You need 1,000 denarii.' : null), effect: (s, c) => { meet(s, 'centurion', 'the centurion whose farm you stocked', 2, String(c.name)); return fx.join(`${c.name} grips your arm and says nothing, which from him is a speech`, fx.money(s, -1000)); } },
       { label: 'Buy him a drink, and talk of old campaigns.', hint: () => 'Stress −3', effect: (s, c) => { meet(s, 'centurion', 'the centurion you drank with', 1, String(c.name)); return fx.join('Three jugs, and every battle refought on the tabletop', fx.stress(s, -3)); } },

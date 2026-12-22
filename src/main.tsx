@@ -1,5 +1,6 @@
 import { render } from 'preact';
 import './ui/px';
+import { readYearFrom } from './ui/datedWords';
 import { App } from './ui/App';
 import '@fontsource/spectral/latin-400.css';
 import '@fontsource/spectral/latin-400-italic.css';
@@ -11,4 +12,5 @@ import { watchInput } from './ui/keys';
 
 applyLook(store.prefs);
 watchInput();
+readYearFrom(() => store.game?.year);
 render(<App />, document.getElementById('app')!);

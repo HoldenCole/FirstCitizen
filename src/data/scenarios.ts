@@ -50,7 +50,7 @@ export const SCENARIOS: Scenario[] = [
   {
     id: 'hannibal', name: 'Hannibal at the Gates', year: -218, era: 'republic', allies: true,
     tagline: '218 BC. The middle Republic, and the greatest enemy Rome will ever face.',
-    intro: 'Rome rules Italy and took Sicily from Carthage a generation ago. Its citizen-farmers fill the legions, its Senate is united, and its nobles still go to war in person. Now Hannibal, son of Hamilcar, has crossed the Alps. The next twenty years will decide whether Rome survives at all.',
+    intro: 'Rome rules Italy and took Sicily from Carthage a generation ago. Its citizen-farmers fill the legions, its Senate is united, and its nobles still go to war in person. Now Hannibal, son of Hamilcar, has taken Saguntum, Rome\'s friend in Spain, and Rome has sent Carthage war. He is gathering an army to march on Italy by land. The next twenty years will decide whether Rome survives at all.',
     world: { treasury: 2_500_000, stability: 78, plebUnrest: 22, alliesDiscontent: 25, corruption: 15, grain: 60, militaryStrength: 60, slaveUnrest: 12, popularPower: 30 },
     laws: [], seats: { optimates: 150, moderates: 110, populares: 40 },
     garrison: 'sicilia', levy: 'italia', backgrounds: REPUBLIC,
@@ -116,7 +116,7 @@ export const SCENARIOS: Scenario[] = [
   {
     id: 'diocletian', name: 'The Great Persecution', year: 303, era: 'principate', allies: false, npcPrinceps: true, faithChoice: true, persecution: true,
     tagline: 'AD 303. Four emperors rule a rebuilt Empire, and the last and greatest persecution begins.',
-    intro: 'Diocletian, a Dalmatian of humble birth, has saved the Empire. He divided it among four rulers, doubled the army, reformed the coinage and the provinces, and made the emperor a lord to be approached on the knees. Now, at the urging of his Caesar Galerius, he is turning on the Christians, who are perhaps one Roman in ten and are in the army, the palace and his own family. In February the church opposite his palace at Nicomedia will be torn down. The edicts will follow: scriptures burned, churches destroyed, clergy arrested, and every man to sacrifice.',
+    intro: 'Diocletian, a Dalmatian of humble birth, has saved the Empire. He divided it among four rulers, doubled the army, reformed the coinage and the provinces, and made the emperor a lord to be approached on the knees. Now, at the urging of his Caesar Galerius, he has turned on the Christians, who are perhaps one Roman in ten and are in the army, the palace and his own family. Soldiers who will not sacrifice have already been put out of the army. This winter Galerius is pressing him for more: the churches pulled down, the scriptures burned, the clergy arrested, and in the end every man made to sacrifice.',
     world: { treasury: 14_000_000, stability: 60, plebUnrest: 30, alliesDiscontent: 5, corruption: 45, grain: 60, militaryStrength: 70, slaveUnrest: 22, popularPower: 45 },
     laws: ['lex_frumentaria', 'lex_repetundae', 'lex_tabellaria', 'lex_militaris', 'lex_civitate', 'lex_cornelia_magistratibus', 'lex_maiestas', 'lex_viae', 'lex_aqua'],
     seats: { optimates: 300, moderates: 230, populares: 70 },

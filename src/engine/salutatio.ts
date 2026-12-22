@@ -93,7 +93,7 @@ const EV: Record<string, EventDef> = {
         effect: (s, c) => {
           const a = String(c.acq) ? list(s).find((x) => x.id === String(c.acq)) : undefined;
           if (a) a.owed -= 1; else if (chance(s, 0.5)) meet(s, 'client', `the ${c.trade} you turned away at the salutatio`, -1, String(c.name));
-          return fx.join('He goes away with his hat in his hands. Others in the atrium saw it', fx.popularity(s, -1));
+          return fx.join('He goes away twisting the edge of his cloak. Others in the atrium saw it', fx.popularity(s, -1));
         } },
     ],
   },

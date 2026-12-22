@@ -50,7 +50,7 @@ const STREETS: Street[] = [
   // Clodius gives the clubs back
   { ok: (s) => s.year === -58 || s.year === -57, stake: true,
     body: (s) => (s.year === -58
-      ? 'Clodius\' law has given the street clubs back to the city, and this Compitalia the Subura makes up for six quiet years: games at every crossroads, officers in purple again, and new clubs nobody has heard of, full of young men with nothing to do between festivals.'
+      ? 'Clodius, tribune since December, has a law before the people to give the street clubs back to the city, and the Subura has not waited for the vote. This Compitalia it makes up for six quiet years: games at every crossroads, officers in purple again, and new clubs nobody has heard of, full of young men with nothing to do between festivals.'
       : 'The second Compitalia since Clodius gave the clubs back, and the clubs have grown: new ones at every crossroads, with more young men than shrines, and officers who take their orders from the tribune\'s house.'),
     ask: () => 'Your street\'s club has a new president, a freedman with a broken nose, and he wants to know whether the great house will help with the games.' },
   // dissolved again by law

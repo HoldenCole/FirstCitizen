@@ -217,7 +217,7 @@ const BEATS: { key: string; year: [number, number]; month: number; on: boolean; 
   { key: 'gallienus', year: [260, 270], month: 6, on: false,
     text: 'The Princeps writes to the bishops: their churches and cemeteries are theirs again. Forty years of peace begin, and church buildings go up in the open in every city.' },
   { key: 'greatPersecution', year: [303, 304], month: 1, on: true, when: (s) => !s.flags.edictMilan,
-    text: 'The Great Persecution begins. On the feast of the Terminalia the church at Nicomedia is torn down, and the edicts follow: scriptures burned, churches destroyed, clergy arrested, and every man to sacrifice.' },
+    text: 'The Great Persecution begins. On the feast of the Terminalia the church at Nicomedia is torn down, and the edicts follow: scriptures burned, churches destroyed, and Christians of rank stripped of it. Within the year the clergy are to be arrested.' },
   { key: 'galerius', year: [311, 320], month: 3, on: false,
     text: 'From his deathbed, the emperor Galerius, who began the persecution, ends it: the Christians may exist again, and hold their meetings, and are asked to pray for him. Eight years of burning have not worked.' },
 ];
@@ -248,7 +248,9 @@ function tetrarchyBeats(s: GameState): void {
   if (!s.flags.hb_maxentius && (s.year > 306 || (s.year === 306 && s.month >= 9))) {
     s.flags.hb_maxentius = 1;
     const mx = find('maxentius_y', 'maxentius');
-    if (mx && s.princepsId !== s.playerId) {
+    // (a game that opens with him on the throne, AD 312, has known him as emperor for six years)
+    if (mx && s.princepsId === mx.id) mx.hist = 'maxentius';
+    else if (mx && s.princepsId !== s.playerId) {
       mx.hist = 'maxentius';
       crown(mx.id);
       if (s.year === 306) log(s, `Rome will not be taxed like a province. The Praetorian Guard and the people hail ${shortName(mx)}, son of the old emperor Maximian, as their emperor. The city, the Senate and Italy are his.`, 'politics');
@@ -281,19 +283,21 @@ function historyBeats(s: GameState): void {
 
 // ————————————————— Events —————————————————
 
-/** the choice every man must make before the commission */
 /** with the army: on a staff, in the ranks, or in command */
 const serving = (s: GameState): boolean => !!(s.player.staffPost || s.player.soldier || s.player.command);
-function sacrificeEvent(id: string, title: string, intro: string | ((s: GameState) => string), prison: number, bribe: number): EventDef {
+/** the choice every man must make before the commission. Decius' commissioners wrote each man a certificate (papers: the
+ *  libelli of 250); none is known from 304, when the officials called the names from a list (Eusebius, Martyrs of
+ *  Palestine 3.1, 4.8) */
+function sacrificeEvent(id: string, title: string, intro: string | ((s: GameState) => string), prison: number, bribe: number, papers = true): EventDef {
   return {
     id, image: '🔥', title: () => title,
     text: (s) => `${typeof intro === 'string' ? intro : intro(s)}${isChristian(s) ? '\n\nYou are a Christian. To sacrifice is to deny Christ. The bishops are clear: those who do have lapsed, and may be refused communion for years, perhaps forever.' : ''}`,
     options: [
       {
-        label: 'Sacrifice and take the certificate.',
+        label: papers ? 'Sacrifice and take the certificate.' : 'Sacrifice when your name is called.',
         hint: (s) => (isChristian(s) ? 'You go free; you have lapsed and leave the Church; stress +25' : 'Pietas +3; the Princeps notes your loyalty (his opinion +2)'),
         effect: (s) => {
-          if (isChristian(s)) { leaveChurch(s); return fx.join('The incense smokes. You walk out with the paper in your hand and cannot look at anyone', fx.stress(s, 25)); }
+          if (isChristian(s)) { leaveChurch(s); return fx.join(papers ? 'The incense smokes. You walk out with the paper in your hand and cannot look at anyone' : 'The incense smokes. The clerk makes a mark beside your name, and you walk out and cannot look at anyone', fx.stress(s, 25)); }
           const pr = reigningPrinceps(s);
           if (pr) addOpinion(pr, 2);
           return fx.join('You pour the wine and burn the incense, and the clerk writes your name', pietas(s, 3), pr ? 'The Princeps\' opinion +2' : '');
@@ -311,13 +315,13 @@ function sacrificeEvent(id: string, title: string, intro: string | ((s: GameStat
         },
       },
       {
-        label: 'Buy a certificate from a clerk without sacrificing.',
+        label: papers ? 'Buy a certificate from a clerk without sacrificing.' : 'Pay the clerk to mark your name without sacrificing.',
         hint: (s) => `−${bribe.toLocaleString()} denarii; 80%: no one checks${isChristian(s) ? '; the Church calls it a lesser sin (standing −10)' : ''}; otherwise ${isChristian(s) ? 'the clerk names you and you are denounced' : 'the fraud comes out (dignitas −10)'}`,
         blocked: (s) => (s.player.money < bribe ? `You need ${bribe.toLocaleString()} denarii.` : null),
         effect: (s) => {
           const parts = [fx.money(s, -bribe)];
           if (isChristian(s)) { s.flags.libellaticus = 1; parts.push(merit(s, -10)); }
-          if (rand(s) < 0.8) return fx.join(...parts, 'The paper is in your strongbox. You never went near the altar');
+          if (rand(s) < 0.8) return fx.join(...parts, papers ? 'The paper is in your strongbox. You never went near the altar' : 'There is a mark beside your name on the list. You never went near the altar');
           if (isChristian(s)) s.pending.unshift({ eventId: 'christian_denounced', ctx: {} });
           return fx.join(...parts, isChristian(s) ? 'The clerk is arrested and names everyone who paid him' : fx.dignitas(s, -10), isChristian(s) ? '' : 'The fraud comes out. Your neighbours wonder what you have to hide');
         },
@@ -347,10 +351,11 @@ const CE_EVENTS: Record<string, EventDef> = {
   great_sacrifice: {
     ...sacrificeEvent('great_sacrifice', 'The Fourth Edict', (s) => {
       const now = s.year * 12 + s.month;
-      const tail = 'Altars have been set up at the city gates and in the markets; in some towns the food on sale has been sprinkled with sacrificial wine so that no Christian can eat without sinning. The officials come house by house.';
+      // the wine sprinkled on the food in the markets is Maximinus' order of 309 (Eusebius, Martyrs of Palestine 9.2)
+      const tail = `Altars have been set up at the city gates and in the markets${s.year >= 309 ? '; the food on sale is sprinkled with sacrificial wine so that no Christian can eat without sinning' : ''}. The officials call every man out by name from a list, house by house.`;
       if (now >= MAXIMINUS_RENEWS) return `Galerius is dead, and his edict of toleration has died with him: Maximinus Daia, who rules the East, has answered the cities' petitions against the Christians and ordered the sacrifices again, every man by name. ${tail}`;
       return `${now >= ABDICATION ? 'In the West the persecution ended when Diocletian laid down the purple; here in the East, Galerius and his Caesar Maximinus enforce it still. ' : ''}The last and harshest of the edicts: every man, woman and child in the Empire is to sacrifice, by name, or die. ${tail}`;
-    }, 0.25, 6000),
+    }, 0.25, 6000, false),
     // the commission comes only where the edict is still enforced: gone if it lapsed there (or he moved) while it waited
     valid: (s) => edictHere(s, 'fourth') && onRomanSoil(s),
   },

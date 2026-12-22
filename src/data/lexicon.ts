@@ -614,13 +614,13 @@ export const LEXICON: LexEntry[] = [
     source: 'Cicero, For Sestius 98',
   },
   {
-    key: 'optimates', cat: 'politics', title: 'Optimates',
+    key: 'optimates', cat: 'politics', title: 'Optimates', from: -133,
     terms: ['optimates', 'optimate', 'optimas'],
     def: "'The best men': senators and their allies who defended the Senate's authority and property against reformers. Not a party but a stance, with no membership and no programme beyond resistance.",
     source: 'Cicero, For Sestius 96',
   },
   {
-    key: 'populares', cat: 'politics', title: 'Populares',
+    key: 'populares', cat: 'politics', title: 'Populares', from: -133,
     terms: ['populares', 'popularis'],
     def: "Politicians who worked through the people and the tribunes rather than the Senate, proposing land, grain and debt laws. Like the optimates, a method rather than a party.",
     source: 'Sallust, Catiline 38',
@@ -705,7 +705,7 @@ export const LEXICON: LexEntry[] = [
     ],
   },
   {
-    key: 'jury', cat: 'law', title: 'Jury',
+    key: 'jury', cat: 'law', title: 'Jury', from: -149, to: 235,
     terms: ['jury', 'juries', 'juror', 'jurors', 'juryman', 'jurymen', 'iudex', 'iudices', 'jury court', 'jury courts'],
     def: "A panel of jurors, often fifty or more, drawn from a list of propertied men, heard the advocates and voted by tablet: A (absolvo) to acquit, C (condemno) to convict.",
     source: "Asconius, On Cicero's For Milo 53",
@@ -867,17 +867,17 @@ export const LEXICON: LexEntry[] = [
   // ——— Money and land ———
   {
     key: 'denarius', cat: 'money', title: 'Denarius',
-    terms: ['denarius', 'denarii'],
+    terms: ['denarius', 'denarii', 'quadrigatus', 'quadrigati'],
     def: "Rome's standard silver coin, worth ten bronze asses, later sixteen, with four sesterces to the denarius; a labourer earned about one a day. The game keeps every account in denarii.",
     source: 'Tacitus, Annals 1.17',
     era: [
-      { to: -212, def: "The silver coin that will be Rome's standard money, first struck around 211 BC in the war with Hannibal; the game uses it as its unit of account from the start. A labourer earned about one a day.", source: 'Pliny the Elder, Natural History 33.44' },
+      { to: -212, title: 'Quadrigatus', def: "Rome's silver coin in these years, struck like a Greek drachma, with a two-faced young god on one side and Jupiter in a four-horse chariot (quadriga) on the other. The game keeps every account in it.", source: 'Livy 22.52' },
       { from: 284, to: 300, def: "Inflation has made the denarius a tiny unit of account, the old silver coin long gone, and real wealth is reckoned in gold. The game still keeps its accounts in denarii.", source: 'Lactantius, On the Deaths of the Persecutors 7' },
       { from: 301, def: "Now only a unit of account: Diocletian's price edict of 301 valued a pound of gold at 72,000 denarii and a day's farm labour at 25. The game still keeps its accounts in denarii.", source: 'Diocletian, Edict on Maximum Prices' },
     ],
   },
   {
-    key: 'sesterces', cat: 'money', title: 'Sesterces',
+    key: 'sesterces', cat: 'money', title: 'Sesterces', from: -211,
     terms: ['sesterce', 'sesterces', 'sestertius', 'sestertii'],
     def: "The sestertius, a quarter of a denarius, was the unit Romans used to count large sums: fortunes, dowries, estates and bribes were reckoned in thousands of sesterces.",
     source: 'Pliny, Letters 3.19',
@@ -1164,10 +1164,11 @@ export const LEXICON: LexEntry[] = [
     source: 'Dionysius of Halicarnassus 3.68',
   },
   {
-    key: 'factions', cat: 'games', title: 'Circus factions',
+    key: 'factions', cat: 'games', title: 'Circus factions', from: -77,
     terms: ['blues', 'greens', 'reds', 'whites', 'racing factions', 'circus factions'],
     def: "The four racing companies, Reds, Whites, Greens and Blues, which owned the horses, chariots and drivers; fans backed their colour with a passion that could end in riots.",
     source: 'Pliny, Letters 9.6',
+    era: [{ to: 13, def: "The racing companies, the Reds and the Whites, which own the horses, chariots and drivers and hire them to the magistrates who give the games; their partisans back a colour with a passion.", source: 'Pliny the Elder, Natural History 7.186' }],
   },
   {
     key: 'venatio', cat: 'games', title: 'Beast hunt (venatio)',

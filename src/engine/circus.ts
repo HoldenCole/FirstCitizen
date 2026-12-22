@@ -42,6 +42,7 @@ import { isChristian } from './religionState';
 import { pietas } from './religion';
 import { merit, meritGain } from './faith';
 import { crowdColour } from './leisure';
+import { inUse } from '../data/datedThings';
 import { isSenator, manOfYourRank, wellBorn } from './station';
 
 type Ctx = Record<string, string | number>;
@@ -50,8 +51,11 @@ const COLOURS: Colour[] = ['green', 'blue', 'red', 'white'];
 const NAME: Record<Colour, string> = { green: 'the Greens', blue: 'the Blues', red: 'the Reds', white: 'the Whites' };
 const TUNIC: Record<Colour, string> = { green: 'green', blue: 'blue', red: 'red', white: 'white' };
 
-/** the four colours are known as the city's passions from the age of Sulla (Felix of the Reds) */
-export const COLOURS_FROM = -90;
+/** the colours are known as the city's passions from the years after Sulla (Felix of the Reds): the Reds and the Whites
+ *  only, until the Greens and the Blues come in under the emperors (data/datedThings.ts) */
+export const COLOURS_FROM = -77;
+const four = (s: GameState) => inUse('greens', s.year);
+const twoOnly = (s: GameState) => (four(s) ? null : 'Only the Reds and the Whites race.');
 /** months between scenes of the colours, and the chance in a month that one comes */
 export const GAP = 14;
 export const MONTHLY = 0.12;
@@ -272,7 +276,7 @@ function chooseText(s: GameState): string {
   const games = s.month === 8 ? 'the Roman Games' : 'a day of races';
   const people = crowdColour(s) ? ' Under the emperors the Greens have become the crowd\'s colour.' : '';
   const late = s.year >= 380 ? '\n\nMen say that for the Roman people the Circus is temple, home, assembly and the whole of their hopes, and on a race day the city stands empty.' : '';
-  return `It is ${games}, and the Circus Maximus is full from the starting gates to the turning post: a hundred and fifty thousand people under the awnings, and the dust already rising from the track. Four companies own the horses, the stables and the drivers, and hire them out to the magistrates who give the games: the Reds, the Whites, the Greens and the Blues. Every man on the benches wears or waves his colour.${people}${late}\n\nYour friends have kept you a place among their own, and they want to know which colour is yours. A man chooses once.`;
+  return `It is ${games}, and the Circus Maximus is full from the starting gates to the turning post: a hundred and fifty thousand people under the awnings, and the dust already rising from the track. ${four(s) ? 'Four' : 'Two'} companies own the horses, the stables and the drivers, and hire them out to the magistrates who give the games: the Reds${four(s) ? ', the Whites, the Greens and the Blues' : ' and the Whites'}. Every man on the benches wears or waves his colour.${people}${late}\n\nYour friends have kept you a place among their own, and they want to know which colour is yours. A man chooses once.`;
 }
 const colourHint = (s: GameState, c: Colour) => (c === 'green' && crowdColour(s) ? `Popularity ${sgn(COLOUR_POP)} (the crowd's colour); stress ${sgn(COLOUR_CALM)}` : `Stress ${sgn(COLOUR_CALM)}`);
 function chooseColour(s: GameState, c: Colour): string {
@@ -281,8 +285,8 @@ function chooseColour(s: GameState, c: Colour): string {
   const line = {
     green: 'You stand up in green with the rest of the benches, and the roar when the Greens come out of the gates takes the breath out of you',
     blue: 'You take a blue cloth from your friend\'s hand and wave it with the men round you, and when the Blues come round the turning post first you find you are on your feet, shouting',
-    red: 'The Reds, then, the oldest of the colours, and the smallest crowd: the men on the benches near you clap you on the back as if you had come home',
-    white: 'The Whites, the least of the colours, always somebody\'s second: the men near you look at you as if you had chosen a wife for love',
+    red: four(s) ? 'The Reds, then, the oldest of the colours, and the smallest crowd: the men on the benches near you clap you on the back as if you had come home' : 'The Reds, then: the men on the benches near you clap you on the back as if you had come home',
+    white: four(s) ? 'The Whites, the least of the colours, always somebody\'s second: the men near you look at you as if you had chosen a wife for love' : 'The Whites, then: you take a white cloth from your friend\'s hand and wave it with the men round you',
   }[c];
   return fx.join(line, pop, fx.stress(s, COLOUR_CALM));
 }
@@ -331,8 +335,8 @@ const DEFS: Record<string, EventDef> = {
     valid: (s) => atLeisure(s) && colourOf(s) === undefined,
     text: (s) => chooseText(s),
     options: [
-      { label: 'The Greens.', hint: (s) => colourHint(s, 'green'), effect: (s) => chooseColour(s, 'green') },
-      { label: 'The Blues.', hint: (s) => colourHint(s, 'blue'), effect: (s) => chooseColour(s, 'blue') },
+      { label: 'The Greens.', hidden: (s) => !four(s), blocked: twoOnly, hint: (s) => colourHint(s, 'green'), effect: (s) => chooseColour(s, 'green') },
+      { label: 'The Blues.', hidden: (s) => !four(s), blocked: twoOnly, hint: (s) => colourHint(s, 'blue'), effect: (s) => chooseColour(s, 'blue') },
       { label: 'The Reds.', hint: (s) => colourHint(s, 'red'), effect: (s) => chooseColour(s, 'red') },
       { label: 'The Whites.', hint: (s) => colourHint(s, 'white'), effect: (s) => chooseColour(s, 'white') },
       { label: 'None: you cannot see why grown men love a coloured tunic.',
@@ -426,7 +430,7 @@ const DEFS: Record<string, EventDef> = {
     valid: (s) => atLeisure(s) && presiding(s),
     text: (s) => {
       const fab = s.year >= 55 ? '\n\nEveryone remembers what Aulus Fabricius did as praetor under Nero: he refused their price and trained dogs to pull the chariots, and the Reds and the Whites came running back at once; the Greens and the Blues held out until the emperor put up the prizes himself.' : '';
-      return `The masters of the four colours call on you together, in good togas, as men who own a thousand horses can afford. As ${officeName(s)} you are giving games, and they want ${fmt(MASTERS_COST)} denarii for their teams, twice what the last man paid, and they will not race a single heat for less. Without them there are no races, and without races your games are a fair with a play in it.${fab}`;
+      return `The masters of the ${four(s) ? 'four' : 'two'} colours call on you together, in good togas, as men who own a thousand horses can afford. As ${officeName(s)} you are giving games, and they want ${fmt(MASTERS_COST)} denarii for their teams, twice what the last man paid, and they will not race a single heat for less. Without them there are no races, and without races your games are a fair with a play in it.${fab}`;
     },
     options: [
       { label: 'Pay their price.',

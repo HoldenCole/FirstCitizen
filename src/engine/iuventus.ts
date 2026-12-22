@@ -22,7 +22,11 @@ export const GIFTS = 2000;
 export const SURETY = 6000;
 export const DEFAULT_ODDS = 0.5;
 export const poemOdds = (s: GameState) => fx.checkChance(s, 'learning', 8);
-const NAMES = ['Cytheris', 'Arbuscula', 'Dionysia', 'Origo', 'Volumnia'];
+// the actresses the sources name are all of the last years of the Republic (Cytheris, Arbuscula, Origo; Dionysia the
+// dancer); in another age she has a Greek stage name of the common sort
+const FAMOUS = ['Cytheris', 'Arbuscula', 'Dionysia', 'Origo', 'Antiodemis'];
+const COMMON = ['Eucharis', 'Thymele', 'Glycera', 'Chelidonium', 'Lycoris'];
+const namesIn = (year: number) => (year >= -60 && year <= -30 ? FAMOUS : COMMON);
 
 /** The actress comes back into your life five to ten years after the summer you loved her (months). */
 export const LOVE_AFTER_MIN = 60;
@@ -99,7 +103,7 @@ function loveAfter(s: GameState): boolean {
   if (due === undefined || s.stats.monthsPlayed < due) return false;
   const g = greatMan(s);
   if (!g) { if (s.stats.monthsPlayed - due > LOVE_GIVE_UP) clearLove(s); return false; }
-  s.pending.push({ eventId: 'youth_love_after', ctx: { name: s.sflags.youthLoveName ?? 'Cytheris', way: s.sflags.youthLoveWay ?? 'open', gid: g.id, kind: chance(s, FAVOUR_ODDS) ? 'favour' : 'jealous' } });
+  s.pending.push({ eventId: 'youth_love_after', ctx: { name: s.sflags.youthLoveName ?? namesIn(s.year)[0], way: s.sflags.youthLoveWay ?? 'open', gid: g.id, kind: chance(s, FAVOUR_ODDS) ? 'favour' : 'jealous' } });
   clearLove(s);
   return true;
 }
@@ -141,7 +145,7 @@ export function iuventusMonthly(s: GameState): void {
   if (!s.player.inRome || s.player.soldier) return;
   if (loveAfter(s) || suretyAfter(s)) return;
   if (a < 16 || a > 24) return;
-  if (!s.flags.youthLove && !pc.spouseId && a <= 21 && chance(s, 0.03)) { s.flags.youthLove = 1; s.pending.push({ eventId: 'youth_love', ctx: { name: pick(s, NAMES) } }); return; }
+  if (!s.flags.youthLove && !pc.spouseId && a <= 21 && chance(s, 0.03)) { s.flags.youthLove = 1; s.pending.push({ eventId: 'youth_love', ctx: { name: pick(s, namesIn(s.year)) } }); return; }
   if (!s.flags.youthSurety && a >= 17 && chance(s, 0.02)) {
     const f = youngFriend(s); if (!f) return;
     s.flags.youthSurety = 1; s.pending.push({ eventId: 'youth_surety', ctx: { pid: f.id } });

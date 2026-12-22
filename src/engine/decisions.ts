@@ -5,6 +5,7 @@ import { ACTIONS, type ActionArgSpec, type ActionDef } from './actions';
 import { clamp, rand } from './rng';
 import { addOpinion, addRelation, withCause, age, gentes, hasHeld, houseHasMasks, lastHeld, lawEnacted, log, ownTriumphs, player, playerFamilyMembers, rankOf, shortName, stat, yearLabel, wearsPurple } from './util';
 import { eraFactionWords, imperialNames } from './factionNames';
+import { inUse } from '../data/datedThings';
 import { absMonth, exilePlayer } from './courts';
 import { quitService } from './exsiliumState';
 import { reigningPrinceps } from './court';
@@ -692,7 +693,7 @@ export const DECISIONS: DecisionDef[] = [
       const c = 1500 + 200 * (s.player.household?.length ?? 0);
       for (const x of s.player.household ?? []) x.loyalty = Math.min(100, x.loyalty + 8);
       s.player.clients += 3;
-      return fx.join('Io Saturnalia! The household drinks to you (loyalty +8)', fx.money(s, -c), fx.stress(s, -10), fx.popularity(s, 2), '+3 clients');
+      return fx.join(inUse('io_saturnalia', s.year) ? 'Io Saturnalia! The household drinks to you (loyalty +8)' : 'The household drinks to you (loyalty +8)', fx.money(s, -c), fx.stress(s, -10), fx.popularity(s, 2), '+3 clients');
     },
   },
   {

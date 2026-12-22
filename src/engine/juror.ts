@@ -10,6 +10,7 @@ import { exileNpc, npcImmune } from './courts';
 import { headOf } from './rivalState';
 import { BREACH, addBond, bonded, breach, repay } from './bonds';
 import * as fx from './effects';
+import { inUse } from '../data/datedThings';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const CHARGES = ['extortion in his province', 'bribery at the consular elections', 'treason against the majesty of the Roman people', 'violence in the Forum'];
@@ -34,6 +35,7 @@ const heads = (s: GameState): Person[] => {
 
 export function jurorMonthly(s: GameState): void {
   const pc = player(s);
+  if (!inUse('jury', s.year)) return; // no standing jury courts before the lex Calpurnia, nor after the prefects took them over
   if (s.gameOver || !pc.senator || pc.exiled || !s.player.inRome || s.pending.length || s.player.trial) return;
   if (s.era === 'principate' && s.princepsId === s.playerId) return; // Caesar is not drawn for a jury: he hears appeals
   if (s.stats.monthsPlayed - (s.flags.juryAt ?? -99) < 30 || !chance(s, 0.025)) return;
