@@ -29,7 +29,7 @@ import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
 import * as fx from './effects';
 import { addOpinion, addRelation, age, fmtMoney, fullName, gentes, log, player, sgn, shortName } from './util';
-import { adopt, divorce, dowryBack, givable } from './family';
+import { adopt, divorce, dowryBack, givable, livingSons } from './family';
 import { DOS_LAW_YEAR, birthHouse, dowryEstimate, oweDowry } from './dos';
 import { BREACH, FIDES_PIETAS, FIDES_SIGN, addBond, bonded } from './bonds';
 import { inheritShare, iusLiberorumPart, liberi } from './iusLiberorum';
@@ -178,16 +178,17 @@ export function marciaFriend(s: GameState, w: Person): Person | undefined {
 
 /** engine/family.ts#adoptionCandidates' test for one man (a younger son, 14 to 30, of a house whose regard for yours is
  *  25 or more), and young enough to be your son. */
-export function canAdopt(s: GameState, p: Person): boolean {
+export function canAdopt(s: GameState, p: Person, sons?: Map<string, number>): boolean {
   const f = s.families[p.familyId];
   const a = age(s, p);
   return p.alive && p.gender === 'm' && !p.exiled && !!f && !f.isPlayer && f.headId !== p.id && a >= ADOPT_AGES[0] && a <= ADOPT_AGES[1]
-    && givable(s, p) && f.relation >= ADOPT_MIN_RELATION && age(s, player(s)) - a >= ADOPT_GAP;
+    && f.relation >= ADOPT_MIN_RELATION && age(s, player(s)) - a >= ADOPT_GAP && givable(s, p, sons);
 }
 /** The young men a friendly house would give you, the friendliest houses first. */
 export function adoptable(s: GameState): Person[] {
   if (age(s, player(s)) < ADOPT_MIN_AGE) return [];
-  return Object.values(s.people).filter((p) => canAdopt(s, p))
+  const sons = livingSons(s);
+  return Object.values(s.people).filter((p) => canAdopt(s, p, sons))
     .sort((a, b) => s.families[b.familyId].relation - s.families[a.familyId].relation || age(s, a) - age(s, b)).slice(0, ADOPT_SLOTS);
 }
 const adoptLater = (s: GameState) => (age(s, player(s)) < ADOPT_MIN_AGE

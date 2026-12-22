@@ -574,21 +574,33 @@ export function legacyScore(s: GameState): number {
 
 /** Whether a house could give this man in adoption: not a man history has other plans for, nor one married or promised, nor
  *  a father, nor a magistrate in office, nor a living father's only son. */
-export function givable(s: GameState, p: Person): boolean {
+export function givable(s: GameState, p: Person, sons?: Map<string, number>): boolean {
   if (p.hist || p.spouseId || p.betrothedTo || p.currentOffice || p.childrenIds.some((id) => s.people[id]?.alive)) return false;
   const father = p.fatherId ? s.people[p.fatherId] : undefined;
-  return !father?.alive || Object.values(s.people).some((x) => x.alive && x.gender === 'm' && x.id !== p.id && x.fatherId === father.id && x.familyId === p.familyId);
+  if (!father?.alive) return true;
+  if (sons) return (sons.get(`${father.id}|${p.familyId}`) ?? 0) > (p.alive && p.gender === 'm' ? 1 : 0);
+  return Object.values(s.people).some((x) => x.alive && x.gender === 'm' && x.id !== p.id && x.fatherId === father.id && x.familyId === p.familyId);
+}
+
+/** Living sons by father and house, counted once: asking it man by man reads the whole of Rome for each (half of every month in a long game). */
+export function livingSons(s: GameState): Map<string, number> {
+  const sons = new Map<string, number>();
+  for (const x of Object.values(s.people)) if (x.alive && x.gender === 'm' && x.fatherId) { const k = `${x.fatherId}|${x.familyId}`; sons.set(k, (sons.get(k) ?? 0) + 1); }
+  return sons;
 }
 
 /** Adopt a young man from an allied or friendly house as heir */
 export function adoptionCandidates(s: GameState, minRelation = 25): Person[] {
-  return Object.values(s.people).filter((p) => {
-    if (!p.alive || p.gender !== 'm' || p.exiled) return false;
+  let sons: Map<string, number> | undefined; const out: Person[] = [];
+  for (const p of Object.values(s.people)) {
+    if (!p.alive || p.gender !== 'm' || p.exiled) continue;
     const f = s.families[p.familyId];
-    if (f.isPlayer || clericHouse(f) || f.headId === p.id || !givable(s, p)) return false;
+    if (f.isPlayer || f.relation < minRelation || clericHouse(f) || f.headId === p.id) continue;
     const a = age(s, p);
-    return a >= 14 && a <= 30 && f.relation >= minRelation;
-  }).slice(0, 12);
+    if (a < 14 || a > 30 || !givable(s, p, (sons ??= livingSons(s)))) continue;
+    if (out.push(p) === 12) break;
+  }
+  return out;
 }
 
 export function adopt(s: GameState, id: string): string {
