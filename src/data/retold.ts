@@ -27,6 +27,9 @@ const PRESS_WALL_WAYS = [
 const press = (line: string, wall: string): string[] => [line, wall];
 
 export const RETOLD: Record<string, Retold> = {
+  canvass_escort: one(/Every morning of the canvass you walk down to the Forum, and every morning Rome counts the men walking with you\. Yesterday your rival came down the Sacred Way with a crowd that filled the street from wall to wall, and the shopkeepers stood in their doorways to watch\. You have (\d+) clients on your books\. The handbooks say a candidate's escort is a poll the whole city reads\./,
+    'You have done this before: the walk down the hill in a chalked toga, the crowd behind you, the shopkeepers counting. Your rival has been out since first light, and the street behind him is still filling. There are $1 names on your books, and you know which of them get up early.',
+    'The barber at the foot of the hill takes bets on it now: how many will walk with each man tomorrow. Your rival stands well with him. You have $1 clients on your books, and Rome will count them as it has always counted them, one doorway at a time.'),
   debt_due: atHome(one(/sends his freedman with the tablets(.*?): ([\d,]+ denarii), due today\. He is a reasonable man, the freedman says\. There are other ways a friend can be repaid\./,
     'has come himself, which he need not have done, and has the tablets$1 with him: $2, due today. He asks after everybody in the house by name. There are other ways a friend can be repaid, he says, when he has run out of names.',
     'sends round the tablets$1 with a boy, who has been told to wait, and sits down on the step. It is $2, due today. The boy has learned the rest by heart: there are other ways a friend can be repaid.')),

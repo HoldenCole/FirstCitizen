@@ -94,13 +94,13 @@ describe('the gate', () => {
 describe('the simulation keeps to the scenes', () => {
   it('Hannibal: the consuls of the year command, and Fabius is dictator after Trasimene', () => {
     const s = game('hannibal');
-    until(s, -217, 1);
+    until(s, -217, 3); // the consuls of 217 entered office on the Ides of March (R541b)
     expect(npcGovernors(s).italia?.nomen).toBe('Flaminius');
     until(s, -217, 7);
     const f = man(s, 'fabius');
     expect(s.sflags.dictator).toBe(f.id);
     expect(f.currentOffice).toBe('dictator');
-    until(s, -216, 1);
+    until(s, -216, 3);
     expect(s.sflags.dictator).toBeUndefined();
     expect(npcGovernors(s).italia?.cognomen).toBe('Varro');
   });
