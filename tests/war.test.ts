@@ -94,6 +94,7 @@ it('a military tribune in peacetime is given duties to decide, not the same card
   s.player.command = undefined;
   s.world.wars = [];
   s.people[s.playerId].currentOffice = 'military_tribune';
+  s.player.inRome = false; // the watch, the road and the quarrel are the camp's
   const seen = new Set<string>();
   for (let i = 0; i < 80; i++) {
     s.pending = [];

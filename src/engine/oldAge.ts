@@ -20,7 +20,7 @@ import { chance, clamp, pick, rand } from './rng';
 import { addOpinion, addRelation, age, fmtMoney, player, rankOf, shortName, stat, STAT_NAMES } from './util';
 import { currentHeir, HAND_AGE, HAND_HEIR_AGE, handBar, handHouse, SEAL_KEPT } from './family';
 import { household } from './householdState';
-import { headOf, rivals } from './rivalState';
+import { headHere, rivals } from './rivalState';
 import { imperialNames } from './factionNames';
 import { isFreedman } from './libertusState';
 import {
@@ -153,7 +153,7 @@ function remarkCtx(s: GameState): Ctx | undefined {
   const k = pick(s, all);
   const pc = player(s);
   const r = rivals(s)[0];
-  const foe = r && s.player.inRome ? headOf(s, s.families[r.famId]) : undefined;
+  const foe = r && s.player.inRome ? headHere(s, r.famId) : undefined;
   const wife = pc.spouseId ? s.people[pc.spouseId] : undefined;
   const kin = wife?.alive ? wife : pc.childrenIds.map((id) => s.people[id]).find((c) => c?.alive && c.familyId === pc.familyId && age(s, c) >= 12);
   const whos: { who: Who; n: string }[] = [{ who: 'street', n: pick(s, ['Eros', 'Philo', 'Hermes', 'Nicias', 'Dama']) }];

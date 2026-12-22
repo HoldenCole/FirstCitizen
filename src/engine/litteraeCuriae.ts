@@ -274,18 +274,18 @@ export function litteraeMonthly(s: GameState): void {
 function answer(s: GameState, d: LetterDay, choice: string, fid: string): string {
   const friend = fid ? s.people[fid] : undefined;
   const fn = friend ? shortName(friend) : 'your friend';
-  if (choice === 'l') return `A letter from ${city(s)}: the House decided without you. ${d.outcome}`;
+  if (choice === 'l') return `${s.player.inRome ? 'You hear it at home' : `A letter from ${city(s)}`}: the House decided without you. ${d.outcome}`;
   if (d.said) s.sflags[d.said[0]] = `${choice === 'a' ? d.said[2] : d.said[1]}|${s.playerId}`;
-  const from = `A letter from ${city(s)}`;
+  const from = s.player.inRome ? 'You hear at home what became of your letter' : `A letter from ${city(s)}`;
   // a tribune's law is voted by the tribes in the Forum: the House only debates it (consultant 33, H10)
   const head = d.plebs
     ? (choice === 'f' ? `${from}: the consul read your letter in the House when the fathers debated the law, and your name went round the Forum before the tribes voted; you were for it.`
       : choice === 'a' ? `${from}: the consul read your letter in the House when the fathers debated the law, and your name went round the Forum before the tribes voted; you were against it.`
-        : choice === 'c' ? `Your freedman writes from ${city(s)}: he went round the senators' doors in your name, morning after morning, and then round the men who carry the votes of the tribes.`
+        : choice === 'c' ? `${s.player.inRome ? 'Your freedman comes with his report' : `Your freedman writes from ${city(s)}`}: he went round the senators' doors in your name, morning after morning, and then round the men who carry the votes of the tribes.`
           : `${from}: ${fn} spoke for the law in your name, in the House and at the tribune's meeting in the Forum, and told them both he spoke for you.`)
     : choice === 'f' ? `${from}: your letter to the consul was read in the House before the vote, for the motion, and the fathers heard your name.`
       : choice === 'a' ? `${from}: your letter to the consul was read in the House before the vote, against the motion, and the fathers heard your name.`
-        : choice === 'c' ? `Your freedman writes from ${city(s)}: he went round the senators' doors in your name, morning after morning, and asked each of them for his vote.`
+        : choice === 'c' ? `${s.player.inRome ? 'Your freedman comes with his report' : `Your freedman writes from ${city(s)}`}: he went round the senators' doors in your name, morning after morning, and asked each of them for his vote.`
           : `${from}: ${fn} spoke for the motion in your name, and told the House he spoke for you.`;
   const parts = applyOf(s, choice === 'a' ? d.con : d.pro, choice === 'c' || choice === 's');
   return fx.join(`${head} ${d.outcome}`, ...parts);
@@ -294,7 +294,7 @@ function answer(s: GameState, d: LetterDay, choice: string, fid: string): string
 const EV: Record<string, EventDef> = {
   lc_letter: {
     id: 'lc_letter', image: '✉', title: (s) => (newRome(s) ? 'A Letter from the New Rome' : 'A Letter from Rome'),
-    valid: (s, c) => { const d = DAYS[String(c.d)]; const pc = player(s); return !!d && pc.alive && pc.senator && !pc.exiled && d.holds(s); },
+    valid: (s, c) => { const d = DAYS[String(c.d)]; const pc = player(s); return !!d && pc.alive && pc.senator && !pc.exiled && onPost(s) && d.holds(s); },
     text: (s, c) => {
       const d = DAYS[String(c.d)];
       const how = d?.plebs

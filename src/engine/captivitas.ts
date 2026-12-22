@@ -237,6 +237,7 @@ export function takeCaptive(s: GameState, hw: string, seat: CaptSeat, ch?: strin
   const pc = player(s);
   const c = captorOf(hw);
   const price = priceFor(s, c.price, seat);
+  s.flags.sawBattle = 1; // taken in arms: nobody can say that he never stood in a line (engine/rivalCands.ts)
   quitService(s); // its lines are an exile's; the captive's are below
   if (pc.currentOffice === 'military_tribune') {
     pc.currentOffice = undefined;

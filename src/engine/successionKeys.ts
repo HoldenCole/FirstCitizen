@@ -18,7 +18,7 @@ export const HIS_FLAGS = [
   'wasHostis', 'boniUntil', 'boniTried', 'recallTried', 'pactOffered', 'pactStrain', 'amicus', 'staffExtortionAsked', 'staffExtortionYear', 'mustVoteAgainst',
   'skimAt', 'skimYear', 'skimN', 'skimSeen', 'purgeAt',
   // his years under the standards
-  'veteran', 'promoDeclined', 'lastPromo', 'soldierWarYear', 'soldierIdle', 'cannSuppAsked', 'cannaeArmy', 'cannaeCaptive', 'cannHome',
+  'veteran', 'sawBattle', 'promoDeclined', 'lastPromo', 'soldierWarYear', 'soldierIdle', 'cannSuppAsked', 'cannaeArmy', 'cannaeCaptive', 'cannHome',
   // what he swore in Gaul in 260, and whom he wrote to in the summer of 337 (galliaeScenes.ts, annus337.ts)
   'gal_out', 'gal_home', 'an_wrote',
   // his body

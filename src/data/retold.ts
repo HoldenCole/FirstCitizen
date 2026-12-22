@@ -7,8 +7,11 @@ export interface Retold {
   /** what is replaced, and what may stand there instead; all of one way go together */
   of: RegExp[];
   ways: string[][];
+  /** the later ways speak of the same man again: the times are counted for the man this key of the scene's context names */
+  by?: string;
 }
 const one = (of: RegExp, ...ways: string[]): Retold => ({ of: [of], ways: ways.map((w) => [w]) });
+const sameMan = (by: string, r: Retold): Retold => ({ ...r, by });
 const atHome = (r: Retold): Retold => ({ ...r, home: true });
 
 const STAND = /There is a moment before it starts\. ([^.]+?) wipes his hand on his tunic and takes hold of his javelin again\. You can hear the centurion walking along behind the line, saying the same thing to every man\./;
@@ -171,9 +174,9 @@ export const RETOLD: Record<string, Retold> = {
   tribune_general: one(/As military tribune you may ask to serve in any army in the field\. The choice is political as much as military: a general who wins makes the careers of his officers, and his house will remember who stood beside him\./,
     'You are a military tribune again, and this time you know what to ask. Who feeds his men? Who listens? Who will be consul, or a consul\'s brother, when you need a consul? You may put your name down for any army that is in the field.',
     'The clerk has the list of the armies, and holds his pen over it. A tribune may ask for the general he likes. The last one taught you what a general\'s friendship is worth, and what it costs.'),
-  dynast_offer: one(/^(.+?) is the greatest man in Rome, and his freedman has come to say that his master would be glad to count you among his friends\. Everyone knows what it means: his men canvass for you and his favour opens doors, and when he calls, you come\./,
+  dynast_offer: sameMan('pid', one(/^(.+?) is the greatest man in Rome, and his freedman has come to say that his master would be glad to count you among his friends\. Everyone knows what it means: his men canvass for you and his favour opens doors, and when he calls, you come\./,
     'The same freedman is back, a little fatter, with the same message. $1 has not forgotten you. He would be glad to have you among his friends: his men would canvass for you, his doors would be open, and when he called, you would come. The freedman remembers how you answered the last time, and does not mention it.',
-    '$1 does not ask three times, as a rule, and the man who brings the message lets you see that he is surprised. The terms are what they were. His friends will be your friends at every election. And you will go when you are sent for.'),
+    '$1 does not ask three times, as a rule, and the man who brings the message lets you see that he is surprised. The terms are what they were. His friends will be your friends at every election. And you will go when you are sent for.')),
   ver_accusator: { of: [/You have won\. All day people whom you hardly know have taken you by the hand, and two young men have asked you for a copy of the speech\./, /Your way home goes past his house, or you have let it\./], ways: [
     ['You have won again. It is easier to win than it was, and the hands you shake are the same hands.', 'You told the slaves to go home by the other street, and then you came this way after all.'],
     ['You have won. There was a dinner, and you left it early.', 'You have stopped keeping count of these streets, and of the doors in them, but your feet still bring you past.'],
@@ -265,9 +268,9 @@ export const RETOLD: Record<string, Retold> = {
   acq_meet_centurion: one(/In a wine-shop by the Porta Capena a scarred centurion, (.+?), recognises you from the legion\./,
     'A man gets up when you go by, and stands as if somebody had shouted. He has half an ear, and a face that you know, and it takes you a moment to put a helmet on it: $1, centurion.',
     'Somebody is teaching the boys in your street to form a square. He has a vine stick, and he is using it. He sees you, and takes his cap off: $1, who was a centurion when you last saw him, and had both his eyebrows.'),
-  debtor_default: one(/^(.+?) owes you ([\d,]+) denarii, and this January he cannot even pay the interest\. He sends a freedman with a letter: a bad harvest, (a son|a friend)'s debts, a ship lost\. He asks for time\./,
+  debtor_default: sameMan('id', one(/^(.+?) owes you ([\d,]+) denarii, and this January he cannot even pay the interest\. He sends a freedman with a letter: a bad harvest, (a son|a friend)'s debts, a ship lost\. He asks for time\./,
     'January has come, and the interest on $2 denarii has not. Instead you have $1 himself, who has walked over with his cloak up round his face. He has the reasons ready, and they are the same reasons. He would like another year.',
     'There is a letter from $1 with the new year\'s good wishes. You have to turn it over to find the rest: about the $2 denarii, he is ashamed to say that he has nothing at all for you, not even the interest. He is selling some slaves. If you could wait?',
-    'Your secretary has put a mark against $1 again. It is $2 denarii, and no interest this January. The man has given two dinners since the autumn, but it is a fact that he borrowed the plate.'),
+    'Your secretary has put a mark against $1 again. It is $2 denarii, and no interest this January. The man has given two dinners since the autumn, but it is a fact that he borrowed the plate.')),
 };
 RETOLD.soldier_battle = RETOLD.soldier_fight;

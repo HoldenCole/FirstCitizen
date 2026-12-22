@@ -37,6 +37,12 @@ export function yearsBetween(from: number, to: number): number {
   return d;
 }
 
+/** Months since a man died; with no month kept, by his year. */
+export const monthsDead = (s: GameState, p: Person): number =>
+  (p.deathYear === undefined ? 0 : yearsBetween(p.deathYear, s.year) * 12 + (p.diedMonth === undefined ? 0 : s.month - p.diedMonth));
+/** He died this month or the last: his funeral is still to come. */
+export const freshlyDead = (s: GameState, p: Person | undefined): boolean => !!p && !p.alive && monthsDead(s, p) <= 1;
+
 export function addYears(y: number, n: number): number {
   let r = y + n;
   if (y < 0 && r >= 0) r += 1;

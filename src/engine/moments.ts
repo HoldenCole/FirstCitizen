@@ -143,9 +143,19 @@ Object.assign(EVENTS.consul_year, {
 EVENTS.consul_year.options[0].labelFn = (s) => (noOx(s) ? 'Take your seat in the Senate.' : 'Take the auspices on the Capitol.');
 EVENTS.consul_year.options[0].hint = () => 'Popularity +5, stress +5; the standing of your house +10';
 const enrolled = EVENTS.senate_enrolled.text;
+/** He has the key of the treasury: the urban quaestor, in the years when quaestors kept it. Augustus gave it to prefects in
+ *  28 BC and to praetors in 23, Claudius to quaestors again in AD 44, and Nero to prefects for good in 56 (Tacitus, Annals 13.29). */
+export const keepsTreasury = (s: GameState): boolean => s.player.inRome && (s.sflags.quaestorPost ?? 'urbanus') === 'urbanus' && (s.year < -28 || (s.year >= 44 && s.year < 56));
+/** The first day of the others. */
+const QUAESTOR_WORK: Record<string, string> = {
+  urbanus: 'The treasury is in other hands than a quaestor\'s now, and what they give you is the decrees of the Senate: to be copied fair, compared, and carried up the hill. The chief clerk has seen eleven quaestors come and go. He shows you where to sign.',
+  ostiensis: 'Your lot is Ostia, and the corn. A clerk of the harbour has come up the river to show you the lists. There are forty ships on them, and he can tell you which nine will be late.',
+  militaris: 'Your lot is a consul\'s army, and its pay. The chests are counted out to you by a man who has done it for eleven quaestors, and you sign for each of them.',
+  provincialis: 'Your lot is a province, and a governor\'s accounts. The clerk who goes with them has seen eleven quaestors come and go. He shows you where to sign, and then he shows you where to sign again.',
+};
 Object.assign(EVENTS.senate_enrolled, {
-  stage: (): StageAsk => ({ kind: 'honour', set: 'treasury', title: 'Quaestor', place: 'The Temple of Saturn' }),
-  text: (s: GameState, c: Ctx) => `${housesBefore(s, 'quaestor')
+  stage: (s: GameState): StageAsk => (keepsTreasury(s) ? { kind: 'honour', set: 'treasury', title: 'Quaestor', place: 'The Temple of Saturn' } : { kind: 'honour', set: 'curia', title: 'Quaestor', place: s.player.inRome ? 'The Senate House' : 'On your post' }),
+  text: (s: GameState, c: Ctx) => !keepsTreasury(s) ? `${QUAESTOR_WORK[s.sflags.quaestorPost ?? ''] ?? QUAESTOR_WORK.urbanus}\n\n${enrolled(s, c)}` : `${housesBefore(s, 'quaestor')
     ? 'The key of the treasury has a mark on it, where a man of your house once used it to open an oyster. The chief clerk has told the story to nine quaestors since. He tells it to you now, and gives you the key.'
     : 'They give you the key of the treasury at the temple of Saturn, and it is as long as your hand. The chief clerk has seen eleven quaestors come and go. He shows you where to sign, and then he shows you where to sign again.'} ${s.world.treasury < 0 ? `The state owes ${fmtMoney(-s.world.treasury)} denarii.` : `Behind the door are ${fmtMoney(s.world.treasury)} denarii, and all of it is somebody else's.`}\n\n${enrolled(s, c)}`,
 } satisfies Partial<EventDef>);

@@ -42,7 +42,8 @@ import { asHistory } from '../data/histwars';
 import { isPrinceps, reigningPrinceps } from './court';
 import { isWard } from './childState';
 import { addBond, bonded } from './bonds';
-import { headOf, planVerb, remember, rivals } from './rivalState';
+import { inRomeNow } from './presence';
+import { headHere, planVerb, remember, rivals } from './rivalState';
 import { wellBorn } from './station';
 import { isChristian } from './religionState';
 import { christianStatus, patron } from './faithState';
@@ -119,8 +120,8 @@ const spiteText = (s: GameState) => {
 };
 /** whom he overheard: the head of a house that is your rival, else the senator who likes you least */
 function rumorTarget(s: GameState): Person | undefined {
-  for (const r of rivals(s)) { const h = headOf(s, s.families[r.famId]); if (h) return h; }
-  return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.id !== s.princepsId && p.opinion < 0)
+  for (const r of rivals(s)) { const h = headHere(s, r.famId); if (h) return h; }
+  return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.id !== s.princepsId && p.opinion < 0 && inRomeNow(s, p))
     .sort((a, b) => a.opinion - b.opinion || (a.id < b.id ? -1 : 1))[0];
 }
 const T = (s: GameState, c: Ctx): Person | undefined => s.people[String(c.pid)];

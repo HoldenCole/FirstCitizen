@@ -7,6 +7,7 @@
 // client and falls if you abandon him, and a client king with no guest-friend of yours at his court is your
 // guest-friend himself, as King Deiotarus received Caesar under his roof in 47 BC (Cicero, For King Deiotarus 17),
 // until his reign or your patronage ends.
+import { own } from './fama';
 import type { GameState } from './types';
 import { EVENTS, fitting, openingIndex, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { isGreat } from './greatness';
@@ -300,7 +301,7 @@ const EV: Record<string, EventDef> = {
     id: 'king_offer', image: '👑', title: (_s, c) => `Envoys from ${kOf(c).realm}`,
     // the king who sent them must still reign when you answer: a death or a fall while the envoys wait ends the offer
     valid: (s, c) => { const k = KINGS.find((x) => x.name === c.king); if (!k) return false; const p = pidOf(c); return p ? stands(s, p) && rulerNow(s, p) === styleOf(c) && !atWarWithRome(s, p) : s.year <= k.to; },
-    text: (s, c) => `Envoys in purple and gold wait in your atrium with gifts: a cup of rock crystal, horses from his own herds, a chest of coin. King ${styleOf(c)} of ${kOf(c).realm} has heard of your victories. He asks to be counted among your clients. He will remember you every year, and if you ever need men he has cavalry. In return, when the Senate debates his throne, he will expect his patron to speak.${wouldHost(s, c) ? ' His envoys say he would count you his guest-friend, as kings have counted Roman patrons before.' : ''}`,
+    text: (s, c) => `Envoys in purple and gold wait in your atrium with gifts: a cup of rock crystal, horses from his own herds, a chest of coin. King ${styleOf(c)} of ${kOf(c).realm} has heard ${s.player.triumphs > 0 || own(s, 'battlesWon') > 0 ? 'of your victories' : 'your name, from every Roman who has passed through his city'}. He asks to be counted among your clients. He will remember you every year, and if you ever need men he has cavalry. In return, when the Senate debates his throne, he will expect his patron to speak.${wouldHost(s, c) ? ' His envoys say he would count you his guest-friend, as kings have counted Roman patrons before.' : ''}`,
     options: [
       { label: 'Accept him as your client.', hint: (s, c) => `+${TRIBUTE.toLocaleString()} denarii every January; his cavalry adds to your army’s strength if you march; every few years he will need you in the Senate; dignitas +4; Optimates −3${regardHint(s, pidOf(c), KING_REGARD.accept)}${wouldHost(s, c) ? '; he becomes your guest-friend at his court while he reigns' : ''}`,
         effect: (s, c) => {

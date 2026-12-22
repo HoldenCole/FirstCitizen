@@ -29,7 +29,7 @@ import { atWarWithRome, foreignOf, foreignView, powersNow, rulerNow } from './fo
 import { bareName, exterKey, fateExterus, fateOf, knowExterus, moveRegard as moveOwn, recordsNamed } from './exteri';
 import { hostTown, plainHosts } from './hospites';
 import { bornOf } from './senectus';
-import { POWER_DEFS } from '../data/powers';
+import { POWER_DEFS, rulerIn } from '../data/powers';
 
 type Ctx = Record<string, string | number>;
 
@@ -190,7 +190,7 @@ export function profugiMonthly(s: GameState): void {
       r.done |= 2;
       saveRefuges(s, l);
       const ruler = rulerNow(s, pid);
-      queue(s, 'profugus_reditus', { ...base, years: Math.floor((now(s) - r.since) / 12), ...(ruler ? { ruler } : {}) });
+      queue(s, 'profugus_reditus', { ...base, years: Math.floor((now(s) - r.since) / 12), ...(ruler ? { ruler, fresh: newlyRules(s, pid, ruler) ? 1 : 0 } : {}) });
       return;
     }
   }
@@ -267,6 +267,8 @@ function befriend(s: GameState, c: Ctx, x: Exterus): boolean {
   x.token = true;
   return true;
 }
+/** History's ruler of the power came to it in the last three years. */
+const newlyRules = (s: GameState, pid: string, ruler: string): boolean => { const d = POWER_DEFS[pid], r = d && rulerIn(d, s.year); return !!r && r.name === ruler && s.year - r.from <= 3; };
 const howOf = (c: Ctx) => String(c.how || 'wrote') as How;
 const winOdds = (c: Ctx) => clamp(PROFUGI.winBase + (howOf(c) === 'raised' ? PROFUGI.winRaised : howOf(c) === 'silver' ? PROFUGI.winSilver : 0), 0.1, 0.6);
 /** Her letter's answer: the son comes back into the list, due ten years or so on, with what your house did. */
@@ -284,7 +286,7 @@ const OPENS: Record<string, Opening[]> = {
     { ok: (s, c) => !fatherHere(s, c), text: (s, c) => `${sonOf(c)}, the son of ${nameOf(c)}, came to Rome a boy when his father fled Rome's war on his people. His father is gone now, and the boy has no one in Rome but your house. He is ${ageOf(s, rec(s, c.sk))}, he speaks Latin like a Roman, and he has begun to forget the words of his own tongue.` },
   ],
   profugus_reditus: [
-    { ok: (s, c) => fatherHere(s, c), text: (s, c) => `Envoys of ${peopleOf(pidOf(c))} come to your door. Their new chief${c.ruler ? `, ${String(c.ruler)},` : ''} asks for ${nameOf(c)} back: the war with Rome is over, they say, and he would have ${nameOf(c)} home, with his lands given back and the old quarrel buried with the dead. ${nameOf(c)} has lived ${Math.max(1, Number(c.years))} years under your roof. He hears them out in silence, and afterwards asks you what you will do.${sonGrown(s, c) ? ` His son ${sonOf(c)} is ${ageOf(s, rec(s, c.sk))} now, and the envoys look at the son as much as at the father.` : ''}` },
+    { ok: (s, c) => fatherHere(s, c), text: (s, c) => `Envoys of ${peopleOf(pidOf(c))} come to your door. Their ${c.ruler && !Number(c.fresh) ? 'ruler' : 'new ruler'}${c.ruler ? `, ${String(c.ruler)},` : ''} asks for ${nameOf(c)} back: the war with Rome is over, they say, and he would have ${nameOf(c)} home, with his lands given back and the old quarrel buried with the dead. ${nameOf(c)} has lived ${Math.max(1, Number(c.years))} years under your roof. He hears them out in silence, and afterwards asks you what you will do.${sonGrown(s, c) ? ` His son ${sonOf(c)} is ${ageOf(s, rec(s, c.sk))} now, and the envoys look at the son as much as at the father.` : ''}` },
     { ok: (s, c) => !fatherHere(s, c), text: (_s, c) => `Envoys of ${peopleOf(pidOf(c))} come to your door with a strange request. Their great men have killed each other off in the war, and they ask for ${sonOf(c)}, the son of ${nameOf(c)}, who has grown up under your roof: a man of a good house who knows Rome, to be their chief.` },
   ],
   vidua_litterae: [

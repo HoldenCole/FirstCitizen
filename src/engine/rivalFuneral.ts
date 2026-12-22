@@ -5,10 +5,11 @@
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { grievanceText, rivals, headOf, remember } from './rivalState';
+import { stateEnemy } from './presence';
 import { isWard } from './childState';
 import { disgraced } from './exitusState';
 import { chance } from './rng';
-import { addOpinion, addRelation, gentes, player, shortName } from './util';
+import { addOpinion, addRelation, freshlyDead, gentes, player, shortName } from './util';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -23,12 +24,12 @@ export function rivalFuneralMonthly(s: GameState): void {
     const key = `rivalHead_${r.famId}`;
     const was = s.sflags[key];
     // his funeral waits for the month's other business, and is not lost to it (R542)
-    if (head && was && was !== head.id && s.pending.length && s.player.inRome && !s.people[was]?.alive && s.year - (s.people[was]?.deathYear ?? s.year) < 1) return;
+    if (head && was && was !== head.id && s.pending.length && s.player.inRome && !s.people[was]?.alive && freshlyDead(s, s.people[was])) return;
     if (head) s.sflags[key] = head.id;
     if (!was || !head || was === head.id || s.people[was]?.alive) continue;
     // a boy does not answer for his father's quarrels at the pyre (the new head is noted all the same)
     // a man who died proscribed, executed or in exile has no public funeral (Cicero's head was on the Rostra)
-    if (s.player.inRome && !s.pending.length && !isWard(s) && !deniedFuneral(s, s.people[was])) s.pending.push({ eventId: 'rival_funeral', ctx: { fam: r.famId, dead: was, heir: head.id } });
+    if (s.player.inRome && !s.pending.length && !isWard(s) && freshlyDead(s, s.people[was]) && !deniedFuneral(s, s.people[was])) s.pending.push({ eventId: 'rival_funeral', ctx: { fam: r.famId, dead: was, heir: head.id } });
     return;
   }
 }
@@ -36,7 +37,7 @@ export function rivalFuneralMonthly(s: GameState): void {
 /** Whether the dead man is denied a public funeral: he died in exile, or the annals tell of a proscription or an execution. */
 export function deniedFuneral(s: GameState, dead: Person | undefined): boolean {
   if (!dead) return false;
-  if (dead.exiled) return true;
+  if (dead.exiled || stateEnemy(s, dead)) return true;
   const said = `${shortName(dead)} has died`;
   const told = [...s.log].reverse().find((e) => e.text.startsWith(said) && (dead.deathYear === undefined || e.year >= dead.deathYear - 1));
   return !!told && disgraced(told.text.slice(said.length));

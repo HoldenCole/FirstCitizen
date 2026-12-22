@@ -2,7 +2,8 @@
 // slave-born to Caesar, and what he is besides: a ward, a man with an empty purse, a soldier, an exile, a man serving abroad.
 // data/ranks.ts says who may meet what. A leaf over types and the small state helpers, so the engine's roots can import it.
 import type { GameState } from './types';
-import { ACTION_BANDS, ACTION_ROLES, FOR_WARDS, NOT_CAESAR, NOT_PAUPER, RANDOM_BANDS, type Role } from '../data/ranks';
+import { ACTION_BANDS, ACTION_ROLES, FOR_WARDS, NOT_CAESAR, NOT_CAPTIVE, NOT_PAUPER, RANDOM_BANDS, type Role } from '../data/ranks';
+import { isCaptive } from './captiveState';
 import { isWard } from './childState';
 import { isFreedman } from './libertusState';
 import { netWorth, player, rankOf } from './util';
@@ -57,14 +58,15 @@ function matcher(list: string): (id: string) => boolean {
   const l = words(list), plain = new Set(l.filter((x) => !x.endsWith('*'))), heads = l.filter((x) => x.endsWith('*')).map((x) => x.slice(0, -1));
   return (id) => plain.has(id) || heads.some((h) => id.startsWith(h));
 }
-const notCaesar = matcher(NOT_CAESAR), notPauper = matcher(NOT_PAUPER), forWards = matcher(FOR_WARDS);
+const notCaesar = matcher(NOT_CAESAR), notPauper = matcher(NOT_PAUPER), forWards = matcher(FOR_WARDS), notCaptive = matcher(NOT_CAPTIVE);
 
-/** May the lot fall on this scene for him? */
-export const mayMeet = (s: GameState, id: string, w: WhoNow = whoNow(s)): boolean => inBand(w, RANDOM_BANDS[id] ?? 'citizen');
+/** May the lot fall on this scene for him? On a prisoner of war none falls but a sign in the sky: his captors send him the rest. */
+export const mayMeet = (s: GameState, id: string, w: WhoNow = whoNow(s)): boolean => (!isCaptive(s) || id === 'omen') && inBand(w, RANDOM_BANDS[id] ?? 'citizen');
 
 /** A scene in the queue: is it still for the man he is now? Most scenes that follow from an earlier one go on whatever has
- *  become of him; Caesar, a ward and a man with an empty purse have their own lists. */
+ *  become of him; Caesar, a ward, a prisoner and a man with an empty purse have their own lists. */
 export function forHim(s: GameState, id: string, w: WhoNow = whoNow(s)): boolean {
+  if (isCaptive(s) && notCaptive(id)) return false;
   const band = RANDOM_BANDS[id];
   if (w.role === 'caesar') return band ? inBand(w, band) : !notCaesar(id);
   if (w.role === 'ward') return band ? inBand(w, band) : forWards(id);

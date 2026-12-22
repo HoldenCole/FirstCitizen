@@ -7,7 +7,7 @@ import type { GameState } from './types';
 import { ACTIONS, type ActionDef } from './actions';
 import { isWard } from './childState';
 import { age, player } from './util';
-import { isChristian, riteYears } from './religionState';
+import { isChristian, MEGALESIA_FROM, riteYears } from './religionState';
 import { februaryKey, keepRite } from './religion';
 import { keepOctober } from './octoberHorse';
 import { keepCompitalia } from './compitalia';
@@ -31,8 +31,8 @@ export const FESTA: Festa[] = [
     desc: 'The fifteenth of February: the young men of good birth run round the Palatine in goatskins. You have been asked.',
     ok: (s) => pagan(s) && februaryKey(s) === 'lupercalia', keep: (s) => keepRite(s, 'lupercalia') },
   { id: 'keep_megalesia', key: 'megalesia', name: 'Go to the Megalesia', month: 3,
-    desc: 'The Great Mother\'s week in April: her priests dance through the streets, there are plays below the Palatine, and the first families dine one another in turn.',
-    ok: (s) => pagan(s) && s.year >= -204, keep: (s) => keepRite(s, 'megalesia') },
+    desc: 'The Great Mother\'s week in April: her priests dance through the streets, there are shows below the Palatine, and the first families dine one another in turn.',
+    ok: (s) => pagan(s) && s.year >= MEGALESIA_FROM, keep: (s) => keepRite(s, 'megalesia') },
   { id: 'keep_october', key: 'october', name: 'Watch the October Horse', month: 9,
     desc: 'The Ides of October: the right-hand horse of the winning chariot is sacrificed to Mars, and the Sacred Way and the Subura fight for its head.',
     ok: (s) => s.year < 390 && !emperor(s), keep: keepOctober },

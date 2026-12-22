@@ -319,6 +319,9 @@ export interface Soldier {
   /** allied cohort or auxiliary unit: a non-citizen's service */
   unit?: 'ala' | 'auxilia';
   season?: { fights: number; won: number; renown: number; wounds: number; year: number };
+  /** the war of his last spring muster, and the year of his first muster against it */
+  warId?: string;
+  warYear?: number;
 }
 
 export interface Law {

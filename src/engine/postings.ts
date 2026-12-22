@@ -18,6 +18,8 @@ import { monthsSinceToga } from './station';
 
 const provName = (id: string) => PROVINCES[id]?.name ?? id;
 const onPost = (s: GameState) => !!s.player.staffPost && player(s).alive;
+/** ...in a province: Italy has no governor and no tax-farmers for its cities to complain of. */
+const abroadOnPost = (s: GameState) => onPost(s) && s.player.staffPost!.province !== 'italia';
 const atWar = (s: GameState) => !!s.player.staffPost && s.world.wars.some((w) => w.province === s.player.staffPost!.province);
 const gov = (s: GameState) => (s.player.staffPost ? s.people[s.player.staffPost.governorId] : undefined);
 /** He is in the province to fall ill in it: Vespasian left Judaea for Syria and Egypt when his men hailed him in July 69
@@ -97,8 +99,8 @@ ACTIONS.push(
 const EV: Record<string, EventDef> = {
   post_embassy: {
     id: 'post_embassy', image: '🏺', title: () => 'An Embassy from the Cities',
-    weight: (s) => (onPost(s) ? 2 : 0), cooldown: 14,
-    valid: onPost,
+    weight: (s) => (abroadOnPost(s) ? 2 : 0), cooldown: 14,
+    valid: abroadOnPost,
     text: (s) => `Envoys from three cities of ${here(s)} wait on you, not on ${govName(s)}: they have heard you are a fair man. The ${taxFarmers(s)} are charging them interest of four in a hundred a month, and the governor will not see them.`,
     options: [
       { label: 'Take their case to the governor.', hint: () => 'The province\'s regard +10; the governor\'s opinion −5; the men who gather the taxes will remember', effect: (s) => { const g = gov(s); if (g && g.id !== s.playerId) addOpinion(g, -5, 'you took the provincials\' side'); const ps = provState(s, s.player.staffPost!.province); ps.rep = clamp(ps.rep + 10, -100, 100); ps.publicani = clamp(ps.publicani - 4, 0, 100); return fx.join(`${govName(s)} listens with a frozen face, and orders the rate cut to one in a hundred`, `${here(s)}'s regard for your house ${Math.round(ps.rep)}`); } },

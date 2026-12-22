@@ -10,7 +10,7 @@ import { hintWords } from './hintWords';
 import { EVENTS, optionLabel, resolveEvent, talkGoesOn } from '../engine/events';
 import { eraFactionWords } from '../engine/factionNames';
 import { traitMark } from '../engine/nature';
-import { placeOf } from '../engine/place';
+import { scenePlace } from '../engine/place';
 import { rulerWords } from '../engine/rulerWords';
 import { sceneDate } from '../engine/sceneDate';
 import { talkMark } from '../engine/sermo';
@@ -32,7 +32,7 @@ export interface EventScene { id: string; title: string; view: PlaceView; where:
 
 function sceneNow(s: GameState): EventScene | undefined {
   const pe = s.pending[0], ev = pe && EVENTS[pe.eventId]; if (!ev) return undefined;
-  const title = rulerWords(s, ev.title(s, pe.ctx)), [y, m] = sceneDate(s), where = placeOf(s).where;
+  const title = rulerWords(s, ev.title(s, pe.ctx)), [y, m] = sceneDate(s), where = scenePlace(s, pe.eventId, pe.ctx).where;
   return {
     id: pe.eventId, title, view: sceneOf(s, { id: pe.eventId, image: ev.image, title, text: ev.text(s, pe.ctx) }), cast: castOf(s, pe.eventId, pe.ctx), letter: ev.image === '✉',
     // an hour out of the histories (hg_) is told where it happened, a captive's days where he is held, an inn or a robber where the

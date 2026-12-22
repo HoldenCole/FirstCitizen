@@ -5,7 +5,7 @@ import { chance, pick } from './rng';
 import * as fx from './effects';
 import { addOpinion, player, shortName } from './util';
 import { dropFollower, followers } from './followingState';
-import { headOf, remember, rivals } from './rivalState';
+import { headHere, remember, rivals } from './rivalState';
 
 const MATCH = 4000;
 /** The chance he keeps his word when reminded of it: his liking for you against the rival's purse. */
@@ -17,7 +17,7 @@ export function rivalPoachMonthly(s: GameState): void {
   const fs = followers(s);
   if (!fs.length || !chance(s, 0.015)) return;
   const f = pick(s, fs);
-  const heads = rivals(s).map((r) => ({ r, h: headOf(s, s.families[r.famId]) })).filter((x): x is { r: typeof x.r; h: Person } => !!x.h && x.h.senator && x.h.id !== f.id && x.r.famId !== f.familyId);
+  const heads = rivals(s).map((r) => ({ r, h: headHere(s, r.famId, (p) => p.senator) })).filter((x): x is { r: typeof x.r; h: Person } => !!x.h && x.h.senator && x.h.id !== f.id && x.r.famId !== f.familyId);
   if (!heads.length) return;
   s.flags.poachAt = s.stats.monthsPlayed;
   const { r, h } = pick(s, heads);

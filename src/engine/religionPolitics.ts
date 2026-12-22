@@ -7,7 +7,8 @@ import { ACTIONS } from './actions';
 import { chance, clamp, rand } from './rng';
 import { addRelation, gentes, player, shortName, wearsPurple } from './util';
 import { rel } from './religionState';
-import { rivals, headOf, remember } from './rivalState';
+import { inRomeNow } from './presence';
+import { headHere, rivals, headOf, remember } from './rivalState';
 import { scheduleTrial, canBeTried } from './courts';
 import * as fx from './effects';
 
@@ -42,8 +43,8 @@ const EV: Record<string, EventDef> = {
           if (rand(s) < omenDefence(s)) { s.flags.falseOmens = Math.max(0, (s.flags.falseOmens ?? 0) - 2); return fx.join('You speak of Romulus and the twelve vultures. The crowd decides the gods are on your side', fx.dignitas(s, 3)); }
           const r = rivals(s)[0];
           // the accuser: a rival head, or failing that the most dignified senator of another house
-          const head = (r ? headOf(s, s.families[r.famId]) : undefined)
-            ?? Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.familyId !== s.playerFamilyId && !wearsPurple(s, p)).sort((a, b) => b.dignitas - a.dignitas)[0];
+          const head = (r ? headHere(s, r.famId) : undefined)
+            ?? Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.familyId !== s.playerFamilyId && !wearsPurple(s, p) && inRomeNow(s, p)).sort((a, b) => b.dignitas - a.dignitas)[0];
           if (!head) { s.flags.falseOmens = 0; return fx.join('The crowd jeers, but no senator will put his name to a charge', fx.dignitas(s, -5)); }
           scheduleTrial(s, { charge: 'sacrilege', prosecutorId: head.id, defendantId: s.playerId, playerRole: 'defendant', strength: clamp(30 + (s.flags.falseOmens ?? 0) * 8, 30, 80) });
           s.flags.falseOmens = 0;

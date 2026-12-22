@@ -45,6 +45,7 @@ function suits(s: GameState, p: Person, r: Res): boolean {
   switch (r.need) {
     case 'unconsular': return p.senator && p.currentOffice !== 'consul' && !p.offices.some((o) => o.office === 'consul');
     case 'noble': return !!s.families[p.familyId]?.patrician || !!p.hist || (s.families[p.familyId]?.prestige ?? 0) >= 40;
+    case 'peer': return Math.abs(p.birthYear - player(s).birthYear) <= 2;
     case 'old': return age(s, p) >= 48;
     default: return true;
   }

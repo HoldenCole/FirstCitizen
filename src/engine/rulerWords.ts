@@ -16,6 +16,11 @@ export function beforeCaesar(s: Pick<GameState, 'era' | 'year' | 'princepsId' | 
   return !Object.values(s.people).some((p) => p.alive && p.hist === 'caesar');
 }
 
+/** Caius Julius Caesar himself rules, as dictator: there is no First Citizen yet, and everyone calls him Caesar. */
+export function dictatorCaesar(s: Pick<GameState, 'year' | 'princepsId' | 'people'>): boolean {
+  return s.year < -27 && !!s.princepsId && s.people[s.princepsId]?.hist === 'caesar';
+}
+
 /** The words of a shown text as the year has them: the ruler's title ("Refer it to Caesar" becomes "Refer it to the
  *  Princeps"), and the coins, courts, authors and rites of data/datedThings.ts,
  *  the house he lives in (engine/house.ts), and the consul there is where a line has one who was passed over

@@ -1,3 +1,4 @@
+import { dictatorCaesar } from './rulerWords';
 import { hasSlaves } from './house';
 import { imperialNames } from './factionNames';
 import { passio } from './martyr';
@@ -25,7 +26,7 @@ import { PROVINCES } from '../data/world';
 import { OFFICES } from '../data/offices';
 import {
   CULTS, COLLEGES, christianShare, collegeOf, collegeTitle, isChristian, sibylKeepers, rel, type College,
-  childAged, churchAge, flushRites, gravestWar, homeName, kinWord, newlyDead, queueRite, riteDue, riteLine, riteLog, riteOpening, riteYears, standing, type Opening,
+  MEGALESIA_FROM, childAged, churchAge, flushRites, gravestWar, homeName, kinWord, newlyDead, queueRite, riteDue, riteLine, riteLog, riteOpening, riteYears, standing, type Opening,
 } from './religionState';
 import { GROWTH, christianStatus, readmit, readmitHint } from './faithState';
 
@@ -140,7 +141,7 @@ export function religionMonthly(s: GameState): void {
     // this runs before the calendar turns, and the festival is shown in the month that begins (Lupercalia in February...)
     if (s.month === 0 && !pending(s, 'parentalia_friends')) februaryRites(s, quiet);
     if (s.month === 10) saturnalia(s, quiet);
-    if (s.month === 2 && s.year >= -204) megalesia(s, quiet);
+    if (s.month === 2 && s.year >= MEGALESIA_FROM) megalesia(s, quiet);
   }
   // a vowed temple falls due
   if (r.vow?.won && r.vow.dueBy !== undefined && absMonth(s) >= r.vow.dueBy && !pending(s, 'vow_due')) s.pending.push({ eventId: 'vow_due', ctx: { late: 1 } });
@@ -302,19 +303,25 @@ const LUPERCALIA: Opening[] = [
 
 /** Who gives the Great Mother's games: the aediles, until Augustus handed the games to the praetors in 22 BC (Dio 54.2). */
 export const gamesGiver = (s: GameState): boolean => player(s).currentOffice === (s.year < -22 ? 'aedile' : 'praetor');
+/** The goddess's own week in the years before her temple was dedicated (191 BC) and before plays were first given at it
+ *  (194 BC, Livy 34.54): she was lodged in the temple of Victory (Livy 29.14), and there were only games. */
+const early = (s: GameState, t: string): string => {
+  const at = s.year >= -191 ? t : t.replace(/(before|in front of) (her|the Great Mother's) temple( on the Palatine)?/g, 'below the temple of Victory on the Palatine, where she is lodged,').replace(/,([.,])/g, '$1');
+  return s.year >= -194 ? at : at.replace(/\bplays( on a wooden stage)?\b/g, 'games');
+};
 const MEGALESIA: Opening[] = [
-  { text: () => 'April, and the Great Mother\'s week. Her eunuch priests dance through the streets to drums and cymbals, the noble houses give dinners for one another, and there are plays on a wooden stage in front of her temple on the Palatine.' },
-  { text: () => 'The Galli come down from the Palatine behind the Great Mother\'s image with drums, cymbals and Phrygian pipes, their hair long and loose and their faces painted, collecting coins from the crowd as they go; some of them slash their arms until the blood runs. No Roman citizen may join them: a Roman may honour the goddess, but not be her priest. After the procession there are plays, and dinners.' },
-  { text: (s) => `April, and the Megalesian games: a week of plays on a wooden stage before the Great Mother's temple. This year the ${s.year < -22 ? 'aediles' : 'praetors'} have put on a new comedy, clever slaves and stupid masters and a lost daughter found in the last act, and the whole city is quoting it.` },
+  { text: (s) => early(s, 'April, and the Great Mother\'s week. Her eunuch priests dance through the streets to drums and cymbals, the noble houses give dinners for one another, and there are plays on a wooden stage in front of her temple on the Palatine.') },
+  { text: (s) => early(s, 'The Galli come down from the Palatine behind the Great Mother\'s image with drums, cymbals and Phrygian pipes, their hair long and loose and their faces painted, collecting coins from the crowd as they go; some of them slash their arms until the blood runs. No Roman citizen may join them: a Roman may honour the goddess, but not be her priest. After the procession there are plays, and dinners.') },
+  { ok: (s) => s.year >= -191, text: (s) => early(s, `April, and the Megalesian games: a week of plays on a wooden stage before the Great Mother's temple. This year the ${s.year < -22 ? 'aediles' : 'praetors'} have put on a new comedy, clever slaves and stupid masters and a lost daughter found in the last act, and the whole city is quoting it.`) },
   // the games are yours
   { ok: gamesGiver, stake: true,
-    text: (s) => `This year the Megalesian games are yours. As ${s.year < -22 ? 'aedile' : 'praetor'} you sit in the front row before the Great Mother's temple in your purple-bordered toga, and the whole Palatine looks at the stage you paid for and the comedy you chose: if the actors are hissed, it is you they are hissing. And there are the dinners. Every house that matters will expect to be asked.` },
+    text: (s) => early(s, `This year the Megalesian games are yours. As ${s.year < -22 ? 'aedile' : 'praetor'} you sit in the front row before the Great Mother's temple in your purple-bordered toga, and the whole Palatine looks at ${s.year >= -194 ? 'the stage you paid for and the comedy you chose: if the actors are hissed, it is you they are hissing' : 'what you have paid for: if the horses are slow, it is you they are hissing'}. And there are the dinners. Every house that matters will expect to be asked.`) },
   // the first families dine one another
   { ok: (s) => s.families[s.playerFamilyId].patrician || rankOf(s, player(s)) >= 3,
-    text: () => 'The Megalesia is the festival of the first families. For a week the leading men of Rome give dinners to one another in turn, as they have since the goddess came, and the order of the invitations is watched as closely as an election. Your own went out a month ago. The plays go on below the Palatine for anyone who wants them.' },
+    text: (s) => early(s, 'The Megalesia is the festival of the first families. For a week the leading men of Rome give dinners to one another in turn, as they have since the goddess came, and the order of the invitations is watched as closely as an election. Your own went out a month ago. The plays go on below the Palatine for anyone who wants them.') },
   // Hannibal's goddess, newly come
   { ok: (s) => s.year >= -202 && s.year <= -191,
-    text: (s) => `Only ${s.year + 204} years since the Great Mother's black stone came up the Tiber from Ostia, when the Sibylline Books said she would drive Hannibal out of Italy; and she did. Her festival is new, and Rome is still not sure what to make of her Phrygian priests with their drums and their long hair. The noble houses give dinners; the aediles give plays.` },
+    text: (s) => early(s, `Only ${s.year + 204} years since the Great Mother's black stone came up the Tiber from Ostia, when the Sibylline Books said she would drive Hannibal out of Italy; and she did. Her festival is new, and Rome is still not sure what to make of her Phrygian priests with their drums and their long hair. The noble houses give dinners; the aediles give plays.`) },
   // the bull over the pit
   { ok: churchAge,
     text: () => 'The Great Mother\'s week, and her priests still dance through the streets with their drums, though Christians cross the road to avoid them. On the Vatican hill the last great pagan houses still have a bull killed for her over a pit, the taurobolium, and the man in the pit below comes up drenched in its blood, born again, they say, for twenty years. The bishop calls it the devil\'s baptism.' },
@@ -388,9 +395,9 @@ function saturnalia(s: GameState, quiet: boolean): void {
 function megalesia(s: GameState, quiet: boolean): void {
   if (!quiet && !festOff(s) && riteDue(s, 'megalesia', festGap(s, RITE_GAP.megalesia), gamesGiver(s))) { queueRite(s, 'megalesia', 'fest_megalesia', MEGALESIA); return; }
   riteLog(s, 'megalesia', riteLine(s, 'megalesia', [
-    'The Megalesia: the Great Mother\'s priests dance through the streets to drums and cymbals, and there are plays before her temple on the Palatine.',
-    'The Megalesia: a week of plays below the Palatine, and the first families dining one another in turn.',
-    'The Megalesia: the Galli go by under your windows with their drums and their begging bowls, and the city goes to the plays.',
+    early(s, 'The Megalesia: the Great Mother\'s priests dance through the streets to drums and cymbals, and there are plays before her temple on the Palatine.'),
+    early(s, 'The Megalesia: a week of plays below the Palatine, and the first families dining one another in turn.'),
+    early(s, 'The Megalesia: the Galli go by under your windows with their drums and their begging bowls, and the city goes to the plays.'),
   ]), 1);
 }
 
@@ -593,7 +600,7 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => riteOpening(s, MEGALESIA, c),
     options: [
       { label: 'Give the customary dinner for your friends.', hint: () => '−800 denarii; influence +4; pietas +1', blocked: (s) => (s.player.money < 800 ? 'You need 800 denarii.' : null), effect: (s) => fx.join(fx.money(s, -800), fx.influence(s, 4), pietas(s, 1)) },
-      { label: 'Go to the plays.', hint: () => 'Popularity +1; stress −5', effect: (s) => fx.join(fx.popularity(s, 1), fx.stress(s, -5)) },
+      { label: 'Go to the plays.', labelFn: (s) => early(s, 'Go to the plays.'), hint: () => 'Popularity +1; stress −5', effect: (s) => fx.join(fx.popularity(s, 1), fx.stress(s, -5)) },
     ],
   },
   chickens: {
@@ -650,12 +657,12 @@ const EV: Record<string, EventDef> = {
     ],
   },
   imperial_vows: {
-    id: 'imperial_vows', image: '🏺', title: (s) => (s.year < -27 ? 'Vows for the Safety of the First Citizen' : 'Vows for the Emperor\'s Safety'),
+    id: 'imperial_vows', image: '🏺', title: (s) => (dictatorCaesar(s) ? 'Vows for the Safety of Caesar' : s.year < -27 ? 'Vows for the Safety of the First Citizen' : 'Vows for the Emperor\'s Safety'),
     // nobody takes vows for a dead man's safety
     valid: (s, c) => !isWard(s) && (!c.emp || (s.princepsId === String(c.emp) && !!s.people[String(c.emp)]?.alive)),
     text: (s, c) => `${riteOpening(s, VOWS, c)}${isChristian(s) ? '\n\nYou are a Christian. You cannot burn incense to his genius.' : ''}`,
     options: [
-      { label: 'Sacrifice generously and be seen to do it.', hint: () => '−1,000 denarii; his opinion +5; pietas +3', blocked: (s) => (isChristian(s) ? 'Your faith forbids it.' : null), effect: (s) => { const pr = s.princepsId ? s.people[s.princepsId] : undefined; if (pr) addOpinion(pr, 5); return fx.join(fx.money(s, -1000), pietas(s, 3), 'The Princeps\' opinion +5'); } },
+      { label: 'Sacrifice generously and be seen to do it.', hint: () => '−1,000 denarii; his opinion +5; pietas +3', blocked: (s) => (isChristian(s) ? 'Your faith forbids it.' : null), effect: (s) => { const pr = s.princepsId ? s.people[s.princepsId] : undefined; if (pr) addOpinion(pr, 5); return fx.join(fx.money(s, -1000), pietas(s, 3), 'His opinion +5'); } },
       { label: 'Attend, as everyone does.', hint: () => 'Nothing', blocked: (s) => (isChristian(s) ? 'Your faith forbids it.' : null), effect: () => 'You pour the incense with the rest.' },
       { label: 'Find a reason to be away from Rome.', labelFn: (s) => (home(s) ? 'Find a reason to be away from Rome.' : 'Find a reason to be out on the road that day.'), hint: (s) => `His opinion −4; ${isChristian(s) ? '30%' : '10%'}: an informer notices`, effect: (s) => { const pr = s.princepsId ? s.people[s.princepsId] : undefined; if (pr) addOpinion(pr, -4); if (rand(s) < (isChristian(s) ? 0.3 : 0.1)) { s.pending.push({ eventId: isChristian(s) ? 'christian_denounced' : 'court_suspicion', ctx: {} }); return 'The Princeps\' opinion −4. Someone noticed.'; } return 'The Princeps\' opinion −4.'; } },
     ],

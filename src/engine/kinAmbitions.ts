@@ -7,6 +7,7 @@ import { OFFICES } from '../data/offices';
 import { collegeBarred, eligibility } from './elections';
 import { kinTie } from './family';
 import { electionNews } from './historyLock';
+import { isCaptive } from './captiveState';
 import { isWard } from './childState';
 import { imperialNames } from './factionNames';
 import { chance, clamp, pick } from './rng';
@@ -17,7 +18,7 @@ type Ctx = Parameters<EventDef['text']>[1];
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const who = (s: GameState, c: Ctx): Person => s.people[String(c.pid)];
 const alive = (s: GameState, c: Ctx) => !!s.people[String(c.pid)]?.alive;
-const grown = (s: GameState) => !isWard(s) && age(s, player(s)) >= 18 && !player(s).exiled;
+const grown = (s: GameState) => !isWard(s) && age(s, player(s)) >= 18 && !player(s).exiled && !isCaptive(s);
 const tie = (s: GameState, p: Person) => kinTie(s, p) ?? 'kinsman';
 
 // ——— A kinsman stands for office ———

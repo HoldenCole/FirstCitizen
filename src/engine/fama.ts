@@ -11,7 +11,7 @@ import { TRAITS } from '../data/traits';
 
 interface Name { trait: string; when: (s: GameState) => boolean; talk: string; christian?: string }
 /** this man's own victories and verdicts, not his father's: the game's counters run on across heirs, so count from his first month */
-const own = (s: GameState, k: 'battlesWon' | 'trialsWon') => s.stats[k] - (s.flags[`fama_${k}_${s.playerId}`] ?? s.stats[k]);
+export const own = (s: GameState, k: 'battlesWon' | 'trialsWon') => s.stats[k] - (s.flags[`fama_${k}_${s.playerId}`] ?? s.stats[k]);
 /** The names the Forum can give, in order of precedence; each is offered once per life. */
 export const NAMES: Name[] = [
   { trait: 'brave', when: (s) => own(s, 'battlesWon') >= 3, talk: 'The veterans in the wine shops say you fight in the front rank like a centurion' },

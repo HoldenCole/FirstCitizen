@@ -9,13 +9,17 @@ export interface Girl {
   summer: string;
   /** "since NAME ...": what she did then, for the day she comes back into his life */
   then: string;
+  /** words of the text that speak of an event, and what stands there before the year it is known */
+  until?: { year: number; say: string; before: string };
 }
 /** Five for each age, so that the choice is the same throw of the dice as before. */
 export const GIRLS: readonly (readonly [from: number, to: number, girls: readonly Girl[]])[] = [
   [-218, -201, [
-    { name: 'Pamphila', text: 'Pamphila plays the double pipe at the few dinners that anybody still gives. She came up from Tarentum before it fell, with the pipes in her sleeve and nothing else. She has a gap between her teeth, and says that the low notes come from there. Your mother has let you know that your brother\'s cloak wants mending, and that there is a war.', summer: 'A summer of cheap wine on her roof, with the watch-fires going round the wall below you. She teaches you four tunes, all of them Tarentine, and all of them rude', then: 'played the pipe at three dinners a night' },
+    { name: 'Pamphila', text: 'Pamphila plays the double pipe at the few dinners that anybody still gives. She came up from Tarentum before it fell, with the pipes in her sleeve and nothing else. She has a gap between her teeth, and says that the low notes come from there. Your mother has let you know that your brother\'s cloak wants mending, and that there is a war.', summer: 'A summer of cheap wine on her roof, with the watch-fires going round the wall below you. She teaches you four tunes, all of them Tarentine, and all of them rude', then: 'played the pipe at three dinners a night',
+      until: { year: -211, say: 'from Tarentum before it fell, with', before: 'from Tarentum, with' } },
     { name: 'Nicopolis', text: 'Nicopolis has two rooms by the river, of her own, a loom that she never uses, and a will that she has already made. She is thirty, and says so. The young men with commissions go to her on the last evening. You have no commission yet, and she has let you stay after the others were gone. Your family has heard about it from the man who sells the lamps.', summer: 'A summer in the two rooms by the river. She pays for the half of it, and will not discuss that', then: 'kept the two rooms by the river' },
-    { name: 'Hedylium', text: 'Hedylium walks the rope. She has done it over the cattle market with a jar of water on her head, on the day when the lists from Cannae were read, because the aediles thought that people ought to look up. She has scarred feet and no fear of anything but geese. For a month now she has been looking down at you. Your friends hold their breath, and your father does not hold his tongue.', summer: 'A summer of early mornings. You hold the end of the rope, and learn to breathe when she does', then: 'walked the rope over the cattle market' },
+    { name: 'Hedylium', text: 'Hedylium walks the rope. She has done it over the cattle market with a jar of water on her head, on the day when the lists from Cannae were read, because the aediles thought that people ought to look up. She has scarred feet and no fear of anything but geese. For a month now she has been looking down at you. Your friends hold their breath, and your father does not hold his tongue.', summer: 'A summer of early mornings. You hold the end of the rope, and learn to breathe when she does', then: 'walked the rope over the cattle market',
+      until: { year: -215, say: 'on the day when the lists from Cannae were read, because the aediles thought that people ought to look up', before: 'on the last day of the Roman Games, because the aediles had paid for elephants and the elephants had not come' } },
     { name: 'Bitto', text: 'Bitto sells garlands by the Porta Capena, to men who are going out and to women who are waiting. She can tell from thirty paces who will come back. She will not say how, and she no longer tells anybody. She has given you a garland twice, and has not charged you for it. Your uncle, who is an augur, is very much interested in her, and not at all in favour.', summer: 'A summer of violets, and then of roses, and then of parsley, since that was all there was. You have a wreath on at every meal', then: 'sold garlands at the Porta Capena' },
     { name: 'Philaenis', text: 'Philaenis acts in the Greek farces, in a mask, with the men. It is not allowed, and the whole city knows that the old miser in the third scene has very small feet. Off the stage she speaks in anybody\'s voice, and yours is one of her best. You have never been laughed at by anybody whom you liked so much. At home they ask who has taught you to walk like the consul.', summer: 'A summer behind the scenes, among the masks. You are once, for one evening, the hind legs of a mule', then: 'played old misers in a mask' },
   ]],
@@ -46,5 +50,8 @@ const BY_NAME = (name: string, year: number): Girl | undefined => {
   return at ?? GIRLS.flatMap(([, b, l]) => (b <= year && year - b <= 20 ? l : [])).find((g) => g.name === name);
 };
 /** Her words, if she is one of these: in her own age, or in the first years of the next (she comes back after ten). */
-export const girlOf = (name: unknown, year: number): Girl | undefined => BY_NAME(String(name ?? ''), year);
+export const girlOf = (name: unknown, year: number): Girl | undefined => {
+  const g = BY_NAME(String(name ?? ''), year), u = g?.until;
+  return g && u && year < u.year ? { ...g, text: g.text.replace(u.say, u.before) } : g;
+};
 export const girlNames = (year: number): string[] | undefined => GIRLS.find(([a, b]) => year >= a && year <= b)?.[2].map((g) => g.name);

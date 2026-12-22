@@ -484,9 +484,25 @@ function longGone(s: GameState, it: Iter): string | undefined {
   return `${leadName(s, it)} left Rome ${y === 0 ? 'this year' : y === 1 ? 'last year' : `${y} years ago`} ${OUT[it.id]}, and a rider has come ahead of him with letters for the men who serve along the road. One of them is for you.`;
 }
 
+/** The call as it stands this month (R547). CALL is written for the setting out; once he has gone on to the next place of his
+ *  road, he is written of from there. */
+const lateCall = (s: GameState, it: Iter): boolean => {
+  const next = it.route.map((r) => ymIndex(r[0], r[1])).find((x) => x > ymIndex(...it.join));
+  return tNow(s) >= Math.max(ymIndex(...it.join) + 2, next ?? 0);
+};
+export function callText(s: GameState, it: Iter): string | undefined {
+  if (!lateCall(s, it)) return CALL[it.id]?.(s);
+  const at = it.route.filter((r) => ymIndex(r[0], r[1]) <= tNow(s)).pop()?.[2];
+  return at && `${leadName(s, it)} is still away. His last letter to Rome was written ${at}, and says that a friend who wants to come out to him now will be welcome.`;
+}
+/** Too late to be asked: he is on his way home within three months, or the war he went to has ended in this game. */
+const tooLate = (s: GameState, it: Iter): boolean => {
+  const t = tNow(s);
+  return t > ymIndex(...it.join) + 1 && (t >= ymIndex(...it.home) - 3 || (it.id === 'it_aemilianus' && !s.world.wars.some((w) => w.hist === 'numantia')));
+};
 function terms(s: GameState, it: Iter): string {
   // the legs of Round 490 tell the situation in CALL and ask here, so that a young man's letter can ask otherwise
-  const ask = it.young ? `${leadName(s, it)} asks you to go with him. ` : '';
+  const ask = !it.young ? '' : lateCall(s, it) ? `${leadName(s, it)} asks you to come out to him. ` : `${leadName(s, it)} asks you to go with him. `;
   const his = it.lead ? poss(it.lead.name) : 'Caesar\'s';
   if (onPost(s)) {
     const id = postProvince(s);
@@ -623,7 +639,7 @@ const EV: Record<string, EventDef> = {
   comes_invitatio: {
     id: 'comes_invitatio', image: '✉', title: (_s, c) => { const it = iterById(c.it); return it?.lead ? `In ${poss(it.lead.name)} Company` : 'In Caesar\'s Company'; },
     valid: (s, c) => { const it = iterById(c.it); return !!it && invitable(s, it); },
-    text: (s, c) => { const it = iterOf(c); return `${longGone(s, it) ?? CALL[it.id]?.(s) ?? `${leadName(s, it)} is leaving Rome, and asks you to go with him.`}\n\n${terms(s, it)}`; },
+    text: (s, c) => { const it = iterOf(c); return `${longGone(s, it) ?? callText(s, it) ?? `${leadName(s, it)} is leaving Rome, and asks you to go with him.`}\n\n${terms(s, it)}`; },
     options: [
       { label: 'Go with Caesar.',
         labelFn: (_s, c) => { const it = iterById(c.it); return it?.lead ? `Go with ${it.lead.name}.` : 'Go with Caesar.'; },
@@ -651,7 +667,7 @@ const EV: Record<string, EventDef> = {
   comes_contubernium: {
     id: 'comes_contubernium', image: '✉', title: (s, c) => `In ${poss(leadName(s, iterOf(c)))} Train`,
     valid: (s, c) => { const it = iterById(c.it); return !!it && youngInvitable(s, it); },
-    text: (s, c) => { const it = iterOf(c); return `${CALL[it.id]?.(s) ?? `${leadName(s, it)} is leaving Rome.`}\n\n${youngTerms(s, it)}`; },
+    text: (s, c) => { const it = iterOf(c); return `${callText(s, it) ?? `${leadName(s, it)} is leaving Rome.`}\n\n${youngTerms(s, it)}`; },
     options: [
       { label: 'Ask him to put your name to the general.',
         labelFn: (s) => `Ask ${sponsor(s).short} to put your name to him.`,
@@ -1536,7 +1552,7 @@ function invite(s: GameState): void {
   }
   if (s.sflags[K.iter] || s.pending.some((e) => e.eventId === 'comes_invitatio' || e.eventId === 'comes_contubernium')) return;
   for (const it of legs) {
-    if (t < ymIndex(...it.join) || t >= ymIndex(...it.home) || s.flags[askKey(it)] !== undefined) continue;
+    if (t < ymIndex(...it.join) || t >= ymIndex(...it.home) || s.flags[askKey(it)] !== undefined || tooLate(s, it)) continue;
     // a man of standing in his favour is asked as his companion; a young man not yet in the Senate may go in a train
     const senior = invitable(s, it);
     if (!senior && !youngInvitable(s, it)) continue;

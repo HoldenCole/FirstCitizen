@@ -21,7 +21,7 @@ export function wifeArcMonthly(s: GameState): void {
   const w = wifeOf(s);
   if (!w || s.gameOver || player(s).exiled) return;
   // years abroad wear at a marriage
-  if (!s.player.inRome && w.opinion > -40 && chance(s, 0.4)) addOpinion(w, -1, 'You are always away');
+  if (!s.player.inRome && w.opinion > -40 && chance(s, 0.4)) addOpinion(w, -1, 'You were always away');
   if (s.pending.length) return;
   const t = s.player.trial;
   if (t && t.playerRole === 'defendant' && !t.wife && w.opinion >= 50 && chance(s, 0.5)) {

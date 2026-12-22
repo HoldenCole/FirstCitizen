@@ -13,13 +13,15 @@ import { AMBUSH } from '../data/toldTexts';
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const DUTIES = ['trib_levy', 'trib_watch', 'trib_road', 'trib_quarrel'];
 
-/** Called by Serve with the Legions: now and then a duty that needs a decision. */
+/** Called by Serve with the Legions: now and then a duty that needs a decision. The levy is held on the Capitol; the watch,
+ *  the road, the quarrel and the ambush are the camp's, and come to a tribune who is with the army. */
 export function tribuneDuty(s: GameState): void {
   if (s.flags.tribDutyAt !== undefined && absMonth(s) - s.flags.tribDutyAt < 3) return;
   if (!chance(s, 0.4)) return;
   const war = s.world.wars.length > 0;
   const last = s.sflags.tribDutyLast;
-  const pool = [...DUTIES.filter((d) => d !== last), ...(war ? ['tribune_skirmish'] : [])];
+  const pool = s.player.inRome ? ['trib_levy'].filter((d) => d !== last) : [...DUTIES.filter((d) => d !== last && d !== 'trib_levy'), ...(war ? ['tribune_skirmish'] : [])];
+  if (!pool.length) { delete s.sflags.tribDutyLast; return; }
   const id = pick(s, pool);
   s.flags.tribDutyAt = absMonth(s);
   s.sflags.tribDutyLast = id;

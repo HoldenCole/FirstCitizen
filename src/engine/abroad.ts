@@ -10,6 +10,7 @@
 // The world's own movements (successions, raids, envoys heard in the Senate) are engine/foreign.ts; the old
 // consular's circle in the sand is engine/embassy.ts, a great man's client king engine/kings.ts, a chief's son raised
 // in your house engine/hostage.ts, and guest-friendship with Italian houses engine/hospitium.ts.
+import { CITY_SHUT } from '../data/citiesShut';
 import type { GameState, Person } from './types';
 import { EVENTS, fitting, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { ACTIONS } from './actions';
@@ -1145,9 +1146,9 @@ interface Place extends Way { name: string; at: string; title: string; months: n
 export const PLACES: Record<PlaceId, Place> = {
   alexandria: { name: 'Alexandria', at: 'at Alexandria', title: 'The City of Alexander', months: 6, cost: 3_000, way: 'sea', long: true, ports: ['Puteoli', 'Alexandria'], road: 'appia' },
   athens: { name: 'Athens and Eleusis', at: 'at Athens', title: 'The School of Greece', months: 5, cost: 2_000, way: 'both', long: false, ports: ['Brundisium', 'Piraeus'], road: 'appia',
-    shut: (y) => (y === -88 || y === -87 ? 'Athens holds for King Mithridates, and Sulla\'s army is coming to besiege it.' : y === -86 ? 'Sulla has sacked Athens, and the war with King Mithridates goes on in Greece.' : undefined) },
+    shut: CITY_SHUT.athens },
   rhodes: { name: 'Rhodes', at: 'on Rhodes', title: 'The Island of the Sun', months: 5, cost: 2_500, way: 'both', long: true, ports: ['Brundisium', 'Rhodes'], road: 'appia',
-    shut: (y) => (y === -88 ? 'King Mithridates\' fleet is besieging Rhodes.' : y === -42 ? 'Cassius has taken Rhodes by storm, and is stripping it of everything it has.' : undefined) },
+    shut: CITY_SHUT.rhodes },
   delphi: { name: 'Delphi', at: 'at Delphi', title: 'The Navel of the World', months: 4, cost: 2_000, way: 'both', long: false, ports: ['Brundisium', 'Patrae'], road: 'appia',
     shut: (y) => (y >= TEMPLES_SHUT ? 'The god\'s temple at Delphi is shut by the emperor\'s law.' : undefined) },
   troy: { name: 'Ilium, which was Troy', at: 'at Ilium', title: 'Where Troy Stood', months: 5, cost: 2_500, way: 'both', long: true, ports: ['Brundisium', 'Alexandria Troas'], road: 'appia',

@@ -132,7 +132,7 @@ export const WANTS: Record<string, Want> = {
     give: { label: () => 'Sit down with her tonight, and name the day of the next one', run: (s) => fx.join('She asks about money before the eggs', fx.stress(s, -4)) }, met: 'came to supper every month', about: 'the suppers, and the fishmonger' },
   // ——— a friend ———
   verses: { tie: 'friend', fits: () => true, page: (_s, p) => `your honest opinion of what ${he(p)} has written`,
-    asks: () => '"I have written something. Do not laugh. It is about our fathers\' time, and there is a good deal about you in it. Everyone tells me that it is excellent, which is why I am asking you."',
+    asks: () => '"I have written something. Do not laugh. It is about our own times, and there is a good deal about you in it. Everyone tells me that it is excellent, which is why I am asking you."',
     give: { label: () => 'Read all nine rolls, and tell him the truth', run: (s) => fx.join('You sit up two nights with it. The fourth roll is very good, and you tell him so, and you tell him about the others', fx.stress(s, 2)) }, met: 'read what he had written, and told him the truth', about: 'the nine rolls you never read' },
   nephew: { tie: 'friend', fits: () => true, page: () => 'a word from you for his sister\'s boy',
     asks: () => '"My sister\'s boy is no genius. He is honest, and gets up early. I have used up my own friends on his brothers. I had hoped not to have to use you."',

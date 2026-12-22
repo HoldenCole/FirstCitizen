@@ -26,7 +26,7 @@ function pattern(name: string): string {
   const tail = words.length ? `(?:${esc(nomen)} )?${words[0]}(?: ${words.slice(1).join(' ')})?|${esc(nomen)}` : esc(nomen);
   return `(?:(?:${esc(pr)}|${esc(ABBR[pr] ?? pr)}\\.?) )?(?:${tail})(?![a-z])`;
 }
-const called = (p: Pick<Person, 'nomen' | 'cognomen'>): string => (p.cognomen ? `${p.nomen} ${p.cognomen}` : p.nomen);
+const called = (p: Pick<Person, 'praenomen' | 'nomen' | 'cognomen'>): string => (p.cognomen ? `${p.nomen} ${p.cognomen}` : `${ABBR[p.praenomen] ?? p.praenomen}${ABBR[p.praenomen]?.endsWith("'") ? '' : '.'} ${p.nomen}`);
 /** The man a line about the consul's army should name: the holder, unless he is the player, whose own deeds are his to do;
  *  then the player's colleague, who has the army while he does not. */
 function inCommand(s: GameState, x: Passed): Person | undefined {

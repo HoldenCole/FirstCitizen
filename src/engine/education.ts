@@ -10,6 +10,7 @@ import { onThrone } from './whoNow';
 import { TRAITS } from '../data/traits';
 import * as fx from './effects';
 import { noteJourney } from './iterVitae';
+import { CITY_SHUT } from '../data/citiesShut';
 import { schoolTongue } from './linguae';
 import { courseAbroad, exileMayStudy, placeOf, studyingAt } from './place';
 
@@ -58,9 +59,13 @@ function abroadBlocked(s: GameState, c: CourseDef): string | null {
   const p = placeOf(s);
   if (player(s).exiled) return exileMayStudy(s, c) ? null : `Your exile keeps you ${p.where}, far from ${c.abroad}.`;
   if (s.player.post) return `Not while you hold a post of Caesar's: ${c.abroad} is far from your duties.`;
+  const shut = cityShut(s, c);
+  if (shut) return shut;
   if (p.home || p.kind === 'school') return null;
   return `You are ${p.where} now: ${c.abroad} must wait until you are home.`;
 }
+/** The war with Mithridates, or Cassius', has closed the city to a Roman this year (data/citiesShut.ts). */
+const cityShut = (s: GameState, c: CourseDef): string | undefined => (c.abroad ? CITY_SHUT[c.abroad.toLowerCase() as keyof typeof CITY_SHUT]?.(s.year) : undefined);
 /** What a course abroad asks of him, for the course's detail before he enrols (the odds of its crossing follow it there:
  *  engine/actions.ts, engine/praedones.ts studentSeaLine). */
 export const abroadNote = (c: CourseDef): string => `You live in ${c.abroad} for its ${c.months} months: out of Rome, with no Forum, no candidacy and no post until you come home.`;
@@ -273,6 +278,16 @@ export function studyMonthly(s: GameState, lines: string[]): void {
   }
   const pc = player(s);
   if (!pc?.alive) return;
+  const shut = pc.exiled ? undefined : cityShut(s, c);
+  if (studyingAt(s) && shut) {
+    const n = s.player.schooling!.months;
+    delete s.player.schooling;
+    delete s.sflags.studyAt;
+    delete s.flags.studyFrom;
+    s.player.inRome = true;
+    lines.push(`${shut} The Romans at the schools of ${c.abroad} have taken ship while they can, and you with them: your course ends after ${n} of ${c.months} months.`);
+    return;
+  }
   if (studyingAt(s)) {
     if (!s.sflags.studyAt) {
       s.sflags.studyAt = c.id;

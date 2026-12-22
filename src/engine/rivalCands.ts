@@ -2,6 +2,7 @@
 // great house's endorsement (under the emperors, a word from the Palatine), buys votes, spreads stories; you
 // answer each move, can prosecute him for bribery, or treat with him to stand down. His campaign shows in the
 // race as his own line.
+import { dictatorCaesar } from './rulerWords';
 import { pollYear, toPolls } from './romanYear';
 import { isFreedSon } from './libertusState';
 import type { GameState, Person } from './types';
@@ -39,7 +40,7 @@ function smears(s: GameState): string[] {
   const wife = pc.spouseId ? s.people[pc.spouseId] : undefined;
   return [
     isFreedSon(s) ? 'that your father was a slave, and what he was sold for' : 'that your grandfather was a freedman who sold fish',
-    pc.offices.some((o) => o.office === 'military_tribune') || s.flags.veteran || s.flags.italiaRebel || s.player.soldier || s.player.command || s.player.decorations?.length ? 'that you ran from the line in your first campaign' : 'that you have never seen a battle line and never will',
+    pc.offices.some((o) => o.office === 'military_tribune') || s.flags.veteran || s.flags.sawBattle || s.flags.italiaRebel || s.player.soldier || s.player.command || s.player.decorations?.length ? 'that you ran from the line in your first campaign' : 'that you have never seen a battle line and never will',
     wife?.alive ? 'that your wife dines with other men' : 'that you keep a Greek flute-girl in a house on the Quirinal',
     'that you owe money to half the bankers of the Forum',
   ];
@@ -127,6 +128,7 @@ function courtOf(s: GameState): Court {
   if (caesarean) return { name: 'Caesar', of: "Caesar's", door: "the emperor's door", favour: 'the Palatine', at: 'on the Palatine', letters: "the emperor's letters", anteroom: 'an anteroom on the Palatine' };
   const name = p ? shortName(p) : 'the First Citizen';
   const house = p && s.families[p.familyId] ? `the house of the ${gentes(s.families[p.familyId].nomen)}` : "the First Citizen's house";
+  if (dictatorCaesar(s)) return { name: 'Caesar', of: "Caesar's", door: "Caesar's door", favour: "Caesar's house", at: "in Caesar's house", letters: "Caesar's letters", anteroom: "an anteroom in Caesar's house" };
   return { name, of: `${name}'s`, door: p ? "the First Citizen's door" : "his patron's door", favour: house, at: `in ${house}`, letters: "the First Citizen's letters", anteroom: `an anteroom in ${house}` };
 }
 type Opening = (n: string, h: string, v: string, again: boolean, w: Court) => string;
@@ -182,11 +184,11 @@ const push = (s: GameState, d: number) => { const r = s.player.candidacy?.rival;
 
 const EV: Record<string, EventDef> = {
   rc_endorse: {
-    id: 'rc_endorse', image: '🤝', title: (s, c) => (!isImp(s, c) ? `${hisName(s, c)} Wins a Great Name` : courtOf(s).name === 'Caesar' ? `${hisName(s, c)} Has a Friend on the Palatine` : `${hisName(s, c)} Has the First Citizen's Ear`),
+    id: 'rc_endorse', image: '🤝', title: (s, c) => (!isImp(s, c) ? `${hisName(s, c)} Wins a Great Name` : courtOf(s).favour === 'the Palatine' ? `${hisName(s, c)} Has a Friend on the Palatine` : dictatorCaesar(s) ? `${hisName(s, c)} Has Caesar's Ear` : `${hisName(s, c)} Has the First Citizen's Ear`),
     valid: live,
     text: (s, c) => `${endorseText(s, c)} His campaign gains +4.`,
     options: [
-      { label: 'Call on the house yourself.', labelFn: (s, c) => (!isImp(s, c) ? 'Call on the house yourself.' : courtOf(s).name === 'Caesar' ? 'Pay your own call on the Palatine.' : `Pay your own call on ${courtOf(s).name}.`),
+      { label: 'Call on the house yourself.', labelFn: (s, c) => (!isImp(s, c) ? 'Call on the house yourself.' : courtOf(s).favour === 'the Palatine' ? 'Pay your own call on the Palatine.' : `Pay your own call on ${courtOf(s).name}.`),
         hint: () => `Influence −${COURT_COST}; 50% they split their votes (his gain halved)`, blocked: (s) => (s.player.influence < COURT_COST ? `Needs ${COURT_COST} influence.` : null),
         effect: (s, c) => {
           const spent = fx.influence(s, -COURT_COST); const ok = rand(s) < 0.5; push(s, ok ? 2 : 4);

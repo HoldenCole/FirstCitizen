@@ -9,6 +9,7 @@ import { termLeft } from './romanYear';
 import { isCitizen } from './citizenState';
 import { factionName } from './factionNames';
 import type { GameState, Person, Soldier } from './types';
+import { enemyHere } from './soldierState';
 import { EVENTS, type EventDef } from './events';
 import { PROVINCES } from '../data/world';
 import { chance, clamp, pick, shuffle } from './rng';
@@ -57,7 +58,7 @@ export const ROLES: Record<string, RoleDef> = {
 };
 const ROLE_IDS = Object.keys(ROLES);
 
-const warHere = (s: GameState, sol: Soldier) => s.world.wars.find((w) => w.province === sol.province);
+const warHere = (s: GameState, sol: Soldier) => s.world.wars.find((w) => w.province === sol.province && enemyHere(s, w));
 const pending = (s: GameState, id: string) => s.pending.some((p) => p.eventId === id);
 
 export function setStance(s: GameState, st: 'careful' | 'steady' | 'bold'): void {
@@ -96,6 +97,7 @@ function soldierSeason(s: GameState, sol: Soldier): void {
   // spring: choose your post
   if (s.month === 2 && war && !pending(s, 'season_muster')) {
     sol.season = { fights: 0, won: 0, renown: 0, wounds: 0, year: s.year };
+    if (sol.warId !== war.id) { sol.warId = war.id; sol.warYear = s.year; } // the first of his seasons against this enemy
     s.pending.push({ eventId: 'season_muster', ctx: {} });
   }
   // summer: fights
@@ -122,7 +124,7 @@ const muster: EventDef = {
     const sol = s.player.soldier!;
     const war = warHere(s, sol);
     const gov = governorOf(s, sol.province);
-    return `The legion breaks winter quarters in ${provName(sol.province)}${war ? ` for another season against ${war.name}` : ''}.${gov ? ` ${shortName(gov)} commands.` : ''} The centurions are filling the posts for the season: where will you serve?\n\nYour post decides how often you fight, what you are known for, and what decisions come your way. Small fights will be fought ${s.flags.fightDetail ? 'one by one (detailed fights are on)' : `by your stance (${sol.stance ?? 'steady'}); change it, or switch on detailed fights, in the legion panel`}.`;
+    return `The legion breaks winter quarters in ${provName(sol.province)}${war ? ` for ${sol.warYear !== undefined && sol.warId === war.id && sol.warYear < s.year ? 'another season' : 'a season'} against ${war.name}` : ''}.${gov ? ` ${shortName(gov)} commands.` : ''} The centurions are filling the posts for the season: where will you serve?\n\nYour post decides how often you fight, what you are known for, and what decisions come your way. Small fights will be fought ${s.flags.fightDetail ? 'one by one (detailed fights are on)' : `by your stance (${sol.stance ?? 'steady'}); change it, or switch on detailed fights, in the legion panel`}.`;
   },
   options: ROLE_IDS.map((id) => ({
     label: `${ROLES[id].name}.`,

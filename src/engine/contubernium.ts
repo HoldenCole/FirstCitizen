@@ -22,6 +22,7 @@ import { EVENTS, rollOpening, openingText, type EventDef, type Opening } from '.
 import { chance, clamp, pick, randInt } from './rng';
 import * as fx from './effects';
 import { addOpinion, addRelation, age, fullName, log, player, playerFamilyMembers, shortName, stat, yearLabel } from './util';
+import { isCaptive } from './captiveState';
 import { absMonth } from './courts';
 import { dowryOfWife, dowrySettled } from './dowryState';
 import { comradeMid, makeComrade } from './soldierState';
@@ -110,6 +111,8 @@ const kinLine = (s: GameState, c: Ctx): string => (c.kin === 'wife'
 const FALLEN_EV: EventDef = {
   id: 'contub_fallen', image: '⚱',
   title: (_s, c) => (c.how === 'flogged' ? 'The Cudgels' : c.how === 'fever' ? 'Fever in the Tent' : 'A Tentmate Falls'),
+  // a man taken in the same fight has no tent that evening
+  valid: (s) => !!s.player.soldier && !isCaptive(s),
   text: (s, c) => {
     const how = (String(c.how) as FallenHow) in OPEN ? (String(c.how) as FallenHow) : 'battle';
     const ending = how === 'flogged'
@@ -195,9 +198,11 @@ const FALLEN_EV: EventDef = {
 
 // —— carried home ——
 const ashesParts = (s: GameState) => { const [name, kin, how] = (s.sflags.contubAshes ?? '||').split('|'); return { name, kin, how }; };
+/** Two days on foot into the hills: for a man at home, his own master, and no one's prisoner. */
+const canWalkThere = (s: GameState): boolean => present(s) && !s.player.staffPost && !player(s).exiled && !isCaptive(s) && age(s, player(s)) >= 16;
 const HOME_EV: EventDef = {
   id: 'contub_home', image: '⚱', title: () => 'A Promise Kept',
-  valid: (s) => !!s.sflags.contubAshes && player(s).alive,
+  valid: (s) => !!s.sflags.contubAshes && player(s).alive && canWalkThere(s),
   text: (s) => {
     const { name, kin, how } = ashesParts(s);
     const who = kin === 'wife' ? 'his woman, with a tall boy beside her' : kin === 'father' ? 'his father, an old man who leans on the door' : 'his mother, who knows before you speak';
@@ -248,7 +253,8 @@ const himOf = (rel: string) => (['wife', 'daughter', 'sister', 'mother'].include
 function howDied(s: GameState, c: Ctx, p: Person | undefined): string {
   const rel = String(c.rel);
   const she = sheOf(rel), her = herOf(rel);
-  if (c.how === 'childbirth') return `The labour went on through a day and a night. The midwife did all that midwives know, and then she sent for you. ${cap(she)} knew you at the end.`;
+  const there = present(s) && !inExile(p) && !isCaptive(s);
+  if (c.how === 'childbirth') return !there ? `The labour went on through a day and a night. The midwife did all that midwives know. ${cap(she)} asked for you at the end.` : `The labour went on through a day and a night. The midwife did all that midwives know, and then she sent for you. ${cap(she)} knew you at the end.`;
   const a = Number(c.age ?? (p ? age(s, p) : 30));
   const seed = String(c.pid ?? c.name);
   // the deaths of a house are told in turn (ctx.dn), so a mother and a sister do not go the same way
@@ -266,12 +272,12 @@ function howDied(s: GameState, c: Ctx, p: Person | undefined): string {
   if (a < 55) return seeded(now(
     autumn && `The autumn fever, ${s.year >= -19 ? 'the one Horace said the first figs bring' : 'that comes in every year with the first figs'}. Three weeks of it, worse every third day, and then a morning when ${she} did not wake.`,
     `A cough that would not go, all one winter, and blood on the cloth by spring. The doctors sent ${himOf(rel)} to the sea air, and ${she} came home to die.`,
-    `It was very quick: a pain in the head at dinner, a fall, and ${her} hand cold in yours before the doctor came.`,
+    `It was very quick: a pain in the head at dinner, a fall, and ${her} hand cold ${there ? 'in yours ' : ''}before the doctor came.`,
     `A cut on the hand from a pruning hook, nothing at all, that went black in a week.`,
   ), seed);
   return seeded([
     `Old age, the doctors say, as if that were an illness. ${cap(she)} grew smaller all winter, and went in ${her} sleep in the month of the Parentalia.`,
-    `A stroke at the baths. ${cap(she)} could not speak afterwards, only look at you, for nine days.`,
+    `A stroke at the baths. ${cap(she)} could not speak afterwards, only look${there ? ' at you' : ''}, for nine days.`,
     `The old cough, which ${she} always said was nothing, took ${himOf(rel)} in a week of cold rain.`,
     `${cap(she)} fell on the stair and broke the hip, and lay two months, and was not cross with anyone, which is how the house knew.`,
     `${cap(she)} ate nothing after the Ides, and turned the doctor out, and asked for the window to be opened. That was all.`,
@@ -303,19 +309,20 @@ const KIN_EV: EventDef = {
     const name = p ? fullName(p) : String(c.name ?? '');
     if (inExile(p)) return `${name}, your ${rel}, is dead in exile.\n\n${Number(c.age ?? 60) >= 55 ? `The letter is from the freedman who went with ${himOf(rel)}. ${cap(sheOf(rel))} had been failing since the winter, he writes, and at the end talked of nothing but the house.` : `The letter is from the freedman who went with ${himOf(rel)}. It was a fever, he writes, and it was quick.`}\n\nA stranger's town gave ${himOf(rel)} a tomb. The freedman asks whether he may bring ${herOf(rel)} ${burns(s) ? 'ashes' : 'body'} home to the tomb of the house.`;
     if (c.house && present(s)) return `${name}, your ${rel}, is dead.\n\n${howDied(s, c, p)}\n\nIt was in ${c.house}'s house, and a boy came running from there. By the time you had found your shoes it was over. ${cap(sheOf(rel))} lies in ${c.house}'s atrium with ${himOf(rel) === 'him' ? 'his' : 'her'} feet to the door, among another family's lamps, and they make room for you at the head.`;
-    const where = present(s)
+    const held = isCaptive(s), there = present(s) && !held;
+    const where = there
       ? `You catch the last breath with a kiss, as the next of kin must, close the eyes, and call ${himOf(rel)} by name three times. The house takes up the cry.`
-      : `The letter finds you ${s.player.soldier ? 'in camp' : 'far from Rome'}, a month late. Someone else closed the eyes.`;
-    const rite = burns(s) ? 'The body lies seven days in the atrium with its feet to the door, and the cypress branch hangs outside.' : 'The body lies in the atrium with its feet to the door, and the house is quiet.';
+      : held ? `The news is a month old when a guard lets it in to you${s.sflags.captWho ? `, a prisoner of ${s.sflags.captWho}` : ''}. Someone else closed the eyes.` : `The letter finds you ${s.player.soldier ? 'in camp' : 'far from Rome'}, a month late. Someone else closed the eyes.`;
+    const rite = !there ? (burns(s) ? 'The body lay seven days in the atrium with its feet to the door, and the cypress branch hung outside.' : 'The body lay in the atrium with its feet to the door, and the house was quiet.') : burns(s) ? 'The body lies seven days in the atrium with its feet to the door, and the cypress branch hangs outside.' : 'The body lies in the atrium with its feet to the door, and the house is quiet.';
     const kid = c.kid ? s.people[String(c.kid)] : undefined;
     const after = c.how === 'childbirth' && kid ? ` The child lives: ${fullName(kid)}.` : '';
     return `${name}, your ${rel}, is dead.\n\n${howDied(s, c, p)}${after}\n\n${where} ${rite}`;
   },
   options: [
     // —— a wife ——
-    { label: 'Write her epitaph yourself, and set it up by the road.', labelFn: (_s, c) => `Write ${himOf(String(c.rel)) === 'him' ? 'his' : 'her'} epitaph yourself, and set it up by the road.`,
+    { label: 'Write her epitaph yourself, and set it up by the road.', labelFn: (s, c) => `Write ${herOf(String(c.rel))} epitaph yourself, and ${present(s) ? 'set it up by the road' : 'send it home for the stone'}.`,
       hint: () => `−${KIN.epitaph} denarii; stress ${KIN.epitaphStress}; the words go into the house's history`,
-      hidden: (_s, c) => groupOf(String(c.rel)) !== 'spouse' && groupOf(String(c.rel)) !== 'child',
+      hidden: (s, c) => isCaptive(s) || (groupOf(String(c.rel)) !== 'spouse' && groupOf(String(c.rel)) !== 'child'),
       blocked: (s, c) => (groupOf(String(c.rel)) !== 'spouse' && groupOf(String(c.rel)) !== 'child' ? 'Not for this death.' : s.player.money < KIN.epitaph ? `You need ${KIN.epitaph} denarii.` : null),
       effect: (s, c) => {
         const p = kinPerson(s, c);
@@ -326,7 +333,7 @@ const KIN_EV: EventDef = {
       } },
     { label: 'Send her dowry back to her father\'s house.',
       hint: (s, c) => `−${dowryAt(s, c).toLocaleString()} denarii, all of it; her house: relation +${KIN.dowryRel}`,
-      hidden: (_s, c) => c.rel !== 'wife',
+      hidden: (s, c) => isCaptive(s) || c.rel !== 'wife',
       blocked: (s, c) => (c.rel !== 'wife' ? 'Not for this death.' : s.player.money < dowryAt(s, c) ? `You need ${dowryAt(s, c).toLocaleString()} denarii.` : null),
       effect: (s, c) => {
         const p = kinPerson(s, c);
@@ -338,7 +345,7 @@ const KIN_EV: EventDef = {
       } },
     { label: 'Keep the dowry, as the law allows a man with children.',
       hint: () => `You keep the dowry; her house: relation ${KIN.keepRel}`,
-      hidden: (_s, c) => c.rel !== 'wife',
+      hidden: (s, c) => isCaptive(s) || c.rel !== 'wife',
       blocked: (_s, c) => (c.rel !== 'wife' ? 'Not for this death.' : null),
       effect: (s, c) => {
         const p = kinPerson(s, c);
@@ -349,18 +356,18 @@ const KIN_EV: EventDef = {
     // —— a child ——
     { label: 'Go down to the Forum the next day.',
       hint: () => `Dignitas +${KIN.forumDig}, popularity +${KIN.forumPop}; stress +${KIN.forumStress}`,
-      hidden: (_s, c) => groupOf(String(c.rel)) !== 'child',
+      hidden: (s, c) => isCaptive(s) || groupOf(String(c.rel)) !== 'child',
       blocked: (s, c) => (groupOf(String(c.rel)) !== 'child' ? 'Not for this death.' : !present(s) ? 'You are far from Rome.' : null),
       effect: (s) => fx.join(s.year > -167 ? 'You take your place in the Forum with a dry face, as Aemilius Paullus did when his sons died in the days of his triumph. Men stop talking when you pass' : 'You take your place in the Forum with a dry face. Men stop talking when you pass', fx.dignitas(s, KIN.forumDig), fx.popularity(s, KIN.forumPop), fx.stress(s, KIN.forumStress)) },
-    { label: 'Shut the doors and grieve.',
+    { label: 'Shut the doors and grieve.', labelFn: (s) => (present(s) ? 'Shut the doors and grieve.' : 'Keep to yourself, and grieve.'),
       hint: () => `Stress ${KIN.shutStress}; influence ${KIN.shutInf} (you are not seen for a month)`,
-      hidden: (_s, c) => groupOf(String(c.rel)) !== 'child',
+      hidden: (s, c) => isCaptive(s) || groupOf(String(c.rel)) !== 'child',
       blocked: (_s, c) => (groupOf(String(c.rel)) !== 'child' ? 'Not for this death.' : null),
-      effect: (s) => fx.join('For a month the door is shut to clients and callers, and you sit with the little toys on the shelf', fx.stress(s, KIN.shutStress), fx.influence(s, KIN.shutInf)) },
+      effect: (s) => fx.join(present(s) ? 'For a month the door is shut to clients and callers, and you sit with the little toys on the shelf' : 'For a month you do your work and speak to nobody, and the letters from Rome lie unopened', fx.stress(s, KIN.shutStress), fx.influence(s, KIN.shutInf)) },
     // —— a brother or sister ——
     { label: 'Take the widow and children into your house.', labelFn: (_s, c) => (c.rel === 'brother' ? 'Take the widow and children into your house.' : 'Take her family into your house.'),
       hint: () => `${KIN.wardsCost} denarii a month for ${KIN.wardsMonths / 12} years; each of them: opinion +${KIN.wardsOpinion}; clients +${KIN.wardsClients} when the eldest is grown`,
-      hidden: (s, c) => groupOf(String(c.rel)) !== 'sibling' || !leftBehind(s, c).length,
+      hidden: (s, c) => isCaptive(s) || groupOf(String(c.rel)) !== 'sibling' || !leftBehind(s, c).length,
       blocked: (s, c) => (groupOf(String(c.rel)) !== 'sibling' || !leftBehind(s, c).length ? 'There is no one left to take in.' : s.flags.contubWardsUntil !== undefined ? 'Your house already keeps the family of one of your dead.' : null),
       effect: (s, c) => {
         const ws = leftBehind(s, c);
@@ -372,31 +379,40 @@ const KIN_EV: EventDef = {
       } },
     { label: 'Pay the debts, so the name stays clean.',
       hint: () => `−${KIN.debts.toLocaleString()} denarii; dignitas +${KIN.debtsDig}`,
-      hidden: (_s, c) => groupOf(String(c.rel)) !== 'sibling',
+      hidden: (s, c) => isCaptive(s) || groupOf(String(c.rel)) !== 'sibling',
       blocked: (s, c) => (groupOf(String(c.rel)) !== 'sibling' ? 'Not for this death.' : s.player.money < KIN.debts ? `You need ${KIN.debts.toLocaleString()} denarii.` : null),
       effect: (s, c) => fx.join(`The moneylenders who came to the funeral to count the mourners go away paid. No one will say ${herOf(String(c.rel))} name with a sneer`, fx.money(s, -KIN.debts), fx.dignitas(s, KIN.debtsDig)) },
     { label: 'Speak the eulogy yourself, at the tomb.', labelFn: (s) => (present(s) ? 'Speak the eulogy yourself, at the tomb.' : 'Write the eulogy yourself, for another to read at the tomb.'),
       hint: () => `Dignitas +${KIN.eulogyDig}, stress ${KIN.eulogyStress}`,
-      hidden: (_s, c) => groupOf(String(c.rel)) !== 'sibling',
+      hidden: (s, c) => isCaptive(s) || groupOf(String(c.rel)) !== 'sibling',
       blocked: (_s, c) => (groupOf(String(c.rel)) !== 'sibling' ? 'Not for this death.' : null),
       effect: (s, c) => fx.join(`${present(s) ? 'You tell them' : 'You write down'} the things only ${player(s).gender === 'f' ? 'a sister' : 'a brother'} knows: ${kept(s, c)}. ${present(s) ? 'Half of them weep' : 'They tell you in a letter that it was read well, and that half of them wept'}`, fx.dignitas(s, KIN.eulogyDig), fx.stress(s, KIN.eulogyStress)) },
     // —— a father or mother ——
     { label: 'Free the old slaves, as the will asks.',
       hint: () => `−${KIN.freedCost} denarii (the tax of a twentieth); clients +${KIN.freedClients}`,
-      hidden: (_s, c) => groupOf(String(c.rel)) !== 'parent',
+      hidden: (s, c) => isCaptive(s) || groupOf(String(c.rel)) !== 'parent',
       blocked: (s, c) => (groupOf(String(c.rel)) !== 'parent' ? 'Not for this death.' : s.player.money < KIN.freedCost ? `You need ${KIN.freedCost} denarii.` : null),
       effect: (s) => fx.join('The old nurse and the steward walk behind the bier in the felt caps of freedmen, and weep louder than anyone', fx.money(s, -KIN.freedCost), fx.clients(s, KIN.freedClients)) },
-    { label: 'Read the will before the family, and keep every word.',
+    { label: 'Read the will before the family, and keep every word.', labelFn: (s) => (present(s) ? 'Read the will before the family, and keep every word.' : 'Write home that every word of the will is to be kept.'),
       hint: () => `Every living member of the house: opinion +${KIN.willOpinion}; stress ${KIN.willStress}`,
-      hidden: (_s, c) => groupOf(String(c.rel)) !== 'parent',
+      hidden: (s, c) => isCaptive(s) || groupOf(String(c.rel)) !== 'parent',
       blocked: (_s, c) => (groupOf(String(c.rel)) !== 'parent' ? 'Not for this death.' : null),
       effect: (s) => { const fam = playerFamilyMembers(s).filter((x) => x.alive && x.id !== s.playerId); for (const x of fam) addOpinion(x, KIN.willOpinion); return fx.join('Nothing is changed, not the smallest legacy to a freedman. The family sees it', fam.length ? `the house: opinion +${KIN.willOpinion}` : '', fx.stress(s, KIN.willStress)); } },
     { label: 'Light the pyre yourself, with your face turned away.',
       labelFn: (s) => (burns(s) ? 'Light the pyre yourself, with your face turned away.' : 'Walk behind the bier yourself, bareheaded.'),
       hint: () => `Dignitas +${KIN.pyreDig}, stress ${KIN.pyreStress}`,
-      hidden: (_s, c) => groupOf(String(c.rel)) !== 'parent',
-      blocked: (_s, c) => (groupOf(String(c.rel)) !== 'parent' ? 'Not for this death.' : null),
+      hidden: (s, c) => isCaptive(s) || groupOf(String(c.rel)) !== 'parent',
+      blocked: (s, c) => (groupOf(String(c.rel)) !== 'parent' ? 'Not for this death.' : !present(s) ? 'You are far from Rome, and it is done.' : null),
       effect: (s) => fx.join(burns(s) ? 'You put the torch to the pyre with your face turned away, as the custom is, and the flute-players stop' : 'You walk behind the bier bareheaded all the way to the tomb', fx.dignitas(s, KIN.pyreDig), fx.stress(s, KIN.pyreStress)) },
+    // —— a prisoner, who can do nothing at home ——
+    { label: 'Call the name three times, where you are.',
+      hint: () => `Stress ${KIN.eulogyStress}`,
+      hidden: (s) => !isCaptive(s), blocked: (s) => (isCaptive(s) ? null : 'You are your own master.'),
+      effect: (s) => fx.join('You say it to the wall, three times, as it is said over the bed at home. Nobody asks you what it means', fx.stress(s, KIN.eulogyStress)) },
+    { label: 'Let the guards see nothing.',
+      hint: () => `Dignitas +${KIN.eulogyDig}; stress +${KIN.forumStress}`,
+      hidden: (s) => !isCaptive(s), blocked: (s) => (isCaptive(s) ? null : 'You are your own master.'),
+      effect: (s) => fx.join('You eat what they bring you and give back the bowl. The other prisoners know, and make room for you by the fire', fx.dignitas(s, KIN.eulogyDig), fx.stress(s, KIN.forumStress)) },
   ],
 };
 /** The house a married woman was born into, if it is not the player's. */
@@ -484,7 +500,7 @@ export function contuberniumMonthly(s: GameState): void {
       const { name } = ashesParts(s);
       delete s.sflags.contubAshes; delete s.flags.contubAshesAt;
       log(s, fx.join(`You never took ${comradeMid(name)} home. Some nights you still think of the farm in the hills`, fx.stress(s, HOME.lapseStress)), 'bad');
-    } else if (!sol && !s.player.command && age(s, pc) >= 16 && !pc.exiled && !s.pending.length) s.pending.push({ eventId: 'contub_home', ctx: {} });
+    } else if (canWalkThere(s) && !s.pending.length) s.pending.push({ eventId: 'contub_home', ctx: {} });
   }
   if (!sol) { delete s.sflags.contubAvenge; return; }
   // the general who was your patron, dead

@@ -238,13 +238,13 @@ describe('the defects', () => {
     const s = createNewGame({ praenomen: 'Marcus', nomen: 'Lucilius', background: 'miles', seed, scenario: 'nero' } as never);
     const sol = structuredClone(s.player.soldier!);
     for (let m = 0; m < 6 * 12 && !s.gameOver; m++) {
-      if (!s.player.soldier) { s.player.soldier = structuredClone(sol); s.player.inRome = false; player(s).exiled = false; } // he stays in the line, whatever his answers bring him
+      if (!s.player.soldier) { s.player.soldier = structuredClone(sol); s.player.inRome = false; player(s).exiled = false; delete s.sflags.capt; } // he stays in the line, whatever his answers bring him
       s.people[s.playerId].health = 95; s.player.stress = 5;
       if (s.player.soldier) { s.player.soldier.province = s.year < 72 ? 'gallia_transalpina' : 'syria'; s.player.soldier.wounds = 0; }
       cleanPending(s);
       for (let g = 0; s.pending.length && g < 20 && !s.gameOver; g++) {
         const pe = s.pending[0];
-        if (pe.eventId === 'soldier_fight' && pe.ctx.hw) {
+        if (/^soldier_(fight|battle)$/.test(pe.eventId) && pe.ctx.hw) { // a named day is told as soldier_battle
           days++;
           const v = stageView(s, pe)!;
           expect(v.against).not.toBe('Robbers of the road');

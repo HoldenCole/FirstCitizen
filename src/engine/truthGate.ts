@@ -21,12 +21,12 @@ export const MEETS: Record<string, readonly string[]> = {
   prodigy_noticed: ['pid'], elder_pupil: ['pid'], protege_asks: ['pid', 'father'],
   // callers, dinners and the baths
   balneae_comitatus: ['pid'], balneae_sermo: ['pid'], youth_surety: ['pid'], youth_surety_repaid: ['pid'], youth_surety_grudge: ['pid'], friend_loan: ['pid'], friend_race: ['pid'],
-  favour_called: ['person'], officium_son: ['pid', 'son'], captatio_offer: ['pid'], aemulus_offer: ['pid'], feud_dinner: ['head'], feud_clients: ['head'], poet_verses: ['pid'], theatre_verdict: ['rid'],
+  favour_called: ['person'], officium_son: ['pid', 'son'], captatio_offer: ['pid'], aemulus_offer: ['pid'], feud_dinner: ['head'], feud_clients: ['head'], feud_bill: ['head'], follower_poached: ['rid'], poet_verses: ['pid'], theatre_verdict: ['rid'],
   pact_offer: ['a', 'b'],
   // the Forum, the courts and the House
   trial_friend: ['pid'], trial_grudge: ['pid'], jury_duty: ['def', 'pros'], youth_case: ['did'], defend_enemy: ['cid', 'eid'], divinatio: ['gid'], last_case: ['aid'], laud_return: ['pid'], calumnia: ['oid'],
   lex_julia: ['aid'], ftrial_charge: ['aid'], maiestas_sententia: ['aid'], idom_woman_charged: ['aid'], idom_council: ['aid'], idom_public: ['aid'],
-  altercatio: ['oid'], curia_lacessit: ['aid'], filibuster_day: ['aid'], filibuster_against: ['aid'], pedarius_walk: ['forId', 'againstId'], haruspices: ['rid'], mask_exposed: ['eid'], triumph_veto: ['tid'],
+  altercatio: ['oid'], rival_invective: ['pid'], curia_lacessit: ['aid'], filibuster_day: ['aid'], filibuster_against: ['aid'], pedarius_walk: ['forId', 'againstId'], haruspices: ['rid'], mask_exposed: ['eid'], triumph_veto: ['tid'],
   collega_start: ['cid'], collega_oath: ['cid'], collega_sky: ['cid'], rc_slander: ['rival'], rc_endorse: ['rival'],
   // a man whom an old choice of yours brings back (engine/echo.ts)
   echo_against: ['pid'], echo_kept: ['pid'], echo_verse: ['pid'], echo_pupil: ['pid'],

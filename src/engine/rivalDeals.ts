@@ -85,6 +85,9 @@ const amends = (s: GameState): { ask: string; label: string; done: string } => (
     ? { ask: 'He will drop it if you rise in the Senate and say, before everyone, that you wronged him.', label: 'Apologise in the Senate.', done: 'You rise and say it. The words taste of ashes; he smiles for the first time in years' }
     : { ask: 'He will drop it if you come to his house in the morning and say, before all his callers, that you wronged him.', label: 'Go to his house and apologise.', done: 'You stand in his hall among his clients and say it. The words taste of ashes; he smiles for the first time in years' });
 
+/** What his terms ask for: a proud man asks for a marriage, or, where neither house has the pair for one, for amends. */
+const termsOf = (s: GameState, famId: string, head: Person) => { const t = temperOf(head); return t === 'proud' && !peaceMatch(s, famId) ? 'vindictive' : t; };
+
 const EV: Record<string, EventDef> = {
   rival_terms: {
     id: 'rival_terms', image: '📨', title: (s, c) => `Terms from the ${gentes(s.families[String(c.fam)].nomen)}`,
@@ -92,30 +95,30 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => {
       const r = rivalOf(s, String(c.fam))!;
       const head = headOf(s, s.families[r.famId])!;
-      const t = temperOf(head);
+      const t = termsOf(s, r.famId, head);
       const offer = t === 'venal' ? `For ${bribeFor(s, head).toLocaleString()} denarii, he says, the matter can be forgotten.`
         : t === 'ambitious' ? 'He will drop the matter if you swing your clients behind his house at the next elections.'
           : t === 'vindictive' ? amends(s).ask
             : 'He will drop it if your houses are joined: a daughter of yours for a man of his.';
       const how = here(s) ? MESSENGER : AWAY_LETTER;
       const opened = how[(Math.abs(s.year) * 12 + s.month) % how.length];
-      return `${opened(shortName(head))} The word is that ${shortName(head)} is ${planVerb(s, r.plan)}, and is ${Math.round(r.progress)}% of the way there. ${grievance(s, r) ?? ''}\n\n${offer}\n\nThis man is ${TEMPER_NAME[t].toLowerCase()}.`;
+      return `${opened(shortName(head))} The word is that ${shortName(head)} is ${planVerb(s, r.plan)}, and is ${Math.round(r.progress)}% of the way there. ${grievance(s, r) ?? ''}\n\n${offer}\n\nThis man is ${TEMPER_NAME[temperOf(head)].toLowerCase()}.`;
     },
     options: [
       { label: 'Accept his terms.', labelFn: (s, c) => {
         const head = headOf(s, s.families[String(c.fam)]); if (!head) return 'Accept his terms.';
-        const t = temperOf(head);
+        const t = termsOf(s, String(c.fam), head);
         return t === 'venal' ? `Pay him ${bribeFor(s, head).toLocaleString()} denarii.` : t === 'ambitious' ? 'Promise your clients to his house.' : t === 'vindictive' ? amends(s).label : 'Join your houses by marriage.';
       },
       hint: (s, c) => {
         const head = headOf(s, s.families[String(c.fam)]); if (!head) return '';
-        const t = temperOf(head);
+        const t = termsOf(s, String(c.fam), head);
         const cost = t === 'venal' ? `−${bribeFor(s, head).toLocaleString()} denarii` : t === 'ambitious' ? 'Influence −10; he gains +12 at consular elections for 2 years; clients −10%' : t === 'vindictive' ? 'Dignitas −10' : `Your daughter marries into his house (dowry ${dowryOf(s).toLocaleString()} denarii); they stop being your rivals`;
         return `${cost}. ${t === 'proud' ? 'The feud ends' : 'His plan is set aside for 18 months, and he will send no more terms for 5 years'} (relation +15)`;
       },
       blocked: (s, c) => {
         const head = headOf(s, s.families[String(c.fam)]); if (!head) return 'He is gone.';
-        const t = temperOf(head);
+        const t = termsOf(s, String(c.fam), head);
         if (t === 'venal' && s.player.money < bribeFor(s, head)) return `You need ${bribeFor(s, head).toLocaleString()} denarii.`;
         if (t === 'ambitious' && s.player.influence < 10) return 'You need 10 influence.';
         if (t === 'proud' && !peaceMatch(s, String(c.fam))) return 'You need an unmarried daughter of 14–25, and an unmarried man in his house.';
@@ -125,7 +128,7 @@ const EV: Record<string, EventDef> = {
         const famId = String(c.fam);
         const r = rivalOf(s, famId)!;
         const head = headOf(s, s.families[famId])!;
-        const t = temperOf(head);
+        const t = termsOf(s, String(c.fam), head);
         let out = '';
         if (t === 'venal') out = fx.join(here(s) ? 'The money changes hands in a bath-house. The matter is forgotten' : 'Your banker in Rome pays it over. The matter is forgotten', fx.money(s, -bribeFor(s, head)));
         else if (t === 'ambitious') { s.flags[`rivalConsul_${head.id}`] = s.year; s.player.clients = Math.round(s.player.clients * 0.9); out = fx.join('Your clients will vote as he wishes', fx.influence(s, -10), 'clients −10%'); }

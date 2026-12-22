@@ -11,6 +11,7 @@
 // 1877 ff.) and the seven cohorts of the watch (vigiles, from AD 6; Cassius Dio 55.26; Digest 1.15).
 // Each post pays a salary, has duties that build merit, and brings crises. Merit decides how the
 // Princeps remembers you when the post ends.
+import { dictatorCaesar } from './rulerWords';
 import { imperialNames } from './factionNames';
 import { fieldBar, staffBar, tooOldFor } from './oldAgeState';
 import { isCitizen } from './citizenState';
@@ -505,7 +506,7 @@ const FISCAL: Situation[] = [
       { label: 'Prop it up and say nothing.', d: { merit: -2 }, p: 0.3, risk: { merit: -8, dignitas: -5 }, riskText: 'it falls in the spring flood' },
     ] },
   { id: 'milestones', title: 'The Milestones', posts: ['curator_viarum'],
-    text: (s) => `The towns along ${roadOf(s).name} want new milestones cut with the Princeps' name in letters a foot high, and yours beneath it, and they want you to pay for the stone.`,
+    text: (s) => `The towns along ${roadOf(s).name} want new milestones cut ${s.year >= -27 ? 'with the Princeps\' name in letters a foot high, and yours beneath it' : dictatorCaesar(s) ? 'with Caesar\'s name in letters a foot high, and yours beneath it' : 'with your name in letters a foot high'}, and they want you to pay for the stone.`,
     answers: [
       { label: 'Pay for the stone: his name deserves it.', d: { money: -3000, merit: 4, opinion: 3 } },
       { label: 'Let the towns pay, and cut only his name.', d: { merit: 3 } },
