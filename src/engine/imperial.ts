@@ -736,7 +736,7 @@ const SERVICE: Situation[] = [
       { label: 'Fill the buckets with them, and report nothing.', d: { merit: -1, popularity: 3, stress: 1 } },
       { label: 'Take a small coin at each door to have seen a bucket.', d: { money: 60, merit: -4 }, p: 0.25, risk: { merit: -10 }, riskText: 'one of them tells the centurion' },
     ] },
-  { id: 'baths', title: 'The Man with Two Cloaks', posts: WATCH,
+  { id: 'baths', title: 'The Man with Two Cloaks', posts: WATCH, months: [7],
     text: () => 'The baths have closed. You stop a man in the street behind them who is wearing one good cloak over another. He says it is a cold night. It is August.',
     answers: [
       { label: 'Take him to the prefect with both cloaks.', d: { merit: 7 } },

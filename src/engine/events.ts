@@ -1474,7 +1474,7 @@ export function resolveEvent(s: GameState, optionIndex: number): string {
   const at = sceneDate(s, pe), lines = s.log.length;
   s.pending.shift();
   const regard = regardNow(s);
-  const told = (): string => { const r = opt.effect(s, pe.ctx); return s.gameOver ? r : saidOf(pe.eventId, optionIndex, r); };
+  const told = (): string => { const r = opt.effect(s, pe.ctx); return s.gameOver ? r : saidOf(pe.eventId, optionIndex, r, s.stats.monthsPlayed); };
   const out = withUnsaid(s, regard, rulerWords(s, eraFactionWords(s, fx.tidy(withCause(title, told)))));
   setEdge(s, undefined);
   // a turn of a talk that is not over has nothing to put in the annals yet

@@ -2,6 +2,16 @@
 // naked round the Palatine and got "+4 Popularity". Here is what was missing, by scene and place of the answer in its list
 // ("omen#0" is the first answer of omen). engine/saidOf.ts sets it before the numbers when an answer comes back without a
 // word of its own; where the scene has told what happened, this is left out. Write what holds however the dice fell.
+/** And for a scene that comes back month after month, the other ways it may go: the calendar takes them in turn. */
+export const AGAIN: Record<string, string[]> = {
+  'ct_consilium#0': [
+    'He does not look at you until the others have gone. Then he nods, once. The other man has left his pen behind, and does not come back for it',
+    'The other says that he quite sees it. He says it to the room, and not to you',
+    'It is written down as the opinion of the council. He breathes out. You had not noticed that he was holding his breath',
+    'There is a short silence, and you go on to the next thing. Under the table somebody moves his foot away from somebody else\'s',
+    'He sends you a basket of pears in the evening, with no letter. The other sends nothing, and bows a little lower than usual the next day',
+  ],
+};
 export const SENTENCES: Record<string, string> = {
   // beginnings
   'intro#0': 'You say it aloud in the hall, with only the doorkeeper to hear. He nods, as if somebody had said it there before',

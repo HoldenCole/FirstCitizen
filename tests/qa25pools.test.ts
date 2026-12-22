@@ -137,7 +137,7 @@ describe('provincial embassies (provinces.ts)', () => {
       const ctx = { province: 'asia', ask: a.id, city: 'Ephesus', gid: '' };
       const ev = EVENTS.provincial_embassy;
       expect(ev.title(s, ctx)).toContain(a.title);
-      ev.options.forEach((o) => { expect(o.hint!(s, ctx)).toMatch(/\d/); labels.add(o.labelFn!(s, ctx)); });
+      ev.options.filter((z) => !z.last).forEach((o) => { expect(o.hint!(s, ctx)).toMatch(/\d/); labels.add(o.labelFn!(s, ctx)); });
     }
     expect(labels.size).toBe(EMBASSY_ASKS.length * 3);
   });
@@ -159,7 +159,7 @@ describe('scenes at an imperial post (imperial.ts)', () => {
       if (pe) {
         const ev = EVENTS[eventId];
         expect(ev.valid!(s, pe.ctx)).toBe(true);
-        got.push({ at: absMonth(s), sit: Number(pe.ctx.sit), text: ev.text(s, pe.ctx), labels: ev.options.map((o) => o.labelFn!(s, pe.ctx)) });
+        got.push({ at: absMonth(s), sit: Number(pe.ctx.sit), text: ev.text(s, pe.ctx), labels: ev.options.filter((z) => !z.last).map((o) => o.labelFn!(s, pe.ctx)) });
         ev.options.forEach((o) => expect(o.hint!(s, pe.ctx)).toMatch(/\d/));
       }
       s.pending = [];
