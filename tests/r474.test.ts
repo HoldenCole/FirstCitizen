@@ -168,6 +168,7 @@ describe('R474: a wedding at a court you know', () => {
     // 193 BC: a friend among the Cappadocians, whom Rome has not met: no letter of Antiochis' wedding
     const s = game('hannibal');
     setAt(s, -193);
+    s.foreign = {}; s.exteri = {}; // whatever tie abroad this seed's house inherited: here the Cappadocian is the only friend
     befriend(s, 'cappadocia', 'Orophernes');
     expect(weddingTie(s, BY_ID.antiochis)).toEqual({ pid: 'cappadocia', w: 'Orophernes' });
     expect(firstScene(s, 'regum_nuptiae')).toBeUndefined();
