@@ -315,13 +315,13 @@ describe('R448: the embassies that sue for peace', () => {
     const fresh = (): GameState => { const s = senator('hannibal', -203, 8); hannibal(s, 20); s.sflags.hwc_hannibal_metaurus = 'won'; legatiMonthly(s); return s; };
     // with Laevinus
     let s = fresh();
-    expect(EVENTS.pax_bellona.options[0].hint!(s, {})).toBe(`Dignitas +${LEGATI.laeDig}; standing with the Optimates +${LEGATI.laeOpt}; Carthage's regard for you −${-LEGATI.laeRegard}`);
+    expect(EVENTS.pax_bellona.options[0].hint!(s, {})).toBe(`Dignitas +${LEGATI.laeDig}; standing with the Nobles +${LEGATI.laeOpt}; Carthage's regard for you −${-LEGATI.laeRegard}`);
     let dig = player(s).dignitas, opt = s.player.standing.optimates, reg = foreignOf(s, 'carthage').you ?? 0;
     let out = pick(s, 'pax_bellona', 0);
     expect(player(s).dignitas - dig).toBe(LEGATI.laeDig);
     expect(s.player.standing.optimates - opt).toBe(LEGATI.laeOpt);
     expect((foreignOf(s, 'carthage').you ?? 0) - reg).toBe(LEGATI.laeRegard);
-    expect(out).toMatch(/\+1 Dignitas.*\+2 standing with the Optimates.*Carthage's regard for you −10/);
+    expect(out).toMatch(/\+1 Dignitas.*\+2 standing with the Nobles.*Carthage's regard for you −10/);
     // with Metellus: Scipio hears of it
     s = fresh();
     const sc = Object.values(s.people).find((p) => p.alive && p.hist === 'africanus')!;
@@ -335,7 +335,7 @@ describe('R448: the embassies that sue for peace', () => {
     for (const win of [true, false]) {
       s = fresh();
       const p = checkChance(s, 'learning', LEGATI.lutDiff);
-      expect(EVENTS.pax_bellona.options[2].hint!(s, {})).toBe(`Learning check ${Math.round(p * 100)}%: Dignitas +${LEGATI.lutDig}, standing with the Optimates +${LEGATI.lutOpt}; otherwise Dignitas −${-LEGATI.lutFailDig}, Stress +${LEGATI.lutFailStress}`);
+      expect(EVENTS.pax_bellona.options[2].hint!(s, {})).toBe(`Learning check ${Math.round(p * 100)}%: Dignitas +${LEGATI.lutDig}, standing with the Nobles +${LEGATI.lutOpt}; otherwise Dignitas −${-LEGATI.lutFailDig}, Stress +${LEGATI.lutFailStress}`);
       s.player.stress = 10;
       dig = player(s).dignitas; opt = s.player.standing.optimates;
       forceRoll(s, win, p);
@@ -477,7 +477,7 @@ describe('R448: the embassies that sue for peace', () => {
     const m = senator('hannibal', -196, 1);
     m.world.wars = [];
     legatiMonthly(m);
-    expect(EVENTS.pax_isthmia.options[1].hint!(m, {})).toBe(`standing with the Optimates +${LEGATI.marOpt}; Macedon's regard for you −${-LEGATI.marRegard}`);
+    expect(EVENTS.pax_isthmia.options[1].hint!(m, {})).toBe(`standing with the Nobles +${LEGATI.marOpt}; Macedon's regard for you −${-LEGATI.marRegard}`);
     const o0 = m.player.standing.optimates;
     pick(m, 'pax_isthmia', 1);
     expect(m.player.standing.optimates - o0).toBe(LEGATI.marOpt);
