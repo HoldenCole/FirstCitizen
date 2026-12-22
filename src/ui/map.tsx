@@ -70,6 +70,8 @@ function ramp(v: number, a: number): string {
   const c = x.map((q, i) => Math.round(q + (y[i] - q) * (u as number)));
   return `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 }
+/** a wash of colour as it shows on the map's own paper, for the squares of the key (the page behind them may be dark) */
+const onPaper = (c: string): string => `linear-gradient(${c}, ${c}), #f4ecda`;
 const rgba = (hex: string, a: number): string => {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
@@ -1070,8 +1072,8 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
         <div class="map-views small">
           {VIEWS.map((v) => <button key={v.id} class={`btn small ${view === v.id ? 'primary' : ''}`} onClick={() => setView(v.id)}>{v.name}</button>)}
           <span class="map-zoom">
-            {!life && here.prov && <button class="btn small" onClick={() => store.showMap({ kind: 'province', id: here.prov! })}>⚑ Where you are</button>}
-            <button class="btn small" onClick={() => store.showMap({ kind: 'estates' })}>⌂ Your estates</button>
+            {!life && here.prov && <button class="btn small" onClick={() => store.showMap({ kind: 'province', id: here.prov! })}>Where you are</button>}
+            <button class="btn small" onClick={() => store.showMap({ kind: 'estates' })}>Your estates</button>
           </span>
         </div>
       )}
@@ -1332,7 +1334,7 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
             return (
               <g key={r.id} class={regard ? 'map-focus' : undefined} data-label={r.id} {...focusable(r.id, `${name}: ${deeds.length ? `your house ${deeds.join('; ')}` : 'your house has done nothing here yet'}`, () => store.showMap({ kind: 'province', id: r.id }))}>
                 <text x={x} y={y} text-anchor="middle" class="map-label" {...halo}>{name}{ps?.patron ? ' ★' : ''}</text>
-                {sub && <text x={x} y={y + l.subY * z} text-anchor="middle" class={`map-sub${!regard && war ? ' war' : ''}${l.gov ? ' gov' : ''}`} {...halo}>{sub}</text>}
+                {sub && <text x={x} y={y + l.subY * z} text-anchor="middle" class={`map-sub${!regard && war ? ' war' : ''}${l.gov ? ' gov' : ''}`} {...halo}>{sub.replace(/^⚔ /, '')}</text>}
                 {sub2 && <text x={x} y={y + l.sub2Y * z} text-anchor="middle" class="map-sub2" {...halo}>{sub2}</text>}
                 {l.works > 0 && <text x={x} y={y + l.worksY * z} text-anchor="middle" class="map-works" {...halo}>{'▪'.repeat(l.works)}</text>}
                 {l.bs.map((b, i) => {
@@ -1405,11 +1407,11 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
       </div>
       {!compact && (
         <div class="map-legend small muted">
-          <span><i class="sw" style={{ background: 'rgba(140,28,19,.25)' }} /> Roman province</span>
-          <span><i class="sw dashed" style={{ background: 'rgba(140,28,19,.12)' }} /> Roman, not a province you can be sent to</span>
-          <span><i class="sw" style={{ background: 'rgba(217,169,58,.62)' }} /> your command</span>
+          <span><i class="sw" style={{ background: onPaper('rgba(140,28,19,.25)') }} /> Roman province</span>
+          <span><i class="sw dashed" style={{ background: onPaper('rgba(140,28,19,.12)') }} /> Roman, not a province you can be sent to</span>
+          <span><i class="sw" style={{ background: onPaper('rgba(217,169,58,.62)') }} /> your command</span>
           <span><i class="sw hatch" /> at war{view === 'wars' && underEmperors(s) ? ' (under the emperors, only the wars history records; local trouble stays off the map)' : ''}</span>
-          {temper && TEMPERS.map((t) => <span key={t}><i class={`sw${t === 'war' ? ' hatch' : ''}`} style={t === 'war' ? { backgroundColor: rgba(TEMPER_COLOUR.war, TEMPER_ALPHA.land) } : { background: rgba(TEMPER_COLOUR[t], TEMPER_ALPHA.land) }} /> {TEMPER_WORD[t]}</span>)}
+          {temper && TEMPERS.map((t) => <span key={t}><i class={`sw${t === 'war' ? ' hatch' : ''}`} style={t === 'war' ? undefined : { background: onPaper(rgba(TEMPER_COLOUR[t], TEMPER_ALPHA.land)) }} /> {TEMPER_WORD[t]}</span>)}
           {temper && <span><i class="sw" style={{ background: 'none', border: '2px dashed #b8892d' }} /> a client of Rome, whatever its mind</span>}
           {view === 'trade' && (['open', 'uneasy', 'war', 'winter'] as const).map((k) => <span key={k}><svg class="pin-ico" viewBox="0 -4 26 8" width="24" height="8"><path d="M2 0H24" stroke={ROAD_COLOUR[k]} stroke-width="3.4" stroke-linecap="round" /></svg> {ROAD_STATE_WORD[k].toLowerCase()}</span>)}
           {view === 'trade' && <span><svg class="pin-ico" viewBox="0 -4 26 8" width="24" height="8"><path d="M2 0H24" stroke="#5b4636" stroke-width="3" stroke-dasharray="6 3.5" /></svg> by sea (closed November to March)</span>}
@@ -1434,7 +1436,7 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
           {raid.seas.length + raid.marks.length > 0 && <RaidLegend marks={raid.marks} />}
           {view === 'gods' && <GodLegend marks={gods.marks} roads={gods.roads} />}
           <span>★ your house is patron · ▪ works you built · <svg class="pin-ico" viewBox="-8 -24 16 25" width="10" height="15"><path d="M0 0 L-6 -13 A7 7 0 1 1 6 -13 Z" fill="#b8892d" stroke="#2b1d14" stroke-width="1.2" /></svg> {past ? `where you were in ${yearLabel(year)}` : 'you are here'}</span>
-          {!known && !temper && legendPowers.filter((o) => knownToRome(s, o)).map((o) => <span key={o}><i class="sw" style={{ background: rgba(POWERS[o][1], 0.4) }} /> {POWERS[o][0]}</span>)}
+          {!known && !temper && legendPowers.filter((o) => knownToRome(s, o)).map((o) => <span key={o}><i class="sw" style={{ background: onPaper(rgba(POWERS[o][1], 0.4)) }} /> {POWERS[o][0]}</span>)}
           {known && <span><i class="sw" style={{ background: 'none', borderColor: '#7f9cab', borderWidth: '0 0 2px 0', borderRadius: 0 }} /> great rivers</span>}
           {known && <span><svg class="pin-ico" viewBox="-6 -6 12 12" width="11" height="11"><circle r="5" fill="#f7f0de" stroke="#2b1d14" stroke-width="1.4" /><circle r="2.3" fill="#8a6a2f" /></svg> a capital (click it to read of its people)</span>}
           {known && <span><svg class="pin-ico" viewBox="0 -7 26 10" width="22" height="9"><path d="M1 2L5 -4L9 2M9 2L13 -4L17 2M17 2L21 -4L25 2" fill="none" stroke="#4a3626" stroke-width="1.3" stroke-linejoin="round" opacity=".7" /></svg> mountains</span>}

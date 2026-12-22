@@ -1,4 +1,5 @@
 import { bonded, boundSenators, pledgeOf } from '../engine/bonds';
+import { eraFactionWords } from '../engine/factionNames';
 import { useState } from 'preact/hooks';
 import { Who } from './character';
 import type { Faction, GameState } from '../engine/types';
@@ -20,6 +21,7 @@ function stanceWord(v: number): string {
 }
 
 export function Senate({ s }: { s: GameState }) {
+  const favours = s.player.favours.filter((f) => s.people[f.personId]?.alive); // a debt of honour dies with the man
   const pc = player(s);
   const m = s.senate.motion;
   const [stance, setStance] = useState<'for' | 'against'>('for');
@@ -128,7 +130,7 @@ export function Senate({ s }: { s: GameState }) {
                       store.commit();
                     }}>
                       <span class="name">{ARGUMENTS[a].name}</span>
-                      <span class="desc">{ARGUMENTS[a].desc}</span>
+                      <span class="desc">{eraFactionWords(s, ARGUMENTS[a].desc)}</span>
                       {a === 'invective' && stance === 'against' && m.proposerId !== s.playerId && bonded(s, m.proposerId) && <span class="desc" style={{ color: 'var(--bad, #b44)' }}>He is bound to you: savaging him breaks faith (his house −15, dignitas −4, your other bound men −5).</span>}
                       <span class="meta"><span class={`tag ${oddsClass(ch)}`}>{pct(ch)} to persuade</span><span class="tag">1 action</span></span>
                       {blocked && <span class="why">{blocked}</span>}
@@ -211,17 +213,16 @@ export function Senate({ s }: { s: GameState }) {
         <div class="card"><p class="muted">No motion is before the House this month.{pc.currentOffice && OFFICES[pc.currentOffice]?.canPropose ? ' As a magistrate you may propose one (Actions → Propose a Law).' : ''}</p></div>
       )}
 
-      {s.player.favours.length > 0 && (
+      {favours.length > 0 && (
         <div class="card">
           <h3>Debts of honour</h3>
           <table><tbody>
-            {s.player.favours.map((f, i) => {
+            {favours.map((f, i) => {
               const p = s.people[f.personId];
-              if (!p) return null;
-              return <tr key={i}><td><Who s={s} p={p} />{!p.alive ? ' †' : ''}</td><td class={f.dir === 'due' ? 'good small' : 'bad small'}>{f.dir === 'due' ? 'owes you a favour' : 'you owe him a vote'}</td><td class="small muted">{f.reason} ({yearLabel(f.year)})</td></tr>;
+              return <tr key={i}><td><Who s={s} p={p} /></td><td class={f.dir === 'due' ? 'good small' : 'bad small'}>{f.dir === 'due' ? 'owes you a favour' : 'you owe him a vote'}</td><td class="small muted">{f.reason} ({yearLabel(f.year)})</td></tr>;
             })}
           </tbody></table>
-          <p class="small muted">A man you owe will call in his debt on a motion he cares about. A man who owes you will bargain for free.</p>
+          <p class="small muted">A man you owe will call in his debt on a motion he cares about. A man who owes you will not refuse a bargain, and his debt is then paid.</p>
         </div>
       )}
 
@@ -239,6 +240,8 @@ export function Senate({ s }: { s: GameState }) {
     </div>
   );
 }
+
+const senators = (n: number): string => (n === 1 ? '1 senator' : `${n} senators`);
 
 function MotionSupport({ s }: { s: GameState }) {
   const m = s.senate.motion!;
@@ -261,10 +264,10 @@ function MotionSupport({ s }: { s: GameState }) {
             <tr key={f}><td>{factionName(s, f)}</td><td class="small">{stanceWord(st[f])}</td><td class="small">{Math.round(m.support[f] * 100)}% support</td></tr>
           ))}
           {playerLeads(s) && <tr><td>Your bloc</td><td class="small">{factionName(s, playerLeads(s)!)} (you lead)</td><td class="small">{m.playerStance || m.proposerId === s.playerId ? `~${whipVotes(s)} follow your lead (counted above)` : `~${whipVotes(s)} will follow your vote`}</td></tr>}
-          {kinSenators(s).length > 0 && <tr><td>Your kinsmen</td><td class="small">{kinSenators(s).length} senators by marriage</td><td class="small">{m.playerStance || m.proposerId === s.playerId ? 'vote with you (counted above)' : 'will vote as you vote'}</td></tr>}
-          {followers(s).some((p) => p.senator) && <tr><td>Your following</td><td class="small">{followers(s).filter((p) => p.senator).length} senators</td><td class="small">{m.playerStance || m.proposerId === s.playerId ? 'cross the floor with you (counted above)' : 'will vote as you vote'}</td></tr>}
-          {debtorSenators(s) > 0 && <tr><td>Your debtors</td><td class="small">{debtorSenators(s)} senators</td><td class="small">{m.playerStance || m.proposerId === s.playerId ? `vote ${m.playerStance ?? 'for'} with you (counted above)` : 'will vote as you vote'}</td></tr>}
-          {boundSenators(s).length > 0 && <tr><td>Bound to you</td><td class="small" title={boundSenators(s).map(shortName).join(', ')}>{boundSenators(s).length} sworn friends and men who owe you</td><td class="small">{m.playerStance || m.proposerId === s.playerId ? `vote ${m.playerStance ?? 'for'} with you (counted above)` : 'will vote as you vote'}</td></tr>}
+          {kinSenators(s).length > 0 && <tr><td>Your kinsmen</td><td class="small">{senators(kinSenators(s).length)} by marriage</td><td class="small">{m.playerStance || m.proposerId === s.playerId ? 'vote with you (counted above)' : 'will vote as you vote'}</td></tr>}
+          {followers(s).some((p) => p.senator) && <tr><td>Your following</td><td class="small">{senators(followers(s).filter((p) => p.senator).length)}</td><td class="small">{m.playerStance || m.proposerId === s.playerId ? 'cross the floor with you (counted above)' : 'will vote as you vote'}</td></tr>}
+          {debtorSenators(s) > 0 && <tr><td>Your debtors</td><td class="small">{senators(debtorSenators(s))}</td><td class="small">{m.playerStance || m.proposerId === s.playerId ? `vote ${m.playerStance ?? 'for'} with you (counted above)` : 'will vote as you vote'}</td></tr>}
+          {boundSenators(s).length > 0 && <tr><td>Bound to you</td><td class="small" title={boundSenators(s).map(shortName).join(', ')}>{boundSenators(s).length === 1 ? '1 man sworn to you or in your debt' : `${boundSenators(s).length} men sworn to you or in your debt`}</td><td class="small">{m.playerStance || m.proposerId === s.playerId ? `vote ${m.playerStance ?? 'for'} with you (counted above)` : 'will vote as you vote'}</td></tr>}
           {m.lawId && <tr><td>The People</td><td class="small">{stanceWord(motionPlebs(m))}</td><td class="small">must also approve in the assembly</td></tr>}
         </tbody>
       </table>

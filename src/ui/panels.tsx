@@ -12,8 +12,9 @@ import { chronicleItems, foldSummary, oneMonth, sideItems, type SideItem } from 
 import { Fragment } from 'preact';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { Popover } from './floating';
-import type { GameState } from '../engine/types';
+import type { GameState, Property } from '../engine/types';
 import { store } from './store';
+import { Sign, propertySign } from './signs';
 import { Bar, Meter, Picker, Portrait, Section, Traits, oddsClass, pct } from './common';
 import { Lexed } from './lexicon';
 import { ACTIONS, actionBlocked, actionShown, performAction, declareCandidacy, withdrawCandidacy, buyProperty, canBuyProperty, sellProperty, repairProperty, repairCost, type ActionCategory, type ActionDef } from '../engine/actions';
@@ -24,7 +25,7 @@ import { CALLINGS, CALLING_XP, VENTURES } from '../data/trades';
 import { callingPay, callingRank, rankPhrase, commodityOf, cropOf, improveBlocked, improveCost, improveProperty, labourOf, marketCauses, marketLine, MAX_LEVEL, MAX_VENTURES, practising, propertyUpkeep, ventureLeft, ventureReturn, SAILING_CLOSED } from '../engine/commerce';
 import { houseExpectation, nemesis, nemesisHead } from '../engine/houses';
 import { candidateScore, eligibility, projectedWinChance, projectRace, winChance } from '../engine/elections';
-import { expectedIncome, forecast, propertyCapacity, stabilityTarget } from '../engine/turn';
+import { expectedIncome, forecast, propertyCapacity, propertyTotals, stabilityTarget } from '../engine/turn';
 import { absMonth } from '../engine/courts';
 import { highestTitle, legacyScore } from '../engine/family';
 import { ERA_NAMES } from '../engine/era';
@@ -47,6 +48,21 @@ function foeLine(foe: { currentOffice?: string }, top: { office: string; year: n
   const cur = foe.currentOffice && OFFICES[foe.currentOffice] ? foe.currentOffice : undefined;
   if (top && cur === top.office) return `${name(cur)} now`;
   return `${top ? `${name(top.office)} ${yearLabel(top.year)}` : 'no office yet'}${cur ? `, ${name(cur)} now` : ''}`;
+}
+/** The next office of the ladder he has not held and the first year he may stand for it; undefined when nothing is left. */
+export function nextOffice(s: GameState): { office: string; year: number } | undefined {
+  const pc = player(s);
+  if (pc.offices.some((o) => o.office === 'princeps') || s.princepsId === s.playerId) return undefined;
+  const top = Math.max(-1, ...CURSUS.map((o, i) => (hasHeld(pc, o) || pc.currentOffice === o ? i : -1)));
+  for (const office of CURSUS.slice(top + 1)) {
+    if (office === 'censor') return undefined; // chosen every five years, and not at all under the emperors
+    for (let n = s.month > DECLARE_BY_MONTH ? 1 : 0; n <= 40; n++) {
+      const year = addYears(s.year, n);
+      // what will pass with time is an age or a wait; what must be held first is the rung before it
+      if (!eligibility(s, pc, office, year).reasons.some((x) => /^(Minimum age|Must wait|Two years must)/.test(x))) return { office, year };
+    }
+  }
+  return undefined;
 }
 function CursusRibbon({ s }: { s: GameState }) {
   const pc = player(s);
@@ -105,7 +121,7 @@ export function Overview({ s }: { s: GameState }) {
         <CursusRibbon s={s} />
         <div class="grid2">
           <div class="card">
-            <div class="row">
+            <div class="face-row">
               <Portrait p={pc} s={s} />
               <div>
                 <div><b>{RANKS[r].name}</b> · age {age(s, pc)} · {fam.patrician ? 'Patrician' : 'Plebeian'}</div>
@@ -150,10 +166,8 @@ export function Overview({ s }: { s: GameState }) {
           <button class="btn small" style={{ marginTop: 6 }} onClick={() => store.setTab('republic')}>{s.era === 'principate' ? 'State of the Empire' : 'State of the Republic'} →</button>
         </div>
       </div>
-      <div class="grid2">
-        <ForumTalk s={s} />
-        <Contemporaries s={s} />
-      </div>
+      <ForumTalk s={s} />
+      <Contemporaries s={s} />
       <div class="card">
         <div class="spread"><h3>Legacy of the House</h3><span class="tag gold">Legacy score {legacyScore(s).toLocaleString()}</span></div>
         <div class="small muted">Prestige of the house: {Math.round(fam.prestige)} · Triumphs: {p.triumphs} · Laws carried: {s.stats.lawsPassed} · Elections won/lost: {s.stats.electionsWon}/{s.stats.electionsLost}</div>
@@ -215,7 +229,7 @@ function HouseAmbitions({ s }: { s: GameState }) {
       {e && (
         <div class="small" data-tip={e.why}>
           <b>The ancestors expect:</b> {e.met ? 'nothing more — you have surpassed them all.' : `${OFFICES[e.office].name} by age ${e.byAge}`}{' '}
-          {!e.met && <span class={a > e.byAge ? 'tag red' : a > e.byAge - 4 ? 'tag gold' : 'tag green'}>{a > e.byAge ? 'overdue' : a > e.byAge - 4 ? 'time is short' : 'on track'}</span>}
+          {!e.met && <span class={a > e.byAge ? 'tag red' : a > e.byAge - 4 ? 'tag gold' : 'tag green'}>{a > e.byAge ? 'overdue' : a > e.byAge - 4 ? 'not long left' : 'in good time'}</span>}
           <div class="muted">{e.why}</div>
         </div>
       )}
@@ -276,7 +290,7 @@ export function nextGoals(s: GameState): string[] {
   const curb = s.laws.find((l) => l.id === 'lex_tribunicia_limit');
   if (curb && (lastHeld(pc, 'tribune_plebs') ?? -9999) >= curb.enactedYear) out.push('As a former tribune you are barred from every higher office by the Lex de Tribunicia Potestate: your road through the magistracies is closed unless the law is repealed. Influence, wealth, the courts, your heirs and the Decisions tab are still open to you.');
   const curbBites = !!curb && !hasHeld(pc, 'tribune_plebs');
-  if (p.candidacy?.office === 'tribune_plebs' && curbBites) out.push('⚠ Under the Lex de Tribunicia Potestate a former tribune is barred from every higher office. If you mean to rise, withdraw your candidacy on the Career page before the election.');
+  if (p.candidacy?.office === 'tribune_plebs' && curbBites) out.push('Under the Lex de Tribunicia Potestate a former tribune is barred from every higher office. If you mean to rise, withdraw your candidacy on the Career page before the election.');
   const elect = Object.entries(s.electedNext ?? {}).find(([, ids]) => ids.includes(pc.id))?.[0];
   if (elect && !p.candidacy) out.push(`You were elected ${OFFICES[elect]?.name ?? elect} and take office in ${monthsFor(s.year)[0]}.`);
   if (p.candidacy) out.push(`You are standing for ${OFFICES[p.candidacy.office].name}. Election in ${monthsFor(s.year)[ELECTION_MONTH]} — canvass, win endorsements, maybe spread some silver. Win chance ≈ ${pct(winChance(s, p.candidacy.office))}.`);
@@ -306,7 +320,7 @@ export function nextGoals(s: GameState): string[] {
   if (p.money < 0) out.push('You are in debt! Sell property or cut costs before creditors act: the Estates tab shows your income and upkeep.');
   if (pc.currentOffice && OFFICES[pc.currentOffice]?.canPropose) out.push('Your office lets you propose laws (Actions → Propose a Law).');
   if (s.era === 'crisis' && p.command) out.push('The Republic is in crisis, and you have legions... ');
-  if (!out.length) out.push('Strengthen your house: invest in estates, cultivate allies, and prepare for the next election.');
+  if (!out.length) out.push(s.princepsId === s.playerId ? 'Rome is quiet. Keep the legions paid, the grain coming and your heir known to both.' : 'Strengthen your house: invest in estates, cultivate allies, and prepare for the next election.');
   return out.slice(0, 6);
 }
 
@@ -465,6 +479,15 @@ export function Career({ s }: { s: GameState }) {
   const r = rankOf(s, pc);
   const cand = s.player.candidacy;
   const canDeclare = s.month <= DECLARE_BY_MONTH && !cand && !pc.exiled && !s.player.command;
+  const throne = s.princepsId === s.playerId || pc.offices.some((o) => o.office === 'princeps');
+  const open = canDeclare && [...ELECTED_OFFICES, 'censor'].some((o) => eligibility(s, pc, o).ok);
+  const next = nextOffice(s);
+  const stand = (o: string) => { store.toast(declareCandidacy(s, o)); store.commit(); };
+  const nextLine = throne ? 'You stand above the ladder: other men ask you for these offices.'
+    : pc.exiled ? 'Exiles may not stand for office.'
+    : s.player.command ? 'You cannot canvass while governing a province.'
+    : open ? `Declare your candidacy for an office below. Candidates must declare by the end of ${monthsFor(s.year)[DECLARE_BY_MONTH]}.`
+    : `${s.month > DECLARE_BY_MONTH ? `Declarations for this year have closed. They open again in ${monthsFor(s.year)[0]}.` : 'No office is open to you this year.'}${next ? ` The next you may stand for is ${OFFICES[next.office].name}, in ${yearLabel(next.year)}.` : ''}`;
   return (
     <div>
       <Section title="The Course of Honours" latin="Cursus Honorum" />
@@ -494,13 +517,13 @@ export function Career({ s }: { s: GameState }) {
           {cand ? (
             <ElectionRace s={s} office={cand.office} />
           ) : (
-            <p class="small">{canDeclare ? 'Declare your candidacy for an office below. Candidates must declare by the end of ' + monthsFor(s.year)[DECLARE_BY_MONTH] + '.' : s.month > DECLARE_BY_MONTH ? `Declarations for this year have closed. Candidacies open again in ${monthsFor(s.year)[0]}.` : pc.exiled ? 'Exiles may not stand for office.' : s.player.command ? 'You cannot canvass while governing a province.' : ''}</p>
+            <p class="small">{nextLine}</p>
           )}
         </div>
       </div>
       <div class="card">
         <h3>Offices</h3>
-        <table>
+        <table class="offices">
           <thead><tr><th>Office</th><th>Min. age</th><th>Seats</th><th>Requires</th><th>Status</th><th></th></tr></thead>
           <tbody>
             {[...ELECTED_OFFICES].reverse().concat(['censor']).map((o) => {
@@ -517,8 +540,8 @@ export function Career({ s }: { s: GameState }) {
                   <td class="small">{pc.currentOffice === o ? <span class="tag gold">Holding now</span> : held.length ? <span class="tag green">Held {held.join(', ')}</span> : el.ok ? (s.month > DECLARE_BY_MONTH ? <span class="tag" data-tip="Declarations for this year closed at the end of the month before the election.">Eligible next year</span> : <span class="tag green">Eligible</span>) : <span class="muted">{el.reasons[0]}</span>}
                     {tribTrap && <div class="bad small">Warning: under the law curbing the tribunes, ex-tribunes are barred from higher office.</div>}</td>
                   <td>{canDeclare && el.ok && o !== 'censor' && (
-                    <button class="btn small primary" data-tip={`Chance as things stand: ${pct(winChance(s, o))}\nWith a full campaign (canvassing, an endorsement): ~${pct(projectedWinChance(s, o))}`} onClick={() => { if (o === 'tribune_plebs' && lawEnacted(s, 'lex_tribunicia_limit') && !window.confirm('The Lex de Tribunicia Potestate is in force: if you serve as tribune, you can never hold a higher office (quaestor, aedile, praetor, consul). Stand anyway?')) return; store.toast(declareCandidacy(s, o)); store.commit(); }}>Stand · {pct(winChance(s, o))} now, {pct(projectedWinChance(s, o))} if you campaign</button>
-                  )}{canDeclare && el.ok && o === 'censor' && <button class="btn small primary" onClick={() => { store.toast(declareCandidacy(s, o)); store.commit(); }}>Stand</button>}</td>
+                    <button class="btn small primary" data-tip={`Chance as things stand: ${pct(winChance(s, o))}\nWith a full campaign (canvassing, an endorsement): ~${pct(projectedWinChance(s, o))}`} onClick={() => (tribTrap ? store.ask({ title: 'Stand for tribune?', text: 'The Lex de Tribunicia Potestate is in force: if you serve as tribune, you can never hold a higher office (quaestor, aedile, praetor, consul).', yes: 'Stand anyway', run: () => stand(o) }) : stand(o))}>Stand · {pct(winChance(s, o))} now, {pct(projectedWinChance(s, o))} if you campaign</button>
+                  )}{canDeclare && el.ok && o === 'censor' && <button class="btn small primary" onClick={() => stand(o)}>Stand</button>}</td>
                 </tr>
               );
             })}
@@ -581,12 +604,30 @@ function ElectionRace({ s, office }: { s: GameState; office: string }) {
 }
 
 // ————————————————— Estates —————————————————
+const NTH = ['', ' II', ' III', ' IV', ' V', ' VI', ' VII', ' VIII', ' IX', ' X', ' XI', ' XII'];
+/** Your properties with like beside like, each with a name that tells it from its fellows (Farm, Farm II). */
+export function estateList(s: GameState): { pr: Property; name: string }[] {
+  const kinds = Object.keys(PROPERTY_TYPES), seen: Record<string, number> = {};
+  return [...s.player.properties].sort((a, b) => kinds.indexOf(a.type) - kinds.indexOf(b.type)).map((pr) => {
+    const n = seen[pr.type] = (seen[pr.type] ?? 0) + 1;
+    return { pr, name: `${PROPERTY_TYPES[pr.type].name}${NTH[n - 1] ?? ` ${n}`}` };
+  });
+}
+/** Ask before a property is sold, saying what it brings. */
+export function askSale(s: GameState, pr: Property, name = PROPERTY_TYPES[pr.type].name) {
+  store.ask({
+    title: `Sell the ${name.replace(/^./, (c) => c.toLowerCase())}?`,
+    text: `It fetches ${estateValue(pr).toLocaleString()} denarii as it stands${strippedOf(pr) ? ', priced without its slaves' : ''}. Its income goes with it (about ${fmtMoney(expectedIncome(s, pr))} a month).`,
+    yes: 'Sell it', run: () => { store.toast(sellProperty(s, pr.id)); store.commit(); },
+  });
+}
 export function Estates({ s }: { s: GameState }) {
   const p = s.player;
   // a purchase of a fifth of your cash or more asks once more, on the card itself
   const [arm, setArm] = useState<string | null>(null);
   const cap = propertyCapacity(s);
   const fc = forecast(s);
+  const sums = propertyTotals(s);
   const income = fc.income.reduce((a, x) => a + x[1], 0);
   const upkeep = fc.upkeep.reduce((a, x) => a + x[1], 0);
   const cl = p.calling;
@@ -613,28 +654,7 @@ export function Estates({ s }: { s: GameState }) {
             <table class="small"><tbody>{(p.debts ?? []).map((d) => { const m = d.due - absMonth(s); return <tr key={d.personId}><td>{s.people[d.personId] ? shortName(s.people[d.personId]) : '—'}</td><td style={{ textAlign: 'right' }}>{fmtMoney(d.amount)}</td><td class={m <= 6 ? 'bad' : 'muted'} style={{ textAlign: 'right' }}>{m <= 0 ? 'due now' : `due in ${m} months`}</td></tr>; })}</tbody></table>
             <p class="small muted">When a debt falls due its creditor wants money, your votes for his kin, or more time at a price. A creditor owed 100,000 or more may stop you at the gate when you leave for a province.</p></div> : null}
         </div>
-        <div class="card">
-          <div class="spread"><h3 style={{ margin: 0 }}>Your Properties ({p.properties.length}/{cap})</h3>{p.properties.length > 0 && <button class="btn small" onClick={() => store.showMap({ kind: 'estates' })}>⌂ See them on the map</button>}</div>
-          {p.properties.length === 0 && <p class="muted small">You own no property.</p>}
-          <table><tbody>
-            {p.properties.map((pr) => {
-              const t = PROPERTY_TYPES[pr.type];
-              return (
-                <tr key={pr.id}>
-                  <td><b>{t.name}</b>{pr.level ? <span class="tag gold" data-tip="Improvements: each adds a third to its income">{'★'.repeat(pr.level)}</span> : null}<div class="small muted">~{fmtMoney(expectedIncome(s, pr))}/mo · upkeep {propertyUpkeep(pr)}{commodityOf(pr) ? ` · ${t.inverse ? 'buys' : 'sells'} ${commodityOf(pr)}` : cropOf(pr) === 'pasture' ? ' · pasture' : ''}{labourOf(pr) ? ` · ${labourOf(pr)}` : ''}{pr.guarded ? ' · guarded' : ''}{pr.replantedUntil !== undefined && absMonth(s) < pr.replantedUntil ? ` · new crop coming in (${pr.replantedUntil - absMonth(s)} mo)` : ''}</div></td>
-                  <td style={{ width: 90 }}><Bar value={pr.condition} color={pr.condition > 50 ? 'var(--green)' : 'var(--red-2)'} /><span class="small">{Math.round(pr.condition)}%</span></td>
-                  <td style={{ whiteSpace: 'nowrap' }}>
-                    {pr.condition < 95 && <button class="btn small" onClick={() => { store.toast(repairProperty(s, pr.id)); store.commit(); }}>Repair {fmtMoney(repairCost(pr.type, pr.condition))}</button>}{' '}
-                    {t.income > 0 && (pr.level ?? 0) < MAX_LEVEL && <><button class="btn small" disabled={!!improveBlocked(s, pr)} data-tip={`${improveBlocked(s, pr) ?? 'Each improvement adds a third of the base income.'}`} onClick={() => { store.toast(improveProperty(s, pr.id)); store.commit(); }}>Improve {fmtMoney(improveCost(pr))}</button>{' '}</>}
-                    <button class="btn small" onClick={() => { if (confirm(`Sell for ${estateValue(pr).toLocaleString()} denarii${strippedOf(pr) ? ' (it is priced without its slaves)' : ''}?`)) { store.toast(sellProperty(s, pr.id)); store.commit(); } }}>Sell</button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody></table>
-        </div>
-      </div>
-      <div class="grid2">
+        <div>
         <div class="card">
           <h3>Your Calling</h3>
           {!cl || !cdef ? (
@@ -657,6 +677,35 @@ export function Estates({ s }: { s: GameState }) {
             ))}
           </tbody></table>
           <p class="small muted" data-tip="100 is a normal price. Grain is dear before the harvest and when the supply is short; farms and grain cargoes follow it, bakeries suffer from it.">Market prices: {marketLine(s)}{marketCauses(s).length ? ` — ${marketCauses(s).join(', ')}` : ''}</p>
+        </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="spread"><h3>Your Properties ({p.properties.length}/{cap})</h3>{p.properties.length > 0 && <button class="btn small" onClick={() => store.showMap({ kind: 'estates' })}>See them on the map</button>}</div>
+        {p.properties.length === 0 && <p class="muted small">You own no property.</p>}
+        {p.properties.length > 0 && <p class="small muted">Together they should bring in +{fmtMoney(sums.income)} a month and cost −{fmtMoney(sums.upkeep)}: <span class={sums.net >= 0 ? 'good' : 'bad'}>{sums.net >= 0 ? '+' : '−'}{fmtMoney(Math.abs(sums.net))}</span> net.</p>}
+        <div class="props">
+          {estateList(s).map(({ pr, name }) => {
+            const t = PROPERTY_TYPES[pr.type];
+            const no = improveBlocked(s, pr);
+            return (
+              <div class="prop" key={pr.id}>
+                <Sign name={propertySign(pr.type)} size={22} />
+                <div class="prop-what">
+                  <b>{name}</b>{pr.level ? <span class="tag gold" data-tip="Improvements: each adds a third to its income">improved{pr.level > 1 ? ` ×${pr.level}` : ''}</span> : null}
+                  <div class="small muted">about {fmtMoney(expectedIncome(s, pr))} a month · upkeep {propertyUpkeep(pr)}{commodityOf(pr) ? ` · ${t.inverse ? 'buys' : 'sells'} ${commodityOf(pr)}` : cropOf(pr) === 'pasture' ? ' · pasture' : ''}{labourOf(pr) ? ` · ${labourOf(pr)}` : ''}{pr.guarded ? ' · guarded' : ''}{pr.replantedUntil !== undefined && absMonth(s) < pr.replantedUntil ? ` · new crop coming in (${pr.replantedUntil - absMonth(s)} mo)` : ''}</div>
+                </div>
+                <div class="prop-cond" data-tip="Its condition. In disrepair it earns less, and is worth less.">
+                  <Bar value={pr.condition} color={pr.condition > 50 ? 'var(--green)' : 'var(--red-2)'} /><span class="small">{Math.round(pr.condition)}%</span>
+                </div>
+                <div class="prop-do">
+                  {pr.condition < 95 && <button class="btn small" onClick={() => { store.toast(repairProperty(s, pr.id)); store.commit(); }}>Repair {fmtMoney(repairCost(pr.type, pr.condition))}</button>}
+                  {t.income > 0 && (pr.level ?? 0) < MAX_LEVEL && <button class="btn small" disabled={!!no} data-tip={no ?? 'Each improvement adds a third of the base income.'} onClick={() => { store.toast(improveProperty(s, pr.id)); store.commit(); }}>Improve {fmtMoney(improveCost(pr))}</button>}
+                  <button class="btn small" onClick={() => askSale(s, pr, name)}>Sell</button>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
       <div class="card">

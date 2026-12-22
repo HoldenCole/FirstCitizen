@@ -4,6 +4,7 @@ import { CHEATS, CHEAT_OFFICES, cheatsUsed, grantOffice, grantOfficeBlocked, run
 import { OFFICES } from '../data/offices';
 import { Modal } from './common';
 import { store } from './store';
+import { vignetteFor } from './vignettes';
 
 const GROUPS: Cheat['group'][] = ['Purse and name', 'Body and mind', 'Career', 'The Republic', 'Time'];
 
@@ -14,7 +15,7 @@ export function CheatMenu({ s, onClose }: { s: GameState; onClose: () => void })
   if (!armed) {
     return (
       <Modal onClose={onClose}>
-        <div class="glyph">🎲</div>
+        <div class="vignette" aria-hidden="true" dangerouslySetInnerHTML={{ __html: vignetteFor('🎲', s.year) ?? '' }} />
         <h2>Cheats</h2>
         <div class="text">Cheats let you try the late game, test an idea, or rescue a house fortune has abandoned. A save that uses them is marked as cheated for good, in the menu and on its final legacy.</div>
         <div class="opts">

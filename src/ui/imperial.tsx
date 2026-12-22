@@ -67,11 +67,12 @@ export function FamePanel({ s }: { s: GameState }) {
   const kingC = s.sflags.kingClient;
   const rival = aemulus(s);
   if (f < 150 && !partners.length && !omens && !boni && !colonies && !angry && !kingC && !rival) return null;
+  const free = s.era === 'republic' || s.era === 'crisis'; // only a free Senate combines against a great man
   return (
     <div class="card fame-panel">
       <h3>Your fame <span class="latin small">gloria</span></h3>
-      <Meter label="Fame" value={Math.min(f, 500)} max={500} shown={`${f}`} tip="Dignitas, plus 80 for each triumph. At 350, or after two triumphs, the Republic grows afraid of you: the boni combine, the Senate moves to recall you, and the great men may offer a pact." />
-      <div class="small">{isGreat(s) ? <b>Too great for the Republic to sit easy with.</b> : `${Math.max(0, 350 - f)} more and Rome will fear you.`}</div>
+      <Meter label="Fame" value={Math.min(f, 500)} max={500} shown={`${f}`} tip={!free ? 'Dignitas, plus 80 for each triumph.' : "Dignitas, plus 80 for each triumph. At 350, or after two triumphs, the Republic grows afraid of you: the boni combine, the Senate moves to recall you, and the great men may offer a pact."} />
+      <div class="small">{s.princepsId === s.playerId ? 'No man in Rome stands above you.' : !free ? 'Under an emperor a great name is his to use, and his to fear.' : isGreat(s) ? <b>Too great for the Republic to sit easy with.</b> : `${Math.max(0, 350 - f)} more and Rome will fear you.`}</div>
       {boni ? <div class="small bad">The boni combine against you until {yearLabel(s.flags.boniUntil!)} (−5 at elections).</div> : null}
       {partners.length ? <div style="margin-top:6px"><div class="small">Your pact with {partners.map(shortName).join(' and ')} (+8 at elections).</div>
         <Meter label="Strain" value={Math.round(s.flags.pactStrain ?? 0)} invert tip="Rises half a point a month and with every refusal. At 100 the pact breaks." /></div> : null}

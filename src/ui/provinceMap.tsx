@@ -8,16 +8,17 @@ import { ROADS } from '../data/mapRegions';
 import { ESTATES_TOWNS, ESTATES_VIEW, ESTATE_PLACES, PROVINCE_DETAIL, ROME_HILLS, type Place } from '../data/provinceDetail';
 import { PROPERTY_TYPES, PROVINCES, enemiesFor, isRomanIn } from '../data/world';
 import { governorOf, provState, prosperityWord } from '../engine/provstate';
-import { MAX_LEVEL, improveBlocked, improveCost, improveProperty, propertyUpkeep } from '../engine/commerce';
-import { expectedIncome } from '../engine/turn';
-import { ACTIONS, actionShown, repairCost, repairProperty, sellProperty, type ActionDef } from '../engine/actions';
+import { MAX_LEVEL, improveBlocked, improveCost, improveProperty } from '../engine/commerce';
+import { propertyNet, propertyTotals } from '../engine/turn';
+import { ACTIONS, actionShown, repairCost, repairProperty, type ActionDef } from '../engine/actions';
 import { TACTICS, battleOdds, frontierWarOdds, underEmperors } from '../engine/military';
 import type { Tactic } from '../engine/military';
 import type { Legion } from '../engine/types';
 import { provinceKind } from '../engine/imperial';
-import { fmtMoney, estateValue, strippedOf, shortName, signed, yearLabel } from '../engine/util';
+import { fmtMoney, estateValue, shortName, signed, yearLabel } from '../engine/util';
 import { Meter, Modal, Picker, oddsClass, pct } from './common';
-import { runAction, uiBlocked } from './panels';
+import { askSale, estateList, runAction, uiBlocked } from './panels';
+import { Sign, propertySign } from './signs';
 import { ProvincePanel, warStory } from './province';
 import { store, type MapView } from './store';
 import { POWER_DEFS, atSeat, bordersIn, seatIn, type PowerDef, type Stance } from '../data/powers';
@@ -195,7 +196,6 @@ function spot(at: LL, k: number, taken: Rect[]): [number, number] {
 }
 const shortFoe = (n: string): string => n.replace(/^the /, '').replace(/ of .*/, '').toUpperCase();
 const numeral = (n: string): string => n.replace(/^Legio /, '');
-const ICONS: Record<string, string> = { domus: '🏠', insula: '🏢', bakery: '🍞', workshop: '🏺', horrea: '📦', baths: '♨', farm: '🌾', olive: '🫒', vineyard: '🍇', villa: '🏛', ship: '⛵', brickworks: '🧱', ludus: '⚔', latifundium: '🌾', mine: '⛏' };
 
 const unproject = (x: number, y: number): LL => [x / (0.788010753606722 * 23.500337316158866) - 11, 50 - y / 23.500337316158866];
 const halo = (k: number) => ({ 'paint-order': 'stroke', stroke: 'rgba(246,238,219,.9)', 'stroke-width': 3.5 * k, 'stroke-linejoin': 'round' }) as const;
@@ -472,7 +472,7 @@ function Orders({ s, ids }: { s: GameState; ids: string[] }) {
 function SelCard({ s, body, orders, onClose }: { s: GameState; body: TipBody; orders?: string[]; onClose: () => void }) {
   return (
     <div class={`card pm-sel${body.tone ? ` ${body.tone}` : ''}`}>
-      <button class="btn small ghost pm-sel-x" onClick={onClose} aria-label="Clear the selection">✕</button>
+      <button class="pm-sel-x" onClick={onClose} aria-label="Clear the selection"><Sign name="cross" size={14} /></button>
       <TipContent tip={{ ...body, foot: undefined }} />
       {orders && <Orders s={s} ids={orders} />}
     </div>
@@ -562,7 +562,7 @@ function CourtCard({ s, id, onClose }: { s: GameState; id: string; onClose: () =
   const people = exteriOf(s, id).filter((x) => x.at !== 'house');
   return (
     <div class={`card pm-sel${atWarWithRome(s, id) ? ' war' : ''}`}>
-      <button class="btn small ghost pm-sel-x" onClick={onClose} aria-label="Clear the selection">✕</button>
+      <button class="pm-sel-x" onClick={onClose} aria-label="Clear the selection"><Sign name="cross" size={14} /></button>
       <TipContent tip={knownToRome(s, id) ? { title: d.name, kind: `beyond the border · ${d.people}`, lines: courtLines(s, id) } : { title: cap1(d.people), kind: 'beyond the border · known in Rome only by hearsay', lines: courtLines(s, id) }} />
       {people.length > 0 ? people.map((x) => {
         const acts = amicusChoices(s, x).filter((c) => actionShown(s, c.a));
@@ -681,7 +681,7 @@ function ProvinceMap({ s, id }: { s: GameState; id: string }) {
     if (war && foeAt) lines.push(['From the enemy host', `${Math.round(romanMiles(foeAt, p.at) / 5) * 5} miles`, 'bad']);
     return { title: p.name, kind: KIND_WORD[p.kind], lines, foot: sameSel(sel, { kind: 'place', i }) ? undefined : cmd || staff ? 'Click for what you can order here.' : 'Click to keep it in the side panel.' };
   };
-  const legRows = (ls: Legion[]): TipBody['lines'] => ls.map((l) => [`${l.name}${l.eagle ? ' 🦅' : ''}`, `strength ${Math.round(l.strength)} · veterans ${Math.round(l.veterans)}`]);
+  const legRows = (ls: Legion[]): TipBody['lines'] => ls.map((l) => [`${l.name}${l.eagle ? ', with its eagle' : ''}`, `strength ${Math.round(l.strength)} · veterans ${Math.round(l.veterans)}`]);
   const armyLines = (ls: Legion[], n: number): TipBody['lines'] => [...(ls.length ? legRows(ls) : [['Legions', String(n)] as [string, string]]), ['Loyalty to you', String(Math.round(cmd?.loyalty ?? 0))]];
   const odds: TipBody['lines'] = myWar ? (Object.keys(TACTICS) as Tactic[]).map((tc) => [`Battle odds: ${TACTICS[tc].name}`, `${Math.round(battleOdds(s, tc) * 100)}%`, battleOdds(s, tc) >= 0.5 ? 'good' : 'bad']) : [];
   const campLines: TipBody['lines'] = camp ? [['Advance into their country', `${Math.round(camp.advance)}/100`], ['Supply', `${Math.round(camp.supply)}/100`, camp.supply < 25 ? 'bad' : undefined]] : [];
@@ -846,17 +846,17 @@ function ProvinceMap({ s, id }: { s: GameState; id: string }) {
 // ———————————————————— your estates ————————————————————
 type Prop = GameState['player']['properties'][number];
 /** Repair, improve and sell, as on the Estates tab. */
-function PropertyRow({ s, pr, net }: { s: GameState; pr: Prop; net: number }) {
+function PropertyRow({ s, pr, net, name }: { s: GameState; pr: Prop; net: number; name: string }) {
   const t = PROPERTY_TYPES[pr.type];
   const impWhy = improveBlocked(s, pr);
   return (
     <div class="pm-prop">
-      <div class="pm-tip-row"><span>{pr.name}{pr.level ? ` (improved ×${pr.level})` : ''}</span><b class={net >= 0 ? 'good' : 'bad'}>{net >= 0 ? '+' : '−'}{fmtMoney(Math.abs(Math.round(net)))} a month</b></div>
+      <div class="pm-tip-row"><span>{name}{pr.level ? ` (improved ×${pr.level})` : ''}</span><b class={net >= 0 ? 'good' : 'bad'}>{net >= 0 ? '+' : '−'}{fmtMoney(Math.abs(Math.round(net)))} a month</b></div>
       <div class="small muted">{Math.round(pr.condition)}% kept</div>
       <div class="pm-prop-btns">
         {pr.condition < 95 && <button class="btn small" disabled={s.player.money < repairCost(pr.type, pr.condition)} onClick={() => { store.toast(repairProperty(s, pr.id)); store.commit(); }}>Repair {fmtMoney(repairCost(pr.type, pr.condition))}</button>}
         {t.income > 0 && (pr.level ?? 0) < MAX_LEVEL && <button class="btn small" disabled={!!impWhy} data-tip={impWhy ?? 'Each improvement adds a third of the base income.'} onClick={() => { store.toast(improveProperty(s, pr.id)); store.commit(); }}>Improve {fmtMoney(improveCost(pr))}</button>}
-        <button class="btn small" onClick={() => { if (confirm(`Sell for ${estateValue(pr).toLocaleString()} denarii${strippedOf(pr) ? ' (it is priced without its slaves)' : ''}?`)) { store.toast(sellProperty(s, pr.id)); store.commit(); } }}>Sell {fmtMoney(estateValue(pr))}</button>
+        <button class="btn small" onClick={() => askSale(s, pr, name)}>Sell {fmtMoney(estateValue(pr))}</button>
       </div>
     </div>
   );
@@ -871,7 +871,8 @@ function EstatesMap({ s }: { s: GameState }) {
   const year = s.year;
   // group the properties by kind, with what each kind earns after upkeep
   const groups = new Map<string, { n: number; net: number }>();
-  const netOf = (pr: Prop): number => expectedIncome(s, pr) - propertyUpkeep(pr);
+  const netOf = (pr: Prop): number => propertyNet(s, pr);
+  const called = new Map(estateList(s).map((x) => [x.pr.id, x.name]));
   for (const pr of s.player.properties) {
     const g = groups.get(pr.type) ?? { n: 0, net: 0 };
     groups.set(pr.type, { n: g.n + 1, net: g.net + netOf(pr) });
@@ -880,7 +881,7 @@ function EstatesMap({ s }: { s: GameState }) {
   const inCity = list.filter(([t]) => ESTATE_PLACES[t].city);
   const far = list.filter(([t]) => ESTATE_PLACES[t].far);
   const country = list.filter(([t]) => !ESTATE_PLACES[t].city && !ESTATE_PLACES[t].far);
-  const total = list.reduce((a, [, g]) => a + g.net, 0);
+  const total = propertyTotals(s).net; // the same sum as the Estates tab
   const money = (n: number) => `${n >= 0 ? '+' : '−'}${fmtMoney(Math.abs(Math.round(n)))} a month`;
   const name = (t: string, n: number) => `${PROPERTY_TYPES[t].name}${n > 1 ? ` ×${n}` : ''}`;
   const [rx, ry] = project(12.5, 41.9);
@@ -892,7 +893,7 @@ function EstatesMap({ s }: { s: GameState }) {
     const e = ESTATE_PLACES[t];
     return {
       title: name(t, mine.length), kind: e.where, tone: 'mine',
-      lines: [pt.desc, ...mine.map((pr) => [`${pr.name}${pr.level ? ` (improved ×${pr.level})` : ''}`, `${Math.round(pr.condition)}% kept · ${money(netOf(pr))}`, netOf(pr) >= 0 ? 'good' : 'bad'] as [string, string, string]),
+      lines: [pt.desc, ...mine.map((pr) => [`${called.get(pr.id)}${pr.level ? ` (improved ×${pr.level})` : ''}`, `${Math.round(pr.condition)}% kept · ${money(netOf(pr))}`, netOf(pr) >= 0 ? 'good' : 'bad'] as [string, string, string]),
         ...(e.city || e.far ? [] : [distanceLine(ROMA, { name: e.where, at: e.at, kind: 'town' })])],
       foot: sel === t ? undefined : 'Click to repair, improve or sell.',
     };
@@ -901,7 +902,7 @@ function EstatesMap({ s }: { s: GameState }) {
   const choose = (t: string) => (e: MouseEvent) => { e.stopPropagation(); setSel(sel === t ? undefined : t); };
   // the plan of Rome and the far estates sit on the frame, in screen units; Rome's place on screen for the leader line
   const sx = ((rx - view[0]) / view[2]) * 1000, sy = ((ry - view[1]) / view[3]) * 720;
-  const farW = Math.max(220, ...far.map(([t, g]) => (name(t, g.n).length + ESTATE_PLACES[t].where.length + money(g.net).length) * 6.9 + 40));
+  const farW = Math.max(220, ...far.map(([t, g]) => (name(t, g.n).length + ESTATE_PLACES[t].where.length + money(g.net).length) * 6.9 + 60));
   const selProps = sel ? s.player.properties.filter((pr) => pr.type === sel) : [];
   return (
     <div class="pm-row">
@@ -925,7 +926,7 @@ function EstatesMap({ s }: { s: GameState }) {
               <g key={t} class="pm-estate" {...hv(estTip(t))} onClick={choose(t)}>
                 {sel === t && <SelRing x={x} y={y} k={k} r={17} />}
                 <circle cx={x} cy={y} r={13 * k} fill="#d9b45a" stroke="#2b1d14" stroke-width={1.5 * k} />
-                <text x={x} y={y + 5 * k} text-anchor="middle" font-size={14 * k}>{ICONS[t]}</text>
+                <g style={{ color: '#2b1d14' }} pointer-events="none"><Sign name={propertySign(t)} at={[x, y]} size={17 * k} /></g>
                 <text x={left ? x - 18 * k : x + 18 * k} y={y - k} text-anchor={left ? 'end' : 'start'} font-size={13.5 * k} font-weight="700" fill="#2b1d14" {...halo(k)}>{name(t, g.n)}, {e.where}</text>
                 <text x={left ? x - 18 * k : x + 18 * k} y={y + 14 * k} text-anchor={left ? 'end' : 'start'} font-size={12.5 * k} fill={g.net >= 0 ? '#3f6b2a' : '#8c1c13'} {...halo(k)}>{money(g.net)}</text>
               </g>
@@ -942,7 +943,7 @@ function EstatesMap({ s }: { s: GameState }) {
             {ROME_HILLS.map(([n, x, y, rx2, ry2]) => <g key={n}><ellipse cx={x} cy={y} rx={rx2} ry={ry2} fill="#e3d3ae" stroke="#9a8461" stroke-width=".8" /><text x={x} y={y + 4} text-anchor="middle" font-size="10.5" font-style="italic" fill="#6d5638">{n}</text></g>)}
             <rect x="118" y="104" width="34" height="13" fill="#d8c79f" stroke="#9a8461" stroke-width=".6" /><text x="135" y="114" text-anchor="middle" font-size="9.5" fill="#2b1d14">Forum</text>
             <text x="152" y="88" text-anchor="end" font-size="10.5" font-style="italic" fill="#6d5638">Subura</text>
-            {inCity.map(([t]) => { const [x, y] = ESTATE_PLACES[t].city!; return <g key={t} class="pm-estate" {...hv(estTip(t))} onClick={choose(t)}>{sel === t && <SelRing x={x} y={y} k={1} r={12} />}<circle cx={x} cy={y} r="9" fill="#d9b45a" stroke="#2b1d14" stroke-width="1.3" /><text x={x} y={y + 4} text-anchor="middle" font-size="10">{ICONS[t]}</text></g>; })}
+            {inCity.map(([t]) => { const [x, y] = ESTATE_PLACES[t].city!; return <g key={t} class="pm-estate" {...hv(estTip(t))} onClick={choose(t)}>{sel === t && <SelRing x={x} y={y} k={1} r={12} />}<circle cx={x} cy={y} r="9" fill="#d9b45a" stroke="#2b1d14" stroke-width="1.3" /><g style={{ color: '#2b1d14' }} pointer-events="none"><Sign name={propertySign(t)} at={[x, y]} size={12} /></g></g>; })}
             <line x1="8" y1="204" x2="252" y2="204" stroke="#b99f74" />
             <text x="10" y="221" font-size="11" fill="#2b1d14">{inCity.length ? `In the city: ${money(inCity.reduce((x, [, g]) => x + g.net, 0))}` : 'You own nothing in the city.'}</text>
             <text x="248" y="22" text-anchor="end" class="pm-lbl" font-size="13" font-weight="700" fill="#2b1d14">ROMA</text>
@@ -951,7 +952,7 @@ function EstatesMap({ s }: { s: GameState }) {
             <g transform={`translate(${1000 - farW - 24},24)`} class="pm-live">
               <rect width={farW} height={30 + far.length * 18} fill="#f7efdc" stroke="#6b4a2a" stroke-width="1.2" />
               <text x="10" y="20" class="pm-lbl" font-size="12" font-weight="700" fill="#2b1d14">BEYOND THIS MAP</text>
-              {far.map(([t, g], i) => <text key={t} class="pm-estate" {...hv(estTip(t))} onClick={choose(t)} x="10" y={40 + i * 18} font-size="12.5" fill="#2b1d14" font-weight={sel === t ? 700 : 400}>{ICONS[t]} {name(t, g.n)}, {ESTATE_PLACES[t].where} <tspan fill={g.net >= 0 ? '#3f6b2a' : '#8c1c13'}>{money(g.net)}</tspan></text>)}
+              {far.map(([t, g], i) => <g key={t} style={{ color: '#2b1d14' }}><Sign name={propertySign(t)} at={[18, 36 + i * 18]} size={14} /><text class="pm-estate" {...hv(estTip(t))} onClick={choose(t)} x="30" y={40 + i * 18} font-size="12.5" fill="#2b1d14" font-weight={sel === t ? 700 : 400}>{name(t, g.n)}, {ESTATE_PLACES[t].where} <tspan fill={g.net >= 0 ? '#3f6b2a' : '#8c1c13'}>{money(g.net)}</tspan></text></g>)}
             </g>
           )}
         </FrameOverlay>
@@ -962,9 +963,9 @@ function EstatesMap({ s }: { s: GameState }) {
       <div class="pm-side">
         {sel && selProps.length > 0 && (
           <div class="card pm-sel mine">
-            <button class="btn small ghost pm-sel-x" onClick={() => setSel(undefined)} aria-label="Clear the selection">✕</button>
+            <button class="pm-sel-x" onClick={() => setSel(undefined)} aria-label="Clear the selection"><Sign name="cross" size={14} /></button>
             <TipContent tip={{ title: name(sel, selProps.length), kind: ESTATE_PLACES[sel].where, lines: [PROPERTY_TYPES[sel].desc] }} />
-            {selProps.map((pr) => <PropertyRow key={pr.id} s={s} pr={pr} net={netOf(pr)} />)}
+            {selProps.map((pr) => <PropertyRow key={pr.id} s={s} pr={pr} net={netOf(pr)} name={called.get(pr.id) ?? PROPERTY_TYPES[pr.type].name} />)}
             <div class="small muted">You have {fmtMoney(s.player.money)} denarii.</div>
           </div>
         )}
@@ -972,7 +973,7 @@ function EstatesMap({ s }: { s: GameState }) {
           <h3>Your property</h3>
           {!list.length && <p class="small muted">You own no property yet. Buy land on the Estates tab.</p>}
           <table class="small"><tbody>
-            {list.map(([t, g]) => <tr key={t} class={`pm-proprow${sel === t ? ' on' : ''}`} onClick={() => setSel(sel === t ? undefined : t)}><td>{ICONS[t]} {name(t, g.n)}, {ESTATE_PLACES[t].where}</td><td style={{ textAlign: 'right' }} class={g.net >= 0 ? 'good' : 'bad'}>{g.net >= 0 ? '+' : '−'}{fmtMoney(Math.abs(Math.round(g.net)))}</td></tr>)}
+            {list.map(([t, g]) => <tr key={t} class={`pm-proprow${sel === t ? ' on' : ''}`} onClick={() => setSel(sel === t ? undefined : t)}><td><Sign name={propertySign(t)} /> {name(t, g.n)}, {ESTATE_PLACES[t].where}</td><td style={{ textAlign: 'right' }} class={g.net >= 0 ? 'good' : 'bad'}>{g.net >= 0 ? '+' : '−'}{fmtMoney(Math.abs(Math.round(g.net)))}</td></tr>)}
             {list.length > 0 && <tr><td><b>Each month, after upkeep</b></td><td style={{ textAlign: 'right' }}><b>{total >= 0 ? '+' : '−'}{fmtMoney(Math.abs(Math.round(total)))}</b></td></tr>}
           </tbody></table>
           <p class="small muted">The upkeep of your household and rank is not counted here.</p>
@@ -989,9 +990,9 @@ export function MapWindow({ s, v }: { s: GameState; v: MapView }) {
   return (
     <Modal onClose={close} size="map">
       <div class="pm-head">
-        <button class="btn small" onClick={close}>⟲ Back to the world</button>
-        {v.kind === 'province' && s.player.properties.length > 0 && <button class="btn small" onClick={() => store.showMap({ kind: 'estates' })}>⌂ Your estates</button>}
-        {v.kind === 'estates' && whereProv(s) && <button class="btn small" onClick={() => store.showMap({ kind: 'province', id: whereProv(s)! })}>⚑ {PROVINCES[whereProv(s)!]?.name}</button>}
+        <button class="btn small" onClick={close}>Back to the world</button>
+        {v.kind === 'province' && s.player.properties.length > 0 && <button class="btn small" onClick={() => store.showMap({ kind: 'estates' })}>Your estates</button>}
+        {v.kind === 'estates' && whereProv(s) && <button class="btn small" onClick={() => store.showMap({ kind: 'province', id: whereProv(s)! })}>{PROVINCES[whereProv(s)!]?.name}</button>}
       </div>
       {v.kind === 'province' ? <ProvinceMap key={v.id} s={s} id={v.id} /> : <EstatesMap s={s} />}
     </Modal>

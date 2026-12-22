@@ -1362,12 +1362,104 @@ function bust(): string {
     + glint('M 137.4 76 C 138 69.6 142.4 64.4 149 61.8', 1, 0.7);
 }
 
+/** 🐺 the she-wolf of the Lupercal, standing, her head turned to the wind */
+function wolf(): string {
+  const far = 'M 131 58 L 126 72 L 131 88 L 138 90.4 H 125 L 118 73 L 121 56 Z M 178 58 L 176 74 L 178 88 L 184 90.4 H 171 L 169 72 L 168 58 Z';
+  const body = 'M 116 45 C 124 37.6 142 40.6 158 40 C 168 39.4 175 33 181.6 25 L 184 16.6 L 189.4 23 C 196 25.4 203.6 30.4 210.8 33.4 C 213.4 35 212.6 38.8 209.4 39.6 C 203.6 41 199 42.4 195.6 45.6 C 194.4 52.6 191.6 58 189.6 63 L 189 87.4 L 195.4 90.4 H 181.6 L 180.4 66 C 172 65.6 156 63.6 142 60.4 C 139 64.6 137.6 68.6 138.6 73 L 143.4 87.4 L 149.6 90.4 H 136 L 128.6 73.6 C 124 66 116.6 56 116 45 Z';
+  const tail = 'M 118.6 43 C 109 44 104 52 103.4 62 C 103 69 100.4 73.4 96.6 76.4 C 104.6 77.4 110.6 72 111.6 63 C 112.4 56 114.4 52.4 119 51 Z';
+  return sprigs(90, 28, 62, { count: 5, leaf: 10 })
+    + relief([{ d: far, f: F.dark, w: 1.1 }, { d: tail, f: F.dark }])
+    + relief([{ d: body }, { d: 'M 185.4 24.4 L 185.6 17.4 L 190.4 24 Z', f: F.dark, w: 0.9, flat: true }])
+    + cut('M 178 34 C 180 42 178 50 174 56 M 172.6 39 C 174 45 172.6 50 170 54 M 184.6 40.6 C 186.4 47 185 54 181.6 59 M 124 46 C 130 50 133 56 132.6 62 M 211.6 37.4 C 207.6 37.6 204.4 37.4 201.6 36.4 M 146 60.4 L 146.6 64 M 153 62 L 153.6 65.6 M 160 63.4 L 160.6 67', 0.85, 0.7)
+    + dot(`${ell(194.8, 30.4, 1.7, 1.2)} ${ell(210.6, 34.6, 1.7, 1.3)}`)
+    + glint('M 121 43.4 C 130 40.6 146 42.4 158 41.8 C 166 41.2 172 37.6 177 32.6', 1, 0.8);
+}
+
+/** 🏔 the mountains and the road that climbs them */
+function peaks(): string {
+  return relief([{ d: 'M 26 88 L 66 46 L 80 58 L 100 34 L 128 66 L 140 88 Z M 182 88 L 204 52 L 222 38 L 240 58 L 252 48 L 294 88 Z', f: F.dark, w: 1.1 }])
+    + relief([{ d: 'M 92 90 L 138 40 L 148 46 L 166 21 L 186 48 L 196 42 L 236 90 Z' }])
+    + relief([{ d: 'M 166 21 L 178 37.4 L 171.4 35.4 L 166.4 41 L 160.4 34.6 L 154.6 37.6 Z M 138 40 L 143.4 43.2 L 139.6 49.4 L 135.6 46.6 L 130.6 48.2 Z', f: F.pale, w: 0.9 }], { sh: 0.2 })
+    + cut('M 178 40 L 186 58 L 184 70 L 192 84 M 166 44 L 170 58 L 165 68 M 148 50 L 146 62 L 152 72 M 130 54 L 124 68 L 128 80 M 198 48 L 204 62 L 214 76 M 212 46 L 216 58 M 68 50 L 72 62 M 252 54 L 258 66', 0.85, 0.6)
+    + relief([{ d: 'M 140 90 C 162 86 172 80 158 75 C 146 71 152 66 162 64.6', rod: 3, f: SOLID.gold, w: 0.7 }], { sh: 0.25 })
+    + relief([{ d: rect(27, 87.6, 266, 4), w: 1 }]);
+}
+
+/** 🪓 the fasces: rods bound with red straps about the axe */
+function fasces(): string {
+  const rods = Array.from({ length: 9 }, (_, i) => rrect(98, 43.6 + i * 2.6, 128, 3, 1.2)).join(' ');
+  const strap = (x: number): string => `M ${x} 42 V 70.6`;
+  return rosettes(12, 48)
+    + relief([{ d: 'M 192 45 C 190 36 184 30 176 25.4 C 189 19.4 207 19.4 220 25.4 C 212 30 206 36 204 45 Z', f: F.pale }])
+    + cut('M 181 26 C 190 23 206 23 215 26', 0.8, 0.6)
+    + relief([{ d: rods, f: F.wood, w: 0.9 }])
+    + relief([{ d: [106, 130, 154, 178, 216].map(strap).join(' '), rod: 3.6, f: SOLID.blood, w: 0.8 }], { sh: 0.3 })
+    + cut('M 108 43 L 128 70 M 132 43 L 152 70 M 156 43 L 176 70 M 180 43 L 214 70', 1.6, 0.85, '#8c1c13')
+    + relief([{ d: place(leaf(17, 5), -150, 98, 55) + ' ' + place(leaf(17, 5), 180, 97, 57) + ' ' + place(leaf(17, 5), 150, 98, 59), f: F.gold, w: 0.9 }])
+    + glint('M 110 45 H 190', 1, 0.7);
+}
+
+/** 🪑 the curule chair, its curved legs crossed, with a cushion on the seat */
+function sella(): string {
+  const leg = 'M 122 50 C 124 66 146 70 160 74 C 176 78 190 82 194 91 H 184 C 178 84 166 82 156 79 C 138 74 116 68 114 50 Z';
+  return sprigs(100, 30, 60)
+    + relief([{ d: tp(leg, mirror()), f: F.dark }])
+    + relief([{ d: leg }])
+    + relief([{ d: circ(160, 76.6, 4.2), f: F.gold, w: 1 }, { d: rrect(108, 43.6, 104, 7, 2) }])
+    + relief([{ d: 'M 114 43 C 110 38 112 33.4 118 33 C 140 30.6 180 30.6 202 33 C 208 33.4 210 38 206 43 Z', f: F.blood }, { d: `${circ(112.4, 42.6, 2.4)} ${circ(207.6, 42.6, 2.4)}`, f: F.gold, w: 0.8 }])
+    + relief([{ d: `${rrect(180, 89.4, 20, 3.6, 1)} ${rrect(120, 89.4, 20, 3.6, 1)}`, w: 1 }])
+    + cut('M 124 38 C 146 35.6 174 35.6 196 38', 0.8, 0.6)
+    + glint('M 112 45.6 H 206', 1, 0.8);
+}
+
+/** 🥁 the drum and cymbals of the Great Mother, with her pine */
+function tympanum(): string {
+  return sprigs(104, 30, 62)
+    + relief([{ d: circ(150, 54, 31), f: F.blood }, { d: circ(150, 54, 25.6), f: F.pale, w: 1.1 }])
+    + cut(`${circ(150, 54, 17)} ${circ(150, 54, 8)}`, 0.9, 0.55)
+    + relief([{ d: Array.from({ length: 10 }, (_, i) => { const a = (i * Math.PI) / 5; return circ(150 + 28.3 * Math.cos(a), 54 + 28.3 * Math.sin(a), 1.7); }).join(' '), f: F.gold, w: 0.7 }], { sh: 0.2 })
+    + relief([{ d: circ(193.6, 69, 17), f: F.gold }])
+    + relief([{ d: circ(193.6, 69, 5.4), f: F.gold, w: 1 }, { d: 'M 193.6 69 C 200 62 208 58 214 50', rod: 1.8, f: SOLID.blood, w: 0.6 }])
+    + glint('M 129 44 C 133 36.6 139 32.6 146 31', 1.1, 0.8);
+}
+
+/** 🐔 a hen of the sacred chickens, at her grain */
+function hen(): string {
+  const body = 'M 122 46 C 112 40 108 31 111 23 C 118 26 124 30 128 36 C 138 42 152 42 163 35 C 168 30 169 25 175 22.6 C 183 20.6 189 25.6 188.4 32 L 197 35.4 L 188.4 38.4 C 188 52 183 66 168 72 C 154 77 138 74 130 65 C 125 59 123 52 122 46 Z';
+  return rosettes(12, 48)
+    + relief([{ d: 'M 148 72 L 146 86 M 146 86 L 139 89 M 146 86 L 153 89 M 160 72 L 161 86 M 161 86 L 154 89 M 161 86 L 168 89', rod: 1.8, f: SOLID.gold, w: 0.7 }])
+    + relief([{ d: 'M 174 23.4 C 172 17 176 14.6 178.4 18.4 C 180 13.6 185 14.6 184.4 19.4 C 188 17.6 190 21.6 186.6 25.4 Z M 187.4 38 C 192 41 191 47 187 46.4 C 184.4 45.6 185 41 187.4 38 Z', f: F.blood, w: 1 }])
+    + relief([{ d: body }, { d: 'M 134 50 C 144 46 158 48 166 55 C 160 64 146 66 136 60 C 132 57 132 53 134 50 Z', f: F.dark, w: 1.1 }])
+    + cut('M 140 53 C 148 52 154 54 160 57 M 139 57 C 146 56.6 151 58 156 60 M 114 27 C 118 32 122 37 126 40 M 112 32 C 116 37 120 41 124 44 M 176 44 C 175 50 172 56 168 60', 0.8, 0.65)
+    + dot(circ(181.4, 29.6, 1.6))
+    + dot([[196, 88], [202, 86.6], [207, 89], [190, 90], [213, 87.4]].map(([x, y]) => ell(x, y, 1.9, 1.2)).join(' '), '#8a6417')
+    + cut('M 100 90.6 H 222', 1.1, 0.6);
+}
+
+/** 🌸 a garland of leaves and roses, hung for a feast or a tomb */
+function garland(): string {
+  const [p0, p1, p2]: Pt[] = [[62, 28], [160, 98], [258, 28]];
+  const leaves: string[] = [];
+  for (let i = 0; i <= 26; i++) {
+    const t = i / 26;
+    const q = onQuad(p0, p1, p2, t);
+    const dir = t < 0.5 ? q.deg : q.deg + 180;
+    for (const side of [-1, 1]) leaves.push(place(leaf(9 + 7 * Math.sin(Math.PI * t)), dir + side * 42, q.x, q.y));
+  }
+  const roses = [0.16, 0.32, 0.5, 0.68, 0.84].map((t, i) => ({ ...onQuad(p0, p1, p2, t), r: [7.6, 9.4, 11.4, 9.4, 7.6][i] }));
+  const ends = [62, 258].map((x) => `M ${x} 28 C ${x - 4} 38 ${x + 4} 46 ${x - 2} 58`).join(' ');
+  return relief([{ d: ends, rod: 2.6, f: SOLID.blood, w: 0.7 }, { d: leaves.join(' '), w: 0.9 }, { d: `${circ(62, 28, 3)} ${circ(258, 28, 3)}`, f: F.gold, w: 0.9 }])
+    + relief(roses.map(({ x, y, r }) => ({ d: Array.from({ length: 5 }, (_, i) => place(leaf(r, r * 0.6), i * 72 - 90, x, y)).join(' '), f: F.blood, w: 0.9 })), { sh: 0.3 })
+    + relief(roses.map(({ x, y, r }) => ({ d: circ(x, y, r * 0.28), f: F.gold, w: 0.8 })), { sh: 0.2 });
+}
+
 // ——— the catalogue ———
 
 const MOTIFS: Record<string, () => string> = {
   scroll, temple, scales, altar, eagle, labarum, dagger, hands, swords, scutum, purse, amphora, lamp, cista,
   wreath: laurelWreath, diadem, rostra, masks, krater, wheat, urn, serpent, dice, chains, door, eye, letter, coins, dove, ring, victory, moon,
   bulla, tablets, walls, ship, chirho, fulmen, basket, arena, horse, bust,
+  wolf, peaks, fasces, sella, tympanum, hen, garland,
 };
 
 const GLYPHS = new Map<string, string>(Object.entries({
@@ -1404,6 +1496,23 @@ const GLYPHS = new Map<string, string>(Object.entries({
   '🙏': 'hands', '🧑‍🤝‍🧑': 'hands',
   '𓋹': 'temple', '🧱': 'temple', senate: 'temple',
   '🏃': 'chains', // the runaway and the slave-catchers
+  // drawings of December 2026, and the images they serve
+  '🐺': 'wolf', '🥁': 'tympanum', '🐔': 'hen', '🪑': 'sella',
+  '🏔': 'peaks', '🗺': 'peaks', '🛤': 'peaks', '🧳': 'peaks', '🌲': 'peaks', '❄': 'peaks', '🐪': 'peaks', // marches, roads and journeys
+  '🪓': 'fasces', '🪵': 'fasces', // the axe; the rods of a hard centurion and a hard schoolmaster
+  '🌸': 'garland', '💐': 'garland', '🍂': 'garland', '🌱': 'garland',
+  // images that mean what an older drawing shows
+  '🏝': 'ship', '🐊': 'ship', '👪': 'ring', '🛏': 'lamp', '💔': 'swords', '☀': 'tablets',
+  '🤫': 'eye', '🗯': 'eye', '👂': 'eye', // whispers and what is overheard
+  '⛺': 'walls', '🏗': 'walls', '🌫': 'moon', '🫘': 'moon', // camps and works; dreams, fog and the beans of the Lemuria at midnight
+  '🐘': 'basket', '💎': 'basket', '🐟': 'basket', // the gifts of embassies; the fish the lictors seize
+  '🧑‍🎓': 'scroll', '🎩': 'scroll', // a pupil; a freedman's papers
+  '🔱': 'temple', '🎆': 'altar', '✋': 'rostra', '📣': 'rostra', '📢': 'rostra', '👏': 'rostra',
+  '👥': 'hands', '🖌': 'door', '🏚': 'door', '😤': 'door',
+  '🚰': 'amphora', '♨': 'amphora', '🛁': 'amphora', // water, and the oil flask of the baths
+  '🔨': 'bust', '👴': 'bust', // statues thrown down or sold; an old man
+  '🐕': 'bulla', '👊': 'bulla', '🪜': 'chains', '🐄': 'wheat',
+  '🪖': 'scutum', '⚜': 'scutum', '🎖': 'victory', '🍺': 'krater', '🍯': 'krater', '🦂': 'dagger',
 }));
 
 /** the emoji that have a carved panel, without their variation selectors */

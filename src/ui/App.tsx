@@ -19,7 +19,7 @@ import { headOf } from '../engine/rivalState';
 import { pledgeOf } from '../engine/bonds';
 import { courtier, type CourtRole } from '../engine/courtiers';
 import { focusAction } from '../engine/focus';
-import { createNewGame, endMonth, exportSave, importSave, loadFromStorage, clearSave } from '../engine/game';
+import { createNewGame, endMonth, loadFromStorage, clearSave } from '../engine/game';
 import { EVENTS, cleanPending, resolveEvent, optionLabel } from '../engine/events';
 import { BACKGROUNDS, CHILD_START_OK, backgroundDesc, playerPraenomen } from '../engine/newgame';
 import { SCENARIOS, scenarioOf, DEFAULT_SCENARIO } from '../data/scenarios';
@@ -32,6 +32,7 @@ import { MONTHS } from '../data/world';
 import { ARCS } from '../engine/arcs';
 import { RANKS } from '../data/offices';
 import { Modal, Portrait, Marked, EventText } from './common';
+import { AskWindow, SavesWindow, overAutosave } from './windows';
 import { Lexed, LexiconPanel } from './lexicon';
 import { vignetteFor } from './vignettes';
 import { Actions, Annals, AnnalsView, Career, Chronicle, Estates, Overview, SideLog } from './panels';
@@ -80,7 +81,8 @@ export function App() {
   useEffect(() => { setMood(g ? moodFor(g) : 'peace'); }); // the music follows the house: war, mourning, a triumph
   return (
     <>
-      {g ? <GameScreen s={g} /> : <TitleScreen />}
+      {g ? <GameScreen s={g} key={st.gameNo} /> : <TitleScreen key={st.gameNo} />}
+      <AskWindow />
       <TooltipLayer />
       <div class={`toasts at-${st.prefs.notePlace}`}>{st.toasts.map((t) => (
         <div class={`toast ${t.tablet ? 'tablet' : t.title ? 'note' : ''}`} key={t.id} onClick={() => st.dismiss(t.id)} title="Click to dismiss">
@@ -96,6 +98,7 @@ export function App() {
 function TitleScreen() {
   const saved = loadFromStorage();
   const [mode, setMode] = useState<'menu' | 'new'>(saved ? 'menu' : 'new');
+  const [saves, setSaves] = useState(false);
   if (mode === 'menu' && saved) {
     return (
       <div class="title-screen">
@@ -107,28 +110,18 @@ function TitleScreen() {
             <div class="row" style={{ justifyContent: 'center' }}>
               <button class="btn primary" onClick={() => store.setGame(saved)}>Continue</button>
               <button class="btn" onClick={() => setMode('new')}>New Game</button>
-              <ImportButton />
+              <button class="btn" onClick={() => setSaves(true)}>Saved games</button>
             </div>
           </div>
         </div>
+        {saves && <SavesWindow onClose={() => setSaves(false)} />}
       </div>
     );
   }
-  return <NewGame onBack={saved ? () => setMode('menu') : undefined} />;
-}
-
-function ImportButton() {
-  return (
-    <button class="btn" onClick={() => {
-      const code = prompt('Paste a save code:');
-      if (!code) return;
-      try {
-        store.setGame(importSave(code));
-      } catch (e) {
-        alert('That save code could not be read.');
-      }
-    }}>Import Save</button>
-  );
+  return <>
+    <NewGame onBack={saved ? () => setMode('menu') : undefined} onSaves={() => setSaves(true)} />
+    {saves && <SavesWindow onClose={() => setSaves(false)} />}
+  </>;
 }
 
 /** the player before the game exists: a man of the chosen year and age, only to be looked at */
@@ -137,7 +130,10 @@ function sitter(year: number, a: number, look: Look): { s: GameState; p: Person 
   return { p, s: { year, month: 6, people: { sitter: p }, families: {}, playerId: 'sitter', playerFamilyId: 'house', magistrates: {}, player: { houseHistory: [] }, flags: {}, sflags: {} } as unknown as GameState };
 }
 
-function NewGame({ onBack }: { onBack?: () => void }) {
+/** the longest name the lists and cards have room for */
+const NAME_MAX = 18;
+
+function NewGame({ onBack, onSaves }: { onBack?: () => void; onSaves: () => void }) {
   const [praenomen, setPraenomen] = useState('Marcus');
   const [nomen, setNomen] = useState(PLAYER_NOMINA[Math.floor(Math.random() * PLAYER_NOMINA.length)]);
   const [cognomen, setCognomen] = useState('');
@@ -180,11 +176,11 @@ function NewGame({ onBack }: { onBack?: () => void }) {
         <div class="small scen-intro">{sc.intro}</div>
         <h2 style={{ marginTop: 16 }}>Your name</h2>
         <div class="row">
-          <select value={praenomen} onChange={(e) => setPraenomen((e.target as HTMLSelectElement).value)}>
+          <select aria-label="Praenomen (first name)" value={praenomen} onChange={(e) => setPraenomen((e.target as HTMLSelectElement).value)}>
             {PRAENOMINA_M.map((p) => <option key={p}>{p}</option>)}
           </select>
-          <input value={nomen} onInput={(e) => setNomen((e.target as HTMLInputElement).value)} placeholder="Nomen (family name)" style={{ width: 150 }} />
-          <input value={cognomen} onInput={(e) => setCognomen((e.target as HTMLInputElement).value)} placeholder="Cognomen (optional)" style={{ width: 190 }} list="cogs" />
+          <input maxLength={NAME_MAX} aria-label="Nomen (family name)" value={nomen} onInput={(e) => setNomen((e.target as HTMLInputElement).value)} placeholder="Nomen (family name)" style={{ width: 150 }} />
+          <input maxLength={NAME_MAX} aria-label="Cognomen (optional)" value={cognomen} onInput={(e) => setCognomen((e.target as HTMLInputElement).value)} placeholder="Cognomen (optional)" style={{ width: 190 }} list="cogs" />
           <datalist id="cogs">{COGNOMINA_NEW.map((c) => <option value={c} key={c} />)}</datalist>
         </div>
         {(() => {
@@ -265,12 +261,14 @@ function NewGame({ onBack }: { onBack?: () => void }) {
           ))}
         </div>
         <div class="row begin-bar" style={{ marginTop: 20, justifyContent: 'center' }}>
-          {onBack && <button class="btn" onClick={onBack}>Back</button>}
+          {onBack ? <button class="btn" onClick={onBack}>Back</button> : <button class="btn" onClick={onSaves}>Saved games</button>}
           <button class="btn primary" style={{ fontSize: 18, padding: '10px 28px' }} disabled={!nomen.trim()} onClick={() => {
             const nm = nomen.trim().replace(/^./, (c) => c.toUpperCase());
             const firstGame = !tutorialSeen();
+            overAutosave('Begin a new life?', 'Begin', () => {
             store.setGame(createNewGame({ praenomen, nomen: nm, cognomen: cognomen.trim() || undefined, background: bg, difficulty: diff, rules, traits, scenario: scen, faith: empire ? faith : undefined, startAge: CHILD_START_OK(bg) ? startAge : 16, look }));
             if (firstGame) startTutorial();
+            });
           }}>Begin</button>
         </div>
         <p class="small muted" style={{ textAlign: 'center', marginTop: 14 }}>An original game inspired by Roman life-sims and grand strategy. Historical families; fictional individuals.</p>
@@ -304,7 +302,7 @@ function GameScreen({ s }: { s: GameState }) {
     const rep = endMonth(s, st.vote === 'unset' ? pledgeOf(s)?.stance ?? 'abstain' : st.vote); // a promised vote is cast unless you choose otherwise
     st.vote = 'unset';
     play(s.gameOver ? 'death' : 'turn');
-    if (!s.gameOver) st.tablet(`${monthsFor(s.year)[s.month]} ${yearLabel(s.year)}. Income +${fmtMoney(rep.income)}, upkeep −${fmtMoney(rep.upkeep)} (net ${fmtMoney(p.money - before)}).${focusName ? ' Your unused actions went to your focus: see the log.' : ''}`);
+    if (!s.gameOver) st.tablet(`${monthsFor(s.year)[s.month]} ${yearLabel(s.year)}. Income +${fmtMoney(rep.income)}, upkeep −${fmtMoney(rep.upkeep)} (net ${p.money > before ? '+' : ''}${fmtMoney(p.money - before)}).${focusName ? ' Your unused actions went to your focus: see the log.' : ''}`);
     st.commit();
   };
   // Enter ends the month (twice with actions left, as the button does) when no window is open
@@ -330,10 +328,10 @@ function GameScreen({ s }: { s: GameState }) {
     <div class="app" data-era={eraDress(s)}>
       <div class="topbar">
         <span class="brand" onClick={() => setMenu(true)} title="Menu">First Citizen</span>
-        <span class="date">{monthsFor(s.year)[s.month]} {yearLabel(s.year)} <span class="auc">{indiction(s) ? `indiction ${indiction(s)}` : `AUC ${auc(s.year)}`}</span>{(() => { const l = placeLine(s); return l ? <span class="place" title={`Where you are: ${l}`}>{l}</span> : null; })()}{consulship(s) ? <span class="cos" title={`Romans named each year after its two consuls: ${consulship(s)}`}>{consulship(s)}</span> : null}{(() => { const n = upcoming(s)[0]; return n ? <span class="auc" title={upcoming(s).map((c) => `${c.text}: ${whenText(c.months)}`).join('\n')}> · next: {n.text}, {whenText(n.months)}</span> : null; })()}<NextFestival month={s.month} year={s.year} /></span>
+        <span class="date">{monthsFor(s.year)[s.month]} {yearLabel(s.year)} <span class="auc">{indiction(s) ? `indiction ${indiction(s)}` : `AUC ${auc(s.year)}`}</span>{(() => { const l = placeLine(s); return l ? <span class="place" title={`Where you are: ${l}`}>{l}</span> : null; })()}{consulship(s) ? <span class="cos" title={`Romans named each year after its two consuls: ${consulship(s)}`}>{cap(consulship(s))}</span> : null}<Ahead s={s} /></span>
         <div class="res">
           <Res lbl="Denarii" val={fmtMoney(p.money)} tip="Your cash. Income and upkeep are settled at the end of each month." bad={p.money < 0} />
-          <Res lbl="Dignitas" val={String(pc.dignitas)} tip={`Prestige: your standing among the Roman elite. Your offices and triumphs guarantee ${dignitasFloor(s)}; anything above that fades by about 1% of the excess each month${pc.dignitas > dignitasFloor(s) ? ` (about −${Math.max(0, Math.round((pc.dignitas - dignitasFloor(s)) * 0.01))} a month now)` : ''}. Hold office to raise the floor.`} />
+          <Res lbl="Dignitas" val={String(pc.dignitas)} tip={`Prestige: your standing among the Roman elite. Your offices and triumphs guarantee ${dignitasFloor(s)}; anything above that fades by about 1% of the excess each month${pc.dignitas > dignitasFloor(s) ? ` (about −${Math.max(1, Math.round((pc.dignitas - dignitasFloor(s)) * 0.01))} a month now)` : ''}. Hold office to raise the floor.`} />
           <Res lbl="Influence" val={String(p.influence)} tip={`Political capital to spend on lobbying, laws and favours. The most you can hold now is ${influenceCap(s)}: it rises with your rank (office) and your dignitas.`} />
           <Res lbl="Popularity" val={String(Math.round(p.popularity))} tip={`Favour of the common people. Left alone it drifts back towards ${popularityRest(s)} (a little each month); higher office raises that level.`} />
           <Res lbl="Health" val={String(Math.round(pc.health))} tip="If it reaches zero, you die." bad={pc.health < 30} />
@@ -347,7 +345,7 @@ function GameScreen({ s }: { s: GameState }) {
         <nav class="nav">
           {NAV.map((n) => (
             <button class={st.tab === n.id ? 'active' : ''} data-tab={n.id} onClick={() => st.setTab(n.id)} key={n.id}>
-              <span class="nav-name">{n.name}</span>
+              <span class="nav-name">{n.id === 'republic' && imperialNames(s) ? 'Empire' : n.name}</span>
               {badges[n.id] ? <span class="badge">{badges[n.id]}</span> : null}
             </button>
           ))}
@@ -379,7 +377,7 @@ function GameScreen({ s }: { s: GameState }) {
           <h2>{st.lastResult.title}</h2>
           <div class="result"><Lexed text={st.lastResult.text} year={s.year} marked /></div>
           <div style={{ textAlign: 'center' }}><button class="btn primary" onClick={() => { st.lastResult = undefined; st.emit(); }}>Continue</button></div>
-          <div class="result-foot"><button class="linkish small" onClick={() => { st.lastResult = undefined; setResultPrefs(true); st.emit(); }}>⚙ Show results as notes, or not at all</button></div>
+          <div class="result-foot"><button class="linkish small" onClick={() => { st.lastResult = undefined; setResultPrefs(true); st.emit(); }}>Show results as notes, or not at all</button></div>
         </Modal>
       )}
       {s.gameOver && <GameOver s={s} />}
@@ -442,13 +440,12 @@ function TitleVignette({ id, year }: { id: string; year: number }) {
 }
 
 /** A framed band of portraits for the people in the scene (their coins say who they are: no emoji beside them); with nobody
- * to show, the carved relief of the scene's emblem, or the plain glyph where none is drawn. */
+ * to show, the carved relief of the scene's emblem, or nothing where none is drawn. */
 function CastStrip({ s, glyph, ctx }: { s: GameState; glyph: string; ctx: Record<string, string | number> }) {
   const cast = castOf(s, ctx);
   if (!cast.length) {
-    // nobody to show: a carved relief of the scene's emblem, or the plain glyph where none is drawn
     const art = vignetteFor(glyph, s.year);
-    return art ? <div class="vignette" aria-hidden="true" dangerouslySetInnerHTML={{ __html: art }} /> : <div class="glyph">{glyph}</div>;
+    return art ? <div class="vignette" aria-hidden="true" dangerouslySetInnerHTML={{ __html: art }} /> : null;
   }
   return (
     <div class="cast-strip">
@@ -524,7 +521,7 @@ function GameOver({ s }: { s: GameState }) {
       {s.sflags.portrait ? <div class="text" style={{ textAlign: 'center', fontStyle: 'italic' }}>In the atrium his bust stands, {s.sflags.portrait}.</div> : null}
       <div class="card">
         <div><b>Legacy score: {legacyScore(s).toLocaleString()}</b></div>
-        {cheatsUsed(s) > 0 && <div class="small muted">🎲 Cheats were used in this game ({cheatsUsed(s)}).</div>}
+        {cheatsUsed(s) > 0 && <div class="small muted">Cheats were used in this game ({cheatsUsed(s)}).</div>}
         <div class="small">Generations: {s.player.generation} · Triumphs: {s.player.triumphs} · Laws carried: {s.stats.lawsPassed} · Years played: {Math.round(s.stats.monthsPlayed / 12)}</div>
         {legacyLines(s).length > 0 && <div class="small" style={{ marginTop: 6 }}><b>What he left</b><ul>{legacyLines(s).map((l, i) => <li key={i}>{l}</li>)}</ul></div>}
         {abroadLegacy(s).length > 0 && <div class="small" style={{ marginTop: 6 }}><b>His name abroad</b><ul>{abroadLegacy(s).map((l, i) => <li key={i}>{l}</li>)}</ul></div>}
@@ -540,10 +537,11 @@ function GameOver({ s }: { s: GameState }) {
 }
 
 function GameMenu({ s, onClose }: { s: GameState; onClose: () => void }) {
-  const [code, setCode] = useState('');
+  const [saves, setSaves] = useState(false);
   const [cheats, setCheats] = useState(false);
   const [settings, setSettings] = useState(false);
   const [lexicon, setLexicon] = useState(false);
+  if (saves) return <SavesWindow s={s} onClose={() => setSaves(false)} />;
   if (lexicon) return <Modal onClose={() => setLexicon(false)}><LexiconPanel year={s.year} /></Modal>;
   if (cheats) return <CheatMenu s={s} onClose={() => { setCheats(false); onClose(); }} />;
   if (settings) return <SettingsWindow onClose={() => setSettings(false)} />;
@@ -551,15 +549,13 @@ function GameMenu({ s, onClose }: { s: GameState; onClose: () => void }) {
     <Modal onClose={onClose}>
       <h2>Menu</h2>
       <div class="opts" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <button class="btn" onClick={() => setCode(exportSave(s))}>Export save code</button>
-        {code && <textarea readOnly value={code} style={{ width: '100%', height: 90, fontSize: 11 }} onFocus={(e) => (e.target as HTMLTextAreaElement).select()} />}
-        <ImportButton />
+        <button class="btn" onClick={() => setSaves(true)}>Saved games: keep, open, carry elsewhere</button>
         <button class="btn" onClick={() => setSettings(true)}>Settings: colours, pop-ups and sound</button>
         <button class="btn" onClick={() => { store.setTab('help'); onClose(); }}>How to play</button>
         <button class="btn" onClick={() => setLexicon(true)}>Lexicon of Roman words</button>
         <button class="btn" onClick={() => { startTutorial(); onClose(); }}>Tutorial</button>
         <button class="btn" onClick={() => setCheats(true)}>Cheats{cheatsUsed(s) ? ` (used ${cheatsUsed(s)})` : ''}</button>
-        <button class="btn" onClick={() => { if (confirm('Abandon this game and start a new one? Your autosave will be lost.')) { clearSave(); store.setGame(undefined); } }}>New game</button>
+        <button class="btn" onClick={() => overAutosave('Leave this life and begin another?', 'Leave it', () => { clearSave(); store.setGame(undefined); })}>New game</button>
         <button class="btn primary" onClick={onClose}>Return to Rome</button>
       </div>
       <p class="small muted" style={{ marginTop: 12 }} data-tip={rulesTip(s)}>The rules of this world: {rulesLine(s)}.</p>
@@ -568,12 +564,19 @@ function GameMenu({ s, onClose }: { s: GameState; onClose: () => void }) {
   );
 }
 
-/** The next festival of the Roman calendar, under the date. */
-function NextFestival({ month, year }: { month: number; year: number }) {
-  for (let d = 0; d < 12; d++) {
-    const m = (month + d) % 12;
-    const f = festivalOf(year, m);
-    if (f) return <span class="next-fest" data-tip="The festivals of the year: Lupercalia and Parentalia (Feb), Megalesia (Apr), Floralia (May), Ludi Romani (Sep), Ludi Plebeii (Nov), Saturnalia (Dec). You keep them only when in Rome.">{d === 0 ? `🎉 ${f} this month` : `${f} in ${d} month${d > 1 ? 's' : ''}`}</span>;
+const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
+
+/** What the calendar holds next, on one line under the date: the festival, and the nearest date of your own. */
+function Ahead({ s }: { s: GameState }) {
+  const coming = upcoming(s);
+  const own = coming[0];
+  let fest = '';
+  for (let d = 0; d < 12 && !fest; d++) {
+    const f = festivalOf(s.year, (s.month + d) % 12);
+    if (f) fest = `${f} ${whenText(d)}`;
   }
-  return null;
+  const parts = [own && `${own.text} ${whenText(own.months)}`, fest].filter((x): x is string => !!x);
+  if (!parts.length) return null;
+  const tip = [...coming.map((c) => `${cap(c.text)}: ${whenText(c.months)}`), 'The festivals of the year: Lupercalia and Parentalia (Feb), Megalesia (Apr), Floralia (May), Ludi Romani (Sep), Ludi Plebeii (Nov), Saturnalia (Dec). You keep them only when in Rome.'].join('\n');
+  return <span class="next-fest" data-tip={tip}>{cap(parts.join('; '))}</span>;
 }

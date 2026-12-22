@@ -19,7 +19,8 @@ import { LETTER_GAP, letterGift } from '../engine/abroad';
 import { inheritedTie } from '../engine/tieAbroad';
 import { peaceOf } from '../engine/foreign';
 import { footingNow, paxLine } from '../engine/paxSenatus';
-import { Bar } from './common';
+import { Bar, Section } from './common';
+import { Sign } from './signs';
 import { coinSvg } from './coinSvg';
 import { rulerCoin } from './foreignCoin';
 import { Lexed } from './lexicon';
@@ -300,7 +301,7 @@ function PowerCard({ s, def }: { s: GameState; def: PowerDef }) {
         <div class="world-stat"><span>War</span><b class={war || footing === 'war' ? 'bad' : ''}>{war ? `At war with Rome: ${warName ?? 'the legions are in the field'}` : footing === 'war' ? 'At war with Rome, beyond any province' : pax || 'At peace with Rome'}</b></div>
         <div class="world-stat"><span>Borders</span><b>{borders.length ? borders.map((b) => provinceNameIn(b, s.year)).join(', ') : 'no Roman province'}</b></div>
       </div>
-      {wars.map((w) => <p class="small world-war" key={w.id}>⚔ {foreignWarLine(s, w, def.id)}</p>)}
+      {wars.map((w) => <p class="small world-war" key={w.id}><Sign name="swords" size={14} /> {foreignWarLine(s, w, def.id)}</p>)}
       {/* its kin and sworn allies this year (engine/foreignBonds.ts) */}
       {bondsShown(s, def.id).map((b) => <p class="small world-bond" key={b.id}><span style={{ color: '#b8892d' }}>◆</span> {b.text}</p>)}
       {dealings.length > 0 && <p class="small muted">{dealings.join('; ')}.</p>}
@@ -433,6 +434,7 @@ export function World({ s }: { s: GameState }) {
   const year = yearNews(s, list, 8).filter(({ l }) => !mine.some((h) => h.story?.(l))).slice(0, 6 - Math.min(2, mine.length));
   return (
     <div class="world-tab">
+      <Section title="The World" latin="Orbis Terrarum" />
       <div class="card">
         <div class="world-head">
           <h3>{frame === 'known' ? 'The known world' : frame === 'east' ? 'The East' : 'The Mediterranean'}</h3>

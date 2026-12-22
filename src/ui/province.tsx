@@ -1,6 +1,7 @@
 // Your province: its condition, your edict and docket, your legates and works, and the army in the field.
 import type { GameState } from '../engine/types';
 import { Meter } from './common';
+import { Sign } from './signs';
 import { PROVINCES } from '../data/world';
 import { provState, prosperityWord } from '../engine/provstate';
 import { armyModifier, avgStrength, avgVeterans, inWinterQuarters, isWinter } from '../engine/campaign';
@@ -156,14 +157,14 @@ export function ProvincePanel({ s }: { s: GameState }) {
               </div>
               <div class="small">
                 <div><b>Loyalty:</b> {Math.round(cmd.loyalty)} · <b>Veterans:</b> {Math.round(avgVeterans(cmd))} · <b>Strength:</b> {Math.round(avgStrength(cmd))}</div>
-                <div>{isWinter(s) ? (inWinterQuarters(s, cmd) ? '❄ In winter quarters.' : <span class="bad">❄ Campaigning in winter: supply falls fast. Go into winter quarters.</span>) : 'The campaigning season.'}</div>
+                <div>{isWinter(s) ? (inWinterQuarters(s, cmd) ? <><Sign name="snow" size={14} /> In winter quarters.</> : <span class="bad"><Sign name="snow" size={14} /> Campaigning in winter: supply falls fast. Go into winter quarters.</span>) : 'The campaigning season.'}</div>
                 <div><b>Battle modifiers:</b> {mod.parts.length ? mod.parts.map(([k, v]) => `${k} ${signed(v)}`).join(' · ') : 'none'}</div>
               </div>
             </div>
           )}
           <table class="small" style={{ marginTop: 6 }}><thead><tr><th>Legion</th><th>Strength</th><th>Veterans</th><th>Eagle</th></tr></thead><tbody>
             {(cmd.roster ?? []).map((l) => (
-              <tr key={l.id}><td>{l.auxilia ? '🏹 ' : '🦅 '}{l.name}</td><td class={l.strength < 40 ? 'bad' : ''}>{Math.round(l.strength)}</td><td>{Math.round(l.veterans)}</td><td>{l.auxilia ? '—' : l.eagle ? '✓' : <span class="bad">lost</span>}</td></tr>
+              <tr key={l.id}><td><Sign name={l.auxilia ? 'bow' : 'eagle'} /> {l.name}</td><td class={l.strength < 40 ? 'bad' : ''}>{Math.round(l.strength)}</td><td>{Math.round(l.veterans)}</td><td>{l.auxilia ? '—' : l.eagle ? '✓' : <span class="bad">lost</span>}</td></tr>
             ))}
           </tbody></table>
         </div>

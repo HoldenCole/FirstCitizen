@@ -9,6 +9,7 @@ import { markup } from './marks';
 import { coinSpec, coinSvg } from './coinSvg';
 import { castReady, compose, H, W } from './castArt';
 import { portray } from './looks';
+import { Sign } from './signs';
 import { Lexed } from './lexicon';
 
 export function Bar({ value, max = 100, color = 'var(--gold)' }: { value: number; max?: number; color?: string }) {
@@ -75,14 +76,32 @@ export function Traits({ p }: { p: Person }) {
 }
 
 export function Modal({ children, onClose, wide, size }: { children: ComponentChildren; onClose?: () => void; wide?: boolean; size?: 'map' | 'scene' }) {
+  const box = useRef<HTMLDivElement>(null);
+  // a long window says that it goes on, and lets go of its choices when they would fill it (styles.css .opts)
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const look = () => {
+      const opts = el.querySelector<HTMLElement>(':scope > .opts');
+      opts?.classList.toggle('pinned', opts.offsetHeight < innerHeight * 0.42 && el.scrollHeight > el.clientHeight + 4);
+      setMore(!opts?.classList.contains('pinned') && el.scrollHeight - el.clientHeight - el.scrollTop > 40);
+    };
+    look();
+    el.addEventListener('scroll', look, { passive: true });
+    const ro = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(look);
+    ro?.observe(el);
+    for (const c of el.children) ro?.observe(c);
+    return () => { el.removeEventListener('scroll', look); ro?.disconnect(); };
+  }, [children]);
   useEffect(() => {
     if (!onClose) return;
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    // Escape shuts the window on top, not the ones under it
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && [...document.querySelectorAll('.modal')].pop() === box.current) onClose(); };
     document.addEventListener('keydown', key);
     return () => document.removeEventListener('keydown', key);
   }, [onClose]);
   // a window takes the keyboard when it opens, keeps Tab inside, and gives the focus back when it closes
-  const box = useRef<HTMLDivElement>(null);
   const opened = useRef(Date.now());
   useEffect(() => {
     const from = document.activeElement as HTMLElement | null, el = box.current;
@@ -101,11 +120,10 @@ export function Modal({ children, onClose, wide, size }: { children: ComponentCh
     <div class="overlay" onClick={(e) => e.target === e.currentTarget && Date.now() - opened.current > 400 && onClose?.()} /* the second half of a double click never closes it */>
       <div ref={box} class={`modal${size ? ` modal-${size}` : ''}`} style={wide ? { maxWidth: '820px' } : undefined} role="dialog" aria-modal="true" tabIndex={-1} onKeyDown={tab}>
         {onClose && (
-          <button class="btn small ghost modal-close" onClick={onClose} aria-label="Close">
-            ✕
-          </button>
+          <div class="modal-shut"><button class="modal-close" onClick={onClose} aria-label="Close" title="Close (Esc)"><Sign name="cross" size={18} /></button></div>
         )}
         {children}
+        {more && <div class="modal-more" aria-hidden="true"><span>more below</span></div>}
       </div>
     </div>
   );

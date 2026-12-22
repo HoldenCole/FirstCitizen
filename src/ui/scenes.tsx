@@ -7,6 +7,7 @@ import { OFFICES } from '../data/offices';
 import { houseHasMasks, player, playerHouseAll, shortName, yearLabel } from '../engine/util';
 import { coinSpec, smokeOf, waxSvg } from './coinSvg';
 import { vignetteFor } from './vignettes';
+import { Sign, type SignName } from './signs';
 
 // ————————————————— Election night —————————————————
 
@@ -44,9 +45,9 @@ export function ElectionBoard({ s }: { s: GameState }) {
 
 // ————————————————— The triumph —————————————————
 
-const PROCESSION: [string, string][] = [
-  ['🎺', 'trumpeters'], ['🛒', 'the spoils'], ['🖼', 'paintings of the war'], ['🐂', 'white oxen for Jupiter'], ['⛓', 'captive kings'],
-  ['🪓', 'lictors with laurelled fasces'], ['🏇', 'the triumphator'], ['🛡', 'the legions, singing'],
+const PROCESSION: [SignName, string][] = [
+  ['trumpet', 'trumpeters'], ['cart', 'the spoils'], ['picture', 'paintings of the war'], ['bull', 'white oxen for Jupiter'], ['chains', 'captive kings'],
+  ['fasces', 'lictors with laurelled fasces'], ['wreath', 'the triumphator'], ['shield', 'the legions, singing'],
 ];
 
 /** The procession along the Sacred Way to the temple of Jupiter on the Capitol. */
@@ -55,13 +56,13 @@ export function TriumphScene({ s }: { s: GameState }) {
   return (
     <div class="triumph">
       <div class="triumph-sky" />
-      <div class="triumph-temple" title="The temple of Jupiter Best and Greatest">🏛</div>
+      <div class="triumph-temple" title="The temple of Jupiter Best and Greatest"><Sign name="temple" size={54} /></div>
       <div class="triumph-road">
         <div class="triumph-line">
           {PROCESSION.map(([g, l], i) => (
-            <span class={`triumph-unit ${g === '🏇' ? 'you' : ''}`} key={i}>
-              <span class="g">{g}</span>
-              <span class="l">{g === '🏇' ? shortName(pc) : l}</span>
+            <span class={`triumph-unit ${g === 'wreath' ? 'you' : ''}`} key={i}>
+              <span class="g"><Sign name={g} size={g === 'wreath' ? 38 : 30} /></span>
+              <span class="l">{g === 'wreath' ? shortName(pc) : l}</span>
             </span>
           ))}
         </div>
@@ -134,7 +135,7 @@ export function Procession({ s }: { s: GameState }) {
   if (!men.length) {
     // no curule masks to carry: the urn, carved
     const art = vignetteFor('⚱', s.year);
-    return art ? <div class="vignette" aria-hidden="true" dangerouslySetInnerHTML={{ __html: art }} /> : <div class="glyph">⚱</div>;
+    return art ? <div class="vignette" aria-hidden="true" dangerouslySetInnerHTML={{ __html: art }} /> : null;
   }
   return (
     <div class="procession" aria-label="The masks of the house walk before the bier">

@@ -21,6 +21,9 @@ export function ForumTalk({ s }: { s: GameState }) {
 }
 
 const RANK = ['military_tribune', 'quaestor', 'tribune_plebs', 'aedile', 'praetor', 'consul', 'censor', 'pontifex_maximus', 'dictator', 'princeps'];
+const times = (n: number): string => (n === 2 ? 'twice' : n === 3 ? 'three times' : n === 4 ? 'four times' : `${n} times`);
+/** a man who has worn the purple is an emperor, not an "ex-first citizen" */
+const officeWord = (o: string): string => (o === 'princeps' ? 'emperor' : OFFICES[o]?.name.toLowerCase() ?? o);
 
 /** A bio is written for its scenario's year: within three years it still holds. */
 function bioFresh(s: GameState, key: string): boolean {
@@ -31,11 +34,13 @@ function bioFresh(s: GameState, key: string): boolean {
 
 /** Later on, say what the man has actually done in this game. */
 function lateLine(s: GameState, p: Person): string {
-  const held = [...new Set(p.offices.map((o) => o.office))].filter((o) => OFFICES[o]).map((o) => OFFICES[o].name.toLowerCase());
+  const held = [...new Set(p.offices.map((o) => o.office))].filter((o) => OFFICES[o]).sort((a, b) => RANK.indexOf(a) - RANK.indexOf(b));
   const consulships = p.offices.filter((o) => o.office === 'consul').length;
   // the date of death is in the column beside: say what he did
-  if (!p.alive) return held.length ? `Was ${consulships > 1 ? `${consulships} times consul` : held[held.length - 1]}.` : 'Held no office.';
-  return `${factionName(s, p.faction)}${held.length ? `; ${consulships > 1 ? `${consulships} times consul` : `has been ${held[held.length - 1]}`}` : '; no office yet'}${p.exiled ? '; in exile' : ''}.`;
+  if (!p.alive) return held.length ? `Was ${consulships > 1 && held[held.length - 1] !== 'princeps' ? `${times(consulships)} consul` : officeWord(held[held.length - 1])}.` : 'Held no office.';
+  if (s.princepsId === p.id) return `Rules the empire${consulships > 1 ? `; ${times(consulships)} consul` : ''}.`;
+  // his highest office is in the column beside
+  return `${factionName(s, p.faction)}${consulships > 1 ? `; ${times(consulships)} consul` : ''}${p.exiled ? '; in exile' : ''}.`;
 }
 
 /** The famous men of the age, with what they have done and what history expects of them. */
@@ -52,7 +57,7 @@ export function Contemporaries({ s }: { s: GameState }) {
           {men.map((p) => {
             const f = figureOf(p)!;
             const best = p.offices.reduce<string | undefined>((b, o) => (RANK.indexOf(o.office) > RANK.indexOf(b ?? '') ? o.office : b), undefined);
-            const status = !p.alive ? `died ${p.deathYear !== undefined ? yearLabel(p.deathYear) : ''}` : p.currentOffice && OFFICES[p.currentOffice] ? `${OFFICES[p.currentOffice].name} now` : best ? `ex-${OFFICES[best]?.name.toLowerCase() ?? best}` : 'no office yet';
+            const status = !p.alive ? `died ${p.deathYear !== undefined ? yearLabel(p.deathYear) : ''}` : s.princepsId === p.id ? 'Emperor' : p.currentOffice && OFFICES[p.currentOffice] ? `${OFFICES[p.currentOffice].name} now` : best ? (best === 'princeps' ? 'once emperor' : `ex-${officeWord(best)}`) : 'no office yet';
             return (
               <tr key={p.id} class={p.alive ? '' : 'muted'} data-tip={bioFresh(s, f.key) ? f.bio : undefined}>
                 <td><b><Who s={s} p={p} /></b>{p.alive && <span class="muted"> · {age(s, p)}</span>}</td>

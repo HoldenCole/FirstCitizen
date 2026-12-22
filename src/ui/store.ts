@@ -61,8 +61,14 @@ export function applyTheme(theme: Prefs['theme']) {
 /** a result worth a window even in note mode: long, or in paragraphs */
 export const isLongResult = (text: string): boolean => text.length > 280 || text.includes('\n');
 
+/** A question put in the game's own window (ui/windows.tsx). */
+export interface Question { title: string; text: string; yes: string; no?: string; run: () => void; alt?: { label: string; run: () => void } }
+
 class Store {
   game?: GameState;
+  /** counts the games opened, so that a new one starts with every window of the old one shut */
+  gameNo = 0;
+  question?: Question;
   tab: Tab = 'overview';
   toasts: Toast[] = [];
   prefs: Prefs = loadPrefs();
@@ -107,10 +113,21 @@ class Store {
   }
   setGame(g: GameState | undefined) {
     this.game = g;
+    this.gameNo++;
     this.tab = 'overview';
     this.mapView = undefined;
+    this.personId = undefined;
+    this.lastResult = undefined;
     this.vote = 'unset';
     this.commit();
+  }
+  ask(q: Question) {
+    this.question = q;
+    this.emit();
+  }
+  answer() {
+    this.question = undefined;
+    this.emit();
   }
   showPerson(id: string) {
     this.personId = id;

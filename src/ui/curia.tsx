@@ -6,8 +6,9 @@ import type { Faction, GameState, Person } from '../engine/types';
 import { factionName, projectedVotes } from '../engine/senate';
 import { debtorSenators, kinSenators, player, rankOf, shortName } from '../engine/util';
 
-export const FACTION_COLOR: Record<Faction, string> = { populares: '#8c1c13', moderates: '#8a7a4a', optimates: '#2a4d6b' };
+export const FACTION_COLOR: Record<Faction, string> = { populares: 'var(--fac-pop)', moderates: 'var(--fac-mod)', optimates: 'var(--fac-opt)' };
 const LEFT_TO_RIGHT: Faction[] = ['populares', 'moderates', 'optimates'];
+const AYE = 'var(--good)', NO = 'var(--rubric)';
 const W = 420;
 const H = 232;
 const CX = W / 2;
@@ -111,32 +112,34 @@ export function SenateSeats({ s }: { s: GameState }) {
         <path d={`M ${CX - 205} ${CY + 6} A 205 205 0 0 1 ${CX + 205} ${CY + 6}`} fill="none" stroke="#b99f74" stroke-width="1" />
         {pos.map((p, i) => {
           const f = faction[i];
-          const fill = dividing ? (side[i] === 'aye' ? '#3f6b2a' : '#a8321f') : vote ? (aye.has(i) ? '#3f6b2a' : '#a8321f') : FACTION_COLOR[f];
+          const fill = dividing ? (side[i] === 'aye' ? AYE : NO) : vote ? (aye.has(i) ? AYE : NO) : FACTION_COLOR[f];
           const move = dividing ? `translate(${target[i][0] - p.x}px, ${target[i][1] - p.y}px)` : 'translate(0px, 0px)';
           const mk = marks[i];
           return (
-            <circle key={i} cx={p.x} cy={p.y} r={mk === 'you' ? 5.4 : 4.1} fill={mk === 'you' ? '#d9b45a' : fill}
+            <circle key={i} cx={p.x} cy={p.y} r={mk === 'you' ? 5.4 : 4.1}
               stroke={mk === 'you' ? '#2b1d14' : mk === 'kin' ? '#5b1f4a' : mk === 'debtor' ? '#b8892d' : 'none'} stroke-width={mk === 'you' ? 1.6 : mk ? 2 : 0}
-              opacity={vote ? 0.92 : 1} style={{ transform: move, transition: `transform 1.3s ease-in-out ${(i % 50) * 18}ms` }}>
+              opacity={vote ? 0.92 : 1} style={{ fill: mk === 'you' ? '#d9b45a' : fill, transform: move, transition: `transform 1.3s ease-in-out ${(i % 50) * 18}ms` }}>
               <title>{mk === 'you' ? 'Your seat' : `${factionName(s, f)}${mk === 'kin' ? ' · a kinsman by marriage' : mk === 'debtor' ? ' · in your debt' : ''}${vote ? (aye.has(i) ? ' · aye' : ' · no') : ''}`}</title>
             </circle>
           );
         })}
         {dividing && <>
-          <text x={16} y={20} font-size="12" fill="#3f6b2a" font-weight="700">AYE {last.votes[0]}</text>
-          <text x={W - 16} y={20} font-size="12" fill="#a8321f" font-weight="700" text-anchor="end">NO {last.votes[1]}</text>
-          <text x={CX} y={20} font-size="9" fill="#2b1d14" text-anchor="middle">{last.passed ? 'CARRIED' : 'REJECTED'}</text>
+          <text x={16} y={20} font-size="12" style={{ fill: AYE }} font-weight="700">AYE {last.votes[0]}</text>
+          <text x={W - 16} y={20} font-size="12" style={{ fill: NO }} font-weight="700" text-anchor="end">NO {last.votes[1]}</text>
+          <text x={CX} y={20} font-size="9" class="curia-ink" text-anchor="middle">{last.passed ? 'CARRIED' : 'REJECTED'}</text>
         </>}
         {/* the presiding consuls on the floor of the Curia */}
         {consuls.slice(0, 2).map((c, i) => (
-          <g key={c.id} transform={`translate(${CX - 34 + i * 44} ${CY - 34})`}>
+          <g key={c.id} transform={`translate(${CX - 12 + (consuls.length > 1 ? (i ? 31 : -31) : 0)} ${CY - 34})`}>
             <CuruleChair size={24} you={c.id === s.playerId} />
-            <text x={12} y={32} text-anchor="middle" font-size="7.5" fill="#2b1d14">{c.id === s.playerId ? 'You' : c.cognomen ?? c.nomen}</text>
+            <text x={12} y={32} text-anchor="middle" font-size="9" class="curia-ink">{c.id === s.playerId ? 'You' : (c.cognomen ?? c.nomen).split(' ').pop()}</text>
           </g>
         ))}
       </svg>
       <div class="curia-legend small">
-        {LEFT_TO_RIGHT.map((f) => <span key={f} data-tip={factionDesc(f)}><i style={{ background: FACTION_COLOR[f] }} />{factionName(s, f)} {seats[f]}</span>)}
+        {LEFT_TO_RIGHT.map((f) => <span key={f} data-tip={factionDesc(f)}>{!vote && !dividing && <i style={{ background: FACTION_COLOR[f] }} />}{factionName(s, f)} {seats[f]}</span>)}
+        {(vote || dividing) && <span><i style={{ background: AYE }} />Aye</span>}
+        {(vote || dividing) && <span><i style={{ background: NO }} />No</span>}
         {isSenator && <span><i style={{ background: '#d9b45a', border: '1px solid #2b1d14' }} />Your seat</span>}
         {kinSenators(s).length > 0 && <span><i style={{ background: '#999', border: '2px solid #5b1f4a' }} />Kinsmen {kinSenators(s).length}</span>}
         {debtors > 0 && <span><i style={{ background: '#999', border: '2px solid #b8892d' }} />Your debtors {debtors}</span>}
