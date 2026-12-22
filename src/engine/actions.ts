@@ -16,7 +16,8 @@ import { rung } from './cotidieState';
 import {
   addOpinion, addRelation, withCause, yearLabel, age, debtorSenators, fmtMoney, lawEnacted, log, player, rankOf, shortName, stat, STAT_NAMES, propertyValue, estateValue, strippedOf, gentes, vary, yearsBetween, wearsPurple, isPrinceps } from './util';
 import { houseManInRome, inRomeNow, stateEnemy } from './presence';
-import { PROPERTY_TYPES, PROVINCES } from '../data/world';
+import { monthsFor, PROPERTY_TYPES, PROVINCES } from '../data/world';
+import { pollMonth, pollYear } from './romanYear';
 import { noteFollowed } from './followingState';
 import { patronGrowth } from './faithState';
 import { decisionGrowth } from './decisionState';
@@ -856,9 +857,9 @@ export function declareCandidacy(s: GameState, office: string): string {
   if (onTrip(s)) return 'You are away with your cargo: a man declares his candidacy in person, in Rome.';
   const e = eligibility(s, player(s), office);
   if (!e.ok) return e.reasons.join(' ');
-  s.player.candidacy = { office, year: s.year, effort: 0, spent: 0, endorsements: [] };
+  s.player.candidacy = { office, year: pollYear(s), effort: 0, spent: 0, endorsements: [] };
   log(s, `You declare your candidacy for ${OFFICES[office].name}. You don the whitened toga candida.`, 'politics');
-  return `You are now a candidate for ${OFFICES[office].name}. The election is held in Quintilis.`;
+  return `You are now a candidate for ${OFFICES[office].name}. The election is held in ${monthsFor(s.year)[pollMonth(s)]}.`;
 }
 
 export function withdrawCandidacy(s: GameState): void {

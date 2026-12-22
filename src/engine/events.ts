@@ -1,3 +1,5 @@
+import { fileLines, fileUnder, sceneDate } from './sceneDate';
+import { nextEntryText } from './romanYear';
 import { benchWords, oneJudge } from './bench';
 import { eligibility, senateChooses } from './elections';
 import { HOME_SCENES, holdHomeScenes, releaseHomeScenes, tooFarFor } from './homeScenes';
@@ -57,6 +59,8 @@ export interface EventDef {
   once?: boolean;
   /** a conversation: an answer may open the next turn of the same scene, in the same window (engine/sermo.ts) */
   goesOn?: boolean;
+  /** the year and month (0 to 11) history gives the scene, which may be the month before it is shown (engine/sceneDate.ts) */
+  date?: [number, number];
   /** if present and false, the pending event is silently discarded (its premise vanished) */
   valid?: (s: GameState, ctx: Ctx) => boolean;
   /** what takes the event's place when `valid` fails: a choice still due though its scene has moved (else it is dropped) */
@@ -460,7 +464,7 @@ export const EVENTS: Record<string, EventDef> = {
     text: (s, c) => {
       const o = OFFICES[String(c.office)];
       // from AD 14 the Senate votes in the Curia (senateChooses): no tally of centuries or tribes
-      return `${senateChooses(s) ? 'The presiding consul reads out the Senate\'s vote' : `The returning officer reads out the tally of the ${o.assembly === 'centuriate' ? 'centuries' : 'tribes'}`}, and your name is among the victors — ${Number(c.place) === 1 ? 'at the head of the poll' : `placed ${c.place} of ${c.of}`}. ${senateChooses(s) ? 'Your clients, waiting outside the Curia, carry you home on their shoulders.' : 'Your clients carry you on their shoulders across the Forum.'}\n\nYou will take office in January. ${o.duties}${o.senator && !player(s).senator ? '\n\nThe quaestorship will also enrol you in the Senate of Rome — for life.' : ''}`;
+      return `${senateChooses(s) ? 'The presiding consul reads out the Senate\'s vote' : `The returning officer reads out the tally of the ${o.assembly === 'centuriate' ? 'centuries' : 'tribes'}`}, and your name is among the victors — ${Number(c.place) === 1 ? 'at the head of the poll' : `placed ${c.place} of ${c.of}`}. ${senateChooses(s) ? 'Your clients, waiting outside the Curia, carry you home on their shoulders.' : 'Your clients carry you on their shoulders across the Forum.'}\n\nYou will take office ${nextEntryText(s)}. ${o.duties}${o.senator && !player(s).senator ? '\n\nThe quaestorship will also enrol you in the Senate of Rome — for life.' : ''}`;
     },
     options: [{ label: 'Give thanks to Jupiter Optimus Maximus.', labelFn: (s) => (isChristian(s) ? 'Give thanks to God, quietly, among the brethren.' : 'Give thanks to Jupiter Optimus Maximus.'), hint: () => 'Dignitas +2, stress −10', effect: (s) => fx.join(fx.dignitas(s, 2), fx.stress(s, -10)) }],
   },
@@ -1359,10 +1363,13 @@ export function cleanPending(s: GameState): void {
   const caesar = isPrinceps(s);
   s.pending = s.pending.flatMap((pe) => {
     const ev = EVENTS[pe.eventId];
-    if (!ev || (caesar && UNDER_CAESAR.has(pe.eventId))) return [];
-    if (!ev.valid || ev.valid(s, pe.ctx)) return truthHolds(s, pe) ? [pe] : [];
+    const gone = () => { if (pe.then) fileLines(s, pe.then); return []; }; // its news is told all the same (engine/sceneDate.ts)
+    if (!ev || (caesar && UNDER_CAESAR.has(pe.eventId))) return gone();
+    if (!ev.valid || ev.valid(s, pe.ctx)) return truthHolds(s, pe) ? [pe] : gone();
     const other = ev.orElse?.(s, pe.ctx);
-    return other ? [other] : [];
+    if (!other) return gone();
+    gone();
+    return [other];
   });
   holdHomeScenes(s);
   setEdge(s, s.pending[0]);
@@ -1418,11 +1425,14 @@ export function resolveEvent(s: GameState, optionIndex: number): string {
   const label = optionLabel(s, opt, pe.ctx);
   // the title as the player saw it, before the effect changes the state it reads (a promotion, a verdict)
   const title = ev.title(s, pe.ctx);
+  const at = sceneDate(s, pe), lines = s.log.length;
   s.pending.shift();
   const out = rulerWords(s, eraFactionWords(s, fx.tidy(withCause(title, () => opt.effect(s, pe.ctx)))));
   setEdge(s, undefined);
   // a turn of a talk that is not over has nothing to put in the annals yet
   if (out || !talkGoesOn(s, pe.eventId)) log(s, `${title}: ${label} ${out ? '— ' + out.replace(/\n\n/g, ' ') : ''}`, 'event');
+  fileUnder(s, at, lines);
+  if (pe.then) fileLines(s, pe.then);
   return out;
 }
 

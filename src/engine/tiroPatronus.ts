@@ -18,6 +18,7 @@
 // endorses you: the candidacy's endorsements, which elections.ts already counts. At 24, a senator, or in office, he lets
 // you go with a letter of commendation. If he dies, you may speak at his funeral; if he is condemned, you stand by him or
 // step away. Diocletian's accession (AD 284) ends it: from then a career is made at the emperor's court and in his armies.
+import { pollYear, toPolls } from './romanYear';
 import { isFreedman } from './libertusState';
 import type { GameState, Person, Faction } from './types';
 import { EVENTS, type EventDef, type EventOption } from './events';
@@ -32,7 +33,7 @@ import { isWard } from './childState';
 import { togaNew } from './station';
 import { awayFromRome, inRomeNow, stateEnemy } from './presence';
 import { candidateScore, eligibility, senateChooses, winChance } from './elections';
-import { ELECTION_MONTH, OFFICES } from '../data/offices';
+import { OFFICES } from '../data/offices';
 import { inUse } from '../data/datedThings';
 import { dayInstead } from './cotidieState';
 
@@ -169,7 +170,7 @@ function speakerFor(s: GameState, p: Person): number {
 const RUNGS = ['military_tribune', 'quaestor', 'aedile', 'praetor'];
 /** A man of his house who can stand this year, before the election: his candidate. */
 export function hisCandidate(s: GameState, p: Person): { q: Person; office: string } | undefined {
-  if (s.month >= ELECTION_MONTH) return undefined;
+  if (toPolls(s) <= 0) return undefined;
   for (const q of Object.values(s.people)) {
     if (q.familyId !== p.familyId || q.id === p.id || !q.alive || q.gender !== 'm' || q.exiled || q.id === s.playerId || !inRomeNow(s, q)) continue;
     const office = RUNGS.find((o) => eligibility(s, q, o).ok && (o === 'military_tribune' || !hasHeld(q, o)));
@@ -202,7 +203,7 @@ function clearPatron(s: GameState, lostName?: string): void {
 export function firstCandidacy(s: GameState): boolean {
   const c = s.player.candidacy;
   const pc = player(s);
-  return !!c && c.year === s.year && s.month <= ELECTION_MONTH && !(s.player.lastElection?.rows ?? []).some((r) => r.id === pc.id)
+  return !!c && c.year === pollYear(s) && toPolls(s) >= 0 && !(s.player.lastElection?.rows ?? []).some((r) => r.id === pc.id)
     && !pc.offices.some((o) => o.office !== 'military_tribune' || !imperialNames(s));
 }
 
@@ -485,7 +486,7 @@ const EV: Record<string, EventDef> = {
     { label: `Give a dinner for the men of your tribe (${T.feast.money} denarii).`, hint: () => `−${T.feast.money} denarii; his opinion +${T.feast.opinion}, standing with his faction +${T.feast.standing}`, blocked: (s) => (s.player.money < T.feast.money ? `You need ${T.feast.money} denarii` : null),
       effect: (s, c) => fx.join('Sausages, wine and his candidate\'s name in every toast', fx.money(s, -T.feast.money), opn(s, c, T.feast.opinion, GOOD), stand(s, c, T.feast.standing)) },
     { label: 'Excuse yourself: you have affairs of your own.', hint: () => `His opinion ${sgn(T.excuse.opinion)}`, effect: (s, c) => fx.join('He says he understands', opn(s, c, T.excuse.opinion, POOR)) },
-  ], (s, c) => !!s.people[String(c.cand)]?.alive && s.month <= ELECTION_MONTH),
+  ], (s, c) => !!s.people[String(c.cand)]?.alive && toPolls(s) >= 0),
 
   tiro_t_office: task('tiro_t_office', '🏛', (s, c) => `${shortName(P(s, c))} in Office`, (_s, c) => OFFICE_WORK[String(c.office)] ?? 'He has public business, and needs a young man he trusts.', [
     { label: 'Do the work, and do it well.', hint: (s) => `Stewardship check ${pct(officeOdds(s))}: his opinion +${T.office.win}, Influence +${T.office.influence}; otherwise his opinion ${sgn(T.office.lose)}, Stress +${T.office.stress}`,
@@ -502,7 +503,7 @@ const EV: Record<string, EventDef> = {
 
   tiro_commend: {
     id: 'tiro_commend', image: '🗳', title: (s, c) => `${shortName(P(s, c))} Commends You`,
-    valid: (s, c) => !!s.player.candidacy && s.player.candidacy.year === s.year && !!P(s, c)?.alive && !P(s, c).exiled && s.sflags.tiroPatron === String(c.pid),
+    valid: (s, c) => !!s.player.candidacy && s.player.candidacy.year === pollYear(s) && !!P(s, c)?.alive && !P(s, c).exiled && s.sflags.tiroPatron === String(c.pid),
     text: (s, c) => { const p = P(s, c); const o = OFFICES[s.player.candidacy?.office ?? '']?.name.toLowerCase() ?? 'office'; return `You have put on the whitened toga to stand for ${o}, the first time your name has been read out as a candidate. ${shortName(p)}, who ${s.flags.tiroDone ? 'took you to the Forum when you were young' : 'has had you at his heels these past years'}, sends for you. "A man who stands for the first time needs another man's name beside his own," he says. "Mine is at your service, if you want it."`; },
     options: [
       { label: 'Carry his letter of commendation to his friends.', hint: (s) => { const g = commendGain(s); return `His house endorses your candidacy: your score in the vote +${g.score} (your chance ${pct(g.from)} to ${pct(g.to)})`; },

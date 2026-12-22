@@ -1,6 +1,7 @@
 // The provinces: a second career beside the Forum. Serve on a governor's staff, keep a governor's
 // accounts, govern a province yourself (edict, assizes, tax-farmers, works, security), campaign with
 // named legions, win an extraordinary command — and come home a patron, or an accused man.
+import { termEnd } from './romanYear';
 import { imperialNames, taxFarmers } from './factionNames';
 import { fieldBar, staffBar } from './oldAgeState';
 import type { Command, GameState, Person, War } from './types';
@@ -295,7 +296,7 @@ export function joinStaff(s: GameState, gov: Person, province: string, role: 'le
   noteServed(s, gov.id);
   // the annals of the year remember where he went, not only the cases he won before he sailed (engine/annals.ts)
   log(s, `You join the staff of ${shortName(gov)} in ${provName(province)}.`, 'war');
-  return `You sail for ${provName(province)} as ${staffWord(s, role)} ${role === 'tribune' ? 'under' : 'to'} ${shortName(gov)}, until the end of ${s.player.staffPost.untilYear < 0 ? -s.player.staffPost.untilYear + ' BC' : 'AD ' + s.player.staffPost.untilYear}.`;
+  return `You sail for ${provName(province)} as ${staffWord(s, role)} ${role === 'tribune' ? 'under' : 'to'} ${shortName(gov)}, until ${termEnd(s.player.staffPost.untilYear)}.`;
 }
 
 // ————————————————— Works —————————————————

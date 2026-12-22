@@ -1,3 +1,4 @@
+import { magistratesTurn, marchYear, seated, toPolls } from './romanYear';
 import { imperialNames } from './factionNames';
 import { rememberDeeds } from './natura';
 import { eduCapacity, schoolingMonthly } from './education';
@@ -643,7 +644,8 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   mercatorMonthly(s); // and the merchant away with his own cargo: the market, the son, the customs, the homecoming, the letter (R493)
 
   // —— Elections ——
-  if (s.month === ELECTION_MONTH) holdElections(s);
+  // (a game saved before the old calendar was kept has voted, or seated its men, already: engine/romanYear.ts)
+  if (toPolls(s) === 0 && !(marchYear(s.year) && s.month < ELECTION_MONTH && (seated(s) || Object.values(s.electedNext).some((x) => x.length)))) holdElections(s);
 
   // —— Trial due? ——
   // a magistrate or a governor cannot be tried while he holds office: the charge waits for him (engine/courts.ts)
@@ -676,6 +678,10 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
     s.month = 0;
     s.year = addYears(s.year, 1);
     newYear(s);
+  } else if (s.month > 0 && magistratesTurn(s) && !seated(s)) {
+    enterOffice(s); // before 153 BC: the Ides of March (engine/romanYear.ts)
+    updateSeats(s);
+    nameTheYear(s);
   }
 
   // —— Exile ——
@@ -836,9 +842,9 @@ export function stabilityTarget(s: GameState): number {
   return clamp(stabilityParts(s).reduce((a, p) => a + p.value, 0), 0, 100);
 }
 
-function newYear(s: GameState): void {
-  // how often each random event has come up fades with time (see pickRandomEvent)
-  for (const k of Object.keys(s.flags)) if (k.startsWith('evn_')) { s.flags[k] *= 0.85; if (s.flags[k] < 0.2) delete s.flags[k]; }
+/** The magistrates' year turns: the old men lay down office and their commands, and the new ones take them up. On the first
+ *  of January, or before 153 BC on the Ides of March (engine/romanYear.ts). */
+function enterOffice(s: GameState): void {
   const pc = player(s);
   const wasOffice = pc.currentOffice;
   // Commands that expire
@@ -863,6 +869,29 @@ function newYear(s: GameState): void {
   if (nowOffice === 'consul') s.pending.push({ eventId: 'consul_year', ctx: {} });
   // a censorship spans two years and the chief pontificate a lifetime: record the year an office is taken, once
   if (nowOffice && player(s).offices.some((o) => o.office === nowOffice && o.year === s.year)) s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(player(s))} took office as ${OFFICES[nowOffice].name}.`);
+}
+
+/** The censors' leader of the House, and the year named after its consuls. */
+function nameTheYear(s: GameState): void {
+  // Princeps Senatus chosen each lustrum by the censors
+  if (s.magistrates.censor?.length && !s.flags[`ps_${s.year}`]) {
+    s.flags[`ps_${s.year}`] = 1;
+    const senior = Object.values(s.people).filter((p) => p.alive && p.senator && !p.exiled && p.id !== s.princepsId && !p.offices.some((o) => o.office === 'princeps') && (p.offices.some((o) => o.office === 'censor' || o.office === 'consul')));
+    senior.sort((a, b) => b.dignitas - a.dignitas);
+    const chosen = senior[0];
+    if (chosen && chosen.id !== s.senate.princepsSenatus) {
+      s.senate.princepsSenatus = chosen.id;
+      log(s, `The censors name ${shortName(chosen)} Princeps Senatus — first to speak in the Senate.`, chosen.id === s.playerId ? 'good' : 'politics');
+      if (chosen.id === s.playerId && !s.player.achievements.includes('princeps_senatus')) s.player.achievements.push('princeps_senatus');
+    }
+  }
+  log(s, `${marchYear(s.year) ? 'The Ides of March, and new consuls. The year is named' : 'A new year begins'}: ${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}${consulship(s) ? `, ${consulship(s)}` : ', with no consuls'}.`, s.magistrates.consul?.includes(s.playerId) ? 'good' : 'politics');
+}
+
+function newYear(s: GameState): void {
+  // how often each random event has come up fades with time (see pickRandomEvent)
+  for (const k of Object.keys(s.flags)) if (k.startsWith('evn_')) { s.flags[k] *= 0.85; if (s.flags[k] < 0.2) delete s.flags[k]; }
+  if (magistratesTurn(s)) enterOffice(s);
 
   yearlyHealth(s);
   educationTick(s);
@@ -879,19 +908,7 @@ function newYear(s: GameState): void {
     }
   }
   // (sons come of age at the Liberalia: see household.ts, son_toga)
-  // Princeps Senatus chosen each lustrum by the censors
-  if (s.month === 0 && s.magistrates.censor?.length && !s.flags[`ps_${s.year}`]) {
-    s.flags[`ps_${s.year}`] = 1;
-    const senior = Object.values(s.people).filter((p) => p.alive && p.senator && !p.exiled && p.id !== s.princepsId && !p.offices.some((o) => o.office === 'princeps') && (p.offices.some((o) => o.office === 'censor' || o.office === 'consul')));
-    senior.sort((a, b) => b.dignitas - a.dignitas);
-    const chosen = senior[0];
-    if (chosen && chosen.id !== s.senate.princepsSenatus) {
-      s.senate.princepsSenatus = chosen.id;
-      log(s, `The censors name ${shortName(chosen)} Princeps Senatus — first to speak in the Senate.`, chosen.id === s.playerId ? 'good' : 'politics');
-      if (chosen.id === s.playerId && !s.player.achievements.includes('princeps_senatus')) s.player.achievements.push('princeps_senatus');
-    }
-  }
-  log(s, `A new year begins: ${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}${consulship(s) ? `, ${consulship(s)}` : ', with no consuls'}.`, s.magistrates.consul?.includes(s.playerId) ? 'good' : 'politics');
+  if (magistratesTurn(s)) nameTheYear(s);
   void fullName;
   void pick;
 }

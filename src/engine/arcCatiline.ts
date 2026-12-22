@@ -38,10 +38,11 @@ ARCS[ARC] = {
   stages: [
     { year: -63, month: 6, eventId: 'cat_election', present: inTheCity,
       absent: (s) => `News from Rome: ${cat(s)} has stood for the consulship again, promising to wipe out all debts, and lost again. The consul Cicero held the elections with a breastplate showing under his toga.` },
-    { year: -63, month: 9, eventId: 'cat_laeca', present: inTheCity,
+    // the night of 6 to 7 November, the day before the Senate met (Cicero, For Sulla 52; Catiline 1.1, 1.9)
+    { year: -63, month: 10, eventId: 'cat_laeca', present: inTheCity,
       after: (s) => applyWorldDeltas(s, { stability: -4 }),
-      absent: () => 'News from Rome: Crassus has brought the consul a bundle of anonymous letters warning of a massacre. The Senate has passed its ultimate decree: let the consuls see that the Republic comes to no harm.' },
-    { year: -63, month: 10, eventId: 'cat_oration', present: (s) => inTheCity(s) && senator(s),
+      absent: () => 'News from Rome: in October Crassus brought the consul a bundle of anonymous letters warning of a massacre, and the Senate passed its ultimate decree: let the consuls see that the Republic comes to no harm.' },
+    { year: -63, month: 10, sameDays: true, eventId: 'cat_oration', present: (s) => inTheCity(s) && senator(s),
       absent: (s) => seesCatiline(s) ? '' : `The consul Cicero denounces ${cat(s)} before the Senate: "How long, Catiline, will you abuse our patience?" ${cat(s)} leaves Rome that night for the army gathering in Etruria. His friends stay in the city.` },
     { year: -63, month: 11, eventId: 'catiline_debate', present: (s) => inTheCity(s) && senator(s),
       // a man in the city sees those days for himself (engine/catilineDays.ts, R538b)
@@ -74,7 +75,7 @@ const EV: Record<string, EventDef> = {
   cat_laeca: {
     id: 'cat_laeca', image: '🍷', arc: tag(2), title: () => 'A Dinner in the Street of the Scythe-Makers',
     valid: inTheCity,
-    text: (s) => `A friend, deep in debt and drinking too much, takes your arm in the Forum. There is to be a dinner at the house of Marcus Laeca, in the Street of the Scythe-Makers, after dark. "${cat(s)} will be there. Men who mean to change things. Men who have nothing to lose." He looks at you as though he knows exactly how much you owe.`,
+    text: (s) => `A friend, deep in debt and drinking too much, takes your arm in the Forum. It is the sixth of November. There is to be a dinner tonight at the house of Marcus Laeca, in the Street of the Scythe-Makers. "${cat(s)} will be there. Men who mean to change things. Men who have nothing to lose." He looks at you as though he knows exactly how much you owe.`,
     options: [
       { label: 'Go to the dinner.', hint: () => `+8 standing with the Populares; ${pct(LAECA_CAUGHT)} a slave of Cicero's sees you there (dignitas −6); stress +6. Your name will be on a list`, effect: (s) => fx.join(`They talk of fires in twelve quarters of the city and the consul killed in his bed. You say very little and leave early`, fx.standing(s, 'populares', 8), rand(s) < LAECA_CAUGHT ? fx.join('A slave at the door knew your face', fx.dignitas(s, -6)) : '', fx.stress(s, 6), takeSide(s, ARC, 2, 'Sat at Laeca\'s table with Catiline\'s men')) },
       { label: 'Refuse, and say nothing to anyone.', hint: () => 'No change', effect: (s) => `You tell him you are dining with ${s.people[player(s).spouseId ?? '']?.alive ? 'your wife\'s people' : 'an aunt'}. He laughs, and does not ask again.` },

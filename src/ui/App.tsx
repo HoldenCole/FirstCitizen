@@ -1,3 +1,4 @@
+import { sceneDate } from '../engine/sceneDate';
 import { consulship, indiction } from '../engine/fasti';
 import { placeLine } from '../engine/place';
 import { imperialNames } from '../engine/factionNames';
@@ -189,7 +190,7 @@ function GameScreen({ s }: { s: GameState }) {
     <div class="app" data-era={eraDress(s)}>
       <div class="topbar">
         <button type="button" class="brand" onClick={() => setMenu(true)} title="Menu (Escape)" aria-label="Menu"><svg class="brand-bars" viewBox="0 0 20 16" width="20" height="16" aria-hidden="true"><path d="M0 1.5H20M0 8H20M0 14.5H20" stroke="currentColor" stroke-width="1.6" /></svg><span class="brand-name">First Citizen</span></button>
-        <span class="date">{monthsFor(s.year)[s.month]} {yearLabel(s.year)} <span class="auc">{indiction(s) ? `indiction ${indiction(s)}` : `AUC ${auc(s.year)}`}</span>{(() => { const l = placeLine(s); return l ? <span class="place" data-tip={`Where you are: ${l}`}>{l}</span> : null; })()}{consulship(s) ? <span class="cos" title={`Romans named each year after its two consuls: ${consulship(s)}`}>{cap(consulship(s))}</span> : null}<Ahead s={s} /></span>
+        <span class="date">{monthsFor(s.year)[sceneDate(s)[1]]} {yearLabel(sceneDate(s)[0])} <span class="auc">{indiction(s) ? `indiction ${indiction(s)}` : `AUC ${auc(s.year)}`}</span>{(() => { const l = placeLine(s); return l ? <span class="place" data-tip={`Where you are: ${l}`}>{l}</span> : null; })()}{consulship(s) ? <span class="cos" title={`Romans named each year after its two consuls: ${consulship(s)}`}>{cap(consulship(s))}</span> : null}<Ahead s={s} /></span>
         <div class="res">
           <Res lbl="Denarii" val={fmtMoney(p.money)} tip="Your cash. Income and upkeep are settled at the end of each month." bad={p.money < 0} />
           <Res lbl="Dignitas" val={String(pc.dignitas)} tip={`Prestige: your standing among the Roman elite. Your offices and triumphs guarantee ${dignitasFloor(s)}; anything above that fades by about 1% of the excess each month${pc.dignitas > dignitasFloor(s) ? ` (about −${Math.max(1, Math.round((pc.dignitas - dignitasFloor(s)) * 0.01))} a month now)` : ''}. Hold office to raise the floor.`} />
@@ -225,7 +226,7 @@ function GameScreen({ s }: { s: GameState }) {
           {st.tab === 'gods' && <Gods s={s} />}
           {st.tab === 'chronicle' && <Chronicle s={s} />}
           {st.tab === 'annals' && <AnnalsView s={s} />}
-          {st.tab === 'help' && <Help />}
+          {st.tab === 'help' && <Help s={s} />}
         </main>
         <aside class="side"><SideLog s={s} /></aside>
       </div>
@@ -271,7 +272,7 @@ function SceneHead({ s, arc, title }: { s: GameState; arc: { id: string; stage: 
         {/* the story's name over the scene's, unless they are the same words or it is a story of one scene */}
         {arc.of > 1 && ARCS[arc.id]?.title !== title && <div class="scene-arc">{ARCS[arc.id]?.title ?? ''}</div>}
         <h2 class="scene-title">{title}</h2>
-        <div class="scene-date">{MONTHS[s.month]} {yearLabel(s.year)}</div>
+        <div class="scene-date">{MONTHS[sceneDate(s)[1]]} {yearLabel(sceneDate(s)[0])}</div>
         {arc.of > 1 && (
           <ol class="scene-steps" aria-label={`Stage ${arc.stage} of ${arc.of}`}>
             {Array.from({ length: arc.of }, (_, i) => <li key={i} class={i + 1 < arc.stage ? 'past' : i + 1 === arc.stage ? 'now' : ''} />)}

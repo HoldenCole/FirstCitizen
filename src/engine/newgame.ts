@@ -1,3 +1,4 @@
+import { entryMonth } from './romanYear';
 import { birthChristianChance, setStatus } from './faithState';
 import type { Background, Faction, Family, GameRules, GameState, Person, Stats, Look } from './types';
 import { GENTES, gentesFor, PRAENOMINA_M, femaleName } from '../data/names';
@@ -319,7 +320,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
     seed,
     rng: seed,
     year: sc.year,
-    month: 0,
+    month: entryMonth(sc.year), // a year opens with its consuls: on the Ides of March before 153 BC (engine/romanYear.ts)
     era: sc.era,
     difficulty: opts.difficulty ?? 'normal',
     rules: { ...DEFAULT_RULES, ...opts.rules },

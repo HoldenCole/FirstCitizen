@@ -48,7 +48,7 @@ scene({
   ],
 });
 scene({
-  id: 'hg_tet_maxentius', key: 'tetrarchia', n: [3, 3], image: '👑', title: 'The Pork Market Makes an Emperor', who: (s) => inCity(s) && onThrone(s, 'maxentius'),
+  id: 'hg_tet_maxentius', date: [306, 9], key: 'tetrarchia', n: [3, 3], image: '👑', title: 'The Pork Market Makes an Emperor', who: (s) => inCity(s) && onThrone(s, 'maxentius'),
   text: (s) => `It was done in a night, the twenty-eighth of October, and by breakfast it was history. The tax-men had come to count Rome: heads, and beds, and vines, as if it were some place in Gaul. It has not been done for four hundred and seventy years. And there was an order to shut the Guard's camp, with the few cohorts that are left in it. So two tribunes, and one Lucian who gives out the free pork, went to a villa on the Labican road and fetched old Maximian's son.\n\nThe prefect's deputy, Abellius, was against it, and they killed him. No one else has been killed at all. Maxentius is on the steps of the palace in a purple cloak that is too long for him, and the people are shouting as they have not for years, and the man who gives out the pork is crying. ${player(s).senator ? 'The Senate has been asked for by noon. It is not a question, but it is being asked very politely.' : 'You had a census form on your table with the ink still wet. Somebody in the street has lit a fire, and people are bringing theirs out to it.'}`,
   choices: [
     { label: 'Bring out your census form, and burn it.', say: 'You had put down eleven vines. It is a fine warm fire. You will be asked for gold before the year is out, by the new one, but at least he will ask you in person', gain: { stress: -5, pop: 3 } },

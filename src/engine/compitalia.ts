@@ -5,6 +5,7 @@
 // made them his own in 7 BC, with the Lares Augusti at every corner.
 // The feast comes every year: a scene the first time a man keeps it, and again every few years or when something is
 // at stake (the ban, the clubs restored, a street war, a candidacy); the other years it is a line in the log.
+import { toPolls } from './romanYear';
 import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
@@ -65,7 +66,7 @@ const STREETS: Street[] = [
     ask: () => 'The club\'s officers have come to ask whether the great house will help with the games, and both of you know what they are really asking.' },
   // a candidate
   { ok: (s) => standing(s) && !clubsBanned(s),
-    body: () => 'You are standing for office this year, and every candidate in Rome knows what the street clubs are worth: a club is a hundred votes that walk together, and a club that feasts at your expense in January remembers it in the summer.',
+    body: (s) => `You are standing for office this year, and every candidate in Rome knows what the street clubs are worth: a club is a hundred votes that walk together, and a club that feasts at your expense in January remembers it ${toPolls(s) === 0 ? 'when the vote is called at the end of the month' : 'in the summer'}.`,
     ask: () => 'The officers of your own street are at your door before dawn, in their purple, with the president\'s little speech prepared: the games want a sponsor, and they have heard you are generous.' },
   // your freedman in purple
   { ok: (s) => !clubsBanned(s) && ofStanding(s),

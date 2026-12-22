@@ -42,6 +42,7 @@
 // left Rome and who landed at Brundisium and what each carried, took a share and let them go, and sent a captured
 // centurion back with the message that masters should feed their slaves, so that they would not turn brigand (Dio
 // 77.10).
+import { pollYear, termLeft } from './romanYear';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick, randInt } from './rng';
@@ -210,10 +211,10 @@ function outward(s: GameState): string | undefined {
   return s.player.staffPost?.province ?? s.player.post?.province;
 }
 
-/** December: a command or a staff post that lapses at the turn of the year brings its man home in January. */
+/** The last month of the magistrates' year (December, or February before 153 BC): a command or a staff post that lapses brings its man home the month after. */
 export function homeward(s: GameState): string | undefined {
-  if (s.month !== 11 || player(s).exiled || s.player.soldier) return undefined;
-  const next = addYears(s.year, 1);
+  if (termLeft(s) !== 1 || player(s).exiled || s.player.soldier) return undefined;
+  const next = s.month === 11 ? addYears(s.year, 1) : s.year;
   const cmd = s.player.command;
   if (cmd) return next > cmd.untilYear && !(s.era === 'civil_war' && s.sflags.cwRebel === s.playerId) ? cmd.province : undefined;
   const sp = s.player.staffPost;
@@ -321,7 +322,7 @@ const vowGod = (s: GameState) => s.sflags.iterVowGod ?? 'Neptune';
 function needOf(s: GameState, c: Ctx): Need {
   if (c.dir === 'out') return s.player.staffPost ? 'staff' : 'post';
   if (s.player.trial) return 'trial';
-  if (s.player.candidacy && s.player.candidacy.year === s.year) return 'canvass';
+  if (s.player.candidacy && s.player.candidacy.year === pollYear(s)) return 'canvass';
   return player(s).senator ? 'senate' : 'house';
 }
 function needText(s: GameState, c: Ctx): string {

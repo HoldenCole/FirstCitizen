@@ -1,9 +1,10 @@
 // The night before the vote. The month before the comitia, a candidate in Rome gets one last decision, with his
 // chances shown before and after: pay the divisores in the tribes, walk the Campus at dawn with every client he
 // has, or spread a story about the man running against him. Or sleep, and trust what he has built.
+import { pollYear, toPolls } from './romanYear';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
-import { ELECTION_MONTH, OFFICES, officeship } from '../data/offices';
+import { OFFICES, officeship } from '../data/offices';
 import { chance, pick } from './rng';
 import { addOpinion, log, seatsFor, shortName } from './util';
 import { projectRace, senateChooses, SUREST, winChance } from './elections';
@@ -53,7 +54,7 @@ const liveRival = (s: GameState) => { const r = s.player.candidacy?.rival; retur
 
 export function electionEveMonthly(s: GameState): void {
   const c = s.player.candidacy;
-  if (!c || c.year !== s.year || s.month !== ELECTION_MONTH - 1 || !s.player.inRome || s.flags.eveYear === s.year) return;
+  if (!c || c.year !== pollYear(s) || toPolls(s) !== 1 || !s.player.inRome || s.flags.eveYear === s.year) return;
   s.flags.eveYear = s.year;
   // from AD 14 the Senate chooses the magistrates (Tacitus, Annals 1.15): no tribes, no Campus, no prerogative century
   if (senateChooses(s)) { queueSenateEve(s, c.office); return; }
@@ -190,7 +191,7 @@ const EV: Record<string, EventDef> = {
   // to curb their dinners and presents (Letters 6.19).
   senate_eve: {
     id: 'senate_eve', image: '🌙', title: () => 'The Night Before the Senate Votes',
-    valid: (s) => !!s.player.candidacy && s.player.candidacy.year === s.year,
+    valid: (s) => !!s.player.candidacy && s.player.candidacy.year === pollYear(s),
     // the opening and what is at stake were drawn when the scene was queued (queueSenateEve): reading it rolls nothing
     text: (s, ctx) => {
       const c = s.player.candidacy!;
@@ -214,7 +215,7 @@ const EV: Record<string, EventDef> = {
   polling_baskets: {
     // the opening turns with the year (text may roll no dice), so a man who stands year after year hears it told four ways
     id: 'polling_baskets', image: '🧺', title: () => 'At the Ballot Baskets',
-    valid: (s) => !!s.player.candidacy && s.player.candidacy.year === s.year && !!liveRival(s),
+    valid: (s) => !!s.player.candidacy && s.player.candidacy.year === pollYear(s) && !!liveRival(s),
     text: (s) => `${BASKET_OPEN[Math.abs(s.year) % BASKET_OPEN.length]} in the ${TRIBES[(Math.abs(s.year) + 3) % TRIBES.length]}, the basket holds more tablets than the century has voters, half of them in the same hand, and all for ${shortName(s.people[liveRival(s)!.id])}.`,
     options: [
       { label: 'Challenge the basket before the presiding consul.', hint: (s) => `Oratory check ${pct(challengeOdds(s))}: the false tablets are thrown out (your rival's support −${CHALLENGE}); otherwise the consul rules the count good, and you look a bad loser (dignitas −2)`,
@@ -235,7 +236,7 @@ const EV: Record<string, EventDef> = {
 
   election_eve: {
     id: 'election_eve', image: '🌙', title: () => 'The Night Before the Vote',
-    valid: (s) => !!s.player.candidacy && s.player.candidacy.year === s.year,
+    valid: (s) => !!s.player.candidacy && s.player.candidacy.year === pollYear(s),
     text: (s) => {
       const c = s.player.candidacy!;
       const r = liveRival(s);
@@ -266,7 +267,7 @@ const EV: Record<string, EventDef> = {
   // for every century as it crosses, or a graceful withdrawal from a race you cannot win.
   polling_day: {
     id: 'polling_day', image: '🗳', title: () => 'Polling Day',
-    valid: (s) => !!s.player.candidacy && s.player.candidacy.year === s.year,
+    valid: (s) => !!s.player.candidacy && s.player.candidacy.year === pollYear(s),
     text: (s) => {
       const c = s.player.candidacy!;
       const tribe = TRIBES[Math.abs(s.year) % TRIBES.length];

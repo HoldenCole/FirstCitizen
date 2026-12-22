@@ -1,3 +1,5 @@
+import { marchYear, pollYear } from '../engine/romanYear';
+import { addYears } from '../engine/util';
 import { noMatch, wasSlave } from '../engine/libertusState';
 import { dowryBack } from '../engine/family';
 import { Atrium, ForumView } from './scenes';
@@ -400,7 +402,8 @@ export function Republic({ s }: { s: GameState }) {
 }
 
 // ————————————————— Help —————————————————
-export function Help() {
+export function Help({ s }: { s: GameState }) {
+  const old = marchYear(addYears(pollYear(s), 1)); // before 153 BC the consuls' year began in March (engine/romanYear.ts)
   return (
     <div>
       <Section title="How to Play" latin="Praecepta" />
@@ -414,7 +417,7 @@ export function Help() {
           <li>Press <b>End Month</b> to move time forward. Income arrives, the Senate votes, and the world moves on.</li>
         </ul>
         <h3>Elections</h3>
-        <p>From January to June you may declare candidacy (Career page) for any office you are eligible for. Elections are held in Quintilis (July); you take office in January. Your electoral strength combines dignitas, ancestry, oratory, popularity, clients, canvassing, largesse (bribery — risky!) and endorsements from great houses. The Career page shows your projected win chance.</p>
+        <p>{old ? 'From Quintilis (July) to December you may declare candidacy (Career page) for any office you are eligible for. Elections are held in January, when the campaigns are over; you take office on the Ides of March, and hold it for a year.' : 'From January to June you may declare candidacy (Career page) for any office you are eligible for. Elections are held in Quintilis (July); you take office in January.'} Your electoral strength combines dignitas, ancestry, oratory, popularity, clients, canvassing, largesse (bribery — risky!) and endorsements from great houses. The Career page shows your projected win chance.</p>
         <h3>The Senate</h3>
         <p>Holding the quaestorship makes you a senator for life. Each month a motion comes before the House. Speak (choosing your argument to sway particular factions), lobby with influence, filibuster, or — as tribune — veto. Then vote. As consul, praetor or tribune you may propose your own laws. Laws change the Republic: unrest, grain, the treasury, stability.</p>
         <h3>Family</h3>

@@ -24,7 +24,7 @@ const WEIGHT: Partial<Record<LogEntry['kind'], number>> = { family: 3, war: 2, p
 
 /** the routine of the Republic that every year has: not what a house remembers */
 const NOISE = [
-  /^A new year begins/, /^The consuls (for the year|elected)/, /^You declare your candidacy/, /^Your chief rival/, /lapses after/,
+  /^A new year begins/, /^The Ides of March, and new consuls\. /, /^The consuls (for the year|elected)/, /^You declare your candidacy/, /^Your chief rival/, /lapses after/,
   /^(PASSED|REJECTED)\b/, /\b(begins|finishes) [A-Z][\w' ]+ \(/, /^News from Rome: the consuls/, /^Market:/,
   // the glossary notes that explain a new word ("Sworn friend (amicitia): ...")
   /^[A-Z][a-z]+(?: [a-z]+){0,2} \([a-z ]+\): /,
@@ -231,12 +231,14 @@ const ORDINAL = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'se
 /** the year's heading, kept as its first line */
 const HEADING = /^In (the consulship of .+|a year without consuls)(, in the \w+ indiction)?\.$/;
 
+/** the line of the log that names a year after its consuls: in January, or before 153 BC on the Ides of March (engine/turn.ts) */
+const YEAR_NAMED = /^(?:A new year begins|The Ides of March, and new consuls\. The year is named): /;
 /** the consuls who gave the year its name: the pair who took office in January (the log's first line of the year), or, for a
  * year begun before the game, this year's magistrates or the men who held the office. A consul who died or was replaced in
  * the year does not lose it its name: 216 BC is the year of Paullus and Varro, though Paullus fell at Cannae. */
 function consulNames(s: GameState, year: number, held?: Map<number, string[]>): string[] | null {
-  const jan = s.log.find((e) => e.year === year && e.text.startsWith('A new year begins: '));
-  const what = jan?.text.match(/^A new year begins: [^,]+, (.+)\.$/)?.[1];
+  const jan = s.log.find((e) => e.year === year && YEAR_NAMED.test(e.text));
+  const what = jan?.text.match(/^(?:A new year begins|The Ides of March, and new consuls\. The year is named): [^,]+, (.+)\.$/)?.[1];
   if (!what && year === s.year) return (s.magistrates.consul ?? []).filter((id) => s.people[id]).slice(0, 2).map((id) => shortName(s.people[id]));
   const book = held ?? consulsHeld(s);
   if (what === 'with no consuls') return [];

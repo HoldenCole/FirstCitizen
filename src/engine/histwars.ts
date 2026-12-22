@@ -403,7 +403,7 @@ function endByDate(s: GameState, war: War, def: HistWarDef, end: WarEnd, mine: b
   if (s.world.wars.includes(war)) endWar(s, war, end.won); // a war whose last chapter is not marked final still ends
   const sol = s.player.soldier;
   if (!mine && sol && sol.province === war.province) {
-    s.pending.push({ eventId: 'soldier_fight', ctx: { war: war.id, hw: def.id, ch: fin.id, good: end.won ? 1 : 0, ...(again ? { again } : {}) } });
+    s.pending.push({ eventId: 'soldier_fight', at: [s.year, s.month], ctx: { war: war.id, hw: def.id, ch: fin.id, good: end.won ? 1 : 0, ...(again ? { again } : {}) } });
   }
 }
 
@@ -429,7 +429,7 @@ function truceMonthly(s: GameState, war: War, def: HistWarDef, t: HistTruce, min
   if (s.world.wars.includes(war)) endWar(s, war, true);
   log(s, `PEACE: ${t.made}`, 'war');
   const sol = s.player.soldier;
-  if (last && !mine && sol && sol.province === war.province) s.pending.push({ eventId: 'soldier_fight', ctx: { war: war.id, hw: def.id, ch: last.id, good: 1 } });
+  if (last && !mine && sol && sol.province === war.province) s.pending.push({ eventId: 'soldier_fight', at: [s.year, s.month], ctx: { war: war.id, hw: def.id, ch: last.id, good: 1 } });
 }
 
 /** The month a chapter's day in history comes (year × 12 + month, as courts.ts absMonth), if the sources give one. */
@@ -544,7 +544,7 @@ function fight(s: GameState, war: War, def: HistWarDef, ch: HistChapter, mine: b
   if (field && sol && sol.province === war.province) {
     const ctx: Record<string, string | number> = { war: war.id, hw: def.id, ch: ch.id, good: good ? 1 : 0, ...(shown !== ch ? { again: 1 } : {}) };
     if (p !== undefined) { ctx.odds = Math.round(p * 100); ctx.why = why; } // the soldier's scene says them (engine/soldier.ts)
-    s.pending.push({ eventId: 'soldier_fight', ctx });
+    s.pending.push({ eventId: 'soldier_fight', at: [s.year, s.month], ctx }); // headed with the month of the battle (engine/sceneDate.ts)
   }
 }
 

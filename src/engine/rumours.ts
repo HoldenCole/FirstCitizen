@@ -1,8 +1,9 @@
 // Forum rumours: what men say on the steps of the Basilica this month. A pure function of the state
 // (no RNG is consumed), so the same month always shows the same talk.
+import { toPolls } from './romanYear';
 import { imperialNames } from './factionNames';
 import type { GameState, Person } from './types';
-import { ELECTION_MONTH, OFFICES } from '../data/offices';
+import { OFFICES } from '../data/offices';
 import { festivalOf } from './religionState';
 import { contemporaries, figureOf } from './contemporaries';
 import { age, shortName } from './util';
@@ -38,7 +39,7 @@ export function rumours(s: GameState, n = 3): string[] {
   // the season
   const fest = festivalOf(s.year, s.month);
   if (fest) out.push(`The city is getting ready for the ${fest}.`);
-  if (!imperialNames(s) && s.month >= ELECTION_MONTH - 2 && s.month <= ELECTION_MONTH) out.push('The candidates in their whitened togas are working the Forum from dawn; the bribery agents are seen at the tribal headquarters after dark.');
+  if (!imperialNames(s) && toPolls(s) >= 0 && toPolls(s) <= 2) out.push('The candidates in their whitened togas are working the Forum from dawn; the bribery agents are seen at the tribal headquarters after dark.');
   // the Palatine
   const pr = imperialNames(s) && s.princepsId && s.princepsId !== s.playerId ? s.people[s.princepsId] : undefined;
   if (pr?.alive) {

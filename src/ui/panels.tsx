@@ -1,3 +1,4 @@
+import { declareClosed, declareMonths, declaring, entryMonth, marchYear, pollMonth, pollYear, votedYear } from '../engine/romanYear';
 import { libertusRung } from '../engine/libertus';
 import { imperialNames } from '../engine/factionNames';
 import { isFreedman } from '../engine/libertusState';
@@ -25,7 +26,7 @@ import { Lexed } from './lexicon';
 import { ACTIONS, actionBlocked, actionDesc, actionName, actionShown, performAction, declareCandidacy, withdrawCandidacy, buyProperty, canBuyProperty, sellProperty, repairProperty, repairCost, type ActionCategory, type ActionDef } from '../engine/actions';
 import { EVENTS } from '../engine/events';
 import { STAT_KEYS, STAT_NAMES, STAT_LATIN, addYears, age, auc, fmtMoney, fullName, player, rankOf, stat, netWorth, hasHeld, estateValue, strippedOf, seatsFor, yearLabel, signed, gentes } from '../engine/util';
-import { ELECTED_OFFICES, OFFICES, RANKS, ELECTION_MONTH, DECLARE_BY_MONTH } from '../data/offices';
+import { ELECTED_OFFICES, OFFICES, RANKS } from '../data/offices';
 import { monthsFor, PROPERTY_TYPES } from '../data/world';
 import { CALLINGS, CALLING_XP, VENTURES } from '../data/trades';
 import { callingPay, callingRank, rankPhrase, commodityOf, cropOf, improveBlocked, improveCost, improveProperty, labourOf, marketCauses, marketLine, MAX_LEVEL, MAX_VENTURES, practising, propertyUpkeep, ventureLeft, ventureReturn, SAILING_CLOSED } from '../engine/commerce';
@@ -66,7 +67,7 @@ export function nextOffice(s: GameState): { office: string; year: number } | und
   const top = Math.max(-1, ...CURSUS.map((o, i) => (hasHeld(pc, o) || pc.currentOffice === o ? i : -1)));
   /** the first year in which neither his age nor a wait bars him, as years from now */
   const wait = (office: string): number | undefined => {
-    for (let n = s.month > DECLARE_BY_MONTH ? 1 : 0; n <= 40; n++) if (!eligibility(s, pc, office, addYears(s.year, n)).reasons.some((x) => /^(Minimum age|Must wait|Two years must)/.test(x))) return n;
+    for (let n = declareClosed(s) ? 1 : 0; n <= 40; n++) if (!eligibility(s, pc, office, addYears(pollYear(s), n)).reasons.some((x) => /^(Minimum age|Must wait|Two years must)/.test(x))) return n;
     return undefined;
   };
   for (const office of CURSUS.slice(top + 1)) {
@@ -76,9 +77,9 @@ export function nextOffice(s: GameState): { office: string; year: number } | und
     // a man with no office yet may be a military tribune first, years before he is old enough for quaestor
     if (top < 0 && !hasHeld(pc, 'military_tribune') && pc.currentOffice !== 'military_tribune') {
       const m = wait('military_tribune');
-      if (m !== undefined && m < n && eligibility(s, pc, 'military_tribune', addYears(s.year, m)).ok) return { office: 'military_tribune', year: addYears(s.year, m) };
+      if (m !== undefined && m < n && eligibility(s, pc, 'military_tribune', addYears(pollYear(s), m)).ok) return { office: 'military_tribune', year: addYears(pollYear(s), m) };
     }
-    return { office, year: addYears(s.year, n) };
+    return { office, year: addYears(pollYear(s), n) };
   }
   return undefined;
 }
@@ -99,7 +100,7 @@ function CursusRibbon({ s }: { s: GameState }) {
     if (pc.currentOffice === o) return { o, cls: 'now', note: `holding it now${held.length > 1 ? ` (and ${held.slice(0, -1).map(yearLabel).join(', ')})` : ''}` };
     if (held.length) return { o, cls: 'done', note: held.map(yearLabel).join(', ') };
     const el = eligibility(s, pc, o);
-    if (el.ok) return { o, cls: 'open', note: s.month > DECLARE_BY_MONTH ? 'you may stand next year' : 'you may stand this year' };
+    if (el.ok) return { o, cls: 'open', note: declareClosed(s) ? 'you may stand next year' : 'you may stand this year' };
     const y = standsIn(o);
     const aged = y !== undefined && y !== s.year;
     return { o, cls: '', note: aged ? `old enough to stand in ${yearLabel(y!)}` : el.reasons[0]?.replace(/\.$/, '') ?? '' };
@@ -304,7 +305,7 @@ export function nextGoals(s: GameState): string[] {
   if (s.flags.peregrinus) out.push(p.soldier
     ? (p.soldier.unit === 'auxilia' ? 'You are not a Roman citizen. Six campaigns earn the citizenship; a centurion\'s staff earns it sooner, and a crown for valour may.' : 'You are not a Roman citizen. Four campaigns as a centurion earn it; a crown for valour may; so might a law, or a war.')
     : 'You are not a Roman citizen, so you cannot stand for office. Petition for the citizenship (Actions, Self) with a great patron behind you.');
-  if (p.staffPost) out.push(`You serve abroad as ${p.staffPost.role === 'tribune' ? 'military tribune' : p.staffPost.role} in ${PROVINCES[p.staffPost.province]?.name}. Serve the governor, ride the frontier, court the provincials, write home; you return in January.`);
+  if (p.staffPost) out.push(`You serve abroad as ${p.staffPost.role === 'tribune' ? 'military tribune' : p.staffPost.role} in ${PROVINCES[p.staffPost.province]?.name}. Serve the governor, ride the frontier, court the provincials, write home; you return in ${monthsFor(s.year)[entryMonth(addYears(p.staffPost.untilYear, 1))]}.`);
   if (pc.exiled) out.push(s.flags.refugeStay
     ? 'You have refused the recall and live out your life abroad: no office, no Senate, no Forum. Your house goes on, and a change of heart is still in the Decisions tab.'
     : `You are in exile${s.flags.exileUntil !== undefined ? ` until ${yearLabel(s.flags.exileUntil)} at the earliest` : ''}: no office, no Senate, no Forum. Friends in Rome can work for your recall; the Decisions tab has what an exile may still do.`);
@@ -317,15 +318,15 @@ export function nextGoals(s: GameState): string[] {
   const curbBites = !!curb && !hasHeld(pc, 'tribune_plebs');
   if (p.candidacy?.office === 'tribune_plebs' && curbBites) out.push('Under the Lex de Tribunicia Potestate a former tribune is barred from every higher office. If you mean to rise, withdraw your candidacy on the Career page before the election.');
   const elect = Object.entries(s.electedNext ?? {}).find(([, ids]) => ids.includes(pc.id))?.[0];
-  if (elect && !p.candidacy) out.push(`You were elected ${OFFICES[elect]?.name ?? elect} and take office in ${monthsFor(s.year)[0]}.`);
-  if (p.candidacy) out.push(`You are standing for ${OFFICES[p.candidacy.office].name}. Election in ${monthsFor(s.year)[ELECTION_MONTH]} — canvass, win endorsements, maybe spread some silver. Win chance ≈ ${pct(winChance(s, p.candidacy.office))}.`);
-  else if (s.month <= DECLARE_BY_MONTH && !pc.exiled && !p.command) {
+  if (elect && !p.candidacy) out.push(`You were elected ${OFFICES[elect]?.name ?? elect} and take office in ${monthsFor(s.year)[entryMonth(addYears(votedYear(s), 1))]}.`);
+  if (p.candidacy) out.push(`You are standing for ${OFFICES[p.candidacy.office].name}. Election in ${monthsFor(s.year)[pollMonth(s)]} — canvass, win endorsements, maybe spread some silver. Win chance ≈ ${pct(winChance(s, p.candidacy.office))}.`);
+  else if (declaring(s) && !pc.exiled && !p.command) {
     // the tribunate under Sulla's law closes the road: never suggest it to a man who means to rise
     const el = ELECTED_OFFICES.filter((o) => eligibility(s, pc, o).ok && !(o === 'tribune_plebs' && curbBites) && onward(o));
-    if (el.length) out.push(`You may declare candidacy for ${el.map((o) => OFFICES[o].name).join(', ')} (Career page) before ${monthsFor(s.year)[DECLARE_BY_MONTH + 1]}.`);
+    if (el.length) out.push(`You may declare candidacy for ${el.map((o) => OFFICES[o].name).join(', ')} (Career page) before ${monthsFor(s.year)[pollMonth(s)]}.`);
   } else if (!pc.exiled && !p.command && !elect) {
-    const next = ELECTED_OFFICES.filter((o) => eligibility(s, pc, o, s.year + 1).ok && !(o === 'tribune_plebs' && curbBites) && onward(o));
-    if (next.length) out.push(`Next year you may stand for ${next.map((o) => OFFICES[o].name).join(', ')}. Declare on the Career page between ${monthsFor(s.year)[0]} and ${monthsFor(s.year)[DECLARE_BY_MONTH]}; build dignitas and clients meanwhile.`);
+    const next = ELECTED_OFFICES.filter((o) => eligibility(s, pc, o, declareClosed(s) ? addYears(pollYear(s), 1) : pollYear(s)).ok && !(o === 'tribune_plebs' && curbBites) && onward(o));
+    if (next.length) out.push(`${declareClosed(s) ? 'Next year' : 'At the next elections'} you may stand for ${next.map((o) => OFFICES[o].name).join(', ')}. Declare on the Career page between ${declareMonths(s).map((m) => monthsFor(s.year)[m]).join(' and ')}; build dignitas and clients meanwhile.`);
   }
   // the man of the street under the emperors has a ladder of his own, and no other he can climb (engine/humiles.ts)
   const street = libertusRung(s) ?? humbleRung(s);
@@ -512,7 +513,7 @@ export function Career({ s }: { s: GameState }) {
   const pc = player(s);
   const r = rankOf(s, pc);
   const cand = s.player.candidacy;
-  const canDeclare = s.month <= DECLARE_BY_MONTH && !cand && !pc.exiled && !s.player.command;
+  const canDeclare = declaring(s) && !cand && !pc.exiled && !s.player.command;
   const throne = s.princepsId === s.playerId || pc.offices.some((o) => o.office === 'princeps');
   const open = canDeclare && [...ELECTED_OFFICES, 'censor'].some((o) => eligibility(s, pc, o).ok);
   const next = nextOffice(s);
@@ -520,8 +521,8 @@ export function Career({ s }: { s: GameState }) {
   const nextLine = throne ? 'You stand above the ladder: other men ask you for these offices.'
     : pc.exiled ? 'Exiles may not stand for office.'
     : s.player.command ? 'You cannot canvass while governing a province.'
-    : open ? `Declare your candidacy for an office below. Candidates must declare by the end of ${monthsFor(s.year)[DECLARE_BY_MONTH]}.`
-    : `${s.month > DECLARE_BY_MONTH ? `Declarations for this year have closed. They open again in ${monthsFor(s.year)[0]}.` : 'No office is open to you this year.'}${next ? ` The next you may stand for is ${OFFICES[next.office].name}, in ${yearLabel(next.year)}.` : ''}`;
+    : open ? `Declare your candidacy for an office below. Candidates must declare by the end of ${monthsFor(s.year)[declareMonths(s)[1]]}.`
+    : `${!declaring(s) ? `${declareClosed(s) ? 'Declarations for this year have closed. They open again' : 'The names of candidates are taken'} from ${monthsFor(s.year)[declareMonths(s)[0]]}.` : 'No office is open to you this year.'}${next ? ` The next you may stand for is ${OFFICES[next.office].name}, in ${yearLabel(next.year)}.` : ''}`;
   return (
     <div>
       <Section title="The Course of Honours" latin="Cursus Honorum" />
@@ -548,7 +549,7 @@ export function Career({ s }: { s: GameState }) {
         </div>
         <div>
         <div class="card">
-          <h3>Elections — {monthsFor(s.year)[ELECTION_MONTH]} {yearLabel(s.year)}</h3>
+          <h3>Elections — {monthsFor(s.year)[pollMonth(s)]} {yearLabel(marchYear(addYears(pollYear(s), 1)) ? addYears(pollYear(s), 1) : s.year)}</h3>
           {cand ? (
             <ElectionRace s={s} office={cand.office} />
           ) : (
@@ -583,7 +584,7 @@ export function Career({ s }: { s: GameState }) {
                   <td>{d.minAge}</td>
                   <td>{o === 'censor' ? '2 / 5 yrs' : seatsFor(s, o)}</td>
                   <td class="small">{d.requires.map((x) => OFFICES[x].name).join(', ') || '—'}{d.plebeianOnly ? ' (plebeians only)' : ''}</td>
-                  <td class="small">{pc.currentOffice === o ? <span class="tag gold">Holding now</span> : held.length ? <span class="tag green">Held {held.join(', ')}</span> : el.ok ? (s.month > DECLARE_BY_MONTH ? <span class="tag" data-tip="Declarations for this year closed at the end of the month before the election.">Eligible next year</span> : <span class="tag green">Eligible</span>) : <span class="muted">{el.reasons[0]}</span>}
+                  <td class="small">{pc.currentOffice === o ? <span class="tag gold">Holding now</span> : held.length ? <span class="tag green">Held {held.join(', ')}</span> : el.ok ? (declareClosed(s) ? <span class="tag" data-tip="Declarations for this year closed at the end of the month before the election.">Eligible next year</span> : <span class="tag green">Eligible</span>) : <span class="muted">{el.reasons[0]}</span>}
                     {tribTrap && <div class="bad small">Warning: under the law curbing the tribunes, ex-tribunes are barred from higher office.</div>}</td>
                   <td>{canDeclare && el.ok && o !== 'censor' && (
                     <button class="btn small primary" data-tip={`Chance as things stand: ${pct(winChance(s, o))}\nWith a full campaign (canvassing, an endorsement): ~${pct(projectedWinChance(s, o))}`} onClick={() => (tribTrap ? store.ask({ title: 'Stand for tribune?', text: 'The Lex de Tribunicia Potestate is in force: if you serve as tribune, you can never hold a higher office (quaestor, aedile, praetor, consul).', yes: 'Stand anyway', run: () => stand(o) }) : stand(o))}>Stand · {pct(winChance(s, o))} now, {pct(projectedWinChance(s, o))} if you campaign</button>

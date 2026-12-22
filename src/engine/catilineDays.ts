@@ -129,7 +129,7 @@ scene({
 // ————————————————— Pistoria —————————————————
 const rode = (s: GameState) => !!s.flags.hgx_pistoria && player(s).alive && !player(s).exiled;
 scene({
-  id: 'hg_pist_line', key: 'catiline', n: [1, 2], image: '🛡', title: 'The Plain at Pistoria', who: rode,
+  id: 'hg_pist_line', date: [-62, 0], key: 'catiline', n: [1, 2], image: '🛡', title: 'The Plain at Pistoria', who: rode,
   text: 'January, and snow on the passes. Metellus is on the far side of them with three legions, and you are on this side, and Catiline is in between with about three thousand men and nothing left to eat. The consul Antonius was his friend once. This morning Antonius has the gout, and has given the army to his legate.\n\nPetreius has been thirty years a soldier. He rides along the line and stops at one man after another and calls him by his name, and tells the man beside him what this one did, and where. He asks them to remember that they are fighting robbers with no armour, for their own hearths. Across the plain Catiline has sent every horse away, his own first, so that nobody can leave. He is standing by an old silver eagle. They say it was Marius\', from the Cimbrian war. A good half of them have only sharpened stakes.',
   choices: [
     { label: 'Ask for a place in the front, with the veterans.', say: 'Petreius looks you over and asks whose son you are. Then he points. The man on your left was at the Cyzicus lines and tells you to keep your elbow in', gain: { dig: 2, stress: 3 }, then: () => 'hg_pist_field', also: { hint: 'the danger in the fight is greater', act: () => '' } },

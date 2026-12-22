@@ -32,6 +32,7 @@
 // kept back since the last one given: Hercules remembers), decumaTaint and decumaTaintBy (a feast near an election that
 // the man you beat takes to court if you win), and decumaOp, decumaAlmsOp, decumaChargeOp (the openings last used).
 // The man's own keys (all but the three openings) are dropped by this module when his heir takes over (decumaWho).
+import { pollYear, toPolls } from './romanYear';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick } from './rng';
@@ -131,7 +132,7 @@ const CURSUS = ['quaestor', 'tribune_plebs', 'aedile', 'praetor', 'consul'];
 /** A candidate this year (the vote still to come) or next (the next step of his career is open to him next year). */
 export function nearElection(s: GameState): boolean {
   if (s.year >= POPULAR_UNTIL) return false;
-  if (s.player.candidacy?.year === s.year) return true;
+  if (s.player.candidacy?.year === pollYear(s)) return true;
   const pc = player(s), next = addYears(s.year, 1);
   return CURSUS.some((o) => eligibility(s, pc, o, next).ok);
 }
@@ -224,7 +225,7 @@ function chargeDue(s: GameState): boolean {
   if (at === undefined) return false;
   const by = s.flags.decumaTaintBy ?? at;
   const le = s.player.lastElection;
-  const when = le ? le.year * 12 + ELECTION_MONTH : -Infinity;
+  const when = le ? le.year * 12 + (le.month ?? ELECTION_MONTH) : -Infinity;
   const won = !!le && when >= at && when <= by && le.rows.slice(0, le.seats).some((r) => r.id === s.playerId);
   if (!won) { if (absMonth(s) > by + 6) disarm(s); return false; }
   // one bribery trial for one election is enough; another charge waits until its trial is over
@@ -348,7 +349,7 @@ const EV: Record<string, EventDef> = {
         effect: (s, c) => {
           settle(s);
           const armed = chargeOpen(s) && chance(s, chargeOdds(s));
-          if (armed) { s.flags.decumaTaint = absMonth(s); s.flags.decumaTaintBy = addYears(s.year, 1) * 12 + ELECTION_MONTH; }
+          if (armed) { s.flags.decumaTaint = absMonth(s); s.flags.decumaTaintBy = absMonth(s) + toPolls(s) + 12; }
           return fx.join(feastText(s, c, armed), fx.money(s, -feastCost(c)), fx.popularity(s, feastPop(c)), pietas(s, FEAST_PIETAS));
         } },
       { label: 'Feast them meanly, on goatskins and earthenware.', labelFn: (s) => (s.year >= -129 ? 'Feast them meanly, as Tubero did: goatskins and earthenware.' : 'Feast them meanly, on goatskins and earthenware.'),

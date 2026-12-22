@@ -3,6 +3,7 @@
 // is: a client canvasses his tribe, a poet writes, a centurion brings old soldiers to the Campus or swears for you in
 // court, an informer finds dirt. The more he owes, the likelier he pays; a man who refuses owes you nothing after.
 // And now and then one of them comes to ask something of you.
+import { pollYear } from './romanYear';
 import type { GameState } from './types';
 import { ACTIONS } from './actions';
 import { EVENTS, type EventDef } from './events';
@@ -21,7 +22,7 @@ export const favourOdds = (a: Acquaintance) => Math.min(0.95, 0.45 + a.owed * 0.
 interface Ask { label: string; detail: (s: GameState) => string; ok: (s: GameState) => string | null; grant: (s: GameState, a: Acquaintance) => string }
 const ASKS: Record<Acquaintance['kind'], Ask> = {
   client: { label: 'canvass for you', detail: () => '+4 at this year\'s election', ok: (s) => (s.player.candidacy ? null : 'You are not standing for anything this year.'),
-    grant: (s, a) => { s.flags.favourVotes = (s.flags.favourVotesYear === s.year ? s.flags.favourVotes ?? 0 : 0) + 4; s.flags.favourVotesYear = s.year; return senateChooses(s) ? `${a.name} goes round the freedmen who keep the great men's doors, with your name (+4 at the election)` : `${a.name} walks his tribe street by street with your name (+4 at the election)`; } },
+    grant: (s, a) => { s.flags.favourVotes = (s.flags.favourVotesYear === pollYear(s) ? s.flags.favourVotes ?? 0 : 0) + 4; s.flags.favourVotesYear = pollYear(s); return senateChooses(s) ? `${a.name} goes round the freedmen who keep the great men's doors, with your name (+4 at the election)` : `${a.name} walks his tribe street by street with your name (+4 at the election)`; } },
   poet: { label: 'write verses in your praise', detail: () => 'Popularity +3; dignitas +2', ok: () => null,
     grant: (s, a) => fx.join(`${a.name}'s verses are sung in the taverns`, fx.popularity(s, 3), fx.dignitas(s, 2)) },
   centurion: { label: 'stand for you', detail: (s) => (s.player.trial ? 'Swears for you at your trial: your chance +4%' : 'Brings old soldiers to vote: +3 at this year\'s election'),
@@ -29,7 +30,7 @@ const ASKS: Record<Acquaintance['kind'], Ask> = {
     grant: (s, a) => {
       const t = s.player.trial;
       if (t) { t.edge = (t.edge ?? 0) + 0.04; return `${a.name} will swear to your character in his old parade armour (your chance at trial +4%)`; }
-      s.flags.favourVotes = (s.flags.favourVotesYear === s.year ? s.flags.favourVotes ?? 0 : 0) + 3; s.flags.favourVotesYear = s.year;
+      s.flags.favourVotes = (s.flags.favourVotesYear === pollYear(s) ? s.flags.favourVotes ?? 0 : 0) + 3; s.flags.favourVotesYear = pollYear(s);
       return `${a.name} brings forty old soldiers to the Campus to vote for you (+3 at the election)`;
     } },
   informer: { label: 'find something on your rival', detail: () => 'Letters against the head of a rival house, to read at a trial', ok: (s) => (rivals(s).length ? null : 'You have no rival house.'),

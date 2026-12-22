@@ -1,4 +1,5 @@
 // Province state helpers with no heavy imports, so saves and the UI can use them freely.
+import { magYear } from './romanYear';
 import type { Command, GameState, Person, ProvinceState } from './types';
 import { clamp } from './rng';
 import { log, yearsBetween } from './util';
@@ -20,7 +21,7 @@ export function provState(s: GameState, id: string): ProvinceState {
 const govCache = new WeakMap<GameState, { key: string; value: Record<string, Person> }>();
 
 export function npcGovernors(s: GameState): Record<string, Person> {
-  const key = `${s.year}:${s.princepsId ?? ''}:${s.player.command?.province ?? ''}:${s.world.wars.some((w) => PROVINCES[w.province]?.theatre) ? 'T' : ''}`;
+  const key = `${magYear(s)}:${s.princepsId ?? ''}:${s.player.command?.province ?? ''}:${s.world.wars.some((w) => PROVINCES[w.province]?.theatre) ? 'T' : ''}`;
   const hit = govCache.get(s);
   if (hit && hit.key === key && Object.values(hit.value).every((p) => p.alive)) return hit.value;
   const value = computeGovernors(s);
@@ -54,8 +55,9 @@ const SENT: { province: string; from: number; to: number; nomen: string; cognome
   { province: 'hispania_ulterior', from: -138, to: -136, nomen: 'Junius', cognomen: 'Brutus', consul: -138 },
 ];
 function sent(s: GameState, provId: string): Person | undefined {
+  const year = magYear(s); // a general holds his army until the magistrates' year turns (engine/romanYear.ts)
   for (const x of SENT) {
-    if (x.province !== provId || s.year < x.from || s.year > x.to) continue;
+    if (x.province !== provId || year < x.from || year > x.to) continue;
     const p = Object.values(s.people).find((q) => q.alive && !q.exiled && q.id !== s.playerId && q.nomen === x.nomen && (x.cognomen === undefined || q.cognomen === x.cognomen) && q.offices.some((o) => o.office === 'consul' && o.year === x.consul) && !noCommand(s, q.id));
     if (p) return p;
   }
@@ -63,6 +65,7 @@ function sent(s: GameState, provId: string): Person | undefined {
 }
 
 function computeGovernors(s: GameState): Record<string, Person> {
+  const last = magYear(s) - 1; // the men whose year of office is over
   const active = Object.values(PROVINCES).filter((p) => provinceActive(s, p) && !joinedToItaly(p.id, s.year) && p.id !== s.player.command?.province);
   const out: Record<string, Person> = {};
   for (const p of active) { const g = sent(s, p.id); if (g) out[p.id] = g; }
@@ -70,8 +73,8 @@ function computeGovernors(s: GameState): Record<string, Person> {
   // the consul of 140 went to no province that history knows
   if (s.year === -139) for (const p of Object.values(s.people)) if (p.hist === 'laelius') gone.add(p.id);
   const men = Object.values(s.people)
-    .filter((p) => p.alive && !p.exiled && p.id !== s.playerId && p.id !== s.princepsId && !gone.has(p.id) && p.currentOffice !== 'censor' && !noCommand(s, p.id) && !sullaTakesNoProvince(s, p) && p.offices.some((o) => (o.office === 'consul' || o.office === 'praetor') && o.year === s.year - 1)) // a sitting censor stays in Rome to take the census
-    .sort((a, b) => Number(b.offices.some((o) => o.office === 'consul' && o.year === s.year - 1)) - Number(a.offices.some((o) => o.office === 'consul' && o.year === s.year - 1)) || (a.id < b.id ? -1 : 1));
+    .filter((p) => p.alive && !p.exiled && p.id !== s.playerId && p.id !== s.princepsId && !gone.has(p.id) && p.currentOffice !== 'censor' && !noCommand(s, p.id) && !sullaTakesNoProvince(s, p) && p.offices.some((o) => (o.office === 'consul' || o.office === 'praetor') && o.year === last)) // a sitting censor stays in Rome to take the census
+    .sort((a, b) => Number(b.offices.some((o) => o.office === 'consul' && o.year === last)) - Number(a.offices.some((o) => o.office === 'consul' && o.year === last)) || (a.id < b.id ? -1 : 1));
   const consular = active.filter((p) => p.consular);
   const rest = active.filter((p) => !p.consular);
   const order = [...consular, ...rest].filter((p) => !out[p.id]);

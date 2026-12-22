@@ -436,6 +436,10 @@ export interface PendingEvent {
   eventId: string;
   /** context data for the event text/options */
   ctx: Record<string, string | number>;
+  /** the year and month (0 to 11) it happens in, when that is not the month it is shown in (engine/sceneDate.ts) */
+  at?: [number, number];
+  /** news of how it came out, kept back until it has been lived */
+  then?: LogEntry[];
 }
 
 /** A bond between you and a real man (engine/bonds.ts): sworn friendship, a debt of service, your word given. */
@@ -507,6 +511,8 @@ export interface Servant {
 
 /** the player's last election, for the results board */
 export interface ElectionNight {
+  /** the month it was held (0 to 11); older saves: the month elections are held in (data/offices.ts) */
+  month?: number;
   office: string;
   year: number;
   seats: number;

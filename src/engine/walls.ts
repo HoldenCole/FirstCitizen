@@ -2,6 +2,7 @@
 // "The fruit-sellers ask you to elect Marcus Holconius Priscus aedile." Pompeii preserves hundreds, and among them the
 // joke ones, painted by a rival's friends: "All the late drinkers ask you to elect Vatia aedile"; "the petty thieves
 // ask you to elect Vatia." A candidate paid sign-painters by night, and woke to see what his enemies had paid for.
+import { pollYear } from './romanYear';
 import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
@@ -28,7 +29,7 @@ const name = (s: GameState) => { const pc = player(s); return `${pc.praenomen} $
 
 export function wallsMonthly(s: GameState): void {
   const c = s.player.candidacy;
-  if (!c || c.year !== s.year || s.gameOver || s.pending.length || !s.player.inRome || s.flags.wallsSeen === c.year || (imperialNames(s) && s.year >= 14) || !chance(s, 0.12)) return;
+  if (!c || c.year !== pollYear(s) || s.gameOver || s.pending.length || !s.player.inRome || s.flags.wallsSeen === c.year || (imperialNames(s) && s.year >= 14) || !chance(s, 0.12)) return;
   s.flags.wallsSeen = c.year;
   const mock = !!c.rival && chance(s, 0.5);
   s.pending.push({ eventId: mock ? 'walls_mock' : 'walls_paint', ctx: { who: MOCKERS[Math.abs(s.year + s.stats.monthsPlayed) % MOCKERS.length] } });

@@ -1,3 +1,4 @@
+import { marchYear, pollYear } from './romanYear';
 import { isFreedman, isFreedSon, NO_OFFICE } from './libertusState';
 import { electionReligion } from './religionState';
 import { LAST_AGE } from './oldAgeState';
@@ -50,7 +51,7 @@ export const senateChooses = (s: GameState): boolean => imperialNames(s) && s.ye
 const inArms = (s: GameState, p: Person): boolean => s.era === 'civil_war' && p.id === s.sflags.cwRebel;
 
 /** Can this person stand for `office` in the elections held this year (taking office next year)? */
-export function eligibility(s: GameState, p: Person, office: string, electionYear = s.year): Eligibility {
+export function eligibility(s: GameState, p: Person, office: string, electionYear = pollYear(s)): Eligibility {
   const def = OFFICES[office];
   const reasons: string[] = [];
   const termYear = addYears(electionYear, 1);
@@ -64,7 +65,7 @@ export function eligibility(s: GameState, p: Person, office: string, electionYea
   // a candidate declared himself in person, in Rome (Caesar gave up his triumph to do it in 60 BC: Suetonius, Julius 18):
   // not from a king's court, a commission on the ground, Caesar's road or an enemy's camp (a governor's command is
   // the panel's own line)
-  if (p.id === s.playerId && electionYear === s.year && !s.player.inRome && !p.exiled && !s.player.command && !s.player.staffPost && !s.player.soldier && !s.player.post?.province) {
+  if (p.id === s.playerId && electionYear === pollYear(s) && !s.player.inRome && !p.exiled && !s.player.command && !s.player.staffPost && !s.player.soldier && !s.player.post?.province) {
     reasons.push(s.sflags.capt && s.sflags.captId === p.id ? `You are a prisoner of ${s.sflags.captWho ?? 'the enemy'}.` : 'You are away from Rome: a candidate declares himself in person.');
   }
   if (p.id === s.playerId && s.flags.peregrinus) reasons.push('You are not a Roman citizen.');
@@ -180,7 +181,7 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     // clients you lent to a kinsman's candidacy (engine/kinAmbitions.ts)
     if ((s.flags.kinClientsUntil ?? -9999) >= s.year) parts.push(['Your clients are canvassing for your kinsman', -5]);
     // favours called in from the small men who owe you (engine/favours.ts)
-    if (s.flags.favourVotesYear === s.year && s.flags.favourVotes) parts.push(['Friends who owed you', s.flags.favourVotes]);
+    if (s.flags.favourVotesYear === pollYear(s) && s.flags.favourVotes) parts.push(['Friends who owed you', s.flags.favourVotes]);
     // a sworn friend in the same race (engine/friendRace.ts): a joint canvass, or he stood aside
     if (c && s.flags.friendVotesYear === c.year && s.flags.friendVotes) parts.push([s.sflags.friendVotesWhy ?? 'A friend in the race', s.flags.friendVotes]);
     // men who owed you, called in (engine/officia.ts)
@@ -250,7 +251,7 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     if (rp) parts.push(['His campaign against you', rp]);
     const rc = rivalCanvass(s, p, office);
     if (rc) parts.push([`Two years of canvassing by his house, against you`, rc]);
-    if (fated(p, office, s.year)) parts.push([`${figureOf(p)!.cognomen ?? p.nomen}'s fame: his name is on every lip`, 15]);
+    if (fated(p, office, pollYear(s))) parts.push([`${figureOf(p)!.cognomen ?? p.nomen}'s fame: his name is on every lip`, 15]);
   }
   // Under the principate the Princeps' word outweighs the assembly's.
   if (imperialNames(s) && s.princepsId && s.princepsId !== p.id && office !== 'military_tribune') {
@@ -359,7 +360,7 @@ function municipalScore(s: GameState): number {
 
 /** Projected standing of the player in the race (used for the "poll" UI). Deterministic-ish: no RNG used. */
 export function projectRace(s: GameState, office: string): { name: string; score: number; isPlayer: boolean; id: string }[] {
-  const year = s.year;
+  const year = pollYear(s);
   // derive a stable list without consuming RNG: top eligible by ambition*dignitas
   const seats = seatsFor(s, office);
   const wanted = Math.max(seats + (seats <= 2 ? 4 : 2), Math.round(seats * 1.5));
@@ -515,34 +516,35 @@ export function fillMagistratesForYear(s: GameState, year: number): void {
 
 /** Annual elections, held at the end of the election month. Returns log lines. */
 export function holdElections(s: GameState): void {
+  const year = pollYear(s); // the year before the term these elections fill (engine/romanYear.ts)
   const pc = player(s);
   let cand = s.player.candidacy;
   s.electedNext = {};
   // under the emperors the military tribunes are the legates' appointments, not the people's (see the imperial posts)
   const offices = ELECTED_OFFICES.filter((o) => !(o === 'military_tribune' && imperialTribunes(s)));
-  if (censorElectionYear(s, s.year)) {
+  if (censorElectionYear(s, year)) {
     offices.unshift('censor');
-    s.flags.lastCensorElection = s.year;
+    s.flags.lastCensorElection = year;
   }
   // a candidacy declared in the spring can lapse by the summer (made suffect consul, exiled, sent abroad): it is withdrawn
-  if (cand && cand.year === s.year) {
-    const e = eligibility(s, pc, cand.office, s.year);
+  if (cand && cand.year === year) {
+    const e = eligibility(s, pc, cand.office, year);
     if (!e.ok) {
       log(s, `Your name is struck from the list of candidates for the ${officeship(cand.office)}: ${e.reasons.join(' ')}`, 'bad');
       s.player.candidacy = cand = undefined;
     }
   }
-  prepareFasti(s, addYears(s.year, 1)); // a famous consul seated since January is found now (engine/fasti.ts)
+  prepareFasti(s, addYears(year, 1)); // a famous consul seated since January is found now (engine/fasti.ts)
   for (const office of offices) {
-    const playerRuns = !!cand && cand.office === office && cand.year === s.year;
-    const res = runElection(s, office, s.year, playerRuns);
+    const playerRuns = !!cand && cand.office === office && cand.year === year;
+    const res = runElection(s, office, year, playerRuns);
     s.electedNext[office] = res.winners;
     const names = res.winners.map((id) => shortName(s.people[id]));
-    if (office === 'consul' || office === 'censor') log(s, `The ${office === 'consul' ? 'consuls' : 'censors'} elected for next year: ${names.join(' and ')}.`, 'politics');
+    if (office === 'consul' || office === 'censor') log(s, `The ${office === 'consul' ? 'consuls' : 'censors'} elected for ${marchYear(addYears(year, 1)) ? 'the year that begins on the Ides of March' : 'next year'}: ${names.join(' and ')}.`, 'politics');
     if (playerRuns) {
       const won = res.winners.includes(pc.id);
       const place = res.ranking.findIndex((r) => r.id === pc.id) + 1;
-      s.player.lastElection = { office, year: s.year, seats: res.winners.length, rows: res.ranking.map((r) => ({ id: r.id, score: Math.round(r.score * 10) / 10 })) };
+      s.player.lastElection = { office, year: s.year, month: s.month, seats: res.winners.length, rows: res.ranking.map((r) => ({ id: r.id, score: Math.round(r.score * 10) / 10 })) };
       if (won) {
         s.stats.electionsWon++;
         delete s.flags[`repulsa_${office}`];
@@ -576,7 +578,7 @@ export function holdElections(s: GameState): void {
   s.player.candidacy = undefined;
 }
 
-/** January: office-holders change. */
+/** Office-holders change: on the first of January, or before 153 BC on the Ides of March (engine/romanYear.ts). */
 export function inaugurate(s: GameState): void {
   // clear current offices
   for (const ids of Object.values(s.magistrates)) for (const id of ids) {
@@ -619,5 +621,6 @@ export function inaugurate(s: GameState): void {
     }
   }
   s.electedNext = {};
+  if (marchYear(s.year)) s.flags.seatedYear = s.year;
   fastiInaugurated(s);
 }

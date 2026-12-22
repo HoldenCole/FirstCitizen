@@ -1,5 +1,6 @@
 // Headless bot players. Each persona plays like a different kind of strategy gamer, so
 // balance can be checked automatically across thousands of games (npm run sim).
+import { declaring } from '../engine/romanYear';
 import '../engine/game';
 import type { GameState } from '../engine/types';
 import { createNewGame } from '../engine/newgame';
@@ -16,7 +17,7 @@ import { civilBattleOdds, civilWarOdds } from '../engine/era';
 import { TACTICS } from '../engine/military';
 import { EVENTS, cleanPending, resolveEvent } from '../engine/events';
 import { eligibility, projectedWinChance } from '../engine/elections';
-import { DECLARE_BY_MONTH, ELECTED_OFFICES, OFFICES } from '../data/offices';
+import { ELECTED_OFFICES, OFFICES } from '../data/offices';
 import { amendMotion, bargain, bargainChance, bargainPartners, lobby, LOBBY_COST, motionStance, speak, speechChance, type Argument } from '../engine/senate';
 import { clausesFor } from '../data/clauses';
 import { marriageCandidates, proposeMarriage } from '../engine/family';
@@ -165,7 +166,7 @@ export function botMonth(s: GameState, persona: Persona): void {
   const a = age(s, pc);
 
   // Declare candidacy
-  if (!s.player.candidacy && s.month <= DECLARE_BY_MONTH && !pc.exiled && !s.player.command && s.princepsId !== s.playerId) {
+  if (!s.player.candidacy && declaring(s) && !pc.exiled && !s.player.command && s.princepsId !== s.playerId) {
     const o = bestOffice(s, persona);
     if (o && (o !== 'consul' || projectedWinChance(s, o) > 0.12 || persona === 'random')) declareCandidacy(s, o);
   }
