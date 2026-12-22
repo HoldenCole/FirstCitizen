@@ -46,7 +46,7 @@ export function wrongOf(s: GameState, text: string, where: string): string[] {
   return WRONG.flatMap(([what, re, of]) => { const m = re.exec(text); return m && of(s) ? [`${where}: ${what}: "${text.slice(Math.max(0, m.index - 50), m.index + 60).replace(/\s+/g, ' ')}"`] : []; });
 }
 
-type Hero = 'poor' | 'noble' | 'freedman' | 'abroad' | 'indebted';
+type Hero = 'poor' | 'noble' | 'freedman' | 'abroad' | 'indebted' | 'soldier';
 function as(s: GameState, h: Hero): GameState {
   const me = s.people[s.playerId], fam = s.families[s.playerFamilyId];
   if (h === 'noble') { s.player.money = Math.max(s.player.money, 200_000); s.player.properties.push({ id: 'prX', type: 'domus', name: '', condition: 80, boughtYear: s.year }); return s; }
@@ -56,6 +56,7 @@ function as(s: GameState, h: Hero): GameState {
   s.player.generation = 1; s.player.properties = []; s.player.household = []; s.player.clients = h === 'poor' ? 0 : 3;
   s.player.money = h === 'indebted' ? -3_000 : 140;
   if (h === 'abroad') s.player.inRome = false;
+  if (h === 'soldier') { s.player.inRome = false; s.player.soldier = { rank: 0, renown: 0, regard: 30, bond: 20, province: 'sicilia', campaigns: 0, wounds: 0, enlistedYear: s.year, comrades: ['Aulus Pupius, called Sparrow'], lastFight: -1e6 }; }
   return s;
 }
 function wrongIn(r: Recipe, h: Hero): string[] {
@@ -75,7 +76,7 @@ function wrongIn(r: Recipe, h: Hero): string[] {
 }
 
 describe('every scene fits the man', () => {
-  for (const h of ['poor', 'indebted', 'freedman', 'abroad', 'noble'] as Hero[]) {
+  for (const h of ['poor', 'indebted', 'freedman', 'abroad', 'soldier', 'noble'] as Hero[]) {
     it(`${h}`, () => {
       const out = RECIPES.filter((r) => EVENTS[r.id]).flatMap((r) => wrongIn(r, h));
       expect([...new Set(out)]).toEqual([]);
@@ -102,7 +103,7 @@ const dayTexts = (d: (typeof DAYS)[number]) => [d.title, d.text, ...d.replies.fl
 describe('days, talk and dinners fit the man too', () => {
   it('no daily line says what he has not', () => {
     const out: string[] = [];
-    for (const h of ['poor', 'indebted', 'freedman', 'abroad', 'noble'] as Hero[]) {
+    for (const h of ['poor', 'indebted', 'freedman', 'abroad', 'soldier', 'noble'] as Hero[]) {
       const s = man(h);
       for (const t of TOPICS) for (const x of topicTexts(t)) out.push(...wrongOf(s, rulerWords(s, x), `${t.id} (${h})`));
       for (const a of [...ASKS, ...ASKS_AGE]) for (const x of askTexts(a)) out.push(...wrongOf(s, rulerWords(s, x), `${a.id} (${h})`));
