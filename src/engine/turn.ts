@@ -120,6 +120,7 @@ import { jugurthaMonthly } from './jugurtha';
 import { rivalFuneralMonthly } from './rivalFuneral';
 import { wifeMonthly } from './wife';
 import { nearMonthly, nearScene } from './coniunx';
+import { arcBegins, arcScene } from './sui';
 import { pythiaMonthly } from './pythia';
 import { censusMonthly } from './census';
 import { legatesMonthly } from './legates';
@@ -721,9 +722,12 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   const afterScene = s.flags.sceneMonth === s.stats.monthsPlayed - 1;
   const evChance = RANDOM_EVENT_CHANCE * (afterScene ? AFTER_SCENE : 1) * ruleScale(s, 'pace'); // the Pace of life dial (engine/rules.ts; its words in ui/rulesText.ts)
   const quiet = s.player.quietUntil !== undefined && absMonth(s) < s.player.quietUntil;
+  // one of your own comes before a stranger, in a month with nothing else in it, and at most once in six (engine/sui.ts, engine/coniunx.ts)
+  const own = s.pending.length === 0 && !quiet ? arcScene(s) ?? nearScene(s) ?? arcBegins(s) : undefined;
+  if (own) s.pending.push(own);
   if (s.pending.length === 0 && !quiet && rand(s) < evChance) {
     const owed = owedScene(s); // a scene the month's work already brought takes its place (engine/casus.ts)
-    const ev = (owed ? undefined : nearScene(s)) ?? pickRandomEvent(s); // one of your own comes before a stranger (engine/coniunx.ts)
+    const ev = pickRandomEvent(s);
     if (ev && owed) putBack(s, ev.ctx.day); // its day keeps for another month
     else if (ev) s.pending.push(ev);
   }

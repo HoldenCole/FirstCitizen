@@ -6,6 +6,7 @@
 import type { GameState, Person } from './types';
 import { TRAITS } from '../data/traits';
 import { ACTS, BARS, COLOUR, STANCE, type Act } from '../data/natureRules';
+import { CITY_NOTE, TONE_STANCE } from '../data/natureRome';
 import { EVENTS, type EventOption } from './events';
 import { bestFriend, childrenNow, keepInMind, nameOf, wifeNow } from './intima';
 import { age, player, shortName } from './util';
@@ -22,6 +23,12 @@ export function stanceOf(traits: string[], act: Act | undefined): { trait: strin
   const rows = traits.filter((t) => STANCE[act][t] !== undefined).map((t) => ({ trait: t, stress: STANCE[act][t] }));
   return rows.sort((a, b) => Math.abs(b.stress) - Math.abs(a.stress))[0];
 }
+/** How a tone of voice sits with him: frank words with an honest man, sly ones with a liar (engine/sermo.ts). */
+export function stanceOfTone(s: GameState, tone: string | undefined): { trait: string; name: string; stress: number } | undefined {
+  const row = tone ? TONE_STANCE[tone] : undefined;
+  const x = row && player(s).traits.filter((t) => row[t] !== undefined).map((t) => ({ trait: t, name: TRAITS[t]?.name ?? t, stress: row[t] })).sort((a, b) => Math.abs(b.stress) - Math.abs(a.stress))[0];
+  return x || undefined;
+}
 /** A few choices already weigh a trait in their own words (events.ts): the layer does not count it twice. */
 const OWN: Record<string, string[]> = { 'bribe_offer:1': ['honest'], 'omen:0': ['pious'], 'omen:2': ['pious'], 'vestal_scandal:0': ['pious'] };
 const at = (s: GameState, id: string, i: number) => {
@@ -30,6 +37,7 @@ const at = (s: GameState, id: string, i: number) => {
 };
 
 const NOTE: Partial<Record<Act, [against: string, along: string]>> = {
+  ...CITY_NOTE,
   gold: ['You keep the money where you will not have to look at it', 'It sits very comfortably in the strongbox'],
   refuseGold: ['You think about that money for a week', 'You sleep well'],
   gift: ['You do the sum again in bed, and it is still gone', 'You have always liked an empty purse better than a full one'],

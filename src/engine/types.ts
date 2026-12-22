@@ -283,6 +283,9 @@ export interface War {
   envoysAt?: number;
 }
 
+/** A tentmate remembered after the discharge: his name, and the service you did together. */
+export interface Mate { n: string; prov: string; from: number; to: number; camps: number; gone?: boolean }
+
 /** Service in the ranks: the soldier's path from conscript to first spear. */
 export interface Soldier {
   /** 0 miles … 5 primus pilus */
@@ -533,6 +536,12 @@ export interface PlayerState {
   board?: { id: string; since: number; until: number; caseDone?: boolean };
   /** small men met along the way, who come back (engine/acquaintances.ts) */
   acquaintances?: import('./acquaintances').Acquaintance[];
+  /** the lives of those nearest to him, as far as they have been told (engine/sui.ts) */
+  arcs?: Record<string, import('./sui').LifeArc>;
+  /** what an old choice will bring, and when (engine/echo.ts) */
+  echoes?: import('./sui').Echo[];
+  /** the men of his tent who were alive when he left the legions (engine/contubernales.ts) */
+  mates?: Mate[];
   /** a kinsman's candidacy this year, and the odds your backing gave him (engine/kinAmbitions.ts) */
   kinRun?: { pid: string; office: string; year: number; odds: number; backed: 'full' | 'name' | 'bought' | 'clients' };
   /** a personal goal (engine/ambitions.ts) */

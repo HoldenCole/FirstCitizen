@@ -304,6 +304,12 @@ import './amiciAfricae'; // Rome's first friends in Africa: Syphax's centurions 
 import './institor'; // your man abroad: a freedman trading for the house at Delos or Alexandria, his letters and his dangers (R477)
 import './mercator'; // the merchant's roads: going abroad with your own cargo, the partner, his son, the customs and his letter (R493)
 import './stageBeats'; // the first steps of a staged affair: the wait before a soldier's fight, the night before a funeral, the triumphal gate
+import './suiMater'; // the lives of those nearest to you, told in a few scenes over years (engine/sui.ts): your mother,
+import './suiUxor'; // your wife,
+import './suiFilius'; // a grown son,
+import './suiFilia'; // a married daughter,
+import './suiServus'; // the man who keeps your books,
+import './contubernales'; // and the men of your tent, in camp and after it
 import type { GameState } from './types';
 import { LAWS } from '../data/laws';
 import { RANKS } from '../data/offices';
@@ -317,10 +323,12 @@ import { performAction, declareCandidacy } from './actions';
 import { resolveEvent } from './events';
 import './cotidie'; // the stock scenes and the standing actions in the dress of their age: last, it wraps the others (R538c)
 import { layFreed } from './libertus';
+import { layEchoes } from './echo'; // what an old choice brings back, years after
 import { layNature } from './nature'; // last: it is laid over every event registered above (R537)
 import { compressToBase64, decodeExport, decodeSave, encodeSave } from './saveCodec';
 
 layFreed();
+layEchoes();
 layNature();
 
 export * from './types';

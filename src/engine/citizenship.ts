@@ -6,7 +6,7 @@ import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { grantCitizenship, isCitizen } from './citizenState';
-import { comradeMid } from './soldierState';
+import { comradeMid, keepMates } from './soldierState';
 import { clamp, rand } from './rng';
 import { absMonth } from './courts';
 import { addOpinion, log, player, shortName, stat } from './util';
@@ -92,6 +92,7 @@ const EV: Record<string, EventDef> = {
         hint: () => 'You leave the legion with nothing; health −15; clients +20; popularity +4; Populares +12, Optimates −20; you are a citizen when the war ends, as all Italy will be, but Rome remembers',
         effect: (s) => {
           s.sflags.alliedChoice = 'rebel';
+          keepMates(s);
           delete s.player.soldier;
           delete s.flags.soldierIdle;
           s.player.inRome = true;

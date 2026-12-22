@@ -29,6 +29,11 @@ const HOME: Record<number, string[]> = {
     'feud_clients', 'feud_informer', 'feud_dinner', 'feud_rumour', 'infra_accounts', 'infra_nobilis', 'favour_asked', 'officium_son', 'protege_asks', 'acq_meet_client',
     'court_suspicion', 'meet_christian', 'persec_son', 'mask_exposed', 'boni_combine', 'rival_letters', 'youth_case', 'sumptuary_lictor', 'morning_crowd', 'follower_poached',
     'wife_salon_move', 'sponsa_loquitur', 'nuptiae_meae', 'near_asks', 'near_quarrel', 'nubilis', 'council_quarrel', 'operae', 'urbs_curse', 'captatio_will', 'avus_knee', 'oath_ruin', 'house_disappointed',
+    // the lives of those nearest to you, and what an old choice brings back (engine/sui.ts, engine/echo.ts)
+    'mater_basket', 'mater_name', 'mater_fever', 'mater_letter', 'mater_end', 'uxor_clay', 'uxor_enemy', 'uxor_sold', 'uxor_bad', 'uxor_stamp', 'uxor_pit',
+    'filius_rooms', 'filius_mimic', 'filius_offer', 'filius_rostra', 'filius_clue', 'filius_proof', 'filius_table', 'filius_after', 'filia_letters', 'filia_box', 'filia_answer', 'filia_visit', 'filia_bundle',
+    'servus_chreste', 'servus_widow', 'servus_offer', 'servus_sold', 'servus_shop', 'servus_chreste_comes', 'mates_door', 'mates_letter', 'mates_story', 'mates_last',
+    'echo_clerk', 'echo_paper', 'echo_witness', 'echo_story', 'echo_against', 'echo_kept', 'echo_verse', 'echo_bread', 'echo_thanks', 'echo_son', 'echo_villa', 'echo_tribe', 'echo_pupil', 'echo_soldier',
     'insula_cracks', 'fire_insula', 'library_offer', 'hospitium_offer', 'bailiff_caught', 'omens_questioned', 'calumnia', 'laud_return'],
   // (the two trial scenes go when the trial does, by their own `valid`, and the trial waits for him: turn.ts)
   [LONG]: ['trial_friend', 'trial_terms', 'promise_due', 'faction_leader', 'sec_slave', 'christian_household', 'horoscope_found', 'mask_titulus', 'maiden_speech', 'senate_enrolled', 'horoscope_cast',

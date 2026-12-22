@@ -284,20 +284,20 @@ const offers: Record<string, EventDef> = {
     text: (s, c) => {
       const g = s.people[String(c.gen)];
       const war = s.world.wars.find((w) => w.province === c.province)!;
-      return `${shortName(g)} (${g.faction}, martial ${stat(g, 'martial')}) commands against ${war.name} in ${provName(String(c.province))} and is asking for veterans by name. Yours is on his list.\n\nFollow him and he becomes your general and patron: a new war, a new camp, a man who knows you. Your tentmates stay behind.`;
+      return `${shortName(g)} (${g.faction}, martial ${stat(g, 'martial')}) commands against ${war.name} in ${provName(String(c.province))} and is asking for veterans by name. Yours is on his list.\n\nFollow him and he becomes your general and patron: a new war, a new camp, a man who knows you. When it gets about the tent, ${s.player.soldier && s.player.soldier.comrades.length > 1 ? 'the others go to the centurion one after another, and give in their names as well' : 'nobody says anything'}. The rest of the century will not forgive any of you.`;
     },
     options: [
-      { labelFn: (s, c) => `Follow ${shortName(s.people[String(c.gen)])} to ${provName(String(c.province))}.`, label: 'Follow him.', hint: () => 'He becomes your general and patron (his opinion +10); officers\' regard at least 50; bond −15; new tentmates', effect: (s, c) => {
+      { labelFn: (s, c) => `Follow ${shortName(s.people[String(c.gen)])} to ${provName(String(c.province))}.`, label: 'Follow him.', hint: () => 'He becomes your general and patron (his opinion +10); officers\' regard at least 50; bond −15 for the century you leave; your tentmates come with you', effect: (s, c) => {
         const sol = s.player.soldier!; const g = s.people[String(c.gen)];
         sol.province = String(c.province); sol.patronId = g.id; sol.regard = Math.max(sol.regard, 50); sol.bond = clamp(sol.bond - 15, 0, 100);
         noteJourney(s, sol.province, 'ranks'); // the map of a life (engine/iterVitae.ts), as a legion's own march is
-        sol.comrades = [sol.comrades[0]];
-        for (let i = 0; i < 2; i++) sol.comrades.push(makeComrade(s)); // one at a time: each looks at the names already in the tent
+        // the men you chose at the levy stay the men in your tent: only a scene parts you (engine/contubernales.ts)
+        while (sol.comrades.length < 3) sol.comrades.push(makeComrade(s));
         addOpinion(g, 10);
         log(s, `You follow ${shortName(g)} to ${provName(sol.province)}.`, 'war');
-        return `You march with ${shortName(g)}. ${comradeMid(sol.comrades[0])} comes with you; in the new camp you share a tent with ${comradeMid(sol.comrades[1])} and ${sol.comrades[2]}. Officers' regard at least 50, bond −15. He will remember who followed him.`;
+        return `You march with ${shortName(g)}. ${comradeMid(sol.comrades[0])} comes with you, and so do ${comradeMid(sol.comrades[1])} and ${sol.comrades[2]}. In the new camp nobody knows any of you, and you put up the tent with its door to the north, as you always have. Officers' regard at least 50, bond −15. He will remember who followed him.`;
       } },
-      { label: 'Stay with your legion and your tentmates.', hint: () => 'Bond +5', effect: (s) => { const sol = s.player.soldier!; sol.bond = clamp(sol.bond + 5, 0, 100); return 'Your tentmates are glad. Bond +5.'; } },
+      { label: 'Stay with your legion.', hint: () => 'Bond +5', effect: (s) => { const sol = s.player.soldier!; sol.bond = clamp(sol.bond + 5, 0, 100); return 'Your tentmates are glad. Bond +5.'; } },
     ],
   },
   offer_crack: {

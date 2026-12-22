@@ -2,9 +2,11 @@
 // events once they are all registered: the stress of acting against your nature (or the ease of acting with it), the few
 // choices a temper cannot make at all, and the line that tells the scene to this man and not to another.
 
+import { CITY_ACTS, CITY_STANCE, type CityAct } from './natureRome'; // the city's own
+
 /** An act, and the stress it costs or saves a man of a given temper. */
 export type Act = 'gold' | 'refuseGold' | 'gift' | 'stingy' | 'mercy' | 'cruel' | 'brave' | 'flight' | 'lie' | 'truth' | 'impious' | 'devout'
-  | 'climb' | 'yield' | 'toil' | 'idle' | 'anger' | 'swallow' | 'faithless' | 'faithful';
+  | 'climb' | 'yield' | 'toil' | 'idle' | 'anger' | 'swallow' | 'faithless' | 'faithful' | CityAct;
 export const STANCE: Record<Act, Record<string, number>> = {
   gold: { honest: 7, greedy: -3 },
   refuseGold: { greedy: 4, honest: -3 },
@@ -26,6 +28,7 @@ export const STANCE: Record<Act, Record<string, number>> = {
   swallow: { wrathful: 5, calm: -3 },
   faithless: { honest: 6, generous: 4, deceitful: -2 },
   faithful: { deceitful: 3, honest: -3 },
+  ...CITY_STANCE,
 };
 
 /** The options of each event that are such an act (option index: the act). */
@@ -117,6 +120,7 @@ export const ACTS: Record<string, Record<number, Act>> = {
   youth_love: { 2: 'yield' },
   youth_surety: { 0: 'faithful', 1: 'stingy', 2: 'faithless' },
   wife_rumour: { 0: 'faithful', 1: 'faithless' },
+  ...CITY_ACTS,
 };
 
 /** Acts so far outside a man's nature that he cannot do them: event, option, the temper, and why. Never the first option. */

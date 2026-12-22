@@ -128,7 +128,7 @@ describe('R503 L6: the decree of Cannae holds against the winter\'s offers', () 
 
   it('a bot life in the ranks at Cannae stays in Sicily under the decree, and is offered no road out', () => {
     let lives = 0;
-    for (const seed of [3712, 3714, 3716, 3718, 3720]) {
+    for (const seed of [3712, 3714, 3716, 3718, 3720, 3724, 3726]) {
       const s = start('hannibal', seed, 'miles');
       while (!s.gameOver && (s.year < -216 || (s.year === -216 && s.month < 8))) botMonth(s, 'warlord');
       if (s.gameOver || !s.player.soldier || s.sflags.capt) continue;

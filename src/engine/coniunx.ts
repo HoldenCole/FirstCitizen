@@ -10,7 +10,7 @@ import { houseOfBirth } from './gensName';
 import { isFreedman } from './libertusState';
 import type { GameState, Inner, Person, StatKey } from './types';
 import { EVENTS, type EventDef } from './events';
-import { bestFriend, childrenNow, friendsNow, innerOf, keepInMind, mindOf, nameOf, saidLines, steady, swornBond, tieOf, wifeNow, type Tie } from './intima';
+import { bestFriend, childrenNow, friendsNow, innerOf, keepInMind, mindOf, motherNow, motherWidowed, nameOf, saidLines, steady, swornBond, tieOf, wifeNow, type Tie } from './intima';
 import { marriageCandidates, proposeMarriage, type Match } from './family';
 import { isChristian } from './religionState';
 import { veiled } from './virgoState';
@@ -110,6 +110,19 @@ export const WANTS: Record<string, Want> = {
   visit: { tie: 'child', fits: (_s, p) => f(p) && !!p.spouseId, page: () => 'you to come and see her in her own house',
     asks: () => '"You came for the wedding. You have not seen the house since. I have a fig tree against the south wall. It is not a reason to come. I have looked for a better one."',
     give: { label: () => 'Go to her house, and see the fig tree', run: (s) => fx.join('She shows you every room, and then the tree', fx.stress(s, -4)) }, met: 'came to see her house', about: 'the house you never came to see' },
+  // ——— your mother ———
+  m_stone: { tie: 'mother', fits: motherWidowed, page: () => 'your father\'s stone cut again, where the letters are wearing',
+    asks: () => '"I was at your father\'s stone. The rain has had half his name. In ten years he will be anybody. I should like it cut again, and deeper, while there is somebody who remembers how it was spelled."',
+    give: { label: () => 'Send for the stonecutter', cost: 300, run: () => 'She stands beside the man the whole time, and makes him do one letter twice' }, met: 'had your father\'s name cut again, and deeper', about: 'your father\'s stone, with half a name on it' },
+  m_knee: { tie: 'mother', fits: (s) => !childrenNow(s).length && age(s, player(s)) >= 20 && age(s, player(s)) < 45, page: () => 'a grandchild',
+    asks: () => '"I say nothing. I have never been one of those women. I only mention that the cradle is in the loft, and that I had it mended, and that it was not cheap."',
+    done: (s) => childrenNow(s).length > 0, met: 'gave her a grandchild', about: 'the cradle in the loft' },
+  m_sister: { tie: 'mother', fits: (s, p) => age(s, p) >= 45, page: () => 'to see her sister at Cumae once more',
+    asks: () => '"My sister is at Cumae, and we have not spoken since the business of the earrings. She is older than I am. One of us is going to be sorry, and I would rather that it was not me. It is four days in a carriage."',
+    give: { label: () => 'Hire the carriage, and a girl to go with her', cost: 250, run: () => 'She is gone a month. She comes back with the earrings on, and will not say who began it' }, met: 'sent her to see her sister at Cumae', about: 'her sister, whom she never saw again' },
+  m_supper: { tie: 'mother', fits: () => true, page: () => 'one supper a month with you, and nobody else at the table',
+    asks: () => '"I hear how you are from the fishmonger. He is very well informed. I should like to hear it from you. Once a month. I will not ask about money, and you need not ask about my knees."',
+    give: { label: () => 'Sit down with her tonight, and name the day of the next one', run: (s) => fx.join('She asks about money before the eggs', fx.stress(s, -4)) }, met: 'came to supper every month', about: 'the suppers, and the fishmonger' },
   // ——— a friend ———
   verses: { tie: 'friend', fits: () => true, page: (_s, p) => `your honest opinion of what ${he(p)} has written`,
     asks: () => '"I have written something. Do not laugh. It is about our fathers\' time, and there is a good deal about you in it. Everyone tells me that it is excellent, which is why I am asking you."',
@@ -135,7 +148,7 @@ function nextWant(s: GameState, p: Person, tie: Tie): string | undefined {
 }
 export const wantOf = (s: GameState, p: Person): Want | undefined => { const id = mindOf(s, p).want; return id ? WANTS[id] : undefined; };
 /** The wishes of a life: a wife may have two or three in turn, a child or a friend one, and then another. */
-const MAX_WANTS: Record<Tie, number> = { wife: 3, child: 2, friend: 2 };
+const MAX_WANTS: Record<Tie, number> = { wife: 3, child: 2, friend: 2, mother: 3 };
 /** Months between one wish settled and the next. */
 const REST = 36;
 /** A promise holds for this long; a wish told and left alone turns to a quarrel after this. */
@@ -161,7 +174,7 @@ function meet(s: GameState, p: Person): string {
   keepInMind(s, p, w.met.replace('{him}', him(p)), MET + (kept ? 4 : 0));
   return `${His(p)} opinion +${MET + (kept ? 4 : 0)}${kept ? ': you kept your word' : ''}`;
 }
-const near = (s: GameState): Person[] => [wifeNow(s), ...childrenNow(s).filter((k) => age(s, k) >= 7).slice(0, 4), bestFriend(s)].filter((p): p is Person => !!p);
+const near = (s: GameState): Person[] => [wifeNow(s), motherNow(s), ...childrenNow(s).filter((k) => age(s, k) >= 7).slice(0, 4), bestFriend(s)].filter((p): p is Person => !!p);
 
 /** Each month: a wish is formed, one comes true, a promise falls due, patience runs out. No dice are thrown, and nothing is shown but a line. */
 export function nearMonthly(s: GameState): void {
@@ -222,6 +235,10 @@ const WHERE: Record<Tie, [string, (s: GameState, p: Person) => string][]> = {
     ['A Small Petitioner', (s, p) => (age(s, p) < 14 ? `${nameOf(p)} is waiting at the end of the line of clients, behind a fuller and a dealer in mules, and has the speech by heart.` : `${nameOf(p)} finds you alone, and asks first how you are, which is how you know.`)],
     ['Your Child Asks', (s, p) => (age(s, p) < 14 ? `${nameOf(p)} has been sitting on the step outside your study since the second hour, very quietly, so that it can be heard.` : `${nameOf(p)} walks with you as far as the corner, and then as far as the next one.`)],
   ],
+  mother: [
+    ['Your Mother Sits Down', (_s, p) => `${nameOf(p)} never sits in your study. She says that it smells of ink. Today she looks round for the chair.`],
+    ['Your Mother Has Been Thinking', (_s, p) => `${nameOf(p)} asks whether you are eating, and whether you are sleeping, and does not listen to either answer.`],
+  ],
   friend: [
     ['Your Friend Stays Behind', (_s, p) => `The other guests have called for their torches. ${shortName(p)} is still looking for his second sandal.`],
     ['An Old Friend Asks', (s, p) => { const b = swornBond(s, p.id); const y = b ? Math.floor((now(s) - b.since) / 12) : 0; return `${shortName(p)} has asked nothing of you ${y > 1 ? `in ${y} years` : 'since you gave each other your hands'}. He goes twice round the garden before he starts.`; }],
@@ -232,9 +249,10 @@ const where = (s: GameState, p: Person): [string, string] => { const tie = tieOf
 const FEUD_TEXT: Record<Tie, (s: GameState, p: Person, about: string) => string> = {
   wife: (_s, p, about) => `It begins with the salt. ${nameOf(p)} asks who moved it, and you say that nobody moved it, and by the end of the meal she has said what it is really about: ${about}. ${has(p, 'wrathful') ? 'She says it standing up.' : has(p, 'calm') ? 'She says it quite quietly, and has the year and the month.' : 'She says it to the wall behind you.'} "You remember every vote you ever lost," she says. "I thought that you might remember this."`,
   child: (s, p, about) => (age(s, p) < 14 ? `${nameOf(p)} will not come to table, and will not say why. The nurse says why: ${about}.` : `${nameOf(p)} says it in front of your guests, lightly, as a joke, and everyone laughs but the two of you. It is about ${about}.`),
+  mother: (_s, p, about) => `${nameOf(p)} has been ill, you hear, and is better, you hear, and it is the neighbours who tell you both. When you go to see her she calls you by your full name. It is about ${about}. "I did not send for you," she says. "I know how busy you are. Everyone tells me."`,
   friend: (_s, p, about) => `${shortName(p)} has not been to your house for two months. You meet him by chance under a portico in the rain, and he talks about the weather, and then he does not talk about the weather. It is ${about}. "I never asked you for much," he says.`,
 };
-const PEACE: Record<Tie, number> = { wife: 1000, child: 200, friend: 500 };
+const PEACE: Record<Tie, number> = { wife: 1000, child: 200, friend: 500, mother: 300 };
 
 // ——— the wedding ———
 const wed = (s: GameState, c: Ctx) => { const p = P(s, c); return !!p?.alive && player(s).spouseId === p.id; };
@@ -360,12 +378,12 @@ function tellIt(s: GameState, p: Person): void {
 const TALK_EVERY = 3, COUNSEL_EVERY = 6, GIFT_EVERY = 12;
 /** On your side: fond, something of hers granted, and no quarrel. She is worth asking twice as often. */
 export const allied = (s: GameState, p: Person): boolean => p.opinion >= 50 && (mindOf(s, p).had?.length ?? 0) > 0 && !mindOf(s, p).feud;
-const everyone = (s: GameState): Person[] => [wifeNow(s), ...childrenNow(s).filter((k) => age(s, k) >= 7), ...friendsNow(s)].filter((p): p is Person => !!p);
-const ROLE: Record<Tie, (p: Person) => string> = { wife: () => 'your wife', child: (p) => (f(p) ? 'your daughter' : 'your son'), friend: () => 'your friend' };
+const everyone = (s: GameState): Person[] => [wifeNow(s), motherNow(s), ...childrenNow(s).filter((k) => age(s, k) >= 7), ...friendsNow(s)].filter((p): p is Person => !!p);
+const ROLE: Record<Tie, (p: Person) => string> = { wife: () => 'your wife', child: (p) => (f(p) ? 'your daughter' : 'your son'), friend: () => 'your friend', mother: () => 'your mother' };
 const soon = (s: GameState, last: number | undefined, every: number, p: Person): string | undefined => { const left = every - (now(s) - (last ?? -99)); return left > 0 ? `You did so lately; ${he(p)} would wonder what you wanted. In ${left} month${left > 1 ? 's' : ''}.` : undefined; };
 const opts = (s: GameState, list: Person[], detail: (p: Person) => string, why: (p: Person) => string | undefined = () => undefined) => list.map((p) => ({ value: p.id, label: shortName(p), detail: `${ROLE[tieOf(s, p)!](p)}. ${detail(p)}`.replace(/^./, (x) => x.toUpperCase()), disabled: p.exiled ? `${He(p)} is in exile.` : why(p) }));
 
-const TALK: Record<'wife' | 'boy' | 'grown' | 'friend', ((s: GameState, p: Person) => string | undefined)[]> = {
+const TALK: Record<'wife' | 'boy' | 'grown' | 'friend' | 'mother', ((s: GameState, p: Person) => string | undefined)[]> = {
   wife: [
     (s, p) => (saidLines(s, p)[0]?.v < 0 ? `She lets you talk. Then she says: "I have not forgotten, you know." She does not say what, and you do not ask. ${saidLines(s, p)[0].text}` : undefined),
     (s) => (s.player.candidacy ? '"You are saying their names in your sleep," she tells you. "The voters. Last night you promised a fuller a bridge."' : undefined),
@@ -387,6 +405,15 @@ const TALK: Record<'wife' | 'boy' | 'grown' | 'friend', ((s: GameState, p: Perso
     (_s, p) => `${nameOf(p)} disagrees with you about the Greeks, politely, and then less politely, and you both enjoy it.`,
     (s) => (player(s).senator ? 'You are asked what you would have done differently. You start with something small.' : undefined),
     () => 'You walk as far as the river and back. Not much is said. It is a good walk.',
+  ],
+  mother: [
+    (s) => (s.player.trial ? '"Your grandfather was tried twice," she says. "He wore the same tunic both times, and he would not let me wash it. Wear the old one."' : undefined),
+    (s) => (s.player.candidacy ? '"The butcher\'s wife asked me what you would do for the quarter," she says. "I said that you would do more than you say, because you say so little to me."' : undefined),
+    (s) => (s.player.stress >= 60 ? 'She looks at you, and sends out for a hen, and does not say what the hen is for.' : undefined),
+    (s) => (childrenNow(s).length ? 'She tells you what you were like at that age. The children have come in to listen. It is worse than you remembered.' : undefined),
+    (s) => (player(s).senator ? '"I saw you go by with the other senators," she says. "You were the only one who was not looking at his own feet. Your father looked at his feet."' : undefined),
+    () => 'She has kept a story about your aunt until you had time for it. You have time for about half.',
+    () => 'She goes through the dead of the street, one door after another, and what each of them died of. She is very cheerful.',
   ],
   friend: [
     (s) => (s.player.trial ? '"I shall be on your bench," he says, "in black, looking like a widow. I have practised."' : undefined),
@@ -432,18 +459,18 @@ export function nearName(id: string, p: Person): string | undefined {
   return x[id];
 }
 export const NEAR_ACTIONS: ActionDef[] = [
-  { id: 'near_talk', name: 'Talk With One of Yours', category: 'social', desc: 'An evening with your wife, a child or a sworn friend, and nothing on the table but the lamp. You may learn what is wished for.',
+  { id: 'near_talk', name: 'Talk With One of Yours', category: 'social', desc: 'An evening with your wife, your mother, a child or a sworn friend, and nothing on the table but the lamp. You may learn what is wished for.',
     visible: shown(everyone), blocked: home,
     arg: { kind: 'person', label: 'With whom?', options: (s) => opts(s, everyone(s), (p) => `Opinion +3; stress −3${mindOf(s, p).want && !mindOf(s, p).told ? `. There is something ${he(p)} has not said` : ''}`, (p) => soon(s, mindOf(s, p).talk, TALK_EVERY, p)) },
     run: (s, arg) => { const p = s.people[String(arg)], m = innerOf(s, p); m.talk = now(s); addOpinion(p, 3, 'You sat and talked'); const w = wantOf(s, p); const line = w && !m.told ? w.asks(s, p) : talkLine(s, p); if (w && !m.told) m.told = 1; return fx.join(line, `${his(p)} opinion +3`, fx.stress(s, -3)); } },
-  { id: 'near_counsel', name: 'Ask One of Yours for Counsel', category: 'social', desc: 'Your wife, a grown child or a sworn friend hears what is not said to you. What they tell you is true, and somebody wants you to know it.',
+  { id: 'near_counsel', name: 'Ask One of Yours for Counsel', category: 'social', desc: 'Your wife, your mother, a grown child or a sworn friend hears what is not said to you. What they tell you is true, and somebody wants you to know it.',
     visible: shown((s) => everyone(s).filter((p) => age(s, p) >= 16)), blocked: home,
     arg: { kind: 'person', label: 'Whom will you ask?', options: (s) => opts(s, everyone(s).filter((p) => age(s, p) >= 16), (p) => `Opinion +2, and one true thing about your affairs${allied(s, p) ? '. On your side, and can be asked twice as often' : ''}`, (p) => (mindOf(s, p).feud ? `There is a quarrel between you. ${He(p)} says that you have never needed advice before.` : soon(s, mindOf(s, p).counsel, allied(s, p) ? COUNSEL_EVERY / 2 : COUNSEL_EVERY, p))) },
     run: (s, arg) => { const p = s.people[String(arg)]; innerOf(s, p).counsel = now(s); addOpinion(p, 2, 'You asked for counsel'); return fx.join(counselOf(s, p), `${his(p)} opinion +2`); } },
   { id: 'near_gift', name: 'Give One of Yours a Present', category: 'social', desc: 'Something chosen by you, and not by your steward.', cost: giftCost,
     visible: shown(everyone), blocked: (s) => home(s) ?? (s.player.money < giftCost(s) ? `You need ${den(giftCost(s))}.` : null),
     arg: { kind: 'person', label: 'For whom?', options: (s) => opts(s, everyone(s), (p) => `Opinion +${has(p, 'greedy') ? 9 : 6}`, (p) => soon(s, mindOf(s, p).gift, GIFT_EVERY, p)) },
-    run: (s, arg) => { const p = s.people[String(arg)], tie = tieOf(s, p)!; innerOf(s, p).gift = now(s); const v = has(p, 'greedy') ? 9 : 6; const what = tie === 'wife' ? ['a pair of pearls that do not match, which she prefers', 'a green glass flask from Sidon', 'a cloak the colour of the sea in winter'] : tie === 'child' && age(s, p) < 14 ? ['a wooden horse on wheels', 'a set of knucklebones in real ivory', 'a small bronze boat that floats'] : ['a ring with a cut stone', 'a roll of verses in a good hand', 'a knife with a bone handle']; const g = what[Math.floor(steady(p.id, now(s), 'gift') * what.length)]; keepInMind(s, p, `gave ${him(p)} ${g.replace(/, which.*/, '')}`, v); return fx.join(`You give ${him(p)} ${g}`, fx.money(s, -giftCost(s)), `${his(p)} opinion +${v}`); } },
+    run: (s, arg) => { const p = s.people[String(arg)], tie = tieOf(s, p)!; innerOf(s, p).gift = now(s); const v = has(p, 'greedy') ? 9 : 6; const what = tie === 'wife' ? ['a pair of pearls that do not match, which she prefers', 'a green glass flask from Sidon', 'a cloak the colour of the sea in winter'] : tie === 'child' && age(s, p) < 14 ? ['a wooden horse on wheels', 'a set of knucklebones in real ivory', 'a small bronze boat that floats'] : tie === 'mother' ? ['a shawl from Patavium, which she says is too good to wear', 'a lamp with a proper wick', 'a jar of the honey she had as a girl'] : ['a ring with a cut stone', 'a roll of verses in a good hand', 'a knife with a bone handle']; const g = what[Math.floor(steady(p.id, now(s), 'gift') * what.length)]; keepInMind(s, p, `gave ${him(p)} ${g.replace(/, which.*/, '')}`, v); return fx.join(`You give ${him(p)} ${g}`, fx.money(s, -giftCost(s)), `${his(p)} opinion +${v}`); } },
   { id: 'near_grant', name: 'Give What Was Asked of You', category: 'social', desc: 'One of yours has told you what is wished for. Do it.',
     visible: shown((s) => wishing(s).filter((p) => wantOf(s, p)!.give)), blocked: home,
     arg: { kind: 'person', label: 'Whose wish?', options: (s) => opts(s, wishing(s).filter((p) => wantOf(s, p)!.give), (p) => { const w = wantOf(s, p)!; return [`${w.give!.label(p)}`, price(w), `opinion +${MET + (mindOf(s, p).by !== undefined ? 4 : 0)}`].filter(Boolean).join('; '); }, (p) => canGive(s, wantOf(s, p)!) ?? undefined) },

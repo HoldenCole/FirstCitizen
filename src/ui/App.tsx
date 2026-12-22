@@ -24,6 +24,7 @@ import { pledgeOf } from '../engine/bonds';
 import { courtier, type CourtRole } from '../engine/courtiers';
 import { focusAction } from '../engine/focus';
 import { endMonth } from '../engine/game';
+import { talkMark } from '../engine/sermo';
 import { traitMark } from '../engine/nature';
 import { highPoints } from '../engine/highPoints';
 import { EVENTS, cleanPending, resolveEvent, optionLabel, talkGoesOn } from '../engine/events';
@@ -317,8 +318,8 @@ function CastStrip({ s, glyph, ctx }: { s: GameState; glyph: string; ctx: Record
 
 /** The temper at work on a choice (engine/nature.ts): with you, against you, or a door only this man finds open or shut. */
 const NATURE_WAY = { for: 'in your nature', against: 'against your nature', bar: 'beyond you', own: 'open to you alone' } as const;
-function NatureMark({ s, id, i }: { s: GameState; id: string; i: number }) {
-  const m = traitMark(s, id, i);
+function NatureMark({ s, id, i, ctx }: { s: GameState; id: string; i: number; ctx: Record<string, string | number> }) {
+  const m = traitMark(s, id, i) ?? talkMark(s, id, i, ctx);
   return m ? <span class={`nature-mark way-${m.way}`} title={`${m.name}: ${NATURE_WAY[m.way]}`} aria-label={`${m.name}: ${NATURE_WAY[m.way]}`}>{m.name}</span> : null;
 }
 
@@ -363,7 +364,7 @@ function EventModal({ s }: { s: GameState }) {
           const why = o.blocked?.(s, pe.ctx);
           return (
             <button class="btn opt" disabled={!!why} key={i} onClick={() => choose(i)}>
-              {n < 9 && <kbd class="key">{n + 1}</kbd>}{optionLabel(s, o, pe.ctx)}<NatureMark s={s} id={pe.eventId} i={i} />
+              {n < 9 && <kbd class="key">{n + 1}</kbd>}{optionLabel(s, o, pe.ctx)}<NatureMark s={s} id={pe.eventId} i={i} ctx={pe.ctx} />
               {(o.hint || why) && <span class="hint">{why ?? rulerWords(s, eraFactionWords(s, choiceLine(o.hint?.(s, pe.ctx) ?? '')))}</span>}
             </button>
           );

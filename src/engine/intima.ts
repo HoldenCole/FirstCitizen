@@ -26,11 +26,18 @@ export const friendsNow = (s: GameState): Person[] => {
 /** The friend who counts most: the fondest of the sworn. */
 export const bestFriend = (s: GameState): Person | undefined => friendsNow(s).filter((p) => !p.exiled).sort((a, b) => b.opinion - a.opinion || a.id.localeCompare(b.id))[0];
 
-export type Tie = 'wife' | 'child' | 'friend';
+/** Your mother, while she lives. */
+export const motherNow = (s: GameState): Person | undefined => { const id = player(s).motherId; const m = id ? s.people[id] : undefined; return m?.alive && !m.exiled ? m : undefined; };
+
+/** She is a widow: your father is dead (a house that begins with you says nothing of him, and he is). */
+export const motherWidowed = (s: GameState): boolean => { const m = motherNow(s), f = player(s).fatherId; return !!m && !(m.spouseId && s.people[m.spouseId]?.alive) && !(f && s.people[f]?.alive); };
+
+export type Tie = 'wife' | 'child' | 'friend' | 'mother';
 /** How near this person stands to you; undefined for everyone else. */
 export function tieOf(s: GameState, p: Person): Tie | undefined {
   if (!p.alive || p.id === s.playerId) return undefined;
   if (wifeNow(s)?.id === p.id) return 'wife';
+  if (player(s).motherId === p.id) return 'mother';
   if (player(s).childrenIds.includes(p.id)) return age(s, p) >= 7 ? 'child' : undefined;
   return isFriend(s, p) ? 'friend' : undefined;
 }
