@@ -29,6 +29,7 @@ const ANACHRONISMS: Rule[] = [
   ['praetorian prefect', /\bpraetorian prefect\b/i, before(-2)],
   ['Augusta', /\bAugusta\b/, before(14)],
   ['Augustus', /\bAugustus\b/, before(-27)],
+  ['a gate of Aurelian\'s wall', /\b(Flaminian|Tiburtine|Salarian|Pincian|Asinarian|Ostian|Nomentan|Appian) Gate\b/, before(271)],
   ['Constantinople', /\bConstantinople\b/, before(324)],
   ['solidus', /\bsolid(us|i)\b/i, before(309)],
   ['follis', /\bfollis\b/i, before(294)],
