@@ -37,7 +37,7 @@ describe('scenes read twice are told in other words (43)', () => {
     let flags: Record<string, number> = {};
     for (let i = 0; i < n; i++) {
       const s = build(recipe);
-      s.player.inRome = true;
+      if (id !== 'iter_caupona') s.player.inRome = true; // an inn is met on the road
       s.flags = { ...s.flags, ...flags };
       cleanPending(s);
       if (!s.pending.length || s.pending[0].eventId !== id) throw new Error('the scene does not open in its own state');
