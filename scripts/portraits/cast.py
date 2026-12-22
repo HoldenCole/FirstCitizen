@@ -1,4 +1,4 @@
-"""The whole cast, in layers that fit each other: 36 men and 24 women in 12 bloodlines, bare-headed, at five or six ages,
+"""The whole cast, in layers that fit each other: 36 men and 24 women in 12 bloodlines, bare-headed, at five or six ages, 12 small children,
    and one shared set of hair, beards, clothes and wreaths. Every skull has the same shape under the hair (only the face
    between the ears carries the genes), so any hair or beard sits on any face, and the game can mix and colour them.
    python cast.py OUT_DIR PART PARTS [only names...]     (skips layers already made, so it can be stopped and resumed)"""
@@ -24,20 +24,34 @@ def genes(sex,line,k):
         n,amp=x[:2]; lo,hi=(x[2],x[3]) if len(x)>2 else ('decr','incr')
         if sex=='female' and 'eyebrows-angle' in n: val=abs(val)*.6
         for side in (('l','r') if '*' in n else ('',)): g[n.replace('*',side)+'-'+(hi if val>0 else lo)]=min(1,abs(val)*amp*1.2)
-    g['head/head-'+SHAPE[int(a.integers(7))]]=.3+.4*a.random(); g['head/head-'+SHAPE[int(b.integers(7))]]=.2+.35*b.random()
-    return g,float(np.clip(b.normal(.5,.2),.12,.95)),float(b.uniform(.35,.7)),([1,2,3,5,2,12,8,9,10,3,12] if sex=='male' else [1,2,3,5,6,7,8,9,10,11,12])[int(b.integers(11))]   # no plucked brows on men
+    S1,S2=(SHAPE[int(x.integers(7))] for x in (a,b)); f1,f2=.3+.4*a.random(),.2+.35*b.random(); wt,mu,i=float(np.clip(b.normal(.5,.2),.12,.95)),float(b.uniform(.35,.7)),int(b.integers(11))
+    if sex=='male': g['head/head-'+S1]=f1; g['head/head-'+S2]=f2; return g,wt,mu,[1,2,3,5,2,12,8,9,10,3,12][i]   # no plucked brows on men
+    # a woman keeps the family's nose and mouth, but not a man's jaw, brow or scowl
+    for n in g:
+        if n.startswith(('chin/','head/','neck/','forehead/')): g[n]*=.45
+        if n.startswith('nose/'): g[n]*=.7
+    soft={'square':'round','rectangular':'oval','triangular':'diamond'}; g['head/head-'+soft.get(S1,S1)]=f1*.7; g['head/head-'+soft.get(S2,S2)]=f2*.6
+    for n in [n for n in g if 'eyebrows-angle' in n]: g['eyebrows/eyebrows-angle-up']=.35+.25*g.pop(n)   # level brows: slanting ones scowl
+    for n,w in WOMAN.items():
+        m=n.replace('incr','~').replace('decr','incr').replace('~','decr'); x=g.pop(m,0) if m!=n else 0; w-=x
+        g[n if w>=0 else m]=min(1,g.get(n if w>=0 else m,0)+abs(w))
+    return g,min(wt,.7),mu*.45,SLIM[i]
+WOMAN={'chin/chin-width-decr':.45,'chin/chin-bones-decr':.4,'chin/chin-height-decr':.2,'nose/nose-scale-vert-decr':.25,'nose/nose-volume-decr':.25,'nose/nose-width2-decr':.2,'mouth/mouth-upperlip-volume-incr':.3,'mouth/mouth-lowerlip-volume-incr':.35,
+**{f'eyes/{s}-eye-scale-incr':.4 for s in 'lr'},**{f'eyes/{s}-eye-height2-incr':.25 for s in 'lr'},**{f'cheek/{s}-cheek-bones-incr':.25 for s in 'lr'},'eyebrows/eyebrows-trans-up':.2,'neck/neck-scale-horiz-decr':.3}
+SLIM=[1,5,8,10,12,5,10,1,8,10,12]
 DESCENT=[0,.12,0,0,.5,0,.08,0,.3,0,0,.12]
-AGES=dict(m=dict(c=8,y=19,a=30,b=43,d=57,e=71),f=dict(c=8,y=18,a=30,b=46,e=66)); TURN=17
+AGES=dict(i=dict(t=2),m=dict(c=8,y=19,a=30,b=43,d=57,e=71),f=dict(c=8,y=18,a=30,b=46,e=66)); TURN=17
 def smooth(x,a,b): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
+kid=lambda age:'t' if age<4 else age<13
 _R={}
 def skull(sex,child):
     """the shape everyone shares, and how far each point may move with the genes: fully in the face, not at all under the hair"""
     if (sex,child) not in _R:
-        hv=body(sex,8 if child else 30,{}); m=Man(hv,1); a,y=m.uvw(m.W); d=np.degrees(a); w=(1-smooth(d,58,90))*(1-smooth(y,.42,.8))*smooth(m.W[:,2],m.chin[2]-.62,m.chin[2]-.12)
+        hv=body(sex,2 if child=='t' else 8 if child else 30,{}); m=Man(hv,1); a,y=m.uvw(m.W); d=np.degrees(a); w=(1-smooth(d,58,90))*(1-smooth(y,.42,.8))*smooth(m.W[:,2],m.chin[2]-.62,m.chin[2]-.12)
         ear=np.array(sorted(EARS)); w[ear]=0; _R[sex,child]=(hv,w)
     return _R[sex,child]
 def shape(sex,age,g={},weight=.5,muscle=.5,af=0):
-    ref,w=skull(sex,age<13); hv=body(sex,age,g,weight,muscle,{'caucasian':1-af,'african':af} if af else None)
+    ref,w=skull(sex,kid(age)); hv=body(sex,age,g,weight,muscle,{'caucasian':1-af,'african':af} if af else None)
     # heads of different ages stand at different heights: line up the ears first
     e=sorted(EARS); hv=hv+(ref[e].mean(0)-hv[e].mean(0)); return ref+(hv-ref)*w[:,None]
 def bodymat(sex,age):
@@ -46,11 +60,11 @@ def scene(hv,seed,sex,age,brow=1,size=(300,360)):
     reset(*size,samples=28); s=bpy.context.scene; s.render.film_transparent=True; s.render.image_settings.color_mode='RGBA'; m=Man(hv,seed); m.body=mesh('b',hv,[x[0] for x in m.F],BASE[1],[x[1] for x in m.F],bodymat(sex,age),2); m.eyes=eyes(hv,'brown'); g=min(1,max(0,(age-45)/35)); m.fuzz=[]
     for q,c in((f'eyebrows/eyebrow{brow:03d}/eyebrow{brow:03d}',tuple(x*(1-g)+.33*g for x in (.035,.018,.01))),('eyelashes/eyelashes01/eyelashes01',(.02,.012,.008))):
         x,uv,F,Fu=fit(D+q+'.mhclo',hv); m.fuzz.append(mesh('e',x,F,uv,Fu,cut(D+q+'.png',c)))
-    ref=skull(sex,age<13)[0]; r=Man(ref,1); m.ref=r; k=.90 if age<13 else 1; stage((0,r.ear[1]-.3,r.top-1.55*k),3.85*k,TURN); return m
+    ref=skull(sex,kid(age))[0]; r=Man(ref,1); m.ref=r; k=.84 if age<4 else .90 if age<13 else 1; stage((0,r.ear[1]-.3,r.top-1.55*k),3.85*k,TURN); return m
 def shot(f): bpy.context.scene.render.filepath=f; bpy.ops.render.render(write_still=True)
 def face(out,sx,l,k,a):
-    sex='male' if sx=='m' else 'female'; age=AGES[sx][a]; g,wt,mu,brow=genes(sex,l,k)
-    if a=='c': g={n:w*.5 for n,w in g.items()}
+    sex='female' if sx=='f' else 'male'; age=AGES[sx][a]; g,wt,mu,brow=genes(sex,l,k)
+    if a in 'ct': g={n:w*(.5 if a=='c' else .3) for n,w in g.items()}
     m=scene(shape(sex,age,g,wt+(.08 if age>40 else 0),mu,DESCENT[l]),l*31+k,sex,age,brow); shot(out+'.png')
     # the eyes alone, brown and blue, cut to a strip across the face
     m.body.is_holdout=True; m.fuzz[0].hide_render=True; s=bpy.context.scene; s.render.use_border=True; s.render.border_min_x,s.render.border_max_x,s.render.border_min_y,s.render.border_max_y=.2,.72,.44,.68
@@ -72,7 +86,7 @@ def crown(m,col,grey):
     two('plait',np.array(P_),.0045,col,grey,r)
 HAIR=dict(m=dict(curls=lambda m,c,g:crop(m,c,g,0,.33,.42),fringe=lambda m,c,g:crop(m,c,g,0,.36,.06,30000,1.3),crop=lambda m,c,g:crop(m,c,g,0,.11,.04,30000),locks=lambda m,c,g:crop(m,c,g,0,.46,.8),swept=lambda m,c,g:crop(m,c,g,.12,.44,.14,28000,-.9),long=long_hair,receding=lambda m,c,g:crop(m,c,g,.5,.27,.2),bald=lambda m,c,g:crop(m,c,g,.88,.2,.12)),
  f=dict(knot=lambda m,c,g:comb_back(m,c,g,wave=.05),nodus=lambda m,c,g:comb_back(m,c,g,part=False,wave=.05,nodus=1.25),tower=lambda m,c,g:comb_back(m,c,g,part=False,tower=1),waves=lambda m,c,g:comb_back(m,c,g,wave=.42,vol=.16),crown=crown,loose=loose),
- b=dict(short=lambda m,c,g:crop(m,c,g,0,.30,.12),curls=lambda m,c,g:crop(m,c,g,0,.32,.6)),g=dict(knot=lambda m,c,g:comb_back(m,c,g,wave=.1),loose=loose))
+ i=dict(down=lambda m,c,g:crop(m,c,g,.1,.20,.10,15000),curls=lambda m,c,g:crop(m,c,g,.05,.24,.5,17000)),b=dict(short=lambda m,c,g:crop(m,c,g,0,.30,.12),curls=lambda m,c,g:crop(m,c,g,0,.32,.6)),g=dict(knot=lambda m,c,g:comb_back(m,c,g,wave=.1),loose=loose))
 BEARD=dict(stubble=dict(length=.05,curl=.05,n=17000),short=dict(length=.12,curl=.25,n=15000),full=dict(length=.27,curl=.6),long=dict(length=.55,curl=.45,n=17000))
 def laurel(m,col):
     M,b,L=mat('leaf'); b.inputs['Base Color'].default_value=(*col,1); b.inputs['Roughness'].default_value=.4; b.inputs['Metallic'].default_value=.0 if col[1]>col[0] else .9; V=[];F=[]
@@ -95,8 +109,8 @@ def veil(m,col,edge=None):
     def k(p): a,y=m.uvw(p[None]); d=math.degrees(a[0]); return p[2]>m.chin[2]-1.2 and (y[0]>.92+.0*d if d<55 else y[0]>.92-(d-55)*.075) 
     cloth('veil',m,k,.30,folds((.2,1,.1),5,.05,9),col,sub=3)
 CLOTHES=dict(m=dict(tunic=lambda m:dress(m,tunic=(.55,.55,.55)),toga=lambda m:dress(m,toga=(WHITE,None),tunic=(.70,.64,.52)),praetexta=lambda m:dress(m,toga=(WHITE,PURPLE),tunic=(.70,.64,.52)),picta=lambda m:dress(m,toga=(PURPLE,GOLD),tunic=(.17,.018,.06)),cloak=lambda m:cloak(m,(.55,.55,.55))),
- f=dict(stola=lambda m:dress(m,tunic=(.55,.55,.55)),palla=lambda m:drape(m,(.55,.55,.55))),b=dict(tunic=lambda m:dress(m,tunic=(.55,.55,.55)),praetexta=lambda m:dress(m,toga=(WHITE,PURPLE),tunic=(.70,.64,.52))),g=dict(stola=lambda m:dress(m,tunic=(.55,.55,.55))))
-WHO=dict(m=('male',36),f=('female',30),b=('male',8),g=('female',8))
+ f=dict(stola=lambda m:dress(m,tunic=(.55,.55,.55)),palla=lambda m:drape(m,(.55,.55,.55))),b=dict(tunic=lambda m:dress(m,tunic=(.55,.55,.55)),praetexta=lambda m:dress(m,toga=(WHITE,PURPLE),tunic=(.70,.64,.52))),g=dict(stola=lambda m:dress(m,tunic=(.55,.55,.55))),i=dict(tunic=lambda m:dress(m,tunic=(.55,.55,.55))))
+WHO=dict(m=('male',36),f=('female',30),b=('male',8),g=('female',8),i=('male',2))
 def layer(out,kind,who,name):
     """one part alone on clear glass, with the shadow it throws on the skin beneath it"""
     sex,age=WHO[who]; m=scene(shape(sex,age),11,sex,age); before=set(bpy.data.objects)
@@ -123,17 +137,17 @@ def jobs():
     for who,h in CLOTHES.items():
         for n in h: yield ('clothes',who,n)
     for n in('laurel','gold'): yield ('wreath','m',n)
-    for sx in 'mf':
+    for sx in 'mfi':
         for l in range(LINES):
-            for k in range(MEN if sx=='m' else WOMEN):
+            for k in range(MEN if sx=='m' else WOMEN if sx=='f' else 1):
                 for a in AGES[sx]: yield (sx,l,k,a)
 if __name__=='__main__':
     out,part,parts,only=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),sys.argv[4:]; os.makedirs(out,exist_ok=True)
     J=[j for j in jobs() if not only or '_'.join(map(str,j)) in only]
     for i,j in enumerate(J):
-        n='_'.join(map(str,j)); f=os.path.join(out,n); done=f+('.blue.png' if j[0] in 'mf' else '.png')
+        n='_'.join(map(str,j)); f=os.path.join(out,n); done=f+('.blue.png' if j[0] in 'mfi' else '.png')
         if i%parts!=part or os.path.exists(done): continue
         t=time.time()
-        try: (face if j[0] in 'mf' else layer)(f,*j); print('done',n,round(time.time()-t,1),flush=True)
+        try: (face if j[0] in 'mfi' else layer)(f,*j); print('done',n,round(time.time()-t,1),flush=True)
         except Exception:
             import traceback; print('FAILED',j,flush=True); traceback.print_exc()
