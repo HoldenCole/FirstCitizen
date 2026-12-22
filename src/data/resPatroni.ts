@@ -29,7 +29,7 @@ export interface Res {
   /** the years in which a man could have it on his mind */
   from?: number; to?: number;
   /** only for a man who has not been consul; only for one of an old house; only for a man past this age */
-  need?: 'unconsular' | 'noble' | 'old';
+  need?: 'unconsular' | 'noble' | 'old' | 'peer'; // peer: a boy when the player was one
   /** it gives him a brother: not for the men of history, whose brothers are known */
   kin?: 1;
   stages: ResStage[];

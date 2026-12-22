@@ -9,6 +9,7 @@ import { SERVANT_NAMES } from './householdState';
 import { headOf, rivals } from './rivalState';
 import { clamp } from './rng';
 import { shortName } from './util';
+import { absMonth } from './courts';
 import { steady } from './intima';
 import * as fx from './effects';
 
@@ -17,6 +18,8 @@ const man = (s: GameState): Servant | undefined => (s.player.household ?? []).fi
 const nm = (s: GameState): string => arcOf(s, K)?.n ?? 'Your steward';
 /** His regard for you, if he stands on the list of the household: the years of work follow from it. */
 const loyal = (s: GameState, v: number): string => { const m = man(s); if (!m) return ''; m.loyalty = clamp(m.loyalty + v, 0, 100); return `his loyalty ${v < 0 ? '−' : '+'}${Math.abs(v)}`; };
+/** He came home this month or last (engine/family.ts keeps the two dates of his last absence). */
+const justHome = (s: GameState): boolean => s.flags.absFrom !== undefined && (s.flags.absTo === undefined || absMonth(s) - s.flags.absTo <= 1);
 const PRICE = 1400, SAVED = 400, OFFER = 3000;
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const foe = (s: GameState): string => { const f = rivals(s).map((r) => s.families[r.famId]).filter((x) => x && !x.isPlayer).sort((a, b) => a.relation - b.relation)[0], h = f && headOf(s, f); return h ? shortName(h) : 'a man who does not like you'; };
@@ -84,7 +87,7 @@ Object.assign(EVENTS, scenes(K, {
   },
   servus_chreste_comes: {
     image: '⚱', title: () => 'A Woman at the Side Door',
-    text: (s) => `There is a woman at the side door, of about forty, with red hands. She has asked for you, and not for the steward. "I am Chreste," she says, and waits, and sees that you know the name.${chose(s, K, 'refused') ? ' You had thought that she was in Spain. She was. Her master died there, and freed her, and it has taken her a year to walk back.' : ''}\n\n${chose(s, K, 'soldoff') ? `${nm(s)} is dead. It was his chest, in the winter, in the house of the man you sold him to.` : `You buried ${nm(s)} nine days ago. It was his chest. You signed for the wood.`} ${chose(s, K, 'inwill') ? 'He used to say that he was in your will. He used to say it as other men say that it may rain.' : 'He had got as far as nine hundred.'} "He never said that he blamed you," says Chreste. "I thought that you ought to have it from me that he did." She is not angry. She has come a long way to put down something heavy.`,
+    text: (s) => `There is a woman at the side door, of about forty, with red hands. She has asked for you, and not for the steward. "I am Chreste," she says, and waits, and sees that you know the name.${chose(s, K, 'refused') ? ' You had thought that she was in Spain. She was. Her master died there, and freed her, and it has taken her a year to walk back.' : ''}\n\n${chose(s, K, 'soldoff') ? `${nm(s)} is dead. It was his chest, in the winter, in the house of the man you sold him to.` : justHome(s) ? `${nm(s)} is dead. They buried him nine days ago, when you were still on the road. It was his chest.` : `You buried ${nm(s)} nine days ago. It was his chest. You signed for the wood.`} ${chose(s, K, 'inwill') ? 'He used to say that he was in your will. He used to say it as other men say that it may rain.' : 'He had got as far as nine hundred.'} "He never said that he blamed you," says Chreste. "I thought that you ought to have it from me that he did." She is not angry. She has come a long way to put down something heavy.`,
     options: [
       { label: 'Ask her in, and ask her what he was like.', hint: () => 'Stress −3, though not at once', effect: (s) => { finish(s, K, 'asked'); bury(s); return fx.join('He sang, it seems. He could not abide figs. He used to do you, giving an order. She does him doing you, there in the hall, and you both laugh, and then she goes home', fx.stress(s, -3)); } },
       { label: 'Give her what he had saved, and what you owed him.', ...needs(900), hint: () => '−900 denarii; stress −2', effect: (s) => { finish(s, K, 'paidher'); bury(s); return fx.join('She counts it. He must have taught her to. "It is right," she says, and she sounds surprised, and he is on the Via Appia now, under a small stone with a very exact date', fx.money(s, -900), fx.stress(s, -2)); } },

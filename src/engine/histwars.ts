@@ -300,12 +300,14 @@ export function npcChapterOdds(s: GameState, war: War, ch: HistChapter, hand: Ha
   return clamp(base + oddsParts(s, hand).reduce((a, [, d]) => a + d, 0), HAND.floor, HAND.ceiling);
 }
 
+/** A general's name as the despatch has it ("the consul Junius") is this man's: his nomen, and his cognomen if he has one. */
+const namesMan = (general: string, p: Person): boolean => general.includes(p.nomen) && (!p.cognomen || general.includes(p.cognomen.split(' ')[0]));
 /** The line before the battle, for a man who has a hand in it: where he stands, and Rome's odds with what moves them. */
-function handLine(ch: HistChapter, general: string, hand: Hand, p: number, why: string, chief?: string): string {
+function handLine(ch: HistChapter, general: string, hand: Hand, p: number, why: string, chief?: string, same = false): string {
   // the general may be two consuls (the Metaurus): no possessive, no verb that must agree with him
   // named alone at the head of his own news, he is "The consul Rutilius Lupus"; here he stands inside a sentence
   general = general.replace(/^The /, 'the ');
-  const where = hand.seat === 'staff' ? (chief && !general.includes(chief) ? `you are there on the staff of ${chief}, who has joined ${general}` : `you are on the staff of ${general}`)
+  const where = hand.seat === 'staff' ? (chief && !same && !general.includes(chief) ? `you are there on the staff of ${chief}, who has joined ${general}` : `you are on the staff of ${general}`)
     : hand.seat === 'centurion' ? `you lead a century in the army of ${general}`
       : hand.seat === 'ranks' ? `you stand in the line under ${general}`
         : 'the army fights it on the counsel you weighed';
@@ -564,7 +566,7 @@ function fight(s: GameState, war: War, def: HistWarDef, ch: HistChapter, mine: b
   const boss = s.people[s.player.staffPost?.governorId ?? ''];
   const chief = boss?.alive && s.player.staffPost?.province === war.province ? shortName(boss) : undefined;
   const shown = asFought(s, def.id, ch); // the second battle, if the first was lost (R524)
-  if (hand && p !== undefined) log(s, handLine(shown, general, hand, p, why, chief), 'war');
+  if (hand && p !== undefined) log(s, handLine(shown, general, hand, p, why, chief, !!boss && namesMan(general, boss)), 'war');
   const good = p === undefined ? ch.history === 'won' : chance(s, p);
   applyChapter(s, war, ch, good, general, true);
   // a man of the army that lost the day may be caught in its rout: engine/captivitas.ts reads this the same month

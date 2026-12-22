@@ -10,7 +10,7 @@ import { EVENTS, type EventDef } from './events';
 import { ACTIONS, masteredBlock, study } from './actions';
 import { HIST_BY_ID, SKIRMISH_SCENES, WALL_SCENES } from '../data/histwars';
 import { PROVINCES, isRomanIn } from '../data/world';
-import { comradeMid, keepMates } from './soldierState';
+import { comradeMid, enemyHere, keepMates } from './soldierState';
 import { dischargeCitizenship, isCitizen } from './citizenState';
 import { isChristian } from './religionState';
 import { christianStatus } from './faithState';
@@ -674,7 +674,7 @@ ACTIONS.push(
     gain: () => VOLUNTEER_GAIN,
     blocked: (s) => {
       const sol = s.player.soldier!;
-      if (!atWar(s, sol)) return 'There is no enemy here.';
+      { const w = atWar(s, sol); if (!w || !enemyHere(s, w)) return 'There is no enemy here.'; }
       if (player(s).health < 40) return 'You are too badly wounded.';
       if (winter(s.month)) return 'The legion is in winter quarters.';
       if (absMonth(s) - sol.lastFight < 4) return 'You fought recently. Wait for the next chance.';

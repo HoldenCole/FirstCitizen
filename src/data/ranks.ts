@@ -76,6 +76,22 @@ export const NOT_PAUPER = `
   sea_loan usura_ask follower_offer operae poet_verses temple_bids foster_savings centumviri_brief tribules morning_crowd
 `;
 
+/** The queued scenes that need a man at large: his house, his street, his callers, his own tent, his general. A prisoner of
+ *  war does not meet them (R547). What reaches him all the same is not here: a death at home, a birth, the news of the
+ *  world, and what his captors do with him. */
+export const NOT_CAPTIVE = `
+  contub_fallen contub_home contub_grudge contub_patron camp_* season_* soldier_* staff_* post_* tribune_* trib_* moment_* tent_* hiberna_* hwc_*
+  regcons_* comes_* xenia letter lc_letter athens_letter deus_hospitis fides_regum regis_mors
+  kin_stands kin_loan kin_post kin_feud kin_canvass kin_brother_share kin_turns kin_brother_turns wife_salon_move matrons_intelligence near_* convivium
+  salutatio nundinae morning_crowd sermo casus_* acq_* balneae_* tribules follower_offer follower_ask friend_in_rome favour_asked favour_called
+  protege_asks patron_petition client_in_trouble centumviri_* honorarium_* youth_* captatio_offer captatores hospitium_* abroad_* iter_*
+  tiro_* treasure robigalia fest_* feriae compitalia october_horse caristia parentalia_friends mother_marriage canis_puppy canis_thief
+  reditus_sale reditus_strike domus_auction library_* poet_* slave_unrest steward_theft water_theft bailiff_caught domus_pontiffs
+  rival_invective rival_smear rival_terms feud_* rc_bribe altercatio curia_lacessit filibuster_* pedarius_walk maiden_speech contio_called
+  grain_famine grain_riot fire_insula earthquake insula_cracks street_* familia_offer circus_star scaena_star horoscope_cast defixio_offer
+  sea_loan usura_ask officium_* merchant_venture merc_* venture_moment
+`;
+
 /** The queued scenes a boy under a guardian may meet. All else is his guardian's business and does not come to him. */
 export const FOR_WARDS = `
   intro intro_* child_* foster_* canis_* tutela_* oath_* own_toga heir_* own_* first_beard succession will_contested death_in_family

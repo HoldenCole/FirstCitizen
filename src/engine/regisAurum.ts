@@ -13,7 +13,7 @@ import { chance, clamp, pick } from './rng';
 import { age, log, player, shortName } from './util';
 import * as fx from './effects';
 import { metRome } from '../data/firstContact';
-import { headOf, remember, rivals } from './rivalState';
+import { headHere, headOf, remember, rivals } from './rivalState';
 import { scheduleTrial } from './courts';
 import { foreignOf, foreignView, powersNow, rulerNow, withholds } from './foreignState';
 import { POWER_DEFS } from '../data/powers';
@@ -57,7 +57,7 @@ const SUITS = [
 
 const pidOf = (c: Ctx) => String(c.pid);
 const rivalOf = (s: GameState, c: Ctx): Rival | undefined => (s.rivals ?? []).find((r) => r.famId === String(c.fam));
-const headIn = (s: GameState, c: Ctx): Person | undefined => { const r = rivalOf(s, c); return r ? headOf(s, s.families[r.famId]) : undefined; };
+const headIn = (s: GameState, c: Ctx): Person | undefined => { const r = rivalOf(s, c); return r ? headHere(s, r.famId, (p) => p.senator) ?? headOf(s, s.families[r.famId]) : undefined; };
 const rivalName = (s: GameState, c: Ctx) => { const h = headIn(s, c); return h ? shortName(h) : 'your rival'; };
 const kingOf = (s: GameState, id: string): string => {
   const d = POWER_DEFS[id];
@@ -87,7 +87,7 @@ export function courts(s: GameState): string[] {
     .map((d) => d.id);
 }
 /** Rival houses whose head sits in the Senate. */
-const sitting = (s: GameState): Rival[] => rivals(s).filter((r) => !!headOf(s, s.families[r.famId])?.senator);
+const sitting = (s: GameState): Rival[] => rivals(s).filter((r) => !!headHere(s, r.famId, (p) => p.senator));
 
 const OPEN: Opening[] = [
   { text: (s, c) => `Envoys of ${kingOf(s, pidOf(c))} have been seen at the door of ${rivalName(s, c)} at dawn, three mornings running, and now he speaks for the king's suit in the House as if it were his own: ${suitOf(c)}. Everyone knows how envoys pay an advocate. Few say so.` },

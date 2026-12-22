@@ -28,7 +28,8 @@ function atWar(id: string, seed = 3): { s: GameState; war: War } {
   s.sflags[`hw_${con.war}`] = String(s.year - 1);
   return { s, war };
 }
-const asStaff = (s: GameState, war: War) => { s.player.staffPost = { governorId: s.playerId, province: war.province, role: 'legate', untilYear: s.year + 1 }; };
+/** On the staff of the army that fights it: Hannibal's war is counted in Italy, and Zama is in Africa. */
+const asStaff = (s: GameState, war: War) => { s.player.staffPost = { governorId: s.playerId, province: war.hist === 'hannibal' ? 'africa' : war.province, role: 'legate', untilYear: s.year + 1 }; };
 const asCmd = (s: GameState, war: War) => { s.player.command = { province: war.province, war: war.id, loyalty: 60 } as never; };
 
 describe('R466: the king beside you', () => {
@@ -67,9 +68,9 @@ describe('R466: the king beside you', () => {
     s.month = 0;
     expect(consiliumDue(s)).toBeUndefined();
     s.month = 3;
-    s.year = -204;
-    expect(consiliumDue(s)).toBeUndefined();
     s.year = -203;
+    expect(consiliumDue(s)).toBeUndefined();
+    s.year = -202;
     war.chapter = 4; // the Metaurus is still to be fought
     expect(consiliumDue(s)).toBeUndefined();
     war.chapter = 5;
@@ -161,7 +162,7 @@ describe('R466: the king beside you', () => {
         const { s, war } = atWar(c.id);
         if (seat === 'cmd') asCmd(s, war);
         else if (seat === 'staff') asStaff(s, war);
-        else s.player.soldier = { province: war.province, rank: 3 } as never;
+        else s.player.soldier = { province: c.province ?? war.province, rank: 3 } as never;
         const ev = EVENTS[`regcons_${c.id}`];
         const ctx = { war: war.id, seat };
         expect(ev.valid!(s, ctx), `${c.id} ${seat}`).toBe(true);

@@ -23,7 +23,7 @@ export function retell(s: GameState, pe: PendingEvent | undefined, ev: EventDef 
     ev.text = (g, c) => retoldText(id, own(g, c), Number(c.rt ?? 0));
   }
   if (pe.ctx.rt !== undefined || (r.home && !s.player.inRome)) return;
-  const key = `rt_${pe.eventId}`, n = s.flags[key] ?? 0;
+  const key = `rt_${pe.eventId}${r.by ? `_${pe.ctx[r.by] ?? ''}` : ''}`, n = s.flags[key] ?? 0;
   pe.ctx = { ...pe.ctx, rt: n % (r.ways.length + 1) };
   s.flags[key] = n + 1;
 }

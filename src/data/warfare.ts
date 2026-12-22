@@ -79,6 +79,16 @@ const FACES: { foe: RegExp; face: Pick<KindDef, 'name' | 'desc' | 'crisis' | 'de
     desc: 'Mailed horsemen, man and horse cased in iron, and archers behind them in their thousands. Their charge is terrible, but it breaks on a fortified line, and slopes and river banks take the weight out of it. Wooded country does not help you: your line cannot hold together in it, and the archers can.',
     crisis: 'Behind a storm of arrows their mailed horsemen have ridden into your centre. The front ranks are bending under the lances, and the arrows do not stop.',
     deploy: 'Their line is a wall of mailed horsemen, with archers behind them in their thousands.' } },
+  { foe: /hannibal|carthag/i, face: {
+    name: 'an army of Carthage',
+    desc: 'Africans in captured Roman mail, Spaniards, Gauls and Numidian horse, hired or bound by treaty, and officers who have done nothing else since they were boys. Their first shock is terrible, and they lay ambushes in woods and river mist. They wear themselves out on a fortified line.',
+    crisis: 'The Gauls in their centre gave way, your men went in after them, and now the Africans are closing on both sides. The front ranks have no room to use their arms.',
+    deploy: 'The Gauls and the Spaniards stand in the centre, the Africans beside them in good order, and the horse on both wings.' } },
+  { foe: /mithridat|pontic/i, face: {
+    name: 'the army of a great king',
+    desc: 'Foot from every people round the Black Sea, armed and paid by the king, with horsemen in their thousands and Greek officers to put them in line. There are always more of them than you were told. The first rush is dangerous. They have not been drilled for a long day, and they break on a fortified line.',
+    crisis: 'The king has sent in his second line behind the first, and his third behind that. The front ranks of your centre are bending under the weight of them.',
+    deploy: 'The king\'s foot fill the field from one side to the other, nation beside nation, with the horse on the wings and his officers riding up and down in front.' } },
   { foe: /italian allies|civilis/i, face: {
     name: 'an army trained by Rome',
     desc: 'Men who served beside your own for years: the same mail, the same swords, the same drill, and officers who know how a Roman general thinks. They come on hard at the first shock. They break on a fortified line, and in wooded country they know the ground better than you do.',

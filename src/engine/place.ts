@@ -165,11 +165,18 @@ export function exileMayStudy(s: GameState, c: CourseDef): boolean {
 const schoolNote = (s: GameState, c: CourseDef): string => `month ${Math.min(c.months, (s.player.schooling?.months ?? 0) + 1)} of ${c.months}`;
 const studyText = (c: CourseDef): string => `studying ${/^The Masters/.test(c.name) ? 'with' : 'at'} ${lower1(c.name)}`;
 
+/** Where a scene is told. The sentence of exile moves him at once; his packing, his last dinner and night and the gate are
+ *  still in Rome (R547). */
+export function scenePlace(s: GameState, id: string | undefined, ctx: Record<string, unknown> = {}): Place {
+  return id === 'ver_damno' || (id === 'ruina' && ctx.k === 'exile') ? romeItself() : placeOf(s);
+}
+const romeItself = (): Place => ({ kind: 'rome', at: 'Rome', where: 'in Rome', home: true, pin: ROME_PIN, text: '' });
+
 /** Where the head of the house is now, what he is doing there, and since or until when, as far as the save keeps it.
  *  Pure. */
 export function placeOf(s: GameState): Place {
   const pc = s.people[s.playerId] as Person | undefined;
-  const rome: Place = { kind: 'rome', at: 'Rome', where: 'in Rome', home: true, pin: ROME_PIN, text: '' };
+  const rome = romeItself();
   if (!pc) return rome;
   const y = s.year;
 

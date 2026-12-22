@@ -14,6 +14,7 @@
 // A war carried here is pushed as a raid is (engine/foreign.ts frontierRaids), and foreign.ts watchWars follows it under
 // the power's name to its peace; the consul who moved it draws its province at the end of his year (sflags.bellumProv,
 // read by engine/military.ts assignCommand).
+import { dictatorCaesar } from './rulerWords';
 import type { ForeignPower, GameState, War } from './types';
 import { ACTIONS } from './actions';
 import { rulerStyle } from './abroad';
@@ -52,7 +53,7 @@ const list = (xs: string[]): string => (xs.length <= 1 ? xs.join('') : `${xs.sli
 /** The player is the Princeps: his will declares war, and no vote is taken. */
 export const asCaesar = (s: GameState): boolean => s.princepsId === s.playerId;
 /** What the texts call him: Caesar, or the First Citizen before there was an Augustus. */
-const lord = (s: GameState): string => (s.year >= -27 ? 'Caesar' : 'the First Citizen');
+const lord = (s: GameState): string => (s.year >= -27 || dictatorCaesar(s) ? 'Caesar' : 'the First Citizen');
 
 /** Who may move war or a friendship now: in the Republic the consul in office, in Rome; under the emperors Caesar. */
 export function canMove(s: GameState): boolean {

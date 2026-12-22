@@ -19,6 +19,8 @@ import { age, houseHasMasks, player, shortName, yearLabel } from './util';
 function chain(def: { id: string; image: string; title: (s: GameState, c: Ctx) => string; valid?: EventDef['valid'] }, t: {
   beat: (s: GameState, c: Ctx) => Beat | undefined; who?: (s: GameState, c: Ctx) => Person | undefined;
   more: (s: GameState, c: Ctx, x: Pick) => string | number | undefined; picked?: (s: GameState, c: Ctx, x: Pick) => void; most?: number;
+  /** a scene already waiting that belongs between this beat and the next */
+  between?: (s: GameState, c: Ctx) => string | undefined;
 }): EventDef {
   return told({ ...def, goesOn: true }, {
     beat: (s, c) => { const b = t.beat(s, c); return b && { ...b, text: `${c.o ? `${c.o}\n\n` : ''}${b.text}` }; },
@@ -28,6 +30,12 @@ function chain(def: { id: string; image: string; title: (s: GameState, c: Ctx) =
       t.picked?.(s, c, x);
       const n = t.more(s, c, x);
       if (n === undefined) return out;
+      const mid = t.between?.(s, c), at = mid ? s.pending.findIndex((e) => e.eventId === mid) : -1;
+      if (at >= 0) {
+        const [pe] = s.pending.splice(at, 1);
+        s.pending.unshift(pe, { eventId: def.id, ctx: { ...c, n, did, turn: 2, o: '' } });
+        return out;
+      }
       s.pending.unshift({ eventId: def.id, ctx: { ...c, n, did, turn: 2, o: out } });
       return '';
     },
@@ -68,6 +76,8 @@ const ruined = (id: string): EventDef => chain({
   beat: (s, c) => ruinBeat(s, c),
   who: (s, c) => (byId(s, c.b) ?? bestFriend(s)),
   more: (_s, c) => (Number(c.n ?? 0) + 1 < (RUINS[String(c.k)]?.length ?? 0) ? Number(c.n ?? 0) + 1 : undefined),
+  // a condemned man's last night (engine/versurae.ts) comes after the last dinner and before the gate (R547)
+  between: (_s, c) => (String(c.k) === 'exile' && Number(c.n ?? 0) === (RUINS.exile?.length ?? 0) - 2 ? 'ver_damno' : undefined),
   picked: (s, c) => {
     const k = String(c.k), last = (RUINS[k]?.length ?? 0) - 1;
     if (Number(c.n ?? 0) !== last || !FELL[k]) return;

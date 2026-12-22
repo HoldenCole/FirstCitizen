@@ -87,6 +87,8 @@ export interface Consilium {
   born?: number;
   /** the first year the counsel can come (BC negative), and its last month in the year of a dated battle */
   year: number;
+  /** where it was, when that is not the province the war is counted in: Zama is in Africa, and Hannibal's war in Italy */
+  province?: string;
   lastMonth?: number;
   /** ...and the first month it can come in that year (Titus sat down before Jerusalem in April AD 70) */
   firstMonth?: number;
@@ -126,7 +128,7 @@ export const CONSILIA: Consilium[] = [
   },
   {
     id: 'masinissa_zama', war: 'hannibal', before: ['zama'], shifts: ['hannibal.zama'], power: 'numidia', who: 'Masinissa', role: 'king',
-    year: -203, minRank: 3, general: 'Scipio', title: 'Masinissa in Council', image: '🐎',
+    year: -202, province: 'africa', minRank: 3, general: 'Scipio', title: 'Masinissa in Council', image: '🐎',
     text: (v) => `King Masinissa has come back to the camp with six thousand foot and four thousand Numidian horse, from the kingdom he has won back. At the council before the battle he asks ${v.cmd ? 'you' : v.gen} for the right wing. Let his Numidians chase Hannibal's horsemen off the field, he says, and they will come back in time to fall on the rear of the veterans while the legions hold them in front. He is the finest horseman in Africa, and every Roman in the tent knows what Numidians are like once they are chasing a beaten enemy.`,
     ways: [
       { label: 'Speak for his plan: his horse chase theirs off the field, then come back for the veterans.', cmd: 'Give Masinissa the right wing, and let his horse chase theirs off the field.',
@@ -174,7 +176,7 @@ export const CONSILIA: Consilium[] = [
   },
   {
     id: 'eporedorix_revolt', war: 'gaul', before: ['revolt'], shifts: ['gaul.revolt'], power: 'gauls', who: 'Eporedorix', role: 'met',
-    year: -53, minRank: 3, general: 'Caesar', title: 'A Warning at Midnight', image: '🔥',
+    year: -52, minRank: 3, general: 'Caesar', title: 'A Warning at Midnight', image: '🔥',
     text: () => 'At midnight a young Aeduan noble, Eporedorix, who commands horsemen in the camp, is brought to your tent. Litaviccus is leading ten thousand Aeduan foot to join the army, he says, and on the road he has told them the Romans murdered their chiefs who serve with the horse. They are killing the Roman citizens who march with them, and at dawn they will turn for the Arvernians. Eporedorix and his friend Viridomarus are among the chiefs said to be dead.',
     ways: [
       { label: 'Wake the general now.', cmd: 'March tonight with four legions and all the horse.',
@@ -232,13 +234,13 @@ function generalOf(s: GameState, war: War, ch: string): Person | undefined {
 }
 /** Where you stand in the army that fights the war: its commander, a man of its general's council (a staff post or a
  *  post of Caesar's in its province), or a soldier of its ranks of at least the counsel's rank. */
-export function seatIn(s: GameState, war: War, minRank: number): Seat | undefined {
+export function seatIn(s: GameState, war: War, minRank: number, province = war.province): Seat | undefined {
   const pc = player(s);
   if (!pc?.alive || pc.exiled) return undefined;
   if (s.player.command?.war === war.id) return 'cmd';
-  if (s.player.staffPost?.province === war.province || s.player.post?.province === war.province) return 'staff';
+  if (s.player.staffPost?.province === province || s.player.post?.province === province) return 'staff';
   const sol = s.player.soldier;
-  if (sol && sol.province === war.province && sol.rank >= minRank) return 'ranks';
+  if (sol && sol.province === province && sol.rank >= minRank) return 'ranks';
   return undefined;
 }
 const doneKey = (c: Consilium) => `rcm_${c.id}`;
@@ -259,7 +261,7 @@ export function consiliumDue(s: GameState): { c: Consilium; war: War; seat: Seat
     if (c.lastMonth !== undefined && s.year === battleYear(c) && s.month > c.lastMonth) continue;
     if (c.firstMonth !== undefined && s.year === battleYear(c) && s.month < c.firstMonth) continue;
     const war = warOf(s, c);
-    const seat = war && seatIn(s, war, c.minRank);
+    const seat = war && seatIn(s, war, c.minRank, c.province);
     if (war && seat) return { c, war, seat };
   }
   return undefined;
@@ -348,7 +350,7 @@ for (const con of CONSILIA) {
   const id = eventId(con);
   EV[id] = {
     id, image: con.image, title: () => con.title,
-    valid: (s, c) => { const war = warIn(s, c); return !!war && !!seatIn(s, war, con.minRank); },
+    valid: (s, c) => { const war = warIn(s, c); return !!war && !!seatIn(s, war, con.minRank, con.province); },
     text: (s, c) => `${con.text(viewOf(s, c, con))}\n\n${isCmd(c) ? 'The decision is yours.' : 'The council will hear you.'}`,
     options: con.ways.map((w): EventOption => ({
       label: w.label,

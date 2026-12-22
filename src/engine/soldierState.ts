@@ -1,11 +1,15 @@
 // Creating a soldier's service record. Kept free of event imports so newgame.ts can use it.
-import type { GameState, Soldier } from './types';
+import type { GameState, Soldier, War } from './types';
 import { PRAENOMINA_M } from '../data/names';
 import { pick } from './rng';
 import { noteJourney } from './iterVitae';
 import { age, log, player } from './util';
 import { isFreedman, NO_LEGION } from './libertusState';
 import { PROVINCES } from '../data/world';
+
+/** The enemy of this war stands in its province. Hannibal's war is on from the start of 218 BC, and he came down from the Alps
+ *  in the last days of that autumn: nobody fights him in Italy before November. */
+export const enemyHere = (s: GameState, w: War): boolean => !(w.hist === 'hannibal' && w.province === 'italia' && (s.year < -218 || (s.year === -218 && s.month < 10)));
 
 const COMRADE_NOMINA = ['Vibius', 'Petronius', 'Allienus', 'Titurius', 'Vettius', 'Herennius', 'Pupius', 'Trebonius', 'Lucilius', 'Seius', 'Afranius', 'Numisius', 'Ofonius', 'Pacuvius'];
 const NICKNAMES = ['the Mule', 'Sparrow', 'Bald', 'the Greek', 'Squint', 'Bigfoot', 'the Priest', 'Lucky', 'Sour Wine', 'Old Shield'];

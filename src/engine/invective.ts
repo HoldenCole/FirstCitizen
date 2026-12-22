@@ -7,7 +7,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick, rand } from './rng';
 import { gentes, hasWife, player, shortName, stat } from './util';
-import { rivals, headOf, remember } from './rivalState';
+import { rivals, headHere, headOf, remember } from './rivalState';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -59,7 +59,7 @@ function fresh(s: GameState, key: string, n: number, keep: number, ok: (i: numbe
   s.flags[`${key}_1`] = v;
   return v;
 }
-const him = (s: GameState, c: Record<string, unknown>): Person | undefined => { const f = s.families[String(c.fam)]; return f ? headOf(s, f) : undefined; };
+const him = (s: GameState, c: Record<string, unknown>): Person | undefined => { if (c.pid && s.people[String(c.pid)]) return s.people[String(c.pid)]; const f = s.families[String(c.fam)]; return f ? headOf(s, f) : undefined; };
 export const answerOdds = (s: GameState, p: Person) => clamp(0.5 + (stat(player(s), 'oratory') - stat(p, 'oratory')) * 0.05, 0.1, 0.9);
 const rival = (s: GameState, c: Record<string, unknown>) => (s.rivals ?? []).find((r) => r.famId === c.fam);
 
@@ -67,12 +67,12 @@ export function invectiveMonthly(s: GameState): void {
   const pc = player(s);
   if (s.gameOver || !pc.senator || pc.exiled || !s.player.inRome || s.pending.length) return;
   if (s.stats.monthsPlayed - (s.flags.invectiveAt ?? -99) < INVECTIVE_GAP || !chance(s, 0.03)) return;
-  const rs = rivals(s).filter((r) => headOf(s, s.families[r.famId])?.senator);
+  const rs = rivals(s).filter((r) => headHere(s, r.famId, (p) => p.senator));
   if (!rs.length) return;
   s.flags.invectiveAt = s.stats.monthsPlayed;
   const fam = pick(s, rs).famId;
   const t = fresh(s, 'invTaunt', TAUNTS.length, 2, (i) => TAUNTS[i][1](s));
-  s.pending.push({ eventId: 'rival_invective', ctx: { fam, taunt: TAUNTS[t][0], t, d: fresh(s, 'invDebate', DEBATES.length, 1) } });
+  s.pending.push({ eventId: 'rival_invective', ctx: { fam, pid: headHere(s, fam, (p) => p.senator)!.id, taunt: TAUNTS[t][0], t, d: fresh(s, 'invDebate', DEBATES.length, 1) } });
 }
 
 const EV: Record<string, EventDef> = {

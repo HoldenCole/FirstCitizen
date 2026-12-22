@@ -58,7 +58,7 @@ const upper = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const fmt = (n: number) => n.toLocaleString('en-US');
 const sgn = (d: number) => `${d >= 0 ? '+' : '−'}${Math.abs(d)}`;
 /** Wars that do not besiege a legion's camp: a city mob, or raiders from the sea. */
-const NO_SIEGE = /rioters|pirates|sea-raiders|brigands/i;
+const NO_SIEGE = /rioters|pirates|sea-raiders|brigands|hannibal|carthag|mithridat|pontic|macedon|antioch|seleuc|persian|palmyren|italian allies/i;
 
 const staff = (s: GameState): Person[] => (s.player.command?.staff ?? []).map((id) => s.people[id]).filter((p): p is Person => !!p?.alive && !p.exiled && p.id !== s.playerId);
 function legionOf(s: GameState, c: Ctx): Legion | undefined { return s.player.command?.roster?.find((l) => l.id === String(c.leg)); }

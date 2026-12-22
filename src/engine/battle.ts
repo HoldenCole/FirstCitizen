@@ -204,8 +204,9 @@ const foeFace = (s: GameState) => warFace(warOf(s)?.name ?? '');
 /** the mailed horse and archers of the East, which data/warfare.ts counts as a war-host */
 const EASTERN = /persian|palmyren/i;
 /** not tribal war-hosts, whatever data/warfare.ts says: no chiefs, champions or chanting wedges */
-const NOT_TRIBAL = new RegExp(`${ROMANISED.source}|${EASTERN.source}`, 'i');
 const CARTHAGE = /hannibal|carthag/i;
+const PONTUS = /mithridat|pontic/i;
+const NOT_TRIBAL = new RegExp(`${ROMANISED.source}|${EASTERN.source}|${CARTHAGE.source}|${PONTUS.source}`, 'i');
 /** kings whose armies data/warfare.ts counts as phalanxes but who had no pikes: Decebalus' Dacians, Cniva's Goths */
 const KINGS = /decebalus|cniva/i;
 /** the elephants and scythed chariots of the Hellenistic kings */
@@ -464,7 +465,7 @@ const EV: Record<string, EventDef> = {
           const w = s.world.wars.find((x) => x.id === String(c.war));
           if (!w) return 'They have gone.';
           // a power's beaten wait in your tent for their terms, the next scene (engine/foreign.ts termsAtCamp)
-          if (fx.roll(s, fx.checkChance(s, 'martial', 9))) { endWar(s, w, true); campTerms.open?.(s, w, 'deditio'); return fx.join('Their chiefs come to your tribunal and lay their swords at your feet: deditio, unconditional surrender.', fx.dignitas(s, 15)); }
+          if (fx.roll(s, fx.checkChance(s, 'martial', 9))) { endWar(s, w, true); campTerms.open?.(s, w, 'deditio'); return fx.join((NOT_TRIBAL.test(w.name) ? 'Their officers' : 'Their chiefs') + ' come to your tribunal and lay their swords at your feet: deditio, unconditional surrender.', fx.dignitas(s, 15)); }
           w.enemyStrength = Math.min(100, w.enemyStrength + 6);
           return 'They will not give themselves up to be sold. The envoys go home, and the war goes on. (Enemy strength +6)';
         } },

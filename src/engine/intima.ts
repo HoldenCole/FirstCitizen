@@ -3,6 +3,7 @@
 import type { GameState, Inner, Person } from './types';
 import { addOpinion, age, player, shortName, yearLabel } from './util';
 import { bondYears, bondsWith } from './bonds';
+import { isFreedman } from './libertusState';
 
 const MAX_SAID = 8;
 
@@ -29,8 +30,9 @@ export const bestFriend = (s: GameState): Person | undefined => friendsNow(s).fi
 /** Your mother, while she lives. */
 export const motherNow = (s: GameState): Person | undefined => { const id = player(s).motherId; const m = id ? s.people[id] : undefined; return m?.alive && !m.exiled ? m : undefined; };
 
-/** She is a widow: your father is dead (a house that begins with you says nothing of him, and he is). */
-export const motherWidowed = (s: GameState): boolean => { const m = motherNow(s), f = player(s).fatherId; return !!m && !(m.spouseId && s.people[m.spouseId]?.alive) && !(f && s.people[f]?.alive); };
+/** She is a widow: your father is dead (a house that begins with you says nothing of him, and he is). A man born a slave has
+ *  no father at law, and she no husband to have buried (R547). */
+export const motherWidowed = (s: GameState): boolean => { const m = motherNow(s), f = player(s).fatherId; return !!m && !isFreedman(s) && !(m.spouseId && s.people[m.spouseId]?.alive) && !(f && s.people[f]?.alive); };
 
 export type Tie = 'wife' | 'child' | 'friend' | 'mother';
 /** How near this person stands to you; undefined for everyone else. */

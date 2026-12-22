@@ -131,7 +131,7 @@ export const RES_AEMULI: Res[] = [
     ] }],
     aside: ['He clears his throat, and looks to see who has heard.'] },
 
-  { id: 'name', stages: [
+  { id: 'name', need: 'peer', stages: [
     { open: (w) => `Your new dining room has a floor with a hunt on it. ${w.he} dines with a friend of yours, hears about it, and sends for the same man. In a month he has a floor with a hunt on it, and one more boar. You build a wall for the peaches. He builds a wall. This morning your cook tells you that his cook has been asked to find out what you will have on the Ides.`,
     ans: () => [
       ['Give out that you have taken to sleeping on boards.', 'He does it for eleven nights. He comes into the Senate walking like a crab, and looks at you, and you ask him kindly how he has slept.', -2],
@@ -144,7 +144,7 @@ export const RES_AEMULI: Res[] = [
       ['Ask him, in the Forum, what he means by it.', '"It is a common name," he says. He is sweating. "One hears it everywhere." He walks a few steps, and comes back. "I wanted him to have a start," he says.', 5],
       ['Laugh about it at the baths.', 'Everyone laughs. Somebody tells him, of course. He goes on calling the boy by it; but he does it now with his chin out.', -6],
     ] },
-    { open: () => 'He has asked you to come by yourself. He has your floor, and your wall, and there are peaches on it, better than yours. He shows you round it all like a man who is giving himself up. "I will tell you when it began," he says. "You were nine. I was ten. There was a race, at the Lupercal, only boys. I won it. And I looked round to see my father, and he was looking at you. You had fallen over, and got up, and you were laughing. He was laughing too. He never looked at me like that. I have been trying to find out since then what it was that you had." He picks a peach, and turns it over. "I have got everything now," he says. "I have checked."',
+    { open: () => 'He has asked you to come by yourself. He has your floor, and your wall, and there are peaches on it, better than yours. He shows you round it all like a man who is giving himself up. "I will tell you when it began," he says. "We were nine, or ten. There was a race, at the Lupercal, only boys. I won it. And I looked round to see my father, and he was looking at you. You had fallen over, and got up, and you were laughing. He was laughing too. He never looked at me like that. I have been trying to find out since then what it was that you had." He picks a peach, and turns it over. "I have got everything now," he says. "I have checked."',
     ans: () => [
       ['"I do not remember it. I only remember that I lost."', '"You did," he says. "By twenty paces." He says it twice. It seems that he had never before thought of it from that side; and he gives you the peach.', 9],
       ['"It is no use looking at me. I was watching you, to see how you ran."', 'He sits down on the wall. His boy comes round the corner, the one with your name, falls over a bucket, gets up, and laughs. Neither of you says anything at all.', 10, 'calm'],

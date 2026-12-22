@@ -7,6 +7,7 @@ import { age, byFamily, wearsPurple } from './util';
 import { chance, pick } from './rng';
 import { fathersTime } from './childState';
 import { imperialNames } from './factionNames';
+import { inRomeNow, stateEnemy } from './presence';
 
 export interface PlanDef { name: string; verb: string; months: number; done: string }
 
@@ -44,8 +45,19 @@ export const rivals = (s: GameState): Rival[] => (s.rivals ?? []).filter((r) => 
 
 export function headOf(s: GameState, f: Family): Person | undefined {
   if (clericHouse(f)) return undefined;
+  // a man in arms against the state leads no house in Rome: another of the name does, or nobody (R547)
   return (byFamily(s)[f.id] ?? [])
-    .filter((p) => p.familyId === f.id && p.alive && p.gender === 'm' && !p.exiled && age(s, p) >= 20)
+    .filter((p) => p.familyId === f.id && p.alive && p.gender === 'm' && !p.exiled && age(s, p) >= 20 && !stateEnemy(s, p))
+    .sort((a, b) => b.dignitas - a.dignitas)[0];
+}
+/** The man of a hostile house who can stand in front of you in Rome this month: its head, or, while he governs or fights
+ *  abroad, the greatest of its men who is there. `ok` narrows it (a senator, for the House). */
+export function headHere(s: GameState, famId: string, ok: (p: Person) => boolean = () => true): Person | undefined {
+  const f = s.families[famId], h = f && headOf(s, f);
+  if (!f || !h) return undefined;
+  if (ok(h) && inRomeNow(s, h)) return h;
+  return (byFamily(s)[f.id] ?? [])
+    .filter((p) => p.familyId === f.id && p.gender === 'm' && age(s, p) >= 20 && ok(p) && !wearsPurple(s, p) && inRomeNow(s, p) && !stateEnemy(s, p))
     .sort((a, b) => b.dignitas - a.dignitas)[0];
 }
 

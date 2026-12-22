@@ -22,9 +22,11 @@ const due = (s: GameState, c: Record<string, unknown>) => Number(c.sum) || loanA
 const pietasUp = (s: GameState, d: number) => { const r = rel(s); const b = r.pietas; r.pietas = Math.max(0, Math.min(100, r.pietas + d)); const g = Math.round(r.pietas - b); return g ? `pietas ${g > 0 ? '+' : '−'}${Math.abs(g)}` : ''; };
 const settleCost = (s: GameState) => bonds(s).filter((b) => b.kind === 'gratia' && b.broken === undefined).reduce((n, b) => n + (b.sum ?? 2_000), 0);
 export const loanAsk = (s: GameState) => Math.round(Math.min(20_000, Math.max(2_000, s.player.money * 0.05)) / 500) * 500;
+/** The sons his house can send or leave: a real man's are those history gave him, never one this game invented for him. */
+const sonsOf = (s: GameState, p: Person): Person[] => Object.values(s.people).filter((q) => q.fatherId === p.id && q.alive && q.gender === 'm' && (!p.hist || !!q.hist));
 /** A son old enough to run up debts of his own. */
-const hasSon = (s: GameState, p: Person): boolean => Object.values(s.people).some((q) => q.fatherId === p.id && q.alive && q.gender === 'm' && age(s, q) >= 16);
-const sonOf = (s: GameState, p: Person) => Object.values(s.people).find((q) => q.fatherId === p.id && q.alive && q.gender === 'm' && age(s, q) >= 15 && age(s, q) <= 25);
+const hasSon = (s: GameState, p: Person): boolean => sonsOf(s, p).some((q) => age(s, q) >= 16);
+const sonOf = (s: GameState, p: Person) => sonsOf(s, p).find((q) => age(s, q) >= 15 && age(s, q) <= 25);
 /** Which way a man wants the pending motion to go: with his proposer, else with his bloc. */
 export function wantsVote(s: GameState, p: Person): 'for' | 'against' {
   const m = s.senate.motion;
@@ -34,7 +36,7 @@ export function wantsVote(s: GameState, p: Person): 'for' | 'against' {
 
 /** A legacy from a sworn friend's will: Romans named their amici in their wills, and counted them. */
 export const willLegacy = (s: GameState, p: Person) => Math.round(Math.min(30_000, Math.max(2_000, (s.families[p.familyId]?.wealth ?? 0) * 0.02 * (0.5 + Math.max(0, p.opinion) / 100))) / 500) * 500;
-const heirOf = (s: GameState, p: Person) => Object.values(s.people).filter((q) => q.fatherId === p.id && q.alive && q.gender === 'm' && age(s, q) >= 16 && q.familyId !== s.playerFamilyId).sort((a, b) => a.birthYear - b.birthYear)[0];
+const heirOf = (s: GameState, p: Person) => sonsOf(s, p).filter((q) => age(s, q) >= 16 && q.familyId !== s.playerFamilyId).sort((a, b) => a.birthYear - b.birthYear)[0];
 
 /** Bonds outlive the man: a friend's will is read, and debts pass to the eldest son, as Roman obligations did. */
 export function deadBonds(s: GameState): void {

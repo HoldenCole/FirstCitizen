@@ -3,7 +3,7 @@
 // the year, and where the save says the man is (engine/place.ts). What an event says of its place counts first; the man's
 // whereabouts decide what of it can be true (there is no Forum in Spain); and each kind of place has its own fallback.
 import type { GameState } from '../engine/types';
-import { placeOf, type Place, type PlaceKind } from '../engine/place';
+import { placeOf, scenePlace, type Place, type PlaceKind } from '../engine/place';
 import { hasHeld, isPrinceps, player, rankOf } from '../engine/util';
 import type { PageView, Season } from './pageArt';
 import type { Land, PlaceId, PlaceView } from './placeArt';
@@ -166,7 +166,7 @@ const view = (s: GameState, place: PlaceId, land: Land, night: boolean): PlaceVi
 const BY_DAY: ReadonlySet<PlaceId> = new Set<PlaceId>(['curia', 'court', 'campus', 'circus', 'arena', 'theatre', 'forum', 'hall', 'church']);
 /** What stands at the head of an event: the place, its country, its season and its hour. */
 export function sceneOf(s: GameState, e: Told): PlaceView {
-  const at = placeOf(s), place = placeFor(s, e, at);
+  const pe = s.pending[0], at = scenePlace(s, e.id, pe?.eventId === e.id ? pe.ctx : {}), place = placeFor(s, e, at);
   return view(s, place, landOf(at), NIGHT.test(e.title) || NIGHT.test(strip(e.text).slice(0, BY_DAY.has(place) ? 80 : 220)));
 }
 /** Where he is, for the head of the page while he is away from his house: none at Rome, where each page has its own strip. */

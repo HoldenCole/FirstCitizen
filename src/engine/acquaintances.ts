@@ -101,6 +101,8 @@ export function acquaintancesMonthly(s: GameState): void {
   s.pending.push({ eventId: `acq_meet_${kind}`, ctx: { name: freshName(s), trade: pick(s, tradesOf(s.year)), v: telling(s, `meet_${kind}`) } });
 }
 
+/** The one who had money of you, and has it to give back. */
+const STOCKED = 'the centurion whose farm you stocked';
 type Ctx = Record<string, string | number>;
 /** "An armourer", "A fuller", to open a sentence. */
 const who = (s: GameState, c: Ctx) => list(s).find((a) => a.id === String(c.acq));
@@ -165,7 +167,7 @@ const MEET: Record<string, EventDef> = {
     id: 'acq_meet_centurion', image: '🛡', title: (_s, c) => `Centurion ${c.name}`,
     text: (s, c) => `In a wine-shop by the Porta Capena a scarred centurion, ${c.name}, recognises you from the legion. ${s.year < -107 ? 'His campaigns are served, and he has gone home to the few acres his father left him, but he has' : `He has his discharge and a plot of land ${s.year >= 6 ? 'in a veterans\' colony' : 'promised by his general'}, but`} no money to stock ${s.year < -107 ? 'them' : 'it'}.`,
     options: [
-      { label: 'Lend him the money.', hint: () => '−1,000 denarii; he will owe you', blocked: (s) => (s.player.money < 1000 ? 'You need 1,000 denarii.' : null), effect: (s, c) => { meet(s, 'centurion', 'the centurion whose farm you stocked', 2, String(c.name)); return fx.join(`${c.name} grips your arm and says nothing, which from him is a speech`, fx.money(s, -1000)); } },
+      { label: 'Lend him the money.', hint: () => '−1,000 denarii; he will owe you', blocked: (s) => (s.player.money < 1000 ? 'You need 1,000 denarii.' : null), effect: (s, c) => { meet(s, 'centurion', STOCKED, 2, String(c.name)); return fx.join(`${c.name} grips your arm and says nothing, which from him is a speech`, fx.money(s, -1000)); } },
       { label: 'Buy him a drink, and talk of old campaigns.', hint: () => 'Stress −3', effect: (s, c) => { meet(s, 'centurion', 'the centurion you drank with', 1, String(c.name)); return fx.join('Three jugs, and every battle refought on the tabletop', fx.stress(s, -3)); } },
     ],
   },
@@ -215,7 +217,7 @@ const BACK: Record<string, EventDef> = {
   acq_back_centurion: {
     id: 'acq_back_centurion', image: '🛡', title: (s, c) => `${who(s, c)?.name ?? 'An Old Soldier'} Comes to Rome`,
     valid: (s, c) => !!who(s, c),
-    text: (s, c) => { const a = who(s, c)!; return `${a.name}, ${howOf(s, a)}, ${since(s, a)}, comes up from Campania with a dozen veterans from the colony. ${a.owed > 1 ? 'He has repaid every coin, and brought the interest in kind: men.' : 'They have heard you might need friends.'}`; },
+    text: (s, c) => { const a = who(s, c)!; return `${a.name}, ${howOf(s, a)}, ${since(s, a)}, comes up from Campania with a dozen veterans from the colony. ${a.owed > 1 && a.how === STOCKED ? 'He has repaid every coin, and brought the interest in kind: men.' : a.owed > 1 ? 'He has not forgotten what you have done for him, and he has brought it back in kind: men.' : 'They have heard you might need friends.'}`; },
     options: [
       { label: 'Take them into your following.', hint: () => 'Clients +6; your house is safer in a riot', effect: (s, c) => { close(s, c, 'brought his veterans to your door'); s.flags.backlashHeat = Math.max(0, (s.flags.backlashHeat ?? 0) - 4); return fx.join('Twelve hard men who know how to stand in a line', fx.clients(s, 6)); } },
       { label: 'Ask him to train your sons.', labelFn: (s) => (player(s).childrenIds.some((id) => s.people[id]?.alive && s.people[id].gender === 'm') ? 'Ask him to train your sons.' : 'Ask him to drill you, the old way.'), hint: () => 'Martial +1', effect: (s, c) => { close(s, c, 'taught your household the sword'); return fx.join('A winter of drill in your courtyard', fx.improve(s, 'martial')); } },

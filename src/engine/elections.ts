@@ -102,6 +102,9 @@ export function eligibility(s: GameState, p: Person, office: string, electionYea
   }
   const last = lastHeld(p, office);
   if (last !== undefined && yearsBetween(last, termYear) <= def.repeatGap) reasons.push(def.repeatGap >= 99 ? 'Already held.' : `Must wait ${def.repeatGap} years to hold it again.`);
+  // the law of about 151 BC let no man be consul twice; Scipio Aemilianus was excused from it for 134 (Livy, Periochae 56),
+  // and it was dead when Marius was elected year after year from 105. History's own men have their lists (data/fasti.ts)
+  if (office === 'consul' && last !== undefined && !p.hist && !exempt && termYear >= -150 && termYear <= -105) reasons.push('The law lets no man be consul a second time.');
   // biennium: two years between curule magistracies
   const curule = ['aedile', 'praetor', 'consul'];
   if (curule.includes(office)) {

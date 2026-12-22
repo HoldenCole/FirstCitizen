@@ -28,7 +28,7 @@ import { talkAfter } from './sermo';
 import { tellMore, told } from './told';
 import { ERRANDS } from '../data/toldTexts';
 import * as fx from './effects';
-import { addOpinion, addRelation, age, hasHeld, log, player, sgn, shortName, stat, yearLabel } from './util';
+import { freshlyDead, addOpinion, addRelation, age, hasHeld, log, player, sgn, shortName, stat, yearLabel } from './util';
 import { factionName, imperialNames } from './factionNames';
 import { isWard } from './childState';
 import { togaNew } from './station';
@@ -241,8 +241,8 @@ export function tiroPatronusMonthly(s: GameState): void {
       // a death long past (you were abroad) is news, not a funeral
       // and a man killed in arms against the state has no funeral
       if (p && stateEnemy(s, p)) log(s, `${name}, who took you to the Forum when you were young, died an enemy of the state. There is no funeral to walk in, and his house keeps its shutters closed.`, 'bad');
-      else if (p && s.year - (p.deathYear ?? s.year) <= 1) s.pending.push({ eventId: 'tiro_funeral', ctx: { pid: p.id, o: fresh(s, 'tiroFunOpen', 3, 1), son: speakerFor(s, p) } });
-      else log(s, `You learn that ${name}, who took you to the Forum when you were young, is dead.`, 'info');
+      else if (p && freshlyDead(s, p)) s.pending.push({ eventId: 'tiro_funeral', ctx: { pid: p.id, o: fresh(s, 'tiroFunOpen', 3, 1), son: speakerFor(s, p) } });
+      else log(s, `${name}, who took you to the Forum when you were young, is dead, and he was carried out without you.`, 'info');
       clearPatron(s, name);
       return;
     }

@@ -2,7 +2,7 @@
 // rival houses that scheme against the player month by month.
 import { isFreedman } from './libertusState';
 import type { Family, GameState, Person } from './types';
-import { clericHouse } from '../data/contemporaries';
+import { headHere, headOf } from './rivalState';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS, notInRome } from './actions';
 import { chance, clamp, pick, rand } from './rng';
@@ -76,13 +76,6 @@ export function nemesis(s: GameState): Family | undefined {
   return id ? s.families[id] : undefined;
 }
 
-function headOf(s: GameState, f: Family): Person | undefined {
-  if (clericHouse(f)) return undefined;
-  return (byFamily(s)[f.id] ?? [])
-    .filter((p) => p.familyId === f.id && p.alive && p.gender === 'm' && !p.exiled && age(s, p) >= 20)
-    .sort((a, b) => b.dignitas - a.dignitas)[0];
-}
-
 export function feudMonthly(s: GameState): void {
   if (imperialNames(s) && s.princepsId === s.playerId) return;
   const cur = nemesis(s);
@@ -90,11 +83,12 @@ export function feudMonthly(s: GameState): void {
     const head = headOf(s, cur);
     if (cur.relation > -15 || !head) {
       delete s.sflags.nemesis;
-      log(s, head ? `The feud with the ${gentes(cur.nomen)} is laid to rest.` : `The ${gentes(cur.nomen)} are broken; their feud dies with them.`, 'good');
+      log(s, head ? `The feud with the ${gentes(cur.nomen)} is laid to rest.` : (byFamily(s)[cur.id] ?? []).some((p) => p.alive && p.gender === 'm') ? `The ${gentes(cur.nomen)} have nobody left in Rome to carry on their feud with you.` : `The ${gentes(cur.nomen)} are broken; their feud dies with them.`, 'good');
       return;
     }
     // the rival house schemes
-    if (rand(s) < 0.07 && !s.pending.length && (s.flags.feudAt === undefined || absMonth(s) - s.flags.feudAt >= 6)) {
+    const man = headHere(s, cur.id); // the one who does it is in Rome (R547)
+    if (rand(s) < 0.07 && man && !s.pending.length && (s.flags.feudAt === undefined || absMonth(s) - s.flags.feudAt >= 6)) {
       // a boy's enemies poach his clients; the dinner-table and the informer wait until he is a man
       const opts: string[] = isWard(s) ? ['feud_clients'] : ['feud_clients', 'feud_informer', 'feud_dinner'];
       if (s.player.candidacy && s.month < 6) opts.push('feud_candidate', 'feud_candidate');
@@ -105,17 +99,17 @@ export function feudMonthly(s: GameState): void {
       const ev = pick(s, fresh.length ? fresh : opts);
       s.sflags.feudLast = ev;
       s.flags.feudAt = absMonth(s);
-      s.pending.push({ eventId: ev, ctx: { fam: cur.id, head: head.id } });
+      s.pending.push({ eventId: ev, ctx: { fam: cur.id, head: man.id } });
     }
     return;
   }
   // a new feud when a house's hatred passes the point of no return
   const worst = Object.values(s.families)
-    .filter((f) => !f.isPlayer && f.relation < -30 && headOf(s, f))
+    .filter((f) => !f.isPlayer && f.relation < -30 && headHere(s, f.id))
     .sort((a, b) => a.relation - b.relation)[0];
   if (worst && chance(s, 0.3)) {
     s.sflags.nemesis = worst.id;
-    s.pending.push({ eventId: 'feud_begins', ctx: { fam: worst.id, head: headOf(s, worst)!.id } });
+    s.pending.push({ eventId: 'feud_begins', ctx: { fam: worst.id, head: headHere(s, worst.id)!.id } });
   }
 }
 

@@ -413,8 +413,8 @@ function warEnds(s: GameState): void {
   if (id && !s.world.wars.some((w) => w.id === id)) {
     const name = s.sflags.cladesWarName ?? 'the enemy';
     const won = endedWon(s, name, s.flags.cladesWarProg ?? 0);
-    const years = Math.max(1, Math.round((absMonth(s) - (s.flags.cladesWarFrom ?? absMonth(s))) / 12));
-    const ctx: Ctx = { name, prov: s.sflags.cladesWarProv ?? '', role: s.sflags.cladesWarRole ?? 'ranks', won: won ? 1 : 0, years };
+    const months = absMonth(s) - (s.flags.cladesWarFrom ?? absMonth(s)), years = Math.max(1, Math.round(months / 12));
+    const ctx: Ctx = { name, prov: s.sflags.cladesWarProv ?? '', role: s.sflags.cladesWarRole ?? 'ranks', won: won ? 1 : 0, years, months };
     clearWar(s);
     if (player(s)?.alive && !captive(s) && !s.gameOver) s.pending.push({ eventId: 'clades_war_end', ctx });
   }
@@ -442,10 +442,11 @@ EV.clades_war_end = {
   title: (_s, c) => (Number(c.won) ? 'The War Is Won' : 'The War Is Lost'),
   valid: (s) => !!player(s)?.alive,
   text: (_s, c) => {
-    const yrs = Number(c.years) === 1 ? 'a year' : `${Number(c.years)} years`;
+    const m = Number(c.months ?? 12), short = m < 10;
+    const yrs = m <= 1 ? 'a month' : short ? `${m} months` : Number(c.years) === 1 ? 'a year' : `${Number(c.years)} years`;
     const name = String(c.name);
     if (c.role === 'command') return Number(c.won)
-      ? `The war against ${name} is over, and it is yours. ${cap1(yrs)} of marches and winter camps, and now the envoys come in with their hair unbound to ask for terms.\n\nIn Rome your name is read out in the Senate and cheered in the streets. Here your men are counting the dead, and looking to you.`
+      ? `The war against ${name} is over, and it is yours. ${cap1(yrs)} of marches${short ? '' : ' and winter camps'}, and now the envoys come in with their hair unbound to ask for terms.\n\nIn Rome your name is read out in the Senate and cheered in the streets. Here your men are counting the dead, and looking to you.`
       : `The war against ${name} is lost, and it was yours to lose. ${cap1(yrs)} of it, and now the enemy's terms. In Rome your name is spoken in the Forum the way men speak of Mancinus and Caepio.\n\nYour men are waiting to hear what you will say.`;
     const where = c.role === 'staff' ? 'on the general\'s staff' : 'in the ranks';
     return Number(c.won)
@@ -456,7 +457,7 @@ EV.clades_war_end = {
     // a man of the ranks or the staff, the war won
     { label: 'Drink with your tent to the dead.', hint: () => `Stress ${WAR_END.drinkStress}, bond +${WAR_END.drinkBond}`, ...only('manWon'), effect: (s) => fx.join('You pour the first cup on the ground for them, and say their names', fx.stress(s, WAR_END.drinkStress), bond(s, WAR_END.drinkBond)) },
     { label: 'Give part of your share to the dead men\'s families.', hint: () => `−${WAR_END.shareCost} denarii; clients +${WAR_END.shareClients}`, ...only('manWon'), effect: (s) => fx.join('The silver goes home with the letters', money(s, WAR_END.shareCost), fx.clients(s, WAR_END.shareClients)) },
-    { label: 'Count your plunder.', hint: () => `+${WAR_END.countMoney} denarii a year of the war`, ...only('manWon'), effect: (s, c) => fx.join('It is not much, after all that. It is something', fx.money(s, WAR_END.countMoney * Number(c.years))) },
+    { label: 'Count your plunder.', hint: () => `+${WAR_END.countMoney} denarii for each year of the war, and as much for a shorter one`, ...only('manWon'), effect: (s, c) => fx.join('It is not much, after all that. It is something', fx.money(s, WAR_END.countMoney * Number(c.years))) },
     // the war lost
     { label: 'Carry the dead men\'s names to the shrine of the standards.', hint: () => `Stress ${WAR_END.namesStress}`, ...only('manLost'), effect: (s) => fx.join('The clerk writes them on a board. There are a great many', fx.stress(s, WAR_END.namesStress)) },
     { label: 'Curse the general aloud.', hint: () => `Officers' regard ${WAR_END.curseRegard}; popularity +${WAR_END.cursePop}`, ...only('manLost'), effect: (s) => fx.join('Half the army says it with you', regard(s, WAR_END.curseRegard), fx.popularity(s, WAR_END.cursePop)) },

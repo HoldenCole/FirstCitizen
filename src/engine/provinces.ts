@@ -5,6 +5,7 @@ import { termEnd } from './romanYear';
 import { imperialNames, taxFarmers } from './factionNames';
 import { fieldBar, staffBar } from './oldAgeState';
 import type { Command, GameState, Person, War } from './types';
+import { enemyHere } from './soldierState';
 import { EVENTS, type EventDef, type EventOption } from './events';
 import { ACTIONS, notInRome } from './actions';
 import { chance, clamp, gauss, pick, rand, randInt, weightedPick } from './rng';
@@ -126,7 +127,7 @@ export function provincesMonthly(s: GameState): void {
     // in the campaigning season a staff officer sees battle: a fair chance a month, and at least once a summer
     const season = s.month >= 3 && s.month <= 8;
     const due = season && s.flags.staffBattleYear !== s.year && (chance(s, 0.2) || s.month === 8);
-    if (war && sp.role !== 'quaestor' && due && !warRests(s, sp.province)) { s.flags.staffBattleYear = s.year; const walls = atWalls(s, war); s.pending.push({ eventId: 'staff_battle', ctx: { walls: walls ? 1 : 0, say: tellIndex(s, walls ? 'staffSiege' : 'staffField', (walls ? STAFF_SIEGE : STAFF_FIELD).map((_l, i) => i)) } }); }
+    if (war && sp.role !== 'quaestor' && due && enemyHere(s, war) && !warRests(s, sp.province)) { s.flags.staffBattleYear = s.year; const walls = atWalls(s, war); s.pending.push({ eventId: 'staff_battle', ctx: { walls: walls ? 1 : 0, say: tellIndex(s, walls ? 'staffSiege' : 'staffField', (walls ? STAFF_SIEGE : STAFF_FIELD).map((_l, i) => i)) } }); }
     else if (!s.flags.staffExtortionAsked && s.year - (s.flags.staffExtortionYear ?? -9999) >= EXTORTION_GAP && chance(s, 0.08)) {
       s.flags.staffExtortionAsked = 1;
       // only a man of that character strips a province: the governor if he is one, else a colleague who is, else no one

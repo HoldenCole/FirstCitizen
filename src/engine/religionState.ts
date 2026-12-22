@@ -36,9 +36,11 @@ export const CULTS: Record<string, CultDef> = {
 export const FESTIVALS: Record<number, string> = {
   1: 'Lupercalia and Parentalia', 3: 'Megalesia (the Great Mother)', 4: 'Floralia', 8: 'Ludi Romani', 10: 'Ludi Plebeii', 11: 'Saturnalia',
 };
-/** The festival of a month in a given year: the Great Mother came in 204 BC, the Floralia were yearly from 173, the Plebeian Games from about 220. */
+/** The first April of the Great Mother's games: her stone reached Rome in the course of 204 BC. */
+export const MEGALESIA_FROM = -203;
+/** The festival of a month in a given year: the Great Mother's from 203 BC, the Floralia were yearly from 173, the Plebeian Games from about 220. */
 export function festivalOf(year: number, month: number): string | undefined {
-  if (month === 3 && year < -204) return undefined;
+  if (month === 3 && year < MEGALESIA_FROM) return undefined;
   if (month === 4 && year < -173) return undefined;
   if (month === 10 && year < -220) return undefined;
   return FESTIVALS[month];
