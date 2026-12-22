@@ -60,7 +60,7 @@ function Tide({ v }: { v: StageView }) {
   if (v.unit === 'line') {
     const N = 26, ours = Math.max(1, Math.min(N - 1, Math.round(N * v.tide)));
     return (
-      <svg class="st-tide st-tide-line" viewBox="0 0 520 46" role="img" aria-label={v.says}>
+      <svg class="st-tide" viewBox="0 0 520 46" role="img" aria-label={v.says}>
         {range(N).map((i) => { const mine = i < ours, x = 10 + i * 20 + (mine ? -3 : 3); return <g key={i} class={mine ? 'mine' : 'theirs'}>{[8, 26].map((y, r) => <path key={r} d={mine ? `M ${x - 6} ${y} h 11 v 13 h -11 Z` : `M ${x} ${y - 1} l 7 7.5 l -7 7.5 l -7 -7.5 Z`} />)}</g>; })}
         <path class="st-mark" d={`M ${ours * 20} 1 V 45`} />
       </svg>
