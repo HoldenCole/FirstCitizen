@@ -1,0 +1,69 @@
+// What the look back at forty, the fall and the grave need to know, and the doors by which the other systems open them (the
+// courts, the censors, the wars, the month's turn, a death). The scenes themselves are engine/vitae.ts; nothing here touches
+// the table of events, so that events.ts may read it.
+import type { GameState } from './types';
+import { WANTS, type Voice } from '../data/vitae';
+import { about, marks, saidBy, type Mark } from './forma';
+import { steady, wifeNow } from './intima';
+import type { Ctx } from './scenae';
+import { isWard } from './childState';
+import { newToRome } from './house';
+import { isFreedman } from './libertusState';
+import { age, player, yearLabel } from './util';
+
+const now = (s: GameState): number => s.stats.monthsPlayed;
+const pack = (m: Mark | undefined): string => (m ? `${m.pid}|${m.name}|${m.f ? 'f' : 'm'}|${m.t}` : '');
+export interface Packed { pid: string; name: string; f: boolean; t: string }
+export const unpack = (x: unknown): Packed | undefined => { const [pid, name, f, t] = String(x ?? '').split('|'); return t ? { pid, name, f: f === 'f', t } : undefined; };
+
+/** Those who come into it from outside his own house: the one he did most for, and the one he did most against. */
+export function pair(s: GameState): Ctx {
+  const m = marks(s), wife = wifeNow(s)?.id, near = (x: Mark) => x.pid !== wife && !player(s).childrenIds.includes(x.pid) && x.pid !== player(s).motherId;
+  const best = m.best.find(near), worst = m.worst.find((x) => near(x) && x.pid !== best?.pid);
+  return { ...(best ? { b: pack(best) } : {}), ...(worst ? { w: pack(worst) } : {}) };
+}
+/** Once in his life, in a quiet month between thirty-nine and forty-five, at home. */
+export function mediumScene(s: GameState): { eventId: string; ctx: Ctx } | undefined {
+  const old = age(s, player(s));
+  if (s.flags.medium !== undefined || old < 39 || old > 45 || !s.player.inRome || player(s).exiled || s.player.soldier || isWard(s) || s.gameOver) return undefined;
+  if (now(s) - (s.flags.nearAt ?? -99) < 2) return undefined;
+  s.flags.medium = now(s); s.flags.nearAt = now(s);
+  return { eventId: 'vitae_medium', ctx: { n: 0, v: isFreedman(s) ? 0 : Math.floor(steady(s.seed, s.playerId, 'medium') * (newToRome(s) ? 2 : 3)), ...pair(s) } };
+}
+
+/** The numbers of a fall are taken by the system that knows them (the courts, the censors, the war); this is what it was
+ *  like. It opens after the verdict has been read. */
+export function falls(s: GameState, k: 'nota' | 'exile' | 'war' | 'ranks', extra: Ctx = {}): void {
+  if (!player(s)?.alive || s.gameOver || s.pending.some((p) => p.eventId === 'ruina')) return;
+  s.pending.unshift({ eventId: 'ruina', ctx: { k, n: 0, ...pair(s), ...extra } });
+}
+export const soldUp = (s: GameState): Ctx => ({ k: 'bankrupt', n: 0, ...pair(s) });
+
+const voice = (s: GameState, m: Mark | undefined): string => (m ? `${m.pid}|${m.name}|${m.f ? 'f' : 'm'}|${saidBy(m)}|${s.people[m.pid]?.familyId === s.playerFamilyId || player(s).spouseId === m.pid ? 1 : 0}` : '');
+export const heard = (x: unknown): (Voice & { pid: string }) | undefined => { const [pid, name, f, said, kin] = String(x ?? '').split('|'); return said ? { pid, name, f: f === 'f', said, kin: kin === '1' } : undefined; };
+const HEAVY = 12;
+/** What will be said of him, taken on the day he dies, while the memory of it is still his (family.ts playerDies). */
+export function lastWords(s: GameState, heirId?: string): Ctx {
+  const m = marks(s), best = m.best.filter((x) => x.pid !== heirId), worst = m.worst.filter((x) => x.pid !== heirId && Math.abs(x.v) >= HEAVY)[0];
+  const two = best.filter((x) => x.pid !== worst?.pid), a = two[0], b = two.find((x) => x.pid !== a?.pid && x.t !== a?.t);
+  const wants = WANTS[s.sflags.wants ?? ''];
+  return { ...(a ? { ga: voice(s, a) } : {}), ...(b ? { gb: voice(s, b) } : {}), ...(worst ? { gw: voice(s, worst) } : {}), ...(wants ? { gwants: wants } : {}), gst: about(s).steward };
+}
+export const quoted = (v: { said: string }): string => `"${v.said.charAt(0).toUpperCase()}${v.said.slice(1)}."`;
+/** For a house that ends with him there is no scene: the chronicle has what was said, and the last screen quotes it. */
+export function lastLines(s: GameState, c: Ctx, dead: string): void {
+  const a = heard(c.ga), w = heard(c.gw), y = yearLabel(s.year);
+  if (c.gwants) s.player.houseHistory.push(`${y}: At forty ${dead} had been asked what he still wanted. He had said ${c.gwants}.`);
+  if (a) s.player.houseHistory.push(`${y}: Said at the grave of ${dead}, by ${a.name}: ${quoted(a)}`);
+  if (w) s.player.houseHistory.push(`${y}: Said at the grave of ${dead}, by ${w.name}: ${quoted(w)} There was no one to answer for him.`);
+}
+export const ORDER = ['a', 'b', 'w', 'end'];
+export const has = (c: Ctx, k: string): boolean => k === 'end' || !!heard(c[`g${k}`]);
+export const nextAt = (c: Ctx, k: string): string | undefined => ORDER.slice(ORDER.indexOf(k) + 1).find((x) => has(c, x));
+/** After the rites (events.ts succession): those who are left at the grave. A child too small to answer is taken home. */
+export function atTheGrave(s: GameState, c: Ctx, quiet: boolean): void {
+  if (!c.gst || age(s, player(s)) < 7) return;
+  const n = ORDER.find((k) => has(c, k))!;
+  const keep = Object.fromEntries(Object.entries(c).filter(([k]) => /^g(a|b|w|wants|st)$/.test(k)));
+  s.pending.unshift({ eventId: 'exsequiae', ctx: { ...keep, n, dead: String(c.deceased), deadId: String(c.deadId ?? ''), quiet: quiet ? 1 : 0, py: s.year < 150 ? 1 : 0 } });
+}

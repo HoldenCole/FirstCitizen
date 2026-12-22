@@ -1,3 +1,4 @@
+import { lastLines, lastWords } from './vitaeState';
 import { imperialNames } from './factionNames';
 import { dropPersonal } from './successionKeys';
 import { dowryOfWife, recordDowry } from './dowryState';
@@ -51,7 +52,6 @@ export interface Match {
   widow?: boolean;
 }
 
-const pct2 = (x: number) => `${Math.round(x * 100)}%`;
 
 /** Social weight of a house, for matchmaking */
 function housePrestige(s: GameState, familyId: string): number {
@@ -129,6 +129,19 @@ export function refusedLately(s: GameState, id: string): string | null {
   return left > 0 && left <= REFUSED_FOR ? `They have said no. Ask again in ${left === 1 ? 'a month' : `${left} months`}.` : null;
 }
 
+/** Why a great house said no, in the words that come back to you; the sum behind it stands with the match itself (`why`). */
+function matchNoWords(s: GameState, m: Match): string {
+  const f = s.families[m.houseId ?? m.person.familyId], gap = housePrestige(s, f.id) - playerHouseStanding(s);
+  if (isFreedman(s) || isFreedSon(s)) return `Nobody says why. The steward who sees you to the door remarks that ${isFreedman(s) ? 'you speak very good Latin, considering' : 'he knew your father, when your father was in service'}.`;
+  if (f.relation <= -15) return 'There is old ill feeling between the two houses, and it was in the room before you were.';
+  if (gap >= 25) return 'They are too kind to say that they had been hoping for more. They say that it is early yet.';
+  if (gap >= 8) return 'Their house stands a little higher than yours, and they have noticed. Office would mend it, or a few good dinners.';
+  return 'There was no reason against it. There was another name on the table, and it had been there longer.';
+}
+const ownNo = (s: GameState, m: Match): string => (s.player.money < 0 ? 'He has heard what you owe, and to whom, and he names the sum.'
+  : s.flags.peregrinus ? '"You are no citizen," he says, "and her children would be none. I am sorry. It is a good cup of wine."'
+    : age(s, player(s)) - age(s, m.person) > 12 ? 'He looks at your hair, and then at the door of the room where she is, and asks how old you are.' : 'He has nothing against you. He would like to wait a year, and see.');
+
 export function proposeMarriage(s: GameState, forId: string, targetId: string): { ok: boolean; text: string } {
   if (s.people[forId] && veiled(s, s.people[forId])) return { ok: false, text: `${shortName(s.people[forId])} has taken the veil, and will never marry.` };
   const bar = matchBar(s, forId);
@@ -137,7 +150,7 @@ export function proposeMarriage(s: GameState, forId: string, targetId: string): 
   if (wait) return { ok: false, text: wait };
   const own = ownClassMatches(s, forId).find((x) => x.person.id === targetId);
   if (own) {
-    if (rand(s) >= own.acceptChance) return noteRefusal(s, targetId), { ok: false, text: `Her father, ${own.station}, hears you out over a cup of wine and says no (${pct2(own.acceptChance)} chance): ${own.why}` };
+    if (rand(s) >= own.acceptChance) return noteRefusal(s, targetId), { ok: false, text: `Her father, ${own.station}, hears you out over a cup of wine and says no. ${ownNo(s, own)}` };
     return { ok: true, text: `Agreed! ${marryOwnClass(s, forId, own)}` };
   }
   const m = marriageCandidates(s, forId).find((x) => x.person.id === targetId);
@@ -152,7 +165,7 @@ export function proposeMarriage(s: GameState, forId: string, targetId: string): 
   if (rand(s) >= m.acceptChance) {
     addRelation(s, target.familyId, -3);
     noteRefusal(s, targetId);
-    return { ok: false, text: `The house of ${m.familyName} politely declines (${pct2(m.acceptChance)} chance): ${m.why ?? ''}` };
+    return { ok: false, text: `The house of ${m.familyName} politely declines. ${matchNoWords(s, m)}` };
   }
   marry(s, who, target, m.dowry);
   return { ok: true, text: `Agreed! ${fullName(who)} will marry ${fullName(target)}.${m.dowry ? ` The dowry brings ${m.dowry.toLocaleString()} denarii.` : ''}` };
@@ -514,6 +527,7 @@ export function playerDies(s: GameState, cause: string, hostis = false): void {
   // the scene of his death (engine/valetudo.ts, R528): where he is, who stands at the bed, what the house held, read now
   const heirRel = heir ? relationLabel(s, heir) : '';
   const scene = heir ? deathScene(s, pc, heir, heirRel, cause) : undefined;
+  const said = lastWords(s, heir?.id); // and what those he helped and hurt will say at the grave (engine/vitae.ts)
   const high = lifeDeeds(s).join('|'); // what the speaker at the bier will tell, while his friends are still his
   const before = { cliB: s.player.clients, infB: Math.round(s.player.influence), popB: Math.round(s.player.popularity), optimatesB: Math.round(s.player.standing.optimates), moderatesB: Math.round(s.player.standing.moderates), popularesB: Math.round(s.player.standing.populares), digDead: Math.round(pc.dignitas) };
   log(s, `${fullName(pc)} dies ${cause}, aged ${a}.`, 'bad');
@@ -543,6 +557,7 @@ export function playerDies(s: GameState, cause: string, hostis = false): void {
   }
   if (s.senate.princepsSenatus === pc.id) delete s.senate.princepsSenatus;
   if (!heir) {
+    lastLines(s, said, shortName(pc));
     const elder = heirsElder(s); // the consul whose son he was, or his grandson, is still alive (engine/heir.ts)
     s.gameOver = { reason: elder ? `${fullName(pc)} died without an heir, in the lifetime of ${shortName(elder)}. The old man buries him, and there is no one left of the house to come after either of them.` : `${fullName(pc)} died without an heir. The house falls silent${isFreedman(s) ? '. There was no one before him, and there is no one after' + (s.flags.libTomb ? '; the stone by the road has his name on it' : '') : '; its masks gather dust in the atrium'}.`, score: legacyScore(s) };
     return;
@@ -562,8 +577,9 @@ export function playerDies(s: GameState, cause: string, hostis = false): void {
   const estateBefore = s.player.money;
   const funeral = hostis ? 0 : Math.round(Math.max(0, s.player.money) * 0.1);
   const { crowns, after } = passHouse(s, pc, heir, deadRank, { estateBefore, funeral });
+  s.flags.heresAt = s.stats.monthsPlayed; s.flags.heresN = 0; s.sflags.heresOf = pc.id; // the first years of an heir (engine/heres.ts)
   if (hostis) delete s.sflags.luctusGentium; // no court orders mourning for a man Rome has killed
-  s.pending.unshift({ eventId: 'succession', ctx: { heirId: heir.id, funeral, deceased: fullName(pc), age: a, deadId: pc.id, cause, crowns, ...(hostis ? { hostis: 1, fine } : {}), ...(high ? { high } : {}), ...before, ...after } });
+  s.pending.unshift({ eventId: 'succession', ctx: { heirId: heir.id, funeral, deceased: fullName(pc), age: a, deadId: pc.id, cause, crowns, ...(hostis ? { hostis: 1, fine } : {}), ...(high ? { high } : {}), ...said, ...before, ...after } });
   // his last scene comes before his funeral: a deathbed if death came slowly, a few lines if it came at once (engine/valetudo.ts)
   if (scene) s.pending.unshift(scene);
 }

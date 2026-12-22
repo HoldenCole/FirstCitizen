@@ -11,6 +11,7 @@
 import type { GameState, Person } from './types';
 import type { EventDef, EventOption } from './events';
 import { isWard } from './childState';
+import { steady } from './intima';
 import { player } from './util';
 
 export type Ctx = Record<string, string | number>;
@@ -32,6 +33,12 @@ export interface ArcDef {
   turn?: (s: GameState, a: LifeArc) => void;
 }
 export const ARC_DEFS: ArcDef[] = [];
+
+/** The secrets of the house, by thread, in the order in which the memory of other games counts them (a bit each): only add
+ *  at the end. A life has at most MOST of them. The rest are in engine/arcana.ts. */
+export const HOUSE_SECRETS: string[] = ['mater', 'uxor', 'filius', 'filia', 'servus'];
+export const MOST = 3;
+export const SHARED = new Set<string>(['arcanum']);
 
 const now = (s: GameState) => s.stats.monthsPlayed;
 export const arcOf = (s: GameState, key: string): LifeArc | undefined => s.player.arcs?.[key];
@@ -57,6 +64,7 @@ export const whose = (s: GameState, key: string): Person | undefined => { const 
 
 /** A house does not live the same life twice: a thread told in one generation is left alone in the next. */
 function tellOnce(s: GameState, key: string): void {
+  if (s.heard && HOUSE_SECRETS.includes(key)) s.heard.arcana = (s.heard.arcana ?? 0) | (1 << HOUSE_SECRETS.indexOf(key));
   const kept = (s.sflags.suiTold ?? '').split('|').filter((x) => x && !x.startsWith(`${key}:`));
   s.sflags.suiTold = [...kept, `${key}:${s.player.generation}`].join('|');
 }
@@ -92,15 +100,26 @@ export function arcScene(s: GameState): Scene | undefined {
   s.player.echoes = s.player.echoes!.filter((x) => x !== e);
   return shown(s, e.ev, e.ctx);
 }
-const ctxOf = (s: GameState, a: LifeArc): Ctx => (s.people[a.w] ? { pid: a.w } : {});
+/** Lives that share one event: its ctx says which of them, and which scene (engine/arcana.ts, tentLives.ts). */
+const ctxOf = (s: GameState, a: LifeArc): Ctx => ({
+  ...(s.people[a.w] ? { pid: a.w } : {}),
+  ...(SHARED.has(a.st) ? { k: Object.entries(s.player.arcs ?? {}).find(([, x]) => x === a)?.[0] ?? '', n: a.did.length } : {}),
+});
+/** Which life is to begin: an old tentmate at the door before anything else; then the secrets of the house that no life of
+ *  this player has met, in an order that is this man's own. */
+function inTurn(s: GameState, defs: ArcDef[]): ArcDef[] {
+  const heard = s.heard?.arcana ?? 0;
+  const had = Object.keys(s.player.arcs ?? {}).filter((k) => HOUSE_SECRETS.includes(k)).length;
+  const rank = (d: ArcDef): number => { const i = HOUSE_SECRETS.indexOf(d.key); return i < 0 ? -1 : (heard & (1 << i) ? 1 : 0) + steady(s.seed, s.playerId, d.key); };
+  return defs.filter((d) => had < MOST || !HOUSE_SECRETS.includes(d.key)).sort((a, b) => rank(a) - rank(b));
+}
 /** A life that begins to be told, when nothing older is waiting. */
 export function arcBegins(s: GameState): Scene | undefined {
   const at = placeNow(s);
   if (!at || !free(s) || now(s) < SETTLED) return undefined;
   // two at once are enough to keep in mind
   if (Object.values(s.player.arcs ?? {}).filter((a) => a.st).length >= 3) return undefined;
-  for (const d of ARC_DEFS) {
-    if (d.place !== at || arcOf(s, d.key) || toldLately(s, d.key)) continue;
+  for (const d of inTurn(s, ARC_DEFS.filter((x) => x.place === at && !arcOf(s, x.key) && !toldLately(s, x.key)))) {
     const x = d.start(s);
     if (x) return shown(s, x.ev, ctxOf(s, begin(s, d.key, x.w, x.ev, x.n)));
   }

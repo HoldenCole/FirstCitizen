@@ -11,6 +11,8 @@ import { EVENTS, type EventOption } from './events';
 import { bestFriend, childrenNow, keepInMind, nameOf, wifeNow } from './intima';
 import { age, player, shortName } from './util';
 import { isChristian } from './religionState';
+import { tellIndex, untold } from './told';
+import { GRIEF, GRIEF_SCENE, NATURE_WAYS } from '../data/natureWords';
 import * as fx from './effects';
 
 type Ctx = Record<string, string | number>;
@@ -64,7 +66,24 @@ const NOTE: Partial<Record<Act, [against: string, along: string]>> = {
 const NOTE_AT: Record<string, [string, string]> = {
   'expositio_reditus:0': ['You ask yourself for days what you thought you would gain', 'You sleep that night, which you have not always done'],
 };
-const words = (s: GameState, id: string, i: number, act: Act, stress: number): string => (NOTE_AT[`${id}:${i}`] ?? (act === 'devout' && isChristian(s) ? ['You feel a fool on your knees', NOTE.devout![1]] : NOTE[act]!))[stress > 0 ? 0 : 1];
+const ways = (s: GameState, id: string, i: number, act: Act, against: boolean): string[] => {
+  const n = against ? 0 : 1, first = NOTE_AT[`${id}:${i}`] ?? (act === 'devout' && isChristian(s) ? ['You feel a fool on your knees', NOTE.devout![1]] : NOTE[act]!);
+  return [first[n], ...(NOTE_AT[`${id}:${i}`] || (act === 'devout' && isChristian(s)) ? [] : NATURE_WAYS[act]?.[against ? 'against' : 'along'] ?? [])].filter((x, k, l) => l.indexOf(x) === k);
+};
+/** Months between two remarks of this kind: a man does not take his own pulse at every step. The number is always given. */
+export const NOTE_EVERY = 12;
+/** Somebody of his has died within the season: no remarks. */
+const bereaved = (s: GameState): boolean => (s.flags.natureGrief ?? 0) > s.stats.monthsPlayed || s.pending.some((p) => /^(death_|succession|exitus|last_words)/.test(p.eventId));
+/** The line he says to himself about it, or '' when he has said one this year or the scene has the dead in it. */
+function words(s: GameState, id: string, i: number, act: Act, stress: number, scene: string, out: string): string {
+  if (GRIEF_SCENE.test(scene) || GRIEF.test(out)) { s.flags.natureGrief = s.stats.monthsPlayed + 3; return ''; }
+  if (bereaved(s) || s.flags.natureSaid !== undefined && s.stats.monthsPlayed - s.flags.natureSaid < NOTE_EVERY) return '';
+  s.flags.natureSaid = s.stats.monthsPlayed;
+  const key = `n_${act}${stress > 0 ? 'X' : ''}`, list = ways(s, id, i, act, stress > 0);
+  // the first wording first, to a reader who has not met it in this game or another
+  const l = list[tellIndex(s, key, untold(s, key, [0]).length && !((s.heard?.[key] ?? 0) & 1) ? [0] : list.map((_x, n) => n))];
+  return l;
+}
 const traitName = (t: string) => TRAITS[t]?.name ?? t;
 /** The hint's own words for it: "against your nature (Honest): stress +7". */
 export const natureHint = (x: { trait: string; stress: number }): string => (x.stress > 0 ? `against your nature (${traitName(x.trait)}): stress +${x.stress}` : `in your nature (${traitName(x.trait)}): stress −${-x.stress}`);
@@ -98,7 +117,7 @@ export function traitMark(s: GameState, id: string, i: number): TraitMark | unde
   if (bar) return mark(bar.trait, 'bar');
   const own = OWN[`${id}:${i}`]?.find((t) => has(s, t));
   if (own) return mark(own, id === 'omen' && i === 2 ? 'against' : 'for');
-  const x = at(s, id, i);
+  const x = s.pending[0]?.eventId === id && s.pending[0].ctx.day ? undefined : at(s, id, i);
   return x && mark(x.trait, x.stress > 0 ? 'against' : 'for');
 }
 
@@ -150,6 +169,8 @@ const DEEDS: Record<string, string> = {
   'imp_informer:2': 'paid the informers', 'maiestas_sententia:0': 'voted for a man\'s death', 'maiestas_sententia:2': 'walked out of the House without a word', 'legate_trapped:0': 'rode out for a man who was cut off', 'legate_trapped:2': 'left two cohorts to die',
   'triumph_request:2': 'gave up a triumph', 'qp_chest:1': 'deserted your chief and took the chest', 'praevaricatio:2': 'sold a case that you were pleading',
 };
+/** The same as a list: in each of them "him" is a third man, and not the one who remembers it. */
+export const DEED_WORDS: ReadonlySet<string> = new Set(Object.values(DEEDS));
 interface View { who: Person; v: number; role: string }
 /** Who at your hearth will feel this choice, by their own temper: your wife, a grown child, a sworn friend. */
 export function views(s: GameState, id: string, i: number): View[] {
@@ -186,12 +207,14 @@ export function layNature(): void {
     const i = Number(k), o: EventOption | undefined = EVENTS[id]?.options[i];
     if (!o) throw new Error(`natureRules: no option ${i} in ${id}`);
     const { hint, effect } = o;
-    if (hint) o.hint = keep((s, c) => { const x = at(s, id, i), who = views(s, id, i); return [x ? oneStressHint(hint(s, c), x) : hint(s, c), who.length ? `${who.map((y) => nameOf(y.who)).join(' and ')} will care` : ''].filter(Boolean).join('; '); }, hint);
+    if (hint) o.hint = keep((s, c) => { const x = c.day ? undefined : at(s, id, i), who = c.day ? [] : views(s, id, i); return [x ? oneStressHint(hint(s, c), x) : hint(s, c), who.length ? `${who.map((y) => nameOf(y.who)).join(' and ')} will care` : ''].filter(Boolean).join('; '); }, hint);
     o.effect = keep((s, c) => {
+      if (c.day) return effect(s, c); // the scene in the dress of its age (engine/cotidie.ts) has choices of its own under these numbers
       const x = at(s, id, i);
+      const scene = x ? EVENTS[id].text(s, c) : '';
       const home = hearth(s, id, i); // felt by those who are there now: the choice may take one of them away
       const [out, felt] = oneStress(effect(s, c), x ? fx.stress(s, x.stress) : '');
-      return fx.join(out, x ? words(s, id, i, act, x.stress) : '', felt, home);
+      return fx.join(out, x ? words(s, id, i, act, x.stress, scene, out) : '', felt, home);
     }, effect);
   }
   for (const b of BARS) {

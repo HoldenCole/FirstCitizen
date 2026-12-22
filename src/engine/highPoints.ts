@@ -45,6 +45,7 @@ export function lifeDeeds(s: GameState): string[] {
 
 /** How much a line of the chronicle weighs on the last screen. */
 const WEIGHT: [RegExp, number][] = [
+  [/^[^:]+: Said at the grave/, 92], [/At forty .* asked what he still wanted/, 74], [/sold up in the Forum|in brown shoes|by the gate, before it was light/, 86],
   [/returned from service|was elected|set up a stone/, 24], [/taken at sea|by pirates/, 78],
   [/triumph|ovation/i, 100], [/Princeps|emperor|purple|dictator/i, 95], [/death of|died/i, 40], [/exile|banished|driven from|recalled/i, 85], [/captive|captured|ransom/i, 80],
   [/consul(?!ar)/i, 75], [/censor|pontifex maximus/i, 72], [/won the|crown|wreath/i, 70], [/defeat|beat|conquer|took|victory|war\b|battle/i, 65], [/founded|adopted|citizen of Rome|came of age/i, 60],

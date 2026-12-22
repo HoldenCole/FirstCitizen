@@ -78,7 +78,7 @@ const KIN: Record<Kin, { is: string; short: string; names: readonly string[]; pr
 const kin = (s: GameState): Kin | undefined => (s.sflags.libKin && s.sflags.libKin in KIN ? (s.sflags.libKin as Kin) : undefined);
 /** One of his own is still the property of his patron's house. */
 export const stillSlave = (s: GameState): boolean => isFreedman(s) && !!kin(s) && !s.sflags.libKinId && !!patronOf(s);
-const kinName = (s: GameState): string => pick(KIN[kin(s)!].names, seed(s));
+export const kinName = (s: GameState): string => pick(KIN[kin(s)!].names, seed(s));
 /** What the patron asks for her now: a promise kept halves it, a promise broken puts half as much again on it. */
 export function kinPrice(s: GameState): number {
   const k = kin(s); if (!k) return 0;
@@ -134,6 +134,9 @@ export function latinRoad(s: GameState): 'child' | 'watch' | 'mill' | 'patron' |
   return undefined;
 }
 
+let uxorNext: ((s: GameState, now: number) => string | undefined) | undefined;
+/** libertusUxor.ts reads this file, so it puts its scenes in the calendar from its own side. */
+export const setUxor = (f: NonNullable<typeof uxorNext>): void => { uxorNext = f; };
 export function libertusMonthly(s: GameState): void {
   if (!freedHouse(s) || s.pending.length || !free(s)) return;
   const now = absMonth(s), m = s.stats.monthsPlayed, since = now - (s.flags.libAt ?? -1e6);
@@ -155,6 +158,8 @@ export function libertusMonthly(s: GameState): void {
     if (['lib_iusiurandum', 'lib_iuvenis', 'lib_annus', 'lib_cena', 'lib_negotium', 'lib_pretium'].includes(id) && !patronOf(s)) { s.flags[id] = now; continue; }
     return push(id);
   }
+  const uxor = uxorNext?.(s, now); // the one he calls his wife (engine/libertusUxor.ts)
+  if (uxor) return push(uxor);
   const how = latinRoad(s);
   if (how) return push('lib_ius', { how });
   const war = s.year === -217 && s.month >= 6 ? 'classis' : s.year === -90 && s.month >= 2 ? 'cohors' : '';

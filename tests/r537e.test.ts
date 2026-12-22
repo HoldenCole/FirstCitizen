@@ -75,7 +75,7 @@ describe('a call is a conversation', () => {
       const p = men[i % men.length];
       delete s.sflags[`talk_${p.id}`];
       if (!openTalk(s, p.id, 'call')) continue;
-      const c = s.pending[0].ctx, key = `${c.src}${c.i}`;
+      const c = s.pending[0].ctx, key = `${c.src}${c.key ?? ''}${c.i}`; // a man's own matter is numbered by its scene (R545)
       expect(seen.has(key), key).toBe(false);
       seen.add(key);
       resolveEvent(s, i % 3); if (s.pending.length) resolveEvent(s, i % 3);

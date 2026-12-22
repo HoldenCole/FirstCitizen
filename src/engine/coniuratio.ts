@@ -68,7 +68,7 @@ function betrayed(s: GameState, how: string): string {
   s.pending = s.pending.filter((e) => !(STEPS as readonly string[]).includes(e.eventId));
   if (chance(s, 0.5)) { playerDies(s, 'executed for conspiracy', true); return ''; }
   if (pr) addOpinion(pr, -40);
-  return fx.join(how, 'You are let live. The names were read out in the order in which they had been given, and yours came late.', exilePlayer(s, 10));
+  return fx.join(how, 'You are let live. The names were read out in the order in which they had been given, and yours came late.', exilePlayer(s, 10, { fled: true }));
 }
 /** An answer that moves the plot on: so much on the chance, and so much risk that somebody talks. */
 function step(label: string, say: string, edge: number, risk: number, more: { hint?: string; blocked?: EventOption['blocked']; cost?: (s: GameState) => string } = {}): EventOption {

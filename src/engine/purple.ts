@@ -810,7 +810,7 @@ const PURPLE_EVENTS: Record<string, EventDef> = {
         label: 'Flee, and hide until the hunt is over.',
         hint: (s) => `Escape ${pct(fleeOdds(s))}: exile for 10 years (a fine of 35% of your money, dignitas −40%, popularity −15); otherwise you are cut down as you flee${hostisNote(s)}`,
         effect: (s) => {
-          if (rand(s) < fleeOdds(s)) return exilePlayer(s, 10);
+          if (rand(s) < fleeOdds(s)) return exilePlayer(s, 10, { fled: true });
           playerDies(s, 'cut down while fleeing after his legions were beaten', true);
           return '';
         },

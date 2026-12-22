@@ -568,6 +568,14 @@ const camp: Record<string, EventDef> = {
   },
 };
 
+// None of them comes more than twice in one man's service, and the second time in other words (data/retold.ts).
+export const CAMP_MOST = 2;
+for (const e of Object.values(camp)) {
+  const key = `campN_${e.id}`, w = e.weight!;
+  e.weight = (s) => ((s.flags[key] ?? 0) >= CAMP_MOST ? 0 : w(s));
+  for (const o of e.options) { const was = o.effect; o.effect = (s, c) => { s.flags[key] = (s.flags[key] ?? 0) + 1; return was(s, c); }; }
+}
+
 /** What the men read before a battle: the sacred chickens until the haruspex's liver took over in the third century,
  *  and under the Christian emperors (from the Milvian Bridge) no rite at all, only an owl in the night. */
 function campOmen(s: GameState): 'chickens' | 'liver' | 'owl' {

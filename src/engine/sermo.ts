@@ -21,6 +21,7 @@ import { addOpinion, addRelation, age, fmtMoney, gentes, player, shortName, year
 import * as fx from './effects';
 import { natureHint, stanceOfTone, type TraitMark } from './nature';
 import { againstOdds, comeAfter } from './echo';
+import { comes, dueStage, ownOf, played, resOf, stageOf, wasOf } from './res';
 
 type Ctx = Record<string, string | number>;
 type Give = Grant | 'pay' | 'speak' | 'youth' | 'sell' | 'claim' | 'sorry';
@@ -137,15 +138,20 @@ const TODAY = new Set(['war', 'law', 'unrest', 'grain', 'wants']); // but a war 
 const atHome = (s: GameState, t: { id: string; from?: number; caesar?: 1; where?: string }): boolean => t.from !== undefined || TODAY.has(t.id) || t.caesar === 1 || t.where === 'caesar' || (talkYear(s) >= -200 && talkYear(s) <= -31);
 /** Those among them that no earlier game of this player has told; none when all have been. */
 const newTopics = (s: GameState, l: number[]): number[] => (s.heard ? l.filter((i) => !((s.heard![`talk${Math.floor(i / PART)}`] ?? 0) & (1 << (i % PART)))) : l);
-function chooseTopic(s: GameState, p: Person, follow: boolean): number {
+/** The tomb, the view, the dream, the plates: each of these is one man's matter (engine/res.ts), and no other man's remark. */
+const OWNED = /^a_/;
+/** What he asks belongs to a matter in the same way. */
+const OWNED_ASKS = new Set(['judge', 'dinner', 'slave', 'gods', 'advice']);
+function chooseTopic(s: GameState, p: Person, follow: boolean, only = false): number {
   const f = factsOf(s, p);
-  const fits = TOPICS.map((_t, i) => i).filter((i) => topicFits(s, p, f, i, follow));
+  const fits = TOPICS.map((_t, i) => i).filter((i) => !OWNED.test(TOPICS[i].id) && topicFits(s, p, f, i, follow));
   const fresh = Array.from({ length: PARTS }, (_, k) => untold(s, `talk${k}`, fits.filter((i) => Math.floor(i / PART) === k).map((i) => i % PART)).map((i) => i + k * PART)).flat();
   const say = (i: number): number => tellIndex(s, `talk${Math.floor(i / PART)}`, [i % PART]) < 0 ? -1 : i;
   for (const id of FIRST) {
     const i = TOPICS.findIndex((t) => t.id === id);
     if (fresh.includes(i)) return say(i);
   }
+  if (only) return -1;
   const home = fresh.filter((i) => atHome(s, TOPICS[i]));
   const way = follow ? home.filter((i) => TOPICS[i].follow) : [];
   // his own affairs and the talk of the age, turn about; what any age might say when those are used up
@@ -161,7 +167,7 @@ function chooseAsk(s: GameState, p: Person, follow: boolean): number {
   const where = p.id === s.princepsId ? 'caesar' : follow ? 'follow' : undefined;
   const f = factsOf(s, p);
   const fits = (a: Ask): boolean => {
-    if (a.where !== where || !inYears(s, a) || (a.warm !== undefined && p.opinion < a.warm)) return false;
+    if (OWNED_ASKS.has(a.id) || a.where !== where || !inYears(s, a) || (a.warm !== undefined && p.opinion < a.warm)) return false;
     switch (a.need) {
       case 'you_senator': return player(s).senator;
       case 'child': return !!f.son;
@@ -176,6 +182,11 @@ function chooseAsk(s: GameState, p: Person, follow: boolean): number {
   if (age_.length) return AGE_ASK + tellIndex(s, 'talkQ1', age_);
   const old = untold(s, 'talkQ', places(ASKS, (a) => atHome(s, a))), any = untold(s, 'talkQ', places(ASKS, () => true));
   return old.length || any.length ? tellIndex(s, 'talkQ', old.length ? old : any) : -1;
+}
+/** The question that goes with his matter, if he would ask it of you. */
+function ownAsk(s: GameState, p: Person, id: string | undefined): number {
+  const i = id ? ASKS.findIndex((a) => a.id === id) : -1;
+  return i >= 0 && inYears(s, ASKS[i]) && (ASKS[i].warm === undefined || p.opinion >= ASKS[i].warm!) && untold(s, 'talkQ', [i]).length ? tellIndex(s, 'talkQ', [i]) : -1;
 }
 const voiceFits = (s: GameState, p: Person): number[] => voiceScenes(p).map((v, i) => (s.year >= v.from && s.year <= v.to && (!v.when || v.when(s, p)) ? i : -1)).filter((i) => i >= 0);
 
@@ -194,16 +205,26 @@ export function openTalk(s: GameState, pid: string, kind: 'call' | 'follow'): bo
   if (m && now - m.at >= 1) { c.src = 'm'; c.i = 0; c.key = m.key; }
   else if (voices.length) { c.src = 'v'; c.i = tellIndex(s, voiceKey(p), voices); }
   else {
-    const i = chooseTopic(s, p, kind === 'follow');
-    if (i < 0) return false;
-    c.src = 't'; c.i = i;
+    // his own matter: at the first meeting, and then as the years bring it on; what has just happened to either of you goes before it
+    const own = resOf(s, p), due = own && !comes(own) ? dueStage(s, own) : -1;
+    const i = due === 0 ? -1 : chooseTopic(s, p, kind === 'follow', due > 0);
+    if (own && due >= 0 && i < 0) { c.src = 'o'; c.key = own.res.id; c.i = due; c.did = own.did; c.kind = 'call'; }
+    else if (i < 0) return false;
+    else { c.src = 't'; c.i = i; }
   }
-  c.ask = c.src === 'v' ? 0 : chooseAsk(s, p, kind === 'follow');
+  c.ask = c.src === 'v' ? 0 : c.src === 'o' ? ownAsk(s, p, stageOf(String(c.key), Number(c.i))?.ask) : chooseAsk(s, p, kind === 'follow');
   s.sflags.talkLast = `${pid}|${now}`;
   s.pending.push({ eventId: 'sermo', ctx: c });
   return true;
 }
 
+/** A word in passing that is his and nobody else's: each of them once. '' when there is none left. */
+function asideOf(s: GameState, pid: string): string {
+  const own = ownOf(s, pid);
+  if (!own?.stage) return '';
+  const l = own.res.aside, left = untold(s, `res_${own.res.id}`, l.map((_x, i) => i));
+  return left.length ? l[tellIndex(s, `res_${own.res.id}`, left)] : '';
+}
 /** After an errand for your patron he has something to say: a talk in the same window if he has one in him, else a word. */
 export function talkAfter(s: GameState, pid: string, errand: () => string): string {
   const p = s.people[pid];
@@ -216,6 +237,8 @@ export function talkAfter(s: GameState, pid: string, errand: () => string): stri
     s.pending.unshift({ ...pe, ctx: { ...pe.ctx, out: fx.tidy(out) } });
     return out;
   }
+  const own = asideOf(s, pid);
+  if (own) return `${out.replace(/([^.!?"”)])$/, '$1.')} ${own}`;
   const r = REMARKS[manner(p)][p.opinion >= before ? 'good' : 'bad'];
   return `${out.replace(/([^.!?"”)])$/, '$1.')} ${tell(s, `say_${manner(p)}_${p.opinion >= before ? 'good' : 'bad'}`, r)}`;
 }
@@ -225,6 +248,11 @@ const who = (s: GameState, c: Ctx): Person | undefined => s.people[String(c.pid 
 const voice = (p: Person, c: Ctx): VoiceScene | undefined => voiceScenes(p)[Number(c.i)];
 function openText(s: GameState, p: Person, c: Ctx): string {
   if (c.src === 'v') return voice(p, c)?.open ?? '';
+  if (c.src === 'o') {
+    const st = stageOf(String(c.key), Number(c.i));
+    const o = st?.topic ? TOPICS.find((t) => t.id === st.topic)!.open(factsOf(s, p)) : undefined;
+    return o ? (st!.as && o[st!.as]) ?? o[manner(p)] ?? o.all ?? '' : st?.open?.(wasOf(p, String(c.did ?? ''))) ?? '';
+  }
   const f = factsOf(s, p);
   if (c.src === 'm') return MATTERS[String(c.key)].open(f);
   const o = TOPICS[Number(c.i)].open(f);
@@ -238,7 +266,9 @@ function answersOf(s: GameState, c: Ctx, turn: number): Answer[] {
   const f = factsOf(s, p);
   if (turn === 2) return Number(c.ask) >= 0 ? of(askAt(Number(c.ask)).ans(f)) : [];
   if (c.src === 'm') return of(MATTERS[String(c.key)].ans(f));
-  return TOPICS[Number(c.i)].ans(f).map(([tone, you, good, bad, give]) => {
+  const st = c.src === 'o' ? stageOf(String(c.key), Number(c.i)) : undefined;
+  if (c.src === 'o' && !st?.topic) return of(st?.ans?.(wasOf(p, String(c.did ?? ''))) ?? []);
+  return (st ? TOPICS.find((t) => t.id === st.topic)! : TOPICS[Number(c.i)]).ans(f).map(([tone, you, good, bad, give]) => {
     const op = toneWorth(p, tone);
     // a hard word taken well leaves nothing behind it, and a kindness that was not wanted leaves no promise
     const sour = give === 'mocked' || give === 'blunt';
@@ -257,7 +287,11 @@ const GIVES: Record<Give, (f: Facts) => string> = {
   sell: () => 'influence +4, dignitas −2; he will know who told', claim: () => 'influence +3; he is out of your debt', sorry: () => 'dignitas −1; it is made good',
 };
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '±0');
-function hintOf(s: GameState, c: Ctx, i: number): string {
+/** Before he has answered you do not see what he will think of it: only what you promise or spend, and the odds. The whole
+ *  of it is in the option's `details`, for a reader who has asked to see it (`flags.talkShown`). */
+export const talkShown = (s: GameState): boolean => !!s.flags.talkShown;
+const hintOf = (s: GameState, c: Ctx, i: number): string => { const t = detailsOf(s, c, i); return talkShown(s) ? t : fx.hintLine(t.replace(/^His opinion [^;]*(; )?/, '')); };
+function detailsOf(s: GameState, c: Ctx, i: number): string {
   const a = answersOf(s, c, Number(c.turn ?? 1))[i], p = who(s, c);
   const x = a && stanceOfTone(s, a.tone);
   return a && p ? `His opinion ${signed(a.op)}${a.give ? `; ${GIVES[a.give](factsOf(s, p))}` : ''}${a.give && SOUR.has(a.give) ? againstOdds(s, 'talk') : ''}${x ? `; ${natureHint(x)}` : ''}` : '';
@@ -293,10 +327,11 @@ function carry(s: GameState, p: Person, a: Answer): string {
   }
 }
 /** Both answers take effect together, when he has had the last word. */
-function endTalk(s: GameState, c: Ctx, last: Answer): string {
+function endTalk(s: GameState, c: Ctx, last: Answer, i: number): string {
   const p = who(s, c)!;
   const said = Number(c.turn) === 2 ? [answersOf(s, c, 1)[Number(c.one)], last] : [last];
   const before = p.opinion;
+  if (c.src === 'o') played(s, p.id, String(c.key), Number(c.i), Number(c.turn) === 2 ? Number(c.one) : i, said[0].op > 0);
   // the matter he brought up is dealt with, however it was answered; a new one may take its place
   if (c.src === 'm') { const keep = said[0].give; if (keep !== 'pay') delete s.sflags[matterKey(p.id)]; }
   addOpinion(p, said.reduce((n, a) => n + a.op, 0), 'What you said to him, and how');
@@ -316,13 +351,14 @@ function answer(s: GameState, c: Ctx, i: number): string {
     s.pending.unshift({ eventId: 'sermo', ctx: { ...c, turn: 2, one: i } });
     return '';
   }
-  return endTalk(s, c, a);
+  return endTalk(s, c, a, i);
 }
 
 const three = [0, 1, 2].map((i): EventDef['options'][number] => ({
   label: `Answer ${i + 1}`,
   labelFn: (s, c) => answersOf(s, c, Number(c.turn ?? 1))[i]?.you ?? '',
   hint: (s, c) => hintOf(s, c, i),
+  details: (s, c) => detailsOf(s, c, i),
   blocked: (s, c) => why(s, c, i),
   effect: (s, c) => answer(s, c, i),
 }));
@@ -330,8 +366,8 @@ const three = [0, 1, 2].map((i): EventDef['options'][number] => ({
 const EV: Record<string, EventDef> = {
   sermo: {
     id: 'sermo', image: '🗣', goesOn: true,
-    title: (s, c) => { const p = who(s, c); return !p ? 'A Call' : p.id === s.princepsId ? 'Before Caesar' : c.kind === 'follow' ? `At ${shortName(p)}'s Side` : `In the House of ${shortName(p)}`; },
-    valid: (s, c) => { const p = who(s, c); return !!p?.alive && !p.exiled && s.player.inRome && (c.src !== 'm' || Number(c.turn) === 2 || !!MATTERS[String(c.key)]); },
+    title: (s, c) => { const p = who(s, c); return !p ? 'A Call' : c.kind === 'meet' ? shortName(p) : p.id === s.princepsId ? 'Before Caesar' : c.kind === 'follow' ? `At ${shortName(p)}'s Side` : `In the House of ${shortName(p)}`; },
+    valid: (s, c) => { const p = who(s, c); return !!p?.alive && !p.exiled && s.player.inRome && (c.src !== 'm' || Number(c.turn) === 2 || !!MATTERS[String(c.key)]) && (c.src !== 'o' || !!stageOf(String(c.key), Number(c.i))); },
     text: (s, c) => {
       const p = who(s, c);
       if (!p) return '';
@@ -349,7 +385,7 @@ for (const [id, kind] of [['befriend', 'call'], ['tirocinium', 'follow']] as con
   const a = ACTIONS.find((x) => x.id === id);
   if (!a) continue;
   const run = a.run;
-  a.run = (s, pid) => { const out = run(s, pid); if (pid) openTalk(s, pid, kind); return out; };
+  a.run = (s, pid) => { const out = run(s, pid); if (!pid || openTalk(s, pid, kind)) return out; const w = out ? asideOf(s, pid) : ''; return w ? `${out.replace(/([^.!?"”)])$/, '$1.')} ${w}` : out; };
 }
 
 // ——— the second course (engine/convivium.ts goes on into it) ———

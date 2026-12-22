@@ -263,7 +263,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
         if (rand(s) < 0.3 + stat(player(s), 'intrigue') * 0.03) {
           s.player.command = undefined;
           s.flags.wasHostis = 1;
-          return exilePlayer(s, 10, { east: true }); // he fled East: a Greek city there, or an Aegean island under the emperors
+          return exilePlayer(s, 10, { east: true, fled: true }); // he fled East: a Greek city there, or an Aegean island under the emperors
         }
         playerDies(s, 'cut down while fleeing', true);
         return '';

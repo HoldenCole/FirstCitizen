@@ -58,7 +58,7 @@ export const NOT_CAESAR = `
   protege_asks patron_petition client_in_trouble centumviri_* honorarium_* youth_* captatio_* captatores hospitium_* abroad_* iter_*
   prosecuted trial_* calumnia praevaricatio divinatio ver_absolvo ver_damno ver_accusator ver_ruina witness_* defend_enemy last_case
   laud_return ftrial_* iudex jury_duty famous_case case_*
-  debt_due debt_gate bankruptcy usura_ask officium_loan officium_vote officium_son venture_moment merc_* merchant_venture
+  debt_due debt_gate bankruptcy sold_small usura_ask officium_loan officium_vote officium_son venture_moment merc_* merchant_venture
   election_won election_lost senate_eve polling_* election_eve suff_* rc_* canvass_escort quaestor_lots province_lots praetor_trial
   aedile_* games_hitch qp_* collega_* altercatio curia_lacessit filibuster_* sententia_first pedarius_walk maiden_speech contio_called
   tribune_* trib_* extraordinary_offer imperial_legate_offer command_assigned proconsul_lot suffect_offer post_* staff_* tumultus_*
@@ -79,7 +79,7 @@ export const NOT_PAUPER = `
 /** The queued scenes a boy under a guardian may meet. All else is his guardian's business and does not come to him. */
 export const FOR_WARDS = `
   intro intro_* child_* foster_* canis_* tutela_* oath_* own_toga heir_* own_* first_beard succession will_contested death_in_family
-  bankruptcy omen plague earthquake eclipse prodigy house_prodigy pestilence dream mater_* stage_* hostage_* npc_princeps imperial_succession
+  bankruptcy sold_small omen plague earthquake eclipse prodigy house_prodigy pestilence dream mater_* stage_* hostage_* npc_princeps imperial_succession
   crisis_begins republic_saved hw_begins clades_war_end luctus_gentium ver_vesuvius vis_dacians vis_indians vis_caratacus vis_zenobia
   meet_christian christian_* christians_accused martyrs_arena martyr_* lapsed_return great_sacrifice persecution_orders decian_libellus
   easter_baptism papal_election traditor deification apotheosis_witness secular_games fest_saturnalia fest_megalesia fest_parentalia

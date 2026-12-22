@@ -173,9 +173,9 @@ describe('those nearest to you', () => {
     const mother = s.people[s.playerId].motherId!; // R542: she can be talked to as well
     expect(talk.arg!.options(s).map((o) => o.value).sort()).toEqual([w.id, k.id, f.id, mother].sort());
     expect(counsel.arg!.options(s).map((o) => o.value)).not.toContain(k.id);
-    for (const p of [w, k, f, s.people[mother]]) { s.player.actionsLeft = 3; const op = p.opinion; expect(performAction(s, 'near_talk', p.id).length).toBeGreaterThan(20); expect(p.opinion).toBe(op + 3); }
+    for (const p of [w, k, f, s.people[mother]]) { s.player.actionsLeft = 3; s.pending = []; /* R545: the first talks open a scene */ const op = p.opinion; expect(performAction(s, 'near_talk', p.id).length).toBeGreaterThan(20); expect(p.opinion).toBe(op + 3); }
     expect(talk.arg!.options(s).every((o) => !!o.disabled)).toBe(true);
-    s.player.actionsLeft = 3;
+    s.player.actionsLeft = 3; s.pending = [];
     expect(performAction(s, 'near_counsel', w.id)).toContain('"');
     performAction(s, 'near_gift', f.id);
     expect(nearLines(s, f)!.said[0].text).toMatch(/you gave him/);

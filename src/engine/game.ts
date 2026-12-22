@@ -319,6 +319,12 @@ import './suiUxor'; // your wife,
 import './suiFilius'; // a grown son,
 import './suiFilia'; // a married daughter,
 import './suiServus'; // the man who keeps your books,
+import './vitae'; // the look back at forty, the fall and the grave,
+import './libertusUxor';
+import './heres';
+import './sessions';
+import './tentLives';
+import './arcana'; // the other secrets of a house, of which a life has two or three,
 import './contubernales'; // and the men of your tent, in camp and after it
 import type { GameState } from './types';
 import { LAWS } from '../data/laws';
@@ -340,12 +346,14 @@ import './cotidie'; // the stock scenes and the standing actions in the dress of
 import { layFreed } from './libertus';
 import { layEchoes } from './echo'; // what an old choice brings back, years after
 import { layNature } from './nature'; // last: it is laid over every event registered above (R537)
+import { layVeil } from './veil';
 import { postedAway } from './exsiliumState';
 import { compressToBase64, decodeExport, decodeSave, encodeSave } from './saveCodec';
 
 layFreed();
 layEchoes();
 layNature();
+layVeil();
 
 export * from './types';
 export { createNewGame, endMonth, performAction, declareCandidacy, resolveEvent, SAVE_VERSION };

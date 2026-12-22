@@ -40,7 +40,6 @@ export const SENTENCES: Record<string, string> = {
   'birth#0': 'The door is hung with green, and people you hardly know come in to look and say whom it is like. Each of them says somebody else',
   'loan_repaid#0': 'He counts it out himself, on your table, in rather a loud voice. You had stopped expecting it',
   'son_debts#0': 'He listens with his eyes on the floor, and says that you are right, at each of the places where one says it. You can hear that he has the next one ready',
-  'bankruptcy#0': 'You keep a bed, a lamp and what you had on. A man you once lent to crosses the Forum to bid you good morning, and it is almost the worst of the whole day',
   'house_disappointed#0': 'You swear it. She goes on standing there for a while, and then she goes and straightens one of them on its peg',
   'feud_rumour#0': 'You take her to the theatre on your arm, and sit where everybody can see. She keeps her hand on your sleeve through three acts. It has gone cold',
   'feud_clients#0': 'By the end of the month they are back on your side of the street, warm in the cloaks that brought them there',
