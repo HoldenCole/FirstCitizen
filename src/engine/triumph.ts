@@ -26,7 +26,7 @@ export function triumphMonthly(s: GameState): void {
   }
 }
 
-const VERSES = [
+export const VERSES = [
   'Citizens, lock up your wives: we bring you home the bald adulterer!',
   'He spent the province\'s gold on women, and borrowed more to spend on us!',
   'Our general sleeps in a tent, and lies awake counting the spoils!',
@@ -63,7 +63,7 @@ const EV: Record<string, EventDef> = {
   },
   triumph: {
     id: 'triumph', image: '🏆', title: () => 'TRIUMPH',
-    text: (_s, c) => `You ride through the city in a four-horse chariot, face painted red like Jupiter's, crowned with laurel. Before you march the spoils, painted pictures of your battles, and the captives in chains, with their leader at their head. Behind you the legions sing the verses a triumph allows them: "${VERSES[Number(c.verse) || 0]}" A slave holds the golden crown above your head and whispers: "Remember you are mortal."\n\nAt the foot of the Capitol the procession halts. By custom, the captive leader is now led aside to the prison below, and strangled, before you climb to sacrifice to Jupiter.`,
+    text: (_s, c) => c.led ? 'At the foot of the Capitol the procession halts, and for the first time since dawn it is quiet enough to hear the horses. By custom, the captive leader is now led aside to the prison below, and strangled, before you climb to sacrifice to Jupiter.\n\nHe is looking at you. Everyone else is looking at you too.' : `You ride through the city in a four-horse chariot, face painted red like Jupiter's, crowned with laurel. Before you march the spoils, painted pictures of your battles, and the captives in chains, with their leader at their head. Behind you the legions sing the verses a triumph allows them: "${VERSES[Number(c.verse) || 0]}" A slave holds the golden crown above your head and whispers: "Remember you are mortal."\n\nAt the foot of the Capitol the procession halts. By custom, the captive leader is now led aside to the prison below, and strangled, before you climb to sacrifice to Jupiter.`,
     options: [
       { label: 'Let custom take its course.', hint: () => 'Triumph (dignitas +40 more, on top of the Senate\'s +60; popularity +20); Optimates +2', effect: (s) => fx.join('The executioner comes up the steps and nods. You climb to the temple.', triumphed(s), fx.standing(s, 'optimates', 2)) },
       { label: 'Spare him, and let him live in comfort at Alba.', hint: () => 'Triumph; dignitas +5 more for clemency; popularity −2 (the crowd wanted blood)', effect: (s) => fx.join('Like Aemilius Paullus with Perseus, you send him to live out his days in a house at Alba.', triumphed(s), fx.dignitas(s, 5), fx.popularity(s, -2)) },

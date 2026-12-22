@@ -216,7 +216,7 @@ function noticed(s: GameState, sol: Soldier, renown: number, regard: number): st
   return `Renown +${renown}${regard ? `, officers' regard ${regard > 0 ? '+' : '−'}${Math.abs(regard)}` : ''}`;
 }
 
-function fightScene(c: Record<string, string | number>): string {
+export function fightScene(c: Record<string, string | number>): string {
   if (c.hw && c.ch) {
     const def = HIST_BY_ID[String(c.hw)];
     const ch = def?.chapters.find((x) => x.id === c.ch);
@@ -229,7 +229,7 @@ function fightScene(c: Record<string, string | number>): string {
 /** A small engagement in words this life has not had: the choice is made when it is queued (`say`), and read here. */
 export const skirmishSay = (s: GameState, scene: number): number => tellMore(s, `fight${scene}`, SKIRMISHES[scene] ?? []);
 export const skirmishText = (c: Record<string, string | number>): string => { const n = Number(c.scene ?? 0); return told(SKIRMISH_SCENES[n] ?? SKIRMISH_SCENES[0], SKIRMISHES[n] ?? [], c.say); };
-function isWall(c: Record<string, string | number>): boolean {
+export function isWall(c: Record<string, string | number>): boolean {
   if (c.hw && c.ch) return !!HIST_BY_ID[String(c.hw)]?.chapters.find((x) => x.id === c.ch)?.wall;
   return WALL_SCENES.has(Number(c.scene ?? -1));
 }
@@ -350,7 +350,7 @@ export function stanceKind(s: GameState): FightKind {
 }
 
 /** A comrade named in a scene's text: fixed for the month, so reading the text draws no dice. */
-const comrade = (s: GameState): string => { const cs = s.player.soldier?.comrades ?? []; return cs.length ? cs[(((s.year * 12 + s.month) % cs.length) + cs.length) % cs.length] : 'a stranger'; }; // BC years are negative
+export const comrade = (s: GameState): string => { const cs = s.player.soldier?.comrades ?? []; return cs.length ? cs[(((s.year * 12 + s.month) % cs.length) + cs.length) % cs.length] : 'a stranger'; }; // BC years are negative
 
 const fight: EventDef = {
   id: 'soldier_fight', image: '🛡',
@@ -361,7 +361,8 @@ const fight: EventDef = {
     const h = player(s).health;
     // a great day you stand in is fought at odds anchored on history and moved by your place (engine/histwars.ts, R481)
     const odds = c.odds !== undefined ? `\n\nRome's odds today: ${c.odds}%${c.why ? ` (${c.why})` : ''}. What you choose here decides your own part in the day, not the day itself.` : '';
-    return `${fightScene(c)}\n\nYou are ${SOLDIER_RANKS[sol.rank].title}. Beside you is ${comrade(s)}.${h < 35 ? ' Your old wounds have not healed.' : ''}${odds}`;
+    // on the stage the day has been told by its first steps (engine/stageBeats.ts); this one is the press itself
+    return `${c.press ? String(c.press) : fightScene(c)}\n\nYou are ${SOLDIER_RANKS[sol.rank].title}. Beside you is ${comrade(s)}.${h < 35 ? ' Your old wounds have not healed.' : ''}${odds}`;
   },
   options: [
     { label: 'Hold your place in the line.', hint: (s, c) => `Safe: renown +1 to +2, officers' regard +${s.player.soldier?.role === 'guard' ? 3 : 1}${c.war ? ', the war +1' : ''}; ${pct(woundChance('hold', true))} a light wound (health −3 to −8)`, effect: (s, c) => doFight(s, c, 'hold') },
@@ -589,19 +590,8 @@ const inService = (s: GameState) => !!s.player.soldier;
 const TENT_LEARN = 0.25;
 const TRAIN_LEARN = 0.25;
 
-/** What volunteering leads to: the fight you choose yourself, or the one your stance picks (as stanceKind does). */
-function volunteerGain(s: GameState): string {
-  if (s.flags.fightDetail) return 'Officers\' regard +2, then a fight in which you choose what to do; each choice shows its odds.';
-  const sol = s.player.soldier;
-  if (!sol) return '';
-  const h = player(s).health;
-  const st = sol.stance ?? 'steady';
-  const fwd = `pressing forward succeeds ${pct(forwardOdds(s))} (a wound of 10 to 22 if not)`;
-  const how = st === 'bold' && sol.rank >= 3 && h >= 60 ? `your stance leads your century into the gap: ${pct(leadOdds(s))} success (a wound of 8 to 18 if not)`
-    : st === 'steady' && h >= 60 ? `your stance sends you forward or back for a fallen comrade, even odds: ${fwd}; the rescue ${pct(comradeOdds(s))} (a wound of 6 to 14 if not)`
-      : `you volunteered, so you go forward: ${fwd}`;
-  return `Officers' regard +2, then a fight: ${how}.`;
-}
+/** What volunteering leads to. */
+const VOLUNTEER_GAIN = 'Officers\' regard +2, then a fight in which you choose what to do; each choice shows its odds.';
 
 ACTIONS.push(
   {
@@ -645,7 +635,7 @@ ACTIONS.push(
   {
     id: 'legion_volunteer', name: 'Volunteer for Danger', category: 'camp', desc: 'Scouting, a night raid, the storming party. Faster renown, if you are willing to risk it.',
     visible: inService,
-    gain: volunteerGain,
+    gain: () => VOLUNTEER_GAIN,
     blocked: (s) => {
       const sol = s.player.soldier!;
       if (!atWar(s, sol)) return 'There is no enemy here.';
@@ -660,12 +650,9 @@ ACTIONS.push(
       sol.regard = clamp(sol.regard + 2, 0, 100);
       const scene = randInt(s, 0, SKIRMISH_SCENES.length - 1);
       const ctx = { war: war.id, scene, say: skirmishSay(s, scene) };
-      if (s.flags.fightDetail) {
-        s.pending.push({ eventId: 'soldier_fight', ctx });
-        return 'The centurion writes your name down. Officers\' regard +2. You will be in the thick of it.';
-      }
-      const k = stanceKind(s);
-      return `Officers' regard +2. ${skirmishText(ctx)} ${doFight(s, ctx, k === 'hold' ? 'forward' : k)}`;
+      // a danger he asked for is his to fight, whatever he has set for the small fights that come by themselves
+      s.pending.push({ eventId: 'soldier_fight', ctx });
+      return 'The centurion writes your name down. Officers\' regard +2. You will be in the thick of it.';
     },
   },
   {

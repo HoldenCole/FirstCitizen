@@ -300,6 +300,7 @@ import './daciaRomae'; // the end of the Dacian war seen from Rome: the king's h
 import './amiciAfricae'; // Rome's first friends in Africa: Syphax's centurions in 213 BC, grain from Egypt in 210 BC (R473)
 import './institor'; // your man abroad: a freedman trading for the house at Delos or Alexandria, his letters and his dangers (R477)
 import './mercator'; // the merchant's roads: going abroad with your own cargo, the partner, his son, the customs and his letter (R493)
+import './stageBeats'; // the first steps of a staged affair: the wait before a soldier's fight, the night before a funeral, the triumphal gate
 import type { GameState } from './types';
 import { LAWS } from '../data/laws';
 import { RANKS } from '../data/offices';

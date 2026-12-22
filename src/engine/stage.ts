@@ -1,0 +1,333 @@
+// The stage: battles, trials, elections, triumphs and funerals shown full screen, in two or three steps. This file says
+// what is on it (who stands against whom, which way the day is going, what the picture shows), read from the state and
+// never changing it. engine/stageBeats.ts adds the first steps; ui/stage.tsx draws the scene and ui/stageArt.ts the picture.
+//
+// TO PUT ANY EVENT ON THE STAGE, give it `stage` in its EventDef:
+//     stage: { kind: 'battle', step: 1, of: 3 }
+//     stage: (s, ctx) => ({ kind: 'battle', step: 2, of: 3, title: 'Cannae', tide: 0.3, ground: 'river', foe: 'punic' })
+//     stage: (s, ctx) => ({ kind: 'trial', title: 'The Catilinarians', them: [catilineId], set: 'curia', tide: 0.55 })
+// Only `kind` is needed; whatever is left out is read from the state. Events of one kind that follow each other in the
+// queue with a rising `step` are played on one stage: what came of the last answer stands over the next step's text, the
+// picture stays and the tide moves. An event with `arc` keeps its stage number: step and of are read from it. Anything the
+// state can no longer tell after an answer (a war that is over) is remembered by the window, not asked again.
+import type { GameState, PendingEvent, Person } from './types';
+import { EVENTS } from './events';
+import { ARCS } from './arcs';
+import { OFFICES } from '../data/offices';
+import { HIST_BY_ID } from '../data/histwars';
+import { enemyKind, type Ground } from '../data/warfare';
+import { MONTHS, monthsFor, PROVINCES, provinceNameIn } from '../data/world';
+import { armyAge, foeOf, type Age } from './battle';
+import { battleOdds, type Tactic } from './military';
+import { CHARGES, trialChance } from './courts';
+import { projectRace, senateChooses, winChance } from './elections';
+import { withDay } from './electionEve';
+import { factionName, imperialNames } from './factionNames';
+import { speechOdds } from './followerTrial';
+import { governorOf } from './provstate';
+import { isChristian } from './religionState';
+import { ancestralMasks } from './rivalFuneral';
+import { isWall, SOLDIER_RANKS } from './soldier';
+import { clamp } from './rng';
+import { houseHasMasks, player, shortName, yearLabel } from './util';
+
+type Ctx = Record<string, string | number>;
+export type StageKind = 'battle' | 'trial' | 'election' | 'triumph' | 'funeral';
+/** who the enemy is, to look at */
+export type FoeLook = 'tribes' | 'dacians' | 'riders' | 'mailed' | 'pikes' | 'punic' | 'romans' | 'hillmen' | 'slaves';
+export type BattleGround = Ground | 'walls' | 'pass';
+/** where a trial is held: a court of the Forum, the emperor's audience hall, the Senate house */
+export type StageSet = 'forum' | 'hall' | 'curia' | 'campus' | 'night' | 'house' | 'road';
+
+/** What an event may ask for. */
+export interface StageAsk {
+  kind: StageKind;
+  step?: number; of?: number;
+  /** the small heading over the event's own title */
+  title?: string;
+  /** where: "Moesia". The date is added */
+  place?: string;
+  /** ids of the people on your side (you are always first) and of those against you */
+  us?: string[]; them?: string[];
+  /** the enemy's name when no person leads him */
+  against?: string;
+  /** which way it goes: 0 all against you, 1 all for you */
+  tide?: number;
+  ground?: BattleGround; foe?: FoeLook; age?: Age;
+  set?: StageSet;
+  rite?: 'noble' | 'plain' | 'christian';
+}
+export interface TideGroup { name: string; n: number; yours: number }
+/** Everything the scene needs, as plain data. */
+export interface StageView {
+  kind: StageKind; step: number; of: number; title: string; place: string;
+  us: { id: string; role: string }[]; them: { id: string; role: string }[]; against: string;
+  tide: number;
+  /** what the tide is counted in, and how it stands in words */
+  unit: 'line' | 'votes' | 'mind' | 'crowd'; groups: TideGroup[]; says: string;
+  look: { ground: BattleGround; foe: FoeLook; age: Age; set: StageSet; rite: 'noble' | 'plain' | 'christian'; winter: boolean; elephants: boolean; horse: boolean; woman: boolean; burns: boolean; year: number };
+}
+
+const warById = (s: GameState, id: unknown) => s.world.wars.find((w) => w.id === String(id ?? ''));
+const warIn = (s: GameState, prov?: string) => s.world.wars.find((w) => w.province === prov);
+const warOfScene = (s: GameState, c: Ctx) => warById(s, c.war) ?? warById(s, s.player.command?.war) ?? warIn(s, s.player.soldier?.province ?? s.player.staffPost?.province ?? s.player.post?.province ?? String(c.prov ?? ''));
+
+/** How a people fights and dresses, from its name (data/world.ts enemies, data/histwars.ts). */
+export function foeLook(name: string): FoeLook {
+  if (/hannibal|carthag/i.test(name)) return 'punic';
+  if (/slave|spartacus|eunus|bagaud/i.test(name)) return 'slaves';
+  if (/italian allies|civilis|sertori|catilin|legions|emperor|loyalist|allectus|carausius|achilleus|gildo|brutus|pompei/i.test(name)) return 'romans';
+  if (/dacia|decebalus|carpi|costoboci/i.test(name)) return 'dacians';
+  if (/persian|palmyren|parthia|sarmat|roxolan|iazyg|\balan/i.test(name)) return 'mailed';
+  if (/cniva|goth|vandal/i.test(name)) return 'tribes';
+  const k = enemyKind(name);
+  if (k === 'horse' || /jugurtha|nasamon|garamant|quinquegent|blemmy/i.test(name)) return 'riders';
+  if (k === 'phalanx' || /mithridat|tigran|pharnac/i.test(name)) return 'pikes';
+  return k === 'raiders' || /jewish|rioter|ligurian|alpine|sardinian|numantin|celtiber|lusitan|cantabri|astur|vaccae/i.test(name) ? 'hillmen' : 'tribes';
+}
+
+const STEPS: Record<string, [StageKind, number, number]> = {
+  battle: ['battle', 1, 3], battle_deploy: ['battle', 2, 3], battle_crisis: ['battle', 3, 3],
+  soldier_fight: ['battle', 2, 2], soldier_battle: ['battle', 3, 3], staff_battle: ['battle', 2, 2], ambush: ['battle', 2, 2],
+  tribune_skirmish: ['battle', 2, 2], post_ambush: ['battle', 2, 2], cw_battle: ['battle', 2, 2], purple_battle: ['battle', 2, 2],
+  capt_rout: ['battle', 1, 1], town_falls: ['battle', 1, 1],
+  trial_day: ['trial', 1, 3], trial_speech: ['trial', 2, 3], trial_verdict: ['trial', 3, 3], ftrial_charge: ['trial', 1, 2], ftrial_speech: ['trial', 2, 2],
+  election_eve: ['election', 1, 3], senate_eve: ['election', 1, 2], polling_day: ['election', 2, 3], polling_baskets: ['election', 2, 3],
+  election_won: ['election', 3, 3], election_lost: ['election', 3, 3],
+  triumph: ['triumph', 3, 3], ovation: ['triumph', 1, 1],
+  death_in_family: ['funeral', 2, 2], succession: ['funeral', 2, 2], rival_funeral: ['funeral', 2, 2], tiro_funeral: ['funeral', 2, 2], mask_funeral: ['funeral', 1, 1], child_eulogy: ['funeral', 1, 1],
+};
+/** Chapters of the great wars that are not a day of battle: a treaty, a mutiny, a trial of discipline. They keep their window. */
+const NO_BATTLE = new Set(['discipline', 'gold', 'bocchus', 'respite', 'vespers', 'dardanus', 'mutiny', 'delay', 'asculum', 'citizenship', 'decimation', 'fawn', 'perperna', 'bridge', 'armenia']);
+export const isBattleChapter = (id: string): boolean => /^hwc_/.test(id) && !NO_BATTLE.has(id.split('_').slice(2).join('_'));
+
+/** What the event in the queue asks of the stage, or undefined for one shown in an ordinary window. */
+export function stageAsk(s: GameState, pe: PendingEvent | undefined): StageAsk | undefined {
+  const ev = pe && EVENTS[pe.eventId];
+  if (!pe || !ev) return undefined;
+  const c = pe.ctx;
+  const own = typeof ev.stage === 'function' ? ev.stage(s, c) : ev.stage;
+  if (own) return own;
+  const led = (c.led || c.main) && Number(c.of) ? { step: Number(c.step), of: Number(c.of) } : {};
+  if (/^hwc_/.test(pe.eventId) && !isBattleChapter(pe.eventId)) return undefined;
+  if (/^(clades_(?!war)|hwc_)/.test(pe.eventId)) return { kind: 'battle', step: ev.arc?.stage ?? 1, of: ev.arc?.of ?? 1, ...led };
+  if (pe.eventId === 'death_in_family' && Number(c.age ?? 99) < 12) return undefined; // the little ones are buried quietly, by night
+  const at = STEPS[pe.eventId];
+  if (!at) return undefined;
+  // a scene whose first steps were not played (queued by an older save) is a scene of one step
+  const alone = ['soldier_fight', 'soldier_battle', 'staff_battle', 'ambush', 'tribune_skirmish', 'post_ambush', 'cw_battle', 'purple_battle', 'triumph', 'death_in_family', 'succession', 'rival_funeral', 'tiro_funeral'].includes(pe.eventId);
+  return { kind: at[0], step: alone ? 1 : at[1], of: alone ? 1 : at[2], ...led };
+}
+
+const pc = (s: GameState) => player(s);
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+const alive = (s: GameState, id: unknown): id is string => !!s.people[String(id ?? '')];
+
+function myRole(s: GameState): string {
+  const p = s.player, n = p.command?.legions ?? 0;
+  if (p.soldier) return SOLDIER_RANKS[p.soldier.rank]?.title ?? 'a legionary';
+  if (p.command) return `${n} legion${n === 1 ? '' : 's'}`;
+  if (p.staffPost) return p.staffPost.role === 'tribune' ? 'military tribune' : p.staffPost.role;
+  return '';
+}
+
+/** How the line stands, in words. */
+const LINE = ['The line is breaking', 'The line is bending', 'Neither side gives ground', 'They are giving ground', 'They are breaking'];
+const JURY = ['The benches are against you', 'The benches lean away from you', 'The benches are divided', 'The benches lean your way', 'The benches are with you'];
+const JUDGE = ['His mind is made up against you', 'He leans away from you', 'He has not decided', 'He leans your way', 'He is with you'];
+const VOTES = ['The count runs against you', 'You are behind', 'It is too close to call', 'You are ahead', 'The count runs with you'];
+const CROWD = ['The street is cold and quiet', 'A few voices, no more', 'The street is watching', 'The street is warm', 'The whole street is with you'];
+const MOURN = ['Few have come', 'The house and its neighbours', 'A fair crowd has come', 'The road is lined with people', 'The whole quarter has come'];
+export const fifth = (v: number): number => (v < 0.24 ? 0 : v < 0.44 ? 1 : v <= 0.56 ? 2 : v <= 0.76 ? 3 : 4);
+const sayOf = (k: StageKind, unit: StageView['unit'], v: number): string => (k === 'battle' ? LINE : k === 'trial' ? (unit === 'mind' ? JUDGE : JURY) : k === 'election' ? VOTES : k === 'triumph' ? CROWD : MOURN)[fifth(v)];
+
+/** The voters as your agents count them: the whole at your chance, the rich and the poor leaning as your name stands with
+ *  each. The centuries after the reform of the third century BC: 18 of knights, 70 of the first class, 100 of the rest and
+ *  5 of men without property; the tribes 4 of the city and 31 of the country; the Senate by its parties. */
+export function voters(s: GameState, office: string, p: number): TideGroup[] {
+  const st = s.player.standing, rich = clamp((st.optimates - st.populares) / 250 + (pc(s).dignitas > 150 ? 0.06 : 0), -0.25, 0.25), poor = clamp((s.player.popularity - 45) / 160, -0.25, 0.25);
+  let g: [string, number, number][];
+  if (senateChooses(s)) g = (['optimates', 'moderates', 'populares'] as const).map((f) => [factionName(s, f), f === 'moderates' ? 24 : 18, clamp((st[f] - 20) / 220, -0.25, 0.25)]);
+  else if (OFFICES[office]?.assembly === 'centuriate') g = [['Knights', 18, rich], ['First class', 70, rich * 0.8], ['The other classes', 100, poor], ['No property', 5, poor * 1.4]];
+  else g = [['City tribes', 4, poor], ['Country tribes', 31, -rich * 0.2]];
+  const all = g.reduce((a, [, n]) => a + n, 0), mean = g.reduce((a, [, n, k]) => a + n * k, 0) / all;
+  return g.map(([name, n, k]) => ({ name, n, yours: Math.round(n * clamp(p + (k - mean) * Math.min(1, 4 * p * (1 - p)), 0, 1)) }));
+}
+
+/** From about AD 200 the public juries were gone (Paul, Digest 48.1.8), and the prefect of the city or the emperor heard
+ *  the great charges in his audience hall, with a council beside him. */
+export const juriesGone = (s: GameState): boolean => s.year >= 200;
+
+/** Fill in what the event did not say. */
+export function stageView(s: GameState, pe: PendingEvent): StageView | undefined {
+  const ask = stageAsk(s, pe);
+  if (!ask) return undefined;
+  const c = pe.ctx, id = pe.eventId, kind = ask.kind, me = pc(s), ev = EVENTS[id];
+  const main = String(c.main ?? id);
+  const arc = ev?.arc;
+  const v: StageView = {
+    kind, step: arc && !c.led && !c.main ? arc.stage : ask.step ?? 1, of: arc && !c.led && !c.main ? arc.of : ask.of ?? 1, title: ask.title ?? (arc && arc.id !== 'clades_battle' ? ARCS[arc.id]?.title ?? '' : ''), place: ask.place ?? 'Rome',
+    us: [{ id: s.playerId, role: '' }], them: [], against: ask.against ?? '', tide: 0.5, unit: 'line', groups: [], says: '',
+    look: { ground: 'plain', foe: 'tribes', age: ask.age ?? armyAge(s), set: 'forum', rite: 'plain', winter: s.month >= 10 || s.month <= 1, elephants: false, horse: false, woman: false, burns: !isChristian(s) && s.year < 150, year: s.year },
+  };
+  if (kind === 'battle') battleView(s, c, main, v, ask);
+  else if (kind === 'trial') trialView(s, c, main, v);
+  else if (kind === 'election') electionView(s, c, main, v);
+  else if (kind === 'triumph') triumphView(s, main, v);
+  else funeralView(s, c, main, v);
+  if (ask.us) v.us.push(...ask.us.filter((x) => alive(s, x) && x !== me.id).map((x) => ({ id: x, role: '' })));
+  if (ask.them) v.them = ask.them.filter((x) => alive(s, x)).map((x) => ({ id: x, role: '' }));
+  if (ask.tide !== undefined) v.tide = ask.tide;
+  if (ask.ground) v.look.ground = ask.ground;
+  if (ask.foe) v.look.foe = ask.foe;
+  if (ask.set) v.look.set = ask.set;
+  if (ask.rite) v.look.rite = ask.rite;
+  v.tide = clamp(v.tide, 0.04, 0.96);
+  v.says = sayOf(kind, v.unit, v.tide);
+  v.place = `${v.place}, ${monthsFor(s.year)[s.month] ?? MONTHS[s.month]} ${yearLabel(s.year)}`;
+  return v;
+}
+
+function battleView(s: GameState, c: Ctx, id: string, v: StageView, ask: StageAsk): void {
+  const war = warOfScene(s, c), cmd = s.player.command, edge = Number(c.edge ?? 0) / 100;
+  const hist = HIST_BY_ID[String(c.hw ?? war?.hist ?? '')];
+  const civil = id === 'cw_battle' || id === 'purple_battle';
+  const robbers = !war && !civil;
+  const name = war?.name ?? hist?.name ?? '';
+  v.against ||= civil ? (id === 'purple_battle' || imperialNames(s) ? 'The emperor’s army' : 'The army of the Senate') : robbers ? 'Robbers of the road' : id === 'clades_varus' || /^clades_varus/.test(id) ? 'The Cherusci' : cap(foeOf(name || 'the enemy'));
+  v.look.foe = ask.foe ?? (civil ? 'romans' : robbers ? (/^clades_varus/.test(id) ? 'tribes' : 'hillmen') : foeLook(name));
+  v.us[0].role = myRole(s);
+  const prov = war?.province ?? s.player.soldier?.province ?? s.player.staffPost?.province ?? cmd?.province ?? s.player.post?.province ?? hist?.province;
+  v.place = ask.place ?? (civil ? 'Italy' : (PROVINCES[prov ?? ''] ? provinceNameIn(prov!, s.year) : 'In the field'));
+  const chief = s.player.soldier || s.player.staffPost ? s.people[s.player.staffPost?.governorId ?? ''] ?? governorOf(s, s.player.soldier?.province ?? '') : undefined;
+  if (chief?.alive && chief.id !== s.playerId) v.us.push({ id: chief.id, role: 'in command' });
+  const text = c.hw && c.ch ? hist?.chapters.find((x) => x.id === c.ch) : /^hwc_/.test(id) ? HIST_BY_ID[id.split('_')[1]]?.chapters.find((x) => id.endsWith(`_${x.id}`)) : undefined;
+  const words = `${text?.title ?? ''} ${text?.scene ?? ''} ${text?.orders ?? ''}`;
+  // the ground: chosen for a general's battle; told by the scene for the rest
+  const byScene = ['plain', 'plain', 'plain', 'forest', 'pass', 'plain', 'walls', 'river'][Number(c.scene)] as BattleGround | undefined;
+  v.look.ground = (cmd?.battle?.ground as Ground | undefined) ?? (id === 'town_falls' || c.walls || text?.wall || (s.player.soldier && isWall(c)) ? 'walls' : /ambush|skirmish/.test(id) ? (id === 'ambush' ? 'forest' : 'pass') : /^clades_varus/.test(id) ? 'forest'
+    : text ? (/river|bridge|ford|lake/i.test(words) ? 'river' : /forest|wood|marsh/i.test(words) ? 'forest' : /\bpass\b|ravine|defile/i.test(words) ? 'pass' : /hill|ridge|mountain|slope/i.test(words) ? 'hills' : 'plain')
+      : byScene ?? (v.look.foe === 'hillmen' || v.look.foe === 'slaves' ? 'hills' : 'plain'));
+  v.look.elephants = v.look.foe === 'punic' && (s.year <= -217 || /zama/i.test(words));
+  const arc = EVENTS[id]?.arc;
+  if (/^clades_/.test(id)) v.tide = [0.42, 0.26, 0.14][(arc?.stage ?? 1) - 1] ?? 0.2;
+  else if (id === 'capt_rout') v.tide = 0.1;
+  else if (id === 'town_falls') v.tide = 0.9;
+  else if (id === 'cw_battle') v.tide = 0.5 + clamp((s.flags.cwProgress ?? 0) / 250, -0.3, 0.3) + edge;
+  else if (cmd?.battle && war) v.tide = battleOdds(s, (cmd.battle.tactic ?? 'steady') as Tactic, cmd.battle.ground as Ground | undefined);
+  else if (/ambush|skirmish/.test(id)) v.tide = 0.32 + edge * 1.5;
+  else {
+    const base = c.odds !== undefined ? Number(c.odds) / 100 : 0.5 + clamp((war?.progress ?? 0) / 400, -0.14, 0.14);
+    v.tide = clamp(base, 0.2, 0.8) + edge * 1.5 - (c.press ? 0.08 : 0);
+  }
+}
+
+function trialView(s: GameState, c: Ctx, id: string, v: StageView): void {
+  const t = s.player.trial;
+  v.place = 'Rome';
+  if (/^ftrial/.test(id)) {
+    v.unit = 'votes'; v.tide = speechOdds(s);
+    if (alive(s, c.pid)) v.us.push({ id: String(c.pid), role: 'the accused' });
+    if (alive(s, c.aid)) v.them.push({ id: String(c.aid), role: 'the accuser' });
+  } else if (t) {
+    const mine = t.playerRole === 'defendant', opp = mine ? t.prosecutorId : t.defendantId;
+    v.us[0].role = mine ? 'the accused' : t.playerRole === 'advocate' ? 'for the defence' : 'the accuser';
+    if (alive(s, opp)) v.them.push({ id: opp, role: mine ? 'the accuser' : 'the accused' });
+    v.unit = t.charge === 'civil' || juriesGone(s) ? 'mind' : 'votes';
+    v.tide = trialChance(s, 'self');
+    v.title ||= CHARGES[t.charge]?.name ?? '';
+    v.look.set = t.charge !== 'civil' && juriesGone(s) ? 'hall' : 'forum';
+  }
+  if (v.unit === 'votes') v.groups = [{ name: 'The jurors', n: 50, yours: Math.round(50 * v.tide) }];
+}
+
+function electionView(s: GameState, c: Ctx, id: string, v: StageView): void {
+  const night = s.player.lastElection, done = id === 'election_won' || id === 'election_lost';
+  const office = String(c.office ?? s.player.candidacy?.office ?? night?.office ?? 'quaestor'), curia = senateChooses(s);
+  v.unit = 'votes';
+  v.look.set = curia ? 'curia' : id === 'election_eve' ? 'night' : 'campus';
+  v.place = curia ? 'The Senate house' : id === 'election_eve' ? 'Rome' : 'The Campus Martius';
+  v.title = `For ${OFFICES[office]?.name ?? 'office'}`;
+  if (curia && !done) v.of = 2;
+  if (curia && done) { v.step = 2; v.of = 2; }
+  let rivals: { id: string; role: string }[];
+  if (done && night) {
+    v.tide = id === 'election_won' ? (Number(c.place) === 1 ? 0.86 : 0.72) : clamp(0.42 - 0.05 * (Number(c.place) - night.seats), 0.12, 0.4);
+    const list = night.rows.filter((r) => r.id !== s.playerId);
+    rivals = list.slice(0, id === 'election_won' ? Math.max(1, Math.min(3, night.seats - 1)) : Math.min(3, night.seats)).map((r) => ({ id: r.id, role: night.rows.findIndex((x) => x.id === r.id) < night.seats ? 'elected' : 'defeated' }));
+  } else {
+    v.tide = s.player.candidacy ? (id === 'polling_day' ? withDay(s, 0) : winChance(s, office)) : 0.5;
+    rivals = projectRace(s, office).filter((r) => !r.isPlayer).slice(0, 3).map((r) => ({ id: r.id, role: '' }));
+  }
+  v.them = rivals.filter((r) => alive(s, r.id));
+  v.groups = voters(s, office, v.tide);
+}
+
+/** The people beaten in the last war won under the player's command, from the annals: the captives walk in his triumph. */
+export function beaten(s: GameState): string {
+  for (let i = s.log.length - 1; i >= 0; i--) { const m = /^VICTORY: the war against (.+) in .+ is won under your command!/.exec(s.log[i].text); if (m) return m[1]; }
+  return '';
+}
+function triumphView(s: GameState, id: string, v: StageView): void {
+  const foe = beaten(s);
+  v.unit = 'crowd'; v.tide = clamp(0.3 + s.player.popularity / 150, 0.1, 0.94);
+  v.look.foe = foe ? foeLook(foe) : 'tribes'; v.look.horse = id === 'ovation';
+  v.look.elephants = v.look.foe === 'punic';
+  v.against = foe ? `${cap(foeOf(foe))}, in chains` : 'The captives';
+  v.us[0].role = id === 'ovation' ? 'crowned with myrtle' : 'crowned with laurel';
+  v.place = 'The Sacred Way';
+}
+
+function funeralView(s: GameState, c: Ctx, id: string, v: StageView): void {
+  const deadId = String(c.deadId ?? c.dead ?? c.pid ?? ''), dead: Person | undefined = s.people[deadId] ?? named(s, String(c.name ?? ''));
+  const own = id === 'death_in_family' || id === 'succession' || id === 'mask_funeral' || id === 'child_eulogy';
+  const christian = own ? isChristian(s) : false;
+  const masks = own ? houseHasMasks(s) : !!dead && ancestralMasks(s, dead);
+  v.unit = 'crowd';
+  v.look.rite = christian ? 'christian' : masks && (own ? s.player.inRome : true) ? 'noble' : 'plain';
+  v.look.woman = dead ? dead.gender === 'f' : /^(wife|mother|daughter|sister|aunt|niece|grandmother|granddaughter|kinswoman|stepmother|daughter-in-law|sister-in-law)$/.test(String(c.rel ?? ''));
+  v.look.set = c.plan === 'vigil' ? 'house' : v.look.rite === 'noble' || id === 'succession' ? 'forum' : 'road';
+  const prestige = s.families[own ? s.playerFamilyId : String(c.fam ?? dead?.familyId ?? '')]?.prestige ?? 20;
+  v.tide = clamp((v.look.rite === 'noble' ? 0.42 : 0.2) + prestige / 220 + (own ? s.player.popularity / 400 : 0), 0.1, 0.92);
+  v.place = v.look.set === 'forum' ? 'The Forum' : v.look.set === 'house' ? 'Your atrium' : s.player.inRome ? 'The road outside the walls' : 'Far from Rome';
+  v.us[0].role = own ? 'head of the house' : 'in the crowd';
+  if (dead) v.them.push({ id: dead.id, role: c.age ? `died at ${c.age}` : dead.deathYear !== undefined ? `died at ${Math.max(0, dead.deathYear - dead.birthYear - (dead.birthYear < 0 && dead.deathYear > 0 ? 1 : 0))}` : 'the dead' });
+  else v.against = String(c.name ?? c.deceased ?? 'The dead');
+  if (alive(s, c.heir)) v.us.push({ id: String(c.heir), role: 'the heir' });
+}
+/** the kinsman a mourning names (death_in_family carries his name, not his id) */
+function named(s: GameState, name: string): Person | undefined {
+  return name ? Object.values(s.people).find((p) => !p.alive && p.deathYear !== undefined && Math.abs(p.deathYear - s.year) <= 1 && (shortName(p) === name || p.praenomen === name)) : undefined;
+}
+
+// ——— what came of it ———
+/** The figures by which the window sees which way an answer went. */
+export function digest(s: GameState): Record<string, number> {
+  const p = s.player, me = pc(s);
+  return { battles: s.stats.battlesWon, trials: s.stats.trialsWon, trial: p.trial ? 1 : 0, field: p.command?.battle ? 1 : 0, dig: me?.dignitas ?? 0, health: me?.health ?? 0, pop: p.popularity, renown: p.soldier?.renown ?? 0, cw: s.flags.cwProgress ?? 0, head: s.playerId === me?.id ? 1 : 0, loyal: p.command?.loyalty ?? 0 };
+}
+export type Outcome = 'won' | 'lost' | undefined;
+/** The scene as it stands after the last answer: the tide run out one way or the other, and how the day is to be called. */
+export function stageEnd(s: GameState, v: StageView, pe: PendingEvent, was: Record<string, number>): { view: StageView; won: Outcome } {
+  const now = digest(s), c = pe.ctx, main = String(c.main ?? pe.eventId);
+  let won: Outcome, tide = v.tide;
+  if (v.kind === 'battle') {
+    if (/^hwc_/.test(main)) won = now.loyal === was.loyal ? undefined : now.loyal > was.loyal ? 'won' : 'lost';
+    else if (main === 'battle' || main === 'battle_deploy' || main === 'battle_crisis') won = was.field && !now.field ? (now.battles > was.battles ? 'won' : 'lost') : undefined;
+    else if (main === 'cw_battle') won = now.cw > was.cw ? 'won' : 'lost';
+    else if (main === 'purple_battle') won = s.princepsId === s.playerId ? 'won' : 'lost';
+    else if (c.good !== undefined && main !== 'capt_rout') won = Number(c.good) ? 'won' : 'lost';
+    else if (/^(clades|capt|town)/.test(main)) won = undefined;
+    else if (s.player.soldier) won = now.health <= was.health - 6 ? undefined : now.renown - was.renown >= 2 ? 'won' : undefined;
+    else won = now.health < was.health - 5 ? 'lost' : now.dig - was.dig >= 3 || now.loyal > was.loyal ? 'won' : undefined;
+    tide = won === 'won' ? 0.9 : won === 'lost' ? 0.1 : v.tide;
+  } else if (v.kind === 'trial') {
+    if (was.trial && !now.trial) won = now.trials > was.trials ? 'won' : 'lost';
+    tide = won === 'won' ? 0.88 : won === 'lost' ? 0.12 : v.tide;
+  } else if (v.kind !== 'election') tide = clamp(v.tide + (now.pop - was.pop) / 40, 0.06, 0.95);
+  const view = { ...v, tide, groups: v.kind === 'trial' ? v.groups.map((g) => ({ ...g, yours: Math.round(g.n * tide) })) : v.groups };
+  view.says = sayOf(v.kind, v.unit, tide);
+  return { view, won };
+}
+/** Whether the scene now first in the queue carries on the one just answered. */
+export const goesOn = (from: StageView, to: StageView | undefined): boolean => !!to && to.kind === from.kind && to.step > from.step && to.of > 1;

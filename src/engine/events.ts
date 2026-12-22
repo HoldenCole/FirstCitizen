@@ -23,6 +23,8 @@ import { addressAs, wellBorn } from './station';
 import { houseManInRome, inRomeNow } from './presence';
 import { truthHolds } from './truthGate';
 import { inUse } from '../data/datedThings';
+import { setEdge, stageEdge } from './stageEdge';
+import type { StageAsk } from './stage';
 import { told, raceLine } from './told';
 import { AMBUSH, STAFF_AMBUSH, STAFF_ROBBERS } from '../data/toldTexts';
 
@@ -60,6 +62,9 @@ export interface EventDef {
   image?: string; // emoji/glyph for flavour
   /** a stage of a crisis (engine/arcs.ts): the event is shown as a scene */
   arc?: { id: string; stage: number; of: number };
+  /** shown full screen on the stage (engine/stage.ts StageAsk says what may be asked, ui/stage.tsx draws it):
+   *  `stage: { kind: 'battle', step: 1, of: 3 }`, or a function of the state */
+  stage?: StageAsk | ((s: GameState, ctx: Ctx) => StageAsk | undefined);
   /** fills the context when picked at random; returning undefined means it cannot happen now */
   ctx?: (s: GameState) => Ctx | undefined;
 }
@@ -391,7 +396,7 @@ const CIRCUS_GAMES: Record<number, [string, number]> = { 3: ['games of Ceres', -
 const circusGames = (s: GameState): string | null => { const g = CIRCUS_GAMES[s.month]; return g && s.year >= g[1] ? g[0] : null; };
 
 /** The laudatio's odds: oratory, and the dead man's fame to speak of. */
-const laudChance = (s: GameState) => clamp(0.35 + stat(player(s), 'oratory') * 0.04, 0.1, 0.9);
+const laudChance = (s: GameState) => clamp(0.35 + stat(player(s), 'oratory') * 0.04 + stageEdge(s), 0.1, 0.9);
 /** The greatest living consular outside your house who thinks well enough of it to speak at its funeral. */
 const laudator = (s: GameState): Person | undefined => Object.values(s.people)
   .filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.opinion >= 0 && !wearsPurple(s, p) && p.offices.some((o) => o.office === 'consul'))
@@ -1333,6 +1338,7 @@ export function cleanPending(s: GameState): void {
     return other ? [other] : [];
   });
   holdHomeScenes(s);
+  setEdge(s, s.pending[0]);
 }
 /** Bring back a scene that waited for him, once he is home. */
 export function heldScenesMonthly(s: GameState): void {
@@ -1387,6 +1393,7 @@ export function resolveEvent(s: GameState, optionIndex: number): string {
   const title = ev.title(s, pe.ctx);
   s.pending.shift();
   const out = rulerWords(s, eraFactionWords(s, fx.tidy(withCause(title, () => opt.effect(s, pe.ctx)))));
+  setEdge(s, undefined);
   // a turn of a talk that is not over has nothing to put in the annals yet
   if (out || !talkGoesOn(s, pe.eventId)) log(s, `${title}: ${label} ${out ? '— ' + out.replace(/\n\n/g, ' ') : ''}`, 'event');
   return out;

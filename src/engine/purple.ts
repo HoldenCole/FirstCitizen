@@ -5,6 +5,7 @@
 // whole army stands behind a reigning emperor, and a long-reigning, well-liked one is almost impossible to unseat:
 // a governor who rises with two legions alone is crushed within months, as Saturninus was in 89 and Avidius Cassius
 // in 175. The odds of every step are shown, and come from the same functions that roll them.
+import { stageEdge } from './stageEdge';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
@@ -194,7 +195,7 @@ function battleP(b: Bid, t: Tactic, f: Forces, m: BattleMods): number {
 }
 /** The chance of winning the battle that decides the throne with a tactic, as things stand. */
 export function battleOdds(s: GameState, t: Tactic): number {
-  return battleP(bidOf(s), t, forces(s), battleMods(s));
+  return clamp(battleP(bidOf(s), t, forces(s), battleMods(s)) + stageEdge(s), 0.03, 0.95);
 }
 /** The tactic (as an option index of purple_battle) with the best odds: for the bots. */
 export function bestPurpleTactic(s: GameState): number {

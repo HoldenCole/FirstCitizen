@@ -1,3 +1,4 @@
+import { stageEdge } from './stageEdge';
 import type { GameState, Person } from './types';
 import { tooYoungWhy } from './heirAge';
 import { EVENTS, type EventDef } from './events';
@@ -87,7 +88,7 @@ function savedLine(s: GameState, c: Record<string, unknown>): string {
   return won ? 'Your loyalty is rewarded: the Senate thanks you by name.' : lost ? 'You backed the losing side. There are lists being drawn up...' : 'You kept out of it.';
 }
 
-const cwBattleOdds = (s: GameState, t: Tactic): number => civilBattleOdds(s, TACTICS[t].bonus, TACTICS[t].spread);
+const cwBattleOdds = (s: GameState, t: Tactic): number => clamp(civilBattleOdds(s, TACTICS[t].bonus, TACTICS[t].spread) + stageEdge(s), 0.05, 0.95);
 
 // ————— a new First Citizen, and a rising in your own province (R526) —————
 
@@ -220,7 +221,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
     text: (s) => `The campaign is in ${cwTheatre(s.flags.cwProgress ?? 0)}. The loyalist army blocks your road. Your legions (loyalty ${s.player.command?.loyalty ?? '—'}) face Romans in Roman armour. War progress: ${Math.round(s.flags.cwProgress ?? 0)} (100 = victory).`,
     options: (['aggressive', 'steady', 'cautious'] as Tactic[]).map((t) => ({
       label: `${TACTICS[t].name} — ${TACTICS[t].desc}`,
-      hint: (s: GameState) => `Victory chance this battle: ${pct(cwBattleOdds(s, t))} (the whole war at these odds ≈ ${pct(civilWarOdds(cwBattleOdds(s, t), TACTICS[t].spread))}): war +${Math.round(20 * TACTICS[t].spread)}, legion loyalty +2; if beaten, war −${Math.round(18 * TACTICS[t].spread)}, loyalty −8`,
+      hint: (s: GameState) => `Victory chance this battle: ${pct(cwBattleOdds(s, t))} (the whole war at these odds ≈ ${pct(civilWarOdds(civilBattleOdds(s, TACTICS[t].bonus, TACTICS[t].spread), TACTICS[t].spread))}): war +${Math.round(20 * TACTICS[t].spread)}, legion loyalty +2; if beaten, war −${Math.round(18 * TACTICS[t].spread)}, loyalty −8`,
       effect: (s: GameState) => {
         const won = rand(s) < cwBattleOdds(s, t);
         const swing = Math.round((won ? 20 : -18) * TACTICS[t].spread);

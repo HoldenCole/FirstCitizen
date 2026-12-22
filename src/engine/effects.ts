@@ -4,6 +4,7 @@ import { factionName } from './factionNames';
 import { TRAITS } from '../data/traits';
 import { DECORATIONS } from '../data/histwars';
 import { clamp, rand } from './rng';
+import { stageEdge } from './stageEdge';
 import { addStanding, fmtMoney, influenceCap, player, sgn, STAT_NAMES, stat } from './util';
 
 // Small effect helpers that also return a human-readable fragment, so that every
@@ -88,7 +89,7 @@ export function removeTrait(s: GameState, t: string): string {
 /** Skill check against a stat; returns probability. Each point ≈ +4%. */
 export function checkChance(s: GameState, k: StatKey, difficulty: number): number {
   const v = stat(player(s), k);
-  return clamp(0.5 + (v - difficulty) * 0.045, 0.05, 0.95);
+  return clamp(0.5 + (v - difficulty) * 0.045 + stageEdge(s), 0.05, 0.95);
 }
 
 export function roll(s: GameState, p: number): boolean {
