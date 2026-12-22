@@ -4,6 +4,7 @@
 // their retinues; Milo's slaves killed Clodius at an inn. Milo was tried for it with soldiers ringing the Forum,
 // Cicero lost his nerve and his speech, and Milo went into exile at Massilia, where he said he was glad, because
 // otherwise he would never have tasted its mullets. When your rival's house hires a gang leader, you must answer.
+import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { scheduleTrial } from './courts';
@@ -34,7 +35,7 @@ export function streetWarMonthly(s: GameState): void {
     s.pending.push({ eventId: n > BEATS ? 'street_bovillae' : 'street_beat', ctx: { line: pick(s, [0, 1, 2, 3]) } });
     return;
   }
-  if (s.flags.gangWarSeen || s.era === 'principate' || s.year < -70 || !pc.senator || age(s, pc) < 28 || !chance(s, 0.005)) return;
+  if (s.flags.gangWarSeen || imperialNames(s) || s.year < -70 || !pc.senator || age(s, pc) < 28 || !chance(s, 0.005)) return;
   const foe = enemyOf(s);
   if (!foe) return;
   s.flags.gangWarSeen = 1; s.flags.gangFoe = 2; s.flags.gangBeat = 0; s.flags.gangAt = s.stats.monthsPlayed;

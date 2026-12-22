@@ -3,6 +3,7 @@
 // had sworn it among themselves by centuries (Livy 22.38). After Marius took the landless into the legions, the
 // oath to a general became the real bond of the army: Sulla's men marched on Rome with him, and in the civil wars
 // soldiers swore to their commander by name, not to the Republic.
+import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp } from './rng';
@@ -12,7 +13,7 @@ const loy = (s: GameState, d: number) => { if (s.player.command) s.player.comman
 /** In the first months of a war command the levies swear to their new general. */
 export function sacramentumMonthly(s: GameState): void {
   const c = s.player.command;
-  if (!c || !c.war || c.imperial || s.era === 'principate' || (c.months ?? 0) > 2 || s.flags.oathYear === s.year || s.gameOver || s.pending.length || !chance(s, 0.4)) return;
+  if (!c || !c.war || c.imperial || imperialNames(s) || (c.months ?? 0) > 2 || s.flags.oathYear === s.year || s.gameOver || s.pending.length || !chance(s, 0.4)) return;
   s.flags.oathYear = s.year;
   s.pending.push({ eventId: 'sacramentum', ctx: {} });
 }

@@ -6,6 +6,7 @@ import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, pick } from './rng';
 import { log, player } from './util';
+import { imperialNames } from './factionNames';
 import * as fx from './effects';
 
 type Kind = 'fullers' | 'road' | 'publicani' | 'freedmen';
@@ -58,8 +59,9 @@ export function promisesMonthly(s: GameState): void {
   if (s.pending.length || (s.flags.promiseAsks ?? 0) >= 2 || s.stats.monthsPlayed - (s.flags.promiseAt ?? -99) < 3 || !chance(s, 0.08)) return;
   s.flags.promiseAt = s.stats.monthsPlayed;
   const used = new Set([...l.map((p) => p.k), ...(s.sflags.promiseAsked ?? '').split(',').filter(Boolean)]);
-  // Asia's taxes were farmed at Rome only after Gaius Gracchus' law of 123 BC; the thirty-five tribes were complete in 241 BC
-  const k = pick(s, (Object.keys(ASKS) as Kind[]).filter((x) => !used.has(x) && !(x === 'publicani' && s.year < -123) && !(x === 'freedmen' && s.year < -241)));
+  // Asia's taxes were farmed at Rome only after Gaius Gracchus' law of 123 BC, and not after Caesar took them from the
+  // companies in 48 BC; a freedman's tribe mattered only while the tribes elected; the thirty-five tribes were complete in 241 BC
+  const k = pick(s, (Object.keys(ASKS) as Kind[]).filter((x) => !used.has(x) && !(x === 'publicani' && (s.year < -123 || s.year > -48)) && !(x === 'freedmen' && (s.year < -241 || (imperialNames(s) && s.year >= 14)))));
   if (!k) return;
   s.flags.promiseAsks = (s.flags.promiseAsks ?? 0) + 1; s.sflags.promiseAsked = [...used, k].join(',');
   s.pending.push({ eventId: 'promise_ask', ctx: { k } });

@@ -3,6 +3,7 @@
 // could see it. When he was exiled, Clodius's gangs burned it and Clodius consecrated the site to Liberty, so that
 // it could never be rebuilt. Home again, Cicero pleaded before the college of pontiffs (De domo sua) that the
 // consecration was void; they agreed, and the Senate paid for the rebuilding.
+import { imperialNames } from './factionNames';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { PROPERTY_TYPES } from '../data/world';
@@ -39,7 +40,7 @@ export function domusMonthly(s: GameState): void {
   if (s.gameOver) return;
   // exiled: your enemies burn the house and consecrate the ground
   const d = s.player.properties.find((p) => p.type === 'domus');
-  if (pc.exiled && d && s.era !== 'principate' && !s.flags.domusBurned && chance(s, 0.2)) { // the gangs of the late Republic
+  if (pc.exiled && d && !imperialNames(s) && !s.flags.domusBurned && chance(s, 0.2)) { // the gangs of the late Republic
     s.player.properties = s.player.properties.filter((p) => p !== d);
     pc.dignitas = Math.max(0, pc.dignitas - PROPERTY_TYPES.domus.dignitas);
     s.flags.domusBurned = 1;

@@ -12,6 +12,7 @@
 //
 // While you govern: the year's circuit (ride it all, sit at your seat, or sell the verdicts), a hard case between the
 // strong and the weak, and under the emperors a citizen who appeals to Caesar.
+import { imperialNames } from './factionNames';
 import type { Faction, GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick } from './rng';
@@ -144,7 +145,7 @@ const docket = (s: GameState) => s.player.command?.docket ?? 0;
 const seatHeard = (s: GameState) => Math.ceil(docket(s) / 2);
 const cases = (n: number) => (n ? `${n} case${n === 1 ? '' : 's'}` : 'no cases');
 const fname = (s: GameState, f: Faction) =>
-  (s.era === 'principate' ? { optimates: 'Traditionalists', populares: 'Courtiers', moderates: 'Moderates' } : { optimates: 'Optimates', populares: 'Populares', moderates: 'Moderates' })[f];
+  (imperialNames(s) ? { optimates: 'Traditionalists', populares: 'Courtiers', moderates: 'Moderates' } : { optimates: 'Optimates', populares: 'Populares', moderates: 'Moderates' })[f];
 const tithe = (c: Ctx) => c.kind === 'tithe';
 /** What the Roman company farms: the tithe in the Republic; once Caesar took the direct taxes from them, the dues. */
 const farmed = (s: GameState) => (s.year < -47 ? 'the tithe' : 'the harbour dues');

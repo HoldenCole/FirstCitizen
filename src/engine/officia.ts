@@ -9,6 +9,7 @@ import { chance, rand } from './rng';
 import { addOpinion, addRelation, age, log, player, shortName } from './util';
 import { addBond, bonds, bondsWith, breach, cleanWhy, inheritWhy, repay } from './bonds';
 import { rel } from './religionState';
+import { senateChooses } from './elections';
 import { inTheField } from './provstate';
 import * as fx from './effects';
 import { caduca, caducaHint } from './iusLiberorum';
@@ -191,7 +192,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Go to the men whose faith you broke, and ask their pardon.', hint: () => 'Dignitas −2, for pride swallowed; each living man you wronged: the breach is forgiven (his opinion +20, the bond is ended)',
         blocked: (s) => (!bonds(s).some((b) => b.broken !== undefined && s.people[b.pid]?.alive) ? 'There is no one to ask' : null),
         effect: (s) => { const ws = bonds(s).filter((b) => b.broken !== undefined && s.people[b.pid]?.alive); for (const b of ws) addOpinion(s.people[b.pid], 20, 'He came, old, to ask my pardon'); s.player.bonds = bonds(s).filter((b) => !ws.includes(b)); return fx.join(`You go on foot, without lictors. ${ws.map((b) => shortName(s.people[b.pid])).join(', ')} ${ws.length === 1 ? 'hears' : 'hear'} you out`, fx.dignitas(s, -2), 'the old wounds are closed'); } },
-      { label: 'Write a dialogue on friendship, and name your friends in it.', hint: () => 'Dignitas +4; every sworn friend still living +10; your son inherits the fame of it', effect: (s) => { const fs = bonds(s).filter((b) => b.kind === 'amicitia' && b.broken === undefined && s.people[b.pid]?.alive); for (const b of fs) addOpinion(s.people[b.pid], 10, 'He named me in his dialogue on friendship'); s.flags.memoirHeirDig = (s.flags.memoirHeirDig ?? 0) + 5; return fx.join(`The book is copied and read aloud at dinners${fs.length ? `; ${fs.map((b) => shortName(s.people[b.pid])).join(', ')} find themselves in it` : ''}`, fx.dignitas(s, 4), 'your heir: dignitas +5 when he inherits'); } },
+      { label: 'Write a dialogue on friendship, and name your friends in it.', hint: () => 'Dignitas +4; every sworn friend still living +10; your son inherits the fame of it', effect: (s) => { const fs = bonds(s).filter((b) => b.kind === 'amicitia' && b.broken === undefined && s.people[b.pid]?.alive); for (const b of fs) addOpinion(s.people[b.pid], 10, 'He named me in his dialogue on friendship'); s.flags.memoirHeirDig = (s.flags.memoirHeirDig ?? 0) + 5; return fx.join(`The book is copied and read aloud at dinners${fs.length ? `; ${fs.map((b) => shortName(s.people[b.pid])).join(', ')} ${fs.length === 1 ? 'finds himself' : 'find themselves'} in it` : ''}`, fx.dignitas(s, 4), 'your heir: dignitas +5 when he inherits'); } },
     ],
   },
   amici_will: {
@@ -277,7 +278,7 @@ ACTIONS.push({
     if (what === 'votes' && s.player.candidacy) {
       const yr = s.player.candidacy.year;
       s.flags.beneficiumVotes = (s.flags.beneficiumVotesYear === yr ? s.flags.beneficiumVotes ?? 0 : 0) + FAVOUR_VOTES; s.flags.beneficiumVotesYear = yr;
-      return fx.join(`${shortName(p)} walks the tribes for you, and tells every man he meets what you did for him`, `votes +${FAVOUR_VOTES} at the election`);
+      return fx.join(`${shortName(p)} ${senateChooses(s) ? 'goes from one senator\'s door to the next' : 'walks the tribes'} for you, and tells every man he meets what you did for him`, `votes +${FAVOUR_VOTES} at the election`);
     }
     if (what === 'patron') return fx.join(`${shortName(p)}'s clients wait at your door for a month`, fx.influence(s, 6));
     const amt = purse(s, p); const fam = s.families[p.familyId]; if (fam) fam.wealth = Math.max(0, fam.wealth - amt);

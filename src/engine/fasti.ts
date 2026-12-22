@@ -1,5 +1,6 @@
 // The fasti. Romans did not number their years: they named them after the two consuls ("in the consulship of
 // Messalla and Piso"), and a man's highest hope was that a year would carry his name for ever.
+import { imperialNames } from './factionNames';
 import type { Faction, Family, GameState, Person } from './types';
 import { addYears, log, newId, shortName, yearsBetween } from './util';
 import { FASTI, readFasti, type FastiName, type FastiPrince } from '../data/fasti';
@@ -177,7 +178,7 @@ function prince(s: GameState, pr: FastiPrince, year: number): Person | undefined
 /** The names a year under the emperors bears, while history runs true and one of its princes opened it. */
 export function eponyms(s: GameState, year = s.year): string[] | undefined {
   const list = FASTI[year];
-  if (s.era !== 'principate' || !list || !fastiOnRails(s)) return undefined;
+  if (!imperialNames(s) || !list || !fastiOnRails(s)) return undefined;
   const read = list.map(readFasti);
   if (!read.some((r) => r.prince && prince(s, r.prince, year))) return undefined;
   const seats = seatsOf(s, year) ?? [];

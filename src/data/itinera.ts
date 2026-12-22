@@ -627,6 +627,7 @@ export const CAESAR_YEARS: Record<string, [number, number, string][]> = {
   constantine: [[306, 316, 'at Treveri'], [317, 323, 'at Serdica'], [324, 329, 'at Nicomedia'], [330, 337, 'at Constantinople']],
   constantius_ii: [[337, 350, 'at Antioch'], [351, 357, 'at Milan'], [358, 359, 'at Sirmium'], [360, 361, 'at Antioch']],
   julian: [[361, 361, 'at Constantinople'], [362, 363, 'at Antioch']],
+  jovian: [[363, 363, 'in the East'], [364, 364, 'on the road through Asia']],
   valentinian: [[364, 366, 'at Milan'], [367, 375, 'at Treveri']],
 };
 

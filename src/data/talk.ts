@@ -507,7 +507,7 @@ export const ASKS: Ask[] = [
       ['"That I learned it from you, and he may go and ask you himself."', '"You will go far," he says, "if you do not get knocked down first."', 3],
       ['"I shall say nothing."', '"Then he will think it was bad," he says. "Say something. Say that I was tall."', 2, 'vow:quiet'],
     ] },
-  { id: 'w_street', where: 'follow', say: () => 'A woman takes hold of his toga in the open street. She has flour up to the elbows. "You told me the Ides," she says to him. "It is past the Ides. My son is still in the lock-up, and you had my vote off my husband twice." He looks at you across her head. It is the look of a man in deep water.',
+  { id: 'w_street', where: 'follow', say: () => 'A woman takes hold of his toga in the open street. She has flour up to the elbows. "You told me the Ides," she says to him. "It is past the Ides. My son is still in the lock-up, and my husband has stood at your door every morning for two years." He looks at you across her head. It is the look of a man in deep water.',
     ans: () => [
       ['"I have his name, mother. I shall go there now."', 'You go there now. It takes until dark, and one of his seals, and he is out, and he is not at all grateful; but she is. Bread comes to the house every morning for a month.', 4, 'calm'],
       ['"The senator is expected in court."', 'It gets him away. Neither of you speaks until the Rostra. "Which Ides did I say?" he asks at last.', 1],

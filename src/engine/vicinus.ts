@@ -36,6 +36,7 @@
 // father who is dead writes no letters: the boy raised in your house is sent for by his kinsmen, and the father's
 // name is his own (bareName), not the label a scene in Rome gave him. The go-between's name is never one the house
 // knows under another label (recordsNamed).
+import { imperialNames } from './factionNames';
 import type { Exterus, GameState } from './types';
 import { EVENTS, fitting, openingText, type EventDef, type Opening } from './events';
 import { POWER_DEFS, bordersIn, footingIn, rulerIn } from '../data/powers';
@@ -696,7 +697,7 @@ const PART_OPEN: Opening[] = [
 const OPENS: Record<Beat, Opening[]> = { market: MARKET_OPEN, raid: RAID_OPEN, ask: ASK_OPEN };
 
 const askOf = (c: Ctx): (typeof ASKS)[number] => (ASKS as readonly string[]).includes(String(c.ask)) ? (c.ask as (typeof ASKS)[number]) : 'word';
-const whoseHouse = (s: GameState): string => (s.era === 'principate' ? 'Caesar' : 'the Senate');
+const whoseHouse = (s: GameState): string => (imperialNames(s) ? 'Caesar' : 'the Senate');
 const askText = (s: GameState, c: Ctx): string => {
   const a = askOf(c);
   if (a === 'son') return `He asks you to take his son${c.boy ? `, ${String(c.boy)},` : ''} a boy of twelve, into your house, to learn Latin and Roman ways and come home a man Rome knows. The boy's keep and tutors will cost you ${den(ASK.sonCost)}, and he will live under your roof until he is a man.`;

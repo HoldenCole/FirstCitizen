@@ -2,6 +2,7 @@
 // counted heads: Quintus Cicero's handbook (Commentariolum 34–38) tells his brother that the size of the escort is
 // itself a canvass, the public's poll of who is winning. Clients walked for nothing; friends lent theirs; and some
 // candidates simply hired a crowd.
+import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ELECTION_MONTH } from '../data/offices';
@@ -25,7 +26,7 @@ const sign = (n: number) => (n >= 0 ? `+${n}` : `−${-n}`);
 
 export function escortMonthly(s: GameState): void {
   const c = s.player.candidacy;
-  if (!c || c.year !== s.year || s.gameOver || s.pending.length || !s.player.inRome || s.flags.escortSeen === c.year || (s.era === 'principate' && s.year >= 14)) return; // once the Senate elects, nobody counts your crowd
+  if (!c || c.year !== s.year || s.gameOver || s.pending.length || !s.player.inRome || s.flags.escortSeen === c.year || (imperialNames(s) && s.year >= 14)) return; // once the Senate elects, nobody counts your crowd
   if (s.month < ELECTION_MONTH - 4 || s.month > ELECTION_MONTH - 2 || !chance(s, 0.4)) return;
   s.flags.escortSeen = c.year;
   s.pending.push({ eventId: 'canvass_escort', ctx: {} });

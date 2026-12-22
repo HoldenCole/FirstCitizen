@@ -3,6 +3,7 @@
 // and the cracked column, and at last hold the doorpost while the pontiff dictates the words of dedication. When
 // Horatius Pulvillus dedicated Jupiter's temple, his enemies sent word that his son was dead; he kept his hand on
 // the post and finished the prayer. The temple keeps your name over its door, and its birthday, for centuries.
+import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS, notInRome } from './actions';
@@ -34,7 +35,7 @@ function pontiffHere(s: GameState): string {
   const mine = !!s.magistrates.pontifex_maximus?.includes(s.playerId) || (isPrinceps(s) && s.year >= -12);
   const rest = `You lay your hand on the doorpost and repeat after him, word by word, the ancient formula that gives the house to ${god(s)}.`;
   if (mine) return `You are Pontifex Maximus yourself, so one of the college stands beside you to say the words first. ${rest}`;
-  return `${s.era === 'principate' && s.year >= -12 ? 'One of the pontiffs, sent by Caesar,' : 'The Pontifex Maximus'} stands beside you. ${rest}`;
+  return `${imperialNames(s) && s.year >= -12 ? 'One of the pontiffs, sent by Caesar,' : 'The Pontifex Maximus'} stands beside you. ${rest}`;
 }
 const hasSon = (s: GameState) => Object.values(s.people).some((p) => p.fatherId === s.playerId && p.alive && p.gender === 'm');
 

@@ -2,6 +2,7 @@
 // keeps your accounts (a Narcissus, a Pallas), the prefect of the Guard, your wife, your heir, and the Stoic who
 // speaks for the old Senate. Each month one may petition you. Granting raises his power and offends his rival at
 // court; a courtier whose power passes 80 makes a move of his own.
+import { imperialNames } from './factionNames';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick } from './rng';
@@ -18,7 +19,7 @@ export const ROLE_NAME: Record<CourtRole, string> = { freedman: 'Freedman secret
 export const RIVAL_OF: Record<CourtRole, CourtRole> = { freedman: 'stoic', stoic: 'freedman', prefect: 'freedman', wife: 'heir', heir: 'wife' };
 const FREEDMEN = ['Narcissus', 'Pallas', 'Callistus', 'Polybius', 'Epaphroditus', 'Helius', 'Cleander', 'Parthenius'];
 
-const isPrinceps = (s: GameState) => s.era === 'principate' && s.princepsId === s.playerId && !s.gameOver;
+const isPrinceps = (s: GameState) => imperialNames(s) && s.princepsId === s.playerId && !s.gameOver;
 export const power = (s: GameState, r: CourtRole): number => s.flags[`cp_${r}`] ?? 40;
 const addPower = (s: GameState, r: CourtRole, d: number) => { s.flags[`cp_${r}`] = clamp(power(s, r) + d, 0, 100); };
 const live = (s: GameState, id?: string): Person | undefined => (id && s.people[id]?.alive ? s.people[id] : undefined);

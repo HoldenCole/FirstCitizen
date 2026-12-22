@@ -10,6 +10,7 @@
 // "conlactaneo et patrono", to his foster-brother and patron. A patron's rights over his freedmen passed to his heirs
 // (Digest 38.2), so an old foster-brother comes to the son of the house; Cato told a farmer to sell an old slave as he
 // sold a worn-out ox (On Agriculture 2.7).
+import { imperialNames } from './factionNames';
 import type { GameState, Servant } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick } from './rng';
@@ -54,7 +55,7 @@ const patronLabel = (s: GameState, x: Servant) => (fathers(s, x) ? `your father,
 /** A foster-brother this master inherited: the old man who shared a nurse with a father (or grandfather) of the house. */
 const inheritedFosters = (s: GameState) => household(s).filter((x) => x.id.startsWith('foster_') && x.id !== s.sflags.foster);
 const met = (s: GameState, x: Servant) => s.sflags[`fosterHeir_${x.id}`] === s.playerId;
-const noble = (s: GameState) => (s.era === 'principate' ? 'Traditionalists' : 'Optimates');
+const noble = (s: GameState) => (imperialNames(s) ? 'Traditionalists' : 'Optimates');
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const loyal = (x: Servant | undefined, d: number) => { if (!x) return ''; x.loyalty = clamp(x.loyalty + d, 0, 100); return `${short(x)}'s loyalty ${d > 0 ? '+' : '−'}${Math.abs(d)}`; };
 const sonName = (s: GameState) => s.sflags.fosterSonName ?? 'the boy';

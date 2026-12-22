@@ -5,6 +5,7 @@
 // made them his own in 7 BC, with the Lares Augusti at every corner.
 // The feast comes every year: a scene the first time a man keeps it, and again every few years or when something is
 // at stake (the ban, the clubs restored, a street war, a candidacy); the other years it is a line in the log.
+import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { isWard } from './childState';
@@ -85,7 +86,7 @@ const OPENINGS: Opening[] = STREETS.map((o, i) => ({
 export function compitaliaMonthly(s: GameState): void {
   const pc = player(s);
   if (s.month !== 0 || s.flags.compitaliaYear === s.year || s.gameOver || pc.exiled || !s.player.inRome || isWard(s) || age(s, pc) < 20) return;
-  if (s.era === 'principate' && s.princepsId === s.playerId) return; // the street shrines are not the emperor's business
+  if (imperialNames(s) && s.princepsId === s.playerId) return; // the street shrines are not the emperor's business
   const scene = !festOff(s) && riteDue(s, 'compitalia', festGap(s, COMPITALIA_GAP), compitaliaAtStake(s));
   s.flags.compitaliaYear = s.year;
   // the feast is in January and does not wait for February: beside one other scene it is still a scene, in a fuller month a line

@@ -8,6 +8,7 @@
 // the year the peace was made, or from the January after it where its war was still being fought that year (the year's
 // random wars are drawn in January), to the last year before the war that broke it, both inclusive.
 import type { GameState } from '../engine/types';
+import { imperialNames } from '../engine/factionNames';
 import { POWER_DEFS } from './powers';
 
 export interface PeaceDef {
@@ -28,7 +29,7 @@ export interface PeaceDef {
 }
 
 /** The emperors made these peaces: a game whose Republic never became the Principate has none of them. */
-const principate = (s: GameState): boolean => s.era === 'principate';
+const principate = (s: GameState): boolean => imperialNames(s);
 /** Dardanus was sworn in this game: the first war with Mithridates (data/histwars.ts mithridates) ended with its last
  *  chapter won, or it never broke out in this game and history's peace stands. */
 const dardanusSworn = (s: GameState): boolean => {
@@ -39,7 +40,7 @@ const dardanusSworn = (s: GameState): boolean => {
  *  engine/histwars.ts truceMonthly), or it never broke out in this game and history's peace stands. */
 const decebalusKnelt = (s: GameState): boolean => {
   const began = s.sflags.hw_dacia;
-  return s.era === 'principate' && (!began || began === 'missed' || s.sflags.hwt_dacia !== undefined);
+  return imperialNames(s) && (!began || began === 'missed' || s.sflags.hwt_dacia !== undefined);
 };
 
 export const PEACES: PeaceDef[] = [

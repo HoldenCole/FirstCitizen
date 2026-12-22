@@ -1,6 +1,7 @@
 // Captatio, the hunt for legacies. A rich, childless old Roman was courted like a bride: gifts, visits, praise of his
 // verses, in the hope of a line in his will (Horace and Juvenal mocked the heredipetae; Pliny was named in dozens of
 // wills). Rival houses hunt the same old men. And when you are old yourself, the hunters come to your door.
+import { imperialNames } from './factionNames';
 import type { GameState, Person } from './types';
 import { ACTIONS } from './actions';
 import { EVENTS, type EventDef } from './events';
@@ -50,7 +51,7 @@ export function captatioMonthly(s: GameState): void {
     return;
   }
   if (s.pending.length || !s.player.inRome || now - (s.flags.captatioAt ?? -99) < 36 || !chance(s, 0.025)) return;
-  if (s.era === 'principate' && s.princepsId === s.playerId) return; // no legacy-hunter courts Caesar, and Caesar hunts no legacies
+  if (imperialNames(s) && s.princepsId === s.playerId) return; // no legacy-hunter courts Caesar, and Caesar hunts no legacies
   const a = age(s, pc);
   if (a >= 62) { s.flags.captatioAt = now; s.pending.push({ eventId: 'captatores', ctx: { gift: Math.round(Math.max(2_000, s.player.money * 0.03) / 500) * 500 } }); return; }
   if (a < 28) return;
@@ -85,7 +86,7 @@ const EV: Record<string, EventDef> = {
         effect: (s, c) => {
           const rf = c.rival ? s.families[String(c.rival)] : undefined;
           if (chance(s, Number(c.odds ?? 0.3))) {
-            if (rf) remember(s, rf.id, 'You took the legacy they hunted', 'insult');
+            if (rf) remember(s, rf.id, 'you took the legacy they hunted', 'insult');
             const of = c.pid ? s.families[s.people[String(c.pid)]?.familyId ?? ''] : undefined;
             if (of) of.wealth = Math.max(0, of.wealth - Number(c.sum));
             const cd = caduca(s, Number(c.sum));

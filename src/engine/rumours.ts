@@ -1,5 +1,6 @@
 // Forum rumours: what men say on the steps of the Basilica this month. A pure function of the state
 // (no RNG is consumed), so the same month always shows the same talk.
+import { imperialNames } from './factionNames';
 import type { GameState, Person } from './types';
 import { ELECTION_MONTH, OFFICES } from '../data/offices';
 import { festivalOf } from './religionState';
@@ -24,7 +25,7 @@ export function rumours(s: GameState, n = 3): string[] {
   if (w.stability < 30) out.push('Old men in the Forum say they have never seen the city like this, not since the Gracchi. Some are sending their silver to the country.');
   if (w.corruption > 65) out.push('"Everything in Rome is for sale," a Numidian king said once. In the taverns they are saying it again.');
   if (w.slaveUnrest > 60) out.push('A runaway was crucified on the Esquiline; the bailiffs say the herdsmen of the south are arming.');
-  if (w.alliesDiscontent > 70 && s.era !== 'principate') out.push('The Marsi and Samnites in the city have stopped buying at Roman stalls. Something is being sworn in the hill towns.');
+  if (w.alliesDiscontent > 70 && !imperialNames(s)) out.push('The Marsi and Samnites in the city have stopped buying at Roman stalls. Something is being sworn in the hill towns.');
   for (const war of w.wars.slice(0, 2)) {
     const foe = `the war against ${/^(Rebel|Rebels) /.test(war.name) ? war.name[0].toLowerCase() + war.name.slice(1) : war.name}`;
     const cmd = war.commanderId ? s.people[war.commanderId] : undefined;
@@ -37,9 +38,9 @@ export function rumours(s: GameState, n = 3): string[] {
   // the season
   const fest = festivalOf(s.year, s.month);
   if (fest) out.push(`The city is getting ready for the ${fest}.`);
-  if (s.era !== 'principate' && s.month >= ELECTION_MONTH - 2 && s.month <= ELECTION_MONTH) out.push('The candidates in their whitened togas are working the Forum from dawn; the bribery agents are seen at the tribal headquarters after dark.');
+  if (!imperialNames(s) && s.month >= ELECTION_MONTH - 2 && s.month <= ELECTION_MONTH) out.push('The candidates in their whitened togas are working the Forum from dawn; the bribery agents are seen at the tribal headquarters after dark.');
   // the Palatine
-  const pr = s.era === 'principate' && s.princepsId && s.princepsId !== s.playerId ? s.people[s.princepsId] : undefined;
+  const pr = imperialNames(s) && s.princepsId && s.princepsId !== s.playerId ? s.people[s.princepsId] : undefined;
   if (pr?.alive) {
     const name = pr.cognomen ?? pr.nomen;
     const tr = pr.traits;
@@ -47,7 +48,8 @@ export function rumours(s: GameState, n = 3): string[] {
     if (tr.includes('epicurean')) out.push(`${name} gave a banquet that lasted from noon to midnight; the guests went home with gold and very nervous.`);
     if (tr.includes('veteran') || tr.includes('brave')) out.push(`${name} walks with the Guard like a common soldier, and the legions love him for it.`);
     if (age(s, pr) > 60) out.push(`${name} looks old. Everyone is wondering, quietly, who comes next.`);
-    if (s.sflags.pretender && s.people[s.sflags.pretender]?.alive) { const g = s.people[s.sflags.pretender]; out.push(`Letters from Spain: the legions there talk of ${g.cognomen ?? g.nomen}. In Gaul, the governor ${['will not answer the Princeps\' letters', 'is minting his own coins', 'has torn down the imperial images'][s.month % 3]}.`); }
+    // Galba's spring of 68: Constantine's legions are in Gaul, and his march is told in its own scenes
+    if (s.sflags.pretender && s.people[s.sflags.pretender]?.alive && s.people[s.sflags.pretender].hist !== 'constantine') { const g = s.people[s.sflags.pretender]; out.push(`Letters from Spain: the legions there talk of ${g.cognomen ?? g.nomen}. In Gaul, the governor ${['will not answer the Princeps\' letters', 'is minting his own coins', 'has torn down the imperial images'][s.month % 3]}.`); }
   }
   // famous men
   const famous = contemporaries(s).filter((p) => p.alive);

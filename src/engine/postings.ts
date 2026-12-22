@@ -5,6 +5,7 @@ import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from '.
 import { ACTIONS } from './actions';
 import { clamp, pick, rand, randInt } from './rng';
 import { addOpinion, age, gentes, player, shortName } from './util';
+import { taxFarmers } from './factionNames';
 import { PROVINCES } from '../data/world';
 import { provState } from './provstate';
 import { joinStaff } from './provinces';
@@ -97,11 +98,11 @@ const EV: Record<string, EventDef> = {
     id: 'post_embassy', image: '🏺', title: () => 'An Embassy from the Cities',
     weight: (s) => (onPost(s) ? 2 : 0), cooldown: 14,
     valid: onPost,
-    text: (s) => `Envoys from three cities of ${here(s)} wait on you, not on ${govName(s)}: they have heard you are a fair man. The tax-farmers are charging them interest of four in a hundred a month, and the governor will not see them.`,
+    text: (s) => `Envoys from three cities of ${here(s)} wait on you, not on ${govName(s)}: they have heard you are a fair man. The ${taxFarmers(s)} are charging them interest of four in a hundred a month, and the governor will not see them.`,
     options: [
-      { label: 'Take their case to the governor.', hint: () => 'The province\'s regard +10; the governor\'s opinion −5; the tax-farmers will remember', effect: (s) => { const g = gov(s); if (g && g.id !== s.playerId) addOpinion(g, -5, 'you took the provincials\' side'); const ps = provState(s, s.player.staffPost!.province); ps.rep = clamp(ps.rep + 10, -100, 100); ps.publicani = clamp(ps.publicani - 4, 0, 100); return fx.join(`${govName(s)} listens with a frozen face, and orders the rate cut to one in a hundred`, `${here(s)}'s regard for your house ${Math.round(ps.rep)}`); } },
+      { label: 'Take their case to the governor.', hint: () => 'The province\'s regard +10; the governor\'s opinion −5; the men who gather the taxes will remember', effect: (s) => { const g = gov(s); if (g && g.id !== s.playerId) addOpinion(g, -5, 'you took the provincials\' side'); const ps = provState(s, s.player.staffPost!.province); ps.rep = clamp(ps.rep + 10, -100, 100); ps.publicani = clamp(ps.publicani - 4, 0, 100); return fx.join(`${govName(s)} listens with a frozen face, and orders the rate cut to one in a hundred`, `${here(s)}'s regard for your house ${Math.round(ps.rep)}`); } },
       { label: 'Send them to the governor, politely.', hint: () => 'No change', effect: () => 'They go away. You hear later that the governor did not see them either.' },
-      { label: 'Let the tax-farmers know who complained, for a consideration.', hint: () => '+8,000 denarii; the province\'s regard −12; prosecution risk', effect: (s) => { const ps = provState(s, s.player.staffPost!.province); ps.rep = clamp(ps.rep - 12, -100, 100); s.player.repetundaeRisk += 6; return fx.join(fx.money(s, 8000), 'The envoys are not seen in the city again'); } },
+      { label: 'Let the tax-farmers know who complained, for a consideration.', labelFn: (s) => `Let the ${taxFarmers(s)} know who complained, for a consideration.`, hint: () => '+8,000 denarii; the province\'s regard −12; prosecution risk', effect: (s) => { const ps = provState(s, s.player.staffPost!.province); ps.rep = clamp(ps.rep - 12, -100, 100); s.player.repetundaeRisk += 6; return fx.join(fx.money(s, 8000), 'The envoys are not seen in the city again'); } },
     ],
   },
   post_governor_ill: {

@@ -228,7 +228,7 @@ function routineBusiness(s: GameState, presiding: Person): void {
   }
   // A losing war: accept terms? Only from a foreign people, and never in a great war before its own end has come
   // (engine/paxSenatus.ts: none for Hannibal while his war burns, none for Sertorius or the slaves)
-  const imperial = s.era === 'principate'; // war and peace, kings, colonies and expulsions are Caesar's business under the emperors
+  const imperial = imperialNames(s); // war and peace, kings, colonies and expulsions are Caesar's business under the emperors
   const losing = imperial ? undefined : termsWar(s);
   if (losing) options.push([3, () => makeDecreeMotion(s, 'peace', presiding, termsParams(s, losing), `Accept Terms from ${losing.name}`)]);
   // Client kings (the one reigning in each kingdom this year), each named Friend and Ally once
@@ -241,7 +241,7 @@ function routineBusiness(s: GameState, presiding: Person): void {
     return makeDecreeMotion(s, 'embassy', presiding, { kingdom: k.kingdom, ...(pid ? { pid } : {}), effects: `Italian allies' discontent −2, military strength +3, treasury +250,000 in royal gifts. Corruption +2: the envoys' gold finds its way into senatorial purses.${court}` }, `Name ${k.king} of ${k.kingdom} Friend and Ally`);
   }]);
   // Temples vowed by triumphant generals (under the emperors, only the Princeps builds them)
-  const generals = s.era === 'principate' ? [] : Object.values(s.people).filter((p) => p.alive && p.id !== s.playerId && p.gender === 'm' && p.senator && (p.offices.some((o) => o.office === 'consul' || o.office === 'praetor')) && s.year - (p.offices[p.offices.length - 1]?.year ?? -9999) <= 4);
+  const generals = imperialNames(s) ? [] : Object.values(s.people).filter((p) => p.alive && p.id !== s.playerId && p.gender === 'm' && p.senator && (p.offices.some((o) => o.office === 'consul' || o.office === 'praetor')) && s.year - (p.offices[p.offices.length - 1]?.year ?? -9999) <= 4);
   if (generals.length) options.push([2, () => {
     const g = pick(s, generals);
     const god = pick(s, GODS);
@@ -545,7 +545,7 @@ function scheduleMotionInner(s: GameState): void {
   }
   // under the emperors Caesar raises and pays the legions, his prefect buys the grain, and no consul arms the Senate against the people;
   // from Diocletian (AD 284) the Senate is the council of a city and passes no laws at all (they are the emperor's constitutions)
-  const imperial = s.era === 'principate';
+  const imperial = imperialNames(s);
   const late = s.year >= 284;
   const war = imperial ? undefined : w.wars.find((x) => x.severity >= 2 && x.progress < 0);
   if (war && w.treasury > 1_500_000 && chance(s, 0.6)) {

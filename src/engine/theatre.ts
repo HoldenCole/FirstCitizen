@@ -3,6 +3,7 @@
 // Pompey built one anyway, the largest in the world, and put a temple of Venus Victrix at the top of its seating, so
 // that the whole thing could be called the steps up to a shrine. Its portico held a hall where the Senate met, and a
 // statue of Pompey at whose foot Caesar fell.
+import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
@@ -25,7 +26,7 @@ function build(s: GameState): void {
 
 export function theatreMonthly(s: GameState): void {
   const pc = player(s);
-  if (s.flags.theatreSeen || s.gameOver || pc.exiled || s.pending.length || !s.player.inRome || s.era === 'principate' || s.year <= -151 || s.year >= -55 || age(s, pc) < 40) return; // after the censors' theatre was pulled down, before Pompey's stood
+  if (s.flags.theatreSeen || s.gameOver || pc.exiled || s.pending.length || !s.player.inRome || imperialNames(s) || s.year <= -151 || s.year >= -55 || age(s, pc) < 40) return; // after the censors' theatre was pulled down, before Pompey's stood
   if (!pc.offices.some((o) => o.office === 'consul') || s.player.money < PLAIN || !chance(s, 0.02)) return;
   s.flags.theatreSeen = 1;
   s.pending.push({ eventId: 'stone_theatre', ctx: {} });

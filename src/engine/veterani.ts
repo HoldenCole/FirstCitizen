@@ -36,6 +36,7 @@
 // months of anger this module promised, and outside the Republic's eras (where greatness.ts does not count it down)
 // carries veteransAngry down with it. flags.veteraniAt paces the scenes. A cause and a colony remember whose they are:
 // at a succession the module drops the cause and lets a son keep his father's colony, so no key needs clearing.
+import { imperialNames } from './factionNames';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick, randInt } from './rng';
@@ -334,7 +335,7 @@ function closeOut(s: GameState): void {
     return;
   }
   const pr = reigningPrinceps(s);
-  if (s.year <= ACTIUM_YEAR && !pr && s.era !== 'principate') {
+  if (s.year <= ACTIUM_YEAR && !pr && !imperialNames(s)) {
     // a great man's veterans are greatness.ts's scene: remember what it settles, for the payoffs.
     // greatnessMonthly runs before this hook in the same month, so it has either asked already (veterans_land waits)
     // or still holds these legions on its books (flags.vetLegions) and will ask once its own scene clears. A command

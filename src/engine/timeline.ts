@@ -20,6 +20,7 @@
 // cleanPending), and a leg, a war beat or a history line asks `holds` before it is told.
 //
 // Pure: no dice and no imports of event-registering modules (it is imported by era.ts and the scene files it gates).
+import { imperialNames } from './factionNames';
 import type { GameState, Person } from './types';
 import { figureOf } from '../data/contemporaries';
 import { SCENARIO_BY_ID } from '../data/scenarios';
@@ -74,7 +75,7 @@ export function rulerSince(s: GameState): { year: number; month: number } | unde
 }
 /** The Republic stands: no First Citizen holds Rome, and no civil war has made one of an emperor's heir. */
 export function republicStands(s: GameState): boolean {
-  return !ruler(s) && s.era !== 'principate';
+  return !ruler(s) && !imperialNames(s);
 }
 /** The scenario's pretender, by his names (Galba in AD 68, Constantine in 312): history's man for the throne he takes. */
 function scenarioMan(s: GameState, p: Person): boolean {

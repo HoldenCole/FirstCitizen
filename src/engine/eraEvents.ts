@@ -11,7 +11,7 @@ import { civilBattleOdds, civilWarOdds, cwTheatre } from './era';
 import { TACTICS, type Tactic } from './military';
 import { dynastCivilHint, dynastCivilWar } from './dynastState';
 import { imperialNames } from './factionNames';
-import { heirNote } from './heirNote';
+import { heirNote, hostisNote } from './heirNote';
 import { SPARED, beneathNotice, beneathWhy, legionSide } from './civilwar';
 import { RISINGS, figure, playerProvinces, risingWho, ruler } from './timeline';
 import { provinceNameIn } from '../data/world';
@@ -93,8 +93,18 @@ const cwBattleOdds = (s: GameState, t: Tactic): number => clamp(civilBattleOdds(
 // ————— a new First Citizen, and a rising in your own province (R526) —————
 
 const SUCC = { respect: 10, serve: 5, serveInf: 3, letter: 2, letterStress: 2 } as const;
+/** What history's man was already when the throne came to him, where the game's list of magistracies does not say it: the
+ *  Caesars and colleagues of a reigning emperor, and the two officers the army chose in 363 and 364 (Suetonius, Domitian
+ *  1-2; Dio 80.17; Ammianus 15.8, 25.5.4, 26.1.5). */
+const STOOD: Record<string, string> = {
+  domitian: 'Caesar since AD 69 and seven times consul', caracalla: 'Augustus since AD 198 and three times consul', severus_a: 'Caesar since AD 221',
+  gallienus: 'Augustus beside his father since AD 253', carinus: 'Caesar since AD 282', constantius_ii: 'Caesar since AD 324 and consul in AD 326',
+  julian: 'Caesar since AD 355 and three times consul', jovian: 'the first officer of the household guard', valentinian: 'a tribune of the imperial guard',
+};
 /** What he has been, in a few words: his highest office and its year. */
 function record(p: Person): string {
+  const stood = p.hist ? STOOD[p.hist] : undefined;
+  if (stood) return stood;
   const top = ['consul', 'praetor', 'aedile', 'quaestor'].map((o) => [o, p.offices.filter((x) => x.office === o).map((x) => x.year).pop()] as const).find(([, y]) => y !== undefined);
   if (!top) return p.senator ? 'a senator who has held no great office' : 'a man who has held no office in Rome';
   const [o, y] = top;
@@ -235,14 +245,14 @@ const ERA_EVENTS: Record<string, EventDef> = {
     id: 'rubicon_lost', image: '☠', title: () => 'Defeat',
     text: (s) => `Your army is broken. The last of your men surrender, and ${!imperialNames(s) ? 'the consuls’' : s.year >= -27 ? 'the emperor’s' : 'the First Citizen’s'} cavalry close in. A slave offers you a sword.`,
     options: [
-      { label: 'Die like a Roman.', hint: (s) => `You die by your own hand${heirNote(s)}`, effect: (s) => { playerDies(s, 'by his own hand after defeat in civil war'); return ''; } },
-      { label: 'Flee to the East and beg for mercy later.', hint: (s) => `Escape: ${pct(0.3 + stat(player(s), 'intrigue') * 0.03)}: exile for 10 years (a fine of 35% of your money, dignitas −40%, popularity −15); otherwise you are cut down as you flee${heirNote(s)}`, effect: (s) => {
+      { label: 'Die like a Roman.', hint: (s) => `You die by your own hand${hostisNote(s)}`, effect: (s) => { playerDies(s, 'by his own hand after defeat in civil war', true); return ''; } },
+      { label: 'Flee to the East and beg for mercy later.', hint: (s) => `Escape: ${pct(0.3 + stat(player(s), 'intrigue') * 0.03)}: exile for 10 years (a fine of 35% of your money, dignitas −40%, popularity −15); otherwise you are cut down as you flee${hostisNote(s)}`, effect: (s) => {
         if (rand(s) < 0.3 + stat(player(s), 'intrigue') * 0.03) {
           s.player.command = undefined;
           s.flags.wasHostis = 1;
           return exilePlayer(s, 10, { east: true }); // he fled East: a Greek city there, or an Aegean island under the emperors
         }
-        playerDies(s, 'cut down while fleeing');
+        playerDies(s, 'cut down while fleeing', true);
         return '';
       } },
     ],
@@ -358,7 +368,12 @@ const ERA_EVENTS: Record<string, EventDef> = {
       const dn = dead ? shortName(dead) : 'The last First Citizen';
       const rec = record(p);
       const camps = s.year >= -27 ? 'the legions swear to him in their camps' : 'the armies send word that they will keep the peace';
-      const first = c.how === 'history'
+      // two emperors in eight months whom nobody had been naming: the army chose them on the road
+      const first = p.hist === 'jovian' && dead?.hist === 'julian'
+        ? `${dn} is dead beyond the Tigris, with the Persians on every side, and the army could not wait for Rome. At first light its officers hailed ${nm}, ${rec}, and he has led it out on King Shapur's terms. The Senate votes him every power the dead man held in a single sitting. No one asked it whom it would have chosen.`
+        : p.hist === 'valentinian' && dead?.hist === 'jovian'
+        ? `${dn} is dead on the road to Constantinople, and the army is without an emperor for the second time in eight months. The generals and the great officers of the court met at Nicaea and chose ${nm}, ${rec}, who was not there to be asked. The soldiers have raised him on the platform and shouted for him, and the Senate votes him every power the dead man held.`
+        : c.how === 'history'
         ? `${dn} is dead, and the man Rome had been naming for months takes his place: ${nm}, ${rec}. The Senate votes him every power ${dead ? 'the dead man' : 'his predecessor'} held in a single sitting, and ${camps}.`
         : c.how === 'kin'
           ? `${dn} is dead, and his house keeps what he held. ${nm} is his ${String(c.kin)}, ${rec}. The Senate votes him his kinsman's powers, and the men who had hoped for another master swallow it and come to the house to be seen.`

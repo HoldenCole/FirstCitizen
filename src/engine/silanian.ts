@@ -3,6 +3,7 @@
 // hundred men, women and children were condemned. The plebs rioted to save them; in the Senate, Gaius Cassius spoke
 // for the old severity ("you will not restrain that scum except by fear") and carried the House; Nero lined the road
 // to the execution with soldiers. This module puts you in the House that day, with your own slaves watching.
+import { imperialNames } from './factionNames';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, pick } from './rng';
@@ -21,7 +22,7 @@ const households = (s: GameState, d: number): string => {
 
 export function silanianMonthly(s: GameState): void {
   const pc = player(s);
-  if (s.gameOver || s.flags.silanianSeen || s.era !== 'principate' || s.year < 10 || !pc.senator || !s.player.inRome || pc.exiled || s.pending.length || !chance(s, 0.004)) return;
+  if (s.gameOver || s.flags.silanianSeen || !imperialNames(s) || s.year < 10 || !pc.senator || !s.player.inRome || pc.exiled || s.pending.length || !chance(s, 0.004)) return;
   const pool = victimPool(s);
   if (!pool.length) return;
   const v = pick(s, pool);

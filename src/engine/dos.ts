@@ -403,7 +403,7 @@ const EV: Record<string, EventDef> = {
             addRelation(s, h.id, HOUSE_REFUSED);
             h.alliance = false;
             delete s.flags[`alliance_${h.id}`];
-            remember(s, h.id, `kept the dowry of ${w ? fullName(w) : 'a daughter of their house'}`, 'insult');
+            remember(s, h.id, `you kept the dowry of ${w ? fullName(w) : 'a daughter of their house'}`, 'insult');
           }
           setSuit(s, 'refused', c, c.sum);
           clearClaim(s);

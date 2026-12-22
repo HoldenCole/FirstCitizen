@@ -1,3 +1,4 @@
+import { benchWords, oneJudge } from './bench';
 import { eligibility, senateChooses } from './elections';
 import { HOME_SCENES, holdHomeScenes, releaseHomeScenes, tooFarFor } from './homeScenes';
 import { scenarioOf } from '../data/scenarios';
@@ -146,31 +147,38 @@ const claimOf = (s: GameState) => s.player.trial?.claim ?? CHARGES.civil.latin.r
 const latinOf = (s: GameState) => CHARGES[s.player.trial?.charge ?? 'civil']?.latin ?? '';
 const DAMAGES = 'If you lose, you pay damages: a fifth of your money, and some of your name.';
 const EXILE = 'If condemned, you face a heavy fine and exile.';
-const accuserNote = (s: GameState) => { const opp = trialOpp(s); return `${opp && opp.dignitas >= 200 ? ' A man of his standing has the best advocates in Rome, and the jurors know whose dinners they eat.' : ' His advocates are among the best in Rome.'}${isInformer(s) ? ' Some of the jurors are smiling: they know you, the informer, and they wonder who paid you this time.' : ''}`; };
+const accuserNote = (s: GameState) => benchWords(s, accuserNoteOf(s));
+const accuserNoteOf = (s: GameState) => { const opp = trialOpp(s); return `${opp && opp.dignitas >= 200 ? ' A man of his standing has the best advocates in Rome, and the jurors know whose dinners they eat.' : ' His advocates are among the best in Rome.'}${isInformer(s) ? ' Some of the jurors are smiling: they know you, the informer, and they wonder who paid you this time.' : ''}`; };
+const byJury = (s: GameState) => !oneJudge(s);
 const TRIAL_DAY_OPEN: Opening[] = [
   // defending a civil suit, before one judge
   { ok: (s) => defending(s) && civil(s), text: (s) => `The judge sits on his tribunal in the Forum, with his advisers beside him. ${shortName(trialOpp(s))} brings his suit against you ${claimOf(s)}. ${DAMAGES}` },
   { ok: (s) => defending(s) && civil(s), text: (s) => `The praetor has given you a judge, and the judge has fixed the day. He sits on a folding chair with his advisers, ${shortName(trialOpp(s))} and his witnesses on one side of him and you on the other. The claim: ${claimOf(s)}. ${DAMAGES}` },
   { ok: (s) => defending(s) && civil(s) && s.year >= -179, text: (s) => `Rain drives the hearing indoors, into the Basilica ${s.year >= -46 ? 'Julia' : 'Aemilia'}, where three other suits are heard at once and the advocates shout across each other. Your judge leans forward to hear ${shortName(trialOpp(s))}'s claim: ${claimOf(s)}. ${DAMAGES}` },
   { ok: (s) => defending(s) && civil(s), text: (s) => `Your friends have come in clean togas to sit on your side, to show the judge whose word is worth more. ${shortName(trialOpp(s))} brings his suit against you ${claimOf(s)}. ${DAMAGES}` },
+  // a criminal charge once the juries were gone: before the prefect of the city
+  { ok: (s) => defending(s) && !civil(s) && !byJury(s), text: (s) => `The prefect of the city takes his seat with his advisers beside him, and the usher calls your name. There is no jury now, only this one man. ${shortName(trialOpp(s))} rises to accuse you ${latinOf(s)}. ${EXILE}` },
+  { ok: (s) => defending(s) && !civil(s) && !byJury(s), text: (s) => `You wait two hours in the prefect's porch among the petitioners before the curtain is drawn back. The shorthand clerks have their tablets ready. ${shortName(trialOpp(s))} accuses you ${latinOf(s)}. ${EXILE}` },
+  { ok: (s) => !defending(s) && !civil(s) && !byJury(s), text: (s) => `The prefect of the city takes his seat with his advisers beside him, and nods. You rise to accuse ${shortName(trialOpp(s))} ${latinOf(s)}.${accuserNote(s)}` },
+  { ok: (s) => !defending(s) && !civil(s) && !byJury(s), text: (s) => `The curtain is drawn back, the shorthand clerks bend over their tablets, and the prefect asks who accuses. You rise, and name ${shortName(trialOpp(s))}, ${latinOf(s)}.${accuserNote(s)}` },
   // defending a criminal charge, before a jury
-  { ok: (s) => defending(s) && !civil(s), text: (s) => `The jury of fifty is seated in the Forum. ${shortName(trialOpp(s))} rises to accuse you ${latinOf(s)}. ${EXILE}` },
-  { ok: (s) => defending(s) && !civil(s), text: (s) => `The jurors' names are drawn from the urn; each side strikes out the men it fears, and the fifty who are left take their seats. ${shortName(trialOpp(s))} rises to accuse you ${latinOf(s)}. ${EXILE}` },
+  { ok: (s) => defending(s) && byJury(s), text: (s) => `The jury of fifty is seated in the Forum. ${shortName(trialOpp(s))} rises to accuse you ${latinOf(s)}. ${EXILE}` },
+  { ok: (s) => defending(s) && byJury(s), text: (s) => `The jurors' names are drawn from the urn; each side strikes out the men it fears, and the fifty who are left take their seats. ${shortName(trialOpp(s))} rises to accuse you ${latinOf(s)}. ${EXILE}` },
   { ok: (s) => defending(s) && !civil(s), text: (s) => `A crowd has come to the Forum to watch a great man brought low. ${shortName(trialOpp(s))} accuses you ${latinOf(s)}, and his slaves carry in boxes of accounts and letters to prove it. ${EXILE}` },
-  { ok: (s) => defending(s) && s.player.trial?.charge === 'repetundae', text: (s) => `The provincials have come all the way to Rome to accuse you: a deputation in foreign dress sits beside ${shortName(trialOpp(s))}, who accuses you ${latinOf(s)}. The jurors study their faces. ${EXILE}` },
-  { ok: (s) => defending(s) && s.player.trial?.charge === 'ambitus', text: (s) => `Half the jurors on the benches have bought votes in their time, and every one of them will vote as if he had never heard of such a thing. ${shortName(trialOpp(s))} accuses you ${latinOf(s)}. ${EXILE}` },
+  { ok: (s) => defending(s) && byJury(s) && s.player.trial?.charge === 'repetundae', text: (s) => `The provincials have come all the way to Rome to accuse you: a deputation in foreign dress sits beside ${shortName(trialOpp(s))}, who accuses you ${latinOf(s)}. The jurors study their faces. ${EXILE}` },
+  { ok: (s) => defending(s) && byJury(s) && s.player.trial?.charge === 'ambitus', text: (s) => `Half the jurors on the benches have bought votes in their time, and every one of them will vote as if he had never heard of such a thing. ${shortName(trialOpp(s))} accuses you ${latinOf(s)}. ${EXILE}` },
   { ok: (s) => defending(s) && s.player.trial?.charge === 'maiestas', text: (s) => `A charge of treason empties the benches around you: no one wants to be seen at your side. ${shortName(trialOpp(s))} accuses you ${latinOf(s)}. ${EXILE}` },
-  { ok: (s) => defending(s) && !civil(s), text: (s) => `You walk down to the Forum in your oldest toga with your family behind you, and the crowd makes a lane for you without a word. The jury is seated. ${shortName(trialOpp(s))} rises to accuse you ${latinOf(s)}. ${EXILE}` },
-  { ok: (s) => defending(s) && !civil(s), text: (s) => `${shortName(trialOpp(s))} speaks without notes, and looks at the jurors one after another as he accuses you ${latinOf(s)}. Behind him his friends nod at every sentence. ${EXILE}` },
+  { ok: (s) => defending(s) && byJury(s), text: (s) => `You walk down to the Forum in your oldest toga with your family behind you, and the crowd makes a lane for you without a word. The jury is seated. ${shortName(trialOpp(s))} rises to accuse you ${latinOf(s)}. ${EXILE}` },
+  { ok: (s) => defending(s) && byJury(s), text: (s) => `${shortName(trialOpp(s))} speaks without notes, and looks at the jurors one after another as he accuses you ${latinOf(s)}. Behind him his friends nod at every sentence. ${EXILE}` },
   // bringing the case
-  { ok: (s) => !defending(s) && !civil(s), text: (s) => `The jury is seated. You rise to accuse ${shortName(trialOpp(s))} ${latinOf(s)}.${accuserNote(s)}` },
-  { ok: (s) => !defending(s) && !civil(s), text: (s) => `${shortName(trialOpp(s))} has come in mourning, unshaven, his children around him, to win the jurors' pity before a word is said. You rise to accuse him ${latinOf(s)}.${accuserNote(s)}` },
-  { ok: (s) => !defending(s) && !civil(s), text: (s) => `To accuse a great man is the old road to fame, and the Forum has come to see whether you are equal to it. The jury is seated. You rise to accuse ${shortName(trialOpp(s))} ${latinOf(s)}.${accuserNote(s)}` },
-  { ok: (s) => !defending(s) && s.player.trial?.charge === 'repetundae', text: (s) => `The provincials who brought the complaint sit behind you, and their eyes follow every word. The jury is seated. You rise to accuse ${shortName(trialOpp(s))} ${latinOf(s)}.${accuserNote(s)}` },
-  { ok: (s) => !defending(s) && !civil(s), text: (s) => `You did not sleep, and went over the opening until your secretary fell asleep over it. Now the jury is seated, the herald calls for silence and gets some of it, and you rise to accuse ${shortName(trialOpp(s))} ${latinOf(s)}.${accuserNote(s)}` },
-  { ok: (s) => !defending(s) && !civil(s), text: (s) => `${shortName(trialOpp(s))} has filled the front benches with consulars, and each of them turns to look at you as you come in. The jury is seated. You rise to accuse him ${latinOf(s)}.${accuserNote(s)}` },
-  { ok: (s) => !defending(s) && !civil(s), text: (s) => `The praetor takes his chair, the jurors are sworn, and the boxes of tablets you have gathered are carried in and opened. You rise to accuse ${shortName(trialOpp(s))} ${latinOf(s)}.${accuserNote(s)}` },
-  { ok: (s) => !defending(s) && !civil(s), text: (s) => `It is a cold bright morning and every step around the court is taken. ${shortName(trialOpp(s))} smiles at the jury, and some of the jury smile back. You rise to accuse him ${latinOf(s)}.${accuserNote(s)}` },
+  { ok: (s) => !defending(s) && byJury(s), text: (s) => `The jury is seated. You rise to accuse ${shortName(trialOpp(s))} ${latinOf(s)}.${accuserNote(s)}` },
+  { ok: (s) => !defending(s) && byJury(s), text: (s) => `${shortName(trialOpp(s))} has come in mourning, unshaven, his children around him, to win the jurors' pity before a word is said. You rise to accuse him ${latinOf(s)}.${accuserNote(s)}` },
+  { ok: (s) => !defending(s) && byJury(s), text: (s) => `To accuse a great man is the old road to fame, and the Forum has come to see whether you are equal to it. The jury is seated. You rise to accuse ${shortName(trialOpp(s))} ${latinOf(s)}.${accuserNote(s)}` },
+  { ok: (s) => !defending(s) && byJury(s) && s.player.trial?.charge === 'repetundae', text: (s) => `The provincials who brought the complaint sit behind you, and their eyes follow every word. The jury is seated. You rise to accuse ${shortName(trialOpp(s))} ${latinOf(s)}.${accuserNote(s)}` },
+  { ok: (s) => !defending(s) && byJury(s), text: (s) => `You did not sleep, and went over the opening until your secretary fell asleep over it. Now the jury is seated, the herald calls for silence and gets some of it, and you rise to accuse ${shortName(trialOpp(s))} ${latinOf(s)}.${accuserNote(s)}` },
+  { ok: (s) => !defending(s) && byJury(s), text: (s) => `${shortName(trialOpp(s))} has filled the front benches with consulars, and each of them turns to look at you as you come in. The jury is seated. You rise to accuse him ${latinOf(s)}.${accuserNote(s)}` },
+  { ok: (s) => !defending(s) && byJury(s), text: (s) => `The praetor takes his chair, the jurors are sworn, and the boxes of tablets you have gathered are carried in and opened. You rise to accuse ${shortName(trialOpp(s))} ${latinOf(s)}.${accuserNote(s)}` },
+  { ok: (s) => !defending(s) && byJury(s), text: (s) => `It is a cold bright morning and every step around the court is taken. ${shortName(trialOpp(s))} smiles at the jury, and some of the jury smile back. You rise to accuse him ${latinOf(s)}.${accuserNote(s)}` },
   { ok: (s) => !defending(s) && civil(s), text: (s) => `Your judge has asked both sides to be brief, and ${shortName(trialOpp(s))}'s advocate has promised to be, which makes everyone laugh. You rise to press your claim.` },
   { ok: (s) => !defending(s) && civil(s), text: (s) => `The judge takes his seat on the tribunal, his advisers beside him. You rise to press your suit against ${shortName(trialOpp(s))}.` },
   { ok: (s) => !defending(s) && civil(s), text: (s) => `The judge has heard a hundred suits like yours, and looks it. You rise to press your claim against ${shortName(trialOpp(s))}, while his advisers take notes.` },
@@ -182,14 +190,16 @@ const SPEECH_OPEN: Opening[] = [
   { ok: (s) => defending(s), text: () => 'The witnesses have been heard. The accuser spoke first, and long; now it is the turn of the defence, and the crowd presses closer to hear.' },
   { ok: (s) => !defending(s), text: () => 'The witnesses have been heard. You speak first, as the accuser must, and every word will be answered when you sit down.' },
   { ok: (s) => civil(s), text: () => 'The witnesses have been heard. There is no jury to sway, only one man on a folding chair with his advisers whispering beside him: you must persuade the judge, not a crowd.' },
-  { ok: (s) => !civil(s) && s.year >= -52, text: () => 'Midday. The court breaks for an hour, and you walk in the colonnade going over your speech while friends bring word of how the jurors are talking. When you come back, the water-clock has been filled.' },
+  { ok: (s) => byJury(s) && s.year >= -52, text: () => 'Midday. The court breaks for an hour, and you walk in the colonnade going over your speech while friends bring word of how the jurors are talking. When you come back, the water-clock has been filled.' },
   { text: () => 'The witnesses have been heard. A ring of onlookers stands three deep around the court: a famous speaker always draws a crowd, and so does a man in danger. Now the speeches.' },
   { text: () => 'The witnesses have been heard. Your friends\' advice is all different: speak short, speak long, weep, never weep. Now the speeches.' },
 ];
 const VERDICT_OPEN: Opening[] = [
-  { ok: (s) => !civil(s), text: () => 'The speeches are over. Each juror is given a wax tablet marked A for absolvo on one side and C for condemno on the other, and the urn goes round.' },
-  { ok: (s) => !civil(s), text: () => 'The speeches are over. The jurors file past the urn one by one, each with his tablet face down in his palm, and drop it in without a word.' },
-  { ok: (s) => !civil(s), text: () => 'The light is going, and the president of the court wants his dinner. The tablets are handed out, A for absolvo and C for condemno, and each juror rubs out the letter he will not use.' },
+  { ok: (s) => !civil(s) && !byJury(s), text: () => 'The speeches are over. The prefect asks his advisers a question behind his hand, and then another, and calls for the tablet on which the sentence will be written.' },
+  { ok: (s) => !civil(s) && !byJury(s), text: () => 'The speeches are over. The curtain is drawn while the prefect confers with his advisers. Everybody in the porch lowers his voice, as if that would help him to hear.' },
+  { ok: (s) => byJury(s), text: () => 'The speeches are over. Each juror is given a wax tablet marked A for absolvo on one side and C for condemno on the other, and the urn goes round.' },
+  { ok: (s) => byJury(s), text: () => 'The speeches are over. The jurors file past the urn one by one, each with his tablet face down in his palm, and drop it in without a word.' },
+  { ok: (s) => byJury(s), text: () => 'The light is going, and the president of the court wants his dinner. The tablets are handed out, A for absolvo and C for condemno, and each juror rubs out the letter he will not use.' },
   { ok: (s) => !civil(s) && s.year >= -59 && !imperialNames(s), text: () => 'The speeches are over. Since the law of Fufius the votes of each order are counted apart, so all Rome will know whether the senators, the knights or the treasury tribunes condemned you, or saved you. The urn goes round.' },
   { ok: (s) => civil(s), text: () => 'The speeches are over. The judge withdraws with his advisers into the shade of the colonnade, and you watch them talk with their heads together.' },
   { ok: (s) => civil(s), text: () => 'The speeches are over. The judge could swear the matter is not clear to him and send you all home to begin again; today, by his face, he means to decide.' },
@@ -304,7 +314,7 @@ function farFromHome(s: GameState): string {
 /** The first choice of a life, true to his birth and his age (Round 530): only a man with ancestors serves "as my
  *  ancestors did", and under the emperors there is no Republic to swear by. */
 function introServeLabel(s: GameState): string {
-  const what = s.era === 'principate' ? 'Rome and the Senate' : 'the Republic';
+  const what = imperialNames(s) ? 'Rome and the Senate' : 'the Republic';
   return wellBorn(s) ? `I will serve ${what}, as my ancestors did.` : `I will serve ${what}, and make a name my fathers never had.`;
 }
 
@@ -363,7 +373,7 @@ const CLIENT_TROUBLE: [string, string, string][] = [
   ['Eros', 'a freedman fuller', 'is accused of stealing a cloak left with him to clean, and the owner is a knight'],
   ['Philargyrus', 'a goldsmith on the Sacred Way', 'is charged with mixing lead into a senator\'s silver'],
   ['Sextus Naevius', 'a carter', 'ran down a magistrate\'s lictor in the Vicus Tuscus'],
-  ['Cerdo', 'a cobbler', 'struck a tax-farmer\'s collector who came to seize his tools'],
+  ['Cerdo', 'a cobbler', 'struck a tax-collector\'s man who came to seize his tools'],
   ['Hilarus', 'a tavern-keeper by the Circus', 'is accused of dicing for money and of watering his wine'],
   ['Marcus Pupius', 'an old soldier', 'has been seized by his creditors and will be sold into bondage for debt'],
 ];
@@ -414,7 +424,7 @@ export const SON_DEBTS: { base: number; ok?: (s: GameState, p: Person) => boolea
   { base: 8000, text: (_s, sum) => `${sum} denarii on a mistress, a freedwoman who sings, kept in an apartment on the Aventine with jewels, a litter and eight bearers, all on credit` },
   { base: 15_000, text: (s, sum) => `${sum} denarii for a party ${s.year >= -100 ? 'at Baiae' : 'on the Bay of Naples'} that is still talked about, with a hired yacht, a hundred guests and roses floating on the water` },
   { base: 10_000, text: (_s, sum) => `${sum} denarii promised to a dancing girl from Gades, whose manager has come to collect` },
-  { base: 20_000, ok: (s, p) => s.era !== 'principate' && age(s, p) >= 24, text: (_s, sum) => `a loan of ${sum} denarii to buy his first election, which he lost; the lenders are at your door` },
+  { base: 20_000, ok: (s, p) => !imperialNames(s) && age(s, p) >= 24, text: (_s, sum) => `a loan of ${sum} denarii to buy his first election, which he lost; the lenders are at your door` },
   { base: 9000, text: (_s, sum) => `a friend's loan of ${sum} denarii, for which he stood surety before the friend fled to Massilia` },
 ];
 const sonDebt = (c: Record<string, unknown>) => SON_DEBTS[Math.abs(Math.trunc(Number(c.k) || 0)) % SON_DEBTS.length];
@@ -474,18 +484,22 @@ export const EVENTS: Record<string, EventDef> = {
     id: 'succession', image: '⚱', title: (_s, c) => `The Death of ${c.deceased}`,
     text: (s, c) => {
       const h = s.people[String(c.heirId)];
+      // no public enemy was carried through the Forum
+      if (c.hostis) return `${c.deceased} is dead at ${c.age}${c.cause ? `, ${c.cause}` : ''}. He died an enemy of the state. There is no procession and no speech from the Rostra; the household does what it can for him at night, outside the walls, and men who dined with him for years do not know the way to your door.${Number(c.fine) ? `\n\nThe treasury has taken a quarter of what he had: ${Number(c.fine).toLocaleString()} denarii.` : ''}\n\nYou are now ${fullName(h)}, aged ${age(s, h)}, head of the house. ${houseHasMasks(s) ? 'The masks in the atrium watch you, and there will be no new one beside them.' : 'There are no masks in your atrium.'}`;
       return `${c.deceased} is dead at ${c.age}${c.cause ? `, ${c.cause}` : ''}. The funeral procession winds through the Forum; ${houseHasMasks(s) ? 'actors wear the wax masks of the ancestors, and ' : ''}from the Rostra ${eulogy(s, String(c.deadId ?? ''), h, String(c.crowns ?? ''), String(c.high ?? ''))}\n\nThe funeral and legacies cost ${Number(c.funeral).toLocaleString()} denarii.\n\nYou are now ${fullName(h)}, aged ${age(s, h)}, head of the house. ${houseHasMasks(s) ? 'The masks in the atrium watch you. Live up to them.' : 'There are no masks in your atrium yet. Earn the first.'}`;
     },
     options: [
       { label: 'Take up the burden of the house.', hint: () => 'A plain rite: stress +5', effect: (s) => fx.join(fx.stress(s, 5)) },
       { label: 'Speak the laudatio yourself, from the Rostra.', hint: (s) => `Your oratory ${stat(player(s), 'oratory')}: a fine speech ${Math.round(laudChance(s) * 100)}% (dignitas +8, popularity +3); a poor one dignitas −2, stress +4`,
-        blocked: (s) => (age(s, player(s)) < 12 ? 'You are too young to speak in the Forum.' : null),
+        hidden: (_s, c) => !!c.hostis,
+        blocked: (s, c) => (c.hostis ? 'No one speaks for a public enemy.' : age(s, player(s)) < 12 ? 'You are too young to speak in the Forum.' : null),
         effect: (s) => (rand(s) < laudChance(s) ? fx.join('The Forum falls silent, then weeps. Men say a new voice has been heard in Rome', fx.dignitas(s, 8), fx.popularity(s, 3)) : fx.join('Your voice breaks; the crowd drifts away before you finish', fx.dignitas(s, -2), fx.stress(s, 4))) },
       { label: 'Ask a great man to give the laudatio.', labelFn: (s) => { const l = laudator(s); return l ? `Ask ${shortName(l)} to give the laudatio.` : 'Ask a great man to give the laudatio.'; },
         hint: () => 'Dignitas +10, house prestige +3, he takes an interest in you (opinion +15); it costs influence 5: you owe him',
-        blocked: (s) => (!laudator(s) ? 'No great man of Rome is friendly enough to speak for your house.' : null),
+        hidden: (_s, c) => !!c.hostis,
+        blocked: (s, c) => (c.hostis ? 'No one speaks for a public enemy.' : !laudator(s) ? 'No great man of Rome is friendly enough to speak for your house.' : null),
         effect: (s) => { const l = laudator(s)!; addOpinion(l, 15, 'He spoke at your father\'s funeral'); s.families[s.playerFamilyId].prestige += 3; return fx.join(`${shortName(l)} speaks of the dead as of a friend, and of you as his hope`, fx.dignitas(s, 10), fx.influence(s, -5), 'house prestige +3'); } },
-      { label: 'Give funeral games at the tomb: gladiators for the dead.', hint: () => '−30,000 denarii; popularity +10, dignitas +4', blocked: (s) => (s.player.money < 30_000 ? 'You need 30,000 denarii.' : null),
+      { label: 'Give funeral games at the tomb: gladiators for the dead.', hint: () => '−30,000 denarii; popularity +10, dignitas +4', hidden: (_s, c) => !!c.hostis, blocked: (s, c) => (c.hostis ? 'No games are given for a public enemy.' : s.player.money < 30_000 ? 'You need 30,000 denarii.' : null),
         effect: (s) => fx.join('Three days of games in his memory. The crowd chants his name, and yours', fx.money(s, -30_000), fx.popularity(s, 10), fx.dignitas(s, 4)) },
     ],
   },
@@ -642,15 +656,15 @@ export const EVENTS: Record<string, EventDef> = {
     text: (s) => `${TRIAL_DAY_OPEN[trialDayOpening(s)].text(s, {})}\n\nFirst, the witnesses. Your chance now: ${pct(trialChance(s, 'self'))}.`,
     options: [
       { label: 'Call your own witnesses, and let them speak.', hint: (s) => `${pct(witnessOdds(s))}, better the more you prepared: your chance +7%, or −3% if they stumble`,
-        effect: (s) => fx.roll(s, witnessOdds(s)) ? nextBeat(s, 0.07, `Your witnesses are steady, and ${civil(s) ? 'the judge leans' : 'the jurors lean'} forward to hear them.`) : nextBeat(s, -0.03, 'Your best witness loses his nerve and contradicts himself.') },
+        effect: (s) => fx.roll(s, witnessOdds(s)) ? nextBeat(s, 0.07, `Your witnesses are steady, and ${oneJudge(s) ? 'the judge leans' : 'the jurors lean'} forward to hear them.`) : nextBeat(s, -0.03, 'Your best witness loses his nerve and contradicts himself.') },
       { label: 'Break their witnesses under cross-examination.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 9))}: your chance +10%, or −7%`,
         effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 9)) ? nextBeat(s, 0.10, 'You catch their chief witness in a lie, and the benches laugh at him.') : nextBeat(s, -0.07, 'The witness is better than you, and makes you look a bully.') },
       { label: 'Read out the letters.', hint: () => 'Certain: your chance +12%. The evidence you were sold is spent',
         hidden: (s) => !lettersFor(s), blocked: (s) => (lettersFor(s) ? null : 'You have no letters against him.'),
         effect: (s) => { const t = s.player.trial!; if (s.sflags.dirtOn === s.people[t.defendantId]?.familyId) delete s.sflags.dirtOn; if (s.sflags.witnessAgainst === t.defendantId) delete s.sflags.witnessAgainst; return nextBeat(s, 0.12, 'You read the letters aloud, slowly. His advocates have no answer.'); } },
-      { label: 'Stand your family and your scars before the jury.', labelFn: (s) => `Stand your family and your scars before the ${civil(s) ? 'judge' : 'jury'}.`, hint: () => 'Certain: your chance +5%. Romans pity a man with children or wounds',
+      { label: 'Stand your family and your scars before the jury.', labelFn: (s) => `Stand your family and your scars before the ${oneJudge(s) ? 'judge' : 'jury'}.`, hint: () => 'Certain: your chance +5%. Romans pity a man with children or wounds',
         hidden: (s) => !pityFor(s), blocked: (s) => (pityFor(s) ? null : 'You have no children or wounds to show.'),
-        effect: (s) => nextBeat(s, 0.05, player(s).childrenIds.length ? `Your children stand by you in mourning grey, and ${civil(s) ? 'one of the judge\'s advisers' : 'a juror'} wipes his eyes.` : 'You pull aside your tunic and show the scars you took for Rome.') },
+        effect: (s) => nextBeat(s, 0.05, player(s).childrenIds.length ? `Your children stand by you in mourning grey, and ${oneJudge(s) ? 'one of the judge\'s advisers' : 'a juror'} wipes his eyes.` : 'You pull aside your tunic and show the scars you took for Rome.') },
     ],
   },
   trial_speech: {
@@ -659,7 +673,7 @@ export const EVENTS: Record<string, EventDef> = {
     text: (s, c) => `${openingText(SPEECH_OPEN, s, c)} Your chance now: ${pct(trialChance(s, 'self'))}.`,
     options: [
       { label: 'Speak to the law: statutes and precedents.', hint: (s) => `Learning check ${pct(fx.checkChance(s, 'learning', 8))}: your chance +6%, or −2%`,
-        effect: (s) => fx.roll(s, fx.checkChance(s, 'learning', 8)) ? toVerdict(s, 0.06, `You cite the law and its precedents, one after another, and ${civil(s) ? 'the judge' : 'the president of the court'} nods.`) : toVerdict(s, -0.02, civil(s) ? 'The judge is bored by your precedents, and his advisers yawn.' : 'The jurors are bored by your precedents, and some of them sleep.') },
+        effect: (s) => fx.roll(s, fx.checkChance(s, 'learning', 8)) ? toVerdict(s, 0.06, `You cite the law and its precedents, one after another, and ${oneJudge(s) ? 'the judge' : 'the president of the court'} nods.`) : toVerdict(s, -0.02, oneJudge(s) ? 'The judge is bored by your precedents, and his advisers yawn.' : 'The jurors are bored by your precedents, and some of them sleep.') },
       { label: 'Speak to their hearts.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 10))}: your chance +12%, or −8%`,
         effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 10)) ? toVerdict(s, 0.12, 'You make them weep, and then you make them angry. The crowd around the court roars.') : toVerdict(s, -0.08, 'You overreach. A heckler gets the laugh, and the water runs out mid-sentence.') },
       { label: 'Retain an advocate to speak for you.',
@@ -675,10 +689,10 @@ export const EVENTS: Record<string, EventDef> = {
     text: (s, c) => `${openingText(VERDICT_OPEN, s, c)} Your chance: ${pct(trialChance(s, 'self'))}.${benchLine(s)}`,
     options: [
       { label: 'Await the verdict.', hint: (s) => `Chance: ${pct(trialChance(s, 'self'))}; ${trialStakes(s)}`, effect: (s) => resolveTrial(s, 'self').text },
-      { label: 'Have your friends call on the jurors\' patrons.', labelFn: (s) => (civil(s) ? 'Have your friends call on the judge\'s friends.' : 'Have your friends call on the jurors\' patrons.'), hint: (s) => trialPushWasted(s, 'patrons') ?? `Influence −10: chance ${pct(trialChance(s, 'self', PATRONS_EDGE))}; the stakes are the same`,
+      { label: 'Have your friends call on the jurors\' patrons.', labelFn: (s) => (oneJudge(s) ? 'Have your friends call on the judge\'s friends.' : 'Have your friends call on the jurors\' patrons.'), hint: (s) => trialPushWasted(s, 'patrons') ?? `Influence −10: chance ${pct(trialChance(s, 'self', PATRONS_EDGE))}; the stakes are the same`,
         blocked: (s) => (s.player.influence < 10 ? 'Not enough influence (10)' : trialPushWasted(s, 'patrons')),
         effect: (s) => { s.player.influence -= 10; return fx.join(resolveTrial(s, 'self', PATRONS_EDGE).text, '(Influence −10)'); } },
-      { label: 'Bribe the jury.', labelFn: (s) => (civil(s) ? 'Bribe the judge.' : 'Bribe the jury.'), hint: (s) => trialPushWasted(s, 'bribe') ?? `Chance: ${pct(trialChance(s, 'bribe'))} · costs ${bribeCost(s).toLocaleString()} denarii · bribery exposure +${20 + 10 * (s.flags.juryBribes ?? 0)}${s.flags.juryBribes ? ` (you have bought ${s.flags.juryBribes} ${s.flags.juryBribes === 1 ? 'jury' : 'juries'}: each costs more, and is talked of more)` : ''}; the stakes are the same`,
+      { label: 'Bribe the jury.', labelFn: (s) => (oneJudge(s) ? 'Bribe the judge.' : 'Bribe the jury.'), hint: (s) => trialPushWasted(s, 'bribe') ?? `Chance: ${pct(trialChance(s, 'bribe'))} · costs ${bribeCost(s).toLocaleString()} denarii · bribery exposure +${20 + 10 * (s.flags.juryBribes ?? 0)}${s.flags.juryBribes ? ` (you have bought ${s.flags.juryBribes} ${s.flags.juryBribes === 1 ? 'jury' : 'juries'}: each costs more, and is talked of more)` : ''}; the stakes are the same`,
         blocked: (s) => (s.player.money < bribeCost(s) ? 'Not enough money' : trialPushWasted(s, 'bribe')), effect: (s) => resolveTrial(s, 'bribe').text },
     ],
   },
@@ -746,7 +760,7 @@ export const EVENTS: Record<string, EventDef> = {
     options: [
       { label: 'Fight your way through.', hint: (s) => `${odds(s, 'martial', 8)}: they scatter (popularity +2, dignitas +1); otherwise you are beaten and robbed (health −18, −300 denarii)`, effect: (s) => fx.roll(s, fx.checkChance(s, 'martial', 8)) ? `You break one man's nose and the rest scatter. The tale does you no harm. ${fx.join(fx.popularity(s, 2), fx.dignitas(s, 1))}` : `You are beaten and robbed. ${fx.join(fx.health(s, -18), fx.money(s, -300))}` },
       { label: 'Pay them.', hint: () => '−200 denarii', effect: (s) => fx.money(s, -200) },
-      { label: 'Hire them.', hint: (s) => `−1,500 denarii · ${odds(s, 'intrigue', 7)}: they become your street muscle at election time (influence +4, ${s.era === 'principate' ? 'Traditionalists' : 'Optimates'} −2); otherwise they vanish with the money`, blocked: (s) => (s.player.money < 1500 ? 'Not enough money' : null), effect: (s) => {
+      { label: 'Hire them.', hint: (s) => `−1,500 denarii · ${odds(s, 'intrigue', 7)}: they become your street muscle at election time (influence +4, ${imperialNames(s) ? 'Traditionalists' : 'Optimates'} −2); otherwise they vanish with the money`, blocked: (s) => (s.player.money < 1500 ? 'Not enough money' : null), effect: (s) => {
         const paid = fx.money(s, -1500);
         if (fx.roll(s, fx.checkChance(s, 'intrigue', 7))) { s.flags.gang = (s.flags.gang ?? 0) + 1; return `They become your street muscle. Useful at election time. ${fx.join(paid, fx.influence(s, 4), fx.standing(s, 'optimates', -2))}`; }
         return fx.join('They take your money and vanish', paid);
@@ -761,7 +775,7 @@ export const EVENTS: Record<string, EventDef> = {
       : s.year < 312 ? 'A bearded Stoic, famous in every city of the Greek East, is lecturing in a hall near the Forum. Young senators crowd in, and the Princeps\' freedmen take note of who attends.'
       : 'A Platonist from Alexandria is lecturing on the One and the soul\'s ascent to it. Half his hearers are Christians, and the other half think the Christians fools.'),
     options: [
-      { label: 'Attend his lectures.', hint: (s) => `−600 denarii; learning +1, and 40%: oratory +1; ${s.era === 'principate' ? 'Traditionalists' : 'Optimates'} −1`, effect: (s) => fx.join(fx.money(s, -600), fx.improve(s, 'learning'), chance(s, 0.4) ? fx.improve(s, 'oratory') : '', fx.standing(s, 'optimates', -1)) },
+      { label: 'Attend his lectures.', hint: (s) => `−600 denarii; learning +1, and 40%: oratory +1; ${imperialNames(s) ? 'Traditionalists' : 'Optimates'} −1`, effect: (s) => fx.join(fx.money(s, -600), fx.improve(s, 'learning'), chance(s, 0.4) ? fx.improve(s, 'oratory') : '', fx.standing(s, 'optimates', -1)) },
       { label: 'Denounce Greek corruption of Roman youth.', hint: () => 'Optimates +4; popularity +1', effect: (s) => fx.join(fx.standing(s, 'optimates', 4), fx.popularity(s, 1)) },
       { label: 'Ignore him.', hint: () => 'Nothing', effect: () => 'You have better things to do.' },
     ],
@@ -868,7 +882,7 @@ export const EVENTS: Record<string, EventDef> = {
     text: (s) => `"You are past twenty and still unmarried. Your father had two sons by your age. Who will ${houseHasMasks(s) ? 'carry the masks of this house' : 'keep the name of this house'} when you are gone? Find a wife — a good family, a good dowry. Go to the Family page."`,
     options: [
       { label: '"Yes, mother."', hint: () => 'Stress +3', effect: (s) => { s.flags[`motherNag_${s.playerId}`] = (s.flags[`motherNag_${s.playerId}`] ?? 0) + 1; return fx.stress(s, 3); } },
-      { label: '"I am married to the Republic."', labelFn: (s) => (s.era !== 'principate' ? '"I am married to the Republic."' : '"I am married to my work."'), hint: () => 'Stress +6', effect: (s) => { s.flags[`motherNag_${s.playerId}`] = (s.flags[`motherNag_${s.playerId}`] ?? 0) + 1; return fx.stress(s, 6); } },
+      { label: '"I am married to the Republic."', labelFn: (s) => (!imperialNames(s) ? '"I am married to the Republic."' : '"I am married to my work."'), hint: () => 'Stress +6', effect: (s) => { s.flags[`motherNag_${s.playerId}`] = (s.flags[`motherNag_${s.playerId}`] ?? 0) + 1; return fx.stress(s, 6); } },
     ],
   },
   drink: {
@@ -979,7 +993,7 @@ export const EVENTS: Record<string, EventDef> = {
   plague_abroad: {
     id: 'plague_abroad', image: '☠', title: (s, c) => { const k = pestilenceOf(s, String(c.prov)); return k === 'antonine' ? 'The Pestilence from the East' : k === 'cyprian' ? 'The Great Pestilence' : c.role === 'army' ? 'Pestilence in the Camp' : 'Pestilence in the Province'; },
     weight: (s) => { const st = plagueStation(s); return !st ? 0 : pestilenceOf(s, st.prov) ? 3 : 0.3; }, cooldown: 60,
-    ctx: (s) => { const st = plagueStation(s); return st ? openCtx(s, 'plagueAbroad', PLAGUE_ABROAD_OPEN, { prov: st.prov, role: st.role }) : undefined; },
+    ctx: (s) => { const st = plagueStation(s); return st ? openCtx(s, 'plagueAbroad', PLAGUE_ABROAD_OPEN, { prov: st.prov, role: st.role, n: s.flags.plagueAbroadN ?? 0 }) : undefined; },
     // gone if he came home, or changed posts, while it waited
     valid: (s, c) => { const st = plagueStation(s); return !!st && st.prov === c.prov && st.role === c.role; },
     text: (s, c) => plagueText(s, c),
@@ -1184,6 +1198,12 @@ const PLAGUE_ABROAD_OPEN: Opening[] = [
   { ok: (s) => s.year >= 313, text: (s, c) => `Sickness in ${plagueProv(s, c)}. It took the children first and now it is taking the old; at ${plagueSeat(s, c)} the sick are carried into the churches to be prayed over, and the bishop's clergy go out to bury the dead whom no one else will touch.` },
   { text: (s, c) => `The physicians of ${plagueSeat(s, c)} have a name for it and no cure. A fever is going through ${plagueProv(s, c)}, and in the great houses the slaves are dying faster than their masters can buy more.` },
 ];
+/** How it comes near a man on a staff or in a post, in turn (ctx.n: the times he has met it). */
+const PLAGUE_NEAR = [
+  'It is in your own quarters too: two of your slaves have begun to cough, and the clerks and soldiers under you watch to see what you will do.',
+  'The man who brings your water did not come this morning, nor the man sent to look for him. Your clerks stand about in the yard and wait for you to say something.',
+  'There are three empty stools in your office, and nobody will sit on them. The soldiers at the door have hung herbs round their necks, and look at you as if you might have a better idea.',
+];
 function plagueText(s: GameState, c: Ctx): string {
   const prov = String(c.prov);
   const name = plagueProv(s, c);
@@ -1200,7 +1220,7 @@ function plagueText(s: GameState, c: Ctx): string {
           : openingText(PLAGUE_ABROAD_OPEN, s, c);
   const ask = role === 'army' ? 'The camp prefect and the surgeons are waiting outside your tent for orders.'
     : role === 'governor' ? 'The councils of the cities send to the governor\'s residence to ask what he will do.'
-      : 'It is in your own quarters too: two of your slaves have begun to cough, and the clerks and soldiers under you watch to see what you will do.';
+      : PLAGUE_NEAR[(Number(c.n) || 0) % PLAGUE_NEAR.length];
   return `${what}\n\n${ask}`;
 }
 interface PlagueDeed { money?: number; str?: number; supply?: number; loyal?: number; prosper?: number; unrest?: number; regard?: number; dignitas?: number; favour?: number; stress?: number; sick: number }
@@ -1235,6 +1255,7 @@ function plagueHint(s: GameState, c: Ctx, key: string): string {
   return out.charAt(0).toUpperCase() + out.slice(1);
 }
 function plagueDo(s: GameState, c: Ctx, key: string, line: string): string {
+  s.flags.plagueAbroadN = (s.flags.plagueAbroadN ?? 0) + 1;
   const d = PLAGUE_DO[key][plagueRole(s, c)];
   if (!d) return '';
   const parts: string[] = [line];
@@ -1286,7 +1307,7 @@ export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | u
     if (player(s).exiled && !EXILE_OK.has(e.id)) return false;
     if (tooFarFor(s, e.id) || shutToFreed(s, e.id)) return false;
     // the master of the world does not defend fullers in court or bet on the Reds
-    if (s.era === 'principate' && s.princepsId === s.playerId && PRIVATE_LIFE.has(e.id)) return false;
+    if (imperialNames(s) && s.princepsId === s.playerId && PRIVATE_LIFE.has(e.id)) return false;
     // a ward lives a boy's life: boyhood scenes and the things that happen to anyone
     if (isWard(s) ? !e.id.startsWith('child_') && !CHILD_EVENTS_OK.has(e.id) : e.id.startsWith('child_')) return false;
     const last = s.flags[`ev_${e.id}`];

@@ -2,6 +2,7 @@
 // moves the odds: the other side gets at your witness, someone offers terms to make the case go away, or the jury
 // is drawn and you may strike the men who dine at your opponent's table. Every option shows how it moves your
 // chance, which is carried onto the trial day.
+import { imperialNames } from './factionNames';
 import { tellingDeed } from './natura';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
@@ -11,7 +12,7 @@ import { absMonth, trialChance, CHARGES } from './courts';
 import { freshName } from './acquaintances';
 import * as fx from './effects';
 import { addBond, bonded, bonds } from './bonds';
-import { forBench } from './bench';
+import { forBench, lateCourt } from './bench';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const opp = (s: GameState) => { const t = s.player.trial!; return s.people[t.playerRole === 'defendant' ? t.prosecutorId : t.defendantId]; };
@@ -37,7 +38,7 @@ export function courtsEveMonthly(s: GameState): void {
   if (friend && t.playerRole === 'defendant' && chance(s, 0.4)) { s.pending.push({ eventId: 'trial_friend', ctx: { pid: friend.p.id, why: friend.why } }); return; }
   const kinds = ['trial_witness'];
   // a civil suit is heard by one judge: there is no urn, no album and no panel to strike from
-  if (t.charge !== 'civil') kinds.push('trial_jury', 'trial_terms');
+  if (t.charge !== 'civil') kinds.push(...(lateCourt(s) ? [] : ['trial_jury']), 'trial_terms');
   if (t.charge !== 'civil' && t.playerRole === 'defendant') kinds.push('trial_slaves');
   if (t.playerRole === 'defendant') kinds.push('trial_laudatores');
   s.pending.push({ eventId: pick(s, kinds), ctx: { witness: freshName(s) } });
@@ -141,7 +142,7 @@ const EV: Record<string, EventDef> = {
   // could put them to the question: as freedmen, they were beyond it (Cicero, pro Milone 57).
   trial_slaves: {
     id: 'trial_slaves', image: '⛓', title: () => 'The Prosecution Demands Your Slaves', valid,
-    text: (s) => `${s.era === 'principate'
+    text: (s) => `${imperialNames(s)
       ? `${shortName(opp(s))} has asked for the slaves of your household who were with you at the time. The old law forbids torturing a slave against his own master, so the prosecution has found the new way round it: the slaves are to be sold to the public treasury, and as public property put to the question.`
       : `${shortName(opp(s))} has called on you to offer the slaves of your household who were with you at the time for questioning under torture. The law will not let a slave be tortured against his master unless the master offers him; so the prosecutor does not ask the praetor, he asks you, in front of the jury, and lets them think about what a refusal would mean.`} What a slave says on the rack is evidence, the jurists say, because he cannot be lying for his master. What he says to make it stop is another matter. Your chance now: ${pct(trialChance(s, 'self'))}.`,
     options: [

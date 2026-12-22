@@ -4,6 +4,7 @@
 // the Sacred Way won, the head was nailed to the wall of the Regia; if the Subura, to the Mamilian Tower (Festus 190L).
 // The Vestals kept the blood for the Parilia in April (Ovid, Fasti 4.733).
 // A scene every few years (the calendar ahead counts on GAP), opening one of several ways; a line in the log between.
+import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
@@ -33,7 +34,7 @@ const OPENINGS: Opening[] = [
   { ok: (s) => age(s, player(s)) <= 24,
     text: () => 'This year, for the first time, you watch the October Horse from the crowd and not from a slave\'s shoulders: the race on the Field of Mars, the spear, the horse going down, and the runner with the tail tearing off toward the Regia. Then the two neighbourhoods go for the head, and the young men of your own street go with them.' },
   // under the emperors
-  { ok: (s) => s.era === 'principate' && s.year >= -27 && !churchAge(s),
+  { ok: (s) => imperialNames(s) && s.year >= -27 && !churchAge(s),
     text: () => 'Under the emperors the October Horse is an old priests\' rite, run on the Field of Mars among the new marble porticoes, and half the young men watching could not tell you what it is for. The fight for the head is as fierce as it ever was: the old quarrel of the Sacred Way and the Subura has outlived the Republic.' },
   // the Church's age
   { ok: churchAge,
@@ -46,7 +47,7 @@ const OPENINGS: Opening[] = [
 export function octoberHorseMonthly(s: GameState): void {
   const pc = player(s);
   if (s.month !== 9 || s.year >= 390 || s.gameOver || pc.exiled || !s.player.inRome || isWard(s) || age(s, pc) < 18) return;
-  if (s.era === 'principate' && s.princepsId === s.playerId) return; // the emperor does not stand the Subura its wine
+  if (imperialNames(s) && s.princepsId === s.playerId) return; // the emperor does not stand the Subura its wine
   if (s.flags.octoberKept === s.year) return; // kept by choice this month (keepOctober)
   if (!festOff(s) && s.year - (s.flags.octoberAt ?? -9999) >= festGap(s, GAP) && !s.pending.length) {
     s.flags.octoberAt = s.year;

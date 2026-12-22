@@ -1,3 +1,4 @@
+import { imperialNames } from './factionNames';
 import { offerPatronage } from './patronCity';
 import { battleBonus } from './education';
 import { battleReligion, religionBattleLost, religionWarEnded } from './religionState';
@@ -55,7 +56,7 @@ export function yearlyWars(s: GameState): void {
         startedYear: s.year, progress: 0, severity,
       };
       w.wars.push(war);
-      log(s, `WAR: ${war.name} rise in ${provinceNameIn(prov.id, s.year)}${severity === 3 ? ` — a grave threat to ${s.era === 'principate' ? 'the Empire' : 'the Republic'}!` : '.'}`, 'war');
+      log(s, `WAR: ${war.name} rise in ${provinceNameIn(prov.id, s.year)}${severity === 3 ? ` — a grave threat to ${imperialNames(s) ? 'the Empire' : 'the Republic'}!` : '.'}`, 'war');
       w.stability = clamp(w.stability - severity * 2, 0, 100);
     }
   }
@@ -148,7 +149,7 @@ export function endWar(s: GameState, war: War, won: boolean, told = false): void
       // an NPC general petitions for a triumph
       const generals = Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && p.senator && p.offices.some((o) => (o.office === 'consul' || o.office === 'praetor') && Math.abs(o.year - s.year) <= 2));
       // under the emperors only the Princeps' house triumphs (after 19 BC)
-      if (generals.length && war.severity >= 2 && s.era !== 'principate') {
+      if (generals.length && war.severity >= 2 && !imperialNames(s)) {
         const g = pick(s, generals);
         s.flags.triumphPetition = 1;
         s.sflags.triumphPetitionId = g.id;
@@ -505,7 +506,7 @@ export function endCommand(s: GameState): void {
     delete s.flags.wonWarAsCommander;
     s.sflags.lastWarProv = cmd.province; // the land that may give him a name (engine/prodigy.ts)
     // after 19 BC only the Princeps' house triumphed; other generals received the triumphal ornaments
-    s.pending.push({ eventId: s.era !== 'principate' ? 'triumph_request' : s.princepsId === s.playerId ? 'triumph' : 'triumph_ornaments', ctx: {} });
+    s.pending.push({ eventId: !imperialNames(s) ? 'triumph_request' : s.princepsId === s.playerId ? 'triumph' : 'triumph_ornaments', ctx: {} });
   }
   offerPatronage(s, cmd.province, cmd.extorted); // a province well ruled may take you as its patron (engine/patronCity.ts)
   if (cmd.extorted > 0 && lawEnacted(s, 'lex_repetundae') && chance(s, Math.min(0.8, cmd.extorted / 400_000 + s.player.repetundaeRisk / 200)) && chargeable(s)) {
@@ -549,7 +550,7 @@ export const SALUTE_ODDS = 0.6;
 export const SALUTE_DIGNITAS = 15;
 /** After Junius Blaesus in AD 22 no general but the emperor (or a prince of his house) was hailed Imperator: the legions'
  *  acclamation went to Caesar, whose legate had won it (Tacitus, Annals 3.74). */
-export const privateSaluteOver = (s: GameState) => s.era === 'principate' && s.year >= 23 && s.princepsId !== s.playerId;
+export const privateSaluteOver = (s: GameState) => imperialNames(s) && s.year >= 23 && s.princepsId !== s.playerId;
 export const saluteOpen = (s: GameState, tactic: Tactic) => {
   const cmd = s.player.command;
   return !!cmd && !cmd.imperatorSalute && !privateSaluteOver(s) && (tactic === 'aggressive' || (s.world.wars.find((w) => w.id === cmd.war)?.severity ?? 1) >= 2);

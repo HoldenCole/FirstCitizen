@@ -48,7 +48,7 @@ const EV: Record<string, EventDef> = {
         } },
       { label: 'Denounce the bribe in the Senate.', hint: (s, c) => `Influence −3; ${shortName(F(s, c))} stays out of shame; ${shortName(R(s, c))} −20 and his house remembers it`,
         blocked: (s) => (s.player.influence < 3 ? 'You need 3 influence' : null),
-        effect: (s, c) => { const r = R(s, c); addOpinion(r, -20, 'You shamed me in the Senate'); remember(s, String(c.fam), `shamed ${shortName(r)} in the Senate for buying your man`, 'insult'); return fx.join(fx.influence(s, -3), `${shortName(F(s, c))} cannot go now without looking bought`, `${shortName(r)} −20`); } },
+        effect: (s, c) => { const r = R(s, c); addOpinion(r, -20, 'You shamed me in the Senate'); remember(s, String(c.fam), `you shamed ${shortName(r)} in the Senate for buying your man`, 'insult'); return fx.join(fx.influence(s, -3), `${shortName(F(s, c))} cannot go now without looking bought`, `${shortName(r)} −20`); } },
       { label: 'Let him go, and say so in public.', hint: (s, c) => `${shortName(F(s, c))} leaves your following; dignitas +1 (a man who keeps no one by force); your other followers −3`,
         effect: (s, c) => { for (const o of followers(s)) if (o.id !== String(c.pid)) addOpinion(o, -3, 'He let one of us go without a fight'); return fx.join(leave(s, c, 0, ''), fx.dignitas(s, 1)); } },
     ],

@@ -7,6 +7,7 @@ import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
 import * as fx from './effects';
 import { addOpinion, age, hasWife, shortName } from './util';
+import { isChristian } from './religionState';
 
 export const FEAST = 1500;
 export const GOLD = 6000;
@@ -28,16 +29,16 @@ const EV: Record<string, EventDef> = {
   first_beard: {
     id: 'first_beard', image: '🪒', title: () => 'The first beard',
     valid: (s, c) => !!son(s, c)?.alive,
-    text: (s, c) => `${shortName(son(s, c))} has worn a young man's beard for a year or two now, soft and uneven, and the barber says it is time. The first shaving is a day for the house: the hair is gathered up and given to a god, and after that he is a man in his face as well as in his toga. He asks you, a little too casually, what you mean to do for it.`,
+    text: (s, c) => `${shortName(son(s, c))} has worn a young man's beard for a year or two now, soft and uneven, and the barber says it is time. The first shaving is a day for the house: the hair is gathered up and ${isChristian(s) ? 'laid by with a prayer, where your grandfather would have given it to a god' : 'given to a god'}, and after that he is a man in his face as well as in his toga. He asks you, a little too casually, what you mean to do for it.`,
     options: [
-      { label: 'Keep it in the house: the Lares, a cake, the family at dinner.', hint: (s, c) => `Stress −3; ${shortName(son(s, c))}'s opinion +3`,
-        effect: (s, c) => fx.join(`The clippings go into a little box before the household gods, and ${hasWife(s) ? 'your wife cries' : 'his old nurse cries'}, and the slaves get wine.`, fx.stress(s, -3), fond(s, c, 3)) },
+      { label: 'Keep it in the house: the Lares, a cake, the family at dinner.', labelFn: (s) => (isChristian(s) ? 'Keep it in the house: a prayer, a cake, the family at dinner.' : 'Keep it in the house: the Lares, a cake, the family at dinner.'), hint: (s, c) => `Stress −3; ${shortName(son(s, c))}'s opinion +3`,
+        effect: (s, c) => fx.join(`The clippings go into a little box ${isChristian(s) ? 'with his baby teeth' : 'before the household gods'}, and ${hasWife(s) ? 'your wife cries' : 'his old nurse cries'}, and the slaves get wine.`, fx.stress(s, -3), fond(s, c, 3)) },
       { label: `A feast for the clients and the friends of the house (${FEAST}).`, hint: (s, c) => `−${FEAST}; clients +3, ${shortName(son(s, c))}'s opinion +8`,
         blocked: (s) => (s.player.money < FEAST ? `You need ${FEAST} denarii.` : null),
         effect: (s, c) => fx.join(`Half the Forum comes to dinner and drinks to ${shortName(son(s, c))}'s smooth chin. He is introduced to every man who might one day be useful.`, fx.money(s, -FEAST), fx.clients(s, 3), fond(s, c, 8)) },
-      { label: `A golden box, set with pearls, dedicated on the Capitol (${GOLD}).`, hint: (s, c) => `${s.year >= 59 ? 'As Nero did: ' : ''}−${GOLD}; dignitas +3 but popularity −3, for the Forum calls it a prince's vanity; ${shortName(son(s, c))}'s opinion +12`,
+      { label: `A golden box, set with pearls, dedicated on the Capitol (${GOLD}).`, labelFn: (s) => (isChristian(s) ? `A golden box, set with pearls, given to the church (${GOLD}).` : `A golden box, set with pearls, dedicated on the Capitol (${GOLD}).`), hint: (s, c) => `${s.year >= 59 && !isChristian(s) ? 'As Nero did: ' : ''}−${GOLD}; dignitas +3 but popularity −3, for the Forum calls it a prince's vanity; ${shortName(son(s, c))}'s opinion +12`,
         blocked: (s) => (s.player.money < GOLD ? `You need ${GOLD} denarii.` : null),
-        effect: (s, c) => fx.join(`The box goes up the Capitol in procession and into Jupiter's keeping. ${shortName(son(s, c))} walks behind it like a young king. Some of the crowd are impressed; more are amused.`, fx.money(s, -GOLD), fx.dignitas(s, 3), fx.popularity(s, -3), fond(s, c, 12)) },
+        effect: (s, c) => fx.join(`${isChristian(s) ? 'The box is carried through the streets to the church and into the bishop\'s keeping.' : 'The box goes up the Capitol in procession and into Jupiter\'s keeping.'} ${shortName(son(s, c))} walks behind it like a young king. Some of the crowd are impressed; more are amused.`, fx.money(s, -GOLD), fx.dignitas(s, 3), fx.popularity(s, -3), fond(s, c, 12)) },
     ],
   },
 };

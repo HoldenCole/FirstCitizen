@@ -86,7 +86,7 @@ const seller = (s: GameState) => SELLERS[(s.flags.defixioGone ?? 0) % SELLERS.le
 const gone = (s: GameState) => { s.flags.defixioGone = (s.flags.defixioGone ?? 0) + 1; };
 const E = (s: GameState, c: Record<string, unknown>): Person => s.people[String(c.pid)];
 const exposed = (s: GameState, c: Record<string, unknown>) => {
-  remember(s, E(s, c).familyId, 'had a witch curse him', 'insult');
+  remember(s, E(s, c).familyId, 'you had a witch curse him', 'insult');
   addOpinion(E(s, c), -25, 'You tried to curse me');
   gone(s);
   return fx.join('The witch is taken up by the aediles and names you to save herself', fx.dignitas(s, -5), fx.popularity(s, -3), `${shortName(E(s, c))} −25`);
@@ -95,7 +95,7 @@ const exposed = (s: GameState, c: Record<string, unknown>) => {
 const named = (s: GameState, c: Record<string, unknown>, how: string) => {
   const v = E(s, c);
   const out = [how, fx.dignitas(s, -NAMED_DIG), fx.popularity(s, -NAMED_POP)];
-  if (v?.alive) { addOpinion(v, -NAMED_OPINION, 'You paid a witch to curse me'); remember(s, v.familyId, 'paid a witch to curse him', 'insult'); out.push(`${shortName(v)} −${NAMED_OPINION}`); }
+  if (v?.alive) { addOpinion(v, -NAMED_OPINION, 'You paid a witch to curse me'); remember(s, v.familyId, 'you paid a witch to curse him', 'insult'); out.push(`${shortName(v)} −${NAMED_OPINION}`); }
   return fx.join(...out);
 };
 const namedHint = (s: GameState, c: Record<string, unknown>) => `dignitas −${NAMED_DIG}, popularity −${NAMED_POP}${E(s, c)?.alive ? `, ${shortName(E(s, c))} −${NAMED_OPINION} and his house remembers` : ''}`;
@@ -135,7 +135,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Find out who paid for it.', hint: (s, c) => `Intrigue check ${pct(huntOdds(s))}: the trail leads to ${shortName(E(s, c))} (influence +3 when you let it be known; he −10 and his house remembers); otherwise it goes cold (stress +5)`,
         effect: (s, c) => {
           if (!fx.roll(s, huntOdds(s))) return fx.join('The slave who did it has run; the trail goes cold', fx.stress(s, 5));
-          const e = E(s, c); addOpinion(e, -10, 'He found out about the tablet'); remember(s, e.familyId, 'was shown to have cursed you', 'insult');
+          const e = E(s, c); addOpinion(e, -10, 'He found out about the tablet'); remember(s, e.familyId, 'you told the Forum that he had cursed you', 'insult');
           return fx.join(`A frightened kitchen boy names ${shortName(e)}'s freedman. You make sure the Forum hears it`, fx.influence(s, 3), `${shortName(e)} −10`);
         } },
       { label: 'Laugh it off in public.', hint: () => 'Dignitas +1; stress +3 (you laugh less in private)', effect: (s) => fx.join('"If lead could kill, Rome would have no senators"', fx.dignitas(s, 1), fx.stress(s, 3)) },

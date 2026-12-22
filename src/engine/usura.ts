@@ -4,6 +4,7 @@
 // five of them starved to death. The next governor, Cicero, held to the legal twelve per cent and was appalled to
 // learn whose money it was. Provincial cities borrowed from senators to pay their taxes; senators grew rich, or were
 // prosecuted, on the interest.
+import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { scheduleTrial, canBeTried } from './courts';
@@ -23,7 +24,7 @@ const CITIES: { name: string; from: number; to: number }[] = [
 ];
 export const borrowers = (year: number): string[] => CITIES.filter((c) => year >= c.from && year <= c.to).map((c) => c.name);
 /** The tax-farmers of the Republic; under the emperors the tribute was no longer farmed. */
-const taxmen = (s: GameState) => (s.era === 'principate' && s.year >= -27 ? 'the tax-collectors' : s.year < -133 ? 'the tithe-farmers' : 'the publicani');
+const taxmen = (s: GameState) => (imperialNames(s) && s.year >= -27 ? 'the tax-collectors' : s.year < -133 ? 'the tithe-farmers' : 'the publicani');
 const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 interface Loan { city: string; sum: number; rate: number; y: number }
 export const HIGH = 0.48;

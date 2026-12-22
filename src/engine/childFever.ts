@@ -18,6 +18,8 @@ const VOW = 10_000;
 const kids = (s: GameState): Person[] => player(s).childrenIds.map((id) => s.people[id]).filter((p): p is Person => !!p?.alive && age(s, p) < 12);
 const dreamOdds = (s: GameState) => Math.min(0.75, 0.5 + rel(s).pietas / 400);
 const kid = (s: GameState, c: Record<string, unknown>) => s.people[String(c.cid)];
+/** by the bed: a man at his post abroad hears of a child's fever when it is over */
+const atHome = (s: GameState): boolean => s.player.inRome && !s.player.soldier && !s.player.command && !player(s).exiled;
 const he = (p: Person) => (p.gender === 'f' ? 'she' : 'he');
 
 function outcome(s: GameState, c: Record<string, unknown>, odds: number, saved: string, extra = ''): string {
@@ -30,10 +32,10 @@ function outcome(s: GameState, c: Record<string, unknown>, odds: number, saved: 
 const EV: Record<string, EventDef> = {
   kin_fever: {
     id: 'kin_fever', image: '🕯', title: (s, c) => `${shortName(kid(s, c))} Has a Fever`,
-    weight: (s) => (kids(s).length && !player(s).exiled ? 0.5 : 0),
+    weight: (s) => (kids(s).length && atHome(s) ? 0.5 : 0),
     cooldown: 60,
     ctx: (s) => { const k = kids(s); return k.length ? { cid: pick(s, k).id } : undefined; },
-    valid: (s, c) => !!kid(s, c)?.alive,
+    valid: (s, c) => !!kid(s, c)?.alive && atHome(s),
     text: (s, c) => { const k = kid(s, c); return `${shortName(k)}, aged ${age(s, k)}, has had a fever for three days, and it is getting worse, not better. ${he(k)[0].toUpperCase() + he(k).slice(1)} no longer knows the nurse. The household goes about on tiptoe and looks at you to see what you will do.`; },
     options: [
       { label: 'Send for the best Greek physician in Rome.', hint: () => `−${PHYSICIAN.toLocaleString()} denarii; ${pct(0.75)} the child lives; otherwise the child dies (stress +12)`,

@@ -1,3 +1,4 @@
+import { imperialNames } from './factionNames';
 import { addBond } from './bonds';
 // The gods of Rome. Religion here is politics and texture, as it was for a Roman senator: the peace
 // with the gods (pax deorum) is a public matter the Senate must keep; priesthoods are offices held for
@@ -163,7 +164,7 @@ export function religionMonthly(s: GameState): void {
   } else r.lastPrinceps = undefined;
 
   // Christians in the Empire
-  if (r.christians > 0 && s.era === 'principate') {
+  if (r.christians > 0 && imperialNames(s)) {
     const cmd = s.player.command;
     const east = cmd && ['asia', 'syria', 'cilicia', 'aegyptus', 'macedonia', 'africa'].includes(cmd.province);
     // once the Church is tolerated (311) no governor hears charges of being a Christian, and no informer denounces one
@@ -215,7 +216,7 @@ const SATURNALIA: Opening[] = [
     text: (s) => {
       const o = player(s).currentOffice;
       const off = o && o !== 'princeps' ? OFFICES[o]?.name : undefined;
-      return `No Senate, no courts, no business in the Forum: for one week the Saturnalia stops even ${s.era === 'principate' ? 'the business of the state' : 'the Republic'}. ${off ? `The petitioners who have waited at your door every morning since you took office as ${off} send candles instead, and expect candles back.` : 'The clients who wait at your door every morning send candles instead of coming, and expect candles back.'} Your colleagues in the Senate go about in felt caps and dinner tunics, playing dice for nuts in one another's houses.`;
+      return `No Senate, no courts, no business in the Forum: for one week the Saturnalia stops even ${imperialNames(s) ? 'the business of the state' : 'the Republic'}. ${off ? `The petitioners who have waited at your door every morning since you took office as ${off} send candles instead, and expect candles back.` : 'The clients who wait at your door every morning send candles instead of coming, and expect candles back.'} Your colleagues in the Senate go about in felt caps and dinner tunics, playing dice for nuts in one another's houses.`;
     } },
   // a year of war
   { ok: (s) => !!gravestWar(s), ctx: (s) => ({ where: gravestWar(s)?.where ?? '' }),
@@ -296,7 +297,7 @@ const LUPERCALIA: Opening[] = [
   { ok: standing, stake: true,
     text: () => 'You are standing for office this year, and there is no better place in Rome to be seen than the Lupercalia: half the city lines the route round the Palatine, and the runners, naked but for goatskins and laughing, are young men of the knights\' order and the great houses. Your friends say you should run. Your rivals\' friends say a candidate should keep his clothes on.' },
   // as Augustus restored it
-  { ok: (s) => s.era === 'principate' && s.year >= -27 && !churchAge(s),
+  { ok: (s) => imperialNames(s) && s.year >= -27 && !churchAge(s),
     text: () => 'The Lupercalia, as Augustus restored it: no beardless boys among the runners, only young men of the equestrian order, so that running round the Palatine in a goatskin is something of an honour now. The crowd is the same as ever, though, and so are the women holding out their hands for the thongs, and so is the February cold. You have been asked to run.' },
   // the bishops cannot stop it
   { ok: churchAge,

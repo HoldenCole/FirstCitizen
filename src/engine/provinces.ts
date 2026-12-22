@@ -1,6 +1,7 @@
 // The provinces: a second career beside the Forum. Serve on a governor's staff, keep a governor's
 // accounts, govern a province yourself (edict, assizes, tax-farmers, works, security), campaign with
 // named legions, win an extraordinary command — and come home a patron, or an accused man.
+import { imperialNames, taxFarmers } from './factionNames';
 import { fieldBar, staffBar } from './oldAgeState';
 import type { Command, GameState, Person, War } from './types';
 import { EVENTS, type EventDef, type EventOption } from './events';
@@ -333,10 +334,11 @@ interface Case { id: string; weight: (s: GameState) => number; variants: CaseVar
 export const CASE_COOLDOWN = 24;
 const repOf = (s: GameState, d: number) => { const c = cmdOf(s); if (!c) return ''; const ps = provState(s, c.province); ps.rep = clamp(ps.rep + d, -100, 100); return `province's regard ${sgn(d)}`; };
 const unrestOf = (s: GameState, d: number) => { const c = cmdOf(s); if (!c) return ''; const ps = provState(s, c.province); ps.unrest = clamp(ps.unrest + d, 0, 100); return `unrest ${sgn(d)}`; };
-const publOf = (s: GameState, d: number) => { const c = cmdOf(s); if (!c) return ''; const ps = provState(s, c.province); ps.publicani = clamp(ps.publicani + d, 0, 100); return `publicani's grip ${sgn(d)}`; };
+const gripName = (s: GameState): string => (s.year < -47 ? 'publicani\'s grip' : `${taxFarmers(s)}' grip`);
+const publOf = (s: GameState, d: number) => { const c = cmdOf(s); if (!c) return ''; const ps = provState(s, c.province); ps.publicani = clamp(ps.publicani + d, 0, 100); return `${gripName(s)} ${sgn(d)}`; };
 const paren = (...xs: string[]) => `(${xs.filter(Boolean).join(', ')})`;
 /** under the emperors a client king's quarrel goes to Caesar, not to the Fathers */
-const toCaesar = (s: GameState, x: string) => (s.era === 'principate' ? x.replace('the Senate', 'Caesar').replace('the Fathers', 'Caesar') : x);
+const toCaesar = (s: GameState, x: string) => (imperialNames(s) ? x.replace('the Senate', 'Caesar').replace('the Fathers', 'Caesar') : x);
 
 // —— the king next door, by name ——
 /** What the 'king' case does to the real neighbour's court, when there is one (ctx.kp): the rightful claimant upheld,
@@ -449,7 +451,7 @@ export const CASES: Case[] = [
         lines: ['Hostages are taken from the best families of the city, and two councillors are flogged.', 'The killers turn out to be brigands from the hills, and are crucified where the knight fell.', 'The trail goes cold in the hills, and both sides feel cheated.', 'The city pays for the roads it does not police, and the merchants open their shops.'] },
     ],
     answers: [
-      { hint: (s) => `Romans cheer (${s.era === 'principate' ? 'Traditionalists' : 'Optimates'} +3, dignitas +3); the province seethes (regard −8, unrest +6)`, effect: (s, v) => fx.join(v.lines[0], fx.standing(s, 'optimates', 3), fx.dignitas(s, 3), paren(repOf(s, -8), unrestOf(s, 6))) },
+      { hint: (s) => `Romans cheer (${imperialNames(s) ? 'Traditionalists' : 'Optimates'} +3, dignitas +3); the province seethes (regard −8, unrest +6)`, effect: (s, v) => fx.join(v.lines[0], fx.standing(s, 'optimates', 3), fx.dignitas(s, 3), paren(repOf(s, -8), unrestOf(s, 6))) },
       { hint: (s) => `Intrigue check ${pct(fx.checkChance(s, 'intrigue', 7))}: the guilty are punished and the rest spared (province's regard +6, unrest −3); otherwise the trail goes cold (unrest +3)`,
         effect: (s, v) => (fx.roll(s, fx.checkChance(s, 'intrigue', 7)) ? fx.join(v.lines[1], paren(repOf(s, 6), unrestOf(s, -3))) : fx.join(v.lines[2], paren(unrestOf(s, 3)))) },
       { hint: () => '+10,000 denarii; province\'s regard −3', effect: (s, v) => fx.join(v.lines[3], fx.money(s, 10_000), paren(repOf(s, -3))) },
@@ -470,8 +472,8 @@ export const CASES: Case[] = [
         lines: ['The company\'s men stay at the gates. Its directors in Rome remember who let them.', 'The company\'s men are sent away from the gates, and the council writes your name into its prayers.'] },
     ],
     answers: [
-      { hint: () => 'The equestrian companies remember their friends: Moderates +3, +10,000 denarii; province\'s regard −8, publicani\'s grip +8', effect: (s, v) => fx.join(v.lines[0], fx.standing(s, 'moderates', 3), fx.money(s, 10_000), paren(repOf(s, -8), publOf(s, 8))) },
-      { hint: () => 'The province blesses you (regard +10, dignitas +4); the companies do not (Moderates −3); publicani\'s grip −8', effect: (s, v) => fx.join(v.lines[1], fx.standing(s, 'moderates', -3), fx.dignitas(s, 4), paren(repOf(s, 10), publOf(s, -8))) },
+      { hint: (s) => `${taxFarmers(s) === 'tax-collectors' ? 'The treasury\'s men' : 'The equestrian companies'} remember their friends: Moderates +3, +10,000 denarii; province's regard −8, ${gripName(s)} +8`, effect: (s, v) => fx.join(v.lines[0], fx.standing(s, 'moderates', 3), fx.money(s, 10_000), paren(repOf(s, -8), publOf(s, 8))) },
+      { hint: (s) => `The province blesses you (regard +10, dignitas +4); the ${taxFarmers(s) === 'tax-collectors' ? 'treasury\'s men' : 'companies'} do not (Moderates −3); ${gripName(s)} −8`, effect: (s, v) => fx.join(v.lines[1], fx.standing(s, 'moderates', -3), fx.dignitas(s, 4), paren(repOf(s, 10), publOf(s, -8))) },
     ],
   },
   {
@@ -814,7 +816,7 @@ interface EmbassyAnswer { label: string; hint: (s: GameState, c: Ctx) => string;
 interface EmbassyAsk { id: string; title: string; can?: (s: GameState, prov: string) => boolean; text: (s: GameState, c: Ctx) => string; answers: [EmbassyAnswer, EmbassyAnswer, EmbassyAnswer] }
 /** The province's regard for your house, which you are patron of while it stays at 10 or more. */
 const theirRegard = (s: GameState, c: Ctx, d: number) => { const ps = provState(s, String(c.province)); ps.rep = clamp(ps.rep + d, -100, 100); return `their regard ${sgn(d)}`; };
-const fathers = (s: GameState) => (s.era === 'principate' ? 'the Senate and Caesar' : 'the Senate');
+const fathers = (s: GameState) => (imperialNames(s) ? 'the Senate and Caesar' : 'the Senate');
 /** Who is at your door (the subject of every request's first sentence): chosen when the embassy is queued (ctx.o), never
  *  the same twice running; an old save's embassy has none and reads as the first. */
 export const EMBASSY_OPENINGS: ((place: string) => string)[] = [
@@ -839,7 +841,7 @@ const QUAKES = new Set(['asia', 'sicilia', 'macedonia', 'cilicia', 'syria']);
  *  until 27 BC gave him the name Augustus); after it, Rome and the deified emperors. */
 const templeGod = (s: GameState) => {
   if (s.year < -195) return 'Jupiter, for the victories of the Roman people';
-  if (s.era !== 'principate') return 'the goddess Roma';
+  if (!imperialNames(s)) return 'the goddess Roma';
   if (s.year >= 14) return 'Rome and the deified emperors';
   const p = reigningPrinceps(s);
   if (p?.hist === 'octavian') return s.year < -27 ? 'Rome and Caesar' : 'Rome and Augustus';
@@ -1101,7 +1103,7 @@ const PROV_EVENTS: Record<string, EventDef> = {
   army_murmurs: {
     id: 'army_murmurs', image: '🗣️', title: () => 'Murmuring in the Camp',
     valid: (s) => !!s.player.command,
-    text: (s) => `Your tribunes bring word: the men are talking. The war is long, the pay is late, and some say the oath they swore binds them to ${s.era === 'principate' ? 'Caesar' : 'the Republic'}, not to a general who leads them into country like this. Wills are being written in the tents. Nobody has refused an order yet.`,
+    text: (s) => `Your tribunes bring word: the men are talking. The war is long, the pay is late, and some say the oath they swore binds them to ${imperialNames(s) ? 'Caesar' : 'the Republic'}, not to a general who leads them into country like this. Wills are being written in the tents. Nobody has refused an order yet.`,
     options: [
       { label: 'Call the centurions to a council and speak to them.', hint: (s) => `Oratory check ${Math.round(mutinySpeech(s) * 100)}%: loyalty +12. If the words fall flat: loyalty −5`,
         effect: (s) => { const cmd = s.player.command!; if (chance(s, mutinySpeech(s))) { cmd.loyalty = clamp(cmd.loyalty + 12, 0, 100); return 'You ask the centurions whether they think so little of their general, or of themselves. The senior centurion of the first cohort answers for all of them (loyalty +12)'; } cmd.loyalty = clamp(cmd.loyalty - 5, 0, 100); return 'They listen in silence and go back to their men no surer than before (loyalty −5)'; } },
@@ -1127,15 +1129,34 @@ const PROV_EVENTS: Record<string, EventDef> = {
     ],
   },
 };
+/** The tax-farmers' cases as they stood after the great contracts were gone: the customs-farmers of the early Empire, and
+ *  then Caesar's own collectors, in the order of the case's variants (factionNames.ts taxFarmers). */
+function taxTelling(s: GameState, v: CaseVariant, i: number): CaseVariant {
+  const who = taxFarmers(s);
+  if (who === 'tax-farmers') return v;
+  const farm = who === 'customs-farmers';
+  const men = farm ? 'customs-farmers' : 'collectors';
+  const back = `Back the ${men}.`;
+  const friends = farm ? 'their partners in Rome remember who let them' : 'their superiors remember who let them';
+  if (i === 0) return { ...v, title: farm ? 'The Customs-Farmers and the Temple' : 'The Collectors and the Temple',
+    text: (c) => `The ${farm ? 'men who farm the customs of the province' : 'collectors of the province\'s taxes'} have seized the sacred lands of a temple near ${c} for dues they say were never paid. The temple says that it was always exempt, and the priests have come to you in mourning.`,
+    labels: [back, v.labels[1]], lines: [`The ${men} keep the temple lands, and ${friends}.`, v.lines[1]] };
+  if (i === 1) return { ...v, title: farm ? 'The Customs-Farmers and the Fishermen' : 'The Collectors and the Fishermen',
+    text: (c) => `The ${men} have begun to take a tenth of every catch from the fishermen of ${c}, which no one has taken before, and have seized their boats when they would not pay. The fishermen have brought you an old ruling, cut in bronze, that lets them alone.`,
+    labels: [back, 'Uphold the ruling, and give back the boats.'], lines: [`The boats are sold at auction, and ${friends}.`, 'The boats go back to the harbour, and the bronze tablet back to its wall.'] };
+  return { ...v, title: farm ? 'The Customs-Farmers at the Gate' : 'The Collectors at the Gate',
+    text: (c) => `The ${men} have begun to take their dues a second time at the gates of ${c}, on goods that have paid already, and their men have beaten the city's own officers for objecting. The council has brought you the receipts.`,
+    labels: [back, 'Uphold the city.'], lines: [`The men stay at the gates, and ${friends}.`, 'The men are sent away from the gates, and the council writes your name into its prayers.'] };
+}
 for (const c of CASES) {
-  const tell = (ctx: Ctx) => at(c.variants, ctx.v);
+  const tell = (s: GameState, ctx: Ctx): CaseVariant => (c.id === 'publicani' ? taxTelling(s, at(c.variants, ctx.v), Math.abs(Math.trunc(Number(ctx.v) || 0)) % c.variants.length) : at(c.variants, ctx.v));
   PROV_EVENTS[`case_${c.id}`] = {
-    id: `case_${c.id}`, image: '⚖', title: (_s, ctx) => tell(ctx).title,
-    text: (s, ctx) => tell(ctx).text(String(ctx.city ?? 'the chief city'), s, ctx ?? {}),
+    id: `case_${c.id}`, image: '⚖', title: (s, ctx) => tell(s, ctx).title,
+    text: (s, ctx) => tell(s, ctx).text(String(ctx.city ?? 'the chief city'), s, ctx ?? {}),
     valid: (s) => !!cmdOf(s),
     options: c.answers.map((a, i): EventOption => ({
-      label: c.variants[0].labels[i], labelFn: (s, ctx) => toCaesar(s, tell(ctx).labels[i]),
-      hint: (s, ctx) => a.hint(s, tell(ctx), ctx ?? {}), effect: (s, ctx) => a.effect(s, tell(ctx), ctx ?? {}),
+      label: c.variants[0].labels[i], labelFn: (s, ctx) => toCaesar(s, tell(s, ctx).labels[i]),
+      hint: (s, ctx) => a.hint(s, tell(s, ctx), ctx ?? {}), effect: (s, ctx) => a.effect(s, tell(s, ctx), ctx ?? {}),
     })),
   };
 }

@@ -207,7 +207,7 @@ function lictor(s: GameState, c: Ctx): string {
   const m = live(s, c)!;
   const p = walkoutOdds(s, e);
   addOpinion(e, -LICTOR_SPITE, 'You had me dragged to prison');
-  remember(s, e.familyId, `had ${shortName(e)} dragged from the Curia to prison by a lictor`, 'insult');
+  remember(s, e.familyId, `you had ${shortName(e)} dragged from the Curia to prison by a lictor`, 'insult');
   if (chance(s, p)) {
     for (const f of FACTIONS) m.support[f] = clamp(m.support[f] - WALKOUT, 0.01, 0.99);
     e.dignitas += MARTYR;

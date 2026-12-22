@@ -2,6 +2,7 @@
 // the late Republic. Catiline promised it in 63 BC; the praetor Caelius proposed it in 48 and was driven from office;
 // the tribune Dolabella tried again in 47 and the Forum ran with blood (Caesar, Civil War 3.20; Dio 42.29–33). Every
 // senator was a creditor or a debtor, and usually both.
+import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp } from './rng';
@@ -16,7 +17,7 @@ export const owed = (s: GameState) => (s.player.debts ?? []).reduce((a, d) => a 
 
 export function tabulaeNovaeMonthly(s: GameState): void {
   const pc = player(s);
-  if (s.era === 'principate' || s.year < -88 || !pc.senator || pc.exiled || !s.player.inRome || s.gameOver || s.pending.length || age(s, pc) < 25) return;
+  if (imperialNames(s) || s.year < -88 || !pc.senator || pc.exiled || !s.player.inRome || s.gameOver || s.pending.length || age(s, pc) < 25) return;
   const crisis = [-63, -48, -47].includes(s.year) || s.world.plebUnrest > 70;
   if (!crisis || s.laws.some((l) => l.id === 'novae_tabulae') || s.year - (s.flags.tabulaeAt ?? -9999) < 10 || !chance(s, 0.03)) return;
   s.flags.tabulaeAt = s.year;

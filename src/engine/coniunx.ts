@@ -123,7 +123,9 @@ export const WANTS: Record<string, Want> = {
 /** What this person may wish for next, by who they are: one at a time, never the same twice from one man. */
 function nextWant(s: GameState, p: Person, tie: Tie): string | undefined {
   const m = mindOf(s, p);
-  const open = Object.entries(WANTS).filter(([id, w]) => w.tie === tie && !m.had?.includes(id) && !m.lost?.includes(id) && w.fits(s, p)).map(([id]) => id);
+  // nor what another of yours has asked you in this life: each says it in the same words
+  const told = new Set(Object.values(s.people).filter((x) => x.id !== p.id && x.inner?.to === s.playerId).flatMap((x) => [x.inner!.want, ...(x.inner!.had ?? []), ...(x.inner!.lost ?? [])]));
+  const open = Object.entries(WANTS).filter(([id, w]) => w.tie === tie && !told.has(id) && !m.had?.includes(id) && !m.lost?.includes(id) && w.fits(s, p)).map(([id]) => id);
   return open.sort((a, b) => steady(p.id, a, s.playerId) - steady(p.id, b, s.playerId))[0];
 }
 export const wantOf = (s: GameState, p: Person): Want | undefined => { const id = mindOf(s, p).want; return id ? WANTS[id] : undefined; };

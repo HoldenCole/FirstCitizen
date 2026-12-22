@@ -1,6 +1,7 @@
 // Which day of data/dailyLife.ts comes next (R538c). Each stock scene has versions for the age it falls in; one that this
 // life has not had comes before any old one, except under the late Republic and the high Empire, whose days the older
 // scenes were written for: there the two take turns. Kept free of event imports, so that the actions can use it. No dice.
+import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { DAYS_REPUBLIC, type DayScene, type Place } from '../data/dailyLife';
 import { DAYS_EMPIRE } from '../data/dailyLifeEmpire';
@@ -19,7 +20,7 @@ export const daysAt = (p: Place): DayScene[] => BY_PLACE.get(p) ?? [];
 /** The year whose daily life he lives: the calendar's, but a Republic that has outlived 31 BC keeps the Republic's days, and
  *  one man's rule that came before Augustus has none of its own (the older scenes serve). */
 export function dayYear(s: GameState): number | undefined {
-  if (s.era === 'principate') return s.year < -30 ? undefined : s.year >= 313 && christianStatus(s) < 3 ? 311 : s.year; // and no bishops' courts where the faith was never made lawful
+  if (imperialNames(s)) return s.year < -30 ? undefined : s.year >= 313 && christianStatus(s) < 3 ? 311 : s.year; // and no bishops' courts where the faith was never made lawful
   return s.year >= -30 ? -60 : s.year;
 }
 export const ageOfDay = (s: GameState): Period | undefined => { const y = dayYear(s); return y === undefined ? undefined : periodOf(y); };

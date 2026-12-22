@@ -3,6 +3,7 @@
 // Mancinus over to the enemy: he was stripped and left in chains before Numantia's gates, and the Numantines would not
 // take him (Plutarch, Tiberius Gracchus 5–7; Cicero, de officiis 3.109). When a rival general disgraces himself, the
 // Senate can be moved to do the same again.
+import { imperialNames } from './factionNames';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
@@ -29,7 +30,7 @@ export function disgraced(s: GameState): { war: string; foe: string; general: Pe
 
 export function deditioMonthly(s: GameState): void {
   const pc = player(s);
-  if (s.era === 'principate' || !pc.senator || pc.exiled || !s.player.inRome || s.gameOver || s.pending.length || !chance(s, 0.2)) return;
+  if (imperialNames(s) || !pc.senator || pc.exiled || !s.player.inRome || s.gameOver || s.pending.length || !chance(s, 0.2)) return;
   const d = disgraced(s);
   if (!d) return;
   s.sflags.deditioWar = [...seen(s), d.war].slice(-12).join(',');

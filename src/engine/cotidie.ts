@@ -3,6 +3,7 @@
 // that waits for it has to know. The baths, the races when you go yourself, the tax, the poor man's street and the farm
 // have no older scene to stand in, and come as `cotidie`. The words of the standing actions by age are here too
 // (data/periodWords.ts). Loaded last: it wraps what the others have registered.
+import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef, type EventOption } from './events';
 import { ACTIONS } from './actions';
@@ -80,7 +81,7 @@ const poor = (s: GameState): boolean => humbleBorn(s) && !player(s).senator && !
 const farmer = (s: GameState): boolean => s.player.properties.some((p) => PROPERTY_TYPES[p.type]?.rural);
 const lives = (s: GameState, p: Place): boolean => (p === 'street' ? poor(s) : p === 'farm' ? farmer(s) : true) && hasDay(s, p);
 const open = (s: GameState): Place[] => MORE.filter((p) => lives(s, p));
-const grown = (s: GameState): boolean => age(s, player(s)) >= 16 && !(s.era === 'principate' && s.princepsId === s.playerId);
+const grown = (s: GameState): boolean => age(s, player(s)) >= 16 && !(imperialNames(s) && s.princepsId === s.playerId);
 EVENTS.cotidie = {
   ...dressed({
     id: 'cotidie', image: '🏛', title: () => 'A Day in Rome', text: () => 'The street is as it was yesterday.',

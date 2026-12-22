@@ -3,6 +3,7 @@
 // the fourteen front rows), the people hissed him and the knights applauded until it nearly came to blows; Cicero
 // called the crowd to the temple of Bellona and talked them round (Plutarch, Cicero 13). Cicero also wrote that a man's
 // standing could be read in the theatre better than anywhere (pro Sestio 115–118).
+import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
@@ -16,7 +17,7 @@ const roscia = (s: GameState) => s.year >= -67 && s.year <= -60;
 
 export function theatreVerdictMonthly(s: GameState): void {
   const pc = player(s);
-  if (s.era === 'principate' || s.year < -110 || pc.exiled || !s.player.inRome || s.gameOver || s.pending.length || age(s, pc) < 25 || pc.dignitas < 100) return;
+  if (imperialNames(s) || s.year < -110 || pc.exiled || !s.player.inRome || s.gameOver || s.pending.length || age(s, pc) < 25 || pc.dignitas < 100) return;
   if (s.stats.monthsPlayed - (s.flags.theatreVerdictAt ?? -999) < 72 || !chance(s, 0.01)) return;
   const r = enemyOf(s, (p) => !s.world.wars.some((w) => w.commanderId === p.id)); // not a man away at the wars
   if (!r) return;

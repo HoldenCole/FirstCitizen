@@ -229,7 +229,7 @@ describe('F: the man behind the bier is named for what he was to the dead', () =
     s.rivals = [{ famId: f.id, plan: 'coalition', progress: 0, since: 0, memory: [], tags: [] }];
     s.pending = [{ eventId: 'rival_funeral', ctx: { fam: f.id, dead: dead.id, heir: brother.id } }];
     resolveEvent(s, 3);
-    expect(s.rivals[0].memory.slice(-1)[0]).toContain('rejoiced at the death of our brother');
+    expect(s.rivals[0].memory.slice(-1)[0]).toContain('you rejoiced at the death of their brother');
     expect((brother.opMods ?? []).map((m) => m.r).join(' ')).toContain('You rejoiced at the death of his brother');
   });
 });

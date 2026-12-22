@@ -19,7 +19,7 @@ import { addOpinion, hasHeld, isPrinceps, log, newId, player, sgn, shortName, ye
 import { reigningPrinceps } from './court';
 import { caesarInRome, LATE_COURT, REGARD } from './convivaCaesar';
 import { isAmicus } from './amicusCaesaris';
-import { factionName } from './factionNames';
+import { factionName, imperialNames } from './factionNames';
 import * as fx from './effects';
 import { VISITS } from './romeVisitors';
 import { REGII } from './regii';
@@ -275,7 +275,7 @@ function frontierRaids(s: GameState): void {
     s.world.wars.push(war);
     track(s, def, war);
     const r = rulerNow(s, def.id);
-    log(s, `WAR: ${def.people}${r ? ` under ${r}` : ''} cross into ${provinceNameIn(prov.id, s.year)}!${severity === 3 ? ` A grave threat to ${s.era === 'principate' ? 'the Empire' : 'the Republic'}.` : ''}`, 'war');
+    log(s, `WAR: ${def.people}${r ? ` under ${r}` : ''} cross into ${provinceNameIn(prov.id, s.year)}!${severity === 3 ? ` A grave threat to ${imperialNames(s) ? 'the Empire' : 'the Republic'}.` : ''}`, 'war');
     s.world.stability = clamp(s.world.stability - severity * 2, 0, 100);
   }
 }
@@ -1543,7 +1543,7 @@ function easyWords(s: GameState, c: Ctx): string {
 function hardWords(s: GameState, c: Ctx): string {
   const r = rulerOfTerms(s, c);
   switch (foeCtx(s, c)) {
-    case 'tribes': return TRIBE_HARD[(Number(c.v) || 0) % TRIBE_TELLINGS](s.era === 'principate' ? 'Caesar' : 'the Senate');
+    case 'tribes': return TRIBE_HARD[(Number(c.v) || 0) % TRIBE_TELLINGS](imperialNames(s) ? 'Caesar' : 'the Senate');
     case 'king': { const { his } = hisOf(s, c); return `You name the hostages yourself, ${r ? `${r}'s` : 'the king\'s'} own sons among them, fix the tribute in silver by the year, and draw the new frontier through ${his} kingdom with your own stylus. ${cap(his)} envoys agree to all of it, because they must`; }
     case 'throne': return 'You name the hostages yourself, the sons of their first men, and the tribute in silver by the year, and draw the new frontier on a map with your own stylus. The regents agree to all of it, because they must';
     default: return 'You have their warships burned in the harbour, all but ten, and the walls on the landward side pulled down, and fix the indemnity in silver by the year for a generation. Their council agrees to all of it, because it must';
@@ -1556,20 +1556,20 @@ const TERMS_EV: Record<string, EventDef> = {
     title: (_s, c) => `Terms for ${defOf(c)?.name ?? 'the Beaten'}`,
     valid: (s, c) => { const d = defOf(c); return !!d && stands(s, d) && !fighting(s, d) && !!s.player.command; },
     text: (s, c) => {
-      const who = s.era === 'principate' ? 'Caesar' : 'the Senate';
+      const who = imperialNames(s) ? 'Caesar' : 'the Senate';
       const foe = foeCtx(s, c);
       const friend = foe === 'tribes' ? 'a friend in their councils' : foe === 'city' ? 'a friend in their council house' : 'a friend at their court';
       return `${termsOpening(s, c)} ${termsBody(s, c)}\n\n${(TERMS_FRAME[Number(c.f)] ?? TERMS_FRAME[0])(who, friend)}`;
     },
     options: [
       { label: 'Easy terms: they keep what is theirs, and owe it to you.', labelFn: (s, c) => EASY_LABEL[foeCtx(s, c)],
-        hint: (s) => fx.join(`Their attitude to Rome +${TERMS.easyAtt}, their regard for you +${TERMS.easyYou}`, s.era === 'principate' ? '' : `−${TERMS.easyOpt} standing with the ${factionName(s, 'optimates')} (a victory sold cheap)`),
+        hint: (s) => fx.join(`Their attitude to Rome +${TERMS.easyAtt}, their regard for you +${TERMS.easyYou}`, imperialNames(s) ? '' : `−${TERMS.easyOpt} standing with the ${factionName(s, 'optimates')} (a victory sold cheap)`),
         effect: (s, c) => {
           const f = foreignOf(s, String(c.power));
           const a = bump(f, 'attitude', TERMS.easyAtt);
           const y = bumpYou(f, TERMS.easyYou);
           markPeace(s, c, 'easy');
-          return fx.join(easyWords(s, c), s.era === 'principate' ? '' : fx.standing(s, 'optimates', -TERMS.easyOpt), said('their attitude to Rome', a, TERMS.easyAtt), said('their regard for you', y, TERMS.easyYou));
+          return fx.join(easyWords(s, c), imperialNames(s) ? '' : fx.standing(s, 'optimates', -TERMS.easyOpt), said('their attitude to Rome', a, TERMS.easyAtt), said('their regard for you', y, TERMS.easyYou));
         } },
       { label: 'Hard terms: hostages, tribute, and their best land.', labelFn: (s, c) => HARD_LABEL[foeCtx(s, c)],
         hint: (_s, c) => fx.join(`The treasury +${fmt(hardGold(c))} denarii, dignitas +${TERMS.hardDig}, popularity +${TERMS.hardPop}`, `their attitude to Rome −${TERMS.hardAtt}, their regard for you −${TERMS.hardYou}, their might −${TERMS.hardMight}`),
@@ -1584,13 +1584,13 @@ const TERMS_EV: Record<string, EventDef> = {
           return fx.join(hardWords(s, c), `the treasury +${fmt(gold)} denarii`, fx.dignitas(s, TERMS.hardDig), fx.popularity(s, TERMS.hardPop), said('their attitude to Rome', a, -TERMS.hardAtt), said('their regard for you', y, -TERMS.hardYou), said('their might', m, -TERMS.hardMight));
         } },
       { label: 'Send them on: the peace is Rome\'s to make, not yours.',
-        hint: (s) => fx.join(s.era === 'principate' ? (reigningPrinceps(s) ? `Caesar's opinion +${TERMS.sendCaesar} (the peace is his)` : '') : `+${TERMS.sendOpt} standing with the ${factionName(s, 'optimates')} (the Senate's right respected)`, `their regard for you −${TERMS.sendYou}`),
+        hint: (s) => fx.join(imperialNames(s) ? (reigningPrinceps(s) ? `Caesar's opinion +${TERMS.sendCaesar} (the peace is his)` : '') : `+${TERMS.sendOpt} standing with the ${factionName(s, 'optimates')} (the Senate's right respected)`, `their regard for you −${TERMS.sendYou}`),
         effect: (s, c) => {
           const f = foreignOf(s, String(c.power));
           const y = bumpYou(f, -TERMS.sendYou);
-          const pr = s.era === 'principate' ? reigningPrinceps(s) : undefined;
+          const pr = imperialNames(s) ? reigningPrinceps(s) : undefined;
           if (pr) addOpinion(pr, TERMS.sendCaesar);
-          const rome = pr ? `Caesar's opinion +${TERMS.sendCaesar}` : s.era === 'principate' ? '' : fx.standing(s, 'optimates', TERMS.sendOpt);
+          const rome = pr ? `Caesar's opinion +${TERMS.sendCaesar}` : imperialNames(s) ? '' : fx.standing(s, 'optimates', TERMS.sendOpt);
           return fx.join(pr ? 'You give them an escort and a letter to Caesar: the peace of the world is his to grant. They had hoped to deal with the man who beat them' : 'You give them an escort to Rome and a letter to the Senate: the fathers make the peace of the Roman people, not its generals. They had hoped to deal with the man who beat them', rome, said('their regard for you', y, -TERMS.sendYou));
         } },
     ],

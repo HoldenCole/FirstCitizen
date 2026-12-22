@@ -41,7 +41,7 @@ import { living } from './arcs';
 import { startAthens } from './athens';
 import { favour } from './faith';
 import { christianStatus } from './faithState';
-import { factionName } from './factionNames';
+import { factionName, imperialNames } from './factionNames';
 
 type Ctx = Record<string, string | number>;
 export type Art = 'comic' | 'tragic' | 'pantomime' | 'actress';
@@ -75,7 +75,7 @@ export const TOMB = 2000;
 export const ATHENS = 5000;
 /** 500,000 sesterces: what Caesar paid Laberius. */
 export const CAESAR_PAYS = 125_000;
-export const patronCost = (s: GameState): number => (s.era === 'principate' ? 6000 : 3000);
+export const patronCost = (s: GameState): number => (imperialNames(s) ? 6000 : 3000);
 
 /** What each answer does. */
 export const PATRON = { pop: 4, frown: -5, loved: 5, church: -5 } as const;
@@ -190,7 +190,7 @@ export type OddsKind = 'frown' | 'quell' | 'blood' | 'hide' | 'flowers' | 'accus
 const ODDS: Record<OddsKind, (s: GameState) => number> = {
   // the Senate thinks a dancer's patron beneath his rank: less in the Republic, where Cicero and Sulla kept actors as
   // friends; more for a senator or knight under the decree of AD 15
-  frown: (s) => clamp((s.era === 'principate' ? 0.3 : 0.15) + (decree15(s) && (player(s).senator || !!s.flags.equestrian) ? 0.25 : 0), 0, 1),
+  frown: (s) => clamp((imperialNames(s) ? 0.3 : 0.15) + (decree15(s) && (player(s).senator || !!s.flags.equestrian) ? 0.25 : 0), 0, 1),
   quell: (s) => fx.checkChance(s, 'martial', 8),
   blood: () => 0.3,
   hide: (s) => (reigningPrinceps(s)?.hist === 'tiberius_c' ? 0.35 : 0.25),

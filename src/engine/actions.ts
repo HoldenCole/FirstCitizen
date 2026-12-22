@@ -25,7 +25,7 @@ import { AT_HIS_SIDE, STAFF_AMBUSH, STAFF_ROBBERS } from '../data/toldTexts';
 import { armsBar, readBar, rostraBar } from './oldAgeState';
 import * as fx from './effects';
 import { studentSeaLine } from './praedones';
-import { eligibility } from './elections';
+import { eligibility, senateChooses } from './elections';
 import { chargeFor, doubleJeopardy, estimateConviction, evidenceAgainst, informerCount, prosecutionTargets, scheduleTrial } from './courts';
 import { battleOdds, drillLegions, extort, governJustly } from './military';
 import { beginBattle } from './battle';
@@ -518,7 +518,7 @@ export const ACTIONS: ActionDef[] = [
     },
   },
   {
-    id: 'largitio', name: 'Distribute Largesse', category: 'politics', desc: 'Free dinners for whole tribes, "gifts" to the divisores who deliver the votes. Effective, illegal and risky.',
+    id: 'largitio', name: 'Distribute Largesse', category: 'politics', desc: 'Free dinners, and "gifts" to the men who can deliver the votes. Effective, illegal and risky.',
     visible: (s) => !!s.player.candidacy, blocked: notInRome,
     arg: {
       kind: 'amount', label: 'How much will you spend?',
@@ -530,7 +530,7 @@ export const ACTIONS: ActionDef[] = [
       s.player.candidacy!.spent += v;
       const risk = Math.round((v / 2500) * (lawEnacted(s, 'lex_ambitus') ? 2 : 1));
       s.player.bribeRisk += risk;
-      return `The money flows through the tribes. Exposure to bribery charges +${risk}.`;
+      return `${senateChooses(s) ? 'The money goes from door to door among the fathers.' : 'The money flows through the tribes.'} Exposure to bribery charges +${risk}.`;
     },
   },
   {
@@ -649,7 +649,7 @@ export const ACTIONS: ActionDef[] = [
       const repeal = lawArg!.startsWith('repeal:');
       const id = repeal ? lawArg!.slice(7) : lawArg!;
       // under the emperors the Plebeian Council no longer meets: a tribune's bill goes to the Senate too
-      const tribune = pc.currentOffice === 'tribune_plebs' && s.era !== 'principate';
+      const tribune = pc.currentOffice === 'tribune_plebs' && !imperialNames(s);
       s.player.influence -= 10;
       s.senate.motion = makeLawMotion(s, id, pc, repeal ? 'repeal' : 'law', tribune ? 'tribal' : 'senate');
       if (!tribune) openDebate(s, s.senate.motion);
@@ -748,7 +748,7 @@ export const ACTIONS: ActionDef[] = [
   },
   // ——— Command ———
   {
-    id: 'govern', name: 'Govern Justly', category: 'command', desc: 'Hear petitions, curb the tax-farmers, build goodwill among the provincials.',
+    id: 'govern', name: 'Govern Justly', category: 'command', desc: 'Hear petitions, curb the men who gather the taxes, build goodwill among the provincials.',
     visible: (s) => !!s.player.command, run: (s) => governJustly(s),
   },
   {

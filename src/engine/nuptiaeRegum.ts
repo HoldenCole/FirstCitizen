@@ -42,7 +42,7 @@ import { serving } from './exsiliumState';
 import { kmFromRome } from './amiciExteri';
 import { seaSeason } from './iter';
 import { crossingHint } from './praedones';
-import { factionName } from './factionNames';
+import { factionName, imperialNames } from './factionNames';
 
 type Ctx = Record<string, string | number>;
 
@@ -267,7 +267,7 @@ const optName = (s: GameState): string => factionName(s, 'optimates');
 /** The House still sits for you: a living senator in Rome, under the Republic, and the marriage holds. */
 function suspicionLive(s: GameState, c: Ctx): boolean {
   const b = bondOf(c), pc = player(s);
-  return !!b && !!pc?.alive && !pc.exiled && pc.senator && s.player.inRome && s.era !== 'principate' && bondInForce(s, b);
+  return !!b && !!pc?.alive && !pc.exiled && pc.senator && s.player.inRome && !imperialNames(s) && bondInForce(s, b);
 }
 const OPEN_SUS: Opening[] = [
   { text: () => 'The news is read out in the House before the day\'s business' },
@@ -554,7 +554,7 @@ function journeyMonth(s: GameState): void {
 
 function queueSuspicion(s: GameState): boolean {
   const pc = player(s);
-  if (s.era === 'principate' || !pc.senator || !s.player.inRome) return false;
+  if (imperialNames(s) || !pc.senator || !s.player.inRome) return false;
   for (const b of BONDS) {
     if (b.kind !== 'kin' || s.flags[`nup:s:${b.id}`] || !windowOpen(s, b.id)) continue;
     if (!bondInForce(s, b) || !knownToRome(s, b.a) || !knownToRome(s, b.b) || !histKing(s, b.a) || !histKing(s, b.b)) continue;

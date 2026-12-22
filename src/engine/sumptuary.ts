@@ -2,6 +2,7 @@
 // a hundred asses and forbade any fowl but one hen, not fattened; Sulla's and Lepidus' laws followed, and were
 // ignored. Caesar as dictator meant his: he posted guards in the provision market to seize forbidden delicacies, and
 // sometimes sent lictors and soldiers into dining rooms to carry dishes off the tables (Suetonius, Julius 43).
+import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
@@ -17,7 +18,7 @@ const caesar = (s: GameState) => s.year >= -46 && s.year <= -44 && s.people[s.sf
 
 export function sumptuaryMonthly(s: GameState): void {
   const pc = player(s);
-  if (!(caesar(s) || lawEnacted(s, 'lex_sumptuaria')) || s.era === 'principate' || !s.player.inRome || pc.exiled || s.player.money < 20_000 || s.gameOver || s.pending.length) return;
+  if (!(caesar(s) || lawEnacted(s, 'lex_sumptuaria')) || imperialNames(s) || !s.player.inRome || pc.exiled || s.player.money < 20_000 || s.gameOver || s.pending.length) return;
   if (s.flags.sumptuaryYear && s.year - s.flags.sumptuaryYear < 8) return;
   if (!chance(s, 0.01)) return;
   s.flags.sumptuaryYear = s.year;

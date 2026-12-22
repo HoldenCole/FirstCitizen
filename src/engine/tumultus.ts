@@ -34,6 +34,7 @@ import { provState } from './provstate';
 import { ruleScale } from './rules';
 import { chance, clamp, pick, randInt, weightedPick } from './rng';
 import { log, player, sgn } from './util';
+import { taxFarmers } from './factionNames';
 import * as fx from './effects';
 
 type Ctx = Record<string, string | number>;
@@ -238,13 +239,13 @@ const odds = (s: GameState, k: 'martial' | 'oratory', dc: number): string => `${
 const noMoney = (s: GameState, n: number): string | null => (s.player.money < n ? 'You have not the money.' : null);
 
 // ————— the riot's causes —————
-const CAUSES: ((c: Ctx) => string)[] = [
+const CAUSES: ((c: Ctx, s: GameState) => string)[] = [
   (c) => `the price of bread has doubled since the last market, and the crowd says the grain dealer ${culprit(c)} is hoarding his wheat for the ships`,
-  (c) => `a tax-farmer's men took a widow's loom for her son's debt, and the crowd has turned on the tax-farmer, ${culprit(c)}`,
+  (c, s) => { const who = taxFarmers(s) === 'tax-farmers' ? 'tax-farmer' : 'tax-collector'; return `a ${who}'s men took a widow's loom for her son's debt, and the crowd has turned on the ${who}, ${culprit(c)}`; },
   (c) => `the magistrate ${culprit(c)} put off the games he promised at his election, and the crowd has gone to his house with torches`,
   (c) => `the aqueduct has been dry for a week, and the crowd says the contractor ${culprit(c)} sold the water to the rich men's baths`,
 ];
-const cause = (c: Ctx): string => (CAUSES[Number(c.v)] ?? CAUSES[0])(c);
+const cause = (s: GameState, c: Ctx): string => (CAUSES[Number(c.v)] ?? CAUSES[0])(c, s);
 /** Ten asses a day was the pay Percennius scorned in AD 14 (Tacitus, Annals 1.17); Domitian raised it by a third. */
 const grievance = (s: GameState): string => (s.year < 84 ? 'ten asses a day is all Rome thinks a man\'s body and soul are worth' : 'the pay chests stop at every officer\'s table on the road and arrive empty');
 const owed = (c: Ctx): number => Number(c.months) || 4;
@@ -329,8 +330,8 @@ const EV: Record<string, EventDef> = {
     id: 'tumultus_seditio', image: '🔥',
     title: (_s, c) => `A Riot in ${city(c)}`,
     valid: live,
-    text: (_s, c) => {
-      const head = `A riot in ${city(c)}: ${cause(c)}.`;
+    text: (s, c) => {
+      const head = `A riot in ${city(c)}: ${cause(s, c)}.`;
       if (who(c) === 'soldier') return `${head} Your century is marched into the forum with shields, and no order yet to draw swords.`;
       if (who(c) === 'officer') return `${head} The magistrates have locked themselves in the council house, and you are the senior officer in the town.`;
       return `${head} The crowd fills the forum and is stoning the council house, and the magistrates have sent to you.`;

@@ -7,6 +7,7 @@
 // Caesar's anger on the writer, who was never found (Letters 4.25). And Trajan made every candidate put a third of his
 // fortune into Italian land, so that men who sought Rome's honours would not treat Italy as an inn; the price of land
 // near the city went up (Letters 6.19). Registered into EVENTS on import.
+import { imperialNames } from './factionNames';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ELECTION_MONTH, OFFICES } from '../data/offices';
@@ -23,7 +24,7 @@ type Ctx = Record<string, unknown>;
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 /** From AD 14 the Senate elects the magistrates. */
-export const senateElects = (s: GameState) => s.era === 'principate' && s.year >= 14;
+export const senateElects = (s: GameState) => imperialNames(s) && s.year >= 14;
 /** Trajan on the throne (not the player, not another man of a changed history). */
 const underTrajan = (s: GameState) => reigningPrinceps(s)?.hist === 'trajan_f';
 const officeName = (o: string) => (o === 'tribune_plebs' ? 'tribune of the plebs' : OFFICES[o]?.name.toLowerCase() ?? o);

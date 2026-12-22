@@ -3,6 +3,7 @@
 // to Earth; then he rode into the enemy and was killed, and the battle turned (Livy 8.9). His son did the same at
 // Sentinum in 295. A general might devote any soldier of his legions in his place; but if a devoted man lived, an image
 // of him seven feet high had to be buried, and he could never again sacrifice for the state (Livy 8.10).
+import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp } from './rng';
@@ -22,7 +23,7 @@ const yl = (s: GameState) => (s.year < 0 ? `${-s.year} BC` : `AD ${s.year}`);
 export function devotioMonthly(s: GameState): void {
   const pc = player(s);
   const w = war(s);
-  if (s.era === 'principate' || s.flags.devotioSeen || !w || w.progress > -30 || s.gameOver || s.pending.length || age(s, pc) > 65 || !chance(s, 0.03)) return;
+  if (imperialNames(s) || s.flags.devotioSeen || !w || w.progress > -30 || s.gameOver || s.pending.length || age(s, pc) > 65 || !chance(s, 0.03)) return;
   s.flags.devotioSeen = 1;
   s.pending.push({ eventId: 'devotio', ctx: {} });
 }

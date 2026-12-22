@@ -216,10 +216,13 @@ function forceWarning(s: GameState): void {
 
 // —— The end ——
 
+/** The scene's facts are read as the house tells them of him ("in his bed", "his wife Titinia": the short scene and the
+ *  funeral use the same words); at his own bedside they are said to him. */
+const toYou = (x: unknown): string => String(x ?? '').replace(/\bhis own\b/g, 'your own').replace(/\bhis\b/g, 'your');
 const LECTUS_OPEN: Opening[] = [
-  { text: (_s, c) => `The end comes ${c.where}, ${c.cause}. You are ${c.age}.` },
-  { text: (_s, c) => `The physicians have stopped arguing. You are ${c.age}, ${c.where}, and you are dying, ${c.cause}.` },
-  { ok: (s, c) => houseHasMasks(s) && String(c.where).includes('Rome'), text: (_s, c) => `They have moved your bed into the atrium, as the old custom is, so that you die among the masks of the house. You are ${c.age}, and you are dying ${c.cause}.` },
+  { text: (_s, c) => `The end comes ${toYou(c.where)}, ${toYou(c.cause)}. You are ${c.age}.` },
+  { text: (_s, c) => `The physicians have stopped arguing. You are ${c.age}, ${toYou(c.where)}, and you are dying, ${toYou(c.cause)}.` },
+  { ok: (s, c) => houseHasMasks(s) && String(c.where).includes('Rome'), text: (_s, c) => `They have moved your bed into the atrium, as the old custom is, so that you die among the masks of the house. You are ${c.age}, and you are dying ${toYou(c.cause)}.` },
 ];
 const SUBITA_OPEN: Opening[] = [
   { text: (_s, c) => `${c.deceased} dies ${c.where}, ${c.cause}, aged ${c.age}.` },
@@ -232,7 +235,7 @@ const EV_END: Record<string, EventDef> = {
     id: 'mors_lectus', image: '🕯', arc: { id: 'mors', stage: 1, of: 2 }, title: (_s, c) => `The Deathbed of ${c.short}`,
     text: (s, c) => {
       const warn = c.warnedAt !== '' && c.warnedAt !== undefined ? ` You were warned in ${yearLabel(n(c.warnedAt))}, and you know it.` : '';
-      return `${openingText(LECTUS_OPEN, s, c)}${warn}\n\nAt the bed: ${c.at}. ${c.slaveName ? `${c.slaveName}, who has nursed you, wets your lips with a sponge.` : 'The slaves who have nursed you stand by the wall.'}\n\nYour will lies sealed in the temple of Vesta, and the seven witnesses ${String(c.where).includes('Rome') ? 'are in the house' : 'are at hand'}. There is breath left for one thing more.${c.unsaid === 'refused' ? ` ${c.heirName} asked you once when the house would be his, and you told him: when you were carried out of it. He has not said a word about that tonight.` : c.unsaid === 'broke' ? ` You gave ${c.heirName} a date once for the house, and let it go by. You have both been thinking of it all evening.` : ''}`;
+      return `${openingText(LECTUS_OPEN, s, c)}${warn}\n\nAt the bed: ${toYou(c.at)}. ${c.slaveName ? `${c.slaveName}, who has nursed you, wets your lips with a sponge.` : 'The slaves who have nursed you stand by the wall.'}\n\nYour will lies sealed in the temple of Vesta, and the seven witnesses ${String(c.where).includes('Rome') ? 'are in the house' : 'are at hand'}. There is breath left for one thing more.${c.unsaid === 'refused' ? ` ${c.heirName} asked you once when the house would be his, and you told him: when you were carried out of it. He has not said a word about that tonight.` : c.unsaid === 'broke' ? ` You gave ${c.heirName} a date once for the house, and let it go by. You have both been thinking of it all evening.` : ''}`;
     },
     options: [
       { label: 'Name your heir before the witnesses, and commend him to them.', hint: () => 'Your heir begins with dignitas +3 and clients +5: the men at the bed will stand by him',

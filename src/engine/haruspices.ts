@@ -3,6 +3,7 @@
 // profaned." Clodius at once told the people that this meant Cicero's house on the Palatine, rebuilt on ground he
 // had consecrated to Liberty while Cicero was in exile; Cicero answered with a whole speech (de haruspicum
 // responso) turning every clause of the reply against Clodius. A prodigy was a weapon in whoever's hand held it.
+import { imperialNames } from './factionNames';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
@@ -19,7 +20,7 @@ const foe = (s: GameState, c: Record<string, unknown>): Person | undefined => { 
 
 export function haruspicesMonthly(s: GameState): void {
   const pc = player(s);
-  if (s.era === 'principate' || s.year > 300 || !pc.senator || pc.exiled || !s.player.inRome || s.gameOver || s.pending.length) return;
+  if (imperialNames(s) || s.year > 300 || !pc.senator || pc.exiled || !s.player.inRome || s.gameOver || s.pending.length) return;
   if (s.flags.haruspicesYear && s.year - s.flags.haruspicesYear < 15) return;
   if (!chance(s, 0.004)) return;
   const r = enemyOf(s);

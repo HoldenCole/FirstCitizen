@@ -3,6 +3,7 @@
 // the motion to death for months, and the knights never forgave the Senate. Caesar gave them the rebate as consul in
 // 59. Whichever side a senator took, the tax companies remembered, and a man who bought their shares cheap while the
 // motion hung could make a fortune when it passed.
+import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
@@ -28,7 +29,7 @@ export function rebateMonthly(s: GameState): void {
   }
   const pc = player(s);
   if (!rebateYears(s)) return;
-  if (s.flags.rebateSeen || s.gameOver || pc.exiled || s.pending.length || !s.player.inRome || !pc.senator || s.era === 'principate' || age(s, pc) < 30 || !chance(s, 0.004)) return;
+  if (s.flags.rebateSeen || s.gameOver || pc.exiled || s.pending.length || !s.player.inRome || !pc.senator || imperialNames(s) || age(s, pc) < 30 || !chance(s, 0.004)) return;
   s.flags.rebateSeen = 1;
   s.pending.push({ eventId: 'asian_rebate', ctx: {} });
 }

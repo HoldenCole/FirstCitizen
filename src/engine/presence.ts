@@ -62,7 +62,7 @@ export function caesarAwayNow(s: GameState, pr: Person): string | undefined {
 export const caesarInRome = (s: GameState, pr: Person): boolean => pr.alive && caesarAwayNow(s, pr) === undefined;
 
 /** Late emperors and their colleagues keep to their courts whether or not the game has them on the throne. */
-const COURTS_AWAY = new Set(['galerius', 'constantius', 'licinius', 'constantine', 'constantius_ii', 'diocletian', 'julian', 'valentinian']);
+const COURTS_AWAY = new Set(['galerius', 'constantius', 'licinius', 'constantine', 'constantius_ii', 'diocletian', 'julian', 'jovian', 'valentinian']);
 
 /** He leads the legions against Rome in a civil war that is not yet decided. */
 const marching = (s: GameState, p: Person): boolean => s.era === 'civil_war' && s.sflags.cwRebel === p.id && s.princepsId !== p.id;

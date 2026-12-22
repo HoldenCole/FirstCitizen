@@ -1,3 +1,4 @@
+import { imperialNames } from './factionNames';
 import { rememberDeeds } from './natura';
 import { eduCapacity, schoolingMonthly } from './education';
 import { annalsYearly } from './annals';
@@ -811,7 +812,7 @@ export function stabilityParts(s: GameState): StabilityPart[] {
   const w = s.world;
   const years = s.stats.monthsPlayed / 12;
   // the strain of empire is the Republic's age, not yours: a game begun in 91 BC inherits fifty years of it
-  const strainYears = s.era === 'principate' ? years : Math.max(years, s.year + 140);
+  const strainYears = imperialNames(s) ? years : Math.max(years, s.year + 140);
   const parts: StabilityPart[] = [
     { label: 'Ancestral concord', value: 75 },
     { label: 'Plebeian unrest', value: -Math.max(0, w.plebUnrest - 30) * 0.45 },
