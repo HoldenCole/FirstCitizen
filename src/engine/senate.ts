@@ -18,7 +18,7 @@ import { atWarWithRome, foreignOf } from './foreignState';
 import { opponentFor, styleFor } from './altercatio';
 import { chance, clamp, gauss, pick, rand } from './rng';
 import {
-  addOpinion, addRelation, addStanding, applyWorldDeltas, currentOfficeHolders, debtorSenators, kinSenators, lawEnacted, log, newId, player,
+  addOpinion, addRelation, addStanding, applyWorldDeltas, currentOfficeHolders, debtorSenators, gentes, kinSenators, lawEnacted, log, newId, player,
   rankOf, shortName, stat,
 } from './util';
 
@@ -255,7 +255,7 @@ function routineBusiness(s: GameState, presiding: Person): void {
   if (exGovernors.length && w.corruption > 15 && s.year < 284) options.push([2.5, () => {
     const t = pick(s, exGovernors);
     const fam = s.families[t.familyId];
-    const m = makeDecreeMotion(s, 'censure', presiding, { target: t.id, effects: `Corruption −4; ${shortName(t)} is disgraced (−80 dignitas) and may flee into exile. The ${fam.nomen} will remember how you voted.` }, `Censure ${shortName(t)} for Misgovernment`);
+    const m = makeDecreeMotion(s, 'censure', presiding, { target: t.id, effects: `Corruption −4; ${shortName(t)} is disgraced (−80 dignitas) and may flee into exile. The ${gentes(fam.nomen)} will remember how you voted.` }, `Censure ${shortName(t)} for Misgovernment`);
     const st = stanceToward(s, t);
     return withStance(s, m, { optimates: -st.optimates * 0.6 + 0.1, moderates: -st.moderates * 0.6 + 0.15, populares: -st.populares * 0.6 + 0.1 });
   }]);
@@ -478,7 +478,7 @@ export function bargain(s: GameState, personId: string, stance: 'for' | 'against
   m.playerStance = stance;
   if (due) {
     s.player.favours = s.player.favours.filter((x) => x !== due);
-    addOpinion(p, 5, 'You repaid a favour');
+    addOpinion(p, 5, 'He repaid your favour');
     return `${shortName(p)} remembers what you did for him (${due.reason}). He and his friends — about ${votes} votes — will vote ${stance === 'for' ? 'aye' : 'nay'}. The debt is paid.`;
   }
   s.player.favours.push({ personId: p.id, dir: 'owed', year: s.year, reason: `his vote on "${m.title}"` });

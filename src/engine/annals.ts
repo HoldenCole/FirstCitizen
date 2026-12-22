@@ -241,12 +241,14 @@ function consulNames(s: GameState, year: number, held?: Map<number, string[]>): 
   const book = held ?? consulsHeld(s);
   if (what === 'with no consuls') return [];
   const of = what?.match(/^the consulship of (.+)$/);
-  if (of) return of[1].split(' and ');
+  // a year that opened with one consul (his colleague elected died before January) is named for the man who filled the chair too
+  const colleague = (one: string): string[] => { const rest = (book.get(year) ?? []).filter((n) => n !== one); return rest.length === 1 ? rest : []; };
+  if (of) { const pair = of[1].split(' and '); return pair.length > 1 ? pair : [...pair, ...colleague(pair[0])]; }
   const yours = what?.match(/^your consulship(?:, with (.+))?$/);
   if (yours) {
     const pc = s.people[s.playerId];
     const me = (book.get(year) ?? []).find((n) => n !== yours[1]) ?? (pc ? shortName(pc) : 'the head of the house');
-    return yours[1] ? [me, yours[1]] : [me];
+    return yours[1] ? [me, yours[1]] : [me, ...colleague(me)];
   }
   // from the men who held it: only if no more than two did (a career backdated at the start may claim a year already taken)
   const names = book.get(year);

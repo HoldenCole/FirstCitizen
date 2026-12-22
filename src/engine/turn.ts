@@ -353,6 +353,15 @@ export function forecast(s: GameState): Forecast {
   return { income: inc, upkeep: up, net };
 }
 
+/** What one property is worth a month: its expected income less its upkeep, with a steward's saving taken off it. */
+export const propertyNet = (s: GameState, pr: Property): number => expectedIncome(s, pr) - propertyUpkeep(pr) * upkeepFactor(s);
+/** All of them together, rounded as the forecast rounds them, so every page shows the same sum. */
+export function propertyTotals(s: GameState): { income: number; upkeep: number; net: number } {
+  const income = Math.round(s.player.properties.reduce((a, pr) => a + expectedIncome(s, pr), 0));
+  const upkeep = Math.round(s.player.properties.reduce((a, pr) => a + propertyUpkeep(pr), 0) * upkeepFactor(s));
+  return { income, upkeep, net: income - upkeep };
+}
+
 /** Monthly finances. Returns income/upkeep for the report. */
 export function economy(s: GameState): MonthReport {
   const lines: string[] = [];

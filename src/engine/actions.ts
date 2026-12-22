@@ -231,7 +231,7 @@ export const ACTIONS: ActionDef[] = [
       options: (s) => Object.values(COURSES).filter((c) => !(s.player.diplomas ?? []).includes(c.id)).map((c) => ({
         value: c.id,
         label: `${c.name} (${c.latin}) — ${TIER_NAMES[c.tier]}, ${c.months} months at ${fmtMoney(c.fee)}/mo${c.abroad ? `, in ${c.abroad}` : ''}`,
-        detail: `${s.player.schooling && s.player.schooling.course !== c.id ? `⚠ You would give up ${COURSES[s.player.schooling.course].name} (${s.player.schooling.months} of ${COURSES[s.player.schooling.course].months} months done). ` : ''}${c.desc} Gains: ${Object.entries(c.gains).map(([k, n]) => `${STAT_NAMES[k as StatKey]} +${n}`).join(', ')}${c.trait ? `, ${c.trait}` : ''}. ${c.perk}${c.abroad ? ` ${abroadNote(c)}${studentSeaLine(s, c.abroad)}` : ''}`,
+        detail: `${s.player.schooling && s.player.schooling.course !== c.id ? `You would give up ${COURSES[s.player.schooling.course].name} (${s.player.schooling.months} of ${COURSES[s.player.schooling.course].months} months done). ` : ''}${c.desc} Gains: ${Object.entries(c.gains).map(([k, n]) => `${STAT_NAMES[k as StatKey]} +${n}`).join(', ')}${c.trait ? `, ${c.trait}` : ''}. ${c.perk}${c.abroad ? ` ${abroadNote(c)}${studentSeaLine(s, c.abroad)}` : ''}`,
         disabled: courseBlocked(s, c.id) ?? undefined,
       })),
     },

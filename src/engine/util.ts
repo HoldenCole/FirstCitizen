@@ -250,9 +250,9 @@ export function noteOpinion(p: Person, r: string, v: number): void {
 
 /** His opinion of you, explained: remembered reasons, and the rest (his house's feeling and older dealings). */
 export function opinionBreakdown(p: Person): { r: string; v: number }[] {
-  const mods = (p.opMods ?? []).map((m) => ({ r: m.r, v: Math.round(m.v) })).filter((m) => m.v !== 0);
+  const mods = (p.opMods ?? []).map((m) => ({ r: m.r.replace(/^\p{Ll}/u, (c) => c.toUpperCase()), v: Math.round(m.v) })).filter((m) => m.v !== 0);
   const rest = p.opinion - mods.reduce((a, m) => a + m.v, 0);
-  if (rest) mods.push({ r: 'His house\'s feeling for yours, and older dealings', v: rest });
+  if (rest) mods.push({ r: `${p.gender === 'f' ? 'Her' : 'His'} house's feeling for yours, and older dealings`, v: rest });
   return mods;
 }
 
@@ -260,7 +260,7 @@ export function opinionBreakdown(p: Person): { r: string; v: number }[] {
 export function opinionTip(p: Person): string {
   const b = opinionBreakdown(p);
   if (!b.length) return 'No particular feeling about you.';
-  return `${b.map((m) => `${m.r}: ${signed(m.v)}`).join(' · ')}. What you did fades with the years, by his nature.`;
+  return `${b.map((m) => `${m.r}: ${signed(m.v)}`).join(' · ')}. What you did fades with the years, by ${p.gender === 'f' ? 'her' : 'his'} nature.`;
 }
 
 export function addStanding(s: GameState, f: keyof GameState['player']['standing'], d: number): void {

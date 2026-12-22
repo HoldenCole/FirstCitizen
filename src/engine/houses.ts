@@ -28,6 +28,8 @@ const BY_AGE: Record<string, number> = { quaestor: 34, praetor: 43, consul: 47, 
 
 /** What the house expects of its head: to equal his father, and to go one step further if he can. */
 export function houseExpectation(s: GameState): Expectation | undefined {
+  // no house asks a consulship of the man who gives them out
+  if (s.princepsId === s.playerId) return { office: 'consul', byAge: 99, met: true, why: 'No ancestor of yours stood so high.' };
   const pc = player(s);
   const fam = s.families[s.playerFamilyId];
   const father = pc.fatherId ? s.people[pc.fatherId] : undefined;

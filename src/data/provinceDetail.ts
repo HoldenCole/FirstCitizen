@@ -330,7 +330,7 @@ export const PROVINCE_DETAIL: Record<string, ProvinceDetail> = {
     camp: [25.3, 43.72],
   },
   britannia: {
-    border: [[-5.9, 50.0], [1.5, 51.2], [1.8, 52.8], [0.3, 53.7], [-1.6, 55.0], [-3.0, 55.0], [-3.4, 54.0], [-4.9, 53.3], [-5.5, 51.8]],
+    border: [[-6.4, 49.6], [1.0, 50.4], [1.9, 51.1], [2.2, 52.8], [0.6, 54.0], [-1.2, 55.0], [-3.0, 55.0], [-3.9, 54.2], [-5.1, 53.6], [-5.8, 51.8]], // drawn wide of the coasts (the land cuts it), so the line shows only across the north
     places: [
       cap('Londinium', -0.1, 51.5, 'on the Tamesis', 'A merchants\' town grown into the capital of the province.'),
       city('Camulodunum', 0.9, 51.89, 'the first colony'),

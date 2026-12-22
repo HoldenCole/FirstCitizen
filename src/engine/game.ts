@@ -288,6 +288,8 @@ import './institor'; // your man abroad: a freedman trading for the house at Del
 import './mercator'; // the merchant's roads: going abroad with your own cargo, the partner, his son, the customs and his letter (R493)
 import type { GameState } from './types';
 import { LAWS } from '../data/laws';
+import { RANKS } from '../data/offices';
+import { age, fullName, rankOf } from './util';
 import { createNewGame, SAVE_VERSION, type NewGameOptions } from './newgame';
 import { nameTheNameless } from './newgame';
 import { figureOf, sameMan } from '../data/contemporaries';
@@ -415,6 +417,38 @@ export function loadFromStorage(slot?: string): GameState | undefined {
   } catch {
     return undefined;
   }
+}
+
+// ————— places to keep a game (the Saves window) —————
+/** The places a game can be kept in, besides the autosave. */
+export const SAVE_SLOTS = ['1', '2', '3', '4', '5', '6'] as const;
+/** What a place holds, without unpacking the whole game. */
+export interface SlotInfo { name: string; rank: string; year: number; month: number; era: string; age: number }
+const SLOT_INFO_PREFIX = 'first-citizen-slotinfo-';
+
+export function describeSave(s: GameState): SlotInfo {
+  const pc = s.people[s.playerId];
+  return { name: fullName(pc), rank: RANKS[rankOf(s, pc)].name, year: s.year, month: s.month, era: s.era, age: age(s, pc) };
+}
+export function saveToSlot(s: GameState, slot: string): boolean {
+  if (!saveToStorage(s, slot)) return false;
+  try { localStorage.setItem(SLOT_INFO_PREFIX + slot, JSON.stringify(describeSave(s))); } catch { /* read from the game itself instead */ }
+  return true;
+}
+/** The label of a kept game; undefined if the place is empty (or what is in it cannot be read). */
+export function slotInfo(slot: string): SlotInfo | undefined {
+  try {
+    if (localStorage.getItem(SLOT_PREFIX + slot) === null && localStorage.getItem(OLD_SLOT_PREFIX + slot) === null) return undefined;
+    const raw = localStorage.getItem(SLOT_INFO_PREFIX + slot);
+    if (raw) return JSON.parse(raw) as SlotInfo;
+    const s = loadFromStorage(slot);
+    return s && describeSave(s);
+  } catch {
+    return undefined;
+  }
+}
+export function deleteSlot(slot: string): void {
+  try { for (const p of [SLOT_PREFIX, OLD_SLOT_PREFIX, SLOT_INFO_PREFIX]) localStorage.removeItem(p + slot); } catch { /* storage blocked */ }
 }
 
 export function clearSave(): void {
