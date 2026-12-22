@@ -173,5 +173,14 @@ export function readResult(text: string): Outcome {
     }
     return kept.map((k, i) => (i && /[.!?”"]$/.test(kept[i - 1]) ? cap(k) : k)).join(' ').replace(/;$/, '.');
   });
-  return { prose: paras.filter(Boolean).map(cap).join('\n\n'), facts };
+  return { prose: paras.filter(Boolean).map(cap).join('\n\n'), facts: summed(facts) };
+}
+/** the same thing changed twice in one answer (the talk itself, and what was said in it) is one line with both figures */
+function summed(facts: Fact[]): Fact[] {
+  const out: Fact[] = [], plain = (f: Fact): boolean => !f.note && !f.odds && /^[+−]\d+(, [+−]\d+)*$/.test(f.value ?? '');
+  for (const f of facts) {
+    const i = plain(f) ? out.findIndex((x) => x.label.toLowerCase() === f.label.toLowerCase() && plain(x) && x.cls === f.cls) : -1;
+    if (i < 0) out.push(f); else out[i] = { ...out[i], value: `${out[i].value}, ${f.value}` };
+  }
+  return out;
 }

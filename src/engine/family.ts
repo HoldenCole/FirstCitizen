@@ -559,7 +559,7 @@ export function playerDies(s: GameState, cause: string, hostis = false): void {
   if (!heir) {
     lastLines(s, said, shortName(pc));
     const elder = heirsElder(s); // the consul whose son he was, or his grandson, is still alive (engine/heir.ts)
-    s.gameOver = { reason: elder ? `${fullName(pc)} died without an heir, in the lifetime of ${shortName(elder)}. The old man buries him, and there is no one left of the house to come after either of them.` : `${fullName(pc)} died without an heir. The house falls silent${isFreedman(s) ? '. There was no one before him, and there is no one after' + (s.flags.libTomb ? '; the stone by the road has his name on it' : '') : '; its masks gather dust in the atrium'}.`, score: legacyScore(s) };
+    s.gameOver = { reason: elder ? `${fullName(pc)} died without an heir, in the lifetime of ${shortName(elder)}. The old man buries him, and there is no one left of the house to come after either of them.` : hostis ? `${fullName(pc)} died without an heir, ${cause}. The bronze with his name on it went to the melter before the week was out, and the house to the man next door, who had always wanted the garden.` : `${fullName(pc)} died without an heir. The house falls silent${isFreedman(s) ? '. There was no one before him, and there is no one after' + (s.flags.libTomb ? '; the stone by the road has his name on it' : '') : '; its masks gather dust in the atrium'}.`, score: legacyScore(s) };
     return;
   }
   if (heir.id === s.sflags.oldHead) clearOldHead(s); // the old man takes back what he gave
