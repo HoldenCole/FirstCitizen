@@ -17,7 +17,21 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # until Pages is switched on in the settings there is nowhere to publish to: skip, rather than fail on every push
+  ready:
+    runs-on: ubuntu-latest
+    outputs:
+      on: ${{ steps.look.outputs.on }}
+    steps:
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/pages" > /dev/null 2>&1; then echo "on=true" >> "$GITHUB_OUTPUT"
+          else echo "on=false" >> "$GITHUB_OUTPUT"; echo "::notice::GitHub Pages is not switched on (Settings, Pages, Source: GitHub Actions). Nothing was published."; fi
   build:
+    needs: ready
+    if: needs.ready.outputs.on == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
