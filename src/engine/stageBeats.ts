@@ -8,6 +8,7 @@ import type { GameState, PendingEvent, StatKey } from './types';
 import { EVENTS, type EventDef, type EventOption } from './events';
 import { HIST_BY_ID } from '../data/histwars';
 import * as fx from './effects';
+import { retell } from './retold';
 import { isBattleChapter, stageAsk } from './stage';
 import { VERSES } from './triumph';
 import { comrade, fightScene, isWall } from './soldier';
@@ -41,9 +42,10 @@ export function openStages(s: GameState): void {
   const leads = leadsOf(s, pe);
   if (!leads.length) return;
   const of = leads.length + 1;
-  const { edge: _edge, ...ctx } = pe.ctx;
+  const { edge: _edge, rt: _rt, ...ctx } = pe.ctx;
   pe.ctx = { ...pe.ctx, led: 1, step: of, of };
   s.pending.unshift(...leads.map((eventId, i) => ({ eventId, ctx: { ...ctx, main: pe.eventId, step: i + 1, of } })));
+  retell(s, s.pending[0], EVENTS[s.pending[0].eventId]);
 }
 
 const mainOf = (s: GameState, c: Ctx): PendingEvent | undefined => s.pending.find((p) => p.eventId === c.main && !!p.ctx.led);

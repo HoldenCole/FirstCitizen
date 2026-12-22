@@ -142,7 +142,11 @@ const AUX: Record<string, string> = { is: 'was', are: 'were', "isn't": "wasn't",
 /** words before which "have" is not the present ("to have", "would have") */
 const MODAL = new Set(['to', 'will', 'would', 'could', 'should', 'shall', 'might', 'must', 'may', 'can', 'not', 'cannot', 'never']);
 /** the news verbs a plural subject takes in the present ("the Gaetuli rise", "the censors name") */
-const NEWS = new Set(['rise', 'fall', 'set', 'name', 'elect', 'vote', 'choose', 'declare', 'march', 'flee', 'come', 'go', 'take', 'win', 'lose', 'refuse', 'agree', 'meet', 'gather', 'hail', 'recall', 'restore', 'offer', 'send', 'give', 'sail', 'fight', 'rebel', 'revolt', 'surrender', 'cheer', 'mourn', 'demand', 'find', 'make', 'hold', 'carry', 'pass', 'reject', 'accept', 'condemn', 'acquit', 'raise', 'break', 'burn', 'sack', 'besiege', 'defeat', 'crush', 'invade', 'cross', 'return', 'arrive', 'leave', 'enter', 'throw', 'strike', 'kill', 'murder', 'proclaim', 'salute', 'depose', 'swear', 'appoint', 'grant', 'pardon', 'banish', 'want', 'say', 'stand', 'walk', 'call', 'remember', 'forget', 'know', 'see', 'hear', 'ask', 'pay', 'owe', 'keep', 'bring', 'begin', 'end', 'speak', 'think', 'wait', 'stay', 'turn', 'die', 'marry', 'divorce', 'look', 'default', 'complete', 'abide', 'side', 'fail']);
+const NEWS = new Set(['rise', 'fall', 'set', 'name', 'elect', 'vote', 'choose', 'declare', 'march', 'flee', 'come', 'go', 'take', 'win', 'lose', 'refuse', 'agree', 'meet', 'gather', 'hail', 'recall', 'restore', 'offer', 'send', 'give', 'sail', 'fight', 'rebel', 'revolt', 'surrender', 'cheer', 'mourn', 'demand', 'find', 'make', 'hold', 'carry', 'pass', 'reject', 'accept', 'condemn', 'acquit', 'raise', 'break', 'burn', 'sack', 'besiege', 'defeat', 'crush', 'invade', 'cross', 'return', 'arrive', 'leave', 'enter', 'throw', 'strike', 'kill', 'murder', 'proclaim', 'salute', 'depose', 'swear', 'appoint', 'grant', 'pardon', 'banish', 'want', 'say', 'stand', 'walk', 'call', 'remember', 'forget', 'know', 'see', 'hear', 'ask', 'pay', 'owe', 'keep', 'bring', 'begin', 'end', 'speak', 'think', 'wait', 'stay', 'turn', 'die', 'marry', 'divorce', 'look', 'default', 'complete', 'abide', 'side', 'fail', 'obey', 'pour', 'tell', 'live']);
+/** plurals without an s ("the people make it law") */
+const PLURAL = /^(people|men|women|children|cattle|plebs)$/;
+/** verbs that take "of" ("think of", "dispose of"); any other word that has "of" after it in a list is a noun ("praise of his verses") */
+const TAKES_OF = new Set(['think', 'hear', 'speak', 'dispose', 'tell', 'learn', 'dream', 'beware', 'approve', 'complain', 'accuse', 'be', 'die', 'boast', 'repent']);
 
 /** "you" (and the verb after it) at token i: the subject or the object of its clause */
 /** adverbs that may stand between "you" and its verb ("you alone saved", "you always have") */
@@ -176,11 +180,12 @@ export function pastVoice(text: string, name: string, who = new Who(name)): stri
   let fresh = true; // at the start of a clause
   let mine = false; // the clause's subject is the man himself ("you speak …, and need no interpreter")
   let opened = false; // after ", and": a new clause, with a subject of its own or the last one's ("…, and the censors strike him")
+  let rel = false; // in "what you owed him", a subject whose verb is still to come
   let sentence = true; // at the start of a sentence: only there does a word take a capital
   for (let i = 0; i < toks.length; i++) {
     const t = toks[i];
     if (!t.word) {
-      if (BREAK.test(t.w)) { done = false; fresh = true; opened = false; mine = false; }
+      if (BREAK.test(t.w)) { done = false; fresh = true; opened = false; mine = false; rel = false; }
       if (/[.!?]["”’)]*\s+$/.test(t.w)) sentence = true;
       continue;
     }
@@ -199,13 +204,21 @@ export function pastVoice(text: string, name: string, who = new Who(name)): stri
     if (lw === 'yours') { t.w = who.his(); continue; }
     if (lw === 'yourself') { t.w = 'himself'; continue; }
     if (w !== w.toLowerCase() && !first) continue; // a capital mid-clause is a name or a title, not a verb
+    // "Nerva is dead" as the news itself: he died ("word comes that Nerva is dead" stays "was dead")
+    if (lw === 'is' && next === 'dead' && !done) {
+      const di = near(toks, i, 1), after = toks.slice(di + 1).map((x) => x.w).join('');
+      if (/^(\.|$|,(?! (and )?buried)| and has )/.test(after) && !toks.slice(0, i).some((x) => /^that$/i.test(x.w) || /:/.test(x.w))) { drop(toks, i); toks[di].w = 'died'; done = true; at = i; continue; }
+    }
+    if (opened && lw === 'what') { rel = true; continue; }
+    if (rel && done && THIRD.has(lw) && /^(him|her|them|it|me)$/.test(prev)) { t.w = pastOf(THIRD.get(lw)!); rel = false; at = i; continue; }
     // the auxiliaries, wherever they stand
     if ((lw === 'has' || lw === 'have') && next === 'died') { drop(toks, i); done = true; at = i; continue; }
     if (AUX[lw] && !(lw === 'have' && MODAL.has(prev))) { t.w = cased(AUX[lw]); done = true; at = i; continue; }
     if (lw === 'do' && next === 'not' && !MODAL.has(prev)) { t.w = cased('did'); done = true; at = i; continue; }
     if ((lw === 'will' || lw === 'can' || lw === 'must') && (VERBS.has(next) || next === 'not' || next === 'never') && !NOUN_BEFORE.has(prev)) { t.w = cased(lw === 'will' ? 'would' : lw === 'can' ? 'could' : 'had to'); done = true; at = i; continue; }
     // the clause's own verb, once (and a verb joined to it)
-    const joined = (done && i - at <= 14 && /^(and|then)$/.test(prev)) || (opened && /^(and|then|but)$/.test(prev));
+    const reach = i - at <= 14 || (THIRD.has(lw) && !NOUNISH.has(THIRD.get(lw)!)); // a third person after "and" is a verb however far off the first one was
+    const joined = (done && reach && /^(and|then)$/.test(prev)) || (opened && /^(and|then|but)$/.test(prev));
     if (done && !joined) continue;
     // after "the", "his", "Marcus'", "the year's" comes a noun ("the year's keep", "Marcus' works")
     if (!joined && (NOUN_BEFORE.has(prev) || /['’]s?$/.test(prev))) continue;
@@ -215,11 +228,11 @@ export function pastVoice(text: string, name: string, who = new Who(name)): stri
     // a word with a verb of its own after it is that verb's subject ("Roman arms are defeated")
     if (/^(is|are|was|were|has|have|had|will|would|can|could|may|might|must)$/.test(next)) continue;
     if (base) {
-      if (!NOUNISH.has(base) || joined || subjectish) { t.w = cased(base === 'lie' ? 'lay' : pastOf(base)); done = true; at = i; opened = false; }
+      if (!NOUNISH.has(base) || joined || subjectish || next === 'due') { t.w = cased(base === 'lie' ? 'lay' : pastOf(base)); done = true; at = i; opened = false; }
       continue;
     }
     if (joined && mine && VERBS.has(lw) && (!NOUNISH.has(lw) || OBJECT.has(next))) { t.w = pastOf(lw); done = true; at = i; opened = false; continue; }
-    if (NEWS.has(lw) && pi >= 0 && (joined || subjectish || /(s|i|ae)$/.test(prev))) { t.w = cased(pastOf(lw)); done = true; at = i; opened = false; }
+    if (NEWS.has(lw) && pi >= 0 && (joined || subjectish || /(s|i|ae)$/.test(prev) || PLURAL.test(prev))) { t.w = cased(pastOf(lw)); done = true; at = i; opened = false; }
   }
   let out = toks.map((x) => x.w).join('');
   // a shouted rubric in the log ("WAR:", "VICTORY!") is a plain one in the annals
@@ -285,7 +298,7 @@ function imperativePast(clause: string, who: Who): string | null {
     if (linked && plain && VERBS.has(lw) && lw !== 'like' && !(lw === 'have' && prev === 'to')) {
       const nounish = NOUNISH.has(lw);
       const takes = after >= 0 ? (OBJECT.has(nextW) || !LINK_STOP.has(nextW)) : commaAnd || colon;
-      if (!nounish || takes) {
+      if ((!nounish || takes) && !(nextW === 'of' && !TAKES_OF.has(lw))) {
         t.w = pastIn(lw, nextW);
         if (colon) toks[i - 1].w = sep.replace(/[:—]\s*$/, (m) => `${m.startsWith('—') ? ' —' : ':'} ${who.he()} `).replace(/^\s+(?=—)/, ' ');
         continue;

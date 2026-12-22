@@ -109,6 +109,7 @@ export function riteLog(s: GameState, key: string, text: string, ahead = 0): voi
   if (ahead > 0) {
     s.sflags[`riteLater_${key}`] = text;
     s.flags[`riteLaterAt_${key}`] = absMonth(s) + ahead;
+    if (s.player.inRome) s.flags[`riteHome_${key}`] = 1; else delete s.flags[`riteHome_${key}`];
     return;
   }
   log(s, text, 'info');
@@ -122,6 +123,10 @@ export function flushRites(s: GameState): void {
     const text = s.sflags[k];
     delete s.sflags[k];
     delete s.flags[`riteLaterAt_${key}`];
+    // the line was written for a man at Rome: he has left since, and kept no feast on the Sacred Way
+    const home = !!s.flags[`riteHome_${key}`];
+    delete s.flags[`riteHome_${key}`];
+    if (home && !s.player.inRome) continue;
     log(s, text, 'info');
   }
 }
@@ -232,7 +237,7 @@ export function religionWarEnded(s: GameState, won: boolean): string {
   const r = rel(s);
   const parts: string[] = [];
   if (r.vow && !r.vow.won) {
-    if (won) { r.vow.won = true; r.vow.dueBy = absMonth(s) + 36; parts.push(`Your vow to ${r.vow.god} falls due: build the temple within three years`); s.pending.push({ eventId: 'vow_due', ctx: {} }); }
+    if (won) { r.vow.won = true; r.vow.dueBy = absMonth(s) + 36; parts.push(`Your vow to ${r.vow.god} falls due, and you have three years to build the temple`); s.pending.push({ eventId: 'vow_due', ctx: {} }); }
     else { r.vow = undefined; parts.push('Your vow lapses with the war'); }
   }
   return parts.join('. ');
