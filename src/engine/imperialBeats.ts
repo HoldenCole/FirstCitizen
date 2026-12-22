@@ -71,7 +71,8 @@ export function flavianBeats(s: GameState): void {
     const vit = byHist(s, 'vitellius'), vesp = byHist(s, 'vespasian');
     if (vit) killPerson(s, vit, ', dragged through the Forum by a rope round his neck and thrown into the Tiber');
     if (vesp) crown(s, vesp);
-    log(s, `The Flavian legions fight their way into Rome street by street; the temple of Jupiter on the Capitol burns. Vitellius is found hiding in the palace and killed. ${vesp ? `The Senate confers every power on ${shortName(vesp)} by a single law.` : ''} The year of four emperors is over.`, 'politics');
+    // a man who was in the city has seen it (engine/capitoliumArdens.ts, R543b)
+    log(s, `${s.flags.hgx_capitol ? 'Vitellius is dead, and the Flavian legions hold Rome.' : 'The Flavian legions fight their way into Rome street by street; the temple of Jupiter on the Capitol burns. Vitellius is found hiding in the palace and killed.'} ${vesp ? `The Senate confers every power on ${shortName(vesp)} by a single law.` : ''} The year of four emperors is over.`, 'politics');
     return;
   }
   if (step === 4 && at(s, 70, 8)) {

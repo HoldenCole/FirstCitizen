@@ -107,3 +107,53 @@ describe('Cicero driven out and brought home', () => {
     expect(told(b.s, /burned his house on the Palatine/)).toBe(1); expect(told(b.s, /on its shoulders/)).toBe(1);
   });
 });
+
+describe('Pompey\'s third triumph', () => {
+  it('the boards, the birthday, the hole in the wall; the prince who was given water remembers', () => {
+    const { s, seen } = play({ sc: 'catiline', who: 'senator', until: [-60, 6], pick: { hg_tri_birthday: 0, hg_tri_wall: 0 } });
+    expect(seen).toEqual(['hg_tri_boards,-61,8', 'hg_tri_birthday,-61,8', 'hg_tri_wall,-60,5']);
+    expect(told(s, /Pompey triumphs for two days/)).toBe(0);
+    expect(EVENTS.vis_tigranes.text(s, {})).toMatch(/You gave the prince water once/);
+  });
+  it('a man who served in the East may march; one who did not is not asked', () => {
+    const s = createNewGame({ praenomen: 'Gaius', nomen: 'Rufius', background: 'miles', seed: 5, scenario: 'catiline' });
+    const march = EVENTS.hg_tri_boards.options[0];
+    s.player.journeys = [];
+    expect(march.hidden!(s, {})).toBe(true);
+    s.player.journeys = [{ y: -65, m: 3, place: 'syria', what: 'ranks', by: s.playerId }];
+    expect(march.hidden!(s, {})).toBe(false);
+  });
+  it('in Gaul it is one line of news', () => {
+    const { s, seen } = play({ sc: 'catiline', who: { staff: 'gallia_cisalpina' }, until: [-60, 6] });
+    expect(seen).toEqual([]);
+    expect(told(s, /Pompey triumphs for two days/)).toBe(1);
+  });
+});
+
+describe('the Capitol burning', () => {
+  it('up in the rain, out in linen, and Domitian remembers who was behind him', () => {
+    let full = 0;
+    for (const seed of [3, 5, 8]) {
+      const { s, seen } = play({ sc: 'nero', who: 'city', seed, until: [82, 6], pick: { hg_cap_dagger: 2, hg_cap_hill: 1 } });
+      const cap = seen.filter((x) => x.startsWith('hg_cap'));
+      if (cap.length < 2) continue; // history left its course before that winter
+      expect(cap.slice(0, 2)).toEqual(['hg_cap_dagger,69,11', 'hg_cap_hill,69,11']);
+      if (cap.length < 5) continue; // he died on the hill, or later
+      full++;
+      expect(cap.slice(2, 4)).toEqual(['hg_cap_streets,69,11', 'hg_cap_stone,70,5']);
+      expect(cap[4]).toMatch(/^hg_cap_custos,8[23],/);
+      expect(told(s, /fight their way into Rome/)).toBe(0);
+    }
+    expect(full).toBeGreaterThan(0);
+  });
+  it('the man who slept at home sees the hill from the street, and may still go up', () => {
+    const { ids, s } = play({ sc: 'nero', who: 'city', seed: 3, until: [70, 1], pick: { hg_cap_dagger: 0, fe_capitol: 0 } });
+    expect(ids.filter((x) => x.startsWith('hg_cap')).slice(0, 2)).toEqual(['hg_cap_dagger', 'hg_cap_hill']);
+    expect(told(s, /Vitellius is found hiding/)).toBe(0);
+  });
+  it('from the Danube it is news', () => {
+    const { ids, s } = play({ sc: 'nero', who: { ranks: 'pannonia' }, seed: 3, until: [70, 1], bg: 'miles' });
+    expect(ids.filter((x) => x.startsWith('hg_cap'))).toEqual([]);
+    expect(told(s, /Vitellius is found hiding/)).toBe(1);
+  });
+});

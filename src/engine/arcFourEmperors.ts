@@ -27,7 +27,7 @@ export const OTHO_REPAY = 16_000;
 export const PISO_DEATH = 0.15;
 export const BEDRIACUM_DEATH = 0.1;
 export const SABINUS_FOUND = 0.25;
-export const CAPITOL_DEATH = 0.25;
+export const CAPITOL_DEATH = 0.06; // on the way up; the rest of the danger is on the hill (engine/capitoliumArdens.ts hg_cap_hill)
 export const HIDE_FOUND = 0.15;
 const MUTINA_DIFF = 12;
 const RECKON_DIFF = 13;
@@ -121,19 +121,22 @@ const EV: Record<string, EventDef> = {
   },
   fe_capitol: {
     id: 'fe_capitol', image: '🔥', arc: tag(5), title: () => 'The Capitol Burns',
-    valid: here,
-    text: () => `The Flavian armies are at Narnia. Vitellius has tried to abdicate in the Forum, holding out his dagger to the consul; the soldiers and the mob would not let him go. Flavius Sabinus, who had come to take the surrender, has fled with his friends up the Capitol, Vespasian's young son Domitian among them.\n\nThis morning the Vitellians stormed the hill. The temple of Jupiter Best and Greatest, the heart of Rome, is burning, and you can see it from every street in the city.`,
+    // a man who went up in the night with Sabinus is on the hill already (engine/capitoliumArdens.ts)
+    valid: (s) => here(s) && !s.flags.hgx_hill,
+    text: (s) => `${s.flags.hgx_capitol ? 'The nineteenth.' : 'The Flavian armies are at Narnia. Vitellius has tried to abdicate in the Forum, holding out his dagger to the consul; the soldiers and the mob would not let him go. Flavius Sabinus, who had come to take the surrender, has fled with his friends up the Capitol, Vespasian\'s young son Domitian among them.'}\n\nThis morning the Vitellians are storming the hill. There is smoke over the houses on the slope, and then a different smoke. The temple of Jupiter Best and Greatest, the heart of Rome, has caught, and you can see it from every street in the city. Nobody is putting it out. People stand in their doorways with their hands at their sides.`,
     options: [
-      { label: 'Go up the Capitol to Sabinus.', hint: (s) => `${pct(CAPITOL_DEATH)} you die in the fire${heirNote(s)}; if you live, Vespasian's lasting favour (his opinion +25), dignitas +6 and health −10`,
+      { label: 'Go up the Capitol to Sabinus.', hint: (s) => `${pct(CAPITOL_DEATH)} you die in the fire${heirNote(s)}; if you live, you are inside when they break in, and that can cost your life too; Vespasian's favour (his opinion +10), dignitas +2 and health −3`,
         effect: (s) => {
-          if (rand(s) < CAPITOL_DEATH) { playerDies(s, 'killed on the burning Capitol beside Flavius Sabinus'); return ''; }
-          like(s, 'vespasian', 25, 'You went up the burning Capitol beside his brother');
-          return fx.join('Sabinus is taken and butchered before Vitellius. You get down the hundred steps through the smoke, with your toga over your face', fx.dignitas(s, 6), fx.health(s, -10), takeSide(s, ARC, 2, 'Went up the burning Capitol with Flavius Sabinus'));
+          if (rand(s) < CAPITOL_DEATH) { playerDies(s, 'killed on the way up the burning Capitol to Flavius Sabinus'); return ''; }
+          like(s, 'vespasian', 10, 'You went up the burning Capitol to his brother');
+          s.flags.hgx_hill = 1;
+          s.pending.unshift({ eventId: 'hg_cap_hill', ctx: {} });
+          return fx.join('You go up by the back, by the hundred steps, with your toga over your face, and somebody on the wall who is about to drop a stone on you knows you just in time', fx.dignitas(s, 2), fx.health(s, -3), takeSide(s, ARC, 2, 'Went up the burning Capitol with Flavius Sabinus'));
         } },
       { label: 'Hide one of the Flavians in your house.', hint: () => `${pct(HIDE_FOUND)} the Vitellians search the house (health −20); Vespasian will not forget it (his opinion +25)`,
         effect: (s) => {
           like(s, 'vespasian', 25, 'You hid his kinsman from the Vitellians');
-          const r = rand(s) < HIDE_FOUND ? fx.join('They break down your door and beat your porter half to death. They do not look in the wine cellar', fx.health(s, -20)) : 'A young Flavian, dressed as a priest of Isis, sleeps three nights in your storeroom';
+          const r = rand(s) < HIDE_FOUND ? fx.join('They break down your door and beat your porter half to death. They do not look in the wine cellar', fx.health(s, -20)) : 'Clemens, who is Sabinus\' younger son, comes over your wall with his hair singed. He sleeps three nights among the oil jars, and asks each morning, politely, whether his father is dead';
           return fx.join(r, takeSide(s, ARC, 2, 'Hid a Flavian from the Vitellians'));
         } },
       { label: 'Stay indoors.', hint: () => 'Stress +4', effect: (s) => fx.join('The ash from Jupiter\'s temple falls in your courtyard for two days', fx.stress(s, 4)) },
