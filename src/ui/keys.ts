@@ -55,7 +55,7 @@ const seen = (x: HTMLElement): boolean => x.getClientRects().length > 0 && getCo
 export const topWindow = (): HTMLElement | undefined => [...document.querySelectorAll<HTMLElement>('.modal')].pop();
 /** the part of the screen the player is dealing with */
 const layer = (): HTMLElement => topWindow() ?? document.querySelector<HTMLElement>('.fpop') ?? document.body;
-const choices = (el: HTMLElement): HTMLElement[] => [...el.querySelectorAll<HTMLElement>(CAN)].filter(seen);
+const choices = (el: HTMLElement): HTMLElement[] => [...el.querySelectorAll<HTMLElement>(CAN)].filter((x) => seen(x) && !x.matches('.side .lex')); // the stick passes over the words of the day-book
 /** Where to begin in a window: its first answer or the button marked for it, never a glossed word in the text. */
 export const firstChoice = (el: HTMLElement): HTMLElement | undefined => [...el.querySelectorAll<HTMLElement>('.opts .opt:not([disabled]), [data-first]:not([disabled])')].find(seen);
 
