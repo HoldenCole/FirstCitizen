@@ -1,6 +1,6 @@
 // The province maps: a province (or your estates) at real detail, opened from the world map.
 import { createContext, type ComponentChildren } from 'preact';
-import { useContext, useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { GameState } from '../engine/types';
 import { imperialNames } from '../engine/factionNames';
 import { project } from '../data/mapPath';
@@ -18,6 +18,8 @@ import type { Legion } from '../engine/types';
 import { provinceKind } from '../engine/imperial';
 import { fmtMoney, estateValue, shortName, signed, yearLabel } from '../engine/util';
 import { Meter, Modal, Picker, oddsClass, pct } from './common';
+import { round, settleNames, type MapName, type Placed, type Rect, type Row } from './mapLabels';
+import { landPaths, linesOf } from './mapGeom';
 import { touch, zoomWord } from './pointing';
 import { askSale, estateList, runAction, uiBlocked } from './panels';
 import { Sign, propertySign } from './signs';
@@ -107,6 +109,8 @@ type Box = [number, number, number, number]; // x, y, w, h in world-map units
 const ASPECT = 1000 / 720;
 
 /** A box around these points, padded and stretched to the map's shape. */
+/** the drawn land stops at 27 degrees north: no map looks past it */
+const LAND_ENDS = 538;
 function fitBox(pts: LL[], pad = 0.1): Box {
   const xy = pts.map((p) => project(...p));
   let x0 = Math.min(...xy.map((p) => p[0])), x1 = Math.max(...xy.map((p) => p[0]));
@@ -115,9 +119,19 @@ function fitBox(pts: LL[], pad = 0.1): Box {
   x0 -= px; x1 += px; y0 -= py; y1 += py;
   let w = x1 - x0, h = y1 - y0;
   if (w / h > ASPECT) { const nh = w / ASPECT; y0 -= (nh - h) / 2; h = nh; } else { const nw = h * ASPECT; x0 -= (nw - w) / 2; w = nw; }
-  return [x0, y0, w, h];
+  return [x0, Math.min(y0, LAND_ENDS - h), w, h];
 }
-const polyD = (pts: LL[]): string => pts.map((p, i) => { const [x, y] = project(...p); return `${i ? 'L' : 'M'}${x.toFixed(2)} ${y.toFixed(2)}`; }).join('') + 'Z';
+/** A province's border, drawn as a frontier: along the rivers it stands by, and with small turns of its own elsewhere. */
+const polyD = (pts: LL[]): string => {
+  const drawn = BORDERS.get(pts);
+  if (drawn) return drawn;
+  KEEPS_TO ??= RIVERS.flatMap((r) => linesOf(r.d));
+  const d = landPaths([pts.map((p) => project(...p))], KEEPS_TO, [])[0];
+  BORDERS.set(pts, d);
+  return d;
+};
+const BORDERS = new WeakMap<LL[], string>();
+let KEEPS_TO: [number, number][][] | undefined;
 const lineD = (pts: LL[]): string => pts.map((p, i) => { const [x, y] = project(...p); return `${i ? 'L' : 'M'}${x.toFixed(2)} ${y.toFixed(2)}`; }).join('');
 const inside = (b: Box, at: LL, m: number): boolean => { const [x, y] = project(...at); return x > b[0] + m && x < b[0] + b[2] - m && y > b[1] + m / 3 && y < b[1] + b[3] - m / 3; };
 const cap1 = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
@@ -173,13 +187,39 @@ function rangeNames(marks: [number, number, number, number][], v: Box, k: number
 }
 
 const near = (a: LL, b2: LL, d: number): boolean => { const [ax, ay] = project(...a), [bx, by] = project(...b2); return Math.hypot(ax - bx, ay - by) < d; };
-type Rect = [number, number, number, number]; // x0 y0 x1 y1
 /** Roughly where a place's mark, name and note sit. */
 function placeRect(p: Place, k: number): Rect {
   const [x, y] = project(...p.at);
   const w = Math.max(p.name.length * (p.kind === 'cap' || p.kind === 'city' ? 10 : 7.5), (p.note?.length ?? 0) * 6.2) * k + 12 * k;
   return p.left ? [x - w, y - 12 * k, x + 8 * k, y + (p.note ? 24 : 10) * k] : [x - 8 * k, y - 12 * k, x + w, y + (p.note ? 24 : 10) * k];
 }
+/** The lettering of a place: its name, and the few words under it. */
+const placeRows = (p: Place, k: number): Row[] => [{ t: p.name, fs: (p.kind === 'cap' ? 16 : p.kind === 'city' ? 14 : 12.5) * k, em: p.kind === 'cap' || p.kind === 'city' ? 0.58 : 0.5 }, ...(p.note ? [{ t: p.note, fs: 12 * k, em: 0.46 }] : [])];
+const placeName = (p: Place, k: number, id: string): MapName => { const [x, y] = project(...p.at), rows = placeRows(p, k); return { id, rows, at: round(x, y, k, rows, p.left), must: p.kind === 'cap' }; };
+const markRect = (at: LL, k: number, r = 7): Rect => { const [x, y] = project(...at); return [x - r * k, y - r * k, x + r * k, y + r * k]; };
+/** A name about the middle of a country or a water, free to move a little way over it. */
+const broadName = (id: string, t: string, at: LL, fs: number, em = 0.82): MapName => {
+  const [x, y] = project(...at), w = t.length * fs * em;
+  return { id, rows: [{ t, fs, em }], at: [[0, 0], [0, 1.4], [0, -1.4], [0.35, 0], [-0.35, 0], [0.35, 1.6], [-0.35, 1.6], [0.35, -1.6], [-0.35, -1.6], [0, 2.8], [0, -2.8], [0.7, 0], [-0.7, 0], [0.7, 2], [-0.7, 2]].map(([dx, dy]) => [x + dx * w, y + dy * fs, 'middle']) };
+};
+/** Part of the frame's drawing (1000 by 720) as ground of the map under it. */
+const onFrame = (v: Box, [x0, y0, x1, y1]: Rect): Rect => [v[0] + (x0 / 1000) * v[2], v[1] + (y0 / 720) * v[3], v[0] + (x1 / 1000) * v[2], v[1] + (y1 / 720) * v[3]];
+const cartoucheWidth = (title: string, sub: string): number => Math.max(250, title.length * 19.5 + 30, sub.length * 6.4 + 34);
+/** Where the title, the compass and the scale stand on the frame, for a map of a given size. */
+function frameLayout(z: { view: Box; px: number; f: number }, title: string, sub: string) {
+  const c = Math.min(z.f, 2, 640 / cartoucheWidth(title, sub)), q = Math.min(z.f, 2), size = Math.max(1, c);
+  const tw = cartoucheWidth(title, sub) * size;
+  const perMile = (23.500337316158866 / 75) * (1000 / z.view[2]); // 75 Roman miles to a degree of latitude
+  const miles = [5, 10, 20, 25, 50, 100, 200].find((m) => m * perMile >= 70 * q) ?? 200, bar = miles * perMile;
+  const barX = 1000 - 56 - 44 * q - bar;
+  return { size, tw, top: 696 - 58 * size, q, compass: [1000 - 38 - 22 * q, 720 - 58 - 22 * q] as const, miles, bar, barX, scale: barX > 24 + tw + 24 };
+}
+/** The same as ground that no name may take, with the three buttons at the corner. */
+function frameParts(z: { view: Box; px: number; f: number }, title: string, sub: string): Rect[] {
+  const L = frameLayout(z, title, sub), [cx, cy] = L.compass, one = 1000 / z.px;
+  return ([[20, L.top - 4, 28 + L.tw, 700], [cx - 24 * L.q, cy - 40 * L.q, cx + 24 * L.q, cy + 24 * L.q], ...(L.scale ? [[L.barX - 6, 694 - 20 * L.q, L.barX + L.bar + 6, 706]] : []), [1000 - 56 * one, 8, 992, (z.px < 520 ? 170 : 126) * one]] as Rect[]).map((q) => onFrame(z.view, q));
+}
+const within = (v: Box, k: number): Rect => [v[0] + 12 * k, v[1] + 12 * k, v[0] + v[2] - 12 * k, v[1] + v[3] - 12 * k];
 const overlap = (a: Rect, b: Rect): number => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
 const SPOTS: [number, number][] = [[-72, -2], [0, 46], [0, -40], [78, -32], [-72, 40], [74, 40], [0, 84], [-72, -44]];
 /** The offset (in k units) from `at` where a legion counter covers the fewest names; the rect it takes is added to `taken`. */
@@ -203,8 +243,10 @@ const unproject = (x: number, y: number): LL => [x / (0.788010753606722 * 23.500
 const halo = (k: number) => ({ 'paint-order': 'stroke', stroke: 'rgba(246,238,219,.9)', 'stroke-width': 3.5 * k, 'stroke-linejoin': 'round' }) as const;
 
 // ———————————————————— zoom and pan ————————————————————
-interface Zoom { view: Box; k: number; hk: number; zoomed: boolean; atMax: boolean; svgProps: Record<string, unknown>; zoomBy: (f: number) => void; reset: () => void }
+interface Zoom { view: Box; /** the size of a point of lettering, in units of the map */ k: number; /** how many pixels wide the map stands */ px: number; /** how much larger the lettering is drawn, to be read on a small map */ f: number; hk: number; zoomed: boolean; atMax: boolean; svgProps: Record<string, unknown>; zoomBy: (f: number) => void; reset: () => void }
 /** Wheel to zoom about the mouse and drag to pan, inside the starting box; up to three times closer. */
+/** A map drawn under 920 pixels wide has its lettering and marks made larger by as much, up to three times. */
+const letteringFor = (px: number): number => Math.max(1, Math.min(3, 920 / px));
 function useZoom(base: Box): Zoom {
   const [view, setView] = useState<Box>(base);
   const svg = useRef<SVGSVGElement>(null);
@@ -262,8 +304,20 @@ function useZoom(base: Box): Zoom {
   const onClickCapture = (e: MouseEvent) => { if (dragged.current) { e.stopPropagation(); e.preventDefault(); dragged.current = false; } };
   const zoomed = view[2] < base[2] - 1e-6;
   const lvl = Math.round(Math.log2(base[2] / view[2]) * 2) / 2;
+  const [px, setPx] = useState(1000);
+  useLayoutEffect(() => {
+    const el = svg.current;
+    if (!el) return;
+    const read = () => { const w = el.getBoundingClientRect().width; if (w > 0) setPx(Math.round(w)); };
+    read();
+    if (typeof ResizeObserver === 'undefined') return;
+    const eye = new ResizeObserver(read);
+    eye.observe(el);
+    return () => eye.disconnect();
+  }, []);
+  const f = letteringFor(px);
   return {
-    view, k: view[2] / 1000, hk: base[2] / 1000 / 2 ** lvl, zoomed, atMax: view[2] <= base[2] / 3 + 1e-6,
+    view, k: (view[2] / 1000) * f, px, f, hk: base[2] / 1000 / 2 ** lvl, zoomed, atMax: view[2] <= base[2] / 3 + 1e-6,
     svgProps: { ref: svg, viewBox: view.join(' '), onWheel, onMouseDown, onClickCapture, class: `pm-map${zoomed ? ' zoomed' : ''}` },
     zoomBy: (f) => zoomAt(f), reset: () => setView(base),
   };
@@ -280,15 +334,20 @@ function ZoomButtons({ z }: { z: Zoom }) {
 
 // ———————————————————— the ground ————————————————————
 /** The parts every map shares: sea, coast, land, hills, rivers, lakes, roads, the paper. */
-function Ground({ z, base, focus, year, mtnEvery = 1 }: { z: Zoom; base: Box; focus?: LL[]; year: number; mtnEvery?: number }) {
+function Ground({ z, base, focus, year, taken, mtnEvery = 1 }: { z: Zoom; base: Box; focus?: LL[]; year: number; /** the marks and names of the map above, which the names of the hills and rivers keep off */ taken: Rect[]; mtnEvery?: number }) {
   const { view: v, k, hk } = z;
   const marks = useMemo(() => hills(base, hk), [base.join(','), hk]);
   const hv = useHover();
   // the sea and the paper cover the whole box, so a pan never shows their edge
   const [bx, by, bw, bh] = [base[0] - base[2] * 0.05, base[1] - base[3] * 0.05, base[2] * 1.1, base[3] * 1.1];
   const m = 20 * k, inView = (x: number, y: number) => x > v[0] - m && x < v[0] + v[2] + m && y > v[1] - m && y < v[1] + v[3] + m;
-  const names = rangeNames(marks, v, k);
   const seen = new Set<string>();
+  const waters = RIVERS.filter((r) => r.n && r.at && r.at[0] > v[0] && r.at[0] < v[0] + v[2] - 60 * k && r.at[1] > v[1] + 14 * k && r.at[1] < v[1] + v[3]).filter((r) => (seen.has(r.n!) ? false : (seen.add(r.n!), true)));
+  const ranges = rangeNames(marks, v, k);
+  const named = settleNames([
+    ...waters.map((r): MapName => { const [x, y] = r.at!; return { id: r.n!, rows: [{ t: r.n!, fs: 12.5 * k }], at: [[x + 5 * k, y - 4 * k, 'start'], [x - 5 * k, y - 4 * k, 'end'], [x + 7 * k, y + 13 * k, 'start'], [x - 7 * k, y + 13 * k, 'end'], [x + 8 * k, y - 20 * k, 'start'], [x + 9 * k, y + 30 * k, 'start']] }; }),
+    ...ranges.map((n): MapName => broadName(n.n, n.n.toUpperCase(), unproject(n.x, n.y), 13 * k, 0.86)),
+  ], [...taken], within(v, k));
   return (
     <>
       <defs>
@@ -298,7 +357,8 @@ function Ground({ z, base, focus, year, mtnEvery = 1 }: { z: Zoom; base: Box; fo
         <marker id="pm-grey" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#7a6a55" /></marker>
       </defs>
       <rect x={bx} y={by} width={bw} height={bh} fill="#c3d0cb" />
-      {[[26, '#c9d5d0'], [18, '#cfdad5'], [11, '#d5dfda'], [5, '#dce5e0']].map(([w, c]) => <path key={c} d={DETAIL_LAND} fill="none" stroke={c as string} stroke-width={(w as number) * k} stroke-linejoin="round" />)}
+      {/* the engraver's lines along the shore, each fainter than the one before */}
+      {[[24, 0.22], [15, 0.36], [7, 0.55]].map(([w, o]) => <g key={w}><path d={DETAIL_LAND} fill="none" stroke="#c3d0cb" stroke-width={(w + 1.6) * k} stroke-linejoin="round" /><path d={DETAIL_LAND} fill="none" stroke="#7f948f" stroke-opacity={o} stroke-width={(w + 1.6) * k} stroke-linejoin="round" /><path d={DETAIL_LAND} fill="none" stroke="#c3d0cb" stroke-width={w * k} stroke-linejoin="round" /></g>)}
       <path d={DETAIL_LAND} fill="#e6dcc0" stroke="#8f7a58" stroke-width={0.9 * k} stroke-linejoin="round" />
       <g clip-path="url(#pm-land)">
         {focus && <path d={polyD(focus)} fill="#f7efdc" />}
@@ -318,8 +378,8 @@ function Ground({ z, base, focus, year, mtnEvery = 1 }: { z: Zoom; base: Box; fo
           <path d={lineD(r.pts)} fill="none" stroke="#f0d9a8" stroke-width={2 * k} stroke-linecap="round" />
         </g>
       ))}
-      {names.map((n) => <text key={n.n + n.x} {...hv({ title: n.n, kind: 'mountains', lines: ['Hard country: armies go slowly here, and raiders hide in it.'] })} x={n.x} y={n.y} text-anchor="middle" class="pm-lbl pm-hit" font-size={13 * k} font-style="italic" letter-spacing={3 * k} fill="#6d5638" {...halo(k)}>{n.n.toUpperCase()}</text>)}
-      {RIVERS.filter((r) => r.n && r.at && r.at[0] > v[0] && r.at[0] < v[0] + v[2] - 60 * k && r.at[1] > v[1] + 14 * k && r.at[1] < v[1] + v[3]).filter((r) => (seen.has(r.n!) ? false : (seen.add(r.n!), true))).map((r) => <text key={r.n} x={r.at![0] + 5 * k} y={r.at![1] - 4 * k} font-size={12.5 * k} font-style="italic" fill="#4f7587" {...halo(k)} pointer-events="none">{r.n}</text>)}
+      {ranges.map((n) => { const at = named.get(n.n); return at && <text key={n.n} {...hv({ title: n.n, kind: 'mountains', lines: ['Hard country: armies go slowly here, and raiders hide in it.'] })} x={at.x} y={at.y} text-anchor="middle" class="pm-lbl pm-hit" font-size={13 * k} font-style="italic" letter-spacing={3 * k} fill="#6d5638" {...halo(k)}>{n.n.toUpperCase()}</text>; })}
+      {waters.map((r) => { const at = named.get(r.n!); return at && <text key={r.n} x={at.x} y={at.y} text-anchor={at.anchor} font-size={12.5 * k} font-style="italic" fill="#4f7587" {...halo(k)} pointer-events="none">{r.n}</text>; })}
     </>
   );
 }
@@ -327,38 +387,33 @@ function Ground({ z, base, focus, year, mtnEvery = 1 }: { z: Zoom; base: Box; fo
 /** The frame, cartouche, compass and scale: drawn over the map in screen units, so they stay put while it moves. */
 function FrameOverlay({ title, sub, z, children }: { title: string; sub: string; z: Zoom; children?: ComponentChildren }) {
   const W = 1000, H = 720;
-  // a scale bar of a round number of miles, some 70 to 170 pixels long
-  const perMile = (23.500337316158866 / 75) / z.k; // 75 Roman miles to a degree of latitude
-  const miles = [5, 10, 20, 25, 50, 100, 200].find((m) => m * perMile >= 70) ?? 200, px = miles * perMile;
-  const tw = Math.max(250, title.length * 19.5 + 30, sub.length * 6.4 + 34);
+  const L = frameLayout(z, title, sub), tw = cartoucheWidth(title, sub), q = L.q;
   return (
     <svg class="pm-frame" viewBox={`0 0 ${W} ${H}`}>
-      <defs><radialGradient id="pm-vig" cx="50%" cy="50%" r="75%"><stop offset="60%" stop-color="#6b4a2a" stop-opacity="0" /><stop offset="100%" stop-color="#6b4a2a" stop-opacity=".22" /></radialGradient></defs>
-      <rect width={W} height={H} fill="url(#pm-vig)" />
-      <rect x="4" y="4" width={W - 8} height={H - 8} fill="none" stroke="#6b4a2a" stroke-width="1.5" />
-      <rect x="9" y="9" width={W - 18} height={H - 18} fill="none" stroke="#6b4a2a" stroke-width=".6" />
+      <rect x=".75" y=".75" width={W - 1.5} height={H - 1.5} fill="none" stroke="#6b4a2a" stroke-width="1.5" />
+      <rect x="5" y="5" width={W - 10} height={H - 10} fill="none" stroke="#6b4a2a" stroke-width=".6" />
       {children}
-      <g transform={`translate(24,${H - 82})`}>
+      <g transform={`translate(24,${L.top}) scale(${L.size})`}>
         <rect width={tw} height="58" fill="#f7efdc" stroke="#6b4a2a" stroke-width="1.2" />
         <rect x="4" y="4" width={tw - 8} height="50" fill="none" stroke="#6b4a2a" stroke-width=".5" />
         <text x="14" y="30" class="pm-lbl" font-size="22" font-weight="700" letter-spacing="2" fill="#2b1d14">{title}</text>
         <text x="14" y="47" font-size="13.5" font-style="italic" fill="#5b4636">{sub}</text>
       </g>
-      <g transform={`translate(${W - 60},${H - 80})`}>
+      <g transform={`translate(${L.compass[0]},${L.compass[1]}) scale(${q})`}>
         <circle r="22" fill="#f7efdc" stroke="#6b4a2a" /><path d="M0 -19L5 0L0 19L-5 0Z" fill="#6b4a2a" /><path d="M0 -19L5 0H-5Z" fill="#8c1c13" /><text y="-26" text-anchor="middle" class="pm-lbl" font-size="12" fill="#2b1d14">N</text>
       </g>
-      <g transform={`translate(${W - 100 - px},${H - 24})`}>
-        <rect width={px} height="6" fill="#f7efdc" stroke="#2b1d14" /><rect width={px / 2} height="6" fill="#2b1d14" />
-        <text x={px / 2} y="-4" text-anchor="middle" font-size="12" fill="#2b1d14" {...halo(1)}>{miles} Roman miles</text>
-      </g>
+      {L.scale && <g transform={`translate(${L.barX},${H - 18 - 6 * q})`}>
+        <rect width={L.bar} height={6 * q} fill="#f7efdc" stroke="#2b1d14" /><rect width={L.bar / 2} height={6 * q} fill="#2b1d14" />
+        <text x={L.bar / 2} y={-4 * q} text-anchor="middle" font-size={12 * q} fill="#2b1d14" {...halo(q)}>{L.miles} Roman miles</text>
+      </g>}
     </svg>
   );
 }
 
 // ———————————————————— marks ————————————————————
-function PlaceMark({ p, k, sel, onSel, tip, hot, onHot }: { p: Place; k: number; sel: boolean; onSel?: () => void; tip?: TipBody; hot?: boolean; onHot?: (on: boolean) => void }) {
+function PlaceMark({ p, name, k, sel, onSel, tip, hot, onHot }: { p: Place; /** where its name goes; none while there is no room for it */ name?: Placed; k: number; sel: boolean; onSel?: () => void; tip?: TipBody; hot?: boolean; onHot?: (on: boolean) => void }) {
   const [x, y] = project(...p.at);
-  const fs = (p.kind === 'cap' ? 16 : p.kind === 'city' ? 14 : 12.5) * k;
+  const rows = placeRows(p, k);
   const hv = useHover();
   return (
     <g class={`pm-place${hot ? ' hot' : ''}${onSel ? '' : ' still'}`} onClick={(e) => { if (!onSel) return; e.stopPropagation(); onSel(); }} {...hv(tip, onHot)}>
@@ -369,8 +424,8 @@ function PlaceMark({ p, k, sel, onSel, tip, hot, onHot }: { p: Place; k: number;
       {p.kind === 'city' && <><circle cx={x} cy={y} r={5.5 * k} fill="#f7efdc" stroke="#2b1d14" stroke-width={1.6 * k} /><circle cx={x} cy={y} r={2 * k} fill="#2b1d14" /></>}
       {p.kind === 'town' && <circle cx={x} cy={y} r={3 * k} fill="#2b1d14" />}
       {p.kind === 'ruin' && <path d={`M${x - 5 * k} ${y + 4 * k}v${-7 * k}M${x} ${y + 4 * k}v${-4 * k}M${x + 5 * k} ${y + 4 * k}v${-8 * k}M${x - 7 * k} ${y + 4 * k}h${14 * k}`} stroke="#5b4636" stroke-width={1.4 * k} />}
-      <text x={x + (p.left ? -9 : 9) * k} y={y + 5 * k} text-anchor={p.left ? 'end' : 'start'} class={p.kind === 'cap' || p.kind === 'city' ? 'pm-lbl' : ''} font-size={fs} font-weight={p.kind === 'cap' ? 700 : 400} fill="#2b1d14" {...halo(k)}>{p.name}</text>
-      {p.note && <text x={x + (p.left ? -9 : 9) * k} y={y + 19 * k} text-anchor={p.left ? 'end' : 'start'} font-size={12 * k} font-style="italic" fill="#5b4636" {...halo(k)}>{p.note}</text>}
+      {name && <text x={name.x} y={name.y} text-anchor={name.anchor} class={p.kind === 'cap' || p.kind === 'city' ? 'pm-lbl' : ''} font-size={rows[0].fs} font-weight={p.kind === 'cap' ? 700 : 400} fill="#2b1d14" {...halo(k)}>{p.name}</text>}
+      {name && p.note && <text x={name.x} y={name.y + rows[1].fs * 1.15} text-anchor={name.anchor} font-size={rows[1].fs} font-style="italic" fill="#5b4636" {...halo(k)}>{p.note}</text>}
     </g>
   );
 }
@@ -385,8 +440,8 @@ function Counter({ at, k, text, sub, mine, foe, dx = 0, dy = 0, tip, sel, onSel 
   const hv = useHover();
   return (
     <g class={tip || onSel ? 'pm-counter' : undefined} pointer-events={tip || onSel ? undefined : 'none'} onClick={(e) => { if (!onSel) return; e.stopPropagation(); onSel(); }} {...hv(tip)}>
-      {sel && <rect x={x - w / 2 - 5 * k} y={y - 18 * k} width={w + 10 * k} height={34 * k} rx={5 * k} fill="none" stroke="#d9b45a" stroke-width={2.5 * k} />}
-      <rect x={x - w / 2} y={y - 13 * k} width={w} height={24 * k} rx={3 * k} fill={foe ? '#3a2e25' : '#8c1c13'} stroke={mine ? '#d9b45a' : '#1b1512'} stroke-width={(mine ? 2.5 : 1.2) * k} />
+      {sel && <rect x={x - w / 2 - 5 * k} y={y - 18 * k} width={w + 10 * k} height={34 * k} fill="none" stroke="#d9b45a" stroke-width={2.5 * k} />}
+      <rect x={x - w / 2} y={y - 13 * k} width={w} height={24 * k} fill={foe ? '#3a2e25' : '#8c1c13'} stroke={mine ? '#d9b45a' : '#1b1512'} stroke-width={(mine ? 2.5 : 1.2) * k} />
       <text x={x} y={y + 4 * k} text-anchor="middle" class="pm-lbl" font-size={12 * k} font-weight="700" fill="#f7efdc" letter-spacing={k}>{text}</text>
       {sub && <text x={x} y={y + 26 * k} text-anchor="middle" font-size={12 * k} font-style="italic" fill={foe ? '#8c1c13' : '#2b1d14'} {...halo(k)}>{sub}</text>}
     </g>
@@ -431,8 +486,8 @@ const LG: Record<string, [string, string]> = {
   town: ['<circle r="3" fill="#2b1d14"/>', 'town'],
   ruin: ['<g stroke="#5b4636" stroke-width="1.4"><path d="M-5 4v-7M0 4v-4M5 4v-8M-7 4h14"/></g>', 'ruins'],
   house: ['<path d="M-8 0L0 -7L8 0V7H-8Z" fill="#d9b45a" stroke="#2b1d14"/>', 'your house'],
-  leg: ['<rect x="-10" y="-6" width="20" height="12" rx="2" fill="#8c1c13" stroke="#d9b45a" stroke-width="1.5"/>', 'your legions'],
-  foe: ['<rect x="-10" y="-6" width="20" height="12" rx="2" fill="#3a2e25"/>', 'enemy host'],
+  leg: ['<rect x="-10" y="-6" width="20" height="12" fill="#8c1c13" stroke="#d9b45a" stroke-width="1.5"/>', 'your legions'],
+  foe: ['<rect x="-10" y="-6" width="20" height="12" fill="#3a2e25"/>', 'enemy host'],
   road: ['<path d="M-10 0H10" stroke="#6b4a2a" stroke-width="4"/><path d="M-10 0H10" stroke="#f0d9a8" stroke-width="2"/>', 'road'],
   border: ['<path d="M-10 0H10" stroke="#7a2418" stroke-width="1.6" stroke-dasharray="5 2 1 2"/>', 'province border'],
   hill: ['<path d="M-7 4Q0 -6 7 4M1 -1l2.5 4M3.5 1l2 3" stroke="#7a6142" fill="none"/>', 'hills'],
@@ -643,8 +698,9 @@ function ProvinceMap({ s, id }: { s: GameState; id: string }) {
   const armyAt = camp ? along(armyT) : d.threat ? d.threat.to : d.camp;
   const foeT = Math.max(1, armyT + 0.5);
   const foeAt = war && d.threat ? along(foeT) : undefined;
-  // the besieged town stands to one side of the road between your army and theirs
-  const siegeAt = camp?.siege && d.threat ? (() => {
+  // the besieged town stands where the map has it, or else to one side of the road between your army and theirs
+  const besieged = camp?.siege && places.find((p) => p.name === camp.siege!.town);
+  const siegeAt = besieged ? besieged.at : camp?.siege && d.threat ? (() => {
     const [fx, fy] = project(...d.threat.from), [tx, ty] = project(...d.threat.to), len = Math.hypot(fx - tx, fy - ty) || 1;
     const [x, y] = project(...along((armyT + foeT) / 2));
     return unproject(x - ((fy - ty) / len) * 55 * k, y + ((fx - tx) / len) * 55 * k);
@@ -671,6 +727,19 @@ function ProvinceMap({ s, id }: { s: GameState; id: string }) {
   if (siegeAt) { const [x, y] = project(...siegeAt); taken.push([x - 12 * k, y - 12 * k, x + 70 * k, y + 26 * k]); }
   const winterAt = capital ? spot(capital.at, k, taken) : [0, 0];
   const campAt = spot(war ? armyAt : d.camp, k, taken);
+  const title = def.name.toUpperCase();
+  const sub = `${def.theatre ? 'The heart of Rome' : !roman ? 'Not yet Roman' : imperialNames(s) ? (provinceKind(s, id) === 'senatorial' ? 'A senatorial province' : 'An imperial province') : def.consular ? 'A consular province' : 'A praetorian province'}${war ? ` · at war with ${war.name}` : ''} · ${yearLabel(year)}`;
+  // then the names, clear of all that: the towns by their size, the peoples, the sea road, the raiders
+  const peoples = d.peoples.filter((p) => live(p, year) && inside(view, p.at, 60 * k) && !(d.threat && foes.length > 0 && near(p.at, d.threat.from, 70 * k)));
+  const ground: Rect[] = [...taken.slice(places.length), ...places.map((p) => markRect(p.at, k)), ...frameParts(z, title, sub)];
+  const raidWords = `${cap1(foes[0] ?? '')}: raids now and then`;
+  const rank = (p: Place): number => (p.kind === 'cap' ? 0 : p.kind === 'city' ? 1 : 2);
+  const names = settleNames([
+    ...places.map((p, i) => ({ p, i })).filter(({ p }) => p !== besieged).sort((a, b) => rank(a.p) - rank(b.p)).map(({ p, i }) => placeName(p, k, `p${i}`)),
+    ...(d.threat && !war && foes.length > 0 && def.warRisk >= 0.08 ? [{ ...broadName('raid', raidWords, d.threat.from, 12.5 * k, 0.48), must: true }] : []),
+    ...peoples.map((p) => broadName(`n:${p.name}`, p.name, p.at, (/^(MARE|OCEANUS)/.test(p.name) ? 13 : 14) * k)),
+    ...(d.sea ? [((): MapName => { const [x, y] = project(...d.sea!.labelAt); return { id: 'sea', rows: [{ t: d.sea!.label, fs: 12 * k, em: 0.46 }], at: [[0, 0], [0, 18], [0, -18], [30, 0], [-30, 0], [0, 34], [0, -34]].map(([dx, dy]) => [x + dx * k, y + dy * k, 'start']) }; })()] : []),
+  ], ground, within(view, k));
 
   // what the hover cards (and the selected card) say
   const placeTip = (p: Place, i: number): TipBody => {
@@ -735,28 +804,27 @@ function ProvinceMap({ s, id }: { s: GameState; id: string }) {
   const ourWorks = works.filter((w) => w.by === nomen);
   const won = battles.filter((b) => b.won).length;
   const history = !!ps && (ps.governed.length > 0 || ourWorks.length > 0 || battles.length > 0 || !!ps.patron);
-  const title = def.name.toUpperCase();
-  const sub = `${def.theatre ? 'The heart of Rome' : !roman ? 'Not yet Roman' : imperialNames(s) ? (provinceKind(s, id) === 'senatorial' ? 'A senatorial province' : 'An imperial province') : def.consular ? 'A consular province' : 'A praetorian province'}${war ? ` · at war with ${war.name}` : ''} · ${yearLabel(year)}`;
   const isSel = (x: Sel) => sameSel(sel, x);
   return (
     <>
       <div class="pm-row">
         <TipLayer bridge={bridge}>
           <svg {...z.svgProps} onClick={() => setSel(undefined)}>
-            <Ground z={z} base={base} focus={d.border} year={year} />
+            <Ground z={z} base={base} focus={d.border} year={year} taken={ground} />
             {war && <path d={polyD(d.border)} fill="none" stroke="rgba(179,38,30,.3)" stroke-width={14 * k} clip-path="url(#pm-land)" pointer-events="none" />}
-            {d.peoples.filter((p) => live(p, year) && inside(view, p.at, 60 * k) && !(d.threat && foes.length > 0 && near(p.at, d.threat.from, 70 * k))).map((p) => {
-              const [x, y] = project(...p.at);
+            {peoples.map((p) => {
+              const at = names.get(`n:${p.name}`);
+              if (!at) return null;
               const sea = /^(MARE|OCEANUS)/.test(p.name);
               // R450: a people that stands for a court beyond the border opens it in the side panel
               const court = sea ? undefined : courtOfLabel(s, p.name);
-              return <text key={p.name} x={x} y={y} text-anchor="middle" font-size={(sea ? 13 : 14) * k} font-style="italic" letter-spacing={2.5 * k} fill={sea ? '#7f948f' : '#6d5638'} {...halo(k)} class="pm-lbl pm-hit" data-court={court} {...hv(peopleTip(s, id, p.name, sea))} onClick={court ? (e: MouseEvent) => { e.stopPropagation(); pick({ kind: 'court', id: court })(); } : undefined}>{p.name}</text>;
+              return <text key={p.name} x={at.x} y={at.y} text-anchor="middle" font-size={(sea ? 13 : 14) * k} font-style="italic" letter-spacing={2.5 * k} fill={sea ? '#617a74' : '#6d5638'} {...halo(k)} class={`pm-lbl pm-hit${sea ? ' pm-sea' : ''}`} data-court={court} {...hv(peopleTip(s, id, p.name, sea))} onClick={court ? (e: MouseEvent) => { e.stopPropagation(); pick({ kind: 'court', id: court })(); } : undefined}>{p.name}</text>;
             })}
-            {d.sea && <g class="pm-hit" {...hv({ title: cap1(d.sea.label), kind: 'sea route', lines: ['Ships carry men, letters and supplies this way.'] })}><path d={lineD(d.sea.pts)} fill="none" stroke="transparent" stroke-width={12 * k} /><path d={lineD(d.sea.pts)} stroke="#6b4a2a" stroke-width={1.5 * k} stroke-dasharray={`${4 * k} ${4 * k}`} fill="none" /><Ship at={d.sea.ship} k={k} rot={-25} /><text x={project(...d.sea.labelAt)[0]} y={project(...d.sea.labelAt)[1]} font-size={12 * k} font-style="italic" fill="#5b4636" {...halo(k)}>{d.sea.label}</text></g>}
+            {d.sea && <g class="pm-hit" {...hv({ title: cap1(d.sea.label), kind: 'sea route', lines: ['Ships carry men, letters and supplies this way.'] })}><path d={lineD(d.sea.pts)} fill="none" stroke="transparent" stroke-width={12 * k} /><path d={lineD(d.sea.pts)} stroke="#6b4a2a" stroke-width={1.5 * k} stroke-dasharray={`${4 * k} ${4 * k}`} fill="none" /><Ship at={d.sea.ship} k={k} rot={-25} />{names.get('sea') && <text x={names.get('sea')!.x} y={names.get('sea')!.y} font-size={12 * k} font-style="italic" fill="#5b4636" {...halo(k)}>{d.sea.label}</text>}</g>}
             {/* trouble beyond the border: raiders now and then, or the enemy's host in a war */}
             {d.threat && !war && foes.length > 0 && def.warRisk >= 0.08 && (() => {
-              const [x, y] = project(...d.threat.from);
-              return <g class="pm-hit raid" {...hv(raidTip)} onClick={(e) => { e.stopPropagation(); pick({ kind: 'raid' })(); }}><path d={lineD([d.threat.from, d.threat.to])} fill="none" stroke="transparent" stroke-width={14 * k} /><path d={lineD([d.threat.from, d.threat.to])} fill="none" stroke="#7a6a55" stroke-width={2 * k} stroke-dasharray={`${6 * k} ${4 * k}`} marker-end="url(#pm-grey)" opacity=".85" /><text x={x} y={y - 8 * k} text-anchor="middle" font-size={12.5 * k} font-style="italic" fill="#5b4636" {...halo(k)}>{cap1(foes[0])}: raids now and then</text></g>;
+              const at = names.get('raid');
+              return <g class="pm-hit raid" {...hv(raidTip)} onClick={(e) => { e.stopPropagation(); pick({ kind: 'raid' })(); }}><path d={lineD([d.threat.from, d.threat.to])} fill="none" stroke="transparent" stroke-width={14 * k} /><path d={lineD([d.threat.from, d.threat.to])} fill="none" stroke="#7a6a55" stroke-width={2 * k} stroke-dasharray={`${6 * k} ${4 * k}`} marker-end="url(#pm-grey)" opacity=".85" />{at && <text x={at.x} y={at.y} text-anchor="middle" font-size={12.5 * k} font-style="italic" fill="#5b4636" {...halo(k)}>{raidWords}</text>}</g>;
             })()}
             {war && foeAt && d.threat && (() => {
               const [fx, fy] = project(...foeAt), [tx, ty] = project(...(camp ? armyAt : d.threat.to));
@@ -765,7 +833,7 @@ function ProvinceMap({ s, id }: { s: GameState; id: string }) {
             })()}
             {/* how far your campaign has gone into their country */}
             {camp && d.threat && camp.advance > 0 && <path d={lineD([d.threat.to, armyAt])} fill="none" stroke="#b8892d" stroke-width={2.2 * k} stroke-dasharray={`${7 * k} ${4 * k}`} opacity=".8" pointer-events="none" />}
-            {places.map((p, i) => <PlaceMark key={p.name + i} p={p} k={k} sel={isSel({ kind: 'place', i })} onSel={pick({ kind: 'place', i })} tip={placeTip(p, i)} hot={hot === i} />)}
+            {places.map((p, i) => <PlaceMark key={p.name + i} p={p} name={names.get(`p${i}`)} k={k} sel={isSel({ kind: 'place', i })} onSel={pick({ kind: 'place', i })} tip={placeTip(p, i)} hot={hot === i} />)}
             {works.map((w, i) => { const [x, y] = workXY(i); return <Marker key={`w${i}`} x={x} y={y} k={k} kind="work" tone={w.by === nomen ? 'mine' : 'other'} tip={workTip(i)} sel={isSel({ kind: 'work', i })} onSel={pick({ kind: 'work', i })} />; })}
             {battles.map((b, i) => { const [x, y] = battleXY(i); return <Marker key={`b${i}`} x={x} y={y} k={k} kind="battle" tone={b.won ? 'won' : 'lost'} tip={battleTip(i)} sel={isSel({ kind: 'battle', i })} onSel={pick({ kind: 'battle', i })} />; })}
             {siegeAt && camp?.siege && (() => {
@@ -864,6 +932,7 @@ function PropertyRow({ s, pr, net, name }: { s: GameState; pr: Prop; net: number
   );
 }
 
+const ESTATE_COUNTRIES: [string, number, number][] = [['MARE TYRRHENUM', 13.12, 40.68], ['LATIUM', 12.85, 41.55], ['CAMPANIA', 14.25, 41.38], ['SABINI', 13.35, 42.25]];
 function EstatesMap({ s }: { s: GameState }) {
   const base = useMemo(() => fitBox([[ESTATES_VIEW[0], ESTATES_VIEW[1]], [ESTATES_VIEW[2], ESTATES_VIEW[3]]], 0), []);
   const z = useZoom(base);
@@ -904,54 +973,68 @@ function EstatesMap({ s }: { s: GameState }) {
   const choose = (t: string) => (e: MouseEvent) => { e.stopPropagation(); setSel(sel === t ? undefined : t); };
   // the plan of Rome and the far estates sit on the frame, in screen units; Rome's place on screen for the leader line
   const sx = ((rx - view[0]) / view[2]) * 1000, sy = ((ry - view[1]) / view[3]) * 720;
-  const farW = Math.max(220, ...far.map(([t, g]) => (name(t, g.n).length + ESTATE_PLACES[t].where.length + money(g.net).length) * 6.9 + 60));
+  const farW = Math.max(220, ...far.map(([t, g]) => (name(t, g.n).length + ESTATE_PLACES[t].where.length + money(g.net).length) * 6.1 + 44));
+  // on a phone's narrow map the plan of the city and the list of far estates would cover the country: the list beside has them
+  const plan = z.px >= 520, planF = Math.min(z.f, 1.2), planY = 720 - 24 - 58 * Math.min(z.f, 2) - 18 - 232 * planF;
+  const sub = `Latium and Campania · ${yearLabel(year)}`;
+  const towns = ESTATES_TOWNS.filter((p) => !country.some(([t]) => near(ESTATE_PLACES[t].at, p.at, 40 * k)));
+  const [vx, vy] = project(14.43, 40.82), [gx, gy] = project(11.92, 41.6);
+  const ground: Rect[] = [...towns.map((p) => markRect(p.at, k)), markRect([12.5, 41.9], k, 15), [vx - 11 * k, vy - 8 * k, vx + 11 * k, vy + 7 * k], [gx - 13 * k, gy - 13 * k, gx + 12 * k, gy + 10 * k],
+    ...country.map(([t]) => markRect(ESTATE_PLACES[t].at, k, 14)), ...frameParts(z, 'YOUR ESTATES', sub), ...(plan ? [onFrame(view, [20, planY - 4, 28 + 260 * planF, planY + 236 * planF])] : []), ...(plan && far.length ? [onFrame(view, [930 - farW, 20, 938, 58 + far.length * 18])] : [])];
+  const names = settleNames([
+    { id: 'roma', rows: [{ t: 'ROMA', fs: 20 * k, em: 0.72 }], at: [[rx - 18 * k, ry - 12 * k, 'end'], [rx + 18 * k, ry - 12 * k, 'start'], [rx - 18 * k, ry + 20 * k, 'end']], must: true },
+    ...country.map(([t, g]): MapName => { const [x, y] = project(...ESTATE_PLACES[t].at), rows: Row[] = [{ t: `${name(t, g.n)}, ${ESTATE_PLACES[t].where}`, fs: 13.5 * k, em: 0.55 }, { t: money(g.net), fs: 12.5 * k }]; return { id: `e:${t}`, rows, at: round(x, y - 6 * k, k, rows, ESTATE_PLACES[t].left, 18), must: !z.zoomed }; }),
+    ...towns.map((p, i) => ({ p, i })).sort((a, b) => Number(b.p.kind === 'city') - Number(a.p.kind === 'city')).map(({ p, i }) => placeName(p, k, `p${i}`)),
+    { id: 'vesuvius', rows: [{ t: 'Vesuvius', fs: 12 * k, em: 0.46 }], at: [[vx, vy + 21 * k, 'middle'], [vx, vy - 13 * k, 'middle'], [vx + 14 * k, vy + 4 * k, 'start'], [vx + 14 * k, vy - 6 * k, 'start']] },
+    ...ESTATE_COUNTRIES.map(([n, lo, la]) => broadName(n, n, [lo, la], 14 * k)),
+    { id: 'grain', rows: [{ t: 'the grain ships', fs: 12 * k, em: 0.46 }], at: [[gx + 14 * k, gy + 18 * k, 'start'], [gx + 16 * k, gy + 4 * k, 'start'], [gx, gy + 24 * k, 'middle']] },
+  ], ground, within(view, k));
   const selProps = sel ? s.player.properties.filter((pr) => pr.type === sel) : [];
   return (
     <div class="pm-row">
       <TipLayer bridge={bridge}>
         <svg {...z.svgProps} onClick={() => setSel(undefined)}>
-          <Ground z={z} base={base} focus={PROVINCE_DETAIL.italia.border} year={year} mtnEvery={3} />
-          {[['MARE TYRRHENUM', 12.3, 41.0], ['LATIUM', 12.85, 41.55], ['CAMPANIA', 14.25, 41.38], ['SABINI', 13.35, 42.25]].map(([n, lo, la]) => { const [x, y] = project(lo as number, la as number); return <text key={n} x={x} y={y} text-anchor="middle" class="pm-lbl" font-size={14 * k} font-style="italic" letter-spacing={2.5 * k} fill={n === 'MARE TYRRHENUM' ? '#7f948f' : '#6d5638'} {...halo(k)} pointer-events="none">{n}</text>; })}
+          <Ground z={z} base={base} focus={PROVINCE_DETAIL.italia.border} year={year} taken={ground} mtnEvery={3} />
+          {ESTATE_COUNTRIES.map(([n]) => { const at = names.get(n); return at && <text key={n} x={at.x} y={at.y} text-anchor="middle" class={n === 'MARE TYRRHENUM' ? 'pm-lbl pm-sea' : 'pm-lbl'} font-size={14 * k} font-style="italic" letter-spacing={2.5 * k} fill={n === 'MARE TYRRHENUM' ? '#617a74' : '#6d5638'} {...halo(k)} pointer-events="none">{n}</text>; })}
           <path d={lineD([[11.7, 41.42], [12.0, 41.68], [12.27, 41.73]])} stroke="#6b4a2a" stroke-width={1.5 * k} stroke-dasharray={`${4 * k} ${4 * k}`} fill="none" />
           <Ship at={[11.92, 41.6]} k={k} rot={-35} />
-          {(() => { const [x, y] = project(11.92, 41.6); return <text x={x + 14 * k} y={y + 18 * k} font-size={12 * k} font-style="italic" fill="#5b4636" {...halo(k)}>the grain ships</text>; })()}
-          {ESTATES_TOWNS.filter((p) => !country.some(([t]) => near(ESTATE_PLACES[t].at, p.at, 40 * k))).map((p, i) => <PlaceMark key={i} p={p} k={k} sel={false} tip={townTip(p)} />)}
-          {(() => { const [x, y] = project(14.43, 40.82); return <g pointer-events="none"><path d={`M${x - 11 * k} ${y + 7 * k}L${x - 3 * k} ${y - 8 * k}H${x + 3 * k}L${x + 11 * k} ${y + 7 * k}Z`} fill="#b9a27a" stroke="#6b4a2a" stroke-width={k} /><text x={x} y={y + 21 * k} text-anchor="middle" font-size={12 * k} font-style="italic" fill="#6d5638" {...halo(k)}>Vesuvius</text></g>; })()}
+          {names.get('grain') && <text x={names.get('grain')!.x} y={names.get('grain')!.y} text-anchor={names.get('grain')!.anchor} font-size={12 * k} font-style="italic" fill="#5b4636" {...halo(k)}>the grain ships</text>}
+          {towns.map((p, i) => <PlaceMark key={p.name} p={p} name={names.get(`p${i}`)} k={k} sel={false} tip={townTip(p)} />)}
+          <g pointer-events="none"><path d={`M${vx - 11 * k} ${vy + 7 * k}L${vx - 3 * k} ${vy - 8 * k}H${vx + 3 * k}L${vx + 11 * k} ${vy + 7 * k}Z`} fill="#b9a27a" stroke="#6b4a2a" stroke-width={k} />{names.get('vesuvius') && <text x={names.get('vesuvius')!.x} y={names.get('vesuvius')!.y} text-anchor={names.get('vesuvius')!.anchor} font-size={12 * k} font-style="italic" fill="#6d5638" {...halo(k)}>Vesuvius</text>}</g>
           <circle class="pm-hit" {...hv({ title: 'Roma', kind: 'the city', lines: ['A million mouths, the Senate and the Forum.', inCity.length ? `Your property in the city earns ${money(inCity.reduce((x, [, g]) => x + g.net, 0))}: see the plan of the city.` : 'You own nothing in the city yet.'] })} cx={rx} cy={ry} r={13 * k} fill="#f7efdc" stroke="#2b1d14" stroke-width={2.2 * k} stroke-dasharray={`${4 * k} ${2 * k}`} />
           <circle cx={rx} cy={ry} r={5 * k} fill="#8c1c13" pointer-events="none" />
-          <text x={rx - 18 * k} y={ry - 12 * k} text-anchor="end" class="pm-lbl" font-size={20 * k} font-weight="700" fill="#2b1d14" {...halo(k)} pointer-events="none">ROMA</text>
+          {names.get('roma') && <text x={names.get('roma')!.x} y={names.get('roma')!.y} text-anchor={names.get('roma')!.anchor} class="pm-lbl" font-size={20 * k} font-weight="700" fill="#2b1d14" {...halo(k)} pointer-events="none">ROMA</text>}
           {country.map(([t, g]) => {
             const e = ESTATE_PLACES[t];
-            const [x, y] = project(...e.at);
-            const left = !!e.left;
+            const [x, y] = project(...e.at), at = names.get(`e:${t}`);
             return (
               <g key={t} class="pm-estate" {...hv(estTip(t))} onClick={choose(t)}>
                 {sel === t && <SelRing x={x} y={y} k={k} r={17} />}
                 <circle cx={x} cy={y} r={13 * k} fill="#d9b45a" stroke="#2b1d14" stroke-width={1.5 * k} />
                 <g style={{ color: '#2b1d14' }} pointer-events="none"><Sign name={propertySign(t)} at={[x, y]} size={17 * k} /></g>
-                <text x={left ? x - 18 * k : x + 18 * k} y={y - k} text-anchor={left ? 'end' : 'start'} font-size={13.5 * k} font-weight="700" fill="#2b1d14" {...halo(k)}>{name(t, g.n)}, {e.where}</text>
-                <text x={left ? x - 18 * k : x + 18 * k} y={y + 14 * k} text-anchor={left ? 'end' : 'start'} font-size={12.5 * k} fill={g.net >= 0 ? '#3f6b2a' : '#8c1c13'} {...halo(k)}>{money(g.net)}</text>
+                {at && <text x={at.x} y={at.y} text-anchor={at.anchor} font-size={13.5 * k} font-weight="700" fill="#2b1d14" {...halo(k)}>{name(t, g.n)}, {e.where}</text>}
+                {at && <text x={at.x} y={at.y + 12.5 * 1.15 * k} text-anchor={at.anchor} font-size={12.5 * k} fill={g.net >= 0 ? '#3f6b2a' : '#8c1c13'} {...halo(k)}>{money(g.net)}</text>}
               </g>
             );
           })}
         </svg>
-        <FrameOverlay title="YOUR ESTATES" sub={`Latium and Campania · ${yearLabel(year)}`} z={z}>
+        <FrameOverlay title="YOUR ESTATES" sub={sub} z={z}>
           {/* the plan of Rome */}
-          {sx > 0 && sx < 1000 && sy > 0 && sy < 720 && <path d={`M${sx - 10} ${sy + 10}L${224} ${386}`} stroke="#2b1d14" stroke-dasharray="3 3" />}
-          <g transform="translate(24,386)" class="pm-live">
+          {plan && sx > 0 && sx < 1000 && sy > 0 && sy < planY && <path d={`M${sx - 10} ${sy + 10}L${224} ${planY}`} stroke="#2b1d14" stroke-dasharray="3 3" />}
+          {plan && <g transform={`translate(24,${planY}) scale(${planF})`} class="pm-live">
             <rect width="260" height="232" fill="#f7efdc" stroke="#6b4a2a" stroke-width="1.4" /><rect x="4" y="4" width="252" height="224" fill="none" stroke="#6b4a2a" stroke-width=".5" />
-            <path d="M60 4C40 40 30 70 55 100S85 140 60 170S48 190 52 198" fill="none" stroke="#6f93a6" stroke-width="7" opacity=".8" /><text x="26" y="58" font-size="11" font-style="italic" fill="#4f7587">Tiberis</text>
+            <path d="M60 4C40 40 30 70 55 100S85 140 60 170S48 190 52 198" fill="none" stroke="#6f93a6" stroke-width="7" opacity=".8" /><text x="60" y="26" font-size="11" font-style="italic" fill="#4f7587">Tiberis</text>
             <ellipse cx="150" cy="112" rx="92" ry="84" fill="none" stroke="#6b4a2a" stroke-width="1.4" stroke-dasharray="5 3" />
             {ROME_HILLS.map(([n, x, y, rx2, ry2]) => <g key={n}><ellipse cx={x} cy={y} rx={rx2} ry={ry2} fill="#e3d3ae" stroke="#9a8461" stroke-width=".8" /><text x={x} y={y + 4} text-anchor="middle" font-size="10.5" font-style="italic" fill="#6d5638">{n}</text></g>)}
             <rect x="118" y="104" width="34" height="13" fill="#d8c79f" stroke="#9a8461" stroke-width=".6" /><text x="135" y="114" text-anchor="middle" font-size="9.5" fill="#2b1d14">Forum</text>
-            <text x="152" y="88" text-anchor="end" font-size="10.5" font-style="italic" fill="#6d5638">Subura</text>
+            <text x="148" y="80" text-anchor="middle" font-size="10.5" font-style="italic" fill="#6d5638">Subura</text>
             {inCity.map(([t]) => { const [x, y] = ESTATE_PLACES[t].city!; return <g key={t} class="pm-estate" {...hv(estTip(t))} onClick={choose(t)}>{sel === t && <SelRing x={x} y={y} k={1} r={12} />}<circle cx={x} cy={y} r="9" fill="#d9b45a" stroke="#2b1d14" stroke-width="1.3" /><g style={{ color: '#2b1d14' }} pointer-events="none"><Sign name={propertySign(t)} at={[x, y]} size={12} /></g></g>; })}
             <line x1="8" y1="204" x2="252" y2="204" stroke="#b99f74" />
             <text x="10" y="221" font-size="11" fill="#2b1d14">{inCity.length ? `In the city: ${money(inCity.reduce((x, [, g]) => x + g.net, 0))}` : 'You own nothing in the city.'}</text>
             <text x="248" y="22" text-anchor="end" class="pm-lbl" font-size="13" font-weight="700" fill="#2b1d14">ROMA</text>
-          </g>
-          {far.length > 0 && (
-            <g transform={`translate(${1000 - farW - 24},24)`} class="pm-live">
+          </g>}
+          {plan && far.length > 0 && (
+            <g transform={`translate(${1000 - farW - 66},24)`} class="pm-live">
               <rect width={farW} height={30 + far.length * 18} fill="#f7efdc" stroke="#6b4a2a" stroke-width="1.2" />
               <text x="10" y="20" class="pm-lbl" font-size="12" font-weight="700" fill="#2b1d14">BEYOND THIS MAP</text>
               {far.map(([t, g], i) => <g key={t} style={{ color: '#2b1d14' }}><Sign name={propertySign(t)} at={[18, 36 + i * 18]} size={14} /><text class="pm-estate" {...hv(estTip(t))} onClick={choose(t)} x="30" y={40 + i * 18} font-size="12.5" fill="#2b1d14" font-weight={sel === t ? 700 : 400}>{name(t, g.n)}, {ESTATE_PLACES[t].where} <tspan fill={g.net >= 0 ? '#3f6b2a' : '#8c1c13'}>{money(g.net)}</tspan></text></g>)}

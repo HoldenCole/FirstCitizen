@@ -500,10 +500,12 @@ export function mapLayout(s0: GameState, frame: MapFrame, view: View, selected?:
     return [nx, ny];
   };
   // the marks of the chief towns stand where the towns stood: the names keep off them, and off Rome
-  const seatMarks: Box[] = known ? Object.values(POWER_DEFS).filter((d) => powerExists(d, year) && POWERS[d.id] && !/^the /.test(seatIn(d, year).name)).map((d) => { const seat = seatIn(d, year), [x, y] = project(seat.lon, seat.lat); return [x - 5.5 * z, y - 5.5 * z, x + 5.5 * z, y + 5.5 * z]; }) : [];
+  const seatMarks: Box[] = known ? Object.values(POWER_DEFS).filter((d) => powerExists(d, year) && POWERS[d.id] && knownToRome(s, d.id) && !/^the /.test(seatIn(d, year).name)).map((d) => { const seat = seatIn(d, year), [x, y] = project(seat.lon, seat.lat); return [x - 5.5 * z, y - 5.5 * z, x + 5.5 * z, y + 5.5 * z]; }) : [];
   seatMarks.push([rx - 5 * z, ry - 5 * z, rx + 5 * z, ry + 5 * z]);
   const powerBoxes: Box[] = [];
   const airy = (b: Box, m = 3 * z): Box => [b[0] - m, b[1] - m * 0.6, b[2] + m, b[3] + m * 0.6]; // a name with a little air round it
+  // the steps a name may take from its place, in half-widths and heights of itself
+  const steps = [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9].flatMap((dx) => [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1, 2.8, -2.8].map((dy) => [dx, dy]));
   const powerLabels = powersShown.map((o) => {
     const homeId = (frame === 'known' && POWER_HOME_WIDE[o]) || POWER_HOME[o];
     const home = REGIONS.findIndex((q) => q.id === homeId);
@@ -530,7 +532,8 @@ export function mapLayout(s0: GameState, frame: MapFrame, view: View, selected?:
       return b[0] >= box.x + m && b[2] <= box.x + box.w - m && b[1] >= box.y + m && b[3] <= box.y + box.h - m && !powerBoxes.some((q) => overlaps(q, airy(b))) && !marks.some((q) => overlaps(q, b));
     };
     const spot = ([dx, dy]: number[]) => [fit[0] + dx * wide, fit[1] + dy * size] as const;
-    const placed = [[0, 0], [0, 0.7], [0, -0.7], [0, 1.3], [0, -1.3], [0.4, 0], [-0.4, 0], [0.4, 0.8], [-0.4, 0.8], [0.4, -0.8], [-0.4, -0.8], [0.7, 0], [-0.7, 0], [0, 1.9], [0, -1.9], [0.6, 1.1], [0.8, 1.6], [-0.8, 1.6]].map(spot).find((p) => clear(p, seatMarks))
+    const near = [...steps].sort((p, q) => Math.hypot(p[0] * wide, p[1] * size) - Math.hypot(q[0] * wide, q[1] * size)); // the nearest first
+    const placed = near.map(spot).find((p) => clear(p, seatMarks))
       ?? [[0, 0], [0, 1.3], [0, -1.3], [0.6, 0], [0.6, 1.1], [0, 2.6], [1, 0.6]].map(spot).find((p) => clear(p, []));
     if (!placed) return null;
     const [x, y] = placed;
@@ -653,12 +656,13 @@ export function mapLayout(s0: GameState, frame: MapFrame, view: View, selected?:
   const labelOf = new Map(powerLabels.filter((l): l is NonNullable<typeof l> => !!l).map((l) => [l.o, l]));
   const inBox = (x: number, y: number) => x > box.x + 10 && x < box.x + box.w - 10 && y > box.y + 10 && y < box.y + box.h - 10;
   const lift = LS.power * 0.35; // a name's middle sits this far above its baseline
+  const sword = known ? 11.5 * z : 8.5, onName = (x: number, y: number) => [...powerBoxes, ...provBoxes].some((q) => overlaps(q, [x - sword, y - sword, x + sword, y + sword]));
   const warArcs = [
     ...(regard || view === 'gods' ? [] : s.foreignWars ?? []).map((w) => {
       const a = labelOf.get(w.by), b = labelOf.get(w.on);
       // a war among peoples Rome knows only by hearsay is not drawn (R463): Rome does not know of it
       if (!a || !b || a.hearsay || b.hearsay || !inBox(a.x, a.y) || !inBox(b.x, b.y)) return null;
-      return { key: `f:${w.id}`, rome: false, fresh: w.started >= year, pick: selected === w.by ? w.on : w.by, recorded: foreignWarRecorded(w), ...warArc(a.x, a.y - lift, b.x, b.y - lift, known ? 30 * z : 22, known ? 46 * z : 30) };
+      return { key: `f:${w.id}`, rome: false, fresh: w.started >= year, pick: selected === w.by ? w.on : w.by, recorded: foreignWarRecorded(w), ...warArc(a.x, a.y - lift, b.x, b.y - lift, known ? 30 * z : 22, known ? 46 * z : 30, onName) };
     }),
     // Rome's wars: an arc from each people fighting Rome (the war's foe and its dated allies, engine/foreignState.ts
     // warEnemies) to the province where it is fought
@@ -666,7 +670,7 @@ export function mapLayout(s0: GameState, frame: MapFrame, view: View, selected?:
       const a = labelOf.get(p);
       const b = provLabels.find((l) => l?.r.id === w.province);
       if (!a || !b || a.hearsay || !inBox(a.x, a.y) || !inBox(b.x, b.y)) return null;
-      return { key: `r:${w.id}|${p}`, rome: true, fresh: false, pick: p, recorded: romeWarRecorded(s, w), ...warArc(a.x, a.y - lift, b.x, b.y - LS.label * 0.35, known ? 30 * z : 22, known ? 46 * z : 30) };
+      return { key: `r:${w.id}|${p}`, rome: true, fresh: false, pick: p, recorded: romeWarRecorded(s, w), ...warArc(a.x, a.y - lift, b.x, b.y - LS.label * 0.35, known ? 30 * z : 22, known ? 46 * z : 30, onName) };
     })) : []),
     // R510: `recorded`, a war history records (engine/warRecord.ts), else one the dice raised in this game; its hover says which
   ].filter((a): a is { key: string; rome: boolean; fresh: boolean; pick: string; recorded: boolean; d: string; mx: number; my: number } => !!a);
@@ -711,8 +715,10 @@ export function mapLayout(s0: GameState, frame: MapFrame, view: View, selected?:
     const seat = seatIn(d, year);
     const [x, y] = project(seat.lon, seat.lat);
     if (x < box.x + 12 * z || x > box.x + box.w - 12 * z || y < box.y + 12 * z || y > box.y + box.h - 12 * z) return null;
-    // the chief town of a people known only by hearsay is a hollow mark without its name (R463)
-    return { id: d.id, name: seat.name, x, y, hearsay: !knownToRome(s, d.id) };
+    // the chief town of a people known only by hearsay is a hollow mark without its name (R463), and gives way to a name
+    const hearsay = !knownToRome(s, d.id), mark: Box = [x - 4.5 * z, y - 4.5 * z, x + 4.5 * z, y + 4.5 * z];
+    if (hearsay && [...powerBoxes, ...provBoxes].some((q) => overlaps(q, mark))) return null;
+    return { id: d.id, name: seat.name, x, y, hearsay };
   }).filter((c): c is { id: string; name: string; x: number; y: number; hearsay: boolean } => !!c) : [];
   for (const c of capitals) taken.push([c.x - 5 * z, c.y - 5 * z, c.x + 5 * z, c.y + 5 * z]);
   const written = new Set([...powerLabels.map((l) => l?.text), ...provLabels.map((l) => l?.name)].filter((n): n is string => !!n));

@@ -466,8 +466,8 @@ body:has(.fpop) .tutorial { display: none; }
 .pm-head { display: flex; gap: 8px; margin: 0 40px 10px 0; }
 .pm-row { display: flex; gap: 14px; align-items: flex-start; }
 .pm-mapcol { flex: 1 1 auto; min-width: 0; }
-.pm-map { width: 100%; height: auto; display: block; border-radius: 4px; background: #c3d0cb; font-family: Georgia, 'Times New Roman', serif; }
-.pm-map .pm-lbl { font-family: 'Cinzel', Georgia, serif; }
+.pm-map { width: 100%; height: auto; display: block; background: #c3d0cb; font-family: var(--body); }
+.pm-map .pm-lbl { font-family: var(--head); }
 .pm-map .pm-place { cursor: pointer; }
 .pm-side { flex: 0 0 300px; display: flex; flex-direction: column; gap: 10px; }
 .pm-side .card { margin: 0; }
@@ -481,12 +481,12 @@ body:has(.fpop) .tutorial { display: none; }
 /* hover cards on the province maps */
 .pm-mapcol { position: relative; }
 .pm-tip { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; opacity: 0; transition: opacity .08s; width: max-content; max-width: 300px;
-  background: color-mix(in srgb, var(--gold) 16%, var(--paper-hi)); border: 1px solid var(--ink-2); border-radius: 3px; box-shadow: 0 4px 14px color-mix(in srgb, var(--ink) 28%, transparent); padding: 8px 11px; font-size: 13px; line-height: 1.35; color: var(--ink); }
+  background: color-mix(in srgb, var(--gold) 16%, var(--paper-hi)); border: 1px solid var(--ink-2); padding: 8px 11px; font-size: 13px; line-height: 1.35; color: var(--ink); }
 .pm-tip.on { opacity: 1; }
-.pm-tip.war { border-color: var(--rubric); box-shadow: 0 4px 14px color-mix(in srgb, var(--rubric) 30%, transparent); }
+.pm-tip.war { border-color: var(--rubric); }
 .pm-tip.mine { border-color: var(--gold); }
 .pm-tip-h { margin-bottom: 3px; }
-.pm-tip-h b { font-family: 'Cinzel', Georgia, serif; font-size: 14px; }
+.pm-tip-h b { font-family: var(--head); font-size: 14px; }
 .pm-tip-h span { color: var(--ink-2); font-style: italic; }
 .pm-tip p { margin: 3px 0; }
 .pm-tip-row { display: flex; justify-content: space-between; gap: 14px; border-top: 1px dotted var(--gold); padding: 2px 0; }
@@ -506,8 +506,8 @@ body:has(.fpop) .tutorial { display: none; }
 .pm-map { user-select: none; }
 .pm-map.zoomed { cursor: grab; }
 .pm-map.zoomed:active { cursor: grabbing; }
-.pm-frame { position: absolute; left: 0; top: 0; width: 100%; height: auto; pointer-events: none; font-family: Georgia, 'Times New Roman', serif; }
-.pm-frame .pm-lbl { font-family: 'Cinzel', Georgia, serif; }
+.pm-frame { position: absolute; left: 0; top: 0; width: 100%; height: auto; pointer-events: none; font-family: var(--body); }
+.pm-frame .pm-lbl { font-family: var(--head); }
 .pm-frame .pm-live { pointer-events: auto; }
 .pm-frame .pm-estate { cursor: pointer; }
 .pm-zoom { position: absolute; top: 18px; right: 18px; display: flex; flex-direction: column; gap: 4px; z-index: 4; }
@@ -517,7 +517,7 @@ body:has(.fpop) .tutorial { display: none; }
 .pm-sel { position: relative; }
 .pm-sel.war { border-color: var(--rubric); }
 .pm-sel .pm-tip-h { padding-right: 26px; }
-.pm-sel .pm-tip-h b { font-family: 'Cinzel', Georgia, serif; font-size: 15px; }
+.pm-sel .pm-tip-h b { font-family: var(--head); font-size: 15px; }
 .pm-sel p { margin: 4px 0; font-size: 13px; }
 .pm-sel .pm-tip-row { display: flex; justify-content: space-between; gap: 12px; border-top: 1px dotted var(--gold); padding: 2px 0; font-size: 13px; }
 .pm-sel .pm-tip-row b.good { color: var(--good); } .pm-sel .pm-tip-row b.bad { color: var(--rubric); }
@@ -1701,4 +1701,9 @@ html[data-theme="dark"] .st-sky-storm { --ts-low: #2d2628; --ts-smoke: #1c181c; 
 @media (prefers-reduced-motion: reduce) { .board-units i, .board-bar i, .board-mark { animation: none; } }
 /* a full window has no margin for the hint to hang in */
 .modal.modal-stage .modal-more { bottom: 0; }
+html[data-theme="dark"] .pm-map .pm-sea { fill: #35504a; }
+/* the whole map of a province stands in the window, its title and its scale with it */
+@media (min-width: 801px) { .pm-row > .pm-mapcol { max-width: max(420px, calc((100vh - 236px) * 1.3889)); } .pm-row > .pm-side { flex: 1 1 300px; } }
+/* what lies on a map's frame, and the signs of its legend, turn with the map by lamplight */
+html[data-theme="dark"] .pm-frame, html[data-theme="dark"] .pm-legend svg { filter: invert(0.88) hue-rotate(180deg) sepia(0.18) saturate(1.1); }
 /* ═══ end of r541d ═══ */
