@@ -21,12 +21,14 @@ export const HIS_FLAGS = [
   'veteran', 'promoDeclined', 'lastPromo', 'soldierWarYear', 'soldierIdle', 'cannSuppAsked', 'cannaeArmy', 'cannaeCaptive', 'cannHome',
   // his body
   'morbus', 'morbusFeeYear', 'lostActions',
+  // what Caesar said to him, and what the courts cost him
+  'humNomen', 'humGratia', 'courtsWarn', 'kinDeathN',
 ];
 /** His own, by string flag. */
 export const HIS_SFLAGS = [
   'risingHeld',
   'friendVotesWhy', 'ranAgainst', 'leaderOf', 'pact', 'amicusOf', 'boundMotion', 'boundTo', 'boundVote', 'tribuneWith', 'tribuneProv',
-  'soldierPatronFamily', 'morbusCare', 'quaestorPost', 'prodigyPatron', 'lastWarProv',
+  'soldierPatronFamily', 'morbusCare', 'quaestorPost', 'prodigyPatron', 'lastWarProv', 'tiroMen',
 ];
 /** Keys made of a prefix and an office. */
 export const HIS_PREFIXES = ['repulsa_', 'repulsaYear_'];

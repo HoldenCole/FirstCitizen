@@ -30,9 +30,8 @@ import type { KinRel } from './contuberniumState';
 
 type Ctx = Record<string, string | number>;
 const pct = (p: number) => `${Math.round(p * 100)}%`;
-/** A pure pick from a list, seeded by a string (the dead man's id), so text() draws no dice. */
+/** A pure pick, seeded by a string (the dead man's id), so text() draws no dice. */
 function hashOf(x: string): number { let h = 2166136261; for (let i = 0; i < x.length; i++) h = Math.imul(h ^ x.charCodeAt(i), 16777619); h ^= h >>> 15; return h >>> 0; }
-const seeded = <T>(list: readonly T[], seed: string): T => list[hashOf(seed) % list.length];
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 /** Burned until the second century, buried after it (Macrobius, Saturnalia 7.7.5); a Christian house buries. */
@@ -252,6 +251,8 @@ function howDied(s: GameState, c: Ctx, p: Person | undefined): string {
   if (c.how === 'childbirth') return `The labour went on through a day and a night. The midwife did all that midwives know, and then she sent for you. ${cap(she)} knew you at the end.`;
   const a = Number(c.age ?? (p ? age(s, p) : 30));
   const seed = String(c.pid ?? c.name);
+  // the deaths of a house are told in turn (ctx.dn), so a mother and a sister do not go the same way
+  const seeded = (list: string[], sd: string): string => list[(c.dn !== undefined ? Number(c.dn) : hashOf(sd)) % list.length];
   // the death fell in the month before this one: a fever or a cough of its own season
   const m = (s.month + 11) % 12;
   const summer = m >= 5 && m <= 8, autumn = m >= 8 && m <= 10, winter = m >= 10 || m <= 2;
@@ -272,6 +273,8 @@ function howDied(s: GameState, c: Ctx, p: Person | undefined): string {
     `Old age, the doctors say, as if that were an illness. ${cap(she)} grew smaller all winter, and went in ${her} sleep in the month of the Parentalia.`,
     `A stroke at the baths. ${cap(she)} could not speak afterwards, only look at you, for nine days.`,
     `The old cough, which ${she} always said was nothing, took ${himOf(rel)} in a week of cold rain.`,
+    `${cap(she)} fell on the stair and broke the hip, and lay two months, and was not cross with anyone, which is how the house knew.`,
+    `${cap(she)} ate nothing after the Ides, and turned the doctor out, and asked for the window to be opened. That was all.`,
   ], seed);
 }
 

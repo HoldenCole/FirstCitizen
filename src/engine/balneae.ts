@@ -34,13 +34,14 @@ import { EVENTS, type EventDef } from './events';
 import { growthChance } from './actions';
 import { chance, clamp, pick } from './rng';
 import * as fx from './effects';
-import { addOpinion, addRelation, age, gentes, player, rankOf, shortName, vary } from './util';
+import { addOpinion, addRelation, age, gentes, houseHasMasks, player, rankOf, shortName, vary } from './util';
 import { PROVINCES } from '../data/world';
 import { asHistory } from '../data/histwars';
 import { isPrinceps, reigningPrinceps } from './court';
 import { isWard } from './childState';
 import { addBond, bonded } from './bonds';
 import { headOf, planVerb, remember, rivals } from './rivalState';
+import { wellBorn } from './station';
 import { isChristian } from './religionState';
 import { christianStatus, patron } from './faithState';
 import { favour, merit } from './faith';
@@ -467,7 +468,7 @@ const EV: Record<string, EventDef> = {
     id: 'balneae_strepitus', image: '📢', title: () => 'The noise',
     valid: (s, c) => !!site(s, c) && !hasPrivateBath(s),
     text: (s, c) => {
-      const home = site(s, c)?.type === 'domus' ? 'A bath has opened against the back wall of your house, and from noon until the lamps are lit you live inside its noise.' : `Your lodgings in ${cityOf(s)} are over a bath, and from noon until the lamps are lit you live inside its noise.`;
+      const home = site(s, c)?.type === 'domus' ? 'A bath has opened against the back wall of your house, and from noon until the lamps are lit you live inside its noise.' : wellBorn(s) || houseHasMasks(s) ? `A bath has opened in the next street, under the windows of your house in ${cityOf(s)},` + ' and from noon until the lamps are lit you live inside its noise.' : `Your lodgings in ${cityOf(s)} are over a bath, and from noon until the lamps are lit you live inside its noise.`;
       return `${home} The grunts of the weightlifters, or of men pretending to lift; the slap of the masseur's hand on shoulders, flat or cupped; a ball-player counting his catches out loud; a brawler; a thief caught in the changing room; a man who loves the sound of his own voice in the bath; the great splash of someone jumping into the pool; and over it all the thin shriek of the hair-plucker, who is never quiet except when he is plucking an armpit and making someone else shriek instead. Under the windows the drink-seller, the sausage-man and the pastry-cook each cry their wares to their own tune.\n\nYour steward has the answer every man of means has now: ${offer(s, c)}. ${philosopher(s)}`;
     },
     options: [

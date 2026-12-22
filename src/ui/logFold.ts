@@ -19,11 +19,30 @@ export function foldKey(l: LogLine): string | null {
   return null;
 }
 
+/** The log in the order of its dates: a scene queued at a month's end can be written down under the next month before the
+ *  last lines of this one are. Lines of one month keep the order they were written in. */
+export const byDate = (log: LogLine[]): LogLine[] => {
+  const at = (l: LogLine) => l.year * 12 + l.month;
+  return log.every((l, i) => !i || at(log[i - 1]) <= at(l)) ? log : log.map((l, i) => ({ l, i })).sort((a, b) => at(a.l) - at(b.l) || a.i - b.i).map((x) => x.l);
+};
+
 export type SideItem = { key: string; l: LogLine; fold?: { kind: string; items: LogLine[] } };
+
+/** The first sentence of a result (at least 24 letters of it), for a fold's line. The dot of a Roman first name is not
+ *  the end of a sentence: "You spend an afternoon with Ti. Claudius Nero." is one, not two. */
+export function firstSentence(t: string): string {
+  const re = /[.!?](?=\s|$)/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(t))) {
+    if (m[0] === '.' && /(^|[\s(“"])(?:[A-Z]|Ti|Cn|Ser|Sex|Ap|Mam|Sp|Num|St|M')$/.test(t.slice(0, m.index))) continue;
+    if (m.index >= 24) return t.slice(0, m.index + 1);
+  }
+  return t;
+}
 
 /** the newest entries, with each month's runs of minor notices folded into one line (newest first) */
 export function sideItems(log: LogLine[], limit = 30): SideItem[] {
-  const raw = log.slice(-200);
+  const raw = byDate(log.slice(-200));
   // number each entry within its month, from the month's start: a stable key as later months arrive
   const seen = new Map<string, number>();
   const keyed = raw.map((l) => { const m = `${l.year}.${l.month}`; const n = (seen.get(m) ?? 0) + 1; seen.set(m, n); return { l, k: `${m}.${n}` }; });

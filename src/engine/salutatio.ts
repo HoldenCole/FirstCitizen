@@ -7,7 +7,7 @@ import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { chance, pick } from './rng';
 import { age, player, rankOf } from './util';
-import { freshName, howOf, list, meet, TRADES } from './acquaintances';
+import { freshName, howOf, list, meet, stillAbout, TRADES } from './acquaintances';
 import { isWard } from './childState';
 import * as fx from './effects';
 import { sceneLevel, sceneNums } from './sceneRules';
@@ -61,7 +61,7 @@ export function queueSalutatio(s: GameState): void {
   s.flags.salutatioAt = s.stats.monthsPlayed;
   const ask = pick(s, Object.keys(ASKS) as Ask[]);
   // a face you have helped before comes back about a third of the time
-  const known = list(s).filter((a) => a.kind === 'client' && a.owed > 0);
+  const known = list(s).filter((a) => a.kind === 'client' && a.owed > 0 && stillAbout(s, a));
   const again = known.length && chance(s, 0.35) ? pick(s, known) : undefined;
   s.pending.push({ eventId: 'salutatio', ctx: { ask, acq: again?.id ?? '', name: again?.name ?? freshName(s), trade: pick(s, TRADES) } });
 }

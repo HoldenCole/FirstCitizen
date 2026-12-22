@@ -102,7 +102,7 @@ export function Atrium({ s }: { s: GameState }) {
       <h3>The Atrium <span class="small muted">Imagines maiorum</span></h3>
       {holders.length === 0 ? (
         houseHasMasks(s)
-          ? <p class="small muted">The old masks of your house's ancestors, consuls of past generations, look down from the cupboards of your atrium; none of the men of your own family tree has yet added his. A curule office (aedile, praetor, consul, censor) earns the right to a wax mask, carried at the funerals of your house forever after.</p>
+          ? <p class="small muted">The old masks of your house's ancestors, consuls of past generations, look down from the cupboards of your atrium; they are older than the family tree the game keeps. No one since has added his own. A curule office (aedile, praetor, consul, censor) earns the right to a wax mask, carried at the funerals of your house forever after.</p>
           : <p class="small muted">The cupboards in your atrium are empty. A man who holds a curule office (aedile, praetor, consul, censor) earns the right to a wax mask, carried at the funerals of his house forever after. You could be the first {nomen} to have one.</p>
       ) : (
         <>

@@ -323,7 +323,11 @@ function claimText(s: GameState): string {
   const n = Math.min(3, c.kids);
   const fault = c.fault ? (n ? `The divorce was her doing, so the law lets you keep a sixth for each child, up to three: ${WORDS[n]} sixth${n > 1 ? 's' : ''}.` : 'The divorce was her doing, but she bore you no children to keep anything back for.') : 'The divorce was your doing, so nothing may be kept back for the children.';
   const mores = c.mores === 'adultery' ? ' Her adultery is proven: the law lets you keep a sixth more.' : c.mores === 'lesser' ? ' Her conduct lets you claim an eighth more.' : '';
-  return `${by} wants ${her}'s dowry back, ${sum} denarii: the marriage is over, and a dowry outlives the marriage it was given for. ${fault}${mores} ${instal}${s.year >= -45 ? ' Cicero spent years paying back Terentia\'s.' : ''}`;
+  // a woman with no father living sues in her own name; and what the verdict (or the law) leaves with you is said here,
+  // so the claim agrees with what you were told when the marriage ended
+  const whose = c.by === c.wid ? 'her' : `${her}'s`;
+  const owed = keepOf(s) > 0 ? ` So ${fmtMoney(keepOf(s))} of it may stay with you, and ${fmtMoney(c.sum - keepOf(s))} must go back.` : '';
+  return `${by} asks for ${whose} dowry, ${sum} denarii when it was paid: the marriage is over, and a dowry outlives the marriage it was given for. ${fault}${mores}${owed} ${instal}${s.year >= -45 ? ' Cicero spent years paying back Terentia\'s.' : ''}`;
 }
 
 const keptWhy = (s: GameState) => {

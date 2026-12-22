@@ -60,7 +60,7 @@ export function pestRite(s: GameState): PestRite | undefined {
   return s.year < -44 ? 'nail' : 'supplication';
 }
 import * as fx from './effects';
-import { humbleBorn } from './station';
+import { humbleBorn, ofStanding } from './station';
 import { festGap, festOff } from './sceneRules';
 import { inUse } from '../data/datedThings';
 
@@ -245,7 +245,7 @@ const SATURNALIA: Opening[] = [
 
 const PARENTALIA: Opening[] = [
   { text: () => 'Nine days in February belong to the dead. The temples are shut, no marriages are made, the magistrates lay aside their purple, and every family goes out to its tombs along the roads with wine, milk, bread soaked in wine, a pinch of salt and violets.' },
-  { text: () => 'On the Appian Way the road is crowded with families and their baskets. The tombs of the great houses stand along it for miles, each with an inscription asking the passer-by to stop and read, and for the nine days of the Parentalia the passers-by do. The beggars do well. Your slaves have gone ahead to sweep the steps of the family tomb and set out the lamps.' },
+  { text: (s) => 'On the Appian Way the road is crowded with families and their baskets. The tombs of the great houses stand along it for miles, each with an inscription asking the passer-by to stop and read, and for the nine days of the Parentalia the passers-by do. The beggars do well. ' + (ofStanding(s) ? 'Your slaves have gone ahead to sweep the steps of the family tomb and set out the lamps.' : 'Your people have a niche in a common tomb, behind the great ones, with a name painted under it. You have brought the lamp yourself.') },
   // a new tomb: the reason the days of the dead are a scene this year (the dead is named in ctx when it is queued)
   { ok: (s) => !!newlyDead(s, s.sflags.riteMourned), stake: true,
     text: (s, c) => {

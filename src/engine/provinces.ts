@@ -6,6 +6,7 @@ import { EVENTS, type EventDef, type EventOption } from './events';
 import { ACTIONS, notInRome } from './actions';
 import { chance, clamp, gauss, pick, rand, randInt, weightedPick } from './rng';
 import { addOpinion, addYears, age, hasHeld, log, newId, player, rankOf, sgn, shortName, stat, noteServed, namesApart } from './util';
+import { staffWord } from './station';
 import { PROVINCES, isRomanIn, joinedToItaly } from '../data/world';
 import { warFace } from '../data/warfare';
 import { giveCommand, recordOf, underEmperors } from './military';
@@ -260,11 +261,11 @@ function endStaffPost(s: GameState): void {
   s.player.inRome = true;
   player(s).dignitas += 8;
   s.player.clients += 5;
-  log(s, `You return to Rome from ${provName(sp.province)}${gov ? `, where you served ${shortName(gov)} as ${ROLE_NAME[sp.role]}` : ''}. (+8 Dignitas, +5 clients)`, 'info');
+  log(s, `You return to Rome from ${provName(sp.province)}${gov ? `, where you served ${shortName(gov)} as ${staffWord(s, sp.role)}` : ''}. (+8 Dignitas, +5 clients)`, 'info');
   // a province that has come to love you asks your house to be its patron
   const ps = provState(s, sp.province);
   if (ps.rep >= 45 && !ps.patron) { ps.patron = true; s.pending.push({ eventId: 'province_patron', ctx: { province: sp.province } }); }
-  s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(player(s))} returned from service as ${ROLE_NAME[sp.role]} in ${provName(sp.province)}.`);
+  s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(player(s))} returned from service as ${staffWord(s, sp.role)} in ${provName(sp.province)}.`);
 }
 
 // ————————————————— Staff posts —————————————————
@@ -274,15 +275,16 @@ export function staffChance(s: GameState, gov: Person): number {
 }
 
 /** Start a staff post (used by the quaestor's lot as well). */
-const ROLE_NAME = { legate: 'legate', quaestor: 'quaestor', tribune: 'military tribune' } as const;
 
 export function joinStaff(s: GameState, gov: Person, province: string, role: 'legate' | 'quaestor' | 'tribune'): string {
   s.player.staffPost = { governorId: gov.id, province, role, untilYear: s.month >= 8 ? addYears(s.year, 1) : s.year };
-  noteJourney(s, province, 'staff', `${ROLE_NAME[role]} to ${shortName(gov)}`); // the map of a life (engine/iterVitae.ts, R463)
+  noteJourney(s, province, 'staff', `${staffWord(s, role)} to ${shortName(gov)}`); // the map of a life (engine/iterVitae.ts, R463)
   s.player.inRome = false;
   addOpinion(gov, 5);
   noteServed(s, gov.id);
-  return `You sail for ${provName(province)} as ${ROLE_NAME[role]} ${role === 'tribune' ? 'under' : 'to'} ${shortName(gov)}, until the end of ${s.player.staffPost.untilYear < 0 ? -s.player.staffPost.untilYear + ' BC' : 'AD ' + s.player.staffPost.untilYear}.`;
+  // the annals of the year remember where he went, not only the cases he won before he sailed (engine/annals.ts)
+  log(s, `You join the staff of ${shortName(gov)} in ${provName(province)}.`, 'war');
+  return `You sail for ${provName(province)} as ${staffWord(s, role)} ${role === 'tribune' ? 'under' : 'to'} ${shortName(gov)}, until the end of ${s.player.staffPost.untilYear < 0 ? -s.player.staffPost.untilYear + ' BC' : 'AD ' + s.player.staffPost.untilYear}.`;
 }
 
 // ————————————————— Works —————————————————
@@ -546,7 +548,7 @@ ACTIONS.push(
       if (!prov || !g) return 'He has already sailed.';
       if (fx.roll(s, staffChance(s, g))) return joinStaff(s, g, prov, 'legate');
       addOpinion(g, -2);
-      return `${shortName(g)} has already chosen his legates. Perhaps next year.`;
+      return `${shortName(g)} has already chosen his ${player(s).senator ? 'legates' : 'companions'}. Perhaps next year.`;
     },
   },
   {
@@ -960,7 +962,12 @@ const PROV_EVENTS: Record<string, EventDef> = {
   },
   prov_famine: {
     id: 'prov_famine', image: '🌾', title: () => 'The Harvest Fails',
-    text: (_s, c) => `The rains failed. In ${c.city} grain costs four times its price, and mothers are selling children.`,
+    text: (s, c) => at([
+      `The rains failed. In ${c.city} grain costs four times its price, and mothers are selling children.`,
+      `Rust has taken the wheat a month before the harvest. In ${c.city} the bakers have shut their doors, and the council has come to you in a body to say that there is grain in the province, and who is hiding it.`,
+      `A second bad year. The country people are walking into ${c.city} with what they can carry and lying down in the porticoes, and the magistrates want to know what Rome means to do.`,
+      `Locusts came over the hills on the Kalends and were gone by the Nones, and nothing green is left behind them. In ${c.city} men are already eating the seed corn.`,
+    ], s.year),
     valid: (s) => !!cmdOf(s),
     options: [
       { label: 'Buy grain from your own purse.', hint: () => '−30,000 denarii; dignitas +4, the province\'s regard +10, unrest −8', blocked: (s) => (s.player.money < 30_000 ? 'Not enough money' : null), effect: (s) => fx.join(fx.money(s, -30_000), fx.dignitas(s, 4), paren(repOf(s, 10), unrestOf(s, -8))) },
@@ -1094,7 +1101,11 @@ const PROV_EVENTS: Record<string, EventDef> = {
   },
   mutiny: {
     id: 'mutiny', image: '🔥', title: () => 'Mutiny!',
-    text: () => 'Unpaid, hungry and sick of the war, the legions refuse to march. Centurions have been beaten; the standards are surrounded by shouting men.',
+    text: (s) => at([
+      'Unpaid, hungry and sick of the war, the legions refuse to march. Centurions have been beaten; the standards are surrounded by shouting men.',
+      'The trumpet sounds for the march and nobody moves. The men are sitting on their packs, line after line of them, looking at the ground. Then someone at the back begins to shout about pay, and it runs down the lines like fire.',
+      'They have thrown a tribune off the rampart, and the camp has chosen its own leaders. A deputation of old soldiers is walking up the street to your tent, bareheaded, showing the crowd the scars on their arms and the holes in their boots.',
+    ], s.year),
     valid: (s) => !!s.player.command,
     options: [
       { label: 'Pay them from your own purse.', hint: (s) => `−${((s.player.command?.legions ?? 2) * 15_000).toLocaleString()} denarii; loyalty +20`, blocked: (s) => (s.player.money < (s.player.command?.legions ?? 2) * 15_000 ? 'Not enough money' : null), effect: (s) => { const cmd = s.player.command!; cmd.loyalty = clamp(cmd.loyalty + 20, 0, 100); return fx.join('The chests are opened on the tribunal, and the men file past until dark', fx.money(s, -cmd.legions * 15_000), 'loyalty +20'); } },

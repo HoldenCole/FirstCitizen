@@ -8,7 +8,7 @@ import { EVENTS, type EventDef } from './events';
 import { absMonth } from './courts';
 import { PRAENOMINA_M } from '../data/names';
 import { chance, pick, randInt } from './rng';
-import { player, stat, yearLabel } from './util';
+import { player, stat, yearLabel, yearsBetween } from './util';
 import * as fx from './effects';
 
 export type AcqKind = 'client' | 'poet' | 'centurion' | 'informer';
@@ -44,8 +44,22 @@ export function howOf(s: GameState, a: Acquaintance): string {
   const tie = m ? kinTie(s, m) : undefined;
   return a.how.replace(/\byou\b/, tie && !tie.includes('(') ? `your ${tie}` : 'your house');
 }
-const waiting = (s: GameState) => list(s).filter((a) => !a.after);
-export const freshName = (s: GameState) => `${pick(s, PRAENOMINA_M.slice(0, 8))} ${pick(s, NOMINA)}`;
+const waiting = (s: GameState) => list(s).filter((a) => !a.after && stillAbout(s, a));
+/** A man you met this long ago is dead, or past walking to your door (years). */
+export const FORGOTTEN = 35;
+/** He can still come: he is not older than his story. */
+export const stillAbout = (s: GameState, a: Acquaintance): boolean => yearsBetween(a.met, s.year) <= FORGOTTEN;
+/** A small man's name, never that of a man you already know, dead or living (the next name of the list instead). */
+export const freshName = (s: GameState) => {
+  const pre = pick(s, PRAENOMINA_M.slice(0, 8));
+  const at = NOMINA.indexOf(pick(s, NOMINA));
+  const known = new Set((s.player.acquaintances ?? []).map((a) => a.name.split(' ').pop()));
+  const free = NOMINA.map((_, i) => NOMINA[(at + i) % NOMINA.length]).find((n) => !known.has(n));
+  return `${pre} ${free ?? NOMINA[at]}`;
+};
+/** The next telling of a scene, in turn, so no two men of one kind bring the same story. */
+const telling = (s: GameState, key: string): number => { const k = `acqV_${key}`; const n = s.flags[k] ?? 0; s.flags[k] = n + 1; return n; };
+const at = <T,>(list: T[], v: unknown): T => list[(((Number(v) || 0) % list.length) + list.length) % list.length];
 
 export function meet(s: GameState, kind: AcqKind, how: string, owed: number, name?: string): Acquaintance {
   const a: Acquaintance = { id: `a${s.stats.monthsPlayed}_${list(s).length}`, name: name ?? freshName(s), kind, met: s.year, how, owed, due: absMonth(s) + randInt(s, 24, 84), by: s.playerId };
@@ -62,7 +76,7 @@ export function acquaintancesMonthly(s: GameState): void {
   // one comes back
   const back = waiting(s).find((a) => a.due <= now);
   if (back && s.player.inRome && !pc.exiled && !isWard(s)) {
-    s.pending.push({ eventId: `acq_back_${back.kind}`, ctx: { acq: back.id } });
+    s.pending.push({ eventId: `acq_back_${back.kind}`, ctx: { acq: back.id, v: telling(s, `back_${back.kind}`) } });
     return;
   }
   // a new meeting, now and then
@@ -79,17 +93,46 @@ export function acquaintancesMonthly(s: GameState): void {
   s.flags[`acqN_${kind}_${s.playerId}`] = (s.flags[`acqN_${kind}_${s.playerId}`] ?? 0) + 1;
   s.flags.acqMet = now;
   s.flags.acqCases = s.flags.casesWon ?? 0;
-  s.pending.push({ eventId: `acq_meet_${kind}`, ctx: { name: freshName(s), trade: pick(s, TRADES) } });
+  s.pending.push({ eventId: `acq_meet_${kind}`, ctx: { name: freshName(s), trade: pick(s, TRADES), v: telling(s, `meet_${kind}`) } });
 }
 
-const who = (s: GameState, c: Record<string, string | number>) => list(s).find((a) => a.id === String(c.acq));
+type Ctx = Record<string, string | number>;
+const who = (s: GameState, c: Ctx) => list(s).find((a) => a.id === String(c.acq));
 const since = (s: GameState, a: Acquaintance) => `whom you met ${a.met === s.year ? 'this year' : `in ${yearLabel(a.met)}`}`;
 const close = (s: GameState, c: Record<string, string | number>, what: string) => { const a = who(s, c); if (a) a.after = what; };
 
+/** What the man was sued for, and what he brings with him. */
+const CASES: ((c: Ctx) => string)[] = [
+  (c) => `A ${c.trade} named ${c.name} is waiting at your door with a basket of figs and his whole family. You won his case in the courts: a neighbour had sued him over a party wall, and would have ruined him.`,
+  (c) => `${c.name}, a ${c.trade}, has walked across the city in his good tunic to stand in your doorway. You won his case: a partner had said the money in the strongbox was all his. He has brought you a goose, alive, and does not know where to put it.`,
+  (c) => `There is a ${c.trade} at your door this morning, ${c.name}, with his mother on his arm. You won his case: the landlord wanted three years' rent for a room that had burned down. The old woman kisses your hand before anyone can stop her.`,
+  (c) => `A ${c.trade} called ${c.name} has sent in a jar of his own oil with your name scratched on the neck, and is waiting outside to see whether you like it. You won his case: a buyer had sworn before the judge that he never had the goods he had not paid for.`,
+];
+/** The men who hear things, and where they hear them. */
+const EARS: { how: string; text: (c: Ctx) => string }[] = [
+  { how: 'the Treasury clerk who sells secrets', text: (c) => `A freedman called ${c.name}, a clerk in the Treasury, sells what he hears. He offers you a sample: who dined with whom last night, and what they said about you. It is accurate.` },
+  { how: 'the barber who sells secrets', text: (c) => `${c.name} shaves half the senators on the Quirinal, and men talk under the razor. While he does your chin he tells you, as if to pass the time, what two of them said of you this week. Then he tells you his price for the rest.` },
+  { how: 'the litter-bearer who sells secrets', text: (c) => `${c.name} was born a slave and carried a consular's litter until he bought his freedom. The men who carry it now still drink with him, and he knows where it stops at night. He names one house, for nothing, to show you that he can.` },
+];
+/** How an old client comes back: the man he has become. */
+const RETURNS: ((s: GameState, a: Acquaintance) => string)[] = [
+  (s, a) => `${a.name}, ${howOf(s, a)}, ${since(s, a)}, is head of his guild now. ${heard(s)} He comes with twenty men of his trade behind him.`,
+  (s, a) => `You do not know him at first: ${a.name}, ${howOf(s, a)}, ${since(s, a)}, has grown stout and has three shops. ${heard(s)} He has shut all three for the morning and brought everyone who works in them.`,
+  (s, a) => `The street outside is full. ${a.name}, ${howOf(s, a)}, ${since(s, a)}, has married the widow who owned his building, and the tenants now do as he says. ${heard(s)} Twenty of them are at your door, washed.`,
+  (s, a) => `${a.name}, ${howOf(s, a)}, ${since(s, a)}, comes to your door leaning on a son as tall as the lintel. His sons have the business now, and all their friends are with them. ${heard(s)} "I told them whose door it was," he says.`,
+];
+const heard = (s: GameState) => (s.player.candidacy ? 'He has heard you are standing for office.' : 'He has heard you have enemies.');
+/** What the second man who sells secrets has for you, and what he sold when he went to others. */
+const NEWS: [(s: GameState, a: Acquaintance) => string, (s: GameState, a: Acquaintance) => string][] = [
+  [(s, a) => `${a.name}, ${howOf(s, a)}, ${since(s, a)}, sends a note by a slave boy: there is a man going round the houses of your enemies with a list of your debts and your dinners. For another purse he will tell you the name.`,
+    (s, a) => `${a.name}, ${howOf(s, a)}, ${since(s, a)}, has found buyers who pay better. Your steward hears that your accounts have been copied and are being read aloud in a house on the Palatine.`],
+  [(s, a) => `${a.name}, ${howOf(s, a)}, ${since(s, a)}, falls in beside you on the Sacred Way and talks about the weather for a hundred paces. Then he says that one of your own guests is paid to remember what you say at table. He knows which, and he has a price.`,
+    (s, a) => `Something you said at your own table last month, to four friends, is all over the Forum. ${a.name}, ${howOf(s, a)}, ${since(s, a)}, sold it. He had it from a boy who pours your wine.`],
+];
 const MEET: Record<string, EventDef> = {
   acq_meet_client: {
     id: 'acq_meet_client', image: '🧺', title: (_s, c) => `${c.name} the ${c.trade}`,
-    text: (_s, c) => `A ${c.trade} named ${c.name} is waiting at your door with a basket of figs and his whole family. You won his case in the courts: a neighbour had sued him over a party wall, and would have ruined him. He wants to thank you, and he wants you to know that he does not forget.`,
+    text: (_s, c) => `${at(CASES, c.v)(c)} He wants to thank you, and he wants you to know that he does not forget.`,
     options: [
       { label: 'Take him into your clientela.', hint: () => 'Clients +1; he will remember', effect: (s, c) => { meet(s, 'client', `the ${c.trade} whose case you won`, 2, String(c.name)); return fx.join(`${c.name} will greet you every morning from now on`, fx.clients(s, 1)); } },
       { label: 'Thank him, and send him home.', hint: () => 'No change', effect: (s, c) => { meet(s, 'client', `the ${c.trade} whose case you won`, 1, String(c.name)); return 'He goes away happy all the same.'; } },
@@ -113,9 +156,9 @@ const MEET: Record<string, EventDef> = {
   },
   acq_meet_informer: {
     id: 'acq_meet_informer', image: '👁', title: (_s, c) => `${c.name}, Who Hears Things`,
-    text: (_s, c) => `A freedman called ${c.name}, a clerk in the Treasury, sells what he hears. He offers you a sample: who dined with whom last night, and what they said about you. It is accurate.`,
+    text: (_s, c) => at(EARS, c.v).text(c),
     options: [
-      { label: 'Put him on a retainer.', hint: () => '−500 denarii; influence +2. Men who sell secrets sell them to anyone', blocked: (s) => (s.player.money < 500 ? 'You need 500 denarii.' : null), effect: (s, c) => { meet(s, 'informer', 'the Treasury clerk who sells secrets', 0, String(c.name)); return fx.join('He will send word when he hears anything', fx.money(s, -500), fx.influence(s, 2)); } },
+      { label: 'Put him on a retainer.', hint: () => '−500 denarii; influence +2. Men who sell secrets sell them to anyone', blocked: (s) => (s.player.money < 500 ? 'You need 500 denarii.' : null), effect: (s, c) => { meet(s, 'informer', at(EARS, c.v).how, 0, String(c.name)); return fx.join('He will send word when he hears anything', fx.money(s, -500), fx.influence(s, 2)); } },
       { label: 'Send him away.', hint: () => 'No change', effect: (s, c) => { meet(s, 'informer', 'the informer you sent away', -1, String(c.name)); return 'He shrugs. There are other buyers.'; } },
     ],
   },
@@ -125,10 +168,10 @@ const BACK: Record<string, EventDef> = {
   acq_back_client: {
     id: 'acq_back_client', image: '🧺', title: (s, c) => `${who(s, c)?.name ?? 'An Old Client'} Remembers`,
     valid: (s, c) => !!who(s, c),
-    text: (s, c) => { const a = who(s, c)!; return `${a.name}, ${howOf(s, a)}, ${since(s, a)}, is head of his guild now. ${s.player.candidacy ? 'He has heard you are standing for office.' : 'He has heard you have enemies.'} He comes with twenty men of his trade behind him.`; },
+    text: (s, c) => at(RETURNS, c.v)(s, who(s, c)!),
     options: [{ label: 'Welcome them.', hint: (s) => (s.player.candidacy ? 'Your canvassing +4' : 'Clients +4, popularity +2'), effect: (s, c) => {
-      close(s, c, 'brought his guild to your side');
-      if (s.player.candidacy) { s.player.candidacy.effort += 4; return 'His guild walks the Forum for you every morning until the election. (Canvassing +4)'; }
+      close(s, c, 'brought his people to your side');
+      if (s.player.candidacy) { s.player.candidacy.effort += 4; return 'They walk the Forum for you every morning until the election. (Canvassing +4)'; }
       return fx.join('Twenty new faces at your morning door', fx.clients(s, 4), fx.popularity(s, 2));
     } }],
   },
@@ -156,9 +199,7 @@ const BACK: Record<string, EventDef> = {
   acq_back_informer: {
     id: 'acq_back_informer', image: '👁', title: (s, c) => `${who(s, c)?.name ?? 'The Informer'} Again`,
     valid: (s, c) => !!who(s, c),
-    text: (s, c) => { const a = who(s, c)!; return a.owed >= 0
-      ? `${a.name}, ${howOf(s, a)}, ${since(s, a)}, sends a note by a slave boy: there is a man going round the houses of your enemies with a list of your debts and your dinners. For another purse he will tell you the name.`
-      : `${a.name}, ${howOf(s, a)}, ${since(s, a)}, has found buyers who pay better. Your steward hears that your accounts have been copied and are being read aloud in a house on the Palatine.`; },
+    text: (s, c) => { const a = who(s, c)!; return at(NEWS, c.v)[a.owed >= 0 ? 0 : 1](s, a); },
     options: [
       { label: 'Pay him.', hint: () => '−1,000 denarii; stress −4, influence +4', effect: (s, c) => { close(s, c, 'sold you a name'); return fx.join('The name is one you know. Now you know what he is doing', fx.money(s, -1000), fx.stress(s, -4), fx.influence(s, 4)); } },
       { label: 'Have nothing to do with him.', hint: () => 'Bribery exposure +6, influence −3', effect: (s, c) => { close(s, c, 'sold your secrets'); s.player.bribeRisk += 6; return fx.join('What he has goes to someone else', 'Bribery exposure +6', fx.influence(s, -3)); } },

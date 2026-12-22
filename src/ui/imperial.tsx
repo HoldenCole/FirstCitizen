@@ -17,14 +17,14 @@ export function ImperialService({ s }: { s: GameState }) {
   const held = s.player.postsHeld ?? [];
   return (
     <div class="card imperial-service">
-      <h3>Imperial service <span class="small muted">· the {track} career</span></h3>
+      <h3>Imperial service <span class="small muted">· {track === 'humble' ? 'the places a man of the street may have' : `the ${track} career`}</span></h3>
       {post && def ? (
         <div>
           <div><b>{def.name}</b> <span class="muted small">({def.latin}){post.province ? ` · ${PROVINCES[post.province]?.name}` : ''}</span></div>
           <div class="small">Salary {def.salary.toLocaleString()} a month · {Math.max(0, Math.ceil((post.until - absMonth(s)) / 12 * 10) / 10)} years left</div>
           <Meter label="Merit" value={post.merit} tip="Built by attending to your post and handling its crises well; it fades a little each month. When the post ends, merit sets the Princeps' opinion of you. Below 15 he may recall you." />
         </div>
-      ) : <p class="small muted">No post. The Princeps may offer one; or petition him (Actions → Politics).</p>}
+      ) : <p class="small muted">{track === 'humble' ? 'No place. One may be offered you; or petition for one (Actions → Politics).' : 'No post. The Princeps may offer one; or petition him (Actions → Politics).'}</p>}
       <table class="small ladder-table"><tbody>
         {POSTS.filter((p) => p.track === track).map((p) => {
           const why = p.needs(s);

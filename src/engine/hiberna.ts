@@ -24,6 +24,7 @@ import { avgVeterans, inWinterQuarters, isWinter } from './campaign';
 import { addBond } from './bonds';
 import { killPerson } from './family';
 import { addOpinion, addRelation, player, shortName, stat, yearLabel } from './util';
+import { staffWord } from './station';
 import { MONTHS, PROVINCES } from '../data/world';
 import * as fx from './effects';
 
@@ -195,7 +196,7 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => !!s.player.staffPost && !!warOf(s, c) && warOf(s, c)!.province === s.player.staffPost.province,
     text: (s, c) => {
       const sp = s.player.staffPost;
-      return `${MONTHS[s.month]}. ${Gn(s)} put the legions into winter quarters scattered across ${PROVINCES[sp?.province ?? '']?.name ?? 'the province'}, and gave you, as his ${sp?.role === 'quaestor' ? 'quaestor' : 'legate'}, a legion and a camp of your own, three days' march from his.\n\nAt dawn the woods are full of men: ${enemy(s, c)}, perhaps ${host(s, c)} of them, and by noon they have a ditch and rampart of their own round yours. Their chiefs come to your gate under a branch of truce. They will let you march out to ${Gn(s)} unharmed, they say, if you go now.`;
+      return `${MONTHS[s.month]}. ${Gn(s)} put the legions into winter quarters scattered across ${PROVINCES[sp?.province ?? '']?.name ?? 'the province'}, and gave you, as his ${staffWord(s, sp?.role ?? 'legate')}, a legion and a camp of your own, three days' march from his.\n\nAt dawn the woods are full of men: ${enemy(s, c)}, perhaps ${host(s, c)} of them, and by noon they have a ditch and rampart of their own round yours. Their chiefs come to your gate under a branch of truce. They will let you march out to ${Gn(s)} unharmed, they say, if you go now.`;
     },
     options: [
       { label: 'Answer that Romans take no terms from an armed enemy, and raise towers by night.',

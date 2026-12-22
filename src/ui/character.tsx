@@ -202,7 +202,7 @@ export function CharacterWindow({ s, id }: { s: GameState; id: string }) {
                 </button>
               ))}
             </div>
-          ) : <div class="small muted">Nothing you can do with him now. Pay a call, a banquet or a favour in the Senate open when he is someone you can reach.</div>}
+          ) : <div class="small muted">{p.gender === 'f' ? 'Nothing you can do with her now. What concerns the women of your house is on the Family page.' : 'Nothing you can do with him now. Pay a call, a banquet or a favour in the Senate open when he is someone you can reach.'}</div>}
           {acts.some((x) => x.why) && <div class="small muted" style={{ marginTop: 4 }}>Greyed out: hover for the reason.</div>}
         </div>
       )}

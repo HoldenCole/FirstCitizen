@@ -6,7 +6,7 @@
 import type { GameState } from './types';
 import { ACTIONS } from './actions';
 import { EVENTS, type EventDef } from './events';
-import { howOf, list, type Acquaintance } from './acquaintances';
+import { howOf, list, stillAbout, type Acquaintance } from './acquaintances';
 import { chance, pick } from './rng';
 import { log, player } from './util';
 import { rivals } from './rivalState';
@@ -14,7 +14,7 @@ import { fathersTime, isWard } from './childState';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
-const friends = (s: GameState) => list(s).filter((a) => a.owed > 0 && !(a.after ?? '').startsWith('turned'));
+const friends = (s: GameState) => list(s).filter((a) => a.owed > 0 && stillAbout(s, a) && !(a.after ?? '').startsWith('turned'));
 export const favourOdds = (a: Acquaintance) => Math.min(0.95, 0.45 + a.owed * 0.1);
 
 interface Ask { label: string; detail: (s: GameState) => string; ok: (s: GameState) => string | null; grant: (s: GameState, a: Acquaintance) => string }

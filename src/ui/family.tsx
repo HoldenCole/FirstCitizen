@@ -2,6 +2,7 @@ import { dowryBack } from '../engine/family';
 import { Atrium, ForumView } from './scenes';
 import { FamilyTree } from './familyTree';
 import { clericHouse } from '../data/contemporaries';
+import { ownClassMatches } from '../engine/ownClass';
 import { Who } from './character';
 import { warStory } from './province';
 import { COURSES } from '../data/schools';
@@ -209,8 +210,9 @@ const MATCH_SORTS: Record<MatchSort, string> = { house: 'Greatest house', odds: 
 /** The matches on offer, each with a face, the house behind it, what it brings and the odds of a yes. */
 function MatchModal({ s, forId, onClose, spend }: { s: GameState; forId: string; onClose: () => void; spend: () => void }) {
   const who = s.people[forId];
+  const own = ownClassMatches(s, forId);
   const [sort, setSort] = useState<MatchSort>('house');
-  const matches = marriageCandidates(s, forId);
+  const matches = [...own, ...marriageCandidates(s, forId)];
   if (sort === 'odds') matches.sort((a, b) => b.acceptChance - a.acceptChance);
   if (sort === 'dowry') matches.sort((a, b) => b.dowry - a.dowry);
   if (sort === 'age') matches.sort((a, b) => age(s, a.person) - age(s, b.person));
@@ -224,15 +226,15 @@ function MatchModal({ s, forId, onClose, spend }: { s: GameState; forId: string;
       <div class="matches">
         {matches.map((m) => {
           const p = m.person, fam = s.families[m.houseId ?? p.familyId];
-          const senators = Object.values(s.people).filter((x) => x.familyId === fam.id && x.alive && x.senator).length;
+          const senators = m.station ? 0 : Object.values(s.people).filter((x) => x.familyId === fam.id && x.alive && x.senator).length;
           const gifts = STAT_KEYS.filter((k) => stat(p, k) >= 7).map((k) => `${STAT_NAMES[k]} ${stat(p, k)}`);
           return (
             <div class="match" key={p.id}>
               <Portrait p={p} s={s} />
               <div class="match-who">
                 <div class="match-name"><b>{fullName(p)}</b>, {age(s, p)}</div>
-                <div class="small">Of the {gentes(fam.nomen)}{fam.cognomen ? ` ${fam.cognomen}` : ''}, {factionName(s, fam.faction)}</div>
-                <div class="small muted">Prestige {Math.round(fam.prestige)} · relation {signed(fam.relation)} · {senators === 1 ? '1 senator' : `${senators || 'no'} senators`}</div>
+                {m.station ? <div class="small">{m.widow ? 'A widow, daughter' : 'Daughter'} of {m.station}</div> : <div class="small">Of the {gentes(fam.nomen)}{fam.cognomen ? ` ${fam.cognomen}` : ''}, {factionName(s, fam.faction)}</div>}
+                {m.station ? <div class="small muted">Of your own station · no house, no senators</div> : <div class="small muted">Prestige {Math.round(fam.prestige)} · relation {signed(fam.relation)} · {senators === 1 ? '1 senator' : `${senators || 'no'} senators`}</div>}
                 {gifts.length > 0 && <div class="small muted">{gifts.join(' · ')}</div>}
                 <Traits p={p} />
               </div>

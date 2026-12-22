@@ -101,6 +101,11 @@ export function greatKinsman(s: GameState): Person | undefined {
 /** He can claim kin among the great: a noble house has them, or a living senator is his kinsman. */
 export const hasGreatKin = (s: GameState): boolean => wellBorn(s) || !!greatKinsman(s);
 
+/** What a man on a governor's staff is called. A legate was a senator (Digest 1.18; Cicero, Verrines 2.1.44: legates come
+ *  from the Senate); a man who was not one went out as a comes, one of the governor's companions. */
+export const staffWord = (s: GameState, role: 'legate' | 'quaestor' | 'tribune'): string =>
+  (role === 'quaestor' ? 'quaestor' : role === 'tribune' ? 'military tribune' : isSenator(s) ? 'legate' : 'companion');
+
 /** His age in whole months. */
 export function ageMonths(s: GameState, p: Person = player(s)): number {
   return yearsBetween(p.birthYear, s.year) * 12 + s.month - p.birthMonth;

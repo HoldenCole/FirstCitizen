@@ -3,6 +3,8 @@ import type { GameState, Soldier } from './types';
 import { PRAENOMINA_M } from '../data/names';
 import { pick } from './rng';
 import { noteJourney } from './iterVitae';
+import { age, log, player } from './util';
+import { PROVINCES } from '../data/world';
 
 const COMRADE_NOMINA = ['Vibius', 'Petronius', 'Allienus', 'Titurius', 'Vettius', 'Herennius', 'Pupius', 'Trebonius', 'Lucilius', 'Seius', 'Afranius', 'Numisius', 'Ofonius', 'Pacuvius'];
 const NICKNAMES = ['the Mule', 'Sparrow', 'Bald', 'the Greek', 'Squint', 'Bigfoot', 'the Priest', 'Lucky', 'Sour Wine', 'Old Shield'];
@@ -30,4 +32,31 @@ export function enlist(s: GameState, province: string): Soldier {
   for (let i = 0; i < 3; i++) sol.comrades.push(makeComrade(s));
   s.player.inRome = false;
   return sol;
+}
+
+/** Why a free man of the city may not give his name to the legions now, or null (17 to 35, the ages of the levy). A knight
+ *  or a senator serves as an officer, by other roads. */
+export function noEnlisting(s: GameState): string | null {
+  const pc = player(s);
+  const a = age(s, pc);
+  if (!pc.alive || pc.exiled || !s.player.inRome) return 'You are not in Rome.';
+  if (pc.gender !== 'm') return 'The legions take men.';
+  if (a < 17 || a > 35) return 'The legions take men from 17 to 35.';
+  if (pc.senator || s.flags.equestrian || s.families[s.playerFamilyId].prestige >= 25) return 'A man of your rank serves as an officer.';
+  if (s.player.soldier || s.player.command || s.player.staffPost || s.player.post || pc.currentOffice || s.player.board) return 'You have a post already.';
+  if (s.player.candidacy) return 'You are standing for office.';
+  if (s.player.trial) return 'You have a trial to answer first.';
+  // before Marius the legions enrolled only men with some property (Sallust, Jugurtha 86; Polybius 6.19: 400 drachmas)
+  if (s.year < -107 && s.player.money < 400) return 'The legions take only men with property worth 400 denarii.';
+  if (s.flags.veteran) return 'You have served your years.';
+  return null;
+}
+/** He gives his name: the oath, the road, the ranks. His calling in the city lapses. */
+export function giveName(s: GameState, province: string): string {
+  if (s.player.calling) delete s.player.calling;
+  const sol = enlist(s, province);
+  if (s.flags.peregrinus) sol.unit = 'auxilia';
+  const at = PROVINCES[province]?.name ?? province;
+  log(s, `You swear the soldier's oath and march for ${at}.`, 'event');
+  return `You swear the soldier's oath, ${s.year >= 14 ? 'take your three gold pieces for the road, and march' : 'and march'} for ${at} with forty others. Your tentmates are ${sol.comrades.join('; ')}.`;
 }

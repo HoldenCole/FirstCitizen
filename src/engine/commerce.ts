@@ -1,11 +1,12 @@
 // Trade, professions and markets: callings practised month by month, ventures financed and waited on,
 // the prices of grain, wine and oil, and improvements to property. Data in data/trades.ts.
+import { nextOf } from './casusState';
 import { estateBonus, juristMin, studied } from './education';
 import type { GameState, Property } from './types';
 import { CALLINGS, CALLING_XP, VENTURES, MARKET_NAMES, type Commodity } from '../data/trades';
 import { PROPERTY_TYPES } from '../data/world';
 import { chance, clamp, gauss, pick, rand } from './rng';
-import { aOrAn, fmtMoney, log, player, rankOf, stat, vary, isPrinceps } from './util';
+import { aOrAn, fmtMoney, log, player, rankOf, stat, isPrinceps } from './util';
 import * as fx from './effects';
 import { isWard } from './childState';
 import { POWER_DEFS, powerExists } from '../data/powers';
@@ -323,19 +324,20 @@ export function practiseCalling(s: GameState): string {
   cl.xp += gain;
   const after = callingRank(cl.xp);
   const extra = Math.round(Math.max(callingPay(s), c.pay[0] === 0 ? 0 : 30));
-  // two or three months of each trade, chosen by the date
+  // what a month of each trade is like
   const lines: Record<string, string[]> = {
-    advocate: ['You take three cases in a month and win two of them.', 'A dispute over a boundary wall takes the whole month, and you win it.', 'You defend a freedman on a charge of theft and get him off with a fine.'],
+    advocate: ['You take three cases in a month and win two of them.', 'You win a clever case for a stupid man, and lose a plain one for an honest one.', 'You spend the month on a will with nine heirs. By the end there are eight.', 'A dispute over a boundary wall takes the whole month, and you win it.', 'You defend a freedman on a charge of theft and get him off with a fine.'],
     jurist: ['Your atrium fills before dawn with men who want an opinion.', 'You draft a will so tight that no nephew will ever break it.', 'A praetor asks your view on a point of the edict, and follows it.'],
     agricola: ['You ride round the estates, sack a bailiff and sell the old oxen.', 'You walk the vineyards with the vilicus and decide what to plant next year.', 'You buy a neighbour\'s wood lot cheap and set the slaves to clearing it.'],
-    scriba: ['You work late on the quaestors\' ledgers and find an error that saves them face.', 'You copy the Senate\'s decrees into the treasury\'s books, every word.', 'A magistrate takes you on for his year, and pays well for a careful hand.'],
-    teacher: ['Your pupils declaim on "Should Alexander cross the Ocean?" and the parents are pleased.', 'A new pupil from a good family joins the school, and pays in advance.', 'Your pupils recite Homer for their fathers, and nobody forgets a line.'],
-    negotiator: ['You buy cheap at Puteoli and sell dear in Rome.', 'A cargo of wool from Tarentum turns a fair profit.', 'You beat down a ship\'s captain on the price of his oil, and sell it on the same day.'],
-    argentarius: ['You run three auctions and change a mountain of foreign coin.', 'A senator needs a loan before the elections; you name your rate.', 'You settle a bill of exchange for a merchant bound for Alexandria.'],
-    redemptor: ['You win the contract to repair a stretch of the Via Appia, at the lowest bid.', 'Your gangs finish a warehouse at Ostia a week early.', 'You bid for the upkeep of a temple roof and win it.'],
+    scriba: ['You work late on the quaestors\' ledgers and find an error that saves them face.', 'A quaestor signs forty tablets without reading them. You read them.', 'The spring receipts come in by the cartload, and you are the only one who can read the man from Capua.', 'You copy the Senate\'s decrees into the treasury\'s books, every word.', 'A magistrate takes you on for his year, and pays well for a careful hand.'],
+    teacher: ['You explain the dative to eleven boys, and then you explain it to them again.', 'Your pupils declaim on "Should Alexander cross the Ocean?" and the parents are pleased.', 'A new pupil from a good family joins the school, and pays in advance.', 'Your pupils recite Homer for their fathers, and nobody forgets a line.'],
+    negotiator: ['You buy cheap at Puteoli and sell dear in Rome.', 'You are offered a bargain in Spanish oil, and smell it, and walk on.', 'You sell the same bale of cloth twice in one morning, and make it right with both of them by evening.', 'A cargo of wool from Tarentum turns a fair profit.', 'You beat down a ship\'s captain on the price of his oil, and sell it on the same day.'],
+    argentarius: ['A stranger tries to pass you a clipped coin, and leaves with a bent one.', 'You run three auctions and change a mountain of foreign coin.', 'A senator needs a loan before the elections; you name your rate.', 'You settle a bill of exchange for a merchant bound for Alexandria.'],
+    redemptor: ['The mortar will not set, and you have it all out and do it again before anyone comes to look.', 'You win the contract to repair a stretch of the Via Appia, at the lowest bid.', 'Your gangs finish a warehouse at Ostia a week early.', 'You bid for the upkeep of a temple roof and win it.'],
     publicanus: ['You attend the company\'s meetings and make sure the collectors in the province are collecting.', 'The company\'s dividend comes in, and you have a word with the auditors.', 'You buy more shares in the company while the price is low.'],
   };
-  const flavour = (id: string) => vary(s, lines[id] ?? [''], s.stats.monthsPlayed);
+  // each line once before any comes again, however often in one month (engine/casusState.ts)
+  const flavour = (id: string) => nextOf(s, `opus_${id}`, lines[id] ?? ['']);
   const rose = after > before ? ` You are now ${rankPhrase(c.ranks[after])}.` : '';
   const xpText = `+${gain.toFixed(0)} experience (${Math.floor(cl.xp)}${after < 4 ? `/${CALLING_XP[after + 1]} for the next rank` : ''})`;
   if (c.id === 'agricola') {

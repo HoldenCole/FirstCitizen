@@ -19,5 +19,5 @@ export function kinSceneFor(s: GameState, p: Person, rel: string): boolean {
 
 /** The pending entry for a death in the house: the kin scene, or the plain Mourning with the same context. */
 export function deathScene(s: GameState, p: Person, rel: string, ctx: Record<string, string | number>): { eventId: string; ctx: Record<string, string | number> } {
-  return kinSceneFor(s, p, rel) ? { eventId: 'contub_kin', ctx: { ...ctx, pid: p.id, rel } } : { eventId: 'death_in_family', ctx };
+  return kinSceneFor(s, p, rel) ? { eventId: 'contub_kin', ctx: { ...ctx, pid: p.id, rel, dn: (s.flags.kinDeathN = (s.flags.kinDeathN ?? 0) + 1) } } : { eventId: 'death_in_family', ctx };
 }

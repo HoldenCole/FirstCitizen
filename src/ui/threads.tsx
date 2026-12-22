@@ -22,6 +22,9 @@ import { foster } from '../engine/collactaneus';
 import { dogAge } from '../engine/canis';
 import { partes } from '../engine/partes';
 import { betrothal } from '../engine/nuptiae';
+import { exteriOf, regardOf, regardWordOf } from '../engine/exteri';
+import { POWER_DEFS } from '../data/powers';
+import { wins as starWins } from '../engine/familia';
 
 const FOLD = 8;
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -70,6 +73,13 @@ export function Threads({ s }: { s: GameState }) {
   if (s.flags.oathLoanBack !== undefined) items.push({ text: `A boyhood friend owes you ${(s.flags.oathLoanSum ?? 0).toLocaleString()} denarii, due next January.`, cls: 'good' });
   const r = aemulus(s);
   if (r) items.push({pid: r.id,  text: `Rome measures you against ${shortName(r)}${s.flags.aemulusSworn === 1 ? ', your sworn friend' : ''}.` });
+  // the people a player follows: the man on the corner, Caesar's freedman, the dinner-hunter, the gladiator, the friends abroad
+  if (s.flags.humMan && s.sflags.humPatronus) items.push({ text: `${s.sflags.humPatronus}, who owns your street, is your patron.` });
+  if (s.flags.humDebt && s.sflags.humLibertus) items.push({ text: `You owe your start to ${s.sflags.humLibertus}, and he has not said what he wants for it.` });
+  { const [pid, state, , name] = (s.sflags.balneaeMeno ?? '').split('|'); if (pid === s.playerId && state === 'guest' && name) items.push({ text: `${name} from the baths dines at your table, whenever you do.` }); }
+  if (s.sflags.familiaStar) items.push({ text: `${s.sflags.familiaStar}, your ${s.sflags.familiaArm ?? 'gladiator'}: ${starWins(s) === 1 ? '1 victory' : `${starWins(s)} victories`}.` });
+  { const abroad = exteriOf(s); const top = [...abroad].sort((a, b) => Number(b.at === 'house') - Number(a.at === 'house') || regardOf(s, b) - regardOf(s, a)).slice(0, 4);
+    for (const x of top) items.push({ go: 'world', text: `${x.name}${POWER_DEFS[x.power] ? ` (${POWER_DEFS[x.power].name})` : ''}: ${x.at === 'house' ? 'under your roof, ' : ''}${regardWordOf(regardOf(s, x))}.`, tip: abroad.length > 4 ? `Your house knows ${abroad.length} people abroad; the World tab has them all.` : 'The people your house knows abroad pass to your heir.' }); }
   const bonds = (s.player.bonds ?? []).filter((b) => s.people[b.pid]);
   const live = bonds.filter((b) => b.broken === undefined && s.people[b.pid].alive);
   const broken = bonds.filter((b) => b.broken !== undefined);

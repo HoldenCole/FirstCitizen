@@ -1,11 +1,11 @@
 import { birthChristianChance, setStatus } from './faithState';
 import type { Background, Faction, Family, GameRules, GameState, Person, Stats, Look } from './types';
-import { GENTES, gentesFor, PRAENOMINA_M, femaleName, FEMALE_ORDINALS } from '../data/names';
+import { GENTES, gentesFor, PRAENOMINA_M, femaleName } from '../data/names';
 import { BIRTH_TRAITS, TRAITS } from '../data/traits';
 import { PROVINCES } from '../data/world';
 import { scenarioOf, SCENARIOS, SCENARIO_BY_ID, TRAJAN, type Scenario } from '../data/scenarios';
 import { chance, clamp, gauss, pick, randInt, rand, shuffle } from './rng';
-import { fullName, log, newId, STAT_KEYS } from './util';
+import { fullName, log, newId, orderDaughters, STAT_KEYS } from './util';
 import { fillMagistratesForYear } from './elections';
 import { enlist } from './soldierState';
 import { initReligion } from './religionState';
@@ -264,7 +264,7 @@ function createGensFamily(s: GameState, g: (typeof GENTES)[number]): Family {
   const fac = (): Faction => (chance(s, 0.8) ? g.faction : pick(s, ['optimates', 'populares', 'moderates'] as Faction[]));
   // Head of house, maybe a brother, and a cadet line.
   const heads = randInt(s, 1, 3);
-  let daughters = 0; // shared by the brothers' lines, so no two cousins are both 'Maior'
+  const girls: Person[] = []; // of all the brothers' lines, so no two cousins are both 'Maior'
   for (let h = 0; h < heads; h++) {
     const headAge = randInt(s, 34, 66);
     const head = makePerson(s, {
@@ -290,16 +290,17 @@ function createGensFamily(s: GameState, g: (typeof GENTES)[number]): Family {
         const male = chance(s, 0.5);
         const kid = makePerson(s, {
           familyId: fam.id, gender: male ? 'm' : 'f', birthYear: by, nomen: male ? g.nomen : femaleName(g.nomen),
-          cognomen: male ? fam.cognomen : FEMALE_ORDINALS[daughters++] ?? undefined, praenomen: male ? pick(s, praen) : undefined,
+          cognomen: male ? fam.cognomen : undefined, praenomen: male ? pick(s, praen) : undefined,
           faction: fac(), fatherId: head.id, motherId: wife.id,
         });
         kid.opinion = fam.relation + randInt(s, -10, 10);
         head.childrenIds.push(kid.id);
         wife.childrenIds.push(kid.id);
-        if (male) backfillCareer(s, kid, fam);
+        if (male) backfillCareer(s, kid, fam); else girls.push(kid);
       }
     }
   }
+  orderDaughters(girls);
   return fam;
 }
 
@@ -405,17 +406,18 @@ export function createNewGame(opts: NewGameOptions): GameState {
   pc.motherId = mother.id;
   if (opts.background === 'heir') makeFather(s, fam, pc, mother, bg.faction);
   const sibs = randInt(s, 0, 2);
-  let sisters = 0;
+  const sisters: Person[] = [];
   for (let i = 0; i < sibs; i++) {
     const male = chance(s, 0.5);
-    if (!male) sisters++;
     const sib = makePerson(s, {
       familyId: fam.id, gender: male ? 'm' : 'f', birthYear: s.year - (startAge < 16 ? randInt(s, 1, startAge + 3) : randInt(s, 8, 14)), nomen: male ? opts.nomen : femaleName(opts.nomen),
-      cognomen: male ? opts.cognomen : sisters === 1 ? 'Minor' : 'Minima', motherId: mother.id, opinion: 60,
+      cognomen: male ? opts.cognomen : undefined, motherId: mother.id, opinion: 60,
       praenomen: male ? pick(s, PRAENOMINA_M.filter((n) => n !== pc.praenomen && !mother.childrenIds.some((id) => s.people[id]?.praenomen === n))) : undefined,
     });
     mother.childrenIds.push(sib.id);
+    if (!male) sisters.push(sib);
   }
+  orderDaughters(sisters);
 
   const p = s.player;
   p.money = bg.money;

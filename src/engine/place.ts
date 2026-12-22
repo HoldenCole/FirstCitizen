@@ -48,6 +48,7 @@ import { SEAT_BY_ID, SERVICE_NAMES, exileTerm } from './exsiliumState';
 import { placeAt, type PlaceAt } from './iterVitae';
 import { governorOf } from './provstate';
 import { shortName, yearLabel } from './util';
+import { staffWord } from './station';
 import { tripPlace } from './mercatorState';
 
 export type PlaceKind = 'rome' | 'home' | 'province' | 'camp' | 'staff' | 'post' | 'embassy' | 'season' | 'school' | 'court' | 'road' | 'wedding' | 'prisoner' | 'exile';
@@ -225,7 +226,7 @@ export function placeOf(s: GameState): Place {
     const name = provinceNameIn(sp.province, y);
     const gov = s.people[sp.governorId];
     const g = gov ? shortName(gov) : 'the governor';
-    const role = sp.role === 'legate' ? `Legate to ${g}` : sp.role === 'quaestor' ? `Quaestor to ${g}` : `Military tribune with ${g}`;
+    const role = sp.role === 'legate' ? `${cap1(staffWord(s, 'legate'))} to ${g}` : sp.role === 'quaestor' ? `Quaestor to ${g}` : `Military tribune with ${g}`;
     return { kind: 'staff', at: name, where: `in ${name}`, home: false, pin: placeAt(sp.province, y), prov: sp.province, with: gov ? g : undefined, until: sp.untilYear !== undefined ? { year: sp.untilYear } : undefined, text: `${role} in ${name}` };
   }
 

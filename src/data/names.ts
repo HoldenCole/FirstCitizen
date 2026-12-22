@@ -11,7 +11,7 @@ export const PRAENOMEN_ABBR: Record<string, string> = {
   Tiberius: 'Ti.', Manius: "M'.", Spurius: 'Sp.', Appius: 'Ap.', Mamercus: 'Mam.',
 };
 
-export const FEMALE_ORDINALS = ['Maior', 'Minor', 'Tertia', 'Quarta', 'Quinta'];
+export const FEMALE_ORDINALS = ['Maior', 'Minor', 'Tertia', 'Quarta', 'Quinta', 'Sexta', 'Septima'];
 
 export interface GensDef {
   nomen: string;

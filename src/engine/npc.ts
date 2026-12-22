@@ -1,11 +1,11 @@
 import type { GameState, Person } from './types';
 import { chargeable } from './courts';
-import { FEMALE_ORDINALS, femaleName, gensOf, gentesFor } from '../data/names';
+import { femaleName, gensOf, gentesFor } from '../data/names';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { makePerson } from './newgame';
 import { clericHouse } from '../data/contemporaries';
 import { KEEP, fadeByNature } from './natura';
-import { age, fullName, log, player, rankOf, shortName } from './util';
+import { age, fullName, log, nextOrdinal, player, rankOf, shortName } from './util';
 
 /** Keep the NPC world alive: marriages, births, cousins arriving, wealth drift, grudges. */
 export function npcYearly(s: GameState): void {
@@ -42,12 +42,9 @@ export function npcYearly(s: GameState): void {
       const w = m.spouseId ? s.people[m.spouseId] : undefined;
       if (w?.alive && age(s, w) < 40 && age(s, m) <= 65 && chance(s, 0.22 * crowd)) { // no fathers of ninety
         const male = chance(s, 0.5);
-        let daughters = m.childrenIds.filter((id) => s.people[id]?.gender === 'f').length;
-        // no two living women of a house share a name: a cousin's 'Maior' moves the new girl along
-        if (!male) while (daughters < FEMALE_ORDINALS.length - 1 && people.some((x) => x.alive && x.gender === 'f' && x.familyId === fam.id && x.cognomen === FEMALE_ORDINALS[daughters])) daughters++;
         const kid = makePerson(s, {
           familyId: fam.id, gender: male ? 'm' : 'f', birthYear: s.year, nomen: male ? fam.nomen : femaleName(fam.nomen),
-          cognomen: male ? m.cognomen : FEMALE_ORDINALS[daughters], fatherId: m.id, motherId: w.id, faction: m.faction,
+          cognomen: male ? m.cognomen : nextOrdinal(s, fam.id, femaleName(fam.nomen)), fatherId: m.id, motherId: w.id, faction: m.faction,
         });
         kid.opinion = fam.relation;
         m.childrenIds.push(kid.id);

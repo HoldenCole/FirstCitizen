@@ -11,10 +11,12 @@ import { eraFactionWords, imperialNames } from './factionNames';
 import { remember } from './rivalState';
 import { chance, clamp, rand, randInt, pick } from './rng';
 import { clericHouse } from '../data/contemporaries';
+import { applauded, chanted, heckled, lostCase, noteRepeat, tookClients, wonCase } from './casusState';
 import {
   addOpinion, addRelation, withCause, yearLabel, age, debtorSenators, fmtMoney, lawEnacted, log, player, rankOf, shortName, stat, STAT_NAMES, propertyValue, estateValue, strippedOf, gentes, vary, yearsBetween, wearsPurple, isPrinceps } from './util';
 import { houseManInRome, inRomeNow, stateEnemy } from './presence';
-import { PROPERTY_TYPES } from '../data/world';
+import { PROPERTY_TYPES, PROVINCES } from '../data/world';
+import { noteFollowed } from './followingState';
 import { patronGrowth } from './faithState';
 import { decisionGrowth } from './decisionState';
 import * as fx from './effects';
@@ -83,6 +85,13 @@ export function growthChance(s: GameState, k: StatKey): number {
 
 /** A master has nothing left to learn by practice: skill 15 or more, and the odds of growth at their floor. */
 export const mastered = (s: GameState, k: StatKey, p = growthChance(s, k)): boolean => stat(player(s), k) >= 15 && p <= 0.05;
+/** What a won case pays, said as the law of the year has it: gifts were forbidden to an advocate from 204 BC, and small
+ *  presents came all the same; Claudius allowed a fee in AD 47 (Tacitus, Annals 11.5-7; engine/honorarium.ts has the
+ *  large purses that can be charged against you). */
+const thanksFor = (s: GameState): string => (s.year < -204 ? 'a grateful gift of' : s.year < 47 ? 'small presents, too small for the Cincian law to notice, worth' : 'a lawful fee of');
+/** The courts take more name than they give when he loses as often as he wins. */
+export const courtsCost = (s: GameState): boolean => fx.checkChance(s, 'oratory', 8) <= ((s.flags[`pleas${s.year}`] ?? 0) < 3 ? 0.5 : 0.75);
+
 /** For `blocked`: training that could teach a master nothing is closed, so it cannot waste his actions. */
 export const masteredBlock = (s: GameState, k: StatKey): string | null =>
   (mastered(s, k) ? `You are a master (${STAT_NAMES[k]} ${stat(player(s), k)}): training has nothing left to teach you.` : null);
@@ -108,7 +117,7 @@ const MASTERY: Record<StatKey, string[]> = {
 /** Other ways a month of study can come to nothing, so the same line does not end every failure. */
 const STUDY_FAILS: Record<StatKey, string[]> = {
   oratory: ['You lose your thread halfway through the peroration, twice.', 'Your voice gives out by the third hour.', 'The rhetor says you sound like a man selling fish.', 'You practise with pebbles in your mouth, like Demosthenes, and nearly choke.', 'You shrug as you speak. The rhetor hangs a sword over your shoulder, as Demosthenes did, and you spend the month flinching.', 'A sore throat: the doctor prescribes silence and leeks.', 'You begin the proof before the narration, and the rhetor makes you deliver the whole speech again, in order, nine times.', 'You declaim to an empty courtyard; only the cook applauds, which is worse.'],
-  martial: ['A wrenched shoulder keeps you off the Campus for half the month.', 'Rain turns the Campus to mud; you mostly fall in it.', 'Your sparring partner is better than you and enjoys showing it.', 'You throw the javelin well enough; you cannot hit anything with it.', 'Your horse refuses the ditch, and you do not.'],
+  martial: ['A wrenched shoulder keeps you off the Campus for half the month.', 'Rain turns the Campus to mud; you mostly fall in it.', 'Your sparring partner is better than you and enjoys showing it.', 'You throw the javelin well enough; you cannot hit anything with it.', 'Your horse refuses the ditch, and you go over his head and into it.'],
   intrigue: ['Your informant sells the same rumours to three other men.', 'Everyone at the dinner is more careful than you hoped.', 'You learn a great deal that turns out to be false.', 'The freedman you paid for news was paid more by the other side.', 'You lose the thread of who owes whom, and the dinner moves on without you.'],
   stewardship: ['The accounts do not balance and you cannot see why.', 'Your bailiff explains the olive harvest; you understand half of it.', 'A month of ledgers leaves you none the wiser.', 'Your steward has an answer for every question, and none of them adds up.', 'You walk the vineyard rows with the bailiff and come back knowing the names of the slaves, not the yield.'],
   learning: ['The Greek is harder than you remembered.', 'You fall asleep over Plato, again.', 'Your tutor and you quarrel about Epicurus and get nowhere.', 'The copyist has left half a book out, and you notice too late.', 'You read the same page of Thucydides five times and cannot say what it said.'],
@@ -331,6 +340,7 @@ export const ACTIONS: ActionDef[] = [
       const seen = (s.flags[key] = (s.flags[key] ?? 0) + 1) <= 4;
       if (warm) { addOpinion(m, randInt(s, 4, 8)); addRelation(s, m.familyId, 3); s.player.standing[m.faction] = clamp(s.player.standing[m.faction] + 2, -100, 100); }
       const lc = tiroLearnChance(s, m);
+      noteFollowed(s, m.id); // whose heels: the offer of a patron names him first (engine/tiroPatronus.ts)
       const learn = lc > 0 && rand(s) < lc;
       const gains = seen ? ` ${fx.dignitas(s, 1)}, ${fx.influence(s, 1)}.` : ' The Forum has seen you at his heels all year: no more dignitas or influence from it this year.';
       return `You spend the month at ${shortName(m)}'s side.${warm ? '' : ' He already counts you as his own: his favour can grow no further this way.'}${learn ? ' Watching him speak teaches you more than any rhetor. ' + fx.improve(s, 'oratory') + '.' : ''}${gains}`;
@@ -342,7 +352,14 @@ export const ACTIONS: ActionDef[] = [
     odds: (s) => growthChance(s, 'martial'),
     run: (s) => {
       const g = study(s, 'martial', ['You learn how a legion is moved and fed.', 'Mostly you carry messages.'], ['The general\'s tent is all maps and wine, and you are not asked in.', 'A month escorting the baggage teaches you a great deal about mules.']);
-      if (s.flags.staffSkirmish !== s.year && chance(s, 0.12)) { s.flags.staffSkirmish = s.year; s.pending.push({ eventId: 'tribune_skirmish', ctx: {} }); } // at most one ambush a year
+      // carrying the general's letters up to an army at war: an ambush on the road, once in three years at most, and never
+      // for a man whose desk is in the city
+      const war = s.world.wars.find((w) => PROVINCES[w.province]);
+      if (chance(s, 0.12) && war && !s.player.calling && !s.player.post && yearsBetween(s.flags.staffSkirmish ?? -9999, s.year) >= 3) {
+        const v = s.flags.staffSkirmish === undefined ? 1 : 2;
+        s.flags.staffSkirmish = s.year;
+        s.pending.push({ eventId: 'tribune_skirmish', ctx: { aide: v, prov: war.province } });
+      }
       return fx.join(g, fx.stress(s, 2));
     },
   },
@@ -404,7 +421,7 @@ export const ACTIONS: ActionDef[] = [
       kind: 'person', label: 'Whom will you visit?',
       options: (s) => Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && !p.exiled && !s.families[p.familyId].isPlayer && age(s, p) >= 18 && canCallOn(s, p) && (p.senator || s.families[p.familyId].headId === p.id))
         .sort((a, b) => b.dignitas - a.dignitas).slice(0, 40)
-        .map((p) => ({ value: p.id, label: shortName(p), detail: `${OFFICES[p.currentOffice ?? '']?.name ?? (p.senator ? 'Senator' : 'Head of house')} · age ${age(s, p)} · opinion ${p.opinion}` })),
+        .map((p) => ({ value: p.id, label: shortName(p), disabled: p.opinion >= 100 ? 'He thinks as well of you as a man can: another call would gain you nothing.' : undefined, detail: `${OFFICES[p.currentOffice ?? '']?.name ?? (p.senator ? 'Senator' : 'Head of house')} · age ${age(s, p)} · opinion ${p.opinion}` })),
     },
     run: (s, pid) => {
       const p = s.people[pid!];
@@ -424,28 +441,28 @@ export const ACTIONS: ActionDef[] = [
     run: (s) => {
       fx.money(s, -500);
       const n = randInt(s, 5, 10) + Math.round(player(s).dignitas / 40) + (player(s).traits.includes('generous') ? 3 : 0);
-      return `Your atrium fills a little more each morning. ${fx.clients(s, n)}.`;
+      return `${tookClients(s)} ${fx.clients(s, n)}.`;
     },
   },
   // ——— Politics ———
   {
     id: 'speech_rostra', name: 'Speak from the Rostra', category: 'politics', desc: 'Address the crowd in the Forum. Wins popularity — if it goes well.',
     gain: () => 'Success: popularity +5 (a quarter of the time +9 and dignitas +2). Failure: popularity −2.',
-    blocked: (s) => notInRome(s) ?? (age(s, player(s)) < 17 ? 'Too young to address the people.' : null),
+    blocked: (s) => notInRome(s) ?? (age(s, player(s)) < 17 ? 'You are too young: a man addresses the people from the age of 17.' : null),
     odds: (s) => fx.checkChance(s, 'oratory', 7),
     run: (s) => {
       const p = fx.checkChance(s, 'oratory', 7);
       if (rand(s) < p) {
         const great = rand(s) < 0.25;
-        return great ? `The crowd chants your name! ${fx.popularity(s, 9)}, ${fx.dignitas(s, 2)}.` : `The crowd applauds. ${fx.popularity(s, 5)}.`;
+        return great ? `${chanted(s)} ${fx.popularity(s, 9)}, ${fx.dignitas(s, 2)}.` : `${applauded(s)} ${fx.popularity(s, 5)}.`;
       }
-      return `Hecklers drown you out. ${fx.popularity(s, -2)}.`;
+      return `${heckled(s)} ${fx.popularity(s, -2)}.`;
     },
   },
   {
     id: 'plead_case', name: 'Plead a Case', category: 'law', desc: 'Act as advocate in the courts — the classic way for a young man to make his name. The first three cases of a year make the most noise; after that the Forum has heard you before.',
-    gain: (s) => { const fresh = (s.flags[`pleas${s.year}`] ?? 0) < 3; return fresh ? `Win: influence +3, clients +2, dignitas +1 and a fee of about ${fmtMoney(550 * (1 + rankOf(s, player(s))))}. Lose: dignitas −1, stress +4. (Your first three cases this year count fully.)` : `Win: influence +1, clients +1, a smaller fee. Lose: dignitas −1, stress +4. (The Forum has heard you three times this year: later cases count for less.)`; },
-    blocked: (s) => notInRome(s) ?? (age(s, player(s)) < 17 ? 'Too young.' : null),
+    gain: (s) => { const fresh = (s.flags[`pleas${s.year}`] ?? 0) < 3; const warn = courtsCost(s) ? ' At these odds the courts take more dignitas than they give, and wear you down: study rhetoric first.' : ''; return (fresh ? `Win: influence +3, clients +2, dignitas +1 and a fee of about ${fmtMoney(550 * (1 + rankOf(s, player(s))))}. Lose: dignitas −1, stress +4. (Your first three cases this year count fully.)` : `Win: influence +1, clients +1, a smaller fee. Lose: dignitas −1, stress +4. (The Forum has heard you three times this year: later cases count for less.)`) + warn; },
+    blocked: (s) => notInRome(s) ?? (age(s, player(s)) < 17 ? 'You are too young: a man pleads from the age of 17.' : null),
     odds: (s) => fx.checkChance(s, 'oratory', 8),
     run: (s) => {
       const p = fx.checkChance(s, 'oratory', 8);
@@ -455,14 +472,14 @@ export const ACTIONS: ActionDef[] = [
         s.flags.casesWon = (s.flags.casesWon ?? 0) + 1;
         const fresh = n <= 3;
         const fee = Math.round(randInt(s, 200, 900) * (1 + rankOf(s, player(s))) * (fresh ? 1 : 0.5));
-        return `You win the case for your client. ${fresh ? fx.dignitas(s, 1) + ', ' : ''}${fx.influence(s, fresh ? 3 : 1)}, ${fx.clients(s, fresh ? 2 : 1)}, and a grateful "gift" of ${fee.toLocaleString()} denarii.${(fx.money(s, fee), '')}${fresh ? '' : ` (Your ${ordinal(n)} case this year: the Forum has heard you before, so half the reward.)`}`;
+        return `${wonCase(s)} ${fresh ? fx.dignitas(s, 1) + ', ' : ''}${fx.influence(s, fresh ? 3 : 1)}, ${fx.clients(s, fresh ? 2 : 1)}, and ${thanksFor(s)} ${fee.toLocaleString()} denarii.${(fx.money(s, fee), '')}${fresh ? '' : ` (Your ${ordinal(n)} case this year: the Forum has heard you before, so half the reward.)`}`;
       }
-      return `You lose the case. ${fx.dignitas(s, -1)}, ${fx.stress(s, 4)}.`;
+      return `${lostCase(s)} ${fx.dignitas(s, -1)}, ${fx.stress(s, 4)}.`;
     },
   },
   {
     id: 'prosecute', name: 'Prosecute a Senator', category: 'law', desc: 'Bring charges against a powerful man. Win and you are famous; lose and you have a mortal enemy. The trial is next month. A magistrate in office or a governor cannot be charged. The greater the man, the better his advocates; and from the fourth prosecution in ten years you are an informer, trusted less and rewarded less.',
-    blocked: (s) => notInRome(s) ?? (s.player.trial ? 'You are already involved in a trial.' : age(s, player(s)) < 20 ? 'Too young to prosecute.' : null),
+    blocked: (s) => notInRome(s) ?? (s.player.trial ? 'You are already involved in a trial.' : age(s, player(s)) < 20 ? 'You are too young: a man prosecutes from the age of 20.' : null),
     arg: {
       kind: 'person', label: 'Whom will you accuse?',
       options: (s) => prosecutionTargets(s).map((p) => ({ value: p.id, label: shortName(p), disabled: doubleJeopardy(s, p), detail: `Dignitas ${p.dignitas} · ${p.faction} · evidence ${evidenceAgainst(s, p)}% · conviction ${Math.round(estimateConviction(s, p) * 100)}% unprepared${informerCount(s) >= 3 ? ` · your ${ordinal(informerCount(s) + 1)} prosecution in ten years: juries trust an informer less` : ''}${bonded(s, p.id) ? ' · YOU ARE BOUND TO HIM: prosecuting him breaks faith' : ''}` })),
@@ -676,7 +693,7 @@ export const ACTIONS: ActionDef[] = [
     gain: () => 'The odds are for a point of martial skill; now and then a duty to decide (the levy, the watch, a road, a quarrel; an ambush if Rome is at war), at most once in three months.',
     visible: (s) => player(s).currentOffice === 'military_tribune',
     run: (s) => {
-      const g = study(s, 'martial', ['You learn the trade of command.', 'Long marches, little learning.'], ['The legion sits in winter quarters and you inspect latrines.', 'You spend the month on the accounts of the grain wagons.', 'A fever in the camp keeps you on your back for a fortnight.', 'The legate keeps his tribunes for errands, not for command.', 'Twenty miles a day through the hills, and nothing to show for it.']);
+      const g = study(s, 'martial', ['You learn the trade of command.', 'Long marches, little learning.'], [s.month >= 10 || s.month <= 2 ? 'The legion sits in winter quarters and you inspect latrines.' : 'The legion digs ditches and fills them in again, and you inspect latrines.', 'You spend the month on the accounts of the grain wagons.', 'A fever in the camp keeps you on your back for a fortnight.', 'The legate keeps his tribunes for errands, not for command.', 'Twenty miles a day through the hills, and nothing to show for it.']);
       // now and then a duty that needs a decision: the levy, the watch, the road, a quarrel, an ambush in wartime
       tribuneDuty(s);
       return g;
@@ -821,6 +838,7 @@ export function performAction(s: GameState, id: string, arg?: string): string {
   s.player.actionsLeft -= a.ap ?? 1;
   const text = eraFactionWords(s, fx.tidy(withCause(a.name, () => a.run(s, arg))));
   log(s, `${actionName(s, a)}: ${text}`, 'info');
+  noteRepeat(s, id); // the second time in a month, one of them may have a face (engine/casus.ts)
   return text;
 }
 

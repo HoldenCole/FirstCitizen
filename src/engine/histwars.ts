@@ -50,6 +50,7 @@ import { endure } from './paxSenatus';
 import * as fx from './effects';
 import { actsAsHistory, isFree } from './timeline';
 import { handOver } from './provstate';
+import { giveName, noEnlisting } from './soldierState';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const CAMPAIGN_MONTHS = new Set([2, 3, 4, 5, 6, 7, 8, 9]);
@@ -544,6 +545,14 @@ function fight(s: GameState, war: War, def: HistWarDef, ch: HistChapter, mine: b
   }
 }
 
+/** What a man can do on the day a great war begins (the hints read these). */
+export const BEGIN = { boots: 5_000, bootsLoyalty: 5, levyDc: 9, levyStrength: 4, levyPop: 2, corn: 1_500, cornPop: 3, renown: 2, rankStress: 2, rankBond: 3 } as const;
+type BeginCtx = Record<string, string | number>;
+const warOfBegin = (s: GameState, c: BeginCtx): War | undefined => s.world.wars.find((w) => w.hist === String(c.hw));
+const goesWhere = (c: BeginCtx): string | undefined => HIST_BY_ID[String(c.hw)]?.province;
+const commands = (s: GameState, c: BeginCtx): boolean => !!s.player.command && s.player.command.province === goesWhere(c);
+const inRanks = (s: GameState, c: BeginCtx): boolean => !!s.player.soldier && s.player.soldier.province === goesWhere(c);
+
 const begins: EventDef = {
   id: 'hw_begins', image: '⚔',
   title: (_s, c) => { const def = HIST_BY_ID[String(c.hw)]; return (c.again ? def?.truce?.title : undefined) ?? def?.title ?? 'War'; },
@@ -555,7 +564,35 @@ const begins: EventDef = {
     const you = sol ? (sol.province === def.province ? '\n\nYour legion is already there.' : '\n\nYour legion may yet be sent.') : s.player.command?.province === def.province ? '\n\nThe war is in your province. It is yours to fight.' : '';
     return `${intro}\n\nThe war will be fought in ${where}. Whoever commands there will decide how it goes; whoever does not will read the news.${you}`;
   },
-  options: [{ label: 'Rome will answer.', effect: () => 'The war is on the map. Watch it on the Wars view.' }],
+  options: [
+    // (a man with no part in it may always just read the news)
+    { label: 'Wait for the news, like everyone else.', labelFn: (s, c) => (commands(s, c) ? 'Call the legates, and say nothing to Rome until there is something to say.' : inRanks(s, c) ? 'Sharpen your sword, and keep your thoughts to yourself.' : 'Wait for the news, like everyone else.'),
+      hint: () => 'Nothing gained or lost', effect: () => 'The war is on the map: watch it on the Wars view.' },
+    // its commander: his own purse for the men's boots
+    { label: 'Buy the men boots and cloaks before they march.', hidden: (s, c) => !commands(s, c), blocked: (s, c) => (!commands(s, c) ? 'The war is not yours to fight.' : s.player.money < BEGIN.boots ? `You need ${BEGIN.boots.toLocaleString('en-US')} denarii.` : null),
+      hint: () => `−${BEGIN.boots.toLocaleString('en-US')} denarii; loyalty +${BEGIN.bootsLoyalty}`,
+      effect: (s) => { const cmd = s.player.command!; cmd.loyalty = clamp(cmd.loyalty + BEGIN.bootsLoyalty, 0, 100); return fx.join('The contractors take a month over it and rob you twice. The men have dry feet, and they know whose money it was', fx.money(s, -BEGIN.boots), `loyalty +${BEGIN.bootsLoyalty}`); } },
+    // a senator in Rome
+    { label: 'Speak in the Senate for a full levy.', hidden: (s) => !player(s).senator || !s.player.inRome, blocked: (s) => (!player(s).senator ? 'You do not sit in the Senate.' : !s.player.inRome ? 'You are not in Rome.' : null),
+      hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', BEGIN.levyDc))}: the enemy's strength −${BEGIN.levyStrength} (the army goes out full), Dignitas +1; otherwise Popularity −${BEGIN.levyPop}`,
+      effect: (s, c) => {
+        if (!fx.roll(s, fx.checkChance(s, 'oratory', BEGIN.levyDc))) return fx.join('The House would sooner believe that the men already there are enough. Your speech is remembered in the streets, where the men would have to come from', fx.popularity(s, -BEGIN.levyPop));
+        const w = warOfBegin(s, c); if (w) w.enemyStrength = Math.max(10, w.enemyStrength - BEGIN.levyStrength);
+        return fx.join('You give them the numbers, and then you give them the names of the last men sent out with too few. The legions will go out at full strength', `the enemy's strength −${BEGIN.levyStrength}`, fx.dignitas(s, 1));
+      } },
+    // anyone in the city: what the war costs the street
+    { label: 'Give corn to the families of the men who march.', hidden: (s, c) => !s.player.inRome || commands(s, c), blocked: (s, c) => (!s.player.inRome || commands(s, c) ? 'You are not in Rome.' : s.player.money < BEGIN.corn ? `You need ${BEGIN.corn.toLocaleString('en-US')} denarii.` : null),
+      hint: () => `−${BEGIN.corn.toLocaleString('en-US')} denarii; Popularity +${BEGIN.cornPop}`,
+      effect: (s) => fx.join('You have it given out at the back door, a peck to each house, and no speech made. By the next market day everybody knows', fx.money(s, -BEGIN.corn), fx.popularity(s, BEGIN.cornPop)) },
+    // in its ranks
+    { label: 'Ask to be put in the front rank.', hidden: (s, c) => !inRanks(s, c), blocked: (s, c) => (inRanks(s, c) ? null : 'You are not with that army.'),
+      hint: () => `Renown +${BEGIN.renown}, Stress +${BEGIN.rankStress}; your tentmates' bond −${BEGIN.rankBond} (they would rather live)`,
+      effect: (s) => { const sol = s.player.soldier!; sol.renown += BEGIN.renown; sol.bond = clamp(sol.bond - BEGIN.rankBond, 0, 100); return fx.join('The centurion writes it down. "Everyone asks once," he says', `Renown +${BEGIN.renown}`, `your tentmates' bond −${BEGIN.rankBond}`, fx.stress(s, BEGIN.rankStress)); } },
+    // a free man of the city with nothing to keep him there
+    { label: 'Give your name to the levy, and go.', hidden: (s, c) => noEnlisting(s) !== null || !goesWhere(c), blocked: (s, c) => noEnlisting(s) ?? (goesWhere(c) ? null : 'There is no levy for it.'),
+      hint: (s, c) => `You leave Rome and serve in the ranks in ${provinceNameIn(goesWhere(c) ?? '', s.year)}: soldier's pay, battles, a centurion's stick, and in time perhaps your own${s.player.calling ? '. You give up your calling in the city' : ''}`,
+      effect: (s, c) => giveName(s, goesWhere(c)!) },
+  ],
 };
 
 // One event per chapter, for the player in command.

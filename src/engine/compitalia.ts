@@ -9,6 +9,7 @@ import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { isWard } from './childState';
 import { age, player } from './util';
+import { ofStanding } from './station';
 import { churchAge, queueRite, riteDue, riteLine, riteLog, riteOpening, riteYears, standing, type Opening } from './religionState';
 import * as fx from './effects';
 import { festGap, festOff } from './sceneRules';
@@ -66,7 +67,7 @@ const STREETS: Street[] = [
     body: () => 'You are standing for office this year, and every candidate in Rome knows what the street clubs are worth: a club is a hundred votes that walk together, and a club that feasts at your expense in January remembers it in the summer.',
     ask: () => 'The officers of your own street are at your door before dawn, in their purple, with the president\'s little speech prepared: the games want a sponsor, and they have heard you are generous.' },
   // your freedman in purple
-  { ok: (s) => !clubsBanned(s),
+  { ok: (s) => !clubsBanned(s) && ofStanding(s),
     body: () => 'This year the president of the street club is one of your own freedmen, the cloth-dealer who rents the shop under your house. For one day he walks the street in a purple-bordered toga, the Lares\' magistrate, and the neighbours who buy their tunics from him bow as he passes.',
     ask: () => 'He has come, in his purple, to ask his patron to help with the games, and the whole street is watching to see what the great house gives.' },
   // the Church's age
@@ -78,7 +79,7 @@ const GANG = STREETS.findIndex((o) => o.ok === gangWar);
 const OPENINGS: Opening[] = STREETS.map((o, i) => ({
   ok: o.ok, stake: o.stake,
   // in a street war every opening says whose men the club's young men have been seen with
-  text: (s) => `${o.body(s)}${gangWar(s) && i !== GANG ? ` The club's young men have been seen with ${s.sflags.gangLead}'s people. He pays better than the Lares.` : ''} ${o.ask(s)}`,
+  text: (s) => `${o.body(s)}${gangWar(s) && i !== GANG ? ` The club's young men have been seen with ${s.sflags.gangLead}'s people. He pays better than the Lares.` : ''} ${ofStanding(s) ? o.ask(s) : o.ask(s).replace(/the great house on the street|the great house/g, 'your house')}`,
 }));
 
 export function compitaliaMonthly(s: GameState): void {

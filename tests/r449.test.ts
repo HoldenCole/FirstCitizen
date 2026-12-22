@@ -88,6 +88,7 @@ describe('R449 I2: a sentence takes a man\'s post and his century with his offic
   it('a sentence ends the staff post, the post, the ranks and the board, and the line says so', () => {
     const s = fresh();
     const gov = inService(s);
+    s.people[s.playerId].senator = true; // a legate came from the Senate; any other man goes out as a companion (engine/station.ts staffWord)
     const t = exilePlayer(s, 3);
     unserved(s);
     expect(s.player.postsHeld).toContain('trib_lat');

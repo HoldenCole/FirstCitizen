@@ -303,6 +303,9 @@ import { amiciExteriMonthly } from './amiciExteri';
 import { linguaeMonthly } from './linguae';
 import { comitatusMonthly } from './comitatus';
 import { bellumDacicumMonthly } from './bellumDacicum';
+import { daciaRomaeMonthly } from './daciaRomae';
+import { humilesMonthly } from './humiles';
+import { owedScene } from './casusState';
 import { amiciAfricaeMonthly } from './amiciAfricae';
 import { institorMonthly } from './institor';
 import { mercatorMonthly } from './mercator';
@@ -573,6 +576,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   valetudoMonthly(s); // a threshold of health or stress newly crossed: someone speaks, with the numbers (R528)
   const start = s.stats.monthsPlayed % story.length;
   for (let i = 0; i < story.length; i++) story[(start + i) % story.length](s);
+  humilesMonthly(s); // the man of the street under the emperors: after the rotation, so that no other hook's turn is moved
   imperatorMonthly(s); // on the throne there is no market day: the cases only Caesar is brought
   nundinaeMonthly(s); // market day comes round on its own beat, after the story scenes: it waits a month if one came
   christianMonthly(s);
@@ -617,6 +621,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   arbitriMonthly(s); // and Rome as judge between kings at peace with it: their envoys at the door, the hearing, the ruling (R464)
   regesMonthly(s); // and the princes Rome kept go out to their thrones or come back kings (R439)
   bellumDacicumMonthly(s); // and Trajan's Dacian wars for a young man who serves in them, AD 101–106 (R473)
+  daciaRomaeMonthly(s); // and their end as Rome saw it: the king's head, and the games of 123 days
   amiciAfricaeMonthly(s); // and Rome's first friends in Africa: Syphax's centurions, 213 BC; grain from Egypt, 210 BC (R473)
   institorMonthly(s); // and your freedman abroad: his accounts, his letters, the dated days of his city (R477)
   mercatorMonthly(s); // and the merchant away with his own cargo: the market, the son, the customs, the homecoming, the letter (R493)
@@ -695,7 +700,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   const quiet = s.player.quietUntil !== undefined && absMonth(s) < s.player.quietUntil;
   if (s.pending.length === 0 && !quiet && rand(s) < evChance) {
     const ev = pickRandomEvent(s);
-    if (ev) s.pending.push(ev);
+    if (ev && !owedScene(s)) s.pending.push(ev); // a scene the month's work already brought takes its place (engine/casus.ts)
   }
 
   // —— Era checks (crisis, civil war, principate) ——

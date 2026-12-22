@@ -1,6 +1,6 @@
 import type { Family, GameState, LogEntry, Person, StatKey, World } from './types';
 import { TRAITS } from '../data/traits';
-import { PRAENOMEN_ABBR } from '../data/names';
+import { FEMALE_ORDINALS, PRAENOMEN_ABBR } from '../data/names';
 import { OFFICES } from '../data/offices';
 import { clamp } from './rng';
 import type { WorldNum } from '../data/laws';
@@ -389,4 +389,21 @@ const COLLEAGUES: Record<string, number> = { galerius: 293, constantius: 293, co
 export function wearsPurple(s: GameState, p: Person): boolean {
   if (p.id === s.princepsId || p.id === s.sflags.retiredPrinceps || p.offices.some((o) => o.office === 'princeps')) return true;
   return s.era === 'principate' && !!p.hist && s.year >= (COLLEAGUES[p.hist] ?? Infinity);
+}
+
+/** The name of a daughter born now: the ordinal after the highest any living woman born to the house bears, so an elder is
+ *  never named after a younger ("Minor" at ten beside "Minima" at twelve). A daughter who bears no ordinal is the first. */
+export function nextOrdinal(s: GameState, familyId: string, nomen: string): string {
+  let top = -1;
+  for (const p of Object.values(s.people)) {
+    if (!p.alive || p.gender !== 'f' || p.nomen !== nomen || (p.familyId !== familyId && !(p.fatherId && s.people[p.fatherId]?.familyId === familyId))) continue;
+    if (p.cognomen === undefined && p.spouseId && !p.fatherId) continue; // a bride who came in, of the same name
+    const i = p.cognomen === 'Minima' ? 1 : p.cognomen === undefined ? 0 : FEMALE_ORDINALS.indexOf(p.cognomen);
+    top = Math.max(top, i);
+  }
+  return FEMALE_ORDINALS[Math.min(top + 1, FEMALE_ORDINALS.length - 1)];
+}
+/** Name the daughters born to a house by the order of their births (the world's creation, engine/newgame.ts). */
+export function orderDaughters(girls: Person[]): void {
+  [...girls].sort((a, b) => a.birthYear - b.birthYear || (a.birthMonth ?? 0) - (b.birthMonth ?? 0)).forEach((g, i) => { g.cognomen = FEMALE_ORDINALS[Math.min(i, FEMALE_ORDINALS.length - 1)]; });
 }

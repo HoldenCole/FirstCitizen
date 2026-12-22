@@ -35,7 +35,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, pick, randInt } from './rng';
 import * as fx from './effects';
-import { addOpinion, fmtMoney, fullName, log, netWorth, player, rankOf, sgn, shortName, yearLabel, yearsBetween } from './util';
+import { addOpinion, fmtMoney, fullName, log, netWorth, nextOrdinal, player, rankOf, sgn, shortName, yearLabel, yearsBetween } from './util';
 import { isWard } from './childState';
 import { isChristian } from './religionState';
 import { christianStatus } from './faithState';
@@ -44,7 +44,7 @@ import { churchGain } from './episcopus';
 import { dowryOf } from './rivalDeals';
 import { household } from './householdState';
 import { makePerson } from './newgame';
-import { FEMALE_ORDINALS, PRAENOMINA_M, femaleName } from '../data/names';
+import { PRAENOMINA_M, femaleName } from '../data/names';
 
 type Ctx = Parameters<EventDef['text']>[1];
 
@@ -190,11 +190,8 @@ function bringHome(s: GameState, r: Kept): Person {
     const free = PRAENOMINA_M.filter((x) => !used.has(x));
     praenomen = pick(s, free.length ? free : PRAENOMINA_M);
   } else {
-    // the next ordinal no living woman of the house is using (as engine/family.ts birthTick names daughters)
-    const nomen = femaleName(fam.nomen);
-    let i = (father?.childrenIds ?? []).filter((id) => s.people[id]?.gender === 'f').length;
-    while (i < FEMALE_ORDINALS.length - 1 && Object.values(s.people).some((x) => x.alive && x.gender === 'f' && x.familyId === fam.id && x.nomen === nomen && x.cognomen === FEMALE_ORDINALS[i])) i++;
-    cognomen = FEMALE_ORDINALS[Math.min(i, FEMALE_ORDINALS.length - 1)];
+    // the ordinal after the last living daughter of the house (engine/util.ts), as a child born now would have
+    cognomen = nextOrdinal(s, fam.id, femaleName(fam.nomen));
   }
   const k = makePerson(s, {
     familyId: fam.id, gender: r.sex, birthYear: r.by, birthMonth: r.bm, nomen: male ? fam.nomen : femaleName(fam.nomen), cognomen, praenomen,

@@ -15,6 +15,7 @@
 import type { GameState } from './types';
 import { rand } from './rng';
 import { player, shortName } from './util';
+import { staffWord } from './station';
 import { provinceNameIn } from '../data/world';
 import { atSeat } from '../data/powers';
 import { imperialNames } from './factionNames';
@@ -121,7 +122,6 @@ export const freeToGo = (s: GameState): boolean => !!player(s)?.exiled && !servi
 /** The names of the posts, boards and ranks a sentence ends live in modules that register events (engine/imperial.ts,
  *  engine/boards.ts, engine/soldier.ts), which cannot be imported here: engine/exsilium.ts fills these in as it loads. */
 export const SERVICE_NAMES: { post?: (id: string) => string | undefined; board?: (id: string) => string | undefined; rank?: (n: number) => string | undefined } = {};
-const STAFF_ROLE = { legate: 'legate', quaestor: 'quaestor', tribune: 'military tribune' } as const;
 const lower = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 /** A man who leaves Rome under sentence, or of his own will, leaves whatever service he is in: his command, his place on
  *  a governor's staff (and the army a military tribune chose to serve in), his post, his place in the ranks and his seat
@@ -132,7 +132,7 @@ export function quitService(s: GameState): string {
   if (p.command) { out.push(`you lay down your command in ${prov(p.command.province)}`); p.command = undefined; }
   if (p.staffPost) {
     const sp = p.staffPost, gov = s.people[sp.governorId];
-    out.push(`you leave ${gov ? `${shortName(gov)}'s staff` : 'the governor\'s staff'} in ${prov(sp.province)}, where you served as ${STAFF_ROLE[sp.role]}`);
+    out.push(`you leave ${gov ? `${shortName(gov)}'s staff` : 'the governor\'s staff'} in ${prov(sp.province)}, where you served as ${staffWord(s, sp.role)}`);
     delete p.staffPost;
     delete s.flags.staffExtortionAsked;
   }

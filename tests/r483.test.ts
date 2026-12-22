@@ -97,6 +97,7 @@ describe('R483: placeOf, where the head of the house is', () => {
     expect(placeLine(t)).toBe(`Military tribune with ${shortName(gov)} in Hispania Citerior, until the end of 136 BC`);
     const l = game('social');
     const g2 = other(l);
+    l.people[l.playerId].senator = true; // a legate came from the Senate; any other man goes out as a companion (engine/station.ts staffWord)
     joinStaff(l, g2, 'macedonia', 'legate');
     expect(placeLine(l)).toMatch(new RegExp(`^Legate to ${shortName(g2).replace(/\./g, '\\.')} in Macedonia, until the end of \\d+ BC$`));
 

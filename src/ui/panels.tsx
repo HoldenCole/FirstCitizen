@@ -1,4 +1,6 @@
 import { ForumTalk, Contemporaries } from './forum';
+import { humbleRung } from '../engine/humiles';
+import { streetMan } from '../engine/ownClass';
 import { PROVINCES } from '../data/world';
 import { DECORATIONS } from '../data/histwars';
 import { promotionBlock, SOLDIER_RANKS } from '../engine/soldier';
@@ -8,7 +10,7 @@ import { ImperialService, CourtPanel, FamePanel } from './imperial';
 import { Threads } from './threads';
 import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID, ACHIEVEMENT_SEGMENTS, type AchievementDef } from '../engine/achievements';
 import { annalsForView, type AnnalView } from '../engine/annals';
-import { chronicleItems, foldSummary, oneMonth, sideItems, type SideItem } from './logFold';
+import { byDate, chronicleItems, firstSentence, foldSummary, oneMonth, sideItems, type SideItem } from './logFold';
 import { Fragment } from 'preact';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { Popover } from './floating';
@@ -24,7 +26,7 @@ import { monthsFor, PROPERTY_TYPES } from '../data/world';
 import { CALLINGS, CALLING_XP, VENTURES } from '../data/trades';
 import { callingPay, callingRank, rankPhrase, commodityOf, cropOf, improveBlocked, improveCost, improveProperty, labourOf, marketCauses, marketLine, MAX_LEVEL, MAX_VENTURES, practising, propertyUpkeep, ventureLeft, ventureReturn, SAILING_CLOSED } from '../engine/commerce';
 import { houseExpectation, nemesis, nemesisHead } from '../engine/houses';
-import { candidateScore, eligibility, projectedWinChance, projectRace, winChance } from '../engine/elections';
+import { candidateScore, eligibility, imperialTribunes, projectedWinChance, projectRace, winChance } from '../engine/elections';
 import { expectedIncome, forecast, propertyCapacity, propertyTotals, stabilityTarget } from '../engine/turn';
 import { absMonth } from '../engine/courts';
 import { currentHeir, highestTitle, legacyScore } from '../engine/family';
@@ -315,8 +317,11 @@ export function nextGoals(s: GameState): string[] {
     const next = ELECTED_OFFICES.filter((o) => eligibility(s, pc, o, s.year + 1).ok && !(o === 'tribune_plebs' && curbBites) && onward(o));
     if (next.length) out.push(`Next year you may stand for ${next.map((o) => OFFICES[o].name).join(', ')}. Declare on the Career page between ${monthsFor(s.year)[0]} and ${monthsFor(s.year)[DECLARE_BY_MONTH]}; build dignitas and clients meanwhile.`);
   }
+  // the man of the street under the emperors has a ladder of his own, and no other he can climb (engine/humiles.ts)
+  const street = humbleRung(s);
+  if (street) out.push(street);
   // nothing to stand for yet: say what the next rung is and when
-  if (!p.candidacy && !elect && !pc.exiled && !out.some((x) => x.startsWith('You may declare') || x.startsWith('Next year you may'))) {
+  else if (!(p.soldier && streetMan(s)) && !p.candidacy && !elect && !pc.exiled && !out.some((x) => x.startsWith('You may declare') || x.startsWith('Next year you may'))) {
     const step = nextOffice(s); // the Career page says the same office and the same year
     const n = step ? yearsBetween(s.year, step.year) : 0;
     if (step && n > 0) out.push(`Your next rung is ${OFFICES[step.office].name}: you may stand in ${yearLabel(step.year)}, ${n === 1 ? 'next year' : `${n} years from now`}. Build dignitas, clients and friends meanwhile.`);
@@ -325,7 +330,11 @@ export function nextGoals(s: GameState): string[] {
   if (!pc.spouseId && a >= 18) out.push('You are unmarried. A good marriage brings a dowry, an alliance and heirs (Family page).');
   if (pc.spouseId && !pc.childrenIds.some((id) => s.people[id]?.alive && s.people[id].gender === 'm') && a > 30) out.push('You have no living son. Without an heir your house will die with you — consider adoption.');
   if (p.soldier) { /* the legion is your school */ } else if (a < 20) out.push('You are young: Follow a Great Man (the tirocinium fori) or Join a General\'s Staff (the contubernium) — both under Actions.');
-  else if (a < 30 && !hasHeld(pc, 'quaestor')) out.push(`Build your name for the quaestorship at 30: plead cases (oratory, clients), study, ${hasHeld(pc, 'military_tribune') ? 'and keep your patrons close' : 'and stand for military tribune (Career)'}.`);
+  else if (a < 30 && !street && !hasHeld(pc, 'quaestor')) out.push(`Build your name for the quaestorship at 30: plead cases (oratory, clients), study, ${hasHeld(pc, 'military_tribune') ? 'and keep your patrons close' : imperialTribunes(s) ? 'and ask for a tribune\'s commission among the imperial posts (Career)' : 'and stand for military tribune (Career)'}.`);
+  // a house ends without grandchildren: name the eldest son (25) or daughter (20) nobody has married off
+  const single = p.soldier || pc.exiled ? undefined : pc.childrenIds.map((id) => s.people[id]).filter((k) => k?.alive && !k.exiled && !k.spouseId && k.familyId === pc.familyId && age(s, k) >= (k.gender === 'm' ? 25 : 20) && k.vestal === undefined && !k.betrothedTo)
+    .sort((x, y) => (x.gender === y.gender ? x.birthYear - y.birthYear : x.gender === 'm' ? -1 : 1))[0];
+  if (single) out.push(`Your ${single.gender === 'm' ? 'son' : 'daughter'} ${shortName(single)} is ${age(s, single)} and unmarried. Arrange a match on the Family page${single.gender === 'm' ? ': a house without grandsons ends with its sons' : ''}.`);
   const exp = houseExpectation(s);
   if (exp && !exp.met && a >= exp.byAge - 6) out.push(`Your house expects you to be ${OFFICES[exp.office].name} by ${exp.byAge}${a > exp.byAge ? ' — you are overdue' : ''}.`);
   const foe = nemesis(s);
@@ -835,7 +844,7 @@ export function Chronicle({ s }: { s: GameState }) {
   // the month-by-month results of routine actions ("Study Rhetoric: ...") are hidden unless asked for
   const actionNames = new Set(ACTIONS.map((x) => x.name));
   const routine = (l: (typeof s.log)[number]) => l.kind === 'info' && actionNames.has(l.text.split(':')[0]);
-  const entries = [...s.log].reverse().filter((l) => (filter === 'story' ? !routine(l) : filter === 'all' || l.kind === filter));
+  const entries = [...byDate(s.log)].reverse().filter((l) => (filter === 'story' ? !routine(l) : filter === 'all' || l.kind === filter));
   // a word is underlined only the first time it appears on the page
   const seen = new Set<string>();
   return (
@@ -864,11 +873,11 @@ function LogItem({ it: { l, fold }, seen }: { it: SideItem; seen: Set<string> })
   const { kind, items } = fold;
   const head = l.text.split(':')[0];
   // the latest result, to its first sentence: the rest is a click away
-  const latest = l.text.slice(head.length + 1).trim().replace(/^(.{24,}?[.!?])\s.*$/, '$1');
+  const latest = l.text.slice(head.length + 1).trim();
   const first = items[items.length - 1];
   const since = oneMonth(items) ? '' : `, since ${monthsFor(first.year)[first.month].slice(0, 3)} ${yearLabel(first.year)}`;
   const summary = kind.startsWith('head:')
-    ? <><b>×{items.length} </b>{head}{since} <span class="muted">(latest: {latest})</span></>
+    ? <><b>×{items.length} </b>{head}{since} <span class="muted">(latest: {firstSentence(latest)})</span></>
     : foldSummary(kind, items);
   return (
     <details class={`log-entry log-fold ${l.kind}`}>

@@ -65,14 +65,27 @@ const TEXT: Record<string, string[]> = {
   farms: ['Your bailiff has come in from the country for market day with news of the farms: the vines, the olives, a quarrel among the slaves, and a field he thinks should go to pasture.', 'Your country steward rides in with the market crowd. The rain came late; the harvest will be middling; he wants to know whether you will come out and see for yourself.', 'Your bailiff sends word with a neighbour coming in for market day: a slave has run off, the well is low, and the vintage looks the best in ten years.', 'News from the farms comes in with the market crowd: a neighbour has moved a boundary stone, wolves have taken two lambs, and the olives are heavy on the trees.', 'Your bailiff comes in with a cartload of cabbages and a long face: the oil press has cracked, the smith wants paying, and the new ox will not pull beside the old one.', 'The bailiff\'s wife has come in his place, because he has broken his leg falling out of a pear tree. The accounts, you notice, are clearer than usual.', 'Your shepherd has walked in with the wool carts to say the flocks are down from the hills, fat, and that he has counted them twice and there are nine too many.'],
 };
 
+/** Which of its kind's texts this market day tells. */
+const textOf = (c: Record<string, string | number>): number => Math.floor(Number(c.v ?? 0) / KINDS.length) % (TEXT[String(c.kind)] ?? TEXT.petition).length;
+/** How each petition ends when you judge it: one for each text of TEXT.petition, in the same order. */
+const JUDGED = [
+  'You hear both men, walk the boundary in your head, and split the difference. Both go home grumbling about you to everyone they know, which is a kind of fame.',
+  'You have the mule walked up and down the street. It is lame, and has been for years, and the seller takes half the price back. They leave together, still arguing, with the mule behind them.',
+  'You read her the will, slowly. The oxen are hers. The brother has walked in with her to hear it said, and he goes home to unyoke them.',
+  'You go with them to the magistrate and stand there until he has written it down. The road will be mended before the winter, he says, and they believe it because you were standing there.',
+  'You give them the spring by turns, a day and a day, and make both wives swear to it. It is a poor judgment, and it is the only one that all four of them can remember.',
+  'You look into the dog\'s mouth and at the shepherd\'s ewe-skins, and find for the shepherd: six ewes, not eleven, and the dog to be chained. The dog licks your hand.',
+  'You have both jars filled at your own well. One weeps. You find that a third of the four hundred were bad, which nobody claimed, and both of them pay something.',
+];
+
 const EV: Record<string, EventDef> = {
   nundinae: {
     id: 'nundinae', image: '🧺', title: () => 'Market day',
-    text: (_s, c) => { const t = TEXT[String(c.kind)] ?? TEXT.petition; return t[Math.floor(Number(c.v ?? 0) / KINDS.length) % t.length]; },
+    text: (_s, c) => (TEXT[String(c.kind)] ?? TEXT.petition)[textOf(c)],
     options: [
       // petition
       { label: 'Hear them out, and judge it.', hint: () => 'Clients +1; stress +2', hidden: (_s, c) => c.kind !== 'petition', blocked: (_s, c) => (c.kind !== 'petition' ? 'Not today' : null),
-        effect: (s) => fx.join('You hear both men, walk the boundary in your head, and split the difference. Both go home grumbling about you to everyone they know, which is a kind of fame.', fx.clients(s, 1), fx.stress(s, 2)) },
+        effect: (s, c) => fx.join(JUDGED[textOf(c)] ?? JUDGED[0], fx.clients(s, 1), fx.stress(s, 2)) },
       { label: 'Send them to your freedman.', hint: () => 'Nothing gained or lost', hidden: (_s, c) => c.kind !== 'petition', blocked: (_s, c) => (c.kind !== 'petition' ? 'Not today' : null),
         effect: () => 'Your freedman settles it, more or less, in your name.' },
       // rumour

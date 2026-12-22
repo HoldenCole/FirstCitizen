@@ -283,6 +283,9 @@ import './comitatus'; // Caesar's companions on his journeys abroad (R460)
 import './comitatusDuces'; // Caesar's road from every start: the generals' legs and a young man's way in (R490)
 import './interpres'; // a letter in the enemy's tongue taken on the road, read by the governor or his interpreters (R472)
 import './bellumDacicum'; // Trajan's Dacian wars for a young man: the tribune's offer, Tapae, the bridge, the king's death, his gold (R473)
+import './casus'; // one case, client or errand out of the month's work, with a decision
+import './humiles'; // the man of the street under the emperors: his patron, a bride of his own class, a freedman's offer, Caesar
+import './daciaRomae'; // the end of the Dacian war seen from Rome: the king's head on the stairs, the games of 123 days
 import './amiciAfricae'; // Rome's first friends in Africa: Syphax's centurions in 213 BC, grain from Egypt in 210 BC (R473)
 import './institor'; // your man abroad: a freedman trading for the house at Delos or Alexandria, his letters and his dangers (R477)
 import './mercator'; // the merchant's roads: going abroad with your own cargo, the partner, his son, the customs and his letter (R493)

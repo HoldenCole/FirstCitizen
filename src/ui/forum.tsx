@@ -31,6 +31,14 @@ function bioFresh(s: GameState, key: string): boolean {
   const y = SCENARIO_BY_ID[sc]?.year ?? interludeYear(sc);
   return y !== undefined && Math.abs(s.year - y) <= 3;
 }
+/** The bio's first sentence, or undefined once it is old news: "Consul this year" holds for that year alone. */
+function bioLine(s: GameState, key: string, bio: string): string | undefined {
+  if (!bioFresh(s, key)) return undefined;
+  const sc = bioScenarioOf(key) ?? '';
+  const past = s.year !== (SCENARIO_BY_ID[sc]?.year ?? interludeYear(sc));
+  const line = bio.split(/(?<=[a-z\d)])\. /).find((x) => !past || !/\b(this|last|next) year\b|\bnow\b/i.test(x));
+  return line && `${line.replace(/\.$/, '')}.`;
+}
 
 /** Later on, say what the man has actually done in this game. */
 function lateLine(s: GameState, p: Person): string {
@@ -57,12 +65,12 @@ export function Contemporaries({ s }: { s: GameState }) {
           {men.map((p) => {
             const f = figureOf(p)!;
             const best = p.offices.reduce<string | undefined>((b, o) => (RANK.indexOf(o.office) > RANK.indexOf(b ?? '') ? o.office : b), undefined);
-            const status = !p.alive ? `died ${p.deathYear !== undefined ? yearLabel(p.deathYear) : ''}` : s.princepsId === p.id ? 'Emperor' : p.currentOffice && OFFICES[p.currentOffice] ? `${OFFICES[p.currentOffice].name} now` : best ? (best === 'princeps' ? 'once emperor' : `ex-${officeWord(best)}`) : 'no office yet';
+            const status = !p.alive ? `died ${p.deathYear !== undefined ? yearLabel(p.deathYear) : ''}` : s.princepsId === p.id ? 'Emperor' : s.magistrates.pontifex_maximus?.includes(p.id) && (!p.currentOffice || p.currentOffice === 'pontifex_maximus') ? 'Pontifex Maximus' : p.currentOffice && OFFICES[p.currentOffice] ? `${OFFICES[p.currentOffice].name} now` : best ? (best === 'princeps' ? 'once emperor' : `ex-${officeWord(best)}`) : 'no office yet';
             return (
-              <tr key={p.id} class={p.alive ? '' : 'muted'} data-tip={bioFresh(s, f.key) ? f.bio : undefined}>
+              <tr key={p.id} class={p.alive ? '' : 'muted'} data-tip={bioLine(s, f.key, f.bio) ? f.bio.split(/(?<=[a-z\d)])\. /).filter((x) => bioLine(s, f.key, x)).join('. ') : undefined}>
                 <td><b><Who s={s} p={p} /></b>{p.alive && <span class="muted"> · {age(s, p)}</span>}</td>
                 <td>{status}</td>
-                <td class="small">{bioFresh(s, f.key) ? `${f.bio.split('. ')[0].replace(/\.$/, '')}.` : lateLine(s, p)}</td>
+                <td class="small">{bioLine(s, f.key, f.bio) ?? lateLine(s, p)}</td>
               </tr>
             );
           })}

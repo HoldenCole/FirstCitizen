@@ -323,7 +323,7 @@ ACTIONS.push(
       const f = nemesis(s)!;
       if (rand(s) < dirtChance(s)) {
         s.sflags.dirtOn = f.id;
-        return `Your informants come back with a ledger of bribes taken. Prosecute any of the ${gentes(f.nomen)} now and the court will listen.`;
+        return `Your informants come back with a ledger of bribes taken. Prosecute any of the ${gentes(f.nomen)} ${age(s, player(s)) < 20 ? 'when you are 20 and may bring a charge' : 'now'} and the court will listen.`;
       }
       if (chance(s, 0.3)) {
         addRelation(s, f.id, -8);

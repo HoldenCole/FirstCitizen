@@ -61,12 +61,14 @@ export function electionEveMonthly(s: GameState): void {
   // sure thing either way is slept through (R531: four scenes for every election was too many)
   const w = winChance(s, c.office);
   const lv = sceneLevel(s, 'eve'), doubt = sceneNums(s, 'eve').doubt; // the player's setting (engine/sceneRules.ts)
-  if (lv !== 'less' && ((lv === 'normal' && !s.flags.eveSeen) || c.office === 'consul' || (w >= doubt && w <= 1 - doubt))) { s.flags.eveSeen = 1; s.pending.push({ eventId: 'election_eve', ctx: {} }); }
+  // a race already won has nothing left to decide the night before: only the first one is shown
+  const won = certain(w) && !!s.flags.eveSeen;
+  if (lv !== 'less' && !won && ((lv === 'normal' && !s.flags.eveSeen) || c.office === 'consul' || (w >= doubt && w <= 1 - doubt))) { s.flags.eveSeen = 1; s.pending.push({ eventId: 'election_eve', ctx: {} }); }
   s.flags.prerogFor = chance(s, w) ? 1 : 0; // the lot for the prerogative century, drawn now and shown on the day
   s.pending.push({ eventId: 'polling_day', ctx: {} });
   // written tablets came in with the ballot laws of 139–107 BC (the Senate's own vote, from AD 14, returned above)
   const tablets = s.year >= -139;
-  if (tablets && s.player.candidacy?.rival && chance(s, BASKETS)) s.pending.push({ eventId: 'polling_baskets', ctx: {} }); // the count, at the ballot baskets
+  if (tablets && !certain(w) && s.player.candidacy?.rival && chance(s, BASKETS)) s.pending.push({ eventId: 'polling_baskets', ctx: {} }); // the count, at the ballot baskets
 }
 
 /** The emperor on the throne, if it is another man and he is alive. */

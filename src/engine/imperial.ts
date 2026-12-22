@@ -6,6 +6,9 @@
 //   and the suffect consulship as a gift;
 // - knights: the three officer posts (tres militiae), procurator, and the great prefectures: the fleet,
 //   the grain, Egypt and the Praetorian Guard.
+// Under both, a third for the man of the street, all of it in Rome: the attendants of the magistrates and of Caesar
+// (apparitores: messenger, lictor, clerk, in companies whose places were given or bought; Tacitus, Annals 13.27; CIL VI
+// 1877 ff.) and the seven cohorts of the watch (vigiles, from AD 6; Cassius Dio 55.26; Digest 1.15).
 // Each post pays a salary, has duties that build merit, and brings crises. Merit decides how the
 // Princeps remembers you when the post ends.
 import type { GameState, StatKey } from './types';
@@ -21,9 +24,10 @@ import * as fx from './effects';
 import { noteJourney } from './iterVitae';
 import { onTrip } from './mercatorState';
 import { crossingHint } from './praedones';
+import { streetMan } from './ownClass';
 
-type Track = 'senatorial' | 'equestrian';
-type Kind = 'military' | 'fiscal' | 'city' | 'egypt';
+type Track = 'senatorial' | 'equestrian' | 'humble';
+type Kind = 'military' | 'fiscal' | 'city' | 'egypt' | 'service';
 export interface PostDef {
   id: string; name: string; latin: string; track: Track; kind: Kind; years: number; salary: number; dignitas: number;
   abroad: boolean; desc: string; needs: (s: GameState) => string | null; opinion: number;
@@ -37,6 +41,11 @@ const senator = (s: GameState) => player(s).senator;
 const knight = (s: GameState) => !!s.flags.equestrian && !player(s).senator && s.families[s.playerFamilyId].prestige < 40;
 /** Gallienus (c. AD 262) took the legions from senators and gave them to equestrian officers. */
 const noSenatorCommands = (s: GameState) => (s.year >= 262 ? 'Since Gallienus, senators no longer command troops: the legions go to equestrian officers.' : null);
+/** No senator was called to the House after sixty (Seneca, On the Shortness of Life 20.4: the law enlists no soldier after
+ *  fifty and summons no senator after sixty), and nobody sent an old man to a frontier or a road. The posts of the city
+ *  that went to old consulars stay open. */
+export const LAST_AGE = 60;
+const tooOld = (s: GameState) => (age(s, player(s)) > LAST_AGE ? `For men up to ${LAST_AGE}: the law asks no public work of a man past that age.` : null);
 const minAge = (s: GameState, a: number) => (age(s, player(s)) >= a ? null : `You must be ${a}.`);
 
 export const POSTS: PostDef[] = [
@@ -45,10 +54,10 @@ export const POSTS: PostDef[] = [
     needs: (s) => noSenatorCommands(s) ?? (senator(s) ? 'Too senior.' : age(s, player(s)) > 26 ? 'For young men only (under 27).' : minAge(s, 18) ?? (s.families[s.playerFamilyId].prestige < 25 && !s.flags.equestrian ? 'Only sons of senatorial or equestrian houses.' : held(s, 'trib_lat') ? 'Already held.' : null)) },
   { id: 'curator_viarum', name: 'Curator of a Great Road', latin: 'curator viae', track: 'senatorial', kind: 'fiscal', years: 2, salary: 400, dignitas: 10, abroad: false, opinion: 0,
     desc: 'Keep the Via Appia or the Flaminia in repair: contracts, milestones and the gratitude of every town along it.',
-    needs: (s) => (!hasHeld(player(s), 'quaestor') ? 'For former quaestors.' : null) },
+    needs: (s) => (!hasHeld(player(s), 'quaestor') ? 'For former quaestors.' : tooOld(s)) },
   { id: 'leg_legionis', name: 'Legate of a Legion', latin: 'legatus legionis', track: 'senatorial', kind: 'military', years: 3, salary: 900, dignitas: 20, abroad: true, opinion: 15,
     desc: 'Command five thousand legionaries on the frontier, under the governor. A legion that loves its legate is the most dangerous thing in the Empire.',
-    needs: (s) => noSenatorCommands(s) ?? (!hasHeld(player(s), 'praetor') && !(hasHeld(player(s), 'quaestor') && age(s, player(s)) >= 30) ? 'For former praetors (or former quaestors over 30).' : null) },
+    needs: (s) => noSenatorCommands(s) ?? (!hasHeld(player(s), 'praetor') && !(hasHeld(player(s), 'quaestor') && age(s, player(s)) >= 30) ? 'For former praetors (or former quaestors over 30).' : tooOld(s)) },
   { id: 'curator_aquarum', name: 'Curator of the Waters', latin: 'curator aquarum', track: 'senatorial', kind: 'city', years: 3, salary: 1000, dignitas: 25, abroad: false, opinion: 20,
     desc: 'Nine aqueducts, seven hundred slaves, and every rich man in Rome tapping the pipes illegally. A consular\'s post.',
     needs: (s) => (!hasHeld(player(s), 'consul') ? 'For former consuls.' : null) },
@@ -57,13 +66,13 @@ export const POSTS: PostDef[] = [
     needs: (s) => (!hasHeld(player(s), 'consul') ? 'For former consuls.' : minAge(s, 45)) },
   { id: 'praef_coh', name: 'Prefect of a Cohort', latin: 'praefectus cohortis', track: 'equestrian', kind: 'military', years: 2, salary: 300, dignitas: 6, abroad: true, opinion: -10,
     desc: 'The first of the three officer posts of a knight: five hundred auxiliaries on the frontier.',
-    needs: (s) => (!knight(s) ? 'For knights (equites) of equestrian families, not senators or their sons.' : minAge(s, 20) ?? (held(s, 'praef_coh') ? 'Already held.' : null)) },
+    needs: (s) => (!knight(s) ? 'For knights (equites) of equestrian families, not senators or their sons.' : minAge(s, 20) ?? (held(s, 'praef_coh') ? 'Already held.' : tooOld(s))) },
   { id: 'trib_ang', name: 'Narrow-Stripe Tribune', latin: 'tribunus angusticlavius', track: 'equestrian', kind: 'military', years: 2, salary: 400, dignitas: 8, abroad: true, opinion: -5,
     desc: 'The second officer post: a staff tribune of a legion, with the cohorts in your charge.',
-    needs: (s) => (!knight(s) ? 'For knights.' : !held(s, 'praef_coh') ? 'After the prefecture of a cohort.' : held(s, 'trib_ang') ? 'Already held.' : null) },
+    needs: (s) => (!knight(s) ? 'For knights.' : !held(s, 'praef_coh') ? 'After the prefecture of a cohort.' : held(s, 'trib_ang') ? 'Already held.' : tooOld(s)) },
   { id: 'praef_alae', name: 'Prefect of a Cavalry Wing', latin: 'praefectus alae', track: 'equestrian', kind: 'military', years: 2, salary: 600, dignitas: 12, abroad: true, opinion: 0,
     desc: 'The third officer post: five hundred horsemen, the eyes and fist of the army.',
-    needs: (s) => (!knight(s) ? 'For knights.' : !held(s, 'trib_ang') ? 'After the narrow-stripe tribunate.' : held(s, 'praef_alae') ? 'Already held.' : null) },
+    needs: (s) => (!knight(s) ? 'For knights.' : !held(s, 'trib_ang') ? 'After the narrow-stripe tribunate.' : held(s, 'praef_alae') ? 'Already held.' : tooOld(s)) },
   { id: 'procurator', name: 'Procurator of a Province', latin: 'procurator Augusti', track: 'equestrian', kind: 'fiscal', years: 3, salary: 1100, dignitas: 15, abroad: true, opinion: 5,
     desc: 'The Princeps\' own steward in a province: his taxes, his estates, his mines, and a quiet eye on the governor.',
     needs: (s) => (!knight(s) ? 'For knights.' : !held(s, 'praef_coh') && !s.flags.primipilaris ? 'After an officer post, or as a former first spear.' : null) },
@@ -79,6 +88,22 @@ export const POSTS: PostDef[] = [
   { id: 'praef_praetorio', name: 'Praetorian Prefect', latin: 'praefectus praetorio', track: 'equestrian', kind: 'city', years: 5, salary: 3000, dignitas: 60, abroad: false, opinion: 55,
     desc: 'Commander of the Guard, the Princeps\' right hand, judge of appeals. The most powerful man in Rome who is not the Princeps, and often the most dangerous.',
     needs: (s) => (!knight(s) ? 'For knights.' : !held(s, 'praef_aegypti') && !held(s, 'praef_annonae') ? 'After Egypt or the grain.' : null) },
+  // ——— the street's own ladder: citizens and free men of Rome with no rank to lose ———
+  { id: 'vigil', name: 'Watchman of the Vigiles', latin: 'vigil', track: 'humble', kind: 'service', years: 2, salary: 45, dignitas: 1, abroad: false, opinion: -30,
+    desc: 'Buckets, hooks and a lamp, in one of the seven cohorts of the watch: fires by night, and thieves when there are no fires.',
+    needs: (s) => (!streetMan(s) ? 'For men of the street.' : s.year < 6 ? 'There is no watch yet.' : minAge(s, 17) ?? (age(s, player(s)) > 45 ? 'For men up to 45: it is ladders and roofs.' : null)) },
+  { id: 'viator', name: 'Messenger to the Consuls', latin: 'viator', track: 'humble', kind: 'service', years: 2, salary: 60, dignitas: 2, abroad: false, opinion: -15,
+    desc: 'A place in the company of messengers: you carry the consuls\' summons to men who would rather not be found at home.',
+    needs: (s) => (!streetMan(s) ? 'For men of the street.' : s.flags.peregrinus ? 'For Roman citizens.' : minAge(s, 17) ?? tooOld(s)) },
+  { id: 'optio_vigilum', name: 'Under-officer of the Watch', latin: 'optio vigilum', track: 'humble', kind: 'service', years: 3, salary: 90, dignitas: 3, abroad: false, opinion: -10,
+    desc: 'Eighty watchmen, their buckets, their quarrels and their roster. The centurion signs what you put in front of him.',
+    needs: (s) => (!streetMan(s) ? 'For men of the street.' : !held(s, 'vigil') ? 'After a term as watchman.' : tooOld(s)) },
+  { id: 'lictor', name: 'Lictor', latin: 'lictor', track: 'humble', kind: 'service', years: 3, salary: 110, dignitas: 4, abroad: false, opinion: 0,
+    desc: 'You walk in front of Caesar and the magistrates with the bundle of rods on your shoulder, and the crowd gets out of the way.',
+    needs: (s) => (!streetMan(s) ? 'For men of the street.' : s.flags.peregrinus ? 'For Roman citizens.' : !held(s, 'viator') && !held(s, 'optio_vigilum') ? 'After the messengers, or an under-officer\'s place in the watch.' : tooOld(s)) },
+  { id: 'scriba_q', name: 'Clerk to the Quaestors', latin: 'scriba quaestorius', track: 'humble', kind: 'service', years: 3, salary: 200, dignitas: 8, abroad: false, opinion: 10,
+    desc: 'The best place a man of no family can have in Rome: you keep the Treasury\'s tablets, know every debt and every fine, and some of your company have died knights.',
+    needs: (s) => (!streetMan(s) ? 'For men of the street.' : s.flags.peregrinus ? 'For Roman citizens.' : !held(s, 'lictor') ? 'After the lictors.' : stat(player(s), 'learning') < 4 ? 'Needs learning 4: you must write a fair hand.' : null) },
 ];
 /** Terms a man may serve in one post: two (a procurator stewards up to four provinces in turn). Without a limit the
  *  Princeps offered the same post again each time it ended, and a man kept one road for forty years. */
@@ -126,7 +151,7 @@ function postSea(s: GameState, def: PostDef): string {
   return prov ? crossingHint(s, prov, 'the crossing') : '';
 }
 
-export const careerTrack = (s: GameState): Track => (knight(s) ? 'equestrian' : 'senatorial');
+export const careerTrack = (s: GameState): Track => (knight(s) ? 'equestrian' : streetMan(s) ? 'humble' : 'senatorial');
 export const postSalary = (s: GameState) => (s.player.post ? POST_BY_ID[s.player.post.id]?.salary ?? 0 : 0);
 
 export function postOdds(s: GameState, def: PostDef): number {
@@ -244,6 +269,11 @@ const DUTY: Record<string, string[]> = {
   city: ['Petitioners from dawn to dusk, and a stack of reports from the watch.', 'You walk the city with your staff and see what the reports leave out.', 'A month of hearings, rosters and complaints from senators who expect favours.', 'A warehouse collapses at the river port; you spend a week on the inquiry.'],
   // the road curator has his own month: milestones and culverts, not tax returns
   curator_viarum: ['You ride the road from milestone to milestone and note every rut. The contractors will hear of each one.', 'A spring flood carries off a culvert below a hill town; you spend the month on masons and gravel.', 'The landowners along the road owe its upkeep by ancient custom, and every one of them has a reason why not this year.', 'You inspect the posting-stations and find the post horses lent out to the station-master\'s friends.', 'A new bridge is to be built in stone; you read the bids and choose the one that will not fall down.'],
+  vigil: ['Five nights of false alarms, and one that was not. You go home at dawn smelling of smoke.', 'You carry water up more stairs than you can count, and wake a whole block to look at its braziers.', 'A quiet month. The watch throws dice under the archway and listens.'],
+  optio_vigilum: ['You settle the roster, two fights and a missing ladder.', 'You take the men through the hooks and the pump until they can do it in the dark.', 'The centurion wants to know who broke the pump. You tell him it is mended.'],
+  viator: ['You carry eleven summonses up eleven hills. Four of the men are at home.', 'You walk to Tibur and back with a letter that turns out to say no.', 'A month on doorsteps. You know every doorkeeper in Rome by name, and what each of them drinks.'],
+  lictor: ['You walk in front with the rods on your shoulder, and the street opens.', 'Three processions, two funerals and a day in the sun outside the Senate house.', 'You stand behind a chair for a month and hear a good deal, and look as if you had not.'],
+  scriba_q: ['Receipts, fines and contracts. You find a false total in the third tablet you try.', 'You copy the year\'s contracts fair, and find where the last clerk had been generous.', 'The quaestor asks you what the rule is. You show him the place, and he says that is what he thought.'],
   egypt: ['You sail up the Nile to inspect the dykes before the flood.', 'The grain fleet sails for Ostia on time, which is all Rome asks of you.', 'Riots between Greeks and Jews in Alexandria take a week to quiet.', 'You hear petitions in the great hall at Alexandria, in Greek, all day.'],
 };
 
@@ -611,7 +641,69 @@ const EGYPT: Situation[] = [
     ] },
 ];
 
-export const SITUATIONS: Record<Kind, Situation[]> = { military: MILITARY, fiscal: FISCAL, city: CITY, egypt: EGYPT };
+// the small places: the watch goes by night with hooks and buckets; the messenger, the lictor and the clerk go by day
+const WATCH = ['vigil', 'optio_vigilum'];
+const ATTEND = ['viator', 'lictor', 'scriba_q'];
+const SERVICE: Situation[] = [
+  { id: 'twofires', title: 'Two Fires', posts: WATCH,
+    text: () => 'Two fires in one night, and buckets for one. A tenement is burning by the Porta Esquilina with people on the top floor. On the Caelian it is a senator\'s storeroom, and his steward has got to you first.',
+    answers: [
+      { label: 'Go to the tenement.', d: { merit: 3, popularity: 4 } },
+      { label: 'Go to the storeroom.', d: { merit: 6, influence: 2, popularity: -3 } },
+      { label: 'Go up the tenement stairs yourself.', k: 'martial', win: { merit: 12, popularity: 6 }, lose: { merit: 4, health: -8 } },
+    ] },
+  { id: 'buckets', title: 'No Water on the Third Floor', posts: WATCH,
+    text: () => 'Every tenant must keep water in his room against fire. You are going up a block in the Subura with a lamp, trying doors, and on the third floor there is not a full bucket on the landing. An old woman tells you the fountain is four streets off.',
+    answers: [
+      { label: 'Report them all to the prefect.', d: { merit: 7, popularity: -3 } },
+      { label: 'Fill the buckets with them, and report nothing.', d: { merit: -1, popularity: 3, stress: 1 } },
+      { label: 'Take a small coin at each door to have seen a bucket.', d: { money: 60, merit: -4 }, p: 0.25, risk: { merit: -10 }, riskText: 'one of them tells the centurion' },
+    ] },
+  { id: 'baths', title: 'The Man with Two Cloaks', posts: WATCH,
+    text: () => 'The baths have closed. You stop a man in the street behind them who is wearing one good cloak over another. He says it is a cold night. It is August.',
+    answers: [
+      { label: 'Take him to the prefect with both cloaks.', d: { merit: 7 } },
+      { label: 'Take the cloaks back to the baths and let him run.', d: { merit: 2, popularity: 2 } },
+      { label: 'Keep the better cloak.', d: { money: 40, merit: -3 }, p: 0.3, risk: { merit: -10 }, riskText: 'its owner sees it on your back' },
+    ] },
+  { id: 'notathome', title: 'Not at Home', posts: ATTEND,
+    text: (_s, c) => `You are sent to a great house on the ${at(['Quirinal', 'Caelian', 'Esquiline'], c.n)} with a summons. The doorkeeper says his master is in the country. You can hear the master through the wall, shouting about a fish.`,
+    answers: [
+      { label: 'Read the summons aloud in the street, all of it.', d: { merit: 8, influence: -2 } },
+      { label: 'Sit down on the step until he comes out.', d: { merit: 5, stress: 3 } },
+      { label: 'Take the doorkeeper\'s coin and report him in the country.', d: { money: 80, merit: -5 }, p: 0.25, risk: { merit: -10 }, riskText: 'he is seen at the theatre that afternoon' },
+    ] },
+  { id: 'crowd', title: 'The Narrow Street', posts: ATTEND,
+    text: () => 'The procession has stuck. A builder\'s cart with a column on it fills the street from wall to wall, the oxen will not back, and behind you the magistrate has begun to ask what the delay is.',
+    answers: [
+      { label: 'Shout and use the rods on the carter.', d: { merit: 5, popularity: -3 } },
+      { label: 'Put your shoulder to the wheel with the carter.', k: 'martial', win: { merit: 8, popularity: 3 }, lose: { merit: -2, health: -4 } },
+      { label: 'Talk the magistrate into another street.', k: 'oratory', win: { merit: 8, influence: 1 }, lose: { merit: -4 } },
+    ] },
+  { id: 'paper', title: 'The Missing Tablet', posts: ATTEND,
+    text: (_s, c) => `A record has gone from the archive under the Capitol: a fine laid on ${at(CONTRACTORS, c.n)}, who builds for half of Rome. You were the last to sign for it.`,
+    answers: [
+      { label: 'Go to your superior tonight and say so.', d: { merit: 4, stress: 3 } },
+      { label: 'Find out who has it.', k: 'intrigue', win: { merit: 10, influence: 2 }, lose: { merit: -5, stress: 4 } },
+      { label: 'Go to the contractor and let him thank you for your silence.', d: { money: 150, merit: -4 }, p: 0.3, risk: { merit: -12, dignitas: -2 }, riskText: 'the tablet turns up' },
+    ] },
+  { id: 'buyer', title: 'A Man Who Wants Your Place',
+    text: () => 'A cheerful man with a ring too big for him buys you a drink and comes to the point. Places like yours change hands. He will give two hundred denarii to have you speak for his nephew when the next one falls empty, and the nephew cannot read.',
+    answers: [
+      { label: 'Finish the drink and say no.', d: { merit: 5 } },
+      { label: 'Take it, and speak for the nephew.', d: { money: 200, merit: -6 }, p: 0.2, risk: { dignitas: -2 }, riskText: 'the nephew tells everyone what you cost' },
+      { label: 'Speak for the nephew for nothing, if he learns his letters.', d: { merit: 1, clients: 2 } },
+    ] },
+  { id: 'pay', title: 'The Pay Is Late',
+    text: () => 'Your company has not been paid for two months. The men want somebody to go to the Treasury and say so, and one after another they stop talking and look at you.',
+    answers: [
+      { label: 'Go, and say it plainly.', k: 'oratory', win: { merit: 4, clients: 3, popularity: 2 }, lose: { merit: -6, stress: 3 } },
+      { label: 'Write it down, signed by all of them.', d: { merit: 2, stress: 2, clients: 1 } },
+      { label: 'Look at somebody else.', d: { popularity: -1, stress: 1 } },
+    ] },
+];
+
+export const SITUATIONS: Record<Kind, Situation[]> = { military: MILITARY, fiscal: FISCAL, city: CITY, egypt: EGYPT, service: SERVICE };
 /** the troubles a post can have: those of its kind, less the ones that belong to other desks */
 export const situationsFor = (postId: string): number[] => {
   const def = POST_BY_ID[postId];
@@ -684,7 +776,18 @@ const END_OPEN: Record<Kind | 'fleet', ((s: GameState) => string)[]> = {
     () => 'You hand Egypt to your successor in the great hall at Alexandria, before the priests, the Greeks and the soldiers.',
     () => 'The last petitions in Greek, the last report on the flood: your successor has reached Alexandria.',
   ],
+  service: [
+    () => 'A younger man is standing where you usually stand, and he has been told your name. You show him where the draught comes in and which of the others to believe.',
+    () => 'You give back what was issued to you, and the clerk counts it twice.',
+    () => 'The company drinks your health in the usual place, and pays for the wine, which is not usual.',
+  ],
 };
+/** Nobody wrote to the Palatine about a watchman: what his own company says of him. */
+const SMALL_VERDICT = [
+  'Your name has gone up the stairs with a good word on it, from men who seldom write one.',
+  'Nobody has a word to say against you, and nobody has gone out of his way to say one for you.',
+  'The roll says you served your term. It says nothing else.',
+];
 const END_VERDICT: ((s: GameState) => string)[][] = [
   [ // merit 70 and over
     (s) => `The reports that went to ${court(s)} about you were glowing.`,
@@ -708,15 +811,15 @@ export function postEndText(s: GameState, c: Ctx): string {
   const m = s.player.post?.merit ?? 50;
   const v = Math.abs(Math.trunc(Number(c.v) || 0));
   const open = at(END_OPEN[def?.id === 'praef_classis' ? 'fleet' : def?.kind ?? 'city'], v)(s);
-  const verdict = at(END_VERDICT[m >= 70 ? 0 : m >= 40 ? 1 : 2], Math.floor(v / 3))(s);
+  const verdict = def?.kind === 'service' ? SMALL_VERDICT[m >= 70 ? 0 : m >= 40 ? 1 : 2] : at(END_VERDICT[m >= 70 ? 0 : m >= 40 ? 1 : 2], Math.floor(v / 3))(s);
   return `${open} Your years as ${postName(c)} are over. ${verdict}`;
 }
 
 const EV: Record<string, EventDef> = {
   post_offer: {
-    id: 'post_offer', image: '📜', title: (_s, c) => `The Princeps Offers: ${postName(c)}`,
+    id: 'post_offer', image: '📜', title: (_s, c) => (POST_BY_ID[String(c.id)]?.track === 'humble' ? `A Place Is Going: ${postName(c)}` : `The Princeps Offers: ${postName(c)}`),
     valid: (s, c) => !busy(s) && !!reigning(s) && !POST_BY_ID[String(c.id)].needs(s),
-    text: (s, c) => { const d = POST_BY_ID[String(c.id)]; return `A letter sealed with the Princeps' ring. ${shortName(reigning(s)!)} has decided to make you ${d.name} (${d.latin}).\n\n${d.desc}\n\nIt is for ${d.years} years, at a salary of ${d.salary.toLocaleString()} denarii a month. One does not refuse the Princeps lightly.`; },
+    text: (s, c) => { const d = POST_BY_ID[String(c.id)]; if (d.track === 'humble') return `A freedman of ${shortName(reigning(s)!)}'s household stops at your door, looks at the door, and then at a list. There is a place going: ${d.name} (${d.latin}). Your name has been put against it.\n\n${d.desc}\n\nIt is for ${d.years} years, at ${d.salary.toLocaleString()} denarii a month. There are other names under yours.`; return `A letter sealed with the Princeps' ring. ${shortName(reigning(s)!)} has decided to make you ${d.name} (${d.latin}).\n\n${d.desc}\n\nIt is for ${d.years} years, at a salary of ${d.salary.toLocaleString()} denarii a month. One does not refuse the Princeps lightly.`; },
     options: [
       { label: 'Accept with gratitude.', hint: (s, c) => { const d = POST_BY_ID[String(c.id)]; return `${d.name}${postAt(s, d)} for ${d.years} years: dignitas +${d.dignitas}, salary ${d.salary.toLocaleString()} a month${d.abroad ? '; you leave Rome' : ''}${postSea(s, d)}; his opinion +3`; }, effect: (s, c) => { addOpinion(reigning(s)!, 3); return takePost(s, String(c.id)); } },
       { label: 'Decline, pleading your health.', hint: () => 'His opinion −6', effect: (s) => { addOpinion(reigning(s)!, -6); return 'He accepts your excuse, coolly.'; } },
@@ -751,6 +854,12 @@ const EV: Record<string, EventDef> = {
     valid: atPost,
     text: (s, c) => sitOf('city', c).text(s, c),
     options: sceneOptions('city'),
+  },
+  post_service: {
+    id: 'post_service', image: '🔥', title: (_s, c) => `${postName(c)}: ${sitOf('service', c).title}`,
+    valid: atPost,
+    text: (s, c) => sitOf('service', c).text(s, c),
+    options: sceneOptions('service'),
   },
   post_egypt: {
     id: 'post_egypt', image: '🐊', title: (_s, c) => `${postName(c)}: ${sitOf('egypt', c).title}`,
@@ -787,9 +896,9 @@ ACTIONS.push(
     desc: 'Send a petition (libellus) to the Palatine, with the right friends to put it in his hand. The odds depend on his opinion of you, your dignitas, and how great a post you ask for.',
     visible: (s) => !!reigning(s) && !busy(s),
     blocked: (s) => (s.player.influence < 10 ? 'You need 10 influence to get a petition read.' : absMonth(s) - (s.flags.petitionPostAt ?? -1e6) < 6 ? 'Your last petition is still on his desk.' : null),
-    arg: { kind: 'route', label: 'Which post?', options: (s) => POSTS.filter((p) => p.track === (knight(s) ? 'equestrian' : 'senatorial')).map((p) => ({ value: p.id, label: `${p.name} (${p.latin})`, detail: `${p.desc} ${p.years} years, ${p.salary.toLocaleString()}/month${postAt(s, p).replace(/^ in/, ', in')}${postSea(s, p)}. Odds ${Math.round(postOdds(s, p) * 100)}%.`, disabled: p.needs(s) ?? undefined })) },
+    arg: { kind: 'route', label: 'Which post?', options: (s) => POSTS.filter((p) => p.track === careerTrack(s)).map((p) => ({ value: p.id, label: `${p.name} (${p.latin})`, detail: `${p.desc} ${p.years} years, ${p.salary.toLocaleString()}/month${postAt(s, p).replace(/^ in/, ', in')}${postSea(s, p)}. Odds ${Math.round(postOdds(s, p) * 100)}%.`, disabled: p.needs(s) ?? undefined })) },
     // with no post chosen yet (the odds tag on the action), the best odds among the posts open to you
-    odds: (s, arg) => (arg ? (POST_BY_ID[arg] ? postOdds(s, POST_BY_ID[arg]) : 0) : Math.max(0, ...POSTS.filter((p) => p.track === (knight(s) ? 'equestrian' : 'senatorial') && !p.needs(s)).map((p) => postOdds(s, p)))),
+    odds: (s, arg) => (arg ? (POST_BY_ID[arg] ? postOdds(s, POST_BY_ID[arg]) : 0) : Math.max(0, ...POSTS.filter((p) => p.track === careerTrack(s) && !p.needs(s)).map((p) => postOdds(s, p)))),
     run: (s, arg) => {
       const def = POST_BY_ID[arg ?? ''];
       if (!def) return 'No post chosen.';

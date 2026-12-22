@@ -261,7 +261,8 @@ function SceneHead({ s, arc, title }: { s: GameState; arc: { id: string; stage: 
     <div class="scene-head">
       <div class="scene-sky" aria-hidden="true"><i class="scene-temple" /></div>
       <div class="scene-words">
-        <div class="scene-arc">{ARCS[arc.id]?.title ?? ''}</div>
+        {/* the story's name over the scene's, unless they are the same words or it is a story of one scene */}
+        {arc.of > 1 && ARCS[arc.id]?.title !== title && <div class="scene-arc">{ARCS[arc.id]?.title ?? ''}</div>}
         <h2 class="scene-title">{title}</h2>
         <div class="scene-date">{MONTHS[s.month]} {yearLabel(s.year)}</div>
         {arc.of > 1 && (

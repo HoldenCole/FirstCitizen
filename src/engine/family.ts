@@ -6,7 +6,7 @@ import { illnessFactor, inheritSchooling } from './education';
 import { beginWardship, TOGA_AGE } from './childState';
 import { CALLINGS } from '../data/trades';
 import type { GameState, Person, StatKey } from './types';
-import { FEMALE_ORDINALS, PRAENOMINA_M, femaleName } from '../data/names';
+import { PRAENOMINA_M, femaleName } from '../data/names';
 import { TRAITS } from '../data/traits';
 import { clericHouse, fameMortality } from '../data/contemporaries';
 import { arcScripted } from './arcs';
@@ -15,7 +15,7 @@ import { teacherBonus } from './commerce';
 import { applyWill, fertilityBoost, isEmancipated } from './decisionState';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { makePerson } from './newgame';
-import { addOpinion, addRelation, age, fullName, gentes, log, player, playerFamilyMembers, rankOf, shortName, STAT_KEYS, yearLabel } from './util';
+import { addOpinion, addRelation, age, fullName, gentes, log, nextOrdinal, player, playerFamilyMembers, rankOf, shortName, STAT_KEYS, yearLabel } from './util';
 import { inheritDynast } from './dynastState';
 import { inheritFollowing } from './followingState';
 import { veiled } from './virgoState';
@@ -25,6 +25,7 @@ import { newTongues } from './linguae';
 import { andList, bedside, deathPlace, slowDeath } from './valetudoState';
 import { GROWN } from './heirAge';
 import { matchHouse } from './gensName';
+import { ownClassMatches } from './ownClass';
 import { deathScene as kinDeathScene } from './contuberniumState'; // which deaths in the house are scenes of their own (R529)
 
 export interface Match {
@@ -36,6 +37,10 @@ export interface Match {
   houseId?: string;
   /** why the house would or would not accept, in numbers */
   why?: string;
+  /** a bride of the house's own station (engine/ownClass.ts): her father's trade; she stands in no list of houses */
+  station?: string;
+  /** she has buried a husband */
+  widow?: boolean;
 }
 
 const pct2 = (x: number) => `${Math.round(x * 100)}%`;
@@ -94,6 +99,11 @@ export function marriageCandidates(s: GameState, forId: string): Match[] {
 
 export function proposeMarriage(s: GameState, forId: string, targetId: string): { ok: boolean; text: string } {
   if (s.people[forId] && veiled(s, s.people[forId])) return { ok: false, text: `${shortName(s.people[forId])} has taken the veil, and will never marry.` };
+  const own = ownClassMatches(s, forId).find((x) => x.person.id === targetId);
+  if (own) {
+    if (rand(s) >= own.acceptChance) return { ok: false, text: `Her father, ${own.station}, hears you out over a cup of wine and says no (${pct2(own.acceptChance)} chance): ${own.why}` };
+    return { ok: true, text: `Agreed! ${marryOwnClass(s, forId, own)}` };
+  }
   const m = marriageCandidates(s, forId).find((x) => x.person.id === targetId);
   if (!m) {
     const [a, b] = [s.people[forId], s.people[targetId]];
@@ -113,6 +123,23 @@ export function proposeMarriage(s: GameState, forId: string, targetId: string): 
 
 /** These two were married and divorced (flags divorced_<husband>_<wife>). */
 const putAway = (s: GameState, a: Person, b: Person): boolean => !!s.flags[`divorced_${a.gender === 'm' ? `${a.id}_${b.id}` : `${b.id}_${a.id}`}`];
+
+/** A wedding of the street: no house is allied by it, and nobody's votes come with her. */
+export function marryOwnClass(s: GameState, forId: string, m: Match): string {
+  const who = s.people[forId];
+  const bride = m.person;
+  s.people[bride.id] = bride;
+  bride.familyId = who.familyId;
+  who.spouseId = bride.id;
+  bride.spouseId = who.id;
+  bride.opinion = Math.max(bride.opinion, 40);
+  s.flags[`wed_${bride.id}`] = s.year * 12 + s.month; // no child before nine months are out
+  s.flags.famEpoch = (s.flags.famEpoch ?? 0) + 1;
+  s.player.money += m.dowry;
+  recordDowry(s, bride.id, m.dowry);
+  log(s, `Wedding: ${fullName(who)} and ${fullName(bride)}, whose father is ${m.station}.`, 'family');
+  return `${forId === s.playerId ? 'You marry' : `${fullName(who)} will marry`} ${fullName(bride)}, whose father is ${m.station}. She brings ${m.dowry.toLocaleString()} denarii, which is most of what he had.`;
+}
 
 export function marry(s: GameState, a: Person, b: Person, dowry: number): void {
   a.spouseId = b.id;
@@ -200,15 +227,12 @@ export function birthTick(s: GameState): void {
     if (rand(s) >= p) continue;
     const male = chance(s, 0.5);
     const fam = s.families[h.familyId];
-    let daughters = h.childrenIds.filter((id) => s.people[id]?.gender === 'f').length;
-    // no two living women of the house with the same name: an aunt's 'Maior' moves her niece along to 'Minor'
     const female = femaleName(fam.nomen);
-    while (!male && daughters < FEMALE_ORDINALS.length - 1 && Object.values(s.people).some((x) => x.alive && x.gender === 'f' && x.familyId === h.familyId && x.nomen === female && x.cognomen === FEMALE_ORDINALS[daughters])) daughters++;
     const usedPraen = new Set(h.childrenIds.map((id) => s.people[id]?.praenomen));
     const praen = male ? (usedPraen.has(h.praenomen) ? pick(s, PRAENOMINA_M.filter((x) => !usedPraen.has(x))) : h.praenomen) : undefined;
     const kid = makePerson(s, {
       familyId: h.familyId, gender: male ? 'm' : 'f', birthYear: s.year, birthMonth: s.month,
-      nomen: male ? fam.nomen : femaleName(fam.nomen), cognomen: male ? fam.cognomen : FEMALE_ORDINALS[daughters],
+      nomen: male ? fam.nomen : femaleName(fam.nomen), cognomen: male ? fam.cognomen : nextOrdinal(s, h.familyId, female),
       praenomen: praen, fatherId: h.id, motherId: w.id, opinion: 70, faction: h.faction,
       stats: inheritStats(s, h, w),
     });
@@ -227,7 +251,7 @@ export function birthTick(s: GameState): void {
       // a wife of the head of the house is a scene of her own (engine/contubernium.ts, R529); a son's wife the plain Mourning
       s.pending.push(kinDeathScene(s, w, rel, { name: fullName(w), rel, note: `${male ? 'Her son' : 'Her daughter'}, ${fullName(kid)}, lives: the nurse holds the child up to ${mine ? 'you' : `${h.praenomen ?? 'his father'}`}.`, how: 'childbirth', kid: kid.id }));
     } else {
-      log(s, `A ${male ? 'son' : 'daughter'} is born to ${parents}: ${fullName(kid)}.`, 'family');
+      log(s, `A ${male ? 'son' : 'daughter'} is born to ${parents}: ${fullName(kid)}.${mine && h.exiled ? ` ${w.nomen} had followed you into exile, and the child is born there.` : ''}`, 'family');
       if (h.id === s.playerId) { s.pending.push({ eventId: 'birth', ctx: { childId: kid.id, male: male ? 1 : 0 } }); if (chance(s, 0.4)) s.pending.push({ eventId: 'birth_nurse', ctx: { childId: kid.id } }); }
     }
   }

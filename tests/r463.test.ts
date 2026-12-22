@@ -58,6 +58,7 @@ describe('R463: the journeys of a life (engine/iterVitae.ts)', () => {
 
     const t = game();
     const gov = Object.values(t.people).find((p) => p.alive && p.id !== t.playerId)!;
+    t.people[t.playerId].senator = true; // a legate came from the Senate; any other man goes out as a companion (engine/station.ts staffWord)
     joinStaff(t, gov, 'macedonia', 'legate');
     expect(mine(t).find((j) => j.what === 'staff')).toMatchObject({ place: 'macedonia' });
     expect(mine(t).find((j) => j.what === 'staff')!.note).toContain('legate');

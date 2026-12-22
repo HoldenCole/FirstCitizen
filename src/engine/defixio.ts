@@ -15,7 +15,7 @@ import { EVENTS, type EventDef } from './events';
 import { chance, randInt } from './rng';
 import * as fx from './effects';
 import { addOpinion, player, shortName } from './util';
-import { enemyOf, remember } from './rivalState';
+import { enemyOf, remember, rivals } from './rivalState';
 import { pietas } from './religion';
 import { isChristian } from './religionState';
 
@@ -68,16 +68,27 @@ export function defixioMonthly(s: GameState): void {
   if (s.flags.defixioAt !== undefined && s.stats.monthsPlayed - s.flags.defixioAt < 48) return;
   const contest = !!s.player.candidacy || !!s.player.trial;
   if (!chance(s, contest ? 0.03 : 0.006)) return;
-  const e = enemyOf(s);
+  // a man with a grievance worth a crime: the head of a rival house, or one who truly dislikes you
+  const e = enemyOf(s, (p) => p.opinion <= -20 || rivals(s).some((r) => r.famId === p.familyId));
   if (!e) return;
   s.flags.defixioAt = s.stats.monthsPlayed;
   s.pending.push({ eventId: chance(s, 0.5) ? 'defixio_offer' : 'defixio_found', ctx: { pid: e.id } });
 }
 
+/** The women who sell this. One who is condemned, or whipped out of the city, does not come back: the next has her own trade
+ *  and her own place (flag defixioGone counts those who are gone). */
+const SELLERS = [
+  { who: 'An old woman who sells charms by the tombs outside the Esquiline Gate', her: 'The old woman who sold charms by the tombs outside the Esquiline Gate', way: 'write {name}\'s name on lead, give him to the gods below, and drop him in a fresh grave. His tongue will stick, his feet will stumble', back: 'goes back to her tombs', end: 'outside the Esquiline Gate, near the tombs where she sold her charms', title: 'The woman by the tombs', goods: 'a basket of lead sheets and a jar of something no one will taste' },
+  { who: 'A Marsian woman who keeps snakes in a yard behind the Circus Maximus', her: 'The Marsian woman who kept snakes behind the Circus Maximus', way: 'bury a wax man with {name}\'s name on his chest under the turning post, where the wheels go over him. He will not sleep, she says, and then he will not get up', back: 'goes back to her snakes', end: 'and her snakes are killed the same day by boys with sticks', title: 'The woman with the snakes', goods: 'a sack of wax men and a box nobody will open' },
+  { who: 'A widow from Thessaly, who tells fortunes over a dyer\'s shop in the Subura,', her: 'The Thessalian widow who told fortunes over a dyer\'s shop in the Subura', way: 'sew {name}\'s name into the mouth of a dead cockerel and put it down a well. He will open his own mouth in the Senate, and nothing will come out', back: 'goes back to her room over the dyer\'s', end: 'and the dyer lets her room within the week', title: 'The widow over the dyer\'s', goods: 'a bundle of needles, feathers and names' },
+];
+const seller = (s: GameState) => SELLERS[(s.flags.defixioGone ?? 0) % SELLERS.length];
+const gone = (s: GameState) => { s.flags.defixioGone = (s.flags.defixioGone ?? 0) + 1; };
 const E = (s: GameState, c: Record<string, unknown>): Person => s.people[String(c.pid)];
 const exposed = (s: GameState, c: Record<string, unknown>) => {
   remember(s, E(s, c).familyId, 'had a witch curse him', 'insult');
   addOpinion(E(s, c), -25, 'You tried to curse me');
+  gone(s);
   return fx.join('The witch is taken up by the aediles and names you to save herself', fx.dignitas(s, -5), fx.popularity(s, -3), `${shortName(E(s, c))} −25`);
 };
 /** She names you before the court. */
@@ -94,9 +105,9 @@ const court = (s: GameState) => (s.year >= CORNELIAN_YEAR
 
 const EV: Record<string, EventDef> = {
   defixio_offer: {
-    id: 'defixio_offer', image: '🪨', title: () => 'The woman by the tombs',
+    id: 'defixio_offer', image: '🪨', title: (s) => seller(s).title,
     valid: (s, c) => !!E(s, c)?.alive,
-    text: (s, c) => `An old woman who sells charms by the tombs outside the Esquiline Gate sends word through your cook: for ${WITCH.toLocaleString('en-US')} denarii she will write ${shortName(E(s, c))}'s name on lead, give him to the gods below, and drop him in a fresh grave. His tongue will stick, his feet will stumble. It is a crime, and a thousand Romans do it every year.`,
+    text: (s, c) => `${seller(s).who} sends word through your cook: for ${WITCH.toLocaleString('en-US')} denarii she will ${seller(s).way.replace('{name}', shortName(E(s, c)))}. It is a crime, and a thousand Romans do it every year.`,
     options: [
       { label: 'Pay her. Bind him.', hint: (s, c) => `−${WITCH.toLocaleString('en-US')} denarii; pietas −3; ${pct(BIND_ODDS)} ${shortName(E(s, c))} falls ill (his health −15); ${pct(EXPOSE_ODDS)} she is caught and names you (dignitas −5, popularity −3, he −25 and his house remembers); if not, the law takes her up in 1–4 years and asks for her clients' names`,
         blocked: (s) => (s.player.money < WITCH ? `You need ${WITCH.toLocaleString('en-US')} denarii` : null),
@@ -110,7 +121,7 @@ const EV: Record<string, EventDef> = {
         } },
       { label: 'Send her away.', hint: () => 'Pietas +1', effect: (s) => fx.join('Your cook is told never to bring you such a message again', pietas(s, 1)) },
       { label: 'Report her to the aediles, and let it be known.', hint: (s, c) => `Dignitas +1; ${shortName(E(s, c))} learns someone wanted him cursed, and suspects you anyway (−5)`,
-        effect: (s, c) => { addOpinion(E(s, c), -5, 'Someone wanted me cursed'); return fx.join('The aediles whip her out of the city', fx.dignitas(s, 1), `${shortName(E(s, c))} −5`); } },
+        effect: (s, c) => { addOpinion(E(s, c), -5, 'Someone wanted me cursed'); gone(s); return fx.join('The aediles whip her out of the city', fx.dignitas(s, 1), `${shortName(E(s, c))} −5`); } },
     ],
   },
   defixio_found: {
@@ -132,7 +143,7 @@ const EV: Record<string, EventDef> = {
   },
   defixio_trial: {
     id: 'defixio_trial', image: '⛓', title: () => 'The charm-seller is taken',
-    text: (s, c) => `The old woman who sold charms by the tombs outside the Esquiline Gate has been taken up, with a basket of lead sheets and a jar of something no one will taste. ${court(s)}. The law punishes the man who buys as surely as the woman who sells, and her clients' names are the only coin she has left.${E(s, c) ? ` One of the sheets in her basket carries ${shortName(E(s, c))}'s name, scratched backwards.` : ''} Your cook says she has asked after you.`,
+    text: (s, c) => `${seller(s).her} has been taken up, with ${seller(s).goods}. ${court(s)}. The law punishes the man who buys as surely as the woman who sells, and her clients' names are the only coin she has left.${E(s, c) ? ` Among her things they found ${shortName(E(s, c))}'s name, written backwards.` : ''} Your cook says she has asked after you.`,
     options: [
       { label: `Buy her silence (${SILENCE.toLocaleString('en-US')} denarii, through her gaoler).`,
         hint: (s, c) => `−${SILENCE.toLocaleString('en-US')} denarii; ${pct(NAME_IF_PAID)} she takes it and names you anyway (${namedHint(s, c)}); otherwise she names other men's tablets, not yours`,
@@ -147,15 +158,16 @@ const EV: Record<string, EventDef> = {
         hint: (s, c) => `Dignitas −${DEFEND_DIG} (men wonder why you would); oratory check ${pct(defendOdds(s))}: she is acquitted and names no one; otherwise she is condemned, and ${pct(NAME_IF_CONDEMNED)} she names you on her way out (${namedHint(s, c)})`,
         effect: (s, c) => {
           const d = fx.dignitas(s, -DEFEND_DIG);
-          if (chance(s, defendOdds(s))) return fx.join('You tell the court that a frightened old woman will say whatever the torturer wants, and that lead is only lead. She is acquitted, and goes back to her tombs without a word about anyone', d);
+          if (chance(s, defendOdds(s))) return fx.join('You tell the court that a frightened old woman will say whatever the torturer wants, and that a name is only a name. She is acquitted, and ' + seller(s).back + ' without a word about anyone', d);
+          gone(s);
           if (chance(s, NAME_IF_CONDEMNED)) return fx.join(d, named(s, c, 'She is condemned. As they lead her out she turns and points at her advocate: he paid her too, she says, and that is why he came'));
           return fx.join(d, 'She is condemned, and goes to her death without naming you. Men still ask why you spoke for her');
         } },
       { label: 'Let the law take her.',
         hint: (s, c) => `${pct(NAME_IF_LEFT)} she names you to save herself (${namedHint(s, c)}); otherwise she goes to her death with your name unspoken`,
-        effect: (s, c) => (chance(s, NAME_IF_LEFT)
+        effect: (s, c) => { const end = seller(s).end; gone(s); return chance(s, NAME_IF_LEFT)
           ? named(s, c, 'She names her clients one by one, hoping each name will buy her a day, and yours is the third. You are not charged, your word against a witch\'s; but the Forum believes her')
-          : 'She names no one. She is put to death outside the Esquiline Gate, near the tombs where she sold her charms') },
+          : `She names no one. She is put to death${end.startsWith('and') ? ',' : ''} ${end}`; } },
     ],
   },
 };

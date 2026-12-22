@@ -29,6 +29,7 @@ import { provState } from './provstate';
 import { reigningPrinceps } from './court';
 import { chance, clamp, rand } from './rng';
 import { addOpinion, log, sgn, shortName } from './util';
+import { staffWord } from './station';
 import * as fx from './effects';
 import { exterKey, exterus, knowExterus, moveRegard, noteExterus, regardOf, regardWordOf } from './exteri';
 
@@ -475,7 +476,7 @@ export function ripaPost(s: GameState): RipaPost | undefined {
     return undefined;
   }
   const sp = s.player.staffPost;
-  if (sp) return sp.role === 'legate' ? at('legate', sp.province, 'the governor\'s legate') : sp.role === 'tribune' ? at('tribune', sp.province, 'military tribune') : undefined;
+  if (sp) return sp.role === 'legate' ? at('legate', sp.province, `the governor's ${staffWord(s, 'legate')}`) : sp.role === 'tribune' ? at('tribune', sp.province, 'military tribune') : undefined;
   const sol = s.player.soldier;
   if (sol && sol.rank >= 3) return at('centurion', sol.province, sol.rank >= 5 ? 'first spear of the legion' : sol.rank === 4 ? 'senior centurion' : 'centurion');
   return undefined;

@@ -113,12 +113,25 @@ export function candidates(s: GameState): Person[] {
   const score = (p: Person) => (p.faction === pc.faction ? 30 : 0) + (s.families[p.familyId]?.relation ?? 0) * 0.5 + p.opinion * 0.5
     + (hasHeld(p, 'consul') ? 10 : 0) + (s.families[p.familyId]?.alliance ? 15 : 0) + p.dignitas / 50 + (p.id === s.sflags.prodigyPatron ? 40 : 0);
   const sorted = ok.sort((a, b) => score(b) - score(a) || (a.id < b.id ? -1 : 1));
-  // the man you have been following with the monthly action is not recorded: the one who thinks best of you is offered first
+  // the man you have followed most is offered first; a save from before the months were counted by name offers the one who
+  // thinks best of you
+  const mine = followedMost(s, sorted);
+  if (mine) return [mine, ...sorted.filter((p) => p !== mine)].slice(0, 3);
   if (followedMonths(s) > 0 && sorted.length) {
     const best = [...sorted].sort((a, b) => b.opinion - a.opinion || (a.id < b.id ? -1 : 1))[0];
     return [best, ...sorted.filter((p) => p !== best)].slice(0, 3);
   }
   return sorted.slice(0, 3);
+}
+/** The months at each man's heels, by his id (sflags.tiroMen, kept by the 'tirocinium' action for the man himself). */
+export function followedOf(s: GameState): Record<string, number> {
+  const [me, rest] = (s.sflags.tiroMen ?? '').split('|');
+  if (me !== s.playerId || !rest) return {};
+  return Object.fromEntries(rest.split(',').map((x) => { const i = x.lastIndexOf(':'); return [x.slice(0, i), Number(x.slice(i + 1))]; }));
+}
+function followedMost(s: GameState, men: Person[]): Person | undefined {
+  const n = followedOf(s);
+  return men.filter((p) => n[p.id]).sort((a, b) => n[b.id] - n[a.id])[0];
 }
 /** Months spent this year and last at a great man's heels with the 'tirocinium' action. */
 export const followedMonths = (s: GameState) => (s.flags[`tiro${s.year}`] ?? 0) + (s.flags[`tiro${s.year - 1}`] ?? 0);
@@ -141,6 +154,12 @@ const describe = (s: GameState, p: Person) => `${shortName(p)} (${factionName(s,
 /** A son of his, 15 to 27, alive and in Rome. */
 export function sonOf(s: GameState, p: Person): Person | undefined {
   return p.childrenIds.map((id) => s.people[id]).find((k) => !!k && k.alive && k.gender === 'm' && !k.exiled && k.id !== s.playerId && inRomeNow(s, k) && age(s, k) >= 15 && age(s, k) <= 27);
+}
+/** Who speaks over him: 1 a grown son of any age, 2 a grown kinsman of his house (his candidate of last year is one), 0 nobody. */
+function speakerFor(s: GameState, p: Person): number {
+  const men = Object.values(s.people).filter((k) => k.alive && k.gender === 'm' && !k.exiled && k.id !== p.id && k.id !== s.playerId && age(s, k) >= 15);
+  if (men.some((k) => k.fatherId === p.id || p.childrenIds.includes(k.id))) return 1;
+  return men.some((k) => k.familyId === p.familyId && k.familyId !== s.playerFamilyId) ? 2 : 0;
 }
 const RUNGS = ['military_tribune', 'quaestor', 'aedile', 'praetor'];
 /** A man of his house who can stand this year, before the election: his candidate. */
@@ -197,7 +216,7 @@ export function tiroPatronusMonthly(s: GameState): void {
       // a death long past (you were abroad) is news, not a funeral
       // and a man killed in arms against the state has no funeral
       if (p && stateEnemy(s, p)) log(s, `${name}, who took you to the Forum when you were young, died an enemy of the state. There is no funeral to walk in, and his house keeps its shutters closed.`, 'bad');
-      else if (p && s.year - (p.deathYear ?? s.year) <= 1) s.pending.push({ eventId: 'tiro_funeral', ctx: { pid: p.id, o: fresh(s, 'tiroFunOpen', 3, 1), son: sonOf(s, p) ? 1 : 0 } });
+      else if (p && s.year - (p.deathYear ?? s.year) <= 1) s.pending.push({ eventId: 'tiro_funeral', ctx: { pid: p.id, o: fresh(s, 'tiroFunOpen', 3, 1), son: speakerFor(s, p) } });
       else log(s, `You learn that ${name}, who took you to the Forum when you were young, is dead.`, 'info');
       clearPatron(s, name);
       return;
@@ -257,7 +276,7 @@ export function tiroPatronusMonthly(s: GameState): void {
   const men = candidates(s);
   if (!men.length) return;
   // the first opening says the toga is a few weeks old: only while it is (Round 530)
-  const ctx: Ctx = { o: fresh(s, 'tiroPickOpen', 3, 1, (i) => i !== 0 || togaNew(s)), fol: followedMonths(s) };
+  const ctx: Ctx = { o: fresh(s, 'tiroPickOpen', 3, 1, (i) => i !== 0 || togaNew(s)), fol: followedMonths(s), folN: men[0] ? followedOf(s)[men[0].id] ?? 0 : 0 };
   men.forEach((m, i) => { ctx[`m${i}`] = m.id; });
   s.sflags.tiroOf = s.playerId;
   s.pending.push({ eventId: 'tiro_pick', ctx });
@@ -373,7 +392,8 @@ const EV: Record<string, EventDef> = {
       const men = [0, 1, 2].map((i) => slot(s, c, i)).filter((p): p is Person => !!p);
       const father = s.sflags.heirFather ? s.people[s.sflags.heirFather] : undefined;
       const lost = s.sflags.tiroLost ? ` Since you lost ${s.sflags.tiroLost} you have stood at no great man's side, and a young man without one is noticed.` : '';
-      const fol = Number(c.fol) > 0 && men[0] ? ` You have spent ${c.fol} month${Number(c.fol) > 1 ? 's' : ''} at a great man's heels already; of the men you followed, ${shortName(men[0])} thinks best of you, and his name comes first.` : '';
+      const fol = Number(c.folN) > 0 && men[0] ? ` You have spent ${c.folN} month${Number(c.folN) > 1 ? 's' : ''} at ${shortName(men[0])}'s heels already, and his name comes first.`
+        : Number(c.fol) > 0 && men[0] ? ` You have spent ${c.fol} month${Number(c.fol) > 1 ? 's' : ''} at a great man's heels already; of the men you followed, ${shortName(men[0])} thinks best of you, and his name comes first.` : '';
       const dad = father?.alive && !father.exiled ? ` Your father has made inquiries of his own among his friends.` : '';
       const list = men.map((p) => `• ${describe(s, p)}.`).join('\n');
       const oi = Number(c.o) % PICK_OPEN.length;
@@ -506,7 +526,7 @@ const EV: Record<string, EventDef> = {
   tiro_funeral: {
     id: 'tiro_funeral', image: '⚱', title: (s, c) => `The Funeral of ${shortName(P(s, c))}`,
     valid: (s, c) => !!P(s, c),
-    text: (s, c) => { const p = P(s, c); const lead = [`${shortName(p)} is dead.`, `Word comes before dawn: ${shortName(p)} died in the night.`, `The house of ${shortName(p)} has hung cypress at its door.`][Number(c.o) % 3]; return `${lead} The man who ${s.flags.tiroDone ? 'once took you to the Forum' : 'took you to the Forum'} is carried through it on his bier. ${Number(c.son) ? 'His son will speak from the Rostra; at the pyre outside the gate his friends say their last words to him, and his family asks whether you will be one of them.' : 'He leaves no son old enough to speak for him, and his family asks you, his pupil, to give the speech from the Rostra' + (s.year > -78 ? ', as the best orator of the day spoke for Sulla while his son was a boy' : '') + '.'}`; },
+    text: (s, c) => { const p = P(s, c); const lead = [`${shortName(p)} is dead.`, `Word comes before dawn: ${shortName(p)} died in the night.`, `The house of ${shortName(p)} has hung cypress at its door.`][Number(c.o) % 3]; return `${lead} The man who ${s.flags.tiroDone ? 'once took you to the Forum' : 'took you to the Forum'} is carried through it on his bier. ${Number(c.son) ? `${Number(c.son) === 2 ? 'A kinsman' : 'His son'} will speak from the Rostra; at the pyre outside the gate his friends say their last words to him, and his family asks whether you will be one of them.` : 'He leaves no son old enough to speak for him, and his family asks you, his pupil, to give the speech from the Rostra' + (s.year > -78 ? ', as the best orator of the day spoke for Sulla while his son was a boy' : '') + '.'}`; },
     options: [
       { label: 'Speak in his praise.', hint: (s) => `Oratory check ${pct(eulogyOdds(s))}: Popularity +${FUNERAL.win.popularity}, Dignitas +${FUNERAL.win.dignitas}, his house +${FUNERAL.win.house}; otherwise Dignitas +${FUNERAL.lose.dignitas}, Stress +${FUNERAL.lose.stress}, his house +${FUNERAL.lose.house}`,
         effect: (s, c) => { const p = P(s, c); return check(s, eulogyOdds(s), () => { addRelation(s, p.familyId, FUNERAL.win.house); return fx.join('You tell the crowd what he taught you, and grown men weep in the Forum', fx.popularity(s, FUNERAL.win.popularity), fx.dignitas(s, FUNERAL.win.dignitas), `his house +${FUNERAL.win.house}`); }, () => { addRelation(s, p.familyId, FUNERAL.lose.house); return fx.join('Your voice breaks, and you sit down too soon; his family thanks you all the same', fx.dignitas(s, FUNERAL.lose.dignitas), fx.stress(s, FUNERAL.lose.stress), `his house +${FUNERAL.lose.house}`); }); } },

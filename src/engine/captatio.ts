@@ -20,7 +20,9 @@ export const willOdds = (s: GameState, rival: boolean) => Math.min(0.7, 0.15 + s
 /** A real old man of the Senate with no living child: the best quarry. */
 function quarry(s: GameState): Person | undefined {
   return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.senator && p.familyId !== s.playerFamilyId && age(s, p) >= 63
-    && !p.childrenIds.some((id) => s.people[id]?.alive)).sort((a, b) => age(s, b) - age(s, a))[0];
+    && !p.childrenIds.some((id) => s.people[id]?.alive)
+    // "no son and no nephew" must be true: no younger man of his house living, and not a man history gave sons to
+    && !p.hist && !Object.values(s.people).some((x) => x.id !== p.id && x.alive && x.gender === 'm' && x.familyId === p.familyId && x.birthYear > p.birthYear + 12)).sort((a, b) => age(s, b) - age(s, a))[0];
 }
 export const odds = (s: GameState) => s.flags.captatioOdds ?? 0;
 const MAX_ODDS = 0.85;

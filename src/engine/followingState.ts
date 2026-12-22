@@ -26,3 +26,11 @@ export function inheritFollowing(s: GameState, rnd: () => number): string {
   s.sflags.followers = stay.map((p) => p.id).join(',');
   return stay.length ? `${stay.length} of his ${fs.length} followers in the Senate stay with his son.` : 'His followers in the Senate drift away to other men.';
 }
+
+/** One more month at this man's heels ('tirocinium' in actions.ts), counted by name for the man himself. */
+export function noteFollowed(s: GameState, pid: string): void {
+  const [me, rest] = (s.sflags.tiroMen ?? '').split('|');
+  const n = new Map<string, number>(me === s.playerId && rest ? rest.split(',').map((x) => { const i = x.lastIndexOf(':'); return [x.slice(0, i), Number(x.slice(i + 1))] as [string, number]; }) : []);
+  n.set(pid, (n.get(pid) ?? 0) + 1);
+  s.sflags.tiroMen = `${s.playerId}|${[...n].map(([k, v]) => `${k}:${v}`).join(',')}`;
+}

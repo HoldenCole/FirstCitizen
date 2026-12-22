@@ -672,7 +672,12 @@ export const EVENTS: Record<string, EventDef> = {
   },
   tribune_skirmish: {
     id: 'tribune_skirmish', image: '🛡', title: () => 'Ambush in the Pass',
-    text: () => 'Your cohort is ambushed in a narrow pass. The centurions look to you. Men are falling.',
+    text: (_s, c) => {
+      const at = PROVINCES[String(c.prov)]?.name ?? 'the war country';
+      if (Number(c.aide) === 1) return `The general has sent you up to the army in ${at} with his letters and an escort of eighty men. In a narrow pass the rocks begin to come down. The centurion of the escort is dead in the first minute. The men look at you.`;
+      if (Number(c.aide) === 2) return `You are three days into ${at} with a grain column, learning how a legion is fed, when the slope above the road stands up and throws javelins. The mules are screaming. The officer in charge is under his horse, and he is shouting at you to do something.`;
+      return 'Your cohort is ambushed in a narrow pass. The centurions look to you. Men are falling.';
+    },
     options: [
       { label: 'Lead a charge up the slope.', hint: (s) => { const again = (s.player.decorations ?? []).includes('civica'); return `${odds(s, 'martial', 7)}: you break the ambush (martial +1, the veteran trait, and dignitas +8, or ${again ? '5%' : '20%'} the civic crown in its place: dignitas +${again ? Math.round(DECORATIONS.civica.dignitas / 3) : DECORATIONS.civica.dignitas}); otherwise a spear in the thigh (health −15, scarred, dignitas +3)`; }, effect: (s) => {
         if (fx.roll(s, fx.checkChance(s, 'martial', 7))) {
