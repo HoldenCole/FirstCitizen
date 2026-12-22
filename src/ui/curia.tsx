@@ -8,6 +8,7 @@ import { factionName, projectedVotes } from '../engine/senate';
 import { inHouse } from '../engine/curiaDay';
 import { BUST } from './people';
 import { debtorSenators, kinSenators, player, rankOf, shortName } from '../engine/util';
+import { yearConsuls } from '../engine/fasti';
 
 export const FACTION_COLOR: Record<Faction, string> = { populares: 'var(--fac-pop)', moderates: 'var(--fac-mod)', optimates: 'var(--fac-opt)' };
 const LEFT_TO_RIGHT: Faction[] = ['populares', 'moderates', 'optimates'];
@@ -230,6 +231,7 @@ const COLLEGES: { office: string; title: string; seat: 'curule' | 'bench' | 'non
 
 /** The magistrates of the year, each in his chair. */
 export function Magistrates({ s }: { s: GameState }) {
+  const year = yearConsuls(s), suffects = new Set(year.suffects.map((p) => p.id));
   return (
     <div class="card">
       <div class="spread"><h3>Magistrates of the Year</h3><span class="small muted">Sellae curules · the ivory chairs</span></div>
@@ -247,7 +249,7 @@ export function Magistrates({ s }: { s: GameState }) {
           }
           return (
             <div class="college" key={c.office}>
-              <div class="college-head small"><b>{c.title}</b>{c.fasces ? <Fasces n={c.fasces} /> : null}<span class="muted"> · {holders.length}</span></div>
+              <div class="college-head small"><b>{c.office === 'consul' && holders.every((p) => suffects.has(p.id)) ? 'Suffect consuls' : c.title}</b>{c.fasces ? <Fasces n={c.fasces} /> : null}<span class="muted"> · {holders.length}{c.office === 'consul' && suffects.size ? `. The year is ${year.named}` : ''}</span></div>
               <div class="chairs">
                 {holders.map((p) => {
                   const you = p.id === s.playerId;

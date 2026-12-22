@@ -119,6 +119,8 @@ const SUCC = { respect: 10, serve: 5, serveInf: 3, letter: 2, letterStress: 2 } 
 /** What history's man was already when the throne came to him, where the game's list of magistracies does not say it: the
  *  Caesars and colleagues of a reigning emperor, and the two officers the army chose in 363 and 364 (Suetonius, Domitian
  *  1-2; Dio 80.17; Ammianus 15.8, 25.5.4, 26.1.5). */
+/** After Carus (282) the Senate votes an emperor nothing: it is told (engine/senate.ts powersLine). */
+const late = (s: GameState): boolean => s.year >= 282;
 const STOOD: Record<string, string> = {
   ...STOOD_THIRD,
   domitian: 'Caesar since AD 69 and seven times consul', caracalla: 'Augustus since AD 198 and three times consul', severus_a: 'Caesar since AD 221',
@@ -134,7 +136,7 @@ const HISTORYS_WAY: Record<string, { after: string[]; text: (dead: string, nm: s
   florian: { after: ['tacitus_e'], text: (d, n, r) => `${d} is dead in Asia. ${n}, ${r}, has taken the purple as if it were a family estate, and Rome and the West have sworn to him. The legions of Syria and Egypt have hailed their own general, Probus, and the two armies are marching on each other.` },
   probus: { after: ['florian', 'tacitus_e'], text: (d, n, r) => `${d} is dead by the hands of his own soldiers, who saw the other army and thought better of it. ${n}, ${r}, is the only emperor left. He has written to the Senate very politely, and the Senate votes him every power at once.` },
   magnentius: { after: ['constans'], text: (d, n, r) => `${d} is dead, hunted down under the Pyrenees. ${n}, ${r}, put on the purple at a birthday dinner in Autun, and the soldiers of the West went over to him in a night. Rome has sworn to him. Constantius still holds the East, and will not own him.` },
-  constantius_ii: { after: ['magnentius'], text: (d, n, r) => `${d} is dead by his own hand in Gaul. ${n}, ${r}, is the last of Constantine's sons, and master of the whole empire from Britain to the Tigris. The Senate, which had sworn to the other man, votes him every power and hopes he will not ask when.` },
+  constantius_ii: { after: ['magnentius'], text: (d, n, r) => `${d} is dead by his own hand in Gaul. ${n}, ${r}, is the last of Constantine's sons, and master of the whole empire from Britain to the Tigris. The Senate, which had sworn to the other man, has sent him its good wishes, and hopes he will not ask when it changed them.` },
 };
 /** What he has been, in a few words: his highest office and its year. */
 function record(p: Person): string {
@@ -405,17 +407,17 @@ const ERA_EVENTS: Record<string, EventDef> = {
       const camps = s.year >= -27 ? 'the legions swear to him in their camps' : 'the armies send word that they will keep the peace';
       // two emperors in eight months whom nobody had been naming: the army chose them on the road
       const first = p.hist === 'jovian' && dead?.hist === 'julian'
-        ? `${dn} is dead beyond the Tigris, with the Persians on every side, and the army could not wait for Rome. At first light its officers hailed ${nm}, ${rec}, and he has led it out on King Shapur's terms. The Senate votes him every power the dead man held in a single sitting. No one asked it whom it would have chosen.`
+        ? `${dn} is dead beyond the Tigris, with the Persians on every side, and the army could not wait for Rome. At first light its officers hailed ${nm}, ${rec}, and he has led it out on King Shapur's terms. The Senate has been told. No one asked it whom it would have chosen.`
         : p.hist === 'valentinian' && dead?.hist === 'jovian'
-        ? `${dn} is dead on the road to Constantinople, and the army is without an emperor for the second time in eight months. The generals and the great officers of the court met at Nicaea and chose ${nm}, ${rec}, who was not there to be asked. The soldiers have raised him on the platform and shouted for him, and the Senate votes him every power the dead man held.`
+        ? `${dn} is dead on the road to Constantinople, and the army is without an emperor for the second time in eight months. The generals and the great officers of the court met at Nicaea and chose ${nm}, ${rec}, who was not there to be asked. The soldiers have raised him on the platform and shouted for him, and a messenger has been sent to tell the Senate.`
         : HISTORYS_WAY[p.hist ?? ''] && c.how !== 'empty' && dead?.hist && HISTORYS_WAY[p.hist ?? ''].after.includes(dead.hist)
         ? HISTORYS_WAY[p.hist!].text(dn, nm, rec)
         : c.how === 'history'
-        ? `${dn} is dead, and the man Rome had been naming for months takes his place: ${nm}, ${rec}. The Senate votes him every power ${dead ? 'the dead man' : 'his predecessor'} held in a single sitting, and ${camps}.`
+        ? `${dn} is dead, and the man Rome had been naming for months takes his place: ${nm}, ${rec}. ${late(s) ? 'The Senate has been told, and' : `The Senate votes him every power ${dead ? 'the dead man' : 'his predecessor'} held in a single sitting, and`} ${camps}.`
         : c.how === 'kin'
-          ? `${dn} is dead, and his house keeps what he held. ${nm} is his ${String(c.kin)}, ${rec}. The Senate votes him his kinsman's powers, and the men who had hoped for another master swallow it and come to the house to be seen.`
+          ? `${dn} is dead, and his house keeps what he held. ${nm} is his ${String(c.kin)}, ${rec}. ${late(s) ? 'The army has hailed him and the Senate has been told' : 'The Senate votes him his kinsman\'s powers'}, and the men who had hoped for another master swallow it and come to the house to be seen.`
           : c.how === 'general'
-            ? `${dn} is dead, and left no grown son or brother to follow him. The armies settle it: ${nm}, ${rec}, the first soldier of the day and the man the legions know. The Senate meets in haste and votes him every power ${dead ? 'the dead man' : 'his predecessor'} held.`
+            ? `${dn} is dead, and left no grown son or brother to follow him. The armies settle it: ${nm}, ${rec}, the first soldier of the day and the man the legions know. ${late(s) ? 'The Senate meets in haste to hear it, and sends him its good wishes.' : `The Senate meets in haste and votes him every power ${dead ? 'the dead man' : 'his predecessor'} held.`}`
             : c.how === 'senate'
               ? `${dn} is dead, with no heir of his blood and no general to claim his place. For once the Senate chooses: ${nm}, ${rec}, the most respected man on its benches. Nobody is sure the legions will keep the Senate's choice.`
               : c.how === 'victory'

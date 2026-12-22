@@ -326,6 +326,8 @@ import { comitatusMonthly } from './comitatus';
 import { bellumDacicumMonthly } from './bellumDacicum';
 import { daciaRomaeMonthly } from './daciaRomae';
 import { hingeDaysMonthly } from './hingeDays';
+import { westMonthly } from './romaUltima';
+import { holdThroneNews, throneSeen } from './throneNews';
 import { filiusMonthly } from './bellumFilii';
 import { humilesMonthly } from './humiles';
 import { libertusMonthly } from './libertus';
@@ -468,6 +470,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
 }
 
 function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): MonthReport {
+  throneSeen(s);
   const purse = s.player.money;
   runFocus(s);
   const routine = s.player.money - purse;
@@ -776,6 +779,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   leadershipMonthly(s);
   checkEra(s);
   hingeDaysMonthly(s); // the great days lived scene by scene, set round the arcs' own (engine/hingeDays.ts, R538b)
+  westMonthly(s); // Britain and Africa, let go (engine/romaUltima.ts, R556)
   civilWarMonthly(s);
 
   // —— New month: schedule Senate business, reset actions ——
@@ -805,6 +809,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   versuraeMonthly(s); // one of his men has fallen, or the mountain has burst (engine/versurae.ts, R542)
   exitusMonthly(s); // the deaths of the month: the nearest is a scene, the far ones are named in it, the rest come after (engine/exitus.ts, R542)
   heldScenesMonthly(s); // scenes set in Rome wait for a man who is away, and come when he is home (engine/homeScenes.ts)
+  holdThroneNews(s); // who rules now is told by its scene first, and by the log after it (R556)
   feastInItsPlace(s);
   if (s.pending.length) s.flags.sceneMonth = s.stats.monthsPlayed;
   return report;

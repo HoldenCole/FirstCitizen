@@ -30,6 +30,7 @@ import { Bar, Tilt, Meter, Picker, Portrait, Section, Traits, oddsClass, pct } f
 import { ACTIONS, actionBlocked, actionDesc, actionName, actionShown, performAction, declareCandidacy, withdrawCandidacy, buyProperty, canBuyProperty, sellProperty, repairProperty, repairCost, type ActionCategory, type ActionDef } from '../engine/actions';
 import { EVENTS } from '../engine/events';
 import { STAT_KEYS, STAT_NAMES, STAT_LATIN, addYears, age, auc, fmtMoney, fullName, player, rankOf, stat, netWorth, hasHeld, estateValue, strippedOf, seatsFor, yearLabel, signed, gentes } from '../engine/util';
+import { yearConsuls } from '../engine/fasti';
 import { ELECTED_OFFICES, OFFICES, RANKS } from '../data/offices';
 import { monthsFor, PROPERTY_TYPES } from '../data/world';
 import { CALLINGS, CALLING_XP, VENTURES } from '../data/trades';
@@ -538,6 +539,7 @@ export function Career({ s }: { s: GameState }) {
   const throne = s.princepsId === s.playerId || pc.offices.some((o) => o.office === 'princeps');
   const open = canDeclare && [...ELECTED_OFFICES, 'censor'].some((o) => eligibility(s, pc, o).ok);
   const next = nextOffice(s);
+  const suffects = new Set(yearConsuls(s).suffects.map((p) => p.id));
   const go = (o: string) => { store.toast(declareCandidacy(s, o)); store.commit(); };
   const stand = (o: string) => {
     const full = o === 'censor' ? 1 : projectedWinChance(s, o);
@@ -593,7 +595,7 @@ export function Career({ s }: { s: GameState }) {
           <table class="magistrates">
             <tbody>
               {['consul', 'censor', 'praetor', 'aedile', 'tribune_plebs', 'pontifex_maximus'].map((o) => (s.magistrates[o]?.length ? (
-                <tr key={o}><td><b>{OFFICES[o].name}</b></td><td class="small">{s.magistrates[o].map((id) => s.people[id]).filter(Boolean).map((p, i) => <span key={p.id}>{i ? ' · ' : ''}<Who s={s} p={p} short={false} /></span>)}</td></tr>
+                <tr key={o}><td><b>{OFFICES[o].name}</b></td><td class="small">{s.magistrates[o].map((id) => s.people[id]).filter(Boolean).map((p, i) => <span key={p.id}>{i ? ' · ' : ''}<Who s={s} p={p} short={false} />{o === 'consul' && suffects.has(p.id) ? ' (suffect)' : ''}</span>)}{o === 'consul' && suffects.size ? <div class="muted">The year is {yearConsuls(s).named}.</div> : null}</td></tr>
               ) : null))}
             </tbody>
           </table>

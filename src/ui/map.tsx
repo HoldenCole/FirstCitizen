@@ -8,7 +8,7 @@ import type { GameState, LogEntry } from '../engine/types';
 import { KNOWN_VIEW, LAKES_PATH, LAND_PATH, MAP_H, MAP_W, RIVERS, project } from '../data/mapPath';
 import { PROVINCES, ROME_LONLAT, isRomanIn, provinceMapName, provinceNameIn } from '../data/world';
 import { POINTERS, POWERS, POWER_HOME, POWER_HOME_WIDE, REGIONS, ROADS, SEAS, capitalIn, type MapRegion } from '../data/mapRegions';
-import { gallicEmperor, holderNow } from '../engine/galliae';
+import { gallicEmperor, holderNow, lostForGood } from '../engine/galliae';
 import { POWER_DEFS, atSeat, nameIn, powerExists, rulerIn, seatIn, type PowerDef } from '../data/powers';
 import { RANGES } from '../data/mapRelief';
 import { atWarWithRome, foreignView, rulerNow, warEnemies, warPower } from '../engine/foreignState';
@@ -1702,6 +1702,7 @@ function RegionInfo({ s, r, known, regard, past, temper, gone }: { s: GameState;
   if (!isRomanIn(h, s.year) || (owner && owner !== 'rome')) {
     return <><b>{h.name}</b> · held by {owner ? powerText(s, owner) : 'others'}<RulerBit s={s} owner={owner} />{temper && owner && <TemperBit s={s} owner={owner} />} · {isRomanIn(h, s.year) ? 'Roman by right, but lost for now' : h.from > s.year ? 'not a Roman province' : `lost by Rome in ${yearLabel(h.to!)}`}{tail}{deeds}</>;
   }
+  if (!past && lostForGood(s, h.id)) return <><b>{h.name}</b> · no longer Rome's to govern{lost}{deeds}</>;
   const cmd = s.player.command;
   const war = s.world.wars.find((w) => w.province === h.id);
   // a past year of the Your-life view: who held it and its war then; today's figures are not that year's (R463)

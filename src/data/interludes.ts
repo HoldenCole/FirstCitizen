@@ -29,6 +29,12 @@ export const INTERLUDES: Record<string, Interlude> = {
   i_268: { year: 268 },
   i_335: { year: 335 },
   i_355: { year: 355 },
+  // the last emperors of the West (R556): each list falls in a year when its boys are old enough to be seen at court
+  i_368: { year: 368 },
+  i_380: { year: 380 },
+  i_393: { year: 393 },
+  i_421: { year: 421 },
+  i_425: { year: 425 },
 };
 
 export const INTERLUDE_FIGURES: Record<string, Figure[]> = {
@@ -188,5 +194,49 @@ export const INTERLUDE_FIGURES: Record<string, Figure[]> = {
     { key: 'valentinian', praenomen: 'Flavius', nomen: 'Valentinianus', born: 321, faction: 'moderates', stats: [7, 15, 9, 13, 6], traits: ['wrathful', 'brave', 'veteran'],
       bio: 'A Pannonian officer, a rope-maker\'s son, and a Christian who will not hide it; he has been cashiered once already for his temper.', reign: 364, dies: 375, deathMonth: 10,
       death: 'of a burst blood vessel at Brigetio, shouting at envoys of the Quadi', house: { patrician: false, prestige: 10, wealth: 200_000 } },
+  ],
+  // ——— From Valentinian's sons to the end of the West (R556) ———
+  // One man in the game is the emperor whom Rome obeys: Gratian (from 17 November 375), his brother (from 25 August 383), Maximus
+  // (from the late summer of 387), the brother again (from 28 August 388), Eugenius (hailed on 22 August 392), Theodosius
+  // (from the Frigidus, 6 September 394), Honorius (17 January 395), John, the third Valentinian, Petronius Maximus. `reign` is
+  // the year Rome came to obey him, and not the year he was first called Augustus. The colleagues are told of in words
+  // (engine/lateThrone.ts). Ammianus 27.6, 30.10; Zosimus 4.35-59, 5-6; Socrates 5.11-26, 7.22-24; Sozomen 7.13-9.16; Orosius 7.33-43; Consularia
+  // Constantinopolitana; Prosper; Hydatius; Olympiodorus.
+  i_368: [
+    { key: 'gratian', praenomen: 'Flavius', nomen: 'Gratianus', born: 359, faction: 'moderates', stats: [12, 12, 6, 7, 14], traits: ['pious', 'scholarly'],
+      bio: 'Valentinian\'s elder son, shown to the army at Amiens when he was eight and called Augustus the same day. The poet Ausonius is teaching him his letters. He is gentle, devout, and a very good shot with a javelin.', reign: 375, dies: 383, deathMonth: 7,
+      death: 'at Lugdunum on the twenty-fifth of August, at the hands of an officer of the usurper Maximus, his own troops having left him outside Paris', house: { patrician: false, prestige: 45, wealth: 1_500_000 } },
+  ],
+  i_380: [
+    { key: 'valentinian_ii', praenomen: 'Flavius', nomen: 'Valentinianus', cognomen: 'Iunior', born: 371, faction: 'moderates', stats: [9, 7, 6, 7, 10], traits: ['pious'],
+      bio: 'The first Valentinian\'s younger son, whom the generals hailed at Aquincum when he was four, six days after his father died. He lives at Milan with his mother Justina, who does not hold with the bishop there.', reign: 383, dies: 392, deathMonth: 4,
+      death: 'at Vienne in Gaul, on the fifteenth of May, found hanging in his rooms; some say by his own hand and some by the general Arbogast\'s', house: { patrician: false, prestige: 45, wealth: 1_200_000 } },
+    { key: 'maximus_e', praenomen: 'Flavius', nomen: 'Magnus', cognomen: 'Maximus', born: 335, faction: 'populares', stats: [11, 15, 13, 13, 9], traits: ['ambitious', 'veteran', 'pious'],
+      bio: 'A Spaniard who served under Count Theodosius in Britain and Africa, and thinks that he should have been given more for it. He is on the staff in Britain, and the men like him.', reign: 387, dies: 388, deathMonth: 7,
+      death: 'at the third milestone from Aquileia, on the twenty-eighth of August, handed over to Theodosius barefoot and without the purple', house: { patrician: false, prestige: 15, wealth: 250_000 } },
+    { key: 'eugenius', praenomen: 'Flavius', nomen: 'Eugenius', born: 345, faction: 'optimates', stats: [16, 3, 8, 11, 17], traits: ['scholarly'],
+      bio: 'A teacher of Latin rhetoric with a well-kept beard, a Christian who does not insist on it. The Frankish generals like his company, and have found him a place in the palace secretariat.', reign: 392, dies: 394, deathMonth: 8,
+      death: 'on the sixth of September at the river Frigidus, beheaded at Theodosius\' feet by the soldiers who had taken him', house: { patrician: false, prestige: 10, wealth: 120_000 } },
+    { key: 'theodosius', praenomen: 'Flavius', nomen: 'Theodosius', born: 347, faction: 'moderates', stats: [12, 15, 12, 13, 11], traits: ['pious', 'wrathful', 'veteran'],
+      bio: 'A Spanish general\'s son. His father saved Britain and Africa and was beheaded for it at Carthage. Gratian fetched him out of his retirement after Adrianople to be Augustus in the East, and he is there still, making the Goths into soldiers.', reign: 394, dies: 395, deathMonth: 0,
+      death: 'at Milan, of the dropsy, on the seventeenth of January; he had sat through half of a day\'s racing', house: { patrician: false, prestige: 45, wealth: 1_500_000 } },
+  ],
+  i_393: [
+    { key: 'honorius', praenomen: 'Flavius', nomen: 'Honorius', born: 384, faction: 'moderates', stats: [6, 3, 6, 6, 6], traits: ['pious'],
+      bio: 'Theodosius\' younger son, a quiet child who likes birds. His father has told the world that the West is to be his.', reign: 395, dies: 423, deathMonth: 7,
+      death: 'at Ravenna, of the dropsy, on the fifteenth of August, after twenty-eight years', house: { patrician: false, prestige: 45, wealth: 1_500_000 } },
+  ],
+  i_421: [
+    { key: 'johannes', praenomen: 'Flavius', nomen: 'Iohannes', born: 375, faction: 'moderates', stats: [10, 5, 10, 14, 11], traits: ['clement'],
+      bio: 'The head of the palace secretaries at Ravenna: a mild and sensible man who does not listen to informers.', reign: 423, dies: 425, deathMonth: 5,
+      death: 'at Aquileia, after they had cut off his hand and led him round the circus on a donkey', house: { patrician: false, prestige: 15, wealth: 300_000 } },
+    { key: 'petronius_maximus', praenomen: '', nomen: 'Petronius', cognomen: 'Maximus', born: 397, faction: 'optimates', stats: [13, 5, 15, 13, 13], traits: ['ambitious', 'charming'],
+      bio: 'Of the Anicii or near it, and praetor when he was hardly grown, with games that people still price. Prefect of the city already. He keeps his hours by a water-clock, so as to waste none.', reign: 455, dies: 455, deathMonth: 4,
+      death: 'stoned in the street by the people of Rome on the last day of May, as he tried to ride out of the city ahead of the Vandals', house: { patrician: true, prestige: 60, wealth: 3_000_000 } },
+  ],
+  i_425: [
+    { key: 'valentinian_iii', praenomen: 'Flavius', nomen: 'Placidus', cognomen: 'Valentinianus', born: 419, faction: 'moderates', stats: [8, 9, 9, 6, 7], traits: ['pious', 'epicurean'],
+      bio: 'The child of Honorius\' sister Galla Placidia, who was a hostage of the Goths and married their king before she married his father. They are at Constantinople, waiting for an army.', reign: 425, dies: 455, deathMonth: 2,
+      death: 'on the sixteenth of March, dismounting to shoot at a mark in the Field of Mars, killed by two guardsmen who had served Aetius', house: { patrician: false, prestige: 45, wealth: 1_200_000 } },
   ],
 };

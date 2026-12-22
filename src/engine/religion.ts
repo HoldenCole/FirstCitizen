@@ -2,7 +2,7 @@ import { dictatorCaesar } from './rulerWords';
 import { hasSlaves } from './house';
 import { imperialNames } from './factionNames';
 import { passio } from './martyr';
-import { NO_VOTE } from '../data/imperium';
+import { LAST_VOTE, MEMORY } from '../data/consecratio';
 import { addBond } from './bonds';
 // The gods of Rome. Religion here is politics and texture, as it was for a Roman senator: the peace
 // with the gods (pax deorum) is a public matter the Senate must keep; priesthoods are offices held for
@@ -154,7 +154,11 @@ export function religionMonthly(s: GameState): void {
   if (s.era === 'principate' && s.princepsId) {
     if (r.lastPrinceps && r.lastPrinceps !== s.princepsId) {
       const dead = s.people[r.lastPrinceps];
-      if (dead && !dead.alive && dead.id !== s.playerId && pc.senator && !(dead.hist && NO_VOTE.has(dead.hist)) && !pending(s, 'deification')) s.pending.push({ eventId: 'deification', ctx: { pid: dead.id } });
+      const m = memoryOf(dead);
+      if (dead && !dead.alive && dead.id !== s.playerId && !pending(s, 'deification')) {
+        if (m?.fate === 'none') { if (m.text) log(s, m.text, 'politics'); } // history put no vote: what was done instead (data/consecratio.ts)
+        else if (m?.fate !== 'told' && pc.senator && (m || s.year < LAST_VOTE)) s.pending.push({ eventId: 'deification', ctx: { pid: dead.id } });
+      }
     }
     r.lastPrinceps = s.princepsId;
     if (s.month === 11 && s.princepsId !== s.playerId && rankOf(s, pc) >= 1 && !s.player.soldier && !isWard(s) && christianStatus(s) < 3 && !s.gameOver) imperialVows(s); // a Christian emperor's vows are prayers in church, not sacrifice; a boy makes none // December's hook: shown on the 3rd of January
@@ -404,6 +408,9 @@ function megalesia(s: GameState, quiet: boolean): void {
 // the vows of the third of January for the ruler's safety: before Augustus took the name (27 BC), for a First Citizen
 const imperial = (s: GameState) => s.year >= -27;
 const ruler = (s: GameState): Person | undefined => (s.princepsId ? s.people[s.princepsId] : undefined);
+/** What history made of him (data/consecratio.ts), if he is history's man. */
+const memoryOf = (p: Person | undefined) => (p?.hist ? MEMORY[p.hist] : p?.praenomen === 'Nero' && p.nomen === 'Claudius' ? MEMORY.nero_f : undefined);
+const damnedCase = (s: GameState, c: Ctx): boolean => memoryOf(s.people[String(c.pid)])?.fate === 'damned';
 const rulerName = (s: GameState, c: Ctx) => { const p = named(s, c, 'emp') ?? ruler(s); return p ? shortName(p) : imperial(s) ? 'the emperor' : 'the First Citizen'; };
 /** months between a dated log line and now (1 BC is followed by AD 1) */
 const monthsAgo = (s: GameState, y: number, m: number) => ((s.year < 0 ? s.year + 1 : s.year) - (y < 0 ? y + 1 : y)) * 12 + s.month - m;
@@ -668,12 +675,27 @@ const EV: Record<string, EventDef> = {
     ],
   },
   deification: {
-    id: 'deification', image: '🦅', title: () => 'Shall He Be a God?',
-    text: (s, c) => { const d = s.people[String(c.pid)]; return `${shortName(d)} is dead, and the Senate must decide what he was. His successor wants him declared a god, Divus, with a temple and a priest of his own. Some senators remember things about him that gods should not have done. Others propose that his memory be damned, his name chiselled off every monument.`; },
+    // what each emperor's case was is in data/consecratio.ts; a man the game made has the old question
+    id: 'deification', image: '🦅', title: (s, c) => (damnedCase(s, c) ? 'What Shall Be Done With His Name?' : s.year >= 337 ? 'His Name Among the Gods' : 'Shall He Be a God?'),
+    text: (s, c) => { const d = s.people[String(c.pid)]; const m = memoryOf(d); if (m) return m.text; return `${shortName(d)} is dead, and the Senate must decide what he was. His successor wants him declared a god, Divus, ${s.year >= 337 ? 'as his fathers were, though he is to be buried from a church' : 'with a temple and a priest of his own'}. Some senators remember things about him that gods should not have done. Others propose that his memory be damned, his name chiselled off every monument.`; },
     options: [
-      { label: 'Vote him among the gods.', hint: () => 'The new Princeps\' opinion +8; pietas +2', effect: (s, c) => { const pr = s.princepsId ? s.people[s.princepsId] : undefined; if (pr) addOpinion(pr, 8); log(s, `The Senate declares ${shortName(s.people[String(c.pid)])} a god.`, 'politics'); return fx.join(pietas(s, 2), 'The Princeps\' opinion +8'); } },
+      { label: 'Vote him among the gods.', labelFn: (s, c) => (damnedCase(s, c) ? 'Vote to condemn him.' : 'Vote him among the gods.'), hint: (s, c) => `The new Princeps\' opinion +8${damnedCase(s, c) ? '' : '; pietas +2'}`,
+        effect: (s, c) => {
+          const pr = s.princepsId ? s.people[s.princepsId] : undefined, d = s.people[String(c.pid)], bad = damnedCase(s, c);
+          if (pr) addOpinion(pr, 8);
+          log(s, bad ? `The Senate damns the memory of ${shortName(d)}. His acts are void, and his name comes off the stones.` : s.year >= 337 ? `The Senate enters ${shortName(d)} among the gods, as it did his predecessors. There will be no temple.` : `The Senate declares ${shortName(d)} a god.`, 'politics');
+          const said = bad ? 'You vote with the rest. There is a man at the door already with a ladder' : s.year >= 337 ? 'You vote with the rest. It takes less time than the minutes' : '';
+          return fx.join(said, bad ? '' : pietas(s, 2), 'The Princeps\' opinion +8');
+        } },
       { label: 'Abstain, and say nothing.', hint: () => 'Nothing', effect: () => 'The vote passes without you.' },
-      { label: 'Move that his memory be damned.', hint: (s, c) => { const pr = s.princepsId ? s.people[s.princepsId] : undefined; const kin = pr && pr.familyId === s.people[String(c.pid)].familyId; return kin ? 'He was the new Princeps\' own kin: his opinion −30. Traditionalists +6' : 'The new Princeps\' opinion −5 (he may agree in private); Traditionalists +6'; }, effect: (s, c) => { const pr = s.princepsId ? s.people[s.princepsId] : undefined; const kin = pr && pr.familyId === s.people[String(c.pid)].familyId; if (pr) addOpinion(pr, kin ? -30 : -5); return fx.join(fx.standing(s, 'optimates', 6), kin ? 'The Princeps\' opinion −30' : 'The Princeps\' opinion −5'); } },
+      { label: 'Move that his memory be damned.', labelFn: (s, c) => (damnedCase(s, c) ? 'Say a word for the dead man.' : memoryOf(s.people[String(c.pid)]) ? 'Say what else you remember of him.' : 'Move that his memory be damned.'),
+        hint: (s, c) => { const pr = s.princepsId ? s.people[s.princepsId] : undefined; const kin = pr && pr.familyId === s.people[String(c.pid)].familyId; return kin ? 'He was the new Princeps\' own kin: his opinion −30. Traditionalists +6' : `The new Princeps\' opinion −5${memoryOf(s.people[String(c.pid)]) ? '' : ' (he may agree in private)'}; Traditionalists +6`; },
+        effect: (s, c) => {
+          const pr = s.princepsId ? s.people[s.princepsId] : undefined, d = s.people[String(c.pid)], m = memoryOf(d); const kin = pr && pr.familyId === d.familyId;
+          if (pr) addOpinion(pr, kin ? -30 : -5);
+          const said = !m ? '' : m.fate === 'damned' ? 'You say that he kept the roads up. It is quite true. It is received in silence, and afterwards two old men press your hand in the porch, one after the other, without a word' : `You say it plainly, and it is heard, and the vote is taken as if you had coughed. ${shortName(d)} is a god by the evening`;
+          return fx.join(said, fx.standing(s, 'optimates', 6), kin ? 'The Princeps\' opinion −30' : 'The Princeps\' opinion −5');
+        } },
     ],
   },
   christians_accused: {

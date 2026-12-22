@@ -909,8 +909,8 @@ const PURPLE_EVENTS: Record<string, EventDef> = {
     ],
   },
   purple_senate: {
-    id: 'purple_senate', image: '📜', title: () => 'The Law of the Powers',
-    text: (s) => `${s.year < 69 ? 'The Senate meets in the Curia and votes you in one sitting every power Augustus gathered piece by piece' : 'The Senate meets in the Curia and passes the law that confers every power at once, as it did for Vespasian'}: the tribunician power, an imperium greater than any governor's, the right to make war and treaties, to summon the Senate and commend its candidates, and the names Imperator Caesar Augustus.\n\nThe consuls ask how the law should name you.`,
+    id: 'purple_senate', image: '📜', title: (s) => (s.year < 235 ? 'The Law of the Powers' : s.year < 282 ? 'The Decree of the Powers' : 'The Senate Is Told'),
+    text: (s) => `${s.year >= 282 ? 'The Senate meets in the Curia, to be told. The army has made you emperor, and there is nothing left to vote. It shouts its good wishes, and a clerk counts how many times' : s.year >= 235 ? 'The Senate meets in the Curia and passes the decree that confers every power at once. No one has thought of asking the people' : s.year < 69 ? 'The Senate meets in the Curia and votes you in one sitting every power Augustus gathered piece by piece' : 'The Senate meets in the Curia and passes the law that confers every power at once, as it did for Vespasian'}: the tribunician power, an imperium greater than any governor's, the right to make war and treaties, to summon the Senate and commend its candidates, and the names Imperator Caesar Augustus.\n\nThe consuls ask how the law should name you.`,
     valid: (s) => rulesNow(s),
     options: [
       { label: 'Accept the powers, and refuse the title Father of the Fatherland for now.', hint: () => 'Senate favour +10; dignitas +20', effect: (s) => { s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) + 10, 0, 100); delete s.sflags.purpleFallen; return fx.join('The Senate is charmed by your modesty. Senate favour +10', fx.dignitas(s, 20)); } },

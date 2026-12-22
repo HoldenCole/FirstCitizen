@@ -239,6 +239,15 @@ export const DEATHS: DatedDeath[] = [
   { name: 'Aulus|Cornelius|Palma Frontonianus', of: 99, dies: 118, month: 5, how: ', put to death on the Senate\'s order as a conspirator against Hadrian' }, // Historia Augusta, Hadrian 7; Dio 69.2.5
   { name: 'Lucius|Publilius|Celsus', of: 113, dies: 118, month: 5, how: ', put to death on the Senate\'s order as a conspirator against Hadrian' }, // the same
   { name: 'Lucius|Julius|Ursus Servianus', of: 102, dies: 136, how: ', put to death by Hadrian in his ninetieth year' }, // Dio 69.17
+  // ——— the last century (R556) ———
+  { name: '|Virius|Nicomachus Flavianus', of: 394, dies: 394, month: 8, how: ', by his own sword, after the battle on the Frigidus', quiet: true }, // Rufinus 11.33
+  { name: '|Flavius|Rufinus', of: 392, dies: 395, month: 10, how: ', killed by the soldiers at a parade before Arcadius', quiet: true }, // Zosimus 5.7
+  { name: 'Quintus|Aurelius|Symmachus', of: 391, dies: 402, how: '' }, // his last letters
+  { name: '|Flavius|Stilicho', of: 400, dies: 408, month: 7, how: ', beheaded at Ravenna', quiet: true }, // Zosimus 5.34
+  { name: '|Flavius|Heraclianus', of: 413, dies: 413, month: 6, how: ', killed at Carthage', quiet: true }, // Hydatius 56
+  { name: '|Flavius|Constantius', of: 414, dies: 421, month: 8, how: ', emperor for seven months beside Honorius', quiet: true }, // Olympiodorus fr. 33
+  { name: '|Flavius|Felix', of: 428, dies: 430, month: 4, how: ', killed by the soldiers at Ravenna' }, // Prosper; Hydatius 94
+  { name: '|Flavius|Aetius', of: 432, dies: 454, month: 8, how: ', killed by Valentinian over the accounts', quiet: true }, // Prosper; Marcellinus
 ];
 
 /** Real men whose death no source dates, and the last year one shows them alive: they do not die in bed before it. */
@@ -358,6 +367,97 @@ export const DATED_NEWS: ({ id: string; year: number; month: number; kind: 'war'
   { id: 'constantine_ii', year: 340, month: 3, kind: 'war', needs: ['constans'], text: 'The younger Constantine, who had Gaul, Britain and Spain for his share, has come over the Alps into his brother\'s Italy and been killed in an ambush near Aquileia. Constans now rules the whole West.' },
   // Zosimus 2.45-53; Eutropius 10.12.1 (28 September 351)
   { id: 'mursa', year: 351, month: 9, kind: 'war', needs: ['magnentius', 'constantius_ii'], text: 'Constantius has beaten Magnentius at Mursa on the Drava, on the twenty-eighth of September, in a battle that ran on into the night. The dead of both sides are counted in tens of thousands. Magnentius has fallen back on Italy.' },
+  // ——— After Constantine's house (R556): the emperor's colleagues, the wars, and the cities of the West ———
+  // Ammianus 26.4.3, 26.5.1-5
+  { id: 'valens', year: 364, month: 7, kind: 'politics', needs: ['valentinian'], text: 'Valentinian has shared the empire with his brother Valens. They have divided everything at Sirmium, the armies, the generals and the clerks, one for me and one for you. Valens has gone to Constantinople and has the East. Valentinian keeps Rome, and lives at Milan.' },
+  // Ammianus 26.6-9 (28 September 365 to 27 May 366)
+  { id: 'procopius', year: 366, month: 5, kind: 'war', needs: ['valentinian'], text: 'Procopius, a cousin of Julian, who had himself hailed emperor at Constantinople last September in a borrowed gold tunic, has been handed over to Valens by his own officers and beheaded.' },
+  // Ammianus 27.3.11-13 (366)
+  { id: 'damasus', year: 366, month: 9, kind: 'politics', text: 'Two men have been elected bishop of Rome, Damasus and Ursinus, and their people have fought for the churches. The prefect Viventius could not stop it, and went to his house outside the walls. A hundred and thirty-seven dead were carried out of the basilica of Sicininus in one day. Damasus is bishop.' },
+  // Ammianus 27.6 (24 August 367)
+  { id: 'gratian_aug', year: 367, month: 7, kind: 'politics', needs: ['valentinian', 'gratian'], text: 'Valentinian has been so ill that names were being mentioned. He is on his feet, and has shown his son Gratian to the army at Amiens, and put the purple on him. The boy is eight.' },
+  // Ammianus 28.1; Jerome, Chronicle for 371
+  { id: 'maximinus_pref', year: 370, month: 5, kind: 'politics', needs: ['valentinian'], text: 'There are trials in Rome, for poison, for adultery and for magic. The prefect of the corn supply, Maximinus, has them in hand. He has had leave from Valentinian to put senators to the torture, and men of old name have been beheaded.' },
+  // Zosimus 4.24.4; Socrates 5.2; Consularia Constantinopolitana (19 January 379)
+  { id: 'theodosius_aug', year: 379, month: 0, kind: 'politics', needs: ['gratian'], text: 'At Sirmium, on the nineteenth of January, Gratian has made a Spaniard named Theodosius emperor in the East, in the place of Valens. The man was living on his estates. Gratian had his father beheaded three years ago, and neither of them is known to have referred to it.' },
+  // Socrates 5.8; Consularia Constantinopolitana; the date of 381
+  { id: 'council381', year: 381, month: 6, kind: 'politics', needs: ['theodosius'], text: 'A hundred and fifty bishops have been sitting at Constantinople. They have settled the Creed again, and have voted that the bishop of that city comes next after the bishop of Rome, because it is the New Rome. The bishop of Rome was not there.' },
+  // Ambrose, Letters 17-18, 57; Symmachus, Relatio 3; Codex Theodosianus 16.10.20; Zosimus 4.36
+  { id: 'gratian_funds', year: 382, month: 10, kind: 'politics', needs: ['gratian'], text: 'Gratian has stopped the state\'s money for the old gods. The Vestals and the priests lose their stipends and their exemptions, and may no longer be left land. The altar of Victory is to go out of the Senate house for the second time. The senators who went to Milan to speak against it were not let in to see him.' },
+  // Consularia Constantinopolitana (19 January 383)
+  { id: 'arcadius_aug', year: 383, month: 0, kind: 'politics', needs: ['theodosius'], text: 'Theodosius has given the title of Augustus to his son Arcadius, who is six or so. Gratian was not asked before it was done.' },
+  // Ambrose, Letters 20-21; Augustine, Confessions 9.7 (Easter 386)
+  { id: 'portian', year: 386, month: 3, kind: 'politics', needs: ['valentinian_ii'], text: 'At Milan the emperor\'s mother asked for one church for her Arians, and sent soldiers to get it. Bishop Ambrose sat inside with his people and would not come out. They were in there for days, and he taught them to sing, one side and then the other, to keep them awake. The court has given way.' },
+  // Libanius, Orations 19-23; John Chrysostom, On the Statues
+  { id: 'antioch', year: 387, month: 2, kind: 'politics', needs: ['theodosius'], text: 'The people of Antioch have thrown down the statues of Theodosius and his family, over a tax, and dragged them through the streets. Now they are waiting to hear what he will do, and nobody there is sleeping.' },
+  // Rufinus 11.18; Sozomen 7.25; Theodoret 5.17-18; Ambrose, Letters 51 (extra coll. 11)
+  { id: 'thessalonica', year: 390, month: 5, kind: 'politics', needs: ['theodosius'], text: 'At Thessalonica the crowd lynched the general of the garrison, because he had locked up a charioteer. Theodosius, at Milan, lost his temper, and wrote an order, and then wrote another to stop it, which came too late. The people were asked to the circus as if for a race, and the soldiers went in. Seven thousand, some say. No one gives a number under a great many.' },
+  // the same: Christmas 390
+  { id: 'penance', year: 390, month: 11, kind: 'politics', needs: ['theodosius'], text: 'Theodosius has been let back into the church at Milan. Bishop Ambrose had written that he could not offer the sacrifice if he was there. For some months the master of the world has stood in his place without his purple, among the penitents, and wept where the congregation could see it.' },
+  // Rufinus 11.22-30; Socrates 5.16-17
+  { id: 'serapeum', year: 392, month: 2, kind: 'politics', needs: ['theodosius'], text: 'At Alexandria they have pulled down the temple of Serapis. A soldier put an axe into the great statue\'s jaw, and everyone waited for the sky to fall, and mice ran out of the head. The bishop had the pieces burned, one in each quarter of the city.' },
+  // Consularia Constantinopolitana (23 January 393)
+  { id: 'honorius_aug', year: 393, month: 0, kind: 'politics', needs: ['theodosius', 'honorius'], text: 'At Constantinople, on the twenty-third of January, Theodosius has made his younger son Honorius Augustus. He is eight. It is taken for an answer to Eugenius.' },
+  // Zosimus 5.7; Claudian, Against Rufinus 2.366-427 (27 November 395)
+  { id: 'rufinus', year: 395, month: 10, kind: 'politics', needs: ['honorius'], text: 'The army that Stilicho sent back to Constantinople drew up to be reviewed by Arcadius. While the minister Rufinus was going along the ranks the soldiers closed round him, and he was cut to pieces beside the emperor. They took his right hand from door to door, with the fingers open, asking for money.' },
+  // Zosimus 5.5-6; Eunapius, Lives of the Sophists 476
+  { id: 'alaric_greece', year: 396, month: 8, kind: 'war', needs: ['honorius'], text: 'The Goth Alaric has been through Greece for a year. Corinth, Argos and Sparta are taken. The sanctuary at Eleusis is burned. Athens paid him, and gave him a bath and a dinner.' },
+  // Zosimus 5.18; John Chrysostom, On Eutropius; Claudian
+  { id: 'eutropius', year: 399, month: 7, kind: 'politics', needs: ['honorius'], text: 'In the East the eunuch Eutropius, who was consul this year in spite of everything, has fallen in an afternoon. He ran to the altar whose right of refuge he had abolished. The West never owned his consulship. His name is being taken off the dates.' },
+  // Claudian, Gothic War; Orosius 7.37.2; Prosper for 402 (Easter, 6 April)
+  { id: 'pollentia', year: 402, month: 3, kind: 'war', needs: ['honorius'], text: 'Stilicho has beaten Alaric at Pollentia. He attacked on Easter Sunday, while the Goths were at their prayers, and took their camp, and Alaric\'s wife with it. Alaric himself has got away with his horse. All winter people had been mending the walls of Rome, and looking north.' },
+  // the laws dated at Ravenna from December 402
+  { id: 'ravenna', year: 402, month: 11, kind: 'politics', needs: ['honorius'], text: 'Honorius and his court have moved to Ravenna, which has a marsh on three sides and the sea on the fourth. The laws are dated from there now.' },
+  // Claudian, On the Sixth Consulship of Honorius; Prudentius, Against Symmachus 2.1124-1129; Theodoret 5.26
+  { id: 'telemachus', year: 404, month: 0, kind: 'politics', needs: ['honorius'], text: 'Honorius has come to Rome to be consul for the sixth time, and rides in with Stilicho beside him. Rome has not seen an emperor for a good many years. There are games. It is told that a monk from the East, one Telemachus, climbed down into the sand to part two gladiators, and that the crowd stoned him, and that the emperor means to have no more of it.' },
+  // Orosius 7.37; Zosimus 5.26; Prosper; the Chronicle of 452 (23 August 406)
+  { id: 'radagaisus', year: 406, month: 7, kind: 'war', needs: ['honorius'], text: 'Radagaisus, a Goth who worships the old gods, brought the largest host yet over the Alps and got as far as Faesulae. Stilicho shut it up in the hills until it starved. On the twenty-third of August Radagaisus was taken and beheaded. There were so many prisoners that they went for one gold piece each.' },
+  // Prosper (31 December 406); Jerome, Letters 123.15; Orosius 7.38, 7.40
+  { id: 'rhine', year: 407, month: 0, kind: 'war', needs: ['honorius'], text: 'On the last day of the old year the Vandals, the Alans and the Suebi crossed the Rhine near Mogontiacum. There was nobody on the bank, for Stilicho had needed the men for Italy. Mogontiacum has been taken, and thousands killed in the church. All Gaul is said to be smoking like one pyre.' },
+  // Orosius 7.40.4; Zosimus 6.2-3; Olympiodorus fr. 13
+  { id: 'constantine_iii', year: 407, month: 5, kind: 'politics', needs: ['honorius'], text: 'The army in Britain has made an emperor of a common soldier, for the sake of his name, which is Constantine. He has crossed to Gaul with every man he could find. No one can say who is left in Britain.' },
+  // Socrates 6.23; Zosimus 5.31-32; (1 May 408)
+  { id: 'arcadius_dead', year: 408, month: 4, kind: 'politics', needs: ['honorius'], text: 'Arcadius is dead at Constantinople, at thirty-one. His son Theodosius is seven, and has been Augustus since he was in his cradle. The Persian king is said to be his guardian, and to have written to warn everybody of it.' },
+  // Zosimus 5.32-35; Orosius 7.38; Olympiodorus fr. 5 (22 August 408)
+  { id: 'stilicho_dead', year: 408, month: 7, kind: 'politics', needs: ['honorius'], text: 'Stilicho is dead. A clerk of the palace told Honorius that he wanted the East for his son, and the regiments at Ticinum killed every friend he had. He went into a church at Ravenna, and was asked out of it on oath that he was only to be arrested, and on the step they read him the second letter. He told his men not to fight, and held out his neck. The soldiers have since been murdering the wives and children of the Goths in Roman pay. Thirty thousand of the husbands have gone to Alaric.' },
+  // Zosimus 6.7-10; Olympiodorus fr. 10; Orosius 7.42.7
+  { id: 'attalus', year: 409, month: 10, kind: 'politics', needs: ['honorius'], text: 'Alaric could get no answer out of Ravenna that lasted a week, and has given Rome an emperor of its own. It is the prefect of the city, Priscus Attalus, a Greek and a good speaker. The Senate has hailed him, with a Goth in the doorway. Honorius at Ravenna has offered to go halves.' },
+  // Zosimus 6.12; Sozomen 9.8; Olympiodorus fr. 10 (the summer of 410)
+  { id: 'attalus_down', year: 410, month: 6, kind: 'politics', needs: ['honorius'], text: 'Outside Ariminum, before both armies, Alaric has taken the diadem and the purple off Attalus, and sent them to Honorius. Attalus is to travel with the baggage. In Rome his consul, Tertullus, is still consul, as no one has told him otherwise. There is no corn from Africa.' },
+  // Zosimus 6.10.2; Bede, Ecclesiastical History 1.11; whether the letter was to Britain or to Bruttium is disputed
+  { id: 'britain_letter', year: 410, month: 9, kind: 'politics', needs: ['honorius'], text: 'Honorius has written to the cities of Britain that they are to look to their own defence. They had asked him for soldiers. It is a short letter.' },
+  // Olympiodorus fr. 11, 17; Jordanes, Getica 157-158; Orosius 7.43
+  { id: 'alaric_dead', year: 410, month: 11, kind: 'politics', needs: ['honorius'], text: 'Alaric is dead at Consentia, of a fever, on his way to Africa and its corn. They turned the river Busento out of its bed and buried him under it, and let the water back, and killed the men who had dug. His wife\'s brother Athaulf has the Goths, and the emperor\'s sister Placidia, whom they took from Rome.' },
+  // Orosius 7.42.1-4; Consularia Constantinopolitana (18 September 411)
+  { id: 'arles', year: 411, month: 8, kind: 'war', needs: ['honorius'], text: 'The general Constantius has taken Arles, and the head of the third Constantine has come to Ravenna on a pole. He had had himself made a priest at the last minute.' },
+  // Orosius 7.42.10-14; Prosper and Hydatius for 413
+  { id: 'heraclianus', year: 413, month: 5, kind: 'war', needs: ['honorius'], text: 'Heraclianus, who is consul, and who held Africa for Honorius all through the bad years, has landed near Rome with a great fleet to be emperor himself. He was beaten on the road, took one ship home, and was killed at Carthage. The year is to be dated by his colleague only.' },
+  // Olympiodorus fr. 24; Orosius 7.43.2-7 (January 414)
+  { id: 'placidia_wed', year: 414, month: 0, kind: 'politics', needs: ['honorius'], text: 'At Narbo the Goth Athaulf has married the emperor\'s sister, Galla Placidia. He wore a Roman cloak. Fifty young men in silk each brought her two dishes, one full of gold and one of jewels, all of it out of Roman houses. Attalus, who was an emperor, sang the wedding song.' },
+  // Olympiodorus fr. 26, 30-31; Orosius 7.43.12; Prosper for 416-417
+  { id: 'placidia_home', year: 416, month: 8, kind: 'politics', needs: ['honorius'], text: 'The Goths have sent Placidia home, for six hundred thousand measures of corn. Honorius has been in Rome with Attalus walking in front of his carriage, and afterwards two fingers were cut from the hand he used to write with. Placidia is to marry the general Constantius. She has said that she does not wish to.' },
+  // Rutilius Namatianus, On His Return 1.115-140, 1.413-428 (the autumn of 417)
+  { id: 'rutilius', year: 417, month: 9, kind: 'politics', needs: ['honorius'], text: 'Rutilius Namatianus, who was prefect of the city three years ago, has gone home to Gaul by sea, because the Aurelian road is under water and the bridges are down. He has written a poem to Rome. He tells her that what would have been the end of any other city has made her young again.' },
+  // Collectio Avellana 14-36; the Book of the Pontiffs 44 (27-29 December 418)
+  { id: 'boniface', year: 419, month: 0, kind: 'politics', needs: ['honorius'], text: 'Pope Zosimus died at Christmas, and there are two popes. The deacons locked themselves in the Lateran with Eulalius, and the priests have Boniface. The prefect Symmachus has written to Ravenna to ask which. It is the family that used to write to emperors about the altar of Victory.' },
+  // Olympiodorus fr. 33; Prosper; Theophanes (8 February and 2 September 421)
+  { id: 'constantius_iii', year: 421, month: 8, kind: 'politics', needs: ['honorius'], text: 'Constantius, whom Honorius made his partner in the purple in February, is dead. He had been a cheerful man at dinner before that. He complained that as emperor he was not allowed to do anything he liked. He leaves Placidia with a daughter, and a boy of two.' },
+  // Augustine, Letters 209-212; Possidius 28-31; Procopius, Wars 3.3 (28 August 430)
+  { id: 'hippo', year: 430, month: 7, kind: 'war', needs: ['valentinian_iii'], text: 'The Vandals, who crossed to Africa last year with everything they had, are round the walls of Hippo. The bishop Augustine has died inside, on the twenty-eighth of August, with the penitential psalms pinned up on the wall by his bed. He was seventy-five. His library has been saved.' },
+  // Prosper; Consularia Constantinopolitana (29 October 437)
+  { id: 'eudoxia_wed', year: 437, month: 9, kind: 'politics', needs: ['valentinian_iii'], text: 'Valentinian has gone to Constantinople and married his cousin Eudoxia, the daughter of Theodosius. He is eighteen.' },
+  // Gesta Senatus Romani de Theodosiano publicando (25 December 438)
+  { id: 'code', year: 438, month: 11, kind: 'politics', needs: ['valentinian_iii'], text: 'On Christmas Day the Senate met in the house of the prefect Faustus to receive the laws of the emperors since Constantine, all in one book. It shouted. "Augusti of the Augusti, the greatest of the Augusti!" eight times. "God gave you to us, God save you for us!" twenty-seven times. "Let copies be kept in the offices!" ten times. The clerks took down the numbers.' },
+  // Prosper; Hydatius (19 October 439)
+  { id: 'carthage', year: 439, month: 9, kind: 'war', needs: ['valentinian_iii'], text: 'Gaiseric has taken Carthage, on the nineteenth of October, during a peace, while its people were at the circus. It has fed Rome for five hundred years. The orders are to mend the walls, and every man may carry arms.' },
+  // Priscus fr. 11, 17, 20; Marcellinus; Jordanes, Getica 180-218 (June 451)
+  { id: 'chalons', year: 451, month: 6, kind: 'war', needs: ['valentinian_iii'], text: 'Attila has been turned back out of Gaul. Aetius met him on the Catalaunian Plains with every people who hated him, and Theodoric, the old king of the Goths, was ridden over and killed. They say that one heard the dead still fighting in the air for three nights.' },
+  // Prosper for 452; Priscus fr. 22; Jordanes, Getica 219-223
+  { id: 'leo', year: 452, month: 8, kind: 'war', needs: ['valentinian_iii'], text: 'Attila came down into Italy this year. Aquileia is gone, so that people argue where it was. He has stopped at the Mincio and turned round. Pope Leo went out to him with two old senators. There was also plague in his camp, and an army from the East behind him. Leo has not mentioned them.' },
+  // Priscus fr. 24; Jordanes, Getica 254-258
+  { id: 'attila_dead', year: 453, month: 3, kind: 'politics', needs: ['valentinian_iii'], text: 'Attila is dead in his bed, on the night of another wedding, of a bleeding at the nose. His sons are dividing the nations by lot, like slaves.' },
+  // Prosper; Hydatius; John of Antioch fr. 201; Marcellinus (21 September 454)
+  { id: 'aetius_dead', year: 454, month: 8, kind: 'politics', needs: ['valentinian_iii'], text: 'Valentinian has killed Aetius. The general was reading him the accounts, and the emperor jumped up and shouted that he had borne enough treason, and put a sword through him with his own hand. A man at court, who was asked if it had been well done, said, "I do not know about that. I know that you have cut off your right hand with your left."' },
 ];
 
 /** Summers when no one could say who would be consul in January, or the men then named never took office: what the city

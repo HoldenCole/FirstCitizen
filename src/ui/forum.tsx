@@ -1,5 +1,6 @@
 import type { GameState, Person } from '../engine/types';
 import { Who } from './character';
+import { shownRuler } from '../engine/throneNews';
 import { bioScenarioOf, interludeYear } from '../data/contemporaries';
 import { SCENARIO_BY_ID } from '../data/scenarios';
 import { factionName } from '../engine/senate';
@@ -47,7 +48,7 @@ function lateLine(s: GameState, p: Person): string {
   // the date of death is in the column beside: say what he did
   if (!p.alive && p.hist === 'caesar') return 'Was dictator for life.';
   if (!p.alive) return held.length ? `Was ${consulships > 1 && held[held.length - 1] !== 'princeps' ? `${times(consulships)} consul` : officeWord(held[held.length - 1])}.` : 'Held no office.';
-  if (s.princepsId === p.id) return `Rules the empire${consulships > 1 ? `; ${times(consulships)} consul` : ''}.`;
+  if (shownRuler(s)?.id === p.id) return `Rules the empire${consulships > 1 ? `; ${times(consulships)} consul` : ''}.`;
   // his highest office is in the column beside
   return `${factionName(s, p.faction)}${consulships > 1 ? `; ${times(consulships)} consul` : ''}${p.exiled ? '; in exile' : ''}.`;
 }
@@ -66,7 +67,7 @@ export function Contemporaries({ s }: { s: GameState }) {
           {men.map((p) => {
             const f = figureOf(p)!;
             const best = p.offices.reduce<string | undefined>((b, o) => (RANK.indexOf(o.office) > RANK.indexOf(b ?? '') ? o.office : b), undefined);
-            const status = !p.alive ? `died ${p.deathYear !== undefined ? yearLabel(p.deathYear) : ''}` : s.princepsId === p.id ? 'Emperor' : s.magistrates.pontifex_maximus?.includes(p.id) && (!p.currentOffice || p.currentOffice === 'pontifex_maximus') ? 'Pontifex Maximus' : p.currentOffice && OFFICES[p.currentOffice] ? `${OFFICES[p.currentOffice].name} now` : best ? (best === 'princeps' ? 'once emperor' : `ex-${officeWord(best)}`) : 'no office yet';
+            const status = !p.alive ? `died ${p.deathYear !== undefined ? yearLabel(p.deathYear) : ''}` : shownRuler(s)?.id === p.id ? 'Emperor' : s.magistrates.pontifex_maximus?.includes(p.id) && (!p.currentOffice || p.currentOffice === 'pontifex_maximus') ? 'Pontifex Maximus' : p.currentOffice && OFFICES[p.currentOffice] ? `${OFFICES[p.currentOffice].name} now` : best ? (best === 'princeps' ? 'once emperor' : `ex-${officeWord(best)}`) : 'no office yet';
             return (
               <tr key={p.id} class={p.alive ? '' : 'muted'} data-tip={bioLine(s, f.key, f.bio) ? f.bio.split(/(?<=[a-z\d)])\. /).filter((x) => bioLine(s, f.key, x)).join('. ') : undefined}>
                 <td><b><Who s={s} p={p} /></b>{p.alive && <span class="muted"> · {age(s, p)}</span>}</td>

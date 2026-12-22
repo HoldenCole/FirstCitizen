@@ -19,10 +19,13 @@ export function apart(s: GameState, prov: string): Apart['by'] | undefined {
   if (!a) return undefined;
   return a.by === 'palmyra' && s.flags.fn_palmyra_falls !== undefined ? undefined : a.by;
 }
+/** Britain from the autumn of 410 and Africa from that of 439: lost for good, in a game whose history came to it (engine/romaUltima.ts sets the flag). */
+export const LOST_WEST = ['britannia', 'africa'];
+export const lostForGood = (s: GameState, prov: string): boolean => s.flags[`westLost_${prov}`] !== undefined;
 /** Rome's to give, tax and visit: Roman land that obeys Rome, or land Rome is at war for this month. */
-export const obeysRome = (s: GameState, prov: string): boolean => !apart(s, prov) || s.world.wars.some((w) => w.province === prov);
+export const obeysRome = (s: GameState, prov: string): boolean => (!apart(s, prov) && !lostForGood(s, prov)) || s.world.wars.some((w) => w.province === prov);
 /** The provinces behind a breach now, as a key for caches. */
-export const apartKey = (s: GameState): string => (s.year < 260 || s.year > 274 ? '' : Object.keys(PROVINCES).filter((p) => !obeysRome(s, p)).join());
+export const apartKey = (s: GameState): string => ((s.year < 260 || s.year > 274) && !LOST_WEST.some((p) => lostForGood(s, p)) ? '' : Object.keys(PROVINCES).filter((p) => !obeysRome(s, p)).join());
 
 /** The emperor in Gaul this month, while there is one. */
 export function gallicEmperor(s: GameState): string | undefined {

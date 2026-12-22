@@ -675,7 +675,7 @@ function seatContemporaries(s: GameState, scenario: string, later = false): numb
   for (const f of figuresFor(scenario)) {
     const a = s.year - f.born;
     // a list is seated once, so a boy whom history will make Princeps comes with it (Nero at twelve, Commodus at thirteen)
-    if (f.ruler || (a < 14 && !(later && f.reign !== undefined && a >= 8)) || (f.dies !== undefined && f.dies < s.year)) continue;
+    if (f.ruler || (a < 14 && !(later && f.reign !== undefined && (a >= 8 || f.reign <= s.year + 1))) || (f.dies !== undefined && f.dies < s.year)) continue;
     if (later && sameManSeated(s, f)) continue;
     n++;
     seatFigure(s, f, later);

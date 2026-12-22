@@ -634,6 +634,15 @@ export const CAESAR_YEARS: Record<string, [number, number, string][]> = {
   julian: [[361, 361, 'at Constantinople'], [362, 363, 'at Antioch']],
   jovian: [[363, 363, 'in the East'], [364, 364, 'on the road through Asia']],
   valentinian: [[364, 366, 'at Milan'], [367, 375, 'at Treveri']],
+  // R556. O. Seeck, Regesten der Kaiser und Päpste (1919); T. D. Barnes, in Antiquité Tardive 7 (1999), 165-174
+  gratian: [[367, 380, 'at Treveri'], [381, 383, 'at Milan']],
+  valentinian_ii: [[375, 378, 'at Sirmium'], [379, 387, 'at Milan'], [388, 388, 'at Thessalonica'], [389, 392, 'at Treveri and Vienne']],
+  maximus_e: [[383, 387, 'at Treveri'], [388, 388, 'at Milan and Aquileia']],
+  eugenius: [[392, 392, 'at Lugdunum'], [393, 394, 'at Milan']],
+  theodosius: [[379, 380, 'at Thessalonica'], [381, 387, 'at Constantinople'], [388, 391, 'at Milan'], [392, 393, 'at Constantinople'], [394, 395, 'at Milan']],
+  honorius: [[393, 393, 'at Constantinople'], [394, 401, 'at Milan'], [402, 423, 'at Ravenna']],
+  johannes: [[423, 425, 'at Ravenna']],
+  valentinian_iii: [[419, 422, 'at Ravenna'], [423, 424, 'at Constantinople'], [425, 439, 'at Ravenna'], [440, 440, 'at Rome'], [441, 449, 'at Ravenna']],
 };
 
 /** Where the list above puts the Caesar with this history key for the whole of that year, or undefined. Pure. */

@@ -36,6 +36,7 @@ import { LAWS, lawOfAge } from '../data/laws';
 import { lawAvailable } from '../engine/senate';
 import { PROVINCES } from '../data/world';
 import { ERA_NAMES } from '../engine/era';
+import { shownRuler } from '../engine/throneNews';
 import { heirAuctoritas, isPrinceps, prefect, reigningPrinceps, successionChance } from '../engine/court';
 
 function useAction(s: GameState): [boolean, () => void] {
@@ -520,8 +521,14 @@ function CourtCard({ s }: { s: GameState }) {
       </div>
     );
   }
-  const pr = reigningPrinceps(s);
+  const now = reigningPrinceps(s), pr = now && (shownRuler(s) ?? now);
   if (!pr) return null;
+  if (!pr.alive) return (
+    <div class="card">
+      <h3>The Imperial Court <span class="small muted">· Aula Caesaris</span></h3>
+      <p class="small"><b>{shortName(pr)}</b> is dead, and Rome is waiting to be told who comes after him.</p>
+    </div>
+  );
   return (
     <div class="card">
       <h3>The Imperial Court <span class="small muted">· Aula Caesaris</span></h3>

@@ -145,6 +145,20 @@ export const DATED: DatedThing[] = [
   until('consul_republic', 'title', -28, 'Supreme magistrate of the Republic.', 'The highest magistrate after the emperor.', 'Tacitus, Annals 1.3'),
   until('board_tribes', 'title', 14, 'The tribes give you your place:', 'The Senate gives you your place:', 'Tacitus, Annals 1.15'),
   until('board_twenty_six', 'title', -20, 'The twenty-six:', 'The twenty:', 'Cassius Dio 54.26'),
+  // R556. From Diocletian the ruler is dominus noster, "our lord", in every law and on every milestone, and no one calls
+  // him first among the citizens. The Senate's own first man (Princeps Senatus) and the camp's centurion keep their names.
+  { id: 'princeps', kind: 'title', to: 283, re: /\b(?:P|p)rinceps\b(?! (?:Senatus|Civitatis|iuventutis|Iuventutis|prior))|\bprincipes\b|\bPrincipate\b|(?<!version of |This |Not a )\bFirst Citizens?\b(?! save)/, source: 'dominus noster on the laws and milestones from Diocletian (A. Chastagnol, L\'évolution politique, sociale et économique du monde romain, 1982); Aurelius Victor 39.4',
+    after: [
+      [/\b(the|The|your|Your|his|His|new|last|old) Princeps(['’])(?![a-z])/g, '$1 emperor$2s'], [/\bPrinceps(['’])(?![a-z])/g, 'Emperor$1s'],
+      [/\b(a|A) (?:[Pp]rinceps\b(?! (?:Senatus|prior))|First Citizen\b)/g, '$1n emperor'],
+      [/(?<=\b(?:[a-z]+,?|The|His|Your|Every|No|Rome's) )[Pp]rinceps\b(?! (?:Senatus|Civitatis|iuventutis|Iuventutis|prior))/g, 'emperor'],
+      [/\b[Pp]rinceps\b(?! (?:Senatus|Civitatis|iuventutis|Iuventutis|prior))/g, 'Emperor'],
+      [/\bprincipes\b/g, 'emperors'], [/\bPrincipate\b/g, 'Empire'],
+      [/(?<!version of |This |Not a )\bFirst Citizens\b/g, 'emperors'],
+      [/(?<=\b(?!version of|This|Not a)(?:the|The|last|every|as|new|became|his|himself) )First Citizen\b/g, 'emperor'],
+      [/(?<!version of |This |Not a )\bFirst Citizen\b(?= of Rome)/g, 'emperor'],
+      [/(?<!version of |This |Not a )\bFirst Citizen\b(?! save)/g, 'Emperor'],
+    ] },
   { id: 'vigintivirate', kind: 'title', from: -289, to: 250, re: /\b(?:Tresvir Monetalis|Tresvir Capitalis|Decemvir Stlitibus Iudicandis)\b/, source: 'Cassius Dio 54.26; no holder is known after the middle of the third century' },
   since('mint_types', 'coin', -137, 'and choose what it shows: a god, Roma, or your own ancestors.', 'and see that it weighs true.', 'the denarius of Sextus Pompeius Fostlus, 137 BC, is among the first with a family\'s story'),
   until('mint_names', 'coin', -4, 'Strike the Republic\'s silver, and choose what it shows: a god, Roma, or your own ancestors.', 'See to the striking of the coin, with the emperor\'s head on it, and propose what stands on the other side.', 'the last moneyers to sign their coins are of about 4 BC'),

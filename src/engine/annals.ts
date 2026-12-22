@@ -10,6 +10,7 @@ import type { AnnalYear, GameState, LogEntry } from './types';
 import { age, diesHow, HEAD_DIES, shortName, yearLabel } from './util';
 import { choiceVoice, isVerb, pastVoice, Who } from './annalVoice';
 import { indiction } from './fasti';
+import { AFTER_CONSULS, FASTI } from '../data/fasti';
 import { OFFICES } from '../data/offices';
 import { PRAENOMEN_ABBR } from '../data/names';
 
@@ -239,11 +240,11 @@ function consulNames(s: GameState, year: number, held?: Map<number, string[]>): 
   const what = jan?.text.match(/^(?:A new year begins|The Ides of March, and new consuls\. The year is named): [^,]+, (.+)\.$/)?.[1];
   if (!what && year === s.year) return (s.magistrates.consul ?? []).filter((id) => s.people[id]).slice(0, 2).map((id) => shortName(s.people[id]));
   const book = held ?? consulsHeld(s);
-  if (what === 'with no consuls') return [];
+  if (what === 'with no consuls' || (what && what === AFTER_CONSULS[year])) return [];
   const of = what?.match(/^the consulship of (.+)$/);
   // a year that opened with one consul (his colleague elected died before January) is named for the man who filled the chair too
   const colleague = (one: string): string[] => { const rest = (book.get(year) ?? []).filter((n) => n !== one); return rest.length === 1 ? rest : []; };
-  if (of) { const pair = of[1].split(' and '); return pair.length > 1 ? pair : [...pair, ...colleague(pair[0])]; }
+  if (of) { const pair = of[1].split(' and '); if (pair.length === 1 && year >= 284 && FASTI[year]?.length === 1) return pair; return pair.length > 1 ? pair : [...pair, ...colleague(pair[0])]; }
   const yours = what?.match(/^your consulship(?:, with (.+))?$/);
   if (yours) {
     const pc = s.people[s.playerId];
