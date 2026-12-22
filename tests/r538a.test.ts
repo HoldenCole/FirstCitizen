@@ -88,6 +88,33 @@ describe('the first steps', () => {
     openStages(s);
     expect(ids(s)).toEqual(['death_in_family']);
   });
+  it('every first step reads whole and answers in every age', () => {
+    for (const scenario of ['hannibal', 'gracchi', 'nero', 'decius', 'constantine']) {
+      const make = () => {
+        const s = game({ scenario, startAge: 40 }), other = Object.values(s.people).find((p) => p.alive && p.gender === 'm' && p.familyId !== s.playerFamilyId)!;
+        s.player.money = 50_000; s.player.inRome = true;
+        s.player.staffPost = { province: 'asia', governorId: other.id, role: 'tribune', untilYear: s.year + 1 } as never;
+        s.world.wars = [{ id: 'w1', name: 'the Celtiberians', province: 'asia', enemyStrength: 50, progress: 10, severity: 2, startedYear: s.year } as never];
+        return { s, other };
+      };
+      const o = make().other;
+      const mains: [string, Record<string, string | number>][] = [['staff_battle', { say: 0 }], ['tribune_skirmish', { say: 0 }], ['triumph', { verse: 1 }], ['death_in_family', { rel: 'mother', name: 'Cornelia', age: 60 }],
+        ['succession', { deceased: 'Gaius Valerius', age: 60, funeral: 1000 }], ['tiro_funeral', { pid: o.id, o: 0, son: 1 }]];
+      for (const [id, ctx] of mains) for (let k = 0; k < 3; k++) {
+        const { s } = make();
+        s.pending = [{ eventId: id, ctx: { ...ctx, ...(id === 'succession' ? { heirId: s.playerId } : {}) } }];
+        for (let guard = 0; guard < 4 && (cleanPending(s), openStages(s), s.pending[0]); guard++) {
+          const pe = s.pending[0], ev = EVENTS[pe.eventId], v = stageView(s, pe);
+          expect(v, `${scenario} ${pe.eventId}`).toBeDefined();
+          const said = [ev.title(s, pe.ctx), ev.text(s, pe.ctx), v!.says, v!.place, v!.against, ...ev.options.map((x) => x.hint?.(s, pe.ctx) ?? '')];
+          const i = ev.options[k] && !ev.options[k].blocked?.(s, pe.ctx) ? k : 0;
+          said.push(resolveEvent(s, i));
+          expect(said.join('\n'), `${scenario} ${pe.eventId}`).not.toMatch(/undefined|NaN|\[object/);
+        }
+        expect(s.pending.some((p) => p.eventId === id), `${scenario} ${id}`).toBe(false);
+      }
+    }
+  });
   it('a first step whose decisive scene is gone goes too', () => {
     const s = recruit();
     s.pending = [{ eventId: 'soldier_fight', ctx: { war: 'w1', scene: 5, say: 0 } }];
