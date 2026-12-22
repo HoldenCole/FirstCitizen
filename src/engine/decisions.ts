@@ -143,7 +143,7 @@ export function gateTags(g: Gate | undefined): string[] {
 export function decisionKind(d: DecisionDef): 'career' | 'family' | 'religion' | 'state' | 'life' {
   const g = d.gate;
   if (g?.faith || g?.paths?.some((p) => p === 'priest' || p === 'clergy') || /religious_edict|state_cult|choose_patron|divine_|parentalia|sick_vow|dedicate_spoils|pilgrim/.test(d.id)) return 'religion';
-  if (g?.family?.length || /will|emancipate|divorce|family_council|tomb|agnomen|saturnalia|birthday/.test(d.id)) return 'family';
+  if (g?.family?.length || /will|emancipate|hand_over|divorce|family_council|tomb|agnomen|saturnalia|birthday/.test(d.id)) return 'family';
   if (d.group === 'major') return 'state';
   if (g?.paths?.length || g?.minRank) return 'career';
   return 'life';

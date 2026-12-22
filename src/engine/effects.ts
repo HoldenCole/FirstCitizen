@@ -1,4 +1,5 @@
 import { stressFactor } from './education';
+import { healthCeiling } from './oldAgeState';
 import type { Faction, GameState, StatKey } from './types';
 import { factionName } from './factionNames';
 import { TRAITS } from '../data/traits';
@@ -52,7 +53,8 @@ export function stress(s: GameState, d: number): string {
 export function health(s: GameState, d: number): string {
   const pc = player(s);
   const before = pc.health;
-  pc.health = clamp(pc.health + d, 0, 100);
+  // a body past sixty mends only so far (engine/oldAgeState.ts); what it already has above that wears off month by month
+  pc.health = clamp(pc.health + d, 0, d > 0 ? Math.max(before, healthCeiling(s)) : 100);
   return delta(Math.round(pc.health - before), d, 'Health');
 }
 export function clients(s: GameState, d: number): string {

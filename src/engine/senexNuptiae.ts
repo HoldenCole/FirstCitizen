@@ -29,6 +29,7 @@ import { makePerson } from './newgame';
 import { fertilityBoost } from './decisionState';
 import { dowryEstimate } from './dos';
 import { recordDowry } from './dowryState';
+import { aetasQuiet } from './oldAgeState';
 import * as fx from './effects';
 
 type Ctx = Record<string, string | number>;
@@ -165,7 +166,10 @@ function settle(s: GameState): void {
 
 export function senexNuptiaeMonthly(s: GameState): void {
   if (s.gameOver || s.pending.length || player(s).exiled) return;
-  if (s.sflags.senexOf && s.sflags.senexOf !== s.playerId) { settle(s); return; }
+  if (s.sflags.senexOf && s.sflags.senexOf !== s.playerId) {
+    if (s.sflags.oldHead !== s.sflags.senexOf || !s.people[s.sflags.senexOf]?.alive) settle(s); // he may have handed the house over and be living in it still
+    return;
+  }
   // a later will overrides an earlier: a boy disinherited by the will action (engine/decisions.ts) is cut out
   if ((s.sflags.senexClause === 'legacy' || s.sflags.senexClause === 'triens') && listOf(s.sflags.willDisinherit).includes(s.sflags.senexSon ?? '')) s.sflags.senexClause = 'cut';
 
@@ -196,7 +200,7 @@ export function senexNuptiaeMonthly(s: GameState): void {
   }
 
   // the bride
-  if (!brideEligible(s) || now(s) - (s.flags.senexAt ?? -9999) < BRIDE_GAP || !chance(s, BRIDE_CHANCE)) return;
+  if (!aetasQuiet(s) || !brideEligible(s) || now(s) - (s.flags.senexAt ?? -9999) < BRIDE_GAP || !chance(s, BRIDE_CHANCE)) return;
   const heir = grownHeir(s)!;
   const houses = lesserBrides(s);
   const names = humbleNomina(s);

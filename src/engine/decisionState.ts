@@ -89,13 +89,17 @@ export function applyWill(s: GameState, deceasedId: string, estateBefore: number
     lines.push(`The will is read: ${son.praenomen} is left nothing. He walks out of the atrium without a word.`);
     if (son.birthYear <= s.year - 18 && !s.pending.some((e) => e.eventId === 'will_contested')) s.pending.push({ eventId: 'will_contested', ctx: { pid: son.id, estate: Math.max(0, s.player.money) } });
   }
-  delete s.sflags.willLegacies; delete s.sflags.willDisinherit;
   if (s.flags[`tomb_${deceasedId}`]) {
     s.families[s.playerFamilyId].prestige += 6;
     lines.push('He is laid in his tomb on the Appian Way, where every traveller to Rome reads his name (house prestige +6).');
   }
-  for (const k of ['will_people', 'will_freedom', 'will_princeps', 'will_tribe', 'will_hospes', 'transitio', 'vowUntil', 'vowPrestige', 'otium', 'rexSacrorum', 'fertilityUntil', 'pactUntil', 'divineLife', 'dictatorLife', 'signaSavings', 'sportulaAcc', `tomb_${deceasedId}`]) delete s.flags[k];
-  delete s.sflags.vowFam; delete s.sflags.vowHead; delete s.sflags.pactWith; delete s.sflags.philosophy; delete s.sflags.sportula;
+  dropWill(s, deceasedId);
   if (heir) heir.opinion = 100;
   return lines;
+}
+/** The will is spent, or there is nothing left to leave; and what was the testator's own ends with it. */
+export function dropWill(s: GameState, deceasedId?: string): void {
+  delete s.sflags.willLegacies; delete s.sflags.willDisinherit;
+  for (const k of ['will_people', 'will_freedom', 'will_princeps', 'will_tribe', 'will_hospes', 'transitio', 'vowUntil', 'vowPrestige', 'otium', 'rexSacrorum', 'fertilityUntil', 'pactUntil', 'divineLife', 'dictatorLife', 'signaSavings', 'sportulaAcc', ...(deceasedId ? [`tomb_${deceasedId}`] : [])]) delete s.flags[k];
+  delete s.sflags.vowFam; delete s.sflags.vowHead; delete s.sflags.pactWith; delete s.sflags.philosophy; delete s.sflags.sportula;
 }

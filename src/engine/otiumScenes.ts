@@ -3,6 +3,7 @@
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, pick } from './rng';
+import { aetasQuiet } from './oldAgeState';
 import * as fx from './effects';
 import { player, stat } from './util';
 
@@ -11,7 +12,7 @@ export const dialogueOdds = (s: GameState) => Math.min(0.9, DIALOGUE + stat(play
 const SCENES = ['otium_called', 'otium_dialogue', 'otium_visitors'] as const;
 
 export function otiumScenesMonthly(s: GameState): void {
-  if (s.gameOver || s.pending.length || !s.flags.otium || player(s).exiled) return;
+  if (!aetasQuiet(s) || s.gameOver || s.pending.length || !s.flags.otium || player(s).exiled) return;
   if (s.flags.otiumAt !== undefined && s.stats.monthsPlayed - s.flags.otiumAt < 12) return;
   if (!chance(s, 0.05)) return;
   s.flags.otiumAt = s.stats.monthsPlayed;

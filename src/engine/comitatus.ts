@@ -55,6 +55,7 @@
 // dangers fall), cmAsk_<leg> and cmOut_<leg> (once a game), each stop's event id (once a game), cme_<scene> (an echo
 // told), cmYoung (he went as a young man in a kinsman's train). The life map (engine/iterVitae.ts noteJourney, kind
 // 'comes') marks where he joined Caesar and each court or frontier met on the road.
+import { fieldBar } from './oldAgeState';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ITINERA, caesarAway, iterAt, ymIndex, type Iter, type IterStop, type YM } from '../data/itinera';
@@ -389,7 +390,7 @@ function withLead(s: GameState, it: Iter, ld: Person): boolean {
 /** Caesar (or the leg's general) would take the head of the house on this leg now, and he is free to go. */
 export function invitable(s: GameState, it: Iter): boolean {
   const ld = leaderOf(s, it);
-  if (!ld || JOIN_OK[it.id]?.(s) === false || !(it.lead ? withLead(s, it, ld) : withCaesar(s, it.provinces)) || !free(s)) return false;
+  if (!ld || fieldBar(s) || JOIN_OK[it.id]?.(s) === false || !(it.lead ? withLead(s, it, ld) : withCaesar(s, it.provinces)) || !free(s)) return false;
   return stopsAhead(s, it).length > 0;
 }
 

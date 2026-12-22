@@ -36,6 +36,7 @@ import { ERA_NAMES } from '../engine/era';
 import { factionName } from '../engine/senate';
 import { dayYear, rung } from '../engine/cotidieState';
 import { priceTalk } from '../data/periodWords';
+import { healthCeiling } from '../engine/oldAgeState';
 import { lawEnacted, lastHeld, shortName, yearsBetween } from '../engine/util';
 import { isWard, TOGA_AGE } from '../engine/childState';
 import { isProdigy, studied } from '../engine/education';
@@ -157,7 +158,7 @@ export function Overview({ s }: { s: GameState }) {
                   <b>{stat(pc, k)}</b>
                 </div>
               ))}
-              <Meter label="Health" value={pc.health} tip="Low health weakens you and can kill you. Rest restores it." />
+              <Meter label="Health" value={pc.health} tip={`Low health weakens you and can kill you. Rest restores it.${age(s, pc) >= 60 ? ` At ${age(s, pc)} it cannot rise above ${healthCeiling(s)}: the limit falls every year, and with each lasting infirmity.` : ''}`} />
               <Meter label="Stress" value={p.stress} invert tip="Too much stress harms health, causes vices and costs actions. Rest, philosophy, banquets reduce it." />
             </div>
           </div>

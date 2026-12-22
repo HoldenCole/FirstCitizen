@@ -45,7 +45,7 @@ export function naturalDeath(s: GameState): void {
   if (!cur.alive) return;
   if (rand(s) >= monthlyDeathChance(s)) return;
   if (illDeath(s) && !warned(s)) { forceWarning(s); return; }
-  playerDies(s, cur.health < 30 ? 'after a long illness' : cur.health < 60 ? 'of a fever that would not break' : age(s, cur) >= 55 ? 'suddenly, of a stroke at his own table' : 'suddenly, of a fever caught on the road');
+  playerDies(s, cur.health < 30 ? 'after a long illness' : cur.health < 60 ? 'of a fever that would not break' : age(s, cur) >= 60 && (age(s, cur) >= 75 || (s.year + s.month) % 2 === 0) ? 'of old age, in his bed' : age(s, cur) >= 55 ? 'suddenly, of a stroke at his own table' : 'suddenly, of a fever caught on the road');
 }
 
 type Kind = 'health' | 'stress' | 'drink';
@@ -232,7 +232,7 @@ const EV_END: Record<string, EventDef> = {
     id: 'mors_lectus', image: '🕯', arc: { id: 'mors', stage: 1, of: 2 }, title: (_s, c) => `The Deathbed of ${c.short}`,
     text: (s, c) => {
       const warn = c.warnedAt !== '' && c.warnedAt !== undefined ? ` You were warned in ${yearLabel(n(c.warnedAt))}, and you know it.` : '';
-      return `${openingText(LECTUS_OPEN, s, c)}${warn}\n\nAt the bed: ${c.at}. ${c.slaveName ? `${c.slaveName}, who has nursed you, wets your lips with a sponge.` : 'The slaves who have nursed you stand by the wall.'}\n\nYour will lies sealed in the temple of Vesta, and the seven witnesses ${String(c.where).includes('Rome') ? 'are in the house' : 'are at hand'}. There is breath left for one thing more.`;
+      return `${openingText(LECTUS_OPEN, s, c)}${warn}\n\nAt the bed: ${c.at}. ${c.slaveName ? `${c.slaveName}, who has nursed you, wets your lips with a sponge.` : 'The slaves who have nursed you stand by the wall.'}\n\nYour will lies sealed in the temple of Vesta, and the seven witnesses ${String(c.where).includes('Rome') ? 'are in the house' : 'are at hand'}. There is breath left for one thing more.${c.unsaid === 'refused' ? ` ${c.heirName} asked you once when the house would be his, and you told him: when you were carried out of it. He has not said a word about that tonight.` : c.unsaid === 'broke' ? ` You gave ${c.heirName} a date once for the house, and let it go by. You have both been thinking of it all evening.` : ''}`;
     },
     options: [
       { label: 'Name your heir before the witnesses, and commend him to them.', hint: () => 'Your heir begins with dignitas +3 and clients +5: the men at the bed will stand by him',
@@ -248,6 +248,11 @@ const EV_END: Record<string, EventDef> = {
         } },
       { label: 'Say only: be worthy of the house.', hint: () => 'Your heir\'s stress −10; your last words go into the house\'s history',
         effect: (s, c) => { s.player.houseHistory.push(`${yearLabel(s.year)}: the last words of ${c.short} to his ${c.heirRel}: "Be worthy of the house."`); return fx.join(`You hold ${c.heirName}'s hand. "Be worthy of the house." Then you sleep, and do not wake`, fx.stress(s, -10)); } },
+      { label: 'Take the ring from your finger, and put it on his.', hint: () => 'Influence +6 for your heir: your seal is his before the witnesses, and no letter of the house stops for a day',
+        effect: (s, c) => fx.join(`It is loose on you now, and comes off without soap. You put it on ${c.heirName}'s hand and close the fingers over it, and he keeps them closed`, fx.influence(s, 6)) },
+      { label: 'Send the others out, and say to him what you never said.', hint: () => 'Your heir\'s stress −18; no one else will ever know what was said',
+        hidden: (_s, c) => !c.unsaid, blocked: (_s, c) => (c.unsaid ? null : 'There is nothing unsaid between you.'),
+        effect: (s, c) => fx.join(c.unsaid === 'broke' ? `"I said a day, and I let it pass. I was afraid of the morning after it." ${c.heirName} says that he knew, and stays until it is over` : `"I should have given it to you while I could watch you have it." ${c.heirName} says that it does not matter, and it nearly does not`, fx.stress(s, -18)) },
     ],
   },
   mors_subita: {

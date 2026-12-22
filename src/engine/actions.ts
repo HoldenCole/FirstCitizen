@@ -22,6 +22,7 @@ import { patronGrowth } from './faithState';
 import { decisionGrowth } from './decisionState';
 import { tell, tellIndex } from './told';
 import { AT_HIS_SIDE, STAFF_AMBUSH, STAFF_ROBBERS } from '../data/toldTexts';
+import { armsBar, readBar, rostraBar } from './oldAgeState';
 import * as fx from './effects';
 import { studentSeaLine } from './praedones';
 import { eligibility } from './elections';
@@ -209,7 +210,7 @@ export const ACTIONS: ActionDef[] = [
     // the Campus Martius at home; abroad, the drill-field of the camp, or wherever an exile can find a sparring partner.
     // Like any study it may be taken more than once a month (a standing focus does), at falling odds (growthChance).
     id: 'train_arms', name: 'Train at Arms', category: 'self', desc: 'Sword, javelin, horse, and a river swum in full kit.',
-    odds: (s) => growthChance(s, 'martial'), blocked: (s) => masteredBlock(s, 'martial'),
+    odds: (s) => growthChance(s, 'martial'), blocked: (s) => armsBar(s) ?? masteredBlock(s, 'martial'),
     run: (s) => {
       const hp = fx.health(s, 1), strain = fx.stress(s, 1);
       const g = armsGround(s);
@@ -218,7 +219,7 @@ export const ACTIONS: ActionDef[] = [
   },
   {
     id: 'study_philosophy', name: 'Read Philosophy', category: 'self', desc: 'Plato, Panaetius, Epicurus. Calms the mind and sharpens it.',
-    cost: () => 40, odds: (s) => growthChance(s, 'learning'),
+    cost: () => 40, odds: (s) => growthChance(s, 'learning'), blocked: readBar,
     run: (s) => {
       fx.money(s, -40);
       const calm = fx.stress(s, -4);
@@ -451,7 +452,7 @@ export const ACTIONS: ActionDef[] = [
   {
     id: 'speech_rostra', name: 'Speak from the Rostra', category: 'politics', desc: 'Address the crowd in the Forum. Wins popularity — if it goes well.',
     gain: () => 'Success: popularity +5 (a quarter of the time +9 and dignitas +2). Failure: popularity −2.',
-    blocked: (s) => notInRome(s) ?? (age(s, player(s)) < 17 ? 'You are too young: a man addresses the people from the age of 17.' : null),
+    blocked: (s) => notInRome(s) ?? (age(s, player(s)) < 17 ? 'You are too young: a man addresses the people from the age of 17.' : rostraBar(s)),
     odds: (s) => fx.checkChance(s, 'oratory', 7),
     run: (s) => {
       const p = fx.checkChance(s, 'oratory', 7);

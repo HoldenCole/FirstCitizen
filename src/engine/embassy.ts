@@ -12,6 +12,7 @@ import { chance, clamp, pick } from './rng';
 import { addStanding, age, hasHeld, log, player, stat } from './util';
 import { atWarWithRome, foreignOf, foreignView, powersNow, rulerNow } from './foreignState';
 import { POWER_DEFS, footingIn, rulerIn } from '../data/powers';
+import { aetasQuiet } from './oldAgeState';
 import * as fx from './effects';
 import { noteJourney } from './iterVitae';
 import { isDated, restKey } from './foreignWars';
@@ -78,7 +79,7 @@ const OPEN: Opening[] = [
 export function embassyMonthly(s: GameState): void {
   const pc = player(s);
   if (s.gameOver || pc.exiled || s.pending.length || !s.player.inRome || s.player.command) return;
-  if (age(s, pc) < 55 || !hasHeld(pc, 'consul')) return;
+  if (!aetasQuiet(s) || age(s, pc) < 55 || !hasHeld(pc, 'consul')) return;
   if (s.stats.monthsPlayed - (s.flags.embassyAt ?? -99) < 60 || !chance(s, 0.02)) return;
   s.flags.embassyAt = s.stats.monthsPlayed;
   const targets = embassyTargets(s);

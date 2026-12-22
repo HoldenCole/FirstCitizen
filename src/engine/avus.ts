@@ -5,6 +5,7 @@
 import type { GameState, Person, StatKey } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, pick } from './rng';
+import { aetasQuiet } from './oldAgeState';
 import * as fx from './effects';
 import { age, player, shortName } from './util';
 
@@ -18,7 +19,7 @@ export function grandsons(s: GameState): Person[] {
 
 export function avusMonthly(s: GameState): void {
   const pc = player(s);
-  if (s.gameOver || s.pending.length || pc.exiled || age(s, pc) < 55) return;
+  if (!aetasQuiet(s) || s.gameOver || s.pending.length || pc.exiled || age(s, pc) < 55) return;
   if (s.flags.avusAt !== undefined && s.stats.monthsPlayed - s.flags.avusAt < 24) return;
   const gs = grandsons(s);
   if (!gs.length || !chance(s, 0.03)) return;

@@ -6,6 +6,7 @@ import { clericHouse } from '../data/contemporaries';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick } from './rng';
 import { addOpinion, addRelation, age, gentes, player, rankOf, shortName, stat } from './util';
+import { aetasQuiet } from './oldAgeState';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -13,7 +14,7 @@ export const isElder = (s: GameState) => { const pc = player(s); return age(s, p
 const splitChance = (s: GameState) => clamp(0.35 + stat(player(s), 'oratory') * 0.025 + stat(player(s), 'learning') * 0.015, 0.1, 0.9);
 
 export function elderMonthly(s: GameState): void {
-  if (s.gameOver || s.pending.length || !isElder(s) || s.month % 4 !== 1 || !chance(s, 0.3)) return;
+  if (!aetasQuiet(s) || s.gameOver || s.pending.length || !isElder(s) || s.month % 4 !== 1 || !chance(s, 0.3)) return;
   const houses = Object.values(s.families).filter((f) => !f.isPlayer && !clericHouse(f) && f.headId && s.people[f.headId]?.alive);
   const youth = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.familyId !== s.playerFamilyId && age(s, p) >= 16 && age(s, p) <= 19 && s.flags[`pupilAsked_${p.id}`] === undefined);
   if (youth.length && chance(s, 0.5)) { s.pending.push({ eventId: 'elder_pupil', ctx: { pid: pick(s, youth).id } }); return; }

@@ -5,6 +5,7 @@
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
+import { aetasQuiet } from './oldAgeState';
 import * as fx from './effects';
 import { age, log, player } from './util';
 
@@ -17,10 +18,10 @@ export function podagraMonthly(s: GameState): void {
   if (s.gameOver || pc.exiled) return;
   if (s.flags.gout === 2 && chance(s, FLARE)) log(s, fx.join('Your foot swells in the night; you are carried to the Forum in a litter', fx.health(s, -3), fx.stress(s, 2)), 'bad');
   if (s.flags.goutUntil !== undefined && s.stats.monthsPlayed >= s.flags.goutUntil) {
-    delete s.flags.goutUntil; s.flags.gout = 3;
+    delete s.flags.goutUntil; s.flags.gout = 3; fx.removeTrait(s, 'gouty');
     log(s, 'A year of water and barley bread: the swelling has gone down, and your physician is insufferable about it.', 'good');
   }
-  if (s.pending.length || s.flags.gout || age(s, pc) < 55 || s.player.money < 20_000 || !chance(s, 0.008)) return;
+  if (!aetasQuiet(s) || s.pending.length || s.flags.gout || age(s, pc) < 55 || s.player.money < 20_000 || !chance(s, 0.008)) return;
   s.flags.gout = 1;
   s.pending.push({ eventId: 'podagra', ctx: {} });
 }
@@ -30,10 +31,10 @@ const EV: Record<string, EventDef> = {
     id: 'podagra', image: '🦶', title: () => 'Gout',
     text: () => `You wake in the night with your great toe on fire; by morning the foot is red and swollen and you cannot bear the sheet on it. Your Greek physician calls it podagra, the snare of the foot, and blames forty years of Falernian and peacock. He has three remedies, and two of them you will hate.`,
     options: [
-      { label: 'Water, barley and no more feasts, for a year.', hint: () => `Stress +5; the gout clears in ${ABSTAIN_MONTHS} months`, effect: (s) => { s.flags.goutUntil = s.stats.monthsPlayed + ABSTAIN_MONTHS; return fx.join('You give your cook a long holiday', fx.stress(s, 5)); } },
+      { label: 'Water, barley and no more feasts, for a year.', hint: () => `Stress +5; you are Gouty (martial −2) until it clears in ${ABSTAIN_MONTHS} months`, effect: (s) => { s.flags.goutUntil = s.stats.monthsPlayed + ABSTAIN_MONTHS; return fx.join('You give your cook a long holiday', fx.addTrait(s, 'gouty'), fx.stress(s, 5)); } },
       { label: `Take the hot springs at Baiae (${BAIAE.toLocaleString('en-US')} denarii).`, hint: () => `−${BAIAE.toLocaleString('en-US')} denarii; health +5; the gout eases for good`, blocked: (s) => (s.player.money < BAIAE ? `You need ${BAIAE.toLocaleString('en-US')} denarii` : null),
         effect: (s) => { s.flags.gout = 3; return fx.join('A month of sulphur baths and sea air on the Bay of Naples, among half the Senate with the same complaint', fx.money(s, -BAIAE), fx.health(s, 5)); } },
-      { label: 'Live as you always have.', hint: () => `Each month from now, a ${Math.round(FLARE * 100)}% chance of a flare (health −3, stress +2)`, effect: (s) => { s.flags.gout = 2; return 'You send the physician away and call for the Falernian.'; } },
+      { label: 'Live as you always have.', hint: () => `Each month from now, a ${Math.round(FLARE * 100)}% chance of a flare (health −3, stress +2); you are Gouty (martial −2), and no one sends you to an army`, effect: (s) => { s.flags.gout = 2; return fx.join('You send the physician away and call for the Falernian', fx.addTrait(s, 'gouty')); } },
     ],
   },
 };

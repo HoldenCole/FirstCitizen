@@ -36,6 +36,13 @@ export const TRAITS: Record<string, TraitDef> = {
   sickly: { id: 'sickly', name: 'Sickly', desc: 'Prone to fevers.', opposite: 'robust', health: -4 },
   // acquired
   blind: { id: 'blind', name: 'Blind', desc: 'Has lost his sight in old age. Others read to him and lead him. Cannot seek a war command.', stats: { martial: -4, stewardship: -2 }, acquired: true },
+  // what age takes (engine/oldAge.ts): each says what it stops and why
+  dim_eyes: { id: 'dim_eyes', name: 'Failing Eyes', desc: 'Cannot make out a page. No reading without a secretary or a slave to read aloud.', stats: { learning: -2 }, acquired: true },
+  deaf: { id: 'deaf', name: 'Hard of Hearing', desc: 'Misses what is said behind a hand, and most of what is said to his left.', stats: { intrigue: -2, oratory: -1 }, acquired: true },
+  tremor: { id: 'tremor', name: 'Shaking Hands', desc: 'Cannot hold a pen or a rein steady. Not sent to an army or a province once it is known.', stats: { martial: -2, stewardship: -1 }, health: -1, acquired: true },
+  short_breath: { id: 'short_breath', name: 'Short of Breath', desc: 'Stops on every stair. Cannot be heard from the Rostra or train at arms, and is not sent to an army or a province once it is known.', stats: { oratory: -2, martial: -2 }, health: -2, acquired: true },
+  forgetful: { id: 'forgetful', name: 'Failing Memory', desc: 'Loses names, and the thread of a speech.', stats: { oratory: -1, intrigue: -1, learning: -1 }, health: -1, acquired: true },
+  gouty: { id: 'gouty', name: 'Gouty', desc: 'Cannot bear a shoe on a bad day. Cannot train at arms, and is not sent to an army or a province once it is known.', stats: { martial: -2 }, health: -1, acquired: true },
   stoic: { id: 'stoic', name: 'Stoic', desc: 'Follower of the Porch. Stress weighs lightly.', stats: { learning: 1 }, stress: -0.25, acquired: true },
   epicurean: { id: 'epicurean', name: 'Epicurean', desc: 'Seeks tranquil pleasure, avoids politics.', stats: { learning: 1 }, stress: -0.15, acquired: true },
   veteran: { id: 'veteran', name: 'Veteran', desc: 'Has seen the battle line.', stats: { martial: 2 }, acquired: true },

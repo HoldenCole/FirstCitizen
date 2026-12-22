@@ -5,6 +5,7 @@
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
+import { aetasQuiet } from './oldAgeState';
 import * as fx from './effects';
 import { age, player } from './util';
 
@@ -12,7 +13,7 @@ export const READER = 2000;
 
 export function caecusMonthly(s: GameState): void {
   const pc = player(s);
-  if (s.flags.caecusSeen || age(s, pc) < 66 || pc.traits.includes('blind') || s.gameOver || s.pending.length || !chance(s, 0.002)) return;
+  if (!aetasQuiet(s) || s.flags.caecusSeen || age(s, pc) < 66 || pc.traits.includes('blind') || s.gameOver || s.pending.length || !chance(s, 0.002)) return;
   s.flags.caecusSeen = 1;
   s.pending.push({ eventId: 'caecus', ctx: {} });
 }

@@ -12,7 +12,7 @@ import { clericHouse, fameMortality } from '../data/contemporaries';
 import { arcScripted } from './arcs';
 import { medicusFactor, tutorBonus } from './householdState';
 import { teacherBonus } from './commerce';
-import { applyWill, fertilityBoost, isEmancipated } from './decisionState';
+import { applyWill, dropWill, fertilityBoost, isEmancipated } from './decisionState';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { makePerson } from './newgame';
 import { addOpinion, addRelation, age, fullName, gentes, log, nextOrdinal, player, playerFamilyMembers, rankOf, shortName, STAT_KEYS, yearLabel } from './util';
@@ -26,6 +26,7 @@ import { abroadSuccession } from './abroadState';
 import { newTongues } from './linguae';
 import { andList, bedside, deathPlace, slowDeath } from './valetudoState';
 import { GROWN } from './heirAge';
+import { clearOldHead, oldHead } from './oldAgeState';
 import { matchHouse } from './gensName';
 import { ownClassMatches } from './ownClass';
 import { deathScene as kinDeathScene } from './contuberniumState'; // which deaths in the house are scenes of their own (R529)
@@ -343,7 +344,14 @@ export function killPerson(s: GameState, p: Person, cause = '', quiet = false): 
   if (fam.isPlayer && p.id !== s.playerId) {
     log(s, `${fullName(p)} has died${cause}.`, 'family');
     // near kin are a scene of their own, with how it happened (engine/contubernium.ts, R529); the rest the plain Mourning
-    if (!quiet) s.pending.push(kinDeathScene(s, p, rel, { name: fullName(p), rel, age: age(s, p) }));
+    if (p.id === s.sflags.oldHead) {
+      // the old head of the house: his name counts for the house now, and his deathbed is a scene (engine/oldAge.ts)
+      fam.prestige += Math.round(p.dignitas / 40) + (s.flags[`tomb_${p.id}`] ? 6 : 0);
+      delete s.flags[`tomb_${p.id}`];
+      s.player.houseHistory.push(`${yearLabel(s.year)}: death of ${fullName(p)}, who had handed the house to ${shortName(player(s))}, aged ${age(s, p)}.`);
+    }
+    if (p.id === s.sflags.oldHead && !quiet && !cause) s.pending.push({ eventId: 'pater_lectus', ctx: { pid: p.id, name: shortName(p), rel, age: age(s, p) } });
+    else if (!quiet) s.pending.push(kinDeathScene(s, p, rel, { name: fullName(p), rel, age: age(s, p) }));
   } else if (!fam.isPlayer && !quiet && isFriend(s, p)) {
     // a sworn friend is a scene, never one name among the month's deaths (engine/coniunx.ts amicus_mortuus)
     log(s, `${shortName(p)}, your friend, has died${cause}.`, 'family');
@@ -393,7 +401,7 @@ export function relationLabel(s: GameState, p: Person): string {
 export function heirCandidates(s: GameState): Person[] {
   const pc = player(s);
   // a living father of the heir start does not inherit from his son
-  const fam = playerFamilyMembers(s).filter((p) => p.gender === 'm' && p.id !== pc.id && p.id !== s.sflags.heirFather && !isEmancipated(s, p.id));
+  const fam = playerFamilyMembers(s).filter((p) => p.gender === 'm' && p.id !== pc.id && p.id !== s.sflags.heirFather && p.id !== s.sflags.oldHead && !isEmancipated(s, p.id));
   const sons = fam.filter((p) => pc.childrenIds.includes(p.id)).sort((a, b) => a.birthYear - b.birthYear || a.birthMonth - b.birthMonth);
   // then the nearest agnates, as Roman law had it: a dead son's sons, then brothers, then nephews, then uncles and cousins
   const isBrother = (p: Person) => (!!pc.fatherId && p.fatherId === pc.fatherId) || sameHouseFather(p, pc);
@@ -420,7 +428,8 @@ export const lastHeirInPower = (s: GameState, id: string): boolean => {
 export function currentHeir(s: GameState): Person | undefined {
   const designated = s.player.heirId ? s.people[s.player.heirId] : undefined;
   if (designated?.alive && designated.familyId === s.playerFamilyId && !isEmancipated(s, designated.id)) return designated;
-  return heirCandidates(s)[0] ?? willHeir(s);
+  // an old man who gave up the house takes the keys back when no one else is left (engine/oldAge.ts)
+  return heirCandidates(s)[0] ?? willHeir(s) ?? oldHead(s);
 }
 
 /** Player dies: pass to heir or end the game. */
@@ -468,20 +477,36 @@ export function playerDies(s: GameState, cause: string): void {
     s.gameOver = { reason: `${fullName(pc)} died without an heir. The house falls silent; its masks gather dust in the atrium.`, score: legacyScore(s) };
     return;
   }
+  if (heir.id === s.sflags.oldHead) clearOldHead(s); // the old man takes back what he gave
+  else if (oldHead(s)) s.sflags.oldHeadMemo = 'outlived'; // he has buried the man he gave it to
   if (isEmancipated(s, heir.id)) {
     // no one was left in his power: his will names the son he set free
     delete s.flags[`emancipated_${heir.id}`];
     log(s, `No son was left in ${shortName(pc)}'s power, so his will names ${shortName(heir)}, the son he emancipated, heir to the house.`, 'family');
     s.player.houseHistory.push(`${yearLabel(s.year)}: ${fullName(heir)}, emancipated in his father's lifetime, was named heir by his will.`);
   }
+  const estateBefore = s.player.money;
+  const funeral = Math.round(Math.max(0, s.player.money) * 0.1);
+  const { crowns, after } = passHouse(s, pc, heir, deadRank, { estateBefore, funeral });
+  s.pending.unshift({ eventId: 'succession', ctx: { heirId: heir.id, funeral, deceased: fullName(pc), age: a, deadId: pc.id, cause, crowns, ...(high ? { high } : {}), ...before, ...after } });
+  // his last scene comes before his funeral: a deathbed if death came slowly, a few lines if it came at once (engine/valetudo.ts)
+  if (scene) s.pending.unshift(scene);
+}
+
+/** What the new head keeps of the old one's: a dead man's friends drift, a living man's word still holds some of them. */
+const KEEPS = { dead: { influence: 0.4, popularity: 0.5, clients: 0.7, standing: 0.5 }, living: { influence: 0.6, popularity: 0.6, clients: 0.9, standing: 0.7 } } as const;
+/** With the seal kept back, the old man's letters still go out in his own name. */
+export const SEAL_KEPT = 0.75;
+
+/** The house passes from one man to the next: at a death (`death`), or while the old man lives (handHouse below). */
+function passHouse(s: GameState, pc: Person, heir: Person, deadRank: number, death?: { estateBefore: number; funeral: number }): { crowns: string; after: Record<string, number> } {
+  const keep = death ? KEEPS.dead : KEEPS.living;
   // the dead man's business dies with him: what was waiting for him (his triumph, his lawsuits, his creditors' letters) is
   // not his heir's, and a boy of ten is not asked to petition for his father's triumph. News of the family stays.
   s.pending = s.pending.filter((pe) => SURVIVES_HIM.has(pe.eventId));
   delete s.held; // what waited in Rome waited for him
   // Inheritance: Roman law allowed testamentary freedom; we keep the estate whole, minus funeral costs and legacies.
-  const estateBefore = s.player.money;
-  const funeral = Math.round(Math.max(0, s.player.money) * 0.1);
-  s.player.money -= funeral;
+  if (death) s.player.money -= death.funeral;
   s.playerId = heir.id;
   s.families[s.playerFamilyId].headId = heir.id;
   s.player.generation++;
@@ -504,7 +529,12 @@ export function playerDies(s: GameState, cause: string): void {
   for (const k of ['exsScene', 'exsRome', 'exsFoe', 'exsExileAt', 'exsExileTo']) delete s.flags[k];
   // the letters he sent to kings and the wars that cost him his name at a court die with him; the courts think half as
   // well of his heir, and a guest-friend stays with the house (engine/abroadState.ts)
-  abroadSuccession(s, { id: pc.id, rank: deadRank });
+  if (death) abroadSuccession(s, { id: pc.id, rank: deadRank });
+  else {
+    abroadSuccession(s); // no one mourns a living man: the courts only think again of who speaks for the house
+    delete s.sflags.memHeir; delete s.flags.memHeirAt; delete s.sflags.memHeirOf;
+    s.sflags.memHead = heir.id;
+  }
   // a trade dies with the man (a business is sold into the estate); the heir has his own schooling
   if (s.player.calling) {
     const cap = CALLINGS[s.player.calling.id]?.capital ?? 0;
@@ -528,15 +558,16 @@ export function playerDies(s: GameState, cause: string): void {
   if (age(s, heir) < GROWN && s.era === 'civil_war' && s.sflags.cwSide && s.sflags.cwRebel !== heir.id) s.sflags.cwSide = 'neutral';
   delete s.sflags.namedTutor; // the clause in the old will is spent either way
   s.player.stress = 20;
-  s.player.influence = Math.round(s.player.influence * 0.4);
+  s.player.influence = Math.round(s.player.influence * (death ? keep.influence : s.flags.oldHeadSeal ? SEAL_KEPT : keep.influence));
   if (s.flags.memoirHeirDig) { heir.dignitas += s.flags.memoirHeirDig; delete s.flags.memoirHeirDig; } // a father's name defended in his memoirs
   { const t1 = inheritDynast(s); if (t1) log(s, t1, 'event'); const t2 = inheritFollowing(s, () => rand(s)); if (t2) log(s, t2, 'event'); } // the great man's account and the father's following (engine/dynastState.ts, followingState.ts)
-  s.player.popularity = Math.round(s.player.popularity * 0.5 + 5);
-  s.player.clients = Math.round(s.player.clients * 0.7);
-  for (const f of ['optimates', 'moderates', 'populares'] as const) s.player.standing[f] = Math.round(s.player.standing[f] * 0.5);
+  s.player.popularity = Math.round(s.player.popularity * keep.popularity + 5);
+  s.player.clients = Math.round(s.player.clients * keep.clients);
+  for (const f of ['optimates', 'moderates', 'populares'] as const) s.player.standing[f] = Math.round(s.player.standing[f] * keep.standing);
   heir.ambition = 1;
   heir.opinion = 100;
-  for (const line of applyWill(s, pc.id, estateBefore)) log(s, line, 'family');
+  if (death) for (const line of applyWill(s, pc.id, death.estateBefore)) log(s, line, 'family');
+  else dropWill(s); // there is nothing left to leave: the estate has a master already
   // his crowns were his own: they hang in the atrium now (the house's prestige has them), and the heir must win his own
   const crowns = (s.player.decorations ?? []).join(',');
   s.player.decorations = [];
@@ -544,9 +575,56 @@ export function playerDies(s: GameState, cause: string): void {
   s.player.postsHeld = [];
   delete s.flags.primipilaris;
   const after = { cliA: s.player.clients, infA: Math.round(s.player.influence), popA: Math.round(s.player.popularity), optimatesA: Math.round(s.player.standing.optimates), moderatesA: Math.round(s.player.standing.moderates), popularesA: Math.round(s.player.standing.populares), digHeir: Math.round(heir.dignitas), inherit: Math.round(s.player.money), prestige: Math.round(s.families[s.playerFamilyId].prestige) };
-  s.pending.unshift({ eventId: 'succession', ctx: { heirId: heir.id, funeral, deceased: fullName(pc), age: a, deadId: pc.id, cause, crowns, ...(high ? { high } : {}), ...before, ...after } });
-  // his last scene comes before his funeral: a deathbed if death came slowly, a few lines if it came at once (engine/valetudo.ts)
-  if (scene) s.pending.unshift(scene);
+  return { crowns, after };
+}
+
+/** Why the house cannot be handed over today, or null. In law the father is head until he dies: what he can give is the
+ *  management of everything as his son's own, the morning hall, and his word to the clients. */
+export function handBar(s: GameState): string | null {
+  const pc = player(s);
+  const h = currentHeir(s);
+  if (!h || h.id === s.sflags.oldHead) return 'You have no one to hand it to.';
+  if (age(s, h) < HAND_HEIR_AGE) return `${shortName(h)} is ${age(s, h)}: wait until he is ${HAND_HEIR_AGE}.`;
+  if (h.exiled || pc.exiled) return 'Not while one of you is in exile.';
+  if (isEmancipated(s, h.id)) return `${shortName(h)} was freed from your power: the house is not his in your lifetime.`;
+  if (s.princepsId === pc.id || s.sflags.dictator === pc.id || s.sflags.cwRebel === pc.id) return 'What you hold cannot be handed to a son across a table.';
+  if (pc.currentOffice || s.player.command || s.player.post || s.player.staffPost || s.player.soldier) return 'Lay down what you hold for Rome first.';
+  if (s.player.trial) return 'You have a trial to answer first.';
+  if (!s.player.inRome) return 'It is done at home, before the household. Come home first.';
+  return null;
+}
+export const HAND_AGE = 58;
+export const HAND_HEIR_AGE = 22;
+
+/** The old man gives the house to his heir and lives on in it (engine/oldAge.ts has his scenes, and his death). `seal`: he
+ *  keeps the signet back. The player is his heir from here. */
+export function handHouse(s: GameState, seal = false): string {
+  const why = handBar(s);
+  if (why) return why;
+  const pc = player(s);
+  const heir = currentHeir(s)!;
+  const rank = rankOf(s, pc);
+  const old = oldHead(s); // a house with two old men in it: the elder is the grandfather now, and his part is over
+  if (old) clearOldHead(s);
+  const before = { cliB: s.player.clients, infB: Math.round(s.player.influence), popB: Math.round(s.player.popularity) };
+  if (seal) s.flags.oldHeadSeal = 1;
+  // his glory is the house's from today; his name weighs on its prestige when he dies (killPerson)
+  s.player.gloryTotal += pc.dignitas;
+  if (s.flags.memoirPrestige) {
+    s.families[s.playerFamilyId].prestige += s.flags.memoirPrestige;
+    delete s.flags.memoirPrestige; delete s.sflags.memoirKind;
+  }
+  log(s, `${fullName(pc)}, aged ${age(s, pc)}, hands the house to ${shortName(heir)} and lives on in it.`, 'family');
+  s.player.houseHistory.push(`${yearLabel(s.year)}: ${fullName(pc)}, aged ${age(s, pc)}, handed the house to ${shortName(heir)} in his lifetime.`);
+  const memo = s.sflags.aetMemo;
+  const between = Math.round(heir.opinion); // before he becomes you
+  const { after } = passHouse(s, pc, heir, rank);
+  s.sflags.oldHead = pc.id;
+  s.sflags.oldHeadMemo = [...(memo ?? '').split(',').filter(Boolean), seal ? 'seal' : 'ring'].join(',');
+  pc.ambition = 0.1; // he stands for nothing more
+  pc.opinion = clamp(30 + Math.round(between / 4) + (seal ? 0 : 10), -20, 80);
+  s.pending.unshift({ eventId: 'pater_claves', ctx: { pid: pc.id, name: shortName(pc), rel: relationLabel(s, pc), seal: seal ? 1 : 0, ...before, ...after } });
+  return `You take the ${seal ? 'keys' : 'keys and the ring'} off and put them in ${shortName(heir)}'s hand, in front of the household.`;
 }
 
 /** The scene of the head of the house's death (its events live in engine/valetudo.ts, which registers them). */
@@ -558,6 +636,8 @@ function deathScene(s: GameState, pc: Person, heir: Person, heirRel: string, cau
   ctx.at = andList(bedside(s, heir, heirRel));
   ctx.warnedAt = s.flags.valetudoAt ?? '';
   ctx.warned = s.flags.valetudoSeen ? 1 : 0;
+  // what he and his heir had left unsaid about the house (engine/oldAge.ts)
+  ctx.unsaid = (s.sflags.aetMemo ?? '').split(',').filter((k) => k === 'refused' || k === 'broke').pop() ?? '';
   // a twentieth of the estate for the people, if there is an estate
   ctx.bequest = s.player.money >= 4_000 ? Math.round(s.player.money / 20) : 0;
   const slave = (s.player.household ?? []).filter((x) => !x.freed).sort((a, b) => b.loyalty - a.loyalty)[0];

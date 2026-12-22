@@ -224,6 +224,8 @@ import { blackBanquetMonthly } from './blackBanquet';
 import { firstBeardMonthly } from './firstBeard';
 import { standardMonthly } from './standard';
 import { caecusMonthly } from './caecus';
+import { aetasMonthly } from './oldAge';
+import { fieldBar } from './oldAgeState';
 import { floodMonthly } from './flood';
 import { secularGamesMonthly } from './secularGames';
 import { sumptuaryMonthly } from './sumptuary';
@@ -583,6 +585,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   valetudoMonthly(s); // a threshold of health or stress newly crossed: someone speaks, with the numbers (R528)
   const start = s.stats.monthsPlayed % story.length;
   for (let i = 0; i < story.length; i++) story[(start + i) % story.length](s);
+  aetasMonthly(s); // from fifty-eight: what age takes, what the world gives an old man for it, and a son who waits (engine/oldAge.ts); no dice before
   humilesMonthly(s); // the man of the street under the emperors: after the rotation, so that no other hook's turn is moved
   pythiaMonthly(s); // the line from Delphi comes true, one way or the other
   imperatorMonthly(s); // on the throne there is no market day: the cases only Caesar is brought
@@ -839,7 +842,11 @@ function newYear(s: GameState): void {
   inaugurate(s);
   const nowOffice = player(s).currentOffice;
   if (wasOffice === 'praetor' || wasOffice === 'consul') {
-    if (!s.player.command && !player(s).exiled) assignCommand(s, wasOffice);
+    if (!s.player.command && !player(s).exiled) {
+      const why = fieldBar(s);
+      if (why) log(s, `Your year is over, and no province is drawn for you. ${why}`, 'event');
+      else assignCommand(s, wasOffice);
+    }
   }
   if (nowOffice === 'quaestor') quaestorLots(s);
   else delete s.sflags.quaestorPost;

@@ -79,7 +79,7 @@ const LIKE: Record<string, string> = {
   brave: 'steady when others run', craven: 'careful of his own skin', diligent: 'at his accounts before dawn', lazy: 'fond of his couch',
   pious: 'never misses a sacrifice', cynical: 'smiles at omens', charismatic: 'easy to like', scholarly: 'happier with books than with company', shrewd: 'a good judge of men and money',
   robust: 'never ill', sickly: 'often ill',
-  blind: 'blind now, and led by the arm', stoic: 'a follower of the Porch', epicurean: 'a man of the Garden', veteran: 'has stood in the line', scarred: 'scarred in front', famed_orator: 'worth crossing the Forum to hear', drunkard: 'too fond of wine', depressed: 'low in spirits',
+  blind: 'blind now, and led by the arm', dim_eyes: 'holds a letter at arm\'s length, and then hands it to someone else', deaf: 'hard of hearing, and tired of being asked if he heard', tremor: 'keeps his hands under his cloak, because they shake', short_breath: 'stops for breath on the stairs', forgetful: 'losing names', gouty: 'a martyr to his foot', stoic: 'a follower of the Porch', epicurean: 'a man of the Garden', veteran: 'has stood in the line', scarred: 'scarred in front', famed_orator: 'worth crossing the Forum to hear', drunkard: 'too fond of wine', depressed: 'low in spirits',
 };
 const BARE: Record<string, string> = { proud: 'proud of his name, and quick to feel a slight', easy: 'easy company, and slow to take offence', cool: 'reserved, and gives little away', warm: 'open-handed with his affections' };
 const her = (t: string) => t.replace(/\bhe\b/g, 'she').replace(/\bhis\b/g, 'her').replace(/\bhim\b/g, 'her').replace(/\ba man of\b/g, 'a lady of').replace(/\bhimself\b/g, 'herself');

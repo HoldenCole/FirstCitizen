@@ -1,4 +1,5 @@
 import { electionReligion } from './religionState';
+import { LAST_AGE } from './oldAgeState';
 import { heldElsewhere } from './presence';
 import { chargeable } from './courts';
 import { iusLiberorumPart } from './iusLiberorum';
@@ -74,6 +75,8 @@ export function eligibility(s: GameState, p: Person, office: string, electionYea
   const exempt = p.id === s.playerId && !!s.flags[`dispensation_${p.id}`] && (office === 'praetor' || office === 'consul');
   const minAge = def.minAge - (isPatrician(s, p) && office !== 'military_tribune' ? 2 : 0) - (exempt ? 8 : 0);
   if (ageInYear(p, termYear) < minAge) reasons.push(`Minimum age ${minAge}${isPatrician(s, p) && office !== 'military_tribune' ? ' (patrician)' : ''}.`);
+  // the young men's offices: the consul who takes the names need not take an old man's
+  if (p.id === s.playerId && ['military_tribune', 'quaestor', 'tribune_plebs', 'aedile'].includes(office) && ageInYear(p, termYear) > LAST_AGE) reasons.push(`A young man's office: the consul takes no name for it from a man past ${LAST_AGE}.`);
   if (def.plebeianOnly && isPatrician(s, p)) reasons.push('Patricians cannot be tribunes of the plebs.');
   if (def.requires.length && !def.requires.some((r) => hasHeld(p, r)) && !(exempt && office === 'consul')) reasons.push(`Requires having been ${def.requires.map((r) => OFFICES[r].name).join(' or ')}.`);
   // no stepping down the ladder: an ex-consul does not stand for quaestor. The tribunate sits beside the ladder:

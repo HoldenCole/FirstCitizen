@@ -67,6 +67,7 @@ ventureMomentAt vespasianTribune vestalAskedAt vestalTried_* vetLegions veterani
 veteraniDue veteraniEnd veteraniFarmerDue veteraniGreatAt veteraniGreatCol veteraniLeg veteraniLoy veteraniLoyal veteraniMon veteraniN
 veteraniPatronDue veteraniPoach veteraniVoteYear veteransAngry veteransLast vicBoyKept vicBoyStage virgoAt visAuletesLoan visWait_* voiceAt vowDebt
 vowDelays vowDueAt wallsSeen waterYear wed_* wifeEvAt wifeLeaveAt willSceneAt witnessAt xenCos xenKidGifts xenKids xenTri youthCaseSeen youthSonSeen
+oldHeadSeal
 `);
 export const KEPT_SFLAGS = list(`
 cladesNews hwc_hannibal_trasimene hwc_numantia_treaty hwy_numantia_treaty
@@ -99,4 +100,5 @@ tl_throneAt tl_throneOn tribDutyLast triumphPetitionId tumNames tumultusLast urb
 veteraniColonyKind veteraniColonyProv veteraniColonyTown veteraniFrom veteraniGreatBy veteraniKind veteraniLegion veteraniOf veteraniProv
 veteraniStreetOf veteraniTroop veteraniWarOf vicBoy vicHost vicRediit viduae visDid_* visDid_massiva visDid_ptolemy6 vowFor vowGod witnessAgainst
 xenBy xenSpouse youthCaseOf
+oldHead oldHeadDone oldHeadMemo
 `);

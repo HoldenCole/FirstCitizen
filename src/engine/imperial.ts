@@ -11,6 +11,7 @@
 // 1877 ff.) and the seven cohorts of the watch (vigiles, from AD 6; Cassius Dio 55.26; Digest 1.15).
 // Each post pays a salary, has duties that build merit, and brings crises. Merit decides how the
 // Princeps remembers you when the post ends.
+import { fieldBar, staffBar, tooOldFor } from './oldAgeState';
 import type { GameState, StatKey } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
@@ -44,8 +45,9 @@ const noSenatorCommands = (s: GameState) => (s.year >= 262 ? 'Since Gallienus, s
 /** No senator was called to the House after sixty (Seneca, On the Shortness of Life 20.4: the law enlists no soldier after
  *  fifty and summons no senator after sixty), and nobody sent an old man to a frontier or a road. The posts of the city
  *  that went to old consulars stay open. */
-export const LAST_AGE = 60;
-const tooOld = (s: GameState) => (age(s, player(s)) > LAST_AGE ? `For men up to ${LAST_AGE}: the law asks no public work of a man past that age.` : null);
+export { LAST_AGE } from './oldAgeState';
+const tooOld = (s: GameState) => tooOldFor(s, 'post');
+const tooWorn = (s: GameState) => staffBar(s); // and for an officer or a steward abroad, what his body will bear
 const minAge = (s: GameState, a: number) => (age(s, player(s)) >= a ? null : `You must be ${a}.`);
 
 export const POSTS: PostDef[] = [
@@ -57,7 +59,7 @@ export const POSTS: PostDef[] = [
     needs: (s) => (!hasHeld(player(s), 'quaestor') ? 'For former quaestors.' : tooOld(s)) },
   { id: 'leg_legionis', name: 'Legate of a Legion', latin: 'legatus legionis', track: 'senatorial', kind: 'military', years: 3, salary: 900, dignitas: 20, abroad: true, opinion: 15,
     desc: 'Command five thousand legionaries on the frontier, under the governor. A legion that loves its legate is the most dangerous thing in the Empire.',
-    needs: (s) => noSenatorCommands(s) ?? (!hasHeld(player(s), 'praetor') && !(hasHeld(player(s), 'quaestor') && age(s, player(s)) >= 30) ? 'For former praetors (or former quaestors over 30).' : tooOld(s)) },
+    needs: (s) => noSenatorCommands(s) ?? (!hasHeld(player(s), 'praetor') && !(hasHeld(player(s), 'quaestor') && age(s, player(s)) >= 30) ? 'For former praetors (or former quaestors over 30).' : tooWorn(s)) },
   { id: 'curator_aquarum', name: 'Curator of the Waters', latin: 'curator aquarum', track: 'senatorial', kind: 'city', years: 3, salary: 1000, dignitas: 25, abroad: false, opinion: 20,
     desc: 'Nine aqueducts, seven hundred slaves, and every rich man in Rome tapping the pipes illegally. A consular\'s post.',
     needs: (s) => (!hasHeld(player(s), 'consul') ? 'For former consuls.' : null) },
@@ -66,28 +68,28 @@ export const POSTS: PostDef[] = [
     needs: (s) => (!hasHeld(player(s), 'consul') ? 'For former consuls.' : minAge(s, 45)) },
   { id: 'praef_coh', name: 'Prefect of a Cohort', latin: 'praefectus cohortis', track: 'equestrian', kind: 'military', years: 2, salary: 300, dignitas: 6, abroad: true, opinion: -10,
     desc: 'The first of the three officer posts of a knight: five hundred auxiliaries on the frontier.',
-    needs: (s) => (!knight(s) ? 'For knights (equites) of equestrian families, not senators or their sons.' : minAge(s, 20) ?? (held(s, 'praef_coh') ? 'Already held.' : tooOld(s))) },
+    needs: (s) => (!knight(s) ? 'For knights (equites) of equestrian families, not senators or their sons.' : minAge(s, 20) ?? (held(s, 'praef_coh') ? 'Already held.' : tooWorn(s))) },
   { id: 'trib_ang', name: 'Narrow-Stripe Tribune', latin: 'tribunus angusticlavius', track: 'equestrian', kind: 'military', years: 2, salary: 400, dignitas: 8, abroad: true, opinion: -5,
     desc: 'The second officer post: a staff tribune of a legion, with the cohorts in your charge.',
-    needs: (s) => (!knight(s) ? 'For knights.' : !held(s, 'praef_coh') ? 'After the prefecture of a cohort.' : held(s, 'trib_ang') ? 'Already held.' : tooOld(s)) },
+    needs: (s) => (!knight(s) ? 'For knights.' : !held(s, 'praef_coh') ? 'After the prefecture of a cohort.' : held(s, 'trib_ang') ? 'Already held.' : tooWorn(s)) },
   { id: 'praef_alae', name: 'Prefect of a Cavalry Wing', latin: 'praefectus alae', track: 'equestrian', kind: 'military', years: 2, salary: 600, dignitas: 12, abroad: true, opinion: 0,
     desc: 'The third officer post: five hundred horsemen, the eyes and fist of the army.',
-    needs: (s) => (!knight(s) ? 'For knights.' : !held(s, 'trib_ang') ? 'After the narrow-stripe tribunate.' : held(s, 'praef_alae') ? 'Already held.' : tooOld(s)) },
+    needs: (s) => (!knight(s) ? 'For knights.' : !held(s, 'trib_ang') ? 'After the narrow-stripe tribunate.' : held(s, 'praef_alae') ? 'Already held.' : tooWorn(s)) },
   { id: 'procurator', name: 'Procurator of a Province', latin: 'procurator Augusti', track: 'equestrian', kind: 'fiscal', years: 3, salary: 1100, dignitas: 15, abroad: true, opinion: 5,
     desc: 'The Princeps\' own steward in a province: his taxes, his estates, his mines, and a quiet eye on the governor.',
-    needs: (s) => (!knight(s) ? 'For knights.' : !held(s, 'praef_coh') && !s.flags.primipilaris ? 'After an officer post, or as a former first spear.' : null) },
+    needs: (s) => (!knight(s) ? 'For knights.' : !held(s, 'praef_coh') && !s.flags.primipilaris ? 'After an officer post, or as a former first spear.' : tooWorn(s)) },
   { id: 'praef_classis', name: 'Prefect of the Fleet', latin: 'praefectus classis Misenensis', track: 'equestrian', kind: 'military', years: 3, salary: 1500, dignitas: 25, abroad: false, opinion: 20,
     desc: 'The fleet at Misenum: fifty warships, ten thousand sailors, the sea lanes of the grain.',
-    needs: (s) => (!knight(s) ? 'For knights.' : !held(s, 'procurator') ? 'After a procuratorship.' : null) },
+    needs: (s) => (!knight(s) ? 'For knights.' : !held(s, 'procurator') ? 'After a procuratorship.' : tooWorn(s)) },
   { id: 'praef_annonae', name: 'Prefect of the Grain', latin: 'praefectus annonae', track: 'equestrian', kind: 'city', years: 3, salary: 1800, dignitas: 30, abroad: false, opinion: 25,
     desc: 'Feed a million people. The grain fleets, the warehouses at Ostia, the dole. If bread runs short, the crowd knows your name.',
     needs: (s) => (!knight(s) ? 'For knights.' : !held(s, 'procurator') ? 'After a procuratorship.' : null) },
   { id: 'praef_aegypti', name: 'Prefect of Egypt', latin: 'praefectus Aegypti', track: 'equestrian', kind: 'egypt', years: 3, salary: 2500, dignitas: 45, abroad: true, opinion: 40,
     desc: 'No senator may set foot in Egypt without leave. Its prefect, a knight, rules the richest land on earth like a pharaoh, with two legions and the grain of Rome.',
-    needs: (s) => (!knight(s) ? 'For knights.' : !held(s, 'praef_annonae') && !held(s, 'praef_classis') ? 'After the grain or the fleet.' : null) },
+    needs: (s) => (!knight(s) ? 'For knights.' : !held(s, 'praef_annonae') && !held(s, 'praef_classis') ? 'After the grain or the fleet.' : tooOldFor(s, 'hard')) },
   { id: 'praef_praetorio', name: 'Praetorian Prefect', latin: 'praefectus praetorio', track: 'equestrian', kind: 'city', years: 5, salary: 3000, dignitas: 60, abroad: false, opinion: 55,
     desc: 'Commander of the Guard, the Princeps\' right hand, judge of appeals. The most powerful man in Rome who is not the Princeps, and often the most dangerous.',
-    needs: (s) => (!knight(s) ? 'For knights.' : !held(s, 'praef_aegypti') && !held(s, 'praef_annonae') ? 'After Egypt or the grain.' : null) },
+    needs: (s) => (!knight(s) ? 'For knights.' : !held(s, 'praef_aegypti') && !held(s, 'praef_annonae') ? 'After Egypt or the grain.' : tooOldFor(s, 'hard')) },
   // ——— the street's own ladder: citizens and free men of Rome with no rank to lose ———
   { id: 'vigil', name: 'Watchman of the Vigiles', latin: 'vigil', track: 'humble', kind: 'service', years: 2, salary: 45, dignitas: 1, abroad: false, opinion: -30,
     desc: 'Buckets, hooks and a lamp, in one of the seven cohorts of the watch: fires by night, and thieves when there are no fires.',
@@ -103,7 +105,7 @@ export const POSTS: PostDef[] = [
     needs: (s) => (!streetMan(s) ? 'For men of the street.' : s.flags.peregrinus ? 'For Roman citizens.' : !held(s, 'viator') && !held(s, 'optio_vigilum') ? 'After the messengers, or an under-officer\'s place in the watch.' : tooOld(s)) },
   { id: 'scriba_q', name: 'Clerk to the Quaestors', latin: 'scriba quaestorius', track: 'humble', kind: 'service', years: 3, salary: 200, dignitas: 8, abroad: false, opinion: 10,
     desc: 'The best place a man of no family can have in Rome: you keep the Treasury\'s tablets, know every debt and every fine, and some of your company have died knights.',
-    needs: (s) => (!streetMan(s) ? 'For men of the street.' : s.flags.peregrinus ? 'For Roman citizens.' : !held(s, 'lictor') ? 'After the lictors.' : stat(player(s), 'learning') < 4 ? 'Needs learning 4: you must write a fair hand.' : null) },
+    needs: (s) => (!streetMan(s) ? 'For men of the street.' : s.flags.peregrinus ? 'For Roman citizens.' : !held(s, 'lictor') ? 'After the lictors.' : stat(player(s), 'learning') < 4 ? 'Needs learning 4: you must write a fair hand.' : tooOld(s)) },
 ];
 /** Terms a man may serve in one post: two (a procurator stewards up to four provinces in turn). Without a limit the
  *  Princeps offered the same post again each time it ended, and a man kept one road for forty years. */
@@ -245,7 +247,7 @@ export function imperialMonthly(s: GameState): void {
     const lastCos = pc.offices.filter((o) => o.office === 'consul').map((o) => o.year).pop();
     const consular = lastCos !== undefined && s.year - lastCos >= 5;
     const praetorian = lastPr !== undefined && s.year - lastPr >= 3;
-    if ((consular || praetorian) && chance(s, 0.3)) {
+    if ((consular || praetorian) && !fieldBar(s) && chance(s, 0.3)) {
       const pool = (consular ? ['asia', 'africa'] : ['macedonia', 'hispania_ulterior', 'gallia_transalpina', 'sicilia', 'cilicia']).filter((p) => PROVINCES[p] && isRomanIn(PROVINCES[p], s.year));
       if (pool.length) s.pending.push({ eventId: 'proconsul_lot', ctx: { province: pick(s, pool), consular: consular ? 1 : 0 } });
     }
@@ -869,7 +871,7 @@ const EV: Record<string, EventDef> = {
   },
   proconsul_lot: {
     id: 'proconsul_lot', image: '🗳', title: (_s, c) => `The Lot Falls on You: ${PROVINCES[String(c.province)]?.name}`,
-    valid: (s) => !busy(s),
+    valid: (s) => !busy(s) && !fieldBar(s),
     text: (_s, c) => `In the Senate the urn is shaken and the names drawn for the senatorial provinces, as in the old Republic. ${PROVINCES[String(c.province)]?.name} falls to you, for one year, as proconsul with twelve lictors. ${Number(c.consular) ? 'It is one of the two great provinces kept for former consuls.' : 'A peaceful province: assizes, petitions, and the chance to get rich honestly or otherwise.'}`,
     options: [
       { label: 'Go out as proconsul.', hint: (_s, c) => `Govern ${PROVINCES[String(c.province)]?.name} as proconsul for a year, with 1 legion; you leave Rome`, effect: (s, c) => giveCommand(s, Number(c.consular) ? 'consul' : 'praetor', String(c.province), { legions: 1, years: 1 }) },
