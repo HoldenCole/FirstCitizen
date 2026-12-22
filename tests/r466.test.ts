@@ -19,7 +19,7 @@ function atWar(id: string, seed = 3): { s: GameState; war: War } {
   const def = HIST_BY_ID[con.war];
   const s = createNewGame({ praenomen: 'Marcus', nomen: 'Valerius', background: 'nobilis', seed, scenario: SCEN[con.war], startAge: 30 } as never);
   s.year = Math.max(con.year, s.year);
-  s.month = 3;
+  s.month = Math.max(3, con.firstMonth ?? 0); // Titus' siege: the prince goes up to the wall in May, not April
   s.pending = [];
   s.world.wars = s.world.wars.filter((w) => w.province !== def.province);
   const war = { id: `w_${con.war}`, name: def.name, province: def.province, enemyStrength: 50, startedYear: s.year - 1, progress: 40, severity: 3,

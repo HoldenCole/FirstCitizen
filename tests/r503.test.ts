@@ -156,7 +156,8 @@ describe('R503 L7: a great war the sources date breaks out in its year, with no 
       const o = outbreak(def);
       expect(o, def.id).toBeDefined();
       expect(def.chance, def.id).toBe(1);
-      // Numantia burns from the game's own 140 BC start, three years before Mancinus' trap; Civilis rose in August 69, and Vetera fell to him in March 70
+      // Numantia burns from the game's own 140 BC start, three years before Mancinus' trap
+      // and the Batavians rise in August 69, but Vetera falls to them only in March 70 (Tacitus, Histories 4.12, 4.59-60)
       expect(o!.year, def.id).toBe(def.id === 'numantia' ? -140 : def.id === 'batavi' ? 69 : first.year);
       expect(def.from <= def.to, def.id).toBe(true);
     }
@@ -164,6 +165,7 @@ describe('R503 L7: a great war the sources date breaks out in its year, with no 
     // a first chapter's month is the outbreak's where it falls in the same year: only the Trebia's
     expect(outbreak(HIST_BY_ID.hannibal)).toEqual({ year: -218, month: 11 });
     expect(outbreak(HIST_BY_ID.gaul)).toEqual({ year: -58, month: 0 });
+    expect(outbreak(HIST_BY_ID.batavi)).toEqual({ year: 69, month: 7 });
   });
 
   it('Gaul breaks out in January 58 BC, the Cimbri in 113, Jugurtha in 111, Mithridates in 88, Spartacus in 73, every seed', () => {

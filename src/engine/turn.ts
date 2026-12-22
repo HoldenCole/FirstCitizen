@@ -177,6 +177,7 @@ import { adoptioRogataMonthly } from './adoptioRogata';
 import { sterilitasMonthly } from './sterilitas';
 import { luctusMonthly } from './luctus';
 import { circusMonthly } from './circus';
+import { homeNewsMonthly } from './homeNews';
 import { imperatorMonthly } from './imperator';
 import { nundinaeMonthly } from './nundinae';
 import { evocatioMonthly } from './evocatio';
@@ -530,6 +531,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   imperialMonthly(s);
   contemporariesMonthly(s);
   republicBeats(s);
+  homeNewsMonthly(s); // Rome's own great news, a line in its month; no dice (data/homeNews.ts)
   arcsMonthly(s);
   jugurthaMonthly(s); // dated (134–104 BC): after histWarsMonthly, so the war's end is known (engine/jugurtha.ts)
   postingsMonthly(s);

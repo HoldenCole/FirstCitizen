@@ -87,6 +87,8 @@ export interface Consilium {
   /** the first year the counsel can come (BC negative), and its last month in the year of a dated battle */
   year: number;
   lastMonth?: number;
+  /** ...and the first month it can come in that year (Titus sat down before Jerusalem in April AD 70) */
+  firstMonth?: number;
   /** the lowest rank (soldier.ts SOLDIER_RANKS) at which a man of the ranks is there: a centurion (3) mostly */
   minRank: number;
   /** the general history gave it, when no man of the game leads */
@@ -202,7 +204,7 @@ export const CONSILIA: Consilium[] = [
     ],
   },
   {
-    id: 'antiochus_jerusalem', war: 'jewish', before: ['jerusalem'], shifts: ['jewish.jerusalem'], power: 'commagene', who: 'Antiochus Epiphanes', role: 'met',
+    id: 'antiochus_jerusalem', war: 'jewish', firstMonth: 4, before: ['jerusalem'], shifts: ['jewish.jerusalem'], power: 'commagene', who: 'Antiochus Epiphanes', role: 'met',
     year: 70, lastMonth: 6, minRank: 3, general: 'Titus', title: 'The Macedonians of Commagene', image: '🛡️',
     text: (v) => `Antiochus Epiphanes, the son of the king of Commagene, has come up to the siege with a guard of young men he calls his Macedonians: all of an age, tall, and armed and drilled in the Macedonian way. He says before the officers that he cannot understand why the Romans are so slow to go up to the wall. ${v.cmd ? 'You smile and tell him the field is open to all. He asks whether any of your officers will go up with his Macedonians.' : `${v.gen} smiles and says the field is open to all. The prince turns to the officers around him, you among them, and asks who will go up with his Macedonians.`}`,
     ways: [
@@ -254,6 +256,7 @@ export function consiliumDue(s: GameState): { c: Consilium; war: War; seat: Seat
     if (c.id === 'jugurtha_numantia' && s.flags.jugMet !== undefined) continue; // he has met him already (engine/jugurtha.ts)
     if (s.flags[doneKey(c)] || s.year < c.year || !POWER_DEFS[c.power]) continue;
     if (c.lastMonth !== undefined && s.year === battleYear(c) && s.month > c.lastMonth) continue;
+    if (c.firstMonth !== undefined && s.year === battleYear(c) && s.month < c.firstMonth) continue;
     const war = warOf(s, c);
     const seat = war && seatIn(s, war, c.minRank);
     if (war && seat) return { c, war, seat };

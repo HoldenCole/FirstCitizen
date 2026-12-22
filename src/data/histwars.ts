@@ -952,7 +952,7 @@ HIST_WARS.push(
         ],
       },
       {
-        id: 'cerialis', title: 'Cerialis on the Rhine', at: 1, year: 70, gate: 50, history: 'won', odds: 0.65, swing: [100, -12], final: true,
+        id: 'cerialis', title: 'Cerialis on the Rhine', at: 1, year: 70, month: 7, gate: 50, history: 'won', odds: 0.65, swing: [100, -12], final: true,
         news: ['At Vetera, on ground flooded by the Batavians themselves, the legions of Petillius Cerialis win a two-day battle. Civilis asks for terms; the Batavians return to their old alliance.', 'Civilis slips away into the marshes of the Rhine delta.'],
         scene: 'A battle in water up to the knees, the Batavians tall and at home in it, the legions slowly giving ground — and then not.',
         world: [{ stability: 3 }, {}],
