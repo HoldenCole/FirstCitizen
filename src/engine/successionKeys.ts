@@ -26,7 +26,7 @@ export const HIS_FLAGS = [
   // what Caesar said to him, and what the courts cost him
   'humNomen', 'humGratia', 'courtsWarn', 'kinDeathN',
   // a freedman's days owed, his patron's calls and grudge, his ward and his seat at Ostia (libertus.ts); his tomb and his kin are the house's
-  'libCalls', 'libHeirs', 'libDays', 'libGrudge', 'libPromise', 'libSchool', 'libSocius', 'libWaited', 'libWork', 'libMagister', 'libSevir', 'lib_vocat',
+  'libCalls', 'libHeirs', 'libDays', 'libGrudge', 'libPromise', 'libSchool', 'libSocius', 'libWaited', 'libWork', 'libMagister', 'libSevir', 'lib_pretium', 'libUxorN', 'libUxorDay', 'lib_vocat',
 ];
 /** His own, by string flag. */
 export const HIS_SFLAGS = [
@@ -38,7 +38,7 @@ export const HIS_SFLAGS = [
 /** Keys made of a prefix and an office, or (R537e) a list of texts he has read (told.ts); what he did in the great
  *  days (hgx_: engine/hingeDays.ts, R538b); and what age did to him (aet: oldAge.ts, R538d);
  *  the deaths still to be told him, and the men he followed (exi_: exitus.ts, R542). */
-export const HIS_PREFIXES = ['echo_', 'repulsa_', 'repulsaYear_', 'told_', 'hgx_', 'aet', 'exi_', 'ver_', 'campN_'];
+export const HIS_PREFIXES = ['echo_', 'repulsa_', 'repulsaYear_', 'told_', 'hgx_', 'aet', 'exi_', 'ver_', 'campN_', 'sat_'];
 /** String keys of a prefix and a person: what he promised or refused a man in talk (sermo.ts). */
 export const HIS_SPREFIXES = ['talk_', 'res_', 'aet', 'exi_'];
 

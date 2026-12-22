@@ -479,11 +479,14 @@ export function nearName(id: string, p: Person): string | undefined {
   const x: Record<string, string> = { near_talk: `Talk with ${him(p)}`, near_counsel: `Ask ${his(p)} counsel`, near_gift: `Give ${him(p)} a present`, near_grant: `Give ${him(p)} what ${he(p)} asked for`, near_promise: `Give ${him(p)} your word`, near_peace: `Make peace with ${him(p)}` };
   return x[id];
 }
+/** The first talks with each of them are scenes (engine/sessions.ts, which reads this file and so gives itself in here). */
+let firstTalk: ((s: GameState, p: Person, tail: string) => boolean) | undefined;
+export const satWithFirst = (f: NonNullable<typeof firstTalk>): void => { firstTalk = f; };
 export const NEAR_ACTIONS: ActionDef[] = [
   { id: 'near_talk', name: 'Talk With One of Yours', category: 'social', desc: 'An evening with your wife, your mother, a child or a sworn friend, and nothing on the table but the lamp. You may learn what is wished for.',
     visible: shown(everyone), blocked: home,
     arg: { kind: 'person', label: 'With whom?', options: (s) => opts(s, everyone(s), (p) => `Opinion +3; stress −3${mindOf(s, p).want && !mindOf(s, p).told ? `. There is something ${he(p)} has not said` : ''}`, (p) => soon(s, mindOf(s, p).talk, TALK_EVERY, p)) },
-    run: (s, arg) => { const p = s.people[String(arg)], m = innerOf(s, p); m.talk = now(s); addOpinion(p, 3, 'You sat and talked'); const w = wantOf(s, p); const line = w && !m.told ? w.asks(s, p) : talkLine(s, p); if (w && !m.told) m.told = 1; return fx.join(line, `${his(p)} opinion +3`, fx.stress(s, -3)); } },
+    run: (s, arg) => { const p = s.people[String(arg)], m = innerOf(s, p); m.talk = now(s); addOpinion(p, 3, 'You sat and talked'); const w = wantOf(s, p); const line = w && !m.told ? w.asks(s, p) : talkLine(s, p); if (w && !m.told) m.told = 1; const out = fx.join(line, `${his(p)} opinion +3`, fx.stress(s, -3)); firstTalk?.(s, p, out); return out; } },
   { id: 'near_counsel', name: 'Ask One of Yours for Counsel', category: 'social', desc: 'Your wife, your mother, a grown child or a sworn friend hears what is not said to you. What they tell you is true, and somebody wants you to know it.',
     visible: shown((s) => everyone(s).filter((p) => age(s, p) >= 16)), blocked: home,
     arg: { kind: 'person', label: 'Whom will you ask?', options: (s) => opts(s, everyone(s).filter((p) => age(s, p) >= 16), (p) => `Opinion +2, and one true thing about your affairs${allied(s, p) ? '. On your side, and can be asked twice as often' : ''}`, (p) => (mindOf(s, p).feud ? `There is a quarrel between you. ${He(p)} says that you have never needed advice before.` : soon(s, mindOf(s, p).counsel, allied(s, p) ? COUNSEL_EVERY / 2 : COUNSEL_EVERY, p))) },

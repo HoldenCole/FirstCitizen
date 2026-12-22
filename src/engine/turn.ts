@@ -126,6 +126,7 @@ import { rivalFuneralMonthly } from './rivalFuneral';
 import { wifeMonthly } from './wife';
 import { nearMonthly, nearScene } from './coniunx';
 import { mediumScene, soldUp } from './vitaeState';
+import { heirScene } from './heres';
 import { arcBegins, arcScene, keptWaiting } from './sui';
 import { pythiaMonthly } from './pythia';
 import { censusMonthly } from './census';
@@ -736,7 +737,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   const quiet = s.player.quietUntil !== undefined && absMonth(s) < s.player.quietUntil;
   // one of your own comes before a stranger, in a month with nothing else in it, and at most once in six (engine/sui.ts, engine/coniunx.ts);
   // a city where every month brings its caller must not keep them out: kept waiting, they come beside one other scene
-  const own = (s.pending.length === 0 || (s.pending.length === 1 && keptWaiting(s))) && !quiet ? mediumScene(s) ?? arcScene(s) ?? nearScene(s) ?? resMeets(s) ?? arcBegins(s) : undefined;
+  const own = (s.pending.length === 0 || (s.pending.length === 1 && keptWaiting(s))) && !quiet ? heirScene(s) ?? mediumScene(s) ?? arcScene(s) ?? nearScene(s) ?? resMeets(s) ?? arcBegins(s) : undefined;
   if (own) s.pending.push(own);
   if (s.pending.length === 0 && !quiet && rand(s) < evChance) {
     const owed = owedScene(s); // a scene the month's work already brought takes its place (engine/casus.ts)

@@ -568,6 +568,7 @@ export function playerDies(s: GameState, cause: string, hostis = false): void {
   const estateBefore = s.player.money;
   const funeral = hostis ? 0 : Math.round(Math.max(0, s.player.money) * 0.1);
   const { crowns, after } = passHouse(s, pc, heir, deadRank, { estateBefore, funeral });
+  s.flags.heresAt = s.stats.monthsPlayed; s.flags.heresN = 0; s.sflags.heresOf = pc.id; // the first years of an heir (engine/heres.ts)
   if (hostis) delete s.sflags.luctusGentium; // no court orders mourning for a man Rome has killed
   s.pending.unshift({ eventId: 'succession', ctx: { heirId: heir.id, funeral, deceased: fullName(pc), age: a, deadId: pc.id, cause, crowns, ...(hostis ? { hostis: 1, fine } : {}), ...(high ? { high } : {}), ...said, ...before, ...after } });
   // his last scene comes before his funeral: a deathbed if death came slowly, a few lines if it came at once (engine/valetudo.ts)

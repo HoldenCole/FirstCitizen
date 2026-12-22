@@ -19,6 +19,12 @@ import { BELT, COOKSHOP, TENT_LIVES } from '../src/data/tentLives';
 import { arcScene, arcOf } from '../src/engine/sui';
 import { CAMP_MOST } from '../src/engine/soldier';
 import { RETOLD } from '../src/data/retold';
+import { HEIR_ORDER, HEIR_SCENES, type HeirTold } from '../src/data/heres';
+import { SESSIONS, type SatWith, type SessionKind } from '../src/data/sessions';
+import { heirScene } from '../src/engine/heres';
+import { uxorDue, UXOR_FROM } from '../src/engine/libertusUxor';
+import { performAction } from '../src/engine/actions';
+import { retoldText } from '../src/engine/retold';
 import { highPoints } from '../src/engine/highPoints';
 import { arcBegins, HOUSE_SECRETS, MOST } from '../src/engine/sui';
 import { stopped, type Beat } from '../src/engine/scenae';
@@ -310,5 +316,67 @@ describe('the soldier', () => {
       for (let i = 0; i < CAMP_MOST; i++) { s.pending = [{ eventId: id, ctx: {} }]; resolveEvent(s, 1); }
       expect(EVENTS[id].weight!(s), id).toBe(0);
     }
+  });
+});
+
+describe('the first years, and the first talks', () => {
+  it('every scene of an heir and every first talk is whole', () => {
+    for (const k of HEIR_ORDER) for (const answered of ['', 'true', 'out', 'reasons']) for (const v of [0, 1, 2]) for (const f of [true, false]) {
+      const t: HeirTold = { old: f ? 'your father' : 'M. Tullius', steward: 'Pallas', who: 'Tullia', f, tie: k === 'sib' ? (f ? 'sister' : 'brother') : 'son', answered, v };
+      cleanBeat(HEIR_SCENES[k](t));
+    }
+    for (const k of Object.keys(SESSIONS) as SessionKind[]) for (const f of [true, false]) for (const x of SESSIONS[k]) {
+      const w: SatWith = f ? { n: 'Tullia', f, he: 'she', He: 'She', his: 'her', him: 'her', age: 9, father: true, year: -60 } : { n: 'Gaius', f, he: 'he', He: 'He', his: 'his', him: 'him', age: 9, father: false, year: -60 };
+      cleanBeat(x(w));
+    }
+  });
+  it('an heir has his own scenes in his first two years, each once', () => {
+    const s = game({ scenario: 'gracchi' }); quiet(s);
+    const me = s.people[s.playerId], old = { ...structuredClone(me), id: 'old', alive: false } as Person;
+    s.people.old = old; me.fatherId = 'old';
+    const sis = { ...structuredClone(me), id: 'sis', gender: 'f', nomen: 'Tullia', birthYear: s.year - 24, childrenIds: [], offices: [] } as Person;
+    s.people.sis = sis; old.childrenIds = [me.id, 'sis'];
+    const enemy = men(s)[0]; enemy.deeds = [{ r: 'You ruined me', v: -60, y: s.year - 3, to: s.playerId }];
+    s.flags.heresAt = s.stats.monthsPlayed; s.flags.heresN = 0; s.sflags.heresOf = old.id;
+    const ks: string[] = [];
+    for (let m = 0; m < 40; m++) { s.stats.monthsPlayed++; s.pending = []; const sc = heirScene(s); if (!sc) continue; ks.push(String(sc.ctx.k)); s.pending = [sc]; expect(EVENTS.heres_novus.text(s, sc.ctx).length).toBeGreaterThan(200); resolveEvent(s, 0); }
+    expect(ks).toEqual([...HEIR_ORDER]);
+  });
+  it('what his father had in his career he has in other words', () => {
+    for (const id of ['senate_enrolled', 'equestrian_status', 'consul_year', 'prodigy_noticed', 'echo_tribe', 'echo_thanks']) {
+      const r = RECIPES.find((x) => x.id === id)!, s = build(r), own = EVENTS[id].text(s, (r as { c: Record<string, string | number> }).c);
+      expect(retoldText(id, own, 1), id).not.toBe(own);
+    }
+    const s = game(), own = EVENTS.command_assigned.text(s, { rank: 'consul', province: 'Asia' });
+    expect(retoldText('command_assigned', own, 1)).not.toBe(own);
+  });
+  it('the first three talks with a child are scenes, no two children have the same one, and the fourth is a line', () => {
+    const s = game({ scenario: 'gracchi' }); quiet(s);
+    const me = s.people[s.playerId];
+    for (const id of ['k1', 'k2']) { s.people[id] = { ...structuredClone(me), id, praenomen: id === 'k1' ? 'Gaius' : 'Publius', birthYear: s.year - 9, fatherId: me.id, childrenIds: [], offices: [], traits: [], opinion: 20, spouseId: undefined } as Person; me.childrenIds.push(id); }
+    const seen: string[] = [];
+    for (let k = 0; k < 4; k++) for (const id of ['k1', 'k2']) {
+      s.pending = []; s.player.actionsLeft = 3; s.stats.monthsPlayed += 12;
+      const op = s.people[id].opinion, out = performAction(s, 'near_talk', id);
+      expect(s.people[id].opinion).toBe(op + 3);
+      expect(s.pending.some((p) => p.eventId === 'sessio')).toBe(k < 3);
+      if (k === 3) continue;
+      const pe = s.pending[0];
+      seen.push(String(pe.ctx.i));
+      expect(resolveEvent(s, 0)).toContain(out.slice(0, 30));
+    }
+    expect(new Set(seen).size).toBe(6);
+  });
+  it('the woman a freedman calls his wife comes three times, until she is bought or has stopped asking', () => {
+    const s = recipe('lib_porta');
+    s.flags.lib_pretium = 0;
+    expect(UXOR_FROM.map((m) => uxorDue(s, m))).toEqual(['lib_porta', 'lib_nola', 'lib_tacet']);
+    expect(uxorDue(s, 99)).toBeUndefined();
+    const b = recipe('lib_nola');
+    b.pending = [{ eventId: 'lib_nola', ctx: {} }]; b.player.money = 5000;
+    clean(EVENTS.lib_nola.text(b, {}));
+    expect(resolveEvent(b, 0)).toContain('She is your wife in law now');
+    b.flags.lib_pretium = 0; b.flags.libUxorN = 0;
+    expect(uxorDue(b, 99)).toBeUndefined();
   });
 });
