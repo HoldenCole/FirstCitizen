@@ -21,6 +21,7 @@ import { DEFAULT_RULES } from './rules';
 import { seedForeign } from './foreignState';
 import { inheritTie } from './tieAbroad';
 import { newTongues } from './linguae';
+import { freedAge, makePatron, SERVILE } from './libertusState';
 
 export const SAVE_VERSION = 18;
 
@@ -68,7 +69,7 @@ export function playerPraenomen(o: { praenomen: string; nomen: string; cognomen?
 }
 
 /** Backgrounds that can begin in boyhood: the houses of Rome, not the heir (whose father lives) or the soldiers. */
-export const CHILD_START_OK = (b: Background) => !['heir', 'miles', 'socius', 'provincial'].includes(b);
+export const CHILD_START_OK = (b: Background) => !['heir', 'miles', 'socius', 'provincial', 'libertus'].includes(b);
 
 export const BACKGROUNDS: Record<Background, { name: string; desc: string; money: number; prestige: number; patrician: boolean; stats: Partial<Stats>; faction: Faction; clients: number; popularity: number; equestrian: boolean; properties: string[] }> = {
   patrician: {
@@ -99,6 +100,10 @@ export const BACKGROUNDS: Record<Background, { name: string; desc: string; money
     name: 'Provincial Auxiliary', desc: 'A Thracian, Gaul or Spaniard who has signed on for twenty-five years in the auxiliary cohorts. Serve out your time, or win a crown on the field, and you go home a Roman citizen. Your sons could sit in the Senate; in this Empire, provincials have risen higher still. (Very hard)',
     money: 100, prestige: 0, patrician: false, stats: { martial: 5, intrigue: 1 }, faction: 'moderates', clients: 0, popularity: 1, equestrian: false, properties: [],
   },
+  libertus: {
+    name: 'Freedman', desc: 'Libertus. You were born a slave, and this morning you are free. You take your master\'s two names and keep your own for a third; he is your patron now, and has a claim on you for life. No office, no Senate, no legion, and no great house will marry you. But a freedman can grow rich, and a son born to him from today is freeborn: Horace\'s father was a freedman. (Hard, and the ladder is your son\'s)',
+    money: 500, prestige: 0, patrician: false, stats: { stewardship: 4, intrigue: 3 }, faction: 'moderates', clients: 0, popularity: 4, equestrian: false, properties: [],
+  },
   plebs: {
     name: 'Son of the Subura', desc: 'Born in a cramped tenement, son of a shopkeeper. You have nothing but your wits — and the friendship of the street. (Hard)',
     money: 600, prestige: 0, patrician: false, stats: { intrigue: 4, martial: 4 }, faction: 'populares', clients: 0, popularity: 18, equestrian: false, properties: [],
@@ -114,6 +119,8 @@ export function backgroundDesc(k: Background, scenario?: string): string {
   if (sc.era !== 'principate') return base;
   const late = sc.year >= 284;
   switch (k) {
+    case 'libertus':
+      return `${base.replace(' (Hard, and the ladder is your son\'s)', '')} Freed at thirty, with the proper form, you are a citizen. Freed younger, among friends, you are only a Latin: you make no will, and all you have goes to your patron when you die, unless you win the citizenship first. (Hard, and the ladder is your son\'s)`;
     case 'nobilis':
       return late
         ? 'Your grandfather was consul. Your house is rich, respected and well-connected: one of the great senatorial clans of Rome, whose sons govern provinces and hold the old offices while soldiers make the emperors.'
@@ -354,14 +361,17 @@ export function createNewGame(opts: NewGameOptions): GameState {
 
   // Player house
   const bg = BACKGROUNDS[opts.background];
+  // a freedman's third name is the name he had as a slave; his freeborn sons do not take it
+  if (opts.background === 'libertus' && !opts.cognomen) opts = { ...opts, cognomen: pick(s, SERVILE) };
   const fam: Family = {
-    id: newId(s, 'f'), nomen: opts.nomen, cognomen: opts.cognomen, patrician: bg.patrician, prestige: bg.prestige,
+    id: newId(s, 'f'), nomen: opts.nomen, cognomen: opts.background === 'libertus' ? undefined : opts.cognomen, patrician: bg.patrician, prestige: bg.prestige,
     wealth: bg.money, faction: bg.faction, relation: 100, isPlayer: true,
   };
   s.families[fam.id] = fam;
   s.playerFamilyId = fam.id;
   if (bg.prestige < 25) s.sflags.startedNovus = '1';
-  const startAge = opts.startAge && opts.startAge < 16 && CHILD_START_OK(opts.background) ? Math.max(3, opts.startAge) : 16;
+  const freed = opts.background === 'libertus';
+  const startAge = freed ? freedAge(sc.era === 'principate', opts.startAge) : opts.startAge && opts.startAge < 16 && CHILD_START_OK(opts.background) ? Math.max(3, opts.startAge) : 16;
   const stats = randomStats(s, 3, 2);
   for (const [k, v] of Object.entries(bg.stats)) stats[k as keyof Stats] += v as number;
   // a boy has his gifts but not yet his learning: the rest he earns in the schoolroom and the street
@@ -399,25 +409,31 @@ export function createNewGame(opts: NewGameOptions): GameState {
       for (const p of Object.values(s.people)) if (p.familyId === foe.id) p.opinion = -32 + randInt(s, -8, 8);
     }
   }
-  // Widowed mother and maybe siblings
-  const motherGens = pick(s, gentesFor(s.year));
-  const mother = makePerson(s, { familyId: fam.id, gender: 'f', birthYear: s.year - randInt(s, 34, 42), nomen: femaleName(motherGens.nomen), opinion: 80 });
-  mother.childrenIds.push(pc.id);
-  pc.motherId = mother.id;
-  if (opts.background === 'heir') makeFather(s, fam, pc, mother, bg.faction);
-  const sibs = randInt(s, 0, 2);
-  const sisters: Person[] = [];
-  for (let i = 0; i < sibs; i++) {
-    const male = chance(s, 0.5);
-    const sib = makePerson(s, {
-      familyId: fam.id, gender: male ? 'm' : 'f', birthYear: s.year - (startAge < 16 ? randInt(s, 1, startAge + 3) : randInt(s, 8, 14)), nomen: male ? opts.nomen : femaleName(opts.nomen),
-      cognomen: male ? opts.cognomen : undefined, motherId: mother.id, opinion: 60,
-      praenomen: male ? pick(s, PRAENOMINA_M.filter((n) => n !== pc.praenomen && !mother.childrenIds.some((id) => s.people[id]?.praenomen === n))) : undefined,
-    });
-    mother.childrenIds.push(sib.id);
-    if (!male) sisters.push(sib);
+  // a freedman has no father in law, and those of his own who are still slaves are his patron's property (engine/libertus.ts)
+  if (freed) {
+    makePatron(s, praenomen, opts.nomen, makePerson);
+    if (sc.era === 'principate' && startAge < 30) s.flags.latinus = 1;
+  } else {
+    // Widowed mother and maybe siblings
+    const motherGens = pick(s, gentesFor(s.year));
+    const mother = makePerson(s, { familyId: fam.id, gender: 'f', birthYear: s.year - randInt(s, 34, 42), nomen: femaleName(motherGens.nomen), opinion: 80 });
+    mother.childrenIds.push(pc.id);
+    pc.motherId = mother.id;
+    if (opts.background === 'heir') makeFather(s, fam, pc, mother, bg.faction);
+    const sibs = randInt(s, 0, 2);
+    const sisters: Person[] = [];
+    for (let i = 0; i < sibs; i++) {
+      const male = chance(s, 0.5);
+      const sib = makePerson(s, {
+        familyId: fam.id, gender: male ? 'm' : 'f', birthYear: s.year - (startAge < 16 ? randInt(s, 1, startAge + 3) : randInt(s, 8, 14)), nomen: male ? opts.nomen : femaleName(opts.nomen),
+        cognomen: male ? opts.cognomen : undefined, motherId: mother.id, opinion: 60,
+        praenomen: male ? pick(s, PRAENOMINA_M.filter((n) => n !== pc.praenomen && !mother.childrenIds.some((id) => s.people[id]?.praenomen === n))) : undefined,
+      });
+      mother.childrenIds.push(sib.id);
+      if (!male) sisters.push(sib);
+    }
+    orderDaughters(sisters);
   }
-  orderDaughters(sisters);
 
   const p = s.player;
   p.money = bg.money;
@@ -500,6 +516,12 @@ export function createNewGame(opts: NewGameOptions): GameState {
     s.pending.push({ eventId: 'intro_miles', ctx: {} });
     return s;
   }
+  if (freed) {
+    log(s, `${fullName(pc)} is freed: until this morning he was ${pc.cognomen}, a slave of ${fullName(s.people[s.sflags.libPatron])}.`, 'event');
+    s.pending.push({ eventId: 'intro_libertus', ctx: {} });
+    for (const p of Object.values(s.people)) if (p.id !== s.playerId) matchHunger(p);
+    return s;
+  }
   if (father) {
     log(s, `${pc.praenomen} ${pc.nomen} assumes the toga virilis in the house of his father, ${father.praenomen} ${father.nomen}.`, 'event');
     s.pending.push({ eventId: 'intro_heir', ctx: {} });
@@ -527,7 +549,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
 function renameNamesakes(s: GameState): void {
   for (const p of Object.values(s.people)) {
     // the Princeps and the pretender the start seats are the men themselves, not namesakes of them
-    if (!p.alive || p.gender !== 'm' || p.hist || p.id === s.playerId || p.id === s.princepsId || p.id === s.sflags.pretender || p.currentOffice === 'princeps' || isFastiMan(s, p.id)) continue;
+    if (!p.alive || p.gender !== 'm' || p.hist || p.id === s.playerId || p.id === s.princepsId || p.id === s.sflags.pretender || p.id === s.sflags.libPatron || p.currentOffice === 'princeps' || isFastiMan(s, p.id)) continue;
     const clash = (x: string) => !!namesakeClash({ ...p, praenomen: x }, s.year);
     if (!clash(p.praenomen)) continue;
     const living = new Set(Object.values(s.people).filter((x) => x.alive && x.gender === 'm' && x.id !== p.id && x.nomen === p.nomen && x.cognomen === p.cognomen).map((x) => x.praenomen));

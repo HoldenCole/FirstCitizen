@@ -1,3 +1,4 @@
+import { isFreedman } from './libertusState';
 import { breach } from './bonds';
 import { sullaInTheEast } from './sullaAway';
 import { trialBonus } from './education';
@@ -29,12 +30,12 @@ export function civilClaim(s: GameState): string {
   const fatherDead = !father || !father.alive;
   const claims = [
     'over a boundary stone on your land that his steward swears has been moved in the night',
-    'over a loan his father made to yours, which he says was never repaid',
+    isFreedman(s) ? 'over a loan he says he made you the week you were freed, which was never repaid' : 'over a loan his father made to yours, which he says was never repaid',
     'over a wall of your house that he says darkens his own',
     'over water from a shared channel that your bailiff has been diverting to your vines',
     'over a slave sold to him as sound who turned out to be a runaway',
   ];
-  if (fatherDead) claims.unshift('over a legacy in your father\'s will that he says was promised to him');
+  if (fatherDead && !isFreedman(s)) claims.unshift('over a legacy in your father\'s will that he says was promised to him');
   return claims[Math.floor(rand(s) * claims.length)];
 }
 

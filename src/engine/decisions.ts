@@ -689,7 +689,7 @@ export const DECISIONS: DecisionDef[] = [
       const fam = playerFamilyMembers(s).filter((p) => p.id !== s.playerId && age(s, p) >= 14);
       for (const p of fam) addOpinion(p, 5);
       if (fam.length) councilQuarrel(s); // and somebody has something to say (engine/domesticum.ts)
-      return fx.join(fam.length ? `${fam.length === 1 ? 'One member' : `${fam.length} members`} of the house attend. Their opinion of you +5` : 'No one of age comes; you sit alone under the masks', fx.stress(s, -5));
+      return fx.join(fam.length ? `${fam.length === 1 ? 'One member' : `${fam.length} members`} of the house attend. Their opinion of you +5` : 'No one of age comes; you sit alone in the atrium', fx.stress(s, -5));
     },
   },
   {

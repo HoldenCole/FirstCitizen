@@ -554,7 +554,7 @@ export const ACTIONS: ActionDef[] = [
     },
   },
   {
-    id: 'private_games', name: 'Sponsor Gladiatorial Games', category: 'politics', desc: 'A munus in honour of your ancestors: pairs of gladiators, a feast for the people.',
+    id: 'private_games', name: 'Sponsor Gladiatorial Games', category: 'politics', desc: 'A munus in honour of the dead of your house: pairs of gladiators, a feast for the people.',
     blocked: notInRome,
     arg: {
       kind: 'amount', label: 'How lavish?',

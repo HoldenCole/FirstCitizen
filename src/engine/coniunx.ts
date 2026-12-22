@@ -6,6 +6,7 @@
 // The scenes of a wish, a quarrel and a child's marriage take the place of the month's chance scene (nearScene), and are
 // never on top of one. The wedding: the flame-coloured veil, the parted hair, "Talassio", the threshold, fire and water,
 // "where you are Gaius, I am Gaia" (Plutarch, Roman Questions 1, 29-31, 86-87; Catullus 61; Festus 55L).
+import { isFreedman } from './libertusState';
 import type { GameState, Inner, Person, StatKey } from './types';
 import { EVENTS, type EventDef } from './events';
 import { bestFriend, childrenNow, friendsNow, innerOf, keepInMind, mindOf, nameOf, saidLines, steady, swornBond, tieOf, wifeNow, type Tie } from './intima';
@@ -370,7 +371,7 @@ const TALK: Record<'wife' | 'boy' | 'grown' | 'friend', ((s: GameState, p: Perso
   ],
   boy: [
     () => 'You are shown a scab, a dead beetle and a drawing of a horse, or it may be of you.',
-    () => '"Why is he a slave?" You give the answer that your father gave you. It does not sound any better.',
+    (s) => isFreedman(s) ? '"Why is he a slave?" You say that you were one. You are looked at for some time. "But you came back," you are told.' : '"Why is he a slave?" You give the answer that your father gave you. It does not sound any better.',
     (s) => (s.player.triumphs > 0 ? 'You are asked to tell the battle again, with the part that you left out the last time.' : undefined),
     () => 'You hear the whole of today\'s lesson, from the beginning, with one breath between the two halves of it.',
   ],

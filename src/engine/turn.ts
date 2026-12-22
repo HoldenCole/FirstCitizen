@@ -312,6 +312,8 @@ import { daciaRomaeMonthly } from './daciaRomae';
 import { hingeDaysMonthly } from './hingeDays';
 import { filiusMonthly } from './bellumFilii';
 import { humilesMonthly } from './humiles';
+import { libertusMonthly } from './libertus';
+import { isFreedman } from './libertusState';
 import { owedScene } from './casusState';
 import { amiciAfricaeMonthly } from './amiciAfricae';
 import { institorMonthly } from './institor';
@@ -586,6 +588,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   const start = s.stats.monthsPlayed % story.length;
   for (let i = 0; i < story.length; i++) story[(start + i) % story.length](s);
   aetasMonthly(s); // from fifty-eight: what age takes, what the world gives an old man for it, and a son who waits (engine/oldAge.ts); no dice before
+  libertusMonthly(s); // the freedman's own year, his patron and his son: does nothing for any other birth
   humilesMonthly(s); // the man of the street under the emperors: after the rotation, so that no other hook's turn is moved
   pythiaMonthly(s); // the line from Delphi comes true, one way or the other
   imperatorMonthly(s); // on the throne there is no market day: the cases only Caesar is brought
@@ -695,7 +698,8 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   }
 
   // —— Equestrian enrolment ——
-  if (!s.flags.equestrian && netWorth(s) >= 100_000) s.pending.push({ eventId: 'equestrian_status', ctx: {} });
+  if (isFreedman(s)) { /* no fortune makes a knight of a man born a slave: his own scene says so (engine/libertus.ts) */ }
+  else if (!s.flags.equestrian && netWorth(s) >= 100_000) s.pending.push({ eventId: 'equestrian_status', ctx: {} });
 
   // —— The feasts with a day of their own ——
   // asked for once the calendar has turned, so each is seen (and logged) in its own month

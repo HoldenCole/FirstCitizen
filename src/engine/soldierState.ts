@@ -4,6 +4,7 @@ import { PRAENOMINA_M } from '../data/names';
 import { pick } from './rng';
 import { noteJourney } from './iterVitae';
 import { age, log, player } from './util';
+import { isFreedman, NO_LEGION } from './libertusState';
 import { PROVINCES } from '../data/world';
 
 const COMRADE_NOMINA = ['Vibius', 'Petronius', 'Allienus', 'Titurius', 'Vettius', 'Herennius', 'Pupius', 'Trebonius', 'Lucilius', 'Seius', 'Afranius', 'Numisius', 'Ofonius', 'Pacuvius'];
@@ -40,6 +41,7 @@ export function noEnlisting(s: GameState): string | null {
   const pc = player(s);
   const a = age(s, pc);
   if (!pc.alive || pc.exiled || !s.player.inRome) return 'You are not in Rome.';
+  if (isFreedman(s)) return NO_LEGION;
   if (pc.gender !== 'm') return 'The legions take men.';
   if (a < 17 || a > 35) return 'The legions take men from 17 to 35.';
   if (pc.senator || s.flags.equestrian || s.families[s.playerFamilyId].prestige >= 25) return 'A man of your rank serves as an officer.';

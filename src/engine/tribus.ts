@@ -5,6 +5,7 @@
 import type { GameState } from './types';
 import { gentes, player } from './util';
 import { rivals } from './rivalState';
+import { freedHouse, urbanTribe } from './libertusState';
 
 const TRIBES = ['Aemilia', 'Aniensis', 'Arnensis', 'Camilia', 'Claudia', 'Clustumina', 'Cornelia', 'Esquilina', 'Fabia', 'Falerna', 'Galeria', 'Horatia', 'Lemonia', 'Maecia', 'Menenia', 'Oufentina', 'Palatina', 'Papiria', 'Pollia', 'Pomptina', 'Publilia', 'Pupinia', 'Quirina', 'Romilia', 'Sabatina', 'Scaptia', 'Sergia', 'Stellatina', 'Suburana', 'Teretina', 'Tromentina', 'Velina', 'Voltinia', 'Voturia', 'Collina'];
 
@@ -12,7 +13,7 @@ const TRIBES = ['Aemilia', 'Aniensis', 'Arnensis', 'Camilia', 'Claudia', 'Clustu
 const EPONYM: Record<string, string> = { Cornelius: 'Cornelia', Claudius: 'Claudia', Fabius: 'Fabia', Aemilius: 'Aemilia', Papirius: 'Papiria', Sergius: 'Sergia', Veturius: 'Voturia', Menenius: 'Menenia', Horatius: 'Horatia', Romilius: 'Romilia', Pupinius: 'Pupinia', Voltinius: 'Voltinia', Camilius: 'Camilia', Galerius: 'Galeria', Lemonius: 'Lemonia', Pollius: 'Pollia', Tullius: 'Cornelia', Julius: 'Fabia', Sempronius: 'Falerna', Licinius: 'Stellatina', Pompeius: 'Clustumina' };
 
 /** Your tribe's name: fixed by your house's name, so father and son vote in the same one. */
-export const tribus = (s: GameState): string => tribeOf(player(s).nomen);
+export const tribus = (s: GameState): string => (freedHouse(s) ? urbanTribe(s, player(s).nomen) : tribeOf(player(s).nomen));
 /** The tribe a house of this nomen votes in. */
 export function tribeOf(n: string): string {
   if (EPONYM[n]) return EPONYM[n];

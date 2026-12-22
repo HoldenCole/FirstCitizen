@@ -52,6 +52,8 @@ describe('R406: every house at every start holds a tie', () => {
     const none: string[] = [];
     for (const sc of SCENARIOS) for (const bg of sc.backgrounds as Background[]) for (const seed of [1, 7, 23]) {
       const s = start(sc.id, bg, seed);
+      // a man freed this morning had no father in law to inherit a guest-friend from (R538e)
+      if (bg === 'libertus') { expect(s.sflags.tieAbroad).toBeUndefined(); continue; }
       if (!s.sflags.tieAbroad) none.push(`${sc.id} ${bg} ${seed}`);
     }
     expect(none).toEqual([]);

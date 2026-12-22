@@ -1,3 +1,5 @@
+import { libertusRung } from '../engine/libertus';
+import { isFreedman } from '../engine/libertusState';
 import { ForumTalk, Contemporaries } from './forum';
 import { humbleRung } from '../engine/humiles';
 import { streetMan } from '../engine/ownClass';
@@ -322,7 +324,7 @@ export function nextGoals(s: GameState): string[] {
     if (next.length) out.push(`Next year you may stand for ${next.map((o) => OFFICES[o].name).join(', ')}. Declare on the Career page between ${monthsFor(s.year)[0]} and ${monthsFor(s.year)[DECLARE_BY_MONTH]}; build dignitas and clients meanwhile.`);
   }
   // the man of the street under the emperors has a ladder of his own, and no other he can climb (engine/humiles.ts)
-  const street = humbleRung(s);
+  const street = libertusRung(s) ?? humbleRung(s);
   if (street) out.push(street);
   // nothing to stand for yet: say what the next rung is and when
   else if (!(p.soldier && streetMan(s)) && !p.candidacy && !elect && !pc.exiled && !out.some((x) => x.startsWith('You may declare') || x.startsWith('Next year you may'))) {
@@ -332,8 +334,8 @@ export function nextGoals(s: GameState): string[] {
   }
   if (pc.senator && s.senate.motion && p.inRome) out.push(`The Senate is debating "${s.senate.motion.title}". Speak and vote on the Senate page.`);
   if (!pc.spouseId && a >= 18) out.push('You are unmarried. A good marriage brings a dowry, an alliance and heirs (Family page).');
-  if (pc.spouseId && !pc.childrenIds.some((id) => s.people[id]?.alive && s.people[id].gender === 'm') && a > 30) out.push('You have no living son. Without an heir your house will die with you — consider adoption.');
-  if (p.soldier) { /* the legion is your school */ } else if (a < 20) out.push('You are young: Follow a Great Man (the tirocinium fori) or Join a General\'s Staff (the contubernium) — both under Actions.');
+  if (pc.spouseId && !pc.childrenIds.some((id) => s.people[id]?.alive && s.people[id].gender === 'm') && a > 30) out.push('You have no living son. Without an heir your house will die with you — ' + (isFreedman(s) ? 'the law gives your patron a part of what you leave, too.' : 'consider adoption.'));
+  if (p.soldier) { /* the legion is your school */ } else if (isFreedman(s)) { /* his ladder is libertusRung */ } else if (a < 20) out.push('You are young: Follow a Great Man (the tirocinium fori) or Join a General\'s Staff (the contubernium) — both under Actions.');
   else if (a < 30 && !street && !hasHeld(pc, 'quaestor')) out.push(`Build your name for the quaestorship${eligibility(s, pc, 'quaestor', s.year).ok || eligibility(s, pc, 'quaestor', s.year + 1).ok ? '' : ' at 30'}: plead cases (oratory, clients), study, ${hasHeld(pc, 'military_tribune') ? 'and keep your patrons close' : imperialTribunes(s) ? 'and ask for a tribune\'s commission among the imperial posts (Career)' : 'and stand for military tribune (Career)'}.`);
   // a house ends without grandchildren: name the eldest son (25) or daughter (20) nobody has married off
   const single = p.soldier || pc.exiled ? undefined : pc.childrenIds.map((id) => s.people[id]).filter((k) => k?.alive && !k.exiled && !k.spouseId && k.familyId === pc.familyId && age(s, k) >= (k.gender === 'm' ? 25 : 20) && k.vestal === undefined && !k.betrothedTo)

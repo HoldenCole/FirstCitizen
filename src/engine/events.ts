@@ -22,6 +22,7 @@ import { ensureRoster } from './campaign';
 import { addressAs, wellBorn } from './station';
 import { houseManInRome, inRomeNow } from './presence';
 import { truthHolds } from './truthGate';
+import { isFreedSon, shutToFreed } from './libertusState';
 import { inUse } from '../data/datedThings';
 import { setEdge, stageEdge } from './stageEdge';
 import type { StageAsk } from './stage';
@@ -1114,7 +1115,7 @@ export const EVENTS: Record<string, EventDef> = {
       const broad = s.year >= -27 && !!f && (f.senator || f.offices.some((o) => o.office !== 'princeps'));
       const jury = s.year >= -122 && inUse('jury', s.year) && !(s.year >= -81 && s.year < -70);
       const how = s.year >= -27 ? 'Your fortune exceeds 100,000 denarii, the knights\' census, and the emperor\'s list has your name.' : 'The census confirms your fortune exceeds 100,000 denarii.';
-      return `${how} You are enrolled in the equestrian order: you may wear ${broad ? 'the gold ring, with the broad stripe you already have as a senator\'s son' : s.year < -133 ? 'the gold ring' : 'the narrow purple stripe and the gold ring'}${jury ? ', and you are eligible to sit on juries' : ''}.`;
+      return `${how} You are enrolled in the equestrian order: you may wear ${broad ? 'the gold ring, with the broad stripe you already have as a senator\'s son' : s.year < -133 ? 'the gold ring' : 'the narrow purple stripe and the gold ring'}${jury ? ', and you are eligible to sit on juries' : ''}.${!isFreedSon(s) ? '' : s.year >= 23 ? ' By the rule of the time a man should have a freeborn father and grandfather to wear it. The clerk reads your father\'s name, and what stands after it, and then he looks at the sum, and writes.' : ' Your father had the money too, and could never be written down here.'}`;
     },
     options: [{ label: 'Wear the gold ring with pride.', effect: (s) => { s.flags.equestrian = 1; return fx.dignitas(s, 5); } }],
   },
@@ -1283,7 +1284,7 @@ export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | u
     // a soldier in the ranks lives in camp: only camp scenes and the things that happen anywhere
     if (s.player.soldier && !e.id.startsWith('camp_') && !SOLDIER_OK.has(e.id)) return false;
     if (player(s).exiled && !EXILE_OK.has(e.id)) return false;
-    if (tooFarFor(s, e.id)) return false;
+    if (tooFarFor(s, e.id) || shutToFreed(s, e.id)) return false;
     // the master of the world does not defend fullers in court or bet on the Reds
     if (s.era === 'principate' && s.princepsId === s.playerId && PRIVATE_LIFE.has(e.id)) return false;
     // a ward lives a boy's life: boyhood scenes and the things that happen to anyone

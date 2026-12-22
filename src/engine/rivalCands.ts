@@ -2,6 +2,7 @@
 // great house's endorsement (under the emperors, a word from the Palatine), buys votes, spreads stories; you
 // answer each move, can prosecute him for bribery, or treat with him to stand down. His campaign shows in the
 // race as his own line.
+import { isFreedSon } from './libertusState';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
@@ -36,7 +37,7 @@ function smears(s: GameState): string[] {
   const pc = player(s);
   const wife = pc.spouseId ? s.people[pc.spouseId] : undefined;
   return [
-    'that your grandfather was a freedman who sold fish',
+    isFreedSon(s) ? 'that your father was a slave, and what he was sold for' : 'that your grandfather was a freedman who sold fish',
     pc.offices.some((o) => o.office === 'military_tribune') || s.flags.veteran ? 'that you ran from the line in your first campaign' : 'that you have never seen a battle line and never will',
     wife?.alive ? 'that your wife dines with other men' : 'that you keep a Greek flute-girl in a house on the Quirinal',
     'that you owe money to half the bankers of the Forum',

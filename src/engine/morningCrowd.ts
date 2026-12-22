@@ -19,7 +19,7 @@ const ward = (s: GameState) => { const w = s.people[s.sflags.tutelaOf ?? '']; re
 /** The callers your house can draw this morning. */
 export function callers(s: GameState): Key[] {
   const k: Key[] = ['client'];
-  if (!s.flags.peregrinus && (comitia(s) || s.flags.tribeFavor !== undefined)) k.push('tribe');
+  if (!s.flags.peregrinus && !s.flags.latinus && (comitia(s) || s.flags.tribeFavor !== undefined)) k.push('tribe');
   if (freedman(s)) k.push('freed');
   if (hasHospes(s)) k.push('hospes');
   if (ward(s)) k.push('ward');

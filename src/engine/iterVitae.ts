@@ -201,7 +201,7 @@ export function lifeOf(s: GameState): Life {
   const ranks = (s.player.journeys ?? []).find((j) => j.what === 'ranks' && (j.by ?? s.playerId) === s.playerId);
   const home = first && bg === 'provincial' ? placeAt(ranks?.place ?? s.player.soldier?.province ?? '', from) : undefined;
   const born: PlaceAt = home ?? (first && bg === 'socius' ? { key: 'italy', name: 'Italy', lon: 14.6, lat: 41.6 } : { key: 'rome', name: 'Rome', lon: ROME_LONLAT[0], lat: ROME_LONLAT[1] });
-  put(born, { kind: 'born', from, text: home ? 'was born in the province' : born.key === 'italy' ? 'was born among the Italian allies' : 'was born in the city' });
+  put(born, { kind: 'born', from, text: first && bg === 'libertus' ? 'was a slave, and was freed in the city' : home ? 'was born in the province' : born.key === 'italy' ? 'was born among the Italian allies' : 'was born in the city' });
 
   // the journeys he made (an heir keeps his father's in the record, under the father's name)
   for (const j of s.player.journeys ?? []) {

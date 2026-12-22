@@ -29,6 +29,7 @@
 //   Alexandria (Paedagogus 3.5), the council of Laodicea (canon 30), Jerome (Letters 107.11).
 // The afternoon itself is the go_baths action (leisure.ts); this module is what can happen there, and a man who spends
 // his afternoons at the baths meets it more often.
+import { isFreedman } from './libertusState';
 import type { GameState, PendingEvent, Person, Property } from './types';
 import { EVENTS, type EventDef } from './events';
 import { growthChance } from './actions';
@@ -229,7 +230,7 @@ const placeOf = (s: GameState, c: Ctx) => PLACE[site(s, c)?.type ?? ''] ?? 'your
 function offer(s: GameState, c: Ctx): string {
   const place = placeOf(s, c);
   // Scipio is Africanus where this game's Zama went as history's, not by your hand in his place (Round 481)
-  if (!grand(s, c)) return `a bath of your own at ${place}: nothing grand, a little dark room with slits for windows, ${s.year >= -183 && asHistory(s, 'hannibal', 'zama') ? 'like the one Scipio Africanus washed in at Liternum after he had beaten Hannibal' : 'like the one your grandfather washed in'}`;
+  if (!grand(s, c)) return `a bath of your own at ${place}: nothing grand, a little dark room with slits for windows, ${s.year >= -183 && asHistory(s, 'hannibal', 'zama') ? 'like the one Scipio Africanus washed in at Liternum after he had beaten Hannibal' : isFreedman(s) ? 'like the ones they washed in before the war' : 'like the one your grandfather washed in'}`;
   return s.year >= -90 ? `a bath of your own at ${place}, with Alexandrian marble on the walls and the water running from silver taps` : `a bath of your own at ${place}, with a hot room and a cold plunge, such as the rich are beginning to build`;
 }
 const philosopher = (s: GameState) => (s.year >= 66 ? 'Seneca, who once lodged over a bath himself, wrote that the noise is all outside you, and a mind at peace can sleep through it.'

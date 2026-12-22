@@ -8,6 +8,7 @@
 // the player himself in Rome are engine/homeScenes.ts's list; a man of the player's own house is his own affair (his
 // kin's scenes have their own wording for a man abroad).
 import type { GameState, PendingEvent, Person } from './types';
+import { shutToFreed } from './libertusState';
 import { caesarInRome, houseManInRome, inRomeNow, stateEnemy } from './presence';
 
 /** scene → the keys of its context that hold the id of a man who must be in Rome */
@@ -51,4 +52,4 @@ export function untrue(s: GameState, pe: Pick<PendingEvent, 'eventId' | 'ctx'>):
   }
   return undefined;
 }
-export const truthHolds = (s: GameState, pe: Pick<PendingEvent, 'eventId' | 'ctx'>): boolean => untrue(s, pe) === undefined;
+export const truthHolds = (s: GameState, pe: Pick<PendingEvent, 'eventId' | 'ctx'>): boolean => untrue(s, pe) === undefined && !shutToFreed(s, pe.eventId);

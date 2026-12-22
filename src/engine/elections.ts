@@ -1,3 +1,4 @@
+import { isFreedman, isFreedSon, NO_OFFICE } from './libertusState';
 import { electionReligion } from './religionState';
 import { LAST_AGE } from './oldAgeState';
 import { heldElsewhere } from './presence';
@@ -53,6 +54,7 @@ export function eligibility(s: GameState, p: Person, office: string, electionYea
   const def = OFFICES[office];
   const reasons: string[] = [];
   const termYear = addYears(electionYear, 1);
+  if (p.id === s.playerId && isFreedman(s)) return { ok: false, reasons: [NO_OFFICE] };
   if (!p.alive || p.gender !== 'm') reasons.push('Only living Roman men may stand.');
   if (p.exiled) reasons.push('You are in exile.');
   if (p.offices.some((o) => o.office === 'princeps')) reasons.push('A man who has worn the purple stands for no lesser office.');
@@ -129,6 +131,9 @@ export interface ScoreBreakdown {
   parts: [string, number][];
 }
 
+/** What a slave for a father costs at the polls. */
+export const FREED_SON_VOTES = -3;
+
 /** Expected (noise-free) electoral strength. */
 export function candidateScore(s: GameState, p: Person, office: string): ScoreBreakdown {
   const def = OFFICES[office];
@@ -136,6 +141,7 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
   const parts: [string, number][] = [];
   parts.push(['Reputation (dignitas)', Math.round(10 * Math.log10(1 + Math.max(0, p.dignitas)))]);
   parts.push(['Ancestry', Math.round(familyPrestigeBonus(s, p))]);
+  if (isPlayer && isFreedSon(s)) parts.push(['Son of a freedman', FREED_SON_VOTES]);
   parts.push(['Oratory', Math.round(stat(p, 'oratory') * 0.9)]);
   const popWeight = def.assembly === 'centuriate' ? 0.18 : 0.3;
   const secret = lawEnacted(s, 'lex_tabellaria');

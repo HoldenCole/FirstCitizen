@@ -44,7 +44,7 @@ export interface RulerDef { praenomen: string; nomen: string; cognomen: string; 
 export const TRAJAN: RulerDef = { praenomen: 'Marcus', nomen: 'Ulpius', cognomen: 'Traianus', age: 45, stats: { oratory: 9, martial: 16, intrigue: 9, stewardship: 12, learning: 8 }, traits: ['brave', 'honest', 'veteran'], health: 85, hist: 'trajan_f' };
 
 
-const REPUBLIC: Background[] = ['heir', 'patrician', 'nobilis', 'novus', 'plebs', 'miles', 'socius'];
+const REPUBLIC: Background[] = ['heir', 'patrician', 'nobilis', 'novus', 'plebs', 'libertus', 'miles', 'socius'];
 
 export const SCENARIOS: Scenario[] = [
   {
@@ -81,7 +81,7 @@ export const SCENARIOS: Scenario[] = [
     // A recruit of 63 BC joins the army that is in the field: Pompey's, in Syria, which set out against the Nabataeans,
     // turned on Judaea and took the Temple at Jerusalem that autumn, and stayed in the East through the year (Josephus,
     // Antiquities 14.46–79; Dio 37.15–16); engine/hierosolyma.ts puts him at the Temple (Round 451).
-    garrison: 'gallia_transalpina', levy: 'syria', levyWith: 'Pompey\'s legions', levyStays: 12, backgrounds: ['heir', 'patrician', 'nobilis', 'novus', 'plebs', 'miles'],
+    garrison: 'gallia_transalpina', levy: 'syria', levyWith: 'Pompey\'s legions', levyStays: 12, backgrounds: ['heir', 'patrician', 'nobilis', 'novus', 'plebs', 'libertus', 'miles'],
   },
   {
     id: 'nero', name: 'The Year of Four Emperors', year: 68, era: 'principate', allies: false, npcPrinceps: true, garrison: 'hispania_citerior',
@@ -90,7 +90,7 @@ export const SCENARIOS: Scenario[] = [
     world: { treasury: 3_000_000, stability: 30, plebUnrest: 45, alliesDiscontent: 5, corruption: 60, grain: 55, militaryStrength: 64, slaveUnrest: 25, popularPower: 50 },
     laws: ['lex_frumentaria', 'lex_repetundae', 'lex_tabellaria', 'lex_militaris', 'lex_civitate', 'lex_cornelia_magistratibus', 'lex_maiestas', 'lex_viae', 'lex_aqua'],
     seats: { optimates: 300, moderates: 230, populares: 70 },
-    levy: 'hispania_citerior', auxLevy: 'hispania_citerior', backgrounds: ['heir', 'patrician', 'nobilis', 'novus', 'plebs', 'miles', 'provincial'],
+    levy: 'hispania_citerior', auxLevy: 'hispania_citerior', backgrounds: ['heir', 'patrician', 'nobilis', 'novus', 'plebs', 'libertus', 'miles', 'provincial'],
     princeps: { praenomen: 'Nero', nomen: 'Claudius', cognomen: 'Caesar', age: 30, stats: { oratory: 11, martial: 2, intrigue: 10, stewardship: 4, learning: 12 }, traits: ['wrathful', 'epicurean', 'deceitful'], health: 75, dignitas: 500 },
     pretender: { praenomen: 'Servius', nomen: 'Sulpicius', cognomen: 'Galba', age: 70, stats: { oratory: 7, martial: 14, intrigue: 6, stewardship: 10, learning: 8 }, traits: ['stoic', 'greedy', 'veteran'], health: 60, dignitas: 700 },
   },
@@ -101,7 +101,7 @@ export const SCENARIOS: Scenario[] = [
     world: { treasury: 30_000_000, stability: 72, plebUnrest: 25, alliesDiscontent: 5, corruption: 40, grain: 70, militaryStrength: 70, slaveUnrest: 18, popularPower: 50 },
     laws: ['lex_frumentaria', 'lex_repetundae', 'lex_tabellaria', 'lex_militaris', 'lex_civitate', 'lex_cornelia_magistratibus', 'lex_maiestas', 'lex_viae', 'lex_aqua'],
     seats: { optimates: 300, moderates: 230, populares: 70 },
-    garrison: 'pannonia', levy: 'pannonia', auxLevy: 'pannonia', backgrounds: ['heir', 'patrician', 'nobilis', 'novus', 'plebs', 'miles', 'provincial'],
+    garrison: 'pannonia', levy: 'pannonia', auxLevy: 'pannonia', backgrounds: ['heir', 'patrician', 'nobilis', 'novus', 'plebs', 'libertus', 'miles', 'provincial'],
   },
   {
     id: 'decius', name: 'The Certificate of Sacrifice', year: 250, era: 'principate', allies: false, npcPrinceps: true, faithChoice: true, persecution: true,

@@ -6,6 +6,7 @@
 import type { GameState, Person, Stats } from './types';
 import { addYears, age, player, STAT_KEYS } from './util';
 import { humbleBorn } from './station';
+import { freedHouse } from './libertusState';
 import type { Match } from './family';
 
 /** Nomina of small people, none of them a house in the lists: so no great house is ever taken for her father's. */
@@ -32,7 +33,9 @@ export const streetMan = (s: GameState): boolean => s.era === 'principate' && s.
 export function ownClassMatches(s: GameState, forId: string): Match[] {
   const who = s.people[forId];
   if (!who?.alive || who.gender !== 'm' || who.familyId !== s.playerFamilyId || who.spouseId || who.betrothedTo || who.exiled) return [];
-  if (!streetMan(s) || (forId === s.playerId && (s.player.soldier || !s.player.inRome))) return [];
+  // a freedman's house marries in its own street under the Republic too
+  const freedStreet = freedHouse(s) && s.player.generation <= 2 && !s.flags.equestrian && !player(s).senator;
+  if ((!streetMan(s) && !freedStreet) || (forId === s.playerId && (s.player.soldier || !s.player.inRome))) return [];
   const mine = age(s, who);
   if (mine < 17 || mine > 65) return [];
   const out: Match[] = [];
@@ -44,7 +47,8 @@ export function ownClassMatches(s: GameState, forId: string): Match[] {
     const a = Math.min(38, Math.max(16 + n(3, 7), mine - 5 - n(5, 9)));
     // one name a year for each of the four
     const nomen = NOMINA[(hash(`${s.year}|${forId}`) + i * 5) % NOMINA.length];
-    const [trade, sum] = FATHERS[(hash(`t${s.year}|${forId}`) + i * 3) % FATHERS.length];
+    // no baker kept shop at Rome before the war with Perseus (Pliny, Natural History 18.107)
+    const [trade, sum] = ((t) => (/baker/.test(t[0]) && s.year < -171 ? ['a corn-dealer by the river wharves', t[1]] as const : t))(FATHERS[(hash(`t${s.year}|${forId}`) + i * 3) % FATHERS.length]);
     const stats = Object.fromEntries(STAT_KEYS.map((k, j) => [k, 2 + n(7 + j * 11, 5)])) as unknown as Stats;
     const person: Person = {
       id, praenomen: '', nomen, gender: 'f', birthYear: addYears(s.year, -a), birthMonth: s.month, familyId: s.playerFamilyId, alive: true,

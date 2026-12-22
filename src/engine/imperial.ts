@@ -12,6 +12,7 @@
 // Each post pays a salary, has duties that build merit, and brings crises. Merit decides how the
 // Princeps remembers you when the post ends.
 import { fieldBar, staffBar, tooOldFor } from './oldAgeState';
+import { isCitizen } from './citizenState';
 import type { GameState, StatKey } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
@@ -96,16 +97,16 @@ export const POSTS: PostDef[] = [
     needs: (s) => (!streetMan(s) ? 'For men of the street.' : s.year < 6 ? 'There is no watch yet.' : minAge(s, 17) ?? (age(s, player(s)) > 45 ? 'For men up to 45: it is ladders and roofs.' : null)) },
   { id: 'viator', name: 'Messenger to the Consuls', latin: 'viator', track: 'humble', kind: 'service', years: 2, salary: 60, dignitas: 2, abroad: false, opinion: -15,
     desc: 'A place in the company of messengers: you carry the consuls\' summons to men who would rather not be found at home.',
-    needs: (s) => (!streetMan(s) ? 'For men of the street.' : s.flags.peregrinus ? 'For Roman citizens.' : minAge(s, 17) ?? tooOld(s)) },
+    needs: (s) => (!streetMan(s) ? 'For men of the street.' : !isCitizen(s) ? 'For Roman citizens.' : minAge(s, 17) ?? tooOld(s)) },
   { id: 'optio_vigilum', name: 'Under-officer of the Watch', latin: 'optio vigilum', track: 'humble', kind: 'service', years: 3, salary: 90, dignitas: 3, abroad: false, opinion: -10,
     desc: 'Eighty watchmen, their buckets, their quarrels and their roster. The centurion signs what you put in front of him.',
     needs: (s) => (!streetMan(s) ? 'For men of the street.' : !held(s, 'vigil') ? 'After a term as watchman.' : tooOld(s)) },
   { id: 'lictor', name: 'Lictor', latin: 'lictor', track: 'humble', kind: 'service', years: 3, salary: 110, dignitas: 4, abroad: false, opinion: 0,
     desc: 'You walk in front of Caesar and the magistrates with the bundle of rods on your shoulder, and the crowd gets out of the way.',
-    needs: (s) => (!streetMan(s) ? 'For men of the street.' : s.flags.peregrinus ? 'For Roman citizens.' : !held(s, 'viator') && !held(s, 'optio_vigilum') ? 'After the messengers, or an under-officer\'s place in the watch.' : tooOld(s)) },
+    needs: (s) => (!streetMan(s) ? 'For men of the street.' : !isCitizen(s) ? 'For Roman citizens.' : !held(s, 'viator') && !held(s, 'optio_vigilum') ? 'After the messengers, or an under-officer\'s place in the watch.' : tooOld(s)) },
   { id: 'scriba_q', name: 'Clerk to the Quaestors', latin: 'scriba quaestorius', track: 'humble', kind: 'service', years: 3, salary: 200, dignitas: 8, abroad: false, opinion: 10,
     desc: 'The best place a man of no family can have in Rome: you keep the Treasury\'s tablets, know every debt and every fine, and some of your company have died knights.',
-    needs: (s) => (!streetMan(s) ? 'For men of the street.' : s.flags.peregrinus ? 'For Roman citizens.' : !held(s, 'lictor') ? 'After the lictors.' : stat(player(s), 'learning') < 4 ? 'Needs learning 4: you must write a fair hand.' : tooOld(s)) },
+    needs: (s) => (!streetMan(s) ? 'For men of the street.' : !isCitizen(s) ? 'For Roman citizens.' : !held(s, 'lictor') ? 'After the lictors.' : stat(player(s), 'learning') < 4 ? 'Needs learning 4: you must write a fair hand.' : tooOld(s)) },
 ];
 /** Terms a man may serve in one post: two (a procurator stewards up to four provinces in turn). Without a limit the
  *  Princeps offered the same post again each time it ended, and a man kept one road for forty years. */

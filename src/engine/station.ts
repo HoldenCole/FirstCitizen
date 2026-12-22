@@ -11,10 +11,11 @@
 // Plancio 27, on Plancius in the tent of A. Torquatus).
 
 import type { GameState, Person } from './types';
+import { freedHouse } from './libertusState';
 import { age, houseHasMasks, kinSenators, playerFamilyMembers, player, yearsBetween } from './util';
 
 /** What he was born, as the world sees it. */
-export type Birth = 'patrician' | 'noble' | 'eques' | 'newman' | 'subura' | 'conscript' | 'ally' | 'provincial';
+export type Birth = 'patrician' | 'noble' | 'eques' | 'newman' | 'subura' | 'conscript' | 'ally' | 'provincial' | 'freedman' | 'freedson';
 
 const CURULE = ['aedile', 'praetor', 'consul', 'censor', 'dictator'];
 
@@ -33,6 +34,7 @@ export function birthOf(s: GameState): Birth {
   if (fam?.patrician) return 'patrician';
   const bg = s.sflags.background;
   if (bg === 'nobilis' || bg === 'heir') return 'noble';
+  if (freedHouse(s) && s.player.generation <= 2) return s.player.generation <= 1 ? 'freedman' : 'freedson';
   if (s.player.generation > 1) {
     if (ancestorsCurule(s)) return 'noble';
     if (s.flags.equestrian || (fam?.prestige ?? 0) >= 25 || playerFamilyMembers(s).some((p) => p.id !== s.playerId && p.senator)) return 'eques';
@@ -47,7 +49,7 @@ export function birthOf(s: GameState): Birth {
 /** Born to a house of rank: patrician, or noble (a consul or praetor among his forebears). */
 export const wellBorn = (s: GameState): boolean => ['patrician', 'noble'].includes(birthOf(s));
 /** Born humble: the street, the ranks, the allied cohorts, the provinces. */
-export const humbleBorn = (s: GameState): boolean => ['subura', 'conscript', 'ally', 'provincial'].includes(birthOf(s));
+export const humbleBorn = (s: GameState): boolean => ['subura', 'conscript', 'ally', 'provincial', 'freedman', 'freedson'].includes(birthOf(s));
 /** A man of standing now: well born, a knight by birth or by the gold ring, or in the Senate. */
 export const ofStanding = (s: GameState): boolean => !humbleBorn(s) || !!s.flags.equestrian || isSenator(s);
 /** He sits in the Senate. */
@@ -73,6 +75,8 @@ export function birthLine(s: GameState): string {
     case 'conscript': return `a farmer's son who learned his trade in the ranks`;
     case 'ally': return `an Italian of the allied cohorts`;
     case 'provincial': return `a provincial who served in the auxiliary cohorts`;
+    case 'freedman': return `a freedman, born a slave`;
+    case 'freedson': return `a freedman's son`;
     default: return s.player.generation > 1 ? `a ${m} of no great family` : `a shopkeeper's son from the Subura`;
   }
 }

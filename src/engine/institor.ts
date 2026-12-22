@@ -256,7 +256,7 @@ ACTIONS.push({
  *  else; `cooldown` months between offers. */
 export const OFFER = { minAge: 25, trade: 4, other: 1, cooldown: 120 } as const;
 const TRADE_CALLINGS = new Set(['negotiator', 'argentarius', 'publicanus', 'redemptor']);
-const TRADE_BORN = new Set(['provincial', 'socius', 'novus', 'plebs']);
+const TRADE_BORN = new Set(['provincial', 'socius', 'novus', 'plebs', 'libertus']);
 /** The cities an offer could name: open to a new man this year, with a stake the house can spare twice over. */
 export function offerCities(s: GameState): Emporium[] {
   return cityChoices(s).filter((c) => !c.disabled).map((c) => EMPORIUM_BY_ID[c.value]).filter((e): e is Emporium => !!e && e.stake * 2 <= s.player.money);

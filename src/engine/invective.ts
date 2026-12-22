@@ -2,6 +2,7 @@
 // friends. Romans expected an answer in kind (Cicero against Catiline, against Piso, against Antony), and the
 // house listened to see who would win. Answer him, read out the letters you hold, keep a dignified silence, or
 // walk out and take the quarrel to the people.
+import { freedHouse, isFreedSon } from './libertusState';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick, rand } from './rng';
@@ -17,7 +18,7 @@ const newMan = (s: GameState) => (s.families[s.playerFamilyId]?.prestige ?? 0) <
 const heldOffice = (s: GameState, ...offices: string[]) => player(s).offices.some((o) => offices.includes(o.office));
 /** What he speaks of for an hour, if it can be said of you: never one of the last two (s.flags.invTaunt_1, _2). */
 export const TAUNTS: [string, (s: GameState) => boolean][] = [
-  ['your grandfather, who sold fish', newMan],
+  ['your grandfather, who sold fish', (s) => newMan(s) && !freedHouse(s)],
   ['your ancestors, whose wax masks are the only thing in your house that has not decayed', (s) => !newMan(s)],
   ['the money you made in your province', (s) => heldOffice(s, 'praetor', 'consul')],
   ['your wife\'s friends', hasWife],
@@ -32,6 +33,7 @@ export const TAUNTS: [string, (s: GameState) => boolean][] = [
   ['your perfume, your curled hair and the way you scratch your head with one finger', () => true],
   ['every speech you have ever made, which he quotes back to you, badly', () => true],
   ['the friends you keep, and the friends you have sold', () => true],
+  ['your father, and the market he was bought in, and the price', isFreedSon],
 ];
 /** What the House was doing when he rose (and returns to, if you keep silent): never the same twice running. */
 export const DEBATES: [string, string][] = [

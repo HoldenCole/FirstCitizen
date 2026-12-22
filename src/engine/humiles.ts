@@ -10,6 +10,8 @@
 //  - Caesar and a small man: the gold ring as a gift (Tacitus, Histories 1.13; 2.57), money, a fountain for his street.
 //
 // The scenes run in the story rotation, months apart, and give way to anything already waiting. No dice but the options'.
+import { isFreedman } from './libertusState';
+import { isCitizen } from './citizenState';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
@@ -79,8 +81,9 @@ export function humilesMonthly(s: GameState): void {
     if (s.flags.humNomen === undefined && pr.opinion >= HUM.nameAt) { s.flags.humNomen = now; return push('hum_nomen'); }
     if (s.flags.humNomen !== undefined && s.flags.humGratia === undefined && pr.opinion >= HUM.favourAt) { s.flags.humGratia = now; return push('hum_gratia'); }
   }
-  if (!streetMan(s) || since < HUM.gap || s.stats.monthsPlayed < 3) return;
-  if (s.flags.hum_patronus === undefined) { s.sflags.humPatronus = pick(PATRONS, seed(s)); return push('hum_patronus'); }
+  if (!streetMan(s) || since < HUM.gap || s.stats.monthsPlayed < (isFreedman(s) ? 14 : 3)) return; // the freedman's first year is his own
+  // a freedman has a patron already
+  if (s.flags.hum_patronus === undefined && !isFreedman(s)) { s.sflags.humPatronus = pick(PATRONS, seed(s)); return push('hum_patronus'); }
   if (s.flags.hum_sponsa === undefined && a >= 18 && a <= 50) { const m = ownClassMatches(s, s.playerId)[0]; if (m) return push('hum_sponsa', { bride: m.person.id }); }
   if (s.flags.hum_libertus === undefined && a <= 55) { s.sflags.humLibertus = householdName(s); return push('hum_libertus'); }
   if (s.flags.hum_incendium === undefined && s.flags.humMan && now - s.flags.hum_patronus >= 24) return push('hum_incendium');
@@ -119,12 +122,12 @@ const EV: Record<string, EventDef> = {
   hum_sponsa: {
     id: 'hum_sponsa', image: '💍', title: () => 'A Girl from Your Own Street',
     valid: (s, c) => free(s) && streetMan(s) && !!bride(s, c),
-    text: (s, c) => { const m = bride(s, c)!; return `${m.person.nomen} is ${age(s, m.person)}, and her father is ${m.station}. You have known her by sight for as long as you have lived here${m.widow ? ', first as a girl and then as another man\'s wife; he died of the fever two summers ago' : ''}. Lately she has been at the fountain at the same hour as you. Your aunt has noticed it, and so has everybody else.\n\nThe great houses do not know that you exist. This father does, and he has asked your aunt what you earn. He could give ${n0(m.dowry)} denarii with her.`; },
+    text: (s, c) => { const m = bride(s, c)!; return `${m.person.nomen} is ${age(s, m.person)}, and her father is ${m.station}. You have known her by sight for as long as you have lived here${m.widow ? ', first as a girl and then as another man\'s wife; he died of the fever two summers ago' : ''}. Lately she has been at the fountain at the same hour as you. ${isFreedman(s) ? 'The woman who sells you bread' : 'Your aunt'} has noticed it, and so has everybody else.\n\nThe great houses do not know that you exist. This father does, and he has asked ${isFreedman(s) ? 'her' : 'your aunt'} what you earn. He could give ${n0(m.dowry)} denarii with her.`; },
     options: [
       { label: 'Go and speak to her father.', hint: (s, c) => { const m = bride(s, c); return m ? `${pct(m.acceptChance)}: you marry, and she brings ${n0(m.dowry)} denarii` : 'She is promised'; }, effect: (s, c) => ask(s, c, false) },
       { label: 'Ask your patron to speak for you.', hidden: (s) => !s.flags.humMan, blocked: (s) => (!s.flags.humMan ? 'You have no patron.' : s.player.influence < -HUM.speakInfluence ? `You need ${-HUM.speakInfluence} influence.` : null),
         hint: (s, c) => { const m = bride(s, c); return m ? `Influence ${sgn(HUM.speakInfluence)}; ${pct(spokenOdds(m.acceptChance))}: you marry, and she brings ${n0(m.dowry)} denarii` : 'She is promised'; }, effect: (s, c) => ask(s, c, true) },
-      { label: 'Go to the fountain at another hour.', hint: () => 'Nothing changes; there will be others (Family page)', effect: () => 'Your aunt says nothing at all for two days, which is the longest she has ever managed.' },
+      { label: 'Go to the fountain at another hour.', hint: () => 'Nothing changes; there will be others (Family page)', effect: (s) => isFreedman(s) ? 'The woman with the bread says nothing at all for two days, which is the longest she has ever managed' : 'Your aunt says nothing at all for two days, which is the longest she has ever managed.' },
     ],
   },
   hum_libertus: {
@@ -183,7 +186,7 @@ const EV: Record<string, EventDef> = {
     valid: (s) => free(s) && !!reigningPrinceps(s),
     text: (s) => { const pr = reigningPrinceps(s)!; return `You have stood in the line at his door so many mornings that the guards nod to you. Today Caesar stops. The slave at his elbow, who knows the name of every man in Rome worth knowing, opens his mouth and has nothing to put in it.\n\n"I see this man every time," ${shortName(pr)} says to him. "Who is he?"\n\nThe slave says that he is ${nameless(s)}. The senators on both sides have turned round to look. Caesar is still waiting, and it is you he is looking at.`; },
     options: [
-      { label: 'Tell him your name, and what your father was.', hint: () => `Dignitas ${sgn(HUM.bornDig)}, popularity ${sgn(HUM.bornPop)}, his opinion ${sgn(HUM.bornCaesar)}`,
+      { label: 'Tell him your name, and what your father was.', labelFn: (s) => (isFreedman(s) ? 'Tell him your name, and what you were.' : 'Tell him your name, and what your father was.'), hint: () => `Dignitas ${sgn(HUM.bornDig)}, popularity ${sgn(HUM.bornPop)}, his opinion ${sgn(HUM.bornCaesar)}`,
         effect: (s) => fx.join(`You say it without dressing it up. He says it back to you, all of it, and gets it right. "Remember that one," he tells the slave. It is all over your street before you are home`, fx.dignitas(s, HUM.bornDig), fx.popularity(s, HUM.bornPop), caesar(s, HUM.bornCaesar, 'He knows your name')) },
       { label: 'Say your name, and that you want work.', blocked: (s) => (s.player.post ? 'You have a place already.' : bestPlace(s) ? null : 'There is no place open to you.'), hint: (s) => { const id = bestPlace(s); return id ? `${placeHint(id)}; his opinion ${sgn(HUM.askCaesar)}` : 'No place is open to you'; },
         effect: (s) => fx.join('Somebody behind you draws in his breath. Caesar laughs, which he does not often do before breakfast. "At last," he says, "a man who says so." A secretary takes you by the sleeve', takePost(s, bestPlace(s)!), caesar(s, HUM.askCaesar, 'You asked him for work')) },
@@ -198,7 +201,7 @@ const EV: Record<string, EventDef> = {
     valid: (s) => free(s) && !!reigningPrinceps(s),
     text: () => { return `Caesar takes your arm and walks you the length of the colonnade, out of hearing. The whole reception watches you go.\n\n"Every man in that room has asked me for something," he says. "You come, and you say good morning, and you go home to that street of yours. I have begun to wonder what is wrong with you. Ask."`; },
     options: [
-      { label: 'Ask for the gold ring.', blocked: (s) => (s.flags.equestrian || player(s).senator ? 'You have it already.' : s.flags.peregrinus ? 'For Roman citizens.' : null), hint: () => `You are a knight of Rome, though you have not a knight's fortune: dignitas ${sgn(HUM.ringDig)}, and a knight's posts are open to you; his opinion ${sgn(HUM.ringCaesar)}`,
+      { label: 'Ask for the gold ring.', blocked: (s) => (s.flags.equestrian || player(s).senator ? 'You have it already.' : !isCitizen(s) ? 'For Roman citizens.' : null), hint: () => `You are a knight of Rome, though you have not a knight's fortune: dignitas ${sgn(HUM.ringDig)}, and a knight's posts are open to you; his opinion ${sgn(HUM.ringCaesar)}`,
         effect: (s) => { s.flags.equestrian = 1; return fx.join('He looks at your hand for a moment, as if to see whether it would fit. "They will hate it," he says, nodding at the room, and he seems to like the thought. The ring is sent the next day. You wear it to the bakery', fx.dignitas(s, HUM.ringDig), caesar(s, HUM.ringCaesar, 'He gave you the gold ring')); } },
       { label: 'Ask for the best place a man like you can have.', hidden: (s) => !!s.player.post || !bestPlace(s), blocked: (s) => (s.player.post ? 'You have a place already.' : bestPlace(s) ? null : 'There is no place open to you.'), hint: (s) => { const id = bestPlace(s); return id ? `${placeHint(id)}; his opinion ${sgn(HUM.purseCaesar)}` : 'No place is open to you'; },
         effect: (s) => fx.join('"Is that all?" he says, and tells a secretary, and the secretary tells another man, who finds that the place fell empty this morning', takePost(s, bestPlace(s)!), caesar(s, HUM.purseCaesar, 'He gave you a place')) },

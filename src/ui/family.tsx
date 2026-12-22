@@ -1,3 +1,4 @@
+import { noMatch, wasSlave } from '../engine/libertusState';
 import { dowryBack } from '../engine/family';
 import { Atrium, ForumView } from './scenes';
 import { FamilyTree } from './familyTree';
@@ -222,7 +223,7 @@ function MatchModal({ s, forId, onClose, spend }: { s: GameState; forId: string;
       <h2>A Match for {fullName(who)}</h2>
       <p class="small">Marriage is politics. An alliance makes the other house friendly (+30 relation) and binds it to yours: its <b>senators vote with you</b>, its clients <b>canvass for you</b> at elections, its men <b>sit on your juries</b>, and it endorses you far more readily. A clever wife also runs a political salon. Proposing costs 1 action.{who.gender === 'f' ? ` Her dowry is yours to pay: about ${fmtMoney(Math.round(Math.max(1000, s.player.money * 0.05)))} denarii.` : ''}</p>
       {matches.length > 1 && <div class="list-tools"><label>In order of <select value={sort} onChange={(e) => setSort((e.target as HTMLSelectElement).value as MatchSort)}>{sorts.map((k) => <option value={k} key={k}>{MATCH_SORTS[k]}</option>)}</select></label></div>}
-      {matches.length === 0 && <p class="muted">No house has anyone of the right age to give just now. Look again next year.</p>}
+      {matches.length === 0 && <p class="muted">{wasSlave(s, forId) ? noMatch(s) : 'No house has anyone of the right age to give just now. Look again next year.'}</p>}
       <div class="matches">
         {matches.map((m) => {
           const p = m.person, fam = s.families[m.houseId ?? p.familyId];

@@ -2,18 +2,20 @@
 // Kept free of event imports so the soldier's discharge can grant it.
 import type { GameState } from './types';
 import { log, player } from './util';
+import { isFreedman } from './libertusState';
 
-export const isCitizen = (s: GameState): boolean => !s.flags.peregrinus;
+export const isCitizen = (s: GameState): boolean => !s.flags.peregrinus && !s.flags.latinus;
 
 /** Make the player (and so his house) Roman citizens. Returns the effect text. */
 export function grantCitizenship(s: GameState, why: string): string {
   if (isCitizen(s)) return '';
   delete s.flags.peregrinus;
+  delete s.flags.latinus; // a Junian Latin (engine/libertus.ts)
   const pc = player(s);
   s.flags.newCitizen = s.year;
   s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${pc.praenomen} ${pc.nomen} was made a citizen of Rome, ${why}.`);
   log(s, `CIVIS ROMANUS SUM: you are a Roman citizen, ${why}.`, 'good');
-  return `You are now a Roman citizen (${why}): you may vote, stand for office, and appeal to the people`;
+  return `You are now a Roman citizen (${why}): ${isFreedman(s) ? 'you may make a will, and what you have is your children\'s' : 'you may vote, stand for office, and appeal to the people'}`;
 }
 
 /** Citizenship earned by a non-citizen soldier on leaving the ranks. */

@@ -29,6 +29,7 @@ import { GROWN } from './heirAge';
 import { clearOldHead, oldHead } from './oldAgeState';
 import { matchHouse } from './gensName';
 import { ownClassMatches } from './ownClass';
+import { isFreedman, FREED_KIN_ODDS, isFreedman, isFreedSon, takePatronShare, wasSlave } from './libertusState';
 import { deathScene as kinDeathScene } from './contuberniumState'; // which deaths in the house are scenes of their own (R529)
 
 export interface Match {
@@ -74,6 +75,7 @@ export function marriageCandidates(s: GameState, forId: string): Match[] {
   const myAge = age(s, who);
   const standing = playerHouseStanding(s);
   const out: Match[] = [];
+  if (wasSlave(s, forId)) return out; // no house of the lists marries a freed slave (libertusState.ts noMatch)
   for (const p of Object.values(s.people)) {
     if (!p.alive || p.gender !== wantGender || p.spouseId || p.betrothedTo || p.exiled || p.vestal !== undefined || bloodKin(p, who)) continue;
     if (s.families[p.familyId].isPlayer || clericHouse(s.families[p.familyId])) continue;
@@ -91,6 +93,7 @@ export function marriageCandidates(s: GameState, forId: string): Match[] {
     if (fam.relation) why.push(`relation ${fam.relation > 0 ? '+' : '−'}${Math.round(Math.abs(fam.relation / 2))}%`);
     if (fam.faction === who.faction) { accept += 0.05; why.push('same faction +5%'); }
     if (s.families[s.playerFamilyId].patrician && fam.patrician) { accept += 0.08; why.push('both patrician +8%'); }
+    if (isFreedman(s) || isFreedSon(s)) { accept -= FREED_KIN_ODDS; why.push(`${isFreedman(s) ? 'you were a slave' : 'your father was a slave'} −${Math.round(FREED_KIN_ODDS * 100)}%`); }
     const dowry = wantGender === 'f' ? Math.round(Math.max(2000, fam.wealth * 0.04) / 100) * 100 : 0;
     out.push({ person: p, dowry, acceptChance: clamp(accept, 0.03, 0.97), familyName: label, houseId: fam.id, why: `60% base; ${why.join('; ')}. Your house's standing rises with office, dignitas and wealth; banquets raise the relation.` });
   }
@@ -474,7 +477,7 @@ export function playerDies(s: GameState, cause: string): void {
   }
   if (s.senate.princepsSenatus === pc.id) delete s.senate.princepsSenatus;
   if (!heir) {
-    s.gameOver = { reason: `${fullName(pc)} died without an heir. The house falls silent; its masks gather dust in the atrium.`, score: legacyScore(s) };
+    s.gameOver = { reason: `${fullName(pc)} died without an heir. The house falls silent${isFreedman(s) ? '. There was no one before him, and there is no one after' + (s.flags.libTomb ? '; the stone by the road has his name on it' : '') : '; its masks gather dust in the atrium'}.`, score: legacyScore(s) };
     return;
   }
   if (heir.id === s.sflags.oldHead) clearOldHead(s); // the old man takes back what he gave
@@ -485,6 +488,8 @@ export function playerDies(s: GameState, cause: string): void {
     log(s, `No son was left in ${shortName(pc)}'s power, so his will names ${shortName(heir)}, the son he emancipated, heir to the house.`, 'family');
     s.player.houseHistory.push(`${yearLabel(s.year)}: ${fullName(heir)}, emancipated in his father's lifetime, was named heir by his will.`);
   }
+  takePatronShare(s, pc.id); // a freedman's patron comes first (engine/libertusState.ts)
+  delete s.flags.latinus;
   const estateBefore = s.player.money;
   const funeral = Math.round(Math.max(0, s.player.money) * 0.1);
   const { crowns, after } = passHouse(s, pc, heir, deadRank, { estateBefore, funeral });
@@ -582,6 +587,7 @@ function passHouse(s: GameState, pc: Person, heir: Person, deadRank: number, dea
  *  management of everything as his son's own, the morning hall, and his word to the clients. */
 export function handBar(s: GameState): string | null {
   const pc = player(s);
+  if (isFreedman(s)) return 'The law gives your patron a share of what you leave. Whatever a freedman hands over in his lifetime to get round it is void.';
   const h = currentHeir(s);
   if (!h || h.id === s.sflags.oldHead) return 'You have no one to hand it to.';
   if (age(s, h) < HAND_HEIR_AGE) return `${shortName(h)} is ${age(s, h)}: wait until he is ${HAND_HEIR_AGE}.`;
@@ -677,6 +683,8 @@ export function highestTitle(s: GameState, p: Person): string {
   };
   for (const o of order) if (p.offices.some((x) => x.office === o)) return names[o];
   if (p.id === s.playerId && s.flags.peregrinus) return s.sflags.origin === 'provincial' ? 'provincial, not a citizen' : 'Italian ally, not a citizen';
+  if (p.id === s.playerId && s.flags.latinus) return 'freedman, a Junian Latin';
+  if (isFreedman(s) && p.id === s.playerId) return s.flags.equestrian ? 'freedman, with the gold ring of a knight' : 'freedman';
   return s.flags.equestrian ? 'Roman knight' : 'Roman citizen';
 }
 
@@ -705,6 +713,7 @@ export function livingSons(s: GameState): Map<string, number> {
 /** Adopt a young man from an allied or friendly house as heir */
 export function adoptionCandidates(s: GameState, minRelation = 25): Person[] {
   let sons: Map<string, number> | undefined; const out: Person[] = [];
+  if (isFreedman(s)) return out; // nobody gives a freeborn son to a man who was a slave
   for (const p of Object.values(s.people)) {
     if (!p.alive || p.gender !== 'm' || p.exiled) continue;
     const f = s.families[p.familyId];

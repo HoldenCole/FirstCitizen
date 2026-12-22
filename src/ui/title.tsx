@@ -1,3 +1,4 @@
+import { FREED_AGES, freedAge, SERVILE } from '../engine/libertusState';
 import { dated } from '../data/datedThings';
 // The title screen, and the making of a new life in four pages: the age, the birth, the person, and what it comes to.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -82,7 +83,7 @@ function TitleVignette({ id, year }: { id: string; year: number }) {
 /** the longest name the lists and cards have room for */
 const NAME_MAX = 18;
 const PAGES = ['The age', 'The birth', 'The person', 'The life'] as const;
-const AGES: Record<number, string> = { 16: 'A man of sixteen', 13: 'A boy of thirteen', 10: 'A boy of ten', 7: 'A boy of seven', 3: 'A child of three' };
+const AGES: Record<number, string> = { 16: 'A man of sixteen', 13: 'A boy of thirteen', 10: 'A boy of ten', 7: 'A boy of seven', 3: 'A child of three', 22: 'Freed at twenty-two', 30: 'Freed at thirty' };
 const HARD: Record<GameState['difficulty'], string> = { easy: 'Easy: Fortuna smiles', normal: 'Normal', hard: 'Hard: Rome is cruel' };
 
 function NewGame({ first, onBack }: { first: Name; onBack: () => void }) {
@@ -104,7 +105,8 @@ function NewGame({ first, onBack }: { first: Name; onBack: () => void }) {
   const empire = sc.era === 'principate' && sc.year >= 50;
   const origin = bg === 'provincial' || bg === 'socius' ? sc.auxLevy ?? sc.levy : 'italia';
   const odds = empire ? birthChristianChance(sc.year, origin) : 0;
-  const ageNow = CHILD_START_OK(bg) ? startAge : 16;
+  const slave = bg === 'libertus';
+  const ageNow = slave ? freedAge(sc.era === 'principate', startAge) : CHILD_START_OK(bg) && startAge <= 16 ? startAge : 16;
   const toggleTrait = (t: string) => {
     if (traits.includes(t)) setTraits(traits.filter((x) => x !== t));
     else if (traits.length < 2) {
@@ -172,11 +174,11 @@ function NewGame({ first, onBack }: { first: Name; onBack: () => void }) {
               <dl class="ng-facts"><div><dt>Denarii</dt><dd>{fmtMoney(b.money)}</dd></div><div><dt>Ancestry</dt><dd>{b.prestige}</dd></div><div><dt>Clients</dt><dd>{b.clients}</dd></div></dl>
               <h3>Begin as</h3>
               <div class="row">
-                {[16, 13, 10, 7, 3].map((a) => (
+                {(slave ? [...FREED_AGES] : [16, 13, 10, 7, 3]).map((a) => (
                   <button class={`btn ${ageNow === a ? 'primary' : ''}`} aria-pressed={ageNow === a} key={a} disabled={a < 16 && !CHILD_START_OK(bg)} onClick={() => setStartAge(a)}>{AGES[a]}</button>
                 ))}
               </div>
-              <p class="small muted">{CHILD_START_OK(bg) ? 'A boy is a ward: a guardian runs the estate until he comes of age at 16, or at 14 or 15 if he is a prodigy.' : 'This birth begins at sixteen.'}</p>
+              <p class="small muted">{CHILD_START_OK(bg) ? 'A boy is a ward: a guardian runs the estate until he comes of age at 16, or at 14 or 15 if he is a prodigy.' : slave ? (sc.era === 'principate' ? 'At thirty the praetor\'s rod makes you a citizen. At twenty-two you are freed among friends, and are a Latin until you earn the citizenship: until then everything you have goes to your patron when you die.' : 'The praetor\'s rod makes you a citizen at either age.') : 'This birth begins at sixteen.'}</p>
             </div>
           </div>
         )}
@@ -184,13 +186,14 @@ function NewGame({ first, onBack }: { first: Name; onBack: () => void }) {
           <div class="ng-two even">
             <div>
               <h3>Your name</h3>
+              {slave && <p class="small muted">The first two are your master's, and yours from today. The third is what they called you as a slave.</p>}
               <div class="ng-name">
-                <label><span>First name</span><select value={praenomen} onChange={(e) => setPraenomen((e.target as HTMLSelectElement).value)}>
+                <label><span>{slave ? 'Your master\'s first name' : 'First name'}</span><select value={praenomen} onChange={(e) => setPraenomen((e.target as HTMLSelectElement).value)}>
                   {PRAENOMINA_M.map((p) => <option key={p}>{p}</option>)}
                 </select></label>
-                <label><span>Family name</span><input maxLength={NAME_MAX} value={nomen} onInput={(e) => setNomen((e.target as HTMLInputElement).value)} /></label>
-                <label><span>Third name, if any</span><input maxLength={NAME_MAX} value={cognomen} onInput={(e) => setCognomen((e.target as HTMLInputElement).value)} list="cogs" /></label>
-                <datalist id="cogs">{COGNOMINA_NEW.map((c) => <option value={c} key={c} />)}</datalist>
+                <label><span>{slave ? 'His family name' : 'Family name'}</span><input maxLength={NAME_MAX} value={nomen} onInput={(e) => setNomen((e.target as HTMLInputElement).value)} /></label>
+                <label><span>{slave ? 'Your name as a slave (or leave it to fate)' : 'Third name, if any'}</span><input maxLength={NAME_MAX} value={cognomen} onInput={(e) => setCognomen((e.target as HTMLInputElement).value)} list="cogs" /></label>
+                <datalist id="cogs">{(slave ? [...SERVILE] : COGNOMINA_NEW).map((c) => <option value={c} key={c} />)}</datalist>
               </div>
               {!nm && <p class="small bad" role="alert">Your house needs a name.</p>}
               {real !== praenomen && <p class="small muted">{[praenomen, nm, cog].filter(Boolean).join(' ')} is the name of a famous Roman of these years: you will be {whole}.</p>}

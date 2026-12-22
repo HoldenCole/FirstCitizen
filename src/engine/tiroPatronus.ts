@@ -18,6 +18,7 @@
 // endorses you: the candidacy's endorsements, which elections.ts already counts. At 24, a senator, or in office, he lets
 // you go with a letter of commendation. If he dies, you may speak at his funeral; if he is condemned, you stand by him or
 // step away. Diocletian's accession (AD 284) ends it: from then a career is made at the emperor's court and in his armies.
+import { isFreedman } from './libertusState';
 import type { GameState, Person, Faction } from './types';
 import { EVENTS, type EventDef, type EventOption } from './events';
 import { chance, clamp, rand } from './rng';
@@ -278,7 +279,7 @@ export function tiroPatronusMonthly(s: GameState): void {
   }
   // the offer: 16 to 23, a citizen in Rome and his own master, not yet in the Senate
   const a = age(s, pc);
-  if (s.year >= TIRO_END || a < TIRO_MIN_AGE || a > TIRO_MAX_AGE || pc.senator || pc.offices.length || s.flags.peregrinus || s.player.soldier || s.player.command || s.player.staffPost) return;
+  if (s.year >= TIRO_END || a < TIRO_MIN_AGE || a > TIRO_MAX_AGE || pc.senator || pc.offices.length || isFreedman(s) || s.flags.peregrinus || s.player.soldier || s.player.command || s.player.staffPost) return;
   if (s.flags.tiroNext !== undefined && s.stats.monthsPlayed < s.flags.tiroNext) return;
   const men = candidates(s);
   if (!men.length) return;

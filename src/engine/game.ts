@@ -286,6 +286,7 @@ import './comitatusDuces'; // Caesar's road from every start: the generals' legs
 import './interpres'; // a letter in the enemy's tongue taken on the road, read by the governor or his interpreters (R472)
 import './bellumDacicum'; // Trajan's Dacian wars for a young man: the tribune's offer, Tapae, the bridge, the king's death, his gold (R473)
 import './casus'; // one case, client or errand out of the month's work, with a decision
+import './libertus'; // the freedman: his year, his patron, his tomb, his son
 import './humiles'; // the man of the street under the emperors: his patron, a bride of his own class, a freedman's offer, Caesar
 // the hinge days of every start, a chain to a file (engine/hingeDays.ts, R538b)
 import './catilineDays';
@@ -315,9 +316,11 @@ import { endMonth } from './turn';
 import { performAction, declareCandidacy } from './actions';
 import { resolveEvent } from './events';
 import './cotidie'; // the stock scenes and the standing actions in the dress of their age: last, it wraps the others (R538c)
+import { layFreed } from './libertus';
 import { layNature } from './nature'; // last: it is laid over every event registered above (R537)
 import { compressToBase64, decodeExport, decodeSave, encodeSave } from './saveCodec';
 
+layFreed();
 layNature();
 
 export * from './types';

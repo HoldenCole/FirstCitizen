@@ -360,6 +360,8 @@ export function gentes(nomen: string): string {
 
 /** Has anyone of the player's house held a curule office (and so earned a wax mask in the atrium)? */
 export function houseHasMasks(s: GameState): boolean {
+  // a freedman's house has no dead magistrate to make a mask of until his son is dead
+  if (s.sflags.background === 'libertus' && (s.player.generation ?? 1) <= 2) return false;
   const curule = ['aedile', 'praetor', 'consul', 'censor', 'dictator'];
   return s.families[s.playerFamilyId].patrician || s.families[s.playerFamilyId].prestige >= 25 || Object.values(s.people).some((p) => p.familyId === s.playerFamilyId && p.offices.some((o) => curule.includes(o.office)))
     || !!s.player.houseHistory.some((h) => /consul|praetor|aedile|censor/i.test(h));

@@ -31,6 +31,7 @@
 // promise as this module's. The module ends a betrothal itself when the father dies or the pair can no longer marry,
 // so none of these keys need clearing at a succession. The wedding is engine/family.ts#marry.
 import type { GameState, Person } from './types';
+import { isFreedman, wasSlave } from './libertusState';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick } from './rng';
 import { addOpinion, addRelation, age, fmtMoney, fullName, gentes, lawEnacted, log, player, playerFamilyMembers, shortName } from './util';
@@ -139,8 +140,9 @@ const weightOf = (s: GameState, famId: string) => { const f = s.families[famId];
 /** Men whose houses would come asking for her: unmarried, 18 to 40, of a house no more than REACH above yours, or a
  *  friendly or allied one, and not one of history's named men. */
 export function suitorsFor(s: GameState, d: Person): Person[] {
-  const mine = playerHouseStanding(s);
+  const mine = playerHouseStanding(s) - (isFreedman(s) ? REACH : 0); // no house above his own comes asking a freedman for his daughter
   const da = age(s, d);
+  if (wasSlave(s, d.id)) return [];
   return Object.values(s.people).filter((p) => {
     if (!p.alive || p.gender !== 'm' || p.spouseId || p.betrothedTo || p.exiled || p.hist || bloodKin(p, d)) return false;
     const f = s.families[p.familyId];

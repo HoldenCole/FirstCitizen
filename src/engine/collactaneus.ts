@@ -74,7 +74,7 @@ function ownThread(s: GameState): void {
 export function collactaneusMonthly(s: GameState): void {
   const pc = player(s); const a = age(s, pc);
   if (s.gameOver || s.pending.length || pc.exiled) return;
-  if (!s.flags.fosterMet && a >= 5 && a <= 9 && s.sflags.background !== 'plebs' && chance(s, 0.04)) {
+  if (!s.flags.fosterMet && a >= 5 && a <= 9 && !['plebs', 'libertus'].includes(s.sflags.background) && chance(s, 0.04)) {
     s.flags.fosterMet = 1; s.sflags.fosterName = pick(s, NAMES);
     s.pending.push({ eventId: 'foster_brother', ctx: {} });
     return;

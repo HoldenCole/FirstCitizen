@@ -4,7 +4,7 @@
 export type Faction = 'optimates' | 'populares' | 'moderates';
 export type Gender = 'm' | 'f';
 export type StatKey = 'oratory' | 'martial' | 'intrigue' | 'stewardship' | 'learning';
-export type Background = 'patrician' | 'nobilis' | 'novus' | 'plebs' | 'miles' | 'socius' | 'provincial' | 'heir';
+export type Background = 'patrician' | 'nobilis' | 'novus' | 'plebs' | 'miles' | 'socius' | 'provincial' | 'heir' | 'libertus';
 export type Era = 'republic' | 'crisis' | 'civil_war' | 'principate';
 
 export type Stats = Record<StatKey, number>;
