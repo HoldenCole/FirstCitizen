@@ -19,10 +19,12 @@ import { hasAtrium, hasFreedmen, hasSteward } from './house';
 import { SERVANT_NAMES, servant } from './householdState';
 import { addOpinion, addRelation, age, fmtMoney, gentes, player, shortName, yearsBetween } from './util';
 import * as fx from './effects';
+import { natureHint, stanceOfTone, type TraitMark } from './nature';
+import { againstOdds, comeAfter } from './echo';
 
 type Ctx = Record<string, string | number>;
 type Give = Grant | 'pay' | 'speak' | 'youth' | 'sell' | 'claim' | 'sorry';
-interface Answer { you: string; he: string; op: number; give?: Give }
+interface Answer { you: string; he: string; op: number; give?: Give; tone?: Tone }
 
 // ——— his manner, and the tones he likes ———
 const MANNER: Record<Nature, Manner> = { hot: 'blunt', bold: 'blunt', driven: 'blunt', sly: 'smooth', greedy: 'smooth', cool: 'smooth', warm: 'kind', easy: 'kind', timid: 'kind', upright: 'grave', proud: 'grave', learned: 'grave' };
@@ -240,7 +242,7 @@ function answersOf(s: GameState, c: Ctx, turn: number): Answer[] {
     const op = toneWorth(p, tone);
     // a hard word taken well leaves nothing behind it, and a kindness that was not wanted leaves no promise
     const sour = give === 'mocked' || give === 'blunt';
-    return { you, he: op > 0 ? good : bad, op, give: !give || (op > 0) === sour ? undefined : give };
+    return { you, he: op > 0 ? good : bad, op, give: !give || (op > 0) === sour ? undefined : give, tone };
   });
 }
 const askText = (s: GameState, p: Person, c: Ctx): string => (c.src === 'v' ? voice(p, c)?.ask ?? '' : Number(c.ask) >= 0 ? askAt(Number(c.ask)).say(factsOf(s, p)) : '');
@@ -257,7 +259,15 @@ const GIVES: Record<Give, (f: Facts) => string> = {
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '±0');
 function hintOf(s: GameState, c: Ctx, i: number): string {
   const a = answersOf(s, c, Number(c.turn ?? 1))[i], p = who(s, c);
-  return a && p ? `His opinion ${signed(a.op)}${a.give ? `; ${GIVES[a.give](factsOf(s, p))}` : ''}` : '';
+  const x = a && stanceOfTone(s, a.tone);
+  return a && p ? `His opinion ${signed(a.op)}${a.give ? `; ${GIVES[a.give](factsOf(s, p))}` : ''}${a.give && SOUR.has(a.give) ? againstOdds(s, 'talk') : ''}${x ? `; ${natureHint(x)}` : ''}` : '';
+}
+/** What he takes away with him and may use: a refusal, a laugh, a secret sold. */
+const SOUR = new Set<Give>(['refused', 'mocked', 'sell']);
+/** The temper at work on an answer, for the mark beside it (the tone of what you say: engine/nature.ts). */
+export function talkMark(s: GameState, id: string, i: number, c: Ctx): TraitMark | undefined {
+  const x = id === 'sermo' ? stanceOfTone(s, answersOf(s, c, Number(c.turn ?? 1))[i]?.tone) : undefined;
+  return x && { trait: x.trait, name: x.name, way: x.stress > 0 ? 'against' : 'for' };
 }
 function why(s: GameState, c: Ctx, i: number): string | null {
   const a = answersOf(s, c, Number(c.turn ?? 1))[i], p = who(s, c);
@@ -292,6 +302,10 @@ function endTalk(s: GameState, c: Ctx, last: Answer): string {
   addOpinion(p, said.reduce((n, a) => n + a.op, 0), 'What you said to him, and how');
   const d = Math.round(p.opinion - before);
   const rest = [...new Set(said.map((a) => carry(s, p, a)).filter(Boolean))];
+  const sat = said.reduce((n, a) => n + (stanceOfTone(s, a.tone)?.stress ?? 0), 0);
+  if (sat) rest.push(fx.stress(s, sat));
+  const sour = said.find((a) => a.give && SOUR.has(a.give));
+  if (sour) comeAfter(s, 'talk', p.id, sour.give === 'refused' ? 'said no to me across my own table' : sour.give === 'sell' ? 'sold what I had told you in my own house' : 'laughed at me in my own house');
   const parts = [d ? `His opinion ${signed(d)}` : `His opinion is as it was (${Math.round(p.opinion)})`, ...rest];
   return `${last.he}\n\n${parts.join('; ')}.`;
 }

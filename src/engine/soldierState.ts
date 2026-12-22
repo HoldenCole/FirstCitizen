@@ -23,6 +23,17 @@ export function makeComrade(s: GameState): string {
  *  ("Aulus Pupius, called Sparrow, comes with you"). At the end of a sentence or a list, use the name as it is. */
 export const comradeMid = (name: string): string => (name.includes(', called ') ? `${name},` : name);
 
+/** The name he goes by in the tent: "Sparrow". */
+export const nickOf = (name: string): string => name.split(', called ')[1] ?? name;
+/** He leaves the legions: the men of his tent who are alive are kept by name (engine/contubernales.ts). A man parted from
+ *  him before that is kept from the day of the parting. */
+export function keepMates(s: GameState, only?: string): void {
+  const sol = s.player.soldier;
+  if (!sol) return;
+  const list = (s.player.mates ??= []);
+  for (const n of sol.comrades ?? []) if ((!only || n === only) && !list.some((m) => m.n === n)) list.push({ n, prov: sol.province, from: sol.enlistedYear, to: s.year, camps: sol.campaigns });
+}
+
 export function enlist(s: GameState, province: string): Soldier {
   const sol: Soldier = {
     rank: 0, renown: 0, regard: 30, bond: 20, province, campaigns: 0, wounds: 0, enlistedYear: s.year,

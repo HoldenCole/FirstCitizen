@@ -28,6 +28,8 @@ export const MEETS: Record<string, readonly string[]> = {
   lex_julia: ['aid'], ftrial_charge: ['aid'], maiestas_sententia: ['aid'], idom_woman_charged: ['aid'], idom_council: ['aid'], idom_public: ['aid'],
   altercatio: ['oid'], curia_lacessit: ['aid'], filibuster_day: ['aid'], filibuster_against: ['aid'], pedarius_walk: ['forId', 'againstId'], haruspices: ['rid'], mask_exposed: ['eid'], triumph_veto: ['tid'],
   collega_start: ['cid'], collega_oath: ['cid'], collega_sky: ['cid'], rc_slander: ['rival'], rc_endorse: ['rival'],
+  // a man whom an old choice of yours brings back (engine/echo.ts)
+  echo_against: ['pid'], echo_kept: ['pid'], echo_verse: ['pid'], echo_pupil: ['pid'],
   // a house in mourning: the heir walks behind the bier
   rival_funeral: ['heir'],
 };

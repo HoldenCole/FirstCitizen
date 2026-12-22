@@ -170,9 +170,10 @@ describe('those nearest to you', () => {
     const s = game(); const w = wife(s), k = child(s, 'm', 9), f = friend(s); child(s, 'f', 3);
     expect([w, k, f].map((p) => tieOf(s, p))).toEqual(['wife', 'child', 'friend']);
     const talk = ACTIONS.find((a) => a.id === 'near_talk')!, counsel = ACTIONS.find((a) => a.id === 'near_counsel')!;
-    expect(talk.arg!.options(s).map((o) => o.value).sort()).toEqual([w.id, k.id, f.id].sort());
+    const mother = s.people[s.playerId].motherId!; // R542: she can be talked to as well
+    expect(talk.arg!.options(s).map((o) => o.value).sort()).toEqual([w.id, k.id, f.id, mother].sort());
     expect(counsel.arg!.options(s).map((o) => o.value)).not.toContain(k.id);
-    for (const p of [w, k, f]) { s.player.actionsLeft = 3; const op = p.opinion; expect(performAction(s, 'near_talk', p.id).length).toBeGreaterThan(20); expect(p.opinion).toBe(op + 3); }
+    for (const p of [w, k, f, s.people[mother]]) { s.player.actionsLeft = 3; const op = p.opinion; expect(performAction(s, 'near_talk', p.id).length).toBeGreaterThan(20); expect(p.opinion).toBe(op + 3); }
     expect(talk.arg!.options(s).every((o) => !!o.disabled)).toBe(true);
     s.player.actionsLeft = 3;
     expect(performAction(s, 'near_counsel', w.id)).toContain('"');

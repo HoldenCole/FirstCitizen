@@ -286,7 +286,7 @@ export function fameMortality(s: GameState, p: Person): number {
   }
   // past his year he is mortal; a reigning Princeps keeps his last year too, for the history beats that end it (Galba on 15 January 69)
   // (a scripted man is not taken by the death clock in his year either: his end is told on its date, by the beats or contemporariesMonthly)
-  if (f.dies !== undefined && (s.year > f.dies || (s.year === f.dies && !f.scripted && !(f.reign !== undefined && s.princepsId === p.id)))) return 1;
+  if (f.dies !== undefined && (s.year > f.dies || (s.year === f.dies && !f.scripted && !(f.reign !== undefined && (s.princepsId === p.id || (f.reign === f.dies && s.month <= (f.deathMonth ?? 0))))))) return 1; // (nor in bed before a reign of three months: Aemilian)
   // a ruler, or a man with offices still ahead of him in history, lives to see them
   if (f.ruler || f.scripted || (f.reign !== undefined && f.reign >= s.year) || f.fate?.some(([, y]) => y >= s.year)) return 0;
   // a reigning Princeps of history reigns until his year comes (murder and civil war can still end it)

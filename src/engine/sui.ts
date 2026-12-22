@@ -1,0 +1,111 @@
+// The people nearest to you live their own lives, told in a few scenes over years (review, change 4): your mother, your
+// wife, a grown son, a grown daughter, the man who keeps your books, the man in the next blanket. Each has a want, a
+// quarrel with you, a turning point and an end, and each scene remembers what you did in the one before.
+//
+// This file holds the thread and says when the next scene is due; the scenes are in suiMater.ts, suiUxor.ts,
+// suiFilius.ts, suiFilia.ts, suiServus.ts and contubernales.ts, and what an old choice brings back is in echo.ts.
+// A scene of a life comes in a month with nothing else in it, before any chance scene, and at most one in six months,
+// those of coniunx.ts counted in.
+// No dice are thrown here. The thread moves on in the effect of the choice, never when the scene is put before you, so a
+// scene that is dropped (he left Rome, a war came) comes again.
+import type { GameState, Person } from './types';
+import type { EventDef, EventOption } from './events';
+import { isWard } from './childState';
+import { player } from './util';
+
+export type Ctx = Record<string, string | number>;
+/** One life as far as it has been told. `w`: whose (a person, a servant, a tentmate's name); `st`: the scene that comes
+ *  next, '' when it is over; `at`: the month it is due; `did`: what you chose; `n`: a name the scenes use. */
+export interface LifeArc { w: string; st: string; at: number; did: string[]; n?: string }
+/** What an old choice brings: the scene, the month it is due, and what it needs to know. */
+export interface Echo { ev: string; at: number; ctx: Ctx }
+
+export interface ArcDef {
+  key: string;
+  /** where its scenes are played */
+  place: 'rome' | 'camp';
+  /** whose life could begin to be told now, and with which scene */
+  start: (s: GameState) => { w: string; ev: string; n?: string } | undefined;
+  /** is it still true? Otherwise the thread is over */
+  holds: (s: GameState, a: LifeArc) => boolean;
+  /** a turn that life takes by itself (a death, a parting), read each month */
+  turn?: (s: GameState, a: LifeArc) => void;
+}
+export const ARC_DEFS: ArcDef[] = [];
+
+const now = (s: GameState) => s.stats.monthsPlayed;
+export const arcOf = (s: GameState, key: string): LifeArc | undefined => s.player.arcs?.[key];
+/** Did he choose this, in this life? */
+export const chose = (s: GameState, key: string, ...what: string[]): boolean => what.some((x) => arcOf(s, key)?.did.includes(x));
+/** The thread moves on: what he chose, the scene that follows, and in how many months. */
+export function onward(s: GameState, key: string, what: string, next: string, months: number): void {
+  const a = arcOf(s, key);
+  if (!a) return;
+  a.did.push(what);
+  a.st = next;
+  a.at = now(s) + months;
+}
+export const finish = (s: GameState, key: string, what: string): void => onward(s, key, what, '', 0);
+export function begin(s: GameState, key: string, w: string, ev: string, n?: string): LifeArc {
+  tellOnce(s, key);
+  return ((s.player.arcs ??= {})[key] = { w, st: ev, at: now(s), did: [], ...(n ? { n } : {}) });
+}
+/** This scene is the next of its thread: the `valid` of every scene of a life. */
+export const due = (key: string, ev: string) => (s: GameState): boolean => { const a = arcOf(s, key), d = ARC_DEFS.find((x) => x.key === key); return !!a && a.st === ev && !!d && d.holds(s, a); };
+/** The person whose life it is. */
+export const whose = (s: GameState, key: string): Person | undefined => { const a = arcOf(s, key); return a ? s.people[a.w] : undefined; };
+
+/** A house does not live the same life twice: a thread told in one generation is left alone in the next. */
+function tellOnce(s: GameState, key: string): void {
+  const kept = (s.sflags.suiTold ?? '').split('|').filter((x) => x && !x.startsWith(`${key}:`));
+  s.sflags.suiTold = [...kept, `${key}:${s.player.generation}`].join('|');
+}
+const toldLately = (s: GameState, key: string): boolean => { const x = (s.sflags.suiTold ?? '').split('|').find((y) => y.startsWith(`${key}:`)); return !!x && s.player.generation - Number(x.split(':')[1]) < 2; };
+
+/** Months between two scenes of those nearest to him (the clock is shared with coniunx.ts nearScene). */
+const EVERY = 6;
+/** Months of a life before the first of these begins. */
+const SETTLED = 8;
+const placeNow = (s: GameState): 'rome' | 'camp' | undefined => (player(s).exiled || isWard(s) || s.sflags.capt ? undefined : s.player.soldier ? 'camp' : s.player.inRome && !s.player.command ? 'rome' : undefined);
+const free = (s: GameState) => now(s) - (s.flags.nearAt ?? -99) >= EVERY;
+type Scene = { eventId: string; ctx: Ctx };
+const shown = (s: GameState, eventId: string, ctx: Ctx): Scene => { s.flags.nearAt = now(s); return { eventId, ctx }; };
+
+/** The scene of a life already begun, or what an old choice has brought: the longest due first. */
+export function arcScene(s: GameState): Scene | undefined {
+  const at = placeNow(s);
+  for (const d of ARC_DEFS) {
+    const a = arcOf(s, d.key);
+    if (!a?.st) continue;
+    d.turn?.(s, a);
+    if (a.st && !d.holds(s, a)) a.st = '';
+  }
+  if (!at || !free(s)) return undefined;
+  const open = ARC_DEFS.map((d) => ({ d, a: arcOf(s, d.key) })).filter((x): x is { d: ArcDef; a: LifeArc } => !!x.a?.st && x.d.place === at && x.a.at <= now(s)).sort((x, y) => x.a.at - y.a.at);
+  if (open[0]) return shown(s, open[0].a.st, ctxOf(s, open[0].a));
+  if (at !== 'rome') return undefined;
+  const e = (s.player.echoes ?? []).filter((x) => x.at <= now(s)).sort((x, y) => x.at - y.at)[0];
+  if (!e) return undefined;
+  s.player.echoes = s.player.echoes!.filter((x) => x !== e);
+  return shown(s, e.ev, e.ctx);
+}
+const ctxOf = (s: GameState, a: LifeArc): Ctx => (s.people[a.w] ? { pid: a.w } : {});
+/** A life that begins to be told, when nothing older is waiting. */
+export function arcBegins(s: GameState): Scene | undefined {
+  const at = placeNow(s);
+  if (!at || !free(s) || now(s) < SETTLED) return undefined;
+  // two at once are enough to keep in mind
+  if (Object.values(s.player.arcs ?? {}).filter((a) => a.st).length >= 3) return undefined;
+  for (const d of ARC_DEFS) {
+    if (d.place !== at || arcOf(s, d.key) || toldLately(s, d.key)) continue;
+    const x = d.start(s);
+    if (x) return shown(s, x.ev, ctxOf(s, begin(s, d.key, x.w, x.ev, x.n)));
+  }
+  return undefined;
+}
+
+/** A scene of a life, with its `valid` made for it. */
+export function scenes(key: string, defs: Record<string, Omit<EventDef, 'id' | 'valid'>>): Record<string, EventDef> {
+  return Object.fromEntries(Object.entries(defs).map(([id, d]) => [id, { id, ...d, valid: due(key, id) }]));
+}
+export const needs = (cost: number): Pick<EventOption, 'blocked'> => ({ blocked: (s) => (s.player.money < cost ? `You need ${cost.toLocaleString('en-US')} denarii` : null) });

@@ -37,7 +37,7 @@ export const HIS_SFLAGS = [
 ];
 /** Keys made of a prefix and an office, or (R537e) a list of texts he has read (told.ts); what he did in the great
  *  days (hgx_: engine/hingeDays.ts, R538b); and what age did to him (aet: oldAge.ts, R538d). */
-export const HIS_PREFIXES = ['repulsa_', 'repulsaYear_', 'told_', 'hgx_', 'aet'];
+export const HIS_PREFIXES = ['echo_', 'repulsa_', 'repulsaYear_', 'told_', 'hgx_', 'aet'];
 /** String keys of a prefix and a person: what he promised or refused a man in talk (sermo.ts). */
 export const HIS_SPREFIXES = ['talk_', 'aet'];
 
@@ -45,7 +45,7 @@ export const HIS_SPREFIXES = ['talk_', 'aet'];
  *  'system' is settled by the code named. The compiler refuses a new field until it is given a side. */
 export const PLAYER_FIELDS: Record<keyof PlayerState, 'his' | 'house' | 'system'> = {
   repetundaeRisk: 'his', bribeRisk: 'his', prosecutions: 'his', board: 'his', ambition: 'his', focus: 'his', quietUntil: 'his', lastStudy: 'his', lastElection: 'his',
-  candidacy: 'his', command: 'his', staffPost: 'his', post: 'his', postsHeld: 'his', trial: 'his', soldier: 'his', calling: 'his', decorations: 'his', friends: 'his', heirId: 'his',
+  candidacy: 'his', command: 'his', staffPost: 'his', post: 'his', postsHeld: 'his', trial: 'his', soldier: 'his', calling: 'his', decorations: 'his', friends: 'his', heirId: 'his', arcs: 'his', echoes: 'his', mates: 'his',
   works: 'house', money: 'house', influence: 'house', popularity: 'house', clients: 'house', standing: 'house', stress: 'house', properties: 'house', houseHistory: 'house', generation: 'house', gloryTotal: 'house',
   achievements: 'house', ambitionsDone: 'house', favours: 'house', triumphs: 'house', decisionsOpen: 'house', decisionsSeen: 'house', household: 'house', ventures: 'house', loans: 'house', debts: 'house',
   style: 'house', journeys: 'house', acquaintances: 'house', actionsLeft: 'house', inRome: 'house',
@@ -68,7 +68,7 @@ export function dropPersonal(s: GameState, deadId: string, heir: Person): void {
   p.repetundaeRisk = 0;
   p.bribeRisk = 0;
   p.lastStudy = {};
-  delete p.prosecutions; delete p.board; delete p.ambition; delete p.focus; delete p.quietUntil; delete p.lastElection;
+  delete p.prosecutions; delete p.board; delete p.ambition; delete p.focus; delete p.quietUntil; delete p.lastElection; delete p.arcs; delete p.echoes; delete p.mates;
   // the kinsman he backed is still standing, unless he is the new head of the house
   if (p.kinRun?.pid === heir.id) delete p.kinRun;
 }

@@ -17,6 +17,7 @@ import { ChangeLook } from './lookEditor';
 import { Bar, Modal, Portrait, Traits, oddsClass, pct } from './common';
 import { AMBITION_BY_ID, ambitionProgress } from '../engine/ambitions';
 import { acquaintanceLines } from '../engine/acquaintances';
+import { mateLines } from '../engine/contubernales';
 import { learningLines, tongueLines, tongueRule } from '../engine/linguae';
 import { store } from './store';
 import { runAction } from './panels';
@@ -166,8 +167,8 @@ export function CharacterWindow({ s, id }: { s: GameState; id: string }) {
         {me && (
           <div class="card">
             <h3>Men you have known <span class="latin">noti</span></h3>
-            {acquaintanceLines(s).length ? (
-              <ul class="stances">{acquaintanceLines(s).slice(0, 10).map((x, i) => <li key={i}>{x}.</li>)}</ul>
+            {mateLines(s).length + acquaintanceLines(s).length ? (
+              <ul class="stances">{[...mateLines(s), ...acquaintanceLines(s)].slice(0, 12).map((x, i) => <li key={i}>{x}.</li>)}</ul>
             ) : <div class="small muted">Small men you help or turn away (a client whose case you won, a poet, an old soldier, an informer) are remembered here, and come back years later.</div>}
           </div>
         )}

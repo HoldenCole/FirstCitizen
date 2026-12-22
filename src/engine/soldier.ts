@@ -10,7 +10,7 @@ import { EVENTS, type EventDef } from './events';
 import { ACTIONS, masteredBlock, study } from './actions';
 import { HIST_BY_ID, SKIRMISH_SCENES, WALL_SCENES } from '../data/histwars';
 import { PROVINCES, isRomanIn } from '../data/world';
-import { comradeMid } from './soldierState';
+import { comradeMid, keepMates } from './soldierState';
 import { dischargeCitizenship, isCitizen } from './citizenState';
 import { isChristian } from './religionState';
 import { christianStatus } from './faithState';
@@ -174,6 +174,7 @@ export function endService(s: GameState): string {
   s.flags.veteran = 1;
   s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${pc.praenomen} ${pc.nomen} left the legions as ${SOLDIER_RANKS[sol.rank].name} after ${sol.campaigns} campaign${sol.campaigns === 1 ? '' : 's'}.`);
   log(s, `You leave the legions as ${SOLDIER_RANKS[sol.rank].name}.`, 'good');
+  keepMates(s); // some of them come back, by name (engine/contubernales.ts)
   delete s.player.soldier;
   delete s.flags.soldierIdle;
   s.player.inRome = true;

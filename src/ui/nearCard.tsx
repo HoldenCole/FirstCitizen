@@ -1,5 +1,5 @@
 // What one of those nearest to you carries about you: the wish, the promise, the quarrel, what is remembered
-// (engine/coniunx.ts). A card on the character page of a wife, a child and a sworn friend.
+// (engine/coniunx.ts). A card on the character page of a wife, a mother, a child and a sworn friend.
 import type { GameState, Person } from '../engine/types';
 import { nearLines } from '../engine/coniunx';
 import { signed } from '../engine/util';
