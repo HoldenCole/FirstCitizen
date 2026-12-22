@@ -24,6 +24,7 @@ import { legionWord, legionsFor, giveCommand } from './military';
 import { beginCivilWar } from './era';
 import { obeysRome } from './galliae';
 import { PROVINCES, isRomanIn } from '../data/world';
+import { POST_SAID } from '../data/postSaid';
 import * as fx from './effects';
 import { noteJourney } from './iterVitae';
 import { onTrip } from './mercatorState';
@@ -359,9 +360,11 @@ function answerBlocked(s: GameState, a: Answer): string | null {
   const cost = -(a.d?.money ?? 0);
   return cost > 0 && s.player.money < cost ? `You don't have ${cost.toLocaleString()} denarii.` : null;
 }
-function runAnswer(s: GameState, a: Answer): string {
-  if (a.k) return rand(s) < sceneOdds(s, a.k) ? fx.join('It goes your way.', applyDelta(s, a.win ?? {})) : fx.join('It goes badly.', applyDelta(s, a.lose ?? {}));
-  const parts = [applyDelta(s, a.d ?? {})];
+/** What an answer comes to: its own words for that trouble (data/postSaid.ts), then the sums. */
+function runAnswer(s: GameState, a: Answer, said: string | [string, string] = ''): string {
+  const [well, badly] = Array.isArray(said) ? said : [said, said];
+  if (a.k) return rand(s) < sceneOdds(s, a.k) ? fx.join(well || 'It goes your way.', applyDelta(s, a.win ?? {})) : fx.join(badly || 'It goes badly.', applyDelta(s, a.lose ?? {}));
+  const parts = [well, applyDelta(s, a.d ?? {})];
   if (a.p && rand(s) < a.p) { const r = applyDelta(s, a.risk ?? {}); if (r) parts.push(`${cap(fill(s, a.riskText ?? 'it goes wrong'))}: ${r}`); }
   return fx.join(...parts) || 'It is done.';
 }
@@ -814,7 +817,7 @@ function sceneOptions(kind: Kind): EventDef['options'] {
     labelFn: (s: GameState, c: Ctx) => fill(s, sitOf(kind, c).answers[i].label),
     hint: (s: GameState, c: Ctx) => answerHint(s, sitOf(kind, c).answers[i]),
     blocked: (s: GameState, c: Ctx) => answerBlocked(s, sitOf(kind, c).answers[i]),
-    effect: (s: GameState, c: Ctx) => runAnswer(s, sitOf(kind, c).answers[i]),
+    effect: (s: GameState, c: Ctx) => runAnswer(s, sitOf(kind, c).answers[i], POST_SAID[`${kind}/${sitOf(kind, c).id}`]?.[i]),
   }));
 }
 const atPost = (s: GameState, c: Ctx) => !!s.player.post && (c.id === undefined || s.player.post.id === String(c.id));
