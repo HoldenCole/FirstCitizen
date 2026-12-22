@@ -171,6 +171,7 @@ describe('R526: Marius in flight', () => {
     // (a control: had he not fled, his dignitas would have made him first man of the Senate)
     const home = JSON.parse(JSON.stringify(s)) as GameState;
     home.people[marius.id].exiled = false; delete home.sflags.tl_fled_marius;
+    home.flags.fasti_drift = 1; // (on history's rails the records say whom the censors name, dignitas or no: R541)
     expect(tryCensors(home)).toBe(marius.id);
     // November 87: back with Cinna, and Marius' terror can be told
     s.year = -87; s.month = 10;

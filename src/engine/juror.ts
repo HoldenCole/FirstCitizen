@@ -11,6 +11,7 @@ import { exileNpc, npcImmune } from './courts';
 import { headOf } from './rivalState';
 import { BREACH, addBond, bonded, breach, repay } from './bonds';
 import * as fx from './effects';
+import { freeMen } from './historyLock';
 import { inUse } from '../data/datedThings';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -42,7 +43,9 @@ export function jurorMonthly(s: GameState): void {
   if (s.stats.monthsPlayed - (s.flags.juryAt ?? -99) < 30 || !chance(s, 0.025)) return;
   const hs = heads(s);
   if (hs.length < 2) return;
-  const def = pick(s, hs);
+  const tried = freeMen(s, hs); // a man of history does not stand a trial the dice made up
+  if (!tried.length) return;
+  const def = pick(s, tried);
   const pros = pick(s, hs.filter((p) => p.id !== def.id));
   s.flags.juryAt = s.stats.monthsPlayed;
   s.pending.push({ eventId: 'jury_duty', ctx: { def: def.id, pros: pros.id, charge: pick(s, CHARGES) } });

@@ -10,8 +10,9 @@ import { chance, pick } from './rng';
 import { age, log, player, shortName } from './util';
 import { killPerson } from './family';
 import * as fx from './effects';
+import { freeMen } from './historyLock';
 
-const victimPool = (s: GameState): Person[] => Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && age(s, p) >= 50 && p.id !== s.princepsId);
+const victimPool = (s: GameState): Person[] => freeMen(s, Object.values(s.people)).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && age(s, p) >= 50 && p.id !== s.princepsId);
 export const mercyChance = (s: GameState) => fx.checkChance(s, 'oratory', 11);
 const households = (s: GameState, d: number): string => {
   // your own household hears how you spoke: the secretary is one of them (engine/secretary.ts)

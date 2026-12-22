@@ -14,6 +14,8 @@ import { HIST_WARS } from '../data/histwars';
 import { OFFICES } from '../data/offices';
 import { CONTEMPORARIES, famousNames, figuresFor, bioScenarioOf, figureOf, houseNameOk, interludeYear, LATER_LISTS, namesakeClash, nomenKey, sameMan, type Figure } from '../data/contemporaries';
 import { eponyms, isFastiMan, prepareFasti } from './fasti';
+import { FASTI } from '../data/fasti';
+import { seatChiefPriest } from './historyLock';
 import { INTERLUDE_FIGURES } from '../data/interludes';
 import { startingDiplomas } from './education';
 import { remember } from './rivalState';
@@ -213,7 +215,7 @@ export function nameTheNameless(s: GameState): void {
   const name = (x: Person) => `${x.praenomen}|${x.nomen}|${x.cognomen ?? ''}`;
   const people = Object.values(s.people);
   for (const p of people) {
-    if (p.gender !== 'm' || p.praenomen) continue;
+    if (p.gender !== 'm' || p.praenomen || s.sflags[`fastiMan_${p.id}`]) continue; // no source gives a late consul's (data/fasti.ts)
     const taken = new Set([...people.filter((x) => x.alive && x.praenomen).map(name), ...famousNames()]);
     const free = PRAENOMINA_M.filter((x) => !taken.has(`${x}|${p.nomen}|${p.cognomen ?? ''}`));
     p.praenomen = evenly(free.length ? free : PRAENOMINA_M, p.birthYear + p.nomen.length);
@@ -358,7 +360,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
   Object.assign(s.world, sc.world);
   if (sc.seats) s.senate.seats = { ...sc.seats };
   // laws already in force carry the year history gave them (or a plausible one)
-  const HIST_YEAR: Record<string, number> = { lex_frumentaria: -123, lex_repetundae: -149, lex_tabellaria: -139, lex_militaris: -107, lex_civitate: -90, lex_cornelia_magistratibus: -81, lex_gabinia: -67, lex_ambitus: -181, lex_maiestas: -103, lex_viae: -123, lex_aqua: -144, lex_claudia: -218 };
+  const HIST_YEAR: Record<string, number> = { lex_frumentaria: -123, lex_repetundae: -149, lex_tabellaria: -139, lex_militaris: -107, lex_civitate: -90, lex_cornelia_magistratibus: -81, lex_gabinia: -67, lex_ambitus: -181, lex_maiestas: -103, lex_viae: -123, lex_aqua: -144, lex_claudia: -218, lex_publicani: -123, lex_aurelia: -70, lex_papia: -65 };
   for (const id of sc.laws) s.laws.push({ id, enactedYear: HIST_YEAR[id] !== undefined && HIST_YEAR[id] < sc.year ? HIST_YEAR[id] : sc.year - randInt(s, 3, 40), proposerId: '' });
 
   for (const g of gentesFor(s.year)) createGensFamily(s, g);
@@ -482,6 +484,9 @@ export function createNewGame(opts: NewGameOptions): GameState {
     father.offices.push({ office: 'consul', year: s.year - 4 });
   }
 
+  clearFalseConsuls(s);
+  seatChiefPriest(s);
+
   // Great wars already burning when the game opens (Numantia in 140 BC)
   for (const def of HIST_WARS.filter((d) => d.from <= s.year && d.to >= s.year && d.chance >= 1 && (!d.when || d.when(s)))) {
     s.world.wars.push({ id: newId(s, 'w'), name: def.name, province: def.province, enemyStrength: def.strength, startedYear: s.year, progress: 0, severity: def.severity, hist: def.id, chapter: 0 });
@@ -547,6 +552,17 @@ export function createNewGame(opts: NewGameOptions): GameState {
 }
 
 /** The reigning First Citizen at the start of an Empire game: a soldier-emperor from Spain, of a new house. */
+/** The careers the new game made up may not put a stranger's name to a year whose consuls the fasti give (a "consul of
+ *  70 BC" beside Pompey and Crassus): under the Republic, where every consul of the year is known, he was never consul
+ *  or censor. Under the emperors a year had suffects besides, whom no list gives in full. Rolls no dice. */
+function clearFalseConsuls(s: GameState): void {
+  if (s.year >= -27) return;
+  for (const p of Object.values(s.people)) {
+    if (p.hist || isFastiMan(s, p.id) || s.families[p.familyId]?.isPlayer) continue;
+    p.offices = p.offices.filter((o) => !((o.office === 'consul' || o.office === 'censor') && o.year < s.year && FASTI[o.year]));
+  }
+}
+
 /** A man the new game made who bears a famous man's name in that man's generation (a Marcus Livius Drusus beside the
  *  tribune of 91) reads as the famous man in every list: once the world is built, and its dice drawn, he takes another
  *  praenomen of his house, one no famous man and no living kinsman of his name bears. Rolls no dice (R527). */

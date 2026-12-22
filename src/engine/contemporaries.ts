@@ -9,6 +9,7 @@ import { chance } from './rng';
 import { addYears, log, shortName } from './util';
 import { killPerson } from './family';
 import { toldDeathHolds } from './timeline';
+import { fastiOnRails } from './fasti';
 
 export { figureOf };
 
@@ -80,7 +81,9 @@ export function contemporariesMonthly(s: GameState): void {
     if (dated && s.month < f.deathMonth!) continue;
     const told = f.death && !spared && !arcUntold && (f.reign === undefined || heard || p.offices.some((o) => o.office === 'princeps')) ? endOf(p, f.death) : undefined;
     // a captive the news has told of leaves the throne at once: no emperor holds his receptions from a Persian prison
-    const odds = (battle === 'lost' && !spared) || (heard && told) ? 1 : dated ? (f.ruler || told ? 1 : s.month === f.deathMonth ? 0.6 : 0.11) : f.ruler || told ? (s.month === 11 ? 1 : s.month >= 4 ? 0.2 : 0.04) : 0.11;
+    // while history runs on its rails a recorded year is kept: he is gone by its December, or in his month if that is known
+    const rails = fastiOnRails(s) && dies === s.year && (s.month === 11 || dated);
+    const odds = rails ? 1 : (battle === 'lost' && !spared) || (heard && told) ? 1 : dated ? (f.ruler || told ? 1 : s.month === f.deathMonth ? 0.6 : 0.11) : f.ruler || told ? (s.month === 11 ? 1 : s.month >= 4 ? 0.2 : 0.04) : 0.11;
     // a man who outlives his year by a few months is not spared: history catches up with him the next year
     const overdue = dies !== undefined && dies < s.year;
     if ((dies === s.year && chance(s, odds)) || (overdue && chance(s, 0.3))) {

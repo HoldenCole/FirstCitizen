@@ -8,10 +8,13 @@ import { EVENTS, type EventDef } from './events';
 import { chance, clamp } from './rng';
 import { addOpinion, age, player } from './util';
 import * as fx from './effects';
+import { fastiOnRails } from './fasti';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 export const PASS = 0.35;
 export const RECALL = 0.6;
+/** The bill's chance with your voice against it: none while history runs on its rails, for no such bill ever passed. */
+export const passAgainst = (s: GameState) => (fastiOnRails(s) ? 0 : PASS - 0.15);
 export const lent = (s: GameState) => (s.player.loans ?? []).reduce((a, l) => a + l.amount, 0);
 export const owed = (s: GameState) => (s.player.debts ?? []).reduce((a, d) => a + d.amount, 0);
 
@@ -42,8 +45,8 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Speak for the bill.', hint: () => `${pct(PASS + 0.1)} it passes and every debt, to you or from you, is wiped; the Populares' regard +5, the Optimates' −5, popularity +4`,
         effect: (s) => fx.join(fx.standing(s, 'populares', 5), fx.standing(s, 'optimates', -5), fx.popularity(s, 4), chance(s, PASS + 0.1) ? cancel(s) : 'The Senate passes its last decree, and the bill dies on the Rostra with its author.') },
-      { label: 'Speak against it, for the faith of contracts.', hint: () => `${pct(PASS - 0.15)} it passes anyway; the Optimates' regard +5, popularity −3`,
-        effect: (s) => fx.join(fx.standing(s, 'optimates', 5), fx.popularity(s, -3), chance(s, PASS - 0.15) ? cancel(s) : 'The bill fails. The bankers open their tables again, and remember who stood with them.') },
+      { label: 'Speak against it, for the faith of contracts.', hint: (s) => `${pct(passAgainst(s))} it passes anyway; the Optimates' regard +5, popularity −3`,
+        effect: (s) => fx.join(fx.standing(s, 'optimates', 5), fx.popularity(s, -3), chance(s, passAgainst(s)) ? cancel(s) : 'The bill fails. The bankers open their tables again, and remember who stood with them.') },
       { label: 'Call in your loans before the vote.', hint: (s) => `+${Math.round(lent(s) * RECALL).toLocaleString()} now (${pct(RECALL)} of what is owed); each debtor's opinion −10; the bill no longer touches you as creditor`,
         blocked: (s) => (!lent(s) ? 'You have nothing out on loan' : null),
         effect: (s) => {

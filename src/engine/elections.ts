@@ -16,6 +16,7 @@ import { factionName, imperialNames } from './factionNames';
 import { ELECTED_OFFICES, OFFICES, officeship } from '../data/offices';
 import { clericHouse, fated, figureOf, houseNameOk, namesakeClash } from '../data/contemporaries';
 import { fastiInaugurated, fastiMen, fastiSeat, isFastiMan, prepareFasti } from './fasti';
+import { censorSeat, censorsDue, censorsOf, chiefPriestOf, consulsOut, electionNews, suffectOnRecord } from './historyLock';
 import { remember, rivalCanvass } from './rivalState';
 import { chance, gauss, pick, rand, randInt, shuffle } from './rng';
 import { makePerson } from './newgame';
@@ -23,7 +24,7 @@ import { addOpinion, addYears, hasHeld, lastHeld, log, player, seatsFor, shortNa
 
 /** History gave him this office in the year after `year`'s elections: a famous man's career (data/contemporaries.ts), or a
  *  consulship of the fasti while history runs on its rails (engine/fasti.ts). */
-const histSeat = (s: GameState, p: Person, office: string, year: number): boolean => fated(p, office, year) || fastiSeat(s, p.id, office, year);
+const histSeat = (s: GameState, p: Person, office: string, year: number): boolean => fated(p, office, year) || fastiSeat(s, p.id, office, year) || censorSeat(s, p.id, office, year);
 /** A man the game made who bears a famous man's name in his generation does not hold office under it (R527). */
 const namesake = (s: GameState, p: Person, year: number): boolean => !!namesakeClash(p, addYears(year, 1), isFastiMan(s, p.id));
 
@@ -115,6 +116,9 @@ export function censorElectionYear(s: GameState, year: number): boolean {
   // under the emperors censors were no longer elected: Claudius, Vespasian and Domitian took the office themselves;
   // a war for the throne (AD 69, 193, 312) brings back no censors either
   if (imperialNames(s)) return false;
+  // while history runs on its rails censors are chosen in the summers they were (data/historyLock.ts CENSORS)
+  const due = censorsDue(s, year);
+  if (due !== undefined) return due;
   return ((year - s.flags.lastCensorElection) % 5 + 5) % 5 === 0 || s.flags.lastCensorElection === undefined;
 }
 
@@ -292,7 +296,7 @@ function npcCandidates(s: GameState, office: string, year: number, opts: { fill?
   eligible.sort((a, b) => b.ambition * 2 + b.dignitas / 300 - (a.ambition * 2 + a.dignitas / 300));
   // Men whom history gave this office stand for it in that year, by dispensation if need be (Scipio was
   // consul at 31 without the praetorship; Marius held it five years running). They wait for it otherwise.
-  const out: Person[] = [...eligibleFame(s), ...(office === 'consul' ? fastiMen(s, addYears(year, 1)).filter((p) => !p.hist) : [])].filter(
+  const out: Person[] = [...eligibleFame(s), ...(office === 'consul' ? fastiMen(s, addYears(year, 1)).filter((p) => !p.hist) : office === 'censor' ? censorsOf(s, year).filter((p) => !p.hist) : [])].filter(
     (p) => p.alive && !p.exiled && p.id !== s.playerId && !s.families[p.familyId].isPlayer && !inArms(s, p) && histSeat(s, p, office, year)
       && !rivalWithdrawn(s, p.id) && !(office === 'tribune_plebs' && s.families[p.familyId].patrician) && !(office === 'censor' && !censorElectionYear(s, year)),
   );
@@ -327,8 +331,8 @@ function newManCandidate(s: GameState, office: string): Person {
   const fam = pick(s, fams);
   const a = def.minAge + randInt(s, 0, 4);
   const p = makePerson(s, {
-    // a cadet of the house, without a surname it did not yet (or no longer) bear (data/contemporaries.ts HOUSE_YEARS)
-    familyId: fam.id, gender: 'm', birthYear: addYears(s.year, -a), nomen: fam.nomen, cognomen: houseNameOk(fam.nomen, fam.cognomen, addYears(s.year, 1)) ? fam.cognomen : undefined,
+    // a cadet of the house, without a surname it did not yet (or no longer) bear, in the years of his first offices too (data/contemporaries.ts HOUSE_YEARS)
+    familyId: fam.id, gender: 'm', birthYear: addYears(s.year, -a), nomen: fam.nomen, cognomen: houseNameOk(fam.nomen, fam.cognomen, addYears(s.year, 1)) && houseNameOk(fam.nomen, fam.cognomen, addYears(s.year, -10)) ? fam.cognomen : undefined,
     faction: chance(s, 0.7) ? fam.faction : pick(s, ['optimates', 'moderates', 'populares'] as const),
   });
   p.opinion = fam.relation;
@@ -365,7 +369,7 @@ export function projectRace(s: GameState, office: string): { name: string; score
   const seats = seatsFor(s, office);
   const wanted = Math.max(seats + (seats <= 2 ? 4 : 2), Math.round(seats * 1.5));
   // the same men npcCandidates would field: famous men only for their fated offices, no ex-magistrates as military tribunes
-  const fame = [...eligibleFame(s), ...(office === 'consul' ? fastiMen(s, addYears(year, 1)).filter((p) => !p.hist) : [])]
+  const fame = [...eligibleFame(s), ...(office === 'consul' ? fastiMen(s, addYears(year, 1)).filter((p) => !p.hist) : office === 'censor' ? censorsOf(s, year).filter((p) => !p.hist) : [])]
     .filter((p) => p.alive && !p.exiled && p.id !== s.playerId && !rivalWithdrawn(s, p.id) && !s.families[p.familyId].isPlayer && !inArms(s, p) && histSeat(s, p, office, year));
   const fastiNext = new Set(fastiMen(s, addYears(year, 1)).map((p) => p.id));
   const ids = [...fame, ...Object.values(s.people)
@@ -538,9 +542,11 @@ export function holdElections(s: GameState): void {
   for (const office of offices) {
     const playerRuns = !!cand && cand.office === office && cand.year === year;
     const res = runElection(s, office, year, playerRuns);
+    if (office === 'consul') res.winners = consulsOut(s, res.winners);
     s.electedNext[office] = res.winners;
     const names = res.winners.map((id) => shortName(s.people[id]));
-    if (office === 'consul' || office === 'censor') log(s, `The ${office === 'consul' ? 'consuls' : 'censors'} elected for ${marchYear(addYears(year, 1)) ? 'the year that begins on the Ides of March' : 'next year'}: ${names.join(' and ')}.`, 'politics');
+    const news = office === 'consul' || office === 'censor' ? electionNews(s, office, names, playerRuns) : undefined;
+    if (news) log(s, news, 'politics');
     if (playerRuns) {
       const won = res.winners.includes(pc.id);
       const place = res.ranking.findIndex((r) => r.id === pc.id) + 1;
@@ -599,7 +605,7 @@ export function inaugurate(s: GameState): void {
   } else if (s.year < -12 && !heldElsewhere(s)) {
     // the tribes choose a new chief priest from among the senior pontiffs: here, the first consular of the Senate.
     // From 12 BC the robe waits for the next man on the throne (a war for it included); after Gratian, for no one.
-    const pm = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.id !== s.playerId && p.offices.some((o) => o.office === 'consul')).sort((a, b) => b.dignitas - a.dignitas)[0];
+    const pm = chiefPriestOf(s) ?? Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.id !== s.playerId && p.offices.some((o) => o.office === 'consul')).sort((a, b) => b.dignitas - a.dignitas)[0];
     if (pm) { s.magistrates.pontifex_maximus = [pm.id]; pm.offices.push({ office: 'pontifex_maximus', year: s.year }); log(s, `The tribes elect ${shortName(pm)} Pontifex Maximus, chief priest of Rome for life.`, 'info'); }
   }
   if (keepCensors && !s.electedNext.censor) {
@@ -623,4 +629,5 @@ export function inaugurate(s: GameState): void {
   s.electedNext = {};
   if (marchYear(s.year)) s.flags.seatedYear = s.year;
   fastiInaugurated(s);
+  suffectOnRecord(s);
 }

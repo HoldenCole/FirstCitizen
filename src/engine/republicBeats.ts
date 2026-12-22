@@ -8,6 +8,8 @@ import { exilePlayer } from './courts';
 import { killPerson } from './family';
 import { chance } from './rng';
 import * as fx from './effects';
+import { freeMen } from './historyLock';
+import { fastiOnRails } from './fasti';
 import { takeSide } from './arcs';
 import { recordFlight, recordReturn, republicStands } from './timeline';
 
@@ -44,7 +46,7 @@ function nameThemselves(s: GameState, marius: Person): void {
   const gone = out < 0 ? undefined : s.people[elect[out]];
   if (out < 0) elect.push(marius.id); else elect[out] = marius.id;
   s.electedNext.consul = elect;
-  log(s, `${shortName(marius)} will be consul in the new year for the seventh time, as an oracle once promised him. No one has asked the tribes.${gone ? ` ${shortName(gone)}, whom they did elect, has thought it wiser to stand aside.` : ''}`, 'politics');
+  log(s, `${shortName(marius)} will be consul in the new year for the seventh time, as an oracle once promised him. No one has asked the tribes.${gone && !fastiOnRails(s) ? ` ${shortName(gone)}, whom they did elect, has thought it wiser to stand aside.` : ''}`, 'politics');
 }
 
 /** 91–79 BC: the Social War, Sulla, Marius and Cinna, on history's dates (while those men live). */
@@ -75,7 +77,7 @@ function sullanBeats(s: GameState): void {
   if (s.flags.sb_march && marius && beat('cinna', -87, 10)) {
     recordReturn(s, marius);
     applyWorldDeltas(s, { stability: -8 });
-    const victims = Object.values(s.people).filter((p) => p.alive && p.senator && p.faction === 'optimates' && !p.hist && !s.families[p.familyId].isPlayer).slice(0, 4);
+    const victims = freeMen(s, Object.values(s.people)).filter((p) => p.alive && p.senator && p.faction === 'optimates' && !p.hist && !s.families[p.familyId].isPlayer).slice(0, 4);
     for (const v of victims) killPerson(s, v, ', killed by Marius\' slave-guard when Marius and Cinna took Rome');
     log(s, `The consul Cinna, driven out of Rome, comes back with an army, and old ${shortName(marius)} with him. For five days Marius' guards kill whoever he does not greet in the street. ${victims.length ? `Among the dead: ${victims.map((v) => shortName(v)).join(', ')}.` : ''}`, 'war');
     nameThemselves(s, marius);
@@ -83,7 +85,7 @@ function sullanBeats(s: GameState): void {
   // November 82: the Colline Gate; Sulla is master of Rome. The proscriptions.
   if (s.flags.sb_march && beat('colline', -82, 10)) {
     applyWorldDeltas(s, { stability: -6 });
-    const victims = Object.values(s.people).filter((p) => p.alive && p.senator && p.faction === 'populares' && !p.hist && !s.families[p.familyId].isPlayer).slice(0, 6);
+    const victims = freeMen(s, Object.values(s.people)).filter((p) => p.alive && p.senator && p.faction === 'populares' && !p.hist && !s.families[p.familyId].isPlayer).slice(0, 6);
     for (const v of victims) killPerson(s, v, ', proscribed by Sulla; his head was nailed up in the Forum');
     log(s, `${shortName(sulla)} beats the Samnites and the last Marians at the Colline Gate, under the walls of Rome. He has himself named dictator "for writing laws and setting the Republic in order". Then lists go up in the Forum: whoever kills a man on them is paid, and his goods are sold. ${victims.length ? `${victims.map((v) => shortName(v)).join(', ')} ${victims.length > 1 ? 'are' : 'is'} among the first.` : ''}`, 'politics');
     const pc = player(s);

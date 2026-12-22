@@ -64,6 +64,8 @@ import { kinAmbitionsMonthly } from './kinAmbitions';
 import { flavianBeats } from './imperialBeats';
 import { dictatorMonthly } from './dictator';
 import { onTheDayMonthly } from './onTheDay';
+import { firstManOf } from './historyLock';
+import { historyDaysMonthly } from './historyDays';
 import { householdMonthly } from './household';
 import { rivalsMonthly } from './rivals';
 import { regisAurumMonthly } from './regisAurum';
@@ -559,6 +561,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   kinAmbitionsMonthly(s);
   flavianBeats(s);
   onTheDayMonthly(s); // before the dictatorship's dice: Fabius in 217 BC is history's
+  historyDaysMonthly(s); // the men, laws, deaths and news the tables date, before the dice (engine/historyDays.ts, R541)
   dictatorMonthly(s);
   householdMonthly(s);
   rivalsMonthly(s);
@@ -878,7 +881,9 @@ function nameTheYear(s: GameState): void {
     s.flags[`ps_${s.year}`] = 1;
     const senior = Object.values(s.people).filter((p) => p.alive && p.senator && !p.exiled && p.id !== s.princepsId && !p.offices.some((o) => o.office === 'princeps') && (p.offices.some((o) => o.office === 'censor' || o.office === 'consul')));
     senior.sort((a, b) => b.dignitas - a.dignitas);
-    const chosen = senior[0];
+    // on history's rails the censors name the man they named, or no one is named; you, if your name leads the roll, all the same
+    const his = senior[0]?.id === s.playerId ? undefined : firstManOf(s);
+    const chosen = his === undefined ? senior[0] : s.people[his];
     if (chosen && chosen.id !== s.senate.princepsSenatus) {
       s.senate.princepsSenatus = chosen.id;
       log(s, `The censors name ${shortName(chosen)} Princeps Senatus — first to speak in the Senate.`, chosen.id === s.playerId ? 'good' : 'politics');

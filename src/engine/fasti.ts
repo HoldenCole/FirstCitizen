@@ -4,6 +4,7 @@ import { imperialNames } from './factionNames';
 import type { Faction, Family, GameState, Person } from './types';
 import { addYears, log, newId, shortName, yearsBetween } from './util';
 import { FASTI, readFasti, type FastiName, type FastiPrince } from '../data/fasti';
+import { DEATHS } from '../data/historyLock';
 import { figureOf, figuresNamed, sameMan } from '../data/contemporaries';
 import { gensOf } from '../data/names';
 import { randInt } from './rng';
@@ -60,6 +61,16 @@ export function fastiSeat(s: GameState, id: string, office: string, electionYear
 const nameKey = (x: { praenomen: string; nomen: string; cognomen?: string }) => `${x.praenomen}|${x.nomen}|${x.cognomen ?? ''}`;
 const ageIn = (p: Person, year: number) => yearsBetween(p.birthYear, year);
 
+/** A man the game made who already goes by a real man's full name gives it up when the real man comes: another praenomen
+ *  of his house. No dice. */
+export function freeName(s: GameState, n: { praenomen: string; nomen: string; cognomen?: string }): void {
+  const kin = Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && p.nomen === n.nomen && (p.cognomen ?? '') === (n.cognomen ?? ''));
+  for (const p of kin) {
+    if (p.praenomen !== n.praenomen || p.hist || isFastiMan(s, p.id) || p.id === s.playerId || s.families[p.familyId]?.isPlayer) continue;
+    const free = ['Gaius', 'Lucius', 'Publius', 'Quintus', 'Marcus', 'Gnaeus', 'Titus', 'Aulus', 'Sextus'].find((x) => x !== n.praenomen && !kin.some((k) => k.praenomen === x) && !figuresNamed(x, p.nomen, p.cognomen).length);
+    if (free) p.praenomen = free;
+  }
+}
 /** Find the real consul of `year` among the living, or make him. '' when a famous man of that name is still to be
  *  seated (data/interludes.ts brings him forward in January), so he is asked for again before the elections. */
 function findConsul(s: GameState, n: FastiName, year: number): string {
@@ -69,7 +80,7 @@ function findConsul(s: GameState, n: FastiName, year: number): string {
     // the famous man himself, his own consulship first (Africanus in 205, not his dead father)
     const fame = living.filter((p) => p.hist).sort((a, b) => Number(careerHas(b, year)) - Number(careerHas(a, year)));
     if (fame.length) return fame[0].id;
-    const again = living.find((p) => isFastiMan(s, p.id) && ageIn(p, year) <= 75);
+    const again = living.find((p) => isFastiMan(s, p.id) && (ageIn(p, year) <= 75 || DEATHS.some((d) => d.name === key && d.dies >= year && p.offices.some((o) => o.office === 'consul' && o.year === d.of)))); // Servianus was consul again at eighty-five
     if (again) return again.id;
     // a famous man of that name not yet in Rome is brought forward now (Crassus for 70 BC in a game begun in 91); one who
     // has already died in this game leaves the seat to the elections
@@ -81,8 +92,9 @@ function findConsul(s: GameState, n: FastiName, year: number): string {
       s.flags.figGen = (s.flags.figGen ?? 0) + 1; // the elections' list of famous men is read afresh
       return p.id;
     }
-    const plain = living.find((p) => !p.hist && ageIn(p, year) >= 33 && ageIn(p, year) <= 75);
+    const plain = living.find((p) => !p.hist && !p.exiled && ageIn(p, year) >= 33 && ageIn(p, year) <= 75);
     if (plain) return plain.id;
+    freeName(s, n); // an exile or a boy of his house who goes by his name is not he
   }
   return mintConsul(s, n, year).id;
 }
@@ -90,7 +102,7 @@ function findConsul(s: GameState, n: FastiName, year: number): string {
 const careerHas = (p: Person, year: number) => !!figureOf(p) && [...(figureOf(p)!.held ?? []), ...(figureOf(p)!.fate ?? [])].some(([o, y]) => o === 'consul' && y === year);
 
 /** A real consul the game has not met: a senator of his house at the top of his career, an ex-praetor of three years. */
-function mintConsul(s: GameState, n: FastiName, year: number): Person {
+export function mintConsul(s: GameState, n: Omit<FastiName, 'other'>, year: number): Person {
   const word = n.cognomen?.split(' ')[0];
   const houses = Object.values(s.families).filter((f) => !f.isPlayer && f.nomen === n.nomen);
   let fam: Family | undefined = houses.find((f) => f.cognomen === word) ?? houses.find((f) => !f.cognomen) ?? (word ? undefined : houses[0]);
@@ -122,7 +134,7 @@ export function prepareFasti(s: GameState, year: number): void {
 
 /** The fasti's dice and ids come from a stream of their own, derived from the game's seed and the year, and the game's
  *  own dice and id counter are put back afterwards: meeting the consuls changes nothing else in a seeded game. */
-function aside(s: GameState, year: number, fn: () => void): void {
+export function aside(s: GameState, year: number, fn: () => void): void {
   const rng = s.rng, next = s.nextId;
   s.rng = (Math.imul(s.seed ^ 0x5f3759df, 2654435761) + year * 7919) | 0;
   s.nextId = s.flags.fastiNextId ?? 1_000_000;
@@ -175,12 +187,16 @@ function prince(s: GameState, pr: FastiPrince, year: number): Person | undefined
   return Object.values(s.people).find((p) => opened(p) && p.gender === 'm' && nameKey(p) === key);
 }
 
+/** The prince has been in this game, alive or dead. */
+const known = (s: GameState, pr: FastiPrince): boolean => { const key = pr.name && nameKey(pr.name); return Object.values(s.people).some((p) => (pr.key ? p.hist === pr.key : p.gender === 'm' && nameKey(p) === key)); };
+
 /** The names a year under the emperors bears, while history runs true and one of its princes opened it. */
 export function eponyms(s: GameState, year = s.year): string[] | undefined {
   const list = FASTI[year];
   if (!imperialNames(s) || !list || !fastiOnRails(s)) return undefined;
   const read = list.map(readFasti);
-  if (!read.some((r) => r.prince && prince(s, r.prince, year))) return undefined;
+  // a prince the game has never had in Rome (Volusianus in 253) names his year all the same; one it had, and who is dead, does not
+  if (!read.some((r) => r.prince) || !read.every((r) => !r.prince || prince(s, r.prince, year) || !known(s, r.prince))) return undefined;
   const seats = seatsOf(s, year) ?? [];
   return read.map((r, i) => (r.prince ? r.prince.label : s.people[seats[i]] ? shortName(s.people[seats[i]]) : shortName({ ...r.man!, gender: "m" } as unknown as Person)));
 }
