@@ -9,7 +9,7 @@ import { columnsOf, sortOptions } from '../src/ui/common';
 
 describe('a wedding of the street', () => {
   it('is lived through like a match between great houses', () => {
-    const s = createNewGame({ praenomen: 'Gaius', nomen: 'Vettius', cognomen: '', background: 'plebs', scenario: 'gracchi', focus: 'oratory', seed: 9 } as never);
+    const s = createNewGame({ praenomen: 'Gaius', nomen: 'Vettius', cognomen: '', background: 'libertus', scenario: 'trajan', startAge: 22, seed: 4 } as never);
     s.pending = []; const m = ownClassMatches(s, s.playerId)[0];
     marryOwnClass(s, s.playerId, m);
     expect(player(s).spouseId).toBe(m.person.id);
