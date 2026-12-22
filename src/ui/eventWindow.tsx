@@ -15,7 +15,7 @@ import { rulerWords } from '../engine/rulerWords';
 import { sceneDate } from '../engine/sceneDate';
 import { talkMark } from '../engine/sermo';
 import { age, shortName, yearLabel } from '../engine/util';
-import { MONTHS } from '../data/world';
+import { monthsFor } from '../data/world';
 import { EventText, Modal, Portrait } from './common';
 import { ChoiceFacts, Facts } from './factList';
 import { readChoice, readResult, shutLine } from './facts';
@@ -41,7 +41,7 @@ function sceneNow(s: GameState): EventScene | undefined {
     id: pe.eventId, title, view, cast: castOf(s, pe.eventId, pe.ctx), letter: ev.image === '✉',
     // an hour out of the histories (hg_) is told where it happened, a captive's days where he is held, an inn or a robber where the
     // road has got to, and the Senate's gold crown is carried to Constantinople: their own words say it
-    where: /^(hg|pirates|iter)_|^vis_tricennalia$/.test(pe.eventId) ? '' : where, date: `${MONTHS[m]}, ${yearLabel(y)}`,
+    where: /^(hg|pirates|iter)_|^vis_tricennalia$/.test(pe.eventId) ? '' : where, date: `${monthsFor(y)[m]}, ${yearLabel(y)}`,
     // the story's name over the scene's, unless they are the same words or it is a story of one scene
     ...(ev.arc && ev.arc.of > 1 ? { arc: { name: ARCS[ev.arc.id]?.title === title ? '' : ARCS[ev.arc.id]?.title ?? '', stage: ev.arc.stage, of: ev.arc.of } } : {}),
   };

@@ -25,7 +25,7 @@ import { addBond } from './bonds';
 import { killPerson } from './family';
 import { addOpinion, addRelation, player, shortName, stat, yearLabel } from './util';
 import { staffWord } from './station';
-import { MONTHS, PROVINCES } from '../data/world';
+import { monthsFor, PROVINCES } from '../data/world';
 import * as fx from './effects';
 
 type Ctx = Record<string, string | number>;
@@ -126,7 +126,7 @@ const EV: Record<string, EventDef> = {
     id: 'hiberna_siege', image: '🏕️', title: (s, c) => `${Ln(s, c)}'s Camp Is Surrounded`, valid: generalValid,
     text: (s, c) => {
       const leg = legionOf(s, c);
-      return `${MONTHS[s.month]}. No one district could feed your army through the winter, so you spread the legions across the country, and gave ${Ln(s, c)}${kin(s, c) ? ', your own kinsman,' : ''} the ${leg?.name ?? 'legion'} and a camp of his own, three days' march from yours.\n\nTonight a native slave is brought to your tent with a letter bound inside the shaft of his javelin. ${upper(enemy(s, c))} have risen, perhaps ${host(s, c)} of them, and surrounded the camp. ${answerText(s, c)} He has corn for a month, and ${(leg?.strength ?? 100) < 60 ? 'too few men for the length of his rampart' : 'men enough for his rampart, if they need no sleep'}.`;
+      return `${monthsFor(s.year)[s.month]}. No one district could feed your army through the winter, so you spread the legions across the country, and gave ${Ln(s, c)}${kin(s, c) ? ', your own kinsman,' : ''} the ${leg?.name ?? 'legion'} and a camp of his own, three days' march from yours.\n\nTonight a native slave is brought to your tent with a letter bound inside the shaft of his javelin. ${upper(enemy(s, c))} have risen, perhaps ${host(s, c)} of them, and surrounded the camp. ${answerText(s, c)} He has corn for a month, and ${(leg?.strength ?? 100) < 60 ? 'too few men for the length of his rampart' : 'men enough for his rampart, if they need no sleep'}.`;
     },
     options: [
       { label: 'March at once, with whatever men are to hand.',
@@ -196,7 +196,7 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => !!s.player.staffPost && !!warOf(s, c) && warOf(s, c)!.province === s.player.staffPost.province,
     text: (s, c) => {
       const sp = s.player.staffPost;
-      return `${MONTHS[s.month]}. ${Gn(s)} put the legions into winter quarters scattered across ${PROVINCES[sp?.province ?? '']?.name ?? 'the province'}, and gave you, as his ${staffWord(s, sp?.role ?? 'legate')}, a legion and a camp of your own, three days' march from his.\n\nAt dawn the woods are full of men: ${enemy(s, c)}, perhaps ${host(s, c)} of them, and by noon they have a ditch and rampart of their own round yours. Their chiefs come to your gate under a branch of truce. They will let you march out to ${Gn(s)} unharmed, they say, if you go now.`;
+      return `${monthsFor(s.year)[s.month]}. ${Gn(s)} put the legions into winter quarters scattered across ${PROVINCES[sp?.province ?? '']?.name ?? 'the province'}, and gave you, as his ${staffWord(s, sp?.role ?? 'legate')}, a legion and a camp of your own, three days' march from his.\n\nAt dawn the woods are full of men: ${enemy(s, c)}, perhaps ${host(s, c)} of them, and by noon they have a ditch and rampart of their own round yours. Their chiefs come to your gate under a branch of truce. They will let you march out to ${Gn(s)} unharmed, they say, if you go now.`;
     },
     options: [
       { label: 'Answer that Romans take no terms from an armed enemy, and raise towers by night.',

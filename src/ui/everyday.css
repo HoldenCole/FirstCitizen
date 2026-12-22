@@ -155,3 +155,10 @@ html:is([data-text="130"], [data-text="150"]) .res-by { top: 0; right: 0; backgr
 .worldmap .map-power { fill: color-mix(in srgb, var(--pc, #5f5344) 48%, #1d130b) !important; }
 .worldmap .map-sea { fill: #56736c; } html[data-theme="dark"] .worldmap .map-sea { fill: #3f5650; }
 .map-by-hearsay { display: none; } .worldmap.full .map-by-hearsay { display: inline; }
+/* a long scene on a wide, low screen: the telling on the left, the answers beside it (ui/common.tsx sets the class) */
+@media (min-width: 1100px) {
+  .modal.modal-event.broad, .modal.modal-event.broad:has(.opts):not(.modal-stage) { max-width: 76rem; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); grid-auto-rows: min-content; align-content: start; }
+  .modal-event.broad > * { grid-column: 1 / -1; }
+  .modal-event.broad > .ev-body { grid-column: 1; margin-right: 8px; }
+  .modal-event.broad > .opts { grid-column: 2; margin-left: 18px; margin-top: 8px; }
+}

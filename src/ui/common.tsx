@@ -106,9 +106,11 @@ export function Modal({ children, onClose, wide, size }: { children: ComponentCh
         const band = el.querySelector<HTMLElement>('.ev-band');
         if (band) {
           el.style.removeProperty('--band');
-          el.classList.remove('tight');
-          const room = band.offsetHeight - (el.querySelector('.ev-cast') ? 84 : 60); let over = el.scrollHeight - el.clientHeight;
+          el.classList.remove('tight', 'broad');
+          const least = el.querySelector('.ev-cast') ? 84 : 60; let room = band.offsetHeight - least; let over = el.scrollHeight - el.clientHeight;
           if (over > room && over <= room + 34) { el.classList.add('tight'); over = el.scrollHeight - el.clientHeight; if (over > room) el.classList.remove('tight'); }
+          // still too long, on a wide screen: the answers stand beside the telling
+          if (over > room && innerWidth >= 1100) { el.classList.add('broad'); room = band.offsetHeight - least; over = el.scrollHeight - el.clientHeight; if (over > room + 60) el.classList.remove('broad'); }
           if (over > 0 && over <= room) el.style.setProperty('--band', `${band.offsetHeight - Math.ceil(over) - 1}px`);
         }
         const pin = opts.offsetHeight < innerHeight * 0.42 && el.scrollHeight > el.clientHeight + 4
