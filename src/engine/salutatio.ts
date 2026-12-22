@@ -8,9 +8,9 @@ import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { chance, pick } from './rng';
 import { age, player, rankOf } from './util';
-import { freshName, howOf, list, meet, stillAbout, TRADES } from './acquaintances';
+import { freshName, howOf, list, meet, stillAbout, tradesOf } from './acquaintances';
 import { isWard } from './childState';
-import { tell, tellMore, told } from './told';
+import { tell, tellAge, told } from './told';
 import { ASK_WORDS, BASKET, TURNED_AWAY } from '../data/toldTexts';
 import * as fx from './effects';
 import { sceneLevel, sceneNums } from './sceneRules';
@@ -23,6 +23,13 @@ const ASKS: Record<Ask, { ask: string; cost: (s: GameState) => { money?: number;
   post: { ask: 'a place for his son as a clerk to one of the magistrates', cost: (s) => ({ influence: 3 + rankOf(s, player(s)) }), grant: 'A word to a quaestor, and the boy has a desk and a salary' },
   dowry: { ask: 'help with a dowry, so his daughter can marry a decent man', cost: (s) => ({ money: Math.round(Math.max(300 * Math.max(1, rankOf(s, player(s))), s.player.money * 0.015) / 100) * 100 }), grant: 'You give the dowry. The wedding procession passes your door, and they cheer your name' },
   creditor: { ask: 'protection from a moneylender who threatens to take his shop', cost: (s) => ({ influence: 2 + rankOf(s, player(s)) }), grant: 'You let the moneylender know whose client he is pressing. The threats stop' },
+};
+/** The same help where it was not a boundary, a harvest or a clerk's desk that he spoke of. */
+const GRANTED: Partial<Record<Ask, string>> = {
+  lawsuit: 'You send a man to the other side, who mentions your name. It is settled out of court, and he comes to tell you so before he has told his wife',
+  loan: 'You see that he has it, and ask no interest. He kisses your hand',
+  post: 'You write three lines, and seal them. He carries them out of the house in both hands',
+  creditor: 'You let the other man know whose client he is pressing. It stops',
 };
 const costText = (c: { money?: number; influence?: number }) => [c.money ? `−${c.money.toLocaleString()} denarii` : '', c.influence ? `influence −${c.influence}` : ''].filter(Boolean).join(', ');
 const affordable = (s: GameState, c: { money?: number; influence?: number }) => (c.money ?? 0) <= s.player.money && (c.influence ?? 0) <= s.player.influence;
@@ -69,7 +76,7 @@ export function queueSalutatio(s: GameState): void {
   // a face you have helped before comes back about a third of the time
   const known = list(s).filter((a) => a.kind === 'client' && a.owed > 0 && stillAbout(s, a));
   const again = known.length && chance(s, 0.35) ? pick(s, known) : undefined;
-  s.pending.push({ eventId: 'salutatio', ctx: { ask, acq: again?.id ?? '', name: again?.name ?? freshName(s), trade: pick(s, TRADES), say: tellMore(s, `ask_${ask}`, ASK_WORDS[ask]) } });
+  s.pending.push({ eventId: 'salutatio', ctx: { ask, acq: again?.id ?? '', name: again?.name ?? freshName(s), trade: pick(s, tradesOf(s.year)), say: tellAge(s, `ask_${ask}`, ASK_WORDS[ask]) } });
 }
 
 const EV: Record<string, EventDef> = {
@@ -77,7 +84,7 @@ const EV: Record<string, EventDef> = {
     id: 'salutatio', image: '🌅', title: () => 'The Morning Salutatio',
     text: (s, c) => {
       const a = String(c.acq) ? list(s).find((x) => x.id === String(c.acq)) : undefined;
-      const who = a ? `${a.name}, ${howOf(s, a)}, is here again` : `A ${c.trade} named ${c.name} pushes to the front`;
+      const who = a ? `${a.name}, ${howOf(s, a)}, is here again` : `${/^[aeiou]/.test(String(c.trade)) ? 'An' : 'A'} ${c.trade} named ${c.name} pushes to the front`;
       return `${atriumCrowd(s)} (${s.player.clients} clients). ${who}. He asks for ${told(ASKS[c.ask as Ask].ask, ASK_WORDS[c.ask as Ask], c.say)}.`;
     },
     options: [
@@ -85,7 +92,7 @@ const EV: Record<string, EventDef> = {
         blocked: (s, c) => (affordable(s, ASKS[c.ask as Ask].cost(s)) ? null : `You cannot spare ${costText(ASKS[c.ask as Ask].cost(s))}.`),
         effect: (s, c) => {
           const cost = ASKS[c.ask as Ask].cost(s);
-          const parts = [ASKS[c.ask as Ask].grant];
+          const parts = [Number(c.say) > 0 && GRANTED[c.ask as Ask] || ASKS[c.ask as Ask].grant];
           if (cost.money) parts.push(fx.money(s, -cost.money));
           if (cost.influence) parts.push(fx.influence(s, -cost.influence));
           const a = String(c.acq) ? list(s).find((x) => x.id === String(c.acq)) : undefined;

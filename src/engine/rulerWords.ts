@@ -4,6 +4,7 @@
 import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { dated } from '../data/datedThings';
+import { houseWords } from './house';
 
 /** No Caesar has ruled yet, and none lives who will: the man on the throne is of another house. */
 export function beforeCaesar(s: Pick<GameState, 'era' | 'year' | 'princepsId' | 'people'>): boolean {
@@ -12,9 +13,10 @@ export function beforeCaesar(s: Pick<GameState, 'era' | 'year' | 'princepsId' | 
 }
 
 /** The words of a shown text as the year has them: the ruler's title ("Refer it to Caesar" becomes "Refer it to the
- *  Princeps"), and the coins, courts, authors and rites of data/datedThings.ts. */
+ *  Princeps"), and the coins, courts, authors and rites of data/datedThings.ts,
+ *  and the house he lives in (engine/house.ts). */
 export function rulerWords(s: Pick<GameState, 'era' | 'year' | 'princepsId' | 'people'>, text: string): string {
-  return dated(caesarWords(s, text), s.year);
+  return dated(caesarWords(s, 'player' in s ? houseWords(s as GameState, text) : text), s.year);
 }
 function caesarWords(s: Pick<GameState, 'era' | 'year' | 'princepsId' | 'people'>, text: string): string {
   if (!text || !text.includes('Caesar') || !beforeCaesar(s)) return text;

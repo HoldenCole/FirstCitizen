@@ -9,6 +9,7 @@
 // kin's scenes have their own wording for a man abroad).
 import type { GameState, PendingEvent, Person } from './types';
 import { shutToFreed } from './libertusState';
+import { houseHolds } from './house';
 import { caesarInRome, houseManInRome, inRomeNow, stateEnemy } from './presence';
 
 /** scene → the keys of its context that hold the id of a man who must be in Rome */
@@ -52,4 +53,4 @@ export function untrue(s: GameState, pe: Pick<PendingEvent, 'eventId' | 'ctx'>):
   }
   return undefined;
 }
-export const truthHolds = (s: GameState, pe: Pick<PendingEvent, 'eventId' | 'ctx'>): boolean => untrue(s, pe) === undefined && !shutToFreed(s, pe.eventId);
+export const truthHolds = (s: GameState, pe: Pick<PendingEvent, 'eventId' | 'ctx'>): boolean => untrue(s, pe) === undefined && !shutToFreed(s, pe.eventId) && houseHolds(s, pe);

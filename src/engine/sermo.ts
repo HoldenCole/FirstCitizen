@@ -7,13 +7,15 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { OFFICES } from '../data/offices';
-import { ASKS, MATTERS, TABLE, TOPICS, type Facts, type Manner, type TableGain, type TableNames, type TableScene, type Tone } from '../data/talk';
-import { voiceScenes, type Grant, type VoiceScene } from '../data/voices';
-import { tell, tellIndex, untold } from './told';
+import { ASKS, ASKS_AGE, MATTERS, TABLE, TOPICS, type Ask, type Facts, type Manner, type TableGain, type TableNames, type TableScene, type Tone } from '../data/talk';
+import { voiceKey, voiceScenes, type Grant, type VoiceScene } from '../data/voices';
+import { dayYear } from './cotidieState';
+import { newFirst, tell, tellIndex, untold } from './told';
 import { REMARKS } from '../data/toldTexts';
 import { natureOf, tellingDeed, type Nature } from './natura';
 import { bonded } from './bonds';
 import { wifeOf } from './wife';
+import { hasAtrium, hasFreedmen, hasSteward } from './house';
 import { SERVANT_NAMES, servant } from './householdState';
 import { addOpinion, addRelation, age, fmtMoney, gentes, player, shortName, yearsBetween } from './util';
 import * as fx from './effects';
@@ -90,7 +92,7 @@ export function factsOf(s: GameState, p: Person): Facts & { deedGood?: boolean }
     deed: deed ? toMe(deed.r) : '', deedYear: deed ? ago(s, deed.y) : '', deedGood: deed ? deed.v > 0 : undefined,
     son: called(son), daughter: called(daughter), wife: w?.alive && w.gender === 'f' ? shortName(w) : '',
     dead: lost ? `His ${KIN.find(([is]) => is(lost, p))![1]} ${called(lost)}` : '', to: called(lost),
-    myOffice: mine && OFFICES[mine] ? lower(OFFICES[mine].name) : '', money: fmtMoney(m?.sum || loanSum(p)),
+    myOffice: mine && OFFICES[mine] ? lower(OFFICES[mine].name) : '', money: fmtMoney(m?.sum || loanSum(p)), age: age(s, p),
   };
 }
 
@@ -99,9 +101,9 @@ export function factsOf(s: GameState, p: Person): Facts & { deedGood?: boolean }
 const FIRST = ['mourning', 'deed_bad', 'feud', 'deed_good', 'debt', 'lost', 'my_office'];
 function topicFits(s: GameState, p: Person, f: ReturnType<typeof factsOf>, i: number, follow: boolean): boolean {
   const t = TOPICS[i];
-  if ((t.from !== undefined && s.year < t.from) || (t.to !== undefined && s.year > t.to)) return false;
+  if (!inYears(s, t)) return false;
   if (!!t.caesar !== (p.id === s.princepsId) || (t.follow && !follow)) return false;
-  switch (t.id) {
+  switch (t.like ?? t.id) {
     case 'deed_good': return !!f.deed && !!f.deedGood;
     case 'deed_bad': return !!f.deed && f.deedGood === false;
     case 'feud': return !follow && (s.families[p.familyId]?.relation ?? 0) <= -30;
@@ -125,6 +127,14 @@ function topicFits(s: GameState, p: Person, f: ReturnType<typeof factsOf>, i: nu
 // kept in lists of this many, so that each stays within the bits of a number; the first holds what is personal
 const PART = 18;
 const PARTS = Math.ceil(TOPICS.length / PART);
+/** The year whose talk it is: a Republic that has outlived Actium keeps the Republic's (engine/cotidieState.ts). */
+const talkYear = (s: GameState): number => dayYear(s) ?? s.year;
+const inYears = (s: GameState, t: { from?: number; to?: number }): boolean => { const y = talkYear(s); return (t.from === undefined || y >= t.from) && (t.to === undefined || y <= t.to); };
+/** The talk that names no year was written for the Republic between Zama and Actium: elsewhere it waits until the age's own is used up. */
+const TODAY = new Set(['war', 'law', 'unrest', 'grain', 'wants']); // but a war or a law of this month is news in any age
+const atHome = (s: GameState, t: { id: string; from?: number; caesar?: 1; where?: string }): boolean => t.from !== undefined || TODAY.has(t.id) || t.caesar === 1 || t.where === 'caesar' || (talkYear(s) >= -200 && talkYear(s) <= -31);
+/** Those among them that no earlier game of this player has told; none when all have been. */
+const newTopics = (s: GameState, l: number[]): number[] => (s.heard ? l.filter((i) => !((s.heard![`talk${Math.floor(i / PART)}`] ?? 0) & (1 << (i % PART)))) : l);
 function chooseTopic(s: GameState, p: Person, follow: boolean): number {
   const f = factsOf(s, p);
   const fits = TOPICS.map((_t, i) => i).filter((i) => topicFits(s, p, f, i, follow));
@@ -134,19 +144,22 @@ function chooseTopic(s: GameState, p: Person, follow: boolean): number {
     const i = TOPICS.findIndex((t) => t.id === id);
     if (fresh.includes(i)) return say(i);
   }
-  const way = follow ? fresh.filter((i) => TOPICS[i].follow) : [];
+  const home = fresh.filter((i) => atHome(s, TOPICS[i]));
+  const way = follow ? home.filter((i) => TOPICS[i].follow) : [];
   // his own affairs and the talk of the age, turn about; what any age might say when those are used up
-  const own = fresh.filter((i) => i < PART), age_ = fresh.filter((i) => TOPICS[i].from !== undefined);
-  const lists = way.length ? [way] : s.stats.monthsPlayed % 2 ? [age_, own, fresh] : [own, age_, fresh];
-  const list = lists.find((l) => l.length);
+  const own = home.filter((i) => i < PART || TOPICS[i].like), age_ = home.filter((i) => TOPICS[i].from !== undefined && !TOPICS[i].like);
+  const lists = way.length ? [way] : s.stats.monthsPlayed % 2 ? [age_, own, home, fresh] : [own, age_, home, fresh];
+  const list = lists.map((l) => newTopics(s, l)).find((l) => l.length) ?? lists.find((l) => l.length);
   return list ? say(list[(s.seed + s.stats.monthsPlayed * 7) % list.length]) : -1;
 }
+/** What he asks at the end is numbered through two lists: the old one, and from 100 on what each age asks for. */
+const AGE_ASK = 100;
+const askAt = (i: number): Ask => (i >= AGE_ASK ? ASKS_AGE[i - AGE_ASK] : ASKS[i]);
 function chooseAsk(s: GameState, p: Person, follow: boolean): number {
   const where = p.id === s.princepsId ? 'caesar' : follow ? 'follow' : undefined;
   const f = factsOf(s, p);
-  const fits = ASKS.map((_a, i) => i).filter((i) => {
-    const a = ASKS[i];
-    if (a.where !== where || (a.from !== undefined && s.year < a.from) || (a.to !== undefined && s.year > a.to) || (a.warm !== undefined && p.opinion < a.warm)) return false;
+  const fits = (a: Ask): boolean => {
+    if (a.where !== where || !inYears(s, a) || (a.warm !== undefined && p.opinion < a.warm)) return false;
     switch (a.need) {
       case 'you_senator': return player(s).senator;
       case 'child': return !!f.son;
@@ -154,11 +167,15 @@ function chooseAsk(s: GameState, p: Person, follow: boolean): number {
       case 'optimates': case 'moderates': case 'populares': return p.faction === a.need && s.year < -26;
       default: return true;
     }
-  });
-  const fresh = untold(s, 'talkQ', fits);
-  return fresh.length ? tellIndex(s, 'talkQ', fresh) : -1;
+  };
+  const places = (l: Ask[], ok: (a: Ask) => boolean): number[] => l.map((a, i) => (fits(a) && ok(a) ? i : -1)).filter((i) => i >= 0);
+  // what this age asks for first; then what men ask in any
+  const age_ = untold(s, 'talkQ1', places(ASKS_AGE, () => true));
+  if (age_.length) return AGE_ASK + tellIndex(s, 'talkQ1', age_);
+  const old = untold(s, 'talkQ', places(ASKS, (a) => atHome(s, a))), any = untold(s, 'talkQ', places(ASKS, () => true));
+  return old.length || any.length ? tellIndex(s, 'talkQ', old.length ? old : any) : -1;
 }
-const voiceFits = (s: GameState, p: Person): number[] => voiceScenes(p.hist).map((v, i) => (s.year >= v.from && s.year <= v.to && (!v.when || v.when(s, p)) ? i : -1)).filter((i) => i >= 0);
+const voiceFits = (s: GameState, p: Person): number[] => voiceScenes(p).map((v, i) => (s.year >= v.from && s.year <= v.to && (!v.when || v.when(s, p)) ? i : -1)).filter((i) => i >= 0);
 
 /** Months before the same man has something new to say, on a visit and at his side. */
 export const TALK_AGAIN = { call: 4, follow: 2 };
@@ -171,9 +188,9 @@ export function openTalk(s: GameState, pid: string, kind: 'call' | 'follow'): bo
   if (last === now || (who === pid && now - last < TALK_AGAIN[kind])) return false;
   const c: Ctx = { pid, kind, turn: 1 };
   const m = matterOf(s, pid);
-  const voices = untold(s, `v${p.hist}`, voiceFits(s, p));
+  const voices = newFirst(s, voiceKey(p), untold(s, voiceKey(p), voiceFits(s, p)));
   if (m && now - m.at >= 1) { c.src = 'm'; c.i = 0; c.key = m.key; }
-  else if (voices.length) { c.src = 'v'; c.i = tellIndex(s, `v${p.hist}`, voices); }
+  else if (voices.length) { c.src = 'v'; c.i = tellIndex(s, voiceKey(p), voices); }
   else {
     const i = chooseTopic(s, p, kind === 'follow');
     if (i < 0) return false;
@@ -203,7 +220,7 @@ export function talkAfter(s: GameState, pid: string, errand: () => string): stri
 
 // ——— the words of the scene ———
 const who = (s: GameState, c: Ctx): Person | undefined => s.people[String(c.pid ?? '')];
-const voice = (p: Person, c: Ctx): VoiceScene | undefined => voiceScenes(p.hist)[Number(c.i)];
+const voice = (p: Person, c: Ctx): VoiceScene | undefined => voiceScenes(p)[Number(c.i)];
 function openText(s: GameState, p: Person, c: Ctx): string {
   if (c.src === 'v') return voice(p, c)?.open ?? '';
   const f = factsOf(s, p);
@@ -217,7 +234,7 @@ function answersOf(s: GameState, c: Ctx, turn: number): Answer[] {
   const of = (r: readonly (readonly [string, string, number, Give?])[]): Answer[] => r.map(([you, he, op, give]) => ({ you, he, op, give }));
   if (c.src === 'v') { const v = voice(p, c); return v ? of(turn === 1 ? v.one : v.two) : []; }
   const f = factsOf(s, p);
-  if (turn === 2) return Number(c.ask) >= 0 ? of(ASKS[Number(c.ask)].ans(f)) : [];
+  if (turn === 2) return Number(c.ask) >= 0 ? of(askAt(Number(c.ask)).ans(f)) : [];
   if (c.src === 'm') return of(MATTERS[String(c.key)].ans(f));
   return TOPICS[Number(c.i)].ans(f).map(([tone, you, good, bad, give]) => {
     const op = toneWorth(p, tone);
@@ -226,7 +243,7 @@ function answersOf(s: GameState, c: Ctx, turn: number): Answer[] {
     return { you, he: op > 0 ? good : bad, op, give: !give || (op > 0) === sour ? undefined : give };
   });
 }
-const askText = (s: GameState, p: Person, c: Ctx): string => (c.src === 'v' ? voice(p, c)?.ask ?? '' : Number(c.ask) >= 0 ? ASKS[Number(c.ask)].say(factsOf(s, p)) : '');
+const askText = (s: GameState, p: Person, c: Ctx): string => (c.src === 'v' ? voice(p, c)?.ask ?? '' : Number(c.ask) >= 0 ? askAt(Number(c.ask)).say(factsOf(s, p)) : '');
 
 /** What an answer does besides his opinion, as the hint tells it. */
 const GIVES: Record<Give, (f: Facts) => string> = {
@@ -327,13 +344,17 @@ export function secondCourse(s: GameState, guest: Person): number {
   const w = wifeOf(s);
   const fits = TABLE.map((_t, i) => i).filter((i) => {
     const t = TABLE[i];
-    if ((t.from !== undefined && s.year < t.from) || (t.to !== undefined && s.year > t.to)) return false;
+    if (!inYears(s, t)) return false;
     if (t.by === 'wife') return !!w;
+    // the steward with his tablet, the cook who weeps and the rich freedman belong to a great house
+    if (t.by === 'steward' && !hasSteward(s) || t.by === 'cook' && !hasAtrium(s) || t.by === 'freedman' && !hasFreedmen(s)) return false;
     if (t.id === 's_taster') return !!s.princepsId;
     if (t.id === 'h_son') return factsOf(s, guest).son !== '';
     return true;
   });
-  const fresh = untold(s, 'table', fits);
+  // the table talk of these years goes first
+  const left = untold(s, 'table', fits), dated_ = left.filter((i) => TABLE[i].from !== undefined && TABLE[i].id !== 's_taster');
+  const fresh = dated_.length ? dated_ : left;
   // she is the lady of the house: every other dinner is hers while she has something to say
   const hers = fresh.filter((i) => TABLE[i].by === 'wife');
   return fresh.length ? tellIndex(s, 'table', hers.length && s.stats.monthsPlayed % 2 === 0 ? hers : fresh) : -1;

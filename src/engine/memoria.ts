@@ -26,6 +26,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { chance, clamp } from './rng';
 import { addOpinion, age, log, playerFamilyMembers } from './util';
+import { forYears } from './house';
 import * as fx from './effects';
 import { atWarWithRome, foreignOf, foreignView, powersNow, rulerNow } from './foreignState';
 import { atSeat, POWER_DEFS } from '../data/powers';
@@ -215,10 +216,16 @@ const townOf = (s: GameState, c: Ctx) => hostTown(pidOf(c), String(c.name || '')
 /** The friend as a log line names him: "Adiatorix at the court of King Deiotarus of Galatia", or the king himself. */
 const friendAt = (s: GameState, c: Ctx) => (c.kind === 'king' ? rulerMid(s, pidOf(c)) : `${writerOf(c)} at the court of ${rulerMid(s, pidOf(c))}`);
 const kingName = (c: Ctx) => String(c.name || '').replace(/^King /, '');
+/** "Marcus Lucilius for twenty years"; a man who died young had time for less, and a boy for nothing: then it was the house. */
+export function tradedWith(s: GameState, c: Ctx): string {
+  const p = deadOf(s, c), n = p ? age(s, p) : 60;
+  const years = n < 20 ? '' : forYears(20, n);
+  return years ? `${deadPlain(s, c)} ${years}` : `your house before ${deadPlain(s, c)} had the seal`;
+}
 const HEIR_OPEN: Opening[] = [
   { ok: (_s, c) => c.kind === 'old', text: (s, c) => `A letter comes from ${townOf(s, c)}, sealed in black wax. "${writerOf(c)} to the ${heirWord(s, c)} of ${deadPlain(s, c)}, greeting, and grief," it begins. "The half of the token our forebears broke is in your house now. He kept it faithfully, and I mourn him as a brother. Tell me you will keep it as he did."` },
   { ok: (_s, c) => c.kind === 'old', text: (s, c) => `Among the letters of mourning is one in a fine Greek hand from ${townOf(s, c)}. ${writerOf(c)} has heard of the death of ${deadMid(s, c)} from a Roman trader, and poured a libation for him at his own hearth: "Our houses have been friends for longer than either of us has lived. Do not let it end with him."` },
-  { ok: (_s, c) => c.kind === 'trade', text: (s, c) => `A letter comes with the first ships of the season, from ${writerOf(c)} ${atSeat(townOf(s, c))}. There are no prices in it this time. "I traded with ${deadPlain(s, c)} for twenty years and never needed a witness. They tell me his ${heirWord(s, c)} holds the house now. Will you trust me as he did?"` },
+  { ok: (_s, c) => c.kind === 'trade', text: (s, c) => `A letter comes with the first ships of the season, from ${writerOf(c)} ${atSeat(townOf(s, c))}. There are no prices in it this time. "I traded with ${tradedWith(s, c)} and never needed a witness. They tell me his ${heirWord(s, c)} holds the house now. Will you trust me as he did?"` },
   { ok: (_s, c) => c.kind === 'trade', text: (s, c) => `${writerOf(c)}, ${atSeat(townOf(s, c))}, has heard that ${deadMid(s, c)} is dead, and sends a jar of the best he has for the funeral feast and a letter: "Your house has never cheated mine by a single jar. I would go on as we were, if you will."` },
   { ok: (_s, c) => c.kind === 'soldier', text: (s, c) => `A letter in rough Latin comes by a veteran's hand from ${writerOf(c)}, among ${people(pidOf(c))}: "I have heard that ${deadPlain(s, c)} is dead. Your house and mine have kept faith since our fathers shared their bread on campaign. If you are the man he was, write to me."` },
   { ok: (_s, c) => c.kind === 'kin', text: (s, c) => `Your kin across the frontier have heard of the death of ${deadName(s, c)}, and ${writerOf(c)} writes for them, by a scribe who knows Latin: "We mourn him with you. You are of our blood as well as Rome's. Do not forget the hearth among ${people(pidOf(c))} where you are kin."` },

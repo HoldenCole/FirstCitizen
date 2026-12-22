@@ -2,6 +2,10 @@
 // picked because something in the game makes it true today (his office, a war, a law just voted, what you once did to him);
 // how he puts it depends on his manner, and how he takes your answer on his nature (engine/sermo.ts).
 import type { Grant } from './voices';
+import { ASKS_HANNIBAL, TABLE_HANNIBAL, TALK_HANNIBAL } from './talkHannibal';
+import { ASKS_EMPIRE, TABLE_EMPIRE, TALK_EMPIRE } from './talkEmpire';
+import { ASKS_THIRD, TABLE_THIRD, TALK_THIRD } from './talkThird';
+import { ASKS_CHRISTIAN, TABLE_CHRISTIAN, TALK_CHRISTIAN } from './talkChristian';
 
 export type Manner = 'blunt' | 'smooth' | 'kind' | 'grave';
 export type Tone = 'frank' | 'kind' | 'bold' | 'sly' | 'firm' | 'wry';
@@ -9,7 +13,7 @@ export type Tone = 'frank' | 'kind' | 'bold' | 'sly' | 'firm' | 'wry';
 export interface Facts {
   he: string; his: string; mine: string; office: string; war: string; law: string; lawPassed: boolean;
   count: string; deed: string; deedYear: string; next: string; son: string; daughter: string; wife: string; /** "His son Gaius", and the name alone */
-  dead: string; to: string; myOffice: string; money: string;
+  dead: string; to: string; myOffice: string; money: string; /** his age, for the years he can have known a man */ age?: number;
 }
 /** Your tone, your words, his answer if he likes that tone or does not mind it, his answer if he does not, and what follows. */
 export type Ans = [tone: Tone, you: string, good: string, bad: string, grant?: Grant];
@@ -17,6 +21,8 @@ export interface Topic {
   id: string;
   /** the years in which he could say it */
   from?: number; to?: number;
+  /** the older topic whose conditions it shares: his son, his office, his wife who receives you (R541c) */
+  like?: string;
   /** for a walk at his side, and not for a call */
   follow?: 1;
   /** said by the man on the throne */
@@ -25,6 +31,9 @@ export interface Topic {
   open: (f: Facts) => Partial<Record<Manner, string>> & { all?: string };
   ans: (f: Facts) => Ans[];
 }
+
+/** "twenty" years, or as many as he can have been a grown man. */
+const yrs = (f: Facts, want: number): string => { const n = Math.max(3, Math.min(want, (f.age ?? 70) - 18)); return n >= 30 ? 'thirty' : n >= 20 ? 'twenty' : n >= 15 ? 'fifteen' : n >= 10 ? 'ten' : ['three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][n - 3]; };
 
 export const TOPICS: Topic[] = [
   // ————— what is between the two of you —————
@@ -288,7 +297,7 @@ export const TOPICS: Topic[] = [
       ['wry', '"I see that he charges by the pound."', '"He does!" he says. "He weighed it in front of me." The chin comes off that same week.', '"It is a likeness," he says stiffly. "Everybody else has said so."'],
       ['firm', '"Leave it as it is. They will want to know who you were, and not how you looked."', '"That is well said." He turns it to the light. He is already getting used to the chin.', '"They will not have anything else to go by," he says.'],
     ] },
-  { id: 'a_noise', open: () => ({ all: 'You can hardly hear him. On the other side of the wall somebody is breaking stone. "He is adding a storey," he shouts. "The new man. He wishes to have a view. I have lived beside that wall for thirty years, and nobody ever told me that there was a view. Now I lie awake at night and think that there is a view."' }),
+  { id: 'a_noise', open: (f) => ({ all: `You can hardly hear him. On the other side of the wall somebody is breaking stone. "He is adding a storey," he shouts. "The new man. He wishes to have a view. I have lived beside that wall for ${yrs(f, 30)} years, and nobody ever told me that there was a view. Now I lie awake at night and think that there is a view."` }),
     ans: () => [
       ['wry', '"Then go up and look at it. Ask him to dinner, on his own roof."', 'It has truly never occurred to him. A week later he sends to tell you that one can see the Alban Mount, and that the new man is from Reate, and is not at all a bad fellow.', '"I have not been introduced to him," he shouts.'],
       ['bold', '"Take him to court. He is stealing your light."', '"My light!" he shouts. "Of course! It is mine!" He is a happy man for the rest of the year.', '"I should have to stand up and say so," he shouts, "in front of people."'],
@@ -370,7 +379,7 @@ export const TOPICS: Topic[] = [
       ['frank', '"I do not know yet. That is why I come."', '"Hm," he says. "That may be the first true thing that anyone has said in this room since the Saturnalia."', '"Then I hope you will find out," he says, "while I can still be of use to you."'],
       ['wry', '"The egg, sir."', 'He pushes the dish across to you. He is still laughing when the lamps are lit.', '"Eat it, then," he says, and calls for his secretary.'],
     ] },
-  { id: 'f_enemy', follow: 1, open: (f) => ({ all: `A man bows to ${f.he} from the steps of a temple, very low, and ${f.he} bows back lower. "That one would dance at my funeral," he tells you when you are round the corner. "I have dined with him for twenty years. Do you think that is false of me?"` }),
+  { id: 'f_enemy', follow: 1, open: (f) => ({ all: `A man bows to ${f.he} from the steps of a temple, very low, and ${f.he} bows back lower. "That one would dance at my funeral," he tells you when you are round the corner. "I have dined with him for ${yrs(f, 20)} years. Do you think that is false of me?"` }),
     ans: () => [
       ['frank', '"Yes."', '"Yes," he says. "It is. I used to mind it. Go on minding it for as long as you can."', '"You are young," he says. It is not a compliment.'],
       ['firm', '"I think that it keeps the peace."', '"It does. If we said what we meant there would not be a whole window in the city. You will do well."', '"It keeps me in dinners," he says. "Let us not make it too noble."'],
@@ -396,6 +405,8 @@ export const TOPICS: Topic[] = [
       ['kind', '"My house would be honoured. It would be hot."', '"It would come with two hundred men, and be cold by the time they had looked under the couches. But I shall remember that somebody asked me."', '"There it is," he says. "Everybody asks me to dinner in the end."', 'dig'],
       ['frank', '"I was not hungry. I was coming here."', '"That is honest," he says. "I do that to people. I have never got used to it."', '"Is it so bad?" says Caesar, and you see too late that it was the wrong thing.'],
     ] },
+  // ————— the talk of each age (new ones go after these: the memory counts by place) —————
+  ...TALK_HANNIBAL, ...TALK_EMPIRE, ...TALK_THIRD, ...TALK_CHRISTIAN,
 ];
 
 /** What he asks of you, or offers, when the first matter is done. */
@@ -507,7 +518,7 @@ export const ASKS: Ask[] = [
       ['"That I learned it from you, and he may go and ask you himself."', '"You will go far," he says, "if you do not get knocked down first."', 3],
       ['"I shall say nothing."', '"Then he will think it was bad," he says. "Say something. Say that I was tall."', 2, 'vow:quiet'],
     ] },
-  { id: 'w_street', where: 'follow', say: () => 'A woman takes hold of his toga in the open street. She has flour up to the elbows. "You told me the Ides," she says to him. "It is past the Ides. My son is still in the lock-up, and my husband has stood at your door every morning for two years." He looks at you across her head. It is the look of a man in deep water.',
+  { id: 'w_street', from: -133, to: -31, where: 'follow', say: () => 'A woman takes hold of his toga in the open street. She has flour up to the elbows. "You told me the Ides," she says to him. "It is past the Ides. My son is still in the lock-up, and my husband has stood at your door every morning for two years." He looks at you across her head. It is the look of a man in deep water.',
     ans: () => [
       ['"I have his name, mother. I shall go there now."', 'You go there now. It takes until dark, and one of his seals, and he is out, and he is not at all grateful; but she is. Bread comes to the house every morning for a month.', 4, 'calm'],
       ['"The senator is expected in court."', 'It gets him away. Neither of you speaks until the Rostra. "Which Ides did I say?" he asks at last.', 1],
@@ -532,6 +543,8 @@ export const ASKS: Ask[] = [
       ['"You have years yet."', '"That is what my cousin says," he answers. "He looks at the ceiling when he says it, too."', -1],
     ] },
 ];
+/** What each age asks for, kept as a list of its own (its memory is a second number). */
+export const ASKS_AGE: Ask[] = [...ASKS_HANNIBAL, ...ASKS_EMPIRE, ...ASKS_THIRD, ...ASKS_CHRISTIAN];
 
 /** What follows from a table matter, each number shown under the answer. `who` is the speaker's own opinion of you. */
 export interface TableGain { who?: number; wife?: number; guest?: number; house?: number; money?: number; influence?: number; dignitas?: number; popularity?: number; stress?: number }
@@ -634,6 +647,7 @@ export const TABLE: TableScene[] = [
       ['You raise your voice, and propose the health of Caesar.', 'Everybody drinks it, standing. Everybody has understood. The talk is of racing from there on, and not one of them can have come to harm by you, and they know it.', { influence: 2, stress: 2 }],
       ['"Bring him in, and give him a place."', 'He is made to recline next to a senator, and he is given a napkin. He has never been so wretched. He goes before the fruit, and does not come again; but there will be a line about you somewhere.', { dignitas: 2, stress: 3 }],
     ] },
+  ...TABLE_HANNIBAL, ...TABLE_EMPIRE, ...TABLE_THIRD, ...TABLE_CHRISTIAN,
 ];
 
 /** What a man brings up again, from what passed between you before: said when he sees you next. */

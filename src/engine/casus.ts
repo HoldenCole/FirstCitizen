@@ -160,7 +160,7 @@ export const CONTIO: Casus[] = [
 ];
 
 export const OPUS: Casus[] = [
-  { id: 'short', title: 'Eleven for a Dozen', text: 'Lollius has done business with you for years. Today, going over it, you find that he has been giving you eleven for a dozen, not always, about one time in four. He has asked after your family every time.',
+  { id: 'short', title: 'Eleven for a Dozen', text: 'Lollius has done business with your house for years. Today, going over it, you find that he has been giving you eleven for a dozen, not always, about one time in four. He has asked after your family every time.',
     replies: [
       { label: 'Show him the tally.', k: 'stewardship', n: 6, d: { money: 220 }, say: 'He goes over it with his finger, and comes to the same figure. He pays, and asks after your family', bad: { stress: 2, money: -60 }, sad: 'He goes over it with his finger, and shows you that it is you who owe him, and you cannot find the mistake' },
       { label: 'Say nothing, and count from now on.', d: { money: 80, stress: 1 }, say: 'He sees you counting. It is twelve every time after that. He is more polite than ever' },
@@ -184,7 +184,7 @@ export const OPUS: Casus[] = [
       { label: 'Put his work and yours side by side in the street.', k: 'oratory', n: 7, d: { money: 200, dignitas: 1 }, say: 'You let people pull at them. By noon his has come apart in a child\'s hands', bad: { money: -80 }, sad: 'It rains on both, and his happens to dry the better' },
       { label: 'Ask him to dinner.', d: { money: -20, influence: 1 }, say: 'He has the cheap end of the street and you the good end, and you have thought of putting up both your prices' },
     ] },
-  { id: 'thiefhand', title: 'The Hand in the Box', text: 'You come back for your cloak and find your helper with his hand in the money-box. He is fifteen, and he has been with you since he was eight. He has taken nine denarii. He puts them back one at a time, and he does not look up until the last.',
+  { id: 'thiefhand', title: 'The Hand in the Box', text: 'You come back for your cloak and find your helper with his hand in the money-box. He is fifteen, and he has been with the house since he was eight. He has taken nine denarii. He puts them back one at a time, and he does not look up until the last.',
     replies: [
       { label: 'Ask him what it was for.', d: { money: -9, stress: 1, clients: 1 }, say: 'It was for a doctor. You go with him to see, and it is true. He is with you for thirty years' },
       { label: 'Turn him out.', d: { stress: 2, dignitas: 1 }, say: 'You do everything yourself for a month. You had forgotten how much of it there was' },

@@ -9,6 +9,7 @@ import { addOpinion, addRelation, gentes, player, shortName, stat, wearsPurple }
 import { rivals } from './rivalState';
 import { houseManInRome } from './presence';
 import { gainText, secondCourse, tableNames, tableScene, takeGain } from './sermo';
+import { hasAtrium } from './house';
 import { tell, type Line } from './told';
 import { wifeOf } from './wife';
 import * as fx from './effects';
@@ -112,7 +113,7 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => {
       const [g, h] = both(s, c);
       if (onNow(c)) return `${c.out}\n\n${tableScene(Number(c.scene))!.open(tableNames(s, g, h))}`;
-      return `${s.year >= 236 ? 'Seven guests on the one curved couch, as is the fashion.' : 'Nine guests on three couches, as is proper.'} ${shortName(g)} of the ${gentes(s.families[g.familyId].nomen)} is your guest of honour. ${shortName(h)} of the ${gentes(s.families[h.familyId].nomen)} came too${Number(c.rival) ? ', and his house is your enemy' : ''}; both men glance at the empty place of honour on the middle couch. The slaves bring the first wine.`;
+      return `${hasAtrium(s) ? '' : 'You have taken the upper room of a cookshop for the night, since yours would not hold them, and hired the lamps. '}${s.year >= 236 ? 'Seven guests on the one curved couch, as is the fashion.' : 'Nine guests on three couches, as is proper.'} ${shortName(g)} of the ${gentes(s.families[g.familyId].nomen)} is your guest of honour. ${shortName(h)} of the ${gentes(s.families[h.familyId].nomen)} came too${Number(c.rival) ? ', and his house is your enemy' : ''}; both men glance at the empty place of honour on the middle couch. ${hasAtrium(s) ? 'The slaves bring' : 'The boy of the house brings'} the first wine.`;
     },
     options: [
       option(0, { label: 'Give the place of honour to your guest of honour.', labelFn: (s, c) => `Give the place of honour to ${shortName(guest(s, String(c.fam))!)}.`, hint: () => 'His house +5 more; the other man feels the slight (opinion −5)',

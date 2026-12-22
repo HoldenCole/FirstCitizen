@@ -18,7 +18,7 @@ import { LookEditor } from './lookEditor';
 import { RULE_TEXT } from './rulesText';
 import { Portrait } from './common';
 import { SettingsWindow } from './settings';
-import { store } from './store';
+import { loadHeard, store } from './store';
 import { titleScene } from './titleScene';
 import { startTutorial, tutorialSeen } from './tutorial';
 import { vignetteFor } from './vignettes';
@@ -65,7 +65,7 @@ const plainLife = (n: Name): Life => ({ ...n, background: 'nobilis', difficulty:
 function begin(life: Life) {
   const firstGame = !tutorialSeen();
   overAutosave('Begin a new life?', 'Begin', () => {
-    store.setGame(createNewGame(life));
+    store.setGame(createNewGame({ ...life, heard: loadHeard() }));
     if (firstGame) startTutorial();
   });
 }

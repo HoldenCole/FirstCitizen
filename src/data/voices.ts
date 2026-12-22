@@ -4,6 +4,7 @@
 // written in his manner, from what they say of his habits, and is nobody's quotation. Years bound each scene, and `when`
 // asks what must be true of him in this game (he has been consul, he wears the purple).
 import type { GameState, Person } from '../engine/types';
+import { VOICES_MORE, VOICES_NAMED } from './voicesMore';
 
 /** What an answer does besides moving his opinion (engine/sermo.ts GRANTS). */
 export type Grant = 'vow:word' | 'vow:coin' | 'vow:youth' | 'vow:quiet' | 'owe' | 'know' | 'dig' | 'calm' | 'blunt' | 'refused' | 'mocked';
@@ -779,6 +780,10 @@ export const VOICES: VoiceScene[] = [
       ['"Outside. Your diocese, my lord."', 'He shouts with laughter, and the secretary jumps. "I shall visit you," says Constantine. "I am thorough."', 4],
       ['"I keep my father\'s gods."', '"So did mine, or he let people think so. I do not ask it of you." The great eyes come down from the ceiling. "I only pray for it."', -1],
     ] },
+  ...VOICES_MORE,
 ];
 /** How many scenes a man has in all, whatever the year (his mask of the ones already told is kept by this order). */
-export const voiceScenes = (hist?: string): VoiceScene[] => (hist ? VOICES.filter((v) => v.who.includes(hist)) : []);
+/** The scenes of this man: by his key in the lists, or by the name of a house that has a voice. */
+export const voiceScenes = (p: Pick<Person, 'hist'> & { nomen?: string }): VoiceScene[] => (p.hist ? VOICES.filter((v) => v.who.includes(p.hist!)) : VOICES_NAMED.filter((v) => v.named(p as Person)));
+/** The key of the list his scenes are remembered under. */
+export const voiceKey = (p: Pick<Person, 'hist'> & { nomen?: string }): string => `v${p.hist ?? (voiceScenes(p).length ? p.nomen : undefined)}`;

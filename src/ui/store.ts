@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { GameState } from '../engine/game';
 import { saveToStorage } from '../engine/game';
 import { log } from '../engine/util';
+import { hasSteward } from '../engine/house';
 
 type Listener = () => void;
 
@@ -55,6 +56,21 @@ export interface Prefs {
 export const TEXT_SIZES = [100, 115, 130, 150] as const;
 export const DEFAULT_PREFS: Prefs = { results: 'note', events: 'note', longAsWindow: true, noteSecs: 6, notePlace: 'bottom-right', notices: true, noteStack: 3, sound: true, volume: 0.6, theme: 'light', portraits: 'cast', textSize: 100, effects: 'words', still: false, marks: false };
 const PREFS_KEY = 'first-citizen-prefs-v1';
+const HEARD_KEY = 'first-citizen-heard-v1';
+/** What this player has been told in all his games (engine/told.ts): one number for each list, kept beside the saves, so
+ *  that a new life begins with what he has not yet read. */
+export function loadHeard(): Record<string, number> | undefined {
+  let raw: string | null;
+  try { if (typeof localStorage === 'undefined') return undefined; raw = localStorage.getItem(HEARD_KEY); } catch { return undefined; }
+  try {
+    const o: unknown = JSON.parse(raw ?? '{}');
+    return o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).filter(([, n]) => Number.isSafeInteger(n) && n >= 0)) as Record<string, number> : {};
+  } catch { return {}; } // spoilt: begin again
+}
+function keepHeard(h: Record<string, number> | undefined): void {
+  if (!h) return;
+  try { localStorage.setItem(HEARD_KEY, JSON.stringify(h)); } catch { /* the next game may repeat something */ }
+}
 function loadPrefs(): Prefs {
   try {
     const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(PREFS_KEY) : null;
@@ -133,6 +149,7 @@ class Store {
   saveNow() {
     if (this.saveTimer !== undefined) { clearTimeout(this.saveTimer); this.saveTimer = undefined; }
     if (!this.game) return;
+    keepHeard(this.game.heard);
     const ok = saveToStorage(this.game);
     if (!ok && !this.saveWarned) {
       this.saveWarned = true;
@@ -140,6 +157,7 @@ class Store {
     } else if (ok) this.saveWarned = false;
   }
   setGame(g: GameState | undefined) {
+    if (g) { const h = loadHeard(); if (h) g.heard = h; } // a save opened again knows what was read in the games since
     this.game = g;
     this.gameNo++;
     this.tab = 'overview';
@@ -210,7 +228,7 @@ class Store {
   /** the month's accounts, scratched on the steward's wax tablet */
   tablet(text: string) {
     if (!text || !this.prefs.notices) return;
-    this.note(text, 'Your steward’s accounts', true);
+    this.note(text, this.game && !hasSteward(this.game) ? 'Your accounts' : 'Your steward’s accounts', true);
   }
   private note(text: string, title?: string, tablet = false) {
     const id = ++this.toastId;

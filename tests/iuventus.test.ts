@@ -126,7 +126,8 @@ it('she asks a favour: each choice shows and applies its numbers, and the jealou
 
 it('her great man is jealous: laugh it off, pay him off, or let the city enjoy it', () => {
   const { s, g, c } = scene('jealous');
-  expect(after().text(s, c)).toContain('Lycoris');
+  expect(after().text({ ...s, year: -20 }, c)).toContain('Lycoris'); // Gallus lost her about 38 BC: not a thing to be quoted at him earlier
+  expect(after().text({ ...s, year: -120 }, c)).not.toContain('Lycoris');
   const opts = after().options;
   for (const i of [0, 1, 2]) { expect(opts[i].hidden!(s, c)).toBe(true); expect(opts[i].blocked!(s, c)).toBeTruthy(); }
   for (const i of [3, 4, 5]) expect(opts[i].hidden!(s, c)).toBe(false);
