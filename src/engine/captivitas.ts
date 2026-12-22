@@ -195,7 +195,7 @@ const SFLAGS = ['capt', 'captAt', 'captSeat', 'captId', 'captWho'];
 const FLAGS = ['captFrom', 'captNext', 'captPrice', 'captTries', 'captSold', 'captServed', 'captPeril', 'captFriend', 'captSoldNews', 'captCannae'];
 /** The man is a captive now: his captor's war (its data/histwars.ts id, or '-' for any other). */
 export const captive = (s: GameState): boolean => !!s.sflags.capt && s.sflags.captId === s.playerId;
-function clearCapt(s: GameState): void {
+export function clearCapt(s: GameState): void {
   for (const k of SFLAGS) delete s.sflags[k];
   for (const k of FLAGS) delete s.flags[k];
 }
@@ -278,6 +278,17 @@ function perilOpen(s: GameState, c: Captor): boolean {
   return (p.from === undefined || s.year >= p.from) && (p.to === undefined || s.year <= p.to);
 }
 
+/** His captor sells him on to a master his house can buy him from (Hannibal's captives, into Greece). */
+export function soldIntoGreece(s: GameState): void {
+  const c = captorOf(s.sflags.capt);
+  if (!c.sold || s.flags.captSold !== undefined) return;
+  s.flags.captSold = absMonth(s);
+  s.sflags.captAt = c.sold.to;
+  if (c.sold.at) noteJourney(s, c.sold.at, 'captive', c.sold.to); // the map follows him across the sea
+  s.flags.captPrice = priceFor(s, c.sold.price, s.sflags.captSeat === 'staff' ? 'staff' : 'ranks');
+  log(s, `${shortName(player(s))} is sold as a slave to ${c.sold.to}.`, 'bad');
+}
+
 /** Wired into turn.ts: the captive's half-years, the dangers of the place, and his release. */
 export function captivitasMonthly(s: GameState): void {
   if (s.gameOver) return;
@@ -295,12 +306,8 @@ export function captivitasMonthly(s: GameState): void {
   if (s.pending.some((e) => e.eventId.startsWith('capt_'))) return;
   const c = captorOf(s.sflags.capt);
   if (c.sold && s.flags.captSold === undefined && heldMonths(s) >= c.sold.after) {
-    s.flags.captSold = absMonth(s);
+    soldIntoGreece(s);
     s.flags.captSoldNews = 1;
-    s.sflags.captAt = c.sold.to;
-    if (c.sold.at) noteJourney(s, c.sold.at, 'captive', c.sold.to); // the map follows him across the sea
-    s.flags.captPrice = priceFor(s, c.sold.price, s.sflags.captSeat === 'staff' ? 'staff' : 'ranks');
-    log(s, `${shortName(player(s))} is sold as a slave to ${c.sold.to}.`, 'bad');
   }
   const free = releaseOf(s);
   if (free) { s.pending.push({ eventId: 'capt_home', ctx: { how: free } }); return; }

@@ -259,7 +259,9 @@ export interface Hand { seat?: HandSeat; counsel: number }
  *  engine/arcCannae.ts; at Zama the line of the legions of Cannae that crossed to Africa, engine/cannenses.ts), and a
  *  king's counsel he gave for the day (counselShift). Undefined: he has no hand in it, and it goes as history went.
  *  Read-only. */
+const NO_FIELD = new Set(['social.asculum']); // Romans killed in a theatre and in their houses (Appian, Civil Wars 1.38): there was no line to stand in
 export function handIn(s: GameState, war: War, ch: HistChapter): Hand | undefined {
+  if (NO_FIELD.has(`${war.hist}.${ch.id}`)) return undefined;
   const counsel = counselShift(s, war.hist, ch.id);
   const pc = player(s);
   const line: HandSeat = (s.player.soldier?.rank ?? 0) >= 3 ? 'centurion' : 'ranks';
@@ -523,7 +525,8 @@ function fight(s: GameState, war: War, def: HistWarDef, ch: HistChapter, mine: b
     s.pending.push({ eventId: `hwc_${def.id}_${ch.id}`, ctx: { war: war.id } });
     return;
   }
-  const seat = routSeat(s, war); // read before the chapter moves the war on (a last battle lost ends it)
+  const field = !NO_FIELD.has(`${def.id}.${ch.id}`);
+  const seat = field ? routSeat(s, war) : undefined; // read before the chapter moves the war on (a last battle lost ends it)
   const general = npcGeneral(s, war, def, ch);
   const hand = handIn(s, war, ch);
   const p = hand ? npcChapterOdds(s, war, ch, hand) : undefined;
@@ -538,7 +541,7 @@ function fight(s: GameState, war: War, def: HistWarDef, ch: HistChapter, mine: b
   // a man of the army that lost the day may be caught in its rout: engine/captivitas.ts reads this the same month
   if (!good && seat) s.sflags.hwLost = [war.id, def.id, ch.id, seat].join('|');
   const sol = s.player.soldier;
-  if (sol && sol.province === war.province) {
+  if (field && sol && sol.province === war.province) {
     const ctx: Record<string, string | number> = { war: war.id, hw: def.id, ch: ch.id, good: good ? 1 : 0, ...(shown !== ch ? { again: 1 } : {}) };
     if (p !== undefined) { ctx.odds = Math.round(p * 100); ctx.why = why; } // the soldier's scene says them (engine/soldier.ts)
     s.pending.push({ eventId: 'soldier_fight', ctx });

@@ -180,7 +180,7 @@ const moments: Record<string, EventDef> = {
   moment_guard: {
     id: 'moment_guard', image: '⚜', title: () => 'The General Asks',
     valid: (s) => s.player.soldier?.role === 'guard',
-    text: (s) => { const g = governorOf(s, s.player.soldier!.province); return `Late at night, ${g ? shortName(g) : 'the general'} looks up from his maps and asks you, a common soldier, what the men are saying about him.`; },
+    text: (s) => { const g = governorOf(s, s.player.soldier!.province); return `Late at night, ${g ? shortName(g) : 'the general'} looks up from his maps and asks you, ${(s.player.soldier?.rank ?? 0) >= 3 ? 'a centurion' : (s.player.soldier?.rank ?? 0) >= 1 ? 'one of the under-officers' : 'a common soldier'}, what the men are saying about him.`; },
     options: [
       { label: 'Tell him the truth: they think he is too careful.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 8))}: a friend in a high place (the general's opinion +12, officers' regard +6); otherwise he goes cold (his opinion −8)`, effect: (s) => {
         const sol = s.player.soldier!; const g = governorOf(s, sol.province);

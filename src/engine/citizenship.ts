@@ -16,6 +16,8 @@ export { isCitizen, grantCitizenship } from './citizenState';
 
 const VALOUR = ['civica', 'muralis', 'graminea'];
 export const VALOUR_CHANCE = 0.4;
+/** A prisoner stands in no line: he is asked when he is with the army again (engine/captivitas.ts). */
+const held = (s: GameState) => !!s.sflags.capt && s.sflags.captId === s.playerId;
 const pending = (s: GameState, id: string) => s.pending.some((e) => e.eventId === id);
 
 function grant(s: GameState, why: string, kind: string): void {
@@ -39,7 +41,7 @@ export function citizenshipMonthly(s: GameState): void {
     const sw = s.world.wars.find((w) => w.hist === 'social');
     if (sw && s.sflags.loyalAlly && (sw.chapter ?? 0) >= 3) return grant(s, 'by the law rewarding the allies who stayed loyal', 'law');
     if (!sw && s.sflags.hw_social && s.sflags.hw_social !== 'missed') return grant(s, 'by the peace that ended the Social War: all Italy is Roman now', 'law');
-    if (sw && s.player.soldier && !s.sflags.alliedChoice && !pending(s, 'socius_rising')) s.pending.push({ eventId: 'socius_rising', ctx: {} });
+    if (sw && s.player.soldier && !held(s) && !s.sflags.alliedChoice && !pending(s, 'socius_rising')) s.pending.push({ eventId: 'socius_rising', ctx: {} });
   }
 }
 
@@ -61,6 +63,7 @@ const EV: Record<string, EventDef> = {
   },
   socius_rising: {
     id: 'socius_rising', image: '🔥', title: () => 'Italia Against Rome',
+    valid: (s) => !held(s),
     text: (s) => `News comes up the road: the allies have risen. Your own people, your father's town, have sworn an oath to a new state called Italia, with its own consuls and its own silver, and are marching against Rome.\n\nThe Roman officers watch the allied cohorts with new eyes. Two of your tentmates are already talking about slipping away in the night. ${s.player.soldier ? `${comradeMid(s.player.soldier.comrades[0])} asks what you will do.` : ''}`,
     options: [
       {

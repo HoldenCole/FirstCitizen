@@ -55,8 +55,8 @@ ARCS[ARC] = {
       absentStance: (s) => `${where(s)} when Tiberius Gracchus was killed`,
       // a man who is there sees it happen when he chooses (killTiberius in each option); otherwise it is news
       after: (s) => { if (!s.pending.some((e) => e.eventId === 'gr_capitol')) killTiberius(s); } },
-    { year: -132, month: 2, eventId: (s) => (arcState(s, ARC)!.tally > 0 ? 'gr_trials' : 'gr_hissed'),
-      present: (s) => { const st = arcState(s, ARC); return !!st && st.tally !== 0 && player(s).alive && age(s, player(s)) >= 16 && !player(s).exiled; },
+    { year: -132, month: 2, eventId: (s) => (tallyOf(s) > 0 ? 'gr_trials' : 'gr_hissed'),
+      present: (s) => { const st = arcState(s, ARC); return !!st && tallyOf(s) !== 0 && player(s).alive && age(s, player(s)) >= 16 && !player(s).exiled; },
       after: killTiberius,
       absent: () => 'The consul Popillius Laenas sits in judgement on the friends of Gracchus. Some are exiled; some are put to death. Nasica, hated in the streets, is sent on an embassy to Asia, from which he will not come back.' },
   ],
@@ -68,8 +68,18 @@ ARCS[ARC] = {
 const capitolDone = (s: GameState): string => { killTiberius(s); return ''; };
 const tag = (stage: number) => ({ id: ARC, stage, of: OF });
 const senator = (s: GameState) => player(s).senator;
-/** where you stood in 133: above 0 with Tiberius, below with the Senate, 0 nowhere */
-const tallyOf = (s: GameState) => arcState(s, ARC)?.tally ?? 0;
+/** how you are remembered from 133: above 0 with Tiberius, below 0 behind Nasica on the Capitol, 0 for neither */
+const tallyOf = (s: GameState) => {
+  const st = arcState(s, ARC);
+  if (!st?.stances) return st?.tally ?? 0;
+  const did = (w: string) => st.stances.some((x) => x.includes(w));
+  // what he did on the Capitol is what is remembered of him, whatever he had said before it: a man who barred his door, or
+  // was not in Rome, did not go up behind Nasica, however he had voted
+  if (did('up the Capitol against Tiberius Gracchus')) return -1;
+  if (did('Recanted before Popillius')) return 0;
+  if (did('Stood by Tiberius Gracchus on the Capitol')) return 1;
+  return Math.max(0, st.tally);
+};
 
 const EV: Record<string, EventDef> = {
   gr_bill: {
@@ -139,7 +149,7 @@ const EV: Record<string, EventDef> = {
   },
   gr_trials: {
     id: 'gr_trials', image: '⚖', arc: tag(6), title: () => 'The Reckoning',
-    valid: (s) => { const st = arcState(s, ARC); return !!st && st.tally > 0 && player(s).alive && !player(s).exiled; },
+    valid: (s) => { const st = arcState(s, ARC); return !!st && tallyOf(s) > 0 && player(s).alive && !player(s).exiled; },
     text: () => 'The consul Popillius Laenas has been given a court to try "the friends of Gracchus". There is no jury, and no appeal to the people. Your name is on the list. Some of the accused have already been sewn into a sack with snakes and thrown into the river.',
     options: [
       { label: 'Withdraw to your estates until the storm passes.', hint: () => 'A year away from Rome; dignitas −4', effect: (s) => { withdraw(s, 1); return fx.join('You leave Rome by night. Your bailiff is surprised to see you', fx.dignitas(s, -4), takeSide(s, ARC, 0, 'Left Rome for a year when Popillius tried the Gracchans')); } },
@@ -153,7 +163,7 @@ const EV: Record<string, EventDef> = {
   },
   gr_hissed: {
     id: 'gr_hissed', image: '⚖', arc: tag(6), title: () => 'Murderer!',
-    valid: (s) => { const st = arcState(s, ARC); return !!st && st.tally < 0 && player(s).alive && !player(s).exiled; },
+    valid: (s) => { const st = arcState(s, ARC); return !!st && tallyOf(s) < 0 && player(s).alive && !player(s).exiled; },
     text: (s) => `The city has not forgotten the Capitol. When ${name(s, 'nasica', 'Nasica')} walks in the Forum the crowd calls him "tyrant" and "murderer" to his face; the Senate is about to send him to Asia to save his life. Men who were with him are being hissed in the street, and you are one of them.`,
     options: [
       { label: 'Keep out of the Forum for a while.', hint: () => 'Popularity −6', effect: (s) => fx.join('You let your clients do your business and stay off the streets', fx.popularity(s, -6)) },
@@ -165,7 +175,7 @@ const EV: Record<string, EventDef> = {
     valid: (s) => player(s).alive && !player(s).exiled,
     text: (s) => {
       const g = name(s, 'gaius_g', 'Gaius Gracchus');
-      const tally = arcState(s, ARC)?.tally ?? 0;
+      const tally = tallyOf(s);
       if (tally === 0) return `Ten years after his brother died on the Capitol, ${g} is tribune of the plebs, and the Forum has not seen a speaker like him. He paces the Rostra as he speaks, and a slave behind him sounds a note on a pipe when his voice rises too high. He has laws for everyone: cheap grain for the poor, the juries for the knights, colonies for the landless. He is counting his friends in the Senate, and he has not counted you yet.`;
       return tally > 0
         ? `Ten years after the Capitol, ${g} is tribune, the better speaker of the two brothers and the angrier. He paces the Rostra as he speaks, and a slave behind him sounds a note on a pipe when his voice rises too high. He has a long memory. He sends for the men who stood by his brother.`
