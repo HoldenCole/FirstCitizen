@@ -17,7 +17,7 @@ import { store } from './store';
 import { Bar, Meter, Picker, Portrait, Section, Traits, oddsClass, pct } from './common';
 import { Lexed } from './lexicon';
 import { ACTIONS, actionBlocked, actionShown, performAction, declareCandidacy, withdrawCandidacy, buyProperty, canBuyProperty, sellProperty, repairProperty, repairCost, type ActionCategory, type ActionDef } from '../engine/actions';
-import { STAT_KEYS, STAT_NAMES, STAT_LATIN, addYears, age, auc, fmtMoney, fullName, player, rankOf, stat, netWorth, hasHeld, propertyValue, seatsFor, yearLabel, signed, gentes } from '../engine/util';
+import { STAT_KEYS, STAT_NAMES, STAT_LATIN, addYears, age, auc, fmtMoney, fullName, player, rankOf, stat, netWorth, hasHeld, estateValue, strippedOf, seatsFor, yearLabel, signed, gentes } from '../engine/util';
 import { ELECTED_OFFICES, OFFICES, RANKS, ELECTION_MONTH, DECLARE_BY_MONTH } from '../data/offices';
 import { monthsFor, PROPERTY_TYPES } from '../data/world';
 import { CALLINGS, CALLING_XP, VENTURES } from '../data/trades';
@@ -626,7 +626,7 @@ export function Estates({ s }: { s: GameState }) {
                   <td style={{ whiteSpace: 'nowrap' }}>
                     {pr.condition < 95 && <button class="btn small" onClick={() => { store.toast(repairProperty(s, pr.id)); store.commit(); }}>Repair {fmtMoney(repairCost(pr.type, pr.condition))}</button>}{' '}
                     {t.income > 0 && (pr.level ?? 0) < MAX_LEVEL && <><button class="btn small" disabled={!!improveBlocked(s, pr)} data-tip={`${improveBlocked(s, pr) ?? 'Each improvement adds a third of the base income.'}`} onClick={() => { store.toast(improveProperty(s, pr.id)); store.commit(); }}>Improve {fmtMoney(improveCost(pr))}</button>{' '}</>}
-                    <button class="btn small" onClick={() => { if (confirm(`Sell for ${propertyValue(pr.type, pr.condition).toLocaleString()} denarii?`)) { store.toast(sellProperty(s, pr.id)); store.commit(); } }}>Sell</button>
+                    <button class="btn small" onClick={() => { if (confirm(`Sell for ${estateValue(pr).toLocaleString()} denarii${strippedOf(pr) ? ' (it is priced without its slaves)' : ''}?`)) { store.toast(sellProperty(s, pr.id)); store.commit(); } }}>Sell</button>
                   </td>
                 </tr>
               );

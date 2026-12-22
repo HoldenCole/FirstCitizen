@@ -324,6 +324,9 @@ function crownLoyal(s: GameState, p: Person): void {
   if (!p.offices.some((o) => o.office === 'princeps')) p.offices.push({ office: 'princeps', year: s.year });
 }
 
+/** What the throne brings, for the lines that tell it (takeThrone). */
+const THRONE_GAIN = '+300 Dignitas, house prestige +40';
+
 /**
  * You are emperor, in the imperial forms: the old emperor loses the office (his fate is yours to decide next), the
  * Senate's law confers the powers, the Guard waits for its gift. No dictatorship and no Republican office: the
@@ -486,7 +489,7 @@ function guardSellsHim(s: GameState): string {
   if (em?.alive) killPerson(s, em, s.year >= 312 ? ', killed by his own guards' : ', killed by his own Praetorians, who sold the throne');
   s.flags.purpleGuard = 1; // their price was their accession gift: they expect no second one
   takeThrone(s, 'guard');
-  return `In the night the Guard's tribunes go to the palace. In the morning the Senate learns that ${em ? shortName(em) : 'the emperor'} is dead, and that you are emperor. Not a legion has had to fight.`;
+  return `In the night the Guard's tribunes go to the palace. In the morning the Senate learns that ${em ? shortName(em) : 'the emperor'} is dead, and that you are emperor. Not a legion has had to fight. ${THRONE_GAIN}`;
 }
 
 function clemency(s: GameState): number {
@@ -521,7 +524,7 @@ export function purpleMonthly(s: GameState): void {
     const f = forces(s);
     const next = f.own + f.declared >= f.loyal ? undefined : throneClaimant(s);
     if (!next) {
-      log(s, `${em ? shortName(em) : 'The emperor'} is dead, and no one will fight for an empty throne against your legions. The Senate sends envoys to your camp.`, 'war');
+      log(s, `${em ? shortName(em) : 'The emperor'} is dead, and no one will fight for an empty throne against your legions. The Senate sends envoys to your camp. ${THRONE_GAIN}`, 'war');
       takeThrone(s, 'vacant');
       return;
     }
@@ -692,7 +695,7 @@ const PURPLE_EVENTS: Record<string, EventDef> = {
       },
       {
         label: 'Send the purple cloak to the emperor and beg his mercy.',
-        hint: (s) => `Mercy ${pct(clamp(clemency(s) + 0.25, 0.05, 0.85))}: he sends you to an island (exile for 20 years: a fine of 35% of your money, dignitas −40%); otherwise you are executed${heirNote(s)}`,
+        hint: (s) => `Mercy ${pct(clamp(clemency(s) + 0.25, 0.05, 0.85))}: he sends you to an island (exile for 20 years: a fine of 35% of your money, dignitas −40%, popularity −15); otherwise you are executed${heirNote(s)}`,
         effect: (s) => {
           const p = clamp(clemency(s) + 0.25, 0.05, 0.85);
           const name = foeName(s);
@@ -704,7 +707,7 @@ const PURPLE_EVENTS: Record<string, EventDef> = {
       },
       {
         label: 'Flee across the frontier before your own men sell you.',
-        hint: (s) => `Escape ${pct(fleeOdds(s))}: exile for 10 years (a fine of 35% of your money, dignitas −40%); otherwise your own soldiers kill you for the reward${heirNote(s)}`,
+        hint: (s) => `Escape ${pct(fleeOdds(s))}: exile for 10 years (a fine of 35% of your money, dignitas −40%, popularity −15); otherwise your own soldiers kill you for the reward${heirNote(s)}`,
         effect: (s) => {
           const p = fleeOdds(s);
           standDown(s);
@@ -767,12 +770,12 @@ const PURPLE_EVENTS: Record<string, EventDef> = {
     options: (['aggressive', 'steady', 'cautious'] as Tactic[]).map((t) => ({
       label: `${TACTICS[t].name}: ${TACTICS[t].desc}`,
       labelFn: (s: GameState) => `${TACTICS[t].name}: ${tacticDesc(s, t)}`,
-      hint: (s: GameState) => `Victory ${pct(battleOdds(s, t))}: the throne is yours; if beaten, your army breaks and your life is in the emperor's hands`,
+      hint: (s: GameState) => `Victory ${pct(battleOdds(s, t))}: the throne is yours (dignitas +300, the prestige of your house +40); if beaten, your army breaks and your life is in the emperor's hands`,
       effect: (s: GameState) => {
         const at = road(s).at;
         if (rand(s) < battleOdds(s, t)) {
           takeThrone(s, 'battle');
-          return `At nightfall his line breaks at ${at}. His legions throw down their standards and hail you emperor.`;
+          return `At nightfall his line breaks at ${at}. His legions throw down their standards and hail you emperor. ${THRONE_GAIN}`;
         }
         return lose(s, `Your line breaks at ${at}. By evening your legions are surrendering by cohorts to ${foeName(s)}'s generals.`);
       },
@@ -785,7 +788,7 @@ const PURPLE_EVENTS: Record<string, EventDef> = {
       { label: 'Die by your own hand, as Otho did, to spare Rome a longer war.', hint: (s) => `You die by your own hand${heirNote(s)}`, effect: (s) => { playerDies(s, 'by his own hand, as Otho did, after his legions were beaten'); return ''; } },
       {
         label: 'Flee, and hide until the hunt is over.',
-        hint: (s) => `Escape ${pct(fleeOdds(s))}: exile for 10 years (a fine of 35% of your money, dignitas −40%); otherwise you are cut down as you flee${heirNote(s)}`,
+        hint: (s) => `Escape ${pct(fleeOdds(s))}: exile for 10 years (a fine of 35% of your money, dignitas −40%, popularity −15); otherwise you are cut down as you flee${heirNote(s)}`,
         effect: (s) => {
           if (rand(s) < fleeOdds(s)) return exilePlayer(s, 10);
           playerDies(s, 'cut down while fleeing after his legions were beaten');
@@ -794,7 +797,7 @@ const PURPLE_EVENTS: Record<string, EventDef> = {
       },
       {
         label: 'Throw yourself on the emperor\'s mercy.',
-        hint: (s) => `Mercy ${pct(clemency(s))}: he sends you to an island (exile for 20 years: a fine of 35% of your money, dignitas −40%); otherwise you are executed${heirNote(s)}`,
+        hint: (s) => `Mercy ${pct(clemency(s))}: he sends you to an island (exile for 20 years: a fine of 35% of your money, dignitas −40%, popularity −15); otherwise you are executed${heirNote(s)}`,
         effect: (s) => {
           if (rand(s) < clemency(s)) return fx.join('He has won; he can afford to be merciful.', exilePlayer(s, 20));
           playerDies(s, 'executed as a public enemy after his legions were beaten');

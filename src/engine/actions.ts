@@ -12,7 +12,7 @@ import { remember } from './rivalState';
 import { chance, clamp, rand, randInt, pick } from './rng';
 import { clericHouse } from '../data/contemporaries';
 import {
-  addOpinion, addRelation, withCause, age, debtorSenators, fmtMoney, lawEnacted, log, player, rankOf, shortName, stat, STAT_NAMES, propertyValue, gentes, vary, wearsPurple, isPrinceps } from './util';
+  addOpinion, addRelation, withCause, yearLabel, age, debtorSenators, fmtMoney, lawEnacted, log, player, rankOf, shortName, stat, STAT_NAMES, propertyValue, estateValue, strippedOf, gentes, vary, yearsBetween, wearsPurple, isPrinceps } from './util';
 import { PROPERTY_TYPES } from '../data/world';
 import { patronGrowth } from './faithState';
 import { decisionGrowth } from './decisionState';
@@ -177,8 +177,8 @@ export const ACTIONS: ActionDef[] = [
     blocked: (s) => (s.flags.lastExpulsion !== undefined && s.year - s.flags.lastExpulsion < 2 && s.player.inRome ? 'The Senate has expelled the Greek rhetoricians; they will drift back within a year or two.' : masteredBlock(s, 'oratory')),
     run: (s) => {
       fx.money(s, -(60 + rankOf(s, player(s)) * 40));
-      fx.stress(s, 3);
-      return study(s, 'oratory', ['Your periods grow rounder, your gestures surer.', 'The rhetor sighs at your delivery.']);
+      const strain = fx.stress(s, 3);
+      return fx.join(study(s, 'oratory', ['Your periods grow rounder, your gestures surer.', 'The rhetor sighs at your delivery.']), strain);
     },
   },
   {
@@ -187,10 +187,9 @@ export const ACTIONS: ActionDef[] = [
     id: 'train_arms', name: 'Train at Arms', category: 'self', desc: 'Sword, javelin, horse, and a river swum in full kit.',
     odds: (s) => growthChance(s, 'martial'), blocked: (s) => masteredBlock(s, 'martial'),
     run: (s) => {
-      fx.health(s, 1);
-      fx.stress(s, 1);
+      const hp = fx.health(s, 1), strain = fx.stress(s, 1);
       const g = armsGround(s);
-      return study(s, 'martial', g.flavour, g.fails);
+      return fx.join(study(s, 'martial', g.flavour, g.fails), player(s).health >= 100 ? '' : hp, strain);
     },
   },
   {
@@ -198,13 +197,13 @@ export const ACTIONS: ActionDef[] = [
     cost: () => 40, odds: (s) => growthChance(s, 'learning'),
     run: (s) => {
       fx.money(s, -40);
-      fx.stress(s, -4);
+      const calm = fx.stress(s, -4);
       let out = study(s, 'learning', ['A new idea takes root.', 'The Greek is hard going this month.']);
       const pc = player(s);
       if (stat(pc, 'learning') >= 9 && !pc.traits.includes('stoic') && !pc.traits.includes('epicurean') && chance(s, 0.12)) {
         out += ' ' + fx.addTrait(s, chance(s, 0.6) ? 'stoic' : 'epicurean') + '.';
       }
-      return out;
+      return fx.join(out, calm);
     },
   },
   {
@@ -456,12 +455,12 @@ export const ACTIONS: ActionDef[] = [
     run: (s, pid) => {
       const p = s.people[pid!];
       const charge = chargeFor(p);
-      scheduleTrial(s, { charge, prosecutorId: s.playerId, defendantId: p.id, playerRole: 'prosecutor', strength: evidenceAgainst(s, p) });
+      const broke = scheduleTrial(s, { charge, prosecutorId: s.playerId, defendantId: p.id, playerRole: 'prosecutor', strength: evidenceAgainst(s, p) });
       addOpinion(p, -30);
       addRelation(s, p.familyId, -15);
       remember(s, p.familyId, `you prosecuted ${shortName(p)}`, 'court');
       log(s, `You lay charges against ${shortName(p)}. The trial is set for next month.`, 'politics');
-      return `You file the charge with the praetor. ${shortName(p)} is now your enemy. Prepare well: the trial is next month.`;
+      return fx.join(`You file the charge with the praetor. ${shortName(p)} is now your enemy. Prepare well: the trial is next month.`, broke);
     },
   },
   {
@@ -538,25 +537,26 @@ export const ACTIONS: ActionDef[] = [
     },
   },
   {
-    id: 'endow_building', name: 'Endow a Public Building', category: 'politics', desc: 'Rebuild a temple or raise a basilica bearing your family’s name. Lasting glory for your house.',
+    id: 'endow_building', name: 'Endow a Public Building', category: 'politics', desc: 'Rebuild a temple or raise a basilica bearing your family’s name. Lasting glory for your house. Your masons restore one temple in a year, and what has been rebuilt needs no rebuilding for a generation.',
     blocked: (s) => notInRome(s) ?? (rankOf(s, player(s)) < 2 ? 'Only senators build in the Forum.' : null),
     arg: {
       kind: 'amount', label: 'What will you build?',
       options: (s) => [
         { v: 100_000, l: 'Restore a temple' }, { v: 400_000, l: 'Raise a portico' }, { v: 1_200_000, l: `Basilica ${s.families[s.playerFamilyId].nomen.replace(/us$/, 'a')}` },
-      ].map((o) => { const c = Math.round(o.v * (1 - contractorDiscount(s))); return { value: String(o.v), label: `${o.l} — ${fmtMoney(c)} denarii${c < o.v ? ' (built by your own gangs)' : ''}`, disabled: s.player.money < c ? 'Not enough money' : undefined }; }),
+      ].map((o) => { const c = Math.round(o.v * (1 - contractorDiscount(s))); const why = buildBlock(s, o.v); return { value: String(o.v), label: `${o.l} — ${fmtMoney(c)} denarii${c < o.v ? ' (built by your own gangs)' : ''}`, disabled: why ? why : s.player.money < c ? 'Not enough money' : undefined }; }),
     },
     run: (s, amt) => {
       const v = Number(amt);
-      fx.money(s, -Math.round(v * (1 - contractorDiscount(s))));
+      const why = buildBlock(s, v);
+      if (why) return why;
+      const paid = fx.money(s, -Math.round(v * (1 - contractorDiscount(s))));
       const scale = v / 100_000;
       const fam = s.families[s.playerFamilyId];
       fam.prestige += Math.round(2 * Math.sqrt(scale) * 2);
       const kind = v >= 1_200_000 ? 'basilica' : v >= 400_000 ? 'portico' : 'temple';
-      const temples = ['Saturn', 'Castor', 'Concord', 'Fortuna', 'Honos et Virtus', 'Juno Moneta', 'Hercules'];
-      (s.player.works ??= []).push({ kind, year: s.year, name: kind === 'basilica' ? `Basilica ${fam.nomen.replace(/us$/, 'a')}` : kind === 'portico' ? `Porticus ${fam.nomen.replace(/us$/, 'a')}` : `Temple of ${temples[(s.player.works?.length ?? 0) % temples.length]}, restored` });
+      (s.player.works ??= []).push({ kind, year: s.year, name: kind === 'temple' ? templeWork(nextTemple(s)!) : houseWork(s, kind) });
       s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(player(s))} built ${v >= 1_200_000 ? 'a basilica' : v >= 400_000 ? 'a portico' : 'restored a temple'} for the Roman people.`);
-      return `The work begins. Generations will see your name carved in stone. ${fx.dignitas(s, Math.round(20 * Math.sqrt(scale)))}, ${fx.popularity(s, Math.round(5 * Math.sqrt(scale)))}, house prestige up.`;
+      return `The work begins. Generations will see your name carved in stone. ${paid}, ${fx.dignitas(s, Math.round(20 * Math.sqrt(scale)))}, ${fx.popularity(s, Math.round(5 * Math.sqrt(scale)))}, house prestige +${Math.round(2 * Math.sqrt(scale) * 2)}.`;
     },
   },
   {
@@ -830,6 +830,33 @@ export function withdrawCandidacy(s: GameState): void {
 
 export { STAT_NAMES, propertyValue };
 
+const TEMPLES = ['Saturn', 'Castor', 'Concord', 'Fortuna', 'Honos et Virtus', 'Juno Moneta', 'Hercules'];
+/** Years before a building your house has restored or raised needs its builder again. */
+export const REBUILD_YEARS = 20;
+const templeWork = (god: string): string => `Temple of ${god}, restored`;
+const houseWork = (s: GameState, kind: 'basilica' | 'portico'): string => `${kind === 'basilica' ? 'Basilica' : 'Porticus'} ${s.families[s.playerFamilyId].nomen.replace(/us$/, 'a')}`;
+/** The last year your house worked on this building, if within a generation. */
+const builtSince = (s: GameState, name: string): number | undefined => {
+  const years = (s.player.works ?? []).filter((w) => w.name === name && yearsBetween(w.year, s.year) < REBUILD_YEARS).map((w) => w.year);
+  return years.length ? Math.max(...years) : undefined;
+};
+/** The next temple in want of repair: they are taken in turn, passing over those your house has lately restored. */
+function nextTemple(s: GameState): string | undefined {
+  const n = s.player.works?.length ?? 0;
+  return TEMPLES.map((_, i) => TEMPLES[(n + i) % TEMPLES.length]).find((g) => builtSince(s, templeWork(g)) === undefined);
+}
+/** Why this cannot be built now (`v`: its price before your own gangs' discount), or null. */
+function buildBlock(s: GameState, v: number): string | null {
+  if (v < 400_000) {
+    const open = (s.player.works ?? []).find((w) => w.year === s.year && /^Temple of .+, restored$/.test(w.name));
+    if (open) return `Your masons are still at work on the ${open.name.replace(', restored', '')} this year.`;
+    return nextTemple(s) ? null : `Your house has restored every temple that wanted it within ${REBUILD_YEARS} years: their roofs are sound.`;
+  }
+  const name = houseWork(s, v >= 1_200_000 ? 'basilica' : 'portico');
+  const y = builtSince(s, name);
+  return y === undefined ? null : `The ${name} was raised in ${yearLabel(y)}, and still stands: the Senate will not grant ground for another within ${REBUILD_YEARS} years.`;
+}
+
 export function canBuyProperty(s: GameState, type: string): string | null {
   const t = PROPERTY_TYPES[type];
   if (isWard(s)) return 'Your guardian manages the estate until you come of age.';
@@ -855,12 +882,13 @@ export function sellProperty(s: GameState, id: string): string {
   const pr = s.player.properties.find((p) => p.id === id);
   if (!pr) return 'No such property.';
   if (isWard(s)) return 'Your guardian manages the estate until you come of age.';
-  const val = propertyValue(pr.type, pr.condition);
+  const val = estateValue(pr);
+  const bare = strippedOf(pr) ? ', without its slaves' : '';
   s.player.properties = s.player.properties.filter((p) => p !== pr);
   s.player.money += val;
   player(s).dignitas = Math.max(0, player(s).dignitas - PROPERTY_TYPES[pr.type].dignitas);
-  log(s, `You sell your ${PROPERTY_TYPES[pr.type].name.toLowerCase()} for ${val.toLocaleString()} denarii.`, 'info');
-  return `Sold for ${val.toLocaleString()} denarii.`;
+  log(s, `You sell your ${PROPERTY_TYPES[pr.type].name.toLowerCase()} for ${val.toLocaleString()} denarii${bare}.`, 'info');
+  return `Sold for ${val.toLocaleString()} denarii${bare}.`;
 }
 
 export function repairProperty(s: GameState, id: string): string {

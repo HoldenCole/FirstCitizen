@@ -127,12 +127,20 @@ export function rankOf(s: GameState, p: Person): number {
 
 export function netWorth(s: GameState): number {
   let w = s.player.money;
-  for (const pr of s.player.properties) w += propertyValue(pr.type, pr.condition);
+  for (const pr of s.player.properties) w += estateValue(pr);
   for (const v of s.player.ventures ?? []) w += v.stake; // money at sea is still yours, at cost
   return w;
 }
 
 import { PROPERTY_TYPES } from '../data/world';
+/** The gang on an estate costs this share of its price (engine/fortune.ts estate orders). */
+export const SLAVE_SHARE = 0.15;
+/** What an estate you own would fetch. A latifundium is priced with its slaves: sold without them, it goes for less. */
+export function estateValue(pr: { type: string; condition: number; labour?: string }): number {
+  return propertyValue(pr.type, pr.condition) - (strippedOf(pr) ? Math.round(PROPERTY_TYPES[pr.type].cost * SLAVE_SHARE) : 0);
+}
+/** Its slaves, which came with the price, have been sold or lost. */
+export const strippedOf = (pr: { type: string; labour?: string }): boolean => pr.type === 'latifundium' && pr.labour === 'tenants';
 export function propertyValue(type: string, condition: number): number {
   const t = PROPERTY_TYPES[type];
   return Math.round(t.cost * (0.5 + condition / 200));

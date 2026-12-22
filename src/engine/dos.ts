@@ -14,8 +14,8 @@
 // award "quod eius melius aequius erit", whatever is better and fairer (Cicero, De Officiis 3.61). Before Spurius
 // Carvilius Ruga's divorce (about 230 BC) Rome knew no action or promise for a dowry at all (Gellius 4.3).
 //
-// The sum is not stored at the wedding: it is estimated as engine/family.ts#marriageCandidates offers it (4% of her
-// house's wealth, at least 2,000), when this module first sees the marriage.
+// The sum is noted at the wedding (engine/dowryState.ts). A marriage older than that note is estimated as
+// engine/family.ts#marriageCandidates offers it (4% of her house's wealth, at least 2,000), when first seen here.
 import type { Family, GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { houseOfBirth } from './gensName';
@@ -24,6 +24,7 @@ import { addOpinion, addRelation, age, fmtMoney, fullName, gentes, log, player, 
 import { BREACH, breach } from './bonds';
 import { remember } from './rivalState';
 import { isWard } from './childState';
+import { dowryBrought } from './dowryState';
 import * as fx from './effects';
 
 type Kind = 'death' | 'stip' | 'widow' | 'divorce';
@@ -59,8 +60,11 @@ const now = (s: GameState) => s.stats.monthsPlayed;
 /** The house she was born in: her father's, or the house that bears her name (engine/gensName.ts). */
 export const birthHouse = (s: GameState, w: Person): Family | undefined => houseOfBirth(s, w);
 
-/** The dowry she brought: 4% of her house's wealth, at least 2,000, as engine/family.ts#marriageCandidates offers it. */
+/** The dowry she brought: the sum noted at the wedding (dowryState.ts), else, for an older marriage, 4% of her house's
+ *  wealth, at least 2,000, as engine/family.ts#marriageCandidates offers it. */
 export function dowryEstimate(s: GameState, w: Person): number {
+  const brought = dowryBrought(s, w.id);
+  if (brought > 0) return brought;
   return round100(Math.max(2000, (birthHouse(s, w)?.wealth ?? 0) * 0.04));
 }
 

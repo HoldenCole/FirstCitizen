@@ -21,7 +21,7 @@ import { birthTick, educationTick, yearlyHealth } from './family';
 import { assignCommand, endCommand, monthlyWars, yearlyWars } from './military';
 import { EVENTS, heldScenesMonthly, pickRandomEvent } from './events';
 import { runFocus } from './focus';
-import { immuneFromTrial, absMonth } from './courts';
+import { immuneFromTrial, absMonth, dropDeadTrial } from './courts';
 import { upkeepPerMonth } from './actions';
 import { npcYearly } from './npc';
 import { checkEra } from './era';
@@ -597,6 +597,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   // a magistrate or a governor cannot be tried while he holds office: the charge waits for him (engine/courts.ts)
   // a man abroad (serving on a staff or in the ranks, governing, commanding, on the road) answers, or pleads, when he
   // is home again; an exile has no home to come back to
+  dropDeadTrial(s); // the other party has died since the charge was laid
   const away = (!!(p.staffPost || p.soldier || p.command) || !p.inRome) && !player(s).exiled;
   const defending = p.trial?.playerRole === 'defendant';
   if (p.trial && ((defending && immuneFromTrial(s)) || away) && absMonth(s) >= p.trial.year * 12 + p.trial.month - 1) {

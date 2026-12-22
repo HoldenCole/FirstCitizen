@@ -1,6 +1,8 @@
 import { breach } from './bonds';
 import { sullaInTheEast } from './sullaAway';
 import { trialBonus } from './education';
+import * as fx from './effects';
+import { factionName } from './factionNames';
 import type { GameState, Person, Trial } from './types';
 import { chance, clamp, rand } from './rng';
 import { addOpinion, addRelation, addYears, lawEnacted, log, newId, player, shortName, stat, addStanding, kinSenators, yearLabel, yearsBetween, wearsPurple, isPrinceps } from './util';
@@ -79,12 +81,30 @@ export function absMonth(s: GameState): number {
   return s.year * 12 + s.month;
 }
 
-export function scheduleTrial(s: GameState, t: Omit<Trial, 'id' | 'month' | 'year' | 'prepared' | 'claim'> & { claim?: string }): void {
-  if (isPrinceps(s) && t.defendantId === s.playerId) return; // no praetor calls Caesar before him
+export function scheduleTrial(s: GameState, t: Omit<Trial, 'id' | 'month' | 'year' | 'prepared' | 'claim'> & { claim?: string }): string {
+  if (isPrinceps(s) && t.defendantId === s.playerId) return ''; // no praetor calls Caesar before him
   const next = s.month === 11 ? { month: 0, year: addYears(s.year, 1) } : { month: s.month + 1, year: s.year };
   s.player.trial = { ...t, id: newId(s, 't'), ...next, prepared: 0, ...(t.charge === 'civil' && !t.claim ? { claim: civilClaim(s) } : {}) };
   if (t.playerRole === 'prosecutor') (s.player.prosecutions ??= []).push(s.year);
-  if (t.playerRole === 'prosecutor') breach(s, t.defendantId, 'you prosecuted him'); // engine/bonds.ts logs it
+  // engine/bonds.ts logs it; the line goes into the scene's result as well
+  return t.playerRole === 'prosecutor' ? breach(s, t.defendantId, 'you prosecuted him') : '';
+}
+
+const TRIAL_SCENES = new Set(['trial_day', 'trial_speech', 'trial_verdict']);
+/** The man on the other side of the trial in hand. */
+const otherParty = (s: GameState, t: Trial): Person | undefined => s.people[t.playerRole === 'defendant' ? t.prosecutorId : t.defendantId];
+
+/** A dead man cannot be tried, and a dead man's charge falls with him: the case is struck from the praetor's list. Called
+ *  when a man dies (engine/family.ts killPerson) and at the month's end (engine/turn.ts). True if a case was dropped. */
+export function dropDeadTrial(s: GameState): boolean {
+  const t = s.player.trial;
+  if (!t || otherParty(s, t)?.alive) return false;
+  const p = otherParty(s, t);
+  const name = p ? shortName(p) : 'The other party';
+  s.player.trial = undefined;
+  s.pending = s.pending.filter((e) => !TRIAL_SCENES.has(e.eventId));
+  log(s, t.playerRole === 'prosecutor' ? `${name} is dead, and the praetor strikes your case against him from the list.` : `${name}, your accuser, is dead: ${t.charge === 'civil' ? 'his heirs let the suit drop' : 'no one takes up his charge, and the praetor strikes it from the list'}.`, 'info');
+  return true;
 }
 
 /** Nothing in a Roman court was ever certain: the best and the worst a case can stand. */
@@ -229,6 +249,7 @@ export function exilePlayer(s: GameState, years: number, opts: ExileOpts = {}): 
   const was = !pc.exiled ? 'free' : s.flags.withdrawn ? 'withdrawn' : 'exiled';
   const fine = Math.round(Math.max(0, s.player.money) * 0.35);
   s.player.money -= fine;
+  const dig0 = pc.dignitas, pop0 = s.player.popularity;
   pc.dignitas = Math.round(pc.dignitas * 0.6);
   const office = pc.currentOffice;
   pc.currentOffice = undefined;
@@ -241,7 +262,8 @@ export function exilePlayer(s: GameState, years: number, opts: ExileOpts = {}): 
   s.player.popularity = Math.max(0, s.player.popularity - 15);
   if (opts.by) s.sflags.exsBy = opts.by;
   else if (was !== 'exiled') delete s.sflags.exsBy;
-  const fined = fine > 0 ? ` You are fined ${fine.toLocaleString('en-US')} denarii.` : '';
+  const name = [dig0 - pc.dignitas >= 1 ? `dignitas −${Math.round(dig0 - pc.dignitas)}` : '', pop0 - s.player.popularity >= 1 ? `popularity −${Math.round(pop0 - s.player.popularity)}` : ''].filter(Boolean).join(', ');
+  const fined = `${fine > 0 ? ` You are fined ${fine.toLocaleString('en-US')} denarii.` : ''}${name ? ` Your name is ruined (${name}).` : ''}`;
   const lost = [office ? `You lose your office as ${(OFFICES[office]?.name ?? office).toLowerCase()}.` : '', served].filter(Boolean).join(' ');
   const tail = lost ? ` ${lost}` : '';
   if (was === 'exiled') {
@@ -279,9 +301,9 @@ export function sentenceWords(s: GameState, years: number): string {
   const fine = s.player.money > 0 ? 'a fine of 35% of your money, ' : '';
   if (pc.exiled && !s.flags.withdrawn) {
     const term = exileTerm(s);
-    return term === undefined ? `a second sentence on an exile that has no end (${fine}dignitas −40%)` : `${yrs(years)} more on the exile you are serving, to ${yearLabel(addYears(term, years))} (${fine}dignitas −40%)`;
+    return term === undefined ? `a second sentence on an exile that has no end (${fine}dignitas −40%, popularity −15)` : `${yrs(years)} more on the exile you are serving, to ${yearLabel(addYears(term, years))} (${fine}dignitas −40%, popularity −15)`;
   }
-  return `exile for ${yrs(years)} (${fine}dignitas −40%, any office or post lost)`;
+  return `exile for ${yrs(years)} (${fine}dignitas −40%, popularity −15, any office or post lost)`;
 }
 
 /** Who sits on your benches at your trial: the men bound to you come in mourning grey, and the men whose faith you
@@ -311,7 +333,7 @@ export function resolveTrial(s: GameState, approach: 'self' | 'advocate' | 'brib
   const listed = s.player.trial?.voices ?? [];
   const voices = [...listed, ...b.forYou.filter((p) => !listed.some((v) => v.id === p.id)).map((p) => ({ id: p.id, side: 'for' as const })), ...b.against.filter((p) => !listed.some((v) => v.id === p.id)).map((p) => ({ id: p.id, side: 'against' as const }))];
   const r = resolveTrialInner(s, approach, extra);
-  return voices.length ? { won: r.won, text: `${r.text} ${voiceLine(s, voices, r.won)}` } : r;
+  return voices.length ? { won: r.won, text: `${r.text}${/[.!?]$/.test(r.text) ? '' : '.'} ${voiceLine(s, voices, r.won)}` } : r;
 }
 
 /** The men who spoke at the trial are named in the verdict, and their houses remember which side they took. */
@@ -327,12 +349,40 @@ function voiceLine(s: GameState, voices: { id: string; side: 'for' | 'against' }
   return parts.join(' ');
 }
 
+/** Dignitas: a defendant cleared, a prosecution that fails, a civil suit lost. */
+const STAKES = { cleared: 5, failed: -6, civilLost: -5 };
+const sentenceYears = (charge: string) => (charge === 'maiestas' ? 8 : 3);
+/** What a conviction is worth to its prosecutor: more against a great man, less to an informer on his fourth case and after. */
+function convictionDignitas(s: GameState, opp: Person): number {
+  const n = informerCount(s);
+  return Math.round((18 + opp.dignitas / 20) * (n <= 3 ? 1 : 3 / n));
+}
+/** What the verdict will cost or bring, for the hints of the verdict scene. Pure. */
+export function trialStakes(s: GameState): string {
+  const t = s.player.trial;
+  const opp = t && otherParty(s, t);
+  if (!t || !opp) return '';
+  if (t.playerRole === 'defendant') {
+    const cleared = `cleared: dignitas +${STAKES.cleared}`;
+    if (t.charge === 'civil') return `${cleared}; if you lose: damages of 20% of your money (at least 5,000 denarii), dignitas −${-STAKES.civilLost}`;
+    return `${cleared}; condemned: ${sentenceWords(s, sentenceYears(t.charge))}`;
+  }
+  const inf = informerCount(s) >= 4;
+  return `convicted: dignitas +${convictionDignitas(s, opp)}, popularity ${inf ? `−3, ${factionName(s, 'optimates')} −3` : '+6'}, his house −45, ${factionName(s, opp.faction)} −8; acquitted: dignitas −${-STAKES.failed}, his house −25`;
+}
+
 function resolveTrialInner(s: GameState, approach: 'self' | 'advocate' | 'bribe', extra = 0): { won: boolean; text: string } {
   const t = s.player.trial!;
+  if (!otherParty(s, t)?.alive) {
+    const defending = t.playerRole === 'defendant';
+    dropDeadTrial(s);
+    return { won: false, text: defending ? 'Your accuser has died. The case is dropped.' : 'The defendant has died. The case is dropped.' };
+  }
   const p = trialChance(s, approach, extra);
-  if (approach === 'advocate' && !t.advocate) s.player.money -= advocateCost(s);
+  const paid: string[] = [];
+  if (approach === 'advocate' && !t.advocate) paid.push(fx.money(s, -advocateCost(s)));
   if (approach === 'bribe') {
-    s.player.money -= bribeCost(s);
+    paid.push(fx.money(s, -bribeCost(s)));
     s.player.bribeRisk += 20 + 10 * (s.flags.juryBribes ?? 0);
     s.flags.juryBribes = (s.flags.juryBribes ?? 0) + 1;
   }
@@ -343,7 +393,7 @@ function resolveTrialInner(s: GameState, approach: 'self' | 'advocate' | 'bribe'
   if (t.playerRole === 'defendant') {
     if (won) {
       s.stats.trialsWon++;
-      pc.dignitas += 5;
+      const dig = fx.dignitas(s, STAKES.cleared);
       if (opp) {
         addOpinion(opp, -10, 'You beat his prosecution');
         opp.dignitas = Math.max(0, opp.dignitas - 10);
@@ -352,21 +402,20 @@ function resolveTrialInner(s: GameState, approach: 'self' | 'advocate' | 'bribe'
       if (t.charge === 'ambitus') s.player.bribeRisk = 0;
       // a civil suit is heard by one judge (iudex) and his advisers: there is no jury to vote
       log(s, t.charge === 'civil' ? 'You win the civil suit: the judge finds for you.' : `Acquitted of ${CHARGES[t.charge].name.toLowerCase()}! The jury's verdict: absolvo.`, 'good');
-      return { won, text: `${t.charge === 'civil' ? 'The judge confers with his advisers and finds for you.' : 'The jury votes to acquit.'} ${opp ? shortName(opp) + ' leaves the court humiliated.' : ''}` };
+      return { won, text: fx.join(`${t.charge === 'civil' ? 'The judge confers with his advisers and finds for you.' : 'The jury votes to acquit.'}${opp ? ` ${shortName(opp)} leaves the court humiliated (his dignitas −10, his opinion −10).` : ''}`, dig, ...paid) };
     }
     if (t.charge === 'civil') {
       const damages = Math.max(5_000, Math.round(Math.max(0, s.player.money) * 0.2));
       s.player.money -= damages;
-      pc.dignitas = Math.max(0, pc.dignitas - 5);
+      pc.dignitas = Math.max(0, pc.dignitas + STAKES.civilLost);
       if (opp) addOpinion(opp, 5, 'He won his suit against you');
       const txt = `The judge confers with his advisers and finds against you. You pay ${damages.toLocaleString()} denarii in damages, and the Forum enjoys it (dignitas −5).`;
       log(s, txt, 'bad');
-      return { won, text: txt };
+      return { won, text: fx.join(txt, ...paid) };
     }
-    const years = t.charge === 'maiestas' ? 8 : 3;
-    const txt = exilePlayer(s, years, { by: t.prosecutorId }); // his accuser is the man he may write to from exile
+    const txt = exilePlayer(s, sentenceYears(t.charge), { by: t.prosecutorId }); // his accuser is the man he may write to from exile
     log(s, txt, 'bad');
-    return { won, text: txt };
+    return { won, text: fx.join(txt, ...paid) };
   }
   // player prosecuting
   if (!opp) return { won: false, text: 'The defendant has died. The case is dropped.' };
@@ -374,29 +423,30 @@ function resolveTrialInner(s: GameState, approach: 'self' | 'advocate' | 'bribe'
     s.stats.trialsWon++;
     // the first convictions make a name; an informer's tenth makes him rich and despised
     const n = informerCount(s);
-    pc.dignitas += Math.round((18 + opp.dignitas / 20) * (n <= 3 ? 1 : 3 / n));
-    s.player.popularity = clamp(s.player.popularity + (n >= 4 ? -3 : 6), 0, 100);
+    const got = [fx.dignitas(s, convictionDignitas(s, opp)), fx.popularity(s, n >= 4 ? -3 : 6)];
     if (n >= 4) {
+      got.push(`${factionName(s, 'optimates')} −3`);
       addStanding(s, 'optimates', -3);
       if (!s.flags.delatorNamed) { s.flags.delatorNamed = 1; log(s, 'The Forum has a word for a man who lives by accusing others, and now it is yours: delator, informer. Juries trust you less, and each conviction earns you less.', 'bad'); }
     }
     exileNpc(s, opp);
+    got.push(`his house −45, ${factionName(s, opp.faction)} −8`, ...paid);
     addRelation(s, opp.familyId, -45);
     addOpinion(opp, -60, 'You had him condemned');
     addStanding(s, opp.faction, -8);
     log(s, `You win your prosecution: ${shortName(opp)} is condemned and goes into exile.`, 'good');
     const seat = unseat(s, opp.id);
-    if (seat) return { won, text: `Condemno! The jury convicts. ${shortName(opp)} loses the seat he bought and flees Rome. ${seat}` };
-    return { won, text: `Condemno! The jury convicts. ${shortName(opp)} flees Rome in disgrace, and every young advocate in the city wants to study your speech.` };
+    if (seat) return { won, text: fx.join(`Condemno! The jury convicts. ${shortName(opp)} loses the seat he bought and flees Rome. ${seat}`, ...got) };
+    return { won, text: fx.join(`Condemno! The jury convicts. ${shortName(opp)} flees Rome in disgrace, and every young advocate in the city wants to study your speech.`, ...got) };
   }
   if (t.charge !== 'civil') markAcquitted(s, opp, t.charge);
-  pc.dignitas = Math.max(0, pc.dignitas - 6);
+  const dig = fx.dignitas(s, STAKES.failed);
   addRelation(s, opp.familyId, -25);
   addOpinion(opp, -40, 'You prosecuted him');
   log(s, `Your prosecution of ${shortName(opp)} fails. He is acquitted — and will not forget.`, 'bad');
   // on thin evidence, the acquitted man may charge his accuser with calumnia, malicious prosecution (engine/calumnia.ts)
   if (t.charge !== 'civil' && t.strength < 40 && chance(s, 0.5)) s.pending.push({ eventId: 'calumnia', ctx: { oid: opp.id } });
-  return { won, text: `The jury acquits ${shortName(opp)}. You have made a powerful enemy for nothing.` };
+  return { won, text: fx.join(`The jury acquits ${shortName(opp)}. You have made a powerful enemy for nothing.`, dig, 'his house −25, his opinion −40', ...paid) };
 }
 
 // —— the verdict stands: a man acquitted is not tried twice on the same count ——

@@ -1,0 +1,61 @@
+// What dies with the head of the house. engine/family.ts playerDies clears the threads of each system by name; this module
+// clears the man's own record: what the courts, the voters and the colleges held against him or in his favour.
+// tests/r536f.test.ts sets every flag the engine uses, lets the head of the house die, and fails if one is still standing
+// that its list of the house's and the world's keys does not name: a new key must be put on one side or the other.
+import type { GameState, Person, PlayerState } from './types';
+
+/** His own, by flag. */
+export const HIS_FLAGS = [
+  // the courts and the Forum
+  'juryBribes', 'delatorNamed', 'casesWon', 'acqCases', 'vis', 'deposedTribune', 'backlashHeat', 'quaestioBribes', 'falseOmens', 'skiesAt',
+  // the polls: his defeats aside (repulsa_, below), what he won for one year's vote and what barred him from it
+  'dreamVotes', 'dreamVotesYear', 'favourVotes', 'favourVotesYear', 'friendVotes', 'friendVotesYear', 'beneficiumVotes', 'beneficiumVotesYear',
+  'morbusVotes', 'morbusVotesYear', 'promiseVotes', 'promiseVotesYear', 'promiseAskYear', 'handVotes', 'handVotesYear', 'escortVotes', 'escortVotesYear',
+  'wallVotes', 'wallVotesYear', 'sodalVotes', 'sodalVotesYear', 'stoodAsideYear', 'gamesYear', 'gamesScale',
+  // his seats, commands and honours
+  'boardHeld', 'boardTried', 'warAskedYear', 'triumphWaitUntil', 'triumphDelayed', 'wonWarAsCommander', 'statueTerm', 'magnusRefused', 'invHonN',
+  'wasHostis', 'boniUntil', 'boniTried', 'recallTried', 'pactOffered', 'pactStrain', 'amicus', 'staffExtortionAsked', 'staffExtortionYear', 'mustVoteAgainst',
+  'skimAt', 'skimYear', 'skimN', 'skimSeen', 'purgeAt',
+  // his years under the standards
+  'veteran', 'promoDeclined', 'lastPromo', 'soldierWarYear', 'soldierIdle', 'cannSuppAsked', 'cannaeArmy', 'cannaeCaptive', 'cannHome',
+  // his body
+  'morbus', 'morbusFeeYear', 'lostActions',
+];
+/** His own, by string flag. */
+export const HIS_SFLAGS = [
+  'friendVotesWhy', 'ranAgainst', 'leaderOf', 'pact', 'amicusOf', 'boundMotion', 'boundTo', 'boundVote', 'tribuneWith', 'tribuneProv',
+  'soldierPatronFamily', 'morbusCare', 'quaestorPost', 'prodigyPatron', 'lastWarProv',
+];
+/** Keys made of a prefix and an office. */
+export const HIS_PREFIXES = ['repulsa_', 'repulsaYear_'];
+
+/** Every field of PlayerState, and whose it is: 'his' is cleared for the heir, 'house' passes to him (whole or in part), and
+ *  'system' is settled by the code named. The compiler refuses a new field until it is given a side. */
+export const PLAYER_FIELDS: Record<keyof PlayerState, 'his' | 'house' | 'system'> = {
+  repetundaeRisk: 'his', bribeRisk: 'his', prosecutions: 'his', board: 'his', ambition: 'his', focus: 'his', quietUntil: 'his', lastStudy: 'his', lastElection: 'his',
+  candidacy: 'his', command: 'his', staffPost: 'his', post: 'his', postsHeld: 'his', trial: 'his', soldier: 'his', calling: 'his', decorations: 'his', friends: 'his', heirId: 'his',
+  works: 'house', money: 'house', influence: 'house', popularity: 'house', clients: 'house', standing: 'house', stress: 'house', properties: 'house', houseHistory: 'house', generation: 'house', gloryTotal: 'house',
+  achievements: 'house', ambitionsDone: 'house', favours: 'house', triumphs: 'house', decisionsOpen: 'house', decisionsSeen: 'house', household: 'house', ventures: 'house', loans: 'house', debts: 'house',
+  style: 'house', journeys: 'house', acquaintances: 'house', actionsLeft: 'house', inRome: 'house',
+  // decisions: keyed by the man who took them (decisions.ts lifeKey); bonds: bonds.ts inheritBonds; diplomas, schooling:
+  // education.ts inheritSchooling; tongues: linguae.ts newTongues; kinRun: kept while the kinsman is still standing
+  decisions: 'system', bonds: 'system', diplomas: 'system', schooling: 'system', tongues: 'system', kinRun: 'system',
+};
+
+/** Clear the dead man's own record (engine/family.ts playerDies, once the heir has his place). */
+export function dropPersonal(s: GameState, deadId: string, heir: Person): void {
+  for (const k of HIS_FLAGS) delete s.flags[k];
+  for (const k of HIS_SFLAGS) delete s.sflags[k];
+  for (const k of Object.keys(s.flags)) if (HIS_PREFIXES.some((p) => k.startsWith(p))) delete s.flags[k];
+  // a triumph another general has asked for still goes to the House
+  if (s.sflags.triumphPetitionId === deadId) { delete s.flags.triumphPetition; delete s.sflags.triumphPetitionId; }
+  if (s.sflags.dictator === deadId) { delete s.sflags.dictator; delete s.flags.dictatorUntil; }
+  if (!heir.exiled) delete s.flags.withdrawn; // he withdrew from Rome, not his heir
+  const p = s.player;
+  p.repetundaeRisk = 0;
+  p.bribeRisk = 0;
+  p.lastStudy = {};
+  delete p.prosecutions; delete p.board; delete p.ambition; delete p.focus; delete p.quietUntil; delete p.lastElection;
+  // the kinsman he backed is still standing, unless he is the new head of the house
+  if (p.kinRun?.pid === heir.id) delete p.kinRun;
+}

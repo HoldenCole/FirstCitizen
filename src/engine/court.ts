@@ -461,7 +461,7 @@ const COURT_EVENTS: Record<string, EventDef> = {
     valid: (s) => !!reigningPrinceps(s),
     options: [
       {
-        label: 'Join them, and lead.', hint: (s) => `Success ${pct(plotChance(s))}: he dies (dignitas +20), then ${pct(acclaimChance(s))} that you are acclaimed Princeps (dignitas +100 instead); if the plot fails, 50% you are executed${heirNote(s)}, otherwise exile for 10 years (a fine of 35% of your money, dignitas −40%) and his opinion −40`,
+        label: 'Join them, and lead.', hint: (s) => `Success ${pct(plotChance(s))}: he dies (dignitas +20), then ${pct(acclaimChance(s))} that you are acclaimed Princeps (dignitas +100 instead); if the plot fails, 50% you are executed${heirNote(s)}, otherwise exile for 10 years (a fine of 35% of your money, dignitas −40%, popularity −15) and his opinion −40`,
         effect: (s) => {
           const pr = reigningPrinceps(s)!;
           if (rand(s) < plotChance(s)) {

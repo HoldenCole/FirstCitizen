@@ -146,7 +146,7 @@ const EV: Record<string, EventDef> = {
     },
     valid: (s, c) => stillCaesar(s, c) && !!s.people[String(c.did)]?.alive,
     options: [
-      { label: 'Answer him in the Senate.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 10))}: dignitas +8 and he is disgraced (his dignitas −40%, his opinion −20, his house −10), or Caesar's opinion −20 and dignitas −10`,
+      { label: 'Answer him in the Senate.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 10))}: dignitas +8 and he is disgraced (his dignitas −40%, popularity −15, his opinion −20, his house −10), or Caesar's opinion −20 and dignitas −10`,
         effect: (s, c) => {
           const d = s.people[String(c.did)];
           if (fx.roll(s, fx.checkChance(s, 'oratory', 10))) {
@@ -170,13 +170,13 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => `A letter comes from the Palatine, in ${prName(s, c)}'s own hand. He renounces your friendship. You are forbidden his house and his provinces.\n\nEveryone in Rome knows what follows such a letter: an informer, a trial before the Senate, and the confiscation of most of what you own. Some men plead. Some vanish to their villas and hope to be forgotten. Some open their veins in a warm bath before the verdict, because a dead man's will stands and his son keeps the estate.`,
     valid: (s, c) => stillCaesar(s, c) && isAmicus(s),
     options: [
-      { label: 'Go to his door and plead.', hint: (s) => `${pct(pleaChance(s))}: forgiven (Caesar's opinion at least 5), but humbled (dignitas −10); otherwise condemned: exile for 10 years, and the treasury takes three quarters of your estate`,
+      { label: 'Go to his door and plead.', hint: (s) => `${pct(pleaChance(s))}: forgiven (Caesar's opinion at least 5), but humbled (dignitas −10); otherwise condemned: exile for 10 years (dignitas −40%, popularity −15), and the treasury takes three quarters of your estate`,
         effect: (s, c) => {
           const pr = s.people[String(c.pid)];
           if (chance(s, pleaChance(s))) { pr.opinion = Math.max(pr.opinion, 5); return fx.join(`You wait three days at the door. On the fourth he lets you in, and weeps, and calls you his friend again. Caesar's opinion → ${pr.opinion}.`, fx.dignitas(s, -10)); }
           drop(s); return condemned(s);
         } },
-      { label: 'Withdraw to your villa and be forgotten.', hint: (s) => `You are no longer his friend; ${pct(FORGOTTEN)} he lets you be (influence −${Math.round(s.player.influence / 2)}, dignitas −15, stress −5); otherwise an informer finds you anyway: condemned (exile for 10 years, and the treasury takes three quarters of your estate)`,
+      { label: 'Withdraw to your villa and be forgotten.', hint: (s) => `You are no longer his friend; ${pct(FORGOTTEN)} he lets you be (influence −${Math.round(s.player.influence / 2)}, dignitas −15, stress −5); otherwise an informer finds you anyway: condemned (exile for 10 years, dignitas −40%, popularity −15, and the treasury takes three quarters of your estate)`,
         effect: (s, c) => {
           const pr = s.people[String(c.pid)]; drop(s);
           if (!chance(s, FORGOTTEN)) return fx.join('You leave Rome by night. It is not far enough: within the month an informer lays the charge.', condemned(s));

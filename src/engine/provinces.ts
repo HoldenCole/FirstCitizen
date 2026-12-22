@@ -1020,9 +1020,9 @@ const PROV_EVENTS: Record<string, EventDef> = {
         fx.standing(s, 'optimates', -12);
         if (fx.roll(s, extraordinaryChance(s))) {
           const t = giveCommand(s, 'consul', w.province, { legions: 6, years: 3, extraordinary: true });
-          player(s).dignitas += 25;
+          const dig = fx.dignitas(s, 25);
           s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: the people gave ${shortName(player(s))} an extraordinary command against ${w.name}.`);
-          return fx.join('The tribes vote it with a roar.', fx.standing(s, 'populares', 8), t);
+          return fx.join('The tribes vote it with a roar.', dig, fx.standing(s, 'populares', 8), t);
         }
         return fx.join('The bill fails: the Optimates bought enough tribes.', fx.dignitas(s, -10));
       } },

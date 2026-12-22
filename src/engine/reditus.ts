@@ -280,8 +280,8 @@ const EV: Record<string, EventDef> = {
           const str = againStrength(s, p);
           addRelation(s, p.familyId, AGAIN.house);
           remember(s, p.familyId, `you charged ${shortName(p)} again the week he came home from exile`, 'court');
-          scheduleTrial(s, { charge: String(c.charge), prosecutorId: s.playerId, defendantId: p.id, playerRole: 'prosecutor', strength: str });
-          return fx.join(`You lay the charge before the praetor before ${shortName(p)} has unpacked`, fx.popularity(s, AGAIN.pop), `his house ${sgn(AGAIN.house)}`, 'The trial is next month (Actions → Law to prepare).');
+          const broke = scheduleTrial(s, { charge: String(c.charge), prosecutorId: s.playerId, defendantId: p.id, playerRole: 'prosecutor', strength: str });
+          return fx.join(`You lay the charge before the praetor before ${shortName(p)} has unpacked`, fx.popularity(s, AGAIN.pop), `his house ${sgn(AGAIN.house)}`, 'The trial is next month (Actions → Law to prepare).', broke);
         } },
       { label: 'Give him back his farm.', hint: () => `The farm (worth ${farmCost.toLocaleString('en-US')}) goes back to him: his opinion +${GIVE.opinion}, his house +${GIVE.house}, dignitas +${GIVE.dignitas}, popularity +${GIVE.pop}`,
         hidden: (s, c) => !estateOf(s, String(c.pid)),

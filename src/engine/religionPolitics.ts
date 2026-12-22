@@ -12,6 +12,9 @@ import { scheduleTrial, canBeTried } from './courts';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
+/** He has sworn off the skies for life: a month that never comes (JSON has no Infinity). */
+export const SWORN_OFF = 1e9;
+
 /** Your answer to the charge of false omens: your name for piety, and how often you have done it. */
 export const omenDefence = (s: GameState) => clamp(0.3 + rel(s).pietas / 150 - (s.flags.falseOmens ?? 0) * 0.08, 0.1, 0.9);
 
@@ -48,7 +51,7 @@ const EV: Record<string, EventDef> = {
         } },
       { label: 'Have your college vouch for you.', hint: () => 'Influence −8; the questions stop, and your record is cleared by one', blocked: (s) => (s.player.influence < 8 ? 'You need 8 influence.' : null),
         effect: (s) => { s.flags.falseOmens = Math.max(0, (s.flags.falseOmens ?? 0) - 1); return fx.join('The augurs close ranks: the science of omens is theirs to judge, not a tribune\'s', fx.influence(s, -8)); } },
-      { label: 'Promise to watch the skies no more.', hint: () => 'Dignitas −2; your record is cleared', effect: (s) => { s.flags.falseOmens = 0; s.flags.skiesAt = Infinity; return fx.join('You swear you will not watch the skies again. The augurs are embarrassed for you', fx.dignitas(s, -2)); } },
+      { label: 'Promise to watch the skies no more.', hint: () => 'Dignitas −2; your record is cleared', effect: (s) => { s.flags.falseOmens = 0; s.flags.skiesAt = SWORN_OFF; return fx.join('You swear you will not watch the skies again. The augurs are embarrassed for you', fx.dignitas(s, -2)); } },
     ],
   },
 };

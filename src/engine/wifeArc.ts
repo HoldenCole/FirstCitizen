@@ -6,8 +6,8 @@ import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
 import { addOpinion, addRelation, player, shortName, stat } from './util';
-import { divorce } from './family';
-import { dowrySum, wifeOf } from './wife';
+import { divorce, dowryBack } from './family';
+import { wifeOf } from './wife';
 import { femaleName } from '../data/names';
 import * as fx from './effects';
 
@@ -31,7 +31,7 @@ export function wifeArcMonthly(s: GameState): void {
   }
   if (w.opinion <= -20 && s.player.inRome && s.stats.monthsPlayed - (s.flags.wifeLeaveAt ?? -99) >= 24 && chance(s, 0.05)) {
     s.flags.wifeLeaveAt = s.stats.monthsPlayed;
-    s.pending.push({ eventId: 'wife_leaves', ctx: { wid: w.id, dowry: dowrySum(s) } });
+    s.pending.push({ eventId: 'wife_leaves', ctx: { wid: w.id, dowry: dowryBack(s) } });
   }
 }
 

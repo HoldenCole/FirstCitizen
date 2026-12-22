@@ -15,7 +15,7 @@ import { TACTICS, battleOdds, frontierWarOdds, underEmperors } from '../engine/m
 import type { Tactic } from '../engine/military';
 import type { Legion } from '../engine/types';
 import { provinceKind } from '../engine/imperial';
-import { fmtMoney, propertyValue, shortName, signed, yearLabel } from '../engine/util';
+import { fmtMoney, estateValue, strippedOf, shortName, signed, yearLabel } from '../engine/util';
 import { Meter, Modal, Picker, oddsClass, pct } from './common';
 import { runAction, uiBlocked } from './panels';
 import { ProvincePanel, warStory } from './province';
@@ -856,7 +856,7 @@ function PropertyRow({ s, pr, net }: { s: GameState; pr: Prop; net: number }) {
       <div class="pm-prop-btns">
         {pr.condition < 95 && <button class="btn small" disabled={s.player.money < repairCost(pr.type, pr.condition)} onClick={() => { store.toast(repairProperty(s, pr.id)); store.commit(); }}>Repair {fmtMoney(repairCost(pr.type, pr.condition))}</button>}
         {t.income > 0 && (pr.level ?? 0) < MAX_LEVEL && <button class="btn small" disabled={!!impWhy} data-tip={impWhy ?? 'Each improvement adds a third of the base income.'} onClick={() => { store.toast(improveProperty(s, pr.id)); store.commit(); }}>Improve {fmtMoney(improveCost(pr))}</button>}
-        <button class="btn small" onClick={() => { if (confirm(`Sell for ${propertyValue(pr.type, pr.condition).toLocaleString()} denarii?`)) { store.toast(sellProperty(s, pr.id)); store.commit(); } }}>Sell {fmtMoney(propertyValue(pr.type, pr.condition))}</button>
+        <button class="btn small" onClick={() => { if (confirm(`Sell for ${estateValue(pr).toLocaleString()} denarii${strippedOf(pr) ? ' (it is priced without its slaves)' : ''}?`)) { store.toast(sellProperty(s, pr.id)); store.commit(); } }}>Sell {fmtMoney(estateValue(pr))}</button>
       </div>
     </div>
   );

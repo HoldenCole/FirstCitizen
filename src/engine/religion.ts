@@ -746,6 +746,7 @@ ACTIONS.push(
       if (!m || m.kind === 'decree' || !m.lawId) return 'There is no law before the assemblies.';
       if (m.vetoed) return 'The motion is already blocked.';
       if (m.proposerId === s.playerId) return 'It is your own law.';
+      if ((s.flags.skiesAt ?? -1e6) > absMonth(s)) return 'You have sworn to watch the skies no more.';
       if (absMonth(s) - (s.flags.skiesAt ?? -1e6) < 12) return 'Twice in a year and no one will believe your omens.';
       return null;
     },

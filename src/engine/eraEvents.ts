@@ -230,7 +230,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
     text: (s) => `Your army is broken. The last of your men surrender, and ${!imperialNames(s) ? 'the consuls’' : s.year >= -27 ? 'the emperor’s' : 'the First Citizen’s'} cavalry close in. A slave offers you a sword.`,
     options: [
       { label: 'Die like a Roman.', hint: (s) => `You die by your own hand${heirNote(s)}`, effect: (s) => { playerDies(s, 'by his own hand after defeat in civil war'); return ''; } },
-      { label: 'Flee to the East and beg for mercy later.', hint: (s) => `Escape: ${pct(0.3 + stat(player(s), 'intrigue') * 0.03)}: exile for 10 years (a fine of 35% of your money, dignitas −40%); otherwise you are cut down as you flee${heirNote(s)}`, effect: (s) => {
+      { label: 'Flee to the East and beg for mercy later.', hint: (s) => `Escape: ${pct(0.3 + stat(player(s), 'intrigue') * 0.03)}: exile for 10 years (a fine of 35% of your money, dignitas −40%, popularity −15); otherwise you are cut down as you flee${heirNote(s)}`, effect: (s) => {
         if (rand(s) < 0.3 + stat(player(s), 'intrigue') * 0.03) {
           s.player.command = undefined;
           s.flags.wasHostis = 1;

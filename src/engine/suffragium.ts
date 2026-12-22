@@ -17,7 +17,7 @@ import { addBond, bonded } from './bonds';
 import { enemyOf, remember } from './rivalState';
 import { chance, clamp, pick } from './rng';
 import * as fx from './effects';
-import { addOpinion, addRelation, fmtMoney, log, netWorth, newId, player, propertyValue, rankOf, shortName } from './util';
+import { addOpinion, addRelation, fmtMoney, log, netWorth, newId, player, propertyValue, estateValue, rankOf, shortName } from './util';
 
 type Ctx = Record<string, unknown>;
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -139,7 +139,7 @@ export const landPrice = (type: string) => Math.round(PROPERTY_TYPES[type].cost 
 /** Your fortune, your Italian land, and what you lack of a third. */
 export function tertia(s: GameState): { fortune: number; land: number; short: number } {
   const fortune = netWorth(s);
-  const land = s.player.properties.filter((pr) => PROPERTY_TYPES[pr.type]?.rural).reduce((a, pr) => a + propertyValue(pr.type, pr.condition), 0);
+  const land = s.player.properties.filter((pr) => PROPERTY_TYPES[pr.type]?.rural).reduce((a, pr) => a + estateValue(pr), 0);
   return { fortune, land, short: Math.max(0, Math.ceil(fortune / 3 - land)) };
 }
 /** The estates that make up the shortfall: the largest first (a latifundium needs equestrian rank), farms to finish. */

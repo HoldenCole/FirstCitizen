@@ -29,7 +29,7 @@ import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
 import * as fx from './effects';
 import { addOpinion, addRelation, age, fmtMoney, fullName, gentes, log, player, sgn, shortName } from './util';
-import { adopt, divorce, dowryBack } from './family';
+import { adopt, divorce, dowryBack, givable } from './family';
 import { DOS_LAW_YEAR, birthHouse, dowryEstimate, oweDowry } from './dos';
 import { BREACH, FIDES_PIETAS, FIDES_SIGN, addBond, bonded } from './bonds';
 import { inheritShare, iusLiberorumPart, liberi } from './iusLiberorum';
@@ -182,7 +182,7 @@ export function canAdopt(s: GameState, p: Person): boolean {
   const f = s.families[p.familyId];
   const a = age(s, p);
   return p.alive && p.gender === 'm' && !p.exiled && !!f && !f.isPlayer && f.headId !== p.id && a >= ADOPT_AGES[0] && a <= ADOPT_AGES[1]
-    && f.relation >= ADOPT_MIN_RELATION && age(s, player(s)) - a >= ADOPT_GAP;
+    && givable(s, p) && f.relation >= ADOPT_MIN_RELATION && age(s, player(s)) - a >= ADOPT_GAP;
 }
 /** The young men a friendly house would give you, the friendliest houses first. */
 export function adoptable(s: GameState): Person[] {

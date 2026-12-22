@@ -11,7 +11,7 @@ import { remember } from './rivalState';
 import {
   addOpinion, addRelation, withCause, age, fullName, lawEnacted, log, ownTriumphs, player, playerFamilyMembers, rankOf, sgn, shortName, stat, STAT_NAMES, yearLabel, gentes, hasWife, houseHasMasks, vary, wearsPurple, isPrinceps } from './util';
 import * as fx from './effects';
-import { advocateChance, advocateCost, benchLine, bribeCost, CHARGES, findAdvocate, isInformer, PATRONS_EDGE, resolveTrial, scheduleTrial, trialChance, trialPushWasted, absMonth } from './courts';
+import { advocateChance, advocateCost, benchLine, bribeCost, CHARGES, findAdvocate, isInformer, PATRONS_EDGE, resolveTrial, scheduleTrial, trialStakes, trialChance, trialPushWasted, absMonth } from './courts';
 import { isChristian } from './religionState';
 import { CHILD_EVENTS_OK, isWard } from './childState';
 import { DECORATIONS } from '../data/histwars';
@@ -448,7 +448,7 @@ export const EVENTS: Record<string, EventDef> = {
       { label: 'Prosecute him for electoral bribery.', labelFn: (s, c) => (s.people[String(c.winner)] ? `Prosecute ${shortName(s.people[String(c.winner)])} for bribery.` : 'Prosecute the winner for bribery.'),
         hint: (s, c) => `A trial in a few months (de ambitu); a conviction may unseat him. His house becomes your enemy whatever the verdict (−15)${bonded(s, String(c.winner)) ? '. He is bound to you: prosecuting him breaks faith' : ''}`,
         blocked: (s, c) => (!s.people[String(c.winner)]?.alive ? 'There is no one to accuse' : s.player.trial ? 'You already have a case in the courts' : null), hidden: (s, c) => !s.people[String(c.winner)]?.alive,
-        effect: (s, c) => { markLost(s, c); const w = s.people[String(c.winner)]; scheduleTrial(s, { charge: 'ambitus', prosecutorId: s.playerId, defendantId: w.id, playerRole: 'prosecutor', strength: randInt(s, 35, 70) }); addRelation(s, w.familyId, -15); remember(s, w.familyId, 'you dragged their man into the bribery court after he beat you', 'court'); return `You lay the charge before the praetor. Everyone in the Forum knows why (his house −15)`; } },
+        effect: (s, c) => { markLost(s, c); const w = s.people[String(c.winner)]; const broke = scheduleTrial(s, { charge: 'ambitus', prosecutorId: s.playerId, defendantId: w.id, playerRole: 'prosecutor', strength: randInt(s, 35, 70) }); addRelation(s, w.familyId, -15); remember(s, w.familyId, 'you dragged their man into the bribery court after he beat you', 'court'); return fx.join('You lay the charge before the praetor. Everyone in the Forum knows why (his house −15)', broke); } },
     ],
   },
   succession: {
@@ -655,11 +655,11 @@ export const EVENTS: Record<string, EventDef> = {
     id: 'trial_verdict', image: '🏺', title: () => 'The Verdict',
     text: (s, c) => `${openingText(VERDICT_OPEN, s, c)} Your chance: ${pct(trialChance(s, 'self'))}.${benchLine(s)}`,
     options: [
-      { label: 'Await the verdict.', hint: (s) => `Chance: ${pct(trialChance(s, 'self'))}`, effect: (s) => resolveTrial(s, 'self').text },
-      { label: 'Have your friends call on the jurors\' patrons.', labelFn: (s) => (civil(s) ? 'Have your friends call on the judge\'s friends.' : 'Have your friends call on the jurors\' patrons.'), hint: (s) => trialPushWasted(s, 'patrons') ?? `Influence −10: chance ${pct(trialChance(s, 'self', PATRONS_EDGE))}`,
+      { label: 'Await the verdict.', hint: (s) => `Chance: ${pct(trialChance(s, 'self'))}; ${trialStakes(s)}`, effect: (s) => resolveTrial(s, 'self').text },
+      { label: 'Have your friends call on the jurors\' patrons.', labelFn: (s) => (civil(s) ? 'Have your friends call on the judge\'s friends.' : 'Have your friends call on the jurors\' patrons.'), hint: (s) => trialPushWasted(s, 'patrons') ?? `Influence −10: chance ${pct(trialChance(s, 'self', PATRONS_EDGE))}; the stakes are the same`,
         blocked: (s) => (s.player.influence < 10 ? 'Not enough influence (10)' : trialPushWasted(s, 'patrons')),
         effect: (s) => { s.player.influence -= 10; return fx.join(resolveTrial(s, 'self', PATRONS_EDGE).text, '(Influence −10)'); } },
-      { label: 'Bribe the jury.', labelFn: (s) => (civil(s) ? 'Bribe the judge.' : 'Bribe the jury.'), hint: (s) => trialPushWasted(s, 'bribe') ?? `Chance: ${pct(trialChance(s, 'bribe'))} · costs ${bribeCost(s).toLocaleString()} denarii · bribery exposure +${20 + 10 * (s.flags.juryBribes ?? 0)}${s.flags.juryBribes ? ` (you have bought ${s.flags.juryBribes} ${s.flags.juryBribes === 1 ? 'jury' : 'juries'}: each costs more, and is talked of more)` : ''}`,
+      { label: 'Bribe the jury.', labelFn: (s) => (civil(s) ? 'Bribe the judge.' : 'Bribe the jury.'), hint: (s) => trialPushWasted(s, 'bribe') ?? `Chance: ${pct(trialChance(s, 'bribe'))} · costs ${bribeCost(s).toLocaleString()} denarii · bribery exposure +${20 + 10 * (s.flags.juryBribes ?? 0)}${s.flags.juryBribes ? ` (you have bought ${s.flags.juryBribes} ${s.flags.juryBribes === 1 ? 'jury' : 'juries'}: each costs more, and is talked of more)` : ''}; the stakes are the same`,
         blocked: (s) => (s.player.money < bribeCost(s) ? 'Not enough money' : trialPushWasted(s, 'bribe')), effect: (s) => resolveTrial(s, 'bribe').text },
     ],
   },
@@ -725,9 +725,9 @@ export const EVENTS: Record<string, EventDef> = {
       { label: 'Fight your way through.', hint: (s) => `${odds(s, 'martial', 8)}: they scatter (popularity +2, dignitas +1); otherwise you are beaten and robbed (health −18, −300 denarii)`, effect: (s) => fx.roll(s, fx.checkChance(s, 'martial', 8)) ? `You break one man's nose and the rest scatter. The tale does you no harm. ${fx.join(fx.popularity(s, 2), fx.dignitas(s, 1))}` : `You are beaten and robbed. ${fx.join(fx.health(s, -18), fx.money(s, -300))}` },
       { label: 'Pay them.', hint: () => '−200 denarii', effect: (s) => fx.money(s, -200) },
       { label: 'Hire them.', hint: (s) => `−1,500 denarii · ${odds(s, 'intrigue', 7)}: they become your street muscle at election time (influence +4, ${s.era === 'principate' ? 'Traditionalists' : 'Optimates'} −2); otherwise they vanish with the money`, blocked: (s) => (s.player.money < 1500 ? 'Not enough money' : null), effect: (s) => {
-        fx.money(s, -1500);
-        if (fx.roll(s, fx.checkChance(s, 'intrigue', 7))) { s.flags.gang = (s.flags.gang ?? 0) + 1; return `They become your street muscle. Useful at election time. ${fx.join(fx.influence(s, 4), fx.standing(s, 'optimates', -2))}`; }
-        return 'They take your money and vanish.';
+        const paid = fx.money(s, -1500);
+        if (fx.roll(s, fx.checkChance(s, 'intrigue', 7))) { s.flags.gang = (s.flags.gang ?? 0) + 1; return `They become your street muscle. Useful at election time. ${fx.join(paid, fx.influence(s, 4), fx.standing(s, 'optimates', -2))}`; }
+        return fx.join('They take your money and vanish', paid);
       } },
     ],
   },
@@ -835,7 +835,7 @@ export const EVENTS: Record<string, EventDef> = {
     options: [
       { label: 'Take the money and do as asked.', hint: () => '+8,000 denarii; stress +4; the motion loses 3% support in every faction, and you must vote against it', effect: (s) => { const m = s.senate.motion; if (m) for (const f of ['optimates', 'moderates', 'populares'] as const) m.support[f] = clamp(m.support[f] - 0.03, 0, 1); s.flags.mustVoteAgainst = 1; return fx.join(fx.money(s, 8000), fx.stress(s, 4)); } },
       { label: 'Refuse indignantly.', hint: (s) => `Dignitas +2${player(s).traits.includes('honest') ? '; stress −3 (honest)' : ''}`, effect: (s) => fx.join(fx.dignitas(s, 2), player(s).traits.includes('honest') ? fx.stress(s, -3) : '') },
-      { label: 'Take the money and vote as you please.', hint: (s) => `+8,000 denarii; ${odds(s, 'intrigue', 10)}: nobody can prove a thing; otherwise word gets out (influence −8, dignitas −4)`, effect: (s) => { fx.money(s, 8000); if (fx.roll(s, fx.checkChance(s, 'intrigue', 10))) return 'Nobody can prove a thing. +8,000 denarii'; return `Word gets out that you can't be trusted. ${fx.join(fx.influence(s, -8), fx.dignitas(s, -4))}`; } },
+      { label: 'Take the money and vote as you please.', hint: (s) => `+8,000 denarii; ${odds(s, 'intrigue', 10)}: nobody can prove a thing; otherwise word gets out (influence −8, dignitas −4)`, effect: (s) => { fx.money(s, 8000); if (fx.roll(s, fx.checkChance(s, 'intrigue', 10))) return 'Nobody can prove a thing. +8,000 denarii'; return `Word gets out that you can't be trusted. +8,000 denarii, ${fx.join(fx.influence(s, -8), fx.dignitas(s, -4))}`; } },
     ],
   },
   mother_marriage: {
@@ -882,7 +882,7 @@ export const EVENTS: Record<string, EventDef> = {
     weight: (s) => (s.player.money > 30000 ? 1.5 : 0), cooldown: 16,
     text: (s, c) => `${shortName(s.people[String(c.pid)])}, a senator of your acquaintance, is drowning in debt after an expensive campaign. He asks for 20,000 denarii "for a few months".`,
     options: [
-      { label: 'Lend the money.', hint: () => '−20,000; 85% he repays 23,000 within six to eighteen months (if he lives); his opinion +30', effect: (s, c) => { fx.money(s, -20000); const p = s.people[String(c.pid)]; addOpinion(p, 30); addRelation(s, p.familyId, 10); s.flags[`loan_${p.id}`] = absMonth(s) + randInt(s, 6, 18); return `${shortName(p)} is deeply grateful (+30 opinion).`; } },
+      { label: 'Lend the money.', hint: () => '−20,000; 85% he repays 23,000 within six to eighteen months (if he lives); his opinion +30', effect: (s, c) => { const lent = fx.money(s, -20000); const p = s.people[String(c.pid)]; addOpinion(p, 30); addRelation(s, p.familyId, 10); s.flags[`loan_${p.id}`] = absMonth(s) + randInt(s, 6, 18); return `${shortName(p)} is deeply grateful (${lent}, +30 opinion).`; } },
       { label: 'Refuse.', hint: () => 'His opinion −10', effect: (s, c) => { addOpinion(s.people[String(c.pid)], -10); return 'He leaves stiffly.'; } },
     ],
   },

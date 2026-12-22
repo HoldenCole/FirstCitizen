@@ -93,7 +93,7 @@ const EV: Record<string, EventDef> = {
     text: (s) => `${cat(s)} is dead at Pistoria, and his head has been sent to Rome. Now the courts are busy under the law on violence. An informer named Vettius is selling lists of names to anyone who will pay, and yours, he says, is on one of them.`,
     options: [
       { label: 'Leave Rome for a year.', hint: () => 'A year away; dignitas −4', effect: (s) => { withdraw(s, 1); return fx.join('You find you have pressing business at your estates', fx.dignitas(s, -4), takeSide(s, ARC, 0, 'Left Rome when the friends of Catiline were tried')); } },
-      { label: 'Face the court.', hint: (s) => `Oratory check: ${pct(fx.checkChance(s, 'oratory', TRIAL_DIFF))}: acquitted (dignitas +5). Failure: exile for three years (a fine of 35% of your money, dignitas −40%, any office lost)`, effect: (s) => {
+      { label: 'Face the court.', hint: (s) => `Oratory check: ${pct(fx.checkChance(s, 'oratory', TRIAL_DIFF))}: acquitted (dignitas +5). Failure: exile for three years (a fine of 35% of your money, dignitas −40%, popularity −15, any office lost)`, effect: (s) => {
         if (fx.roll(s, fx.checkChance(s, 'oratory', TRIAL_DIFF))) return fx.join('You make Vettius contradict himself three times before the jury. Acquitted', fx.dignitas(s, 5), takeSide(s, ARC, 0, 'Was acquitted of conspiring with Catiline'));
         takeSide(s, ARC, 0, 'Was condemned as a friend of Catiline');
         return fx.join('The jury has heard enough about Catiline to last a lifetime.', exilePlayer(s, 3));

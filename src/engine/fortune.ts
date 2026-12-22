@@ -10,7 +10,7 @@ import { PROPERTY_TYPES } from '../data/world';
 import { VENTURES } from '../data/trades';
 import { absMonth } from './courts';
 import { chance, clamp, pick } from './rng';
-import { addOpinion, addRelation, addStanding, fmtMoney, log, player, rankOf, shortName } from './util';
+import { addOpinion, addRelation, addStanding, fmtMoney, log, player, rankOf, SLAVE_SHARE, shortName } from './util';
 import { servant } from './householdState';
 import { TOLLS, tollNudge, tollPeople, tollText, writeOdds } from './portoria';
 import * as fx from './effects';
@@ -141,7 +141,7 @@ function ruin(s: GameState, p: Person, recovered: number): string {
 
 // ————— estate orders —————
 const replantCost = (pr: Property): number => Math.round(PROPERTY_TYPES[pr.type].cost * 0.08);
-const slaveCost = (pr: Property): number => Math.round(PROPERTY_TYPES[pr.type].cost * 0.15);
+const slaveCost = (pr: Property): number => Math.round(PROPERTY_TYPES[pr.type].cost * SLAVE_SHARE);
 
 interface Order { value: string; label: string; detail: string; disabled?: string }
 function estateOrders(s: GameState): Order[] {

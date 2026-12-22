@@ -24,7 +24,7 @@ import type { GameState, Property } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick } from './rng';
 import * as fx from './effects';
-import { fmtMoney, lawEnacted, player, propertyValue, sgn, shortName, yearLabel, yearsBetween } from './util';
+import { fmtMoney, lawEnacted, player, estateValue, sgn, shortName, yearLabel, yearsBetween } from './util';
 import { provState } from './provstate';
 import { citiesIn } from './provinces';
 import { PROPERTY_TYPES, PROVINCES } from '../data/world';
@@ -73,7 +73,7 @@ export const brokerPrice = (prov: string) => Math.max(2000, round500(wealth(prov
 export const giftCost = (prov: string) => Math.max(2000, round500(wealth(prov) * 0.4));
 /** What the Senate's judges make him repay: what he took, and never less than this. */
 export const restitution = (taken: number) => Math.max(RESTITUTION_MIN, Math.round(taken));
-const worthOf = (p: Property) => propertyValue(p.type, p.condition);
+const worthOf = (p: Property) => estateValue(p);
 /** How the judges' sum is found. First from his strongbox (less `spent`, what this choice costs him before the vote);
  *  then, if that is short, his estates are sold at what they are worth: the cheapest that covers what is still owed,
  *  else the dearest, and again, so that as few go as will do. What a sale brings over the sum comes back to him; what

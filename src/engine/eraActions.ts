@@ -1,11 +1,24 @@
+import { killPerson } from './family';
+import type { GameState, Person } from './types';
 import { ACTIONS } from './actions';
 import { canCrossRubicon, beginCivilWar } from './era';
 import { clamp } from './rng';
 import { addOpinion, player, stat } from './util';
-import { killPerson } from './family';
 import * as fx from './effects';
 
 const isPrinceps = (s: Parameters<typeof player>[0]) => s.princepsId === s.playerId;
+/** A charge needs a pretext: a man this far set against you has said enough at dinner to be denounced for it. */
+export const PURGE_PRETEXT = -20;
+/** Months the Senate must be left to breathe between one purge and the next. */
+export const PURGE_GAP = 12;
+/** The senators who could be denounced now: enemies in earnest, and never a man of your own house or blood. */
+export const purgeable = (s: GameState): Person[] => Object.values(s.people).filter((p) => p.alive && p.senator && !p.exiled && p.gender === 'm' && p.opinion <= PURGE_PRETEXT && p.id !== s.playerId
+  && p.familyId !== s.playerFamilyId && !player(s).childrenIds.includes(p.id));
+function purgeBlock(s: GameState): string | null {
+  const left = PURGE_GAP - (s.stats.monthsPlayed - (s.flags.purgeAt ?? -1e6));
+  if (left > 0) return `The Senate still counts the empty seat of the last man. A second death so soon would be called a proscription: wait ${left} month${left === 1 ? '' : 's'}.`;
+  return purgeable(s).length ? null : 'No senator has given an informer anything to work with: no one hates you openly.';
+}
 
 ACTIONS.push(
   {
@@ -80,17 +93,19 @@ ACTIONS.push(
   },
   {
     id: 'proscribe', name: 'Purge an Enemy', category: 'office',
-    desc: 'Have a senator who opposes you denounced, his property confiscated. Effective. Remembered.',
+    desc: 'Have a senator who opposes you denounced, his property confiscated. Effective. Remembered. An informer needs something to work with: only a man known to hate you can be charged, and only one in a year.',
     visible: isPrinceps,
+    blocked: purgeBlock,
     arg: {
       kind: 'person', label: 'Who will be purged?',
-      options: (s) => Object.values(s.people).filter((p) => p.alive && p.senator && p.gender === 'm' && p.opinion < 0 && p.id !== s.playerId && !s.families[p.familyId]?.isPlayer).sort((a, b) => a.opinion - b.opinion).slice(0, 25)
+      options: (s) => purgeable(s).sort((a, b) => a.opinion - b.opinion).slice(0, 25)
         .map((p) => ({ value: p.id, label: `${p.praenomen} ${p.nomen} ${p.cognomen ?? ''}`, detail: `opinion ${p.opinion}` })),
     },
     run: (s, pid) => {
       const p = s.people[pid!];
-      killPerson(s, p, ', denounced and dead in his own house'); // his widow, his seats and his house's headship with him
       const fam = s.families[p.familyId];
+      s.flags.purgeAt = s.stats.monthsPlayed;
+      killPerson(s, p, ', denounced as an enemy of the Princeps');
       const seized = Math.round(fam.wealth * 0.4);
       fam.wealth -= seized;
       fam.relation = -100;

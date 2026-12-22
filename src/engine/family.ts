@@ -1,3 +1,6 @@
+import { dropPersonal } from './successionKeys';
+import { dowryBrought, recordDowry } from './dowryState';
+import { dropDeadTrial } from './courts';
 import { addBond, breach, inheritBonds } from './bonds';
 import { illnessFactor, inheritSchooling } from './education';
 import { beginWardship, TOGA_AGE } from './childState';
@@ -66,6 +69,7 @@ export function marriageCandidates(s: GameState, forId: string): Match[] {
   for (const p of Object.values(s.people)) {
     if (!p.alive || p.gender !== wantGender || p.spouseId || p.betrothedTo || p.exiled || p.vestal !== undefined || bloodKin(p, who)) continue;
     if (s.families[p.familyId].isPlayer || clericHouse(s.families[p.familyId])) continue;
+    if (putAway(s, who, p)) continue; // a divorced wife is not offered to the same man again
     // Antonia is offered by the Antonii, not by the house of the husband she buried (engine/gensName.ts)
     const { fam, label } = matchHouse(s, p);
     const a = age(s, p);
@@ -91,7 +95,10 @@ export function marriageCandidates(s: GameState, forId: string): Match[] {
 export function proposeMarriage(s: GameState, forId: string, targetId: string): { ok: boolean; text: string } {
   if (s.people[forId] && veiled(s, s.people[forId])) return { ok: false, text: `${shortName(s.people[forId])} has taken the veil, and will never marry.` };
   const m = marriageCandidates(s, forId).find((x) => x.person.id === targetId);
-  if (!m) return { ok: false, text: 'That match is no longer possible.' };
+  if (!m) {
+    const [a, b] = [s.people[forId], s.people[targetId]];
+    return { ok: false, text: a && b && putAway(s, a, b) ? `The marriage of ${shortName(a)} and ${shortName(b)} ended in divorce, and her house will not give her to him a second time.` : 'That match is no longer possible.' };
+  }
   const who = s.people[forId];
   const target = m.person;
   // a widow goes back to the house of her birth, which gives her again (engine/gensName.ts)
@@ -103,6 +110,9 @@ export function proposeMarriage(s: GameState, forId: string, targetId: string): 
   marry(s, who, target, m.dowry);
   return { ok: true, text: `Agreed! ${fullName(who)} will marry ${fullName(target)}.${m.dowry ? ` The dowry brings ${m.dowry.toLocaleString()} denarii.` : ''}` };
 }
+
+/** These two were married and divorced (flags divorced_<husband>_<wife>). */
+const putAway = (s: GameState, a: Person, b: Person): boolean => !!s.flags[`divorced_${a.gender === 'm' ? `${a.id}_${b.id}` : `${b.id}_${a.id}`}`];
 
 export function marry(s: GameState, a: Person, b: Person, dowry: number): void {
   a.spouseId = b.id;
@@ -124,6 +134,7 @@ export function marry(s: GameState, a: Person, b: Person, dowry: number): void {
     s.flags.famEpoch = (s.flags.famEpoch ?? 0) + 1;
     other.opinion = Math.max(other.opinion, 40);
     s.player.money += dowry;
+    recordDowry(s, other.id, dowry); // what she brought is what she takes home (dowryBack below, engine/dos.ts)
     s.flags[`alliance_${otherFam.id}`] = 1;
   } else {
     // a daughter of the house marries out
@@ -138,16 +149,19 @@ export function marry(s: GameState, a: Person, b: Person, dowry: number): void {
   log(s, `Wedding: ${fullName(a)} and ${fullName(b)}. The houses are joined.`, 'family');
 }
 
-/** The dowry a divorced wife takes home: 6% of your money, at least 5,000. */
-export const dowryBack = (s: GameState) => Math.round(Math.max(5_000, s.player.money * 0.06) / 500) * 500;
+/** The dowry a divorced wife takes home: 6% of your money, at least 5,000, and never less than the dowry she brought. */
+export const dowryBack = (s: GameState) => Math.max(Math.round(Math.max(5_000, s.player.money * 0.06) / 500) * 500, dowryBrought(s, player(s).spouseId));
 
 /** End a marriage. 'pay': you repay her dowry here; 'returned': the caller has settled the money; 'kept': you keep it. */
 export function divorce(s: GameState, personId: string, dowry: 'pay' | 'returned' | 'kept' = 'pay'): string {
   const a = s.people[personId];
   const b = a.spouseId ? s.people[a.spouseId] : undefined;
   if (!b) return 'Not married.';
+  // what goes back is reckoned while she is still his wife (dowryBack reads the marriage)
+  const back = personId === s.playerId && dowry === 'pay' ? dowryBack(s) : 0;
   a.spouseId = undefined;
   b.spouseId = undefined;
+  s.flags[`divorced_${a.gender === 'm' ? `${a.id}_${b.id}` : `${b.id}_${a.id}`}`] = 1;
   // she returns to her birth family: find a family with her nomen
   const fam = Object.values(s.families).find((f) => !f.isPlayer && femaleName(f.nomen) === b.nomen);
   if (fam) {
@@ -162,7 +176,7 @@ export function divorce(s: GameState, personId: string, dowry: 'pay' | 'returned
   if (personId === s.playerId) {
     const pids = new Set((s.player.bonds ?? []).filter((x) => x.broken === undefined && x.why.startsWith('the marriage of') && x.why.includes(fullName(b))).map((x) => x.pid));
     for (const pid of pids) { const br = breach(s, pid, 'you divorced his kinswoman'); if (br) parts.push(br); }
-    if (dowry === 'pay') { const back = dowryBack(s); s.player.money -= back; parts.unshift(`her dowry goes back with her (−${back.toLocaleString()} denarii)`); }
+    if (dowry === 'pay') { s.player.money -= back; parts.unshift(`her dowry goes back with her (−${back.toLocaleString()} denarii)`); }
   }
   log(s, `${fullName(a)} divorces ${fullName(b)}. ${dowry === 'kept' ? 'The dowry stays with your house.' : 'The dowry is returned.'}`, 'family');
   return ['The marriage is dissolved. Her family is offended (−35)', ...parts].join('; ') + '.';
@@ -304,7 +318,13 @@ export function killPerson(s: GameState, p: Person, cause = '', quiet = false): 
     log(s, `${shortName(p)} has died${cause}.${namesake}`, 'info');
   }
   if (leads) fam.headId = heir?.id;
+  if (s.senate.princepsSenatus === p.id) delete s.senate.princepsSenatus; // his place is empty until the next censors fill it
+  dropDeadTrial(s);
 }
+
+/** Brothers by adoption: one was adopted by the other's father, or the same man adopted both. */
+const sameHouseFather = (a: Person, b: Person): boolean =>
+  (!!a.adoptedBy && (a.adoptedBy === b.fatherId || a.adoptedBy === b.adoptedBy)) || (!!b.adoptedBy && b.adoptedBy === a.fatherId);
 
 export function relationLabel(s: GameState, p: Person): string {
   const pc = player(s);
@@ -312,7 +332,9 @@ export function relationLabel(s: GameState, p: Person): string {
   if (pc.childrenIds.includes(p.id)) return p.gender === 'f' ? 'daughter' : 'son';
   if (p.id === pc.motherId) return 'mother';
   if (p.id === pc.fatherId) return 'father';
-  const sib = (x?: Person) => !!x && x.id !== pc.id && ((!!x.motherId && x.motherId === pc.motherId) || (!!x.fatherId && x.fatherId === pc.fatherId));
+  if (p.id === pc.adoptedBy) return 'adoptive father';
+  // brothers by blood, or by the father who adopted one of them
+  const sib = (x?: Person) => !!x && x.id !== pc.id && ((!!x.motherId && x.motherId === pc.motherId) || (!!x.fatherId && x.fatherId === pc.fatherId) || sameHouseFather(x, pc));
   const f = (id?: string) => (id ? s.people[id] : undefined);
   const m = p.gender === 'm';
   if (sib(p)) return m ? 'brother' : 'sister';
@@ -336,7 +358,7 @@ export function heirCandidates(s: GameState): Person[] {
   const fam = playerFamilyMembers(s).filter((p) => p.gender === 'm' && p.id !== pc.id && p.id !== s.sflags.heirFather && !isEmancipated(s, p.id));
   const sons = fam.filter((p) => pc.childrenIds.includes(p.id)).sort((a, b) => a.birthYear - b.birthYear || a.birthMonth - b.birthMonth);
   // then the nearest agnates, as Roman law had it: a dead son's sons, then brothers, then nephews, then uncles and cousins
-  const isBrother = (p: Person) => !!pc.fatherId && p.fatherId === pc.fatherId;
+  const isBrother = (p: Person) => (!!pc.fatherId && p.fatherId === pc.fatherId) || sameHouseFather(p, pc);
   const kin = (p: Person) => (p.fatherId && pc.childrenIds.includes(p.fatherId) ? 0 : isBrother(p) ? 1 : p.fatherId && s.people[p.fatherId] && isBrother(s.people[p.fatherId]) ? 2 : 3);
   const others = fam.filter((p) => !pc.childrenIds.includes(p.id)).sort((a, b) => kin(a) - kin(b) || a.birthYear - b.birthYear);
   return [...sons, ...others];
@@ -402,6 +424,7 @@ export function playerDies(s: GameState, cause: string): void {
     const ids = s.magistrates[pc.currentOffice];
     if (ids) s.magistrates[pc.currentOffice] = ids.filter((x) => x !== pc.id);
   }
+  if (s.senate.princepsSenatus === pc.id) delete s.senate.princepsSenatus;
   if (!heir) {
     s.gameOver = { reason: `${fullName(pc)} died without an heir. The house falls silent; its masks gather dust in the atrium.`, score: legacyScore(s) };
     return;
@@ -427,6 +450,7 @@ export function playerDies(s: GameState, cause: string): void {
   // threads that belonged to the dead man end with him (a son at Athens, a gang war, a young heir, pledges); his heir earns his own mask
   for (const k of ['athensSon', 'athensSeen', 'gangLead', 'gangPatron', 'heirOf', 'heirStance', 'promises', 'promiseAsked', 'epitaph', 'portrait', 'tutelaOf', 'laudBy', 'boyRival', 'foster', 'fosterName', 'suretyFor', 'avusTaught', 'famaDone', 'burialChoice', 'burialEnemy', 'burialProv', 'burialPrinceps', 'urbsMem', 'suffPid', 'suffOffice', 'maiestasWalkoutBy', 'maiestasWalkoutOn', 'maiestasWalkoutOf', 'maiestasCited', 'reditusDock', 'reditusExiles', 'reditusSale', 'reditusEstate', 'reditusFoe', 'witnessBought', 'witnessBoughtBy', 'defixioVictim', 'defixioBy', 'youthLoveName', 'youthLoveWay', 'suretyOwed', 'suretyWay', 'youthBy', 'follisGrade', 'pvTerm', 'pvDue', 'pvDone', 'pvOwed', 'scaenaStar', 'scaenaOf', 'caristiaKid', 'circusColour', 'circusOf', 'circusStar', 'decumaBook', 'qpFalseGov', 'qpHonestGov', 'qpDesertGov', 'qpDesertFam', 'qpEchoTrial', 'sellaUnder', 'abroadMission', 'fenvWait', 'bellumProv', 'protCharge', 'vicProv', 'vicPower', 'vicName', 'vicWho', 'vicTie', 'vicOf', 'vicTown', 'finProv', 'memHostage', 'brMine', 'brMineKey', 'brObses', 'brDux', 'hostageHome']) delete s.sflags[k];
   for (const k of ['athensLetters', 'athensNext', 'gangBeat', 'gangAt', 'gangFoe', 'gang', 'heirYear', 'maskTitulus', 'maskFuneral', 'promiseAsks', 'promisesBroken', 'spoliaSeen', 'lastCaseSeen', 'papiriusSeen', 'lemuriaSeen', 'epitaphSeen', 'devotioSeen', 'devotusVivit', 'childEulogy', 'tablesSeen', 'testamentSeen', 'eclipseSeen', 'caecusSeen', 'portraitSeen', 'maidenDone', 'tutorNamed', 'tutelaSkim', 'tutelaEstate', 'tutelaSince', 'libraryAsked', 'libraryGiven', 'dynastRefused', 'muneraFree', 'annSnap', 'suretyAt', 'burialDue', 'lastDays', 'filibusterAt', 'obstructAt', 'gout', 'goutUntil', 'fosterMet', 'fosterFreed', 'fosterLent', 'curiaMissed', 'curiaAt', 'curiaTally', 'youthLove', 'youthSurety', 'sejFriend', 'suffYear', 'suffOdds', 'suffHow', 'maiestasWalkoutYear', 'maiestasEcho', 'reditusSaleBy', 'reditusFoeAt', 'witnessBackAt', 'witnessPaid', 'defixioTrialAt', 'youthLoveAfterAt', 'suretyBackAt', 'follisCensusAt', 'pvSq', 'pvExt', 'pvDueAt', 'pvAt', 'churchRank', 'confessor', 'traditor', 'persecutor', 'churchMerit', 'libellaticus', 'lapsed', 'lapsedAsked', 'traditorAsked', 'catechumen', 'instruction', 'instructAt', 'churchAt', 'heardGospel', 'metChristian', 'persecActs', 'persecSon', 'persecBook', 'persecCourt', 'persecAt', 'persecForgiven', 'scaenaSince', 'caristiaEnd', 'caristiaOp', 'circusAt', 'circusStarAge', 'circusStarWins', 'circusStarSince', 'circusStarPatron', 'circusCursed', 'circusFallAt', 'circusNoStar', 'circusMastersYr', 'circusChantYr', 'circusBishop', 'decumaGain', 'decumaGainAt', 'decumaSrc', 'decumaAt', 'decumaKept', 'decumaTaint', 'decumaTaintBy', 'infraSilver', 'infraAccAt', 'infraNobAt', 'infraLectioFor', 'qpAt', 'qpTerm', 'qpBooks', 'qpChest', 'qpFalse', 'qpExposeEnd', 'qpExposeTrial', 'qpHonestYear', 'qpOldDone', 'qpDeserted', 'honorGifts', 'honorTaken', 'honorAccuseAt', 'honorAt', 'sellaDefy', 'sellaAway', 'sellaChargeAt', 'sellaCharged', 'sellaWatch', 'sellaOffered', 'sellaHelv', 'abroadFrom', 'abroadImp', 'abroadAudienceAt', 'abroadReturnAt', 'abroadQueued', 'abroadDone', 'abroadWaited', 'abroadAtt', 'abroadYou', 'abroadDig', 'abroadRefuge', 'fenvWaitAt', 'jugMet', 'jugGold', 'jugSpoke', 'jugDenounced', 'jugOffered', 'jugCourtDue', 'bellumYear', 'tieReplyAt', 'tieAns', 'tieGiftSent', 'vicStart', 'vicAt', 'finStart', 'finAt', 'finDone', 'limesDone', 'limesAt', 'vicBeats', 'vicHostage', 'vicEndAt', 'memHostageAt', 'memHostageGen', 'brObsesGen', 'brDuxGen', 'brDuxAt', 'hostageHomeGen', 'acSalutV', 'amicitiaYear', 'fdoorYear', 'ftermsN', 'ftermsTribes', 'ftermsTribesAt', 'tieGuestAt', 'tieGuestWay', 'tieGuestWarm', 'tieDoorAt', 'piratesSeen', 'valetudoH', 'valetudoS', 'valetudoDrink', 'valetudoSeen', 'valetudoAt']) delete s.flags[k]; // the heir's first annal starts from his own year
+  dropPersonal(s, pc.id, heir); // his record in the courts and at the polls, his seats and his word (engine/successionKeys.ts)
   s.player.candidacy = undefined;
   s.player.command = undefined;
   s.player.trial = undefined;
@@ -542,12 +566,20 @@ export function legacyScore(s: GameState): number {
   return Math.round(s.player.gloryTotal + (pc.alive ? pc.dignitas : 0) + s.families[s.playerFamilyId].prestige * 10 + s.player.triumphs * 200 + s.stats.lawsPassed * 50);
 }
 
+/** Whether a house could give this man in adoption: not a man history has other plans for, nor one married or promised, nor
+ *  a father, nor a magistrate in office, nor a living father's only son. */
+export function givable(s: GameState, p: Person): boolean {
+  if (p.hist || p.spouseId || p.betrothedTo || p.currentOffice || p.childrenIds.some((id) => s.people[id]?.alive)) return false;
+  const father = p.fatherId ? s.people[p.fatherId] : undefined;
+  return !father?.alive || Object.values(s.people).some((x) => x.alive && x.gender === 'm' && x.id !== p.id && x.fatherId === father.id && x.familyId === p.familyId);
+}
+
 /** Adopt a young man from an allied or friendly house as heir */
 export function adoptionCandidates(s: GameState, minRelation = 25): Person[] {
   return Object.values(s.people).filter((p) => {
     if (!p.alive || p.gender !== 'm' || p.exiled) return false;
     const f = s.families[p.familyId];
-    if (f.isPlayer || clericHouse(f) || f.headId === p.id) return false;
+    if (f.isPlayer || clericHouse(f) || f.headId === p.id || !givable(s, p)) return false;
     const a = age(s, p);
     return a >= 14 && a <= 30 && f.relation >= minRelation;
   }).slice(0, 12);
@@ -559,6 +591,11 @@ export function adopt(s: GameState, id: string): string {
   const fam = s.families[s.playerFamilyId];
   const oldNomen = p.nomen;
   p.familyId = fam.id;
+  p.adoptedBy = s.playerId; // fatherId stays: he may still marry no kin of his own blood
+  // a wife comes with her husband, and his children pass with him under the new father's power (Gaius, Institutes 1.107)
+  const wife = p.spouseId ? s.people[p.spouseId] : undefined;
+  if (wife?.alive) wife.familyId = fam.id;
+  for (const id of p.childrenIds) { const k = s.people[id]; if (k?.alive && k.familyId === old.id && !k.spouseId) k.familyId = fam.id; }
   s.flags.famEpoch = (s.flags.famEpoch ?? 0) + 1;
   p.nomen = fam.nomen;
   p.cognomen = (fam.cognomen ? fam.cognomen + ' ' : '') + oldNomen.replace(/ius$/, 'ianus');

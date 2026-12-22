@@ -202,11 +202,11 @@ const EV: Record<string, EventDef> = {
         const r = s.player.candidacy?.rival;
         if (r) r.bribing = true;
         if (s.player.trial) return 'You already have a case before the courts. It will have to wait.';
-        scheduleTrial(s, { charge: 'ambitus', prosecutorId: s.playerId, defendantId: String(c.rival), playerRole: 'prosecutor', strength: him(s, c) ? caseStrength(s, him(s, c)) : 35 });
+        const broke = scheduleTrial(s, { charge: 'ambitus', prosecutorId: s.playerId, defendantId: String(c.rival), playerRole: 'prosecutor', strength: him(s, c) ? caseStrength(s, him(s, c)) : 35 });
         // after the vote, as the law required: the charge cannot take him out of the race
         s.player.trial!.month = ELECTION_MONTH + 1;
         s.player.trial!.year = s.year;
-        return `You lay the charge before the praetor. He sets the trial for the month after the elections (Actions → Law to prepare). Until then his money keeps working: his campaign +6`;
+        return fx.join('You lay the charge before the praetor. He sets the trial for the month after the elections (Actions → Law to prepare). Until then his money keeps working: his campaign +6', broke);
       } },
       { label: 'Expose him in the Forum.', hint: (s) => `Oratory check, ${pct(fx.checkChance(s, 'oratory', EXPOSE_DIFF))}: his campaign −4 and popularity +3; failure: his campaign +6`, effect: (s) => {
         if (fx.roll(s, fx.checkChance(s, 'oratory', EXPOSE_DIFF))) { push(s, -4); return fx.join('You name the divisores from the Rostra, one by one. The crowd hoots his agents out of the Forum', fx.popularity(s, 3)); }

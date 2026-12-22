@@ -621,7 +621,7 @@ export const DECISIONS: DecisionDef[] = [
     run: (s) => {
       const pc = player(s);
       const money = s.player.money;
-      const dig = pc.dignitas;
+      const dig = pc.dignitas, pop = s.player.popularity;
       // the service he leaves goes into the line below (exilePlayer would end it too, but its own line is not shown here)
       const served = quitService(s);
       exilePlayer(s, 4, { place: 'massilia' }); // the text below names Massilia, so the sentence's record does (R449)
@@ -629,7 +629,7 @@ export const DECISIONS: DecisionDef[] = [
       pc.dignitas = Math.round(dig * 0.8);
       s.player.trial = undefined;
       history(s, `${shortName(pc)} went into exile before the verdict.`);
-      return `You leave by night for Massilia. The trial lapses.${served ? ` ${served}` : ''} Exile for 4 years; you keep most of your fortune (−${fmt(Math.round(Math.max(0, money) * 0.15))}), dignitas ×0.8.`;
+      return `You leave by night for Massilia. The trial lapses.${served ? ` ${served}` : ''} Exile for 4 years; you keep most of your fortune (−${fmt(Math.round(Math.max(0, money) * 0.15))}), dignitas ×0.8${pop > s.player.popularity ? `, popularity −${Math.round(pop - s.player.popularity)}` : ''}.`;
     },
   },
   {

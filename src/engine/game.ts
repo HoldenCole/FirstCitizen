@@ -340,7 +340,7 @@ function oneOfEach(raw: GameState): GameState {
 
 export function migrate(raw: unknown): GameState {
   const s = oneOfEach(raw as GameState);
-  if (!s || typeof s !== 'object' || !('people' in s)) throw new Error('Not a First Citizen save.');
+  if (!s || typeof s !== 'object' || !s.people || !s.player || !s.playerId || !s.people[s.playerId]) throw new Error('Not a First Citizen save.');
   if (!s.sflags) (s as GameState).sflags = {};
   if (!s.version) s.version = 1;
   if (s.version < 2) {

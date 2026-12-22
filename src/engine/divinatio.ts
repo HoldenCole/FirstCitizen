@@ -43,8 +43,8 @@ const EV: Record<string, EventDef> = {
           const g = s.people[String(c.gid)]; const f = s.people[String(c.fid)];
           addOpinion(g, -25, 'you came for him');
           if (fx.roll(s, hearingChance(s))) {
-            scheduleTrial(s, { charge: 'repetundae', prosecutorId: s.playerId, defendantId: g.id, playerRole: 'prosecutor', strength: 70 });
-            return fx.join(`You ask the jurors which accuser a guilty man would choose for himself. They laugh, and then they choose you. ${shortName(f)} goes home. The trial is set for next month. (${shortName(g)}'s opinion −25)`, fx.popularity(s, 3));
+            const broke = scheduleTrial(s, { charge: 'repetundae', prosecutorId: s.playerId, defendantId: g.id, playerRole: 'prosecutor', strength: 70 });
+            return fx.join(`You ask the jurors which accuser a guilty man would choose for himself. They laugh, and then they choose you. ${shortName(f)} goes home. The trial is set for next month. (${shortName(g)}'s opinion −25)`, fx.popularity(s, 3), broke);
           }
           markAcquitted(s, g, 'repetundae');
           addOpinion(f, -10, 'you called him a stooge');

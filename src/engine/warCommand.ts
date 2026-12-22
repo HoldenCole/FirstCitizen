@@ -56,8 +56,9 @@ ACTIONS.push(
       const w = s.world.wars.find((x) => x.id === id);
       if (!w) return 'That war is over.';
       s.flags.warAskedYear = s.year;
+      const p = senateCommandChance(s, w); // the odds he was shown, before the favours are spent
       s.player.influence -= 20;
-      if (fx.roll(s, senateCommandChance(s, w))) {
+      if (fx.roll(s, p)) {
         const out = giveCommand(s, commandRank(s)!, w.province, { years: 1 });
         return fx.join(`The Senate decrees you ${PROVINCES[w.province].name} and the war against ${w.name}.`, out, '(Influence −20)');
       }

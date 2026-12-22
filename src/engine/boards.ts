@@ -69,8 +69,9 @@ ACTIONS.push(
       const b = BOARD_BY_ID[String(arg)];
       if (!b) return 'No such board.';
       s.flags.boardTried = s.year;
+      const p = boardChance(s); // the odds he was shown, before the favours are spent
       s.player.influence -= SEEK_COST;
-      if (rand(s) < boardChance(s)) {
+      if (rand(s) < p) {
         s.player.board = { id: b.id, until: absMonth(s) + 12, since: absMonth(s) };
         log(s, `You take your seat as ${b.name} (${b.latin}).`, 'politics');
         return fx.join(`The tribes give you your place: ${b.name}, for a year`, `Influence −${SEEK_COST}`);

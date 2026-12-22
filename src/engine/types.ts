@@ -37,6 +37,8 @@ export interface Person {
   spouseId?: string;
   fatherId?: string;
   motherId?: string;
+  /** the man who adopted him (engine/family.ts adopt); fatherId stays his father by blood */
+  adoptedBy?: string;
   childrenIds: string[];
   /** Opinion of the player character, -100..100 */
   opinion: number;

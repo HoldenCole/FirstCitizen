@@ -25,6 +25,12 @@ function colleagueOf(s: GameState, office: string): Person | undefined {
 
 const holds = (s: GameState, o: string) => player(s).currentOffice === o;
 const inRome = (s: GameState) => (s.player.inRome && !player(s).exiled ? null : 'You must be in Rome.');
+// the quaestor's books: once a month, each hole harder to hide than the last, and none after a clerk has noticed
+const skimsThisYear = (s: GameState): number => (s.flags.skimYear === s.year ? s.flags.skimN ?? 0 : 0);
+const skimOdds = (s: GameState): number => clamp(fx.checkChance(s, 'intrigue', 8) - 0.1 * skimsThisYear(s), 0.05, 0.95);
+const skimBlock = (s: GameState): string | null =>
+  s.flags.skimSeen === s.year ? 'A clerk has noticed the last sum, and keeps the keys of the strongroom himself.'
+    : s.flags.skimAt === s.stats.monthsPlayed ? 'You have already been at this month\'s books. They are made up once a month.' : null;
 const onceAYear = (s: GameState, key: string) => (s.flags[`${key}_${s.year}`] ? 'Already done this year.' : null);
 const markYear = (s: GameState, key: string) => {
   s.flags[`${key}_${s.year}`] = 1;
@@ -99,17 +105,22 @@ ACTIONS.push(
   // ——— Quaestor ———
   {
     id: 'quaestor_skim', name: 'Skim the Accounts', category: 'office',
-    desc: 'Who will notice a few thousand denarii in the treasury’s books? Possibly the next quaestor.',
-    visible: (s) => holds(s, 'quaestor'), blocked: (s) => inRome(s) ?? (s.sflags.quaestorPost && s.sflags.quaestorPost !== 'urbanus' ? 'Only the urban quaestor keeps the treasury’s books.' : null),
-    odds: (s) => fx.checkChance(s, 'intrigue', 8),
+    desc: 'Who will notice a few thousand denarii in the treasury’s books? Possibly the next quaestor. The books are made up once a month, and every hole you leave in them makes the next harder to hide (−10% each time in your year of office). If a clerk notices, you are shut out for the rest of it.',
+    visible: (s) => holds(s, 'quaestor'), blocked: (s) => inRome(s) ?? (s.sflags.quaestorPost && s.sflags.quaestorPost !== 'urbanus' ? 'Only the urban quaestor keeps the treasury’s books.' : skimBlock(s)),
+    odds: skimOdds,
     run: (s) => {
       const take = randInt(s, 8, 30) * 1000;
-      if (fx.roll(s, fx.checkChance(s, 'intrigue', 8))) {
+      const p = skimOdds(s);
+      s.flags.skimN = skimsThisYear(s) + 1;
+      s.flags.skimYear = s.year;
+      s.flags.skimAt = s.stats.monthsPlayed;
+      if (fx.roll(s, p)) {
         s.player.repetundaeRisk += 6;
         return `The figures balance, more or less. ${fx.money(s, take)}.`;
       }
       s.player.repetundaeRisk += 20;
-      return `${fx.money(s, take)} — but a clerk has noticed. Your enemies will hear of it (prosecution risk up).`;
+      s.flags.skimSeen = s.year;
+      return `${fx.money(s, take)}, but a clerk has noticed. Your enemies will hear of it (prosecution risk +20), and he keeps the keys of the strongroom himself for the rest of your year.`;
     },
   },
   {

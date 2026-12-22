@@ -28,6 +28,7 @@ import { currentHeir, marry } from './family';
 import { makePerson } from './newgame';
 import { fertilityBoost } from './decisionState';
 import { dowryEstimate } from './dos';
+import { recordDowry } from './dowryState';
 import * as fx from './effects';
 
 type Ctx = Record<string, string | number>;
@@ -276,6 +277,7 @@ const EV: Record<string, EventDef> = {
             w = wedHumble(s, pc, c);
             parts.push(fx.clients(s, KIN_CLIENTS));
           }
+          recordDowry(s, w.id, dw);
           s.sflags.senexWife = w.id; s.sflags.senexOf = s.playerId;
           if (heir) addOpinion(heir, HEIR_WED, 'His father married a girl younger than his own wife');
           return fx.join(`The wedding is small and the jokes are large. ${heir ? `${shortName(heir)} asks whether he has offended you, that you bring a stepmother into his house. "Far from it," you tell him, as Cato told his son. "I only want to leave Rome more sons like you." He says nothing, and looks it` : 'Rome says what Rome says'}`,
