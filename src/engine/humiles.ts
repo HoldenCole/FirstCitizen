@@ -58,7 +58,9 @@ const short = (name: string): string => name.split(' ').slice(-1)[0];
 /** A freedman of the household carries the name of the emperor who freed him, so he is a reign or two older than his master. */
 export function householdName(s: GameState): string {
   const nomen = s.year < 41 ? 'Tiberius Julius' : s.year < 80 ? 'Tiberius Claudius' : s.year < 138 ? 'Titus Flavius' : s.year < 180 ? 'Publius Aelius' : 'Marcus Aurelius';
-  return `${nomen} ${pick(['Epaphroditus', 'Onesimus', 'Narcissus', 'Abascantus', 'Callistus'].filter((x) => x !== 'Epaphroditus' || s.year > 100), seed(s))}`;
+  const name = pick(['Epaphroditus', 'Onesimus', 'Narcissus', 'Abascantus', 'Callistus'].filter((x) => x !== 'Epaphroditus' || s.year > 100), seed(s));
+  // Claudius' own secretaries are not to be met again: another common name of the household stands for theirs
+  return `${nomen} ${nomen === 'Tiberius Claudius' ? ({ Narcissus: 'Hermes', Callistus: 'Felicio' } as Record<string, string>)[name] ?? name : name}`;
 }
 const libertus = (s: GameState): string => s.sflags.humLibertus ?? 'the freedman';
 /** From Diocletian on the court is elsewhere: the places in Rome are in the gift of the City Prefect's office. */

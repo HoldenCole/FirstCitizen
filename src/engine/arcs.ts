@@ -18,6 +18,8 @@ export interface ArcStage {
   absentStance?: (s: GameState) => string | undefined;
   /** waits past its date until this holds (e.g. a battle has been fought) */
   ready?: (s: GameState) => boolean;
+  /** it falls in the same few days as the stage before it, and is put out with it */
+  sameDays?: boolean;
   /** history's own side of the stage, whatever the player did */
   after?: (s: GameState) => void;
 }
@@ -69,7 +71,8 @@ export function inTheCity(s: GameState): boolean {
 export function arcsMonthly(s: GameState): void {
   if (s.gameOver) return;
   const [ny, nm] = nextMonth(s);
-  for (const def of Object.values(ARCS)) {
+  for (const def of Object.values(ARCS)) for (let more = true; more;) {
+    more = false;
     let st = s.arcs?.[def.id];
     if (!st) {
       const first = def.stages[0];
@@ -87,7 +90,8 @@ export function arcsMonthly(s: GameState): void {
     st.stage++;
     if (stage.present(s)) {
       const eventId = typeof stage.eventId === 'string' ? stage.eventId : stage.eventId(s);
-      s.pending.push({ eventId, ctx: {} });
+      // a stage that waited for the event it tells is headed with the month of that event (engine/sceneDate.ts)
+      s.pending.push({ eventId, ctx: {}, ...(stage.ready && ord(stage.year, stage.month) <= ord(s.year, s.month) ? { at: [s.year, s.month] as [number, number] } : {}) });
       st.waiting = eventId;
     }
     else {
@@ -101,6 +105,7 @@ export function arcsMonthly(s: GameState): void {
     }
     stage.after?.(s);
     if (st.stage >= def.stages.length) st.done = true;
+    else if (def.stages[st.stage].sameDays) { more = true; delete st.waiting; } // two scenes of the same few days
   }
 }
 

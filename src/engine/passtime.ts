@@ -6,7 +6,8 @@ import { endMonth } from './turn';
 import { absMonth } from './courts';
 import { player } from './util';
 import { eligibility } from './elections';
-import { DECLARE_BY_MONTH, ELECTED_OFFICES } from '../data/offices';
+import { declaring } from './romanYear';
+import { ELECTED_OFFICES } from '../data/offices';
 
 /** What your household sees to without you while the months pass: small scenes of a day, with nothing in them that a man
  *  would stop his clock for. Everything else (letters, offers, births, deaths, trials, wars) still comes to you. */
@@ -48,7 +49,7 @@ export function passBlocked(s: GameState): string | null {
 }
 
 /** The offices he could declare for today, the greatest first. */
-const openTo = (s: GameState): string[] => (s.month <= DECLARE_BY_MONTH && !s.player.soldier && !player(s).exiled && !player(s).currentOffice ? ELECTED_OFFICES.filter((o) => eligibility(s, player(s), o).ok) : []);
+const openTo = (s: GameState): string[] => (declaring(s) && !s.player.soldier && !player(s).exiled && !player(s).currentOffice ? ELECTED_OFFICES.filter((o) => eligibility(s, player(s), o).ok) : []);
 /** In a passing year the household keeps the small things from him, but from the sixth month chance may find him again. */
 const OPEN_FROM = 6;
 

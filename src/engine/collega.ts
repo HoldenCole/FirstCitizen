@@ -5,6 +5,7 @@
 // His enemies later argued that every law of that year was void. In 63 BC a tribune would not let Cicero make the
 // customary speech on leaving office; Cicero swore instead that he alone had saved the Republic, and the crowd swore
 // with him. When a man who hates you is elected consul beside you, the year becomes a duel.
+import { termLeft, termSpent } from './romanYear';
 import { imperialNames } from './factionNames';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
@@ -57,11 +58,11 @@ export function collegaMonthly(s: GameState): void {
   if (c) {
     if (s.flags.collegaShut && chance(s, 0.25)) { fx.popularity(s, -1); log(s, `Another edict of ${shortName(c)} is posted in the Forum, mocking you. Crowds gather to read it. (Popularity −1)`, 'bad'); }
     // his last month in office (asked in November, before the calendar turns: in January he is no longer consul)
-    if (s.month >= 10 && !s.pending.some((p) => p.eventId === 'collega_oath')) s.pending.push({ eventId: 'collega_oath', ctx: { cid: c.id } });
+    if (termLeft(s) <= 2 && !s.pending.some((p) => p.eventId === 'collega_oath')) s.pending.push({ eventId: 'collega_oath', ctx: { cid: c.id } });
     return;
   }
   // the duel starts in the first months of the year; it waits for nothing else in the queue
-  if (s.month > 3 || s.flags.collegaYear === s.year || s.pending.some((p) => p.eventId === 'collega_start')) return;
+  if (termSpent(s) > 3 || s.flags.collegaYear === s.year || s.pending.some((p) => p.eventId === 'collega_start')) return;
   const h = hostileColleague(s);
   if (!h) return;
   s.flags.collegaYear = s.year;

@@ -8,6 +8,7 @@
 // turned and the throne, the wars and the deaths of the month before are settled). Where an
 // older arc already tells a day (Cicero's first speech, the field of Cannae), the new scenes are set before and after it
 // and never tell it again.
+import { holdOutcome } from './sceneDate';
 import type { Faction, GameState, Person, StatKey } from './types';
 import { EVENTS, type EventDef, type EventOption } from './events';
 import { ARCS, living, takeSide } from './arcs';
@@ -17,7 +18,7 @@ import { heirNote } from './heirNote';
 import { playerDies } from './family';
 import { captive } from './captivitas';
 import { clamp, rand } from './rng';
-import { addOpinion, age, log, player, sgn, shortName, STAT_NAMES, yearLabel } from './util';
+import { addOpinion, age, log, player, sgn, shortName, STAT_NAMES, yearLabel, addYears } from './util';
 import { factionName } from './factionNames';
 import { loseComrade } from './contubernium';
 
@@ -152,9 +153,11 @@ export function chain(key: string, title: string, first: string): void {
 }
 /** Is this arc one that only names a heading? */
 export const headingOnly = (arcId: string): boolean => (ARCS[arcId]?.stages[0].year ?? 0) >= NEVER_YEAR;
-export interface Scene { id: string; key: string; n: [stage: number, of: number]; image: string; title: string; who: (s: GameState) => boolean; text: Say; choices: Choice[] }
+export interface Scene { id: string; key: string; n: [stage: number, of: number]; image: string; title: string; who: (s: GameState) => boolean; text: Say; choices: Choice[];
+  /** the month it happens in, when that is the one before it can be shown (engine/sceneDate.ts) */
+  date?: [number, number] }
 export function scene(d: Scene): void {
-  const ev: EventDef = { id: d.id, image: d.image, arc: { id: `hg_${d.key}`, stage: d.n[0], of: d.n[1] }, title: () => d.title, valid: d.who, text: (s, c) => say(d.text, s, c), options: d.choices.map(optionOf) };
+  const ev: EventDef = { id: d.id, ...(d.date ? { date: d.date } : {}), image: d.image, arc: { id: `hg_${d.key}`, stage: d.n[0], of: d.n[1] }, title: () => d.title, valid: d.who, text: (s, c) => say(d.text, s, c), options: d.choices.map(optionOf) };
   EVENTS[d.id] = ev;
 }
 
@@ -187,6 +190,8 @@ export interface Day {
   before?: (s: GameState) => string | undefined;
   /** the news for a man who is not there: a line, or none */
   news?: (s: GameState) => string | undefined;
+  /** the lines in the log of the month before that tell how it came out: kept back until the scenes are over (engine/sceneDate.ts) */
+  tells?: RegExp;
   /** what else the day does, whoever saw it */
   after?: (s: GameState, seen: boolean) => void;
 }
@@ -217,7 +222,10 @@ export function hingeDaysMonthly(s: GameState): void {
     if (d.ready && !d.ready(s)) continue;
     s.flags[`hg_${d.id}`] = 1;
     const ids = d.scenes(s);
-    if (ids.length) place(s, ids, d.before?.(s));
+    if (ids.length) {
+      place(s, ids, d.before?.(s));
+      if (d.tells) holdOutcome(s, s.month ? [s.year, s.month - 1] : [addYears(s.year, -1), 11], ids[ids.length - 1], d.tells);
+    }
     else {
       const line = d.news?.(s);
       if (line) log(s, line, 'politics');

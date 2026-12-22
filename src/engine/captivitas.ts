@@ -226,7 +226,7 @@ export function maybeRout(s: GameState): void {
   if (!p || (seat !== 'ranks' && seat !== 'staff') || captive(s) || !player(s)?.alive || player(s).exiled) return;
   if (hw === 'hannibal' && ch === 'cannae' && s.flags.cannaeArmy) return; // the Cannae arc's own field scene tells his day (engine/arcCannae.ts)
   if (s.pending.some((e) => e.eventId === 'capt_rout') || !chance(s, p)) return;
-  s.pending.push({ eventId: 'capt_rout', ctx: { war, hw, ch, seat } });
+  s.pending.push({ eventId: 'capt_rout', at: [s.year, s.month], ctx: { war, hw, ch, seat } });
 }
 
 /** He is taken: his service ends, he is away from Rome, and the captor names his terms. */

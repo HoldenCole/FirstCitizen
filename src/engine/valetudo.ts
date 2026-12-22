@@ -225,8 +225,8 @@ const LECTUS_OPEN: Opening[] = [
   { ok: (s, c) => houseHasMasks(s) && String(c.where).includes('Rome'), text: (_s, c) => `They have moved your bed into the atrium, as the old custom is, so that you die among the masks of the house. You are ${c.age}, and you are dying ${toYou(c.cause)}.` },
 ];
 const SUBITA_OPEN: Opening[] = [
-  { text: (_s, c) => `${c.deceased} dies ${c.where}, ${c.cause}, aged ${c.age}.` },
-  { text: (_s, c) => `It is over before anyone can run for a physician. ${c.deceased}, aged ${c.age}, dies ${c.where}, ${c.cause}.` },
+  { text: (_s, c) => `${c.deceased} dies ${c.where ? `${c.where}, ` : ''}${c.cause}, aged ${c.age}.` },
+  { text: (_s, c) => `It is over before anyone can run for a physician. ${c.deceased}, aged ${c.age}, dies ${c.where ? `${c.where}, ` : ''}${c.cause}.` },
 ];
 
 const legacy = (c: Ctx) => n(c.bequest);

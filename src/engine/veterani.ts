@@ -36,6 +36,7 @@
 // months of anger this module promised, and outside the Republic's eras (where greatness.ts does not count it down)
 // carries veteransAngry down with it. flags.veteraniAt paces the scenes. A cause and a colony remember whose they are:
 // at a succession the module drops the cause and lets a son keep his father's colony, so no key needs clearing.
+import { pollYear, toPolls, winterPolls } from './romanYear';
 import { imperialNames } from './factionNames';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
@@ -50,7 +51,7 @@ import { enemyOf } from './rivalState';
 import { scheduleTrial } from './courts';
 import { provState } from './provstate';
 import { senateChooses, winChance } from './elections';
-import { ELECTION_MONTH, OFFICES } from '../data/offices';
+import { OFFICES } from '../data/offices';
 import { PROVINCES } from '../data/world';
 import { ancestorsMasked } from './station';
 
@@ -418,7 +419,7 @@ function keepUp(s: GameState): void {
 }
 
 const warCall = (s: GameState) => s.era === 'civil_war' && (s.sflags.cwSide === 'rebel' || s.sflags.cwSide === 'loyalist') && !s.sflags.purple && ownColony(s);
-const voteCall = (s: GameState) => { const c = s.player.candidacy; return !!c && c.year === s.year && s.month <= ELECTION_MONTH && !senateChooses(s) && ownColony(s); };
+const voteCall = (s: GameState) => { const c = s.player.candidacy; return !!c && c.year === pollYear(s) && toPolls(s) >= 0 && !senateChooses(s) && ownColony(s); };
 const streetCall = (s: GameState) => !!s.sflags.gangLead && ownColony(s);
 
 /** Monthly (turn.ts story hook): the watcher, then at most one scene. */
@@ -458,7 +459,7 @@ export function veteraniMonthly(s: GameState): void {
     s.sflags.veteraniWarOf = s.sflags.cwRebel ?? '?';
     return push('veterani_war', {});
   }
-  if (home && voteCall(s) && s.month < ELECTION_MONTH && s.flags.veteraniVoteYear !== s.year && chance(s, VOTE_CHANCE)) {
+  if (home && voteCall(s) && toPolls(s) > 0 && s.flags.veteraniVoteYear !== s.year && chance(s, VOTE_CHANCE)) {
     s.flags.veteraniVoteYear = s.year;
     return push('veterani_vote', {});
   }
@@ -759,7 +760,7 @@ const EV: Record<string, EventDef> = {
         : s.year >= -99 ? ' Marius\' veterans came in from the country to vote for Saturninus\' law, and drove the city crowd from the Forum when it came to blows.' : ''; // Appian, Civil Wars 1.29-30
       // a man who stands again and again hears it told three ways, by the year
       const told = [
-        `You are standing for ${office} this summer, and the veterans you settled at ${colonyTown(s)} send word: if you want them, they will come up to Rome for the vote, and vote as one man.`,
+        `You are standing for ${office} this ${winterPolls(s) ? 'winter' : 'summer'}, and the veterans you settled at ${colonyTown(s)} send word: if you want them, they will come up to Rome for the vote, and vote as one man.`,
         `An old centurion has come up from ${colonyTown(s)} with mud to the knee. The men have heard that you stand for ${office}. They are asking whether they should leave the ploughing and come and vote for you.`,
         `A letter from the colony at ${colonyTown(s)}, in a hand that learned its letters in camp. You want to be ${office}; the men want to know the day, and who feeds them on the road.`,
       ];

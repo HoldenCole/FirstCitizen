@@ -1,5 +1,6 @@
 // A year abroad on a governor's staff (or with the legions as military tribune): its own work and its own
 // troubles. Rome's actions are closed while you are away (actions.ts notInRome); these open instead.
+import { entryMonth } from './romanYear';
 import type { GameState, Person } from './types';
 import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { ACTIONS } from './actions';
@@ -210,7 +211,7 @@ export function postingsMonthly(s: GameState): void {
   vespasianTribune(s);
   const pc = player(s);
   // an exile serves in no army (R449): a man who withdrew in his tribune's year is not posted to one
-  if (s.month !== 0 || pc.currentOffice !== 'military_tribune' || pc.exiled || s.player.staffPost || s.player.command || s.player.soldier || age(s, pc) < 16) return;
+  if (s.month !== entryMonth(s.year) || pc.currentOffice !== 'military_tribune' || pc.exiled || s.player.staffPost || s.player.command || s.player.soldier || age(s, pc) < 16) return;
   if (s.flags.tribunePostYear === s.year) return;
   // the young noble chooses whose army to serve in, and goes with it (engine/season.ts)
   const ctx = tribuneChoiceCtx(s);

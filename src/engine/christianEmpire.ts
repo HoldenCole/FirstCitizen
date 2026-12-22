@@ -147,7 +147,8 @@ export function christianMonthly(s: GameState): void {
   // Constantine's veterans of the Rhine are the best army in the Empire
   if (s.era === 'civil_war' && s.people[s.sflags.cwRebel]?.hist === 'constantine') s.flags.cwProgress = (s.flags.cwProgress ?? 0) + 8;
   // the Milvian Bridge: the sign before the battle
-  if (s.era === 'civil_war' && !s.flags.milvian && (s.flags.cwMonths ?? 0) >= 1 && s.people[s.sflags.cwRebel]?.hist === 'constantine') {
+  // (seen in October, with his army on the Flaminian road)
+  if (s.era === 'civil_war' && !s.flags.milvian && (s.flags.cwMonths ?? 0) >= 1 && (s.year !== 312 || s.month >= 8) && s.people[s.sflags.cwRebel]?.hist === 'constantine') {
     s.flags.milvian = 1;
     s.pending.push({ eventId: 'milvian_vision', ctx: {} });
   }
@@ -412,17 +413,17 @@ const CE_EVENTS: Record<string, EventDef> = {
   },
   milvian_vision: {
     id: 'milvian_vision', image: '☧', title: () => 'In This Sign',
-    text: (s) => `Constantine's army is a few miles up the Via Flaminia from Rome. In his camp they say the emperor saw a sign in the sky at noon, a cross of light with the words "in this sign, conquer", and then dreamed of Christ, who told him to put the sign on his soldiers' shields. The smiths are painting the letters chi and rho on every shield in the army.\n\nIn Rome, ${shortName(s.people[s.princepsId ?? ''] ?? player(s))} has had the Milvian Bridge cut and a bridge of boats built beside it. The Sibylline Books have been consulted. They say: "On this day, the enemy of the Romans will perish."`,
+    text: (s) => `Constantine's army is a few miles up the Via Flaminia from Rome. In his camp they say the emperor saw a sign in the sky at noon, a cross of light with the words "in this sign, conquer", and then dreamed of Christ, who told him to put the sign on his soldiers' shields. They say that he means to have the letters chi and rho on every shield in the army before he fights.\n\nIn Rome, ${shortName(s.people[s.princepsId ?? ''] ?? player(s))} has had the Milvian Bridge cut and a bridge of boats built beside it. His accession day falls on the twenty-eighth of the month. Before then, it is given out, he will ask the Sibylline Books whether to stay behind the walls or go out.`,
     options: [
-      { label: 'Urge Maxentius to stay behind the walls.', hint: (s) => `Only if you are not with Constantine. Oratory check ${pct(fx.checkChance(s, 'oratory', 10))}: he waits, and the siege will be long (the war swings 15 toward Maxentius); otherwise he marches out (20 toward Constantine)`, blocked: (s) => (s.sflags.cwSide === 'rebel' ? 'You are in Constantine\'s camp.' : null), effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 10)) ? fx.join('Maxentius listens, for now', cw(s, -15)) : fx.join('"The enemy of the Romans" is Constantine, he says, and marches out', cw(s, 20))) },
+      { label: 'Urge Maxentius to stay behind the walls.', hint: (s) => `Only if you are not with Constantine. Oratory check ${pct(fx.checkChance(s, 'oratory', 10))}: he sees to the walls and the corn (the war swings 15 toward Maxentius); otherwise he means to go out and fight (20 toward Constantine)`, blocked: (s) => (s.sflags.cwSide === 'rebel' ? 'You are in Constantine\'s camp.' : null), effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 10)) ? fx.join('Maxentius listens, for now', cw(s, -15)) : fx.join('He hears you out, and says that he will do what the Books tell him to do', cw(s, 20))) },
       { label: 'Paint the sign on your own men\'s shields.', hint: () => 'Only with Constantine. The war swings 15 his way; Constantine\'s opinion +8; you have heard the name of Christ', blocked: (s) => (s.sflags.cwSide !== 'rebel' ? 'You are not with Constantine.' : null), effect: (s) => { s.flags.heardGospel = 1; const c = s.people[s.sflags.cwRebel]; if (c) addOpinion(c, 8); return fx.join('Your men paint the strange letters and ask you what they mean', cw(s, 15), 'Constantine\'s opinion +8'); } },
-      { label: 'Watch, and wait for the battle.', hint: () => 'The Sibyl\'s riddle cuts both ways: Maxentius marches out (the war swings 18 toward Constantine)', effect: (s) => fx.join('Maxentius marches out over the bridge of boats', cw(s, 18)) },
+      { label: 'Watch, and wait for the battle.', hint: () => 'Nobody holds Maxentius back: he means to go out and fight (the war swings 18 toward Constantine)', effect: (s) => fx.join('Nobody tells him to stay. The word from the Palatine is that the bridge of boats is to be ready for the guard on his accession day', cw(s, 18)) },
     ],
   },
   decius_censor: {
     id: 'decius_censor', image: '📜', title: () => 'A Censor for Rome',
     valid: (_s, c) => !!_s.people[String(c.pid)]?.alive,
-    text: (s, c) => `A letter from ${shortName(reigningPrinceps(s)!)}, read out in the curia: the emperor, who means to restore the old Roman virtues and the old gods with them, asks the Senate to choose a censor, as the Republic once did. No senator has held the office in living memory; the emperors have taken it themselves since Vespasian.\n\nThe house does not even wait for the question to be put. "${shortName(s.people[String(c.pid)])}! His whole life has been a censorship!" they cry, over and over. All eyes turn to the old consular, and to you.`,
+    text: (s, c) => `A letter from ${shortName(reigningPrinceps(s)!)} is read out in the curia, and it is said that he means to bring back the censors, with the old virtues and the old gods. Nothing has been put to the vote. No senator has held the office in living memory; the emperors have taken it themselves since Vespasian.\n\nThe benches do not wait to be asked. "${shortName(s.people[String(c.pid)])}! His whole life has been a censorship!" they cry, over and over. All eyes turn to the old consular, and to you.`,
     options: [
       {
         label: 'Join the acclamation.', hint: () => 'Valerian\'s opinion +10; the Princeps\' opinion +3; Traditionalists +3',

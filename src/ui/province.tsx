@@ -1,4 +1,5 @@
 // Your province: its condition, your edict and docket, your legates and works, and the army in the field.
+import { termEnd } from '../engine/romanYear';
 import type { GameState } from '../engine/types';
 import { Meter } from './common';
 import { Sign } from './signs';
@@ -111,7 +112,7 @@ export function ProvincePanel({ s }: { s: GameState }) {
       <>
       <div class="card hl">
         <h3>{sp.role === 'quaestor' ? 'Quaestor' : sp.role === 'tribune' ? 'Military tribune' : 'Legate'} in {PROVINCES[sp.province]?.name}</h3>
-        <p class="small">You serve {g ? <b>{shortName(g)}</b> : 'the governor'} (his opinion of you: {g?.opinion ?? '—'}) until the end of {yearLabel(sp.untilYear)}. The province is {prosperityWord(ps.prosperity)}; {s.world.wars.some((w) => w.province === sp.province) ? <span class="bad">it is at war</span> : 'it is at peace'}.</p>
+        <p class="small">You serve {g ? <b>{shortName(g)}</b> : 'the governor'} (his opinion of you: {g?.opinion ?? '—'}) until {termEnd(sp.untilYear)}. The province is {prosperityWord(ps.prosperity)}; {s.world.wars.some((w) => w.province === sp.province) ? <span class="bad">it is at war</span> : 'it is at peace'}.</p>
         <p class="small muted">Serve the governor to learn and earn his friendship; ride the frontier for glory; court the provincials, and the province may one day call your house its patron; write to Rome so the city does not forget you. You cannot attend the Senate or stand for office while abroad.</p>
       </div>
       <BeyondRiverCard s={s} />
@@ -129,7 +130,7 @@ export function ProvincePanel({ s }: { s: GameState }) {
   return (
     <>
     <details class="card hl province-panel" open>
-      <summary class="spread"><h3 style={{ display: 'inline' }}>{def?.name} <span class="small muted">· {title}</span></h3><span class="small muted">imperium until the end of {yearLabel(cmd.untilYear)}{cmd.prorogued ? ' (prorogued)' : ''} · {cmd.months ?? 0} month{cmd.months === 1 ? '' : 's'} served</span></summary>
+      <summary class="spread"><h3 style={{ display: 'inline' }}>{def?.name} <span class="small muted">· {title}</span></h3><span class="small muted">imperium until {termEnd(cmd.untilYear)}{cmd.prorogued ? ' (prorogued)' : ''} · {cmd.months ?? 0} month{cmd.months === 1 ? '' : 's'} served</span></summary>
       <div class="grid2">
         <div>
           <Meter label="Prosperity" value={ps.prosperity} tip="Raises tax yield and what a governor can take. Works raise it for good; war, unrest and extortion lower it." />

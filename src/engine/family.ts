@@ -25,7 +25,7 @@ import { lifeDeeds } from './highPoints';
 import { ruleScale } from './rules';
 import { abroadSuccession } from './abroadState';
 import { newTongues } from './linguae';
-import { andList, bedside, deathPlace, slowDeath } from './valetudoState';
+import { andList, bedside, deathPlace, placedByCause, slowDeath } from './valetudoState';
 import { GROWN } from './heirAge';
 import { clearOldHead, oldHead } from './oldAgeState';
 import { matchHouse, houseOfBirth } from './gensName';
@@ -678,7 +678,7 @@ export function handHouse(s: GameState, seal = false): string {
 /** The scene of the head of the house's death (its events live in engine/valetudo.ts, which registers them). */
 function deathScene(s: GameState, pc: Person, heir: Person, heirRel: string, cause: string): { eventId: string; ctx: Record<string, string | number> } {
   const slow = slowDeath(cause);
-  const ctx: Record<string, string | number> = { deceased: fullName(pc), short: shortName(pc), age: age(s, pc), cause, where: deathPlace(s), heirName: shortName(heir), heirRel, heirId: heir.id };
+  const ctx: Record<string, string | number> = { deceased: fullName(pc), short: shortName(pc), age: age(s, pc), cause, where: placedByCause(cause, deathPlace(s)) ? '' : deathPlace(s), heirName: shortName(heir), heirRel, heirId: heir.id };
   if (!slow) { ctx.o = s.stats.monthsPlayed % 2; return { eventId: 'mors_subita', ctx }; }
   ctx.o = s.stats.monthsPlayed % 3;
   ctx.at = andList(bedside(s, heir, heirRel));

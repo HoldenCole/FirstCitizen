@@ -24,6 +24,9 @@ export function tribeOf(n: string): string {
 export const tribeFavor = (s: GameState) => s.flags.tribeFavor ?? 3;
 export const bump = (s: GameState, d: number) => { s.flags.tribeFavor = Math.max(0, Math.min(10, tribeFavor(s) + d)); return `your tribe's goodwill ${d >= 0 ? '+' : '−'}${Math.abs(d)} (now ${tribeFavor(s)}/10)`; };
 export const comitia = (s: GameState) => s.year < 14;
+/** A man's tribe is part of his name, and means something to him, until everyone is a citizen (AD 212); after that it is all
+ *  but gone from the inscriptions. */
+export const tribesLive = (s: GameState) => s.year < 212;
 
 /** A rival house enrolled in your own tribe: its men split the tribe's vote with you. */
 export function rivalInTribe(s: GameState): string | undefined {

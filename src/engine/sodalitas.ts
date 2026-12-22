@@ -2,6 +2,7 @@
 // for friendship and for money. Quintus Cicero's handbook for his brother tells him to use the clubs (Commentariolum
 // 30); in 55 BC Crassus' lex Licinia made it a crime to organise a tribe's votes through them, and Cicero defended
 // Plancius on that very charge the next year.
+import { pollYear } from './romanYear';
 import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
@@ -25,7 +26,7 @@ function votes(s: GameState, d: number): void {
 
 export function sodalitasMonthly(s: GameState): void {
   const c = s.player.candidacy;
-  if (!c || c.year !== s.year || imperialNames(s) || s.gameOver || s.pending.length || !s.player.inRome || s.flags.sodalSeen === c.year || !chance(s, 0.12)) return;
+  if (!c || c.year !== pollYear(s) || imperialNames(s) || s.gameOver || s.pending.length || !s.player.inRome || s.flags.sodalSeen === c.year || !chance(s, 0.12)) return;
   s.flags.sodalSeen = c.year;
   s.pending.push({ eventId: 'sodalitas', ctx: { tribe: TRIBES[Math.abs(s.year * 7 + s.month) % TRIBES.length] } });
 }

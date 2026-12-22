@@ -2,6 +2,7 @@
 // horn; he asked, as a joke, whether the man walked on his hands. The bystanders repeated it, the rustic tribes took
 // it as said of all of them, and Nasica lost the election (Valerius Maximus 7.5.2). A candidate shakes ten thousand
 // hands; one of them can cost him the race.
+import { pollYear } from './romanYear';
 import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
@@ -23,7 +24,7 @@ function votes(s: GameState, d: number): void {
 
 export function handsMonthly(s: GameState): void {
   const c = s.player.candidacy;
-  if (!c || c.year !== s.year || s.gameOver || s.pending.length || !s.player.inRome || imperialNames(s)) return;
+  if (!c || c.year !== pollYear(s) || s.gameOver || s.pending.length || !s.player.inRome || imperialNames(s)) return;
   if (s.flags.handsSeen === c.year || (s.flags.handsAt ?? -999) > s.stats.monthsPlayed - 60 || !chance(s, 0.08)) return;
   s.flags.handsSeen = c.year;
   s.flags.handsAt = s.stats.monthsPlayed;

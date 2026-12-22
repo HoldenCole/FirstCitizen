@@ -2,16 +2,17 @@
 // great house's endorsement (under the emperors, a word from the Palatine), buys votes, spreads stories; you
 // answer each move, can prosecute him for bribery, or treat with him to stand down. His campaign shows in the
 // race as his own line.
+import { pollYear, toPolls } from './romanYear';
 import { isFreedSon } from './libertusState';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { projectRace, senateChooses } from './elections';
-import { scheduleTrial, trialChance } from './courts';
+import { absMonth, scheduleTrial, trialChance } from './courts';
 import { imperialNames } from './factionNames';
 import { caesar, caesarsHouse } from './rivalState';
 import { figureOf } from '../data/contemporaries';
-import { ELECTION_MONTH, officeship } from '../data/offices';
+import { officeship } from '../data/offices';
 import { chance, clamp, pick, rand } from './rng';
 import { addOpinion, fullName, gentes, log, player, seatsFor, shortName } from './util';
 import * as fx from './effects';
@@ -78,7 +79,7 @@ function pickRival(s: GameState): Person | undefined {
 /** Each month of a campaign: name the rival, and let him move. */
 export function rivalCandidatesMonthly(s: GameState): void {
   const c = s.player.candidacy;
-  if (!c || c.year !== s.year || s.month >= ELECTION_MONTH - 1 || s.gameOver) return;
+  if (!c || c.year !== pollYear(s) || toPolls(s) <= 1 || s.gameOver) return;
   if (!c.rival) {
     const p = pickRival(s);
     if (!p) return;
@@ -207,8 +208,8 @@ const EV: Record<string, EventDef> = {
         if (s.player.trial) return 'You already have a case before the courts. It will have to wait.';
         const broke = scheduleTrial(s, { charge: 'ambitus', prosecutorId: s.playerId, defendantId: String(c.rival), playerRole: 'prosecutor', strength: him(s, c) ? caseStrength(s, him(s, c)) : 35 });
         // after the vote, as the law required: the charge cannot take him out of the race
-        s.player.trial!.month = ELECTION_MONTH + 1;
-        s.player.trial!.year = s.year;
+        const due = absMonth(s) + Math.max(0, toPolls(s)) + 1;
+        s.player.trial!.year = Math.floor(due / 12); s.player.trial!.month = due - s.player.trial!.year * 12;
         return fx.join('You lay the charge before the praetor. He sets the trial for the month after the elections (Actions → Law to prepare). Until then his money keeps working: his campaign +6', broke);
       } },
       { label: 'Expose him in the Forum.', hint: (s) => `Oratory check, ${pct(fx.checkChance(s, 'oratory', EXPOSE_DIFF))}: his campaign −4 and popularity +3; failure: his campaign +6`, effect: (s) => {

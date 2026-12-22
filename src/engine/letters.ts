@@ -13,26 +13,32 @@ const CITIES = ['Athens', 'Rhodes', 'Alexandria', 'Massilia'];
 const STAKE = 10_000;
 const TIP_ODDS = 0.6;
 const STATUES = 8_000;
+/** Greek bronzes and plate in private houses: the taste that came home with the army of Asia in 187 BC (Livy 39.6; Pliny,
+ *  Natural History 34.34). Before it there is no dealer in Rome to ask a price. */
+const ART_FROM = -187;
 const KINDS = ['tip', 'gossip', 'statues', 'counsel'] as const;
 /** At most this many letters from the friend in one life, at least LETTER_GAP months apart (Atticus wrote often; a game
  *  that showed every letter would show nothing else). The count is in flags `letterN_<player id>`. */
 export const LETTER_CAP = 8;
 export const LETTER_GAP = 48;
+/** The cups are several; the Hermes, for all its last letter, is one. */
+const several = (what?: string): boolean => /\bcups$/.test(what ?? '');
 /** What you did with his last letter, as he will ask about it. */
 /** The tips, the works of art and the books a friend abroad might send: one of each is chosen when the letter comes. */
 const TIPS = [
   { what: 'Egyptian grain', body: 'There will be a shortage of grain in Italy this autumn, he writes: the Nile flood was low. A man who bought Egyptian grain now would do well. He is buying himself.' },
-  { what: 'Campanian oil', body: 'The olive harvest has failed in Baetica and in Africa both, he writes, and oil will be dear by winter. A man who bought Campanian oil now, while the dealers are asleep, would do well. He is buying himself.' },
+  { what: 'Campanian oil', body: 'The olive harvest has failed in Africa and all down the south of Italy, he writes, and oil will be dear by winter. A man who bought Campanian oil now, while the dealers are asleep, would do well. He is buying himself.' },
   { what: 'Chian wine', body: 'A cargo of Chian wine is coming in at Puteoli under a captain who owes him money, he writes, and the price on the quay will be half what Rome pays by the Saturnalia. He has taken a share himself.' },
 ];
 const ARTS = [
-  { what: 'the Hermes', body: 'a bronze Hermes of the best Greek work, and two marble herms for a library' },
+  { what: 'the Hermes', body: 'a bronze Hermes of the best Greek work, and two marble herms for a garden' },
   { what: 'the painted panel', body: 'a painted panel of Achilles among the daughters of Lycomedes, by a pupil of a pupil of Apelles, he swears' },
   { what: 'the silver cups', body: 'a pair of silver cups chased with the ransom of Hector, old work from a house in Pergamum that has fallen on hard times' },
 ];
 const BOOKS = (s: GameState) => [
-  'three pages of philosophy: the Stoics, the Epicureans, and a story about his uncle',
-  s.year >= 65 ? 'a copy of Seneca\'s letters to Lucilius he has had made for you, with the passages on anger marked' : 'a copy of Xenophon on the running of a household he has had made for you, with the passages on a quiet mind marked',
+  // philosophy is first heard of at Rome with the embassy of 155 BC (Plutarch, Cato the Elder 22)
+  s.year >= -155 ? 'three pages of philosophy: the Stoics, the Epicureans, and a story about his uncle' : 'three pages of sayings he has had from the old men in the colonnades, and a story about his uncle',
+  s.year < -167 ? 'a copy of the speech of an old Greek on how to keep a quiet house, which he has had put into Latin for you' : s.year >= 65 ? 'a copy of Seneca\'s letters to Lucilius he has had made for you, with the passages on anger marked' : 'a copy of Xenophon on the running of a household he has had made for you, with the passages on a quiet mind marked',
   s.year >= 400 ? 'a long letter on the Confessions of the bishop of Hippo, which he begs you to read slowly' : 'a long letter on how his grandfather grew old without growing bitter, which he begs you to read slowly',
 ];
 /** The tip and the work of art a letter offers: the one named in its ctx when it was queued, else the one its number picks. */
@@ -45,8 +51,8 @@ const ECHO: Record<string, (s: GameState) => string> = {
   tip_out: (s) => `He forgives you for not trusting him on the ${s.sflags.letterWhat ?? 'Egyptian grain'}; it did well, he says, without saying how well.`,
   gossip_used: () => 'He hears you made use of what he told you, and asks you to burn his letters.',
   gossip_kept: () => 'He is glad you kept his gossip to yourself: the walls of Rome have ears.',
-  statues_yes: (s) => `He asks whether ${s.sflags.letterWhat ?? 'the Hermes'} look${(s.sflags.letterWhat ?? '').endsWith('s') ? '' : 's'} well in your house.`,
-  statues_no: (s) => `He has sold ${s.sflags.letterWhat ?? 'the Hermes'} to a Campanian banker, who does not deserve ${(s.sflags.letterWhat ?? '').endsWith('s') ? 'them' : 'it'}.`,
+  statues_yes: (s) => `He asks whether ${s.sflags.letterWhat ?? 'the Hermes'} look${several(s.sflags.letterWhat) ? '' : 's'} well in your house.`,
+  statues_no: (s) => `He has sold ${s.sflags.letterWhat ?? 'the Hermes'} to a Campanian banker, who does not deserve ${several(s.sflags.letterWhat) ? 'them' : 'it'}.`,
   counsel_took: () => 'He asks whether his advice served you.',
   counsel_not: () => 'He does not ask whether you took his advice. You both know.',
 };
@@ -75,7 +81,7 @@ export function lettersMonthly(s: GameState): void {
   s.flags[`letterN_${s.playerId}`] = n + 1;
   correspondent(s);
   // never the same kind of letter twice running; a senator's table talk is no use to a man in the ranks
-  const kind = pick(s, KINDS.filter((k) => k !== s.sflags.letterKind && !(k === 'gossip' && s.player.soldier)));
+  const kind = pick(s, KINDS.filter((k) => k !== s.sflags.letterKind && (k !== 'statues' || s.year >= ART_FROM) && !(k === 'gossip' && s.player.soldier)));
   s.sflags.letterKind = kind;
   const ctx: Record<string, string | number> = { kind, v: Math.floor(n / KINDS.length) + (s.flags.letterV ?? 0) };
   s.flags.letterV = (s.flags.letterV ?? 0) + 1;
@@ -112,7 +118,7 @@ const EV: Record<string, EventDef> = {
           const k = String(c.kind);
           if (k === 'tip') { remember(s, 'tip_in'); s.sflags.letterWhat = tipOf(c).what; return chance(s, TIP_ODDS) ? fx.join('He was right: the price doubles before the season turns, and you sell at the top', fx.money(s, STAKE)) : fx.join('He was wrong: the price falls instead, and your stake sits in a warehouse at Puteoli until it is worth nothing', fx.money(s, -STAKE)); }
           if (k === 'gossip') { remember(s, 'gossip_used'); const p = s.people[String(c.pid)]; if (p.opinion < 0) { addOpinion(p, -5, 'You knew what he said at his own table'); return fx.join(`You are ready for ${shortName(p)}'s friends before they move`, fx.influence(s, 4)); } addOpinion(p, 25, 'You paid his creditors'); return fx.join(`${shortName(p)}'s creditors are quietly paid. He votes as you vote`, fx.money(s, -5_000)); }
-          if (k === 'statues') { remember(s, 'statues_yes'); const a = artOf(c); s.sflags.letterWhat = a.what; const many = a.what.endsWith('s'); return fx.join(`${a.what.charAt(0).toUpperCase() + a.what.slice(1)} arrive${many ? '' : 's'} packed in straw, and visitors to your house stop talking when they see ${many ? 'them' : 'it'}`, fx.money(s, -STATUES), fx.dignitas(s, 3)); }
+          if (k === 'statues') { remember(s, 'statues_yes'); const a = artOf(c); s.sflags.letterWhat = a.what; const many = several(a.what); return fx.join(`${a.what.charAt(0).toUpperCase() + a.what.slice(1)} arrive${many ? '' : 's'} packed in straw, and visitors to your house stop talking when they see ${many ? 'them' : 'it'}`, fx.money(s, -STATUES), fx.dignitas(s, 3)); }
           remember(s, 'counsel_took'); return fx.join('You read his letter twice, and go to bed early for a month', fx.stress(s, -10), fx.influence(s, -1));
         } },
       { label: 'Write back with thanks, and do nothing.', hint: () => 'Nothing changes; he will ask about it in his next letter',

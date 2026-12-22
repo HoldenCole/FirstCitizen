@@ -137,9 +137,13 @@ describe('R528: the deathbed and the funeral', () => {
     expect(EVENTS.mors_subita.title(s, pe.ctx)).toBe(`How ${dead} Died`);
     const t = EVENTS.mors_subita.text(s, pe.ctx);
     expect(t).toContain('killed at Cannae');
-    expect(t).toContain('in his house in Rome');
+    expect(t).not.toContain('in his house in Rome'); // a man killed at Cannae does not die in his house as well (R541b)
     expect(t).toContain(shortName(son));
     expect(s.pending[1].eventId).toBe('succession');
+    // a sudden death that names no place of its own is told where he lives
+    const h = adult(); withFamily(h);
+    playerDies(h, 'suddenly, clutching his arm');
+    expect(EVENTS.mors_subita.text(h, h.pending[0].ctx)).toContain('in his house in Rome');
   });
 
   it('slow and sudden causes are told apart', () => {

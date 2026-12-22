@@ -5,7 +5,7 @@
 import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
-import { ELECTION_MONTH } from '../data/offices';
+import { pollYear, toPolls } from './romanYear';
 import { chance } from './rng';
 import * as fx from './effects';
 
@@ -26,8 +26,8 @@ const sign = (n: number) => (n >= 0 ? `+${n}` : `−${-n}`);
 
 export function escortMonthly(s: GameState): void {
   const c = s.player.candidacy;
-  if (!c || c.year !== s.year || s.gameOver || s.pending.length || !s.player.inRome || s.flags.escortSeen === c.year || (imperialNames(s) && s.year >= 14)) return; // once the Senate elects, nobody counts your crowd
-  if (s.month < ELECTION_MONTH - 4 || s.month > ELECTION_MONTH - 2 || !chance(s, 0.4)) return;
+  if (!c || c.year !== pollYear(s) || s.gameOver || s.pending.length || !s.player.inRome || s.flags.escortSeen === c.year || (imperialNames(s) && s.year >= 14)) return; // once the Senate elects, nobody counts your crowd
+  if (toPolls(s) > 4 || toPolls(s) < 2 || !chance(s, 0.4)) return;
   s.flags.escortSeen = c.year;
   s.pending.push({ eventId: 'canvass_escort', ctx: {} });
 }

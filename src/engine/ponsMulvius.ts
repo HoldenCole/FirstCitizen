@@ -42,8 +42,8 @@ scene({
   ],
 });
 scene({
-  id: 'hg_pons_circus', key: 'pons', n: [2, 4], image: '🏟', title: 'The Birthday of the Reign', who: walls,
-  text: 'The twenty-seventh of October. Tomorrow Maxentius will have reigned six years, and there is racing today to begin it. There are a hundred thousand people in the Circus, and Constantine\'s fires were counted last night from the wall.\n\nThe Greens come in by a length. Nobody cheers. In the silence somebody at the top calls out, and then a block calls it, and then the whole of that side, as if they had practised: "Constantine cannot be beaten! Constantine cannot be beaten!" The emperor gets up in his box and goes out. A little later some senators are seen hurrying up toward the Palatine, where the Sibyl\'s books are.\n\nThe man next to you has his mouth open. He is waiting to see what you will do.',
+  id: 'hg_pons_circus', date: [312, 9], key: 'pons', n: [2, 4], image: '🏟', title: 'The Birthday of the Reign', who: walls,
+  text: 'The twenty-eighth of October. Six years ago today Maxentius took the purple, and there is racing for it as there is every year. There are a hundred thousand people in the Circus. The guards have been going out over the boats since it was light, and they say that the two armies are already in sight of each other beyond the river. The emperor is not with his. He is in his box.\n\nThe Greens come in by a length. Nobody cheers. In the silence somebody at the top calls out, and then a block calls it, and then the whole of that side, as if they had practised: "Constantine cannot be beaten! Constantine cannot be beaten!" The emperor gets up in his box and goes out. A little later some senators are seen hurrying up toward the Palatine, where the Sibyl\'s books are.\n\nThe man next to you has his mouth open. He is waiting to see what you will do.',
   choices: [
     { label: 'Shout it.', say: 'It is extraordinary how easy it is with a hundred thousand others. Outside, the guards are standing in their files looking at the ground, and nobody is arrested, which frightens you more than anything else today', gain: { pop: 2, stress: 3 } },
     { label: 'Sit still, and see who is shouting.', say: 'It began among some men in new cloaks who do not sit there as a rule. By the third time it was everybody', gain: { up: 'intrigue', stress: 1 } },
@@ -51,8 +51,8 @@ scene({
   ],
 });
 scene({
-  id: 'hg_pons_wall', key: 'pons', n: [3, 4], image: '🏰', title: 'From the Wall', who: walls,
-  text: 'The twenty-eighth. He went out. The Books told him that on this day the enemy of the Romans would perish, and he took it for a compliment. The guards went first and then the horse, and it took all morning to get them over the boats.\n\nIt is two miles. From the top of the wall there is a brown cloud beyond the river, and now and then something flashes in it. Nobody up here speaks. Toward the ninth hour the cloud comes nearer, all at once, along its whole length. There is a black mass at the water, getting bigger. Then the line across the river is not there any more. It has opened in the middle. You cannot hear anything. It is only that the river, which was brown, has all at once a great many colours in it.\n\nBelow you men are beating on the Flaminian Gate to be let in. The officer of the gate has gone somewhere, and the men at the windlass are looking up at the people on the wall.',
+  id: 'hg_pons_wall', date: [312, 9], key: 'pons', n: [3, 4], image: '🏰', title: 'From the Wall', who: walls,
+  text: 'The same day. He has gone out. The Books told him that on this day the enemy of the Romans would perish, and he took it for a compliment. The guards had gone over the boats already, and the horse, and he went after them so fast that his standard was left behind at the gate.\n\nIt is two miles. From the top of the wall there is a brown cloud beyond the river, and now and then something flashes in it. Nobody up here speaks. Toward the ninth hour the cloud comes nearer, all at once, along its whole length. There is a black mass at the water, getting bigger. Then the line across the river is not there any more. It has opened in the middle. You cannot hear anything. It is only that the river, which was brown, has all at once a great many colours in it.\n\nBelow you men are beating on the Flaminian Gate to be let in. The officer of the gate has gone somewhere, and the men at the windlass are looking up at the people on the wall.',
   choices: [
     { label: 'Call down to them to open.', say: 'They open one leaf. They come in for an hour, at a run, without shields, and none of them says thank you. A boy in a guardsman\'s belt asks you where he can get another tunic', gain: { pop: 2, clients: 2, stress: 3 } },
     { label: 'Call down to them to keep it shut.', say: 'It stays shut. The beating goes on until dusk, and then there is less of it. In the morning you are told by several people that it was a wise order, and that they had been about to give it', gain: { dig: 2, stress: 6 } },
@@ -60,7 +60,7 @@ scene({
   ],
 });
 scene({
-  id: 'hg_pons_entry', key: 'pons', n: [4, 4], image: '👑', title: 'The Head Comes First', who: (s) => inCity(s) && !withConstantine(s) && constantineRules(s),
+  id: 'hg_pons_entry', date: [312, 9], key: 'pons', n: [4, 4], image: '👑', title: 'The Head Comes First', who: (s) => inCity(s) && !withConstantine(s) && constantineRules(s),
   text: (s) => `The twenty-ninth of October. They dragged for him this morning, and found him in the mud under the wreck of his boats, with his armour on. So he comes back into the city by the gate he went out of. His head comes, on a spear, and people who took his money at the games of the spring are running along beside it, throwing things.\n\nBehind it rides Constantine: tall, thick in the neck, not smiling, and turning his head from side to side so that everyone may have seen him. There are letters on his soldiers' shields that you do not know. ${player(s).senator ? 'The Senate meets that day. He tells it that he has rid the city of a tyrant, and that it will have its old dignity back. It votes that his name shall stand first among the emperors. The question of who lent gold to whom is not raised, by anybody, with a good deal of care.' : 'In the evening it is given out that the Praetorian Guard, which has made and unmade emperors since Tiberius, is broken up. Their camp is to be pulled down. The men may go to the Rhine or go home.'}\n\nThat night there is a knock at your door. It is a guardsman with a bundle. You have seen him often on the Palatine steps. He would like to be nobody for a few days.`,
   choices: [
     { label: 'Take him in.', say: 'He mends the stable roof, and does not go to the window. In a month he is a carter from Ostia. He tells you once how it was: they had been told to stand, and they were not told anything else', gain: { clients: 2, stress: 4, dig: 1 } },
@@ -79,7 +79,7 @@ scene({
   ],
 });
 scene({
-  id: 'hg_pons_charge', key: 'pons', n: [2, 3], image: '⚔', title: 'Red Rocks to the River', who: camp,
+  id: 'hg_pons_charge', date: [312, 9], key: 'pons', n: [2, 3], image: '⚔', title: 'Red Rocks to the River', who: camp,
   text: 'The twenty-eighth. No one had believed that he would come out, and he has come out, and drawn up his whole army with its back to the Tiber, so close that the last rank have their heels in the water. Somebody behind you begins to laugh, and cannot stop.\n\nConstantine takes the horse in himself. Theirs breaks, and rides down its own foot on the way back. After that it is not a battle, except in one place. The Praetorians stand. They have nobody on their right or on their left. They have been well paid for a long time, and they are not going to run in front of the city. Your line has come up against them. Beyond them there is a bridge made of boats, black with men, and it has begun to sag in the middle.',
   choices: [
     { label: 'Go at the Praetorians.', die: { p: 0.1, how: 'killed at the Milvian Bridge, in Constantine\'s line' }, say: 'They have to be taken one at a time. When it is over they are lying in their ranks, each on his own piece of ground, and you could draw up a new guard by setting them on their feet', gain: { dig: 5, renown: 6, health: -10, like: [['constantine', 6, 'you broke the Praetorians at the bridge']] }, record: 'broke the Praetorians at the Milvian Bridge under Constantine.' },
@@ -88,7 +88,7 @@ scene({
   ],
 });
 scene({
-  id: 'hg_pons_gate', key: 'pons', n: [3, 3], image: '👑', title: 'The First Time You See Rome', who: camp,
+  id: 'hg_pons_gate', date: [312, 9], key: 'pons', n: [3, 3], image: '👑', title: 'The First Time You See Rome', who: camp,
   text: 'The twenty-ninth of October. Maxentius has been got out of the mud. You march in behind his head. It goes in front on a spear, and they have been told to turn it now and then so that both sides of the street can see.\n\nThey are hanging out of the windows. They shout for Constantine as though they had been praying for him since they were children, and it may be that they had. He looks at everything. It is noticed in your rank that when the column comes to the slope of the Capitol, where every man who ever rode in like this has gone up to thank Jupiter, there is a moment, and a kind of muttering at the front, and then it goes on past, to the Palatine. An old man by the road has seen it also. "Where is he going?" he says to you.',
   choices: [
     { label: 'Tell him that you do not know.', say: '"Forty years I have lived on this corner," he says. He watches the rest of the army go past, waiting for someone who will turn left', gain: { stress: 1, dig: 1 } },
@@ -133,6 +133,8 @@ day({ id: 'pons_corn', at: [312, 9], ready: before312, scenes: (s) => (walls(s) 
   after: (s, seen) => { if (seen && camp(s)) s.flags.hgx_labarum = 1; } }); // the side he was on: the war's own marks may be gone when it is over
 // the day itself: the war is settled in the same month (engine/christianEmpire.ts milvianDone)
 day({ id: 'pons_day', at: [312, 10], ready: (s) => !!s.flags.milvianDone && constantineRules(s),
+  // the day is lived before anyone is called master of Rome, in the scene or in the news
+  before: () => 'npc_princeps', tells: /Milvian Bridge|master of Rome|Maxentius|Constantine/,
   scenes: (s) => (camp(s) ? ['hg_pons_charge', 'hg_pons_gate'] : walls(s) ? ['hg_pons_circus', 'hg_pons_wall', 'hg_pons_entry'] : []) });
 day({ id: 'tzi_milan', at: [313, 1], ready: licinius, scenes: (s) => (danube(s) ? ['hg_tzi_milan'] : []) });
 day({ id: 'tzi_prayer', at: [313, 3], ready: licinius, scenes: (s) => (danube(s) ? ['hg_tzi_prayer', 'hg_tzi_field'] : []),

@@ -18,7 +18,7 @@ export function legacyLines(s: GameState): string[] {
   const d = myDynast(s);
   if (d) out.push(`One of ${shortName(d)}'s men to the end.`);
   if (s.sflags.hospes) out.push(`Guest-friend of ${s.sflags.hospes} of ${s.sflags.hospesAt}, by a token broken in half.`);
-  if (s.flags.tribeFavor !== undefined) out.push(`The ${tribus(s)}, his tribe, held him at ${s.flags.tribeFavor}/10.`);
+  if (s.flags.tribeFavor !== undefined && s.year < 212) out.push(`The ${tribus(s)}, his tribe, held him at ${s.flags.tribeFavor}/10.`);
   const fr = household(s).filter((x) => x.freed).length;
   if (fr) out.push(`${fr} ${fr === 1 ? 'freedman' : 'freedmen'} who bore his name.`);
   const w = s.people[s.sflags.tutelaOf ?? ''];

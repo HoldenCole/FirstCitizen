@@ -478,6 +478,7 @@ describe('L: what happens every few years does not read the same every time', ()
     // a life from sixteen to sixty-five at the baths has room for four visits of one scene at most
     expect(Math.floor((65 - 16) * 12 / REPEAT_GAP) + 1).toBeLessThanOrEqual(4);
     expect(new Set(VET_OPENINGS.map((o) => o(s, { served: 0 }))).size).toBe(VET_OPENINGS.length);
+    s.year = 120; // the man at the wall is told of Hadrian's years and those after (R541b)
     expect(VET_OPENINGS.filter((o) => o(s, { served: 0 }).includes('rubbing his back against the marble wall'))).toHaveLength(1);
     expect(new Set(FUR_OPENINGS.map((o) => o(s, { what: 'ring' }))).size).toBe(FUR_OPENINGS.length);
     const [a, b] = others(s);

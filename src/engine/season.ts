@@ -5,6 +5,7 @@
 // the spoils and the credit; in winter, offers that can make a career: follow a general to
 // another war, join a crack legion, take an officer's post, or become a great man's client.
 // Young nobles get the same kind of choice as military tribunes: whose army to serve in.
+import { termLeft } from './romanYear';
 import type { GameState, Person, Soldier } from './types';
 import { EVENTS, type EventDef } from './events';
 import { PROVINCES } from '../data/world';
@@ -345,7 +346,7 @@ const offers: Record<string, EventDef> = {
 // ——— the young noble's choice: whose army to serve in as military tribune ———
 // (the choice itself is offered in January by engine/postings.ts, through tribuneChoiceCtx, and leads to the posting)
 function tribuneSeason(s: GameState): void {
-  if (s.month === 11 && s.sflags.tribuneWith) {
+  if (termLeft(s) === 1 && s.sflags.tribuneWith) {
     const out = tribuneYearEnd(s);
     if (out) log(s, out, 'war');
   }

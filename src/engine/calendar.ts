@@ -1,6 +1,6 @@
 // The calendar ahead: the fixed dates of the next few months, so a man can prepare for them (engine only reads state).
 import type { GameState } from './types';
-import { ELECTION_MONTH } from '../data/offices';
+import { pollYear, toPolls } from './romanYear';
 import { marketWait } from './nundinae';
 import { age, player } from './util';
 
@@ -21,7 +21,7 @@ export function upcoming(s: GameState, horizon = 6): Coming[] {
   }
   if (pc.currentOffice === 'consul' && s.flags.feriaeYear !== s.year && s.month <= 4) add(s.month < 2 ? 2 - s.month : 0, 'the Latin Festival on the Alban Mount');
   const c = s.player.candidacy;
-  if (c && c.year === s.year && s.month <= ELECTION_MONTH) add(ELECTION_MONTH - s.month, 'the elections');
+  if (c && c.year === pollYear(s) && toPolls(s) >= 0) add(toPolls(s), 'the elections');
   const t = s.player.trial;
   if (t) add((t.year - s.year) * 12 + t.month - s.month, 'your trial');
   // loans falling due have their own lines in Threads

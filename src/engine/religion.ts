@@ -54,7 +54,7 @@ type PestRite = 'nail' | 'supplication' | 'bishop';
 const PEST_RITE: Record<PestRite, { label: string; done: string }> = {
   nail: { label: 'Call for a dictator to drive the nail into the temple wall, as in the old days.', done: 'A dictator is named for the one day, and drives the bronze nail into the wall of Jupiter\'s temple' },
   supplication: { label: 'Move in the Senate for a supplication: every temple open, and the gods at a feast on their couches.', done: 'For three days every temple stands open, and the gods\' images recline on cushions before the feast set out for them' },
-  bishop: { label: 'Ask the bishop to lead the city in prayer.', done: 'The bishop leads the city through the streets with psalms, and some of the pagans walk behind him' },
+  bishop: { label: 'Ask the bishop to lead the city in prayer.', done: 'The bishop leads the city through the streets with psalms, and some who are not Christians walk behind him' },
 };
 export function pestRite(s: GameState): PestRite | undefined {
   if (isChristian(s)) return christianStatus(s) >= 2 ? 'bishop' : undefined;
@@ -85,6 +85,9 @@ export function pax(s: GameState, d: number): string {
   return got ? `Peace with the gods ${sgn(got)}` : '';
 }
 
+/** Years in which the temple on the Capitol lay burnt or was being built again: 83 to 69 BC, 69 to 75 and 80 to 89
+ *  (Livy, Periochae 98; Tacitus, Histories 3.71 and 4.53; Suetonius, Domitian 5). */
+const noCapitol = (y: number): boolean => (y >= -83 && y <= -69) || (y >= 69 && y <= 75) || (y >= 80 && y <= 89);
 const PRODIGIES = [
   'Lightning has struck the temple of Jupiter on the Capitol and melted the hand of the god\'s statue.',
   'At Reate a mule has foaled. In Picenum it rained blood for two days.',
@@ -127,7 +130,8 @@ export function religionMonthly(s: GameState): void {
   // prodigies
   if (absMonth(s) - r.prodigyAt >= 4 && chance(s, 0.035 + (r.pax < 40 ? 0.03 : 0))) {
     r.prodigyAt = absMonth(s);
-    const text = pick(s, PRODIGIES);
+    const drawn = pick(s, PRODIGIES);
+    const text = drawn === PRODIGIES[0] && noCapitol(s.year) ? 'Lightning has struck the wall and the gate at Anagnia, and the grass burned round it.' : drawn;
     if (pc.senator && s.player.inRome && !pending(s, 'prodigy')) s.pending.push({ eventId: 'prodigy', ctx: { text } });
     else {
       log(s, `PRODIGIES: ${text} The Senate orders sacrifices to expiate them.`, 'event');

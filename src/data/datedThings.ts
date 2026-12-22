@@ -76,6 +76,16 @@ export const DATED: DatedThing[] = [
   { id: 'martial_poet', kind: 'author', from: 80, re: /\bMartial's (?:poems?|verses?|epigrams?|book)\b/, source: 'On the Spectacles' },
   { id: 'juvenal', kind: 'author', from: 100, re: /\bJuvenal\b/, source: 'Satires 1' },
 
+  // ——— schools: Crates of Mallos, about 168 BC, began the study of grammar at Rome, where Livius and Ennius had only read Greek
+  // with their pupils; the Senate's decree against the rhetors is of 161 BC (Suetonius, On Grammarians 1-2 and 25) ———
+  { id: 'grammaticus', kind: 'author', from: -168, re: /\bgrammatic(?:us|i)\b|\bgrammarians?\b/i, source: 'Suetonius, On Grammarians 2',
+    before: [[/\ba grammaticus\b/g, 'a half-Greek tutor'], [/\bGrammaticus\b/g, 'Litterae Graecae'], [/\bgrammaticus\b/g, 'Greek tutor'], [/\bgrammatici\b/g, 'Greek tutors'], [/\ba grammarian\b/g, 'a Greek tutor'], [/\bGrammarian(s?)\b/g, 'Greek tutor$1'], [/\bgrammarian(s?)\b/g, 'Greek tutor$1']] },
+  { id: 'rhetor', kind: 'author', from: -165, re: /\brhetors?\b|\brhetoric(?:al|ians?)?\b/i, source: 'Suetonius, On Grammarians 25; Gellius 15.11',
+    before: [[/\bwith the rhetor, declaiming\b/g, 'in the Forum with an old friend of the house, learning to speak'], [/\bfrom the grammaticus and the rhetors\b/g, 'from Greek tutors'], [/\ba Greek rhetor\b/g, 'a Greek tutor'], [/\bGreek rhetor(s|icians)\b/g, 'Greek teachers'], [/\bGreek Rhetoricians\b/g, 'Greek Teachers'], [/\brhetor's\b/g, 'teacher\'s'], [/\bRhetor(s|icians)\b/g, 'Teachers of speaking'], [/\brhetor(s|icians)\b/g, 'teachers of speaking'], [/\bRhetor(ician)?\b/g, 'Ars dicendi'], [/\brhetor(ician)?\b/g, 'teacher of speaking'], [/\bRhetorical\b/g, 'Spoken'], [/\brhetorical\b/g, 'spoken'], [/\bRhetoric\b/g, 'Speaking'], [/\brhetoric\b/g, 'speaking']] },
+  // the port is given up in the third century, and the pepper ships use Berenice (the Periplus names both)
+  { id: 'myos_hormos', kind: 'town', to: 230, re: /\bMyos Hormos\b/, source: 'the last datable finds at Quseir al-Qadim are of the early third century',
+    after: [[/\bMyos Hormos\b/g, 'Berenice']] },
+
   // ——— laws ———
   { id: 'lex_oppia', kind: 'law', from: -215, re: /\bLex Oppia\b|\bOppian law\b/i, source: 'Livy 34.1' },
   { id: 'lex_cincia', kind: 'law', from: -204, re: /\bLex Cincia\b|\bCincian law\b/i, source: 'Cicero, On Old Age 10' },
@@ -112,6 +122,9 @@ export const DATED: DatedThing[] = [
 
   // ——— rites ———
   { id: 'io_saturnalia', kind: 'rite', from: -217, re: /\bIo Saturnalia\b/, source: 'Livy 22.1.20: the cry and the public banquet, December 217 BC' },
+  // one day by the calendar until Caesar's reform; the week of common use is first in the farces of Novius and Mummius (Macrobius, Saturnalia 1.10.1-3)
+  { id: 'saturnalia_week', kind: 'rite', from: -90, re: /\bDice are legal for a week\b|\ba week of dice\b|"Io Saturnalia!" for a week\b|\bgives the orders for a week\b/, source: 'Macrobius, Saturnalia 1.10',
+    before: [[/\bDice are legal for a week\b/g, 'Dice are legal for the day'], [/\ba week of dice\b/g, 'a day of dice'], [/"Io Saturnalia!" for a week\b/g, '"Io Saturnalia!" until dark'], [/\bgives the orders for a week\b/g, 'gives the orders for a day']] },
   { id: 'misrule', kind: 'rite', from: 54, re: /\b(?:king|queen) of misrule\b/, source: 'Tacitus, Annals 13.15: the lot at Nero\'s Saturnalia' },
   since('bacchus_hunt', 'rite', -185, 'The Senate fears the cult. In 186 BC it was hunted down; thousands died.', 'Oaths sworn at night, and nobody will say to whom. The old men of the Senate do not like it.', 'Livy 39.8-19'),
   { id: 'mass', kind: 'rite', from: 385, re: /\bMass\b(?! of people)/, source: 'Ambrose, Letters 20.4 is the first to use missa of the service',

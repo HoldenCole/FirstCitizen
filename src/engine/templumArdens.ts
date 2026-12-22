@@ -68,7 +68,7 @@ scene({
   ],
 });
 scene({
-  id: 'hg_tem_upper', key: 'templum', n: [5, 5], image: '🏆', title: 'Called Up by Name', who: there,
+  id: 'hg_tem_upper', date: [70, 8], key: 'templum', n: [5, 5], image: '🏆', title: 'Called Up by Name', who: there,
   text: 'September. The last of the city was the upper town, and on the eighth of the month they went in there, and there was nobody on the wall. They went into the houses for the plunder and came out again without touching it. Every room was full of the dead of the famine, whole families, lying as they had been put.\n\nNow the walls are being taken down to the ground, except three towers that Titus wants left, so that people may see what sort of city it was. He has had a platform built in the middle of the old camp. He thanks the army. Then he has a list read out, and as each man\'s name is called he comes up, and Titus puts on his head a crown of gold, or gives him a little spear or a neck-ring, and speaks to him as if he knew him. They are getting near your letter.',
   choices: [
     { label: 'Go up when you are called, and take it.', say: 'He does know you. He says a thing about the summer that nobody else could have told him. After that there are two oxen for every tent, and for three days nobody is sober', gain: { dig: 4, renown: 4, money: 250, stress: -6 }, record: 'was crowned by Titus before the army at Jerusalem.' },
@@ -94,7 +94,7 @@ day({ id: 'tem_ring', at: [70, 6], ready: siege, scenes: (s) => (there(s) ? ['hg
 day({ id: 'tem_fire', at: [70, 7], ready: siege, scenes: (s) => (there(s) ? ['hg_tem_council', 'hg_tem_fire'] : []),
   after: (s, seen) => { if (seen) s.flags.hgx_templum = 1; } });
 // the city falls in September; the soldier who has been through all of it is not sent through the breach once more
-day({ id: 'tem_upper', at: [70, 9], late: 3, ready: (s) => titus(s) && s.sflags.hwc_jewish_jerusalem === 'won', scenes: (s) => (there(s) && s.flags.hgx_templum ? ['hg_tem_upper'] : []),
+day({ id: 'tem_upper', at: [70, 9], late: 3, ready: (s) => titus(s) && s.sflags.hwc_jewish_jerusalem === 'won', scenes: (s) => (there(s) && s.flags.hgx_templum ? ['hg_tem_upper'] : []), tells: /Jerusalem/,
   after: (s, seen) => { if (seen && ranks(s)) s.pending = s.pending.filter((e) => !((e.eventId === 'soldier_battle' || e.eventId === 'soldier_fight') && e.ctx.hw === 'jewish' && e.ctx.ch === 'jerusalem')); } });
 day({ id: 'tem_triumph', at: [71, 5], ready: flaviansReign, scenes: (s) => (inCity(s) ? ['hg_tem_triumph'] : []),
   news: () => 'News from Rome: Vespasian and Titus have triumphed together over the Jews, in one chariot after the other. The golden table and the lampstand of the Temple were carried through the Forum, and their captain Simon was put to death at the end of it.' });

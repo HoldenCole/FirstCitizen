@@ -37,7 +37,7 @@ scene({
   ],
 });
 scene({
-  id: 'hg_tra_departure', key: 'traianus', n: [3, 3], image: '🦅', title: 'Vows for His Return', who: (s) => inCity(s) && trajan(s),
+  id: 'hg_tra_departure', date: [101, 2], key: 'traianus', n: [3, 3], image: '🦅', title: 'Vows for His Return', who: (s) => inCity(s) && trajan(s),
   text: (s) => `The twenty-fifth of March. On the Capitol, in the rain, they are vowing oxen to Jupiter, Juno, Minerva, and to eleven others by name, if the emperor shall come home safe and with a victory from the places and provinces that he is going to. The clerk reads the list slowly, so that no god can say that he was not mentioned.\n\nThe Guard went out at dawn, by the Flaminian Way, nine thousand of them, with mules. It is a long time since an emperor of Rome went to a war that he meant to be at. King Decebalus has our engineers, and our engines. He was given them by Domitian, with an allowance, and he has used both to build walls.\n\n${sonsOfAge(s).length ? `${sonsOfAge(s)[0].praenomen} is standing beside you, and has not looked at an ox all morning. He is looking at the road.` : 'Along the wall by the steps there are women with small children on their shoulders, who are trying to make out one helmet among nine thousand.'}`,
   choices: [
     { label: 'Add a vow of your own.', say: 'You promise Mars a ram if it is short. It is written on a slip, under the great ones, by a boy who has to be told how to spell Dacia', gain: { money: -40, stress: -5 } },

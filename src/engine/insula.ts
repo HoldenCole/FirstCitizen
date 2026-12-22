@@ -39,7 +39,7 @@ const EV: Record<string, EventDef> = {
   insula_cracks: {
     id: 'insula_cracks', image: '🏚', title: () => 'Cracks in the walls',
     valid: hasInsula,
-    text: (s) => `Your agent for the Subura block comes in looking grey. There is a crack from the ground floor to the sixth, wide enough to put a hand in; the shopkeepers below say they hear the walls creak at night, and the tenants on the top floors are moving out. "Even the mice have gone," he says.\n\n${crassus(s) ? 'And an agent of Marcus Crassus has already been round, with an offer.' : 'And a speculator has already been round, with an offer.'}`,
+    text: (s) => `Your agent for the Subura block comes in looking grey. There is a crack from the ground floor to the ${s.year < -100 ? 'third' : 'sixth'}, wide enough to put a hand in; the shopkeepers below say they hear the walls creak at night, and the tenants on the top floors are moving out. "Even the mice have gone," he says.\n\n${crassus(s) ? 'And an agent of Marcus Crassus has already been round, with an offer.' : 'And a speculator has already been round, with an offer.'}`,
     options: [
       { label: 'Rebuild the wall properly.', hint: () => `−${REPAIR.toLocaleString()} for certain; the block is safe`, blocked: (s) => (s.player.money < REPAIR ? 'Not enough money' : null),
         effect: (s) => fx.join('Scaffolding goes up, and for three months nobody pays rent. Then it is sound again.', fx.money(s, -REPAIR)) },

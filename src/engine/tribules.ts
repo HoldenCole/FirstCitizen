@@ -7,7 +7,7 @@ import * as fx from './effects';
 import { age, player } from './util';
 import { TOGA_AGE } from './childState';
 import { freshName } from './acquaintances';
-import { bump, comitia, rivalInTribe, tribeFavor, tribus } from './tribus';
+import { bump, comitia, rivalInTribe, tribeFavor, tribesLive, tribus } from './tribus';
 
 const ASKS = [
   { key: 'dowry', text: 'needs a dowry for his daughter, or the match falls through', cost: 1500 },
@@ -19,7 +19,7 @@ const ASKS = [
 export function tribusMonthly(s: GameState): void {
   if (s.gameOver || s.pending.length || player(s).exiled || s.flags.peregrinus || s.flags.latinus || age(s, player(s)) < TOGA_AGE) return;
   // a tribesman asks at your door in Rome (the court, the tribe's dinner): not of a man in camp or abroad
-  if (!s.player.inRome || s.player.soldier) return;
+  if (!s.player.inRome || s.player.soldier || !tribesLive(s)) return;
   if (imperialNames(s) && s.princepsId === s.playerId) return; // a tribesman petitions Caesar through his secretaries, not at the door
   if (s.flags.tribusAt !== undefined && s.stats.monthsPlayed - s.flags.tribusAt < 36) return; // three years between asks (R531; it was 20 months)
   if (!chance(s, 0.04)) return;

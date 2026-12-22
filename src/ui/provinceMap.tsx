@@ -1,4 +1,5 @@
 // The province maps: a province (or your estates) at real detail, opened from the world map.
+import { termEnd } from '../engine/romanYear';
 import { createContext, type ComponentChildren } from 'preact';
 import { useContext, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { GameState } from '../engine/types';
@@ -704,7 +705,7 @@ function ProvinceMap({ s, id }: { s: GameState; id: string }) {
       ? [`Enemies of the province in this age: ${foes.join(', ')}.`, 'Under the emperors a war comes here only when history records one, or when a people who hate Rome cross in a raid; a province\'s own trouble stays local and off the map.']
       : [`Enemies of the province in this age: ${foes.join(', ')}.`, ['Chance of a war here this year', `${Math.round(warOdds * 100)}%`, warOdds >= 0.15 ? 'bad' : undefined], 'Higher when Rome\'s armies are weak or the peoples beyond are hostile; none while a peace holds with them.'],
   } : undefined;
-  const houseTip: TipBody = { title: 'Your house', kind: capital?.name, tone: 'mine', lines: [cmd ? `You govern ${def.name} from here until the end of ${yearLabel(cmd.untilYear)}.` : staff ? `You serve the governor here as his ${staff.role}.` : 'Your legion winters near here.'] };
+  const houseTip: TipBody = { title: 'Your house', kind: capital?.name, tone: 'mine', lines: [cmd ? `You govern ${def.name} from here until ${termEnd(cmd.untilYear)}.` : staff ? `You serve the governor here as his ${staff.role}.` : 'Your legion winters near here.'] };
   const ranksTip: TipBody = { title: soldier ? 'Your legion' : 'The governor\'s army', kind: 'on the frontier', lines: [foes[0] ? `Watching ${foes[0]}.` : 'Guarding the frontier.', soldier ? 'You serve in its ranks.' : 'You serve on the governor\'s staff.'] };
   const workTip = (i: number): TipBody => {
     const w = works[i], ours = w.by === nomen;

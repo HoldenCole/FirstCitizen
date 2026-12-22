@@ -1,4 +1,5 @@
 // Religion state and pure helpers (no event imports, so military, elections and turn can use them).
+import { pollYear } from './romanYear';
 import { PATRONS, christianStatus, patronBattle } from './faithState';
 import type { GameState, Person, Religion, War } from './types';
 import { absMonth } from './courts';
@@ -129,7 +130,7 @@ export function flushRites(s: GameState): void {
  *  AD 100 even in a history where an early ruler favours the Christians: there are too few of them to have bishops. */
 export const churchAge = (s: GameState): boolean => s.year >= 100 && christianStatus(s) >= 3;
 /** The player is standing for office this year. */
-export const standing = (s: GameState): boolean => s.player.candidacy?.year === s.year;
+export const standing = (s: GameState): boolean => s.player.candidacy?.year === pollYear(s);
 /** The gravest war Rome is fighting (severity 2 or more), and where. */
 export function gravestWar(s: GameState): { war: War; where: string } | undefined {
   const w = s.world.wars.filter((x) => x.severity >= 2).sort((a, b) => b.severity - a.severity)[0];

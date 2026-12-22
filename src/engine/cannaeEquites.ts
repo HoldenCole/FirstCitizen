@@ -42,7 +42,7 @@ scene({
   ],
 });
 scene({
-  id: 'hg_cann_horse', key: 'cannae', n: [3, 5], image: '⚔', title: 'Between the River and the Foot', who: (s) => rides(s) && lostDay(s),
+  id: 'hg_cann_horse', date: [-216, 7], key: 'cannae', n: [3, 5], image: '⚔', title: 'Between the River and the Foot', who: (s) => rides(s) && lostDay(s),
   text: 'The second of August. A red tunic went up over Varro\'s tent before it was light. The Roman horse is on the right of the line, two thousand four hundred of you, with Paullus at the head. On your right hand is the river. On your left is the infantry. In front, filling all the space there is, are the Spaniards and the Gauls.\n\nThere is no room to wheel, and so there is none of what you were taught. The two lines ride straight into each other and stop. The horses stand, jammed flank to flank, and the men on them take hold of one another round the neck and pull. A sling stone has laid Paullus\' head open. He cannot keep his seat. He gets down, and those near him see him do it, and they get down too. The word runs along the line that the consul has ordered the horse to dismount.',
   choices: [
     { label: 'Get down, and fight on foot beside him.', die: { p: 0.12, how: 'killed at Cannae, on foot beside the river with Paullus\' horsemen', first: (s) => { delete s.flags.cannaeArmy; } }, say: 'They say afterwards that when Hannibal was told of it he said he would have liked it better if the consul had sent them to him in chains. When there is no more wing you go with Paullus to where the infantry is', gain: { dig: 5, health: -10 } },
@@ -51,7 +51,7 @@ scene({
   ],
 });
 scene({
-  id: 'hg_cann_busa', key: 'cannae', n: [5, 5], image: '🌾', title: 'The Bread of Busa', who: (s) => (s.flags.cannHome === 1 || rides(s)) && player(s).alive && !player(s).exiled,
+  id: 'hg_cann_busa', date: [-216, 7], key: 'cannae', n: [5, 5], image: '🌾', title: 'The Bread of Busa', who: (s) => (s.flags.cannHome === 1 || rides(s)) && player(s).alive && !player(s).exiled,
   text: 'Canusium has let you in under its roofs, and that is all it has done. There are thousands in the streets, and more come in every hour, without arms, some without tunics. Nobody commands them. The town council is indoors, considering whether it would like to have been friends with Hannibal.\n\nThen carts begin to come from a house by the gate. A woman called Busa lives there, who is rich, and a widow, or has at any rate no man who gives orders in front of people. She has corn, and she has it ground. She has cloth. She has a clerk at a table giving each man something for the road. She stands behind the clerk and counts, and when you come up she looks at your ring and asks which of them are yours.',
   choices: [
     { label: 'Take charge of the line at her door.', say: 'You get them into fifties. It turns out that most of them can be got into fifties; they had been waiting for somebody to say it. By night there is a watch set, and a list of names, four thousand of them. You had thought there was no army', gain: { dig: 4, pop: 3, up: 'stewardship' }, record: 'put the men who got away from Cannae into order at Canusium.', then: 'cann_oath' },
@@ -63,5 +63,5 @@ scene({
 day({ id: 'cann_quarrel', at: [-216, 6], ready: warOn, scenes: (s) => (rides(s) && !s.sflags.hwc_hannibal_cannae && living(s, 'paullus') && living(s, 'varro') ? ['hg_cann_quarrel'] : []) });
 day({ id: 'cann_water', at: [-216, 7], ready: warOn, scenes: (s) => (rides(s) && !s.sflags.hwc_hannibal_cannae && living(s, 'paullus') ? ['hg_cann_water'] : []) });
 // the field itself comes the month the news of it would (engine/arcCannae.ts)
-day({ id: 'cann_field', at: [-216, 8], late: 6, ready: (s) => s.pending.some((e) => e.eventId === 'han_field'), scenes: () => ['hg_cann_horse', 'han_field', 'hg_cann_busa'],
+day({ id: 'cann_field', at: [-216, 8], late: 6, ready: (s) => s.pending.some((e) => e.eventId === 'han_field'), scenes: () => ['hg_cann_horse', 'han_field', 'hg_cann_busa'], tells: /Cannae/,
   after: (s) => { const f = s.pending.find((e) => e.eventId === 'han_field'); if (f) f.ctx = { ...f.ctx, man: s.playerId }; } }); // the field is his own, not his heir's

@@ -1,8 +1,9 @@
 // Kin with their own ambitions: a son or brother who stands for office and asks for your backing, a brother
 // who resents what you inherited, and a wife whose salon makes moves of its own. Registered into EVENTS on import.
+import { pollYear, sincePolls, toPolls, votedYear, winterPolls } from './romanYear';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
-import { ELECTION_MONTH, OFFICES } from '../data/offices';
+import { OFFICES } from '../data/offices';
 import { collegeBarred, eligibility } from './elections';
 import { kinTie } from './family';
 import { isWard } from './childState';
@@ -35,8 +36,8 @@ export function kinCandidates(s: GameState): { p: Person; office: string }[] {
     if (!p.alive || p.id === pc.id || p.gender !== 'm' || p.familyId !== s.playerFamilyId || p.exiled || p.currentOffice) continue;
     if (p.id === s.sflags.oldHead) continue; // he gave the house over: he stands for nothing more (family.ts handHouse)
     // the next step up: never a junior post he has already held (the consulship and praetorship may come round again)
-    const office = LADDER.find((o) => eligibility(s, p, o, s.year).ok && !(['military_tribune', 'quaestor', 'aedile', 'tribune_plebs'].includes(o) && p.offices.some((x) => x.office === o)));
-    if (office && !(s.player.candidacy?.year === s.year && s.player.candidacy.office === office)) out.push({ p, office });
+    const office = LADDER.find((o) => eligibility(s, p, o).ok && !(['military_tribune', 'quaestor', 'aedile', 'tribune_plebs'].includes(o) && p.offices.some((x) => x.office === o)));
+    if (office && !(s.player.candidacy?.year === pollYear(s) && s.player.candidacy.office === office)) out.push({ p, office });
   }
   return out;
 }
@@ -57,7 +58,7 @@ export function kinAmbitionsMonthly(s: GameState): void {
   if (imperialNames(s) && s.year >= 14) { delete s.player.kinRun; return; }
   const run = s.player.kinRun;
   // the month after the comitia: did he win?
-  if (run && run.year === s.year && s.month === ELECTION_MONTH + 1) {
+  if (run && run.year === votedYear(s) && sincePolls(s) === 1) {
     s.player.kinRun = undefined;
     const p = s.people[run.pid];
     const seats = s.electedNext[run.office];
@@ -67,7 +68,7 @@ export function kinAmbitionsMonthly(s: GameState): void {
     if (won) {
       // he takes the last seat from a man of no house of yours (never from you); the college rules (collegeBarred) can still
       // pass him over: no two of one gens in a college of two, no second consulship inside ten years
-      const fits = (k: number) => !collegeBarred(s, run.office, s.year, p.id, seats.filter((_, j) => j !== k));
+      const fits = (k: number) => !collegeBarred(s, run.office, run.year, p.id, seats.filter((_, j) => j !== k));
       const i = [...seats].reverse().findIndex((id, k) => id !== s.playerId && !s.people[id]?.hist && fits(seats.length - 1 - k));
       const at = i >= 0 ? seats.length - 1 - i : seats.findIndex((id, k) => id !== s.playerId && fits(k));
       if (at < 0) { won = false; barred = true; } else seats[at] = p.id;
@@ -76,7 +77,7 @@ export function kinAmbitionsMonthly(s: GameState): void {
     return;
   }
   // the spring: one of your house asks to stand, at most every other year
-  if (s.month !== ELECTION_MONTH - 3 || run || !grown(s) || s.pending.length) return;
+  if (toPolls(s) !== 3 || run || !grown(s) || s.pending.length) return;
   if (s.flags.kinRunYear !== undefined && s.year - s.flags.kinRunYear < 2) return;
   const cands = kinCandidates(s);
   if (!cands.length || !chance(s, 0.6)) return;
@@ -108,17 +109,17 @@ const EV: Record<string, EventDef> = {
   kin_stands: {
     id: 'kin_stands', image: '🗳', title: (s, c) => `${shortName(who(s, c))} Will Stand`,
     valid: (s, c) => alive(s, c) && String(c.pid) !== s.sflags.oldHead && !(imperialNames(s) && s.year >= 14),
-    text: (s, c) => { const p = who(s, c); return `Your ${tie(s, p)} ${shortName(p)} has made up his mind: this summer he stands for ${officeName(c)}. He has the age and the right, and he has been canvassing quietly since the winter. Now he asks for what only you can give him: your name, your clients in the Forum each morning, and your purse.`; },
+    text: (s, c) => { const p = who(s, c); return `Your ${tie(s, p)} ${shortName(p)} has made up his mind: this ${winterPolls(s) ? 'winter' : 'summer'} he stands for ${officeName(c)}. He has the age and the right, and he has been canvassing quietly since the ${winterPolls(s) ? 'summer' : 'winter'}. Now he asks for what only you can give him: your name, your clients in the Forum each morning, and your purse.`; },
     options: [
       { label: 'Back him with everything you have.', hint: (s, c) => `−${fmtMoney(kinBackCost(s))} denarii, influence −8; his odds ${pct(kinOdds(s, who(s, c), String(c.office), 'full'))}; his opinion +15`,
-        effect: (s, c) => { const p = who(s, c); const odds = kinOdds(s, p, String(c.office), 'full'); s.player.kinRun = { pid: p.id, office: String(c.office), year: s.year, odds, backed: 'full' }; addOpinion(p, 15, 'You backed his candidacy with everything you had'); return fx.join(`Your clients walk the Forum for him every morning (his odds ${pct(odds)})`, fx.money(s, -kinBackCost(s)), fx.influence(s, -8)); } },
+        effect: (s, c) => { const p = who(s, c); const odds = kinOdds(s, p, String(c.office), 'full'); s.player.kinRun = { pid: p.id, office: String(c.office), year: pollYear(s), odds, backed: 'full' }; addOpinion(p, 15, 'You backed his candidacy with everything you had'); return fx.join(`Your clients walk the Forum for him every morning (his odds ${pct(odds)})`, fx.money(s, -kinBackCost(s)), fx.influence(s, -8)); } },
       { label: 'Lend him your name, and no more.', hint: (s, c) => `Influence −3; his odds ${pct(kinOdds(s, who(s, c), String(c.office), 'name'))}`,
-        effect: (s, c) => { const p = who(s, c); const odds = kinOdds(s, p, String(c.office), 'name'); s.player.kinRun = { pid: p.id, office: String(c.office), year: s.year, odds, backed: 'name' }; return fx.join(`He stands as a man of your house (his odds ${pct(odds)})`, fx.influence(s, -3)); } },
+        effect: (s, c) => { const p = who(s, c); const odds = kinOdds(s, p, String(c.office), 'name'); s.player.kinRun = { pid: p.id, office: String(c.office), year: pollYear(s), odds, backed: 'name' }; return fx.join(`He stands as a man of your house (his odds ${pct(odds)})`, fx.influence(s, -3)); } },
       { label: 'Buy the tribes for him.', hint: (s, c) => `−${fmtMoney(kinBuyCost(s))} denarii; his odds ${pct(kinOdds(s, who(s, c), String(c.office), 'bought'))}; his opinion +15. If he wins, 25% the bribery comes out: your bribery exposure +10, dignitas −5`,
         blocked: (s) => (s.player.money < kinBuyCost(s) ? `You need ${fmtMoney(kinBuyCost(s))} denarii.` : null),
-        effect: (s, c) => { const p = who(s, c); const odds = kinOdds(s, p, String(c.office), 'bought'); s.player.kinRun = { pid: p.id, office: String(c.office), year: s.year, odds, backed: 'bought' }; addOpinion(p, 15, 'You bought the tribes for him'); return fx.join(`Your agents carry purses to the heads of the tribes (his odds ${pct(odds)})`, fx.money(s, -kinBuyCost(s))); } },
+        effect: (s, c) => { const p = who(s, c); const odds = kinOdds(s, p, String(c.office), 'bought'); s.player.kinRun = { pid: p.id, office: String(c.office), year: pollYear(s), odds, backed: 'bought' }; addOpinion(p, 15, 'You bought the tribes for him'); return fx.join(`Your agents carry purses to the heads of the tribes (his odds ${pct(odds)})`, fx.money(s, -kinBuyCost(s))); } },
       { label: 'Give him your own clients, and go without them yourself.', hint: (s, c) => `Free; his odds ${pct(kinOdds(s, who(s, c), String(c.office), 'clients'))}; his opinion +20. Your own elections this year and next −5`,
-        effect: (s, c) => { const p = who(s, c); const odds = kinOdds(s, p, String(c.office), 'clients'); s.player.kinRun = { pid: p.id, office: String(c.office), year: s.year, odds, backed: 'clients' }; s.flags.kinClientsUntil = s.year + 1; addOpinion(p, 20, 'You gave him your own clients'); return `Every man who greets you in the morning now walks the Forum for ${shortName(p)} instead (his odds ${pct(odds)}; your own elections −5 until ${yearLabel(s.year + 1)})`; } },
+        effect: (s, c) => { const p = who(s, c); const odds = kinOdds(s, p, String(c.office), 'clients'); s.player.kinRun = { pid: p.id, office: String(c.office), year: pollYear(s), odds, backed: 'clients' }; s.flags.kinClientsUntil = s.year + 1; addOpinion(p, 20, 'You gave him your own clients'); return `Every man who greets you in the morning now walks the Forum for ${shortName(p)} instead (his odds ${pct(odds)}; your own elections −5 until ${yearLabel(s.year + 1)})`; } },
       { label: 'Tell him to wait a year.', hint: () => 'He does not stand; his opinion −15',
         effect: (s, c) => { addOpinion(who(s, c), -15, 'You told him to wait his turn'); const p = who(s, c); return `${p.id === player(s).fatherId ? 'He is your father, and he hears it from his son. He gets up, and looks for his cloak himself, and goes out without a word' : age(s, p) > age(s, player(s)) ? 'He says that he has waited longer than you have lived in this house as a man. But he does not stand' : 'He bows to the head of the house, and goes out without a word'} (opinion −15).`; } },
     ],

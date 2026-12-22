@@ -61,7 +61,7 @@ scene({
   ],
 });
 scene({
-  id: 'hg_soc_bier', key: 'socii', n: [4, 4], image: '⚱', title: 'The Consul Comes Home', who: (s) => inCity(s) && fell(s),
+  id: 'hg_soc_bier', date: [-90, 5], key: 'socii', n: [4, 4], image: '⚱', title: 'The Consul Comes Home', who: (s) => inCity(s) && fell(s),
   text: 'They have brought the consul Rutilius in from the Tolenus, where he was killed on the day of the matrons\' feast. He did not come alone. They thought it right to bring home all the men of family, and they have come in by the Esquiline Gate since the third hour, on whatever would carry them, and people are walking beside the carts and looking under the cloths.\n\nThere is a sound that you took at first for something at the cattle market. It goes from street to street, as each cart gets to its own door. By evening there is hardly a recruiting table left standing on the Campus. The Senate is sitting by lamplight on whether this should ever be done again.',
   choices: [
     { label: 'Walk with the cart that has no one beside it.', say: 'He is about twenty, and has a purple stripe, and nobody has come. You learn from the driver that his people are at Antium for the summer. You sit up with him, and in the morning they arrive', gain: { dig: 2, stress: 3, inf: 2 } },
@@ -73,7 +73,7 @@ scene({
 // ————— the army in Italy —————
 chain('marsi', 'The War with the Marsi', 'hg_mar_tolenus');
 scene({
-  id: 'hg_mar_tolenus', key: 'marsi', n: [1, 3], image: '⚔', title: 'What Came Down the River', who: (s) => italy(s) && fell(s),
+  id: 'hg_mar_tolenus', date: [-90, 5], key: 'marsi', n: [1, 3], image: '⚔', title: 'What Came Down the River', who: (s) => italy(s) && fell(s),
   text: (s) => `Early summer, on the Tolenus, under the Marsian hills. ${living(s, 'marius') ? 'You are in the lower camp, with Marius. He is sixty-six and so fat that he has to be helped on to his horse, and he has been telling the consul for a month that the recruits are not ready.' : 'You are in the lower camp, with the legate, who has been telling the consul for a month that the recruits are not ready.'} The consul Rutilius has the upper camp and his own bridge, and does not care to be told.\n\nIn the middle of the morning somebody who is watering a mule calls out. There is a shield coming down the river. It is a Roman one. Then there is a man, face down, and after him so many that they catch on the piles of your bridge and turn round there, and others catch on them. Nobody on the bank says anything. ${living(s, 'marius') ? 'Marius looks at it as a farmer looks at a cloud.' : 'The legate counts under his breath.'} If the enemy is up there killing these, he says, then he is not at home. He has the trumpets blown for crossing.`,
   choices: [
     { label: 'Be the first across.', die: { p: 0.05, how: 'killed at the river Tolenus, in the war with the allies' }, say: 'There are about fifty of them in the camp over there, and the cooking fires are lit. By noon you are sitting in it, with their dinner, and the Marsi who have beaten a consul must sleep on a hill without any', gain: { renown: 5, dig: 3, health: -5 }, record: 'crossed the Tolenus under Marius and took the Marsian camp.' },
@@ -107,7 +107,7 @@ day({ id: 'soc_varius', at: [-90, 3], ready: warOn, scenes: (s) => (inCity(s) ? 
   news: () => 'News from Rome: the tribune Varius has a court sitting to find out who advised the allies to rise. It is the only one that is open, and it finds against men the knights dislike.' });
 // the battle is fought at the end of June (data/histwars.ts consul_dead), and these come when it has gone as it went: a man
 // in that army who helped to win it has his own fight instead. In the ranks the scene stands for the fight.
-day({ id: 'soc_bier', at: [-90, 6], late: 2, ready: fell, scenes: (s) => (inCity(s) ? ['hg_soc_bier'] : italy(s) ? ['hg_mar_tolenus'] : []),
+day({ id: 'soc_bier', at: [-90, 6], late: 2, ready: fell, scenes: (s) => (inCity(s) ? ['hg_soc_bier'] : italy(s) ? ['hg_mar_tolenus'] : []), tells: /Tolenus|Rutilius/,
   after: (s, seen) => { if (seen) s.pending = s.pending.filter((e) => !((e.eventId === 'soldier_battle' || e.eventId === 'soldier_fight') && e.ctx.hw === 'social' && e.ctx.ch === 'consul_dead')); } });
 day({ id: 'mar_kin', at: [-90, 8], ready: warOn, scenes: (s) => (italy(s) ? ['hg_mar_kin'] : []) });
 day({ id: 'mar_asculum', at: [-89, 10], ready: rep, scenes: (s) => (italy(s) ? ['hg_mar_asculum'] : []),

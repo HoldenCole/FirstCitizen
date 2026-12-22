@@ -28,7 +28,7 @@ chain('decius', 'The Year of the Certificate', 'hg_dec_fabian');
 const decius = (s: GameState): boolean => onThrone(s, 'decius');
 
 scene({
-  id: 'hg_dec_fabian', key: 'decius', n: [1, 4], image: '🕯', title: 'A Farmer Called Fabian', who: inCity,
+  id: 'hg_dec_fabian', date: [250, 0], key: 'decius', n: [1, 4], image: '🕯', title: 'A Farmer Called Fabian', who: inCity,
   text: (s) => `January, the third week. The Christians' bishop has been put to death. He was called Fabian, and he had been a farmer; when they were choosing a bishop fourteen years ago he had come up from the country to see it, and a dove sat on his head, and that settled it. It is said that Decius was glad. He would sooner be told of a rival for the throne, he says, than of another bishop in Rome.\n\nThey are burying him tonight out on the Appian Way, underground, in the galleries that they dig there. They are allowed to: it is a burial club, and there is a law for those. There are not many lamps. At the turning by the third milestone two men of the Watch are sitting on a wall, with a tablet, and they are looking at faces. ${isChristian(s) ? 'He baptised people whom you love. If you walk past those two you will be on the tablet.' : 'The man who sells you oil is among them. He has seen you, and has looked quickly at the ground.'}`,
   choices: [
     { label: 'Walk in behind the bier.', risk: { p: 0.35, what: 'your name goes down on the tablet', say: 'One of them asks you how it is spelled. Nothing happens. It is only that somewhere there is now a tablet', gain: { stress: 8, dig: -1 } }, say: 'It is cold down there, and smells of new earth. They set a slab with his name on it, and four Greek letters for his office, and leave a space after it for whoever is next. No one is next for fourteen months', gain: { stress: -2, clients: 3, up: 'learning' }, record: 'walked behind the bier of Fabian, the Christians\' bishop.' },
@@ -71,7 +71,7 @@ scene({
 chain('moesia', 'Decius and the Goths', 'hg_dec_beroe');
 const staff = onStaff('moesia');
 scene({
-  id: 'hg_dec_beroe', key: 'moesia', n: [1, 4], image: '🐎', title: 'Horses with Their Saddles Off', who: staff,
+  id: 'hg_dec_beroe', date: [250, 6], key: 'moesia', n: [1, 4], image: '🐎', title: 'Horses with Their Saddles Off', who: staff,
   text: 'Summer, at Beroe, on the south side of the Haemus. It took the army six days to get over the pass after King Cniva, and on the last of them men were asleep on their feet. Decius gave them a day. The horses had their saddles off, and were rolling. You were writing up the forage.\n\nThat was yesterday. They came down in the middle of the morning, from the side that had no pickets on it, because it was the side that we had come from. There was never any line. Decius got away on somebody\'s mare with a few hundred round him. What there is of the army is going back over the pass now, to the river, where Gallus has a legion that has not been beaten. In your tent there is the army chest, and there are the rolls with the name of every man. You have one mule.',
   choices: [
     { label: 'Load the rolls.', say: 'On the river you read them out, name by name, for three evenings, and make a mark at each silence. It is the only way that anyone will ever know. Decius comes and stands at the back on the second evening', gain: { dig: 4, inf: 3, stress: 3, like: [['decius', 6, 'you saved the rolls at Beroe']] } },
@@ -111,7 +111,7 @@ day({ id: 'dec_fabian', at: [250, 1], ready: decius, scenes: (s) => (inCity(s) ?
 day({ id: 'dec_prison', at: [250, 3], ready: decius, scenes: (s) => (inCity(s) ? ['hg_dec_prison'] : []) });
 day({ id: 'dec_fallen', at: [251, 2], ready: (s) => heldThrone(s, 'decius'), scenes: (s) => (inCity(s) ? ['hg_dec_fallen'] : []) });
 day({ id: 'dec_news', at: [251, 6], late: 2, ready: abritusLost, scenes: (s) => (inCity(s) ? ['hg_dec_news'] : staff(s) ? ['hg_dec_terms'] : []) });
-day({ id: 'dec_beroe', at: [250, 7], late: 1, ready: (s) => s.sflags.hwc_goths_beroe === 'lost', scenes: (s) => (staff(s) ? ['hg_dec_beroe'] : []) });
+day({ id: 'dec_beroe', at: [250, 7], late: 1, ready: (s) => s.sflags.hwc_goths_beroe === 'lost', scenes: (s) => (staff(s) ? ['hg_dec_beroe'] : []), tells: /Beroe/ });
 day({ id: 'dec_philippopolis', at: [250, 10], ready: (s) => s.sflags.hwc_goths_beroe === 'lost' && decius(s), scenes: (s) => (staff(s) ? ['hg_dec_philippopolis'] : []),
   news: () => 'News from Thrace: Philippopolis has fallen to King Cniva and the Goths, with everyone from the country round who had taken refuge there. Its governor had himself hailed emperor and tried to make terms.' });
 day({ id: 'dec_marsh', at: [251, 5], ready: (s) => decius(s) && isAlive(s, 'gallus') && s.sflags.hwc_goths_abritus === undefined && s.world.wars.some((w) => w.hist === 'goths'), scenes: (s) => (staff(s) ? ['hg_dec_marsh'] : []) });

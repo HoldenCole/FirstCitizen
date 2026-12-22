@@ -12,7 +12,10 @@ import { remember } from './rivalState';
 import * as fx from './effects';
 import { acquittedOn } from './courts';
 
-const PEOPLES = ['the Macedonians', 'the Sicilians', 'the cities of Asia', 'the Sardinians', 'the Achaeans', 'the people of Cilicia'];
+/** Provincials look for a young accuser at Rome from the first standing court, of 149 BC (Cicero, Brutus 106), to the trials
+ *  before the Senate that Pliny knew (Letters 2.11, 3.9); the governors of the late empire answer to the prefects. */
+const CASES_FROM = -149, CASES_TO = 200;
+const PEOPLES = [{ who: 'the Macedonians', from: -146 }, { who: 'the Sicilians', from: -227 }, { who: 'the cities of Asia', from: -126 }, { who: 'the Sardinians', from: -227 }, { who: 'the Achaeans', from: -27 }, { who: 'the people of Cilicia', from: -100 }];
 /** A consular or praetorian outside your house: the kind of man provincials accuse. */
 function accused(s: GameState): Person | undefined {
   const pool = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.dignitas >= 150 && !wearsPurple(s, p) && !p.currentOffice && acquittedOn(s, p, 'repetundae') === undefined && !bonded(s, p.id)); // never a man you are bound to
@@ -24,9 +27,9 @@ export function youthCaseMonthly(s: GameState): void {
   const pc = player(s);
   if (s.gameOver || pc.exiled || s.pending.length) return;
   const a = age(s, pc);
-  if (!s.flags.youthCaseSeen && a >= 18 && a <= 25 && !pc.senator && s.player.inRome && !s.player.trial && !s.player.soldier && chance(s, 0.02)) {
+  if (!s.flags.youthCaseSeen && a >= 18 && a <= 25 && !pc.senator && s.player.inRome && !s.player.trial && !s.player.soldier && s.year >= CASES_FROM && s.year <= CASES_TO && chance(s, 0.02)) {
     const d = accused(s);
-    if (d) { s.flags.youthCaseSeen = 1; s.pending.push({ eventId: 'youth_case', ctx: { did: d.id, who: pick(s, PEOPLES) } }); }
+    if (d) { s.flags.youthCaseSeen = 1; s.pending.push({ eventId: 'youth_case', ctx: { did: d.id, who: pick(s, PEOPLES.filter((p) => s.year >= p.from).map((p) => p.who)) } }); }
     return;
   }
   // the son remembers

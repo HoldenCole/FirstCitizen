@@ -34,6 +34,7 @@
 // Dacian war ends, won, at the peace of autumn 102 (truceMonthly), and the second breaks out in January 105 on the chapter
 // after it (resumeWars). Between the two the war is off the map, and a dated item that waits on one of the second war's
 // beats waits with it (beatDue).
+import { holdOutcome } from './sceneDate';
 import { sullaInTheEast } from './sullaAway';
 import type { Person, GameState, War } from './types';
 import { EVENTS, type EventDef } from './events';
@@ -403,7 +404,7 @@ function endByDate(s: GameState, war: War, def: HistWarDef, end: WarEnd, mine: b
   if (s.world.wars.includes(war)) endWar(s, war, end.won); // a war whose last chapter is not marked final still ends
   const sol = s.player.soldier;
   if (!mine && sol && sol.province === war.province) {
-    s.pending.push({ eventId: 'soldier_fight', ctx: { war: war.id, hw: def.id, ch: fin.id, good: end.won ? 1 : 0, ...(again ? { again } : {}) } });
+    s.pending.push({ eventId: 'soldier_fight', at: [s.year, s.month], ctx: { war: war.id, hw: def.id, ch: fin.id, good: end.won ? 1 : 0, ...(again ? { again } : {}) } });
   }
 }
 
@@ -429,7 +430,7 @@ function truceMonthly(s: GameState, war: War, def: HistWarDef, t: HistTruce, min
   if (s.world.wars.includes(war)) endWar(s, war, true);
   log(s, `PEACE: ${t.made}`, 'war');
   const sol = s.player.soldier;
-  if (last && !mine && sol && sol.province === war.province) s.pending.push({ eventId: 'soldier_fight', ctx: { war: war.id, hw: def.id, ch: last.id, good: 1 } });
+  if (last && !mine && sol && sol.province === war.province) s.pending.push({ eventId: 'soldier_fight', at: [s.year, s.month], ctx: { war: war.id, hw: def.id, ch: last.id, good: 1 } });
 }
 
 /** The month a chapter's day in history comes (year × 12 + month, as courts.ts absMonth), if the sources give one. */
@@ -544,7 +545,8 @@ function fight(s: GameState, war: War, def: HistWarDef, ch: HistChapter, mine: b
   if (field && sol && sol.province === war.province) {
     const ctx: Record<string, string | number> = { war: war.id, hw: def.id, ch: ch.id, good: good ? 1 : 0, ...(shown !== ch ? { again: 1 } : {}) };
     if (p !== undefined) { ctx.odds = Math.round(p * 100); ctx.why = why; } // the soldier's scene says them (engine/soldier.ts)
-    s.pending.push({ eventId: 'soldier_fight', ctx });
+    s.pending.push({ eventId: 'soldier_fight', at: [s.year, s.month], ctx }); // headed with the month of the battle (engine/sceneDate.ts)
+    holdOutcome(s, [s.year, s.month], 'soldier_fight', new RegExp(`^${shown.title}: `)); // he fights it before he reads how it went
   }
 }
 
@@ -555,6 +557,31 @@ const warOfBegin = (s: GameState, c: BeginCtx): War | undefined => s.world.wars.
 const goesWhere = (c: BeginCtx): string | undefined => HIST_BY_ID[String(c.hw)]?.province;
 const commands = (s: GameState, c: BeginCtx): boolean => !!s.player.command && s.player.command.province === goesWhere(c);
 const inRanks = (s: GameState, c: BeginCtx): boolean => !!s.player.soldier && s.player.soldier.province === goesWhere(c);
+
+/** How the news of a war is taken in the city, by the age and by the war (no dice: the scene may be read twice). */
+const OPENS: { to: number; lines: string[] }[] = [
+  { to: -134, lines: [
+    'The consuls will hold the levy on the Capitol, and every man of an age for it is counting how many campaigns he has served.',
+    'The doors of Janus stand open. The praetor has the list of the legions, and mothers go and stand under it who cannot read.',
+    'The fathers will settle which consul has it. In the street they are asking who has oxen to sell, and what a pair of boots will cost by the summer.',
+  ] },
+  { to: -28, lines: [
+    'There will be a fight in the Senate over who is to have the command, and another in the Forum over who is to pay for it.',
+    'The contractors were on the steps of the treasury before the news was an hour old. Men who have never seen the place are drawing it with a stick in the dust of the Forum.',
+    'The recruiting officers go out to the country towns this month. Any man with no land and good feet will be made welcome.',
+  ] },
+  { to: 283, lines: [
+    'The despatches go up to the Palatine under seal, and the city lives on what the couriers\' grooms let fall.',
+    'The legions are there already, on the frontier, and Rome will hear how it goes when it is over. At the baths there are two opinions of it, and both are held very loudly.',
+    'Vows are made on the Capitol for Caesar\'s victory. In the shops they want to know only whether it will touch the price of corn.',
+  ] },
+  { to: 9_999, lines: [
+    'The orders go out from wherever the emperor is, and he is not in Rome. Here they will know that it is won when the statues are ordered.',
+    'The tax for it has come before the news of it. The prefect has the letter read out in the Forum, and it is cheered as many times as the clerk\'s paper says.',
+    'The landlords have been told how many recruits they owe, and are going through their tenants for the ones they can best spare.',
+  ] },
+];
+const opensWith = (s: GameState, hw: string): string => { const l = OPENS.find((o) => s.year <= o.to)!.lines; return l[[...hw].reduce((a, ch) => a + ch.charCodeAt(0), 0) % l.length]; };
 
 const begins: EventDef = {
   id: 'hw_begins', image: '⚔',
@@ -567,12 +594,12 @@ const begins: EventDef = {
     const where = PROVINCES[def.province].name;
     const sol = s.player.soldier;
     const you = sol ? (sol.province === def.province ? '\n\nYour legion is already there.' : '\n\nYour legion may yet be sent.') : s.player.command?.province === def.province ? '\n\nThe war is in your province. It is yours to fight.' : '';
-    return `${intro}\n\nThe war will be fought in ${where}. ${mine ? 'Your generals will fight it in your name, and Rome will hold you to account for how it goes.' : 'Whoever commands there will decide how it goes; whoever does not will read the news.'}${you}`;
+    return `${intro}\n\nThe war will be fought in ${where}. ${mine ? 'Your generals will fight it in your name, and Rome will hold you to account for how it goes.' : opensWith(s, String(c.hw))}${you}`;
   },
   options: [
     // (a man with no part in it may always just read the news)
     { label: 'Wait for the news, like everyone else.', labelFn: (s, c) => (commands(s, c) ? 'Call the legates, and say nothing to Rome until there is something to say.' : inRanks(s, c) ? 'Sharpen your sword, and keep your thoughts to yourself.' : isPrinceps(s) ? 'Seal the generals\' orders, and wait for the couriers.' : 'Wait for the news, like everyone else.'),
-      hint: () => 'Nothing gained or lost', effect: () => 'The war is on the map: watch it on the Wars view.' },
+      hint: () => 'Nothing gained or lost', effect: () => 'You go home. The first letters from the army will be weeks on the road, and the first rumours a good deal quicker.' },
     // its commander: his own purse for the men's boots
     { label: 'Buy the men boots and cloaks before they march.', hidden: (s, c) => !commands(s, c), blocked: (s, c) => (!commands(s, c) ? 'The war is not yours to fight.' : s.player.money < BEGIN.boots ? `You need ${BEGIN.boots.toLocaleString('en-US')} denarii.` : null),
       hint: () => `−${BEGIN.boots.toLocaleString('en-US')} denarii; loyalty +${BEGIN.bootsLoyalty}`,
