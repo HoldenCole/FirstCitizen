@@ -8,8 +8,9 @@
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
+import { LAWS } from '../data/laws';
 import { clamp, rand } from './rng';
-import { addOpinion, addRelation, fmtMoney, log, player, shortName, stat, yearLabel, yearsBetween } from './util';
+import { addOpinion, addRelation, applyWorldDeltas, fmtMoney, lawEnacted, log, player, shortName, stat, yearLabel, yearsBetween } from './util';
 import { killPerson, playerDies } from './family';
 import { absMonth, exilePlayer } from './courts';
 import { governorOf } from './provstate';
@@ -373,6 +374,12 @@ export function takeThrone(s: GameState, how: 'battle' | 'guard' | 'vacant' | 'd
   log(s, `${shortName(pc)} enters Rome as emperor${old ? `; ${shortName(old)} has lost the throne` : ''}. The Senate meets to vote the powers.`, 'war');
   // Rome: the Guard's gift, the fallen emperor (his memory, once he is dead: the scene that kills him calls it), the
   // Senate's law, in that order
+  // the law of the powers is voted in that scene (purple_senate), and not again by the House (engine/senate.ts)
+  s.sflags.senate_imperio = pc.id;
+  if (!lawEnacted(s, 'lex_de_imperio')) {
+    s.laws.push({ id: 'lex_de_imperio', enactedYear: s.year, proposerId: '' });
+    applyWorldDeltas(s, LAWS.lex_de_imperio.onEnact);
+  }
   const scenes = [...(guardDone ? [] : ['purple_guard']), ...(old ? [old.alive ? 'purple_fallen' : 'purple_memory'] : []), 'purple_senate'];
   s.pending.unshift(...scenes.map((eventId) => ({ eventId, ctx: {} })));
 }
@@ -404,12 +411,12 @@ function armyChooses(s: GameState, a: ArmyId, how: Approach): string {
     setList(s, 'purpleWith', [...list(s, 'purpleWith'), a]);
     if (how === 'promised') { s.flags.purpleOwed = (s.flags.purpleOwed ?? 0) + n * PER_LEGION_PROMISED; parts.push(`you owe them ${fmtMoney(n * PER_LEGION_PROMISED)} denarii if you win`); }
     if (leg) addOpinion(leg, 10, 'he declared for you');
-    parts.unshift(`${nm} hail you emperor and put your portrait on their standards (${n} legion${n === 1 ? '' : 's'}).`);
+    parts.unshift(`${nm} ${many(s, [a]) ? 'hail you emperor and put your portrait on their standards' : 'hails you emperor and puts your portrait on its standards'} (${n} legion${n === 1 ? '' : 's'}).`);
     if (a === 'egypt') { s.world.grain = clamp(s.world.grain - 15, 0, 100); parts.push('Alexandria holds back the grain fleet: Rome\'s grain −15'); }
   } else {
     setList(s, 'purpleAgainst', [...list(s, 'purpleAgainst'), a]);
     if (leg) addOpinion(leg, -10, 'you asked him to betray his emperor');
-    parts.unshift(`${nm} renew their oath to ${foeName(s)}${how === 'paid' ? ', and keep your silver' : ''}.`);
+    parts.unshift(`${nm} ${many(s, [a]) ? 'renew their oath' : 'renews its oath'} to ${foeName(s)}${how === 'paid' ? `, and ${many(s, [a]) ? 'keep' : 'keeps'} your silver` : ''}.`);
   }
   advance(s);
   return fx.join(...parts);
@@ -458,7 +465,7 @@ function march(s: GameState, how: 'force' | 'wait' | 'legate'): string {
       const back = w[w.length - 1];
       setList(s, 'purpleWith', w.slice(0, -1));
       setList(s, 'purpleAgainst', [...list(s, 'purpleAgainst'), back]);
-      out = fx.join(out, `While you wait, ${ARMIES[back].name(s.year)} think better of it and go back to ${foeName(s)}.`);
+      out = fx.join(out, `While you wait, ${ARMIES[back].name(s.year)} ${many(s, [back]) ? 'think better of it and go back' : 'thinks better of it and goes back'} to ${foeName(s)}.`);
     }
   } else {
     const leg = vanguardLegate(s);
@@ -596,10 +603,21 @@ ACTIONS.push({
 // ————————————————— Scenes —————————————————
 
 const armyOf = (c: Record<string, string | number>): ArmyId => (String(c.army) in ARMIES ? (String(c.army) as ArmyId) : 'danube');
+/** "the legions of the Rhine" are many, though one army; "the field army of Gaul" is one */
+const many = (s: GameState, xs: readonly ArmyId[]) => xs.length > 1 || xs.some((a) => / legions? /.test(` ${ARMIES[a].name(s.year)} `));
 const sideNote = (s: GameState) => {
   const w = list(s, 'purpleWith'), a = list(s, 'purpleAgainst');
-  return `${w.length ? `${cap(names(s, w))} ${w.length === 1 ? 'has' : 'have'} declared for you.` : 'No army has declared for you yet.'}${a.length ? ` ${cap(names(s, a))} stand${a.length === 1 ? 's' : ''} by ${foeName(s)}.` : ''}`;
+  return `${w.length ? `${cap(names(s, w))} ${many(s, w) ? 'have' : 'has'} declared for you.` : 'No army has declared for you yet.'}${a.length ? ` ${cap(names(s, a))} ${many(s, a) ? 'stand' : 'stands'} by ${foeName(s)}.` : ''}`;
 };
+/** Risings that failed, as a man of that year could know them: Scribonianus in Dalmatia, AD 42 (Suetonius, Claudius 13),
+ *  Vindex in 68, Saturninus in January 89, Avidius Cassius in 175 (Dio 72.27). */
+export function aloneExamples(y: number): string {
+  if (y > 175) return 'Saturninus rose on the Rhine with two legions and was dead within the month; Avidius Cassius ruled the East for three months before a centurion brought his head to Marcus.';
+  if (y > 88) return 'Vindex raised Gaul against Nero and was dead by the end of the spring; Saturninus rose on the Rhine with two legions and was dead within the month.';
+  if (y > 68) return 'Scribonianus raised two legions in Dalmatia against Claudius, and by the fifth day they had left him; Vindex raised Gaul against Nero and was dead by the end of the spring.';
+  if (y > 42) return 'Scribonianus raised two legions in Dalmatia against Claudius, and by the fifth day they had left him.';
+  return 'Men remember what becomes of a general whose neighbours sit still.';
+}
 const strengthNote = (s: GameState) => { const f = forces(s); return `Legions: yours ${f.own}, declared for you ${f.declared}, still with ${foeName(s)} ${f.loyal}${s.flags.purpleGuard ? '' : ` and ${guardName(s)}`}.`; };
 const reignNote = (s: GameState) => { const em = foe(s); return em ? `${shortName(em)} has reigned ${reignYears(s, em)} year${reignYears(s, em) === 1 ? '' : 's'}; his hold on the armies is ${holdWord(emperorHold(s))}.` : ''; };
 const fallen = (s: GameState) => (s.sflags.purpleFallen ? s.people[s.sflags.purpleFallen] : undefined);
@@ -661,7 +679,7 @@ const PURPLE_EVENTS: Record<string, EventDef> = {
       const leg = legateOf(s, a);
       const n = legionsOf(s, a);
       const mood = !leg ? '' : leg.opinion >= 30 ? ', an old friend,' : leg.opinion <= -20 ? ', who has never liked you,' : '';
-      return `${cap(ARMIES[a].name(s.year))} (${n} legion${n === 1 ? '' : 's'}) have not yet taken the oath to anyone. Their legate${leg ? `, ${shortName(leg)}${mood}` : ''} waits for your letter, and for ${foeName(s)}'s.${a === 'egypt' ? ' Egypt holds Rome\'s grain: whoever has Alexandria can starve the city.' : ''}\n\n${sideNote(s)} ${reignNote(s)} ${strengthNote(s)} If the battle were fought today you would win it ${pct(battleOdds(s, 'steady'))} of the time.`;
+      return `${cap(ARMIES[a].name(s.year))} (${n} legion${n === 1 ? '' : 's'}) ${many(s, [a]) ? 'have' : 'has'} not yet taken the oath to anyone. ${many(s, [a]) ? 'Their' : 'Its'} legate${leg ? `, ${shortName(leg)}${mood}` : ''} waits for your letter, and for ${foeName(s)}'s.${a === 'egypt' ? ' Egypt holds Rome\'s grain: whoever has Alexandria can starve the city.' : ''}\n\n${sideNote(s)} ${reignNote(s)} ${strengthNote(s)} If the battle were fought today you would win it ${pct(battleOdds(s, 'steady'))} of the time.`;
     },
     valid: (s, c) => s.sflags.purple === 'armies' && !!s.player.command && String(c.army) in ARMIES,
     options: [
@@ -685,7 +703,7 @@ const PURPLE_EVENTS: Record<string, EventDef> = {
   },
   purple_alone: {
     id: 'purple_alone', image: '🌑', title: () => 'No One Comes',
-    text: (s) => `${sideNote(s)} The rumour runs through your camp that the emperor's legions are already marching, and your soldiers have begun to count heads. Saturninus rose on the Rhine with two legions and was dead within the month; Avidius Cassius ruled the East for three months before a centurion brought his head to Marcus.\n\n${strengthNote(s)}`,
+    text: (s) => `${sideNote(s)} The rumour runs through your camp that the emperor's legions are already marching, and your soldiers have begun to count heads. ${aloneExamples(s.year)}\n\n${strengthNote(s)}`,
     valid: (s) => s.sflags.purple === 'alone' && !!s.player.command,
     options: [
       {

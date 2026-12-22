@@ -66,11 +66,12 @@ export const GENTES: GensDef[] = [
 ];
 // The senate of the early Empire (AD 14-199): a few surviving old houses beside the new men of Italy,
 // Spain and Gaul whom the emperors raised. The individuals generated from them are fictional.
+// (no Tacitus and no Frontinus among them: a player reads those as the historian and the engineer)
 export const EARLY_IMPERIAL_GENTES: GensDef[] = [
   { nomen: 'Calpurnius', cognomina: ['Piso', 'Frugi', 'Agricola'], patrician: false, faction: 'optimates', prestige: 80, wealth: 1_500_000, praenomina: ['Lucius', 'Gaius', 'Gnaeus'] },
   { nomen: 'Valerius', cognomina: ['Messalla', 'Asiaticus', 'Festus'], patrician: true, faction: 'optimates', prestige: 80, wealth: 1_200_000, praenomina: ['Marcus', 'Decimus', 'Lucius'] },
   { nomen: 'Acilius', cognomina: ['Glabrio', 'Aviola', 'Rufus'], patrician: true, faction: 'optimates', prestige: 75, wealth: 1_000_000, praenomina: ['Manius', 'Marcus', 'Gaius'] },
-  { nomen: 'Cornelius', cognomina: ['Lentulus', 'Dolabella', 'Fuscus', 'Tacitus'], patrician: true, faction: 'optimates', prestige: 75, wealth: 900_000, praenomina: ['Publius', 'Gnaeus', 'Servius'] },
+  { nomen: 'Cornelius', cognomina: ['Lentulus', 'Dolabella', 'Fuscus', 'Orfitus'], patrician: true, faction: 'optimates', prestige: 75, wealth: 900_000, praenomina: ['Publius', 'Gnaeus', 'Servius'] },
   { nomen: 'Junius', cognomina: ['Rusticus', 'Mauricus', 'Blaesus'], patrician: false, faction: 'optimates', prestige: 60, wealth: 600_000, praenomina: ['Quintus', 'Lucius', 'Decimus'] },
   { nomen: 'Licinius', cognomina: ['Sura', 'Mucianus', 'Nepos'], patrician: false, faction: 'moderates', prestige: 65, wealth: 1_300_000, praenomina: ['Lucius', 'Gaius', 'Marcus'] },
   { nomen: 'Pompeius', cognomina: ['Falco', 'Paulinus', 'Longinus'], patrician: false, faction: 'moderates', prestige: 55, wealth: 700_000, praenomina: ['Quintus', 'Gnaeus', 'Aulus'] },
@@ -81,7 +82,7 @@ export const EARLY_IMPERIAL_GENTES: GensDef[] = [
   { nomen: 'Minicius', cognomina: ['Fundanus', 'Natalis', 'Acilianus'], patrician: false, faction: 'moderates', prestige: 45, wealth: 500_000, praenomina: ['Gaius', 'Lucius', 'Quintus'] },
   { nomen: 'Plinius', cognomina: ['Secundus', 'Caecilius'], patrician: false, faction: 'moderates', prestige: 40, wealth: 600_000, praenomina: ['Gaius', 'Lucius'] },
   { nomen: 'Bruttius', cognomina: ['Praesens', 'Crispinus'], patrician: false, faction: 'moderates', prestige: 45, wealth: 500_000, praenomina: ['Gaius', 'Lucius'] },
-  { nomen: 'Iulius', cognomina: ['Frontinus', 'Ursus', 'Servianus', 'Agricola'], patrician: false, faction: 'populares', prestige: 55, wealth: 700_000, praenomina: ['Sextus', 'Lucius', 'Gnaeus'] },
+  { nomen: 'Iulius', cognomina: ['Proculus', 'Ursus', 'Servianus', 'Agricola'], patrician: false, faction: 'populares', prestige: 55, wealth: 700_000, praenomina: ['Sextus', 'Lucius', 'Gnaeus'] },
   { nomen: 'Fabius', cognomina: ['Iustus', 'Valens', 'Fabullus'], patrician: false, faction: 'populares', prestige: 45, wealth: 500_000, praenomina: ['Lucius', 'Quintus', 'Marcus'] },
   { nomen: 'Glitius', cognomina: ['Agricola', 'Gallus'], patrician: false, faction: 'populares', prestige: 40, wealth: 400_000, praenomina: ['Quintus', 'Publius'] },
   { nomen: 'Vettulenus', cognomina: ['Civica', 'Cerialis'], patrician: false, faction: 'populares', prestige: 40, wealth: 400_000, praenomina: ['Sextus', 'Gaius'] },

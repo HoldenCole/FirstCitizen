@@ -71,6 +71,32 @@ export function enemyKind(name: string): EnemyKind {
   return 'host';
 }
 
+/** Armies the kinds above misdescribe: the way they fight is the same to the odds, but they are no tribesmen and carry
+ *  no pikes. Each says what the scouts would say of it, and the lines of its battle. */
+const FACES: { foe: RegExp; face: Pick<KindDef, 'name' | 'desc' | 'crisis' | 'deploy'> }[] = [
+  { foe: /persian|palmyren/i, face: {
+    name: 'an army of the East',
+    desc: 'Mailed horsemen, man and horse cased in iron, and archers behind them in their thousands. Their charge is terrible, but it breaks on a fortified line, and slopes and river banks take the weight out of it. Wooded country does not help you: your line cannot hold together in it, and the archers can.',
+    crisis: 'Behind a storm of arrows their mailed horsemen have ridden into your centre. The front ranks are bending under the lances, and the arrows do not stop.',
+    deploy: 'Their line is a wall of mailed horsemen, with archers behind them in their thousands.' } },
+  { foe: /italian allies|civilis/i, face: {
+    name: 'an army trained by Rome',
+    desc: 'Men who served beside your own for years: the same mail, the same swords, the same drill, and officers who know how a Roman general thinks. They come on hard at the first shock. They break on a fortified line, and in wooded country they know the ground better than you do.',
+    crisis: 'They have struck your centre as one cohort strikes another. The front ranks are bending, and the trumpets on both sides are sounding the same calls.',
+    deploy: 'They draw up in cohorts as you do, with their standards in front.' } },
+  { foe: /decebalus|cniva/i, face: {
+    name: 'a king\'s war-host',
+    desc: 'A king with his nobles about him and his whole people in arms, and a head for war: he keeps men back, fortifies his ground and knows what Romans do. On level ground his numbers tell. On broken ground the host comes apart, and a legion does its best work in the gaps.',
+    crisis: 'The king kept half his army out of sight, and now it is coming over the rise behind your left. Your centre is giving ground.',
+    deploy: 'The king\'s own warriors hold the centre around him, and the rest of his people fill the field on either side.' } },
+];
+/** An enemy as the scouts describe him: his kind's numbers, and his own face where the kind's words would be wrong. */
+export function warFace(name: string): KindDef {
+  const kind = KINDS[enemyKind(name)];
+  const own = FACES.find((x) => x.foe.test(name));
+  return own ? { ...kind, ...own.face } : kind;
+}
+
 /** The enemy's favourite ground: where your bonus is lowest. */
 export function enemyGround(kind: EnemyKind): Ground {
   return GROUND_IDS.reduce((a, g) => (KINDS[kind].ground[g] < KINDS[kind].ground[a] ? g : a), GROUND_IDS[0]);

@@ -308,6 +308,11 @@ const INSTRUCTION_RISK = 0.05;
 const ALMS_RISK = 0.05;
 const PILGRIM_RISK = 0.08;
 
+/** The shrine of Peter once a Christian may go there openly: Constantine's basilica was begun over it some years after
+ *  he won Rome, and was finished only under his sons. */
+export const peterShrine = (y: number): string => (y >= 350 ? 'You kneel in the vast basilica of Saint Peter, among pilgrims from Gaul and Syria'
+  : y >= 326 ? 'You kneel at the shrine of Peter, among pilgrims from Gaul and Syria, with the walls of a great basilica going up around you'
+    : 'You kneel at the little shrine among the tombs in open day, among pilgrims from Gaul and Syria, and nobody writes down your name');
 ACTIONS.push(
   {
     id: 'choose_patron', name: 'Choose a Patron', category: 'religion',
@@ -401,7 +406,7 @@ ACTIONS.push(
         return ([0, 1, 2, 3, 4] as ChristianStatus[]).map((v) => ({
           value: String(v), label: `${STATUS_NAMES[v]}${v === st ? ' (now)' : ''}`,
           detail: `${['Every man to sacrifice, the churches burned.', 'Criminal in law, not sought out.', 'Free to worship and own churches.', 'Favoured: basilicas, privileges for the clergy.', 'The religion of the state; the temples close.'][v]} ${v > st ? `With ${shareText(share)} of the Empire Christian, the old Rome will resist${share < 20 ? ' bitterly' : ''}.` : v < st ? `Turning on ${share < 1 ? 'a few' : shareText(share)} of your subjects will cost stability.` : ''}`,
-          disabled: v === st ? 'Already the law.' : v === 4 && st < 3 ? 'Favour the Church first.' : v === 0 && isChristian(s) ? 'You could not.' : undefined,
+          disabled: v === st ? 'Already the law.' : v === 4 && st < 3 ? 'Favour the Church first.' : v <= 1 && isChristian(s) ? 'You are a Christian yourself: you could not.' : undefined,
         }));
       },
     },
@@ -456,7 +461,7 @@ ACTIONS.push(
       const open = christianStatus(s) >= 3;
       const parts = [fx.stress(s, -12), merit(s, 4)];
       if (christianStatus(s) === 0 && rand(s) < PILGRIM_RISK) { s.pending.push({ eventId: 'christian_denounced', ctx: {} }); parts.push('You were followed'); }
-      return fx.join(open ? 'You kneel in the vast new basilica of Saint Peter, among pilgrims from Gaul and Syria' : 'You find the little shrine among the tombs, its wall covered with scratched prayers: "Peter, pray for us"', ...parts);
+      return fx.join(open ? peterShrine(s.year) : 'You find the little shrine among the tombs, its wall covered with scratched prayers: "Peter, pray for us"', ...parts);
     },
   },
 );

@@ -649,5 +649,7 @@ export function oweHouse(s: GameState, power: string, king: string, what: string
 export function failingHeir(s: GameState, power: string): string | undefined {
   const now = rulerNow(s, power);
   const e = DEATHBEDS.find((d) => d.power === power && d.king === now && !!planOf(d) && s.year <= planOf(d)!.L && s.year >= planOf(d)!.L - 3);
+  // Shapur II was crowned in his mother's womb: no man writes of the boy before he is born
+  if (e?.boy && e.king === 'Hormizd II') return undefined;
   return e ? (e.boy ? `the boy ${e.heir}` : e.heir) : undefined;
 }

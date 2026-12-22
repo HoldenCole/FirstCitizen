@@ -25,19 +25,19 @@ export const GREEK_POWERS: Record<string, PowerDef> = {
     borders: ['gallia_transalpina'],
     // the Ephesium and the Delphinium on the headland (Strabo 4.1.4)
     gods: 'Artemis of Ephesus, whose image the founders brought with them from Ionia, and Apollo of Delphi',
-    goods: ['wine and oil from the stony hills behind the city (Strabo 4.1.5)', 'tin from Britain, carried overland across Gaul on horseback (Diodorus 5.22.4, 5.38.5)', 'red coral from the Stoechades islands (Pliny, Natural History 32.21)'],
-    army: 'a fleet of fast ships and the walls, engines and stores of a city that has held off every Gallic tribe around it (Strabo 4.1.5)',
-    sketch: 'A Greek city on the coast of Gaul, founded by seafarers from Phocaea in Ionia and governed by a council of six hundred who sit for life, with its laws posted in public for anyone to read (Strabo 4.1.5). It has been Rome\'s friend since the days of the kings, and when the Gauls took Rome it sent gold towards the ransom (Justin 43.5.8–10).',
+    goods: ['wine and oil from the stony hills behind the city', 'tin from Britain, carried overland across Gaul on horseback', 'red coral from the Stoechades islands'], // Strabo 4.1.5; Diodorus 5.22.4, 5.38.5; Pliny, Natural History 32.21
+    army: 'a fleet of fast ships and the walls, engines and stores of a city that has held off every Gallic tribe around it', // Strabo 4.1.5
+    sketch: 'A Greek city on the coast of Gaul, founded by seafarers from Phocaea in Ionia and governed by a council of six hundred who sit for life, with its laws posted in public for anyone to read. It has been Rome\'s friend since the days of the kings, and when the Gauls took Rome it sent gold towards the ransom.', // Strabo 4.1.5; Justin 43.5.8–10
     lore: [
       // M. Fulvius Flaccus, sent to help the Massiliots against the Salluvii (Livy, Periochae 60)
       { from: -125, text: 'The Salluvii are raiding the city\'s land, and a Roman consul has come over the Alps with an army to fight them for it.' },
       // C. Sextius Calvinus founded Aquae Sextiae and gave the coast to the Massiliots (Livy, Periochae 61; Strabo 4.1.5)
-      { from: -122, text: 'Rome has planted a fort of its own at the hot springs of Aquae Sextiae, a day\'s march inland, and given the coast road back to the Massiliots (Strabo 4.1.5).' },
+      { from: -122, text: 'Rome has planted a fort of its own at the hot springs of Aquae Sextiae, a day\'s march inland, and given the coast road back to the Massiliots.' }, // Strabo 4.1.5
       // Marius' victory near Aquae Sextiae, 102 BC (Plutarch, Marius 21.3; Strabo 4.1.8)
-      { from: -101, text: 'After Marius destroyed the Teutones near Aquae Sextiae, the Massiliots fenced their vineyards with the bones, and Marius gave them the canal his soldiers had dug at the mouth of the Rhone (Plutarch, Marius 21; Strabo 4.1.8).',
+      { from: -101, text: 'After Marius destroyed the Teutones near Aquae Sextiae, the Massiliots fenced their vineyards with the bones, and Marius gave them the canal his soldiers had dug at the mouth of the Rhone.', // Plutarch, Marius 21; Strabo 4.1.8
         retold: { war: 'cimbri', chapter: 'aquae', yours: 'After {you} destroyed the Teutones near Aquae Sextiae, the Massiliots fenced their vineyards with the bones, and Marius gave them the canal his soldiers had dug at the mouth of the Rhone.', other: 'The Teutones beat a Roman army near Aquae Sextiae, a day\'s march from the walls of Massilia.' } },
       // Milo in exile at Massilia, 52 BC (Dio 40.54.3)
-      { from: -52, text: 'Roman exiles live here at their ease: Milo, condemned for Clodius\' murder, wrote that he was glad of it, since otherwise he would never have eaten the mullets of Massilia (Dio 40.54.3).' },
+      { from: -52, text: 'Roman exiles live here at their ease: Milo, condemned for Clodius\' murder, wrote that he was glad of it, since otherwise he would never have eaten the mullets of Massilia.' }, // Dio 40.54.3
     ],
   },
 
@@ -63,14 +63,14 @@ export const GREEK_POWERS: Record<string, PowerDef> = {
     borders: ['sicilia'],
     // the Olympieum (Livy 24.33.3) and the three days' feast of Artemis (Livy 25.23.14)
     gods: 'Olympian Zeus, whose temple stands outside the walls, Athena, and Artemis, whose festival the city keeps for three days with wine and feasting',
-    goods: ['wheat and barley from the king\'s fields, which he sends to Rome\'s armies in time of war (Polybius 1.18.11)', 'the thyme honey of Hybla (Strabo 6.2.2)'],
-    army: 'citizen spearmen and hired soldiers behind the strongest walls in Sicily, with engines that the king\'s kinsman Archimedes built for him (Plutarch, Marcellus 14.7–9)',
-    sketch: 'The greatest Greek city of the West, five towns within one ring of walls, with two harbours and the island of Ortygia at its heart (Strabo 6.2.4). Its king Hiero kept faith with Rome through the whole of the first war against Carthage, and his kinsman Archimedes is the wonder of the age (Plutarch, Marcellus 14).',
+    goods: ['wheat and barley from the king\'s fields, which he sends to Rome\'s armies in time of war', 'the thyme honey of Hybla'], // Polybius 1.18.11; Strabo 6.2.2
+    army: 'citizen spearmen and hired soldiers behind the strongest walls in Sicily, with engines that the king\'s kinsman Archimedes built for him', // Plutarch, Marcellus 14.7–9
+    sketch: 'The greatest Greek city of the West, five towns within one ring of walls, with two harbours and the island of Ortygia at its heart. Its king Hiero kept faith with Rome through the whole of the first war against Carthage, and his kinsman Archimedes is the wonder of the age.', // Strabo 6.2.4; Plutarch, Marcellus 14
     lore: [
-      { from: -215, text: 'Hiero is dead past ninety, and his grandson Hieronymus, a boy of fifteen, rules in his place (Livy 24.4).' },
-      { from: -214, text: 'The young king has sworn a treaty with Carthage and sent Rome\'s envoys home with mockery about Cannae (Polybius 7.3; Livy 24.6–7).',
+      { from: -215, text: 'Hiero is dead past ninety, and his grandson Hieronymus, a boy of fifteen, rules in his place.' }, // Livy 24.4
+      { from: -214, text: 'The young king has sworn a treaty with Carthage and sent Rome\'s envoys home with mockery about Cannae.', // Polybius 7.3; Livy 24.6–7
         retold: { war: 'hannibal', chapter: 'cannae', other: 'The young king has sworn a treaty with Carthage and sent Rome\'s envoys home with mockery.' } },
-      { from: -213, text: 'Hieronymus was murdered at Leontini, and Hannibal\'s men Hippocrates and Epicydes hold the city. A Roman army and fleet under Marcellus lie before the walls, and the engines of Archimedes keep them out (Polybius 8.3–7; Livy 24.32–34).' },
+      { from: -213, text: 'Hieronymus was murdered at Leontini, and Hannibal\'s men Hippocrates and Epicydes hold the city. A Roman army and fleet under Marcellus lie before the walls, and the engines of Archimedes keep them out.' }, // Polybius 8.3–7; Livy 24.32–34
     ],
   },
 
@@ -109,14 +109,14 @@ export const GREEK_POWERS: Record<string, PowerDef> = {
     borders: [],
     // the Thermika, fair and elections at the autumn equinox (Polybius 5.8.5)
     gods: 'Apollo of Thermum, at whose sanctuary the League meets every autumn to feast, trade and choose its general',
-    goods: ['hired soldiers, who serve any king who pays them (Polybius 15.25.16)', 'horses and cattle from the upland pastures'],
-    army: 'the best horsemen in Greece (Livy 33.7.13), and light-armed men who raid by land and sea and fight best in broken country',
-    sketch: 'A league of mountain cantons and towns north of the Gulf of Corinth, whose assembly meets at Thermum to choose a general each autumn. The other Greeks call them brigands, for they claim the right to take spoil from spoil, plundering both sides of any war but their own (Polybius 4.3, 18.4–5).',
+    goods: ['hired soldiers, who serve any king who pays them', 'horses and cattle from the upland pastures'], // Polybius 15.25.16
+    army: 'the best horsemen in Greece, and light-armed men who raid by land and sea and fight best in broken country', // Livy 33.7.13
+    sketch: 'A league of mountain cantons and towns north of the Gulf of Corinth, whose assembly meets at Thermum to choose a general each autumn. The other Greeks call them brigands, for they claim the right to take spoil from spoil, plundering both sides of any war but their own.', // Polybius 4.3, 18.4–5
     lore: [
-      { from: -211, text: 'They have sworn a treaty with Rome against Philip of Macedon: the land and towns taken are to be theirs, the captives and the spoil Rome\'s (Livy 26.24).' },
-      { from: -206, text: 'Left to fight Philip alone, they made a peace of their own with him, and Rome has not forgotten it (Livy 29.12).' },
-      { from: -196, text: 'They fought beside Rome against Philip and claim the victory, and they say the Greeks have not been freed but have only changed masters (Polybius 18.34, 18.45.6).' },
-      { from: -189, text: 'Beaten, they have sworn to uphold the majesty of the Roman people, to have Rome\'s friends and enemies for their own, and to pay five hundred talents (Polybius 21.32; Livy 38.11).' },
+      { from: -211, text: 'They have sworn a treaty with Rome against Philip of Macedon: the land and towns taken are to be theirs, the captives and the spoil Rome\'s.' }, // Livy 26.24
+      { from: -206, text: 'Left to fight Philip alone, they made a peace of their own with him, and Rome has not forgotten it.' }, // Livy 29.12
+      { from: -196, text: 'They fought beside Rome against Philip and claim the victory, and they say the Greeks have not been freed but have only changed masters.' }, // Polybius 18.34, 18.45.6
+      { from: -189, text: 'Beaten, they have sworn to uphold the majesty of the Roman people, to have Rome\'s friends and enemies for their own, and to pay five hundred talents.' }, // Polybius 21.32; Livy 38.11
     ],
   },
 
@@ -168,18 +168,18 @@ export const GREEK_POWERS: Record<string, PowerDef> = {
     borders: ['macedonia'],
     // the Homarion by Aegium (Strabo 8.7.3; Polybius 2.39.6)
     gods: 'Zeus Homarios, in whose sanctuary by Aegium the League holds its assemblies',
-    goods: ['paintings from the masters of Sicyon (Pliny, Natural History 35.75–77)', 'cloaks of fine wool from Pellene, given as prizes at the games (Strabo 8.7.5)'],
+    goods: ['paintings from the masters of Sicyon', 'cloaks of fine wool from Pellene, given as prizes at the games'], // Pliny, Natural History 35.75–77; Strabo 8.7.5
     army: 'citizen infantry and cavalry sent by every city of the League, and mercenaries in its pay',
-    sketch: 'Many cities of the Peloponnese bound in one league, with the same laws, the same weights, measures and coins, the same magistrates, councillors and judges, so that the whole of it, they say, wants only a wall round it to be one city (Polybius 2.37.10–11). Each year its assembly chooses a general to lead it.',
+    sketch: 'Many cities of the Peloponnese bound in one league, with the same laws, the same weights, measures and coins, the same magistrates, councillors and judges, so that the whole of it, they say, wants only a wall round it to be one city. Each year its assembly chooses a general to lead it.', // Polybius 2.37.10–11
     lore: [
-      { from: -207, text: 'Their general Philopoemen killed the tyrant of Sparta with his own hand in the battle at Mantinea (Polybius 11.18).' },
-      { from: -198, text: 'They have left Philip for Rome, by a vote taken in uproar in the council at Sicyon (Livy 32.19–23).' },
-      { from: -191, text: 'With Sparta and Messene brought in, the League holds all the Peloponnese (Livy 35.37, 36.31–35).' },
-      { from: -188, text: 'Philopoemen has pulled down the walls of Sparta and done away with the laws of Lycurgus (Livy 38.34; Plutarch, Philopoemen 16).' },
-      { from: -182, text: 'Philopoemen, taken by the Messenians, was made to drink poison in prison; young Polybius of Megalopolis carried his urn at the funeral (Plutarch, Philopoemen 20–21).' },
-      { from: -166, text: 'A thousand of their leading men, named by Callicrates as friends of Perseus, have been carried off to Italy, to be held there without trial (Pausanias 7.10.7–11; Polybius 30.13).' },
-      { from: -149, text: 'Some three hundred of the thousand came home in the seventeenth year: the rest are dead in Italy (Pausanias 7.10.12).' },
-      { from: -146, text: 'At Corinth their assembly has jeered Rome\'s envoys, and their general Critolaus, promising the debtors that they need not pay, has the crowds shouting for war (Polybius 38.10–13).' },
+      { from: -207, text: 'Their general Philopoemen killed the tyrant of Sparta with his own hand in the battle at Mantinea.' }, // Polybius 11.18
+      { from: -198, text: 'They have left Philip for Rome, by a vote taken in uproar in the council at Sicyon.' }, // Livy 32.19–23
+      { from: -191, text: 'With Sparta and Messene brought in, the League holds all the Peloponnese.' }, // Livy 35.37, 36.31–35
+      { from: -188, text: 'Philopoemen has pulled down the walls of Sparta and done away with the laws of Lycurgus.' }, // Livy 38.34; Plutarch, Philopoemen 16
+      { from: -182, text: 'Philopoemen, taken by the Messenians, was made to drink poison in prison; young Polybius of Megalopolis carried his urn at the funeral.' }, // Plutarch, Philopoemen 20–21
+      { from: -166, text: 'A thousand of their leading men, named by Callicrates as friends of Perseus, have been carried off to Italy, to be held there without trial.' }, // Pausanias 7.10.7–11; Polybius 30.13
+      { from: -149, text: 'Some three hundred of the thousand came home in the seventeenth year: the rest are dead in Italy.' }, // Pausanias 7.10.12
+      { from: -146, text: 'At Corinth their assembly has jeered Rome\'s envoys, and their general Critolaus, promising the debtors that they need not pay, has the crowds shouting for war.' }, // Polybius 38.10–13
     ],
   },
 
@@ -205,17 +205,17 @@ export const GREEK_POWERS: Record<string, PowerDef> = {
     borders: ['asia'],
     // the Colossus, thrown down by the earthquake of about 227 BC (Strabo 14.2.5; Pliny, Natural History 34.41)
     gods: 'Helios the Sun, whose bronze colossus, the tallest statue in the world, lies where an earthquake threw it down',
-    goods: ['the goods of every coast, for their harbour is the market of the eastern sea (Polybius 30.31.10–12)', 'wine in jars stamped with the name of the year\'s priest of the Sun', 'bronze statues from their workshops (Pliny, Natural History 34.36)'],
-    army: 'the finest fleet and seamen in the Aegean, kept up by an old custom that makes the rich pay for the ships, with dockyards no stranger may enter on pain of death (Strabo 14.2.5)',
-    sketch: 'An island republic of merchants and seamen off the corner of Asia, whose harbour is the busiest in the eastern sea and whose fleet keeps the sea clear of pirates. By an old custom its rich men feed the poor, so that the city never lacks rowers for its ships (Strabo 14.2.5).',
+    goods: ['the goods of every coast, for their harbour is the market of the eastern sea', 'wine in jars stamped with the name of the year\'s priest of the Sun', 'bronze statues from their workshops'], // Polybius 30.31.10–12; Pliny, Natural History 34.36
+    army: 'the finest fleet and seamen in the Aegean, kept up by an old custom that makes the rich pay for the ships, with dockyards no stranger may enter on pain of death', // Strabo 14.2.5
+    sketch: 'An island republic of merchants and seamen off the corner of Asia, whose harbour is the busiest in the eastern sea and whose fleet keeps the sea clear of pirates. By an old custom its rich men feed the poor, so that the city never lacks rowers for its ships.', // Strabo 14.2.5
     lore: [
-      { from: -188, text: 'For their help against Antiochus, Rome has given them Lycia and Caria south of the Maeander (Polybius 21.24.7–8; Livy 37.56.5–6).' },
-      { from: -166, text: 'For hoping too openly that Perseus would win, they have lost Caria and Lycia, and Rome has made Delos a free port that is draining their harbour of its trade (Polybius 30.5, 30.31.10–12).' },
-      { from: -164, text: 'Humbled, they have sworn their first treaty with Rome, after a hundred and forty years of friendship with no oath to bind them (Polybius 30.5.6–8, 30.31.19–20).' },
-      { from: -87, text: 'They alone held out against Mithridates, beating off his fleet and his siege engines from their walls (Appian, Mithridatic Wars 24–27).' },
-      { from: -41, text: 'Cassius, Caesar\'s murderer, took the city by storm for refusing him ships, and stripped its temples and its treasury (Appian, Civil Wars 4.65–74).' },
-      { from: 3, text: 'Tiberius spent seven years here as a private man, walking to the philosophers\' lectures in a Greek cloak (Suetonius, Tiberius 11–13).' },
-      { from: 53, text: 'Their freedom, taken by Claudius for crucifying Roman citizens, has been given back at the pleading of the young Nero (Dio 60.24.4; Tacitus, Annals 12.58).' },
+      { from: -188, text: 'For their help against Antiochus, Rome has given them Lycia and Caria south of the Maeander.' }, // Polybius 21.24.7–8; Livy 37.56.5–6
+      { from: -166, text: 'For hoping too openly that Perseus would win, they have lost Caria and Lycia, and Rome has made Delos a free port that is draining their harbour of its trade.' }, // Polybius 30.5, 30.31.10–12
+      { from: -164, text: 'Humbled, they have sworn their first treaty with Rome, after a hundred and forty years of friendship with no oath to bind them.' }, // Polybius 30.5.6–8, 30.31.19–20
+      { from: -87, text: 'They alone held out against Mithridates, beating off his fleet and his siege engines from their walls.' }, // Appian, Mithridatic Wars 24–27
+      { from: -41, text: 'Cassius, Caesar\'s murderer, took the city by storm for refusing him ships, and stripped its temples and its treasury.' }, // Appian, Civil Wars 4.65–74
+      { from: 3, text: 'Tiberius spent seven years here as a private man, walking to the philosophers\' lectures in a Greek cloak.' }, // Suetonius, Tiberius 11–13
+      { from: 53, text: 'Their freedom, taken by Claudius for crucifying Roman citizens, has been given back at the pleading of the young Nero.' }, // Dio 60.24.4; Tacitus, Annals 12.58
     ],
   },
 };

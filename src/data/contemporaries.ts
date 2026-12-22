@@ -23,9 +23,10 @@ export interface Figure {
   held?: Career;
   fate?: Career;
   dies?: number;
-  death?: string;
-  /** the month of his death (0-11), where history gives it: not before it in his year, and a told death comes in it */
+  /** the month of his death (0-11), where history gives it (engine/contemporaries.ts): he does not die before it, and a told
+   *  death comes in it */
   deathMonth?: number;
+  death?: string;
   /** a dated line of world news (its id in data/foreignNews.ts) after which his `death` is told, the month after it at
    *  the latest, even if he never reigned: once Valerian's capture has been told, he dies a captive, whoever reigns */
   toldAfter?: string;
@@ -140,7 +141,7 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
   ],
   nero: [
     { key: 'silius_italicus', praenomen: 'Tiberius', nomen: 'Catius', cognomen: 'Silius Italicus', born: 26, faction: 'populares', stats: [12, 4, 11, 9, 15], traits: ['deceitful', 'scholarly'],
-      bio: 'Consul this year. Men say that under Nero he prosecuted for the emperor of his own accord. In old age he will write seventeen books of verse on Hannibal, buy Cicero\'s villa and Virgil\'s tomb, and keep Virgil\'s birthday as a holy day (Pliny, Letters 3.7).', held: [['praetor', 63], ['consul', 68]], dies: 102, death: 'starving himself at his villa near Naples, at seventy-five, of a tumour no doctor could cure' },
+      bio: 'Consul this year. Men say that under Nero he prosecuted for the emperor of his own accord. In old age he will write seventeen books of verse on Hannibal, buy Cicero\'s villa and Virgil\'s tomb, and keep Virgil\'s birthday as a holy day.', held: [['praetor', 63], ['consul', 68]], dies: 102, death: 'starving himself at his villa near Naples, at seventy-five, of a tumour no doctor could cure' }, // Pliny, Letters 3.7
     { key: 'trachalus', praenomen: 'Publius', nomen: 'Galerius', cognomen: 'Trachalus', born: 25, faction: 'moderates', stats: [15, 3, 9, 8, 12], traits: ['charismatic', 'famed_orator'],
       bio: 'Silius\' colleague this year, with the finest voice in the courts: Quintilian says it filled the basilica over four courts at once. If a new emperor needs speeches written, he will write them.', held: [['praetor', 63], ['consul', 68]] },
     { key: 'vespasian', scripted: true, praenomen: 'Titus', nomen: 'Flavius', cognomen: 'Vespasianus', born: 9, faction: 'moderates', stats: [9, 15, 11, 14, 8], traits: ['honest', 'veteran', 'greedy'],
@@ -162,7 +163,7 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
   ],
   trajan: [
     { key: 'hadrian', reign: 117, praenomen: 'Publius', nomen: 'Aelius', cognomen: 'Hadrianus', born: 76, faction: 'moderates', stats: [14, 13, 13, 14, 17], traits: ['ambitious', 'deceitful'],
-      bio: 'Trajan\'s cousin and ward, who rode to Germany to bring him the news of his accession. A Greekling, they call him, for his beard and his poetry.', held: [['military_tribune', 95]], fate: [['quaestor', 101], ['tribune_plebs', 105], ['praetor', 106], ['consul', 108]], dies: 138, house: { patrician: false, prestige: 30, wealth: 900_000 } },
+      bio: 'Trajan\'s cousin and ward, who rode to Germany to bring him the news of his accession. A Greekling, they call him, for his beard and his poetry.', held: [['military_tribune', 95]], fate: [['quaestor', 101], ['tribune_plebs', 105], ['praetor', 106], ['consul', 108]], dies: 138, deathMonth: 6, house: { patrician: false, prestige: 30, wealth: 900_000 } },
     { key: 'pliny', praenomen: 'Gaius', nomen: 'Plinius', cognomen: 'Caecilius Secundus', born: 61, faction: 'moderates', stats: [16, 5, 7, 13, 16], traits: ['honest', 'craven'],
       bio: 'The Elder Pliny\'s nephew, a careful advocate in the Centumviral court, writing polished letters he means to publish.', held: [['quaestor', 89], ['tribune_plebs', 91], ['praetor', 93]], fate: [['consul', 100]], dies: 113, death: 'in Bithynia, as Trajan\'s special legate, after asking him what to do about the Christians', house: { patrician: false, prestige: 15, wealth: 1_000_000 } },
     { key: 'tacitus', praenomen: 'Publius', nomen: 'Cornelius', cognomen: 'Tacitus', born: 56, faction: 'optimates', stats: [17, 8, 10, 10, 19], traits: ['stoic', 'honest'],
@@ -170,7 +171,7 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
     { key: 'frontinus', praenomen: 'Sextus', nomen: 'Julius', cognomen: 'Frontinus', born: 40, faction: 'moderates', stats: [11, 14, 8, 15, 14], traits: ['honest', 'veteran'],
       bio: 'Consul this year with the Princeps, conqueror of the Silures, now curator of Rome\'s aqueducts and writing a book on them.', held: [['praetor', 70], ['consul', 73], ['consul', 98]], fate: [['consul', 100]], dies: 103 },
     { key: 'spurinna', praenomen: 'Titus', nomen: 'Vestricius', cognomen: 'Spurinna', born: 24, faction: 'moderates', stats: [11, 13, 8, 11, 12], traits: ['stoic', 'veteran'],
-      bio: 'Consul again this year at seventy-four. He held Placentia for Otho in the year of four emperors. At seventy-seven he still walks three miles before his books, plays ball before his bath and writes lyric verse in Greek and Latin (Pliny, Letters 3.1).', held: [['praetor', 66], ['consul', 73], ['consul', 98]], dies: 106 },
+      bio: 'Consul again this year at seventy-four. He held Placentia for Otho in the year of four emperors. At seventy-seven he still walks three miles before his books, plays ball before his bath and writes lyric verse in Greek and Latin.', held: [['praetor', 66], ['consul', 73], ['consul', 98]], dies: 106 }, // Pliny, Letters 3.1
     { key: 'sura', praenomen: 'Lucius', nomen: 'Licinius', cognomen: 'Sura', born: 40, faction: 'moderates', stats: [12, 12, 13, 12, 11], traits: ['generous', 'epicurean'],
       bio: 'A Spaniard from Tarraco, Trajan\'s closest friend and kingmaker, who persuaded Nerva to adopt him.', held: [['consul', 93]], fate: [['consul', 102], ['consul', 107]], dies: 108 },
     { key: 'senecio', praenomen: 'Quintus', nomen: 'Sosius', cognomen: 'Senecio', born: 66, faction: 'moderates', stats: [10, 13, 9, 10, 12], traits: ['brave'],
@@ -180,9 +181,9 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
   ],
   decius: [
     { key: 'decius', ruler: true, praenomen: 'Gaius', nomen: 'Messius', cognomen: 'Decius', born: 201, faction: 'optimates', stats: [9, 12, 7, 10, 9], traits: ['pious', 'stoic'],
-      bio: 'The Princeps, a senator from Pannonia who wants the old gods back.', dies: 251, diesIn: 'goths_abritus', death: 'killed with his son in a Gothic ambush in the marshes at Abritus, the first emperor to die fighting a foreign enemy' },
+      bio: 'The Princeps, a senator from Pannonia who wants the old gods back.', dies: 251, deathMonth: 5, diesIn: 'goths_abritus', death: 'killed with his son in a Gothic ambush in the marshes at Abritus, the first emperor to die fighting a foreign enemy' },
     { key: 'etruscus', praenomen: 'Quintus', nomen: 'Herennius', cognomen: 'Etruscus', born: 227, faction: 'optimates', stats: [8, 10, 6, 7, 7], traits: ['brave'],
-      bio: 'Decius\' elder son, made Caesar and sent ahead to the Danube.', dies: 251, diesIn: 'goths_abritus', death: 'killed by a Gothic arrow at Abritus, before his father\'s eyes', house: { patrician: false, prestige: 40, wealth: 500_000 } },
+      bio: 'Decius\' elder son, made Caesar and sent ahead to the Danube.', dies: 251, deathMonth: 5, diesIn: 'goths_abritus', death: 'killed by a Gothic arrow at Abritus, before his father\'s eyes', house: { patrician: false, prestige: 40, wealth: 500_000 } },
     { key: 'vettius_gratus', praenomen: 'Gaius', nomen: 'Vettius', cognomen: 'Gratus', born: 205, faction: 'optimates', stats: [9, 6, 8, 10, 9], traits: ['pious'],
       bio: 'Consul this year with the emperor himself. Decius has ordered every man in the empire to sacrifice before witnesses and take a certificate; the consul must be seen to sacrifice first.', held: [['praetor', 243], ['consul', 250]], house: { patrician: false, prestige: 30, wealth: 400_000 } },
     { key: 'gallus', reign: 251, praenomen: 'Gaius', nomen: 'Vibius', cognomen: 'Trebonianus Gallus', born: 206, faction: 'moderates', stats: [9, 11, 11, 8, 7], traits: ['ambitious', 'deceitful'],
@@ -192,19 +193,19 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
     { key: 'gallienus', reign: 260, praenomen: 'Publius', nomen: 'Licinius', cognomen: 'Egnatius Gallienus', born: 218, faction: 'moderates', stats: [12, 13, 10, 10, 14], traits: ['scholarly', 'brave'],
       bio: 'Valerian\'s son, a friend of philosophers, who will end the persecution and fight on every frontier at once.', dies: 268 },
     { key: 'cyprian', cleric: true, praenomen: 'Thascius', nomen: 'Caecilius', cognomen: 'Cyprianus', born: 210, faction: 'moderates', stats: [16, 2, 10, 13, 16], traits: ['honest', 'charismatic'],
-      bio: 'Bishop of Carthage, a rich rhetor converted in middle age. He has gone into hiding to run his church from outside the city.', dies: 258, death: 'beheaded at Carthage under Valerian, the first bishop of Africa to die a martyr', house: { patrician: false, prestige: 15, wealth: 400_000 } },
+      bio: 'Bishop of Carthage, a rich rhetor converted in middle age. He has gone into hiding to run his church from outside the city.', dies: 258, deathMonth: 8, death: 'beheaded at Carthage under Valerian, the first bishop of Africa to die a martyr', house: { patrician: false, prestige: 15, wealth: 400_000 } },
   ],
   diocletian: [
     { key: 'diocletian', ruler: true, praenomen: 'Gaius', nomen: 'Aurelius Valerius', cognomen: 'Diocletianus', born: 244, faction: 'optimates', stats: [10, 12, 14, 17, 9], traits: ['shrewd'],
-      bio: 'The senior Augustus, born a freedman\'s son in Dalmatia.', dies: 311, death: 'in his palace at Spalatum, where he grew cabbages and told the colleagues who begged him to take up the purple again to come and see them' },
+      bio: 'The senior Augustus, born a freedman\'s son in Dalmatia.', dies: 311, deathMonth: 11, death: 'in his palace at Spalatum, where he grew cabbages and told the colleagues who begged him to take up the purple again to come and see them' },
     { key: 'galerius', scripted: true, praenomen: 'Gaius', nomen: 'Galerius Valerius', cognomen: 'Maximianus', born: 258, faction: 'optimates', stats: [7, 15, 11, 9, 5], traits: ['wrathful', 'pious', 'veteran'],
-      bio: 'Diocletian\'s Caesar and son-in-law, a herdsman\'s son who hates the Christians. It was he who urged the persecution.', dies: 311, death: 'of a hideous wasting disease, days after granting the Christians toleration and asking them to pray for him', house: { patrician: false, prestige: 40, wealth: 800_000 } },
+      bio: 'Diocletian\'s Caesar and son-in-law, a herdsman\'s son who hates the Christians. It was he who urged the persecution.', dies: 311, deathMonth: 4, death: 'of a hideous wasting disease, days after granting the Christians toleration and asking them to pray for him', house: { patrician: false, prestige: 40, wealth: 800_000 } },
     { key: 'constantius', praenomen: 'Marcus', nomen: 'Flavius Valerius', cognomen: 'Constantius', born: 250, faction: 'moderates', stats: [10, 14, 10, 12, 9], traits: ['honest', 'generous'],
-      bio: 'Caesar in the West, called Chlorus, "the Pale". In his provinces the persecution goes no further than pulling down a few churches.', dies: 306, death: 'at York, with his son Constantine at his side, who was hailed emperor by the army the same day', house: { patrician: false, prestige: 40, wealth: 700_000 } },
+      bio: 'Caesar in the West, called Chlorus, "the Pale". In his provinces the persecution goes no further than pulling down a few churches.', dies: 306, deathMonth: 6, death: 'at York, with his son Constantine at his side, who was hailed emperor by the army the same day', house: { patrician: false, prestige: 40, wealth: 700_000 } },
     { key: 'constantine_y', scripted: true, praenomen: 'Flavius', nomen: 'Valerius', cognomen: 'Constantinus', born: 272, faction: 'moderates', stats: [13, 17, 13, 13, 10], traits: ['brave', 'ambitious', 'charismatic'],
       bio: 'Constantius\' son, kept at Diocletian\'s court in Nicomedia as a pledge for his father\'s loyalty. He watched the church torn down.', dies: 337 },
     { key: 'maxentius_y', scripted: true, praenomen: 'Marcus', nomen: 'Aurelius Valerius', cognomen: 'Maxentius', born: 278, faction: 'populares', stats: [10, 8, 10, 9, 8], traits: ['epicurean', 'generous'],
-      bio: 'Son of the Augustus Maximian and son-in-law of the Caesar Galerius, living on his estates near Rome and waiting to be named Caesar.', dies: 312, death: 'drowned in the Tiber when the bridge of boats gave way under his fleeing army, at the Milvian Bridge' },
+      bio: 'Son of the Augustus Maximian and son-in-law of the Caesar Galerius, living on his estates near Rome and waiting to be named Caesar.', dies: 312, deathMonth: 9, death: 'drowned in the Tiber when the bridge of boats gave way under his fleeing army, at the Milvian Bridge' },
     { key: 'lactantius', cleric: true, praenomen: 'Lucius', nomen: 'Caecilius Firmianus', cognomen: 'Lactantius', born: 250, faction: 'moderates', stats: [17, 2, 6, 7, 18], traits: ['scholarly', 'honest'],
       bio: 'The professor of Latin rhetoric at Nicomedia, a Christian who has just lost his chair. He writes on the true worship of God, and watches the persecutors.', dies: 325, house: { patrician: false, prestige: 5, wealth: 100_000 } },
   ],
@@ -212,13 +213,13 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
     { key: 'maxentius', ruler: true, praenomen: 'Marcus', nomen: 'Aurelius Valerius', cognomen: 'Maxentius', born: 278, faction: 'populares', stats: [10, 8, 10, 9, 8], traits: ['epicurean'],
       bio: 'Princeps in Rome these six years. If he falls, it will be in battle against Constantine.' },
     { key: 'constantine', ruler: true, praenomen: 'Flavius', nomen: 'Valerius', cognomen: 'Constantinus', born: 272, faction: 'moderates', stats: [13, 17, 13, 13, 10], traits: ['brave'],
-      bio: 'Emperor in Gaul and Britain, marching on Rome.', dies: 337, death: 'at Nicomedia, baptised on his deathbed in a white robe' },
+      bio: 'Emperor in Gaul and Britain, marching on Rome.', dies: 337, deathMonth: 4, death: 'at Nicomedia, baptised on his deathbed in a white robe' },
     { key: 'licinius', scripted: true, praenomen: 'Valerius', nomen: 'Licinianus', cognomen: 'Licinius', born: 265, faction: 'moderates', stats: [8, 13, 12, 10, 4], traits: ['greedy', 'veteran'],
       bio: 'Emperor in the Balkans, Galerius\' old comrade, who will marry Constantine\'s sister and agree with him at Milan to tolerate the Christians — for a while.', dies: 325, death: 'strangled at Thessalonica, a year after Constantine broke him at Chrysopolis', house: { patrician: false, prestige: 30, wealth: 900_000 } },
     { key: 'hosius', cleric: true, praenomen: 'Hosius', nomen: 'Cordubensis', born: 256, faction: 'moderates', stats: [14, 2, 12, 10, 14], traits: ['honest', 'stoic'],
       bio: 'Bishop of Corduba, a confessor of the persecution, who travels with Constantine as his adviser on the Church.', dies: 359, house: { patrician: false, prestige: 10, wealth: 100_000 } },
     { key: 'eusebius', cleric: true, praenomen: 'Eusebius', nomen: 'Pamphili', born: 263, faction: 'moderates', stats: [13, 1, 9, 9, 19], traits: ['scholarly'],
-      bio: 'A scholar at Caesarea in Palestine, writing the first history of the Church.', dies: 339, house: { patrician: false, prestige: 5, wealth: 80_000 } },
+      bio: 'A scholar at Caesarea in Palestine, writing the first history of the Church.', dies: 339, deathMonth: 4, house: { patrician: false, prestige: 5, wealth: 80_000 } },
     { key: 'arius', cleric: true, praenomen: 'Arius', nomen: 'Alexandrinus', born: 256, faction: 'populares', stats: [15, 1, 10, 8, 16], traits: ['charismatic', 'ambitious'],
       bio: 'A popular presbyter at Alexandria who teaches that the Son was created by the Father: "there was when He was not". The dockworkers sing his songs.', dies: 336, death: 'suddenly, in a public latrine in Constantinople, on the eve of his readmission to the Church', house: { patrician: false, prestige: 5, wealth: 50_000 } },
   ],
@@ -227,10 +228,13 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
 const INDEX: Record<string, Figure> = Object.fromEntries([...Object.values(CONTEMPORARIES), ...Object.values(INTERLUDE_FIGURES)].flat().map((f) => [f.key, f]));
 
 /** "Gaius|Julius|Caesar" for each famous man living in a year: an ordinary boy is not given one of these names. */
+/** One name, two spellings: Julius and Iulius, Junius and Iunius are the same house in every comparison of names. */
+export const nomenKey = (nomen: string): string => nomen.replace(/\bJ/g, 'I');
+
 let FAMOUS: Set<string> | undefined;
 /** Every famous man's full name, in any era: a random Roman never borrows one (no 'Cornelius Tacitus' senator before Tacitus is grown). */
 export function famousNames(): Set<string> {
-  return (FAMOUS ??= new Set(Object.values(INDEX).map((f) => `${f.praenomen}|${f.nomen}|${f.cognomen ?? ''}`)));
+  return (FAMOUS ??= new Set(Object.values(INDEX).map((f) => `${f.praenomen}|${nomenKey(f.nomen)}|${f.cognomen ?? ''}`)));
 }
 
 /** A start date's famous men, or an interlude's (data/interludes.ts), with the men it seats early. */
@@ -317,7 +321,7 @@ const nameWindow = (f: Figure): [number, number] => [f.born - 45, (f.dies ?? f.b
  *  (engine/fasti.ts marks them), are not namesakes. */
 export function namesakeClash(p: Pick<Person, 'praenomen' | 'nomen' | 'cognomen' | 'hist' | 'gender'>, year: number, real = false): string | undefined {
   if (p.hist || real || p.gender !== 'm') return undefined;
-  for (const f of NAMED.get(`${p.praenomen}|${p.nomen}|${p.cognomen ?? ''}`) ?? []) {
+  for (const f of NAMED.get(`${p.praenomen}|${nomenKey(p.nomen)}|${p.cognomen ?? ''}`) ?? []) {
     const [a, b] = nameWindow(f);
     if (year >= a && year <= b) return `the name of ${f.praenomen} ${f.nomen}${f.cognomen ? ' ' + f.cognomen : ''}`;
   }
@@ -325,7 +329,7 @@ export function namesakeClash(p: Pick<Person, 'praenomen' | 'nomen' | 'cognomen'
   return undefined;
 }
 const NAMED = new Map<string, Figure[]>();
-for (const f of Object.values(INDEX)) { const k = `${f.praenomen}|${f.nomen}|${f.cognomen ?? ''}`; NAMED.set(k, [...(NAMED.get(k) ?? []), f]); }
+for (const f of Object.values(INDEX)) { const k = `${f.praenomen}|${nomenKey(f.nomen)}|${f.cognomen ?? ''}`; NAMED.set(k, [...(NAMED.get(k) ?? []), f]); }
 
 /** Every famous man of this exact name (data/fasti.ts reads them to tell the famous man from his namesake). */
-export const figuresNamed = (praenomen: string, nomen: string, cognomen?: string): Figure[] => NAMED.get(`${praenomen}|${nomen}|${cognomen ?? ''}`) ?? [];
+export const figuresNamed = (praenomen: string, nomen: string, cognomen?: string): Figure[] => NAMED.get(`${praenomen}|${nomenKey(nomen)}|${cognomen ?? ''}`) ?? [];

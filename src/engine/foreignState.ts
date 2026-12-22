@@ -163,6 +163,9 @@ export function attitudeWord(a: number): string {
   return a <= -60 ? 'sworn enemies of Rome' : a <= -30 ? 'hostile' : a <= -10 ? 'wary' : a < 10 ? 'cool' : a < 35 ? 'friendly' : a < 55 ? 'friends of the Roman people' : 'allies of Rome';
 }
 
+/** The same of a court or a city, one thing and not a people: "the court is a friend of the Roman people". */
+export const attitudeWordOne = (a: number): string => attitudeWord(a).replace(/^sworn enemies/, 'a sworn enemy').replace(/^friends/, 'a friend').replace(/^allies/, 'an ally');
+
 /** What the power's court thinks of you, in words. */
 export function regardWord(y: number | undefined): string {
   if (y === undefined) return 'Your name is not known at their court.';

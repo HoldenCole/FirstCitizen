@@ -250,6 +250,15 @@ const wedHint = (s: GameState, c: Ctx) => {
   return `Dowry +${fmtMoney(brideDowry(s, c))} denarii (hers again from your heirs if you die first); ${houseName(s, c)} +${MARRY_HOUSE} and allied to your house; her kin +${MARRY_KIN}; she +${MARRY_HER}${head ? `; ${shortName(head)}, head of her house, is bound to you by the marriage (divorce her and you break faith with him)` : ''}; ${common}`;
 };
 
+/** What the marriage means to the sons of the house: one who was always the only son, one who is the last, or several. */
+export function sonsLine(s: GameState, heir: Person): string {
+  const others = player(s).childrenIds.map((id) => s.people[id]).filter((p) => p && p.id !== heir.id && p.gender === 'm' && p.familyId === s.playerFamilyId);
+  const name = `${shortName(heir)}, ${age(s, heir)},`;
+  if (others.some((p) => p.alive)) return `Your sons, ${name} the first of them, have every reason to think that what you have will be theirs to divide.`;
+  if (others.length) return `Your son ${name} is the only son left to this house, and has every reason to think he will stay so.`;
+  return `Your son ${name} has been the only son of this house all his life, and has every reason to think he will stay so.`;
+}
+
 const EV: Record<string, EventDef> = {
   senex_bride: {
     id: 'senex_bride', image: '💍', title: () => 'An Old Man\'s Wedding?',
@@ -261,7 +270,7 @@ const EV: Record<string, EventDef> = {
         : c.kind === 'clerk'
           ? `You walk down to the Forum with your clients, as you have every morning for forty years, and stop beside ${String(c.father)}, who was your clerk when you held office and still keeps your accounts. You hear yourself ask, as if idly, whether he has found a husband for his daughter ${brideName(s, c)}, who is ${Number(c.bage) || 19}. He has not; he would not choose one without asking you. Cato the Censor once asked his old clerk Salonius the same question, and when the man said no, told him he had found him a son-in-law, unless the age was against him: himself.`
           : `${brideName(s, c)}, ${Number(c.bage) || 19}, comes with her father ${String(c.father)}, an old client of your house, to the morning greeting, and stays to read to you when his legs will not carry him home. You find you have begun to listen for her step in the atrium. Her father has noticed too, and is too careful to say so.`;
-      return `${who}\n\nYou are ${age(s, pc)}, and you have buried your wife. ${heir ? `Your son ${shortName(heir)}, ${age(s, heir)}, has been the only son of this house all his life, and has every reason to think he will stay so.` : ''} A young wife means young children, and young children mean a second share of everything.`;
+      return `${who}\n\nYou are ${age(s, pc)}, and you have buried your wife. ${heir ? sonsLine(s, heir) : ''} A young wife means young children, and young children mean a second share of everything.`;
     },
     options: [
       { label: 'Marry her. Let Rome laugh.', labelFn: (s, c) => `Marry ${brideName(s, c)}. Let Rome laugh.`, hint: wedHint,

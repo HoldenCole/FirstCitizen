@@ -663,7 +663,7 @@ it('the anger runs down over the two years promised, outside the Republic\'s era
 });
 
 it('the petition reads the land question of its year, and never names a man or an institution before its time', () => {
-  const marks: [number, string][] = [[-107, 'Plutarch, Marius 9'], [-103, 'a hundred iugera in Africa'], [-95, 'Saturninus'], [-85, 'Sulla marched'], [-75, 'twenty-three legions'], [-63, 'Rullus'], [-60, 'Flavius'], [-59, 'This year Caesar carried'], [-52, 'Bibulus'], [-47, 'citizens'], [-44, 'Ides of March'], [-42, 'eighteen'], [-41, 'This year the farmers'], [-35, 'In 41 BC']];
+  const marks: [number, string][] = [[-107, 'the head-count who owned nothing'], [-103, 'a hundred iugera in Africa'], [-95, 'Saturninus'], [-85, 'Sulla marched'], [-75, 'twenty-three legions'], [-63, 'Rullus'], [-60, 'Flavius'], [-59, 'This year Caesar carried'], [-52, 'Bibulus'], [-47, 'citizens'], [-44, 'Ides of March'], [-42, 'eighteen'], [-41, 'This year the farmers'], [-35, 'In 41 BC']];
   for (const [year, mark] of marks) {
     const s = game(year); serve(s, 2); comeHome(s);
     const e = drive(s, 'veterani_petition')!;

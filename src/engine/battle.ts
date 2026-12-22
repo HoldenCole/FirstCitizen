@@ -11,7 +11,7 @@ import type { GameState, War } from './types';
 import { EVENTS, type EventDef } from './events';
 import { battleOdds, battleStakes, endWar, fightBattle, legionLosses, ROUT_HEALTH, ROUT_WOUND, SALUTE_DIGNITAS, SALUTE_ODDS, saluteOpen, tacticDesc, TACTICS, warKind, type Conduct, type Tactic } from './military';
 import { avgVeterans } from './campaign';
-import { GROUND_IDS, GROUNDS, KINDS, enemyGround, type EnemyKind, type Ground } from '../data/warfare';
+import { GROUND_IDS, GROUNDS, enemyGround, warFace, type EnemyKind, type Ground } from '../data/warfare';
 import { PROVINCES } from '../data/world';
 import { chance, clamp, pick, rand, shuffle } from './rng';
 import { addOpinion, fmtMoney, shortName, stat } from './util';
@@ -199,6 +199,8 @@ const PIRATES = /pirate|sea-raider/i;
 const BRIGANDS = /brigand|bandit|bucoli|bagaud/i;
 /** armies that fight as Romans do: the Italian allies of the Social War, Civilis' Batavian cohorts */
 const ROMANISED = /italian allies|civilis/i;
+/** the enemy of this war in his own words (data/warfare.ts) */
+const foeFace = (s: GameState) => warFace(warOf(s)?.name ?? '');
 /** the mailed horse and archers of the East, which data/warfare.ts counts as a war-host */
 const EASTERN = /persian|palmyren/i;
 /** not tribal war-hosts, whatever data/warfare.ts says: no chiefs, champions or chanting wedges */
@@ -477,7 +479,7 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => {
       const cmd = s.player.command!;
       const war = warOf(s)!;
-      const kind = KINDS[warKind(war)];
+      const kind = warFace(war.name);
       const b = bat(s)!;
       const forced = b.grounds.length === 1 && (cmd.campaign?.advance ?? 0) < 20;
       const stall = !war.hist && !war.stronghold && war.progress >= 80 ? '\n\nBattles alone will not finish this war now: take one of their strongholds (Besiege a Stronghold), or wait for their envoys.' : '';
@@ -530,7 +532,7 @@ const EV: Record<string, EventDef> = {
       const b = bat(s)!;
       const t = told(s, DEPLOYS, c);
       const same = sameOdds(TACTIC_IDS.map((x) => battleOdds(s, x)));
-      return `${units(s, GROUNDS[b.ground as Ground].desc)} ${t ? t.text(names(s, c)) : units(s, KINDS[warKind(warOf(s))].deploy)}\n\nHow will you fight?${same ? `\n\nWhatever you choose, the odds are the same (${same}): the tactic decides what the day wins, and what it costs.` : ''}`;
+      return `${units(s, GROUNDS[b.ground as Ground].desc)} ${t ? t.text(names(s, c)) : units(s, foeFace(s).deploy)}\n\nHow will you fight?${same ? `\n\nWhatever you choose, the odds are the same (${same}): the tactic decides what the day wins, and what it costs.` : ''}`;
     },
     options: TACTIC_IDS.map((t) => ({
       label: `${TACTICS[t].name}: ${TACTICS[t].desc}`,
@@ -559,7 +561,7 @@ const EV: Record<string, EventDef> = {
       const verdict = !same ? '' : parseInt(same, 10) >= 50
         ? `\n\nThe day is yours whatever you do (${same} on every choice): the question is what it costs.`
         : `\n\nThe day is lost whatever you do (${same} on every choice): the question is what you save from it.`;
-      return `${t ? t.text(names(s, c)) : units(s, KINDS[warKind(warOf(s))].crisis)}\n\nYour chance now: ${pct(crisisOdds(s, 0))}.${verdict}`;
+      return `${t ? t.text(names(s, c)) : units(s, foeFace(s).crisis)}\n\nYour chance now: ${pct(crisisOdds(s, 0))}.${verdict}`;
     },
     options: [
       {

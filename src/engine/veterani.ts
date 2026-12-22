@@ -471,18 +471,18 @@ export function veteraniMonthly(s: GameState): void {
 /** The land question as it stands in the year of the petition. */
 function landLine(s: GameState): string {
   const y = s.year;
-  if (y <= -100) return `Since Marius enrolled any man who would come, the head-count who owned nothing (Plutarch, Marius 9), an army no longer goes home to its farms: it has none.${y >= -103 ? ' Saturninus has carried a law giving each of Marius\' veterans of the war with Jugurtha a hundred iugera in Africa.' : ''}`;
-  if (y <= -88) return 'In 100 BC Marius\' old soldiers came in from the country to vote for Saturninus\' land law, and drove the city crowd out of the Forum when it came to clubs (Appian, Civil Wars 1.29-30): a general\'s veterans are a party now.';
+  if (y <= -100) return `Since Marius enrolled any man who would come, the head-count who owned nothing, an army no longer goes home to its farms: it has none.${y >= -103 ? ' Saturninus has carried a law giving each of Marius\' veterans of the war with Jugurtha a hundred iugera in Africa.' : ''}`; // Plutarch, Marius 9
+  if (y <= -88) return 'In 100 BC Marius\' old soldiers came in from the country to vote for Saturninus\' land law, and drove the city crowd out of the Forum when it came to clubs: a general\'s veterans are a party now.'; // Appian, Civil Wars 1.29-30
   if (y <= -82) return 'Since Sulla marched his legions on Rome in 88 BC, every general knows what men who trust him will do for him, and every army knows what it is owed.';
-  if (y <= -64) return 'Sulla has settled twenty-three legions on land taken from the towns that fought him (Appian, Civil Wars 1.100), some hundred and twenty thousand men (1.104), and many of them have already drunk and gambled it away.';
-  if (y === -63) return 'This year the consul Cicero talked the tribune Rullus\' land bill to death in three speeches (On the Agrarian Law), and the men who were to get its farms got nothing.';
+  if (y <= -64) return 'Sulla has settled twenty-three legions on land taken from the towns that fought him, some hundred and twenty thousand men, and many of them have already drunk and gambled it away.'; // Appian, Civil Wars 1.100; 1.104
+  if (y === -63) return 'This year the consul Cicero talked the tribune Rullus\' land bill to death in three speeches, and the men who were to get its farms got nothing.'; // On the Agrarian Law
   if (y <= -61) return 'Cicero talked Rullus\' land bill to death in 63, and Pompey\'s men, home from the East with him, are waiting for land of their own.';
-  if (y === -60) return 'The tribune Flavius\' bill for Pompey\'s veterans has died this year: the consul Metellus Celer opposed it so hard that Flavius had him thrown in prison, and Celer had the wall knocked through so that the Senate could meet him in his cell (Cassius Dio 37.50). If Pompey cannot get land for his men, who can?';
-  if (y <= -50) return `${y === -59 ? 'This year' : 'In 59 BC'} Caesar carried the land law for Pompey's veterans in his consulship over his colleague Bibulus, who had a basket of dung emptied over his head in the Forum and went home to watch the sky for the rest of the year (Plutarch, Pompey 48; Suetonius, Julius 20). It can be done, by a consul with soldiers in the Forum.`;
-  if (y <= -45) return `Caesar settles his own veterans in colonies scattered among the old farms, so that no owner is turned out (Suetonius, Julius 38)${y >= -47 ? ', and when the Tenth mutinied for its discharge he called them "citizens" instead of "comrades", and they begged to be taken back (Julius 70)' : ''}.`;
+  if (y === -60) return 'The tribune Flavius\' bill for Pompey\'s veterans has died this year: the consul Metellus Celer opposed it so hard that Flavius had him thrown in prison, and Celer had the wall knocked through so that the Senate could meet him in his cell. If Pompey cannot get land for his men, who can?'; // Cassius Dio 37.50
+  if (y <= -50) return `${y === -59 ? 'This year' : 'In 59 BC'} Caesar carried the land law for Pompey's veterans in his consulship over his colleague Bibulus, who had a basket of dung emptied over his head in the Forum and went home to watch the sky for the rest of the year. It can be done, by a consul with soldiers in the Forum.`; // Plutarch, Pompey 48; Suetonius, Julius 20
+  if (y <= -45) return `Caesar settles his own veterans in colonies scattered among the old farms, so that no owner is turned out${y >= -47 ? ', and when the Tenth mutinied for its discharge he called them "citizens" instead of "comrades", and they begged to be taken back' : ''}.`; // Suetonius, Julius 38; Julius 70
   if (y <= -43) return 'Since the Ides of March every army belongs to whoever pays it best, and every general knows it.';
-  if (y === -42) return 'The triumvirs have promised their legions eighteen of the richest towns of Italy, land, houses and all (Appian, Civil Wars 4.3).';
-  return `${y === -41 ? 'This year' : 'In 41 BC'} the farmers of the eighteen towns given to the triumvirs' veterans came to Rome with their wives and children to ask what crime they had done (Appian, Civil Wars 5.12-13).`;
+  if (y === -42) return 'The triumvirs have promised their legions eighteen of the richest towns of Italy, land, houses and all.'; // Appian, Civil Wars 4.3
+  return `${y === -41 ? 'This year' : 'In 41 BC'} the farmers of the eighteen towns given to the triumvirs' veterans came to Rome with their wives and children to ask what crime they had done.`; // Appian, Civil Wars 5.12-13
 }
 
 const EV: Record<string, EventDef> = {
@@ -622,13 +622,13 @@ const EV: Record<string, EventDef> = {
     text: (s) => {
       const y = s.year, name = caesarName(s);
       const years = y >= TWENTY_FROM
-        ? 'Their service was raised to twenty years in AD 5 (Cassius Dio 55.23), and men past their twenty are still kept on under a veteran\'s banner until the war is over'
-        : `Their service was fixed at sixteen years ${y === TERMS_YEAR ? 'this year' : 'in 13 BC'}, with money instead of land at the end of it (Cassius Dio 54.25), and men past their sixteen are still kept on under a veteran's banner until the war is over`;
+        ? 'Their service was raised to twenty years in AD 5, and men past their twenty are still kept on under a veteran\'s banner until the war is over' // Cassius Dio 55.23
+        : `Their service was fixed at sixteen years ${y === TERMS_YEAR ? 'this year' : 'in 13 BC'}, with money instead of land at the end of it, and men past their sixteen are still kept on under a veteran's banner until the war is over`; // Cassius Dio 54.25
       const land = y >= MUTINY_AFTER
-        ? ', and those who live through it are given, as the soldier Percennius told the Pannonian legions in AD 14, "the bogs of marshes and the waste of mountains" for farms (Tacitus, Annals 1.17)'
+        ? ', and those who live through it are given, as the soldier Percennius told the Pannonian legions in AD 14, "the bogs of marshes and the waste of mountains" for farms' // Tacitus, Annals 1.17
         : ', and the land the discharged are given is bog and bare hillside far from anywhere';
       const pay = y >= AERARIUM_YEAR
-        ? ` The military treasury, set up in AD 6${reigningPrinceps(s)?.hist === 'octavian' ? ' with 170 million sesterces of Augustus\' own (Res Gestae 17)' : ''} and fed by a tax of one in twenty on inheritances (Cassius Dio 55.25), owes each of them his discharge bounty${y < 212 ? ' of 3,000 denarii (55.23)' : ''}, and pays late.`
+        ? ` The military treasury, set up in AD 6${reigningPrinceps(s)?.hist === 'octavian' ? ' with 170 million sesterces of Augustus\' own' : ''} and fed by a tax of one in twenty on inheritances, owes each of them his discharge bounty${y < 212 ? ' of 3,000 denarii' : ''}, and pays late.` // Res Gestae 17; Cassius Dio 55.25; 55.23
         : ` Their bounty comes out of ${poss(name)} own purse, when it comes.`;
       return `Some months after you laid down your command in ${provName(s.sflags.veteraniFrom)}, a letter comes from the winter camp of ${troop(s)}, written for the men by a centurion who remembers your hand. ${years}${land}.${pay} They ask you, who led them, to say a word for them where words are heard.`;
     },
@@ -654,10 +654,10 @@ const EV: Record<string, EventDef> = {
           const n = legs(c), heard = chance(s, HEARD), pr = reigningPrinceps(s), name = caesarName(s);
           endCause(s);
           const out = [fx.money(s, -payCost(n)), fx.clients(s, PAY_CLIENTS * n)];
-          const line = `You send a sum to the camp by a freedman, with no name on it, and the men drink to you anyway${s.year >= MUTINY_AFTER ? ', as the Rhine legions drank to Germanicus when he paid their legacies out of his own and his friends\' travelling purses (Tacitus, Annals 1.37)' : ''}`;
+          const line = `You send a sum to the camp by a freedman, with no name on it, and the men drink to you anyway${s.year >= MUTINY_AFTER ? ', as the Rhine legions drank to Germanicus when he paid their legacies out of his own and his friends\' travelling purses' : ''}`; // Tacitus, Annals 1.37
           if (heard && pr) {
             addOpinion(pr, HEARD_OPINION, 'you bought the soldiers\' favour');
-            return fx.join(line, ...out, `${name} hears of it.${s.year >= MUTINY_AFTER ? ' Tiberius held it against Germanicus that he had bought the soldiers\' favour with money and quick discharges (Tacitus, Annals 1.52).' : ' A legate the soldiers love is a legate to watch.'}`, opinionText(name, HEARD_OPINION));
+            return fx.join(line, ...out, `${name} hears of it.${s.year >= MUTINY_AFTER ? ' Tiberius held it against Germanicus that he had bought the soldiers\' favour with money and quick discharges.' : ' A legate the soldiers love is a legate to watch.'}`, opinionText(name, HEARD_OPINION)); // Tacitus, Annals 1.52
           }
           return fx.join(line, ...out);
         },
@@ -684,7 +684,7 @@ const EV: Record<string, EventDef> = {
       const echo = s.year >= -44
         ? ' Caesar\'s colony charters let a colony take as its patron the man who led it out, and his children after him (the charter of Urso, chapter 97).'
         : s.year >= -62 && (kind === 'taken' || s.year <= -50)
-          ? ' Publius Sulla is patron of the Sullan colonists at Pompeii, and settles their quarrels with the old townsmen over the voting and the colonnades (Cicero, For Sulla 60-62).'
+          ? ' Publius Sulla is patron of the Sullan colonists at Pompeii, and settles their quarrels with the old townsmen over the voting and the colonnades.' // Cicero, For Sulla 60-62
           : '';
       return `Two magistrates of the colony at ${colonyName(s)}, where your veterans were settled ${years === 1 ? 'a year' : `${word(years)} years`} ago, come to Rome in new togas with a bronze tablet: the colony's council has voted to take you and your house as its patrons, to speak for it in Rome and to have your statue in its forum.${echo}`;
     },
@@ -719,10 +719,10 @@ const EV: Record<string, EventDef> = {
     text: (s) => {
       const y = s.year;
       const echo = y >= -43 && y <= -30
-        ? ' The young Caesar raised a private army out of his father\'s veterans at Casilinum and Calatia, at five hundred denarii a man (Cicero, Letters to Atticus 16.8).'
+        ? ' The young Caesar raised a private army out of his father\'s veterans at Casilinum and Calatia, at five hundred denarii a man.' // Cicero, Letters to Atticus 16.8
         : y >= -49
-          ? ' Pompey boasted that he had only to stamp his foot anywhere in Italy for legions to spring from the ground (Plutarch, Pompey 57). Yours are already there.'
-          : y >= -63 ? ' Sulla\'s old colonists marched out of Etruria behind Manlius for Catiline (Sallust, Catiline 28).' : '';
+          ? ' Pompey boasted that he had only to stamp his foot anywhere in Italy for legions to spring from the ground. Yours are already there.' // Plutarch, Pompey 57
+          : y >= -63 ? ' Sulla\'s old colonists marched out of Etruria behind Manlius for Catiline.' : ''; // Sallust, Catiline 28
       return `A rider from ${colonyName(s)}: the veterans you settled there have heard which side you are on. The men of ${legWord(colonyN(s))}, grey now, with their old swords greased, wait only for your letter and the price of the road.${echo}`;
     },
     valid: (s) => warCall(s),
@@ -754,8 +754,8 @@ const EV: Record<string, EventDef> = {
       const c = s.player.candidacy;
       const office = c ? (OFFICES[c.office]?.name ?? c.office).toLowerCase() : 'office';
       const echo = s.year >= -55
-        ? ' Caesar sent his soldiers home on leave from Gaul to vote for Pompey and Crassus (Cassius Dio 39.31).'
-        : s.year >= -99 ? ' Marius\' veterans came in from the country to vote for Saturninus\' law, and drove the city crowd from the Forum when it came to blows (Appian, Civil Wars 1.29-30).' : '';
+        ? ' Caesar sent his soldiers home on leave from Gaul to vote for Pompey and Crassus.' // Cassius Dio 39.31
+        : s.year >= -99 ? ' Marius\' veterans came in from the country to vote for Saturninus\' law, and drove the city crowd from the Forum when it came to blows.' : ''; // Appian, Civil Wars 1.29-30
       return `You are standing for ${office} this summer, and the veterans you settled at ${colonyTown(s)} send word: if you want them, they will come up to Rome for the vote, and vote as one man.${echo}`;
     },
     valid: (s) => voteCall(s),
@@ -815,11 +815,11 @@ const EV: Record<string, EventDef> = {
         '"They gave me until the vintage. I have nowhere to take my wife, and the vines are older than I am."',
       ]);
       const echo = y >= -30
-        ? ' Horace wrote of such a man, Ofellus, who stayed on as a hired hand on the land that was now the veteran Umbrenus\': "now called Umbrenus\' field, lately Ofellus\', it will be no one\'s for good" (Satires 2.2).'
-        : y >= -38 ? ' In Virgil\'s new poems a farmer hears the incomer say "these are mine; out, you old tenants" (Eclogues 9.4).'
-          : y >= -41 ? ' All Italy is full of men like him, crowding into Rome with their wives and children to ask what crime they have done (Appian, Civil Wars 5.12-13).'
+        ? ' Horace wrote of such a man, Ofellus, who stayed on as a hired hand on the land that was now the veteran Umbrenus\': "now called Umbrenus\' field, lately Ofellus\', it will be no one\'s for good".' // Satires 2.2
+        : y >= -38 ? ' In Virgil\'s new poems a farmer hears the incomer say "these are mine; out, you old tenants".' // Eclogues 9.4
+          : y >= -41 ? ' All Italy is full of men like him, crowding into Rome with their wives and children to ask what crime they have done.' // Appian, Civil Wars 5.12-13
             : y <= -89 ? ' He is no citizen, only an ally of Rome from a town that has sent its sons to every Roman war; the Italian towns are counting what they have lost to Roman land commissioners, and some are counting their weapons.'
-              : y >= -63 ? ' Men stripped of their land under Sulla followed Manlius to Faesulae for Catiline (Sallust, Catiline 28).' : ' Men stripped of their land under Sulla are still waiting for someone to promise it back.';
+              : y >= -63 ? ' Men stripped of their land under Sulla followed Manlius to Faesulae for Catiline.' : ' Men stripped of their land under Sulla are still waiting for someone to promise it back.'; // Sallust, Catiline 28
       return `A grey-haired man in a patched country cloak has been sitting on your doorstep since dawn: ${name}, from the land by ${town}, where your veterans were settled. ${says} He wants his farm back, or the price of it.${echo}`;
     },
     valid: (s) => ownColony(s) && s.sflags.veteraniColonyKind === 'taken',
@@ -858,7 +858,7 @@ const EV: Record<string, EventDef> = {
         effect: (s) => {
           const r = ruler(s), ok = chance(s, veteraniOdds(s, 'plea'));
           if (ok) {
-            const god = r?.hist === 'octavian' && s.year >= -38 ? ', as the herdsman in Virgil\'s poem kept his: "a god has made this peace for us" (Eclogues 1.6)' : '';
+            const god = r?.hist === 'octavian' && s.year >= -38 ? ', as the herdsman in Virgil\'s poem kept his: "a god has made this peace for us"' : ''; // Eclogues 1.6
             return fx.join(`${r ? cap(rulerName(s, r)) : 'The consuls'} ${r ? 'gives' : 'give'} him back his farm, and your veterans are found land elsewhere. He goes home praising your name${god}`, fx.popularity(s, PLEA_POPULARITY), fx.dignitas(s, PLEA_DIGNITAS), fx.clients(s, PLEA_CLIENTS));
           }
           if (r) {

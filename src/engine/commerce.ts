@@ -450,6 +450,8 @@ export function ventureReturn(s: GameState, kind: string, stake: number, mult?: 
 
 const SHIPS = ['Fortuna', 'Isis', 'Concordia', 'Felicitas', 'Castor', 'Delphinus', 'Victoria', 'Pax', 'Spes', 'Minerva', 'Neptunus', 'Aurora', 'Tyche', 'Europa', 'Ceres'];
 const PARTNERS = ['Lucius Rufus of Puteoli', 'Gnaeus Octavius the shipper', 'the freedman Philargyrus', 'a Syrian called Barsimso', 'Aulus Caecina of Ostia', 'the brothers Seius', 'a Greek of Delos named Nicanor', 'Titus Pinnius, an old soldier', 'Marcus Vettius of Puteoli', 'the Alexandrian Theon'];
+/** "the brothers Seius manage", "Theon manages" */
+export const partnerVerb = (partner: string, one: string, many: string): string => (/^the brothers /.test(partner) ? many : one);
 const CARAVANS = ['a mule train', 'a column of wagons', 'a caravan of forty camels'];
 
 /** "the Fortuna" or "a mule train": what the venture travels in. */
@@ -463,15 +465,15 @@ export function financeVenture(s: GameState, kind: string): string {
   const ship = v.sea ? pick(s, SHIPS) : kind === 'army_supply' || kind === 'asia_taxes' ? undefined : pick(s, CARAVANS);
   const partner = pick(s, PARTNERS);
   (s.player.ventures ??= []).push({ kind, stake: v.stake, due: absMonth(s) + v.months, odds, ship: v.sea ? ship : undefined, partner });
-  const how = v.sea ? `The ${ship} sails with ${partner} as your partner on board.` : ship ? `${ship.replace(/^./, (x) => x.toUpperCase())} sets out under ${partner}.` : `${partner.replace(/^./, (x) => x.toUpperCase())} manages it for you.`;
+  const how = v.sea ? `The ${ship} sails with ${partner} as your partner on board.` : ship ? `${ship.replace(/^./, (x) => x.toUpperCase())} sets out under ${partner}.` : `${partner.replace(/^./, (x) => x.toUpperCase())} ${partnerVerb(partner, 'manages', 'manage')} it for you.`;
   let text = `${v.name}: ${fx.money(s, -v.stake)}. ${how} It comes home in about ${v.months} months (${Math.round(odds * 100)}% likely), worth ~${fmtMoney(ventureReturn(s, kind, v.stake))} at today's prices. Something may happen on the way, and you may have a decision to make.`;
   if (player(s).senator) text += ` A senator in trade: the lex Claudia says no, and men talk. ${fx.dignitas(s, -2)}.`;
   return text;
 }
 
 const HOME_GOOD = [
-  (c: string, p: string) => `${c.replace(/^./, (x) => x.toUpperCase())} ties up at Ostia, low in the water, and ${p} comes to your door with the accounts.`,
-  (c: string, p: string) => `${p.replace(/^./, (x) => x.toUpperCase())} brings ${c} home a week early and sells before the market turns.`,
+  (c: string, p: string, sea: boolean) => `${c.replace(/^./, (x) => x.toUpperCase())} ${sea ? 'ties up at Ostia, low in the water,' : 'comes in off the road, the animals heavy laden,'} and ${p} ${partnerVerb(p, 'comes', 'come')} to your door with the accounts.`,
+  (c: string, p: string) => `${p.replace(/^./, (x) => x.toUpperCase())} ${partnerVerb(p, 'brings', 'bring')} ${c} home a week early and sells before the market turns.`,
   (c: string) => `${c.replace(/^./, (x) => x.toUpperCase())} comes home battered but whole, and the cargo sells at once.`,
 ];
 const HOME_BAD: Record<string, string[]> = {
@@ -512,7 +514,7 @@ export function venturesMonthly(s: GameState, lines: string[]): void {
     if (rand(s) < x.odds) {
       const back = ventureReturn(s, x.kind, x.stake, x.mult);
       s.player.money += back;
-      const t = `${v.name}: ${pick(s, HOME_GOOD)(c, p)} +${fmtMoney(back)} denarii (staked ${fmtMoney(x.stake)}).`;
+      const t = `${v.name}: ${pick(s, HOME_GOOD)(c, p, !!v.sea)} +${fmtMoney(back)} denarii (staked ${fmtMoney(x.stake)}).`;
       log(s, t, 'good');
       lines.push(t);
     } else {

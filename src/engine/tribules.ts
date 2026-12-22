@@ -34,7 +34,7 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Do what he asks.', labelFn: (_s, c) => (c.key === 'suit' ? 'Stand beside him in court.' : c.key === 'feast' ? 'Give the tribe its dinner.' : 'Give him the money.'),
         hint: (s, c) => `${Number(c.cost) ? `−${Number(c.cost).toLocaleString()} denarii; ` : 'Stress +2; '}${c.key === 'feast' && s.year >= -63 && s.year < 14 ? 'a dinner for the tribe is bribery under the lex Tullia: exposure +5; ' : ''}tribe's goodwill +2; clients +1${comitia(s) ? '; at 4 or more, votes in every election' : ''}`,
-        blocked: (s, c) => (s.player.money < Number(c.cost) ? `You need ${Number(c.cost).toLocaleString()} denarii` : null),
+        blocked: (s, c) => (Number(c.cost) > 0 && s.player.money < Number(c.cost) ? `You need ${Number(c.cost).toLocaleString()} denarii` : null),
         effect: (s, c) => fx.join(c.key === 'feast' && s.year >= -63 && s.year < 14 ? ((s.player.bribeRisk += 5), 'bribery exposure +5') : '', c.key === 'suit' ? 'You stand beside him in your toga, and the neighbour settles before the praetor sits' : `${String(c.who)} tells the whole tribe`, Number(c.cost) ? fx.money(s, -Number(c.cost)) : fx.stress(s, 2), bump(s, 2), fx.clients(s, 1)) },
       { label: 'Send your freedman with a smaller sum.', hint: (_s, c) => `−${Math.round(Number(c.cost) / 3).toLocaleString()} denarii; tribe's goodwill +1`,
         hidden: (_s, c) => !Number(c.cost),

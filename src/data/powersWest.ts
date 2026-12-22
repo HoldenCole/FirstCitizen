@@ -33,7 +33,7 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     // the mixed hired army (Polybius 1.67, 3.33)
     army: 'Carthaginian generals leading hired and subject troops of every nation: Libyan spearmen, Spanish swordsmen, Gallic war-bands, Balearic slingers, Numidian horse and elephants',
     // the oath at the altar (Polybius 3.11)
-    sketch: 'The great Phoenician city across the sea from Sicily, rich from trade and ruled by its council and two suffetes, which fights its wars with hired armies under the sons of its great houses. Rome took Sicily and Sardinia from it, and Hamilcar made his son Hannibal swear, his hand on the sacrifice, never to be a friend to Rome (Polybius 3.11).',
+    sketch: 'The great Phoenician city across the sea from Sicily, rich from trade and ruled by its council and two suffetes, which fights its wars with hired armies under the sons of its great houses. Rome took Sicily and Sardinia from it, and Hamilcar made his son Hannibal swear, his hand on the sacrifice, never to be a friend to Rome.', // Polybius 3.11
   },
 
   gauls: {
@@ -72,9 +72,9 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     // a slave for a jar of wine (Diodorus 5.26); salt pork and cloaks to Rome (Strabo 4.4.3)
     goods: ['slaves, one for a jar of Italian wine', 'salted hams and pork', 'coarse woollen cloaks', 'gold washed from the rivers', 'horses'],
     // Livy 10.28: their first onset more than men's, their last less than women's
-    army: 'great war-bands that charge with long slashing swords and a terrible din, and nobles on horseback with their sworn followers; Livy says their first onset is more than men\'s and their last less than women\'s (Livy 10.28)',
+    army: 'great war-bands that charge with long slashing swords and a terrible din, and nobles on horseback with their sworn followers; Livy says their first onset is more than men\'s and their last less than women\'s', // Livy 10.28
     // the Gauls took Rome (Livy 5.41–48)
-    sketch: 'The Gauls burned Rome once, and no Roman forgets it. They live in dozens of peoples on both sides of the Alps, each with its nobles, its druids and its feuds, and beyond the mountains the Arverni and the Aedui contend for the first place. Their merchants will give a slave for a jar of Italian wine (Diodorus 5.26).',
+    sketch: 'The Gauls burned Rome once, and no Roman forgets it. They live in dozens of peoples on both sides of the Alps, each with its nobles, its druids and its feuds, and beyond the mountains the Arverni and the Aedui contend for the first place. Their merchants will give a slave for a jar of Italian wine.', // Diodorus 5.26
   },
 
   germans: {
@@ -146,7 +146,7 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     // Tacitus, Germania 6–7
     army: 'clan war-bands that charge in wedges with the short spear they call framea, fast footmen running among the horsemen, few helmets and fewer mail shirts',
     // no cities (Germania 16); kings for birth, leaders for courage (Germania 7)
-    sketch: 'The peoples beyond the Rhine and the upper Danube live in villages among forest and marsh, count their wealth in cattle and build no cities. They take their kings for their birth and their war-leaders for their courage (Tacitus, Germania 7), and when one chief binds the tribes together, the frontier burns.',
+    sketch: 'The peoples beyond the Rhine and the upper Danube live in villages among forest and marsh, count their wealth in cattle and build no cities. They take their kings for their birth and their war-leaders for their courage, and when one chief binds the tribes together, the frontier burns.', // Tacitus, Germania 7
   },
 
   iberians: {
@@ -269,7 +269,7 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     goods: ['ship timber and pitch', 'silver and gold from Mount Pangaeum', 'horses', 'grain'],
     // Polybius 18.29–32
     army: 'the phalanx of pikemen with the long sarissa, sixteen deep, which nothing can face from the front but which breaks on broken ground',
-    sketch: 'The kingdom of Philip and Alexander, still the strongest army among the Greeks: a phalanx of pikemen, a king who rules by his own will, and an old pride. Polybius explains that nothing can stand against the phalanx from the front, but it needs level, open ground, and the legion that finds a gap in it wins (Polybius 18.29–32).',
+    sketch: 'The kingdom of Philip and Alexander, still the strongest army among the Greeks: a phalanx of pikemen, a king who rules by his own will, and an old pride. Polybius explains that nothing can stand against the phalanx from the front, but it needs level, open ground, and the legion that finds a gap in it wins.', // Polybius 18.29–32
   },
 
   illyrians: {
@@ -314,7 +314,7 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     // the liburnian galley (Appian, Illyrica 3); the hill wars (Illyrica 16–24)
     army: 'pirate galleys so swift that Rome copied them for its own fleets, and hillmen who hold every pass and stronghold',
     // Teuta and the murdered envoy, 230 BC (Polybius 2.8)
-    sketch: 'Pirate kings on the far shore of the Adriatic, and behind them the hill peoples of Dalmatia and Pannonia, who fight for every valley. Rome first crossed the sea to stop their piracy, after their queen Teuta had a Roman envoy murdered (Polybius 2.8).',
+    sketch: 'Pirate kings on the far shore of the Adriatic, and behind them the hill peoples of Dalmatia and Pannonia, who fight for every valley. Rome first crossed the sea to stop their piracy, after their queen Teuta had a Roman envoy murdered.', // Polybius 2.8
   },
 
   thracians: {
@@ -358,7 +358,7 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     // the long rhomphaia (Livy 31.39; Plutarch, Aemilius 18)
     army: 'light-armed peltasts with javelins and the curved sica, swordsmen with the long blade the Greeks call rhomphaia, and bold horsemen',
     // Herodotus 5.3
-    sketch: 'A land of horse-breeders and hill peoples between the Danube and the Aegean, ruled by kings who drink deep, quarrel with their kin and sell their captives south. Herodotus called the Thracians the greatest people on earth after the Indians, and unconquerable, if only they would ever obey one man (Herodotus 5.3).',
+    sketch: 'A land of horse-breeders and hill peoples between the Danube and the Aegean, ruled by kings who drink deep, quarrel with their kin and sell their captives south. Herodotus called the Thracians the greatest people on earth after the Indians, and unconquerable, if only they would ever obey one man.', // Herodotus 5.3
   },
 
   dacians: {
@@ -445,7 +445,7 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     // Caesar, Gallic War 4.33
     army: 'war-chariots that race along the line hurling javelins and set their warriors down to fight on foot, and long-sworded infantry',
     // tin (Diodorus 5.22); chariots like the heroes' at Troy (Diodorus 5.21)
-    sketch: 'An island at the edge of the world beyond Gaul, rich in tin, cattle and slaves, ruled by kings who fight each other as readily as strangers. Its warriors still ride to battle in chariots, as the heroes did at Troy (Diodorus 5.21).',
+    sketch: 'An island at the edge of the world beyond Gaul, rich in tin, cattle and slaves, ruled by kings who fight each other as readily as strangers. Its warriors still ride to battle in chariots, as the heroes did at Troy.', // Diodorus 5.21
   },
 
   caledonians: {
@@ -475,7 +475,7 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     // great pointless swords and small shields (Tacitus, Agricola 36); days in the bogs (Dio 77.12)
     army: 'swordsmen with huge blunt-tipped swords and small shields, war-chariots on the plain, and men who will stand in a bog up to their necks for days',
     // red hair and great limbs (Agricola 11); the boldest as leaders (Dio 77.12)
-    sketch: 'The peoples of the far north of Britain, beyond the firths and the last forts: their red hair and great limbs made Tacitus think them Germans (Tacitus, Agricola 11). They live by their herds and by raiding in hills no road has reached, and choose their boldest men to lead them (Dio 77.12).',
+    sketch: 'The peoples of the far north of Britain, beyond the firths and the last forts: their red hair and great limbs made Tacitus think them Germans. They live by their herds and by raiding in hills no road has reached, and choose their boldest men to lead them.', // Tacitus, Agricola 11; Dio 77.12
   },
 
   celts: {
@@ -499,7 +499,7 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     // Polybius 3.51–53; Livy 21.33–35
     army: 'hillmen who roll boulders down from the heights and ambush columns in the defiles of their passes',
     // Decimus Brutus pays a drachma a head, 43 BC (Strabo 4.6.7)
-    sketch: 'The peoples of the high Alps, the Salassi, the Raeti, the Vindelici and dozens of smaller valleys, live by their herds and by the tolls, or the plunder, they take from anyone who uses their passes. They harried Hannibal\'s army through the mountains (Polybius 3.50–53), and they raid down into the plains whenever Rome looks away.',
+    sketch: 'The peoples of the high Alps, the Salassi, the Raeti, the Vindelici and dozens of smaller valleys, live by their herds and by the tolls, or the plunder, they take from anyone who uses their passes. They harried Hannibal\'s army through the mountains, and they raid down into the plains whenever Rome looks away.', // Polybius 3.50–53
   },
 
   sarmatians: {
@@ -536,7 +536,7 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     // Tacitus, Histories 1.79; scale armour of horn (Pausanias 1.21.6)
     army: 'armoured lancers, men and horses covered in scales of horn or iron, who charge with long lances held in both hands; unstoppable on open ground and helpless when unhorsed',
     // kin of the Scythians, speaking a broken Scythian (Herodotus 4.117)
-    sketch: 'Horse peoples of the steppe who speak a broken Scythian (Herodotus 4.117) and drive their wagons westward, tribe by tribe, towards the Danube: the Iazyges, the Roxolani and others behind them. On open ground their armoured lancers break any line; in a marsh, or thrown from the saddle, they are nothing (Tacitus, Histories 1.79).',
+    sketch: 'Horse peoples of the steppe who speak a broken Scythian and drive their wagons westward, tribe by tribe, towards the Danube: the Iazyges, the Roxolani and others behind them. On open ground their armoured lancers break any line; in a marsh, or thrown from the saddle, they are nothing.', // Herodotus 4.117; Tacitus, Histories 1.79
   },
 
   goths: {
@@ -591,6 +591,6 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     goods: ['slaves', 'horses', 'furs', 'cattle and hides'],
     // the wagon-laager at Adrianople (Ammianus 31.12); the sea raids (Zosimus 1.34–35)
     army: 'great hosts of foot and horse that march with their families inside a ring of wagons, and long ships that raid the coasts of the Black Sea and the Aegean',
-    sketch: 'A people from the far north who came down to the Black Sea and burst across the Danube, burning Histria (Historia Augusta, Maximus and Balbinus 16). They come by land in wagon-trains with their families and by sea in long ships, and an emperor can buy a few years of peace from them with a battle or with gold.',
+    sketch: 'A people from the far north who came down to the Black Sea and burst across the Danube, burning Histria. They come by land in wagon-trains with their families and by sea in long ships, and an emperor can buy a few years of peace from them with a battle or with gold.', // Historia Augusta, Maximus and Balbinus 16
   },
 };

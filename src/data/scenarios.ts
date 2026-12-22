@@ -97,7 +97,7 @@ export const SCENARIOS: Scenario[] = [
   {
     id: 'trajan', name: 'The Best of Princes', year: 98, era: 'principate', allies: false, npcPrinceps: true,
     tagline: 'AD 98. The Empire at its height, under a soldier-emperor from Spain.',
-    intro: 'For a hundred and twenty years Rome has been ruled by a First Citizen. The Senate still meets and the consuls are still elected, but everyone knows who decides. The new Princeps is a soldier born in Spain, the first not born in Italy, and men say he is the best of princes. The frontiers run from the Tyne to the Euphrates. Beyond the Danube, King Decebalus of Dacia is waiting. In this Rome, a provincial can rise to the Senate, and a man of talent can rise as far as the Princeps allows.',
+    intro: 'For a hundred and twenty years Rome has been ruled by a First Citizen. The Senate still meets and the consuls are still elected, but everyone knows who decides. The new Princeps is a soldier born in Spain, the first Princeps from a town of the provinces, and men say he is the best of princes. The frontiers run from the Tyne to the Euphrates. Beyond the Danube, King Decebalus of Dacia is waiting. In this Rome, a provincial can rise to the Senate, and a man of talent can rise as far as the Princeps allows.',
     world: { treasury: 30_000_000, stability: 72, plebUnrest: 25, alliesDiscontent: 5, corruption: 40, grain: 70, militaryStrength: 70, slaveUnrest: 18, popularPower: 50 },
     laws: ['lex_frumentaria', 'lex_repetundae', 'lex_tabellaria', 'lex_militaris', 'lex_civitate', 'lex_cornelia_magistratibus', 'lex_maiestas', 'lex_viae', 'lex_aqua'],
     seats: { optimates: 300, moderates: 230, populares: 70 },

@@ -50,13 +50,19 @@ export function stat(p: Person, k: StatKey): number {
   return Math.max(0, v);
 }
 
+/** Two famous men of one name, told apart as Rome told them: Vespasian's son was Titus to everyone. */
+const CALLED: Record<string, string> = { titus: 'Titus Flavius' };
+const calledBy = (p: Person): string | undefined => p.styled ?? (p.hist ? CALLED[p.hist] : undefined);
+
 export function fullName(p: Person): string {
   if (p.gender === 'f') return p.cognomen ? `${p.nomen} ${p.cognomen}` : p.nomen;
-  return [p.praenomen, p.nomen, p.cognomen].filter(Boolean).join(' ');
+  return calledBy(p) ?? [p.praenomen, p.nomen, p.cognomen].filter(Boolean).join(' ');
 }
 
 export function shortName(p: Person): string {
   if (p.gender === 'f') return p.cognomen ? `${p.nomen} ${p.cognomen}` : p.nomen;
+  const called = calledBy(p);
+  if (called) return called;
   const abbr = PRAENOMEN_ABBR[p.praenomen] ?? p.praenomen;
   return [abbr, p.nomen, p.cognomen].filter(Boolean).join(' ');
 }

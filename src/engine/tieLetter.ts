@@ -13,7 +13,7 @@ import { EVENTS, openingText, rollOpening, type EventDef, type EventOption, type
 import { clamp, randInt, weightedPick } from './rng';
 import { age, hasWife, player, shortName } from './util';
 import * as fx from './effects';
-import { atWarWithRome, attitudeWord, foreignOf, foreignView, mightWord, powersNow, rulerNow } from './foreignState';
+import { atWarWithRome, attitudeWord, attitudeWordOne, foreignOf, foreignView, mightWord, powersNow, rulerNow } from './foreignState';
 import { atSeat, POWER_DEFS, rulerIn } from '../data/powers';
 import { inheritedTie, type Tie } from './tieAbroad';
 import { HOST_LISTS, hostNames, hostTown, plainOf } from './hospites';
@@ -579,7 +579,7 @@ export function courtNews(s: GameState, id: string): string {
   const d = POWER_DEFS[id];
   const f = foreignView(s, id);
   if (!d || !f) return '';
-  const w = attitudeWord(f.attitude);
+  const w = (d.kind === 'tribes' ? attitudeWord : attitudeWordOne)(f.attitude);
   const who = d.kind === 'tribes' ? 'the chiefs are' : 'the court is';
   const temper = `${/Rom/.test(w) ? `${who} ${w}` : `${who} ${w} towards Rome`} (attitude ${num(f.attitude)}), and their ${d.kind === 'tribes' ? 'people' : d.kind} is ${mightWord(f.might)}`;
   const name = rulerNow(s, id);

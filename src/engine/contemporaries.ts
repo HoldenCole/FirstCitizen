@@ -29,9 +29,18 @@ export function contemporaries(s: GameState): Person[] {
 /** How he died, as far as this game bears it out: Marius dies seventeen days into a seventh consulship only if he had one. */
 const endOf = (p: Person, death: string): string =>
   p.hist === 'marius' && !p.offices.some((o) => o.office === 'consul' && o.year === -86) ? 'in his bed, after seven days of fever' : death;
+/** Gaius Octavius was Caesar's son and heir by his will from 44 BC, and Augustus by the Senate's vote of 16 January
+ *  27 BC (Dio 53.16); if another man holds the state that year, there is no Augustus. */
+function styleOctavian(s: GameState): void {
+  const p = contemporaries(s).find((x) => x.hist === 'octavian');
+  if (!p?.alive || p.styled === 'Augustus') return;
+  if (s.year >= -27 && s.princepsId === p.id) p.styled = 'Augustus';
+  else if (s.year >= -44 && !contemporaries(s).some((x) => x.hist === 'caesar' && x.alive) && (s.year > -44 || s.month >= 3)) p.styled = 'Caesar Octavianus';
+}
 
 /** Deaths that history recorded: a told death or a ruler's always comes in its year; others about three times in four. */
 export function contemporariesMonthly(s: GameState): void {
+  styleOctavian(s);
   for (const p of contemporaries(s)) {
     if (!p.alive) continue;
     const f = figureOf(p)!;
@@ -66,10 +75,12 @@ export function contemporariesMonthly(s: GameState): void {
     // ...unless the news has already told his fate (Valerian taken at Edessa: engine/foreign.ts keeps a heard line as fn_<id>)
     const heard = !!f.toldAfter && s.flags[`fn_${f.toldAfter}`] !== undefined;
     // a death history dates to a month does not come before it in his year (one an arc never told is his own, in any month)
-    if (f.deathMonth !== undefined && !spared && !arcUntold && f.dies === s.year && s.month < f.deathMonth) continue;
+    // (a told one comes in it)
+    const dated = f.deathMonth !== undefined && !spared && !arcUntold && f.dies === s.year;
+    if (dated && s.month < f.deathMonth!) continue;
     const told = f.death && !spared && !arcUntold && (f.reign === undefined || heard || p.offices.some((o) => o.office === 'princeps')) ? endOf(p, f.death) : undefined;
     // a captive the news has told of leaves the throne at once: no emperor holds his receptions from a Persian prison
-    const odds = (battle === 'lost' && !spared) || (heard && told) || (told && f.deathMonth !== undefined) ? 1 : f.ruler || told ? (s.month === 11 ? 1 : s.month >= 4 ? 0.2 : 0.04) : 0.11;
+    const odds = (battle === 'lost' && !spared) || (heard && told) ? 1 : dated ? (f.ruler || told ? 1 : s.month === f.deathMonth ? 0.6 : 0.11) : f.ruler || told ? (s.month === 11 ? 1 : s.month >= 4 ? 0.2 : 0.04) : 0.11;
     // a man who outlives his year by a few months is not spared: history catches up with him the next year
     const overdue = dies !== undefined && dies < s.year;
     if ((dies === s.year && chance(s, odds)) || (overdue && chance(s, 0.3))) {

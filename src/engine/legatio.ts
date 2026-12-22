@@ -8,7 +8,7 @@ import { chance, clamp, pick } from './rng';
 import { addOpinion, age, player, shortName } from './util';
 import { activeProvinces } from './military';
 import { provState } from './provstate';
-import { PROVINCES } from '../data/world';
+import { PROVINCES, joinedToItaly } from '../data/world';
 import * as fx from './effects';
 
 export const TAKE = 6000;
@@ -23,7 +23,7 @@ export function legatioMonthly(s: GameState): void {
   const pc = player(s);
   if (s.era === 'principate' || !pc.senator || pc.exiled || !s.player.inRome || s.gameOver || s.pending.length) return;
   if (s.stats.monthsPlayed - (s.flags.legatioAt ?? -999) < 120 || !chance(s, 0.006)) return;
-  const provs = activeProvinces(s).filter((p) => p.id !== 'italia');
+  const provs = activeProvinces(s).filter((p) => p.id !== 'italia' && !joinedToItaly(p.id, s.year));
   const a = asker(s);
   if (!a || !provs.length) return;
   s.flags.legatioAt = s.stats.monthsPlayed;

@@ -7,7 +7,7 @@ import { COURSES, TIER_NAMES } from '../data/schools';
 import type { GameState, Person, StatKey } from './types';
 import { OFFICES } from '../data/offices';
 import { LAWS, lawOfAge } from '../data/laws';
-import { imperialNames } from './factionNames';
+import { eraFactionWords, imperialNames } from './factionNames';
 import { remember } from './rivalState';
 import { chance, clamp, rand, randInt, pick } from './rng';
 import { clericHouse } from '../data/contemporaries';
@@ -43,6 +43,9 @@ export interface ActionDef {
   name: string;
   category: ActionCategory;
   desc: string;
+  /** the name and the words of an action that is another thing away from Rome (read by actionName and actionDesc) */
+  nameNow?: (s: GameState) => string;
+  descNow?: (s: GameState) => string;
   /** Money cost shown on the button (may depend on state) */
   cost?: (s: GameState) => number;
   /** returns null if allowed, else a reason */
@@ -57,6 +60,11 @@ export interface ActionDef {
   /** what success (and failure) gives, shown with the odds */
   gain?: (s: GameState) => string;
 }
+
+export const actionName = (s: GameState, a: ActionDef): string => a.nameNow?.(s) ?? a.name;
+export const actionDesc = (s: GameState, a: ActionDef): string => a.descNow?.(s) ?? a.desc;
+/** In camp, at the head of an army, abroad or in exile there is no country house to go to: rest is rest where he is. */
+const farFromHome = (s: GameState): boolean => !s.player.inRome || !!s.player.soldier || !!player(s).exiled;
 
 export function growthChance(s: GameState, k: StatKey): number {
   const v = player(s).stats[k];
@@ -292,10 +300,13 @@ export const ACTIONS: ActionDef[] = [
   },
   {
     id: 'rest', name: 'Retire to the Country', category: 'self', desc: 'Leave the city’s noise for a few weeks. Reduces stress and restores health.',
+    nameNow: (s) => (farFromHome(s) ? 'Take Some Rest' : 'Retire to the Country'),
+    descNow: (s) => (farFromHome(s) ? 'A few weeks of plain food and early nights, and no more work than you must do. Reduces stress and restores health.' : 'Leave the city’s noise for a few weeks. Reduces stress and restores health.'),
     run: (s) => {
-      const villa = s.player.properties.some((p) => p.type === 'villa');
+      const away = farFromHome(s);
+      const villa = !away && s.player.properties.some((p) => p.type === 'villa');
       const r = restFactor(s);
-      return `${villa ? 'Your seaside villa works its magic.' : 'Fresh air and simple food.'}${r > 1 ? ' You have learned, in the Garden, how to rest.' : ''} ${fx.stress(s, (villa ? -30 : -18) * r)}, ${fx.health(s, villa ? 6 : 3)}.`;
+      return `${villa ? 'Your seaside villa works its magic.' : away ? 'You do what must be done and no more, and sleep.' : 'Fresh air and simple food.'}${r > 1 ? ' You have learned, in the Garden, how to rest.' : ''} ${fx.stress(s, (villa ? -30 : -18) * r)}, ${fx.health(s, villa ? 6 : 3)}.`;
     },
   },
   {
@@ -555,7 +566,7 @@ export const ACTIONS: ActionDef[] = [
       fam.prestige += Math.round(2 * Math.sqrt(scale) * 2);
       const kind = v >= 1_200_000 ? 'basilica' : v >= 400_000 ? 'portico' : 'temple';
       (s.player.works ??= []).push({ kind, year: s.year, name: kind === 'temple' ? templeWork(nextTemple(s)!) : houseWork(s, kind) });
-      s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(player(s))} built ${v >= 1_200_000 ? 'a basilica' : v >= 400_000 ? 'a portico' : 'restored a temple'} for the Roman people.`);
+      s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(player(s))} ${v >= 1_200_000 ? 'built a basilica' : v >= 400_000 ? 'built a portico' : 'restored a temple'} for the Roman people.`);
       return `The work begins. Generations will see your name carved in stone. ${paid}, ${fx.dignitas(s, Math.round(20 * Math.sqrt(scale)))}, ${fx.popularity(s, Math.round(5 * Math.sqrt(scale)))}, house prestige +${Math.round(2 * Math.sqrt(scale) * 2)}.`;
     },
   },
@@ -804,8 +815,8 @@ export function performAction(s: GameState, id: string, arg?: string): string {
     if (opt.disabled) return opt.disabled;
   }
   s.player.actionsLeft -= a.ap ?? 1;
-  const text = fx.tidy(withCause(a.name, () => a.run(s, arg)));
-  log(s, `${a.name}: ${text}`, 'info');
+  const text = eraFactionWords(s, fx.tidy(withCause(a.name, () => a.run(s, arg))));
+  log(s, `${actionName(s, a)}: ${text}`, 'info');
   return text;
 }
 

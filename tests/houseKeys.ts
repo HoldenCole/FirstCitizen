@@ -4,7 +4,7 @@
 // man's, named here. A star stands for whatever is filled in after the prefix.
 const list = (t: string) => t.trim().split(/\s+/);
 export const KEPT_FLAGS = list(`
-ctIssueAt ctIssueN fenvYours handedOver_* rcm_jugurtha_numantia reserveTold sb_colline sb_march staffScheme timesAccused trv_* trv_philippi
+iterLeft ctIssueAt ctIssueN fenvYours handedOver_* rcm_jugurtha_numantia reserveTold sb_colline sb_march staffScheme timesAccused trv_* trv_philippi
 abroadHospesYear abroadLegatioAt abroadWarnN acqMet acqN_* adoptioAt adrianople adriftYear adulatioAgrippina adulatioAt adulatioGauls
 adulatioMovedYear adulatioPallas adulatioPiso adulatioSilentYear adulterySeen aedAt aedYear aemulusGone afrGrain afrSyphax afrSyphaxEcho alimentaCap
 alimentaPaid alimentaSeen alliance_* altar384 altarVictory amicitia_* amicusRex_* amphi80 annDig ann_* antPlagueSeen apoAt apoDue arbAt arbBack

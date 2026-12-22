@@ -4,7 +4,7 @@ import type { Background, Era, GameState, Person } from './types';
 import { ACTIONS, type ActionArgSpec, type ActionDef } from './actions';
 import { clamp, rand } from './rng';
 import { addOpinion, addRelation, withCause, age, gentes, hasHeld, houseHasMasks, lastHeld, lawEnacted, log, ownTriumphs, player, playerFamilyMembers, rankOf, shortName, stat, yearLabel, wearsPurple } from './util';
-import { imperialNames } from './factionNames';
+import { eraFactionWords, imperialNames } from './factionNames';
 import { absMonth, exilePlayer } from './courts';
 import { quitService } from './exsiliumState';
 import { reigningPrinceps } from './court';
@@ -16,7 +16,7 @@ import { christianStatus } from './faithState';
 import { pietas, pax } from './religion';
 import { favour } from './faith';
 import { provState } from './provstate';
-import { PROVINCES, isRomanIn } from '../data/world';
+import { PROVINCES, isRomanIn, joinedToItaly } from '../data/world';
 import { PHILOSOPHIES, isEmancipated, isPatrician, pactActive } from './decisionState';
 import * as fx from './effects';
 import { civilBattleOdds, civilWarOdds } from './era';
@@ -245,7 +245,7 @@ const COLONY_SITES = (s: GameState) => {
   const cmd = s.player.command?.province;
   const base = ['gallia_transalpina', 'africa', 'hispania_ulterior', 'macedonia', 'gallia_cisalpina', 'asia'];
   // only land Rome holds this year: no colony in Asia before the kingdom is willed to Rome
-  const list = (cmd && !base.includes(cmd) ? [cmd, ...base] : base).filter((p) => !PROVINCES[p] || isRomanIn(PROVINCES[p], s.year));
+  const list = (cmd && !base.includes(cmd) ? [cmd, ...base] : base).filter((p) => (!PROVINCES[p] || isRomanIn(PROVINCES[p], s.year)) && !joinedToItaly(p, s.year));
   return list.map((p) => ({ value: p, label: `${PROVINCES[p]?.name ?? p}${p === cmd ? ' (your province)' : ''}`, detail: p === cmd ? 'Your veterans are already here; the province will look to your house as patron.' : 'Land for your veterans and the city poor; the province will look to your house as patron.' }));
 };
 
@@ -873,7 +873,7 @@ export function takeDecision(s: GameState, id: string, arg?: string): string {
   if (why) return why;
   const c = d.cost?.(s) ?? {};
   const takenBy = s.playerId;
-  const text = fx.tidy(withCause(d.name, () => d.run(s, arg)));
+  const text = eraFactionWords(s, fx.tidy(withCause(d.name, () => d.run(s, arg))));
   // influence and the treasury are charged here; each decision pays its own denarii (so its text can say so)
   if (c.influence) s.player.influence -= c.influence;
   if (c.treasury) s.world.treasury -= c.treasury;

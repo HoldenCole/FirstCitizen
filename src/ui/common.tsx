@@ -4,6 +4,7 @@ import type { GameState, Person } from '../engine/types';
 import { TRAITS } from '../data/traits';
 import { age, fullName } from '../engine/util';
 import type { ActionArgSpec } from '../engine/actions';
+import { eraFactionWords } from '../engine/factionNames';
 import { store } from './store';
 import { markup } from './marks';
 import { coinSpec, coinSvg } from './coinSvg';
@@ -150,7 +151,7 @@ export function Picker({ spec, s, onPick, onClose }: { spec: ActionArgSpec; s: G
         {opts.map((o) => (
           <button class="btn" disabled={!!o.disabled} onClick={() => pickIt(o.value)} key={o.value} title={o.disabled}>
             <span>{o.label}{o.value === last && !o.disabled && <span class="tag gold" style={{ marginLeft: 6 }}>last time</span>}</span>
-            <span class="small muted">{o.disabled ?? o.detail}</span>
+            <span class="small muted">{o.disabled ?? eraFactionWords(s, o.detail ?? '')}</span>
           </button>
         ))}
       </div>

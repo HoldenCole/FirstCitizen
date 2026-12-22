@@ -180,7 +180,7 @@ const EV: Record<string, EventDef> = {
         effect: (s, c) => plead(s, c, false) },
       { label: 'Take the case for a fee.',
         hint: (s, c) => `+${FEE.toLocaleString('en-US')} denarii (10,000 sesterces, the most the law allows), paid whatever the verdict. Oratory check ${pct(briefOdds(s))}${withClaque(s)}: win, and dignitas +1, clients +1; lose, and dignitas −1, stress +3. ${they(c)} has paid you, and owes you nothing more.${claqueHint(s)}`,
-        blocked: (s) => (feeAllowed(s) ? null : 'The lex Cincia (204 BC) forbids an advocate any fee or gift for pleading; not until Claudius, in AD 47, may he take up to 10,000 sesterces.'),
+        blocked: (s) => (feeAllowed(s) ? null : 'The lex Cincia (204 BC) forbids an advocate any fee or gift for pleading.'),
         effect: (s, c) => plead(s, c, true) },
       { label: 'Decline: you have cases enough.',
         hint: (s, c) => `Stress −2; ${house(s, c)} −3`,

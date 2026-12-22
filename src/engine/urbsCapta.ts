@@ -416,8 +416,13 @@ const EV: Record<string, EventDef> = {
       { label: 'Dedicate them in a temple in Rome, in the name of the Roman people.', labelFn: (s) => dedicateLabel(s),
         hint: () => `Pietas +${SPOLIA_PIETAS}, dignitas +${SPOLIA_DIGNITAS}, popularity +${SPOLIA_POPULARITY} (the people come to stare)`,
         effect: (s, c) => {
+          const gains = [pietas(s, SPOLIA_PIETAS), fx.dignitas(s, SPOLIA_DIGNITAS), fx.popularity(s, SPOLIA_POPULARITY)];
+          if (s.year >= 330) {
+            chronicle(s, `sent the spoils of ${town(c)} to adorn Constantinople`);
+            return fx.join(`${rough(c) ? 'The wagons' : 'The crates'} go down to the coast, and the ships carry them to the Bosporus. On the day they are set up the crowd stands for hours in the square in front of ${rough(c) ? 'the gold and the war-trumpets' : 'the bronzes'} of ${town(c)}, with your name cut on ${rough(c) ? 'the base' : 'every base'}.`, ...gains);
+          }
           chronicle(s, `dedicated the spoils of ${town(c)} to the gods of the Roman people`);
-          return fx.join((rough(c) ? `The wagons roll for the coast and the ships for Ostia. On the day of the dedication the crowd stands for hours in front of the gold and the war-trumpets of ${town(c)}, with your name cut on the base.` : `The crates go down the coast to Ostia, and up the river. On the day of the dedication the crowd stands for hours in front of the bronzes of ${town(c)}, with your name cut on every base.`), pietas(s, SPOLIA_PIETAS), fx.dignitas(s, SPOLIA_DIGNITAS), fx.popularity(s, SPOLIA_POPULARITY));
+          return fx.join((rough(c) ? `The wagons roll for the coast and the ships for Ostia. On the day of the dedication the crowd stands for hours in front of the gold and the war-trumpets of ${town(c)}, with your name cut on the base.` : `The crates go down the coast to Ostia, and up the river. On the day of the dedication the crowd stands for hours in front of the bronzes of ${town(c)}, with your name cut on every base.`), ...gains);
         } },
       { label: 'Keep them for your own house and villa.',
         hint: (s, c) => `+${fmtMoney(plateValue(c))} denarii (the plate, melted down), dignitas +${VILLA_DIGNITAS} (${rough(c) ? 'a house full of barbarian gold' : 'a house full of Greek gods'}); ${later} ${censor(s)} may ask where they came from`,

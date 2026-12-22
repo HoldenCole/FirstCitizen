@@ -3,14 +3,14 @@ import { battleBonus } from './education';
 import { battleReligion, religionBattleLost, religionWarEnded } from './religionState';
 import * as fx from './effects';
 import type { GameState, War } from './types';
-import { PROVINCES, enemiesFor, provinceNameIn } from '../data/world';
+import { PROVINCES, enemiesFor, joinedToItaly, provinceNameIn } from '../data/world';
 import { chance, clamp, gauss, pick, rand, randInt, weightedPick } from './rng';
 import { addOpinion, addYears, age, lawEnacted, log, newId, player, sgn, shortName, stat, namesApart } from './util';
 import { armyModifier, ensureRoster, LOST_LOSS, raiseRoster, rosterAfterBattle, WON_LOSS } from './campaign';
 import { provinceActive, provState, recordHomecoming } from './provstate';
 import { addTrait } from './effects';
 import { absMonth, chargeable } from './courts';
-import { enemyKind, GROUNDS, KINDS, type EnemyKind, type Ground } from '../data/warfare';
+import { enemyKind, GROUNDS, warFace, type EnemyKind, type Ground } from '../data/warfare';
 import { followers } from './followingState';
 import { foeName } from './foeName';
 import { ruleScale } from './rules';
@@ -428,7 +428,7 @@ export function commandTitle(s: GameState, rank: 'praetor' | 'consul', provId: s
  * provinces; the emperor draws no lot, and from AD 284 there is none: he names every governor, and no governor leads soldiers. */
 export function assignCommand(s: GameState, rank: 'praetor' | 'consul'): void {
   if (s.princepsId === s.playerId || s.year >= 284) return;
-  const provs = activeProvinces(s).filter((p) => p.id !== 'aegyptus' && (s.year < -27
+  const provs = activeProvinces(s).filter((p) => p.id !== 'aegyptus' && !joinedToItaly(p.id, s.year) && (s.year < -27
     ? rank === 'consul' || !p.consular || chance(s, 0.3)
     : publicProvince(p.id, s.year) && consularLot(p.id) === (rank === 'consul')));
   if (!provs.length) return;
@@ -594,7 +594,7 @@ export function warKind(war: War | undefined): EnemyKind {
 /** What favours you in this battle besides your army: the enemy's way of war against your tactic and ground. */
 export function battleParts(s: GameState, tactic: Tactic, ground?: Ground): [string, number][] {
   const war = s.world.wars.find((w) => w.id === s.player.command?.war);
-  const kind = KINDS[warKind(war)];
+  const kind = warFace(war?.name ?? '');
   const parts: [string, number][] = [[`${TACTICS[tactic].name} against ${kind.name}`, kind.tactic[tactic]]];
   if (ground) {
     parts.push([`${GROUNDS[ground].name} against ${kind.name}`, kind.ground[ground]]);
@@ -759,7 +759,7 @@ export function drillLegions(s: GameState): string {
   for (const l of cmd.roster ?? []) l.veterans = clamp(l.veterans + 2, 0, 100);
   const cost = cmd.legions * 2_000;
   s.player.money -= cost;
-  return `Marches, drills, and a donative from your own purse (${cost.toLocaleString()} denarii). The men grow devoted to you: legion loyalty +${cmd.loyalty - before} (now ${cmd.loyalty})${cmd.roster?.length ? '; veterans +2 in every legion' : ''}.`;
+  return `Marches, drills, and a donative from your own purse (${cost.toLocaleString()} denarii). ${cmd.loyalty > before ? `The men grow devoted to you: legion loyalty +${cmd.loyalty - before} (now ${cmd.loyalty})` : `The men are yours already: their loyalty can rise no higher (${cmd.loyalty})`}${cmd.roster?.length ? '; veterans +2 in every legion' : ''}.`;
 }
 
 export function commanderOf(s: GameState, warId: string): string {

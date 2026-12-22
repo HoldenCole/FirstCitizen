@@ -5,9 +5,9 @@ import type { Command, GameState, Person, War } from './types';
 import { EVENTS, type EventDef, type EventOption } from './events';
 import { ACTIONS, notInRome } from './actions';
 import { chance, clamp, gauss, pick, rand, randInt, weightedPick } from './rng';
-import { addOpinion, addYears, age, log, newId, player, rankOf, sgn, shortName, stat, noteServed, namesApart } from './util';
-import { PROVINCES, isRomanIn } from '../data/world';
-import { KINDS, enemyKind } from '../data/warfare';
+import { addOpinion, addYears, age, hasHeld, log, newId, player, rankOf, sgn, shortName, stat, noteServed, namesApart } from './util';
+import { PROVINCES, isRomanIn, joinedToItaly } from '../data/world';
+import { warFace } from '../data/warfare';
 import { giveCommand, recordOf, underEmperors } from './military';
 import { absMonth } from './courts';
 import { isPrinceps, reigningPrinceps } from './court';
@@ -100,6 +100,7 @@ export function provincesMonthly(s: GameState): void {
   }
   const cmd = cmdOf(s);
   if (cmd) governingMonthly(s, cmd);
+  handOverStaff(s);
   const sp = s.player.staffPost;
   if (sp && !s.pending.some((e) => e.eventId.startsWith('staff_'))) {
     const war = s.world.wars.some((w) => w.province === sp.province);
@@ -120,6 +121,21 @@ export function provincesMonthly(s: GameState): void {
     }
   }
   careerOffers(s);
+}
+
+/** The governor you serve becomes emperor: he commands no province now, and another man takes it over with his staff.
+ *  Vespasian left the war in Judaea to his son Titus (Tacitus, Histories 4.51; Josephus, Jewish War 4.658); any other
+ *  hands it to this year's governor of the province, or to the senior former consul or praetor who is free. */
+function handOverStaff(s: GameState): void {
+  const sp = s.player.staffPost;
+  if (!sp || !s.princepsId || sp.governorId !== s.princepsId || s.princepsId === s.playerId) return;
+  const old = s.people[sp.governorId];
+  const free = (p: Person | undefined): p is Person => !!p?.alive && !p.exiled && p.id !== old?.id && p.id !== s.playerId && p.gender === 'm' && !p.currentOffice;
+  const next = [Object.values(s.people).find((p) => old?.hist === 'vespasian' && p.hist === 'titus'), governorOf(s, sp.province),
+    ...Object.values(s.people).filter((p) => p.senator && p.familyId !== s.playerFamilyId && age(s, p) >= 32 && age(s, p) <= 65 && (hasHeld(p, 'consul') || hasHeld(p, 'praetor'))).sort((a, b) => b.dignitas - a.dignitas)].find(free);
+  if (!next) return;
+  sp.governorId = next.id;
+  log(s, `${old ? shortName(old) : 'Your governor'} is emperor now, and ${shortName(next)} takes over ${provName(sp.province)}. You serve on his staff.`, 'politics');
 }
 
 /** Years between two such offers in a house's story. */
@@ -182,7 +198,7 @@ function careerOffers(s: GameState): void {
     if (pr?.alive && pr.opinion > 25 && rankOf(s, pc) >= 3 && (s.flags.legateOfferYear ?? -999) < s.year - (urgent ? LEGATE_URGENT.gap : 3) && chance(s, urgent ? LEGATE_URGENT.chance : 0.03)) {
       s.flags.legateOfferYear = s.year;
       const war = urgent ?? s.world.wars[0];
-      const prov = war ? war.province : pick(s, Object.values(PROVINCES).filter((p) => p.consular && isRomanIn(p, s.year) && !p.theatre)).id;
+      const prov = war ? war.province : pick(s, Object.values(PROVINCES).filter((p) => p.consular && isRomanIn(p, s.year) && !p.theatre && !joinedToItaly(p.id, s.year))).id;
       s.pending.push({ eventId: 'imperial_legate_offer', ctx: { province: prov } });
     }
   }
@@ -973,7 +989,7 @@ const PROV_EVENTS: Record<string, EventDef> = {
       const sp = s.player.staffPost!;
       const g = s.people[sp.governorId];
       const war = s.world.wars.find((w) => w.province === sp.province)!;
-      const kind = KINDS[enemyKind(war.name)];
+      const kind = warFace(war.name);
       const mine = sp.role === 'tribune' ? 'two cohorts of the left' : 'the whole left wing';
       return `${g ? shortName(g) : 'The general'} gives battle against ${war.name}, ${kind.name}, and puts you in command of ${mine}. ${kind.deploy}\n\n${kind.crisis.split('.')[0]}, and it is happening in front of you.`;
     },
@@ -1031,10 +1047,10 @@ const PROV_EVENTS: Record<string, EventDef> = {
   },
   imperial_legate_offer: {
     id: 'imperial_legate_offer', image: '🦅', title: () => 'Legate of the Princeps',
-    text: (s, c) => { const war = s.world.wars.find((w) => w.province === String(c.province)); return `${s.princepsId ? shortName(s.people[s.princepsId]) : 'The Princeps'} names you his legate, pro praetore, to govern ${provName(String(c.province))} and its legions in his name, for as long as he pleases.${war ? ` There is war there against ${war.name}, and he wants it finished.` : ''}`; },
+    text: (s, c) => { const war = s.world.wars.find((w) => w.province === String(c.province)); return `${s.princepsId ? shortName(s.people[s.princepsId]) : 'The Princeps'} names you his legate, pro praetore, to ${joinedToItaly(String(c.province), s.year) ? 'take command of the legions in northern Italy' : `govern ${provName(String(c.province))} and its legions`} in his name, for as long as he pleases.${war ? ` There is war there against ${war.name}, and he wants it finished.` : ''}`; },
     valid: (s) => !s.player.command && s.era === 'principate',
     options: [
-      { label: 'Accept with gratitude.', hint: (_s, c) => `Govern ${provName(String(c.province))} with 3 legions for two years; the Princeps' opinion +5`, effect: (s, c) => { if (s.princepsId) addOpinion(s.people[s.princepsId], 5); return giveCommand(s, 'consul', String(c.province), { legions: 3, years: 2, imperial: true }); } },
+      { label: 'Accept with gratitude.', hint: (s, c) => `${joinedToItaly(String(c.province), s.year) ? 'Command in northern Italy' : `Govern ${provName(String(c.province))}`} with 3 legions for two years; the Princeps' opinion +5`, effect: (s, c) => { if (s.princepsId) addOpinion(s.people[s.princepsId], 5); return giveCommand(s, 'consul', String(c.province), { legions: 3, years: 2, imperial: true }); } },
       { label: 'Plead your health and stay in Rome.', hint: () => 'His opinion −5', effect: (s) => { if (s.princepsId) addOpinion(s.people[s.princepsId], -5); return 'He does not insist. He does not forget.'; } },
     ],
   },

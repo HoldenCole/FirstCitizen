@@ -17,7 +17,7 @@ import { store } from './store';
 import { Sign, propertySign } from './signs';
 import { Bar, Meter, Picker, Portrait, Section, Traits, oddsClass, pct } from './common';
 import { Lexed } from './lexicon';
-import { ACTIONS, actionBlocked, actionShown, performAction, declareCandidacy, withdrawCandidacy, buyProperty, canBuyProperty, sellProperty, repairProperty, repairCost, type ActionCategory, type ActionDef } from '../engine/actions';
+import { ACTIONS, actionBlocked, actionDesc, actionName, actionShown, performAction, declareCandidacy, withdrawCandidacy, buyProperty, canBuyProperty, sellProperty, repairProperty, repairCost, type ActionCategory, type ActionDef } from '../engine/actions';
 import { STAT_KEYS, STAT_NAMES, STAT_LATIN, addYears, age, auc, fmtMoney, fullName, player, rankOf, stat, netWorth, hasHeld, estateValue, strippedOf, seatsFor, yearLabel, signed, gentes } from '../engine/util';
 import { ELECTED_OFFICES, OFFICES, RANKS, ELECTION_MONTH, DECLARE_BY_MONTH } from '../data/offices';
 import { monthsFor, PROPERTY_TYPES } from '../data/world';
@@ -347,7 +347,7 @@ export function runAction(s: GameState, a: ActionDef, arg?: string) {
   const before = s.player.actionsLeft;
   const text = performAction(s, a.id, arg);
   if (s.player.actionsLeft < before) { done.push({ mk: monthKey(s), id: a.id, arg }); if (done.length > 40) done.splice(0, done.length - 40); }
-  store.report(a.name, text);
+  store.report(actionName(s, a), text);
   store.commit();
 }
 
@@ -357,12 +357,12 @@ function repeatLastMonth(s: GameState) {
   for (const d of lastMonth(s)) {
     if (s.player.actionsLeft <= 0 || s.pending.length) break;
     const a = ACTIONS.find((x) => x.id === d.id);
-    if (!a || !actionShown(s, a) || uiBlocked(s, a)) { if (a) parts.push(`${a.name}: not open this month.`); continue; }
-    if (a.arg && !a.arg.options(s).some((o) => o.value === d.arg && !o.disabled)) { parts.push(`${a.name}: that choice is not open this month.`); continue; }
+    if (!a || !actionShown(s, a) || uiBlocked(s, a)) { if (a) parts.push(`${actionName(s, a)}: not open this month.`); continue; }
+    if (a.arg && !a.arg.options(s).some((o) => o.value === d.arg && !o.disabled)) { parts.push(`${actionName(s, a)}: that choice is not open this month.`); continue; }
     const before = s.player.actionsLeft;
     const text = performAction(s, a.id, d.arg);
     if (s.player.actionsLeft < before) done.push({ mk: monthKey(s), id: a.id, arg: d.arg });
-    parts.push(`${a.name}: ${text}`);
+    parts.push(`${actionName(s, a)}: ${text}`);
   }
   store.report('Last month again', parts.join('\n\n') || 'Nothing from last month can be done again now.');
   store.commit();
@@ -371,7 +371,7 @@ function repeatLastMonth(s: GameState) {
 function RepeatButton({ s }: { s: GameState }) {
   const last = lastMonth(s);
   if (!last.length || s.player.actionsLeft <= 0) return null;
-  const names = last.map((d) => ACTIONS.find((a) => a.id === d.id)?.name ?? d.id);
+  const names = last.map((d) => { const a = ACTIONS.find((x) => x.id === d.id); return a ? actionName(s, a) : d.id; });
   return <button class="btn small" data-tip={`Do again, in order: ${names.join(', ')}. Anything no longer open is skipped.`} onClick={() => repeatLastMonth(s)}>↻ Repeat last month</button>;
 }
 
@@ -390,8 +390,8 @@ function ActionDetail({ s, a, onAct }: { s: GameState; a: ActionDef; onAct: () =
   const odds = a.odds?.(s);
   return (
     <div class="decision-detail">
-      <div class="decision-head"><b>{a.name}</b>{(a.ap ?? 1) > 1 && <span class="tag purple">{a.ap} actions</span>}</div>
-      <p class="small">{a.desc}</p>
+      <div class="decision-head"><b>{actionName(s, a)}</b>{(a.ap ?? 1) > 1 && <span class="tag purple">{a.ap} actions</span>}</div>
+      <p class="small">{actionDesc(s, a)}</p>
       {a.gain && <p class="small muted">{a.gain(s)}</p>}
       {why && <p class="small bad">✗ {why}</p>}
       <div class="decision-foot">
@@ -445,7 +445,7 @@ export function Actions({ s }: { s: GameState }) {
                 return (
                   <button class={`drow ${why ? 'locked' : 'open'} ${active ? 'active' : ''}`} data-id={a.id} key={a.id} aria-expanded={active} onClick={(e) => setSel(active ? null : { a, el: e.currentTarget as HTMLElement })}>
                     <span class="dot" aria-hidden="true">{why ? '○' : '●'}</span>
-                    <span class="dname">{a.name}{!firstLife && !seen.has(a.id) && <span class="tag gold" style={{ marginLeft: '6px' }}>new</span>}</span>
+                    <span class="dname">{actionName(s, a)}{!firstLife && !seen.has(a.id) && <span class="tag gold" style={{ marginLeft: '6px' }}>new</span>}</span>
                     {cost > 0 && <span class="dstate gold">{fmtMoney(cost)}</span>}
                     {odds !== undefined && !why && <span class={`dstate ${oddsClass(odds)}`}>{pct(odds)}</span>}
                   </button>
@@ -462,7 +462,7 @@ export function Actions({ s }: { s: GameState }) {
         );
       })}
       {sel && (
-        <Popover anchor={sel.el} onClose={close} label={sel.a.name}>
+        <Popover anchor={sel.el} onClose={close} label={actionName(s, sel.a)}>
           <ActionDetail s={s} a={sel.a} onAct={() => act(sel.a)} />
         </Popover>
       )}

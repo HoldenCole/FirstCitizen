@@ -489,7 +489,7 @@ function terms(s: GameState, it: Iter): string {
 function youngTerms(s: GameState, it: Iter): string {
   const name = leadName(s, it);
   const as = age(s, player(s)) <= 22
-    ? (wellBorn(s) ? ' as a contubernalis, a young man of good family who shares the general\'s tent and learns war at his side' : ' as a contubernalis, who shares the general\'s tent and learns war at his side')
+    ? (wellBorn(s) ? ' as a contubernalis, a young man of good family who shares the general\'s tent and learns war at his side' : ' as a contubernalis, one of the young men who share the general\'s tent and learn war at his side')
     : ', to learn war and the world at his side';
   const sp = sponsor(s);
   const ask = s.sflags.comesAsked === `${s.playerId}|${name}`, rode = s.sflags.comesRode === `${s.playerId}|${name}`;

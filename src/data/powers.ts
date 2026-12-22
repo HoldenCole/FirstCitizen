@@ -111,7 +111,7 @@ export const POWER_DEFS: Record<string, PowerDef> = {
     gods: 'Baal Hammon and Tanit, the gods of Carthage, and the cult of their dead kings',
     goods: ['yellow marble from the quarries of Simitthus', 'horses', 'lions and leopards for the games', 'grain', 'ivory'],
     army: 'light horsemen who ride without bridles, throw their javelins and are gone; and war elephants',
-    sketch: 'Masinissa\'s kingdom, Rome\'s oldest friend in Africa: horsemen, grain, and a royal house that fights over every inheritance. Jugurtha, leaving Rome, called it a city for sale and soon to perish, if it found a buyer (Sallust, Jugurtha 35).',
+    sketch: 'Masinissa\'s kingdom, Rome\'s oldest friend in Africa: horsemen, grain, and a royal house that fights over every inheritance. Jugurtha, leaving Rome, called it a city for sale and soon to perish, if it found a buyer.', // Sallust, Jugurtha 35
   },
   parthia: {
     id: 'parthia', name: 'Parthia', people: 'the Parthians', kind: 'empire', title: 'King of Kings', from: -247, to: 224,
@@ -168,9 +168,9 @@ export const POWER_DEFS: Record<string, PowerDef> = {
     sketch: 'The Arsacid kings rose among the horsemen east of the Caspian, and fight as horsemen still: mailed lancers on armoured horses, and mounted archers who shoot as they ride away.',
     lore: [
       { from: -141, text: 'Since Mithridates took Babylonia from the Seleucids, they rule from the Euphrates to the Indus.' },
-      { from: -53, text: 'They destroyed Crassus at Carrhae and carried off his eagles (Plutarch, Crassus 31).',
+      { from: -53, text: 'They destroyed Crassus at Carrhae and carried off his eagles.', // Plutarch, Crassus 31
         retold: { war: 'carrhae', chapter: 'carrhae', yours: 'They destroyed a Roman army under {your} command at Carrhae and carried off its eagles.', other: 'A Roman army beat them at Carrhae, and the eagles stayed with the legions.' } },
-      { from: -20, text: 'Augustus won the eagles back by treaty, and Rome hailed it as a victory (Res Gestae 29).' },
+      { from: -20, text: 'Augustus won the eagles back by treaty, and Rome hailed it as a victory.' }, // Res Gestae 29
       { from: 14, text: 'An emperor is not safe until he has had his war with Parthia, or a peace that looks like a victory.' },
     ],
   },

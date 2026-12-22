@@ -1,7 +1,7 @@
 import { eligibility, senateChooses } from './elections';
 import { HOME_SCENES, holdHomeScenes, releaseHomeScenes, tooFarFor } from './homeScenes';
 import { scenarioOf } from '../data/scenarios';
-import type { Faction, GameState, Person, StatKey } from './types';
+import type { Faction, GameState, PendingEvent, Person, StatKey } from './types';
 import { eraFactionWords, factionName, imperialNames } from './factionNames';
 import { rulerWords } from './rulerWords';
 import { OFFICES } from '../data/offices';
@@ -48,6 +48,8 @@ export interface EventDef {
   once?: boolean;
   /** if present and false, the pending event is silently discarded (its premise vanished) */
   valid?: (s: GameState, ctx: Ctx) => boolean;
+  /** what takes the event's place when `valid` fails: a choice still due though its scene has moved (else it is dropped) */
+  orElse?: (s: GameState, ctx: Ctx) => PendingEvent | undefined;
   image?: string; // emoji/glyph for flavour
   /** a stage of a crisis (engine/arcs.ts): the event is shown as a scene */
   arc?: { id: string; stage: number; of: number };
@@ -433,7 +435,7 @@ export const EVENTS: Record<string, EventDef> = {
       // from AD 14 the Senate votes in the Curia (senateChooses): no tally of centuries or tribes
       return `${senateChooses(s) ? 'The presiding consul reads out the Senate\'s vote' : `The returning officer reads out the tally of the ${o.assembly === 'centuriate' ? 'centuries' : 'tribes'}`}, and your name is among the victors — ${Number(c.place) === 1 ? 'at the head of the poll' : `placed ${c.place} of ${c.of}`}. ${senateChooses(s) ? 'Your clients, waiting outside the Curia, carry you home on their shoulders.' : 'Your clients carry you on their shoulders across the Forum.'}\n\nYou will take office in January. ${o.duties}${o.senator && !player(s).senator ? '\n\nThe quaestorship will also enrol you in the Senate of Rome — for life.' : ''}`;
     },
-    options: [{ label: 'Give thanks to Jupiter Optimus Maximus.', labelFn: (s) => (isChristian(s) ? 'Give thanks to God, quietly, among the brethren.' : 'Give thanks to Jupiter Optimus Maximus.'), effect: (s) => fx.join(fx.dignitas(s, 2), fx.stress(s, -10)) }],
+    options: [{ label: 'Give thanks to Jupiter Optimus Maximus.', labelFn: (s) => (isChristian(s) ? 'Give thanks to God, quietly, among the brethren.' : 'Give thanks to Jupiter Optimus Maximus.'), hint: () => 'Dignitas +2, stress −10', effect: (s) => fx.join(fx.dignitas(s, 2), fx.stress(s, -10)) }],
   },
   election_lost: {
     id: 'election_lost', image: '🗳', title: () => 'Defeated at the Polls',
@@ -1300,9 +1302,12 @@ export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | u
 /** Drop pending events whose premise no longer holds (e.g. the trial ended because the player died), and put by those set
  *  in Rome while he is away from it (engine/homeScenes.ts). */
 export function cleanPending(s: GameState): void {
-  s.pending = s.pending.filter((pe) => {
+  s.pending = s.pending.flatMap((pe) => {
     const ev = EVENTS[pe.eventId];
-    return ev && (!ev.valid || ev.valid(s, pe.ctx));
+    if (!ev) return [];
+    if (!ev.valid || ev.valid(s, pe.ctx)) return [pe];
+    const other = ev.orElse?.(s, pe.ctx);
+    return other ? [other] : [];
   });
   holdHomeScenes(s);
 }

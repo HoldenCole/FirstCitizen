@@ -28,9 +28,9 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     // No Roman province touched it while it stood: the province of Asia was made from it after 133 BC.
     borders: [],
     gods: 'Zeus, whose great altar crowns the citadel, Athena the Bringer of Victory, and Asclepius, whose sanctuary below the city draws the sick from everywhere',
-    goods: ['parchment, the writing skins named after the city (Pliny, Natural History 13.70)', 'cloth woven with gold thread, called Attalic after the king who first made it (Pliny, Natural History 8.196)', 'bronze and marble statues'],
-    army: 'Greek mercenaries and Mysian light troops round a small phalanx, and a fleet that sailed beside Rome\'s against Antiochus (Livy 36.43–45)',
-    sketch: 'The Attalid kings rule the richest small kingdom in Asia from their citadel above the river Caicus, and are Rome\'s most faithful friends in the East. Their library rivals the one at Alexandria, and when Egypt refused them papyrus they wrote on skins instead (Pliny, Natural History 13.70).',
+    goods: ['parchment, the writing skins named after the city', 'cloth woven with gold thread, called Attalic after the king who first made it', 'bronze and marble statues'], // Pliny, Natural History 13.70; Pliny, Natural History 8.196
+    army: 'Greek mercenaries and Mysian light troops round a small phalanx, and a fleet that sailed beside Rome\'s against Antiochus', // Livy 36.43–45
+    sketch: 'The Attalid kings rule the richest small kingdom in Asia from their citadel above the river Caicus, and are Rome\'s most faithful friends in the East. Their library rivals the one at Alexandria, and when Egypt refused them papyrus they wrote on skins instead.', // Pliny, Natural History 13.70
   },
 
   seleucids: {
@@ -72,13 +72,13 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     strength: [[-218, 65], [-205, 80], [-192, 80], [-188, 55], [-168, 55], [-141, 35], [-129, 30], [-96, 15], [-69, 10], [-64, 5]],
     // Roman Cilicia (from 102 BC) faced what was left of the kingdom across the Amanus.
     borders: ['cilicia'],
-    gods: 'Apollo, whom the kings call the father of their line (Justin 15.4), worshipped in the grove of Daphne outside Antioch, and Olympian Zeus',
-    goods: ['glass from Sidon (Pliny, Natural History 5.76)', 'dried plums of Damascus (Pliny, Natural History 15.43)', 'cedar from the Lebanon'],
-    army: 'a Macedonian phalanx of long pikes, mailed horsemen, Indian elephants and scythed chariots, which at Magnesia stampeded back through their own lines (Livy 37.41–42)',
+    gods: 'Apollo, whom the kings call the father of their line, worshipped in the grove of Daphne outside Antioch, and Olympian Zeus', // Justin 15.4
+    goods: ['glass from Sidon', 'dried plums of Damascus', 'cedar from the Lebanon'], // Pliny, Natural History 5.76; Pliny, Natural History 15.43
+    army: 'a Macedonian phalanx of long pikes, mailed horsemen, Indian elephants and scythed chariots, which at Magnesia stampeded back through their own lines', // Livy 37.41–42
     sketch: 'The heirs of Seleucus, Alexander\'s general, rule from Antioch over Syria and, in their great days, everything as far as India: a court of Macedonian lords, Greek cities and elephant corps.',
     lore: [
-      { from: -188, text: 'Antiochus the Great crossed into Greece with Hannibal at his court and was thrown back over the Taurus (Livy 38.38).' },
-      { from: -168, text: 'His son left Egypt when a Roman envoy drew a circle round him in the sand and told him to answer before he stepped out of it (Polybius 29.27).' },
+      { from: -188, text: 'Antiochus the Great crossed into Greece with Hannibal at his court and was thrown back over the Taurus.' }, // Livy 38.38
+      { from: -168, text: 'His son left Egypt when a Roman envoy drew a circle round him in the sand and told him to answer before he stepped out of it.' }, // Polybius 29.27
     ],
   },
 
@@ -116,9 +116,9 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     // Cilicia faced only the king's island of Cyprus, across the sea
     borders: ['syria'], warName: 'Alexandrian rioters',
     gods: 'Serapis and Isis, the gods the Ptolemies made Alexandria\'s own, the ancient animal-headed gods of the Nile, and the kings and queens themselves, worshipped as gods while they live',
-    goods: ['wheat from the Nile valley, which Rome bought in the war with Hannibal (Polybius 9.11a)', 'papyrus', 'fine linen', 'glass from Alexandria'],
-    army: 'a phalanx of Macedonian settlers and, since Raphia, of Egyptians too, mercenaries from everywhere, a great war fleet, and the Gabinians, Roman soldiers left behind who married and went native (Caesar, Civil War 3.110)',
-    sketch: 'The house of Ptolemy, Alexander\'s general, rules Egypt from Alexandria: the richest kingdom in the world, with its lighthouse on the Pharos, its great Library and a royal family that marries brother to sister. Rome has been its friend since 273 BC (Livy, Periochae 14), and the Senate is the judge of its family quarrels.',
+    goods: ['wheat from the Nile valley, which Rome bought in the war with Hannibal', 'papyrus', 'fine linen', 'glass from Alexandria'], // Polybius 9.11a
+    army: 'a phalanx of Macedonian settlers and, since Raphia, of Egyptians too, mercenaries from everywhere, a great war fleet, and the Gabinians, Roman soldiers left behind who married and went native', // Caesar, Civil War 3.110
+    sketch: 'The house of Ptolemy, Alexander\'s general, rules Egypt from Alexandria: the richest kingdom in the world, with its lighthouse on the Pharos, its great Library and a royal family that marries brother to sister. Rome has been its friend since 273 BC, and the Senate is the judge of its family quarrels.', // Livy, Periochae 14
   },
 
   pontus: {
@@ -149,12 +149,12 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     // Lucullus 15–19); Pompey beat him in 66 BC (Plutarch, Pompey 32).
     strength: [[-218, 25], [-183, 30], [-150, 30], [-120, 35], [-107, 55], [-89, 85], [-85, 55], [-74, 70], [-71, 35], [-66, 20], [-63, 10]],
     borders: ['asia'], warName: 'Pontic armies',
-    gods: 'Zeus Stratios, to whom the king burns great fires on the mountain tops (Appian, Mithridatic Wars 66), Men of Pharnaces, the moon god of Cabeira (Strabo 12.3.31), and Ma, the war goddess of Comana (Strabo 12.3.32)',
-    goods: ['tunny salted at Sinope (Strabo 12.3.11)', 'Pontic nuts (Pliny, Natural History 15.88)', 'iron from the Chalybes (Strabo 12.3.19)', 'ship timber'],
-    army: 'scythed chariots, Scythian and Sarmatian horsemen and a vast levy of many peoples glittering with gold and silver; after Sulla beat it the king drilled his infantry in the Roman manner (Plutarch, Lucullus 7)',
+    gods: 'Zeus Stratios, to whom the king burns great fires on the mountain tops, Men of Pharnaces, the moon god of Cabeira, and Ma, the war goddess of Comana', // Appian, Mithridatic Wars 66; Strabo 12.3.31; Strabo 12.3.32
+    goods: ['tunny salted at Sinope', 'Pontic nuts', 'iron from the Chalybes', 'ship timber'], // Strabo 12.3.11; Pliny, Natural History 15.88; Strabo 12.3.19
+    army: 'scythed chariots, Scythian and Sarmatian horsemen and a vast levy of many peoples glittering with gold and silver; after Sulla beat it the king drilled his infantry in the Roman manner', // Plutarch, Lucullus 7
     sketch: 'A royal line of Persian blood rules the Greek cities and the rich, wild hills along the southern shore of the Black Sea, where the timber, iron and horses of a whole coast feed its armies.',
     lore: [
-      { from: -88, text: 'Its king Mithridates Eupator rules twenty-two peoples and can give judgment in all their tongues (Pliny, Natural History 7.88), and takes a little poison every day so that no poisoner can touch him (Pliny, Natural History 25.6).' },
+      { from: -88, text: 'Its king Mithridates Eupator rules twenty-two peoples and can give judgment in all their tongues, and takes a little poison every day so that no poisoner can touch him.' }, // Pliny, Natural History 7.88; Pliny, Natural History 25.6
     ],
   },
 
@@ -177,13 +177,13 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     footing: [[-218, 'neutral'], [-190, 'friend'], [-184, 'wary'], [-183, 'friend'], [-167, 'client'], [-149, 'friend'], [-94, 'client']],
     strength: [[-218, 35], [-183, 40], [-149, 35], [-110, 35], [-90, 20], [-74, 20]],
     borders: ['asia'],
-    gods: 'the Greek gods of its cities, with the old gods of the Thracians, from whom the Bithynians came over the Bosporus (Herodotus 7.75)',
+    gods: 'the Greek gods of its cities, with the old gods of the Thracians, from whom the Bithynians came over the Bosporus', // Herodotus 7.75
     goods: ['timber and pitch for shipbuilding', 'tall slaves sold as litter-bearers (Catullus 10)', 'horses'],
-    army: 'Thracian-style infantry with javelins and light shields, horsemen, hired Galatians, and a fleet on the Propontis; Hannibal won a sea fight for Prusias by throwing jars full of snakes onto the Pergamene ships (Nepos, Hannibal 10–11)',
+    army: 'Thracian-style infantry with javelins and light shields, horsemen, hired Galatians, and a fleet on the Propontis; Hannibal won a sea fight for Prusias by throwing jars full of snakes onto the Pergamene ships', // Nepos, Hannibal 10–11
     sketch: 'A kingdom of Thracian stock on the Asian shore of the Bosporus, all forest, harbours and hill villages, ruled from Nicomedia by kings who build cities and name them after themselves.',
     lore: [
-      { from: -183, text: 'One of its kings sheltered Hannibal and then gave him up (Livy 39.51).' },
-      { from: -167, text: 'Another greeted the Senate with a shaven head, like a freed slave (Polybius 30.18). Its kings have learned that Rome\'s friendship is worth more than any army.' },
+      { from: -183, text: 'One of its kings sheltered Hannibal and then gave him up.' }, // Livy 39.51
+      { from: -167, text: 'Another greeted the Senate with a shaven head, like a freed slave. Its kings have learned that Rome\'s friendship is worth more than any army.' }, // Polybius 30.18
     ],
   },
 
@@ -206,12 +206,12 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     // Amyntas ruled Lycaonia, Pisidia and Pamphylia as well (Strabo 12.6.1; Dio 49.32.3).
     strength: [[-218, 40], [-189, 30], [-150, 35], [-86, 25], [-63, 40], [-40, 35], [-36, 50], [-25, 45]],
     borders: ['asia', 'cilicia'],
-    gods: 'the gods they brought from Gaul, honoured by the council of the three tribes at the oak sanctuary they call Drynemetum (Strabo 12.5.1), and the Great Mother of Pessinus, whose sacred stone Rome fetched from their land (Livy 29.11)',
-    goods: ['scarlet dye from the kermes of the Galatian oaks (Pliny, Natural History 16.32)', 'wool from the great flocks of the plateau (Strabo 12.6.1)', 'salt from Lake Tatta (Strabo 12.5.4)'],
-    army: 'tall Gallic swordsmen with long shields, who charge naked and cannot bear missiles (Livy 38.17, 38.21); Deiotarus drilled legions of his own in the Roman manner (Alexandrian War 34)',
-    sketch: 'The grandsons of the Gauls who crossed into Asia in the days of Pyrrhus hold the high plateau round Ancyra, three tribes that each divide into four under their own chiefs (Strabo 12.5.1). They hire out their swords to any king who pays, and their women are as fierce as their men.',
+    gods: 'the gods they brought from Gaul, honoured by the council of the three tribes at the oak sanctuary they call Drynemetum, and the Great Mother of Pessinus, whose sacred stone Rome fetched from their land', // Strabo 12.5.1; Livy 29.11
+    goods: ['scarlet dye from the kermes of the Galatian oaks', 'wool from the great flocks of the plateau', 'salt from Lake Tatta'], // Pliny, Natural History 16.32; Strabo 12.6.1; Strabo 12.5.4
+    army: 'tall Gallic swordsmen with long shields, who charge naked and cannot bear missiles; Deiotarus drilled legions of his own in the Roman manner (Alexandrian War 34)', // Livy 38.17, 38.21
+    sketch: 'The grandsons of the Gauls who crossed into Asia in the days of Pyrrhus hold the high plateau round Ancyra, three tribes that each divide into four under their own chiefs. They hire out their swords to any king who pays, and their women are as fierce as their men.', // Strabo 12.5.1
     lore: [
-      { from: -189, text: 'Chiomara, wife of the chief Ortiagon, taken captive by a centurion in the consul Manlius\' war, had him beheaded and brought his head to her husband (Polybius 21.38).' },
+      { from: -189, text: 'Chiomara, wife of the chief Ortiagon, taken captive by a centurion in the consul Manlius\' war, had him beheaded and brought his head to her husband.' }, // Polybius 21.38
     ],
   },
 
@@ -237,8 +237,8 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     footing: [[-218, 'neutral'], [-190, 'hostile'], [-188, 'friend'], [-163, 'ally'], [-101, 'wary'], [-95, 'client']],
     strength: [[-218, 35], [-163, 40], [-130, 35], [-101, 20], [-95, 20], [-63, 30], [-36, 35], [17, 30]],
     borders: ['cilicia'],
-    gods: 'Ma, the war goddess of Comana, whose temple keeps six thousand sacred servants under a priest second only to the king (Strabo 12.2.3), and the Persian gods of the magi, who keep fires burning in their shrines (Strabo 15.3.15)',
-    goods: ['horses (Strabo 11.13.8)', 'red earth for painters, mined here though called Sinopic after the port it ships from (Strabo 12.2.10)', 'clear window-stone (Pliny, Natural History 36.160)'],
+    gods: 'Ma, the war goddess of Comana, whose temple keeps six thousand sacred servants under a priest second only to the king, and the Persian gods of the magi, who keep fires burning in their shrines', // Strabo 12.2.3; Strabo 15.3.15
+    goods: ['horses', 'red earth for painters, mined here though called Sinopic after the port it ships from', 'clear window-stone'], // Strabo 11.13.8; Strabo 12.2.10; Pliny, Natural History 36.160
     army: 'horsemen from the plateau and a light-armed levy from the villages, never enough to stand against Pontus or Armenia without Rome behind them',
     sketch: 'A high, cold, treeless plateau of horse-breeders and villages, ruled from Mazaca under the snows of Mount Argaeus by kings of Persian descent who send the best horses in Asia to market.',
     lore: [
@@ -273,12 +273,12 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     // (Dio 59.8.2).
     strength: [[-163, 15], [-100, 20], [-64, 30], [-38, 25], [17, 10], [38, 30], [72, 25]],
     borders: ['syria', 'cilicia'],
-    gods: 'Greek and Persian gods made one, Zeus-Oromasdes, Apollo-Mithra-Helios and Heracles-Artagnes, whose colossal statues King Antiochus set up beside his own on his mountain tomb (OGIS 383)',
-    goods: ['the goose-fat salve called Commagenum (Pliny, Natural History 10.55)', 'wine and fruit from the Euphrates valley'],
-    army: 'horsemen and archers, and in the last years a corps of young men armed and drilled as Macedonians (Josephus, Jewish War 5.460–465)',
-    sketch: 'A small, rich kingdom at the Euphrates crossing, ruled from Samosata by kings who count both Darius and Alexander among their forefathers (OGIS 383).',
+    gods: 'Greek and Persian gods made one, Zeus-Oromasdes, Apollo-Mithra-Helios and Heracles-Artagnes, whose colossal statues King Antiochus set up beside his own on his mountain tomb', // OGIS 383
+    goods: ['the goose-fat salve called Commagenum', 'wine and fruit from the Euphrates valley'], // Pliny, Natural History 10.55
+    army: 'horsemen and archers, and in the last years a corps of young men armed and drilled as Macedonians', // Josephus, Jewish War 5.460–465
+    sketch: 'A small, rich kingdom at the Euphrates crossing, ruled from Samosata by kings who count both Darius and Alexander among their forefathers.', // OGIS 383
     lore: [
-      { from: -38, text: 'They pay Rome well for the right to remain kings: Antiochus bought off Antony\'s siege of Samosata for three hundred talents (Plutarch, Antony 34).' },
+      { from: -38, text: 'They pay Rome well for the right to remain kings: Antiochus bought off Antony\'s siege of Samosata for three hundred talents.' }, // Plutarch, Antony 34
     ],
   },
 
@@ -380,12 +380,12 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     strength: [[-189, 25], [-100, 30], [-95, 40], [-83, 80], [-70, 85], [-66, 45], [-53, 40], [-34, 25], [0, 30], [58, 35], [66, 40], [114, 25], [164, 30],
       [216, 30], [252, 15], [287, 30], [330, 35], [363, 25], [374, 20]],
     borders: ['syria'],
-    gods: 'Aramazd, father of the gods, and the goddess Anaitis, to whom the Armenians dedicate their daughters (Strabo 11.14.16); Antony\'s soldiers carried off her golden statue (Pliny, Natural History 33.82–83)',
-    goods: ['horses from the high pastures (Strabo 11.14.9)', 'the blue paint called armenium (Pliny, Natural History 35.47)', 'apricots, the "Armenian plum" (Pliny, Natural History 15.41)'],
-    army: 'mailed lancers and horse archers in the Parthian style, hill infantry from the valleys, and in Tigranes\' day a vast levy of many peoples (Plutarch, Lucullus 26)',
-    sketch: 'A kingdom of high valleys and snows between the Euphrates and the Caspian, which every great power on its borders wants for its own man. Its capital Artaxata was laid out for its first king by the exiled Hannibal (Plutarch, Lucullus 31).',
+    gods: 'Aramazd, father of the gods, and the goddess Anaitis, to whom the Armenians dedicate their daughters; Antony\'s soldiers carried off her golden statue', // Strabo 11.14.16; Pliny, Natural History 33.82–83
+    goods: ['horses from the high pastures', 'the blue paint called armenium', 'apricots, the "Armenian plum"'], // Strabo 11.14.9; Pliny, Natural History 35.47; Pliny, Natural History 15.41
+    army: 'mailed lancers and horse archers in the Parthian style, hill infantry from the valleys, and in Tigranes\' day a vast levy of many peoples', // Plutarch, Lucullus 26
+    sketch: 'A kingdom of high valleys and snows between the Euphrates and the Caspian, which every great power on its borders wants for its own man. Its capital Artaxata was laid out for its first king by the exiled Hannibal.', // Plutarch, Lucullus 31
     lore: [
-      { from: -69, text: 'Tigranes the Great, seeing Lucullus\' little army, said that if they came as envoys they were too many, and if as soldiers too few (Plutarch, Lucullus 27).' },
+      { from: -69, text: 'Tigranes the Great, seeing Lucullus\' little army, said that if they came as envoys they were too many, and if as soldiers too few.' }, // Plutarch, Lucullus 27
       { from: -20, text: 'Now it lies between Rome and Parthia, and each side wants its own man on the throne.' },
     ],
   },
@@ -428,7 +428,7 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     // fortress bears (Armaztsikhe, the Greeks' Harmozica: Strabo 11.3.5); the four orders of the Iberians, the second
     // the priests, who also settle the quarrels with their neighbours (Strabo 11.3.6).
     gods: 'gods of their own, above all Armazi, whose name the royal fortress of Harmozica bears; an order of priests keeps the worship and settles the quarrels with their neighbours',
-    goods: ['gold washed down the mountain streams and caught in fleeces (Strabo 11.2.19)', 'horses'],
+    goods: ['gold washed down the mountain streams and caught in fleeces', 'horses'], // Strabo 11.2.19
     // Strabo 11.3.3: the plain is farmed by a peaceable people; the mountains are held by warriors who live like the
     // Scythians and Sarmatians, their neighbours and kin, and at need they muster many tens of thousands from their own
     // people and from those neighbours.
@@ -440,7 +440,7 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     lore: [
       // Plutarch, Pompey 34; Dio 37.1–2 (Artoces' children as hostages); Strabo 11.3.5 (the passes)
       { from: -65, text: 'Pompey beat them in 65 BC and took their king\'s children as hostages, and Rome courts their kings still, to keep the mountain passes shut against the horsemen of the north.' },
-      { from: 330, text: 'The Iberian king and queen have taken up the faith of Christ, taught by a captive woman, and sent to Constantine for priests (Rufinus, Church History 10.11).' },
+      { from: 330, text: 'The Iberian king and queen have taken up the faith of Christ, taught by a captive woman, and sent to Constantine for priests.' }, // Rufinus, Church History 10.11
     ],
   },
 
@@ -547,13 +547,13 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     strength: [[-63, 35], [-48, 45], [-47, 30], [-14, 30], [45, 25], [100, 30], [200, 30], [300, 20]],
     // No province of the game touches the Black Sea's northern shore.
     borders: [], warName: 'King Pharnaces’ armies',
-    gods: 'Aphrodite of Apaturum, the protector of the strait (Strabo 11.2.10), and the Greek gods of the cities, with Scythian and Sarmatian gods beside them',
-    goods: ['grain shipped out of Panticapaeum and Theodosia (Strabo 7.4.6)', 'salt fish from the Maeotic lake', 'hides and slaves from the steppe peoples, traded at Tanais (Strabo 11.2.3)'],
-    army: 'Greek infantry from the cities and Sarmatian lancers hired or allied from the steppe, behind the wall Asander built across the isthmus (Strabo 7.4.6)',
+    gods: 'Aphrodite of Apaturum, the protector of the strait, and the Greek gods of the cities, with Scythian and Sarmatian gods beside them', // Strabo 11.2.10
+    goods: ['grain shipped out of Panticapaeum and Theodosia', 'salt fish from the Maeotic lake', 'hides and slaves from the steppe peoples, traded at Tanais'], // Strabo 7.4.6; Strabo 11.2.3
+    army: 'Greek infantry from the cities and Sarmatian lancers hired or allied from the steppe, behind the wall Asander built across the isthmus', // Strabo 7.4.6
     sketch: 'A Greek kingdom on both shores of the strait into the Maeotic lake, ruled from Panticapaeum, which ships its grain and salt fish across the Black Sea and lives among Scythians and Sarmatians. Mithridates died here.',
     lore: [
-      { from: -47, text: 'His son Pharnaces held it as Rome\'s friend until he went for Pontus and met Caesar at Zela: "I came, I saw, I conquered" (Suetonius, Julius 37).' },
-      { from: 258, text: 'In Valerian\'s years the Borani and the Goths crossed the Black Sea in Bosporan ships: Zosimus says the old royal line had failed, and the men who ruled in its place gave the barbarians ships out of fear (Zosimus 1.31–32).' },
+      { from: -47, text: 'His son Pharnaces held it as Rome\'s friend until he went for Pontus and met Caesar at Zela: "I came, I saw, I conquered".' }, // Suetonius, Julius 37
+      { from: 258, text: 'In Valerian\'s years the Borani and the Goths crossed the Black Sea in Bosporan ships: Zosimus says the old royal line had failed, and the men who ruled in its place gave the barbarians ships out of fear.' }, // Zosimus 1.31–32
     ],
   },
 
@@ -591,10 +591,10 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     // Antiquities 15.217); a province AD 6–41.
     strength: [[-140, 25], [-104, 35], [-80, 45], [-67, 40], [-63, 25], [-40, 30], [-20, 45], [-4, 40], [6, 20], [41, 40], [44, 35]],
     borders: ['syria', 'aegyptus'], warName: 'Jewish rebels',
-    gods: 'one God, worshipped without any image in the Temple at Jerusalem; when Pompey went into its innermost shrine he found it empty (Tacitus, Histories 5.9)',
-    goods: ['balsam, the finest of all scents, which grows only in Judaea (Pliny, Natural History 12.111)', 'dates of Jericho (Pliny, Natural History 13.44)', 'bitumen from the Asphalt Lake (Tacitus, Histories 5.6)'],
-    army: 'a citizen levy that fights to the death for its Temple, with hired Greek and Thracian troops; it will not work on its holy seventh day, and Pompey raised his siege mounds on those days unopposed (Dio 37.16)',
-    sketch: 'A small and stubborn temple-state in the hills behind the coast of Syria, freed from the Seleucid kings by the Maccabee brothers and a friend of Rome since their day (1 Maccabees 8). Its people worship one God without an image, keep every seventh day holy and will die rather than see their Temple defiled.',
+    gods: 'one God, worshipped without any image in the Temple at Jerusalem; when Pompey went into its innermost shrine he found it empty', // Tacitus, Histories 5.9
+    goods: ['balsam, the finest of all scents, which grows only in Judaea', 'dates of Jericho', 'bitumen from the Asphalt Lake'], // Pliny, Natural History 12.111; Pliny, Natural History 13.44; Tacitus, Histories 5.6
+    army: 'a citizen levy that fights to the death for its Temple, with hired Greek and Thracian troops; it will not work on its holy seventh day, and Pompey raised his siege mounds on those days unopposed', // Dio 37.16
+    sketch: 'A small and stubborn temple-state in the hills behind the coast of Syria, freed from the Seleucid kings by the Maccabee brothers and a friend of Rome since their day. Its people worship one God without an image, keep every seventh day holy and will die rather than see their Temple defiled.', // 1 Maccabees 8
   },
 
   nabataeans: {
@@ -626,10 +626,10 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     // Aretas III held Damascus from about 85 BC (Josephus, Antiquities 13.392).
     strength: [[-218, 20], [-100, 30], [-85, 45], [-62, 40], [-30, 40], [0, 45], [40, 45], [106, 35]],
     borders: ['syria', 'aegyptus'], warName: 'Arab sheikhs',
-    gods: 'Dusares, lord of the mountain, worshipped as an uncut stone, and the Sun, to whom they build altars on the roofs of their houses (Strabo 16.4.26)',
-    goods: ['frankincense and myrrh carried up from Arabia Felix by their camel trains (Strabo 16.4.24)', 'Indian goods landed at their port of Leuce Come and carried by camel to Petra (Strabo 16.4.23–24)'],
-    army: 'camel riders and light horsemen who keep their cisterns secret and vanish into the desert when attacked (Diodorus 19.94)',
-    sketch: 'The Nabataeans grew rich carrying the incense of Arabia Felix to the sea, and keep their capital at Petra, a city cut into the rock inside a ring of cliffs. Their king is so much a man of the people that he waits on his guests himself and answers to the assembly for how he rules (Strabo 16.4.26).',
+    gods: 'Dusares, lord of the mountain, worshipped as an uncut stone, and the Sun, to whom they build altars on the roofs of their houses', // Strabo 16.4.26
+    goods: ['frankincense and myrrh carried up from Arabia Felix by their camel trains', 'Indian goods landed at their port of Leuce Come and carried by camel to Petra'], // Strabo 16.4.24; Strabo 16.4.23–24
+    army: 'camel riders and light horsemen who keep their cisterns secret and vanish into the desert when attacked', // Diodorus 19.94
+    sketch: 'The Nabataeans grew rich carrying the incense of Arabia Felix to the sea, and keep their capital at Petra, a city cut into the rock inside a ring of cliffs. Their king is so much a man of the people that he waits on his guests himself and answers to the assembly for how he rules.', // Strabo 16.4.26
   },
 
   arabia_felix: {
@@ -654,11 +654,11 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     // Across the Red Sea, far from Egypt: no border.
     borders: [],
     gods: 'the moon god Almaqah, lord of the great temple outside Mariba (their own inscriptions), and the gods of the incense roads',
-    goods: ['frankincense, gathered by a few thousand families who keep themselves pure while they harvest it (Pliny, Natural History 12.54)', 'myrrh (Pliny, Natural History 12.66)', 'cinnamon and cassia, brought over the sea and sold with tall tales of where they grow (Pliny, Natural History 12.85–87)'],
-    army: 'tribesmen with slings, spears, swords and bows, who lost ten thousand dead to two Romans in their one battle with Gallus and let thirst and sickness beat him for them (Strabo 16.4.24)',
-    sketch: 'The incense lands at the far south of Arabia, where the Sabaeans grow rich on frankincense and myrrh and fill their houses with gold, silver and ivory (Strabo 16.4.19).',
+    goods: ['frankincense, gathered by a few thousand families who keep themselves pure while they harvest it', 'myrrh', 'cinnamon and cassia, brought over the sea and sold with tall tales of where they grow'], // Pliny, Natural History 12.54; Pliny, Natural History 12.66; Pliny, Natural History 12.85–87
+    army: 'tribesmen with slings, spears, swords and bows, who lost ten thousand dead to two Romans in their one battle with Gallus and let thirst and sickness beat him for them', // Strabo 16.4.24
+    sketch: 'The incense lands at the far south of Arabia, where the Sabaeans grow rich on frankincense and myrrh and fill their houses with gold, silver and ivory.', // Strabo 16.4.19
     lore: [
-      { from: -24, text: 'Aelius Gallus marched in with some ten thousand men to win its wealth; his Nabataean guide led him astray, and after six months on the road he turned back from its walls for want of water (Strabo 16.4.22–24).' },
+      { from: -24, text: 'Aelius Gallus marched in with some ten thousand men to win its wealth; his Nabataean guide led him astray, and after six months on the road he turned back from its walls for want of water.' }, // Strabo 16.4.22–24
     ],
   },
 
@@ -677,12 +677,12 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     footing: [[-218, 'neutral'], [-25, 'war'], [-20, 'friend']],
     strength: [[-218, 40], [-25, 45], [-21, 35], [100, 40], [250, 30], [330, 20]],
     borders: ['aegyptus'],
-    gods: 'Amun, whose priests once sent the kings word to die, until King Ergamenes went into their sanctuary with soldiers and killed them (Diodorus 3.6), and the lion-headed war god Apedemak',
-    goods: ['ivory and ebony (Pliny, Natural History 12.17–20)', 'gold', 'wild beasts for the games'],
-    army: 'archers famous since the pharaohs, and in Petronius\' war a host with big oxhide shields, axes, pikes and swords (Strabo 17.1.54)',
+    gods: 'Amun, whose priests once sent the kings word to die, until King Ergamenes went into their sanctuary with soldiers and killed them, and the lion-headed war god Apedemak', // Diodorus 3.6
+    goods: ['ivory and ebony', 'gold', 'wild beasts for the games'], // Pliny, Natural History 12.17–20
+    army: 'archers famous since the pharaohs, and in Petronius\' war a host with big oxhide shields, axes, pikes and swords', // Strabo 17.1.54
     sketch: 'The kingdom of the Aethiopians beyond the cataracts of the Nile, ruled from Meroë by kings and by queens who bear the title Candace, rich in gold, ebony, ivory and war elephants.',
     lore: [
-      { from: -20, text: 'When Rome took Egypt their army came down the river, sacked Syene and threw down Caesar\'s statues; Petronius drove them back to Napata, and their queen\'s envoys won peace and an end of the tribute at Samos (Strabo 17.1.54).' },
+      { from: -20, text: 'When Rome took Egypt their army came down the river, sacked Syene and threw down Caesar\'s statues; Petronius drove them back to Napata, and their queen\'s envoys won peace and an end of the tribute at Samos.' }, // Strabo 17.1.54
     ],
   },
 
@@ -703,8 +703,8 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     // Across the sea from Achaea (governed from Macedonia after 146 BC) and the coasts of Asia, which its ships raid.
     borders: ['macedonia', 'asia'],
     gods: 'Zeus, whom they say was born in a Cretan cave, and whose tomb they show, so that other Greeks call all Cretans liars (Callimachus, Hymn to Zeus 8–9)',
-    goods: ['archers for hire, the best in the Greek world', 'dittany, the herb that draws out arrows (Pliny, Natural History 25.92)', 'sweet raisin wine (Pliny, Natural History 14.81)'],
-    army: 'archers and light troops, unbeatable at ambushes, raids and night attacks but poor in a pitched battle (Polybius 4.8.11), and fast ships that serve any pirate who pays',
+    goods: ['archers for hire, the best in the Greek world', 'dittany, the herb that draws out arrows', 'sweet raisin wine'], // Pliny, Natural History 25.92; Pliny, Natural History 14.81
+    army: 'archers and light troops, unbeatable at ambushes, raids and night attacks but poor in a pitched battle, and fast ships that serve any pirate who pays', // Polybius 4.8.11
     sketch: 'A hundred cities on one long mountain island, forever at war with one another and united only against strangers. They hire out the best archers in the world, shelter the pirates of the Aegean, and say that Zeus was born in one of their caves.',
   },
 
@@ -725,11 +725,11 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     borders: ['syria', 'aegyptus', 'cilicia'], warName: 'the Palmyrenes',
     gods: 'Bel, lord of the great temple at the heart of the city, with the sun god Yarhibol, the moon god Aglibol and Baalshamin, lord of the heavens (their own inscriptions)',
     goods: ['silk, pepper and pearls carried in by their caravans from the Euphrates and the Gulf', 'perfumed oil and purple wool, taxed under the city\'s own tariff law (the Palmyrene tariff inscription, AD 137)'],
-    army: 'mailed horsemen on armoured horses and mounted archers; Aurelian beat them at Immae by having his cavalry give way until the heavy horse tired in the heat, then turning on them (Zosimus 1.50)',
-    sketch: 'An oasis city of caravan merchants between the Euphrates and the sea, rich on the trade between Rome and the East (Pliny, Natural History 5.88). When the Persians took Valerian prisoner, its lord Odaenathus held the East for Rome.',
+    army: 'mailed horsemen on armoured horses and mounted archers; Aurelian beat them at Immae by having his cavalry give way until the heavy horse tired in the heat, then turning on them', // Zosimus 1.50
+    sketch: 'An oasis city of caravan merchants between the Euphrates and the sea, rich on the trade between Rome and the East. When the Persians took Valerian prisoner, its lord Odaenathus held the East for Rome.', // Pliny, Natural History 5.88
     lore: [
       { from: 270, text: 'His widow Zenobia has taken the East for herself, from Egypt to Ancyra, in the name of her son Vaballathus.' },
-      { from: 272, text: 'Aurelian has taken Palmyra, and Zenobia is his prisoner, kept for his triumph (Zosimus 1.55–56).' },
+      { from: 272, text: 'Aurelian has taken Palmyra, and Zenobia is his prisoner, kept for his triumph.' }, // Zosimus 1.55–56
     ],
   },
 
@@ -768,10 +768,10 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     // the Persian frontier ran through Mesopotamia and Syria; Shapur reached Cilicia only by way of Syria (Res Gestae
     // Divi Saporis), as Parthia never touched it (data/powers.ts)
     borders: ['syria'], warName: 'the Persians',
-    gods: 'Ohrmazd the Wise Lord and the sacred fires of the magi, whom the house of Sasan made the masters of law and worship throughout the realm (Agathias 2.26)',
+    gods: 'Ohrmazd the Wise Lord and the sacred fires of the magi, whom the house of Sasan made the masters of law and worship throughout the realm', // Agathias 2.26
     goods: ['silk passed west from the Seres, sold to Rome only at Nisibis after the peace of 298 (Peter the Patrician, fragment 14)', 'pearls from the Gulf', 'pepper and spices from India'],
-    army: 'mailed horsemen sheathed in iron plates from head to foot, horse archers, and elephants whose look and smell terrify the legions (Ammianus 25.1.12–14)',
-    sketch: 'The kings of the house of Sasan threw down the Arsacids and claim everything the Persian kings of old once ruled, as far as the Aegean (Herodian 6.2.2).',
+    army: 'mailed horsemen sheathed in iron plates from head to foot, horse archers, and elephants whose look and smell terrify the legions', // Ammianus 25.1.12–14
+    sketch: 'The kings of the house of Sasan threw down the Arsacids and claim everything the Persian kings of old once ruled, as far as the Aegean.', // Herodian 6.2.2
     lore: [
       { from: 260, text: 'They are harder enemies than the Parthians ever were: Shapur sacked Antioch and led the emperor Valerian away as his prisoner (Res Gestae Divi Saporis).' },
     ],
@@ -792,14 +792,14 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     strength: [[-218, 50]],
     // Reached only by sea: no border.
     borders: [],
-    gods: 'many gods, and naked holy men who despise pain and death; one who came with the envoys burned himself alive at Athens (Strabo 15.1.73)',
-    goods: ['pepper, shipped from Muziris (Pliny, Natural History 6.104; Periplus 56)', 'pearls', 'ivory', 'fine cotton cloth', 'beryls and other gems (Periplus 56)'],
-    army: 'kings who go to war with elephants, chariots and archers whose cane bows stand as tall as the man (Arrian, Indica 16)',
+    gods: 'many gods, and naked holy men who despise pain and death; one who came with the envoys burned himself alive at Athens', // Strabo 15.1.73
+    goods: ['pepper, shipped from Muziris', 'pearls', 'ivory', 'fine cotton cloth', 'beryls and other gems'], // Pliny, Natural History 6.104; Periplus 56; Periplus 56
+    army: 'kings who go to war with elephants, chariots and archers whose cane bows stand as tall as the man', // Arrian, Indica 16
     sketch: 'The far land of pepper, pearls, ivory and holy men beyond Arabia, ruled by more kings than any Greek has counted, whose goods come west by sea to Egypt and by caravan to Syria.',
     lore: [
-      { from: -118, text: 'Ships now cross the open sea to it from the Red Sea ports of Egypt on the summer wind the sailors call Hippalus (Periplus 57; Pliny, Natural History 6.104).' },
-      { from: -20, text: 'Its kings send embassies to Rome such as no Roman general had ever received (Res Gestae 31).' },
-      { from: 77, text: 'Pliny reckons that India drains fifty million sesterces a year from the Roman world (Natural History 6.101).' },
+      { from: -118, text: 'Ships now cross the open sea to it from the Red Sea ports of Egypt on the summer wind the sailors call Hippalus.' }, // Periplus 57; Pliny, Natural History 6.104
+      { from: -20, text: 'Its kings send embassies to Rome such as no Roman general had ever received.' }, // Res Gestae 31
+      { from: 77, text: 'Pliny reckons that India drains fifty million sesterces a year from the Roman world.' }, // Natural History 6.101
     ],
   },
 };

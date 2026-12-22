@@ -41,7 +41,7 @@ const minAge = (s: GameState, a: number) => (age(s, player(s)) >= a ? null : `Yo
 
 export const POSTS: PostDef[] = [
   { id: 'trib_lat', name: 'Broad-Stripe Tribune', latin: 'tribunus laticlavius', track: 'senatorial', kind: 'military', years: 2, salary: 150, dignitas: 6, abroad: true, opinion: -10,
-    desc: 'Second in command of a legion at nineteen, as the son of a senatorial house: the first step of a senator\'s career.',
+    desc: 'Second in command of a legion at nineteen: a post for the sons of senatorial houses, and for a knight\'s son to whom Caesar grants the broad stripe. The first step of a senator\'s career.',
     needs: (s) => noSenatorCommands(s) ?? (senator(s) ? 'Too senior.' : age(s, player(s)) > 26 ? 'For young men only (under 27).' : minAge(s, 18) ?? (s.families[s.playerFamilyId].prestige < 25 && !s.flags.equestrian ? 'Only sons of senatorial or equestrian houses.' : held(s, 'trib_lat') ? 'Already held.' : null)) },
   { id: 'curator_viarum', name: 'Curator of a Great Road', latin: 'curator viae', track: 'senatorial', kind: 'fiscal', years: 2, salary: 400, dignitas: 10, abroad: false, opinion: 0,
     desc: 'Keep the Via Appia or the Flaminia in repair: contracts, milestones and the gratitude of every town along it.',

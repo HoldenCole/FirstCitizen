@@ -238,6 +238,9 @@ const LATER_NAMES: Record<string, [number, string][]> = {
   hispania_citerior: [[-27, 'Hispania Tarraconensis']],
   gallia_transalpina: [[-50, 'Gaul']],
 };
+/** Cisalpine Gaul was joined to Italy in 42 BC (Dio 48.12.5): no lot and no emperor gives it to a governor after that,
+ *  though a war can still be fought there. */
+export const joinedToItaly = (id: string, year: number): boolean => id === 'gallia_cisalpina' && year >= -42;
 export function provinceNameIn(id: string, year: number): string {
   const later = (LATER_NAMES[id] ?? []).filter(([from]) => year >= from).pop();
   return later ? later[1] : PROVINCES[id]?.name ?? id;

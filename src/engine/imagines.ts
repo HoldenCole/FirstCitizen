@@ -18,6 +18,9 @@ export const EXPOSE = 0.004;
 export const answerChance = (s: GameState) => fx.checkChance(s, 'learning', 12);
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const newMan = (s: GameState) => s.families[s.playerFamilyId].prestige < 25;
+/** An ancestor who fell against the first of the Caesars is a generation dead and more: no such mask while Caesar
+ *  himself rules, or in the years after Philippi and Actium. */
+export const MASK_FROM = -15;
 const caesar = (s: GameState) => (s.era === 'principate' && s.princepsId !== s.playerId ? reigningPrinceps(s) : undefined);
 
 export function imaginesMonthly(s: GameState): void {
@@ -29,7 +32,7 @@ export function imaginesMonthly(s: GameState): void {
   if (!s.flags.maskTitulus && pc.offices.some((o) => CURULE.includes(o.office))) { s.flags.maskTitulus = 1; s.pending.push({ eventId: 'mask_titulus', ctx: {} }); return; }
   // under a Caesar: a kinswoman's funeral, and an ancestor who fought for the Republic
   const c = caesar(s);
-  if (c && !s.flags.maskFuneral && !newMan(s) && age(s, pc) >= 30 && chance(s, 0.003)) { s.flags.maskFuneral = 1; s.pending.push({ eventId: 'mask_funeral', ctx: {} }); }
+  if (c && s.year >= MASK_FROM && !s.flags.maskFuneral && !newMan(s) && age(s, pc) >= 30 && chance(s, 0.003)) { s.flags.maskFuneral = 1; s.pending.push({ eventId: 'mask_funeral', ctx: {} }); }
 }
 
 const EV: Record<string, EventDef> = {
@@ -56,8 +59,8 @@ const EV: Record<string, EventDef> = {
   },
   mask_funeral: {
     id: 'mask_funeral', image: '⚱', title: () => 'The Masks at the Funeral',
-    text: (s) => `An old aunt of your house has died, and the funeral will be the grandest in years: actors are hired to wear the masks of every consul in the family. Among them is the ancestor who died fighting for the Republic against the first of the Caesars. His mask has stood in the back of the cupboard for a generation. ${shortName(caesar(s)!)} will hear of what is carried, and what is not.`,
-    valid: (s) => !!caesar(s),
+    text: (s) => `An old aunt of your house has died, and the funeral will be the grandest in years: actors are hired to wear the masks of every consul in the family. Among them is the ancestor who died fighting for the Republic against the first of the Caesars. His mask has stood in the back of the cupboard ${s.year < 25 ? 'for a generation' : 'for generations'}. ${shortName(caesar(s)!)} will hear of what is carried, and what is not.`,
+    valid: (s) => !!caesar(s) && s.year >= MASK_FROM,
     options: [
       { label: 'Carry his mask openly, with the others.', hint: () => 'Popularity +3, dignitas +3; Caesar\'s opinion −15', effect: (s) => { const c = caesar(s)!; addOpinion(c, -15, 'that mask at the funeral'); log(s, 'Men talk for weeks about the mask at your aunt\'s funeral.', 'info'); return fx.join('The crowd falls silent as it passes, and then murmurs.', fx.popularity(s, 3), fx.dignitas(s, 3), `Caesar's opinion −15 → ${c.opinion}.`); } },
       { label: 'Leave it in the cupboard.', hint: () => 'Caesar\'s opinion +3; and everyone notices which mask is missing (popularity +1)', effect: (s) => { const c = caesar(s)!; addOpinion(c, 3, 'you left that mask at home'); return fx.join('Of all the ancestors, the one who was not there is the one everyone saw.', fx.popularity(s, 1), `Caesar's opinion +3 → ${c.opinion}.`); } },

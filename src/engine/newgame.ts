@@ -11,7 +11,7 @@ import { enlist } from './soldierState';
 import { initReligion } from './religionState';
 import { HIST_WARS } from '../data/histwars';
 import { OFFICES } from '../data/offices';
-import { CONTEMPORARIES, famousNames, figuresFor, bioScenarioOf, figureOf, houseNameOk, interludeYear, LATER_LISTS, namesakeClash, sameMan, type Figure } from '../data/contemporaries';
+import { CONTEMPORARIES, famousNames, figuresFor, bioScenarioOf, figureOf, houseNameOk, interludeYear, LATER_LISTS, namesakeClash, nomenKey, sameMan, type Figure } from '../data/contemporaries';
 import { eponyms, isFastiMan, prepareFasti } from './fasti';
 import { INTERLUDE_FIGURES } from '../data/interludes';
 import { startingDiplomas } from './education';
@@ -48,7 +48,7 @@ export interface NewGameOptions {
  *  old, not dead before he is born), and of the scenario's emperor and pretender. */
 function reservedNames(scenario?: string): Set<string> {
   const sc = scenarioOf(scenario);
-  const key = (p: string, n: string, c?: string) => `${p}|${n}|${c ?? ''}`;
+  const key = (p: string, n: string, c?: string) => `${p}|${nomenKey(n)}|${c ?? ''}`;
   const out = new Set<string>();
   for (const f of [...Object.values(CONTEMPORARIES), ...Object.values(INTERLUDE_FIGURES)].flat()) {
     if (f.born <= sc.year + 70 && (f.dies ?? f.born + 80) >= sc.year - 16) out.add(key(f.praenomen, f.nomen, f.cognomen));
@@ -63,7 +63,7 @@ function reservedNames(scenario?: string): Set<string> {
  *  instead (createNewGame), so this is the only change to his name, and the new-game form can show it beforehand. */
 export function playerPraenomen(o: { praenomen: string; nomen: string; cognomen?: string; scenario?: string }): string {
   const taken = reservedNames(o.scenario);
-  const free = (p: string) => !taken.has(`${p}|${o.nomen}|${o.cognomen ?? ''}`);
+  const free = (p: string) => !taken.has(`${p}|${nomenKey(o.nomen)}|${o.cognomen ?? ''}`);
   return free(o.praenomen) ? o.praenomen : PRAENOMINA_M.find(free) ?? o.praenomen;
 }
 
@@ -186,7 +186,7 @@ export function makePerson(s: GameState, opts: Partial<Person> & { familyId: str
     for (let i = 0; i < 6 && taken.has(key(p)); i++) p.praenomen = pick(s, PRAENOMINA_M);
     // a crowded house can run out of free names: a living cousin's name will do, a famous man's will not (R527)
     if (opts.praenomen === undefined && famousNames().has(key(p))) {
-      const free = PRAENOMINA_M.filter((x) => !famousNames().has(`${x}|${p.nomen}|${p.cognomen ?? ''}`));
+      const free = PRAENOMINA_M.filter((x) => !famousNames().has(`${x}|${nomenKey(p.nomen)}|${p.cognomen ?? ''}`));
       if (free.length) p.praenomen = evenly(free, p.birthYear + p.nomen.length); // without a die
     }
   }
@@ -587,7 +587,7 @@ export function seatLaterFigures(s: GameState): void {
     if (sc.year <= start || sc.year - 1 > s.year || s.flags[`seated_${sc.id}`]) continue; // a year early, so they can stand in that summer's elections
     s.flags[`seated_${sc.id}`] = 1;
     const n = seatContemporaries(s, sc.id, true);
-    if (n) { s.flags.figGen = (s.flags.figGen ?? 0) + 1; log(s, `A new generation comes forward in the Forum: ${n} men whose names history will remember.`, 'politics'); }
+    if (n) { s.flags.figGen = (s.flags.figGen ?? 0) + 1; log(s, `A new generation comes forward in the Forum: ${n === 1 ? 'one man whose name' : `${n} men whose names`} history will remember.`, 'politics'); }
   }
 }
 

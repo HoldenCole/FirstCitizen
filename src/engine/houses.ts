@@ -12,6 +12,7 @@ import * as fx from './effects';
 import { isWard } from './childState';
 import { absMonth } from './courts';
 import { ancestorsMasked } from './station';
+import { imperialNames } from './factionNames';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 
@@ -54,7 +55,7 @@ export function houseExpectation(s: GameState): Expectation | undefined {
 /** January check: honour or shame before the ancestor masks. */
 export function expectationsYearly(s: GameState): void {
   const pc = player(s);
-  if (pc.exiled || s.era === 'principate') return;
+  if (pc.exiled || s.era === 'principate' || s.princepsId === s.playerId || s.sflags.throneClaim === s.playerId) return; // no mask reproaches a man who is, or claims to be, emperor
   const e = houseExpectation(s);
   if (!e || e.met) return;
   const a = age(s, pc);
@@ -155,7 +156,7 @@ const HOUSE_EVENTS: Record<string, EventDef> = {
     text: (s, c) => `Your mother — or the oldest of your kin — stands before ${ancestorsMasked(s) ? 'the wax masks of your ancestors' : 'the household gods'} and says nothing, which is worse than anything she could say. You are past ${c.by} and not yet ${OFFICES[String(c.office)].name}.\n\n${houseExpectation(s)?.why ?? ''}`,
     options: [
       { label: 'Swear before the masks to do better.', hint: () => 'Stress +8; influence +3', effect: (s) => fx.join(fx.stress(s, 8), fx.influence(s, 3)) },
-      { label: '“The Republic is not what it was. Honours mean nothing now.”', hint: (s) => `Learning check ${Math.round(fx.checkChance(s, 'learning', 9) * 100)}%: stress −3; otherwise house prestige −2, stress +4`, effect: (s) => {
+      { label: '“The Republic is not what it was. Honours mean nothing now.”', labelFn: (s) => (imperialNames(s) ? '“Honours are Caesar\'s to give now. They mean nothing.”' : '“The Republic is not what it was. Honours mean nothing now.”'), hint: (s) => `Learning check ${Math.round(fx.checkChance(s, 'learning', 9) * 100)}%: stress −3; otherwise house prestige −2, stress +4`, effect: (s) => {
         if (fx.roll(s, fx.checkChance(s, 'learning', 9))) return `A philosopher's answer, and a fair one. ${fx.stress(s, -3)}`;
         s.families[s.playerFamilyId].prestige = Math.max(0, s.families[s.playerFamilyId].prestige - 2);
         return `Word gets around that the head of the house has given up. House prestige −2. ${fx.stress(s, 4)}`;

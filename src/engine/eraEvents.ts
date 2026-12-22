@@ -12,7 +12,7 @@ import { dynastCivilHint, dynastCivilWar } from './dynastState';
 import { imperialNames } from './factionNames';
 import { heirNote } from './heirNote';
 import { SPARED, beneathNotice, beneathWhy, legionSide } from './civilwar';
-import { RISINGS, figure, risingWho, ruler } from './timeline';
+import { RISINGS, figure, playerProvinces, risingWho, ruler } from './timeline';
 import { provinceNameIn } from '../data/world';
 import { age } from './util';
 
@@ -377,8 +377,10 @@ const ERA_EVENTS: Record<string, EventDef> = {
   // Vitellius on the Rhine, Vespasian in the East). The legion is here, and so is the choice. ctx: kind ('cw' | 'script'),
   // rebel (cw) or id (script), prov.
   tl_rising: {
-    id: 'tl_rising', image: '🦅', title: () => 'The Rising Comes to Your Province',
-    valid: (s, c) => (c.kind === 'cw' ? s.era === 'civil_war' && s.sflags.cwRebel === String(c.rebel) : true) && !player(s).exiled,
+    id: 'tl_rising', image: '🦅',
+    // orders took him out of the province before he could answer: the war is still his to answer, as any man's
+    orElse: (s, c) => (c.kind === 'cw' && s.era === 'civil_war' && s.sflags.cwRebel === String(c.rebel) && s.sflags.cwSide === 'undecided' && !player(s).exiled ? { eventId: 'civil_war', ctx: { rebel: String(c.rebel) } } : undefined), title: () => 'The Rising Comes to Your Province',
+    valid: (s, c) => (c.kind === 'cw' ? s.era === 'civil_war' && s.sflags.cwRebel === String(c.rebel) : true) && !player(s).exiled && playerProvinces(s).includes(String(c.prov)),
     text: (s, c) => {
       const prov = provinceNameIn(String(c.prov), s.year);
       const sol = !!s.player.soldier;

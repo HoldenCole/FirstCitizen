@@ -423,8 +423,8 @@ const COURT_EVENTS: Record<string, EventDef> = {
   court_dinner: {
     id: 'court_dinner', image: '🍷', title: () => 'Dinner on the Palatine',
     text: (s) => `${shortName(reigningPrinceps(s)!)} invites you to dine. The couches are close; the conversation is dangerous.`,
-    weight: (s) => (underPrinceps(s) && rankOf(s, player(s)) >= 2 ? 2 : 0), cooldown: 24,
-    valid: (s) => !!reigningPrinceps(s),
+    weight: (s) => (underPrinceps(s) && rankOf(s, player(s)) >= 2 && s.player.inRome ? 2 : 0), cooldown: 24,
+    valid: (s) => !!reigningPrinceps(s) && s.player.inRome,
     options: [
       { label: 'Flatter him shamelessly.', hint: () => 'His opinion +8, your dignitas −5', effect: (s) => { const p = reigningPrinceps(s)!; addOpinion(p, 8); return fx.join(`His opinion +8 → ${p.opinion}.`, fx.dignitas(s, -5)); } },
       { label: 'Speak your mind, wittily.', hint: (s) => `Oratory check: ${pct(fx.checkChance(s, 'oratory', 9))}: he laughs, and remembers you (his opinion +12, dignitas +5); otherwise a silence falls (his opinion −15)`, effect: (s) => {
@@ -438,11 +438,11 @@ const COURT_EVENTS: Record<string, EventDef> = {
   court_post: {
     id: 'court_post', image: '🏛', title: (s) => `A Friend of ${reigningPrinceps(s)?.nomen === 'Iulius' || reigningPrinceps(s)?.nomen === 'Julius' || s.year >= -27 ? 'Caesar' : 'the Princeps'}`,
     text: (s) => `${shortName(reigningPrinceps(s)!)} offers you a place among his council of friends and the prefecture of the City.`,
-    weight: (s) => { const p = reigningPrinceps(s); return p && p.opinion > 35 && !s.flags.amicus && rankOf(s, player(s)) >= 3 ? 3 : 0; }, cooldown: 36,
-    valid: (s) => !!reigningPrinceps(s),
+    weight: (s) => { const p = reigningPrinceps(s); return p && p.opinion > 35 && !s.flags.amicus && rankOf(s, player(s)) >= 3 && s.player.inRome && !s.player.command ? 3 : 0; }, cooldown: 36,
+    valid: (s) => !!reigningPrinceps(s) && s.player.inRome && !s.player.command,
     options: [
-      { label: 'Accept with gratitude.', hint: (s) => `Dignitas +30, influence +15; +5 in elections while he reigns; old republicans sneer (${s.era === 'principate' ? 'Traditionalists' : 'Optimates'} −5)`, effect: (s) => { s.flags.amicus = 1; s.sflags.amicusOf = s.princepsId!; return fx.join(fx.dignitas(s, 30), fx.influence(s, 15), fx.standing(s, 'optimates', -5)); } },
-      { label: 'Decline: you serve the Republic.', hint: (s) => `His opinion −10; ${s.era === 'principate' ? 'Traditionalists' : 'Optimates'} +8, dignitas +10`, effect: (s) => { addOpinion(reigningPrinceps(s)!, -10); return fx.join(fx.standing(s, 'optimates', 8), fx.dignitas(s, 10)); } },
+      { label: 'Accept with gratitude.', hint: (s) => `Dignitas +30, influence +15; +5 in elections while he reigns; ${s.era === 'principate' ? 'old senators' : 'old republicans'} sneer (${s.era === 'principate' ? 'Traditionalists' : 'Optimates'} −5)`, effect: (s) => { s.flags.amicus = 1; s.sflags.amicusOf = s.princepsId!; return fx.join(fx.dignitas(s, 30), fx.influence(s, 15), fx.standing(s, 'optimates', -5)); } },
+      { label: 'Decline: you serve the Republic.', labelFn: (s) => (s.era === 'principate' ? 'Decline: you serve the Senate, not the palace.' : 'Decline: you serve the Republic.'), hint: (s) => `His opinion −10; ${s.era === 'principate' ? 'Traditionalists' : 'Optimates'} +8, dignitas +10`, effect: (s) => { addOpinion(reigningPrinceps(s)!, -10); return fx.join(fx.standing(s, 'optimates', 8), fx.dignitas(s, 10)); } },
     ],
   },
   court_suspicion: {

@@ -231,6 +231,7 @@ function watch(s: GameState): void {
   const prov = outward(s);
   if (!prov) return;
   s.flags.iterDue = s.stats.monthsPlayed + DUE;
+  s.flags.iterLeft = s.stats.monthsPlayed;
   s.sflags.iterProv = prov;
 }
 
@@ -263,6 +264,8 @@ function journey(s: GameState, dir: Dir, prov: string, what: string): void {
     if (season === 'closed' ? chance(s, SCENE_CHANCE) : chance(s, stormOdds(season, long))) go(s, season === 'closed' ? 'iter_mare_clausum' : 'iter_tempestas', ctx);
     return;
   }
+  // the inns, the brigands and the ditch are on the roads of Italy: two months out, he has left them behind
+  if (dir === 'out' && s.flags.iterLeft !== undefined && s.stats.monthsPlayed > s.flags.iterLeft + 1) return;
   if (!chance(s, SCENE_CHANCE)) return;
   const road: Road = ROAD_OF[prov] ?? 'flaminia';
   const id = pick(s, ['iter_caupona', 'iter_viator', 'iter_latrones', ...(permitAge(s) ? ['iter_diploma'] : [])]);

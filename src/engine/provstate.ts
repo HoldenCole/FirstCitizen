@@ -3,7 +3,7 @@ import type { Command, GameState, Person, ProvinceState } from './types';
 import { clamp } from './rng';
 import { log, yearsBetween } from './util';
 import { sullaTakesNoProvince } from './sullaAway';
-import { PROVINCES, isRomanIn, type ProvinceDef } from '../data/world';
+import { PROVINCES, isRomanIn, joinedToItaly, type ProvinceDef } from '../data/world';
 
 export function provState(s: GameState, id: string): ProvinceState {
   if (!s.provinces) s.provinces = {};
@@ -20,7 +20,7 @@ export function provState(s: GameState, id: string): ProvinceState {
 const govCache = new WeakMap<GameState, { key: string; value: Record<string, Person> }>();
 
 export function npcGovernors(s: GameState): Record<string, Person> {
-  const key = `${s.year}:${s.player.command?.province ?? ''}:${s.world.wars.some((w) => PROVINCES[w.province]?.theatre) ? 'T' : ''}`;
+  const key = `${s.year}:${s.princepsId ?? ''}:${s.player.command?.province ?? ''}:${s.world.wars.some((w) => PROVINCES[w.province]?.theatre) ? 'T' : ''}`;
   const hit = govCache.get(s);
   if (hit && hit.key === key && Object.values(hit.value).every((p) => p.alive)) return hit.value;
   const value = computeGovernors(s);
@@ -35,9 +35,9 @@ export const handOver = (s: GameState, id: string): void => { s.flags[`handedOve
 const noCommand = (s: GameState, id: string): boolean => { const y = s.flags[`handedOver_${id}`]; return y !== undefined && yearsBetween(y, s.year) < HANDED_OVER_YEARS; };
 
 function computeGovernors(s: GameState): Record<string, Person> {
-  const active = Object.values(PROVINCES).filter((p) => provinceActive(s, p) && p.id !== s.player.command?.province);
+  const active = Object.values(PROVINCES).filter((p) => provinceActive(s, p) && !joinedToItaly(p.id, s.year) && p.id !== s.player.command?.province);
   const men = Object.values(s.people)
-    .filter((p) => p.alive && !p.exiled && p.id !== s.playerId && p.currentOffice !== 'censor' && !noCommand(s, p.id) && !sullaTakesNoProvince(s, p) && p.offices.some((o) => (o.office === 'consul' || o.office === 'praetor') && o.year === s.year - 1)) // a sitting censor stays in Rome to take the census
+    .filter((p) => p.alive && !p.exiled && p.id !== s.playerId && p.id !== s.princepsId && p.currentOffice !== 'censor' && !noCommand(s, p.id) && !sullaTakesNoProvince(s, p) && p.offices.some((o) => (o.office === 'consul' || o.office === 'praetor') && o.year === s.year - 1)) // a sitting censor stays in Rome to take the census
     .sort((a, b) => Number(b.offices.some((o) => o.office === 'consul' && o.year === s.year - 1)) - Number(a.offices.some((o) => o.office === 'consul' && o.year === s.year - 1)) || (a.id < b.id ? -1 : 1));
   const consular = active.filter((p) => p.consular);
   const rest = active.filter((p) => !p.consular);

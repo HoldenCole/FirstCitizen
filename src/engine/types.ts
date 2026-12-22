@@ -23,6 +23,8 @@ export interface Person {
   praenomen: string;
   nomen: string;
   cognomen?: string;
+  /** the name men call him by now, where it is no longer the one he was born to (Caesar's heir, then Augustus: engine/contemporaries.ts) */
+  styled?: string;
   gender: Gender;
   birthYear: number; // negative = BC
   birthMonth: number; // 0-11

@@ -115,6 +115,11 @@ export function edictHere(s: GameState, edict: 'first' | 'fourth'): boolean {
 
 // ————————————————— Monthly —————————————————
 
+/** Maxentius dies the day his line breaks, not a month after it. */
+function drownMaxentius(s: GameState): void {
+  for (const p of Object.values(s.people)) if (p.alive && p.hist === 'maxentius') killPerson(s, p, ', drowned in the Tiber at the Milvian Bridge');
+}
+
 export function christianMonthly(s: GameState): void {
   if (s.year < 200 || s.gameOver) return;
   const pc = player(s);
@@ -124,7 +129,7 @@ export function christianMonthly(s: GameState): void {
 
   // Constantine's victory: Maxentius drowns, and next spring the edict at Milan (agreed in February 313, published in June)
   if (princepsHist(s) === 'constantine') {
-    for (const p of Object.values(s.people)) if (p.alive && p.hist === 'maxentius') killPerson(s, p, ', drowned in the Tiber at the Milvian Bridge');
+    drownMaxentius(s);
     if (!s.flags.edictMilan && (s.year > 313 || (s.year === 313 && s.month >= 1))) {
       s.flags.edictMilan = 1;
       if (christianStatus(s) < 3) setStatus(s, 3);
@@ -152,6 +157,7 @@ export function christianMonthly(s: GameState): void {
     s.flags.milvianDone = 1;
     log(s, 'At the Milvian Bridge, north of Rome, Maxentius gives battle with the Tiber at his back. His line breaks; the bridge of boats gives way under the fleeing Praetorians.', 'war');
     endCivilWar(s, true);
+    if (princepsHist(s) === 'constantine') drownMaxentius(s);
   }
   if (s.era !== 'principate' && s.era !== 'civil_war') return;
 
