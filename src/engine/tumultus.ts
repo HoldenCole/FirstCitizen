@@ -28,6 +28,7 @@
 // for a quiet month), sflags.tumultusLast (the last kind, to vary them).
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
+import { obeysRome } from './galliae';
 import { PROVINCES, isRomanIn, provinceNameIn } from '../data/world';
 import { onLocalRoll, underEmperors } from './military';
 import { provState } from './provstate';
@@ -134,7 +135,7 @@ const warIn = (s: GameState, prov: string): boolean => s.world.wars.some((w) => 
  *  a floor of 12%, and its old odds of a war, lower as Rome's armies are stronger, times the Frontiers dial; at most 60%. */
 export function tumultusOdds(s: GameState, prov: string): number {
   const p = PROVINCES[prov];
-  if (!p || p.theatre || !underEmperors(s) || !isRomanIn(p, s.year) || !localOf(prov, s.year) || warIn(s, prov)) return 0;
+  if (!p || p.theatre || !underEmperors(s) || !isRomanIn(p, s.year) || !obeysRome(s, prov) || !localOf(prov, s.year) || warIn(s, prov)) return 0;
   return clamp(TUMULTUS_FLOOR + p.warRisk * (1.5 - s.world.militaryStrength / 100) * ruleScale(s, 'frontiers'), 0, TUMULTUS_MAX);
 }
 const monthly = (yearly: number): number => 1 - Math.pow(1 - yearly, 1 / 12);

@@ -14,6 +14,7 @@ import { dynastCivilHint, dynastCivilWar } from './dynastState';
 import { imperialNames } from './factionNames';
 import { heirNote, hostisNote } from './heirNote';
 import { SPARED, beneathNotice, beneathWhy, legionSide } from './civilwar';
+import { STOOD_THIRD, THIRD_CENTURY } from '../data/imperium';
 import { RISINGS, figure, playerProvinces, risingWho, ruler } from './timeline';
 import { provinceNameIn } from '../data/world';
 import { age } from './util';
@@ -98,6 +99,7 @@ const SUCC = { respect: 10, serve: 5, serveInf: 3, letter: 2, letterStress: 2 } 
  *  Caesars and colleagues of a reigning emperor, and the two officers the army chose in 363 and 364 (Suetonius, Domitian
  *  1-2; Dio 80.17; Ammianus 15.8, 25.5.4, 26.1.5). */
 const STOOD: Record<string, string> = {
+  ...STOOD_THIRD,
   domitian: 'Caesar since AD 69 and seven times consul', caracalla: 'Augustus since AD 198 and three times consul', severus_a: 'Caesar since AD 221',
   gallienus: 'Augustus beside his father since AD 253', carinus: 'Caesar since AD 282', constantius_ii: 'Caesar since AD 324 and consul in AD 326, and Augustus in the East since AD 337',
   constans: 'Caesar since AD 333', magnentius: 'the commander of the emperor\'s guard legions', tacitus_e: 'an old man of the Senate, consul in AD 273', florian: 'the dead man\'s half-brother and prefect of his guard', probus: 'commander of the armies of the East',
@@ -106,10 +108,10 @@ const STOOD: Record<string, string> = {
 /** The thrones nobody had been naming a man for: how each came to its man, told only where he follows the man history had
  *  him follow (Aurelius Victor 35.9-37.1; Zosimus 1.63-64, 2.39-54; Zonaras 12.28; Eutropius 9.16, 10.9-12). */
 const HISTORYS_WAY: Record<string, { after: string[]; text: (dead: string, nm: string, rec: string) => string }> = {
+  ...THIRD_CENTURY, // data/imperium.ts (R545d): 251 to 285, and the summer of 337
   tacitus_e: { after: ['aurelian'], text: (d, n, r) => `${d} is dead, murdered by his own officers on the road to Byzantium. The army would have none of the men who had a hand in it, and wrote to Rome to ask the Senate for an emperor. The Senate has given it one of its own: ${n}, ${r}. No one on the benches can remember when it was last asked.` },
   florian: { after: ['tacitus_e'], text: (d, n, r) => `${d} is dead in Asia. ${n}, ${r}, has taken the purple as if it were a family estate, and Rome and the West have sworn to him. The legions of Syria and Egypt have hailed their own general, Probus, and the two armies are marching on each other.` },
   probus: { after: ['florian', 'tacitus_e'], text: (d, n, r) => `${d} is dead by the hands of his own soldiers, who saw the other army and thought better of it. ${n}, ${r}, is the only emperor left. He has written to the Senate very politely, and the Senate votes him every power at once.` },
-  constans: { after: ['constantine', 'constantine_y'], text: (d, n, r) => `${d} is dead, and the empire goes to his three sons. The eldest, Constantine, has Gaul, Britain and Spain; Constantius has the East; and Rome, with Italy, Africa and Illyricum, has the youngest: ${n}, ${r}. The Senate votes him his father's powers, and learns the names of his ministers.` },
   magnentius: { after: ['constans'], text: (d, n, r) => `${d} is dead, hunted down under the Pyrenees. ${n}, ${r}, put on the purple at a birthday dinner in Autun, and the soldiers of the West went over to him in a night. Rome has sworn to him. Constantius still holds the East, and will not own him.` },
   constantius_ii: { after: ['magnentius'], text: (d, n, r) => `${d} is dead by his own hand in Gaul. ${n}, ${r}, is the last of Constantine's sons, and master of the whole empire from Britain to the Tigris. The Senate, which had sworn to the other man, votes him every power and hopes he will not ask when.` },
 };
@@ -146,7 +148,7 @@ function risingHint(s: GameState, c: Record<string, unknown>, a: 'with' | 'rome'
   const cw = c.kind === 'cw';
   const holder = ruler(s);
   const keeper = holder && holder.id !== s.playerId && (!man || holder.id !== man.id) ? shortName(holder) : undefined;
-  if (a === 'with') return [cw ? `You march with ${who}` : '', sol ? `bond +${RISE.withBond}` : '', man ? `${poss(who)} opinion of you +${RISE.withOpinion}` : ''].filter(Boolean).join('; ').replace(/^./, (x) => x.toUpperCase()) || 'You give him your word';
+  if (a === 'with') return [cw ? `You march with ${who}` : '', sol ? `bond +${RISE.withBond}` : '', man ? `${poss(who)} opinion of you +${RISE.withOpinion}` : '', c.kind === 'script' ? RISINGS.find((x) => x.id === String(c.id))?.withHint ?? '' : ''].filter(Boolean).join('; ').replace(/^./, (x) => x.toUpperCase()) || 'You give him your word';
   if (a === 'rome') {
     const win = [cw ? 'you stand with those who hold Rome' : '', keeper ? `${poss(keeper)} opinion of you +${RISE.rulerOpinion}` : '', man ? `${poss(who)} opinion of you ${RISE.romeOpinion < 0 ? '−' : '+'}${Math.abs(RISE.romeOpinion)}` : '', sol ? `stress +${RISE.romeStress}` : `dignitas +${RISE.romeDig}`].filter(Boolean).join(', ');
     const lose = sol ? `you are caught and kept in the column${cw ? ', and march with the legion' : ''}: health −${-RISE.romeFailHealth}, stress +${RISE.romeFailStress}` : `you are held under guard until it is over${cw ? ', and take no side' : ''}${man ? `, ${poss(who)} opinion of you −${-RISE.romeOpinion}` : ''}, stress +${RISE.romeFailStress}`;
@@ -281,7 +283,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
     id: 'npc_princeps', image: '👑', title: () => 'A Master for Rome',
     // R526: the scene names him as master of Rome: not once he is dead or has lost the throne before it is read
     valid: (s) => !!s.princepsId && !!s.people[s.princepsId]?.alive && s.princepsId !== s.playerId,
-    text: (s, c) => `${shortName(s.people[s.princepsId!])} rules Rome now, as Princeps. ${princepsLine(s, c)}\n\nUnder the new order, elections are a formality for anyone the Princeps does not favour. Court his friendship, serve in his provinces — or wait for his successor.`,
+    text: (s, c) => `${shortName(s.people[s.princepsId!])} rules Rome now, as ${s.year < -27 ? 'dictator' : 'Princeps'}. ${princepsLine(s, c)}\n\nUnder the new order, elections are a formality for anyone ${s.year < -27 ? 'the dictator' : 'the Princeps'} does not favour. Court his friendship, serve in his provinces — or wait for his successor.`,
     options: [{
       label: 'Adapt to the new order.',
       // a sentence while one already runs lengthens it, and the hint says so (courts.ts sentenceWords, R449); a man beneath

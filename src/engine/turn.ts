@@ -189,6 +189,9 @@ import { sterilitasMonthly } from './sterilitas';
 import { luctusMonthly } from './luctus';
 import { circusMonthly } from './circus';
 import { homeNewsMonthly } from './homeNews';
+import { tributeWithheld } from './galliae';
+import { galliaeMonthly } from './galliaeScenes';
+import { summerMonthly } from './annus337';
 import { imperatorMonthly } from './imperator';
 import { nundinaeMonthly } from './nundinae';
 import { evocatioMonthly } from './evocatio';
@@ -553,6 +556,8 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   contemporariesMonthly(s);
   republicBeats(s);
   homeNewsMonthly(s); // Rome's own great news, a line in its month; no dice (data/homeNews.ts)
+  galliaeMonthly(s); // the emperors in Gaul, 260 to 274 (engine/galliaeScenes.ts)
+  summerMonthly(s); // 337, three months without an Augustus (engine/annus337.ts)
   arcsMonthly(s);
   filiusMonthly(s); // a son let go to a great war comes home, or does not
   jugurthaMonthly(s); // dated (134–104 BC): after histWarsMonthly, so the war's end is known (engine/jugurtha.ts)
@@ -810,7 +815,7 @@ function worldMonthly(s: GameState): void {
     if (def.monthly) applyWorldDeltas(s, def.monthly);
   }
   // base revenue of the Republic: provincial tribute minus ordinary expenses
-  w.treasury += 140_000 - 110_000 - w.corruption * 400;
+  w.treasury += 140_000 - 110_000 - w.corruption * 400 - tributeWithheld(s, 140_000); // (provinces that obey another master send nothing: engine/galliae.ts)
   // grain seasonal
   w.grain = clamp(w.grain + (s.month >= 7 && s.month <= 9 ? 1.5 : -0.6) + gauss(s) * 1.2 - (w.wars.some((x) => x.province === 'sicilia' || x.province === 'africa') ? 1.5 : 0), 0, 100);
   // unrest follows hunger and land
@@ -907,6 +912,9 @@ function nameTheYear(s: GameState): void {
     s.flags[`ps_${s.year}`] = 1;
     const senior = Object.values(s.people).filter((p) => p.alive && p.senator && !p.exiled && p.id !== s.princepsId && !p.offices.some((o) => o.office === 'princeps') && (p.offices.some((o) => o.office === 'censor' || o.office === 'consul')));
     senior.sort((a, b) => b.dignitas - a.dignitas);
+    // until Sulla's day the first name on the roll was a patrician's, as far as is known (Livy 27.11.9-12 has the censors
+    // quarrel over which patrician); it is your own if you are one (R545d)
+    if (s.year < -81) { const pat = senior.filter((p) => s.families[p.familyId]?.patrician); if (pat.length) senior.splice(0, senior.length, ...pat); }
     // on history's rails the censors name the man they named, or no one is named; you, if your name leads the roll, all the same
     const his = senior[0]?.id === s.playerId ? undefined : firstManOf(s);
     const chosen = his === undefined ? senior[0] : s.people[his];

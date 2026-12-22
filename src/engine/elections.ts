@@ -14,6 +14,7 @@ import { decisionElectionParts, isPatrician } from './decisionState';
 import type { Faction, GameState, Person } from './types';
 import { factionName, imperialNames } from './factionNames';
 import { ELECTED_OFFICES, OFFICES, officeship } from '../data/offices';
+import { OFFICE_ENDS } from '../data/imperium';
 import { clericHouse, oneManHouse, fated, figureOf, houseNameOk, namesakeClash } from '../data/contemporaries';
 import { fastiInaugurated, fastiMen, fastiSeat, isFastiMan, prepareFasti } from './fasti';
 import { censorSeat, censorsDue, censorsOf, chiefPriestOf, consulsOut, electionNews, emperorNames, namedLine, suffectOnRecord } from './historyLock';
@@ -55,6 +56,8 @@ const inArms = (s: GameState, p: Person): boolean => s.era === 'civil_war' && p.
 
 /** Can this person stand for `office` in the elections held this year (taking office next year)? */
 /** The offices of a man's first years in public life: none for a man past LAST_AGE. */
+/** An office no one is named for any more (data/imperium.ts OFFICE_ENDS): the aediles and the tribunes of the plebs. */
+export const gone = (office: string, termYear: number): boolean => OFFICE_ENDS[office] !== undefined && termYear > OFFICE_ENDS[office];
 const YOUNG_OFFICES = ['military_tribune', 'quaestor', 'tribune_plebs', 'aedile'];
 
 export function eligibility(s: GameState, p: Person, office: string, electionYear = pollYear(s)): Eligibility {
@@ -86,6 +89,7 @@ export function eligibility(s: GameState, p: Person, office: string, electionYea
   if (ageInYear(p, termYear) < minAge) reasons.push(`Minimum age ${minAge}${isPatrician(s, p) && office !== 'military_tribune' ? ' (patrician)' : ''}.`);
   // the young men's offices: the consul who takes the names need not take an old man's
   if (p.id === s.playerId && YOUNG_OFFICES.includes(office) && ageInYear(p, termYear) > LAST_AGE) reasons.push(`A young man's office: the consul takes no name for it from a man past ${LAST_AGE}.`);
+  if (gone(office, addYears(electionYear, 1))) reasons.push('Nobody holds this office any more: the last names are of the 240s.');
   if (def.plebeianOnly && isPatrician(s, p)) reasons.push('Patricians cannot be tribunes of the plebs.');
   if (def.requires.length && !def.requires.some((r) => hasHeld(p, r)) && !(exempt && office === 'consul')) reasons.push(`Requires having been ${def.requires.map((r) => OFFICES[r].name).join(' or ')}.`);
   // no stepping down the ladder: an ex-consul does not stand for quaestor. The tribunate sits beside the ladder:
@@ -536,6 +540,7 @@ export function fillMagistratesForYear(s: GameState, year: number): void {
   const prevYear = addYears(year, -1);
   for (const office of ELECTED_OFFICES) {
     if (office === 'military_tribune' && imperialTribunes(s)) continue;
+    if (gone(office, year)) { s.magistrates[office] = []; continue; }
     const have = s.magistrates[office] ?? [];
     const seats = seatsFor(s, office);
     if (have.length >= seats) continue;
@@ -565,7 +570,7 @@ export function holdElections(s: GameState): void {
   let cand = s.player.candidacy;
   s.electedNext = {};
   // under the emperors the military tribunes are the legates' appointments, not the people's (see the imperial posts)
-  const offices = ELECTED_OFFICES.filter((o) => !(o === 'military_tribune' && imperialTribunes(s)));
+  const offices = ELECTED_OFFICES.filter((o) => !(o === 'military_tribune' && imperialTribunes(s)) && !gone(o, addYears(year, 1)));
   if (censorElectionYear(s, year)) {
     offices.unshift('censor');
     s.flags.lastCensorElection = year;

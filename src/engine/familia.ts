@@ -120,13 +120,19 @@ export const rudisDue = (s: GameState) => !!s.sflags.familiaStar && wins(s) >= (
 
 const townOf = (l?: string) => (l?.includes(' of ') ? l.split(' of ').pop()! : 'Capua');
 const lanista = (s: GameState) => (s.sflags.familiaLanista ?? 'the lanista').split(' of ')[0];
-const town = (s: GameState) => townOf(s.sflags.familiaLanista);
+/** Capua was Hannibal's from the autumn of 216 BC until it fell in 211 (Livy 23.7, 26.14), and he fought for Nola in 216,
+ *  215 and 214 (Livy 23.14-16, 23.44, 24.17): no Roman's gladiators were lodged in the one or shown in the other. */
+const shut = (s: Pick<GameState, 'year' | 'month'>, place: string): boolean => {
+  const at = s.year * 12 + s.month;
+  return (place === 'Capua' && at >= -216 * 12 + 8 && s.year <= -211) || (place === 'Nola' && at >= -216 * 12 + 8 && s.year <= -214);
+};
+const town = (s: GameState) => { const t = townOf(s.sflags.familiaLanista); return shut(s, t) ? 'Puteoli' : t; };
 const home = (s: GameState) => (hasTroupe(s) ? `${lanista(s)}'s school at ${town(s)}` : 'your school');
 const from = (s: GameState) => (hasTroupe(s) ? town(s) : 'your school');
 const star = (s: GameState) => s.sflags.familiaStar ?? 'your best man';
 const starFull = (s: GameState) => (s.sflags.familiaStar ? `${s.sflags.familiaStar} the ${s.sflags.familiaArm ?? 'gladiator'}` : 'your best man');
 const starsFor = (s: GameState) => (empire(s) ? STARS_EMPIRE : STARS_REPUBLIC).filter(([n]) => n !== s.sflags.familiaFreed && n !== s.sflags.familiaStar);
-const placesFor = (s: GameState) => (empire(s) ? PLACES_EMPIRE : PLACES_REPUBLIC);
+const placesFor = (s: GameState) => (empire(s) ? PLACES_EMPIRE : PLACES_REPUBLIC).filter((p) => !shut(s, p));
 const what = (s: GameState) => (hasTroupe(s) ? 'troupe' : 'school');
 const lossHint = (s: GameState, n: number) => (hasTroupe(s) ? `troupe −${n}` : `school condition −${n * SCHOOL_LOSS}`);
 const wearHint = (s: GameState, d: number) => `${what(s)} condition ${sgn(d)}`;
@@ -248,7 +254,7 @@ export function familiaMonthly(s: GameState): void {
   else if (k === 'lend') s.pending.push({ eventId: 'familia_lend', ctx: { kind: 'friend', pid: friend!.id } });
   else {
     const fams = Object.values(s.families).filter((f) => !f.isPlayer && f.id !== s.playerFamilyId);
-    s.pending.push({ eventId: 'familia_hire', ctx: { fam: fams.length ? pick(s, fams).id : '', town: pick(s, HIRE_TOWNS), n: (s.flags.familiaHireN = (s.flags.familiaHireN ?? 0) + 1) } });
+    s.pending.push({ eventId: 'familia_hire', ctx: { fam: fams.length ? pick(s, fams).id : '', town: pick(s, HIRE_TOWNS.filter((p) => !shut(s, p))), n: (s.flags.familiaHireN = (s.flags.familiaHireN ?? 0) + 1) } });
   }
 }
 

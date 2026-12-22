@@ -9,7 +9,7 @@ import { chance, clamp, pick, randInt } from './rng';
 import { addOpinion, addRelation, addStanding, fmtMoney, log, player, rankOf, shortName, gentes, wearsPurple } from './util';
 import { makeDecreeMotion, openDebate } from './senate';
 import { termsParams, termsWar } from './paxSenatus';
-import { commandTitle, giveCommand, provinceLabel, swapChance } from './military';
+import { commandTitle, giveCommand, legionWord, legionsFor, provinceLabel, swapChance } from './military';
 import { joinStaff } from './provinces';
 import { npcGovernors } from './provstate';
 import * as fx from './effects';
@@ -340,7 +340,7 @@ const OFFICE_EVENTS: Record<string, EventDef> = {
     id: 'province_lots', image: '🎲', title: () => 'The Allotment of Provinces',
     text: (s, c) => `Your year of office is over; the provinces are drawn by lot. The urn gives you ${provinceLabel(s, String(c.drawn))}.${c.alt ? `\n\nA colleague drew ${provinceLabel(s, String(c.alt))}.` : ''}\n\nSome men refuse a province altogether, preferring to stay at the centre of affairs in Rome.`,
     options: [
-      { label: 'Accept the lot.', hint: (s, c) => `Govern ${provinceLabel(s, String(c.drawn))} as ${commandTitle(s, c.rank === 'consul' ? 'consul' : 'praetor', String(c.drawn))} with ${c.rank === 'consul' ? 4 : 2} legions; you leave Rome`, effect: (s, c) => giveCommand(s, c.rank === 'consul' ? 'consul' : 'praetor', String(c.drawn)) },
+      { label: 'Accept the lot.', hint: (s, c) => `Govern ${provinceLabel(s, String(c.drawn))} as ${commandTitle(s, c.rank === 'consul' ? 'consul' : 'praetor', String(c.drawn))} with ${legionWord(legionsFor(s, String(c.drawn), c.rank === 'consul' ? 4 : 2))}; you leave Rome`, effect: (s, c) => giveCommand(s, c.rank === 'consul' ? 'consul' : 'praetor', String(c.drawn)) },
       {
         label: 'Arrange a swap with your colleague.', hint: (s, c) => (c.alt ? `For ${provinceLabel(s, String(c.alt))}: intrigue check ${Math.round(swapChance(s) * 100)}%; you will owe him a favour; otherwise you keep the lot you drew` : 'No other province to trade for'),
         blocked: (_s, c) => (c.alt ? null : 'No other province is available.'),

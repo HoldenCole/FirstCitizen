@@ -43,6 +43,7 @@ export const POWERS: Record<string, [string, string]> = {
   kush: ['Kush', '#a0603a'],
   arabia_felix: ['Arabia Felix', '#b8862f'],
   palmyra: ['Palmyra', '#a04a5a'],
+  galliae: ['the emperor in Gaul', '#5f7a4a'], // Postumus to Tetricus: no foreign power, a Roman one (R545d)
   india: ['India', '#c08a2a'],
   // the free Greek cities and leagues (data/powersGraecia.ts, R471)
   massilia: ['Massilia', '#7f9cb8'],
@@ -86,6 +87,9 @@ export const OVERRIDES: [region: string, owner: string, from: number, until: num
   // Zenobia's years: the Palmyrenes took Egypt in AD 270 (Zosimus 1.44) and sacked Bostra in Arabia (the
   // inscription of the temple of Jupiter Hammon there); Aurelian won the East back in 272 at Immae and Emesa
   // (Zosimus 1.50–56; Historia Augusta, Aurelian 22–28), and Probus Egypt (Historia Augusta, Probus 9).
+  // the Gallic emperors, Postumus to Tetricus (data/imperium.ts APART; engine/galliae.ts holderNow gives the months)
+  ['gallia_transalpina', 'galliae', 260, 274], ['gaul_n', 'galliae', 260, 274], ['britannia', 'galliae', 260, 274],
+  ['hispania_citerior', 'galliae', 260, 269], ['hispania_ulterior', 'galliae', 260, 269],
   ['syria', 'palmyra', 270, 273],
   ['aegyptus', 'palmyra', 270, 273],
   ['arabia', 'palmyra', 270, 273],

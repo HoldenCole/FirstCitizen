@@ -768,7 +768,7 @@ export const ACTIONS: ActionDef[] = [
   },
   {
     id: 'drill', name: 'Drill the Legions', category: 'command', desc: 'Train your men and pay a donative from your own purse. Raises their loyalty to you.',
-    visible: (s) => !!s.player.command, cost: (s) => (s.player.command?.legions ?? 0) * 2000, run: (s) => drillLegions(s),
+    visible: (s) => !!s.player.command?.legions, cost: (s) => (s.player.command?.legions ?? 0) * 2000, run: (s) => drillLegions(s),
   },
   {
     id: 'give_battle', name: 'Seek Battle', category: 'command', desc: 'March against the enemy and force a battle: choose the ground (advance into his country first, or he chooses), the tactic, and what to do in the crisis of the day.',

@@ -6,6 +6,7 @@ import { log, yearsBetween } from './util';
 import { passedIn } from './fastiPassed';
 import { sullaTakesNoProvince } from './sullaAway';
 import { WHEREABOUTS } from '../data/whereabouts';
+import { apartKey, obeysRome } from './galliae';
 import { PROVINCES, isRomanIn, joinedToItaly, type ProvinceDef } from '../data/world';
 
 export function provState(s: GameState, id: string): ProvinceState {
@@ -23,7 +24,7 @@ export function provState(s: GameState, id: string): ProvinceState {
 const govCache = new WeakMap<GameState, { key: string; value: Record<string, Person> }>();
 
 export function npcGovernors(s: GameState): Record<string, Person> {
-  const key = `${magYear(s)}:${s.princepsId ?? ''}:${s.player.command?.province ?? ''}:${s.world.wars.some((w) => PROVINCES[w.province]?.theatre) ? 'T' : ''}:${SENT.filter((x) => x.month !== undefined && x.from === s.year && s.month >= x.month).length}`;
+  const key = `${apartKey(s)}:${magYear(s)}:${s.princepsId ?? ''}:${s.player.command?.province ?? ''}:${s.world.wars.some((w) => PROVINCES[w.province]?.theatre) ? 'T' : ''}:${SENT.filter((x) => x.month !== undefined && x.from === s.year && s.month >= x.month).length}`;
   const hit = govCache.get(s);
   if (hit && hit.key === key && Object.values(hit.value).every((p) => p.alive)) return hit.value;
   const value = computeGovernors(s);
@@ -115,7 +116,7 @@ function computeGovernors(s: GameState): Record<string, Person> {
 /** Roman this year, and for a theatre of war (Italy), only while a war is fought there. */
 export function provinceActive(s: GameState, p: ProvinceDef): boolean {
   if (p.armies !== undefined && s.year < p.from) return s.year >= p.armies && s.world.wars.some((w) => w.province === p.id);
-  return isRomanIn(p, s.year) && (!p.theatre || s.world.wars.some((w) => w.province === p.id));
+  return isRomanIn(p, s.year) && obeysRome(s, p.id) && (!p.theatre || s.world.wars.some((w) => w.province === p.id));
 }
 
 export function governorOf(s: GameState, provId: string): Person | undefined {

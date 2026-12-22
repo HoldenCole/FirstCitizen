@@ -17,6 +17,7 @@ export function raiseRoster(s: GameState, n: number, base = 50): Legion[] {
 
 /** Make sure an older command has a roster and campaign record (saves from before v0.5). */
 export function ensureRoster(s: GameState, cmd: Command): Legion[] {
+  if (cmd.legions === 0) return (cmd.roster ??= []); // a proconsul of a province without an army (R545d)
   if (!cmd.roster || cmd.roster.length === 0) { cmd.roster = raiseRoster(s, Math.max(1, cmd.legions)); syncLegions(cmd); }
   return cmd.roster;
 }
@@ -135,7 +136,7 @@ export function campaignMonthly(s: GameState, cmd: Command): void {
   // the ranks refill slowly from recruits
   for (const l of roster) if (l.strength < 100) l.strength = clamp(l.strength + 1.5, 0, 100);
   const quiet = (s.flags.mutinyQuiet ?? -1) > s.stats.monthsPlayed; // ringleaders punished: the men keep their heads down for a while
-  if (!quiet && cmd.loyalty < 25 && (!camp || camp.supply < 30 || isWinter(s)) && chance(s, 0.15) && !s.pending.some((e) => e.eventId === 'mutiny')) {
+  if (!quiet && cmd.legions && cmd.loyalty < 25 && (!camp || camp.supply < 30 || isWinter(s)) && chance(s, 0.15) && !s.pending.some((e) => e.eventId === 'mutiny')) {
     s.pending.push({ eventId: 'mutiny', ctx: {} });
   } else if (!quiet && cmd.war && (cmd.months ?? 0) >= 18 && cmd.loyalty >= 25 && cmd.loyalty < 45 && s.stats.monthsPlayed - (s.flags.murmurAt ?? -99) >= 24 && !s.pending.length && chance(s, 0.04)) {
     // before a mutiny, the murmuring: the men question the oath (as at Vesontio, before Caesar's speech)

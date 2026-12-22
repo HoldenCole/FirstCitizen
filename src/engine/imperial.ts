@@ -20,8 +20,9 @@ import { ACTIONS } from './actions';
 import { chance, clamp, pick, rand } from './rng';
 import { addOpinion, age, hasHeld, log, player, sgn, shortName, stat, STAT_NAMES, vary } from './util';
 import { absMonth } from './courts';
-import { giveCommand } from './military';
+import { legionWord, legionsFor, giveCommand } from './military';
 import { beginCivilWar } from './era';
+import { obeysRome } from './galliae';
 import { PROVINCES, isRomanIn } from '../data/world';
 import * as fx from './effects';
 import { noteJourney } from './iterVitae';
@@ -67,6 +68,17 @@ export const POSTS: PostDef[] = [
   { id: 'curator_aquarum', name: 'Curator of the Waters', latin: 'curator aquarum', track: 'senatorial', kind: 'city', years: 3, salary: 1000, dignitas: 25, abroad: false, opinion: 20,
     desc: 'Nine aqueducts, seven hundred slaves, and every rich man in Rome tapping the pipes illegally. A consular\'s post.',
     needs: (s) => (!hasHeld(player(s), 'consul') ? 'For former consuls.' : null) },
+  // the senator's late ladder (R545d): correctores of the regions of Italy from the 280s (ILS 614, 1210; Aurelius Victor 39.10),
+  // a consularis in Campania from the 330s (ILS 1216, 1223), the vicar of the City from the 320s (Theodosian Code 1.2.7, 11.30.9)
+  { id: 'corrector', name: 'Corrector of a Region of Italy', latin: 'corrector Italiae', track: 'senatorial', kind: 'fiscal', years: 2, salary: 900, dignitas: 18, abroad: false, opinion: 5,
+    desc: 'Italy has governors now, like any province, and calls them correctors to spare its feelings. You hear the cases, see to the taxes, and put right what the town councils have done with their money.',
+    needs: (s) => (s.year < 282 ? 'Italy has no governors yet.' : !hasHeld(player(s), 'praetor') ? 'For former praetors.' : tooWorn(s)) },
+  { id: 'consularis_campaniae', name: 'Consularis of Campania', latin: 'consularis Campaniae', track: 'senatorial', kind: 'fiscal', years: 2, salary: 1100, dignitas: 22, abroad: false, opinion: 15,
+    desc: 'The best government in Italy, with the bay in front of it and half the Senate\'s villas inside it. Your courtesy will be tried more often than your justice.',
+    needs: (s) => (s.year < 333 ? 'Campania has a corrector, not a consularis.' : !hasHeld(player(s), 'praetor') ? 'For former praetors.' : tooWorn(s)) },
+  { id: 'vicarius_urbis', name: 'Vicar of the City', latin: 'vicarius urbis Romae', track: 'senatorial', kind: 'city', years: 2, salary: 1300, dignitas: 30, abroad: false, opinion: 25,
+    desc: 'You stand in for the praetorian prefect over the ten provinces of southern Italy and the islands, and sit in Rome, where the prefect of the City will never forgive you for it.',
+    needs: (s) => (s.year < 320 ? 'No vicar sits in Rome yet for a senator to be.' : !held(s, 'corrector') && !held(s, 'consularis_campaniae') && !hasHeld(player(s), 'consul') ? 'After a corrector\'s or a consularis\' government, or a consulship.' : tooWorn(s)) },
   { id: 'praef_urbi', name: 'Prefect of the City', latin: 'praefectus urbi', track: 'senatorial', kind: 'city', years: 5, salary: 1600, dignitas: 50, abroad: false, opinion: 45,
     desc: 'Rome itself: the urban cohorts, the courts of the city, order in the streets while the Princeps is away. The summit of a senator\'s career.',
     needs: (s) => (!hasHeld(player(s), 'consul') ? 'For former consuls.' : minAge(s, 45)) },
@@ -141,7 +153,7 @@ export function frontierOf(s: GameState, senatorial = false): string {
   // R491: the Rhine armies too (the game's Gaul holds the Rhine frontier), where the peoples across it come to a post
   const rhine = s.year >= -12 ? ['gallia_transalpina'] : [];
   const list = great.length ? great.map((w) => w.province) : wars.length ? wars.map((w) => w.province)
-    : ['pannonia', 'moesia', 'britannia', 'syria', 'hispania_citerior', 'dacia', ...rhine].filter((p) => PROVINCES[p] && isRomanIn(PROVINCES[p], s.year));
+    : ['pannonia', 'moesia', 'britannia', 'syria', 'hispania_citerior', 'dacia', ...rhine].filter((p) => PROVINCES[p] && isRomanIn(PROVINCES[p], s.year) && obeysRome(s, p));
   const n = list.length;
   return list[((absMonth(s) % n) + n) % n];
 }
@@ -256,7 +268,7 @@ export function imperialMonthly(s: GameState): void {
     const consular = lastCos !== undefined && s.year - lastCos >= 5;
     const praetorian = lastPr !== undefined && s.year - lastPr >= 3;
     if ((consular || praetorian) && !fieldBar(s) && chance(s, 0.3)) {
-      const pool = (consular ? ['asia', 'africa'] : ['macedonia', 'hispania_ulterior', 'gallia_transalpina', 'sicilia', 'cilicia']).filter((p) => PROVINCES[p] && isRomanIn(PROVINCES[p], s.year));
+      const pool = (consular ? ['asia', 'africa'] : ['macedonia', 'hispania_ulterior', 'gallia_transalpina', 'sicilia', 'cilicia']).filter((p) => PROVINCES[p] && isRomanIn(PROVINCES[p], s.year) && obeysRome(s, p));
       if (pool.length) s.pending.push({ eventId: 'proconsul_lot', ctx: { province: pick(s, pool), consular: consular ? 1 : 0 } });
     }
   }
@@ -270,7 +282,7 @@ export function imperialMonthly(s: GameState): void {
 
 const merit = (s: GameState, d: number) => { const p = s.player.post; if (!p) return ''; const b = p.merit; p.merit = clamp(p.merit + d, 0, 100); const g = Math.round(p.merit - b); return g ? `Merit ${sgn(g)}` : ''; };
 const postName = (s: GameState, c: Record<string, unknown>) => { const d = POST_BY_ID[String(c.id)]; return d ? postTitle(s, d).name : 'your post'; };
-const provOf = (s: GameState) => (s.player.post?.province ? PROVINCES[s.player.post.province]?.name : 'Rome');
+const provOf = (s: GameState) => (s.player.post?.province ? PROVINCES[s.player.post.province]?.name : s.player.post?.id === 'corrector' ? 'Italy' : s.player.post?.id === 'consularis_campaniae' ? 'Campania' : 'Rome');
 
 /** what a month at each kind of post looks like */
 const DUTY: Record<string, string[]> = {
@@ -279,6 +291,9 @@ const DUTY: Record<string, string[]> = {
   city: ['Petitioners from dawn to dusk, and a stack of reports from the watch.', 'You walk the city with your staff and see what the reports leave out.', 'A month of hearings, rosters and complaints from senators who expect favours.', 'A warehouse collapses at the river port; you spend a week on the inquiry.'],
   // the road curator has his own month: milestones and culverts, not tax returns
   curator_viarum: ['You ride the road from milestone to milestone and note every rut. The contractors will hear of each one.', 'A spring flood carries off a culvert below a hill town; you spend the month on masons and gravel.', 'The landowners along the road owe its upkeep by ancient custom, and every one of them has a reason why not this year.', 'You inspect the posting-stations and find the post horses lent out to the station-master\'s friends.', 'A new bridge is to be built in stone; you read the bids and choose the one that will not fall down.'],
+  corrector: ['You hear cases for nine days in a town that has not seen a governor since the spring. Most are about water.', 'Two town councillors have joined the clergy, and their colleagues want to know who will pay their share. You write to ask.', 'You ride from one council house to the next with the tax lists. In each of them the best chairs are empty.', 'The bath-house at a small town has been closed for want of wood, and the money for the wood is in the accounts. You find it, in part.'],
+  consularis_campaniae: ['You dine at eleven villas in a month, and in each of them there is a small matter that your host would like to mention.', 'The harbour at Puteoli wants piles, and the city of Puteoli wants Rome to buy them.', 'You hear cases at Capua, under a statue of a man who governed better. He governed when there was money.', 'The wine for the Roman dole goes off in the sun at the wharf, while two offices decide who should have moved it.'],
+  vicarius_urbis: ['Appeals from ten provinces, in bundles. The prefect of the City has sent back three that should have gone to him, and kept four that should not.', 'You sit from dawn. The advocates speak to the water clock, and the clerks count their fees by the line.', 'A month of letters to governors who have written to the prefect instead.', 'The emperor\'s rescript comes back on a case from the spring. You find that the man has died, and that his widow has married the other side.'],
   vigil: ['Five nights of false alarms, and one that was not. You go home at dawn smelling of smoke.', 'You carry water up more stairs than you can count, and wake a whole block to look at its braziers.', 'A quiet month. The watch throws dice under the archway and listens.'],
   optio_vigilum: ['You settle the roster, two fights and a missing ladder.', 'You take the men through the hooks and the pump until they can do it in the dark.', 'The centurion wants to know who broke the pump. You tell him it is mended.'],
   viator: ['You carry eleven summonses up eleven hills. Four of the men are at home.', 'You walk to Tibur and back with a letter that turns out to say no.', 'A month on doorsteps. You know every doorkeeper in Rome by name, and what each of them drinks.'],
@@ -375,6 +390,8 @@ const PROV_TOWNS: Record<string, string[]> = {
 function townOf(s: GameState, c: Ctx): string {
   const post = s.player.post;
   if (post?.id === 'curator_viarum') return at(roadOf(s).towns, c.n);
+  if (post?.id === 'consularis_campaniae') return at(['Capua', 'Puteoli', 'Neapolis', 'Nola', 'Abellinum'], c.n);
+  if (post?.id === 'corrector') return at(['Tarentum', 'Salernum', 'Consentia', 'Venusia', 'Spoletium'], c.n);
   if (post?.province) return PROV_TOWNS[post.province] ? at(PROV_TOWNS[post.province], c.n) : `a town in ${provOf(s)}`;
   return at(['Ostia', 'Tibur', 'Praeneste', 'Aricia', 'Lanuvium'], c.n);
 }
@@ -456,6 +473,20 @@ const FISCAL: Situation[] = [
       { label: 'Make him pay, consular or not.', d: { merit: 10, influence: -5 }, note: 'he has friends in the Senate' },
       { label: 'Let it go, and pay the masons from the road fund.', d: { merit: -4, influence: 3 } },
       { label: 'Shame him in the Senate.', k: 'oratory', win: { merit: 8, dignitas: 4 }, lose: { influence: -3, stress: 5 } },
+    ] },
+  { id: 'councillors', title: 'The Empty Chairs', posts: ['corrector', 'consularis_campaniae'],
+    text: (s, c) => `The council of ${townOf(s, c)} is short of its number again. Six men who should be answerable for the town's taxes have gone: one to the army, two to the Church, one into an office at court, and two, it is thought, to a cousin's farm. The rest beg you to bring them back, or to take their share off the list.`,
+    answers: [
+      { label: 'Have them fetched back, and put their names up in the forum.', d: { merit: 8, popularity: -2 } },
+      { label: 'Take the share of the missing off the list.', d: { merit: -4, clients: 6 } },
+      { label: 'Find six men who have grown rich enough to be councillors, and tell them the news.', k: 'intrigue', win: { merit: 8, dignitas: 2 }, lose: { merit: -2, stress: 5 } },
+    ] },
+  { id: 'villa_tax', title: 'A Neighbour of Yours', posts: ['corrector', 'consularis_campaniae'],
+    text: (s, c) => `Near ${townOf(s, c)} there is an estate that appears on the tax list as forty acres of rough pasture. It has a colonnade. It belongs to a man who sits two places from you in the Senate, and he has asked you to dinner there.`,
+    answers: [
+      { label: 'Dine, admire the colonnade, and have the land measured in the morning.', d: { merit: 10, influence: -4 }, note: 'he sits two places from you' },
+      { label: 'Dine, and find that it is indeed rather rough pasture.', d: { merit: -4, influence: 5 } },
+      { label: 'Write to him first, so that he may correct a clerk\'s mistake.', k: 'oratory', win: { merit: 6, influence: 2 }, lose: { merit: -2, influence: -2 } },
     ] },
   { id: 'bridge', title: 'The Cracked Bridge', posts: ['curator_viarum'],
     text: (s, c) => `The new stone bridge on ${roadOf(s).name} near ${townOf(s, c)} has cracked within a year of its dedication. The contractor, ${at(CONTRACTORS, Number(c.n) >> 1)}, swears the masonry is sound and the river is to blame.`,
@@ -567,6 +598,20 @@ const CITY: Situation[] = [
       { label: 'Find for the appellant.', d: { merit: 8, influence: -3 } },
       { label: 'Find for the freedman: his patron has friends.', d: { merit: -4, influence: 5 } },
       { label: 'Send it up to the Princeps.', d: { merit: -2, opinion: 2 } },
+    ] },
+  { id: 'precedence', title: 'Whose Case Is It?', posts: ['vicarius_urbis'],
+    text: () => 'A pork-dealer has been struck by a senator\'s coachman, inside the hundredth milestone. The prefect of the City says that it is his case, because of the senator. You say that it is yours, because of the road. The pork-dealer has now stood in two waiting rooms for eleven days, and both offices have charged him for the paper.',
+    answers: [
+      { label: 'Hear it yourself this afternoon.', d: { merit: 8, influence: -3 }, note: 'the prefect of the City writes to complain of you' },
+      { label: 'Give way to the prefect.', d: { merit: -3, influence: 4 } },
+      { label: 'Send the question up to {court}.', d: { merit: -2, opinion: 2 } },
+    ] },
+  { id: 'dole_wine', title: 'The Swine of Lucania', posts: ['vicarius_urbis'],
+    text: () => 'Lucania and the Bruttii owe Rome their pigs for the dole. The pigs are weighed when they set out and weighed again when they arrive, and they walk two hundred miles between. The towns ask to be charged for the pig that arrives. The guild of pork-dealers would rather be paid for the one that left.',
+    answers: [
+      { label: 'Let the towns pay in silver, at the market price.', d: { merit: 8, clients: 3, influence: -3 } },
+      { label: 'Find for the guild: Rome must eat.', d: { merit: 3, grain: 2, stress: 2 } },
+      bribe('Take the guild\'s present, and find for the guild.', 7000, 5),
     ] },
   { id: 'astrologers', title: 'The Astrologers', posts: ['praef_urbi', 'praef_praetorio'],
     text: () => 'Astrologers in the Forum are selling horoscopes that give the year of the Princeps\' death, and doing a brisk trade.',
@@ -906,7 +951,7 @@ const EV: Record<string, EventDef> = {
     valid: (s) => !busy(s) && !fieldBar(s),
     text: (_s, c) => `In the Senate the urn is shaken and the names drawn for the senatorial provinces, as in the old Republic. ${PROVINCES[String(c.province)]?.name} falls to you, for one year, as proconsul with twelve lictors. ${Number(c.consular) ? 'It is one of the two great provinces kept for former consuls.' : 'A peaceful province: assizes, petitions, and the chance to get rich honestly or otherwise.'}`,
     options: [
-      { label: 'Go out as proconsul.', hint: (_s, c) => `Govern ${PROVINCES[String(c.province)]?.name} as proconsul for a year, with 1 legion; you leave Rome`, effect: (s, c) => giveCommand(s, Number(c.consular) ? 'consul' : 'praetor', String(c.province), { legions: 1, years: 1 }) },
+      { label: 'Go out as proconsul.', hint: (s, c) => `Govern ${PROVINCES[String(c.province)]?.name} as proconsul for a year, with ${legionWord(legionsFor(s, String(c.province), 1))}; you leave Rome`, effect: (s, c) => giveCommand(s, Number(c.consular) ? 'consul' : 'praetor', String(c.province), { legions: 1, years: 1 }) },
       { label: 'Excuse yourself and stay in Rome.', hint: () => 'Nothing', effect: () => 'Another man takes the province.' },
     ],
   },

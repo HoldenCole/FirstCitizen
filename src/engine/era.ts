@@ -1,7 +1,9 @@
 import { figureOf } from '../data/contemporaries';
+import { ACCESSION_NOTICE, CALLED_CAESAR } from '../data/imperium';
+import { noAugustus } from './annus337';
 import type { GameState, Person } from './types';
 import { chance, clamp, gauss, rand } from './rng';
-import { addStanding, age, log, player, rankOf, shortName, stat, yearLabel } from './util';
+import { addStanding, age, fullName, log, player, rankOf, shortName, stat, yearLabel } from './util';
 import { killPerson, highestTitle, playerDies } from './family';
 import { senateSize } from './senate';
 import { purpleMonthly, settlePurple, PURPLE_FROM } from './purple';
@@ -321,7 +323,9 @@ function crownSuccessor(s: GameState, next: Person, text: string, how: Accession
   s.princepsId = next.id;
   next.currentOffice = 'princeps';
   next.offices.push({ office: 'princeps', year: s.year });
-  log(s, text, 'politics');
+  const notice = dead?.hist && next.hist && ACCESSION_NOTICE[next.hist]?.after.includes(dead.hist) ? ACCESSION_NOTICE[next.hist].text(shortName(dead), fullName(next)) : undefined;
+  log(s, notice ?? text, 'politics');
+  if (next.hist && CALLED_CAESAR[next.hist]) next.styled ??= CALLED_CAESAR[next.hist]; // Rome calls him by one name from now on
   const kin = dead ? kinWord(s, dead, next) : undefined;
   s.pending.push({ eventId: 'imperial_succession', ctx: { pid: next.id, how, ...(dead ? { dead: dead.id } : {}), ...(kin ? { kin } : {}) } });
 }
@@ -355,6 +359,7 @@ function principateMonthly(s: GameState): void {
     s.player.money += 20_000;
   } else if (s.princepsId) {
     const pr = s.people[s.princepsId];
+    if (pr && noAugustus(s, pr)) return; // the summer of 337: the laws go out in the dead man's name (engine/annus337.ts)
     if (!pr?.alive) {
       // succession: the man history put on the throne about now, an heir of the princeps' house, a new strongman, or
       // at the last the first man of the Senate

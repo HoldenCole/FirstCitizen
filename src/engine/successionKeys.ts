@@ -19,6 +19,8 @@ export const HIS_FLAGS = [
   'skimAt', 'skimYear', 'skimN', 'skimSeen', 'purgeAt',
   // his years under the standards
   'veteran', 'promoDeclined', 'lastPromo', 'soldierWarYear', 'soldierIdle', 'cannSuppAsked', 'cannaeArmy', 'cannaeCaptive', 'cannHome',
+  // what he swore in Gaul in 260, and whom he wrote to in the summer of 337 (galliaeScenes.ts, annus337.ts)
+  'gal_out', 'gal_home', 'an_wrote',
   // his body
   'morbus', 'morbusFeeYear', 'lostActions',
   // his last long absence from his wife (family.ts birthTick)
@@ -30,7 +32,7 @@ export const HIS_FLAGS = [
 ];
 /** His own, by string flag. */
 export const HIS_SFLAGS = [
-  'curiaClash', 'risingHeld', 'matchNo', 'libMind', 'decianPaper',
+  'curiaClash', 'risingHeld', 'tl_rose_postumus', 'matchNo', 'libMind', 'decianPaper',
   'pythia', 'pythiaRead', 'pythiaSnap', 'pythiaLast', 'councilLast',
   'friendVotesWhy', 'ranAgainst', 'leaderOf', 'pact', 'amicusOf', 'boundMotion', 'boundTo', 'boundVote', 'tribuneWith', 'tribuneProv',
   'soldierPatronFamily', 'morbusCare', 'quaestorPost', 'prodigyPatron', 'lastWarProv', 'filiusAt', 'tiroMen', 'talkLast',

@@ -5,6 +5,7 @@
 const list = (t: string) => t.trim().split(/\s+/);
 export const KEPT_FLAGS = list(`
 freed_* libAt libPlot libTomb
+fastiOutLast gal_* gal_clientAt gal_houseAt gal_letterAt fc_galliae fn_palmyra_falls tl_rising_postumus an_bier an_kin
 day_*
 hg_*
 hl_col_* hl_law_* hl_war_* tl_war_caesar
@@ -72,6 +73,7 @@ vowDelays vowDueAt wallsSeen waterYear wed_* bore_* wifeEvAt wifeLeaveAt willSce
 oldHeadSeal
 `);
 export const KEPT_SFLAGS = list(`
+fastiOut_*
 nurseDead libKin libKinId libPatron battleDeploySeen
 suiTold
 libKin libKinId libPatron

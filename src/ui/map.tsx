@@ -7,7 +7,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { GameState, LogEntry } from '../engine/types';
 import { KNOWN_VIEW, LAKES_PATH, LAND_PATH, MAP_H, MAP_W, RIVERS, project } from '../data/mapPath';
 import { PROVINCES, ROME_LONLAT, isRomanIn, provinceMapName, provinceNameIn } from '../data/world';
-import { POINTERS, POWERS, POWER_HOME, POWER_HOME_WIDE, REGIONS, ROADS, SEAS, capitalIn, ownerOf, type MapRegion } from '../data/mapRegions';
+import { POINTERS, POWERS, POWER_HOME, POWER_HOME_WIDE, REGIONS, ROADS, SEAS, capitalIn, type MapRegion } from '../data/mapRegions';
+import { gallicEmperor, holderNow } from '../engine/galliae';
 import { POWER_DEFS, atSeat, nameIn, powerExists, rulerIn, seatIn, type PowerDef } from '../data/powers';
 import { RANGES } from '../data/mapRelief';
 import { atWarWithRome, foreignView, rulerNow, warEnemies, warPower } from '../engine/foreignState';
@@ -478,7 +479,7 @@ export function mapLayout(s0: GameState, frame: MapFrame, view: View, selected?:
   const lifeHome = lifeRec?.places.find((p) => p.spans.some((x) => x.kind === 'born'));
   const here: { prov?: string; at: [number, number]; unmarked?: boolean } = !pastYear ? whereYouAre(s0) : lifeAt ? { prov: lifeAt.prov, at: [lifeAt.lon, lifeAt.lat] } : { prov: lifeHome?.prov, at: lifeHome && lifeHome.key !== 'rome' ? [lifeHome.lon, lifeHome.lat] : ROME_LONLAT };
   const [px, py] = project(...here.at);
-  const owners = REGIONS.map((r) => ownerOf(r, year));
+  const owners = REGIONS.map((r) => holderNow(s0, r, year));
   const powersShown = [...new Set(owners.filter((o): o is string => !!o && o !== 'rome'))];
   const labelAt = (r: MapRegion) => (frame === 'known' && r.wide) || r.label;
   const box = east ? EAST_VIEW : known ? KNOWN_VIEW : { x: 0, y: 0, w: MAP_W, h: MAP_H };
@@ -1467,7 +1468,7 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
       </svg>
       </div>
       <div class="map-info small">
-        {hover === '/' ? <span>{past ? `Where you were in ${yearLabel(year)}: ${lifeRec && L.lifeAt ? L.lifeAt.name : lifeRec?.places.find((p) => p.spans.some((x) => x.kind === 'born'))?.name ?? 'Rome'}.` : `${pinLine(s0)}.`}</span> : hover?.startsWith('=') && lifeRec ? <LifeInfo s={s0} life={lifeRec} k={hover.slice(1)} year={year} /> : hover?.startsWith('$') ? <RoadInfo s={s} id={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith('!') ? <WarInfo s={s} k={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith('#') ? <CapitalInfo s={s} id={hover.slice(1)} /> : hover?.startsWith('@') ? <PointerInfo s={s} id={hover.slice(1)} /> : hover?.startsWith('&') ? <FriendInfo s={s} id={hover.slice(1)} click={!!onSelect} letter={L.letter ? letterWords(L.letter.letter) : undefined} dead={friends.find((f) => f.id === hover.slice(1))?.dead} /> : hover?.startsWith('*') ? <KnownInfo s={s} a={acquaintances.find((a) => a.key === hover.slice(1))} click={!!onSelect} letter={L.letter ? letterWords(L.letter.letter) : undefined} /> : hover?.startsWith('<') ? <RoofInfo men={L.roof?.men ?? []} /> : hover?.startsWith(';') ? <span>{(() => { const r = L.journeys.roads.find((x) => x.key === hover.slice(1)); return r ? journeyLine(r.road, year) : ''; })()}</span> : hover?.startsWith('+') ? <RefugeInfo s={s} k={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith(':') ? <AgentInfo s={s} k={hover.slice(1)} life={life} year={year} click={!!onSelect} /> : hover?.startsWith('}') ? <span>{seaLine(L.state, hover.slice(1))}</span> : hover?.startsWith('{') ? <span>{raidMarkLine(L.state, hover.slice(1))}</span> : hover?.startsWith('|') ? <span>{sacrumLine(L.state, hover.slice(1))}</span> : hover?.startsWith('`') ? <span>{godRoadLine(L.state, hover.slice(1))}</span> : hover?.startsWith('^') ? <BattleInfo s={s} k={hover.slice(1)} /> : hover?.startsWith('%') ? <PeopleDeeds s={s} id={hover.slice(1)} /> : hover?.startsWith('~') ? <BondInfo s={s} id={hover.slice(1)} /> : hover?.startsWith('>') ? <WanderInfo s={s} id={hover.slice(1)} /> : hr ? <RegionInfo s={s} r={hr} known={known} regard={regard} past={past} temper={temper} gone={life ? goneLine(L.fates, ownerOf(hr, year) ?? '', year) : ''} /> : (
+        {hover === '/' ? <span>{past ? `Where you were in ${yearLabel(year)}: ${lifeRec && L.lifeAt ? L.lifeAt.name : lifeRec?.places.find((p) => p.spans.some((x) => x.kind === 'born'))?.name ?? 'Rome'}.` : `${pinLine(s0)}.`}</span> : hover?.startsWith('=') && lifeRec ? <LifeInfo s={s0} life={lifeRec} k={hover.slice(1)} year={year} /> : hover?.startsWith('$') ? <RoadInfo s={s} id={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith('!') ? <WarInfo s={s} k={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith('#') ? <CapitalInfo s={s} id={hover.slice(1)} /> : hover?.startsWith('@') ? <PointerInfo s={s} id={hover.slice(1)} /> : hover?.startsWith('&') ? <FriendInfo s={s} id={hover.slice(1)} click={!!onSelect} letter={L.letter ? letterWords(L.letter.letter) : undefined} dead={friends.find((f) => f.id === hover.slice(1))?.dead} /> : hover?.startsWith('*') ? <KnownInfo s={s} a={acquaintances.find((a) => a.key === hover.slice(1))} click={!!onSelect} letter={L.letter ? letterWords(L.letter.letter) : undefined} /> : hover?.startsWith('<') ? <RoofInfo men={L.roof?.men ?? []} /> : hover?.startsWith(';') ? <span>{(() => { const r = L.journeys.roads.find((x) => x.key === hover.slice(1)); return r ? journeyLine(r.road, year) : ''; })()}</span> : hover?.startsWith('+') ? <RefugeInfo s={s} k={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith(':') ? <AgentInfo s={s} k={hover.slice(1)} life={life} year={year} click={!!onSelect} /> : hover?.startsWith('}') ? <span>{seaLine(L.state, hover.slice(1))}</span> : hover?.startsWith('{') ? <span>{raidMarkLine(L.state, hover.slice(1))}</span> : hover?.startsWith('|') ? <span>{sacrumLine(L.state, hover.slice(1))}</span> : hover?.startsWith('`') ? <span>{godRoadLine(L.state, hover.slice(1))}</span> : hover?.startsWith('^') ? <BattleInfo s={s} k={hover.slice(1)} /> : hover?.startsWith('%') ? <PeopleDeeds s={s} id={hover.slice(1)} /> : hover?.startsWith('~') ? <BondInfo s={s} id={hover.slice(1)} /> : hover?.startsWith('>') ? <WanderInfo s={s} id={hover.slice(1)} /> : hr ? <RegionInfo s={s} r={hr} known={known} regard={regard} past={past} temper={temper} gone={life ? goneLine(L.fates, holderNow(s, hr) ?? '', year) : ''} /> : (
           life && lifeRec ? (lifePick && lifeRec.places.some((p) => p.key === lifePick) ? <LifeInfo s={s0} life={lifeRec} k={lifePick} year={year} toYear={toYear} /> : <span class="muted">{lifeSummary(s0, lifeRec)} Move the years to see the world as it stood in any year of your life; click a mark for that year's lines about the place.</span>)
           : view === 'gods' ? <span class="muted">{godsSummary(s)}</span>
           : view === 'trade' ? <span class="muted">{roadsLine(roads.map((r) => r.v.state))}</span>
@@ -1523,7 +1524,7 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
 function RulerBit({ s, owner }: { s: GameState; owner?: string }) {
   // a people Rome has not dealt with: no ruler's name has reached it (R463, data/firstContact.ts)
   if (owner && owner !== 'rome' && !knownToRome(s, owner)) return <> · <i>known in Rome only by hearsay</i>: no ruler's name has reached the city</>;
-  const line = owner && owner !== 'rome' ? rulerLine(s, owner) : undefined;
+  const line = owner === 'galliae' ? gallicEmperor(s) : owner && owner !== 'rome' ? rulerLine(s, owner) : undefined;
   return line ? <> · ruled by {line}</> : null;
 }
 
@@ -1650,7 +1651,7 @@ function BattleInfo({ s, k }: { s: GameState; k: string }) {
 }
 
 function RegionInfo({ s, r, known, regard, past, temper, gone }: { s: GameState; r: MapRegion; known?: boolean; regard?: boolean; past?: boolean; temper?: boolean; gone?: string }) {
-  const owner = ownerOf(r, s.year);
+  const owner = holderNow(s, r);
   const h = PROVINCES[r.id];
   // R510 (Your life): the men of its people your house knew who are gone for good by the year shown, no one knows where,
   // whom the map no longer marks at their towns

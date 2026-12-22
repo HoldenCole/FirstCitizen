@@ -16,6 +16,7 @@ import { log, shortName } from './util';
 import { makeClientKing, TRIBUTE } from './kings';
 import { HIST_WAR_POWER, atWarWithRome, foreignOf, foreignView, powersNow } from './foreignState';
 import { POWER_DEFS, bordersIn, footingIn } from '../data/powers';
+import { obeysRome } from './galliae';
 import { PROVINCES, isRomanIn, provinceNameIn } from '../data/world';
 import { ENEMY_PEOPLE, NAME_POOLS, NAME_SPAN, NAME_TRIBE, NAME_YEARS, POOL_YEARS, POWER_PEOPLE, type HostagePeople } from '../data/hostages';
 import * as fx from './effects';
@@ -82,7 +83,7 @@ const BY_SEA: Record<string, string[]> = { mauri: ['hispania_ulterior'], britons
  *  (data/powers.ts ends the Iberians that year). Pure. */
 export function postPeoples(s: GameState, prov: string): string[] {
   const p = PROVINCES[prov];
-  if (!p || prov === 'asia' || prov === 'italia' || !isRomanIn(p, s.year) || s.world.wars.some((w) => w.province === prov)) return [];
+  if (!p || prov === 'asia' || prov === 'italia' || !isRomanIn(p, s.year) || !obeysRome(s, prov) || s.world.wars.some((w) => w.province === prov)) return [];
   return powersNow(s).filter((d) => bordersIn(d, s.year).includes(prov) && !BY_SEA[d.id]?.includes(prov) && !!POWER_PEOPLE[d.id] && !POWER_PEOPLE[d.id].lord
     && !atWarWithRome(s, d.id) && footingIn(d, s.year) !== 'war' && !!peopleFor(s, POWER_PEOPLE[d.id])).map((d) => d.id);
 }

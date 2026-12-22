@@ -585,7 +585,7 @@ function acclaim(s: GameState, how: 'paid' | 'promised'): string {
 ACTIONS.push({
   id: 'purple_bid', name: 'Let Your Legions Hail You Emperor', category: 'command',
   desc: 'Let it be known in the camp what you would pay, and wait for the evening when they hail you Augustus and swear the oath to you. Then every army on every frontier must choose between you and the emperor in Rome, and the throne goes to the side the armies choose: your own legions alone are never enough.',
-  visible: (s) => s.year >= PURPLE_FROM && !!s.player.command && !!reigning(s) && !player(s).exiled,
+  visible: (s) => s.year >= PURPLE_FROM && !!s.player.command?.legions && !!reigning(s) && !player(s).exiled,
   blocked: (s) => {
     const cmd = s.player.command;
     if (!cmd) return 'You must command legions.';

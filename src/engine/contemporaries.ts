@@ -7,6 +7,7 @@ import { FOREIGN_NEWS } from '../data/foreignNews';
 import { FLAVIAN_SCRIPTED, flavianScriptActive } from './imperialBeats';
 import type { GameState, Person } from './types';
 import { chance } from './rng';
+import { CALLED_CAESAR } from '../data/imperium';
 import { addYears, log, shortName } from './util';
 import { killPerson } from './family';
 import { toldDeathHolds } from './timeline';
@@ -43,8 +44,14 @@ function styleOctavian(s: GameState): void {
 }
 
 /** Deaths that history recorded: a told death or a ruler's always comes in its year; others about three times in four. */
+/** From 250 on, the man on the throne goes by the one name Rome used for him (R545d; engine/era.ts gives it at an accession). */
+function styleRuler(s: GameState): void {
+  const p = s.year >= 250 && s.princepsId && s.princepsId !== s.playerId ? s.people[s.princepsId] : undefined;
+  if (p?.alive && p.hist && CALLED_CAESAR[p.hist]) p.styled ??= CALLED_CAESAR[p.hist];
+}
 export function contemporariesMonthly(s: GameState): void {
   styleOctavian(s);
+  styleRuler(s);
   for (const p of contemporaries(s)) {
     if (!p.alive) continue;
     const f = figureOf(p)!;

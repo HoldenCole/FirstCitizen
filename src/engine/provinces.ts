@@ -12,7 +12,8 @@ import { addOpinion, addYears, age, hasHeld, log, newId, player, rankOf, sgn, sh
 import { staffWord } from './station';
 import { PROVINCES, isRomanIn, joinedToItaly } from '../data/world';
 import { warFace } from '../data/warfare';
-import { giveCommand, recordOf, underEmperors } from './military';
+import { giveCommand, legionWord, legionsFor, recordOf, underEmperors, unarmed } from './military';
+import { obeysRome } from './galliae';
 import { absMonth } from './courts';
 import { isPrinceps, reigningPrinceps } from './court';
 import { isWard } from './childState';
@@ -111,7 +112,9 @@ export function provincesMonthly(s: GameState): void {
       s.world.wars.push({ id: newId(s, 'w'), name: `Rebels of ${def.name}`, province: def.id, enemyStrength: 40 + randInt(s, 0, 15), startedYear: s.year, progress: 0, severity: chance(s, 0.3) ? 2 : 1 });
       ps.unrest -= 20;
       log(s, `REVOLT: ${def.name} rises against Roman rule!`, 'war');
-      if (s.player.command?.province === def.id) s.player.command.war = s.world.wars[s.world.wars.length - 1].id;
+      // a governor without soldiers fights no war: the Republic lets him raise a legion for it, the emperors send a man of their own
+      if (s.player.command?.province === def.id && !s.player.command.legions && !underEmperors(s)) { s.player.command.roster = raiseRoster(s, 1); syncLegions(s.player.command); }
+      if (s.player.command?.province === def.id && s.player.command.legions) s.player.command.war = s.world.wars[s.world.wars.length - 1].id;
     }
   }
   const cmd = cmdOf(s);
@@ -217,16 +220,16 @@ function careerOffers(s: GameState): void {
   // looks sooner and oftener, and sends his man to it (R513, on R500's hook)
   if (!busy && !fieldBar(s) && s.era === 'principate' && s.princepsId && s.princepsId !== s.playerId) {
     const pr = s.people[s.princepsId];
-    const urgent = urgentWar(s);
+    const urgent = unarmed(s) ? undefined : urgentWar(s);
     if (pr?.alive && pr.opinion > 25 && rankOf(s, pc) >= 3 && (s.flags.legateOfferYear ?? -999) < s.year - (urgent ? LEGATE_URGENT.gap : 3) && chance(s, urgent ? LEGATE_URGENT.chance : 0.03)) {
       s.flags.legateOfferYear = s.year;
-      const war = urgent ?? s.world.wars[0];
-      const prov = war ? war.province : pick(s, Object.values(PROVINCES).filter((p) => p.consular && isRomanIn(p, s.year) && !p.theatre && !joinedToItaly(p.id, s.year))).id;
+      const war = unarmed(s) ? undefined : urgent ?? s.world.wars[0];
+      const prov = war ? war.province : pick(s, Object.values(PROVINCES).filter((p) => p.consular && isRomanIn(p, s.year) && obeysRome(s, p.id) && !p.theatre && !joinedToItaly(p.id, s.year))).id;
       s.pending.push({ eventId: 'imperial_legate_offer', ctx: { province: prov } });
     }
   }
   // Victorious legions may make their general emperor
-  if (cmd && s.era === 'principate' && s.princepsId && s.princepsId !== s.playerId && cmd.loyalty >= 80 && cmd.imperatorSalute && s.sflags.acclaimYear !== String(s.year) && chance(s, 0.03)) {
+  if (cmd?.legions && s.era === 'principate' && s.princepsId && s.princepsId !== s.playerId && cmd.loyalty >= 80 && cmd.imperatorSalute && s.sflags.acclaimYear !== String(s.year) && chance(s, 0.03)) {
     s.sflags.acclaimYear = String(s.year);
     s.pending.push({ eventId: 'troops_acclaim', ctx: {} });
   }
@@ -1078,10 +1081,10 @@ const PROV_EVENTS: Record<string, EventDef> = {
   },
   imperial_legate_offer: {
     id: 'imperial_legate_offer', image: '🦅', title: () => 'Legate of the Princeps',
-    text: (s, c) => { const war = s.world.wars.find((w) => w.province === String(c.province)); return `${s.princepsId ? shortName(s.people[s.princepsId]) : 'The Princeps'} names you his legate, pro praetore, to ${joinedToItaly(String(c.province), s.year) ? 'take command of the legions in northern Italy' : `govern ${provName(String(c.province))} and its legions`} in his name, for as long as he pleases.${war ? ` There is war there against ${war.name}, and he wants it finished.` : ''}`; },
+    text: (s, c) => { const war = s.world.wars.find((w) => w.province === String(c.province)); return `${s.princepsId ? shortName(s.people[s.princepsId]) : 'The Princeps'} names you ${unarmed(s) ? 'to' : 'his legate, pro praetore, to'} ${joinedToItaly(String(c.province), s.year) ? 'take command of the legions in northern Italy' : `govern ${provName(String(c.province))}${unarmed(s) ? '' : ' and its legions'}`} in his name, for as long as he pleases.${unarmed(s) ? ' The soldiers there answer to a man of their own, who was never in the Senate and does not expect to be asked to dinner.' : ''}${war && !unarmed(s) ? ` There is war there against ${war.name}, and he wants it finished.` : ''}`; },
     valid: (s) => !s.player.command && s.era === 'principate' && !fieldBar(s),
     options: [
-      { label: 'Accept with gratitude.', hint: (s, c) => `${joinedToItaly(String(c.province), s.year) ? 'Command in northern Italy' : `Govern ${provName(String(c.province))}`} with 3 legions for two years; the Princeps' opinion +5`, effect: (s, c) => { if (s.princepsId) addOpinion(s.people[s.princepsId], 5); return giveCommand(s, 'consul', String(c.province), { legions: 3, years: 2, imperial: true }); } },
+      { label: 'Accept with gratitude.', hint: (s, c) => `${joinedToItaly(String(c.province), s.year) ? 'Command in northern Italy' : `Govern ${provName(String(c.province))}`} with ${legionWord(legionsFor(s, String(c.province), 3))} for two years; the Princeps' opinion +5`, effect: (s, c) => { if (s.princepsId) addOpinion(s.people[s.princepsId], 5); return giveCommand(s, 'consul', String(c.province), { legions: 3, years: 2, imperial: true }); } },
       { label: 'Plead your health and stay in Rome.', hint: () => 'His opinion −5', effect: (s) => { if (s.princepsId) addOpinion(s.people[s.princepsId], -5); return 'He does not insist. He does not forget.'; } },
     ],
   },
