@@ -50,7 +50,7 @@ export function naturalDeath(s: GameState): void {
 }
 
 type Kind = 'health' | 'stress' | 'drink';
-type Who = 'medicus' | 'wife' | 'freedman' | 'friend' | 'surgeon' | 'mother' | 'road';
+type Who = 'medicus' | 'wife' | 'freedman' | 'neighbour' | 'friend' | 'surgeon' | 'mother' | 'road';
 /** Away from his house, on service, at his studies or in exile: his wife and friends are not at the bedside, nor the Forum outside. */
 const afar = (s: GameState): boolean => !placeOf(s).home;
 
@@ -68,7 +68,9 @@ function speaker(s: GameState, kind: Kind): { who: Who; name: string } {
   const friend = bonds(s).find((b) => b.kind === 'amicitia' && b.broken === undefined && s.people[b.pid]?.alive);
   if (friend) opts.push({ who: 'friend', name: shortName(s.people[friend.pid]), w: 2 });
   const freed = household(s).find((x) => x.freed);
-  opts.push({ who: 'freedman', name: freed?.name ?? pick(s, SERVANT_NAMES), w: 1 });
+  // the draw is the same; the man is only named if he is on the household's list (R545e)
+  const drawn = freed?.name ?? pick(s, SERVANT_NAMES);
+  opts.push(freed ? { who: 'freedman', name: drawn, w: 1 } : { who: 'neighbour', name: 'An old man of your street', w: 1 });
   const tot = opts.reduce((a, o) => a + o.w, 0);
   let r = rand(s) * tot;
   for (const o of opts) { r -= o.w; if (r < 0) return o; }
@@ -90,6 +92,11 @@ const OPEN: Record<Who, Opening[]> = {
     { text: (_s, c) => `${c.name}, who has served your house since before you wore the toga, stands in the doorway turning his cap in his hands.` },
     { text: (_s, c) => `${c.name} the freedman brings the accounts as usual, and then does not leave. "Master," he says, "forgive an old man."` },
     { text: (_s, c) => `${c.name}, your freedman, has had the litter-bearers told to carry you home by the quiet streets. He tells you why.` },
+  ],
+  neighbour: [
+    { text: () => 'An old man of your street, who has buried two of his sons and looks at people closely, stops you at the fountain.' },
+    { text: () => 'The barber stops in the middle, with the razor in the air, and says that he does not like the colour of you. The old men on the bench all lean forward to see.' },
+    { text: () => 'You sit down on somebody\'s steps, only for a moment. The woman whose steps they are brings you water, and tells you what she thinks.' },
   ],
   friend: [
     { text: (_s, c) => `${c.name} comes to dinner, eats nothing, and at the third cup puts his hand flat on the table between you.` },

@@ -79,7 +79,7 @@ export const NOT_PAUPER = `
 /** The queued scenes a boy under a guardian may meet. All else is his guardian's business and does not come to him. */
 export const FOR_WARDS = `
   intro intro_* child_* foster_* canis_* tutela_* oath_* own_toga heir_* own_* first_beard succession will_contested death_in_family
-  omen plague earthquake eclipse prodigy house_prodigy pestilence dream mater_* stage_* hostage_* npc_princeps imperial_succession
+  bankruptcy omen plague earthquake eclipse prodigy house_prodigy pestilence dream mater_* stage_* hostage_* npc_princeps imperial_succession
   crisis_begins republic_saved hw_begins clades_war_end luctus_gentium ver_vesuvius vis_dacians vis_indians vis_caratacus vis_zenobia
   meet_christian christian_* christians_accused martyrs_arena martyr_* lapsed_return great_sacrifice persecution_orders decian_libellus
   easter_baptism papal_election traditor deification apotheosis_witness secular_games fest_saturnalia fest_megalesia fest_parentalia

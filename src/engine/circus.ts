@@ -369,7 +369,7 @@ const DEFS: Record<string, EventDef> = {
       { label: 'Send him away: a senator does not keep company with drivers.',
         labelFn: (s) => (isSenator(s) ? 'Send him away: a senator does not keep company with drivers.' : wellBorn(s) ? 'Send him away: a man of your house does not keep company with drivers.' : 'Send him away: you have a name to make, and drivers will not make it.'),
         hint: () => `Dignitas ${sgn(SNUB_DIG)}; no driver will ask again for ${NO_STAR_YEARS} years`,
-        effect: (s, c) => { s.flags.circusNoStar = s.year; return fx.join(`Your steward sees ${NAME_OF(c)} to the door. The old men of the Senate approve`, fx.dignitas(s, SNUB_DIG)); } },
+        effect: (s, c) => { s.flags.circusNoStar = s.year; return fx.join(`Your steward sees ${NAME_OF(c)} to the door. ${player(s).senator ? 'The old men of the Senate approve' : 'The old men on the steps approve'}`, fx.dignitas(s, SNUB_DIG)); } },
     ],
   },
   circus_curse: {

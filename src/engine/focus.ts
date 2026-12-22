@@ -1,6 +1,7 @@
 // A standing focus: the routine of a season, run for you. Whatever actions you leave unused at the
 // end of a month go to your focus (the courts, your clients, your studies…), exactly as if you had
 // clicked them, so the numbers are the same and the clicks are kept for real choices.
+import { hasFreedmen } from './house';
 import type { GameState } from './types';
 import { ACTIONS, actionBlocked, actionShown, courtsCost, performAction } from './actions';
 import { log } from './util';
@@ -62,7 +63,7 @@ export function runFocus(s: GameState): number {
   // a routine that loses as often as it wins eats a man's name: say so once a year, before it does
   if (!why && s.player.actionsLeft > 0 && id === 'courts' && courtsCost(s) && s.flags.courtsWarn !== s.year) {
     s.flags.courtsWarn = s.year;
-    log(s, 'Your freedman, who keeps the list, says you lose too many cases: each defeat costs dignitas and stress, and at these odds the courts take more than they give. Study rhetoric for a season, or set another routine.', 'info');
+    log(s, `${hasFreedmen(s) ? 'Your freedman, who keeps the list, says' : 'The clerk of the court, who keeps the list, says'} you lose too many cases: each defeat costs dignitas and stress, and at these odds the courts take more than they give. Study rhetoric for a season, or set another routine.`, 'info');
   }
   for (let guard = 0; guard < 6 && s.player.actionsLeft > 0; guard++) {
     // a month begun worn out is a month of rest, all of it: the routine does not go back to the courts at the first relief

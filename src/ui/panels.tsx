@@ -1,3 +1,4 @@
+import { onThrone } from '../engine/whoNow';
 import { declareClosed, declareMonths, declaring, entryMonth, marchYear, pollMonth, pollYear, votedYear } from '../engine/romanYear';
 import { libertusRung } from '../engine/libertus';
 import { imperialNames } from '../engine/factionNames';
@@ -312,6 +313,7 @@ export function nextGoals(s: GameState): string[] {
   if (pc.exiled) out.push(s.flags.refugeStay
     ? 'You have refused the recall and live out your life abroad: no office, no Senate, no Forum. Your house goes on, and a change of heart is still in the Decisions tab.'
     : `You are in exile${s.flags.exileUntil !== undefined ? ` until ${yearLabel(s.flags.exileUntil)} at the earliest` : ''}: no office, no Senate, no Forum. Friends in Rome can work for your recall; the Decisions tab has what an exile may still do.`);
+  const caesar = onThrone(s); // nothing here is advice for a man with an election before him
   // the road leads upward: an office below the highest you have held is not advice (a former aedile does not need the military tribunate)
   const rung = (o: string) => ELECTED_OFFICES.indexOf(o);
   const top = Math.min(...ELECTED_OFFICES.filter((o) => hasHeld(pc, o)).map(rung), 99);
@@ -323,7 +325,7 @@ export function nextGoals(s: GameState): string[] {
   const elect = Object.entries(s.electedNext ?? {}).find(([, ids]) => ids.includes(pc.id))?.[0];
   if (elect && !p.candidacy) out.push(`You were elected ${OFFICES[elect]?.name ?? elect} and take office in ${monthsFor(s.year)[entryMonth(addYears(votedYear(s), 1))]}.`);
   if (p.candidacy) out.push(`You are standing for ${OFFICES[p.candidacy.office].name}. Election in ${monthsFor(s.year)[pollMonth(s)]} — canvass, win endorsements, maybe spread some silver. Win chance ≈ ${pct(winChance(s, p.candidacy.office))}.`);
-  else if (declaring(s) && !pc.exiled && !p.command) {
+  else if (caesar) { /* he gives the offices */ } else if (declaring(s) && !pc.exiled && !p.command) {
     // the tribunate under Sulla's law closes the road: never suggest it to a man who means to rise
     const el = ELECTED_OFFICES.filter((o) => eligibility(s, pc, o).ok && !(o === 'tribune_plebs' && curbBites) && onward(o));
     if (el.length) out.push(`You may declare candidacy for ${el.map((o) => OFFICES[o].name).join(', ')} (Career page) before ${monthsFor(s.year)[pollMonth(s)]}.`);
@@ -335,7 +337,7 @@ export function nextGoals(s: GameState): string[] {
   const street = libertusRung(s) ?? humbleRung(s);
   if (street) out.push(street);
   // nothing to stand for yet: say what the next rung is and when
-  else if (!(p.soldier && streetMan(s)) && !p.candidacy && !elect && !pc.exiled && !out.some((x) => x.startsWith('You may declare') || x.startsWith('Next year you may'))) {
+  else if (!caesar && !(p.soldier && streetMan(s)) && !p.candidacy && !elect && !pc.exiled && !out.some((x) => x.startsWith('You may declare') || x.startsWith('Next year you may'))) {
     const step = nextOffice(s); // the Career page says the same office and the same year
     const n = step ? yearsBetween(s.year, step.year) : 0;
     if (step && n > 0) out.push(`Your next rung is ${OFFICES[step.office].name}: you may stand in ${yearLabel(step.year)}, ${n === 1 ? 'next year' : `${n} years from now`}. Build dignitas, clients and friends meanwhile.`);
@@ -343,18 +345,18 @@ export function nextGoals(s: GameState): string[] {
   if (pc.senator && s.senate.motion && p.inRome) out.push(`The Senate is debating "${s.senate.motion.title}". Speak and vote on the Senate page.`);
   if (!pc.spouseId && a >= 18 && !isFreedman(s)) out.push('You are unmarried. A good marriage brings a dowry, an alliance and heirs (Family page).');
   if (pc.spouseId && !pc.childrenIds.some((id) => s.people[id]?.alive && s.people[id].gender === 'm') && a > 30) out.push('You have no living son. Without an heir your house will die with you — ' + (isFreedman(s) ? 'the law gives your patron a part of what you leave, too.' : 'consider adoption.'));
-  if (p.soldier) { /* the legion is your school */ } else if (isFreedman(s)) { /* his ladder is libertusRung */ } else if (a < 20) out.push(`You are young: Follow a Great Man (the tirocinium fori)${a >= 17 ? ' or Join a General’s Staff (the contubernium): both are' : ', which is'} under Actions, in Society.`);
-  else if (a < 30 && !street && !hasHeld(pc, 'quaestor')) out.push(`Build your name for the quaestorship${eligibility(s, pc, 'quaestor', s.year).ok || eligibility(s, pc, 'quaestor', s.year + 1).ok ? '' : ' at 30'}: plead cases (oratory, clients), study, ${hasHeld(pc, 'military_tribune') ? 'and keep your patrons close' : imperialTribunes(s) ? 'and ask for a tribune\'s commission among the imperial posts (Career)' : 'and stand for military tribune (Career)'}.`);
+  if (p.soldier) { /* the legion is your school */ } else if (isFreedman(s) || caesar) { /* his ladder is libertusRung; Caesar's has no more rungs */ } else if (a < 20) out.push(`You are young: Follow a Great Man (the tirocinium fori)${a >= 17 ? ' or Join a General’s Staff (the contubernium): both are' : ', which is'} under Actions, in Society.`);
+  else if (a < 30 && !caesar && !street && !hasHeld(pc, 'quaestor')) out.push(`Build your name for the quaestorship${eligibility(s, pc, 'quaestor', s.year).ok || eligibility(s, pc, 'quaestor', s.year + 1).ok ? '' : ' at 30'}: plead cases (oratory, clients), study, ${hasHeld(pc, 'military_tribune') ? 'and keep your patrons close' : imperialTribunes(s) ? 'and ask for a tribune\'s commission among the imperial posts (Career)' : 'and stand for military tribune (Career)'}.`);
   // a house ends without grandchildren: name the eldest son (25) or daughter (20) nobody has married off
   const single = p.soldier || pc.exiled ? undefined : pc.childrenIds.map((id) => s.people[id]).filter((k) => k?.alive && !k.exiled && !k.spouseId && k.familyId === pc.familyId && age(s, k) >= (k.gender === 'm' ? 25 : 20) && k.vestal === undefined && !k.betrothedTo)
     .sort((x, y) => (x.gender === y.gender ? x.birthYear - y.birthYear : x.gender === 'm' ? -1 : 1))[0];
   if (single) out.push(`Your ${single.gender === 'm' ? 'son' : 'daughter'} ${shortName(single)} is ${age(s, single)} and unmarried. Arrange a match on the Family page${single.gender === 'm' ? ': a house without grandsons ends with its sons' : ''}.`);
   const exp = houseExpectation(s);
-  if (exp && !exp.met && a >= exp.byAge - 6) out.push(`Your house expects you to be ${OFFICES[exp.office].name} by ${exp.byAge}${a > exp.byAge ? ' — you are overdue' : ''}.`);
+  if (exp && !caesar && !exp.met && a >= exp.byAge - 6) out.push(`Your house expects you to be ${OFFICES[exp.office].name} by ${exp.byAge}${a > exp.byAge ? ' — you are overdue' : ''}.`);
   const foe = nemesis(s);
-  if (foe) out.push(`You are in a blood feud with the ${gentes(foe.nomen)}. Expect sabotage at elections and in the Senate.`);
+  if (foe) out.push(caesar ? `The ${gentes(foe.nomen)} have hated your house since before you were Caesar. They bow lower than anyone.` : `You are in a blood feud with the ${gentes(foe.nomen)}. Expect sabotage at elections and in the Senate.`);
   if (p.stress > 70) out.push('Your stress is dangerously high. Rest in the country.');
-  if (p.money < 0) out.push('You are in debt! Sell property or cut costs before creditors act: the Estates tab shows your income and upkeep.');
+  if (p.money < 0) out.push(caesar ? 'The privy purse is overdrawn. The Estates tab shows what comes in and what goes out.' : 'You are in debt! Sell property or cut costs before creditors act: the Estates tab shows your income and upkeep.');
   if (pc.currentOffice && OFFICES[pc.currentOffice]?.canPropose) out.push('Your office lets you propose laws (Actions: Propose a Law).');
   if (s.era === 'crisis' && p.command) out.push('The Republic is in crisis, and you have legions... ');
   if (!out.length) out.push(s.princepsId === s.playerId ? 'Rome is quiet. Keep the legions paid, the grain coming and your heir known to both.' : 'Strengthen your house: invest in estates, cultivate allies, and prepare for the next election.');

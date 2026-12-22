@@ -19,7 +19,8 @@ import {
 import * as fx from './effects';
 import { advocateChance, advocateCost, benchLine, bribeCost, CHARGES, findAdvocate, isInformer, PATRONS_EDGE, resolveTrial, scheduleTrial, trialStakes, trialChance, trialPushWasted, absMonth } from './courts';
 import { isChristian } from './religionState';
-import { forHim, mayMeet, whoNow } from './whoNow';
+import { forHim, isPauper, mayMeet, whoNow } from './whoNow';
+import { isWard } from './childState';
 import { saidOf } from './saidOf';
 import { DECORATIONS } from '../data/histwars';
 import { PROVINCES, provinceNameIn } from '../data/world';
@@ -1018,7 +1019,7 @@ export const EVENTS: Record<string, EventDef> = {
     text: (s, c) => openingText(PLAGUE_OPEN, s, c),
     options: [
       { label: 'Flee to the countryside with the household.', hint: () => 'One action fewer next month; popularity −3; stress −3', effect: (s) => { s.flags.lostActions = 1; return fx.join(fx.popularity(s, -3), fx.stress(s, -3)); } },
-      { label: 'Stay and help organise relief.', hint: () => 'Popularity +7, dignitas +3; 35%: you catch it (health −30)', effect: (s) => fx.join(fx.popularity(s, 7), fx.dignitas(s, 3), chance(s, 0.35) ? fx.health(s, -30) : '') },
+      { label: 'Stay and help organise relief.', hidden: (s) => isWard(s), blocked: (s) => (isWard(s) ? 'Your guardian has already told them to pack.' : null), hint: () => 'Popularity +7, dignitas +3; 35%: you catch it (health −30)', effect: (s) => fx.join(fx.popularity(s, 7), fx.dignitas(s, 3), chance(s, 0.35) ? fx.health(s, -30) : '') },
     ],
   },
   // The pestilence where a man serving abroad is: the camp of an army in the field, the province he governs, or the
@@ -1149,8 +1150,9 @@ export const EVENTS: Record<string, EventDef> = {
   },
   bankruptcy: {
     id: 'bankruptcy', image: '📉', title: () => 'Bankrupt',
-    text: (_s, c) => `Your creditors have lost patience. Bailiffs strip your properties and sell them at auction in the Forum, to jeering crowds.${Number(c.senator) ? '\n\nA man without the senatorial census cannot sit in the Senate: the censors strike your name from the roll. You will have to win office again to return.' : ''}`,
-    options: [{ label: 'Start again from nothing.', effect: (s) => fx.stress(s, 20) }],
+    text: (s, c) => isWard(s) ? 'Your guardian comes to the schoolroom himself. He does not sit down. There were debts, he says, and he had thought that there would be time. The house, the farm, your father\'s couches: men have been round with a tablet, and it is all written down. He looks at you as if you were the one who might shout.'
+      : isPauper(s) && !Number(c.senator) && !s.player.properties.length && rankOf(s, player(s)) < 1 ? 'They come at the second hour, four men and a cart, and it does not take long. A bed, a lamp, a chair. One of them carries out your pot with the soup in it, and stops, and pours it into a bowl, and leaves you the bowl.' : `Your creditors have lost patience. Bailiffs strip your properties and sell them at auction in the Forum, to jeering crowds.${Number(c.senator) ? '\n\nA man without the senatorial census cannot sit in the Senate: the censors strike your name from the roll. You will have to win office again to return.' : ''}`,
+    options: [{ label: 'Start again from nothing.', hint: () => 'Stress +20', effect: (s) => fx.join('You sleep that night on somebody else\'s floor, and you sleep very well. It is in the morning that you know it', fx.stress(s, 20)) }],
   },
   loan_repaid: {
     id: 'loan_repaid', image: '🪙', title: () => 'A Debt Repaid',

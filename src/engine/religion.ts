@@ -1,3 +1,4 @@
+import { hasSlaves } from './house';
 import { imperialNames } from './factionNames';
 import { passio } from './martyr';
 import { addBond } from './bonds';
@@ -376,9 +377,9 @@ function februaryRites(s: GameState, quiet: boolean): void {
 function saturnalia(s: GameState, quiet: boolean): void {
   if (!quiet && !festOff(s) && riteDue(s, 'saturnalia', festGap(s, RITE_GAP.saturnalia))) { queueRite(s, 'saturnalia', 'fest_saturnalia', SATURNALIA); return; }
   riteLog(s, 'saturnalia', riteLine(s, 'saturnalia', [
-    'The Saturnalia: a week of dice, felt caps and candles. You wait on your slaves at dinner, as the custom is, and the steward beats you at dice, for nuts.',
+    hasSlaves(s) ? 'The Saturnalia: a week of dice, felt caps and candles. You wait on your slaves at dinner, as the custom is, and the steward beats you at dice, for nuts.' : 'The Saturnalia: a week of dice, felt caps and candles. You have no slaves to wait on, so you wait on the neighbours\' children, who are much harder to please.',
     inUse('io_saturnalia', s.year) ? 'The Saturnalia: the city shouts "Io Saturnalia!" for a week, your friends\' candles come in, and yours go out.' : null,
-    'The Saturnalia: the courts and the Senate are shut, the slaves sit at your table, and the kitchen boy ' + (lots(s) ? 'is king for a week.' : 'gives the orders for a week.'),
+    hasSlaves(s) ? 'The Saturnalia: the courts and the Senate are shut, the slaves sit at your table, and the kitchen boy ' + (lots(s) ? 'is king for a week.' : 'gives the orders for a week.') : 'The Saturnalia: the courts and the shops are shut, and on your stair the water-carrier ' + (lots(s) ? 'is king for a week.' : 'gives the orders for a week.'),
     churchAge(s) ? 'The Saturnalia: the bishop preaches against it, and the city keeps it anyway, candles, dice and all.' : null,
   ]), 1);
 }

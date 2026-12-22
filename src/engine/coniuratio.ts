@@ -226,9 +226,11 @@ export function coniuratioMonthly(s: GameState): void {
     delete s.flags.coniThanks;
     if (pr && s.sflags.coniMade === pr.id && s.player.inRome) s.pending.push({ eventId: 'coni_thanks', ctx: {} });
   }
-  if (s.flags.coniCall !== undefined && now >= s.flags.coniCall) {
+  if (s.flags.coniCall !== undefined && now >= s.flags.coniCall && (!pr || player(s).exiled)) delete s.flags.coniCall;
+  // they wait until he is in Rome, and the player with him
+  if (pr && s.flags.coniCall !== undefined && now >= s.flags.coniCall && s.player.inRome && caesarInRome(s, pr)) {
     delete s.flags.coniCall;
-    if (pr && caesarInRome(s, pr) && s.player.inRome && !player(s).exiled && !s.pending.some((e) => e.eventId === 'court_plot')) s.pending.push({ eventId: 'court_plot', ctx: {} });
+    if ( !s.pending.some((e) => e.eventId === 'court_plot')) s.pending.push({ eventId: 'court_plot', ctx: {} });
   }
   if (!plotting(s)) return;
   if (!pr || s.sflags.coniOf !== pr.id) { endPlot(s); log(s, 'The man you had all sworn to kill is dead without you. The others nod to you in the street, a little too heartily.', 'politics'); return; }

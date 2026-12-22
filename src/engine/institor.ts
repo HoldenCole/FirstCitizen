@@ -8,6 +8,7 @@
 // city's king goes to war with Rome he is held, or must run. He grows old; at his death his son may carry on.
 // State and its readers: engine/institorState.ts (keys under 'inst:'). Wire: the side-effect import in engine/game.ts,
 // institorMonthly in engine/turn.ts after the world's news; the action and the scenes register here.
+import { onThrone } from './whoNow';
 import type { GameState } from './types';
 import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { ACTIONS } from './actions';
@@ -869,11 +870,12 @@ const EV: Record<string, EventDef> = {
         blocked: (s, c) => (s.player.money < (Number(c.cost) || 1500) ? `You cannot raise ${den(Number(c.cost) || 1500)}.` : null),
         effect: (s, c) => { const m = manOf(s, c); if (!m) return ''; s.sflags[ik(m.n, 'fellow')] = 'paid'; s.sflags[ik(m.n, 'who')] = String(c.who || 'the Italian'); return fx.join(fx.money(s, -(Number(c.cost) || 1500)), `${String(c.who || 'The Italian')} walks out into the sun and goes straight to the tavern.`, fx.clients(s, 1), regard(s, m, 3)); } },
       { label: 'Write on his behalf.', labelFn: (s, c) => { const m = manOf(s, c); const lord = m ? lordOf(s, m.city) : undefined; return lord?.kingly ? `Write to ${lord.who} on his behalf.` : lord?.roman ? 'Write to the governor on his behalf.' : 'Write to the town\'s magistrates on his behalf.'; },
-        hint: (_s, c) => `${pct(Number(c.p) || 0.4)}: he is freed (Clients +1); else he stays where he is, and your letter is wasted credit (Influence −2).`,
+        hint: (s, c) => (onThrone(s) ? 'He is freed (Clients +1): it is your name on the letter' : `${pct(Number(c.p) || 0.4)}: he is freed (Clients +1); else he stays where he is, and your letter is wasted credit (Influence −2).`),
         effect: (s, c) => {
           const m = manOf(s, c);
           if (!m) return '';
           s.sflags[ik(m.n, 'who')] = String(c.who || 'the Italian');
+          if (onThrone(s)) { s.sflags[ik(m.n, 'fellow')] = 'freed'; return fx.join(`Two lines, and your seal. It is read standing up. By noon he is out, washed, and in a borrowed cloak, being asked by the best people in ${m.city.name} whether he has been comfortable. He sold you some rope once, it turns out. He hardly remembers it himself.`, fx.clients(s, 1)); }
           if (rand(s) < (Number(c.p) || 0.4)) { s.sflags[ik(m.n, 'fellow')] = 'freed'; return fx.join('Your letter is read, and the prison door opens.', fx.clients(s, 1)); }
           s.sflags[ik(m.n, 'fellow')] = 'failed';
           return fx.join('Your letter is read and filed. He stays where he is.', fx.influence(s, -2));
