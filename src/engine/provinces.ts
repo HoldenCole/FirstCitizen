@@ -22,6 +22,9 @@ import { rulerMid } from './abroad';
 import { noteJourney } from './iterVitae';
 import { crossingHint } from './praedones';
 const upper = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+import { tellIndex, told } from './told';
+import { STAFF_FIELD, STAFF_SIEGE } from '../data/toldTexts';
+import { HIST_BY_ID } from '../data/histwars';
 import * as fx from './effects';
 
 type Ctx = Record<string, string | number>;
@@ -80,6 +83,12 @@ const MORE_CITIES: Record<string, string[]> = {
 const city = (s: GameState, prov: string) => pick(s, citiesIn(prov, s.year) ?? MORE_CITIES[prov] ?? ['the chief city']);
 
 // ————————————————— Monthly and yearly —————————————————
+/** The army is before a walled city: the war's next chapter (or the one of this year) is fought at a wall (data/histwars.ts). */
+export function atWalls(s: GameState, war: War): boolean {
+  const day = war.hist ? HIST_BY_ID[war.hist]?.chapters[war.chapter ?? 0] : undefined;
+  return !!day?.wall && (day.year === undefined || day.year === s.year);
+}
+
 export function provincesMonthly(s: GameState): void {
   for (const def of Object.values(PROVINCES)) {
     if (!isRomanIn(def, s.year) || def.theatre) continue;
@@ -104,11 +113,11 @@ export function provincesMonthly(s: GameState): void {
   handOverStaff(s);
   const sp = s.player.staffPost;
   if (sp && !s.pending.some((e) => e.eventId.startsWith('staff_')) && !heldByRising(s)) {
-    const war = s.world.wars.some((w) => w.province === sp.province);
+    const war = s.world.wars.find((w) => w.province === sp.province);
     // in the campaigning season a staff officer sees battle: a fair chance a month, and at least once a summer
     const season = s.month >= 3 && s.month <= 8;
     const due = season && s.flags.staffBattleYear !== s.year && (chance(s, 0.2) || s.month === 8);
-    if (war && sp.role !== 'quaestor' && due && !warRests(s, sp.province)) { s.flags.staffBattleYear = s.year; s.pending.push({ eventId: 'staff_battle', ctx: {} }); }
+    if (war && sp.role !== 'quaestor' && due && !warRests(s, sp.province)) { s.flags.staffBattleYear = s.year; const walls = atWalls(s, war); s.pending.push({ eventId: 'staff_battle', ctx: { walls: walls ? 1 : 0, say: tellIndex(s, walls ? 'staffSiege' : 'staffField', (walls ? STAFF_SIEGE : STAFF_FIELD).map((_l, i) => i)) } }); }
     else if (!s.flags.staffExtortionAsked && s.year - (s.flags.staffExtortionYear ?? -9999) >= EXTORTION_GAP && chance(s, 0.08)) {
       s.flags.staffExtortionAsked = 1;
       // only a man of that character strips a province: the governor if he is one, else a colleague who is, else no one
@@ -995,13 +1004,14 @@ const PROV_EVENTS: Record<string, EventDef> = {
     id: 'staff_battle', image: '⚔',
     title: (s) => (s.player.staffPost?.role === 'tribune' ? 'Your Cohorts in the Line' : 'You Command a Wing'),
     valid: (s) => !!s.player.staffPost && s.world.wars.some((w) => w.province === s.player.staffPost!.province),
-    text: (s) => {
+    text: (s, c) => {
       const sp = s.player.staffPost!;
       const g = s.people[sp.governorId];
       const war = s.world.wars.find((w) => w.province === sp.province)!;
+      const put = (t: string) => { const x = t.replace(/\bHE\b/g, g ? shortName(g) : 'the general').replace(/\bWAR\b/g, war.name).replace(/\bMINE\b/g, sp.role === 'tribune' ? 'two cohorts of the left' : 'the whole left wing'); return x.replace(/(^|[.!?]["”]? |\n\n)([a-z])/g, (_m, a: string, b: string) => a + b.toUpperCase()); };
+      if (c.walls) return put(told('', STAFF_SIEGE, 1 + Number(c.say ?? 0)));
       const kind = warFace(war.name);
-      const mine = sp.role === 'tribune' ? 'two cohorts of the left' : 'the whole left wing';
-      return `${g ? shortName(g) : 'The general'} gives battle against ${war.name}${/\b(rebels|raiders)\b/i.test(war.name) ? '' : `, ${kind.name}`}, and puts you in command of ${mine}. ${kind.deploy}\n\n${kind.crisis.split('.')[0]}, and it is happening in front of you.`;
+      return `${put(told('', STAFF_FIELD, 1 + Number(c.say ?? 0)))} ${kind.deploy}\n\n${kind.crisis.split('.')[0]}, and it is happening in front of you.`;
     },
     options: [
       { label: 'Counter-attack before it spreads.', hint: (s) => `Martial check ${pct(staffOdds(s, 9))}: the day turns on you (dignitas +15, martial +1, the veteran trait, the war +6, the general's opinion +10); otherwise you are carried from the field (health −12, dignitas +3)`, effect: (s) => {

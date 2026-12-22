@@ -19,6 +19,8 @@ import { PROPERTY_TYPES, PROVINCES } from '../data/world';
 import { noteFollowed } from './followingState';
 import { patronGrowth } from './faithState';
 import { decisionGrowth } from './decisionState';
+import { tell, tellIndex } from './told';
+import { AT_HIS_SIDE, STAFF_AMBUSH, STAFF_ROBBERS } from '../data/toldTexts';
 import * as fx from './effects';
 import { studentSeaLine } from './praedones';
 import { eligibility } from './elections';
@@ -343,7 +345,7 @@ export const ACTIONS: ActionDef[] = [
       noteFollowed(s, m.id); // whose heels: the offer of a patron names him first (engine/tiroPatronus.ts)
       const learn = lc > 0 && rand(s) < lc;
       const gains = seen ? ` ${fx.dignitas(s, 1)}, ${fx.influence(s, 1)}.` : ' The Forum has seen you at his heels all year: no more dignitas or influence from it this year.';
-      return `You spend the month at ${shortName(m)}'s side.${warm ? '' : ' He already counts you as his own: his favour can grow no further this way.'}${learn ? ' Watching him speak teaches you more than any rhetor. ' + fx.improve(s, 'oratory') + '.' : ''}${gains}`;
+      return `You spend the month at ${shortName(m)}'s side. ${tell(s, 'atSide', AT_HIS_SIDE)}${warm ? '' : ' He already counts you as his own: his favour can grow no further this way.'}${learn ? ' Watching him speak teaches you more than any rhetor. ' + fx.improve(s, 'oratory') + '.' : ''}${gains}`;
     },
   },
   {
@@ -353,12 +355,12 @@ export const ACTIONS: ActionDef[] = [
     run: (s) => {
       const g = study(s, 'martial', ['You learn how a legion is moved and fed.', 'Mostly you carry messages.'], ['The general\'s tent is all maps and wine, and you are not asked in.', 'A month escorting the baggage teaches you a great deal about mules.']);
       // carrying the general's letters up to an army at war: an ambush on the road, once in three years at most, and never
-      // for a man whose desk is in the city
+      // for a man whose desk is in the city; where no war is, it is robbers
       const war = s.world.wars.find((w) => PROVINCES[w.province]);
-      if (chance(s, 0.12) && war && !s.player.calling && !s.player.post && yearsBetween(s.flags.staffSkirmish ?? -9999, s.year) >= 3) {
+      if (chance(s, 0.12) && !s.player.calling && !s.player.post && yearsBetween(s.flags.staffSkirmish ?? -9999, s.year) >= 3) {
         const v = s.flags.staffSkirmish === undefined ? 1 : 2;
         s.flags.staffSkirmish = s.year;
-        s.pending.push({ eventId: 'tribune_skirmish', ctx: { aide: v, prov: war.province } });
+        s.pending.push({ eventId: 'tribune_skirmish', ctx: { staff: 1, aide: war ? v : 0, prov: war?.province ?? '', war: war ? 1 : 0, say: tellIndex(s, war ? 'staffAmbush' : 'staffRobbers', (war ? STAFF_AMBUSH : STAFF_ROBBERS).map((_l, i) => i)) } });
       }
       return fx.join(g, fx.stress(s, 2));
     },

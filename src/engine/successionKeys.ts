@@ -28,10 +28,12 @@ export const HIS_FLAGS = [
 export const HIS_SFLAGS = [
   'risingHeld',
   'friendVotesWhy', 'ranAgainst', 'leaderOf', 'pact', 'amicusOf', 'boundMotion', 'boundTo', 'boundVote', 'tribuneWith', 'tribuneProv',
-  'soldierPatronFamily', 'morbusCare', 'quaestorPost', 'prodigyPatron', 'lastWarProv', 'tiroMen',
+  'soldierPatronFamily', 'morbusCare', 'quaestorPost', 'prodigyPatron', 'lastWarProv', 'tiroMen', 'talkLast',
 ];
-/** Keys made of a prefix and an office. */
-export const HIS_PREFIXES = ['repulsa_', 'repulsaYear_'];
+/** Keys made of a prefix and an office, or (R537e) a list of texts he has read (told.ts). */
+export const HIS_PREFIXES = ['repulsa_', 'repulsaYear_', 'told_'];
+/** String keys of a prefix and a person: what he promised or refused a man in talk (sermo.ts). */
+export const HIS_SPREFIXES = ['talk_'];
 
 /** Every field of PlayerState, and whose it is: 'his' is cleared for the heir, 'house' passes to him (whole or in part), and
  *  'system' is settled by the code named. The compiler refuses a new field until it is given a side. */
@@ -51,6 +53,7 @@ export function dropPersonal(s: GameState, deadId: string, heir: Person): void {
   for (const k of HIS_FLAGS) delete s.flags[k];
   for (const k of HIS_SFLAGS) delete s.sflags[k];
   for (const k of Object.keys(s.flags)) if (HIS_PREFIXES.some((p) => k.startsWith(p))) delete s.flags[k];
+  for (const k of Object.keys(s.sflags)) if (HIS_SPREFIXES.some((p) => k.startsWith(p))) delete s.sflags[k];
   // a triumph another general has asked for still goes to the House
   if (s.sflags.triumphPetitionId === deadId) { delete s.flags.triumphPetition; delete s.sflags.triumphPetitionId; }
   if (s.sflags.dictator === deadId) { delete s.sflags.dictator; delete s.flags.dictatorUntil; }

@@ -7,6 +7,7 @@ import { chance, clamp, pick } from './rng';
 import { addOpinion, addRelation, age, player, shortName } from './util';
 import { killPerson } from './family';
 import * as fx from './effects';
+import { told, tellIndex } from './told';
 import { dynastCivilHint, dynastCivilWar } from './dynastState';
 import { imperialNames } from './factionNames';
 import { rebelProvinces } from './timeline';
@@ -18,6 +19,16 @@ const push = (s: GameState, d: number) => { s.flags.cwProgress = (s.flags.cwProg
 
 /** The towns that had to choose in each age's civil war: Sulla's (Praeneste, Norba), Caesar's (Corfinium, Ariminum),
  *  the Perusine war, the year of the four emperors (Cremona, Narnia) and the wars of the third century (Aquileia). */
+/** How a legion is offered for sale. */
+const DEFECTORS = [
+  'A legate of the other side sends a freedman by night: his legion will come over to you, for a price, and his debts paid.',
+  'A pedlar with a tray of lamps asks to see you alone. He is a centurion. His legion has had no pay since the spring, he says, and its commander would sooner be owed money by you than by the other side.',
+  'A letter is found in a loaf from the sutlers. It is not signed, but it names a legion, a crossroads and a sum, and the hand is one you know from the Senate.',
+  'Your outposts bring in a tribune who rode at them with his sword held out by the blade. His general is tired of losing friends, he says. Six thousand men will change their standards for you, and the price is written on the inside of his belt.',
+  'An old friend of your house, now a legate on the other side, asks to meet you between the lines to talk of burying the dead. When the dead have been settled he looks at his hands, and says what his legion would cost.',
+  'A woman comes to your tent with a ring you gave her husband years ago. He commands a legion across the river. He will bring it over, she says, if his debts are paid and his name is kept off your lists.',
+];
+
 export function cwTowns(year: number): string[] {
   if (year < -70) return ['Praeneste', 'Norba', 'Capua', 'Volaterrae', 'Aesernia'];
   if (year < -45) return ['Ariminum', 'Corfinium', 'Brundisium', 'Arretium', 'Auximum', 'Iguvium'];
@@ -92,7 +103,7 @@ export function civilWarMonthly(s: GameState): void {
     const staff = (s.player.command?.staff ?? []).map((id) => s.people[id]).filter((p): p is Person => !!p?.alive && p.opinion < 20);
     const losing = (s.flags.cwProgress ?? 0) * mySign(s) < -20;
     if (staff.length && losing && chance(s, 0.5)) s.pending.push({ eventId: 'cw_legate_wavers', ctx: { pid: pick(s, staff).id } });
-    else s.pending.push({ eventId: 'cw_defector', ctx: {} });
+    else s.pending.push({ eventId: 'cw_defector', ctx: { say: tellIndex(s, 'cwDefector', DEFECTORS.map((_l, i) => i)) } });
   } else if (chance(s, 0.05)) {
     // a town on your line of march needs an army of yours on the march (consultant review 28)
     const town = pick(s, cwTowns(s.year));
@@ -109,7 +120,7 @@ function vanquished(s: GameState): Person[] {
 const CW_EVENTS: Record<string, EventDef> = {
   cw_defector: {
     id: 'cw_defector', image: '🤝', title: () => 'A Legion for Sale',
-    text: () => 'A legate of the other side sends a freedman by night: his legion will come over to you, for a price, and his debts paid.',
+    text: (_s, c) => told('', DEFECTORS, 1 + Number(c.say ?? 0)),
     valid: (s) => s.era === 'civil_war' && !s.player.soldier && !tooYoung(s), // no legate sells his legion to a man in the ranks (Round 503), or to a boy (R528)
     options: [
       { label: 'Pay him.', hint: () => '−120,000 · war +12', blocked: (s) => (s.player.money < 120_000 ? 'Not enough money' : null), effect: (s) => fx.join(fx.money(s, -120_000), 'The legion marches into your camp with its eagle.', push(s, 12)) },

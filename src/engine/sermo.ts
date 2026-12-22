@@ -1,0 +1,360 @@
+// Conversations (R537e). To pay a call, to walk at a great man's side or to give a dinner used to be one line of result.
+// Now he says something that belongs to him and to this month, you choose what to answer, he answers back, asks something
+// of his own, and has the last word: one window that goes on (EventDef.goesOn). What you promised, refused, kept quiet or
+// laughed at is kept, one matter for each man, and he speaks of it when he sees you next. The words are in data/voices.ts
+// (the best-known men) and data/talk.ts (everybody else). Nothing here is rolled; every answer shows what it does.
+import type { GameState, Person } from './types';
+import { EVENTS, type EventDef } from './events';
+import { ACTIONS } from './actions';
+import { OFFICES } from '../data/offices';
+import { ASKS, MATTERS, TABLE, TOPICS, type Facts, type Manner, type TableGain, type TableNames, type TableScene, type Tone } from '../data/talk';
+import { voiceScenes, type Grant, type VoiceScene } from '../data/voices';
+import { tell, tellIndex, untold } from './told';
+import { REMARKS } from '../data/toldTexts';
+import { natureOf, tellingDeed, type Nature } from './natura';
+import { bonded } from './bonds';
+import { wifeOf } from './wife';
+import { SERVANT_NAMES, servant } from './householdState';
+import { addOpinion, addRelation, age, fmtMoney, gentes, player, shortName, yearsBetween } from './util';
+import * as fx from './effects';
+
+type Ctx = Record<string, string | number>;
+type Give = Grant | 'pay' | 'speak' | 'youth' | 'sell' | 'claim' | 'sorry';
+interface Answer { you: string; he: string; op: number; give?: Give }
+
+// ——— his manner, and the tones he likes ———
+const MANNER: Record<Nature, Manner> = { hot: 'blunt', bold: 'blunt', driven: 'blunt', sly: 'smooth', greedy: 'smooth', cool: 'smooth', warm: 'kind', easy: 'kind', timid: 'kind', upright: 'grave', proud: 'grave', learned: 'grave' };
+export const manner = (p: Person): Manner => MANNER[natureOf(p)];
+const LIKES: Record<Nature, [likes: Tone[], dislikes: Tone[]]> = {
+  hot: [['frank', 'bold'], ['sly']], sly: [['sly', 'wry'], ['bold']], greedy: [['sly'], ['firm']], driven: [['bold', 'sly'], ['firm']],
+  upright: [['frank', 'firm'], ['sly']], warm: [['kind'], ['sly', 'firm']], cool: [['firm', 'wry'], ['kind']], timid: [['kind'], ['bold']],
+  bold: [['bold', 'frank'], ['sly']], learned: [['wry', 'frank'], ['bold']], proud: [['kind', 'firm'], ['wry']], easy: [['wry', 'kind'], ['bold']],
+};
+/** What the tone of an answer is worth with him. */
+export function toneWorth(p: Person, t: Tone): number {
+  const [likes, dislikes] = LIKES[natureOf(p)];
+  return likes.includes(t) ? 3 : dislikes.includes(t) ? -2 : 1;
+}
+
+// ——— the matter he keeps ———
+interface Matter { key: string; at: number; sum: number }
+const MATTERS_KEPT = 12;
+const matterKey = (pid: string) => `talk_${pid}`;
+export function matterOf(s: GameState, pid: string): Matter | undefined {
+  const raw = s.sflags[matterKey(pid)];
+  if (!raw) return undefined;
+  const [key, at, sum] = raw.split('|');
+  return MATTERS[key] ? { key, at: Number(at), sum: Number(sum) } : undefined;
+}
+function setMatter(s: GameState, p: Person, key: string): void {
+  s.sflags[matterKey(p.id)] = `${key}|${s.stats.monthsPlayed}|${loanSum(p)}`;
+  const kept = Object.keys(s.sflags).filter((k) => k.startsWith('talk_'));
+  const at = (k: string) => (s.people[k.slice(5)]?.alive ? Number(s.sflags[k].split('|')[1]) : -1);
+  for (const k of kept.sort((a, b) => at(a) - at(b)).slice(0, Math.max(0, kept.length - MATTERS_KEPT))) delete s.sflags[k];
+}
+const loanSum = (p: Person): number => (p.senator ? 1_000 : 300);
+
+// ——— what is true today ———
+const lower = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
+const KIN: [(p: Person, me: Person) => boolean, string][] = [
+  [(q, m) => q.fatherId === m.id && q.gender === 'm', 'son'], [(q, m) => q.fatherId === m.id, 'daughter'], [(q, m) => q.id === m.spouseId || q.spouseId === m.id, 'wife'],
+  [(q, m) => q.id === m.fatherId, 'father'], [(q, m) => q.id === m.motherId, 'mother'],
+];
+const ago = (s: GameState, y: number): string => { const n = yearsBetween(y, s.year); return n <= 0 ? 'this year' : n === 1 ? 'last year' : `${['', '', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] ?? n} years ago`; };
+/** A deed as he would say it to you: "You spoke for his son" is "You spoke for my son". Only when it can be turned cleanly. */
+function toMe(r: string): string {
+  if (!/^You /.test(r) || /\b(he|they|their|them|she|her|house|himself)\b/i.test(r)) return '';
+  return `${r.replace(/\bhis\b/g, 'my').replace(/\bhim\b/g, 'me').replace(/[.\s]+$/, '')}.`;
+}
+const called = (p?: Person): string => (p ? (p.gender === 'f' ? p.nomen : p.praenomen) : '');
+
+export function factsOf(s: GameState, p: Person): Facts & { deedGood?: boolean } {
+  const kids = p.childrenIds.map((id) => s.people[id]).filter((c): c is Person => !!c?.alive);
+  const son = kids.find((c) => c.gender === 'm' && age(s, c) >= 9 && age(s, c) <= 18);
+  const daughter = kids.find((c) => c.gender === 'f' && age(s, c) >= 13 && age(s, c) <= 22 && !c.spouseId && !c.betrothedTo);
+  const w = p.spouseId ? s.people[p.spouseId] : undefined;
+  const lost = Object.values(s.people).find((q) => !q.alive && q.deathYear === s.year && q.id !== s.playerId && KIN.some(([is]) => is(q, p)));
+  const war = [...s.world.wars].sort((a, b) => b.severity - a.severity)[0];
+  const h = s.senate.history[0];
+  const fresh = !!h && !h.body && p.senator && player(s).senator && (s.year - h.year) * 12 + s.month - h.month <= 2 && h.votes[0] + h.votes[1] > 0;
+  const deed = tellingDeed(s, p);
+  const held = (o: string) => p.offices.some((x) => x.office === o) || p.currentOffice === o;
+  const next = !p.senator || p.ambition < 0.35 || s.year >= 284 || held('consul') ? '' : held('praetor') ? 'consul' : 'praetor';
+  const mine = player(s).currentOffice;
+  const m = matterOf(s, p.id);
+  return {
+    he: shortName(p), his: gentes(p.nomen), mine: gentes(s.families[s.playerFamilyId].nomen),
+    office: p.currentOffice && OFFICES[p.currentOffice] ? lower(OFFICES[p.currentOffice].name) : '', next,
+    war: war ? `the war with ${/^(Rebel|King )/.test(war.name) && !war.name.startsWith('King') ? lower(war.name) : war.name.replace(/^(\w+) of [A-Z]\w+$/, '$1')}` : '',
+    law: fresh ? h.title.split(/ — |: /)[0] : '', lawPassed: !!h?.passed, count: fresh ? `${h.votes[0]} to ${h.votes[1]}` : '',
+    deed: deed ? toMe(deed.r) : '', deedYear: deed ? ago(s, deed.y) : '', deedGood: deed ? deed.v > 0 : undefined,
+    son: called(son), daughter: called(daughter), wife: w?.alive && w.gender === 'f' ? shortName(w) : '',
+    dead: lost ? `His ${KIN.find(([is]) => is(lost, p))![1]} ${called(lost)}` : '', to: called(lost),
+    myOffice: mine && OFFICES[mine] ? lower(OFFICES[mine].name) : '', money: fmtMoney(m?.sum || loanSum(p)),
+  };
+}
+
+// ——— which matter comes up ———
+/** What stands between the two of you, or has just happened to one of you, comes before the talk of the day. */
+const FIRST = ['mourning', 'deed_bad', 'feud', 'deed_good', 'debt', 'lost', 'my_office'];
+function topicFits(s: GameState, p: Person, f: ReturnType<typeof factsOf>, i: number, follow: boolean): boolean {
+  const t = TOPICS[i];
+  if ((t.from !== undefined && s.year < t.from) || (t.to !== undefined && s.year > t.to)) return false;
+  if (!!t.caesar !== (p.id === s.princepsId) || (t.follow && !follow)) return false;
+  switch (t.id) {
+    case 'deed_good': return !!f.deed && !!f.deedGood;
+    case 'deed_bad': return !!f.deed && f.deedGood === false;
+    case 'feud': return !follow && (s.families[p.familyId]?.relation ?? 0) <= -30;
+    case 'debt': return bonded(s, p.id, 'gratia');
+    case 'office': return !!f.office;
+    case 'wants': return !!f.next && !f.office;
+    case 'son': return !!f.son;
+    case 'daughter': return !!f.daughter;
+    case 'wife_first': return !follow && !!f.wife && p.opinion >= 0;
+    case 'mourning': return !!f.dead;
+    case 'old': return age(s, p) >= 63 && p.senator;
+    case 'law': return !!f.law;
+    case 'war': return !!f.war;
+    case 'unrest': return s.world.plebUnrest >= 55;
+    case 'grain': return s.world.grain <= 35;
+    case 'my_office': return !!f.myOffice && player(s).offices.some((o) => o.office === player(s).currentOffice && yearsBetween(o.year, s.year) <= 1);
+    case 'lost': { const e = s.player.lastElection; return !!e && !f.myOffice && yearsBetween(e.year, s.year) <= 1 && e.rows.findIndex((r) => r.id === s.playerId) >= e.seats; }
+    default: return true;
+  }
+}
+// kept in lists of this many, so that each stays within the bits of a number; the first holds what is personal
+const PART = 18;
+const PARTS = Math.ceil(TOPICS.length / PART);
+function chooseTopic(s: GameState, p: Person, follow: boolean): number {
+  const f = factsOf(s, p);
+  const fits = TOPICS.map((_t, i) => i).filter((i) => topicFits(s, p, f, i, follow));
+  const fresh = Array.from({ length: PARTS }, (_, k) => untold(s, `talk${k}`, fits.filter((i) => Math.floor(i / PART) === k).map((i) => i % PART)).map((i) => i + k * PART)).flat();
+  const say = (i: number): number => tellIndex(s, `talk${Math.floor(i / PART)}`, [i % PART]) < 0 ? -1 : i;
+  for (const id of FIRST) {
+    const i = TOPICS.findIndex((t) => t.id === id);
+    if (fresh.includes(i)) return say(i);
+  }
+  const way = follow ? fresh.filter((i) => TOPICS[i].follow) : [];
+  // his own affairs and the talk of the age, turn about; what any age might say when those are used up
+  const own = fresh.filter((i) => i < PART), age_ = fresh.filter((i) => TOPICS[i].from !== undefined);
+  const lists = way.length ? [way] : s.stats.monthsPlayed % 2 ? [age_, own, fresh] : [own, age_, fresh];
+  const list = lists.find((l) => l.length);
+  return list ? say(list[(s.seed + s.stats.monthsPlayed * 7) % list.length]) : -1;
+}
+function chooseAsk(s: GameState, p: Person, follow: boolean): number {
+  const where = p.id === s.princepsId ? 'caesar' : follow ? 'follow' : undefined;
+  const f = factsOf(s, p);
+  const fits = ASKS.map((_a, i) => i).filter((i) => {
+    const a = ASKS[i];
+    if (a.where !== where || (a.from !== undefined && s.year < a.from) || (a.to !== undefined && s.year > a.to) || (a.warm !== undefined && p.opinion < a.warm)) return false;
+    switch (a.need) {
+      case 'you_senator': return player(s).senator;
+      case 'child': return !!f.son;
+      case 'old': return age(s, p) >= 60;
+      case 'optimates': case 'moderates': case 'populares': return p.faction === a.need && s.year < -26;
+      default: return true;
+    }
+  });
+  const fresh = untold(s, 'talkQ', fits);
+  return fresh.length ? tellIndex(s, 'talkQ', fresh) : -1;
+}
+const voiceFits = (s: GameState, p: Person): number[] => voiceScenes(p.hist).map((v, i) => (s.year >= v.from && s.year <= v.to && (!v.when || v.when(s, p)) ? i : -1)).filter((i) => i >= 0);
+
+/** Months before the same man has something new to say, on a visit and at his side. */
+export const TALK_AGAIN = { call: 4, follow: 2 };
+/** Open a conversation if he has one in him this month. */
+export function openTalk(s: GameState, pid: string, kind: 'call' | 'follow'): boolean {
+  const p = s.people[pid];
+  if (!p?.alive || s.pending.some((e) => e.eventId === 'sermo')) return false;
+  const now = s.stats.monthsPlayed;
+  const last = Number(s.sflags.talkLast?.split('|')[1] ?? -99), who = s.sflags.talkLast?.split('|')[0];
+  if (last === now || (who === pid && now - last < TALK_AGAIN[kind])) return false;
+  const c: Ctx = { pid, kind, turn: 1 };
+  const m = matterOf(s, pid);
+  const voices = untold(s, `v${p.hist}`, voiceFits(s, p));
+  if (m && now - m.at >= 1) { c.src = 'm'; c.i = 0; c.key = m.key; }
+  else if (voices.length) { c.src = 'v'; c.i = tellIndex(s, `v${p.hist}`, voices); }
+  else {
+    const i = chooseTopic(s, p, kind === 'follow');
+    if (i < 0) return false;
+    c.src = 't'; c.i = i;
+  }
+  c.ask = c.src === 'v' ? 0 : chooseAsk(s, p, kind === 'follow');
+  s.sflags.talkLast = `${pid}|${now}`;
+  s.pending.push({ eventId: 'sermo', ctx: c });
+  return true;
+}
+
+/** After an errand for your patron he has something to say: a talk in the same window if he has one in him, else a word. */
+export function talkAfter(s: GameState, pid: string, errand: () => string): string {
+  const p = s.people[pid];
+  const before = p?.opinion ?? 0;
+  const out = errand();
+  if (!p?.alive || out === '') return out;
+  const queued = s.pending.length;
+  if (openTalk(s, pid, 'follow')) {
+    const [pe] = s.pending.splice(queued, 1);
+    s.pending.unshift({ ...pe, ctx: { ...pe.ctx, out: fx.tidy(out) } });
+    return out;
+  }
+  const r = REMARKS[manner(p)][p.opinion >= before ? 'good' : 'bad'];
+  return `${out.replace(/([^.!?"”)])$/, '$1.')} ${tell(s, `say_${manner(p)}_${p.opinion >= before ? 'good' : 'bad'}`, r)}`;
+}
+
+// ——— the words of the scene ———
+const who = (s: GameState, c: Ctx): Person | undefined => s.people[String(c.pid ?? '')];
+const voice = (p: Person, c: Ctx): VoiceScene | undefined => voiceScenes(p.hist)[Number(c.i)];
+function openText(s: GameState, p: Person, c: Ctx): string {
+  if (c.src === 'v') return voice(p, c)?.open ?? '';
+  const f = factsOf(s, p);
+  if (c.src === 'm') return MATTERS[String(c.key)].open(f);
+  const o = TOPICS[Number(c.i)].open(f);
+  return o[manner(p)] ?? o.all ?? '';
+}
+function answersOf(s: GameState, c: Ctx, turn: number): Answer[] {
+  const p = who(s, c);
+  if (!p) return [];
+  const of = (r: readonly (readonly [string, string, number, Give?])[]): Answer[] => r.map(([you, he, op, give]) => ({ you, he, op, give }));
+  if (c.src === 'v') { const v = voice(p, c); return v ? of(turn === 1 ? v.one : v.two) : []; }
+  const f = factsOf(s, p);
+  if (turn === 2) return Number(c.ask) >= 0 ? of(ASKS[Number(c.ask)].ans(f)) : [];
+  if (c.src === 'm') return of(MATTERS[String(c.key)].ans(f));
+  return TOPICS[Number(c.i)].ans(f).map(([tone, you, good, bad, give]) => {
+    const op = toneWorth(p, tone);
+    // a hard word taken well leaves nothing behind it, and a kindness that was not wanted leaves no promise
+    const sour = give === 'mocked' || give === 'blunt';
+    return { you, he: op > 0 ? good : bad, op, give: !give || (op > 0) === sour ? undefined : give };
+  });
+}
+const askText = (s: GameState, p: Person, c: Ctx): string => (c.src === 'v' ? voice(p, c)?.ask ?? '' : Number(c.ask) >= 0 ? ASKS[Number(c.ask)].say(factsOf(s, p)) : '');
+
+/** What an answer does besides his opinion, as the hint tells it. */
+const GIVES: Record<Give, (f: Facts) => string> = {
+  'vow:word': () => 'you give your word, and he will ask how you kept it', 'vow:coin': (f) => `you promise him ${f.money} denarii, and he will wait for them`,
+  'vow:youth': () => 'you promise your time, and he will expect it', 'vow:quiet': () => 'you have a secret to keep', owe: () => 'he will feel that he owes you something',
+  know: () => 'you learn something: influence +1', dig: () => 'it is spoken of: dignitas +1', calm: () => 'stress −2',
+  blunt: () => 'he will come back to it', refused: () => 'he will remember that you said no', mocked: () => 'he will carry it with him',
+  pay: (f) => `${f.money} denarii; your promise is kept`, speak: () => 'influence −3; your word is kept', youth: () => 'stress +3; your promise is kept',
+  sell: () => 'influence +4, dignitas −2; he will know who told', claim: () => 'influence +3; he is out of your debt', sorry: () => 'dignitas −1; it is made good',
+};
+const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '±0');
+function hintOf(s: GameState, c: Ctx, i: number): string {
+  const a = answersOf(s, c, Number(c.turn ?? 1))[i], p = who(s, c);
+  return a && p ? `His opinion ${signed(a.op)}${a.give ? `; ${GIVES[a.give](factsOf(s, p))}` : ''}` : '';
+}
+function why(s: GameState, c: Ctx, i: number): string | null {
+  const a = answersOf(s, c, Number(c.turn ?? 1))[i], p = who(s, c);
+  if (a?.give === 'pay' && p && s.player.money < (matterOf(s, p.id)?.sum ?? 0)) return 'You have not the money.';
+  if (a?.give === 'speak' && s.player.influence < 3) return 'You have not the credit for it: it takes 3 influence.';
+  return null;
+}
+function carry(s: GameState, p: Person, a: Answer): string {
+  const f = factsOf(s, p);
+  const settled = () => { delete s.sflags[matterKey(p.id)]; };
+  switch (a.give) {
+    case undefined: return '';
+    case 'know': return fx.influence(s, 1);
+    case 'dig': return fx.dignitas(s, 1);
+    case 'calm': return fx.stress(s, -2);
+    case 'pay': { const sum = matterOf(s, p.id)?.sum ?? 0; settled(); return fx.money(s, -sum); }
+    case 'speak': settled(); return fx.influence(s, -3);
+    case 'youth': settled(); return fx.stress(s, 3);
+    case 'claim': settled(); return fx.influence(s, 3);
+    case 'sorry': settled(); return fx.dignitas(s, -1);
+    case 'sell': setMatter(s, p, 'mocked'); return fx.join(fx.influence(s, 4), fx.dignitas(s, -2)).replace(/\.$/, '');
+    default: setMatter(s, p, a.give); return GIVES[a.give](f);
+  }
+}
+/** Both answers take effect together, when he has had the last word. */
+function endTalk(s: GameState, c: Ctx, last: Answer): string {
+  const p = who(s, c)!;
+  const said = Number(c.turn) === 2 ? [answersOf(s, c, 1)[Number(c.one)], last] : [last];
+  const before = p.opinion;
+  // the matter he brought up is dealt with, however it was answered; a new one may take its place
+  if (c.src === 'm') { const keep = said[0].give; if (keep !== 'pay') delete s.sflags[matterKey(p.id)]; }
+  addOpinion(p, said.reduce((n, a) => n + a.op, 0), 'What you said to him, and how');
+  const d = Math.round(p.opinion - before);
+  const rest = [...new Set(said.map((a) => carry(s, p, a)).filter(Boolean))];
+  const parts = [d ? `His opinion ${signed(d)}` : `His opinion is as it was (${Math.round(p.opinion)})`, ...rest];
+  return `${last.he}\n\n${parts.join('; ')}.`;
+}
+function answer(s: GameState, c: Ctx, i: number): string {
+  const p = who(s, c)!;
+  const a = answersOf(s, c, Number(c.turn))[i];
+  if (Number(c.turn) === 1 && askText(s, p, c)) {
+    s.pending.unshift({ eventId: 'sermo', ctx: { ...c, turn: 2, one: i } });
+    return '';
+  }
+  return endTalk(s, c, a);
+}
+
+const three = [0, 1, 2].map((i): EventDef['options'][number] => ({
+  label: `Answer ${i + 1}`,
+  labelFn: (s, c) => answersOf(s, c, Number(c.turn ?? 1))[i]?.you ?? '',
+  hint: (s, c) => hintOf(s, c, i),
+  blocked: (s, c) => why(s, c, i),
+  effect: (s, c) => answer(s, c, i),
+}));
+
+const EV: Record<string, EventDef> = {
+  sermo: {
+    id: 'sermo', image: '🗣', goesOn: true,
+    title: (s, c) => { const p = who(s, c); return !p ? 'A Call' : p.id === s.princepsId ? 'Before Caesar' : c.kind === 'follow' ? `At ${shortName(p)}'s Side` : `In the House of ${shortName(p)}`; },
+    valid: (s, c) => { const p = who(s, c); return !!p?.alive && !p.exiled && s.player.inRome && (c.src !== 'm' || Number(c.turn) === 2 || !!MATTERS[String(c.key)]); },
+    text: (s, c) => {
+      const p = who(s, c);
+      if (!p) return '';
+      if (Number(c.turn) !== 2) return `${c.out ? `${c.out}\n\n` : ''}${openText(s, p, c)}`;
+      const a = answersOf(s, c, 1)[Number(c.one)];
+      return `${a.you}\n\n${a.he}\n\n${askText(s, p, c)}`;
+    },
+    options: three,
+  },
+};
+Object.assign(EVENTS, EV);
+
+// ——— the two actions that open one ———
+for (const [id, kind] of [['befriend', 'call'], ['tirocinium', 'follow']] as const) {
+  const a = ACTIONS.find((x) => x.id === id);
+  if (!a) continue;
+  const run = a.run;
+  a.run = (s, pid) => { const out = run(s, pid); if (pid) openTalk(s, pid, kind); return out; };
+}
+
+// ——— the second course (engine/convivium.ts goes on into it) ———
+/** The second table scene of a dinner: who speaks, and to what end. -1 when none is left that this life has not had. */
+export function secondCourse(s: GameState, guest: Person): number {
+  const w = wifeOf(s);
+  const fits = TABLE.map((_t, i) => i).filter((i) => {
+    const t = TABLE[i];
+    if ((t.from !== undefined && s.year < t.from) || (t.to !== undefined && s.year > t.to)) return false;
+    if (t.by === 'wife') return !!w;
+    if (t.id === 's_taster') return !!s.princepsId;
+    if (t.id === 'h_son') return factsOf(s, guest).son !== '';
+    return true;
+  });
+  const fresh = untold(s, 'table', fits);
+  // she is the lady of the house: every other dinner is hers while she has something to say
+  const hers = fresh.filter((i) => TABLE[i].by === 'wife');
+  return fresh.length ? tellIndex(s, 'table', hers.length && s.stats.monthsPlayed % 2 === 0 ? hers : fresh) : -1;
+}
+export function tableNames(s: GameState, guest: Person, other: Person): TableNames {
+  const w = wifeOf(s);
+  const st = servant(s, 'dispensator') ?? servant(s, 'vilicus') ?? servant(s, 'scriba');
+  return { wife: w ? called(w) : '', steward: st && !st.freed ? st.name : SERVANT_NAMES[(s.seed >>> 3) % SERVANT_NAMES.length], guest: shortName(guest), other: shortName(other) };
+}
+export const tableScene = (i: number): TableScene | undefined => TABLE[i];
+const GAIN: Record<keyof TableGain, string> = { who: 'his opinion', wife: 'your wife\'s opinion', guest: 'the guest of honour\'s opinion', house: 'the other guest\'s house', money: 'denarii', influence: 'influence', dignitas: 'dignitas', popularity: 'popularity', stress: 'stress' };
+export const gainText = (g: TableGain): string => { const t = (Object.entries(g) as [keyof TableGain, number][]).map(([k, n]) => (k === 'money' ? `${signed(n)} denarii` : `${GAIN[k]} ${signed(n)}`)).join(', '); return t.charAt(0).toUpperCase() + t.slice(1); };
+export function takeGain(s: GameState, g: TableGain, guest: Person, other: Person): string {
+  const w = wifeOf(s);
+  if (g.wife && w) addOpinion(w, g.wife, 'What you said to her at dinner');
+  if (g.guest) addOpinion(guest, g.guest, 'Your dinner');
+  if (g.house) addRelation(s, other.familyId, g.house);
+  if (g.money) fx.money(s, g.money);
+  if (g.influence) fx.influence(s, g.influence);
+  if (g.dignitas) fx.dignitas(s, g.dignitas);
+  if (g.popularity) fx.popularity(s, g.popularity);
+  if (g.stress) fx.stress(s, g.stress);
+  return gainText(g);
+}

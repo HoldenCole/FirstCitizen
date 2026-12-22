@@ -7,13 +7,12 @@
 // Young nobles get the same kind of choice as military tribunes: whose army to serve in.
 import type { GameState, Person, Soldier } from './types';
 import { EVENTS, type EventDef } from './events';
-import { SKIRMISH_SCENES } from '../data/histwars';
 import { PROVINCES } from '../data/world';
 import { chance, clamp, pick, shuffle } from './rng';
 import { addOpinion, addRelation, addStanding, log, player, shortName, stat, gentes } from './util';
 import { absMonth } from './courts';
 import { governorOf, npcGovernors } from './provstate';
-import { comradeMid, decreeHolds, dischargeHint, doFight, endService, keptFromItaly, makeComrade, stanceKind } from './soldier';
+import { comradeMid, decreeHolds, dischargeHint, doFight, endService, keptFromItaly, makeComrade, stanceKind, skirmishSay, skirmishText } from './soldier';
 import { noteJourney } from './iterVitae';
 import { joinStaff } from './provinces';
 import * as fx from './effects';
@@ -72,13 +71,13 @@ function scheduleFight(s: GameState, sol: Soldier): void {
   if (!war) return;
   const role = ROLES[sol.role ?? 'line'] ?? ROLES.line;
   const scene = pick(s, role.scenes.length ? role.scenes : [0]);
-  const ctx = { war: war.id, scene };
+  const ctx = { war: war.id, scene, say: skirmishSay(s, scene) };
   if (s.flags.fightDetail) {
     if (!pending(s, 'soldier_fight')) s.pending.push({ eventId: 'soldier_fight', ctx });
     return;
   }
   const text = doFight(s, ctx, stanceKind(s));
-  log(s, `${SKIRMISH_SCENES[scene] ?? 'A fight.'} ${text}`, 'war');
+  log(s, `${skirmishText(ctx)} ${text}`, 'war');
 }
 
 export function seasonMonthly(s: GameState): void {

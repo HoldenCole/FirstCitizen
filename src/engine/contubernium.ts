@@ -357,13 +357,13 @@ const KIN_EV: EventDef = {
       blocked: (_s, c) => (groupOf(String(c.rel)) !== 'child' ? 'Not for this death.' : null),
       effect: (s) => fx.join('For a month the door is shut to clients and callers, and you sit with the little toys on the shelf', fx.stress(s, KIN.shutStress), fx.influence(s, KIN.shutInf)) },
     // —— a brother or sister ——
-    { label: 'Take the widow and children into your house.',
+    { label: 'Take the widow and children into your house.', labelFn: (_s, c) => (c.rel === 'brother' ? 'Take the widow and children into your house.' : 'Take her family into your house.'),
       hint: () => `${KIN.wardsCost} denarii a month for ${KIN.wardsMonths / 12} years; each of them: opinion +${KIN.wardsOpinion}; clients +${KIN.wardsClients} when the eldest is grown`,
       hidden: (s, c) => groupOf(String(c.rel)) !== 'sibling' || !leftBehind(s, c).length,
-      blocked: (s, c) => (groupOf(String(c.rel)) !== 'sibling' || !leftBehind(s, c).length ? 'There is no one left to take in.' : s.flags.contubWardsUntil !== undefined ? 'Your house already keeps a dead brother\'s family.' : null),
+      blocked: (s, c) => (groupOf(String(c.rel)) !== 'sibling' || !leftBehind(s, c).length ? 'There is no one left to take in.' : s.flags.contubWardsUntil !== undefined ? 'Your house already keeps the family of one of your dead.' : null),
       effect: (s, c) => {
         const ws = leftBehind(s, c);
-        for (const w of ws) addOpinion(w, KIN.wardsOpinion, 'you took us in when he died');
+        for (const w of ws) addOpinion(w, KIN.wardsOpinion, `you took us in when ${sheOf(String(c.rel))} died`);
         const p = kinPerson(s, c);
         s.flags.contubWardsUntil = absMonth(s) + KIN.wardsMonths;
         s.sflags.contubWardsOf = p ? shortName(p) : String(c.name ?? '');
@@ -374,12 +374,11 @@ const KIN_EV: EventDef = {
       hidden: (_s, c) => groupOf(String(c.rel)) !== 'sibling',
       blocked: (s, c) => (groupOf(String(c.rel)) !== 'sibling' ? 'Not for this death.' : s.player.money < KIN.debts ? `You need ${KIN.debts.toLocaleString()} denarii.` : null),
       effect: (s, c) => fx.join(`The moneylenders who came to the funeral to count the mourners go away paid. No one will say ${herOf(String(c.rel))} name with a sneer`, fx.money(s, -KIN.debts), fx.dignitas(s, KIN.debtsDig)) },
-    { label: 'Speak the eulogy yourself, at the tomb.',
-      labelFn: (s) => (present(s) ? 'Speak the eulogy yourself, at the tomb.' : 'Write the eulogy, and have it read at the tomb.'),
+    { label: 'Speak the eulogy yourself, at the tomb.', labelFn: (s) => (present(s) ? 'Speak the eulogy yourself, at the tomb.' : 'Write the eulogy yourself, for another to read at the tomb.'),
       hint: () => `Dignitas +${KIN.eulogyDig}, stress ${KIN.eulogyStress}`,
       hidden: (_s, c) => groupOf(String(c.rel)) !== 'sibling',
       blocked: (_s, c) => (groupOf(String(c.rel)) !== 'sibling' ? 'Not for this death.' : null),
-      effect: (s, c) => fx.join(`${present(s) ? 'You tell them' : 'You write down'} the things only ${player(s).gender === 'f' ? 'a sister' : 'a brother'} knows: ${kept(s, c)}. ${present(s) ? 'Half of them weep' : 'Your steward reads it to the family, and writes that half of them wept'}`, fx.dignitas(s, KIN.eulogyDig), fx.stress(s, KIN.eulogyStress)) },
+      effect: (s, c) => fx.join(`${present(s) ? 'You tell them' : 'You write down'} the things only ${player(s).gender === 'f' ? 'a sister' : 'a brother'} knows: ${kept(s, c)}. ${present(s) ? 'Half of them weep' : 'They tell you in a letter that it was read well, and that half of them wept'}`, fx.dignitas(s, KIN.eulogyDig), fx.stress(s, KIN.eulogyStress)) },
     // —— a father or mother ——
     { label: 'Free the old slaves, as the will asks.',
       hint: () => `−${KIN.freedCost} denarii (the tax of a twentieth); clients +${KIN.freedClients}`,
@@ -405,6 +404,7 @@ function birthHouse(s: GameState, p: Person): string | undefined {
   const id = f ?? Object.values(s.families).find((x) => !x.isPlayer && x.nomen === p.nomen)?.id;
   return id && id !== s.playerFamilyId && s.families[id] ? id : undefined;
 }
+/** What only a brother knows of the dead, told at the tomb, or written for it when he is abroad. */
 /** A dead brother's or sister's living wife (or husband) and children under 16. */
 function leftBehind(s: GameState, c: Ctx): Person[] {
   const p = kinPerson(s, c);

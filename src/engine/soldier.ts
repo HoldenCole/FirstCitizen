@@ -20,6 +20,8 @@ import { absMonth } from './courts';
 import { governorOf } from './provstate';
 import { playerDies } from './family';
 import { heirNote } from './heirNote';
+import { tell, tellMore, told } from './told';
+import { MAN_DOWN, MAN_LOST, MAN_SAVED, SKIRMISHES } from '../data/toldTexts';
 import * as fx from './effects';
 import { noteJourney } from './iterVitae'; // the map of a life (R463): each camp the legion marches to
 import { avengeIn, contuberniumMonthly, loseComrade } from './contubernium'; // the ones beside you (R529)
@@ -222,8 +224,11 @@ function fightScene(c: Record<string, string | number>): string {
     const day = ch && c.again && ch.again ? { ...ch, ...ch.again } : ch;
     if (day) return `${def.title}: ${day.title}.\n\n${day.scene}`;
   }
-  return SKIRMISH_SCENES[Number(c.scene ?? 0)] ?? SKIRMISH_SCENES[0];
+  return skirmishText(c);
 }
+/** A small engagement in words this life has not had: the choice is made when it is queued (`say`), and read here. */
+export const skirmishSay = (s: GameState, scene: number): number => tellMore(s, `fight${scene}`, SKIRMISHES[scene] ?? []);
+export const skirmishText = (c: Record<string, string | number>): string => { const n = Number(c.scene ?? 0); return told(SKIRMISH_SCENES[n] ?? SKIRMISH_SCENES[0], SKIRMISHES[n] ?? [], c.say); };
 function isWall(c: Record<string, string | number>): boolean {
   if (c.hw && c.ch) return !!HIST_BY_ID[String(c.hw)]?.chapters.find((x) => x.id === c.ch)?.wall;
   return WALL_SCENES.has(Number(c.scene ?? -1));
@@ -298,12 +303,13 @@ export function doFight(s: GameState, c: Record<string, string | number>, kind: 
       // the tentmates' bond grows less the closer it already is; the civic crown is rare, and rarer for a man who has one
       const gain = comradeBond(sol.bond);
       sol.bond = clamp(sol.bond + gain, 0, 100);
-      parts.push(`You get him out alive. ${noticed(s, sol, 2, 1)}, bond with your tentmates +${gain}`);
+      parts.push(`${tell(s, 'manDown', MAN_DOWN)} ${tell(s, 'manSaved', MAN_SAVED)} ${noticed(s, sol, 2, 1)}, bond with your tentmates +${gain}`);
       if (chance(s, (s.player.decorations ?? []).includes('civica') ? 0.02 : 0.08)) parts.push(fx.decorate(s, 'civica', 'for saving a citizen\'s life in battle'));
     } else {
       // the man you went back for may be one of your own tent (engine/contubernium.ts tells his death, R529)
       const mate = sol.comrades.length > 1 && chance(s, TENTMATE_FALLEN) ? loseComrade(s, 'battle') : '';
-      parts.push(mate ? `You reach him too late. It is ${mate}.` : 'You reach him too late.', wound(s, 6, 14));
+      const lost = `${tell(s, 'manDown', MAN_DOWN)} ${tell(s, 'manLost', MAN_LOST)}`;
+      parts.push(mate ? `${lost} It is ${mate}.` : lost, wound(s, 6, 14));
     }
   } else {
     const p = leadOdds(s);
@@ -652,13 +658,14 @@ ACTIONS.push(
       const sol = s.player.soldier!;
       const war = atWar(s, sol)!;
       sol.regard = clamp(sol.regard + 2, 0, 100);
-      const ctx = { war: war.id, scene: randInt(s, 0, SKIRMISH_SCENES.length - 1) };
+      const scene = randInt(s, 0, SKIRMISH_SCENES.length - 1);
+      const ctx = { war: war.id, scene, say: skirmishSay(s, scene) };
       if (s.flags.fightDetail) {
         s.pending.push({ eventId: 'soldier_fight', ctx });
         return 'The centurion writes your name down. Officers\' regard +2. You will be in the thick of it.';
       }
       const k = stanceKind(s);
-      return `Officers' regard +2. ${SKIRMISH_SCENES[ctx.scene]} ${doFight(s, ctx, k === 'hold' ? 'forward' : k)}`;
+      return `Officers' regard +2. ${skirmishText(ctx)} ${doFight(s, ctx, k === 'hold' ? 'forward' : k)}`;
     },
   },
   {

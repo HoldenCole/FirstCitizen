@@ -88,7 +88,7 @@ const EV: Record<string, EventDef> = {
   favour_asked: {
     id: 'favour_asked', image: '🙏', title: (s, c) => `${who(s, c)?.name ?? 'An Old Friend'} Asks`,
     valid: (s, c) => !isWard(s) && !!who(s, c),
-    text: (s, c) => { const a = who(s, c)!; return `${a.name}, ${howOf(s, a)}, waits in your atrium bareheaded, twisting the edge of his cloak. He has always been grateful, he says, and he would not ask if he had anyone else to ask: ${WANTS[String(c.kind)].what}. He owes you ${a.owed}.`; },
+    text: (s, c) => { const a = who(s, c)!; return `${a.name}, ${howOf(s, a)}, waits in your atrium in a clean toga that has been folded away for a long time. He has always been grateful, he says, and he would not ask if he had anyone else to ask: ${WANTS[String(c.kind)].what}. He owes you ${a.owed}.`; },
     options: [
       { label: 'Grant it.', labelFn: (_s, c) => WANTS[String(c.kind)].give, hint: (_s, c) => `${WANTS[String(c.kind)].hint}. He owes you 2 more`,
         blocked: (s, c) => (c.kind === 'loan' && s.player.money < LOAN ? `You do not have ${LOAN.toLocaleString()} denarii to lend.` : null),

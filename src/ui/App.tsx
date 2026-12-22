@@ -20,7 +20,7 @@ import { pledgeOf } from '../engine/bonds';
 import { courtier, type CourtRole } from '../engine/courtiers';
 import { focusAction } from '../engine/focus';
 import { endMonth, clearSave } from '../engine/game';
-import { EVENTS, cleanPending, resolveEvent, optionLabel } from '../engine/events';
+import { EVENTS, cleanPending, resolveEvent, optionLabel, talkGoesOn } from '../engine/events';
 import { monthsFor } from '../data/world';
 import { festivalOf } from '../engine/religionState';
 import { auc, fmtMoney, player, yearLabel, influenceCap, dignitasFloor, popularityRest, shortName, age } from '../engine/util';
@@ -310,12 +310,12 @@ function EventModal({ s }: { s: GameState }) {
   const choose = (i: number) => {
     const title = ev.title(s, pe.ctx);
     const text = resolveEvent(s, i);
-    play(kindFor(text));
-    store.report(title, text, 'event');
+    // a talk goes on in this window: what was said stands in its next turn, so no box comes between
+    if (!talkGoesOn(s, pe.eventId)) { play(kindFor(text)); store.report(title, text, 'event'); }
     store.commit();
   };
   const chooseRef = useRef(choose); chooseRef.current = choose;
-  useEffect(() => { play(kindForEvent(pe.eventId, ev?.image)); }, [pe]); // a lyre as each event opens; a horn for a battle, the crowd for an election
+  useEffect(() => { if (!talkGoesOn(s, pe.eventId)) play(kindForEvent(pe.eventId, ev?.image)); }, [pe]); // a lyre as each event opens; a horn for a battle, the crowd for an election
   const shown = ev ? ev.options.map((o, i) => ({ o, i })).filter(({ o }) => !o.hidden?.(s, pe.ctx)) : [];
   const shownRef = useRef(shown); shownRef.current = shown;
   useEffect(() => {

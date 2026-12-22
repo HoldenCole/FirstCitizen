@@ -235,6 +235,7 @@ import './decimatio';
 import './historicus';
 import './convivaCaesar';
 import './tiroPatronus';
+import './sermo';
 import './quaestorPater';
 import './honorarium';
 import './sellaVacua';

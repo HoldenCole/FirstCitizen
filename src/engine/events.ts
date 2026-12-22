@@ -23,6 +23,8 @@ import { addressAs, wellBorn } from './station';
 import { houseManInRome, inRomeNow } from './presence';
 import { truthHolds } from './truthGate';
 import { inUse } from '../data/datedThings';
+import { told, raceLine } from './told';
+import { AMBUSH, STAFF_AMBUSH, STAFF_ROBBERS } from '../data/toldTexts';
 
 export interface EventOption {
   label: string;
@@ -49,6 +51,8 @@ export interface EventDef {
   /** months between repeats */
   cooldown?: number;
   once?: boolean;
+  /** a conversation: an answer may open the next turn of the same scene, in the same window (engine/sermo.ts) */
+  goesOn?: boolean;
   /** if present and false, the pending event is silently discarded (its premise vanished) */
   valid?: (s: GameState, ctx: Ctx) => boolean;
   /** what takes the event's place when `valid` fails: a choice still due though its scene has moved (else it is dropped) */
@@ -673,10 +677,8 @@ export const EVENTS: Record<string, EventDef> = {
   tribune_skirmish: {
     id: 'tribune_skirmish', image: '🛡', title: () => 'Ambush in the Pass',
     text: (_s, c) => {
-      const at = PROVINCES[String(c.prov)]?.name ?? 'the war country';
-      if (Number(c.aide) === 1) return `The general has sent you up to the army in ${at} with his letters and an escort of eighty men. In a narrow pass the rocks begin to come down. The centurion of the escort is dead in the first minute. The men look at you.`;
-      if (Number(c.aide) === 2) return `You are three days into ${at} with a grain column, learning how a legion is fed, when the slope above the road stands up and throws javelins. The mules are screaming. The officer in charge is under his horse, and he is shouting at you to do something.`;
-      return 'Your cohort is ambushed in a narrow pass. The centurions look to you. Men are falling.';
+      if (Number(c.aide) === 1) return `The general has sent you up to the army in ${PROVINCES[String(c.prov)]?.name ?? 'the war country'} with his letters and an escort of eighty men. In a narrow pass the rocks begin to come down. The centurion of the escort is dead in the first minute. The men look at you.`;
+      return told('', c.staff ? (Number(c.war) ? STAFF_AMBUSH : STAFF_ROBBERS) : AMBUSH, 1 + Number(c.say ?? 0));
     },
     options: [
       { label: 'Lead a charge up the slope.', hint: (s) => { const again = (s.player.decorations ?? []).includes('civica'); return `${odds(s, 'martial', 7)}: you break the ambush (martial +1, the veteran trait, and dignitas +8, or ${again ? '5%' : '20%'} the civic crown in its place: dignitas +${again ? Math.round(DECORATIONS.civica.dignitas / 3) : DECORATIONS.civica.dignitas}); otherwise a spear in the thigh (health −15, scarred, dignitas +3)`; }, effect: (s) => {
@@ -913,7 +915,7 @@ export const EVENTS: Record<string, EventDef> = {
     weight: (s) => (s.player.inRome && circusGames(s) ? 5 : 0), cooldown: 8,
     text: (s) => `The whole city is at the Circus Maximus for the ${circusGames(s) ?? 'games'}. ${colours(s)[2]} Your companions urge you to wager.`,
     options: [
-      { label: 'Bet 1,000.', hint: () => '48%: +1,000; otherwise −1,000', labelFn: (s) => `Bet 1,000 on the ${colours(s)[0]}.`, effect: (s) => { const one = colours(s)[0] === 'favourite'; return rand(s) < 0.48 ? `The ${colours(s)[0]} win${one ? 's' : ''}! ${fx.money(s, 1000)}` : `The ${colours(s)[0]} crash${one ? 'es' : ''} at the turning post. ${fx.money(s, -1000)}`; } },
+      { label: 'Bet 1,000.', hint: () => '48%: +1,000; otherwise −1,000', labelFn: (s) => `Bet 1,000 on the ${colours(s)[0]}.`, effect: (s) => { const who = `the ${colours(s)[0]}`; return rand(s) < 0.48 ? fx.join(raceLine(s, true, who), fx.money(s, 1000)) : fx.join(raceLine(s, false, who), fx.money(s, -1000)); } },
       { label: 'Cheer with the crowd and be seen.', hint: () => 'Popularity +2; stress −5', effect: (s) => fx.join(fx.popularity(s, 2), fx.stress(s, -5)) },
     ],
   },
@@ -1366,6 +1368,9 @@ function toVerdict(s: GameState, d: number, line: string): string {
   return out;
 }
 
+/** The scene just answered goes on: its next turn is the one now open. */
+export const talkGoesOn = (s: GameState, id: string): boolean => !!EVENTS[id]?.goesOn && !!s.pending[0] && !!EVENTS[s.pending[0].eventId]?.goesOn && (Number(s.pending[0].ctx.turn) > 1 || s.pending[0].ctx.out !== undefined);
+
 export function resolveEvent(s: GameState, optionIndex: number): string {
   cleanPending(s);
   const pe = s.pending[0];
@@ -1380,7 +1385,8 @@ export function resolveEvent(s: GameState, optionIndex: number): string {
   const title = ev.title(s, pe.ctx);
   s.pending.shift();
   const out = rulerWords(s, eraFactionWords(s, fx.tidy(withCause(title, () => opt.effect(s, pe.ctx)))));
-  log(s, `${title}: ${label} ${out ? '— ' + out : ''}`, 'event');
+  // a turn of a talk that is not over has nothing to put in the annals yet
+  if (out || !talkGoesOn(s, pe.eventId)) log(s, `${title}: ${label} ${out ? '— ' + out.replace(/\n\n/g, ' ') : ''}`, 'event');
   return out;
 }
 

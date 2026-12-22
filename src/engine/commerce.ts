@@ -454,7 +454,11 @@ const SHIPS = ['Fortuna', 'Isis', 'Concordia', 'Felicitas', 'Castor', 'Delphinus
 const PARTNERS = ['Lucius Rufus of Puteoli', 'Gnaeus Octavius the shipper', 'the freedman Philargyrus', 'a Syrian called Barsimso', 'Aulus Caecina of Ostia', 'the brothers Seius', 'a Greek of Delos named Nicanor', 'Titus Pinnius, an old soldier', 'Marcus Vettius of Puteoli', 'the Alexandrian Theon'];
 /** "the brothers Seius manage", "Theon manages" */
 export const partnerVerb = (partner: string, one: string, many: string): string => (/^the brothers /.test(partner) ? many : one);
-const CARAVANS = ['a mule train', 'a column of wagons', 'a caravan of forty camels'];
+const CARAVANS = ['a mule train', 'a column of wagons', 'a string of forty pack-ponies'];
+/** Camels go by the desert, not through the German forests. */
+const DESERT = ['a caravan of forty camels', 'a caravan of sixty camels', 'a caravan of a hundred camels'];
+/** Men of the eastern ports, who do not lead a train to the northern sea. */
+const EASTERN = /Syrian|Delos|Alexandrian/;
 
 /** "the Fortuna" or "a mule train": what the venture travels in. */
 export const carrier = (x: { kind: string; ship?: string }): string => (x.ship ? `the ${x.ship}` : VENTURES[x.kind].sea ? 'the ship' : 'the caravan');
@@ -464,8 +468,8 @@ export function financeVenture(s: GameState, kind: string): string {
   if (why) return why;
   const v = VENTURES[kind];
   const odds = ventureOdds(s, kind);
-  const ship = v.sea ? pick(s, SHIPS) : kind === 'army_supply' || kind === 'asia_taxes' ? undefined : pick(s, CARAVANS);
-  const partner = pick(s, PARTNERS);
+  const ship = v.sea ? pick(s, SHIPS) : kind === 'army_supply' || kind === 'asia_taxes' ? undefined : pick(s, kind === 'palmyra_caravan' ? DESERT : CARAVANS);
+  const partner = pick(s, kind === 'amber' ? PARTNERS.filter((p) => !EASTERN.test(p)) : PARTNERS);
   (s.player.ventures ??= []).push({ kind, stake: v.stake, due: absMonth(s) + v.months, odds, ship: v.sea ? ship : undefined, partner });
   const how = v.sea ? `The ${ship} sails with ${partner} as your partner on board.` : ship ? `${ship.replace(/^./, (x) => x.toUpperCase())} sets out under ${partner}.` : `${partner.replace(/^./, (x) => x.toUpperCase())} ${partnerVerb(partner, 'manages', 'manage')} it for you.`;
   let text = `${v.name}: ${fx.money(s, -v.stake)}. ${how} It comes home in about ${v.months} months (${Math.round(odds * 100)}% likely), worth ~${fmtMoney(ventureReturn(s, kind, v.stake))} at today's prices. Something may happen on the way, and you may have a decision to make.`;

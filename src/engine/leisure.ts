@@ -5,6 +5,7 @@
 import type { GameState } from './types';
 import { ACTIONS, growthChance, notInRome } from './actions';
 import { chance, pick } from './rng';
+import { raceLine } from './told';
 import * as fx from './effects';
 import { inUse } from '../data/datedThings';
 import { addOpinion, age, player, shortName } from './util';
@@ -73,7 +74,7 @@ ACTIONS.push(
       const out = [fx.stress(s, -3)];
       if (c.crowd && b && crowdColour(s)) out.push(fx.popularity(s, c.crowd));
       if (b) out.push(fx.money(s, won ? Math.round(b * (c.pays - 1)) : -b));
-      return fx.join(won ? `${upper(teamName(s, c))} ${/team$/.test(teamName(s, c)) ? 'takes' : 'take'} the big race by a length, and you are on your feet with the rest` : `${upper(teamName(s, c))} ${/team$/.test(teamName(s, c)) ? 'crashes' : 'crash'} at the turning post`, ...out);
+      return fx.join(raceLine(s, won, c.label), ...out);
     },
   },
 );

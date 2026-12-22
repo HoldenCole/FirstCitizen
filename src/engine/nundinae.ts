@@ -7,6 +7,8 @@ import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { isWard } from './childState';
 import { age, player } from './util';
+import { ofYear, tell, tellIndex, told, type Line } from './told';
+import { BOUGHT, GOSSIP, JUDGED, MARKET_MORE, RODE_OUT } from '../data/toldTexts';
 import * as fx from './effects';
 import { SCENE_NUMBERS, sceneLevel, sceneNums } from './sceneRules';
 
@@ -43,7 +45,10 @@ function queueMarket(s: GameState): void {
   const n = s.flags.nundinaeN ?? 0;
   s.flags.nundinaeAt = s.stats.monthsPlayed;
   s.flags.nundinaeN = n + 1;
-  s.pending.push({ eventId: 'nundinae', ctx: { kind: KINDS[n % KINDS.length], v: n } });
+  const kind = KINDS[n % KINDS.length];
+  // the words of the day: one this life has not had, among those that belong to the age
+  const t = tellIndex(s, `market_${kind}`, ofYear(s, market(kind)));
+  s.pending.push({ eventId: 'nundinae', ctx: { kind, v: n, t } });
 }
 
 ACTIONS.push({
@@ -65,10 +70,8 @@ const TEXT: Record<string, string[]> = {
   farms: ['Your bailiff has come in from the country for market day with news of the farms: the vines, the olives, a quarrel among the slaves, and a field he thinks should go to pasture.', 'Your country steward rides in with the market crowd. The rain came late; the harvest will be middling; he wants to know whether you will come out and see for yourself.', 'Your bailiff sends word with a neighbour coming in for market day: a slave has run off, the well is low, and the vintage looks the best in ten years.', 'News from the farms comes in with the market crowd: a neighbour has moved a boundary stone, wolves have taken two lambs, and the olives are heavy on the trees.', 'Your bailiff comes in with a cartload of cabbages and a long face: the oil press has cracked, the smith wants paying, and the new ox will not pull beside the old one.', 'The bailiff\'s wife has come in his place, because he has broken his leg falling out of a pear tree. The accounts, you notice, are clearer than usual.', 'Your shepherd has walked in with the wool carts to say the flocks are down from the hills, fat, and that he has counted them twice and there are nine too many.'],
 };
 
-/** Which of its kind's texts this market day tells. */
-const textOf = (c: Record<string, string | number>): number => Math.floor(Number(c.v ?? 0) / KINDS.length) % (TEXT[String(c.kind)] ?? TEXT.petition).length;
 /** How each petition ends when you judge it: one for each text of TEXT.petition, in the same order. */
-const JUDGED = [
+const JUDGED_ITS = [
   'You hear both men, walk the boundary in your head, and split the difference. Both go home grumbling about you to everyone they know, which is a kind of fame.',
   'You have the mule walked up and down the street. It is lame, and has been for years, and the seller takes half the price back. They leave together, still arguing, with the mule behind them.',
   'You read her the will, slowly. The oxen are hers. The brother has walked in with her to hear it said, and he goes home to unyoke them.',
@@ -77,30 +80,34 @@ const JUDGED = [
   'You look into the dog\'s mouth and at the shepherd\'s ewe-skins, and find for the shepherd: six ewes, not eleven, and the dog to be chained. The dog licks your hand.',
   'You have both jars filled at your own well. One weeps. You find that a third of the four hundred were bad, which nobody claimed, and both of them pay something.',
 ];
+/** The lines of one kind of day: those of any age, then those of this one. */
+const market = (kind: string): Line[] => [...TEXT[kind], ...(MARKET_MORE[kind] ?? [])];
+/** The petition told, by its place in the list. */
+const toldAt = (c: Record<string, string | number>): number => (Number(c.t ?? -1) >= 0 ? Number(c.t) : Math.floor(Number(c.v ?? 0) / KINDS.length) % TEXT.petition.length);
 
 const EV: Record<string, EventDef> = {
   nundinae: {
     id: 'nundinae', image: '🧺', title: () => 'Market day',
-    text: (_s, c) => (TEXT[String(c.kind)] ?? TEXT.petition)[textOf(c)],
+    text: (_s, c) => { const k = TEXT[String(c.kind)] ? String(c.kind) : 'petition', t = TEXT[k]; return told(t[Math.floor(Number(c.v ?? 0) / KINDS.length) % t.length], market(k), Number(c.t ?? -1) + 1); },
     options: [
       // petition
       { label: 'Hear them out, and judge it.', hint: () => 'Clients +1; stress +2', hidden: (_s, c) => c.kind !== 'petition', blocked: (_s, c) => (c.kind !== 'petition' ? 'Not today' : null),
-        effect: (s, c) => fx.join(JUDGED[textOf(c)] ?? JUDGED[0], fx.clients(s, 1), fx.stress(s, 2)) },
+        effect: (s, c) => fx.join(JUDGED_ITS[toldAt(c)] ?? tell(s, 'judged', JUDGED), fx.clients(s, 1), fx.stress(s, 2)) },
       { label: 'Send them to your freedman.', hint: () => 'Nothing gained or lost', hidden: (_s, c) => c.kind !== 'petition', blocked: (_s, c) => (c.kind !== 'petition' ? 'Not today' : null),
         effect: () => 'Your freedman settles it, more or less, in your name.' },
       // rumour
       { label: 'Pay for the rest of it.', hint: () => 'Money −100; influence +1 (you know who is talking)', hidden: (_s, c) => c.kind !== 'rumour', blocked: (s, c) => (c.kind !== 'rumour' ? 'Not today' : s.player.money < 100 ? 'Not enough money' : null),
-        effect: (s) => fx.join('For the price of an amphora you learn who has been saying what, and to whom. It is worth knowing.', fx.money(s, -100), fx.influence(s, 1)) },
+        effect: (s) => fx.join(tell(s, 'gossip', GOSSIP), fx.money(s, -100), fx.influence(s, 1)) },
       { label: 'Walk on: you do not buy gossip.', hint: () => 'Nothing gained or lost', hidden: (_s, c) => c.kind !== 'rumour', blocked: (_s, c) => (c.kind !== 'rumour' ? 'Not today' : null),
         effect: () => 'You walk on. Whatever it was, you will hear it soon enough for free.' },
       // dealer
       { label: 'Buy it for your house.', hint: (s) => `Money −400${(s.flags.nundBought ?? 0) < 3 ? '; dignitas +1' : ' (your atrium is full of such things: no more dignitas from them)'}`, hidden: (_s, c) => c.kind !== 'dealer', blocked: (s, c) => (c.kind !== 'dealer' ? 'Not today' : s.player.money < 400 ? 'Not enough money' : null),
-        effect: (s) => { const n = s.flags.nundBought ?? 0; s.flags.nundBought = n + 1; return fx.join('It looks very well in the atrium. Your friends are too polite to ask what you paid.', fx.money(s, -400), n < 3 ? fx.dignitas(s, 1) : ''); } },
+        effect: (s) => { const n = s.flags.nundBought ?? 0; s.flags.nundBought = n + 1; return fx.join(tell(s, 'bought', BOUGHT), fx.money(s, -400), n < 3 ? fx.dignitas(s, 1) : ''); } },
       { label: 'Pass it by.', hint: () => 'Nothing gained or lost', hidden: (_s, c) => c.kind !== 'dealer', blocked: (_s, c) => (c.kind !== 'dealer' ? 'Not today' : null),
         effect: () => 'He calls after you with a lower price, then a lower one. You keep walking.' },
       // farms
       { label: 'Ride out with him and see the farms.', hint: () => 'Stress −3', hidden: (_s, c) => c.kind !== 'farms', blocked: (_s, c) => (c.kind !== 'farms' ? 'Not today' : null),
-        effect: (s) => fx.join('Three days in the country: the vines, the smell of the press, a dinner of beans and bacon. You come back to Rome lighter.', fx.stress(s, -3)) },
+        effect: (s) => fx.join(tell(s, 'rodeOut', RODE_OUT), fx.stress(s, -3)) },
       { label: 'Tell him to do as he thinks best.', hint: () => 'Nothing gained or lost', hidden: (_s, c) => c.kind !== 'farms', blocked: (_s, c) => (c.kind !== 'farms' ? 'Not today' : null),
         effect: () => 'He rides back with the market crowd, pleased to be trusted.' },
     ],

@@ -21,6 +21,9 @@
 import type { GameState, Person, Faction } from './types';
 import { EVENTS, type EventDef, type EventOption } from './events';
 import { chance, clamp, rand } from './rng';
+import { talkAfter } from './sermo';
+import { tellMore, told } from './told';
+import { ERRANDS } from '../data/toldTexts';
 import * as fx from './effects';
 import { addOpinion, addRelation, age, hasHeld, log, player, sgn, shortName, stat, yearLabel } from './util';
 import { factionName, imperialNames } from './factionNames';
@@ -266,7 +269,7 @@ export function tiroPatronusMonthly(s: GameState): void {
     s.flags.tiroSeason = seasonKey(s);
     s.flags.tiroTaskAt = s.stats.monthsPlayed;
     s.flags.tiroTasks = (s.flags.tiroTasks ?? 0) + 1;
-    s.pending.push({ eventId: t.id, ctx: { pid: p.id, o: fresh(s, 'tiroOpen', OPENINGS.length, 1), ...t.ctx(s, p) } });
+    s.pending.push({ eventId: t.id, ctx: { pid: p.id, o: fresh(s, 'tiroOpen', OPENINGS.length, 1), b: tellMore(s, t.id.slice(5), ERRANDS[t.id] ?? []), ...t.ctx(s, p) } });
     return;
   }
   // the offer: 16 to 23, a citizen in Rome and his own master, not yet in the Senate
@@ -342,7 +345,7 @@ export const T = {
 };
 
 const task = (id: string, image: string, title: (s: GameState, c: Ctx) => string, text: (s: GameState, c: Ctx) => string, options: EventOption[], valid?: (s: GameState, c: Ctx) => boolean): EventDef =>
-  ({ id, image, title, text: (s, c) => `${open(s, c)} ${text(s, c)}`, options, valid: (s, c) => live(s, c) && (!valid || valid(s, c)) });
+  ({ id, image, title, goesOn: true, text: (s, c) => `${open(s, c)} ${told(text(s, c), ERRANDS[id] ?? [], c.b).replace(/\bHIS SON\b/g, s.people[String(c.son)] ? shortName(s.people[String(c.son)]) : 'his son')}`, options: options.map((o) => ({ ...o, effect: (s, c) => talkAfter(s, String(c.pid), () => o.effect(s, c)) })), valid: (s, c) => live(s, c) && (!valid || valid(s, c)) });
 
 // ——— The commendation, the letter, the funeral, the fall ———
 

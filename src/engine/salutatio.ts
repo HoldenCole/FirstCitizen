@@ -9,6 +9,8 @@ import { chance, pick } from './rng';
 import { age, player, rankOf } from './util';
 import { freshName, howOf, list, meet, stillAbout, TRADES } from './acquaintances';
 import { isWard } from './childState';
+import { tell, tellMore, told } from './told';
+import { ASK_WORDS, BASKET, TURNED_AWAY } from '../data/toldTexts';
 import * as fx from './effects';
 import { sceneLevel, sceneNums } from './sceneRules';
 
@@ -63,7 +65,7 @@ export function queueSalutatio(s: GameState): void {
   // a face you have helped before comes back about a third of the time
   const known = list(s).filter((a) => a.kind === 'client' && a.owed > 0 && stillAbout(s, a));
   const again = known.length && chance(s, 0.35) ? pick(s, known) : undefined;
-  s.pending.push({ eventId: 'salutatio', ctx: { ask, acq: again?.id ?? '', name: again?.name ?? freshName(s), trade: pick(s, TRADES) } });
+  s.pending.push({ eventId: 'salutatio', ctx: { ask, acq: again?.id ?? '', name: again?.name ?? freshName(s), trade: pick(s, TRADES), say: tellMore(s, `ask_${ask}`, ASK_WORDS[ask]) } });
 }
 
 const EV: Record<string, EventDef> = {
@@ -72,7 +74,7 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => {
       const a = String(c.acq) ? list(s).find((x) => x.id === String(c.acq)) : undefined;
       const who = a ? `${a.name}, ${howOf(s, a)}, is here again` : `A ${c.trade} named ${c.name} pushes to the front`;
-      return `${atriumCrowd(s)} (${s.player.clients} clients). ${who}. He asks for ${ASKS[c.ask as Ask].ask}.`;
+      return `${atriumCrowd(s)} (${s.player.clients} clients). ${who}. He asks for ${told(ASKS[c.ask as Ask].ask, ASK_WORDS[c.ask as Ask], c.say)}.`;
     },
     options: [
       { label: 'Grant it. A patron looks after his own.', hint: (s, c) => `${costText(ASKS[c.ask as Ask].cost(s))}. He becomes yours by name, and will come back one day; clients +1`,
@@ -88,12 +90,12 @@ const EV: Record<string, EventDef> = {
           parts.push(fx.clients(s, 1));
           return fx.join(...parts);
         } },
-      { label: 'Give him the customary basket of food and coins.', hint: () => '−20 denarii; popularity +1: a patron who keeps the custom is talked of well', effect: (s) => fx.join('He takes the sportula and bows his way out', fx.money(s, -20), fx.popularity(s, 1)) },
+      { label: 'Give him the customary basket of food and coins.', hint: () => '−20 denarii; popularity +1: a patron who keeps the custom is talked of well', effect: (s) => fx.join(tell(s, 'basket', BASKET), fx.money(s, -20), fx.popularity(s, 1)) },
       { label: 'Refuse. You cannot carry every man in Rome.', hint: (_s, c) => (String(c.acq) ? 'He owes you less; popularity −1' : 'He will remember it; popularity −1'),
         effect: (s, c) => {
           const a = String(c.acq) ? list(s).find((x) => x.id === String(c.acq)) : undefined;
           if (a) a.owed -= 1; else if (chance(s, 0.5)) meet(s, 'client', `the ${c.trade} you turned away at the salutatio`, -1, String(c.name));
-          return fx.join('He goes away twisting the edge of his cloak. Others in the atrium saw it', fx.popularity(s, -1));
+          return fx.join(tell(s, 'turnedAway', TURNED_AWAY), fx.popularity(s, -1));
         } },
     ],
   },

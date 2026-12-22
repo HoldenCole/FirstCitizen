@@ -7,6 +7,8 @@ import { absMonth } from './courts';
 import { chance, pick } from './rng';
 import * as fx from './effects';
 
+import { tellIndex } from './told';
+import { AMBUSH } from '../data/toldTexts';
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const DUTIES = ['trib_levy', 'trib_watch', 'trib_road', 'trib_quarrel'];
 
@@ -20,7 +22,7 @@ export function tribuneDuty(s: GameState): void {
   const id = pick(s, pool);
   s.flags.tribDutyAt = absMonth(s);
   s.sflags.tribDutyLast = id;
-  if (!s.pending.some((e) => e.eventId === id)) s.pending.push({ eventId: id, ctx: {} });
+  if (!s.pending.some((e) => e.eventId === id)) s.pending.push({ eventId: id, ctx: id === 'tribune_skirmish' ? { say: tellIndex(s, 'ambush', AMBUSH.map((_l, i) => i)) } : {} });
 }
 
 const EV: Record<string, EventDef> = {

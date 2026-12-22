@@ -50,7 +50,7 @@ const REPORTS: Opening[] = [
     text: (s, c) => `A letter from ${c.who || 'your bailiff'}, in his careful capitals, with a red-spotted ear of wheat folded into the tablets: "The rust is in the wheat on ${where(s, c)}. I have had the slaves pull what they could, but the mornings are warm and the dew lies late. If it does not turn dry within the month we lose the crop. What does my master order?"` },
   // the tenant walks in
   { ok: (s) => s.player.inRome && !!tenanted(s), ctx: (s) => ({ estate: placeOf(tenanted(s)) }),
-    text: (s, c) => `One of your tenants from ${where(s, c)} walks into the city, dusty from the road, to stand in your atrium with the edge of his cloak twisted in his hands and a sheaf of wheat under his arm. The ears are red with rust. If the crop goes he cannot pay his rent, and he would rather you heard it from him now than from your steward at harvest.` },
+    text: (s, c) => `One of your tenants from ${where(s, c)} walks into the city, dusty from the road, to stand in your atrium with his cloak over his arm and a sheaf of wheat under his arm. The ears are red with rust. If the crop goes he cannot pay his rent, and he would rather you heard it from him now than from your steward at harvest.` },
   // abroad: the news comes by letter
   { ok: (s) => !s.player.inRome,
     text: (s, c) => `A letter catches up with you away from Rome: among the news of the city, a short note from your steward. The rust has come to the wheat on ${where(s, c)}${more(s)}. He has done what can be done from a distance; the rest he leaves to you, though by the time your answer reaches him the weather will have decided most of it.` },

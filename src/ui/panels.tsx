@@ -20,6 +20,7 @@ import { Sign, propertySign } from './signs';
 import { Bar, Meter, Picker, Portrait, Section, Traits, oddsClass, pct } from './common';
 import { Lexed } from './lexicon';
 import { ACTIONS, actionBlocked, actionDesc, actionName, actionShown, performAction, declareCandidacy, withdrawCandidacy, buyProperty, canBuyProperty, sellProperty, repairProperty, repairCost, type ActionCategory, type ActionDef } from '../engine/actions';
+import { EVENTS } from '../engine/events';
 import { STAT_KEYS, STAT_NAMES, STAT_LATIN, addYears, age, auc, fmtMoney, fullName, player, rankOf, stat, netWorth, hasHeld, estateValue, strippedOf, seatsFor, yearLabel, signed, gentes } from '../engine/util';
 import { ELECTED_OFFICES, OFFICES, RANKS, ELECTION_MONTH, DECLARE_BY_MONTH } from '../data/offices';
 import { monthsFor, PROPERTY_TYPES } from '../data/world';
@@ -370,7 +371,8 @@ export function runAction(s: GameState, a: ActionDef, arg?: string) {
   const before = s.player.actionsLeft;
   const text = performAction(s, a.id, arg);
   if (s.player.actionsLeft < before) { done.push({ mk: monthKey(s), id: a.id, arg }); if (done.length > 40) done.splice(0, done.length - 40); }
-  store.report(actionName(s, a), text);
+  // what you did opens a talk: the talk is the answer, and the line about the month stays in the log
+  if (!s.pending.some((e) => EVENTS[e.eventId]?.goesOn)) store.report(actionName(s, a), text);
   store.commit();
 }
 

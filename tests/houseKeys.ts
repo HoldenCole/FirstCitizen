@@ -68,7 +68,7 @@ veteraniPatronDue veteraniPoach veteraniVoteYear veteransAngry veteransLast vicB
 vowDelays vowDueAt wallsSeen waterYear wed_* wifeEvAt wifeLeaveAt willSceneAt witnessAt xenCos xenKidGifts xenKids xenTri youthCaseSeen youthSonSeen
 `);
 export const KEPT_SFLAGS = list(`
-cladesNews hwc_hannibal_trasimene
+cladesNews hwc_hannibal_trasimene hwc_numantia_treaty hwy_numantia_treaty
 humPatronus humLibertus hwc_dacia_sarmizegetusa
 comesAsked comesRode lrp_* served_* triumviri
 abroadNews_* acReign acclaimYear adulatioMovedBy adulatioMovedFor adulatioMovedUnder adulatioSilentBy adulatioSilentOn adulatioSilentUnder aedDone
