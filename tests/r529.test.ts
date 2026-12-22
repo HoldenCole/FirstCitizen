@@ -56,6 +56,7 @@ describe('a tentmate dies on screen', () => {
     contuberniumMonthly(s);
     expect(ids(s)).toContain('contub_home');
     expect(EVENTS.contub_home.text(s, {})).toContain(name.split(',')[0]);
+    s.player.money = 500; // a share of 150 is not given out of an empty purse (engine/purse.ts, R545e)
     const m0 = s.player.money;
     const out = answer(s, /share of the spoils/);
     expect(s.player.money).toBe(m0 - 150);

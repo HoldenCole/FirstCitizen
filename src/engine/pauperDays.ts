@@ -3,6 +3,7 @@
 // any man in debt, whatever he once was: the lender at the baths, the porter who has been told, the silver that goes out by
 // the back. They come by lot in place of the scenes of men with something in hand (data/ranks.ts).
 import type { GameState } from './types';
+import { hasAtrium } from './house';
 import { EVENTS, type EventDef, type EventOption } from './events';
 import { humbleBorn } from './station';
 import { whoNow } from './whoNow';
@@ -22,7 +23,7 @@ function scene(id: string, image: string, title: string, who: (s: GameState) => 
   EVENTS[id] = {
     id, image, title: () => title, text, options, cooldown: 48, ...more,
     weight: (s) => (who(s) && s.player.inRome && age(s, player(s)) >= 16 ? 3 : 0),
-    valid: (s) => s.player.inRome,
+    valid: (s) => s.player.inRome && (who !== low || !hasAtrium(s)), // money came in while it waited: he has a house of his own now
   };
 }
 

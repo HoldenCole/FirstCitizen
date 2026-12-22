@@ -80,7 +80,7 @@ const EV: Record<string, EventDef> = {
       const w = wife(s), m = mother(s), kids = player(s).childrenIds.map((id) => s.people[id]).filter((p) => p?.alive);
       const small = kids.find((p) => s.year - p.birthYear < 12);
       const who = w ? `${shortName(w)} has had it from the neighbours` : m ? `Your mother has had it from the neighbours` : 'Your own people have had it from the neighbours';
-      return `There are soldiers at the door of your house, and your old doorkeeper is explaining to them that nobody comes in without being announced. ${who}. The dinner of two days ago is still on the table, with your place laid.\n\n${w ? 'She looks at you, and then behind you, to see who else has come in.' : m ? 'She looks at your shoes, which are red now, and then at your face.' : 'They stand up. They have never stood up for you in that room.'}${small ? ` ${small.praenomen ?? small.nomen} wants to know whether it is true that you have a lion.` : ''}`;
+      return `There are soldiers at the door of your house, and your old doorkeeper is explaining to them that nobody comes in without being announced. ${who}. The dinner of two days ago is still on the table, with your place laid.\n\n${w ? 'She looks at you, and then behind you, to see who else has come in.' : m ? 'She looks at your shoes, which are red now, and then at your face.' : 'They stand up. They have never stood up for you in that room.'}${small ? ` ${small.praenomen || small.nomen} wants to know whether it is true that you have a lion.` : ''}`;
     },
     valid: (s) => onThrone(s),
     options: [

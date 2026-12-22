@@ -152,7 +152,7 @@ const EV: Record<string, EventDef> = {
   },
   coni_nerve: {
     id: 'coni_nerve', image: '👂', title: () => 'One of Them Is Not Well',
-    text: () => 'He has made his will, freed two of his slaves, and given a dinner at which he wept. Then he handed his freedman an old dagger from the wall and told him to put an edge on it, and to buy bandages, a good many, and not to say anything to anyone.\n\nThe freedman has a wife. You have it from your own cook, who had it from her.',
+    text: () => 'He has made his will, freed two of his slaves, and given a dinner at which he wept. Then he handed his freedman an old dagger from the wall and told him to put an edge on it, and to buy bandages, a good many, and not to say anything to anyone.\n\nThe freedman has a wife. You have it from the woman who sells you your bread, who had it from her.',
     valid: (s) => running(s, 2),
     options: [
       step('Bring the day forward.', 'Everyone says at once that it is too soon. Nobody says that it is too late, though that is in their faces', -8, 5),

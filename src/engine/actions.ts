@@ -1,7 +1,7 @@
 import { saysText } from './natura';
 import { bonded } from './bonds';
 import { CHILD_ACTIONS, CHILD_MAX_AGE, CHILD_MIN_AGE, isWard, TOGA_AGE } from './childState';
-import { notYours } from './whoNow';
+import { notYours, onThrone } from './whoNow';
 import { hasLand } from './house';
 import { vetoCheck, vetoChance } from './backlashState';
 import { abroadNote, attend, attendBlocked, callBonus, courseBlocked, enrol, restFactor } from './education';
@@ -117,7 +117,7 @@ export function study(s: GameState, k: StatKey, flavour: [string, string], fails
   // a master has nothing left to learn here: say so, instead of failing him month after month
   if (mastered(s, k, p)) return `${pick(s, MASTERY[k])} (You are a master: Training has nothing left to teach you.)`;
   if (rand(s) < p) return `${flavour[0]} ${fx.improve(s, k)}.`;
-  const poor = k === 'stewardship' && !fails && !hasLand(s) ? NO_LAND_FAILS : undefined; // no bailiff, no vineyard (R545e)
+  const poor = k === 'stewardship' && !fails && !hasLand(s) && !onThrone(s) ? NO_LAND_FAILS : undefined; // no bailiff, no vineyard (R545e)
   return `${pick(s, [flavour[1], ...(fails ?? poor ?? STUDY_FAILS[k])]).replace(/\.$/, '')} (no improvement this time)`;
 }
 
@@ -258,7 +258,7 @@ export const ACTIONS: ActionDef[] = [
       auditBailiff(s);
       const g = study(s, 'stewardship', ['You find savings everywhere.', 'The ledgers defeat you.']);
       const n = s.player.properties.length;
-      return `${g} ${bonus > 0 ? fx.money(s, bonus) + ' from tighter management. ' : ''}${n ? `${n} ${n === 1 ? 'property' : 'properties'} repaired (condition +12).` : 'There is no roof of your own to mend.'}`;
+      return `${/[.!?]\)?$/.test(g) ? g : `${g}.`} ${bonus > 0 ? fx.money(s, bonus) + ' from tighter management. ' : ''}${n ? `${n} ${n === 1 ? 'property' : 'properties'} repaired (condition +12).` : onThrone(s) ? 'The palace is mended by other people.' : 'There is no roof of your own to mend.'}`;
     },
   },
   {
@@ -430,7 +430,7 @@ export const ACTIONS: ActionDef[] = [
         rel = ` The ${gentes(fam.nomen)} are charmed (+${d} relation).`;
       }
       const menu = ownLine(s, 'menu') ?? vary(s, ['Dormice in honey, Falernian wine, a poet reciting.', 'Oysters from the Lucrine lake, a boar carved at the table, and a lyre-player nobody listens to.', 'Peacock, cheap wine in good jars, and a quarrel about Greek philosophy that ends in laughter.', 'A simple country dinner, as the old Romans ate it; your guests say it is charming and eat everything.', 'Fish sauce from Spain, sow\'s udder stuffed with sea urchins, and dancers from Gades.', 'A dinner in the garden under the vines, with the best talk in Rome and the worst cook.'], s.stats.monthsPlayed);
-      return `${menu} ${fx.join(paid, fx.influence(s, 3 + r), fx.stress(s, -4))}${rel}`;
+      return `${menu} ${fx.join(paid, fx.influence(s, 3 + r), fx.stress(s, -4)).replace(/([^.!?])$/, rel ? '$1.' : '$1')}${rel}`;
     },
   },
   {

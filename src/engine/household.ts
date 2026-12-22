@@ -185,7 +185,7 @@ const EV: Record<string, EventDef> = {
   matrons_intelligence: {
     id: 'matrons_intelligence', image: '🏺', title: () => 'What the Matrons Know',
     valid: (s, c) => !!kin(s, c)?.alive,
-    text: (s, c) => { const f = nemesis(s); return `${kin(s, c).nomen} comes back from a dinner of senators' wives with news. ${f ? `The wife of a senator of the ${gentes(f.nomen)} let slip that her husband's house is short of money and means to borrow from the moneylenders by the arch of Janus.` : 'Two of the great houses are quietly arranging a marriage, and a third is furious about it.'}`; },
+    text: (s, c) => { const f = nemesis(s); return `${kin(s, c).nomen} comes back from ${player(s).senator || s.flags.equestrian ? 'a dinner of senators\' wives' : 'the baths, where the maids of senators\' wives sit and talk,'} with news. ${f ? `The wife of a senator of the ${gentes(f.nomen)} let slip that her husband's house is short of money and means to borrow from the moneylenders by the arch of Janus.` : 'Two of the great houses are quietly arranging a marriage, and a third is furious about it.'}`; },
     options: [
       { label: 'Use it.', hint: (s) => (nemesis(s) ? 'Your rivals\' relation −5 (they feel it), your influence +6' : 'Influence +6'),
         effect: (s) => { const f = nemesis(s); if (f) addRelation(s, f.id, -5); return fx.join(fx.influence(s, 6), f ? `You let the moneylenders know. The ${gentes(f.nomen)}: relation −5` : ''); } },

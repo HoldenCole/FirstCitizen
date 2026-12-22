@@ -6,6 +6,7 @@ import { COURSES, type CourseDef } from '../data/schools';
 import { clamp } from './rng';
 import { age, fmtMoney, log, player, shortName, stat, STAT_NAMES } from './util';
 import { isWard } from './childState';
+import { onThrone } from './whoNow';
 import { TRAITS } from '../data/traits';
 import * as fx from './effects';
 import { noteJourney } from './iterVitae';
@@ -34,6 +35,7 @@ export function courseBlocked(s: GameState, id: string): string | null {
   // a course at home is taught in Rome: a man at his studies abroad comes home first (R483)
   if (!c.abroad && placeOf(s).kind === 'school') return `You are at your studies ${placeOf(s).where}: come home first.`;
   if (s.player.soldier) return 'You are serving in the ranks.';
+  if (c.abroad && onThrone(s)) return 'Caesar does not go abroad to school.';
   if (isWard(s) && age(s, pc) < wardMinAge(s, c.tier)) return `From the age of ${MIN_AGE[c.tier]}${EARLY[c.tier] ? ` (at ${MIN_AGE[c.tier] - 2} for a quick child: ${STAT_NAMES[EARLY[c.tier][0]].toLowerCase()} ${EARLY[c.tier][1]}+)` : ''}.`;
   const missing = c.needs.filter((n) => !studied(s, n));
   if (c.anyOf ? missing.length === c.needs.length && c.needs.length > 0 : missing.length) return `First: ${missing.map((n) => COURSES[n].name).join(', ')}.`;

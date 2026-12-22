@@ -65,7 +65,7 @@ export const NOT_CAESAR = `
   ripa_* limes_* governor_arrival prov_* conventus_* comes_* tiro_* contub_* infra_* equestrian_status senate_enrolled nota_given
   feud_* rival_terms rival_plan_done rival_letters aemulus_* pact_* boni_combine senate_recall echo_clerk echo_tribe echo_paper echo_kept
   echo_witness echo_against mask_titulus mask_exposed poet_verses soror_sponsalia familia_offer youth_case house_disappointed
-  hum_* lib_* triumph_ornaments triumph_veto court_* black_banquet consilium ac_* conviva_* seianus_* maiestas_* adulatio_*
+  backlash_* hum_* lib_* triumph_ornaments triumph_veto court_* black_banquet consilium ac_* conviva_* seianus_* maiestas_* adulatio_*
   circus_caesar_* hg_tra_* imperial_vows fest_lupercalia ex_creditor board_* inst_offer tl_rising scaena_star
 `;
 

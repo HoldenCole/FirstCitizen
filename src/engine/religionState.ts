@@ -125,7 +125,7 @@ export function riteLog(s: GameState, key: string, text: string, ahead = 0): voi
 export const RITE_EVERY = 36;
 function said(s: GameState, key: string, text: string): void {
   const k = `riteL_at_${key}`;
-  if (absMonth(s) - (s.flags[k] ?? -999) < RITE_EVERY) return;
+  if (s.flags[k] !== undefined && absMonth(s) - s.flags[k] < RITE_EVERY) return; // months before Christ are negative: no stand-in for "never"
   s.flags[k] = absMonth(s);
   log(s, text, 'info');
 }

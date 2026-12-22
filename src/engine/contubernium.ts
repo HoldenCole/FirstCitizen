@@ -368,7 +368,7 @@ const KIN_EV: EventDef = {
         const p = kinPerson(s, c);
         s.flags.contubWardsUntil = absMonth(s) + KIN.wardsMonths;
         s.sflags.contubWardsOf = p ? shortName(p) : String(c.name ?? '');
-        return fx.join(`${ws.map((w) => w.praenomen ?? shortName(w)).join(', ')} come to live under your roof`, `${KIN.wardsCost} denarii a month for ${KIN.wardsMonths / 12} years`, `their opinion +${KIN.wardsOpinion}`);
+        return fx.join(`${ws.map((w) => w.praenomen || shortName(w)).join(', ')} come to live under your roof`, `${KIN.wardsCost} denarii a month for ${KIN.wardsMonths / 12} years`, `their opinion +${KIN.wardsOpinion}`);
       } },
     { label: 'Pay the debts, so the name stays clean.',
       hint: () => `−${KIN.debts.toLocaleString()} denarii; dignitas +${KIN.debtsDig}`,
