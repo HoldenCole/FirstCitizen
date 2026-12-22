@@ -322,7 +322,7 @@ const DATELINE = /^(\d+ BC|AD \d+)\.\s+/;
 /** Every scene with lines enough to stand beside it opens with a large capital, whatever its first word is ("A", "M. Tullius",
  *  a quotation, a number): it stands two lines high, so a text of a line or two has none. */
 export const opensLarge = (p: string): boolean => p.length >= 110;
-const FIRST_NUMBER = /^\d[\d,]*/;
+const FIRST_NUMBER = /^(?:\d[\d,]*|[A-Z][a-z]{0,2}\.(?= [A-Z]))/; // "313", or a first name cut short: "P. Cornelius"
 
 /** An event's text in paragraphs; with the year, its Roman words are glossed (ui/lexicon.tsx), each once per scene. */
 /** `dated`: the date already stands over the text, so the text need not open with it. */
@@ -335,7 +335,7 @@ export function EventText({ text, year, dated }: { text: string; year?: number; 
     <div class="text ev-text">
       {date && date[1] !== dated ? <div class="ev-dateline">{date[1]}</div> : null}
       {paras.map((p, i) => <p key={i} class={`${i === 0 && opensLarge(p) ? (FIRST_NUMBER.test(p) ? 'lede lede-n' : 'lede') : ''} ${/^["“]/.test(p) && /["”]$/.test(p) ? 'speech' : ''}`}>{(() => {
-        const num = i === 0 && opensLarge(p) ? FIRST_NUMBER.exec(p)?.[0] : undefined, rest = num ? p.slice(num.length) : p; // a figure is one large sign, not its first digit
+        const num = i === 0 && opensLarge(p) ? FIRST_NUMBER.exec(p)?.[0] : undefined, rest = num ? p.slice(num.length) : p; // a figure or a "P." is one large sign, not its first character
         return <>{num && <span class="lede-num">{num}</span>}{year === undefined ? rest : <Lexed text={rest} year={year} seen={seen} />}</>;
       })()}</p>)}
     </div>
