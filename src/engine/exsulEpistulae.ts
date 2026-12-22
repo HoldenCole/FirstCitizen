@@ -44,7 +44,7 @@ export function newsOf(s: GameState): [string, string][] {
   if (cs.length === 2) add(`c${s.year}`, `The consuls are ${fullName(cs[0])} and ${fullName(cs[1])}.`);
   const dead = Object.values(s.people).filter((p) => !p.alive && p.senator && p.familyId !== s.playerFamilyId && p.deathYear !== undefined && s.year - p.deathYear <= 1 && Math.abs(p.opinion) >= 15)
     .sort((a, b) => Math.abs(b.opinion) - Math.abs(a.opinion));
-  for (const p of dead) add(`d${p.id}`, `${shortName(p)} is dead${p.opinion >= 15 ? ', who used to ask after you' : ', who never forgave you'}.`);
+  for (const p of dead) add(`d${p.id}`, `${shortName(p)} is dead${p.opinion >= 15 ? [', who used to ask after you', ', and had left word that you should be told', '. He had one of your books, and it has been sent back', '; there was a place kept for you behind the bier'][p.birthYear & 3] : [', who never forgave you', ', and it is said that he spoke of you at the end, and not well'][p.birthYear & 1]}.`);
   return out;
 }
 const HEADS = ['Under the letter, on a sheet by itself, is the news.', 'There is news on the back.', 'The news is in the other hand, the clerk\'s.', 'At the end, very small, since there was no more room, comes the news.', 'Then there is the news.'];
