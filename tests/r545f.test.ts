@@ -15,6 +15,10 @@ import { openTalk } from '../src/engine/sermo';
 import { ARCANA } from '../src/data/arcana';
 import { GRAVE, MEDIUM, RUINS, type Grave, type Told0 } from '../src/data/vitae';
 import { playerDies } from '../src/engine/family';
+import { BELT, COOKSHOP, TENT_LIVES } from '../src/data/tentLives';
+import { arcScene, arcOf } from '../src/engine/sui';
+import { CAMP_MOST } from '../src/engine/soldier';
+import { RETOLD } from '../src/data/retold';
 import { highPoints } from '../src/engine/highPoints';
 import { arcBegins, HOUSE_SECRETS, MOST } from '../src/engine/sui';
 import { stopped, type Beat } from '../src/engine/scenae';
@@ -260,5 +264,51 @@ describe('a life has a shape', () => {
     expect(last).toContain('"He ruined me."');
     expect(last).toContain('"It is true, and it was wrong."');
     expect(s.sflags.graveWord).toBe(`${c.id}|true`);
+  });
+});
+
+describe('the soldier', () => {
+  it('two more men of the tent have four scenes each, whole on every path, and the Mule has an end', () => {
+    for (const l of TENT_LIVES) {
+      expect(l.scenes.length).toBe(4); expect(l.titles.length).toBe(4);
+      const walk = (did: string[]): void => {
+        const f = l.scenes[did.length];
+        if (!f) return;
+        const b = f({ n: 'the Mule', N: 'The Mule', other: 'Sparrow', did, place: 'Spain' });
+        cleanBeat(b);
+        b.opts.forEach((o, i) => walk([...did, o.k ?? String(i)]));
+      };
+      walk([]);
+    }
+    for (const a of ['partner', 'joke', 'plough']) for (const c of ['mended', 'carried', 'leftmoney', 'leftbehind']) for (const f of [BELT, COOKSHOP]) cleanBeat(f({ n: 'the Mule', N: 'The Mule', other: 'Sparrow', did: [a, 'mules', c], place: 'Spain' }));
+  });
+  it('a full service tells all three stories to their end', () => {
+    const s = recipe('tent_wound');
+    s.pending = []; s.player.arcs = {}; s.flags.nearAt = -99; s.stats.monthsPlayed = 20;
+    const seen: Record<string, number> = {};
+    for (let m = 0; m < 130; m++) {
+      s.stats.monthsPlayed++;
+      const sc = arcScene(s) ?? arcBegins(s);
+      if (!sc) continue;
+      s.pending = [sc];
+      expect(EVENTS[sc.eventId].valid!(s, sc.ctx), sc.eventId).toBe(true);
+      const k = sc.eventId === 'contubernalis' ? String(sc.ctx.k) : 'tent';
+      seen[k] = (seen[k] ?? 0) + 1;
+      resolveEvent(s, 0);
+    }
+    expect(seen).toEqual({ tent: 4, tent_reader: 4, tent_boy: 4 });
+    expect(new Set(['tent', 'tent_reader', 'tent_boy'].map((k) => arcOf(s, k)!.w)).size).toBe(3);
+  });
+  it('no scene of the camp comes a third time, and the second is in other words', () => {
+    for (const id of ['camp_dice_brawl', 'camp_cruel_centurion', 'camp_letter', 'camp_fever', 'camp_soothsayer']) {
+      const s = recipe('tent_wound'), r = RETOLD[id];
+      s.player.soldier!.rank = 0;
+      s.world.wars.push({ ...structuredClone(s.world.wars[0]), id: 'w9', province: s.player.soldier!.province });
+      expect(r, id).toBeTruthy();
+      expect(r.of.some((re) => re.test(EVENTS[id].text(s, {}))), id).toBe(true);
+      expect(EVENTS[id].weight!(s), id).toBeGreaterThan(0);
+      for (let i = 0; i < CAMP_MOST; i++) { s.pending = [{ eventId: id, ctx: {} }]; resolveEvent(s, 1); }
+      expect(EVENTS[id].weight!(s), id).toBe(0);
+    }
   });
 });

@@ -319,6 +319,7 @@ import './suiFilius'; // a grown son,
 import './suiFilia'; // a married daughter,
 import './suiServus'; // the man who keeps your books,
 import './vitae'; // the look back at forty, the fall and the grave,
+import './tentLives';
 import './arcana'; // the other secrets of a house, of which a life has two or three,
 import './contubernales'; // and the men of your tent, in camp and after it
 import type { GameState } from './types';

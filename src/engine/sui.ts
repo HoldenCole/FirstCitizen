@@ -38,6 +38,7 @@ export const ARC_DEFS: ArcDef[] = [];
  *  at the end. A life has at most MOST of them. The rest are in engine/arcana.ts. */
 export const HOUSE_SECRETS: string[] = ['mater', 'uxor', 'filius', 'filia', 'servus'];
 export const MOST = 3;
+export const SHARED = new Set<string>(['arcanum']);
 
 const now = (s: GameState) => s.stats.monthsPlayed;
 export const arcOf = (s: GameState, key: string): LifeArc | undefined => s.player.arcs?.[key];
@@ -99,10 +100,10 @@ export function arcScene(s: GameState): Scene | undefined {
   s.player.echoes = s.player.echoes!.filter((x) => x !== e);
   return shown(s, e.ev, e.ctx);
 }
-/** The secrets share one event: its ctx says which of them, and which scene (engine/arcana.ts). */
+/** Lives that share one event: its ctx says which of them, and which scene (engine/arcana.ts, tentLives.ts). */
 const ctxOf = (s: GameState, a: LifeArc): Ctx => ({
   ...(s.people[a.w] ? { pid: a.w } : {}),
-  ...(a.st === 'arcanum' ? { k: Object.entries(s.player.arcs ?? {}).find(([, x]) => x === a)?.[0] ?? '', n: a.did.length } : {}),
+  ...(SHARED.has(a.st) ? { k: Object.entries(s.player.arcs ?? {}).find(([, x]) => x === a)?.[0] ?? '', n: a.did.length } : {}),
 });
 /** Which life is to begin: an old tentmate at the door before anything else; then the secrets of the house that no life of
  *  this player has met, in an order that is this man's own. */

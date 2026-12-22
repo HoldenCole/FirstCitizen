@@ -3,7 +3,7 @@ import '../src/engine/game';
 import { EVENTS, cleanPending, resolveEvent } from '../src/engine/events';
 import { createNewGame } from '../src/engine/newgame';
 import { ACTIONS, actionBlocked, performAction } from '../src/engine/actions';
-import { exilePlayer, sentenceWords } from '../src/engine/courts';
+import { exilePlayer as condemn, sentenceWords } from '../src/engine/courts';
 import { withdraw } from '../src/engine/arcs';
 import { RECALL_EVENT, VISIT_EVENT, abroadMonthly, precedents } from '../src/engine/abroad';
 import { houseRefuges, refugeOpen } from '../src/engine/abroadState';
@@ -38,6 +38,9 @@ function fresh(scenario = 'social', seed = 7): GameState {
   s.player.command = undefined; s.player.candidacy = undefined;
   return s;
 }
+// the packing, the last dinner and the gate (engine/vitae.ts, R545) come before anything else that an exile brings; these
+// tests are about what comes after
+const exilePlayer: typeof condemn = (s, ...a) => { const t = condemn(s, ...a); s.pending = s.pending.filter((p) => p.eventId !== 'ruina'); return t; };
 const senator = (s: GameState, n = 0): Person => Object.values(s.people).filter((p) => p.alive && p.senator && p.gender === 'm' && !p.exiled && !s.families[p.familyId]?.isPlayer).sort((a, b) => (a.id < b.id ? -1 : 1))[n];
 /** Every kind of service at once: a legate's place on a staff (and the army a tribune chose), a post, the ranks, a board. */
 function inService(s: GameState): Person {
