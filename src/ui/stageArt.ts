@@ -328,7 +328,7 @@ export function stagePlate(v: StageView, key = 'st'): string {
   const c = new Cast(key), l = v.look;
   const body = v.kind === 'battle' ? battle(v, c, key) : v.kind === 'triumph' ? triumph(v, c) : v.kind === 'funeral' ? funeral(v, c)
     : l.set === 'hall' ? hall(v, c) : l.set === 'curia' ? curia(v, c) : l.set === 'campus' ? campus(c) : l.set === 'night' ? night(v, c) : trialForum(v, c);
-  return `<svg class="st-plate${l.set === 'night' && v.kind === 'election' ? ' st-dark' : ''}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="${v.kind === 'battle' || v.kind === 'triumph' || l.set === 'hall' || l.set === 'road' ? 'xMidYMax' : 'xMidYMid'} slice" aria-hidden="true" focusable="false">${DEFS}${c.defs()}${g(body)}</svg>`;
+  return `<svg class="st-plate${l.set === 'night' && v.kind === 'election' ? ' st-dark' : ''}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="${v.kind === 'battle' || v.kind === 'triumph' || l.set === 'hall' || l.set === 'road' || l.set === 'house' ? 'xMidYMax' : 'xMidYMid'} slice" aria-hidden="true" focusable="false">${DEFS}${c.defs()}${g(body)}</svg>`;
 }
 /** what a plate shows besides the tide: while it stays the same, the window keeps its picture and only moves the lines */
 export const plateKey = (v: StageView): string => JSON.stringify([v.kind, v.look, v.kind === 'battle' ? 0 : v.step === 1 ? 1 : v.step === v.of ? 3 : 2, v.us.map((u) => u.role), v.unit]);

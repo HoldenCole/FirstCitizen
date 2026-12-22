@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import '../src/engine/game';
 import { createNewGame } from '../src/engine/newgame';
 import { cleanPending, EVENTS, resolveEvent } from '../src/engine/events';
+import { beginBattle } from '../src/engine/battle';
 import * as fx from '../src/engine/effects';
 import { digest, foeLook, goesOn, stageAsk, stageEnd, stageView, voters, type StageView } from '../src/engine/stage';
 import { EDGE, openStages } from '../src/engine/stageBeats';
@@ -101,9 +102,9 @@ describe('what stands on the stage', () => {
   it('a general\'s battle, step by step, ends with the tide run out', () => {
     const s = game({ startAge: 44 });
     s.world.wars = [{ id: 'w1', name: 'the Celtiberians', province: 'hispania_citerior', enemyStrength: 40, progress: 10, severity: 2, startedYear: s.year } as never];
-    s.player.command = { province: 'hispania_citerior', legions: 4, loyalty: 70, untilYear: s.year + 1, war: 'w1' } as never;
+    s.player.command = { province: 'hispania_citerior', legions: 4, loyalty: 70, untilYear: s.year + 1, extorted: 0, war: 'w1', months: 6, campaign: { supply: 60, advance: 30 } } as never;
     s.player.inRome = false;
-    s.pending = [{ eventId: 'battle', ctx: { war: 'w1' } }];
+    s.pending = []; beginBattle(s);
     for (let i = 1; i <= 3; i++) {
       const v = show(s), pe = s.pending[0], was = digest(s);
       expect([v.kind, v.step, v.of]).toEqual(['battle', i, 3]);
