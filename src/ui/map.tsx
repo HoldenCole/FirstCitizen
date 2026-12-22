@@ -1091,7 +1091,30 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
     document.addEventListener('keydown', key, true);
     return () => document.removeEventListener('keydown', key, true);
   }, [full]);
-  useEffect(() => { const f = frameBox.current; if ((near || full) && f) { f.scrollLeft = (f.scrollWidth - f.clientWidth) * 0.42; f.scrollTop = (f.scrollHeight - f.clientHeight) * 0.45; } }, [near, full]);
+  // in the page, Closer opens a frame that scrolls. In the window the map fills the width; the wheel brings it nearer
+  // or shows the whole of it, about the place pointed at, and a drag moves it
+  useEffect(() => {
+    const f = frameBox.current, svg = f?.querySelector<SVGSVGElement>(':scope > svg'); if (!f || !svg) return;
+    if (!full) { if (near) { f.scrollLeft = (f.scrollWidth - f.clientWidth) * 0.42; f.scrollTop = (f.scrollHeight - f.clientHeight) * 0.45; } return; }
+    const box = svg.viewBox.baseVal, shape = box.height / box.width, whole = Math.min(1, f.clientHeight / (f.clientWidth * shape));
+    let k = window.innerWidth < 721 ? 0 : near ? 1.8 : 1;
+    if (!k) return; // on a phone the finger does all this
+    const size = (): void => { svg.style.width = `${(k * 100).toFixed(1)}%`; svg.style.height = 'auto'; svg.style.margin = k < 1 ? '0 auto' : '0'; };
+    size(); f.scrollLeft = (f.scrollWidth - f.clientWidth) * 0.42; f.scrollTop = near ? (f.scrollHeight - f.clientHeight) * 0.4 : 0;
+    const wheel = (e: WheelEvent): void => {
+      e.preventDefault();
+      const was = k, r = f.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      k = Math.max(whole, Math.min(3, k * Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * 0.004))); if (k === was) return;
+      const left = (f.scrollLeft + x) * (k / was) - x, top = (f.scrollTop + y) * (k / was) - y; size(); f.scrollLeft = left; f.scrollTop = top;
+    };
+    let from: [number, number, number, number] | undefined, moved = false;
+    const down = (e: PointerEvent): void => { moved = false; if (e.pointerType === 'mouse' && e.button === 0) from = [e.clientX, e.clientY, f.scrollLeft, f.scrollTop]; };
+    const move = (e: PointerEvent): void => { if (!from) return; const dx = e.clientX - from[0], dy = e.clientY - from[1]; if (Math.hypot(dx, dy) > 5) moved = true; if (moved) { f.scrollLeft = from[2] - dx; f.scrollTop = from[3] - dy; } };
+    const up = (): void => { from = undefined; };
+    const click = (e: MouseEvent): void => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } };
+    f.addEventListener('wheel', wheel, { passive: false }); f.addEventListener('pointerdown', down); window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); f.addEventListener('click', click, true);
+    return () => { f.removeEventListener('wheel', wheel); f.removeEventListener('pointerdown', down); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); f.removeEventListener('click', click, true); svg.style.width = svg.style.height = svg.style.margin = ''; };
+  }, [near, full]);
   const [view, setView] = useState<View>('wars');
   // R463 (Your life): the slider's step (undefined: this year), and the mark clicked, whose year's lines stay in the line
   // beneath the map until another is clicked
@@ -1147,7 +1170,7 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
             {VIEWS.map((v) => <button key={v.id} class="map-view" aria-pressed={view === v.id} onClick={() => setView(v.id)}>{v.name}</button>)}
           </div>
           <span class="map-zoom">
-            <button class="map-view" aria-pressed={full} onClick={() => setFull(!full)}>{full ? 'Close the map' : 'Fill the window'}</button>
+            <button class="map-view" data-on={full || undefined} aria-pressed={full} onClick={() => setFull(!full)}>{full ? 'Close the map' : 'Fill the window'}</button>
             <button class="map-view" aria-pressed={near} onClick={() => setNear(!near)}>{near ? 'The whole map' : 'Closer'}</button>
             {!life && here.prov && <button class="map-view" onClick={() => store.showMap({ kind: 'province', id: here.prov! })}>Where you are</button>}
             <button class="map-view" onClick={() => store.showMap({ kind: 'estates' })}>Your estates</button>
@@ -1486,7 +1509,7 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
           : view === 'trade' ? <span class="muted">{roadsLine(roads.map((r) => r.v.state))}</span>
           : temper ? <span class="muted">{temperSummary(s, legendPowers)} {overWord()} a land for its mind to Rome{onSelect ? '; click it to read of its people' : ''}.</span> : regard ? <span class="muted">{houseLine(s)}</span> : <span class="muted">
             {warsSummary(s)}{' '}
-            {`${pinLine(s0)}. ${overWord()} `}a land for details; click a province to open its map{onSelect ? ', or a foreign land to read of its people' : ''}.
+            {`${pinLine(s0)}. ${overWord()} `}a land for details; click a province to open its map{onSelect ? ', or a foreign land to read of its people' : ''}.{full && window.innerWidth > 720 ? ' The wheel brings the map nearer; drag to move it.' : ''}
           </span>
         )}
       </div>

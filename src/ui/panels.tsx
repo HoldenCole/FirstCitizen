@@ -122,7 +122,7 @@ function CursusRibbon({ s }: { s: GameState }) {
           <span>{x.note}</span>
         </div>
       ))}
-      {foe && <div class="rival">Your rival {shortName(foe)}, head of the {gentes(s.families[foe.familyId]?.nomen ?? foe.nomen)}: {foeLine(foe, foeTop)}.</div>}
+      {foe && <div class="rival">Your enemy {shortName(foe)}, head of the {gentes(s.families[foe.familyId]?.nomen ?? foe.nomen)}: {foeLine(foe, foeTop)}.</div>}
     </div>
   );
 }
@@ -776,7 +776,7 @@ export function Estates({ s }: { s: GameState }) {
                   <Bar value={pr.condition} color={pr.condition > 50 ? 'var(--green)' : 'var(--red-2)'} /><span class="small">{Math.round(pr.condition)}%</span>
                 </div>
                 <div class="prop-do">
-                  {pr.condition < 95 && <button class="btn small" onClick={() => { store.toast(repairProperty(s, pr.id)); store.commit(); }}>Repair {fmtMoney(repairCost(pr.type, pr.condition))}</button>}
+                  {pr.condition < 95 && <button class="btn small" disabled={s.player.money < repairCost(pr.type, pr.condition)} data-tip={s.player.money < repairCost(pr.type, pr.condition) ? `You have ${fmtMoney(s.player.money)}.` : undefined} onClick={() => { store.toast(repairProperty(s, pr.id)); store.commit(); }}>Repair {fmtMoney(repairCost(pr.type, pr.condition))}</button>}
                   {t.income > 0 && (pr.level ?? 0) < MAX_LEVEL && <button class="btn small" disabled={!!no} data-tip={no ?? 'Each improvement adds a third of the base income.'} onClick={() => { store.toast(improveProperty(s, pr.id)); store.commit(); }}>Improve {fmtMoney(improveCost(pr))}</button>}
                   <button class="btn small" onClick={() => askSale(s, pr, name)}>Sell</button>
                 </div>

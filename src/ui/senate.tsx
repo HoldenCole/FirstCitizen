@@ -273,7 +273,7 @@ function MotionSupport({ s }: { s: GameState }) {
       {m.route === 'senate' ? (
         <>
           <div class="spread small"><span>Projected: <b class="good">{yes} aye</b> · <b class="bad">{no} nay</b></span><span>{yes > no ? 'Likely to pass' : 'Likely to fail'}</span></div>
-          <People mine={yes} all={total} label={`${yes} aye, ${no} nay`} />
+          <People vote mine={yes} all={total} label={`${yes} aye, ${no} nay`} />
         </>
       ) : (
         <p class="small">A tribune has taken this bill straight to the Plebeian Council. The people vote at the end of the month — the Senate can only watch (or a tribune can veto).</p>

@@ -18,7 +18,7 @@ import { age, shortName, yearLabel } from '../engine/util';
 import { MONTHS } from '../data/world';
 import { EventText, Modal, Portrait } from './common';
 import { ChoiceFacts, Facts } from './factList';
-import { readChoice, readResult } from './facts';
+import { readChoice, readResult, shutLine } from './facts';
 import { lastBy, typing } from './keys';
 import { Lexed } from './lexicon';
 import { INDOORS, placePlate, type PlaceView } from './placeArt';
@@ -142,7 +142,7 @@ export function EventWindow({ s, told }: { s: GameState; told?: Shown }) {
           return (
             <button class="btn opt" disabled={!!why} key={i} data-tip={full && !figures && full !== raw ? hintWords(print(full)) : undefined} onClick={() => choose(i)}>
               <span class="opt-say">{n < 9 && <kbd class="key">{n + 1}</kbd>}<span>{optionLabel(s, o, pe!.ctx)}<NatureMark s={s} id={pe!.eventId} i={i} ctx={pe!.ctx} /></span></span>
-              {why ? <span class="hint">{why}</span> : raw ? <ChoiceFacts parts={readChoice(print(raw), store.prefs.effects)} /> : null}
+              {why ? <span class="hint">{shutLine(why, hintLine(o.hint?.(s, pe!.ctx) ?? ''))}</span> : raw ? <ChoiceFacts parts={readChoice(print(raw), store.prefs.effects)} /> : null}
             </button>
           );
         })}

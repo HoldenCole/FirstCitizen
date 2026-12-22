@@ -193,3 +193,10 @@ function summed(facts: Fact[]): Fact[] {
   }
   return out;
 }
+
+/** Why a choice is shut. "Not enough money" also names the price, read from the line it would have had. */
+export function shutLine(why: string, hint: string): string {
+  if (!/^not enough money\.?$/i.test(why)) return why;
+  const m = /(?:^|[;.,·(] ?)−([\d,]{3,}[kM]?)(?! ?(?:influence|clients))|(?:costs?|price:?|pay) (?:you )?([\d,]{3,}[kM]?)/i.exec(hint), sum = m?.[1] ?? m?.[2];
+  return sum ? `Not enough money: it costs ${sum.replace(/,$/, '')} denarii` : why;
+}

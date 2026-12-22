@@ -30,6 +30,7 @@ const KEYS: [string, string, string][] = [
   ['Open a page', 'the number or letter beside its name', ''],
   ['The page before, the page after', '[ and ]', 'L1 and R1'],
   ['Move from one thing to the next', 'Tab', 'the cross or left stick'],
+  ['Walk down a list, or along a row', 'the arrow keys', 'the cross or left stick'],
   ['Work what you stand on', 'Enter or Space', 'A'],
   ['Shut the window, go back', 'Escape', 'B'],
   ['Open the menu', 'Escape', 'Menu'],

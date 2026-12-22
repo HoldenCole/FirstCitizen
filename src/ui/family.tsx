@@ -265,7 +265,7 @@ function MatchModal({ s, forId, onClose, spend }: { s: GameState; forId: string;
               <Portrait p={p} s={s} />
               <div class="match-who">
                 {hook && <div class="match-hook">{hook}</div>}<div class="match-name"><b>{fullName(p)}</b>, {age(s, p)}</div>
-                {m.station ? <div class="small">{m.widow ? 'A widow, daughter' : 'Daughter'} of {m.station}</div> : <div class="small">Of the {gentes(fam.nomen)}{fam.cognomen ? ` ${fam.cognomen}` : ''}, {factionName(s, fam.faction)}</div>}
+                {m.station ? <div class="small">{m.widow ? 'A widow, daughter' : 'Daughter'} of {m.station}</div> : <div class="small">Of the {gentes(fam.nomen)}{fam.cognomen ? ` ${gentes(fam.cognomen)}` : ''}, {factionName(s, fam.faction)}</div>}
                 {m.station ? <div class="small muted">Of your own station · no house, no senators</div> : <div class="small muted">Prestige {Math.round(fam.prestige)} · relation {signed(fam.relation)} · {senators === 1 ? '1 senator' : `${senators || 'no'} senators`}</div>}
                 {gifts.length > 0 && <div class="small muted">{gifts.join(' · ')}</div>}
                 <Traits p={p} />
@@ -341,7 +341,7 @@ export function People({ s }: { s: GameState }) {
       </div>
       {fam && (
         <Modal onClose={() => setSel(null)} wide>
-          <h2>The {gentes(fam.nomen)}{fam.cognomen ? ` ${fam.cognomen}` : ''}</h2>
+          <h2>The {gentes(fam.nomen)}{fam.cognomen ? ` ${gentes(fam.cognomen)}` : ''}</h2>
           <table class="house-men">
             <thead><tr><th>Name</th><th>Age</th><th>Office / career</th><th>Faction</th><th>Dignitas</th><th>Opinion of you</th></tr></thead>
             <tbody>

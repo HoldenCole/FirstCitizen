@@ -12,14 +12,14 @@ const any = <T,>(l: readonly T[]): T => l[Math.floor(Math.random() * l.length)];
 
 function Swatches({ list, value, onPick, over = [255, 255, 255] }: { over?: number[]; list: Swatch[]; value: string | number; onPick: (i: number, id: string) => void }) {
   return <div class="row">{list.map((x, i) => (
-    <button type="button" key={x.id} class={`look-swatch ${value === x.id || value === i ? 'sel' : ''}`} style={{ background: `rgb(${x.rgb.map((v, k) => Math.round(v * over[k] / 255)).join(',')})` }} aria-label={x.name} aria-pressed={value === x.id || value === i} data-tip={x.name} onClick={() => onPick(i, x.id)} />
+    <button type="button" key={x.id} class={`look-swatch ${value === x.id || value === i ? 'sel' : ''}`} style={{ background: `rgb(${x.rgb.map((v, k) => Math.round(v * over[k] / 255)).join(',')})` }} aria-label={x.name} aria-pressed={value === x.id || value === i} tabIndex={(value === x.id || value === i) || (!i && !list.some((y, k) => value === y.id || value === k)) ? 0 : -1} data-tip={x.name} onClick={() => onPick(i, x.id)} />
   ))}</div>;
 }
 function Choices({ list, value, auto, onPick }: { list: readonly (readonly [string, string])[]; value?: string; auto?: string; onPick: (v: string | undefined) => void }) {
   const now = list.find((x) => x[0] === auto)?.[1];
   return <div class="row">
-    {auto && <button type="button" class={`btn small ${value ? '' : 'primary'}`} aria-pressed={!value} data-tip={now ? `Changes with age, rank and the year. Now: ${now.toLowerCase()}.` : undefined} onClick={() => onPick(undefined)}>As fashion has it</button>}
-    {list.map(([id, name]) => <button type="button" key={id} class={`btn small ${value === id ? 'primary' : ''}`} aria-pressed={value === id} onClick={() => onPick(id)}>{name}</button>)}
+    {auto && <button type="button" class={`btn small ${value ? '' : 'primary'}`} aria-pressed={!value} tabIndex={value ? -1 : 0} data-tip={now ? `Changes with age, rank and the year. Now: ${now.toLowerCase()}.` : undefined} onClick={() => onPick(undefined)}>As fashion has it</button>}
+    {list.map(([id, name]) => <button type="button" key={id} class={`btn small ${value === id ? 'primary' : ''}`} aria-pressed={value === id} tabIndex={value === id || (!auto && !value && id === list[0][0]) ? 0 : -1} onClick={() => onPick(id)}>{name}</button>)}
   </div>;
 }
 
@@ -47,7 +47,7 @@ export function LookEditor({ s, p, change, preview }: { s: GameState; p: Person;
         <div class="look-row"><h4>Eyes</h4><Choices list={EYES.map((x) => [x.id, x.name] as const)} value={l.eyes ?? b.eyes} onPick={(v) => change({ eyes: v })} /></div>
         {a >= 4 && <div class="look-row"><h4>Hair</h4><Choices list={HAIRS[who]} value={HAIRS[who].some((x) => x[0] === l.hair) ? l.hair : undefined} auto={auto.hair} onPick={(v) => change({ hair: v })} /></div>}
         <div class="look-row"><h4>Hair colour</h4><Swatches list={HUES} value={l.hue ?? b.hue} onPick={(_, id) => change({ hue: id })} />
-          {a >= 38 && <label class="small" style={{ display: 'block', marginTop: 6 }}><input type="checkbox" checked={!!l.dyed} onChange={() => change({ dyed: !l.dyed })} /> Dye it, so the grey does not show</label>}
+          {a >= 38 && <label class="small look-dye"><input type="checkbox" checked={!!l.dyed} onChange={() => change({ dyed: !l.dyed })} /> Dye it, so the grey does not show</label>}
         </div>
         {who === 'm' && a >= 16 && <div class="look-row"><h4>Beard</h4><Choices list={BEARDS} value={l.beard} auto={auto.beard} onPick={(v) => change({ beard: v })} /></div>}
         {!child && <div class="look-row"><h4>Dress</h4><Choices list={dresses} value={l.dress} auto={auto.dress} onPick={(v) => change({ dress: v })} />

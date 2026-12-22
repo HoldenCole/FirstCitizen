@@ -6,7 +6,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import type { GameState } from '../engine/types';
 import { cleanPending, EVENTS, optionLabel, resolveEvent } from '../engine/events';
 import { eraFactionWords } from '../engine/factionNames';
+import { hintLine } from '../engine/effects';
 import { choiceLine } from './hintWords';
+import { shutLine } from './facts';
 import { rulerWords } from '../engine/rulerWords';
 import { digest, goesOn, stageAsk, stageEnd, stageView, type Outcome, type StageView } from '../engine/stage';
 import { openStages } from '../engine/stageBeats';
@@ -146,7 +148,7 @@ function Count({ s, t, k }: { s: GameState; t: Tally; k: number }) {
   const c = counted(t, k), rival = t.rival ? s.people[t.rival] : undefined;
   return (
     <table class="st-count">
-      <thead><tr><th scope="col">{t.unit === 'votes' ? 'The House' : cap(t.unit)}</th><th scope="col">You</th><th scope="col">{rival ? shortName(rival) : 'Others'}</th></tr></thead>
+      <thead><tr><th scope="col">{t.unit === 'votes' ? 'The House' : cap(t.unit)}</th><th scope="col">You</th><th scope="col">{rival ? <>{shortName(rival)}<i class="st-who">the man nearest you</i></> : 'Others'}</th></tr></thead>
       <tbody>{t.beats.slice(0, k).map((b, i) => <tr key={i} class={i === k - 1 ? 'new' : ''}><th scope="row">{b.name}</th><td>{b.yours} of {b.n}</td><td>{b.his}</td></tr>)}</tbody>
       <tfoot><tr><th scope="row">{k < t.beats.length ? 'So far' : 'Where the counting stopped'}</th><td>{c.yours} of {c.n}</td><td>{c.his}</td></tr></tfoot>
     </table>
@@ -247,7 +249,7 @@ export function StageWindow({ s }: { s: GameState }) {
                   return (
                     <button class="btn opt" disabled={!!why} key={`${pe.eventId}${i}`} onClick={() => choose(i)}>
                       {n < 9 && <kbd class="key">{n + 1}</kbd>}{optionLabel(s, o, pe.ctx)}
-                      {(o.hint || why) && <span class="hint">{why ?? words(eraFactionWords(s, choiceLine(o.hint?.(s, pe.ctx) ?? '')))}</span>}
+                      {(o.hint || why) && <span class="hint">{why ? shutLine(why, hintLine(o.hint?.(s, pe.ctx) ?? '')) : words(eraFactionWords(s, choiceLine(o.hint?.(s, pe.ctx) ?? '')))}</span>}
                     </button>
                   );
                 })}

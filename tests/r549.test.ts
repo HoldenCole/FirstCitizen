@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { POST_SAID } from '../src/data/postSaid';
 import { SENTENCES } from '../src/data/sentences';
 import { SITUATIONS } from '../src/engine/imperial';
-import { readChoice, type Fork } from '../src/ui/facts';
+import { readChoice, shutLine, type Fork } from '../src/ui/facts';
 import '../src/engine/game';
 
 // Tester B, cycle 4: an answer at a post was told with the outcome of another trouble at the same kind of post
@@ -43,5 +43,13 @@ describe('the two ways of a choice', () => {
     const p = readChoice('Intrigue check 19%: they dare not touch you (popularity +12); otherwise a mob catches you (health −30). Optimates −10 either way; Appuleia will care', 'words');
     expect('facts' in p[0] && p[0].facts.map((x) => x.label).join()).toMatch(/either way.*will care/i);
     expect(readChoice('Her opinion −8; her father\'s house +3, when it hears', 'words')).toEqual([{ facts: [expect.objectContaining({ label: 'Her opinion' }), expect.objectContaining({ label: 'Her father\'s house', note: 'when it hears' })] }]);
+  });
+});
+
+describe('a choice you cannot pay for', () => {
+  it('names its price where its line gives one', () => {
+    expect(shutLine('Not enough money', '−120,000 · war +12')).toBe('Not enough money: it costs 120,000 denarii');
+    expect(shutLine('Not enough money', 'Costs 2,000 denarii. Military check 95%: you take them')).toBe('Not enough money: it costs 2,000 denarii');
+    expect(shutLine('Not enough money', 'Dignitas −2')).toBe('Not enough money'); expect(shutLine('Too few clients', '−500')).toBe('Too few clients');
   });
 });

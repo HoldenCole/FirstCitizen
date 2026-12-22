@@ -332,7 +332,7 @@ function triumphView(s: GameState, id: string, v: StageView): void {
   v.look.foe = foe ? foeLook(foe) : 'tribes'; v.look.horse = id === 'ovation';
   v.look.elephants = v.look.foe === 'punic';
   v.against = foe ? `${cap(foeOf(foe))}, in chains` : 'The captives';
-  v.us[0].role = id === 'ovation' ? 'on foot, in myrtle' : 'in the chariot';
+  v.us[0].role = id === 'ovation' ? 'on horseback, in myrtle' : 'in the chariot';
   v.place = 'The Sacred Way';
 }
 
