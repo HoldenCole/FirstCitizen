@@ -209,6 +209,7 @@ class Store {
     this.emit();
   }
   setTab(t: Tab) {
+    if (t !== this.tab && !this.notesWait && typeof innerWidth === 'number' && innerWidth <= 720) this.toasts = []; // on a phone a note covers the page: another page puts it away
     this.tab = t;
     this.emit();
     document.querySelector('.main')?.scrollTo(0, 0);

@@ -439,9 +439,9 @@ export function World({ s }: { s: GameState }) {
         <div class="world-head">
           <h3>{frame === 'known' ? 'The known world' : frame === 'east' ? 'The East' : 'The Mediterranean'}</h3>
           <span class="world-frames">
-            <button class={`btn small ${frame === 'known' ? 'primary' : ''}`} onClick={() => setFrame('known')}>The known world</button>
-            <button class={`btn small ${frame === 'east' ? 'primary' : ''}`} data-tip="Anatolia, the Levant and Mesopotamia, drawn larger: the kingdoms between Rome and Parthia" onClick={() => setFrame('east')}>The East</button>
-            <button class={`btn small ${frame === 'mediterranean' ? 'primary' : ''}`} onClick={() => setFrame('mediterranean')}>The Mediterranean</button>
+            <button class="map-view" aria-pressed={frame === 'known'} onClick={() => setFrame('known')}>The known world</button>
+            <button class="map-view" aria-pressed={frame === 'east'} data-tip="Anatolia, the Levant and Mesopotamia, drawn larger: the kingdoms between Rome and Parthia" onClick={() => setFrame('east')}>The East</button>
+            <button class="map-view" aria-pressed={frame === 'mediterranean'} onClick={() => setFrame('mediterranean')}>The Mediterranean</button>
           </span>
         </div>
         <WorldMap s={s} frame={frame} selected={sel} onSelect={setPicked} />

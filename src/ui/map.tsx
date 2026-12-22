@@ -1146,10 +1146,10 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
             {VIEWS.map((v) => <button key={v.id} class="map-view" aria-pressed={view === v.id} onClick={() => setView(v.id)}>{v.name}</button>)}
           </div>
           <span class="map-zoom">
-            <button class="btn small" aria-pressed={full} onClick={() => setFull(!full)}>{full ? 'Close the map' : 'Fill the window'}</button>
-            <button class="btn small" aria-pressed={near} onClick={() => setNear(!near)}>{near ? 'The whole map' : 'Closer'}</button>
-            {!life && here.prov && <button class="btn small" onClick={() => store.showMap({ kind: 'province', id: here.prov! })}>Where you are</button>}
-            <button class="btn small" onClick={() => store.showMap({ kind: 'estates' })}>Your estates</button>
+            <button class="map-view" aria-pressed={full} onClick={() => setFull(!full)}>{full ? 'Close the map' : 'Fill the window'}</button>
+            <button class="map-view" aria-pressed={near} onClick={() => setNear(!near)}>{near ? 'The whole map' : 'Closer'}</button>
+            {!life && here.prov && <button class="map-view" onClick={() => store.showMap({ kind: 'province', id: here.prov! })}>Where you are</button>}
+            <button class="map-view" onClick={() => store.showMap({ kind: 'estates' })}>Your estates</button>
           </span>
         </div>
       )}
