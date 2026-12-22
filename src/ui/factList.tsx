@@ -22,7 +22,7 @@ export function ChoiceFacts({ parts }: { parts: Part[] }) {
         if ('facts' in p) return <Facts facts={p.facts} key={i} />;
         const { fork: k } = p, by = !k.by ? k.aside ?? '' : STATS.has(k.by) ? `by your ${k.by.toLowerCase()}` : `the ${k.by.toLowerCase()} check`, aside = k.by ? k.aside : undefined;
         const a = { odds: k.odds, facts: k.a, name: k.good === 'a' ? 'If it goes well' : k.good === 'b' ? 'If it goes badly' : 'If it comes to that', cls: k.good === 'a' ? 'well' : k.good === 'b' ? 'ill' : '' };
-        const b = { odds: k.other, facts: k.b, name: k.good === 'a' ? 'If it goes badly' : k.good === 'b' ? 'If it goes well' : 'If not', cls: k.good === 'a' ? 'ill' : k.good === 'b' ? 'well' : '' };
+        const b = { odds: k.other, facts: k.b, name: k.alt ?? (k.good === 'a' ? 'If it goes badly' : k.good === 'b' ? 'If it goes well' : 'If not'), cls: k.good === 'a' ? 'ill' : k.good === 'b' ? 'well' : '' };
         return (
           <span class="fk" key={i}>
             {(k.good === 'b' ? [b, a] : [a, b]).map((w, n) => (

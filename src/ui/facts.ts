@@ -16,7 +16,7 @@ export interface Fact {
   /** the chance of this one thing, when it has its own */
   odds?: string;
 }
-export interface Fork { odds: string; other: string; by?: string; /** what the line says of the chance itself: "better with your dignitas" */ aside?: string; /** which side is the good one; undefined when it cannot be told */ good?: 'a' | 'b'; a: Fact[]; b: Fact[] }
+export interface Fork { odds: string; other: string; by?: string; /** what the line says of the chance itself: "better with your dignitas" */ aside?: string; /** what the line itself calls the other way: "If it falls flat" */ alt?: string; /** which side is the good one; undefined when it cannot be told */ good?: 'a' | 'b'; a: Fact[]; b: Fact[] }
 export type Part = { facts: Fact[] } | { fork: Fork };
 export type Mode = 'words' | 'figures';
 
@@ -104,6 +104,8 @@ function list(t: string, mode: Mode, strict = false): Fact[] | undefined {
     const f = factOf(b.t, mode) ?? (/^and /.test(b.t) ? factOf(b.t.slice(4), mode) : undefined), two = f ? undefined : clause(b.t, mode);
     // "his opinion −1, now 99"
     if (/^now [\d,]+(?:\/\d+)?(?:, \w+)?$/.test(b.t) && !open && out.length) { if (mode === 'figures') out[out.length - 1] = { ...out[out.length - 1], note: `(${b.t})` }; continue; }
+    // "her father's house +3, when it hears"
+    if (!f && !open && out.length && out[out.length - 1].value && !out[out.length - 1].note && /^(?:when|once|after|before|until|while) [^+−\d]{2,40}$/.test(b.t)) { out[out.length - 1] = { ...out[out.length - 1], note: b.t }; continue; }
     if (f) { flush(); out.push(f); } else if (two && two.length > 1 && two.every((x) => x.value) ) { flush(); out.push(...two); } else if (strict) return undefined;
     else { open = open ? `${open}, ${b.t}` : b.t; }
     if (b.sep === ';') flush();
@@ -111,13 +113,19 @@ function list(t: string, mode: Mode, strict = false): Fact[] | undefined {
   flush(); return out;
 }
 
-const ODDS = /(?:^|(?<=[;.,·:] ?)|(?<=^[^;.]{0,40}[:·] ))((?:(?:an? )?([A-Z]?[a-z]+(?: [a-z]+)?) check:? )?(\d{1,3})%(?: chance| _+)?:?,? )/;
+const ODDS = /(?:^|(?<=[;.,·:] ?)|(?<=^[^;.]{0,40}[:·] ))((?:(?:(?:an? )?([A-Z]?[a-z]+(?: [a-z]+)?) check:? |(?:Escape|Mercy|Flight|Passes|He yields|He agrees):? ))?(\d{1,3})%(?: chance| _+)?:?,? )/;
 const ELSE = /(?:[;.,:—]| —)? (?:otherwise|if not,|if it fails,|failing[:,]|or else)[,:]? (?:_+ )?/i;
-const ILL = /\b(die|dies|death|dead|killed|refus\w+|lost|loses?|lose|fails?|beaten|caught|condemned|denounced|burn\w*|ambush\w*|wound\w*|offended|flaw|exile\w*|struck from|vanish|worse|angry|nothing|barely|turns? on you|robbed|found out|arrested|scar\w*|sick|fever|suspect\w*|laugh\w*|resent\w*|remembers it|nobody|too late)\b/gi;
-const WELL = /\b(won|wins?|praises?|agrees?|accepts?|saved|clear\w*|joins?|crown|survives?|holds|thanks|grateful|believes?|learns?|find|finds|frees?|returns?|heals?|withdraws|triumph\w*|better|teaches|pass you)\b/gi;
-const weigh = (fs: Fact[], raw: string): number => fs.reduce((n, f) => n + (f.cls === 'up' ? 1 : f.cls === 'down' ? -1 : 0), 0) + (raw.match(WELL) ?? []).length * 1.2 - (raw.match(ILL) ?? []).length * 1.2;
+/** the other way told by what goes wrong: "; if they see through it: ...", ". If it falls flat, ..." */
+const WRONG = /[;.] (if (?!not\b|he keeps\b|you\b)[a-z][^:,;.%_]{2,40})[:,] /i;
+const ILL = /\b(die|dies|death|dead|killed|cut down|executed|refus\w+|lost|loses?|fails?|beaten|caught|condemned|denounced|burn\w*|ambush\w*|wound\w*|offended|exile\w*|struck from|worse|angry|turns? on you|robbed|found out|arrested|scar\w*|you pay|laugh\w*|resent\w*|too late)\b/i;
+/** The two ways are called good and bad only where the game itself says so: a check of your own gifts, or figures that all
+ *  point one way on this side and the other way on that. Anything else is left to the reader. */
+const better = (a: Fact[], b: Fact[], rawA: string): boolean => {
+  const n = (fs: Fact[], cls: string): number => fs.filter((f) => f.cls === cls).length;
+  return n(a, 'up') > 0 && !n(a, 'down') && !ILL.test(rawA) && !n(b, 'up') && n(b, 'down') > 0;
+};
 /** what holds however the choice falls out, though it is written last */
-const ANYWAY = /^(?:in your nature|against your nature|costs? \d|free|you owe|either way|in any case|then you)\b/i;
+const ANYWAY = /^(?:in your nature|against your nature|costs? \d|free|you owe|either way|in any case|then you)\b|\beither way\b|\bwill care$/i;
 
 /** The line under a choice, taken apart: plain facts, and where a die is cast, its two ways. */
 export function readChoice(hint: string, mode: Mode): Part[] {
@@ -125,17 +133,18 @@ export function readChoice(hint: string, mode: Mode): Part[] {
   const flat = (t: string): Fact[] => cut(t, /[.;]/).flatMap((p) => list(p.t, mode) ?? []);
   const m = ODDS.exec(shield(text));
   if (m) {
-    const at = m.index, start = at + m[1].length, rest = shield(text).slice(start), e = ELSE.exec(rest);
+    const at = m.index, start = at + m[1].length, rest = shield(text).slice(start), w = WRONG.exec(rest), o = ELSE.exec(rest), alt = w && (!o || w.index < o.index) ? w : undefined, e = alt ?? o;
     if (e) {
-      const before = text.slice(0, at).replace(/[;,.:]\s*$/, ''), a = text.slice(start, start + e.index); let b = text.slice(start + e.index + e[0].length), after = '';
+      const told = /(?:^|[;.] )([^;.:]{3,40}): $/.exec(text.slice(0, at)), before = text.slice(0, told ? told.index : at).replace(/[;,.:]\s*$/, ''), a = text.slice(start, start + e.index); let b = text.slice(start + e.index + e[0].length), after = '';
       // a second die after the first: its own fork
       const next = [...shield(b).matchAll(/[;.] (?=(?:[A-Z]?[a-z]+(?: [a-z]+)? check:? )?\d{1,3}%)/g)].find((x) => ELSE.test(shield(b).slice(x.index + 2)));
       if (next) { after = b.slice(next.index + 2); b = b.slice(0, next.index); }
       const bits = cut(b, /[.;]/); let k = bits.length; while (k > 1 && ANYWAY.test(bits[k - 1].t)) k--;
       const own = bits.slice(0, k), late = bits.slice(k).map((x) => x.t).join('; ');
-      const A = flat(a), B = own.flatMap((p) => list(p.t, mode) ?? []), wa = weigh(A, a), wb = weigh(B, own.map((x) => x.t).join(' '));
-      const n = Number(m[3]), aside = /\(([^()]*)\)/.exec(text.slice(at, start))?.[1];
-      const fork: Fork = { odds: `${n}%`, other: `${100 - n}%`, a: A, b: B, ...(m[2] ? { by: cap(m[2]) } : {}), ...(aside ? { aside } : {}), ...(m[2] || wa > wb ? { good: 'a' as const } : wb > wa ? { good: 'b' as const } : {}) };
+      const A = flat(a), B = own.flatMap((p) => list(p.t, mode) ?? []), rawB = own.map((x) => x.t).join(' ');
+      const n = Number(m[3]), aside = /\(([^()]*)\)/.exec(text.slice(at, start))?.[1] ?? told?.[1].toLowerCase();
+      const good = m[2] || better(A, B, a) || (alt && !ILL.test(a)) ? 'a' as const : better(B, A, rawB) ? 'b' as const : undefined;
+      const fork: Fork = { odds: `${n}%`, other: `${100 - n}%`, a: A, b: B, ...(m[2] ? { by: cap(m[2]) } : {}), ...(aside ? { aside } : {}), ...(good ? { good } : {}), ...(alt ? { alt: cap(alt[1]) } : {}) };
       const lead = [...flat(before), ...flat(late)];
       return [...(lead.length ? [{ facts: lead }] : []), { fork }, ...(after ? readChoice(after, mode) : [])];
     }
