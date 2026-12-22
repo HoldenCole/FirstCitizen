@@ -35,7 +35,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, pick, randInt } from './rng';
 import * as fx from './effects';
-import { addOpinion, fmtMoney, fullName, log, netWorth, nextOrdinal, player, rankOf, sgn, shortName, yearLabel, yearsBetween } from './util';
+import { addOpinion, fmtMoney, fullName, log, netWorth, nextOrdinal, player, rankOf, sgn, shortName, yearLabel, yearsBetween, houseHasMasks } from './util';
 import { isWard } from './childState';
 import { isChristian } from './religionState';
 import { christianStatus } from './faithState';
@@ -378,7 +378,7 @@ const EV: Record<string, EventDef> = {
           if (m) addOpinion(m, ACK.mother, 'You brought our child home');
           s.player.houseHistory.push(`${yearLabel(s.year)}: ${fullName(k)}, exposed at birth in ${yearLabel(r.by)}, was found and acknowledged.`);
           log(s, `${r.name}, the foundling with the ring, comes home as ${fullName(k)}.`, 'family');
-          return fx.join(`The man who raised ${him(f)} takes the money and signs the tablets. ${r.name} walks into your atrium in a borrowed dress${f ? '' : ' and a borrowed toga'}, looks at the masks a long time, and is ${fullName(k)}, your ${kin}`,
+          return fx.join(`The man who raised ${him(f)} takes the money and signs the tablets. ${r.name} walks into your atrium in a borrowed dress${f ? '' : ' and a borrowed toga'}, looks at ${houseHasMasks(s) ? 'the masks' : 'the household gods'} a long time, and is ${fullName(k)}, your ${kin}`,
             paid, `${his(f)} opinion of you ${k.opinion}`, motherHint(m, ACK.mother), fx.stress(s, ACK.stress), isChristian(s) ? merit(s, ACK.merit) : '');
         } },
       { label: 'Buy the freedom, and give a purse, but not your name.',
