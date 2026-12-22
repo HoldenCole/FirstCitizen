@@ -56,6 +56,7 @@ it('a hostile neighbour crosses the frontier more often with the frontiers dial 
     for (let seed = 1; seed <= 4; seed++) {
       const s = game(seed);
       s.rules = { ...s.rules!, frontiers: level };
+      s.flags.fasti_drift = 1; // off history's rails, where the dice send raiders (R541)
       for (let i = 0; i < 120; i++) {
         s.world.wars = [];
         delete s.sflags.fw_numidia;
@@ -67,6 +68,7 @@ it('a hostile neighbour crosses the frontier more often with the frontiers dial 
     return n;
   };
   const s = game();
+  s.flags.fasti_drift = 1;
   s.foreign!.numidia.attitude = -70; s.foreign!.numidia.might = 55; s.year = -110; s.world.wars = [];
   s.rules = { ...s.rules!, frontiers: 'high' };
   const high = raidChance(s, 'numidia');
@@ -126,6 +128,7 @@ it('envoys come before the Senate when you sit in it, and every answer resolves'
   const pc = s.people[s.playerId];
   pc.senator = true; s.player.inRome = true; s.player.command = undefined; pc.exiled = false;
   s.year = -91; s.month = 2; s.flags.foreignYear = -91;
+  s.flags.fasti_drift = 1; // on history's rails no neighbour raids by the dice (R541)
   for (let i = 0; i < 2000 && !s.pending.some((e) => e.eventId === 'foreign_envoys'); i++) { s.pending = []; foreignMonthly(s); }
   const pe = s.pending.find((e) => e.eventId === 'foreign_envoys')!;
   expect(pe).toBeDefined();

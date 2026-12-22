@@ -23,11 +23,13 @@ describe('men of the age', () => {
     expect((h.magistrates.consul ?? []).map((id) => h.people[id].hist).sort()).toEqual(['longus', 'scipio_p']);
   });
 
-  it('history mostly happens, but not always', () => {
+  /** offices and deaths of the famous men in bot games of thirty years; `drift`: history has left its rails from the first day */
+  const tally = (drift: boolean) => {
     let fates = 0, kept = 0, deaths = 0, onTime = 0;
     for (const scen of ['hannibal', 'gracchi', 'social', 'catiline']) {
       for (let seed = 1; seed <= 4; seed++) {
         const s = createNewGame({ praenomen: 'Marcus', nomen: 'Vibius', background: 'nobilis', seed: 300 + seed, scenario: scen });
+        if (drift) s.flags.fasti_drift = 1;
         for (let m = 0; m < 12 * 30 && !s.gameOver; m++) botMonth(s, 'careerist');
         for (const f of figuresFor(scen)) {
           const p = Object.values(s.people).find((x) => x.hist === f.key);
@@ -41,10 +43,19 @@ describe('men of the age', () => {
         }
       }
     }
-    console.log(`fated offices won on time: ${kept}/${fates}; deaths in the historical year: ${onTime}/${deaths}`);
+    console.log(`${drift ? 'off' : 'on'} the rails: fated offices won on time: ${kept}/${fates}; deaths in the historical year: ${onTime}/${deaths}`);
+    return { fates, kept, deaths, onTime };
+  };
+  it('history mostly happens, but not always', () => {
+    const { fates, kept, deaths, onTime } = tally(true);
     expect(kept / fates).toBeGreaterThan(0.35);
     expect(kept).toBeLessThan(fates);
     expect(onTime / deaths).toBeGreaterThan(0.4);
+  }, 400_000);
+  it('on its rails history happens (R541)', () => {
+    const { fates, kept, deaths, onTime } = tally(false);
+    expect(kept / fates).toBeGreaterThan(0.9);
+    expect(onTime / deaths).toBeGreaterThan(0.8);
   }, 400_000);
 });
 

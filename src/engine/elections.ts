@@ -330,8 +330,8 @@ function newManCandidate(s: GameState, office: string): Person {
   const fam = pick(s, fams);
   const a = def.minAge + randInt(s, 0, 4);
   const p = makePerson(s, {
-    // a cadet of the house, without a surname it did not yet (or no longer) bear (data/contemporaries.ts HOUSE_YEARS)
-    familyId: fam.id, gender: 'm', birthYear: addYears(s.year, -a), nomen: fam.nomen, cognomen: houseNameOk(fam.nomen, fam.cognomen, addYears(s.year, 1)) ? fam.cognomen : undefined,
+    // a cadet of the house, without a surname it did not yet (or no longer) bear, in the years of his first offices too (data/contemporaries.ts HOUSE_YEARS)
+    familyId: fam.id, gender: 'm', birthYear: addYears(s.year, -a), nomen: fam.nomen, cognomen: houseNameOk(fam.nomen, fam.cognomen, addYears(s.year, 1)) && houseNameOk(fam.nomen, fam.cognomen, addYears(s.year, -10)) ? fam.cognomen : undefined,
     faction: chance(s, 0.7) ? fam.faction : pick(s, ['optimates', 'moderates', 'populares'] as const),
   });
   p.opinion = fam.relation;

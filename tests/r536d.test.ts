@@ -84,7 +84,10 @@ it('18: every matter of council comes in more than one telling, with its odds an
 
 it('19: a purged man leaves a widow and no seat', () => {
   const s = game();
-  const p = consulars(s).find((q) => q.spouseId && s.people[q.spouseId]?.alive)!;
+  // (since R541 a new game gives no stranger a consulship history gave another, so a consular with a wife is made here)
+  const p = consulars(s).find((q) => q.spouseId && s.people[q.spouseId]?.alive)
+    ?? Object.values(s.people).find((q) => q.gender === 'm' && !q.hist && q.senator && q.id !== s.playerId && q.spouseId && s.people[q.spouseId]?.alive)!;
+  if (!p.offices.some((o) => o.office === 'consul')) p.offices.push({ office: 'consul', year: s.year - 2 });
   expect(p).toBeTruthy();
   p.opinion = -50;
   const wife = s.people[p.spouseId!];

@@ -17,6 +17,7 @@ const emptySeats = (s: GameState, keep: number) => {
 
 it('one empty consulship is filled at an election held by the surviving consul; only two empty seats call an interrex', () => {
   const s = game(271, 'gracchi');
+  s.flags.fasti_drift = 1; // off history's rails: on them the dice elect no suffect the records do not know (R541)
   s.month = 3;
   emptySeats(s, 1);
   player(s).senator = true;
@@ -41,6 +42,7 @@ it('one empty consulship is filled at an election held by the surviving consul; 
 
   // a man outside the Senate hears afterwards that an interrex filled both seats
   const u = game(273, 'gracchi');
+  u.flags.fasti_drift = 1;
   u.month = 3;
   emptySeats(u, 0);
   player(u).senator = false;

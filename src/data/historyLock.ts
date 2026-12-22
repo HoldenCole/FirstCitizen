@@ -112,6 +112,8 @@ export interface DatedDeath {
   dies: number;
   month?: number;
   how: string;
+  /** the world's news already tells it */
+  quiet?: boolean;
   /** killed on a day of a great war (sflags hwc_<battle>): only if Rome lost it */
   battle?: string;
   /** only in a game that has had Caesar's war, or the murder of Caesar */
@@ -207,7 +209,7 @@ export const DEATHS: DatedDeath[] = [
   { name: 'Marcus|Aemilius|Lepidus', of: -46, dies: -13, how: ', chief priest still, at Circeii, where he had been sent to live out of the way' }, // Dio 54.27.2; Suetonius, Augustus 16.4
   // ——— the Empire ———
   { name: 'Titus|Vinius|Rufinus', of: 69, dies: 69, month: 0, how: ', cut down beside the temple of Caesar an hour after Galba', after: 'four_emperors' }, // Tacitus, Histories 1.42
-  { name: 'Gaius|Oppius|Sabinus', of: 84, dies: 85, month: 11, how: ', killed with his army by the Dacians in Moesia' }, // Suetonius, Domitian 6; Jordanes, Getica 76
+  { name: 'Gaius|Oppius|Sabinus', of: 84, dies: 85, month: 5, how: ', killed with his army by the Dacians in Moesia', quiet: true }, // Suetonius, Domitian 6; Jordanes, Getica 76
   { name: 'Lucius|Valerius|Catullus Messallinus', of: 73, dies: 95, how: ', blind and feared to the last' }, // alive in 93 (Tacitus, Agricola 45), dead before Nerva's dinner of 97 (Pliny, Letters 4.22)
   { name: 'Titus|Flavius|Clemens', of: 95, dies: 95, month: 4, how: ', put to death by Domitian almost before he had laid down his consulship' }, // Suetonius, Domitian 15; Dio 67.14
   { name: 'Manius|Acilius|Glabrio', of: 91, dies: 95, month: 8, how: ', put to death on Domitian\'s order' }, // Suetonius, Domitian 10; Dio 67.14
