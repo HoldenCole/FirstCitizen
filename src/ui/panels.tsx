@@ -652,7 +652,7 @@ function ElectionRace({ s, office }: { s: GameState; office: string }) {
       </table>
       {small.length > 0 && <details><summary class="small">The smaller factors</summary><table><tbody>{small.map(([k, v]) => <tr key={k}><td class="small">{k}</td><td class="small" style={{ textAlign: 'right' }}>{signed(v)}</td></tr>)}</tbody></table></details>}
       <details style={{ marginTop: 6 }}>
-        <summary class="small">Projected field ({race.length} candidates)</summary>
+        <summary class="small">Projected field ({race.length} names so far)</summary>
         <table>
           <tbody>
             {race.map((r, i) => <tr key={r.id} class={r.isPlayer ? 'me' : i < seats ? 'win' : ''}><td>{i + 1}.</td><td>{r.name}{r.id === rivalId ? ' ' : ''}{r.id === rivalId ? <span class="tag red" data-tip={`Your chief rival: his own campaign has added ${s.player.candidacy?.rival?.push ?? 0} to his score. Answer his moves, prosecute him if he buys votes, or treat with him (Actions → Politics).`} style={{ marginLeft: 6 }}>rival</span> : null}</td><td>{r.score}</td></tr>)}

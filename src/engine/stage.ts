@@ -21,7 +21,7 @@ import { armyAge, foeOf, type Age } from './battle';
 import { battleOdds, type Tactic } from './military';
 import { CHARGES, trialChance } from './courts';
 import { projectRace, senateChooses, winChance } from './elections';
-import { withDay } from './electionEve';
+import { liveRival, withDay } from './electionEve';
 import { factionName, imperialNames } from './factionNames';
 import { speechOdds } from './followerTrial';
 import { governorOf } from './provstate';
@@ -258,7 +258,9 @@ function electionView(s: GameState, c: Ctx, id: string, v: StageView): void {
     rivals = list.slice(0, id === 'election_won' ? Math.max(1, Math.min(3, night.seats - 1)) : Math.min(3, night.seats)).map((r) => ({ id: r.id, role: night.rows.findIndex((x) => x.id === r.id) < night.seats ? 'elected' : 'defeated' }));
   } else {
     v.tide = s.player.candidacy ? (id === 'polling_day' ? withDay(s, 0) : winChance(s, office)) : 0.5;
-    rivals = projectRace(s, office).filter((r) => !r.isPlayer).slice(0, 3).map((r) => ({ id: r.id, role: '' }));
+    // the man the scene names stands first among the faces
+    const chief = liveRival(s)?.id, field = projectRace(s, office).filter((r) => !r.isPlayer && r.id !== chief);
+    rivals = [...(chief ? [{ id: chief, role: 'your chief rival' }] : []), ...field.map((r) => ({ id: r.id, role: '' }))].slice(0, 3);
   }
   v.them = rivals.filter((r) => alive(s, r.id));
   v.groups = voters(s, office, v.tide);

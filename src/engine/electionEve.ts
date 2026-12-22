@@ -50,7 +50,7 @@ const TRIBES = ['tribe Romilia', 'tribe Pollia', 'tribe Galeria', 'tribe Fabia',
 const omen = (s: GameState) => (s.flags.omenYear === s.year ? 0 : s.flags.prerogFor ? OMEN : -OMEN);
 const applyOmen = (s: GameState) => { if (s.flags.omenYear !== s.year) { s.player.candidacy!.effort = Math.max(0, s.player.candidacy!.effort + omen(s)); s.flags.omenYear = s.year; } };
 export const withDay = (s: GameState, d: number) => chanceIf(s, (c) => { const x = omen(s) + d; c.effort += x; return () => { c.effort -= x; }; });
-const liveRival = (s: GameState) => { const r = s.player.candidacy?.rival; return r && !r.withdrawn && s.people[r.id]?.alive ? r : undefined; };
+export const liveRival = (s: GameState) => { const r = s.player.candidacy?.rival; return r && !r.withdrawn && s.people[r.id]?.alive ? r : undefined; };
 
 export function electionEveMonthly(s: GameState): void {
   const c = s.player.candidacy;
