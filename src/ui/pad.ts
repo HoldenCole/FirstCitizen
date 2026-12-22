@@ -61,6 +61,8 @@ export function watchPad(run: (a: 'back' | 'end' | 'prev' | 'next' | 'menu') => 
   let on = false;
   const act = (a: PadAct) => {
     setBy('pad'); onUse();
+    const page = document.querySelector<HTMLElement>('.month-turn'); // the new month's page: any button goes on
+    if (page) { page.click(); return; }
     if (a === 'up' || a === 'down' || a === 'left' || a === 'right') { if (!turn(a)) moveFocus(a); }
     else if (a === 'pageUp' || a === 'pageDown') scrollPane(a === 'pageDown' ? 0.7 : -0.7);
     else if (a === 'ok') { const el = document.activeElement as HTMLElement | null; if (el && el !== document.body && !el.matches('.modal, .fpop, .main')) el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); else moveFocus('down'); }

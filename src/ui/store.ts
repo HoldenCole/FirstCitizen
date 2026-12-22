@@ -4,6 +4,7 @@ import { saveToStorage } from '../engine/game';
 import { log } from '../engine/util';
 import { hasSteward } from '../engine/house';
 import type { EventScene } from './eventWindow';
+import type { MonthTurnPage } from './monthTurn';
 
 type Listener = () => void;
 
@@ -38,6 +39,8 @@ export interface Prefs {
   notePlace: 'bottom-right' | 'top-right' | 'bottom-left' | 'top-center';
   /** small notices: purchases, repairs, amendments */
   notices: boolean;
+  /** the page that names the new month and what it brought */
+  monthPage: boolean;
   /** how many notes may stand at once */
   noteStack: number;
   /** short synthesized sounds */
@@ -60,7 +63,7 @@ export interface Prefs {
   told?: 1;
 }
 export const TEXT_SIZES = [100, 115, 130, 150] as const;
-export const DEFAULT_PREFS: Prefs = { results: 'note', events: 'window', told: 1, longAsWindow: true, noteSecs: 6, notePlace: 'bottom-right', notices: true, noteStack: 3, sound: true, volume: 0.6, theme: 'light', portraits: 'cast', textSize: 100, effects: 'words', still: false, marks: false };
+export const DEFAULT_PREFS: Prefs = { results: 'note', events: 'window', told: 1, longAsWindow: true, noteSecs: 6, notePlace: 'bottom-right', notices: true, monthPage: true, noteStack: 3, sound: true, volume: 0.6, theme: 'light', portraits: 'cast', textSize: 100, effects: 'words', still: false, marks: false };
 const PREFS_KEY = 'first-citizen-prefs-v1';
 const HEARD_KEY = 'first-citizen-heard-v1';
 /** What this player has been told in all his games (engine/told.ts): one number for each list, kept beside the saves, so
@@ -173,7 +176,7 @@ class Store {
   }
   setGame(g: GameState | undefined) {
     if (g) { const h = loadHeard(); if (h) g.heard = h; } // a save opened again knows what was read in the games since
-    this.game = g;
+    this.game = g; this.turned = undefined;
     this.gameNo++;
     this.tab = 'overview';
     this.mapView = undefined;
@@ -257,6 +260,10 @@ class Store {
     if (!text || (!force && !this.prefs.notices)) return;
     this.note(text);
   }
+  /** the page of the new month, while it is on the screen (ui/monthTurn.tsx) */
+  turned?: MonthTurnPage;
+  turnPage(t: MonthTurnPage) { if (this.prefs.monthPage && (t.lines.length || t.under)) this.turned = t; }
+  pageTurned(t: MonthTurnPage) { if (this.turned === t) { this.turned = undefined; this.emit(); } }
   /** the month's accounts, scratched on the steward's wax tablet */
   tablet(month: string, text: string, news: string[] = []) {
     if (!text || !this.prefs.notices) return;
@@ -273,7 +280,7 @@ class Store {
   }
   /** Notes wait while something needs an answer or a result is being read, and their time runs only once they are seen. */
   get notesWait(): boolean {
-    return !!this.question || !!this.game && (!!this.lastResult || !!this.stageSaid?.ended || !!this.game.gameOver || this.game.pending.length > 0);
+    return !!this.question || !!this.turned || !!this.game && (!!this.lastResult || !!this.stageSaid?.ended || !!this.game.gameOver || this.game.pending.length > 0);
   }
   dismiss(id: number) {
     if (!this.toasts.some((t) => t.id === id)) return;

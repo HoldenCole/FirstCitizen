@@ -135,6 +135,10 @@ export function SettingsWindow({ onClose }: { onClose: () => void }) {
             <td><Seg value={p.notices ? 1 : 0} opts={[{ v: 1, label: 'Show' }, { v: 0, label: 'Hide' }]} onPick={(v) => set({ notices: v === 1 })} /></td>
           </tr>
           <tr>
+            <th>The turn of the month<div class="small muted">A page with the month's name when it brought news. Any key or click goes on.</div></th>
+            <td><Seg value={p.monthPage ? 1 : 0} opts={[{ v: 1, label: 'Show' }, { v: 0, label: 'Hide' }]} onPick={(v) => set({ monthPage: v === 1 })} /></td>
+          </tr>
+          <tr>
             <th>Notes stay<div class="small muted">Longer notes stay a little longer.</div></th>
             <td><Seg value={p.noteSecs} opts={TIMES} onPick={(v) => set({ noteSecs: v })} disabled={!anyNotes} /></td>
           </tr>

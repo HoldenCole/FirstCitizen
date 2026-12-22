@@ -19,6 +19,7 @@ import { accounts, monthNews } from './accounts';
 import { pledgeOf } from '../engine/bonds';
 import { focusAction } from '../engine/focus';
 import { endMonth } from '../engine/game';
+import { MonthTurn } from './monthTurn';
 import { highPoints } from '../engine/highPoints';
 import { cleanPending } from '../engine/events';
 import { monthsFor } from '../data/world';
@@ -141,8 +142,10 @@ function GameScreen({ s }: { s: GameState }) {
     const rep = endMonth(s, st.vote === 'unset' ? pledgeOf(s)?.stance ?? 'abstain' : st.vote); // a promised vote is cast unless you choose otherwise
     st.vote = 'unset';
     play(s.gameOver ? 'death' : 'turn');
+    const news = s.gameOver ? [] : monthNews(s, told), page = st.prefs.monthPage;
+    if (!s.gameOver) st.turnPage({ month: monthsFor(s.year)[s.month], year: yearLabel(s.year), under: s.month === 0 && consulship(s) ? cap(consulship(s)) : undefined, lines: news });
     // on a small screen the note would lie over the page every month: the purse at the top says it, unless money was lost
-    if (!s.gameOver && (innerWidth > 720 || rep.income < rep.upkeep)) st.tablet(`${monthsFor(s.year)[s.month]} ${yearLabel(s.year)}`, `${accounts(before, p.money, rep.income, rep.upkeep, focusName)}${focusName ? ' Your unused actions went to your focus.' : ''}`, monthNews(s, told));
+    if (!s.gameOver && (innerWidth > 720 || rep.income < rep.upkeep)) st.tablet(`${monthsFor(s.year)[s.month]} ${yearLabel(s.year)}`, `${accounts(before, p.money, rep.income, rep.upkeep, focusName)}${focusName ? ' Your unused actions went to your focus.' : ''}`, page ? [] : news);
     st.commit();
   };
   // Enter ends the month (twice with actions left, as the button does) when no window is open
@@ -254,6 +257,7 @@ function GameScreen({ s }: { s: GameState }) {
         </Modal>
       )}
       {s.gameOver && !staged && <GameOver s={s} />}
+      <MonthTurn />
       <Tutorial s={s} />
     </div>
   );
