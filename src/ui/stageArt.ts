@@ -153,7 +153,7 @@ function triumph(v: StageView, c: Cast): string {
   for (let x = -20; x < (end ? 760 : 1640);) { const w = 44 + r() * 34, b = house(x, 318 + r() * 6, w, 62 + r() * 62, r); o += b.still + fill(b.lamp || 'M 0 0', 'hole'); x += w * 1.28; }
   if (end) { let steps = ''; for (let i = 0; i < 13; i++) steps += `${rect(880 + i * 11, 318 - i * 14.6, 150 - i * 4, 15)} `; o += drawn(steps, 'marble', 1.2); }
   o += temple(700, 330, 170, 190, 6, 60);
-  if (gate) { const a = 'M 300 352 V 90 H 560 V 352 H 492 V 210 C 492 150 368 150 368 210 V 352 Z'; o += drawn(a, 'marble', 2) + hatch(a, 'brick', 0.5) + drawn(rect(286, 74, 288, 18), 'marble', 1.8) + drawn(rect(300, 40, 260, 36), 'wall', 1.6) + line('M 300 116 H 560 M 300 122 H 560', 1.3) + F.g(F.car(), 'translate(410 40) scale(.6)'); }
+  if (gate) { const a = 'M 300 352 V 90 H 560 V 352 H 492 V 210 C 492 150 368 150 368 210 V 352 Z'; o += F.g(drawn(a, 'marble', 2) + hatch(a, 'brick', 0.5) + drawn(rect(286, 74, 288, 18), 'marble', 1.8) + drawn(rect(300, 40, 260, 36), 'wall', 1.6) + line('M 300 116 H 560 M 300 122 H 560', 1.3) + F.g(F.car(), 'translate(410 40) scale(.6)'), 'translate(77 63) scale(.82)'); }
   o += paving(326);
   // people along the walls, with branches
   for (let i = 0; i < 58; i++) { const x = 10 + i * 28 + r() * 10, id = i % 6; if (gate && x > 360 && x < 500) continue; o += c.put(`w${id}`, () => (id % 3 === 2 ? F.woman({ cloth: id > 3 ? 'roof' : 'toga2', arm: 'out' }) : F.citizen({ cloth: ['toga', 'edge', '', 'toga2', 'hill'][id], arm: id % 2 ? 'branch' : 'up' })), x, 362 + r() * 8, 0.66, r() < 0.5); }

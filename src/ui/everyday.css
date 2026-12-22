@@ -29,10 +29,9 @@
 .ev-head.cast-2 .ev-titles { padding-right: calc(var(--pad) + 192px + 22px); } .ev-head.cast-3 .ev-titles { padding-right: calc(var(--pad) + 296px + 22px); }
 .modal-event .ev-body { margin-top: 12px; font-size: 1.09rem; }
 .modal-event .ev-body .ev-text { margin: 0 0 8px; max-width: 48rem; font-size: inherit; }
-.ev-letter .ev-text { font-style: italic; border-left: 1px solid var(--rubric); padding-left: 18px; } .ev-letter .ev-text p.lede::first-letter, .ev-letter .lede-n .lede-num { font-style: normal; }
+.ev-letter .ev-text { font-style: italic; border-left: 1px solid var(--rubric); padding-left: 18px; } .ev-letter .ev-text p.lede:not(.lede-n)::first-letter, .ev-letter .lede-n .lede-num { font-style: normal; }
 /* every long scene opens with the same large capital; the space after a one-letter word goes, or it would leave a hole beside it */
-.ev-text p.lede { white-space: pre-line; } .modal .ev-text p.lede::first-letter { padding: 4px 5px 0 0; }
-.ev-text p.lede.lede-n::first-letter, .modal .ev-text p.lede.lede-n::first-letter, .st-text .ev-text p.lede.lede-n::first-letter { float: none; font-size: inherit; line-height: inherit; padding: 0; color: inherit; font-family: inherit; }
+.ev-text p.lede { white-space: pre-line; } .modal .ev-text p.lede:not(.lede-n)::first-letter { padding: 4px 5px 0 0; }
 .lede-num { float: left; font-family: var(--head); font-size: 2.6em; line-height: 0.9; padding: 4px 7px 0 0; color: var(--rubric); }
 .modal-event .opt { padding: 9px 12px 10px; } .modal-event .opts { margin-top: 10px; margin-bottom: 20px; }
 .opt-say { display: flex; align-items: baseline; font-size: 1.06rem; line-height: 1.35; } .opt-say > .key { flex: none; margin-right: 11px; }

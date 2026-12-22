@@ -260,7 +260,7 @@ const EV: Record<string, EventDef> = {
     // the opening turns with the year (text may roll no dice), so a man who stands year after year hears it told four ways
     id: 'polling_baskets', image: '🧺', title: () => 'At the Ballot Baskets',
     valid: (s) => !!s.player.candidacy && s.player.candidacy.year === pollYear(s) && !!liveRival(s),
-    text: (s) => `${BASKET_OPEN[Math.abs(s.year) % BASKET_OPEN.length]} in the ${TRIBES[(Math.abs(s.year) + 3) % TRIBES.length]}, the basket holds more tablets than the century has voters, half of them in the same hand, and all for ${shortName(s.people[liveRival(s)!.id])}.`,
+    text: (s) => `${BASKET_OPEN[Math.abs(s.year) % BASKET_OPEN.length]} in the ${TRIBES[(Math.abs(s.year) + 3) % TRIBES.length]}, the basket holds more tablets than there were men to vote, half of them in the same hand, and all for ${shortName(s.people[liveRival(s)!.id])}.`,
     options: [
       { label: 'Challenge the basket before the presiding consul.', hint: (s) => `Oratory check ${pct(challengeOdds(s))}: the false tablets are thrown out (your rival's support −${CHALLENGE}); otherwise the consul rules the count good, and you look a bad loser (dignitas −2)`,
         effect: (s) => {
