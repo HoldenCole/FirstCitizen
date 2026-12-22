@@ -6,8 +6,7 @@ import type { GameState } from './types';
 import { age, player, shortName } from './util';
 import { TOGA_AGE } from './childState';
 
-export const GROWN = TOGA_AGE;
-export const tooYoung = (s: GameState): boolean => age(s, player(s)) < GROWN;
+export const tooYoung = (s: GameState): boolean => age(s, player(s)) < TOGA_AGE;
 /** The reason a scene of war or command is closed to a boy, or null for a grown man. */
 export const tooYoungWhy = (s: GameState): string | null =>
   (tooYoung(s) ? `${shortName(player(s))} is ${age(s, player(s))}: a boy marches with no one, and his guardian keeps the house out of the war.` : null);

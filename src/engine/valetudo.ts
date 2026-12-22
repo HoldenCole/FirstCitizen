@@ -11,7 +11,7 @@ import type { GameState } from './types';
 import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { chance, pick, rand } from './rng';
 import * as fx from './effects';
-import { age, fmtMoney, houseHasMasks, player, shortName, yearLabel } from './util';
+import { age, fmtMoney, houseHasMasks, player, shortName, yearLabel, diesHow } from './util';
 import { currentHeir, mortality, playerDies } from './family';
 import { household, SERVANT_NAMES } from './householdState';
 import { bonds } from './bonds';
@@ -241,8 +241,8 @@ const LECTUS_OPEN: Opening[] = [
   { ok: (s, c) => houseHasMasks(s) && String(c.where).includes('Rome'), text: (_s, c) => `They have moved your bed into the atrium, as the old custom is, so that you die among the masks of the house. You are ${c.age}, and you are dying ${toYou(c.cause)}.` },
 ];
 const SUBITA_OPEN: Opening[] = [
-  { text: (_s, c) => `${c.deceased} dies ${c.where ? `${c.where}, ` : ''}${c.cause}, aged ${c.age}.` },
-  { text: (_s, c) => `It is over before anyone can run for a physician. ${c.deceased}, aged ${c.age}, dies ${c.where ? `${c.where}, ` : ''}${c.cause}.` },
+  { text: (_s, c) => `${c.deceased} ${c.where ? `dies ${c.where}, ${c.cause}` : diesHow(String(c.cause))}, aged ${c.age}.` },
+  { text: (_s, c) => `It is over before anyone can run for a physician. ${c.deceased}, aged ${c.age}, ${c.where ? `dies ${c.where}, ${c.cause}` : diesHow(String(c.cause))}.` },
 ];
 
 const legacy = (c: Ctx) => n(c.bequest);

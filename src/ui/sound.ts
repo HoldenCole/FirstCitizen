@@ -1293,7 +1293,7 @@ export function kindForEvent(eventId: string, image?: string): SoundKind {
   return 'event';
 }
 
-const DEATH_RE = /\b(dies|died|is dead|death of|you are dead)\b/i;
+const DEATH_RE = /\b(dies|died|is dead|death of|you are dead)\b|\bis (killed|executed|murdered|stabbed|beheaded|cut down)\b.*, aged \d/i;
 /**
  * Good or bad, read from the numbers a result states ("+3 Dignitas", "−2 Popularity", "+5 Stress"). Money and influence
  * spent are a price the player chose to pay, not a misfortune, so only their gains count.

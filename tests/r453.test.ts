@@ -107,6 +107,8 @@ describe('R453: small slips', () => {
   });
 });
 
+/** A game in which the house has a friend abroad: a man from the ranks has one only if the friend is a private man (R545e). */
+const tied = (sc: string, bg: string, seed: number): GameState => { for (let n = seed; n < seed + 12; n++) { const s = game(sc, bg, n); if (s.sflags.tieAbroad) return s; } throw new Error(`no tie: ${sc} ${bg}`); };
 /** The letter, answered warmly; returns the months played after the answer. */
 function answered(s: GameState): number {
   s.stats.monthsPlayed = 1; delete s.flags.tieLetterDone; delete s.flags.tieLetterFrom;
@@ -134,7 +136,7 @@ function until(s: GameState, id: string, n = 8): Ctx | undefined {
 describe('R453: the young kinsman at the door, in the first year', () => {
   it('comes two months after the son\'s letter, whatever the answer will ask; lodged, he is at the table two months later', () => {
     for (const [sc, bg] of [['gracchi', 'patrician'], ['gracchi', 'plebs'], ['catiline', 'miles'], ['nero', 'provincial']] as const) {
-      const s = game(sc, bg);
+      const s = tied(sc, bg, 11);
       const from = answered(s);
       const c = until(s, 'tie_door')!;
       expect(c).toBeTruthy();

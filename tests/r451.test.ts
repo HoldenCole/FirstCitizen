@@ -321,7 +321,7 @@ describe('R451: the 63 BC recruit marches with Pompey\'s army in Syria, and stan
       const seen: string[] = [];
       while (!s.gameOver && absMonth(s) <= mo(-63, TEMPLE.month)) {
         player(s).health = 100;
-        for (let k = 0; k < 30 && s.pending.length; k++) { seen.push(s.pending[0].eventId); resolveEvent(s, 0); }
+        for (let k = 0; k < 30 && s.pending.length; k++) { const id = s.pending[0].eventId; seen.push(id); resolveEvent(s, id === 'hg_hier_tower' ? 1 : 0); } // he does not climb the tower, where one may die
         if (absMonth(s) <= mo(-63, TEMPLE.month)) endMonth(s);
       }
       seen.push(...s.pending.map((p) => p.eventId));

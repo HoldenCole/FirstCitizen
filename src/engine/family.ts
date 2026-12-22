@@ -18,7 +18,7 @@ import { teacherBonus } from './commerce';
 import { applyWill, dropWill, fertilityBoost, isEmancipated } from './decisionState';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { makePerson } from './newgame';
-import { addOpinion, addRelation, age, fullName, gentes, log, nextOrdinal, player, playerFamilyMembers, rankOf, shortName, STAT_KEYS, yearLabel } from './util';
+import { addOpinion, addRelation, age, fullName, gentes, log, nextOrdinal, player, playerFamilyMembers, rankOf, shortName, STAT_KEYS, yearLabel, diesHow } from './util';
 import { inheritDynast } from './dynastState';
 import { inheritFollowing } from './followingState';
 import { veiled } from './virgoState';
@@ -29,7 +29,6 @@ import { ruleScale } from './rules';
 import { abroadSuccession } from './abroadState';
 import { newTongues } from './linguae';
 import { andList, bedside, deathPlace, placedByCause, slowDeath } from './valetudoState';
-import { GROWN } from './heirAge';
 import { clearOldHead, oldHead } from './oldAgeState';
 import { matchHouse, houseOfBirth } from './gensName';
 import { ownClassMatches } from './ownClass';
@@ -530,7 +529,7 @@ export function playerDies(s: GameState, cause: string, hostis = false): void {
   const said = lastWords(s, heir?.id); // and what those he helped and hurt will say at the grave (engine/vitae.ts)
   const high = lifeDeeds(s).join('|'); // what the speaker at the bier will tell, while his friends are still his
   const before = { cliB: s.player.clients, infB: Math.round(s.player.influence), popB: Math.round(s.player.popularity), optimatesB: Math.round(s.player.standing.optimates), moderatesB: Math.round(s.player.standing.moderates), popularesB: Math.round(s.player.standing.populares), digDead: Math.round(pc.dignitas) };
-  log(s, `${fullName(pc)} dies ${cause}, aged ${a}.`, 'bad');
+  log(s, `${fullName(pc)} ${diesHow(cause)}, aged ${a}.`, 'bad');
   s.player.gloryTotal += pc.dignitas;
   s.player.houseHistory.push(`${yearLabel(s.year)}: death of ${fullName(pc)}, ${highestTitle(s, pc)}, aged ${a}.`);
   // his memoirs are read at the funeral (engine/memoirs.ts); the Senate's favour from a Res Gestae counts below
@@ -647,7 +646,7 @@ function passHouse(s: GameState, pc: Person, heir: Person, deadRank: number, dea
   settleHeirFather(s); // before his guardian is chosen: his grandfather, if the old consular lives
   if (age(s, heir) < TOGA_AGE) beginWardship(s);
   // a boy has no side in a civil war: his guardian keeps the house out of it, whatever his father chose (R528, ck_vet 4)
-  if (age(s, heir) < GROWN && s.era === 'civil_war' && s.sflags.cwSide && s.sflags.cwRebel !== heir.id) s.sflags.cwSide = 'neutral';
+  if (age(s, heir) < TOGA_AGE && s.era === 'civil_war' && s.sflags.cwSide && s.sflags.cwRebel !== heir.id) s.sflags.cwSide = 'neutral';
   delete s.sflags.namedTutor; // the clause in the old will is spent either way
   s.player.stress = 20;
   s.player.influence = Math.round(s.player.influence * (death ? keep.influence : s.flags.oldHeadSeal ? SEAL_KEPT : keep.influence));

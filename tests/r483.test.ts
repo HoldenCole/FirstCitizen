@@ -207,6 +207,8 @@ describe('R483: the World map pins him where placeOf has him', () => {
   });
 });
 
+/** A game in which the house has a friend abroad: a man from the ranks has one only if the friend is a private man (R545e). */
+const tied = (sc: string, bg: string, seed: number): GameState => { for (let n = seed; n < seed + 12; n++) { const s = game(sc, bg, n); if (s.sflags.tieAbroad) return s; } throw new Error(`no tie: ${sc} ${bg}`); };
 /** The friend's letter, answered warmly (as tests/r453.test.ts); the months played after the answer. */
 function answered(s: GameState): number {
   s.stats.monthsPlayed = 1; delete s.flags.tieLetterDone; delete s.flags.tieLetterFrom;
@@ -316,7 +318,7 @@ describe('R483: the young kinsman comes to the house where its master is', () =>
   });
 
   it('a man in the ranks keeps him at the camp: a tent-party and a sutler\'s billet, never a client\'s lodging', () => {
-    const s = game('catiline', 'miles', 11);
+    const s = tied('catiline', 'miles', 11);
     answered(s);
     const c = until(s, 'tie_door')!;
     expect(c.ranks).toBe(1);

@@ -410,3 +410,9 @@ export function nextOrdinal(s: GameState, familyId: string, nomen: string): stri
 export function orderDaughters(girls: Person[]): void {
   [...girls].sort((a, b) => a.birthYear - b.birthYear || (a.birthMonth ?? 0) - (b.birthMonth ?? 0)).forEach((g, i) => { g.cognomen = FEMALE_ORDINALS[Math.min(i, FEMALE_ORDINALS.length - 1)]; });
 }
+const BY_FORCE = 'killed|executed|cut down|drowned|clubbed|beheaded|murdered|stabbed|trampled|caught|betrayed|found in hiding|poisoned|crushed|struck|burned|crucified';
+const byForce = new RegExp(`^(?:${BY_FORCE})\\b`);
+/** How a man's end is put: he "dies in his bed", but he "is killed at Cannae" (never "dies killed"). */
+export const diesHow = (cause: string, past = false): string => `${byForce.test(cause) ? (past ? 'was' : 'is') : past ? 'died' : 'dies'} ${cause}`;
+/** the line of the log in which the head of the house dies: [name, how, age] (written by family.ts, read by the annals) */
+export const HEAD_DIES = new RegExp(`^(.+?) (?:dies|is(?= (?:${BY_FORCE})\\b)) (.+), aged (\\d+)\\.$`);

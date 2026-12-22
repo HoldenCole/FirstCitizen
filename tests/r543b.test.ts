@@ -206,7 +206,7 @@ describe('Constantine\'s ten years, and Antioch', () => {
     expect(told(s, /would not go up to the Capitol/)).toBe(1);
   });
   it('a soldier of Syria is in the theatre, and hears from Better Than Antioch', () => {
-    const { seen, s } = play({ sc: 'decius', who: { ranks: 'syria' }, bg: 'miles', until: [262, 3], keep: (g) => { if (g.year === 254) g.flags.hgx_ant = 2; } });
+    const { seen, s } = play({ sc: 'decius', who: { ranks: 'syria' }, bg: 'miles', until: [262, 3], pick: { hg_ant_theatre: 2 }, keep: (g) => { if (g.year === 254) g.flags.hgx_ant = 2; } });
     expect(seen.slice(0, 3)).toEqual(['hg_ant_mariades,253,3', 'hg_ant_theatre,253,4', 'hg_ant_river,253,4']);
     expect(seen[3]).toMatch(/^hg_ant_letter,2(59|6)/);
     expect(told(s, /has taken Antioch/)).toBe(0);

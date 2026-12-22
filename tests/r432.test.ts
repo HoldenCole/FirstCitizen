@@ -13,7 +13,10 @@ import { TIE_ANSWERS, TIE_ASK, TIE_GUEST, TIE_REPLY, tieLetterMonthly, youngName
 
 type Ctx = Record<string, string | number>;
 const START = (sc: string, bg: string, seed = 11) => {
-  const s = createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background: bg, seed, scenario: sc } as never);
+  const make = (n: number) => createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background: bg, seed: n, scenario: sc } as never);
+  // a man from the ranks has a friend abroad only if the friend is a private man (R545e): the first game from this seed on in which he has one
+  let s = make(seed);
+  for (let n = seed + 1; !s.sflags.tieAbroad && n < seed + 12; n++) s = make(n);
   s.player.money = 3_000; player(s).dignitas = 20; s.player.stress = 30;
   s.player.influence = Math.max(0, influenceCap(s) - 12);
   return s;
@@ -84,7 +87,7 @@ it('the return gift varies with what was sent and who the friend is', () => {
 });
 
 it('a soldier or provincial is asked to take the young man in at his camp, never in Rome; a man in Rome is asked in Rome', () => {
-  for (const [sc, bg] of [['catiline', 'miles'], ['constantine', 'provincial'], ['social', 'socius'], ['nero', 'provincial']]) {
+  for (const [sc, bg] of [['catiline', 'miles'], ['trajan', 'provincial'], ['social', 'socius'], ['nero', 'provincial']]) {
     const s = START(sc, bg);
     expect(s.player.soldier).toBeTruthy();
     answerIn(s, 1);

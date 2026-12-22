@@ -7,7 +7,7 @@
 // returned to Rome": engine/annalVoice.ts). Each year is headed, as the Romans named a year, by its consuls: that
 // heading is kept as the year's first line ("In the consulship of …"), so the saved shape of the annals is unchanged.
 import type { AnnalYear, GameState, LogEntry } from './types';
-import { age, shortName, yearLabel } from './util';
+import { age, diesHow, HEAD_DIES, shortName, yearLabel } from './util';
 import { choiceVoice, isVerb, pastVoice, Who } from './annalVoice';
 import { indiction } from './fasti';
 import { OFFICES } from '../data/offices';
@@ -140,8 +140,6 @@ function sameNews(a: Set<string>, b: Set<string>): boolean {
   return both / (a.size + b.size - both) >= 0.6;
 }
 
-/** the head of the house's death in the log: "Marcus Valerius dies suddenly, of a stroke, aged 85." */
-const HEAD_DIES = /^(.+?) dies (.+), aged (\d+)\.$/;
 /** a kinsman's death in the log: "Valeria Tertia has died of a fever.", "Valeria dies giving birth to a son, …" */
 const KIN_DIES = /^(.+?) (has died\b|dies giving birth)/;
 
@@ -172,7 +170,7 @@ export function digestYear(s: GameState, year: number): string[] {
   const out = milestones(s, year).slice(0, ANNAL_LINES);
   // the head of the house's death: the chronicle's line, with the cause from the log, and the heir's first act joined on
   const deathAt = v.died ? out.findIndex((l) => l.startsWith(`${v.died!.name}, `) && / died aged \d+\.$/.test(l)) : -1;
-  if (deathAt >= 0) out[deathAt] = out[deathAt].replace(/ died aged (\d+)\.$/, ` died ${v.died!.cause}, aged $1.`);
+  if (deathAt >= 0) out[deathAt] = out[deathAt].replace(/ died aged (\d+)\.$/, ` ${diesHow(v.died!.cause, true)}, aged $1.`);
   const told: Set<string>[] = out.map((t) => wordsOf(t, v.names));
   const seenBefore = (t: string) => { const w = wordsOf(t, v.names); if (told.some((x) => sameNews(x, w))) return true; told.push(w); return false; };
   const items: Item[] = [];
@@ -323,7 +321,7 @@ function retell(a: AnnalYear): string[] {
   a.lines.forEach((l, i) => {
     const name = died && i < at ? dead : now;
     const chron = l.match(/^Death of (.+?), (.+), aged (\d+)\.$/);
-    if (chron) { death = out.push(`${chron[1]}, ${chron[2]}, died ${died?.[1] === chron[1] ? `${died[2]}, ` : ''}aged ${chron[3]}.`) - 1; return; }
+    if (chron) { death = out.push(`${chron[1]}, ${chron[2]}, ${died?.[1] === chron[1] ? `${diesHow(died[2], true)}, ` : 'died '}aged ${chron[3]}.`) - 1; return; }
     if (died && i === at && death >= 0) return;
     const succ = l.match(/^The Death of (.+?): (.+)$/);
     if (succ && death >= 0) { out[death] = `${out[death]} ${choiceVoice(succ[2], name)}`; return; }
