@@ -366,7 +366,7 @@ function suitorLines(s: GameState, c: Ctx, w: Person): string {
   const rival = P(s, c.rival); const cons = P(s, c.cons); const rich = P(s, c.rich);
   if (rich) out.push(`${shortName(rich)}, ${age(s, rich)}, is of ${houseOf(s, rich)}, the richest house that would have her.`);
   if (rival) {
-    const why = isRivalHouse(s, rival.familyId) ? 'who are working against you' : `who have no love for yours (relation ${s.families[rival.familyId]?.relation ?? 0})`;
+    const why = isRivalHouse(s, rival.familyId) ? 'who are working against you' : `who have no love for yours (relation ${Math.round(s.families[rival.familyId]?.relation ?? 0)})`;
     out.push(`${shortName(rival)}, ${age(s, rival)}, is of ${houseOf(s, rival)}, ${why}: the match would make a peace${s.year > -40 ? ', as the young Caesar made one when he gave his sister Octavia to Antony at Brundisium' : ''}.`);
   }
   if (cons) out.push(`${shortName(cons)}, ${age(s, cons)}, has been consul, and is ${age(s, cons) - age(s, w)} years older than she is: a consular's brother-in-law is heard in the Senate.`);
@@ -470,7 +470,7 @@ const EV: Record<string, EventDef> = {
       const w = W(s, c)!; const h = P(s, c.hid)!;
       const f = s.families[h.familyId];
       const why = isRivalHouse(s, h.familyId) ? `there is war: ${houseOf(s, h)} are working against you, and he is one of them`
-        : f && f.relation < STRAIN ? `there is bad blood: your houses are at odds (relation ${f.relation})`
+        : f && f.relation < STRAIN ? `there is bad blood: your houses are at odds (relation ${Math.round(f.relation)})`
           : `there is a quarrel: he speaks of you with contempt at his own table (his opinion ${h.opinion})`;
       const come = s.player.inRome ? 'comes to your house in a plain cloak, without her freedmen, and does not sit down' : 'writes to you in her own hand';
       const before = s.year > -37 ? 'Octavia went between her brother and Antony at Tarentum, and sent them away friends.' : 'The Sabine women once ran between their fathers and their husbands with their hair unbound, and stopped a battle in the Forum.';
@@ -589,8 +589,8 @@ const EV: Record<string, EventDef> = {
       return `${h ? `${shortName(h)}, the husband of your sister ${shortName(w)}, is dead` : `Your sister ${shortName(w)} is a widow`}. She is ${age(s, w)}, with ${kt}. In law the children are of their father's house, and his kinsmen would keep her there to raise them; her dowry comes back to her from his heirs, and it is hers, not yours. But she has written to ask whether her brother's house is still her home.${drusus}`;
     },
     options: [
-      { label: 'Bring her home, with her children.',
-        hint: (s, c) => { const w = W(s, c)!; return `${keepHint(s, w)}; her children are raised in your house, though in law they stay of their father's: her opinion ${sgn(TAKE_HER)}, each child's opinion ${sgn(TAKE_KIDS)} now and ${sgn(KEEP_KIDS_YEARLY)} every year she stays`; },
+      { label: 'Bring her home, with her children.', labelFn: (s, c) => (childrenOf(s, W(s, c)!).length ? 'Bring her home, with her children.' : 'Bring her home.'),
+        hint: (s, c) => { const w = W(s, c)!; return !childrenOf(s, w).length ? `${keepHint(s, w)}; her opinion ${sgn(TAKE_HER)}` : `${keepHint(s, w)}; her children are raised in your house, though in law they stay of their father's: her opinion ${sgn(TAKE_HER)}, each child's opinion ${sgn(TAKE_KIDS)} now and ${sgn(KEEP_KIDS_YEARLY)} every year she stays`; },
         blocked: (s, c) => keepBlocked(s, c),
         effect: (s, c) => takeIn(s, c, false) },
       { label: 'Bring her home, and adopt her son as your heir.',

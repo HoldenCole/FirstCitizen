@@ -280,7 +280,7 @@ import { hibernaMonthly } from './hiberna';
 import { apotheosisMonthly } from './apotheosis';
 import { constantinopolisMonthly } from './constantinopolis';
 import { followers } from './followingState';
-import { fortuneYearly, loanInterest, loansMonthly, styleName } from './fortune';
+import { fortuneYearly, loanInterest, loansMonthly, styleName, styleMonthly } from './fortune';
 import { schoolingCost } from './education';
 import { abroadMonthly } from './abroad';
 import { aulaMonthly } from './aula';
@@ -427,6 +427,7 @@ export function economy(s: GameState): MonthReport {
   marketMonthly(s, lines);
   if (s.month === 0) { sordidYearly(s); kinYearly(s, lines); }
   income += loansMonthly(s, lines);
+  styleMonthly(s);
   if (s.month === 0) fortuneYearly(s, lines);
   income = Math.round(income);
   upkeep = Math.round(upkeep * upkeepFactor(s));

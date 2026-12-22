@@ -103,6 +103,8 @@ export function chooseAmbition(s: GameState, id: string, target?: string): strin
   if (why) return why;
   const a: AmbitionState = { id, base: 0, since: s.year, target, marks: 0 };
   a.base = def.counted ? def.measure(s, a) : 0;
+  // the ground already covered on the day he chose it earns nothing: only what he does from now on
+  a.marks = Math.max(0, Math.min(2, Math.floor((ambitionProgress(s, a) / def.goal) * 3)));
   s.player.ambition = a;
   const house = target ? s.families[target] : undefined;
   log(s, `You set your heart on it: ${def.name}${house ? ` (the ${gentes(house.nomen)})` : ''}. ${def.desc}`, 'info');

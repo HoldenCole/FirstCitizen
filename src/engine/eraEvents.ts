@@ -276,7 +276,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
       // his notice takes only a small mark either way (Round 503)
       hint: (s, c) => (beneathNotice(s)
         ? (Number(c.won) ? `Dignitas +${SPARED.winDig}; his opinion of you becomes ${SPARED.winOpinion}` : c.side === 'loyalist' ? `Dignitas −${-SPARED.loseDig}; his opinion of you becomes −${-SPARED.loseOpinion}` : 'His opinion of you becomes neutral (0); nothing else changes')
-        : Number(c.won) ? 'Dignitas +25; +50,000 denarii; his opinion of you becomes 60' : c.side === 'loyalist' ? `Accept his clemency (his opinion becomes −20): dignitas −15, or 30% his friends have you sentenced instead: ${sentenceWords(s, 4)}` : 'His opinion of you becomes neutral (0); nothing else changes'),
+        : Number(c.won) ? 'Dignitas +25; +50,000 denarii; his opinion of you rises to 60' : c.side === 'loyalist' ? `Accept his clemency (he stays cold to you: his opinion becomes −20): dignitas −15, or 30% his friends have you sentenced instead: ${sentenceWords(s, 4)}` : 'His opinion of you becomes neutral (0); nothing else changes'),
       effect: (s, c) => {
         const pr = s.people[s.princepsId!];
         if (beneathNotice(s) && (Number(c.won) || c.side === 'loyalist')) {

@@ -11,7 +11,7 @@ import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { LAWS } from '../data/laws';
 import { clamp, rand } from './rng';
-import { addOpinion, addRelation, applyWorldDeltas, fmtMoney, lawEnacted, log, player, shortName, stat, yearLabel, yearsBetween } from './util';
+import { addOpinion, addRelation, applyWorldDeltas, fmtMoney, lawEnacted, log, player, shortName, stat, yearLabel, yearsBetween, ownTriumphs } from './util';
 import { killPerson, playerDies } from './family';
 import { absMonth, exilePlayer } from './courts';
 import { governorOf } from './provstate';
@@ -149,7 +149,7 @@ const holdWord = (h: number) => (h >= 0.75 ? 'iron' : h >= 0.55 ? 'firm' : h >= 
  *  people's love. */
 export function soldiersAppeal(s: GameState, loyalty = s.player.command?.loyalty ?? 50): number {
   const pc = player(s);
-  let a = 0.15 + stat(pc, 'martial') * 0.02 + (loyalty - 60) / 200 + Math.min(3, s.player.triumphs) * 0.05 + Math.min(0.2, pc.dignitas / 4000) + (s.player.popularity - 50) / 500;
+  let a = 0.15 + stat(pc, 'martial') * 0.02 + (loyalty - 60) / 200 + Math.min(3, ownTriumphs(s)) * 0.05 + Math.min(0.2, pc.dignitas / 4000) + (s.player.popularity - 50) / 500;
   if (pc.traits.includes('imperator')) a += 0.05;
   return clamp(a, 0, 1);
 }

@@ -194,6 +194,7 @@ const ASK: EventDef = {
     },
     {
       label: 'Tell him it is not yours to give.',
+      labelFn: (s) => (grantor(s) === 'me' ? 'Tell him no: the name of Roman is not given for friendship.' : 'Tell him it is not yours to give.'),
       hint: (s, c) => `${recOf(s, c)?.name ?? 'His'}'s regard for you ${sg(CIV.refused)}`,
       effect: (s, c) => {
         const x = recOf(s, c)!;

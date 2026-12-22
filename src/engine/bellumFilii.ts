@@ -11,7 +11,7 @@ import './histwars'; // hw_begins, whose options these join
 import { chain, inCity, optionOf, scene, type Choice, type Ctx } from './hingeDays';
 import { chance } from './rng';
 import * as fx from './effects';
-import { addOpinion, age, hasHeld, log, player, shortName, yearLabel } from './util';
+import { addOpinion, age, hasHeld, log, player, shortName, yearLabel, isPrinceps } from './util';
 import { absMonth } from './courts';
 import { killPerson } from './family';
 import { governorOf } from './provstate';
@@ -91,7 +91,7 @@ EVENTS.hw_begins?.options.push(
     hint: () => `His opinion −${-FILIUS.keepLike}, stress −2`,
     effect: (s) => { const p = son(s)!; addOpinion(p, FILIUS.keepLike, 'you kept me from the war'); return fx.join('You tell him that you need him here. He says that he understands. He is very polite to you for some months, and he knows, before anyone else in the street does, the name of every man who has gone', `${p.praenomen}'s opinion −${-FILIUS.keepLike}`, fx.stress(s, -2)); } },
   // the young man of family
-  { label: 'Write to the general, and ask for a tribune\'s place.', hidden: (s, c) => noTribune(s, c) !== null, blocked: noTribune,
+  { label: 'Write to the general, and ask for a tribune\'s place.', hidden: (s, c) => isPrinceps(s) || noTribune(s, c) !== null, blocked: noTribune,
     hint: (s, c) => `Oratory check ${Math.round(fx.checkChance(s, 'oratory', TRIBUNE_DC) * 100)}%: you leave Rome for ${place(s, c.hw)} on the general's staff, with its battles, and Rome's actions close until you come home; otherwise dignitas −1`,
     effect: (s, c) => {
       const g = general(s, c)!;

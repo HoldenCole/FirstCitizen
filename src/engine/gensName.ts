@@ -9,6 +9,8 @@ export function houseOfBirth(s: GameState, w: Person): Family | undefined {
   const f = w.fatherId ? s.people[w.fatherId] : undefined;
   const byFather = f ? s.families[f.familyId] : undefined;
   if (byFather && !byFather.isPlayer) return byFather;
+  const left = w.bornIn ? s.families[w.bornIn] : undefined;
+  if (left && !left.isPlayer) return left;
   // the first house of her name, as the divorce in engine/family.ts sends her home
   return Object.values(s.families).find((x) => !x.isPlayer && femaleName(x.nomen) === w.nomen);
 }

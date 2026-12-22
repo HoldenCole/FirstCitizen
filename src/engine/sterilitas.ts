@@ -24,6 +24,7 @@
 // module notices a succession itself (marciaBy is no longer the head) and forgets her, so no key needs clearing then.
 // The dowry goes back through engine/dos.ts#oweDowry (or engine/family.ts#divorce's own repayment when dos.ts cannot take
 // the claim), and the adoption is engine/family.ts#adopt, as the Decisions tab's Adopt a Son and Heir does it.
+import { houseOfBirth } from './gensName';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
@@ -38,7 +39,6 @@ import { isWard } from './childState';
 import { isChristian } from './religionState';
 import { merit } from './faith';
 import { absMonth } from './courts';
-import { femaleName } from '../data/names';
 import { ancestorsMasked } from './station';
 
 type Ctx = Record<string, string | number>;
@@ -123,7 +123,7 @@ export function marriedYears(s: GameState, w: Person): number {
 export const barren = (s: GameState, w: Person): boolean => liberi(s) === 0 && marriedYears(s, w) >= BARREN_YEARS;
 
 /** The house engine/family.ts#divorce sends her back to (and offends): the one whose name she bears. */
-const nameHouse = (s: GameState, w: Person) => Object.values(s.families).find((f) => !f.isPlayer && femaleName(f.nomen) === w.nomen);
+const nameHouse = (s: GameState, w: Person) => houseOfBirth(s, w);
 /** The men bound to you by this marriage (engine/bonds.ts), with whom engine/family.ts#divorce breaks faith. */
 const marriageBonds = (s: GameState, w: Person) =>
   [...new Set((s.player.bonds ?? []).filter((b) => b.broken === undefined && b.why.startsWith('the marriage of') && b.why.includes(fullName(w))).map((b) => b.pid))];

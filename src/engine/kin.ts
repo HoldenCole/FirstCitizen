@@ -121,7 +121,7 @@ const KIN_EVENTS: Record<string, EventDef> = {
     weight: (s) => (grown(s) && inLaws(s).some((p) => p.opinion <= -30) ? 2 : 0), cooldown: 24,
     ctx: (s) => pickOne(s, inLaws(s).filter((p) => p.opinion <= -30)),
     valid: alive,
-    text: (s, c) => `Word reaches you that ${kinName(s, who(s, c))} is telling every dinner table in Rome what he thinks of you. Coming from your own wife's family, it is believed.`,
+    text: (s, c) => `Word reaches you that ${kinName(s, who(s, c))} is telling every dinner table in Rome what ${who(s, c).gender === 'f' ? 'she' : 'he'} thinks of you. Coming from your own ${who(s, c).familyId === s.people[player(s).spouseId ?? '']?.bornIn ? 'wife\'s family' : 'kin'}, it is believed.`,
     options: [
       { label: 'Send him a generous gift.', hint: (s) => `−${fmtMoney(giftCost(s))}; his opinion +25`, blocked: (s) => (s.player.money < giftCost(s) ? 'Not enough money' : null), effect: (s, c) => { addOpinion(who(s, c), 25, 'A gift to make peace'); return fx.join(fx.money(s, -giftCost(s)), `Silver cups, and a warm letter. He goes quiet (opinion +25)`); } },
       { label: 'Confront him.', hint: (s) => `Intrigue check ${pct(fx.checkChance(s, 'intrigue', 6))}: he backs down (his dignitas −5); or dignitas −3 and his opinion −10`, effect: (s, c) => { const p = who(s, c); if (fx.roll(s, fx.checkChance(s, 'intrigue', 6))) { p.dignitas = Math.max(0, p.dignitas - 5); return `You remind him of a few things about his own past. He stops talking.`; } addOpinion(p, -10, 'You confronted him'); return fx.join('He tells the story of the confrontation too', fx.dignitas(s, -3)); } },

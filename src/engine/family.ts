@@ -28,7 +28,7 @@ import { newTongues } from './linguae';
 import { andList, bedside, deathPlace, slowDeath } from './valetudoState';
 import { GROWN } from './heirAge';
 import { clearOldHead, oldHead } from './oldAgeState';
-import { matchHouse } from './gensName';
+import { matchHouse, houseOfBirth } from './gensName';
 import { ownClassMatches } from './ownClass';
 import { FREED_KIN_ODDS, isFreedman, isFreedSon, takePatronShare, wasSlave } from './libertusState';
 import { deathScene as kinDeathScene } from './contuberniumState'; // which deaths in the house are scenes of their own (R529)
@@ -164,6 +164,7 @@ export function marry(s: GameState, a: Person, b: Person, dowry: number): void {
   if (otherFam.headId && otherFam.headId !== other.id) addBond(s, 'amicitia', otherFam.headId, `the marriage of ${fullName(a)} and ${fullName(b)}`);
   // Bride moves into the husband's household (in practice — marriage sine manu kept her legally in her father's family)
   if (playerSide.gender === 'm') {
+    other.bornIn = otherFam.id;
     other.familyId = playerSide.familyId;
     s.flags.famEpoch = (s.flags.famEpoch ?? 0) + 1;
     other.opinion = Math.max(other.opinion, 40);
@@ -199,7 +200,7 @@ export function divorce(s: GameState, personId: string, dowry: 'pay' | 'returned
   b.spouseId = undefined;
   s.flags[`divorced_${a.gender === 'm' ? `${a.id}_${b.id}` : `${b.id}_${a.id}`}`] = 1;
   // she returns to her birth family: find a family with her nomen
-  const fam = Object.values(s.families).find((f) => !f.isPlayer && femaleName(f.nomen) === b.nomen);
+  const fam = b.familyId === a.familyId || b.gender === 'f' ? houseOfBirth(s, b) : undefined;
   if (fam) {
     b.familyId = fam.id;
     s.flags.famEpoch = (s.flags.famEpoch ?? 0) + 1;

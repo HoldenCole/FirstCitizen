@@ -48,7 +48,7 @@ const EV: Record<string, EventDef> = {
           if (fx.roll(s, blameOdds(s))) { r.dignitas = Math.max(0, r.dignitas - 10); return fx.join(`You remind the Fathers, gravely, of what ${shortName(r)} did, and of what the Sibyl says of such things. By evening the boatmen are cursing his name.`, `${shortName(r)}'s dignitas −10`, `his opinion −15`, fx.influence(s, 3), soak(s, SOAK)); }
           return fx.join('You hint at the gods\' anger. An old consular asks drily whether the gods also flooded the river last winter, and the year before. Laughter.', fx.dignitas(s, -3), `${shortName(r)}'s opinion −15`, soak(s, SOAK));
         } },
-      { label: 'Get your own goods and tenants out first.', hint: () => `Your buildings take only condition −${Math.round(SOAK / 3)}; costs 500; popularity −2`,
+      { label: 'Get your own goods and tenants out first.', hint: () => `Your buildings' condition −${Math.round(SOAK / 3)}, not more; costs 500 denarii; popularity −2`,
         blocked: (s) => (!low(s).length ? 'You own nothing on the low ground' : s.player.money < 500 ? 'You need 500 denarii.' : null),
         effect: (s) => fx.join('Your men carry the stores up to the top floors and shore the walls with timber, while the neighbours shout for help that does not come.', soak(s, Math.round(SOAK / 3)), fx.money(s, -500), fx.popularity(s, -2)) },
       { label: 'Wait on the Palatine for the water to go down.', hint: (s) => (low(s).length ? `Your buildings soak (condition −${SOAK})` : 'Nothing lost but sleep'),

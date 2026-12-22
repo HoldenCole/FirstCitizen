@@ -1298,6 +1298,10 @@ const ACCUSED_OPEN: ((latin: string) => string)[] = [
 /** A private citizen's troubles, not a Princeps'. */
 const PRIVATE_LIFE = new Set(['client_in_trouble', 'street_gang', 'poet', 'merchant_venture', 'chariot_races', 'rival_smear', 'dinner_invitation', 'friend_loan', 'loan_request', 'fire_insula', 'philosopher', 'feud_clients', 'feud_dinner', 'feud_rumour', 'feud_informer', 'bribe_offer', 'acq_meet_informer', 'acq_meet_poet', 'acq_meet_centurion']);
 
+/** Scenes that need somebody over you: a consul who can fine you, a curator who measures your pipe, a Princeps who lends.
+ *  For the man on the throne they do not come, whoever sends them. */
+export const UNDER_CAESAR = new Set(['pignoris_capio', 'water_theft', 'alimenta', 'heir_calls', 'rival_invective', 'sumptuary_lictor', 'follower_poached', 'reditus_sale', 'sea_loan', 'sea_overdue', 'defixio_offer', 'trial_jury', 'centumviri_brief', 'circus_star', 'libera_legatio', 'library_offer', 'operae', 'clients_adrift']);
+
 export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | undefined {
   const now = absMonth(s);
   const eligible = Object.values(EVENTS).filter((e) => {
@@ -1307,7 +1311,7 @@ export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | u
     if (player(s).exiled && !EXILE_OK.has(e.id)) return false;
     if (tooFarFor(s, e.id) || shutToFreed(s, e.id)) return false;
     // the master of the world does not defend fullers in court or bet on the Reds
-    if (imperialNames(s) && s.princepsId === s.playerId && PRIVATE_LIFE.has(e.id)) return false;
+    if (imperialNames(s) && s.princepsId === s.playerId && (PRIVATE_LIFE.has(e.id) || UNDER_CAESAR.has(e.id))) return false;
     // a ward lives a boy's life: boyhood scenes and the things that happen to anyone
     if (isWard(s) ? !e.id.startsWith('child_') && !CHILD_EVENTS_OK.has(e.id) : e.id.startsWith('child_')) return false;
     const last = s.flags[`ev_${e.id}`];
@@ -1352,9 +1356,10 @@ export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | u
  *  cannot be there (engine/truthGate.ts), and put by those set
  *  in Rome while he is away from it (engine/homeScenes.ts). */
 export function cleanPending(s: GameState): void {
+  const caesar = isPrinceps(s);
   s.pending = s.pending.flatMap((pe) => {
     const ev = EVENTS[pe.eventId];
-    if (!ev) return [];
+    if (!ev || (caesar && UNDER_CAESAR.has(pe.eventId))) return [];
     if (!ev.valid || ev.valid(s, pe.ctx)) return truthHolds(s, pe) ? [pe] : [];
     const other = ev.orElse?.(s, pe.ctx);
     return other ? [other] : [];
@@ -1369,7 +1374,7 @@ export function heldScenesMonthly(s: GameState): void {
 }
 
 export function optionLabel(s: GameState, o: EventOption, ctx: Ctx): string {
-  return rulerWords(s, o.labelFn ? o.labelFn(s, ctx) : o.label);
+  return rulerWords(s, o.labelFn ? o.labelFn(s, ctx) : o.label).replace(/\((\d{2,})\)/, (_m, n: string) => `(${Number(n).toLocaleString('en-US')} denarii)`);
 }
 
 // ————— the beats of a trial (trial_day, trial_speech, trial_verdict) —————

@@ -41,7 +41,7 @@ import { HIST_BY_ID, HIST_GENERALS, HIST_WARS, type HistChapter, type HistTruce,
 import { END_MONTH, WAR_ENDS, type WarEnd } from '../data/peaces';
 import { PROVINCES, isRomanIn, provinceNameIn } from '../data/world';
 import { chance, clamp } from './rng';
-import { addYears, applyWorldDeltas, log, newId, player, sgn, shortName, STAT_NAMES, yearLabel, yearsBetween } from './util';
+import { addYears, applyWorldDeltas, log, newId, player, sgn, shortName, STAT_NAMES, yearLabel, yearsBetween, isPrinceps } from './util';
 import { absMonth } from './courts';
 import { governorOf } from './provstate';
 import { endWar } from './military';
@@ -558,15 +558,17 @@ const begins: EventDef = {
   title: (_s, c) => { const def = HIST_BY_ID[String(c.hw)]; return (c.again ? def?.truce?.title : undefined) ?? def?.title ?? 'War'; },
   text: (s, c) => {
     const def = HIST_BY_ID[String(c.hw)];
-    const intro = (c.again ? def.truce?.broken : undefined) ?? def.intro; // a war broken off by its peace, breaking out again
+    const told = (c.again ? def.truce?.broken : undefined) ?? def.intro;
+    const mine = isPrinceps(s) && !s.player.command;
+    const intro = mine ? told.replace(/The Princeps, an old soldier, is going east himself/, 'You are going east yourself').replace(/\bThe Princeps has decided/g, 'You have decided').replace(/\bThe Princeps wants/g, 'You want') : told; // a war broken off by its peace, breaking out again
     const where = PROVINCES[def.province].name;
     const sol = s.player.soldier;
     const you = sol ? (sol.province === def.province ? '\n\nYour legion is already there.' : '\n\nYour legion may yet be sent.') : s.player.command?.province === def.province ? '\n\nThe war is in your province. It is yours to fight.' : '';
-    return `${intro}\n\nThe war will be fought in ${where}. Whoever commands there will decide how it goes; whoever does not will read the news.${you}`;
+    return `${intro}\n\nThe war will be fought in ${where}. ${mine ? 'Your generals will fight it in your name, and Rome will hold you to account for how it goes.' : 'Whoever commands there will decide how it goes; whoever does not will read the news.'}${you}`;
   },
   options: [
     // (a man with no part in it may always just read the news)
-    { label: 'Wait for the news, like everyone else.', labelFn: (s, c) => (commands(s, c) ? 'Call the legates, and say nothing to Rome until there is something to say.' : inRanks(s, c) ? 'Sharpen your sword, and keep your thoughts to yourself.' : 'Wait for the news, like everyone else.'),
+    { label: 'Wait for the news, like everyone else.', labelFn: (s, c) => (commands(s, c) ? 'Call the legates, and say nothing to Rome until there is something to say.' : inRanks(s, c) ? 'Sharpen your sword, and keep your thoughts to yourself.' : isPrinceps(s) ? 'Seal the generals\' orders, and wait for the couriers.' : 'Wait for the news, like everyone else.'),
       hint: () => 'Nothing gained or lost', effect: () => 'The war is on the map: watch it on the Wars view.' },
     // its commander: his own purse for the men's boots
     { label: 'Buy the men boots and cloaks before they march.', hidden: (s, c) => !commands(s, c), blocked: (s, c) => (!commands(s, c) ? 'The war is not yours to fight.' : s.player.money < BEGIN.boots ? `You need ${BEGIN.boots.toLocaleString('en-US')} denarii.` : null),
@@ -589,7 +591,7 @@ const begins: EventDef = {
       hint: () => `Renown +${BEGIN.renown}, Stress +${BEGIN.rankStress}; your tentmates' bond −${BEGIN.rankBond} (they would rather live)`,
       effect: (s) => { const sol = s.player.soldier!; sol.renown += BEGIN.renown; sol.bond = clamp(sol.bond - BEGIN.rankBond, 0, 100); return fx.join('The centurion writes it down. "Everyone asks once," he says', `Renown +${BEGIN.renown}`, `your tentmates' bond −${BEGIN.rankBond}`, fx.stress(s, BEGIN.rankStress)); } },
     // a free man of the city with nothing to keep him there
-    { label: 'Give your name to the levy, and go.', hidden: (s, c) => noEnlisting(s) !== null || !goesWhere(c), blocked: (s, c) => noEnlisting(s) ?? (goesWhere(c) ? null : 'There is no levy for it.'),
+    { label: 'Give your name to the levy, and go.', hidden: (s, c) => isPrinceps(s) || noEnlisting(s) !== null || !goesWhere(c), blocked: (s, c) => noEnlisting(s) ?? (goesWhere(c) ? null : 'There is no levy for it.'),
       hint: (s, c) => `You leave Rome and serve in the ranks in ${provinceNameIn(goesWhere(c) ?? '', s.year)}: soldier's pay, battles, a centurion's stick, and in time perhaps your own${s.player.calling ? '. You give up your calling in the city' : ''}`,
       effect: (s, c) => giveName(s, goesWhere(c)!) },
   ],

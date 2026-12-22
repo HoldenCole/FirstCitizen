@@ -1,6 +1,6 @@
 // The game's own windows for a question, and for keeping, opening and carrying games: never the browser's prompt or confirm.
 import { useState } from 'preact/hooks';
-import { deleteSlot, describeSave, exportSave, importSave, loadFromStorage, saveToSlot, SAVE_SLOTS, slotInfo, type GameState, type SlotInfo } from '../engine/game';
+import { autosaveDamaged, autosaveText, deleteSlot, describeSave, exportSave, importSave, loadFromStorage, saveToSlot, SAVE_SLOTS, slotInfo, type GameState, type SlotInfo } from '../engine/game';
 import { monthsFor } from '../data/world';
 import { yearLabel } from '../engine/util';
 import { Modal } from './common';
@@ -60,10 +60,32 @@ function takeUp(s: GameState) {
   store.toast(`You take up the life of ${lifeOf(describeSave(s))}.`, true);
 }
 
+/** Put a text on the clipboard, or into a file where there is none; then go on. */
+function copyOut(text: string, then: () => void) {
+  const file = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+    a.download = 'first-citizen-damaged-save.txt';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    then();
+  };
+  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => { store.toast('The damaged game is copied: paste it into a file to keep it.', true); then(); }, file); else file();
+}
+
 /** Do something that writes over the autosave, asking first if a life would be lost by it. */
 export function overAutosave(what: string, yes: string, run: () => void) {
   if (store.game) store.saveNow();
   const old = loadFromStorage();
+  if (!old && autosaveDamaged()) {
+    store.ask({
+      title: what,
+      text: 'There is a game in the autosave that cannot be read: it is damaged, or a newer version of First Citizen made it. The other game takes its place there. Copy it first if you want to keep it for later.',
+      yes, run,
+      alt: { label: 'Copy it first', run: () => { copyOut(autosaveText(), run); } },
+    });
+    return;
+  }
   if (!old || old.gameOver) { run(); return; }
   const free = freeSlot();
   store.ask({

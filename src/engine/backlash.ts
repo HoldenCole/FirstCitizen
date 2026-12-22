@@ -99,7 +99,7 @@ const EV: Record<string, EventDef> = {
         lapse(s);
         return fx.join('He takes the money and keeps his veto', paid, 'Bribery exposure +10');
       } },
-      { label: 'Have the tribes depose him.', hint: () => 'The bill goes to the vote; −15 standing with the Optimates, and the backlash will be fierce', blocked: (s) => (canDepose(s) ? null : 'Only a tribune carrying a bill to the Plebeian Council can do this.'), effect: (s, c) => {
+      { label: 'Have the tribes depose him.', hint: () => 'The bill goes to the vote; popularity +4; −15 standing with the Optimates, and the backlash will be fierce', blocked: (s) => (canDepose(s) ? null : 'Only a tribune carrying a bill to the Plebeian Council can do this.'), effect: (s, c) => {
         markVeto(s, c);
         addHeat(s, 10);
         s.flags.deposedTribune = s.year;

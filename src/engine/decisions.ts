@@ -824,9 +824,9 @@ export const DECISIONS: DecisionDef[] = [
   {
     id: 'dedicate_spoils', name: 'Dedicate Spoils in the Temple', group: 'regular',
     desc: 'Hang captured arms and a golden crown in the temple of Jupiter on the Capitol: thanks to the god who gave you victory.',
-    shown: (s) => s.player.triumphs > (s.flags.spoilsDedicated ?? 0),
+    shown: (s) => ownTriumphs(s) > (s.flags.spoilsDedicated ?? 0),
     cost: () => ({ money: 5000 }),
-    run: (s) => { s.flags.spoilsDedicated = s.player.triumphs; return fx.join('The spoils hang on the temple walls with your name beneath', fx.money(s, -5000), pietas(s, 6), pax(s, 2), fx.dignitas(s, 5)); },
+    run: (s) => { s.flags.spoilsDedicated = ownTriumphs(s); return fx.join('The spoils hang on the temple walls with your name beneath', fx.money(s, -5000), pietas(s, 6), pax(s, 2), fx.dignitas(s, 5)); },
   },
 ];
 

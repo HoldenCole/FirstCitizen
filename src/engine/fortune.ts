@@ -31,10 +31,16 @@ export function styleYearlyText(s: GameState, st: Style): string {
   return 'No change: you live as a man of your rank should';
 }
 
+/** Months a man must have lived one way before a year's judgement falls on it. */
+export const STYLE_YEAR = 9;
+/** Counts the months lived in one style: a splendid January is not a splendid year. */
+export function styleMonthly(s: GameState): void { s.flags.styleMonths = Math.min(12, (s.flags.styleMonths ?? 11) + 1); }
 function styleYearly(s: GameState, lines: string[]): void {
   const r = rankOf(s, player(s));
   const st = styleOf(s);
+  const lived = s.flags.styleMonths ?? 12;
   if (r === 0 || st === 'fitting') return;
+  if (lived < STYLE_YEAR) { lines.push(`Your household: ${st}, but only for ${lived} month${lived === 1 ? '' : 's'}. Rome judges a man by the year.`); return; }
   const pc = player(s);
   if (st === 'frugal') {
     if (pc.traits.includes('stoic')) lines.push(`Your household: frugal, and men call it old Roman virtue. ${fx.dignitas(s, 1)}.`);
@@ -206,6 +212,7 @@ ACTIONS.push(
       })),
     },
     run: (s, st) => {
+      if (st !== styleOf(s)) s.flags.styleMonths = 0;
       s.player.style = st as Style;
       return `Your house will live ${styleName(s)}: about ${fmtMoney(styleCost(s))} a month. ${styleYearlyText(s, st as Style)}.`;
     },

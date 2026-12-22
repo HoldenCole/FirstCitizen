@@ -2,13 +2,13 @@
 // of the jurors' patrons, to the Vestals, to her father's friends (Terentia worked for Cicero's recall while he
 // sat in exile). A wife who did not could end the marriage with one sentence, "tuas res tibi habeto", and take
 // her dowry home. Long years abroad wear at a marriage: Pompey came home from the East to divorce Mucia.
+import { houseOfBirth } from './gensName';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
-import { addOpinion, addRelation, player, shortName, stat } from './util';
+import { addOpinion, addRelation, player, shortName, stat, fullName } from './util';
 import { divorce, dowryBack } from './family';
 import { wifeOf } from './wife';
-import { femaleName } from '../data/names';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -40,8 +40,7 @@ const valid = (s: GameState, c: Record<string, unknown>) => wifeOf(s)?.id === c.
 function goes(s: GameState, c: Record<string, unknown>, keepDowry: boolean): string {
   const w = her(s, c);
   // she ended it, so the bond with her father's house dissolves without a breach on your side
-  const fam = Object.values(s.families).find((f) => !f.isPlayer && femaleName(f.nomen) === w.nomen);
-  if (fam?.headId) s.player.bonds = (s.player.bonds ?? []).filter((b) => !(b.pid === fam.headId && b.broken === undefined && b.why.startsWith('the marriage of')));
+  s.player.bonds = (s.player.bonds ?? []).filter((b) => !(b.broken === undefined && b.why.startsWith('the marriage of') && b.why.includes(fullName(w))));
   divorce(s, s.playerId, keepDowry ? 'kept' : 'returned');
   return keepDowry ? `${shortName(w)} goes back to her father's house` : fx.join(`${shortName(w)} goes back to her father's house, and her dowry goes with her`, fx.money(s, -Number(c.dowry)));
 }
@@ -61,18 +60,18 @@ const EV: Record<string, EventDef> = {
     id: 'wife_leaves', image: '📜', title: () => 'Tuas Res Tibi Habeto', valid,
     text: (s, c) => `A freedman of ${shortName(her(s, c))}'s father brings a tablet with the old formula on it: "Keep your things to yourself." Your wife is divorcing you. Her father wants her dowry back, ${Number(c.dowry).toLocaleString()} denarii, within the year, as the law says.`,
     options: [
-      { label: 'Let her go, and pay back the dowry.', hint: (_s, c) => `Divorce; −${Number(c.dowry).toLocaleString()} denarii`, effect: (s, c) => goes(s, c, false) },
-      { label: 'Go to her and plead with her to stay.', hint: (s) => `A gift of ${giftSum(s).toLocaleString()} denarii; ${pct(pleadOdds(s))} she stays (her opinion +30); otherwise she goes all the same, with the dowry`,
+      { label: 'Let her go, and pay back the dowry.', hint: (_s, c) => `Divorce; −${Number(c.dowry).toLocaleString()} denarii; her house −35`, effect: (s, c) => goes(s, c, false) },
+      { label: 'Go to her and plead with her to stay.', hint: (s) => `A gift of ${giftSum(s).toLocaleString()} denarii; ${pct(pleadOdds(s))} she stays (her opinion +30); otherwise she goes all the same, with the dowry (her house −35)`,
         blocked: (s) => (s.player.money < giftSum(s) ? `You need ${giftSum(s).toLocaleString()} denarii for the gift` : null),
         effect: (s, c) => {
           const gift = fx.money(s, -giftSum(s));
           if (chance(s, pleadOdds(s))) { addOpinion(her(s, c), 30, 'You pleaded with her to stay'); return fx.join('You bring the necklace yourself, and stay to talk until the lamps are lit. She tears up the tablet', gift, 'her opinion +30'); }
           return fx.join('She hears you out, and keeps the necklace, and goes', gift, goes(s, c, false));
         } },
-      { label: 'Fight her father over the dowry.', hint: (s) => `${pct(dowryOdds(s))} you keep the dowry (her house −15); otherwise you pay it and look petty (dignitas −4)`,
+      { label: 'Fight her father over the dowry.', hint: (s) => `${pct(dowryOdds(s))} you keep the dowry (her house −50); otherwise you pay it and look petty (dignitas −4; her house −35)`,
         effect: (s, c) => {
           const w = her(s, c);
-          const fam = Object.values(s.families).find((f) => !f.isPlayer && femaleName(f.nomen) === w.nomen);
+          const fam = houseOfBirth(s, w);
           if (chance(s, dowryOdds(s))) { if (fam) addRelation(s, fam.id, -15); return fx.join('Your accounts show the dowry spent on her household. The arbiter agrees', goes(s, c, true), fam ? 'her house −15' : ''); }
           return fx.join('The arbiter finds for her father, and the Forum enjoys the story', goes(s, c, false), fx.dignitas(s, -4));
         } },

@@ -1,9 +1,9 @@
 // Your wife, as a person. A Roman wife was her father's daughter as much as her husband's partner: her house could
 // quarrel with yours, her counsel could be sharper than your friends', and a rumour about her (the Bona Dea scandal)
 // could cost you more than any vote. Caesar divorced his wife because Caesar's wife must be above suspicion.
+import { houseOfBirth } from './gensName';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
-import { femaleName } from '../data/names';
 import { chance, pick } from './rng';
 import { addOpinion, addRelation, gentes, player, shortName, stat } from './util';
 import { divorce, dowryBack } from './family';
@@ -13,7 +13,7 @@ import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 export const wifeOf = (s: GameState): Person | undefined => { const id = player(s).spouseId; const w = id ? s.people[id] : undefined; return w?.alive && w.gender === 'f' ? w : undefined; };
-const birthHouse = (s: GameState, w: Person) => Object.values(s.families).find((f) => !f.isPlayer && femaleName(f.nomen) === w.nomen);
+const birthHouse = (s: GameState, w: Person) => houseOfBirth(s, w);
 const counselOdds = (w: Person) => Math.min(0.9, 0.35 + stat(w, 'intrigue') * 0.05);
 const mediateOdds = (s: GameState) => fx.checkChance(s, 'stewardship', 8);
 const suitOdds = (s: GameState) => fx.checkChance(s, 'oratory', 9);

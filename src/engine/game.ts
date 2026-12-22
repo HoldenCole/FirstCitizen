@@ -443,6 +443,13 @@ export function loadFromStorage(slot?: string): GameState | undefined {
   }
 }
 
+/** Something is kept as the autosave, but it cannot be read: a new life must not wipe it out without a word. */
+export function autosaveDamaged(): boolean {
+  try { return !!(localStorage.getItem(SAVE_KEY) ?? localStorage.getItem(OLD_SAVE_KEY)) && !loadFromStorage(); } catch { return false; }
+}
+/** The autosave as it lies in storage, readable or not, for the player to copy. */
+export const autosaveText = (): string => { try { return localStorage.getItem(SAVE_KEY) ?? localStorage.getItem(OLD_SAVE_KEY) ?? ''; } catch { return ''; } };
+
 // ————— places to keep a game (the Saves window) —————
 /** The places a game can be kept in, besides the autosave. */
 export const SAVE_SLOTS = ['1', '2', '3', '4', '5', '6'] as const;

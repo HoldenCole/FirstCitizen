@@ -24,6 +24,7 @@
 // or condemned by a public court (and so stripped of his citizenship), leaves your power and your line under the mark
 // emancipation sets (flags.emancipated_<id>, engine/decisionState.ts), which keeps him out of family.ts#heirCandidates.
 // A wife you put away has her dowry claimed back through engine/dos.ts#oweDowry, less the shares the law let you keep.
+import { houseOfBirth } from './gensName';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef, type EventOption } from './events';
 import { chance, clamp, pick } from './rng';
@@ -41,7 +42,6 @@ import { christianStatus } from './faithState';
 import { isChristian, rel } from './religionState';
 import { dowryEstimate, oweDowry, retentionShare, type Mores } from './dos';
 import { veiled } from './virgoState';
-import { femaleName } from '../data/names';
 import { PROVINCES, isRomanIn } from '../data/world';
 
 type Ctx = Record<string, string | number>;
@@ -278,7 +278,7 @@ const caesarOp = (s: GameState, d: number): string => {
 
 const moresOf = (kind: Kind): Mores => (kind === 'adultery' ? 'adultery' : 'lesser');
 /** The house she was born to, as family.ts#divorce finds it: the house that takes offence. */
-const herHouse = (s: GameState, w: Person) => Object.values(s.families).find((f) => !f.isPlayer && femaleName(f.nomen) === w.nomen);
+const herHouse = (s: GameState, w: Person) => houseOfBirth(s, w);
 /** Her dowry, and what the law lets you keep when you put her away for her fault: a sixth for each child up to three, a
  *  sixth more for adultery, an eighth for lesser misconduct (Ulpian, Tituli 6.10, 6.12; engine/dos.ts). */
 export function dowryTerms(s: GameState, w: Person, mores: Mores): { sum: number; keep: number; kids: number } {

@@ -39,6 +39,8 @@ export interface Person {
   spouseId?: string;
   fatherId?: string;
   motherId?: string;
+  /** the house she married out of (engine/gensName.ts): two branches may bear one name */
+  bornIn?: string;
   /** the man who adopted him (engine/family.ts adopt); fatherId stays his father by blood */
   adoptedBy?: string;
   childrenIds: string[];

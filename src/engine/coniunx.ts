@@ -6,19 +6,19 @@
 // The scenes of a wish, a quarrel and a child's marriage take the place of the month's chance scene (nearScene), and are
 // never on top of one. The wedding: the flame-coloured veil, the parted hair, "Talassio", the threshold, fire and water,
 // "where you are Gaius, I am Gaia" (Plutarch, Roman Questions 1, 29-31, 86-87; Catullus 61; Festus 55L).
+import { houseOfBirth } from './gensName';
 import { isFreedman } from './libertusState';
 import type { GameState, Inner, Person, StatKey } from './types';
 import { EVENTS, type EventDef } from './events';
 import { bestFriend, childrenNow, friendsNow, innerOf, keepInMind, mindOf, nameOf, saidLines, steady, swornBond, tieOf, wifeNow, type Tie } from './intima';
 import { marriageCandidates, proposeMarriage, type Match } from './family';
-import { femaleName } from '../data/names';
 import { isChristian } from './religionState';
 import { veiled } from './virgoState';
 import { isWard } from './childState';
 import { PLANS, rivals } from './rivalState';
 import { rel } from './religionState';
 import { ACTIONS, type ActionDef } from './actions';
-import { addOpinion, addRelation, age, gentes, hasHeld, log, player, shortName, stat, STAT_NAMES, yearLabel } from './util';
+import { addOpinion, addRelation, age, gentes, hasHeld, log, player, shortName, stat, STAT_NAMES, yearLabel, ownTriumphs } from './util';
 import * as fx from './effects';
 
 type Ctx = Record<string, string | number>;
@@ -33,7 +33,7 @@ const He = (p: Person) => (f(p) ? 'She' : 'He');
 const His = (p: Person) => (f(p) ? 'Her' : 'His');
 const has = (p: Person, ...t: string[]) => t.some((x) => p.traits.includes(x));
 /** her father's house: she keeps its name */
-const birthHouse = (s: GameState, w: Person) => Object.values(s.families).find((x) => !x.isPlayer && femaleName(x.nomen) === w.nomen);
+const birthHouse = (s: GameState, w: Person) => houseOfBirth(s, w);
 const brotherOf = (s: GameState, w: Person): Person | undefined => { const h = birthHouse(s, w); return h && Object.values(s.people).find((p) => p.alive && p.gender === 'm' && p.familyId === h.id && !p.exiled && Math.abs(p.birthYear - w.birthYear) <= 20 && ((!!w.fatherId && p.fatherId === w.fatherId) || p.id === h.headId)); };
 const learn = (p: Person, k: StatKey) => { p.stats[k] = Math.min(20, p.stats[k] + 1); return `${his(p)} ${STAT_NAMES[k].toLowerCase()} +1`; };
 
@@ -374,7 +374,7 @@ const TALK: Record<'wife' | 'boy' | 'grown' | 'friend', ((s: GameState, p: Perso
   boy: [
     () => 'You are shown a scab, a dead beetle and a drawing of a horse, or it may be of you.',
     (s) => isFreedman(s) ? '"Why is he a slave?" You say that you were one. You are looked at for some time. "But you came back," you are told.' : '"Why is he a slave?" You give the answer that your father gave you. It does not sound any better.',
-    (s) => (s.player.triumphs > 0 ? 'You are asked to tell the battle again, with the part that you left out the last time.' : undefined),
+    (s) => (ownTriumphs(s) > 0 ? 'You are asked to tell the battle again, with the part that you left out the last time.' : undefined),
     () => 'You hear the whole of today\'s lesson, from the beginning, with one breath between the two halves of it.',
   ],
   grown: [
