@@ -387,7 +387,7 @@ export function learningLines(s: GameState): string[] {
   const out: string[] = [];
   for (const [t, r] of Object.entries(s.player.tongues ?? {}).sort((a, b) => order(a[0]) - order(b[0]))) {
     const n = tongueName(t, s.year);
-    if (r.m && r.level < 2) out.push(`${n}: ${r.m} month${r.m === 1 ? '' : 's'} among its speakers, the last ${r.w ?? 'abroad'}; ${r.level < 1 ? TONGUE_AMONG.working : TONGUE_AMONG.fluent} give a ${r.level < 1 ? 'working' : 'fluent'} tongue`);
+    if (r.m && r.level < 2) out.push(`${n}: ${r.m} month${r.m === 1 ? '' : 's'}${r.level ? ' in all, as of now,' : ''} among its speakers, the last ${r.w ?? 'abroad'}; ${r.level < 1 ? TONGUE_AMONG.working : TONGUE_AMONG.fluent} give a ${r.level < 1 ? 'working' : 'fluent'} tongue`);
     else if (r.h && r.level < 1) out.push(`${n}: ${r.h} month${r.h === 1 ? '' : 's'} with one of its speakers under your roof; ${TONGUE_HOUSE.months} give a working tongue`);
   }
   return out;
