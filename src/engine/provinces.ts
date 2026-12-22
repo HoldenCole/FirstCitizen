@@ -494,7 +494,7 @@ export const CASES: Case[] = [
     // lines: recommended, refused
     id: 'citizenship', weight: () => 2,
     variants: [
-      { title: 'A Petition for Citizenship', text: (c) => `The leading man of ${c}, who fed your legions last winter, asks you to recommend him for Roman citizenship.`,
+      { title: 'A Petition for Citizenship', text: (c) => `The leading man of ${c}, who found the province its bread in a bad winter, asks you to recommend him for Roman citizenship.`,
         labels: ['Recommend him.', 'Refuse: citizenship is not a reward for grain.'],
         lines: ['When the grant comes he will take your family name, as new citizens do, and bring his town with him.', 'He bows, and goes home to tell his town what Roman gratitude is worth.'] },
       { title: 'The Doctor’s Petition', text: (c) => `A Greek doctor of ${c}, who pulled your quaestor through the fever last autumn, asks you to write to Rome for his citizenship, and his sons'.`,
@@ -502,7 +502,7 @@ export const CASES: Case[] = [
         lines: ['When the grant comes he will take your family name, and half the sick of the province will come to his door as your friends.', 'He bows, and goes home to tell his patients what Roman gratitude is worth.'] },
       { title: 'The Old Cavalryman', text: (c) => `The captain of the horsemen raised in ${c}, who has ridden for Rome for twenty years and has the scars to show it, asks you to recommend him and his troopers for citizenship, as other generals have done for men like them.`,
         labels: ['Recommend them.', 'Refuse: the citizenship is not a soldier\'s pay.'],
-        lines: ['When the grant comes they will take your family name, and their sons will serve in your legions.', 'The old captain salutes, and rides home to tell his men what Roman gratitude is worth.'] },
+        lines: ['When the grant comes they will take your family name, and their sons will serve in the legions.', 'The old captain salutes, and rides home to tell his men what Roman gratitude is worth.'] },
     ],
     answers: [
       { hint: () => 'Clients +15, a friend in the province (province\'s regard +4); Optimates −1', effect: (s, v) => fx.join(v.lines[0], fx.clients(s, 15), fx.standing(s, 'optimates', -1), paren(repOf(s, 4))) },

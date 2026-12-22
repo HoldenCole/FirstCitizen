@@ -16,7 +16,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, randInt } from './rng';
 import * as fx from './effects';
-import { addOpinion, addRelation, log, newId, player, shortName, stat, yearsBetween } from './util';
+import { addOpinion, addRelation, log, newId, player, shortName, stat, vary, yearsBetween } from './util';
 import { caesarsWar } from './timeline';
 import { CHARGES, estimateConviction, evidenceAgainst, immuneFromTrial, isInformer, scheduleTrial, trialChance } from './courts';
 import { remember } from './rivalState';
@@ -106,6 +106,7 @@ export function reditusMonthly(s: GameState): void {
   watchDock(s);
   watchReign(s);
   amnesty(s);
+  settledBack(s);
   const pc = player(s);
   if (s.pending.length || pc.exiled) return;
   if (saleScene(s)) return;
@@ -173,6 +174,22 @@ function saleScene(s: GameState): boolean {
   return true;
 }
 
+/** Months from his recall in which he may still be on the road home. After that he has been back for some time, and stands
+ *  for office and pleads like anyone else: nobody meets him at the gate. */
+const ROAD_HOME = 4;
+function settledBack(s: GameState): void {
+  const list = exilesOf(s);
+  const stay = list.filter((k) => {
+    const p = s.people[k.id], key = `reditusBack_${k.id}`;
+    if (!p?.alive || p.exiled) { delete s.flags[key]; return true; }
+    s.flags[key] ??= s.stats.monthsPlayed;
+    if (s.stats.monthsPlayed - s.flags[key] < ROAD_HOME) return true;
+    delete s.flags[key];
+    return false;
+  });
+  if (stay.length !== list.length) keep(s, stay);
+}
+
 /** One of your exiles is home again: the scene at the gate. */
 function homeScene(s: GameState): boolean {
   const list = exilesOf(s);
@@ -181,8 +198,10 @@ function homeScene(s: GameState): boolean {
   const back = live.find((k) => !s.people[k.id].exiled);
   if (!back) return false;
   if (isPrinceps(s)) { keep(s, live.filter((k) => k !== back)); return false; } // you are Caesar: you let him home yourself
-  if (!chance(s, 0.5)) return false;
+  // (the last month of his road home it comes without the dice)
+  if (!chance(s, 0.5) && s.stats.monthsPlayed - (s.flags[`reditusBack_${back.id}`] ?? 0) < ROAD_HOME - 1) return false;
   keep(s, live.filter((k) => k !== back));
+  delete s.flags[`reditusBack_${back.id}`];
   s.flags.reditusAt = s.stats.monthsPlayed;
   const kind = returnKind(s);
   const nova = kind === 'princeps' && newReign(s) ? 1 : 0;
@@ -223,17 +242,27 @@ function strikeScene(s: GameState): boolean {
 }
 
 // ————— the scenes —————
+const ISLANDS = [
+  'The new Caesar has opened the islands. The exiles are coming home, no one may now be charged with treason, and in the Senate the men who informed against them are being named one by one.',
+  'There is a new Caesar, and the first thing he has signed is a list. The ships have gone out to the islands with it. Men whom nobody has spoken of aloud for years are being spoken of at dinner.',
+  'The new reign has begun with a pardon, as new reigns do. The harbours are full of men with grey beards and one box, asking whether their houses are still standing.',
+];
+const GATE = [
+  'He reaches the gate tomorrow, with his kin and his clients along the road to meet him. Rome is waiting to see where you will stand.',
+  'He slept last night at the tenth milestone, and will be at the gate by noon. His sons went out to him on foot. More than one man has asked you today whether you have plans for tomorrow.',
+  'He is expected tomorrow. They have hung a wreath on his door, which has not been painted since he left. You will have to be somewhere when he comes in, and it will be noticed where.',
+];
 function homeText(s: GameState, c: Ctx): string {
-  const p = P(s, c), n = shortName(p);
+  const p = P(s, c), n = shortName(p), salt = Number(p.id.replace(/\D/g, '')) || 0;
   const yrs = Number(c.yrs);
   const when = yrs ? `${yrs} year${yrs === 1 ? '' : 's'} ago` : 'years ago';
   let how: string;
   if (c.kind === 'venia') how = `Caesar is restoring the condemned: men convicted, he says, in a single day, by juries that sat with soldiers around the court. He has had the praetors and tribunes carry the laws, and ${n} is on the list.`;
-  else if (c.kind === 'princeps' && c.nova) how = `The new Caesar has opened the islands. The exiles are coming home, no one may now be charged with treason, and in the Senate the men who informed against them are being named one by one${s.year >= 98 ? ', as they were when Nerva succeeded Domitian' : ''}. ${n} is coming home${c.hard ? ', and everyone in the Curia knows who accused him' : ''}.`;
-  else if (c.kind === 'princeps') how = `Caesar, at the prayers of his family, has given ${n} leave to come home.`;
+  else if (c.kind === 'princeps' && c.nova) how = `${vary(s, ISLANDS, salt)}${s.year >= 98 && vary(s, ISLANDS, salt) === ISLANDS[0] ? ' It was done in the same way when Nerva succeeded Domitian.' : ''} ${n} is coming home${c.hard ? ', and everyone in the Curia knows who accused him' : ''}.`;
+  else if (c.kind === 'princeps') how = vary(s, [`Caesar, at the prayers of his family, has given ${n} leave to come home.`, `His mother and his sisters have stood in Caesar's way every morning since the autumn, in black. ${n} may come home.`, `Caesar was asked for something at dinner, and was in a good temper, and gave it. ${n} may come home.`], salt);
   else how = `A tribune's bill has passed the tribes: the Roman people have voted ${n} home.${s.year >= -98 ? ' When they recalled Metellus Numidicus in 98 BC, a whole day was not long enough for the men who met him at the gate.' : ''}`;
   const farm = estateOf(s, p.id) ? ` His farm in the Alban hills is yours: you bought it at the auction of his goods.` : '';
-  return `${how}\n\nYou accused him of ${chargeName(c.charge)} ${when}, and the jury sent him away.${farm} He reaches the gate tomorrow, with his kin and his clients along the road to meet him. Rome is waiting to see where you will stand.`;
+  return `${how}\n\nYou accused him of ${chargeName(c.charge)} ${when}, and the jury sent him away.${farm} ${vary(s, GATE, salt + 1)}`;
 }
 
 const EV: Record<string, EventDef> = {

@@ -10,6 +10,7 @@ import { OFFICES } from '../data/offices';
 import { ASKS, ASKS_AGE, MATTERS, TABLE, TOPICS, type Ask, type Facts, type Manner, type TableGain, type TableNames, type TableScene, type Tone } from '../data/talk';
 import { voiceKey, voiceScenes, type Grant, type VoiceScene } from '../data/voices';
 import { dayYear } from './cotidieState';
+import { newlyCrowned } from './timeline';
 import { newFirst, tell, tellIndex, untold } from './told';
 import { REMARKS } from '../data/toldTexts';
 import { natureOf, tellingDeed, type Nature } from './natura';
@@ -105,6 +106,8 @@ const FIRST = ['mourning', 'deed_bad', 'feud', 'deed_good', 'debt', 'lost', 'my_
 function topicFits(s: GameState, p: Person, f: ReturnType<typeof factsOf>, i: number, follow: boolean): boolean {
   const t = TOPICS[i];
   if (!inYears(s, t)) return false;
+  if (t.id === 'tn_f_acclaim' && !newlyCrowned(s, 3)) return false; // the House has just acclaimed him
+  if (t.id === 'en_f_recitation' && s.month !== 3) return false; // "It is April"
   if (!!t.caesar !== (p.id === s.princepsId) || (t.follow && !follow)) return false;
   switch (t.like ?? t.id) {
     case 'deed_good': return !!f.deed && !!f.deedGood;

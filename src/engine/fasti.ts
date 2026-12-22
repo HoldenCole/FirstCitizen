@@ -239,8 +239,11 @@ export function openingPrinces(s: GameState, year: number): string[] | undefined
   const read = list.map(readFasti).filter((r) => r.prince);
   // a prince the game has never had in Rome (Volusianus in 253) names his year all the same; one it had, and who is dead, does not
   if (!read.length || !read.every((r) => prince(s, r.prince!, year) || !known(s, r.prince!))) return undefined;
-  return read.map((r) => r.prince!.label);
+  return read.map((r) => labelNow(s, r.prince!));
 }
+/** The name the prince goes by today: next year's consuls are read out in 28 BC, and nobody is called Augustus until the
+ *  January after. */
+const labelNow = (s: GameState, pr: FastiPrince): string => (pr.label === 'Augustus' && s.year < -27 ? 'Caesar' : pr.label);
 
 /** The names a year under the emperors bears, when one of its princes opened it. Off the rails the other seat is the
  *  game's own man's: `others`, or the first of the sitting college. */
@@ -251,7 +254,7 @@ export function eponyms(s: GameState, year = s.year, others?: string[]): string[
   const seats = seatsOf(s, year) ?? [];
   const rails = fastiOnRails(s);
   const own = others ?? (s.magistrates.consul ?? []).filter((id) => s.people[id]).map((id) => shortName(s.people[id]));
-  return read.map((r, i) => (r.prince ? r.prince.label : !rails ? own.find((n) => !princes.includes(n)) ?? ''
+  return read.map((r, i) => (r.prince ? labelNow(s, r.prince) : !rails ? own.find((n) => !princes.includes(n)) ?? ''
     : passedIn(s, year).some((x) => x.name === nameKey(r.man!) && s.people[x.holder]) ? shortName(s.people[passedIn(s, year).find((x) => x.name === nameKey(r.man!))!.holder])
     : s.people[seats[i]] ? shortName(s.people[seats[i]]) : shortName({ ...r.man!, gender: 'm' } as unknown as Person))).filter(Boolean);
 }

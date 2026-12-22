@@ -94,7 +94,7 @@ const JOBS: { job: string; value: number }[] = [
 
 export function episcopusMonthly(s: GameState): void {
   const pc = player(s);
-  if (s.gameOver || s.pending.length || pc.exiled) return;
+  if (s.gameOver || s.pending.length || pc.exiled || !s.player.inRome) return;
   if (!bishopsCourtOpen(s) || s.princepsId === s.playerId || s.player.soldier || s.player.command || s.player.staffPost) return;
   if (churchRank(s) >= 4 || age(s, pc) < 20 || netWorth(s) < 5000) return; // a bishop is the court; a boy or a poor man has no tenants
   if (s.flags.episcopusAt !== undefined && s.stats.monthsPlayed - s.flags.episcopusAt < EPISC_COOLDOWN) return;

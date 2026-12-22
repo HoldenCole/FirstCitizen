@@ -24,6 +24,7 @@
 // The adopted son leaves his father's list of children (he is out of his power in law) but keeps his father and
 // mother by blood (fatherId, motherId); his mother keeps him in hers. As family.ts#adopt does in the other direction,
 // he takes the house, its names and its party; the eldest son, or the designated heir, is never asked for.
+import { onThrone } from './whoNow';
 import type { Family, GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick, randInt } from './rng';
@@ -110,7 +111,7 @@ export function sonToAsk(s: GameState): Person | undefined {
 
 /** Your house is worth asking, and its sons are yours to give (in the heir's start a living father holds them). */
 export function worthAsking(s: GameState): boolean {
-  if (heirsElder(s)) return false;
+  if (heirsElder(s) || onThrone(s)) return false; // nobody asks Caesar for his son
   return s.families[s.playerFamilyId].prestige >= HOUSE_MIN || player(s).senator;
 }
 

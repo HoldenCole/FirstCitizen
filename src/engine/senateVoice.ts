@@ -6,7 +6,7 @@ import type { Faction, GameState, Motion, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp } from './rng';
 import { factionName } from './factionNames';
-import { addOpinion, addStanding, player, sgn, shortName } from './util';
+import { addOpinion, addStanding, hasHeld, player, rankOf, sgn, shortName } from './util';
 import { ARGUMENTS, motionStance, seniority, speak, speechChance } from './senate';
 import * as fx from './effects';
 
@@ -31,7 +31,7 @@ function bestArg(s: GameState, stance: 'for' | 'against'): keyof typeof ARGUMENT
 export function senateVoiceMonthly(s: GameState): void {
   const pc = player(s);
   const m = s.senate.motion;
-  if (!m || m.asked || s.gameOver || !pc.senator || pc.exiled || !s.player.inRome || s.pending.length || m.proposerId === pc.id) return;
+  if (!m || m.asked || s.gameOver || !pc.senator || pc.exiled || pc.currentOffice === 'consul' /* he presides, and asks the others */ || !s.player.inRome || s.pending.length || m.proposerId === pc.id) return;
   if (s.stats.monthsPlayed - (s.flags.voiceAt ?? -99) < 8 || !chance(s, 0.12)) return;
   m.asked = 1;
   s.flags.voiceAt = s.stats.monthsPlayed;
@@ -120,9 +120,9 @@ const EV: Record<string, EventDef> = {
       const a = s.people[String(c.forId)];
       const b = s.people[String(c.againstId)];
       const sides = [a ? `${shortName(a)}, who spoke for the motion, stands by the statue of Victory` : '', b ? `${shortName(b)}, who spoke against, by the door` : ''].filter(Boolean).join('; ');
-      return `"Qui hoc censetis, illuc transite; qui alia omnia, in hanc partem." You were not asked for your opinion: men of your rank seldom are. Now the senators rise and cross the floor. ${sides}. Where you stand will be seen.`;
+      return `"Qui hoc censetis, illuc transite; qui alia omnia, in hanc partem." ${rankOf(s, player(s)) >= 3 || hasHeld(player(s), 'praetor') ? 'You were not asked for your opinion today: the consul had what he wanted from the first few, and has put it to the vote before it came down to you.' : 'You were not asked for your opinion: men of your rank seldom are.'} Now the senators rise and cross the floor. ${sides}. Where you stand will be seen.`;
     },
-    valid: (s, c) => live(s, c),
+    valid: (s, c) => live(s, c) && player(s).currentOffice !== 'consul',
     options: [
       {
         labelFn: (s, c) => `Cross to ${shortName(s.people[String(c.forId)])}`,

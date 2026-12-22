@@ -28,7 +28,7 @@ import { WAR_PEOPLE } from './limes';
 import { provState } from './provstate';
 import { imperialNames } from './factionNames';
 import { chance, clamp, rand } from './rng';
-import { addOpinion, log, sgn, shortName } from './util';
+import { addOpinion, log, sgn, shortName, vary } from './util';
 import { staffWord } from './station';
 import * as fx from './effects';
 import { exterKey, exterus, knowExterus, moveRegard, noteExterus, regardOf, regardWordOf } from './exteri';
@@ -1103,7 +1103,7 @@ const SCENES: Scene[] = [
   { id: 'feast', image: '🍷', title: (_s, c) => (wet(c) ? 'An Invitation Across the River' : 'An Invitation Across the Border'),
     text: (s, c) => [
       `${name(c)} of ${tribe(c)} invites you across to ${his(c)} ${seat(c)} for a feast.${pid(c) === 'germans' ? ' Among the Germans, it is said, peace and war and the choosing of chiefs are talked over at the drinking.' : ` ${cap1(he(c))} would have you at ${his(c)} table, as a friend.`}`,
-      `A rider comes ${beyondPhrase(provOf(c))} with an ox for your table and an invitation: ${name(c)} of ${tribe(c)} is marrying a daughter, and would have the Roman at the feast.`,
+      `A rider comes ${beyondPhrase(provOf(c))} with an ox for your table and an invitation: there is to be a wedding in the house of ${name(c)} of ${tribe(c)}, and ${he(c)} would have the Roman at the feast.`,
     ][Number(c.o) % 2 || 0] + oddsLine(s, c),
     answers: [
       { label: 'Cross over with a small escort, and go.', d: { regard: 10, raid: -4 }, p: 0.15, risk: { health: -8, regard: -6 }, riskText: 'a quarrel at the drinking ends with knives drawn',
@@ -1150,9 +1150,13 @@ const SCENES: Scene[] = [
     ][Number(c.o) % 2 || 0],
     answers: [
       { label: 'Give the goods back, and fine your own men.', d: { regard: 6, trade: 8, merit: -2 }, note: 'had his traders\' goods given back',
-        says: (_s, c) => `The goods go back ${overTo(c)}, and two of the gatekeepers lose a month's pay.` },
+        says: (s, c) => vary(s, [`The goods go back ${overTo(c)}, and two of the gatekeepers lose a month's pay.`,
+          `The cart goes back ${overTo(c)} with everything in it but one bale, which nobody can account for. You pay for the bale, and take it out of the gatekeepers.`,
+          `You have the men who keep the gate count the goods back onto the cart themselves, aloud, with the traders standing by. Then you fine them.`,
+          `The goods go back ${overTo(c)}. The oldest of the gatekeepers says that it has always been done like this. You fine him double.`,
+          `You have the lawful duty painted up on a board beside the gate, in two languages, and fine the men under it. The cart goes home ${overTo(c)}.`], 3) },
       { label: 'Keep the goods for the treasury.', d: { regard: -6, trade: -6, merit: 4 }, note: 'lost his traders\' goods at your gate',
-        says: () => 'The goods are sold for the treasury, and the ledger looks well.' },
+        says: (s) => vary(s, ['The goods are sold for the treasury, and the ledger looks well.', 'They fetch a fair price in the market behind the camp, and it is written down on the right page. Nobody comes across to trade for a while.', 'The clerk enters them as undeclared, and the matter is closed on your side of the gate.'], 5) },
       { label: 'Give them back, for a private consideration.', d: { money: 500, regard: 2, trade: 4 }, p: 0.25, risk: { merit: -8, dignitas: -3 }, riskText: 'the governor hears of it',
         // the Prefect of Egypt is the governor there: it is Caesar who would hear
         riskFn: (s) => (s.player.post?.id === 'praef_aegypti' ? 'word of it reaches Caesar' : 'the governor hears of it'),

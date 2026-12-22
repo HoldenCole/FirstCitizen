@@ -69,7 +69,7 @@ export const MEDIUM: ((t: Told0) => Beat)[] = [
   (t) => {
     const asker = t.wife || t.friend || t.steward;
     return {
-      text: `${t.wife ? `In the evening it is too warm to go in. ${t.wife} has her sandals off.` : t.friend ? `In the evening ${t.friend} comes round, eats most of the olives, and hears about it.` : `In the evening ${t.steward} brings the lamp, and does not go.`} "You are half-way," ${asker === t.wife ? 'she' : 'he'} says. "If you are lucky. What is it that you still want? I do not mean what you ought to want. I have heard that one."\n\nNobody has asked you for years. You find that there is an answer.`,
+      text: `${t.wife ? `In the evening it is too warm to go in. ${t.wife} has her sandals off.` : t.friend ? `In the evening ${t.friend} comes round, eats most of the olives, and hears about it.` : `In the evening ${t.steward} brings the lamp, and does not go.`} "You are half-way," ${asker === t.wife ? 'she' : 'he'} says. "If you are lucky. What is it that you still want? I do not mean what you ought to want. I have heard that one."\n\nNobody has asked you that for years. You find that there is an answer.`,
       opts: [
         t.freed ? { say: '"To have them forget that I ever wore the cap."', then: '"They will not," you are told. "But your son will. He will be quite unbearable." You think about that, and find that it would do', g: { stress: 1, influence: 1 }, k: 'cap' }
           : { say: '"To stand higher than my father stood."', then: t.wife ? '"And then?" she says. You had not got as far as that. "Well," she says, "I shall need another dress"' : '"And then?" You had not got as far as that. The olives go round again', g: { stress: 1, influence: 1 }, k: 'honor' },

@@ -24,20 +24,20 @@ export const HIS_FLAGS = [
   // his body
   'morbus', 'morbusFeeYear', 'lostActions',
   // his last long absence from his wife (family.ts birthTick)
-  'absFrom', 'absTo',
+  'absFrom', 'absTo', 'absBits', 'absBitsAt',
   // what Caesar said to him, and what the courts cost him
   'humNomen', 'humGratia', 'courtsWarn', 'kinDeathN',
   // a freedman's days owed, his patron's calls and grudge, his ward and his seat at Ostia (libertus.ts); his tomb and his kin are the house's
   'libCalls', 'libHeirs', 'libDays', 'libGrudge', 'libPromise', 'libSchool', 'libSocius', 'libWaited', 'libWork', 'libMagister', 'libSevir', 'lib_pretium', 'libUxorN', 'libUxorDay', 'lib_vocat',
   // the plot he had joined (coniuratio.ts)
-  'coniStep', 'coniAt', 'coniEdge', 'coniCall', 'coniThanks',
+  'coniStep', 'coniAt', 'coniEdge', 'coniCall', 'coniWait', 'coniThanks', 'postLeftAt',
 ];
 /** His own, by string flag. */
 export const HIS_SFLAGS = [
   'wants', 'graveWord', 'curiaClash', 'risingHeld', 'tl_rose_postumus', 'matchNo', 'libMind', 'decianPaper',
   'pythia', 'pythiaRead', 'pythiaSnap', 'pythiaLast', 'councilLast',
   'friendVotesWhy', 'ranAgainst', 'leaderOf', 'pact', 'amicusOf', 'boundMotion', 'boundTo', 'boundVote', 'tribuneWith', 'tribuneProv',
-  'soldierPatronFamily', 'morbusCare', 'quaestorPost', 'prodigyPatron', 'lastWarProv', 'filiusAt', 'tiroMen', 'talkLast', 'coniOf', 'coniMan', 'coniMade',
+  'soldierPatronFamily', 'morbusCare', 'quaestorPost', 'prodigyPatron', 'lastWarProv', 'filiusAt', 'tiroMen', 'talkLast', 'coniOf', 'coniMan', 'coniMade', 'amicusDead', 'postLeft',
 ];
 /** Keys made of a prefix and an office, or (R537e) a list of texts he has read (told.ts); what he did in the great
  *  days (hgx_: engine/hingeDays.ts, R538b); and what age did to him (aet: oldAge.ts, R538d);

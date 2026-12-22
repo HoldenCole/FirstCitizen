@@ -181,12 +181,17 @@ export function postOdds(s: GameState, def: PostDef): number {
   return clamp(0.3 + (pr.opinion - def.opinion) / 80 + pc.dignitas / 1500 + (s.flags.amicus ? 0.1 : 0) + stat(pc, def.kind === 'military' ? 'martial' : def.kind === 'fiscal' ? 'stewardship' : 'oratory') * 0.015, 0.05, 0.9);
 }
 
+/** In his year of office at Rome: he has work, and Caesar gives him no other. */
+const magistracy = (s: GameState): boolean => ['quaestor', 'aedile', 'tribune_plebs', 'praetor', 'consul', 'censor'].includes(player(s).currentOffice ?? '');
+/** He handed this post over to a successor inside the last year. */
+const HANDED = 12;
+const handedOver = (s: GameState, id: string): boolean => s.sflags.postLeft === id && absMonth(s) - (s.flags.postLeftAt ?? -1e6) < HANDED;
 /** the posts past the officer grades: a man commanded before he stewarded a province (Pflaum's careers: procurators were rarely under thirty) */
 const SENIOR = new Set(['procurator', 'praef_classis', 'praef_annonae', 'praef_aegypti', 'praef_praetorio', 'leg_legionis', 'curator_aquarum', 'praef_urbi']);
 export function eligiblePosts(s: GameState): PostDef[] {
   const a = age(s, player(s));
-  if (a < 18) return []; // no boy is made an officer of Caesar's, whatever his father held
-  return POSTS.filter((p) => !p.needs(s) && (a >= 30 || !SENIOR.has(p.id)));
+  if (a < 18 || magistracy(s)) return []; // no boy is made an officer of Caesar's, whatever his father held; nor a man in his year of office
+  return POSTS.filter((p) => !p.needs(s) && !handedOver(s, p.id) && (a >= 30 || !SENIOR.has(p.id)));
 }
 
 export function takePost(s: GameState, id: string): string {
@@ -194,7 +199,7 @@ export function takePost(s: GameState, id: string): string {
   const province = postProvince(s, def);
   s.player.post = { id, since: absMonth(s), until: absMonth(s) + def.years * 12, merit: 50, province };
   if (province) noteJourney(s, province, 'post', postTitle(s, def).name); // the map of a life (engine/iterVitae.ts, R463)
-  if (def.abroad) s.player.inRome = false;
+  s.player.inRome = !def.abroad; // a post in the city brings home a man who was riding with Caesar when it was given him
   s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(player(s))} was made ${postTitle(s, def).name}${province ? ` in ${PROVINCES[province]?.name ?? province}` : ''}.`);
   log(s, `You are appointed ${postTitle(s, def).name} (${postTitle(s, def).latin})${province ? ` in ${PROVINCES[province]?.name}` : ''}.`, 'good');
   return fx.join(`You are ${postTitle(s, def).name}${province ? ` in ${PROVINCES[province]?.name}` : ''} for ${def.years} years`, fx.dignitas(s, def.dignitas), `Salary ${def.salary.toLocaleString()} a month`);
@@ -204,6 +209,7 @@ function endPost(s: GameState, why: 'term' | 'resign' | 'recalled'): string {
   const post = s.player.post!;
   const def = POST_BY_ID[post.id];
   delete s.player.post;
+  s.sflags.postLeft = post.id; s.flags.postLeftAt = absMonth(s);
   if (!player(s).exiled && !postedAway(s)) s.player.inRome = true; // a man on a governor's staff stays where he serves
   (s.player.postsHeld ??= []).push(post.id);
   const pr = reigning(s);
@@ -974,10 +980,10 @@ ACTIONS.push(
     id: 'petition_post', name: 'Petition the Princeps for a Post', category: 'politics',
     desc: 'Send a petition (libellus) to the Palatine, with the right friends to put it in his hand. The odds depend on his opinion of you, your dignitas, and how great a post you ask for.',
     visible: (s) => !!reigning(s) && !busy(s),
-    blocked: (s) => (s.player.influence < 10 ? 'You need 10 influence to get a petition read.' : absMonth(s) - (s.flags.petitionPostAt ?? -1e6) < 6 ? 'Your last petition is still on his desk.' : null),
-    arg: { kind: 'route', label: 'Which post?', options: (s) => POSTS.filter((p) => p.track === careerTrack(s)).map((p) => ({ value: p.id, label: `${postTitle(s, p).name} (${postTitle(s, p).latin})`, detail: `${p.desc} ${p.years} years, ${p.salary.toLocaleString()}/month${postAt(s, p).replace(/^ in/, ', in')}${postSea(s, p)}. Odds ${Math.round(postOdds(s, p) * 100)}%.`, disabled: p.needs(s) ?? undefined })) },
+    blocked: (s) => (magistracy(s) ? 'Not in your year of office.' : s.player.influence < 10 ? 'You need 10 influence to get a petition read.' : absMonth(s) - (s.flags.petitionPostAt ?? -1e6) < 6 ? 'Your last petition is still on his desk.' : null),
+    arg: { kind: 'route', label: 'Which post?', options: (s) => POSTS.filter((p) => p.track === careerTrack(s)).map((p) => ({ value: p.id, label: `${postTitle(s, p).name} (${postTitle(s, p).latin})`, detail: `${p.desc} ${p.years} years, ${p.salary.toLocaleString()}/month${postAt(s, p).replace(/^ in/, ', in')}${postSea(s, p)}. Odds ${Math.round(postOdds(s, p) * 100)}%.`, disabled: p.needs(s) ?? (handedOver(s, p.id) ? 'You have just handed it over to another man.' : undefined) })) },
     // with no post chosen yet (the odds tag on the action), the best odds among the posts open to you
-    odds: (s, arg) => (arg ? (POST_BY_ID[arg] ? postOdds(s, POST_BY_ID[arg]) : 0) : Math.max(0, ...POSTS.filter((p) => p.track === careerTrack(s) && !p.needs(s)).map((p) => postOdds(s, p)))),
+    odds: (s, arg) => (arg ? (POST_BY_ID[arg] ? postOdds(s, POST_BY_ID[arg]) : 0) : Math.max(0, ...POSTS.filter((p) => p.track === careerTrack(s) && !p.needs(s) && !handedOver(s, p.id)).map((p) => postOdds(s, p)))),
     run: (s, arg) => {
       const def = POST_BY_ID[arg ?? ''];
       if (!def) return 'No post chosen.';

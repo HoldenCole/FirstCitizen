@@ -18,7 +18,7 @@ import { teacherBonus } from './commerce';
 import { applyWill, dropWill, fertilityBoost, isEmancipated } from './decisionState';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { makePerson } from './newgame';
-import { addOpinion, addRelation, age, fullName, gentes, log, nextOrdinal, player, playerFamilyMembers, rankOf, shortName, STAT_KEYS, yearLabel, diesHow } from './util';
+import { addOpinion, addRelation, age, fullName, gentes, log, nextOrdinal, player, playerFamilyMembers, rankOf, shortName, STAT_KEYS, yearLabel, yearsBetween, diesHow } from './util';
 import { inheritDynast } from './dynastState';
 import { inheritFollowing } from './followingState';
 import { veiled } from './virgoState';
@@ -72,11 +72,15 @@ export function bloodKin(a: Person, b: Person): boolean {
     || a.fatherId === b.id || a.motherId === b.id || b.fatherId === a.id || b.motherId === a.id;
 }
 
+/** Months after a wife's or a husband's death in which no match is made. */
+const MOURNED = 3;
 /** Why no match can be made for this one now, whoever is asked: a prisoner arranges nothing, and no father gives his
  *  daughter to a man under sentence. An exile still settles his children's matches by letter. */
 export function matchBar(s: GameState, forId: string): string | null {
   if (captiveBar(s)) return captiveBar(s);
   const who = s.people[forId];
+  const lost = Object.values(s.people).find((p) => !p.alive && p.spouseId === forId && p.deathYear !== undefined && yearsBetween(p.deathYear, s.year) * 12 + s.month - (p.diedMonth ?? 0) < MOURNED);
+  if (who && lost && !who.spouseId) return `${shortName(lost)} is hardly buried. Nobody will talk about a wedding with ${forId === s.playerId ? 'you' : shortName(who)} for another month or two.`;
   return who?.exiled ? `${forId === s.playerId ? 'You are' : `${shortName(who)} is`} in exile: no house gives its daughter to a man under sentence.` : null;
 }
 
@@ -269,6 +273,11 @@ const fromHome = (s: GameState): boolean => !s.player.inRome || !!s.player.soldi
 function gotWhileAway(s: GameState, now: number): boolean {
   if (fromHome(s)) { if (s.flags.absFrom === undefined || s.flags.absTo !== undefined) { s.flags.absFrom = now; delete s.flags.absTo; } }
   else if (s.flags.absFrom !== undefined && s.flags.absTo === undefined) s.flags.absTo = now;
+  // and every one of the last twelve months, a bit each (the lowest is this one): two absences close together, and the second
+  // date alone would have forgotten the first
+  s.flags.absBits = (((s.flags.absBits ?? 0) << Math.min(12, Math.max(0, now - (s.flags.absBitsAt ?? now)))) | (fromHome(s) ? 1 : 0)) & 0xfff;
+  s.flags.absBitsAt = now;
+  if (s.flags.absBits & (1 << 9)) return true;
   const from = s.flags.absFrom, got = now - 9;
   return from !== undefined && got >= from && (s.flags.absTo === undefined || got < s.flags.absTo);
 }

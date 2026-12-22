@@ -95,9 +95,14 @@ function placedElsewhere(s: GameState, p: Person): boolean {
   return !!WHEREABOUTS[p.hist]?.some((r) => t >= r.from[0] * 12 + r.from[1] && t <= r.to[0] * 12 + r.to[1]);
 }
 
+/** What Maxentius held from Rome, 306 to 312: Italy, the islands and Africa. The governors of the rest were sent by Constantine
+ *  and the emperors of the East. */
+const MAXENTIUS_HAD = new Set(['italia', 'gallia_cisalpina', 'sicilia', 'sardinia', 'africa']);
+const anothersNow = (s: GameState, prov: string): boolean => !!s.princepsId && s.people[s.princepsId]?.hist === 'maxentius' && !MAXENTIUS_HAD.has(prov) && !s.world.wars.some((w) => w.province === prov);
+
 function computeGovernors(s: GameState): Record<string, Person> {
   const last = magYear(s) - 1; // the men whose year of office is over
-  const active = Object.values(PROVINCES).filter((p) => provinceActive(s, p) && !joinedToItaly(p.id, s.year) && p.id !== s.player.command?.province);
+  const active = Object.values(PROVINCES).filter((p) => provinceActive(s, p) && !anothersNow(s, p.id) && !joinedToItaly(p.id, s.year) && p.id !== s.player.command?.province);
   const out: Record<string, Person> = {};
   for (const p of active) { const g = sent(s, p.id); if (g) out[p.id] = g; }
   const gone = new Set(Object.values(out).map((p) => p.id));

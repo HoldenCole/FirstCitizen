@@ -6,12 +6,13 @@
 // another war, join a crack legion, take an officer's post, or become a great man's client.
 // Young nobles get the same kind of choice as military tribunes: whose army to serve in.
 import { termLeft } from './romanYear';
+import { isCitizen } from './citizenState';
 import { factionName } from './factionNames';
 import type { GameState, Person, Soldier } from './types';
 import { EVENTS, type EventDef } from './events';
 import { PROVINCES } from '../data/world';
 import { chance, clamp, pick, shuffle } from './rng';
-import { addOpinion, addRelation, addStanding, log, player, shortName, stat, gentes } from './util';
+import { addOpinion, addRelation, addStanding, log, player, shortName, stat, gentes, vary } from './util';
 import { absMonth } from './courts';
 import { governorOf, npcGovernors } from './provstate';
 import { comradeMid, decreeHolds, dischargeHint, doFight, endService, keptFromItaly, makeComrade, stanceKind, skirmishSay, skirmishText } from './soldier';
@@ -182,14 +183,14 @@ const moments: Record<string, EventDef> = {
   moment_guard: {
     id: 'moment_guard', image: '⚜', title: () => 'The General Asks',
     valid: (s) => s.player.soldier?.role === 'guard',
-    text: (s) => { const g = governorOf(s, s.player.soldier!.province); return `Late at night, ${g ? shortName(g) : 'the general'} looks up from his maps and asks you, ${(s.player.soldier?.rank ?? 0) >= 3 ? 'a centurion' : (s.player.soldier?.rank ?? 0) >= 1 ? 'one of the under-officers' : 'a common soldier'}, what the men are saying about him.`; },
+    text: (s) => { const g = governorOf(s, s.player.soldier!.province), who = g ? shortName(g) : 'the general'; return `${vary(s, [`Late at night, ${who} looks up from his maps`, `${who[0].toUpperCase()}${who.slice(1)} cannot sleep. He walks the rampart in his cloak with you two steps behind him, and stops,`, `The last of the tribunes has gone, and the lamp is nearly out. ${who[0].toUpperCase()}${who.slice(1)} pushes a cup across the table`, `It is raining on the leather, and ${who} has read the same letter three times. He puts it down`, `On the march back from the outposts ${who} lets his horse fall in beside you`])} and asks you, ${(s.player.soldier?.rank ?? 0) >= 3 ? 'a centurion' : (s.player.soldier?.rank ?? 0) >= 1 ? 'one of the under-officers' : 'a common soldier'}, what the men are saying about him.`; },
     options: [
       { label: 'Tell him the truth: they think he is too careful.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 8))}: a friend in a high place (the general's opinion +12, officers' regard +6); otherwise he goes cold (his opinion −8)`, effect: (s) => {
         const sol = s.player.soldier!; const g = governorOf(s, sol.province);
         if (fx.roll(s, fx.checkChance(s, 'oratory', 8))) { if (g) { addOpinion(g, 12); sol.patronId = g.id; } sol.regard = clamp(sol.regard + 6, 0, 100); return `He laughs and pours you wine. You have a friend in a high place. ${g ? `${shortName(g)}'s opinion +12, ` : ''}officers' regard +6.`; }
-        if (g) addOpinion(g, -8); return 'He goes cold. You are back on night watch tomorrow.';
+        if (g) addOpinion(g, -8); return vary(s, ['He goes cold. You are back on night watch tomorrow.', 'He thanks you, and does not look at you again. Your name is on the list for the latrines.', '"Too careful," he says. He says it twice more before morning, and never to you.']);
       } },
-      { label: 'Tell him what he wants to hear.', hint: (s) => (s.player.soldier && governorOf(s, s.player.soldier.province) ? 'The general\'s opinion +4' : 'Nothing'), effect: (s) => { const g = governorOf(s, s.player.soldier!.province); if (g) addOpinion(g, 4); return `He nods, pleased. ${g ? `${shortName(g)}'s opinion +4.` : ''}`; } },
+      { label: 'Tell him what he wants to hear.', hint: (s) => (s.player.soldier && governorOf(s, s.player.soldier.province) ? 'The general\'s opinion +4' : 'Nothing'), effect: (s) => { const g = governorOf(s, s.player.soldier!.province); if (g) addOpinion(g, 4); return `${vary(s, ['He nods, pleased.', '"Good," he says. "Good." He would like to believe it, and by the end of the cup he does.', 'He asks for it again in other words, and you give it to him again.'])} ${g ? `${shortName(g)}'s opinion +4.` : ''}`; } },
     ],
   },
   moment_supply: {
@@ -267,7 +268,7 @@ function pickOffer(s: GameState, sol: Soldier): { eventId: string; ctx: Record<s
   const other = held ? undefined : otherWarGeneral(s, sol);
   if (other && sol.renown >= 10) offers.push({ eventId: 'offer_follow', ctx: { gen: other.gen.id, province: other.province } });
   if (!held && !sol.crack && sol.renown >= 20) offers.push({ eventId: 'offer_crack', ctx: {} });
-  if (!held && sol.rank >= 3 && sol.renown >= 50) {
+  if (!held && isCitizen(s) && sol.rank >= 3 && sol.renown >= 50) {
     const g = governorOf(s, sol.province) ?? other?.gen;
     if (g) offers.push({ eventId: 'offer_prefect', ctx: { gen: g.id } });
   }
@@ -302,9 +303,10 @@ const offers: Record<string, EventDef> = {
     ],
   },
   offer_crack: {
-    id: 'offer_crack', image: '⚔', title: () => 'A Veteran Legion',
+    id: 'offer_crack', image: '⚔', title: (s) => (isCitizen(s) ? 'A Veteran Legion' : 'A Veteran Cohort'),
     valid: (s) => !!s.player.soldier && !heldByDecree(s),
-    text: () => 'The legion with the most battle honours in the army is short of men. Its centurions want proven soldiers. Its men fight more and are noticed more, but nobody there knows your name yet.',
+    // a cohort of the auxilia, or a wing of the allies, for a man who is not a citizen: no legion would have him
+    text: (s) => `The ${isCitizen(s) ? 'legion' : s.player.soldier?.unit === 'ala' ? 'wing of the allies' : 'cohort'} with the most battle honours in the army is short of men. Its centurions want proven soldiers. Its men fight more and are noticed more, but nobody there knows your name yet.`,
     options: [
       { label: 'Transfer.', hint: () => '+1 renown in every fight from now on; officers\' regard falls to 35', effect: (s) => { const sol = s.player.soldier!; sol.crack = true; sol.regard = Math.min(sol.regard, 35); return 'You join the veterans. Renown +1 a fight; you must win your officers\' regard again.'; } },
       { label: 'Stay where you are known.', hint: () => 'Nothing', effect: () => 'You stay.' },
@@ -312,7 +314,7 @@ const offers: Record<string, EventDef> = {
   },
   offer_prefect: {
     id: 'offer_prefect', image: '🏛', title: () => 'An Officer\'s Post',
-    valid: (s, c) => !!s.player.soldier && !heldByDecree(s) && !!s.people[String(c.gen)]?.alive,
+    valid: (s, c) => !!s.player.soldier && isCitizen(s) && !heldByDecree(s) && !!s.people[String(c.gen)]?.alive,
     text: (s, c) => { const g = s.people[String(c.gen)]; return `${shortName(g)} offers you the post of praefectus fabrum, chief of engineers and works on his staff. It is an equestrian post: you would leave the ranks for good, ride with the officers, and enter the equestrian order. You would owe him everything.`; },
     options: [
       { labelFn: (s, c) => `Accept, and join ${shortName(s.people[String(c.gen)])}'s staff.`, label: 'Accept.', hint: (s, c) => { const g = s.people[String(c.gen)]; return `${dischargeHint(s, false)}; you become an eques; ${g ? shortName(g) : 'his'}'s opinion +35, his house +30`; }, effect: (s, c) => {

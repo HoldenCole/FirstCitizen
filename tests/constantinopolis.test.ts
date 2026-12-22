@@ -20,7 +20,7 @@ it('New Rome, the Altar of Victory, and Julian\'s temples and death', () => {
   expect(s.pending[0]?.eventId).toBe('nova_roma');
   const before = emp.opinion;
   EVENTS.nova_roma.options[0].effect(s, {});
-  expect(s.sflags.novaRoma).toBe('went');
+  expect(s.sflags.novaRoma).toBe('seat');
   expect(emp.opinion).toBeGreaterThan(before);
 
   s.pending = []; emp.hist = 'constantius_ii'; s.year = 357; s.month = 4;

@@ -33,7 +33,7 @@ export function alimentaMonthly(s: GameState): void {
     }
   }
   const pc = player(s);
-  if (s.flags.alimentaSeen || s.year < 98 || s.year > 235 || s.era !== 'principate' || pc.exiled || capital(s) < 500 || s.gameOver || s.pending.length || !chance(s, 0.01)) return;
+  if (s.flags.alimentaSeen || s.year < 98 || s.year > 235 || s.era !== 'principate' || pc.exiled || !s.player.inRome || capital(s) < 500 || s.gameOver || s.pending.length || !chance(s, 0.01)) return;
   s.flags.alimentaSeen = 1;
   s.pending.push({ eventId: 'alimenta', ctx: {} });
 }

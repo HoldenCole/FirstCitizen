@@ -22,6 +22,8 @@ const FREEDMEN = ['Narcissus', 'Pallas', 'Callistus', 'Polybius', 'Epaphroditus'
 const isPrinceps = (s: GameState) => imperialNames(s) && s.princepsId === s.playerId && !s.gameOver;
 export const power = (s: GameState, r: CourtRole): number => s.flags[`cp_${r}`] ?? 40;
 const addPower = (s: GameState, r: CourtRole, d: number) => { s.flags[`cp_${r}`] = clamp(power(s, r) + d, 0, 100); };
+/** Your heir as a man at court: a boy at his lessons asks for no command and argues no case. */
+const HEIR_AT_COURT = 17;
 const live = (s: GameState, id?: string): Person | undefined => (id && s.people[id]?.alive ? s.people[id] : undefined);
 
 /** The person in a court role, if there is one. The freedman is a name, not a person. */
@@ -29,7 +31,7 @@ export function courtier(s: GameState, r: CourtRole): Person | undefined {
   const pc = player(s);
   if (r === 'prefect') return live(s, s.sflags.prefect);
   if (r === 'wife') { const w = live(s, pc.spouseId); return w?.gender === 'f' ? w : undefined; }
-  if (r === 'heir') { const h = currentHeir(s); return h && h.id !== pc.id ? h : undefined; }
+  if (r === 'heir') { const h = currentHeir(s); return h && h.id !== pc.id && age(s, h) >= HEIR_AT_COURT ? h : undefined; }
   if (r === 'stoic') return live(s, s.sflags.courtStoic);
   return undefined;
 }

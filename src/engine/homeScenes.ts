@@ -24,7 +24,7 @@ const HOME: Record<number, string[]> = {
   [SOON]: ['bribe_offer', 'favour_called', 'trib_levy', 'jugurtha_commission', 'jury_duty', 'contio_called', 'theatre_verdict', 'sententia_first', 'rival_invective',
     'haruspices', 'mask_funeral', 'promise_ask', 'grain_riot', 'chariot_races', 'vestal_scandal', 'court_dinner', 'plague', 'fever', 'allied_envoys', 'philosopher',
     'dynast_ask', 'pact_offer', 'consilium', 'ac_salutatio', 'ac_test', 'black_banquet', 'circus_caesar_dine', 'circus_caesar_ask', 'convivium', 'praevaricatio', 'trial_witness', 'balneae_sermo', 'balneae_comitatus', 'prodigy_noticed',
-    'feud_rumour', 'wife_rumour', 'aemulus_glory', 'monument', 'domus_auction', 'youth_surety', 'street_start'],
+    'feud_rumour', 'wife_rumour', 'aemulus_glory', 'monument', 'domus_auction', 'rc_endorse', 'rc_bribe', 'rc_slander', 'youth_surety', 'street_start'],
   [SEASON]: ['rival_terms', 'king_offer', 'assassination_plot', 'poet_verses', 'poet', 'street_gang', 'dinner_invitation', 'cotidie', 'cotidie_magister', 'client_in_trouble', 'rival_smear',
     'kin_loan', 'kin_trial', 'kin_feud', 'kin_son_command', 'loan_request', 'friend_loan', 'merchant_venture',
     'feud_clients', 'feud_informer', 'feud_dinner', 'feud_rumour', 'infra_accounts', 'infra_nobilis', 'favour_asked', 'officium_son', 'protege_asks', 'acq_meet_client',
@@ -38,10 +38,11 @@ const HOME: Record<number, string[]> = {
     'echo_clerk', 'echo_paper', 'echo_witness', 'echo_story', 'echo_against', 'echo_kept', 'echo_verse', 'echo_bread', 'echo_thanks', 'echo_son', 'echo_villa', 'echo_tribe', 'echo_pupil', 'echo_soldier',
     'insula_cracks', 'fire_insula', 'library_offer', 'hospitium_offer', 'bailiff_caught', 'omens_questioned', 'calumnia', 'laud_return',
     'nuptiae_petitio', 'soror_sponsalia', 'soror_fama', 'daughter_heart', 'son_freedwoman', 'idom_son_rumour', 'elder_pupil', 'hospitium_visit', 'freedman_fortune', 'fama_name',
-    'acq_back_client', 'acq_back_poet', 'acq_back_centurion', 'acq_back_informer'],
+    'acq_back_client', 'acq_back_poet', 'acq_back_centurion', 'acq_back_informer',
+    'father_line', 'alimenta', 'episc_hearing', 'episc_asylum', 'episc_penance', 'episc_manumit', 'follis_census', 'treasure', 'profugus_filius'],
   // (the two trial scenes go when the trial does, by their own `valid`, and the trial waits for him: turn.ts)
   [LONG]: ['trial_friend', 'trial_terms', 'promise_due', 'faction_leader', 'sec_slave', 'christian_household', 'horoscope_found', 'mask_titulus', 'maiden_speech', 'senate_enrolled', 'horoscope_cast',
-    'hostage_toga', 'memoria_hostage_gift', 'heir_calls', 'tutela_year', 'tutela_account', 'witness_returns', 'foster_freedom', 'foster_savings', 'foster_heir'],
+    'hostage_toga', 'memoria_hostage_gift', 'heir_calls', 'father_match', 'father_debts', 'profugus_reditus', 'tutela_year', 'tutela_account', 'witness_returns', 'foster_freedom', 'foster_savings', 'foster_heir'],
 };
 /** Each scene set in his house or in the city, and the months it is kept for him. */
 export const HOME_SCENES: ReadonlyMap<string, number> = new Map(Object.entries(HOME).flatMap(([months, ids]) => ids.map((id) => [id, Number(months)] as [string, number])));

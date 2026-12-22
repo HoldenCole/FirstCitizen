@@ -19,6 +19,7 @@ import { foeName } from './foeName';
 import { ruleScale } from './rules';
 import { foreignOf, powersNow, warOwner, warTemper } from './foreignState';
 import { endure } from './paxSenatus';
+import { apart } from './galliae';
 import { noteJourney } from './iterVitae';
 import { LIMES_RECORD, RECORD_BY_ID, recordEnd, recordStart, recordStrength, type AnnalWar, type Teller } from '../data/limesRecord';
 import { FOREIGN_NEWS } from '../data/foreignNews';
@@ -321,7 +322,10 @@ export function startRecordWars(s: GameState): void {
     if (r.after && s.flags[`lrwon_${r.after}`]) continue; // the player broke its first leader himself
     if (r.invades && !asWritten(s, r, r.reigns)) continue; // his own march, and he is not there to make it
     const prov = PROVINCES[r.province];
-    if (!prov || !provinceActive(s, prov)) continue;
+    // a war against the people who hold the province themselves (Zenobia, 272) brings it back under Rome's orders
+    const rebels = r.name === 'the Palmyrenes' && apart(s, r.province) === 'palmyra';
+    if (r.name === 'the Palmyrenes' && s.flags.fn_palmyra_falls !== undefined) continue; // told as over: it does not begin after
+    if (!prov || (!rebels && !provinceActive(s, prov))) continue;
     const there = s.world.wars.find((x) => x.province === r.province);
     if (there && (there.hist || recordOf(s, there) || (warOwner(s, there.id) && there.name !== r.name))) continue;
     let war: War;
@@ -439,7 +443,7 @@ const consularLot = (provId: string) => provId === 'asia' || provId === 'africa'
  *  proconsuls of Africa and Asia keep the old name. */
 export function commandTitle(s: GameState, rank: 'praetor' | 'consul', provId: string, opts: CommandOpts = {}): string {
   const legate = "the Princeps' legate (legatus Augusti pro praetore)";
-  if (s.year < -27) return opts.imperial ? legate : rank === 'consul' ? 'proconsul' : 'propraetor';
+  if (s.year < -27) return opts.imperial ? 'Caesar\'s legate, pro praetore' : rank === 'consul' ? 'proconsul' : 'propraetor';
   if (unarmed(s) && s.year < 284) return !opts.imperial || publicProvince(provId, s.year) ? 'proconsul' : 'the emperor\'s governor';
   if (s.year < 284) return !opts.imperial && publicProvince(provId, s.year) ? 'proconsul' : legate;
   if (unarmed(s)) return civilTitle(provId, s.year);

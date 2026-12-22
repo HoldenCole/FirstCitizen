@@ -23,6 +23,12 @@ import { addOpinion, addRelation, age, hasHeld, log, player, rankOf, sgn, shortN
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
+/** Months the others will wait, all told, while the player or the prince is away from Rome. */
+export const PATIENCE = 12;
+/** The chance that it comes out all the same when a man leaves it, or when it falls apart. */
+const LEAK = 0.1;
+/** The player and the prince are both in Rome: nothing of it is done by a man who is in Gaul. */
+const bothInRome = (s: GameState): boolean => { const p = reigningPrinceps(s); return s.player.inRome && !!p && caesarInRome(s, p); };
 /** Months from one step of it to the next. */
 export const STEP = 2;
 const STEPS = ['coni_oath', 'coni_guard', 'coni_nerve', 'coni_day'] as const;
@@ -51,7 +57,7 @@ function chooseMan(s: GameState): void { const p = theirMan(s) ?? throneClaimant
 
 export const plotting = (s: GameState): boolean => s.flags.coniStep !== undefined;
 export function endPlot(s: GameState): void {
-  for (const k of ['coniStep', 'coniAt', 'coniEdge', 'coniCall']) delete s.flags[k];
+  for (const k of ['coniStep', 'coniAt', 'coniEdge', 'coniCall', 'coniWait']) delete s.flags[k];
   for (const k of ['coniOf', 'coniMan']) delete s.sflags[k];
 }
 /** The chance that the blow kills him, as things stand. */
@@ -59,7 +65,7 @@ export function blowChance(s: GameState): number {
   const pr = reigningPrinceps(s);
   return clamp(plotChance(s) + (s.flags.coniEdge ?? 0) / 100 - (pr && lovedPrince(pr) ? LOVED : 0), 0.05, 0.8);
 }
-const doom = (s: GameState): string => `if it is betrayed, 50% you are executed${hostisNote(s)}, otherwise exile for 10 years (a fine of 35% of your money, dignitas −40%, popularity −15) and his opinion −40`;
+const doom = (s: GameState): string => `50% you are executed${hostisNote(s)}, and in the other half exile for 10 years (a fine of 35% of your money, dignitas −40%, popularity −15) and his opinion −40`;
 
 /** It has come out. */
 function betrayed(s: GameState, how: string): string {
@@ -86,15 +92,15 @@ function step(label: string, say: string, edge: number, risk: number, more: { hi
   };
 }
 const leave = (say: string): EventOption => ({
-  label: 'Get out of it, now, and go home.', hint: (s) => `10% that it is betrayed all the same: ${doom(s)}; otherwise stress +6, and it goes on without you or not at all`,
+  label: 'Get out of it, now, and go home.', hint: (s) => `Stress +6, and it goes on without you or not at all; but ${pct(LEAK)} that it is betrayed all the same: ${doom(s)}`,
   effect: (s) => {
-    if (rand(s) < 0.1) return betrayed(s, 'You have been seen with them too often. They come for you with the rest.');
+    if (rand(s) < LEAK) return betrayed(s, 'You have been seen with them too often. They come for you with the rest.');
     endPlot(s);
     return fx.join(say, fx.stress(s, 6));
   },
 });
 
-const running = (s: GameState, i: number): boolean => s.flags.coniStep === i && !!reigningPrinceps(s) && s.sflags.coniOf === s.princepsId;
+const running = (s: GameState, i: number): boolean => s.flags.coniStep === i && s.sflags.coniOf === s.princepsId && bothInRome(s);
 const prince = (s: GameState): string => { const p = reigningPrinceps(s); return p ? shortName(p) : 'the Princeps'; };
 const manWord = (s: GameState): string => { const m = theirMan(s); return m ? shortName(m) : 'the man they have in mind'; };
 
@@ -108,11 +114,12 @@ const EV: Record<string, EventDef> = {
         : 'They do not want you at their head: nobody would cheer for a man who has not been praetor. They have a man for that. They want somebody whom nobody watches, to carry what cannot be written and to stand near a certain door.';
       return `Senators meet you in a bathhouse, in the steam, where a man can see that the others have brought nothing with them. They mean to kill ${shortName(pr)}, not now, but before the year is out, at the games. ${who}${lovedPrince(pr) ? '\n\nHe is a good prince. The people love him, and the Senate says so without being asked. Two of the men in the room begin sentences about this, and do not finish them.' : ''}`;
     },
-    valid: (s) => !!reigningPrinceps(s) && !plotting(s),
+    valid: (s) => !plotting(s) && bothInRome(s),
     options: [
       { label: 'Join them, and lead.', labelFn: (s) => (hailable(s) ? 'Join them, and lead.' : 'Join them, and carry what you are given.'),
-        hint: (s) => `It takes about ${STEP * STEPS.length} months, and each step can be betrayed. As things stand the blow succeeds ${pct(blowChance(s))}: he dies (dignitas +20)${hailable(s) ? `, then ${pct(acclaimChance(s))} that you are acclaimed Princeps (dignitas +${CROWN_TOTAL} instead)` : ', and another man is made emperor, who owes it to you'}; ${doom(s)}`,
+        hint: (s) => `It takes about ${STEP * STEPS.length} months, and each step can be betrayed; if you or he are away from Rome for more than ${PATIENCE} months of it, the others give it up (${pct(LEAK)} that it is betrayed then). As things stand the blow succeeds ${pct(blowChance(s))}: he dies (dignitas +20)${hailable(s) ? `, then ${pct(acclaimChance(s))} that you are acclaimed Princeps (dignitas +${CROWN_TOTAL} instead)` : ', and another man is made emperor, who owes it to you'}; otherwise it is betrayed: ${doom(s)}`,
         effect: (s) => {
+          delete s.flags.coniWait;
           s.flags.coniStep = 0; s.flags.coniEdge = 0; s.flags.coniAt = absMonth(s) + STEP; s.sflags.coniOf = s.princepsId!;
           delete s.flags.coniCall;
           chooseMan(s);
@@ -120,13 +127,14 @@ const EV: Record<string, EventDef> = {
         } },
       { label: 'Betray them to the Princeps.', hint: (s) => `His opinion +40; dignitas +20, ${imperialNames(s) ? 'Traditionalists' : 'Optimates'} −10; a senator who dislikes you, if there is one, is executed (his house −40)`, effect: (s) => {
         const pr = reigningPrinceps(s)!;
+        delete s.flags.coniCall;
         addOpinion(pr, 40);
         const victims = Object.values(s.people).filter((p) => p.alive && p.senator && p.familyId !== s.playerFamilyId && p.opinion < 0);
         const v = victims.length ? pick(s, victims) : undefined;
         if (v) { killPerson(s, v, ', executed for conspiracy'); addRelation(s, v.familyId, -40); }
         return fx.join('You are in the palace before your hair is dry. He listens to the whole of it, and asks you to begin again from the beginning, while somebody writes', fx.dignitas(s, 20), fx.standing(s, 'optimates', -10), v ? `${shortName(v)} dies; his house will never forgive you.` : '');
       } },
-      { label: 'Hear nothing. Say nothing.', hint: () => 'Nothing', effect: () => 'You go home and burn your letters.' },
+      { label: 'Hear nothing. Say nothing.', hint: () => 'Nothing', effect: (s) => { delete s.flags.coniCall; return 'You go home and burn your letters.'; } },
     ],
   },
   coni_oath: {
@@ -164,9 +172,9 @@ const EV: Record<string, EventDef> = {
   coni_day: {
     id: 'coni_day', image: '🏟', title: () => 'The Day of the Games',
     text: (s) => `It is quite an ordinary day. The awning is up. ${prince(s)} is in his place, eating something out of a bowl, and now and then he laughs and hits the arm of his chair.\n\n${hailable(s) ? 'You are eleven steps from him. You have counted them. The others are where they said they would be, all but one, and you do not turn your head to look for him.' : `You have the small door open the width of a hand, and your back against it. ${manWord(s)} is at home, with a headache, waiting to be told.`}\n\nWhen he gets up to give the prize, that is the time.`,
-    valid: (s) => running(s, 3) && caesarInRome(s, reigningPrinceps(s)!),
+    valid: (s) => running(s, 3),
     options: [
-      { label: 'Now.', hint: (s) => `${pct(blowChance(s))}: he dies (dignitas +20)${hailable(s) ? `, then ${pct(acclaimChance(s))} that you are acclaimed Princeps (dignitas +${CROWN_TOTAL} instead)` : `, and ${manWord(s)} is emperor: his opinion of you +${THANKS.opinion}, +${THANKS.money.toLocaleString('en-US')} denarii`}; ${doom(s)}`,
+      { label: 'Now.', hint: (s) => `${pct(blowChance(s))}: he dies (dignitas +20)${hailable(s) ? `, then ${pct(acclaimChance(s))} that you are acclaimed Princeps (dignitas +${CROWN_TOTAL} instead)` : `, and ${manWord(s)} is emperor: his opinion of you +${THANKS.opinion}, +${THANKS.money.toLocaleString('en-US')} denarii`}; otherwise it is betrayed: ${doom(s)}`,
         effect: (s) => strike(s) },
       { label: 'Let him give the prize, and go home.', hint: () => 'It is over, and nobody dies: stress +10, dignitas −3', effect: (s) => {
         endPlot(s);
@@ -219,6 +227,17 @@ Object.assign(EVENTS, EV);
 /** He has let them know that he is listening: they come when they are sure of him. */
 export function callPlotters(s: GameState): void { s.flags.coniCall = absMonth(s) + STEP; }
 
+/** The next thing is due, and he or the prince is not there for it. They wait a year of it at most: then they lose heart,
+ *  at the odds of a man who gets out. */
+function waiting(s: GameState): void {
+  const n = s.flags.coniWait = (s.flags.coniWait ?? 0) + 1, mine = !s.player.inRome;
+  if (n === 1) log(s, mine ? `A letter reaches you about a horse. The men at the baths will do nothing without you, it says, and they will not keep the horse for more than a year.` : `${prince(s)} is away from Rome, and there is nothing to be done until he is back. The others meet, and talk of other things. None of them thinks that it will keep for more than a year.`, 'politics');
+  if (n <= PATIENCE) return;
+  if (rand(s) < LEAK) { const said = betrayed(s, mine ? 'They grew tired of waiting for you, and one of them went to the palace. There are soldiers at your door, and they have come a long way.' : 'They grew tired of waiting, and one of them went to the palace. There are soldiers in the street, at both ends of it.'); if (said) log(s, said, 'bad'); return; }
+  endPlot(s);
+  log(s, fx.join(mine ? 'Another letter about the horse. They could not wait for you any longer, and it has been sold. You burn it, and the first one with it' : 'It has gone on too long. One of them has married, and one has gone to his estates, and the rest have stopped coming to the horse-breeder\'s. Nobody says that it is over', fx.stress(s, 6)), 'politics');
+}
+
 /** The plot's own clock, once a month. */
 export function coniuratioMonthly(s: GameState): void {
   const pr = reigningPrinceps(s), now = absMonth(s);
@@ -227,15 +246,16 @@ export function coniuratioMonthly(s: GameState): void {
     if (pr && s.sflags.coniMade === pr.id && s.player.inRome) s.pending.push({ eventId: 'coni_thanks', ctx: {} });
   }
   if (s.flags.coniCall !== undefined && now >= s.flags.coniCall && (!pr || player(s).exiled)) delete s.flags.coniCall;
-  // they wait until he is in Rome, and the player with him
-  if (pr && s.flags.coniCall !== undefined && now >= s.flags.coniCall && s.player.inRome && caesarInRome(s, pr)) {
-    delete s.flags.coniCall;
+  // they wait until he is in Rome, and the player with him, but not for ever
+  if (s.flags.coniCall !== undefined && now - s.flags.coniCall > PATIENCE) { delete s.flags.coniCall; log(s, 'The men who wanted to know if you were listening have stopped asking. One of them has taken a place in the grain supply.', 'politics'); }
+  if (s.flags.coniCall !== undefined && now >= s.flags.coniCall && bothInRome(s)) { // the call stands until he has answered them: orders for Gaul may come in the same month
     if ( !s.pending.some((e) => e.eventId === 'court_plot')) s.pending.push({ eventId: 'court_plot', ctx: {} });
   }
   if (!plotting(s)) return;
   if (!pr || s.sflags.coniOf !== pr.id) { endPlot(s); log(s, 'The man you had all sworn to kill is dead without you. The others nod to you in the street, a little too heartily.', 'politics'); return; }
   if (player(s).exiled) { endPlot(s); return; }
-  if (now < (s.flags.coniAt ?? 0) || !s.player.inRome || !caesarInRome(s, pr)) return;
+  if (now < (s.flags.coniAt ?? 0)) return;
+  if (!bothInRome(s)) { waiting(s); return; }
   const id = STEPS[s.flags.coniStep!];
   if (id && !s.pending.some((e) => e.eventId === id)) s.pending.push({ eventId: id, ctx: {} });
 }

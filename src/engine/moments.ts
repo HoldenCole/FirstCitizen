@@ -26,6 +26,8 @@ const pc = (s: GameState): Person => player(s);
 export const timesIn = (s: GameState, office: string): number => new Set(pc(s).offices.filter((o) => o.office === office && o.year <= s.year).map((o) => o.year)).size;
 export const housesBefore = (s: GameState, office: string): boolean => {
   const mine = shortName(pc(s)), rx = new RegExp(`: (.+) took office as ${OFFICES[office]?.name}\\.$`);
+  // the birth he chose gave him a consul for a grandfather (events.ts playerHouseHadConsul)
+  if (office === 'consul' && ['nobilis', 'patrician'].includes(s.sflags.background ?? '')) return true;
   return s.player.houseHistory.some((l) => { const m = rx.exec(l); return !!m && m[1] !== mine; })
     || Object.values(s.people).some((p) => p.id !== s.playerId && p.familyId === s.playerFamilyId && p.offices.some((o) => o.office === office));
 };
