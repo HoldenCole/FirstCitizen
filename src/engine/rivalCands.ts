@@ -14,10 +14,8 @@ import { ELECTION_MONTH, officeship } from '../data/offices';
 import { chance, clamp, pick, rand } from './rng';
 import { addOpinion, fullName, gentes, log, player, seatsFor, shortName } from './util';
 import * as fx from './effects';
+import { sceneNums } from './sceneRules';
 
-/** A campaign's scenes of the rival's moves, at most, and a month's chance of one (R531). */
-export const RIVAL_SCENES = 2;
-export const RIVAL_CHANCE = 0.35;
 /** A line chosen for this month without drawing on the RNG: event text is rendered again and again. */
 const stableLine = <T,>(s: { stats: { monthsPlayed: number } }, xs: T[]): T => xs[s.stats.monthsPlayed % xs.length];
 
@@ -89,7 +87,8 @@ export function rivalCandidatesMonthly(s: GameState): void {
   }
   const p = rivalCandidate(s);
   // his moves come as scenes twice in a campaign at most, and in about a third of its months (R531)
-  if (!p || s.pending.length || c.rival.moves >= RIVAL_SCENES || rand(s) > RIVAL_CHANCE) return;
+  const set = sceneNums(s, 'rivals'); // the player's setting (engine/sceneRules.ts)
+  if (!p || s.pending.length || c.rival.moves >= set.scenes || rand(s) > set.chance) return;
   c.rival.moves++;
   const kind = pick(s, c.rival.bribing ? ['endorse', 'slander'] : ['endorse', 'bribe', 'slander']);
   s.pending.push({ eventId: `rc_${kind}`, ctx: kind === 'endorse' ? endorsement(s, p, c.office) : { rival: p.id } });

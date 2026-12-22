@@ -3,6 +3,11 @@ import { DEFAULT_PREFS, store, useStore, type Prefs, type ShowMode } from './sto
 import { Modal } from './common';
 import { useEffect, useState } from 'preact/hooks';
 import { getMusic, onSoundChange, play, setMusic } from './sound';
+import { SCENE_KEYS, SCENE_LEVELS, sceneLevel, setSceneLevel } from '../engine/sceneRules';
+import { DEFAULT_RULES, rulesOf } from '../engine/rules';
+import type { RuleLevel } from '../engine/types';
+import { SCENE_TEXT } from './sceneText';
+import { RULE_TEXT } from './rulesText';
 
 const MODES: { v: ShowMode; label: string; desc: string }[] = [
   { v: 'window', label: 'Window', desc: 'A window you close with Continue.' },
@@ -98,6 +103,8 @@ export function SettingsWindow({ onClose }: { onClose: () => void }) {
         </tbody>
       </table>
 
+      {st.game && <SceneSettings />}
+
       <div class="row" style={{ justifyContent: 'space-between', marginTop: 12 }}>
         <div class="row">
           <button class="btn small" onClick={() => { store.report('Train at Arms', 'You are harder and quicker than last month. +1 Martial.'); store.toast('Bought a vineyard for 12,000 denarii.'); }}>Show an example</button>
@@ -106,5 +113,36 @@ export function SettingsWindow({ onClose }: { onClose: () => void }) {
         <button class="btn primary" onClick={onClose}>Done</button>
       </div>
     </Modal>
+  );
+}
+
+/** How often the routine scenes come on their own, for this game (engine/sceneRules.ts; saved with the game). */
+function SceneSettings() {
+  const st = useStore();
+  const g = st.game!;
+  const pace = rulesOf(g).pace;
+  const setPace = (v: RuleLevel) => { g.rules = { ...(g.rules ?? DEFAULT_RULES), pace: v }; store.commit(); };
+  return (
+    <>
+      <h3 style={{ marginTop: 16 }}>Scenes that come on their own</h3>
+      <p class="small muted">For this game, saved with it. The routine scenes marked with an action can always be opened by choice.</p>
+      <table class="set-table">
+        <tbody>
+          <tr>
+            <th>Chance scenes<div class="small muted">{RULE_TEXT.pace.desc(pace)}</div></th>
+            <td><Seg value={pace} opts={[{ v: 'low' as RuleLevel, label: 'Fewer' }, { v: 'normal' as RuleLevel, label: 'Normal' }, { v: 'high' as RuleLevel, label: 'More' }]} onPick={setPace} /></td>
+          </tr>
+          {SCENE_KEYS.map((k) => {
+            const row = SCENE_TEXT[k];
+            return (
+              <tr key={k}>
+                <th>{row.name}<div class="small muted">{row.desc}</div></th>
+                <td><Seg value={sceneLevel(g, k)} opts={SCENE_LEVELS.map((v) => ({ v, label: row.levels[v].label, desc: row.levels[v].tip }))} onPick={(v) => { setSceneLevel(g, k, v); store.commit(); }} /></td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </>
   );
 }

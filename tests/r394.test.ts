@@ -147,6 +147,6 @@ describe('Round 394: the consultant\'s world defects', () => {
   });
 
   it('the Pace dial says what the roll does: a chance scene in a month that brings no other', () => {
-    expect(RULE_TEXT.pace.desc('normal')).toMatch(/^In a month that brings no other scene, a chance scene comes 45% of the time/);
+    expect(RULE_TEXT.pace.desc('normal')).toMatch(/^In a month that brings no other scene, a chance scene comes 30% of the time/);
   });
 });

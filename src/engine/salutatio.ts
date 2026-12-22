@@ -10,6 +10,7 @@ import { age, player, rankOf } from './util';
 import { freshName, howOf, list, meet, TRADES } from './acquaintances';
 import { isWard } from './childState';
 import * as fx from './effects';
+import { sceneLevel, sceneNums } from './sceneRules';
 
 type Ask = 'lawsuit' | 'loan' | 'post' | 'dowry' | 'creditor';
 const ASKS: Record<Ask, { ask: string; cost: (s: GameState) => { money?: number; influence?: number }; grant: string }> = {
@@ -31,10 +32,8 @@ export function atriumCrowd(s: GameState): string {
 /** The first mornings come on their own, to show what the salutatio is; after that a client's ask comes when you
  *  open your doors to hear one (the action below), and only now and then unbidden (R531). */
 export const SALUT_SHOWN = 2;
-/** A month's chance of an unbidden ask while the salutatio is new, and after; and the months between unbidden ones. */
+/** A month's chance of an unbidden ask while the salutatio is new (afterwards, the player's setting: engine/sceneRules.ts). */
 export const SALUT_CHANCE = 0.14;
-export const SALUT_LATER = 0.02;
-export const SALUT_GAP = 12;
 /** The months between asks you go looking for (the action). */
 export const SALUT_ACT_GAP = 2;
 
@@ -47,10 +46,12 @@ const salutOk = (s: GameState): boolean => {
 /** Monthly: while it is new, about one month in seven in Rome a client asks for something at the morning salutatio;
  *  later, rarely, and never within a year of the last. */
 export function salutatioMonthly(s: GameState): void {
-  if (!salutOk(s) || s.pending.length) return;
+  if (!salutOk(s) || s.pending.length || sceneLevel(s, 'salutatio') === 'less') return;
   const seen = s.flags.salutatioSeen ?? 0;
-  if (seen >= SALUT_SHOWN && s.stats.monthsPlayed - (s.flags.salutatioAt ?? -999) < SALUT_GAP) return;
-  if (!chance(s, seen < SALUT_SHOWN ? SALUT_CHANCE : SALUT_LATER)) return;
+  const later = sceneNums(s, 'salutatio');
+  const fresh = seen < SALUT_SHOWN || sceneLevel(s, 'salutatio') === 'more';
+  if (!fresh && s.stats.monthsPlayed - (s.flags.salutatioAt ?? -999) < later.gap) return;
+  if (!chance(s, fresh ? SALUT_CHANCE : later.chance)) return;
   queueSalutatio(s);
 }
 

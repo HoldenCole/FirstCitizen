@@ -30,9 +30,6 @@ export const INST = {
   accounts: 9,
   /** a man's first accounts wait until he has traded this many months */
   firstAccounts: 6,
-  /** months between his letters at least, and a month's chance of one after that (about one a year: R531) */
-  letterGap: 8,
-  letterChance: 0.2,
   /** what is left of a good year's profit when a war touches his trade, raiders are out on his sea, his king is at
    *  war with another power, or Rome is at war with itself */
   warCut: 0.45,

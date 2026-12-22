@@ -14,10 +14,8 @@ import { PIRATE_ODDS, PIRATE_WATERS, TRADE_ROADS, roadOfVenture } from '../data/
 import { tollsOn } from './portoria';
 import { ventureEdge, ventureEdgeNote } from './institorState';
 import { isTripVenture, onTrip } from './mercatorState';
+import { sceneNums } from './sceneRules';
 
-/** A voyage's chance of news halfway, and the months between such news at least (R531). */
-export const MOMENT_CHANCE = 0.25;
-export const MOMENT_GAP = 6;
 
 const absMonth = (s: GameState): number => s.year * 12 + s.month;
 
@@ -496,7 +494,8 @@ export function venturesMonthly(s: GameState, lines: string[]): void {
         x.moment = 1;
         // a quarter of voyages bring news on the way, and not two within half a year (R531: a merchant with many
         // cargoes heard from every one of them)
-        if (chance(s, MOMENT_CHANCE) && s.stats.monthsPlayed - (s.flags.ventureMomentAt ?? -999) >= MOMENT_GAP && !s.pending.some((e) => e.eventId === 'venture_moment')) {
+        const news = sceneNums(s, 'ventures'); // the player's setting (engine/sceneRules.ts)
+        if (chance(s, news.chance) && s.stats.monthsPlayed - (s.flags.ventureMomentAt ?? -999) >= news.gap && !s.pending.some((e) => e.eventId === 'venture_moment')) {
           s.flags.ventureMomentAt = s.stats.monthsPlayed;
           s.pending.push({ eventId: 'venture_moment', ctx: { i: vs.indexOf(x), kind: momentKind(s, x) } });
         }

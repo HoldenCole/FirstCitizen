@@ -8,6 +8,7 @@ import { chance, pick } from './rng';
 import { addOpinion, log, seatsFor, shortName } from './util';
 import { projectRace, senateChooses, winChance } from './elections';
 import * as fx from './effects';
+import { sceneLevel, sceneNums } from './sceneRules';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -40,9 +41,7 @@ const withSmear = (s: GameState) => chanceIf(s, (c) => { const r = c.rival!; r.p
 /** Feeding the procession: 25 denarii a client. */
 const walkCost = (s: GameState) => s.player.clients * 25;
 const OMEN = 3;
-/** The eve is a scene when the chance lies between this and its complement (or for the consulship); the count at the
- *  baskets comes in this share of contested elections (R531). */
-export const EVE_DOUBT = 0.15;
+/** The count at the baskets comes in this share of contested elections (R531). */
 export const BASKETS = 0.25;
 const GREET = 2;
 const TRIBES = ['tribe Romilia', 'tribe Pollia', 'tribe Galeria', 'tribe Fabia', 'tribe Cornelia', 'tribe Aemilia', 'tribe Voltinia'];
@@ -59,10 +58,10 @@ export function electionEveMonthly(s: GameState): void {
   // from AD 14 the Senate chooses the magistrates (Tacitus, Annals 1.15): no tribes, no Campus, no prerogative century
   if (senateChooses(s)) { queueSenateEve(s, c.office); return; }
   // the night before is a scene the first time, and later when the vote is in doubt or the consulship is at stake; a
-  // sure thing either way
-  // is slept through (R531: four scenes for every election was too many)
+  // sure thing either way is slept through (R531: four scenes for every election was too many)
   const w = winChance(s, c.office);
-  if (!s.flags.eveSeen || c.office === 'consul' || (w >= EVE_DOUBT && w <= 1 - EVE_DOUBT)) { s.flags.eveSeen = 1; s.pending.push({ eventId: 'election_eve', ctx: {} }); }
+  const lv = sceneLevel(s, 'eve'), doubt = sceneNums(s, 'eve').doubt; // the player's setting (engine/sceneRules.ts)
+  if (lv !== 'less' && ((lv === 'normal' && !s.flags.eveSeen) || c.office === 'consul' || (w >= doubt && w <= 1 - doubt))) { s.flags.eveSeen = 1; s.pending.push({ eventId: 'election_eve', ctx: {} }); }
   s.flags.prerogFor = chance(s, w) ? 1 : 0; // the lot for the prerogative century, drawn now and shown on the day
   s.pending.push({ eventId: 'polling_day', ctx: {} });
   // written tablets came in with the ballot laws of 139–107 BC (the Senate's own vote, from AD 14, returned above)
@@ -94,9 +93,10 @@ export function senateStake(s: GameState, office: string, p = winChance(s, offic
  *  The scene's opening is drawn here, when it is queued, and is never the one shown the last time. */
 function queueSenateEve(s: GameState, office: string): void {
   const p = winChance(s, office);
-  const stake = senateStake(s, office, p);
-  if (!stake) {
-    const lines = SETTLED[p >= 0.9 ? 'sure' : 'lost'];
+  const lv = sceneLevel(s, 'eve'); // the player's setting: every election, only when something hangs on it, or never
+  const stake = senateStake(s, office, p) || (lv === 'more' ? 'plain' : '');
+  if (!stake || lv === 'less') {
+    const lines = SETTLED[p >= 0.9 ? 'sure' : p <= 0.1 ? 'lost' : 'open'];
     const k = pick(s, lines.map((_, i) => i).filter((i) => i !== s.flags.senateEveLineLast));
     s.flags.senateEveLineLast = k;
     log(s, lines[k](office, pct(p)), 'politics');
@@ -147,8 +147,12 @@ function stakeLine(s: GameState, office: string, stake: string): string {
   }
   return `There is no crowd on the Campus to win now, only ${s.year < 300 ? 'six hundred men' : 'the fathers'} who know you, and remember what you said about them.`;
 }
-/** A race with nothing in doubt: one line in the annals, not a scene. */
-const SETTLED: Record<'sure' | 'lost', ((office: string, p: string) => string)[]> = {
+/** A race with nothing in doubt, or an open one the player has chosen to sleep through: one line in the annals, not a scene. */
+const SETTLED: Record<'sure' | 'lost' | 'open', ((office: string, p: string) => string)[]> = {
+  open: [
+    (o, p) => `The Senate chooses next year's ${officePlural(o)} tomorrow. You have asked every man you mean to ask, and you go to bed (your chance: ${p}).`,
+    (o, p) => `On the eve of the Senate's vote for the ${officeship(o)} you put out the lamp early. The fathers will do as they please (your chance: ${p}).`,
+  ],
   sure: [
     (o, p) => `The Senate chooses next year's ${officePlural(o)} tomorrow. Your friends have counted the fathers and find nothing to fear (your chance: ${p}); you sleep well.`,
     (o, p) => `On the eve of the Senate's vote for the ${officeship(o)} the consulars' doors are open to you, and their porters smile (your chance: ${p}).`,

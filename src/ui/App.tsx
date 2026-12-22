@@ -531,7 +531,7 @@ function GameMenu({ s, onClose }: { s: GameState; onClose: () => void }) {
         <button class="btn" onClick={() => setCode(exportSave(s))}>Export save code</button>
         {code && <textarea readOnly value={code} style={{ width: '100%', height: 90, fontSize: 11 }} onFocus={(e) => (e.target as HTMLTextAreaElement).select()} />}
         <ImportButton />
-        <button class="btn" onClick={() => setSettings(true)}>Settings: notes and sound</button>
+        <button class="btn" onClick={() => setSettings(true)}>Settings: colours, pop-ups and sound</button>
         <button class="btn" onClick={() => { store.setTab('help'); onClose(); }}>How to play</button>
         <button class="btn" onClick={() => setLexicon(true)}>Lexicon of Roman words</button>
         <button class="btn" onClick={() => { startTutorial(); onClose(); }}>Tutorial</button>

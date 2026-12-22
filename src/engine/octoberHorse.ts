@@ -11,6 +11,7 @@ import { age, player } from './util';
 import { isWard } from './childState';
 import { churchAge, gravestWar, queueRite, riteLine, riteLog, riteOpening, type Opening } from './religionState';
 import * as fx from './effects';
+import { festGap, festOff } from './sceneRules';
 
 export const WINE = 500;
 export const WIN = 0.5;
@@ -47,7 +48,7 @@ export function octoberHorseMonthly(s: GameState): void {
   if (s.month !== 9 || s.year >= 390 || s.gameOver || pc.exiled || !s.player.inRome || isWard(s) || age(s, pc) < 18) return;
   if (s.era === 'principate' && s.princepsId === s.playerId) return; // the emperor does not stand the Subura its wine
   if (s.flags.octoberKept === s.year) return; // kept by choice this month (keepOctober)
-  if (s.year - (s.flags.octoberAt ?? -9999) >= GAP && !s.pending.length) {
+  if (!festOff(s) && s.year - (s.flags.octoberAt ?? -9999) >= festGap(s, GAP) && !s.pending.length) {
     s.flags.octoberAt = s.year;
     queueRite(s, 'october', 'october_horse', OPENINGS);
     return;

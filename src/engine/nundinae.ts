@@ -8,25 +8,33 @@ import { ACTIONS } from './actions';
 import { isWard } from './childState';
 import { age, player } from './util';
 import * as fx from './effects';
+import { SCENE_NUMBERS, sceneLevel, sceneNums } from './sceneRules';
 
 export const EVERY = 4; // months between the market days that bring you something, while they are new
-/** Market days that come unbidden in a life: the first few show what the day is; after that you go down to the
- *  market when you choose (the action below), and it finds you on its own only every other year (R531). */
-export const LIFE_MAX = 10;
+/** The first few market days come unbidden to show what the day is; after that you go down to the market when you
+ *  choose (the action below), and it finds you on its own as often as the player's setting says (engine/sceneRules.ts:
+ *  every other year, at most ten in a life, at the ordinary setting). R531. */
 export const SHOWN = 3;
-export const gapAfter = (seen: number) => (seen < SHOWN ? EVERY : 24);
+export const gapAfter = (seen: number) => (seen < SHOWN ? EVERY : SCENE_NUMBERS.market.normal.gap);
 /** The months between market days you go looking for. */
 export const ACT_GAP = 2;
 const KINDS = ['petition', 'rumour', 'dealer', 'farms'] as const;
+
+/** Months until market day next brings something unbidden, by the player's setting: 0 if it is due, Infinity if it never
+ *  will (he has set it to come only when he goes down himself, or has had his life's share). The calendar reads it too. */
+export function marketWait(s: GameState): number {
+  const life = s.flags[`nundinaeL_${s.playerId}`] ?? 0;
+  const set = sceneNums(s, 'market');
+  if (sceneLevel(s, 'market') === 'less' || life >= set.life) return Infinity;
+  return Math.max(0, (s.flags.nundinaeAt ?? -999) + (life < SHOWN ? EVERY : set.gap) - s.stats.monthsPlayed);
+}
 
 export function nundinaeMonthly(s: GameState): void {
   const pc = player(s);
   // the emperor does not walk the stalls: his petitions come by other roads
   if (s.gameOver || pc.exiled || s.pending.length || !s.player.inRome || isWard(s) || age(s, pc) < 18 || (s.era === 'principate' && s.princepsId === s.playerId)) return;
-  // every four months while it is new, then once a year, and two dozen market days in a life at most
-  const life = s.flags[`nundinaeL_${s.playerId}`] ?? 0;
-  if (life >= LIFE_MAX || s.stats.monthsPlayed - (s.flags.nundinaeAt ?? -999) < gapAfter(life)) return;
-  s.flags[`nundinaeL_${s.playerId}`] = life + 1;
+  if (marketWait(s) > 0) return;
+  s.flags[`nundinaeL_${s.playerId}`] = (s.flags[`nundinaeL_${s.playerId}`] ?? 0) + 1;
   queueMarket(s);
 }
 

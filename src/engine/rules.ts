@@ -1,7 +1,8 @@
 // The rules of the world, chosen on the new-game screen beside Fortuna (the difficulty). Each dial moves one thing the
 // game already does, by a stated factor, so a player can make Rome quieter or crueller without touching anything else:
 // how often a scene interrupts the month, how quickly sickness takes people, how often the peoples beyond the frontier
-// make war, and how hard rival houses press their plans. A save keeps its rules for life (and for its heirs).
+// make war, and how hard rival houses press their plans. A save keeps its rules for life (and for its heirs); the pace
+// alone can be changed later, in Settings (ui/settings.tsx, R532).
 import type { GameRules, GameState, RuleLevel } from './types';
 
 export const RULE_KEYS = ['pace', 'mortality', 'frontiers', 'rivals'] as const;
@@ -10,7 +11,7 @@ export const RULE_LEVELS: RuleLevel[] = ['low', 'normal', 'high'];
 
 export const DEFAULT_RULES: GameRules = { pace: 'normal', mortality: 'normal', frontiers: 'normal', rivals: 'normal' };
 
-/** The factor each dial puts on the thing it moves: the chance of a random scene each month (0.45 at normal), each
+/** The factor each dial puts on the thing it moves: the chance of a random scene each month (0.3 at normal), each
  *  person's yearly chance of death, each frontier's yearly chance of war (and the foreign powers' raids), and the
  *  progress rival houses make on their plans. */
 export const RULE_SCALE: Record<RuleKey, Record<RuleLevel, number>> = {

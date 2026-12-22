@@ -11,6 +11,7 @@ import { isWard } from './childState';
 import { age, player } from './util';
 import { churchAge, queueRite, riteDue, riteLine, riteLog, riteOpening, riteYears, standing, type Opening } from './religionState';
 import * as fx from './effects';
+import { festGap, festOff } from './sceneRules';
 
 export const GAMES = 300;
 export const CLUB = 1000;
@@ -86,7 +87,7 @@ export function compitaliaMonthly(s: GameState): void {
   if (s.era === 'principate' && s.princepsId === s.playerId) return; // the street shrines are not the emperor's business
   const waited = s.flags.compitaliaWait === s.year;
   if (s.month === 1 && !waited) return; // the feast is in January; February only takes a scene January had no room for
-  const scene = waited || riteDue(s, 'compitalia', COMPITALIA_GAP, compitaliaAtStake(s));
+  const scene = waited || (!festOff(s) && riteDue(s, 'compitalia', festGap(s, COMPITALIA_GAP), compitaliaAtStake(s)));
   if (scene && s.pending.length && s.month === 0) { s.flags.compitaliaWait = s.year; return; } // another scene first
   s.flags.compitaliaYear = s.year;
   delete s.flags.compitaliaWait;

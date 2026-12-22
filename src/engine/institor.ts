@@ -29,6 +29,7 @@ import { imperialNames } from './factionNames';
 import { refugeOpen, refugeTaken, takeRefuge } from './abroadState';
 import { freeToGo, settleExile } from './exsiliumState';
 import { hostTown } from './hospites';
+import { sceneNums } from './sceneRules';
 
 type Ctx = Record<string, string | number>;
 const now = (s: GameState): number => s.year * 12 + s.month;
@@ -739,7 +740,8 @@ export function institorMonthly(s: GameState): void {
     if (s.month === INST.accounts) accounts(s, m);
     const live = manIn(s, n);
     if (!live || live.dead || live.held || crowded(s)) continue;
-    if (now(s) - (s.flags[ik(n, 'letter')] ?? live.since) < INST.letterGap || !chance(s, INST.letterChance)) continue;
+    const often = sceneNums(s, 'agents'); // the player's setting (engine/sceneRules.ts)
+    if (now(s) - (s.flags[ik(n, 'letter')] ?? live.since) < often.gap || !chance(s, often.chance)) continue;
     const kind = letterKind(s, live);
     // a letter with nothing new in it comes half as often
     if (kind === 'news' && newsItems(s, live).length === 1 && chance(s, INST.quietSkip)) continue;

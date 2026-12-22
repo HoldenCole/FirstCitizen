@@ -59,6 +59,7 @@ export function pestRite(s: GameState): PestRite | undefined {
 }
 import * as fx from './effects';
 import { humbleBorn } from './station';
+import { festGap, festOff } from './sceneRules';
 
 const pending = (s: GameState, id: string) => s.pending.some((e) => e.eventId === id);
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -349,7 +350,7 @@ function februaryRites(s: GameState, quiet: boolean): void {
   }
   const dead = newlyDead(s, s.sflags.riteMourned);
   const key = februaryKey(s);
-  if (!quiet && riteDue(s, key, RITE_GAP[key], !!dead)) {
+  if (!quiet && !festOff(s) && riteDue(s, key, festGap(s, RITE_GAP[key]), !!dead)) {
     queueRite(s, key, `fest_${key}`, key === 'parentalia' ? PARENTALIA : LUPERCALIA, dead ? { dead: dead.id } : {});
     if (dead) s.sflags.riteMourned = dead.id;
     return;
@@ -370,7 +371,7 @@ function februaryRites(s: GameState, quiet: boolean): void {
 }
 
 function saturnalia(s: GameState, quiet: boolean): void {
-  if (!quiet && riteDue(s, 'saturnalia', RITE_GAP.saturnalia)) { queueRite(s, 'saturnalia', 'fest_saturnalia', SATURNALIA); return; }
+  if (!quiet && !festOff(s) && riteDue(s, 'saturnalia', festGap(s, RITE_GAP.saturnalia))) { queueRite(s, 'saturnalia', 'fest_saturnalia', SATURNALIA); return; }
   riteLog(s, 'saturnalia', riteLine(s, 'saturnalia', [
     'The Saturnalia: a week of dice, felt caps and candles. You wait on your slaves at dinner, as the custom is, and the steward beats you at dice, for nuts.',
     'The Saturnalia: the city shouts "Io Saturnalia!" for a week, your friends\' candles come in, and yours go out.',
@@ -380,7 +381,7 @@ function saturnalia(s: GameState, quiet: boolean): void {
 }
 
 function megalesia(s: GameState, quiet: boolean): void {
-  if (!quiet && riteDue(s, 'megalesia', RITE_GAP.megalesia, gamesGiver(s))) { queueRite(s, 'megalesia', 'fest_megalesia', MEGALESIA); return; }
+  if (!quiet && !festOff(s) && riteDue(s, 'megalesia', festGap(s, RITE_GAP.megalesia), gamesGiver(s))) { queueRite(s, 'megalesia', 'fest_megalesia', MEGALESIA); return; }
   riteLog(s, 'megalesia', riteLine(s, 'megalesia', [
     'The Megalesia: the Great Mother\'s priests dance through the streets to drums and cymbals, and there are plays before her temple on the Palatine.',
     'The Megalesia: a week of plays below the Palatine, and the first families dining one another in turn.',
