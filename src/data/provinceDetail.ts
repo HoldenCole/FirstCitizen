@@ -122,7 +122,7 @@ export const PROVINCE_DETAIL: Record<string, ProvinceDetail> = {
       city('Patavium', 11.88, 45.41, 'Livy\'s town'),
       town('Augusta Taurinorum', 7.68, 45.07, undefined, undefined, -27),
     ],
-    peoples: [{ name: 'RAETI', at: [10.3, 46.9], to: -15 }, { name: 'LIGURES', at: [8.4, 44.6], to: -100 }, { name: 'ALPES', at: [8.6, 46.65] }],
+    peoples: [{ name: 'RAETI', at: [10.3, 46.9], to: -15 }, { name: 'LIGURES', at: [8.4, 44.6], to: -100 }],
     threat: { from: [11.2, 47.0], to: [11.0, 45.8] },
     camp: [13.37, 45.9],
   },
@@ -348,12 +348,12 @@ export const PROVINCE_DETAIL: Record<string, ProvinceDetail> = {
 
 /** Where each kind of property stands. Those marked `city` go on the plan of Rome; those far away are listed beside the map. */
 export const ESTATE_PLACES: Record<string, { at: LonLat; where: string; city?: [number, number]; far?: boolean; left?: boolean }> = {
-  domus: { at: [12.49, 41.89], where: 'Rome', city: [156, 146] },
-  insula: { at: [12.5, 41.895], where: 'the Subura', city: [166, 84] },
-  bakery: { at: [12.5, 41.9], where: 'the Aventine', city: [112, 168] },
-  workshop: { at: [12.5, 41.9], where: 'the Velabrum', city: [104, 128] },
-  horrea: { at: [12.48, 41.88], where: 'the Tiber wharves', city: [72, 150] },
-  baths: { at: [12.5, 41.9], where: 'the Esquiline', city: [214, 118] },
+  domus: { at: [12.49, 41.89], where: 'Rome', city: [163, 138] },
+  insula: { at: [12.5, 41.895], where: 'the Subura', city: [177, 82] },
+  bakery: { at: [12.5, 41.9], where: 'the Aventine', city: [126, 173] },
+  workshop: { at: [12.5, 41.9], where: 'the Velabrum', city: [96, 121] },
+  horrea: { at: [12.48, 41.88], where: 'the Tiber wharves', city: [66, 190] },
+  baths: { at: [12.5, 41.9], where: 'the Esquiline', city: [218, 126] },
   farm: { at: [12.7, 41.79], where: 'near Tusculum' },
   olive: { at: [12.86, 42.32], where: 'the Sabine hills' },
   vineyard: { at: [13.95, 41.2], where: 'the Falernian slopes' },
@@ -366,8 +366,8 @@ export const ESTATE_PLACES: Record<string, { at: LonLat; where: string; city?: [
 };
 /** The plan of Rome on the estates map: hills on a 260 x 232 inset. */
 export const ROME_HILLS: [string, number, number, number, number][] = [
-  ['Quirinalis', 140, 42, 24, 13], ['Viminalis', 180, 58, 20, 12], ['Esquilinus', 205, 96, 24, 16], ['Capitolium', 103, 92, 17, 12],
-  ['Palatium', 130, 138, 22, 14], ['Aventinus', 92, 170, 22, 13], ['Caelius', 195, 152, 24, 14],
+  ['Quirinalis', 132, 44, 26, 12], ['Viminalis', 184, 58, 24, 11], ['Esquilinus', 210, 98, 27, 15], ['Capitolium', 100, 92, 26, 12],
+  ['Palatium', 130, 138, 22, 14], ['Aventinus', 92, 166, 25, 12], ['Caelius', 200, 155, 24, 14],
 ];
 export const ESTATES_VIEW: [number, number, number, number] = [11.7, 40.5, 15.3, 42.5];
 export const ESTATES_TOWNS: Place[] = [

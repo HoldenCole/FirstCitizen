@@ -137,7 +137,7 @@ export function cladesMonthly(s: GameState): void {
       s.flags[`clades_${key}`] = 1;
       s.flags.campLost = s.year; // engine/season.ts: nothing to share out this autumn
       holdNews(s, d);
-      s.pending[i] = { eventId: d.first, ctx: { war: String(p.ctx.war ?? ''), hw: String(p.ctx.hw), ch: String(p.ctx.ch) } };
+      s.pending[i] = { eventId: d.first, ctx: { war: String(p.ctx.war ?? ''), hw: String(p.ctx.hw), ch: String(p.ctx.ch), ...Object.fromEntries(['day', 'gen', 'genId'].filter((k) => p.ctx[k] !== undefined).map((k) => [k, p.ctx[k]])) } };
       s.pending = s.pending.filter((e) => !(e.eventId === 'capt_rout' && e.ctx.hw === p.ctx.hw && e.ctx.ch === p.ctx.ch));
     } else s.pending[i] = { eventId: 'soldier_battle', ctx: p.ctx }; // a named day: the same fight, as a scene
   }
@@ -145,7 +145,7 @@ export function cladesMonthly(s: GameState): void {
   const v = CLADES.varus;
   if (s.year === v.year && s.month === v.month && x.province === v.prov && !s.flags.clades_varus) {
     s.flags.clades_varus = 1;
-    s.pending.unshift({ eventId: v.first, ctx: {} });
+    s.pending.unshift({ eventId: v.first, ctx: { day: absMonth(s) } });
   }
   // a year after the treaty, Mancinus is brought to the gates
   if (s.flags.cladesMancinusAt !== undefined && absMonth(s) >= s.flags.cladesMancinusAt) {

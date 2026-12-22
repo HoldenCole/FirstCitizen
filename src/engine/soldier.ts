@@ -21,7 +21,7 @@ import { governorOf } from './provstate';
 import { playerDies } from './family';
 import { heirNote } from './heirNote';
 import { tell, tellMore, told } from './told';
-import { MAN_DOWN, MAN_LOST, MAN_SAVED, SKIRMISHES } from '../data/toldTexts';
+import { BROKE_IN, CENTURY_IN, CENTURY_STOPPED, HELD, THROWN_BACK, MAN_DOWN, MAN_LOST, MAN_SAVED, SKIRMISHES } from '../data/toldTexts';
 import * as fx from './effects';
 import { noteJourney } from './iterVitae'; // the map of a life (R463): each camp the legion marches to
 import { avengeIn, contuberniumMonthly, loseComrade } from './contubernium'; // the ones beside you (R529)
@@ -80,14 +80,14 @@ export function promotionBlock(s: GameState): string | null {
   const sol = s.player.soldier;
   if (!sol || sol.rank >= 5) return 'You hold the highest rank in the legion.';
   const need = RENOWN_FOR[sol.rank + 1];
-  if (sol.renown < need) return `Renown ${sol.renown}/${need}.`;
+  if (sol.renown < need) return `Renown ${sol.renown}/${need}`;
   // a non-citizen is promoted to the centurionate only after longer service, and only if his officers think the world of him
   const alien = !!s.flags.peregrinus && sol.rank + 1 >= 3;
   const camp = CAMPAIGNS_FOR[sol.rank + 1] + (alien ? 1 : 0);
-  if (sol.campaigns < camp) return `Seniority: ${sol.campaigns}/${camp} campaigns${alien ? ' (longer for a non-citizen)' : ''}.`;
+  if (sol.campaigns < camp) return `Seniority: ${sol.campaigns}/${camp} campaigns${alien ? ' (longer for a non-citizen)' : ''}`;
   const reg = alien ? 60 : sol.rank + 1 >= 3 ? 50 : 35;
-  if (sol.regard < reg) return `Your officers' regard ${sol.regard}/${reg}.`;
-  if (sol.rank + 1 >= 2 && stat(player(s), 'learning') < 4) return 'An optio keeps the rolls: you must be able to read (Learning 4).';
+  if (sol.regard < reg) return `Your officers' regard ${sol.regard}/${reg}`;
+  if (sol.rank + 1 >= 2 && stat(player(s), 'learning') < 4) return 'An optio keeps the rolls: you must be able to read (Learning 4)';
   return null;
 }
 
@@ -275,7 +275,7 @@ export function doFight(s: GameState, c: Record<string, string | number>, kind: 
   let ok = true;
   let push = 1;
   if (kind === 'hold') {
-    parts.push(`You keep your shield up and your place. ${noticed(s, sol, randInt(s, 1, 2), sol.role === 'guard' ? 3 : 1)}`);
+    parts.push(`${tell(s, 'held', HELD)} ${noticed(s, sol, randInt(s, 1, 2), sol.role === 'guard' ? 3 : 1)}`);
     if (chance(s, woundChance('hold', true))) parts.push(wound(s, 3, 8));
   } else if (kind === 'forward') {
     const p = forwardOdds(s);
@@ -285,7 +285,7 @@ export function doFight(s: GameState, c: Record<string, string | number>, kind: 
     if (ok) {
       const vow = avengeIn(s); // a vow of vengeance for a fallen tentmate, paid here (engine/contubernium.ts)
       if (vow) parts.push(`${vow}.`);
-      parts.push(`${pick(s, ['You go through them like a ploughshare.', 'You break their line where it is thinnest, and the century follows.', 'Your shield-boss knocks the first man down; the second runs.', 'You are first into the gap, and somehow you come out of it.', 'For a moment the whole line moves because you did.'])} ${noticed(s, sol, randInt(s, 3, 6) + bonus, sol.role === 'guard' ? 6 : 4)}`);
+      parts.push(`${pick(s, BROKE_IN)} ${noticed(s, sol, randInt(s, 3, 6) + bonus, sol.role === 'guard' ? 6 : 4)}`);
       if (chance(s, 0.3)) parts.push(fx.improve(s, 'martial'));
       if (isWall(c) && chance(s, sol.role === 'engineers' ? 0.35 : 0.25)) parts.push(fx.decorate(s, 'muralis', 'for being first over an enemy wall'));
       else if (chance(s, 0.1)) parts.push(fx.decorate(s, sol.rank >= 3 ? 'phalerae' : 'armillae', 'for valour in the line'));
@@ -295,7 +295,7 @@ export function doFight(s: GameState, c: Record<string, string | number>, kind: 
         playerDies(s, 'of wounds taken in the front rank');
         return 'You go forward once too often. Your comrades carry you back on your shield.';
       }
-      parts.push(`The press closes around you. ${noticed(s, sol, 1, 0)}`, wound(s, 10, 22));
+      parts.push(`${tell(s, 'thrownBack', THROWN_BACK)} ${noticed(s, sol, 1, 0)}`, wound(s, 10, 22));
     }
   } else if (kind === 'comrade') {
     ok = fx.roll(s, comradeOdds(s));
@@ -319,14 +319,14 @@ export function doFight(s: GameState, c: Record<string, string | number>, kind: 
     if (ok) {
       const vow = avengeIn(s);
       if (vow) parts.push(`${vow}.`);
-      parts.push(`Your century follows your vine-staff into the gap, and the enemy line folds. ${noticed(s, sol, randInt(s, 5, 8) + bonus, 6)}`);
+      parts.push(`${tell(s, 'centuryIn', CENTURY_IN)} ${noticed(s, sol, randInt(s, 5, 8) + bonus, 6)}`);
       if (chance(s, 0.15)) parts.push(fx.decorate(s, 'phalerae', 'for leading his century into the breach'));
     } else {
       if (d && rand(s) < d) {
         playerDies(s, 'leading his century into the breach');
         return 'Your century goes in behind you. You do not come out.';
       }
-      parts.push(`The gap closes on your century. ${noticed(s, sol, 2, -2)}`, wound(s, 8, 18));
+      parts.push(`${tell(s, 'centuryStopped', CENTURY_STOPPED)} ${noticed(s, sol, 2, -2)}`, wound(s, 8, 18));
     }
   }
   const season = sol.season;

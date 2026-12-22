@@ -2,7 +2,8 @@
 // colours), a low wide view of the place the page is about. It follows the game: the season on the hills, the house the
 // man has reached, his border and lictors, soldiers on the road in a war. Pure functions, no chance in them.
 import * as F from './stageFigures';
-import { column, fir, hills, openSky, shine, tower, wall } from './stageArt';
+import { column } from './stageArt';
+import { fir, hills, shine, sky as openSky, tower, wall } from './stageKit';
 import { DEFS, cloud, drawn, fill, hatch, house, line, n, poly, rect, series, temple, tree, type Pt } from './titleScene';
 
 export type PageScene = 'house' | 'street' | 'honours' | 'senate' | 'hearth' | 'farm' | 'doors' | 'city' | 'sea' | 'altar' | 'tombs' | 'scrolls';

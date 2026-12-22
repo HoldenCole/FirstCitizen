@@ -3,6 +3,7 @@
 // drawn once. Colours are the plate's own (styles.css --ts-…), so both themes come of themselves.
 import { drawn, hatch, line, n, rect, series, type Pt } from './titleScene';
 import type { FoeLook } from '../engine/stage';
+import type { Folk } from '../engine/stageField';
 
 /** an arm or a leg: a thick stroke with an inked edge */
 const limb = (pts: Pt[], w: number, c: string, ink = 1.6): string => {
@@ -11,12 +12,12 @@ const limb = (pts: Pt[], w: number, c: string, ink = 1.6): string => {
 };
 const g = (body: string, t = ''): string => `<g${t ? ` transform="${t}"` : ''}>${body}</g>`;
 
-type Helm = 'monte' | 'imperial' | 'crested' | 'ridge' | 'hair' | 'long' | 'cap' | 'pointed' | 'felt' | 'bronze' | 'bare' | 'veil' | 'laurel' | 'covered' | 'diadem' | 'bald';
+type Helm = 'monte' | 'imperial' | 'crested' | 'ridge' | 'hair' | 'long' | 'cap' | 'pointed' | 'felt' | 'bronze' | 'bare' | 'veil' | 'laurel' | 'covered' | 'diadem' | 'bald' | 'knot' | 'bashlyk' | 'spangen' | 'tiara';
 type Shield = 'scutum' | 'tile' | 'round' | 'oval' | 'hexa' | 'small' | 'none';
-interface Look {
+export interface Look {
   helm: Helm; shield: Shield; paint?: string; mark?: string;
   tunic?: string; coat?: 'mail' | 'scale' | 'plate' | 'none'; cloak?: string; trousers?: string; beard?: boolean; boots?: string;
-  arm?: 'sword' | 'spear' | 'pike' | 'throw' | 'falx' | 'axe' | 'stand' | 'none'; shieldNear?: boolean; plume?: string; stride?: number;
+  arm?: 'sword' | 'spear' | 'pike' | 'throw' | 'falx' | 'axe' | 'stand' | 'none' | 'bow' | 'bowdown' | 'pikeup'; shieldNear?: boolean; plume?: string; stride?: number;
 }
 
 function head(k: Helm, beard: boolean, plume: string): string {
@@ -34,6 +35,13 @@ function head(k: Helm, beard: boolean, plume: string): string {
     case 'ridge': o += eye + drawn('M -9 -84 L -7 -90 C -8 -101 -2 -105 1 -105 C 5 -105 9 -100 9 -93 L 3 -92.5 L -3 -88 L -4 -83 Z', 'marble', 1.4) + drawn('M -1 -92 L 4.5 -92 L 5 -83 L 0 -81 Z', 'marble', 1) + line('M -8 -94 C -3 -99 4 -101 8.5 -96', 1.4) + line('M -7 -98 C -3 -107 4 -107 7 -101', 2.6); break;
     case 'bronze': o += eye + drawn('M -11 -84 L -7 -91 C -8 -101 -2 -105 2 -104 C 6 -103 9 -99 11 -94 L 3 -92.5 L -4 -87 Z', 'roof', 1.4) + drawn('M -1 -92 L 4 -92 L 5 -83 L 0 -82 Z', 'roof', 1) + drawn(`M -14 -90 C -16 -108 -4 -118 9 -110 C 4 -108 0 -106 -3 -103 C -7 -100 -8 -95 -9 -88 Z`, plume, 1.2); break;
     case 'pointed': o += eye + drawn('M -7 -88 L -7 -94 L 2 -114 L 9 -94 L 8 -92 L -4 -90 Z', 'stone', 1.4) + line('M -4 -96 L 2 -112 L 5 -95', 0.8) + drawn('M -7 -92 C -9 -84 -10 -80 -11 -76 L -3 -78 L -3 -90 Z', 'shade', 1); break;
+    // the knot over the ear that the Suebi wore (Tacitus, Germania 38)
+    case 'knot': o += eye + chin + drawn('M -5.6 -84 C -10 -93 -6 -102 1 -102 C 6 -102 8.5 -98 7 -94.5 C 3 -96 1 -93 0 -90 L -1 -85 Z', 'hair', 1.3) + drawn('M -6 -99 C -12 -100 -13 -92 -8 -91 C -4 -91 -3 -97 -6 -99 Z', 'hair', 1.2) + line('M -10 -97 C -7 -97 -7 -93 -9 -93 M -3 -99 C 0 -100 4 -99 6 -97', 0.9, 0.8, 'hairline'); return o;
+    // the soft cap with long flaps of the Parthians and the riders of the steppe
+    case 'bashlyk': o += eye + chin + drawn('M 7.6 -95 C 8 -104 2 -109 -3 -108 C -9 -108 -9 -101 -9 -94 L -13 -76 L -5 -74 L -2 -86 L 0 -92 Z', 'roof', 1.4) + line('M -8 -99 C -4 -97 3 -96 7.6 -97 M -9 -92 L -10 -79', 1, 0.8); return o;
+    // a helmet of plates in a frame, as the Goths and the Franks came to wear
+    case 'spangen': o += eye + chin + drawn('M -7.5 -89 C -8.5 -98 -4 -107 1.5 -112 C 6 -107 9.5 -99 8.5 -93 L 3 -92.5 L -7.5 -89 Z', 'stone', 1.4) + line('M 1.5 -111 C 0 -104 0 -98 1 -93 M -7 -93 C -2 -96 4 -97 8.6 -95', 1.6) + drawn('M -1 -92 L 4 -92 L 4 -84 L 0 -82 Z', 'stone', 1); return o;
+    case 'tiara': o += eye + chin + drawn('M -8 -90 L -7 -109 C -3 -112 4 -111 7 -107 L 8 -94 L 0 -93 Z', 'toga2', 1.4) + line('M -7.6 -97 L 7.8 -98', 1.6, 1, 'red') + drawn('M -8 -92 L -12 -78 L -4 -78 L -2 -90 Z', 'toga2', 1); return o;
     case 'felt': o += eye + chin + drawn('M -7 -88 C -9 -98 -3 -105 3 -106 C 6 -111 11 -110 11 -106 C 11 -103 8 -103 8 -100 L 8 -95 L -5 -90 Z', 'toga2', 1.4); return o;
     case 'cap': o += eye + drawn('M -7 -87 C -9 -100 -1 -104 3 -103 C 7 -102 9 -98 8 -94 L -3 -92 Z', 'edge', 1.3); break;
     case 'long': o += eye + chin + drawn('M -6 -80 C -13 -88 -10 -103 1 -103 C 7 -103 9 -98 7 -94.5 C 3 -96 1 -93 0 -89 C -1 -84 -2 -78 -7 -73 Z', 'hair', 1.3) + line('M -8 -88 C -8 -95 -4 -99 2 -100 M -6 -83 C -6 -90 -3 -95 2 -97', 0.9, 0.8, 'hairline'); return o;
@@ -69,8 +77,8 @@ export function warrior(o: Look): string {
   const front = (): string => limb([[3, -32], [10 * st, -19], [9 * st, -3]], 6.8, leg) + limb([[8 * st, -2], [15 * st, -1.4]], 3.4, o.boots ?? 'hair', 1.1);
   out += back() + front();
   // the weapon arm, thrown back, behind the body when the shield is near us
-  const hand: Pt = o.arm === 'throw' ? [-15, -88] : o.arm === 'sword' ? [-15, -86] : o.arm === 'spear' ? [-9, -76] : o.arm === 'falx' || o.arm === 'axe' ? [8, -94] : o.arm === 'pike' ? [6, -58] : [-7, -52];
-  const elbow: Pt = o.arm === 'throw' ? [-17, -74] : o.arm === 'sword' ? [-17, -72] : o.arm === 'spear' ? [-17, -72] : o.arm === 'falx' || o.arm === 'axe' ? [2, -84] : o.arm === 'pike' ? [-10, -60] : [-12, -64];
+  const hand: Pt = o.arm === 'throw' ? [-15, -88] : o.arm === 'sword' ? [-15, -86] : o.arm === 'spear' ? [-9, -76] : o.arm === 'falx' || o.arm === 'axe' ? [8, -94] : o.arm === 'pike' ? [6, -58] : o.arm === 'bow' ? [-6, -77] : o.arm === 'pikeup' ? [-6, -60] : [-7, -52];
+  const elbow: Pt = o.arm === 'throw' ? [-17, -74] : o.arm === 'sword' ? [-17, -72] : o.arm === 'spear' ? [-17, -72] : o.arm === 'falx' || o.arm === 'axe' ? [2, -84] : o.arm === 'pike' ? [-10, -60] : o.arm === 'bow' ? [-18, -78] : [-12, -64];
   const weapon = (): string => {
     switch (o.arm) {
       case 'sword': return drawn('M -17.4 -90 L -10 -117 L -6.6 -122 L -6.4 -116 L -13 -89 Z', 'marble', 1.1) + line('M -20 -91 L -11 -88.4', 2.6);
@@ -80,10 +88,14 @@ export function warrior(o: Look): string {
       case 'falx': return limb([[8, -94], [22, -108]], 2.4, 'roof', 1) + drawn('M 21 -109 C 34 -122 46 -118 50 -106 C 42 -113 34 -113 25 -105 Z', 'marble', 1.1);
       case 'axe': return limb([[4, -90], [24, -114]], 2.2, 'roof', 1) + drawn('M 18 -118 C 26 -124 34 -118 34 -110 L 25 -110 Z', 'marble', 1.1);
       case 'stand': return line('M -7 -124 V 0', 3.2) + line('M -7 -124 V 0', 1.4, 1, 'roof') + drawn('M -9.4 -122 L -7 -136 L -4.6 -122 Z', 'marble', 1);
+      case 'pikeup': return line('M -6 -196 V 0', 3.4) + line('M -6 -196 V 0', 1.5, 1, 'roof') + drawn('M -8.4 -194 L -6 -211 L -3.6 -194 Z', 'marble', 1);
+      // the horn bow of the East: short, bent back at the ends
+      case 'bow': return line('M 23 -104 C 20 -98 27 -92 30 -78 C 27 -64 20 -58 23 -52', 4) + line('M 23 -104 C 20 -98 27 -92 30 -78 C 27 -64 20 -58 23 -52', 2, 1, 'roof') + line('M 23 -104 L -5 -77 L 23 -52', 0.9) + line('M -5 -77 L 38 -78', 1.7) + drawn('M 37 -80.4 L 45 -78 L 37 -75.6 Z', 'marble', 0.8);
+      case 'bowdown': return line('M 0 -66 C -3 -58 4 -52 6 -42 C 4 -30 -3 -26 0 -18', 3.8) + line('M 0 -66 C -3 -58 4 -52 6 -42 C 4 -30 -3 -26 0 -18', 1.8, 1, 'roof') + line('M 0 -66 L 0 -18', 0.9);
       default: return '';
     }
   };
-  const armFig = weapon() + limb([[-5, -74], elbow, hand], 5.2, 'skin');
+  const armFig = (o.arm === 'bow' ? limb([[3, -73], [16, -76], [28, -78]], 5, 'skin') : '') + weapon() + limb([[-5, -74], elbow, hand], 5.2, 'skin');
   if (near) out += armFig;
   // the tunic, and what is worn over it
   const body = 'M -8 -79 C -12 -70 -11 -58 -9 -48 L -13 -29 C -5 -26 5 -26 12 -29 L 8 -48 C 11 -58 10 -71 6 -79 Z';
@@ -122,7 +134,7 @@ const N = { shieldNear: true };
 export const FOES: Record<Exclude<FoeLook, 'romans'>, Look[]> = {
   tribes: [
     { ...N, helm: 'long', beard: true, shield: 'hexa', paint: 'leaf', mark: 'glint', tunic: 'roof', trousers: 'edge', arm: 'sword' },
-    { ...N, helm: 'long', shield: 'oval', paint: 'toga2', mark: 'near', tunic: 'skin', trousers: 'leaf', arm: 'spear', beard: true },
+    { ...N, helm: 'long', shield: 'oval', paint: 'toga2', mark: 'near', tunic: 'edge', trousers: 'leaf', arm: 'spear', beard: true, cloak: 'red' },
     { ...N, helm: 'monte', shield: 'hexa', paint: 'roof', mark: 'toga', tunic: 'leaf', coat: 'mail', trousers: 'edge', cloak: 'leaf', arm: 'throw' },
   ],
   dacians: [
@@ -132,7 +144,7 @@ export const FOES: Record<Exclude<FoeLook, 'romans'>, Look[]> = {
   ],
   punic: [
     { ...N, helm: 'bronze', shield: 'round', paint: 'toga', mark: 'red', tunic: 'toga', coat: 'scale', arm: 'spear', plume: 'near' },
-    { ...N, helm: 'long', beard: true, shield: 'hexa', paint: 'leaf', mark: 'glint', tunic: 'skin', trousers: 'edge', arm: 'sword' },
+    { ...N, helm: 'long', beard: true, shield: 'hexa', paint: 'leaf', mark: 'glint', tunic: 'roof', trousers: 'edge', arm: 'sword' },
     { ...N, helm: 'cap', shield: 'round', paint: 'roof', mark: 'glint', tunic: 'toga', arm: 'throw' },
   ],
   pikes: [
@@ -161,8 +173,43 @@ export const FOES: Record<Exclude<FoeLook, 'romans'>, Look[]> = {
     { ...N, helm: 'pointed', shield: 'none', coat: 'scale', tunic: 'edge', trousers: 'edge', arm: 'sword' },
   ],
 };
+/** The peoples whom one way of fighting would make alike (engine/stageField.ts folkOf). */
+const FOLK: Partial<Record<Folk, Look[]>> = {
+  // long narrow shields, a short spear, a cloak held with a pin, and few helmets
+  germans: [
+    { ...N, helm: 'knot', beard: true, shield: 'hexa', paint: 'near', mark: 'toga', tunic: 'edge', trousers: 'toga2', cloak: 'shade', arm: 'spear' },
+    { ...N, helm: 'long', beard: true, shield: 'oval', paint: 'red', mark: 'near', tunic: 'hill', trousers: 'edge', cloak: 'near', arm: 'throw' },
+    { ...N, helm: 'knot', beard: true, shield: 'hexa', paint: 'toga2', mark: 'red', tunic: 'shade', trousers: 'near', cloak: 'edge', arm: 'sword' },
+  ],
+  // round shields (Tacitus, Germania 44)
+  goths: [
+    { ...N, helm: 'spangen', beard: true, shield: 'round', paint: 'red', mark: 'glint', tunic: 'edge', coat: 'mail', trousers: 'shade', cloak: 'roof', arm: 'sword' },
+    { ...N, helm: 'long', beard: true, shield: 'round', paint: 'toga2', mark: 'red', tunic: 'leaf', trousers: 'edge', arm: 'spear' },
+    { ...N, helm: 'long', beard: true, shield: 'round', paint: 'near', mark: 'glint', tunic: 'roof', trousers: 'toga2', cloak: 'near', arm: 'axe' },
+  ],
+  britons: [
+    { ...N, helm: 'long', shield: 'hexa', paint: 'water', mark: 'near', tunic: 'leaf', trousers: 'edge', cloak: 'roof', arm: 'sword' },
+    { ...N, helm: 'long', shield: 'small', paint: 'glint', tunic: 'roof', trousers: 'leaf', arm: 'throw' },
+    { ...N, helm: 'long', beard: true, shield: 'oval', paint: 'red', mark: 'toga', tunic: 'edge', trousers: 'shade', cloak: 'leaf', arm: 'spear' },
+  ],
+  iberians: [
+    { ...N, helm: 'cap', beard: true, shield: 'small', paint: 'roof', tunic: 'toga', arm: 'sword', cloak: 'near' },
+    { ...N, helm: 'hair', beard: true, shield: 'oval', paint: 'near', mark: 'toga', tunic: 'toga', arm: 'throw' },
+    { ...N, helm: 'bronze', shield: 'small', paint: 'red', tunic: 'toga', arm: 'spear', plume: 'red', cloak: 'edge' },
+  ],
+  parthians: [
+    { ...N, helm: 'bashlyk', beard: true, shield: 'none', tunic: 'red', trousers: 'toga', arm: 'bow', boots: 'near' },
+    { ...N, helm: 'bashlyk', beard: true, shield: 'none', tunic: 'leaf', trousers: 'toga2', arm: 'bow', boots: 'near' },
+    { ...N, helm: 'pointed', beard: true, shield: 'none', coat: 'scale', tunic: 'roof', trousers: 'edge', arm: 'spear', cloak: 'red' },
+  ],
+  persians: [
+    { ...N, helm: 'pointed', beard: true, shield: 'none', coat: 'scale', tunic: 'red', trousers: 'edge', arm: 'spear', cloak: 'red' },
+    { ...N, helm: 'tiara', beard: true, shield: 'none', tunic: 'roof', trousers: 'toga', arm: 'bow' },
+    { ...N, helm: 'tiara', beard: true, shield: 'hexa', paint: 'roof', mark: 'glint', tunic: 'leaf', trousers: 'toga2', arm: 'spear' },
+  ],
+};
 /** Romans against Romans: the same men, with other shields. */
-export const foesOf = (k: FoeLook, age: 'manipular' | 'cohort' | 'late', year: number): Look[] => (k === 'romans' ? romansOf(age, year).map((x) => ({ ...x, paint: 'near', shieldNear: true, tunic: 'toga2', plume: 'near', cloak: x.cloak ? 'near' : undefined })) : FOES[k]);
+export const foesOf = (k: FoeLook, age: 'manipular' | 'cohort' | 'late', year: number, folk?: Folk): Look[] => (folk && FOLK[folk] && k !== 'romans' ? FOLK[folk]! : k === 'romans' ? romansOf(age, year).map((x) => ({ ...x, paint: 'near', shieldNear: true, tunic: 'toga2', plume: 'near', cloak: x.cloak ? 'near' : undefined })) : FOES[k]);
 
 // ——— horses and elephants ———
 export function horse(coat = 'edge', armoured = false): string {
@@ -181,6 +228,9 @@ export function rider(o: Look, coat = 'edge', armoured = false): string {
   const man = warrior({ ...o, stride: 0.001, trousers: o.trousers ?? 'skin' });
   return horse(coat, armoured) + `<g transform="translate(-6 -40)"><g clip-path="url(#st-seat)">${man}</g>${limb([[1, -32], [12, -20], [9, -2]], 6.6, o.trousers ?? 'skin')}${limb([[8, -1], [15, 0]], 3.4, 'hair', 1.1)}</g>`;
 }
+/** a camel with a load of arrows on either side (Plutarch, Crassus 25) */
+export const camel = (): string => { const b = 'M -46 -62 C -40 -78 -26 -76 -20 -84 C -14 -98 -2 -98 4 -84 C 10 -78 22 -76 30 -70 C 40 -66 44 -76 48 -92 C 50 -104 56 -110 66 -110 L 76 -104 C 78 -100 74 -98 70 -99 L 62 -98 C 58 -84 56 -66 46 -56 C 36 -48 20 -44 6 -46 C -10 -44 -28 -44 -38 -48 Z';
+  return limb([[-34, -50], [-30, -28], [-34, -2]], 6, 'toga2') + limb([[28, -52], [34, -28], [30, -2]], 6, 'toga2') + drawn(b, 'toga2', 1.8) + hatch(b, 'soft', 0.8) + limb([[-40, -52], [-42, -28], [-46, -2]], 6.4, 'toga2') + limb([[36, -54], [44, -30], [42, -2]], 6.4, 'toga2') + line('M 68 -106 h 2', 2) + drawn('M -30 -82 L -34 -50 H -8 L -10 -84 Z', 'roof', 1.4) + line('M -30 -84 l -3 -16 M -25 -85 l -2 -18 M -20 -86 l 0 -18 M -15 -86 l 2 -17', 2) + line('M -33 -98 l -3 -4 M -27 -101 l -1 -5 M -20 -102 l 0 -5 M -13 -101 l 1 -5', 3, 1, 'toga') + limb([[-46, -60], [-54, -44]], 1.8, 'toga2', 1); };
 export function elephant(): string {
   const b = 'M -74 -86 C -72 -116 -40 -126 -8 -122 C 4 -132 26 -136 40 -126 C 52 -118 56 -104 56 -90 C 58 -70 66 -50 62 -28 C 61 -20 66 -14 72 -16 C 74 -8 62 -4 55 -10 C 48 -18 50 -40 42 -62 C 36 -58 30 -58 26 -62 L 28 -40 L 26 0 H 6 L 2 -44 C -14 -38 -30 -38 -42 -44 L -44 0 H -64 L -68 -44 C -74 -56 -76 -70 -74 -86 Z';
   let o = drawn(rect(-36, -46, 17, 44), 'shade', 1.4) + drawn(rect(-8, -46, 16, 44), 'shade', 1.4) + drawn(b, 'edge', 2) + hatch('M -74 -80 C -60 -60 -20 -54 24 -62 L 28 -40 L 26 0 H 6 L 2 -44 C -14 -38 -30 -38 -42 -44 L -44 0 H -64 L -68 -44 C -74 -56 -76 -70 -74 -80 Z', 'h2');
@@ -238,9 +288,9 @@ export function onlooker(seed: number): string {
   return o;
 }
 /** a captive: hands behind him, a chain from neck to neck */
-export function captive(k: FoeLook, i: number, leader = false): string {
-  const look = foesOf(k, 'cohort', -50)[i % 3];
-  const man = warrior({ ...look, shield: 'none', arm: 'none', stride: 0.7, coat: 'none', helm: leader ? 'diadem' : /monte|bronze|pointed|imperial|crested/.test(look.helm) ? 'hair' : look.helm, beard: true, tunic: leader ? 'red' : look.tunic, cloak: leader ? 'leaf' : undefined });
+export function captive(k: FoeLook, i: number, leader = false, folk?: Folk): string {
+  const look = foesOf(k, 'cohort', -50, folk)[i % 3];
+  const man = warrior({ ...look, shield: 'none', arm: 'none', stride: 0.7, coat: 'none', helm: leader ? 'diadem' : /monte|bronze|pointed|imperial|crested|spangen/.test(look.helm) ? 'hair' : look.helm, beard: true, tunic: leader ? 'red' : look.tunic, cloak: leader ? 'leaf' : undefined });
   return man + line('M -8 -52 h 7', 3, 1, 'near') + line('M -5 -80 C 0 -78 4 -78 6 -80', 2.4, 1, 'near') + line('M 6 -79 C 18 -62 30 -62 44 -79', 1.6, 1, 'near');
 }
 export function lictor(): string {

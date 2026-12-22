@@ -75,6 +75,26 @@ export const MAN_SAVED: Line[] = ['You get him out alive.', 'You get your shield
 /** The body: one line for a man whose name is not told, so that it can stand before "It is Gaius". */
 export const MAN_LOST: Line[] = ['You reach him too late.', 'You get to him, and turn him over, and there is nothing there to carry.', 'You have him by the belt when they come on again. When they have been pushed off he is dead.', 'He says something as you kneel down, and that is all. You bring him in anyway.'];
 
+/** A man's own part in the fight: he keeps his place, goes forward, is stopped, or takes his century in. */
+export const HELD: Line[] = [
+  'You keep your shield up and your place.', 'You are where you were put, and at the end of the day you are still there.', 'You give nothing away, and ask for nothing.',
+  'Three times they come at your place, and three times you are in it.', 'You strike when there is something to strike at, and the rest of the time you are a piece of wall.',
+  'It is not a thing that anyone will sing about. The line did not break where you were.', 'You hold. Your arm has gone dead under the shield, and it does not matter, since the shield is still up.',
+];
+export const BROKE_IN: string[] = [
+  'You go through them like a ploughshare.', 'You break their line where it is thinnest, and the century follows.', 'Your shield-boss knocks the first man down; the second runs.', 'You are first into the gap, and somehow you come out of it.', 'For a moment the whole line moves because you did.',
+  'You put your head down and run, and when you look up again you are behind their front rank, and so are twenty others.', 'The big one swings too wide. You step inside it, and the men on either side of him lose heart.', 'You get in under the shields, where it is dark and close, and they do not like it in there at all.',
+];
+export const THROWN_BACK: Line[] = [
+  'The press closes around you.', 'You are three paces out in front when you see that nobody has come with you.', 'There was no gap. There was a man with a spear, kneeling.', 'You get in, and then you cannot get your arm up, and then somebody hits you.', 'They let you come, and shut behind you like water. Your own file has to cut you out.',
+];
+export const CENTURY_IN: Line[] = [
+  'Your century follows your vine-staff into the gap, and the enemy line folds.', 'You do not look round to see if they are coming. They are coming. The enemy sees eighty men come out of the line like a fist.', 'You walk into it, since a centurion does not run, and the century walks in after you, and the gap becomes a road.', 'You shout the number of your century, and they shout it back, and go in over you, round you and in front of you.',
+];
+export const CENTURY_STOPPED: Line[] = [
+  'The gap closes on your century.', 'The first two ranks are in when they swing shut on the third. You bring out what you can.', 'It was not a gap. It was left open for you, and there are men on both sides of it.', 'You are in as far as the second standard when the order to fall back comes, and it is a long way back.',
+];
+
 /** The ambush of a tribune's cohort, and of a general's staff on the road (engine/actions.ts contubernium). */
 export const AMBUSH: Line[] = [
   'Your cohort is ambushed in a narrow pass. The centurions look to you. Men are falling.',

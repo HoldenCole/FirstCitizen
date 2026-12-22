@@ -353,18 +353,8 @@ details summary { cursor: pointer; }
 .rivals .rival:first-of-type { border-top: none; }
 
 /* ——— Scenes ——— */
-.board { background: #2b1d14; color: #f3e5c4; border: 2px solid var(--gold); border-radius: 6px; padding: 10px 12px; margin: 8px 0 12px; font-family: var(--head); }
-.board-head { color: #e2cfaa; text-align: center; margin-bottom: 6px; font-family: var(--body); }
-.board-row { display: grid; grid-template-columns: 22px 1fr 1.1fr 66px; gap: 8px; align-items: center; padding: 3px 4px; font-size: 0.86rem; opacity: 0; animation: boardIn 0.3s ease-out forwards; border-radius: 3px; }
-.board-row.you { background: rgba(217, 180, 90, 0.18); outline: 1px solid #d9b45a; }
-.board-row .muted { color: #a8977a; font-family: var(--body); font-size: 0.8rem; }
-.board-place { color: #a8977a; text-align: right; }
-.board-bar { height: 9px; background: #4a3628; border-radius: 3px; overflow: hidden; }
-.board-bar i { display: block; height: 100%; background: #8a7a4a; transform-origin: left; transform: scaleX(0); animation: barGrow 0.6s ease-out forwards; }
-.board-row.won .board-bar i { background: #d9b45a; }
-.board-mark { color: #e8c566; font-size: 0.72rem; letter-spacing: 0.08em; opacity: 0; animation: boardIn 0.3s ease-out forwards; }
 @keyframes boardIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-@keyframes barGrow { to { transform: scaleX(1); } }
+@keyframes barGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 
 .atrium { display: flex; flex-wrap: wrap; gap: 10px 14px; margin: 6px 0; }
@@ -374,7 +364,7 @@ details summary { cursor: pointer; }
 .imago .wax svg { display: block; }
 .imago-name { font-size: 0.78rem; font-weight: 600; line-height: 1.15; margin-top: 2px; }
 .imago-title { font-size: 0.7rem; color: var(--ink-soft); line-height: 1.15; }
-@media (prefers-reduced-motion: reduce) { .board-row, .board-bar i, .board-mark { animation-duration: 0.01s; animation-delay: 0s !important; } .curia circle { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .curia circle { transition: none !important; } }
 .forum-view svg { width: 100%; display: block; border: 1px solid var(--line); border-radius: 4px; }
 .forum-caption { min-height: 2.6em; margin-top: 4px; color: var(--ink-soft); }
 .mobile-log { display: none; }
@@ -476,8 +466,8 @@ body:has(.fpop) .tutorial { display: none; }
 .pm-head { display: flex; gap: 8px; margin: 0 40px 10px 0; }
 .pm-row { display: flex; gap: 14px; align-items: flex-start; }
 .pm-mapcol { flex: 1 1 auto; min-width: 0; }
-.pm-map { width: 100%; height: auto; display: block; border-radius: 4px; background: #c3d0cb; font-family: Georgia, 'Times New Roman', serif; }
-.pm-map .pm-lbl { font-family: 'Cinzel', Georgia, serif; }
+.pm-map { width: 100%; height: auto; display: block; background: #c3d0cb; font-family: var(--body); }
+.pm-map .pm-lbl { font-family: var(--head); }
 .pm-map .pm-place { cursor: pointer; }
 .pm-side { flex: 0 0 300px; display: flex; flex-direction: column; gap: 10px; }
 .pm-side .card { margin: 0; }
@@ -491,12 +481,12 @@ body:has(.fpop) .tutorial { display: none; }
 /* hover cards on the province maps */
 .pm-mapcol { position: relative; }
 .pm-tip { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; opacity: 0; transition: opacity .08s; width: max-content; max-width: 300px;
-  background: color-mix(in srgb, var(--gold) 16%, var(--paper-hi)); border: 1px solid var(--ink-2); border-radius: 3px; box-shadow: 0 4px 14px color-mix(in srgb, var(--ink) 28%, transparent); padding: 8px 11px; font-size: 13px; line-height: 1.35; color: var(--ink); }
+  background: color-mix(in srgb, var(--gold) 16%, var(--paper-hi)); border: 1px solid var(--ink-2); padding: 8px 11px; font-size: 13px; line-height: 1.35; color: var(--ink); }
 .pm-tip.on { opacity: 1; }
-.pm-tip.war { border-color: var(--rubric); box-shadow: 0 4px 14px color-mix(in srgb, var(--rubric) 30%, transparent); }
+.pm-tip.war { border-color: var(--rubric); }
 .pm-tip.mine { border-color: var(--gold); }
 .pm-tip-h { margin-bottom: 3px; }
-.pm-tip-h b { font-family: 'Cinzel', Georgia, serif; font-size: 14px; }
+.pm-tip-h b { font-family: var(--head); font-size: 14px; }
 .pm-tip-h span { color: var(--ink-2); font-style: italic; }
 .pm-tip p { margin: 3px 0; }
 .pm-tip-row { display: flex; justify-content: space-between; gap: 14px; border-top: 1px dotted var(--gold); padding: 2px 0; }
@@ -516,8 +506,8 @@ body:has(.fpop) .tutorial { display: none; }
 .pm-map { user-select: none; }
 .pm-map.zoomed { cursor: grab; }
 .pm-map.zoomed:active { cursor: grabbing; }
-.pm-frame { position: absolute; left: 0; top: 0; width: 100%; height: auto; pointer-events: none; font-family: Georgia, 'Times New Roman', serif; }
-.pm-frame .pm-lbl { font-family: 'Cinzel', Georgia, serif; }
+.pm-frame { position: absolute; left: 0; top: 0; width: 100%; height: auto; pointer-events: none; font-family: var(--body); }
+.pm-frame .pm-lbl { font-family: var(--head); }
 .pm-frame .pm-live { pointer-events: auto; }
 .pm-frame .pm-estate { cursor: pointer; }
 .pm-zoom { position: absolute; top: 18px; right: 18px; display: flex; flex-direction: column; gap: 4px; z-index: 4; }
@@ -527,7 +517,7 @@ body:has(.fpop) .tutorial { display: none; }
 .pm-sel { position: relative; }
 .pm-sel.war { border-color: var(--rubric); }
 .pm-sel .pm-tip-h { padding-right: 26px; }
-.pm-sel .pm-tip-h b { font-family: 'Cinzel', Georgia, serif; font-size: 15px; }
+.pm-sel .pm-tip-h b { font-family: var(--head); font-size: 15px; }
 .pm-sel p { margin: 4px 0; font-size: 13px; }
 .pm-sel .pm-tip-row { display: flex; justify-content: space-between; gap: 12px; border-top: 1px dotted var(--gold); padding: 2px 0; font-size: 13px; }
 .pm-sel .pm-tip-row b.good { color: var(--good); } .pm-sel .pm-tip-row b.bad { color: var(--rubric); }
@@ -1386,7 +1376,6 @@ html[data-theme="dark"] { --ts-gold: #a8752f; --ts-lampline: #d9793f; }
 .st { min-height: 100%; display: flex; flex-direction: column; }
 .st-art { flex: 1 1 35vh; min-height: 190px; max-height: 60vh; overflow: hidden; background: var(--ts-low); border-bottom: 3px solid var(--rubric); }
 .st-plate { display: block; width: 100%; height: 100%; }
-.st-front { transition: transform 1.1s cubic-bezier(.3, .1, .2, 1); }
 
 .st-band { flex: none; width: 100%; max-width: 84rem; margin: 0 auto; padding: 14px 32px 12px; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 34rem) minmax(0, 1fr); gap: 24px; align-items: start; border-bottom: 1px solid var(--rule); }
 .st-mid { text-align: center; min-width: 0; }
@@ -1447,7 +1436,7 @@ html[data-theme="dark"] { --ts-gold: #a8752f; --ts-lampline: #d9793f; }
   .st-votes { gap: 6px 14px; } .st-votes:not(.many) .st-group svg { width: 17rem !important; }
   .st-does .st-on { width: 100%; }
 }
-@media (prefers-reduced-motion: reduce) { .st-front, .st-tide path, .st-votes path { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .st-tide path, .st-votes path { transition: none; } }
 
 /* ═══════ r537b: the family tree, the wide page, the Forum plate, the maps by lamplight ═══════ */
 /* Marcellus has only old-style figures, whose nought reads as the letter O: every figure is Spectral's, standing full height */
@@ -1654,6 +1643,70 @@ html[data-theme="dark"] .worldmap .map-sea { fill: #3f5650; }
 .modal:has(> .modal-shut) { padding-right: max(20px, 46px); }
 .modal.modal-scene:has(> .modal-shut) { padding-right: 0; }
 .modal.modal-scene .modal-more { bottom: -22px; }
+
+/* ═══════ r541d: battles that change with the day, the polling board, the maps ═══════ */
+:root { --ts-mist: #f4ecd9; --ts-sand: #e4d3ac; --ts-snow: #fffaf0; }
+html[data-theme="dark"] { --ts-mist: #5d4a44; --ts-sand: #7a4a2c; --ts-snow: #cdbfae; }
+.st-dark { --ts-mist: #383440; --ts-sand: #4a3a30; --ts-snow: #b9b2a8; }
+/* under a grey sky the plate loses its red */
+.st-sky-fog, .st-sky-sleet, .st-sky-snow { --ts-low: #ddd8cb; --ts-cloud: #cbc5b8; --ts-far: #c4beb0; --ts-far2: #d0cabc; --ts-hill: #aca796; --ts-water: #c3c8c2; --ts-shade: #a9a492; --ts-marble: #f6f2e8; }
+.st-sky-storm { --ts-low: #b9b3a4; --ts-smoke: #847d70; --ts-far: #a09a8a; --ts-hill: #9c927e; --ts-shade: #958b78; }
+html[data-theme="dark"] :is(.st-sky-fog, .st-sky-sleet, .st-sky-snow) { --ts-low: #3b3331; --ts-cloud: #29242a; --ts-far: #2c2627; --ts-far2: #332c2b; --ts-hill: #29231f; --ts-water: #2f3337; --ts-shade: #2c2522; --ts-marble: #7d6f63; }
+html[data-theme="dark"] .st-sky-storm { --ts-low: #2d2628; --ts-smoke: #1c181c; --ts-far: #221d1f; --ts-hill: #241f1b; --ts-shade: #26201d; }
+.st-art { position: relative; }
+.st-field { position: absolute; inset: 0; overflow: hidden; }
+.st-field > .st-plate { position: absolute; inset: 0; }
+.st-shift { transform: translateX(calc(var(--st-front, 800px) + var(--st-gap, 0px))); transition: transform 1.5s cubic-bezier(.35, .05, .25, 1); }
+/* the enemy waits, fights or runs, and so do we: one sheet of the three is seen */
+.st-theirs, .st-ours, .st-only { opacity: 0; visibility: hidden; transition: opacity 0.7s, visibility 0.7s; }
+.st-art[data-moment="hidden"] .st-ours.st-wait, .st-art[data-moment="before"] .st-wait,
+.st-art:is([data-moment="shock"], [data-moment="press"]) .st-fight,
+.st-art[data-moment="won"] :is(.st-ours.st-fight, .st-theirs.st-run), .st-art[data-moment="lost"] :is(.st-theirs.st-fight, .st-ours.st-run),
+.st-art[data-moment="shock"] :is(.st-only.shot, .st-only.few), .st-art:is([data-moment="press"], [data-moment="won"], [data-moment="lost"]) :is(.st-only.few, .st-only.many),
+.st-art[data-moment="won"] .st-only.won, .st-art[data-moment="lost"] .st-only.lost,
+.st-art[data-moment="before"] .st-only.laid, .st-art:is([data-moment="shock"], [data-moment="press"], [data-moment="won"]) .st-only.up { opacity: 1; visibility: visible; }
+.st-art[data-moment="won"] .st-only.up.foes { opacity: 0; visibility: hidden; }
+.st-art:is([data-moment="before"], [data-moment="hidden"]) { --st-apart: 120px; }
+.st-art[data-moment="shock"] { --st-apart: 16px; }
+.st-art[data-moment="won"] { --st-apart: 0px; --st-chase: 150px; }
+.st-art[data-moment="lost"] { --st-apart: 0px; --st-chase: 150px; }
+.st-theirs { --st-gap: var(--st-apart, 0px); } .st-ours { --st-gap: calc(var(--st-apart, 0px) * -1); }
+.st-on-walls .st-ours { --st-gap: 0px; }
+.st-theirs.st-run { --st-gap: var(--st-chase, 0px); } .st-ours.st-run { --st-gap: calc(var(--st-chase, 0px) * -1); }
+.st-art[data-moment="won"] .st-field:not(.st-on-rampart) .st-shut, .st-art[data-moment="lost"] .st-on-rampart .st-shut { display: none; }
+/* the air moves a little; the armies stand still between one step and the next */
+@keyframes st-drift { from { transform: translateX(-2.2%); } to { transform: translateX(2.2%); } }
+@keyframes st-fall { from { transform: translate(0, 0); } to { transform: translate(-150px, 620px); } }
+.st-drift { overflow: visible; animation: st-drift 34s ease-in-out infinite alternate; }
+.st-drift.st-back { animation-duration: 47s; animation-direction: alternate-reverse; }
+.st-fall { animation: st-fall 17s linear infinite; } .st-fall.fast { animation-duration: 5s; }
+@media (prefers-reduced-motion: reduce) { .st-shift, .st-theirs, .st-ours, .st-only { transition: none; } .st-drift, .st-fall { animation: none; } }
+/* the results of a vote: ink on a whitened board, everything there from the first moment */
+.board { background: var(--paper-hi); color: var(--ink); border: 0; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); border-radius: 0; padding: 8px 4px 10px; margin: 10px 0 14px; }
+.board-head { color: var(--ink-soft); text-align: center; margin-bottom: 8px; }
+.board-units { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 3px; margin: 0 0 10px; }
+.board-units i { width: 9px; height: 9px; box-sizing: border-box; border: 1px solid var(--ink-soft); background: linear-gradient(var(--rubric), var(--rubric)) center / 100% 100% no-repeat; animation: board-ink 0.25s ease-out backwards; }
+.board-units.many { gap: 2px; } .board-units.many i { width: 5px; height: 7px; border-width: 0 0 1px 1px; }
+.board-units span { margin-left: 8px; font-size: 0.86rem; font-style: italic; color: var(--ink-soft); }
+.board-row { display: grid; grid-template-columns: 1.6em minmax(0, 1.3fr) minmax(0, 1fr) 4.4em; gap: 10px; align-items: center; padding: 4px; font-size: 0.98rem; border-bottom: 1px solid var(--rule); }
+.board-row:last-child { border-bottom: 0; }
+.board-row.you { background: color-mix(in srgb, var(--gold) 16%, transparent); } .board-row.you .board-name { font-weight: 600; }
+.board-row .muted { font-size: 0.88rem; }
+.board-place { color: var(--ink-soft); text-align: right; }
+.board-bar { height: 8px; border-bottom: 1px solid var(--ink-soft); }
+.board-bar i { display: block; height: 100%; background: color-mix(in srgb, var(--ink-soft) 55%, transparent); transform-origin: left; animation: barGrow 1.9s ease-out backwards; }
+.board-row.won .board-bar i { background: var(--rubric); animation-duration: 1.9s; }
+.board-mark { color: var(--rubric); font-style: italic; font-size: 0.94rem; animation: boardIn 0.4s ease-out 1.8s backwards; }
+@keyframes board-ink { from { background-size: 100% 0; } to { background-size: 100% 100%; } }
+@media (prefers-reduced-motion: reduce) { .board-units i, .board-bar i, .board-mark { animation: none; } }
+/* a full window has no margin for the hint to hang in */
+.modal.modal-stage .modal-more { bottom: 0; }
+html[data-theme="dark"] .pm-map .pm-sea { fill: #35504a; }
+/* the whole map of a province stands in the window, its title and its scale with it */
+@media (min-width: 801px) { .pm-row > .pm-mapcol { max-width: max(420px, calc((100vh - 236px) * 1.3889)); } .pm-row > .pm-side { flex: 1 1 300px; } }
+/* what lies on a map's frame, and the signs of its legend, turn with the map by lamplight */
+html[data-theme="dark"] .pm-frame, html[data-theme="dark"] .pm-legend svg { filter: invert(0.88) hue-rotate(180deg) sepia(0.18) saturate(1.1); }
+/* ═══ end of r541d ═══ */
 .board { border-radius: 0; }
 
 /* The engraved strip at the head of each page (ui/pageArt.ts): it runs from rail to rail and scrolls away with the page. */

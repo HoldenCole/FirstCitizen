@@ -17,7 +17,7 @@ import { foreignWarSummary } from '../engine/foreignWars';
 import { BONDS, type BondDef } from '../data/alliances';
 import { bondInForce } from '../engine/foreignBonds';
 import { houseInBond } from '../engine/nuptiaeRegum';
-import { HOUSE_D, SHIP_D, SWORDS_D, pointAlong, smoothPath, warArc } from './mapGeom';
+import { landPaths, linesOf, HOUSE_D, SHIP_D, SWORDS_D, pointAlong, smoothPath, warArc } from './mapGeom';
 import { ROAD_STATE_WORD, tradeRoads, type RoadState } from '../engine/tradeRoads';
 import { carrier, routeNote, ventureAvailable, ventureLeft, ventureOdds } from '../engine/commerce';
 import { VENTURES } from '../data/trades';
@@ -44,7 +44,7 @@ import { TEMPERS, TEMPER_ALPHA, TEMPER_COLOUR, TEMPER_WORD, clientOfRome, temper
 import { WanderInfo, WanderLegend, WanderRoads, wanderLayout } from './mapWander'; // the wandering peoples' roads (R475)
 import { placeLine, placeOf } from '../engine/place'; // where he is now, for the pin and its hover (R483)
 import { AgentInfo, AgentLegend, AgentMarks, AgentRoads, agentLayout } from './mapAgents'; // the house's men abroad (R494)
-import { RaidLegend, RaidMarks, RaidPattern, RaiderSeas, raidMarkLine, seaLayout, seaLine } from './mapSeas'; // the raiders' seas (R496)
+import { RaiderSeaNames, RaidLegend, RaidMarks, RaidPattern, RaiderSeas, raidMarkLine, seaLayout, seaLine } from './mapSeas'; // the raiders' seas (R496)
 import { GodLegend, GodMarks, GodRoads, godRoadLine, godsLayout, godsSummary, sacrumLine } from './mapGods'; // the gods of the known world (R497)
 import { CursusLegend, JourneyRoads, LetterDays, LetterRoute, journeyLayout, letterLayout, letterWords } from './mapCursus'; // the living map (R507)
 import { friendWhere, journeyLine, letterFrom, placeEnd, type End } from '../engine/cursus';
@@ -78,8 +78,8 @@ const rgba = (hex: string, a: number): string => {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
 };
-const pathOf = (poly: [number, number][]): string => poly.map(([lo, la], i) => { const [x, y] = project(lo, la); return `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`; }).join('') + 'Z';
-const PATHS = new Map(REGIONS.map((r) => [r.id, pathOf(r.poly)]));
+/** The lands' outlines, their frontiers kept to the rivers and the crests that they run by (ui/mapGeom.ts). */
+const PATHS = new Map(landPaths(REGIONS.map((r) => r.poly.map(([lo, la]) => project(lo, la))), RIVERS.flatMap((r) => linesOf(r.d)), RANGES.map((g) => g.crest.map(([lo, la]) => project(lo, la)))).map((d, i) => [REGIONS[i].id, d]));
 /** each region's bounds in map units, to tell which lands a frame shows */
 const BOUNDS = new Map(REGIONS.map((r) => { const pts = r.poly.map(([lo, la]) => project(lo, la)); const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]); return [r.id, [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]]; }));
 /** The mountain ranges as small ridge marks along each crest (two staggered rows for the broad ones), one path for all. */
@@ -330,15 +330,31 @@ export function seaSpot([x, y]: [number, number], rows: string[], fs: number, fr
   ];
 }
 
-/** The names of the seas: `over`, those written above the small islands of their own water; the rest lie under the land. */
-const seaNames = (over: boolean, known: boolean, z: number, box: { x: number; y: number; w: number; h: number }, halo = {}) => SEAS.filter((sea) => (known || !sea.wide) && !!sea.over === over).map((sea) => {
-  const fs = known ? Math.round(sea.size * 1.3 * z) : sea.size;
-  const rows = sea.stack ? sea.name.split(' ') : [sea.name];
-  const at = seaSpot(project(...sea.at), rows, fs, box, sea.rotate);
-  if (!at) return null;
-  const [x, y] = at;
-  return <text key={sea.name} text-anchor="middle" class="map-sea" font-size={fs} transform={sea.rotate ? `rotate(${sea.rotate} ${x.toFixed(1)} ${y.toFixed(1)})` : undefined} pointer-events="none" {...halo}>{rows.map((r, i) => <tspan key={r} x={x} y={y + i * fs * 1.15}>{r}</tspan>)}</text>;
-});
+export interface SeaName { name: string; over: boolean; x: number; y: number; fs: number; rows: string[]; rotate?: number; boxes: Box[] }
+/** The names of the seas, written last: each at the first place on its own water that is clear of every name and mark already on
+ *  the map (`taken`), and left out where there is none; a closer map has room for it. */
+export function seaNamesFor(known: boolean, z: number, box: { x: number; y: number; w: number; h: number }, taken: Box[]): SeaName[] {
+  return SEAS.filter((sea) => known || !sea.wide).flatMap((sea) => {
+    const fs = known ? Math.round(sea.size * 1.3 * z) : sea.size, rows = sea.stack ? sea.name.split(' ') : [sea.name];
+    for (const place of [sea.at, ...(sea.also ?? [])]) {
+      const at = seaSpot(project(...place), rows, fs, box, sea.rotate);
+      if (!at) continue;
+      const [x, y] = at, wide = (t: string) => t.length * (fs * 0.52 + 2);
+      const a = ((sea.rotate ?? 0) * Math.PI) / 180, half = wide(sea.name) / 2;
+      const boxes: Box[] = sea.rotate
+        ? Array.from({ length: Math.ceil((2 * half) / fs) + 1 }, (_, i) => { const d = Math.min(half, -half + i * fs), cx = x + d * Math.cos(a) + fs * 0.3 * Math.sin(a), cy = y + d * Math.sin(a) - fs * 0.3 * Math.cos(a); return [cx - fs * 0.5, cy - fs * 0.5, cx + fs * 0.5, cy + fs * 0.5] as Box; })
+        : rows.map((t, i): Box => [x - wide(t) / 2, y + i * fs * 1.15 - fs * 0.78, x + wide(t) / 2, y + i * fs * 1.15 + fs * 0.24]);
+      if (boxes.some((b) => taken.some((q) => overlaps(q, b)))) continue;
+      taken.push(...boxes);
+      return [{ name: sea.name, over: !!sea.over, x, y, fs, rows, rotate: sea.rotate, boxes }];
+    }
+    return [];
+  });
+}
+/** `over`: those written above the small islands of their own water; the rest lie under the land. */
+const seaTexts = (seas: SeaName[], over: boolean, halo = {}) => seas.filter((q) => q.over === over).map(({ name, x, y, fs, rows, rotate }) => (
+  <text key={name} text-anchor="middle" class="map-sea" font-size={fs} transform={rotate ? `rotate(${rotate} ${x.toFixed(1)} ${y.toFixed(1)})` : undefined} pointer-events="none" {...halo}>{rows.map((r, i) => <tspan key={r} x={x} y={y + i * fs * 1.15}>{r}</tspan>)}</text>
+));
 
 /** Where a guest-friend's house goes (the middle of its foot, for HOUSE_D drawn at scale k): standing on his own town,
  *  or beside his court's mark (a dot of radius r at cx, cy), first on the side away from the court's name (`side`:
@@ -483,8 +499,13 @@ export function mapLayout(s0: GameState, frame: MapFrame, view: View, selected?:
     if (b && (nx < b[0] || nx > b[2] || ny < b[1] || ny > b[3] + size)) return null;
     return [nx, ny];
   };
+  // the marks of the chief towns stand where the towns stood: the names keep off them, and off Rome
+  const seatMarks: Box[] = known ? Object.values(POWER_DEFS).filter((d) => powerExists(d, year) && POWERS[d.id] && knownToRome(s, d.id) && !/^the /.test(seatIn(d, year).name)).map((d) => { const seat = seatIn(d, year), [x, y] = project(seat.lon, seat.lat); return [x - 5.5 * z, y - 5.5 * z, x + 5.5 * z, y + 5.5 * z]; }) : [];
+  seatMarks.push([rx - 5 * z, ry - 5 * z, rx + 5 * z, ry + 5 * z]);
   const powerBoxes: Box[] = [];
   const airy = (b: Box, m = 3 * z): Box => [b[0] - m, b[1] - m * 0.6, b[2] + m, b[3] + m * 0.6]; // a name with a little air round it
+  // the steps a name may take from its place, in half-widths and heights of itself
+  const steps = [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9].flatMap((dx) => [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1, 2.8, -2.8].map((dy) => [dx, dy]));
   const powerLabels = powersShown.map((o) => {
     const homeId = (frame === 'known' && POWER_HOME_WIDE[o]) || POWER_HOME[o];
     const home = REGIONS.findIndex((q) => q.id === homeId);
@@ -505,10 +526,15 @@ export function mapLayout(s0: GameState, frame: MapFrame, view: View, selected?:
     if (!fit) return null;
     // a name pushed in from the frame's edge may land on another people's: step it down or up, or leave it to the hover
     const wide = text.length * size * 0.35;
-    const placed = [[0, 0], [0, 1.3], [0, -1.3], [0.6, 0], [0.6, 1.1], [0, 2.6], [1, 0.6]].map(([dx, dy]) => [fit[0] + dx * wide, fit[1] + dy * size] as const).find(([x, y]) => {
+    const clear = ([x, y]: readonly [number, number], marks: Box[]): boolean => {
       const b = boxOf(x, y);
-      return b[0] >= box.x && b[2] <= box.x + box.w && b[1] >= box.y && b[3] <= box.y + box.h && !powerBoxes.some((q) => overlaps(q, airy(b)));
-    });
+      const m = known ? 11 * z : 0; // clear of the double line of the frame
+      return b[0] >= box.x + m && b[2] <= box.x + box.w - m && b[1] >= box.y + m && b[3] <= box.y + box.h - m && !powerBoxes.some((q) => overlaps(q, airy(b))) && !marks.some((q) => overlaps(q, b));
+    };
+    const spot = ([dx, dy]: number[]) => [fit[0] + dx * wide, fit[1] + dy * size] as const;
+    const near = [...steps].sort((p, q) => Math.hypot(p[0] * wide, p[1] * size) - Math.hypot(q[0] * wide, q[1] * size)); // the nearest first
+    const placed = near.map(spot).find((p) => clear(p, seatMarks))
+      ?? [[0, 0], [0, 1.3], [0, -1.3], [0.6, 0], [0.6, 1.1], [0, 2.6], [1, 0.6]].map(spot).find((p) => clear(p, []));
     if (!placed) return null;
     const [x, y] = placed;
     const b = boxOf(x, y);
@@ -575,14 +601,15 @@ export function mapLayout(s0: GameState, frame: MapFrame, view: View, selected?:
   });
   type Shape = NonNullable<(typeof provItems)[number]>['shapes'][number];
   const blockOf = (v: Shape, x: number, y: number): Box => [x - v.wide / 2, y - LS.label * 0.75, x + v.wide / 2, y + v.bottom * z];
-  const cover = (b: Box, others: Box[]) => [...powerBoxes, ...others].reduce((a, q) => a + overlapArea(q, b), 0);
+  const cover = (b: Box, others: Box[], marks: Box[] = []) => [...powerBoxes, ...marks, ...others].reduce((a, q) => a + overlapArea(q, b), 0);
   const inFrameY = (b: Box) => b[1] >= box.y && b[3] <= box.y + box.h;
   // first every province's name and record line, each clear of the peoples' names and of the provinces placed before
   // it (where nowhere is clear, where it covers least) ...
   const placed = provItems.map((it) => {
     if (!it) return null;
     const v = it.shapes[it.shapes.length - 1];
-    const c = it.spots.find(([cx, cy]) => { const b = blockOf(v, cx, cy); return inFrameY(b) && cover(b, provBoxes) === 0; })
+    const c = it.spots.find(([cx, cy]) => { const b = blockOf(v, cx, cy); return inFrameY(b) && cover(b, provBoxes, seatMarks) === 0; })
+      ?? it.spots.find(([cx, cy]) => { const b = blockOf(v, cx, cy); return inFrameY(b) && cover(b, provBoxes) === 0; })
       ?? it.spots.reduce<[number, number] | undefined>((best, q) => (!best || cover(blockOf(v, q[0], q[1]), provBoxes) < cover(blockOf(v, best[0], best[1]), provBoxes) ? q : best), undefined) ?? it.fit;
     provBoxes.push(blockOf(v, c[0], c[1]));
     return { it, v, x: c[0], y: c[1], k: provBoxes.length - 1 };
@@ -629,12 +656,13 @@ export function mapLayout(s0: GameState, frame: MapFrame, view: View, selected?:
   const labelOf = new Map(powerLabels.filter((l): l is NonNullable<typeof l> => !!l).map((l) => [l.o, l]));
   const inBox = (x: number, y: number) => x > box.x + 10 && x < box.x + box.w - 10 && y > box.y + 10 && y < box.y + box.h - 10;
   const lift = LS.power * 0.35; // a name's middle sits this far above its baseline
+  const sword = known ? 11.5 * z : 8.5, onName = (x: number, y: number) => [...powerBoxes, ...provBoxes].some((q) => overlaps(q, [x - sword, y - sword, x + sword, y + sword]));
   const warArcs = [
     ...(regard || view === 'gods' ? [] : s.foreignWars ?? []).map((w) => {
       const a = labelOf.get(w.by), b = labelOf.get(w.on);
       // a war among peoples Rome knows only by hearsay is not drawn (R463): Rome does not know of it
       if (!a || !b || a.hearsay || b.hearsay || !inBox(a.x, a.y) || !inBox(b.x, b.y)) return null;
-      return { key: `f:${w.id}`, rome: false, fresh: w.started >= year, pick: selected === w.by ? w.on : w.by, recorded: foreignWarRecorded(w), ...warArc(a.x, a.y - lift, b.x, b.y - lift, known ? 30 * z : 22, known ? 46 * z : 30) };
+      return { key: `f:${w.id}`, rome: false, fresh: w.started >= year, pick: selected === w.by ? w.on : w.by, recorded: foreignWarRecorded(w), ...warArc(a.x, a.y - lift, b.x, b.y - lift, known ? 30 * z : 22, known ? 46 * z : 30, onName) };
     }),
     // Rome's wars: an arc from each people fighting Rome (the war's foe and its dated allies, engine/foreignState.ts
     // warEnemies) to the province where it is fought
@@ -642,7 +670,7 @@ export function mapLayout(s0: GameState, frame: MapFrame, view: View, selected?:
       const a = labelOf.get(p);
       const b = provLabels.find((l) => l?.r.id === w.province);
       if (!a || !b || a.hearsay || !inBox(a.x, a.y) || !inBox(b.x, b.y)) return null;
-      return { key: `r:${w.id}|${p}`, rome: true, fresh: false, pick: p, recorded: romeWarRecorded(s, w), ...warArc(a.x, a.y - lift, b.x, b.y - LS.label * 0.35, known ? 30 * z : 22, known ? 46 * z : 30) };
+      return { key: `r:${w.id}|${p}`, rome: true, fresh: false, pick: p, recorded: romeWarRecorded(s, w), ...warArc(a.x, a.y - lift, b.x, b.y - LS.label * 0.35, known ? 30 * z : 22, known ? 46 * z : 30, onName) };
     })) : []),
     // R510: `recorded`, a war history records (engine/warRecord.ts), else one the dice raised in this game; its hover says which
   ].filter((a): a is { key: string; rome: boolean; fresh: boolean; pick: string; recorded: boolean; d: string; mx: number; my: number } => !!a);
@@ -687,12 +715,15 @@ export function mapLayout(s0: GameState, frame: MapFrame, view: View, selected?:
     const seat = seatIn(d, year);
     const [x, y] = project(seat.lon, seat.lat);
     if (x < box.x + 12 * z || x > box.x + box.w - 12 * z || y < box.y + 12 * z || y > box.y + box.h - 12 * z) return null;
-    // the chief town of a people known only by hearsay is a hollow mark without its name (R463)
-    return { id: d.id, name: seat.name, x, y, hearsay: !knownToRome(s, d.id) };
+    // the chief town of a people known only by hearsay is a hollow mark without its name (R463), and gives way to a name
+    const hearsay = !knownToRome(s, d.id), mark: Box = [x - 4.5 * z, y - 4.5 * z, x + 4.5 * z, y + 4.5 * z];
+    if (hearsay && [...powerBoxes, ...provBoxes].some((q) => overlaps(q, mark))) return null;
+    return { id: d.id, name: seat.name, x, y, hearsay };
   }).filter((c): c is { id: string; name: string; x: number; y: number; hearsay: boolean } => !!c) : [];
   for (const c of capitals) taken.push([c.x - 5 * z, c.y - 5 * z, c.x + 5 * z, c.y + 5 * z]);
+  const written = new Set([...powerLabels.map((l) => l?.text), ...provLabels.map((l) => l?.name)].filter((n): n is string => !!n));
   const capNames = capitals.map((c) => {
-    if (c.hearsay) return null;
+    if (c.hearsay || written.has(c.name)) return null; // the land beside it bears the same name
     const tries: [number, number, 'start' | 'middle' | 'end'][] = [[c.x + 8 * z, c.y + 5 * z, 'start'], [c.x - 8 * z, c.y + 5 * z, 'end'], [c.x, c.y - 9 * z, 'middle'], [c.x, c.y + 19 * z, 'middle']];
     for (const [x, y, a] of tries) {
       const b = textBox(x, y, c.name, 18 * z, a, 0.58);
@@ -960,7 +991,7 @@ export function mapLayout(s0: GameState, frame: MapFrame, view: View, selected?:
     const { side, name: nb } = sideOf(capitals[ci].id);
     return placeHouse(capitals[ci].x, capitals[ci].y, k, 5.2 * z, side, false, taken, frameBox, nb);
   };
-  const capNamed = (name: string): boolean => capitals.some((c, i) => c.name === name && !!capNames[i]);
+  const capNamed = (name: string): boolean => written.has(name) || written.has(name.toUpperCase()) || capitals.some((c, i) => c.name === name && !!capNames[i]);
   const raid = view === 'wars' || view === 'trade' || life ? seaLayout(s, { known, z, frame: frameBox, taken, place: placeMark, named: capNamed }) : { seas: [], marks: [] };
   // R497: the Gods view, the sanctuaries and the gods' roads into Rome (ui/mapGods.tsx)
   const gods = view === 'gods' ? godsLayout(s, { known, z, frame: frameBox, taken, place: placeMark, named: capNamed }) : { roads: [], marks: [] };
@@ -982,7 +1013,9 @@ export function mapLayout(s0: GameState, frame: MapFrame, view: View, selected?:
     const from: End = !pastYear ? letterFrom(s0) : lifeAt ? placeEnd(lifeAt, year) : lifeHome ? placeEnd(lifeHome, year) : { at: ROME_LONLAT, name: 'Rome' };
     if (to && mark) letter = letterLayout(from, to, s0.month, year, { z, known, frame: frameBox, taken, a: [px, py], b: mark });
   }
-  return { known, east, regard, life, z, box, cmd, here, px, py, rx, ry, owners, legendPowers, pointers, LS, powerLabels, peaceLabels, provLabels, romanLands, warArcs, bondLines, roadW, roads, rangeNames, capitals, capNames, friends, acquaintances, refuges, agents, raid, gods, lifeRec, lifeMarks, lifeAt, year, state: s, wanders, journeys, letter, roof, fates };
+  // last of all the seas, whose names may move about their own water
+  const seas = seaNamesFor(known, z, box, taken);
+  return { seas, known, east, regard, life, z, box, cmd, here, px, py, rx, ry, owners, legendPowers, pointers, LS, powerLabels, peaceLabels, provLabels, romanLands, warArcs, bondLines, roadW, roads, rangeNames, capitals, capNames, friends, acquaintances, refuges, agents, raid, gods, lifeRec, lifeMarks, lifeAt, year, state: s, wanders, journeys, letter, roof, fates };
 }
 
 /** Those your house knows abroad whom the map marks (R450): everyone in the World tab's list (engine/exteri.ts
@@ -1125,6 +1158,7 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
       <div class={near ? 'map-frame near' : 'map-frame'} ref={frameBox} tabIndex={near ? 0 : undefined}>
       <svg viewBox={vb} class={east ? 'known east' : known ? 'known' : undefined} role={regard || life ? 'group' : 'img'} aria-label={(east ? 'Map of the East, from the Aegean to the Zagros, showing the Roman provinces and the kingdoms beyond them' : known ? 'Map of the known world showing Rome, its provinces and the peoples beyond its frontiers' : 'Map of the Mediterranean showing who holds each land, Rome\'s provinces and its wars') + (regard ? ', with what your house has done in each' : life ? `, as it stood in ${yearLabel(year)}, with the places of your life` : '')} onMouseLeave={() => setHover(undefined)}>
         <defs>
+          <clipPath id="wm-frame"><rect x={box.x + (known ? 3 * z : 0)} y={box.y + (known ? 3 * z : 0)} width={box.w - (known ? 6 * z : 0)} height={box.h - (known ? 6 * z : 0)} /></clipPath>
           <clipPath id="wm-land"><path d={LAND_PATH} /></clipPath>
           <pattern id="wm-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2.4" height="7" fill="rgba(140,28,19,.6)" /></pattern>
           <RaidPattern />
@@ -1136,8 +1170,10 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
             </linearGradient>
           ))}
         </defs>
+        {/* nothing of the world runs past the frame */}
+        <g clip-path="url(#wm-frame)">
         <rect x={box.x} y={box.y} width={box.w} height={box.h} fill="#cdd5cc" />
-        {seaNames(false, known, z, box)}
+        {seaTexts(L.seas, false)}
         <RaiderSeas seas={raid.seas} hover={hover} setHover={setHover} />
         <path d={LAND_PATH} fill="#f4ecda" />
         <g clip-path="url(#wm-land)">
@@ -1342,7 +1378,8 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
             );
           })}
           {L.letter && <LetterDays way={L.letter} halo={halo} />}
-          {seaNames(true, known, z, box, halo)}
+          {seaTexts(L.seas, true, halo)}
+          <RaiderSeaNames seas={raid.seas} />
           {romanLands.map((l) => <text key={l.id} x={l.x} y={l.y} text-anchor="middle" class="map-region-name" {...halo}>{l.name}</text>)}
           {rangeNames.map((g) => <text key={g.name} x={g.x} y={g.y} text-anchor="middle" class="map-range" {...halo}>{g.name}</text>)}
           {/* the names of foreign powers, once each */}
@@ -1406,6 +1443,7 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
             </g>
           ))()}
         </g>
+        </g>
         {known && (
           <g pointer-events="none" class="map-frame">
             {/* a thin double frame, and the cartouche with the year over the empty Sahara */}
@@ -1418,8 +1456,8 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
               <text y="-26" text-anchor="middle" class="map-compass-n">N</text>
             </g>
             <g transform={`translate(${(box.x + 30 * z).toFixed(1)},${(box.y + box.h - 100 * z).toFixed(1)}) scale(${z})`} class="map-cartouche">
-              <rect width="262" height="70" rx="4" fill="#f8f1df" stroke="#7a5a1a" stroke-width="2.2" />
-              <rect x="5" y="5" width="252" height="60" rx="2" fill="none" stroke="#b8892d" stroke-width="1" />
+              <rect width="262" height="70" fill="#f8f1df" stroke="#7a5a1a" stroke-width="2.2" />
+              <rect x="5" y="5" width="252" height="60" fill="none" stroke="#b8892d" stroke-width="1" />
               <text x="131" y="33" text-anchor="middle" class="map-cartouche-title">{east ? 'ORIENS' : 'ORBIS TERRARUM'}</text>
               <path d="M40 46 H98 M164 46 H222" stroke="#b8892d" stroke-width="1" />
               <text x="131" y="52" text-anchor="middle" class="map-cartouche-year">{yearLabel(year)}</text>

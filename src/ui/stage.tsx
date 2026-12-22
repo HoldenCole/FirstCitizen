@@ -17,8 +17,9 @@ import { firstChoice, lastBy, typing } from './keys';
 import { Lexed } from './lexicon';
 import { ElectionBoard } from './scenes';
 import { kindFor, kindForEvent, play } from './sound';
-import { frontAt, plateKey, stagePlate } from './stageArt';
-import { captive, foesOf, warrior } from './stageFigures';
+import { plateKey, stagePlate } from './stageArt';
+import { frontAt } from './stageBattle';
+import { captive, foesOf, romansOf, warrior } from './stageFigures';
 import { store } from './store';
 import { closeTutorial, tutorialActive } from './tutorial';
 
@@ -38,18 +39,24 @@ const NUMERAL = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'];
 
 /** the enemy, or whoever has no face in the game, as a figure cut from the plate */
 function Figure({ v }: { v: StageView }) {
-  const art = v.kind === 'triumph' ? captive(v.look.foe, 0, true) : warrior(foesOf(v.look.foe, v.look.age, v.look.year)[0]);
+  const art = v.kind === 'triumph' ? captive(v.look.foe, 0, true, v.look.folk) : warrior(foesOf(v.look.foe, v.look.age, v.look.year, v.look.folk)[0]);
   return <svg class="st-figure" viewBox="-38 -128 76 92" aria-hidden="true" focusable="false" dangerouslySetInnerHTML={{ __html: `<g transform="scale(-1 1)">${art}</g>` }} />;
 }
 
+/** a Roman general whom the game has no person for */
+function General({ v }: { v: StageView }) {
+  const art = warrior({ ...romansOf(v.look.age, v.look.year)[v.look.age === 'late' ? 2 : 0], helm: v.look.age === 'late' ? 'ridge' : 'crested', coat: 'scale', cloak: 'red', plume: 'red', shield: 'none', arm: 'none', beard: false });
+  return <svg class="st-figure" viewBox="-38 -128 76 92" aria-hidden="true" focusable="false" dangerouslySetInnerHTML={{ __html: art }} />;
+}
+
 function Side({ s, v, them }: { s: GameState; v: StageView; them?: boolean }) {
-  const list = (them ? v.them : v.us).filter((x) => s.people[x.id]).slice(0, 3);
+  const list = (them ? v.them : v.us).filter((x) => s.people[x.id] || ('name' in x && x.name)).slice(0, 3) as { id: string; role: string; name?: string }[];
   const figure = them && !list.length && (v.kind === 'battle' || v.kind === 'triumph');
   return (
     <div class={`st-side ${them ? 'st-them' : 'st-us'}`}>
       {figure && <div class="st-person"><Figure v={v} /><div class="st-name">{v.against}</div></div>}
       {them && !list.length && !figure && v.against && <div class="st-person"><div class="st-name">{v.against}{v.kind === 'funeral' && <span>the dead</span>}</div></div>}
-      {list.map((x) => <div class="st-person" key={x.id}><Portrait p={s.people[x.id]} s={s} /><div class="st-name">{shortName(s.people[x.id])}{x.role && <span>{x.role}</span>}</div></div>)}
+      {list.map((x) => <div class="st-person" key={x.id || x.name}>{s.people[x.id] ? <Portrait p={s.people[x.id]} s={s} /> : <General v={v} />}<div class="st-name">{s.people[x.id] ? shortName(s.people[x.id]) : x.name}{x.role && <span>{x.role}</span>}</div></div>)}
     </div>
   );
 }
@@ -105,13 +112,16 @@ function Tide({ v }: { v: StageView }) {
 
 function Plate({ v }: { v: StageView }) {
   const box = useRef<HTMLDivElement>(null), key = plateKey(v);
-  // the picture is drawn once for a scene; after that only the lines of battle move
+  // the picture is drawn once for a scene; after that only the lines of battle move, and the day goes on (styles.css data-moment)
   const art = useMemo(() => stagePlate(v), [key]);
-  useLayoutEffect(() => { const f = box.current?.querySelector<SVGGElement>('.st-front'); if (f) f.style.transform = `translateX(${Math.round(frontAt(v.tide))}px)`; }, [v.tide, key]);
-  return <div class="st-art" ref={box} dangerouslySetInnerHTML={{ __html: art }} />;
+  useLayoutEffect(() => { box.current?.style.setProperty('--st-front', `${Math.round(v.look.ground === 'rampart' ? (v.moment === 'before' ? 880 : v.moment === 'won' ? 900 : 800) : v.look.ground === 'walls' ? (v.moment === 'won' ? 860 : v.moment === 'lost' ? 620 : v.moment === 'before' ? 640 : 730) : frontAt(v.tide))}px`); }, [v.tide, v.moment, key]);
+  return <div class="st-art" data-moment={v.moment ?? 'press'} ref={box} dangerouslySetInnerHTML={{ __html: art }} />;
 }
 
 const ENDS: Record<StageView['kind'], [string, string]> = { battle: ['The day is yours', 'The day is lost'], trial: ['The verdict is for you', 'The verdict is against you'], election: ['', ''], triumph: ['', ''], funeral: ['', ''] };
+
+/** An answer that ends on a number still ends its sentence. */
+const stop = (t: string) => (/[.!?…:;)"”’\]]\s*$/.test(t) ? t : `${t.trimEnd()}.`);
 
 export function StageWindow({ s }: { s: GameState }) {
   const said = store.stageSaid, over = said?.ended ? said : undefined;
@@ -177,8 +187,8 @@ export function StageWindow({ s }: { s: GameState }) {
         </div>
         <div class="st-body">
           <div class="st-text">
-            {before && <div class={`st-said ${before.won ?? ''}`}><Lexed text={before.text} year={s.year} marked /></div>}
-            {over ? <div class={`st-said ${over.won ?? ''}`}>{verdict && <h3>{over.title}</h3>}<Lexed text={over.text} year={s.year} marked /></div>
+            {before && <div class={`st-said ${before.won ?? ''}`}><Lexed text={stop(before.text)} year={s.year} marked /></div>}
+            {over ? <div class={`st-said ${over.won ?? ''}`}>{verdict && <h3>{over.title}</h3>}<Lexed text={stop(over.text)} year={s.year} marked /></div>
               : ev && pe && <EventText text={words(ev.text(s, pe.ctx))} year={s.year} />}
             {pe && !over && pe.eventId === 'succession' && s.people[String(pe.ctx.deadId)] && <LifeStrip s={s} dead={s.people[String(pe.ctx.deadId)]} last={Number(pe.ctx.age)} heir={s.people[s.playerId]} />}
             {pe && (pe.eventId === 'election_won' || pe.eventId === 'election_lost') && s.player.lastElection?.office === pe.ctx.office && <ElectionBoard s={s} />}
