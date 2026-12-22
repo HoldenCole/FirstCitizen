@@ -31,8 +31,8 @@ describe('R565: the law of 391', () => {
     s.player.money = 90_000; s.pending = [];
     for (const id of ['sacrifice', 'consult_haruspex']) {
       const a = ACTIONS.find((x) => x.id === id)!;
-      s.year = 390; expect(a.blocked!(s, undefined as never) ?? '', id).not.toMatch(/391/);
-      s.year = 392; expect(a.blocked!(s, undefined as never), id).toMatch(/391/);
+      s.year = 390; expect(a.blocked!(s) ?? '', id).not.toMatch(/391/);
+      s.year = 392; expect(a.blocked!(s), id).toMatch(/391/);
     }
   });
 });
