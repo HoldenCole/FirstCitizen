@@ -42,7 +42,7 @@ const EV: Record<string, EventDef> = {
         effect: (s, c) => fx.join(`Every afternoon for a winter you sit with him in the peristyle`, teach(s, c, best(s), 2), fx.stress(s, -3)) },
       { label: 'Take him to the Senate door to hear the debates.', hint: (s, c) => `${shortName(G(s, c))}'s oratory +1; his dignitas +3; your dignitas +1 (the house is seen to go on)`,
         effect: (s, c) => { const g = G(s, c); g.dignitas += 3; return fx.join(`He sits on the threshold of the Curia with the other senators' boys and hears a consul shouted down`, teach(s, c, 'oratory', 1), `${shortName(g)}'s dignitas +3`, fx.dignitas(s, 1)); } },
-      { label: 'Teach him to swim the Tiber, as Cato did.', hint: (s, c) => `${shortName(G(s, c))}'s martial +1 and health +5; your health −2 (the river is cold)`,
+      { label: 'Teach him to swim the Tiber, as Cato did.', labelFn: (s) => (s.year >= -180 ? 'Teach him to swim the Tiber, as Cato did.' : 'Teach him to swim the Tiber.'), hint: (s, c) => `${shortName(G(s, c))}'s martial +1 and health +5; your health −2 (the river is cold)`,
         effect: (s, c) => { const g = G(s, c); g.health = Math.min(100, g.health + 5); return fx.join(`He swims the Tiber at the Campus, against the current, while you shout from the bank and then go in after him`, teach(s, c, 'martial', 1), `${shortName(g)}'s health +5`, fx.health(s, -2)); } },
       { label: 'Leave him to his tutors.', hint: () => 'No effect', effect: (s, c) => `You send ${shortName(G(s, c))} back to the schoolroom. There will be time later. There is less of it than you think.` },
     ],

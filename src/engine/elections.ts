@@ -1,4 +1,5 @@
 import { electionReligion } from './religionState';
+import { chargeable } from './courts';
 import { iusLiberorumPart } from './iusLiberorum';
 import { tribusPart } from './tribus';
 import { followingPart } from './followingState';
@@ -543,7 +544,7 @@ export function holdElections(s: GameState): void {
         }
         // A defeated rival may drag a big spender into the bribery court
         const exposure = cand!.spent / 150_000 * (lawEnacted(s, 'lex_ambitus') ? 2 : 1);
-        if (cand!.spent > 15_000 && chance(s, Math.min(0.65, exposure))) s.pending.push({ eventId: 'prosecuted', ctx: { charge: 'ambitus' } });
+        if (cand!.spent > 15_000 && chance(s, Math.min(0.65, exposure)) && chargeable(s)) s.pending.push({ eventId: 'prosecuted', ctx: { charge: 'ambitus' } });
       } else {
         s.stats.electionsLost++;
         // a repulsa marks a man as a loser; repeated defeats drag on the next campaign

@@ -1,4 +1,5 @@
 import { breach } from './bonds';
+import { sullaInTheEast } from './sullaAway';
 import { trialBonus } from './education';
 import type { GameState, Person, Trial } from './types';
 import { chance, clamp, rand } from './rng';
@@ -44,7 +45,12 @@ export function immuneFromTrial(s: GameState): boolean {
 
 /** The same for another man: in office, or governing a province. */
 export function npcImmune(s: GameState, p: Person): boolean {
-  return (!!p.currentOffice && IMMUNE_OFFICES.includes(p.currentOffice)) || Object.values(npcGovernors(s)).some((g) => g.id === p.id);
+  return (!!p.currentOffice && IMMUNE_OFFICES.includes(p.currentOffice)) || Object.values(npcGovernors(s)).some((g) => g.id === p.id) || sullaInTheEast(s, p);
+}
+
+/** Can a charge be laid against you now? Not while a case of yours waits (one trial at a time), nor in office, nor abroad. */
+export function chargeable(s: GameState): boolean {
+  return !s.player.trial && !s.pending.some((e) => e.eventId === 'prosecuted') && s.player.inRome && !player(s).exiled && !immuneFromTrial(s);
 }
 
 /** Prosecutions you have brought in the last ten years. */

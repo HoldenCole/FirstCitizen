@@ -34,7 +34,8 @@
 // Dacian war ends, won, at the peace of autumn 102 (truceMonthly), and the second breaks out in January 105 on the chapter
 // after it (resumeWars). Between the two the war is off the map, and a dated item that waits on one of the second war's
 // beats waits with it (beatDue).
-import type { GameState, War } from './types';
+import { sullaInTheEast } from './sullaAway';
+import type { Person, GameState, War } from './types';
 import { EVENTS, type EventDef } from './events';
 import { HIST_BY_ID, HIST_GENERALS, HIST_WARS, type HistChapter, type HistTruce, type HistWarDef, type WarBeat } from '../data/histwars';
 import { END_MONTH, WAR_ENDS, type WarEnd } from '../data/peaces';
@@ -329,10 +330,13 @@ function overdue(s: GameState, war: War): WarEnd | undefined {
   return end && (s.year > end.by || (s.year === end.by && s.month >= END_MONTH)) ? end : undefined;
 }
 
+/** Sulla cannot finish a war in Italy while he fights Mithridates in Greece (engine/sullaAway.ts). */
+const elsewhere = (s: GameState, war: string | undefined, p: Person): boolean => war !== 'mithridates' && sullaInTheEast(s, p);
+
 /** The man who leads a chapter without you: the man history gave the battle, if he is alive and in the game; otherwise
  *  the chapter's own general, or whoever governs the province. */
 function npcGeneral(s: GameState, war: War, def: HistWarDef, ch: HistChapter): string {
-  const hg = (HIST_GENERALS[`${def.id}.${ch.id}`] ?? []).map((k) => Object.values(s.people).find((p) => p.alive && p.hist === k)).find(Boolean);
+  const hg = (HIST_GENERALS[`${def.id}.${ch.id}`] ?? []).map((k) => Object.values(s.people).find((p) => p.alive && p.hist === k && !elsewhere(s, def.id, p))).find(Boolean);
   const gov = governorOf(s, war.province);
   return hg ? shortName(hg) : ch.npcGeneral ?? (gov ? shortName(gov) : 'the consul');
 }
@@ -346,7 +350,7 @@ export function applyChapter(s: GameState, war: War, chapter: HistChapter, good:
   // ...while the man history gave the day is alive and free to have fought it, where the game has him (R526: no "Jerusalem
   // falls to Titus" in a game where Titus is dead; engine/timeline.ts actsAsHistory)
   const histMen = war.hist ? HIST_GENERALS[`${war.hist}.${chapter.id}`] ?? [] : [];
-  const histHolds = histMen.every((k) => actsAsHistory(s, k)) || histMen.some((k) => isFree(s, k));
+  const histHolds = histMen.every((k) => actsAsHistory(s, k)) || histMen.some((k) => isFree(s, k) && !Object.values(s.people).some((p) => p.alive && p.hist === k && elsewhere(s, war.hist, p)));
   const src = npc && ch.npcNews && histHolds ? ch.npcNews : ch.news;
   const news = (good ? src[0] : src[1]).replace(/\{gov\}/g, general);
   war.chapterAt = absMonth(s);

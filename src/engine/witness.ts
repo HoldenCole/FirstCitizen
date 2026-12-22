@@ -114,8 +114,8 @@ function whoHeIs(s: GameState, c: Record<string, unknown>): string {
   const o = shortName(opp(s));
   if (t.playerRole === 'prosecutor') {
     return t.charge === 'repetundae'
-      ? `${W(c)}, the first man of a Greek city in ${o}'s old province, has come to Rome with a decree of his city in praise of its governor, and he will swear that ${o} took nothing that was not his due. Verres had such a delegation from Messana, and everyone knew what its praise had cost.`
-      : `${W(c)}, a Roman knight and an old friend of ${o}'s house, will swear that on the day in question ${o} was with him at his villa, far from Rome. Clodius had such a friend from Interamna once, until a consular swore he had seen Clodius in Rome that very day.`;
+      ? `${W(c)}, the first man of a Greek city in ${o}'s old province, has come to Rome with a decree of his city in praise of its governor, and he will swear that ${o} took nothing that was not his due.${s.year >= -69 ? ' Verres had such a delegation from Messana, and everyone knew what its praise had cost.' : ' Everyone in the Forum can guess what such praise costs.'}`
+      : `${W(c)}, a Roman knight and an old friend of ${o}'s house, will swear that on the day in question ${o} was with him at his villa, far from Rome.${s.year >= -60 ? ' Clodius had such a friend from Interamna once, until a consular swore he had seen Clodius in Rome that very day.' : ' The villa is a long way off, and nobody else seems to have been there.'}`;
   }
   switch (t.charge) {
     case 'repetundae': return `${W(c)}, a Greek of your old province, has come to Rome with ${o}'s delegation of provincials, and he will swear to every sum your staff took from his city. The Greeks do not keep an oath as Romans do, the advocates say; but this one has brought his city's accounts, and the jurors can read.`;
@@ -132,7 +132,7 @@ function whoHeIs(s: GameState, c: Record<string, unknown>): string {
 const slaveHint = (s: GameState) => {
   const o = slaveOdds(s);
   const parts: string[] = [];
-  if (o.frees) parts.push(`${pct(o.frees)} he frees them first, as Milo did, and the jury asks why (your chance ${signed(SLAVES_FREED)})`);
+  if (o.frees) parts.push(`${pct(o.frees)} he frees them first${s.year >= -51 ? ', as Milo did,' : ''} and the jury asks why (your chance ${signed(SLAVES_FREED)})`);
   parts.push(`${pct(o.breaks)} one of them breaks under torture and says what you need (${signed(SLAVES_BREAK)})`);
   parts.push(`${pct(o.holds)} they say nothing against him on the rack, and that clears him (${signed(SLAVES_HOLD)})`);
   return parts.join('; ');

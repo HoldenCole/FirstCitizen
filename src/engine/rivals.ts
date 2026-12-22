@@ -11,7 +11,7 @@ import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, pick, rand } from './rng';
 import { addRelation, age, hasHeld, log, player, shortName, stat, gentes } from './util';
-import { absMonth, scheduleTrial } from './courts';
+import { absMonth, chargeable, scheduleTrial } from './courts';
 import { nemesis } from './houses';
 import * as fx from './effects';
 import { ruleScale } from './rules';
@@ -96,11 +96,11 @@ function planOutcome(s: GameState, famId: string, plan: RivalPlan): string {
   if (plan === 'consulship') { s.flags[`rivalConsul_${head.id}`] = s.year; head.dignitas += 40; out = `${shortName(head)} gains +12 at the next consular election (dignitas +40)`; }
   else if (plan === 'prosecution') {
     const risk = Math.max(s.player.repetundaeRisk, s.player.bribeRisk);
-    if (!s.player.trial && player(s).senator && risk >= 15) {
+    if (chargeable(s) && player(s).senator && risk >= 15) {
       const charge = s.player.repetundaeRisk > s.player.bribeRisk ? 'repetundae' : 'ambitus';
       scheduleTrial(s, { charge, prosecutorId: head.id, defendantId: s.playerId, playerRole: 'defendant', strength: clamp(35 + risk / 2, 20, 90) });
       out = `He lays a charge against you: ${charge === 'repetundae' ? 'extortion' : 'electoral bribery'}. The trial is next month (Actions → Law to prepare)`;
-    } else if (!s.player.trial && !player(s).exiled && !(s.flags[`suit_${famId}`] !== undefined && s.year - s.flags[`suit_${famId}`] < 5)
+    } else if (chargeable(s) && !(s.flags[`suit_${famId}`] !== undefined && s.year - s.flags[`suit_${famId}`] < 5)
       // and not within four years of any rival's suit: three houses at feud took a man to court every other year (R531)
       && !(s.flags.suitAny !== undefined && s.year - s.flags.suitAny < SUIT_ANY_GAP)) {
       s.flags[`suit_${famId}`] = s.year;

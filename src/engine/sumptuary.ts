@@ -40,7 +40,7 @@ const EV: Record<string, EventDef> = {
           if (fx.roll(s, TELLS)) return fx.join('He takes the purse, and the next day reports you anyway, and the purse too.', fx.money(s, -BRIBE), fx.dignitas(s, -4));
           return fx.join('A purse changes hands at the door, and the lictor discovers that the house smells only of turnips.', fx.money(s, -BRIBE));
         } },
-      { label: 'Serve turnips, as Cato did, and send the mullet to the soldiers.', hint: () => 'The guests sulk (popularity −1); the optimates +3, dignitas +2, stress +2',
+      { label: 'Serve turnips, as Cato did, and send the mullet to the soldiers.', labelFn: (s) => (s.year >= -194 ? 'Serve turnips, as Cato did, and send the mullet to the soldiers.' : 'Serve turnips, and send the mullet to the soldiers.'), hint: () => 'The guests sulk (popularity −1); the optimates +3, dignitas +2, stress +2',
         effect: (s) => fx.join('Turnips, beans, a hard cheese and a sour wine; your guests eat in silence and leave early. The story goes round that you live like the old Romans.', fx.popularity(s, -1), fx.standing(s, 'optimates', 3), fx.dignitas(s, 2), fx.stress(s, 2)) },
     ],
   },

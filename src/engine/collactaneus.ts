@@ -314,7 +314,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Let him retire to the farm he has saved for.', hint: () => 'He leaves your household and stays your client: clients +1',
         hidden: (s, c) => !byId(s, c)?.freed, blocked: (s, c) => (byId(s, c)?.freed ? null : 'Only a freedman can leave your house'),
         effect: (s, c) => { const x = byId(s, c)!; s.player.household = household(s).filter((y) => y.id !== x.id); return fx.join(`${short(x)} goes to his vines in the Sabine hills, and sends you a jar of his wine every autumn`, fx.clients(s, 1)); } },
-      { label: 'Sell him, as Cato advised for an old slave.', hint: () => `+${OLD_SALE} denarii; the household sees it (loyalty −5)`,
+      { label: 'Sell him, as Cato advised for an old slave.', labelFn: (s) => (s.year >= -159 ? 'Sell him, as Cato advised for an old slave.' : 'Sell him before he is past selling.'), hint: () => `+${OLD_SALE} denarii; the household sees it (loyalty −5)`,
         hidden: (s, c) => !!byId(s, c)?.freed, blocked: (s, c) => (byId(s, c)?.freed ? 'He is a freedman' : null),
         effect: (s, c) => { const x = byId(s, c)!; s.player.household = household(s).filter((y) => y.id !== x.id); for (const y of household(s)) y.loyalty = Math.max(0, y.loyalty - 5); return fx.join(`${short(x)} is sold with the worn-out tools. The household does not look at you for a week`, fx.money(s, OLD_SALE), 'household loyalty −5'); } },
     ],

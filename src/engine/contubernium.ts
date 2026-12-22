@@ -257,7 +257,7 @@ function howDied(s: GameState, c: Ctx, p: Person | undefined): string {
     `A fall from the roof of the portico, where the children are told never to climb. ${cap(she)} lived through the night.`,
   ], seed);
   if (a < 55) return seeded([
-    `The autumn fever, the one Horace said the first figs bring. Three weeks of it, worse every third day, and then a morning when ${she} did not wake.`,
+    `The autumn fever, ${s.year >= -19 ? 'the one Horace said the first figs bring' : 'the one that comes with the first figs'}. Three weeks of it, worse every third day, and then a morning when ${she} did not wake.`,
     `A cough that would not go, all one winter, and blood on the cloth by spring. The doctors sent ${himOf(rel)} to the sea air, and ${she} came home to die.`,
     `It was very quick: a pain in the head at dinner, a fall, and ${her} hand cold in yours before the doctor came.`,
     `A cut on the hand from a pruning hook, nothing at all, that went black in a week.`,

@@ -289,6 +289,8 @@ import './mercator'; // the merchant's roads: going abroad with your own cargo, 
 import type { GameState } from './types';
 import { LAWS } from '../data/laws';
 import { createNewGame, SAVE_VERSION, type NewGameOptions } from './newgame';
+import { nameTheNameless } from './newgame';
+import { figureOf, sameMan } from '../data/contemporaries';
 import { initReligion } from './religionState';
 import { endMonth } from './turn';
 import { performAction, declareCandidacy } from './actions';
@@ -307,8 +309,37 @@ const SLOT_PREFIX = 'first-citizen-slot2-';
 const OLD_SAVE_KEY = 'first-citizen-save-v1';
 const OLD_SLOT_PREFIX = 'first-citizen-slot-';
 
+/** One famous man seated twice in an old save (as a boy of the 91 BC list and again from the 63 BC one) becomes one man:
+ *  the first of the two, under the later key; everything that points at the second points at him. If either is dead, he is. */
+function oneOfEach(raw: GameState): GameState {
+  if (!raw || typeof raw !== 'object' || !raw.people) return raw;
+  let s = raw;
+  const famous = Object.values(raw.people).filter((p) => p.hist);
+  for (const [i, a] of famous.entries()) for (const b of famous.slice(i + 1)) {
+    if (a.id === raw.playerId || b.id === raw.playerId || !sameMan(figureOf(a), figureOf(b))) continue;
+    const { [b.id]: second, ...people } = s.people;
+    const first = people[a.id];
+    if (!second || !first) continue;
+    const alive = first.alive && second.alive;
+    const seated = [...first.offices];
+    for (const o of second.offices) if (!seated.some((x) => x.office === o.office && x.year === o.year)) seated.push(o);
+    people[a.id] = {
+      ...first, hist: second.hist, offices: seated.sort((x, y) => x.year - y.year), dignitas: Math.max(first.dignitas, second.dignitas), senator: first.senator || second.senator,
+      alive, ...(alive ? {} : { deathYear: first.alive ? second.deathYear : first.deathYear }), currentOffice: alive ? second.currentOffice ?? first.currentOffice : undefined,
+      spouseId: alive ? first.spouseId ?? second.spouseId : undefined, childrenIds: [...new Set([...first.childrenIds, ...second.childrenIds])],
+    };
+    // his id wherever the second's stood, whole ids only: in fields, in lists, and inside keys and joined strings
+    s = JSON.parse(JSON.stringify({ ...s, people }).replace(new RegExp(`(?<![A-Za-z0-9])${b.id}(?![A-Za-z0-9])`, 'g'), a.id)) as GameState;
+    for (const seats of [s.magistrates, s.electedNext]) for (const [office, ids] of Object.entries(seats ?? {})) seats[office] = [...new Set(ids)].filter((id) => alive || id !== a.id);
+    for (const p of Object.values(s.people)) if (p.spouseId === a.id && s.people[a.id].spouseId !== p.id) delete p.spouseId;
+    if (!alive) for (const f of Object.values(s.families)) if (f.headId === a.id) f.headId = Object.values(s.people).find((p) => p.alive && p.gender === 'm' && p.familyId === f.id)?.id;
+    if (s.flags) s.flags.figGen = (s.flags.figGen ?? 0) + 1;
+  }
+  return s;
+}
+
 export function migrate(raw: unknown): GameState {
-  const s = raw as GameState;
+  const s = oneOfEach(raw as GameState);
   if (!s || typeof s !== 'object' || !('people' in s)) throw new Error('Not a First Citizen save.');
   if (!s.sflags) (s as GameState).sflags = {};
   if (!s.version) s.version = 1;
@@ -345,6 +376,8 @@ export function migrate(raw: unknown): GameState {
   // v16: where the head of the house went (engine/iterVitae.ts, the World map's "Your life"); an old save's journeys are
   // seeded from what it knows of him: provinces governed, the post he holds, his exile, studies abroad, embassies
   if (s.version < 16) s.player.journeys ??= seedJourneys(s);
+  // before round 536 a man born BC could be left without a praenomen, and Pompey and Cicero were seated twice
+  nameTheNameless(s);
   // v4: historical wars and the soldier's path add only optional fields (War.hist, player.soldier, player.decorations)
   // repair: an heir who inherited his dead father's absence from Rome (fixed in round 21) comes home
   const pc = s.people[s.playerId];

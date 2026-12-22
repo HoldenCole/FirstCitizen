@@ -157,7 +157,7 @@ ACTIONS.push(
   },
   {
     id: 'appoint_guard_captain', name: 'Choose the Captain of Your Guard', category: 'office',
-    desc: 'Choose the man who commands your bodyguard: veterans sworn to your person, as Sulla\'s and Caesar\'s were. A loyal captain catches plots and steadies the legions; a resentful one is the most dangerous man in Rome.',
+    desc: 'Choose the man who commands your bodyguard: veterans sworn to your person. A loyal captain catches plots and steadies the legions; a resentful one is the most dangerous man in Rome.',
     visible: (s) => isPrinceps(s) && s.year < PREFECTS_FROM,
     arg: GUARD_CHIEF,
     run: appointGuardChief,

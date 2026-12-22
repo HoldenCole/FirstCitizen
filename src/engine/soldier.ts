@@ -58,9 +58,16 @@ export const decreeHolds = (s: GameState): string | null => (s.flags.cannensis ?
 /** bounty on discharge, by rank */
 const PRAEMIA = [1500, 2500, 4000, 10_000, 22_000, 60_000];
 
+/** You asked to be kept out of the war against your own people (engine/citizenship.ts): while it lasts no order takes you
+ *  to Italy. */
+export const keptFromItaly = (s: GameState): boolean => s.sflags.alliedChoice === 'away' && s.world.wars.some((w) => w.hist === 'social');
+/** The wars a legion may be sent to. */
+const openWars = (s: GameState, except?: string) =>
+  s.world.wars.filter((w) => w.province !== except && PROVINCES[w.province] && isRomanIn(PROVINCES[w.province], s.year) && !(PROVINCES[w.province].theatre && keptFromItaly(s)));
+
 /** Choose where a legion is needed: a great war first, then any war, else a garrison in Spain. */
 export function legionPosting(s: GameState, except?: string): string {
-  const wars = s.world.wars.filter((w) => w.province !== except && PROVINCES[w.province] && isRomanIn(PROVINCES[w.province], s.year));
+  const wars = openWars(s, except);
   const great = wars.filter((w) => w.hist);
   if (great.length) return pick(s, great).province;
   if (wars.length) return pick(s, wars).province;
@@ -99,7 +106,7 @@ export function soldierMonthly(s: GameState): void {
   // the legion goes where it is needed
   if (!war) s.flags.soldierIdle = (s.flags.soldierIdle ?? 0) + 1;
   else s.flags.soldierIdle = 0;
-  if ((s.flags.soldierIdle ?? 0) >= 4 && s.world.wars.length && !pending('soldier_orders') && !decreeHolds(s)) {
+  if ((s.flags.soldierIdle ?? 0) >= 4 && openWars(s, sol.province).length && !pending('soldier_orders') && !decreeHolds(s)) {
     s.flags.soldierIdle = -6;
     s.pending.push({ eventId: 'soldier_orders', ctx: { to: legionPosting(s, sol.province) } });
   }

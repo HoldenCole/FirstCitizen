@@ -3,7 +3,7 @@
 import type { Faction, Family, GameState, Person } from './types';
 import { addYears, log, newId, shortName, yearsBetween } from './util';
 import { FASTI, readFasti, type FastiName, type FastiPrince } from '../data/fasti';
-import { figureOf, figuresNamed } from '../data/contemporaries';
+import { figureOf, figuresNamed, sameMan } from '../data/contemporaries';
 import { gensOf } from '../data/names';
 import { randInt } from './rng';
 import { makePerson, seatFigure } from './newgame';
@@ -75,7 +75,7 @@ function findConsul(s: GameState, n: FastiName, year: number): string {
     const famed = figuresNamed(n.praenomen, n.nomen, n.cognomen).filter((f) => !f.ruler && f.born <= year - 25 && (f.dies ?? f.born + 80) >= year)
       .sort((a, b) => Number([...(b.held ?? []), ...(b.fate ?? [])].some(([o, y]) => o === 'consul' && y === year)) - Number([...(a.held ?? []), ...(a.fate ?? [])].some(([o, y]) => o === 'consul' && y === year)));
     if (famed.length) {
-      if (Object.values(s.people).some((p) => p.hist === famed[0].key)) return '';
+      if (Object.values(s.people).some((p) => p.hist && sameMan(figureOf(p), famed[0]))) return '';
       const p = seatFigure(s, famed[0]);
       s.flags.figGen = (s.flags.figGen ?? 0) + 1; // the elections' list of famous men is read afresh
       return p.id;

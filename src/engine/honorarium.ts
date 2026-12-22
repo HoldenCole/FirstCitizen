@@ -149,7 +149,7 @@ const EV: Record<string, EventDef> = {
         } },
       { label: 'Take only the fee Claudius allowed.',
         hidden: (s) => s.year < CAP_YEAR,
-        blocked: (s) => (s.year < CAP_YEAR ? 'Before Claudius, in AD 47, the law allows an advocate no fee at all.' : null),
+        blocked: (s) => (s.year < CAP_YEAR ? 'The law allows an advocate no fee at all.' : null),
         hint: (_s, c) => `+${fmtMoney(feeOf(AMT(c)))} denarii (the fee Claudius allowed, up to ${fmtMoney(FEE_CAP)} a case); no risk`,
         effect: (s, c) => fx.join('You name the lawful fee and not a coin more; he pays it after the verdict, gladly', fx.money(s, feeOf(AMT(c)))) },
     ],

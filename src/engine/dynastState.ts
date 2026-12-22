@@ -5,6 +5,7 @@
 import type { GameState, Person } from './types';
 import { addOpinion, shortName } from './util';
 import { pick } from './rng';
+import { sullaInTheEast } from './sullaAway';
 
 /** The dynast of each span, by famous-man key. */
 const ERAS: { key: string; from: number; to: number }[] = [
@@ -18,7 +19,7 @@ const find = (s: GameState, key: string): Person | undefined => Object.values(s.
 export function dynastsNow(s: GameState): Person[] {
   if (s.era === 'principate' || s.princepsId === s.playerId) return [];
   const out: Person[] = [];
-  for (const e of ERAS) if (s.year >= e.from && s.year <= e.to) { const p = find(s, e.key); if (p && !out.includes(p)) out.push(p); }
+  for (const e of ERAS) if (s.year >= e.from && s.year <= e.to) { const p = find(s, e.key); if (p && !sullaInTheEast(s, p) && !out.includes(p)) out.push(p); }
   return out;
 }
 /** One of them, chosen by fortune (uses the game's RNG: call only from monthly code). */

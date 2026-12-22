@@ -98,7 +98,10 @@ it('only a prosecutor may demand the slaves of the accused; Milo\'s way out clos
 
   const s = setup('prosecutor');
   const c = fire(s);
-  expect(ev().text(s, c)).toContain('Messana');
+  const y = s.year;
+  s.year = -65; expect(ev().text(s, c)).toContain('Messana'); // Verres' delegation, 70 BC
+  s.year = -130; expect(ev().text(s, c)).not.toContain('Verres');
+  s.year = y;
   expect(ev().options[3].hidden!(s, c)).toBe(false);
   expect(ev().options[3].blocked!(s, c)).toBeNull();
   const o = slaveOdds(s);

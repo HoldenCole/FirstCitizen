@@ -25,7 +25,7 @@ export const styleName = (s: GameState): string => ({ frugal: 'frugal', fitting:
 export function styleYearlyText(s: GameState, st: Style): string {
   const r = rankOf(s, player(s));
   if (r === 0) return 'Nobody yet looks at how you live.';
-  if (st === 'frugal') return player(s).traits.includes('stoic') ? 'Dignitas +1 a year: an old Roman\'s thrift, like Cato\'s' : `Dignitas −${2 * r} a year: men say you live like a freedman`;
+  if (st === 'frugal') return player(s).traits.includes('stoic') ? `Dignitas +1 a year: an old Roman's thrift${s.year >= -194 ? ', like Cato\'s' : ''}` : `Dignitas −${2 * r} a year: men say you live like a freedman`;
   if (st === 'splendid') return `Dignitas +${2 * r} and popularity +2 a year: your dinners are talked of`;
   return 'No change: you live as a man of your rank should';
 }

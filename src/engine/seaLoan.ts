@@ -51,11 +51,11 @@ function settle(s: GameState): void {
 const EV: Record<string, EventDef> = {
   sea_loan: {
     id: 'sea_loan', image: '⚓', title: () => 'A loan on the sea',
-    text: () => 'Your freedman has been down at Puteoli, among the shipmasters. A captain needs money to fit out for the Alexandrian grain run; the law forbids a senator to own ships, but not to lend on them, and a sea loan pays well because the lender loses all if the ship goes down.\n\nThere is a wiser way, your freedman says, the way old Cato did it: have the borrowers form a company of fifty ships and take one share in all of them, so that one storm cannot take everything.',
+    text: (s) => 'Your freedman has been down at Puteoli, among the shipmasters. A captain needs money to fit out for the Alexandrian grain run; the law forbids a senator to own ships, but not to lend on them, and a sea loan pays well because the lender loses all if the ship goes down.\n\nThere is a wiser way, your freedman says, ' + (s.year >= -183 ? 'the way old Cato did it' : 'the way careful men do it') + ': have the borrowers form a company of fifty ships and take one share in all of them, so that one storm cannot take everything.',
     options: [
       { label: 'Take a share in the company of fifty ships.', hint: () => `−${STAKE.toLocaleString()} now; in six months ${RETURN.toLocaleString()} back, unless a bad season sinks the share (${pct(FLEET_LOSS)})`,
         blocked: (s) => (s.player.money < STAKE ? 'Not enough money' : null),
-        effect: (s) => { s.flags.seaLoanDue = s.stats.monthsPlayed + 6; s.flags.seaLoanSingle = 0; return fx.join('Your freedman signs for you, in his own name, as Cato\'s Quintio did.', fx.money(s, -STAKE)); } },
+        effect: (s) => { s.flags.seaLoanDue = s.stats.monthsPlayed + 6; s.flags.seaLoanSingle = 0; return fx.join('Your freedman signs for you, in his own name.', fx.money(s, -STAKE)); } },
       { label: 'Lend on the one ship, at the higher rate.', hint: () => `−${STAKE.toLocaleString()} now; in six months ${SINGLE_RETURN.toLocaleString()} back, unless she goes down (${pct(SINGLE_LOSS)})`,
         blocked: (s) => (s.player.money < STAKE ? 'Not enough money' : null),
         effect: (s) => { s.flags.seaLoanDue = s.stats.monthsPlayed + 6; s.flags.seaLoanSingle = 1; return fx.join('The captain kisses your freedman\'s hand and sails on the next wind.', fx.money(s, -STAKE)); } },

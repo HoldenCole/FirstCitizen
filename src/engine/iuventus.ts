@@ -193,7 +193,7 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => {
       const g = shortName(G(s, c));
       const then = c.way === 'poems' ? 'your elegies to her' : 'your summer at Baiae';
-      const like = N(c) === 'Cytheris' || G(s, c).hist === 'antony' ? '' : ', as Cytheris rode among Antony\'s lictors';
+      const like = s.year < -48 || N(c) === 'Cytheris' || G(s, c).hist === 'antony' ? '' : ', as Cytheris rode among Antony\'s lictors';
       const now = `Years have passed since ${N(c)} danced at the Floralia and preferred you. She rides through Rome now in an open litter among ${g}'s attendants${like}, and men who would not once have spoken to a mime actress wait at her door.`;
       return c.kind === 'favour'
         ? `${now} She has not forgotten ${then}. A note in her own hand asks, for old times' sake, that you speak to the praetor for a freedman of hers in a lawsuit. ${g} need not know; or he may hear of it from her, and think well of you.`
@@ -240,7 +240,7 @@ const EV: Record<string, EventDef> = {
   youth_surety_repaid: {
     id: 'youth_surety_repaid', image: '🤝', title: (s, c) => `${shortName(F(s, c))} Remembers`,
     valid: (s, c) => !!F(s, c)?.alive && !F(s, c).exiled,
-    text: (s, c) => `${riseText(F(s, c))}. ${c.way === 'paid' ? `When he could not pay, you paid the moneylenders ${SURETY.toLocaleString('en-US')} denarii for him, and never asked for it back.` : 'You put your name to his bond when no one else would; he paid in the end, but he remembers who signed.'} Curio, tribune in 50 BC, brought Antony, who had stood surety for his debts, into Caesar's friendship. ${shortName(F(s, c))} comes to your morning reception himself, ahead of the line, and asks what he can do for you.`,
+    text: (s, c) => `${riseText(F(s, c))}. ${c.way === 'paid' ? `When he could not pay, you paid the moneylenders ${SURETY.toLocaleString('en-US')} denarii for him, and never asked for it back.` : 'You put your name to his bond when no one else would; he paid in the end, but he remembers who signed.'}${s.year >= -48 ? ' Curio, tribune in 50 BC, brought Antony, who had stood surety for his debts, into Caesar\'s friendship.' : ''} ${shortName(F(s, c))} comes to your morning reception himself, ahead of the line, and asks what he can do for you.`,
     options: [
       { label: 'Ask for his voice now, at the Rostra and in the Senate.',
         hint: () => `Influence +${REPAY_INF}`,

@@ -9,7 +9,7 @@ import { addOpinion, addYears, age, lawEnacted, log, newId, player, sgn, shortNa
 import { armyModifier, ensureRoster, LOST_LOSS, raiseRoster, rosterAfterBattle, WON_LOSS } from './campaign';
 import { provinceActive, provState, recordHomecoming } from './provstate';
 import { addTrait } from './effects';
-import { absMonth } from './courts';
+import { absMonth, chargeable } from './courts';
 import { enemyKind, GROUNDS, KINDS, type EnemyKind, type Ground } from '../data/warfare';
 import { followers } from './followingState';
 import { foeName } from './foeName';
@@ -504,7 +504,7 @@ export function endCommand(s: GameState): void {
     s.pending.push({ eventId: s.era !== 'principate' ? 'triumph_request' : s.princepsId === s.playerId ? 'triumph' : 'triumph_ornaments', ctx: {} });
   }
   offerPatronage(s, cmd.province, cmd.extorted); // a province well ruled may take you as its patron (engine/patronCity.ts)
-  if (cmd.extorted > 0 && lawEnacted(s, 'lex_repetundae') && chance(s, Math.min(0.8, cmd.extorted / 400_000 + s.player.repetundaeRisk / 200))) {
+  if (cmd.extorted > 0 && lawEnacted(s, 'lex_repetundae') && chance(s, Math.min(0.8, cmd.extorted / 400_000 + s.player.repetundaeRisk / 200)) && chargeable(s)) {
     s.pending.push({ eventId: 'prosecuted', ctx: { charge: 'repetundae' } });
   }
   s.flags.lastLoyalty = cmd.loyalty;

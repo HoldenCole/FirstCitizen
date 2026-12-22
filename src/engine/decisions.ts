@@ -445,7 +445,7 @@ export const DECISIONS: DecisionDef[] = [
   },
   {
     id: 'restore_republic', name: 'Restore the Republic', group: 'major', once: 'life',
-    desc: 'Lay down your powers, as Sulla did, and give the state back to the Senate and the people. The consuls will be elected again, the courts free, and you a private citizen with the greatest name in Rome. Few men have ever done it.',
+    desc: 'Lay down your powers, and give the state back to the Senate and the people. The consuls will be elected again, the courts free, and you a private citizen with the greatest name in Rome. Few men have ever done it.',
     gate: { paths: ['princeps'] },
     reqs: (s) => [
       req(`Princeps for 5 years (${reignYears(s)})`, reignYears(s) >= 5),
@@ -574,7 +574,7 @@ export const DECISIONS: DecisionDef[] = [
   },
   {
     id: 'transitio', name: 'Go Over to the Plebs', group: 'personal', once: 'life',
-    desc: 'A patrician may not be tribune of the plebs. Have yourself adopted by an obliging plebeian, as Clodius did, and you may: the tribunate, its veto and its power over the assemblies are yours to seek. Your house will think you mad.',
+    desc: 'A patrician may not be tribune of the plebs. Have yourself adopted by an obliging plebeian, and you may: the tribunate, its veto and its power over the assemblies are yours to seek. Your house will think you mad.',
     gate: { family: ['patrician'], eras: ['republic', 'crisis'] },
     cost: () => ({ influence: 15 }),
     reqs: (s) => [

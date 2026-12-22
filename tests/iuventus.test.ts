@@ -67,7 +67,11 @@ it('the actress you loved openly comes back 5-10 years later as a great man\'s m
   expect(after().title(s, ev.ctx)).toContain('Cytheris');
   // she is Cytheris herself: no comparison with herself
   expect(after().text(s, ev.ctx)).not.toContain('as Cytheris rode');
-  expect(after().text(s, { ...ev.ctx, name: 'Dionysia' })).toContain('as Cytheris rode among Antony');
+  // compared with Cytheris only once Antony has had his lictors (49 BC)
+  const y = s.year;
+  s.year = -45; expect(after().text(s, { ...ev.ctx, name: 'Dionysia' })).toContain('as Cytheris rode among Antony');
+  s.year = -130; expect(after().text(s, { ...ev.ctx, name: 'Dionysia' })).not.toContain('as Cytheris rode');
+  s.year = y;
   expect(after().valid!(s, ev.ctx)).toBe(true);
   g.alive = false;
   expect(after().valid!(s, ev.ctx)).toBe(false);

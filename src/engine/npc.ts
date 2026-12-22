@@ -1,4 +1,5 @@
 import type { GameState, Person } from './types';
+import { chargeable } from './courts';
 import { FEMALE_ORDINALS, femaleName, gensOf, gentesFor } from '../data/names';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { makePerson } from './newgame';
@@ -83,7 +84,7 @@ export function npcYearly(s: GameState): void {
   // Grudges: a hostile house may move against the player
   const pc = player(s);
   const enemies = Object.values(s.families).filter((f) => !f.isPlayer && f.relation < -40);
-  if (enemies.length && !s.player.trial && pc.senator && !pc.exiled) {
+  if (enemies.length && pc.senator && chargeable(s)) {
     const risk = Math.max(s.player.bribeRisk, s.player.repetundaeRisk);
     if (risk > 25 && chance(s, 0.3 + risk / 200)) {
       s.pending.push({ eventId: 'prosecuted', ctx: { charge: s.player.repetundaeRisk > s.player.bribeRisk ? 'repetundae' : 'ambitus' } });

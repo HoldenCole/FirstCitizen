@@ -608,7 +608,7 @@ Object.assign(EVENTS, EV2);
 const living = (s: GameState, key: string) => Object.values(s.people).find((p) => p.hist === key && p.alive);
 /** A famous man's opinion of you moved, stated ("Pompey's opinion +6"); '' when he is dead or never came on. */
 const opinionOf = (s: GameState, key: string, label: string, d: number): string => {
-  const p = living(s, key);
+  const p = living(s, key) ?? (key === 'pompey' ? living(s, 'pompey_m') : undefined);
   if (!p) return '';
   addOpinion(p, d);
   return `${label} opinion ${sgn(d)}`;

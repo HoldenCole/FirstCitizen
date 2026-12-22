@@ -22,7 +22,7 @@ const EV: Record<string, EventDef> = {
           s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${player(s).praenomen} entered Rome in an ovation, crowned with myrtle.`);
           return fx.join('You ride up the Sacred Way with the myrtle on your head and your soldiers behind you, singing. It is not a triumph. It is very nearly as loud.', fx.dignitas(s, 20), fx.popularity(s, 6));
         } },
-      { label: 'Pay for the right to wear laurel, as Crassus did.', hint: () => `−${LAUREL.toLocaleString()}; ${pct(LAUREL_OK)} the Senate agrees: dignitas +34, popularity +6; if not, the ovation goes ahead in myrtle and the city knows you tried (dignitas +16, popularity +4)`,
+      { label: 'Pay for the right to wear laurel, as Crassus did.', labelFn: (s) => (s.year >= -70 ? 'Pay for the right to wear laurel, as Crassus did.' : 'Pay for the right to wear laurel.'), hint: () => `−${LAUREL.toLocaleString()}; ${pct(LAUREL_OK)} the Senate agrees: dignitas +34, popularity +6; if not, the ovation goes ahead in myrtle and the city knows you tried (dignitas +16, popularity +4)`,
         blocked: (s) => (s.player.money < LAUREL ? 'Not enough money' : null),
         effect: (s) => {
           s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${player(s).praenomen} entered Rome in an ovation.`);

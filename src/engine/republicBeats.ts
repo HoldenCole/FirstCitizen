@@ -9,7 +9,7 @@ import { killPerson } from './family';
 import { chance } from './rng';
 import * as fx from './effects';
 import { takeSide } from './arcs';
-import { recordFlight, recordReturn } from './timeline';
+import { recordFlight, recordReturn, republicStands } from './timeline';
 
 const living = (s: GameState, key: string): Person | undefined => Object.values(s.people).find((p) => p.alive && p.hist === key && !s.families[p.familyId]?.isPlayer);
 
@@ -33,6 +33,20 @@ function enactHistorical(s: GameState, id: string, proposer?: Person): boolean {
   return true;
 }
 
+/** Marius and Cinna name themselves consuls for 86 BC without troubling the tribes (Livy, Summary 80): Marius takes the
+ *  place of a man the summer elected, never the player's or Cinna's own. */
+function nameThemselves(s: GameState, marius: Person): void {
+  const elect = [...(s.electedNext.consul ?? [])];
+  if (elect.includes(marius.id)) return;
+  const cinna = (id: string) => { const p = s.people[id]; return p?.nomen === 'Cornelius' && p.cognomen === 'Cinna'; };
+  const out = elect.length < 2 ? -1 : elect.map((id) => id !== s.playerId && !cinna(id)).lastIndexOf(true);
+  if (elect.length >= 2 && out < 0) return;
+  const gone = out < 0 ? undefined : s.people[elect[out]];
+  if (out < 0) elect.push(marius.id); else elect[out] = marius.id;
+  s.electedNext.consul = elect;
+  log(s, `${shortName(marius)} will be consul in the new year for the seventh time, as an oracle once promised him. No one has asked the tribes.${gone ? ` ${shortName(gone)}, whom they did elect, has thought it wiser to stand aside.` : ''}`, 'politics');
+}
+
 /** 91–79 BC: the Social War, Sulla, Marius and Cinna, on history's dates (while those men live). */
 function sullanBeats(s: GameState): void {
   if (s.year < -91 || s.year > -79) return;
@@ -46,6 +60,9 @@ function sullanBeats(s: GameState): void {
     }
   }
   if (!sulla || s.playerId === sulla.id) return;
+  // these are the deeds of a Republic at war with itself: with one man over Rome already, or the player's own civil war in
+  // the field, the game's history is its own, and what follows the march is told only if the march was
+  if (!republicStands(s) || s.era === 'civil_war') return;
   // 88: the tribune Sulpicius transfers Sulla's eastern command to Marius; Sulla marches on Rome with six legions
   if (beat('march', -88, 9)) {
     applyWorldDeltas(s, { stability: -10 });
@@ -55,15 +72,16 @@ function sullanBeats(s: GameState): void {
     if (marius) recordFlight(s, marius, addYears(s.year, 2), true);
   }
   // 87: Cinna and Marius take Rome while Sulla is away, and kill his friends
-  if (beat('cinna', -87, 10) && marius) {
+  if (s.flags.sb_march && marius && beat('cinna', -87, 10)) {
     recordReturn(s, marius);
     applyWorldDeltas(s, { stability: -8 });
     const victims = Object.values(s.people).filter((p) => p.alive && p.senator && p.faction === 'optimates' && !p.hist && !s.families[p.familyId].isPlayer).slice(0, 4);
     for (const v of victims) killPerson(s, v, ', killed by Marius\' slave-guard when Marius and Cinna took Rome');
     log(s, `The consul Cinna, driven out of Rome, comes back with an army, and old ${shortName(marius)} with him. For five days Marius' guards kill whoever he does not greet in the street. ${victims.length ? `Among the dead: ${victims.map((v) => shortName(v)).join(', ')}.` : ''}`, 'war');
+    nameThemselves(s, marius);
   }
   // November 82: the Colline Gate; Sulla is master of Rome. The proscriptions.
-  if (beat('colline', -82, 10)) {
+  if (s.flags.sb_march && beat('colline', -82, 10)) {
     applyWorldDeltas(s, { stability: -6 });
     const victims = Object.values(s.people).filter((p) => p.alive && p.senator && p.faction === 'populares' && !p.hist && !s.families[p.familyId].isPlayer).slice(0, 6);
     for (const v of victims) killPerson(s, v, ', proscribed by Sulla; his head was nailed up in the Forum');
@@ -72,13 +90,13 @@ function sullanBeats(s: GameState): void {
     if (pc.senator && pc.faction === 'populares' && s.player.standing.optimates < 20 && !pc.exiled) s.pending.push({ eventId: 'sulla_proscription', ctx: {} });
   }
   // 81: the dictator's laws
-  if (beat('laws', -81, 2)) {
+  if (s.flags.sb_colline && beat('laws', -81, 2)) {
     const a = enactHistorical(s, 'lex_cornelia_magistratibus', sulla);
     const b = enactHistorical(s, 'lex_tribunicia_limit', sulla);
     if (a || b) log(s, `The dictator ${shortName(sulla)}'s laws: ${[a ? 'a fixed ladder of offices with minimum ages' : '', b ? 'tribunes who may no longer bring laws, and who are barred from any higher office' : ''].filter(Boolean).join('; ')}. The Senate is doubled to six hundred, and the juries are senators again.`, 'politics');
   }
   // 79: he lays down the dictatorship and walks home through the Forum without his lictors
-  if (beat('abdicate', -79, 0)) log(s, `${shortName(sulla)} lays down the dictatorship, dismisses his lictors and walks home through the Forum, daring anyone to call him to account. No one does.`, 'politics');
+  if (s.flags.sb_colline && beat('abdicate', -79, 0)) log(s, `${shortName(sulla)} lays down the dictatorship, dismisses his lictors and walks home through the Forum, daring anyone to call him to account. No one does.`, 'politics');
 }
 
 const EV: Record<string, EventDef> = {

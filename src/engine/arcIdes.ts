@@ -42,7 +42,10 @@ const PROSCRIBED_FOUND = 0.3;
 function killCaesar(s: GameState): void {
   const c = living(s, 'caesar');
   if (!c) return;
+  const from = s.log.length;
   killPerson(s, c, ', stabbed twenty-three times at the foot of Pompey\'s statue, on the Ides of March');
+  // told as February closes to a man who is away: the line is dated in March, as arcs.ts dates its news
+  if (s.year === -44 && s.month === 1) for (const e of s.log.slice(from)) if (e.text.includes('Ides of March')) e.month = 2;
   applyWorldDeltas(s, { stability: -12, plebUnrest: 12 });
 }
 const daggers = (s: GameState): string => { killCaesar(s); return ''; };

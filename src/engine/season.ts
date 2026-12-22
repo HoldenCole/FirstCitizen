@@ -13,7 +13,7 @@ import { chance, clamp, pick, shuffle } from './rng';
 import { addOpinion, addRelation, addStanding, log, player, shortName, stat, gentes } from './util';
 import { absMonth } from './courts';
 import { governorOf, npcGovernors } from './provstate';
-import { comradeMid, decreeHolds, dischargeHint, doFight, endService, makeComrade, stanceKind } from './soldier';
+import { comradeMid, decreeHolds, dischargeHint, doFight, endService, keptFromItaly, makeComrade, stanceKind } from './soldier';
 import { noteJourney } from './iterVitae';
 import { joinStaff } from './provinces';
 import * as fx from './effects';
@@ -245,7 +245,7 @@ function spoils(s: GameState): number {
 // ——— winter: offers that can make a career ———
 function otherWarGeneral(s: GameState, sol: Soldier): { gen: Person; province: string } | undefined {
   const govs = npcGovernors(s);
-  const options = shuffle(s, s.world.wars.filter((w) => w.province !== sol.province && govs[w.province]?.alive));
+  const options = shuffle(s, s.world.wars.filter((w) => w.province !== sol.province && govs[w.province]?.alive && !(w.hist === 'social' && keptFromItaly(s))));
   const great = options.find((w) => w.hist) ?? options[0];
   return great ? { gen: govs[great.province], province: great.province } : undefined;
 }

@@ -53,7 +53,7 @@ export const INTERLUDE_FIGURES: Record<string, Figure[]> = {
     { key: 'glaucia', praenomen: 'Gaius', nomen: 'Servilius', cognomen: 'Glaucia', born: -140, faction: 'populares', stats: [14, 5, 14, 8, 9], traits: ['deceitful', 'charismatic'],
       bio: 'Clever, coarse and very funny, the best mob orator of his generation.', fate: [['tribune_plebs', -101], ['praetor', -100]], dies: -100, death: 'killed in the riot that ended Saturninus' },
     { key: 'catulus', praenomen: 'Quintus', nomen: 'Lutatius', cognomen: 'Catulus', born: -149, faction: 'optimates', stats: [14, 11, 9, 10, 16], traits: ['epicurean', 'honest'],
-      bio: 'A cultivated noble who writes verse and history, and has failed three times to be elected consul.', held: [['quaestor', -125], ['praetor', -109]], fate: [['consul', -102]], dies: -87, death: 'by his own hand, shutting himself in a freshly plastered room with a charcoal brazier rather than face Marius\' killers' },
+      bio: 'A cultivated noble who writes verse and history, and has failed three times to be elected consul.', held: [['quaestor', -125], ['praetor', -109]], fate: [['consul', -102]], dies: -87, deathMonth: 11, death: 'by his own hand, shutting himself in a freshly plastered room with a charcoal brazier rather than face Marius\' killers' },
   ],
   i_47: [
     { key: 'octavian', praenomen: 'Gaius', nomen: 'Octavius', born: -63, faction: 'moderates', stats: [12, 8, 17, 14, 12], traits: ['ambitious', 'deceitful'],

@@ -1,5 +1,6 @@
 // The scenes of the great man's ledger (state and vote tally in engine/dynastState.ts).
 import type { Faction, GameState } from './types';
+import { sullaInTheEast } from './sullaAway';
 import { EVENTS, type EventDef } from './events';
 import { chance, pick } from './rng';
 import * as fx from './effects';
@@ -37,6 +38,7 @@ export function dynastMonthly(s: GameState): void {
     s.pending.push({ eventId: 'dynast_offer', ctx: { pid: g.id } });
     return;
   }
+  if (sullaInTheEast(s, d)) return; // he is with his army in Greece, and asks nothing of a man in Rome
   s.flags.dynastAt = s.stats.monthsPlayed;
   if (ledger(s) >= 1 && chance(s, 0.4)) { s.pending.push({ eventId: 'dynast_ask', ctx: {} }); return; }
   const c = pick(s, CALLS);

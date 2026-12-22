@@ -11,7 +11,7 @@ import { enlist } from './soldierState';
 import { initReligion } from './religionState';
 import { HIST_WARS } from '../data/histwars';
 import { OFFICES } from '../data/offices';
-import { CONTEMPORARIES, famousNames, figuresFor, houseNameOk, LATER_LISTS, namesakeClash, type Figure } from '../data/contemporaries';
+import { CONTEMPORARIES, famousNames, figuresFor, bioScenarioOf, figureOf, houseNameOk, interludeYear, LATER_LISTS, namesakeClash, sameMan, type Figure } from '../data/contemporaries';
 import { eponyms, isFastiMan, prepareFasti } from './fasti';
 import { INTERLUDE_FIGURES } from '../data/interludes';
 import { startingDiplomas } from './education';
@@ -187,11 +187,27 @@ export function makePerson(s: GameState, opts: Partial<Person> & { familyId: str
     // a crowded house can run out of free names: a living cousin's name will do, a famous man's will not (R527)
     if (opts.praenomen === undefined && famousNames().has(key(p))) {
       const free = PRAENOMINA_M.filter((x) => !famousNames().has(`${x}|${p.nomen}|${p.cognomen ?? ''}`));
-      if (free.length) p.praenomen = free[(p.birthYear + p.nomen.length) % free.length]; // without a die
+      if (free.length) p.praenomen = evenly(free, p.birthYear + p.nomen.length); // without a die
     }
   }
   s.people[p.id] = p;
   return p;
+}
+
+/** One of a list by a number that may be below zero (a year BC), without a die. */
+const evenly = <T>(list: readonly T[], n: number): T => list[((n % list.length) + list.length) % list.length];
+
+/** A save from before round 536 can hold men with no praenomen (born BC into a crowded house): each gets one now, one
+ *  no living man of his name has if there is such. */
+export function nameTheNameless(s: GameState): void {
+  const name = (x: Person) => `${x.praenomen}|${x.nomen}|${x.cognomen ?? ''}`;
+  const people = Object.values(s.people);
+  for (const p of people) {
+    if (p.gender !== 'm' || p.praenomen) continue;
+    const taken = new Set([...people.filter((x) => x.alive && x.praenomen).map(name), ...famousNames()]);
+    const free = PRAENOMINA_M.filter((x) => !taken.has(`${x}|${p.nomen}|${p.cognomen ?? ''}`));
+    p.praenomen = evenly(free.length ? free : PRAENOMINA_M, p.birthYear + p.nomen.length);
+  }
 }
 
 /** Simulates the past career of an NPC so the world starts populated with ex-magistrates. */
@@ -434,7 +450,8 @@ export function createNewGame(opts: NewGameOptions): GameState {
   if (father && s.era !== 'principate') {
     // the heir's father holds the consulship this year
     const cons = s.magistrates.consul ?? [];
-    const out = cons.find((id) => !s.people[id]?.hist) ?? cons[0];
+    // (never Cicero in 63 BC, whose consulship the year's story is about)
+    const out = cons.find((id) => !s.people[id]?.hist) ?? cons.find((id) => s.people[id]?.hist !== 'cicero') ?? cons[0];
     if (out && s.people[out]) { delete s.people[out].currentOffice; s.people[out].offices = s.people[out].offices.filter((o) => !(o.office === 'consul' && o.year === s.year)); }
     s.magistrates.consul = [father.id, ...cons.filter((id) => id !== out)];
     father.currentOffice = 'consul';
@@ -578,14 +595,26 @@ export function seatLaterFigures(s: GameState): void {
 const PLEBEIAN_BRANCHES = new Set(['Marcellus', 'Vatia', 'Casca', 'Lentulus Sura']);
 const PERSONAL_COGNOMINA = new Set(['Sapiens', 'Africanus', 'Asiaticus', 'Macedonicus', 'Numidicus', 'Creticus', 'Hybrida', 'Magnus', 'Felix', 'Augustus', 'Germanicus', 'Pius', 'Cunctator', 'Ravilla', 'Catilina']);
 
+/** This famous man is in the game already (living or dead), under this key or the one an earlier list gave him (Pompey is
+ *  'pompey' in 91 BC and 'pompey_m' in 63). A living man takes the later key, with its bio and its end; he is not seated again. */
+export function sameManSeated(s: GameState, f: Figure): boolean {
+  const p = Object.values(s.people).find((x) => x.hist && sameMan(figureOf(x), f));
+  if (!p) return false;
+  if (p.alive && p.hist !== f.key && s.year >= (bioYear(f.key) ?? Infinity) - 1) {
+    for (const k of ['tl_off_', 'tl_fled_']) { const v = s.sflags[k + p.hist]; if (v !== undefined) { s.sflags[k + f.key] = v; delete s.sflags[k + p.hist]; } }
+    p.hist = f.key;
+  }
+  return true;
+}
+const bioYear = (key: string): number | undefined => { const id = bioScenarioOf(key); return id === undefined ? undefined : SCENARIO_BY_ID[id]?.year ?? interludeYear(id); };
+
 /** Seat the real men of the age (data/contemporaries.ts) in their houses, with the careers behind them. */
 function seatContemporaries(s: GameState, scenario: string, later = false): number {
-  const present = new Set(later ? Object.values(s.people).filter((p) => p.hist).map((p) => p.hist) : []);
   let n = 0;
   for (const f of figuresFor(scenario)) {
     const a = s.year - f.born;
     if (f.ruler || a < 14 || (f.dies !== undefined && f.dies < s.year)) continue;
-    if (present.has(f.key)) continue;
+    if (later && sameManSeated(s, f)) continue;
     n++;
     seatFigure(s, f, later);
   }
