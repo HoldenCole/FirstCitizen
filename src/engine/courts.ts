@@ -385,6 +385,7 @@ function resolveTrialInner(s: GameState, approach: 'self' | 'advocate' | 'bribe'
     if (seat) return { won, text: `Condemno! The jury convicts. ${shortName(opp)} loses the seat he bought and flees Rome. ${seat}` };
     return { won, text: `Condemno! The jury convicts. ${shortName(opp)} flees Rome in disgrace, and every young advocate in the city wants to study your speech.` };
   }
+  if (t.charge !== 'civil') markAcquitted(s, opp, t.charge);
   pc.dignitas = Math.max(0, pc.dignitas - 6);
   addRelation(s, opp.familyId, -25);
   addOpinion(opp, -40, 'You prosecuted him');
@@ -392,6 +393,24 @@ function resolveTrialInner(s: GameState, approach: 'self' | 'advocate' | 'bribe'
   // on thin evidence, the acquitted man may charge his accuser with calumnia, malicious prosecution (engine/calumnia.ts)
   if (t.charge !== 'civil' && t.strength < 40 && chance(s, 0.5)) s.pending.push({ eventId: 'calumnia', ctx: { oid: opp.id } });
   return { won, text: `The jury acquits ${shortName(opp)}. You have made a powerful enemy for nothing.` };
+}
+
+// —— the verdict stands: a man acquitted is not tried twice on the same count ——
+const verdictKey = (pid: string, charge: string) => `acquit_${charge}_${pid}`;
+/** He went free on this charge. */
+export const markAcquitted = (s: GameState, p: Person, charge: string): void => { s.flags[verdictKey(p.id, charge)] = s.year; };
+/** The year this man was acquitted on this charge, if it still bars another. A magistracy held since is new
+ *  matter (another province, another election), and may be charged. */
+export function acquittedOn(s: GameState, p: Person, charge: string): number | undefined {
+  const y = s.flags[verdictKey(p.id, charge)];
+  return y !== undefined && !p.offices.some((o) => o.year > y) ? y : undefined;
+}
+/** What you would charge a senator with: extortion if he has governed, bribery if he has only been elected. */
+export const chargeFor = (p: Person): 'repetundae' | 'ambitus' => (p.offices.some((o) => o.office === 'praetor' || o.office === 'consul') ? 'repetundae' : 'ambitus');
+/** Why this man cannot be charged again, for the picker. */
+export function doubleJeopardy(s: GameState, p: Person): string | undefined {
+  const y = acquittedOn(s, p, chargeFor(p));
+  return y === undefined ? undefined : `Acquitted of ${chargeFor(p) === 'repetundae' ? 'extortion' : 'bribery'} in ${yearLabel(y)}: he cannot be tried on that charge again`;
 }
 
 /** Plausible targets for a prosecution: ex-governors and magistrates, not the player's own house. */

@@ -49,6 +49,7 @@ import { HIST_WAR_POWER } from './foreignState';
 import { endure } from './paxSenatus';
 import * as fx from './effects';
 import { actsAsHistory, isFree } from './timeline';
+import { handOver } from './provstate';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const CAMPAIGN_MONTHS = new Set([2, 3, 4, 5, 6, 7, 8, 9]);
@@ -294,9 +295,11 @@ export function npcChapterOdds(s: GameState, war: War, ch: HistChapter, hand: Ha
 }
 
 /** The line before the battle, for a man who has a hand in it: where he stands, and Rome's odds with what moves them. */
-function handLine(ch: HistChapter, general: string, hand: Hand, p: number, why: string): string {
+function handLine(ch: HistChapter, general: string, hand: Hand, p: number, why: string, chief?: string): string {
   // the general may be two consuls (the Metaurus): no possessive, no verb that must agree with him
-  const where = hand.seat === 'staff' ? `you are on the staff of ${general}`
+  // named alone at the head of his own news, he is "The consul Rutilius Lupus"; here he stands inside a sentence
+  general = general.replace(/^The /, 'the ');
+  const where = hand.seat === 'staff' ? (chief && !general.includes(chief) ? `you are there on the staff of ${chief}, who has joined ${general}` : `you are on the staff of ${general}`)
     : hand.seat === 'centurion' ? `you lead a century in the army of ${general}`
       : hand.seat === 'ranks' ? `you stand in the line under ${general}`
         : 'the army fights it on the counsel you weighed';
@@ -354,6 +357,11 @@ export function applyChapter(s: GameState, war: War, chapter: HistChapter, good:
   const src = npc && ch.npcNews && histHolds ? ch.npcNews : ch.news;
   const news = (good ? src[0] : src[1]).replace(/\{gov\}/g, general);
   war.chapterAt = absMonth(s);
+  // the consul who swore the treaty is handed over naked at Numantia's gate: he leads no army next year (provstate.ts)
+  if (npc && !good && war.hist === 'numantia' && ch.id === 'treaty') {
+    const m = Object.values(s.people).find((p) => p.alive && p.id !== s.playerId && p.nomen === 'Hostilius' && p.cognomen === 'Mancinus' && p.offices.some((o) => o.office === 'consul' && o.year === s.year));
+    if (m) { handOver(s, m.id); for (const w of s.world.wars) if (w.commanderId === m.id) w.commanderId = undefined; }
+  }
   if (war.hist) {
     s.sflags[`hwc_${war.hist}_${ch.id}`] = good ? 'won' : 'lost';
     // you fought it: a man history has leading it was not there. Fought again by an NPC general (a last assault you lost,
@@ -519,8 +527,11 @@ function fight(s: GameState, war: War, def: HistWarDef, ch: HistChapter, mine: b
   const hand = handIn(s, war, ch);
   const p = hand ? npcChapterOdds(s, war, ch, hand) : undefined;
   const why = hand ? oddsWhy(oddsParts(s, hand)) : '';
+  // the man whose staff he is on, who may not be the man history gave the day
+  const boss = s.people[s.player.staffPost?.governorId ?? ''];
+  const chief = boss?.alive && s.player.staffPost?.province === war.province ? shortName(boss) : undefined;
   const shown = asFought(s, def.id, ch); // the second battle, if the first was lost (R524)
-  if (hand && p !== undefined) log(s, handLine(shown, general, hand, p, why), 'war');
+  if (hand && p !== undefined) log(s, handLine(shown, general, hand, p, why, chief), 'war');
   const good = p === undefined ? ch.history === 'won' : chance(s, p);
   applyChapter(s, war, ch, good, general, true);
   // a man of the army that lost the day may be caught in its rout: engine/captivitas.ts reads this the same month

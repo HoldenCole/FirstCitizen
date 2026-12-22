@@ -354,7 +354,7 @@ const fight: EventDef = {
     const sol = s.player.soldier!;
     const h = player(s).health;
     // a great day you stand in is fought at odds anchored on history and moved by your place (engine/histwars.ts, R481)
-    const odds = c.odds !== undefined ? `\n\nRome's odds today: ${c.odds}%${c.why ? ` (${c.why})` : ''}.` : '';
+    const odds = c.odds !== undefined ? `\n\nRome's odds today: ${c.odds}%${c.why ? ` (${c.why})` : ''}. What you choose here decides your own part in the day, not the day itself.` : '';
     return `${fightScene(c)}\n\nYou are ${SOLDIER_RANKS[sol.rank].title}. Beside you is ${comrade(s)}.${h < 35 ? ' Your old wounds have not healed.' : ''}${odds}`;
   },
   options: [

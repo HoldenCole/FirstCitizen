@@ -94,7 +94,8 @@ export function wardMonthly(s: GameState, lines: string[]): void {
     if (s.flags.guardianFound) s.flags.guardianFound += take; // the steward who gave you the proof keeps the tally
   }
   // coming of age: the Liberalia in March of the year he turns sixteen
-  if (age(s, pc) >= TOGA_AGE && s.month === 2 && !s.pending.some((e) => e.eventId === 'child_toga')) {
+  // (asked in February, before the calendar turns to March: a boy whose birthday is in March turns sixteen in time)
+  if (age(s, pc) + (pc.birthMonth === 2 ? 1 : 0) >= TOGA_AGE && s.month === 1 && !s.pending.some((e) => e.eventId === 'child_toga')) {
     s.flags[`toga_${pc.id}`] = 1;
     s.pending.push({ eventId: 'child_toga', ctx: {} });
   }

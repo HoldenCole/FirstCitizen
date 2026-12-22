@@ -117,11 +117,11 @@ export function faithMonthly(s: GameState): void {
     const kinds = [...(sonAtHome ? ['physician'] : []), 'slave', s.flags.sawMartyrs ? 'martyrs' : 'plague', ...(s.player.inRome ? ['neighbour'] : [])];
     s.pending.push({ eventId: 'meet_christian', ctx: { kind: pick(s, kinds) } });
   }
-  if (s.flags.catechumen && !isChristian(s) && s.month === 3 && (s.flags.instruction ?? 0) >= 4 && !pending(s, 'easter_baptism')) s.pending.push({ eventId: 'easter_baptism', ctx: {} });
+  if (s.flags.catechumen && !isChristian(s) && s.month === 2 && (s.flags.instruction ?? 0) >= 4 && !pending(s, 'easter_baptism')) s.pending.push({ eventId: 'easter_baptism', ctx: {} });
 
   if (!isChristian(s)) return;
-  // the Christian year
-  if (s.month === 3 && s.player.inRome && !sol && chance(s, 0.5) && !pending(s, 'easter_baptism')) s.pending.push({ eventId: 'christian_easter', ctx: {} });
+  // the Christian year: Easter in April (asked before the calendar turns)
+  if (s.month === 2 && s.player.inRome && !sol && chance(s, 0.5) && !pending(s, 'easter_baptism')) s.pending.push({ eventId: 'christian_easter', ctx: {} });
   if (st >= 2 && s.year > 230 && r.christians >= 3 && chance(s, 0.006) && absMonth(s) - (s.flags.relicsAt ?? -1e6) > 120) { s.flags.relicsAt = absMonth(s); s.pending.push({ eventId: 'martyr_relics', ctx: { saint: pick(s, ([['Hippolytus', 235], ['Cecilia', 230], ['Laurence', 258], ['Sebastian', 288], ['Agnes', 304], ['Pancras', 304], ['Marcellinus and Peter', 304]] as [string, number][]).filter(([, d]) => s.year > d).map(([n]) => n)) } }); }
   // the see of Peter
   const rank = churchRank(s);

@@ -83,7 +83,7 @@ export function acquaintancesMonthly(s: GameState): void {
 }
 
 const who = (s: GameState, c: Record<string, string | number>) => list(s).find((a) => a.id === String(c.acq));
-const since = (s: GameState, a: Acquaintance) => `${a.met === s.year ? 'this year' : `back in ${yearLabel(a.met)}`}`;
+const since = (s: GameState, a: Acquaintance) => `whom you met ${a.met === s.year ? 'this year' : `in ${yearLabel(a.met)}`}`;
 const close = (s: GameState, c: Record<string, string | number>, what: string) => { const a = who(s, c); if (a) a.after = what; };
 
 const MEET: Record<string, EventDef> = {
@@ -125,7 +125,7 @@ const BACK: Record<string, EventDef> = {
   acq_back_client: {
     id: 'acq_back_client', image: '🧺', title: (s, c) => `${who(s, c)?.name ?? 'An Old Client'} Remembers`,
     valid: (s, c) => !!who(s, c),
-    text: (s, c) => { const a = who(s, c)!; return `${a.name}, ${howOf(s, a)} ${since(s, a)}, is head of his guild now. ${s.player.candidacy ? 'He has heard you are standing for office.' : 'He has heard you have enemies.'} He comes with twenty men of his trade behind him.`; },
+    text: (s, c) => { const a = who(s, c)!; return `${a.name}, ${howOf(s, a)}, ${since(s, a)}, is head of his guild now. ${s.player.candidacy ? 'He has heard you are standing for office.' : 'He has heard you have enemies.'} He comes with twenty men of his trade behind him.`; },
     options: [{ label: 'Welcome them.', hint: (s) => (s.player.candidacy ? 'Your canvassing +4' : 'Clients +4, popularity +2'), effect: (s, c) => {
       close(s, c, 'brought his guild to your side');
       if (s.player.candidacy) { s.player.candidacy.effort += 4; return 'His guild walks the Forum for you every morning until the election. (Canvassing +4)'; }
@@ -136,8 +136,8 @@ const BACK: Record<string, EventDef> = {
     id: 'acq_back_poet', image: '📜', title: (s, c) => `The Verses of ${who(s, c)?.name ?? 'a Poet'}`,
     valid: (s, c) => !!who(s, c),
     text: (s, c) => { const a = who(s, c)!; return a.owed > 0
-      ? `${a.name}, ${howOf(s, a)} ${since(s, a)}, is the most talked-about poet in Rome. His new book opens with a poem to you, and the whole city is reciting it.`
-      : `${a.name}, ${howOf(s, a)} ${since(s, a)}, has found a patron among your enemies. His new book has a poem about you in it, and it is very funny.`; },
+      ? `${a.name}, ${howOf(s, a)}, ${since(s, a)}, is the most talked-about poet in Rome. His new book opens with a poem to you, and the whole city is reciting it.`
+      : `${a.name}, ${howOf(s, a)}, ${since(s, a)}, has found a patron among your enemies. His new book has a poem about you in it, and it is very funny.`; },
     options: [{ label: 'Read it.', hint: (s, c) => ((who(s, c)?.owed ?? 0) > 0 ? 'Dignitas +4, popularity +3' : 'Dignitas −3, popularity −2'), effect: (s, c) => {
       const good = (who(s, c)?.owed ?? 0) > 0;
       close(s, c, good ? 'wrote a poem in your honour' : 'wrote a satire on you');
@@ -147,7 +147,7 @@ const BACK: Record<string, EventDef> = {
   acq_back_centurion: {
     id: 'acq_back_centurion', image: '🛡', title: (s, c) => `${who(s, c)?.name ?? 'An Old Soldier'} Comes to Rome`,
     valid: (s, c) => !!who(s, c),
-    text: (s, c) => { const a = who(s, c)!; return `${a.name}, ${howOf(s, a)} ${since(s, a)}, comes up from Campania with a dozen veterans from the colony. ${a.owed > 1 ? 'He has repaid every coin, and brought the interest in kind: men.' : 'They have heard you might need friends.'}`; },
+    text: (s, c) => { const a = who(s, c)!; return `${a.name}, ${howOf(s, a)}, ${since(s, a)}, comes up from Campania with a dozen veterans from the colony. ${a.owed > 1 ? 'He has repaid every coin, and brought the interest in kind: men.' : 'They have heard you might need friends.'}`; },
     options: [
       { label: 'Take them into your following.', hint: () => 'Clients +6; your house is safer in a riot', effect: (s, c) => { close(s, c, 'brought his veterans to your door'); s.flags.backlashHeat = Math.max(0, (s.flags.backlashHeat ?? 0) - 4); return fx.join('Twelve hard men who know how to stand in a line', fx.clients(s, 6)); } },
       { label: 'Ask him to train your sons.', labelFn: (s) => (player(s).childrenIds.some((id) => s.people[id]?.alive && s.people[id].gender === 'm') ? 'Ask him to train your sons.' : 'Ask him to drill you, the old way.'), hint: () => 'Martial +1', effect: (s, c) => { close(s, c, 'taught your household the sword'); return fx.join('A winter of drill in your courtyard', fx.improve(s, 'martial')); } },
@@ -157,8 +157,8 @@ const BACK: Record<string, EventDef> = {
     id: 'acq_back_informer', image: '👁', title: (s, c) => `${who(s, c)?.name ?? 'The Informer'} Again`,
     valid: (s, c) => !!who(s, c),
     text: (s, c) => { const a = who(s, c)!; return a.owed >= 0
-      ? `${a.name}, ${howOf(s, a)} ${since(s, a)}, sends a note by a slave boy: there is a man going round the houses of your enemies with a list of your debts and your dinners. For another purse he will tell you the name.`
-      : `${a.name}, ${howOf(s, a)} ${since(s, a)}, has found buyers who pay better. Your steward hears that your accounts have been copied and are being read aloud in a house on the Palatine.`; },
+      ? `${a.name}, ${howOf(s, a)}, ${since(s, a)}, sends a note by a slave boy: there is a man going round the houses of your enemies with a list of your debts and your dinners. For another purse he will tell you the name.`
+      : `${a.name}, ${howOf(s, a)}, ${since(s, a)}, has found buyers who pay better. Your steward hears that your accounts have been copied and are being read aloud in a house on the Palatine.`; },
     options: [
       { label: 'Pay him.', hint: () => '−1,000 denarii; stress −4, influence +4', effect: (s, c) => { close(s, c, 'sold you a name'); return fx.join('The name is one you know. Now you know what he is doing', fx.money(s, -1000), fx.stress(s, -4), fx.influence(s, 4)); } },
       { label: 'Have nothing to do with him.', hint: () => 'Bribery exposure +6, influence −3', effect: (s, c) => { close(s, c, 'sold your secrets'); s.player.bribeRisk += 6; return fx.join('What he has goes to someone else', 'Bribery exposure +6', fx.influence(s, -3)); } },

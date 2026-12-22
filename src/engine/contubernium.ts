@@ -251,17 +251,22 @@ function howDied(s: GameState, c: Ctx, p: Person | undefined): string {
   if (c.how === 'childbirth') return `The labour went on through a day and a night. The midwife did all that midwives know, and then she sent for you. ${cap(she)} knew you at the end.`;
   const a = Number(c.age ?? (p ? age(s, p) : 30));
   const seed = String(c.pid ?? c.name);
-  if (a < 16) return seeded([
-    `It was the summer fever, the one that comes up from the river in the dog days. ${cap(she)} was playing in the peristyle on the Kalends and was burning by the Nones, and nothing the doctor did made any difference.`,
+  // the death fell in the month before this one: a fever or a cough of its own season
+  const m = (s.month + 11) % 12;
+  const summer = m >= 5 && m <= 8, autumn = m >= 8 && m <= 10, winter = m >= 10 || m <= 2;
+  const now = (...xs: (string | false)[]) => xs.filter((x): x is string => !!x);
+  if (a < 16) return seeded(now(
+    summer && `It was the summer fever, the one that comes up from the river in the dog days. ${cap(she)} was playing in the peristyle on the Kalends and was burning by the Nones, and nothing the doctor did made any difference.`,
+    winter && `A cold that went to the chest. ${cap(she)} had been running about the garden in the rain, and nobody thought anything of it until the breathing changed.`,
     `It began as a sore throat. On the third day ${she} could not swallow, and on the fifth ${she} could not breathe.`,
     `A fall from the roof of the portico, where the children are told never to climb. ${cap(she)} lived through the night.`,
-  ], seed);
-  if (a < 55) return seeded([
-    `The autumn fever, ${s.year >= -19 ? 'the one Horace said the first figs bring' : 'the one that comes with the first figs'}. Three weeks of it, worse every third day, and then a morning when ${she} did not wake.`,
+  ), seed);
+  if (a < 55) return seeded(now(
+    autumn && `The autumn fever, ${s.year >= -19 ? 'the one Horace said the first figs bring' : 'that comes in every year with the first figs'}. Three weeks of it, worse every third day, and then a morning when ${she} did not wake.`,
     `A cough that would not go, all one winter, and blood on the cloth by spring. The doctors sent ${himOf(rel)} to the sea air, and ${she} came home to die.`,
     `It was very quick: a pain in the head at dinner, a fall, and ${her} hand cold in yours before the doctor came.`,
     `A cut on the hand from a pruning hook, nothing at all, that went black in a week.`,
-  ], seed);
+  ), seed);
   return seeded([
     `Old age, the doctors say, as if that were an illness. ${cap(she)} grew smaller all winter, and went in ${her} sleep in the month of the Parentalia.`,
     `A stroke at the baths. ${cap(she)} could not speak afterwards, only look at you, for nine days.`,
@@ -269,6 +274,8 @@ function howDied(s: GameState, c: Ctx, p: Person | undefined): string {
   ], seed);
 }
 
+/** Dead in exile: nobody of the house was at the bedside, and the body does not lie in the atrium. */
+const inExile = (p: Person | undefined): boolean => !!p?.exiled;
 function present(s: GameState): boolean { return s.player.inRome && !s.player.soldier && !s.player.command; }
 
 const KIN_EV: EventDef = {
@@ -279,6 +286,7 @@ const KIN_EV: EventDef = {
     const p = kinPerson(s, c);
     const rel = String(c.rel);
     const name = p ? fullName(p) : String(c.name ?? '');
+    if (inExile(p)) return `${name}, your ${rel}, is dead in exile.\n\n${Number(c.age ?? 60) >= 55 ? `The letter is from the freedman who went with ${himOf(rel)}. ${cap(sheOf(rel))} had been failing since the winter, he writes, and at the end talked of nothing but the house.` : `The letter is from the freedman who went with ${himOf(rel)}. It was a fever, he writes, and it was quick.`}\n\nA stranger's town gave ${himOf(rel)} a tomb. The freedman asks whether he may bring ${herOf(rel)} ${burns(s) ? 'ashes' : 'body'} home to the tomb of the house.`;
     const where = present(s)
       ? `You catch the last breath with a kiss, as the next of kin must, close the eyes, and call ${himOf(rel)} by name three times. The house takes up the cry.`
       : `The letter finds you ${s.player.soldier ? 'in camp' : 'far from Rome'}, a month late. Someone else closed the eyes.`;

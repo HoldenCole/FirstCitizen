@@ -278,6 +278,9 @@ const Q_POSTS: Record<string, { name: string; desc: string }> = {
 
 /** Called when the player takes up the quaestorship. */
 export function quaestorLots(s: GameState): void {
+  // a man elected in his absence, already at the head of an army or on a governor's staff, draws no other lot
+  if (s.player.command) { log(s, 'You are quaestor in your absence. Your command stands in the place of a lot, and you keep your army.', 'politics'); return; }
+  if (s.player.staffPost) { s.sflags.quaestorPost = 'provincialis'; log(s, 'You are quaestor in your absence. You draw no lot, and keep the accounts of the governor you are already serving.', 'politics'); return; }
   const posts = Object.keys(Q_POSTS);
   const drawn = pick(s, posts);
   const alt = pick(s, posts.filter((p) => p !== drawn));

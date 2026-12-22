@@ -423,8 +423,8 @@ EV.clades_war_end = {
     const yrs = Number(c.years) === 1 ? 'a year' : `${Number(c.years)} years`;
     const name = String(c.name);
     if (c.role === 'command') return Number(c.won)
-      ? `The war against ${name} is over, and it is yours. ${yrs} of marches and winter camps, and now the envoys come in with their hair unbound to ask for terms.\n\nIn Rome your name is read out in the Senate and cheered in the streets. Here your men are counting the dead, and looking to you.`
-      : `The war against ${name} is lost, and it was yours to lose. ${yrs} of it, and now the enemy's terms. In Rome your name is spoken in the Forum the way men speak of Mancinus and Caepio.\n\nYour men are waiting to hear what you will say.`;
+      ? `The war against ${name} is over, and it is yours. ${cap1(yrs)} of marches and winter camps, and now the envoys come in with their hair unbound to ask for terms.\n\nIn Rome your name is read out in the Senate and cheered in the streets. Here your men are counting the dead, and looking to you.`
+      : `The war against ${name} is lost, and it was yours to lose. ${cap1(yrs)} of it, and now the enemy's terms. In Rome your name is spoken in the Forum the way men speak of Mancinus and Caepio.\n\nYour men are waiting to hear what you will say.`;
     const where = c.role === 'staff' ? 'on the general\'s staff' : 'in the ranks';
     return Number(c.won)
       ? `The war against ${name} is over. You were there for ${yrs}, ${where}, and you are alive. The trumpets sound the end of it, and the legion is paraded to hear the general thank it.\n\nSome of the men who should be standing here are not.`

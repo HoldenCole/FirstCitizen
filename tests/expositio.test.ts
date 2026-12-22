@@ -7,7 +7,7 @@ import { rel } from '../src/engine/religionState';
 import { setStatus } from '../src/engine/faithState';
 import {
   ACK, BACK_MAX, BACK_MIN, CHURCH, DENY, EXPOSE, FOSTER, FOUND_ODDS, GROWN, GROWN_MAX, GROWN_MIN, LAW, MEMORY_MAX, MEMORY_MIN, PAYOFF, RAISE,
-  dueAt, expositioMonthly, kept, newborn, pressureOf, ransom,
+  dueAt, expositioMonthly, kept, namingDay, newborn, pressureOf, ransom,
 } from '../src/engine/expositio';
 import type { GameState, Person } from '../src/engine/types';
 
@@ -30,7 +30,7 @@ function house(o: { seed?: number; son?: boolean; health?: number; scenario?: st
     const elder = makePerson(s, { familyId: s.playerFamilyId, gender: 'f', birthYear: s.year - 4, birthMonth: 0, nomen: 'Aemilia', cognomen: 'Maior', fatherId: pc.id, motherId: w.id, health: 90 });
     pc.childrenIds.push(elder.id); w.childrenIds.push(elder.id);
   }
-  const kid = makePerson(s, { familyId: s.playerFamilyId, gender: o.son ? 'm' : 'f', birthYear: s.year, birthMonth: 4, nomen: o.son ? 'Aemilius' : 'Aemilia', cognomen: o.son ? undefined : 'Minor', fatherId: pc.id, motherId: w.id, health: o.health ?? 90 });
+  const kid = makePerson(s, { familyId: s.playerFamilyId, gender: o.son ? 'm' : 'f', birthYear: s.year, birthMonth: 5, nomen: o.son ? 'Aemilius' : 'Aemilia', cognomen: o.son ? undefined : 'Minor', fatherId: pc.id, motherId: w.id, health: o.health ?? 90 });
   pc.childrenIds.push(kid.id); w.childrenIds.push(kid.id);
   s.flags.famEpoch = (s.flags.famEpoch ?? 0) + 1;
   return { s, pc, w, kid };
@@ -38,7 +38,7 @@ function house(o: { seed?: number; son?: boolean; health?: number; scenario?: st
 
 /** Run the monthly hook until a scene comes. */
 function ask(s: GameState, tries = 3000) {
-  for (let i = 0; i < tries && !s.pending.length; i++) { delete s.flags.expositioAt; expositioMonthly(s); }
+  for (let i = 0; i < tries && !s.pending.length; i++) { delete s.flags.expositioAt; namingDay(s); }
   return s.pending[0];
 }
 

@@ -203,7 +203,7 @@ export function jugurthaMonthly(s: GameState): void {
     s.sflags.jugDone = done.join(',');
     if (!late) st.run(s);
   }
-  if (s.flags.jugMet === undefined && serving(s) && reachable(s) && !crowded(s) && next >= ord(-134, 0) && next <= ord(-133, 7)
+  if (s.flags.jugMet === undefined && s.flags.rcm_jugurtha_numantia === undefined && serving(s) && reachable(s) && !crowded(s) && next >= ord(-134, 0) && next <= ord(-133, 7)
     && stands(s) && s.world.wars.some((w) => w.hist === 'numantia') && chance(s, NUMANTIA_CHANCE)) {
     s.flags.jugMet = 3;
     s.pending.push({ eventId: 'jugurtha_numantia', ctx: {} });

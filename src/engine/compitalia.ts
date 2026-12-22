@@ -83,15 +83,12 @@ const OPENINGS: Opening[] = STREETS.map((o, i) => ({
 
 export function compitaliaMonthly(s: GameState): void {
   const pc = player(s);
-  if (s.month > 1 || s.flags.compitaliaYear === s.year || s.gameOver || pc.exiled || !s.player.inRome || isWard(s) || age(s, pc) < 20) return;
+  if (s.month !== 0 || s.flags.compitaliaYear === s.year || s.gameOver || pc.exiled || !s.player.inRome || isWard(s) || age(s, pc) < 20) return;
   if (s.era === 'principate' && s.princepsId === s.playerId) return; // the street shrines are not the emperor's business
-  const waited = s.flags.compitaliaWait === s.year;
-  if (s.month === 1 && !waited) return; // the feast is in January; February only takes a scene January had no room for
-  const scene = waited || (!festOff(s) && riteDue(s, 'compitalia', festGap(s, COMPITALIA_GAP), compitaliaAtStake(s)));
-  if (scene && s.pending.length && s.month === 0) { s.flags.compitaliaWait = s.year; return; } // another scene first
+  const scene = !festOff(s) && riteDue(s, 'compitalia', festGap(s, COMPITALIA_GAP), compitaliaAtStake(s));
   s.flags.compitaliaYear = s.year;
-  delete s.flags.compitaliaWait;
-  if (scene && !s.pending.length) { queueRite(s, 'compitalia', 'compitalia', OPENINGS); return; }
+  // the feast is in January and does not wait for February: beside one other scene it is still a scene, in a fuller month a line
+  if (scene && s.pending.length < 2) { queueRite(s, 'compitalia', 'compitalia', OPENINGS); return; }
   const lead = s.sflags.gangLead;
   riteLog(s, 'compitalia', riteLine(s, 'compitalia', [
     clubsBanned(s) ? 'The Compitalia: with the clubs banned, a few old neighbours keep the shrine on your corner, quietly, and your steward hangs the household\'s wool there.' : 'The Compitalia: the street club\'s games at the shrine on your corner, boxers and a feast on trestles, and freedmen in purple for a day.',
@@ -123,6 +120,5 @@ Object.assign(EVENTS, EV);
 /** The Compitalia kept by choice (engine/festa.ts, R531). */
 export function keepCompitalia(s: GameState): void {
   s.flags.compitaliaYear = s.year;
-  delete s.flags.compitaliaWait;
   queueRite(s, 'compitalia', 'compitalia', OPENINGS);
 }

@@ -165,7 +165,7 @@ export function caught(s: GameState, war: War): Caught[] {
  *  province it borders. */
 export function patronOf(s: GameState, pid: string): Patron | undefined {
   const pc = player(s);
-  if (!pc?.alive || pc.exiled || !POWER_DEFS[pid]) return undefined;
+  if (!pc?.alive || pc.exiled || s.player.soldier || !POWER_DEFS[pid]) return undefined; // kings do not ask a man in the ranks
   if (s.sflags.kingClient && s.sflags.kingPid === pid) return 'client';
   if (s.foreign?.[pid]?.friend) return 'friend';
   const cmd = s.player.command;

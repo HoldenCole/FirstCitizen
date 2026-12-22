@@ -49,10 +49,10 @@ function goes(s: GameState, c: Record<string, unknown>, keepDowry: boolean): str
 const EV: Record<string, EventDef> = {
   wife_intercedes: {
     id: 'wife_intercedes', image: '🕯️', title: () => 'She Goes to Them', valid: (s, c) => valid(s, c) && !!s.player.trial,
-    text: (s, c) => `${shortName(her(s, c))} has heard what the prosecution means to say. She tells you she will call on the wives of the men whose freedmen sit on the jury, and on the senior Vestal, who was a girl with her mother. "They will not refuse me. Let me do what you cannot."`,
+    text: (s, c) => `${shortName(her(s, c))} has heard what the prosecution means to say. She tells you she will call on ${s.player.trial?.charge === 'civil' ? 'the judge\'s wife, and the wives of the friends who advise him' : 'the wives of the men whose freedmen sit on the jury'}, and on the senior Vestal, who was a girl with her mother. "They will not refuse me. Let me do what you cannot."`,
     options: [
       { label: 'Let her go to them.', hint: () => `+${PLEA * 100}% to your acquittal; her opinion +5`,
-        effect: (s, c) => { s.player.trial!.edge = (s.player.trial!.edge ?? 0) + PLEA; addOpinion(her(s, c), 5, 'You let her plead for you'); return fx.join(`She goes out each morning in a plain stola with one maid, and comes home late. On the third day a juror's patron sends word that his wife has spoken to him`, `acquittal +${PLEA * 100}%`, 'her opinion +5'); } },
+        effect: (s, c) => { const civil = s.player.trial!.charge === 'civil'; s.player.trial!.edge = (s.player.trial!.edge ?? 0) + PLEA; addOpinion(her(s, c), 5, 'You let her plead for you'); return fx.join(`She goes out each morning in a plain stola with one maid, and comes home late. On the third day ${civil ? 'one of the judge\'s advisers' : 'a juror\'s patron'} sends word that his wife has spoken to him`, `acquittal +${PLEA * 100}%`, 'her opinion +5'); } },
       { label: 'Forbid it. You fight your own battles.', hint: () => 'Dignitas +2; her opinion −8',
         effect: (s, c) => { addOpinion(her(s, c), -8, 'You would not let her help you'); return fx.join('"No wife of mine goes begging." She says nothing, and you hear her weeping later', fx.dignitas(s, 2), 'her opinion −8'); } },
     ],

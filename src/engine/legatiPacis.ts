@@ -134,6 +134,12 @@ function carthagePeace(s: GameState): void {
   log(s, `PEACE: Carthage has taken the terms ${v.name} set after ${afterZama(s)}: 10,000 talents of silver over 50 years, 100 hostages between 14 and 30 years old, every warship but 10 triremes and every elephant handed over, King Masinissa's lands given back, and no war outside Africa, nor inside it without the leave of the Roman people.`, 'war');
 }
 
+/** M. Valerius Laevinus, consul of 210 BC, can speak in the House: not if the game has buried him. */
+const laevinus = (s: GameState): boolean => {
+  const men = Object.values(s.people).filter((p) => p.nomen === 'Valerius' && p.cognomen === 'Laevinus' && p.praenomen === 'Marcus');
+  return !men.length || men.some((p) => p.alive && !p.exiled);
+};
+
 export const PAX_DAYS: PaxDay[] = [
   // Livy 30.16, 30.21.11–30.23
   { id: 'pax_bellona', year: -203, month: 8, until: 11,
@@ -142,7 +148,7 @@ export const PAX_DAYS: PaxDay[] = [
       if (!war || !stands(s, 'carthage') || chapterFought(s, 'hannibal', 'zama') || s.sflags.hwc_hannibal_metaurus === 'lost') return 'never';
       return s.sflags.hwc_hannibal_metaurus === 'won' && war.progress >= PAX.losing ? 'due' : 'wait';
     },
-    away: () => 'Envoys from Carthage have been heard by the Senate in the temple of Bellona, outside the walls. They asked for the peace Lutatius made with their fathers and laid the whole war on Hannibal; asked what that treaty said, they answered that they were too young to remember. Valerius Laevinus called them spies, not envoys; Caecilius Metellus would leave the peace to the man at the gates of Carthage.' },
+    away: (s) => 'Envoys from Carthage have been heard by the Senate in the temple of Bellona, outside the walls. They asked for the peace Lutatius made with their fathers and laid the whole war on Hannibal; asked what that treaty said, they answered that they were too young to remember. ' + (laevinus(s) ? 'Valerius Laevinus' : 'One old consular') + ' called them spies, not envoys; Caecilius Metellus would leave the peace to the man at the gates of Carthage.' },
   // Polybius 15.18; Livy 30.37, 30.40–43
   { id: 'pax_fetiales', year: -201, month: 3, until: 9,
     ready: (s) => (hannibalWar(s) ? 'wait' : s.sflags.hwc_hannibal_zama === 'won' ? 'due' : 'never'),
@@ -217,7 +223,7 @@ const EV: Record<string, EventDef> = {
     valid: (s) => !!hannibalWar(s) && !chapterFought(s, 'hannibal', 'zama') && inHouse(s),
     text: (s) => `Thirty of the elders of Carthage have thrown themselves at ${atTunis(s)}'s feet in his camp at Tunis, as men do before kings in the East their fathers came from, and laid the whole war on Hannibal and his faction. ${atTunis(s) === 'the proconsul' ? 'The proconsul' : atTunis(s)} gave them his terms: prisoners, deserters and runaways handed back; their armies called home from Italy and Gaul; Spain given up, and every island between Italy and Africa; every warship but twenty surrendered; five hundred thousand measures of wheat and three hundred thousand of barley for his army. Carthage took them, and sent envoys to Rome.\n\nThe envoys of an enemy do not come inside the walls. They are lodged in the public villa on the Campus Martius, and the Senate hears them in the temple of Bellona. They ask for the peace Lutatius made with their fathers, no more and no less: Hannibal, they say, crossed the Ebro and the Alps without their city's leave. An old senator asks them what the treaty of Lutatius said. They answer that they are too young to remember.\n\nMarcus Valerius Laevinus, who has been consul, is on his feet: these men came as spies, not envoys, and should be marched to their ships under guard. Quintus Caecilius Metellus, consul three years ago, answers that no man alive can judge better than the one at the gates of Carthage whether they mean it.`,
     options: [
-      { label: 'Rise with Laevinus: march them to their ships under guard.', hint: (s) => joinHint(`Dignitas +${L.laeDig}`, standHint(s, 'optimates', L.laeOpt), regardHint(s, 'carthage', L.laeRegard)),
+      { label: 'Rise with Laevinus: march them to their ships under guard.', labelFn: (s) => (laevinus(s) ? 'Rise with Laevinus: march them to their ships under guard.' : 'Rise with the old consulars: march them to their ships under guard.'), hint: (s) => joinHint(`Dignitas +${L.laeDig}`, standHint(s, 'optimates', L.laeOpt), regardHint(s, 'carthage', L.laeRegard)),
         effect: (s) => fx.join('They come to the House of the Roman people to lie, you say, as their city lied at Saguntum. The older men growl agreement, and in Carthage they will hear your name with his', fx.dignitas(s, L.laeDig), fx.standing(s, 'optimates', L.laeOpt), regard(s, 'carthage', L.laeRegard)) },
       { label: 'Rise with Metellus: the peace is for the man at the gates of Carthage.', hint: (s) => joinHint(`Influence +${L.metInf}`, standHint(s, 'moderates', L.metMod), opHint(s, scipio(s), L.metScipio)),
         effect: (s) => fx.join(`Rome has a general at the gates of Carthage who has beaten them in the field, you say: let him judge what their elders' knees are worth. ${scipio(s) ? `${shortName(scipio(s)!)} will hear of it from his friends in the House` : 'His friends in the House nod'}`, fx.influence(s, L.metInf), fx.standing(s, 'moderates', L.metMod), opinion(s, scipio(s), L.metScipio)) },

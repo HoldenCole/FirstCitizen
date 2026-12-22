@@ -14,6 +14,7 @@ import { LookEditor } from './lookEditor';
 import { setLook } from './looks';
 import { castReady } from './castArt';
 import { eraFactionWords } from '../engine/factionNames';
+import { rulerWords } from '../engine/rulerWords';
 import { headOf } from '../engine/rivalState';
 import { pledgeOf } from '../engine/bonds';
 import { courtier, type CourtRole } from '../engine/courtiers';
@@ -489,20 +490,20 @@ function EventModal({ s }: { s: GameState }) {
   }
   return (
     <Modal size={ev.arc ? 'scene' : undefined}>
-      {ev.arc ? <SceneHead s={s} arc={ev.arc} title={ev.title(s, pe.ctx)} /> : <>
+      {ev.arc ? <SceneHead s={s} arc={ev.arc} title={rulerWords(s, ev.title(s, pe.ctx))} /> : <>
         <CastStrip s={s} glyph={ev.image ?? '🏛'} ctx={pe.ctx} />
-        <h2>{ev.title(s, pe.ctx)}</h2>
+        <h2>{rulerWords(s, ev.title(s, pe.ctx))}</h2>
       </>}
       {(pe.eventId === 'election_won' || pe.eventId === 'election_lost') && s.player.lastElection?.office === pe.ctx.office && <ElectionBoard s={s} />}
       {pe.eventId === 'triumph' && <TriumphScene s={s} />}
-      {ev.image === '✉' ? <div class="letter-sheet"><EventText text={ev.text(s, pe.ctx)} year={s.year} /></div> : <EventText text={ev.text(s, pe.ctx)} year={s.year} />}
+      {ev.image === '✉' ? <div class="letter-sheet"><EventText text={rulerWords(s, ev.text(s, pe.ctx))} year={s.year} /></div> : <EventText text={rulerWords(s, ev.text(s, pe.ctx))} year={s.year} />}
       <div class="opts">
         {shown.map(({ o, i }, n) => {
           const why = o.blocked?.(s, pe.ctx);
           return (
             <button class="btn opt" disabled={!!why} key={i} onClick={() => choose(i)}>
               {n < 9 && <kbd class="key">{n + 1}</kbd>}{optionLabel(s, o, pe.ctx)}
-              {(o.hint || why) && <span class="hint">{why ?? eraFactionWords(s, o.hint?.(s, pe.ctx) ?? '')}</span>}
+              {(o.hint || why) && <span class="hint">{why ?? rulerWords(s, eraFactionWords(s, o.hint?.(s, pe.ctx) ?? ''))}</span>}
             </button>
           );
         })}

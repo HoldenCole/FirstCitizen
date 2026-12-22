@@ -296,7 +296,7 @@ const EV: Record<string, EventDef> = {
         effect: (s, c) => {
           const p = P(s, c), so = strikeOdds(s, c);
           addRelation(s, p.familyId, SHUN.house);
-          remember(s, p.familyId, `you condemned ${shortName(p)}, and stayed away when he came home`, 'court');
+          remember(s, p.familyId, `${shortName(p)}, whom you had condemned, came home from exile and you stayed away`, 'court');
           const struck = fx.roll(s, so);
           if (struck) arm(s, c);
           return fx.join(`You spend the day at your desk. From the window you can hear the cheering at the gate`, `his house ${sgn(SHUN.house)}`, struck ? 'His friends are already asking who has your accounts.' : 'He has had enough of courts, it seems.');

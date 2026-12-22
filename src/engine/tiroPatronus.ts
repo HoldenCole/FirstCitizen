@@ -353,7 +353,7 @@ const EV: Record<string, EventDef> = {
       const father = s.sflags.heirFather ? s.people[s.sflags.heirFather] : undefined;
       const lost = s.sflags.tiroLost ? ` Since you lost ${s.sflags.tiroLost} you have stood at no great man's side, and a young man without one is noticed.` : '';
       const fol = Number(c.fol) > 0 && men[0] ? ` You have spent ${c.fol} month${Number(c.fol) > 1 ? 's' : ''} at a great man's heels already; of the men you followed, ${shortName(men[0])} thinks best of you, and his name comes first.` : '';
-      const dad = father?.alive ? ` Your father has made inquiries of his own among his friends.` : '';
+      const dad = father?.alive && !father.exiled ? ` Your father has made inquiries of his own among his friends.` : '';
       const list = men.map((p) => `• ${describe(s, p)}.`).join('\n');
       const oi = Number(c.o) % PICK_OPEN.length;
       return `${PICK_OPEN[oi === 0 && !togaNew(s) ? 2 : oi]}${lost}${dad}${fol}\n\n${men.length > 1 ? 'These would take you:' : 'One man would take you:'}\n${list}\n\nYou would stand at his salutatio, follow him to the Forum and the courts, and do what he asks.`;
@@ -470,7 +470,7 @@ const EV: Record<string, EventDef> = {
   tiro_graduate: {
     id: 'tiro_graduate', image: '📜', title: () => 'A Letter of Commendation',
     valid: (s, c) => !!P(s, c)?.alive && !P(s, c).exiled && s.sflags.tiroPatron === String(c.pid),
-    text: (s, c) => { const p = P(s, c); const pc = player(s); const why = pc.senator ? 'Now that you sit in the Senate yourself' : pc.offices.length ? 'Now that the people have given you an office' : `You are ${age(s, pc)}`; const n = Number(c.n); return `${why}, and ${shortName(p)} says you have stood at his heels long enough${n ? `: ${n} season${n > 1 ? 's' : ''} of his errands` : ''}. He has written a letter about you to his friends, ${p.opinion >= 40 ? 'warm enough to embarrass you' : p.opinion > 0 ? 'correct and brief' : 'which he does not offer to show you'}. "A man must be his own," he says. "Come to my salutatio when you like. You need not come every morning."`; },
+    text: (s, c) => { const p = P(s, c); const pc = player(s); const why = pc.senator ? 'Now that you sit in the Senate yourself' : pc.offices.length ? 'Now that the people have given you an office' : `You are ${age(s, pc)}`; const n = Number(c.n); return `${why},${pc.senator || pc.offices.length ? '' : ' and'} ${shortName(p)} says you have stood at his heels long enough${n ? `: ${n} season${n > 1 ? 's' : ''} of his errands` : ''}. He has written a letter about you to his friends, ${p.opinion >= 40 ? 'warm enough to embarrass you' : p.opinion > 0 ? 'correct and brief' : 'which he does not offer to show you'}. "A man must be his own," he says. "Come to my salutatio when you like. You need not come every morning."`; },
     options: [
       { label: 'Take his letter, and promise to remain his friend in public life.', hint: (s, c) => { const p = P(s, c); const o = otherSide(p.faction); return `Standing with the ${factionName(s, p.faction)} +${letterStanding(p)}, Influence +${letterInfluence(p)}; his opinion +5${o ? `; the ${factionName(s, o)} ${sgn(LABEL_COST)} (you are known as his man)` : ''}`; },
         blocked: (s, c) => (P(s, c).opinion <= 0 ? 'He thinks too little of you to write warmly (his opinion is 0 or below)' : null),

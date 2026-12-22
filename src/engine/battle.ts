@@ -53,10 +53,26 @@ const centurions = (s: GameState) => (armyAge(s) === 'late' ? 'officers' : 'cent
  *  the third line after Marius (Caesar's triple line); the late empire's reserve behind its second line, or an emperor's own guard. */
 export function reserveOf(s: GameState): { label: string; goes: string } {
   const age = armyAge(s);
-  if (age === 'manipular') return { label: 'Send in the reserve: the triarii, the veterans of the third line.', goes: 'It has come down to the triarii, as the saying goes. The old men rise from where they have knelt behind their shields all morning, close their ranks and go forward.' };
-  if (age === 'cohort') return { label: 'Send in the reserve: the cohorts of the third line.', goes: 'The cohorts of the third line, held back all day, go forward at the run through the gaps in the line.' };
+  const told = (first: string, ...more: string[]) => [first, ...more][(s.flags.reserveTold ?? 0) % (more.length + 1)]; // the words come round in turn (no dice)
+  if (age === 'manipular') return { label: 'Send in the reserve: the triarii, the veterans of the third line.', goes: told(
+    'It has come down to the triarii, as the saying goes. The old men rise from where they have knelt behind their shields all morning, close their ranks and go forward.',
+    'The tired maniples fall back through the gaps, and the gaps close behind them. In front of the enemy, where he looked for beaten men, there is a hedge of long spears.',
+    'You send to the triarii. They get up from one knee without hurrying, men with grey in their beards, and lower their spears together.',
+    'The trumpet sounds for the third line. The young men in front hear the old ones coming up behind them, and stop looking over their shoulders.',
+    'The triarii have sat all day behind their shields and grumbled that the work was left to boys. Now they stand up, dress their line and walk into it.') };
+  if (age === 'cohort') return { label: 'Send in the reserve: the cohorts of the third line.', goes: told(
+    'The cohorts of the third line, held back all day, go forward at the run through the gaps in the line.',
+    'You raise your hand, and the trumpets take it up along the third line. Fresh men with whole shields pass between tired ones, and the noise of the battle changes.',
+    'You send the last cohorts to the place where the line is bending. They arrive out of breath and shouting, and it stops bending.',
+    'The third line has stood all day listening to the battle. It goes in at a walk, then faster, and the men in front open their files to let it by.',
+    'Five fresh cohorts come round the end of the line, where nobody is looking for them, and turn inwards.',
+    'There is nothing behind you now but the camp guard. The third line goes in with a shout that the whole field hears.',
+    'The centurions of the third line have been asking leave for an hour. You give it, and they are gone before the messenger has turned his horse.') };
   if (s.princepsId === s.playerId) return { label: 'Send in your guard: the scholae of the palace.', goes: 'Your own guard, the scholae, ride up through the gaps in the line under their dragon standards.' };
-  return { label: `Send in the reserve: the ${s.year >= 312 ? 'comitatenses' : 'picked regiments'} held back behind the second line.`, goes: 'The reserve comes up through the gaps in the second line, the dragon standards hissing in the wind.' };
+  return { label: `Send in the reserve: the ${s.year >= 312 ? 'comitatenses' : 'picked regiments'} held back behind the second line.`, goes: told(
+    'The reserve comes up through the gaps in the second line, the dragon standards hissing in the wind.',
+    'The reserve goes in beating spears on shields and raising the war cry, low at first and then like the sea on rocks.',
+    'The picked men behind the second line pass through it in a wedge, and drive at the place where the enemy stands thickest.') };
 }
 
 /** Your scouts find ground to fight on: none if you have not advanced (the enemy chooses), two, or three deep in his country. */
@@ -553,7 +569,7 @@ const EV: Record<string, EventDef> = {
           const t = tacticOf(s), base = battleStakes(s, t), st = battleStakes(s, t, RESERVE);
           return `Victory ${pct(crisisOdds(s, RESERVE_EDGE))}; strength −${RESERVE.spent} in every legion, win or lose; if you win, fresh men for the pursuit: the war ${warGain(st.gain)} instead of ${warGain(base.gain)}${dropVs(s, st.broken, base.broken)}`;
         },
-        effect: (s) => decide(s, RESERVE_EDGE, reserveOf(s).goes, RESERVE).text,
+        effect: (s) => { const goes = reserveOf(s).goes; s.flags.reserveTold = (s.flags.reserveTold ?? 0) + 1; return decide(s, RESERVE_EDGE, goes, RESERVE).text; },
       },
       {
         label: 'Take the standard and lead them in yourself.',

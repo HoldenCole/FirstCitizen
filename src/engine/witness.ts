@@ -20,6 +20,7 @@ import * as fx from './effects';
 import { player, shortName } from './util';
 import { absMonth, trialChance } from './courts';
 import { freshName } from './acquaintances';
+import { forBench } from './bench';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const signed = (d: number) => `${d >= 0 ? '+' : '−'}${Math.round(Math.abs(d) * 100)}%`;
@@ -217,4 +218,5 @@ const EV: Record<string, EventDef> = {
     ],
   },
 };
+forBench(EV); // a civil suit has a judge, not a jury
 Object.assign(EVENTS, EV);

@@ -10,6 +10,7 @@ import * as fx from './effects';
 import { shortName } from './util';
 import { arcAwaits } from './arcs';
 import { reigningPrinceps } from './court';
+import { forBench } from './bench';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 export const HIRE = 2500;
@@ -46,4 +47,5 @@ const EV: Record<string, EventDef> = {
     ],
   },
 };
+forBench(EV); // a civil suit has a judge, not a jury
 Object.assign(EVENTS, EV);

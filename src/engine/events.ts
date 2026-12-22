@@ -3,6 +3,7 @@ import { HOME_SCENES, holdHomeScenes, releaseHomeScenes, tooFarFor } from './hom
 import { scenarioOf } from '../data/scenarios';
 import type { Faction, GameState, Person, StatKey } from './types';
 import { eraFactionWords, factionName, imperialNames } from './factionNames';
+import { rulerWords } from './rulerWords';
 import { OFFICES } from '../data/offices';
 import { chance, clamp, pick, rand, randInt, weightedPick } from './rng';
 import { addBond, bonded, bonds } from './bonds';
@@ -144,11 +145,18 @@ const TRIAL_DAY_OPEN: Opening[] = [
   { ok: (s) => defending(s) && s.player.trial?.charge === 'repetundae', text: (s) => `The provincials have come all the way to Rome to accuse you: a deputation in foreign dress sits beside ${shortName(trialOpp(s))}, who accuses you ${latinOf(s)}. The jurors study their faces. ${EXILE}` },
   { ok: (s) => defending(s) && s.player.trial?.charge === 'ambitus', text: (s) => `Half the jurors on the benches have bought votes in their time, and every one of them will vote as if he had never heard of such a thing. ${shortName(trialOpp(s))} accuses you ${latinOf(s)}. ${EXILE}` },
   { ok: (s) => defending(s) && s.player.trial?.charge === 'maiestas', text: (s) => `A charge of treason empties the benches around you: no one wants to be seen at your side. ${shortName(trialOpp(s))} accuses you ${latinOf(s)}. ${EXILE}` },
+  { ok: (s) => defending(s) && !civil(s), text: (s) => `You walk down to the Forum in your oldest toga with your family behind you, and the crowd makes a lane for you without a word. The jury is seated. ${shortName(trialOpp(s))} rises to accuse you ${latinOf(s)}. ${EXILE}` },
+  { ok: (s) => defending(s) && !civil(s), text: (s) => `${shortName(trialOpp(s))} speaks without notes, and looks at the jurors one after another as he accuses you ${latinOf(s)}. Behind him his friends nod at every sentence. ${EXILE}` },
   // bringing the case
   { ok: (s) => !defending(s) && !civil(s), text: (s) => `The jury is seated. You rise to accuse ${shortName(trialOpp(s))} ${latinOf(s)}.${accuserNote(s)}` },
   { ok: (s) => !defending(s) && !civil(s), text: (s) => `${shortName(trialOpp(s))} has come in mourning, unshaven, his children around him, to win the jurors' pity before a word is said. You rise to accuse him ${latinOf(s)}.${accuserNote(s)}` },
   { ok: (s) => !defending(s) && !civil(s), text: (s) => `To accuse a great man is the old road to fame, and the Forum has come to see whether you are equal to it. The jury is seated. You rise to accuse ${shortName(trialOpp(s))} ${latinOf(s)}.${accuserNote(s)}` },
   { ok: (s) => !defending(s) && s.player.trial?.charge === 'repetundae', text: (s) => `The provincials who brought the complaint sit behind you, and their eyes follow every word. The jury is seated. You rise to accuse ${shortName(trialOpp(s))} ${latinOf(s)}.${accuserNote(s)}` },
+  { ok: (s) => !defending(s) && !civil(s), text: (s) => `You did not sleep, and went over the opening until your secretary fell asleep over it. Now the jury is seated, the herald calls for silence and gets some of it, and you rise to accuse ${shortName(trialOpp(s))} ${latinOf(s)}.${accuserNote(s)}` },
+  { ok: (s) => !defending(s) && !civil(s), text: (s) => `${shortName(trialOpp(s))} has filled the front benches with consulars, and each of them turns to look at you as you come in. The jury is seated. You rise to accuse him ${latinOf(s)}.${accuserNote(s)}` },
+  { ok: (s) => !defending(s) && !civil(s), text: (s) => `The praetor takes his chair, the jurors are sworn, and the boxes of tablets you have gathered are carried in and opened. You rise to accuse ${shortName(trialOpp(s))} ${latinOf(s)}.${accuserNote(s)}` },
+  { ok: (s) => !defending(s) && !civil(s), text: (s) => `It is a cold bright morning and every step around the court is taken. ${shortName(trialOpp(s))} smiles at the jury, and some of the jury smile back. You rise to accuse him ${latinOf(s)}.${accuserNote(s)}` },
+  { ok: (s) => !defending(s) && civil(s), text: (s) => `Your judge has asked both sides to be brief, and ${shortName(trialOpp(s))}'s advocate has promised to be, which makes everyone laugh. You rise to press your claim.` },
   { ok: (s) => !defending(s) && civil(s), text: (s) => `The judge takes his seat on the tribunal, his advisers beside him. You rise to press your suit against ${shortName(trialOpp(s))}.` },
   { ok: (s) => !defending(s) && civil(s), text: (s) => `The judge has heard a hundred suits like yours, and looks it. You rise to press your claim against ${shortName(trialOpp(s))}, while his advisers take notes.` },
 ];
@@ -480,6 +488,7 @@ export const EVENTS: Record<string, EventDef> = {
   },
   birth: {
     id: 'birth', image: '👶', title: (_s, c) => (Number(c.male) ? 'A Son Is Born' : 'A Daughter Is Born'),
+    valid: (s, c) => !!s.people[String(c.childId)]?.alive, // a child put out of the house on its naming day is not announced
     text: (s, c) => {
       const kid = s.people[String(c.childId)];
       const him = Number(c.male) ? 'him' : 'her';
@@ -908,7 +917,7 @@ export const EVENTS: Record<string, EventDef> = {
   treasure: {
     id: 'treasure', image: '🏺', title: () => 'Buried Treasure',
     weight: (s) => (hasProp(s, 'farm') ? 0.4 : 0), once: true,
-    text: () => 'A tenant ploughing your farm strikes a buried jar full of old silver coins — perhaps hidden during Hannibal’s war.',
+    text: (s) => `A tenant ploughing your farm strikes a buried jar full of old silver coins, hidden, perhaps, ${s.year <= -201 ? 'when Pyrrhus was in Italy' : s.year < 70 ? 'during Hannibal’s war' : 'in one of the civil wars'} by a man who did not live to dig it up.`,
     options: [
       { label: 'Keep it all.', hint: () => '+6,000 denarii', effect: (s) => fx.money(s, 6000) },
       { label: 'Dedicate a tenth to the gods.', hint: (s) => `+5,400 denarii; popularity +2${player(s).traits.includes('pious') ? '; stress −8 (pious)' : ''}`, effect: (s) => fx.join(fx.money(s, 5400), fx.popularity(s, 2), player(s).traits.includes('pious') ? fx.stress(s, -8) : '') },
@@ -1041,7 +1050,7 @@ export const EVENTS: Record<string, EventDef> = {
   exile_ends: {
     // a man who only withdrew to his estates (engine/arcs.ts withdraw) was never condemned: he simply comes home
     id: 'exile_ends', image: '🏛', title: (s) => (s.flags.withdrawn ? 'Back to Rome' : 'Recalled from Exile'),
-    text: (s) => (s.flags.withdrawn ? 'The storm has passed. Your bailiff packs the carts, and you ride back into the city as if you had never been away; your enemies say you hid, your friends that you were wise.' : imperialNames(s) ? 'Caesar has pardoned you. A letter under the imperial seal grants you his indulgence: you may come home. Friends meet you on the Appian Way, and some who were never your friends.' : 'A friendly tribune has carried a law recalling you from exile. The whole of Italy seems to turn out to greet you on the Appian Way.'),
+    text: (s) => (s.flags.withdrawn ? 'The storm has passed. You come back into the city by the gate you left it by, and your own doorkeeper looks at you twice before he opens; your enemies say you hid, your friends that you were wise.' : imperialNames(s) ? 'Caesar has pardoned you. A letter under the imperial seal grants you his indulgence: you may come home. Friends meet you on the Appian Way, and some who were never your friends.' : 'A friendly tribune has carried a law recalling you from exile. The whole of Italy seems to turn out to greet you on the Appian Way.'),
     options: [{ label: 'Return to Rome.', effect: (s) => { const pc = player(s); pc.exiled = false; s.player.inRome = true; delete s.flags.exileUntil; const quiet = !!s.flags.withdrawn; delete s.flags.withdrawn; return quiet ? fx.stress(s, -8) : fx.join(fx.popularity(s, 8), fx.stress(s, -15)); } }],
   },
   exile_letters: {
@@ -1304,7 +1313,7 @@ export function heldScenesMonthly(s: GameState): void {
 }
 
 export function optionLabel(s: GameState, o: EventOption, ctx: Ctx): string {
-  return o.labelFn ? o.labelFn(s, ctx) : o.label;
+  return rulerWords(s, o.labelFn ? o.labelFn(s, ctx) : o.label);
 }
 
 // ————— the beats of a trial (trial_day, trial_speech, trial_verdict) —————
@@ -1346,7 +1355,7 @@ export function resolveEvent(s: GameState, optionIndex: number): string {
   // the title as the player saw it, before the effect changes the state it reads (a promotion, a verdict)
   const title = ev.title(s, pe.ctx);
   s.pending.shift();
-  const out = eraFactionWords(s, fx.tidy(withCause(title, () => opt.effect(s, pe.ctx))));
+  const out = rulerWords(s, eraFactionWords(s, fx.tidy(withCause(title, () => opt.effect(s, pe.ctx)))));
   log(s, `${title}: ${label} ${out ? '— ' + out : ''}`, 'event');
   return out;
 }

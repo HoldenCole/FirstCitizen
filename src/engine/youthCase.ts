@@ -10,11 +10,12 @@ import { addBond, bonded } from './bonds';
 import { scheduleTrial } from './courts';
 import { remember } from './rivalState';
 import * as fx from './effects';
+import { acquittedOn } from './courts';
 
 const PEOPLES = ['the Macedonians', 'the Sicilians', 'the cities of Asia', 'the Sardinians', 'the Achaeans', 'the people of Cilicia'];
 /** A consular or praetorian outside your house: the kind of man provincials accuse. */
 function accused(s: GameState): Person | undefined {
-  const pool = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.dignitas >= 150 && !p.currentOffice && !bonded(s, p.id)); // never a man you are bound to
+  const pool = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.dignitas >= 150 && !p.currentOffice && acquittedOn(s, p, 'repetundae') === undefined && !bonded(s, p.id)); // never a man you are bound to
   return pool.length ? pick(s, pool) : undefined;
 }
 const sonOf = (s: GameState, id: string): Person | undefined => Object.values(s.people).filter((q) => q.fatherId === id && q.alive && q.gender === 'm' && q.familyId !== s.playerFamilyId && q.senator && age(s, q) >= 25).sort((a, b) => a.birthYear - b.birthYear)[0];

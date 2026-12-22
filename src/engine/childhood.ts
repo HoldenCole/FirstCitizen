@@ -19,7 +19,7 @@ export const libraryOdds = (s: GameState): number => Math.min(0.9, growthChance(
 import { EVENTS, type EventDef } from './events';
 import { DECISIONS, type DecisionDef, type Req } from './decisions';
 import { chance, clamp, pick, rand, randInt } from './rng';
-import { addOpinion, addRelation, age, fmtMoney, houseHasMasks, log, player, shortName, stat, STAT_NAMES } from './util';
+import { addOpinion, addRelation, age, fmtMoney, houseHasMasks, log, player, shortName, stat, STAT_NAMES, gentes } from './util';
 import { CHILD_ACTIONS, endWardship, friendsOf, guardianOf, isWard, pickGuardian, TOGA_AGE } from './childState';
 import { isProdigy, studied } from './education';
 import { isChristian } from './religionState';
@@ -331,7 +331,7 @@ const CHILD_EVENTS: Record<string, EventDef> = {
     weight: childWeight(8, 15, 2), cooldown: 24,
     ctx: (s) => { const p = Object.values(s.people).find((x) => x.alive && x.gender === 'm' && !s.families[x.familyId]?.isPlayer && age(s, x) >= myAge(s) + 1 && age(s, x) <= myAge(s) + 4 && !(s.player.friends ?? []).includes(x.id) && !s.flags[`fr_${x.id}`] && x.opinion < 30); return p ? { pid: p.id } : undefined; },
     valid: (s, c) => !!s.people[String(c.pid)]?.alive && !(s.player.friends ?? []).includes(String(c.pid)),
-    text: (s, c) => { const p = s.people[String(c.pid)]; return `${shortName(p)}, a bigger boy of the ${s.families[p.familyId].nomen}, has decided you are his to torment: your father's name, your clothes, the way you talk. Boys like this grow into men who remember.`; },
+    text: (s, c) => { const p = s.people[String(c.pid)]; return `${shortName(p)}, a bigger boy of the ${gentes(s.families[p.familyId].nomen)}, has decided you are his to torment: your father's name, your clothes, the way you talk. Boys like this grow into men who remember.`; },
     options: [
       { label: 'Fight him.', hint: (s) => `Martial check ${pct(fx.checkChance(s, 'martial', 6))}: win: martial +1 and he respects you (+15); lose: health −5, stress +6. Either way he will not forget you`, effect: (s, c) => { const p = s.people[String(c.pid)]; s.sflags.boyRival = p.id; if (fx.roll(s, fx.checkChance(s, 'martial', 6))) { addOpinion(p, 15); return fx.join(`You bloody his nose in front of everyone. ${shortName(p)} leaves you alone after that, and almost likes you (opinion +15)`, fx.improve(s, 'martial')); } return fx.join('He is bigger. You go home with a black eye and a torn tunic', fx.health(s, -5), fx.stress(s, 6)); } },
       { label: 'Tell your guardian.', hint: () => 'The trouble stops (stress −3); his house is offended (−8), and the boys call you a tattler', effect: (s, c) => { const p = s.people[String(c.pid)]; s.sflags.boyRival = p.id; addRelation(s, p.familyId, -8); return fx.join('A word between grown men, and it stops', fx.stress(s, -3), 'his house −8'); } },

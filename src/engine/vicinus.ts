@@ -959,7 +959,7 @@ const EV: Record<string, EventDef> = {
     id: 'vicinus_boy_fever', image: '🤒',
     title: (_s, c) => `${String(c.name)} Has the Fever`,
     valid: (s, c) => !!boyRec(s, c) && alive(s),
-    text: (s, c) => `The fever of the Roman summer has found ${String(c.name)}, who grew up where the air is clean, and men of his country die of it. ${fatherDead(s, c) ? `He asks in his sleep for his father, who is dead.` : `He asks for ${fatherOf(s, c)} in his sleep.`}`,
+    text: (s, c) => `${s.month >= 5 && s.month <= 9 ? `The fever of the Roman summer has found ${String(c.name)}, who grew up where the air is clean, and men of his country die of it.` : s.month >= 10 || s.month <= 1 ? `The winter coughs of the city have found ${String(c.name)}, who never knew a damp wall or a crowded street, and it has gone to his chest. He burns all night.` : `A spring fever has found ${String(c.name)}, who grew up where the air is clean, and men of his country die of such things in Rome.`} ${fatherDead(s, c) ? `He asks in his sleep for his father, who is dead.` : `He asks for ${fatherOf(s, c)} in his sleep.`}`,
     options: [
       { label: 'Send for the best physician in Rome, whatever he costs.',
         blocked: (s) => (s.player.money < BOY.doctor ? 'You cannot afford him.' : null),

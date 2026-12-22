@@ -127,7 +127,7 @@ describe('scenes set in Rome wait for a man who is away', () => {
     const s = game('gracchi');
     const kin = Object.values(s.people).find((p) => p.alive && p.gender === 'm' && p.familyId !== s.playerFamilyId)!;
     away(s);
-    push(s, 'poet_verses', { name: 'Naevius', pid: kin.id, verse: 'x' }); push(s, 'mask_titulus'); push(s, 'birth', {});
+    push(s, 'poet_verses', { name: 'Naevius', pid: kin.id, verse: 'x' }); push(s, 'mask_titulus'); push(s, 'birth', { childId: kin.id });
     cleanPending(s);
     expect(s.pending.map((p) => p.eventId)).toEqual(['birth']); // a birth has its own words for a man abroad
     expect(s.held!.map((h) => h.eventId)).toEqual(['poet_verses', 'mask_titulus']);

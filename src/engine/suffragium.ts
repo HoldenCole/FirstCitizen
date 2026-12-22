@@ -185,8 +185,8 @@ export function suffragiumMonthly(s: GameState): void {
     return;
   }
   if (!pc.senator || !s.player.inRome) return;
-  // 2. the tablets are counted on the day of the elections (it happened once: once a game)
-  if (s.month === ELECTION_MONTH && underTrajan(s) && s.year >= TABELLA_FROM && s.year <= 117 && !s.flags.suffTabellaSeen && chance(s, 0.3)) {
+  // 2. the tablets are counted on the day of the elections (asked the month before, as the calendar has not turned; it happened once: once a game)
+  if (s.month === ELECTION_MONTH - 1 && underTrajan(s) && s.year >= TABELLA_FROM && s.year <= 117 && !s.flags.suffTabellaSeen && chance(s, 0.3)) {
     const w = enemyOf(s, (p) => p.id !== s.princepsId) ?? pickSenator(s);
     if (!w) return;
     s.flags.suffTabellaSeen = 1;

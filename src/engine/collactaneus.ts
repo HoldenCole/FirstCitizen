@@ -15,7 +15,7 @@ import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick } from './rng';
 import * as fx from './effects';
 import { age, fullName, player } from './util';
-import { TOGA_AGE } from './childState';
+import { TOGA_AGE, isWard } from './childState';
 import { ROLES, household, servant } from './householdState';
 
 const NAMES = ['Eutychus', 'Hilarus', 'Felix', 'Phileros', 'Anteros', 'Primus', 'Zosimus', 'Faustus'];
@@ -79,7 +79,7 @@ export function collactaneusMonthly(s: GameState): void {
     s.pending.push({ eventId: 'foster_brother', ctx: {} });
     return;
   }
-  if (s.flags.fosterMet === 2 && a >= TOGA_AGE && !s.flags.fosterFreed) {
+  if (s.flags.fosterMet === 2 && a >= TOGA_AGE && !isWard(s) && !s.flags.fosterFreed) {
     s.flags.fosterFreed = 1;
     s.pending.push({ eventId: 'foster_freedom', ctx: {} });
     return;

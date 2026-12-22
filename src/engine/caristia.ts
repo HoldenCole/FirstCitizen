@@ -15,9 +15,15 @@ const pct = (p: number) => `${Math.round(p * 100)}%`;
 export const GIFT = 500;
 export const peaceChance = (s: GameState) => fx.checkChance(s, 'oratory', 6);
 
+/** Your wife, and the children who have no household of their own yet, eat at your table every day: nobody asks if they will come. */
+const underYourRoof = (s: GameState, p: Person): boolean => {
+  const pc = player(s);
+  if (p.id === pc.spouseId) return true;
+  return pc.childrenIds.includes(p.id) && !p.spouseId && age(s, p) < 25;
+};
 /** The kinsman of your own house who is most at odds with you. */
 export const estranged = (s: GameState): Person | undefined =>
-  Object.values(s.people).filter((p) => p.alive && !p.exiled && p.id !== s.playerId && p.familyId === s.playerFamilyId && age(s, p) >= 16 && p.opinion < -5)
+  Object.values(s.people).filter((p) => p.alive && !p.exiled && p.id !== s.playerId && p.familyId === s.playerFamilyId && age(s, p) >= 16 && p.opinion < -5 && !underYourRoof(s, p))
     .sort((a, b) => a.opinion - b.opinion)[0];
 
 /** Years between feasts that come to a scene: a new estrangement after GAP_NEW, the same kinsman again after GAP_SAME. */

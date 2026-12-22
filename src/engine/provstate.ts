@@ -1,7 +1,7 @@
 // Province state helpers with no heavy imports, so saves and the UI can use them freely.
 import type { Command, GameState, Person, ProvinceState } from './types';
 import { clamp } from './rng';
-import { log } from './util';
+import { log, yearsBetween } from './util';
 import { sullaTakesNoProvince } from './sullaAway';
 import { PROVINCES, isRomanIn, type ProvinceDef } from '../data/world';
 
@@ -28,10 +28,16 @@ export function npcGovernors(s: GameState): Record<string, Person> {
   return value;
 }
 
+/** Years a general handed over to the enemy for his treaty is given no army or province. (Mancinus of 137 BC came home
+ *  with his citizenship in question, and held no magistracy until long after.) */
+export const HANDED_OVER_YEARS = 10;
+export const handOver = (s: GameState, id: string): void => { s.flags[`handedOver_${id}`] = s.year; };
+const noCommand = (s: GameState, id: string): boolean => { const y = s.flags[`handedOver_${id}`]; return y !== undefined && yearsBetween(y, s.year) < HANDED_OVER_YEARS; };
+
 function computeGovernors(s: GameState): Record<string, Person> {
   const active = Object.values(PROVINCES).filter((p) => provinceActive(s, p) && p.id !== s.player.command?.province);
   const men = Object.values(s.people)
-    .filter((p) => p.alive && !p.exiled && p.id !== s.playerId && p.currentOffice !== 'censor' && !sullaTakesNoProvince(s, p) && p.offices.some((o) => (o.office === 'consul' || o.office === 'praetor') && o.year === s.year - 1)) // a sitting censor stays in Rome to take the census
+    .filter((p) => p.alive && !p.exiled && p.id !== s.playerId && p.currentOffice !== 'censor' && !noCommand(s, p.id) && !sullaTakesNoProvince(s, p) && p.offices.some((o) => (o.office === 'consul' || o.office === 'praetor') && o.year === s.year - 1)) // a sitting censor stays in Rome to take the census
     .sort((a, b) => Number(b.offices.some((o) => o.office === 'consul' && o.year === s.year - 1)) - Number(a.offices.some((o) => o.office === 'consul' && o.year === s.year - 1)) || (a.id < b.id ? -1 : 1));
   const consular = active.filter((p) => p.consular);
   const rest = active.filter((p) => !p.consular);
@@ -48,6 +54,12 @@ export function provinceActive(s: GameState, p: ProvinceDef): boolean {
 
 export function governorOf(s: GameState, provId: string): Person | undefined {
   return npcGovernors(s)[provId];
+}
+
+/** Away from Rome on service this year: a governor, a general in the field, or one of your own legates. */
+export function inTheField(s: GameState, id: string): boolean {
+  return Object.values(npcGovernors(s)).some((p) => p.id === id) || s.world.wars.some((w) => w.commanderId === id)
+    || !!s.player.command?.staff?.includes(id) || s.player.staffPost?.governorId === id;
 }
 
 const PROSPERITY_WORDS = ['ruined', 'impoverished', 'struggling', 'steady', 'prosperous', 'flourishing'];

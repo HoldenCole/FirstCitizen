@@ -8,6 +8,7 @@ import { scheduleTrial } from './courts';
 import { chance } from './rng';
 import { addOpinion, age, player, shortName } from './util';
 import * as fx from './effects';
+import { markAcquitted } from './courts';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 export const hearingChance = (s: GameState) => fx.checkChance(s, 'oratory', 10);
@@ -45,6 +46,7 @@ const EV: Record<string, EventDef> = {
             scheduleTrial(s, { charge: 'repetundae', prosecutorId: s.playerId, defendantId: g.id, playerRole: 'prosecutor', strength: 70 });
             return fx.join(`You ask the jurors which accuser a guilty man would choose for himself. They laugh, and then they choose you. ${shortName(f)} goes home. The trial is set for next month. (${shortName(g)}'s opinion −25)`, fx.popularity(s, 3));
           }
+          markAcquitted(s, g, 'repetundae');
           addOpinion(f, -10, 'you called him a stooge');
           return fx.join(`${shortName(f)} speaks of his long friendship with the provincials, whom he has never met, and the jurors give him the case. A month later he loses it with great dignity, and ${shortName(g)} is acquitted. (${shortName(g)}'s opinion −25, ${shortName(f)}'s −10)`, fx.dignitas(s, -3));
         } },

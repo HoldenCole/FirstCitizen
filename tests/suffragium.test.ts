@@ -111,7 +111,7 @@ it('no canvass scene before AD 14, when the people still voted', () => {
 
 it('the secret ballot comes back defaced under Trajan, once, and naming you', () => {
   const s = setup();
-  s.year = 105; s.month = ELECTION_MONTH;
+  s.year = 105; s.month = ELECTION_MONTH - 1;
   drive(s);
   expect(s.pending[0]?.eventId).toBe('suff_tabella');
   const ctx = s.pending[0].ctx;
@@ -138,7 +138,7 @@ it('the secret ballot comes back defaced under Trajan, once, and naming you', ()
 it('no defaced ballot before the Senate took up the tablet, nor after Trajan', () => {
   for (const year of [100, 120]) {
     const s = setup();
-    s.year = year; s.month = ELECTION_MONTH;
+    s.year = year; s.month = ELECTION_MONTH - 1;
     for (let k = 0; k < 500; k++) { suffragiumMonthly(s); s.pending = s.pending.filter((e) => e.eventId !== 'suff_canvass'); }
     expect(s.pending.some((e) => e.eventId === 'suff_tabella')).toBe(false);
   }

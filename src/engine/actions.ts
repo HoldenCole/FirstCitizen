@@ -18,7 +18,7 @@ import { decisionGrowth } from './decisionState';
 import * as fx from './effects';
 import { studentSeaLine } from './praedones';
 import { eligibility } from './elections';
-import { estimateConviction, evidenceAgainst, informerCount, prosecutionTargets, scheduleTrial } from './courts';
+import { chargeFor, doubleJeopardy, estimateConviction, evidenceAgainst, informerCount, prosecutionTargets, scheduleTrial } from './courts';
 import { battleOdds, drillLegions, extort, governJustly } from './military';
 import { beginBattle } from './battle';
 import { tribuneDuty } from './tribunate';
@@ -450,11 +450,11 @@ export const ACTIONS: ActionDef[] = [
     blocked: (s) => notInRome(s) ?? (s.player.trial ? 'You are already involved in a trial.' : age(s, player(s)) < 20 ? 'Too young to prosecute.' : null),
     arg: {
       kind: 'person', label: 'Whom will you accuse?',
-      options: (s) => prosecutionTargets(s).map((p) => ({ value: p.id, label: shortName(p), detail: `Dignitas ${p.dignitas} · ${p.faction} · evidence ${evidenceAgainst(s, p)}% · conviction ${Math.round(estimateConviction(s, p) * 100)}% unprepared${informerCount(s) >= 3 ? ` · your ${ordinal(informerCount(s) + 1)} prosecution in ten years: juries trust an informer less` : ''}${bonded(s, p.id) ? ' · YOU ARE BOUND TO HIM: prosecuting him breaks faith' : ''}` })),
+      options: (s) => prosecutionTargets(s).map((p) => ({ value: p.id, label: shortName(p), disabled: doubleJeopardy(s, p), detail: `Dignitas ${p.dignitas} · ${p.faction} · evidence ${evidenceAgainst(s, p)}% · conviction ${Math.round(estimateConviction(s, p) * 100)}% unprepared${informerCount(s) >= 3 ? ` · your ${ordinal(informerCount(s) + 1)} prosecution in ten years: juries trust an informer less` : ''}${bonded(s, p.id) ? ' · YOU ARE BOUND TO HIM: prosecuting him breaks faith' : ''}` })),
     },
     run: (s, pid) => {
       const p = s.people[pid!];
-      const charge = p.offices.some((o) => o.office === 'praetor' || o.office === 'consul') ? 'repetundae' : 'ambitus';
+      const charge = chargeFor(p);
       scheduleTrial(s, { charge, prosecutorId: s.playerId, defendantId: p.id, playerRole: 'prosecutor', strength: evidenceAgainst(s, p) });
       addOpinion(p, -30);
       addRelation(s, p.familyId, -15);

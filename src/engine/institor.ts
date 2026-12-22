@@ -433,6 +433,13 @@ const QUIET: ((goods: string, e: Emporium) => string)[] = [
   (g) => `I have taken on another clerk, a boy who writes a good hand: the business in ${g} keeps us both busy.`,
   (g) => `The ${g.replace(/^the /, '')} came in late this year and sold dear, so the year is better than it looked in the spring.`,
   (g, e) => `A dull letter, I am afraid. I have paid the ${dry(e) ? 'market' : 'harbour'} dues and the gods their share, and the rest is ${g} and arithmetic.`,
+  (g, e) => `I have moved the ${g.replace(/^the /, '')} to a drier warehouse, further from the ${dry(e) ? 'gate' : 'water'}. The rent is higher and the rats are fewer.`,
+  (g) => `A buyer from up the country took half the ${g.replace(/^the /, '')} on credit, and to everyone's surprise he has paid.`,
+  (g, e) => `They have changed the ${dry(e) ? 'market' : 'harbour'} master. The new one weighs everything twice, ${g} included, and takes nothing under the table, which costs us more than the old one did.`,
+  (g) => `I was ill in the hot months and am well again. The boy kept the books in the meantime, and only once wrote ${g} on the wrong side of the page.`,
+  (g) => `A man here has been selling bad ${g.replace(/^the /, '')} under our mark. I took two witnesses and went to see him, and he has stopped.`,
+  (g, e) => `My neighbour on the ${dry(e) ? 'street' : 'quay'} has given up and gone home to Campania. I have taken over his two best customers for ${g}, and his dog.`,
+  (g) => `I have sent you a sample of the ${g.replace(/^the /, '')} with this letter. If it has arrived, the captain is an honest man and we should use him again.`,
 ];
 /** Grain dear at Rome, as a man at a grain port writes it, and as a man at any other port does. */
 const GRAIN_PORTS = new Set(['alexandria', 'panticapaeum', 'berenice']);

@@ -11,6 +11,7 @@ import { rivalBlocPenalty } from './rivalState';
 import { CLAUSES, clausesFor } from '../data/clauses';
 import { endCommand } from './military';
 import { enactPeace, footingNow, termsParams, termsWar } from './paxSenatus';
+import { PROVINCES } from '../data/world';
 import { POWER_DEFS, powerExists } from '../data/powers';
 import { metRome } from '../data/firstContact';
 import { atWarWithRome, foreignOf } from './foreignState';
@@ -218,7 +219,7 @@ function routineBusiness(s: GameState, presiding: Person): void {
     const misrule = s.player.repetundaeRisk > 35 || (war && war.progress < -45);
     if (misrule && hostile) {
       options.push([5, () => {
-        const m = makeDecreeMotion(s, 'recall', presiding, { target: s.playerId, effects: 'Your command ends at once and you return to Rome — without a triumph.' }, `Recall ${shortName(player(s))} from ${cmd.province}`);
+        const m = makeDecreeMotion(s, 'recall', presiding, { target: s.playerId, effects: 'Your command ends at once and you return to Rome — without a triumph.' }, `Recall ${shortName(player(s))} from ${PROVINCES[cmd.province]?.name ?? 'his province'}`);
         const st = stanceToward(s, player(s));
         return withStance(s, m, { optimates: -st.optimates + 0.2, moderates: -st.moderates + 0.2, populares: -st.populares + 0.2 });
       }]);

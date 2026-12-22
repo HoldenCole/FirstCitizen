@@ -196,7 +196,7 @@ const EV: Record<string, EventDef> = {
         effect: (s) => {
           did(s, 'hierPompey', 'out');
           knowExterus(s, 'judaea', 'Hyrcanus II', 'met', { note: 'thanked you for standing with the priests when Pompey went into the Temple' });
-          return fx.join('You stay where you are among the kneeling priests while Pompey and his officers go in, and the priests see it. He comes out with a strange look on his face and nothing in his hands. The next day he has the Temple cleansed and the sacrifices begun again, and gives the high priesthood back to Hyrcanus, who sends to thank the officer who stood with the priests',
+          return fx.join('You stay where you are among the kneeling priests while Pompey and his officers go in, and the priests see it. He comes out with a strange look on his face and nothing in his hands. The next day he has the Temple cleansed and the sacrifices begun again, and gives the high priesthood back to Hyrcanus, who sends to thank the Roman who stood with the priests',
             regard(s, H.outRegard), fx.dignitas(s, H.outDig));
         } },
       { label: 'Warn him that Rome will count every coin he takes.',

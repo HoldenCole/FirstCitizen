@@ -15,7 +15,7 @@ const EV: Record<string, EventDef> = {
   calumnia: {
     id: 'calumnia', image: '🔥', title: () => 'A charge of calumny',
     valid: (s, c) => !!s.people[String(c.oid)]?.alive,
-    text: (s, c) => `${shortName(s.people[String(c.oid)])}, acquitted, is not content to have won. He has gone back to the praetor and charged you with calumnia: that you knew your charge was false and brought it out of malice. Under the old law of Remmius a man found guilty of it is disgraced, and the old men say that once such men were branded on the forehead with a K.\n\nThe evidence you brought against him was thin, and everyone knows it.`,
+    text: (s, c) => `${shortName(s.people[String(c.oid)])}, acquitted, is not content to have won. He has gone back to the praetor and charged you with calumnia: that you knew your charge was false and brought it out of malice. ${s.year > -90 ? 'Under the law of Remmius' : 'By the custom of the courts'} a man found guilty of it is disgraced, and the old men say that once such men were branded on the forehead with a K.\n\nThe evidence you brought against him was thin, and everyone knows it.`,
     options: [
       { label: 'Defend the oath you swore: you accused in good faith.', hint: (s) => `Oratory check ${pct(oathChance(s))}: cleared (dignitas +2); if not, you are found a calumniator: dignitas −15, popularity −4`,
         effect: (s) => (chance(s, oathChance(s))

@@ -74,10 +74,14 @@ export function xeniaMonthly(s: GameState): void {
   const friends = giftFriends(s);
   if (!friends.length) return;
   if (kind === 'birth') s.flags.xenKidGifts = (s.flags.xenKidGifts ?? 0) + 1;
+  const sent = new Set<string>(); // no two friends send the same thing
   const gifts = friends.map((f) => {
-    const list = GIFTS[kind!][POWER_DEFS[f.pid]?.kind === 'tribes' ? 'tribes' : 'court'];
+    const all = GIFTS[kind!][POWER_DEFS[f.pid]?.kind === 'tribes' ? 'tribes' : 'court'];
     const x = exterus(s, f.pid, f.name);
-    return list[randInt(s, 0, list.length - 1)].replace('{his}', x && isWoman(x) ? 'her' : 'his');
+    const left = all.filter((g) => !sent.has(g)), list = left.length ? left : all;
+    const gift = list[randInt(s, 0, list.length - 1)];
+    sent.add(gift);
+    return gift.replace('{his}', x && isWoman(x) ? 'her' : 'his');
   });
   const c: Ctx = { kind, pids: friends.map((f) => f.pid).join(','), names: friends.map((f) => f.name).join('|'), gifts: gifts.join('|'), ret: returnGift(s) * friends.length };
   // a son by his first name, as the family called him from his naming day; a daughter by the name the game gives her
@@ -99,7 +103,7 @@ const OPEN: Opening[] = [
   // has the other words (consultant review 37)
   { ok: (s, c) => kindOf(c) === 'consul' && s.player.inRome, text: () => 'In the first days of your consulship your atrium is full of messengers in foreign dress: the friends of your house beyond the frontier have heard.' },
   { ok: (_s, c) => kindOf(c) === 'triumph', text: () => 'Golden crowns come for your triumph, as they come for every general the Senate honours from the cities and kings who call Rome friend, and among them are crowns from the friends of your own house.' },
-  { ok: (_s, c) => kindOf(c) === 'triumph', text: () => 'Before the day of your triumph, gifts of gold arrive from beyond the frontier, to be carried in your procession for all Rome to see.' },
+  { ok: (_s, c) => kindOf(c) === 'triumph', text: () => 'The gilding is hardly off your chariot when gifts of gold arrive from beyond the frontier. Their bearers had hoped to see them carried in your procession, and have come too late for it.' },
   { ok: (_s, c) => kindOf(c) === 'birth', text: (_s, c) => `Word of ${childOf(c)}'s birth has gone abroad with the traders, and gifts come for the child from the friends of your house beyond the frontier.` },
   { ok: (_s, c) => kindOf(c) === 'birth', text: (_s, c) => `Among the gifts for ${childOf(c)}'s naming day are some no Roman shop could have sold.` },
   { ok: (_s, c) => kindOf(c) === 'wedding', text: () => 'Among the wedding gifts are some no Roman shop could have sold: the friends of your house abroad have heard.' },

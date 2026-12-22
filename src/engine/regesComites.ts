@@ -251,6 +251,7 @@ const battleYear = (c: Consilium): number | undefined => HIST_BY_ID[c.war]?.chap
 export function consiliumDue(s: GameState): { c: Consilium; war: War; seat: Seat } | undefined {
   if (!SEASON.has(s.month)) return undefined;
   for (const c of CONSILIA) {
+    if (c.id === 'jugurtha_numantia' && s.flags.jugMet !== undefined) continue; // he has met him already (engine/jugurtha.ts)
     if (s.flags[doneKey(c)] || s.year < c.year || !POWER_DEFS[c.power]) continue;
     if (c.lastMonth !== undefined && s.year === battleYear(c) && s.month > c.lastMonth) continue;
     const war = warOf(s, c);
@@ -308,6 +309,8 @@ function choose(s: GameState, c: Ctx, con: Consilium, w: Way): string {
   const war = warIn(s, c);
   const cmd = isCmd(c);
   const taken = cmd || w.heed === undefined || chance(s, w.heed);
+  // the prince remembers it when he is king, as he does the other meeting before Numantia (engine/jugurtha.ts): the friend, the adviser, the man who kept away
+  if (con.id === 'jugurtha_numantia') s.flags.jugMet = [2, 1, 3][con.ways.indexOf(w)] ?? 3;
   const parts: string[] = [taken ? w.done : w.undone ?? w.done];
   if (taken) {
     const d = w.shift[2] >= 1 || chance(s, w.shift[2]) ? w.shift[0] : w.shift[1];

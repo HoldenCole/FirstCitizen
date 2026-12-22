@@ -26,9 +26,9 @@ export function operaeMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   operae: {
-    id: 'operae', image: '🧺', title: () => "The freedmen's days",
+    id: 'operae', image: '🧺', title: (_s, c) => (Number(c.n) === 1 ? "The freedman's days" : "The freedmen's days"),
     valid: (s) => freedmen(s).length > 0,
-    text: (s, c) => `The ${Number(c.n) === 1 ? 'freedman' : `${Number(c.n)} freedmen`} of your house come to the atrium at the new year to ask how you want the days they swore to you when they were freed: ${freedmen(s).map((x) => x.name).join(', ')}. Each owes you some weeks of work.${lendBan(s) ? ' Since the lex Aelia Sentia, a patron may not sell those days for cash.' : ''}`,
+    text: (s, c) => `${Number(c.n) === 1 ? `${freedmen(s)[0]?.name ?? 'Your freedman'}, the freedman of your house, comes to the atrium at the new year to ask how you want the days he swore to you when he was freed. He owes you some weeks of work.` : `The ${Number(c.n)} freedmen of your house come to the atrium at the new year to ask how you want the days they swore to you when they were freed: ${freedmen(s).map((x) => x.name).join(', ')}. Each owes you some weeks of work.`}${lendBan(s) ? ' Since the lex Aelia Sentia, a patron may not sell those days for cash.' : ''}`,
     options: [
       { label: 'Put their days to work in your affairs.', hint: (s) => `+${operaeSum(s).toLocaleString()} denarii; their loyalty −5 each`,
         effect: (s) => { for (const x of freedmen(s)) x.loyalty = Math.max(0, x.loyalty - 5); return fx.join('They keep your accounts, carry your letters and mind your shops until the debt of days is paid', fx.money(s, operaeSum(s)), 'their loyalty −5'); } },

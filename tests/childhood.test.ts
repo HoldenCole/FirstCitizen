@@ -75,8 +75,8 @@ it('a dishonest guardian skims, a reading boy can find it, and the toga settles 
   for (let i = 0; i < 20 && !s.flags.guardianFound; i++) { s.player.actionsLeft = 3; performAction(s, 'child_accounts'); }
   expect(s.flags.guardianFound).toBeGreaterThan(0);
   // come of age
-  player(s).birthYear = s.year - 16;
-  s.month = 2;
+  player(s).birthYear = s.year - 17;
+  s.month = 1; // asked in February, seen at the Liberalia in March
   wardMonthly(s, lines);
   expect(s.pending.map((p) => p.eventId)).toContain('child_toga');
   s.pending = s.pending.filter((p) => p.eventId === 'child_toga');

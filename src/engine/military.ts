@@ -5,7 +5,7 @@ import * as fx from './effects';
 import type { GameState, War } from './types';
 import { PROVINCES, enemiesFor, provinceNameIn } from '../data/world';
 import { chance, clamp, gauss, pick, rand, randInt, weightedPick } from './rng';
-import { addOpinion, addYears, age, lawEnacted, log, newId, player, sgn, shortName, stat } from './util';
+import { addOpinion, addYears, age, lawEnacted, log, newId, player, sgn, shortName, stat, namesApart } from './util';
 import { armyModifier, ensureRoster, LOST_LOSS, raiseRoster, rosterAfterBattle, WON_LOSS } from './campaign';
 import { provinceActive, provState, recordHomecoming } from './provstate';
 import { addTrait } from './effects';
@@ -484,7 +484,7 @@ export function giveCommand(s: GameState, rank: 'praetor' | 'consul', provId: st
   log(s, `You go out as ${title} ${soldier ? `to command the troops in ${name}` : `to govern ${name}`}.`, 'war');
   if (!s.pending.some((e) => e.eventId === 'governor_arrival' && e.ctx.province === provId)) s.pending.push({ eventId: 'governor_arrival', ctx: { province: provId } });
   const aide = s.year >= 284 ? 'officer' : 'legate';
-  return `You set out for ${name} as ${title} with ${legions} legion${legions === 1 ? '' : 's'}${staff.length ? `, taking ${staff.map((p) => shortName(p)).join(' and ')} as your ${aide}${staff.length > 1 ? 's' : ''}` : ''}.${war ? ` War with ${foeName(war.name)} awaits.` : ' The province is quiet: there is money to be made, honestly or otherwise.'} While abroad you cannot attend the Senate or canvass in Rome.`;
+  return `You set out for ${name} as ${title} with ${legions} legion${legions === 1 ? '' : 's'}${staff.length ? `, taking ${namesApart(s, staff).join(' and ')} as your ${aide}${staff.length > 1 ? 's' : ''}` : ''}.${war ? ` War with ${foeName(war.name)} awaits.` : ' The province is quiet: there is money to be made, honestly or otherwise.'} While abroad you cannot attend the Senate or canvass in Rome.`;
 }
 
 export function endCommand(s: GameState): void {

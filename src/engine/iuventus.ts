@@ -162,7 +162,7 @@ function riseText(f: Person): string {
   if (f.senator) return `${n} sits in the Senate now`;
   return `${n} has come into his father's estate and his father's clients, and his word carries in his tribe`;
 }
-const father = (s: GameState) => { const f = s.people[player(s).fatherId ?? '']; return f?.alive ? f : undefined; };
+const father = (s: GameState) => { const f = s.people[player(s).fatherId ?? '']; return f?.alive && !f.exiled ? f : undefined; };
 const EV: Record<string, EventDef> = {
   youth_love: {
     id: 'youth_love', image: '🎭', title: (_s, c) => N(c),

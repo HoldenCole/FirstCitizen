@@ -9,6 +9,7 @@ import { chance } from './rng';
 import { addOpinion, player, shortName } from './util';
 import { rivals } from './rivalState';
 import * as fx from './effects';
+import { handOver } from './provstate';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 export const fineChance = (s: GameState) => fx.checkChance(s, 'oratory', 10);
@@ -45,6 +46,7 @@ const EV: Record<string, EventDef> = {
         hint: () => 'He is ruined: his dignitas −40, his house\'s prestige −15, his opinion −50. The Populares think it cruel (their regard −3); your dignitas +4 for keeping Rome\'s oath clean',
         effect: (s, c) => {
           const g = s.people[String(c.gid)];
+          handOver(s, g.id);
           g.dignitas = Math.max(0, g.dignitas - 40);
           const f = s.families[g.familyId]; if (f) f.prestige = Math.max(0, f.prestige - 15);
           addOpinion(g, -50, 'you had him handed over to the enemy in chains');
@@ -56,12 +58,13 @@ const EV: Record<string, EventDef> = {
         effect: (s, c) => {
           const g = s.people[String(c.gid)];
           if (chance(s, fineChance(s))) { addOpinion(g, 15, 'you saved him from the enemy\'s gates'); return fx.join('You remind the Senate how many of its own sons came home alive under that treaty. They fine him and send the treaty back unratified.', `${shortName(g)}'s opinion +15`, fx.dignitas(s, 3)); }
+          handOver(s, g.id);
           g.dignitas = Math.max(0, g.dignitas - 40);
           for (const w of s.world.wars) if (w.commanderId === g.id) w.commanderId = undefined;
           return fx.join(`The Senate is in no mood for mercy. ${shortName(g)} is handed over, and his family does not know whether to thank you or not.`, 'his dignitas −40');
         } },
       { label: 'Defend him: he saved twenty thousand Roman lives.', hint: () => 'His opinion +30; your dignitas −3 for standing by a disgrace; the Populares approve (their regard +2)',
-        effect: (s, c) => { const g = s.people[String(c.gid)]; addOpinion(g, 30, 'you defended his treaty'); return fx.join('You say what many think and few will say: that twenty thousand men are alive because he swore. The Senate does not listen, but he hears of it.', `${shortName(g)}'s opinion +30`, fx.dignitas(s, -3), fx.standing(s, 'populares', 2)); } },
+        effect: (s, c) => { const g = s.people[String(c.gid)]; handOver(s, g.id); addOpinion(g, 30, 'you defended his treaty'); return fx.join('You say what many think and few will say: that twenty thousand men are alive because he swore. The Senate does not listen, but he hears of it.', `${shortName(g)}'s opinion +30`, fx.dignitas(s, -3), fx.standing(s, 'populares', 2)); } },
     ],
   },
 };

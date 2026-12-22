@@ -92,6 +92,8 @@ const PRODIGIES = [
 const GODS = ['Jupiter Stator', 'Mars Gradivus', 'Bellona', 'Fortuna Huiusce Diei', 'Hercules Victor', 'Victoria', 'Juno Sospita'];
 
 /** what an initiation looks like, so the result says what you joined */
+/** A cult's name inside a sentence: only its article loses the capital ("the Great Mother (Cybele)"). */
+export const inSentence = (name: string): string => name.replace(/^The /, 'the ');
 const INITIATION: Record<string, string> = {
   bacchus: 'By torchlight in a grove outside the city you are initiated into the Bacchic mysteries: wine, drums, and a secret you swear never to tell.',
   isis: 'Shaven priests in white linen lead you through ten days of fasting to the night of initiation in the temple of Isis. You come out a new man, they say.',
@@ -838,7 +840,7 @@ ACTIONS.push(
       if (!c) return 'Nothing happens.';
       const r = rel(s);
       r.cults.push(c.id);
-      s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} was initiated into ${c.name.toLowerCase()}.`);
+      s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} was initiated into ${inSentence(c.name)}.`);
       if (c.id === 'christ') {
         // not yet baptised: first the catechumenate, then the font at Easter
         r.cults = r.cults.filter((x) => x !== 'christ');
@@ -848,7 +850,7 @@ ACTIONS.push(
         s.flags.heardGospel = 1; s.flags.catechumen = 1; s.flags.instruction = 0;
         return fx.join('A priest signs your forehead with the cross and enrols you among the catechumens', 'Attend instruction (Actions → The Gods); you can be baptised at the Easter vigil after four lessons');
       }
-      const rite = INITIATION[c.id] ?? `You are initiated into ${c.name.toLowerCase()}.`;
+      const rite = INITIATION[c.id] ?? `You are initiated into ${inSentence(c.name)}.`;
       if (c.id === 'bacchus') return fx.join(rite, fx.stress(s, -15), fx.popularity(s, 3), fx.standing(s, 'optimates', -2));
       if (c.id === 'isis') return fx.join(rite, fx.stress(s, -15), fx.health(s, 5), pietas(s, 3));
       if (c.id === 'magna_mater') return fx.join(rite, pietas(s, 6), fx.influence(s, 3));

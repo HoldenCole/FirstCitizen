@@ -59,12 +59,16 @@ export function courtiersMonthly(s: GameState): void {
     s.pending.push({ eventId: `ct_move_${strong}`, ctx: { role: strong } });
     return;
   }
-  if (s.month % 3 === 0 && chance(s, 0.35)) {
+  if (s.month % 3 === 0 && s.stats.monthsPlayed - (s.flags.ctIssueAt ?? -99) >= ISSUE_GAP && chance(s, 0.35)) {
     const issues = ISSUES.filter((x) => roles.includes(x.a) && roles.includes(x.b) && (!x.can || x.can(s)) && !(s.sflags.lastIssues ?? '').split(',').includes(x.id));
     if (issues.length) {
       const x = pick(s, issues);
-      s.sflags.lastIssues = [x.id, ...(s.sflags.lastIssues ?? '').split(',').filter(Boolean)].slice(0, 3).join(',');
-      s.pending.push({ eventId: 'ct_consilium', ctx: { issue: x.id } }); return;
+      s.sflags.lastIssues = [x.id, ...(s.sflags.lastIssues ?? '').split(',').filter(Boolean)].slice(0, 4).join(',');
+      const k = `issueTold_${x.id}`; // each matter's news comes round in turn (no dice)
+      const v = s.flags[k] ?? 0;
+      s.flags[k] = v + 1; s.flags.ctIssueAt = s.stats.monthsPlayed;
+      s.pending.push({ eventId: 'ct_consilium', ctx: { issue: x.id, v, o: v + (s.flags.ctIssueN ?? 0) } });
+      s.flags.ctIssueN = (s.flags.ctIssueN ?? 0) + 1; return;
     }
   }
   // a petition sets one courtier against another: both must be at court (no petition from the heir with no wife to lose by it)
@@ -126,23 +130,29 @@ export const PETITIONS: Record<CourtRole, Petition[]> = {
 };
 
 /** A matter of state argued before you by two courtiers who resent each other. */
-interface Issue { id: string; title: string; a: CourtRole; b: CourtRole; what: string; caseA: string; caseB: string; hintA: string; hintB: string; doA: (s: GameState) => string; doB: (s: GameState) => string; /** only in the years when the matter could arise */ can?: (s: GameState) => boolean }
+interface Issue { id: string; title: string; a: CourtRole; b: CourtRole; what: string; caseA: string; caseB: string; hintA: string; hintB: string; doA: (s: GameState) => string; doB: (s: GameState) => string; /** the same matter come up again, in other news */ more?: string[]; /** only in the years when the matter could arise */ can?: (s: GameState) => boolean }
+/** Months between two matters brought to the council. */
+export const ISSUE_GAP = 9;
 export const ISSUES: Issue[] = [
   { id: 'governor', title: 'The Governor of Asia', a: 'freedman', b: 'stoic', what: 'The governor of Asia is accused of extortion by the cities of his province.',
+    more: ['Eleven cities of Asia have sent envoys, and every one of them has brought the same accounts: what the governor asked for, and what he took.', 'The governor of Asia is home, and very rich. A deputation from Ephesus landed the day after him and is asking everyone in Rome where to find you.', 'A letter has been found, sealed by the governor of Asia himself, naming the price of a verdict. The province has made forty copies.'],
     caseA: 'quash the charge: the governor has paid well for his post, and others are waiting to buy', caseB: 'let the Senate try him, as the law requires',
     hintA: '+30,000 denarii; Senate’s favour −5', hintB: "Senate’s favour +6; popularity +2",
     doA: (s) => fx.join(fx.money(s, 30_000), sf(s, -5)), doB: (s) => fx.join(sf(s, 6), fx.popularity(s, 2)) },
   { id: 'grain', title: 'The Grain Fleet', a: 'prefect', b: 'freedman', what: 'The grain fleet from Alexandria is late, and there is bread rioting in the Subura.',
+    more: ['Contrary winds are holding the Alexandrian grain ships, and the bakers have put up their shutters. A crowd has been under your windows since dawn.', 'A storm at the mouth of the Tiber has sunk grain ships at their moorings. The clerks count fifteen days\' bread in the public barns.', 'The price of wheat has doubled in a month. The barns are not empty, the dealers say, only locked, and the people are beginning to ask who has the keys.'],
     caseA: 'send the Guard into the streets and hang the ringleaders', caseB: 'buy grain at any price from his friends the shippers, and feed the city',
     hintA: 'Popularity −4; plots caught more often for two years', hintB: '−40,000 denarii; popularity +4',
     doA: (s) => { s.flags.plotSuppressed = s.year; return fx.join('The cohorts clear the streets', fx.popularity(s, -4)); }, doB: (s) => fx.join(fx.money(s, -40_000), fx.popularity(s, 4)),
     can: (s) => s.year < 330 }, // from Constantinople's founding the Egyptian grain sails there; Rome eats Africa's
   { id: 'german', title: 'War Beyond the Rhine', a: 'heir', b: 'wife', what: 'The German tribes have crossed the Rhine and burned a fort.',
+    more: ['The river froze, and a war-band walked over it. Two villages are gone, and the men of the nearest fort shut the gate and watched.', 'A tribe beyond the Rhine has refused its tribute and hanged the centurion who came to collect it.', 'Traders say the chiefs beyond the Rhine have been feasting together all winter, men who were killing each other a year ago.'],
     caseA: 'give him the legions to punish them: a war to make his name', caseB: 'buy peace with subsidies and keep him at Rome, where he is safe and watched',
     hintA: '−50,000 denarii; your heir’s auctoritas +15 (at most 60); legions’ loyalty +3', hintB: '−20,000 denarii; legions’ loyalty −3',
     doA: (s) => { const h = courtier(s, 'heir'); if (h && s.sflags.groomedHeir !== h.id) { s.sflags.groomedHeir = h.id; s.flags.heirAuct = 0; } s.flags.heirAuct = Math.min(60, (s.flags.heirAuct ?? 0) + 15); return fx.join(fx.money(s, -50_000), ll(s, 3)); },
     doB: (s) => fx.join(fx.money(s, -20_000), ll(s, -3)) },
   { id: 'delatores', title: 'The Informers', a: 'prefect', b: 'stoic', what: 'An informer has named three senators in a plot against you.',
+    more: ['A slave has walked out of a great house by night and into the Guard\'s camp, with a story of what his master and two guests said about you at dinner.', 'A list has been left on your table with no name to it: three senators, the houses they meet in, and the word "Ides".', 'An astrologer, under questioning, says that three senators have asked him how long you will live.'],
     caseA: 'arrest all three and their households tonight', caseB: 'let the Senate examine the evidence: informers lie for their reward',
     hintA: 'Plots caught more often for three years; Senate’s favour −8', hintB: 'Senate’s favour +5; 20% one of them was guilty after all (legions’ loyalty −2)',
     doA: (s) => { s.flags.plotSuppressed = s.year + 1; return fx.join('Three houses are emptied before dawn', sf(s, -8)); },
@@ -153,15 +163,38 @@ export const ISSUES: Issue[] = [
     doA: (s) => fx.join(sf(s, 3), pietas(s, -3)), doB: (s) => fx.join(pietas(s, 4), fx.popularity(s, -1), sf(s, -2)),
     can: (s) => s.year >= 64 && christianStatus(s) <= 1 }, // after Nero's fire, and only while the cult is unlawful
   { id: 'aqueduct', title: 'A New Aqueduct', a: 'freedman', b: 'wife', what: 'The city needs water. Two contractors want the work.',
+    more: ['The old channels leak like baskets, and on the Aventine they are carrying water up from the river again. Two contractors want the work of a new line.', 'It has been a dry summer. The basins in the poorer regions ran for two hours a day, and two contractors have each brought you a plan and a price.'],
     caseA: 'give it to his contractor, who will build cheaply and pay well for the favour', caseB: 'give it to the contractor of her family, who will build to last, and expensively',
     hintA: '+20,000 denarii; popularity +2; 30% it cracks in the next years (popularity −6)', hintB: '−30,000 denarii; popularity +5',
     doA: (s) => { s.flags.badAqueduct = chance(s, 0.3) ? 1 : 0; return fx.join(fx.money(s, 20_000), fx.popularity(s, 2)); }, doB: (s) => fx.join(fx.money(s, -30_000), fx.popularity(s, 5)) },
   { id: 'donative', title: 'The Guard’s Donative', a: 'prefect', b: 'stoic', what: 'The Praetorians remind you that a donative is customary on your anniversary.',
+    more: ['The Guard cheered you this morning a little longer than it needed to, and then its tribunes stayed behind to speak about money.', 'It is the day of your accession. The cohorts are drawn up in their best armour, and none of them has yet been told what he will be given.', 'There has been grumbling in the Guard\'s camp: the last gift is spent, and somebody has been telling the men what an earlier prince used to pay.'],
     caseA: 'pay them generously, and sleep safely', caseB: 'refuse: soldiers who are paid for loyalty sell it to the next man',
     hintA: '−60,000 denarii; legions’ loyalty +6; plots caught more often for two years', hintB: 'Senate’s favour +5; legions’ loyalty −6',
     doA: (s) => { s.flags.plotSuppressed = s.year; return fx.join(fx.money(s, -60_000), ll(s, 6)); }, doB: (s) => fx.join(sf(s, 5), ll(s, -6)),
     can: (s) => s.year < 312 }, // Constantine disbanded the Guard after the Milvian Bridge
+  { id: 'actors', title: 'The Theatre Riots', a: 'stoic', b: 'prefect', what: 'The followers of two pantomime dancers have fought in the theatre, and a centurion and several soldiers of the watch are dead.',
+    more: ['The theatre has been closed for three days. Two dancers have divided the city between them, and men have been knifed for the colour of a ribbon.', 'At the games the crowd stopped the play and shouted for its favourite dancer until the benches came up. The magistrate giving the show had to be carried out over the stage.'],
+    caseA: 'send the dancers out of Italy and leave the people their plays', caseB: 'put the cohorts back in the theatre, and let them use the flat of the sword',
+    hintA: 'Senate’s favour +3; popularity −3', hintB: 'Popularity −2; legions’ loyalty +2',
+    doA: (s) => fx.join('The dancers are on a ship by the end of the week, and the city sulks', sf(s, 3), fx.popularity(s, -3)), doB: (s) => fx.join('The next show is very quiet', fx.popularity(s, -2), ll(s, 2)),
+    can: (s) => s.year >= 14 && s.year < 312 }, // the riots of AD 14-15 and 23 (Tacitus, Annals 1.77, 4.14); the Guard is gone after 312
+  { id: 'earthquake', title: 'Cities in Ruins', a: 'freedman', b: 'stoic', what: 'An earthquake in the night has thrown down cities in Asia. Their envoys ask to be excused the tribute.',
+    more: ['The envoys of a ruined city stand before you in torn clothes. The hills moved, they say, and where the market was there is a lake. They ask for five years without tribute.', 'Fire has followed an earthquake through one of the great cities of the East. Its council writes that it can bury its dead or pay its taxes.'],
+    caseA: 'hold them to the tribute: every city that is excused teaches three more to ask', caseB: 'excuse them, and send money of your own to build with',
+    hintA: '+20,000 denarii; dignitas −2; Senate’s favour −2', hintB: '−40,000 denarii; dignitas +4; Senate’s favour +3',
+    doA: (s) => fx.join('The tax comes in, late, with stones in the bottom of the sacks', fx.money(s, 20_000), fx.dignitas(s, -2), sf(s, -2)), doB: (s) => fx.join('They put up a statue to you before they put up their own roofs', fx.money(s, -40_000), fx.dignitas(s, 4), sf(s, 3)) },
+  { id: 'fire', title: 'A Quarter Burned', a: 'freedman', b: 'heir', what: 'Fire has taken a quarter of the city between the river and the Aventine. Four thousand people are sleeping in the porticoes.',
+    more: ['The fire began in an oil store and burned for two nights. What is left of the street is a row of chimneys and a crowd that wants to know what you will do.', 'A tenement block has burned with its stairs, and the blocks on either side of it. The dead have not all been counted.'],
+    caseA: 'let his friends buy the ground cheaply and build it up again for rent, with a share for your house', caseB: 'let him go down among the people and pay for their losses in your name and his own',
+    hintA: '+25,000 denarii; popularity −4', hintB: '−30,000 denarii; popularity +4; your heir’s auctoritas +5 (at most 60)',
+    doA: (s) => fx.join('The new blocks are a storey higher than the old ones, and so are the rents', fx.money(s, 25_000), fx.popularity(s, -4)),
+    doB: (s) => { const h = courtier(s, 'heir'); if (h && s.sflags.groomedHeir !== h.id) { s.sflags.groomedHeir = h.id; s.flags.heirAuct = 0; } s.flags.heirAuct = Math.min(60, (s.flags.heirAuct ?? 0) + 5); return fx.join('He goes from family to family with a clerk and a chest, and they remember his face', fx.money(s, -30_000), fx.popularity(s, 4)); } },
 ];
+/** The ways a council opens, and the news as it came this time. */
+const COUNCIL_ROOM = ['Your council meets in the palace.', 'You have called your council before breakfast, and some of them have not shaved.', 'The council sits late. The lamps have been filled twice.', 'Your council meets in the garden room, with the doors shut and the slaves sent out.', 'Half your council is at the coast for the heat. The half that matters is here.', 'The council has three matters before it, and the first two have been settled in the time it takes to say so. This is the third.'];
+const roomOf = (s: GameState, c: Record<string, unknown>) => { const n = Number(c.o) || 0; const i = n % COUNCIL_ROOM.length; return COUNCIL_ROOM[i === 4 && (s.month < 5 || s.month > 8) ? 0 : i]; };
+const newsOf = (x: Issue, c: Record<string, unknown>) => { const all = [x.what, ...(x.more ?? [])]; return all[(Number(c.v) || 0) % all.length]; };
 const issueOf = (c: Record<string, unknown>) => ISSUES.find((x) => x.id === c.issue);
 
 const petitionOf = (c: Record<string, unknown>) => PETITIONS[c.role as CourtRole]?.find((p) => p.id === c.kind);
@@ -171,7 +204,7 @@ const EV: Record<string, EventDef> = {
   ct_consilium: {
     id: 'ct_consilium', image: '🏛', title: (_s, c) => `Council: ${issueOf(c)?.title ?? 'A Matter of State'}`,
     valid: (s, c) => { const x = issueOf(c); return isPrinceps(s) && !!x && presentRoles(s).includes(x.a) && presentRoles(s).includes(x.b); },
-    text: (s, c) => { const x = issueOf(c)!; return `Your council meets in the palace. ${x.what}
+    text: (s, c) => { const x = issueOf(c)!; return `${roomOf(s, c)} ${newsOf(x, c)}
 
 ${courtierName(s, x.a)} (${ROLE_NAME[x.a].toLowerCase()}) urges you to ${x.caseA}.
 

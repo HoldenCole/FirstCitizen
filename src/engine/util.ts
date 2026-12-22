@@ -4,6 +4,7 @@ import { PRAENOMEN_ABBR } from '../data/names';
 import { OFFICES } from '../data/offices';
 import { clamp } from './rng';
 import type { WorldNum } from '../data/laws';
+import { rulerWords } from './rulerWords';
 
 export const STAT_KEYS: StatKey[] = ['oratory', 'martial', 'intrigue', 'stewardship', 'learning'];
 export const STAT_NAMES: Record<StatKey, string> = {
@@ -138,7 +139,7 @@ export function propertyValue(type: string, condition: number): number {
 }
 
 export function log(s: GameState, text: string, kind: LogEntry['kind'] = 'info'): void {
-  s.log.push({ year: s.year, month: s.month, text, kind });
+  s.log.push({ year: s.year, month: s.month, text: rulerWords(s, text), kind });
   if (s.log.length > 600) s.log.splice(0, s.log.length - 600);
 }
 
@@ -322,6 +323,23 @@ export function alliedFamilies(s: GameState): Family[] {
 }
 
 /** A house named in the plural, as Romans did: the Cornelii, the Vibii, the Aurelii Valerii. */
+/** Short names in a list, two men of one name told apart by their age ("P. Appuleius the elder and P. Appuleius the younger"). */
+export function namesApart(s: GameState, ps: Person[]): string[] {
+  return ps.map((p) => {
+    const same = ps.filter((q) => shortName(q) === shortName(p));
+    if (same.length < 2) return shortName(p);
+    if (same.length > 2) return `${shortName(p)} (aged ${age(s, p)})`;
+    const other = same.find((q) => q !== p)!;
+    const elder = p.birthYear < other.birthYear || (p.birthYear === other.birthYear && ps.indexOf(p) < ps.indexOf(other));
+    return `${shortName(p)} the ${elder ? 'elder' : 'younger'}`;
+  });
+}
+/** The generals this head of the house has served under. */
+export const servedUnder = (s: GameState, id: string): boolean => (s.sflags[`served_${s.playerId}`] ?? '').split(',').includes(id);
+export function noteServed(s: GameState, id: string): void {
+  if (!servedUnder(s, id)) s.sflags[`served_${s.playerId}`] = [...(s.sflags[`served_${s.playerId}`] ?? '').split(',').filter(Boolean), id].join(',');
+}
+
 export function gentes(nomen: string): string {
   return nomen.split(' ').map((w) => (w.endsWith('ius') ? w.slice(0, -3) + 'ii' : w.endsWith('us') ? w.slice(0, -2) + 'i' : w)).join(' ');
 }

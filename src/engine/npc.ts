@@ -4,7 +4,7 @@ import { FEMALE_ORDINALS, femaleName, gensOf, gentesFor } from '../data/names';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { makePerson } from './newgame';
 import { KEEP, fadeByNature } from './natura';
-import { age, log, player, rankOf, shortName } from './util';
+import { age, fullName, log, player, rankOf, shortName } from './util';
 
 /** Keep the NPC world alive: marriages, births, cousins arriving, wealth drift, grudges. */
 export function npcYearly(s: GameState): void {
@@ -78,7 +78,10 @@ export function npcYearly(s: GameState): void {
 
   // Exiled NPCs may be recalled after some years
   for (const p of people) {
-    if (p.alive && p.exiled && p.id !== s.playerId && s.year >= (p.exiledUntil ?? s.year) && chance(s, 0.1)) { p.exiled = false; delete p.exiledUntil; }
+    if (p.alive && p.exiled && p.id !== s.playerId && s.year >= (p.exiledUntil ?? s.year) && chance(s, 0.1)) {
+      p.exiled = false; delete p.exiledUntil;
+      if (s.families[p.familyId]?.isPlayer) log(s, `${fullName(p)} is recalled from exile and comes home to Rome.`, 'family');
+    }
   }
 
   // Grudges: a hostile house may move against the player
@@ -92,7 +95,6 @@ export function npcYearly(s: GameState): void {
   }
 
   // Families expect a share of honours: houses without a recent office grow resentful of high-flyers
-  void log;
   void shortName;
 }
 

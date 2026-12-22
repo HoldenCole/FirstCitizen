@@ -126,7 +126,7 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => {
       const war = s.world.wars.find((w) => w.id === c.war);
       const b = bestDictator(s);
-      return `${war ? `The news from the war against ${war.name} is very bad: a camp lost, a legion cut up, and the survivors counted in the Forum.` : 'The city is out of hand: the courts are shut, and gangs fight in the streets.'} In the Senate, a consular rises and says the old words: the consul should name a dictator, one man with power over every magistrate and no appeal, for six months and no more.\n\nThe House is looking for its man. ${b ? `Most eyes turn to ${shortName(b)}${figureOf(b) ? ` — ${/^[aeiou]/i.test(highestTitle(s, b)) ? 'an' : 'a'} ${highestTitle(s, b)} of ${age(s, b)} whom everyone knows by name` : ''}.` : ''}`;
+      return `${war ? `The news from the war against ${war.name} is very bad: a camp lost, a legion cut up, and the survivors counted in the Forum.` : 'The city is out of hand: the courts are shut, and gangs fight in the streets.'} In the Senate, a consular rises and says the old words: the consul should name a dictator, one man with power over every magistrate and no appeal, for six months and no more.\n\nThe House is looking for its man. ${b ? `Most eyes turn to ${shortName(b)}${figureOf(b) ? ` — ${/^[aeiou]/i.test(highestTitle(s, b)) ? 'an' : 'a'} ${highestTitle(s, b)} ${age(s, b)} years old, whom everyone knows by name` : ''}.` : ''}`;
     },
     options: [
       { label: 'Back the obvious man.', labelFn: (s) => { const b = bestDictator(s); return b ? `Back ${shortName(b)} for dictator.` : 'Back the ablest consular.'; },

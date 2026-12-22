@@ -1,6 +1,7 @@
 // The boyhood oath. The boys you swore brotherhood with on the Aventine steps come back as men, each once, with the
 // memory of that oath and something to ask of it: a ruined friend's plea for money, a place on your staff, or (for
 // a man grown too great) the one friend left who will tell him the truth.
+import { isWard } from './childState';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, pick } from './rng';
@@ -29,7 +30,7 @@ export function boyhoodMonthly(s: GameState): void {
     else log(s, fx.join('Your boyhood friend repays his bond, to the day', fx.money(s, sum)), 'good');
   }
   // at the toga of manhood the boys swear the oath: from now on it is a bond (engine/bonds.ts)
-  if (!s.flags.oathSworn && age(s, pc) >= 16 && friends(s).length) {
+  if (!s.flags.oathSworn && age(s, pc) >= 16 && !isWard(s) && friends(s).length) {
     s.flags.oathSworn = 1;
     for (const f of friends(s)) addBond(s, 'amicitia', f.id, 'the oath you swore as boys');
     log(s, `On the day you put on the toga of manhood, you and ${friends(s).map(shortName).join(' and ')} swear the old oath on the altar of the household gods: to stand by each other, whatever comes.`, 'family');

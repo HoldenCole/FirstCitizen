@@ -70,7 +70,7 @@ describe('faith and the state', () => {
     s.flags.catechumen = 1; s.flags.heardGospel = 1;
     for (let i = 0; i < 4; i++) { delete s.flags.instructAt; performAction(s, 'attend_instruction'); s.player.actionsLeft = 3; }
     expect(s.flags.instruction).toBe(4);
-    s.month = 3; s.pending = [];
+    s.month = 2; s.pending = []; // asked in March, seen in April
     faithMonthly(s);
     expect(s.pending.some((e) => e.eventId === 'easter_baptism')).toBe(true);
     while (s.pending[0]?.eventId !== 'easter_baptism') s.pending.shift();

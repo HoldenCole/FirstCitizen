@@ -53,18 +53,27 @@ const RIOT_OPEN: Opening[] = [
   { text: () => `Market day, and the crowd that came into the city for it finds a better use for the day: led by ${RUINED}, it marches up your street with clubs and stones, shouting your name.` },
   { text: () => `Your porter shakes you awake: there are men in the street, a hundred of them, with clubs. They are ${RUINED}, and they are breaking the shutters and shouting what they will do to you.` },
 ];
-const lawName = (c: Ctx) => LAWS[String(c.law)]?.name ?? 'bill';
+/** What you have put forward, after "your": the law by its name, or its repeal (an old law is not yours to pass). */
+const lawName = (c: Ctx) => { const n = LAWS[String(c.law)]?.name; return n ? (Number(c.repeal) ? `repeal of the ${n}` : n) : 'bill'; };
 // tribune_veto is queued by backlashState.ts, so its opening is a steady pick seeded by the bill and the month, which
 // every option's effect records (markVeto) so that the next veto opens differently
 const VETO_OPEN: Opening[] = [
   { text: (_s, c) => `A tribune of the plebs, a young man in the pay of the bill's enemies, steps forward as your ${lawName(c)} is read and speaks one word: "Veto." By law and custom, no vote may now be taken.` },
   { text: (_s, c) => `The voting urns are set out and the citizens are gathering in their pens when a tribune of the plebs pushes to the front and speaks one word against your ${lawName(c)}: "Veto." By law and custom, no vote may now be taken.` },
   { ok: (s) => s.year > -133, text: (_s, c) => `Your ${lawName(c)} has been read, and the herald is about to call the first tribe, when a tribune of the plebs rises and says "Veto," as Octavius once said it to Tiberius Gracchus. By law and custom, no vote may now be taken.` },
-  { ok: (s) => player(s).currentOffice === 'tribune', text: (_s, c) => `One of your own colleagues in the tribunate, a man who dined at your table last month, rises as your ${lawName(c)} is read and speaks one word: "Veto." By law and custom, no vote may now be taken.` },
+  { ok: (s) => player(s).currentOffice === 'tribune_plebs', text: (_s, c) => `One of your own colleagues in the tribunate, a man who dined at your table last month, rises as your ${lawName(c)} is read and speaks one word: "Veto." By law and custom, no vote may now be taken.` },
   { text: (_s, c) => `A young tribune, deep in debt to men who hate your ${lawName(c)}, does what he was paid to do: he stands, raises his hand, and says "Veto." By law and custom, no vote may now be taken.` },
   { text: (_s, c) => `The herald has hardly finished reading your ${lawName(c)} when a tribune of the plebs, sitting on his bench below the speakers' platform, lifts one hand: "Veto." By law and custom, no vote may now be taken.` },
   { text: (_s, c) => `Your friends have filled the Forum since dawn, and the first tribe is about to vote on your ${lawName(c)}, when a tribune you have never spoken to stands up and forbids it: "Veto." By law and custom, no vote may now be taken.` },
+  { text: (_s, c) => `You have been warned of it all week, and it comes all the same. As the clerk unrolls your ${lawName(c)}, a tribune puts his hand over the writing. "Veto." By law and custom, no vote may now be taken.` },
+  { text: (_s, c) => `Two men in the crowd are pushing a tribune of the plebs forward by the elbows. He looks at them, and at you, and says his word against your ${lawName(c)} so low that the herald has to repeat it: "Veto." By law and custom, no vote may now be taken.` },
+  { text: (_s, c) => `A tribune asks leave to speak on your ${lawName(c)}, praises you, praises your father, and at the end of an hour comes to the one word he was sent to say: "Veto." By law and custom, no vote may now be taken.` },
+  { text: (_s, c) => `It begins with a groan at the back of the crowd, and then you see him: a tribune climbing the steps while your ${lawName(c)} is still being read. He does not wait for the end of it. "Veto." By law and custom, no vote may now be taken.` },
+  { text: (_s, c) => `An honest man, by all accounts, and nobody has paid him: a tribune of the plebs says he has read your ${lawName(c)} three times and believes it will do harm. "Veto." By law and custom, no vote may now be taken.` },
 ];
+/** What the tribes have done before to a tribune who stood against them: nothing, until Tiberius Gracchus had Octavius voted out (133 BC). */
+const deposed = (s: GameState): string => (s.flags.deposedTribune !== undefined ? 'It was done at your asking once before, and the Senate has not forgotten it.'
+  : s.year > -133 ? 'Tiberius Gracchus had it done to Octavius, and the Senate has called it the beginning of everything since.' : 'It has never been done.');
 const vetoOpening = (s: GameState, c: Ctx) => steadyOpening(VETO_OPEN, s, c, 'veto', `${c.law}|${absMonth(s)}`);
 const markVeto = (s: GameState, c: Ctx) => { s.flags.open_veto = vetoOpening(s, c); };
 
@@ -72,7 +81,7 @@ const EV: Record<string, EventDef> = {
   tribune_veto: {
     id: 'tribune_veto', image: '✋', title: () => 'Veto',
     valid: motionLive,
-    text: (s, c) => `${VETO_OPEN[vetoOpening(s, c)].text(s, c)}${canDepose(s) ? '\n\nYou are a tribune yourself. The tribes could vote him out of office, here and now. It has never been done.' : ''}`,
+    text: (s, c) => `${VETO_OPEN[vetoOpening(s, c)].text(s, c)}${canDepose(s) ? '\n\nYou are a tribune yourself. The tribes could vote him out of office, here and now. ' + deposed(s) : ''}`,
     options: [
       { label: 'Let the bill lapse.', hint: () => 'Dignitas −2', effect: (s, c) => { markVeto(s, c); lapse(s); return fx.join('You roll up the bill. Another year, perhaps', fx.dignitas(s, -2)); } },
       { label: 'Lean on him.', hint: (s) => `Influence −${LEAN_INFLUENCE}; ${pct(leanChance(s))} he withdraws his veto; otherwise the bill lapses`, blocked: (s) => (s.player.influence < LEAN_INFLUENCE ? `Needs ${LEAN_INFLUENCE} influence.` : null), effect: (s, c) => {

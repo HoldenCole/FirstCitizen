@@ -288,7 +288,8 @@ const offers: Record<string, EventDef> = {
         const sol = s.player.soldier!; const g = s.people[String(c.gen)];
         sol.province = String(c.province); sol.patronId = g.id; sol.regard = Math.max(sol.regard, 50); sol.bond = clamp(sol.bond - 15, 0, 100);
         noteJourney(s, sol.province, 'ranks'); // the map of a life (engine/iterVitae.ts), as a legion's own march is
-        sol.comrades = [sol.comrades[0], makeComrade(s), makeComrade(s)];
+        sol.comrades = [sol.comrades[0]];
+        for (let i = 0; i < 2; i++) sol.comrades.push(makeComrade(s)); // one at a time: each looks at the names already in the tent
         addOpinion(g, 10);
         log(s, `You follow ${shortName(g)} to ${provName(sol.province)}.`, 'war');
         return `You march with ${shortName(g)}. ${comradeMid(sol.comrades[0])} comes with you; in the new camp you share a tent with ${comradeMid(sol.comrades[1])} and ${sol.comrades[2]}. Officers' regard at least 50, bond −15. He will remember who followed him.`;

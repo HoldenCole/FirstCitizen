@@ -17,6 +17,8 @@ export const fatherOf = (s: GameState): Person | undefined => {
   const f = id ? s.people[id] : undefined;
   return f?.alive ? f : undefined;
 };
+/** He was condemned and has gone into exile: no friend of his answers a letter, and he is at no dinner in Rome. */
+const banished = (s: GameState): boolean => !!fatherOf(s)?.exiled;
 const pending = (s: GameState, id: string) => s.pending.some((e) => e.eventId === id);
 
 /** Monthly allowance from your father, shown in the finances. */
@@ -35,9 +37,10 @@ export function heirMonthly(s: GameState): void {
     s.pending.push({ eventId: 'heir_inherits', ctx: { fid: s.sflags.heirFather } });
     return;
   }
+  if (f.exiled) return; // from exile he makes no match for you, sits at no table with his friends, and owes nothing here
   const a = age(s, pc);
   if (a >= 18 && !pc.spouseId && !s.flags.fatherMatch && s.month === 3 && !pending(s, 'father_match')) {
-    const m = marriageCandidates(s, pc.id).find((x) => x.acceptChance >= 0.45);
+    const m = marriageCandidates(s, pc.id).find((x) => x.acceptChance >= 0.45 && x.person.nomen !== pc.nomen); // a match brings the house another house
     if (m) { s.flags.fatherMatch = 1; s.pending.push({ eventId: 'father_match', ctx: { pid: m.person.id, dowry: m.dowry } }); }
   }
   if (a >= 19 && s.month === 8 && (s.flags.fatherLineYear ?? -1e6) <= s.year - 3 && (s.flags[`fatherLineN_${pc.id}`] ?? 0) < 3 && chance(s, 0.5) && !pending(s, 'father_line')) {
@@ -100,7 +103,7 @@ const EV: Record<string, EventDef> = {
         label: 'Speak your own mind.', hint: () => 'Popularity +3 and influence +3; father\'s opinion −12',
         effect: (s) => { const f = fatherOf(s)!; addOpinion(f, -12); return fx.join(fx.popularity(s, 3), fx.influence(s, 3), 'Your father\'s opinion −12'); },
       },
-      { label: 'Plead your youth and stay silent.', hint: () => 'Stress −3', effect: (s) => fx.stress(s, -3) },
+      { label: 'Plead your youth and stay silent.', hint: () => 'Stress −3', effect: (s) => fx.join('You say that you are young, and have come to listen. Your father looks at you a moment too long, and passes the wine', fx.stress(s, -3)) },
     ],
   },
   father_debts: {
@@ -117,8 +120,8 @@ const EV: Record<string, EventDef> = {
     id: 'heir_inherits', image: '⚱', title: () => 'The Head of the House',
     text: (s, c) => {
       const f = s.people[String(c.fid)];
-      if (!s.player.inRome) return `A letter from home has taken weeks to find you: ${f ? shortName(f) : 'your father'} is dead. The funeral procession has already wound through the Forum behind actors wearing the wax masks of your ancestors, and a kinsman gave the eulogy from the Rostra in your place, listing the offices and the victories of every one of them, ending with his.\n\nNow you are the head of the house of the ${gentes(s.families[s.playerFamilyId].nomen)}. His fortune is yours, after his debts. So are his clients, who will be at your door the morning you come home. So are his friends. And so are his enemies.`;
-      return `${f ? shortName(f) : 'Your father'} is dead. The funeral procession winds through the Forum behind actors wearing the wax masks of your ancestors, and from the Rostra you give the eulogy, listing the offices and the victories of every one of them, ending with his.\n\nNow you are the head of the house of the ${gentes(s.families[s.playerFamilyId].nomen)}. His fortune is yours, after his debts. So are his clients, who come to your door the next morning. So are his friends. And so are his enemies.`;
+      if (!s.player.inRome && !f?.exiled) return `A letter from home has taken weeks to find you: ${f ? shortName(f) : 'your father'} is dead. The funeral procession has already wound through the Forum behind actors wearing the wax masks of your ancestors, and a kinsman gave the eulogy from the Rostra in your place, listing the offices and the victories of every one of them, ending with his.\n\nNow you are the head of the house of the ${gentes(s.families[s.playerFamilyId].nomen)}. His fortune is yours, after his debts. So are his clients, who will be at your door the morning you come home. So are his friends. And so are his enemies.`;
+      return `${f ? shortName(f) : 'Your father'} ${f?.exiled ? 'is dead in exile. There is no procession through the Forum for a condemned man. His ashes come home in a jar, and you put them in the family tomb with the household watching and nobody else.' : 'is dead. The funeral procession winds through the Forum behind actors wearing the wax masks of your ancestors, and from the Rostra you give the eulogy, listing the offices and the victories of every one of them, ending with his.'}\n\nNow you are the head of the house of the ${gentes(s.families[s.playerFamilyId].nomen)}. His fortune is yours, after his debts. So are his clients, who come to your door the next morning. So are his friends. And so are his enemies.`;
     },
     options: [
       {
@@ -145,6 +148,7 @@ ACTIONS.push({
   blocked: (s) => {
     const f = fatherOf(s);
     if (!f) return 'Your father is dead.';
+    if (banished(s)) return 'Your father is in exile: the men who owed him favours do not open his letters.';
     if (absMonth(s) - (s.flags.fatherHelpAt ?? -1e6) < 12) return 'You asked this year already.';
     if (f.opinion < 0) return 'Your father is too displeased with you.';
     return null;

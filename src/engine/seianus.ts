@@ -46,7 +46,7 @@ const EV: Record<string, EventDef> = {
   },
   seianus_fall: {
     id: 'seianus_fall', image: '🪜', title: () => 'The Gemonian Stairs',
-    text: () => `A letter from Capri, long and rambling, was read in the Senate this morning; at the end of it the emperor asked for Sejanus's arrest. By evening he was strangled in the prison and his body thrown down the Stairs for the crowd to drag about the city. Now the lists are being drawn up. Everyone remembers whose hand he took in both of his.`,
+    text: () => `A letter from Capri, long and rambling, was read in the Senate on the eighteenth of October; at the end of it the emperor asked for Sejanus's arrest. By that evening he was strangled in the prison and his body thrown down the Stairs for the crowd to drag about the city. Now the lists are being drawn up. Everyone remembers whose hand he took in both of his.`,
     options: [
       { label: 'Own the friendship before the Senate, as Terentius did.', hint: (s) => `Oratory check ${Math.round(terentiusOdds(s) * 100)}%: you are admired and spared (dignitas +5); otherwise you are condemned to exile for 5 years`,
         effect: (s) => (chance(s, terentiusOdds(s)) ? fx.join('"I was his friend, as you all were; we honoured the man the emperor honoured." The Senate is shamed into silence, and your accusers are punished', fx.dignitas(s, 5)) : fx.join('The fathers do not want to be reminded of their own visits to his hall', exilePlayer(s, 5))) },

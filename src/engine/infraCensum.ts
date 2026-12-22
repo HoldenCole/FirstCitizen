@@ -302,7 +302,7 @@ const EV: Record<string, EventDef> = {
         hint: (s) => `${loanHint(s, loanSum(s))}; then ${pct(riskAfterLoan(s))} ${strikeText}`, blocked: loanBlock,
         effect: (s) => { const risk = riskAfterLoan(s); return judged(s, risk, borrow(s, loanSum(s)) + '.'); } },
       { label: 'Explain your losses to the censors.', hint: (s) => `Oratory check ${pct(explainOdds(s))}: they accept that the losses were not of your making and pass you; otherwise ${pct(strikeRisk(s))} ${strikeText}`,
-        effect: (s) => (chance(s, explainOdds(s)) ? 'You speak of shipwrecks, a burnt tenement and your father\'s debts. The censors pass you, and the clerk moves on to the next name.' : judged(s, strikeRisk(s), 'They hear you out, and are not moved.')) },
+        effect: (s) => (chance(s, explainOdds(s)) ? 'You speak of shipwrecks, a burnt tenement and your father\'s debts. The censors pass you, and the clerk moves on to the next name.' : judged(s, strikeRisk(s), 'They hear you out, and do not say what they think.')) },
       { label: 'Ask your friend among the censors.', labelFn: (s) => { const f = friendCensor(s); return f ? `Ask ${shortName(f)}, your friend among the censors.` : 'Ask your friend among the censors.'; },
         hint: (s) => `${friendCensor(s) ? shortName(friendCensor(s)!) : 'He'} −5 (a favour asked); the risk falls to a third: ${pct(friendRisk(s))} ${strikeText}`,
         blocked: (s) => (friendCensor(s) ? null : 'Neither censor is your friend (opinion 20+).'),

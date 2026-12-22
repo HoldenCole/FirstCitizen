@@ -5,7 +5,7 @@ import type { Command, GameState, Person, War } from './types';
 import { EVENTS, type EventDef, type EventOption } from './events';
 import { ACTIONS, notInRome } from './actions';
 import { chance, clamp, gauss, pick, rand, randInt, weightedPick } from './rng';
-import { addOpinion, addYears, age, log, newId, player, rankOf, sgn, shortName, stat } from './util';
+import { addOpinion, addYears, age, log, newId, player, rankOf, sgn, shortName, stat, noteServed, namesApart } from './util';
 import { PROVINCES, isRomanIn } from '../data/world';
 import { KINDS, enemyKind } from '../data/warfare';
 import { giveCommand, recordOf, underEmperors } from './military';
@@ -107,16 +107,23 @@ export function provincesMonthly(s: GameState): void {
     const season = s.month >= 3 && s.month <= 8;
     const due = season && s.flags.staffBattleYear !== s.year && (chance(s, 0.2) || s.month === 8);
     if (war && sp.role !== 'quaestor' && due) { s.flags.staffBattleYear = s.year; s.pending.push({ eventId: 'staff_battle', ctx: {} }); }
-    else if (!s.flags.staffExtortionAsked && chance(s, 0.08)) {
+    else if (!s.flags.staffExtortionAsked && s.year - (s.flags.staffExtortionYear ?? -9999) >= EXTORTION_GAP && chance(s, 0.08)) {
       s.flags.staffExtortionAsked = 1;
       // only a man of that character strips a province: the governor if he is one, else a colleague who is, else no one
       const p = extortioner(s, s.people[sp.governorId]);
-      if (p) s.pending.push({ eventId: 'staff_extortion', ctx: { pid: p.id, v: randInt(s, 0, SCHEMES.length - 1) } });
+      if (p) {
+        // the schemes come round in turn from a first one drawn by lot, so no two postings tell the same one running
+        const v = s.flags.staffScheme === undefined ? randInt(s, 0, SCHEMES.length - 1) : (s.flags.staffScheme + 1) % SCHEMES.length;
+        s.flags.staffScheme = v; s.flags.staffExtortionYear = s.year;
+        s.pending.push({ eventId: 'staff_extortion', ctx: { pid: p.id, v } });
+      }
     }
   }
   careerOffers(s);
 }
 
+/** Years between two such offers in a house's story. */
+export const EXTORTION_GAP = 5;
 /** Who on a governor's staff offers you a share of the plunder: the governor himself if he is corrupt; otherwise a
  *  corrupt man of the right age to be one of his legates or tribunes; otherwise nobody, and the year passes clean. */
 export function extortioner(s: GameState, gov: Person | undefined): Person | undefined {
@@ -255,6 +262,7 @@ export function joinStaff(s: GameState, gov: Person, province: string, role: 'le
   noteJourney(s, province, 'staff', `${ROLE_NAME[role]} to ${shortName(gov)}`); // the map of a life (engine/iterVitae.ts, R463)
   s.player.inRome = false;
   addOpinion(gov, 5);
+  noteServed(s, gov.id);
   return `You sail for ${provName(province)} as ${ROLE_NAME[role]} ${role === 'tribune' ? 'under' : 'to'} ${shortName(gov)}, until the end of ${s.player.staffPost.untilYear < 0 ? -s.player.staffPost.untilYear + ' BC' : 'AD ' + s.player.staffPost.untilYear}.`;
 }
 
@@ -888,6 +896,10 @@ const SCHEMES = [
   { gov: 'is stripping the province: "gifts" from every city, and grain bought at harvest and sold back to the starving at ten times its price', aide: 'sells exemptions from the levy, and takes a tenth of every contract for the army\'s grain' },
   { gov: 'is selling his verdicts: at his assizes the richer man wins, and the poorer man\'s advocate is told to sail home', aide: 'lends the cities the money for their tribute at four per cent a month, and sends soldiers to collect it' },
   { gov: 'quarters the troops on every city that will not pay to be spared them, and the cities are paying', aide: 'signs the governor\'s name to requisitions the governor never sees, and keeps the difference' },
+  { gov: 'has found that every town in the province owes him a crown of gold for a victory he has yet to win, and has fixed the weight of each', aide: 'sits with the contractors when the tithe is measured, and the measure he brings holds a fifth more than it should' },
+  { gov: 'admires things: statues, silver, painted panels. What he admires at dinner is packed and sent to his ship before breakfast', aide: 'has the province\'s ships and carts requisitioned for the army, and hires them back to their owners' },
+  { gov: 'lets the tax-farmers collect what they please, and takes his part of whatever they please to collect', aide: 'draws pay and grain for two hundred men who are dead, discharged or were never born' },
+  { gov: 'hears that a rich man has died, finds that the will was not made in proper form, and becomes his heir', aide: 'takes money from fathers to leave their sons off the list of recruits, and then writes the names in' },
 ];
 
 // ————————————————— Events —————————————————
@@ -899,7 +911,7 @@ const PROV_EVENTS: Record<string, EventDef> = {
     text: (s, c) => {
       const ps = provState(s, String(c.province));
       const cmd = cmdOf(s);
-      const staff = (cmd?.staff ?? []).map((id) => s.people[id]).filter(Boolean).map((p) => shortName(p!));
+      const staff = namesApart(s, (cmd?.staff ?? []).map((id) => s.people[id]).filter((p): p is Person => !!p));
       return `You land with your lictors and are met by the leading men of ${(citiesIn(String(c.province), s.year) ?? ['the province'])[0]}. The province is ${prosperityWord(ps.prosperity)} (prosperity ${Math.round(ps.prosperity)}), its unrest ${Math.round(ps.unrest)}, and the tax-farmers' grip ${Math.round(ps.publicani)}.${staff.length ? `\n\nYour legates: ${staff.join(', ')}.` : ''}\n\nEvery governor publishes an edict: the rules by which he will govern. Yours will set the tone of your year.`;
     },
     options: [

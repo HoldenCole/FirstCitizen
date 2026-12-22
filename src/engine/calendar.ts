@@ -16,7 +16,7 @@ export function upcoming(s: GameState, horizon = 6): Coming[] {
   const adult = age(s, pc) >= 18 && !pc.exiled;
   if (adult && s.player.inRome) {
     add(marketWait(s), 'market day');
-    if (age(s, pc) >= 20) add(s.flags.compitaliaYear === s.year ? 12 - s.month : s.month <= 1 ? 0 : 12 - s.month, 'the Compitalia');
+    if (age(s, pc) >= 20) add(s.flags.compitaliaYear === s.year ? 12 - s.month : s.month === 0 ? 0 : 12 - s.month, 'the Compitalia');
     if (s.year < 390 && !(s.month === 9 && s.flags.octoberKept === s.year)) add(until(s, 9), 'the October Horse');
   }
   if (pc.currentOffice === 'consul' && s.flags.feriaeYear !== s.year && s.month <= 4) add(s.month < 2 ? 2 - s.month : 0, 'the Latin Festival on the Alban Mount');

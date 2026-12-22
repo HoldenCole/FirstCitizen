@@ -46,6 +46,7 @@ export function boardChance(s: GameState): number {
 function seekBlocked(s: GameState): string | null {
   const why = notInRome(s);
   if (why) return why;
+  if (player(s).currentOffice || s.player.staffPost || s.player.soldier) return 'You already have a post to serve in this year.';
   if (s.player.board) return 'You already sit on a board this year.';
   if (s.flags.boardTried === s.year) return 'You have asked once this year already.';
   if (s.player.influence < SEEK_COST) return `Needs ${SEEK_COST} influence.`;

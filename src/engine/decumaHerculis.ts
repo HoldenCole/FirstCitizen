@@ -272,7 +272,7 @@ export const OPENINGS: readonly Opening[] = [
   { ok: () => true,
     text: (_s, c) => `${cap(found(c))}. Down in the cattle market below the Palatine stands the Ara Maxima, the Greatest Altar, where the story goes that Hercules himself offered up a tenth of the cattle he drove home from Spain; and there a man whom Fortune has favoured still gives Hercules a tenth.` },
   { ok: () => true,
-    text: (_s, c) => `${stewardName(c)} brings you the reckoning: ${found(c)}. He reminds you, carefully, of what every cattle-dealer in the Forum Boarium knows: Hercules takes a tenth of good fortune at his Greatest Altar by the river, and a man who prospers and forgets him is talked about.` },
+    text: (_s, c) => `${stewardName(c)} comes to you with the tablets: ${found(c)}. He reminds you, carefully, of what every cattle-dealer in the Forum Boarium knows: Hercules takes a tenth of good fortune at his Greatest Altar by the river, and a man who prospers and forgets him is talked about.` },
   { ok: () => true,
     text: (_s, c) => `${cap(found(c))}. Merchants home rich from the sea and farmers after a fat harvest still go down to the Greatest Altar in the cattle market with a tenth for Hercules, who keeps a lucky man lucky, and your neighbours have begun to ask, politely, whether you will.` },
   { ok: (s) => s.year >= -80,

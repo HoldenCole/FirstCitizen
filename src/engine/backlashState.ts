@@ -22,7 +22,7 @@ export function vetoChance(s: GameState, lawId: string, repeal = false): number 
 
 /** Called when you propose a bill: a tribune may interpose his veto. */
 export function vetoCheck(s: GameState, lawId: string, repeal: boolean): void {
-  if (rand(s) < vetoChance(s, lawId, repeal)) s.pending.push({ eventId: 'tribune_veto', ctx: { law: lawId } });
+  if (rand(s) < vetoChance(s, lawId, repeal)) s.pending.push({ eventId: 'tribune_veto', ctx: { law: lawId, ...(repeal ? { repeal: 1 } : {}) } });
 }
 
 /** Heat left by a radical law: it fades a point a month, and brings trouble while it lasts. */

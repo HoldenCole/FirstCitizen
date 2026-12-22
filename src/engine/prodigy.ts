@@ -7,7 +7,7 @@ import { EVENTS, type EventDef } from './events';
 import { giveCommand } from './military';
 import { PROVINCES } from '../data/world';
 import { chance } from './rng';
-import { addOpinion, age, hasHeld, log, ownTriumphs, player, shortName, stat } from './util';
+import { addOpinion, age, hasHeld, log, ownTriumphs, player, shortName, stat, servedUnder } from './util';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -17,6 +17,8 @@ const isPrincepsNow = (s: GameState) => s.era === 'principate' && s.princepsId =
 /** In Rome and his own master: no command, no service abroad, no exile. The doors below open in the Forum and on the
  *  Campus Martius, so a scene that waited while he sailed away (to Brutus in Macedonia, say) is dropped (`valid`). */
 export const atLiberty = (s: GameState) => s.player.inRome && !s.player.command && !s.player.soldier && !player(s).exiled && !s.player.staffPost;
+/** Free to take an army: no magistracy to serve out first (a quaestor or an aedile has his year). */
+const mayCommand = (s: GameState) => atLiberty(s) && (!player(s).currentOffice || player(s).currentOffice === 'military_tribune');
 const free = (s: GameState) => atLiberty(s) && !s.pending.some((e) => PRODIGY_EVENTS.includes(e.eventId));
 const PRODIGY_EVENTS = ['prodigy_noticed', 'young_crown', 'private_legion', 'young_imperium', 'agnomen', 'dispensation'];
 /** The nobilitas (ancestor masks: data in Family.prestige) of a house that raises legions or wins a command before its
@@ -24,9 +26,12 @@ const PRODIGY_EVENTS = ['prodigy_noticed', 'young_crown', 'private_legion', 'you
 export const NOBLE_HOUSE = 40;
 
 /** The greatest man of the day who is not of your house: a living consular, the most honoured. */
+/** He has served under him, or stands at his heels already: such a man does not ask who the youth is. */
+const knowsYou = (s: GameState, id: string): boolean => servedUnder(s, id) || s.sflags.tiroPatron === id || s.player.soldier?.patronId === id;
+/** A consular to take notice of a gifted youth he does not know. */
 export function greatMan(s: GameState): Person | undefined {
   return Object.values(s.people)
-    .filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.offices.some((o) => o.office === 'consul') && age(s, p) < 70)
+    .filter((p) => !knowsYou(s, p.id) && p.alive && !p.exiled && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.offices.some((o) => o.office === 'consul') && age(s, p) < 70)
     .sort((a, b) => b.dignitas - a.dignitas)[0];
 }
 
@@ -68,7 +73,7 @@ export function prodigyMonthly(s: GameState): void {
   const gm = greatMan(s);
   if (a >= 17 && a <= 27 && t >= 13 && gm && once('prodigy_noticed') && chance(s, 0.06)) return push('prodigy_noticed', { pid: gm.id, kind: stat(pc, 'martial') >= stat(pc, 'oratory') ? 'arms' : 'speech' });
   if (s.era === 'principate') return; // under the emperors there are no private armies and no laws for one man
-  const war = failingWar(s);
+  const war = mayCommand(s) ? failingWar(s) : undefined;
   const neverPraetor = !hasHeld(pc, 'praetor') && !hasHeld(pc, 'consul');
   // Only a great house raises legions or is handed a command before its year. Pompey had his father's veterans in
   // Picenum (Plutarch, Pompey 6), Crassus his own fortune and name (Plutarch, Crassus 6), and Scipio in 210 BC had
@@ -121,7 +126,7 @@ const EV: Record<string, EventDef> = {
   },
   private_legion: {
     id: 'private_legion', image: '⚔', title: () => 'Legions of Your Own',
-    valid: (s, c) => atLiberty(s) && s.world.wars.some((w) => w.id === c.war),
+    valid: (s, c) => mayCommand(s) && s.world.wars.some((w) => w.id === c.war),
     text: (s, c) => { const w = s.world.wars.find((x) => x.id === c.war)!; return `The war against ${w.name} has gone on for ${s.year - w.startedYear} years and Rome is losing it. The Senate has no general it trusts. Your father's veterans and your clients in the country towns send word: say the word, and they will march under your eagle.\n\nYou hold no office. You have never commanded more than a cohort. ${s.year >= -82 ? 'Pompey was twenty-three when he raised three legions in Picenum.' : 'No law gives a private man the right to raise soldiers, and no law has ever stopped a man who had them.'}`; },
     options: [
       { label: 'Raise three legions and offer them to the Republic.', blocked: (s) => (s.player.money < 60_000 ? 'You need 60,000 denarii for arms and pay.' : null), hint: () => '−60,000; a command of 3 legions for two years by special decree; dignitas +15, popularity +6; Optimates −10: they will never forgive it', effect: (s, c) => fx.join(fx.money(s, -60_000), warCommand(s, String(c.war), 3, 2, 'The Senate, with a sword at its throat, legalises your army.'), fx.dignitas(s, 15), fx.popularity(s, 6), fx.standing(s, 'optimates', -10)) },
@@ -130,7 +135,7 @@ const EV: Record<string, EventDef> = {
   },
   young_imperium: {
     id: 'young_imperium', image: '🦅', title: () => 'No One Else Will Go',
-    valid: (s, c) => atLiberty(s) && s.world.wars.some((w) => w.id === c.war),
+    valid: (s, c) => mayCommand(s) && s.world.wars.some((w) => w.id === c.war),
     text: (s, c) => { const w = s.world.wars.find((x) => x.id === c.war)!; return `The war against ${w.name} goes badly, and at the assembly to choose a commander no man of consular rank puts his name forward. Then someone calls yours. You are ${age(s, player(s))} and have held no office that carries imperium. The crowd takes it up. Scipio was twenty-five when the people gave him Spain.`; },
     options: [
       { label: 'Step forward and accept.', hint: () => 'A command of 2 legions for three years with proconsular power; dignitas +12; the senior men −1 opinion each, and Optimates −6', effect: (s, c) => fx.join(warCommand(s, String(c.war), 2, 3, 'The people give you proconsular imperium by a special law.'), fx.dignitas(s, 12), fx.standing(s, 'optimates', -6)) },

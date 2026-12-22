@@ -44,7 +44,7 @@ const EV: Record<string, EventDef> = {
   },
   trib_road: {
     id: 'trib_road', image: '🛤', title: () => 'The Road',
-    text: () => 'With no enemy to fight, the legion is put to building a road through the hills: ditches, gravel, paving stones, and milestones every thousand paces. The legate leaves the work to you.',
+    text: (s) => (s.world.wars.some((w) => w.province === (s.player.staffPost?.province ?? 'italia')) ? 'The enemy is a long way off this month, and a general who leaves soldiers idle regrets it. The' : 'With no enemy to fight, the') + ' legion is put to building a road through the hills: ditches, gravel, paving stones, and milestones every thousand paces. The legate leaves the work to you.',
     options: [
       { label: 'Drive them hard and finish it this season.', hint: (s) => `Stewardship check ${pct(fx.checkChance(s, 'stewardship', 7))}: a road with your name on the milestones (dignitas +5, stewardship +1); otherwise fever and half a road (stress +4)`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'stewardship', 7)) ? fx.join('The road is done by the autumn. The milestones carry your name.', fx.dignitas(s, 5), fx.improve(s, 'stewardship')) : fx.join('Half the men are down with fever and the road is half done.', fx.stress(s, 4))) },
       { label: 'Work them steadily, and keep them fit.', hint: () => 'Safe: dignitas +2; Martial +1', effect: (s) => fx.join('A good road, built without killing anyone. The men like you for it.', fx.dignitas(s, 2), fx.improve(s, 'martial')) },

@@ -117,9 +117,9 @@ const K = (s: GameState, c: Ctx): Person | undefined => (c.kid ? s.people[String
 /** The child's mother, if she lives. */
 const motherOf = (s: GameState, k?: Person): Person | undefined => { const m = k?.motherId ? s.people[k.motherId] : undefined; return m?.alive ? m : undefined; };
 
-/** Your child born a month or two ago, if one is in the house. */
+/** Your child born this month, not yet named, if one is in the house. */
 export function newborn(s: GameState): Person | undefined {
-  return livingKids(s).find((k) => stillYours(s, k) && monthsOld(s, k) >= 1 && monthsOld(s, k) <= WINDOW);
+  return livingKids(s).find((k) => stillYours(s, k) && monthsOld(s, k) === 0);
 }
 
 export type Why = 'weak' | 'poor' | 'daughter' | 'crowded';
@@ -215,7 +215,7 @@ function whyWords(s: GameState, c: Ctx, k: Person): string {
   switch (String(c.why)) {
     case 'weak': return `${cap(he(f))} is small and weak and will hardly take the breast, and the midwife ${s.player.inRome ? 'does not meet your eye' : 'has little hope'}. The Twelve Tables let a father put away a child born deformed. This one is not deformed, only frail, and frail children often die before their naming day anyway.`;
     case 'poor': return `There are ${fmtMoney(Math.max(0, s.player.money))} denarii in the strongbox. Another child is another mouth${f ? ', and one day a dowry' : ''}, and the poor of Rome do not raise every child they are given.`;
-    case 'daughter': return `It is a second daughter. Romulus, they say, bound the Romans to raise every son and the first-born of their daughters, and no more. Men write such things plainly only in letters home: a man in Alexandria once wrote to his wife, between his greetings and a promise to send money, "if it is a boy, let it be; if it is a girl, cast it out."`;
+    case 'daughter': return `It is a ${ORD[Math.max(1, livingKids(s).filter((p) => p.gender === 'f').length - 1)] ?? 'second'} daughter. Romulus, they say, bound the Romans to raise every son and the first-born of their daughters, and no more. Men write such things plainly only in letters home: a man in Alexandria once wrote to his wife, between his greetings and a promise to send money, "if it is a boy, let it be; if it is a girl, cast it out."`;
     default: { const n = livingKids(s).length; return `This is your ${ORD[n - 1] ?? `${n}th`} living child. Polybius blamed the Greeks of his day for raising one child or two, to leave them rich; the fathers of the great houses of Rome do the same sums, and say less.`; }
   }
 }
@@ -250,6 +250,14 @@ export function expositioMonthly(s: GameState): void {
     return;
   }
   if (s.flags.expositioAt !== undefined && now(s) - s.flags.expositioAt < COOLDOWN) return;
+}
+
+/** The naming day of a child born this month. Wired in turn.ts straight after the births, so the question comes with
+ *  the news of the birth, before anyone has been named: at home after the child is lifted from the floor, and far from
+ *  Rome before the letter that says who lifted it and what it was called. */
+export function namingDay(s: GameState): void {
+  if (s.gameOver || player(s).exiled || isWard(s)) return;
+  if (s.flags.expositioAt !== undefined && now(s) - s.flags.expositioAt < COOLDOWN) return;
   const k = newborn(s);
   if (!k) return;
   const why = pressureOf(s, k);
@@ -257,7 +265,8 @@ export function expositioMonthly(s: GameState): void {
   s.flags.expositioAt = now(s);
   const freed = household(s).filter((x) => x.freed && !x.id.startsWith('foster_'));
   const x = freed.length ? pick(s, freed) : undefined;
-  s.pending.push({ eventId: 'expositio_dies', ctx: { kid: k.id, why, fid: x?.id ?? '', foster: x?.name ?? pick(s, FREEDWOMEN), fsex: x ? 'm' : 'f' } });
+  const told = s.pending.findIndex((e) => e.eventId === 'birth' && e.ctx.childId === k.id);
+  s.pending.splice(told < 0 ? s.pending.length : s.player.inRome ? told + 1 : told, 0, { eventId: 'expositio_dies', ctx: { kid: k.id, why, fid: x?.id ?? '', foster: x?.name ?? pick(s, FREEDWOMEN), fsex: x ? 'm' : 'f' } });
 }
 
 // ————————————————— Scenes —————————————————

@@ -2,6 +2,7 @@ import { ACTIONS } from './actions';
 import { canCrossRubicon, beginCivilWar } from './era';
 import { clamp } from './rng';
 import { addOpinion, player, stat } from './util';
+import { killPerson } from './family';
 import * as fx from './effects';
 
 const isPrinceps = (s: Parameters<typeof player>[0]) => s.princepsId === s.playerId;
@@ -83,13 +84,12 @@ ACTIONS.push(
     visible: isPrinceps,
     arg: {
       kind: 'person', label: 'Who will be purged?',
-      options: (s) => Object.values(s.people).filter((p) => p.alive && p.senator && p.gender === 'm' && p.opinion < 0 && p.id !== s.playerId).sort((a, b) => a.opinion - b.opinion).slice(0, 25)
+      options: (s) => Object.values(s.people).filter((p) => p.alive && p.senator && p.gender === 'm' && p.opinion < 0 && p.id !== s.playerId && !s.families[p.familyId]?.isPlayer).sort((a, b) => a.opinion - b.opinion).slice(0, 25)
         .map((p) => ({ value: p.id, label: `${p.praenomen} ${p.nomen} ${p.cognomen ?? ''}`, detail: `opinion ${p.opinion}` })),
     },
     run: (s, pid) => {
       const p = s.people[pid!];
-      p.alive = false;
-      p.deathYear = s.year;
+      killPerson(s, p, ', denounced and dead in his own house'); // his widow, his seats and his house's headship with him
       const fam = s.families[p.familyId];
       const seized = Math.round(fam.wealth * 0.4);
       fam.wealth -= seized;

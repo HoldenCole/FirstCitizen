@@ -9,6 +9,7 @@ import { chance, rand } from './rng';
 import { addOpinion, addRelation, age, log, player, shortName } from './util';
 import { addBond, bonds, bondsWith, breach, cleanWhy, inheritWhy, repay } from './bonds';
 import { rel } from './religionState';
+import { inTheField } from './provstate';
 import * as fx from './effects';
 import { caduca, caducaHint } from './iusLiberorum';
 
@@ -95,7 +96,7 @@ export function officiaMonthly(s: GameState): void {
   }
   // abroad: a sworn friend in Rome keeps your name alive in the Senate while you are away
   if (!s.player.inRome && !player(s).exiled && now - (s.flags.romeFriendAt ?? -99) >= ROME_FRIEND_GAP && chance(s, 0.05)) {
-    const f = bonds(s).filter((b) => b.kind === 'amicitia' && b.broken === undefined).map((b) => s.people[b.pid]).find((q) => q?.alive && q.senator && !q.exiled && q.opinion >= 10);
+    const f = bonds(s).filter((b) => b.kind === 'amicitia' && b.broken === undefined).map((b) => s.people[b.pid]).find((q) => q?.alive && q.senator && !q.exiled && q.opinion >= 10 && !inTheField(s, q.id));
     if (f) { s.flags.romeFriendAt = now; s.pending.push({ eventId: 'friend_in_rome', ctx: { pid: f.id, v: freshLetter(s) } }); return; }
   }
   // old age: the reckoning of a life's obligations, once

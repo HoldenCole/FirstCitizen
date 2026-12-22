@@ -55,7 +55,8 @@ export function collegaMonthly(s: GameState): void {
   const c = colleague(s);
   if (c) {
     if (s.flags.collegaShut && chance(s, 0.25)) { fx.popularity(s, -1); log(s, `Another edict of ${shortName(c)} is posted in the Forum, mocking you. Crowds gather to read it. (Popularity −1)`, 'bad'); }
-    if (s.month === 11 && !s.pending.some((p) => p.eventId === 'collega_oath')) s.pending.push({ eventId: 'collega_oath', ctx: { cid: c.id } });
+    // his last month in office (asked in November, before the calendar turns: in January he is no longer consul)
+    if (s.month >= 10 && !s.pending.some((p) => p.eventId === 'collega_oath')) s.pending.push({ eventId: 'collega_oath', ctx: { cid: c.id } });
     return;
   }
   // the duel starts in the first months of the year; it waits for nothing else in the queue

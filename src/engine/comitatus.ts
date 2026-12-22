@@ -487,6 +487,10 @@ function youngTerms(s: GameState, it: Iter): string {
     ? (wellBorn(s) ? ' as a contubernalis, a young man of good family who shares the general\'s tent and learns war at his side' : ' as a contubernalis, who shares the general\'s tent and learns war at his side')
     : ', to learn war and the world at his side';
   const sp = sponsor(s);
+  const ask = s.sflags.comesAsked === `${s.playerId}|${name}`, rode = s.sflags.comesRode === `${s.playerId}|${name}`;
+  const away = ` You would go at your own cost and be away from Rome about ${monthsLeft(s, it)} months, until ${ymLabel(it.home)}.`;
+  if (rode) return `${sp.who} writes that ${name} has asked after you, and what became of the young man who used to ride in his train. There is a place for you in it again, if you want one.${away}`;
+  if (ask) return `${sp.who} writes again, and wastes no words this time: ${name} is making up his train, young men are wanted in it, and he will put your name forward if you tell him to.${away}`;
   return `${sp.who}${sp.rides ? `, who rides among ${poss(name)} friends,` : ''} writes that he could ask ${name} to take you in his train${as}. You would go at your own cost and be away from Rome about ${monthsLeft(s, it)} months, until ${ymLabel(it.home)}.`;
 }
 
@@ -494,6 +498,7 @@ function setOut(s: GameState, it: Iter, young = false): string {
   const fromPost = onPost(s);
   const ld = leaderOf(s, it);
   const name = leadName(s, it);
+  if (young) s.sflags.comesRode = `${s.playerId}|${name}`;
   s.sflags[K.iter] = it.id;
   s.sflags[K.who] = s.playerId;
   s.sflags[K.caesar] = name;
@@ -652,7 +657,7 @@ const EV: Record<string, EventDef> = {
         } },
       { label: 'Stay in Rome.',
         hint: () => `Stress ${sg(N.youngStayStress)}; nothing else changes`,
-        effect: (s, c) => fx.join(`You thank ${sponsor(s).short} and stay in Rome. ${leadName(s, iterOf(c))} goes without you`, fx.stress(s, N.youngStayStress)) },
+        effect: (s, c) => fx.join(`You thank ${sponsor(s).short} and stay in Rome. There are other young men to fill ${poss(leadName(s, iterOf(c)))} tents`, fx.stress(s, N.youngStayStress)) },
     ],
   },
 
