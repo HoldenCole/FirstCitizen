@@ -300,7 +300,7 @@ function hireText(s: GameState, c: Ctx): string {
 }
 const hireHint = (s: GameState, c: Ctx, spare: boolean) => {
   const n = spare ? 1 : deaths(s);
-  const risk = spare ? `${pct(MISSIO_DEATH)} a man dies of his wounds all the same` : `${pct(deathOdds(s))} the editor lets the beaten die: ${n} men killed`;
+  const risk = spare ? `${pct(MISSIO_DEATH)} a man dies of his wounds all the same` : `${pct(deathOdds(s))} the editor lets the beaten die: ${n} ${n === 1 ? 'man' : 'men'} killed`;
   const won = s.sflags.familiaStar ? `; ${star(s)} fights (his victories +1)` : '';
   return `+${fmt(spare ? missioFee(s) : hireFee(s))} denarii${spare ? '' : ` (${HIRE_PER_MAN} a man)`}; ${risk} (troupe −${n}, and ${n === 1 ? 'his' : 'their'} price paid: +${fmt(n * BLOOD_PRICE)})${won}${houseHint(s, c, spare ? 2 : 5)}${shameHint(s)}`;
 };
@@ -308,7 +308,7 @@ function hire(s: GameState, c: Ctx, spare: boolean): string {
   const fee = spare ? missioFee(s) : hireFee(s);
   const n = spare ? 1 : deaths(s);
   const died = chance(s, spare ? MISSIO_DEATH : deathOdds(s));
-  const lead = died ? (spare ? 'One man dies of his wounds all the same' : `The crowd wants blood and the editor gives it: ${n} of your men die on the sand`)
+  const lead = died ? (spare ? 'One man dies of his wounds all the same' : `The crowd wants blood and the editor gives it: ${n === 1 ? 'one of your men dies' : `${n} of your men die`} on the sand`)
     : spare ? 'Every beaten man is spared, as agreed, and the crowd grumbles' : 'The editor is generous with mercy, and all your men walk out';
   const out = [fx.money(s, fee)];
   if (s.sflags.familiaStar) { s.flags.familiaWins = wins(s) + 1; out.push(`${star(s)} wins his bout (his ${nth(wins(s))} victory)`); }
@@ -377,11 +377,11 @@ const EV: Record<string, EventDef> = {
     options: [
       // —— Caesar's games, 65 BC ——
       { label: 'Hire them to Caesar.', hidden: notCaesar, blocked: (_s, c) => (c.kind !== 'caesar' ? 'Not this time' : null),
-        hint: (s) => `+${fmt(caesarFee(s))} denarii; ${pct(deathOdds(s))}: ${deaths(s)} men die in the arena (${lossHint(s, deaths(s))}) and their price is paid (+${fmt(deaths(s) * BLOOD_PRICE)}); the populares +2, the optimates −2${caesarMan(s) ? '; Caesar +10' : ''}${shameHint(s)}`,
+        hint: (s) => `+${fmt(caesarFee(s))} denarii; ${pct(deathOdds(s))}: ${deaths(s)} ${deaths(s) === 1 ? 'man dies' : 'men die'} in the arena (${lossHint(s, deaths(s))}) and their price is paid (+${fmt(deaths(s) * BLOOD_PRICE)}); the populares +2, the optimates −2${caesarMan(s) ? '; Caesar +10' : ''}${shameHint(s)}`,
         effect: (s) => {
           const fee = caesarFee(s), n = deaths(s), died = chance(s, deathOdds(s));
           const out = [fx.money(s, fee)];
-          if (died) out.push(`${n} of your men die in the arena`, fx.money(s, n * BLOOD_PRICE), lose(s, n));
+          if (died) out.push(`${n === 1 ? 'One of your men dies' : `${n} of your men die`} in the arena`, fx.money(s, n * BLOOD_PRICE), lose(s, n));
           out.push(fx.standing(s, 'populares', 2), fx.standing(s, 'optimates', -2));
           const cz = caesarMan(s);
           if (cz) { addOpinion(cz, 10, 'You hired him gladiators for his games'); out.push('Caesar +10'); }

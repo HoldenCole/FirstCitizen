@@ -42,6 +42,12 @@ const SLOW = /illness|would not break|old age|of his wounds|in his bed|wasting|c
 const FAST = /suddenly|killed|cut down|stabbed|executed|beheaded|clubbed|by his own hand|opening his veins|martyr|devoted|drowned|shipwreck|under the clubs/i;
 export const slowDeath = (cause: string): boolean => SLOW.test(cause) && !FAST.test(cause);
 
+/** A sudden end that comes to a man at home, or wherever he lives; any other tells its own place (cut down in the Forum, killed
+ *  at Cannae), and the scene does not put him in his house as well. */
+const INDOORS = /suddenly|by his own hand|opening his veins/i;
+export const placedByCause = (cause: string, where: string): boolean => !slowDeath(cause) && !INDOORS.test(cause)
+  && (where === 'in his house in Rome' || /\b(?:at|in|on|beside|before|under|leading)\b/i.test(cause));
+
 /** Where the head of the house is when he dies, read before playerDies clears his posting. */
 export function deathPlace(s: GameState): string {
   const pc = player(s);

@@ -44,7 +44,7 @@ export function pickGuardian(s: GameState): Person | undefined {
   // a father's will named his sworn friend tutor before his kin, if he had one (tutor testamentarius)
   const sworn = bonds(s).filter((b) => b.kind === 'amicitia' && b.broken === undefined).map((b) => s.people[b.pid]).filter((p) => p?.alive && !p.exiled && age(s, p) >= 25 && age(s, p) <= 70);
   if (sworn.length) return sworn.sort((a, b) => b.opinion - a.opinion)[0];
-  const kin = Object.values(s.people).filter((p) => p.alive && p.id !== pc.id && p.gender === 'm' && p.familyId === s.playerFamilyId && age(s, p) >= 25 && age(s, p) <= 70);
+  const kin = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.id !== pc.id && p.gender === 'm' && p.familyId === s.playerFamilyId && age(s, p) >= 25 && age(s, p) <= 70);
   if (kin.length) return kin.sort((a, b) => age(s, b) - age(s, a))[0];
   const friends = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.gender === 'm' && !s.families[p.familyId]?.isPlayer && age(s, p) >= 30 && age(s, p) <= 70 && (p.senator || s.families[p.familyId]?.headId === p.id));
   return friends.sort((a, b) => b.opinion + s.families[b.familyId].relation - (a.opinion + s.families[a.familyId].relation))[0];
@@ -73,7 +73,7 @@ export function wardMonthly(s: GameState, lines: string[]): void {
   if (!isWard(s)) return;
   const pc = player(s);
   let g = guardianOf(s);
-  if (!g?.alive) {
+  if (!g?.alive || g.exiled) { // a banished man manages nobody's estate
     const old = g;
     delete s.sflags.guardian;
     g = pickGuardian(s);
@@ -81,7 +81,7 @@ export function wardMonthly(s: GameState, lines: string[]): void {
       s.sflags.guardian = g.id;
       s.flags.guardianHonesty = randInt(s, 35, 85);
       if (bonded(s, g.id, 'amicitia')) s.flags.guardianHonesty = Math.max(s.flags.guardianHonesty, 75); // a sworn friend keeps faith with the dead
-      const t = `${old ? `Your guardian ${shortName(old)} is dead. ` : ''}The praetor names ${shortName(g)} your new guardian.`;
+      const t = `${old ? `Your guardian ${shortName(old)} is ${old.alive ? 'banished' : 'dead'}. ` : ''}The praetor names ${shortName(g)} your new guardian.`;
       log(s, t, 'family');
       lines.push(t);
     }

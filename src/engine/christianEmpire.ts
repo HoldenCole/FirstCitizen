@@ -423,7 +423,7 @@ const CE_EVENTS: Record<string, EventDef> = {
   decius_censor: {
     id: 'decius_censor', image: '📜', title: () => 'A Censor for Rome',
     valid: (_s, c) => !!_s.people[String(c.pid)]?.alive,
-    text: (s, c) => `A letter from ${shortName(reigningPrinceps(s)!)}, read out in the curia: the emperor, who means to restore the old Roman virtues and the old gods with them, asks the Senate to choose a censor, as the Republic once did. No senator has held the office in living memory; the emperors have taken it themselves since Vespasian.\n\nThe house does not even wait for the question to be put. "${shortName(s.people[String(c.pid)])}! His whole life has been a censorship!" they cry, over and over. All eyes turn to the old consular, and to you.`,
+    text: (s, c) => `A letter from ${shortName(reigningPrinceps(s)!)} is read out in the curia, and it is said that he means to bring back the censors, with the old virtues and the old gods. Nothing has been put to the vote. No senator has held the office in living memory; the emperors have taken it themselves since Vespasian.\n\nThe benches do not wait to be asked. "${shortName(s.people[String(c.pid)])}! His whole life has been a censorship!" they cry, over and over. All eyes turn to the old consular, and to you.`,
     options: [
       {
         label: 'Join the acclamation.', hint: () => 'Valerian\'s opinion +10; the Princeps\' opinion +3; Traditionalists +3',

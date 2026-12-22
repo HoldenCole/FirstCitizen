@@ -107,7 +107,7 @@ day({ id: 'soc_varius', at: [-90, 3], ready: warOn, scenes: (s) => (inCity(s) ? 
   news: () => 'News from Rome: the tribune Varius has a court sitting to find out who advised the allies to rise. It is the only one that is open, and it finds against men the knights dislike.' });
 // the battle is fought at the end of June (data/histwars.ts consul_dead), and these come when it has gone as it went: a man
 // in that army who helped to win it has his own fight instead. In the ranks the scene stands for the fight.
-day({ id: 'soc_bier', at: [-90, 6], late: 2, ready: fell, scenes: (s) => (inCity(s) ? ['hg_soc_bier'] : italy(s) ? ['hg_mar_tolenus'] : []),
+day({ id: 'soc_bier', at: [-90, 6], late: 2, ready: fell, scenes: (s) => (inCity(s) ? ['hg_soc_bier'] : italy(s) ? ['hg_mar_tolenus'] : []), tells: /Tolenus|Rutilius/,
   after: (s, seen) => { if (seen) s.pending = s.pending.filter((e) => !((e.eventId === 'soldier_battle' || e.eventId === 'soldier_fight') && e.ctx.hw === 'social' && e.ctx.ch === 'consul_dead')); } });
 day({ id: 'mar_kin', at: [-90, 8], ready: warOn, scenes: (s) => (italy(s) ? ['hg_mar_kin'] : []) });
 day({ id: 'mar_asculum', at: [-89, 10], ready: rep, scenes: (s) => (italy(s) ? ['hg_mar_asculum'] : []),

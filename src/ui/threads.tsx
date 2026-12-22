@@ -15,7 +15,7 @@ import { interest } from '../engine/alimenta';
 import { PROVINCES } from '../data/world';
 import { store, type Tab } from './store';
 import { Who } from './character';
-import { tribus, tribusPart } from '../engine/tribus';
+import { tribesLive, tribus, tribusPart } from '../engine/tribus';
 import { ledger, myDynast, rivalDynast } from '../engine/dynastState';
 import { followers } from '../engine/followingState';
 import { foster } from '../engine/collactaneus';
@@ -64,7 +64,7 @@ export function Threads({ s }: { s: GameState }) {
   else if (s.flags.goutUntil !== undefined) items.push({ text: `Gout: water and barley for ${s.flags.goutUntil - s.stats.monthsPlayed} more months.`, tip: 'Then the swelling goes down for good.' });
   { const fb = foster(s); if (fb) items.push({ text: `${fb.name}, your foster-brother, ${fb.freed ? 'now your freedman' : 'still your slave'}, keeps your letters.`, tip: fb.freed ? 'Your freedman. If you fall into debt he may bring you his savings.' : 'You can still free him with the Free a Slave action.' }); }
   { const fs = followers(s); if (fs.length) items.push({ text: `Your following: ${fs.map((p) => shortName(p)).join(', ')}.`, tip: 'Each follower brings a vote in elections (at most 4); with 3 or more your influence grows by 1 a month. They will ask for your help, and leave if you refuse.' }); }
-  if (s.flags.tribeFavor !== undefined) { const tp = tribusPart(s); items.push({ text: `Your tribe, the ${tribus(s)}: goodwill ${s.flags.tribeFavor}/10${tp ? ` (${tp[1] > 0 ? "+" : ""}${tp[1]} votes)` : ""}.`, cls: s.flags.tribeFavor <= 1 ? "bad" : undefined, tip: "Help your tribesmen with dowries, loans and suits. While the tribes still elect (to AD 14), goodwill of 4 or more brings votes in every election; 1 or less costs them." }); }
+  if (s.flags.tribeFavor !== undefined && tribesLive(s)) { const tp = tribusPart(s); items.push({ text: `Your tribe, the ${tribus(s)}: goodwill ${s.flags.tribeFavor}/10${tp ? ` (${tp[1] > 0 ? "+" : ""}${tp[1]} votes)` : ""}.`, cls: s.flags.tribeFavor <= 1 ? "bad" : undefined, tip: "Help your tribesmen with dowries, loans and suits. While the tribes still elect (to AD 14), goodwill of 4 or more brings votes in every election; 1 or less costs them." }); }
   if (s.flags.alimentaCap) items.push({ text: `Your land is pledged to the alimenta: ${interest(s.flags.alimentaCap).toLocaleString()} denarii every January to feed your town's children, for you and your heirs.` });
   if (s.sflags.namedTutor && s.people[s.sflags.namedTutor]?.alive) items.push({ text: `Your will names ${shortName(s.people[s.sflags.namedTutor])} guardian of your heir, should you die before the boy comes of age.` });
   if (s.sflags.patronOf && PROVINCES[s.sflags.patronOf]) items.push({ text: `Patron of ${PROVINCES[s.sflags.patronOf].name}: its tablet hangs in your atrium, and its petitions come to you.`, cls: 'good' });

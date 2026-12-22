@@ -94,7 +94,7 @@ day({ id: 'tem_ring', at: [70, 6], ready: siege, scenes: (s) => (there(s) ? ['hg
 day({ id: 'tem_fire', at: [70, 7], ready: siege, scenes: (s) => (there(s) ? ['hg_tem_council', 'hg_tem_fire'] : []),
   after: (s, seen) => { if (seen) s.flags.hgx_templum = 1; } });
 // the city falls in September; the soldier who has been through all of it is not sent through the breach once more
-day({ id: 'tem_upper', at: [70, 9], late: 3, ready: (s) => titus(s) && s.sflags.hwc_jewish_jerusalem === 'won', scenes: (s) => (there(s) && s.flags.hgx_templum ? ['hg_tem_upper'] : []),
+day({ id: 'tem_upper', at: [70, 9], late: 3, ready: (s) => titus(s) && s.sflags.hwc_jewish_jerusalem === 'won', scenes: (s) => (there(s) && s.flags.hgx_templum ? ['hg_tem_upper'] : []), tells: /Jerusalem/,
   after: (s, seen) => { if (seen && ranks(s)) s.pending = s.pending.filter((e) => !((e.eventId === 'soldier_battle' || e.eventId === 'soldier_fight') && e.ctx.hw === 'jewish' && e.ctx.ch === 'jerusalem')); } });
 day({ id: 'tem_triumph', at: [71, 5], ready: flaviansReign, scenes: (s) => (inCity(s) ? ['hg_tem_triumph'] : []),
   news: () => 'News from Rome: Vespasian and Titus have triumphed together over the Jews, in one chariot after the other. The golden table and the lampstand of the Temple were carried through the Forum, and their captain Simon was put to death at the end of it.' });

@@ -52,9 +52,10 @@ export const winterPolls = (s: Clock): boolean => marchYear(pollYear(s) + 1);
 
 /** The turn of the magistrates' year, once the calendar has moved on: this month they lay down office and enter it. */
 export const magistratesTurn = (s: Clock): boolean => s.month === entryMonth(s.year);
-/** The magistrates of this year already hold office (a game begun, or saved, with them in their seats). */
-export const seated = (s: GameState): boolean =>
-  s.flags.seatedYear === s.year || (s.magistrates.consul ?? []).some((id) => s.people[id]?.offices.some((o) => o.office === 'consul' && o.year === s.year));
+/** The magistrates of this year already hold office. A game saved before the old calendar was kept has no mark of it: there it
+ *  is read from the consuls' own records, until its first March. */
+export const oldSave = (s: GameState): boolean => s.flags.seatedYear === undefined;
+export const seated = (s: GameState): boolean => (!oldSave(s) ? s.flags.seatedYear === s.year : (s.magistrates.consul ?? []).some((id) => s.people[id]?.offices.some((o) => o.office === 'consul' && o.year === s.year)));
 
 /** The last month of a magistrate's or a governor's year, as "the end of 91 BC" or "the Ides of March, 216 BC". */
 export function termEnd(untilYear: number): string {

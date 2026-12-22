@@ -9,7 +9,7 @@ import * as fx from './effects';
 import { addOpinion, age, player, shortName } from './util';
 import { TOGA_AGE } from './childState';
 import { household } from './householdState';
-import { bump, comitia, tribus } from './tribus';
+import { bump, comitia, tribesLive, tribus } from './tribus';
 import { bond, hasHospes } from './hospitium';
 
 type Key = 'tribe' | 'freed' | 'hospes' | 'ward' | 'client';
@@ -19,7 +19,7 @@ const ward = (s: GameState) => { const w = s.people[s.sflags.tutelaOf ?? '']; re
 /** The callers your house can draw this morning. */
 export function callers(s: GameState): Key[] {
   const k: Key[] = ['client'];
-  if (!s.flags.peregrinus && !s.flags.latinus && (comitia(s) || s.flags.tribeFavor !== undefined)) k.push('tribe');
+  if (!s.flags.peregrinus && !s.flags.latinus && tribesLive(s) && (comitia(s) || s.flags.tribeFavor !== undefined)) k.push('tribe');
   if (freedman(s)) k.push('freed');
   if (hasHospes(s)) k.push('hospes');
   if (ward(s)) k.push('ward');

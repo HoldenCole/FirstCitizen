@@ -1,4 +1,4 @@
-import { magistratesTurn, marchYear, seated, toPolls } from './romanYear';
+import { magistratesTurn, marchYear, oldSave, seated, toPolls } from './romanYear';
 import { imperialNames } from './factionNames';
 import { rememberDeeds } from './natura';
 import { eduCapacity, schoolingMonthly } from './education';
@@ -645,7 +645,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
 
   // —— Elections ——
   // (a game saved before the old calendar was kept has voted, or seated its men, already: engine/romanYear.ts)
-  if (toPolls(s) === 0 && !(marchYear(s.year) && s.month < ELECTION_MONTH && (seated(s) || Object.values(s.electedNext).some((x) => x.length)))) holdElections(s);
+  if (toPolls(s) === 0 && !(marchYear(s.year) && s.month < ELECTION_MONTH && oldSave(s) && (seated(s) || Object.values(s.electedNext).some((x) => x.length)))) holdElections(s);
 
   // —— Trial due? ——
   // a magistrate or a governor cannot be tried while he holds office: the charge waits for him (engine/courts.ts)

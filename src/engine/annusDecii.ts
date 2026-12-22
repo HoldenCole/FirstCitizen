@@ -111,7 +111,7 @@ day({ id: 'dec_fabian', at: [250, 1], ready: decius, scenes: (s) => (inCity(s) ?
 day({ id: 'dec_prison', at: [250, 3], ready: decius, scenes: (s) => (inCity(s) ? ['hg_dec_prison'] : []) });
 day({ id: 'dec_fallen', at: [251, 2], ready: (s) => heldThrone(s, 'decius'), scenes: (s) => (inCity(s) ? ['hg_dec_fallen'] : []) });
 day({ id: 'dec_news', at: [251, 6], late: 2, ready: abritusLost, scenes: (s) => (inCity(s) ? ['hg_dec_news'] : staff(s) ? ['hg_dec_terms'] : []) });
-day({ id: 'dec_beroe', at: [250, 7], late: 1, ready: (s) => s.sflags.hwc_goths_beroe === 'lost', scenes: (s) => (staff(s) ? ['hg_dec_beroe'] : []) });
+day({ id: 'dec_beroe', at: [250, 7], late: 1, ready: (s) => s.sflags.hwc_goths_beroe === 'lost', scenes: (s) => (staff(s) ? ['hg_dec_beroe'] : []), tells: /Beroe/ });
 day({ id: 'dec_philippopolis', at: [250, 10], ready: (s) => s.sflags.hwc_goths_beroe === 'lost' && decius(s), scenes: (s) => (staff(s) ? ['hg_dec_philippopolis'] : []),
   news: () => 'News from Thrace: Philippopolis has fallen to King Cniva and the Goths, with everyone from the country round who had taken refuge there. Its governor had himself hailed emperor and tried to make terms.' });
 day({ id: 'dec_marsh', at: [251, 5], ready: (s) => decius(s) && isAlive(s, 'gallus') && s.sflags.hwc_goths_abritus === undefined && s.world.wars.some((w) => w.hist === 'goths'), scenes: (s) => (staff(s) ? ['hg_dec_marsh'] : []) });

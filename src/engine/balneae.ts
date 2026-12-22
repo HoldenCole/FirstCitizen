@@ -168,11 +168,14 @@ const vetLine = (c: Ctx) => (Number(c.served) ? (c.where ? `You know the face: h
 const vetGain = (c: Ctx) => (Number(c.served) ? 2 : 1);
 /** how you come on him (ctx.v, chosen when the scene is queued): an old soldier with no slave to scrape him (Hadrian's
  *  veteran at the wall, Historia Augusta, Hadrian 17.6), seen four ways, so a life never meets the same one twice */
+/** Discharge money is Augustus' (13 BC: Cassius Dio 54.25); before it a man came home with his pay. */
+const bounty = (s: GameState): string => (s.year < -13 ? 'A soldier\'s pay' : 'A soldier\'s bounty');
 export const VET_OPENINGS: ((s: GameState, c: Ctx) => string)[] = [
-  (s, c) => `In the hot room at ${bathName(s)} an old man is rubbing his back against the marble wall, up and down, like an ox at a gatepost. ${vetLine(c)} Someone asks him why he lets the wall do it. "Because I have no slave to scrape me," he says. "A soldier's bounty doesn't run to slaves."`,
-  (s, c) => `In the warm room at ${bathName(s)} an old man is trying to scrape his own back with a bronze strigil, reaching over one shoulder and then the other and missing the middle every time. ${vetLine(c)} A young man laughs and asks where his slave is. "Haven't got one," he says. "A soldier's bounty doesn't run to slaves, and the gods made my arms too short."`,
-  (s, c) => `In the changing room at ${bathName(s)} an old man sits on the bench oiled but unscraped, the oil going grey on his skin while the slaves of richer men work around him. ${vetLine(c)} When the attendant asks whose slave will scrape him, he spreads his hands. "Nobody's," he says. "A soldier's bounty doesn't run to slaves."`,
-  (s, c) => `There is a queue for the masseur at ${bathName(s)}, and an old man at the back of it counts the coins in his palm, finds them short and goes off to work his back against a column, grunting. ${vetLine(c)} "No slave to scrape me," he tells the man who stares. "A soldier's bounty doesn't run to slaves."`,
+  // the wall is a story of Hadrian's (Historia Augusta, Hadrian 17.6-7): it is told of his own years and those after him
+  (s, c) => (s.year < 117 || s.year > 180 ? `In the hot room at ${bathName(s)} an old man goes along the bench with a strigil in his hand, asking one after another to do the middle of his back. ${vetLine(c)} Someone asks him where his slave is. "I had a comrade for it," he says. "He died in the autumn."` : `In the hot room at ${bathName(s)} an old man is rubbing his back against the marble wall, up and down, like an ox at a gatepost. ${vetLine(c)} Someone asks him why he lets the wall do it. "Because I have no slave to scrape me," he says. "${bounty(s)} doesn't run to slaves."`),
+  (s, c) => `In the warm room at ${bathName(s)} an old man is trying to scrape his own back with a bronze strigil, reaching over one shoulder and then the other and missing the middle every time. ${vetLine(c)} A young man laughs and asks where his slave is. "Haven't got one," he says. "${bounty(s)} doesn't run to slaves, and the gods made my arms too short."`,
+  (s, c) => `In the changing room at ${bathName(s)} an old man sits on the bench oiled but unscraped, the oil going grey on his skin while the slaves of richer men work around him. ${vetLine(c)} When the attendant asks whose slave will scrape him, he spreads his hands. "Nobody's," he says. "${bounty(s)} doesn't run to slaves."`,
+  (s, c) => `There is a queue for the masseur at ${bathName(s)}, and an old man at the back of it counts the coins in his palm, finds them short, and goes off to do what he can of it himself, grunting. ${vetLine(c)} "No slave to scrape me," he tells the man who stares. "${bounty(s)} doesn't run to slaves."`,
 ];
 
 // ——— a word in the warm room ———
@@ -399,7 +402,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   balneae_veteranus: {
-    id: 'balneae_veteranus', image: '🛡', title: () => 'An old soldier at the wall',
+    id: 'balneae_veteranus', image: '🛡', title: (_s, c) => ((Number(c.v) || 0) % VET_OPENINGS.length === 0 ? 'An Old Soldier in the Hot Room' : 'An Old Soldier at the Baths'),
     text: (s, c) => VET_OPENINGS[(Number(c.v) || 0) % VET_OPENINGS.length](s, c),
     options: [
       { label: 'Give him a slave of your own, and the money to keep him.', hint: (_s, c) => `−${dn(VET_GIFT)} denarii; clients +${vetGain(c)}; popularity +${vetGain(c)}${Number(c.served) ? ' (the men of your old legion hear of it)' : ''}`,

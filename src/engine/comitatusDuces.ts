@@ -1064,7 +1064,7 @@ const EV: Record<string, EventDef> = {
   // the fight from morning to night, and Constantine's right wing breaking the enemy); the date, 8 October 316, from the
   // Consularia Constantinopolitana
   comes_cibalae: {
-    id: 'comes_cibalae', image: '⚔', title: () => 'Cibalae', valid: still('comes_cibalae'),
+    id: 'comes_cibalae', date: [316, 9], image: '⚔', title: () => 'Cibalae', valid: still('comes_cibalae'),
     text: (s) => `It is the eighth of October, and ${L(s)} has found Licinius near Cibalae in Pannonia, drawn up on the plain below the hill on which the town stands, where the road runs narrow beside a deep marsh. Licinius has thirty-five thousand men, foot and horse; ${L(s)} has twenty thousand. The armies have fought since morning, and neither line has given way.`,
     options: [
       { label: 'Ride with the right wing when it charges.', hint: (s) => joinHint(`${check(s, 'martial', D.cbChargeDc)}: ${dig(D.cbChargeDig)} and ${leadHint(s, D.cbChargeLead)}, or ${hp(D.cbChargeFailHealth)}`),

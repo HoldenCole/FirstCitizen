@@ -63,5 +63,5 @@ scene({
 day({ id: 'cann_quarrel', at: [-216, 6], ready: warOn, scenes: (s) => (rides(s) && !s.sflags.hwc_hannibal_cannae && living(s, 'paullus') && living(s, 'varro') ? ['hg_cann_quarrel'] : []) });
 day({ id: 'cann_water', at: [-216, 7], ready: warOn, scenes: (s) => (rides(s) && !s.sflags.hwc_hannibal_cannae && living(s, 'paullus') ? ['hg_cann_water'] : []) });
 // the field itself comes the month the news of it would (engine/arcCannae.ts)
-day({ id: 'cann_field', at: [-216, 8], late: 6, ready: (s) => s.pending.some((e) => e.eventId === 'han_field'), scenes: () => ['hg_cann_horse', 'han_field', 'hg_cann_busa'],
+day({ id: 'cann_field', at: [-216, 8], late: 6, ready: (s) => s.pending.some((e) => e.eventId === 'han_field'), scenes: () => ['hg_cann_horse', 'han_field', 'hg_cann_busa'], tells: /Cannae/,
   after: (s) => { const f = s.pending.find((e) => e.eventId === 'han_field'); if (f) f.ctx = { ...f.ctx, man: s.playerId }; } }); // the field is his own, not his heir's

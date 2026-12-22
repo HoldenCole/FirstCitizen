@@ -1,3 +1,4 @@
+import { COURSES } from '../data/schools';
 import { fileLines, fileUnder, sceneDate } from './sceneDate';
 import { nextEntryText } from './romanYear';
 import { benchWords, oneJudge } from './bench';
@@ -929,7 +930,7 @@ export const EVENTS: Record<string, EventDef> = {
   },
   rhodes: {
     id: 'rhodes', image: '🏛', title: () => 'The Schools of Rhodes',
-    weight: (s) => { const a = age(s, player(s)); return a >= 18 && a <= 32 && !player(s).senator ? 1.5 : 0; }, once: true,
+    weight: (s) => { const a = age(s, player(s)); return a >= 18 && a <= 32 && !player(s).senator && s.year >= COURSES.rhodes.from! && s.year <= 100 ? 1.5 : 0; }, once: true, // its masters of speaking are those of the late Republic and the first emperors (data/schools.ts)
     text: () => 'The greatest teachers of rhetoric live on Rhodes. A season there would transform your oratory — but it will cost money and time away from Rome.',
     options: [
       { label: 'Sail for Rhodes.', hint: () => '−5,000 denarii, no actions next month; +2 to +3 Oratory, +1 Learning, stress −15', blocked: (s) => (s.player.money < 5000 ? 'Not enough money' : null), effect: (s) => { s.flags.lostActions = 3; return fx.join(fx.money(s, -5000), 'You will be at sea all next month', fx.improve(s, 'oratory', randInt(s, 2, 3)), fx.improve(s, 'learning'), fx.stress(s, -15)); } },
@@ -1216,7 +1217,7 @@ function plagueText(s: GameState, c: Ctx): string {
   const what = kind === 'antonine'
     ? `It came out of the East with the army of Lucius Verus${s.year >= 178 ? ', and now it has come back' : ''}: the story in the camps is that a soldier at Seleucia broke open a golden casket in the temple of Apollo and let it out. A fever, then black pustules over the whole body, then a cough of blood; in nine days the sick are dead or slowly mending.`
     : kind === 'cyprian'
-      ? `The pestilence that rose in Ethiopia and Egypt ${s.year >= 269 ? 'has come back with the Gothic war, and the Goths are dying of it too' : `has reached ${name}`}. The bowels give way and the strength runs out with them, the throat burns, the eyes run red with blood, and in some it rots the feet away. The pagans say the Christians brought it by angering the gods; the bishops tell their people not to be afraid of dying.`
+      ? `The pestilence that rose in Ethiopia and Egypt ${s.year >= 269 ? 'has come back with the Gothic war, and the Goths are dying of it too' : `has reached ${name}`}. The bowels give way and the strength runs out with them, the throat burns, the eyes run red with blood, and in some it rots the feet away. The temple crowds say the Christians brought it by angering the gods; the bishops tell their people not to be afraid of dying.`
       : kind === 'syracuse'
         ? 'Autumn in the marshes below Syracuse. The heat and the foul air off the Anapus have brought pestilence into both camps: the Carthaginians on the low ground by the river are dying in thousands, and your own men have begun to sicken.'
         : role === 'army'

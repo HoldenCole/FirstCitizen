@@ -1,4 +1,4 @@
-import { entryMonth } from './romanYear';
+import { entryMonth, marchYear } from './romanYear';
 import { birthChristianChance, setStatus } from './faithState';
 import type { Background, Faction, Family, GameRules, GameState, Person, Stats, Look } from './types';
 import { GENTES, gentesFor, PRAENOMINA_M, femaleName } from '../data/names';
@@ -342,7 +342,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
     provinces: {},
     pending: [],
     log: [],
-    flags: {},
+    flags: marchYear(sc.year) ? { seatedYear: sc.year } : {},
     sflags: {},
     nextId: 1,
     magistrates: {},

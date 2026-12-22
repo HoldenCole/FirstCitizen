@@ -26,7 +26,15 @@ export const poemOdds = (s: GameState) => fx.checkChance(s, 'learning', 8);
 // dancer); in another age she has a Greek stage name of the common sort
 const FAMOUS = ['Cytheris', 'Arbuscula', 'Dionysia', 'Origo', 'Antiodemis'];
 const COMMON = ['Eucharis', 'Thymele', 'Glycera', 'Chelidonium', 'Lycoris'];
-const namesIn = (year: number) => (year >= -60 && year <= -30 ? FAMOUS : COMMON);
+// Thymele danced under Domitian (Martial 1.4), and Lycoris is the name Gallus gave his Cytheris. Before the Floralia were
+// held every year, from 173 BC (Ovid, Fasti 5.327-330), there is no season of the mimes: she keeps company, as the freedwoman
+// Hispala Faecenia did on the Aventine (Livy 39.9), under a name of the kind the comedies give.
+const COMEDY = ['Philaenium', 'Phronesium', 'Glycerium', 'Selenium', 'Erotium'];
+const MIMES_FROM = -173;
+const namesIn = (year: number) => (year >= -60 && year <= -30 ? FAMOUS : year < MIMES_FROM ? COMEDY : COMMON.filter((n) => (n !== 'Thymele' || year >= 81) && (n !== 'Lycoris' || year > -30)));
+const mimes = (s: GameState) => s.year >= MIMES_FROM;
+/** The love elegy comes in with Gallus and Propertius; before them a man wrote her verses. */
+const elegy = (s: GameState) => (s.year >= -50 ? 'elegies' : 'verses');
 
 /** The actress comes back into your life five to ten years after the summer you loved her (months). */
 export const LOVE_AFTER_MIN = 60;
@@ -171,14 +179,14 @@ const father = (s: GameState) => { const f = s.people[player(s).fatherId ?? ''];
 const EV: Record<string, EventDef> = {
   youth_love: {
     id: 'youth_love', image: '🎭', title: (_s, c) => N(c),
-    text: (_s, c) => `${N(c)} dances in the mimes at the Floralia, a freedwoman with a laugh you can hear from the back of the theatre. Half the young men of Rome are in love with her. For a month, by some miracle, she has preferred you. Your friends are envious; your family has heard.`,
+    text: (s, c) => `${mimes(s) ? `${N(c)} dances in the mimes at the Floralia, a freedwoman with a laugh you can hear from the back of the theatre` : `${N(c)} has a house on the slope of the Aventine, a freedwoman with a laugh you can hear from the street`}. Half the young men of Rome are in love with her. For a month, by some miracle, she has preferred you. Your friends are envious; your family has heard.`,
     options: [
       { label: 'Love her openly, and pay for it.', hint: () => `−${GIFTS.toLocaleString('en-US')} denarii in gifts; stress −10; dignitas −1 (the old men talk). She will care, whatever she says`, blocked: (s) => (s.player.money < GIFTS ? `You need ${GIFTS.toLocaleString('en-US')} denarii` : null),
-        effect: (s, c) => { armLove(s, N(c), 'open'); return fx.join(`A summer of suppers, litters and a villa at Baiae with ${N(c)}`, fx.money(s, -GIFTS), fx.stress(s, -10), fx.dignitas(s, -1)); } },
-      { label: 'Write her poems instead of buying her pearls.', hint: (s) => `Learning check ${Math.round(poemOdds(s) * 100)}%: your elegies are copied all over Rome (popularity +2, learning +1); otherwise she laughs at them (stress +3). She keeps them either way`,
-        effect: (s, c) => { armLove(s, N(c), 'poems'); return chance(s, poemOdds(s)) ? fx.join(`Your elegies to "${N(c)}" are sung at dinner parties all over the city`, fx.popularity(s, 2), fx.improve(s, 'learning')) : fx.join(`${N(c)} reads your verses aloud to her friends, doing your voice`, fx.stress(s, 3)); } },
+        effect: (s, c) => { armLove(s, N(c), 'open'); return fx.join(`A summer of suppers, litters and ${s.year < -150 ? 'a borrowed house by the sea' : 'a villa at Baiae'} with ${N(c)}`, fx.money(s, -GIFTS), fx.stress(s, -10), fx.dignitas(s, -1)); } },
+      { label: 'Write her poems instead of buying her pearls.', hint: (s) => `Learning check ${Math.round(poemOdds(s) * 100)}%: your ${elegy(s)} are copied all over Rome (popularity +2, learning +1); otherwise she laughs at them (stress +3). She keeps them either way`,
+        effect: (s, c) => { armLove(s, N(c), 'poems'); return chance(s, poemOdds(s)) ? fx.join(`Your ${elegy(s)} to "${N(c)}" are sung at dinner parties all over the city`, fx.popularity(s, 2), fx.improve(s, 'learning')) : fx.join(`${N(c)} reads your verses aloud to her friends, doing your voice`, fx.stress(s, 3)); } },
       { label: 'End it, as your family wishes.', hint: (s) => `Stress +6${father(s) ? `; ${shortName(father(s)!)} +10` : ''}; dignitas +1`,
-        effect: (s, c) => { const f = father(s); if (f) addOpinion(f, 10, 'He ended it with the actress'); return fx.join(`You do not go to see ${N(c)} dance again`, fx.stress(s, 6), f ? `${shortName(f)} +10` : '', fx.dignitas(s, 1)); } },
+        effect: (s, c) => { const f = father(s); if (f) addOpinion(f, 10, mimes(s) ? 'He ended it with the actress' : 'He ended it with the freedwoman'); return fx.join(mimes(s) ? `You do not go to see ${N(c)} dance again` : `You do not go up the Aventine again`, fx.stress(s, 6), f ? `${shortName(f)} +10` : '', fx.dignitas(s, 1)); } },
     ],
   },
   youth_surety: {
@@ -197,16 +205,16 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => !!G(s, c)?.alive && !G(s, c).exiled,
     text: (s, c) => {
       const g = shortName(G(s, c));
-      const then = c.way === 'poems' ? 'your elegies to her' : 'your summer at Baiae';
+      const then = c.way === 'poems' ? `your ${elegy(s)} to her` : s.year < -140 ? 'your summer by the sea' : 'your summer at Baiae';
       const like = s.year < -48 || N(c) === 'Cytheris' || G(s, c).hist === 'antony' ? '' : ', as Cytheris rode among Antony\'s lictors';
-      const now = `Years have passed since ${N(c)} danced at the Floralia and preferred you. She rides through Rome now in an open litter among ${g}'s attendants${like}, and men who would not once have spoken to a mime actress wait at her door.`;
+      const now = `Years have passed since ${mimes(s) ? `${N(c)} danced at the Floralia` : `half of Rome was in love with ${N(c)}`} and preferred you. She rides through Rome now in an open litter among ${g}'s attendants${like}, and men who would not once have spoken to ${mimes(s) ? 'a mime actress' : 'a freedwoman of the Aventine'} wait at her door.`;
       return c.kind === 'favour'
         ? `${now} She has not forgotten ${then}. A note in her own hand asks, for old times' sake, that you speak to the praetor for a freedman of hers in a lawsuit. ${g} need not know; or he may hear of it from her, and think well of you.`
-        : `${now} And ${g} has heard of ${then}${c.way === 'poems' ? ', sung at a dinner where he was a guest' : ''}. Great men do not like to share even the past; Gallus lost his Lycoris to a soldier, and wrote poems about it. ${g}'s friends have begun to speak of you coolly.`;
+        : `${now} And ${g} has heard of ${then}${c.way === 'poems' ? ', sung at a dinner where he was a guest' : ''}. Great men do not like to share even the past${s.year >= -37 ? '; Gallus lost his Lycoris to a soldier, and wrote poems about it' : ''}. ${g}'s friends have begun to speak of you coolly.`;
     },
     options: [
       { label: 'Speak for her freedman.',
-        hint: (s, c) => `Influence −${FAVOUR_INF} (your credit with the praetor), dignitas −${FAVOUR_DIG} (an actress's errand); ${gName(s, c)} +${FAVOUR_THANKS} when she tells him who helped`,
+        hint: (s, c) => `Influence −${FAVOUR_INF} (your credit with the praetor), dignitas −${FAVOUR_DIG} (${mimes(s) ? 'an actress' : 'a freedwoman'}'s errand); ${gName(s, c)} +${FAVOUR_THANKS} when she tells him who helped`,
         hidden: (_s, c) => c.kind !== 'favour', blocked: (_s, c) => (c.kind !== 'favour' ? 'She asks nothing of you.' : null),
         effect: (s, c) => { const g = G(s, c); addOpinion(g, FAVOUR_THANKS, 'You did my lady a kindness'); return fx.join(`The praetor finds for her freedman. ${N(c)} sends a single rose, and ${shortName(g)} greets you by name in the Forum`, fx.influence(s, -FAVOUR_INF), fx.dignitas(s, -FAVOUR_DIG), `${shortName(g)} +${FAVOUR_THANKS}`); } },
       { label: 'Go to supper with her, for old times\' sake.',
