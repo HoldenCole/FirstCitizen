@@ -1,5 +1,6 @@
 // Headless bot players. Each persona plays like a different kind of strategy gamer, so
 // balance can be checked automatically across thousands of games (npm run sim).
+import { notAsked } from '../engine/curiaDay';
 import { declaring } from '../engine/romanYear';
 import '../engine/game';
 import type { GameState } from '../engine/types';
@@ -148,7 +149,7 @@ function senateTurn(s: GameState, persona: Persona): 'for' | 'against' | 'abstai
     const partner = bargainPartners(s).sort((a, b) => bargainChance(s, b) - bargainChance(s, a))[0];
     if (partner && bargainChance(s, partner) > 0.4) bargain(s, partner.id, 'for');
   }
-  if (!m.playerSpoke && s.player.actionsLeft > 0) {
+  if (!m.playerSpoke && s.player.actionsLeft > 0 && !notAsked(s, m)) {
     const arg: Argument = myFaction === 'populares' ? 'people' : myFaction === 'optimates' ? 'tradition' : 'pragmatism';
     if (speechChance(s, arg, stance) > 0.4) {
       speak(s, stance, arg);

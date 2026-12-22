@@ -65,6 +65,7 @@ import * as fx from './effects';
 import { humbleBorn, ofStanding } from './station';
 import { festGap, festOff } from './sceneRules';
 import { inUse } from '../data/datedThings';
+import { prodigyOf } from './curiaDay';
 
 const pending = (s: GameState, id: string) => s.pending.some((e) => e.eventId === id);
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -85,18 +86,6 @@ export function pax(s: GameState, d: number): string {
   return got ? `Peace with the gods ${sgn(got)}` : '';
 }
 
-/** Years in which the temple on the Capitol lay burnt or was being built again: 83 to 69 BC, 69 to 75 and 80 to 89
- *  (Livy, Periochae 98; Tacitus, Histories 3.71 and 4.53; Suetonius, Domitian 5). */
-const noCapitol = (y: number): boolean => (y >= -83 && y <= -69) || (y >= 69 && y <= 75) || (y >= 80 && y <= 89);
-const PRODIGIES = [
-  'Lightning has struck the temple of Jupiter on the Capitol and melted the hand of the god\'s statue.',
-  'At Reate a mule has foaled. In Picenum it rained blood for two days.',
-  'The sacred shields of Mars in the Regia were heard to clash in the night.',
-  'A wolf ran through the city at dawn and escaped by the Esquiline gate.',
-  'Statues of the gods in the Forum were seen to sweat. A child was born at Frusino with the head of an elephant.',
-  'Three suns were seen in the sky over Ariminum. Swarms of bees settled on the standards in the camp of a legion.',
-  'The earth opened at Privernum. A cow spoke in the market of Arretium, people swear.',
-];
 const GODS = ['Jupiter Stator', 'Mars Gradivus', 'Bellona', 'Fortuna Huiusce Diei', 'Hercules Victor', 'Victoria', 'Juno Sospita'];
 
 /** what an initiation looks like, so the result says what you joined */
@@ -130,8 +119,7 @@ export function religionMonthly(s: GameState): void {
   // prodigies
   if (absMonth(s) - r.prodigyAt >= 4 && chance(s, 0.035 + (r.pax < 40 ? 0.03 : 0))) {
     r.prodigyAt = absMonth(s);
-    const drawn = pick(s, PRODIGIES);
-    const text = drawn === PRODIGIES[0] && noCapitol(s.year) ? 'Lightning has struck the wall and the gate at Anagnia, and the grass burned round it.' : drawn;
+    const text = prodigyOf(s); // the prodigy of its year, or one of the common kinds (engine/curiaDay.ts, data/prodigia.ts)
     if (pc.senator && s.player.inRome && !pending(s, 'prodigy')) s.pending.push({ eventId: 'prodigy', ctx: { text } });
     else {
       log(s, `PRODIGIES: ${text} The Senate orders sacrifices to expiate them.`, 'event');

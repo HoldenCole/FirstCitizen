@@ -350,9 +350,28 @@ export interface Motion {
   clauses?: string[];
   /** the player has been asked for a sententia or seen the House divide on this motion */
   asked?: number;
+  /** who came to the House for it, and how far the asking goes (engine/curiaDay.ts) */
+  day?: SenateDay;
+  /** how many times a man has risen against the player over this motion (engine/lacessit.ts, engine/altercatio.ts) */
+  clash?: number;
+}
+
+/** One sitting of the House (engine/curiaDay.ts). */
+export interface SenateDay {
+  present: number;
+  /** why it is full or thin */
+  why: string;
+  /** senators who must be present for the vote to stand */
+  need?: number;
+  /** when the player is asked: 'free', a magistrate or the mover, who speaks when he likes */
+  asked: 'free' | 'early' | 'late' | 'never';
 }
 
 export interface DebateSpeech {
+  /** he will not commit himself, and is counted with the side he leans to */
+  hedge?: boolean;
+  /** how he says it: a known man's manner, or a quarrel with the player that he has not forgotten */
+  how?: string;
   speakerId: string;
   stance: 'for' | 'against';
   line: string;

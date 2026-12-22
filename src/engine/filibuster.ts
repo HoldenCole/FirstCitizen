@@ -18,6 +18,7 @@ import * as fx from './effects';
 import { addOpinion, age, player, rankOf, sgn, shortName, stat } from './util';
 import { enemyOf, remember, rivals } from './rivalState';
 import { factionName, filibusterChance, motionStance, projectedVotes } from './senate';
+import { inHouse } from './curiaDay';
 import { proposeHooks } from './actions';
 
 const FACTIONS: Faction[] = ['optimates', 'moderates', 'populares'];
@@ -125,6 +126,7 @@ export function filibusterMonthly(s: GameState): void {
   if (m) {
     if (!talkable(s, m) || !chance(s, LIVE_CHANCE)) return;
     s.flags.filibusterAt = s.stats.monthsPlayed;
+    if (m.day?.asked === 'never') m.day.asked = 'late'; // the scene says that you will be asked
     s.pending.push({ eventId: 'filibuster_day', ctx: { mid: m.id, aid: m.proposerId, bill: 0 } });
     return;
   }
@@ -251,7 +253,7 @@ const EV: Record<string, EventDef> = {
       const m = live(s, c);
       const cato = s.year > -60 ? ' Cato killed a request of Caesar\'s this way, and men still talk of it.' : '';
       if (m) {
-        const [yes, no] = projectedVotes(s, m, 'against');
+        const [yes, no] = inHouse(m, projectedVotes(s, m, 'against'));
         return `${nameOf(s, c)} has moved "${m.title}", and the House is with him: ${yes} for and ${no} against by the count of heads, even with your vote and your friends'.\n\nBut ${sunset.charAt(0).toLowerCase()}${sunset.slice(1)}${cato} It is the fourth hour of the day, and you will be asked for your opinion before noon.`;
       }
       return `${nameOf(s, c)} rises to move ${BILLS[Number(c.bill) % BILLS.length]}. He has counted his votes, and he has them.\n\nBut ${sunset.charAt(0).toLowerCase()}${sunset.slice(1)}${cato} It is the fourth hour of the day, and you will be asked for your opinion before noon.`;
@@ -275,7 +277,7 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => { const m = live(s, c); return !!m && mine(s, m) && s.player.inRome && !player(s).exiled && ok(E(s, c)); },
     text: (s, c) => {
       const m = live(s, c);
-      const [yes, no] = m ? projectedVotes(s, m, 'for') : [0, 0];
+      const [yes, no] = m ? inHouse(m, projectedVotes(s, m, 'for')) : [0, 0];
       const consul = player(s).currentOffice === 'consul';
       return `Your bill is before the House${m ? `: "${m.title}"` : ''}. By your count it has ${yes} votes for and ${no} against. Then ${nameOf(s, c)} is asked for his opinion, stands, and begins with Romulus. By noon he has reached the kings; by the ninth hour, the war with Pyrrhus. ${sunset} He can do this at every sitting.${consul ? '\n\nYou are presiding, and your lictors stand at the door with the fasces.' : ''}${s.year > -59 ? ' Caesar, as consul, had Cato dragged off to prison for this, and senators walked out behind him.' : ''}`;
     },
