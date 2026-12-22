@@ -1,3 +1,4 @@
+import { PageBand } from './pageBand';
 import { consulship, indiction } from '../engine/fasti';
 import { placeLine } from '../engine/place';
 import { imperialNames } from '../engine/factionNames';
@@ -212,6 +213,7 @@ function GameScreen({ s }: { s: GameState }) {
           ))}
         </nav>
         <main class="main" tabIndex={-1}>
+          <PageBand s={s} tab={st.tab} />
           {st.tab === 'overview' && <Overview s={s} />}
           {st.tab === 'actions' && <Actions s={s} />}
           {st.tab === 'decisions' && <Decisions s={s} />}

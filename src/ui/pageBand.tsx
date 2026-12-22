@@ -1,0 +1,28 @@
+// The engraved strip at the head of each page (drawn by ui/pageArt.ts), chosen from where the man of the house stands.
+import type { GameState } from '../engine/types';
+import { hasHeld, isPrinceps, player, rankOf } from '../engine/util';
+import { pagePlate, type PageScene, type PageView, type Season } from './pageArt';
+import type { Tab } from './store';
+
+const SCENE: Record<Tab, PageScene | undefined> = {
+  overview: 'house', actions: 'street', decisions: 'altar', career: 'honours', senate: 'senate', family: 'hearth', estates: 'farm',
+  people: 'doors', republic: 'city', world: 'sea', gods: 'altar', chronicle: 'tombs', annals: 'scrolls', help: undefined,
+};
+const SEASONS: Season[] = ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'];
+
+export function pageView(s: GameState, tab: Tab): PageView | undefined {
+  const scene = tab === 'decisions' ? 'hearth' : SCENE[tab];
+  if (!scene) return undefined;
+  const pc = player(s), r = rankOf(s, pc), away = !!(s.player.command || s.player.staffPost || pc.exiled);
+  const office = away ? undefined : pc.currentOffice;
+  return {
+    scene, season: SEASONS[s.month], home: isPrinceps(s) ? 3 : r >= 3 ? 2 : r >= 1 ? 1 : 0,
+    border: !!pc.senator || hasHeld(pc, 'quaestor'), lictors: isPrinceps(s) || office === 'consul' ? 4 : office === 'praetor' ? 2 : 0,
+    war: s.world.wars.some((w) => w.severity >= 2), year: Math.floor(s.year / 10) * 10,
+  };
+}
+
+export function PageBand({ s, tab }: { s: GameState; tab: Tab }) {
+  const v = pageView(s, tab);
+  return v ? <div class="page-band" data-scene={v.scene} aria-hidden="true" dangerouslySetInnerHTML={{ __html: pagePlate(v) }} /> : null;
+}

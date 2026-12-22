@@ -415,7 +415,7 @@ describe('Round 438: a cast you can act on', () => {
     expect(text).toContain('His regard: a friend (+40) · not yet written to.');
     expect(text).toContain('What your house can send');
     for (const b of ['Write to him', 'Send a gift', 'Ask for news', 'Commend a young man']) expect(text).toContain(b);
-    expect(text).toContain(`A messenger's journey to Cirta: ${courierCost('numidia')} denarii.`);
+    expect(text).toContain(`A messenger’s journey to Cirta: ${courierCost('numidia')} denarii.`);
     expect(text).toMatch(/under your roof now/);
     sendAs(s, 'ext_letter', x, 1);
     text = flat(KnownAbroad({ s }));

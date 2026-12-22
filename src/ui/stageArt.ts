@@ -332,3 +332,6 @@ export function stagePlate(v: StageView, key = 'st'): string {
 }
 /** what a plate shows besides the tide: while it stays the same, the window keeps its picture and only moves the lines */
 export const plateKey = (v: StageView): string => JSON.stringify([v.kind, v.look, v.kind === 'battle' ? 0 : v.step === 1 ? 1 : v.step === v.of ? 3 : 2, v.us.map((u) => u.role), v.unit]);
+
+// the parts a page's heading picture is built from too (ui/pageArt.ts)
+export { sky as openSky, hills, wall, tower, column, fir, shine };

@@ -53,9 +53,14 @@ it('a household lives frugally, fittingly or splendidly, and men notice', () => 
   expect(upkeepPerMonth(s)).toBe(styleCost(s, 'splendid'));
   const pc = s.people[s.playerId];
   const d0 = pc.dignitas;
+  // a style tells only on men who have watched it for most of a year
+  fortuneYearly(s, []);
+  expect(pc.dignitas).toBe(d0);
+  s.flags.styleMonths = 12;
   fortuneYearly(s, []);
   expect(pc.dignitas).toBeGreaterThan(d0);
   s.player.style = 'frugal';
+  s.flags.styleMonths = 12;
   const d1 = pc.dignitas;
   fortuneYearly(s, []);
   expect(pc.dignitas).toBeLessThan(d1);
