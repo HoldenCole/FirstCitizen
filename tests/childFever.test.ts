@@ -10,7 +10,7 @@ it('a child\'s fever: every remedy shows its odds, and the child lives or dies b
     s.pending = []; s.player.money = 50_000;
     const pc = s.people[s.playerId];
     let k = pc.childrenIds.map((id) => s.people[id]).find((p) => p?.alive && s.year - p.birthYear < 12);
-    if (!k) { k = makePerson(s, { familyId: s.playerFamilyId, gender: 'm', birthYear: s.year - 4, fatherId: pc.id } as never); pc.childrenIds.push(k.id); }
+    if (!k) { k = makePerson(s, { familyId: s.playerFamilyId, nomen: 'Julius', gender: 'm', birthYear: s.year - 4, fatherId: pc.id } as never); pc.childrenIds.push(k.id); }
     if (!(EVENTS.kin_fever.weight!(s) > 0)) throw new Error(`W seed=${seed} kid=${k.id} age=${s.year - k.birthYear} alive=${k.alive} kids=${pc.childrenIds.length} ex=${pc.exiled}`);
     s.pending = [{ eventId: 'kin_fever', ctx: { cid: k.id } }];
     resolveEvent(s, 0);

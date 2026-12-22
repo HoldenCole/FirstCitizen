@@ -33,7 +33,7 @@ describe("the soldier's path", () => {
     console.log({ deaths, centurions, out });
     expect(deaths).toBeLessThanOrEqual(4);
     expect(centurions).toBeGreaterThanOrEqual(4);
-  }, 300_000);
+  }, 1_800_000); // six lives of ninety years: slow on a busy machine
 
   it('historical wars break out and run through their chapters', () => {
     const seen: Record<string, number> = {};
@@ -49,5 +49,5 @@ describe("the soldier's path", () => {
     console.log({ seen, ended: won });
     expect(seen.numantia).toBeGreaterThanOrEqual(2);
     expect(Object.keys(seen).length).toBeGreaterThanOrEqual(3);
-  }, 300_000);
+  }, 1_800_000); // six lives of ninety years: slow on a busy machine
 });
