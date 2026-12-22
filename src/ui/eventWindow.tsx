@@ -6,6 +6,7 @@ import type { Person } from '../engine/types';
 import { ARCS } from '../engine/arcs';
 import { castOf } from '../engine/cast';
 import { hintLine } from '../engine/effects';
+import { hintWords } from './hintWords';
 import { EVENTS, optionLabel, resolveEvent, talkGoesOn } from '../engine/events';
 import { eraFactionWords } from '../engine/factionNames';
 import { traitMark } from '../engine/nature';
@@ -135,11 +136,13 @@ export function EventWindow({ s, told }: { s: GameState; told?: Shown }) {
       <div class={`ev-body ${sc.letter ? 'ev-letter' : ''}`}>{body}</div>
       <div class="opts">
         {shown.map(({ o, i }, n) => {
-          const why = o.blocked?.(s, pe!.ctx), raw = why ? '' : o.hint?.(s, pe!.ctx) ?? '';
+          const why = o.blocked?.(s, pe!.ctx), full = why ? '' : o.details?.(s, pe!.ctx) ?? '';
+          // what the other will think of an answer is heard when it is given; it stands on hover, or in the line for a reader who asked for figures
+          const figures = store.prefs.effects === 'figures', raw = why ? '' : (figures && full) || (o.hint?.(s, pe!.ctx) ?? ''), print = (t: string) => rulerWords(s, eraFactionWords(s, hintLine(t)));
           return (
-            <button class="btn opt" disabled={!!why} key={i} onClick={() => choose(i)}>
+            <button class="btn opt" disabled={!!why} key={i} data-tip={full && !figures && full !== raw ? hintWords(print(full)) : undefined} onClick={() => choose(i)}>
               <span class="opt-say">{n < 9 && <kbd class="key">{n + 1}</kbd>}<span>{optionLabel(s, o, pe!.ctx)}<NatureMark s={s} id={pe!.eventId} i={i} ctx={pe!.ctx} /></span></span>
-              {why ? <span class="hint">{why}</span> : raw ? <ChoiceFacts parts={readChoice(rulerWords(s, eraFactionWords(s, hintLine(raw))), store.prefs.effects)} /> : null}
+              {why ? <span class="hint">{why}</span> : raw ? <ChoiceFacts parts={readChoice(print(raw), store.prefs.effects)} /> : null}
             </button>
           );
         })}
