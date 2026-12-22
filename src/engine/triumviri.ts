@@ -69,6 +69,8 @@ const BEATS: Beat[] = [
 export function triumviriAwait(s: GameState, hist: string | undefined): boolean {
   if (!hist || s.sflags.triumviri === undefined) return false;
   if (hist === 'brutus') return s.year < -42 || (s.year === -42 && !told(s, 'philippi'));
+  // the lists go up in December 43 BC (engine/arcIdes.ts), and Cicero's name is on them, not before
+  if (hist === 'cicero') return s.year < -43 || (s.year === -43 && s.month < 11);
   return (hist === 'antony' || hist === 'octavian') && s.year <= -30;
 }
 

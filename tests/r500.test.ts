@@ -294,6 +294,7 @@ describe('R500: a war of the record runs from its month to its date', () => {
     runMonths(s, [86, 8], [87, 0]);
     expect(lines(s, /Fuscus/).length).toBe(1);
     const s2 = game('trajan', 7);
+    enthrone(s2, 'caracalla'); // R536: the march on Parthia is Caracalla's own, and comes only while he reigns
     runMonths(s2, [216, 2], [217, 9]);
     expect(lines(s2, /^DISASTER: After a drawn battle at Nisibis, Rome buys peace from King Artabanus/).length).toBe(1);
     expect(s2.world.wars.some((w) => w.province === 'syria' && recordOf(s2, w))).toBe(false);
