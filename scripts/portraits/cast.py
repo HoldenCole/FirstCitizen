@@ -25,7 +25,7 @@ def genes(sex,line,k):
         if sex=='female' and 'eyebrows-angle' in n: val=abs(val)*.6
         for side in (('l','r') if '*' in n else ('',)): g[n.replace('*',side)+'-'+(hi if val>0 else lo)]=min(1,abs(val)*amp*1.2)
     g['head/head-'+SHAPE[int(a.integers(7))]]=.3+.4*a.random(); g['head/head-'+SHAPE[int(b.integers(7))]]=.2+.35*b.random()
-    return g,float(np.clip(b.normal(.5,.2),.12,.95)),float(b.uniform(.35,.7)),[1,2,3,5,6,7,8,9,10,11,12][int(b.integers(11))]
+    return g,float(np.clip(b.normal(.5,.2),.12,.95)),float(b.uniform(.35,.7)),([1,2,3,5,2,12,8,9,10,3,12] if sex=='male' else [1,2,3,5,6,7,8,9,10,11,12])[int(b.integers(11))]   # no plucked brows on men
 DESCENT=[0,.12,0,0,.5,0,.08,0,.3,0,0,.12]
 AGES=dict(m=dict(c=8,y=19,a=30,b=43,d=57,e=71),f=dict(c=8,y=18,a=30,b=46,e=66)); TURN=17
 def smooth(x,a,b): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
@@ -56,7 +56,7 @@ def face(out,sx,l,k,a):
     m.body.is_holdout=True; m.fuzz[0].hide_render=True; s=bpy.context.scene; s.render.use_border=True; s.render.border_min_x,s.render.border_max_x,s.render.border_min_y,s.render.border_max_y=.2,.72,.44,.68
     shot(out+'.brown.png'); old=m.eyes; bpy.data.objects.remove(old); m.eyes=eyes(m.hv,'lightblue'); shot(out+'.blue.png')
 GREY=(.30,.29,.28)   # hair and cloth are made in neutral grey and coloured by the game
-def long_hair(m,col,grey,L=.75,c=.25): crop(m,col,grey,0,L,c,26000,.35)
+def long_hair(m,col,grey,L=.75,c=.25): crop(m,col,grey,.04,L,c,27000,-.9)
 def loose(m,col,grey,n=26000):
     """a girl's hair, parted and falling behind the shoulders"""
     p,nn=m.roots(n,lambda p:(lambda a,y:y>line(a,0)-.02)(*m.uvw(p)),EARS); sg=np.where(p[:,0]>=0,1,-1.); k=16; q=p.copy(); nr=nn; out=[p-nn*.02]; lay=m.r.random(len(p)); L=(1.7+.5*m.r.random(len(p)))/k; ph=m.r.normal(0,.4,len(p)); cl=m.r.integers(0,len(p),len(p)//45); fr=np.array([np.argmin(((p[cl]-x)**2).sum(1)) for x in p])
