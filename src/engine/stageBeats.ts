@@ -10,11 +10,11 @@ import { HIST_BY_ID } from '../data/histwars';
 import * as fx from './effects';
 import { isBattleChapter, stageAsk, stageView } from './stage';
 import { VERSES } from './triumph';
-import { comrade, fightScene, isWall } from './soldier';
+import { comrade, fightScene, isWall as wallScene } from './soldier';
 import { isChristian } from './religionState';
 import { age, houseHasMasks, player, shortName } from './util';
 import * as T from '../data/battleTexts';
-import { fieldTags } from './stageField';
+import { fieldOf, fieldTags } from './stageField';
 import { tellIndex, untold } from './told';
 
 type Ctx = Record<string, string | number>;
@@ -50,6 +50,8 @@ export function openStages(s: GameState): void {
   // the words are chosen now, once, from those that this life has not heard and that suit the field (data/battleTexts.ts)
   for (const p of s.pending.slice(0, leads.length)) { const list = OPENS[p.eventId]?.(p.ctx); if (list) p.ctx.line = pickLine(s, list[0], list[1], tagsOf(s, p)); }
 }
+/** A wall that he must climb, and not one that he stands on. */
+const isWall = (c: Ctx): boolean => wallScene(c) && fieldOf(c, '')?.ground !== 'rampart';
 type Pool = [key: string, list: T.FieldLine[]];
 /** What each first step of a battle opens with. */
 const OPENS: Record<string, (c: Ctx) => Pool> = {

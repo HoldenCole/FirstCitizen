@@ -21,22 +21,24 @@ export interface Field { ground: BattleGround; sky?: Sky; elephants?: boolean; d
 type Ctx = Record<string, string | number>;
 
 const F = (ground: BattleGround, sky: Sky = 'clear', x: Omit<Field, 'ground' | 'sky'> = {}): Field => ({ ground, sky, ...x });
+// ('walls' is a town that Rome attacks; 'rampart' is a wall with Romans on it: Scipio's lines round Numantia, Cotta shut up in
+// Chalcedon, Caesar's lines at Alesia, the camp at Vetera)
 export const FIELDS: Record<string, Field> = {
-  'numantia.treaty': F('hills', 'fog', { who: 'C. Hostilius Mancinus' }), 'numantia.wall': F('walls'), 'numantia.fall': F('walls'),
+  'numantia.treaty': F('hills', 'fog', { who: 'C. Hostilius Mancinus' }), 'numantia.wall': F('rampart'), 'numantia.fall': F('walls'),
   'servile.king': F('plain'), 'servile.tauromenium': F('walls', 'clear', { who: 'P. Rupilius' }), 'servile.enna': F('walls', 'clear', { who: 'P. Rupilius' }),
   'jugurtha.gold': F('desert', 'dust', { folk: 'numidians' }), 'jugurtha.yoke': F('plain', 'night', { folk: 'numidians' }), 'jugurtha.muthul': F('desert', 'dust', { elephants: true, folk: 'numidians' }),
   'jugurtha.thala': F('walls', 'clear', { dry: true, folk: 'numidians' }), 'jugurtha.bocchus': F('desert', 'dust', { folk: 'numidians' }),
   'cimbri.noreia': F('forest', 'storm', { folk: 'germans' }), 'cimbri.arausio': F('river', 'clear', { folk: 'germans' }), 'cimbri.aquae': F('hills', 'clear', { folk: 'germans' }), 'cimbri.vercellae': F('plain', 'dust', { folk: 'germans' }),
   'mithridates.athens': F('walls'), 'mithridates.chaeronea': F('plain'),
-  'lucullus.chalcedon': F('walls'), 'lucullus.cyzicus': F('hills', 'snow'), 'lucullus.cabira': F('hills'), 'lucullus.tigranocerta': F('plain', 'clear', { foe: 'mailed', folk: 'persians' }), 'lucullus.lycus': F('hills', 'night'),
-  'gaul.helvetii': F('hills'), 'gaul.sambre': F('river'), 'gaul.britannia': F('sea', 'clear', { folk: 'britons' }), 'gaul.revolt': F('plain'), 'gaul.alesia': F('walls'),
+  'lucullus.chalcedon': F('rampart'), 'lucullus.cyzicus': F('hills', 'snow'), 'lucullus.cabira': F('hills'), 'lucullus.tigranocerta': F('plain', 'clear', { foe: 'mailed', folk: 'persians' }), 'lucullus.lycus': F('hills', 'night'),
+  'gaul.helvetii': F('hills'), 'gaul.sambre': F('river'), 'gaul.britannia': F('sea', 'clear', { folk: 'britons' }), 'gaul.revolt': F('plain'), 'gaul.alesia': F('rampart'),
   'hannibal.trebia': F('river', 'sleet', { elephants: true }), 'hannibal.trasimene': F('lake', 'fog', { elephants: false }), 'hannibal.cannae': F('plain', 'dust', { elephants: false }),
   'hannibal.delay': F('hills', 'clear', { elephants: false }), 'hannibal.metaurus': F('river', 'clear', { elephants: true }), 'hannibal.zama': F('plain', 'clear', { elephants: true, dry: true }),
   'social.asculum': F('walls'), 'social.consul_dead': F('river'), 'social.samnium': F('hills'),
   'spartacus.vesuvius': F('hills', 'night'), 'spartacus.consuls_beaten': F('hills'), 'spartacus.silarus': F('plain'),
   'sertorius.fawn': F('pass'), 'sertorius.lauro': F('plain'), 'sertorius.sucro': F('river', 'dusk'),
   'jewish.towns': F('walls', 'clear', { dry: true }), 'jewish.jerusalem': F('walls', 'clear', { dry: true }), 'jewish.masada': F('walls', 'clear', { dry: true }),
-  'batavi.vetera': F('walls'), 'batavi.cerialis': F('marsh'),
+  'batavi.vetera': F('rampart'), 'batavi.cerialis': F('marsh'),
   'carrhae.desert': F('desert', 'dust', { folk: 'parthians' }), 'carrhae.carrhae': F('desert', 'dust', { folk: 'parthians' }),
   'dacia.tapae': F('pass', 'storm'), 'dacia.winter_raid': F('river', 'snow', { foe: 'mailed', folk: 'sarmatians' }), 'dacia.sarmizegetusa': F('walls'),
   'parthia2.armenia': F('pass', 'snow', { folk: 'parthians' }), 'parthia2.ctesiphon': F('walls', 'clear', { dry: true, folk: 'parthians' }), 'parthia2.revolt': F('desert', 'dust', { folk: 'parthians' }),

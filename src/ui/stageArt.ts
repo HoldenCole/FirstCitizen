@@ -5,114 +5,11 @@
 // is what a phone shows. Pure strings; nothing here is left to chance. Each man is drawn once and placed with <use>.
 import { cloud, DEFS, drawn, fill, hatch, house, line, n, poly, rect, series, temple, tree, type Pt } from './titleScene';
 import * as F from './stageFigures';
+import { battlePlate } from './stageBattle';
+import { Cast, ground, H, hills, shine, sky, tower, W, wall } from './stageKit';
 import type { StageView } from '../engine/stage';
 
-const W = 1600, H = 620;
 const { g } = F;
-
-/** The cast of one plate: each figure defined once, then placed. */
-class Cast {
-  private made = new Map<string, string>();
-  constructor(private key: string) {}
-  put(id: string, draw: () => string, x: number, y: number, k: number, flip = false, cls = ''): string {
-    if (!this.made.has(id)) this.made.set(id, draw());
-    return `<use href="#${this.key}-${id}" transform="translate(${n(x)} ${n(y)}) scale(${flip ? -k : k} ${k})"${cls ? ` class="${cls}"` : ''}/>`;
-  }
-  defs(): string { return `<defs>${[...this.made].map(([id, d]) => `<g id="${this.key}-${id}">${d}</g>`).join('')}<clipPath id="st-seat"><rect x="-80" y="-200" width="260" height="170"/></clipPath></defs>`; }
-}
-
-/** the burin's level sky, closer towards the horizon, with a low sun */
-function sky(horizon: number, sun?: [number, number, number], night = false): string {
-  const r = series(night ? 31 : 13), out: string[] = [];
-  for (let y = 10, gap = 13; y < horizon; y += gap, gap = Math.max(5.5, gap * 0.975)) {
-    let d = '';
-    for (let x = -40 - r() * 60; x < W + 20;) { const len = 110 + r() * 380; d += `M ${n(x)} ${n(y)} q ${n(len / 2)} ${n((r() - 0.5) * 3)} ${n(len)} 0 `; x += len + 8 + r() * 40; }
-    out.push(line(d, 0.6 + (y / horizon) * 0.6, 0.22 + (y / horizon) * 0.24));
-  }
-  let bands = '';
-  if (sun) for (let y = sun[1] - sun[2], i = 0; y < sun[1] + sun[2]; y += Math.max(5, 11 - i * 0.4), i++) { const half = Math.sqrt(Math.max(0, sun[2] ** 2 - (y - sun[1]) ** 2)); bands += `M ${n(sun[0] - half)} ${n(y)} H ${n(sun[0] + half)} `; }
-  return fill(rect(0, 0, W, H), 'low') + (sun ? `<circle cx="${sun[0]}" cy="${sun[1]}" r="${sun[2]}" fill="var(--ts-${night ? 'glint' : 'sun'})"/>` : '') + out.join('') + (sun && !night ? line(bands, 1.4, 0.5, 'glow') : '');
-}
-/** a line of hills: points joined softly, hatched on their right sides */
-function hills(y: number, rise: number, seed: number, c: string, o = 0.6): string {
-  const r = series(seed); let d = `M 0 ${y}`, x = 0, last = y, cut = '';
-  while (x < W) { const w = 130 + r() * 230, top = y - rise * (0.35 + r() * 0.65); d += ` C ${n(x + w * 0.35)} ${n(last)} ${n(x + w * 0.4)} ${n(top)} ${n(x + w * 0.6)} ${n(top)} S ${n(x + w * 0.9)} ${n(y - rise * 0.12)} ${n(x + w)} ${n(y - rise * 0.15)}`; for (let i = 0; i < 9; i++) cut += `M ${n(x + w * 0.62 + i * w * 0.035)} ${n(top + i * rise * 0.07 + 5)} l ${n(5 + i)} ${n(rise * 0.2 + r() * 12)} `; last = y - rise * 0.15; x += w; }
-  return drawn(`${d} L ${W + 20} ${H} L 0 ${H} Z`, c, 1) + line(cut, 0.9, o);
-}
-/** the field: turned earth and grass, wider strokes nearer */
-function ground(y: number, c: string, seed: number, snow = false): string {
-  const r = series(seed); let near = '', tuft = '';
-  for (let yy = y + 8, gap = 7; yy < H; yy += gap, gap *= 1.09) for (let x = -20 + r() * 80; x < W;) { const len = 20 + r() * 80 + (yy - y) * 0.2; near += `M ${n(x)} ${n(yy)} q ${n(len / 2)} ${n((r() - 0.5) * 7)} ${n(len)} 0 `; x += len + 20 + r() * 90; }
-  for (let i = 0; i < (snow ? 30 : 110); i++) { const x = r() * W, yy = y + 14 + r() ** 0.7 * (H - y), k = 0.5 + ((yy - y) / (H - y)) * 1.1; tuft += `M ${n(x)} ${n(yy)} q ${n(-3 * k)} ${n(-6 * k)} ${n(-5 * k)} ${n(-9 * k)} M ${n(x)} ${n(yy)} q 0 ${n(-7 * k)} ${n(1 * k)} ${n(-12 * k)} M ${n(x)} ${n(yy)} q ${n(3 * k)} ${n(-5 * k)} ${n(6 * k)} ${n(-8 * k)} `; }
-  return fill(rect(0, y, W, H - y), snow ? 'marble' : c) + line(`M 0 ${y} H ${W}`, 1.2, 0.8) + line(near, 0.9, 0.5) + line(tuft, 1.1, 0.7);
-}
-function fir(x: number, y: number, k: number, bare = false): string {
-  if (bare) return line(`M ${n(x)} ${n(y)} L ${n(x + 2 * k)} ${n(y - 80 * k)}`, 5 * k, 1, 'near') + line(`M ${n(x)} ${n(y - 34 * k)} l ${n(-16 * k)} ${n(-20 * k)} M ${n(x + k)} ${n(y - 46 * k)} l ${n(18 * k)} ${n(-22 * k)} M ${n(x + k)} ${n(y - 60 * k)} l ${n(-12 * k)} ${n(-18 * k)} M ${n(x + 11 * k)} ${n(y - 59 * k)} l ${n(3 * k)} ${n(-15 * k)}`, 2 * k, 1, 'near');
-  let d = `M ${n(x)} ${n(y - 122 * k)}`; const s: Pt[] = [[10, 96], [5, 95], [18, 68], [10, 67], [27, 36], [14, 36], [33, 8]];
-  for (const [a, b] of s) d += ` L ${n(x + a * k)} ${n(y - b * k)}`; for (const [a, b] of [...s].reverse()) d += ` L ${n(x - a * k)} ${n(y - b * k)}`;
-  return drawn(rect(x - 3 * k, y - 10 * k, 6 * k, 12 * k), 'near', 0.8) + drawn(`${d} Z`, 'leaf', 1.1) + hatch(`${d} Z`, 'h2', 0.9);
-}
-/** lamplight, as an engraver cuts it: short strokes going out */
-function shine(x: number, y: number, r0: number, r1: number): string { let d = ''; for (let i = 0; i < 32; i++) { const a = (i / 32) * Math.PI * 2, k = i % 2 ? 0.72 : 1; d += `M ${n(x + Math.cos(a) * r0)} ${n(y + Math.sin(a) * r0)} L ${n(x + Math.cos(a) * r1 * k)} ${n(y + Math.sin(a) * r1 * k)} `; } return line(d, 1.5, 0.75, 'lampline'); }
-/** dust or smoke: heaped curls */
-function dust(x: number, y: number, w: number, k: number, c = 'cloud'): string { return cloud(x, y, w, k).replace(/--ts-cloud/g, `--ts-${c}`); }
-function wall(x: number, y: number, w: number, h: number, c = 'wall'): string {
-  let teeth = ''; for (let i = 0; i * 26 < w - 14; i++) teeth += `${rect(x + i * 26 + 3, y - h - 13, 15, 14)} `;
-  return drawn(teeth, c, 1.3) + drawn(rect(x, y - h, w, h), c, 1.5) + hatch(rect(x, y - h, w, h), 'brick', 0.7) + line(`M ${x} ${y - h + 7} H ${x + w}`, 1.2, 0.7);
-}
-function tower(x: number, y: number, w: number, h: number, c = 'wall'): string { return wall(x, y, w, h, c) + hatch(rect(x + w * 0.62, y - h, w * 0.38, h), 'h2') + fill(`${rect(x + w * 0.3, y - h + 28, 7, 18)} ${rect(x + w * 0.62, y - h + 28, 7, 18)}`, 'hole'); }
-
-// ————— battle —————
-/** Where the lines meet for a tide of 0..1. */
-export const frontAt = (tide: number): number => 800 + (Math.max(0.05, Math.min(0.95, tide)) - 0.5) * 520;
-function battle(v: StageView, c: Cast, key: string): string {
-  const l = v.look, r = series(l.ground.length * 131 + l.foe.length * 17 + 5), snow = l.winter && l.foe !== 'riders' && l.foe !== 'punic' && l.ground !== 'walls';
-  const hot = l.foe === 'riders' || l.foe === 'mailed', earth = hot ? 'toga2' : 'hill';
-  let back = sky(300, hot ? [1120, 118, 62] : [1190, 150, 46]) + cloud(210, 100, 300, 24) + cloud(900, 64, 240, 18);
-  // the country behind
-  if (l.ground === 'plain') back += hills(262, 40, 21, 'far', 0.4) + hills(282, 22, 5, 'far2', 0.3);
-  if (l.ground === 'hills') back += hills(250, 130, 9, 'far', 0.5) + hills(290, 88, 27, 'shade', 0.7);
-  if (l.ground === 'pass') { back += hills(262, 70, 14, 'far', 0.4); const a = 'M 0 0 L 330 0 C 380 60 372 120 430 170 C 470 210 480 260 520 330 L 0 420 Z', b = 'M 1600 0 L 1250 0 C 1220 70 1210 130 1160 180 C 1120 220 1110 270 1070 330 L 1600 420 Z'; let k = ''; for (let i = 0; i < 90; i++) { const left = i % 2 === 0, x = left ? r() * 400 : 1200 + r() * 390, y = 10 + r() * 300; k += `M ${n(x)} ${n(y)} l ${n(left ? 14 + r() * 14 : -14 - r() * 14)} ${n(34 + r() * 46)} l ${n(left ? -5 : 5)} ${n(10 + r() * 12)} `; } back += drawn(a, 'shade', 1.6) + hatch(a, 'h2', 0.8) + drawn(b, 'shade', 1.6) + hatch(b, 'h1', 0.9) + line(k, 1.3, 0.8); }
-  if (l.ground === 'forest') { back += hills(258, 46, 9, 'far', 0.4); for (const [y, k, step] of [[286, 0.9, 38], [306, 1.35, 62]] as [number, number, number][]) for (let x = -10; x < W + 20; x += step * (0.7 + r() * 0.6)) back += fir(x, y + r() * 8, k * (0.8 + r() * 0.5), snow && r() < 0.5); }
-  if (l.ground === 'river') back += hills(256, 60, 33, 'far', 0.4) + hills(276, 24, 6, 'far2', 0.3);
-  if (l.ground === 'walls') { back += hills(262, 50, 12, 'far', 0.4); for (let i = 0; i < 30; i++) back += c.put(`t${i % 3}`, () => F.warrior(F.foesOf(l.foe, l.age, l.year)[i % 3]), 712 + i * 30, 238 + (i % 3) * 2, 0.46, true); back += wall(690, 312, 930, 96); for (const x of [700, 960, 1250, 1500]) back += tower(x, 316, 70, 160); back += dust(1010, 150, 190, 34, 'smoke') + dust(1080, 112, 230, 38, 'smoke') + F.g(fill('M 0 0 C -16 -20 -6 -34 -2 -52 C 8 -36 18 -30 14 -10 C 20 -16 20 -22 20 -28 C 30 -12 24 0 18 4 Z', 'sun'), 'translate(1100 210) scale(1.1)') + drawn(rect(1062, 236, 62, 76), 'hole', 1.4); }
-  back += ground(300, earth, 7, snow);
-  if (l.ground === 'river') { const w = 'M 0 372 C 300 352 520 384 800 366 S 1300 350 1600 374 V 452 C 1290 436 1060 462 800 446 S 300 438 0 458 Z'; let lap = ''; for (let i = 0; i < 150; i++) { const x = r() * 1580; lap += `M ${n(x)} ${n(376 + r() * 66)} q ${n(10 + r() * 12)} ${n(-4 + r() * 8)} ${n(24 + r() * 50)} 0 `; } back += drawn(w, 'water', 1.4) + line(lap, 1, 0.6); }
-  // the men: three ranks deep into the picture, ours from the left, theirs from the right
-  const us = F.romansOf(l.age, l.year), them = F.foesOf(l.foe, l.age, l.year), horseFoe = l.foe === 'riders' || l.foe === 'mailed', slope = l.ground === 'walls' && !horseFoe;
-  const rows: [number, number, number, number, number][] = [[346, 0.56, 24, 30, 26], [414, 0.86, 36, 24, 8], [512, 1.34, 57, 17, -14]];
-  let ours = '', theirs = '', clash = '';
-  rows.forEach(([y, k, gap, many, off], ri) => {
-    let a = '', b = '', sa = '', sb = '';
-    for (let i = 0; i < many; i++) {
-      const j = (r() - 0.5) * gap * 0.3, yy = y + (r() - 0.5) * 9 * k, pick = i < 2 ? 0 : i < 6 ? (i % 2 ? 1 : 2) : (i + ri) % 3, x = -i * gap - 26 * k + j + off;
-      a = c.put(`u${pick}`, () => F.warrior(us[pick]), x, yy, k) + a;
-      if (i === 3 || i === 11) sa += c.put(i === 3 ? (ri === 1 ? (l.age === 'manipular' || l.year < -103 ? 'banner' : 'eagle') : 'std') : 'banner', i === 3 ? (ri === 1 && l.year >= -103 ? F.eagle : F.standard) : () => F.banner(), x - 8 * k, yy - 24 * k, k * 0.95);
-    }
-    for (let i = 0; i < many; i++) {
-      const wide = horseFoe && ri !== 1 ? 2.1 : l.foe === 'pikes' ? 1.05 : 1.14, j = (r() - 0.5) * gap * (l.foe === 'romans' || l.foe === 'pikes' ? 0.25 : 0.7), yy = y + (r() - 0.5) * 16 * k, pick = l.foe === 'pikes' ? (i < 8 ? i % 2 : i % 3) : (i * 2 + ri) % 3, x = i * gap * wide + 26 * k + j + off;
-      if (x > 1300) break;
-      const mounted = horseFoe && ri !== 1;
-      b = (mounted ? c.put(`h${pick}`, () => F.rider(them[pick === 1 && l.foe === 'mailed' ? 0 : pick], pick % 2 ? 'roof' : 'edge', l.foe === 'mailed'), x + 40 * k, yy, k * 0.92, true) : c.put(`t${pick}`, () => F.warrior(them[pick]), x, yy, k, true)) + b;
-      if (i === 4 || i === 10) sb += c.put('fstd', () => (l.foe === 'romans' ? F.banner('near') : l.foe === 'dacians' || l.foe === 'mailed' ? F.draco() : l.foe === 'punic' ? line('M 0 0 V -140', 3.8) + drawn('M 0 -160 a 10 10 0 1 0 .1 0 Z', 'gold', 1.4) + line('M -10 -158 C -8 -172 8 -172 10 -158', 2.6, 1, 'gold') : l.foe === 'pikes' ? F.banner('gold') : l.foe === 'slaves' || l.foe === 'hillmen' ? line('M 0 0 V -130', 3.6) + drawn('M 0 -130 C 14 -136 24 -122 40 -130 L 36 -108 C 24 -102 12 -114 0 -108 Z', 'edge', 1.3) : line('M 0 0 V -128', 3.8) + drawn('M -16 -130 C -10 -142 6 -144 12 -138 L 18 -141 L 17 -134 L 22 -130 L 14 -126 L 10 -118 L 7 -126 L -6 -126 L -10 -118 L -13 -126 Z', 'gold', 1.4)), x, yy - 24 * k, k * 0.95, l.foe === 'dacians' || l.foe === 'mailed' ? true : false);
-    }
-    // the eldest standards show over the heads of the rank
-    ours += `<g class="st-row">${sa}${a}</g>`; theirs += `<g class="st-row">${sb}${b}</g>`;
-    if (ri === 1 && l.elephants) theirs += c.put('ele', F.elephant, 250, y + 14, 1.12, true) + c.put('ele', F.elephant, 520, y + 6, 1.02, true);
-    if (ri === 1 && slope) theirs += '';
-  });
-  // what lies between the lines
-  clash += c.put('fu', () => F.fallen(l.age === 'manipular' || l.year < 1 ? 'stone' : 'red', l.age === 'late' ? 'oval' : l.year < 1 ? 'scutum' : 'tile'), -190, 540, 1.3) + c.put('ft', () => F.fallen(them[0].tunic ?? 'edge', them[0].shield, them[0].paint), 150, 552, 1.3, true) + line('M -60 548 l 74 -30 M 40 560 l 60 -8 M -250 566 l 60 -12', 3.4) + line('M -60 548 l 74 -30 M 40 560 l 60 -8', 1.4, 1, 'roof');
-  // arrows and javelins in the air
-  let air = ''; for (let i = 0; i < 16; i++) { const x = -330 + r() * 660, y = 178 + r() * 90, d = x < 0 ? 1 : -1; air += `M ${n(x)} ${n(y)} l ${n(d * 30)} ${n(5 + r() * 9)} `; }
-  clash += line(air, 1.8, 0.8);
-  if (l.ground === 'walls') { let lad = ''; for (const x of [130, 480]) { lad += `M ${x} 330 L ${x + 44} 206 M ${x + 16} 334 L ${x + 58} 210 `; for (let i = 1; i < 8; i++) lad += `M ${n(x + 44 * (i / 8))} ${n(330 - 124 * (i / 8))} l 16 4 `; } back += `<g transform="translate(720 0)">${line(lad, 4)}${line(lad, 1.8, 1, 'roof')}</g>`; }
-  const x = frontAt(v.tide);
-  let front = '';
-  if (l.ground === 'forest') front = fir(330, 640, 2.1) + fir(1290, 650, 2.3, snow) + fir(60, 640, 2.4) + fir(1540, 640, 2);
-  else for (let i = 0; i < 26; i++) { const gx = r() * W; front += line(`M ${n(gx)} 622 q -4 -16 -10 -24 M ${n(gx)} 622 q 0 -18 3 -30 M ${n(gx)} 622 q 6 -12 13 -18`, 2, 0.9, 'near'); }
-  return `${back}<g class="st-front" id="${key}-front" style="transform:translateX(${n(x)}px)">${theirs}${ours}${clash}</g>${front}`;
-}
 
 // ————— trial —————
 const column = (x: number, y: number, w: number, h: number, c = 'marble'): string => drawn(poly([x - w * 0.42, y - h + 12], [x + w * 0.42, y - h + 12], [x + w / 2, y - 6], [x - w / 2, y - 6]), c, 1.5) + hatch(poly([x + w * 0.05, y - h + 12], [x + w * 0.42, y - h + 12], [x + w / 2, y - 6], [x + w * 0.08, y - 6]), 'v') + line(`M ${n(x - w * 0.2)} ${n(y - h + 14)} V ${n(y - 7)}`, 0.8, 0.5) + drawn(rect(x - w * 0.68, y - h, w * 1.36, 12), c, 1.3) + drawn(rect(x - w * 0.66, y - 8, w * 1.32, 8), c, 1.3);
@@ -208,6 +105,9 @@ function curia(v: StageView, c: Cast): string {
   return o + c.put('you', () => F.citizen({ border: true, arm: 'up' }), 740, 560, 1.5) + c.put('riv', () => F.citizen({ border: true, arm: 'fold', beard: v.look.year > 117 }), 880, 556, 1.46, true) + c.put('riv2', () => F.citizen({ border: true, arm: 'down' }), 940, 566, 1.5, true);
 }
 const NOTICE: Record<string, string> = { quaestor: 'QVAESTOREM', aedile: 'AEDILEM', praetor: 'PRAETOREM', consul: 'CONSVLEM', censor: 'CENSOREM', tribune: 'TRIBVNVM PLEBIS', 'tribune of the plebs': 'TRIBVNVM PLEBIS', 'military tribune': 'TRIBVNVM MILITVM' };
+/** One line painted on the whitened panel (x 640 to 1040), clear of the ladder that leans on its right end: the letters are cut
+ *  small enough for the longest office, and `textLength` holds them to the measure whatever font has been loaded. */
+const notice = (t: string, y: number, most: number, tint: string): string => { const size = Math.min(most, 340 / (t.length * 0.92)), long = Math.min(340, t.length * size * 0.92); return `<text x="826" y="${y}" text-anchor="middle" font-family="var(--head)" font-size="${n(size)}" fill="var(--ts-${tint})" textLength="${n(long)}" lengthAdjust="spacingAndGlyphs">${t}</text>`; };
 /** a street at night: men with a lantern and a ladder painting a name on a white wall */
 function night(v: StageView, c: Cast): string {
   const r = series(77);
@@ -217,9 +117,9 @@ function night(v: StageView, c: Cast): string {
   o += drawn(rect(470, 262, 100, 178), 'hole', 1.5) + drawn('M 640 262 H 1040 V 372 H 640 Z', 'marble', 1.2) + drawn(rect(1090, 300, 78, 140), 'door', 1.5);
   // as the walls of Pompeii ask: oro vos faciatis, "I beg you to elect him"
   const name = NOTICE[String(v.title).toLowerCase().replace('for ', '')] ?? 'DIGNVM REI PVBLICAE'; // "worthy of the state", as the same walls say
-  o += `<text x="800" y="308" text-anchor="middle" font-family="var(--head)" font-size="30" fill="var(--ts-red)" letter-spacing="2">ORO VOS FACIATIS</text><text x="800" y="352" text-anchor="middle" font-family="var(--head)" font-size="26" fill="var(--ts-ink)" letter-spacing="6">${name}</text>`;
+  o += `${notice('ORO VOS FACIATIS', 306, 27, 'red')}${notice(name, 350, 25, 'ink')}`;
   o += paving(440); let lad = 'M 1010 446 L 1040 262 M 1040 446 L 1066 262 '; for (let i = 1; i < 9; i++) lad += `M ${n(1010 + i * 3.3)} ${n(446 - i * 20.4)} h 29 `;
-  o += line(lad, 6) + line(lad, 3, 1, 'roof') + shine(756, 410, 26, 74);
+  o += line(lad, 6) + line(lad, 3, 1, 'roof') + shine(756, 414, 26, 74);
   o += c.put('paint', () => F.warrior({ helm: 'hair', shield: 'none', tunic: 'edge', arm: 'none', stride: 0.4 }) + F.limb([[4, -72], [14, -82], [22, -96]], 4.6, 'skin'), 1040, 376, 1.05, true) + c.put('lamp', () => F.warrior({ helm: 'cap', shield: 'none', tunic: 'toga2', arm: 'none', stride: 0.4 }) + F.limb([[4, -72], [16, -76], [26, -84]], 4.6, 'skin') + line('M 26 -84 V -74', 1.6) + drawn('M 19 -74 H 33 L 31 -54 H 21 Z', 'lamp', 1.6) + fill('M 26 -58 c -4 -5 -1 -9 0 -13 c 3 5 5 9 0 13 Z', 'sun'), 720, 500, 1.4);
   return o + c.put('you', () => F.citizen({ arm: 'fold', cloth: 'marble' }), 640, 528, 1.5) + c.put('cl1', () => F.citizen({ arm: 'out' }), 560, 536, 1.45) + c.put('cl2', () => F.citizen({ cloth: 'edge' }), 1090, 520, 1.45, true) + c.put('cl3', () => F.citizen({ cloth: 'toga2', arm: 'fold' }), 1150, 528, 1.45, true) + crowdFront(c, 664, 1.5, 90, -20, 480, 2) + crowdFront(c, 664, 1.5, 90, 1220, 1640, 5);
 }
@@ -244,7 +144,7 @@ function triumph(v: StageView, c: Cast): string {
   if (l.horse) p += c.put('ride', () => F.horse('toga') + F.g(F.citizen({ cloth: 'toga', border: true, head: 'laurel', arm: 'up' }).replace('M 0 0', 'M 0 0'), 'translate(-6 -30) scale(.86)') + F.limb([[2, -52], [16, -40], [12, -20]], 7, 'toga'), 750, y + 4, 1.36) + c.put('pipe', () => F.citizen({ arm: 'pipe', head: 'laurel' }), 890, y + 6, 1.24) + c.put('pipe', () => F.citizen({ arm: 'pipe', head: 'laurel' }), 950, y - 6, 1.2);
   else p += c.put('horses', F.chariot, 700, y - 4, 1.06) + c.put('slave', () => F.warrior({ helm: 'hair', shield: 'none', tunic: 'toga2', arm: 'none', stride: 0.3 }) + F.limb([[4, -72], [15, -86], [24, -106]], 4.6, 'skin') + line('M 14 -112 C 20 -122 34 -122 40 -112', 4.4) + line('M 14 -112 C 20 -122 34 -122 40 -112', 2.2, 1, 'gold'), 646, y - 26, 1.12) + c.put('vir', () => F.citizen({ cloth: 'red', head: 'laurel', arm: 'branch' }).replace(/--ts-skin/g, '--ts-sun'), 686, y - 30, 1.22) + c.put('car', F.car, 676, y + 4, 1.3);
   const cx = l.horse ? 1050 : 962;
-  for (let i = 5; i >= 0; i--) p += c.put(i ? `cp${i % 3}` : 'king', () => F.captive(l.foe, i, i === 0), cx + (l.horse ? 0 : 0) + (5 - i) * 50 - 10, y + (i % 2) * 16, i ? 1.16 : 1.26);
+  for (let i = 5; i >= 0; i--) p += c.put(i ? `cp${i % 3}` : 'king', () => F.captive(l.foe, i, i === 0, l.folk), cx + (l.horse ? 0 : 0) + (5 - i) * 50 - 10, y + (i % 2) * 16, i ? 1.16 : 1.26);
   const sx = cx + 340;
   p += c.put('sp', () => F.spoils(l.foe), sx, y - 8, 1.16); for (const d of [-44, 40]) p += c.put('port', () => F.warrior({ helm: 'laurel', shield: 'none', tunic: 'toga', arm: 'none', stride: 0.8 }) + F.limb([[4, -72], [10, -80], [6, -88]], 4.6, 'skin'), sx + d * 1.1, y, 1.12);
   if (l.elephants) p += c.put('ele', F.elephant, sx + 190, y + 6, 1.1); else p += c.put('ox', F.ox, sx + 150, y + 4, 1.2) + c.put('ox', F.ox, sx + 270, y + 10, 1.2);
@@ -326,7 +226,8 @@ function atrium(v: StageView, c: Cast): string {
 /** The whole plate as an <svg>. `key` keeps the ids of two plates on one page apart. */
 export function stagePlate(v: StageView, key = 'st'): string {
   const c = new Cast(key), l = v.look;
-  const body = v.kind === 'battle' ? battle(v, c, key) : v.kind === 'triumph' ? triumph(v, c) : v.kind === 'funeral' ? funeral(v, c)
+  if (v.kind === 'battle') return battlePlate(v, key);
+  const body = v.kind === 'triumph' ? triumph(v, c) : v.kind === 'funeral' ? funeral(v, c)
     : l.set === 'hall' ? hall(v, c) : l.set === 'curia' ? curia(v, c) : l.set === 'campus' ? campus(c) : l.set === 'night' ? night(v, c) : trialForum(v, c);
   return `<svg class="st-plate${l.set === 'night' && v.kind === 'election' ? ' st-dark' : ''}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="${v.kind === 'triumph' || l.set === 'hall' || l.set === 'road' || l.set === 'house' ? 'xMidYMax' : 'xMidYMid'} slice" aria-hidden="true" focusable="false">${DEFS}${c.defs()}${g(body)}</svg>`;
 }

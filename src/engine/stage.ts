@@ -36,7 +36,7 @@ type Ctx = Record<string, string | number>;
 export type StageKind = 'battle' | 'trial' | 'election' | 'triumph' | 'funeral';
 /** who the enemy is, to look at */
 export type FoeLook = 'tribes' | 'dacians' | 'riders' | 'mailed' | 'pikes' | 'punic' | 'romans' | 'hillmen' | 'slaves';
-export type BattleGround = Ground | 'walls' | 'pass' | 'lake' | 'desert' | 'marsh' | 'sea';
+export type BattleGround = Ground | 'walls' | 'pass' | 'lake' | 'desert' | 'marsh' | 'sea' | 'rampart';
 /** where a trial is held: a court of the Forum, the emperor's audience hall, the Senate house */
 export type StageSet = 'forum' | 'hall' | 'curia' | 'campus' | 'night' | 'house' | 'road';
 
@@ -141,7 +141,9 @@ function myRole(s: GameState): string {
 const LINE = ['The line is breaking', 'The line is bending', 'Neither side gives ground', 'They are giving ground', 'They are breaking'];
 /** ...before anyone has struck a blow, in an ambush not yet sprung, and when it is over. */
 const BEFORE = ['They are much the stronger', 'They are the stronger', 'The two sides look even', 'You are the stronger', 'You are much the stronger'];
-const battleSays = (m: Moment | undefined, v: number): string => (m === 'hidden' ? 'Nobody is in sight' : m === 'before' ? BEFORE[fifth(v)] : m === 'won' ? 'They are running' : m === 'lost' ? 'The line is broken' : LINE[fifth(v)]);
+const SHOCK = ['They are driving you back', 'They come on hard', 'The lines have met', 'You are pushing them back', 'You are driving them back'];
+const WALL = ['They are throwing you off the ladders', 'The wall holds', 'The ladders are up', 'There are men on the wall', 'The wall is nearly yours'];
+const battleSays = (m: Moment | undefined, v: number, wall = false): string => (m === 'hidden' ? 'Nobody is in sight' : m === 'before' ? BEFORE[fifth(v)] : wall && (m === 'shock' || m === 'press') ? WALL[fifth(v)] : m === 'shock' ? SHOCK[fifth(v)] : m === 'won' ? (wall ? 'The town is open' : 'They are running') : m === 'lost' ? (wall ? 'The wall has held' : 'The line is broken') : LINE[fifth(v)]);
 const JURY = ['The benches are against you', 'The benches lean away from you', 'The benches are divided', 'The benches lean your way', 'The benches are with you'];
 const JUDGE = ['His mind is made up against you', 'He leans away from you', 'He has not decided', 'He leans your way', 'He is with you'];
 const VOTES = ['The count runs against you', 'You are behind', 'It is too close to call', 'You are ahead', 'The count runs with you'];
@@ -149,7 +151,7 @@ const CROWD = ['The street is cold and quiet', 'A few voices, no more', 'The str
 const MOURN = ['Few have come', 'The house and its neighbours', 'A fair crowd has come', 'The road is lined with people', 'The whole quarter has come'];
 const WAKE = ['The house is quiet', 'A few neighbours have come', 'Visitors come and go', 'The atrium is full', 'They are waiting in the street'];
 export const fifth = (v: number): number => (v < 0.24 ? 0 : v < 0.44 ? 1 : v <= 0.56 ? 2 : v <= 0.76 ? 3 : 4);
-const sayOf = (k: StageKind, unit: StageView['unit'], v: number, m?: Moment): string => (k === 'battle' ? battleSays(m, v) : (k === 'trial' ? (unit === 'mind' ? JUDGE : JURY) : k === 'election' ? VOTES : k === 'triumph' ? CROWD : MOURN)[fifth(v)]);
+const sayOf = (k: StageKind, unit: StageView['unit'], v: number, m?: Moment, wall = false): string => (k === 'battle' ? battleSays(m, v, wall) : (k === 'trial' ? (unit === 'mind' ? JUDGE : JURY) : k === 'election' ? VOTES : k === 'triumph' ? CROWD : MOURN)[fifth(v)]);
 
 /** The voters as your agents count them: the whole at your chance, the rich and the poor leaning as your name stands with
  *  each. The centuries after the reform of the third century BC: 18 of knights, 70 of the first class, 100 of the rest and
@@ -197,7 +199,7 @@ export function stageView(s: GameState, pe: PendingEvent): StageView | undefined
   if (ask.elephants !== undefined) v.look.elephants = ask.elephants;
   if (kind === 'battle') v.moment = ask.moment ?? momentOf(id, v);
   v.tide = clamp(v.tide, 0.04, 0.96);
-  v.says = v.look.set === 'house' && kind === 'funeral' ? WAKE[fifth(v.tide)] : sayOf(kind, v.unit, v.tide, v.moment);
+  v.says = v.look.set === 'house' && kind === 'funeral' ? WAKE[fifth(v.tide)] : sayOf(kind, v.unit, v.tide, v.moment, v.look.ground === 'walls');
   // the scene is seen when the month has turned; it is headed with the month in which it happened
   const on = (kind === 'battle' ? dayOf(c, id) : kind === 'election' ? voteOf(s, id) : undefined) ?? s;
   v.place = `${v.place}, ${monthsFor(on.year)[on.month] ?? MONTHS[on.month]} ${yearLabel(on.year)}`;
@@ -244,7 +246,7 @@ function battleView(s: GameState, c: Ctx, id: string, v: StageView, ask: StageAs
   v.look.elephants = !!field?.elephants || (!!cmd?.battle && (/beasts|elephants/.test(String(c.v ?? '')) || (id === 'battle_crisis' && /^pikes_beasts/.test(s.sflags.battleDeploySeen ?? ''))));
   v.look.folk = field?.folk ?? (/^clades_varus/.test(id) ? 'germans' : folkOf(name));
   v.look.dry = field?.dry ?? (hot || undefined);
-  v.look.sky = field?.sky ?? (v.look.ground === 'desert' ? 'dust' : v.look.winter && !hot && v.look.ground !== 'walls' && !/^hispania|^sardinia|^sicilia|^italia$/.test(prov ?? '') ? 'snow' : 'clear');
+  v.look.sky = field?.sky ?? (v.look.ground === 'desert' ? 'dust' : v.look.winter && !hot && v.look.ground !== 'walls' && v.look.ground !== 'rampart' && !/^hispania|^sardinia|^sicilia|^italia$/.test(prov ?? '') ? 'snow' : 'clear');
   const arc = EVENTS[id]?.arc;
   if (/^clades_/.test(id)) v.tide = [0.42, 0.26, 0.14][(arc?.stage ?? 1) - 1] ?? 0.2;
   else if (id === 'capt_rout') v.tide = 0.1;
@@ -363,7 +365,7 @@ export function stageEnd(s: GameState, v: StageView, pe: PendingEvent, was: Reco
   } else if (v.kind !== 'election') tide = clamp(v.tide + (now.pop - was.pop) / 40, 0.06, 0.95);
   const moment: Moment | undefined = v.kind !== 'battle' ? undefined : won === 'won' ? 'won' : won === 'lost' ? 'lost' : v.moment === 'before' || v.moment === 'hidden' ? 'shock' : v.moment;
   const view: StageView = { ...v, tide, moment, groups: v.kind === 'trial' ? v.groups.map((g) => ({ ...g, yours: Math.round(g.n * tide) })) : v.groups };
-  view.says = sayOf(v.kind, v.unit, tide, moment);
+  view.says = sayOf(v.kind, v.unit, tide, moment, v.look.ground === 'walls');
   return { view, won };
 }
 /** Whether the scene now first in the queue carries on the one just answered. */

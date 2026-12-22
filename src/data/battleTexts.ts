@@ -32,6 +32,8 @@ export const STAND: FieldLine[] = [
   a('night', 'There is no moon to speak of. Each man has a white rag on his arm to be known by, and MATE has tied his twice. Somebody down the line drops a shield, and the whole army holds its breath.'),
   a('fog', 'You can see your own hand, and MATE, and the man after him as a sort of stain. Everybody whispers. The mist drips off the rim of your helmet, and each drop sounds like a footstep.'),
   a('marsh', 'The reeds are higher than the standards. You are in to the ankles, and when MATE lifts a foot, the mud keeps his boot for a moment before it gives it back.'),
+  a('rampart', 'You are on the rampart, two paces to a man, with a heap of stakes beside you, their points burned hard. MATE is counting the fires out there, and gives up. Every ditch and pit below was dug by somebody you know, and you are glad now of each of them.'),
+  a('rampart', 'The wall is wet under your hands. Below it the ditch is dark, and beyond the ditch something large is being dragged into place, with shouting. MATE says that they learned that from us.'),
 ];
 export const STAND_WALL: FieldLine[] = [
   g('The ladders are lying in the grass, and the century crouches beside them with shields up. MATE has been counting the rungs. The trumpet has not gone yet.'),
@@ -66,6 +68,8 @@ export const PRESS: FieldLine[] = [
   a('fog', 'They are ten feet away before they are there at all. The mist goes on being white and quiet a little further off, and in the middle of it you are fighting for your life.'),
   a('marsh', 'The reeds move, and that is all the warning you have. In the mud nobody can run, forwards or back. You fight where you are stuck.'),
   a('sea', 'The ship grinds on the shingle, and you go over the side with your shield over your head. The water is deeper than it looked. They are waiting where it gets shallow.'),
+  a('rampart', 'They are filling the ditch with brushwood, with hurdles, with their dead. The first ladder knocks against the palisade like a man at a door.'),
+  a('rampart', 'Hooks come over the top on long poles and take hold of the stakes. Ten men are pulling at the other end. You hack at a rope, and somebody beside you hacks at a hand.'),
 ];
 export const PRESS_WALL: FieldLine[] = [
   g('The ladders are up. The man above you stops, and the man below you pushes, and stones and roof tiles come down past both of you.'),
@@ -104,6 +108,7 @@ export const SHOCK: FieldLine[] = [
   a('elephants', 'There is a lane through the century, as wide as a road, and nobody is standing in it. The elephant that made it is behind you somewhere. On the other side of the lane is the enemy, and the front rank is you.'),
   a('horse', 'The horsemen have gone, and in the quiet each man looks to see who is left. The file ahead of you is lying down. You can hear the hoofs again, coming round.'),
   a('romans', 'The man ahead of you has thrown his arms round one of theirs, and you think that he is wrestling him. They are both weeping. Then somebody kills them.'),
+  a('rampart', 'There is no line here, only the piece of rampart in front of each man, and what comes over it. A face comes over yours. The man who should have dealt with it is sitting against the tower with an arrow in his neck.'),
 ];
 export const SHOCK_WALL: FieldLine[] = [
   g('You cannot see the top. You can see the heels of the man above you. Then the heels are gone, and there is nothing between you and the wall-walk but two rungs and a spear.'),
@@ -117,6 +122,9 @@ export const EVEN: FieldLine[] = [
   g('The ranks have changed twice, and you are in front again. Nobody has won anything but a strip of ground as wide as a street. The centurion spits, and looks along what is left of his front.'),
   g('It has gone neither forward nor back since the trumpet, and men are beginning to stumble over the ones who are lying down. A rider has come from the general, and the centurion is shaking his head at him.'),
   g('The noise has moved away to the right, and here there is a kind of lull. A water carrier is running along the line, bent double. The centurion has counted his men, and does not say the number.'),
+  { at: 'wall', t: 'Two ladders are still standing. Men go up them and do not come down, and the wall looks the same as it did an hour ago. The centurion is counting the ladders, and then the men.' },
+  { at: 'wall', t: 'The shields over your heads are so full of arrows that they are hard to lift. You are neither up nor back. The centurion looks along the foot of the wall for somebody who is still willing.' },
+  a('rampart', 'They have gone back beyond the ditch to get their breath, and left the ladders leaning. Nobody has the strength to push them down. The centurion says that they will want them again soon.'),
 ];
 export const AHEAD: FieldLine[] = [
   g('Your file is a pace in front of the others, and holding. The centurion has seen it. The enemy in front of you are looking over their shoulders.'),
@@ -124,6 +132,9 @@ export const AHEAD: FieldLine[] = [
   g('There is room to swing an arm now, which there was not before. The men in front of you have stopped shouting. The centurion is pointing with his stick at the place you have made.'),
   g('Your corner of the line has got a foot in, like a man in a doorway. The rest are leaning on it. The door is beginning to move.'),
   g('Three of them have thrown down their shields so as to go faster. The others have seen it. So has your centurion, and he is grinning.'),
+  { at: 'wall', t: 'There are Romans on the walk of the wall, five or six of them, back to back. The ladder beside yours is empty. The centurion has his hand on it, and is looking at you.' },
+  { at: 'wall', t: 'They have stopped throwing stones, and begun to throw roof tiles, and then a bench. The centurion says that a town that throws its furniture is nearly finished.' },
+  a('rampart', 'The ladders are going over one after another, and each goes with a noise like a cart being emptied. The centurion is walking up and down behind you, rubbing his hands.'),
 ];
 export const BEHIND: FieldLine[] = [
   g('Your ears are ringing, and your file has been pushed back a pace. The centurion looks to his left, and then behind him, and then at you.'),
@@ -131,6 +142,9 @@ export const BEHIND: FieldLine[] = [
   g('You have given ground, and are standing where the third rank stood this morning. You know it by the packs. The centurion is walking backwards in front of nobody.'),
   g('The man on your right is no longer there, and nobody has come up. Wind comes through the place. They are gathering opposite it.'),
   g('The century has bunched, as frightened men do, and the ones in the middle cannot use their arms. The centurion is hitting shields with his stick to get them apart.'),
+  { at: 'wall', t: 'Your ladder has gone over backwards with the men on it. The centurion is dragging another out from under them. Overhead someone is laughing, in a language you do not know.' },
+  { at: 'wall', t: 'They have thrown a net of burning rope over the nearest shields, and the men under it are running. There is a bare place at the foot of the wall now, and everybody on top can see it.' },
+  a('rampart', 'They are inside, thirty paces along, by the tower, and more are coming up behind them. Everyone on the wall has turned his head to look, which is the most dangerous thing that they could do.'),
 ];
 
 // ————— what comes of an answer in the ranks —————

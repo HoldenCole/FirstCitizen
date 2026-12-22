@@ -80,14 +80,14 @@ export function promotionBlock(s: GameState): string | null {
   const sol = s.player.soldier;
   if (!sol || sol.rank >= 5) return 'You hold the highest rank in the legion.';
   const need = RENOWN_FOR[sol.rank + 1];
-  if (sol.renown < need) return `Renown ${sol.renown}/${need}.`;
+  if (sol.renown < need) return `Renown ${sol.renown}/${need}`;
   // a non-citizen is promoted to the centurionate only after longer service, and only if his officers think the world of him
   const alien = !!s.flags.peregrinus && sol.rank + 1 >= 3;
   const camp = CAMPAIGNS_FOR[sol.rank + 1] + (alien ? 1 : 0);
-  if (sol.campaigns < camp) return `Seniority: ${sol.campaigns}/${camp} campaigns${alien ? ' (longer for a non-citizen)' : ''}.`;
+  if (sol.campaigns < camp) return `Seniority: ${sol.campaigns}/${camp} campaigns${alien ? ' (longer for a non-citizen)' : ''}`;
   const reg = alien ? 60 : sol.rank + 1 >= 3 ? 50 : 35;
-  if (sol.regard < reg) return `Your officers' regard ${sol.regard}/${reg}.`;
-  if (sol.rank + 1 >= 2 && stat(player(s), 'learning') < 4) return 'An optio keeps the rolls: you must be able to read (Learning 4).';
+  if (sol.regard < reg) return `Your officers' regard ${sol.regard}/${reg}`;
+  if (sol.rank + 1 >= 2 && stat(player(s), 'learning') < 4) return 'An optio keeps the rolls: you must be able to read (Learning 4)';
   return null;
 }
 
