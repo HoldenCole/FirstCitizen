@@ -56,11 +56,12 @@ const HEARD_KEY = 'first-citizen-heard-v1';
 /** What this player has been told in all his games (engine/told.ts): one number for each list, kept beside the saves, so
  *  that a new life begins with what he has not yet read. */
 export function loadHeard(): Record<string, number> | undefined {
+  let raw: string | null;
+  try { if (typeof localStorage === 'undefined') return undefined; raw = localStorage.getItem(HEARD_KEY); } catch { return undefined; }
   try {
-    if (typeof localStorage === 'undefined') return undefined;
-    const o: unknown = JSON.parse(localStorage.getItem(HEARD_KEY) ?? '{}');
+    const o: unknown = JSON.parse(raw ?? '{}');
     return o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).filter(([, n]) => Number.isSafeInteger(n) && n >= 0)) as Record<string, number> : {};
-  } catch { return undefined; }
+  } catch { return {}; } // spoilt: begin again
 }
 function keepHeard(h: Record<string, number> | undefined): void {
   if (!h) return;

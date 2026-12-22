@@ -1,7 +1,7 @@
 // R541c: the scenes fit the man (his house, his means, who serves him, his years, where he is); each age has its own
 // patrons, callers and dinners; what one game has told waits in the next until the rest of the list has been heard.
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import '../src/engine/game';
 import { EVENTS, optionLabel, resolveEvent } from '../src/engine/events';
 import { rulerWords } from '../src/engine/rulerWords';
@@ -224,6 +224,21 @@ describe('what one game has told waits in the next', () => {
     expect(s.heard).toBeUndefined(); expect('heard' in s).toBe(false);
     expect(hear(s, 6)).toEqual(hear(t, 6));
     expect(s.rng).toBe(t.rng);
+  });
+  it('the page keeps the memory between games, and hands it to a save that is opened again', async () => {
+    const box = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => box.get(k) ?? null, setItem: (k: string, v: string) => void box.set(k, v), removeItem: (k: string) => void box.delete(k) });
+    try {
+      const { loadHeard, store } = await import('../src/ui/store');
+      expect(loadHeard()).toEqual({});
+      const one = game(1, loadHeard()), save = structuredClone(one);
+      store.setGame(one); hear(store.game!, 2); store.saveNow();
+      const h = loadHeard()!;
+      expect(h.x541).toBe(store.game!.heard!.x541);
+      store.setGame(save); expect(store.game!.heard).toEqual(h);
+      box.set('first-citizen-heard-v1', 'not json'); expect(loadHeard()).toEqual({}); // spoilt: it begins again
+      store.game = undefined;
+    } finally { vi.unstubAllGlobals(); }
   });
   it('talks do not come back in the next game', () => {
     const seen: string[] = []; let heard: Record<string, number> = {};
