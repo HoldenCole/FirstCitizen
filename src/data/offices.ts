@@ -4,8 +4,9 @@ export interface OfficeDef {
   id: string;
   name: string;
   latin: string;
+  /** the middle Republic's figures: the rule for a year is in LADDER, and is asked there */
   minAge: number;
-  /** base number of seats; may be modified by laws */
+  /** the middle Republic's number of seats: see SEATS */
   seats: number;
   /** must have held one of these */
   requires: string[];
@@ -88,13 +89,96 @@ export const OFFICES: Record<string, OfficeDef> = {
   },
 };
 
-/** Offices contested at the annual elections, in order of announcement. */
+// ————— the ladder of offices, age by age —————
+// One table by the year a man would hold the office (its term, not the poll). Every rule of age, order and number stands
+// here and is asked through engine/elections.ts (leastAge, needsFirst, ladderNote) and engine/util.ts seatsFor.
+//
+//   before 180 BC   no legal ages (Livy 40.44.1; Scipio aedile in 213 at about twenty-two, Livy 25.2.6): ten campaigns
+//                   before a first office (Polybius 6.19.4), and custom for the rest. Aediles and quaestors went straight
+//                   to the consulship (Flamininus in 198, Livy 32.7.8-12), and an office could follow the last at once.
+//   180 BC          the lex Villia annalis: aedile 36, praetor 39, consul 42, and two years between curule offices.
+//   81 BC           Sulla: the quaestorship first, at thirty, then the praetorship (Appian, Civil Wars 1.100).
+//   43 to 30 BC     the Three give the offices, and look at no man's years (Dio 48.43, 48.53).
+//   Augustus        quaestor at 25, praetor at 30 (Dio 52.20.1-2); a plebeian is aedile or tribune between them;
+//                   consul from about thirty-two for a patrician to about forty-two for a new man.
+//   after 250       no aediles and no tribunes are named (data/imperium.ts OFFICE_ENDS).
+//   from Constantine quaestor and praetor are burdens on the sons of senators, boys among them (Theodosian Code 6.4);
+//                   from 320 (LISTED_FROM) no one stands for them: engine/praetura.ts.
+export type LadderId = 'custom' | 'villia' | 'sulla' | 'three' | 'empire' | 'soldiers' | 'christian';
+export interface LadderAge {
+  id: LadderId;
+  /** first and last year of the term it holds for */
+  from: number;
+  to: number;
+  /** the least age in the year of office; where custom only counts, the age men think right (see `floor`) */
+  ages: Record<string, number>;
+  /** no law of ages: he may stand from this age, and each year short of `ages` costs him votes */
+  floor?: Record<string, number>;
+  /** he must have held one of these; a second list must be met as well by a plebeian */
+  requires: Record<string, string[]>;
+  plebeianAlso?: Record<string, string[]>;
+  /** how much younger a patrician may stand */
+  patricianYears: number;
+  /** the consul's age by birth: a patrician, the son of a consular house, anyone else */
+  consulByBirth?: [number, number, number];
+  /** two years must pass between curule offices */
+  biennium: boolean;
+  /** the line under the table of offices */
+  note: string;
+}
+const BASE_AGES = { military_tribune: 20, quaestor: 30, tribune_plebs: 27, aedile: 36, praetor: 39, consul: 42, censor: 44, pontifex_maximus: 35, dictator: 40, princeps: 0 };
+const BASE_NEEDS: Record<string, string[]> = { military_tribune: [], quaestor: [], tribune_plebs: [], aedile: ['quaestor'], praetor: ['quaestor'], consul: ['praetor'], censor: ['consul'], pontifex_maximus: ['quaestor'], dictator: ['consul'] };
+const EMPIRE_AGES = { ...BASE_AGES, military_tribune: 18, quaestor: 25, tribune_plebs: 27, aedile: 27, praetor: 30, consul: 42 };
+export const LADDER: LadderAge[] = [
+  { id: 'custom', from: -9999, to: -180, ages: { ...BASE_AGES, military_tribune: 18, quaestor: 27, tribune_plebs: 27, aedile: 30, praetor: 34, consul: 37 },
+    floor: { ...BASE_AGES, military_tribune: 18, quaestor: 22, tribune_plebs: 24, aedile: 22, praetor: 28, consul: 30, censor: 40 },
+    requires: { ...BASE_NEEDS, aedile: [], praetor: ['quaestor', 'aedile', 'tribune_plebs'], consul: ['praetor', 'aedile', 'quaestor'] }, patricianYears: 0, biennium: false,
+    note: 'No law fixes a man\'s age for any office, only custom: ten campaigns first, and the rest when men think him ready. The ages here are the usual ones. A younger man may stand, and every year he is short of them costs him votes.' },
+  { id: 'villia', from: -179, to: -81, ages: BASE_AGES, requires: BASE_NEEDS, patricianYears: 2, biennium: true,
+    note: 'The law of Villius fixes the ages. Patricians may stand two years younger. Two years must pass between curule magistracies (aedile, praetor, consul). After the praetorship and consulship you govern a province.' },
+  { id: 'sulla', from: -80, to: -30, ages: BASE_AGES, requires: BASE_NEEDS, patricianYears: 2, biennium: true,
+    note: 'By Sulla\'s law the quaestorship comes first, then the praetorship, then the consulship, each at its age. Patricians may stand two years younger. Two years must pass between curule magistracies (aedile, praetor, consul). After the year in Rome a praetor or consul governs a province.' },
+  { id: 'three', from: -42, to: -30, ages: { ...EMPIRE_AGES, consul: 33 }, requires: BASE_NEEDS, patricianYears: 0, biennium: false,
+    note: 'The Three hold the state, and the offices are theirs to give. They have had a boy chosen quaestor who put on the toga of manhood the day after. The ages here are those at which they will usually listen.' },
+  { id: 'empire', from: -29, to: 250, ages: EMPIRE_AGES, requires: { ...BASE_NEEDS, tribune_plebs: ['quaestor'] }, plebeianAlso: { praetor: ['aedile', 'tribune_plebs'] }, patricianYears: 0, consulByBirth: [32, 37, 42], biennium: false,
+    note: 'Quaestor at twenty-five, praetor at thirty. Between them a plebeian is aedile or tribune of the plebs, one or the other; a patrician goes straight on. The consulship goes by birth: a patrician may have it at about thirty-two, the son of a consular house at thirty-seven, a new man at forty-two.' },
+  { id: 'soldiers', from: 251, to: 299, ages: EMPIRE_AGES, requires: BASE_NEEDS, patricianYears: 0, consulByBirth: [32, 37, 42], biennium: false,
+    note: 'Quaestor at twenty-five, praetor at thirty. No aediles or tribunes of the plebs are named any more. The consulship goes by birth: a patrician may have it at about thirty-two, the son of a consular house at thirty-seven, a new man at forty-two.' },
+  { id: 'christian', from: 300, to: 9999, ages: { ...EMPIRE_AGES, quaestor: 16, praetor: 20 }, requires: BASE_NEEDS, patricianYears: 0, consulByBirth: [32, 37, 42], biennium: false,
+    note: 'The quaestorship and the praetorship are for the sons of senators, and boys have held both: their work is to pay for games. There are no aediles, no tribunes of the plebs and no censors. The consulship is the emperor\'s to give.' },
+];
+/** The rules for a term. `three`: Antony, Lepidus and the young Caesar hold the state in this game; `emperors`: Rome has one. A
+ *  Republic that outlives its years keeps Sulla's ladder, and one man's rule before Augustus has it too. */
+export function ladderFor(termYear: number, three = false, emperors = termYear >= -29): LadderAge {
+  const y = emperors ? termYear : Math.min(-30, termYear);
+  if (y >= -42 && y <= -30 && three) return LADDER.find((l) => l.id === 'three')!;
+  return LADDER.find((l) => l.id !== 'three' && y >= l.from && y <= l.to)!;
+}
+/** The first year of office for which no one stands for the quaestorship or the praetorship: the Senate lists the men. */
+export const LISTED_FROM = 321;
+export const LISTED = ['quaestor', 'praetor'];
+
+/** How many were chosen each year, from the first term on. Praetors: Livy Periochae 20 and 32.27.6; Sulla's eight; Dio
+ *  42.51, 43.49, 43.51 (Caesar's ten, fourteen and sixteen); Dio 53.32 and Velleius 2.89 (eight, then ten); Tacitus, Annals 1.14
+ *  (twelve); Digest 1.2.2.32 (eighteen). Quaestors: Tacitus, Annals 11.22 (Sulla's twenty); Dio 43.47 (Caesar's forty). Aediles:
+ *  Dio 43.51 (six from 44 BC). */
+export const SEATS: Record<string, [from: number, n: number][]> = {
+  praetor: [[-9999, 4], [-197, 6], [-80, 8], [-46, 10], [-45, 14], [-44, 16], [-29, 8], [-22, 10], [14, 12], [97, 18]],
+  quaestor: [[-9999, 8], [-80, 20], [-45, 40], [-43, 20]],
+  aedile: [[-9999, 4], [-43, 6]],
+};
+/** Rules on holding the consulship again, by term: no second one at all (Livy, Periochae 56), and the ten years between two,
+ *  which the people set aside while Hannibal was in Italy (Livy 27.6.7). */
+export const CONSUL_ONCE: [number, number] = [-150, -105];
+export const CONSUL_AGAIN_FREELY: [number, number] = [-216, -202];
+
 /** The office as a noun: "the consulship", "the tribunate". */
 export function officeship(id: string): string {
   const special: Record<string, string> = { tribune_plebs: 'tribunate', military_tribune: 'military tribunate', pontifex_maximus: 'chief pontificate', princeps: 'principate' };
   return special[id] ?? `${(OFFICES[id]?.name ?? id).toLowerCase()}ship`;
 }
 
+/** Offices contested at the annual elections, in order of announcement. */
 export const ELECTED_OFFICES = ['consul', 'praetor', 'aedile', 'tribune_plebs', 'quaestor', 'military_tribune'];
 
 export const ELECTION_MONTH = 6; // Quintilis — the comitia meet in high summer

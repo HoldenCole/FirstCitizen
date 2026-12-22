@@ -2,6 +2,8 @@ import { useState } from 'preact/hooks';
 import type { GameState } from '../engine/types';
 import { CHEATS, CHEAT_OFFICES, cheatsUsed, grantOffice, grantOfficeBlocked, runCheat, type Cheat } from '../engine/cheats';
 import { OFFICES } from '../data/offices';
+import { leastAge } from '../engine/elections';
+import { player } from '../engine/util';
 import { Modal } from './common';
 import { store } from './store';
 import { vignetteFor } from './vignettes';
@@ -43,7 +45,7 @@ export function CheatMenu({ s, onClose }: { s: GameState; onClose: () => void })
               );
             })}
             {g === 'Career' && CHEAT_OFFICES.map((o) => (
-              <button key={o} class="btn cheat" disabled={!!grantOfficeBlocked(s, o)} data-tip={grantOfficeBlocked(s, o) ?? `Enter ${OFFICES[o].name} in your record as if you had held it, so the next step is open (you are made at least ${OFFICES[o].minAge + 1} if younger).`} onClick={() => act(grantOffice(s, o))}>
+              <button key={o} class="btn cheat" disabled={!!grantOfficeBlocked(s, o)} data-tip={grantOfficeBlocked(s, o) ?? `Enter ${OFFICES[o].name} in your record as if you had held it, so the next step is open (you are made at least ${leastAge(s, player(s), o, undefined, true) + 1} if younger).`} onClick={() => act(grantOffice(s, o))}>
                 Former {OFFICES[o].name.toLowerCase()}
               </button>
             ))}

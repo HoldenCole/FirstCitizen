@@ -12,7 +12,7 @@ import { absMonth, trialChance, CHARGES } from './courts';
 import { freshName } from './acquaintances';
 import * as fx from './effects';
 import { addBond, bonded, bonds } from './bonds';
-import { forBench, lateCourt } from './bench';
+import { courtKind, forBench } from './bench';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const opp = (s: GameState) => { const t = s.player.trial!; return s.people[t.playerRole === 'defendant' ? t.prosecutorId : t.defendantId]; };
@@ -38,7 +38,7 @@ export function courtsEveMonthly(s: GameState): void {
   if (friend && t.playerRole === 'defendant' && chance(s, 0.4)) { s.pending.push({ eventId: 'trial_friend', ctx: { pid: friend.p.id, why: friend.why } }); return; }
   const kinds = ['trial_witness'];
   // a civil suit is heard by one judge: there is no urn, no album and no panel to strike from
-  if (t.charge !== 'civil') kinds.push(...(lateCourt(s) ? [] : ['trial_jury']), 'trial_terms');
+  if (t.charge !== 'civil') kinds.push(...(courtKind(s) === 'jury' ? ['trial_jury'] : []), 'trial_terms');
   if (t.charge !== 'civil' && t.playerRole === 'defendant') kinds.push('trial_slaves');
   if (t.playerRole === 'defendant') kinds.push('trial_laudatores');
   s.pending.push({ eventId: pick(s, kinds), ctx: { witness: freshName(s) } });

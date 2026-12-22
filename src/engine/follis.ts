@@ -177,6 +177,8 @@ const op = (p: Person | undefined, n: number, why: string): string => {
   addOpinion(p, n, why);
   return `${shortName(p)} ${n > 0 ? '+' : '−'}${Math.abs(n)}`;
 };
+/** He has been praetor: the Senate will not name him again (engine/praetura.ts). */
+const sat = (s: GameState, p: Person | undefined): string => { if (p && !hasHeld(p, 'praetor')) { p.offices.push({ office: 'praetor', year: s.year }); p.senator = true; } return ''; };
 const pay = (s: GameState, n: number) => (n > 0 ? fx.money(s, -n) : '');
 const owe = (n: number) => (n > 0 ? `−${dn(n)} denarii` : 'nothing (0 denarii)');
 const entered = (g: Grade) => `Entered at ${gradeName(g)}: −${dn(gradeTax(g))} denarii every January`;
@@ -200,7 +202,7 @@ const EV: Record<string, EventDef> = {
           const died = chance(s, BEAST_RISK.splendid);
           if (p) s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(player(s))} gave the praetorian games of his son ${shortName(p)}, and Rome talked of them for a year.`);
           return fx.join(died ? 'The bears come in skin and bone, and the night before the show the prisoners strangle one another in their cells. The horses run, and the crowd forgives you most of it' : 'Seven days that Rome will talk of until the next ones: Spanish horses in the Circus, bears in the arena, and gold thrown to the crowd',
-            fx.money(s, -cost), fx.dignitas(s, 8), fx.popularity(s, died ? 4 : 10), op(p, 10, 'He gave me splendid games'));
+            fx.money(s, -cost), fx.dignitas(s, 8), fx.popularity(s, died ? 4 : 10), sat(s, SON(s, c)), op(p, 10, 'He gave me splendid games'));
         } },
       { label: 'Decent games: horses from your own estates, bears from Dalmatia, the usual actors.', hint: (s, c) => `−${dn(decentCost(s))} denarii; dignitas +3, popularity +4, ${sonName(s, c)} +5; ${pct(BEAST_RISK.decent)} the bears die at sea (popularity +2 instead of +4)`,
         blocked: (s) => (s.player.money < decentCost(s) ? `You need ${dn(decentCost(s))} denarii` : null),
@@ -208,11 +210,11 @@ const EV: Record<string, EventDef> = {
           const cost = decentCost(s);
           const died = chance(s, BEAST_RISK.decent);
           return fx.join(died ? 'The bears die at sea, and the arena makes do with dogs and a lion past his best' : 'Good, respectable games, the kind the Senate expects of your house',
-            fx.money(s, -cost), fx.dignitas(s, 3), fx.popularity(s, died ? 2 : 4), op(SON(s, c), 5, 'He gave me decent games'));
+            fx.money(s, -cost), fx.dignitas(s, 3), fx.popularity(s, died ? 2 : 4), sat(s, SON(s, c)), op(SON(s, c), 5, 'He gave me decent games'));
         } },
       { label: 'The least the law will accept.', hint: (s, c) => `−${dn(MINIMUM_GAMES)} denarii; dignitas −1, popularity −2, ${sonName(s, c)} −3`,
         blocked: (s) => (s.player.money < MINIMUM_GAMES ? `You need ${dn(MINIMUM_GAMES)} denarii` : null),
-        effect: (s, c) => fx.join('Seven thin days: a few races, some tired acrobats and no beasts at all. The crowd whistles at your son\'s name', fx.money(s, -MINIMUM_GAMES), fx.dignitas(s, -1), fx.popularity(s, -2), op(SON(s, c), -3, 'He gave me mean games')) },
+        effect: (s, c) => fx.join('Seven thin days: a few races, some tired acrobats and no beasts at all. The crowd whistles at your son\'s name', fx.money(s, -MINIMUM_GAMES), fx.dignitas(s, -1), fx.popularity(s, -2), sat(s, SON(s, c)), op(SON(s, c), -3, 'He gave me mean games')) },
       { label: 'Plead poverty before the Senate.', hint: (s, c) => (pleaFine(s) ? `Dignitas −4, ${sonName(s, c)} −8; you could pay the least games, so the law takes half as much again${pleaFine(s) < PLEA_FINE ? ', all you have' : ''}: −${dn(pleaFine(s))} denarii` : `Dignitas −4, ${sonName(s, c)} −8; you truly cannot pay the ${dn(MINIMUM_GAMES)} of the least games, so the Senate excuses him: no fine (0 denarii)`),
         effect: (s, c) => {
           const fine = pleaFine(s);

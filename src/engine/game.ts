@@ -220,6 +220,8 @@ import './iter';
 import './adulatio';
 import './soror';
 import './follis';
+import './praetura';
+import './tresviri';
 import './episcopus';
 import './provinciaVerdict';
 import './virgoSacra';

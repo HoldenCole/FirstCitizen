@@ -14,7 +14,7 @@ import { isWard } from './childState';
 import { absMonth } from './courts';
 import { ancestorsMasked } from './station';
 import { imperialNames } from './factionNames';
-import { senateChooses } from './elections';
+import { ladder, leastAge, senateChooses } from './elections';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 
@@ -27,7 +27,8 @@ export interface Expectation {
 }
 
 const LADDER = ['quaestor', 'praetor', 'consul'];
-const BY_AGE: Record<string, number> = { quaestor: 34, praetor: 43, consul: 47, censor: 56 };
+/** Years a house allows past the age men usually hold an office at (data/offices.ts LADDER). */
+const GRACE: Record<string, number> = { quaestor: 4, praetor: 4, consul: 5, censor: 12 };
 
 /** What the house expects of its head: to equal his father, and to go one step further if he can. */
 export function houseExpectation(s: GameState): Expectation | undefined {
@@ -52,7 +53,7 @@ export function houseExpectation(s: GameState): Expectation | undefined {
   const office = LADDER[idx];
   const met = hasHeld(pc, office);
   if (idx > 0 && hasHeld(pc, LADDER[idx - 1])) why = `Having reached the ${officeship(LADDER[idx - 1])}, your house now looks higher.`;
-  return { office, byAge: BY_AGE[office], met, why };
+  return { office, byAge: (ladder(s).consulByBirth && office === 'consul' ? leastAge(s, pc, office) : ladder(s).ages[office]) + GRACE[office], met, why };
 }
 
 /** January check: honour or shame before the ancestor masks. */

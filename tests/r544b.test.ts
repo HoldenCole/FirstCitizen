@@ -23,8 +23,8 @@ const start = (scenario: string, seed = 5, background: 'nobilis' | 'plebs' = 'no
   s.pending = [];
   return s;
 };
-const reigns = (scenario: string, to: number) => {
-  const s = start(scenario, 5, 'plebs');
+const reigns = (scenario: string, to: number, seed = 5) => {
+  const s = start(scenario, seed, 'plebs');
   const out: { hist?: string; from: number }[] = [];
   while (!s.gameOver && s.year <= to) {
     botMonth(s, 'merchant');
@@ -43,7 +43,7 @@ it('Tacitus and Florian reign between Aurelian and Probus', () => {
 });
 
 it('Rome is under Constans, then Magnentius, and under Constantius only from 353', () => {
-  const { out } = reigns('constantine', 354);
+  const { out } = reigns('constantine', 354, 6); // a seed whose house lives so long
   expect(out.slice(-3)).toEqual([{ hist: 'constans', from: 337 }, { hist: 'magnentius', from: 350 }, { hist: 'constantius_ii', from: 353 }]);
 });
 

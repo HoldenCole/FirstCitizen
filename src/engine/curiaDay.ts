@@ -19,9 +19,12 @@ import type { DebateSpeech, GameState, Motion, Person, SenateDay } from './types
 import { DECREES, LAWS, type WorldNum } from '../data/laws';
 import { LATE_REPUBLIC, MIDDLE_REPUBLIC, stanceOf, type Matter } from '../data/curiaMatters';
 import { CHRISTIAN_SENATE, EARLY_EMPIRE, LATE_EMPIRE } from '../data/curiaMattersEmpire';
+import { CURIA_YEARS, FLOOR, GRAVE, LIGHT } from '../data/curiaYears';
 import { DECREE_WORDS, LAW_WORDS, type Words } from '../data/curiaLaws';
 import { PRODIGIA_COMMON, PRODIGIA_IMPERIAL, PRODIGIA_LIVY, PRODIGIA_OBSEQUENS } from '../data/prodigia';
 import { imperialNames } from './factionNames';
+import { fastiOnRails } from './fasti';
+import { figure } from './timeline';
 import { applyWorldDeltas, hasHeld, player, rankOf, shortName, yearLabel } from './util';
 import { tell, tellIndex, untold, type Line } from './told';
 import { clamp, rand } from './rng';
@@ -35,7 +38,7 @@ const ERAS: { id: string; from: number; to: number; list: Matter[] }[] = [
   { id: 'd', from: 193, to: 311, list: LATE_EMPIRE },
   { id: 'e', from: 312, to: 420, list: CHRISTIAN_SENATE },
 ];
-export const MATTERS: Matter[] = ERAS.flatMap((e) => e.list);
+export const MATTERS: Matter[] = [...ERAS.flatMap((e) => e.list), ...CURIA_YEARS.map((d) => d.m)];
 const BY_KEY = new Map(MATTERS.map((m) => [m.key, m]));
 export const matterOf = (m?: Motion): Matter | undefined => (m?.decreeId ? BY_KEY.get(m.decreeId) : undefined);
 // a matter is a decree of the House like the others: the vote, the page and the bots read it from the same table
@@ -65,8 +68,9 @@ const inYear = (m: Matter, y: number) => m.years.some(([f, t]) => y >= f && y <=
 const newYear = (y: number): number[] => (y < -153 ? [2, 3] : [0, 1]);
 const inMonth = (s: GameState, m: Matter) => !m.months || (m.months === 'newyear' ? newYear(s.year) : m.months).includes(s.month);
 
-/** The year whose business the House does: an emperor's House never goes back to the Republic's, nor the other way. */
-const yearOfBusiness = (s: GameState) => (imperialNames(s) ? Math.max(-27, s.year) : Math.min(-31, Math.max(-218, s.year)));
+/** The year whose business the House does: an emperor's House never goes back to the Republic's, nor the other way. Caesar's
+ *  own House, while history runs, still does the Republic's: it drew no lots for Asia and Africa yet. */
+const yearOfBusiness = (s: GameState) => (imperialNames(s) && !(s.year < -27 && fastiOnRails(s)) ? Math.max(-27, s.year) : Math.min(-31, Math.max(-218, s.year)));
 
 /** The matters that could be put to the House this month. */
 export function mattersNow(s: GameState): Matter[] {
@@ -75,10 +79,42 @@ export function mattersNow(s: GameState): Matter[] {
   return e.list.filter((m) => inYear(m, y) && inMonth(s, m) && (m.when?.(s) ?? true) && !s.senate.history.some((h) => h.title.startsWith(m.title) && s.year - h.year < (m.every ?? (m.key === 'prodigies' ? 2 : 3))));
 }
 
+// ————— the House's own days (data/curiaYears.ts, R557) —————
+const askedOf = (s: GameState, m: Matter, n = 2) => s.senate.history.some((h) => h.title.startsWith(m.title) && s.year - h.year < n);
+/** What must have happened as history has it for the matter to be there: a battle lost, a man alive, the Ides told. */
+const lives = (...who: string[]) => (s: GameState): boolean => who.every((k) => figure(s, k)?.alive);
+const beaten = (day: string) => (s: GameState): boolean => s.sflags[`hwc_hannibal_${day}`] === 'lost';
+const theThree = (s: GameState): boolean => s.sflags.triumviri !== undefined;
+const HOLDS: Record<string, (s: GameState) => boolean> = {
+  y_spring: beaten('trasimene'), y_captives: beaten('cannae'), y_empty: beaten('cannae'), y_sicily: lives('africanus'),
+  y_bona_dea: lives('clodius'), y_acta: lives('pompey_m'), y_corn_care: lives('pompey_m'), y_cicero_house: lives('cicero', 'clodius'),
+  y_two_gauls: lives('caesar'), y_march: lives('caesar', 'pompey_m'), y_both: lives('caesar', 'pompey_m'),
+  y_marcellus: (s) => lives('caesar')(s) && !lives('pompey_m')(s), y_amnesty: theThree, y_young_caesar: theThree, y_mutina: theThree, y_divus: theThree,
+};
+/** The recorded matter due this month (or left over from the last one, if the floor was taken), while history runs on. */
+export function dayMatter(s: GameState): { id: string; title: string; params: Record<string, string> } | undefined {
+  if (!fastiOnRails(s)) return undefined;
+  const f = FLOOR.find((x) => x.year === s.year && (x.month === s.month || x.month + 1 === s.month) && !askedOf(s, BY_KEY.get(x.key)!) && (HOLDS[x.key]?.(s) ?? true));
+  const m = f && BY_KEY.get(f.key);
+  return m && { id: m.key, title: m.title, params: { effects: matterEffects(m) } };
+}
+/** The men who are known to have spoken to it, alive and in the House, with their side and the words given to them here. */
+export function dayVoices(s: GameState, m: Motion): { p: Person; stance: 'for' | 'against'; line: string }[] {
+  const said = FLOOR.find((x) => x.key === m.decreeId && x.year === s.year)?.said ?? [];
+  return said.flatMap(([who, stance, line]) => {
+    const p = [who, ...(SAME[who] ?? [])].map((k) => figure(s, k)).find((x) => x);
+    return p?.alive && p.senator && !p.exiled && p.id !== s.playerId ? [{ p, stance, line }] : [];
+  });
+}
+const SAME: Record<string, string[]> = { cicero: ['cicero_y'], pompey_m: ['pompey'] };
+/** A month of a great day: Cannae, the Ides, the fall of an emperor. Light business stays off the floor. */
+export const graveMonth = (s: GameState): boolean => fastiOnRails(s) && GRAVE.some(([y, a, b]) => y === s.year && s.month >= a && s.month <= b);
+const light = (m: Matter): boolean => m.draw === -1 || LIGHT.includes(m.key);
+
 /** The next matter, one that belongs to this very year before the standing business; none is taken up twice while
  *  another waits. Undefined when nothing fits. */
 export function nextMatter(s: GameState): { id: string; title: string; params: Record<string, string> } | undefined {
-  const fits = mattersNow(s);
+  const grave = graveMonth(s), fits = mattersNow(s).filter((m) => !grave || !light(m));
   if (!fits.length) return undefined;
   const e = ERAS.find((x) => x.list.includes(fits[0]))!;
   let m: Matter | undefined;

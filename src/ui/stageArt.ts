@@ -46,7 +46,7 @@ function trialForum(v: StageView, c: Cast): string {
   // fifty of them, as many on each side: those you have won turn to you and hold up a hand (on the last day a tablet), and
   // they are counted from the left, so that the line between the two is seen at once
   const yours = v.groups[0]?.yours ?? 25, last = v.step === v.of; let at = 0;
-  const juror = (id: number, won: boolean): string => F.seated({ arm: won ? 'out' : 'down', cloth: won ? 'toga' : id % 2 ? 'edge' : 'hill', beard: v.look.year > 117 && id % 2 === 0, head: id === 3 ? 'bald' : 'bare' }) + (won && last ? drawn('M 25 -82 h 14 v 20 h -14 Z', 'gold', 1.6) + line('M 28 -76 h 8 M 28 -71 h 8 M 28 -66 h 5', 1.2) : '');
+  const juror = (id: number, won: boolean): string => F.seated({ arm: won ? 'out' : 'down', cloth: won ? 'toga' : id % 2 ? 'edge' : 'hill', beard: v.look.year > 117 && id % 2 === 0, head: id === 3 ? 'bald' : 'bare' }) + (won && last && v.look.year >= -149 ? drawn('M 25 -82 h 14 v 20 h -14 Z', 'gold', 1.6) + line('M 28 -76 h 8 M 28 -71 h 8 M 28 -66 h 5', 1.2) : '');
   const bench = (dir: number): void => {
     const rows = civil ? 1 : 3, n0 = civil ? [6] : [8, 8, 9];
     const seats: [number, number, number, number, number][] = [];

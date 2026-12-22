@@ -1,6 +1,7 @@
 // Greatness has a price. Past a certain fame the men who climbed rung by rung combine against you (the boni
 // against Pompey and Caesar), the Senate moves to recall you from your army, and the other great men of the day
 // offer a pact: three men who between them decide the elections, until the pact strains and breaks.
+import { threeHold } from './elections';
 import { addBond, dissolve } from './bonds';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
@@ -107,7 +108,7 @@ export function greatnessMonthly(s: GameState): void {
   }
   if (!isGreat(s)) return;
   const lastPact = s.flags.pactOffered ?? -999;
-  const cands = s.year >= PACT_FROM ? pactCandidates(s) : [];
+  const cands = s.year >= PACT_FROM && !threeHold(s) ? pactCandidates(s) : [];
   if (cands.length === 2 && !s.flags.pactUntil && s.year - lastPact >= 8 && chance(s, 0.03)) { s.flags.pactOffered = s.year; return push('pact_offer', { a: cands[0].id, b: cands[1].id }); }
   if (s.player.command && !s.player.command.imperial && s.player.command.untilYear > s.year && s.year - (s.flags.recallTried ?? -999) >= 4 && chance(s, 0.025)) {
     s.flags.recallTried = s.year;

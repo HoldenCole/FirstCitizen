@@ -1,7 +1,7 @@
 import { hasAtrium, hasLand } from './house';
 import { falls } from './vitaeState';
 import { noteVerdict } from './versuraeState';
-import { lateCourt, oneJudge } from './bench';
+import { courtKind, DECIDERS, type CourtKind } from './bench';
 import { isFreedman } from './libertusState';
 import { breach } from './bonds';
 import { sullaInTheEast } from './sullaAway';
@@ -179,14 +179,26 @@ export function trialPushWasted(s: GameState, push: 'advocate' | 'patrons' | 'br
   const after = push === 'advocate' ? advocateChance(s, a!) : push === 'patrons' ? trialChance(s, 'self', PATRONS_EDGE) : trialChance(s, 'bribe');
   if (Math.round(after * 100) > Math.round(now * 100)) return null;
   // as electionEve.ts says of a certain election: the number cannot move, so what you would spend buys nothing
-  const spent = push === 'advocate' ? `${a ? `${shortName(a)}'s` : 'an advocate\'s'} fee` : push === 'patrons' ? `a call on ${oneJudge(s) ? 'the judge\'s friends' : 'the jurors\' patrons'}` : `a bribe to the ${oneJudge(s) ? 'judge' : 'jury'}`;
+  const spent = push === 'advocate' ? `${a ? `${shortName(a)}'s` : 'an advocate\'s'} fee` : push === 'patrons' ? `a call on ${CALLED_ON[courtKind(s)]}` : `a bribe to ${DECIDERS[courtKind(s)]}`;
   return `Your chance cannot rise above ${Math.round(now * 100)}%, the most a court allows: ${spent} would buy nothing more.`;
 }
 
 /** A civil suit is heard by a single judge (iudex) with his advisers, not by a jury. */
 export const civilSuit = (s: GameState): boolean => s.player.trial?.charge === 'civil';
 /** Who decides the case before you, as the scenes name them: "the judge" in a civil suit, else "the jury". */
-export const deciders = (s: GameState): string => (oneJudge(s) ? 'the judge' : 'the jury');
+export const deciders = (s: GameState): string => DECIDERS[courtKind(s)];
+/** The men your friends call on for you before the verdict. */
+export const CALLED_ON: Record<CourtKind, string> = { judge: 'the judge\'s friends', prefect: 'the judge\'s friends', jury: 'the jurors\' patrons', people: 'the leading men of the tribes', recoverers: 'the recoverers\' friends' };
+const CONVICTS: Record<CourtKind, string> = {
+  judge: 'Condemno! The jury convicts.', jury: 'Condemno! The jury convicts.', prefect: 'The prefect reads the sentence from his tablet: guilty.',
+  people: 'Eighteen tribes have called out against him, and the rest need not be asked.', recoverers: 'The recoverers find against him, and set a sum that he cannot pay.',
+};
+const ACQUITS: Record<CourtKind, string> = {
+  judge: 'The judge confers with his advisers and finds for you.', prefect: 'The prefect confers with his advisers and finds for you.', jury: 'The jury votes to acquit.',
+  people: 'The herald calls the tribes one after another, and the eighteenth calls out for you.', recoverers: 'The recoverers put their heads together, and find that nothing is owed.',
+};
+const ACQUIT_LOG: Record<CourtKind, string> = { judge: '', prefect: 'The prefect finds for you.', jury: 'The jury\'s verdict: absolvo.', people: 'The tribes have voted for you.', recoverers: 'The recoverers find for you.' };
+const WHO_ACQUITS: Record<CourtKind, string> = { judge: 'The judge', prefect: 'The prefect', jury: 'The jury', people: 'The assembly', recoverers: 'The board' };
 
 /**
  * A man elected and then condemned before January loses his seat, and the next man in the poll takes it
@@ -423,8 +435,8 @@ function resolveTrialInner(s: GameState, approach: 'self' | 'advocate' | 'bribe'
       if (t.charge === 'repetundae') s.player.repetundaeRisk = 0;
       if (t.charge === 'ambitus') s.player.bribeRisk = 0;
       // a civil suit is heard by one judge (iudex) and his advisers: there is no jury to vote
-      log(s, t.charge === 'civil' ? 'You win the civil suit: the judge finds for you.' : lateCourt(s) ? `Acquitted of ${CHARGES[t.charge].name.toLowerCase()}! The prefect finds for you.` : `Acquitted of ${CHARGES[t.charge].name.toLowerCase()}! The jury's verdict: absolvo.`, 'good');
-      return { won, text: fx.join(`${t.charge === 'civil' ? 'The judge confers with his advisers and finds for you.' : lateCourt(s) ? 'The prefect confers with his advisers and finds for you.' : 'The jury votes to acquit.'}${opp ? ` ${shortName(opp)} leaves the court humiliated (his dignitas −10, his opinion −10).` : ''}`, dig, ...paid) };
+      log(s, t.charge === 'civil' ? 'You win the civil suit: the judge finds for you.' : `Acquitted of ${CHARGES[t.charge].name.toLowerCase()}! ${ACQUIT_LOG[courtKind(s, t.charge)]}`, 'good');
+      return { won, text: fx.join(`${ACQUITS[courtKind(s, t.charge)]}${opp ? ` ${shortName(opp)} leaves the court humiliated (his dignitas −10, his opinion −10).` : ''}`, dig, ...paid) };
     }
     if (t.charge === 'civil') {
       const damages = Math.max(5_000, Math.round(Math.max(0, s.player.money) * 0.2));
@@ -458,8 +470,8 @@ function resolveTrialInner(s: GameState, approach: 'self' | 'advocate' | 'bribe'
     addStanding(s, opp.faction, -8);
     log(s, `You win your prosecution: ${shortName(opp)} is condemned and goes into exile.`, 'good');
     const seat = unseat(s, opp.id);
-    if (seat) return { won, text: fx.join(`${lateCourt(s) ? 'The prefect reads the sentence from his tablet: guilty.' : 'Condemno! The jury convicts.'} ${shortName(opp)} loses the seat he bought and flees Rome. ${seat}`, ...got) };
-    return { won, text: fx.join(`${lateCourt(s) ? 'The prefect reads the sentence from his tablet: guilty.' : 'Condemno! The jury convicts.'} ${shortName(opp)} flees Rome in disgrace, and every young advocate in the city wants to study your speech.`, ...got) };
+    if (seat) return { won, text: fx.join(`${CONVICTS[courtKind(s, t.charge)]} ${shortName(opp)} loses the seat he bought and flees Rome. ${seat}`, ...got) };
+    return { won, text: fx.join(`${CONVICTS[courtKind(s, t.charge)]} ${shortName(opp)} flees Rome in disgrace, and every young advocate in the city wants to study your speech.`, ...got) };
   }
   if (t.charge !== 'civil') markAcquitted(s, opp, t.charge);
   const dig = fx.dignitas(s, STAKES.failed);
@@ -468,7 +480,7 @@ function resolveTrialInner(s: GameState, approach: 'self' | 'advocate' | 'bribe'
   log(s, `Your prosecution of ${shortName(opp)} fails. He is acquitted — and will not forget.`, 'bad');
   // on thin evidence, the acquitted man may charge his accuser with calumnia, malicious prosecution (engine/calumnia.ts)
   if (t.charge !== 'civil' && t.strength < 40 && chance(s, 0.5)) s.pending.push({ eventId: 'calumnia', ctx: { oid: opp.id } });
-  return { won, text: fx.join(`${lateCourt(s) ? 'The prefect' : 'The jury'} acquits ${shortName(opp)}. You have made a powerful enemy for nothing.`, dig, 'his house −25, his opinion −40', ...paid) };
+  return { won, text: fx.join(`${WHO_ACQUITS[courtKind(s, t.charge)]} acquits ${shortName(opp)}. You have made a powerful enemy for nothing.`, dig, 'his house −25, his opinion −40', ...paid) };
 }
 
 // —— the verdict stands: a man acquitted is not tried twice on the same count ——

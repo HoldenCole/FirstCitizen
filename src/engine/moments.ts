@@ -6,6 +6,7 @@
 import type { GameState, Person, War } from './types';
 import { EVENTS, type EventDef } from './events';
 import { OFFICES } from '../data/offices';
+import { listed } from './elections';
 import { PROVINCES, provinceNameIn } from '../data/world';
 import { foeOf } from './battle';
 import { absMonth } from './courts';
@@ -164,7 +165,7 @@ EVENTS.senate_enrolled.options[0].hint = () => 'Dignitas +5';
 export function openMoments(s: GameState): void {
   if (s.gameOver || !s.stats.monthsPlayed || pc(s).exiled) return;
   const now = absMonth(s), office = pc(s).currentOffice ?? '';
-  const seat = magistratesTurn(s) && DAYS[office] && pc(s).offices.some((o) => o.office === office && o.year === s.year) && (office === 'praetor' || pc(s).offices.length === 1);
+  const seat = magistratesTurn(s) && DAYS[office] && !listed(s, office, s.year) && pc(s).offices.some((o) => o.office === office && o.year === s.year) && (office === 'praetor' || pc(s).offices.length === 1);
   if (seat && s.flags.told_dayOffice !== now) { s.flags.told_dayOffice = now; s.pending.unshift({ eventId: 'office_day', ctx: { office, again: housesBefore(s, office) ? 1 : 0 } }); }
   const post = s.player.post, def = post && POST_BY_ID[post.id];
   if (post && def && def.track !== 'humble' && imperialNames(s) && post.since === now && s.flags.told_dayPost !== now) { s.flags.told_dayPost = now; s.pending.unshift({ eventId: 'post_day', ctx: { id: post.id } }); }

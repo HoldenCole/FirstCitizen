@@ -4,7 +4,7 @@ import { pollYear, sincePolls, toPolls, votedYear, winterPolls } from './romanYe
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { OFFICES } from '../data/offices';
-import { collegeBarred, eligibility } from './elections';
+import { collegeBarred, eligibility, threeHold } from './elections';
 import { kinTie } from './family';
 import { electionNews } from './historyLock';
 import { isCaptive } from './captiveState';
@@ -64,7 +64,7 @@ function toldElected(s: GameState, office: string, seats: string[]): string | un
 export function kinAmbitionsMonthly(s: GameState): void {
   // no tribes choose after AD 14, nor while two men fight for the throne (imperialNames covers both)
   if (s.gameOver) return;
-  if (imperialNames(s) && s.year >= 14) { delete s.player.kinRun; return; }
+  if ((imperialNames(s) && s.year >= 14) || threeHold(s)) { delete s.player.kinRun; return; }
   const run = s.player.kinRun;
   // the month after the comitia: did he win?
   if (run && run.year === votedYear(s) && sincePolls(s) === 1) {
