@@ -1,6 +1,7 @@
 // Late life for a man who has held high office. Young nobles ask to attach themselves to him and learn the
 // Forum (the tirocinium fori, as Cicero learned from Scaevola). Great houses bring him their quarrels to judge.
 // The pupils become senators who remember who taught them; the judgments make and lose friends.
+import { imperialNames } from './factionNames';
 import type { GameState, Person } from './types';
 import { clericHouse } from '../data/contemporaries';
 import { EVENTS, type EventDef } from './events';
@@ -11,7 +12,7 @@ import { tellIndex } from './told';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
-export const isElder = (s: GameState) => { const pc = player(s); return age(s, pc) >= 50 && rankOf(s, pc) >= 3 && !pc.exiled && s.player.inRome && !(s.era === 'principate' && s.princepsId === s.playerId); };
+export const isElder = (s: GameState) => { const pc = player(s); return age(s, pc) >= 50 && rankOf(s, pc) >= 3 && !pc.exiled && s.player.inRome && !(imperialNames(s) && s.princepsId === s.playerId); };
 const splitChance = (s: GameState) => clamp(0.35 + stat(player(s), 'oratory') * 0.025 + stat(player(s), 'learning') * 0.015, 0.1, 0.9);
 
 /** Months between two quarrels brought to him. */

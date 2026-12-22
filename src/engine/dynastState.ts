@@ -2,6 +2,7 @@
 // dynasts (Marius, Sulla, Pompey, Caesar, Antony) and kept an account of favours with him, called and returned like
 // any other amicitia, only larger (Cicero's letters to and about Pompey and Caesar, passim). Pure helpers, no events,
 // so elections can read the tally (the scenes are in engine/dynast.ts).
+import { imperialNames } from './factionNames';
 import type { GameState, Person } from './types';
 import { addOpinion, shortName } from './util';
 import { pick } from './rng';
@@ -17,7 +18,7 @@ const find = (s: GameState, key: string): Person | undefined => Object.values(s.
 
 /** The great men of the hour (Pompey and Caesar, Antony and Octavian can court you in the same years). */
 export function dynastsNow(s: GameState): Person[] {
-  if (s.era === 'principate' || s.princepsId === s.playerId) return [];
+  if (imperialNames(s) || s.princepsId === s.playerId) return [];
   const out: Person[] = [];
   for (const e of ERAS) if (s.year >= e.from && s.year <= e.to) { const p = find(s, e.key); if (p && !sullaInTheEast(s, p) && !out.includes(p)) out.push(p); }
   return out;
@@ -33,7 +34,7 @@ export const moveLedger = (s: GameState, d: number) => { s.flags.dynastLedger = 
 /** The vote-tally line. */
 export function dynastPart(s: GameState): [string, number] | undefined {
   const p = myDynast(s);
-  if (!p || s.era === 'principate' || s.princepsId === s.playerId) return undefined;
+  if (!p || imperialNames(s) || s.princepsId === s.playerId) return undefined;
   if (ledger(s) <= -3) return [`${shortName(p)} lets his men stay home`, -2];
   return [`${shortName(p)}'s friends canvass for you`, ledger(s) >= 2 ? 4 : 2];
 }
@@ -68,7 +69,7 @@ export function inheritDynast(s: GameState): string {
 export function rivalDynast(s: GameState): { fam: string; man: Person } | undefined {
   const man = s.people[s.sflags.rivalDynastOf ?? ''];
   const f = s.families[s.sflags.rivalDynastFam ?? ''];
-  if (!man?.alive || man.exiled || !f || s.era === 'principate' || man.id === myDynast(s)?.id) return undefined;
+  if (!man?.alive || man.exiled || !f || imperialNames(s) || man.id === myDynast(s)?.id) return undefined;
   return { fam: f.nomen, man };
 }
 /** The vote-tally line for a rival house's great man. */

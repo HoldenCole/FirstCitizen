@@ -1,4 +1,5 @@
 // The scenes of the great man's ledger (state and vote tally in engine/dynastState.ts).
+import { imperialNames } from './factionNames';
 import type { Faction, GameState } from './types';
 import { sullaInTheEast } from './sullaAway';
 import { EVENTS, type EventDef } from './events';
@@ -21,7 +22,7 @@ const CALLS = [
 
 export function dynastMonthly(s: GameState): void {
   const pc = player(s);
-  if (s.gameOver || s.pending.length || pc.exiled || age(s, pc) < Math.max(TOGA_AGE, 22) || s.era === 'principate' || s.princepsId === s.playerId) return;
+  if (s.gameOver || s.pending.length || pc.exiled || age(s, pc) < Math.max(TOGA_AGE, 22) || imperialNames(s) || s.princepsId === s.playerId) return;
   const mine = s.people[s.sflags.dynastOf ?? ''];
   if (mine && !myDynast(s)) { log(s, `${shortName(mine)} is gone, and with him the account you kept.`, 'event'); delete s.sflags.dynastOf; delete s.flags.dynastLedger; return; }
   // a rival house goes to a great man of its own

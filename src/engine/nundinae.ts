@@ -2,6 +2,7 @@
 // heard and to read the notices of new laws, which had to be posted for three market days before a vote. For a man
 // with clients in the country, market day brought their troubles to his door. It is a beat in the month that comes
 // round whatever else is happening: a petition, a rumour, a dealer, news from the farms.
+import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
@@ -35,7 +36,7 @@ export function marketWait(s: GameState): number {
 export function nundinaeMonthly(s: GameState): void {
   const pc = player(s);
   // the emperor does not walk the stalls: his petitions come by other roads
-  if (s.gameOver || pc.exiled || s.pending.length || !s.player.inRome || isWard(s) || age(s, pc) < 18 || (s.era === 'principate' && s.princepsId === s.playerId)) return;
+  if (s.gameOver || pc.exiled || s.pending.length || !s.player.inRome || isWard(s) || age(s, pc) < 18 || (imperialNames(s) && s.princepsId === s.playerId)) return;
   if (marketWait(s) > 0) return;
   s.flags[`nundinaeL_${s.playerId}`] = (s.flags[`nundinaeL_${s.playerId}`] ?? 0) + 1;
   queueMarket(s);
@@ -57,7 +58,7 @@ function queueMarket(s: GameState): void {
 ACTIONS.push({
   id: 'market_day', name: 'Go Down on Market Day', category: 'social',
   desc: 'The country people are in Rome for the nundinae: walk the stalls, hear your country clients\' troubles, the rumours under the notices, a dealer\'s wares, news from your farms.',
-  visible: (s) => !isWard(s) && age(s, player(s)) >= 18 && !(s.era === 'principate' && s.princepsId === s.playerId),
+  visible: (s) => !isWard(s) && age(s, player(s)) >= 18 && !(imperialNames(s) && s.princepsId === s.playerId),
   blocked: (s) => {
     if (!s.player.inRome) return 'Market day is in Rome.';
     return s.stats.monthsPlayed - (s.flags.nundinaeAt ?? -999) < ACT_GAP ? 'You were at the market last month; nothing much will have changed.' : null;

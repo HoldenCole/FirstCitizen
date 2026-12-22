@@ -1,5 +1,6 @@
 // The conspiracy of Catiline, 63–62 BC, and its echo in 58, when Clodius drives Cicero out for the
 // Nones of December. Below 0 is Cicero's side (the Senate's); above 0, Catiline's.
+import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ARCS, arcState, inTheCity, living, reachable, takeSide, whereAway, withdraw } from './arcs';
@@ -32,7 +33,7 @@ function killCatiline(s: GameState): void {
 
 ARCS[ARC] = {
   id: ARC, title: 'The Conspiracy of Catiline',
-  start: (s) => !!living(s, 'catiline') && s.era !== 'principate',
+  start: (s) => !!living(s, 'catiline') && !imperialNames(s),
   scripted: ['catiline'],
   stages: [
     { year: -63, month: 6, eventId: 'cat_election', present: inTheCity,

@@ -2,6 +2,7 @@
 // cheap grain, the juries for the knights, the Asian taxes, colonies, citizenship for the Latins; then the
 // Senate's tribune Drusus outbids him, the consul Opimius gets the first "last decree", and the Aventine.
 // History keeps its course; the player chooses where he stands. The first scene (gr_gaius) is in arcGracchi.ts.
+import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ARCS, inTheCity, living, nameOf, reachable, takeSide, whereAway, withdraw } from './arcs';
@@ -54,7 +55,7 @@ const adult = (s: GameState) => player(s).alive && age(s, player(s)) >= 16 && !p
 
 ARCS[ARC] = {
   id: ARC, title: 'The Brother',
-  start: (s) => !!living(s, 'gaius_g') && s.era !== 'principate',
+  start: (s) => !!living(s, 'gaius_g') && !imperialNames(s),
   scripted: ['gaius_g'],
   stages: [
     { year: -123, month: 1, eventId: 'gr_gaius', present: adult, absent: () => '' },

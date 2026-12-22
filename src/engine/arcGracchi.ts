@@ -1,6 +1,7 @@
 // The Gracchan crisis, 133–132 BC, and its echo in 123: the first arc. Tiberius Gracchus' land bill,
 // the veto, the deposition of Octavius, the treasure of Pergamum, the second candidacy and the
 // Capitol. History keeps its course; the player chooses where he stands, and is remembered for it.
+import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ARCS, arcState, inTheCity, living, nameOf, takeSide, whereAway, withdraw } from './arcs';
@@ -33,7 +34,7 @@ const TRIAL_DIFFICULTY = 12;
 
 ARCS[ARC] = {
   id: ARC, title: 'The Gracchan Crisis',
-  start: (s) => !!tib(s) && s.era !== 'principate',
+  start: (s) => !!tib(s) && !imperialNames(s),
   scripted: ['tiberius'],
   stages: [
     { year: -133, month: 0, eventId: 'gr_bill', present: inTheCity,
