@@ -14,6 +14,7 @@ import { childCourseBlocked, childDiplomas, isProdigy, SCHOOL_UNTIL } from '../e
 import { CALLINGS } from '../data/trades';
 import { callingRank } from '../engine/commerce';
 import { friendsOf, guardianOf, isWard, TOGA_AGE } from '../engine/childState';
+import { boyPrinceps, danger, dangerWord, grip, gripWord, regent, regentTitle } from '../engine/puerState';
 import { MAX_FRIENDS } from '../engine/childhood';
 import { RivalHouses } from './rivals';
 import { ROLES, household, isVestal, schoolStage } from '../engine/householdState';
@@ -44,7 +45,22 @@ function useAction(s: GameState): [boolean, () => void] {
 }
 
 /** A ward's card: his guardian, what he can prove against him, and the friends he has made. */
+/** The boy on the throne: who rules for him, how much of it is his, and how near the danger stands (engine/puerAugustus.ts). */
+function BoyOnTheThrone({ s }: { s: GameState }) {
+  const p = regent(s), toGo = TOGA_AGE - age(s, player(s));
+  return (
+    <div class="card">
+      <h3>The boy on the throne <span class="small muted">Princeps puer</span></h3>
+      <div>In your name rules {p ? <><b><Who s={s} p={p} /></b>, <span data-tip={opinionTip(p)}>opinion {signed(p.opinion)}</span></> : <b>{regentTitle(s)}</b>}</div>
+      <Meter label="Your own hand on affairs" value={grip(s)} tip={`How much of what is decided you decide: ${gripWord(grip(s))}. It rises when you sit in the Council and say something; it makes it likelier that you are obeyed.`} />
+      <Meter label="Danger at court" value={danger(s)} tip={`How things are: ${dangerWord(danger(s))}. It rises while the soldiers are unsure of you, and falls when they see you in their camp.`} />
+      <div class="small muted">{toGo > 0 ? `In ${toGo} year${toGo > 1 ? 's' : ''}, in March, you put on the toga of a man, and the keys are yours.` : 'In March the keys are yours.'}</div>
+    </div>
+  );
+}
+
 function Boyhood({ s }: { s: GameState }) {
+  if (boyPrinceps(s)) return <BoyOnTheThrone s={s} />;
   const friends = friendsOf(s);
   if (!isWard(s) && !friends.length) return null;
   const g = guardianOf(s);

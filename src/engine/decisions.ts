@@ -25,6 +25,7 @@ import { civilBattleOdds, civilWarOdds } from './era';
 import { TACTICS } from './military';
 import { councilQuarrel } from './domesticum';
 import { isWard } from './childState';
+import { onThrone } from './whoNow';
 import { ancestorsMasked } from './station';
 import { tribeFavor, tribus } from './tribus';
 
@@ -84,7 +85,7 @@ export function onPath(s: GameState, path: Path): boolean {
     case 'princeps': return imperialNames(s) && s.princepsId === s.playerId;
     case 'exile': return !!pc.exiled;
     case 'noncitizen': return !!s.flags.peregrinus;
-    case 'child': return isWard(s);
+    case 'child': return isWard(s) && !onThrone(s);
   }
 }
 

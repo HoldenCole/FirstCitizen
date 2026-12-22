@@ -178,12 +178,14 @@ describe('the purple: victory in the imperial forms', () => {
     expect(s.player.command).toBeUndefined();
     expect(s.people[s.playerId].offices.some((o) => o.office === 'dictator')).toBe(false);
     // Rome: the Guard's gift, the fallen emperor, his memory, the Senate's law; never the Republic's scenes
-    expect(pendingIds(s).slice(0, 3)).toEqual(['purple_guard', 'purple_fallen', 'purple_senate']);
+    // (the field and the gate come before it since R554, and the first night and an old friend after)
+    expect(pendingIds(s)).toEqual(['throne_field', 'throne_gate', 'purple_guard', 'purple_fallen', 'purple_senate', 'palat_night', 'throne_known']);
     for (const id of ['became_princeps', 'proscriptions', 'rubicon', 'npc_princeps']) expect(pendingIds(s)).not.toContain(id);
     expect(visibleDecisions(s).map((d) => d.id)).not.toContain('dictator_perpetuo');
     expect(s.sflags.purple).toBeUndefined();
     expect(s.sflags.cwRebel === s.playerId && s.era === 'civil_war').toBe(false);
 
+    resolveEvent(s, 0); resolveEvent(s, 0); // the dead, and the way in
     const treasury = s.world.treasury;
     resolveEvent(s, 0); // the Guard's gift from the treasury
     expect(s.world.treasury).toBe(treasury - 1_000_000);
@@ -209,14 +211,15 @@ describe('the purple: victory in the imperial forms', () => {
     s.sflags.purpleWith = 'danube,rhine,east';
     s.flags.purpleGuard = 1; // the Guard stayed in its camp
     takeThrone(s, 'battle');
-    expect(pendingIds(s).slice(0, 2)).toEqual(['purple_fallen', 'purple_senate']);
+    expect(pendingIds(s)).toEqual(['throne_field', 'throne_gate', 'purple_fallen', 'purple_senate', 'palat_night', 'throne_known']);
+    resolveEvent(s, 0); resolveEvent(s, 0);
     resolveEvent(s, 3); // spare him: an island
     expect(trajan.alive).toBe(true);
     expect(trajan.exiled).toBe(true);
     expect(s.sflags.exEmperor).toBe(trajan.id);
-    expect(pendingIds(s)).toEqual(['purple_senate']); // no memory to judge: he lives
+    expect(pendingIds(s)).toEqual(['purple_senate', 'palat_night', 'throne_known']); // no memory to judge: he lives
     resolveEvent(s, 0);
-    expect(pendingIds(s)).toEqual(['palat_night', 'palat_family']); // the first night in the palace (R545e)
+    expect(pendingIds(s)).toEqual(['palat_night', 'throne_known']); // the first night in the palace (R545e), and somebody who knew him (R554)
     s.pending = [];
     for (let m = 0; m < 7; m++) { nextMonth(s); purpleMonthly(s); }
     expect(pendingIds(s)).toContain('purple_debt');

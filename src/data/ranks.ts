@@ -103,6 +103,14 @@ export const FOR_WARDS = `
   fest_lupercalia luctus_* birth vestal_lot capt_* urbs_capta exile_ends
 `;
 
+/** What comes to the boy on the throne (engine/puerAugustus.ts): his own scenes, the news of the world, and the deaths of his
+ *  house. The ordinary ward's days (a guardian's ledgers, boys who will canvass for him) are not his, nor is Caesar's desk. */
+export const FOR_BOY_PRINCEPS = `
+  puer_* intro intro_* mors_lectus mors_subita succession exsequiae will_contested death_in_family omen plague earthquake eclipse prodigy
+  pestilence stage_* crisis_begins hw_begins clades_war_end luctus_gentium luctus_* birth ver_vesuvius vis_* secular_games deification
+  apotheosis_witness capt_* urbs_capta civil_war
+`;
+
 /** The actions, by whom they are for. */
 export const ACTION_ROLES = {
   EVERYONE: 'citizen pauper soldier exile caesar ward',
@@ -113,6 +121,7 @@ export const ACTION_ROLES = {
   CAMP: 'soldier',
   CAESAR: 'caesar',
   BOY: 'ward',
+  PRINCE: 'caesar ward',
 } as const;
 export const ACTION_BANDS: Record<keyof typeof ACTION_ROLES, string> = {
   GROWN: `leave_school study_rhetoric train_arms study_philosophy manage_estates cultivate_informants spouse_salon propose_law carry_bill govern extort
@@ -140,4 +149,5 @@ export const ACTION_BANDS: Record<keyof typeof ACTION_ROLES, string> = {
   CAMP: `legion_drill legion_tentmates legion_letters legion_dice legion_volunteer legion_train legion_leave`,
   BOY: `child_play child_forum child_campus child_mischief child_foster child_shrine child_accounts child_mother child_library child_nurse
     child_atrium child_salutatio`,
+  PRINCE: `puer_council puer_games puer_camp puer_sit puer_play puer_out`,
 };

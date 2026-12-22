@@ -4,6 +4,7 @@ import { ACTIONS } from './actions';
 import { canCrossRubicon, beginCivilWar } from './era';
 import { clamp } from './rng';
 import { addOpinion, player, stat } from './util';
+import { citySaid, fathersSaid, purgeSaid, soldiersSaid } from './voxPrincipis';
 import * as fx from './effects';
 
 const isPrinceps = (s: Parameters<typeof player>[0]) => s.princepsId === s.playerId;
@@ -67,7 +68,7 @@ ACTIONS.push(
     run: (s) => {
       fx.money(s, -150_000);
       s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) + 15, 0, 100);
-      return 'The legions drink your health. (Legion loyalty +15)';
+      return `${soldiersSaid(s)} (Legion loyalty +15)`;
     },
   },
   {
@@ -77,7 +78,7 @@ ACTIONS.push(
     run: (s) => {
       const d = 6 + Math.round(stat(player(s), 'oratory') / 3);
       s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) + d, 0, 100);
-      return `The Fathers are flattered. (Senate favour +${d})`;
+      return `${fathersSaid(s)} (Senate favour +${d})`;
     },
   },
   {
@@ -88,7 +89,7 @@ ACTIONS.push(
       fx.money(s, -80_000);
       s.world.grain = clamp(s.world.grain + 20, 0, 100);
       s.world.plebUnrest = clamp(s.world.plebUnrest - 6, 0, 100);
-      return `Bread and gratitude. ${fx.popularity(s, 8)}`;
+      return `${citySaid(s)} ${fx.popularity(s, 8)}`;
     },
   },
   {
@@ -111,7 +112,7 @@ ACTIONS.push(
       fam.relation = -100;
       s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) - 10, 0, 100);
       for (const q of Object.values(s.people)) if (q.senator && q.alive && q.id !== s.playerId) addOpinion(q, -5);
-      return `${p.praenomen} ${p.nomen} is found dead. ${fx.money(s, seized)} confiscated. The Senate trembles (favour −10).`;
+      return `${p.praenomen} ${p.nomen} is found dead. ${fx.money(s, seized)} confiscated. ${purgeSaid(s)} (Senate favour −10)`;
     },
   },
 );

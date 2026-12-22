@@ -2,6 +2,7 @@ import { saysText } from './natura';
 import { bonded } from './bonds';
 import { CHILD_ACTIONS, CHILD_MAX_AGE, CHILD_MIN_AGE, isWard, TOGA_AGE } from './childState';
 import { notYours, onThrone } from './whoNow';
+import { boyPrinceps, PUER_ACTIONS } from './puerState';
 import { hasLand } from './house';
 import { vetoCheck, vetoChance } from './backlashState';
 import { abroadNote, attend, attendBlocked, callBonus, courseBlocked, enrol, restFactor } from './education';
@@ -816,7 +817,8 @@ export function priesthoodChance(s: GameState): number {
 
 /** Whether an action belongs on the player's list at all: a ward sees only what a boy can do. */
 export function actionShown(s: GameState, a: ActionDef): boolean {
-  if (isWard(s) && (!CHILD_ACTIONS.has(a.id) || age(s, player(s)) > (CHILD_MAX_AGE[a.id] ?? 99))) return false;
+  if (boyPrinceps(s)) { if (!PUER_ACTIONS.has(a.id)) return false; } // the boy on the throne has days of his own (puerAugustus.ts)
+  else if (isWard(s) && (!CHILD_ACTIONS.has(a.id) || age(s, player(s)) > (CHILD_MAX_AGE[a.id] ?? 99))) return false;
   if (notYours(s, a.id)) return false; // Caesar pleads no cases, a soldier gives no dinners (data/ranks.ts)
   return !a.visible || a.visible(s);
 }
@@ -835,7 +837,7 @@ export function actionBlocked(s: GameState, a: ActionDef): string | null {
   // A prisoner's months are his captor's: the choices of a captivity (escape, word home, the captor's service) come in
   // its own scenes (engine/captivitas.ts), and nothing on this list is his to do (R480).
   if (s.sflags.capt && s.sflags.captId === s.playerId) return `You are a prisoner of ${s.sflags.captWho ?? 'the enemy'}, held in ${s.sflags.captAt ?? 'his camp'}.`;
-  if (isWard(s) && !CHILD_ACTIONS.has(a.id)) return `Not until you take the toga of manhood (at ${TOGA_AGE}).`;
+  if (isWard(s) && !(boyPrinceps(s) ? PUER_ACTIONS : CHILD_ACTIONS).has(a.id)) return `Not until you take the toga of manhood (at ${TOGA_AGE}).`;
   if (isWard(s)) {
     const a0 = age(s, player(s));
     const min = CHILD_MIN_AGE[a.id] ?? 0;

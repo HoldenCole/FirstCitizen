@@ -18,6 +18,7 @@ import { governorOf } from './provstate';
 import { TACTICS, tacticDesc, type Tactic } from './military';
 import { hostisNote } from './heirNote';
 import { beginCivilWar, throneClaimant } from './era';
+import { beginThrone, CIVIL, throneScenes, sceneryReady } from './throneRoad';
 import * as fx from './effects';
 
 /** The first year of the imperial forms: Octavian's settlement of January 27 BC. Before it a general who marches on
@@ -197,6 +198,7 @@ function battleP(b: Bid, t: Tactic, f: Forces, m: BattleMods): number {
 export function battleOdds(s: GameState, t: Tactic): number {
   return clamp(battleP(bidOf(s), t, forces(s), battleMods(s)) + stageEdge(s), 0.03, 0.95);
 }
+CIVIL.purple = (s) => { const f = forces(s); return { legions: f.own + f.declared, odds: s.player.command ? battleOdds(s, 'steady') : undefined }; };
 /** The tactic (as an option index of purple_battle) with the best odds: for the bots. */
 export function bestPurpleTactic(s: GameState): number {
   const ts: Tactic[] = ['aggressive', 'steady', 'cautious'];
@@ -339,6 +341,8 @@ export function takeThrone(s: GameState, how: 'battle' | 'guard' | 'vacant' | 'd
   const pc = player(s);
   const old = foe(s);
   const f = forces(s);
+  // the field and the legions behind him are read now: the command is laid down below (R554)
+  beginThrone(s, how, { at: how === 'battle' ? road(s).at : undefined, n: f.own + f.declared, foe: old });
   const share = how === 'decree' ? 1 : (f.own + f.declared) / Math.max(1, f.own + f.declared + f.loyal);
   const hated = !!old && senateHates(old);
   const guardDone = !!s.flags.purpleGuard;
@@ -374,16 +378,15 @@ export function takeThrone(s: GameState, how: 'battle' | 'guard' | 'vacant' | 'd
   }
   s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(pc)} was hailed emperor by the legions and took Rome${old ? ` from ${shortName(old)}` : ''}.`);
   log(s, `${shortName(pc)} enters Rome as emperor${old ? `; ${shortName(old)} has lost the throne` : ''}. The Senate meets to vote the powers.`, 'war');
-  // Rome: the Guard's gift, the fallen emperor (his memory, once he is dead: the scene that kills him calls it), the
-  // Senate's law, in that order
+  // the field, the gate, the Guard's gift, the fallen emperor (his memory, once he is dead: the scene that kills him calls
+  // it), the Senate's law, the first night: engine/throneRoad.ts has the order and engine/acclamatio.ts the new scenes
   // the law of the powers is voted in that scene (purple_senate), and not again by the House (engine/senate.ts)
   s.sflags.senate_imperio = pc.id;
   if (!lawEnacted(s, 'lex_de_imperio')) {
     s.laws.push({ id: 'lex_de_imperio', enactedYear: s.year, proposerId: '' });
     applyWorldDeltas(s, LAWS.lex_de_imperio.onEnact);
   }
-  const scenes = [...(guardDone ? [] : ['purple_guard']), ...(old ? [old.alive ? 'purple_fallen' : 'purple_memory'] : []), 'purple_senate'];
-  s.pending.unshift(...scenes.map((eventId) => ({ eventId, ctx: {} })));
+  s.pending.unshift(...throneScenes(how, { guard: !guardDone, old: old ? (old.alive ? 'alive' : 'dead') : undefined }));
 }
 
 /** For era.ts endCivilWar: a war for the throne you lead is settled in the imperial forms. */
@@ -946,3 +949,4 @@ const PURPLE_EVENTS: Record<string, EventDef> = {
 };
 
 Object.assign(EVENTS, PURPLE_EVENTS);
+sceneryReady(EVENTS);

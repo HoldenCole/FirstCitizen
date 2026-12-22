@@ -339,6 +339,9 @@ import { performAction, declareCandidacy } from './actions';
 import { resolveEvent } from './events';
 import './coniuratio'; // a plot against the prince takes months, and can be betrayed; who can be hailed (R545e)
 import './palatium'; // the first night in the palace
+import './acclamatio'; // the way to the throne on the full stage, and what comes back of it (after palatium, whose scenes it takes up)
+import './puerAugustus'; // the boy on the throne
+import './voxPrincipis'; // the emperor's daily voice
 import './caesarDays'; // scenes only the man on the throne meets (R545e)
 import './pauperDays'; // and scenes only a poor man or a man in debt meets
 import './purse'; // gifts and stakes at a fixed sum are closed to a man who has not got it (R545e)

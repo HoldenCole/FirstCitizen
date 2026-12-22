@@ -43,7 +43,7 @@ export function onStage(s: GameState): boolean {
   return false;
 }
 
-const NUMERAL = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'];
+const NUMERAL = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 
 /** the enemy, or whoever has no face in the game, as a figure cut from the plate */
 function Figure({ v }: { v: StageView }) {
@@ -107,7 +107,7 @@ function Tide({ v }: { v: StageView }) {
 }
 
 /** Where a picture may be cut when the window is too low for all of it: 0 keeps its sky, 1 its foreground. */
-const FOCUS: Partial<Record<StageView['look']['set'], number>> = { forum: 0.18, campus: 0.45, curia: 0.6, night: 0.85, hall: 0.75, house: 0.8, road: 0.6, capitol: 0.15, treasury: 0.6, parade: 0.5, gate: 0.5, trophy: 0.5, retreat: 0.8, wedding: 0.5 };
+const FOCUS: Partial<Record<StageView['look']['set'], number>> = { forum: 0.18, campus: 0.45, curia: 0.6, night: 0.85, hall: 0.75, house: 0.8, road: 0.6, capitol: 0.15, treasury: 0.6, parade: 0.5, gate: 0.5, trophy: 0.5, retreat: 0.8, wedding: 0.5, field: 0.8, camp: 0.75, city: 0.75, chamber: 0.85, fallen: 0.85, guards: 0.65, council: 0.8 };
 const focusOf = (v: StageView): number => (v.kind === 'battle' ? 0.55 : v.kind === 'triumph' ? 0.12 : v.poll ? (v.poll.phase === 'count' ? 0.55 : v.look.set === 'curia' ? 0.18 : 0.3) : FOCUS[v.look.set] ?? 0.5);
 function Plate({ v }: { v: StageView }) {
   const box = useRef<HTMLDivElement>(null), key = plateKey(v);
@@ -118,7 +118,7 @@ function Plate({ v }: { v: StageView }) {
   return <div class="st-art" data-moment={v.moment ?? 'press'} ref={box} role={label ? 'img' : undefined} aria-label={label} dangerouslySetInnerHTML={{ __html: art }} />;
 }
 
-const ENDS: Record<StageView['kind'], [string, string]> = { battle: ['The day is yours', 'The day is lost'], trial: ['The verdict is for you', 'The verdict is against you'], election: ['', ''], triumph: ['', ''], funeral: ['', ''], honour: ['', ''] };
+const ENDS: Record<StageView['kind'], [string, string]> = { battle: ['The day is yours', 'The day is lost'], trial: ['The verdict is for you', 'The verdict is against you'], election: ['', ''], triumph: ['', ''], funeral: ['', ''], honour: ['', ''], throne: ['', ''] };
 
 /** An answer that ends on a number still ends its sentence. */
 const stop = (t: string) => (/[.!?…:;)"”’\]]\s*$/.test(t) ? t : `${t.trimEnd()}.`);
