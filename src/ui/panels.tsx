@@ -787,25 +787,24 @@ export function Estates({ s }: { s: GameState }) {
       </div>
       <div class="card">
         <h3>Market</h3>
-        <div class="grid3">
+        <div class="props market">
           {Object.values(PROPERTY_TYPES).map((t) => {
             const why = canBuyProperty(s, t.id);
             return (
-              <button class={`btn action ${arm === t.id ? 'armed' : ''}`} key={t.id} disabled={!!why} onClick={() => {
-                if (t.cost >= Math.max(10_000, p.money * 0.2) && arm !== t.id) { setArm(t.id); setTimeout(() => setArm((a) => (a === t.id ? null : a)), 4000); return; }
-                setArm(null); store.toast(buyProperty(s, t.id)); store.commit();
-              }}>
-                <span class="name">{arm === t.id ? `Buy for ${fmtMoney(t.cost)}? Click again` : t.name}</span>
-                <span class="desc">{t.desc}</span>
-                <span class="meta">
-                  <span class="tag gold">{fmtMoney(t.cost)} den.</span>
-                  {t.income > 0 && <span class="tag green">~{fmtMoney(t.income)}/mo</span>}
-                  <span class="tag">upkeep {t.upkeep}</span>
-                  {t.dignitas > 0 && <span class="tag purple">+{t.dignitas} dignitas</span>}
-                  {t.risk >= 0.01 && <span class="tag red">risky</span>}
-                </span>
-                {why && <span class="why">{why}</span>}
-              </button>
+              <div class={`prop ${why ? 'shut' : ''}`} key={t.id}>
+                <Sign name={propertySign(t.id)} size={22} />
+                <div class="prop-what">
+                  <b>{t.name}</b>
+                  <div class="small muted">{t.desc}</div>
+                </div>
+                <div class="small">{t.income > 0 ? <>about <span class="good">+{fmtMoney(t.income)}</span> a month, upkeep {t.upkeep}</> : <>upkeep {t.upkeep}</>}{t.dignitas > 0 && <>, dignitas +{t.dignitas}</>}{t.risk >= 0.01 && <span class="bad">, risky</span>}{why && <div class="muted">{why}</div>}</div>
+                <div class="prop-do">
+                  <button class="btn small" disabled={!!why} data-tip={why} aria-label={`Buy: ${t.name}, ${fmtMoney(t.cost)} denarii`} onClick={() => {
+                    if (t.cost >= Math.max(10_000, p.money * 0.2) && arm !== t.id) { setArm(t.id); setTimeout(() => setArm((a) => (a === t.id ? null : a)), 4000); return; }
+                    setArm(null); store.toast(buyProperty(s, t.id)); store.commit();
+                  }}>{arm === t.id ? 'Click again to buy' : `Buy ${fmtMoney(t.cost)}`}</button>
+                </div>
+              </div>
             );
           })}
         </div>

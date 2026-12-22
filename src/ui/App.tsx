@@ -419,12 +419,11 @@ function GameMenu({ s, onClose }: { s: GameState; onClose: () => void }) {
         <button onClick={() => { store.setTab('help'); onClose(); }}><b>Guide</b><span>how the game is played</span></button>
         <button onClick={() => { startTutorial(); onClose(); }}><b>Tour</b><span>the guided first month again</span></button>
         {go('lexicon', 'Lexicon', 'the Roman words')}
-        {go('cheats', 'Cheats', cheatsUsed(s) ? `used ${cheatsUsed(s)}` : 'money, offices, years')}
         <button onClick={() => leave(true)}><b>Begin another life</b><span>this one is kept until the new one starts</span></button>
         <button onClick={() => leave(false)}><b>Title screen</b><span>this life is saved, and waits there</span></button>
       </div>
       <p class="small muted" style={{ marginTop: 12 }} data-tip={rulesTip(s)}>The rules of this world: {rulesLine(s)}.</p>
-      <p class="small muted" style={{ marginTop: 4 }}>World number {s.seed}{cheatsUsed(s) ? '. Cheats used' : ''}</p>
+      <p class="small muted" style={{ marginTop: 4 }}>World number {s.seed}{cheatsUsed(s) ? `. Cheats used ${cheatsUsed(s)} times` : ''}. <button class="linky" data-sub="cheats" onClick={() => setSub('cheats')}>Cheats</button></p>
     </Modal>
   );
 }

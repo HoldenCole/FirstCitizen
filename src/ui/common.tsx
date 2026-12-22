@@ -191,7 +191,36 @@ export function sortOptions(opts: Opt[], by: string): Opt[] {
   const shut = (o: Opt) => Number(!!o.disabled);
   if (by === 'given') return [...opts].sort((a, b) => shut(a) - shut(b));
   if (by === 'name') return [...opts].sort((a, b) => shut(a) - shut(b) || a.label.localeCompare(b.label));
-  return [...opts].sort((a, b) => shut(a) - shut(b) || (figuresOf(b.detail).get(by) ?? -Infinity) - (figuresOf(a.detail).get(by) ?? -Infinity));
+  const at = (o: Opt) => parts(o).find((x) => x.key === by)?.n ?? -Infinity;
+  return [...opts].sort((a, b) => shut(a) - shut(b) || at(b) - at(a) || 0);
+}
+
+/** What the lines of a list have in common, as columns: a figure ("opinion −8"), or a chance with the same words after it on
+ *  every line ("75% a month to learn oratory from him", whose words are then said once, over the list). The rest of each line
+ *  stays with its name. Undefined where the lines are sentences, or the list is short. */
+export interface PickColumns { cols: { key: string; pct: boolean; note?: string }[]; cell: (o: Opt, key: string) => number | undefined; rest: (o: Opt) => string }
+const PART = [/^([A-Za-z][A-Za-z ]{1,24}?) ([+−-]?)(\d[\d,]*)(%?)$/, /^([A-Za-z]{3,12}) ()(\d+)(%) ([a-z]+)$/, /^()()(\d+)(%) (.{3,60})$/] as const;
+function parts(o: Opt): { key: string; n: number; pct: boolean; note?: string; raw: string }[] {
+  return (o.detail ?? '').split(' · ').map((x) => x.trim()).filter(Boolean).map((raw) => {
+    for (const re of PART) {
+      const m = raw.match(re);
+      if (m) return { key: m[1].toLowerCase() || 'chance', n: Number(m[3].replace(/,/g, '')) * (m[2] === '−' || m[2] === '-' ? -1 : 1), pct: !!m[4], note: m[5], raw };
+    }
+    return { key: '', n: 0, pct: false, raw };
+  });
+}
+export function columnsOf(opts: Opt[]): PickColumns | undefined {
+  if (opts.length < 4) return undefined;
+  const read = new Map(opts.map((o) => [o, parts(o)] as const));
+  const cols: PickColumns['cols'] = [];
+  for (const key of new Set([...read.values()].flat().map((x) => x.key).filter(Boolean))) {
+    const xs = [...read.values()].map((p) => p.find((x) => x.key === key)).filter((x) => !!x);
+    if (xs.length < opts.length * 0.8 || new Set(xs.map((x) => `${x.pct}${x.note ?? ''}`)).size > 1) continue;
+    cols.push({ key, pct: xs[0].pct, note: xs[0].note });
+  }
+  if (!cols.length || cols.length > 4) return undefined;
+  const has = new Set(cols.map((c) => c.key));
+  return { cols, cell: (o, key) => read.get(o)?.find((x) => x.key === key)?.n, rest: (o) => (read.get(o) ?? []).filter((x) => !has.has(x.key)).map((x) => x.raw).join(' · ') };
 }
 
 /** The order a list opens in, so its heading can always say it: the figure it already runs down by, else by name when it is
@@ -215,6 +244,9 @@ export function Picker({ spec, s, onPick, onClose }: { spec: ActionArgSpec; s: G
   const all = spec.options(s);
   const keys = sortKeys(all);
   const by = chosen ?? firstOrder(all);
+  const table = columnsOf(all);
+  const words = (x: string) => eraFactionWords(s, x).replace(/(^|\s)-(?=\d)/g, '$1−');
+  const said = table?.cols.filter((c) => c.note).map((c) => (c.key === 'chance' ? `The chance is ${c.note}.` : `${c.key[0].toUpperCase()}${c.key.slice(1)} is the chance as things stand, ${c.note}.`)).join(' ');
   const opts = sortOptions(all.filter((o) => !q || o.label.toLowerCase().includes(q.toLowerCase())), by);
   const li = opts.findIndex((o) => o.value === last && !o.disabled);
   if (li > 0 && !chosen) opts.unshift(...opts.splice(li, 1));
@@ -227,20 +259,28 @@ export function Picker({ spec, s, onPick, onClose }: { spec: ActionArgSpec; s: G
       {all.length > 5 && (
         <div class="picker-tools">
           {all.length > 8 && <input placeholder="Search…" aria-label="Search the list" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} />}
-          <label class="small">In order of <select value={by} onChange={(e) => setBy((e.target as HTMLSelectElement).value)}>
+          {!table && <label class="small">In order of <select value={by} onChange={(e) => setBy((e.target as HTMLSelectElement).value)}>
             <option value="given">the game's own list</option>
             <option value="name">name</option>
             {keys.map((k) => <option key={k} value={k}>{k}, highest first</option>)}
-          </select></label>
+          </select></label>}
         </div>
       )}
-      <div class={`picker-list ${faces ? 'faces' : ''}`}>
+      {said && <p class="small muted picker-said">{said}</p>}
+      {table && opts.length > 0 && (
+        <div class={`picker-head ${faces ? 'faces' : ''} ${table.cols.length > 2 ? 'many' : ''}`} style={{ '--cols': table.cols.length }}>
+          <button aria-pressed={by === 'name'} onClick={() => setBy('name')}>Name</button>
+          {table.cols.map((c) => <button key={c.key} aria-pressed={by === c.key} onClick={() => setBy(c.key)}>{c.key[0].toUpperCase() + c.key.slice(1)}</button>)}
+        </div>
+      )}
+      <div class={`picker-list ${faces ? 'faces' : ''} ${table ? 'cols' : ''} ${table && table.cols.length > 2 ? 'many' : ''}`} style={table && { '--cols': table.cols.length }}>
         {opts.length === 0 && <p class="muted">No options available.</p>}
         {opts.map((o) => (
           <button class="btn" disabled={!!o.disabled} onClick={() => pickIt(o.value)} key={o.value} title={o.disabled}>
             {faces && <span class="picker-face">{whoIs(s, o.value) ? <Portrait p={whoIs(s, o.value)!} s={s} tiny /> : null}</span>}
-            <span class="picker-name">{o.label}{o.value === last && !o.disabled && <span class="tag gold">last time</span>}</span>
-            <span class="picker-what">{o.disabled ?? eraFactionWords(s, o.detail ?? '').replace(/(^|\s)-(?=\d)/g, '$1−')}</span>
+            <span class="picker-name">{o.label}{o.value === last && !o.disabled && <span class="tag gold">last time</span>}{table && (o.disabled ?? table.rest(o)) ? <span class="picker-rest">{o.disabled ?? words(table.rest(o))}</span> : null}</span>
+            {table ? table.cols.map((c) => { const v = table.cell(o, c.key); return <span class="picker-n" key={c.key}><span class="sr-only">{c.key} </span>{v === undefined ? '' : `${v < 0 ? '−' : ''}${Math.abs(v).toLocaleString()}${c.pct ? '%' : ''}`}</span>; })
+              : <span class="picker-what">{o.disabled ?? words(o.detail ?? '')}</span>}
           </button>
         ))}
       </div>

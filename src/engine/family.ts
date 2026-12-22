@@ -175,6 +175,8 @@ export function marryOwnClass(s: GameState, forId: string, m: Match): string {
   s.player.money += m.dowry;
   recordDowry(s, bride.id, m.dowry);
   log(s, `Wedding: ${fullName(who)} and ${fullName(bride)}, whose father is ${m.station}.`, 'family');
+  // a wedding of the street is lived through like any other (engine/coniunx.ts)
+  if (forId === s.playerId) s.pending.push({ eventId: 'sponsa_loquitur', ctx: { pid: bride.id } });
   return `${forId === s.playerId ? 'You marry' : `${fullName(who)} will marry`} ${fullName(bride)}, whose father is ${m.station}. She brings ${m.dowry.toLocaleString()} denarii, which is most of what he had.`;
 }
 
