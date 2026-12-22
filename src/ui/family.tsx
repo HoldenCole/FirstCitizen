@@ -166,7 +166,7 @@ function PersonCard({ s, p, me, onMatch }: { s: GameState; p: Person; me?: boole
         <Portrait p={p} s={s} />
         <div style={{ flex: 1 }}>
           <div><b><Who s={s} p={p} short={false} /></b> · {a}</div>
-          {isVestal(s, p) && <span class="tag gold" data-tip="A Vestal Virgin keeps the sacred fire for thirty years and cannot marry. She can intercede for you (Actions → Social).">Vestal Virgin</span>}
+          {isVestal(s, p) && <span class="tag gold" data-tip="A Vestal Virgin keeps the sacred fire for thirty years and cannot marry. She can intercede for you (Actions → Society).">Vestal Virgin</span>}
           {!me && schoolStage(s, p) && !p.studying && !p.diplomas?.length && <div class="small muted">Schooling: {schoolStage(s, p)}</div>}
           {!me && (p.diplomas?.length || p.studying) ? <div class="small muted" data-tip="Each child climbs the ladder of learning at the house's expense: letters from 7, grammar from 11, rhetoric for sons from 14, then a specialisation you choose.">Learning: {childDiplomas(p).map((d) => COURSES[d]?.name).filter(Boolean).join(', ') || 'none yet'}{p.studying ? ` · studying ${COURSES[p.studying.course].name} (${Math.floor(p.studying.months)}/${COURSES[p.studying.course].months}, ${fmtMoney(COURSES[p.studying.course].fee)}/mo)` : ''}</div> : null}
           {me && <div class="small muted" data-tip="The ladder of learning: Actions → Self & Household → Enrol in a Course.">Learning: {(s.player.diplomas ?? []).map((d) => COURSES[d]?.name).filter(Boolean).join(', ') || 'none — you cannot read'}{s.player.schooling ? ` · studying ${COURSES[s.player.schooling.course].name} (${s.player.schooling.months}/${COURSES[s.player.schooling.course].months})` : ''}{s.player.calling ? ` · ${CALLINGS[s.player.calling.id].ranks[callingRank(s.player.calling.xp)]}` : ''}</div>}
@@ -315,7 +315,7 @@ export function People({ s }: { s: GameState }) {
             <tbody>
               {members.map((p) => (
                 <tr key={p.id}>
-                  <td><Who s={s} p={p} short={false} />{fam.headId === p.id ? ' (head)' : ''}{p.exiled ? ' — exiled' : ''}<Traits p={p} /></td>
+                  <td class="with-face"><Portrait p={p} s={s} tiny /><Who s={s} p={p} short={false} />{fam.headId === p.id ? ' (head)' : ''}{p.exiled ? ' — exiled' : ''}<Traits p={p} /></td>
                   <td>{age(s, p)}</td>
                   <td class="small">{p.currentOffice ? <b>{OFFICES[p.currentOffice]?.name}</b> : ''} {p.offices.filter((o) => o.office !== 'military_tribune').map((o) => `${OFFICES[o.office]?.name ?? o.office} ${yearLabel(o.year)}`).join(', ')}</td>
                   <td class="small">{p.gender === 'm' ? factionName(s, p.faction) : ''}</td>

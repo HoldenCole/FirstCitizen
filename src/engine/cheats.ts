@@ -96,6 +96,13 @@ export function grantOffice(s: GameState, office: string): string {
   if (aged) p.birthYear = addYears(s.year, -(min + 1));
   const year = Math.min(addYears(s.year, -1), Math.max(addYears(p.birthYear, OFFICES[office].minAge), addYears(s.year, -2 - (CHEAT_OFFICES.length - 1 - CHEAT_OFFICES.indexOf(office as typeof CHEAT_OFFICES[number])) * 2)));
   p.offices.push({ office, year });
+  // and the rungs a man must have climbed to reach it, two years apart, so nobody asks a consul to stand for quaestor
+  let at = year;
+  for (const below of [...CHEAT_OFFICES.slice(1, CHEAT_OFFICES.indexOf(office as typeof CHEAT_OFFICES[number]))].reverse()) {
+    if (below === 'aedile' || p.offices.some((o) => o.office === below)) continue;
+    at = addYears(at, -3);
+    p.offices.push({ office: below, year: at });
+  }
   p.offices.sort((a, b) => a.year - b.year);
   if (office !== 'military_tribune') p.senator = true;
   log(s, `(Cheat) ${OFFICES[office].name} entered in your record.`, 'info');

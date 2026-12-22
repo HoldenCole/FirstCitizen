@@ -47,9 +47,13 @@ export interface Prefs {
   textSize: number;
   /** what a choice in an event will do: told in words, or with every figure (odds and money always keep theirs) */
   effects: 'words' | 'figures';
+  /** moving pictures and sliding windows held still */
+  still: boolean;
+  /** marks that do not lean on red and green alone */
+  marks: boolean;
 }
 export const TEXT_SIZES = [100, 115, 130, 150] as const;
-export const DEFAULT_PREFS: Prefs = { results: 'note', events: 'note', longAsWindow: true, noteSecs: 6, notePlace: 'bottom-right', notices: true, noteStack: 3, sound: true, volume: 0.6, theme: 'light', portraits: 'cast', textSize: 100, effects: 'words' };
+export const DEFAULT_PREFS: Prefs = { results: 'note', events: 'note', longAsWindow: true, noteSecs: 6, notePlace: 'bottom-right', notices: true, noteStack: 3, sound: true, volume: 0.6, theme: 'light', portraits: 'cast', textSize: 100, effects: 'words', still: false, marks: false };
 const PREFS_KEY = 'first-citizen-prefs-v1';
 function loadPrefs(): Prefs {
   try {
@@ -60,8 +64,10 @@ function loadPrefs(): Prefs {
   }
 }
 /** put the chosen colours and size of letters on the page (styles.css reads html[data-theme], and sizes its text in rem) */
-export function applyLook(p: Pick<Prefs, 'theme' | 'textSize'>) {
+export function applyLook(p: Pick<Prefs, 'theme' | 'textSize' | 'still' | 'marks'>) {
   if (typeof document === 'undefined') return;
+  document.documentElement.toggleAttribute('data-still', !!p.still);
+  document.documentElement.toggleAttribute('data-marks', !!p.marks);
   document.documentElement.dataset.theme = p.theme === 'dark' ? 'dark' : 'light';
   document.documentElement.style.fontSize = p.textSize === 100 ? '' : `${p.textSize}%`;
 }
@@ -72,7 +78,7 @@ export const isLongResult = (text: string): boolean => text.length > 280 || text
 export const noteTime = (text: string, secs: number): number => (secs > 0 ? secs + Math.min(8, Math.floor(text.length / 80) * 2) : 0);
 
 /** A question put in the game's own window (ui/windows.tsx). */
-export interface Question { title: string; text: string; yes: string; no?: string; run: () => void; alt?: { label: string; run: () => void } }
+export interface Question { title: string; text: string; yes: string; /** the yes destroys something for good */ grave?: boolean; no?: string; run: () => void; alt?: { label: string; run: () => void } }
 
 class Store {
   game?: GameState;

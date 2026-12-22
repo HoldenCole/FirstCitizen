@@ -114,11 +114,11 @@ export function SenateSeats({ s }: { s: GameState }) {
           const f = faction[i];
           const fill = dividing ? (side[i] === 'aye' ? AYE : NO) : vote ? (aye.has(i) ? AYE : NO) : FACTION_COLOR[f];
           const move = dividing ? `translate(${target[i][0] - p.x}px, ${target[i][1] - p.y}px)` : 'translate(0px, 0px)';
-          const mk = marks[i];
+          const mk = marks[i], against = fill === NO;
           return (
-            <circle key={i} cx={p.x} cy={p.y} r={mk === 'you' ? 5.4 : 4.1}
-              stroke={mk === 'you' ? 'var(--ink)' : mk === 'kin' ? '#5b1f4a' : mk === 'debtor' ? '#b8892d' : 'none'} stroke-width={mk === 'you' ? 1.6 : mk ? 2 : 0}
-              opacity={vote ? 0.92 : 1} style={{ fill: mk === 'you' ? '#d9b45a' : fill, transform: move, transition: `transform 1.3s ease-in-out ${(i % 50) * 18}ms` }}>
+            <circle key={i} cx={p.x} cy={p.y} r={mk === 'you' ? 5.4 : against && !mk ? 3.4 : 4.1}
+              stroke={mk === 'you' ? 'var(--ink)' : mk === 'kin' ? '#5b1f4a' : mk === 'debtor' ? '#b8892d' : against ? NO : 'none'} stroke-width={mk === 'you' ? 1.6 : mk ? 2 : against ? 1.5 : 0}
+              opacity={vote ? 0.92 : 1} style={{ fill: mk === 'you' ? '#d9b45a' : against ? 'var(--paper-hi)' : fill, transform: move, transition: `transform 1.3s ease-in-out ${(i % 50) * 18}ms` }}>
               <title>{mk === 'you' ? 'Your seat' : `${factionName(s, f)}${mk === 'kin' ? ' · a kinsman by marriage' : mk === 'debtor' ? ' · in your debt' : ''}${vote ? (aye.has(i) ? ' · aye' : ' · no') : ''}`}</title>
             </circle>
           );
@@ -139,7 +139,7 @@ export function SenateSeats({ s }: { s: GameState }) {
       <div class="curia-legend small">
         {LEFT_TO_RIGHT.map((f) => <span key={f} data-tip={factionDesc(f)}>{!vote && !dividing && <i style={{ background: FACTION_COLOR[f] }} />}{factionName(s, f)} {seats[f]}</span>)}
         {(vote || dividing) && <span><i style={{ background: AYE }} />Aye</span>}
-        {(vote || dividing) && <span><i style={{ background: NO }} />No</span>}
+        {(vote || dividing) && <span><i style={{ background: 'transparent', border: `2px solid ${NO}` }} />No</span>}
         {isSenator && <span><i style={{ background: '#d9b45a', border: '1px solid var(--ink)' }} />Your seat</span>}
         {kinSenators(s).length > 0 && <span><i style={{ background: '#999', border: '2px solid #5b1f4a' }} />Kinsmen {kinSenators(s).length}</span>}
         {debtors > 0 && <span><i style={{ background: '#999', border: '2px solid #b8892d' }} />Your debtors {debtors}</span>}

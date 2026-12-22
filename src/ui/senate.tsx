@@ -4,7 +4,7 @@ import { useState } from 'preact/hooks';
 import { Who } from './character';
 import type { Faction, GameState } from '../engine/types';
 import { store } from './store';
-import { Section, oddsClass, pct } from './common';
+import { Portrait, Section, oddsClass, pct } from './common';
 import {
   ARGUMENTS, FACTIONS, factionName, LOBBY_COST, amendMotion, factionLeader, playerLeads, whipVotes, bargain, motionPlebs, bargainChance, bargainPartners, bargainVotes, canVeto, filibuster, filibusterChance, lobby, motionStance, projectedVotes, speak, speechChance, veto, type Argument,
 } from '../engine/senate';
@@ -35,12 +35,14 @@ export function Senate({ s }: { s: GameState }) {
       <div class="card">
         <div class="spread"><h3>Composition of the House</h3><span class="small muted">{total} senators</span></div>
         <SenateSeats s={s} />
-        <div class="small" style={{ marginTop: 6 }}>
-          Leaders: {FACTIONS.map((f, i) => {
+        <div class="bloc-heads">
+          {FACTIONS.map((f) => {
             const l = factionLeader(s, f);
-            return <span key={f}>{i ? ' · ' : ''}{factionName(s, f)} — {l ? (l.id === s.playerId ? <b class="good">you</b> : shortName(l)) : '—'}</span>;
+            return <div key={f} data-tip="To lead a bloc you need rank 3+ (praetorian), standing 60+ with the faction, and a stronger claim (dignitas, rank, standing) than its senior man. A leader's vote swings about 12% of the bloc, adds +3 at elections and 2 influence a month.">
+              {l && <Portrait p={l} s={s} tiny />}
+              <div>{l ? (l.id === s.playerId ? <b class="good">You</b> : <Who s={s} p={l} />) : 'Nobody'}<span class="small muted">leads the {factionName(s, f)}</span></div>
+            </div>;
           })}
-          <span class="muted" data-tip="To lead a bloc you need rank 3+ (praetorian), standing 60+ with the faction, and a stronger claim (dignitas, rank, standing) than its senior man. A leader's vote swings about 12% of the bloc, adds +3 at elections and 2 influence a month."> ⓘ</span>
         </div>
         <div class="small muted" style={{ marginTop: 2 }}>
           Princeps Senatus: {s.senate.princepsSenatus && s.people[s.senate.princepsSenatus]?.alive ? shortName(s.people[s.senate.princepsSenatus]) : '—'} · Presiding {(s.magistrates.consul ?? []).length === 1 ? 'consul' : 'consuls'}: {(s.magistrates.consul ?? []).map((id) => shortName(s.people[id])).join(', ') || '—'}

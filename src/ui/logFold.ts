@@ -1,4 +1,4 @@
-// The side log's folding (panels.tsx, SideLog): a month's run of small notices of one kind is one line, opened on a click.
+// The side log's folding (ui/rail.tsx): a month's run of small notices of one kind is one line, opened on a click.
 // "Eleven deaths this month: …" instead of eleven "X has died." lines; an action's repeated results; the Senate's votes.
 import type { LogEntry } from '../engine/types';
 

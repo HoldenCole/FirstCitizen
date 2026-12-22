@@ -3,12 +3,17 @@
 // direction) are tested in tests/r537a.test.ts.
 import type { Tab } from './store';
 
-/** the tabs in the order of the contents list; the first ten answer to 1…9 and 0 */
-export const TAB_ORDER: readonly Tab[] = ['overview', 'actions', 'decisions', 'career', 'senate', 'family', 'estates', 'people', 'republic', 'world', 'gods', 'chronicle', 'annals', 'help'];
-export const tabKey = (t: Tab): string => { const i = TAB_ORDER.indexOf(t); return i < 9 ? String(i + 1) : i === 9 ? '0' : ''; };
+/** the contents list in its groups: the man, his house, the city and the world, the books */
+export const TAB_GROUPS: readonly (readonly Tab[])[] = [['overview', 'actions', 'decisions', 'career'], ['family', 'estates', 'people'], ['senate', 'republic', 'world', 'gods'], ['chronicle', 'annals', 'help']];
+/** the tabs in order; the first ten answer to 1…9 and 0, the rest to a letter */
+export const TAB_ORDER: readonly Tab[] = TAB_GROUPS.flat();
+const LETTERS: Partial<Record<Tab, string>> = { gods: 'g', chronicle: 'c', annals: 'a', help: 'h' };
+export const tabKey = (t: Tab): string => { const i = TAB_ORDER.indexOf(t); return i < 9 ? String(i + 1) : i === 9 ? '0' : (LETTERS[t] ?? '').toUpperCase(); };
 /** the tab a key opens from the one shown: a number, or [ and ] for the one before and after */
 export function tabForKey(key: string, at: Tab): Tab | undefined {
   if (/^[0-9]$/.test(key)) return TAB_ORDER[key === '0' ? 9 : Number(key) - 1];
+  const named = TAB_ORDER.find((t) => LETTERS[t] === key.toLowerCase());
+  if (named) return named;
   const step = key === ']' ? 1 : key === '[' ? -1 : 0;
   return step ? TAB_ORDER[(TAB_ORDER.indexOf(at) + step + TAB_ORDER.length) % TAB_ORDER.length] : undefined;
 }

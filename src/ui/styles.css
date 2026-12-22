@@ -1662,3 +1662,53 @@ html[data-theme="dark"] .worldmap .map-sea { fill: #3f5650; }
 @media (min-width: 1101px) and (max-width: 1440px) { .page-band { margin: -24px -30px 18px; } }
 @media (max-width: 1100px) { .page-band { margin: -22px -24px 16px; } }
 @media (max-width: 720px) { .page-band { aspect-ratio: auto; height: 84px; margin: -14px -14px 12px; } }
+
+/* Good this month: what is worth doing now, and why, before the whole list */
+.counsel { margin: 14px 0 20px; padding: 0 0 14px; border-bottom: 1px solid var(--rule); }
+.counsel h3 { margin: 0 0 6px; color: var(--rubric); }
+.counsel-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 4px 28px; }
+.counsel-row button { all: unset; box-sizing: border-box; cursor: pointer; display: block; padding: 6px 0 8px; line-height: 1.4; }
+.counsel-row b { display: block; font-size: 1.12rem; font-weight: 600; color: var(--ink); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--rubric) 45%, transparent); text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.counsel-row span { font-style: italic; color: var(--ink-2); }
+.counsel-row button:hover b, .counsel-row button.active b { color: var(--rubric); text-decoration-color: currentColor; }
+html[data-input="keys"] .counsel-row button:focus-visible, html[data-input="pad"] .counsel-row button:focus { outline: 2px solid var(--rubric); outline-offset: 3px; }
+.more-later { margin-top: 22px; }
+/* The column beside the page */
+.rail-part { margin-bottom: 24px; }
+.rail-part h3 { margin: 0 0 8px; }
+.rail-near { list-style: none; margin: 0; padding: 0; }
+.rail-near li { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 10px; align-items: center; padding: 5px 0; }
+.rail-near .portrait { grid-row: 1 / 3; }
+.rail-near .linkish { justify-self: start; align-self: end; color: var(--ink); text-align: left; line-height: 1.25; }
+.rail-near li > span { align-self: start; line-height: 1.25; }
+.rail-ahead { margin: 0; } .rail-ahead div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid color-mix(in srgb, var(--rule) 60%, transparent); }
+.rail-ahead dt { font-size: 0.95rem; } .rail-ahead dd { margin: 0; font-style: italic; color: var(--ink-2); white-space: nowrap; font-size: 0.95rem; }
+.rail-more { margin: 8px 0 0; }
+.picker-list.faces .btn { grid-template-columns: 40px minmax(0, 10fr) minmax(0, 13fr); align-items: center; }
+.picker-face { display: block; line-height: 0; } .picker-face .portrait { pointer-events: none; }
+@media (max-width: 720px) { .picker-list.faces .btn { display: grid; grid-template-columns: 40px minmax(0, 1fr); } .picker-list.faces .picker-face { grid-row: 1 / 3; } }
+
+.nav button.nav-first { margin-top: 14px; position: relative; }
+.nav button.nav-first::after { content: ''; position: absolute; left: 18px; right: 22px; top: -7px; border-top: 1px solid var(--rule); }
+@media (max-width: 720px) { .nav button.nav-first { margin-top: 0; } .nav button.nav-first::after { left: 0; right: auto; top: 22%; bottom: 22%; border-top: 0; border-left: 1px solid var(--rule); } }
+.tut-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: nowrap; } .tut-foot > * { white-space: nowrap; }
+.bar.tilt { position: relative; } .bar.tilt span { position: absolute; top: 0; bottom: 0; }
+.bar.tilt::after { content: ''; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--ink-2); }
+.stand-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+.btn.grave { background: transparent; color: var(--red-2); border: 1px solid var(--red-2); } .btn.grave:hover { background: var(--red-2); color: #fff; }
+html[data-still] *, html[data-still] *::before, html[data-still] *::after { animation-duration: 0.01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; }
+html[data-marks] { --good: #1d5f9e; --green: #2a78bd; --red-2: #b85a00; } html[data-marks][data-theme="dark"] { --good: #7fb8ec; --green: #5c9fd8; --red-2: #f09a3e; }
+html[data-marks] .good:not(.log-entry)::before { content: '▲ '; font-size: 0.7em; } html[data-marks] .bad:not(.log-entry)::before { content: '▼ '; font-size: 0.7em; }
+/* narrow windows: the date's lines may wrap, never end in dots */
+@media (min-width: 721px) and (max-width: 1365px) { .next-fest, .date .cos { white-space: normal; overflow: visible; line-height: 1.25; } }
+
+/* the painted faces keep to the colours of the engravings: warmer, lighter, less of the paintbox */
+.portrait.face canvas, .look-row canvas, .look-editor button canvas { filter: sepia(0.42) saturate(0.86) brightness(1.2) contrast(1.04); }
+html[data-theme="dark"] :is(.portrait.face, .look-row, .look-editor button) canvas { filter: sepia(0.36) saturate(0.9) brightness(1.06) contrast(1.04); }
+
+.ng-person { display: grid; gap: 22px; } .ng-person .ng-name { max-width: 720px; }
+.ng-me { display: flex; align-items: center; gap: 22px; margin-bottom: 14px; } .ng-me h2 { margin: 0; }
+.ng-rules { margin-top: 20px; }
+.bloc-heads { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 34px; margin: 14px 0 8px; } .bloc-heads > div { display: flex; align-items: center; gap: 10px; } .bloc-heads span.small { display: block; }
+td.with-face > .portrait { float: left; margin: 2px 10px 4px 0; }
+.counsel button, .counsel > * { align-self: start; }

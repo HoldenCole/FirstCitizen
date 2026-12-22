@@ -25,7 +25,7 @@ export function RivalHouses({ s }: { s: GameState }) {
       )}
       {list.length === 0 ? (feud ? <p class="small muted">No other house has set itself against you.</p> : <p class="small muted">No house has set itself against you. Win elections, prosecute senators and vote down their laws, and that will change.</p>) : (
         <>
-          <p class="small muted">Each rival house works toward a plan you can see coming. Spoil it (Actions → Social, 10 influence), or make peace.</p>
+          <p class="small muted">Each rival house works toward a plan you can see coming. Spoil it (Actions → Society, 10 influence), or make peace.</p>
           {list.map((r) => {
             const f = s.families[r.famId];
             const head = headOf(s, f)!;

@@ -7,7 +7,7 @@ import { store, type Tab } from './store';
 import { useHeightVar } from './common';
 import { touch } from './pointing';
 import { Sign } from './signs';
-import { ACTIONS, actionShown } from '../engine/actions';
+import { ACTIONS, actionName, actionShown } from '../engine/actions';
 
 const KEY = 'first-citizen-tutorial';
 
@@ -25,7 +25,11 @@ interface Step {
 }
 
 const tabIs = (t: Tab) => () => store.tab === t;
+const months = (s: GameState) => s.stats.monthsPlayed;
+/** the page is open, or the player has gone on without it: the tour never waits on him for months */
+const orMonth = (t: Tab) => (s: GameState, base: number) => store.tab === t || s.stats.monthsPlayed > base;
 const boy = (s: GameState) => age(s, player(s)) < 16;
+const rhetoric = (s: GameState): string => { const a = ACTIONS.find((x) => x.id === 'study_rhetoric'); return a ? actionName(s, a) : 'Study Rhetoric'; };
 const narrow = () => typeof matchMedia !== 'undefined' && matchMedia('(max-width: 760px)').matches;
 
 export const STEPS: Step[] = [
@@ -53,20 +57,20 @@ export const STEPS: Step[] = [
     title: 'Take an action',
     target: ['.main .drow.open[data-id="child_play"]', '.main .drow.open[data-id="tirocinium"]', '.main .drow.open[data-id="study_rhetoric"]', '.main .drow.open'],
     base: (s) => s.player.actionsLeft,
-    text: (s) => `${touch() ? 'Tap' : 'Click'} a row to see what it does, what it costs and its odds, then press its button. A filled circle ● means you can take it now; an empty one ○ tells you what you lack. ${boy(s) ? (ACTIONS.some((a) => a.id === 'child_play' && actionShown(s, a)) ? 'A good first choice is highlighted: Play with Other Boys. The friends you make now stand by you in the Senate.' : 'A good first choice is highlighted.') : 'A good first choice is highlighted: Follow a Great Man (the tirocinium fori), or else Study Rhetoric.'}`,
+    text: (s) => `${touch() ? 'Tap' : 'Click'} a row to see what it does, what it costs and its odds, then press its button. A filled circle ● means you can take it now; an empty one ○ tells you what you lack. ${boy(s) ? (ACTIONS.some((a) => a.id === 'child_play' && actionShown(s, a)) ? 'A good first choice is highlighted: Play with Other Boys. The friends you make now stand by you in the Senate.' : 'A good first choice is highlighted.') : `A good first choice is highlighted: Follow a Great Man (the tirocinium fori), or else ${rhetoric(s)}.`}`,
     done: (s, base) => s.player.actionsLeft < base || s.stats.monthsPlayed > 0,
   },
   {
     title: 'Decisions',
     target: 'nav [data-tab="decisions"]',
     text: (s) => `The Decisions tab holds bigger, one-off choices: a marriage, a philosophy, a vow, crossing the Rubicon. Each lists its requirements and its odds.${boy(s) ? ' Most open once you come of age.' : ''} Have a look.`,
-    done: tabIs('decisions'),
+    base: months, done: orMonth('decisions'),
   },
   {
     title: 'Your career',
     target: 'nav [data-tab="career"]',
     text: (s) => `The Career tab shows the ladder of offices with each one’s minimum age, and lets you stand for election.${boy(s) ? ' You are years too young yet, but it shows the road ahead.' : ' Elections come once a year, and a projected win chance is shown before you declare.'} Open it.`,
-    done: tabIs('career'),
+    base: months, done: orMonth('career'),
   },
   {
     title: 'End the month',
@@ -78,7 +82,7 @@ export const STEPS: Step[] = [
   {
     title: 'Events and the Chronicle',
     target: 'nav [data-tab="chronicle"]',
-    text: () => `Events arrive as cards that need an answer. Every risky option shows its chance of success, so read the hints. What happened is kept in the Chronicle${narrow() ? '' : ' and in the log at the side'}; each year's turning points go into the Annals of the house for good.`,
+    text: () => `Events arrive as cards that need an answer. Every risky option shows its chance of success, so read the hints. What happened is kept in the Chronicle${narrow() ? '' : ' and, for the latest months, in the column at the side'}; each year's turning points go into the Annals of the house for good.`,
   },
   {
     title: 'Ready',
@@ -161,12 +165,12 @@ export function Tutorial({ s }: { s: GameState }) {
         <button class="tut-shut" onClick={closeTutorial} aria-label="Leave the tour" title="Leave the tour"><Sign name="cross" size={16} /></button>
       </div>
       <div class="small" style={{ margin: '6px 0 8px' }}>{step.text(s)}</div>
-      <div class="spread">
-        <button class="btn small ghost" onClick={closeTutorial}>Leave the tour</button>
+      <div class="tut-foot">
+        <button class="linkish small" onClick={closeTutorial}>Leave the tour</button>
         <span>
           {t.step > 0 && <button class="btn small" onClick={() => go(s, t.step - 1)}>Back</button>}{' '}
           {!step.done && <button class="btn small primary" onClick={() => go(s, t.step + 1)}>{t.step === STEPS.length - 1 ? 'Finish' : 'Next'}</button>}
-          {step.done && <span class="small muted">Do it to continue</span>}
+          {step.done && <span class="small muted">Your turn</span>}
         </span>
       </div>
     </div>

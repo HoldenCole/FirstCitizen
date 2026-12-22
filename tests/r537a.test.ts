@@ -39,7 +39,7 @@ describe('the title plate', () => {
 
 describe('keys', () => {
   it('ten tabs have a number, and the brackets go round them all', () => {
-    expect(TAB_ORDER.map(tabKey).join('')).toBe('1234567890');
+    expect(TAB_ORDER.map(tabKey).join('')).toBe('1234567890GCAH');
     for (const t of TAB_ORDER) if (tabKey(t)) expect(tabForKey(tabKey(t), 'help')).toBe(t);
     let at = TAB_ORDER[0];
     for (let i = 0; i < TAB_ORDER.length; i++) at = tabForKey(']', at)!;

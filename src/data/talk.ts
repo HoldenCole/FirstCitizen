@@ -364,7 +364,7 @@ export const TOPICS: Topic[] = [
       ['kind', '"The end was good. They were quiet at the end."', '"They were, were they not?" He folds up the cloth. "One can live on an end, for a day or so."', '"They were asleep," he says. "I am not a child."'],
       ['sly', '"Your opponent was sweating when you sat down."', '"Was he? How much?" You show him. He walks home a good deal faster than he came.', '"It was the noon sun. We were all sweating," he says.'],
     ] },
-  { id: 'f_house', follow: 1, open: (f) => ({ all: `${f.he} has kept you to supper, which he does not do for the others. There is bread and an egg. "You have been carrying my things for some time now," he says, "and I have never asked what you want. Everyone else has told me what he wants before he has sat down. I began to think that you were deep."` }),
+  { id: 'f_house', follow: 1, open: (f) => ({ all: `${f.he} has kept you to supper, which he does not do for the others. There is bread and an egg. "You carry my things," he says, "and I have never asked what you want. Everyone else has told me what he wants before he has sat down. I began to think that you were deep."` }),
     ans: () => [
       ['bold', '"I want to stand where you stand."', '"Good. I was afraid that it would be something small." He gives you half the egg.', '"I am still standing there," he says.'],
       ['frank', '"I do not know yet. That is why I come."', '"Hm," he says. "That may be the first true thing that anyone has said in this room since the Saturnalia."', '"Then I hope you will find out," he says, "while I can still be of use to you."'],

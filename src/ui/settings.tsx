@@ -70,6 +70,14 @@ export function SettingsWindow({ onClose }: { onClose: () => void }) {
             <th>Letters<div class="small muted">The size of the text everywhere.</div></th>
             <td><Seg value={p.textSize} opts={TEXT_SIZES.map((v) => ({ v, label: `${v}%` }))} onPick={(v) => set({ textSize: v })} /></td>
           </tr>
+          <tr>
+            <th>Movement<div class="small muted">Drifting clouds, sliding windows, flying votes.</div></th>
+            <td><Seg value={p.still ? 1 : 0} opts={[{ v: 0, label: 'Moving' }, { v: 1, label: 'Still' }]} onPick={(v) => set({ still: v === 1 })} /></td>
+          </tr>
+          <tr>
+            <th>Good and bad<div class="small muted">For eyes that do not part red from green: blue and orange, with a mark beside them.</div></th>
+            <td><Seg value={p.marks ? 1 : 0} opts={[{ v: 0, label: 'Green and red' }, { v: 1, label: 'Blue and orange' }]} onPick={(v) => set({ marks: v === 1 })} /></td>
+          </tr>
           {canFill() && <tr>
             <th>Full screen<div class="small muted">The key F does the same.</div></th>
             <td><Seg value={full ? 1 : 0} opts={[{ v: 1, label: 'Full screen' }, { v: 0, label: 'Window' }]} onPick={(v) => { if ((v === 1) !== full) void toggleFull(); }} /></td>

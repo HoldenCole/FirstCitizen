@@ -15,7 +15,8 @@ import { BIRTH_TRAITS, TRAITS } from '../data/traits';
 import { castReady } from './castArt';
 import { bloodOf, faceIndex, setLook, wallOf } from './looks';
 import { LookEditor } from './lookEditor';
-import { RULE_TEXT, rulesLine } from './rulesText';
+import { RULE_TEXT } from './rulesText';
+import { Portrait } from './common';
 import { SettingsWindow } from './settings';
 import { store } from './store';
 import { titleScene } from './titleScene';
@@ -192,7 +193,7 @@ function NewGame({ first, onBack }: { first: Name; onBack: () => void }) {
           </div>
         )}
         {page === 2 && (
-          <div class="ng-two even">
+          <div class="ng-person">
             <div>
               <h3>Your name</h3>
               {slave && <p class="small muted">The first two are your master's, and yours from today. The third is what they called you as a slave.</p>}
@@ -206,6 +207,14 @@ function NewGame({ first, onBack }: { first: Name; onBack: () => void }) {
               </div>
               {!nm && <p class="small bad" role="alert">Your house needs a name.</p>}
               {real !== praenomen && <p class="small muted">{[praenomen, nm, cog].filter(Boolean).join(' ')} is the name of a famous Roman of these years: you will be {whole}.</p>}
+            </div>
+            {castReady && <div class="ng-face">
+              <h3>Your face</h3>
+              <p class="small muted">Your children will take after you. You can change your appearance at any time during the game, from your own card.</p>
+              <LookEditor {...sitter(sc.year, lookAge || ageNow, look, sitterId)} preview="new" change={(x) => setLookState((l) => { const p = { look: l } as Person; setLook(p, x); return p.look ?? {}; })} />
+              <div class="row"><span class="small muted">See yourself at</span>{[ageNow, 30, 45, 57, 70].map((a, i) => <button class={`btn small ${(lookAge || ageNow) === a ? 'primary' : ''}`} key={a} onClick={() => setLookAge(i ? a : 0)}>{a}</button>)}</div>
+            </div>}
+            <div>
               <h3>Your nature <span class="small muted">up to two, or leave it to fate</span></h3>
               <div class="traits">
                 {BIRTH_TRAITS.map((t) => (
@@ -219,7 +228,21 @@ function NewGame({ first, onBack }: { first: Name; onBack: () => void }) {
                 <p class="small muted">{faithText} You can convert later, through instruction and baptism.</p>
               </>}
             </div>
-            <div>
+          </div>
+        )}
+        {page === 3 && (
+          <div class="ng-sum">
+            <div class="ng-me">
+              {castReady && (() => { const x = sitter(sc.year, ageNow, look, sitterId); return <Portrait p={x.p} s={x.s} style="cast" />; })()}
+              <div><h2>{whole}</h2><p class="ng-lead">{AGES[ageNow]} in {yearLabel(sc.year)}.</p></div>
+            </div>
+            <dl>
+              <Line name="The age" to={() => setPage(0)}><b>{sc.name}</b> {sc.tagline}</Line>
+              <Line name="The birth" to={() => setPage(1)}><b>{b.name}</b> {fmtMoney(b.money)} {dated('denarii', sc.year)}, ancestry {b.prestige}, {b.clients} clients.</Line>
+              <Line name="Your nature" to={() => setPage(2)}><b>{traits.length ? traits.map((t) => TRAITS[t].name).join(' and ') : 'As fate wills'}</b></Line>
+              {empire && <Line name="Your faith" to={() => setPage(2)}><b>{faithName[faith]}</b></Line>}
+            </dl>
+            <div class="ng-rules">
               <h3>Difficulty</h3>
               <div class="seg" role="group" aria-label="Difficulty">
                 {(['easy', 'normal', 'hard'] as const).map((d) => <button class={`btn small ${diff === d ? 'primary' : ''}`} aria-pressed={diff === d} key={d} onClick={() => setDiff(d)}>{HARD[d]}</button>)}
@@ -243,26 +266,6 @@ function NewGame({ first, onBack }: { first: Name; onBack: () => void }) {
                 ))}
               </div>
             </div>
-            {castReady && <div class="ng-face">
-              <h3>Your face</h3>
-              <p class="small muted">Your children will take after you. You can change your appearance at any time during the game, from your own card.</p>
-              <LookEditor {...sitter(sc.year, lookAge || ageNow, look, sitterId)} preview="new" change={(x) => setLookState((l) => { const p = { look: l } as Person; setLook(p, x); return p.look ?? {}; })} />
-              <div class="row"><span class="small muted">See yourself at</span>{[ageNow, 30, 45, 57, 70].map((a, i) => <button class={`btn small ${(lookAge || ageNow) === a ? 'primary' : ''}`} key={a} onClick={() => setLookAge(i ? a : 0)}>{a}</button>)}</div>
-            </div>}
-          </div>
-        )}
-        {page === 3 && (
-          <div class="ng-sum">
-            <h2>{whole}</h2>
-            <p class="ng-lead">{AGES[ageNow]} in {yearLabel(sc.year)}.</p>
-            <dl>
-              <Line name="The age" to={() => setPage(0)}><b>{sc.name}</b> {sc.tagline}</Line>
-              <Line name="The birth" to={() => setPage(1)}><b>{b.name}</b> {fmtMoney(b.money)} {dated('denarii', sc.year)}, ancestry {b.prestige}, {b.clients} clients.</Line>
-              <Line name="Your nature" to={() => setPage(2)}><b>{traits.length ? traits.map((t) => TRAITS[t].name).join(' and ') : 'As fate wills'}</b></Line>
-              {empire && <Line name="Your faith" to={() => setPage(2)}><b>{faithName[faith]}</b></Line>}
-              <Line name="Difficulty" to={() => setPage(2)}><b>{HARD[diff]}</b></Line>
-              <Line name="The world's rules" to={() => setPage(2)}>{sumRules(rules)}</Line>
-            </dl>
             <p class="small muted">The great families are history's; the men and women of your house are not.</p>
           </div>
         )}
@@ -276,7 +279,6 @@ function NewGame({ first, onBack }: { first: Name; onBack: () => void }) {
     </div>
   );
 }
-const sumRules = (rules: GameRules): string => rulesLine({ rules } as GameState);
 function Line({ name, to, children }: { name: string; to: () => void; children: ComponentChildren }) {
   return <div><dt>{name}</dt><dd>{children}</dd><button class="linkish small" onClick={to} aria-label={`Change: ${name}`}>Change</button></div>;
 }

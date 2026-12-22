@@ -353,8 +353,12 @@ export function killPerson(s: GameState, p: Person, cause = '', quiet = false): 
   for (const [o, ids] of Object.entries(s.magistrates)) if (ids.includes(p.id)) s.magistrates[o] = ids.filter((x) => x !== p.id);
   const fam = s.families[p.familyId];
   const leads = fam.headId === p.id && !fam.isPlayer;
+  // his son leads after him; a boy only when the house has no grown man left
+  const grown = (c?: Person): boolean => !!c?.alive && c.gender === 'm' && c.familyId === fam.id && age(s, c) >= 17;
   const heir = leads
-    ? p.childrenIds.map((id) => s.people[id]).find((c) => c?.alive && c.gender === 'm' && c.familyId === fam.id)
+    ? p.childrenIds.map((id) => s.people[id]).find(grown)
+      ?? Object.values(s.people).filter((c) => c.id !== p.id && grown(c)).sort((x, y) => y.dignitas - x.dignitas)[0]
+      ?? p.childrenIds.map((id) => s.people[id]).find((c) => c?.alive && c.gender === 'm' && c.familyId === fam.id)
       ?? Object.values(s.people).find((x) => x.alive && x.familyId === fam.id && x.gender === 'm')
     : undefined;
   if (fam.isPlayer && p.id !== s.playerId) {

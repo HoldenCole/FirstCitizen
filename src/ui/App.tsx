@@ -1,3 +1,4 @@
+import { Rail } from './rail';
 import { PageBand } from './pageBand';
 import { consulship, indiction } from '../engine/fasti';
 import { placeLine } from '../engine/place';
@@ -10,7 +11,7 @@ import { noteTime, store, useStore, type Tab, type Toast } from './store';
 import type { GameState } from '../engine/game';
 import type { Person } from '../engine/types';
 import { TitleScreen } from './title';
-import { enterWorksIt, lastBy, moveFocus, scrollPane, setBy, tabForKey, tabKey, toggleFull, topWindow, typing, TAB_ORDER } from './keys';
+import { enterWorksIt, lastBy, moveFocus, scrollPane, setBy, tabForKey, tabKey, toggleFull, topWindow, typing, TAB_GROUPS, TAB_ORDER } from './keys';
 import { watchPad } from './pad';
 import { accounts } from './accounts';
 import { eraFactionWords } from '../engine/factionNames';
@@ -33,7 +34,7 @@ import { Modal, Portrait, Marked, EventText, useHeightVar } from './common';
 import { AskWindow, KeysWindow, SavesWindow } from './windows';
 import { Lexed, LexiconPanel } from './lexicon';
 import { vignetteFor } from './vignettes';
-import { Actions, Annals, AnnalsView, Career, Chronicle, Estates, Overview, SideLog } from './panels';
+import { Actions, Annals, AnnalsView, Career, Chronicle, Estates, Overview } from './panels';
 import { Senate } from './senate';
 import { Gods } from './gods';
 import { Family, Help, People, Republic } from './family';
@@ -206,7 +207,7 @@ function GameScreen({ s }: { s: GameState }) {
       <div class="body">
         <nav class="nav">
           {TAB_ORDER.map((id) => (
-            <button class={st.tab === id ? 'active' : ''} aria-current={st.tab === id ? 'page' : undefined} data-tab={id} data-key={tabKey(id)} onClick={() => st.setTab(id)} key={id}>
+            <button class={`${st.tab === id ? 'active' : ''} ${TAB_GROUPS.some((g, i) => i > 0 && g[0] === id) ? 'nav-first' : ''}`} aria-current={st.tab === id ? 'page' : undefined} data-tab={id} data-key={tabKey(id)} onClick={() => st.setTab(id)} key={id}>
               <span class="nav-name">{id === 'republic' && imperialNames(s) ? 'Empire' : NAMES[id]}</span>
               {badges[id] ? <span class="badge">{badges[id]}</span> : null}
             </button>
@@ -229,7 +230,7 @@ function GameScreen({ s }: { s: GameState }) {
           {st.tab === 'annals' && <AnnalsView s={s} />}
           {st.tab === 'help' && <Help />}
         </main>
-        <aside class="side"><SideLog s={s} /></aside>
+        <aside class="side"><Rail s={s} /></aside>
       </div>
       {/* the map stays open under events and results, so an order given from it keeps your place */}
       {!st.personId && st.mapView && !s.gameOver && <MapWindow s={s} v={st.mapView} />}

@@ -24,6 +24,12 @@ export function Bar({ value, max = 100, color = 'var(--gold)' }: { value: number
   );
 }
 
+/** A standing that runs both ways from nothing: the bar grows right for goodwill and left for ill will. */
+export function Tilt({ value, span = 100 }: { value: number; span?: number }) {
+  const w = Math.min(50, (Math.abs(value) / span) * 50);
+  return <div class="bar tilt"><span style={{ width: `${w}%`, left: value < 0 ? `${50 - w}%` : '50%', background: value < 0 ? 'var(--red-2)' : 'var(--green)' }} /></div>;
+}
+
 export function Meter({ label, value, max = 100, color, tip, invert, shown }: { label: string; value: number; max?: number; color?: string; tip?: string; invert?: boolean; shown?: string }) {
   const v = Math.round(value);
   const c = color ?? (invert ? (v > 66 ? 'var(--red-2)' : v > 40 ? 'var(--gold)' : 'var(--green)') : v > 60 ? 'var(--green)' : v > 33 ? 'var(--gold)' : 'var(--red-2)');
@@ -63,7 +69,9 @@ export const facesShown = (): boolean => castReady && store.prefs.portraits !== 
 
 export function Portrait({ p, s, big, tiny, style }: { p: Person; s: GameState; big?: boolean; tiny?: boolean; style?: 'cast' | 'coin' }) {
   const size = `${big ? 'big' : tiny ? 'tiny' : ''} ${p.gender === 'f' ? 'f' : ''} ${p.alive ? '' : 'dead'}`;
-  const open = { title: `${fullName(p)}, ${age(s, p)}: click for details`, onClick: (e: Event) => { e.stopPropagation(); store.showPerson(p.id); } };
+  const open = { title: `${fullName(p)}, ${age(s, p)}: click for details`, onClick: (e: Event) => { e.stopPropagation(); store.showPerson(p.id); },
+    // the large one stands alone, with no name beside it that opens the same page
+    ...(big ? { role: 'button' as const, tabIndex: 0, onKeyDown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); store.showPerson(p.id); } } } : {}) };
   const sp = coinSpec(s, p);
   if (!castReady || (style ?? store.prefs.portraits) === 'coin') return <div class={`portrait coin clickable ${size}`} {...open} dangerouslySetInnerHTML={{ __html: coinSvg(sp, big ? 132 : 56) }} />;
   return <div class={`portrait face ${sp.metal} clickable ${size}`} {...open}><Face p={p} s={s} w={big ? 150 : tiny ? 32 : 76} close={!big} /></div>;
@@ -190,6 +198,9 @@ export function firstOrder(opts: Opt[]): string {
 }
 
 /** Option picker for actions that need a target: names in one column, what is known of them in the other. */
+/** The person an option stands for: himself, or the head of the house named. */
+const whoIs = (s: GameState, v: string): Person | undefined => { const p = s.people[v] ?? s.people[s.families[v]?.headId ?? '']; return p?.alive ? p : undefined; };
+
 export function Picker({ spec, s, onPick, onClose }: { spec: ActionArgSpec; s: GameState; onPick: (v: string) => void; onClose: () => void }) {
   const [q, setQ] = useState('');
   const [chosen, setBy] = useState<string>();
@@ -200,6 +211,8 @@ export function Picker({ spec, s, onPick, onClose }: { spec: ActionArgSpec; s: G
   const opts = sortOptions(all.filter((o) => !q || o.label.toLowerCase().includes(q.toLowerCase())), by);
   const li = opts.findIndex((o) => o.value === last && !o.disabled);
   if (li > 0 && !chosen) opts.unshift(...opts.splice(li, 1));
+  // where the choice is of people, or of houses, you see whom you choose
+  const faces = all.length <= 60 && all.some((o) => whoIs(s, o.value));
   const pickIt = (v: string) => { lastPick.set(spec.label, v); onPick(v); };
   return (
     <Modal onClose={onClose}>
@@ -214,10 +227,11 @@ export function Picker({ spec, s, onPick, onClose }: { spec: ActionArgSpec; s: G
           </select></label>
         </div>
       )}
-      <div class="picker-list">
+      <div class={`picker-list ${faces ? 'faces' : ''}`}>
         {opts.length === 0 && <p class="muted">No options available.</p>}
         {opts.map((o) => (
           <button class="btn" disabled={!!o.disabled} onClick={() => pickIt(o.value)} key={o.value} title={o.disabled}>
+            {faces && <span class="picker-face">{whoIs(s, o.value) ? <Portrait p={whoIs(s, o.value)!} s={s} tiny /> : null}</span>}
             <span class="picker-name">{o.label}{o.value === last && !o.disabled && <span class="tag gold">last time</span>}</span>
             <span class="picker-what">{o.disabled ?? eraFactionWords(s, o.detail ?? '')}</span>
           </button>

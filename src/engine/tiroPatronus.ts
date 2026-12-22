@@ -266,7 +266,7 @@ export function tiroPatronusMonthly(s: GameState): void {
     if (!chance(s, taskChance(s))) return;
     const ok = TASKS.map((t) => t.ok(s, p));
     if (!ok.some(Boolean)) return;
-    const i = fresh(s, 'tiroTask', TASKS.length, 3, (k) => ok[k]);
+    const i = fresh(s, 'tiroTask', TASKS.length, 8, (k) => ok[k]);
     const t = TASKS[i];
     s.flags.tiroSeason = seasonKey(s);
     s.flags.tiroTaskAt = s.stats.monthsPlayed;

@@ -18,7 +18,7 @@ export function AskWindow() {
       <div class="ask-foot">
         <button class="btn" onClick={shut}>{a.no ?? 'Not now'}</button>
         {a.alt && <button class="btn" onClick={() => { shut(); a.alt!.run(); }}>{a.alt.label}</button>}
-        <button class="btn primary" onClick={() => { shut(); a.run(); }}>{a.yes}</button>
+        <button class={`btn ${a.grave ? 'grave' : 'primary'}`} onClick={() => { shut(); a.run(); }}>{a.yes}</button>
       </div>
     </Modal>
   );
@@ -27,8 +27,8 @@ export function AskWindow() {
 const KEYS: [string, string, string][] = [
   ['End the month', 'Enter', 'X'],
   ['Answer an event', '1 to 9', 'the cross, then A'],
-  ['Open a tab', '1 to 9, 0', ''],
-  ['The tab before, the tab after', '[ and ]', 'L1 and R1'],
+  ['Open a page', 'the number or letter beside its name', ''],
+  ['The page before, the page after', '[ and ]', 'L1 and R1'],
   ['Move from one thing to the next', 'Tab', 'the cross or left stick'],
   ['Work what you stand on', 'Enter or Space', 'A'],
   ['Shut the window, go back', 'Escape', 'B'],
@@ -143,9 +143,9 @@ export function SavesWindow({ s, onClose }: { s?: GameState; onClose: () => void
               <span class="save-no">{n}</span>
               <span class="save-what">{x ? <><b>{x.name}</b>, {x.age}<span class="small muted">{x.rank} · {saveDate(x)}</span></> : <span class="muted">Empty</span>}</span>
               <span class="save-do">
-                {s && !s.gameOver && <button class="btn small" onClick={() => (x ? store.ask({ title: 'Write over this game?', text: `${lifeOf(x)} is kept in place ${n}. He will be lost.`, yes: 'Write over it', run: () => keep(n) }) : keep(n))}>{x ? 'Replace' : 'Save here'}</button>}
+                {s && !s.gameOver && <button class="btn small" onClick={() => (x ? store.ask({ title: 'Write over this game?', text: `${lifeOf(x)} is kept in place ${n}. He will be lost.`, yes: 'Write over it', grave: true, run: () => keep(n) }) : keep(n))}>{x ? 'Replace' : 'Save here'}</button>}
                 {x && <button class="btn small primary" onClick={() => open(n)}>Open</button>}
-                {x && <button class="btn small" onClick={() => store.ask({ title: 'Delete this game?', text: `${lifeOf(x)} will be lost for good.`, yes: 'Delete it', run: () => { deleteSlot(n); setSaid(`Place ${n} is empty.`); refresh(); } })}>Delete</button>}
+                {x && <button class="btn small" onClick={() => store.ask({ title: 'Delete this game?', text: `${lifeOf(x)} will be lost for good.`, yes: 'Delete it', grave: true, run: () => { deleteSlot(n); setSaid(`Place ${n} is empty.`); refresh(); } })}>Delete</button>}
               </span>
             </div>
           );
