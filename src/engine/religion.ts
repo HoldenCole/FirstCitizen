@@ -767,7 +767,7 @@ ACTIONS.push(
     desc: 'Win co-optation into one of the great colleges of priests: a seat for life, dignitas, and a power to use in politics.',
     visible: (s) => player(s).senator && !collegeOf(s) && !isChristian(s),
     blocked: (s) => inRome(s) ?? (s.flags.devotusVivit ? 'You devoted yourself to the gods below and lived: you may never sacrifice for Rome again.' : player(s).dignitas < 60 ? 'Requires 60 Dignitas.' : null),
-    arg: { kind: 'route', label: 'Which college?', options: (s) => (Object.keys(COLLEGES) as College[]).map((c) => ({ value: c, label: collegeTitle(s.year, c).name, detail: `${COLLEGES[c].power}${priestSponsor(s) ? ` ${shortName(priestSponsor(s)!)} will nominate you (+8%), and you will owe him.` : ' No friend in the Senate thinks well enough of you to nominate you (opinion 30).'}` })) },
+    arg: { kind: 'route', label: 'Which college?', options: (s) => (Object.keys(COLLEGES) as College[]).filter((c) => c !== 'epulo' || s.year >= -196 /* the epulones are first chosen in 196 BC: Livy 33.42 */).map((c) => ({ value: c, label: collegeTitle(s.year, c).name, detail: `${COLLEGES[c].power}${priestSponsor(s) ? ` ${shortName(priestSponsor(s)!)} will nominate you (+8%), and you will owe him.` : ' No friend in the Senate thinks well enough of you to nominate you (opinion 30).'}` })) },
     odds: (s, arg) => priestOdds(s, (arg as College) ?? 'pontifex'),
     run: (s, arg) => {
       const c = ((arg as College) ?? 'pontifex');

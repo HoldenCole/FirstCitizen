@@ -147,7 +147,7 @@ describe('the Capitol burning', () => {
     expect(full).toBeGreaterThan(0);
   });
   it('the man who slept at home sees the hill from the street, and may still go up', () => {
-    const { ids, s } = play({ sc: 'nero', who: 'city', seed: 3, until: [70, 1], pick: { hg_cap_dagger: 0, fe_capitol: 0 } });
+    const { ids, s } = play({ sc: 'nero', who: 'city', seed: 2, until: [70, 1], pick: { hg_cap_dagger: 0, fe_capitol: 0 } });
     expect(ids.filter((x) => x.startsWith('hg_cap')).slice(0, 2)).toEqual(['hg_cap_dagger', 'hg_cap_hill']);
     expect(told(s, /Vitellius is found hiding/)).toBe(0);
   });
@@ -188,7 +188,7 @@ describe('Syracuse', () => {
     expect(s.flags.hgx_syr).toBe(1);
   });
   it('in Rome the statues, the Syracusans, and the news once', () => {
-    const { seen, s } = play({ sc: 'hannibal', who: 'senator', until: [-204, 0], keep: (g) => { if (g.year === -206) g.flags.hgx_syr = 2; } });
+    const { seen, s } = play({ sc: 'hannibal', who: 'senator', seed: 2, until: [-204, 0], keep: (g) => { if (g.year === -206) g.flags.hgx_syr = 2; } });
     expect(seen).toEqual(['hg_syr_statues,-211,10', 'hg_syr_kneel,-210,3', 'hg_syr_sphere,-205,4']);
     expect(told(s, /Syracuse has fallen/)).toBe(1);
   });

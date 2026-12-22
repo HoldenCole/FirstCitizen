@@ -12,6 +12,8 @@ it('a candidate who barely canvassed and loses the first century keeps a real ch
   s.pending = [];
   s.player.inRome = true;
   s.player.candidacy = { office: 'quaestor', year: s.year, effort: 1, spent: 0, endorsements: [] };
+  // a seat he may win: at no chance at all the day is one line, not a scene
+  for (let d = 0; d <= 4000 && winChance(s, 'quaestor') < 0.2; d += 5) s.people[s.playerId].dignitas = d;
   s.month = ELECTION_MONTH - 1;
   electionEveMonthly(s);
   s.flags.prerogFor = 0; // the first century votes against him: the omen takes 3 off his effort

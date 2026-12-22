@@ -244,7 +244,7 @@ const FAITH_EVENTS: Record<string, EventDef> = {
   christian_easter: {
     id: 'christian_easter', image: '🕯', title: () => 'Easter',
     valid: (s) => isChristian(s),
-    text: (s) => `The great feast. After the fast of Lent and the vigil, the Mass of the Resurrection: candles, the Alleluia sung again, the newly baptised in white.${christianStatus(s) <= 1 ? ' The congregation meets in a house behind the baths, with a boy at the door.' : ' The new basilica is packed to the doors.'}`,
+    text: (s) => `The great feast. After the fast of Lent and the vigil, the Mass of the Resurrection: candles, the Alleluia sung again, the newly baptised in white.${christianStatus(s) <= 1 ? ' The congregation meets in a house behind the baths, with a boy at the door.' : s.year < 320 ? ' The hall is packed to the doors; the great basilica is still walls and scaffolding.' : ' The new basilica is packed to the doors.'}`,
     options: [
       { label: 'Keep the vigil and receive the Eucharist.', hint: (s) => `Stress −12${withMerit(s, 3)}`, effect: (s) => fx.join(fx.stress(s, -12), merit(s, 3)) },
       { label: 'Feed the poor of the congregation at your house.', hint: (s) => `−2,000 denarii; popularity +3${withMerit(s, 5)}`, blocked: (s) => (s.player.money < 2000 ? 'You need 2,000 denarii.' : null), effect: (s) => fx.join(fx.money(s, -2000), fx.popularity(s, 3), merit(s, 5), favour(s, 5)) },

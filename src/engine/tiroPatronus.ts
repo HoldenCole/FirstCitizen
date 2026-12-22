@@ -37,6 +37,7 @@ import { candidateScore, eligibility, senateChooses, winChance } from './electio
 import { OFFICES } from '../data/offices';
 import { inUse } from '../data/datedThings';
 import { dayInstead } from './cotidieState';
+import { figureOf } from '../data/contemporaries';
 
 type Ctx = Record<string, string | number>;
 
@@ -555,11 +556,14 @@ const EV: Record<string, EventDef> = {
   tiro_funeral: {
     id: 'tiro_funeral', image: '⚱', title: (s, c) => `The Funeral of ${shortName(P(s, c))}`,
     valid: (s, c) => !!P(s, c),
-    text: (s, c) => { const p = P(s, c); const lead = [`${shortName(p)} is dead.`, `Word comes before dawn: ${shortName(p)} died in the night.`, `The house of ${shortName(p)} has hung cypress at its door.`][Number(c.o) % 3]; return `${lead} The man who ${s.flags.tiroDone ? 'once took you to the Forum' : 'took you to the Forum'} is carried through it on his bier. ${Number(c.son) ? `${Number(c.son) === 2 ? 'A kinsman' : 'His son'} will speak from the Rostra; at the pyre outside the gate his friends say their last words to him, and his family asks whether you will be one of them.` : 'He leaves no son old enough to speak for him, and his family asks you, his pupil, to give the speech from the Rostra' + (s.year > -78 ? ', as the best orator of the day spoke for Sulla while his son was a boy' : '') + '.'}`; },
+    text: (s, c) => { const p = P(s, c);
+      // Flaminius' body was never found, though Hannibal had it looked for to bury it (Livy 22.7.5)
+      if (figureOf(p)?.key === 'flaminius' && p.deathYear === -217) return `There is no bier for ${shortName(p)}. He lies somewhere beside the lake, and Hannibal himself, who wished to bury him, could not find him. His mask is carried through the Forum, with an empty purple cloak behind it. ${Number(c.son) ? `${Number(c.son) === 2 ? 'A kinsman' : 'His son'} will speak from the Rostra, and his family asks whether you, too, will say something.` : 'He leaves no son old enough to speak for him, and his family asks you, his pupil, to do it.'}`;
+      const lead = [`${shortName(p)} is dead.`, `Word comes before dawn: ${shortName(p)} died in the night.`, `The house of ${shortName(p)} has hung cypress at its door.`][Number(c.o) % 3]; return `${lead} The man who ${s.flags.tiroDone ? 'once took you to the Forum' : 'took you to the Forum'} is carried through it on his bier. ${Number(c.son) ? `${Number(c.son) === 2 ? 'A kinsman' : 'His son'} will speak from the Rostra; at the pyre outside the gate his friends say their last words to him, and his family asks whether you will be one of them.` : 'He leaves no son old enough to speak for him, and his family asks you, his pupil, to give the speech from the Rostra' + (s.year > -78 ? ', as the best orator of the day spoke for Sulla while his son was a boy' : '') + '.'}`; },
     options: [
       { label: 'Speak in his praise.', hint: (s) => `Oratory check ${pct(eulogyOdds(s))}: Popularity +${FUNERAL.win.popularity}, Dignitas +${FUNERAL.win.dignitas}, his house +${FUNERAL.win.house}; otherwise Dignitas +${FUNERAL.lose.dignitas}, Stress +${FUNERAL.lose.stress}, his house +${FUNERAL.lose.house}`,
         effect: (s, c) => { const p = P(s, c); return check(s, eulogyOdds(s), () => { addRelation(s, p.familyId, FUNERAL.win.house); return fx.join('You tell the crowd what he taught you, and grown men weep in the Forum', fx.popularity(s, FUNERAL.win.popularity), fx.dignitas(s, FUNERAL.win.dignitas), `his house +${FUNERAL.win.house}`); }, () => { addRelation(s, p.familyId, FUNERAL.lose.house); return fx.join('Your voice breaks, and you sit down too soon; his family thanks you all the same', fx.dignitas(s, FUNERAL.lose.dignitas), fx.stress(s, FUNERAL.lose.stress), `his house +${FUNERAL.lose.house}`); }); } },
-      { label: 'Walk behind the bier in a dark toga, among his clients.', hint: () => `Dignitas +${FUNERAL.walk.dignitas}; his house +${FUNERAL.walk.house}`, effect: (s, c) => { addRelation(s, P(s, c).familyId, FUNERAL.walk.house); return fx.join('You walk the whole way to the pyre', fx.dignitas(s, FUNERAL.walk.dignitas), `his house +${FUNERAL.walk.house}`); } },
+      { label: 'Walk behind him in a dark toga, among his clients.', hint: () => `Dignitas +${FUNERAL.walk.dignitas}; his house +${FUNERAL.walk.house}`, effect: (s, c) => { addRelation(s, P(s, c).familyId, FUNERAL.walk.house); return fx.join('You walk the whole way to the pyre', fx.dignitas(s, FUNERAL.walk.dignitas), `his house +${FUNERAL.walk.house}`); } },
       { label: 'Stay away.', hint: () => `His house ${sgn(FUNERAL.away.house)}`, effect: (s, c) => { addRelation(s, P(s, c).familyId, FUNERAL.away.house); return `His family notices the gap where you should have stood (his house ${sgn(FUNERAL.away.house)})`; } },
     ],
   },
