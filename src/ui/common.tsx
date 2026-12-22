@@ -7,7 +7,7 @@ import type { ActionArgSpec } from '../engine/actions';
 import { store } from './store';
 import { markup } from './marks';
 import { coinSpec, coinSvg } from './coinSvg';
-import { compose, H, W } from './castArt';
+import { castReady, compose, H, W } from './castArt';
 import { portray } from './looks';
 import { Lexed } from './lexicon';
 
@@ -58,7 +58,7 @@ export function Portrait({ p, s, big, tiny, style }: { p: Person; s: GameState; 
   const size = `${big ? 'big' : tiny ? 'tiny' : ''} ${p.gender === 'f' ? 'f' : ''} ${p.alive ? '' : 'dead'}`;
   const open = { title: `${fullName(p)}, ${age(s, p)}: click for details`, onClick: (e: Event) => { e.stopPropagation(); store.showPerson(p.id); } };
   const sp = coinSpec(s, p);
-  if ((style ?? store.prefs.portraits) === 'coin') return <div class={`portrait coin clickable ${size}`} {...open} dangerouslySetInnerHTML={{ __html: coinSvg(sp, big ? 132 : 56) }} />;
+  if (!castReady || (style ?? store.prefs.portraits) === 'coin') return <div class={`portrait coin clickable ${size}`} {...open} dangerouslySetInnerHTML={{ __html: coinSvg(sp, big ? 132 : 56) }} />;
   return <div class={`portrait face ${sp.metal} clickable ${size}`} {...open}><Face p={p} s={s} w={big ? 150 : tiny ? 32 : 76} close={!big} /></div>;
 }
 

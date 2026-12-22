@@ -3,6 +3,7 @@
 import { useState } from 'preact/hooks';
 import type { GameState, Look, Person } from '../engine/types';
 import { Face, Modal } from './common';
+import { castReady } from './castArt';
 import { hash } from './coinSvg';
 import { BEARDS, bloodOf, CLOTHS, DRESSES, EYES, faceIndex, fashion, HAIRS, HUES, MEN, setLook, SKINS, WALLS, WOMEN, yearsOld, type Swatch } from './looks';
 import { store } from './store';
@@ -63,7 +64,7 @@ export function LookEditor({ s, p, change, preview }: { s: GameState; p: Person;
 /** the button on a person's card, for you and those of your house */
 export function ChangeLook({ s, p }: { s: GameState; p: Person }) {
   const [open, setOpen] = useState(false);
-  if (!p.alive || !(p.familyId === s.playerFamilyId || p.id === s.people[s.playerId].spouseId)) return null;
+  if (!castReady || !p.alive || !(p.familyId === s.playerFamilyId || p.id === s.people[s.playerId].spouseId)) return null;
   return <>
     <button class="btn small" onClick={() => setOpen(true)}>Change appearance</button>
     {open && <Modal wide onClose={() => setOpen(false)}>

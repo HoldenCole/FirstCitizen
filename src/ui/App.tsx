@@ -12,6 +12,7 @@ import type { Background, GameState } from '../engine/game';
 import type { Look, Person } from '../engine/types';
 import { LookEditor } from './lookEditor';
 import { setLook } from './looks';
+import { castReady } from './castArt';
 import { eraFactionWords } from '../engine/factionNames';
 import { headOf } from '../engine/rivalState';
 import { pledgeOf } from '../engine/bonds';
@@ -229,7 +230,7 @@ function NewGame({ onBack }: { onBack?: () => void }) {
           ))}
         </div>
         {startAge < 16 && !CHILD_START_OK(bg) && <div class="small muted" style={{ marginTop: 4 }}>This background begins at sixteen.</div>}
-        <h2 style={{ marginTop: 16 }}>Your face</h2>
+        {castReady && <><h2 style={{ marginTop: 16 }}>Your face</h2>
         <div class="small muted" style={{ marginBottom: 8 }}>Your children will take after you. You can change your appearance at any time during the game, from your own card.</div>
         {(() => {
           const now = CHILD_START_OK(bg) ? startAge : 16, a = lookAge || now;
@@ -237,7 +238,7 @@ function NewGame({ onBack }: { onBack?: () => void }) {
             <LookEditor {...sitter(sc.year, a, look)} preview="new" change={(x) => setLookState((l) => { const p = { look: l } as Person; setLook(p, x); return p.look ?? {}; })} />
             <div class="row"><span class="small muted">See yourself at</span>{[now, 30, 45, 57, 70].map((n, i) => <button class={`btn small ${a === n ? 'primary' : ''}`} key={n} onClick={() => setLookAge(i ? n : 0)}>{n}</button>)}</div>
           </>;
-        })()}
+        })()}</>}
         <h2 style={{ marginTop: 16 }}>Difficulty</h2>
         <div class="row">
           {(['easy', 'normal', 'hard'] as const).map((d) => (

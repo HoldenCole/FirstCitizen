@@ -1,6 +1,7 @@
 // Notifications: how the outcome of what you do is shown, and whether at all.
 import { DEFAULT_PREFS, store, useStore, type Prefs, type ShowMode } from './store';
 import { Modal, Portrait } from './common';
+import { castReady } from './castArt';
 import { useEffect, useState } from 'preact/hooks';
 import { getMusic, onSoundChange, play, setMusic } from './sound';
 import { SCENE_KEYS, SCENE_LEVELS, sceneLevel, setSceneLevel } from '../engine/sceneRules';
@@ -64,13 +65,13 @@ export function SettingsWindow({ onClose }: { onClose: () => void }) {
 
       <table class="set-table">
         <tbody>
-          <tr>
+          {castReady && <tr>
             <th>Portraits<div class="small muted">How the people of the game are shown.</div></th>
             <td>
               <Seg value={p.portraits} opts={[{ v: 'cast', label: 'Living faces', desc: 'As they look, at their age and in the fashion of the year.' }, { v: 'coin', label: 'Coins', desc: 'In profile, struck in bronze, silver or gold.' }]} onPick={(v) => set({ portraits: v })} />
               {st.game && <CompareRow s={st.game} />}
             </td>
-          </tr>
+          </tr>}
           <tr>
             <th>Colours<div class="small muted">Pale stone by daylight, or a dark room by lamplight.</div></th>
             <td><Seg value={p.theme} opts={[{ v: 'light', label: 'Light' }, { v: 'dark', label: 'Dark' }]} onPick={(v) => set({ theme: v })} /></td>
