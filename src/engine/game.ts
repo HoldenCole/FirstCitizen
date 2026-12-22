@@ -330,6 +330,10 @@ import { initReligion } from './religionState';
 import { endMonth } from './turn';
 import { performAction, declareCandidacy } from './actions';
 import { resolveEvent } from './events';
+import './coniuratio'; // a plot against the prince takes months, and can be betrayed; who can be hailed (R545e)
+import './palatium'; // the first night in the palace
+import './caesarDays'; // scenes only the man on the throne meets (R545e)
+import './pauperDays'; // and scenes only a poor man or a man in debt meets
 import './cotidie'; // the stock scenes and the standing actions in the dress of their age: last, it wraps the others (R538c)
 import { layFreed } from './libertus';
 import { layEchoes } from './echo'; // what an old choice brings back, years after

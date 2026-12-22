@@ -188,6 +188,7 @@ describe('what a choice says', () => {
   it('the purple states its dignitas', () => {
     const s = game('nero');
     const c = { rival: s.magistrates.consul[0] };
+    s.people[s.playerId].offices.push({ office: 'consul', year: s.year - 2 }); // only a man of standing is hailed (R545e)
     expect(option('court_plot', 0).hint!(s, {})).toMatch(/dignitas \+250 instead/);
     expect(option('purple_contested', 0).hint!(s, c)).toMatch(/dignitas \+150/);
     expect(option('purple_contested', 1).hint!(s, c)).toMatch(/dignitas \+150/);

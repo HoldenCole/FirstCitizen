@@ -19,7 +19,8 @@ import {
 import * as fx from './effects';
 import { advocateChance, advocateCost, benchLine, bribeCost, CHARGES, findAdvocate, isInformer, PATRONS_EDGE, resolveTrial, scheduleTrial, trialStakes, trialChance, trialPushWasted, absMonth } from './courts';
 import { isChristian } from './religionState';
-import { CHILD_EVENTS_OK, isWard } from './childState';
+import { forHim, mayMeet, whoNow } from './whoNow';
+import { saidOf } from './saidOf';
 import { DECORATIONS } from '../data/histwars';
 import { PROVINCES, provinceNameIn } from '../data/world';
 import { capitalIn } from '../data/mapRegions';
@@ -1172,9 +1173,6 @@ export const EVENTS: Record<string, EventDef> = {
   },
 };
 
-const SOLDIER_OK = new Set(['drink', 'mother_marriage']);
-/** An exile in Massilia hears of Rome only by letter. */
-const EXILE_OK = new Set(['drink', 'exile_letters', 'omen']);
 /** Things that happen to a man in the city: not to one serving abroad (Round 43; the list is in homeScenes.ts). Rome's
  *  pestilence too: abroad it is plague_abroad. */
 export const ROME_ONLY = HOME_SCENES;
@@ -1322,25 +1320,17 @@ const ACCUSED_OPEN: ((latin: string) => string)[] = [
   (l) => `A friend comes before breakfast to tell you what the rest of Rome heard last night: somebody with his name still to make has found his case, and it is you. The charge is ${l}.`,
 ];
 
-/** A private citizen's troubles, not a Princeps'. */
-const PRIVATE_LIFE = new Set(['client_in_trouble', 'street_gang', 'poet', 'merchant_venture', 'chariot_races', 'rival_smear', 'dinner_invitation', 'friend_loan', 'loan_request', 'fire_insula', 'philosopher', 'feud_clients', 'feud_dinner', 'feud_rumour', 'feud_informer', 'bribe_offer', 'acq_meet_informer', 'acq_meet_poet', 'acq_meet_centurion']);
-
 /** Scenes that need somebody over you: a consul who can fine you, a curator who measures your pipe, a Princeps who lends.
  *  For the man on the throne they do not come, whoever sends them. */
 export const UNDER_CAESAR = new Set(['pignoris_capio', 'water_theft', 'alimenta', 'heir_calls', 'rival_invective', 'sumptuary_lictor', 'follower_poached', 'reditus_sale', 'sea_loan', 'sea_overdue', 'defixio_offer', 'trial_jury', 'centumviri_brief', 'circus_star', 'libera_legatio', 'library_offer', 'operae', 'clients_adrift']);
 
 export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | undefined {
-  const now = absMonth(s);
+  const now = absMonth(s), who = whoNow(s);
   const eligible = Object.values(EVENTS).filter((e) => {
     if (!e.weight) return false;
-    // a soldier in the ranks lives in camp: only camp scenes and the things that happen anywhere
-    if (s.player.soldier && !e.id.startsWith('camp_') && !SOLDIER_OK.has(e.id)) return false;
-    if (player(s).exiled && !EXILE_OK.has(e.id)) return false;
+    // who may meet it: Caesar, a ward, a soldier in camp, an exile and a man in debt have scenes of their own (data/ranks.ts)
+    if (!mayMeet(s, e.id, who)) return false;
     if (tooFarFor(s, e.id) || shutToFreed(s, e.id)) return false;
-    // the master of the world does not defend fullers in court or bet on the Reds
-    if (imperialNames(s) && s.princepsId === s.playerId && (PRIVATE_LIFE.has(e.id) || UNDER_CAESAR.has(e.id))) return false;
-    // a ward lives a boy's life: boyhood scenes and the things that happen to anyone
-    if (isWard(s) ? !e.id.startsWith('child_') && !CHILD_EVENTS_OK.has(e.id) : e.id.startsWith('child_')) return false;
     const last = s.flags[`ev_${e.id}`];
     if (last !== undefined) {
       if (e.once) return false;
@@ -1383,11 +1373,11 @@ export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | u
  *  cannot be there (engine/truthGate.ts), and put by those set
  *  in Rome while he is away from it (engine/homeScenes.ts). */
 export function cleanPending(s: GameState): void {
-  const caesar = isPrinceps(s);
+  const who = whoNow(s), caesar = who.role === 'caesar';
   s.pending = s.pending.flatMap((pe) => {
     const ev = EVENTS[pe.eventId];
     const gone = () => { if (pe.then) fileLines(s, pe.then); return []; }; // its news is told all the same (engine/sceneDate.ts)
-    if (!ev || (caesar && UNDER_CAESAR.has(pe.eventId))) return gone();
+    if (!ev || (caesar && UNDER_CAESAR.has(pe.eventId)) || !forHim(s, pe.eventId, who)) return gone();
     if (!ev.valid || ev.valid(s, pe.ctx)) return truthHolds(s, pe) ? [pe] : gone();
     const other = ev.orElse?.(s, pe.ctx);
     if (!other) return gone();
@@ -1452,7 +1442,7 @@ export function resolveEvent(s: GameState, optionIndex: number): string {
   const title = ev.title(s, pe.ctx);
   const at = sceneDate(s, pe), lines = s.log.length;
   s.pending.shift();
-  const out = rulerWords(s, eraFactionWords(s, fx.tidy(withCause(title, () => opt.effect(s, pe.ctx)))));
+  const out = rulerWords(s, eraFactionWords(s, fx.tidy(withCause(title, () => { const r = opt.effect(s, pe.ctx); return s.gameOver ? r : saidOf(pe.eventId, optionIndex, r); }))));
   setEdge(s, undefined);
   // a turn of a talk that is not over has nothing to put in the annals yet
   if (out || !talkGoesOn(s, pe.eventId)) log(s, `${title}: ${label} ${out ? '— ' + out.replace(/\n\n/g, ' ') : ''}`, 'event');

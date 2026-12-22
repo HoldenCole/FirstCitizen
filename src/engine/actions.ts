@@ -1,6 +1,7 @@
 import { saysText } from './natura';
 import { bonded } from './bonds';
 import { CHILD_ACTIONS, CHILD_MAX_AGE, CHILD_MIN_AGE, isWard, TOGA_AGE } from './childState';
+import { notYours } from './whoNow';
 import { vetoCheck, vetoChance } from './backlashState';
 import { abroadNote, attend, attendBlocked, callBonus, courseBlocked, enrol, restFactor } from './education';
 import { COURSES, TIER_NAMES } from '../data/schools';
@@ -811,6 +812,7 @@ export function priesthoodChance(s: GameState): number {
 /** Whether an action belongs on the player's list at all: a ward sees only what a boy can do. */
 export function actionShown(s: GameState, a: ActionDef): boolean {
   if (isWard(s) && (!CHILD_ACTIONS.has(a.id) || age(s, player(s)) > (CHILD_MAX_AGE[a.id] ?? 99))) return false;
+  if (notYours(s, a.id)) return false; // Caesar pleads no cases, a soldier gives no dinners (data/ranks.ts)
   return !a.visible || a.visible(s);
 }
 
@@ -835,6 +837,8 @@ export function actionBlocked(s: GameState, a: ActionDef): string | null {
     if (a0 < min) return a0 < 3 ? 'You are still a baby: you sleep, and grow.' : `From the age of ${min}.`;
     if (a0 > (CHILD_MAX_AGE[a.id] ?? 99)) return 'You are too old for that now.';
   }
+  const not = notYours(s, a.id);
+  if (not) return not;
   if (s.player.command && !abroadLetter && a.category !== 'command' && a.category !== 'self' && a.id !== 'prepare_case') return 'You are governing abroad.';
   return a.blocked?.(s) ?? null;
 }
