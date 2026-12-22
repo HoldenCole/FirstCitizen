@@ -153,7 +153,7 @@ export function christianMonthly(s: GameState): void {
   }
   // 28 October 312: the battle at the Milvian Bridge decides it, whatever the war's slow arithmetic says
   // (unless you lead one of the armies yourself)
-  if (s.era === 'civil_war' && s.flags.milvian && !s.flags.milvianDone && (s.year > 312 || s.month >= 10) && s.people[s.sflags.cwRebel]?.hist === 'constantine' && s.sflags.cwRebel !== s.playerId && s.sflags.throneClaim !== s.playerId) {
+  if (s.era === 'civil_war' && s.flags.milvian && !s.flags.milvianDone && (s.year > 312 || s.month >= 9) && s.people[s.sflags.cwRebel]?.hist === 'constantine' && s.sflags.cwRebel !== s.playerId && s.sflags.throneClaim !== s.playerId) {
     s.flags.milvianDone = 1;
     log(s, 'At the Milvian Bridge, north of Rome, Maxentius gives battle with the Tiber at his back. His line breaks; the bridge of boats gives way under the fleeing Praetorians.', 'war');
     endCivilWar(s, true);
@@ -256,8 +256,9 @@ function tetrarchyBeats(s: GameState): void {
       if (s.year === 306) log(s, `Rome will not be taxed like a province. The Praetorian Guard and the people hail ${shortName(mx)}, son of the old emperor Maximian, as their emperor. The city, the Senate and Italy are his.`, 'politics');
     }
   }
-  // 312: Constantine crosses the Alps against Maxentius, to be met at the Milvian Bridge in October
-  if (!s.flags.hb_constantineMarch && s.year >= 312 && s.month >= 8) {
+  // 312: Constantine crosses the Alps against Maxentius, to be met at the Milvian Bridge in October (R538b: the war is on
+  // by September, the sign comes in October, and the battle is dated October, not November)
+  if (!s.flags.hb_constantineMarch && s.year >= 312 && s.month >= 7) {
     s.flags.hb_constantineMarch = 1;
     const co = find('constantine_y', 'constantine');
     if (co && s.princepsId && s.people[s.princepsId]?.hist === 'maxentius') {

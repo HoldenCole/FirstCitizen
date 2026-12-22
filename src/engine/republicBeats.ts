@@ -119,13 +119,13 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Speak for death.', hint: () => '+10 standing with the Optimates, −8 with the Populares, dignitas +5. One day a tribune may call it murder', effect: (s) => {
         s.flags.catilineVote = 1;
-        return fx.join('The Senate votes death. The five are strangled in the Tullianum that night, and the consul announces to the crowd: "They have lived."', standing(s, 'optimates', 10), standing(s, 'populares', -8), fx.dignitas(s, 5), takeSide(s, 'catiline', -2, 'Spoke for the death of Catiline\'s men in the Senate'));
+        return fx.join('The Senate votes death. It is still light outside, and the consul does not mean to wait for morning', standing(s, 'optimates', 10), standing(s, 'populares', -8), fx.dignitas(s, 5), takeSide(s, 'catiline', -2, 'Spoke for the death of Catiline\'s men in the Senate'));
       } },
       { label: 'Speak for imprisonment, as the law demands.', hint: () => '+10 standing with the Populares, −8 with the Optimates, stress +8. The knights at the door draw their swords at you as you leave', effect: (s) => {
         s.flags.catilineVote = 2;
         return fx.join('You speak for the law. The Senate votes death all the same. On the steps the knights crowd you with drawn swords until friends hustle you away', standing(s, 'populares', 10), standing(s, 'optimates', -8), fx.stress(s, 8), takeSide(s, 'catiline', 2, 'Spoke for the law and against death without trial'));
       } },
-      { label: 'Say nothing. Vote with the majority.', hint: () => 'No change', effect: (s) => fx.join('You keep your seat and your counsel. The Senate votes death; the five are strangled that night', takeSide(s, 'catiline', 0, 'Kept silent in the debate on Catiline\'s men')) },
+      { label: 'Say nothing. Vote with the majority.', hint: () => 'No change', effect: (s) => fx.join('You keep your seat and your counsel. The Senate votes death, and it is to be tonight', takeSide(s, 'catiline', 0, 'Kept silent in the debate on Catiline\'s men')) },
     ],
   },
 };

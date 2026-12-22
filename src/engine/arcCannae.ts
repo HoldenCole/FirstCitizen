@@ -102,14 +102,14 @@ const EV: Record<string, EventDef> = {
   },
   han_field: {
     id: 'han_field', image: '⚔', arc: tag(4), title: () => 'Cannae',
-    valid: (s) => player(s).alive,
+    valid: (s) => player(s).alive && atTheBattle(s), // not his heir, if he fell on the wing before it (engine/cannaeEquites.ts, R538b)
     text: () => 'A hot plain by the river Aufidus, the dust blowing into Roman faces. Hannibal\'s centre bowed back before the legions, and the legions pressed into it, deeper and deeper. Then the Africans on both his wings turned inward, and the Numidian horse came in behind.\n\nThere is no front any more. Men are packed too tight to lift their swords. The consul Paullus sits his horse in the middle of it, bleeding from a sling-stone.',
     options: [
       { label: 'Cut your way out with the young tribunes.', hint: (s) => `${pct(ESCAPE_DEATH)} you die${heirNote(s)}; otherwise health −15 and dignitas +6`, effect: (s) => {
         delete s.flags.cannaeArmy;
         if (rand(s) < ESCAPE_DEATH) { playerDies(s, 'killed at Cannae, in the ring of Hannibal\'s army'); return ''; }
         s.flags.cannHome = 1; // the decree of 215 BC will find him at home (engine/cannenses.ts, R489)
-        return fx.join('A few hundred of you break through and ride all night to Canusium. There, a young Scipio draws his sword on the nobles talking of fleeing Italy, and makes them swear to stay', fx.health(s, -15), fx.dignitas(s, 6), takeSide(s, ARC, 0, 'Cut his way out of the ring at Cannae'));
+        return fx.join('A few hundred of you break through and ride all night to Canusium', fx.health(s, -15), fx.dignitas(s, 6), takeSide(s, ARC, 0, 'Cut his way out of the ring at Cannae'));
       } },
       { label: 'Stand with the consul.', hint: (s) => `${pct(STAND_DEATH)} you die beside him${heirNote(s)}; if you live, health −25 and a decoration`, effect: (s) => {
         delete s.flags.cannaeArmy;

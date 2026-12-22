@@ -5,6 +5,7 @@
 const list = (t: string) => t.trim().split(/\s+/);
 export const KEPT_FLAGS = list(`
 day_*
+hg_*
 casN_* casV_* casAt_* casusAt casusOwed acqV_* defixioGone dacCaput dacLudi hum_* hum_patronus hum_sponsa hum_libertus hum_incendium hum_debitum dac_rex humAt humMan humDebt
 iterLeft ctIssueAt ctIssueN fenvYours handedOver_* rcm_jugurtha_numantia reserveTold sb_colline sb_march staffScheme timesAccused trv_* trv_philippi
 abroadHospesYear abroadLegatioAt abroadWarnN acqMet acqN_* adoptioAt adrianople adriftYear adulatioAgrippina adulatioAt adulatioGauls

@@ -32,7 +32,8 @@ export const HIS_SFLAGS = [
   'soldierPatronFamily', 'morbusCare', 'quaestorPost', 'prodigyPatron', 'lastWarProv', 'tiroMen', 'talkLast',
 ];
 /** Keys made of a prefix and an office, or (R537e) a list of texts he has read (told.ts). */
-export const HIS_PREFIXES = ['repulsa_', 'repulsaYear_', 'told_'];
+// and what he did in the great days (hgx_: engine/hingeDays.ts, R538b)
+export const HIS_PREFIXES = ['repulsa_', 'repulsaYear_', 'told_', 'hgx_'];
 /** String keys of a prefix and a person: what he promised or refused a man in talk (sermo.ts). */
 export const HIS_SPREFIXES = ['talk_'];
 

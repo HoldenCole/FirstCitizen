@@ -286,6 +286,16 @@ import './interpres'; // a letter in the enemy's tongue taken on the road, read 
 import './bellumDacicum'; // Trajan's Dacian wars for a young man: the tribune's offer, Tapae, the bridge, the king's death, his gold (R473)
 import './casus'; // one case, client or errand out of the month's work, with a decision
 import './humiles'; // the man of the street under the emperors: his patron, a bride of his own class, a freedman's offer, Caesar
+// the hinge days of every start, a chain to a file (engine/hingeDays.ts, R538b)
+import './catilineDays';
+import './cannaeEquites';
+import './templumArdens';
+import './ponsMulvius';
+import './bellumSociale';
+import './traianusRomae';
+import './annusDecii';
+import './tetrarchia';
+import './galbaeIter';
 import './daciaRomae'; // the end of the Dacian war seen from Rome: the king's head on the stairs, the games of 123 days
 import './amiciAfricae'; // Rome's first friends in Africa: Syphax's centurions in 213 BC, grain from Egypt in 210 BC (R473)
 import './institor'; // your man abroad: a freedman trading for the house at Delos or Alexandria, his letters and his dangers (R477)

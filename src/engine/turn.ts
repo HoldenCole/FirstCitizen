@@ -306,6 +306,8 @@ import { linguaeMonthly } from './linguae';
 import { comitatusMonthly } from './comitatus';
 import { bellumDacicumMonthly } from './bellumDacicum';
 import { daciaRomaeMonthly } from './daciaRomae';
+import { hingeDaysMonthly } from './hingeDays';
+import { filiusMonthly } from './bellumFilii';
 import { humilesMonthly } from './humiles';
 import { owedScene } from './casusState';
 import { amiciAfricaeMonthly } from './amiciAfricae';
@@ -538,6 +540,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   republicBeats(s);
   homeNewsMonthly(s); // Rome's own great news, a line in its month; no dice (data/homeNews.ts)
   arcsMonthly(s);
+  filiusMonthly(s); // a son let go to a great war comes home, or does not
   jugurthaMonthly(s); // dated (134–104 BC): after histWarsMonthly, so the war's end is known (engine/jugurtha.ts)
   postingsMonthly(s);
   ambitionsMonthly(s);
@@ -715,6 +718,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   checkAchievements(s);
   leadershipMonthly(s);
   checkEra(s);
+  hingeDaysMonthly(s); // the great days lived scene by scene, set round the arcs' own (engine/hingeDays.ts, R538b)
   civilWarMonthly(s);
 
   // —— New month: schedule Senate business, reset actions ——

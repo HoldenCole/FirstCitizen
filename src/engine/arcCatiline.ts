@@ -9,6 +9,7 @@ import { exilePlayer } from './courts';
 import { rand } from './rng';
 import * as fx from './effects';
 import { gateEvents } from './timeline';
+import { atPistoria, seesCatiline } from './catilineDays';
 
 const ARC = 'catiline';
 const OF = 5;
@@ -40,13 +41,14 @@ ARCS[ARC] = {
       after: (s) => applyWorldDeltas(s, { stability: -4 }),
       absent: () => 'News from Rome: Crassus has brought the consul a bundle of anonymous letters warning of a massacre. The Senate has passed its ultimate decree: let the consuls see that the Republic comes to no harm.' },
     { year: -63, month: 10, eventId: 'cat_oration', present: (s) => inTheCity(s) && senator(s),
-      absent: (s) => `The consul Cicero denounces ${cat(s)} before the Senate: "How long, Catiline, will you abuse our patience?" ${cat(s)} leaves Rome that night for the army gathering in Etruria. His friends stay in the city.` },
+      absent: (s) => seesCatiline(s) ? '' : `The consul Cicero denounces ${cat(s)} before the Senate: "How long, Catiline, will you abuse our patience?" ${cat(s)} leaves Rome that night for the army gathering in Etruria. His friends stay in the city.` },
     { year: -63, month: 11, eventId: 'catiline_debate', present: (s) => inTheCity(s) && senator(s),
-      absent: () => 'On the third of December five of Catiline\'s friends are arrested in Rome, betrayed by their own letters to the Allobroges. On the Nones the Senate votes them death. They are strangled in the Tullianum that night, without trial.',
+      // a man in the city sees those days for himself (engine/catilineDays.ts, R538b)
+      absent: (s) => seesCatiline(s) ? '' : 'On the third of December five of Catiline\'s friends are arrested in Rome, betrayed by their own letters to the Allobroges. On the Nones the Senate votes them death. They are strangled in the Tullianum that night, without trial.',
       absentStance: (s) => (inTheCity(s) ? undefined : `${whereAway(s)} when Catiline's men were strangled`) },
     { year: -62, month: 1, eventId: (s) => (tally(s) > 0 ? 'cat_friends' : 'cat_pater'),
       present: (s) => reachable(s) && tally(s) !== 0,
-      absent: () => 'News from Etruria: at Pistoria, Catiline\'s army is destroyed. He is found far in front of his men among the enemy dead, still breathing, with the look on his face he had in life.',
+      absent: (s) => atPistoria(s) ? '' : 'News from Etruria: at Pistoria, Catiline\'s army is destroyed. He is found far in front of his men among the enemy dead, still breathing, with the look on his face he had in life.',
       after: killCatiline },
   ],
 };
@@ -84,7 +86,7 @@ const EV: Record<string, EventDef> = {
     text: (s) => `The Senate meets in the temple of Jupiter the Stayer, under guard. ${cat(s)} comes in and takes his usual seat, and the senators around him get up one by one and move away, until he sits alone on an empty bench.\n\nThen ${cic(s)} rises: "How long, Catiline, will you abuse our patience? How long will this madness of yours mock us? O the times! O the customs! The Senate knows these things, the consul sees them; and yet this man lives."`,
     options: [
       { label: 'Get up and move away from him.', hint: () => '+4 standing with the Optimates', effect: (s) => fx.join('You move along the bench with the others. He watches you go', fx.standing(s, 'optimates', 4), takeSide(s, ARC, -1)) },
-      { label: 'Stay in your seat beside him.', hint: () => '+8 standing with the Populares, −10 with the Optimates, dignitas −4. Everyone sees it', effect: (s) => fx.join(`You do not move. When ${cic(s)} has finished, ${cat(s)} touches your arm on his way out, and leaves Rome that night for the army in Etruria`, fx.standing(s, 'populares', 8), fx.standing(s, 'optimates', -10), fx.dignitas(s, -4), takeSide(s, ARC, 2, 'Kept his seat beside Catiline when the Senate moved away')) },
+      { label: 'Stay in your seat beside him.', hint: () => '+8 standing with the Populares, −10 with the Optimates, dignitas −4. Everyone sees it', effect: (s) => fx.join(`You do not move. While ${cic(s)} is still speaking, ${cat(s)} touches your arm, without looking at you, and then he gets up to answer`, fx.standing(s, 'populares', 8), fx.standing(s, 'optimates', -10), fx.dignitas(s, -4), takeSide(s, ARC, 2, 'Kept his seat beside Catiline when the Senate moved away')) },
     ],
   },
   cat_friends: {

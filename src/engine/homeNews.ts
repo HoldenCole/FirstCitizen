@@ -38,7 +38,8 @@ export function homeNewsMonthly(s: GameState): void {
   for (const n of HOME_NEWS) {
     if (now < month(...n.at) || now > month(...n.until) || s.flags[key(n.id)] !== undefined || !holds(s, n)) continue;
     s.flags[key(n.id)] = s.year;
-    log(s, n.text, 'politics');
+    // a man who was in the Circus that day has seen it (engine/tetrarchia.ts, R538b)
+    if (n.id !== 'vicennalia' || !s.flags.hgx_vicennalia) log(s, n.text, 'politics');
     if (n.id === 'cicero_exile' && cicero) recordFlight(s, cicero, -56, true); // out of Rome until he is called back
   }
 }
