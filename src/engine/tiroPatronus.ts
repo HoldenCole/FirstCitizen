@@ -99,7 +99,7 @@ function fresh(s: GameState, key: string, n: number, keep: number, ok: (i: numbe
   for (let k = 1; k <= keep; k++) { const v = s.flags[`${key}_${k}`]; if (v !== undefined) recent.push(v); }
   const all = Array.from({ length: n }, (_, i) => i).filter(ok);
   let pool = all.filter((i) => !recent.includes(i));
-  if (!pool.length) pool = all.filter((i) => i !== recent[0]);
+  for (let k = recent.length - 1; !pool.length && k > 0; k--) pool = all.filter((i) => !recent.slice(0, k).includes(i)); // the one told longest ago first
   if (!pool.length) pool = all.length ? all : [0];
   const v = pool[Math.floor(rand(s) * pool.length)];
   for (let k = keep; k > 1; k--) { const prev = s.flags[`${key}_${k - 1}`]; if (prev !== undefined) s.flags[`${key}_${k}`] = prev; }

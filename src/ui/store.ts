@@ -69,6 +69,7 @@ export function applyLook(p: Pick<Prefs, 'theme' | 'textSize' | 'still' | 'marks
   document.documentElement.toggleAttribute('data-still', !!p.still);
   document.documentElement.toggleAttribute('data-marks', !!p.marks);
   document.documentElement.dataset.theme = p.theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.dataset.text = String(p.textSize ?? 100);
   document.documentElement.style.fontSize = p.textSize === 100 ? '' : `${p.textSize}%`;
 }
 /** a result worth a window even in note mode: long, or in paragraphs */

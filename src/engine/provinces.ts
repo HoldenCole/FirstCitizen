@@ -43,7 +43,8 @@ export function freshVariant(s: GameState, key: string, n: number, keep = 2, ok:
   for (let k = 1; k <= keep; k++) { const v = s.flags[`${key}_${k}`]; if (v !== undefined) recent.push(v); }
   const all = Array.from({ length: n }, (_, i) => i).filter(ok);
   let pool = all.filter((i) => !recent.includes(i));
-  if (!pool.length) pool = all.filter((i) => i !== recent[0]);
+  // all told lately: the one told longest ago is the first to come round again
+  for (let n = recent.length - 1; !pool.length && n > 0; n--) pool = all.filter((i) => !recent.slice(0, n).includes(i));
   if (!pool.length) pool = all.length ? all : [0];
   const v = pool[Math.floor(rand(s) * pool.length)];
   for (let k = keep; k > 1; k--) { const prev = s.flags[`${key}_${k - 1}`]; if (prev !== undefined) s.flags[`${key}_${k}`] = prev; }
