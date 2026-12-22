@@ -51,6 +51,6 @@ export function tell(s: GameState, key: string, list: Line[]): string {
 /** How the race went for the colour backed ("the Greens"; "the favourite" where no colours race yet). */
 export function raceLine(s: GameState, won: boolean, who: string): string {
   const many = !/favourite$/.test(who);
-  const t = tell(s, won ? 'raceWon' : 'raceLost', won ? RACE_WON : RACE_LOST).replace(/\[(\w+)\|(\w+)\]/g, (_m, a: string, b: string) => (many ? a : b)).replace(/\bWHO\b/g, who);
-  return t.charAt(0).toUpperCase() + t.slice(1);
+  const t = tell(s, won ? 'raceWon' : 'raceLost', won ? RACE_WON : RACE_LOST).replace(/\[(\w+)\|(\w+)\]/g, (_m, a: string, b: string) => (many ? a : b)).replace(/(^|[.!?] )?\bWHO\b/g, (_m, a?: string) => (a === undefined ? who : a + who.charAt(0).toUpperCase() + who.slice(1)));
+  return t;
 }

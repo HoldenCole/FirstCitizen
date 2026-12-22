@@ -92,7 +92,7 @@ export const DATED: DatedThing[] = [
   { id: 'repetundae', kind: 'court', from: -149, re: /\bde repetundis\b|\bextortion court\b/i, source: 'Livy 43.2 for the special judges of 171 BC; Cicero, Brutus 106',
     before: [[/\bde repetundis\b/g, 'de pecuniis captis'], [/\b(the|The) extortion court\b/g, '$1 recoverers'], [/\bExtortion Court\b/g, 'Recoverers'], [/\bextortion court\b/g, 'recoverers']] },
   { id: 'diploma', kind: 'title', from: 52, re: /\bbronze diplomas?\b/i, source: 'the oldest known, of AD 52 (CIL XVI 1)',
-    before: [[/\ba bronze diploma\b/g, 'your general\'s word'], [/\bbronze diplomas?\b/g, 'the general\'s word']] },
+    before: [[/\ba bronze diploma\b/g, 'your general\'s word'], [/\b(the )?bronze diplomas?\b/g, 'the general\'s word']] },
   { id: 'certificate', kind: 'title', from: 249, to: 259, re: /\bcertificates? (?:of|from a clerk without) sacrific/i, source: 'the forty-odd papyri of June and July 250' },
 
   // ——— the games ———
