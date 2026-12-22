@@ -1,0 +1,6 @@
+/* The Forum on the Republic page: an engraving on the page's own paper, with no frame round it (ui/forumArt.tsx). */
+.forum-view .forum-art { border: 0; min-width: 680px; background: var(--ts-low); }
+.forum-view .fa-terrace { fill: var(--ts-stone); stroke: var(--ts-ink); stroke-width: 1.4; }
+.forum-view .fa-place:hover > g, .forum-view .fa-place:focus > g { filter: brightness(1.1) saturate(1.25); }
+.forum-view .fa-place:hover > rect:last-child, .forum-view .fa-place:focus > rect:last-child { stroke: var(--rubric); stroke-width: 2; }
+.forum-view .forum-art .fa-name { font-size: 20px; letter-spacing: 3px; stroke: var(--ts-stone); stroke-width: 7px; }

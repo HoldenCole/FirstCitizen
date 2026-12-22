@@ -22,7 +22,8 @@ import { readChoice, readResult, shutLine } from './facts';
 import { lastBy, typing } from './keys';
 import { Lexed } from './lexicon';
 import { INDOORS, placePlate, type PlaceView } from './placeArt';
-import { sceneOf } from './places';
+import { showNext } from './placeTurn';
+import { canStand, sceneOf, type Told } from './places';
 import { kindFor, kindForEvent, play } from './sound';
 import { store, type Shown } from './store';
 import { closeTutorial, tutorialActive } from './tutorial';
@@ -33,8 +34,11 @@ export interface EventScene { id: string; title: string; view: PlaceView; where:
 function sceneNow(s: GameState): EventScene | undefined {
   const pe = s.pending[0], ev = pe && EVENTS[pe.eventId]; if (!ev) return undefined;
   const title = rulerWords(s, ev.title(s, pe.ctx)), [y, m] = sceneDate(s), where = scenePlace(s, pe.eventId, pe.ctx).where;
+  const tale: Told = { id: pe.eventId, image: ev.image, title, text: ev.text(s, pe.ctx) };
+  // never the picture the last event had (ui/placeTurn.ts); a talk that goes on keeps its own
+  const view = showNext(`${pe.eventId} ${title} ${y} ${m}`, sceneOf(s, tale), (p, v) => canStand(s, tale, p, v));
   return {
-    id: pe.eventId, title, view: sceneOf(s, { id: pe.eventId, image: ev.image, title, text: ev.text(s, pe.ctx) }), cast: castOf(s, pe.eventId, pe.ctx), letter: ev.image === '✉',
+    id: pe.eventId, title, view, cast: castOf(s, pe.eventId, pe.ctx), letter: ev.image === '✉',
     // an hour out of the histories (hg_) is told where it happened, a captive's days where he is held, an inn or a robber where the
     // road has got to, and the Senate's gold crown is carried to Constantinople: their own words say it
     where: /^(hg|pirates|iter)_|^vis_tricennalia$/.test(pe.eventId) ? '' : where, date: `${MONTHS[m]}, ${yearLabel(y)}`,

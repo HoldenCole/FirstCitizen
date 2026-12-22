@@ -15,6 +15,24 @@ export interface Told { id: string; image?: string; title: string; text: string 
 
 /** the words that say where we are, each with its weight; the title counts three times, the opening twice */
 const WORDS: [PlaceId, number, RegExp][] = [
+  ['morning', 3.2, /\b(morning (greeting|call|callers|reception)|salutatio|the morning's callers|clients (crowd|wait|stand|fill|gather))\b/i],
+  ['kitchen', 3.2, /\b(the kitchens?|the cook)\b/i],
+  ['library', 3.2, /\b(library|librarian|book[- ]?rolls?|the historian|manuscript|the poet|poems?|copyists?|the philosophers?'s? books)\b/i],
+  ['desk', 3.2, /\b(the accounts|account books|your books|ledgers?|your steward|moneylender|interest|creditors?|strongbox|a loan)\b/i],
+  ['tavern', 3.2, /\b(taverns?|cookshops?|wine-?shops?|dice|the innkeeper's counter)\b/i],
+  ['doorstep', 3.2, /\b(at your (own )?door|at the door|doorkeeper|the porter|on the (door)?step|waits outside|knocks?|knocking)\b/i],
+  ['wedding', 3.6, /\b(the wedding (procession|day|torches)|bridal|the bride is (led|brought|carried))\b/i],
+  ['rostra', 3, /\b(Rostra|contio|speaks? to the people|address(es)? the people|from the platform)\b/i],
+  ['basilica', 3.2, /\b(Basilica (Porcia|Aemilia|Julia|Sempronia|Opimia|Ulpia)|the hundred men|Centumviral)\b/i],
+  ['comitium', 3.2, /\b(steps of the (Curia|Senate house)|outside the (Curia|Senate)|before the Senate house|doors of the (Curia|Senate house))\b/i],
+  ['steps', 3.2, /\b(altar|sacrific\w+|temple steps|steps of the temple|entrails|the victim|haruspex)\b/i],
+  ['docks', 3.2, /\b(the docks|quays?|warehouses?|wharf|Ostia|stevedores?|unload\w*|cargo)\b/i],
+  ['yard', 3.2, /\b(bailiff|overseer|vintage|the press|farmyard|slaves in the fields|barley|the steading)\b/i],
+  ['highway', 3.2, /\b(milestones?|via Appia|the Appian Way|the high road|your carriage)\b/i],
+  ['watchfires', 3.2, /\b(watch-?fires?|camp-?fires?|night watch|sentries|sentry|the fires|asleep on (guard|watch))\b/i],
+  ['siege', 3.2, /\b(siege|besieg\w+|battering|the ram|siege-?works|the ramp|engines|storm the|the breach|scaling)\b/i],
+  ['river', 3.2, /\b(the Rhine|the Danube|the Euphrates|the river|the far bank|river bank|the bridge|the ford)\b/i],
+  ['field', 3.2, /\b(line of battle|battle ?lines?|the enemy's? (line|horse|cavalry)|drawn up|the left wing|the right wing|the battle)\b/i],
   ['sickroom', 3, /\b(sickbed|sick-?bed|bedside|deathbed|on (his|her|your) pillow|(lies|lie|lying) (sick|ill|dying|in bed)|fever|plague|physician|doctors?|taken ill|falls? ill|gravely ill)\b/i],
   ['nursery', 3, /\b(cradle|newborn|new-born|midwi(fe|ves)|is born|wet[- ]nurse|swaddl\w+|gives? birth|in labou?r|laid on the ground at your feet|naming day)\b/i],
   ['tomb', 3, /\b(tombs?|funeral|pyre|buried|burial|mourners|bier|ashes|urn|Parentalia|grave)\b/i],
@@ -49,34 +67,55 @@ const WORDS: [PlaceId, number, RegExp][] = [
 /** events whose words lead elsewhere than where they happen: a tale told in the atrium about the baths, a law about farms
  *  read out in the Senate. The man's whereabouts still have the last word. */
 const FIXED: Partial<Record<PlaceId, string>> = {
-  atrium: 'sessio intro intro_child intro_heir intro_libertus decuma_offer idom_son_rumour wife_quarrel wife_intercedes soror_fama civ_challenge cw_pressure lib_negotium near_quarrel filius_offer amicus_mortuus father_line kin_feud wife_salon_move matrons_intelligence youth_surety_grudge fama_name memoria_hostage_word echo_son mates_last expositio_reditus fideicommissum tutela_named king_offer abroad_hospes imper_joke oath_truth oath_ruin follower_ask acq_meet_informer inst_home regius_plot vicinus_boy_latin hospitium_visit near_asks lib_vocat son_freedwoman kin_loan officium_loan idom_council vis_massiva feud_begins filius_rooms conspiracy assassination_plot walls_mock child_prodigy wife_counsel feud_rumour kin_brother_turns gr_flaccus_125 slave_unrest elder_pupil adoptio_ortus father_match hospitium_refuge memoria_hostage_gift partes_offer rival_terms kin_stands child_whisper child_stepfather birth_nurse witness_theirs witness_returns gr_achaios_plea house_prodigy soror_internuntia sterilitas_marcia succession ex_contubernalis sulla_proscription brit_call valetudo legatio_libera acq_meet_poet historicus_letter christian_household court_suspicion',
-  study: 'caes_letter caes_legacy colq_island private_legion decuma_alms own_toga usura_default otium_dialogue follis_census bailiff_caught cw_defector tiro_t_accounts library_bequest tribune_general infra_accounts debt_due urbs_tomb tribune_vespasian dac_tribunus venture_moment inst_mors inst_clades spolia_claim son_toga lib_census equestrian_status merchant_venture sea_loan credit_crisis dos_suit bankruptcy sold_small persec_book edict_milan nicaea_news magister_offer ext_news_answer fides_regum trial_laudatores trial_witness praevaricatio centumviri_brief tutela_account trial_slaves iudex inst_offer mater_letter imper_brigade imper_bath imper_foundling imper_village imp_frontier usura_ask brit_revolt donatists nova_roma julian_dead julian_temples rc_slander epitaph lib_titulus wife_leaves alimenta edict_prices last_accounts',
-  curia: 'palat_senate pg_rhodes filibuster_against filibuster_day purple_memory pax_isthmia hg_syr_kneel adoptio_aversus lr_pharnaces vis_eumenes afr_syphax triumph_request pg_philip cat_friends arb_rule pg_galba pg_carthage inv_honours hg_bib_cato hg_bib_oath hg_cat_reply gr_achaios_vote regius_release republic_saved rr_meherdates colq_alexandria cg_alans agnomen dictator_crisis hg_cat_statue colq_juthungi hg_arc_words foreign_envoys vis_saturninus triumph_veto extraordinary_offer imp_famine arb_seat rr_juba arb_door cg_euphrates han_varro altar_symmachus altar_victory provincial_embassy interregnum imp_divine deification proconsul_lot province_lots altercatio hg_soc_sagum tst_cyprus lr_libyssa cg_arabia cg_chatti cg_commagene cg_parthicus cg_probus tst_bithynia tst_cyrene vis_phrygia vis_demetrius pax_fetiales gr_graeci_150 gr_massilia_218 gr_fides_191 hg_cat_letters inv_coalition mig_curia vis_dacians maiestas_sententia gr_hiero_216 quaestor_lots proscriptions',
-  forum: 'hg_bib_syria secular_games dictator_term_ends calendar_reform edict_caracalla han_minucius gg_grain hg_bib_land ver_triumphus ovation tst_gabinia tst_manilia vis_caratacus vis_diegis vis_zenobia child_triumph triumph hg_syr_statues hg_bib_last hg_bib_walls hg_dec_news su_march veterans id_ides id_flight cat_clodius_enemy cat_clodius_friend han_mourning su_terror su_terror_sullan hg_cat_pit gg_concord vis_hormizd jugurtha_commission hortensia_levy hg_cic_stones hg_bib_basket urbs_memor qp_old_governor hg_tra_departure hw_begins clades_war_end civil_war monument seianus_fall hg_tem_triumph hg_dec_fallen vis_indians walls_paint',
+  atrium: 'intro intro_child intro_heir intro_libertus lib_negotium youth_surety_grudge inst_home filius_rooms adoptio_ortus hospitium_refuge memoria_hostage_gift child_whisper sulla_proscription christian_household foster_brother',
+  study: 'price_letter caes_letter caes_legacy colq_island private_legion decuma_alms own_toga follis_census cw_defector tribune_general urbs_tomb tribune_vespasian dac_tribunus venture_moment inst_mors inst_clades spolia_claim son_toga merchant_venture sea_loan dos_suit bankruptcy sold_small persec_book edict_milan nicaea_news magister_offer ext_news_answer fides_regum trial_laudatores trial_witness praevaricatio centumviri_brief trial_slaves iudex inst_offer mater_letter imper_brigade imper_bath imper_foundling imper_village imp_frontier brit_revolt donatists nova_roma julian_dead julian_temples rc_slander epitaph lib_titulus wife_leaves alimenta edict_prices',
+  curia: 'palat_senate pg_rhodes filibuster_against filibuster_day purple_memory pax_isthmia hg_syr_kneel adoptio_aversus lr_pharnaces vis_eumenes afr_syphax triumph_request pg_philip cat_friends arb_rule pg_galba pg_carthage inv_honours hg_bib_cato hg_bib_oath hg_cat_reply gr_achaios_vote regius_release republic_saved rr_meherdates colq_alexandria cg_alans agnomen dictator_crisis hg_cat_statue colq_juthungi hg_arc_words foreign_envoys vis_saturninus triumph_veto extraordinary_offer imp_famine arb_seat rr_juba arb_door cg_euphrates han_varro altar_symmachus altar_victory provincial_embassy interregnum imp_divine deification proconsul_lot province_lots altercatio hg_soc_sagum tst_cyprus lr_libyssa cg_arabia cg_chatti cg_commagene cg_parthicus cg_probus tst_bithynia tst_cyrene vis_phrygia vis_demetrius pax_fetiales gr_graeci_150 gr_massilia_218 gr_fides_191 hg_cat_letters inv_coalition mig_curia vis_dacians maiestas_sententia gr_hiero_216 quaestor_lots proscriptions gr_flaccus_125 cg_dacia',
+  forum: 'hg_bib_syria ver_triumphus ovation vis_zenobia child_triumph triumph hg_bib_walls veterans id_ides cat_clodius_friend hg_cat_pit vis_hormizd hg_cic_stones urbs_memor monument seianus_fall hg_dec_fallen',
   campus: 'election_lost',
-  street: 'sold_small egen_cloak egen_cobbler egen_dole egen_lamp egen_silver hg_arc_feast hg_soc_bier hg_tet_maxentius hg_tet_books id_lupercalia fest_lupercalia acq_meet_centurion poet_verses lib_tessera hg_cap_streets vis_ptolemy6 child_lost veterani_poached lib_ludus nuptiae_deductio street_beat hg_pons_corn plague pestilence antonine_plague',
+  street: 'sold_small egen_cloak egen_cobbler egen_dole egen_lamp egen_silver hg_arc_feast hg_soc_bier hg_tet_maxentius hg_tet_books acq_meet_centurion poet_verses lib_tessera hg_cap_streets vis_ptolemy6 child_lost veterani_poached lib_ludus street_beat hg_pons_corn plague pestilence antonine_plague hg_cic_house assassination_plot tiber_flood hg_tra_entry walls_mock mates_last hg_cat_lamps grain_riot walls_paint backlash_plot su_march su_terror_sullan han_mourning hg_dec_news canvass_escort hg_bib_last echo_story rival_smear hg_syr_statues',
   baths: 'balneae_sermo',
-  dinner: 'caes_taster filius_mimic drink black_banquet',
+  dinner: 'caes_taster filius_mimic drink black_banquet uxor_sold imper_joke father_line kin_brother_share npc_princeps abroad_hospes follower_poached',
   sickroom: 'last_days mors_lectus mater_fever child_nurse melancholy burial_dream morbus_fit caecus dream sec_fever podagra',
-  garden: 'canis_puppy daughter_heart child_dog nubilis virgo_vow youth_love',
-  tomb: 'ex_inimicus ex_alumnus ex_creditor ex_debitor ex_magister ex_uxor mors_subita',
-  porch: 'officium_son youth_case protege_asks patron_petition slave_runs veterani_petition servus_chreste_comes profugus_reditus hostage_plea',
-  court: 'decuma_charge centumviri_claque centumviri_attia dr_anguinum idom_public trial_speech ftrial_speech echo_pupil hg_soc_varius defixio_trial',
-  camp: 'hg_syr_dawn hg_syr_tower rubicon frigidus comes_iazyges comes_cibalae comes_amisus comes_pluvia comes_semnones comes_limites comes_commodus battle_price hg_dec_beroe hwc_mithridates_chaeronea battle_crisis sacramentum rubicon_lost purple_lost purple_army hg_cann_water veterans_land qp_chest hg_pons_camp colq_zanticus hwc_dacia_bridge hwc_dacia_sarmizegetusa hwc_jewish_towns hwc_gaul_alesia hwc_servile_enna hwc_jugurtha_thala hwc_spartacus_vesuvius hwc_carrhae_desert cw_town comes_priscus usurper tribune_skirmish han_field han_field_won adrianople hwc_parthia2_revolt purple_passes hwc_goths_abritus evocatio cann_supplementum hwc_jewish_masada hg_dec_marsh comes_hadrianopolis',
-  tent: 'war_hostage comes_sophonisba comes_supplex hwc_parthia2_armenia comes_marius oath_staff vis_parthamasiris',
-  palace: 'caes_petitioner caes_donative palat_guard palat_widow coni_guard hg_bed_agrestis purple_contested vis_pipa colq_osroes rr_tiridates ct_consilium fw_plea_caesar infra_caesar prefect_ambition ct_petition ct_move_prefect ct_move_wife purple_guard rr_pharasmanes imp_informer seianus_offer consilium persec_court imperial_succession',
-  temple: 'aedile_trophies hg_cap_hill urbs_curse pax_bellona vow_due omens_questioned gr_capitol fe_capitol',
+  garden: 'canis_puppy daughter_heart child_dog nubilis virgo_vow youth_love vis_cleopatra vis_syrians regius_son profugus_filius vicinus_boy_quarrel vicinus_boy_latin son_freedwoman',
+  tomb: 'ex_inimicus ex_alumnus ex_creditor ex_debitor ex_magister ex_uxor mors_subita succession',
+  court: 'decuma_charge dr_anguinum idom_public echo_pupil hg_soc_varius defixio_trial',
+  camp: 'hg_syr_dawn hg_syr_tower frigidus comes_iazyges comes_cibalae comes_amisus comes_pluvia comes_semnones comes_limites comes_commodus battle_price hg_dec_beroe hwc_mithridates_chaeronea battle_crisis sacramentum rubicon_lost purple_lost purple_army hg_cann_water veterans_land qp_chest colq_zanticus hwc_jewish_towns hwc_servile_enna hwc_jugurtha_thala hwc_spartacus_vesuvius hwc_carrhae_desert cw_town comes_priscus usurper tribune_skirmish han_field han_field_won adrianople hwc_parthia2_revolt purple_passes hwc_goths_abritus cann_supplementum hg_dec_marsh urbs_spolia vis_caratacus colq_emesa',
+  tent: 'war_hostage comes_sophonisba comes_supplex hwc_parthia2_armenia comes_marius oath_staff vis_parthamasiris hg_tzi_milan comes_battarius',
+  palace: 'caes_petitioner caes_donative palat_guard palat_widow coni_guard hg_bed_agrestis purple_contested vis_pipa colq_osroes rr_tiridates ct_consilium fw_plea_caesar prefect_ambition ct_petition ct_move_prefect ct_move_wife purple_guard rr_pharasmanes imp_informer seianus_offer consilium persec_court imperial_succession colq_ganna vis_diegis rr_aoric',
+  temple: 'aedile_trophies hg_cap_hill urbs_curse pax_bellona vow_due omens_questioned gr_capitol fe_capitol comes_laurea deus_hospitis house_prodigy imperial_vows hg_tra_departure secular_games domus_pontiffs',
   church: 'lapsed_return easter_baptism ordination christian_easter',
   theatre: 'scaena_riot',
   circus: 'echo_bread',
-  arena: 'martyrs_arena familia_rudis',
-  harbour: 'iter_mare_clausum afr_frumentum',
+  arena: 'martyrs_arena familia_rudis familia_breakout dac_ludi aemulus_glory vis_indians',
+  harbour: 'iter_mare_clausum afr_frumentum edge_oceanus',
   ship: 'pirates_ransom pereg_pirates praedo_capti pirates_taken praedo_gothi',
-  road: 'colq_bridge ver_vesuvius hg_cic_capena debt_gate iter_latrones iter_diploma ambush fe_galba',
-  farm: 'otium_called contub_home treasure robigalia',
-  town: 'veterani_war cann_oath hg_cann_busa hg_bed_mutina socius_rising',
-  hall: 'ripa_throne',
-  school: 'child_schoolmaster philosopher',
+  road: 'colq_bridge ver_vesuvius hg_cic_capena debt_gate iter_latrones iter_diploma ambush fe_galba comes_pons clades_war_end civil_war',
+  farm: 'otium_called contub_home treasure robigalia gr_achaios_hunt expositio_reditus',
+  town: 'veterani_war cann_oath hg_cann_busa hg_bed_mutina socius_rising merc_filius edict_caracalla',
+  school: 'child_schoolmaster philosopher pereg_bench child_bully child_prodigy',
+  morning: 'salutatio morning_crowd foreign_door protege_asks officium_son burial_veterans veterani_petition king_offer promise_ask promise_due clients_adrift old_friend hortensia_list tiro_t_names tiro_t_law tiro_t_canvass sella_helvidius expositio_alumnus aet_premit vis_massiva rival_terms jugurtha_commission idom_council operae elder_pupil patron_petition hostage_plea feud_begins feud_clients follower_ask follower_offer dynast_ask xenia kin_canvass honorarium_gift kin_stands allied_envoys',
+  doorstep: 'hospitium_shelter acq_meet_client youth_case regis_aurum captatores traditor library_offer backlash_riot hg_cat_dawn hg_son_home lib_pretium servus_chreste_comes mates_door echo_witness ver_accusator palat_family egen_porter lib_porta slave_runs hospitium_visit ex_contubernalis amicus_mortuus echo_tribe sterilitas_marcia tiro_t_letter profugus_reditus court_suspicion trial_friend vicinus_token witness_returns oath_ruin oath_truth infra_nobilis acq_back_client gr_achaios lib_vocat regius_plot heir_calls domus_auction',
+  kitchen: 'sumptuary_lictor',
+  tavern: 'taberna_felis fama_name idom_son_rumour',
+  runners: 'id_lupercalia fest_lupercalia',
+  wedding: 'nuptiae_deductio',
+  watchfires: 'trib_watch clades_cannae_3 clades_carrhae_3 contub_grudge moment_guard eclipse tent_saving clades_mancinus_1 cann_camps regcons_eporedorix_revolt hg_pons_camp hg_bed_brixellum hg_bed_night',
+  river: 'limes_kin ripa_throne comes_vallum dac_pons hwc_dacia_bridge hwc_dacia_winter_raid rubicon comes_hadrianopolis hg_mar_tolenus hg_gal_marines',
+  siege: 'hwc_numantia_wall hwc_numantia_fall hwc_mithridates_athens hwc_gaul_alesia hwc_jewish_jerusalem hwc_jewish_masada hwc_dacia_sarmizegetusa cann_engines moment_engineers town_falls evocatio comes_hatra comes_palmyra comes_numantia gr_massilia_siege hg_hier_tower tent_wound young_crown hg_hier_dam hg_tem_fire',
+  chamber: 'wife_counsel child_lemuria child_masks ver_damno sec_freedom lib_tacet valetudo wife_rumour uxor_clay sterilitas_offer feud_rumour adoptio_vacua luctus_annus conspiracy',
+  loom: 'mother_marriage wife_quarrel birth_nurse filia_visit matrons_intelligence wife_salon_move canis_mors avus_knee child_stepfather soror_sponsalia soror_internuntia soror_vidua near_asks sessio near_quarrel aet_fides sterilitas_adopt sponsa_loquitur wife_intercedes soror_fama kin_stands_result aet_dictum',
+  desk: 'officium_loan kin_loan bribe_offer loan_repaid debt_due bailiff_caught steward_theft infra_accounts tutela_named tutela_account credit_crisis foster_savings father_debts lib_census regius_debts slave_unrest loan_request friend_loan last_accounts equestrian_status debtor_default filius_offer tiro_t_accounts usura_ask usura_default ingratus freedman_fortune partes_offer brit_call brit_offer uxor_bad uxor_stamp servus_sold cw_pressure client_in_trouble infra_caesar decuma_offer fideicommissum witness_theirs trial_grudge kin_brother_turns acq_meet_informer',
+  library: 'library_sale library_bequest father_match poet_book otium_dialogue historicus_letter acq_meet_poet ext_debt_answer deus_heres tie_guest adoptio_rogata gr_achaios_plea memoria_hostage_word horoscope_cast tiro_pick portrait',
+  rostra: 'contio_called gr_bill gr_veto gr_gaius child_eulogy hg_cat_forum han_trasimene tribune_veto collega_oath dispensation tst_gabinia tst_manilia hg_cic_dress hg_bib_land hg_bib_basket id_flight id_heirs jugurtha_people young_imperium gg_grain gg_concord su_terror lib_petitor gg_drusus tiro_t_quarrel han_minucius cat_clodius_enemy',
+  basilica: 'will_contested centumviri_claque centumviri_attia trial_speech ftrial_speech civ_challenge senex_querela reditus_sale su_auction qp_old_governor proscription_sale office_day',
+  steps: 'echo_son isis_banned hostage_toga hg_tem_triumph calendar_reform',
+  field: 'hg_pons_charge hg_cann_horse hw_begins hostage_turns',
+  hall: 'ripa_nile comes_census',
+  prison: 'capt_peril_longinus',
+  yard: 'kin_feud',
+  comitium: 'legatio_libera pact_broken adulatio_freedman gr_hissed hortensia_levy hg_cat_clivus dictator_term_ends',
+  porch: 'feud_candidate',
+  cloakroom: 'balneae_fur',
 };
 const FIX = new Map(Object.entries(FIXED).flatMap(([p, ids]) => ids.split(' ').map((id): [string, PlaceId] => [id, p as PlaceId])));
 
@@ -89,6 +128,12 @@ const NIGHT = /\b(at night|by night|midnight|that night|first night|tonight|this
 
 /** places only the city of Rome has, and what stands for each of them in a town of another country */
 const ELSEWHERE: Partial<Record<PlaceId, PlaceId>> = { forum: 'town', curia: 'study', court: 'hall', campus: 'town', circus: 'arena', street: 'town', porch: 'town', atrium: 'study', nursery: 'study', farm: 'town', tomb: 'tomb', garden: 'garden', palace: 'hall' };
+/** the second drawings and what each is a drawing of: where a man has no such place, he has not this one either */
+const KIN: Partial<Record<PlaceId, PlaceId>> = {
+  morning: 'atrium', loom: 'atrium', kitchen: 'atrium', chamber: 'atrium', library: 'study', desk: 'study', summer: 'dinner', doorstep: 'porch', tavern: 'street', wedding: 'street', runners: 'street',
+  rostra: 'forum', basilica: 'court', comitium: 'curia', steps: 'temple', portico: 'school', cloakroom: 'baths', docks: 'harbour', yard: 'farm', highway: 'road', watchfires: 'camp', field: 'camp', siege: 'camp', river: 'camp',
+};
+const WAR: ReadonlySet<PlaceId> = new Set<PlaceId>(['camp', 'tent', 'watchfires', 'field', 'siege', 'river']);
 type Map1 = Partial<Record<PlaceId, PlaceId>>;
 /** what can be true where he is, for each kind of place, and what the page falls back on */
 const HERE: Record<PlaceKind, { else: PlaceId; as: Map1 }> = {
@@ -119,7 +164,9 @@ export function landOf(at: Place): Land {
 /** a place that the year does not have yet, or has no longer, gives way to its neighbour */
 function inYear(p: PlaceId, year: number, abroad: boolean): PlaceId {
   if (p === 'church' && year < 313) return 'temple';
-  if (p === 'temple' && year >= 392) return 'church'; // the altars are cold: Theodosius forbade the sacrifices in 391 and 392
+  if (p === 'basilica' && year < -184) return 'court'; // Cato built the first of them, the Porcia, in 184 BC
+  if (p === 'library' && year < -168) return 'study'; // the first great library in a Roman house was the king of Macedon's, brought home in 168 BC
+  if ((p === 'temple' || p === 'steps') && year >= 392) return 'church'; // the altars are cold: Theodosius forbade the sacrifices in 391 and 392
   if (p === 'palace' && year < -27 && !abroad) return 'atrium';
   if (p === 'campus' && year >= 14) return 'curia'; // Tiberius gave the elections to the Senate
   if (p === 'arena' && year > 438) return 'circus';
@@ -132,19 +179,23 @@ const STANDS = /\b(in|at|into|to|outside|through|across|before|round|down|up) (t
 /** the kinds of place that are known by what is spoken of there and not by a word for the ground */
 const TELLS: ReadonlySet<PlaceId> = new Set<PlaceId>(['study', 'atrium', 'camp', 'tent', 'sickroom', 'nursery', 'arena', 'circus']);
 
+/** a call on a man in his own house (engine/sermo.ts): the talk may be of the Forum, and the room is still his */
+const CALL = /^In the House of /, ROOMS: ReadonlySet<PlaceId> = new Set<PlaceId>(['study', 'library', 'garden', 'dinner', 'desk', 'sickroom']);
 /** the place its words, its sign and its id point to, before asking where he is */
 export function wordsPlace(e: Told, home = false): { place?: PlaceId; score: number } {
   const fixed = BEAT[`${e.id} ${e.title}`] ?? FIX.get(e.id); if (fixed) return { place: fixed, score: 99 };
-  const text = strip(e.text), open = text.slice(0, 220), rest = text.slice(220, 900), at = SIGNS[sign(e.image)];
+  const call = CALL.test(e.title), text = strip(e.text), open = text.slice(0, 220), rest = text.slice(220, 900), at = SIGNS[sign(e.image)];
   let best: PlaceId | undefined, top = 0;
   for (const [p, w, re] of WORDS) {
+    if (call && !ROOMS.has(p)) continue;
     const all = new RegExp(re.source, 'gi'), count = (t: string): number => Math.min(2, (t.match(all) ?? []).length);
     // "in the Forum", "at the baths": a word with its place's own preposition says where we stand, not what is talked of
     const set = [...open.matchAll(all)].some((m) => STANDS.test(open.slice(Math.max(0, m.index - 16), m.index)) && !TELLS.has(p));
     let got = w * (count(e.title) * 2 + count(open) * 1.4 + count(rest) * 0.5 + (set ? 1 : 0)) + (at === p ? 4 : 0);
-    if (home && (p === 'camp' || p === 'tent')) got *= 0.55;
+    if (home && WAR.has(p)) got *= 0.55;
     if (got > top) { top = got; best = p; }
   }
+  if (call) return { place: top >= 4 ? best : 'library', score: 99 };
   return top >= 2.4 ? { place: best, score: top } : { place: at, score: 1 };
 }
 
@@ -154,16 +205,27 @@ export function placeFor(s: GameState, e: Told, at: Place = placeOf(s)): PlaceId
   let p = said.place ?? here.else;
   // a man at home in Rome goes to no camp of a sudden: only a matter that is all of war is shown there, or an hour of the
   // histories (hg_), which is told where it happened
-  if (at.home && !tale && (p === 'camp' || p === 'tent') && said.score < 7) p = 'forum';
-  p = here.as[p] ?? p; p = inYear(p, s.year, abroad && at.kind !== 'province');
-  return here.as[p] ?? p;
+  if (at.home && !tale && WAR.has(p) && said.score < 7) p = 'forum';
+  p = there(here.as, p); p = inYear(p, s.year, abroad && at.kind !== 'province');
+  return there(here.as, p);
 }
+/** the place itself where he has it, or what stands for it where he is */
+const there = (as: Map1, p: PlaceId): PlaceId => as[p] ?? as[KIN[p] ?? p] ?? p;
+/** a bride goes home by torchlight, and the watch-fires are lit at dusk */
+const AFTER_DARK: ReadonlySet<PlaceId> = new Set<PlaceId>(['wedding', 'watchfires']);
 const view = (s: GameState, place: PlaceId, land: Land, night: boolean): PlaceView => {
   const pc = player(s), r = rankOf(s, pc), home: PageView['home'] = isPrinceps(s) ? 3 : r >= 3 ? 2 : r >= 1 ? 1 : 0;
-  return { place, land, season: SEASONS[s.month], night, home, border: !!pc.senator || hasHeld(pc, 'quaestor'), year: s.year };
+  return { place, land, season: SEASONS[s.month], night: night || AFTER_DARK.has(place), home, border: !!pc.senator || hasHeld(pc, 'quaestor'), year: s.year };
 };
 /** business done by daylight: only its first words can make it night */
-const BY_DAY: ReadonlySet<PlaceId> = new Set<PlaceId>(['curia', 'court', 'campus', 'circus', 'arena', 'theatre', 'forum', 'hall', 'church']);
+const BY_DAY: ReadonlySet<PlaceId> = new Set<PlaceId>(['curia', 'court', 'campus', 'circus', 'arena', 'theatre', 'forum', 'hall', 'church', 'rostra', 'basilica', 'comitium', 'morning', 'runners', 'field', 'highway', 'yard', 'docks']);
+/** Whether a second drawing of a place can stand for it (ui/placeTurn.ts): where he is, in that year, at that season and hour. */
+export function canStand(s: GameState, e: Told, p: PlaceId, v: PlaceView): boolean {
+  if (p === 'watchfires' && !v.night) return false;
+  if (p === 'summer' && (v.season === 'winter' || v.land === 'north')) return false; // nobody dines under the vine in the cold
+  const pe = s.pending[0], at = scenePlace(s, e.id, pe?.eventId === e.id ? pe.ctx : {}), as = HERE[at.kind].as;
+  return there(as, p) === p && inYear(p, s.year, !at.home && at.kind !== 'province') === p;
+}
 /** What stands at the head of an event: the place, its country, its season and its hour. */
 export function sceneOf(s: GameState, e: Told): PlaceView {
   const pe = s.pending[0], at = scenePlace(s, e.id, pe?.eventId === e.id ? pe.ctx : {}), place = placeFor(s, e, at);

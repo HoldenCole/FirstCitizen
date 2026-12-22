@@ -6,9 +6,10 @@ import { INDOORS, placePlate, type PlaceView } from './placeArt';
 import { awayScene } from './places';
 import type { Tab } from './store';
 
+// the Republic page has the Forum itself, drawn large, and no strip over it
 const SCENE: Record<Tab, PageScene | undefined> = {
   overview: 'house', actions: 'street', decisions: 'altar', career: 'honours', senate: 'senate', family: 'hearth', estates: 'farm',
-  people: 'doors', republic: 'city', world: 'sea', gods: 'altar', chronicle: 'tombs', annals: 'scrolls', help: undefined,
+  people: 'doors', republic: undefined, world: 'sea', gods: 'altar', chronicle: 'tombs', annals: 'scrolls', help: undefined,
 };
 const SEASONS: Season[] = ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'];
 

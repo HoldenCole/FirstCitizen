@@ -121,7 +121,7 @@ export function Procession({ s }: { s: GameState }) {
 
 interface Landmark { name: string; kind: ForumKind; x: number; w: number; from: number; to?: number; tip: string }
 
-/** The Forum Romanum seen from the Capitol, west (left) to east, as it stood in a given year. */
+/** The Forum Romanum seen from the Capitol, west (left) to east, as it stood in a given year. Places are measured in halves of the plate's units. */
 const FORUM: Landmark[] = [
   { name: 'Temple of Saturn', kind: 'temple', x: 8, w: 46, from: -497, tip: 'The treasury of the Roman people (aerarium) is in its podium.' },
   { name: 'Temple of Concord', kind: 'temple', x: 58, w: 40, from: -121, tip: 'Rebuilt by Opimius after he killed Gaius Gracchus. Someone wrote beneath the dedication: "the work of discord makes a temple of Concord."' },
@@ -146,29 +146,32 @@ const SITES = [132, 596, 664, 500, 224, 306];
 /** the year Rome began to be faced in marble: Augustus boasted of finding it brick */
 const MARBLE = -20;
 
+/** what stood there in a year */
+export const forumIn = (year: number): Landmark[] => FORUM.filter((l) => year >= l.from && (l.to === undefined || year <= l.to));
+
 /** The Forum as it stands this year, with the buildings your house has raised among the old ones. */
 export function ForumView({ s }: { s: GameState }) {
-  const now = FORUM.filter((l) => s.year >= l.from && (l.to === undefined || s.year <= l.to));
+  const now = forumIn(s.year);
   const mine = s.player.works ?? [];
   // your works stand on the slopes behind, above the roofs of the square
-  const slots = mine.slice(-6).map((w, i) => ({ ...w, x: SITES[i], wd: w.kind === 'temple' ? 38 : w.kind === 'portico' ? 58 : 74 }));
+  const slots = mine.slice(-6).map((w, i) => ({ ...w, x: SITES[i] * 2, wd: w.kind === 'temple' ? 76 : w.kind === 'portico' ? 116 : 148 }));
   const [told, setTold] = useState<string | null>(null);
   const tell = (text: string) => ({ tabIndex: 0, role: 'img' as const, 'aria-label': text, onMouseEnter: () => setTold(text), onMouseLeave: () => setTold(null), onFocus: () => setTold(text), onBlur: () => setTold(null), onClick: () => setTold(text) });
   return (
     <div class="forum-view">
       <div class="forum-plate">
-        <svg class="forum-art" viewBox={`0 0 ${PLATE.w} ${PLATE.h}`} role="group" aria-label={`The Forum in ${yearLabel(s.year)}: ${now.map((l) => l.name).join(', ')}`}>
+        <svg class="forum-art" viewBox={`0 ${PLATE.top} ${PLATE.w} ${PLATE.h - PLATE.top}`} role="group" aria-label={`The Forum in ${yearLabel(s.year)}: ${now.map((l) => l.name).join(', ')}`}>
           <ForumPlate year={s.year} back={slots.map((w, i) => (
             <g key={i} class="fa-place" {...tell(`${w.name} (${yearLabel(w.year)}): built by your house`)}>
-              <rect x={w.x - 5} y={PLATE.hill} width={w.wd + 10} height="30" class="fa-terrace" />
+              <rect x={w.x - 8} y={PLATE.hill} width={w.wd + 16} height="60" class="fa-terrace" />
               <g transform={`translate(${(w.x * 0.18).toFixed(1)} ${(PLATE.hill * 0.18).toFixed(1)}) scale(.82)`}><ForumBuilding kind={w.kind} x={w.x + w.wd * 0.11} w={w.wd} base={PLATE.hill} m="mine" /></g>
-              <rect x={w.x - 5} y={PLATE.hill - 68} width={w.wd + 10} height="76" fill="transparent" />
+              <rect x={w.x - 8} y={PLATE.hill - 136} width={w.wd + 16} height="152" fill="transparent" />
             </g>
           ))}>
             {now.map((l) => (
               <g key={l.name} class="fa-place" {...tell(`${l.name}: ${l.tip}`)}>
-                <ForumBuilding kind={l.kind} x={l.x + 6} w={l.w * 0.985} base={PLATE.base} m={s.year >= MARBLE ? 'stone' : 'tufa'} />
-                <rect x={l.x + 4} y={PLATE.base - 70} width={l.w + 2} height="70" fill="transparent" />
+                <ForumBuilding kind={l.kind} x={l.x * 2 + 12} w={l.w * 1.94} base={PLATE.base} m={s.year >= MARBLE ? 'stone' : 'tufa'} />
+                <rect x={l.x * 2 + 6} y={PLATE.base - 150} width={l.w * 2 + 6} height="150" fill="transparent" />
               </g>
             ))}
           </ForumPlate>

@@ -3,55 +3,20 @@
 // themselves. Everything follows the year, the season, the country and the hour. Pure functions, no chance in them.
 import * as F from './stageFigures';
 import { column } from './stageArt';
-import { fir, hills, shine, tower, wall } from './stageKit';
-import { DEFS, drawn, fill, hatch, line, n, poly, rect, series, temple, tree, type Pt } from './titleScene';
-import { H, W, flags, land, open, pagePlate, put, row, walkers, you, type PageScene, type PageView } from './pageArt';
+import { hills, shine, tower, wall } from './stageKit';
+import { DEFS, drawn, fill, hatch, line, n, poly, rect, series, temple, tree } from './titleScene';
+import { H, W, flags, land, open, pagePlate, put, row, walkers, type PageScene, type PageView } from './pageArt';
+import { MORE } from './placeMore';
+import { cit, curtain, flame, grove, guard, lady, lamp, me, page, palm, plain, room, sits, sky, soil, tiers, windowAt } from './placeKit';
 
 /** the country a place lies in: it decides the trees, the hills and the houses */
 export type Land = 'italy' | 'north' | 'greek' | 'east';
 export type PlaceId = 'atrium' | 'porch' | 'garden' | 'study' | 'dinner' | 'sickroom' | 'nursery' | 'street' | 'forum' | 'court' | 'curia' | 'campus' | 'temple' | 'church' | 'baths' | 'circus' | 'arena' | 'theatre' | 'school'
-  | 'palace' | 'hall' | 'farm' | 'road' | 'harbour' | 'ship' | 'town' | 'camp' | 'tent' | 'prison' | 'tomb';
-export interface PlaceView { place: PlaceId; land: Land; season: PageView['season']; night: boolean; home: PageView['home']; border: boolean; year: number }
+  | 'palace' | 'hall' | 'farm' | 'road' | 'harbour' | 'ship' | 'town' | 'camp' | 'tent' | 'prison' | 'tomb'
+  | 'morning' | 'loom' | 'library' | 'desk' | 'kitchen' | 'chamber' | 'summer' | 'doorstep' | 'tavern' | 'wedding' | 'rostra' | 'basilica' | 'steps' | 'comitium' | 'portico' | 'cloakroom' | 'runners' | 'docks' | 'yard' | 'highway' | 'watchfires' | 'field' | 'siege' | 'river';
+export interface PlaceView { place: PlaceId; land: Land; season: PageView['season']; night: boolean; home: PageView['home']; border: boolean; year: number; /** the same place again: seen from the other side, with other people in it (ui/placeTurn.ts) */ turn?: 0 | 1 }
 
 type Draw = (v: PlaceView) => string;
-const cit = (o: Parameters<typeof F.citizen>[0], x: number, y: number, k: number, flip = false): string => put(F.citizen(o), x, y, k, flip);
-const lady = (o: Parameters<typeof F.woman>[0], x: number, y: number, k: number, flip = false): string => put(F.woman(o), x, y, k, flip);
-const sits = (o: Parameters<typeof F.seated>[0], x: number, y: number, k: number, flip = false): string => put(F.seated(o), x, y, k, flip);
-/** a servant or a man of the people: bare head, a short tunic */
-const plain = (x: number, y: number, k: number, tunic = 'edge', flip = false, trousers?: string): string => put(F.warrior({ helm: 'hair', shield: 'none', tunic, arm: 'none', stride: 0.6, trousers }), x, y, k, flip);
-/** A soldier of the year, spear upright. */
-const guard = (x: number, y: number, k: number, year: number, flip = false): string => put(F.warrior({ ...F.romansOf(year < -107 ? 'manipular' : year < 200 ? 'cohort' : 'late', year)[0], arm: 'stand', stride: 0.4 }), x, y, k, flip);
-/** the man of the house, as he stands in every plate */
-const me = (v: PlaceView, x: number, y: number, k: number, arm: 'down' | 'fold' | 'out' | 'up' = 'fold'): string => you({ ...page(v, 'house'), lictors: 0 }, x, y, k, arm);
-const page = (v: PlaceView, scene: PageScene): PageView => ({ scene, season: v.season, home: v.home, border: v.border, lictors: 0, war: false, year: v.year });
-const flame = (x: number, y: number, k = 1): string => fill(`M ${x} ${y} c ${-7 * k} ${-8 * k} ${-2 * k} ${-14 * k} 0 ${-22 * k} c ${4 * k} ${8 * k} ${8 * k} ${14 * k} 0 ${22 * k} Z`, 'sun');
-/** a bronze lampstand with its flame */
-const lamp = (x: number, y: number, h = 86): string => line(`M ${x} ${y} V ${y - h} M ${x - 12} ${y + 2} L ${x} ${y - 8} L ${x + 12} ${y + 2} M ${x - 9} ${y - h} H ${x + 9}`, 4) + line(`M ${x} ${y} V ${y - h}`, 1.8, 1, 'gold') + flame(x, y - h - 3) + shine(x, y - h - 14, 14, 30);
-/** a room seen square on: the back wall with its painted dado, the side walls going away, a floor of slabs */
-function room(top = 6, dado = 'roof', from = 220, to = 1380): string {
-  return fill(rect(0, 0, W, H), 'shade') + hatch(rect(0, 0, W, H), 'h2', 0.7) + drawn(rect(from, top, to - from, 164 - top), 'wall', 1.7) + fill(rect(from, 112, to - from, 52), dado, ' opacity=".5"') + line(`M ${from} 112 H ${to} M ${from} 117 H ${to} M ${from} ${top} L 0 -50 M ${to} ${top} L ${W} -50 M ${from} 164 L 0 214 M ${to} 164 L ${W} 214`, 1.4)
-    + drawn(`M ${from} 164 H ${to} L ${W} 214 V 244 H 0 V 214 Z`, 'stone', 1.4) + line(`M 420 164 L 250 244 M 610 164 L 540 244 M 800 164 V 244 M 990 164 L 1060 244 M 1180 164 L 1350 244 M 150 184 H 1450 M 60 206 H 1540`, 0.9, 0.4);
-}
-/** a hanging of cloth, gathered to one side */
-const curtain = (x: number, w: number, h: number, c = 'red', flip = 1): string => { const d = `M ${x} 6 H ${x + w * flip} C ${x + w * 0.9 * flip} ${h * 0.4} ${x + w * 0.45 * flip} ${h * 0.6} ${x + w * 0.4 * flip} ${h * 0.68} L ${x + w * 0.52 * flip} ${h} H ${x} Z`; return drawn(d, c, 1.5) + line(`M ${x + w * 0.25 * flip} 10 C ${x + w * 0.25 * flip} ${h * 0.5} ${x + w * 0.16 * flip} ${h * 0.7} ${x + w * 0.2 * flip} ${h} M ${x + w * 0.55 * flip} 10 C ${x + w * 0.5 * flip} ${h * 0.4} ${x + w * 0.3 * flip} ${h * 0.6} ${x + w * 0.3 * flip} ${h * 0.7} M ${x + w * 0.8 * flip} 10 C ${x + w * 0.7 * flip} ${h * 0.35} ${x + w * 0.4 * flip} ${h * 0.55} ${x + w * 0.38 * flip} ${h * 0.66}`, 1, 0.7); };
-const windowAt = (x: number, y: number, w: number, h: number, v: PlaceView): string => drawn(rect(x - 6, y - 6, w + 12, h + 12), 'marble', 1.4) + drawn(rect(x, y, w, h), v.night ? 'hole' : 'low', 1.4) + (v.night ? line(`M ${x + w * 0.3} ${y + h * 0.3} h .1 M ${x + w * 0.7} ${y + h * 0.5} h .1 M ${x + w * 0.5} ${y + h * 0.2} h .1`, 2.4, 1, 'glint') : drawn(`M ${x} ${y + h} V ${y + h * 0.7} C ${x + w * 0.3} ${y + h * 0.5} ${x + w * 0.5} ${y + h * 0.75} ${x + w} ${y + h * 0.6} V ${y + h} Z`, 'far', 1)) + line(`M ${x + w / 2} ${y} V ${y + h}`, 2.4);
-/** tiers of people on benches, tiny: a crowd is only heads and shoulders */
-function tiers(x0: number, x1: number, top: number, rows: number, step: number, seed: number, bow = 0): string {
-  const r = series(seed), mid = (x0 + x1) / 2, at = (x: number, y: number): number => y - bow * (1 - ((x - mid) / (x1 - x0) * 2) ** 2) * -1; let o = '', heads: Record<string, string> = {}, ledge = '';
-  for (let i = 0; i < rows; i++) { const y = top + i * step; ledge += `M ${x0} ${n(at(x0, y))} Q ${mid} ${n(y + bow * 2 - (at(x0, y) - y))} ${x1} ${n(at(x1, y))} `; for (let x = x0 + 6 + r() * 6; x < x1 - 4; x += step * (0.62 + r() * 0.3)) { if (r() < 0.08) continue; const c = ['toga', 'toga2', 'marble', 'edge', 'roof'][Math.floor(r() * 5)], yy = at(x, y), k = step / 12; heads[c] = `${heads[c] ?? ''}M ${n(x - 4.4 * k)} ${n(yy)} c 0 ${n(-6 * k)} ${n(1.6 * k)} ${n(-7 * k)} ${n(4.4 * k)} ${n(-7 * k)} c ${n(2.8 * k)} 0 ${n(4.4 * k)} ${n(1 * k)} ${n(4.4 * k)} ${n(7 * k)} Z `; heads.hair = `${heads.hair ?? ''}M ${n(x)} ${n(yy - 11.6 * k)} a ${n(2.4 * k)} ${n(2.8 * k)} 0 1 0 .1 0 Z `; } }
-  o += line(ledge, 1.1, 0.7); for (const [c, d] of Object.entries(heads)) o += c === 'hair' ? fill(d, 'hair') : drawn(d, c, 0.7);
-  return o;
-}
-const palm = (x: number, y: number, k: number): string => {
-  let leaf = ''; for (const [a, b] of [[-34, -2], [-28, -18], [-14, -28], [8, -30], [24, -22], [34, -6], [26, 10], [-26, 10]] as Pt[]) leaf += `M ${n(x + 4 * k)} ${n(y - 74 * k)} Q ${n(x + (a * 0.5 + 4) * k)} ${n(y - (74 - b * 0.9 + 6) * k)} ${n(x + (a + 4) * k)} ${n(y - (74 - b) * k)} Q ${n(x + (a * 0.5 + 6) * k)} ${n(y - (74 - b * 0.4) * k)} ${n(x + 4 * k)} ${n(y - 74 * k)} Z `;
-  let ring = ''; for (let i = 1; i < 8; i++) ring += `M ${n(x - (3.4 - i * 0.1) * k + i * 0.4 * k)} ${n(y - i * 9 * k)} h ${n(6 * k)} `;
-  return drawn(`M ${n(x - 4 * k)} ${n(y)} Q ${n(x)} ${n(y - 40 * k)} ${n(x + 2 * k)} ${n(y - 74 * k)} h ${n(4 * k)} Q ${n(x + 4 * k)} ${n(y - 40 * k)} ${n(x + 4 * k)} ${n(y)} Z`, 'edge', 1.2) + line(ring, 0.9, 0.8) + drawn(leaf, 'leaf', 0.9);
-};
-/** trees of the country */
-const grove = (v: PlaceView, spots: [number, number, number][]): string => spots.map(([x, y, k]) => (v.land === 'north' ? fir(x, y, k * 0.62, v.season === 'winter' && Math.round(x) % 3 === 0) : v.land === 'east' ? palm(x, y, k * 0.9) : tree(x, y, k * 1.4))).join('');
-const soil = (y: number, v: PlaceView, seed = 11, c = 'hill'): string => land(y, v.land === 'east' ? 'sand' : c, seed, v.land === 'east' && v.season === 'winter' ? 'autumn' : v.season);
-const sky = (horizon: number, v: PlaceView, at: number): string => open(horizon, v.land === 'east' ? 'summer' : v.season, at, v.land === 'east' ? 'sand' : 'far');
-
 // ————— the house —————
 /** the hall of a house by lamplight: the shutters closed, the gods and two lamps lit */
 const atriumNight: Draw = (v) => {
@@ -161,7 +126,8 @@ const baths: Draw = (v) => {
   for (const x of [170, 590, 1010, 1430]) o += column(x, 168, 26, 150, 'roof');
   o += drawn('M 120 168 H 1480 L 1600 210 V 244 H 0 V 210 Z', 'stone', 1.4) + line('M 100 178 H 1500 M 40 196 H 1560', 0.9, 0.5);
   o += drawn('M 420 186 H 1180 L 1290 232 H 310 Z', 'marble', 1.7);
-  o += put(F.warrior({ helm: 'hair', shield: 'none', tunic: 'skin', arm: 'none', stride: 0.2 }), 560, 246, 0.9) + put(F.warrior({ helm: 'bald', shield: 'none', tunic: 'skin', arm: 'none', stride: 0.2 }), 640, 250, 0.9, true) + put(F.warrior({ helm: 'hair', beard: true, shield: 'none', tunic: 'skin', arm: 'none', stride: 0.2 }), 1010, 248, 0.9, true);
+  // nobody goes in undressed here: they sit on the rim in their wraps, their feet in the water
+  o += sits({ cloth: 'marble', arm: 'out' }, 560, 216, 0.84) + sits({ cloth: 'toga2', arm: 'out', head: 'bald' }, 660, 216, 0.84, true) + sits({ cloth: 'marble', arm: 'down', beard: true }, 1010, 216, 0.84, true);
   o += drawn('M 380 206 H 1230 L 1270 229 H 330 Z', 'water', 1.4) + line('M 470 212 q 40 -4 80 0 t 80 0 M 760 218 q 40 -4 80 0 t 80 0 M 950 210 q 30 -4 60 0 t 60 0 M 420 223 q 40 -4 80 0 t 80 0', 1.1, 0.6);
   o += line('M 720 200 C 700 176 740 160 720 132 M 744 200 C 730 184 760 166 746 146 M 900 200 C 884 172 920 152 900 120 M 922 200 C 912 180 936 168 924 150', 5, 0.4, 'smoke');
   return o + cit({ cloth: 'marble', arm: 'fold' }, 820, 188, 0.76) + cit({ cloth: 'toga2', arm: 'out', head: 'bald' }, 868, 188, 0.76, true) + plain(280, 226, 0.86, 'edge') + cit({ cloth: 'marble', arm: 'down', border: false }, 1360, 232, 0.92, true);
@@ -182,8 +148,8 @@ const arena: Draw = (v) => {
   const w = 'M -10 142 Q 800 190 1610 142 V 166 Q 800 214 -10 166 Z'; o += drawn(w, wood ? 'roof' : 'marble', 1.6) + hatch(w, wood ? 'v' : 'h1', 0.7) + fill('M -10 166 Q 800 214 1610 166 V 250 H -10 Z', 'sand') + line('M -10 166 Q 800 214 1610 166', 1.6) + line('M 200 222 q 80 -4 160 0 M 980 232 q 100 -4 200 0 M 1240 214 q 60 -3 120 0', 1.2, 0.5);
   // the box of the man who gives the games
   o += drawn(rect(700, 104, 200, 62), 'marble', 1.6) + drawn(poly([690, 104], [712, 76], [888, 76], [910, 104]), 'red', 1.5) + sits({ border: true, arm: 'out' }, 792, 164, 0.62) + cit({ cloth: 'toga2' }, 742, 164, 0.56) + cit({ border: true }, 858, 164, 0.56, true) + drawn(rect(700, 146, 200, 22), 'marble', 1.3) + line('M 712 150 q 22 14 44 0 q 22 14 44 0 q 22 14 44 0 q 22 14 44 0', 4, 1, 'leaf');
-  o += put(F.warrior({ helm: 'crested', shield: 'scutum', paint: 'red', tunic: 'skin', arm: 'sword', plume: 'red' }), 700, 240, 0.86) + put(F.warrior({ helm: 'bronze', shield: 'small', shieldNear: true, paint: 'gold', tunic: 'skin', arm: 'falx', plume: 'near' }), 880, 240, 0.86, true) + plain(1080, 226, 0.7, 'toga2', true);
-  return o + put(F.fallen('skin', 'none'), 420, 232, 0.8);
+  o += put(F.warrior({ helm: 'crested', shield: 'scutum', paint: 'red', tunic: 'toga2', arm: 'sword', plume: 'red' }), 700, 240, 0.86) + put(F.warrior({ helm: 'bronze', shield: 'small', shieldNear: true, paint: 'gold', tunic: 'edge', arm: 'falx', plume: 'near' }), 880, 240, 0.86, true) + plain(1080, 226, 0.7, 'toga2', true);
+  return o + put(F.fallen('edge', 'none'), 420, 232, 0.8);
 };
 const theatre: Draw = (v) => {
   let o = open(70, v.season, 1); const stone = v.year >= -55;
@@ -328,10 +294,10 @@ const prison: Draw = (v) => {
 
 /** The plates that are the page strips themselves. */
 const STRIP: Partial<Record<PlaceId, PageScene>> = { porch: 'house', forum: 'city', curia: 'senate', temple: 'altar', farm: 'farm', harbour: 'sea', tomb: 'tombs', atrium: 'hearth' };
-const DRAW: Partial<Record<PlaceId, Draw>> = { atrium, garden, study, dinner, sickroom, nursery, street, court, campus, baths, circus, arena, theatre, school, church, palace, hall, road, ship, town, camp, tent, prison };
+const DRAW: Partial<Record<PlaceId, Draw>> = { atrium, garden, study, dinner, sickroom, nursery, street, court, campus, baths, circus, arena, theatre, school, church, palace, hall, road, ship, town, camp, tent, prison, ...MORE };
 export const PLACES: readonly PlaceId[] = [...new Set([...Object.keys(STRIP), ...Object.keys(DRAW)])] as PlaceId[];
 /** by night a place drawn under the open sky takes the colours of the night (everyday.css .pl-night); a lamplit room keeps the day's */
-export const INDOORS: ReadonlySet<PlaceId> = new Set(['atrium', 'study', 'dinner', 'sickroom', 'nursery', 'curia', 'church', 'palace', 'tent', 'prison', 'baths']);
+export const INDOORS: ReadonlySet<PlaceId> = new Set(['atrium', 'study', 'dinner', 'sickroom', 'nursery', 'curia', 'church', 'palace', 'tent', 'prison', 'baths', 'morning', 'loom', 'library', 'desk', 'kitchen', 'chamber', 'tavern', 'basilica', 'cloakroom']);
 
 const bare = (svg: string): string => svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
 /** the same sky after dark: the sun gives way to a new moon and a few stars */
@@ -340,13 +306,25 @@ function moonlit(svg: string): string {
   return svg.replace(/<circle cx="([\d.]+)" cy="([\d.]+)" r="[\d.]+" fill="var\(--ts-sun\)"\/>/, (_, x, y) => `${line(st, 1.8, 0.8, 'glint')}<circle cx="${x}" cy="${Math.min(+y, 60)}" r="24" fill="var(--ts-glint)"/><circle cx="${+x + 11}" cy="${Math.min(+y, 60) - 6}" r="22" fill="var(--ts-low)"/>`).replace(/<path [^>]*stroke="var\(--ts-glow\)"[^>]*\/>/, '');
 }
 
+/** the same place from its other side: the sheet turned over, with the light and the people where they were not before */
+function other(v: PlaceView): string {
+  const key = `o${JSON.stringify(v)}`, had = made.get(key); if (had) return had;
+  const own = DRAW[v.place] && !STRIP[v.place], svg = own ? sheet(v) : placePlate({ ...v, turn: 0 });
+  const got = svg.replace(/^(<svg[^>]*>)([\s\S]*)<\/svg>$/, (_, a, b) => `${a}<g transform="translate(${W} 0) scale(-1 1)">${b}</g></svg>`);
+  made.set(key, got); return got;
+}
 const made = new Map<string, string>();
 /** The plate of a place, kept once drawn. */
 export function placePlate(v: PlaceView): string {
+  if (v.turn) return other(v);
   const strip = STRIP[v.place];
   const out = v.night && !INDOORS.has(v.place);
   if (strip && !out && !(v.place === 'atrium' && v.night)) return pagePlate(page({ ...v, year: Math.floor(v.year / 10) * 10 }, strip));
   const key = JSON.stringify(v); let got = made.get(key);
-  if (!got) { if (made.size > 40) made.clear(); got = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">${DEFS}${(DRAW[v.place] ?? ((w: PlaceView) => bare(pagePlate(page(w, strip!)))))(v)}</svg>`; if (out) got = moonlit(got); made.set(key, got); }
+  if (!got) { if (made.size > 40) made.clear(); got = sheet(v); made.set(key, got); }
   return got;
+}
+function sheet(v: PlaceView): string {
+  const strip = STRIP[v.place], got = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">${DEFS}${(DRAW[v.place] ?? ((w: PlaceView) => bare(pagePlate(page(w, strip!)))))(v)}</svg>`;
+  return v.night && !INDOORS.has(v.place) ? moonlit(got) : got;
 }
