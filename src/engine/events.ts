@@ -3,6 +3,7 @@ import { fileLines, fileUnder, sceneDate } from './sceneDate';
 import { nextEntryText } from './romanYear';
 import { benchWords, oneJudge } from './bench';
 import { eligibility, senateChooses } from './elections';
+import { retell } from './retold';
 import { HOME_SCENES, holdHomeScenes, releaseHomeScenes, tooFarFor } from './homeScenes';
 import { scenarioOf } from '../data/scenarios';
 import type { Faction, GameState, PendingEvent, Person, StatKey } from './types';
@@ -183,7 +184,7 @@ const TRIAL_DAY_OPEN: Opening[] = [
   { ok: (s) => !defending(s) && byJury(s), text: (s) => `You did not sleep, and went over the opening until your secretary fell asleep over it. Now the jury is seated, the herald calls for silence and gets some of it, and you rise to accuse ${shortName(trialOpp(s))} ${latinOf(s)}.${accuserNote(s)}` },
   { ok: (s) => !defending(s) && byJury(s), text: (s) => `${shortName(trialOpp(s))} has filled the front benches with consulars, and each of them turns to look at you as you come in. The jury is seated. You rise to accuse him ${latinOf(s)}.${accuserNote(s)}` },
   { ok: (s) => !defending(s) && byJury(s), text: (s) => `The praetor takes his chair, the jurors are sworn, and the boxes of tablets you have gathered are carried in and opened. You rise to accuse ${shortName(trialOpp(s))} ${latinOf(s)}.${accuserNote(s)}` },
-  { ok: (s) => !defending(s) && byJury(s), text: (s) => `It is a cold bright morning and every step around the court is taken. ${shortName(trialOpp(s))} smiles at the jury, and some of the jury smile back. You rise to accuse him ${latinOf(s)}.${accuserNote(s)}` },
+  { ok: (s) => !defending(s) && byJury(s) && winter(s), text: (s) => `It is a cold bright morning and every step around the court is taken. ${shortName(trialOpp(s))} smiles at the jury, and some of the jury smile back. You rise to accuse him ${latinOf(s)}.${accuserNote(s)}` },
   { ok: (s) => !defending(s) && civil(s), text: (s) => `Your judge has asked both sides to be brief, and ${shortName(trialOpp(s))}'s advocate has promised to be, which makes everyone laugh. You rise to press your claim.` },
   { ok: (s) => !defending(s) && civil(s), text: (s) => `The judge takes his seat on the tribunal, his advisers beside him. You rise to press your suit against ${shortName(trialOpp(s))}.` },
   { ok: (s) => !defending(s) && civil(s), text: (s) => `The judge has heard a hundred suits like yours, and looks it. You rise to press your claim against ${shortName(trialOpp(s))}, while his advisers take notes.` },
@@ -234,7 +235,7 @@ const GRAIN_OPEN: Opening[] = [
 ];
 const PLAGUE_OPEN: Opening[] = [
   { ok: (s) => !inNewRome(s), text: () => 'A pestilence sweeps through the crowded city. Funeral pyres burn day and night on the Esquiline.' },
-  { ok: (s) => !inNewRome(s) && !pestilenceOf(s, 'italia'), text: () => 'The late-summer fever has come early and stayed late. In the low streets by the river whole tenements are down with it, and the undertakers at the grove of Libitina cannot hire men enough.' },
+  { ok: (s) => !inNewRome(s) && s.month >= 7 && s.month <= 10 && !pestilenceOf(s, 'italia'), text: () => 'The late-summer fever has come early and stayed late. In the low streets by the river whole tenements are down with it, and the undertakers at the grove of Libitina cannot hire men enough.' },
   { ok: (s) => s.world.grain < 35, text: () => 'First the hunger, then the sickness: men weakened by a lean year are dying of a fever a fed man would shake off in a week. The undertakers\' carts go through the streets at night.' },
   { ok: (s) => pestilenceOf(s, 'italia') === 'antonine', text: (s) => `The pestilence the legions brought back from the East has reached the city: fever, then the rash, then the flux. ${s.year === 189 ? 'Two thousand die in a single day, men say,' : 'The carts take the dead out by the cartload,'} and the physicians have no answer.` },
   { ok: (s) => pestilenceOf(s, 'italia') === 'cyprian', text: () => 'A new pestilence has come out of the East: it begins in the eyes and the throat and ends in the bowels, and those who live are often lame or blind. The streets smell of smoke and death.' },
@@ -1374,6 +1375,7 @@ export function cleanPending(s: GameState): void {
   });
   holdHomeScenes(s);
   setEdge(s, s.pending[0]);
+  retell(s, s.pending[0], s.pending[0] && EVENTS[s.pending[0].eventId]);
 }
 /** Bring back a scene that waited for him, once he is home. */
 export function heldScenesMonthly(s: GameState): void {

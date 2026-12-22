@@ -765,8 +765,19 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   const logged = new Set(s.log.slice(-80).map((e) => e.text));
   for (const l of report.lines) if (!logged.has(l)) log(s, l, reportTone(l));
   heldScenesMonthly(s); // scenes set in Rome wait for a man who is away, and come when he is home (engine/homeScenes.ts)
+  feastInItsPlace(s);
   if (s.pending.length) s.flags.sceneMonth = s.stats.monthsPlayed;
   return report;
+}
+
+/** The Saturnalia falls on the seventeenth: the days of an arc dated earlier in the same December (the Nones of 63 BC)
+ *  are told before it. The fight for the Capitol in AD 69 began on the eighteenth, and comes after. */
+export function feastInItsPlace(s: GameState): void {
+  const i = s.month === 11 && s.year !== 69 ? s.pending.findIndex((pe) => pe.eventId === 'fest_saturnalia') : -1;
+  const last = s.pending.reduce((n, pe, k) => (EVENTS[pe.eventId]?.arc ? k : n), -1);
+  if (i < 0 || last < i) return;
+  const [feast] = s.pending.splice(i, 1);
+  s.pending.splice(last, 0, feast);
 }
 
 /** the month's report mixes windfalls with losses: colour each line by what it says, not all of them red */

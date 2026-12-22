@@ -8,6 +8,7 @@
 // "where you are Gaius, I am Gaia" (Plutarch, Roman Questions 1, 29-31, 86-87; Catullus 61; Festus 55L).
 import { houseOfBirth } from './gensName';
 import { isFreedman } from './libertusState';
+import { tellIndex } from './told';
 import type { GameState, Inner, Person, StatKey } from './types';
 import { EVENTS, type EventDef } from './events';
 import { bestFriend, childrenNow, friendsNow, innerOf, keepInMind, mindOf, nameOf, saidLines, steady, swornBond, tieOf, wifeNow, type Tie } from './intima';
@@ -375,6 +376,9 @@ const TALK: Record<'wife' | 'boy' | 'grown' | 'friend', ((s: GameState, p: Perso
     (s) => (childrenNow(s).length ? 'You talk about the children until the oil gives out, and neither of you says a word about the Senate.' : undefined),
     () => 'She tells you what the baker\'s wife said to the priest\'s wife. It takes some time. You find that you want to know how it ends.',
     (_s, p) => `You ask her what she was like as a girl. "Worse," says ${nameOf(p)}.`,
+    () => 'She has been reading the letters you leave about. "You are kinder on paper," she says, and hands them back to you in order.',
+    () => 'She has heard from the fuller\'s wife that you were seen laughing in the street. She would like to know what it was about, and it takes you the whole of supper to remember.',
+    () => 'She tells you which of your friends she can stand. It is a short list, and she goes over it twice to be fair.',
   ],
   boy: [
     () => 'You are shown a scab, a dead beetle and a drawing of a horse, or it may be of you.',
@@ -417,8 +421,9 @@ function counselOf(s: GameState, p: Person): string {
   return out[Math.floor(steady(p.id, now(s), 'counsel') * out.length)];
 }
 const talkLine = (s: GameState, p: Person): string => {
-  const tie = tieOf(s, p)!; const list = TALK[tie === 'wife' ? 'wife' : tie === 'friend' ? 'friend' : age(s, p) < 14 ? 'boy' : 'grown'].map((x) => x(s, p)).filter((x): x is string => !!x);
-  return list[Math.floor(steady(p.id, now(s), 'talk') * list.length)];
+  const tie = tieOf(s, p)!, kind = tie === 'wife' ? 'wife' : tie === 'friend' ? 'friend' : age(s, p) < 14 ? 'boy' : 'grown';
+  const list = TALK[kind].map((x) => x(s, p));
+  return list[tellIndex(s, `talk_${kind}`, list.map((x, i) => (x ? i : -1)).filter((i) => i >= 0))] ?? '';
 };
 const home = (s: GameState): string | null => (player(s).exiled ? 'You are in exile.' : !s.player.inRome ? 'You are far from home.' : null);
 const shown = (list: (s: GameState) => Person[]) => (s: GameState): boolean => !isWard(s) && !s.player.soldier && list(s).length > 0;

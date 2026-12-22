@@ -8,6 +8,38 @@ export type Lack = 'atrium' | 'rooms' | 'steward' | 'slaves' | 'freedman' | 'sec
 /** Any word here in a text sends it through the lists below (one quick test for every line the game shows). */
 export const HOUSE_NAMED = /\b(?:atrium|peristyle|stewards?|door-?keeper|porter|nomenclator|litter|secretary|bailiff|slaves?|freedm[ae]n|clients|cook|estates|stair|third floor|your (?:hall|villa|garden)|courtyard|stables?)\b/;
 
+/** A quick test for the lines below. */
+export const FATHER_NAMED = /\b[Yy]our (?:grand)?(?:father|mother|brother)\b/;
+/** Lines that give a man a father or a grandfather at Rome, told of one whose people never saw the city. */
+export const NO_FOREBEARS: Swap[] = [
+  [/a case for it from your grandfather's time\b/g, 'a case for it from the last war'],
+  [/\byour father had two years of it back, and showed people the coins\b/g, 'the baker had two years of it back once, and showed people the coins'],
+  [/\band your grandfather ate with them\b/g, 'and the old owner ate with them'],
+  [/\bas far as your grandfather's beauty\b/g, 'as far as the beauty of your people'],
+  [/\bfrom under your father's floor\b/g, 'from under your own floor'],
+  [/\bthan there were in your father's time\b/g, 'than there were ten years ago'],
+  [/\bof a town that your grandfather once did a favour\b/g, 'of a town where you once did somebody a favour'],
+  [/\bthat you were of their tribe, or your father was\b/g, 'that you were a man from outside Rome yourself'],
+  [/\bwhat your grandfather would have said\b/g, 'what a farmer would have said'],
+  [/\ba consular who owes your father a favour\b/g, 'a consular who owes you a favour'],
+  [/\byour grandfather, a mule, and an election\b/g, 'your village, a mule, and an election'],
+  [/\bYour father said a Roman's word is his whole estate\b/g, "They say a Roman's word is his whole estate"],
+  [/\bYour father used to say that a man\b/g, 'There is a saying that a man'],
+];
+/** Lines in which one of his family speaks or has a cloak to mend, told when there is no such person. */
+export const KIN_DEAD: Record<'father' | 'mother' | 'brother', Swap[]> = {
+  father: [
+    [/\band your father does not hold his tongue\b/g, 'and the old men of your house do not hold their tongues'],
+    [/\bYour father says that it is a mercy\b/g, 'Your friends say that it is a mercy'],
+    [/\byou have been told by your father who he is\b/g, 'you have been told by several people who he is'],
+  ],
+  mother: [
+    [/\bYour mother has let you know that\b/g, 'Your old nurse has let you know that'],
+    [/\bYour mother has asked the bishop\b/g, 'Your old nurse has asked the bishop'],
+  ],
+  brother: [[/\bthat your brother's cloak wants mending\b/g, 'that your winter cloak wants mending']],
+};
+
 /** "Your X" and "your X" at once. */
 const yours = (what: string, to: string): Swap[] => [[new RegExp(`\\bYour ${what}\\b`, 'g'), to.charAt(0).toUpperCase() + to.slice(1)], [new RegExp(`\\byour ${what}\\b`, 'g'), to]];
 

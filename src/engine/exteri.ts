@@ -49,6 +49,32 @@ export function recordsNamed(s: GameState, power: string, name: string): Exterus
   const n = bareName(name);
   return Object.values(s.exteri ?? {}).filter((x) => x.power === power && bareName(x.name) === n);
 }
+/** Where the young man your house once received really stayed, as his record keeps it (tieLetter.ts meetGuest): not every
+ *  guest lodged under your roof. "who lodged under your roof once", "who was billeted with your legion once". */
+export function guestOnce(x: Exterus | undefined): string {
+  const has = (re: RegExp): boolean => !!x?.notes.some((n) => re.test(n.t));
+  if (has(/^shared your tent-party\b/)) return 'who once shared your tent';
+  if (has(/^lodged in your house\b/)) return 'who lodged under your roof once';
+  if (has(/^was billeted with a sutler\b/)) return 'whom you once billeted with a sutler of your legion';
+  if (has(/^lodged with a client of your house\b/)) return 'who lodged once with a client of your house';
+  if (x?.role === 'prince' || x?.role === 'boy') return 'whom your house raised';
+  if (x?.role === 'hostage') return 'once a hostage in your house';
+  return 'who lodged under your roof once';
+}
+/** The same in the words of a card: "lodged in your house", "billeted with your legion". */
+export function guestRole(x: Exterus): string {
+  const once = guestOnce(x);
+  return once.includes('tent') ? 'your tent-mate for a season' : once.includes('sutler') ? 'billeted with your legion' : once.includes('client') ? 'lodged with a client of your house' : 'lodged in your house';
+}
+/** What the man before him was to him: the friend whose half of the token he took up. A young man sent to your house was
+ *  his son, his sister's son or a young kinsman (tieLetter.ts noteFriend), and stays so when he writes as the heir. */
+export function elderOf(s: GameState, x: Exterus | undefined): 'father' | 'uncle' | 'kinsman' {
+  const f = x?.of ? s.exteri?.[x.of] : undefined;
+  if (!x || !f) return 'father';
+  const line = f.notes.find((n) => n.t.includes(` ${bareName(x.name)} `) && /^his (?:son|sister's son|young kinsman) /.test(n.t))?.t ?? '';
+  if (line.startsWith("his sister's son") || x.notes.some((n) => /\bat his uncle's asking\b/.test(n.t))) return 'uncle';
+  return line.startsWith('his young kinsman') || x.notes.some((n) => /\bat his (?:kinsman|cousin)'s asking\b/.test(n.t)) ? 'kinsman' : 'father';
+}
 /** What became of a man, as the house knows it. */
 export type Fate = 'dead' | 'house' | 'gone' | 'home';
 /** His fate, the gravest any of his records keeps: dead, under your roof in Rome, gone for good, else at home among his
@@ -269,7 +295,7 @@ export function describeExterus(s: GameState, x: Exterus): string {
   const people = POWER_DEFS[x.power]?.people ?? 'a people beyond the frontier';
   const friend = isHouseFriend(s, x.power, x.name);
   // a hostage who has gone home is no longer in your house (R431: the raid hostage and the war's boy go home)
-  const role0 = x.role === 'hostage' && x.at !== 'house' ? 'once a hostage in your house' : ROLE[x.role];
+  const role0 = x.role === 'hostage' && x.at !== 'house' ? 'once a hostage in your house' : x.role === 'guest' ? guestRole(x) : ROLE[x.role];
   const role = isWoman(x) ? role0.replace(/\bking\b/, 'queen') : role0;
   const what = friend ? `your house's guest-friend among ${people}` : `${role}, of ${people}`;
   // R510: the dead with the year he died, as the map's hover gives it, and the gone in the same words, by the gravest fate

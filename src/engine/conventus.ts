@@ -244,7 +244,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Rule that he appealed too late, and try him all the same.',
         hint: (s, c) => `The province's regard +3; ${pct(appealTrouble(s, c))} his friends reach the Palace (the Princeps' opinion −${TROUBLE_OPINION}, stress +4); otherwise the matter dies quietly`,
         effect: (s, c) => {
-          if (fx.roll(s, appealTrouble(s, c))) return fx.join('You try him yourself and relegate him to an island. Months later a freedman of the Palace writes to ask, very politely, why a citizen\'s appeal was not received', princeps(s, -TROUBLE_OPINION, 'He ignored a citizen\'s appeal to me'), fx.stress(s, 4), local(regard(s, 3)));
+          if (fx.roll(s, appealTrouble(s, c))) return fx.join('You try him yourself and relegate him to an island. Before he has landed there a freedman of the Palace writes to ask, very politely, why a citizen\'s appeal was not received', princeps(s, -TROUBLE_OPINION, 'He ignored a citizen\'s appeal to me'), fx.stress(s, 4), local(regard(s, 3)));
           return fx.join('You try him yourself and relegate him to an island. Nobody in Rome asks about him', local(regard(s, 3)));
         } },
     ],

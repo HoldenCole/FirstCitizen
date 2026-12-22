@@ -49,7 +49,7 @@ import { reigningPrinceps } from './court';
 import { chance, clamp, pick, rand, weightedPick } from './rng';
 import { addOpinion, age, log, player, playerFamilyMembers, sgn, yearLabel } from './util';
 import * as fx from './effects';
-import { DEATH_LINE, bareName, exterKey, exteriOf, exterus, fateOf, friendRecord, isHouseFriend, knowExterus, noteExterus, recordsNamed } from './exteri';
+import { DEATH_LINE, bareName, exterKey, exteriOf, exterus, fateOf, friendRecord, guestRole, isHouseFriend, knowExterus, noteExterus, recordsNamed } from './exteri';
 import { placeOf } from './place';
 import { TONGUE_MARKET, levelWith, tongueName, tongueOf } from './linguae';
 
@@ -576,7 +576,7 @@ const friendWord = (s: GameState, x: Exterus | undefined): string => (x && x.by 
  *  father's guest-friend", "a kinsman of King Juba II, who grew up in your house"). Pure. */
 function tieWho(s: GameState, c: Ctx): string {
   const n = ofName(c), x = ofRec(s, c), friend = isHouseFriend(s, pid(c), n);
-  if (c.tie === 'self') return friend ? friendWord(s, x) : (x && ROLE_ONCE[x.role]) || 'a man your house knows';
+  if (c.tie === 'self') return friend ? friendWord(s, x) : (x && (x.role === 'guest' ? `once ${guestRole(x)}` : ROLE_ONCE[x.role])) || 'a man your house knows';
   if (c.tie === 'son') return `the son of ${n}, ${friend ? friendWord(s, x) : 'whom your house knew'}`;
   const king = rulerNow(s, pid(c)) === n ? rulerMid(s, pid(c)) : n;
   if (x?.at === 'dead') return `a kinsman of the late ${n}, ${friend ? friendWord(s, x) : 'whom your house knew'}`;

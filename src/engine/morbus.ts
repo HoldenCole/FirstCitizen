@@ -47,7 +47,7 @@ const careHint: Record<Care, string> = {
 const EV: Record<string, EventDef> = {
   morbus_onset: {
     id: 'morbus_onset', image: '🌀', title: () => 'The Falling Sickness',
-    text: () => 'It happens in the Forum, at midday. The ground tilts; you hear a roaring; then you are on your back on the paving with a slave\'s cloak under your head, your mouth full of blood where you bit your tongue, and a ring of faces above you. Your physician says the word Romans do not like to say: the sickness of the assembly. It will come again. What matters now is what Rome is told.',
+    text: (s) => `It happens ${s.player.inRome ? 'in the Forum' : s.player.command ? 'on the tribunal' : s.player.soldier ? 'on the parade ground' : 'in the market square'}, at midday. The ground tilts; you hear a roaring; then you are on your back on the paving with somebody's cloak under your head, your mouth full of blood where you bit your tongue, and a ring of faces above you. Your physician says the word Romans do not like to say: the sickness of the assembly. It will come again. What matters now is what Rome is told.`,
     options: [
       { label: 'Put yourself in the hands of a Greek physician.', hint: () => `Cold baths and a strict diet: ${careHint.physician}; stress +3`,
         effect: (s) => { s.sflags.morbusCare = 'physician'; return fx.join('He prescribes cold baths, lettuce, and no wine. You obey him, grumbling.', fx.money(s, -Math.min(PHYSICIAN, Math.max(0, s.player.money))), fx.stress(s, 3)); } },

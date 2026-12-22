@@ -5,8 +5,8 @@
 // with the words in data/houseWords.ts); a scene whose whole matter needs a great house, or a poor room, asks here.
 // Pure reads: no dice, no state.
 import type { GameState, Person } from './types';
-import { FOR_ATRIUM, HOUSE_SWAPS, HOUSE_NAMED, type Lack } from '../data/houseWords';
-import { ofStanding } from './station';
+import { FATHER_NAMED, FOR_ATRIUM, HOUSE_SWAPS, HOUSE_NAMED, KIN_DEAD, NO_FOREBEARS, type Lack } from '../data/houseWords';
+import { birthOf, ofStanding } from './station';
 import { age, houseHasMasks } from './util';
 
 export type HouseKind = 'tenement' | 'rooms' | 'atrium';
@@ -71,12 +71,28 @@ const lacks = (s: GameState): Set<Lack> => {
   if (s.player.clients < 1) out.add('clients');
   return out;
 };
+/** His people were not of Rome: a provincial or an Italian ally, the first of his house to live there, or a man born a
+ *  slave. Nobody in the city knew his father. */
+export const newToRome = (s: GameState): boolean => s.player.generation <= 1 && ['provincial', 'ally', 'conscript', 'freedman'].includes(birthOf(s));
+/** Lines that give him a father or a grandfather at Rome, for the man who had none there; and lines that have his father
+ *  or his mother speak, when they are dead. */
+function kinWords(s: GameState, text: string): string {
+  let out = text;
+  if (newToRome(s)) for (const [a, b] of NO_FOREBEARS) out = out.replace(a, b);
+  const pc = s.people[s.playerId];
+  const lives = (id?: string): boolean => !!id && !!s.people[id]?.alive;
+  if (!lives(pc?.fatherId)) for (const [a, b] of KIN_DEAD.father) out = out.replace(a, b);
+  if (!lives(pc?.motherId)) for (const [a, b] of KIN_DEAD.mother) out = out.replace(a, b);
+  if (!Object.values(s.people).some((p) => p.alive && p.gender === 'm' && p.familyId === s.playerFamilyId && p.id !== s.playerId && p.motherId && p.motherId === pc?.motherId)) for (const [a, b] of KIN_DEAD.brother) out = out.replace(a, b);
+  return out;
+}
 const AWAY: Record<Seat, string> = { rome: '', camp: 'outside your tent', quarters: 'in the hall of your quarters', lodging: 'at the door of your lodging' };
 const WAITS = /\b([Ww]aits?|[Ww]aiting|[Ss]tands?|[Ss]its?|[Ss]itting|is|are)\b((?: [\w'’-]+){0,3}) in your atrium\b/g;
 
 /** A shown text in the words of the house he has: no steward for the boy of the Subura, no atrium up a tenement stair, and
  *  no caller in the atrium of a man who is a month's ride away from it. */
-export function houseWords(s: GameState, text: string): string {
+export function houseWords(s: GameState, text0: string): string {
+  const text = text0 && FATHER_NAMED.test(text0) ? kinWords(s, text0) : text0;
   if (!text || !HOUSE_NAMED.test(text)) return text;
   let out = text;
   if (abroad(s)) out = out.replace(WAITS, (_m, v: string, mid: string) => `${v}${mid} ${AWAY[seatOf(s)]}`);

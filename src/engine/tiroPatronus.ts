@@ -142,18 +142,31 @@ function followedMost(s: GameState, men: Person[]): Person | undefined {
 /** Months spent this year and last at a great man's heels with the 'tirocinium' action. */
 export const followedMonths = (s: GameState) => (s.flags[`tiro${s.year}`] ?? 0) + (s.flags[`tiro${s.year - 1}`] ?? 0);
 
-const SKILL = (p: Person): string => {
+const SKILL = (p: Person, said: string[]): string => {
   const best = (['oratory', 'martial', 'learning', 'stewardship', 'intrigue'] as const).map((k) => [k, stat(p, k)] as const).sort((a, b) => b[1] - a[1])[0];
   if (best[1] < 9) return 'a careful man who keeps his friends';
-  return { oratory: 'one of the best speakers in the courts', martial: 'a hard soldier the legions trust', learning: 'learned in the law, consulted in his own atrium', stewardship: 'a shrewd manager of the treasury and of his estates', intrigue: 'a man who knows every secret in the Senate' }[best[0]];
+  const ways = GIFTS[best[0]];
+  const key = p.hist ?? shortName(p);
+  const at = [...key].reduce((h, x) => (h * 31 + x.charCodeAt(0)) >>> 0, 7);
+  const line = ways.map((_, i) => ways[(at + i) % ways.length]).find((w) => !said.includes(w)) ?? ways[at % ways.length];
+  said.push(line);
+  return line;
+};
+/** The same gift said of different men in different words: no two men of a year are "a man who knows every secret". */
+const GIFTS: Record<'oratory' | 'martial' | 'learning' | 'stewardship' | 'intrigue', string[]> = {
+  oratory: ['one of the best speakers in the courts', 'heard in silence whenever he gets up', 'a speaker people come in from the porticoes to hear'],
+  martial: ['a hard soldier the legions trust', 'happier in camp than in the Senate', 'his old centurions still walk behind him to the Forum'],
+  learning: ['learned in the law, consulted in his own atrium', 'a man who quotes the old statutes from memory', 'well read, and patient with people who are not'],
+  stewardship: ['a shrewd manager of the treasury and of his estates', 'nobody has ever found a mistake in his accounts', 'careful with money, his own and the state\'s'],
+  intrigue: ['a man who knows every secret in the Senate', 'he is seldom seen to hurry, and seldom surprised', 'people lower their voices when he comes by', 'he remembers who owes whom, and since when'],
 };
 /** What he is known for: his highest office and his gift. */
-export function knownFor(p: Person): string {
+export function knownFor(p: Person, said: string[] = []): string {
   const ranked = ['censor', 'consul', 'praetor'].find((o) => hasHeld(p, o)) ?? 'praetor';
   const year = Math.max(...p.offices.filter((o) => o.office === ranked).map((o) => o.year));
-  return `${OFFICES[ranked].name.toLowerCase()} in ${yearLabel(year)}; ${SKILL(p)}`;
+  return `${OFFICES[ranked].name.toLowerCase()} in ${yearLabel(year)}; ${SKILL(p, said)}`;
 }
-const describe = (s: GameState, p: Person) => `${shortName(p)} (${factionName(s, p.faction)}, oratory ${stat(p, 'oratory')}): ${knownFor(p)}`;
+const describe = (s: GameState, p: Person, said: string[]) => `${shortName(p)} (${factionName(s, p.faction)}, oratory ${stat(p, 'oratory')}): ${knownFor(p, said)}`;
 
 // ——— His business, which the tasks fit ———
 
@@ -404,7 +417,8 @@ const EV: Record<string, EventDef> = {
       const fol = Number(c.folN) > 0 && men[0] ? ` You have spent ${c.folN} month${Number(c.folN) > 1 ? 's' : ''} at ${shortName(men[0])}'s heels already, and his name comes first.`
         : Number(c.fol) > 0 && men[0] ? ` You have spent ${c.fol} month${Number(c.fol) > 1 ? 's' : ''} at a great man's heels already; of the men you followed, ${shortName(men[0])} thinks best of you, and his name comes first.` : '';
       const dad = father?.alive && !father.exiled ? ` Your father has made inquiries of his own among his friends.` : '';
-      const list = men.map((p) => `• ${describe(s, p)}.`).join('\n');
+      const said: string[] = [];
+      const list = men.map((p) => `• ${describe(s, p, said)}.`).join('\n');
       const oi = Number(c.o) % PICK_OPEN.length;
       return `${PICK_OPEN[oi === 0 && !togaNew(s) ? 2 : oi]}${lost}${dad}${fol}\n\n${men.length > 1 ? 'These would take you:' : 'One man would take you:'}\n${list}\n\nYou would stand at his salutatio, follow him to the Forum and the courts, and do what he asks.`;
     },

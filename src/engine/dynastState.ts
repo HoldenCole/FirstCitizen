@@ -4,7 +4,7 @@
 // so elections can read the tally (the scenes are in engine/dynast.ts).
 import { imperialNames } from './factionNames';
 import type { GameState, Person } from './types';
-import { addOpinion, shortName } from './util';
+import { addOpinion, gentes, shortName } from './util';
 import { pick } from './rng';
 import { sullaInTheEast } from './sullaAway';
 
@@ -70,7 +70,7 @@ export function rivalDynast(s: GameState): { fam: string; man: Person } | undefi
   const man = s.people[s.sflags.rivalDynastOf ?? ''];
   const f = s.families[s.sflags.rivalDynastFam ?? ''];
   if (!man?.alive || man.exiled || !f || imperialNames(s) || man.id === myDynast(s)?.id) return undefined;
-  return { fam: f.nomen, man };
+  return { fam: gentes(f.nomen), man };
 }
 /** The vote-tally line for a rival house's great man. */
 export function rivalDynastPart(s: GameState): [string, number] | undefined {

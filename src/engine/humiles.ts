@@ -11,6 +11,7 @@
 //
 // The scenes run in the story rotation, months apart, and give way to anything already waiting. No dice but the options'.
 import { isFreedman } from './libertusState';
+import { newToRome } from './house';
 import { isCitizen } from './citizenState';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
@@ -105,13 +106,16 @@ function ask(s: GameState, c: Ctx, spoken: boolean): string {
 }
 /** The best of the places open to him, for a word from Caesar. */
 const bestPlace = (s: GameState): string | undefined => POSTS.filter((p) => p.track === 'humble' && !p.needs(s)).sort((a, b) => b.salary - a.salary)[0]?.id;
+const soldiered = (s: GameState): boolean => !!s.flags.veteran;
+/** Who sees what goes on at the fountain: a man new to Rome has no aunt there. */
+const gossip = (s: GameState): string => (newToRome(s) ? 'The woman who sells you bread' : 'Your aunt');
 const nameless = (s: GameState): string => (s.player.post ? `a ${POST_BY_ID[s.player.post.id].name.toLowerCase()}` : s.player.calling ? `a ${CALLINGS[s.player.calling.id].name.toLowerCase()}` : s.flags.veteran ? 'an old soldier' : 'nobody in particular');
 
 const EV: Record<string, EventDef> = {
   hum_patronus: {
     id: 'hum_patronus', image: '🚪', title: () => 'The Man on the Corner',
     valid: (s) => free(s) && streetMan(s),
-    text: (s) => `${patron(s)} was a slave once, and now he owns the block you live in, the bakery under it and half the next street. The neighbours have made him master of the ward, so it is he who sacrifices at the crossroads shrine and settles who may put a stall where. This morning he is sitting outside the bakery with his feet in the sun, and he crooks a finger at you.\n\n"I knew your father. You have two hands and you can count. What do you do all day?"`,
+    text: (s) => `${patron(s)} was a slave once, and now he owns the block you live in, the bakery under it and half the next street. The neighbours have made him master of the ward, so it is he who sacrifices at the crossroads shrine and settles who may put a stall where. This morning he is sitting outside the bakery with his feet in the sun, and he crooks a finger at you.\n\n"${newToRome(s) ? (isFreedman(s) ? 'I was on the block too, before you were born' : `Not from here, are you? ${soldiered(s) ? 'A soldier, by the way you stand' : 'Nor was I, once'}`) : 'I knew your father'}. You have two hands and you can count. What do you do all day?"`,
     options: [
       { label: 'Ask him to be your patron.', hint: () => `+${HUM.manMoney} denarii, influence +${HUM.manInfluence}; you are his man, and he will expect you when he needs you`,
         effect: (s) => { s.flags.humMan = 1; return fx.join(`${short(patron(s))} says that you may come in the mornings. There is a loaf in it, and sometimes a coin, and when he walks to the Forum you walk behind him`, fx.money(s, HUM.manMoney), fx.influence(s, HUM.manInfluence)); } },
@@ -124,12 +128,12 @@ const EV: Record<string, EventDef> = {
   hum_sponsa: {
     id: 'hum_sponsa', image: '💍', title: () => 'A Girl from Your Own Street',
     valid: (s, c) => free(s) && streetMan(s) && !!bride(s, c),
-    text: (s, c) => { const m = bride(s, c)!; return `${m.person.nomen} is ${age(s, m.person)}, and her father is ${m.station}. You have known her by sight for as long as you have lived here${m.widow ? ', first as a girl and then as another man\'s wife; he died of the fever two summers ago' : ''}. Lately she has been at the fountain at the same hour as you. ${isFreedman(s) ? 'The woman who sells you bread' : 'Your aunt'} has noticed it, and so has everybody else.\n\nThe great houses do not know that you exist. This father does, and he has asked ${isFreedman(s) ? 'her' : 'your aunt'} what you earn. He could give ${n0(m.dowry)} denarii with her.`; },
+    text: (s, c) => { const m = bride(s, c)!; return `${m.person.nomen} is ${age(s, m.person)}, and her father is ${m.station}. You have known her by sight for as long as you have lived here${m.widow ? ', first as a girl and then as another man\'s wife; he died of the fever two summers ago' : ''}. Lately she has been at the fountain at the same hour as you. ${gossip(s)} has noticed it, and so has everybody else.\n\nThe great houses do not know that you exist. This father does, and he has asked ${newToRome(s) ? 'her' : 'your aunt'} what you earn. He could give ${n0(m.dowry)} denarii with her.`; },
     options: [
       { label: 'Go and speak to her father.', hint: (s, c) => { const m = bride(s, c); return m ? `${pct(m.acceptChance)}: you marry, and she brings ${n0(m.dowry)} denarii` : 'She is promised'; }, effect: (s, c) => ask(s, c, false) },
       { label: 'Ask your patron to speak for you.', hidden: (s) => !s.flags.humMan, blocked: (s) => (!s.flags.humMan ? 'You have no patron.' : s.player.influence < -HUM.speakInfluence ? `You need ${-HUM.speakInfluence} influence.` : null),
         hint: (s, c) => { const m = bride(s, c); return m ? `Influence ${sgn(HUM.speakInfluence)}; ${pct(spokenOdds(m.acceptChance))}: you marry, and she brings ${n0(m.dowry)} denarii` : 'She is promised'; }, effect: (s, c) => ask(s, c, true) },
-      { label: 'Go to the fountain at another hour.', hint: () => 'Nothing changes; there will be others (Family page)', effect: (s) => isFreedman(s) ? 'The woman with the bread says nothing at all for two days, which is the longest she has ever managed' : 'Your aunt says nothing at all for two days, which is the longest she has ever managed.' },
+      { label: 'Go to the fountain at another hour.', hint: () => 'Nothing changes; there will be others (Family page)', effect: (s) => newToRome(s) ? 'The woman with the bread says nothing at all for two days, which is the longest she has ever managed' : 'Your aunt says nothing at all for two days, which is the longest she has ever managed.' },
     ],
   },
   hum_libertus: {

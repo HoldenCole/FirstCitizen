@@ -35,6 +35,12 @@ const CAUSAE: [string, string][] = [
   ['a mule-dealer named Lollius', 'over a mule that was blind on one side'],
   ['Naevia, a midwife', 'over a slave sold to her as healthy'],
   ['a landlord named Titinius', 'against a tenant who has taken the doors with him'],
+  ['Pupius, a fuller', 'over a toga that was white when it came in'],
+  ['an innkeeper named Coranus', 'whose guest left by the window'],
+  ['a boatman named Ampliatus', 'over a collision in which both boats were standing still'],
+  ['Septicius, a goldsmith', 'over a ring that he says was never gold'],
+  ['the guild of the flute-players', 'who were hired for a funeral that did not take place'],
+  ['a drover named Caesius', 'whose oxen have eaten a garden, and enjoyed it'],
 ];
 const causa = (s: GameState): string[] => lineOf(s, 'causa', CAUSAE.map((x) => x.join('|'))).split('|');
 export const wonCase = (s: GameState): string => { const [who, what] = causa(s); return `You win the case for ${who}, ${what}.`; };

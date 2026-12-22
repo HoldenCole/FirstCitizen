@@ -18,6 +18,11 @@ const tag = (stage: number) => ({ id: ARC, stage, of: OF });
 // the names Rome used for them, not the formal ones
 const cat = (_s: GameState) => 'Catiline';
 const cic = (_s: GameState) => 'Cicero';
+/** Did he learn the Forum at this man's side (engine/tiroPatronus.ts)? Then the man does not meet him as a stranger. */
+const pupilOf = (s: GameState, key: 'catiline' | 'cicero'): boolean => {
+  const m = living(s, key);
+  return (!!m && s.sflags.tiroPatron === m.id) || (key === 'catiline' && !m && /Catilin/.test(s.sflags.tiroLost ?? ''));
+};
 const senator = (s: GameState) => player(s).senator;
 const tally = (s: GameState) => arcState(s, ARC)?.tally ?? 0;
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -65,7 +70,7 @@ const EV: Record<string, EventDef> = {
   cat_election: {
     id: 'cat_election', image: '🗳', arc: tag(1), title: () => 'New Accounts',
     valid: inTheCity,
-    text: (s) => `The consular elections on the Campus Martius. ${cat(s)} is standing for the third time, a patrician with nothing left but his name, and he has found a cause: new accounts, every debt in Italy wiped clean. Half the young nobles in Rome owe more than they will ever pay, and so do the veterans Sulla settled on land they never learned to farm.\n\nThe consul ${cic(s)} presides with a breastplate showing under his toga, so that everyone can see he fears for his life.`,
+    text: (s) => `The consular elections on the Campus Martius. ${cat(s)} is standing for the third time, a patrician with nothing left but his name, and he has found a cause: new accounts, every debt in Italy wiped clean. Half the young nobles in Rome owe more than they will ever pay, and so do the veterans Sulla settled on land they never learned to farm.\n\nThe consul ${cic(s)} presides with a breastplate showing under his toga, so that everyone can see he fears for his life.${pupilOf(s, 'catiline') ? '\n\nYou walked behind Catiline for years, and he taught you how to shake a hand so that it stayed shaken. He has seen you. He does not wave; he waits to see where you will stand.' : pupilOf(s, 'cicero') ? '\n\nYou learned the Forum at Cicero\'s side. He looks for you in the crowd, and lets you see the edge of the breastplate.' : ''}`,
     options: [
       { label: 'Vote and canvass for Catiline.', hint: () => '+6 standing with the Populares, −8 with the Optimates; your creditors will hear of it', effect: (s) => fx.join(`You march to the Campus with ${cat(s)}'s men. He loses all the same, and his face, as the last century votes, is something you will remember`, fx.standing(s, 'populares', 6), fx.standing(s, 'optimates', -8), takeSide(s, ARC, 2, 'Canvassed for Catiline and new accounts')) },
       { label: 'Stand with the consul.', hint: () => '+6 standing with the Optimates, −4 with the Populares; the consul\'s regard', effect: (s) => { const c = living(s, 'cicero'); if (c) c.opinion = Math.min(100, (c.opinion ?? 0) + 8); return fx.join(`You walk beside ${cic(s)} to the voting pens. Catiline loses again`, fx.standing(s, 'optimates', 6), fx.standing(s, 'populares', -4), takeSide(s, ARC, -2, 'Stood beside Cicero against Catiline at the elections')); } },
@@ -75,7 +80,7 @@ const EV: Record<string, EventDef> = {
   cat_laeca: {
     id: 'cat_laeca', image: '🍷', arc: tag(2), title: () => 'A Dinner in the Street of the Scythe-Makers',
     valid: inTheCity,
-    text: (s) => `A friend, deep in debt and drinking too much, takes your arm in the Forum. It is the sixth of November. There is to be a dinner tonight at the house of Marcus Laeca, in the Street of the Scythe-Makers. "${cat(s)} will be there. Men who mean to change things. Men who have nothing to lose." He looks at you as though he knows exactly how much you owe.`,
+    text: (s) => `A friend, deep in debt and drinking too much, takes your arm in the Forum. It is the sixth of November. There is to be a dinner tonight at the house of Marcus Laeca, in the Street of the Scythe-Makers. "${cat(s)} will be there. Men who mean to change things. Men who have nothing to lose." He looks at you as though he knows exactly how much you owe.${pupilOf(s, 'catiline') ? ' "He asked for you himself. He said that he had not taught you all that for nothing."' : ''}`,
     options: [
       { label: 'Go to the dinner.', hint: () => `+8 standing with the Populares; ${pct(LAECA_CAUGHT)} a slave of Cicero's sees you there (dignitas −6); stress +6. Your name will be on a list`, effect: (s) => fx.join(`They talk of fires in twelve quarters of the city and the consul killed in his bed. You say very little and leave early`, fx.standing(s, 'populares', 8), rand(s) < LAECA_CAUGHT ? fx.join('A slave at the door knew your face', fx.dignitas(s, -6)) : '', fx.stress(s, 6), takeSide(s, ARC, 2, 'Sat at Laeca\'s table with Catiline\'s men')) },
       { label: 'Refuse, and say nothing to anyone.', hint: () => 'No change', effect: (s) => `You tell him you are dining with ${s.people[player(s).spouseId ?? '']?.alive ? 'your wife\'s people' : 'an aunt'}. He laughs, and does not ask again.` },
@@ -85,7 +90,7 @@ const EV: Record<string, EventDef> = {
   cat_oration: {
     id: 'cat_oration', image: '🗣', arc: tag(3), title: () => 'How Long, Catiline?',
     valid: (s) => inTheCity(s) && senator(s),
-    text: (s) => `The Senate meets in the temple of Jupiter the Stayer, under guard. ${cat(s)} comes in and takes his usual seat, and the senators around him get up one by one and move away, until he sits alone on an empty bench.\n\nThen ${cic(s)} rises: "How long, Catiline, will you abuse our patience? How long will this madness of yours mock us? O the times! O the customs! The Senate knows these things, the consul sees them; and yet this man lives."`,
+    text: (s) => `The Senate meets in the temple of Jupiter the Stayer, under guard. ${cat(s)} comes in and takes his usual seat, and the senators around him get up one by one and move away, until he sits alone on an empty bench.\n\nThen ${cic(s)} rises: "How long, Catiline, will you abuse our patience? How long will this madness of yours mock us? O the times! O the customs! The Senate knows these things, the consul sees them; and yet this man lives."${pupilOf(s, 'catiline') ? '\n\nHe taught you to speak in this house, and he is looking along the benches at the men he taught.' : ''}`,
     options: [
       { label: 'Get up and move away from him.', hint: () => '+4 standing with the Optimates', effect: (s) => fx.join('You move along the bench with the others. He watches you go', fx.standing(s, 'optimates', 4), takeSide(s, ARC, -1)) },
       { label: 'Stay in your seat beside him.', hint: () => '+8 standing with the Populares, −10 with the Optimates, dignitas −4. Everyone sees it', effect: (s) => fx.join(`You do not move. While ${cic(s)} is still speaking, ${cat(s)} touches your arm, without looking at you, and then he gets up to answer`, fx.standing(s, 'populares', 8), fx.standing(s, 'optimates', -10), fx.dignitas(s, -4), takeSide(s, ARC, 2, 'Kept his seat beside Catiline when the Senate moved away')) },
@@ -94,7 +99,7 @@ const EV: Record<string, EventDef> = {
   cat_friends: {
     id: 'cat_friends', image: '⚖', arc: tag(5), title: () => 'The Friends of Catiline',
     valid: (s) => reachable(s) && tally(s) > 0,
-    text: (s) => `${cat(s)} is dead at Pistoria, and his head has been sent to Rome. Now the courts are busy under the law on violence. An informer named Vettius is selling lists of names to anyone who will pay, and yours, he says, is on one of them.`,
+    text: (s) => `${cat(s)} is dead at Pistoria, and his head has been sent to Rome. Now the courts are busy under the law on violence. An informer named Vettius is selling lists of names to anyone who will pay, and yours, he says, is on one of them.${pupilOf(s, 'catiline') ? ' Nobody will find it hard to believe. All Rome saw you at his heels when you were young.' : ''}`,
     options: [
       { label: 'Leave Rome for a year.', hint: () => 'A year away; dignitas −4', effect: (s) => { withdraw(s, 1); return fx.join('You find you have pressing business at your estates', fx.dignitas(s, -4), takeSide(s, ARC, 0, 'Left Rome when the friends of Catiline were tried')); } },
       { label: 'Face the court.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', TRIAL_DIFF))}: acquitted (dignitas +5). Failure: exile for three years (a fine of 35% of your money, dignitas −40%, popularity −15, any office lost)`, effect: (s) => {

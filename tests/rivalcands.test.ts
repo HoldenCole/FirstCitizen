@@ -36,6 +36,8 @@ it('every rival move resolves on every option', () => {
     s.player.money = 100_000; s.player.influence = 50;
     rivalCandidatesMonthly(s);
     s.pending = [{ eventId: id, ctx: { rival: rivalCandidate(s)!.id } }];
+    // an answer from his record at the war is there only for a man who has one, and only to that story (tests/r542b.test.ts)
+    if (EVENTS[id].options[i].hidden?.(s, s.pending[0].ctx)) continue;
     resolveEvent(s, i);
     expect(s.pending.length).toBe(0);
   }

@@ -1,7 +1,7 @@
 // The standing focus and "pass the time": the routine runs itself, and quiet years go by in one click.
 import type { GameState } from '../engine/types';
 import { store } from './store';
-import { FOCI, FOCUS_BY_ID, focusAction, focusPaused } from '../engine/focus';
+import { FOCI, FOCUS_BY_ID, focusAction, focusDesc, focusPaused } from '../engine/focus';
 import { passBlocked, passTime } from '../engine/passtime';
 import { ACTIONS, actionName } from '../engine/actions';
 import { EVENTS } from '../engine/events';
@@ -42,7 +42,7 @@ export function FocusBar({ s }: { s: GameState }) {
         </select>
       </label>
       <span class="small muted focus-note">
-        {cur && focusPaused(s) ? `Your household holds the routine back: ${focusPaused(s)}. ${nextName ? `Unused actions go to ${nextName} until you recover.` : 'Unused actions are left unspent until you recover.'}` : cur ? (nextName ? `Actions you leave unused go to ${nextName}. ${FOCUS_BY_ID[cur].desc}` : s.pending.length ? FOCUS_BY_ID[cur].desc : `${FOCUS_BY_ID[cur].desc} Nothing in it is open to you this month.`) : 'Choose a routine, and the actions you leave unused at the month\'s end are spent on it.'}
+        {cur && focusPaused(s) ? `Your household holds the routine back: ${focusPaused(s)}. ${nextName ? `Unused actions go to ${nextName} until you recover.` : 'Unused actions are left unspent until you recover.'}` : cur ? (nextName ? `Actions you leave unused go to ${nextName}. ${focusDesc(s, FOCUS_BY_ID[cur])}` : s.pending.length ? focusDesc(s, FOCUS_BY_ID[cur]) : `${focusDesc(s, FOCUS_BY_ID[cur])} Nothing in it is open to you this month.`) : 'Choose a routine, and the actions you leave unused at the month\'s end are spent on it.'}
       </span>
       <span class="focus-pass">
         <span class="small muted">Pass the time:</span>
