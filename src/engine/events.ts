@@ -199,6 +199,10 @@ const SPEECH_OPEN: Opening[] = [
   { ok: (s) => byJury(s) && s.year >= -52, text: () => 'Midday. The court breaks for an hour, and you walk in the colonnade going over your speech while friends bring word of how the jurors are talking. When you come back, the water-clock has been filled.' },
   { text: () => 'The witnesses have been heard. A ring of onlookers stands three deep around the court: a famous speaker always draws a crowd, and so does a man in danger. Now the speeches.' },
   { text: () => 'The witnesses have been heard. Your friends\' advice is all different: speak short, speak long, weep, never weep. Now the speeches.' },
+  { text: () => 'The witnesses have been heard. Your mouth is dry, and the cup of water they give you is warm. You find the first sentence. After it, you hope, the others will come. Now the speeches.' },
+  { text: () => 'The witnesses have been heard. A boy has climbed up behind a statue to see better, and he is the one you find yourself looking at. If he listens, they will all listen. Now the speeches.' },
+  { ok: (s) => !defending(s), text: () => 'The witnesses have been heard. There was one moment, in the middle of them, when the whole court stopped fidgeting. You have moved it to the front of your speech. Now you stand up to give it.' },
+  { ok: (s) => defending(s), text: () => 'The witnesses have been heard. You have written down everything the accuser said, and drawn a line through whatever was true. It leaves you enough to talk about. Now the speeches.' },
 ];
 const VERDICT_OPEN: Opening[] = [
   { ok: (s) => !civil(s) && !byJury(s), text: () => 'The speeches are over. The prefect asks his advisers a question behind his hand, and then another, and calls for the tablet on which the sentence will be written.' },
@@ -211,6 +215,10 @@ const VERDICT_OPEN: Opening[] = [
   { ok: (s) => civil(s), text: () => 'The speeches are over. The judge could swear the matter is not clear to him and send you all home to begin again; today, by his face, he means to decide.' },
   { ok: (s) => civil(s), text: (s) => `The speeches are over. The judge's advisers, three old men learned in the law, murmur over the statutes while he looks at you and then at ${shortName(trialOpp(s))}.` },
   { text: () => 'The speeches are over. Your friends have stopped talking to you, the way men stop talking at a sickbed.' },
+  { ok: (s) => byJury(s), text: () => 'The speeches are over. You look along the benches for a face that will tell you something. One juror is looking for his sandal. The urn is set on its stand, and the tablets are given out.' },
+  { ok: (s) => byJury(s), text: () => 'The speeches are over, and the jurors get up stiffly to vote. The tablets make a small sound as they go into the urn, and every man in the court is counting them.' },
+  { ok: (s) => !civil(s), text: () => 'The speeches are over. A man is going through the crowd taking bets, and he stops in front of you, sees who you are, and goes round.' },
+  { text: () => 'The speeches are over. You have thought already of the thing that you should have said. It is very good, and you will go on thinking of it for years.' },
 ];
 
 /** ctx for a random scene: its opening rolled now (pickRandomEvent calls this when the scene is chosen). */
