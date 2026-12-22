@@ -12,6 +12,7 @@ import { digest, goesOn, stageAsk, stageEnd, stageView, type Outcome, type Stage
 import { openStages } from '../engine/stageBeats';
 import { shortName } from '../engine/util';
 import { EventText, Modal, Portrait } from './common';
+import { LifeStrip } from './lifeStrip';
 import { firstChoice, lastBy, typing } from './keys';
 import { Lexed } from './lexicon';
 import { ElectionBoard } from './scenes';
@@ -179,6 +180,7 @@ export function StageWindow({ s }: { s: GameState }) {
             {before && <div class={`st-said ${before.won ?? ''}`}><Lexed text={before.text} year={s.year} marked /></div>}
             {over ? <div class={`st-said ${over.won ?? ''}`}>{verdict && <h3>{over.title}</h3>}<Lexed text={over.text} year={s.year} marked /></div>
               : ev && pe && <EventText text={words(ev.text(s, pe.ctx))} year={s.year} />}
+            {pe && !over && pe.eventId === 'succession' && s.people[String(pe.ctx.deadId)] && <LifeStrip s={s} dead={s.people[String(pe.ctx.deadId)]} last={Number(pe.ctx.age)} heir={s.people[s.playerId]} />}
             {pe && (pe.eventId === 'election_won' || pe.eventId === 'election_lost') && s.player.lastElection?.office === pe.ctx.office && <ElectionBoard s={s} />}
           </div>
           <div class="st-does">

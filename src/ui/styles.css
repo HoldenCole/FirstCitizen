@@ -1716,3 +1716,9 @@ td.with-face > .portrait { float: left; margin: 2px 10px 4px 0; }
 /* large letters: the bar keeps one line, the consuls and the feasts are in the column at the side */
 @media (max-width: 1700px) { html:is([data-text="130"], [data-text="150"]) :is(.date .cos, .date .auc, .next-fest, .end-btn kbd) { display: none; } html:is([data-text="130"], [data-text="150"]) .topbar { gap: 10px 12px; } html:is([data-text="130"], [data-text="150"]) .res { gap: 12px; } html:is([data-text="130"], [data-text="150"]) .brand-name { display: none; } }
 @media (min-width: 900px) { .nav button { padding-left: max(34px, 2.2rem); } }
+
+/* a life in faces: youth to the last year, a rule, and the one who comes after */
+.life-strip { display: flex; justify-content: center; align-items: flex-end; gap: 12px; margin: 4px 0 16px; padding: 14px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.life-strip figure { margin: 0; text-align: center; } .life-strip figcaption { font-style: italic; font-size: 0.86rem; color: var(--ink-2); margin-top: 4px; }
+.life-strip .heir { padding-left: 20px; margin-left: 8px; border-left: 1px solid var(--rule); } .life-strip .heir figcaption { color: var(--rubric); }
+@media (max-width: 560px) { .life-strip { gap: 6px; } .life-strip figure:not(.heir):nth-child(2):not(:nth-last-child(-n+2)) { display: none; } .life-strip .heir { padding-left: 8px; margin-left: 2px; } }

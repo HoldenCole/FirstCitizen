@@ -1,4 +1,5 @@
 import { Rail } from './rail';
+import { LifeStrip } from './lifeStrip';
 import { PageBand } from './pageBand';
 import { consulship, indiction } from '../engine/fasti';
 import { placeLine } from '../engine/place';
@@ -378,6 +379,7 @@ function GameOver({ s }: { s: GameState }) {
     <Modal>
       <Procession s={s} />
       <h2>The End of a House</h2>
+      {s.people[s.playerId] && <LifeStrip s={s} dead={s.people[s.playerId]} last={age(s, s.people[s.playerId])} />}
       <div class="text">{s.gameOver!.reason}</div>
       {s.sflags.epitaph ? <div class="text" style={{ textAlign: 'center', fontStyle: 'italic' }}>On the stone by the road: “{s.sflags.epitaph}”</div> : null}
       {s.sflags.portrait ? <div class="text" style={{ textAlign: 'center', fontStyle: 'italic' }}>In the atrium his bust stands, {s.sflags.portrait}.</div> : null}

@@ -55,7 +55,7 @@ export function bloodOf(s: GameState, p: Person, depth = 0): Blood {
 }
 
 /** everything needed to draw one portrait */
-export interface Portrayed { female: boolean; face: string; skin: number[]; eyes: string; hair?: string; hairRgb: number[]; beard?: string; beardRgb: number[]; dress: { part: string; rgb?: number[] }[]; wreath?: string; wall: number[] }
+export interface Portrayed { female: boolean; face: string; /** the same face when older, and how far he has gone towards it (0 to 1) */ older?: { face: string; by: number }; skin: number[]; eyes: string; hair?: string; hairRgb: number[]; beard?: string; beardRgb: number[]; dress: { part: string; rgb?: number[] }[]; wreath?: string; wall: number[] }
 
 const byId = (l: Swatch[], id: string) => (l.find((x) => x.id === id) ?? l[0]).rgb;
 const mix = (a: number[], b: number[], t: number) => a.map((x, i) => Math.round(x + (b[i] - x) * t));
@@ -68,6 +68,13 @@ export const yearsOld = (s: GameState, p: Person): number => {
   const a = when - p.birthYear - (p.birthYear < 0 && when > 0 ? 1 : 0);
   return p.alive && s.month < p.birthMonth ? a - 1 : a;
 };
+
+/** The years between two rendered ages: the older face laid over the younger, a tenth at a time, so no decade passes unmarked. */
+export function ageing(a: number, female: boolean): { band: Age; by: number } | undefined {
+  const [from, to, band]: [number, number, Age] = female ? [27, 60, 'e'] : [23, 65, 'e'];
+  const by = Math.round(Math.max(0, Math.min(1, (a - from) / (to - from))) ** 1.05 * 10) / 10;
+  return by > 0 && ageBand(a, female) !== band ? { band, by } : undefined;
+}
 
 /** what each part would be if the player left it to fashion, age and rank */
 export function fashion(s: GameState, p: Person): { hair: string; beard: string; dress: string } {
@@ -91,8 +98,8 @@ export function portray(s: GameState, p: Person): Portrayed {
   const hair = small ? (h % 2 ? 'down' : 'curls') : wears(HAIRS[who], l.hair, auto.hair);
   const beard = who === 'm' && a >= 16 ? wears(BEARDS, l.beard, auto.beard) : 'none';
   const dress = sp.child ? auto.dress : wears(DRESSES[female ? 'f' : 'm'], l.dress, auto.dress);
-  // hair greys between about forty and seventy, sooner in some, unless it is dyed
-  const grey = l.dyed ? 0 : Math.max(0, Math.min(1, (a - 40 - (h % 12)) / 24));
+  // hair greys between the late thirties and seventy, sooner in some, unless it is dyed
+  const grey = l.dyed ? 0 : Math.max(0, Math.min(1, (a - 37 - (h % 12)) / 24));
   const hue = byId(HUES, l.hue ?? b.hue), hairRgb = mix(hue, HUES[8].rgb, grey * 0.9);
   const cloth = at(CLOTHS, l.cloth ?? (female ? 1 + (h % 9) : h % 3 ? 0 : 7)).rgb, wrap = at(CLOTHS, l.wrap ?? (female ? 1 + ((h >>> 4) % 9) : 1)).rgb;
   const caesar = s.princepsId === p.id || p.offices.some((o) => o.office === 'princeps');
@@ -101,8 +108,9 @@ export function portray(s: GameState, p: Person): Portrayed {
     : female ? [{ part: 'f_stola', rgb: cloth }, ...(dress === 'palla' ? [{ part: 'f_palla', rgb: wrap }] : [])]
     : dress === 'toga' ? [{ part: caesar ? 'm_picta' : wide || a < 16 ? 'm_praetexta' : 'm_toga' }]
     : [{ part: 'm_tunic', rgb: cloth }, ...(dress === 'cloak' ? [{ part: 'm_cloak', rgb: wrap }] : [])];
+  const line = `${female ? 'f' : 'm'}_${Math.floor(faceIndex(s, p) / perLine(female))}_${faceIndex(s, p) % perLine(female)}`, late = a >= 16 ? ageing(a, female) : undefined;
   return {
-    female, face: small ? `i_${Math.floor(faceIndex(s, p) / perLine(female))}_0_t` : `${female ? 'f' : 'm'}_${Math.floor(faceIndex(s, p) / perLine(female))}_${faceIndex(s, p) % perLine(female)}_${ageBand(a, female)}`,
+    female, face: small ? `i_${Math.floor(faceIndex(s, p) / perLine(female))}_0_t` : `${line}_${ageBand(a, female)}`, ...(late ? { older: { face: `${line}_${late.band}`, by: late.by } } : {}),
     skin: at(SKINS, l.skin ?? b.skin).rgb, eyes: l.eyes ?? b.eyes,
     hair: hair === 'none' ? undefined : `${small ? 'i' : who}_${hair}`, hairRgb, beard: beard === 'none' ? undefined : `m_${beard}`, beardRgb: mix(hue, HUES[8].rgb, Math.min(1, grey * 1.15) * 0.9),
     dress: parts, wreath: female || sp.crown === 'none' ? undefined : sp.crown === 'diadem' ? 'gold' : 'laurel', wall: at(WALLS, l.wall ?? wallOf(p)).rgb,

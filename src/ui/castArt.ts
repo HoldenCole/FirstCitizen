@@ -54,13 +54,14 @@ export function compose(q: Portrayed): Promise<HTMLCanvasElement> {
   return p;
 }
 async function draw(q: Portrayed): Promise<HTMLCanvasElement> {
-  const [face, beard, hair, wreath, ...dress] = await Promise.all([load(q.face), load(`beard_${q.beard}`), load(`hair_${q.hair}`), load(`wreath_m_${q.wreath}`), ...q.dress.map((d) => load(`clothes_${d.part}`))]);
+  const [face, older, beard, hair, wreath, ...dress] = await Promise.all([load(q.face), load(q.older?.face ?? ''), load(`beard_${q.beard}`), load(`hair_${q.hair}`), load(`wreath_m_${q.wreath}`), ...q.dress.map((d) => load(`clothes_${d.part}`))]);
   const c = sheet(), x = c.getContext('2d')!;
   // the wall, lighter where the light falls
   const g = x.createRadialGradient(W * 0.62, H * 0.36, 20, W * 0.55, H * 0.45, W * 0.95);
   g.addColorStop(0, css(q.wall.map((v) => Math.min(255, Math.round(v * 1.22))))); g.addColorStop(1, css(q.wall.map((v) => Math.round(v * 0.42))));
   x.fillStyle = g; x.fillRect(0, 0, W, H);
   if (face) { x.drawImage(tinted(face, q.skin), 0, 0); x.drawImage(eyesOf(face, q.eyes), EYE.x, EYE.y); }
+  if (older && q.older) { x.globalAlpha = q.older.by; x.drawImage(tinted(older, q.skin), 0, 0); x.drawImage(eyesOf(older, q.eyes), EYE.x, EYE.y); x.globalAlpha = 1; }
   dress.forEach((d, i) => { if (d) x.drawImage(q.dress[i].rgb ? tinted(d, q.dress[i].rgb!) : d, 0, 0); });
   if (beard) x.drawImage(tinted(beard, q.beardRgb, 0.07), 0, 0);
   if (hair) x.drawImage(tinted(hair, q.hairRgb, 0.07), 0, 0);
