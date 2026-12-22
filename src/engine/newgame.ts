@@ -143,6 +143,13 @@ function randomTraits(s: GameState, n: number): string[] {
   return out;
 }
 
+/** The hunger that decides whether a man stands for office agrees with the word on his card (R534). Rolls no dice. */
+export function matchHunger(p: Person): void {
+  if (p.hist) return;
+  if (p.traits.includes('ambitious')) p.ambition = Math.max(p.ambition, 0.65);
+  else if (p.traits.includes('content')) p.ambition = Math.min(p.ambition, 0.35);
+}
+
 export function makePerson(s: GameState, opts: Partial<Person> & { familyId: string; gender: 'm' | 'f'; birthYear: number; nomen: string; /** a real man of the fasti, named on purpose (engine/fasti.ts) */ keepName?: boolean }): Person {
   const p: Person = {
     id: newId(s),
@@ -167,6 +174,7 @@ export function makePerson(s: GameState, opts: Partial<Person> & { familyId: str
     fatherId: opts.fatherId,
     motherId: opts.motherId,
   };
+  if (s.stats?.monthsPlayed && opts.ambition === undefined) matchHunger(p); // in play; at the start, createNewGame does it for everyone
   // Romans shared names freely, but two living men called exactly the same read as one man in the lists:
   // a newcomer whose full name is taken gets another praenomen (famous men keep theirs)
   if (p.gender === 'm' && !opts.hist && !opts.keepName) {
@@ -485,6 +493,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
   const named = eponyms(s);
   log(s, named ? `The year bears the names of its consuls, ${named.join(' and ')}.` : `The consuls for the year are ${s.magistrates.consul?.map((id) => fullName(s.people[id])).join(' and ')}.`, 'politics');
   s.pending.push({ eventId: 'intro', ctx: {} });
+  for (const p of Object.values(s.people)) if (p.id !== s.playerId) matchHunger(p); // after the past is told, so the same seed still makes the same Rome
   return s;
 }
 

@@ -1,6 +1,7 @@
 // The friend outgrown. Gaius Gracchus first sorted the crowd at his morning door into ranks: the first admission saw
 // him alone, the second in groups, the rest in the mass. Seneca says the custom made friends into a queue. A great
 // man's old friends find their place in that queue, and some of them do not forgive it.
+import { tellingDeed } from './natura';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
@@ -28,10 +29,13 @@ export function oldFriendMonthly(s: GameState): void {
   s.pending.push({ eventId: 'old_friend', ctx: { fid: f.id } });
 }
 
+/** What is between you: the deed he remembers, or only the years. */
+const old = (s: GameState, f: Person): string => { const d = tellingDeed(s, f); return d && d.v > 0 ? `He has liked you since before either of you held an office, and he has not forgotten ${d.y < 0 ? `${-d.y} BC` : `AD ${d.y}`}: ${d.r.charAt(0).toLowerCase()}${d.r.slice(1)}.` : 'You are of an age, and he has liked you since before either of you held an office.'; };
+
 const EV: Record<string, EventDef> = {
   old_friend: {
     id: 'old_friend', image: '🚪', title: (s, c) => `${shortName(s.people[String(c.fid)])} at the door`,
-    text: (s, c) => { const f = s.people[String(c.fid)]; return `Your doorkeeper sorts the morning crowd as great houses do: senators and the men who matter in the first admission, the rest in the second, the clients in the mass. Halfway down the line, in a toga that has been carefully cleaned, stands ${shortName(f)}.\n\nYou learned your letters together. He lent you money once, when no one else would. He has not asked you for anything in years, and he is not asking now. He is only waiting his turn, and he has seen you notice him.`; },
+    text: (s, c) => { const f = s.people[String(c.fid)]; return `Your doorkeeper sorts the morning crowd as great houses do: senators and the men who matter in the first admission, the rest in the second, the clients in the mass. Halfway down the line, in a toga that has been carefully cleaned, stands ${shortName(f)}.\n\n${old(s, f)} He has not asked you for anything in years, and he is not asking now. He is only waiting his turn, and he has seen you notice him.`; },
     valid: (s, c) => !!s.people[String(c.fid)]?.alive,
     options: [
       { label: 'Have him brought in first, ahead of the senators.', hint: () => 'His opinion +15; dignitas −2 and clients −3 (the senators kept waiting take note)',

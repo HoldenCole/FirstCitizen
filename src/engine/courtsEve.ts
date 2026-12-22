@@ -2,6 +2,7 @@
 // moves the odds: the other side gets at your witness, someone offers terms to make the case go away, or the jury
 // is drawn and you may strike the men who dine at your opponent's table. Every option shows how it moves your
 // chance, which is carried onto the trial day.
+import { tellingDeed } from './natura';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, pick, clamp } from './rng';
@@ -45,8 +46,10 @@ function marked(s: GameState, test: (v: number) => boolean): { p: Person; why: s
   const t = s.player.trial!;
   let best: { p: Person; why: string; v: number } | undefined;
   for (const p of Object.values(s.people)) {
-    if (!p.alive || p.exiled || p.gender !== 'm' || p.familyId === s.playerFamilyId || p.id === s.playerId || p.id === t.prosecutorId || p.id === t.defendantId || !p.opMods) continue;
-    for (const m of p.opMods) if (m.r.startsWith('You ') && test(m.v) && (!best || Math.abs(m.v) > Math.abs(best.v))) best = { p, why: m.r, v: m.v };
+    if (!p.alive || p.exiled || p.gender !== 'm' || p.familyId === s.playerFamilyId || p.id === s.playerId || p.id === t.prosecutorId || p.id === t.defendantId) continue;
+    // what he feels now, and the great deeds he has kept for years, if he still feels that way about you
+    const kept = tellingDeed(s, p);
+    for (const m of [...(p.opMods ?? []), ...(kept ? [kept] : [])]) if (/^you /i.test(m.r) && test(m.v) && (!best || Math.abs(m.v) > Math.abs(best.v))) best = { p, why: m.r, v: m.v };
   }
   return best && { p: best.p, why: best.why };
 }

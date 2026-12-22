@@ -66,7 +66,7 @@ describe("Caesar's council", () => {
     expect(leanOf(p('hadrian'))).toBe('peace');
     expect(leanOf(p('claudius_e'))).toBe('war');
     expect(leanOf(p('trajan_f'))).toBe('war');
-    expect(leanOf(p('', ['Brave']))).toBe('war');
-    expect(leanOf(p('', ['Calm']))).toBe('peace');
+    expect(leanOf(p('', ['brave']))).toBe('war');
+    expect(leanOf(p('', ['calm']))).toBe('peace');
   });
 });

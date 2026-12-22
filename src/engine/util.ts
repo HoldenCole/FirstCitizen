@@ -239,14 +239,6 @@ export function noteOpinion(p: Person, r: string, v: number): void {
   else delete p.opMods;
 }
 
-/** Remembered reasons fade as the opinion itself drifts back toward his house's feeling (npc.ts, yearly). */
-export function fadeOpinionMods(p: Person, keep: number): void {
-  if (!p.opMods) return;
-  for (const m of p.opMods) m.v *= keep;
-  p.opMods = p.opMods.filter((m) => Math.abs(m.v) >= 1);
-  if (!p.opMods.length) delete p.opMods;
-}
-
 /** His opinion of you, explained: remembered reasons, and the rest (his house's feeling and older dealings). */
 export function opinionBreakdown(p: Person): { r: string; v: number }[] {
   const mods = (p.opMods ?? []).map((m) => ({ r: m.r, v: Math.round(m.v) })).filter((m) => m.v !== 0);
@@ -259,7 +251,7 @@ export function opinionBreakdown(p: Person): { r: string; v: number }[] {
 export function opinionTip(p: Person): string {
   const b = opinionBreakdown(p);
   if (!b.length) return 'No particular feeling about you.';
-  return `${b.map((m) => `${m.r}: ${signed(m.v)}`).join(' · ')}. What you did fades by about a seventh each year.`;
+  return `${b.map((m) => `${m.r}: ${signed(m.v)}`).join(' · ')}. What you did fades with the years, by his nature.`;
 }
 
 export function addStanding(s: GameState, f: keyof GameState['player']['standing'], d: number): void {

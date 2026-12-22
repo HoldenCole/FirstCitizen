@@ -1,3 +1,4 @@
+import { rememberDeeds } from './natura';
 import { eduCapacity, schoolingMonthly } from './education';
 import { annalsYearly } from './annals';
 import { isWard, wardMonthly } from './childState';
@@ -413,6 +414,7 @@ export const AFTER_SCENE = 0.5;
 
 export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain' = 'abstain'): MonthReport {
   runFocus(s);
+  rememberDeeds(s);
   const report = economy(s);
   const pc = player(s);
   const p = s.player;

@@ -1612,7 +1612,7 @@ export function leanOf(pr: Person): Lean {
   const h = pr.hist ?? '';
   if (WAR_MINDED.includes(h)) return 'war';
   if (PEACE_MINDED.includes(h)) return 'peace';
-  return pr.traits.some((t) => t === 'Brave' || t === 'Wrathful' || t === 'Ambitious') ? 'war' : 'peace';
+  return pr.traits.some((t) => t === 'brave' || t === 'wrathful' || t === 'ambitious') ? 'war' : 'peace';
 }
 const leanOfCtx = (c: Ctx): Lean => (c.lean === 'war' ? 'war' : 'peace');
 /** The frontier a war with the envoys' people would be fought on, for Caesar's lean in his council (R482). The Germans'

@@ -2,7 +2,8 @@ import { it, expect } from 'vitest';
 import '../src/engine/game';
 import { createNewGame } from '../src/engine/newgame';
 import { performAction } from '../src/engine/actions';
-import { addOpinion, fadeOpinionMods, opinionBreakdown, withCause } from '../src/engine/util';
+import { addOpinion, opinionBreakdown, withCause } from '../src/engine/util';
+import { fadeByNature } from '../src/engine/natura';
 import { kinTie } from '../src/engine/family';
 import { player } from '../src/engine/util';
 
@@ -23,9 +24,10 @@ it('an opinion remembers why, and the breakdown adds up to the opinion', () => {
   // the same reason twice is one line
   addOpinion(p, 4, 'You defended his brother');
   expect(p.opMods!.filter((m) => m.r === 'You defended his brother')).toHaveLength(1);
-  // reasons fade
-  fadeOpinionMods(p, 0.5);
-  expect(p.opMods!.find((m) => m.r === 'You defended his brother')!.v).toBe(8);
+  // reasons fade, by his nature (natura.ts)
+  p.traits = ['generous'];
+  fadeByNature(p);
+  expect(p.opMods!.find((m) => m.r === 'You defended his brother')!.v).toBeCloseTo(16 * 0.92);
 });
 
 it('an action records itself as the reason', () => {

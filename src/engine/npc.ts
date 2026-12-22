@@ -2,7 +2,8 @@ import type { GameState, Person } from './types';
 import { FEMALE_ORDINALS, femaleName, gensOf, gentesFor } from '../data/names';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { makePerson } from './newgame';
-import { age, fadeOpinionMods, log, player, rankOf, shortName } from './util';
+import { KEEP, fadeByNature } from './natura';
+import { age, log, player, rankOf, shortName } from './util';
 
 /** Keep the NPC world alive: marriages, births, cousins arriving, wealth drift, grudges. */
 export function npcYearly(s: GameState): void {
@@ -59,7 +60,7 @@ export function npcYearly(s: GameState): void {
     const pcRank = rankOf(s, player(s));
     if (pcRank >= 3 && s.player.standing[fam.faction] < -15) fam.relation = clamp(fam.relation - 2 - pcRank / 2, -100, 100);
     // individuals' opinions drift toward their house's relation
-    for (const m of members) { m.opinion = clamp(Math.round(m.opinion * 0.85 + fam.relation * 0.15), -100, 100); fadeOpinionMods(m, 0.85); }
+    for (const m of members) { m.opinion = clamp(Math.round(m.opinion * KEEP + fam.relation * 0.15 + fadeByNature(m)), -100, 100); } // his nature decides how long he keeps a wrong or a kindness (natura.ts)
   }
 
   // NPCs are not static: active men learn, speak, fight and build reputations offscreen.

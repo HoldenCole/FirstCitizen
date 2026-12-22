@@ -1,5 +1,6 @@
 // The character window: click any name or portrait to see the person, his family, his opinion of you and why,
 // and everything you can do with him (the person-targeted actions and decisions, gathered in one place).
+import { deedsOf, keepsText, likeText, saysText, wantText } from '../engine/natura';
 import { allStances } from '../engine/arcs';
 import type { GameState, Person } from '../engine/types';
 import { ACTIONS, actionBlocked, actionShown, type ActionDef } from '../engine/actions';
@@ -90,13 +91,16 @@ export function CharacterWindow({ s, id }: { s: GameState; id: string }) {
   const breakdown = me ? [] : opinionBreakdown(p);
   const ctx = me ? [] : context(s, p);
   const acts = me ? [] : interactions(s, p);
+  const he = p.gender === 'f' ? 'she' : 'he';
+  const want = me ? undefined : wantText(s, p);
+  const deeds = me ? [] : deedsOf(p);
   const close = () => store.closePerson();
   return (
     <Modal onClose={close} wide>
-      <div class="row" style={{ gap: 14, alignItems: 'flex-start', flexWrap: 'wrap', paddingRight: 28 }}>
+      <div class="row" style={{ gap: 14, alignItems: 'flex-start', flexWrap: 'wrap', paddingRight: 40 }}>
         <Portrait p={p} s={s} big />
         <div style={{ flex: '1 1 220px' }}>
-          <h2 style={{ margin: 0 }}>{fullName(p)}</h2>
+          <h2 style={{ margin: 0, textAlign: 'left' }}>{fullName(p)}</h2>
           <div class="small muted">
             {p.alive ? `${age(s, p)} years old` : `died ${p.deathYear !== undefined ? (p.deathYear < 0 ? `${-p.deathYear} BC` : `AD ${p.deathYear}`) : ''}`}
             {fam ? ` · House of the ${gentes(fam.nomen)}${fam.patrician ? ' (patrician)' : ''}${fam.headId === p.id ? ', its head' : ''}` : ''}
@@ -105,9 +109,10 @@ export function CharacterWindow({ s, id }: { s: GameState; id: string }) {
           </div>
           <div class="small">{me ? 'You' : kinTie(s, p) ? `Your ${kinTie(s, p)}` : ''}{p.currentOffice ? `${me || kinTie(s, p) ? ' · ' : ''}${OFFICES[p.currentOffice]?.name ?? p.currentOffice} this year` : p.gender === 'm' && offices.length ? `${me || kinTie(s, p) ? ' · ' : ''}${highestTitle(s, p)}` : ''}</div>
           <Traits p={p} />
+          {!me && saysText(s, p) && <p class="says">“{saysText(s, p)}”</p>}
         </div>
         {!me && (
-          <div style={{ textAlign: 'center', minWidth: 90 }}>
+          <div style={{ textAlign: 'center', minWidth: 90, marginRight: 44 }}>
             <div class="small muted">Opinion of you</div>
             <div style={{ fontSize: '1.8rem', fontFamily: 'var(--head)' }} class={p.opinion >= 25 ? 'good' : p.opinion <= -25 ? 'bad' : ''}>{signed(p.opinion)}</div>
           </div>
@@ -120,16 +125,28 @@ export function CharacterWindow({ s, id }: { s: GameState; id: string }) {
       <div class="grid2" style={{ marginTop: 10 }}>
         {!me && (
           <div class="card">
-            <h3>Why he feels as he does</h3>
+            <h3>Why {he} feels as {he} does</h3>
             {breakdown.length ? (
               <table class="small" style={{ width: '100%' }}>
                 <tbody>
                   {breakdown.map((m) => <tr key={m.r}><td>{m.r}</td><td style={{ textAlign: 'right' }} class={m.v > 0 ? 'good' : 'bad'}>{signed(m.v)}</td></tr>)}
                 </tbody>
               </table>
-            ) : <div class="small muted">He has no particular feeling about you.</div>}
+            ) : <div class="small muted">{he === 'he' ? 'He' : 'She'} has no particular feeling about you.</div>}
             {ctx.length > 0 && <div class="small muted" style={{ marginTop: 6 }}>{ctx.join(' · ')}</div>}
-            <div class="small muted" style={{ marginTop: 4 }}>What you did fades by about a seventh each year.</div>
+            <div class="small muted" style={{ marginTop: 4 }}>{keepsText(p)}</div>
+          </div>
+        )}
+        {!me && (
+          <div class="card">
+            <h3>The {p.gender === 'm' ? 'man' : 'woman'}</h3>
+            <div class="small">{likeText(p)}{want ? ` ${want}` : ''}</div>
+            {deeds.length > 0 && (
+              <>
+                <div class="small muted" style={{ marginTop: 8 }}>{he === 'he' ? 'He' : 'She'} will not forget:</div>
+                <ul class="stances">{deeds.map((d) => <li key={d.r}><span class="muted">{d.y < 0 ? `${-d.y} BC` : `AD ${d.y}`}</span> {d.to !== s.playerId && s.people[d.to] ? `(${shortName(s.people[d.to])}) ` : ''}{d.r}. <span class={d.v > 0 ? 'good' : 'bad'}>{signed(d.v)}</span></li>)}</ul>
+              </>
+            )}
           </div>
         )}
         {me && <AmbitionCard s={s} />}
