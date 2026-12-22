@@ -39,7 +39,7 @@ export type StageKind = 'battle' | 'trial' | 'election' | 'triumph' | 'funeral' 
 export type FoeLook = 'tribes' | 'dacians' | 'riders' | 'mailed' | 'pikes' | 'punic' | 'romans' | 'hillmen' | 'slaves';
 export type BattleGround = Ground | 'walls' | 'pass' | 'lake' | 'desert' | 'marsh' | 'sea' | 'rampart';
 /** where a trial is held: a court of the Forum, the emperor's audience hall, the Senate house */
-export type StageSet = 'forum' | 'hall' | 'curia' | 'campus' | 'night' | 'house' | 'road' | 'capitol' | 'treasury' | 'parade' | 'gate' | 'trophy' | 'retreat' | 'wedding';
+export type StageSet = 'forum' | 'hall' | 'curia' | 'campus' | 'night' | 'house' | 'road' | 'capitol' | 'treasury' | 'parade' | 'gate' | 'trophy' | 'retreat' | 'wedding' | 'eve';
 
 /** What an event may ask for. */
 export interface StageAsk {
@@ -200,6 +200,7 @@ export function stageView(s: GameState, pe: PendingEvent): StageView | undefined
   if (ask.ground) v.look.ground = ask.ground;
   if (ask.foe) v.look.foe = ask.foe;
   if (ask.set) v.look.set = ask.set;
+  if (id === 'stage_wing') v.look.set = 'eve'; // the camp the evening before: nobody has met yet (ui/stageEve.ts)
   if (ask.rite) v.look.rite = ask.rite;
   if (ask.sky) v.look.sky = ask.sky;
   if (ask.folk) v.look.folk = ask.folk;
@@ -383,7 +384,7 @@ export function stageEnd(s: GameState, v: StageView, pe: PendingEvent, was: Reco
     if (was.trial && !now.trial) won = now.trials > was.trials ? 'won' : 'lost';
     tide = won === 'won' ? 0.88 : won === 'lost' ? 0.12 : v.tide;
   } else if (v.kind !== 'election') tide = clamp(v.tide + (now.pop - was.pop) / 40, 0.06, 0.95);
-  const moment: Moment | undefined = v.kind !== 'battle' ? undefined : won === 'won' ? 'won' : won === 'lost' ? 'lost' : v.moment === 'before' || v.moment === 'hidden' ? 'shock' : v.moment;
+  const moment: Moment | undefined = v.kind !== 'battle' ? undefined : won === 'won' ? 'won' : won === 'lost' ? 'lost' : v.look.set === 'eve' ? 'before' : v.moment === 'before' || v.moment === 'hidden' ? 'shock' : v.moment;
   const view: StageView = { ...v, tide, moment, groups: v.kind === 'trial' ? v.groups.map((g) => ({ ...g, yours: Math.round(g.n * tide) })) : v.groups };
   view.says = sayOf(v.kind, v.unit, tide, moment, v.look.ground === 'walls');
   return { view, won };

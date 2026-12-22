@@ -6,6 +6,7 @@
 import { cloud, DEFS, drawn, fill, hatch, house, line, n, poly, rect, series, temple, tree, type Pt } from './titleScene';
 import * as F from './stageFigures';
 import { battlePlate } from './stageBattle';
+import { evePlate } from './stageEve';
 import { Cast, ground, H, hills, shine, sky, tower, W, wall } from './stageKit';
 import { momentPlate } from './momentArt';
 import type { StageView } from '../engine/stage';
@@ -246,7 +247,7 @@ function atrium(v: StageView, c: Cast): string {
 /** The whole plate as an <svg>. `key` keeps the ids of two plates on one page apart. */
 export function stagePlate(v: StageView, key = 'st'): string {
   const c = new Cast(key), l = v.look;
-  if (v.kind === 'battle') return battlePlate(v, key);
+  if (v.kind === 'battle') return l.set === 'eve' ? evePlate(v) : battlePlate(v, key);
   const body = momentPlate(v, c) ?? (v.kind === 'triumph' ? triumph(v, c) : v.kind === 'funeral' ? funeral(v, c)
     : l.set === 'hall' ? hall(v, c) : l.set === 'curia' ? curia(v, c) : l.set === 'campus' ? campus(c) : l.set === 'night' ? night(v, c) : trialForum(v, c));
   return `<svg class="st-plate${l.set === 'wedding' || (l.set === 'night' && v.kind === 'election' && !v.poll) ? ' st-dark' : ''}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="${v.kind === 'triumph' || l.set === 'hall' || l.set === 'road' || l.set === 'house' ? 'xMidYMax' : 'xMidYMid'} slice" aria-hidden="true" focusable="false">${DEFS}${c.defs()}${g(body)}</svg>`;
