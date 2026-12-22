@@ -318,6 +318,7 @@ import './suiUxor'; // your wife,
 import './suiFilius'; // a grown son,
 import './suiFilia'; // a married daughter,
 import './suiServus'; // the man who keeps your books,
+import './arcana'; // the other secrets of a house, of which a life has two or three,
 import './contubernales'; // and the men of your tent, in camp and after it
 import type { GameState } from './types';
 import { LAWS } from '../data/laws';
