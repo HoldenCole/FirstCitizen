@@ -7,6 +7,7 @@ import * as fx from '../src/engine/effects';
 import { digest, foeLook, goesOn, stageAsk, stageEnd, stageView, voters, type StageView } from '../src/engine/stage';
 import { EDGE, openStages } from '../src/engine/stageBeats';
 import { plateKey, stagePlate } from '../src/ui/stageArt';
+import { dated, outOfYear } from '../src/data/datedThings';
 import type { GameState } from '../src/engine/types';
 
 const game = (o: Record<string, unknown> = {}): GameState => createNewGame({ praenomen: 'Gaius', nomen: 'Valerius', cognomen: 'Varro', background: 'nobilis', seed: 7, scenario: 'gracchi', ...o } as never);
@@ -109,6 +110,7 @@ describe('the first steps', () => {
           const said = [ev.title(s, pe.ctx), ev.text(s, pe.ctx), v!.says, v!.place, v!.against, ...ev.options.map((x) => x.hint?.(s, pe.ctx) ?? '')];
           const i = ev.options[k] && !ev.options[k].blocked?.(s, pe.ctx) ? k : 0;
           said.push(resolveEvent(s, i));
+          if (pe.eventId.startsWith('stage_')) expect(outOfYear(dated(said.join('\n'), s.year), s.year).map((d) => d.re.source), `${scenario} ${pe.eventId}`).toEqual([]);
           expect(said.join('\n'), `${scenario} ${pe.eventId}`).not.toMatch(/undefined|NaN|\[object/);
         }
         expect(s.pending.some((p) => p.eventId === id), `${scenario} ${id}`).toBe(false);
