@@ -1372,7 +1372,7 @@ body:has(.modal) .tutorial { display: none; } body:has(.modal) .toasts { width: 
 @media (max-width: 720px) {
   .title-menu button { padding-left: 1.1em; margin-left: -1.1em; min-height: 44px; } .title-menu button::before { left: 0 !important; }
   .ng-steps { gap: 0; justify-content: space-between; margin: 0 16px; padding: 10px 0; } .ng-steps button { font-size: 0.98rem; min-height: 40px; } .ng-steps i { display: none; }
-  .ng-body { padding: 14px 16px 20px; } .ng-two, .ng-two.even { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .ng-body { padding: 14px 16px 20px; } .ng-two, .ng-two.even { grid-template-columns: minmax(0, 1fr); gap: 16px; } .ng-body .look-side { top: -15px; background: var(--paper-hi); }
   .ng-tell .title-vignette { display: none; } .ng-tell h2, .ng-sum h2 { font-size: 1.6rem; } .ng-two:not(.even) .ng-tell { order: -1; min-height: 11.5rem; }
   .ng-list button { min-height: 44px; } .ng-sum dl > div { grid-template-columns: minmax(0, 1fr) auto; } .ng-sum dd { grid-column: 1; } .ng-sum dl button { grid-row: 1; grid-column: 2; min-height: 32px; }
   .ng-foot { grid-template-columns: auto 1fr; padding: 10px 16px; } .ng-foot .ng-who { grid-column: 1 / -1; grid-row: 1; text-align: center; } .ng-foot .ng-who:empty { display: none; } .ng-foot .btn { min-height: 44px; } .ng-who .linkish { min-height: 32px; }
