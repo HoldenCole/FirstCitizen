@@ -1,61 +1,74 @@
-// The face editor: one panel for the new-game screen and for any time during the game. Every part can be chosen or given
-// back to blood and fashion ("As fashion has it"), which then changes with age, rank and the year.
+// The face editor: one large portrait, and beside it a line of words for each thing that can be changed, with an arrow at
+// either side. Used for the new life (ui/title.tsx) and at any time during the game. Hair, beard and dress can be given
+// back to fashion on their own line, everything at once by "Leave to fate"; it then changes with age, rank and the year.
+import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import type { GameState, Look, Person } from '../engine/types';
+import { addYears } from '../engine/util';
 import { Face, Modal } from './common';
 import { castReady } from './castArt';
-import { hash } from './coinSvg';
-import { BEARDS, bloodOf, CLOTHS, DRESSES, EYES, faceIndex, fashion, HAIRS, HUES, MEN, setLook, SKINS, WALLS, WOMEN, yearsOld, type Swatch } from './looks';
+import { moveFocus } from './keys';
+import { BARE, HAIRS, lookLines, setLook, sixLooks, yearsOld } from './looks';
 import { store } from './store';
 
-const any = <T,>(l: readonly T[]): T => l[Math.floor(Math.random() * l.length)];
-
-function Swatches({ list, value, onPick, over = [255, 255, 255] }: { over?: number[]; list: Swatch[]; value: string | number; onPick: (i: number, id: string) => void }) {
-  return <div class="row">{list.map((x, i) => (
-    <button type="button" key={x.id} class={`look-swatch ${value === x.id || value === i ? 'sel' : ''}`} style={{ background: `rgb(${x.rgb.map((v, k) => Math.round(v * over[k] / 255)).join(',')})` }} aria-label={x.name} aria-pressed={value === x.id || value === i} tabIndex={(value === x.id || value === i) || (!i && !list.some((y, k) => value === y.id || value === k)) ? 0 : -1} data-tip={x.name} onClick={() => onPick(i, x.id)} />
-  ))}</div>;
-}
-function Choices({ list, value, auto, onPick }: { list: readonly (readonly [string, string])[]; value?: string; auto?: string; onPick: (v: string | undefined) => void }) {
-  const now = list.find((x) => x[0] === auto)?.[1];
-  return <div class="row">
-    {auto && <button type="button" class={`btn small ${value ? '' : 'primary'}`} aria-pressed={!value} tabIndex={value ? -1 : 0} data-tip={now ? `Changes with age, rank and the year. Now: ${now.toLowerCase()}.` : undefined} onClick={() => onPick(undefined)}>As fashion has it</button>}
-    {list.map(([id, name]) => <button type="button" key={id} class={`btn small ${value === id ? 'primary' : ''}`} aria-pressed={value === id} tabIndex={value === id || (!auto && !value && id === list[0][0]) ? 0 : -1} onClick={() => onPick(id)}>{name}</button>)}
-  </div>;
-}
-
-export function LookEditor({ s, p, change, preview }: { s: GameState; p: Person; change: (x: Partial<Look>) => void; preview?: string }) {
-  const female = p.gender === 'f', a = yearsOld(s, p), child = a < 14, l = p.look ?? {}, b = bloodOf(s, p), auto = fashion(s, p), face = faceIndex(s, p);
-  const who = child ? (female ? 'g' : 'b') : female ? 'f' : 'm', dresses = DRESSES[female ? 'f' : 'm'], dress = l.dress ?? auto.dress, h = hash(p.id);
-  const chance = () => change({ face: Math.floor(Math.random() * (female ? WOMEN : MEN)), skin: any([0, 1, 1, 1, 2, 2, 3, 4, 5]), eyes: any(EYES).id, hue: any(HUES.slice(0, 7)).id, hair: any(HAIRS[who])[0], beard: undefined, cloth: Math.floor(Math.random() * CLOTHS.length), wrap: Math.floor(Math.random() * CLOTHS.length), wall: Math.floor(Math.random() * WALLS.length) });
-  const clear = () => change({ face: undefined, skin: undefined, eyes: undefined, hue: undefined, hair: undefined, beard: undefined, dress: undefined, cloth: undefined, wrap: undefined, wall: undefined, dyed: undefined });
+/** the thing to turn, its words and its arrows: left and right change it, up and down go to the next */
+function Line({ name, words, at, onPick, first }: { name: string; words: string[]; at: number; onPick: (i: number) => void; first?: boolean }) {
+  const step = (by: number) => (e: Event) => { onPick((at + by + words.length) % words.length); (e.currentTarget as HTMLElement).closest('.look-line')?.querySelector<HTMLElement>('.look-words')?.focus({ preventScroll: true }); };
   return (
-    <div class="look-editor">
+    <div class="look-line">
+      <span class="look-name">{name}</span>
+      <button type="button" tabIndex={-1} aria-label={`${name}: the one before`} onClick={step(-1)}>‹</button>
+      <span class="look-words" role="slider" tabIndex={0} data-first={first || undefined} aria-label={name} aria-valuemin={1} aria-valuemax={words.length} aria-valuenow={at + 1} aria-valuetext={words[at]} onClick={step(1)}>{words[at]}</span>
+      <button type="button" tabIndex={-1} aria-label={`${name}: the next`} onClick={step(1)}>›</button>
+    </div>
+  );
+}
+
+/** the ages at which the man of a new life can be looked at */
+export interface SeenAt { ages: number[]; at: number; words: (a: number) => string; pick: (a: number) => void }
+/** `head` stands above the lines, `name` under the portrait; `seen` belongs to the new life, where age is still open. */
+export function LookEditor({ s, p, change, head, name, seen }: { s: GameState; p: Person; change: (x: Partial<Look>) => void; head?: ComponentChildren; name?: string; seen?: SeenAt }) {
+  const [turn, setTurn] = useState(0);
+  const female = p.gender === 'f', now = yearsOld(s, p), lines = lookLines(s, p), l = p.look ?? {};
+  // six strangers of the new life are met at different ages; in the game everyone is as old as he is
+  const ages = seen ? [0, 2, 1, 0, 3, 1].map((i) => seen.ages[(i + turn) % seen.ages.length]) : Array<number>(6).fill(now);
+  const six = sixLooks(p.id, turn, female, ages, !seen);
+  const worn = (x: Look) => (Object.keys(BARE) as (keyof Look)[]).every((k) => x[k] === l[k]);
+  const keys = (e: KeyboardEvent) => {
+    const on = e.target as HTMLElement, side = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+    if (e.ctrlKey || e.metaKey || e.altKey || on.matches('input, select')) return;
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); moveFocus(e.key === 'ArrowUp' ? 'up' : 'down'); return; }
+    const line = on.closest('.look-line');
+    if (line && (side || e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); line.querySelectorAll('button')[side < 0 ? 0 : 1].click(); }
+    const row = side ? [...(on.closest('.look-six')?.querySelectorAll('button') ?? [])] : [];
+    if (row.length) { e.preventDefault(); row[(row.indexOf(on as HTMLButtonElement) + side + row.length) % row.length].focus(); }
+  };
+  const look = (x: Look) => { const hair = Object.values(HAIRS).flat().find((h) => h[0] === x.hair)?.[1], skin = lookLines(s, { ...p, look: x }).find((q) => q.id === 'skin'); return `${hair}, ${skin?.options[skin.at].words} skin`; };
+  return (
+    <div class="look-editor" onKeyDown={keys}>
       <div class="look-side">
-        <div class="portrait face big"><Face s={s} p={p} w={preview ? 170 : 190} /></div>
-        <div class="row" style={{ justifyContent: 'center' }}>
-          <button type="button" class="btn small" onClick={chance}>Surprise me</button>
-          <button type="button" class="btn small" onClick={clear}>Leave to fate</button>
+        <div class="look-face"><Face s={s} p={p} w={320} /></div>
+        <div class="look-under">
+          {name && <b>{name}</b>}
+          <button type="button" class="linkish" onClick={() => change({ ...BARE, dress: undefined })}>Leave it to fate</button>
         </div>
       </div>
-      <div>
-        <div class="look-row"><h4>Face</h4>
-          <div class="look-faces">{Array.from({ length: female ? WOMEN : MEN }, (_, i) => (
-            <button type="button" key={i} class={i === face ? 'sel' : ''} aria-label={`Face ${i + 1}`} aria-pressed={i === face} onClick={() => change({ face: i })}><Face s={s} p={{ ...p, look: { ...l, skin: l.skin ?? b.skin, eyes: l.eyes ?? b.eyes, hue: l.hue ?? b.hue, face: i } }} w={56} close /></button>
-          ))}</div>
+      <div class="look-main">
+        {head}
+        <div class="look-lines">
+          {lines.map((x, i) => <Line key={x.id} name={x.name} words={x.options.map((o) => o.words)} at={x.at} first={!i} onPick={(to) => change(x.options[to].look)} />)}
+          {seen && <Line name="Seen at" words={seen.ages.map(seen.words)} at={Math.max(0, seen.ages.indexOf(seen.at))} onPick={(i) => seen.pick(seen.ages[i])} />}
         </div>
-        <div class="look-row"><h4>Skin</h4><Swatches over={[232, 184, 154]} list={SKINS} value={l.skin ?? b.skin} onPick={(i) => change({ skin: i })} /></div>
-        <div class="look-row"><h4>Eyes</h4><Choices list={EYES.map((x) => [x.id, x.name] as const)} value={l.eyes ?? b.eyes} onPick={(v) => change({ eyes: v })} /></div>
-        {a >= 4 && <div class="look-row"><h4>Hair</h4><Choices list={HAIRS[who]} value={HAIRS[who].some((x) => x[0] === l.hair) ? l.hair : undefined} auto={auto.hair} onPick={(v) => change({ hair: v })} /></div>}
-        <div class="look-row"><h4>Hair colour</h4><Swatches list={HUES} value={l.hue ?? b.hue} onPick={(_, id) => change({ hue: id })} />
-          {a >= 38 && <label class="small look-dye"><input type="checkbox" checked={!!l.dyed} onChange={() => change({ dyed: !l.dyed })} /> Dye it, so the grey does not show</label>}
+        {now >= 14 && <p class="small muted">What is left to fashion changes with age, rank and the year.{!female && !lines.some((x) => x.id === 'cloth') ? ' The purple border comes with a praetorship, the wreath with a triumph.' : ''}</p>}
+        <div class="look-six" role="group" aria-label="Six to begin from">
+          {six.map((x, i) => {
+            const sat = { ...p, look: { ...x, ...(l.dress ? { dress: l.dress } : {}) }, birthYear: addYears(p.birthYear, now - ages[i]) };
+            return <button type="button" key={`${turn}.${i}`} class={worn(x) ? 'sel' : ''} aria-pressed={worn(x)} aria-label={`${look(x)}${seen ? `, seen at ${ages[i]}` : ''}`} onClick={() => { change({ ...BARE, ...x }); seen?.pick(ages[i]); }}>
+              <Face s={s} p={sat} w={84} />{seen && <span>at {ages[i]}</span>}
+            </button>;
+          })}
+          <button type="button" class="linkish" onClick={() => setTurn(turn + 1)}>Six others</button>
         </div>
-        {who === 'm' && a >= 16 && <div class="look-row"><h4>Beard</h4><Choices list={BEARDS} value={l.beard} auto={auto.beard} onPick={(v) => change({ beard: v })} /></div>}
-        {!child && <div class="look-row"><h4>Dress</h4><Choices list={dresses} value={l.dress} auto={auto.dress} onPick={(v) => change({ dress: v })} />
-          {!female && dress === 'toga' && <div class="small muted" style={{ marginTop: 4 }}>The purple border comes with a praetorship, the wreath with a triumph.</div>}
-        </div>}
-        {(female || child || dress !== 'toga') && <div class="look-row"><h4>{female ? 'Stola' : 'Tunic'} colour</h4><Swatches list={CLOTHS} value={l.cloth ?? (female ? 1 + (h % 9) : h % 3 ? 0 : 7)} onPick={(i) => change({ cloth: i })} /></div>}
-        {!child && (dress === 'palla' || dress === 'cloak') && <div class="look-row"><h4>{female ? 'Palla' : 'Cloak'} colour</h4><Swatches list={CLOTHS} value={l.wrap ?? (female ? 1 + ((h >>> 4) % 9) : 1)} onPick={(i) => change({ wrap: i })} /></div>}
-        <div class="look-row"><h4>Background</h4><Swatches list={WALLS} value={l.wall ?? (h >>> 7) % 6} onPick={(i) => change({ wall: i })} /></div>
       </div>
     </div>
   );

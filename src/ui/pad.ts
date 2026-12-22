@@ -35,6 +35,8 @@ function turn(dir: Dir): boolean {
   const el = document.activeElement;
   const by = dir === 'right' ? 1 : dir === 'left' ? -1 : 0;
   if (!by) return false;
+  const line = el?.closest('.look-line'); // a line of the face editor: its arrows
+  if (line) { line.querySelectorAll('button')[by > 0 ? 1 : 0].click(); return true; }
   if (el instanceof HTMLSelectElement) {
     let i = el.selectedIndex + by;
     while (el.options[i]?.disabled) i += by;
