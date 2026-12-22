@@ -282,6 +282,9 @@ button[data-tip], a[data-tip] { cursor: pointer; }
 
 .debate .speech { border-left: 3px solid var(--gold, var(--gold)); padding: 4px 10px; margin: 6px 0; }
 .debate .quote { font-style: italic; }
+.debate .how { margin: 2px 0; color: var(--ink-2); }
+.sitting { margin: 10px 0; padding: 6px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); } .sitting p, .remit p { margin: 4px 0; max-width: 68ch; }
+.remit { margin: 14px 0; } .remit i { color: var(--rubric); }
 .warn-box { background: color-mix(in srgb, var(--rubric) 8%, transparent); border: 1px solid color-mix(in srgb, var(--rubric) 35%, transparent); padding: 6px 10px; border-radius: 4px; }
 details summary { cursor: pointer; }
 
