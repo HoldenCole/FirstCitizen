@@ -296,6 +296,7 @@ import './traianusRomae';
 import './annusDecii';
 import './tetrarchia';
 import './galbaeIter';
+import './hingeStage'; // which of them are played full screen
 import './daciaRomae'; // the end of the Dacian war seen from Rome: the king's head on the stairs, the games of 123 days
 import './amiciAfricae'; // Rome's first friends in Africa: Syphax's centurions in 213 BC, grain from Egypt in 210 BC (R473)
 import './institor'; // your man abroad: a freedman trading for the house at Delos or Alexandria, his letters and his dangers (R477)
