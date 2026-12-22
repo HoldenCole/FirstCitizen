@@ -2,6 +2,7 @@
 // his fortune and answer for his life: his debts, his luxury, his bribes. Against a man they find unworthy they set
 // the nota, the censor's mark, and strike him from the Senate roll until the people elect him again. One censor is
 // stricter than the other, and may be your enemy.
+import { falls } from './vitaeState';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { addOpinion, player, shortName } from './util';
@@ -85,6 +86,7 @@ function notaFalls(s: GameState): string {
   s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(pc)} was struck from the Senate by the censors.`);
   // the censors strike a name from the roll; they cannot take back an office the people gave
   const o = pc.currentOffice ? OFFICES[pc.currentOffice]?.name.toLowerCase() : undefined;
+  falls(s, 'nota');
   return fx.join(`Your name is struck from the roll of the Senate${o ? `. You serve out your year as ${o}, for the people gave you that and the censors cannot take it back` : ''}`, fx.dignitas(s, -12));
 }
 Object.assign(EVENTS, EV);

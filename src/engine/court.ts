@@ -498,7 +498,7 @@ const COURT_EVENTS: Record<string, EventDef> = {
           }
           if (chance(s, 0.5)) { playerDies(s, 'executed for conspiracy', true); return ''; }
           addOpinion(pr, -40);
-          return fx.join('The plot is betrayed. You escape with your life.', exilePlayer(s, 10));
+          return fx.join('The plot is betrayed. You escape with your life.', exilePlayer(s, 10, { fled: true }));
         },
       },
       { label: 'Betray them to the Princeps.', hint: (s) => `His opinion +40; dignitas +20, ${imperialNames(s) ? 'Traditionalists' : 'Optimates'} −10; a senator who dislikes you, if there is one, is executed (his house −40)`, effect: (s) => {

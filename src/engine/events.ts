@@ -1,3 +1,4 @@
+import { atTheGrave } from './vitaeState';
 import { COURSES } from '../data/schools';
 import { fileLines, fileUnder, sceneDate } from './sceneDate';
 import { nextEntryText } from './romanYear';
@@ -364,6 +365,7 @@ function hasProp(s: GameState, type: string) {
 
 /** The funeral speech: what the dead man himself did, spoken by his heir (or, for a boy, by the eldest man of the house). */
 /** He died condemned for the Christian faith, while the magistrates still put Christians to death. */
+const mourners = (s: GameState, c: Ctx): void => atTheGrave(s, c, !!c.hostis || condemned(s, c));
 const condemned = (s: GameState, c: Ctx): boolean => s.year < 313 && /^a martyr\b/.test(String(c.cause ?? ''));
 function eulogy(s: GameState, deadId: string, heir: Person, crowns = '', high = ''): string {
   const d = s.people[deadId];
@@ -516,18 +518,18 @@ export const EVENTS: Record<string, EventDef> = {
       return `${c.deceased} is dead at ${c.age}${c.cause ? `, ${c.cause}` : ''}. The funeral procession winds through the Forum; ${houseHasMasks(s) ? 'actors wear the wax masks of the ancestors, and ' : ''}from the Rostra ${eulogy(s, String(c.deadId ?? ''), h, String(c.crowns ?? ''), String(c.high ?? ''))}\n\nThe funeral and legacies cost ${Number(c.funeral).toLocaleString()} denarii.\n\nYou are now ${fullName(h)}, aged ${age(s, h)}, head of the house. ${houseHasMasks(s) ? 'The masks in the atrium watch you. Live up to them.' : 'There are no masks in your atrium yet. Earn the first.'}`;
     },
     options: [
-      { label: 'Take up the burden of the house.', hint: () => 'A plain rite: stress +5', effect: (s) => fx.join(fx.stress(s, 5)) },
+      { label: 'Take up the burden of the house.', hint: () => 'A plain rite: stress +5', effect: (s, c) => { mourners(s, c); return fx.join(fx.stress(s, 5)); } },
       { label: 'Speak the laudatio yourself, from the Rostra.', hint: (s) => `Your oratory ${stat(player(s), 'oratory')}: a fine speech ${Math.round(laudChance(s) * 100)}% (dignitas +8, popularity +3); a poor one dignitas −2, stress +4`,
         hidden: (s, c) => !!c.hostis || condemned(s, c),
         blocked: (s, c) => (c.hostis ? 'No one speaks for a public enemy.' : age(s, player(s)) < 12 ? 'You are too young to speak in the Forum.' : null),
-        effect: (s) => (rand(s) < laudChance(s) ? fx.join('The Forum falls silent, then weeps. Men say a new voice has been heard in Rome', fx.dignitas(s, 8), fx.popularity(s, 3)) : fx.join('Your voice breaks; the crowd drifts away before you finish', fx.dignitas(s, -2), fx.stress(s, 4))) },
+        effect: (s, c) => { mourners(s, c); return rand(s) < laudChance(s) ? fx.join('The Forum falls silent, then weeps. Men say a new voice has been heard in Rome', fx.dignitas(s, 8), fx.popularity(s, 3)) : fx.join('Your voice breaks; the crowd drifts away before you finish', fx.dignitas(s, -2), fx.stress(s, 4)); } },
       { label: 'Ask a great man to give the laudatio.', labelFn: (s) => { const l = laudator(s); return l ? `Ask ${shortName(l)} to give the laudatio.` : 'Ask a great man to give the laudatio.'; },
         hint: () => 'Dignitas +10, house prestige +3, he takes an interest in you (opinion +15); it costs influence 5: you owe him',
         hidden: (s, c) => !!c.hostis || condemned(s, c),
         blocked: (s, c) => (c.hostis ? 'No one speaks for a public enemy.' : !laudator(s) ? 'No great man of Rome is friendly enough to speak for your house.' : null),
-        effect: (s) => { const l = laudator(s)!; addOpinion(l, 15, 'He spoke at your father\'s funeral'); s.families[s.playerFamilyId].prestige += 3; return fx.join(`${shortName(l)} speaks of the dead as of a friend, and of you as his hope`, fx.dignitas(s, 10), fx.influence(s, -5), 'house prestige +3'); } },
+        effect: (s, c) => { mourners(s, c); const l = laudator(s)!; addOpinion(l, 15, 'He spoke at your father\'s funeral'); s.families[s.playerFamilyId].prestige += 3; return fx.join(`${shortName(l)} speaks of the dead as of a friend, and of you as his hope`, fx.dignitas(s, 10), fx.influence(s, -5), 'house prestige +3'); } },
       { label: 'Give funeral games at the tomb: gladiators for the dead.', hint: () => '−30,000 denarii; popularity +10, dignitas +4', hidden: (s, c) => !!c.hostis || condemned(s, c), blocked: (s, c) => (c.hostis ? 'No games are given for a public enemy.' : s.player.money < 30_000 ? 'You need 30,000 denarii.' : null),
-        effect: (s) => fx.join('Three days of games in his memory. The crowd chants his name, and yours', fx.money(s, -30_000), fx.popularity(s, 10), fx.dignitas(s, 4)) },
+        effect: (s, c) => { mourners(s, c); return fx.join('Three days of games in his memory. The crowd chants his name, and yours', fx.money(s, -30_000), fx.popularity(s, 10), fx.dignitas(s, 4)); } },
     ],
   },
   will_contested: {
@@ -1140,11 +1142,6 @@ export const EVENTS: Record<string, EventDef> = {
       },
       { label: 'Read the philosophers, as exiles do.', hint: () => '+1 Learning (or the chance of it), stress −6', effect: (s) => fx.join(fx.improve(s, 'learning'), fx.stress(s, -6)) },
     ],
-  },
-  bankruptcy: {
-    id: 'bankruptcy', image: '📉', title: () => 'Bankrupt',
-    text: (_s, c) => `Your creditors have lost patience. Bailiffs strip your properties and sell them at auction in the Forum, to jeering crowds.${Number(c.senator) ? '\n\nA man without the senatorial census cannot sit in the Senate: the censors strike your name from the roll. You will have to win office again to return.' : ''}`,
-    options: [{ label: 'Start again from nothing.', effect: (s) => fx.stress(s, 20) }],
   },
   loan_repaid: {
     id: 'loan_repaid', image: '🪙', title: () => 'A Debt Repaid',

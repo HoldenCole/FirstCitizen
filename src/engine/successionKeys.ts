@@ -8,7 +8,7 @@ import type { GameState, Person, PlayerState } from './types';
 export const HIS_FLAGS = [
   'lacessitAt', 'campLost', 'followAt', 'spoilsDedicated', 'styleMonths', 'tiroGoneAt', 'stageEdge',
   // the courts and the Forum
-  'nearAt', 'resAt', 'natureSaid', 'natureGrief', 'pythiaAt', 'pythiaYear', 'juryBribes', 'delatorNamed', 'casesWon', 'acqCases', 'vis', 'deposedTribune', 'backlashHeat', 'quaestioBribes', 'falseOmens', 'skiesAt',
+  'nearAt', 'medium', 'resAt', 'natureSaid', 'natureGrief', 'pythiaAt', 'pythiaYear', 'juryBribes', 'delatorNamed', 'casesWon', 'acqCases', 'vis', 'deposedTribune', 'backlashHeat', 'quaestioBribes', 'falseOmens', 'skiesAt',
   // the polls: his defeats aside (repulsa_, below), what he won for one year's vote and what barred him from it
   'dreamVotes', 'dreamVotesYear', 'favourVotes', 'favourVotesYear', 'friendVotes', 'friendVotesYear', 'beneficiumVotes', 'beneficiumVotesYear',
   'morbusVotes', 'morbusVotesYear', 'promiseVotes', 'promiseVotesYear', 'promiseAskYear', 'handVotes', 'handVotesYear', 'escortVotes', 'escortVotesYear',
@@ -30,7 +30,7 @@ export const HIS_FLAGS = [
 ];
 /** His own, by string flag. */
 export const HIS_SFLAGS = [
-  'curiaClash', 'risingHeld', 'matchNo', 'libMind', 'decianPaper',
+  'wants', 'graveWord', 'curiaClash', 'risingHeld', 'matchNo', 'libMind', 'decianPaper',
   'pythia', 'pythiaRead', 'pythiaSnap', 'pythiaLast', 'councilLast',
   'friendVotesWhy', 'ranAgainst', 'leaderOf', 'pact', 'amicusOf', 'boundMotion', 'boundTo', 'boundVote', 'tribuneWith', 'tribuneProv',
   'soldierPatronFamily', 'morbusCare', 'quaestorPost', 'prodigyPatron', 'lastWarProv', 'filiusAt', 'tiroMen', 'talkLast',

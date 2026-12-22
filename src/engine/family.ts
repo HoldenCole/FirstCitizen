@@ -1,3 +1,4 @@
+import { lastLines, lastWords } from './vitaeState';
 import { imperialNames } from './factionNames';
 import { dropPersonal } from './successionKeys';
 import { dowryOfWife, recordDowry } from './dowryState';
@@ -517,6 +518,7 @@ export function playerDies(s: GameState, cause: string, hostis = false): void {
   // the scene of his death (engine/valetudo.ts, R528): where he is, who stands at the bed, what the house held, read now
   const heirRel = heir ? relationLabel(s, heir) : '';
   const scene = heir ? deathScene(s, pc, heir, heirRel, cause) : undefined;
+  const said = lastWords(s, heir?.id); // and what those he helped and hurt will say at the grave (engine/vitae.ts)
   const high = lifeDeeds(s).join('|'); // what the speaker at the bier will tell, while his friends are still his
   const before = { cliB: s.player.clients, infB: Math.round(s.player.influence), popB: Math.round(s.player.popularity), optimatesB: Math.round(s.player.standing.optimates), moderatesB: Math.round(s.player.standing.moderates), popularesB: Math.round(s.player.standing.populares), digDead: Math.round(pc.dignitas) };
   log(s, `${fullName(pc)} dies ${cause}, aged ${a}.`, 'bad');
@@ -546,6 +548,7 @@ export function playerDies(s: GameState, cause: string, hostis = false): void {
   }
   if (s.senate.princepsSenatus === pc.id) delete s.senate.princepsSenatus;
   if (!heir) {
+    lastLines(s, said, shortName(pc));
     const elder = heirsElder(s); // the consul whose son he was, or his grandson, is still alive (engine/heir.ts)
     s.gameOver = { reason: elder ? `${fullName(pc)} died without an heir, in the lifetime of ${shortName(elder)}. The old man buries him, and there is no one left of the house to come after either of them.` : `${fullName(pc)} died without an heir. The house falls silent${isFreedman(s) ? '. There was no one before him, and there is no one after' + (s.flags.libTomb ? '; the stone by the road has his name on it' : '') : '; its masks gather dust in the atrium'}.`, score: legacyScore(s) };
     return;
@@ -566,7 +569,7 @@ export function playerDies(s: GameState, cause: string, hostis = false): void {
   const funeral = hostis ? 0 : Math.round(Math.max(0, s.player.money) * 0.1);
   const { crowns, after } = passHouse(s, pc, heir, deadRank, { estateBefore, funeral });
   if (hostis) delete s.sflags.luctusGentium; // no court orders mourning for a man Rome has killed
-  s.pending.unshift({ eventId: 'succession', ctx: { heirId: heir.id, funeral, deceased: fullName(pc), age: a, deadId: pc.id, cause, crowns, ...(hostis ? { hostis: 1, fine } : {}), ...(high ? { high } : {}), ...before, ...after } });
+  s.pending.unshift({ eventId: 'succession', ctx: { heirId: heir.id, funeral, deceased: fullName(pc), age: a, deadId: pc.id, cause, crowns, ...(hostis ? { hostis: 1, fine } : {}), ...(high ? { high } : {}), ...said, ...before, ...after } });
   // his last scene comes before his funeral: a deathbed if death came slowly, a few lines if it came at once (engine/valetudo.ts)
   if (scene) s.pending.unshift(scene);
 }

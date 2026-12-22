@@ -12,6 +12,13 @@ import { createNewGame } from '../src/engine/newgame';
 import { NOTE_EVERY } from '../src/engine/nature';
 import { ownOf, RES_ALL, resMeets, resOf, wasOf } from '../src/engine/res';
 import { openTalk } from '../src/engine/sermo';
+import { ARCANA } from '../src/data/arcana';
+import { GRAVE, MEDIUM, RUINS, type Grave, type Told0 } from '../src/data/vitae';
+import { playerDies } from '../src/engine/family';
+import { highPoints } from '../src/engine/highPoints';
+import { arcBegins, HOUSE_SECRETS, MOST } from '../src/engine/sui';
+import { stopped, type Beat } from '../src/engine/scenae';
+import { falls, mediumScene } from '../src/engine/vitaeState';
 import type { GameState, Person } from '../src/engine/types';
 import { build, type Recipe } from './fixtures/eventStates';
 
@@ -136,5 +143,122 @@ describe('the bride', () => {
     const texts = [14, 35].map((n) => { const s = recipe('sponsa_loquitur'), c = s.pending[0].ctx, w = s.people[String(c.pid)]; w.birthYear = s.year - n; if (w.birthYear === 0) w.birthYear = -1; return [EVENTS.sponsa_loquitur.text(s, c), ...[0, 1, 2].map((i) => EVENTS.sponsa_loquitur.options[i].effect(s, c))]; });
     texts[0].forEach((t, i) => expect(t.replace(/Her opinion.*|\d+/g, '')).not.toBe(texts[1][i].replace(/Her opinion.*|\d+/g, '')));
     expect(texts[1].join(' ')).not.toMatch(/I will be short|My brother does that|My father wishes it/);
+  });
+});
+
+/** Every line of a beat is a whole one, whatever way the dice fall. */
+export function cleanBeat(b: Beat): void {
+  clean(b.text);
+  expect(b.opts.length).toBeGreaterThanOrEqual(2);
+  for (const o of b.opts) { clean(o.say); clean(stopped(o.then)); if (o.bad) clean(stopped(o.bad)); if (o.p !== undefined) expect(o.bad, o.say).toBeTruthy(); }
+}
+/** Answers every scene of these ids with the n-th choice that is open. */
+function playOut(s: GameState, ids: RegExp, n = 0, max = 12): string[] {
+  const seen: string[] = [];
+  while (max-- > 0 && s.pending[0] && ids.test(s.pending[0].eventId)) {
+    const pe = s.pending[0], ev = EVENTS[pe.eventId];
+    const open = ev.options.map((o, i) => ({ o, i })).filter(({ o }) => !o.hidden?.(s, pe.ctx) && !o.blocked?.(s, pe.ctx));
+    seen.push(ev.text(s, pe.ctx));
+    resolveEvent(s, open[Math.min(n, open.length - 1)].i);
+  }
+  return seen;
+}
+
+describe('the secrets of the house', () => {
+  it('there are fifteen, and each of the new ones is whole on every path', () => {
+    expect(HOUSE_SECRETS.length).toBeGreaterThanOrEqual(12);
+    expect(new Set(HOUSE_SECRETS).size).toBe(HOUSE_SECRETS.length);
+    for (const a of ARCANA) {
+      const walk = (did: string[]): void => {
+        const f = a.scenes[did.length];
+        if (!f) return;
+        const b = f({ name: 'Livia', did, he: 'she' });
+        cleanBeat(b);
+        b.opts.forEach((o, i) => walk([...did, o.k ?? String(i)]));
+      };
+      walk([]);
+    }
+  });
+  it('a life has at most three, and the next life of the same player has others', () => {
+    const heard: Record<string, number> = {}, lives: string[][] = [];
+    for (const seed of [11, 12, 13]) {
+      const s = game({ scenario: 'gracchi', seed }); quiet(s); s.heard = heard;
+      s.player.money = 60_000; s.people[s.playerId].birthYear = s.year - 34;
+      for (let m = 0; m < 400; m++) {
+        s.stats.monthsPlayed += 3; s.pending = [];
+        for (const a of Object.values(s.player.arcs ?? {})) a.st = '';
+        arcBegins(s);
+      }
+      lives.push(Object.keys(s.player.arcs ?? {}).filter((k) => HOUSE_SECRETS.includes(k)));
+      expect(lives[lives.length - 1].length).toBeLessThanOrEqual(MOST);
+      expect(lives[lives.length - 1].length).toBeGreaterThanOrEqual(2);
+    }
+    expect(lives[1].some((k) => lives[0].includes(k))).toBe(false);
+  });
+});
+
+describe('a life has a shape', () => {
+  const t0: Told0 = { k: 'exile', v: 0, age: 40, wife: 'Livia', child: 'Gaius', childF: false, mother: 'Aurelia', friend: 'M. Bibulus', steward: 'Pallas', he: 'Marcus', best: 'A. Rupilius', bestT: 'you voted to spare him', bestSaid: 'he voted to spare me', bestF: false, worst: 'M. Silus', worstT: 'you ruined him', worstSaid: 'he ruined me', worstF: false, masks: true, senator: true, year: -60, did: '', name: 'the Dacians' };
+  const bare: Told0 = { ...t0, wife: '', child: '', mother: '', friend: '', best: '', bestT: '', worst: '', worstT: '', masks: false, senator: false };
+  it('every beat is whole, for a man with everybody and for a man with nobody', () => {
+    for (const t of [t0, bare]) for (const v of [0, 1, 2]) for (const did of ['', 'best', 'worst', 'none', 'read']) {
+      for (const f of MEDIUM) cleanBeat(f({ ...t, v, did }));
+      for (const fs of Object.values(RUINS)) for (const f of fs) cleanBeat(f({ ...t, v, did }));
+    }
+    const a = { name: 'A. Rupilius', f: false, said: 'he voted to spare me', kin: false }, w = { name: 'Livia', f: true, said: 'he sold my dowry', kin: true };
+    for (const pyre of [true, false]) for (const q of [true, false]) for (const did of ['', 'true', 'out']) for (const wants of ['', 'to see his table full']) {
+      const g: Grave = { dead: 'M. Tullius', heir: 'P. Tullius', son: q, young: pyre, quiet: q, pyre, steward: 'Pallas', wants, a, b: a, w, did };
+      for (const f of Object.values(GRAVE)) cleanBeat(f(g));
+    }
+  });
+  const withDeeds = (s: GameState): Person[] => {
+    const [a, b, c] = men(s).filter((p) => p.familyId !== s.playerFamilyId);
+    a.deeds = [{ r: 'You forgave me my debt', v: 25, y: s.year - 3, to: s.playerId }];
+    b.deeds = [{ r: 'You spoke for me in court', v: 20, y: s.year - 5, to: s.playerId }];
+    c.deeds = [{ r: 'You ruined me', v: -60, y: s.year - 8, to: s.playerId }];
+    return [a, b, c];
+  };
+  it('near forty he looks back, once', () => {
+    const s = game({ scenario: 'gracchi' }); quiet(s); withDeeds(s);
+    s.people[s.playerId].birthYear = s.year - 40; s.stats.monthsPlayed = 60;
+    const sc = mediumScene(s)!;
+    expect(sc.eventId).toBe('vitae_medium');
+    s.pending = [sc];
+    const seen = playOut(s, /vitae_medium/, 1);
+    expect(seen.length).toBe(3);
+    expect(seen[1]).toContain('You ruined him');
+    expect(s.sflags.wants).toBe('house');
+    s.stats.monthsPlayed += 12;
+    expect(mediumScene(s)).toBeUndefined();
+  });
+  it('a fall is told in beats, by the people of his life', () => {
+    for (const k of ['nota', 'exile', 'war', 'ranks'] as const) {
+      const s = game({ scenario: 'gracchi' }); quiet(s); const [a, , c] = withDeeds(s);
+      falls(s, k, { name: 'the Dacians' });
+      const seen = playOut(s, /ruina/);
+      expect(seen.length, k).toBe(RUINS[k].length);
+      if (k === 'exile') { expect(seen.join()).toContain(a.nomen.slice(0, 3)); expect(seen.join()).toContain('You ruined him'); expect(s.people[c.id].alive).toBe(true); }
+    }
+  });
+  it('those he helped and the one he hurt speak at the grave, the heir answers, and the last screen has it', () => {
+    const s = game({ scenario: 'gracchi' }); quiet(s); const [, , c] = withDeeds(s);
+    s.sflags.wants = 'house';
+    const boy = { ...structuredClone(s.people[s.playerId]), id: 'kid', praenomen: 'Publius', birthYear: s.year - 20, fatherId: s.playerId, childrenIds: [], offices: [], spouseId: undefined };
+    s.people.kid = boy as Person; s.people[s.playerId].childrenIds.push('kid'); s.player.heirId = 'kid';
+    playerDies(s, 'of a fever');
+    s.pending = s.pending.filter((p) => p.eventId === 'succession');
+    resolveEvent(s, 0);
+    const op = s.people[c.id].opinion;
+    const seen = playOut(s, /exsequiae/);
+    expect(seen.length).toBe(4);
+    expect(seen[0]).toContain('He forgave me my debt');
+    expect(seen[1]).toContain('He spoke for me in court');
+    expect(seen[2]).toContain('He ruined me');
+    expect(seen[3]).toContain('to see his table full');
+    expect(s.people[c.id].opinion).toBeGreaterThan(op);
+    const last = highPoints(s, 6).join('\n');
+    expect(last).toContain('"He ruined me."');
+    expect(last).toContain('"It is true, and it was wrong."');
+    expect(s.sflags.graveWord).toBe(`${c.id}|true`);
   });
 });

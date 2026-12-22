@@ -150,6 +150,8 @@ const DEEDS: Record<string, string> = {
   'imp_informer:2': 'paid the informers', 'maiestas_sententia:0': 'voted for a man\'s death', 'maiestas_sententia:2': 'walked out of the House without a word', 'legate_trapped:0': 'rode out for a man who was cut off', 'legate_trapped:2': 'left two cohorts to die',
   'triumph_request:2': 'gave up a triumph', 'qp_chest:1': 'deserted your chief and took the chest', 'praevaricatio:2': 'sold a case that you were pleading',
 };
+/** The same as a list: in each of them "him" is a third man, and not the one who remembers it. */
+export const DEED_WORDS: ReadonlySet<string> = new Set(Object.values(DEEDS));
 interface View { who: Person; v: number; role: string }
 /** Who at your hearth will feel this choice, by their own temper: your wife, a grown child, a sworn friend. */
 export function views(s: GameState, id: string, i: number): View[] {

@@ -636,7 +636,7 @@ export const DECISIONS: DecisionDef[] = [
       const dig = pc.dignitas, pop = s.player.popularity;
       // the service he leaves goes into the line below (exilePlayer would end it too, but its own line is not shown here)
       const served = quitService(s);
-      exilePlayer(s, 4, { place: 'massilia' }); // the text below names Massilia, so the sentence's record does (R449)
+      exilePlayer(s, 4, { place: 'massilia', fled: true }); // the text below names Massilia, so the sentence's record does (R449)
       s.player.money = money - Math.round(Math.max(0, money) * 0.15);
       pc.dignitas = Math.round(dig * 0.8);
       s.player.trial = undefined;

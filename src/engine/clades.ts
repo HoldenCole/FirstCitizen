@@ -43,6 +43,7 @@
 //   was a small thing (Jordanes, Getica 103; Aurelius Victor 29.5); Gallus advised the attack across the marsh, Decius'
 //   body was never found, Gallus let the Goths go with their plunder and prisoners and promised them gold (Zosimus
 //   1.23–24; Lactantius, On the Deaths of the Persecutors 4.3).
+import { falls } from './vitaeState';
 import type { GameState, Person } from './types';
 import { HIST_BY_ID } from '../data/histwars';
 import { EVENTS, type EventDef, type EventOption } from './events';
@@ -468,6 +469,12 @@ EV.clades_war_end = {
       effect: (s) => fx.join('The money goes out to farms all over Italy', fx.money(s, -WAR_END.payCost), fx.popularity(s, WAR_END.payPop)) },
   ],
 };
+
+// a war lost does not end with the choice: the names are called, and somebody comes to ask (engine/vitae.ts)
+for (const o of EV.clades_war_end.options) {
+  const was = o.effect;
+  o.effect = (s, c) => { const out = was(s, c); if (!Number(c.won)) falls(s, c.role === 'command' ? 'war' : 'ranks', { name: String(c.name) }); return out; };
+}
 
 Object.assign(EVENTS, EV);
 

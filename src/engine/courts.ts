@@ -1,3 +1,4 @@
+import { falls } from './vitaeState';
 import { noteVerdict } from './versuraeState';
 import { lateCourt, oneJudge } from './bench';
 import { isFreedman } from './libertusState';
@@ -245,7 +246,7 @@ function clientsAdrift(s: GameState, p: Person): void {
  *  engine/exsiliumState.ts by its id, when the scene has already named it. */
 /** by: the man who condemned him; place: a seat of exsiliumState.ts; east: a seat in the East (he fled there); town: a
  *  place no seat names, where the flight itself took him ("the camp of Sertorius"), with what it is. */
-export interface ExileOpts { by?: string; place?: string; east?: boolean; town?: { name: string; what: string } }
+export interface ExileOpts { by?: string; place?: string; east?: boolean; town?: { name: string; what: string }; /** he ran before the sentence, or by night */ fled?: boolean }
 const yrs = (n: number) => `${n} year${n === 1 ? '' : 's'}`;
 /** The player is condemned (R449): a fine of 35% of his money (not mentioned when there is nothing to take), dignitas
  *  ×0.6, popularity −15; he loses his office, his candidacy and whatever service he is in (exsiliumState.ts
@@ -257,6 +258,8 @@ const yrs = (n: number) => `${n} year${n === 1 ? '' : 's'}`;
 export function exilePlayer(s: GameState, years: number, opts: ExileOpts = {}): string {
   const pc = player(s);
   const was = !pc.exiled ? 'free' : s.flags.withdrawn ? 'withdrawn' : 'exiled';
+  // condemned at home, he has three days to pack: a scene of its own. A man who ran has not, nor one taken in the field.
+  if (was === 'free' && s.player.inRome && !opts.fled && !opts.town) falls(s, 'exile');
   const fine = Math.round(Math.max(0, s.player.money) * 0.35);
   s.player.money -= fine;
   const dig0 = pc.dignitas, pop0 = s.player.popularity;

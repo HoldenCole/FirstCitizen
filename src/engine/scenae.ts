@@ -56,12 +56,14 @@ export function give(s: GameState, g: Gain | undefined, who?: Person): string[] 
   }
   return out.filter(Boolean);
 }
+/** With a full stop at the end, inside the inverted commas if it ends in them. */
+export const stopped = (t: string): string => (/[.!?]"?$/.test(t) ? t : t.endsWith('"') ? `${t.slice(0, -1)}."` : `${t}.`);
 /** The choice is made: the words, and then the numbers. `after` hears which way it went. */
 export function choose(s: GameState, x: Pick, who?: Person, after?: (ok: boolean) => void): string {
   const ok = x.p === undefined || fx.roll(s, x.p), g = ok ? x.g : x.bg;
   const nums = give(s, g, who);
   after?.(ok);
-  return `${ok ? x.then : x.bad ?? x.then}${nums.length ? `\n\n${capital(nums.join('; '))}.` : ''}`;
+  return `${stopped(ok ? x.then : x.bad ?? x.then)}${nums.length ? `\n\n${capital(nums.join('; '))}.` : ''}`;
 }
 export const costOf = (x: Pick): number => Math.max(0, -(x.g?.money ?? 0), -(x.bg?.money ?? 0));
 
