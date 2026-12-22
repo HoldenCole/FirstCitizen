@@ -8,11 +8,14 @@ import type { GameState, PendingEvent, StatKey } from './types';
 import { EVENTS, type EventDef, type EventOption } from './events';
 import { HIST_BY_ID } from '../data/histwars';
 import * as fx from './effects';
-import { isBattleChapter, stageAsk } from './stage';
+import { isBattleChapter, stageAsk, stageView } from './stage';
 import { VERSES } from './triumph';
 import { comrade, fightScene, isWall } from './soldier';
 import { isChristian } from './religionState';
-import { age, houseHasMasks, player, shortName, vary } from './util';
+import { age, houseHasMasks, player, shortName } from './util';
+import * as T from '../data/battleTexts';
+import { fieldTags } from './stageField';
+import { tellIndex, untold } from './told';
 
 type Ctx = Record<string, string | number>;
 const pct = (p: number): string => `${Math.round(p * 100)}%`;
@@ -44,7 +47,28 @@ export function openStages(s: GameState): void {
   const { edge: _edge, ...ctx } = pe.ctx;
   pe.ctx = { ...pe.ctx, led: 1, step: of, of };
   s.pending.unshift(...leads.map((eventId, i) => ({ eventId, ctx: { ...ctx, main: pe.eventId, step: i + 1, of } })));
+  // the words are chosen now, once, from those that this life has not heard and that suit the field (data/battleTexts.ts)
+  for (const p of s.pending.slice(0, leads.length)) { const list = OPENS[p.eventId]?.(p.ctx); if (list) p.ctx.line = pickLine(s, list[0], list[1], tagsOf(s, p)); }
 }
+type Pool = [key: string, list: T.FieldLine[]];
+/** What each first step of a battle opens with. */
+const OPENS: Record<string, (c: Ctx) => Pool> = {
+  stage_stand: (c) => (isWall(c) ? ['standWall', T.STAND_WALL] : ['stand', T.STAND]),
+  stage_shock: (c) => (isWall(c) ? ['shockWall', T.SHOCK_WALL] : ['shock', T.SHOCK]),
+  stage_wing: (c) => (c.walls ? ['wingWall', T.WING_WALL] : ['wing', T.WING]),
+  stage_road: () => ['road', T.ROAD],
+  stage_dawn: () => ['dawn', T.DAWN],
+};
+const tagsOf = (s: GameState, p: PendingEvent | undefined): string[] => { const v = p && stageView(s, p); return v?.kind === 'battle' ? fieldTags(v.look) : []; };
+/** A line that belongs to this field and has not been told, else one of the general ones, else the longest unheard. */
+function pickLine(s: GameState, key: string, list: T.FieldLine[], tags: string[]): number {
+  for (const t of tags) { const own = untold(s, `st_${key}`, list.map((l, i) => (l.at === t ? i : -1)).filter((i) => i >= 0)); if (own.length) return tellIndex(s, `st_${key}`, own); }
+  return tellIndex(s, `st_${key}`, list.map((l, i) => (l.at ? -1 : i)).filter((i) => i >= 0));
+}
+/** The words chosen for a scene, or the first of the list where none were (a scene looked at on its own). */
+const lineOf = (c: Ctx, list: T.FieldLine[]): string => list[Number(c.line ?? 0)]?.t ?? list[0].t;
+const say = (s: GameState, c: Ctx, key: string, list: T.FieldLine[]): string => list[pickLine(s, key, list, tagsOf(s, mainOf(s, c)))].t;
+
 
 const mainOf = (s: GameState, c: Ctx): PendingEvent | undefined => s.pending.find((p) => p.eventId === c.main && !!p.ctx.led);
 /** The decisive scene is still to come, and still has its reason. */
@@ -52,83 +76,72 @@ const holds = (s: GameState, c: Ctx): boolean => {
   const m = mainOf(s, c), ev = m && EVENTS[m.eventId];
   return !!m && !!ev && (!ev.valid || ev.valid(s, m.ctx));
 };
+const WHAT = 'what follows';
 /** Write the way the first steps went on the decisive scene; `press` is what it opens with for a man in the ranks. */
-function carry(s: GameState, c: Ctx, d: number, press = ''): string {
+function carry(s: GameState, c: Ctx, d: number, press = '', of = WHAT): string {
   const m = mainOf(s, c);
   if (!m) return '';
   if (d) m.ctx.edge = Number(m.ctx.edge ?? 0) + d;
   if (press) m.ctx.press = press;
-  return d ? `the odds of what follows ${d > 0 ? '+' : '−'}${Math.abs(d)}%` : '';
+  return d ? `the odds of ${of} ${d > 0 ? '+' : '−'}${Math.abs(d)}%` : '';
 }
 const STAT: Record<StatKey, string> = { oratory: 'Oratory', martial: 'Martial', intrigue: 'Intrigue', stewardship: 'Stewardship', learning: 'Learning' };
 type Say = string | ((s: GameState, c: Ctx) => string);
 const sayOf = (t: Say, s: GameState, c: Ctx) => (typeof t === 'string' ? t : t(s, c));
 /** An answer that tries something: a check, and the odds of what follows go up or down by the same amount. */
-const tries = (label: string, stat: StatKey, difficulty: number, good: Say, bad: Say, press: [string, string] = ['', '']): EventOption => ({
+const tries = (label: string, stat: StatKey, difficulty: number, good: Say, bad: Say, press: [Say, Say] = ['', ''], of = WHAT): EventOption => ({
   label,
-  hint: (s) => `${STAT[stat]} check ${pct(fx.checkChance(s, stat, difficulty))}: the odds of what follows +${EDGE}%; otherwise −${EDGE}%`,
-  effect: (s, c) => (fx.roll(s, fx.checkChance(s, stat, difficulty)) ? fx.join(sayOf(good, s, c), carry(s, c, EDGE, press[0])) : fx.join(sayOf(bad, s, c), carry(s, c, -EDGE, press[1]))),
+  hint: (s) => `${STAT[stat]} check ${pct(fx.checkChance(s, stat, difficulty))}: the odds of ${of} +${EDGE}%; otherwise −${EDGE}%`,
+  effect: (s, c) => (fx.roll(s, fx.checkChance(s, stat, difficulty)) ? fx.join(sayOf(good, s, c), carry(s, c, EDGE, sayOf(press[0], s, c), of)) : fx.join(sayOf(bad, s, c), carry(s, c, -EDGE, sayOf(press[1], s, c), of))),
 });
 /** An answer that leaves the odds alone. */
-const plain = (label: string, hint: string, text: Say, gain: (s: GameState) => string[] = () => [], press = ''): EventOption => ({
-  label, hint: () => `${hint}; it does not change the odds of what follows`,
-  effect: (s, c) => { carry(s, c, 0, press); return fx.join(sayOf(text, s, c), ...gain(s)); },
+const plain = (label: string, hint: string, text: Say, gain: (s: GameState) => string[] = () => [], press: Say = '', of = WHAT): EventOption => ({
+  label, hint: () => `${hint}; it does not change the odds of ${of}`,
+  effect: (s, c) => { carry(s, c, 0, sayOf(press, s, c)); return fx.join(sayOf(text, s, c), ...gain(s)); },
 });
 const stage = (kind: 'battle' | 'triumph' | 'funeral') => (_s: GameState, c: Ctx) => ({ kind, step: Number(c.step ?? 1), of: Number(c.of ?? 1) });
 
-const PRESS = 'The two lines meet with a noise like a cart going over. After that there is only the man in front of you, and the shield of the man beside you, and no room to fall down.';
-const PRESS_WALL = 'The ladders are up. The man above you stops, and the man below you pushes, and stones and roof tiles come down past both of you.';
-
-const general = (s: GameState, c: Ctx): string => {
+/** What the press opens with, for a man in the ranks; and with what his own first throw did to it. */
+const pressOf = (s: GameState, c: Ctx): string => (isWall(c) ? say(s, c, 'pressWall', T.PRESS_WALL) : say(s, c, 'press', T.PRESS));
+const from = (key: string, list: T.FieldLine[]): Say => (s, c) => say(s, c, key, list);
+const general = (_s: GameState, c: Ctx): string => {
   const id = String(c.main), hist = /^hwc_/.test(id) ? HIST_BY_ID[id.split('_')[1]] : undefined;
   const day = hist?.chapters.find((x) => id.endsWith(`_${x.id}`));
-  const lead = day ? `${hist!.title}: ${day.title}.\n\n` : '';
-  return lead + vary(s, [
-    'The tribunes are at your tent before it is light. The scouts have been out all night, and they do not agree. Somebody has lit a second lamp and put the wax tablets under it, and everyone is waiting for you to speak.',
-    'You have slept in your boots. Outside, the men are eating standing up, which they do when they know. The keeper of the sacred chickens reports that they have eaten too, and your officers would like their orders.',
-    'The trumpet for the second watch woke you, and you have not slept since. Now it is grey enough to see the other camp, and the smoke over it is thicker than it was yesterday. Your officers come in one after another, and nobody sits.',
-  ].filter((_, i) => i !== 1 || !isChristian(s) && s.year < 300), day ? day.title.length : 1);
+  return `${day ? `${hist!.title}: ${day.title}.\n\n` : ''}${lineOf(c, T.DAWN)}`;
 };
 
 const mate = (s: GameState): string => comrade(s).split(',')[0];
 const who = (c: Ctx, s: GameState): string => { const p = s.people[String(c.dead ?? c.pid ?? '')]; return p ? shortName(p) : 'the dead man'; };
+/** what a funeral's first step can help or harm: words over the dead, not a fight */
+const PRAISE = 'speaking well of him';
 const childToRide = (s: GameState) => player(s).childrenIds.map((id) => s.people[id]).find((k) => k?.alive && age(s, k) >= 4 && age(s, k) < 17);
 
 const EV: Record<string, EventDef> = {
   stage_stand: {
     id: 'stage_stand', image: '🛡', title: (_s, c) => (isWall(c) ? 'Under the Wall' : 'Before the Shock'), valid: holds, stage: stage('battle'),
-    text: (s, c) => `${fightScene(c)}\n\n${isWall(c)
-      ? `The ladders are lying in the grass, and the century crouches beside them with shields up. ${mate(s)} has been counting the rungs. The trumpet has not gone yet.`
-      : `There is a moment before it starts. ${mate(s)} wipes his hand on his tunic and takes hold of his javelin again. You can hear the centurion walking along behind the line, saying the same thing to every man.`}`,
+    text: (s, c) => `${fightScene(c)}\n\n${lineOf(c, isWall(c) ? T.STAND_WALL : T.STAND).replace(/\bMATE\b/g, mate(s))}`,
     options: [
-      { ...plain('Keep your shield up and watch the standard.', 'Safe', 'You do what you were taught, and the man beside you does the same.'), effect: (s, c) => { carry(s, c, 0, isWall(c) ? PRESS_WALL : PRESS); return 'You do what you were taught, and the man beside you does the same.'; } },
-      { ...tries('Step out of the rank and throw first.', 'martial', 7, '', ''),
-        effect: (s, c) => {
-          const wall = isWall(c);
-          return fx.roll(s, fx.checkChance(s, 'martial', 7))
-            ? fx.join('Your javelin goes home, and a cheer goes along the line', carry(s, c, EDGE, `${wall ? PRESS_WALL : PRESS} The man you hit has left a gap, and nobody has closed it yet.`))
-            : fx.join('You throw too soon, and it falls short; the centurion says your name', carry(s, c, -EDGE, `${wall ? PRESS_WALL : PRESS} You have no javelin now, and two of them have marked you.`));
-        } },
-      { ...plain('Talk to the man beside you until it starts.', 'Stress −2', ''), effect: (s, c) => { carry(s, c, 0, isWall(c) ? PRESS_WALL : PRESS); return fx.join('You talk about a tavern you both know, and what it charges. It helps', fx.stress(s, -2)); } },
+      plain('Keep your shield up and watch the standard.', 'Safe', from('keep', T.R_KEEP), undefined, pressOf),
+      tries('Step out of the rank and throw first.', 'martial', 7, from('throw', T.R_THROW), from('short', T.R_SHORT),
+        [(s, c) => `${pressOf(s, c)} ${say(s, c, 'gap', T.GAP)}`, (s, c) => `${pressOf(s, c)} ${say(s, c, 'marked', T.MARKED)}`]),
+      plain('Talk to the man beside you until it starts.', 'Stress −2', from('talk', T.R_TALK), (s) => [fx.stress(s, -2)], pressOf),
     ],
   },
   stage_shock: {
     id: 'stage_shock', image: '⚔', title: () => 'The First Shock', valid: holds, stage: stage('battle'),
-    text: (s, c) => `${String(mainOf(s, c)?.ctx.press ?? PRESS)}\n\nNobody in the ranks can see a battle. You see dust, and the neck of the man ahead. Then he goes down, and there is nobody ahead of you.`,
+    text: (s, c) => `${String(mainOf(s, c)?.ctx.press ?? (isWall(c) ? T.PRESS_WALL : T.PRESS)[0].t)}\n\n${lineOf(c, isWall(c) ? T.SHOCK_WALL : T.SHOCK)}`,
     options: [
-      plain('Lean on your shield and give no ground.', 'Safe', 'You push, and somebody you never see pushes back. Neither of you moves', undefined, 'The line has been standing in one place for so long that the ground under it has turned to mud. The centurion looks to his left, and then behind him, and then at you.'),
-      tries('Step over him into the front rank.', 'martial', 8, 'You are in his place before they can take it, and the file closes up behind you', 'You step up a moment late, and take a blow on the helmet that you hear for the rest of the day',
-        ['Your file is a pace in front of the others, and holding. The centurion has seen it. The enemy in front of you are looking over their shoulders.', 'Your ears are ringing, and your file has been pushed back a pace. The centurion looks to his left, and then behind him, and then at you.']),
-      tries('Call the step, so that the file moves together.', 'oratory', 7, 'They take it up, twenty voices and then fifty, and the shields go forward together', 'Nobody can hear you, and half the file goes forward without the other half',
-        ['The whole century is moving to one voice now, and it began as yours. The enemy in front of you are looking over their shoulders.', 'There is a hole in the line where half your file went forward. The centurion has seen it, and so has the enemy.']),
+      plain('Lean on your shield and give no ground.', 'Safe', from('lean', T.R_LEAN), undefined, from('even', T.EVEN)),
+      tries('Step over him into the front rank.', 'martial', 8, from('front', T.R_FRONT), from('late', T.R_LATE), [from('ahead', T.AHEAD), from('behind', T.BEHIND)]),
+      tries('Call the step, so that the file moves together.', 'oratory', 7, from('call', T.R_CALL), from('unheard', T.R_UNHEARD), [from('ahead', T.AHEAD), from('behind', T.BEHIND)]),
     ],
   },
   stage_wing: {
     id: 'stage_wing', image: '⛺', title: (_s, c) => (c.walls ? 'The Night Before the Assault' : 'The Night Before'), valid: holds, stage: stage('battle'),
     text: (s, c) => {
-      const g = s.people[s.player.staffPost?.governorId ?? ''];
-      const you = s.player.staffPost?.role === 'tribune' ? 'two cohorts' : 'a wing';
-      return `${g ? shortName(g) : 'The general'} has called his officers together after the evening meal. He goes round the tent and tells each man his place, and asks if there is anything he has not understood. You are to have ${you} tomorrow${c.walls ? ', close under the wall' : ''}.\n\nThere are perhaps two hours of light left.`;
+      const g = s.people[s.player.staffPost?.governorId ?? ''], who = g ? shortName(g) : 'the general';
+      const you = s.player.staffPost?.role === 'tribune' ? 'two cohorts' : 'the left wing';
+      return lineOf(c, c.walls ? T.WING_WALL : T.WING).replace(/\bWHO\b/g, who).replace(/\bYOU\b/g, you).replace(/(^|[.!?]["”]? |\n\n)([a-z])/g, (_m, a: string, b: string) => a + b.toUpperCase());
     },
     options: [
       plain('Go to bed, as the old centurions do.', 'Stress −2', 'You sleep, to your own surprise', (s) => [fx.stress(s, -2)]),
@@ -138,10 +151,10 @@ const EV: Record<string, EventDef> = {
   },
   stage_road: {
     id: 'stage_road', image: '🌲', title: () => 'The Birds Have Stopped', valid: holds, stage: stage('battle'),
-    text: (s, c) => vary(s, [
-      `The road goes in between two hills, and ${c.main === 'ambush' ? 'the column' : 'your escort'} has closed up without being told to. The two men sent ahead should have been back by now. It is very quiet.`,
-      `There were herdsmen on the slope an hour ago, and now there are none. ${c.main === 'ambush' ? 'The head of the column has slowed' : 'The men in front have slowed'}, and a centurion is looking up at the trees with his mouth a little open, listening.`,
-    ], Number(c.say ?? 0)),
+    text: (_s, c) => {
+      const many = c.main === 'ambush';
+      return lineOf(c, T.ROAD).replace(/\bCOLUMN\b/g, many ? 'the column' : 'your escort').replace(/\bHEAD\b/g, many ? 'the head of the column' : 'the advance party').replace(/(^|[.!?] )([a-z])/g, (_m, a: string, b: string) => a + b.toUpperCase());
+    },
     options: [
       plain('Keep the pace and the order of march.', 'Safe', 'Nobody says anything. The road goes on'),
       tries('Halt, and send men up both slopes.', 'martial', 7, 'They put up the enemy a little too early, and a little too far away', 'The halt leaves your men standing in the open in the worst place on the road'),
@@ -152,9 +165,9 @@ const EV: Record<string, EventDef> = {
     id: 'stage_dawn', image: '⛺', title: () => 'The Officers Are Waiting', valid: holds, stage: stage('battle'),
     text: general,
     options: [
-      plain('Give your orders, and send them to their places.', 'Safe', 'They write it down, and read it back, and go'),
-      tries('Ride out and see the ground for yourself.', 'martial', 9, 'From the last rise you can see how they mean to stand, and you change one thing', 'You ride too near, are seen, and come back at a gallop in front of the whole army'),
-      tries('Speak to the soldiers before they march out.', 'oratory', 8, 'You are short, and you name the men who did well last time. The shouting goes on after you have stopped', 'The wind takes most of it. The rear ranks ask each other what you said'),
+      plain('Give your orders, and send them to their places.', 'Safe', from('orders', T.R_ORDERS)),
+      tries('Ride out and see the ground for yourself.', 'martial', 9, from('ride', T.R_RIDE), from('seen', T.R_SEEN)),
+      tries('Speak to the soldiers before they march out.', 'oratory', 8, from('speech', T.R_SPEECH), from('wind', T.R_WIND)),
     ],
   },
   stage_gate: {
@@ -210,9 +223,9 @@ const EV: Record<string, EventDef> = {
     id: 'stage_bier', image: '⚱', title: () => 'Before the Procession', valid: holds, stage: stage('funeral'),
     text: (s, c) => `The street outside the house of ${who(c, s)} is full from wall to wall. The flute-players are trying their instruments, and a man with a list is putting people in their order. You have come early. Several people have noticed that you have come at all.`,
     options: [
-      plain('Take your place in the line, and wait.', 'Safe', (s) => (s.princepsId === s.playerId ? 'The man with the list bows, and moves the whole line back a step. You wait for the bier as anyone would' : 'It is not a bad place. You wait for the bier with the rest')),
-      tries('Go in and say a word to the family.', 'oratory', 7, 'You say it simply, and it is taken simply', 'You have hardly begun when they turn to the next man'),
-      tries('Listen to what the old men are saying about him.', 'learning', 7, 'You hear a story that nobody has written down, and you will know where to use it', 'You hear four stories, and in each of them he did the same thing in a different war'),
+      plain('Take your place in the line, and wait.', 'Safe', (s) => (s.princepsId === s.playerId ? 'The man with the list bows, and moves the whole line back a step. You wait for the bier as anyone would' : 'It is not a bad place. You wait for the bier with the rest'), undefined, '', PRAISE),
+      tries('Go in and say a word to the family.', 'oratory', 7, 'You say it simply, and it is taken simply', 'You have hardly begun when they turn to the next man', undefined, PRAISE),
+      tries('Listen to what the old men are saying about him.', 'learning', 7, 'You hear a story that nobody has written down, and you will know where to use it', 'You hear four stories, and in each of them he did the same thing in a different war', undefined, PRAISE),
     ],
   },
 };

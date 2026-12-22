@@ -13,7 +13,7 @@
 import type { GameState, PendingEvent, Person } from './types';
 import { EVENTS } from './events';
 import { ARCS } from './arcs';
-import { OFFICES } from '../data/offices';
+import { ELECTION_MONTH, OFFICES } from '../data/offices';
 import { HIST_BY_ID } from '../data/histwars';
 import { enemyKind, type Ground } from '../data/warfare';
 import { MONTHS, monthsFor, PROVINCES, provinceNameIn } from '../data/world';
@@ -29,13 +29,14 @@ import { isChristian } from './religionState';
 import { ancestralMasks } from './rivalFuneral';
 import { isWall, SOLDIER_RANKS } from './soldier';
 import { clamp } from './rng';
+import { dayOf, fieldOf, folkOf, generalOf, hotLand, type Folk, type Moment, type Sky } from './stageField';
 import { houseHasMasks, player, shortName, yearLabel } from './util';
 
 type Ctx = Record<string, string | number>;
 export type StageKind = 'battle' | 'trial' | 'election' | 'triumph' | 'funeral';
 /** who the enemy is, to look at */
 export type FoeLook = 'tribes' | 'dacians' | 'riders' | 'mailed' | 'pikes' | 'punic' | 'romans' | 'hillmen' | 'slaves';
-export type BattleGround = Ground | 'walls' | 'pass';
+export type BattleGround = Ground | 'walls' | 'pass' | 'lake' | 'desert' | 'marsh' | 'sea';
 /** where a trial is held: a court of the Forum, the emperor's audience hall, the Senate house */
 export type StageSet = 'forum' | 'hall' | 'curia' | 'campus' | 'night' | 'house' | 'road';
 
@@ -54,6 +55,8 @@ export interface StageAsk {
   /** which way it goes: 0 all against you, 1 all for you */
   tide?: number;
   ground?: BattleGround; foe?: FoeLook; age?: Age;
+  /** the sky, the people, elephants, and how far the day has gone (engine/stageField.ts) */
+  sky?: Sky; folk?: Folk; elephants?: boolean; moment?: Moment;
   set?: StageSet;
   rite?: 'noble' | 'plain' | 'christian';
 }
@@ -61,11 +64,14 @@ export interface TideGroup { name: string; n: number; yours: number }
 /** Everything the scene needs, as plain data. */
 export interface StageView {
   kind: StageKind; step: number; of: number; title: string; place: string;
-  us: { id: string; role: string }[]; them: { id: string; role: string }[]; against: string;
+  /** `name` for a man the game has no person for: a consul of the histories */
+  us: { id: string; role: string; name?: string }[]; them: { id: string; role: string }[]; against: string;
   tide: number;
+  /** a battle: how far the day has gone */
+  moment?: Moment;
   /** what the tide is counted in, and how it stands in words */
   unit: 'line' | 'votes' | 'mind' | 'crowd'; groups: TideGroup[]; says: string;
-  look: { ground: BattleGround; foe: FoeLook; age: Age; set: StageSet; rite: 'noble' | 'plain' | 'christian'; winter: boolean; elephants: boolean; horse: boolean; woman: boolean; burns: boolean; year: number };
+  look: { ground: BattleGround; foe: FoeLook; age: Age; set: StageSet; rite: 'noble' | 'plain' | 'christian'; winter: boolean; elephants: boolean; horse: boolean; woman: boolean; burns: boolean; year: number; sky?: Sky; folk?: Folk; dry?: boolean };
 }
 
 const warById = (s: GameState, id: unknown) => s.world.wars.find((w) => w.id === String(id ?? ''));
@@ -133,6 +139,9 @@ function myRole(s: GameState): string {
 
 /** How the line stands, in words. */
 const LINE = ['The line is breaking', 'The line is bending', 'Neither side gives ground', 'They are giving ground', 'They are breaking'];
+/** ...before anyone has struck a blow, in an ambush not yet sprung, and when it is over. */
+const BEFORE = ['They are much the stronger', 'They are the stronger', 'The two sides look even', 'You are the stronger', 'You are much the stronger'];
+const battleSays = (m: Moment | undefined, v: number): string => (m === 'hidden' ? 'Nobody is in sight' : m === 'before' ? BEFORE[fifth(v)] : m === 'won' ? 'They are running' : m === 'lost' ? 'The line is broken' : LINE[fifth(v)]);
 const JURY = ['The benches are against you', 'The benches lean away from you', 'The benches are divided', 'The benches lean your way', 'The benches are with you'];
 const JUDGE = ['His mind is made up against you', 'He leans away from you', 'He has not decided', 'He leans your way', 'He is with you'];
 const VOTES = ['The count runs against you', 'You are behind', 'It is too close to call', 'You are ahead', 'The count runs with you'];
@@ -140,7 +149,7 @@ const CROWD = ['The street is cold and quiet', 'A few voices, no more', 'The str
 const MOURN = ['Few have come', 'The house and its neighbours', 'A fair crowd has come', 'The road is lined with people', 'The whole quarter has come'];
 const WAKE = ['The house is quiet', 'A few neighbours have come', 'Visitors come and go', 'The atrium is full', 'They are waiting in the street'];
 export const fifth = (v: number): number => (v < 0.24 ? 0 : v < 0.44 ? 1 : v <= 0.56 ? 2 : v <= 0.76 ? 3 : 4);
-const sayOf = (k: StageKind, unit: StageView['unit'], v: number): string => (k === 'battle' ? LINE : k === 'trial' ? (unit === 'mind' ? JUDGE : JURY) : k === 'election' ? VOTES : k === 'triumph' ? CROWD : MOURN)[fifth(v)];
+const sayOf = (k: StageKind, unit: StageView['unit'], v: number, m?: Moment): string => (k === 'battle' ? battleSays(m, v) : (k === 'trial' ? (unit === 'mind' ? JUDGE : JURY) : k === 'election' ? VOTES : k === 'triumph' ? CROWD : MOURN)[fifth(v)]);
 
 /** The voters as your agents count them: the whole at your chance, the rich and the poor leaning as your name stands with
  *  each. The centuries after the reform of the third century BC: 18 of knights, 70 of the first class, 100 of the rest and
@@ -183,10 +192,29 @@ export function stageView(s: GameState, pe: PendingEvent): StageView | undefined
   if (ask.foe) v.look.foe = ask.foe;
   if (ask.set) v.look.set = ask.set;
   if (ask.rite) v.look.rite = ask.rite;
+  if (ask.sky) v.look.sky = ask.sky;
+  if (ask.folk) v.look.folk = ask.folk;
+  if (ask.elephants !== undefined) v.look.elephants = ask.elephants;
+  if (kind === 'battle') v.moment = ask.moment ?? momentOf(id, v);
   v.tide = clamp(v.tide, 0.04, 0.96);
-  v.says = v.look.set === 'house' && kind === 'funeral' ? WAKE[fifth(v.tide)] : sayOf(kind, v.unit, v.tide);
-  v.place = `${v.place}, ${monthsFor(s.year)[s.month] ?? MONTHS[s.month]} ${yearLabel(s.year)}`;
+  v.says = v.look.set === 'house' && kind === 'funeral' ? WAKE[fifth(v.tide)] : sayOf(kind, v.unit, v.tide, v.moment);
+  // the scene is seen when the month has turned; it is headed with the month in which it happened
+  const on = (kind === 'battle' ? dayOf(c, id) : kind === 'election' ? voteOf(s, id) : undefined) ?? s;
+  v.place = `${v.place}, ${monthsFor(on.year)[on.month] ?? MONTHS[on.month]} ${yearLabel(on.year)}`;
   return v;
+}
+
+/** The poll was held in the month before its result is told. */
+const voteOf = (s: GameState, id: string): { year: number; month: number } | undefined =>
+  ((id === 'election_won' || id === 'election_lost') && s.player.lastElection ? { year: s.player.lastElection.year, month: ELECTION_MONTH } : undefined);
+
+/** How far the day has gone at this step of it. */
+function momentOf(id: string, v: StageView): Moment {
+  if (id === 'stage_road') return 'hidden';
+  if (/^(stage_(stand|wing|dawn)|battle|battle_deploy|clades_mancinus_\d)$/.test(id)) return 'before';
+  if (id === 'capt_rout' || (/^clades_/.test(id) && v.step >= v.of && v.of > 1)) return 'lost';
+  if (id === 'town_falls') return 'won';
+  return id === 'stage_shock' || (/^clades_/.test(id) && v.step === 1) || (v.of > 1 && v.step < v.of) || /ambush|skirmish/.test(id) ? 'shock' : 'press';
 }
 
 function battleView(s: GameState, c: Ctx, id: string, v: StageView, ask: StageAsk): void {
@@ -194,22 +222,29 @@ function battleView(s: GameState, c: Ctx, id: string, v: StageView, ask: StageAs
   const hist = HIST_BY_ID[String(c.hw ?? war?.hist ?? '')];
   const civil = id === 'cw_battle' || id === 'purple_battle';
   const robbers = !war && !civil;
-  const name = war?.name ?? hist?.name ?? '';
+  const name = war?.name ?? hist?.name ?? '', field = fieldOf(c, id);
   v.against ||= civil ? (id === 'purple_battle' || imperialNames(s) ? 'The emperor’s army' : 'The army of the Senate') : robbers ? 'Robbers of the road' : id === 'clades_varus' || /^clades_varus/.test(id) ? 'The Cherusci' : cap(foeOf(name || 'the enemy'));
-  v.look.foe = ask.foe ?? (civil ? 'romans' : robbers ? (/^clades_varus/.test(id) ? 'tribes' : 'hillmen') : foeLook(name));
+  v.look.foe = ask.foe ?? field?.foe ?? (civil ? 'romans' : robbers ? (/^clades_varus/.test(id) ? 'tribes' : 'hillmen') : foeLook(name));
   v.us[0].role = myRole(s);
   const prov = war?.province ?? s.player.soldier?.province ?? s.player.staffPost?.province ?? cmd?.province ?? s.player.post?.province ?? hist?.province;
   v.place = ask.place ?? (civil ? 'Italy' : (PROVINCES[prov ?? ''] ? provinceNameIn(prov!, s.year) : 'In the field'));
   const chief = s.player.soldier || s.player.staffPost ? s.people[s.player.staffPost?.governorId ?? ''] ?? governorOf(s, s.player.soldier?.province ?? '') : undefined;
-  if (chief?.alive && chief.id !== s.playerId) v.us.push({ id: chief.id, role: 'in command' });
+  // on a day the histories date, the man who held the command that day, though another holds it when the news is told
+  const held = s.player.command ? undefined : generalOf(s, c, id);
+  if (held) { if (held.id !== s.playerId) v.us.push({ id: held.id ?? '', role: 'in command', ...(held.name ? { name: cap(held.name) } : {}) }); }
+  else if (chief?.alive && chief.id !== s.playerId) v.us.push({ id: chief.id, role: 'in command' });
   const text = c.hw && c.ch ? hist?.chapters.find((x) => x.id === c.ch) : /^hwc_/.test(id) ? HIST_BY_ID[id.split('_')[1]]?.chapters.find((x) => id.endsWith(`_${x.id}`)) : undefined;
   const words = `${text?.title ?? ''} ${text?.scene ?? ''} ${text?.orders ?? ''}`;
-  // the ground: chosen for a general's battle; told by the scene for the rest
-  const byScene = ['plain', 'plain', 'plain', 'forest', 'pass', 'plain', 'walls', 'river'][Number(c.scene)] as BattleGround | undefined;
-  v.look.ground = (cmd?.battle?.ground as Ground | undefined) ?? (id === 'town_falls' || c.walls || text?.wall || (s.player.soldier && isWall(c)) ? 'walls' : /ambush|skirmish/.test(id) ? (id === 'ambush' ? 'forest' : 'pass') : /^clades_varus/.test(id) ? 'forest'
+  // the ground: chosen for a general's battle; told by the scene for the rest (engine/stageField.ts)
+  const hot = hotLand(prov);
+  v.look.ground = (cmd?.battle?.ground as Ground | undefined) ?? field?.ground ?? (id === 'town_falls' || c.walls || text?.wall || (s.player.soldier && isWall(c)) ? 'walls' : /ambush|skirmish/.test(id) ? (id === 'ambush' ? 'forest' : 'pass') : /^clades_varus/.test(id) ? 'forest'
     : text ? (/river|bridge|ford|lake/i.test(words) ? 'river' : /forest|wood|marsh/i.test(words) ? 'forest' : /\bpass\b|ravine|defile/i.test(words) ? 'pass' : /hill|ridge|mountain|slope/i.test(words) ? 'hills' : 'plain')
-      : byScene ?? (v.look.foe === 'hillmen' || v.look.foe === 'slaves' ? 'hills' : 'plain'));
-  v.look.elephants = v.look.foe === 'punic' && (s.year <= -217 || /zama/i.test(words));
+      : v.look.foe === 'hillmen' || v.look.foe === 'slaves' ? 'hills' : hot && (v.look.foe === 'riders' || v.look.foe === 'mailed') ? 'desert' : 'plain');
+  // the beasts the scouts describe on a king's wings (engine/battle.ts) are there on the day
+  v.look.elephants = !!field?.elephants || (!!cmd?.battle && (/beasts|elephants/.test(String(c.v ?? '')) || (id === 'battle_crisis' && /^pikes_beasts/.test(s.sflags.battleDeploySeen ?? ''))));
+  v.look.folk = field?.folk ?? (/^clades_varus/.test(id) ? 'germans' : folkOf(name));
+  v.look.dry = field?.dry ?? (hot || undefined);
+  v.look.sky = field?.sky ?? (v.look.ground === 'desert' ? 'dust' : v.look.winter && !hot && v.look.ground !== 'walls' && !/^hispania|^sardinia|^sicilia|^italia$/.test(prov ?? '') ? 'snow' : 'clear');
   const arc = EVENTS[id]?.arc;
   if (/^clades_/.test(id)) v.tide = [0.42, 0.26, 0.14][(arc?.stage ?? 1) - 1] ?? 0.2;
   else if (id === 'capt_rout') v.tide = 0.1;
@@ -326,8 +361,9 @@ export function stageEnd(s: GameState, v: StageView, pe: PendingEvent, was: Reco
     if (was.trial && !now.trial) won = now.trials > was.trials ? 'won' : 'lost';
     tide = won === 'won' ? 0.88 : won === 'lost' ? 0.12 : v.tide;
   } else if (v.kind !== 'election') tide = clamp(v.tide + (now.pop - was.pop) / 40, 0.06, 0.95);
-  const view = { ...v, tide, groups: v.kind === 'trial' ? v.groups.map((g) => ({ ...g, yours: Math.round(g.n * tide) })) : v.groups };
-  view.says = sayOf(v.kind, v.unit, tide);
+  const moment: Moment | undefined = v.kind !== 'battle' ? undefined : won === 'won' ? 'won' : won === 'lost' ? 'lost' : v.moment === 'before' || v.moment === 'hidden' ? 'shock' : v.moment;
+  const view: StageView = { ...v, tide, moment, groups: v.kind === 'trial' ? v.groups.map((g) => ({ ...g, yours: Math.round(g.n * tide) })) : v.groups };
+  view.says = sayOf(v.kind, v.unit, tide, moment);
   return { view, won };
 }
 /** Whether the scene now first in the queue carries on the one just answered. */

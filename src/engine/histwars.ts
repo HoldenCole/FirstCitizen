@@ -341,8 +341,10 @@ const elsewhere = (s: GameState, war: string | undefined, p: Person): boolean =>
 
 /** The man who leads a chapter without you: the man history gave the battle, if he is alive and in the game; otherwise
  *  the chapter's own general, or whoever governs the province. */
+const histGeneral = (s: GameState, def: HistWarDef, ch: HistChapter): Person | undefined =>
+  (HIST_GENERALS[`${def.id}.${ch.id}`] ?? []).map((k) => Object.values(s.people).find((p) => p.alive && p.hist === k && !elsewhere(s, def.id, p))).find(Boolean);
 function npcGeneral(s: GameState, war: War, def: HistWarDef, ch: HistChapter): string {
-  const hg = (HIST_GENERALS[`${def.id}.${ch.id}`] ?? []).map((k) => Object.values(s.people).find((p) => p.alive && p.hist === k && !elsewhere(s, def.id, p))).find(Boolean);
+  const hg = histGeneral(s, def, ch);
   const gov = governorOf(s, war.province);
   return hg ? shortName(hg) : ch.npcGeneral ?? (gov ? shortName(gov) : 'the consul');
 }
@@ -522,12 +524,12 @@ export function histWarsMonthly(s: GameState): void {
 function fight(s: GameState, war: War, def: HistWarDef, ch: HistChapter, mine: boolean): void {
   if (mine) {
     war.chapterAt = absMonth(s);
-    s.pending.push({ eventId: `hwc_${def.id}_${ch.id}`, ctx: { war: war.id } });
+    s.pending.push({ eventId: `hwc_${def.id}_${ch.id}`, ctx: { war: war.id, day: absMonth(s) } });
     return;
   }
   const field = !NO_FIELD.has(`${def.id}.${ch.id}`);
   const seat = field ? routSeat(s, war) : undefined; // read before the chapter moves the war on (a last battle lost ends it)
-  const general = npcGeneral(s, war, def, ch);
+  const general = npcGeneral(s, war, def, ch), leader = histGeneral(s, def, ch) ?? (ch.npcGeneral ? undefined : governorOf(s, war.province)); // read before the day, which may kill him
   const hand = handIn(s, war, ch);
   const p = hand ? npcChapterOdds(s, war, ch, hand) : undefined;
   const why = hand ? oddsWhy(oddsParts(s, hand)) : '';
@@ -542,7 +544,7 @@ function fight(s: GameState, war: War, def: HistWarDef, ch: HistChapter, mine: b
   if (!good && seat) s.sflags.hwLost = [war.id, def.id, ch.id, seat].join('|');
   const sol = s.player.soldier;
   if (field && sol && sol.province === war.province) {
-    const ctx: Record<string, string | number> = { war: war.id, hw: def.id, ch: ch.id, good: good ? 1 : 0, ...(shown !== ch ? { again: 1 } : {}) };
+    const ctx: Record<string, string | number> = { war: war.id, hw: def.id, ch: ch.id, good: good ? 1 : 0, day: absMonth(s), gen: general, ...(leader ? { genId: leader.id } : {}), ...(shown !== ch ? { again: 1 } : {}) };
     if (p !== undefined) { ctx.odds = Math.round(p * 100); ctx.why = why; } // the soldier's scene says them (engine/soldier.ts)
     s.pending.push({ eventId: 'soldier_fight', ctx });
   }
