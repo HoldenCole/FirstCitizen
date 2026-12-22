@@ -47,7 +47,7 @@ export const LAWS: Record<string, LawDef> = {
     desc: 'Reclaim public land occupied by the rich and redistribute it in small allotments to landless citizens.',
     stance: { optimates: -0.85, populares: 0.9, moderates: -0.1 }, plebs: 0.95,
     onEnact: { plebUnrest: -15, stability: -6, militaryStrength: 6, popularPower: 8, treasury: -2_000_000 },
-    effectsText: 'Plebeian unrest −15, more men qualify for the legions, but the great landowners are furious.',
+    effectsText: 'Plebeian unrest −15, stability −6; more men qualify for the legions (strength +6). Costs the treasury 2,000,000 denarii, and the great landowners are furious.',
   },
   lex_frumentaria: {
     id: 'lex_frumentaria', name: 'Lex Frumentaria', short: 'Grain Law', category: 'grain', from: -123 /* C. Gracchus' grain law, 123 BC */,
@@ -103,7 +103,7 @@ export const LAWS: Record<string, LawDef> = {
     desc: 'Enlist landless volunteers, equip them at state expense, and promise them land on discharge.',
     stance: { optimates: -0.4, populares: 0.6, moderates: 0.25 }, plebs: 0.5,
     onEnact: { militaryStrength: 22, plebUnrest: -6, stability: -4 }, monthly: { treasury: -30_000 },
-    effectsText: 'Military strength +22. Soldiers now look to their general, not the Senate, for reward.',
+    effectsText: 'Military strength +22, unrest −6, stability −4; costs the treasury 30,000 denarii a month. Soldiers now look to their general, not the Senate, for reward.',
   },
   lex_coloniae: {
     id: 'lex_coloniae', name: 'Lex de Coloniis', short: 'Colonies Abroad', category: 'land', from: -123 /* Gracchus' colony at Carthage, 123 BC */,
@@ -169,7 +169,7 @@ export const LAWS: Record<string, LawDef> = {
     desc: 'A standing court for crimes that diminish the majesty of the Roman people.',
     stance: { optimates: 0.45, populares: -0.2, moderates: 0.2 }, plebs: 0,
     onEnact: { stability: 3 },
-    effectsText: 'Enables treason prosecutions. Stability +3.',
+    effectsText: 'Gives treason a court of its own. Stability +3.',
   },
   lex_vectigalia: {
     id: 'lex_vectigalia', name: 'Lex de Portoriis', short: 'Harbour Tolls', category: 'finance', from: -199 /* the tolls at Capua and Puteoli, 199 BC */,

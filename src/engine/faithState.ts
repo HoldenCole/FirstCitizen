@@ -57,6 +57,8 @@ export const REGION: Record<string, number> = {
   pannonia: 0.45, dacia: 0.4, germania: 0.3, illyricum: 0.6, numidia: 1.6, mauretania: 1.0, bithynia: 2.4,
 };
 /** A share of the population as text: 'under 0.1%', '0.4%', '12%'. */
+/** "about 4%", but "under 0.1%": nobody says about under */
+export const shareAbout = (pct: number): string => (pct < 0.1 ? shareText(pct) : `about ${shareText(pct)}`);
 export const shareText = (pct: number): string => (pct < 0.1 ? 'under 0.1%' : pct < 1 ? `${pct.toFixed(1)}%` : `${Math.round(pct)}%`);
 
 export const regionalShare = (s: GameState, prov: string): number => Math.min(95, rel(s).christians * (REGION[prov] ?? 0.8));

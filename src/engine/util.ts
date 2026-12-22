@@ -132,10 +132,18 @@ export function rankOf(s: GameState, p: Person): number {
   return fam && fam.wealth >= 100_000 ? 1 : 0;
 }
 
+/** Every debt in Rome is cancelled: what he had lent (by name, and in the old loan book), and what he owed. Returns both sums. */
+export function wipeDebts(s: GameState): [number, number] {
+  const sum = (l?: { amount: number }[]) => (l ?? []).reduce((a, x) => a + x.amount, 0);
+  const out: [number, number] = [Math.round(sum(s.player.loans) + (s.flags.loanBook ?? 0)), Math.round(sum(s.player.debts))];
+  s.player.loans = []; s.player.debts = []; if (s.flags.loanBook) s.flags.loanBook = 0;
+  return out;
+}
 export function netWorth(s: GameState): number {
   let w = s.player.money;
   for (const pr of s.player.properties) w += estateValue(pr);
   for (const v of s.player.ventures ?? []) w += v.stake; // money at sea is still yours, at cost
+  for (const d of s.player.debts ?? []) w -= d.amount; // and money borrowed never was
   return w;
 }
 

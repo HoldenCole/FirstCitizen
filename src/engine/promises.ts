@@ -20,11 +20,11 @@ export const VAGUE_VOTES = 1;
 export const BROKEN_VOTES = 2;
 
 const ASKS: Record<Kind, { who: string; want: string; cost: string; deliver: (s: GameState) => string; blocked?: (s: GameState) => string | null }> = {
-  fullers: { who: 'The masters of the fullers\' guild', want: 'a new hall for their guild, at the public charge, or at yours', cost: '−8,000 denarii',
+  fullers: { who: 'The masters of the fullers\' guild', want: 'a new hall for their guild, at the public charge, or at yours', cost: '−8,000 denarii; popularity +2',
     deliver: (s) => fx.join(fx.money(s, -8_000), 'The new hall of the fullers has your name over the door.', fx.popularity(s, 2)), blocked: (s) => (s.player.money < 8_000 ? 'Not enough money' : null) },
-  road: { who: 'The leading men of a rural tribe', want: 'the road to their market town repaved before the next harvest', cost: '−15,000 denarii',
+  road: { who: 'The leading men of a rural tribe', want: 'the road to their market town repaved before the next harvest', cost: '−15,000 denarii; clients +3',
     deliver: (s) => fx.join(fx.money(s, -15_000), 'The new road runs straight and white across their valley.', fx.clients(s, 3)), blocked: (s) => (s.player.money < 15_000 ? 'Not enough money' : null) },
-  publicani: { who: 'A company of tax-farmers', want: 'your voice for a remission of their contract for Asia, which they bid too high', cost: 'Optimates −5 (the Senate hates the remission)',
+  publicani: { who: 'A company of tax-farmers', want: 'your voice for a remission of their contract for Asia, which they bid too high', cost: 'Influence +3; Optimates −5 (the Senate hates the remission)',
     deliver: (s) => fx.join('You speak for the remission. The equites are grateful; the old senators are not.', fx.standing(s, 'optimates', -5), fx.influence(s, 3)) },
   freedmen: { who: 'The leaders of the freedmen of the Aventine', want: 'a law to spread the freedmen across all thirty-five tribes, so that their votes count', cost: 'Populares +4, Optimates −6',
     deliver: (s) => fx.join('You put your name to the bill. It will not pass; but you kept your word.', fx.standing(s, 'populares', 4), fx.standing(s, 'optimates', -6)) },

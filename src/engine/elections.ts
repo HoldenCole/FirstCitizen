@@ -645,8 +645,11 @@ export function inaugurate(s: GameState): void {
   // clear current offices
   for (const ids of Object.values(s.magistrates)) for (const id of ids) {
     const p = s.people[id];
-    if (p && p.currentOffice && p.currentOffice !== 'pontifex_maximus') p.currentOffice = undefined;
+    // the throne is no year's office: the man on it keeps his title, though he is chief priest too and named among these
+    if (p && p.currentOffice && p.currentOffice !== 'pontifex_maximus' && !(p.currentOffice === 'princeps' && s.princepsId === p.id)) p.currentOffice = undefined;
   }
+  const throne = s.princepsId ? s.people[s.princepsId] : undefined;
+  if (throne?.alive && !throne.currentOffice && throne.offices.some((o) => o.office === 'princeps')) throne.currentOffice = 'princeps'; // lost so in an older save
   const keepPM = s.magistrates.pontifex_maximus;
   const keepCensors = s.magistrates.censor && s.flags.censorUntil !== undefined && s.flags.censorUntil >= s.year ? s.magistrates.censor : undefined;
   s.magistrates = {};

@@ -18,6 +18,8 @@ export function lenders(s: GameState): Person[] {
   return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && !wearsPurple(s, p) && p.opinion > -10 && age(s, p) >= 35 && !debts(s).some((d) => d.personId === p.id))
     .sort((a, b) => (s.families[b.familyId]?.wealth ?? 0) - (s.families[a.familyId]?.wealth ?? 0)).slice(0, 4);
 }
+/** his clients can be promised to one man at a time, and a consular election or two is what the promise lasts */
+const votesPledged = (s: GameState): boolean => Object.keys(s.flags).some((k) => k.startsWith('rivalConsul_') && s.year - s.flags[k] <= 2);
 const SIZES = [50_000, 150_000, 400_000];
 /** A third more after three years: Roman interest at a "friendly" 12%, compounded by the lender's patience. */
 const dueAmount = (n: number) => Math.round(n * 1.36);
@@ -53,6 +55,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Pay him in full.', hint: (s, c) => `−${debtOf(s, String(c.pid))!.amount.toLocaleString()} denarii; his opinion +10`, blocked: (s, c) => (s.player.money < debtOf(s, String(c.pid))!.amount ? 'You do not have it.' : null),
         effect: (s, c) => { const d = debtOf(s, String(c.pid))!; clear(s, d.personId); addOpinion(s.people[d.personId], 10, 'You repaid him on the day'); return fx.join('The tablets are broken in front of witnesses', fx.money(s, -d.amount)); } },
       { label: 'Repay him in votes: back his kin at the next consular elections.', hint: () => 'The debt is forgiven; he gains +12 at consular elections for 2 years; Optimates and Populares alike see you as his man (influence −8)',
+        blocked: (s) => (votesPledged(s) ? 'Your votes at these elections are promised already.' : null),
         effect: (s, c) => { const d = debtOf(s, String(c.pid))!; clear(s, d.personId); s.flags[`rivalConsul_${d.personId}`] = s.year; return fx.join('Your clients will vote as he tells them. The debt is gone, and so is a little of your independence', fx.influence(s, -8)); } },
       { label: 'Ask for three more years.', hint: () => 'A third more is added; his opinion −15', effect: (s, c) => { const d = debtOf(s, String(c.pid))!; d.amount = dueAmount(d.amount); d.due = absMonth(s) + 36; addOpinion(s.people[d.personId], -15, 'You asked for more time'); return `He agrees, with a smile that does not reach his eyes. You now owe ${d.amount.toLocaleString()}.`; } },
     ],

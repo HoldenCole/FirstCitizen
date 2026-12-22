@@ -451,7 +451,7 @@ function ActionRow({ s, a, why, fresh, best, sel, pick }: { s: GameState; a: Act
     <button class={`act-row ${shut ? 'locked' : 'open'} ${sel ? 'active' : ''}`} data-id={a.id} data-best={best ? '1' : undefined} aria-expanded={sel} onClick={(e) => pick(e.currentTarget as HTMLElement)}>
       <span class="act-name">{actionName(s, a)}{fresh && <i class="act-new">new</i>}</span>
       {why && <span class="act-why">{why}</span>}
-      <span class="act-cost">{cost > 0 ? fmtMoney(cost) : ''}</span>
+      <span class="act-cost">{cost > 0 ? <>{fmtMoney(cost)}<i> den.</i></> : ''}</span>
       <span class={`act-odds ${odds === undefined ? '' : oddsClass(odds)}`}>{odds === undefined ? '' : pct(odds)}</span>
     </button>
   );

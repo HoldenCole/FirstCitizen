@@ -347,6 +347,7 @@ import { layFreed } from './libertus';
 import { layEchoes } from './echo'; // what an old choice brings back, years after
 import { layNature } from './nature'; // last: it is laid over every event registered above (R537)
 import { layVeil } from './veil';
+import { layLastAnswer } from './lastAnswer'; // and after everything that shuts an answer
 import { postedAway } from './exsiliumState';
 import { compressToBase64, decodeExport, decodeSave, encodeSave } from './saveCodec';
 
@@ -354,6 +355,7 @@ layFreed();
 layEchoes();
 layNature();
 layVeil();
+layLastAnswer();
 
 export * from './types';
 export { createNewGame, endMonth, performAction, declareCandidacy, resolveEvent, SAVE_VERSION };

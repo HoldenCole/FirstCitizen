@@ -83,7 +83,7 @@ describe('tempers at work', () => {
   });
   it('opens a choice to one temper only, last in the list, hidden and shut to the rest', () => {
     for (const x of EXTRAS) {
-      const l = EVENTS[x.id].options, o = l[l.length - 1];
+      const l = EVENTS[x.id].options.filter((z) => !z.last), o = l[l.length - 1];
       expect(o.label, x.id).toBe(x.label);
       const plain = game();
       expect(o.hidden!(plain, {})).toBe(true);

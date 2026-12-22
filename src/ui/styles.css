@@ -1871,6 +1871,6 @@ html:is([data-text="130"], [data-text="150"]) .st-side > * { min-width: 6.2em; }
 /* white on the dark theme's light red could not be read */
 html[data-theme="dark"] .end-btn:not(.armed) { background: #a83e2b; }
 .st-who { display: block; font-size: 0.82em; font-weight: 400; color: var(--ink-2); }
-.modal .traits .tag:not(:last-child)::after { content: ','; }
+.traits .tag:not(:last-child)::after { content: ','; }
 /* a tab bar in large type on a phone: the names stand apart */
-@media (max-width: 720px) { html:is([data-text="130"], [data-text="150"]) nav button { padding-left: 10px; padding-right: 10px; } }
+@media (max-width: 720px) { html:is([data-text="130"], [data-text="150"]) .nav button { flex: 0 0 auto; width: auto; padding-left: 14px; padding-right: 14px; } }

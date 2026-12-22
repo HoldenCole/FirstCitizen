@@ -23,7 +23,7 @@ for (const [id, list] of Object.entries(COSTS)) {
   const ev = EVENTS[id];
   if (!ev) continue;
   const shut = new Map(list), old = ev.options.map((o) => o.blocked);
-  const openElse = (s: GameState, c: Ctx, i: number): boolean => ev.options.some((o, k) => k !== i && !o.hidden?.(s, c) && !old[k]?.(s, c) && !(shut.has(k) && s.player.money < shut.get(k)!));
+  const openElse = (s: GameState, c: Ctx, i: number): boolean => ev.options.some((o, k) => k !== i && !o.last && !o.hidden?.(s, c) && !old[k]?.(s, c) && !(shut.has(k) && s.player.money < shut.get(k)!));
   ev.options = ev.options.map((o, i): EventOption => {
     const sum = shut.get(i);
     if (sum === undefined) return o;

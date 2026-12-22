@@ -232,6 +232,7 @@ export const happens = (s: GameState, d: Pick<DatedDeath, 'battle' | 'after'>): 
 /** The last year a table shows a real man alive and in office, for one whose death no source gives. */
 function lastSeen(s: GameState, p: Person): number {
   let last = LAST_SEEN[keyOf(p)] ?? -9999;
+  if (yearsBetween(p.birthYear, last) > 95) last = -9999; // an elder of the same name: the consul of 36 BC is not the emperor Nerva
   const key = keyOf(p);
   for (let i = 0, y = s.year; i < 30; i++, y = addYears(y, 1)) {
     if (yearsBetween(p.birthYear, y) > 80) break;

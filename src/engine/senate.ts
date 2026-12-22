@@ -24,6 +24,7 @@ import { chance, clamp, gauss, pick, rand } from './rng';
 import {
   addOpinion, addRelation, addStanding, applyWorldDeltas, currentOfficeHolders, debtorSenators, gentes, kinSenators, lawEnacted, log, newId, player,
   rankOf, shortName, stat,
+  wipeDebts,
 } from './util';
 
 export const FACTIONS: Faction[] = ['optimates', 'moderates', 'populares'];
@@ -949,7 +950,11 @@ export function enactMotion(s: GameState, m: Motion): void {
     const l = LAWS[m.lawId];
     s.laws.push({ id: l.id, enactedYear: s.year, proposerId: m.proposerId, clauses: m.clauses });
     applyWorldDeltas(s, l.onEnact);
-    if (l.id === 'novae_tabulae') { s.player.loans = []; s.player.debts = []; }
+    if (l.id === 'novae_tabulae') {
+      const [mine, his] = wipeDebts(s);
+      if (mine) log(s, `The ${mine.toLocaleString('en-US')} denarii that you had out at interest are gone with everyone's.`, 'bad');
+      if (his) log(s, `The ${his.toLocaleString('en-US')} denarii that you owed are owed no longer.`, 'good');
+    }
     for (const c of m.clauses ?? []) {
       const line = CLAUSES[c].onEnact?.(s, byPlayer);
       if (line) log(s, line, 'good');

@@ -6,7 +6,7 @@ import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp } from './rng';
-import { addOpinion, age, player } from './util';
+import { addOpinion, age, player, wipeDebts } from './util';
 import * as fx from './effects';
 import { fastiOnRails } from './fasti';
 
@@ -15,7 +15,7 @@ export const PASS = 0.35;
 export const RECALL = 0.6;
 /** The bill's chance with your voice against it: none while history runs on its rails, for no such bill ever passed. */
 export const passAgainst = (s: GameState) => (fastiOnRails(s) ? 0 : PASS - 0.15);
-export const lent = (s: GameState) => (s.player.loans ?? []).reduce((a, l) => a + l.amount, 0);
+export const lent = (s: GameState) => (s.player.loans ?? []).reduce((a, l) => a + l.amount, s.flags.loanBook ?? 0);
 export const owed = (s: GameState) => (s.player.debts ?? []).reduce((a, d) => a + d.amount, 0);
 
 export function tabulaeNovaeMonthly(s: GameState): void {
@@ -29,9 +29,8 @@ export function tabulaeNovaeMonthly(s: GameState): void {
 
 /** If the bill passes: every debt is wiped, yours to others and theirs to you. */
 function cancel(s: GameState): string {
-  const a = lent(s); const b = owed(s);
   for (const l of s.player.loans ?? []) { const p = s.people[l.personId]; if (p) addOpinion(p, 10, 'his debt to you was cancelled'); }
-  s.player.loans = []; s.player.debts = [];
+  const [a, b] = wipeDebts(s);
   s.world.plebUnrest = clamp(s.world.plebUnrest - 22, 0, 100);
   s.world.stability = clamp(s.world.stability - 12, 0, 100);
   s.laws.push({ id: 'novae_tabulae', enactedYear: s.year, proposerId: s.playerId });

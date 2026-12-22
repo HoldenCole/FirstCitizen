@@ -59,6 +59,12 @@ export function FamilyTree({ s, onMatch }: { s: GameState; onMatch: (p: Person) 
     el.scrollLeft = (you.x + size.w / 2 + pad) * z - el.clientWidth / 2;
     el.scrollTop = (you.y + (size.face + size.text) / 2 + pad) * z - el.clientHeight / 2;
   };
+  // a small house opens whole, drawn a little smaller if that is what it takes
+  useLayoutEffect(() => {
+    const el = box.current; if (!el || zoom < 2) return;
+    const tall = Math.min(640, innerHeight * 0.72), fits = (k: number) => (t.h + pad * 2) * ZOOMS[k] <= tall && (t.w + pad * 2) * ZOOMS[k] <= el.clientWidth;
+    if (!fits(zoom) && fits(1)) setZoom(1);
+  }, []);
   useLayoutEffect(centre, [s.playerId, folded, zoom, size]);
   // a mouse drags the page about; a finger scrolls it by itself
   useEffect(() => {

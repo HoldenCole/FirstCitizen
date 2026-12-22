@@ -52,6 +52,8 @@ export interface EventOption {
   details?: (s: GameState, ctx: Ctx) => string;
   /** null = allowed; string = reason disabled */
   blocked?: (s: GameState, ctx: Ctx) => string | null;
+  /** the answer left when every other is shut (engine/lastAnswer.ts); what weighs the others does not count it */
+  last?: true;
   /** not shown at all (an empty slot in a list of choices); it should also be blocked, for the bots */
   hidden?: (s: GameState, ctx: Ctx) => boolean;
   effect: (s: GameState, ctx: Ctx) => string;

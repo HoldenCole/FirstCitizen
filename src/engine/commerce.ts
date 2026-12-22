@@ -521,7 +521,7 @@ export function venturesMonthly(s: GameState, lines: string[]): void {
         const news = sceneNums(s, 'ventures'); // the player's setting (engine/sceneRules.ts)
         if (chance(s, news.chance) && s.stats.monthsPlayed - (s.flags.ventureMomentAt ?? -999) >= news.gap && !s.pending.some((e) => e.eventId === 'venture_moment')) {
           s.flags.ventureMomentAt = s.stats.monthsPlayed;
-          s.pending.push({ eventId: 'venture_moment', ctx: { i: vs.indexOf(x), kind: momentKind(s, x) } });
+          s.pending.push({ eventId: 'venture_moment', ctx: { i: s.player.ventures!.indexOf(x), due: x.due, stake: x.stake, what: x.kind, kind: momentKind(s, x) } });
         }
       }
       continue;

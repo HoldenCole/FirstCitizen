@@ -178,8 +178,9 @@ function play(s0: GameState, id: string, c: Ctx, tag: string, bad: string[]): vo
   if (/[.!?] [a-z]/.test(text)) bad.push(`${tag}: a sentence starts in lower case: ${text}`);
   if (e.valid && !e.valid(s0, c)) bad.push(`${tag}: not valid on its own post`);
   const answers: RipaAnswer[] = ripaAnswers(id);
-  if (answers.length !== e.options.length) bad.push(`${tag}: ${answers.length} answers for ${e.options.length} options`);
-  e.options.forEach((o, i) => {
+  const list = e.options.filter((o) => !o.last); // the answer for a man with no other is checked in r550
+  if (answers.length !== list.length) bad.push(`${tag}: ${answers.length} answers for ${list.length} options`);
+  list.forEach((o, i) => {
     const s: GameState = JSON.parse(JSON.stringify(s0));
     const label = o.labelFn ? o.labelFn(s, c) : o.label;
     const hint = typeof o.hint === 'function' ? o.hint(s, c) : o.hint ?? '';

@@ -519,16 +519,17 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   // —— Debt ——
   if (p.money < 0) {
     const debtor = whoNow(s).role; // who is told of it: Caesar's purse, a boy's guardian, or the man himself
-    if (p.money < -5000 - netWorth(s) * 0.1 && p.properties.length) {
+    if (p.money < -5000 - Math.max(0, netWorth(s)) * 0.1 && p.properties.length) {
       // forced sale of the most valuable property
       const pr = p.properties.sort((a, b) => PROPERTY_TYPES[b.type].cost - PROPERTY_TYPES[a.type].cost)[0];
       const val = Math.round(PROPERTY_TYPES[pr.type].cost * 0.5);
       p.properties = p.properties.filter((x) => x !== pr);
       p.money += val;
       const what = `${PROPERTY_TYPES[pr.type].name.toLowerCase()} for ${val.toLocaleString()} denarii`;
-      report.lines.push(debtor === 'caesar' ? `The privy purse is empty and there are the soldiers to pay: you put your ${what} under the hammer. Nobody bids against the man who buys it.`
-        : debtor === 'ward' ? `The creditors are at your guardian's door. He sells your ${what}, and tells you after.` : `Your creditors force the sale of your ${what}.`);
-      pc.dignitas = Math.max(0, pc.dignitas - 5);
+      const lost = Math.min(5, pc.dignitas), told = `−${Math.round(lost)}`;
+      report.lines.push(debtor === 'caesar' ? `The privy purse is empty and there are the soldiers to pay: you put your ${what} under the hammer. Nobody bids against the man who buys it (dignitas ${told}).`
+        : debtor === 'ward' ? `The creditors are at your guardian's door. He sells your ${what}, and tells you after (dignitas ${told}).` : `Your creditors force the sale of your ${what} (dignitas ${told}).`);
+      pc.dignitas -= lost;
     } else if (p.money < -20_000 - rankOf(s, pc) * 20_000) {
       // Bankruptcy: creditors seize what they can; a bankrupt cannot remain a senator.
       p.money = 0;
@@ -705,6 +706,11 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   if (s.month > 11) {
     annalsYearly(s); // the closing year goes into the annals before the calendar turns
     s.month = 0;
+    // there is no year 0, so a month counted as year x 12 leaps a year here: what is owed or awaited is put forward with it
+    if (s.year === -1) {
+      for (const x of [...(p.ventures ?? []), ...(p.debts ?? [])]) x.due += 12;
+      for (const x of [p.board, p.post]) if (x) { x.since += 12; x.until += 12; }
+    }
     s.year = addYears(s.year, 1);
     newYear(s);
   } else if (s.month > 0 && magistratesTurn(s) && !seated(s)) {

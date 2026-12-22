@@ -656,7 +656,7 @@ const EV: Record<string, EventDef> = {
         } },
       { label: 'Offer to bring your own horses and slaves, and pay for them.',
         blocked: (s) => (s.player.money < N.youngTrain + N.youngPayCost ? `You need ${den(N.youngTrain + N.youngPayCost)} for the horses and the train` : null),
-        hint: (s, c) => { const it = iterOf(c); return joinHint(`${pct(youngOdds(s, it, true))} he takes you: −${den(N.youngPayCost)} more for the horses, away about ${mo(monthsLeft(s, it))}, Dignitas ${sg(N.homeDig)} on your return`, `otherwise Stress ${sg(N.youngFailStress)} and nothing spent`); },
+        hint: (s, c) => { const it = iterOf(c); return joinHint(`${pct(youngOdds(s, it, true))} he takes you: −${den(N.youngPayCost + N.youngTrain)} for the horses and the train, away about ${mo(monthsLeft(s, it))}, Dignitas ${sg(N.homeDig)} on your return`, `otherwise Stress ${sg(N.youngFailStress)} and nothing spent`); },
         effect: (s, c) => {
           const it = iterOf(c);
           if (fx.roll(s, youngOdds(s, it, true))) return fx.join(`A young man who brings his own horses is welcome anywhere. ${leadName(s, it)} will have you`, fx.money(s, -N.youngPayCost), setOut(s, it, true));

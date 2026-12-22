@@ -2,7 +2,7 @@
 // senators who then vote with their creditor (and can be ruined by a called loan), the yearly glory of great
 // works in Rome, running the estates (labour, crops, guards, a bailiff who may steal), and the moments that
 // make money a story: a venture in trouble halfway home, a famine with grain in your barns.
-import type { GameState, Person, Property } from './types';
+import type { GameState, Person, Property, Venture } from './types';
 import { ACTIONS, styleCost, type Style } from './actions';
 import { EVENTS, type EventDef } from './events';
 import { CROPS, GUARD_NAMES, LABOUR, canReplant, carrier, cropOf, grainStock, guardCost, labourOf, partnerVerb, price, type Crop } from './commerce';
@@ -265,7 +265,12 @@ ACTIONS.push(
 
 // ————— events —————
 const debtor = (s: GameState, c: Record<string, string | number>) => s.people[String(c.id)];
-const ventureAt = (s: GameState, c: Record<string, string | number>) => s.player.ventures?.[Number(c.i)];
+/** The venture a scene is about. Others may have come home since it was put in the queue, so it is known by what it is and
+ * when it is due, and by its place in the list only in a save from before that was kept. */
+const ventureAt = (s: GameState, c: Record<string, string | number>) => {
+  const vs = s.player.ventures, at = vs?.[Number(c.i)], same = (x?: Venture) => !!x && x.kind === c.what && x.due === c.due;
+  return c.what === undefined || same(at) ? at : vs?.find((x) => same(x) && x.stake === c.stake) ?? vs?.find(same);
+};
 const vName = (s: GameState, c: Record<string, string | number>) => { const x = ventureAt(s, c); return x ? carrier(x) : 'the cargo'; };
 const partner = (s: GameState, c: Record<string, string | number>) => ventureAt(s, c)?.partner ?? 'your partner';
 const bump = (s: GameState, c: Record<string, string | number>, odds: number, mult = 1, months = 0) => {
