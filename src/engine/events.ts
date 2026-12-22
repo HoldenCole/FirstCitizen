@@ -42,6 +42,9 @@ export interface EventOption {
   labelFn?: (s: GameState, ctx: Ctx) => string;
   /** shown under the label: costs, odds, consequences */
   hint?: (s: GameState, ctx: Ctx) => string;
+  /** the working behind the choice, for a hover or a line of small print: what someone will think of it, how the odds are
+   *  made up. The hint leaves out what the player should find out by choosing (engine/veil.ts) */
+  details?: (s: GameState, ctx: Ctx) => string;
   /** null = allowed; string = reason disabled */
   blocked?: (s: GameState, ctx: Ctx) => string | null;
   /** not shown at all (an empty slot in a list of choices); it should also be blocked, for the bots */

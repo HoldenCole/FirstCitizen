@@ -164,6 +164,7 @@ describe('each age has a set of its own', () => {
       s.year = year; if (sc === 'constantine') setStatus(s, 3); // the faith was made lawful in 313
       const p = Object.values(s.people).find((q) => q.alive && q.gender === 'm' && !q.hist && !q.senator && q.familyId !== s.playerFamilyId && s.year - q.birthYear > 30 && s.year - q.birthYear < 60)!;
       p.opinion = 40; s.families[p.familyId].relation = 0; s.world.plebUnrest = 10; s.world.grain = 80; s.world.wars = [];
+      s.sflags[`res_${p.id}`] = 'wine|3|0|000'; // his own matter is told to its end (R545): what is left is the talk of the age
       const ids: string[] = [];
       for (let k = 0; k < 7; k++) {
         s.pending = []; s.stats.monthsPlayed += 5; expect(openTalk(s, p.id, k % 3 === 2 ? 'follow' : 'call')).toBe(true);
@@ -246,7 +247,7 @@ describe('what one game has told waits in the next', () => {
     for (let g = 0; g < 3; g++) {
       const s = createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background: 'nobilis', seed: 40 + g, scenario: 'decius', heard });
       const p = Object.values(s.people).find((q) => q.alive && q.gender === 'm' && !q.hist && !q.senator && q.familyId !== s.playerFamilyId && s.year - q.birthYear > 30)!;
-      p.opinion = 20; s.families[p.familyId].relation = 0;
+      p.opinion = 20; s.families[p.familyId].relation = 0; s.sflags[`res_${p.id}`] = 'wine|3|0|000'; // his own matter is told (R545)
       for (let k = 0; k < 3; k++) { s.pending = []; s.stats.monthsPlayed += 6; if (openTalk(s, p.id, 'call') && s.pending[0].ctx.src === 't') seen.push(TOPICS[Number(s.pending[0].ctx.i)].id); }
       heard = s.heard!;
     }

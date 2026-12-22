@@ -39,4 +39,4 @@ export const NATURE_WAYS: Partial<Record<Act, Ways>> = {
 /** Results beside which a man does not make remarks about himself. */
 export const GRIEF = /\b(die[sd]?|dead|dying|deaths?|buried|burial|funerals?|graves?|tombs?|pyre|ashes|widows?|widowed|corpse|bodies|killed|murdered|mourning|mourners?|weeps?|weeping|wept|stillborn|miscarr\w+|orphans?|drowned|executed|crucif\w+)\b/i;
 /** The same for the scene itself, which may speak of a king's murder in Africa and break nobody's heart. */
-export const GRIEF_SCENE = /\b(dying|deathbed|buried|burial|funerals?|graves?|pyre|ashes|widows?|widowed|corpse|bodies|mourning|mourners?|weeps?|weeping|wept|stillborn|miscarr\w+|orphans?|drowned)\b/i;
+export const GRIEF_SCENE = /\b(dying|deathbed|buried|burial|funerals?|graves?|pyre|ashes|widows?|widowed|corpse|bodies|mourners?|weeps?|weeping|wept|stillborn|miscarr\w+|orphans?|drowned)\b/i;
