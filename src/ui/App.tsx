@@ -170,6 +170,16 @@ function GameScreen({ s }: { s: GameState }) {
         return;
       }
       if (top || pop) return;
+      // from the page's name or the bare page, the down arrow goes to the first thing that can be done here
+      if (e.key === 'ArrowDown' && (st.tab === 'actions' || st.tab === 'decisions') && !document.activeElement?.closest('.main')) {
+        const first = document.querySelector<HTMLElement>('.main .act-row, .main .drow');
+        if (first) { e.preventDefault(); setBy('keys'); first.focus({ preventScroll: true }); first.scrollIntoView({ block: 'nearest' }); return; }
+      }
+      const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+      if (step && document.activeElement?.matches('.drow')) { // and then from one decision to the next
+        const all = [...document.querySelectorAll<HTMLElement>('.main .drow')], next = all[all.indexOf(document.activeElement as HTMLElement) + step];
+        e.preventDefault(); if (next) { next.focus({ preventScroll: true }); next.scrollIntoView({ block: 'nearest' }); } return;
+      }
       const to = tabForKey(e.key, st.tab);
       if (to) { e.preventDefault(); st.setTab(to); }
     };
