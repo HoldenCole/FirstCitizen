@@ -27,7 +27,7 @@ import { speechOdds } from './followerTrial';
 import { governorOf } from './provstate';
 import { isChristian } from './religionState';
 import { ancestralMasks } from './rivalFuneral';
-import { isWall, SOLDIER_RANKS } from './soldier';
+import { isWall, rankTitle } from './soldier';
 import { clamp } from './rng';
 import { dayOf, fieldOf, folkOf, generalOf, hotLand, type Folk, type Moment, type Sky } from './stageField';
 import { houseHasMasks, player, shortName, yearLabel } from './util';
@@ -131,7 +131,7 @@ const alive = (s: GameState, id: unknown): id is string => !!s.people[String(id 
 
 function myRole(s: GameState): string {
   const p = s.player, n = p.command?.legions ?? 0;
-  if (p.soldier) return SOLDIER_RANKS[p.soldier.rank]?.title ?? 'a legionary';
+  if (p.soldier) return rankTitle(p.soldier);
   if (p.command) return `${n} legion${n === 1 ? '' : 's'}`;
   if (p.staffPost) return p.staffPost.role === 'tribune' ? 'military tribune' : p.staffPost.role;
   return '';

@@ -354,6 +354,10 @@ export const DATED_NEWS: ({ id: string; year: number; month: number; kind: 'war'
   // Anonymus Valesianus 5.23-29; Zosimus 2.22-28; Consularia Constantinopolitana (3 July, 18 September)
   { id: 'hadrianopolis', year: 324, month: 6, kind: 'war', needs: ['constantine', 'licinius'], text: 'War again between the two emperors. On the third of July Constantine broke the army of Licinius at Hadrianopolis in Thrace and shut him up in Byzantium, while Crispus beat his fleet in the straits.' },
   { id: 'chrysopolis', year: 324, month: 8, kind: 'war', needs: ['constantine', 'licinius'], text: 'On the eighteenth of September Constantine beat Licinius a last time at Chrysopolis, across the water from Byzantium. Licinius has laid down the purple and been sent to Thessalonica to live as a private man. The empire has one master.' },
+  // Zosimus 2.41; Eutropius 10.9.2 (Constantine the younger, killed near Aquileia in the spring of 340)
+  { id: 'constantine_ii', year: 340, month: 3, kind: 'war', needs: ['constans'], text: 'The younger Constantine, who had Gaul, Britain and Spain for his share, has come over the Alps into his brother\'s Italy and been killed in an ambush near Aquileia. Constans now rules the whole West.' },
+  // Zosimus 2.45-53; Eutropius 10.12.1 (28 September 351)
+  { id: 'mursa', year: 351, month: 9, kind: 'war', needs: ['magnentius', 'constantius_ii'], text: 'Constantius has beaten Magnentius at Mursa on the Drava, on the twenty-eighth of September, in a battle that ran on into the night. The dead of both sides are counted in tens of thousands. Magnentius has fallen back on Italy.' },
 ];
 
 /** Summers when no one could say who would be consul in January, or the men then named never took office: what the city

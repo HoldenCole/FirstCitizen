@@ -27,6 +27,8 @@ const sonsUnder = (s: GameState, n: number): Person[] => Object.values(s.people)
 const wifeOf = (s: GameState): Person | undefined => { const w = s.people[player(s).spouseId ?? '']; return w?.alive && w.gender === 'f' ? w : undefined; };
 const caesar = (s: GameState) => (s.era === 'principate' && s.princepsId !== s.playerId ? reigningPrinceps(s) : undefined);
 export const FOUND = 0.02;
+/** a boy goes abroad to his studies no earlier */
+export const ABROAD_AGE = 12;
 
 export function horoscopeMonthly(s: GameState): void {
   if (s.gameOver || player(s).exiled) return;
@@ -69,10 +71,10 @@ const EV: Record<string, EventDef> = {
           delete s.sflags.horoscopeOf;
           if (fx.roll(s, fx.checkChance(s, 'intrigue', 10))) return 'When the Guard comes at dawn, the strongbox holds a will and some mortgages. The freedman is flogged for lying.';
           const pr = caesar(s)!; addOpinion(pr, -25, 'a treasonous horoscope');
-          return `The ashes are still warm in the brazier, and the freedman has a copy. Caesar's opinion −25 → ${pr.opinion}.`;
+          return `The ashes are still warm in the brazier, and the freedman has a copy. Caesar's opinion −25, now ${pr.opinion}.`;
         } },
-      { label: 'Take it to Caesar yourself, and laugh at it.', hint: () => "Caesar's opinion −5; dignitas −3; your son's dignitas −10 (he is marked)", effect: (s, c) => { const pr = caesar(s)!; addOpinion(pr, -5, 'a foolish horoscope'); const b = s.people[String(c.sid)]; b.dignitas = Math.max(0, b.dignitas - 10); delete s.sflags.horoscopeOf; return fx.join(`"Astrologers," you say, "promise every mother's son the world." Caesar smiles thinly and keeps the chart. Caesar's opinion −5 → ${pr.opinion}.`, fx.dignitas(s, -3)); } },
-      { label: 'Send your son abroad until it is forgotten.', hint: () => "Your son lives abroad at Rhodes for 8 years (an exile in all but name: his dignitas falls by 60%); Caesar's opinion −5", effect: (s, c) => { const b = s.people[String(c.sid)]; exileNpc(s, b, 8); const pr = caesar(s)!; addOpinion(pr, -5, 'a horoscope'); delete s.sflags.horoscopeOf; return `${shortName(b)} sails for Rhodes "to study". He will be older, and safer, when he comes back. Caesar's opinion −5 → ${pr.opinion}.`; } },
+      { label: 'Take it to Caesar yourself, and laugh at it.', hint: () => "Caesar's opinion −5; dignitas −3; your son's dignitas −10 (he is marked)", effect: (s, c) => { const pr = caesar(s)!; addOpinion(pr, -5, 'a foolish horoscope'); const b = s.people[String(c.sid)]; b.dignitas = Math.max(0, b.dignitas - 10); delete s.sflags.horoscopeOf; return fx.join(`"Astrologers," you say, "promise every mother's son the world." Caesar smiles thinly and keeps the chart. Caesar's opinion −5, now ${pr.opinion}.`, fx.dignitas(s, -3)); } },
+      { label: 'Send your son abroad until it is forgotten.', blocked: (s, c) => { const b = s.people[String(c.sid)]; return b && age(s, b) < ABROAD_AGE ? `He is ${age(s, b) < 1 ? 'a baby' : age(s, b) === 1 ? 'a year old' : `${age(s, b)} years old`}, too young to be sent across the sea without you.` : null; }, hint: () => "Your son lives abroad at Rhodes for 8 years (an exile in all but name: his dignitas falls by 60%); Caesar's opinion −5", effect: (s, c) => { const b = s.people[String(c.sid)]; exileNpc(s, b, 8); const pr = caesar(s)!; addOpinion(pr, -5, 'a horoscope'); delete s.sflags.horoscopeOf; return `${shortName(b)} sails for Rhodes "to study". He will be older, and safer, when he comes back. Caesar's opinion −5, now ${pr.opinion}.`; } },
     ],
   },
 };

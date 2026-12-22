@@ -273,7 +273,7 @@ export function dosMonthly(s: GameState): void {
       const keep = keepOf(s);
       scheduleInstalments(s, c.sum - keep, c.fam, c.wid);
       clearClaim(s);
-      log(s, `${shortName(by)} asks for ${herName(s, c.wid)}'s dowry. Your guardian ${keep ? `keeps back the ${fmtMoney(keep)} the law allows and ` : ''}agrees to repay ${fmtMoney(c.sum - keep)} denarii in three yearly instalments.`, 'family');
+      log(s, `${shortName(by)} asks for ${by.id === c.wid ? 'her' : `${herName(s, c.wid)}'s`} dowry${by.id === c.wid ? ' back' : ''}. Your guardian ${keep ? `keeps back the ${fmtMoney(keep)} the law allows and ` : ''}agrees to repay ${fmtMoney(c.sum - keep)} denarii in three yearly instalments.`, 'family');
       return;
     }
     s.pending.push({ eventId: 'dos_claim', ctx: { wid: c.wid } });

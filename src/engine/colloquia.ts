@@ -252,7 +252,7 @@ const goes = (s: GameState, c: Colloquium): boolean => canGo(s, c) || (c.id === 
 // ————— the words and the effects —————
 
 /** The Caesars of the third and fourth centuries, whom the dinner table never needed. */
-const LATER: Record<string, string> = { valerian: 'Valerian', gallienus: 'Gallienus', claudius_g: 'Claudius', aurelian: 'Aurelian', probus: 'Probus', carus: 'Carus', carinus: 'Carinus', diocletian: 'Diocletian', diocletian_r: 'Diocletian', constantine: 'Constantine' };
+const LATER: Record<string, string> = { valerian: 'Valerian', gallienus: 'Gallienus', claudius_g: 'Claudius', aurelian: 'Aurelian', tacitus_e: 'Tacitus', florian: 'Florian', probus: 'Probus', carus: 'Carus', carinus: 'Carinus', diocletian: 'Diocletian', diocletian_r: 'Diocletian', constantine: 'Constantine' };
 /** "Hadrian", "Aurelian". */
 function caesarOf(s: GameState): { pr?: Person; name: string } {
   const pr = reigningPrinceps(s);

@@ -149,7 +149,7 @@ export const ROUT_CHAPTERS: Record<string, number> = {
   'social.asculum': 0.5, 'social.consul_dead': 0.5, 'social.samnium': 0.5,
   'spartacus.vesuvius': 0.5, 'spartacus.consuls_beaten': 1, 'spartacus.silarus': 0.5,
   'sertorius.lauro': 0.5, 'sertorius.sucro': 0.5,
-  'jewish.jerusalem': 0.5, 'batavi.vetera': 1, 'batavi.cerialis': 0.5,
+  'batavi.vetera': 1, 'batavi.cerialis': 0.5,
   'carrhae.carrhae': 1, 'dacia.tapae': 0.5, 'dacia.winter_raid': 0.5, 'dacia.sarmizegetusa': 0.5,
   'parthia2.ctesiphon': 0.5, 'parthia2.revolt': 0.5, 'goths.beroe': 1, 'goths.abritus': 1,
 };

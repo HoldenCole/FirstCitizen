@@ -34,7 +34,7 @@ fn_aretas_antipas fn_delphi_rocks fn_pompey_temple follisAt follisPaid follisPra
 fosterSon fosterSonAt fosterWed fosterWedAt foughtThisMonth fourEmperors fr_* friendRaceFor friendWithdrewYear frigidus ftrialAt fwCaesarYear
 fwPleaOpen fwRest_* fwYear fw_* gabiniaCommander gangWarSeen grAchaiosBond grAchaiosFrom grAchaiosOffered grAchaiosPlea grAchaiosStage grAchaiosVote
 grRhodes grSiege grStayHome gr_graeci_150 grainMonth guardianFound guardianHonesty guardianSkim handsAt handsSeen haruspicesYear harvest harvestUntil
-hbSol hbThessalonica hb_* hb_abdication hb_constantineMarch hb_galerius hb_maxentius heirAuct heirDebt heirGroomYear heirSeen hibernaAt
+hbSol hbThessalonica hb_* hb_valerian lrwon_* hb_abdication hb_constantineMarch hb_galerius hb_maxentius heirAuct heirDebt heirGroomYear heirSeen hibernaAt
 hierAeliaFounded historiaAt historiaOpen honorSeen horoscopeDue horoscopeSeen hortensiaAt hospesBond hospesExileAt hospesOffered hospesRefuge
 hospesShelter hospesVisitAt hospesVisits hostageCmd hostageDue hostageFrom hostageLoyal hostagePost hostageStage houseMemoirs hwYear hwm_* idomAt
 imperAt imperialWorks incubationAt ingratusYear inst:refuge inst:serial insulaAt intercalatedYear invCoalAt invFriendAt invHonAt invTaunt_1

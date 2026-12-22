@@ -80,7 +80,7 @@ function spendClaque(s: GameState): string {
 }
 
 function cast(s: GameState, k?: Kind): C | undefined {
-  const houses = Object.values(s.families).filter((f) => !f.isPlayer && f.relation >= -20 && s.sflags.nemesis !== f.id && headOf(s, f));
+  const houses = Object.values(s.families).filter((f) => !f.isPlayer && f.relation >= -20 && f.id !== s.people[s.princepsId ?? '']?.familyId && s.sflags.nemesis !== f.id && headOf(s, f));
   if (!houses.length) return undefined;
   const f = pick(s, houses);
   const which = k ?? pick(s, KINDS);

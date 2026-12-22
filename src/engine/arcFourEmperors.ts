@@ -5,7 +5,7 @@
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ARCS, arcState, inTheCity, living, reachable, takeSide } from './arcs';
-import { addOpinion, log } from './util';
+import { addOpinion, log, player } from './util';
 import { playerDies } from './family';
 import { heirNote } from './heirNote';
 import { rand } from './rng';
@@ -102,7 +102,7 @@ const EV: Record<string, EventDef> = {
           like(s, 'vitellius', -20, 'You fought for Otho at Bedriacum');
           return follow(s, 'hg_bed_field', fx.join('You go up the Flaminian Way behind Otho, who walks in front of the standards in an iron corselet, unshaven, on foot, and not at all like himself. At Placentia and at the Po there is fighting, and your side has the better of it', fx.improve(s, 'martial'), fx.stress(s, 4), takeSide(s, ARC, 0, 'Fought for Otho at Bedriacum')));
         } },
-      { label: 'Go north with the Senate.', hint: (s) => `At Mutina the soldiers turn on the senators: oratory check ${pct(fx.checkChance(s, 'oratory', MUTINA_DIFF))} to calm them (dignitas +5), or stress +10 and a beating (health −10)`,
+      { label: 'Go north with the Senate.', blocked: (s) => (player(s).senator ? null : 'Otho takes the senators. No one has sent for you.'), hint: (s) => `At Mutina the soldiers turn on the senators: oratory check ${pct(fx.checkChance(s, 'oratory', MUTINA_DIFF))} to calm them (dignitas +5), or stress +10 and a beating (health −10)`,
         effect: (s) => {
           if (fx.roll(s, fx.checkChance(s, 'oratory', MUTINA_DIFF))) return follow(s, 'hg_bed_mutina', fx.join('The news of the defeat comes to Mutina, and the soldiers say that the senators are glad of it. You stand on a cart and talk to them until the swords go back into their sheaths', fx.dignitas(s, 5), takeSide(s, ARC, 0, 'Calmed Otho\'s soldiers at Mutina')));
           return follow(s, 'hg_bed_mutina', fx.join('The news of the defeat comes to Mutina, and the soldiers say that the senators are glad of it. They drag you out of the town hall by the toga. Their officers stop it, barely', fx.stress(s, 10), fx.health(s, -10)));
@@ -161,7 +161,7 @@ const EV: Record<string, EventDef> = {
           if (tally(s) > 0) { like(s, 'vespasian', 10, 'You kept faith in the year of four emperors'); return fx.join('A seat near the consuls at the games, and a place on the emperor\'s list of friends', fx.dignitas(s, 10), fx.influence(s, 8)); }
           return fx.join('Mucianus counts the money twice and forgets your name', fx.money(s, -Math.round(Math.max(0, s.player.money) * 0.1)));
         } },
-      { label: 'Stand on your record in the Senate.', labelFn: (s) => (tally(s) > 0 ? 'Join Helvidius Priscus in attacking the informers of Nero\'s day.' : 'Answer for yourself in the Senate.'),
+      { label: 'Stand on your record in the Senate.', labelFn: (s) => (tally(s) > 0 ? 'Join Helvidius Priscus in attacking the informers of Nero\'s day.' : 'Answer for yourself in the Senate.'), blocked: (s) => (player(s).senator ? null : 'Only a senator speaks in the House.'),
         hint: (s) => (tally(s) > 0 ? 'Dignitas +4; the new emperor dislikes a Senate that remembers its liberty (Vespasian\'s opinion −5)' : `Oratory check ${pct(fx.checkChance(s, 'oratory', RECKON_DIFF))}: you clear your name (dignitas +3), or lose a fifth of your money and dignitas −8`),
         effect: (s) => {
           if (tally(s) > 0) { like(s, 'vespasian', -5, 'You stood with Helvidius against the informers'); return fx.join('Helvidius goes for Eprius Marcellus like a hound. You go with him. The Senate cheers, and the palace takes note', fx.dignitas(s, 4)); }

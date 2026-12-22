@@ -18,6 +18,8 @@ export function consulship(s: GameState, plain = false, year = s.year): string {
   if (!ids.length) return '';
   if (!plain && ids.includes(s.playerId)) {
     const other = ids.find((id) => id !== s.playerId);
+    const pr = openingPrinces(s, year) ?? [];
+    if (pr.length === 1) return `your consulship, with ${pr[0]}`; // the emperor sits beside you
     return other ? `your consulship, with ${shortName(s.people[other])}` : 'your consulship';
   }
   const named = eponyms(s, year);
@@ -173,7 +175,8 @@ export function fastiInaugurated(s: GameState): void {
   const missing = men.filter((x) => !x.id || x.id === '-' || (!sitting.includes(x.id) && !diedOnTime(x.id)));
   // a famous man history made suffect that year (Hadrian in 108) is no stranger to the fasti
   const stranger = sitting.some((id) => !seats.includes(id) && !(s.people[id] && careerHas(s.people[id], s.year)));
-  if (sitting.includes(s.playerId) || (missing.length && stranger)) {
+  // the year the emperors opened themselves has no man of history's to lose: the player sits as their suffect
+  if (missing.length && (sitting.includes(s.playerId) || stranger)) {
     s.flags.fasti_drift = 1;
     const who = missing.map((x) => (x.id && s.people[x.id] ? shortName(s.people[x.id]) : shortName({ ...x.man!, gender: 'm' } as unknown as Person)));
     s.sflags.fasti_driftWhy = `${s.year}: ${sitting.includes(s.playerId) ? 'the player' : 'a man of the game'} held the consulship history gave ${who.join(' and ') || 'another'}`;
@@ -192,15 +195,29 @@ function prince(s: GameState, pr: FastiPrince, year: number): Person | undefined
 /** The prince has been in this game, alive or dead. */
 const known = (s: GameState, pr: FastiPrince): boolean => { const key = pr.name && nameKey(pr.name); return Object.values(s.people).some((p) => (pr.key ? p.hist === pr.key : p.gender === 'm' && nameKey(p) === key)); };
 
-/** The names a year under the emperors bears, while history runs true and one of its princes opened it. */
-export function eponyms(s: GameState, year = s.year): string[] | undefined {
+/** The emperors who open `year` as consuls, as history dates it: living, or never met in this game, and none of them while
+ *  a man sits on the throne whom history never put there. It outlives the rails: a consulship of the player's changes who
+ *  sits beside the emperors, not the emperors. */
+export function openingPrinces(s: GameState, year: number): string[] | undefined {
   const list = FASTI[year];
-  if (!imperialNames(s) || !list || !fastiOnRails(s)) return undefined;
-  const read = list.map(readFasti);
+  if (!list || !imperialNames(s) || (!fastiOnRails(s) && offScriptRuler(s))) return undefined;
+  const read = list.map(readFasti).filter((r) => r.prince);
   // a prince the game has never had in Rome (Volusianus in 253) names his year all the same; one it had, and who is dead, does not
-  if (!read.some((r) => r.prince) || !read.every((r) => !r.prince || prince(s, r.prince, year) || !known(s, r.prince))) return undefined;
+  if (!read.length || !read.every((r) => prince(s, r.prince!, year) || !known(s, r.prince!))) return undefined;
+  return read.map((r) => r.prince!.label);
+}
+
+/** The names a year under the emperors bears, when one of its princes opened it. Off the rails the other seat is the
+ *  game's own man's: `others`, or the first of the sitting college. */
+export function eponyms(s: GameState, year = s.year, others?: string[]): string[] | undefined {
+  const princes = openingPrinces(s, year);
+  if (!princes) return undefined;
+  const read = FASTI[year].map(readFasti);
   const seats = seatsOf(s, year) ?? [];
-  return read.map((r, i) => (r.prince ? r.prince.label : s.people[seats[i]] ? shortName(s.people[seats[i]]) : shortName({ ...r.man!, gender: "m" } as unknown as Person)));
+  const rails = fastiOnRails(s);
+  const own = others ?? (s.magistrates.consul ?? []).filter((id) => s.people[id]).map((id) => shortName(s.people[id]));
+  return read.map((r, i) => (r.prince ? r.prince.label : !rails ? own.find((n) => !princes.includes(n)) ?? ''
+    : s.people[seats[i]] ? shortName(s.people[seats[i]]) : shortName({ ...r.man!, gender: 'm' } as unknown as Person))).filter(Boolean);
 }
 
 /** From 1 September 312 the late empire also counted its years in fifteen-year tax cycles, the indictions: 1 to 15, then again. 0 before. */

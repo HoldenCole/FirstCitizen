@@ -52,6 +52,11 @@ export const wellBorn = (s: GameState): boolean => ['patrician', 'noble'].includ
 export const humbleBorn = (s: GameState): boolean => ['subura', 'conscript', 'ally', 'provincial', 'freedman', 'freedson'].includes(birthOf(s));
 /** A man of standing now: well born, a knight by birth or by the gold ring, or in the Senate. */
 export const ofStanding = (s: GameState): boolean => !humbleBorn(s) || !!s.flags.equestrian || isSenator(s);
+/** He has the broad stripe already: a senator's or a consul's son wears it by birth, and Caesar's officer by his place. */
+export function broadStriped(s: GameState): boolean {
+  const f = s.people[player(s).fatherId ?? ''];
+  return isSenator(s) || !!s.flags.latusClavus || (s.year >= -27 && !!f && (f.senator || f.offices.some((o) => o.office !== 'princeps'))) || (s.player.postsHeld ?? []).includes('trib_lat') || s.player.post?.id === 'trib_lat';
+}
 /** He sits in the Senate. */
 export const isSenator = (s: GameState): boolean => !!player(s)?.senator;
 

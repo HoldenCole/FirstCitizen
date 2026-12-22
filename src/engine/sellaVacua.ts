@@ -90,7 +90,7 @@ export const defendOdds = (s: GameState): number => clamp(0.15 + fx.checkChance(
 
 const watched = (s: GameState) => !!s.flags.sellaWatch;
 const since = (s: GameState, k: string) => s.stats.monthsPlayed - (s.flags[k] ?? -9999);
-const op = (s: GameState, d: number): string => { const p = caesar(s); if (!p) return ''; addOpinion(p, d); return `Caesar's opinion ${signed(d)} → ${p.opinion}`; };
+const op = (s: GameState, d: number): string => { const p = caesar(s); if (!p) return ''; addOpinion(p, d); return `Caesar's opinion ${signed(d)}, now ${p.opinion}`; };
 const resetArc = (s: GameState) => { for (const k of ['sellaDefy', 'sellaAway', 'sellaChargeAt', 'sellaCharged', 'sellaWatch', 'sellaOffered']) delete s.flags[k]; delete s.sflags.sellaUnder; };
 const prName = (s: GameState, c: Ctx) => { const p = s.people[String(c.pid)]; return p ? shortName(p) : 'Caesar'; };
 

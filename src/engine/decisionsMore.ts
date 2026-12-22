@@ -5,6 +5,8 @@ import { DECISIONS, type DecisionDef, type Req } from './decisions';
 import { clamp, rand } from './rng';
 import { addOpinion, addRelation, age, gentes, log, player, playerFamilyMembers, shortName, stat, wearsPurple } from './util';
 import { absMonth } from './courts';
+import { unitWord } from './soldier';
+import { broadStriped } from './station';
 import { adopt, adoptionCandidates } from './family';
 import { rel } from './religionState';
 import { christianStatus } from './faithState';
@@ -23,8 +25,9 @@ const wife = (s: GameState) => { const id = player(s).spouseId; return id ? s.pe
 const MORE: DecisionDef[] = [
   // ————————————————— Soldiers in the ranks —————————————————
   {
-    id: 'burial_club', name: 'Join the Burial Club of Your Legion', group: 'personal', once: 'life',
+    id: 'burial_club', name: 'Join the Burial Club of Your Legion', nameNow: (s) => `Join the Burial Club of Your ${unitWord(s.player.soldier) === 'cohort' ? 'Cohort' : 'Legion'}`, group: 'personal', once: 'life',
     gate: { paths: ['soldier'] },
+    descNow: (s) => `A few coins a month to the ${unitWord(s.player.soldier)}'s burial society, and if you fall your comrades will see you buried properly, with a stone and your name on it.`,
     desc: 'A few coins a month to the legion\'s burial society, and if you fall your comrades will see you buried properly, with a stone and your name on it.',
     cost: () => ({ money: 100 }),
     run: (s) => { const sol = s.player.soldier!; sol.bond = Math.min(100, sol.bond + 5); return fx.join('Your name goes on the club\'s roll. Whatever happens, you will not lie in a ditch', fx.money(s, -100), fx.stress(s, -5), 'Bond with your tentmates +5'); },
@@ -32,6 +35,7 @@ const MORE: DecisionDef[] = [
   {
     id: 'signa_savings', name: 'Deposit Your Savings with the Standards', group: 'regular', cooldown: 12,
     gate: { paths: ['soldier'] },
+    descNow: (s) => `The ${unitWord(s.player.soldier)} keeps its men's savings in the shrine of the standards, safe from thieves and dice. You get them back, with your share of the donatives, when you leave the army.`,
     desc: 'The legion keeps its men\'s savings in the shrine of the standards, safe from thieves and dice. You get them back, with your share of the donatives, when you leave the army.',
     reqs: (s) => [req('At least 200 denarii to deposit', s.player.money >= 200)],
     run: (s) => { const d = Math.round(s.player.money / 2); s.player.money -= d; s.flags.signaSavings = (s.flags.signaSavings ?? 0) + d; return `You deposit ${fmt(d)} denarii with the standard-bearer (now ${fmt(s.flags.signaSavings)}). Paid back with a fifth more on your discharge.`; },
@@ -39,6 +43,7 @@ const MORE: DecisionDef[] = [
   {
     id: 'crack_legion', name: 'Ask for a Transfer to a Veteran Legion', group: 'personal', once: 'life',
     gate: { paths: ['soldier'] },
+    shown: (s) => unitWord(s.player.soldier) === 'legion',
     desc: 'The crack legions fight the hardest battles and win the most renown. They take only men their officers vouch for.',
     reqs: (s) => [
       req(`Promoted at least once (${s.player.soldier?.rank ?? 0}/1)`, (s.player.soldier?.rank ?? 0) >= 1),
@@ -82,7 +87,7 @@ const MORE: DecisionDef[] = [
   },
   {
     id: 'transvectio', name: 'Ride in the Parade of the Knights', group: 'regular', cooldown: 11,
-    gate: { paths: ['equestrian'] },
+    gate: { atRome: true, paths: ['equestrian'] },
     shown: (s) => s.month === 6,
     desc: 'The Ides of Quintilis: the knights ride from the temple of Mars to the Capitol in olive crowns and purple-striped cloaks, on horses the state once paid for.',
     cost: () => ({ money: 1000 }),
@@ -91,7 +96,7 @@ const MORE: DecisionDef[] = [
   {
     id: 'latus_clavus', name: 'Ask the Princeps for the Broad Stripe', group: 'personal', once: 'life',
     gate: { paths: ['equestrian'], eras: ['principate'] },
-    shown: (s) => !!s.princepsId && s.princepsId !== s.playerId,
+    shown: (s) => !!s.princepsId && s.princepsId !== s.playerId && !broadStriped(s),
     desc: 'A knight\'s son may wear the senator\'s broad purple stripe only by the Princeps\' grant. With it, the road to the quaestorship and the Senate is open to your house (+3 in the quaestorian elections, for your heirs too).',
     reqs: (s) => [req(`The senatorial census: 250,000 denarii (${fmt(Math.round(s.player.money))})`, s.player.money >= 250_000), req(`Dignitas ${player(s).dignitas}/40`, player(s).dignitas >= 40)],
     odds: (s) => clamp(0.35 + (s.people[s.princepsId!]?.opinion ?? 0) / 100, 0.1, 0.95),
@@ -156,7 +161,7 @@ const MORE: DecisionDef[] = [
   },
   {
     id: 'sponsor_new_man', name: 'Sponsor a New Man', group: 'personal', cooldown: 24,
-    gate: { paths: ['senator'], minRank: 4 },
+    gate: { atRome: true, paths: ['senator'], minRank: 4 },
     desc: 'Take up a promising senator with no consuls among his ancestors, as the Scipios took up Laelius and the Metelli took up Marius (to their cost). He will owe you his career.',
     cost: () => ({ influence: 8 }),
     arg: {
@@ -182,7 +187,7 @@ const MORE: DecisionDef[] = [
   },
   {
     id: 'apprentice_advocate', name: 'Attach Yourself to a Great Advocate', group: 'personal', once: 'life',
-    gate: { maxRank: 1, notPaths: ['soldier'], minAge: 16, maxAge: 25 },
+    gate: { atRome: true, maxRank: 1, notPaths: ['soldier'], minAge: 16, maxAge: 25 },
     desc: 'Follow a famous orator through the Forum for a year, as young men of good family always have: carry his books, sit at his trials, learn how it is done.',
     run: (s) => fx.join('A year at the elbow of the best speaker in Rome', fx.improve(s, 'oratory'), fx.influence(s, 3)),
   },
@@ -197,7 +202,7 @@ const MORE: DecisionDef[] = [
   },
   {
     id: 'rex_sacrorum', name: 'Become King of the Sacred Rites', group: 'major', once: 'life',
-    gate: { family: ['patrician'], faith: 'pagan', minAge: 45, to: 390 },
+    gate: { atRome: true, family: ['patrician'], faith: 'pagan', minAge: 45, to: 390 },
     desc: 'The rex sacrorum performs the sacrifices the kings once made. Only a patrician may hold it, for life, and he may hold no other office: the end of your career, and the highest honour among the priests.',
     reqs: (s) => [req('Holding no office now', !player(s).currentOffice), req('Not governing a province', !s.player.command)],
     run: (s) => { s.flags.rexSacrorum = 1; s.player.candidacy = undefined; s.families[s.playerFamilyId].prestige += 6; return fx.join('You are inaugurated King of the Sacred Rites. You will hold no other office', pietas(s, 25), fx.dignitas(s, 15), 'House prestige +6', pax(s, 3)); },
@@ -271,7 +276,7 @@ const MORE: DecisionDef[] = [
   // ————————————————— Family —————————————————
   {
     id: 'tirocinium_fori', name: 'Take Your Son to the Forum', group: 'regular', cooldown: 12,
-    gate: { family: ['hasSon'], notPaths: ['soldier'] },
+    gate: { atRome: true, family: ['hasSon'], notPaths: ['soldier'] },
     shown: (s) => childrenOf(s, 'm', 15, 19).length > 0,
     desc: 'The tirocinium fori: a year in the Forum at his father\'s side, hearing the great speakers, meeting your friends, learning who matters.',
     arg: { kind: 'person', label: 'Which son?', options: (s) => childrenOf(s, 'm', 15, 19).map((p) => ({ value: p.id, label: shortName(p), detail: `Aged ${age(s, p)}, oratory ${stat(p, 'oratory')}.` })) },

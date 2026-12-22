@@ -34,6 +34,9 @@ export interface Acquaintance {
 
 const NOMINA = ['Sextius', 'Vettius', 'Otacilius', 'Mamilius', 'Plaetorius', 'Saufeius', 'Tettius', 'Numisius', 'Afranius', 'Lartius', 'Ovinius', 'Rubrius'];
 /** What small men do for a living in this age: eight trades, whatever the year (one throw of the dice). */
+/** "a fuller", "an oil-seller" */
+const aTrade = (c: Record<string, unknown>): string => `${/^[aeiou]/i.test(String(c.trade)) ? 'an' : 'a'} ${c.trade}`;
+const capT = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 export const tradesOf = (year: number): readonly string[] => CLIENT_TRADES.find(([to]) => year <= to)![1];
 const MAX_KNOWN = 8;
 const MEET_GAP = 14;
@@ -85,7 +88,7 @@ export function acquaintancesMonthly(s: GameState): void {
   if (isWard(s) || waiting(s).length >= MAX_KNOWN || (s.flags.acqMet !== undefined && now - s.flags.acqMet < MEET_GAP) || !s.player.inRome || pc.exiled || !chance(s, 0.12)) return;
   const kinds: AcqKind[] = [];
   if ((s.flags.casesWon ?? 0) > (s.flags.acqCases ?? 0)) kinds.push('client', 'client');
-  if (pc.dignitas >= 25 && s.player.money >= 5000) kinds.push('poet');
+  if (pc.dignitas >= 25 && s.player.money >= 5000 && !waiting(s).some((a) => a.kind === 'poet')) kinds.push('poet');
   if (s.flags.veteran || pc.offices.some((o) => o.office === 'military_tribune') || s.player.decorations?.length) kinds.push('centurion');
   if (stat(pc, 'intrigue') >= 7) kinds.push('informer');
   // two of a kind in a life is a pattern; nine is a template
@@ -100,7 +103,6 @@ export function acquaintancesMonthly(s: GameState): void {
 
 type Ctx = Record<string, string | number>;
 /** "An armourer", "A fuller", to open a sentence. */
-const A = (c: Ctx): string => aOrAn(String(c.trade)).replace(/^a/, 'A');
 const who = (s: GameState, c: Ctx) => list(s).find((a) => a.id === String(c.acq));
 const since = (s: GameState, a: Acquaintance) => `whom you met ${a.met === s.year ? 'this year' : `in ${yearLabel(a.met)}`}`;
 /** You sent him away, or he owes you nothing: he does not come back out of gratitude. */
@@ -109,10 +111,10 @@ const close = (s: GameState, c: Record<string, string | number>, what: string) =
 
 /** What the man was sued for, and what he brings with him. */
 const CASES: ((c: Ctx) => string)[] = [
-  (c) => `${A(c)} named ${c.name} is waiting at your door with a basket of figs and his whole family. You won his case in the courts: a neighbour had sued him over a party wall, and would have ruined him.`,
-  (c) => `${c.name}, ${aOrAn(String(c.trade))}, has walked across the city in his good tunic to stand in your doorway. You won his case: a partner had said the money in the strongbox was all his. He has brought you a goose, alive, and does not know where to put it.`,
-  (c) => `There is ${aOrAn(String(c.trade))} at your door this morning, ${c.name}, with his mother on his arm. You won his case: the landlord wanted three years' rent for a room that had burned down. The old woman kisses your hand before anyone can stop her.`,
-  (c) => `${A(c)} called ${c.name} has sent in a jar of his own oil with your name scratched on the neck, and is waiting outside to see whether you like it. You won his case: a buyer had sworn before the judge that he never had the goods he had not paid for.`,
+  (c) => `${capT(aTrade(c))} named ${c.name} is waiting at your door with a basket of figs and his whole family. You won his case in the courts: a neighbour had sued him over a party wall, and would have ruined him.`,
+  (c) => `${c.name}, ${aTrade(c)}, has walked across the city in his good tunic to stand in your doorway. You won his case: a partner had said the money in the strongbox was all his. He has brought you a goose, alive, and does not know where to put it.`,
+  (c) => `There is ${aTrade(c)} at your door this morning, ${c.name}, with his mother on his arm. You won his case: the landlord wanted three years' rent for a room that had burned down. The old woman kisses your hand before anyone can stop her.`,
+  (c) => `${capT(aTrade(c))} called ${c.name} has sent in a jar of his own oil with your name scratched on the neck, and is waiting outside to see whether you like it. You won his case: a buyer had sworn before the judge that he never had the goods he had not paid for.`,
 ];
 /** The men who hear things, and where they hear them. */
 const EARS: { how: string; text: (c: Ctx) => string }[] = [
@@ -152,7 +154,8 @@ const MEET: Record<string, EventDef> = {
   },
   acq_meet_poet: {
     id: 'acq_meet_poet', image: '📜', title: (_s, c) => `A Poet Named ${c.name}`,
-    text: (_s, c) => `A thin young man from the hill towns, ${c.name}, has been reading his verses in the bookshops of the Argiletum. They are rough, and very good. Your freedman says he has no patron and owes money to three landlords.`,
+    text: (_s, c) => Number(c.v) % 2 === 1 ? `Your bookseller has a copyist who writes the fairest hand in the shop and spoils every tenth sheet with lines of his own. His name is ${c.name}. The bookseller means to dismiss him; you have read the spoiled sheets, and they are the best thing in the shop. He eats when he is paid, which is not often.`
+      : `A thin young man from the hill towns, ${c.name}, has been reading his verses in the bookshops of the Argiletum. They are rough, and very good. Your freedman says he has no patron and owes money to three landlords.`,
     options: [
       { label: 'Become his patron.', hint: () => '−1,500 denarii; popularity +1; poets remember who fed them', blocked: (s) => (s.player.money < 1500 ? 'You need 1,500 denarii.' : null), effect: (s, c) => { meet(s, 'poet', 'the poet whose debts you paid', 2, String(c.name)); return fx.join(`${c.name} dedicates his next book to you before it is even written`, fx.money(s, -1500), fx.popularity(s, 1)); } },
       { label: 'Not now.', hint: () => 'He will remember that too', effect: (s, c) => { meet(s, 'poet', 'the poet you turned away', -1, String(c.name)); return 'He bows, and goes, and does not look back.'; } },
@@ -197,7 +200,10 @@ const BACK: Record<string, EventDef> = {
   acq_back_poet: {
     id: 'acq_back_poet', image: '📜', title: (s, c) => `The Verses of ${who(s, c)?.name ?? 'a Poet'}`,
     valid: (s, c) => !!who(s, c),
-    text: (s, c) => { const a = who(s, c)!; return a.owed > 0
+    text: (s, c) => { const a = who(s, c)!; const other = Number(c.v) % 2 === 1; return other && a.owed > 0
+      ? `Three men have quoted the same line to you this morning before you learn whose it is: ${a.name}, ${howOf(s, a)}, ${since(s, a)}, has brought out a book. Your name is on the first sheet, spelled correctly.`
+      : other ? `At the barber's they stop talking when you come in. A slave boy tells you why: ${a.name}, ${howOf(s, a)}, ${since(s, a)}, has brought out a book, and the seventh poem in it is about a rich man and a closed door.`
+      : a.owed > 0
       ? `${a.name}, ${howOf(s, a)}, ${since(s, a)}, is the most talked-about poet in Rome. His new book opens with a poem to you, and the whole city is reciting it.`
       : `${a.name}, ${howOf(s, a)}, ${since(s, a)}, has found a patron among your enemies. His new book has a poem about you in it, and it is very funny.`; },
     options: [{ label: 'Read it.', hint: (s, c) => ((who(s, c)?.owed ?? 0) > 0 ? 'Dignitas +4, popularity +3' : 'Dignitas −3, popularity −2'), effect: (s, c) => {

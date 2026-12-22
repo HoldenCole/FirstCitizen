@@ -199,10 +199,11 @@ function withStance(s: GameState, m: Motion, stance: Record<Faction, number>): M
 }
 
 /** Your command, if it is the Senate's to prorogue or recall: a proconsul's. An emperor's own command, and an imperial
- *  legate's (he holds his province at the emperor's pleasure), are not voted on by the fathers. */
+ *  legate's (he holds his province at the emperor's pleasure), are not voted on by the fathers; nor do they renew the
+ *  command of a man his legions have hailed emperor. */
 export function senateCommand(s: GameState): Command | undefined {
   const cmd = s.player.command;
-  if (!cmd || cmd.imperial || s.princepsId === s.playerId || player(s).currentOffice === 'princeps') return undefined;
+  if (!cmd || cmd.imperial || s.princepsId === s.playerId || player(s).currentOffice === 'princeps' || s.sflags.purple) return undefined;
   return cmd;
 }
 

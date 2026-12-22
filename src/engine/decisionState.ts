@@ -65,7 +65,8 @@ export function applyWill(s: GameState, deceasedId: string, estateBefore: number
     for (const x of slaves) { x.freed = true; x.loyalty = Math.min(100, x.loyalty + 30); }
     if (slaves.length) { s.player.clients += slaves.length * 3; lines.push(`His will frees ${slaves.length} of the household; as freedmen they become clients of the house (+${slaves.length * 3} clients).`); }
   }
-  if (s.flags.will_princeps && s.princepsId && s.princepsId !== s.playerId) {
+  // (a man who took the throne after he made that will left nothing to himself)
+  if (s.flags.will_princeps && s.princepsId && s.princepsId !== s.playerId && s.princepsId !== deceasedId && !s.people[deceasedId]?.offices.some((o) => o.office === 'princeps')) {
     const pr = s.people[s.princepsId];
     const legacy = Math.round(Math.max(0, estateBefore) * 0.1);
     s.player.money -= legacy;

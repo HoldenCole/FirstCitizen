@@ -138,7 +138,14 @@ export const INTERLUDE_FIGURES: Record<string, Figure[]> = {
     { key: 'claudius_g', praenomen: 'Marcus', nomen: 'Aurelius', cognomen: 'Claudius', born: 214, faction: 'moderates', stats: [9, 16, 10, 12, 8], traits: ['brave', 'honest'],
       bio: 'A general from the Danube, commanding the cavalry against the Goths.', reign: 268, dies: 270, death: 'of the plague at Sirmium' },
     { key: 'aurelian', praenomen: 'Lucius', nomen: 'Domitius', cognomen: 'Aurelianus', born: 214, faction: 'populares', stats: [8, 18, 11, 13, 6], traits: ['brave', 'wrathful', 'veteran'],
-      bio: 'A peasant\'s son from Moesia, called "Hand on Hilt" by his soldiers.', reign: 270, dies: 275, death: 'murdered near Byzantium by officers who had been shown a forged list of men he meant to execute' },
+      bio: 'A peasant\'s son from Moesia, called "Hand on Hilt" by his soldiers.', reign: 270, dies: 275, deathMonth: 8, death: 'murdered near Byzantium by officers who had been shown a forged list of men he meant to execute' },
+    // Between Aurelian and Probus (Aurelius Victor 35.9-37.1; Eutropius 9.16; Zosimus 1.63-64; Zonaras 12.28): the army and
+    // the Senate settled on Tacitus, an old consular, who died at Tyana in the early summer of 276; his praetorian prefect
+    // and half-brother Florian was accepted in the West and killed by his own men at Tarsus after some three months.
+    { key: 'tacitus_e', praenomen: 'Marcus', nomen: 'Claudius', cognomen: 'Tacitus', born: 200, faction: 'optimates', stats: [13, 9, 9, 13, 14], traits: ['honest', 'scholarly'],
+      bio: 'A very rich senator, past sixty, who lives quietly on his estates in Campania and keeps the books of the historian whose name he bears.', fate: [['consul', 273]], reign: 275, dies: 276, deathMonth: 5, death: 'at Tyana in Cappadocia, on the way home from beating the Goths of the Pontus: of a fever, or by his own soldiers', house: { patrician: false, prestige: 40, wealth: 3_000_000 } },
+    { key: 'florian', praenomen: 'Marcus', nomen: 'Annius', cognomen: 'Florianus', born: 232, faction: 'optimates', stats: [9, 11, 11, 10, 8], traits: ['ambitious'],
+      bio: 'Half-brother of the old senator Tacitus, and an officer of the guard.', reign: 276, dies: 276, deathMonth: 8, death: 'killed by his own soldiers at Tarsus after some three months in the purple, with the army of Probus before the city', house: { patrician: false, prestige: 25, wealth: 600_000 } },
     { key: 'probus', praenomen: 'Marcus', nomen: 'Aurelius', cognomen: 'Probus', born: 232, faction: 'moderates', stats: [9, 17, 9, 14, 9], traits: ['honest', 'veteran'],
       bio: 'A gardener\'s son from Sirmium, the best officer in the army of the Danube.', reign: 276, dies: 282, death: 'killed by his soldiers, whom he had set to draining marshes' },
     // Round 446: the throne after Probus. Carus, prefect of the guard, hailed in 282, dead beyond the Tigris in 283
@@ -156,8 +163,17 @@ export const INTERLUDE_FIGURES: Record<string, Figure[]> = {
       death: 'in his palace at Spalatum, where he grew cabbages and told the colleagues who begged him to take up the purple again to come and see them', house: { patrician: false, prestige: 10, wealth: 80_000 } },
   ],
   i_335: [
+    // Rome and Italy after Constantine (Zosimus 2.39-54; Aurelius Victor 41-42; Eutropius 10.9-12): Constans, the youngest son,
+    // held Italy, Africa and Illyricum, and from 340 the whole West; Magnentius, hailed at Autun on 18 January 350, held Rome
+    // until Constantius drove him out of Italy, and died at Lugdunum in August 353. Constantius was master of the East alone till then.
+    { key: 'constans', praenomen: 'Flavius', nomen: 'Iulius', cognomen: 'Constans', born: 323, faction: 'moderates', stats: [9, 12, 9, 9, 8], traits: ['pious', 'wrathful'],
+      bio: 'Constantine\'s youngest son, Caesar since he was ten, with Italy, Africa and Illyricum marked out for his share.', reign: 337, dies: 350, deathMonth: 0,
+      death: 'at Helena under the Pyrenees, hunted down by the horsemen of Magnentius, whom the army had hailed at Autun', house: { patrician: false, prestige: 45, wealth: 1_500_000 } },
+    { key: 'magnentius', praenomen: 'Flavius', nomen: 'Magnus', cognomen: 'Magnentius', born: 303, faction: 'populares', stats: [11, 14, 14, 11, 10], traits: ['ambitious', 'veteran'],
+      bio: 'An officer of the guard legions, a big man of barbarian blood born in Gaul, who reads a good deal and speaks well.', reign: 350, dies: 353, deathMonth: 7,
+      death: 'on his own sword at Lugdunum, after Constantius had beaten him at Mursa and taken Italy from him', house: { patrician: false, prestige: 5, wealth: 100_000 } },
     { key: 'constantius_ii', praenomen: 'Flavius', nomen: 'Iulius', cognomen: 'Constantius', born: 317, faction: 'moderates', stats: [9, 13, 15, 13, 10], traits: ['pious', 'deceitful'],
-      bio: 'Constantine\'s second surviving son, Caesar since he was seven: careful, suspicious, chaste, devout, and inclined to the bishops who say the Son is not equal to the Father.', reign: 337, dies: 361, deathMonth: 10,
+      bio: 'Constantine\'s second surviving son, Caesar since he was seven: careful, suspicious, chaste, devout, and inclined to the bishops who say the Son is not equal to the Father.', reign: 353, dies: 361, deathMonth: 10,
       death: 'of a fever at Mopsucrenae in Cilicia, marching west against his cousin Julian, baptised on his deathbed', house: { patrician: false, prestige: 45, wealth: 1_500_000 } },
   ],
   i_355: [

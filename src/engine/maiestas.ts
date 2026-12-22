@@ -204,7 +204,7 @@ const caesarOp = (s: GameState, c: Ctx, d: number, why: string): string => {
   const pr = s.people[String(c.pid)];
   if (!pr) return '';
   addOpinion(pr, d, why);
-  return `Caesar's opinion ${signed(d)} → ${pr.opinion < 0 ? `−${-pr.opinion}` : pr.opinion}`;
+  return `Caesar's opinion ${signed(d)}, now ${pr.opinion < 0 ? `−${-pr.opinion}` : pr.opinion}`;
 };
 const boundWarn = (s: GameState, c: Ctx) => (c.aid && bonded(s, String(c.aid)) ? `. You are bound to him: this breaks faith (his opinion ${signed(BREACH.opinion)}, his house ${signed(BREACH.house)}, dignitas ${signed(BREACH.dignitas)}, your other friends ${signed(BREACH.others)})` : '');
 const edge = (s: GameState, d: number): string => {

@@ -305,6 +305,8 @@ export function offered(s: GameState, x: Exterus, k: ExterusAsk): boolean {
   return true;
 }
 /** Why this letter cannot go to him now, or undefined. Pure. */
+/** clients a house needs before a young man of its following, no son of it, can be sent abroad under its name */
+export const AMICUS_YOUTH = 10;
 export function barOf(s: GameState, x: Exterus, k: ExterusAsk): string | undefined {
   const reach = beyondReach(s, x);
   if (reach) return reach;
@@ -317,6 +319,7 @@ export function barOf(s: GameState, x: Exterus, k: ExterusAsk): string | undefin
   if (k === 'secret' && !war) return `${cap(peopleOf(x))} are at peace with Rome: write to ${p.him} openly.`;
   if (x.wait) return `Your last letter to ${p.him} is still on the road (${p.his} answer ${dueText(s, x)}).`;
   if (k === 'commend') {
+    if (!sonToSend(s) && s.player.clients < AMICUS_YOUTH) return 'No son of your house is of an age to go, and you have too few clients for a young man of good family to go under your name.';
     if (!canHost(s, x)) return `${p.He} has no house of ${p.his} own to take a young man into.`;
     if (x.commended !== undefined && yearsBetween(x.commended, s.year) < AMICUS.commendEvery) {
       const n = AMICUS.commendEvery - yearsBetween(x.commended, s.year);

@@ -159,7 +159,7 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
     { key: 'pliny_e', praenomen: 'Gaius', nomen: 'Plinius', cognomen: 'Secundus', born: 23, faction: 'moderates', stats: [10, 9, 7, 13, 18], traits: ['honest'],
       bio: 'A knight from Comum, cavalry officer, writing an encyclopaedia of everything in nature. He works by lamplight and has a slave read to him in the bath.', dies: 79, death: 'on the beach at Stabiae, leading the fleet to rescue the people under Vesuvius', house: { patrician: false, prestige: 10, wealth: 250_000 } },
     { key: 'tigellinus', praenomen: 'Gaius', nomen: 'Ofonius', cognomen: 'Tigellinus', born: 10, faction: 'moderates', stats: [6, 6, 15, 8, 5], traits: ['deceitful', 'greedy', 'wrathful'],
-      bio: 'Prefect of the Praetorian Guard, the son of an exile, who trained horses before he trained informers. He will desert Nero in his last hours.', dies: 69, death: 'by his own hand, cutting his throat with a razor among his concubines, on Otho\'s order', house: { patrician: false, prestige: 5, wealth: 600_000 } },
+      bio: 'Prefect of the Praetorian Guard, the son of an exile, who trained horses before he trained informers. He will desert Nero in his last hours.', dies: 69, deathMonth: 1, death: 'by his own hand, cutting his throat with a razor among his concubines, on Otho\'s order', house: { patrician: false, prestige: 5, wealth: 600_000 } },
   ],
   trajan: [
     { key: 'hadrian', reign: 117, praenomen: 'Publius', nomen: 'Aelius', cognomen: 'Hadrianus', born: 76, faction: 'moderates', stats: [14, 13, 13, 14, 17], traits: ['ambitious', 'deceitful'],
@@ -203,7 +203,7 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
     { key: 'constantius', praenomen: 'Marcus', nomen: 'Flavius Valerius', cognomen: 'Constantius', born: 250, faction: 'moderates', stats: [10, 14, 10, 12, 9], traits: ['honest', 'generous'],
       bio: 'Caesar in the West, called Chlorus, "the Pale". In his provinces the persecution goes no further than pulling down a few churches.', dies: 306, deathMonth: 6, death: 'at York, with his son Constantine at his side, who was hailed emperor by the army the same day', house: { patrician: false, prestige: 40, wealth: 700_000 } },
     { key: 'constantine_y', scripted: true, praenomen: 'Flavius', nomen: 'Valerius', cognomen: 'Constantinus', born: 272, faction: 'moderates', stats: [13, 17, 13, 13, 10], traits: ['brave', 'ambitious', 'charismatic'],
-      bio: 'Constantius\' son, kept at Diocletian\'s court in Nicomedia as a pledge for his father\'s loyalty.', dies: 337 },
+      bio: 'Constantius\' son, kept at Diocletian\'s court in Nicomedia as a pledge for his father\'s loyalty.', dies: 337, deathMonth: 4 },
     { key: 'maxentius_y', scripted: true, praenomen: 'Marcus', nomen: 'Aurelius Valerius', cognomen: 'Maxentius', born: 278, faction: 'populares', stats: [10, 8, 10, 9, 8], traits: ['epicurean', 'generous'],
       bio: 'Son of the Augustus Maximian and son-in-law of the Caesar Galerius, living on his estates near Rome and waiting to be named Caesar.', dies: 312, deathMonth: 9, death: 'drowned in the Tiber when the bridge of boats gave way under his fleeing army, at the Milvian Bridge' },
     { key: 'lactantius', cleric: true, praenomen: 'Lucius', nomen: 'Caecilius Firmianus', cognomen: 'Lactantius', born: 250, faction: 'moderates', stats: [17, 2, 6, 7, 18], traits: ['scholarly', 'honest'],
@@ -260,6 +260,10 @@ const CLERIC_HOUSES = new Set(Object.values(INDEX).filter((f) => f.cleric).map((
 /** A churchman's name, kept among the houses only to hold him: it has no cousins, no brides, no candidates and no head to
  *  court or to feud with. Every list of houses asks this. */
 export const clericHouse = (f: { nomen: string; cognomen?: string } | undefined): boolean => !!f && CLERIC_HOUSES.has(`${f.nomen}|${f.cognomen ?? ''}`);
+/** The names of the soldier emperors and their houses, and of a few men who rose alone: each came with one man (or with
+ *  him and the sons history gives him, who are on the lists themselves), and no cousin of the game's making bears it. */
+const ONE_MAN = new Set(Object.values(INDEX).filter((f) => (f.reign ?? 0) >= 193 || f.key === 'tigellinus' || /^(maximian|diocletian|constantius|galerius|constantine|licinius|maxentius)/.test(f.key)).map((f) => `${f.nomen}|${f.cognomen ?? ''}`));
+export const oneManHouse = (f: { nomen: string; cognomen?: string } | undefined): boolean => clericHouse(f) || (!!f && ONE_MAN.has(`${f.nomen}|${f.cognomen ?? ''}`));
 /** The scenario (and so the year) a figure's bio was written for: the first list he appears in. */
 const BIO_SCENARIO: Record<string, string> = {};
 for (const [sc, list] of [...Object.entries(CONTEMPORARIES), ...Object.entries(INTERLUDE_FIGURES)]) for (const f of list) BIO_SCENARIO[f.key] ??= sc;
@@ -315,6 +319,7 @@ export const HOUSE_YEARS: Record<string, [from: number, to: number]> = {
   'Cocceius Nerva': [-45, 98], 'Salvius Otho': [10, 69], 'Annius Verus': [73, 180], 'Sosius Senecio': [90, 180], 'Calpurnius Agricola': [130, 200],
   'Neratius Priscus': [75, 200], 'Neratius Marcellus': [75, 200], 'Pompeius Falco': [95, 199], 'Bruttius Praesens': [85, 260],
   'Javolenus Priscus': [70, 200], 'Minicius Fundanus': [90, 200], 'Catilius Severus': [95, 200], 'Iulius Servianus': [85, 136],
+  'Iulius Agricola': [1, 0],
   // the late Empire (A. H. M. Jones, J. R. Martindale, J. Morris, The Prosopography of the Later Roman Empire I, 1971)
   'Aurelius Symmachus': [318, 530], 'Flavius Ablabius': [315, 440], 'Flavius Philippus': [325, 420], 'Flavius Dalmatius': [300, 340],
   'Domitius Zenophilus': [300, 400], 'Septimius Acindynus': [285, 400], 'Vettius Praetextatus': [315, 400], 'Virius Nicomachus': [325, 450],

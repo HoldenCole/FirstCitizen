@@ -9,7 +9,7 @@ import { age, player } from './util';
 import { OFFICES } from '../data/offices';
 import { isChristian } from './religionState';
 import * as fx from './effects';
-import { POST_BY_ID } from './imperial';
+import { POST_BY_ID, postTitle } from './imperial';
 
 export const BOAST_AT = 300; // dignitas at which the boast is believed
 export const STONE = 2000;
@@ -18,7 +18,7 @@ const yl = (s: GameState) => (s.year < 0 ? `${-s.year} BC` : `AD ${s.year}`);
 /** The posts he held under the emperors (engine/imperial.ts), in their order: for a knight or a man of the street they are the career. */
 export const postsOf = (s: GameState): string[] => {
   const ids = [...(s.player.postsHeld ?? []), ...(s.player.post ? [s.player.post.id] : [])];
-  return [...new Set(ids)].filter((id) => POST_BY_ID[id]).map((id) => POST_BY_ID[id].name.toLowerCase().replace('egypt', 'Egypt').replace('vigiles', 'Vigiles'));
+  return [...new Set(ids)].filter((id) => POST_BY_ID[id]).map((id) => postTitle(s, POST_BY_ID[id]).name.toLowerCase().replace('egypt', 'Egypt').replace('vigiles', 'Vigiles'));
 };
 const career = (s: GameState): string[] => [...postsOf(s), ...cursus(s)];
 /** The offices he held, highest last, each named once. */

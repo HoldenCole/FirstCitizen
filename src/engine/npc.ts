@@ -3,7 +3,7 @@ import { chargeable } from './courts';
 import { femaleName, gensOf, gentesFor } from '../data/names';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { makePerson } from './newgame';
-import { clericHouse, houseNameOk } from '../data/contemporaries';
+import { clericHouse, houseNameOk, oneManHouse } from '../data/contemporaries';
 import { KEEP, fadeByNature } from './natura';
 import { age, fullName, log, nextOrdinal, player, rankOf, shortName } from './util';
 
@@ -18,7 +18,7 @@ export function npcYearly(s: GameState): void {
     const members = people.filter((p) => p.alive && p.familyId === fam.id);
     const men = members.filter((p) => p.gender === 'm' && age(s, p) >= 16);
     // cadet branches and cousins appear so great houses never vanish entirely
-    if (men.length < 2 && chance(s, 0.6)) {
+    if (men.length < 2 && !oneManHouse(fam) && chance(s, 0.6)) {
       const g = gensOf(fam.nomen, s.year);
       const p = makePerson(s, {
         familyId: fam.id, gender: 'm', birthYear: s.year - randInt(s, 18, 34), nomen: fam.nomen,
@@ -31,7 +31,7 @@ export function npcYearly(s: GameState): void {
     // marriages & births
     // a great house holds a dozen grown men at most: the bigger it is, the fewer children (and the more go unwed)
     const crowd = men.length >= 12 ? 0.15 : men.length >= 8 ? 0.45 : men.length >= 5 ? 0.8 : 1;
-    for (const m of men) {
+    for (const m of oneManHouse(fam) ? [] : men) {
       if (!m.spouseId && age(s, m) >= 24 && age(s, m) <= 60 && chance(s, 0.25)) {
         // a daughter of another house if one is of age, else a bride from outside the houses we follow
         const bride = brides.find((b) => b.familyId !== fam.id && !b.spouseId && b.alive);

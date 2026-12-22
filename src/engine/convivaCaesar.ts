@@ -119,6 +119,7 @@ const NAMES: Record<string, string> = {
   tiberius_c: 'Tiberius', caligula: 'Gaius', claudius_e: 'Claudius', nero_f: 'Nero', otho: 'Otho', vitellius: 'Vitellius', vespasian: 'Vespasian',
   titus: 'Titus', domitian: 'Domitian', nerva: 'Nerva', trajan_f: 'Trajan', hadrian: 'Hadrian', antoninus: 'Antoninus', marcus: 'Marcus',
   commodus: 'Commodus', pertinax: 'Pertinax', severus: 'Severus', caracalla: 'Caracalla', severus_a: 'Alexander',
+  tacitus_e: 'Tacitus', florian: 'Florian', constans: 'Constans', magnentius: 'Magnentius',
   carus: 'Carus', carinus: 'Carinus', diocletian_r: 'Diocletian',
 };
 export function caesarName(s: GameState, pr?: Person): string {
@@ -213,7 +214,7 @@ function caesarOp(s: GameState, c: Ctx, d: number, why: string): string {
   const pr = guest(s, c);
   if (!pr || !d) return '';
   addOpinion(pr, d, why);
-  return `${poss(caesarName(s, pr))} opinion of you ${sgn(d)} → ${pr.opinion}`;
+  return `${poss(caesarName(s, pr))} opinion of you ${sgn(d)}, now ${pr.opinion}`;
 }
 /** Seneca: everyone hated Vedius worse than his own slaves did. Your slaves and freedmen watch what you do with the boy. */
 function loyalty(s: GameState, d: number): string {

@@ -44,6 +44,10 @@ export const SOLDIER_RANKS = [
   { name: 'Pilus Prior', title: 'senior centurion of a cohort', pay: 100 },
   { name: 'Primus Pilus', title: 'primus pilus, first spear of the legion', pay: 180 },
 ];
+/** His rank as he would say it: an ally's or a provincial's cohort is no legion, and he is no legionary. */
+export const rankTitle = (sol: { rank: number; unit?: string }): string => (sol.rank === 0 && sol.unit === 'auxilia' ? 'an auxiliary' : sol.rank === 0 && sol.unit === 'ala' ? 'a soldier of the allied cohorts' : SOLDIER_RANKS[sol.rank]?.title ?? 'a legionary');
+/** "legion", or "cohort" for an ally or an auxiliary */
+export const unitWord = (sol: { unit?: string } | undefined): string => (sol?.unit === 'auxilia' || sol?.unit === 'ala' ? 'cohort' : 'legion');
 /** renown needed to be considered for each rank */
 export const RENOWN_FOR = [0, 12, 30, 55, 85, 120];
 /** campaigns of seniority needed for each rank */
@@ -140,14 +144,18 @@ export function soldierMonthly(s: GameState): void {
   }
 }
 
+/** He asks to go before his time is anywhere near served: fewer than three campaigns and fewer than six years. */
+export const leavesEarly = (s: GameState): boolean => { const sol = s.player.soldier; return !!sol && sol.campaigns < 3 && s.year - sol.enlistedYear < 6; };
+
 /** Leave the legion: a bounty, land, your comrades as clients, and perhaps a general as your patron. */
-export function endService(s: GameState): string {
+export function endService(s: GameState, early = false): string {
   const sol = s.player.soldier!;
   const pc = player(s);
   const fam = s.families[s.playerFamilyId];
   const parts: string[] = [];
-  parts.push(fx.money(s, PRAEMIA[sol.rank]));
-  if (!s.player.properties.some((p) => p.type === 'farm')) {
+  if (early) parts.push('Your name is struck from the roll. You have not served your time, and there is neither bounty nor land for you');
+  else parts.push(fx.money(s, PRAEMIA[sol.rank]));
+  if (!early && !s.player.properties.some((p) => p.type === 'farm')) {
     s.player.properties.push({ id: newId(s, 'pr'), type: 'farm', name: 'veteran\'s allotment', condition: 70, boughtYear: s.year });
     parts.push('a farm on veteran\'s land');
   }
@@ -173,13 +181,13 @@ export function endService(s: GameState): string {
   if (civ) parts.push(civ);
   s.flags.veteran = 1;
   s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${pc.praenomen} ${pc.nomen} left the legions as ${SOLDIER_RANKS[sol.rank].name} after ${sol.campaigns} campaign${sol.campaigns === 1 ? '' : 's'}.`);
-  log(s, `You leave the legions as ${SOLDIER_RANKS[sol.rank].name}.`, 'good');
+  log(s, `You leave the ${unitWord(sol) === 'cohort' ? 'army' : 'legions'} as ${SOLDIER_RANKS[sol.rank].name}.`, 'good');
   keepMates(s); // some of them come back, by name (engine/contubernales.ts)
   delete s.player.soldier;
   delete s.flags.soldierIdle;
   s.player.inRome = true;
   // an ally or auxiliary who leaves without the citizenship goes back to his own people, and has no vote to canvass for
-  const home = !isCitizen(s) ? 'You go home to your own people, a veteran.'
+  const home = early ? (isCitizen(s) ? 'You go home to Rome.' : 'You go home to your own people.') : !isCitizen(s) ? 'You go home to your own people, a veteran.'
     : `${born ? 'You go home to Rome, a veteran.' : 'You go to Rome a veteran, and a Roman like any other.'} Your comrades will canvass for you if you stand for office.`;
   return `${fx.join(...parts)}. ${home}`;
 }
@@ -382,7 +390,7 @@ const fight: EventDef = {
     // a great day you stand in is fought at odds anchored on history and moved by your place (engine/histwars.ts, R481)
     const odds = c.odds !== undefined ? `\n\nRome's odds today: ${c.odds}%${c.why ? ` (${c.why})` : ''}. What you choose here decides your own part in the day, not the day itself.` : '';
     // on the stage the day has been told by its first steps (engine/stageBeats.ts); this one is the press itself
-    return `${c.press ? String(c.press) : fightScene(c)}\n\nYou are ${SOLDIER_RANKS[sol.rank].title}. Beside you is ${comrade(s)}.${h < 35 ? ' Your old wounds have not healed.' : ''}${odds}`;
+    return `${c.press ? String(c.press) : fightScene(c)}\n\nYou are ${rankTitle(sol)}. Beside you is ${comrade(s)}.${h < 35 ? ' Your old wounds have not healed.' : ''}${odds}`;
   },
   options: [
     { label: 'Hold your place in the line.', hint: (s, c) => `Safe: renown +1 to +2, officers' regard +${s.player.soldier?.role === 'guard' ? 3 : 1}${c.war ? ', the war +1' : ''}; ${pct(woundChance('hold', true))} a light wound (health −3 to −8)`, effect: (s, c) => doFight(s, c, 'hold') },
@@ -426,7 +434,7 @@ const promotion: EventDef = {
     const sol = s.player.soldier!;
     const next = SOLDIER_RANKS[sol.rank + 1];
     const gov = governorOf(s, sol.province);
-    return `${sol.rank + 1 >= 3 ? `${gov ? shortName(gov) : 'The general'} himself` : 'Your centurion'} calls you out of the ranks. The legion needs a new ${next.name.toLowerCase()}, and your name has come up.\n\nPay: ${next.pay} denarii a month (now ${SOLDIER_RANKS[sol.rank].pay}).${sol.rank + 1 === 3 ? ' A centurion carries the vine-staff, leads eighty men and can lead them into battle.' : ''}`;
+    return `${sol.rank + 1 >= 3 ? `${gov ? shortName(gov) : 'The general'} himself` : 'Your centurion'} calls you out of the ranks. The ${unitWord(sol)} needs a new ${next.name.toLowerCase()}, and your name has come up.\n\nPay: ${next.pay} denarii a month (now ${SOLDIER_RANKS[sol.rank].pay}).${sol.rank + 1 === 3 ? ' A centurion carries the vine-staff, leads eighty men and can lead them into battle.' : ''}`;
   },
   options: [
     {
@@ -532,7 +540,7 @@ const camp: Record<string, EventDef> = {
     weight: (s) => (s.player.soldier ? 1.2 : 0),
     text: (s) => `${s.month >= 5 && s.month <= 8 ? 'Bad water and summer heat' : s.month >= 10 || s.month <= 1 ? 'Wet tents, short rations and the cold' : 'Bad water and crowded lines'}: fever runs through the camp. Men are dying in the hospital tents.`,
     options: [
-      { label: 'Go to the hospital tent and rest.', hint: () => 'Health −6; stress −4', effect: (s) => `${fx.health(s, -6)}, but you live. ${fx.stress(s, -4)}.` },
+      { label: 'Go to the hospital tent and rest.', hint: () => 'Health −6; stress −4', effect: (s) => { const h = fx.health(s, -6), d = fx.stress(s, -4); return `${h}, but you live.${d ? ` ${d}.` : ''}`; } },
       { label: 'Keep drilling and sweat it out.', hint: (s) => `Health check ${pct(Math.min(0.9, player(s).health / 110))}: you shake it off (officers' regard +3); otherwise it lays you flat for a month (health −14)`, effect: (s) => {
         const sol = s.player.soldier!;
         if (chance(s, Math.min(0.9, player(s).health / 110))) { sol.regard = clamp(sol.regard + 3, 0, 100); return 'You shake it off. Officers\' regard +3.'; }
@@ -687,9 +695,9 @@ ACTIONS.push(
     },
   },
   {
-    id: 'legion_leave', name: 'Seek Your Discharge', category: 'camp', desc: 'Go home with a bounty, a plot of land and your comrades\' friendship. The higher your rank, the richer the bounty.',
+    id: 'legion_leave', name: 'Seek Your Discharge', category: 'camp', desc: 'Go home with a bounty, a plot of land and your comrades\' friendship. The higher your rank, the richer the bounty. A man who asks to go before three campaigns or six years are behind him gets neither bounty nor land.',
     visible: inService,
     blocked: (s) => decreeHolds(s) ?? ((s.player.soldier?.campaigns ?? 0) < 3 && s.world.wars.length > 0 ? 'You must serve three campaigns first (or wait for peace).' : null),
-    run: (s) => endService(s),
+    run: (s) => endService(s, leavesEarly(s)),
   },
 );

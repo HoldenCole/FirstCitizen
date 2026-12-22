@@ -144,6 +144,7 @@ export function monthlyWars(s: GameState): void {
  *  (a war of the record, endRecordWar), so the plain line of its end is not written again. */
 export function endWar(s: GameState, war: War, won: boolean, told = false): void {
   const w = s.world;
+  const rec = recordOf(s, war) ?? LIMES_RECORD.find((r) => r.name === war.name && r.province === war.province && absMonth(s) >= recordStart(r) && absMonth(s) <= recordEnd(r));
   w.wars = w.wars.filter((x) => x !== war);
   const prov = PROVINCES[war.province];
   const cmd = s.player.command;
@@ -154,6 +155,7 @@ export function endWar(s: GameState, war: War, won: boolean, told = false): void
     if (cmd && cmd.province === war.province) {
       log(s, `VICTORY: the war against ${war.name} in ${prov.name} is won under your command!`, 'good');
       s.flags.wonWarAsCommander = 1;
+      if (rec) s.flags[`lrwon_${rec.id}`] = s.year;
       s.sflags.lastWonWar = war.province;
       cmd.war = undefined;
       const vow = religionWarEnded(s, true);
@@ -315,6 +317,7 @@ export function startRecordWars(s: GameState): void {
   const now = absMonth(s);
   for (const r of LIMES_RECORD) {
     if (now < recordStart(r) || now >= recordEnd(r) || s.sflags[`lr_${r.id}`]) continue;
+    if (r.after && s.flags[`lrwon_${r.after}`]) continue; // the player broke its first leader himself
     if (r.invades && !asWritten(s, r, r.reigns)) continue; // his own march, and he is not there to make it
     const prov = PROVINCES[r.province];
     if (!prov || !provinceActive(s, prov)) continue;
@@ -438,7 +441,8 @@ export function commandTitle(s: GameState, rank: 'praetor' | 'consul', provId: s
   if (s.year < -27) return opts.imperial ? legate : rank === 'consul' ? 'proconsul' : 'propraetor';
   if (s.year < 284) return !opts.imperial && publicProvince(provId, s.year) ? 'proconsul' : legate;
   if (!opts.imperial && !opts.extraordinary && consularLot(provId)) return 'proconsul';
-  return rank === 'consul' || opts.imperial || opts.extraordinary ? 'comes rei militaris' : 'dux';
+  // the companions of the emperor (comites) are given armies from Constantine's day; the tetrarchs' generals were duces
+  return s.year >= 313 && (rank === 'consul' || opts.imperial || opts.extraordinary) ? 'comes rei militaris' : 'dux';
 }
 
 /** After a year of praetorship/consulship the provinces are allotted. The lot draws one; you may

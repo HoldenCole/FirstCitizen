@@ -4,11 +4,11 @@
 // acts are free: what he wins, proposes, repeals or prevents stands, and nothing here undoes it.
 // What the tables date to a month comes in it from engine/historyDays.ts; this file only answers what they say.
 import type { GameState, Person, War } from './types';
-import { addYears, yearsBetween } from './util';
+import { addYears, shortName, yearsBetween } from './util';
 import { FASTI, readFasti } from '../data/fasti';
 import { CENSORS, CHIEF_PRIESTS, COLONY_YEARS, DATED_LAWS, DEATHS, FIRST_MEN, FREE_LAWS, LAST_SEEN, NO_NAMES, PROVINCE_WARS, type AsWent, type DatedDeath } from '../data/historyLock';
 import { figureOf } from '../data/contemporaries';
-import { aside, eponyms, fastiOnRails, freeName, isFastiMan, mintConsul } from './fasti';
+import { aside, eponyms, openingPrinces, fastiOnRails, freeName, isFastiMan, mintConsul } from './fasti';
 import { imperialNames } from './factionNames';
 import { caesarsWar } from './timeline';
 import { marchYear, pollYear } from './romanYear';
@@ -143,11 +143,27 @@ export function suffectOnRecord(s: GameState): void {
 /** Under the emperors of AD 284 and after, consuls are named by the emperors, not elected (Consuls of the Later Roman
  *  Empire, 1987, 13-18). */
 export const consulsNamed = (year: number): boolean => year >= 284;
+/** Does the emperor's word, and not the Senate's vote, make the men who hold this office next year? */
+export const emperorNames = (s: GameState, office: string): boolean => office === 'consul' && imperialNames(s) && consulsNamed(s.year);
+/** "The emperor" or "The emperors" who name them, with the verb "have". */
+export const namers = (year: number): string => (year >= 325 && year <= 336 ? 'The emperor has' : year >= 353 && year <= 363 ? 'The emperor has' : 'The emperors have');
+/** The one line the player hears when the emperors have settled the consulship he asked for (they do not wait for a vote). */
+export function namedLine(s: GameState, winners: Person[], place: number, of: number): string {
+  const next = addYears(pollYear(s), 1);
+  const others = winners.filter((p) => p.id !== s.playerId).map((p) => shortName(p));
+  const his = winners.some((p) => p.id === s.playerId);
+  const pr = openingPrinces(s, next) ?? [];
+  if (!his) return `${namers(s.year)} named the consuls for next year: ${(eponyms(s, next, others) ?? others).join(' and ')}. Your name was put before them with ${of - 1} others, and stood ${ordinal(place)} on the list.`;
+  if (pr.length > 1) return `${namers(s.year)} named you consul for next year. ${pr.join(' and ')} open the year themselves, and you follow them in it${others[0] ? ` with ${others[0]}` : ''}.`;
+  return `${namers(s.year)} named you consul for next year${pr[0] ?? others[0] ? `, with ${pr[0] ?? others[0]}` : ''}. Of the ${of} names put before them yours stood ${ordinal(place)}.`;
+}
+const ordinal = (n: number): string => ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'][n - 1] ?? `${n}th`;
 /** What the city hears of next year's consuls or censors: the men who will take office, or nothing certain. `free`: the
  *  player has stood, and the poll is his story. */
 export function electionNews(s: GameState, office: 'consul' | 'censor', winners: string[], free: boolean, voted = pollYear(s)): string | undefined {
   const next = addYears(voted, 1);
   let names = winners;
+  if (office === 'consul' && !free && !fastiOnRails(s)) names = eponyms(s, next, winners) ?? winners;
   if (!free && fastiOnRails(s)) {
     if (office === 'consul') {
       if (NO_NAMES[next]) return NO_NAMES[next];
@@ -156,7 +172,7 @@ export function electionNews(s: GameState, office: 'consul' | 'censor', winners:
     }
   }
   if (!names.length) return undefined;
-  if (office === 'consul' && imperialNames(s) && consulsNamed(s.year)) return `The ${s.year >= 325 && s.year <= 336 ? 'emperor has' : 'emperors have'} named the consuls for next year: ${names.join(' and ')}.`;
+  if (office === 'consul' && imperialNames(s) && consulsNamed(s.year)) return `${namers(s.year)} named the consuls for next year: ${names.join(' and ')}.`;
   return `The ${office === 'consul' ? 'consuls' : 'censors'} elected for ${marchYear(next) ? 'the year that begins on the Ides of March' : 'next year'}: ${names.join(' and ')}.`;
 }
 

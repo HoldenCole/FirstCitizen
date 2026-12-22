@@ -33,6 +33,7 @@ import { monthsFor, PROPERTY_TYPES } from '../data/world';
 import { CALLINGS, CALLING_XP, VENTURES } from '../data/trades';
 import { callingPay, callingRank, rankPhrase, commodityOf, cropOf, improveBlocked, improveCost, improveProperty, labourOf, marketCauses, marketLine, MAX_LEVEL, MAX_VENTURES, practising, propertyUpkeep, ventureLeft, ventureReturn, SAILING_CLOSED } from '../engine/commerce';
 import { houseExpectation, nemesis, nemesisHead } from '../engine/houses';
+import { emperorNames } from '../engine/historyLock';
 import { candidateScore, eligibility, imperialTribunes, projectedWinChance, projectRace, winChance } from '../engine/elections';
 import { expectedIncome, forecast, propertyCapacity, propertyTotals, stabilityTarget } from '../engine/turn';
 import { absMonth } from '../engine/courts';
@@ -527,6 +528,8 @@ export function Actions({ s }: { s: GameState }) {
 }
 
 // ————————————————— Career —————————————————
+/** How a man comes to the consulship from AD 284: there is no vote (engine/historyLock.ts emperorNames). */
+const NAMED_NOTE = 'The emperors name the consuls now, and the Senate does not vote on them. To stand for consul is to have your name put before the court: your rank, your friends and the emperor\'s opinion of you decide it.';
 export function Career({ s }: { s: GameState }) {
   const pc = player(s);
   const r = rankOf(s, pc);
@@ -580,6 +583,7 @@ export function Career({ s }: { s: GameState }) {
           ) : (
             <>
               <p class="small">{nextLine}</p>
+              {emperorNames(s, 'consul') && !throne && <p class="small muted">{NAMED_NOTE}</p>}
               {mayStand.length > 0 && <div class="stand-row">{mayStand.map((o) => <button class="btn small primary" key={o} onClick={() => stand(o)}>Stand for {OFFICES[o].name}{o === 'censor' ? '' : `, ${pct(winChance(s, o))}`}</button>)}</div>}
             </>
           )}

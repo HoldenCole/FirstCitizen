@@ -117,6 +117,10 @@ export const serving = (s: GameState): boolean => !!(s.player.command || s.playe
 /** Kept away from Rome by that service. A post of Caesar's in the city itself (the waters, the grain, the watch) does not:
  *  such a man comes home from a journey to Rome. */
 export const postedAway = (s: GameState): boolean => !!(s.player.command || s.player.staffPost || s.player.soldier || s.player.post?.province);
+/** A prisoner of war, held by an enemy (engine/captivitas.ts, engine/arcCannae.ts): his months are his captor's. */
+export const isCaptive = (s: GameState): boolean => (!!s.sflags.capt && s.sflags.captId === s.playerId) || !!s.flags.cannaeCaptive;
+/** Why nothing that wants the man himself, his seal or his money can be done while he is a prisoner; null when he is not. */
+export const captiveBar = (s: GameState): string | null => (isCaptive(s) ? `You are a prisoner of ${s.sflags.captWho ?? 'the enemy'}: nothing at home can be done in your name.` : null);
 /** In exile and free to go where a guest-friend asks him: serving no one, not held on an island, and not a prisoner in
  *  Hannibal's camp (engine/arcCannae.ts). */
 export const freeToGo = (s: GameState): boolean => !!player(s)?.exiled && !serving(s) && !confined(s) && !s.flags.cannaeCaptive;

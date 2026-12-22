@@ -23,10 +23,11 @@ export function ElectionBoard({ s }: { s: GameState }) {
   const min = Math.min(...rows.map((r) => r.score), 0);
   const centuriate = OFFICES[e.office]?.assembly === 'centuriate';
   const senate = imperialNames(s) && s.year >= 14;
+  const named = senate && e.office === 'consul' && e.year >= 284; // the emperors name the consuls (engine/historyLock.ts consulsNamed)
   const units = senate ? 0 : centuriate ? 193 : 35;
   return (
     <div class="board">
-      <div class="board-head small">{senate ? 'The Senate chooses, the Princeps\' candidates first' : centuriate ? 'The centuries vote by class, the richest first' : 'The tribes vote in an order drawn by lot'} · {e.seats} {e.seats === 1 ? 'seat' : 'seats'} · {OFFICES[e.office]?.name} for {yearLabel((e.month ?? 6) < 6 ? e.year : e.year + 1)}</div>
+      <div class="board-head small">{named ? 'The names put before the emperors' : senate ? 'The Senate chooses, the Princeps\' candidates first' : centuriate ? 'The centuries vote by class, the richest first' : 'The tribes vote in an order drawn by lot'} · {e.seats} {e.seats === 1 ? 'seat' : 'seats'} · {OFFICES[e.office]?.name} for {yearLabel((e.month ?? 6) < 6 ? e.year : e.year + 1)}</div>
       {units > 0 && <div class={`board-units ${centuriate ? 'many' : ''}`} role="img" aria-label={`${units} ${centuriate ? 'centuries' : 'tribes'}, all counted`}>
         {Array.from({ length: units }, (_, i) => <i key={i} style={{ animationDelay: `${((i / units) * 1.8).toFixed(2)}s` }} />)}<span>{units} {centuriate ? 'centuries' : 'tribes'}</span>
       </div>}
@@ -40,7 +41,7 @@ export function ElectionBoard({ s }: { s: GameState }) {
             <span class="board-place">{i + 1}</span>
             <span class="board-name">{you ? 'You' : p ? shortName(p) : 'A man since dead'}{p && !you && <span class="muted"> · {factionName(s, p.faction)}</span>}</span>
             <span class="board-bar"><i style={{ width: `${w}%` }} /></span>
-            <span class="board-mark">{won ? 'elected' : ''}</span>
+            <span class="board-mark">{won ? (named ? 'named' : 'elected') : ''}</span>
           </div>
         );
       })}

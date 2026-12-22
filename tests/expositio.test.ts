@@ -122,7 +122,7 @@ it('denied, she remembers: violets on the family tomb a few years on', () => {
   const wait = dueAt(s, id)! - s.stats.monthsPlayed;
   expect(wait).toBeGreaterThanOrEqual(MEMORY_MIN);
   expect(wait).toBeLessThanOrEqual(MEMORY_MAX);
-  s.stats.monthsPlayed += wait;
+  s.stats.monthsPlayed += wait; s.month = 1; // the violets are laid at the Parentalia, in February
   expositioMonthly(s);
   expect(s.pending[0]?.eventId).toBe('expositio_memoria');
   expect(EVENTS.expositio_memoria.text(s, s.pending[0].ctx)).toContain('WHO DID NOT KNOW ME');

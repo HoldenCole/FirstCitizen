@@ -19,6 +19,7 @@ import { isWard } from './childState';
 import { PLANS, rivals } from './rivalState';
 import { rel } from './religionState';
 import { ACTIONS, type ActionDef } from './actions';
+import { bondYears } from './bonds';
 import { addOpinion, addRelation, age, gentes, hasHeld, log, player, shortName, stat, STAT_NAMES, yearLabel, ownTriumphs } from './util';
 import * as fx from './effects';
 
@@ -242,7 +243,7 @@ const WHERE: Record<Tie, [string, (s: GameState, p: Person) => string][]> = {
   ],
   friend: [
     ['Your Friend Stays Behind', (_s, p) => `The other guests have called for their torches. ${shortName(p)} is still looking for his second sandal.`],
-    ['An Old Friend Asks', (s, p) => { const b = swornBond(s, p.id); const y = b ? Math.floor((now(s) - b.since) / 12) : 0; return `${shortName(p)} has asked nothing of you ${y > 1 ? `in ${y} years` : 'since you gave each other your hands'}. He goes twice round the garden before he starts.`; }],
+    ['An Old Friend Asks', (s, p) => { const b = swornBond(s, p.id); const { years: y, own } = b ? bondYears(s, b) : { years: 0, own: true }; return `${!own && y > 1 ? `In ${y} years ${shortName(p)}'s house has asked nothing of yours` : `${shortName(p)} has asked nothing of you ${y > 1 ? `in ${y} years` : 'since you gave each other your hands'}`}. He goes twice round the garden before he starts.`; }],
   ],
 };
 const where = (s: GameState, p: Person): [string, string] => { const tie = tieOf(s, p) ?? 'friend'; const l = WHERE[tie]; const x = l[Math.floor(steady(p.id, mindOf(s, p).want ?? '', 'where') * l.length)]; return [x[0], x[1](s, p)]; };

@@ -210,13 +210,15 @@ export function christianMonthly(s: GameState): void {
   }
 }
 
-const BEATS: { key: string; year: [number, number]; month: number; on: boolean; when?: (s: GameState) => boolean; text: string }[] = [
+const BEATS: { key: string; year: [number, number]; month: number; on: boolean; when?: (s: GameState) => boolean; /** a harsher edict in a persecution that runs already */ more?: boolean; text: string }[] = [
   { key: 'decianEnd', year: [251, 256], month: 6, on: false, when: (s) => princepsHist(s) !== 'decius',
     text: 'With Decius dead, no one enforces his edict any longer. The commissions stop sitting, and the Christians come out of hiding to count who stood and who fell.' },
   { key: 'valerian', year: [257, 259], month: 7, on: true,
-    text: 'A new edict: the clergy must sacrifice or be exiled, the Christians may not meet or visit their cemeteries; in a second, bishops and priests are to be executed, and Christian senators and knights stripped of rank. Bishop Cyprian of Carthage is beheaded.' },
+    text: 'A new edict: the clergy must sacrifice or be exiled, and the Christians may not meet or visit their cemeteries. Bishop Cyprian of Carthage has been sent into exile at Curubis.' },
+  { key: 'valerian2', year: [258, 259], month: 8, on: true, more: true, when: (s) => !!s.flags.hb_valerian,
+    text: 'The emperor has written again to the Senate about the Christians: bishops and priests are to be put to death at once, and Christian senators and knights stripped of rank. Bishop Cyprian of Carthage is beheaded.' },
   { key: 'gallienus', year: [260, 270], month: 6, on: false,
-    text: 'The Princeps writes to the bishops: their churches and cemeteries are theirs again. Forty years of peace begin, and church buildings go up in the open in every city.' },
+    text: 'The Princeps writes to the bishops: their churches and cemeteries are theirs again. The Christians come back to their meeting places, and church buildings go up in the open in every city.' },
   { key: 'greatPersecution', year: [303, 304], month: 1, on: true, when: (s) => !s.flags.edictMilan,
     text: 'The Great Persecution begins. On the feast of the Terminalia the church at Nicomedia is torn down, and the edicts follow: scriptures burned, churches destroyed, and Christians of rank stripped of it. Within the year the clergy are to be arrested.' },
   { key: 'galerius', year: [311, 320], month: 3, on: false,
@@ -275,6 +277,7 @@ function historyBeats(s: GameState): void {
     if (s.flags[`hb_${b.key}`] || s.year < b.year[0] || s.year > b.year[1] || (s.year === b.year[0] && s.month < b.month)) continue;
     if (b.when && !b.when(s)) continue;
     if (!b.on && !s.flags.persecution) continue; // nothing to end
+    if (b.more) { s.flags[`hb_${b.key}`] = 1; if (s.flags.persecution) log(s, b.text, 'politics'); continue; }
     if (b.on && (s.flags.persecution || christianStatus(s) >= 3)) continue;
     s.flags[`hb_${b.key}`] = 1;
     setStatus(s, b.on ? 0 : b.key === 'decianEnd' ? 1 : 2);

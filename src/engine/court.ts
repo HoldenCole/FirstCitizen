@@ -258,16 +258,16 @@ ACTIONS.push(
         addOpinion(pr, won ? 6 : -1);
         const now = `${pr.opinion < 0 ? '−' : ''}${Math.abs(Math.round(pr.opinion))}`;
         return won
-          ? `Your letter reaches ${shortName(pr)} ${away}. ${vary(s, ['The answer is in a secretary\'s hand, with a line added in his own.', 'His answer is three lines long, and you read them to your friends.', 'A courier brings his thanks, and asks what they are saying in the Senate.'], s.stats.monthsPlayed)} (His opinion +6 → ${now})`
-          : `Your letter goes to ${shortName(pr)} ${away}, with several hundred others. ${vary(s, ['No answer comes.', 'A secretary acknowledges it.'], s.stats.monthsPlayed)} (His opinion −1 → ${now})`;
+          ? `Your letter reaches ${shortName(pr)} ${away}. ${vary(s, ['The answer is in a secretary\'s hand, with a line added in his own.', 'His answer is three lines long, and you read them to your friends.', 'A courier brings his thanks, and asks what they are saying in the Senate.'], s.stats.monthsPlayed)} (His opinion +6, now ${now})`
+          : `Your letter goes to ${shortName(pr)} ${away}, with several hundred others. ${vary(s, ['No answer comes.', 'A secretary acknowledges it.'], s.stats.monthsPlayed)} (His opinion −1, now ${now})`;
       }
       const op = () => `${pr.opinion < 0 ? '−' : ''}${Math.abs(Math.round(pr.opinion))}`;
       if (fx.roll(s, fx.checkChance(s, 'intrigue', 8))) {
         addOpinion(pr, 6);
-        return `${shortName(pr)} ${vary(s, pr.opinion > 40 ? ['greets you by name and asks after your family.', 'takes your arm and walks a few steps with you, in front of everyone.', 'calls you over and asks your view of the news from the frontier.'] : ['greets you by name.', 'nods to you, and the crowd notices.', 'stops a moment at your place in the line.'], s.stats.monthsPlayed)} (His opinion +6 → ${op()})`;
+        return `${shortName(pr)} ${vary(s, pr.opinion > 40 ? ['greets you by name and asks after your family.', 'takes your arm and walks a few steps with you, in front of everyone.', 'calls you over and asks your view of the news from the frontier.'] : ['greets you by name.', 'nods to you, and the crowd notices.', 'stops a moment at your place in the line.'], s.stats.monthsPlayed)} (His opinion +6, now ${op()})`;
       }
       addOpinion(pr, -1);
-      return `${pr.opinion > 40 ? vary(s, [`${shortName(pr)} is closeted with ${s.year < PREFECTS_FROM ? 'his freedmen' : 'the prefects'} all morning; you are sent away with the crowd.`, `A freedman tells the waiting senators that ${shortName(pr)} is unwell today.`], s.stats.monthsPlayed) : vary(s, [`${shortName(pr)} looks through you.`, `The crowd is thick, and ${shortName(pr)} never comes near your place in the line.`, `${shortName(pr)} speaks to the men on either side of you, and not to you.`], s.stats.monthsPlayed)} (His opinion −1 → ${op()})`;
+      return `${pr.opinion > 40 ? vary(s, [`${shortName(pr)} is closeted with ${s.year < PREFECTS_FROM ? 'his freedmen' : 'the prefects'} all morning; you are sent away with the crowd.`, `A freedman tells the waiting senators that ${shortName(pr)} is unwell today.`], s.stats.monthsPlayed) : vary(s, [`${shortName(pr)} looks through you.`, `The crowd is thick, and ${shortName(pr)} never comes near your place in the line.`, `${shortName(pr)} speaks to the men on either side of you, and not to you.`], s.stats.monthsPlayed)} (His opinion −1, now ${op()})`;
     },
   },
 );
@@ -442,13 +442,13 @@ const COURT_EVENTS: Record<string, EventDef> = {
     weight: (s) => (underPrinceps(s) && rankOf(s, player(s)) >= 2 && s.player.inRome && !courtAway(s) ? 2 : 0), cooldown: 24,
     valid: (s) => !!reigningPrinceps(s) && s.player.inRome,
     options: [
-      { label: 'Flatter him shamelessly.', hint: () => 'His opinion +8, your dignitas −5', effect: (s) => { const p = reigningPrinceps(s)!; addOpinion(p, 8); return fx.join(`His opinion +8 → ${p.opinion}.`, fx.dignitas(s, -5)); } },
+      { label: 'Flatter him shamelessly.', hint: () => 'His opinion +8, your dignitas −5', effect: (s) => { const p = reigningPrinceps(s)!; addOpinion(p, 8); return fx.join(`His opinion +8, now ${p.opinion}.`, fx.dignitas(s, -5)); } },
       { label: 'Speak your mind, wittily.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 9))}: he laughs, and remembers you (his opinion +12, dignitas +5); otherwise a silence falls (his opinion −15)`, effect: (s) => {
         const p = reigningPrinceps(s)!;
-        if (fx.roll(s, fx.checkChance(s, 'oratory', 9))) { addOpinion(p, 12); return fx.join(`He laughs, and remembers you. His opinion +12 → ${p.opinion}.`, fx.dignitas(s, 5)); }
-        addOpinion(p, -15); return `A silence falls. His opinion −15 → ${p.opinion}.`;
+        if (fx.roll(s, fx.checkChance(s, 'oratory', 9))) { addOpinion(p, 12); return fx.join(`He laughs, and remembers you. His opinion +12, now ${p.opinion}.`, fx.dignitas(s, 5)); }
+        addOpinion(p, -15); return `A silence falls. His opinion −15, now ${p.opinion}.`;
       } },
-      { label: 'Plead illness and stay home.', hint: () => 'His opinion −10', effect: (s) => { const p = reigningPrinceps(s)!; addOpinion(p, -10); return `His opinion −10 → ${p.opinion}.`; } },
+      { label: 'Plead illness and stay home.', hint: () => 'His opinion −10', effect: (s) => { const p = reigningPrinceps(s)!; addOpinion(p, -10); return `His opinion −10, now ${p.opinion}.`; } },
     ],
   },
   court_post: {

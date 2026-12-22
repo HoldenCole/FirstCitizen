@@ -26,7 +26,9 @@ import { AT_HIS_SIDE, STAFF_AMBUSH, STAFF_ROBBERS } from '../data/toldTexts';
 import { armsBar, readBar, rostraBar } from './oldAgeState';
 import * as fx from './effects';
 import { studentSeaLine } from './praedones';
+import { captiveBar } from './exsiliumState';
 import { eligibility, senateChooses } from './elections';
+import { emperorNames } from './historyLock';
 import { chargeFor, doubleJeopardy, estimateConviction, evidenceAgainst, informerCount, prosecutionTargets, scheduleTrial } from './courts';
 import { battleOdds, drillLegions, extort, governJustly } from './military';
 import { beginBattle } from './battle';
@@ -860,6 +862,10 @@ export function declareCandidacy(s: GameState, office: string): string {
   const e = eligibility(s, player(s), office);
   if (!e.ok) return e.reasons.join(' ');
   s.player.candidacy = { office, year: pollYear(s), effort: 0, spent: 0, endorsements: [] };
+  if (emperorNames(s, office)) {
+    log(s, 'You have your name put before the emperors for the consulship of next year.', 'politics');
+    return `Your name goes to the court for next year's consulship. The emperors name the consuls, and their letter comes in ${monthsFor(s.year)[pollMonth(s)]}.`;
+  }
   log(s, `You declare your candidacy for ${OFFICES[office].name}. You don the whitened toga candida.`, 'politics');
   return `You are now a candidate for ${OFFICES[office].name}. The election is held in ${monthsFor(s.year)[pollMonth(s)]}.`;
 }
@@ -904,7 +910,7 @@ export function canBuyProperty(s: GameState, type: string): string | null {
   if (t.requiresRank && rankOf(s, player(s)) < t.requiresRank) return 'Requires equestrian rank.';
   if (t.max && s.player.properties.filter((p) => p.type === type).length >= t.max) return `You may own at most ${t.max}.`;
   if (player(s).exiled) return 'You are in exile.';
-  return null;
+  return captiveBar(s);
 }
 
 export function buyProperty(s: GameState, type: string): string {
@@ -922,6 +928,7 @@ export function sellProperty(s: GameState, id: string): string {
   const pr = s.player.properties.find((p) => p.id === id);
   if (!pr) return 'No such property.';
   if (isWard(s)) return 'Your guardian manages the estate until you come of age.';
+  if (captiveBar(s)) return captiveBar(s)!;
   const val = estateValue(pr);
   const bare = strippedOf(pr) ? ', without its slaves' : '';
   s.player.properties = s.player.properties.filter((p) => p !== pr);
@@ -934,6 +941,7 @@ export function sellProperty(s: GameState, id: string): string {
 export function repairProperty(s: GameState, id: string): string {
   const pr = s.player.properties.find((p) => p.id === id);
   if (!pr) return 'No such property.';
+  if (captiveBar(s)) return captiveBar(s)!;
   const cost = repairCost(pr.type, pr.condition);
   if (s.player.money < cost) return `Repairs cost ${cost.toLocaleString()} denarii.`;
   s.player.money -= cost;

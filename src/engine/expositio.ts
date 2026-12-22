@@ -240,7 +240,7 @@ const motherHint = (m: Person | undefined, d: number) => (m ? `${shortName(m)}'s
 export function expositioMonthly(s: GameState): void {
   if (s.gameOver || s.pending.length || player(s).exiled || isWard(s)) return;
   // a child the house gave up, whose day has come (the oldest first); the scene's choice settles or moves the date
-  const due = Object.keys(s.flags).filter((k) => k.startsWith(AT) && s.flags[k] <= now(s)).sort((a, b) => s.flags[a] - s.flags[b])[0];
+  const due = Object.keys(s.flags).filter((k) => k.startsWith(AT) && s.flags[k] <= now(s) && (s.month === 1 || kept(s, k.slice(AT.length))?.kind !== 'd')).sort((a, b) => s.flags[a] - s.flags[b])[0];
   if (due) {
     const id = due.slice(AT.length);
     const r = kept(s, id);

@@ -368,7 +368,7 @@ export function comesIn(s: GameState, province: string): boolean {
 function stopsAhead(s: GameState, it: Iter): IterStop[] {
   const t = tNow(s);
   const prov = onPost(s) ? postProvince(s) : undefined;
-  return it.stops.filter((st) => !st.met && s.flags[st.id] === undefined && ymIndex(st.year, st.month) >= t && (!prov || st.province === prov));
+  return it.stops.filter((st) => !st.met && s.flags[st.id] === undefined && (onPost(s) ? ymIndex(st.year, st.month) >= t : ymIndex(st.year, st.month) > t) && (!prov || st.province === prov));
 }
 
 /** Free to go: not in the ranks, standing, on trial, on an embassy or on the road; from Rome, in the city and holding no
@@ -516,7 +516,7 @@ function setOut(s: GameState, it: Iter, young = false): string {
   const left = monthsLeft(s, it);
   if (fromPost) delete s.flags[K.peril]; else s.flags[K.peril] = now(s) + Math.max(1, Math.floor(left / 2));
   // the stops already past are past for him
-  for (const st of it.stops) if (!st.met && s.flags[st.id] === undefined && ymIndex(st.year, st.month) < tNow(s)) s.flags[st.id] = s.year;
+  for (const st of it.stops) if (!st.met && s.flags[st.id] === undefined && (fromPost ? ymIndex(st.year, st.month) < tNow(s) : ymIndex(st.year, st.month) <= tNow(s))) s.flags[st.id] = s.year; // (he is still on the road in the month he sets out)
   const here = routeAt(it, tNow(s));
   const where = here?.at;
   const op = young ? '' : personOp(ld, name, N.goOp);
