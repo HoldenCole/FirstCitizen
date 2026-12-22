@@ -151,7 +151,7 @@ function startHistWars(s: GameState, january: boolean): void {
     if (!dated && !january) continue;
     if (s.year > def.to) { s.sflags[key] = 'missed'; continue; }
     if (dated ? absMonth(s) < dated.year * 12 + dated.month : s.year < def.from) continue;
-    if (PROVINCES[def.province] && !isRomanIn(PROVINCES[def.province], s.year)) continue;
+    if (PROVINCES[def.province] && !isRomanIn(PROVINCES[def.province], s.year) && s.year < (PROVINCES[def.province].armies ?? 9999)) continue;
     // a dated war held back by its `when` tries again next month, and is missed only once `to` has passed (above)
     if (def.when && !def.when(s)) { if (!dated && s.year >= def.to) s.sflags[key] = 'missed'; continue; }
     if (!dated) {
@@ -471,7 +471,7 @@ export function datedAt(ch: HistChapter): number | undefined {
  *  Numantia falls in 133 BC, after some fifteen months of siege (Appian, Iberica 90–98), not a winter late; the
  *  Metaurus is fought in 207 BC and Zama in 202. */
 export function heldBy(ch: HistChapter): number | undefined {
-  return ch.year !== undefined && ch.month === undefined ? ch.year * 12 + END_MONTH : undefined;
+  return ch.year !== undefined && ch.month === undefined ? ch.year * 12 + (ch.by ?? END_MONTH) : undefined;
 }
 
 /** The war must fight its chapter now to keep the day of its next dated battle (data/histwars.ts `month`): the battle

@@ -30,6 +30,9 @@ export interface HistChapter {
    *  never earlier, whatever the gap since its last chapter or the dice, and it fights any chapter still before it in
    *  time to keep that day, one a month (Cannae on 2 August 216 BC, Carrhae in June 53 BC; engine/histwars.ts) */
   month?: number;
+  /** the month of `year` by which a general who is not you has fought it, where the sources give its season and no day
+   *  (the Silarus, spring of 71 BC): October without one (engine/histwars.ts heldBy) */
+  by?: number;
   /** a commander who pushes the war this far brings the chapter on early */
   gate?: number;
   /** how the day went for Rome in history (Round 481; sources in a comment above each war's chapters). An NPC general's
@@ -162,7 +165,8 @@ export interface HistWarDef {
 // (Quadrigarius in Gellius 5.17.5; Macrobius, Saturnalia 1.16.26); Arausio on 6 October 105 BC and Tigranocerta on the
 // same black day in 69 BC (Plutarch, Lucullus 27); the consul Rutilius killed by the Tolenus on 11 June 90 BC (Ovid,
 // Fasti 6.563-566; Appian, Civil Wars 1.43); Jerusalem taken in September AD 70, on the eighth of Gorpiaeus (Josephus,
-// Jewish War 6.392-407); Carrhae in June 53 BC, on the day of the Vestalia (Ovid, Fasti 6.465-468); the Metaurus in the
+// Jewish War 6.392-407); Athens stormed on the Kalends of March 86 BC, by Sulla's own memoirs (Plutarch, Sulla 14; R545d),
+// and the Silarus in the spring of 71, before the elections that Crassus and Pompey won behind it (R545d); Carrhae in June 53 BC, on the day of the Vestalia (Ovid, Fasti 6.465-468); the Metaurus in the
 // summer of 207 BC, set in June (Round 503: Hasdrubal crossed the Alps in the spring and was beaten in the summer, Livy
 // 27.39-51; no day). Three more are set by their season, the sources giving no day (Round 509): Zama in October 202
 // BC, the autumn of that year, since the truce broke down in the spring and Scipio spent the summer taking the towns
@@ -223,7 +227,7 @@ export const HIST_WARS: HistWarDef[] = [
     ],
   },
   {
-    id: 'servile', name: 'the slave army of Eunus', title: 'The Slave War in Sicily', province: 'sicilia', from: -137, to: -134, chance: 0.45, strength: 55, severity: 2,
+    id: 'servile', name: 'the slave army of Eunus', title: 'The Slave War in Sicily', province: 'sicilia', from: -135, to: -134, chance: 0.6, strength: 55, severity: 2,
     intro: 'In Enna, a Syrian slave who breathes fire and speaks with the goddess has been crowned king. Tens of thousands of slaves from the great estates of Sicily have joined him. The praetor\'s militia has been cut to pieces.',
     // History's day (Round 481): praetor after praetor beaten, lost (Diodorus 34/35.2.16–18); Tauromenium and Enna taken
     // by Rupilius, won (Diodorus 34/35.2.20–23; Orosius 5.9.7).
@@ -252,6 +256,7 @@ export const HIST_WARS: HistWarDef[] = [
       },
       {
         id: 'enna', title: 'The Fall of Enna', at: 2, year: -132, gate: 70, history: 'won', odds: 0.7, swing: [100, -12], final: true, wall: true,
+        npcNews: ['The consul P. Rupilius has Enna, by treachery and not by storm. The slave king is found hiding in a cave with his cook, his baker, his bath attendant and his jester; the roads of Sicily are lined with crosses.', 'Enna stands. The slave king still holds his court in the mountains.'],
         news: ['Enna falls by treachery. The slave king is found hiding in a cave; the roads of Sicily are lined with crosses.', 'Enna stands. The slave king still holds his court in the mountains.'],
         scene: 'The last stronghold of the slave king, on its rock above the plain.',
         world: [{ slaveUnrest: -20, grain: 6 }, { slaveUnrest: 4 }],
@@ -259,6 +264,55 @@ export const HIST_WARS: HistWarDef[] = [
         choices: [
           { label: 'Find the man who will open the gates.', stat: 'intrigue', diff: 9, good: 'Gold and a promise of freedom open Enna.', bad: 'Your agents are caught and crucified on the walls.' },
           { label: 'Blockade it until they eat each other.', stat: 'martial', diff: 10, good: 'Enna falls.', bad: 'The blockade leaks; the slaves hold on.' },
+        ],
+      },
+    ],
+  },
+  {
+    // The war of Aristonicus (R545d): Strabo 14.1.38; Livy, Summary 59; Justin 36.4-37.1; Florus 1.35; Velleius 2.4.1;
+    // Orosius 5.10. The consul Crassus, chief priest of Rome, crossed in 131 BC and was taken near Leucae early in 130, on
+    // his way home, and made a Thracian kill him; Perperna beat Aristonicus and starved him out of Stratonicea that year,
+    // and died at Pergamum; M'. Aquillius took the last towns in 129 and is said to have poisoned their springs.
+    id: 'aristonicus', name: 'Aristonicus of Pergamum', title: 'The War of Aristonicus', province: 'asia', from: -131, to: -131, chance: 1, strength: 52, severity: 2,
+    intro: 'Attalus, the last king of Pergamum, left his kingdom to the Roman people two years ago. A man named Aristonicus, who says that he is a king\'s son by a harpist\'s daughter, has not accepted the will. He took the towns of the coast, was beaten at sea by the Ephesians, went up into the hills and called the poor and the slaves to him with a promise of freedom; he calls them the Citizens of the Sun. The five envoys whom the Senate sent have brought back nothing but advice. Now a consul is to go, with an army.',
+    // History's day: Leucae, lost; Stratonicea and the last towns, won.
+    chapters: [
+      {
+        id: 'leucae', title: 'The Road from Leucae', at: 1, year: -130, month: 0, history: 'lost', odds: 0.35, swing: [10, -18],
+        npcGeneral: 'P. Licinius Crassus Mucianus',
+        news: ['{gov} raises the siege of Leucae in good order and brings the army back to Pergamum before the winter is out.', 'Near Leucae the army of {gov} is caught strung out on the march with its plunder, and broken. The four allied kings who came to help have lost as many men as Rome.'],
+        npcNews: ['The proconsul Crassus Mucianus raises the siege of Leucae in good order and brings his army away.', 'Near Leucae the proconsul P. Licinius Crassus Mucianus, chief priest of Rome, was caught on the march with a column heavy with plunder. The army is broken. He was taken alive, and struck a Thracian in the eye with his riding whip until the man killed him for it. King Ariarathes of Cappadocia, who came to help, is dead too.'],
+        scene: 'The column has stretched to six miles, and half of the carts in it are full of statues. Then there are men on both sides of the road, some of them with nothing but reaping hooks, and all of them running at you.',
+        world: [{}, { stability: -3, militaryStrength: -3 }],
+        orders: 'The siege of Leucae has eaten the winter and the town has not fallen. Your year is up. The road back runs between the hills and the sea, and the carts are heavy with what the allied kings and your own officers have picked up on the way.',
+        choices: [
+          { label: 'Burn the carts, and march in close order.', stat: 'martial', diff: 9, good: 'The officers do not speak to you for a week. When the slingers show themselves on the hill they find nothing worth coming down for.', bad: 'The order is obeyed by the first legion and not by the second. That is where they come through.' },
+          { label: 'Send the allied horse ahead to clear the road.', stat: 'stewardship', diff: 10, good: 'The kings\' horsemen find the ambush a mile before you do.', bad: 'The kings ride off after some sheep. The road is not cleared.' },
+        ],
+      },
+      {
+        id: 'stratonicea', title: 'The Siege of Stratonicea', at: 1, year: -130, gate: 45, history: 'won', odds: 0.7, swing: [25, -10], wall: true,
+        npcGeneral: 'M. Perperna',
+        news: ['{gov} beats Aristonicus in the field at the first meeting, shuts him up in Stratonicea and starves him out of it. The pretender is on his way to Rome in chains.', 'Aristonicus holds out in Stratonicea against {gov}.'],
+        npcNews: ['The consul Perperna landed before anyone looked for him, beat Aristonicus in the field at the first meeting, shut him up in Stratonicea and starved him out of it. The pretender is on his way to Rome in chains, with the treasure of the kings of Pergamum in the same ship.', 'Aristonicus holds out in Stratonicea against a consul\'s army.'],
+        scene: 'There is no assault. There is a ditch, and a palisade, and every day the smell of the town is a little worse. A philosopher from Cumae is in there with them, they say, and tells them that they will all be citizens of a city without masters.',
+        orders: 'He is in Stratonicea with what is left of his army, and the town has bread for a month, or it had when he went in.',
+        choices: [
+          { label: 'Shut every road, and wait.', stat: 'stewardship', diff: 8, good: 'In the fifth week they send him out to you themselves.', bad: 'Somebody is feeding them over the hill at night. You find out who it was a month too late.' },
+          { label: 'Go over the wall while he is still counting his men.', stat: 'martial', diff: 11, good: 'The wall is held by men who were shepherds in the spring. It is over in an hour.', bad: 'They were shepherds, and they are good with stones.' },
+        ],
+      },
+      {
+        id: 'springs', title: 'The Springs of Mysia', at: 2, year: -129, gate: 70, history: 'won', odds: 0.75, swing: [100, -10], final: true,
+        npcGeneral: "M'. Aquillius",
+        news: ['The last towns that held for Aristonicus have opened their gates to {gov}. The kingdom of Pergamum is the province of Asia, and there are already men in the Forum who want to farm its taxes.', 'The hill towns of Mysia still hold against {gov}.'],
+        npcNews: ['The consul M\'. Aquillius has the last hill towns of Mysia. He put poison into their springs, and even in Rome there are men who say that it was no way to win. The kingdom of Pergamum is the province of Asia. Aristonicus has been strangled in the prison.', 'The hill towns of Mysia still hold against the consul Aquillius.'],
+        scene: 'A town with its gates standing open. A woman sits by the public fountain with a jar beside her, and shakes her head when you come up with your helmet to drink.',
+        world: [{ stability: 2, treasury: 800_000 }, { stability: -1 }],
+        orders: 'Aristonicus is taken, and it ought to be over. But a dozen towns in the hills have not heard, or do not care: they were promised something and are waiting for it. Each has its own spring.',
+        choices: [
+          { label: 'Offer them their lives and their walls.', stat: 'oratory', diff: 9, good: 'One comes in, and then four in a week, and then there is a queue.', bad: 'They were offered a good deal more than that by the other man.' },
+          { label: 'Foul the springs.', stat: 'intrigue', diff: 8, good: 'It takes nine days. No one who was there tells the story afterwards, and it is told everywhere.', bad: 'They have cisterns. Now they also have something to fight about.' },
         ],
       },
     ],
@@ -420,7 +474,7 @@ export const HIST_WARS: HistWarDef[] = [
         ],
       },
       {
-        id: 'athens', title: 'The Siege of Athens', at: 2, year: -87, gate: 40, history: 'won', odds: 0.6, swing: [20, -10], wall: true,
+        id: 'athens', title: 'The Siege of Athens', at: 2, year: -86, month: 2, gate: 40, history: 'won', odds: 0.6, swing: [20, -10], wall: true,
         news: ['{gov} storms Athens at midnight. The groves of the Academy are cut down for siege engines.', 'Athens holds out against {gov}, fed by the king\'s fleet.'],
         scene: 'The walls of Athens, the Acropolis above, the king\'s garrison on the battlements.',
         orders: 'Athens has gone over to the king. Its walls are old, but the king\'s fleet feeds it from the sea.',
@@ -816,7 +870,7 @@ HIST_WARS.push(
         ],
       },
       {
-        id: 'silarus', title: 'The Silarus', at: 2, year: -71, gate: 70, history: 'won', odds: 0.7, swing: [100, -12], final: true,
+        id: 'silarus', title: 'The Silarus', at: 2, year: -71, by: 3, gate: 70, history: 'won', odds: 0.7, swing: [100, -12], final: true,
         news: ['On the river Silarus, the slave army is destroyed. Spartacus dies cutting his way toward the Roman general. Six thousand prisoners are crucified along the Appian Way from Capua to Rome.', 'Spartacus breaks out of the trap in the toe of Italy.'],
         scene: 'The last battle of the slaves. Their leader kills his own horse before the fight, so he cannot run.',
         world: [{ slaveUnrest: -30, stability: 4 }, { slaveUnrest: 4 }],

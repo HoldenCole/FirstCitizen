@@ -184,7 +184,8 @@ export const END_MONTH = 9;
  *  whose two wars break out on their own dates, in the year of Sarmizegetusa (Round 479). */
 export const WAR_ENDS: Record<string, WarEnd> = {
   numantia: { by: -131, won: true, source: 'Appian, Iberica 97–98' },
-  servile: { by: -130, won: true, source: 'Diodorus 34/35.2.20–23' },
+  servile: { by: -132, won: true, source: 'Diodorus 34/35.2.20–23' },
+  aristonicus: { by: -129, won: true, source: 'Strabo 14.1.38; Livy, Summary 59; Florus 1.35' },
   jugurtha: { by: -103, won: true, source: 'Sallust, Jugurtha 113; Plutarch, Marius 10' },
   cimbri: { by: -99, won: true, source: 'Plutarch, Marius 25–27' },
   mithridates: { by: -83, won: true, source: 'Plutarch, Sulla 22–24; Appian, Mithridatic Wars 54–58' },

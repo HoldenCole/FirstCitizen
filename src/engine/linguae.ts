@@ -98,7 +98,7 @@ export const PROVINCE_TONGUES: Record<string, { t: string[]; until?: number }> =
 const GREEK_TOWNS = new Set([...EXILE_SEATS.filter((x) => x.island !== 'tyrrhenian').map((x) => x.name.toLowerCase()),
   'athens', 'rhodes', 'alexandria', 'delphi', 'troy', 'ilium', 'pergamum', 'ephesus', 'antioch', 'corinth', 'syracuse', 'neapolis', 'tarentum', 'byzantium', 'aegium']);
 /** Captors whose own power does not say their tongue (engine/captivitas.ts CAPTORS). */
-const CAPT_TONGUE: Record<string, string> = { cimbri: 'germanic', batavi: 'germanic', servile: 'greek', hannibal: 'punic' };
+const CAPT_TONGUE: Record<string, string> = { cimbri: 'germanic', batavi: 'germanic', servile: 'greek', aristonicus: 'greek', hannibal: 'punic' };
 /** The places of a season abroad (engine/abroad.ts abroad_season). */
 const SEASON_TOWN: Record<string, string> = { alexandria: 'Alexandria', athens: 'Athens', rhodes: 'Rhodes', delphi: 'Delphi', troy: 'Troy' };
 

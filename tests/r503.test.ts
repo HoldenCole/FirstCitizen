@@ -158,7 +158,8 @@ describe('R503 L7: a great war the sources date breaks out in its year, with no 
       expect(def.chance, def.id).toBe(1);
       // Numantia burns from the game's own 140 BC start, three years before Mancinus' trap
       // and the Batavians rise in August 69, but Vetera falls to them only in March 70 (Tacitus, Histories 4.12, 4.59-60)
-      expect(o!.year, def.id).toBe(def.id === 'numantia' ? -140 : def.id === 'batavi' ? 69 : first.year);
+      // and the consul Crassus crossed to Asia in 131 BC, a year before he was beaten near Leucae (Livy, Summary 59; R545d)
+      expect(o!.year, def.id).toBe(def.id === 'numantia' ? -140 : def.id === 'aristonicus' ? -131 : def.id === 'batavi' ? 69 : first.year);
       expect(def.from <= def.to, def.id).toBe(true);
     }
     expect(HIST_WARS.filter((d) => !outbreak(d)).map((d) => d.id).sort()).toEqual(['sertorius', 'servile']);
@@ -215,12 +216,12 @@ describe('R503 L7: a great war the sources date breaks out in its year, with no 
     expect(s.world.wars.some((w) => w.hist === 'numantia' && w.province === 'hispania_citerior')).toBe(true);
   });
 
-  it('Eunus\' rising keeps its roll inside 137–134 BC', () => {
+  it('Eunus\' rising keeps its roll inside 135–134 BC, and Enna falls to Rupilius in 132 (R545d)', () => {
     const got = new Set<string>();
     for (let seed = 1; seed <= 10; seed++) {
       const s = start('gracchi', seed); s.world.wars = []; s.pending = [];
-      wars(s, -138, -134);
-      expect(['-137', '-136', '-135', '-134'], `seed ${seed}`).toContain(s.sflags.hw_servile);
+      wars(s, -138, -134); // no year before 135
+      expect(['-135', '-134'], `seed ${seed}`).toContain(s.sflags.hw_servile);
       got.add(s.sflags.hw_servile);
     }
     expect(got.size).toBeGreaterThan(1);

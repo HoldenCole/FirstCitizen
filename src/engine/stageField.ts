@@ -27,6 +27,7 @@ const F = (ground: BattleGround, sky: Sky = 'clear', x: Omit<Field, 'ground' | '
 export const FIELDS: Record<string, Field> = {
   'numantia.treaty': F('hills', 'fog', { who: 'C. Hostilius Mancinus' }), 'numantia.wall': F('rampart'), 'numantia.fall': F('walls'),
   'servile.king': F('plain'), 'servile.tauromenium': F('walls', 'clear', { who: 'P. Rupilius' }), 'servile.enna': F('walls', 'clear', { who: 'P. Rupilius' }),
+  'aristonicus.leucae': F('hills', 'clear', { who: 'P. Licinius Crassus Mucianus' }), 'aristonicus.stratonicea': F('walls', 'clear', { who: 'M. Perperna' }), 'aristonicus.springs': F('walls', 'clear', { dry: true, who: "M'. Aquillius" }),
   'jugurtha.gold': F('desert', 'dust', { folk: 'numidians' }), 'jugurtha.yoke': F('plain', 'night', { folk: 'numidians' }), 'jugurtha.muthul': F('desert', 'dust', { elephants: true, folk: 'numidians' }),
   'jugurtha.thala': F('walls', 'clear', { dry: true, folk: 'numidians' }), 'jugurtha.bocchus': F('desert', 'dust', { folk: 'numidians' }),
   'cimbri.noreia': F('forest', 'storm', { folk: 'germans' }), 'cimbri.arausio': F('river', 'clear', { folk: 'germans' }), 'cimbri.aquae': F('hills', 'clear', { folk: 'germans' }), 'cimbri.vercellae': F('plain', 'dust', { folk: 'germans' }),

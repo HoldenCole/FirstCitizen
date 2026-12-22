@@ -15,7 +15,7 @@ const yl = (s: GameState) => (s.year < 0 ? `${-s.year} BC` : `AD ${s.year}`);
 /** From Octavian's refusal on, the honour is the Princeps' to give or keep. */
 const caesarDecides = (s: GameState) => !!reigningPrinceps(s) && reigningPrinceps(s)!.id !== s.playerId;
 
-const NO_KING = ['servile', 'spartacus', 'sertorius', 'social', 'hannibal', 'numantia', 'batavi'];
+const NO_KING = ['servile', 'aristonicus', 'spartacus', 'sertorius', 'social', 'hannibal', 'numantia', 'batavi'];
 /** Foes with no king to ride out: slaves, rebels, brigands, pirates, rioters, raiders, peasant bands. */
 const LEADERLESS = /rebel|brigand|pirate|rioter|raider|slave|armies|tribes|Bagaudae|Bucoli|sheikh/i;
 /** "Jugurtha of Numidia" and "King Decebalus" are kings already; a people gets "a king of". */
