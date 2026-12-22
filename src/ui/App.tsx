@@ -182,7 +182,7 @@ function NewGame({ onBack }: { onBack?: () => void }) {
             {PRAENOMINA_M.map((p) => <option key={p}>{p}</option>)}
           </select>
           <input value={nomen} onInput={(e) => setNomen((e.target as HTMLInputElement).value)} placeholder="Nomen (family name)" style={{ width: 150 }} />
-          <input value={cognomen} onInput={(e) => setCognomen((e.target as HTMLInputElement).value)} placeholder="Cognomen (optional)" style={{ width: 160 }} list="cogs" />
+          <input value={cognomen} onInput={(e) => setCognomen((e.target as HTMLInputElement).value)} placeholder="Cognomen (optional)" style={{ width: 190 }} list="cogs" />
           <datalist id="cogs">{COGNOMINA_NEW.map((c) => <option value={c} key={c} />)}</datalist>
         </div>
         {(() => {
@@ -310,6 +310,8 @@ function GameScreen({ s }: { s: GameState }) {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Enter' || typing(e)) return;
+      const on = e.target as HTMLElement | null;
+      if (on?.closest?.('button, a, summary, select, label, [role=button], [tabindex]:not([tabindex="-1"])')) return; // Enter works the thing it stands on
       if (st.lastResult && !st.game?.pending.length) { e.preventDefault(); st.lastResult = undefined; st.emit(); return; } // Enter dismisses a result window
       if (document.querySelector('.modal')) return;
       e.preventDefault(); endRef.current();

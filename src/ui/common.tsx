@@ -81,9 +81,25 @@ export function Modal({ children, onClose, wide, size }: { children: ComponentCh
     document.addEventListener('keydown', key);
     return () => document.removeEventListener('keydown', key);
   }, [onClose]);
+  // a window takes the keyboard when it opens, keeps Tab inside, and gives the focus back when it closes
+  const box = useRef<HTMLDivElement>(null);
+  const opened = useRef(Date.now());
+  useEffect(() => {
+    const from = document.activeElement as HTMLElement | null, el = box.current;
+    if (el && !el.contains(from)) el.focus({ preventScroll: true });
+    return () => { if (from?.isConnected) from.focus({ preventScroll: true }); };
+  }, []);
+  const tab = (e: KeyboardEvent) => {
+    if (e.key !== 'Tab' || !box.current) return;
+    const all = [...box.current.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), select, textarea, summary, [tabindex]:not([tabindex="-1"])')].filter((x) => x.offsetParent);
+    if (!all.length) { e.preventDefault(); return; }
+    const at = document.activeElement, first = all[0], last = all[all.length - 1];
+    if (e.shiftKey && (at === first || at === box.current)) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
+    e.stopPropagation();
+  };
   return (
-    <div class="overlay" onClick={(e) => e.target === e.currentTarget && onClose?.()}>
-      <div class={`modal${size ? ` modal-${size}` : ''}`} style={wide ? { maxWidth: '820px' } : undefined}>
+    <div class="overlay" onClick={(e) => e.target === e.currentTarget && Date.now() - opened.current > 400 && onClose?.()} /* the second half of a double click never closes it */>
+      <div ref={box} class={`modal${size ? ` modal-${size}` : ''}`} style={wide ? { maxWidth: '820px' } : undefined} role="dialog" aria-modal="true" tabIndex={-1} onKeyDown={tab}>
         {onClose && (
           <button class="btn small ghost modal-close" onClick={onClose} aria-label="Close">
             ✕

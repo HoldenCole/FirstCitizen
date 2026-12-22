@@ -1,4 +1,5 @@
 import { render } from 'preact';
+import './ui/px';
 import { App } from './ui/App';
 import '@fontsource/spectral/latin-400.css';
 import '@fontsource/spectral/latin-400-italic.css';
