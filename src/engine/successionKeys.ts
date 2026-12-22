@@ -21,6 +21,9 @@ export const HIS_FLAGS = [
   'veteran', 'sawBattle', 'promoDeclined', 'lastPromo', 'soldierWarYear', 'soldierIdle', 'cannSuppAsked', 'cannaeArmy', 'cannaeCaptive', 'cannHome',
   // what he swore in Gaul in 260, and whom he wrote to in the summer of 337 (galliaeScenes.ts, annus337.ts)
   'gal_out', 'gal_home', 'an_wrote',
+  // his first year with the legion, and the battles that come back to him (novicius.ts, dies.ts); his exile's neighbours
+  // and letters (parvusOrbis.ts, exsulEpistulae.ts, R555)
+  'noviciusAt', 'diesAt', 'orbisFrom', 'orbisLast', 'anulusAt', 'epistStudia', 'epistRogatio', 'tutorTook', 'tutorFuitAt', 'fundusAt',
   // his body
   'morbus', 'morbusFeeYear', 'lostActions',
   // his last long absence from his wife (family.ts birthTick)
@@ -28,7 +31,7 @@ export const HIS_FLAGS = [
   // what Caesar said to him, and what the courts cost him
   'humNomen', 'humGratia', 'courtsWarn', 'kinDeathN',
   // a freedman's days owed, his patron's calls and grudge, his ward and his seat at Ostia (libertus.ts); his tomb and his kin are the house's
-  'libCalls', 'libHeirs', 'libDays', 'libGrudge', 'libPromise', 'libSchool', 'libSocius', 'libWaited', 'libWork', 'libMagister', 'libSevir', 'lib_pretium', 'libUxorN', 'libUxorDay', 'lib_vocat',
+  'libCalls', 'libHeirs', 'libDays', 'libGrudge', 'libPromise', 'libSchool', 'libSocius', 'libWaited', 'libWork', 'libKinAt', 'libKinN', 'libKinPct', 'libMagister', 'libSevir', 'lib_pretium', 'libUxorN', 'libUxorDay', 'lib_vocat',
   // the plot he had joined (coniuratio.ts)
   'coniStep', 'coniAt', 'coniEdge', 'coniCall', 'coniWait', 'coniThanks', 'postLeftAt',
 ];
@@ -37,6 +40,7 @@ export const HIS_SFLAGS = [
   'wants', 'graveWord', 'curiaClash', 'risingHeld', 'tl_rose_postumus', 'matchNo', 'libMind', 'decianPaper',
   'pythia', 'pythiaRead', 'pythiaSnap', 'pythiaLast', 'councilLast',
   'friendVotesWhy', 'ranAgainst', 'leaderOf', 'pact', 'amicusOf', 'boundMotion', 'boundTo', 'boundVote', 'tribuneWith', 'tribuneProv',
+  'novicius', 'noviciusLegion', 'dies', 'diesAsked', 'orbisDid', 'orbisAt', 'orbisPuer', 'tutorFuit', 'tutorNomen', 'tutorHow', 'tutorDid', 'orbisCaesar', 'epistLecta', 'epistNova', 'libOwner',
   'soldierPatronFamily', 'morbusCare', 'quaestorPost', 'prodigyPatron', 'lastWarProv', 'filiusAt', 'tiroMen', 'talkLast', 'coniOf', 'coniMan', 'coniMade', 'amicusDead', 'postLeft',
 ];
 /** Keys made of a prefix and an office, or (R537e) a list of texts he has read (told.ts); what he did in the great

@@ -18,7 +18,7 @@ import { teacherBonus } from './commerce';
 import { applyWill, dropWill, fertilityBoost, isEmancipated } from './decisionState';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { makePerson } from './newgame';
-import { addOpinion, addRelation, age, fullName, gentes, log, nextOrdinal, player, playerFamilyMembers, rankOf, shortName, STAT_KEYS, yearLabel, yearsBetween, diesHow } from './util';
+import { addOpinion, addRelation, addYears, age, fullName, gentes, log, nextOrdinal, player, playerFamilyMembers, rankOf, shortName, STAT_KEYS, yearLabel, yearsBetween, diesHow } from './util';
 import { inheritDynast } from './dynastState';
 import { inheritFollowing } from './followingState';
 import { veiled } from './virgoState';
@@ -32,7 +32,8 @@ import { andList, bedside, deathPlace, placedByCause, slowDeath } from './valetu
 import { clearOldHead, oldHead } from './oldAgeState';
 import { matchHouse, houseOfBirth } from './gensName';
 import { ownClassMatches } from './ownClass';
-import { captiveBar } from './exsiliumState';
+import { captiveBar, exileAt, exileSeat, exileTerm, exileTown } from './exsiliumState';
+import { atDeath } from './atDeath';
 import { FREED_KIN_ODDS, isFreedman, isFreedSon, takePatronShare, wasSlave } from './libertusState';
 import { deathScene as kinDeathScene } from './contuberniumState'; // which deaths in the house are scenes of their own (R529)
 
@@ -429,7 +430,8 @@ export function killPerson(s: GameState, p: Person, cause = '', quiet = false): 
       delete s.flags[`tomb_${p.id}`];
       s.player.houseHistory.push(`${yearLabel(s.year)}: death of ${fullName(p)}, who had handed the house to ${shortName(player(s))}, aged ${age(s, p)}.`);
     }
-    if (p.id === s.sflags.oldHead && !quiet && !cause) s.pending.push({ eventId: 'pater_lectus', ctx: { pid: p.id, name: shortName(p), rel, age: age(s, p) } });
+    if (p.id === s.sflags.oldHead && p.exiled) s.pending.push({ eventId: 'pater_procul', ctx: { pid: p.id, name: shortName(p), rel: s.sflags.paterRel ?? rel, where: s.sflags.paterWhere ?? 'abroad', age: age(s, p) } });
+    else if (p.id === s.sflags.oldHead && !quiet && !cause) s.pending.push({ eventId: 'pater_lectus', ctx: { pid: p.id, name: shortName(p), rel, age: age(s, p) } });
     else if (!quiet) s.pending.push(kinDeathScene(s, p, rel, { name: fullName(p), rel, age: age(s, p) }));
   } else if (p.id !== s.playerId && !quiet && NEAR_KIN.has(rel)) {
     // a sister or a daughter married into another house, a mother married again: hers is a death in his family too (R545e)
@@ -541,6 +543,7 @@ export function playerDies(s: GameState, cause: string, hostis = false): void {
   log(s, `${fullName(pc)} ${diesHow(cause)}, aged ${a}.`, 'bad');
   s.player.gloryTotal += pc.dignitas;
   s.player.houseHistory.push(`${yearLabel(s.year)}: death of ${fullName(pc)}, ${highestTitle(s, pc)}, aged ${a}.`);
+  for (const f of atDeath) f(s); // the one whom a freedman never bought; the years of an exile (engine/atDeath.ts)
   // his memoirs are read at the funeral (engine/memoirs.ts); the Senate's favour from a Res Gestae counts below
   if (s.flags.memoirPrestige) {
     s.families[s.playerFamilyId].prestige += s.flags.memoirPrestige;
@@ -680,18 +683,19 @@ function passHouse(s: GameState, pc: Person, heir: Person, deadRank: number, dea
 
 /** Why the house cannot be handed over today, or null. In law the father is head until he dies: what he can give is the
  *  management of everything as his son's own, the morning hall, and his word to the clients. */
-export function handBar(s: GameState): string | null {
+export function handBar(s: GameState, byLetter = false): string | null {
   const pc = player(s);
   if (isFreedman(s)) return 'The law may give your patron a share of what you leave, and whatever a freedman hands over in his lifetime to get round it is void.';
   const h = currentHeir(s);
   if (!h || h.id === s.sflags.oldHead) return 'You have no one to hand it to.';
   if (age(s, h) < HAND_HEIR_AGE) return `${shortName(h)} is ${age(s, h)}: wait until he is ${HAND_HEIR_AGE}.`;
-  if (h.exiled || pc.exiled) return 'Not while one of you is in exile.';
+  const away = byLetter && !!pc.exiled; // an exile gives it up by letter (engine/parvusOrbis.ts, R555)
+  if (h.exiled || (pc.exiled && !away)) return 'Not while one of you is in exile.';
   if (isEmancipated(s, h.id)) return `${shortName(h)} was freed from your power: the house is not his in your lifetime.`;
   if (s.princepsId === pc.id || s.sflags.dictator === pc.id || s.sflags.cwRebel === pc.id) return 'What you hold cannot be handed to a son across a table.';
   if (pc.currentOffice || s.player.command || s.player.post || s.player.staffPost || s.player.soldier) return 'Lay down what you hold for Rome first.';
   if (s.player.trial) return 'You have a trial to answer first.';
-  if (!s.player.inRome) return 'It is done at home, before the household. Come home first.';
+  if (!s.player.inRome && !away) return 'It is done at home, before the household. Come home first.';
   return null;
 }
 export const HAND_AGE = 58;
@@ -699,8 +703,8 @@ export const HAND_HEIR_AGE = 22;
 
 /** The old man gives the house to his heir and lives on in it (engine/oldAge.ts has his scenes, and his death). `seal`: he
  *  keeps the signet back. The player is his heir from here. */
-export function handHouse(s: GameState, seal = false): string {
-  const why = handBar(s);
+export function handHouse(s: GameState, seal = false, byLetter = false): string {
+  const why = handBar(s, byLetter);
   if (why) return why;
   const pc = player(s);
   const heir = currentHeir(s)!;
@@ -715,8 +719,12 @@ export function handHouse(s: GameState, seal = false): string {
     s.families[s.playerFamilyId].prestige += s.flags.memoirPrestige;
     delete s.flags.memoirPrestige; delete s.sflags.memoirKind;
   }
-  log(s, `${fullName(pc)}, aged ${age(s, pc)}, hands the house to ${shortName(heir)} and lives on in it.`, 'family');
-  s.player.houseHistory.push(`${yearLabel(s.year)}: ${fullName(pc)}, aged ${age(s, pc)}, handed the house to ${shortName(heir)} in his lifetime.`);
+  // from exile it goes by letter: he stays where he is, and his sentence with him
+  const where = pc.exiled ? exileAt(s) || 'abroad' : '', term = pc.exiled ? exileTerm(s) ?? addYears(s.year, 40) : undefined;
+  const gr = !!exileTown(s) && exileSeat(s)?.island !== 'tyrrhenian';
+  for (const f of atDeath) f(s);
+  log(s, `${fullName(pc)}, aged ${age(s, pc)}, hands the house to ${shortName(heir)} ${where ? `by letter, and stays ${where}` : 'and lives on in it'}.`, 'family');
+  s.player.houseHistory.push(`${yearLabel(s.year)}: ${fullName(pc)}, aged ${age(s, pc)}, handed the house to ${shortName(heir)} ${where ? `by letter from exile` : 'in his lifetime'}.`);
   const memo = s.sflags.aetMemo;
   const between = Math.round(heir.opinion); // before he becomes you
   const { after } = passHouse(s, pc, heir, rank);
@@ -724,6 +732,12 @@ export function handHouse(s: GameState, seal = false): string {
   s.sflags.oldHeadMemo = [...(memo ?? '').split(',').filter(Boolean), seal ? 'seal' : 'ring'].join(',');
   pc.ambition = 0.1; // he stands for nothing more
   pc.opinion = clamp(30 + Math.round(between / 4) + (seal ? 0 : 10), -20, 80);
+  if (where) {
+    pc.exiledUntil = term;
+    s.flags.paterEpistAt = s.year * 12 + s.month; s.flags.paterEpistN = 0; s.flags.paterGraece = gr ? 1 : 0; s.sflags.paterRel = relationLabel(s, pc); s.sflags.paterWhere = where;
+    s.pending.unshift({ eventId: 'pater_sigillum', ctx: { pid: pc.id, name: shortName(pc), rel: relationLabel(s, pc), where, seal: seal ? 1 : 0, ...before, ...after } });
+    return `You put the ring into the letter, and seal the letter with something else.`;
+  }
   s.pending.unshift({ eventId: 'pater_claves', ctx: { pid: pc.id, name: shortName(pc), rel: relationLabel(s, pc), seal: seal ? 1 : 0, ...before, ...after } });
   return `You take the ${seal ? 'keys' : 'keys and the ring'} off and put them in ${shortName(heir)}'s hand, in front of the household.`;
 }

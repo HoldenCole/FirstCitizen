@@ -7,6 +7,10 @@ import { myDynast } from './dynastState';
 import { tribus } from './tribus';
 import { player } from './util';
 import { TRAITS } from '../data/traits';
+import { freedHouse } from './libertusState';
+import { kinLine } from './libertusKin';
+import { farmLine } from './promissa';
+import { orbisLine } from './parvusOrbis';
 
 export function legacyLines(s: GameState): string[] {
   const out: string[] = [];
@@ -23,6 +27,10 @@ export function legacyLines(s: GameState): string[] {
   if (fr) out.push(`${fr} ${fr === 1 ? 'freedman' : 'freedmen'} who bore his name.`);
   const w = s.people[s.sflags.tutelaOf ?? ''];
   if (w?.alive) out.push(`Guardian of ${shortName(w)}.`);
+  if (freedHouse(s) && s.sflags.libKin) { const l = kinLine(s); if (l) out.push(l); } // the one he left in slavery (R555)
+  const farm = farmLine(s); if (farm) out.push(farm); // the farm he left for the standards
+  const orbis = orbisLine(s); // his years in exile, or in the country (R555)
+  if (orbis) out.push(orbis);
   const names = (s.sflags.famaDone ?? '').split(',').filter((t) => t && player(s).traits.includes(t)).map((t) => TRAITS[t]?.name.toLowerCase()).filter(Boolean);
   if (names.length) out.push(`Rome called him ${names.join(', ')}.`);
   const fb = household(s).find((x) => x.id === s.sflags.foster);

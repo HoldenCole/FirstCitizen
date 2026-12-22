@@ -347,6 +347,11 @@ const OMEN_OPEN: Opening[] = [
   { ok: (s) => !!player(s).exiled, text: () => 'Lightning strikes the roof of the house you rent in exile. Your few slaves are sure the gods are speaking to you.' },
   { ok: (s) => !!player(s).exiled, text: () => 'An eagle settles on the roof of your house in exile and sits there all day, looking towards Italy.' },
   { ok: (s) => !!player(s).exiled, text: () => 'A swarm of bees settles on the lintel of your door in exile. The townsfolk come to stare.' },
+  { ok: (s) => !!player(s).exiled, text: () => 'The well in your yard has turned as red as wine, overnight. It is clear again by noon. The slave who drew the bucket says that it was warm.' },
+  { ok: (s) => !!player(s).exiled, text: () => 'A mule has given birth at the inn. There are people walking in from the villages to see it, and they all want to know from you what it means at Rome when that happens.' },
+  { ok: (s) => !!player(s).exiled, text: () => 'You find a snake asleep in the toga that you had not taken out of the chest since you came. It is in the folds, where the arm goes. It is in no hurry.' },
+  { ok: (s) => !!player(s).exiled, text: () => 'There was a ring round the sun at midday, and two smaller suns in the ring. It was as quiet as a house where somebody is ill. The dogs lay down.' },
+  { ok: (s) => !!player(s).exiled, text: () => 'Your household gods have fallen on their faces in the night, all three of them, towards the door. Nothing else on the shelf has moved, not even the salt.' },
 ];
 
 /** Where a letter from home finds the head of the house (as household.ts says of a son's coming of age). */
