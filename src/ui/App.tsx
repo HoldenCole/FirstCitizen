@@ -14,7 +14,7 @@ import { watchPad } from './pad';
 import { accounts } from './accounts';
 import { eraFactionWords } from '../engine/factionNames';
 import { rulerWords } from '../engine/rulerWords';
-import { hintLine } from '../engine/effects';
+import { choiceLine } from './hintWords';
 import { headOf } from '../engine/rivalState';
 import { pledgeOf } from '../engine/bonds';
 import { courtier, type CourtRole } from '../engine/courtiers';
@@ -357,7 +357,7 @@ function EventModal({ s }: { s: GameState }) {
           return (
             <button class="btn opt" disabled={!!why} key={i} onClick={() => choose(i)}>
               {n < 9 && <kbd class="key">{n + 1}</kbd>}{optionLabel(s, o, pe.ctx)}<NatureMark s={s} id={pe.eventId} i={i} />
-              {(o.hint || why) && <span class="hint">{why ?? rulerWords(s, eraFactionWords(s, hintLine(o.hint?.(s, pe.ctx) ?? '')))}</span>}
+              {(o.hint || why) && <span class="hint">{why ?? rulerWords(s, eraFactionWords(s, choiceLine(o.hint?.(s, pe.ctx) ?? '')))}</span>}
             </button>
           );
         })}

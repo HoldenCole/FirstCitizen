@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import type { GameState } from '../engine/types';
 import { cleanPending, EVENTS, optionLabel, resolveEvent } from '../engine/events';
 import { eraFactionWords } from '../engine/factionNames';
-import { hintLine } from '../engine/effects';
+import { choiceLine } from './hintWords';
 import { rulerWords } from '../engine/rulerWords';
 import { digest, goesOn, stageAsk, stageEnd, stageView, type Outcome, type StageView } from '../engine/stage';
 import { openStages } from '../engine/stageBeats';
@@ -189,7 +189,7 @@ export function StageWindow({ s }: { s: GameState }) {
                   return (
                     <button class="btn opt" disabled={!!why} key={`${pe.eventId}${i}`} onClick={() => choose(i)}>
                       {n < 9 && <kbd class="key">{n + 1}</kbd>}{optionLabel(s, o, pe.ctx)}
-                      {(o.hint || why) && <span class="hint">{why ?? words(eraFactionWords(s, hintLine(o.hint?.(s, pe.ctx) ?? '')))}</span>}
+                      {(o.hint || why) && <span class="hint">{why ?? words(eraFactionWords(s, choiceLine(o.hint?.(s, pe.ctx) ?? '')))}</span>}
                     </button>
                   );
                 })}

@@ -45,9 +45,11 @@ export interface Prefs {
   portraits: 'cast' | 'coin';
   /** the size of the letters, in parts of a hundred */
   textSize: number;
+  /** what a choice in an event will do: told in words, or with every figure (odds and money always keep theirs) */
+  effects: 'words' | 'figures';
 }
 export const TEXT_SIZES = [100, 115, 130, 150] as const;
-export const DEFAULT_PREFS: Prefs = { results: 'note', events: 'note', longAsWindow: true, noteSecs: 6, notePlace: 'bottom-right', notices: true, noteStack: 3, sound: true, volume: 0.6, theme: 'light', portraits: 'cast', textSize: 100 };
+export const DEFAULT_PREFS: Prefs = { results: 'note', events: 'note', longAsWindow: true, noteSecs: 6, notePlace: 'bottom-right', notices: true, noteStack: 3, sound: true, volume: 0.6, theme: 'light', portraits: 'cast', textSize: 100, effects: 'words' };
 const PREFS_KEY = 'first-citizen-prefs-v1';
 function loadPrefs(): Prefs {
   try {

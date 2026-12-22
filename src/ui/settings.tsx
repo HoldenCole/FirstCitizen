@@ -115,6 +115,10 @@ export function SettingsWindow({ onClose }: { onClose: () => void }) {
             <td><Seg value={p.events} opts={MODES} onPick={(v) => set({ events: v })} /></td>
           </tr>
           <tr>
+            <th>What a choice will do<div class="small muted">In words, a choice says who will mind and how much. Chances and money keep their figures either way, and what happened is always counted afterwards.</div></th>
+            <td><Seg value={p.effects} opts={[{ v: 'words', label: 'In words' }, { v: 'figures', label: 'In figures' }]} onPick={(v) => set({ effects: v })} /></td>
+          </tr>
+          <tr>
             <th>Long results in a window<div class="small muted">In note mode, a result of several sentences still opens a window.</div></th>
             <td><Seg value={p.longAsWindow ? 1 : 0} opts={[{ v: 1, label: 'Yes' }, { v: 0, label: 'No' }]} onPick={(v) => set({ longAsWindow: v === 1 })} disabled={p.results !== 'note' && p.events !== 'note'} /></td>
           </tr>
