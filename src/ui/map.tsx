@@ -1704,7 +1704,7 @@ function RoadInfo({ s, id, click }: { s: GameState; id: string; click: boolean }
   return (
     <>
       <b>{r.name}</b> · {v.desc}. <span class={v.state === 'open' ? 'good' : v.state === 'war' ? 'bad' : undefined}>{ROAD_STATE_WORD[v.state]}</span>: {v.why}.
-      {ven && <div>A venture along it, {ven.name}: a stake of {fmtMoney(ven.stake)} for {ven.months} months, {Math.round(ventureOdds(s, kind!) * 100)}% to come home{note ? ` (${note})` : ''}. Finance one under Actions → Trade &amp; Business.</div>}
+      {ven && <div>A venture along it, {ven.name}: a stake of {fmtMoney(ven.stake)} for {ven.months} months, {Math.round(ventureOdds(s, kind!) * 100)}% to come home{note ? ` (${note})` : ''}. Finance one under Actions: Trade &amp; Business.</div>}
       {mine.map((x, i) => { const left = ventureLeft(s, x.due); return <div key={i}>Your cargo: {carrier(x)}{x.partner ? `, with ${x.partner}` : ''}, {left ? `due in ${left} month${left > 1 ? 's' : ''}` : 'due home'}.</div>; })}
       {click && v.peoples.length > 0 && <span class="muted"> Click the road to read of {POWER_DEFS[v.peoples[0]].people}.</span>}
     </>

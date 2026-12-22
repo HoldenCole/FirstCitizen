@@ -1785,3 +1785,11 @@ body:has(.modal .opts) .toasts { display: none; }
   .modal .vignette { max-width: 170px; margin-bottom: 4px; }
   .modal:has(.opts) .opt { padding-top: 7px; padding-bottom: 7px; }
 }
+
+/* the calendar and the ladder of ranks: lines of text, not tiles */
+.festivals { gap: 0 22px; font-size: 0.95rem; } .fest { padding: 6px 0; border-radius: 0; background: none; border-bottom: 1px solid var(--rule); }
+.fest.now { outline: 0; background: none; } .fest.now b { color: var(--rubric); }
+.fest b { display: block; font-weight: 600; }
+.ladder { gap: 0; } .rung.done { background: none; } .rung.current { background: none; border-color: var(--rule); color: var(--rubric); } .rung.current .latin { color: inherit; }
+/* the column at the side has the feasts: a small laptop's bar need not say them twice */
+@media (min-width: 1101px) and (max-width: 1365px) { .next-fest { display: none; } }

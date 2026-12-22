@@ -5,6 +5,7 @@ import type { GameState, Person } from '../engine/types';
 import { age, player, shortName } from '../engine/util';
 import { aemulus } from '../engine/aemulus';
 import { upcoming, whenText } from '../engine/calendar';
+import { festivalOf } from '../engine/religionState';
 import { currentHeir } from '../engine/family';
 import { myDynast } from '../engine/dynastState';
 import { patron } from '../engine/tiroPatronus';
@@ -51,8 +52,14 @@ export function MonthLog({ s, title }: { s: GameState; title?: string }) {
   );
 }
 
+/** The next festival of the year, and how many months off it is. */
+export function nextFeast(s: GameState): { text: string; months: number } | undefined {
+  for (let d = 0; d < 12; d++) { const f = festivalOf(s.year, (s.month + d) % 12); if (f) return { text: f, months: d }; }
+  return undefined;
+}
+
 export function Rail({ s }: { s: GameState }) {
-  const near = circle(s), ahead = upcoming(s).slice(0, 4);
+  const near = circle(s), feast = nextFeast(s), ahead = [...upcoming(s).slice(0, 4), ...(feast ? [feast] : [])].sort((a, b) => a.months - b.months);
   const box = useRef<HTMLDivElement>(null);
   return (
     <div ref={box}>

@@ -100,7 +100,7 @@ function planOutcome(s: GameState, famId: string, plan: RivalPlan): string {
     if (chargeable(s) && player(s).senator && risk >= 15) {
       const charge = s.player.repetundaeRisk > s.player.bribeRisk ? 'repetundae' : 'ambitus';
       scheduleTrial(s, { charge, prosecutorId: head.id, defendantId: s.playerId, playerRole: 'defendant', strength: clamp(35 + risk / 2, 20, 90) });
-      out = `He lays a charge against you: ${charge === 'repetundae' ? 'extortion' : 'electoral bribery'}. The trial is next month (Actions → Law to prepare)`;
+      out = `He lays a charge against you: ${charge === 'repetundae' ? 'extortion' : 'electoral bribery'}. The trial is next month (Actions: Law to prepare)`;
     } else if (chargeable(s) && !(s.flags[`suit_${famId}`] !== undefined && s.year - s.flags[`suit_${famId}`] < 5)
       // and not within four years of any rival's suit: three houses at feud took a man to court every other year (R531)
       && !(s.flags.suitAny !== undefined && s.year - s.flags.suitAny < SUIT_ANY_GAP)) {
@@ -108,7 +108,7 @@ function planOutcome(s: GameState, famId: string, plan: RivalPlan): string {
       s.flags.suitAny = s.year;
       // a clean man is sued instead: no exile, but damages, and the whole Forum watching
       scheduleTrial(s, { charge: 'civil', prosecutorId: head.id, defendantId: s.playerId, playerRole: 'defendant', strength: 45 });
-      out = `Finding no crime, he sues you instead, ${(s.player.trial as { claim?: string } | undefined)?.claim ?? 'over money and land'}. The hearing is next month (Actions → Law to prepare): if you lose, you pay damages`;
+      out = `Finding no crime, he sues you instead, ${(s.player.trial as { claim?: string } | undefined)?.claim ?? 'over money and land'}. The hearing is next month (Actions: Law to prepare): if you lose, you pay damages`;
     } else { s.player.influence -= 6; out = 'He looks for a charge against you and finds none that will stick, this time. Influence −6'; }
   } else if (plan === 'marriage') {
     // a house your own wife was born into is bound to you by more than an alliance: they will not be turned; and a

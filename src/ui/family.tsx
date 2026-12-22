@@ -56,7 +56,7 @@ function Boyhood({ s }: { s: GameState }) {
         {isProdigy(s) ? <div class="small good">Your teachers call you a prodigy: you may ask to take the toga early, at 14 or 15 (Decisions).</div> : <div class="small muted">A prodigy (Grammar done, learning or oratory 9+) may come of age at 14 or 15.</div>}
         <div class="small">{s.flags.guardianFound ? <span class="bad">You can prove he has taken {fmtMoney(s.flags.guardianFound)} denarii.</span> : 'You can prove nothing against him. Once you can read, look into the accounts.'}</div>
       </>}
-      <div class="small" style={{ marginTop: 4 }} data-tip="Boys you befriend now (Boyhood → Play with Other Boys) canvass for you when you stand for office, up to +4.">
+      <div class="small" style={{ marginTop: 4 }} data-tip="Boys you befriend now (Boyhood: Play with Other Boys) canvass for you when you stand for office, up to +4.">
         Friends ({friends.length}/{MAX_FRIENDS}): {friends.length ? friends.map((f, i) => <span key={f.id}>{i ? ', ' : ''}<Who s={s} p={f} /> ({age(s, f)})</span>) : <span class="muted">none yet</span>}
       </div>
     </div>
@@ -70,7 +70,7 @@ function KinElsewhere({ s }: { s: GameState }) {
   return (
     <div class="card">
       <h3>Kin in other houses <span class="small muted">Adfines</span></h3>
-      <div class="small muted" style={{ marginBottom: 4 }}>Your in-laws and your mother's family. Kin in the Senate canvass for you if they like you (+2 each, up to +4) and against you if they don't. They will ask for money, places, your help in their feuds and trials. Decisions → Call on Your Kin asks them for help.</div>
+      <div class="small muted" style={{ marginBottom: 4 }}>Your in-laws and your mother's family. Kin in the Senate canvass for you if they like you (+2 each, up to +4) and against you if they don't. They will ask for money, places, your help in their feuds and trials. Decisions: Call on Your Kin asks them for help.</div>
       <table class="small" style={{ width: '100%' }}>
         <tbody>
           {kin.slice(0, 12).map((p) => (
@@ -168,10 +168,10 @@ function PersonCard({ s, p, me, onMatch }: { s: GameState; p: Person; me?: boole
         <Portrait p={p} s={s} />
         <div style={{ flex: 1 }}>
           <div><b><Who s={s} p={p} short={false} /></b> · {a}</div>
-          {isVestal(s, p) && <span class="tag gold" data-tip="A Vestal Virgin keeps the sacred fire for thirty years and cannot marry. She can intercede for you (Actions → Society).">Vestal Virgin</span>}
+          {isVestal(s, p) && <span class="tag gold" data-tip="A Vestal Virgin keeps the sacred fire for thirty years and cannot marry. She can intercede for you (Actions: Society).">Vestal Virgin</span>}
           {!me && schoolStage(s, p) && !p.studying && !p.diplomas?.length && <div class="small muted">Schooling: {schoolStage(s, p)}</div>}
           {!me && (p.diplomas?.length || p.studying) ? <div class="small muted" data-tip="Each child climbs the ladder of learning at the house's expense: letters from 7, grammar from 11, rhetoric for sons from 14, then a specialisation you choose.">Learning: {childDiplomas(p).map((d) => COURSES[d]?.name).filter(Boolean).join(', ') || 'none yet'}{p.studying ? ` · studying ${COURSES[p.studying.course].name} (${Math.floor(p.studying.months)}/${COURSES[p.studying.course].months}, ${fmtMoney(COURSES[p.studying.course].fee)}/mo)` : ''}</div> : null}
-          {me && <div class="small muted" data-tip="The ladder of learning: Actions → Self & Household → Enrol in a Course.">Learning: {(s.player.diplomas ?? []).map((d) => COURSES[d]?.name).filter(Boolean).join(', ') || 'none — you cannot read'}{s.player.schooling ? ` · studying ${COURSES[s.player.schooling.course].name} (${s.player.schooling.months}/${COURSES[s.player.schooling.course].months})` : ''}{s.player.calling ? ` · ${CALLINGS[s.player.calling.id].ranks[callingRank(s.player.calling.xp)]}` : ''}</div>}
+          {me && <div class="small muted" data-tip="The ladder of learning: Actions: Self & Household, Enrol in a Course.">Learning: {(s.player.diplomas ?? []).map((d) => COURSES[d]?.name).filter(Boolean).join(', ') || 'none — you cannot read'}{s.player.schooling ? ` · studying ${COURSES[s.player.schooling.course].name} (${s.player.schooling.months}/${COURSES[s.player.schooling.course].months})` : ''}{s.player.calling ? ` · ${CALLINGS[s.player.calling.id].ranks[callingRank(s.player.calling.xp)]}` : ''}</div>}
           <div class="small muted">{me ? (fatherLives(s) ? 'You, heir of the house' : 'You, head of the house') : `${relationLabel(s, p)}${p.id === player(s).fatherId ? ', head of the house' : ''}`}{p.spouseId && s.people[p.spouseId] ? ` · married to ${fullName(s.people[p.spouseId])}` : ''}</div>
           <Traits p={p} />
         </div>
@@ -529,7 +529,7 @@ function Household({ s }: { s: GameState }) {
   return (
     <div class="card">
       <h3>The Household <span class="latin small">familia</span></h3>
-      <p class="small muted">Skilled slaves and freedmen run a great house. Buy them, or free the loyal ones (Actions → Self). A freedman takes your name and stays in your service.</p>
+      <p class="small muted">Skilled slaves and freedmen run a great house. Buy them, or free the loyal ones (Actions: Self). A freedman takes your name and stays in your service.</p>
       {staff.length === 0 ? <p class="small">No skilled servants yet: your house is run by {player(s).spouseId && s.people[player(s).spouseId!]?.alive ? 'your wife' : s.people[player(s).motherId ?? '']?.alive ? 'your mother' : 'your steward'} and a few household slaves.</p> : (
         <table class="ladder-table"><tbody>
           {staff.map((x) => (

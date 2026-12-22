@@ -222,7 +222,7 @@ const FAITH_EVENTS: Record<string, EventDef> = {
       { label: 'Thank them, and think no more of it.', hint: () => 'Nothing', effect: () => 'Life goes on.' },
       // a man baptised once who lapsed is not made a catechumen again: baptism is given once, and the lapsed come back by penance
       { label: 'Ask to learn what they believe.', labelFn: (s) => (s.flags.lapsed ? 'Ask the bishop to take you back.' : 'Ask to learn what they believe.'),
-        hint: (s) => (s.flags.lapsed ? readmitHint(s) : `You become a catechumen: instruction (Actions → The Gods), then baptism at Easter; the Christians' regard +10${christianStatus(s) <= 1 ? '. It is illegal and must be secret' : ''}`),
+        hint: (s) => (s.flags.lapsed ? readmitHint(s) : `You become a catechumen: instruction (Actions: The Gods), then baptism at Easter; the Christians' regard +10${christianStatus(s) <= 1 ? '. It is illegal and must be secret' : ''}`),
         effect: (s) => {
           if (s.flags.lapsed) { readmit(s); return fx.join('Through Lent you stand at the church door in sackcloth among the penitents; on the Thursday before Easter the bishop lays his hands on you and gives you back communion', fx.stress(s, 10), fx.dignitas(s, -5)); }
           s.flags.heardGospel = 1; s.flags.catechumen = 1; s.flags.instruction = 0; return fx.join('A priest signs your forehead with the cross and enrols you among the catechumens, the hearers who are taught before baptism', favour(s, 10));

@@ -1,4 +1,4 @@
-import { Rail } from './rail';
+import { Rail, nextFeast } from './rail';
 import { LifeStrip } from './lifeStrip';
 import { PageBand } from './pageBand';
 import { sceneDate } from '../engine/sceneDate';
@@ -28,7 +28,6 @@ import { traitMark } from '../engine/nature';
 import { highPoints } from '../engine/highPoints';
 import { EVENTS, cleanPending, resolveEvent, optionLabel, talkGoesOn } from '../engine/events';
 import { monthsFor } from '../data/world';
-import { festivalOf } from '../engine/religionState';
 import { auc, fmtMoney, player, yearLabel, influenceCap, dignitasFloor, popularityRest, shortName, age } from '../engine/util';
 import { MONTHS } from '../data/world';
 import { ARCS } from '../engine/arcs';
@@ -445,11 +444,7 @@ const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 function Ahead({ s }: { s: GameState }) {
   const coming = upcoming(s);
   const own = coming[0];
-  let fest = '';
-  for (let d = 0; d < 12 && !fest; d++) {
-    const f = festivalOf(s.year, (s.month + d) % 12);
-    if (f) fest = `${f} ${whenText(d)}`;
-  }
+  const feast = nextFeast(s), fest = feast ? `${feast.text} ${whenText(feast.months)}` : '';
   const parts = [own && `${own.text} ${whenText(own.months)}`, fest].filter((x): x is string => !!x);
   if (!parts.length) return null;
   const tip = [...coming.map((c) => `${cap(c.text)}: ${whenText(c.months)}`), 'The festivals of the year: Lupercalia and Parentalia (Feb), Megalesia (Apr), Floralia (May), Ludi Romani (Sep), Ludi Plebeii (Nov), Saturnalia (Dec). You keep them only when in Rome.'].join('\n');

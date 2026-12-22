@@ -188,7 +188,7 @@ export function Overview({ s }: { s: GameState }) {
           <Meter label="Plebeian unrest" value={s.world.plebUnrest} invert />
           <Meter label="Grain supply" value={s.world.grain} />
           <div class="small">Treasury: <b>{fmtMoney(s.world.treasury)}</b> denarii · Wars: <b>{s.world.wars.length}</b> · Laws in force: <b>{s.laws.length}</b></div>
-          <button class="btn small" style={{ marginTop: 6 }} onClick={() => store.setTab('republic')}>{imperialNames(s) ? 'State of the Empire' : 'State of the Republic'} →</button>
+          <button class="btn small" style={{ marginTop: 6 }} onClick={() => store.setTab('republic')}>{imperialNames(s) ? 'State of the Empire' : 'State of the Republic'}</button>
         </div>
       </div>
       <div class="ov-pair">
@@ -262,7 +262,7 @@ function HouseAmbitions({ s }: { s: GameState }) {
         </div>
       )}
       <div class="small">
-        <b>Blood feud:</b> {foe ? <><span class="bad">the {gentes(foe.nomen)}</span>{head ? `, led by ${shortName(head)}` : ''} (relation {Math.round(foe.relation)}). They scheme against you; reconcile or dig for dirt (Actions).</> : <span class="muted">none. A house that comes to hate you (relation below −30) may swear a feud.</span>}
+        <b>Blood feud:</b> {foe ? <><span class="bad">the {gentes(foe.nomen)}</span>{head ? `, led by ${shortName(head)}` : ''} (relation {signed(Math.round(foe.relation))}). They scheme against you; reconcile or dig for dirt (Actions).</> : <span class="muted">none. A house that comes to hate you (relation below −30) may swear a feud.</span>}
       </div>
     </div>
   );
@@ -287,12 +287,12 @@ export function nextGoals(s: GameState): string[] {
   if (isWard(s)) {
     if (a < 3) out.push('You are still a baby. Rest, and grow.');
     else {
-      if (!studied(s, 'letters') && !p.schooling) out.push(a < 5 ? 'Listen to your nurse\'s stories and play in the atrium. A quick child (learning 5+) may start Letters at 5; everyone else at 7.' : 'Learn to read: Actions → Self & Household → Enrol in a Course (Letters).');
+      if (!studied(s, 'letters') && !p.schooling) out.push(a < 5 ? 'Listen to your nurse\'s stories and play in the atrium. A quick child (learning 5+) may start Letters at 5; everyone else at 7.' : 'Learn to read: Actions: Self & Household, Enrol in a Course (Letters).');
       else if (p.schooling) out.push(`Go to school: Attend Your Course (${COURSES[p.schooling.course].name}).`);
       if (a >= 5 && (p.friends?.length ?? 0) < MAX_FRIENDS) out.push(`Make friends of the boys of good houses (Play with Other Boys): they will canvass for you as men. ${p.friends?.length ?? 0}/${MAX_FRIENDS}.`);
       if (studied(s, 'letters') && a >= 7 && !s.flags.guardianFound) out.push('Look into the accounts: a guardian may be helping himself to your estate.');
       if (a >= 12 && !isProdigy(s)) out.push('A prodigy (Grammar done, learning or oratory 9+) may take the toga early, at 14 or 15.');
-      else if (isProdigy(s) && a >= 14) out.push('You are a prodigy: Decisions → Take the Toga Early.');
+      else if (isProdigy(s) && a >= 14) out.push('You are a prodigy: Decisions: Take the Toga Early.');
     }
     out.push(`You come of age at ${TOGA_AGE}, in March. Until then your guardian runs the estate.`);
     return out;
@@ -354,7 +354,7 @@ export function nextGoals(s: GameState): string[] {
   if (foe) out.push(`You are in a blood feud with the ${gentes(foe.nomen)}. Expect sabotage at elections and in the Senate.`);
   if (p.stress > 70) out.push('Your stress is dangerously high. Rest in the country.');
   if (p.money < 0) out.push('You are in debt! Sell property or cut costs before creditors act: the Estates tab shows your income and upkeep.');
-  if (pc.currentOffice && OFFICES[pc.currentOffice]?.canPropose) out.push('Your office lets you propose laws (Actions → Propose a Law).');
+  if (pc.currentOffice && OFFICES[pc.currentOffice]?.canPropose) out.push('Your office lets you propose laws (Actions: Propose a Law).');
   if (s.era === 'crisis' && p.command) out.push('The Republic is in crisis, and you have legions... ');
   if (!out.length) out.push(s.princepsId === s.playerId ? 'Rome is quiet. Keep the legions paid, the grain coming and your heir known to both.' : 'Strengthen your house: invest in estates, cultivate allies, and prepare for the next election.');
   return out.slice(0, 6);
@@ -655,13 +655,13 @@ function ElectionRace({ s, office }: { s: GameState; office: string }) {
         <summary class="small">Projected field ({race.length} names so far)</summary>
         <table>
           <tbody>
-            {race.map((r, i) => <tr key={r.id} class={r.isPlayer ? 'me' : i < seats ? 'win' : ''}><td>{i + 1}.</td><td>{r.name}{r.id === rivalId ? ' ' : ''}{r.id === rivalId ? <span class="tag red" data-tip={`Your chief rival: his own campaign has added ${s.player.candidacy?.rival?.push ?? 0} to his score. Answer his moves, prosecute him if he buys votes, or treat with him (Actions → Politics).`} style={{ marginLeft: 6 }}>rival</span> : null}</td><td>{r.score}</td></tr>)}
+            {race.map((r, i) => <tr key={r.id} class={r.isPlayer ? 'me' : i < seats ? 'win' : ''}><td>{i + 1}.</td><td>{r.name}{r.id === rivalId ? ' ' : ''}{r.id === rivalId ? <span class="tag red" data-tip={`Your chief rival: his own campaign has added ${s.player.candidacy?.rival?.push ?? 0} to his score. Answer his moves, prosecute him if he buys votes, or treat with him (Actions: Politics).`} style={{ marginLeft: 6 }}>rival</span> : null}</td><td>{r.score}</td></tr>)}
           </tbody>
         </table>
         <p class="small muted">Rivals' strength is estimated; on the day, fortune adds or subtracts several points.</p>
       </details>
       <div class="row" style={{ marginTop: 8 }}>
-        <button class="btn small" onClick={() => store.setTab('actions')}>Campaign actions →</button>
+        <button class="btn small" onClick={() => store.setTab('actions')}>Campaign actions</button>
         <button class="btn small" onClick={() => { withdrawCandidacy(s); store.commit(); }}>Withdraw</button>
       </div>
     </div>
@@ -710,7 +710,7 @@ export function Estates({ s }: { s: GameState }) {
             <tr><td>Net worth</td><td style={{ textAlign: 'right' }}>{fmtMoney(netWorth(s))} den.</td></tr>
             <tr><td data-tip={fc.income.map(([k, v]) => `${k}: +${fmtMoney(v)}`).join('\n') || 'Nothing'}>Expected income / month</td><td style={{ textAlign: 'right' }} class="good">+{fmtMoney(income)}</td></tr>
             {fc.income.map(([k, v]) => <tr key={k} class="small muted"><td style={{ paddingLeft: 14 }}>{k}</td><td style={{ textAlign: 'right' }}>+{fmtMoney(v)}</td></tr>)}
-            <tr><td data-tip="Your household, slaves, toga, dinners — a man of rank must live like one (Actions → Set Your Household). Includes your children's teachers.">Upkeep / month</td><td style={{ textAlign: 'right' }} class="bad">−{fmtMoney(upkeep)}</td></tr>
+            <tr><td data-tip="Your household, slaves, toga, dinners — a man of rank must live like one (Actions: Set Your Household). Includes your children's teachers.">Upkeep / month</td><td style={{ textAlign: 'right' }} class="bad">−{fmtMoney(upkeep)}</td></tr>
             {fc.upkeep.map(([k, v]) => <tr key={k} class="small muted"><td style={{ paddingLeft: 14 }}>{k}</td><td style={{ textAlign: 'right' }}>−{fmtMoney(v)}</td></tr>)}
             <tr><td><b>Net / month</b></td><td style={{ textAlign: 'right' }} class={fc.net >= 0 ? 'good' : 'bad'}><b>{fc.net >= 0 ? '+' : '−'}{fmtMoney(Math.abs(fc.net))}</b></td></tr>
           </tbody></table>
@@ -722,7 +722,7 @@ export function Estates({ s }: { s: GameState }) {
         <div class="card">
           <h3>Your Calling</h3>
           {!cl || !cdef ? (
-            <p class="small muted">You have no trade or profession. A man of leisure lives on his land; a man without land needs a calling. Choose one under Actions → Trade &amp; Business.</p>
+            <p class="small muted">You have no trade or profession. A man of leisure lives on his land; a man without land needs a calling. Choose one under Actions: Trade &amp; Business.</p>
           ) : (
             <div>
               <p><b>{cdef.name}</b> <span class="muted">({cdef.latin})</span> — {cdef.ranks[crank]}, rank {crank + 1} of 5</p>
@@ -734,7 +734,7 @@ export function Estates({ s }: { s: GameState }) {
         </div>
         <div class="card estate-ships">
           <h3>Ventures ({p.ventures?.length ?? 0}/{MAX_VENTURES})</h3>
-          {!p.ventures?.length && <p class="small muted">No cargoes at sea. Finance one under Actions → Trade &amp; Business (ships sail April to October).</p>}
+          {!p.ventures?.length && <p class="small muted">No cargoes at sea. Finance one under Actions: Trade &amp; Business (ships sail April to October).</p>}
           <table><tbody>
             {(p.ventures ?? []).map((v, i) => (
               <tr key={i}><td><b>{VENTURES[v.kind].name}</b><div class="small muted">staked {fmtMoney(v.stake)} · {Math.round(v.odds * 100)}% to return ~{fmtMoney(ventureReturn(s, v.kind, v.stake))}</div></td><td class="small" style={{ textAlign: 'right' }}>{ventureLeft(s, v.due) ? `${ventureLeft(s, v.due)} mo` : VENTURES[v.kind].sea && SAILING_CLOSED.has(s.month) ? <span data-tip="The sea is closed from November to March: the cargo waits in port until April.">in port till April</span> : 'due'}</td></tr>

@@ -143,7 +143,7 @@ const EV: Record<string, EventDef> = {
       const pros = Object.values(s.people).find((p) => p.alive && p.senator && p.faction === 'optimates' && p.id !== s.playerId && !s.families[p.familyId]?.isPlayer);
       if (!pros) return 'They cannot find a man willing to bring it. The charge is dropped.';
       scheduleTrial(s, { charge: 'vis', prosecutorId: pros.id, defendantId: s.playerId, playerRole: 'defendant', strength });
-      return 'You have a month (Actions → Law to prepare your case).';
+      return 'You have a month (Actions: Law to prepare your case).';
     } }],
   },
 };

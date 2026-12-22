@@ -212,7 +212,7 @@ export function Senate({ s }: { s: GameState }) {
           ) : null}
         </div>
       ) : (
-        <div class="card"><p class="muted">No motion is before the House this month.{pc.currentOffice && OFFICES[pc.currentOffice]?.canPropose ? ' As a magistrate you may propose one (Actions → Propose a Law).' : ''}</p></div>
+        <div class="card"><p class="muted">No motion is before the House this month.{pc.currentOffice && OFFICES[pc.currentOffice]?.canPropose ? ' As a magistrate you may propose one (Actions: Propose a Law).' : ''}</p></div>
       )}
 
       {favours.length > 0 && (

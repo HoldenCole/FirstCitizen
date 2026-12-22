@@ -349,7 +349,7 @@ const CE_EVENTS: Record<string, EventDef> = {
     options: [
       { label: 'The gods of Rome, who made her great.', hint: () => 'Pietas +5', effect: (s) => fx.join('You pour a little wine for the Lares, as your father did', pietas(s, 5)) },
       { label: 'You are a Christian, baptised as a child.', hint: (s) => `You cannot sacrifice, hold a priesthood or honour the emperor's genius${s.flags.persecution ? '; under the edicts anyone may denounce you' : ''}. The Church career is open to you; standing in the Church +5, clients +5`, effect: (s) => fx.join(becomeChristian(s), 'You were baptised in your mother\'s house, and you have kept the faith', merit(s, 5), fx.clients(s, 5)) },
-      { label: 'You have listened to them, and you do not know.', hint: () => 'Learning +1; you may be baptised later (Actions → The Gods)', effect: (s) => { s.flags.heardGospel = 1; return fx.join('You keep the old rites, and sometimes go to hear the Christians\' teacher', fx.improve(s, 'learning')); } },
+      { label: 'You have listened to them, and you do not know.', hint: () => 'Learning +1; you may be baptised later (Actions: The Gods)', effect: (s) => { s.flags.heardGospel = 1; return fx.join('You keep the old rites, and sometimes go to hear the Christians\' teacher', fx.improve(s, 'learning')); } },
     ],
   },
   decian_libellus: sacrificeEvent('decian_libellus', 'The Certificate of Sacrifice',
@@ -457,7 +457,7 @@ const CE_EVENTS: Record<string, EventDef> = {
     options: [
       { label: 'Keep to the gods of your fathers, quietly.', hint: () => 'Pietas +3', blocked: (s) => (isChristian(s) ? 'You are a Christian.' : null), effect: (s) => fx.join('The old rites go on in your house', pietas(s, 3)) },
       { label: 'Ask to be taught the faith, as a catechumen.', labelFn: (s) => (s.flags.lapsed ? 'Ask the bishop to take you back, after penance.' : 'Ask to be taught the faith, as a catechumen.'),
-        hint: (s) => `The Princeps' opinion +6; ${s.flags.lapsed ? 'you were baptised once and lapsed, so you may be readmitted after public penance' : 'you may be baptised'} (Actions → The Gods)`, blocked: (s) => (isChristian(s) ? 'You are a Christian.' : null),
+        hint: (s) => `The Princeps' opinion +6; ${s.flags.lapsed ? 'you were baptised once and lapsed, so you may be readmitted after public penance' : 'you may be baptised'} (Actions: The Gods)`, blocked: (s) => (isChristian(s) ? 'You are a Christian.' : null),
         effect: (s) => { s.flags.heardGospel = 1; const pr = reigningPrinceps(s); if (pr) addOpinion(pr, 6); return fx.join(s.flags.lapsed ? 'You go to the bishop and ask to be enrolled among the penitents' : 'You begin to go to the instruction before Easter', 'The Princeps\' opinion +6'); } },
       { label: 'Give thanks publicly, and give to the new churches.', hint: () => '−5,000 denarii; the Princeps\' opinion +8; standing in the Church +10', blocked: (s) => (!isChristian(s) ? 'You are not a Christian.' : s.player.money < 5000 ? 'You need 5,000 denarii.' : null), effect: (s) => { const pr = reigningPrinceps(s); if (pr) addOpinion(pr, 8); return fx.join(fx.money(s, -5000), 'The Princeps\' opinion +8', merit(s, 10)); } },
       { label: 'Give thanks among the brethren, in the open.', hint: () => 'Stress −6', blocked: (s) => (!isChristian(s) ? 'You are not a Christian.' : null), effect: (s) => fx.join('For the first time in your life the hymn is sung with the doors standing open. Some of the old men weep, and some keep looking at the street', fx.stress(s, -6)) },

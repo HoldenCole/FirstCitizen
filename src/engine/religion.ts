@@ -872,7 +872,7 @@ ACTIONS.push(
         // baptised once and lapsed: not a catechumen again, but readmitted after penance
         if (s.flags.lapsed) { readmit(s); return fx.join('Through Lent you stand at the church door in sackcloth among the penitents, and at Easter the bishop gives you back communion', fx.stress(s, 10), fx.dignitas(s, -5)); }
         s.flags.heardGospel = 1; s.flags.catechumen = 1; s.flags.instruction = 0;
-        return fx.join('A priest signs your forehead with the cross and enrols you among the catechumens', 'Attend instruction (Actions → The Gods); you can be baptised at the Easter vigil after four lessons');
+        return fx.join('A priest signs your forehead with the cross and enrols you among the catechumens', 'Attend instruction (Actions: The Gods); you can be baptised at the Easter vigil after four lessons');
       }
       const rite = INITIATION[c.id] ?? `You are initiated into ${inSentence(c.name)}.`;
       if (c.id === 'bacchus') return fx.join(rite, fx.stress(s, -15), fx.popularity(s, 3), fx.standing(s, 'optimates', -2));

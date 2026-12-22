@@ -405,7 +405,7 @@ export function economy(s: GameState): MonthReport {
     if (was >= 40 && pr.condition < 40) lines.push(`Your ${t.name.toLowerCase()} is falling into disrepair (${Math.round(pr.condition)}%): its income falls with it. Manage Your Affairs repairs every property.`);
     if (rand(s) < propertyRisk(pr)) {
       pr.condition = clamp(pr.condition - randInt(s, 25, 60), 0, 100);
-      lines.push(`Disaster strikes your ${t.name.toLowerCase()}: ${DISASTERS[pr.type] ?? 'calamity'}. Condition now ${Math.round(pr.condition)}%.${pr.guarded ? '' : ' (A guard against it can be set under Actions → Run Your Estates.)'}`);
+      lines.push(`Disaster strikes your ${t.name.toLowerCase()}: ${DISASTERS[pr.type] ?? 'calamity'}. Condition now ${Math.round(pr.condition)}%.${pr.guarded ? '' : ' (A guard against it can be set under Actions: Run Your Estates.)'}`);
     }
   }
   if (skim > 0) s.flags.skimmed = (s.flags.skimmed ?? 0) + Math.round(skim);
