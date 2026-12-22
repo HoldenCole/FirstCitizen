@@ -9,6 +9,7 @@ import type { Ctx } from './scenae';
 import { isWard } from './childState';
 import { newToRome } from './house';
 import { isFreedman } from './libertusState';
+import { byWar } from './throneRoad';
 import { age, player, yearLabel } from './util';
 
 const now = (s: GameState): number => s.stats.monthsPlayed;
@@ -47,7 +48,7 @@ export function lastWords(s: GameState, heirId?: string): Ctx {
   const m = marks(s), best = m.best.filter((x) => x.pid !== heirId), worst = m.worst.filter((x) => x.pid !== heirId && Math.abs(x.v) >= HEAVY)[0];
   const two = best.filter((x) => x.pid !== worst?.pid), a = two[0], b = two.find((x) => x.pid !== a?.pid && x.t !== a?.t);
   const wants = WANTS[s.sflags.wants ?? ''];
-  return { ...(a ? { ga: voice(s, a) } : {}), ...(b ? { gb: voice(s, b) } : {}), ...(worst ? { gw: voice(s, worst) } : {}), ...(wants ? { gwants: wants } : {}), gst: about(s).steward };
+  return { ...(a ? { ga: voice(s, a) } : {}), ...(b ? { gb: voice(s, b) } : {}), ...(worst ? { gw: voice(s, worst) } : {}), ...(wants ? { gwants: wants } : {}), ...(s.sflags.thr_field && byWar(s) ? { gs: `${s.sflags.thr_field}|${s.sflags.thr_at ?? ''}` } : {}), gst: about(s).steward };
 }
 export const quoted = (v: { said: string }): string => `"${v.said.charAt(0).toUpperCase()}${v.said.slice(1)}."`;
 /** For a house that ends with him there is no scene: the chronicle has what was said, and the last screen quotes it. */
@@ -57,13 +58,13 @@ export function lastLines(s: GameState, c: Ctx, dead: string): void {
   if (a) s.player.houseHistory.push(`${y}: Said at the grave of ${dead}, by ${a.name}: ${quoted(a)}`);
   if (w) s.player.houseHistory.push(`${y}: Said at the grave of ${dead}, by ${w.name}: ${quoted(w)} There was no one to answer for him.`);
 }
-export const ORDER = ['a', 'b', 'w', 'end'];
-export const has = (c: Ctx, k: string): boolean => k === 'end' || !!heard(c[`g${k}`]);
+export const ORDER = ['a', 'b', 'w', 's', 'end'];
+export const has = (c: Ctx, k: string): boolean => k === 'end' || (k === 's' && !!c.gs) || !!heard(c[`g${k}`]);
 export const nextAt = (c: Ctx, k: string): string | undefined => ORDER.slice(ORDER.indexOf(k) + 1).find((x) => has(c, x));
 /** After the rites (events.ts succession): those who are left at the grave. A child too small to answer is taken home. */
 export function atTheGrave(s: GameState, c: Ctx, quiet: boolean): void {
   if (!c.gst || age(s, player(s)) < 7) return;
   const n = ORDER.find((k) => has(c, k))!;
-  const keep = Object.fromEntries(Object.entries(c).filter(([k]) => /^g(a|b|w|wants|st)$/.test(k)));
+  const keep = Object.fromEntries(Object.entries(c).filter(([k]) => /^g(a|b|w|s|wants|st)$/.test(k)));
   s.pending.unshift({ eventId: 'exsequiae', ctx: { ...keep, n, dead: String(c.deceased), deadId: String(c.deadId ?? ''), quiet: quiet ? 1 : 0, py: s.year < 150 ? 1 : 0 } });
 }

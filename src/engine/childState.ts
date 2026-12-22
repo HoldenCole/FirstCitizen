@@ -84,10 +84,16 @@ export function beginWardship(s: GameState): Person | undefined {
   return g;
 }
 
+const comingOfAge = (s: GameState): boolean => age(s, player(s)) + (player(s).birthMonth === 2 ? 1 : 0) >= TOGA_AGE && s.month === 1;
 /** The guardian at work: he manages the estate, and a dishonest one skims it. A dead guardian is replaced. */
 export function wardMonthly(s: GameState, lines: string[]): void {
   if (!isWard(s)) return;
   const pc = player(s);
+  // the boy on the throne: nobody keeps his accounts for him, and nobody but the regent hands him the keys (puerAugustus.ts)
+  if (s.princepsId === s.playerId) {
+    if (comingOfAge(s) && !s.pending.some((e) => e.eventId === 'puer_toga')) { s.flags[`toga_${pc.id}`] = 1; s.pending.push({ eventId: 'puer_toga', ctx: {} }); }
+    return;
+  }
   let g = guardianOf(s);
   if (!g?.alive || g.exiled) { // a banished man manages nobody's estate
     const old = g;
@@ -111,7 +117,7 @@ export function wardMonthly(s: GameState, lines: string[]): void {
   }
   // coming of age: the Liberalia in March of the year he turns sixteen
   // (asked in February, before the calendar turns to March: a boy whose birthday is in March turns sixteen in time)
-  if (age(s, pc) + (pc.birthMonth === 2 ? 1 : 0) >= TOGA_AGE && s.month === 1 && !s.pending.some((e) => e.eventId === 'child_toga')) {
+  if (comingOfAge(s) && !s.pending.some((e) => e.eventId === 'child_toga')) {
     s.flags[`toga_${pc.id}`] = 1;
     s.pending.push({ eventId: 'child_toga', ctx: {} });
   }

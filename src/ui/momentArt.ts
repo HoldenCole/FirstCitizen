@@ -4,6 +4,7 @@
 import { cloud, drawn, fill, hatch, house, line, n, poly, rect, series, temple, tree } from './titleScene';
 import * as F from './stageFigures';
 import { Cast, fir, ground, H, hills, shine, sky, tower, W, wall } from './stageKit';
+import { thronePlate } from './throneArt';
 import { column, crowdFront, curia, forum, paving, pens } from './stageArt';
 import type { StageView } from '../engine/stage';
 
@@ -228,6 +229,7 @@ function wedding(v: StageView, c: Cast): string {
 /** The plate for a count or a great day, or nothing if the scene has one of the older plates. */
 export function momentPlate(v: StageView, c: Cast): string | undefined {
   if (v.kind === 'election' && v.poll) return v.poll.phase === 'count' ? count(v, c) : ending(v, c);
+  if (v.kind === 'throne') return thronePlate(v, c);
   if (v.kind !== 'honour') return undefined;
   const set = v.look.set;
   return set === 'wedding' ? wedding(v, c) : set === 'capitol' ? capitol(v, c) : set === 'treasury' ? treasury(v, c) : set === 'parade' || set === 'gate' ? parade(v, c) : set === 'trophy' || set === 'retreat' ? warEnd(v, c) : set === 'forum' ? tribunal(v, c) : undefined;

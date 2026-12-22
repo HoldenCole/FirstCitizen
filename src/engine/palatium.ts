@@ -1,13 +1,14 @@
 // The first night in the palace (R545e). A man hailed emperor after a murder used to go straight on to his next dinner. Now
 // there are five scenes: the bed that is still warm, the guard and its price, the dead man's widow and household, the Senate
 // in the morning, and the news to his own family. engine/coniuratio.ts brings them after a plot, engine/purple.ts (which has
-// a guard, a fallen emperor and a Senate of its own) the night and the family. What a man leaves behind him when he takes
+// a guard, a fallen emperor and a Senate of its own) the night (throneRoad.ts). What a man leaves behind him when he takes
 // the throne is cleared here too: nobody tries Caesar, votes for him, or sends him to govern.
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { onThrone } from './whoNow';
 import { hasWife, player, sgn, shortName } from './util';
 import { clamp } from './rng';
+import { beginThrone, sceneryReady } from './throneRoad';
 import * as fx from './effects';
 
 export const FIRST_GIFT = 400_000;
@@ -24,6 +25,7 @@ export function leavePrivateLife(s: GameState): void {
 }
 /** The scenes of the first night and morning, in their order. dead: the man who had the throne. */
 export function enterPalace(s: GameState, dead?: string): void {
+  beginThrone(s, 'plot', { foe: s.people[dead ?? ''] });
   const ctx: Record<string, string> = dead ? { dead } : {};
   s.pending.unshift(...['palat_night', 'palat_guard', ...(dead ? ['palat_widow'] : []), 'palat_senate', 'palat_family'].map((eventId) => ({ eventId, ctx: { ...ctx } })));
 }
@@ -99,10 +101,4 @@ function home(s: GameState, d: number): string {
   return l.length ? `Your family's opinion ${sgn(d)}` : '';
 }
 Object.assign(EVENTS, EV);
-
-// the emperor who won his throne in the field has met the guard and the Senate already (engine/purple.ts): the night and the
-// family come after them
-for (const o of EVENTS.purple_senate.options) {
-  const vote = o.effect;
-  o.effect = (s, c) => { const out = vote(s, c); if (onThrone(s) && !s.gameOver) s.pending.push(...['palat_night', 'palat_family'].map((eventId) => ({ eventId, ctx: {} }))); return out; };
-}
+sceneryReady(EVENTS);

@@ -119,7 +119,6 @@ export const SENTENCES: Record<string, string> = {
   'crisis_begins#2': 'You see a few men, one at a time, after dark. Each of them believes that he is the only one',
   'npc_princeps#0': 'You go and stand in his hall with the others, on the first morning, in the first light. It is a very quiet crowd, for its size',
   'conspiracy#0': 'They are taken in their beds, before the city is awake. One of them had your letters by him, tied up with a ribbon',
-  'purple_passes#0': 'You go through the rooms with a lamp. There are more than you remembered, and in every one of them somebody gets up off a chair',
   'purple_senate#1': 'It takes the herald some time to read them all out. You stand and listen, and somewhere after the ninth you begin to look round for the man they belong to',
   'purple_fallen#2': 'He is allowed to speak, and speaks badly, and somebody laughs. They have the verdict written before he sits down',
   'imp_fire#2': 'It is given out in every street, and by the evening every street knows of somebody. You see the glow of it from your window, and this time you know what is burning',

@@ -13,6 +13,9 @@ import { absMonth } from './courts';
 import * as fx from './effects';
 import { caesarAwayNow } from './presence';
 import { leavePrivateLife } from './palatium';
+import { afterTheDead, beginThrone, throneScenes, sceneryReady } from './throneRoad';
+import { boyScenes } from './puerState';
+import { isWard } from './childState';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 
@@ -69,15 +72,11 @@ export function courtMonthly(s: GameState): void {
     s.princepsId = undefined;
     delete s.flags.heirAuct;
     delete s.sflags.groomedHeir;
-    if (rand(s) < p) {
-      claimPurple(s);
-      s.pending.unshift({ eventId: 'purple_passes', ctx: { p: Math.round(p * 100) } });
-    } else {
-      // the rival is the man history made emperor about now if he lives, else the first general of the day (era.ts)
-      const rival = throneClaimant(s, false);
-      if (rival) s.pending.unshift({ eventId: 'purple_contested', ctx: { rival: rival.id, p: Math.round(p * 100) } });
-      else { claimPurple(s); s.pending.unshift({ eventId: 'purple_passes', ctx: { p: Math.round(p * 100) } }); }
-    }
+    // the dead man's last hour and his funeral come first: only then is it told who reigns (R554)
+    const rival = rand(s) < p ? undefined : throneClaimant(s, false); // the man history made emperor about now if he lives, else the first general of the day (era.ts)
+    if (rival && isWard(s)) npcTakesPurple(s, rival, `${shortName(rival)} is acclaimed Princeps. Nobody asked the boy ${shortName(pc)}, and nobody hurt him.`); // no child leads a war for it
+    else if (rival) afterTheDead(s, [{ eventId: 'purple_contested', ctx: { rival: rival.id, p: Math.round(p * 100), dead: pr.id } }]);
+    else { claimPurple(s); inherits(s, pr, Math.round(p * 100)); }
     return;
   }
   if (isPrinceps(s)) {
@@ -97,6 +96,12 @@ export function courtMonthly(s: GameState): void {
   if (rp && rankOf(s, player(s)) >= 3 && rp.opinion < -15 && chance(s, 0.015) && !s.pending.some((e) => e.eventId.startsWith('court_'))) {
     s.pending.push({ eventId: rp.opinion < -40 && chance(s, 0.4) && s.flags.coniStep === undefined ? 'court_plot' : 'court_suspicion', ctx: {} });
   }
+}
+
+/** The scenes of a man, or a boy, who comes to the throne by the bed of the last one. */
+function inherits(s: GameState, dead: Person | undefined, p: number): void {
+  beginThrone(s, 'heir', { foe: dead });
+  afterTheDead(s, isWard(s) ? boyScenes(s) : throneScenes('heir').map((e) => ({ ...e, ctx: { ...e.ctx, p } })));
 }
 
 /** The dignitas of a man acclaimed Princeps, or who keeps his inheritance by war (engine/era.ts gives the same). */
@@ -329,7 +334,7 @@ const COURT_EVENTS: Record<string, EventDef> = {
         blocked: (s) => (s.player.money < 300_000 ? 'Not enough money' : null),
         effect: (s, c) => {
           const paid = fx.money(s, -300_000);
-          if (rand(s) < 0.45 + s.player.popularity / 300) { claimPurple(s); return fx.join('The donative is paid; the legions hail you. The pretender flees', paid, `dignitas +${CROWN}`); }
+          if (rand(s) < 0.45 + s.player.popularity / 300) { claimPurple(s); inherits(s, s.people[String(c.dead ?? '')], Number(c.p)); return fx.join('The donative is paid; the legions hail you. The pretender flees', paid, `dignitas +${CROWN}`); }
           throneWar(s, String(c.rival));
           return fx.join('The legions take your silver, and still waver. It will be war', paid);
         },
@@ -492,3 +497,4 @@ export function acclaimChance(s: GameState): number {
 }
 
 Object.assign(EVENTS, COURT_EVENTS);
+sceneryReady(EVENTS);

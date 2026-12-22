@@ -1,4 +1,5 @@
 import { onThrone } from './whoNow';
+import { CIVIL, throneStage, sceneryReady } from './throneRoad';
 import { owesEither } from './owing';
 import { stageEdge } from './stageEdge';
 import type { GameState, Person } from './types';
@@ -92,6 +93,7 @@ function savedLine(s: GameState, c: Record<string, unknown>): string {
   return won ? 'Your loyalty is rewarded: the Senate thanks you by name.' : lost ? 'You backed the losing side. There are lists being drawn up...' : 'You kept out of it.';
 }
 
+CIVIL.war = (s) => ({ odds: s.player.command ? cwBattleOdds(s, 'steady') : undefined });
 const cwBattleOdds = (s: GameState, t: Tactic): number => clamp(civilBattleOdds(s, TACTICS[t].bonus, TACTICS[t].spread) + stageEdge(s), 0.05, 0.95);
 
 // ————— a new First Citizen, and a rising in your own province (R526) —————
@@ -293,7 +295,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
     ],
   },
   became_princeps: {
-    id: 'became_princeps', image: '👑', title: () => 'First Citizen',
+    id: 'became_princeps', image: '👑', title: () => 'First Citizen', stage: throneStage('curia', 'The Senate house'),
     text: (s) => `It is over. Your enemies are dead, fled, or kneeling. The Senate, or what remains of it, votes you every honour it can invent. ${s.year < 14 ? 'You refuse the crown, of course. You are merely Princeps: first among equals.' : s.year < 284 ? 'You take the names every emperor takes, Caesar and Augustus, and the Senate confers the powers in one decree, as it has for every emperor since Vespasian.' : 'You are Augustus now. Men kneel to kiss the hem of your purple, and the court learns your moods.'}\n\nBut the legions are yours, the treasury is yours, and the elections will return whomever you commend. Now begins the harder task: to rule, and to survive. Keep the legions paid, the Senate flattered, the people fed — and choose an heir worthy of the masks of the ${gentes(s.families[s.playerFamilyId].nomen)}.`,
     options: [
       { label: 'Restore the Republic, in name.', labelFn: (s) => (s.year < 14 ? 'Restore the Republic, in name.' : 'Rule with the Senate, as the good emperors did.'), hint: () => 'Senate favour +15; Optimates +20, dignitas +20', effect: (s) => { s.flags.senateFavour = (s.flags.senateFavour ?? 40) + 15; return fx.join('You sit among the senators and ask their opinions in turn, and they thank you for it', 'the Senate\'s favour +15', fx.standing(s, 'optimates', 20), fx.dignitas(s, 20)); } },
@@ -462,3 +464,4 @@ const ERA_EVENTS: Record<string, EventDef> = {
 };
 
 Object.assign(EVENTS, ERA_EVENTS);
+sceneryReady(EVENTS);

@@ -10,6 +10,7 @@ import { addOpinion, addRelation, age, log, player, shortName } from './util';
 import { currentHeir, killPerson } from './family';
 import * as fx from './effects';
 import { pietas } from './religion';
+import { isWard } from './childState';
 import { christianStatus } from './faithState';
 
 export type CourtRole = 'freedman' | 'prefect' | 'wife' | 'heir' | 'stoic';
@@ -41,7 +42,7 @@ export const presentRoles = (s: GameState): CourtRole[] => ROLES.filter((r) => r
 
 /** Monthly while you are Princeps: fill the court, let power settle, and bring petitions and moves. */
 export function courtiersMonthly(s: GameState): void {
-  if (!isPrinceps(s)) return;
+  if (!isPrinceps(s) || isWard(s)) return; // a boy has a regent, and no court of his own yet (puerAugustus.ts)
   if (!s.sflags.courtFreedman) s.sflags.courtFreedman = pick(s, FREEDMEN);
   if (!live(s, s.sflags.courtStoic)) {
     const st = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && age(s, p) >= 40)

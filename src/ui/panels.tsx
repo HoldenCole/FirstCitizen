@@ -48,6 +48,8 @@ import { priceTalk } from '../data/periodWords';
 import { healthCeiling } from '../engine/oldAgeState';
 import { influenceCap, lawEnacted, lastHeld, shortName, yearsBetween } from '../engine/util';
 import { isWard, TOGA_AGE } from '../engine/childState';
+import { boyPrinceps } from '../engine/puerState';
+import { puerGoals } from '../engine/puerAugustus';
 import { isProdigy, studied } from '../engine/education';
 import { COURSES } from '../data/schools';
 import { FocusBar } from './focus';
@@ -287,6 +289,7 @@ export function nextGoals(s: GameState): string[] {
   const a = age(s, pc);
   const p = s.player;
   if (s.pending.length) out.push('An event awaits your decision.');
+  if (boyPrinceps(s)) { out.push(...puerGoals(s)); return out; } // the boy on the throne is no ordinary ward (engine/puerAugustus.ts)
   if (isWard(s)) {
     if (a < 3) out.push('You are still a baby. Rest, and grow.');
     else {

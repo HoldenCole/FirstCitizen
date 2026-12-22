@@ -73,6 +73,9 @@ import { householdMonthly } from './household';
 import { rivalsMonthly } from './rivals';
 import { regisAurumMonthly } from './regisAurum';
 import { puerRegiusMonthly } from './puerRegius';
+import { throneMonthly } from './acclamatio';
+import { puerMonthly } from './puerAugustus';
+import { voxMonthly } from './voxPrincipis';
 import { christianMonthly } from './christianEmpire';
 import { faithMonthly } from './faith';
 import { decisionsMonthly } from './decisions';
@@ -620,6 +623,9 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   libertusMonthly(s); // the freedman's own year, his patron and his son: does nothing for any other birth
   humilesMonthly(s); // the man of the street under the emperors: after the rotation, so that no other hook's turn is moved
   pythiaMonthly(s); // the line from Delphi comes true, one way or the other
+  throneMonthly(s); // what he did on the way to the throne comes back to him (engine/acclamatio.ts, R554): no dice
+  puerMonthly(s); // the boy on the throne, his regent and his grown years (engine/puerAugustus.ts, R554): no dice in the choosing
+  voxMonthly(s); // petitions that follow an earlier answer, and the favourite (engine/voxPrincipis.ts, R554): no dice
   imperatorMonthly(s); // on the throne there is no market day: the cases only Caesar is brought
   nundinaeMonthly(s); // market day comes round on its own beat, after the story scenes: it waits a month if one came
   christianMonthly(s);

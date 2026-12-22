@@ -221,12 +221,14 @@ export interface Grave {
   pyre: boolean;
   steward: string; wants: string;
   /** those who speak: name, sex, "he forgave me my debt", kin or not */
+  /** the field on which he won the throne, and what he did with the dead there (engine/throneRoad.ts) */
+  field?: { did: string; at: string };
   a?: Voice; b?: Voice; w?: Voice;
   did: string;
 }
 export interface Voice { name: string; f: boolean; said: string; kin: boolean }
 const place = (g: Grave): string => (g.quiet ? 'by the ditch outside the walls, with one lantern' : g.pyre ? 'at the pyre, outside the gate' : 'at the tomb, outside the gate');
-export const GRAVE_TITLES: Record<string, string> = { a: 'What They Put on the Pyre', b: 'The Next One', w: 'Somebody Has Not Come to Weep', end: 'The Ninth Day' };
+export const GRAVE_TITLES: Record<string, string> = { a: 'What They Put on the Pyre', b: 'The Next One', w: 'Somebody Has Not Come to Weep', s: 'A Man With a Shield Number', end: 'The Ninth Day' };
 
 export const GRAVE: Record<string, (g: Grave) => Beat> = {
   a: (g) => ({
@@ -252,6 +254,14 @@ export const GRAVE: Record<string, (g: Grave) => Beat> = {
       { say: '"It is true. And he was sorry for it, and could not say so."', then: `"Did he tell you that?" You say that he did. ${g.w!.f ? 'She' : 'He'} looks at you for some time. "No," ${g.w!.f ? 'she' : 'he'} says. "But I see that you would have liked it." You would. ${g.w!.f ? 'She' : 'He'} goes away more gently than ${g.w!.f ? 'she' : 'he'} came`, g: { op: 7, stress: 3 }, k: 'sorry' },
       { say: '"He had his reasons. This is not the place."', then: `"It was never the place," says ${g.w!.name}. They make way again. You have kept ${g.son ? 'your father\'s' : 'the dead man\'s'} name clean, and you can feel how many people are not looking at you`, g: { op: -6, dignitas: 1, stress: 2 }, k: 'reasons' },
       { say: '"Get out."', then: `${g.w!.f ? 'She' : 'He'} goes. ${g.w!.f ? 'She' : 'He'} does not hurry. An old aunt says, in the silence, in the clear voice of the deaf: "Well, but he did"`, g: { op: -12, stress: 4 }, k: 'out' },
+    ],
+  }),
+  s: (g) => ({
+    text: `There is a man here whom nobody knows. He is about sixty, and stands as they do who have been taught to stand, and he has a tattoo on the back of his hand: the number of a legion.${g.field?.at ? ` It was at ${g.field.at},` : ' It was on the day'} when ${g.dead} took the empire, and it was not one of his. It was one of the others.\n\n${g.field?.did === 'one' ? '"He burnt us all together," the man says. "Us and his. My brother is in there with some fellow from the Seventh. I have often wondered how they get on."' : g.field?.did === 'lamp' ? '"He gave me water," the man says. "He did not know which side I was. I knew which side he was. I thought about it, and I drank it."' : '"He left us lying," the man says. "His own he took up by name, and I lay there and heard them called. I had been lying there for a day when a farmer came for my boots." He has not raised his voice. "I wanted to see it done to him," he says. "And it is a very good fire. I have nothing against it."'}`.replace('a very good fire', g.pyre ? 'a very good fire' : 'a very good tomb').replace('burnt us all', g.pyre ? 'burnt us all' : 'put us all in'),
+    opts: [
+      { say: 'Ask him his brother\'s name, or his own, and have it said aloud.', then: 'He has to say it twice, because of the wind. Then it is called out, once, by the same man who called out all the titles, and in the same voice. It is a very short name', g: { stress: -2, popularity: 2 }, k: 'named' },
+      { say: 'Give him a place at the dinner.', then: 'He eats like a soldier, with one arm round the plate. The old men of the other side have found him by the second cup, and are showing him with bread and salt cellars where they had stood', g: { stress: -3 }, k: 'dinner' },
+      { say: 'Thank him for coming.', then: '"It was on my way," he says. It cannot have been on anyone\'s way. He looks a little longer, and then turns about, as they are taught to, on the heel', g: { dignitas: 1 }, k: 'thanked' },
     ],
   }),
   end: (g) => ({

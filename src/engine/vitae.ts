@@ -110,7 +110,7 @@ const graveOf = (s: GameState, c: Ctx): Grave => {
   const h = player(s);
   return {
     dead: String(c.dead ?? ''), heir: shortName(h), son: h.fatherId === c.deadId || h.motherId === c.deadId, young: age(s, h) < 14, quiet: !!Number(c.quiet ?? 0), pyre: s.year < 150,
-    steward: String(c.gst ?? 'The steward'), wants: String(c.gwants ?? ''), a: heard(c.ga), b: heard(c.gb), w: heard(c.gw), did: String(c.did ?? ''),
+    steward: String(c.gst ?? 'The steward'), wants: String(c.gwants ?? ''), a: heard(c.ga), b: heard(c.gb), w: heard(c.gw), ...(c.gs ? { field: { did: String(c.gs).split('|')[0], at: String(c.gs).split('|')[1] ?? '' } } : {}), did: String(c.did ?? ''),
   };
 };
 const ANSWER: Record<string, string> = { true: '"It is true, and it was wrong."', sorry: '"It is true, and he was sorry for it."', reasons: '"He had his reasons."', out: '"Get out."' };

@@ -6,6 +6,7 @@ import type { GameState } from './types';
 import { PROVINCES, provinceNameIn } from '../data/world';
 import { friendsNow, swornBond } from './intima';
 import { headSinceOf } from './iterVitae';
+import { throneDeed } from './throneRoad';
 import { player, shortName, yearLabel } from './util';
 
 const yearOf = (line: string): number | undefined => { const m = /^(?:(\d+) BC|AD (\d+)): /.exec(line); return m ? (m[1] ? -Number(m[1]) : Number(m[2])) : undefined; };
@@ -38,6 +39,9 @@ export function lifeDeeds(s: GameState): string[] {
   if (staff.length > 1) out.push({ y: staff[0].y, t: `he served ${staff.length} campaigns on the staffs of other men` });
   const seen = new Set<string>();
   const told = out.sort((a, b) => a.y - b.y).filter((x) => { const k = x.t.replace(/\d+/g, '').slice(0, 28); return !seen.has(k) && !!seen.add(k); }).slice(0, 5).map((x) => x.t);
+  // the throne is not one deed among five: it is told whatever else is left out, and last of them (R554)
+  const crown = throneDeed(s);
+  if (crown) { if (told.length > 4) told.pop(); told.push(crown); }
   const friends = friendsNow(s).filter((p) => swornBond(s, p.id)).sort((a, b) => (b.hist ? 1 : 0) - (a.hist ? 1 : 0) || b.dignitas - a.dignitas).slice(0, 2);
   if (friends.length) told.push(`${list(friends.map(shortName))} called him friend, and ${friends.length > 1 ? 'are' : 'is'} standing here`);
   return told;

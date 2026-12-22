@@ -11,6 +11,7 @@
 // picture stays and the tide moves. An event with `arc` keeps its stage number: step and of are read from it. Anything the
 // state can no longer tell after an answer (a war that is over) is remembered by the window, not asked again.
 import type { GameState, PendingEvent, Person } from './types';
+import { CIVIL, type CivilDay } from './throneRoad';
 import { EVENTS } from './events';
 import { ARCS } from './arcs';
 import { ELECTION_MONTH, OFFICES } from '../data/offices';
@@ -34,12 +35,14 @@ import { dayOf, fieldOf, folkOf, generalOf, hotLand, type Folk, type Moment, typ
 import { houseHasMasks, player, shortName, yearLabel } from './util';
 
 type Ctx = Record<string, string | number>;
-export type StageKind = 'battle' | 'trial' | 'election' | 'triumph' | 'funeral' | 'honour';
+export type StageKind = 'battle' | 'trial' | 'election' | 'triumph' | 'funeral' | 'honour' | 'throne';
 /** who the enemy is, to look at */
 export type FoeLook = 'tribes' | 'dacians' | 'riders' | 'mailed' | 'pikes' | 'punic' | 'romans' | 'hillmen' | 'slaves';
 export type BattleGround = Ground | 'walls' | 'pass' | 'lake' | 'desert' | 'marsh' | 'sea' | 'rampart';
 /** where a trial is held: a court of the Forum, the emperor's audience hall, the Senate house */
-export type StageSet = 'forum' | 'hall' | 'curia' | 'campus' | 'night' | 'house' | 'road' | 'capitol' | 'treasury' | 'parade' | 'gate' | 'trophy' | 'retreat' | 'wedding';
+export type StageSet = 'forum' | 'hall' | 'curia' | 'campus' | 'night' | 'house' | 'road' | 'capitol' | 'treasury' | 'parade' | 'gate' | 'trophy' | 'retreat' | 'wedding'
+  // the way to the throne (R554): the field at night, a camp by day, the line at which the city begins, a room of the palace, the beaten man, the Guard, the council's table
+  | 'field' | 'camp' | 'city' | 'chamber' | 'fallen' | 'guards' | 'council';
 
 /** What an event may ask for. */
 export interface StageAsk {
@@ -75,7 +78,7 @@ export interface StageView {
   /** what the tide is counted in, and how it stands in words */
   unit: 'line' | 'votes' | 'mind' | 'crowd' | 'none'; groups: TideGroup[]; says: string;
   look: { ground: BattleGround; foe: FoeLook; age: Age; set: StageSet; rite: 'noble' | 'plain' | 'christian'; winter: boolean; elephants: boolean; horse: boolean; woman: boolean; burns: boolean; year: number; sky?: Sky; folk?: Folk; dry?: boolean;
-    /** those of his own who stand by, on the day he enters office */ wife?: boolean; mother?: boolean; children?: number; /** an office: whose day it is */ office?: string };
+    /** those of his own who stand by, on the day he enters office */ wife?: boolean; mother?: boolean; children?: number; /** he is a boy still (engine/puerAugustus.ts) */ boy?: boolean; /** the scene, where one place serves several (ui/throneArt.ts) */ act?: string; /** an office: whose day it is */ office?: string };
 }
 
 const warById = (s: GameState, id: unknown) => s.world.wars.find((w) => w.id === String(id ?? ''));
@@ -133,8 +136,10 @@ const pc = (s: GameState) => player(s);
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const alive = (s: GameState, id: unknown): id is string => !!s.people[String(id ?? '')];
 
+const civilNow = (s: GameState): CivilDay | undefined => (s.sflags.purple ? CIVIL.purple?.(s) : s.era === 'civil_war' && s.sflags.cwRebel === s.playerId ? CIVIL.war?.(s) : undefined);
+
 function myRole(s: GameState): string {
-  const p = s.player, n = p.command?.legions ?? 0;
+  const p = s.player, n = civilNow(s)?.legions ?? p.command?.legions ?? 0;
   if (p.soldier) return rankTitle(p.soldier);
   if (p.command) return `${n} legion${n === 1 ? '' : 's'}`;
   if (p.staffPost) return p.staffPost.role === 'tribune' ? 'military tribune' : p.staffPost.role;
@@ -192,7 +197,7 @@ export function stageView(s: GameState, pe: PendingEvent): StageView | undefined
   else if (kind === 'trial') trialView(s, c, main, v);
   else if (kind === 'election') electionView(s, c, main, v);
   else if (kind === 'triumph') triumphView(s, main, v);
-  else if (kind === 'honour') honourView(s, c, v);
+  else if (kind === 'honour' || kind === 'throne') { honourView(s, c, v, kind === 'throne', ask); if (kind === 'throne') v.look.act = id; }
   else funeralView(s, c, main, v, id === 'stage_atrium' || id === 'stage_heir');
   if (ask.us) v.us.push(...ask.us.filter((x) => alive(s, x) && x !== me.id).map((x) => ({ id: x, role: '' })));
   if (ask.them) v.them = ask.them.filter((x) => alive(s, x)).map((x) => ({ id: x, role: '' }));
@@ -206,7 +211,7 @@ export function stageView(s: GameState, pe: PendingEvent): StageView | undefined
   if (ask.elephants !== undefined) v.look.elephants = ask.elephants;
   if (kind === 'battle') v.moment = ask.moment ?? momentOf(id, v);
   v.tide = clamp(v.tide, 0.04, 0.96);
-  v.says = kind === 'honour' ? '' : v.look.set === 'house' && kind === 'funeral' ? WAKE[fifth(v.tide)] : sayOf(kind, v.unit, v.tide, v.moment, v.look.ground === 'walls');
+  v.says = kind === 'honour' || kind === 'throne' ? '' : v.look.set === 'house' && kind === 'funeral' ? WAKE[fifth(v.tide)] : sayOf(kind, v.unit, v.tide, v.moment, v.look.ground === 'walls');
   if (kind === 'election' && id !== 'election_won' && id !== 'election_lost') v.says = EVE[fifth(v.tide)];
   // the scene is seen when the month has turned; it is headed with the month in which it happened
   const on = (kind === 'battle' ? dayOf(c, id) : kind === 'election' ? voteOf(s, id) : undefined) ?? s;
@@ -259,7 +264,8 @@ function battleView(s: GameState, c: Ctx, id: string, v: StageView, ask: StageAs
   if (/^clades_/.test(id)) v.tide = [0.42, 0.26, 0.14][(arc?.stage ?? 1) - 1] ?? 0.2;
   else if (id === 'capt_rout') v.tide = 0.1;
   else if (id === 'town_falls') v.tide = 0.9;
-  else if (id === 'cw_battle') v.tide = 0.5 + clamp((s.flags.cwProgress ?? 0) / 250, -0.3, 0.3) + edge;
+  // the odds the answers show, and not a guess of its own: a man told 86% was shown two even sides (R554)
+  else if (civil) v.tide = civilNow(s)?.odds ?? 0.5 + clamp((s.flags.cwProgress ?? 0) / 250, -0.3, 0.3) + edge;
   else if (cmd?.battle && war) v.tide = battleOdds(s, (cmd.battle.tactic ?? 'steady') as Tactic, cmd.battle.ground as Ground | undefined);
   else if (/ambush|skirmish/.test(id)) v.tide = 0.32 + edge * 2.4;
   else {
@@ -312,11 +318,18 @@ function electionView(s: GameState, c: Ctx, id: string, v: StageView): void {
 }
 
 /** A day of his own: nothing is weighed, and those who belong to him are there. */
-function honourView(s: GameState, c: Ctx, v: StageView): void {
-  v.unit = 'none'; v.of = 1; v.step = 1;
+function honourView(s: GameState, c: Ctx, v: StageView, road = false, ask?: StageAsk): void {
+  v.unit = 'none';
+  if (!road) { v.of = 1; v.step = 1; } // the way to the throne has its steps (engine/throneRoad.ts)
   const wife = wifeNow(s), mother = motherNow(s);
   v.look.wife = !!wife; v.look.mother = !!mother; v.look.children = Math.min(3, childrenNow(s).length);
-  v.look.office = String(c.office ?? '');
+  if (road) {
+    if (s.sflags.ward === s.playerId) v.look.boy = true;
+    // the beaten emperor is drawn at his size, and whoever has come to see the new one as what she is
+    const p = s.people[v.look.boy ? s.sflags.puer_regent ?? '' : ask?.set === 'fallen' ? s.sflags.thr_foe ?? '' : String(c.pid ?? '')];
+    if (p) { v.look.woman = p.gender === 'f'; v.look.children = s.year - p.birthYear < 16 ? -1 : 0; }
+  }
+  if (!road) v.look.office = String(c.office ?? '');
   if (c.prov) v.look.dry = hotLand(String(c.prov)) || undefined;
   if (c.name) { v.look.foe = foeLook(String(c.name)); v.look.folk = folkOf(String(c.name)); }
 }
@@ -385,7 +398,7 @@ export function stageEnd(s: GameState, v: StageView, pe: PendingEvent, was: Reco
   } else if (v.kind !== 'election') tide = clamp(v.tide + (now.pop - was.pop) / 40, 0.06, 0.95);
   const moment: Moment | undefined = v.kind !== 'battle' ? undefined : won === 'won' ? 'won' : won === 'lost' ? 'lost' : v.moment === 'before' || v.moment === 'hidden' ? 'shock' : v.moment;
   const view: StageView = { ...v, tide, moment, groups: v.kind === 'trial' ? v.groups.map((g) => ({ ...g, yours: Math.round(g.n * tide) })) : v.groups };
-  view.says = sayOf(v.kind, v.unit, tide, moment, v.look.ground === 'walls');
+  view.says = v.kind === 'throne' || v.kind === 'honour' ? '' : sayOf(v.kind, v.unit, tide, moment, v.look.ground === 'walls');
   return { view, won };
 }
 /** Whether the scene now first in the queue carries on the one just answered. */

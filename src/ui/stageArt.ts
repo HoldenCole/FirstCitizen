@@ -107,19 +107,19 @@ function campus(c: Cast): string {
   return pens(c, 9) + crowdFront(c, 650, 1.5, 74, -20, W, 21) + c.put('you', () => F.citizen({ arm: 'up', cloth: 'toga' }), 800, 628, 1.62);
 }
 /** inside the Senate house: three steps of benches down each side, the doors, the president's chair */
-export function curia(v: StageView, c: Cast, bare = false): string {
+export function curia(v: StageView, c: Cast, bare: boolean | 'full' = false): string {
   let o = fill(rect(0, 0, W, H), 'shade') + hatch(rect(0, 0, W, H), 'h1', 0.8) + drawn(rect(480, 40, 640, 330), 'wall', 1.6);
   let cof = ''; for (let i = 0; i <= 10; i++) cof += `M ${n(480 + i * 64)} 40 L ${n(480 + i * 64 + (i - 5) * 180)} 0 `; o += line(`${cof} M 300 20 H 1300`, 1.2, 0.7) + line('M 480 40 L 0 -60 M 1120 40 L 1600 -60 M 480 370 L 0 520 M 1120 370 L 1600 520', 1.6);
   o += drawn('M 700 368 V 130 H 900 V 368 Z', 'gold', 2) + drawn(`${rect(714, 146, 80, 222)} ${rect(806, 146, 80, 222)}`, 'roof', 1.6); let st = ''; for (let y = 166; y < 360; y += 24) for (const x of [728, 754, 780, 820, 846, 872]) st += `M ${x} ${y} h .1 `; o += line(st, 5, 1, 'gold') + drawn(poly([684, 130], [800, 82], [916, 130]), 'marble', 1.6) + line('M 720 124 L 800 92 L 880 124 Z', 1.1, 0.7);
   for (const x of [540, 630, 970, 1060]) o += column(x, 370, 26, 260);
   for (const x of [582, 1016]) o += drawn(`M ${x - 18} 250 V 190 a 18 18 0 0 1 36 0 V 250 Z`, 'hole', 1.3);
-  if (v.look.year >= -28) o += drawn(rect(778, 306, 44, 62), 'marble', 1.5) + F.g(drawn('M -4 0 C -8 -18 -8 -34 -2 -42 C 2 -46 6 -42 5 -34 C 10 -20 10 -8 9 0 Z M -4 -34 C -20 -40 -26 -56 -22 -66 C -14 -54 -6 -48 0 -40 Z M 4 -36 C 14 -46 16 -58 12 -68 C 6 -58 2 -50 1 -40 Z', 'gold', 1.3), 'translate(800 306) scale(.9)');
+  if (v.look.year >= -28 && bare !== 'full') o += drawn(rect(778, 306, 44, 62), 'marble', 1.5) + F.g(drawn('M -4 0 C -8 -18 -8 -34 -2 -42 C 2 -46 6 -42 5 -34 C 10 -20 10 -8 9 0 Z M -4 -34 C -20 -40 -26 -56 -22 -66 C -14 -54 -6 -48 0 -40 Z M 4 -36 C 14 -46 16 -58 12 -68 C 6 -58 2 -50 1 -40 Z', 'gold', 1.3), 'translate(800 306) scale(.9)');
   const floor = 'M 480 370 H 1120 L 1420 620 H 180 Z'; o += drawn(floor, 'stone', 1.4); let fl = ''; for (let i = 0; i <= 10; i++) fl += `M ${480 + i * 64} 370 L ${180 + i * 124} 620 `; for (const y of [386, 410, 444, 492, 556]) fl += `M ${n(480 - (y - 370) * 1.2)} ${y} H ${n(1120 + (y - 370) * 1.2)} `; o += line(fl, 1, 0.5);
   for (const side of [-1, 1]) for (let row = 2; row >= 0; row--) {
     const a: Pt = [800 + side * (330 + row * 52), 372 - row * 26], b: Pt = [800 + side * (640 + row * 150), 640 - row * 74];
     const next: Pt[] = [[800 + side * (330 + (row + 1) * 52), 372 - (row + 1) * 26 + 24], [800 + side * (640 + (row + 1) * 150), 640 - (row + 1) * 74 + 70]];
     o += drawn(poly(a, b, [b[0] + side * 200, b[1]], [next[1][0], next[1][1] - 30], next[0]), row % 2 ? 'marble' : 'wall', 1.4);
-    if (!bare) for (let i = 0; i < 10; i++) { const t = (i / 10) ** 1.35, x = a[0] + (b[0] - a[0]) * t + side * 14, y = a[1] + (b[1] - a[1]) * t + 6, id = (i * 3 + row) % 5; o += c.put(`q${id}`, () => F.seated({ border: true, arm: id === 2 ? 'out' : 'down', head: id === 1 ? 'bald' : 'bare', beard: v.look.year > 117 && id !== 3 }), x, y, 0.62 + t * 0.95, side > 0); }
+    if (bare !== true) for (let i = 0; i < 10; i++) { const t = (i / 10) ** 1.35, x = a[0] + (b[0] - a[0]) * t + side * 14, y = a[1] + (b[1] - a[1]) * t + 6, id = (i * 3 + row) % 5; o += c.put(`q${id}`, () => F.seated({ border: true, arm: id === 2 ? 'out' : 'down', head: id === 1 ? 'bald' : 'bare', beard: v.look.year > 117 && id !== 3 }), x, y, 0.62 + t * 0.95, side > 0); }
   }
   if (bare) return o + c.put('pres', () => F.seated({ border: true, arm: 'out' }), 792, 404, 1.05) + c.put('lic', F.lictor, 736, 404, 0.94) + c.put('lic', F.lictor, 868, 404, 0.94, true);
   return o + c.put('you', () => F.citizen({ border: true, arm: 'up' }), 740, 560, 1.5) + c.put('riv', () => F.citizen({ border: true, arm: 'fold', beard: v.look.year > 117 }), 880, 556, 1.46, true) + c.put('riv2', () => F.citizen({ border: true, arm: 'down' }), 940, 566, 1.5, true);
@@ -249,7 +249,7 @@ export function stagePlate(v: StageView, key = 'st'): string {
   if (v.kind === 'battle') return battlePlate(v, key);
   const body = momentPlate(v, c) ?? (v.kind === 'triumph' ? triumph(v, c) : v.kind === 'funeral' ? funeral(v, c)
     : l.set === 'hall' ? hall(v, c) : l.set === 'curia' ? curia(v, c) : l.set === 'campus' ? campus(c) : l.set === 'night' ? night(v, c) : trialForum(v, c));
-  return `<svg class="st-plate${l.set === 'wedding' || (l.set === 'night' && v.kind === 'election' && !v.poll) ? ' st-dark' : ''}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="${v.kind === 'triumph' || l.set === 'hall' || l.set === 'road' || l.set === 'house' ? 'xMidYMax' : 'xMidYMid'} slice" aria-hidden="true" focusable="false">${DEFS}${c.defs()}${g(body)}</svg>`;
+  return `<svg class="st-plate${l.set === 'wedding' || l.set === 'field' || (l.set === 'night' && v.kind === 'election' && !v.poll) ? ' st-dark' : ''}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="${v.kind === 'triumph' || l.set === 'hall' || v.kind === 'throne' || l.set === 'road' || l.set === 'house' ? 'xMidYMax' : 'xMidYMid'} slice" aria-hidden="true" focusable="false">${DEFS}${c.defs()}${g(body)}</svg>`;
 }
 /** what a plate shows besides the tide: while it stays the same, the window keeps its picture and only moves the lines */
 export const plateKey = (v: StageView): string => JSON.stringify([v.kind, v.look, v.kind === 'battle' ? 0 : v.step === 1 ? 1 : v.step === v.of ? 3 : 2, v.us.map((u) => u.role), v.unit, v.poll, v.kind === 'trial' && v.unit === 'votes' ? v.groups[0]?.yours : 0]);

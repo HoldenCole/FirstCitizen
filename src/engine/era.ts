@@ -1,3 +1,5 @@
+import { beginThrone, throneScenes } from './throneRoad';
+import { isWard } from './childState';
 import { figureOf } from '../data/contemporaries';
 import { ACCESSION_NOTICE, CALLED_CAESAR } from '../data/imperium';
 import { noAugustus } from './annus337';
@@ -222,7 +224,8 @@ export function endCivilWar(s: GameState, rebelWon: boolean): void {
     s.world.plebUnrest = clamp(s.world.plebUnrest - 20, 0, 100);
     s.world.popularPower = 50;
     if (rebelId === s.playerId) {
-      s.pending.push({ eventId: 'became_princeps', ctx: {} });
+      beginThrone(s, 'republic', {});
+      s.pending.push(...throneScenes('republic'));
       if (!s.player.achievements.includes('princeps')) s.player.achievements.push('princeps');
       pc.offices.push({ office: 'princeps', year: s.year });
       pc.currentOffice = 'princeps';
@@ -255,6 +258,8 @@ export function endCivilWar(s: GameState, rebelWon: boolean): void {
     pc.currentOffice = 'princeps';
     pc.offices.push({ office: 'princeps', year: s.year });
     pc.dignitas += 150;
+    beginThrone(s, 'held', { foe: rebel });
+    if (!isWard(s)) s.pending.push(...throneScenes('held'));
     s.world.stability = 55;
     s.flags.legionLoyalty = 65;
     s.flags.senateFavour = s.flags.senateFavour ?? 40;
