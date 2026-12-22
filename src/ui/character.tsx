@@ -42,7 +42,7 @@ function context(s: GameState, p: Person): string[] {
   if (p.familyId !== s.playerFamilyId) {
     const fam = s.families[p.familyId];
     if (fam) {
-      out.push(`His house: ${fam.relation >= 30 ? 'friendly' : fam.relation <= -30 ? 'hostile' : 'cool'} toward yours (${signed(fam.relation)})`);
+      out.push(`${p.gender === 'f' ? 'Her' : 'His'} house: ${fam.relation >= 30 ? 'friendly' : fam.relation <= -30 ? 'hostile' : 'cool'} toward yours (${signed(fam.relation)})`);
       if (fam.alliance) out.push('Allied to your house by marriage');
       if (s.sflags.nemesis === fam.id) out.push('Your nemesis house');
       else if (rivals(s).some((r) => r.famId === fam.id)) out.push('A rival house with plans against you');
@@ -110,12 +110,12 @@ export function CharacterWindow({ s, id }: { s: GameState; id: string }) {
             {p.gender === 'm' ? <> · <span style={{ color: FACTION_COLOR[p.faction] }}>{factionName(s, p.faction)}</span></> : null}
             {p.exiled ? ' · in exile' : ''}
           </div>
-          <div class="small">{me ? 'You' : kinTie(s, p) ? `Your ${kinTie(s, p)}` : ''}{p.currentOffice ? `${me || kinTie(s, p) ? ' · ' : ''}${OFFICES[p.currentOffice]?.name ?? p.currentOffice} this year` : p.gender === 'm' && offices.length ? `${me || kinTie(s, p) ? ' · ' : ''}${highestTitle(s, p)}` : ''}</div>
+          <div class="small">{me ? 'You' : kinTie(s, p) ? `Your ${kinTie(s, p)}` : ''}{p.currentOffice ? `${me || kinTie(s, p) ? ' · ' : ''}${p.currentOffice === 'princeps' ? 'Princeps' : `${OFFICES[p.currentOffice]?.name ?? p.currentOffice} this year`}` : p.gender === 'm' && offices.length ? `${me || kinTie(s, p) ? ' · ' : ''}${highestTitle(s, p)}` : ''}</div>
           <Traits p={p} />
           <div style={{ marginTop: 8 }}><ChangeLook s={s} p={p} /></div>
-          {!me && saysText(s, p) && <p class="says">“{saysText(s, p)}”</p>}
+          {!me && p.alive && saysText(s, p) && <p class="says">“{saysText(s, p)}”</p>}
         </div>
-        {!me && (
+        {!me && p.alive && (
           <div style={{ textAlign: 'center', minWidth: 90, marginRight: 44 }}>
             <div class="small muted">Opinion of you</div>
             <div style={{ fontSize: '1.8rem', fontFamily: 'var(--head)' }} class={p.opinion >= 25 ? 'good' : p.opinion <= -25 ? 'bad' : ''}>{signed(p.opinion)}</div>

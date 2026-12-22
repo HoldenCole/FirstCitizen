@@ -4,13 +4,17 @@ import { POSTS, POST_BY_ID, careerTrack, postOdds } from '../engine/imperial';
 import { PROVINCES } from '../data/world';
 import { absMonth } from '../engine/courts';
 import { fame, isGreat, pactPartners } from '../engine/greatness';
+import { imperialNames } from '../engine/factionNames';
 import { aemulus } from '../engine/aemulus';
 import { shortName, yearLabel } from '../engine/util';
 import { presentRoles, courtierName, power, ROLE_NAME, RIVAL_OF } from '../engine/courtiers';
 
+const leftOf = (m: number): string => (m <= 1 ? 'a month' : m < 24 ? `${m} months` : `${Math.round(m / 12)} years`);
 /** The two ladders of imperial appointment, your current post and your record. */
 export function ImperialService({ s }: { s: GameState }) {
   if (s.era !== 'principate' && !s.player.post && !(s.player.postsHeld ?? []).length) return null;
+  // the man who gives the posts holds none, and where no man gives them there are none to ask for
+  if (s.princepsId === s.playerId || (!s.player.post && !imperialNames(s))) return null;
   const post = s.player.post;
   const def = post ? POST_BY_ID[post.id] : undefined;
   const track = careerTrack(s);
@@ -21,7 +25,7 @@ export function ImperialService({ s }: { s: GameState }) {
       {post && def ? (
         <div>
           <div><b>{def.name}</b> <span class="muted small">({def.latin}){post.province ? ` · ${PROVINCES[post.province]?.name}` : ''}</span></div>
-          <div class="small">Salary {def.salary.toLocaleString()} a month · {Math.max(0, Math.ceil((post.until - absMonth(s)) / 12 * 10) / 10)} years left</div>
+          <div class="small">Salary {def.salary.toLocaleString()} a month · {leftOf(post.until - absMonth(s))} left</div>
           <Meter label="Merit" value={post.merit} tip="Built by attending to your post and handling its crises well; it fades a little each month. When the post ends, merit sets the Princeps' opinion of you. Below 15 he may recall you." />
         </div>
       ) : <p class="small muted">{track === 'humble' ? 'No place. One may be offered you; or petition for one (Actions → Politics).' : 'No post. The Princeps may offer one; or petition him (Actions → Politics).'}</p>}

@@ -13,7 +13,7 @@ import { COGNOMINA_NEW, PLAYER_NOMINA, PRAENOMINA_M } from '../data/names';
 import { DEFAULT_SCENARIO, SCENARIOS, scenarioOf } from '../data/scenarios';
 import { BIRTH_TRAITS, TRAITS } from '../data/traits';
 import { castReady } from './castArt';
-import { setLook } from './looks';
+import { bloodOf, faceIndex, setLook, wallOf } from './looks';
 import { LookEditor } from './lookEditor';
 import { RULE_TEXT, rulesLine } from './rulesText';
 import { SettingsWindow } from './settings';
@@ -68,9 +68,15 @@ function begin(life: Life) {
 }
 
 /** the player before the game exists: a man of the chosen year and age, only to be looked at */
-function sitter(year: number, a: number, look: Look): { s: GameState; p: Person } {
-  const p = { id: 'sitter', praenomen: 'Marcus', nomen: 'Tullius', gender: 'm', birthYear: year - a - (year > 0 && year - a <= 0 ? 1 : 0), birthMonth: 0, familyId: 'house', alive: true, traits: [], health: 80, offices: [], childrenIds: [], look } as unknown as Person;
-  return { p, s: { year, month: 6, people: { sitter: p }, families: {}, playerId: 'sitter', playerFamilyId: 'house', magistrates: {}, player: { houseHistory: [] }, flags: {}, sflags: {} } as unknown as GameState };
+function sitter(year: number, a: number, look: Look, id: string): { s: GameState; p: Person } {
+  const p = { id, praenomen: 'Marcus', nomen: 'Tullius', gender: 'm', birthYear: year - a - (year > 0 && year - a <= 0 ? 1 : 0), birthMonth: 0, familyId: 'house', alive: true, traits: [], health: 80, offices: [], childrenIds: [], look } as unknown as Person;
+  return { p, s: { year, month: 6, people: { [id]: p }, families: {}, playerId: id, playerFamilyId: 'house', magistrates: {}, player: { houseHistory: [] }, flags: {}, sflags: {} } as unknown as GameState };
+}
+
+/** The face on the page is the face he will have: what was left to blood is written down as it was shown. */
+function asShown(year: number, a: number, look: Look, id: string): Look {
+  const { s, p } = sitter(year, a, look, id), b = bloodOf(s, p);
+  return { ...look, face: faceIndex(s, p), skin: look.skin ?? b.skin, eyes: look.eyes ?? b.eyes, hue: look.hue ?? b.hue, wall: look.wall ?? wallOf(p) };
 }
 
 /** The emblem of each starting age, carved: Hannibal's war, the Gracchi's grain, the allies' shields, Catiline's dagger, the contested crown of AD 68, Trajan's eagles, the altar of Decius' certificates, Diocletian's edict, and Constantine's labarum. */
@@ -102,6 +108,7 @@ function NewGame({ first, onBack }: { first: Name; onBack: () => void }) {
   const [startAge, setStartAge] = useState(16);
   const [look, setLookState] = useState<Look>({});
   const [lookAge, setLookAge] = useState(0);
+  const [sitterId] = useState(() => `sitter${Math.floor(Math.random() * 1e6)}`); // another stranger each time the page is opened
   const empire = sc.era === 'principate' && sc.year >= 50;
   const origin = bg === 'provincial' || bg === 'socius' ? sc.auxLevy ?? sc.levy : 'italia';
   const odds = empire ? birthChristianChance(sc.year, origin) : 0;
@@ -119,12 +126,12 @@ function NewGame({ first, onBack }: { first: Name; onBack: () => void }) {
   // a famous Roman of these years keeps his name: say so before the game begins (engine/newgame.ts, playerPraenomen)
   const real = nm ? playerPraenomen({ praenomen, nomen: nm, cognomen: cog, scenario: scen }) : praenomen;
   const whole = [real, nm, cog].filter(Boolean).join(' ');
-  const start = () => begin({ praenomen, nomen: nm, cognomen: cog, background: bg, difficulty: diff, rules, traits, scenario: scen, faith: empire ? faith : undefined, startAge: ageNow, look });
+  const start = () => begin({ praenomen, nomen: nm, cognomen: cog, background: bg, difficulty: diff, rules, traits, scenario: scen, faith: empire ? faith : undefined, startAge: ageNow, look: castReady ? asShown(sc.year, ageNow, look, sitterId) : look });
 
   const sheet = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   // each page begins at its top, and with what is chosen on it in view
-  useEffect(() => { body.current?.scrollTo(0, 0); sheet.current?.focus({ preventScroll: true }); body.current?.querySelector('.sel')?.scrollIntoView({ block: 'nearest' }); }, [page]);
+  useEffect(() => { body.current?.scrollTo(0, 0); sheet.current?.focus({ preventScroll: true }); if (page !== 2) body.current?.querySelector('.sel')?.scrollIntoView({ block: 'nearest' }); }, [page]);
   const back = () => (page ? setPage(page - 1) : onBack());
   const backRef = useRef(back); backRef.current = back;
   useEffect(() => {
@@ -237,7 +244,7 @@ function NewGame({ first, onBack }: { first: Name; onBack: () => void }) {
             {castReady && <div class="ng-face">
               <h3>Your face</h3>
               <p class="small muted">Your children will take after you. You can change your appearance at any time during the game, from your own card.</p>
-              <LookEditor {...sitter(sc.year, lookAge || ageNow, look)} preview="new" change={(x) => setLookState((l) => { const p = { look: l } as Person; setLook(p, x); return p.look ?? {}; })} />
+              <LookEditor {...sitter(sc.year, lookAge || ageNow, look, sitterId)} preview="new" change={(x) => setLookState((l) => { const p = { look: l } as Person; setLook(p, x); return p.look ?? {}; })} />
               <div class="row"><span class="small muted">See yourself at</span>{[ageNow, 30, 45, 57, 70].map((a, i) => <button class={`btn small ${(lookAge || ageNow) === a ? 'primary' : ''}`} key={a} onClick={() => setLookAge(i ? a : 0)}>{a}</button>)}</div>
             </div>}
           </div>

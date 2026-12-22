@@ -658,6 +658,7 @@ export function kinTie(s: GameState, p: Person): string | undefined {
   if (p.id === pc.id) return undefined;
   const f = (id?: string) => (id ? s.people[id] : undefined);
   const m = p.gender === 'm';
+  if (pc.spouseId !== p.id && pc.gender !== p.gender && pc.childrenIds.some((c) => p.childrenIds.includes(c))) return m ? 'former husband' : 'former wife';
   if (p.familyId === s.playerFamilyId || p.id === pc.motherId || p.id === pc.fatherId || pc.childrenIds.includes(p.id) || p.id === pc.spouseId) return relationLabel(s, p);
   const sp = f(pc.spouseId);
   if (sp) {

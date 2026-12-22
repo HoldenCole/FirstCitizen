@@ -4,6 +4,7 @@
 import { useState } from 'preact/hooks';
 import type { GameState, Person } from '../engine/types';
 import { OFFICES } from '../data/offices';
+import { factionName } from '../engine/factionNames';
 import { houseHasMasks, playerHouseAll, shortName, yearLabel } from '../engine/util';
 import { coinSpec, smokeOf, waxSvg } from './coinSvg';
 import { vignetteFor } from './vignettes';
@@ -33,7 +34,7 @@ export function ElectionBoard({ s }: { s: GameState }) {
         return (
           <div class={`board-row ${you ? 'you' : ''} ${won ? 'won' : ''}`} key={r.id} style={{ animationDelay: `${delay}s` }}>
             <span class="board-place">{i + 1}</span>
-            <span class="board-name">{you ? 'You' : p ? shortName(p) : '—'}{p && !you && <span class="muted"> · {p.faction}</span>}</span>
+            <span class="board-name">{you ? 'You' : p ? shortName(p) : '—'}{p && !you && <span class="muted"> · {factionName(s, p.faction)}</span>}</span>
             <span class="board-bar"><i style={{ width: `${w}%`, animationDelay: `${delay}s` }} /></span>
             <span class="board-mark" style={{ animationDelay: `${delay + 0.3}s` }}>{won ? 'ELECTED' : ''}</span>
           </div>

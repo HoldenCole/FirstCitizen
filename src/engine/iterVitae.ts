@@ -218,7 +218,7 @@ export function lifeOf(s: GameState): Life {
     } else if (j.what === 'staff') {
       if (s.player.staffPost?.province === j.place) { sp.now = true; sp.to = s.year; } else sp.to = backBy(j.y, (t) => t.includes('returned from service as') && (t.endsWith(` in ${at.name}.`) || t.endsWith(` in ${nm}.`)));
     } else if (j.what === 'post') {
-      if (s.player.post?.province === j.place) { sp.now = true; sp.to = s.year; }
+      if (s.player.post?.province === j.place && !(s.player.journeys ?? []).some((k) => k !== j && k.what === 'post' && (k.by ?? s.playerId) === s.playerId && k.y * 12 + k.m > j.y * 12 + j.m)) { sp.now = true; sp.to = s.year; }
     } else if (j.what === 'ranks') {
       if (s.player.soldier?.province === j.place && !(s.player.journeys ?? []).some((k) => k !== j && k.what === 'ranks' && (k.by ?? s.playerId) === s.playerId && k.y * 12 + k.m > j.y * 12 + j.m)) { sp.now = true; sp.to = s.year; }
     } else if (j.what === 'exile') {

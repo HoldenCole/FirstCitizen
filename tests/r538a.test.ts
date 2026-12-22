@@ -65,7 +65,7 @@ describe('the first steps', () => {
     for (const id of ['stage_stand', 'stage_shock', 'stage_wing', 'stage_road', 'stage_dawn', 'stage_bier']) {
       const s = recruit();
       const hints = EVENTS[id].options.map((o) => o.hint!(s, {}));
-      expect(hints.some((h) => h.includes('(0%)')), id).toBe(true);
+      expect(hints.some((h) => h.includes('does not change the odds')), id).toBe(true);
       for (const h of hints.filter((x) => x.includes('check'))) expect(h, id).toMatch(/\+5%; otherwise −5%/);
     }
   });

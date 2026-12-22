@@ -45,6 +45,7 @@ function lateLine(s: GameState, p: Person): string {
   const held = [...new Set(p.offices.map((o) => o.office))].filter((o) => OFFICES[o]).sort((a, b) => RANK.indexOf(a) - RANK.indexOf(b));
   const consulships = p.offices.filter((o) => o.office === 'consul').length;
   // the date of death is in the column beside: say what he did
+  if (!p.alive && p.hist === 'caesar') return 'Was dictator for life.';
   if (!p.alive) return held.length ? `Was ${consulships > 1 && held[held.length - 1] !== 'princeps' ? `${times(consulships)} consul` : officeWord(held[held.length - 1])}.` : 'Held no office.';
   if (s.princepsId === p.id) return `Rules the empire${consulships > 1 ? `; ${times(consulships)} consul` : ''}.`;
   // his highest office is in the column beside

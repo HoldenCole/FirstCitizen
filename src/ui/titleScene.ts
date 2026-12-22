@@ -258,7 +258,7 @@ function foreground(): string {
   out += line(key, 3.4, 0.7);
   let chips = '';
   for (let i = 0; i < 60; i++) chips += `M ${n(r() * VW)} ${n(802 + r() * 10)} l ${n(4 + r() * 9)} ${n(r() * 2)} `;
-  return out + line(chips, 0.9, 0.5) + pine() + citizen();
+  return out + line(chips, 0.9, 0.5) + pine() + `<g class="ts-man">${citizen()}</g>`;
 }
 
 export const DEFS = `<defs>${ruling('h1', 5, 0.55, -28)}${ruling('h2', 3.6, 0.85, -28)}${ruling('v', 2.6, 0.7, 90)}${ruling('tile', 3.2, 0.7, 72)}${ruling('soft', 4.2, 0.8, 38)}<pattern id="ts-brick" width="18" height="10" patternUnits="userSpaceOnUse"><path d="M 0 .5 H 18 M 0 5.5 H 18 M 4 0 V 5 M 13 5 V 10" stroke="var(--ts-ink)" stroke-width=".6" fill="none"/></pattern></defs>`;

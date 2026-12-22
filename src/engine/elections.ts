@@ -414,6 +414,10 @@ export function npcWinChance(s: GameState, p: Person, office: string, extra = 0)
   return placeChance(candidateScore(s, p, office).total + extra, others, seatsFor(s, office));
 }
 
+/** the best chance a man can have while others stand against him */
+export const SUREST = 0.99;
+/** how far from the middle a vote's noise can fall, in units of NOISE */
+const SWING = 2 * 1.732;
 /** Deterministic Monte Carlo (a local PRNG, no game RNG): how often a score of `mine` places within `seats` of the field. */
 function placeChance(mine: number, others: number[], seats: number): number {
   let x = 12345;
@@ -430,7 +434,9 @@ function placeChance(mine: number, others: number[], seats: number): number {
     for (const r of others) if (r + g() * NOISE > my) better++;
     if (better < seats) wins++;
   }
-  return wins / N;
+  // sure only when the widest swing of the vote could not unseat him; short of that, 400 wins in 400 is still not certain
+  const nth = [...others].sort((a, b) => b - a)[seats - 1];
+  return nth === undefined || mine - nth > 2 * SWING * NOISE ? 1 : Math.min(wins / N, SUREST);
 }
 
 export interface ElectionResult {

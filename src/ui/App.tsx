@@ -9,7 +9,7 @@ import { noteTime, store, useStore, type Tab, type Toast } from './store';
 import type { GameState } from '../engine/game';
 import type { Person } from '../engine/types';
 import { TitleScreen } from './title';
-import { enterWorksIt, lastBy, moveFocus, setBy, tabForKey, tabKey, toggleFull, topWindow, typing, TAB_ORDER } from './keys';
+import { enterWorksIt, lastBy, moveFocus, scrollPane, setBy, tabForKey, tabKey, toggleFull, topWindow, typing, TAB_ORDER } from './keys';
 import { watchPad } from './pad';
 import { accounts } from './accounts';
 import { eraFactionWords } from '../engine/factionNames';
@@ -19,7 +19,7 @@ import { headOf } from '../engine/rivalState';
 import { pledgeOf } from '../engine/bonds';
 import { courtier, type CourtRole } from '../engine/courtiers';
 import { focusAction } from '../engine/focus';
-import { endMonth, clearSave } from '../engine/game';
+import { endMonth } from '../engine/game';
 import { traitMark } from '../engine/nature';
 import { highPoints } from '../engine/highPoints';
 import { EVENTS, cleanPending, resolveEvent, optionLabel, talkGoesOn } from '../engine/events';
@@ -159,7 +159,9 @@ function GameScreen({ s }: { s: GameState }) {
         return;
       }
       if (typing(e)) return;
+      if (e.key === 'PageDown' || e.key === 'PageUp') { e.preventDefault(); scrollPane(e.key === 'PageDown' ? 0.85 : -0.85); return; }
       if (e.key === 'Enter') {
+        if ((e.target as HTMLElement | null)?.closest?.('.lex') && lastBy() !== 'pointer') return; // a word being read about is not the end of the month
         if (e.repeat) { e.preventDefault(); return; } // a key held down does not run the months away
         const on = (e.target as HTMLElement | null)?.closest?.('button, a, summary, label, [role=button], [tabindex]:not([tabindex="-1"]):not(.lex)');
         if (enterWorksIt(!!on, lastBy())) return; // a control reached by the keyboard: Enter works it
@@ -187,7 +189,7 @@ function GameScreen({ s }: { s: GameState }) {
     <div class="app" data-era={eraDress(s)}>
       <div class="topbar">
         <button type="button" class="brand" onClick={() => setMenu(true)} title="Menu (Escape)" aria-label="Menu"><svg class="brand-bars" viewBox="0 0 20 16" width="20" height="16" aria-hidden="true"><path d="M0 1.5H20M0 8H20M0 14.5H20" stroke="currentColor" stroke-width="1.6" /></svg><span class="brand-name">First Citizen</span></button>
-        <span class="date">{monthsFor(s.year)[s.month]} {yearLabel(s.year)} <span class="auc">{indiction(s) ? `indiction ${indiction(s)}` : `AUC ${auc(s.year)}`}</span>{(() => { const l = placeLine(s); return l ? <span class="place" title={`Where you are: ${l}`}>{l}</span> : null; })()}{consulship(s) ? <span class="cos" title={`Romans named each year after its two consuls: ${consulship(s)}`}>{cap(consulship(s))}</span> : null}<Ahead s={s} /></span>
+        <span class="date">{monthsFor(s.year)[s.month]} {yearLabel(s.year)} <span class="auc">{indiction(s) ? `indiction ${indiction(s)}` : `AUC ${auc(s.year)}`}</span>{(() => { const l = placeLine(s); return l ? <span class="place" data-tip={`Where you are: ${l}`}>{l}</span> : null; })()}{consulship(s) ? <span class="cos" title={`Romans named each year after its two consuls: ${consulship(s)}`}>{cap(consulship(s))}</span> : null}<Ahead s={s} /></span>
         <div class="res">
           <Res lbl="Denarii" val={fmtMoney(p.money)} tip="Your cash. Income and upkeep are settled at the end of each month." bad={p.money < 0} />
           <Res lbl="Dignitas" val={String(pc.dignitas)} tip={`Prestige: your standing among the Roman elite. Your offices and triumphs guarantee ${dignitasFloor(s)}; anything above that fades by about 1% of the excess each month${pc.dignitas > dignitasFloor(s) ? ` (about −${Math.max(1, Math.round((pc.dignitas - dignitasFloor(s)) * 0.01))} a month now)` : ''}. Hold office to raise the floor.`} />
@@ -232,6 +234,8 @@ function GameScreen({ s }: { s: GameState }) {
       {staged && <StageWindow s={s} />}
       {pending && !s.gameOver && <EventModal s={s} />}
       {!pending && !staged && !st.lastResult && st.personId && !s.gameOver && <CharacterWindow s={s} id={st.personId} />}
+      {menu && <GameMenu s={s} onClose={() => setMenu(false)} />}
+      {resultPrefs && <SettingsWindow onClose={() => setResultPrefs(false)} />}
       {!pending && !staged && st.lastResult && !s.gameOver && (
         <Modal onClose={() => { st.lastResult = undefined; st.emit(); }}>
           <h2>{st.lastResult.title}</h2>
@@ -241,8 +245,6 @@ function GameScreen({ s }: { s: GameState }) {
         </Modal>
       )}
       {s.gameOver && !staged && <GameOver s={s} />}
-      {menu && <GameMenu s={s} onClose={() => setMenu(false)} />}
-      {resultPrefs && <SettingsWindow onClose={() => setResultPrefs(false)} />}
       <Tutorial s={s} />
     </div>
   );
@@ -385,10 +387,11 @@ function GameOver({ s }: { s: GameState }) {
         <div class="small" style={{ marginTop: 6 }}><b>What the house remembers</b></div>
         <ul class="small">{highPoints(s).map((h, i) => <li key={i}>{h}</li>)}</ul>
       </div>
-      {annals ? <div class="annals-scroll"><Annals s={s} /></div> : null}
+      {annals ? <div class="annals-scroll" ref={(el) => { if (el && !el.dataset.met) { el.dataset.met = '1'; requestAnimationFrame(() => el.scrollIntoView({ block: 'start' })); } }}><Annals s={s} /></div> : null}
       <div style={{ textAlign: 'center', display: 'flex', gap: 8, justifyContent: 'center' }}>
         <button class="btn" onClick={() => setAnnals(!annals)}>{annals ? 'Close the annals' : 'Read the annals of the house'}</button>
-        <button class="btn primary" data-first onClick={() => { clearSave(); store.wantsNew = true; store.setGame(undefined); }}>Begin a new house</button>
+        <button class="btn primary" data-first onClick={() => { store.saveNow(); store.wantsNew = true; store.setGame(undefined); }}>Begin a new house</button>
+        <button class="btn" onClick={() => { store.saveNow(); store.wantsNew = false; store.setGame(undefined); }}>Title</button>
       </div>
     </Modal>
   );

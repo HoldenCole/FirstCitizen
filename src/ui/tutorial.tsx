@@ -7,6 +7,7 @@ import { store, type Tab } from './store';
 import { useHeightVar } from './common';
 import { touch } from './pointing';
 import { Sign } from './signs';
+import { ACTIONS, actionShown } from '../engine/actions';
 
 const KEY = 'first-citizen-tutorial';
 
@@ -52,7 +53,7 @@ export const STEPS: Step[] = [
     title: 'Take an action',
     target: ['.main .drow.open[data-id="child_play"]', '.main .drow.open[data-id="tirocinium"]', '.main .drow.open[data-id="study_rhetoric"]', '.main .drow.open'],
     base: (s) => s.player.actionsLeft,
-    text: (s) => `${touch() ? 'Tap' : 'Click'} a row to see what it does, what it costs and its odds, then press its button. A filled circle ● means you can take it now; an empty one ○ tells you what you lack. ${boy(s) ? 'A good first choice is highlighted: Play with Other Boys. The friends you make now stand by you in the Senate.' : 'A good first choice is highlighted: Follow a Great Man (the tirocinium fori), or else Study Rhetoric.'}`,
+    text: (s) => `${touch() ? 'Tap' : 'Click'} a row to see what it does, what it costs and its odds, then press its button. A filled circle ● means you can take it now; an empty one ○ tells you what you lack. ${boy(s) ? (ACTIONS.some((a) => a.id === 'child_play' && actionShown(s, a)) ? 'A good first choice is highlighted: Play with Other Boys. The friends you make now stand by you in the Senate.' : 'A good first choice is highlighted.') : 'A good first choice is highlighted: Follow a Great Man (the tirocinium fori), or else Study Rhetoric.'}`,
     done: (s, base) => s.player.actionsLeft < base || s.stats.monthsPlayed > 0,
   },
   {

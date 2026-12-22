@@ -54,8 +54,8 @@ export function LookEditor({ s, p, change, preview }: { s: GameState; p: Person;
           {!female && dress === 'toga' && <div class="small muted" style={{ marginTop: 4 }}>The purple border comes with a praetorship, the wreath with a triumph.</div>}
         </div>}
         {(female || child || dress !== 'toga') && <div class="look-row"><h4>{female ? 'Stola' : 'Tunic'} colour</h4><Swatches list={CLOTHS} value={l.cloth ?? (female ? 1 + (h % 9) : h % 3 ? 0 : 7)} onPick={(i) => change({ cloth: i })} /></div>}
-        {!child && (dress === 'palla' || dress === 'cloak') && <div class="look-row"><h4>{female ? 'Palla' : 'Cloak'} colour</h4><Swatches list={CLOTHS} value={l.wrap ?? (female ? 1 + ((h >> 4) % 9) : 1)} onPick={(i) => change({ wrap: i })} /></div>}
-        <div class="look-row"><h4>Background</h4><Swatches list={WALLS} value={l.wall ?? (h >> 7) % 6} onPick={(i) => change({ wall: i })} /></div>
+        {!child && (dress === 'palla' || dress === 'cloak') && <div class="look-row"><h4>{female ? 'Palla' : 'Cloak'} colour</h4><Swatches list={CLOTHS} value={l.wrap ?? (female ? 1 + ((h >>> 4) % 9) : 1)} onPick={(i) => change({ wrap: i })} /></div>}
+        <div class="look-row"><h4>Background</h4><Swatches list={WALLS} value={l.wall ?? (h >>> 7) % 6} onPick={(i) => change({ wall: i })} /></div>
       </div>
     </div>
   );

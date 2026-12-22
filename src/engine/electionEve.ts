@@ -6,7 +6,7 @@ import { EVENTS, type EventDef } from './events';
 import { ELECTION_MONTH, OFFICES, officeship } from '../data/offices';
 import { chance, pick } from './rng';
 import { addOpinion, log, seatsFor, shortName } from './util';
-import { projectRace, senateChooses, winChance } from './elections';
+import { projectRace, senateChooses, SUREST, winChance } from './elections';
 import * as fx from './effects';
 import { sceneLevel, sceneNums } from './sceneRules';
 
@@ -17,11 +17,11 @@ const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 export function chanceAfter(now: number, after: number): string {
   const a = Math.round(now * 100), b = Math.round(after * 100);
   if (b !== a) return `your chance becomes ${b}%`;
-  return a >= 100 ? 'your chance is already certain (100%)' : `your chance stays at ${a}%`;
+  return a >= 100 ? 'your chance is already certain (100%)' : certain(now) ? `your chance is already as good as it can be (${a}%)` : `your chance stays at ${a}%`;
 }
-/** A chance shown as 100%: silver, influence or sweat spent on it would buy nothing, so those moves are blocked. */
-const certain = (p: number) => Math.round(p * 100) >= 100;
-export const CERTAIN = 'Your chance is already certain: this would buy nothing.';
+/** The best chance there is: silver, influence or sweat spent on it would buy nothing, so those moves are blocked. */
+const certain = (p: number) => p >= SUREST;
+export const CERTAIN = 'Your chance is already as good as it can be: this would buy nothing.';
 const eveCertain = (s: GameState) => { const c = s.player.candidacy; return !!c && certain(winChance(s, c.office)); };
 /** The men an election fills: "consuls", "tribunes of the plebs". */
 export const officePlural = (office: string) => (office === 'tribune_plebs' ? 'tribunes of the plebs' : `${(OFFICES[office]?.name ?? office).toLowerCase()}s`);

@@ -7,6 +7,7 @@ import { LEX_CATS, lexiconFor, markTerms, searchLexicon } from '../data/lexicon'
 import type { LexCat, LexSegment } from '../data/lexicon';
 import { markup } from './marks';
 import type { Piece } from './marks';
+import { curl } from './quotes';
 
 // ——— Words learned ———
 
@@ -98,11 +99,16 @@ const colour = (p: Piece, i: number): ComponentChildren => (p.cls ? <b key={`m${
 
 /** The nodes for `text` with its lexicon words wrapped (and, if `marked`, its numbers coloured). Pure: no hooks. */
 export function lexNodes(text: string, year: number, opts: LexOptions = {}): ComponentChildren[] {
-  const segs = markTerms(text, year, opts.seen);
+  // the printer's marks are set on the whole text, before the words cut it: "the Great Mother's priests" keeps its apostrophe
+  const set = curl(text);
+  let at = 0;
+  const cut = (n: number) => set.slice(at, (at += n));
+  const segs = markTerms(text, year, opts.seen).map((x) => ({ ...x, text: cut(x.text.length) }));
+  at = 0;
   const read = opts.learned ?? (() => false);
   if (!opts.marked) return segs.map((s, i) => ('key' in s ? term(s, s.text, read(s.key), i) : s.text));
   // both partitions join into `text`: cut each lexicon segment along the coloured pieces
-  const pieces = markup(text);
+  const pieces = markup(text).map((x) => ({ ...x, t: cut(x.t.length) }));
   const out: ComponentChildren[] = [];
   let pi = 0;
   let pOff = 0; // characters of pieces[pi] already used

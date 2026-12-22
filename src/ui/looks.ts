@@ -80,6 +80,8 @@ export function fashion(s: GameState, p: Person): { hair: string; beard: string;
   return { hair, beard, dress: sp.armour ? 'cloak' : 'toga' };
 }
 
+/** the wall behind him when nobody has chosen one */
+export const wallOf = (p: Person): number => (hash(p.id) >>> 7) % 6;
 const CURULE = new Set(['consul', 'praetor', 'censor', 'dictator']);
 export function portray(s: GameState, p: Person): Portrayed {
   const sp = coinSpec(s, p), female = p.gender === 'f', h = hash(p.id), b = bloodOf(s, p), l = p.look ?? {}, a = yearsOld(s, p), auto = fashion(s, p);
@@ -92,7 +94,7 @@ export function portray(s: GameState, p: Person): Portrayed {
   // hair greys between about forty and seventy, sooner in some, unless it is dyed
   const grey = l.dyed ? 0 : Math.max(0, Math.min(1, (a - 40 - (h % 12)) / 24));
   const hue = byId(HUES, l.hue ?? b.hue), hairRgb = mix(hue, HUES[8].rgb, grey * 0.9);
-  const cloth = at(CLOTHS, l.cloth ?? (female ? 1 + (h % 9) : h % 3 ? 0 : 7)).rgb, wrap = at(CLOTHS, l.wrap ?? (female ? 1 + ((h >> 4) % 9) : 1)).rgb;
+  const cloth = at(CLOTHS, l.cloth ?? (female ? 1 + (h % 9) : h % 3 ? 0 : 7)).rgb, wrap = at(CLOTHS, l.wrap ?? (female ? 1 + ((h >>> 4) % 9) : 1)).rgb;
   const caesar = s.princepsId === p.id || p.offices.some((o) => o.office === 'princeps');
   const wide = !sp.child && !!p.currentOffice && CURULE.has(p.currentOffice);
   const parts: Portrayed['dress'] = small ? [{ part: 'i_tunic', rgb: cloth }] : sp.child ? [{ part: `${who}_${female ? 'stola' : a < 7 || sp.metal === 'bronze' ? 'tunic' : 'praetexta'}`, rgb: female || a < 7 || sp.metal === 'bronze' ? cloth : undefined }]
@@ -103,7 +105,7 @@ export function portray(s: GameState, p: Person): Portrayed {
     female, face: small ? `i_${Math.floor(faceIndex(s, p) / perLine(female))}_0_t` : `${female ? 'f' : 'm'}_${Math.floor(faceIndex(s, p) / perLine(female))}_${faceIndex(s, p) % perLine(female)}_${ageBand(a, female)}`,
     skin: at(SKINS, l.skin ?? b.skin).rgb, eyes: l.eyes ?? b.eyes,
     hair: hair === 'none' ? undefined : `${small ? 'i' : who}_${hair}`, hairRgb, beard: beard === 'none' ? undefined : `m_${beard}`, beardRgb: mix(hue, HUES[8].rgb, Math.min(1, grey * 1.15) * 0.9),
-    dress: parts, wreath: female || sp.crown === 'none' ? undefined : sp.crown === 'diadem' ? 'gold' : 'laurel', wall: at(WALLS, l.wall ?? (h >> 7) % 6).rgb,
+    dress: parts, wreath: female || sp.crown === 'none' ? undefined : sp.crown === 'diadem' ? 'gold' : 'laurel', wall: at(WALLS, l.wall ?? wallOf(p)).rgb,
   };
 }
 

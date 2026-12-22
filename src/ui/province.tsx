@@ -129,7 +129,7 @@ export function ProvincePanel({ s }: { s: GameState }) {
   return (
     <>
     <details class="card hl province-panel" open>
-      <summary class="spread"><h3 style={{ display: 'inline' }}>{def?.name} <span class="small muted">· {title}</span></h3><span class="small muted">imperium until the end of {yearLabel(cmd.untilYear)}{cmd.prorogued ? ' (prorogued)' : ''} · {cmd.months ?? 0} months served</span></summary>
+      <summary class="spread"><h3 style={{ display: 'inline' }}>{def?.name} <span class="small muted">· {title}</span></h3><span class="small muted">imperium until the end of {yearLabel(cmd.untilYear)}{cmd.prorogued ? ' (prorogued)' : ''} · {cmd.months ?? 0} month{cmd.months === 1 ? '' : 's'} served</span></summary>
       <div class="grid2">
         <div>
           <Meter label="Prosperity" value={ps.prosperity} tip="Raises tax yield and what a governor can take. Works raise it for good; war, unrest and extortion lower it." />

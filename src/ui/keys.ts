@@ -90,14 +90,15 @@ export function scrollPane(part: number, smooth = true): void {
 
 /** the last thing on the page itself that held the focus: windows and popovers give it back there */
 let trail: HTMLElement | null = null;
-export const placeNow = (): HTMLElement | null => { const a = document.activeElement as HTMLElement | null; return a && a !== document.body && !a.closest('.modal, .fpop') ? a : trail; };
+export const placeNow = (): HTMLElement | null => { const a = document.activeElement as HTMLElement | null; return a && a !== document.body && !a.closest('.fpop') ? a : trail; };
 /** Give the focus back after a window: to what opened it, else to the last place on the page, else to the page. */
 export function giveBack(from: HTMLElement | null, shut?: HTMLElement | null): void {
   const at = document.activeElement;
   if (at && at !== document.body && at.isConnected && !shut?.contains(at)) return; // something else has taken it already
-  for (const x of [from, trail]) if (x && x !== document.body && x.isConnected && seen(x)) { x.focus({ preventScroll: true }); return; }
-  // the row has gone (its action is spent): stay in the list it stood in
+  // with another window still open the focus stays in it, never on the page behind
   const under = [...document.querySelectorAll<HTMLElement>('.modal')].filter((x) => x !== shut).pop();
+  for (const x of [from, trail]) if (x && x !== document.body && x.isConnected && seen(x) && (!under || under.contains(x))) { x.focus({ preventScroll: true }); return; }
+  // the row has gone (its action is spent): stay in the list it stood in
   (under ?? document.querySelector<HTMLElement>('.main'))?.focus({ preventScroll: true });
 }
 

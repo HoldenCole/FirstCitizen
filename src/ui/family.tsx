@@ -387,6 +387,7 @@ export function Republic({ s }: { s: GameState }) {
         <h3>Possible Legislation</h3>
         <p class="small muted">Laws a consul, praetor or tribune may bring forward. How each side of the House takes them, and the people.</p>
         <table><thead><tr><th>Law</th>{(['optimates', 'moderates', 'populares'] as const).map((f) => <th key={f} title={factionName(s, f)}>{factionName(s, f)}</th>)}<th>People</th><th>Status</th></tr></thead><tbody>
+          {!Object.values(LAWS).some((l) => !s.laws.some((x) => x.id === l.id) && lawOfAge(l, s.year, s.era)) && <tr><td colSpan={6} class="muted">None now: every law this age knows is carried, or is the emperor's to give.</td></tr>}
           {Object.values(LAWS).filter((l) => !s.laws.some((x) => x.id === l.id) && lawOfAge(l, s.year, s.era)).map((l) => {
             const a = lawAvailable(s, l.id);
             const f = (v: number) => <td class={v > 0.2 ? 'good' : v < -0.2 ? 'bad' : ''}>{v > 0 ? '+' : ''}{Math.round(v * 10)}</td>;

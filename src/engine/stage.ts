@@ -275,7 +275,7 @@ function triumphView(s: GameState, id: string, v: StageView): void {
   v.look.foe = foe ? foeLook(foe) : 'tribes'; v.look.horse = id === 'ovation';
   v.look.elephants = v.look.foe === 'punic';
   v.against = foe ? `${cap(foeOf(foe))}, in chains` : 'The captives';
-  v.us[0].role = id === 'ovation' ? 'crowned with myrtle' : 'crowned with laurel';
+  v.us[0].role = id === 'ovation' ? 'on foot, in myrtle' : 'in the chariot';
   v.place = 'The Sacred Way';
 }
 
@@ -291,7 +291,7 @@ function funeralView(s: GameState, c: Ctx, id: string, v: StageView, home: boole
   const prestige = s.families[own ? s.playerFamilyId : String(c.fam ?? dead?.familyId ?? '')]?.prestige ?? 20;
   v.tide = clamp((v.look.rite === 'noble' ? 0.42 : 0.2) + prestige / 220 + (own ? s.player.popularity / 400 : 0), 0.1, 0.92);
   v.place = v.look.set === 'forum' ? 'The Forum' : v.look.set === 'house' ? 'Your atrium' : s.player.inRome ? 'The road outside the walls' : 'Far from Rome';
-  v.us[0].role = own ? 'head of the house' : 'in the crowd';
+  v.us[0].role = own ? 'head of the house' : s.princepsId === s.playerId ? 'the Princeps' : 'in the crowd';
   if (dead) v.them.push({ id: dead.id, role: c.age ? `died at ${c.age}` : dead.deathYear !== undefined ? `died at ${Math.max(0, dead.deathYear - dead.birthYear - (dead.birthYear < 0 && dead.deathYear > 0 ? 1 : 0))}` : 'the dead' });
   else v.against = String(c.name ?? c.deceased ?? 'The dead');
   if (alive(s, c.heir)) v.us.push({ id: String(c.heir), role: 'the heir' });

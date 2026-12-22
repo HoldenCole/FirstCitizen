@@ -2,7 +2,7 @@ import { overWord } from './pointing';
 import { yearLabel } from '../engine/util';
 import { provinceKind } from '../engine/imperial';
 import { warStory } from './province';
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { GameState, LogEntry } from '../engine/types';
 import { KNOWN_VIEW, LAKES_PATH, LAND_PATH, MAP_H, MAP_W, RIVERS, project } from '../data/mapPath';
 import { PROVINCES, ROME_LONLAT, isRomanIn, provinceMapName, provinceNameIn } from '../data/world';
@@ -1045,6 +1045,9 @@ function refugeSpanOf(s: GameState, list: Refuge[], i: number): string {
  * or (frame 'known') of the known world, where clicking a foreign land selects its power. */
 export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, onSelect }: { s: GameState; compact?: boolean; frame?: MapFrame; selected?: string; onSelect?: (powerId: string) => void }) {
   const [hover, setHover] = useState<string | undefined>();
+  const [near, setNear] = useState(false); // drawn large, in a frame that scrolls: the only way to read it on a phone
+  const frameBox = useRef<HTMLDivElement>(null);
+  useEffect(() => { const f = frameBox.current; if (near && f) { f.scrollLeft = (f.scrollWidth - f.clientWidth) * 0.42; f.scrollTop = (f.scrollHeight - f.clientHeight) * 0.45; } }, [near]);
   const [view, setView] = useState<View>('wars');
   // R463 (Your life): the slider's step (undefined: this year), and the mark clicked, whose year's lines stay in the line
   // beneath the map until another is clicked
@@ -1098,6 +1101,7 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
         <div class="map-views small">
           {VIEWS.map((v) => <button key={v.id} class={`btn small ${view === v.id ? 'primary' : ''}`} onClick={() => setView(v.id)}>{v.name}</button>)}
           <span class="map-zoom">
+            <button class="btn small" aria-pressed={near} onClick={() => setNear(!near)}>{near ? 'The whole map' : 'Closer'}</button>
             {!life && here.prov && <button class="btn small" onClick={() => store.showMap({ kind: 'province', id: here.prov! })}>Where you are</button>}
             <button class="btn small" onClick={() => store.showMap({ kind: 'estates' })}>Your estates</button>
           </span>
@@ -1117,6 +1121,7 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
           {past && <button class="btn small" onClick={() => setLifeStep(undefined)}>This year</button>}
         </div>
       )}
+      <div class={near ? 'map-frame near' : 'map-frame'} ref={frameBox} tabIndex={near ? 0 : undefined}>
       <svg viewBox={vb} class={east ? 'known east' : known ? 'known' : undefined} role={regard || life ? 'group' : 'img'} aria-label={(east ? 'Map of the East, from the Aegean to the Zagros, showing the Roman provinces and the kingdoms beyond them' : known ? 'Map of the known world showing Rome, its provinces and the peoples beyond its frontiers' : 'Map of the Mediterranean showing who holds each land, Rome\'s provinces and its wars') + (regard ? ', with what your house has done in each' : life ? `, as it stood in ${yearLabel(year)}, with the places of your life` : '')} onMouseLeave={() => setHover(undefined)}>
         <defs>
           <clipPath id="wm-land"><path d={LAND_PATH} /></clipPath>
@@ -1421,6 +1426,7 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
           </g>
         )}
       </svg>
+      </div>
       <div class="map-info small">
         {hover === '/' ? <span>{past ? `Where you were in ${yearLabel(year)}: ${lifeRec && L.lifeAt ? L.lifeAt.name : lifeRec?.places.find((p) => p.spans.some((x) => x.kind === 'born'))?.name ?? 'Rome'}.` : `${pinLine(s0)}.`}</span> : hover?.startsWith('=') && lifeRec ? <LifeInfo s={s0} life={lifeRec} k={hover.slice(1)} year={year} /> : hover?.startsWith('$') ? <RoadInfo s={s} id={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith('!') ? <WarInfo s={s} k={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith('#') ? <CapitalInfo s={s} id={hover.slice(1)} /> : hover?.startsWith('@') ? <PointerInfo s={s} id={hover.slice(1)} /> : hover?.startsWith('&') ? <FriendInfo s={s} id={hover.slice(1)} click={!!onSelect} letter={L.letter ? letterWords(L.letter.letter) : undefined} dead={friends.find((f) => f.id === hover.slice(1))?.dead} /> : hover?.startsWith('*') ? <KnownInfo s={s} a={acquaintances.find((a) => a.key === hover.slice(1))} click={!!onSelect} letter={L.letter ? letterWords(L.letter.letter) : undefined} /> : hover?.startsWith('<') ? <RoofInfo men={L.roof?.men ?? []} /> : hover?.startsWith(';') ? <span>{(() => { const r = L.journeys.roads.find((x) => x.key === hover.slice(1)); return r ? journeyLine(r.road, year) : ''; })()}</span> : hover?.startsWith('+') ? <RefugeInfo s={s} k={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith(':') ? <AgentInfo s={s} k={hover.slice(1)} life={life} year={year} click={!!onSelect} /> : hover?.startsWith('}') ? <span>{seaLine(L.state, hover.slice(1))}</span> : hover?.startsWith('{') ? <span>{raidMarkLine(L.state, hover.slice(1))}</span> : hover?.startsWith('|') ? <span>{sacrumLine(L.state, hover.slice(1))}</span> : hover?.startsWith('`') ? <span>{godRoadLine(L.state, hover.slice(1))}</span> : hover?.startsWith('^') ? <BattleInfo s={s} k={hover.slice(1)} /> : hover?.startsWith('%') ? <PeopleDeeds s={s} id={hover.slice(1)} /> : hover?.startsWith('~') ? <BondInfo s={s} id={hover.slice(1)} /> : hover?.startsWith('>') ? <WanderInfo s={s} id={hover.slice(1)} /> : hr ? <RegionInfo s={s} r={hr} known={known} regard={regard} past={past} temper={temper} gone={life ? goneLine(L.fates, ownerOf(hr, year) ?? '', year) : ''} /> : (
           life && lifeRec ? (lifePick && lifeRec.places.some((p) => p.key === lifePick) ? <LifeInfo s={s0} life={lifeRec} k={lifePick} year={year} toYear={toYear} /> : <span class="muted">{lifeSummary(s0, lifeRec)} Move the years to see the world as it stood in any year of your life; click a mark for that year's lines about the place.</span>)
@@ -1434,12 +1440,13 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
       </div>
       {!compact && (
         <div class="map-legend small muted">
-          <span><i class="sw" style={{ background: onPaper('rgba(140,28,19,.25)') }} /> Roman province</span>
+          {view !== 'prosperity' && view !== 'unrest' && <span><i class="sw" style={{ background: onPaper('rgba(140,28,19,.25)') }} /> Roman province</span>}
           <span><i class="sw dashed" style={{ background: onPaper('rgba(140,28,19,.12)') }} /> Roman, not a province you can be sent to</span>
           <span><i class="sw" style={{ background: onPaper('rgba(217,169,58,.62)') }} /> your command</span>
           <span><i class="sw hatch" /> at war{view === 'wars' && underEmperors(s) ? ' (under the emperors, only the wars history records; local trouble stays off the map)' : ''}</span>
           {temper && TEMPERS.map((t) => <span key={t}><i class={`sw${t === 'war' ? ' hatch' : ''}`} style={t === 'war' ? undefined : { background: onPaper(rgba(TEMPER_COLOUR[t], TEMPER_ALPHA.land)) }} /> {TEMPER_WORD[t]}</span>)}
           {temper && <span><i class="sw" style={{ background: 'none', border: '2px dashed #b8892d' }} /> a client of Rome, whatever its mind</span>}
+          {(view === 'prosperity' || view === 'unrest') && <span><i class="sw" style={{ width: '64px', background: `linear-gradient(90deg, ${onPaper(ramp(1, 0.5))}, ${onPaper(ramp(0.5, 0.5))}, ${onPaper(ramp(0, 0.5))})` }} /> {view === 'prosperity' ? 'from a rich province to a poor one' : 'from a quiet province to one near revolt'}</span>}
           {view === 'trade' && (['open', 'uneasy', 'war', 'winter'] as const).map((k) => <span key={k}><svg class="pin-ico" viewBox="0 -4 26 8" width="24" height="8"><path d="M2 0H24" stroke={ROAD_COLOUR[k]} stroke-width="3.4" stroke-linecap="round" /></svg> {ROAD_STATE_WORD[k].toLowerCase()}</span>)}
           {view === 'trade' && <span><svg class="pin-ico" viewBox="0 -4 26 8" width="24" height="8"><path d="M2 0H24" stroke="#5b4636" stroke-width="3" stroke-dasharray="6 3.5" /></svg> by sea (closed November to March)</span>}
           {roads.some((r) => r.ships.length) && <span><svg class="pin-ico" viewBox="-8 -12 16 15" width="14" height="13"><path d={SHIP_D.hull} fill="#2b1d14" /><path d={SHIP_D.sail} fill="#f7f0de" stroke="#2b1d14" stroke-width="1" /></svg> your cargo, where it is now</span>}

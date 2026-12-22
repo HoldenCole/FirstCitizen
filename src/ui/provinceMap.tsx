@@ -17,6 +17,7 @@ import type { Legion } from '../engine/types';
 import { provinceKind } from '../engine/imperial';
 import { fmtMoney, estateValue, shortName, signed, yearLabel } from '../engine/util';
 import { Meter, Modal, Picker, oddsClass, pct } from './common';
+import { touch, zoomWord } from './pointing';
 import { askSale, estateList, runAction, uiBlocked } from './panels';
 import { Sign, propertySign } from './signs';
 import { ProvincePanel, warStory } from './province';
@@ -788,7 +789,7 @@ function ProvinceMap({ s, id }: { s: GameState; id: string }) {
           <FrameOverlay title={title} sub={sub} z={z} />
           <ZoomButtons z={z} />
           <Legend items={[LG.cap, LG.city, LG.town, LG.ruin, LG.house, LG.leg, ...(war ? [LG.foe] : [LG.raid]), LG.road, LG.border, LG.hill, ...(battles.length ? [LG.battle] : []), ...(works.length ? [LG.work] : [])]} />
-          <div class="pm-hint small muted">Turn the mouse wheel to zoom, drag to move. Click a town, your legions or the enemy for orders.</div>
+          <div class="pm-hint small muted">{zoomWord()} {touch() ? 'Tap' : 'Click'} a town, your legions or the enemy for orders.</div>
         </TipLayer>
         <div class="pm-side">
           {sel?.kind === 'court' ? <CourtCard s={s} id={sel.id} onClose={() => setSel(undefined)} /> : selBody && <SelCard s={s} body={selBody} orders={selOrders} onClose={() => setSel(undefined)} />}
@@ -958,7 +959,7 @@ function EstatesMap({ s }: { s: GameState }) {
         </FrameOverlay>
         <ZoomButtons z={z} />
         <Legend items={[LG.estate, LG.city, LG.town, LG.road, LG.sea, LG.hill]} />
-        <div class="pm-hint small muted">Turn the mouse wheel to zoom, drag to move. Click an estate to repair, improve or sell it.</div>
+        <div class="pm-hint small muted">{zoomWord()} {touch() ? 'Tap' : 'Click'} an estate to repair, improve or sell it.</div>
       </TipLayer>
       <div class="pm-side">
         {sel && selProps.length > 0 && (

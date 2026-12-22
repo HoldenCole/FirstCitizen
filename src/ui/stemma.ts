@@ -85,10 +85,22 @@ export function stemma(s: GameState, near = false, size: TreeSize = TREE_SIZE): 
   const note = (b: Block) => { born.set(b.row, [...(born.get(b.row) ?? []), b.p.birthYear]); for (const g of b.groups) for (const k of g.kids) note(k); };
   note(blocks[0]);
   const mean = [...born].map(([row, ys]) => ({ row, y: ys.reduce((a, y) => a + y, 0) / ys.length }));
+  // a mother whose husband the records do not name stands over her children, a row above them
+  const over = new Map<Block, Block[]>();
   for (const b of blocks.slice(1)) {
+    if (b.p.gender !== 'f' || b.groups.length) continue;
+    const hers = blocks.filter((k) => k !== b && k.p.motherId === b.p.id && !over.has(k));
+    if (hers.length) over.set(b, hers);
+  }
+  for (const b of blocks.slice(1)) {
+    if (over.has(b)) continue;
     const at = mean.reduce((a, m) => (Math.abs(m.y - b.p.birthYear) < Math.abs(a.y - b.p.birthYear) ? m : a), mean[0]);
     shift(b, at.row);
   }
+
+  for (const [m, hers] of over) m.row = Math.min(...hers.map((k) => k.row)) - 1;
+  const low = Math.min(...blocks.map((b) => b.row));
+  if (low < 0) for (const b of blocks) shift(b, -low);
 
   const H = size.face + size.text + size.drop;
   const nodes: TreeNode[] = [], lines: TreeLine[] = [];
@@ -123,6 +135,15 @@ export function stemma(s: GameState, near = false, size: TreeSize = TREE_SIZE): 
     });
   };
   let x = 0;
-  for (const b of blocks) { draw(b, x); x += b.w + size.gap * 2; }
+  for (const b of blocks) if (!over.has(b)) { draw(b, x); x += b.w + size.gap * 2; }
+  for (const [m, hers] of over) {
+    const at = (k: Block) => nodes.find((n) => n.key === k.p.id)!;
+    const y = m.row * H, free = (px: number) => !nodes.some((n) => n.row === m.row && Math.abs(n.x - px) < size.w + size.gap);
+    // straight above the first of them, or at the end of the row when somebody stands there
+    const mx = free(at(hers[0]).x) && !m.wives.length ? at(hers[0]).x : x;
+    if (mx === x) { draw(m, x); x += m.w + size.gap * 2; } else { nodes.push({ key: m.p.id, p: m.p, x: mx, y, row: m.row, wed: false, out: 0 }); rows = Math.max(rows, m.row + 1); }
+    const from = at(m).x + size.w / 2, bus = y + size.face + size.text + 12;
+    for (const k of hers) lines.push({ kind: 'child', d: `M${from} ${y + size.face + size.text - 6}V${bus}H${at(k).x + size.w / 2}V${k.row * H}`, of: [m.p.id, k.p.id] });
+  }
   return { nodes, lines, w: Math.max(0, x - size.gap * 2), h: rows * H - size.drop, rows };
 }

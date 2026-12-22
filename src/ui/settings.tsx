@@ -130,7 +130,7 @@ export function SettingsWindow({ onClose }: { onClose: () => void }) {
             <th>Notes stay<div class="small muted">Longer notes stay a little longer.</div></th>
             <td><Seg value={p.noteSecs} opts={TIMES} onPick={(v) => set({ noteSecs: v })} disabled={!anyNotes} /></td>
           </tr>
-          <tr>
+          <tr class="set-place">
             <th>Notes appear</th>
             <td><Seg value={p.notePlace} opts={PLACES} onPick={(v) => set({ notePlace: v })} disabled={!anyNotes} /></td>
           </tr>

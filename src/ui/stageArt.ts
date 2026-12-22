@@ -207,7 +207,7 @@ function curia(v: StageView, c: Cast): string {
   }
   return o + c.put('you', () => F.citizen({ border: true, arm: 'up' }), 740, 560, 1.5) + c.put('riv', () => F.citizen({ border: true, arm: 'fold', beard: v.look.year > 117 }), 880, 556, 1.46, true) + c.put('riv2', () => F.citizen({ border: true, arm: 'down' }), 940, 566, 1.5, true);
 }
-const NOTICE: Record<string, string> = { quaestor: 'QVAESTOREM', aedile: 'AEDILEM', praetor: 'PRAETOREM', consul: 'CONSVLEM', censor: 'CENSOREM', tribune: 'TRIBVNVM PLEBIS', 'tribune of the plebs': 'TRIBVNVM PLEBIS' };
+const NOTICE: Record<string, string> = { quaestor: 'QVAESTOREM', aedile: 'AEDILEM', praetor: 'PRAETOREM', consul: 'CONSVLEM', censor: 'CENSOREM', tribune: 'TRIBVNVM PLEBIS', 'tribune of the plebs': 'TRIBVNVM PLEBIS', 'military tribune': 'TRIBVNVM MILITVM' };
 /** a street at night: men with a lantern and a ladder painting a name on a white wall */
 function night(v: StageView, c: Cast): string {
   const r = series(77);
@@ -216,7 +216,7 @@ function night(v: StageView, c: Cast): string {
   o += drawn(rect(360, 226, 880, 214), 'wall', 1.8) + drawn(poly([350, 226], [372, 200], [1228, 200], [1250, 226]), 'roof', 1.5) + hatch(poly([350, 226], [372, 200], [1228, 200], [1250, 226]), 'tile') + hatch(rect(360, 226, 240, 214), 'h1') + hatch(rect(1080, 226, 160, 214), 'h1');
   o += drawn(rect(470, 262, 100, 178), 'hole', 1.5) + drawn('M 640 262 H 1040 V 372 H 640 Z', 'marble', 1.2) + drawn(rect(1090, 300, 78, 140), 'door', 1.5);
   // as the walls of Pompeii ask: oro vos faciatis, "I beg you to elect him"
-  const name = NOTICE[String(v.title).toLowerCase().replace('for ', '')] ?? 'CONSVLEM';
+  const name = NOTICE[String(v.title).toLowerCase().replace('for ', '')] ?? 'DIGNVM REI PVBLICAE'; // "worthy of the state", as the same walls say
   o += `<text x="800" y="308" text-anchor="middle" font-family="var(--head)" font-size="30" fill="var(--ts-red)" letter-spacing="2">ORO VOS FACIATIS</text><text x="800" y="352" text-anchor="middle" font-family="var(--head)" font-size="26" fill="var(--ts-ink)" letter-spacing="6">${name}</text>`;
   o += paving(440); let lad = 'M 1010 446 L 1040 262 M 1040 446 L 1066 262 '; for (let i = 1; i < 9; i++) lad += `M ${n(1010 + i * 3.3)} ${n(446 - i * 20.4)} h 29 `;
   o += line(lad, 6) + line(lad, 3, 1, 'roof') + shine(756, 410, 26, 74);

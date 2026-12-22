@@ -80,7 +80,7 @@ a { color: var(--lapis); }
 ::selection { background: color-mix(in srgb, var(--rubric) 25%, transparent); }
 
 /* ——— Layout ——— */
-.app { display: grid; grid-template-rows: auto 1fr; height: 100vh; }
+.app { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; height: 100vh; }
 .topbar {
   display: flex; align-items: center; gap: 14px; padding: 8px 14px;
   background: linear-gradient(var(--ink), var(--ink));
@@ -285,7 +285,7 @@ button[data-tip], a[data-tip] { cursor: pointer; }
 .warn-box { background: color-mix(in srgb, var(--rubric) 8%, transparent); border: 1px solid color-mix(in srgb, var(--rubric) 35%, transparent); padding: 6px 10px; border-radius: 4px; }
 details summary { cursor: pointer; }
 
-.worldmap > svg { width: 100%; height: auto; display: block; border: 1px solid var(--line, #c9b48f); border-radius: 6px; }
+.worldmap .map-frame > svg { width: 100%; height: auto; display: block; border: 1px solid var(--line, #c9b48f); border-radius: 6px; }
 .worldmap .map-label { font-family: var(--head); font-size: 12.5px; letter-spacing: 1.4px; fill: #2b1d14; }
 .worldmap .map-sub { font-family: var(--body); font-size: 12px; font-weight: 700; fill: #2b1d14; }
 .worldmap .map-sub.war { fill: #8c1c13; }
@@ -354,15 +354,15 @@ details summary { cursor: pointer; }
 
 /* ——— Scenes ——— */
 .board { background: #2b1d14; color: #f3e5c4; border: 2px solid var(--gold); border-radius: 6px; padding: 10px 12px; margin: 8px 0 12px; font-family: var(--head); }
-.board-head { color: var(--gold-2); text-align: center; margin-bottom: 6px; font-family: var(--body); }
+.board-head { color: #e2cfaa; text-align: center; margin-bottom: 6px; font-family: var(--body); }
 .board-row { display: grid; grid-template-columns: 22px 1fr 1.1fr 66px; gap: 8px; align-items: center; padding: 3px 4px; font-size: 0.86rem; opacity: 0; animation: boardIn 0.3s ease-out forwards; border-radius: 3px; }
-.board-row.you { background: rgba(217, 180, 90, 0.18); outline: 1px solid var(--gold-2); }
+.board-row.you { background: rgba(217, 180, 90, 0.18); outline: 1px solid #d9b45a; }
 .board-row .muted { color: #a8977a; font-family: var(--body); font-size: 0.8rem; }
 .board-place { color: #a8977a; text-align: right; }
 .board-bar { height: 9px; background: #4a3628; border-radius: 3px; overflow: hidden; }
 .board-bar i { display: block; height: 100%; background: #8a7a4a; transform-origin: left; transform: scaleX(0); animation: barGrow 0.6s ease-out forwards; }
-.board-row.won .board-bar i { background: var(--gold-2); }
-.board-mark { color: var(--gold-2); font-size: 0.72rem; letter-spacing: 0.08em; opacity: 0; animation: boardIn 0.3s ease-out forwards; }
+.board-row.won .board-bar i { background: #d9b45a; }
+.board-mark { color: #e8c566; font-size: 0.72rem; letter-spacing: 0.08em; opacity: 0; animation: boardIn 0.3s ease-out forwards; }
 @keyframes boardIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @keyframes barGrow { to { transform: scaleX(1); } }
 
@@ -564,7 +564,7 @@ body:has(.fpop) .tutorial { display: none; }
 /* ——— Crisis scenes: the age's great moments, set apart from the monthly report ——— */
 .modal.modal-scene { max-width: 760px; padding: 0 0 22px; border-color: var(--ink-2); background: var(--panel); overflow-x: hidden; }
 .modal.modal-scene > .text, .modal.modal-scene > .opts, .modal.modal-scene > .result { margin-left: 30px; margin-right: 30px; }
-.scene-head { position: relative; height: 210px; overflow: hidden; color: #f1e6cf; border-bottom: 3px solid #6e5320; }
+.scene-head { position: relative; min-height: 210px; display: flex; align-items: flex-end; overflow: hidden; color: #f1e6cf; border-bottom: 3px solid #6e5320; }
 .scene-sky {
   position: absolute; inset: 0;
   background:
@@ -587,9 +587,9 @@ body:has(.fpop) .tutorial { display: none; }
 .scene-temple::after { /* the hill */
   content: ''; position: absolute; left: -260px; right: -140px; bottom: -40px; height: 54px; background: #140e10; border-radius: 50% 50% 0 0;
 }
-.scene-words { position: absolute; left: 30px; bottom: 22px; right: 300px; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7); }
-.scene-arc { font-family: var(--head); font-size: 0.9rem; letter-spacing: 0.14em; color: var(--gold-2); }
-.modal .scene-title { text-align: left; font-size: 2.1rem; line-height: 1.05; margin: 4px 0 6px; padding: 0; color: #f6ecd6; letter-spacing: 0.03em; }
+.scene-words { position: relative; margin: 18px 300px 22px 30px; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7); }
+.scene-arc { font-family: var(--head); font-size: 0.9rem; letter-spacing: 0.14em; color: #d9b45a; }
+.modal.modal-scene h2.scene-title, .modal .scene-title { text-align: left; font-size: 2.1rem; line-height: 1.05; margin: 4px 0 6px; padding: 0; color: #f6ecd6; letter-spacing: 0.03em; }
 .scene-date { font-style: italic; font-size: 1.05rem; color: #e2cfaa; }
 .scene-steps { list-style: none; display: flex; gap: 6px; margin: 10px 0 0; padding: 0; }
 .scene-steps li { width: 22px; height: 4px; background: rgba(241, 230, 207, 0.25); }
@@ -601,7 +601,7 @@ body:has(.fpop) .tutorial { display: none; }
 .modal.modal-scene .opt .hint { border-top: 1px solid color-mix(in srgb, var(--gold) 50%, transparent); padding-top: 4px; margin-top: 6px; }
 @keyframes scene-dawn { from { filter: brightness(0.35) saturate(0.6); } to { filter: none; } }
 @media (prefers-reduced-motion: reduce) { .scene-sky { animation: none; } }
-@media (max-width: 640px) { .scene-words { right: 24px; } .scene-temple { opacity: 0.5; } }
+@media (max-width: 640px) { .scene-words { margin-right: 24px; } .scene-temple { opacity: 0.5; } }
 
 /* ——— Where you stood ——— */
 .stances { margin: 4px 0 0; padding-left: 18px; }
@@ -777,7 +777,7 @@ kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-righ
 /* ——— The World tab (ui/world.tsx) and the map of the known world (ui/map.tsx, frame 'known') ——— */
 .world-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
 .world-frames { display: flex; gap: 6px; }
-.worldmap > svg.known { max-height: 82vh; }
+.worldmap .map-frame > svg.known { max-height: 82vh; }
 .worldmap .map-power.sel { font-weight: 700; font-size: 12.5px; }
 .worldmap .map-pointer { cursor: pointer; }
 .worldmap .map-pointer:hover path { filter: brightness(1.08); }
@@ -811,17 +811,17 @@ kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-righ
 .world-known-list li { margin: 2px 0; line-height: 1.35; }
 .world-known-line { margin: 4px 0; }
 /* the known world is drawn at a smaller scale than the Mediterranean: larger letters keep its names legible */
-.worldmap > svg.known .map-power { font-size: 16px; }
-.worldmap > svg.known .map-power.sel { font-size: 18px; }
-.worldmap > svg.known .map-label { font-size: 15px; letter-spacing: 1px; }
-.worldmap > svg.known .map-sub { font-size: 14px; }
-.worldmap > svg.known .map-rome { font-size: 16px; }
-.worldmap > svg.known .map-works { font-size: 12px; }
+.worldmap .map-frame > svg.known .map-power { font-size: 16px; }
+.worldmap .map-frame > svg.known .map-power.sel { font-size: 18px; }
+.worldmap .map-frame > svg.known .map-label { font-size: 15px; letter-spacing: 1px; }
+.worldmap .map-frame > svg.known .map-sub { font-size: 14px; }
+.worldmap .map-frame > svg.known .map-rome { font-size: 16px; }
+.worldmap .map-frame > svg.known .map-works { font-size: 12px; }
 .world-att > span { position: absolute; top: 0; border-radius: 0; }
 .world-att::after { content: ''; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: var(--ink-soft); opacity: .6; }
-.worldmap > svg.known .map-power { font-size: 18px; }
-.worldmap > svg.known .map-power.sel { font-size: 20px; }
-.worldmap > svg.known .map-label { font-size: 16px; }
+.worldmap .map-frame > svg.known .map-power { font-size: 18px; }
+.worldmap .map-frame > svg.known .map-power.sel { font-size: 20px; }
+.worldmap .map-frame > svg.known .map-label { font-size: 16px; }
 .worldmap .map-pointer-text { font-family: var(--head); font-size: 14px; font-weight: 700; fill: #2b1d14; }
 /* the known world dressed as an old map: ranges, capitals, the cartouche (R389) */
 .worldmap .map-range { font-family: var(--body); font-style: italic; font-size: 14px; letter-spacing: 2.5px; fill: #5b4636; opacity: .85; }
@@ -833,14 +833,14 @@ kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-righ
 .worldmap .map-friend { cursor: pointer; }
 .worldmap .map-friend-name { font-family: var(--body); font-style: italic; font-size: 15px; font-weight: 600; fill: #6e4f12; pointer-events: none; }
 .worldmap .map-friend:hover path { fill: #e0b83a; }
-.worldmap > svg:not(.known) .map-friend-name { font-size: 11px; }
+.worldmap .map-frame > svg:not(.known) .map-friend-name { font-size: 11px; }
 /* R510: one your house knew who is dead by the year shown: his mark greyed and faded, still hovered, never written to */
 .worldmap .map-friend.dead, .worldmap .map-known.dead, .worldmap .map-roof.dead { opacity: .55; }
 .worldmap .map-friend.dead path, .worldmap .map-friend.dead:hover path { fill: #a8a196; }
 .worldmap .map-friend.dead .map-friend-name { fill: #857b6c; }
 .worldmap .map-cartouche-title { font-family: var(--head); font-size: 21px; font-weight: 700; letter-spacing: 3px; fill: #5b1f14; }
 .worldmap .map-cartouche-year { font-family: var(--head); font-size: 15px; letter-spacing: 2px; fill: #2b1d14; }
-.worldmap > svg.known .region.hot { filter: brightness(1.1) saturate(1.2); }
+.worldmap .map-frame > svg.known .region.hot { filter: brightness(1.1) saturate(1.2); }
 .worldmap .map-pointer:hover .map-pointer-text { text-decoration: underline; }
 /* R400: the wars on the map, from one side's name to the other's */
 /* kin and sworn allies (Wars view): the wide invisible stroke takes the hover and the keyboard */
@@ -859,20 +859,20 @@ kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-righ
 .worldmap svg.known .map-warline.new { stroke-width: 3.8; }
 /* R475: the wandering peoples' roads (Wars and Your life views): the years beside the legs, with the names' pale halo */
 .worldmap .map-wander-year { font-family: var(--body); font-style: italic; font-weight: 600; fill: #33415c; paint-order: stroke; stroke: rgba(244,236,218,.85); stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none; }
-.worldmap > svg.east .map-wander-year { stroke-width: 1.9px; }
+.worldmap .map-frame > svg.east .map-wander-year { stroke-width: 1.9px; }
 /* R494: the house's men abroad: the trading city's name beside its amphora */
 .worldmap .map-agent-name { font-family: var(--body); font-style: italic; font-weight: 600; paint-order: stroke; stroke: rgba(244,236,218,.85); stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none; }
-.worldmap > svg.east .map-agent-name { stroke-width: 1.9px; }
+.worldmap .map-frame > svg.east .map-agent-name { stroke-width: 1.9px; }
 /* R507: a letter's days at the middle of its dotted way, in the Your-life view (ui/mapCursus.tsx) */
 .worldmap .map-letter-days { font-family: var(--body); font-style: italic; font-weight: 700; font-size: 11px; fill: #4a3626; paint-order: stroke; stroke: rgba(244,236,218,.9); stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none; }
-.worldmap > svg.known .map-letter-days { font-size: 14px; }
-.worldmap > svg.east .map-letter-days { font-size: 7px; stroke-width: 1.9px; }
+.worldmap .map-frame > svg.known .map-letter-days { font-size: 14px; }
+.worldmap .map-frame > svg.east .map-letter-days { font-size: 7px; stroke-width: 1.9px; }
 /* R496: the raiders' seas, their names written in the hatch, and the towns of their havens and raids */
 .worldmap .map-raid-name { font-family: var(--body); font-style: italic; font-weight: 600; letter-spacing: .04em; paint-order: stroke; stroke: rgba(205,213,204,.9); stroke-width: 3px; stroke-linejoin: round; }
 .worldmap .map-raid-town { font-family: var(--body); font-style: italic; font-weight: 600; paint-order: stroke; stroke: rgba(244,236,218,.85); stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none; }
-.worldmap > svg.east .map-raid-name, .worldmap > svg.east .map-raid-town { stroke-width: 1.9px; }
+.worldmap .map-frame > svg.east .map-raid-name, .worldmap .map-frame > svg.east .map-raid-town { stroke-width: 1.9px; }
 .worldmap .map-god-name { font-family: var(--body); font-style: italic; font-weight: 600; paint-order: stroke; stroke: rgba(244,236,218,.88); stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none; }
-.worldmap > svg.east .map-god-name { stroke-width: 1.9px; }
+.worldmap .map-frame > svg.east .map-god-name { stroke-width: 1.9px; }
 .worldmap .map-sacrum.ruin .map-god-name { font-weight: 500; }
 .worldmap .map-wander-hit { cursor: help; outline: none; }
 .worldmap .map-wander-hit:focus-visible circle { stroke: rgba(51,65,92,.45); stroke-width: 1.5px; }
@@ -881,7 +881,7 @@ kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-righ
 .worldmap .map-road-name.uneasy { fill: #6e4f12; }
 .worldmap .map-road-name.war { fill: #7a1a12; }
 .worldmap .map-road-name.winter { fill: #5d5447; }
-.worldmap > svg.known .map-road-name { font-size: 19px; }
+.worldmap .map-frame > svg.known .map-road-name { font-size: 19px; }
 .worldmap .map-road { cursor: pointer; }
 /* the year's news beyond the frontier, under the World map: each opens its people's card */
 .world-year { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -891,31 +891,31 @@ kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-righ
 .world-year-item .t { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 /* R408: the East zoomed in from the known world: its names at half the known world's size in map units, so on the
  * screen they read a little larger than there, with room between them */
-.worldmap > svg.east .map-power { font-size: 9px; }
-.worldmap > svg.east .map-power.sel { font-size: 10px; }
-.worldmap > svg.east .map-label { font-size: 8px; letter-spacing: .5px; }
-.worldmap > svg.east .map-sub { font-size: 7px; }
-.worldmap > svg.east .map-works { font-size: 6px; }
-.worldmap > svg.east .map-rome { font-size: 8px; }
-.worldmap > svg.east .map-cap-name { font-size: 9px; }
-.worldmap > svg.east .map-friend-name { font-size: 8px; }
-.worldmap > svg.east .map-range { font-size: 7px; letter-spacing: 1.2px; }
-.worldmap > svg.east .map-road-name { font-size: 9px; letter-spacing: .2px; }
-.worldmap > svg.east .map-warline { stroke-width: 1.3; stroke-dasharray: 4 2; }
-.worldmap > svg.east .map-warline.rome { stroke-dasharray: none; }
-.worldmap > svg.east .map-warline.new { stroke-width: 1.9; }
-.worldmap > svg.east .map-cap:hover circle:first-of-type, .worldmap > svg.east .map-cap.sel circle:first-of-type { stroke-width: 1.2; }
-.worldmap > svg.east .map-region-name { font-family: var(--head); font-size: 7px; letter-spacing: .8px; fill: #6b4a3a; opacity: .85; }
+.worldmap .map-frame > svg.east .map-power { font-size: 9px; }
+.worldmap .map-frame > svg.east .map-power.sel { font-size: 10px; }
+.worldmap .map-frame > svg.east .map-label { font-size: 8px; letter-spacing: .5px; }
+.worldmap .map-frame > svg.east .map-sub { font-size: 7px; }
+.worldmap .map-frame > svg.east .map-works { font-size: 6px; }
+.worldmap .map-frame > svg.east .map-rome { font-size: 8px; }
+.worldmap .map-frame > svg.east .map-cap-name { font-size: 9px; }
+.worldmap .map-frame > svg.east .map-friend-name { font-size: 8px; }
+.worldmap .map-frame > svg.east .map-range { font-size: 7px; letter-spacing: 1.2px; }
+.worldmap .map-frame > svg.east .map-road-name { font-size: 9px; letter-spacing: .2px; }
+.worldmap .map-frame > svg.east .map-warline { stroke-width: 1.3; stroke-dasharray: 4 2; }
+.worldmap .map-frame > svg.east .map-warline.rome { stroke-dasharray: none; }
+.worldmap .map-frame > svg.east .map-warline.new { stroke-width: 1.9; }
+.worldmap .map-frame > svg.east .map-cap:hover circle:first-of-type, .worldmap .map-frame > svg.east .map-cap.sel circle:first-of-type { stroke-width: 1.2; }
+.worldmap .map-frame > svg.east .map-region-name { font-family: var(--head); font-size: 7px; letter-spacing: .8px; fill: #6b4a3a; opacity: .85; }
 .worldmap .map-battle { pointer-events: all; cursor: default; }
 .worldmap .map-peace { font-family: var(--body); font-style: italic; font-size: 13px; font-weight: 600; fill: #3f6a35; pointer-events: all; }
-.worldmap > svg:not(.known) .map-peace { font-size: 10px; }
-.worldmap > svg.east .map-peace { font-size: 7px; }
+.worldmap .map-frame > svg:not(.known) .map-peace { font-size: 10px; }
+.worldmap .map-frame > svg.east .map-peace { font-size: 7px; }
 /* R420: the house's map. In the Your-house view the house's record ("governed 117 BC") is written in the gold of the
  * edges, your post on a smaller line beneath it; the house's marks take the keyboard and show their hover on focus */
 .worldmap .map-sub.gov { fill: #6e4f12; }
 .worldmap .map-sub2 { font-family: var(--body); font-style: italic; font-size: 10px; font-weight: 600; fill: #2b1d14; }
-.worldmap > svg.known .map-sub2 { font-size: 12px; }
-.worldmap > svg.east .map-sub2 { font-size: 6px; }
+.worldmap .map-frame > svg.known .map-sub2 { font-size: 12px; }
+.worldmap .map-frame > svg.east .map-sub2 { font-size: 6px; }
 .worldmap .map-focus { outline: none; }
 .worldmap .map-focus:focus-visible text { text-decoration: underline; fill: #8c1c13; }
 .worldmap .map-focus:focus-visible path { stroke: #8c1c13; }
@@ -1563,9 +1563,9 @@ html[data-theme="dark"] .forum-view .forum-art {
 .fa-place:hover > g, .fa-place:focus > g { filter: brightness(1.14); }
 .fa-place:focus-visible > rect:last-child { stroke: var(--rubric); stroke-width: 1.5; }
 
-.worldmap > svg, .pm-map { border: 0; border-radius: 0; }
+.worldmap .map-frame > svg, .pm-map { border: 0; border-radius: 0; }
 /* the maps by lamplight: the same plate with its lights turned over and its hues kept */
-html[data-theme="dark"] .worldmap > svg, html[data-theme="dark"] .pm-map, html[data-theme="dark"] .map-legend .sw, html[data-theme="dark"] .map-legend .pin-ico { filter: invert(0.88) hue-rotate(180deg) sepia(0.18) saturate(1.1); }
+html[data-theme="dark"] .worldmap .map-frame > svg, html[data-theme="dark"] .pm-map, html[data-theme="dark"] .map-legend .sw, html[data-theme="dark"] .map-legend .pin-ico { filter: invert(0.88) hue-rotate(180deg) sepia(0.18) saturate(1.1); }
 html[data-theme="dark"] .worldmap .map-power { fill: color-mix(in srgb, var(--pc, #857868) 52%, #000) !important; }
 html[data-theme="dark"] .worldmap .map-sea { fill: #3f5650; }
 .dcount { margin-left: 10px; padding-left: 10px; border-left: 1px solid var(--rule); font-family: var(--body); font-style: normal; }
@@ -1641,3 +1641,16 @@ html[data-theme="dark"] .worldmap .map-sea { fill: #3f5650; }
 .nature-mark { margin-left: 8px; font-size: 0.85rem; font-style: italic; white-space: nowrap; color: var(--ink-soft); }
 .nature-mark.way-for, .nature-mark.way-own { color: var(--green, #3f6b3a); }
 .nature-mark.way-against, .nature-mark.way-bar { color: var(--red); }
+
+/* ═══════ the second cycle's screens ═══════ */
+.map-frame.near { overflow: auto; max-height: 76vh; overscroll-behavior: contain; }
+.worldmap .map-frame.near > svg { width: 200%; max-height: none; }
+.title-scene.under .ts-man { display: none; }
+@media (max-width: 720px) { .set-place { display: none; } }
+@media (max-width: 720px) { .worldmap .map-frame.near > svg { width: 1000px; max-width: none; } }
+.stemma-role { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+/* the shut button has its own margin: nothing written runs under it */
+.modal:has(> .modal-shut) { padding-right: max(20px, 46px); }
+.modal.modal-scene:has(> .modal-shut) { padding-right: 0; }
+.modal.modal-scene .modal-more { bottom: -22px; }
+.board { border-radius: 0; }

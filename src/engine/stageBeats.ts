@@ -71,7 +71,7 @@ const tries = (label: string, stat: StatKey, difficulty: number, good: Say, bad:
 });
 /** An answer that leaves the odds alone. */
 const plain = (label: string, hint: string, text: Say, gain: (s: GameState) => string[] = () => [], press = ''): EventOption => ({
-  label, hint: () => `${hint}; the odds of what follows do not change (0%)`,
+  label, hint: () => `${hint}; it does not change the odds of what follows`,
   effect: (s, c) => { carry(s, c, 0, press); return fx.join(sayOf(text, s, c), ...gain(s)); },
 });
 const stage = (kind: 'battle' | 'triumph' | 'funeral') => (_s: GameState, c: Ctx) => ({ kind, step: Number(c.step ?? 1), of: Number(c.of ?? 1) });
@@ -196,7 +196,7 @@ const EV: Record<string, EventDef> = {
     id: 'stage_heir', image: '🕯', title: () => 'The Night Before the Funeral', valid: holds, stage: stage('funeral'),
     text: (s, c) => `${c.deceased} lies in the atrium, feet to the door. ${houseHasMasks(s) ? 'The actors have come for the masks, and are being shown which ancestor walks in front of which. ' : ''}The whole house has gone quiet, and then you understand why. Everyone in it is waiting to be told what to do, and it is you they are waiting for.\n\nTomorrow the procession goes to the Forum.`,
     options: [
-      { label: 'Go round the house and speak to everyone in it.', hint: () => 'Stress −2; the odds of a good speech tomorrow do not change (0%)', effect: (s) => fx.join('The cook cries, and the old doorkeeper calls you by the dead man\'s title without noticing', fx.stress(s, -2)) },
+      { label: 'Go round the house and speak to everyone in it.', hint: () => 'Stress −2; it does not change the odds of a good speech tomorrow', effect: (s) => fx.join('The cook cries, and the old doorkeeper calls you by the dead man\'s title without noticing', fx.stress(s, -2)) },
       { label: 'Sit up with a tablet and work out what must be said.',
         hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 7))}: if you give the speech tomorrow, its odds +${EDGE}%; otherwise −${EDGE}%`,
         blocked: (s) => (age(s, player(s)) < 12 ? 'You are too young to speak in the Forum.' : null),
@@ -210,7 +210,7 @@ const EV: Record<string, EventDef> = {
     id: 'stage_bier', image: '⚱', title: () => 'Before the Procession', valid: holds, stage: stage('funeral'),
     text: (s, c) => `The street outside the house of ${who(c, s)} is full from wall to wall. The flute-players are trying their instruments, and a man with a list is putting people in their order. You have come early. Several people have noticed that you have come at all.`,
     options: [
-      plain('Take the place the man with the list gives you.', 'Safe', 'It is not a bad place. You wait for the bier with the rest'),
+      plain('Take your place in the line, and wait.', 'Safe', (s) => (s.princepsId === s.playerId ? 'The man with the list bows, and moves the whole line back a step. You wait for the bier as anyone would' : 'It is not a bad place. You wait for the bier with the rest')),
       tries('Go in and say a word to the family.', 'oratory', 7, 'You say it simply, and it is taken simply', 'You have hardly begun when they turn to the next man'),
       tries('Listen to what the old men are saying about him.', 'learning', 7, 'You hear a story that nobody has written down, and you will know where to use it', 'You hear four stories, and in each of them he did the same thing in a different war'),
     ],

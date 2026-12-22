@@ -43,7 +43,7 @@ export function Senate({ s }: { s: GameState }) {
           <span class="muted" data-tip="To lead a bloc you need rank 3+ (praetorian), standing 60+ with the faction, and a stronger claim (dignitas, rank, standing) than its senior man. A leader's vote swings about 12% of the bloc, adds +3 at elections and 2 influence a month."> ⓘ</span>
         </div>
         <div class="small muted" style={{ marginTop: 2 }}>
-          Princeps Senatus: {s.senate.princepsSenatus && s.people[s.senate.princepsSenatus]?.alive ? shortName(s.people[s.senate.princepsSenatus]) : '—'} · Presiding consuls: {(s.magistrates.consul ?? []).map((id) => shortName(s.people[id])).join(', ') || '—'}
+          Princeps Senatus: {s.senate.princepsSenatus && s.people[s.senate.princepsSenatus]?.alive ? shortName(s.people[s.senate.princepsSenatus]) : '—'} · Presiding {(s.magistrates.consul ?? []).length === 1 ? 'consul' : 'consuls'}: {(s.magistrates.consul ?? []).map((id) => shortName(s.people[id])).join(', ') || '—'}
         </div>
       </div>
       <Magistrates s={s} />
