@@ -50,7 +50,7 @@ function atLeg(id: string, ym: YM, opt: { age?: number; senator?: boolean; digni
   let ld: Person;
   if (l.lead) {
     ld = man(s, l.lead.hist[0]);
-    if (id === 'it_caesar') { for (const p of Object.values(s.people)) if (p.hist === 'pompey' || p.hist === 'pompey_m') p.alive = false; s.sflags.dictator = ld.id; }
+    if (id === 'it_caesar') { for (const p of Object.values(s.people)) if (p.hist === 'pompey' || p.hist === 'pompey_m') p.alive = false; s.sflags.dictator = ld.id; ld.offices.push({ office: 'princeps', year: -49 }); } // R536: his war made him master of Rome
     if (id === 'it_constantinus') { s.era = 'civil_war'; s.sflags.cwRebel = ld.id; s.sflags.cwSide = 'rebel'; }
     if (id === 'it_scipio' || id === 'it_scipio2' || id === 'it_scipio3') war(s, 'hannibal');
     if (id === 'it_aemilianus') war(s, 'numantia');

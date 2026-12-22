@@ -81,6 +81,8 @@ describe('R526: Pompey on the throne in 52 BC', () => {
     const caesar = figure(s, 'caesar')!;
     caesar.alive = true; caesar.exiled = false;
     caesar.offices.push({ office: 'consul', year: -48 });
+    expect(holds(s, GATES.it_caesar)).toBe(false); // R536: without his war there is no Pelusium
+    s.era = 'civil_war'; s.sflags.cwRebel = caesar.id;
     expect(holds(s, GATES.it_caesar)).toBe(true);
     expect(leaderOf(s, caesarLeg)?.id).toBe(caesar.id);
   });

@@ -79,6 +79,7 @@ it('Caesar restores the condemned in 49 BC', () => {
   exileNpc(s, foe);
   markExiled(s, foe.id, 'ambitus', -52);
   s.year = -49; s.month = 11; s.era = 'civil_war';
+  s.sflags.cwRebel = Object.values(s.people).find((p) => p.hist === 'caesar')!.id; // R536: his war
   reditusMonthly(s);
   expect(foe.exiled).toBe(false);
   expect(s.flags.reditusAmnesty).toBe(1);

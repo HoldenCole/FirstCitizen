@@ -341,9 +341,12 @@ describe('R471: one of the thousand Achaeans', () => {
 });
 
 describe('R471: the siege of Massilia, 49 BC', () => {
+  // R536: the siege belongs to Caesar's civil war, so the war must be on
+  const caesarMarches = (s: GameState) => { s.era = 'civil_war'; s.sflags.cwRebel = Object.values(s.people).find((p) => p.hist === 'caesar')!.id; };
   it('a soldier in the lines in Gaul is put to the siege works; an exile in the city carries stones', () => {
     const s = senator(-49, 3);
     bring(s, 'caesar', 'Iulius', -100);
+    caesarMarches(s);
     s.player.soldier = { rank: 1, renown: 10, regard: 50, bond: 50, province: 'gallia_transalpina', campaigns: 2, wounds: 0, enlistedYear: -52, comrades: [], lastFight: 0 } as Soldier;
     graeciaMonthly(s);
     expect(s.pending.map((p) => p.eventId)).toContain('gr_massilia_siege');
@@ -355,6 +358,7 @@ describe('R471: the siege of Massilia, 49 BC', () => {
 
     const e = senator(-49, 4);
     bring(e, 'caesar', 'Iulius', -100);
+    caesarMarches(e);
     player(e).exiled = true; e.sflags.exsAt = 'massilia'; e.player.inRome = false;
     graeciaMonthly(e);
     expect(e.pending.map((p) => p.eventId)).toContain('gr_massilia_exile');
@@ -362,6 +366,7 @@ describe('R471: the siege of Massilia, 49 BC', () => {
 
     const away = senator(-49, 4);
     bring(away, 'caesar', 'Iulius', -100);
+    caesarMarches(away);
     graeciaMonthly(away);
     expect(away.pending.some((p) => /gr_massilia_(siege|exile)/.test(p.eventId))).toBe(false);
   });

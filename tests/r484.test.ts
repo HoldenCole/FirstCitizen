@@ -284,6 +284,9 @@ describe('Proposal 6: kings\' sons of dated treaties in a Roman house', () => {
     for (const warm of [true, false]) {
       const s = senator('catiline', -29);
       s.sflags.regiiDone = 'juba';
+      // R536: Caesar's word needs a Caesar (Octavian, master of Rome since Alexandria fell)
+      const oct = Object.values(s.people).find((p) => p.alive && p.gender === 'm' && p.id !== s.playerId && p.familyId !== s.playerFamilyId && !p.hist)!;
+      oct.hist = 'octavian'; s.era = 'principate'; s.princepsId = oct.id;
       runRegii(s);
       const arrive = s.pending.shift()!;
       expect(arrive.eventId).toBe('regius_arrives');
