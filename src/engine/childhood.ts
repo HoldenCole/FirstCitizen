@@ -466,10 +466,11 @@ const CHILD_EVENTS: Record<string, EventDef> = {
   child_tablet: {
     id: 'child_tablet', image: '✍️', title: () => 'Letters on a Wax Tablet',
     weight: (s) => (isWard(s) && myAge(s) >= 4 && myAge(s) <= 6 && !studied(s, 'letters') ? 2 : 0), once: true,
-    text: () => 'Your mother (or the old Greek who keeps the accounts) cuts the letters into a wax tablet and lets you trace them with a stylus, as Quintilian says every good parent should, long before school.',
+    // Quintilian's book on the orator's schooling came out about AD 95
+    text: (s) => `Your mother (or the old Greek who keeps the accounts) cuts the letters into a wax tablet and lets you trace them with a stylus${s.year >= 95 ? ', as Quintilian says every good parent should' : ''}, long before school.`,
     options: [
       { label: 'Trace them until you know them.', hint: (s) => `Learning check ${pct(fx.checkChance(s, 'learning', 4))}: you can read before school (Letters done, learning +1); otherwise stress +2`, effect: (s) => { if (fx.roll(s, fx.checkChance(s, 'learning', 4))) { (s.player.diplomas ??= []).push('letters'); log(s, 'You learned to read at your mother\'s knee.', 'family'); return fx.join(`At ${myAge(s)} you can read. The household is astonished; Letters is done without school`, fx.improve(s, 'learning')); } return fx.join('The letters swim. You will learn them at school', fx.stress(s, 2)); } },
-      { label: 'Draw horses instead.', hint: () => 'Stress −4', effect: (s) => fx.stress(s, -4) },
+      { label: 'Draw horses instead.', hint: () => 'Stress −4', effect: (s) => fx.join('The wax is soon a cavalry charge, and nobody has the heart to smooth it out', fx.stress(s, -4)) },
     ],
   },
   child_prodigy: {

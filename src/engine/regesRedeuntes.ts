@@ -143,8 +143,9 @@ export const REDITUS: Reditus[] = [
   // Dio 66.15.3–5; Josephus, Antiquities 19.360–362
   { id: 'rr_agrippa', year: 75, month: 4, power: 'judaea', name: 'Agrippa II', caesar: ['vespasian'], who: 'rome', needs: (s) => !fallen(s, 'titus'),
     away: 'King Agrippa, who grew up at Claudius\' court, has come back to Rome with his sister Queen Berenice and been given a praetor\'s rank. Berenice lives on the Palatine with Titus, and a Cynic who denounced the pair of them in the theatre has been flogged.' },
-  // Dio 68.30.3
-  { id: 'rr_parthamaspates', year: 116, month: 6, power: 'parthia', name: 'Parthamaspates', court: 'parthia', caesar: ['trajan_f'], who: 'company', provinces: ['syria', 'cilicia'],
+  // Dio 68.30: at Babylon Trajan heard the country had risen behind him, and crowned Parthamaspates when he came back to
+  // Ctesiphon, so the coronation comes after comes_babylon and before Hatra (data/itinera.ts)
+  { id: 'rr_parthamaspates', year: 116, month: 9, power: 'parthia', name: 'Parthamaspates', court: 'parthia', caesar: ['trajan_f'], who: 'company', provinces: ['syria', 'cilicia'],
     needs: (s) => s.sflags.hwc_parthia2_ctesiphon === 'won',
     away: 'At Ctesiphon, Trajan has set the diadem on the head of Parthamaspates, a prince of the Arsacid house who fought on Rome\'s side, and named him king of the Parthians, while the towns of Mesopotamia rise behind the army.' },
   // Dio 69.15.3; Historia Augusta, Antoninus Pius 9.6 (the year is guessed)

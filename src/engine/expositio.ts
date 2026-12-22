@@ -65,6 +65,8 @@ export const FOUND_ODDS = 0.35;
 /** The Church's condemnation in public (Constantine's bishops), Constantine's law on finders, Valentinian's ban. */
 export const CHURCH_YEAR = 318;
 export const FINDER_YEAR = 331;
+/** Trajan's answer to Pliny on the foundlings of Bithynia (Pliny, Letters 10.66). */
+const TRAJAN_RULED = 111;
 export const LAW_YEAR = 374;
 /** Months until the later scenes. */
 export const BACK_MIN = 12 * 12;
@@ -357,8 +359,9 @@ const EV: Record<string, EventDef> = {
       const who = r.father === s.playerId ? `the child you had exposed in ${yearLabel(r.by)}, the year ${he(f)} was born` : `the child ${by ? shortName(by) : 'your father'} had exposed in ${yearLabel(r.by)}`;
       const law = s.year >= FINDER_YEAR
         ? `By Constantine's law the man who took ${him(f)} up may keep ${him(f)} as slave or as child, as he likes, and whoever exposed ${him(f)} can never claim ${him(f)} back. Only he can set ${him(f)} free, and he names his price: ${fmtMoney(ransom(s))} denarii.`
-        : `In law ${he(f)} was born free, and exposure does not make a slave of a free child: Trajan ruled that such foundlings may claim their freedom without paying back the cost of their keep. But the man who raised ${him(f)} will fight the claim through every court in Rome unless he is paid for his years: ${fmtMoney(ransom(s))} denarii, the advocates say.`;
-      return `In ${PLACES[Number(r.where)] ?? PLACES[0]} there is a ${f ? 'girl' : 'young man'} of about ${keptAge(s, r)} called ${r.name}, a slave since ${he(f)} was found, who has been showing a little box of tokens to anyone who will listen, as foundlings do: a tin rattle, a silver crescent, and a ring with a chipped red stone. Your steward knows the ring. ${cap(he(f))} is your ${kin}: ${who}.${m ? ` ${shortName(m)} has held the ring in her hand, and has not spoken since.` : ''}\n\n${law}`;
+        : `In law ${he(f)} was born free, and exposure does not make a slave of a free child${s.year >= TRAJAN_RULED ? ': Trajan ruled that such foundlings may claim their freedom without paying back the cost of their keep' : ''}. But the man who raised ${him(f)} will fight the claim through every court in Rome unless he is paid for his years: ${fmtMoney(ransom(s))} denarii, the advocates say.`;
+      const place = PLACES[Number(r.where)] ?? PLACES[0];
+      return `${place.startsWith('a farm') ? 'On' : 'In'} ${place} there is a ${f ? 'girl' : 'young man'} of about ${keptAge(s, r)} called ${r.name}, a slave since ${he(f)} was found, who has been showing a little box of tokens to anyone who will listen, as foundlings do: a tin rattle, a silver crescent, and a ring with a chipped red stone. Your steward knows the ring. ${cap(he(f))} is your ${kin}: ${who}.${m ? ` ${shortName(m)} has held the ring in her hand, and has not spoken since.` : ''}\n\n${law}`;
     },
     options: [
       { label: 'Acknowledge the child: buy the freedom, and bring the child home.',

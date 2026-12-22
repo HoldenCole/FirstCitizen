@@ -164,7 +164,7 @@ function marcella(y: number): string {
 function giftPrecedent(y: number): string {
   if (y >= 410) return 'as Melania and Pinianus sold their estates in half the provinces of the Empire';
   if (y >= 404) return 'as Melania and Pinianus are selling their estates in half the provinces of the Empire';
-  if (y >= 385) return 'as Paula gave hers away before she sailed for Bethlehem';
+  if (y >= 386) return 'as Paula gave hers away before she sailed for Bethlehem';
   if (y >= 372) return 'as the elder Melania sold hers and sailed for Egypt';
   return 'as the Gospel bids the rich young man';
 }

@@ -1857,7 +1857,7 @@ const EV: Record<string, EventDef> = {
         hint: (s) => `${pct(courtOdds.firm(s))} (intrigue) the envoys give way: attitude to Rome −4, their regard for you +10; if they go home angry: attitude to Rome −8, their regard for you +4, ${favourWord(s, imp(s), -6)} (Rome hears whose counsel it was)`,
         effect: (s, c) => {
           const id = String(c.pid);
-          if (chance(s, courtOdds.firm(s))) return fx.join(`You tell ${theTitle(s, id)} how ${imp(s) ? 'Caesar\'s men bargain' : 'the Senate bargains'}, and where it gives way. The envoys go home with less than they came for, and ${theTitle(s, id)} knows whom to thank`, shift(s, id, -4, 10));
+          if (chance(s, courtOdds.firm(s))) return fx.join(`You tell ${theTitle(s, id)} how ${imp(s) ? 'Caesar\'s men bargain, and where they give way' : 'the Senate bargains, and where it gives way'}. The envoys go home with less than they came for, and ${theTitle(s, id)} knows whom to thank`, shift(s, id, -4, 10));
           return fx.join(`${cap1(theTitle(s, id))} bargains as you taught ${him(s, id)}, and the envoys go home angry. Rome hears whose counsel it was`, shift(s, id, -8, 4), favour(s, imp(s), -6));
         } },
       { label: 'Ask to meet the envoys yourself.',

@@ -53,7 +53,7 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => `${shortName(s.people[String(c.eid)])} has had an antiquarian of his own go through your pedigree, and reads the result aloud in the Senate: the king of Alba Longa never existed, the family of Tusculum is extinct, and the label beneath your mask was painted last year. The House is laughing.`,
     options: [
       { label: 'Answer him from the annals.', hint: (s) => `Learning check ${pct(answerChance(s))}: you bury him in citations and the laughter turns (dignitas +2, his opinion −10); otherwise dignitas −8`,
-        effect: (s, c) => { const e = s.people[String(c.eid)]; if (fx.roll(s, answerChance(s))) { if (e) addOpinion(e, -10, 'you made a fool of him'); return fx.join('You quote Cato\'s Origins, Fabius Pictor, and two Greek historians nobody has read. By the end the House is not sure who is lying.', fx.dignitas(s, 2)); } return fx.join('You quote an annalist who turns out to be the antiquarian you paid.', fx.dignitas(s, -8)); } },
+        effect: (s, c) => { const e = s.people[String(c.eid)]; if (fx.roll(s, answerChance(s))) { if (e) addOpinion(e, -10, 'you made a fool of him'); return fx.join(`You quote ${s.year > -149 ? 'Cato\'s Origins, Fabius Pictor' : 'Fabius Pictor, Cincius Alimentus'}, and two Greek historians nobody has read. By the end the House is not sure who is lying.`, fx.dignitas(s, 2)); } return fx.join('You quote an annalist who turns out to be the antiquarian you paid.', fx.dignitas(s, -8)); } },
       { label: 'Have the label repainted, and say nothing.', hint: () => 'Dignitas −4', effect: (s) => { s.flags.maskForged = 3; return fx.join('The king of Alba Longa disappears from your atrium overnight.', fx.dignitas(s, -4)); } },
     ],
   },

@@ -32,7 +32,7 @@ const EV: Record<string, EventDef> = {
   tutor_will: {
     id: 'tutor_will', image: '🖋', title: () => 'A guardian for the boy',
     valid: (s, c) => !!s.people[String(c.heir)]?.alive,
-    text: (s, c) => `Your lawyer has the will open on the table, and has stopped at the clause he always stops at with men of your age. ${shortName(s.people[String(c.heir)])} is ${age(s, s.people[String(c.heir)])}. If you die before he takes the toga, someone will hold the estate for him, and the law will take the man you name here over any kinsman. "Choose," he says, "as if you were choosing the man who will rob him. Because if you choose badly, that is what he will be."`,
+    text: (s, c) => `Your lawyer has the will open on the table, and has stopped at the clause he always stops at with men of your age. ${shortName(s.people[String(c.heir)])} is ${age(s, s.people[String(c.heir)]) || 'not yet a year old'}. If you die before he takes the toga, someone will hold the estate for him, and the law will take the man you name here over any kinsman. "Choose," he says, "as if you were choosing the man who will rob him. Because if you choose badly, that is what he will be."`,
     options: [
       { label: 'Name your closest friend in the Senate.', labelFn: (s, c) => { const p = who(s, c, 'friend'); return p ? `Name ${shortName(p)}, your closest friend in the Senate.` : 'Name your closest friend in the Senate.'; },
         hint: () => 'He loves you; whether he is honest is another matter. His opinion +6',

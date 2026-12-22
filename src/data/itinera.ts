@@ -19,8 +19,8 @@
 //   68.9.3–7); the deserters sent to kill Trajan in Moesia, and the price Decebalus set on Longinus (Dio 68.11.3–68.12).
 //   The war itself is data/histwars.ts dacia, broken by the peace of 102.
 // - Trajan's Parthian war, AD 113–117: Athens, Antioch, Satala and the kings, Elegeia (romeVisitors vis_parthamasiris),
-//   Edessa, the earthquake at Antioch, Ctesiphon, the Ocean (extremaOrbis edge_oceanus; regesRedeuntes
-//   rr_parthamaspates), Babylon, Hatra; he dies at Selinus in August 117 (Dio 68.17–33).
+//   Edessa, the earthquake at Antioch, Ctesiphon, the Ocean (extremaOrbis edge_oceanus), Babylon,
+//   Ctesiphon again (regesRedeuntes rr_parthamaspates), Hatra; he dies at Selinus in August 117 (Dio 68.17–33).
 // - Hadrian's first journey, AD 121–125: Gaul, the German frontier, Britain and the wall, Tarraco, the Euphrates
 //   (colloquia colq_osroes), Asia, Athens, Sicily (Historia Augusta, Hadrian 10–13; Dio 69.9–10).
 // - Hadrian's second journey, AD 128–132: Athens, Asia, Cappadocia (colloquia colq_kings), Antioch, Gerasa, Jerusalem
@@ -173,12 +173,12 @@ export const ITINERA: Iter[] = [
     id: 'it_traianus2', caesar: ['trajan_f'], from: [115, 9], to: [117, 7], join: [115, 10], home: [116, 10],
     provinces: ['syria'], powers: ['parthia'],
     route: [[115, 9, 'at Antioch', 'syria'], [116, 2, 'on the Tigris', 'syria'], [116, 5, 'at Ctesiphon', 'syria'], [116, 6, 'on the shore of the Ocean', 'syria'],
-      [116, 8, 'at Babylon', 'syria'], [116, 10, 'before Hatra', 'syria'], [117, 1, 'at Antioch', 'syria'], [117, 6, 'at Selinus in Cilicia', 'cilicia']],
+      [116, 8, 'at Babylon', 'syria'], [116, 9, 'at Ctesiphon', 'syria'], [116, 10, 'before Hatra', 'syria'], [117, 1, 'at Antioch', 'syria'], [117, 6, 'at Selinus in Cilicia', 'cilicia']],
     stops: [
       { id: 'comes_terrae_motus', year: 115, month: 11, at: 'at Antioch', province: 'syria' },
       { id: 'edge_oceanus', year: 116, month: 6, at: 'on the shore of the Ocean', province: 'syria', power: 'parthia', met: true },
-      { id: 'rr_parthamaspates', year: 116, month: 6, at: 'at Ctesiphon', province: 'syria', power: 'parthia', met: true },
       { id: 'comes_babylon', year: 116, month: 8, at: 'at Babylon', province: 'syria', power: 'parthia' },
+      { id: 'rr_parthamaspates', year: 116, month: 9, at: 'at Ctesiphon', province: 'syria', power: 'parthia', met: true },
     ],
     perils: { fever: 0.12, ambush: 0.1 }, title: 'Trajan\'s war in Mesopotamia',
   },

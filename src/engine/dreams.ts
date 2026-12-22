@@ -81,13 +81,15 @@ export const healChance = (s: GameState) => clamp(0.35 + rel(s).pietas / 200, 0.
 ACTIONS.push({
   id: 'incubation', name: 'Sleep in the Temple of Aesculapius', category: 'self',
   desc: 'On Tiber Island the sick sleep in the god’s portico and wait for him to come in a dream with a cure. The priests interpret; the grateful leave clay models of what was healed.',
-  visible: (s) => player(s).health < 60 && !isChristian(s),
+  // the temples were shut by law in 391
+  visible: (s) => player(s).health < 60 && s.year < 391 && !isChristian(s),
   blocked: (s) => notInRome(s) ?? (s.player.money < INCUBATION ? `The offering costs ${INCUBATION} denarii.` : s.stats.monthsPlayed - (s.flags.incubationAt ?? -99) < 12 ? 'The priests will not take you back within the year.' : null),
   odds: (s) => healChance(s),
+  gain: () => `Costs ${INCUBATION} denarii. The god comes: health +12, stress −5; otherwise a night\'s rest: health +2`,
   run: (s) => {
     s.flags.incubationAt = s.stats.monthsPlayed;
     const paid = fx.money(s, -INCUBATION);
-    if (chance(s, healChance(s))) return fx.join(paid, 'In the night a tall man with a staff and a snake bends over you and tells you to eat no beans and walk by the river each morning. The priests nod: it is the god.', fx.health(s, 12), fx.stress(s, -5));
-    return fx.join(paid, 'You sleep badly among the coughing and wake with nothing but a stiff neck.', fx.health(s, 2));
+    if (chance(s, healChance(s))) return fx.join('In the night a tall man with a staff and a snake bends over you and tells you to eat no beans and walk by the river each morning. The priests nod: it is the god', paid, fx.health(s, 12), fx.stress(s, -5));
+    return fx.join('You sleep badly among the coughing and wake with nothing but a stiff neck', paid, fx.health(s, 2));
   },
 });

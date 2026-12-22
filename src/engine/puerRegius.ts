@@ -40,13 +40,13 @@ export const PRINCES: Prince[] = [
   { id: 'demetrius_mac', power: 'macedon', from: -196, to: -191,
     dies: { year: -180, line: 'Word comes from Macedon: Demetrius, King Philip\'s younger son, who learned his Latin among the boys of Rome beside you, is dead. Men say his father had him killed on his brother Perseus\' word, for being too much Rome\'s friend.' },
     text: 'Among the boys of the great houses this year is a quiet one with a Macedonian accent: Demetrius, King Philip\'s younger son, given to Rome as a hostage for his father\'s peace after Cynoscephalae. The senators\' sons call him "the Macedonian", and wait to see who will speak to him first.' },
-  { id: 'demetrius_sel', power: 'seleucids', from: -178, to: -163, reigns: 'Demetrius I',
+  { id: 'demetrius_sel', power: 'seleucids', from: -178, to: -170, reigns: 'Demetrius I',
     text: 'There is a new boy among the sons of the great houses who reads Homer better than the grammarian: Demetrius, son of King Seleucus, sent to Rome as a hostage in his uncle Antiochus\' place. He has not seen Antioch since he was small, and he says so to no one.' },
-  { id: 'juba', power: 'mauri', from: -42, to: -30, reigns: 'Juba II',
+  { id: 'juba', power: 'mauri', from: -42, to: -32, reigns: 'Juba II',
     text: 'The boy who sits apart from the others is Juba, whose father, the king of Numidia, killed himself after Thapsus. He was carried in Caesar\'s triumph as a baby and has been raised in Rome ever since. He has more books than the grammarian, and fewer friends.' },
   { id: 'agrippa', power: 'judaea', from: -5, to: 5, reigns: 'Agrippa I',
     text: 'Herod\'s grandson Agrippa has joined the boys of the great houses: a cheerful, open-handed boy with the run of the house of Antonia, who spends money he does not have and makes friends of everyone who might be useful, and of a few who might not.' },
-  { id: 'thracians', power: 'thracians', from: 19, to: 30, reigns: 'Rhoemetalces III',
+  { id: 'thracians', power: 'thracians', from: 19, to: 25, reigns: 'Rhoemetalces III',
     text: 'Three boys from Thrace have come to live in the house of Antonia, the mother of Germanicus, since their father King Cotys was murdered by his uncle at a feast of friendship: Rhoemetalces, the eldest, Polemon and Cotys. Among the boys of Rome the eldest fights anyone who mentions the feast.' },
 ];
 

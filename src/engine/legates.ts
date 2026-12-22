@@ -67,7 +67,7 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => `A rider comes in at a gallop. Your legate ${shortName(leg(s, c))}, without waiting for your orders, has fallen on ${String(c.target)} with two ${units(s)}, and taken it. The men are cheering him in the camp. Now you must write your dispatch to the Senate, and say whose victory this was.`,
     options: [
       { label: 'Give him the credit in your dispatch, by name.', hint: () => 'His opinion +20; his house +15; dignitas +1 for generosity',
-        effect: (s, c) => { const l = leg(s, c); addOpinion(l, 20, 'You credited him by name in your dispatch'); addRelation(s, l.familyId, 15); return fx.join(`The Senate reads ${shortName(l)}'s name aloud. His father weeps in the Curia`, fx.dignitas(s, 1)); } },
+        effect: (s, c) => { const l = leg(s, c); addOpinion(l, 20, 'You credited him by name in your dispatch'); addRelation(s, l.familyId, 15); const f = l.fatherId ? s.people[l.fatherId] : undefined; return fx.join(`The Senate reads ${shortName(l)}'s name aloud${f?.alive && f.senator && !f.exiled && f.id !== s.playerId ? '. His father weeps in the Curia' : ', and his friends see to it that the Forum hears it too'}`, fx.dignitas(s, 1)); } },
       { label: 'Report it as your own victory.', hint: () => 'Dignitas +5; his opinion −25, and he will remember whose glory it was',
         effect: (s, c) => { addOpinion(leg(s, c), -25, 'You took the credit for his victory'); return fx.join('Your dispatch tells of a stroke planned by the general and carried out by his officers', fx.dignitas(s, 5)); } },
       { label: 'Reprimand him for acting without orders.', hint: () => 'Legions\' loyalty +3 for discipline; his opinion −10',

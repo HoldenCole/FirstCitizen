@@ -136,11 +136,23 @@ export function faithMonthly(s: GameState): void {
 
 const where = (c: Record<string, string | number>) => PROVINCES[String(c.province)]?.name ?? 'your province';
 
+/** What the edict of the day orders: Decius, 250 (every inhabitant to sacrifice before a commission and be given a
+ *  certificate: the papyrus libelli; Cyprian, De lapsis); Valerian, 257 and 258 (the clergy to sacrifice or be exiled,
+ *  meetings and cemeteries closed: Acta proconsularia Cypriani 1; then clergy put to death, senators and knights
+ *  stripped: Cyprian, Letter 80); Diocletian, 303-304 (Lactantius, On the Deaths of the Persecutors 13; Eusebius,
+ *  Church History 8.2). Any other emperor's edict takes Diocletian's form. */
+export function edictTerms(s: GameState): string {
+  if (s.year < 257) return 'every inhabitant is to sacrifice to the gods before a commission of his town, taste the meat, and be given a paper to say that he has done it, and whoever will not is to be held until he does';
+  if (s.year < 258 || (s.year === 258 && s.month < 7)) return 'the Christians\' clergy are to sacrifice to the gods of Rome or go into exile, and no Christian is to hold a meeting or set foot in their cemeteries, on pain of death';
+  if (s.year < 270) return 'the Christians\' clergy are to be put to death, and senators and knights who hold to the sect are to lose their rank and their property, and their lives if they persist; no Christian is to hold a meeting or set foot in their cemeteries';
+  return 'the Christians\' meeting-houses are to be pulled down, their books burned, their clergy arrested, and every inhabitant is to sacrifice to the gods';
+}
+
 const FAITH_EVENTS: Record<string, EventDef> = {
   persecution_orders: {
     id: 'persecution_orders', image: '📜', title: () => 'The Emperor\'s Edict',
     valid: (s) => !!s.player.command && christianStatus(s) === 0,
-    text: (s, c) => `A courier brings the edict, sealed with the emperor's image, to be posted in every city of ${where(c)}: the Christians' meeting-houses are to be pulled down, their books burned, their clergy arrested, and every inhabitant is to sacrifice to the gods.\n\nPerhaps ${Math.max(1, Math.round(regionalShare(s, String(c.province))))} in every hundred of your provincials are Christians: weavers and dockers, a town councillor or two, your own secretary's wife. How hard you enforce it is, in practice, up to you.${isChristian(s) ? '\n\nYou are one of them.' : ''}`,
+    text: (s, c) => `A courier brings the edict, sealed with the emperor's image, to be posted in every city of ${where(c)}: ${edictTerms(s)}.\n\nPerhaps ${Math.max(1, Math.round(regionalShare(s, String(c.province))))} in every hundred of your provincials are Christians: weavers and dockers, a town councillor or two, your own secretary's wife. How hard you enforce it is, in practice, up to you.${isChristian(s) ? '\n\nYou are one of them.' : ''}`,
     options: [
       { label: 'Enforce it by the letter: arrest the clergy, ask no questions.', hint: () => 'The Princeps\' opinion +2; some martyrs; the Christians resent you (−10)', effect: (s) => { s.player.command!.enforce = 2; const pr = reigningPrinceps(s); if (pr) addOpinion(pr, 2); return fx.join('The edict goes up in every forum', favour(s, -10), pr ? 'The Princeps\' opinion +2' : ''); } },
       { label: 'Enforce it with zeal. The arena will have its victims.', hint: () => 'The Princeps\' opinion +6; pietas +4; unrest grows in the province; the Christians will remember your name (−30)', blocked: (s) => (isChristian(s) ? 'You could not.' : null), effect: (s) => { s.player.command!.enforce = 3; s.flags.persecutor = 1; const pr = reigningPrinceps(s); if (pr) addOpinion(pr, 6); return fx.join('Informers are paid by the head', pietas(s, 4), favour(s, -30), pr ? 'The Princeps\' opinion +6' : ''); } },
@@ -155,7 +167,7 @@ const FAITH_EVENTS: Record<string, EventDef> = {
     options: [
       { label: 'Let the sentence be carried out.', hint: () => 'Pietas +2; stress +8; the crowd is satisfied; the Christians remember (their regard −8); the blood of martyrs is the seed of the Church', effect: (s) => { s.flags.sawMartyrs = 1; rel(s).christians *= 1.004; return fx.join('They go into the arena singing, and the crowd falls strangely quiet', pietas(s, 2), fx.stress(s, 8), favour(s, -8)); } },
       { label: 'Plead with them to burn a little incense and live.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 10))}: the men recant, the mother will not (stress +5); otherwise they all go to their deaths (stress +10)`, effect: (s) => { s.flags.sawMartyrs = 1; return fx.roll(s, fx.checkChance(s, 'oratory', 10)) ? fx.join('The men burn the incense, weeping. The mother will not', fx.stress(s, 5)) : fx.join('They thank you for your kindness and go to their deaths', fx.stress(s, 10)); } },
-      { label: 'Commute it: hard labour in the mines.', hint: () => 'The Christians\' regard +12; the Princeps\' opinion −3; the crowd is cheated (popularity −2)', effect: (s) => { const pr = reigningPrinceps(s); if (pr) addOpinion(pr, -3); return fx.join('They are sent to the copper mines with their right eyes put out, as the edict allows. It is mercy, of a sort', favour(s, 12), fx.popularity(s, -2), pr ? 'The Princeps\' opinion −3' : ''); } },
+      { label: 'Commute it: hard labour in the mines.', hint: () => 'The Christians\' regard +12; the Princeps\' opinion −3; the crowd is cheated (popularity −2)', effect: (s) => { const pr = reigningPrinceps(s); if (pr) addOpinion(pr, -3); return fx.join(s.year >= 306 && s.year < 324 ? 'They are sent to the copper mines with their right eyes put out, as the edict allows. It is mercy, of a sort' : 'They are sent to the copper mines in chains. It is mercy, of a sort', favour(s, 12), fx.popularity(s, -2), pr ? 'The Princeps\' opinion −3' : ''); } },
     ],
   },
   governor_denounced: {
@@ -186,7 +198,7 @@ const FAITH_EVENTS: Record<string, EventDef> = {
   christian_soldiers: {
     id: 'christian_soldiers', image: '🛡', title: () => 'Christians in the Legion',
     valid: (s) => !!s.player.command,
-    text: () => 'Your tribunes report that a whole cohort will not sacrifice: Christians, recruited from the eastern towns, good soldiers every one. The edict says they are to be discharged in disgrace, or executed if they persist. There are stories of a legion from Egypt decimated in the Alps for the same refusal.',
+    text: (s) => `Your tribunes report that a whole cohort will not sacrifice: Christians, recruited from the eastern towns, good soldiers every one. The edict says they are to be discharged in disgrace, or executed if they persist.${s.year > 286 ? ' There are stories of a legion from Egypt decimated in the Alps for the same refusal.' : ''}`,
     options: [
       { label: 'Discharge the refusers quietly, with their savings.', hint: () => 'Loyalty −3; the Christians\' regard +8', effect: (s) => { const c = s.player.command!; c.loyalty = clamp(c.loyalty - 3, 0, 100); return fx.join('Three hundred veterans walk out of the camp in silence', favour(s, 8), 'Loyalty −3'); } },
       { label: 'Make an example of the ringleaders.', hint: () => 'The Princeps\' opinion +5; loyalty −8; the Christians\' regard −25', blocked: (s) => (isChristian(s) ? 'You could not.' : null), effect: (s) => { const c = s.player.command!; c.loyalty = clamp(c.loyalty - 8, 0, 100); const pr = reigningPrinceps(s); if (pr) addOpinion(pr, 5); s.flags.sawMartyrs = 1; return fx.join('Ten men are beheaded before the eagle', favour(s, -25), 'Loyalty −8', pr ? 'The Princeps\' opinion +5' : ''); } },
@@ -454,14 +466,14 @@ ACTIONS.push(
   {
     id: 'pilgrimage', name: 'Pray at the Tomb of Peter', category: 'religion',
     desc: `Walk out across the Tiber to the Vatican hill, where the apostle Peter is buried among the tombs beside Nero's circus, and pray at the shrine. Stress −12, standing in the Church +4; in a persecution, ${Math.round(PILGRIM_RISK * 100)}% you are followed and may be denounced.`,
-    visible: (s) => isChristian(s) && s.player.inRome && !s.player.soldier,
+    visible: (s) => isChristian(s) && s.year >= 68 && s.player.inRome && !s.player.soldier,
     blocked: (s) => (absMonth(s) - (s.flags.pilgrimAt ?? -1e6) < 12 ? 'Once a year.' : null),
     run: (s) => {
       s.flags.pilgrimAt = absMonth(s);
-      const open = christianStatus(s) >= 3;
+      const open = christianStatus(s) >= 3 && s.year >= 333; // Constantine's church over the grave
       const parts = [fx.stress(s, -12), merit(s, 4)];
       if (christianStatus(s) === 0 && rand(s) < PILGRIM_RISK) { s.pending.push({ eventId: 'christian_denounced', ctx: {} }); parts.push('You were followed'); }
-      return fx.join(open ? peterShrine(s.year) : 'You find the little shrine among the tombs, its wall covered with scratched prayers: "Peter, pray for us"', ...parts);
+      return fx.join(open ? peterShrine(s.year) : s.year < 200 ? 'You find the grave among the tombs on the hill, and pray beside it until the light goes' : 'You find the little shrine among the tombs, its wall covered with scratched prayers: "Peter, pray for us"', ...parts);
     },
   },
 );
