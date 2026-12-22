@@ -136,7 +136,7 @@ export function Overview({ s }: { s: GameState }) {
         <div class="ov-who">
           <h2>{fullName(pc)}</h2>
           <div class="ov-title">{pc.currentOffice ? OFFICES[pc.currentOffice].name : cap(highestTitle(s, pc))}</div>
-          <div>{RANKS[r].name} <span class="latin">{RANKS[r].latin}</span></div>
+          <div>{RANKS[r].name}{RANKS[r].latin !== RANKS[r].name && <> <span class="latin">{RANKS[r].latin}</span></>}</div>
           <div>Aged {age(s, pc)}, {fam.patrician ? 'patrician' : 'plebeian'}, of the {gentes(fam.nomen)}</div>
           <div class="muted">Generation {p.generation} of the house. Heir: {heir ? <Who s={s} p={heir} /> : 'none yet'}</div>
           <Traits p={pc} />

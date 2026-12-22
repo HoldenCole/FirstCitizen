@@ -32,9 +32,9 @@ for f in sorted(glob.glob(src + '/*.png')):
     n = os.path.basename(f)[:-4]
     if '.' in n: continue
     im = child(n) if n[:9] in ('clothes_b', 'clothes_g') else Image.open(f).convert('RGBA'); out = os.path.join(dst, n + '.webp')
-    if n[:2] in ('m_', 'f_'):
+    if n[:2] in ('m_', 'f_', 'i_'):
         if not os.path.exists(f[:-4] + '.blue.png'): continue
-        im.putalpha(ImageChops.darker(im.getchannel('A'), BARE[n[0] + ('c' if n[-1] == 'c' else '')]))
+        if n[0] != 'i': im.putalpha(ImageChops.darker(im.getchannel('A'), BARE[n[0] + ('c' if n[-1] == 'c' else '')]))
         s = Image.new('RGBA', (300, 360 + 176)); s.paste(im, (0, 0))
         for i, e in enumerate(('brown', 'blue')): s.paste(Image.open(f[:-4] + f'.{e}.png').convert('RGBA').crop(EYE), (0, 360 + 88 * i))
         im = s

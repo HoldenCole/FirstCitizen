@@ -6,7 +6,7 @@ import type { GameState, Look, Person } from '../engine/types';
 import { coinSpec, hash } from './coinSvg';
 
 export const MEN = 36, WOMEN = 24, LINES = 12;
-export type Age = 'c' | 'y' | 'a' | 'b' | 'd' | 'e';
+export type Age = 't' | 'c' | 'y' | 'a' | 'b' | 'd' | 'e';
 
 export interface Swatch { id: string; name: string; rgb: [number, number, number] }
 const sw = (id: string, name: string, r: number, g: number, b: number): Swatch => ({ id, name, rgb: [r, g, b] });
@@ -61,7 +61,7 @@ const byId = (l: Swatch[], id: string) => (l.find((x) => x.id === id) ?? l[0]).r
 const mix = (a: number[], b: number[], t: number) => a.map((x, i) => Math.round(x + (b[i] - x) * t));
 const at = <T,>(l: readonly T[], i: number): T => l[((i % l.length) + l.length) % l.length];
 
-export const ageBand = (a: number, female: boolean): Age => (a < 14 ? 'c' : a < 25 ? 'y' : a < (female ? 39 : 37) ? 'a' : a < (female ? 57 : 50) ? 'b' : female || a >= 65 ? 'e' : 'd');
+export const ageBand = (a: number, female: boolean): Age => (a < 4 ? 't' : a < 14 ? 'c' : a < 25 ? 'y' : a < (female ? 39 : 37) ? 'a' : a < (female ? 57 : 50) ? 'b' : female || a >= 65 ? 'e' : 'd');
 export const faceIndex = (s: GameState, p: Person): number => { const n = perLine(p.gender === 'f'); return p.look?.face ?? bloodOf(s, p).line * n + (hash(`${p.id}~face`) % n); };
 export const yearsOld = (s: GameState, p: Person): number => {
   const when = !p.alive && p.deathYear != null ? p.deathYear : s.year;
@@ -84,8 +84,9 @@ const CURULE = new Set(['consul', 'praetor', 'censor', 'dictator']);
 export function portray(s: GameState, p: Person): Portrayed {
   const sp = coinSpec(s, p), female = p.gender === 'f', h = hash(p.id), b = bloodOf(s, p), l = p.look ?? {}, a = yearsOld(s, p), auto = fashion(s, p);
   const who = sp.child ? (female ? 'g' : 'b') : female ? 'f' : 'm';
+  const small = a < 4; // one face to a bloodline, boy or girl (scripts/portraits/cast.py)
   const wears = (list: readonly (readonly [string, string])[], want: string | undefined, or: string) => (want && list.some((x) => x[0] === want) ? want : or);
-  const hair = wears(HAIRS[who], l.hair, auto.hair);
+  const hair = small ? (h % 2 ? 'down' : 'curls') : wears(HAIRS[who], l.hair, auto.hair);
   const beard = who === 'm' && a >= 16 ? wears(BEARDS, l.beard, auto.beard) : 'none';
   const dress = sp.child ? auto.dress : wears(DRESSES[female ? 'f' : 'm'], l.dress, auto.dress);
   // hair greys between about forty and seventy, sooner in some, unless it is dyed
@@ -94,14 +95,14 @@ export function portray(s: GameState, p: Person): Portrayed {
   const cloth = at(CLOTHS, l.cloth ?? (female ? 1 + (h % 9) : h % 3 ? 0 : 7)).rgb, wrap = at(CLOTHS, l.wrap ?? (female ? 1 + ((h >> 4) % 9) : 1)).rgb;
   const caesar = s.princepsId === p.id || p.offices.some((o) => o.office === 'princeps');
   const wide = !sp.child && !!p.currentOffice && CURULE.has(p.currentOffice);
-  const parts: Portrayed['dress'] = sp.child ? [{ part: `${who}_${female ? 'stola' : a < 7 || sp.metal === 'bronze' ? 'tunic' : 'praetexta'}`, rgb: female || a < 7 || sp.metal === 'bronze' ? cloth : undefined }]
+  const parts: Portrayed['dress'] = small ? [{ part: 'i_tunic', rgb: cloth }] : sp.child ? [{ part: `${who}_${female ? 'stola' : a < 7 || sp.metal === 'bronze' ? 'tunic' : 'praetexta'}`, rgb: female || a < 7 || sp.metal === 'bronze' ? cloth : undefined }]
     : female ? [{ part: 'f_stola', rgb: cloth }, ...(dress === 'palla' ? [{ part: 'f_palla', rgb: wrap }] : [])]
     : dress === 'toga' ? [{ part: caesar ? 'm_picta' : wide || a < 16 ? 'm_praetexta' : 'm_toga' }]
     : [{ part: 'm_tunic', rgb: cloth }, ...(dress === 'cloak' ? [{ part: 'm_cloak', rgb: wrap }] : [])];
   return {
-    female, face: `${female ? 'f' : 'm'}_${Math.floor(faceIndex(s, p) / perLine(female))}_${faceIndex(s, p) % perLine(female)}_${ageBand(a, female)}`,
+    female, face: small ? `i_${Math.floor(faceIndex(s, p) / perLine(female))}_0_t` : `${female ? 'f' : 'm'}_${Math.floor(faceIndex(s, p) / perLine(female))}_${faceIndex(s, p) % perLine(female)}_${ageBand(a, female)}`,
     skin: at(SKINS, l.skin ?? b.skin).rgb, eyes: l.eyes ?? b.eyes,
-    hair: hair === 'none' ? undefined : `${who}_${hair}`, hairRgb, beard: beard === 'none' ? undefined : `m_${beard}`, beardRgb: mix(hue, HUES[8].rgb, Math.min(1, grey * 1.15) * 0.9),
+    hair: hair === 'none' ? undefined : `${small ? 'i' : who}_${hair}`, hairRgb, beard: beard === 'none' ? undefined : `m_${beard}`, beardRgb: mix(hue, HUES[8].rgb, Math.min(1, grey * 1.15) * 0.9),
     dress: parts, wreath: female || sp.crown === 'none' ? undefined : sp.crown === 'diadem' ? 'gold' : 'laurel', wall: at(WALLS, l.wall ?? (h >> 7) % 6).rgb,
   };
 }

@@ -1,5 +1,6 @@
 import { render } from 'preact';
 import './ui/px';
+import './ui/quotes';
 import { readYearFrom } from './ui/datedWords';
 import { App } from './ui/App';
 import '@fontsource/spectral/latin-400.css';

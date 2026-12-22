@@ -45,7 +45,7 @@ export function LookEditor({ s, p, change, preview }: { s: GameState; p: Person;
         </div>
         <div class="look-row"><h4>Skin</h4><Swatches over={[232, 184, 154]} list={SKINS} value={l.skin ?? b.skin} onPick={(i) => change({ skin: i })} /></div>
         <div class="look-row"><h4>Eyes</h4><Choices list={EYES.map((x) => [x.id, x.name] as const)} value={l.eyes ?? b.eyes} onPick={(v) => change({ eyes: v })} /></div>
-        <div class="look-row"><h4>Hair</h4><Choices list={HAIRS[who]} value={HAIRS[who].some((x) => x[0] === l.hair) ? l.hair : undefined} auto={auto.hair} onPick={(v) => change({ hair: v })} /></div>
+        {a >= 4 && <div class="look-row"><h4>Hair</h4><Choices list={HAIRS[who]} value={HAIRS[who].some((x) => x[0] === l.hair) ? l.hair : undefined} auto={auto.hair} onPick={(v) => change({ hair: v })} /></div>}
         <div class="look-row"><h4>Hair colour</h4><Swatches list={HUES} value={l.hue ?? b.hue} onPick={(_, id) => change({ hue: id })} />
           {a >= 38 && <label class="small" style={{ display: 'block', marginTop: 6 }}><input type="checkbox" checked={!!l.dyed} onChange={() => change({ dyed: !l.dyed })} /> Dye it, so the grey does not show</label>}
         </div>

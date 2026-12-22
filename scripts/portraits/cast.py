@@ -56,14 +56,20 @@ def shape(sex,age,g={},weight=.5,muscle=.5,af=0):
     e=sorted(EARS); hv=hv+(ref[e].mean(0)-hv[e].mean(0)); return ref+(hv-ref)*w[:,None]
 def bodymat(sex,age):
     S=lambda a:glob.glob(D+f'skins/{a}_caucasian_{sex}/*.png')[0]; a,b,k=('young','middleage',min(1,max(0,(age-22)/20))) if age<42 else ('middleage','old',min(1,(age-42)/22)); return skin(S(a),(1,.97,.94),S(b),k)
+def low(m,age):
+    """a small child has hardly a neck: look for his chin close under the mouth, where the profile turns back"""
+    if age<4:
+        P_=sorted((x for x in m.W[np.unique(m.tri)] if abs(x[0])<.05 and x[1]<m.ear[1]-.3 and m.mouth[2]-.75<x[2]<m.mouth[2]-.1),key=lambda x:-x[2]); f=min(x[1] for x in P_); m.chin=next((q for q in P_ if q[1]>f+.12 and q[2]<m.mouth[2]-.2),P_[-1])
 def scene(hv,seed,sex,age,brow=1,size=(300,360)):
-    reset(*size,samples=28); s=bpy.context.scene; s.render.film_transparent=True; s.render.image_settings.color_mode='RGBA'; m=Man(hv,seed); m.body=mesh('b',hv,[x[0] for x in m.F],BASE[1],[x[1] for x in m.F],bodymat(sex,age),2); m.eyes=eyes(hv,'brown'); g=min(1,max(0,(age-45)/35)); m.fuzz=[]
+    reset(*size,samples=28); s=bpy.context.scene; s.render.film_transparent=True; s.render.image_settings.color_mode='RGBA'; m=Man(hv,seed); low(m,age); hem=m.chin[2]-.16 if age<4 else -99   # a small child is only ever drawn from the chin up: his clothes begin there
+    F_=[x for x in m.F if m.W[x[0],2].min()>hem]; m.body=mesh('b',hv,[x[0] for x in F_],BASE[1],[x[1] for x in F_],bodymat(sex,age),2); m.eyes=eyes(hv,'brown'); g=min(1,max(0,(age-45)/35)); m.fuzz=[]
     for q,c in((f'eyebrows/eyebrow{brow:03d}/eyebrow{brow:03d}',tuple(x*(1-g)+.33*g for x in (.035,.018,.01))),('eyelashes/eyelashes01/eyelashes01',(.02,.012,.008))):
         x,uv,F,Fu=fit(D+q+'.mhclo',hv); m.fuzz.append(mesh('e',x,F,uv,Fu,cut(D+q+'.png',c)))
-    ref=skull(sex,kid(age))[0]; r=Man(ref,1); m.ref=r; k=.84 if age<4 else .90 if age<13 else 1; stage((0,r.ear[1]-.3,r.top-1.55*k),3.85*k,TURN); return m
+    ref=skull(sex,kid(age))[0]; r=Man(ref,1); low(r,age); m.ref=r; k=.84 if age<4 else .90 if age<13 else 1; stage((0,r.ear[1]-.3,r.top-1.55*k),3.85*k,TURN); return m
 def shot(f): bpy.context.scene.render.filepath=f; bpy.ops.render.render(write_still=True)
 def face(out,sx,l,k,a):
     sex='female' if sx=='f' else 'male'; age=AGES[sx][a]; g,wt,mu,brow=genes(sex,l,k)
+    if a=='t': brow=10; g={n:w for n,w in g.items() if 'eyebrows/' not in n}; g['eyebrows/eyebrows-angle-up']=1.6; g['eyebrows/eyebrows-trans-up']=.8
     if a in 'ct': g={n:w*(.5 if a=='c' else .3) for n,w in g.items()}
     m=scene(shape(sex,age,g,wt+(.08 if age>40 else 0),mu,DESCENT[l]),l*31+k,sex,age,brow); shot(out+'.png')
     # the eyes alone, brown and blue, cut to a strip across the face
@@ -97,6 +103,10 @@ def laurel(m,col):
                 for a,bb,h in((0,0,0),(.35,1,.6),(.35,-1,.6),(.7,.75,1.1),(.7,-.75,1.1),(1,0,1.6),(.5,0,1.5)): V.append(q+f*L0*a+s*w*bb+lift*h)
                 F+=[(n,n+1,n+6),(n,n+6,n+2),(n+1,n+3,n+6),(n+6,n+4,n+2),(n+3,n+5,n+6),(n+6,n+5,n+4)]
     me=bpy.data.meshes.new('l'); me.from_pydata([tuple(v) for v in V],[],F); me.polygons.foreach_set('use_smooth',[True]*len(F)); o=bpy.data.objects.new('l',me); bpy.context.collection.objects.link(o); me.materials.append(M)
+def smock(m,col):
+    """a small child's tunic, closed high under the chin"""
+    b=m.chin; ny=m.ear[1]+.05; k=lambda p: p[2]<b[2]-.02 and math.hypot(p[0]/.42,(p[1]-ny)/.42)>1 and p[2]>m.top-6 or (p[2]<b[2]-.13 and p[2]>m.top-6)
+    cloth('smock',m,k,.05,folds((1,.15,.1),8,.035,3),col)
 WHITE=(.76,.72,.64); GOLD=(.62,.40,.09)
 def drape(m,col,seed=2,edge=None):
     b=m.chin; ny=m.ear[1]+.12; lim=lambda x: b[2]-1.75+x*1.15; k=lambda p: p[2]<lim(p[0]) and math.hypot(p[0]/.86,(p[1]-ny)/.86)>1 and p[2]<b[2]-.4 and p[2]>m.top-6
@@ -109,7 +119,7 @@ def veil(m,col,edge=None):
     def k(p): a,y=m.uvw(p[None]); d=math.degrees(a[0]); return p[2]>m.chin[2]-1.2 and (y[0]>.92+.0*d if d<55 else y[0]>.92-(d-55)*.075) 
     cloth('veil',m,k,.30,folds((.2,1,.1),5,.05,9),col,sub=3)
 CLOTHES=dict(m=dict(tunic=lambda m:dress(m,tunic=(.55,.55,.55)),toga=lambda m:dress(m,toga=(WHITE,None),tunic=(.70,.64,.52)),praetexta=lambda m:dress(m,toga=(WHITE,PURPLE),tunic=(.70,.64,.52)),picta=lambda m:dress(m,toga=(PURPLE,GOLD),tunic=(.17,.018,.06)),cloak=lambda m:cloak(m,(.55,.55,.55))),
- f=dict(stola=lambda m:dress(m,tunic=(.55,.55,.55)),palla=lambda m:drape(m,(.55,.55,.55))),b=dict(tunic=lambda m:dress(m,tunic=(.55,.55,.55)),praetexta=lambda m:dress(m,toga=(WHITE,PURPLE),tunic=(.70,.64,.52))),g=dict(stola=lambda m:dress(m,tunic=(.55,.55,.55))),i=dict(tunic=lambda m:dress(m,tunic=(.55,.55,.55))))
+ f=dict(stola=lambda m:dress(m,tunic=(.55,.55,.55)),palla=lambda m:drape(m,(.55,.55,.55))),b=dict(tunic=lambda m:dress(m,tunic=(.55,.55,.55)),praetexta=lambda m:dress(m,toga=(WHITE,PURPLE),tunic=(.70,.64,.52))),g=dict(stola=lambda m:dress(m,tunic=(.55,.55,.55))),i=dict(tunic=lambda m:smock(m,(.55,.55,.55))))
 WHO=dict(m=('male',36),f=('female',30),b=('male',8),g=('female',8),i=('male',2))
 def layer(out,kind,who,name):
     """one part alone on clear glass, with the shadow it throws on the skin beneath it"""

@@ -6,7 +6,7 @@ import type { Portrayed } from './looks';
 const URLS = import.meta.glob('./cast/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 export const hasArt = (name: string): boolean => `./cast/${name}.webp` in URLS;
 /** every layer is there: until then people are shown on coins and the face editor stays away */
-export const castReady = Object.keys(URLS).length >= 370;
+export const castReady = Object.keys(URLS).length >= 385;
 export const W = 300, H = 360, EYE = { x: 60, y: 114, w: 156, h: 88 };
 
 const images = new Map<string, Promise<HTMLImageElement | undefined>>();

@@ -14,7 +14,7 @@ describe('R535: living faces the player can make', () => {
     const missing = new Set<string>();
     for (const { id: scenario } of SCENARIOS) {
       const s = game({ scenario });
-      for (const p of Object.values(s.people)) for (const a of [3, 10, 15, 20, 33, 45, 60, 80]) {
+      for (const p of Object.values(s.people)) for (const a of [0, 3, 10, 15, 20, 33, 45, 60, 80]) {
         for (const x of parts(s, { ...p, alive: true, birthYear: s.year - a })) if (!hasArt(x)) missing.add(x);
       }
     }
@@ -23,6 +23,7 @@ describe('R535: living faces the player can make', () => {
   it('has a layer for everything the editor offers', () => {
     const names = [...(['m', 'f', 'b', 'g'] as const).flatMap((w) => HAIRS[w].filter((x) => x[0] !== 'none').map((x) => `hair_${w}_${x[0]}`)), ...BEARDS.filter((x) => x[0] !== 'none').map((x) => `beard_m_${x[0]}`), ...DRESSES.f.map((x) => `clothes_f_${x[0]}`), ...DRESSES.m.map((x) => `clothes_m_${x[0]}`), 'clothes_m_praetexta', 'clothes_m_picta', 'clothes_b_tunic', 'clothes_b_praetexta', 'clothes_g_stola', 'wreath_m_laurel', 'wreath_m_gold'];
     for (let l = 0; l < 12; l++) { for (let k = 0; k < MEN / 12; k++) for (const a of 'cyabde') names.push(`m_${l}_${k}_${a}`); for (let k = 0; k < WOMEN / 12; k++) for (const a of 'cyabe') names.push(`f_${l}_${k}_${a}`); }
+    for (let l = 0; l < 12; l++) names.push(`i_${l}_0_t`);
     expect(names.filter((n) => !hasArt(n))).toEqual([]);
   });
   it('keeps what was made on the new-game screen, through a save', () => {
