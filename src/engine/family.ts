@@ -4,7 +4,7 @@ import { dowryOfWife, recordDowry } from './dowryState';
 import { dropDeadTrial } from './courts';
 import { addBond, breach, inheritBonds } from './bonds';
 import { illnessFactor, inheritSchooling } from './education';
-import { beginWardship, TOGA_AGE } from './childState';
+import { beginWardship, heirsElder, settleHeirFather, TOGA_AGE } from './childState';
 import { CALLINGS } from '../data/trades';
 import type { GameState, Person, StatKey } from './types';
 import { PRAENOMINA_M, femaleName } from '../data/names';
@@ -272,6 +272,8 @@ export function birthTick(s: GameState): void {
     // a mother needs a year between children
     const now = s.year * 12 + s.month;
     if (w.childrenIds.some((id) => { const c = s.people[id]; return c && now - (c.birthYear * 12 + (c.birthMonth ?? 0)) < 12; })) continue;
+    const bore = s.flags[`bore_${w.id}`]; // of a child the house gave up, whose record is gone (engine/expositio.ts)
+    if (bore !== undefined && now - bore < 12) continue;
     const wed = s.flags[`wed_${w.id}`];
     if (wed !== undefined && now - wed < 9) continue;
     const p = (a < 35 ? 0.045 : 0.02) * Math.pow(0.82, kids) * (h.health / 100) * (h.id === s.playerId ? fertilityBoost(s) : 1);
@@ -356,7 +358,7 @@ export function mortality(s: GameState, p: Person): number {
 export function yearlyHealth(s: GameState): string[] {
   const dead: string[] = [];
   for (const p of Object.values(s.people)) {
-    if (!p.alive) continue;
+    if (!p.alive) { delete p.currentOffice; continue; } // a dead man holds no office (games saved before killPerson took it from him)
     const a = age(s, p);
     if (p.id === s.playerId) continue; // the player's health is simulated monthly
     let hd = a > 50 ? -randInt(s, 1, 4) : a > 35 ? -randInt(s, 0, 2) : randInt(s, -1, 2);
@@ -381,6 +383,7 @@ export function killPerson(s: GameState, p: Person, cause = '', quiet = false): 
   }
   // every seat he held, including a life priesthood hidden under a yearly magistracy (Nasica was consul and Pontifex Maximus)
   for (const [o, ids] of Object.entries(s.magistrates)) if (ids.includes(p.id)) s.magistrates[o] = ids.filter((x) => x !== p.id);
+  delete p.currentOffice;
   const fam = s.families[p.familyId];
   const leads = fam.headId === p.id && !fam.isPlayer;
   // his son leads after him; a boy only when the house has no grown man left
@@ -406,7 +409,7 @@ export function killPerson(s: GameState, p: Person, cause = '', quiet = false): 
     // a sworn friend is a scene, never one name among the month's deaths (engine/coniunx.ts amicus_mortuus)
     log(s, `${shortName(p)}, your friend, has died${cause}.`, 'family');
     friendDeath(s, p, cause);
-  } else if (!fam.isPlayer && ((!quiet && markDeath(s, p, cause, leads)) || p.dignitas > 150 || leads)) {
+  } else if (!fam.isPlayer && ((!quiet && markDeath(s, p, cause, leads)) || p.dignitas > 150 || leads || (!quiet && p.hist && cause))) { // a famous man's end is told whatever his rank
     // a Roman house names its eldest son for his father: say so, or the son's next deed reads like a dead man's
     const namesake = heir && shortName(heir) === shortName(p)
       ? ` His ${heir.fatherId === p.id ? 'son' : 'kinsman'} of the same name, ${age(s, heir)} years old, now leads the ${gentes(fam.nomen)}.`
@@ -452,7 +455,7 @@ export function relationLabel(s: GameState, p: Person): string {
 export function heirCandidates(s: GameState): Person[] {
   const pc = player(s);
   // a living father of the heir start does not inherit from his son
-  const fam = playerFamilyMembers(s).filter((p) => p.gender === 'm' && p.id !== pc.id && p.id !== s.sflags.heirFather && p.id !== s.sflags.oldHead && !isEmancipated(s, p.id));
+  const fam = playerFamilyMembers(s).filter((p) => p.gender === 'm' && p.id !== pc.id && p.id !== s.sflags.heirFather && p.id !== s.sflags.heirElder && p.id !== s.sflags.oldHead && !isEmancipated(s, p.id));
   const sons = fam.filter((p) => pc.childrenIds.includes(p.id)).sort((a, b) => a.birthYear - b.birthYear || a.birthMonth - b.birthMonth);
   // then the nearest agnates, as Roman law had it: a dead son's sons, then brothers, then nephews, then uncles and cousins
   const isBrother = (p: Person) => (!!pc.fatherId && p.fatherId === pc.fatherId) || sameHouseFather(p, pc);
@@ -527,10 +530,12 @@ export function playerDies(s: GameState, cause: string, hostis = false): void {
   if (pc.currentOffice) {
     const ids = s.magistrates[pc.currentOffice];
     if (ids) s.magistrates[pc.currentOffice] = ids.filter((x) => x !== pc.id);
+    delete pc.currentOffice; // read above for his rank and his scene
   }
   if (s.senate.princepsSenatus === pc.id) delete s.senate.princepsSenatus;
   if (!heir) {
-    s.gameOver = { reason: `${fullName(pc)} died without an heir. The house falls silent${isFreedman(s) ? '. There was no one before him, and there is no one after' + (s.flags.libTomb ? '; the stone by the road has his name on it' : '') : '; its masks gather dust in the atrium'}.`, score: legacyScore(s) };
+    const elder = heirsElder(s); // the consul whose son he was, or his grandson, is still alive (engine/heir.ts)
+    s.gameOver = { reason: elder ? `${fullName(pc)} died without an heir, in the lifetime of ${shortName(elder)}. The old man buries him, and there is no one left of the house to come after either of them.` : `${fullName(pc)} died without an heir. The house falls silent${isFreedman(s) ? '. There was no one before him, and there is no one after' + (s.flags.libTomb ? '; the stone by the road has his name on it' : '') : '; its masks gather dust in the atrium'}.`, score: legacyScore(s) };
     return;
   }
   if (heir.id === s.sflags.oldHead) clearOldHead(s); // the old man takes back what he gave
@@ -614,6 +619,7 @@ function passHouse(s: GameState, pc: Person, heir: Person, deadRank: number, dea
   delete s.sflags.captatioOf; delete s.sflags.captatioPid; delete s.flags.captatioDue; delete s.flags.captatioSum; delete s.sflags.captatioRival; delete s.flags.captatioOdds;
   delete s.sflags.ward;
   delete s.sflags.guardian;
+  settleHeirFather(s); // before his guardian is chosen: his grandfather, if the old consular lives
   if (age(s, heir) < TOGA_AGE) beginWardship(s);
   // a boy has no side in a civil war: his guardian keeps the house out of it, whatever his father chose (R528, ck_vet 4)
   if (age(s, heir) < GROWN && s.era === 'civil_war' && s.sflags.cwSide && s.sflags.cwRebel !== heir.id) s.sflags.cwSide = 'neutral';

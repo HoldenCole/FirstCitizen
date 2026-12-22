@@ -328,6 +328,7 @@ function crownLoyal(s: GameState, p: Person): void {
 
 /** What the throne brings, for the lines that tell it (takeThrone). */
 const THRONE_GAIN = '+300 Dignitas, house prestige +40';
+const THRONE_HINT = 'dignitas +300, the prestige of your house +40';
 
 /**
  * You are emperor, in the imperial forms: the old emperor loses the office (his fate is yours to decide next), the
@@ -759,7 +760,7 @@ const PURPLE_EVENTS: Record<string, EventDef> = {
     options: [
       {
         label: 'Pay the Guard its price.',
-        hint: (s) => `−${fmtMoney(guardPrice(s))} denarii · ${pct(guardOdds(s, false))} they abandon ${foeName(s)} and give you Rome without a battle; otherwise they keep to their camp, and their cohorts are not in the battle`,
+        hint: (s) => `−${fmtMoney(guardPrice(s))} denarii · ${pct(guardOdds(s, false))} they abandon ${foeName(s)} and give you Rome without a battle (${THRONE_HINT}); otherwise they keep to their camp, and their cohorts are not in the battle`,
         blocked: (s) => (s.player.money < guardPrice(s) ? `Not enough money (${fmtMoney(guardPrice(s))} denarii)` : null),
         effect: (s) => {
           const p = guardOdds(s, false);
@@ -772,7 +773,7 @@ const PURPLE_EVENTS: Record<string, EventDef> = {
       },
       {
         label: 'Promise them half as much again on the day you enter Rome.',
-        hint: (s) => `${pct(guardOdds(s, true))} they abandon him (you owe ${fmtMoney(Math.round(guardPrice(s) * 1.5))} denarii when you win); otherwise they fight for him`,
+        hint: (s) => `${pct(guardOdds(s, true))} they abandon him, and the throne is yours (${THRONE_HINT}; you owe ${fmtMoney(Math.round(guardPrice(s) * 1.5))} denarii); otherwise they fight for him`,
         effect: (s) => {
           if (rand(s) < guardOdds(s, true)) { s.flags.purpleOwed = (s.flags.purpleOwed ?? 0) + Math.round(guardPrice(s) * 1.5); return guardSellsHim(s); }
           s.sflags.purple = 'battle';
@@ -789,7 +790,7 @@ const PURPLE_EVENTS: Record<string, EventDef> = {
     options: (['aggressive', 'steady', 'cautious'] as Tactic[]).map((t) => ({
       label: `${TACTICS[t].name}: ${TACTICS[t].desc}`,
       labelFn: (s: GameState) => `${TACTICS[t].name}: ${tacticDesc(s, t)}`,
-      hint: (s: GameState) => `Victory ${pct(battleOdds(s, t))}: the throne is yours (dignitas +300, the prestige of your house +40); if beaten, your army breaks and your life is in the emperor's hands`,
+      hint: (s: GameState) => `Victory ${pct(battleOdds(s, t))}: the throne is yours (${THRONE_HINT}); if beaten, your army breaks and your life is in the emperor's hands`,
       effect: (s: GameState) => {
         const at = road(s).at;
         if (rand(s) < battleOdds(s, t)) {

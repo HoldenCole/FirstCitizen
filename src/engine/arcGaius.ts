@@ -28,11 +28,14 @@ export const AVENTINE_DEATH = 0.25;
 /** As go-between to the consul: the odds he hears you */
 const ENVOY_DIFF = 13;
 
+/** How it ended, for every man who was in the city that day (Plutarch, Gaius Gracchus 16-17). */
+const GAIUS_END = 'Gaius Gracchus gets over the bridge with one slave, and in the grove of Furrina has the slave kill him. His head is brought to Opimius and paid for in gold';
+
 /** History's part of the Aventine: Gaius dies, and the city with him a little. Safe to call twice. */
 function killGaius(s: GameState): void {
   const gg = living(s, 'gaius_g');
   if (!gg) return;
-  killPerson(s, gg, ', on the Aventine, by his own slave at his order, as the consul\'s men closed in');
+  killPerson(s, gg, ', in the grove of Furrina across the Tiber, by his own slave at his order, as the consul\'s men closed in');
   applyWorldDeltas(s, { stability: -6, plebUnrest: 8, popularPower: -6 });
 }
 
@@ -123,16 +126,16 @@ const EV: Record<string, EventDef> = {
           if (rand(s) < AVENTINE_DEATH) { killGaius(s); playerDies(s, 'killed on the Aventine by the Cretan archers, beside Gaius Gracchus'); return ''; }
           killGaius(s);
           withdraw(s, 4);
-          return fx.join('The archers clear the hill. You get down the far side and over the Tiber, and do not stop until you are at Ostia', fx.popularity(s, 10), fx.standing(s, 'populares', 12), 'You are in exile for four years');
+          return fx.join('The archers clear the hill. You get down the far side and over the Tiber, and do not stop until you are at Ostia', GAIUS_END, fx.popularity(s, 10), fx.standing(s, 'populares', 12), 'You are in exile for four years');
         } },
       { label: 'Go down to Opimius with Flaccus\' son, and plead for terms.', hint: (s) => `Oratory check: ${Math.round(fx.checkChance(s, 'oratory', ENVOY_DIFF) * 100)}% he spares the boy and the men who lay down their arms (popularity +6, dignitas +4); otherwise he kills the boy and sends in the archers (stress +8)`,
         effect: (s) => {
           killGaius(s);
-          if (fx.roll(s, fx.checkChance(s, 'oratory', ENVOY_DIFF))) return fx.join('Opimius will not treat, but he lets the boy go, and spares the men you bring down the hill unarmed', fx.popularity(s, 6), fx.dignitas(s, 4), takeSide(s, ARC, 0, 'Pleaded with Opimius for terms on the Aventine'));
-          return fx.join('Opimius has the boy arrested, and later killed. Then he sends in the archers', fx.stress(s, 8), takeSide(s, ARC, 0, 'Pleaded with Opimius for terms on the Aventine, in vain'));
+          if (fx.roll(s, fx.checkChance(s, 'oratory', ENVOY_DIFF))) return fx.join('Opimius will not treat, but he lets the boy go, and spares the men you bring down the hill unarmed', GAIUS_END, fx.popularity(s, 6), fx.dignitas(s, 4), takeSide(s, ARC, 0, 'Pleaded with Opimius for terms on the Aventine'));
+          return fx.join('Opimius has the boy arrested, and later killed. Then he sends in the archers', GAIUS_END, fx.stress(s, 8), takeSide(s, ARC, 0, 'Pleaded with Opimius for terms on the Aventine, in vain'));
         } },
-      { label: 'Arm yourself and stand with the consul.', hint: () => '+10 standing with the Optimates, dignitas +5, popularity −8: the plebs remember the men who went up the hill', effect: (s) => { killGaius(s); return fx.join('You go up the Aventine behind the archers. By noon it is over', fx.standing(s, 'optimates', 10), fx.dignitas(s, 5), fx.popularity(s, -8), takeSide(s, ARC, -2, 'Went up the Aventine with the consul Opimius')); } },
-      { label: 'Bar your doors.', hint: () => 'Stress +4', effect: (s) => { killGaius(s); return fx.join('You hear it from your roof: the trumpets, then the shouting, then nothing', fx.stress(s, 4)); } },
+      { label: 'Arm yourself and stand with the consul.', hint: () => '+10 standing with the Optimates, dignitas +5, popularity −8: the plebs remember the men who went up the hill', effect: (s) => { killGaius(s); return fx.join('You go up the Aventine behind the archers. By noon it is over', GAIUS_END, fx.standing(s, 'optimates', 10), fx.dignitas(s, 5), fx.popularity(s, -8), takeSide(s, ARC, -2, 'Went up the Aventine with the consul Opimius')); } },
+      { label: 'Bar your doors.', hint: () => 'Stress +4', effect: (s) => { killGaius(s); return fx.join('You hear it from your roof: the trumpets, then the shouting, then nothing', GAIUS_END, fx.stress(s, 4)); } },
     ],
   },
   gg_concord: {

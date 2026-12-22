@@ -550,7 +550,7 @@ ACTIONS.push(
     desc: 'Ask one of this year’s governors to take you with him as a legate. Learn war and government at a great man’s side — and share his glory, or his guilt.',
     visible: (s) => !s.player.command && !s.player.staffPost && !s.player.soldier && !player(s).currentOffice && !player(s).exiled && age(s, player(s)) >= 22 && s.era !== 'civil_war',
     // a governor chose his legates in Rome before he sailed: not from a king's court, a commission or an enemy's camp
-    blocked: (s) => notInRome(s) ?? staffBar(s) ?? (s.player.candidacy ? 'Not while you are standing for office.' : Object.keys(npcGovernors(s)).length === 0 ? 'No governors are going out this year.' : null),
+    blocked: (s) => notInRome(s) ?? staffBar(s) ?? (s.player.post ? 'You hold a post under the emperor: finish its term, or resign it, first.' : s.player.candidacy ? 'Not while you are standing for office.' : Object.keys(npcGovernors(s)).length === 0 ? 'No governors are going out this year.' : null),
     arg: {
       kind: 'person', label: 'Whose staff will you ask to join?',
       options: (s) => Object.entries(npcGovernors(s)).map(([prov, g]) => {

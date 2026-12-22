@@ -17,6 +17,11 @@ import { provState } from './provstate';
 import { PROVINCES } from '../data/world';
 import * as fx from './effects';
 
+/** What a year at your side teaches a son: up to 10, and never less than he had. */
+const learnt = (p: Person, k: 'oratory' | 'martial', name: string, none: string): string => { if (p.stats[k] >= 10) return none; p.stats[k]++; return `${name} +1`; };
+/** His opinion of you, by what it could still rise. */
+const warmer = (p: Person, d: number): string => { const o = p.opinion; addOpinion(p, d); return p.opinion > o ? `his opinion of you +${p.opinion - o}` : 'he could not think better of you than he does'; };
+
 const req = (label: string, ok: boolean): Req => ({ label, ok });
 const fmt = (n: number) => n.toLocaleString();
 const childrenOf = (s: GameState, g: 'm' | 'f', min: number, max: number): Person[] => player(s).childrenIds.map((id) => s.people[id]).filter((p) => p?.alive && p.gender === g && age(s, p) >= min && age(s, p) <= max);
@@ -145,7 +150,7 @@ const MORE: DecisionDef[] = [
     shown: (s) => childrenOf(s, 'm', 16, 25).length > 0,
     desc: 'A young noble learns war in his father\'s tent: carrying dispatches, riding with the cavalry, seeing his first battle.',
     arg: { kind: 'person', label: 'Which son?', options: (s) => childrenOf(s, 'm', 16, 25).map((p) => ({ value: p.id, label: shortName(p), detail: `Aged ${age(s, p)}, martial ${stat(p, 'martial')}.` })) },
-    run: (s, arg) => { const p = s.people[arg!]; p.stats.martial = Math.min(10, p.stats.martial + 1); p.dignitas += 5; addOpinion(p, 8); return `${shortName(p)} rides at your side. His martial skill +1, dignitas +5, his opinion of you +8.`; },
+    run: (s, arg) => { const p = s.people[arg!]; p.dignitas += 5; return fx.join(`${shortName(p)} rides at your side`, learnt(p, 'martial', 'His martial skill', 'The camp has nothing left to teach him (his martial skill unchanged)'), 'his dignitas +5', warmer(p, 8)); },
   },
 
   // ————————————————— Magistrates and senators —————————————————
@@ -280,7 +285,7 @@ const MORE: DecisionDef[] = [
     shown: (s) => childrenOf(s, 'm', 15, 19).length > 0,
     desc: 'The tirocinium fori: a year in the Forum at his father\'s side, hearing the great speakers, meeting your friends, learning who matters.',
     arg: { kind: 'person', label: 'Which son?', options: (s) => childrenOf(s, 'm', 15, 19).map((p) => ({ value: p.id, label: shortName(p), detail: `Aged ${age(s, p)}, oratory ${stat(p, 'oratory')}.` })) },
-    run: (s, arg) => { const p = s.people[arg!]; p.stats.oratory = Math.min(10, p.stats.oratory + 1); addOpinion(p, 10); return `${shortName(p)} walks the Forum at your side. His oratory +1, his opinion of you +10.`; },
+    run: (s, arg) => { const p = s.people[arg!]; return fx.join(`${shortName(p)} walks the Forum at your side`, learnt(p, 'oratory', 'His oratory', 'There is nothing in the Forum left to teach him (his oratory unchanged)'), warmer(p, 10)); },
   },
   {
     id: 'adopt_heir', name: 'Adopt a Son and Heir', group: 'personal', cooldown: 60,

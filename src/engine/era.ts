@@ -256,7 +256,7 @@ export function endCivilWar(s: GameState, rebelWon: boolean): void {
     s.flags.senateFavour = s.flags.senateFavour ?? 40;
     if (!s.player.achievements.includes('dynasty')) s.player.achievements.push('dynasty');
     s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(pc)} won the war of succession and ruled as First Citizen.`);
-    log(s, `The pretender ${shortName(rebel)} is defeated. You are Princeps by right of inheritance — and of the sword.`, 'war');
+    log(s, `The pretender ${shortName(rebel)} is defeated. You are Princeps by right of inheritance, and of the sword (dignitas +150).`, 'war');
     killPerson(s, rebel, ', executed after defeat in civil war');
   } else if (fromPrincipate) {
     // a failed usurpation: the Principate goes on under the man who held it. A war for an empty throne whose claimant

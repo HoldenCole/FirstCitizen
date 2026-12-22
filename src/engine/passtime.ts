@@ -18,7 +18,7 @@ const HOUSE: [RegExp, string][] = [
   [/^tiro_t_/, 'errands for your patron'],
   [/^(robigalia|october_horse|compitalia|caristia|imperial_vows)$/, 'the feasts of the calendar'],
   [/^balneae_(?!hadrian)/, 'the baths'],
-  [/^(circus_colour|circus_star|scaena_star|munera)$/, 'the shows'],
+  [/^(circus_colour|circus_star|scaena_star)$/, 'the shows'],
   [/^ripa_(market|feast)$/, 'the riverbank'],
   [/^tie_(table|guest|reply)$/, 'guests from abroad'],
 ];

@@ -68,7 +68,7 @@ trophy_* trustAt tstHush_* tstHush_tst_gabinia tumultusAt tumultusDue tutelaOffe
 ventureMomentAt vespasianTribune vestalAskedAt vestalTried_* vetLegions veteraniAngry veteraniAsks veteraniAt veteraniColonyN veteraniColonyYear
 veteraniDue veteraniEnd veteraniFarmerDue veteraniGreatAt veteraniGreatCol veteraniLeg veteraniLoy veteraniLoyal veteraniMon veteraniN
 veteraniPatronDue veteraniPoach veteraniVoteYear veteransAngry veteransLast vicBoyKept vicBoyStage virgoAt visAuletesLoan visWait_* voiceAt vowDebt
-vowDelays vowDueAt wallsSeen waterYear wed_* wifeEvAt wifeLeaveAt willSceneAt witnessAt xenCos xenKidGifts xenKids xenTri youthCaseSeen youthSonSeen
+vowDelays vowDueAt wallsSeen waterYear wed_* bore_* wifeEvAt wifeLeaveAt willSceneAt witnessAt xenCos xenKidGifts xenKids xenTri youthCaseSeen youthSonSeen
 oldHeadSeal
 `);
 export const KEPT_SFLAGS = list(`
@@ -86,7 +86,7 @@ contubAvenge contubGrudge contubGrudgeFor contubLetter contubOrphan contubWardsO
 cwRebel cwSide decumaWho deditioWar dictator dirtOn divineAncestor dogName dosClaim dosHusband dosInstFam dosInstW dosSuit dosWife episcopusLast
 eugenius evocatioTown exEmperor familiaArm familiaFreed familiaLanista familiaStar fastiMan_* fasti_* fasti_driftWhy fbAlly_* fdoorLoan fenvHeard
 fenvRef feudLast follisCrown follisSons fosterHeir_* fosterLife fosterManu_* fosterOf_* fosterSonName fosterWife friendWithdrew fw_* garrison
-grAchaios grAchaiosHome groomedHeir grudge_* heirFather heirInherited historiaLine historiaOf horoscopeOf hospes hospesAt hostage hostageGens
+grAchaios grAchaiosHome groomedHeir grudge_* heirElder heirFather heirInherited historiaLine historiaOf horoscopeOf hospes hospesAt hostage hostageGens
 hostageLord hostagePid hostageWas hostageWay hostageWhy hwLost hw_* hw_cimbri hw_gaul hw_jewish hw_social hwa_* hwa_hannibal_zama hwc_*
 hwc_cimbri_arausio hwc_dacia_* hwc_dacia_bridge hwc_goths_abritus hwc_goths_beroe hwc_social_consul_dead hwc_hannibal_* hwc_hannibal_cannae hwc_hannibal_metaurus hwc_hannibal_zama hwc_jewish_jerusalem
 hwc_jugurtha_bocchus hwc_parthia2_armenia hwc_parthia2_ctesiphon hwp_* hwr_* hwt_* hwy_* hwy_hannibal_zama hwy_jugurtha_bocchus imperLast inheritedFoe

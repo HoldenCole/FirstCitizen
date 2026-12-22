@@ -84,6 +84,8 @@ export interface WarAlly {
   power: string;
   /** the first year it fights (BC negative) */
   from: number;
+  /** ... the month of that year it comes in (0 = January), where history gives it */
+  month?: number;
   /** ... and only once this chapter of the war has been fought (Tigranes takes in Mithridates after Cabira) */
   after?: string;
   /** the last year it fights; without one, to the war's end */
@@ -549,7 +551,7 @@ export const HIST_WARS: HistWarDef[] = [
     id: 'gaul', name: 'the Gallic tribes', title: 'The Conquest of Gaul', province: 'gallia_transalpina', from: -58, to: -56, chance: 1, strength: 72, severity: 3,
     // the Britons had sent help to Rome's enemies in almost every Gallic war, so Caesar crossed to them in 55 BC; they
     // fought him again in 54 BC until Cassivellaunus gave hostages and a tribute (Caesar, Gallic War 4.20–36, 5.8–23)
-    allies: [{ power: 'britons', from: -55, to: -54, after: 'sambre', how: 'The Britons have sent help to the Gauls once too often: Rome is at war with the Britons.', source: 'Caesar, Gallic War 4.20–36, 5.8–23' }],
+    allies: [{ power: 'britons', from: -55, month: 7, to: -54, after: 'sambre', how: 'The Britons have sent help to the Gauls in one war after another, and now they have put the Roman envoy in chains: Rome is at war with the Britons.', source: 'Caesar, Gallic War 4.20–36, 5.8–23' }],
     intro: 'The Helvetii have burned their own towns and are marching west, a whole people looking for new land, and Gaul is in turmoil. To an ambitious governor with legions, all Gaul lies open: rich, divided and unconquered.',
     // History's day (Round 481): the Helvetii, the Sambre and the crossing to Britain, won (Caesar, Gallic War 1.2–29,
     // 2.19–28, 4.20–38); the rising and Gergovia, lost (7.1–5, 7.36–53); Alesia, won (7.68–90).
@@ -576,6 +578,7 @@ export const HIST_WARS: HistWarDef[] = [
         ],
       },
       {
+        // he sailed at the end of August, after the envoys of July (data/firstContact.ts; Caesar, Gallic War 4.20-23, 4.28-29)
         id: 'britannia', title: 'Beyond the Ocean', at: 3, year: -55, month: 7, history: 'won', odds: 0.5, swing: [10, -5],
         news: ['{gov} crosses the Ocean to Britannia. Rome declares twenty days of thanksgiving.', 'The fleet of {gov} is wrecked by a storm in the Ocean.'],
         scene: 'Grey sea, cliffs, and painted warriors on the beach. The eagle-bearer jumps first.',
@@ -667,7 +670,7 @@ HIST_WARS.push(
       {
         // Fabius was consul again in 215 and 214 BC, before Capua (Livy 23.31, 23.39, 23.46, 24.9)
         id: 'delay', title: 'No Battle in Campania', at: 3, year: -215, history: 'won', odds: 0.7, swing: [15, -5],
-        news: ['{gov} shadows Hannibal through the hills, never giving battle. Italy bleeds, but Rome endures, and the allies stay loyal.', 'Some of the allies of the south go over to Hannibal; Capua opens its gates.'],
+        news: ['{gov} shadows Hannibal through the hills, never giving battle. Italy bleeds, but Rome endures, and the Latin towns stay loyal.', 'More of the allies of the south go over to Hannibal, and Rome has not the men to hold them.'],
         npcNews: ['Q. Fabius Maximus has the army again. He burns the farms of Campania around Hannibal\'s camp, keeps his own men on the hills and gives no battle, as he did before Cannae.', 'Q. Fabius Maximus has the army again and will not fight. Hannibal burns the farms of Campania under his eyes, and more of the towns of the south go over.'],
         scene: 'Endless marches in the hills, shadowing Hannibal\'s army and never fighting it. The men call the general "Hannibal\'s paedagogus": the slave who trails behind a schoolboy.',
         world: [{ alliesDiscontent: -4 }, { alliesDiscontent: 8 }],
@@ -985,6 +988,8 @@ HIST_WARS.push(
       {
         id: 'desert', title: 'Into the Desert', at: 0, year: -54, history: 'lost', odds: 0.4, swing: [10, -10],
         news: ['{gov} follows the river and keeps his army supplied.', 'An Arab guide leads the army of {gov} away from the river into the open desert.'],
+        // the first campaign, of 54 BC (Plutarch, Crassus 17; Dio 40.12-13): the guide and the desert are the next spring's
+        npcNews: ['{gov} crosses the Euphrates, takes the towns on the far bank and keeps his army supplied from the river.', '{gov} crosses the Euphrates, leaves garrisons in a few Greek towns, and goes back to Syria for the winter to weigh the treasures of its temples. The Parthians have until spring to make ready.'],
         npcGeneral: 'Crassus',
         scene: 'Sand, heat and no water, and on the horizon, always, the horsemen.',
         orders: 'An Arab chieftain offers to guide you across the desert by the short road to the Parthian heartland. Your quaestor advises keeping to the river.',
@@ -1046,6 +1051,7 @@ HIST_WARS.push(
         ],
       },
       {
+        // the frozen river dates it: the winter of 101-102 (Dio 68.9; Pliny, Panegyric 12)
         id: 'winter_raid', title: 'The Winter Raid', at: 1, year: 102, month: 1, history: 'won', odds: 0.5, swing: [10, -12],
         news: ['A Dacian winter raid across the frozen Danube is caught and destroyed.', 'The Dacians cross the frozen Danube and ravage Moesia.'],
         scene: 'The Danube frozen solid, and Dacian and Sarmatian horsemen coming across the ice.',

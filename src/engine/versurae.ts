@@ -200,7 +200,7 @@ export function versuraeMonthly(s: GameState): void {
   // AD 79, August. Where the days of the Flavians are not told (engine/imperialBeats.ts), the mountain bursts all the same.
   if (s.year === 79 && s.month === 7 && s.flags.ver_ash === undefined) {
     s.flags.ver_ash = 1;
-    if (s.flags.feStep !== 6 && !s.log.some((l) => l.year === 79 && l.text.startsWith('Vesuvius erupts'))) log(s, 'Vesuvius erupts. Pompeii and Herculaneum vanish under ash and fire.', 'politics');
+    if (!s.log.some((l) => l.year === 79 && l.text.startsWith('Vesuvius erupts'))) log(s, 'Vesuvius erupts. Pompeii and Herculaneum vanish under ash and fire.', 'politics');
     const what = onTheBay(s);
     if (what) s.pending.push({ eventId: 'ver_vesuvius', ctx: { to: s.playerId, what, ...(what === 'friend' ? { name: oldSoldier(s)!.name } : {}) } });
   }

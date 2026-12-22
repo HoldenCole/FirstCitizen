@@ -57,6 +57,11 @@ export function contemporariesMonthly(s: GameState): void {
     // a man the game has put on a throne history never gave him has left history's course: his told death (Pompey's
     // beach in Egypt) is not his, and no year of history's forces it; he dies as other men do (R526, engine/timeline.ts)
     if (!toldDeathHolds(s, p)) continue;
+    // a man whose murder ends a great war is alive while it burns, and dies when its last chapter is won (Sertorius at Osca)
+    if (f.falls) {
+      if (s.sflags[`hwc_${f.falls}`] === 'won') { killPerson(s, p, f.death ? `, ${f.death}` : '', true); continue; } // told by the news of the war
+      if (f.dies !== undefined && s.year <= addYears(f.dies, 2) && s.world.wars.some((w) => w.hist === f.falls!.split('_')[0])) continue;
+    }
     // Valerian is taken at Edessa in June 260 (data/foreignNews.ts valerian_taken): an emperor dies a captive after it, not before
     if (p.hist === 'valerian' && s.year === VALERIAN_TAKEN.year && s.month <= VALERIAN_TAKEN.month && s.princepsId === p.id) continue;
     // a ruler's death is a hinge of history: it comes in its year, by December at the latest
@@ -92,9 +97,9 @@ export function contemporariesMonthly(s: GameState): void {
     // a man who outlives his year by a few months is not spared: history catches up with him the next year
     const overdue = dies !== undefined && dies < s.year;
     if ((dies === s.year && chance(s, odds)) || (overdue && chance(s, 0.3))) {
-      const logged = p.dignitas > 150 || s.families[p.familyId].headId === p.id;
+      const logged = !!told || p.dignitas > 150 || s.families[p.familyId].headId === p.id;
       killPerson(s, p, told ? `, ${told}` : '');
-      if (!logged) log(s, `${shortName(p)} has died${told ? `, ${told}` : ''}.`, 'politics');
+      if (!logged) log(s, `${shortName(p)} has died.`, 'politics');
     }
   }
 }

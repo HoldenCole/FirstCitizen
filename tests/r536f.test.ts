@@ -256,7 +256,7 @@ describe('loopholes', () => {
     const s = game();
     s.people[s.playerId].currentOffice = 'quaestor';
     const a = act('quaestor_skim');
-    const p0 = a.odds!(s);
+    const p0 = a.odds!(s)!;
     let uses = 0;
     for (let i = 0; i < 12; i++) {
       s.stats.monthsPlayed++;

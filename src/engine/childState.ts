@@ -33,12 +33,30 @@ export const CHILD_MAX_AGE: Record<string, number> = { child_nurse: 7, child_atr
 /** Adult random events that can still happen to a boy. */
 export const CHILD_EVENTS_OK = new Set(['omen', 'plague', 'fire_insula', 'treasure']); // fevers come as the boy's own (child_fever)
 
+/** The heir's start: the living consular who holds the fortune is `heirFather` while the player is his son. When the house has
+ *  passed to a man who is not (his grandson, the player's own son), he is `heirElder`: the old man still holds the estate and
+ *  leaves it to you, but the father's scenes are not his. */
+export function settleHeirFather(s: GameState): void {
+  const f = s.people[s.sflags.heirFather ?? ''];
+  const pc = player(s);
+  if (!f?.alive || !pc.fatherId || pc.fatherId === f.id) return;
+  s.sflags.heirElder = f.id;
+  delete s.sflags.heirFather;
+}
+/** The living head of the family over the heir of a great house: his father, or the grandfather he has now. */
+export function heirsElder(s: GameState): Person | undefined {
+  const f = s.people[s.sflags.heirFather ?? s.sflags.heirElder ?? ''];
+  return f?.alive ? f : undefined;
+}
+
 const HONESTY: Record<string, number> = { honest: 85, pious: 70, generous: 70, greedy: 20, deceitful: 25, ambitious: 45 };
 
 /** Choose a guardian: a grown kinsman of the house, or else the father's oldest friend among the senators. */
 export function pickGuardian(s: GameState): Person | undefined {
   const pc = player(s);
-  // the man the father named in his will (engine/tutorWill.ts) comes first, if he lives
+  // then the man the father named in his will (engine/tutorWill.ts), if he lives
+  const elder = s.sflags.heirElder ? heirsElder(s) : undefined;
+  if (elder && !elder.exiled) return elder; // a boy with a living grandfather over him needs no other
   const named = s.people[s.sflags.namedTutor ?? ''];
   if (named?.alive && !named.exiled && named.id !== pc.id) return named;
   // a father's will named his sworn friend tutor before his kin, if he had one (tutor testamentarius)

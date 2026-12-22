@@ -84,7 +84,7 @@ export const INTERLUDE_FIGURES: Record<string, Figure[]> = {
     { key: 'seneca', praenomen: 'Lucius', nomen: 'Annaeus', cognomen: 'Seneca', born: -4, faction: 'moderates', stats: [17, 2, 12, 13, 19], traits: ['stoic', 'greedy'],
       bio: 'A Spaniard from Corduba, back from Egypt with weak lungs and a brilliant tongue. He writes about poverty and owns a great deal.', fate: [['praetor', 50], ['consul', 56]], dies: 65, deathMonth: 3, death: 'on Nero\'s order, opening his veins in a warm bath and dictating to his secretaries to the end', house: { patrician: false, prestige: 5, wealth: 1_500_000 } },
     { key: 'corbulo', praenomen: 'Gnaeus', nomen: 'Domitius', cognomen: 'Corbulo', born: 7, faction: 'optimates', stats: [11, 17, 9, 13, 9], traits: ['stoic', 'brave'],
-      bio: 'Enormous, severe: the kind of officer who makes legions dig.', fate: [['praetor', 31], ['consul', 39]], dies: 67, death: 'by his own sword at Cenchreae, on Nero\'s order: "I deserved it"' },
+      bio: 'Enormous, severe: the kind of officer who makes legions dig.', fate: [['praetor', 31], ['consul', 39]], dies: 67, deathMonth: 1, death: 'by his own sword at Cenchreae, on Nero\'s order: "I deserved it"' },
   ],
   i_50: [
     { key: 'nero_f', praenomen: 'Nero', nomen: 'Claudius', cognomen: 'Caesar', born: 37, faction: 'populares', stats: [11, 2, 12, 6, 14], traits: ['epicurean', 'wrathful', 'charismatic'],
@@ -136,7 +136,7 @@ export const INTERLUDE_FIGURES: Record<string, Figure[]> = {
   ],
   i_268: [
     { key: 'claudius_g', praenomen: 'Marcus', nomen: 'Aurelius', cognomen: 'Claudius', born: 214, faction: 'moderates', stats: [9, 16, 10, 12, 8], traits: ['brave', 'honest'],
-      bio: 'A general from the Danube, commanding the cavalry against the Goths.', reign: 268, dies: 270, death: 'of the plague at Sirmium' },
+      bio: 'A general from the Danube, commanding the cavalry against the Goths.', reign: 268, dies: 270, deathMonth: 7, death: 'of the plague at Sirmium' },
     { key: 'aurelian', praenomen: 'Lucius', nomen: 'Domitius', cognomen: 'Aurelianus', born: 214, faction: 'populares', stats: [8, 18, 11, 13, 6], traits: ['brave', 'wrathful', 'veteran'],
       bio: 'A peasant\'s son from Moesia, called "Hand on Hilt" by his soldiers.', reign: 270, dies: 275, deathMonth: 8, death: 'murdered near Byzantium by officers who had been shown a forged list of men he meant to execute' },
     // Between Aurelian and Probus (Aurelius Victor 35.9-37.1; Eutropius 9.16; Zosimus 1.63-64; Zonaras 12.28): the army and

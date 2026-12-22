@@ -2,7 +2,7 @@
 // what happens to him, the few choices that are his, and the day he comes of age and settles accounts with
 // his guardian. Registered into ACTIONS, EVENTS and DECISIONS on import (engine/game.ts).
 import type { GameState, Person } from './types';
-import { ACTIONS, study, growthChance } from './actions';
+import { ACTIONS, study, growthChance, studyOdds } from './actions';
 import type { StatKey } from './types';
 
 /** A boy's months that come to nothing: his own, not a grown man's at the rhetor's or on the Campus. */
@@ -102,7 +102,7 @@ ACTIONS.push(
   },
   {
     id: 'child_forum', name: 'Watch the Forum', category: 'boyhood', desc: 'Sit on the steps of the basilica and watch the advocates, the candidates and the crowds. Boys learn oratory by listening.',
-    visible: wardOnly, odds: (s) => growthChance(s, 'oratory'),
+    visible: wardOnly, odds: (s) => studyOdds(s, 'oratory'),
     gain: () => '25% chance you also learn intrigue from senators bargaining',
     run: (s) => {
       const g = childStudy(s, 'oratory', ['You copy the gestures of the best advocate in Rome, and say his peroration under your breath.', 'The speeches go over your head today.']);
@@ -112,7 +112,7 @@ ACTIONS.push(
   },
   {
     id: 'child_campus', name: 'Games on the Campus Martius', category: 'boyhood', desc: 'Riding, running, swimming the Tiber, the wooden sword against a post. A boy of your class is expected to be hard.',
-    visible: wardOnly, odds: (s) => growthChance(s, 'martial'),
+    visible: wardOnly, odds: (s) => studyOdds(s, 'martial'),
     run: (s) => {
       const hurt = chance(s, 0.06);
       const g = childStudy(s, 'martial', ['You stay on the horse when it bolts, and the veterans watching laugh and clap.', 'You spend more time in the Tiber than on the horse.']);
@@ -133,7 +133,7 @@ ACTIONS.push(
   },
   {
     id: 'child_foster', name: 'Errands with Your Foster-Brother', category: 'boyhood', desc: 'The nurse\'s son knows every slave, stall and back door in the quarter. Go with him to the market for the cook, and learn how a house is really run.',
-    visible: (s) => wardOnly(s) && s.flags.fosterMet === 2 && !s.flags.fosterFreed, odds: (s) => growthChance(s, 'stewardship'),
+    visible: (s) => wardOnly(s) && s.flags.fosterMet === 2 && !s.flags.fosterFreed, odds: (s) => studyOdds(s, 'stewardship'),
     gain: () => '25% chance you also learn intrigue from the market talk',
     run: (s) => {
       const who = s.sflags.fosterName ?? 'your foster-brother';
@@ -167,7 +167,7 @@ ACTIONS.push(
   },
   {
     id: 'child_mother', name: 'Sit with Your Mother', category: 'boyhood', desc: 'She tells you about your father, your ancestors and the great houses: who is a friend, who is not, and why.',
-    visible: (s) => wardOnly(s) && !!mother(s), odds: (s) => growthChance(s, 'intrigue'),
+    visible: (s) => wardOnly(s) && !!mother(s), odds: (s) => studyOdds(s, 'intrigue'),
     run: (s) => {
       const m = mother(s)!;
       addOpinion(m, 5);
@@ -191,7 +191,7 @@ ACTIONS.push(
 ACTIONS.push(
   {
     id: 'child_nurse', name: 'Your Nurse\'s Stories', category: 'boyhood', desc: 'Romulus and the wolf, Horatius at the bridge, the geese on the Capitol, and the Greek tales your nurse half remembers. The first things a Roman learns.',
-    visible: (s) => wardOnly(s) && s.sflags.nurseDead !== s.playerId, odds: (s) => growthChance(s, 'learning'),
+    visible: (s) => wardOnly(s) && s.sflags.nurseDead !== s.playerId, odds: (s) => studyOdds(s, 'learning'),
     run: (s) => {
       const g = childStudy(s, 'learning', [pick(s, ['You make her tell Horatius at the bridge three times, and then hold the bridge yourself against the cat.', 'She teaches you the names of the gods on the household shrine, and which ones to be afraid of.', 'She tells you about Cloelia swimming the Tiber, and you decide to be braver than a girl.']), 'You fall asleep before Romulus kills Remus.']);
       return `${g} ${fx.stress(s, -4)}.`;
@@ -209,7 +209,7 @@ ACTIONS.push(
   },
   {
     id: 'child_salutatio', name: 'Stand at the Morning Salutation', category: 'boyhood', desc: 'At dawn your father\'s clients still come to the house. Stand beside your guardian in a little toga, learn their names, and let them see the boy they will follow.',
-    visible: (s) => wardOnly(s) && s.player.clients > 0, odds: (s) => growthChance(s, 'intrigue'),
+    visible: (s) => wardOnly(s) && s.player.clients > 0, odds: (s) => studyOdds(s, 'intrigue'),
     run: (s) => {
       const g = childStudy(s, chance(s, 0.5) ? 'intrigue' : 'oratory', ['An old freedman of your father\'s weeps to see you, and tells you who is loyal and who is not.', 'You yawn through it.']);
       const keep = chance(s, 0.4) ? ` The clients like the boy: ${fx.clients(s, 1)}.` : '';
@@ -407,7 +407,7 @@ const CHILD_EVENTS: Record<string, EventDef> = {
     text: (s, c) => { const p = s.people[String(c.pid)]; return `Your friend ${shortName(p)} has you to dinner. His father${s.families[p.familyId].prestige >= 40 ? ', an ex-consul,' : ''} lies at the head of the table and questions you about your lessons.`; },
     options: [
       { label: 'Impress his father.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 7))}: his house +10; otherwise his house +2`, effect: (s, c) => { const p = s.people[String(c.pid)]; if (fx.roll(s, fx.checkChance(s, 'oratory', 7))) { addRelation(s, p.familyId, 10); return 'He tells your friend to bring you again. His house +10.'; } addRelation(s, p.familyId, 2); return 'You knock over a cup of wine, but he is kind about it. His house +2.'; } },
-      { label: 'Spend the evening with your friend.', hint: () => 'Stress −8', effect: (s) => fx.stress(s, -8) },
+      { label: 'Spend the evening with your friend.', hint: () => 'Stress −8', effect: (s) => fx.join('The two of you eat all the figs, and talk until your paedagogus comes with the lantern', fx.stress(s, -8)) },
     ],
   },
   child_lost: {
@@ -443,7 +443,7 @@ const CHILD_EVENTS: Record<string, EventDef> = {
     text: () => 'You are eating bread in the garden when an eagle drops out of the sky, takes it from your hand, circles the house, and gives it back. The whole household saw it. By evening half the street has heard.',
     options: [
       { label: 'Let them talk.', hint: () => 'Popularity +3, dignitas +2; 40% chance to become ambitious', effect: (s) => fx.join('The augurs say it means rule. Your mother tells no one, and everyone', fx.popularity(s, 3), fx.dignitas(s, 2), chance(s, 0.4) && !player(s).traits.includes('ambitious') ? fx.addTrait(s, 'ambitious') : '') },
-      { label: 'Offer the bread to the gods.', hint: () => 'Piety +4', blocked: (s) => (isChristian(s) ? 'You are a Christian.' : null), effect: (s) => pietas(s, 4) },
+      { label: 'Offer the bread to the gods.', hint: () => 'Piety +4', blocked: (s) => (isChristian(s) ? 'You are a Christian.' : null), effect: (s) => fx.join('It burns on the hearth, before the Lares. Nobody in the house speaks until it is gone', pietas(s, 4)) },
     ],
   },
   child_stepfather: {

@@ -92,7 +92,7 @@ const EV: Record<string, EventDef> = {
       },
       {
         label: 'Speak against it, and set the frame',
-        hint: (s) => `Your best argument: ${pct(speechChance(s, bestArg(s, 'against'), 'against'))} to land. If it lands, every bloc a further −${FRAME * 100} points; if not, dignitas −2 (−4 if you stumble outright). Counts as your speech`,
+        hint: (s) => `Your best argument: ${pct(speechChance(s, bestArg(s, 'against'), 'against'))} to land. If it lands, every bloc a further −${FRAME * 100} points, dignitas +3 and influence +2 (twice as much for a triumph); if not, dignitas −2 (−4 if you stumble outright). Counts as your speech`,
         effect: (s) => first(s, 'against'),
       },
       {

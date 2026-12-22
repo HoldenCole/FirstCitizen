@@ -27,6 +27,7 @@ import * as fx from './effects';
 import { noteJourney } from './iterVitae';
 import { onTrip } from './mercatorState';
 import { crossingHint } from './praedones';
+import { postedAway } from './exsiliumState';
 import { streetMan } from './ownClass';
 import { isFreedman } from './libertusState'; // Claudius gave cohorts and cavalry wings to his freedman Felix (Suetonius, Claudius 28), but no legion's tribune was born a slave
 
@@ -191,7 +192,7 @@ function endPost(s: GameState, why: 'term' | 'resign' | 'recalled'): string {
   const post = s.player.post!;
   const def = POST_BY_ID[post.id];
   delete s.player.post;
-  if (!player(s).exiled && !s.player.command) s.player.inRome = true;
+  if (!player(s).exiled && !postedAway(s)) s.player.inRome = true; // a man on a governor's staff stays where he serves
   (s.player.postsHeld ??= []).push(post.id);
   const pr = reigning(s);
   const parts: string[] = [];
@@ -228,7 +229,7 @@ export function imperialMonthly(s: GameState): void {
   if (post && (!imperialNames(s) || s.player.command || (s.era === 'civil_war' && s.sflags.cwRebel === s.playerId))) {
     (s.player.postsHeld ??= []).push(post.id);
     delete s.player.post;
-    if (!s.player.command && !player(s).exiled) s.player.inRome = true;
+    if (!postedAway(s) && !player(s).exiled) s.player.inRome = true;
     log(s, `Your post as ${POST_BY_ID[post.id] ? postTitle(s, POST_BY_ID[post.id]).name : 'an imperial officer'} lapses.`, 'event');
     return;
   }

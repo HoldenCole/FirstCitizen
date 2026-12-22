@@ -8,7 +8,8 @@ import { ACTIONS } from './actions';
 import { chance, clamp, rand } from './rng';
 import { addOpinion, addRelation, age, log, player, shortName, gentes } from './util';
 import { absMonth } from './courts';
-import { marriageCandidates, marry } from './family';
+import { marriageCandidates, marry, relationLabel } from './family';
+import { heirsElder, settleHeirFather } from './childState';
 import { factionName } from './senate';
 import * as fx from './effects';
 
@@ -21,22 +22,28 @@ export const fatherOf = (s: GameState): Person | undefined => {
 const banished = (s: GameState): boolean => !!fatherOf(s)?.exiled;
 const pending = (s: GameState, id: string) => s.pending.some((e) => e.eventId === id);
 
-/** Monthly allowance from your father, shown in the finances. */
+/** Who pays it, for the finances: "Your father's allowance", or the grandfather's once you are his grandson. */
+export const allowanceLabel = (s: GameState): string => { const f = heirsElder(s); return `Your ${f ? relationLabel(s, f) : 'father'}'s allowance`; };
+/** Monthly allowance from your father (or the grandfather who holds the estate), shown in the finances. */
 export const allowance = (s: GameState): number => {
-  const f = fatherOf(s);
+  const f = heirsElder(s);
   if (!f) return 0;
   return f.opinion >= 40 ? 400 : f.opinion >= 0 ? 250 : 60;
 };
 
 export function heirMonthly(s: GameState): void {
-  if (!s.sflags.heirFather || s.sflags.heirInherited) return;
-  const f = s.people[s.sflags.heirFather];
+  if (s.sflags.heirInherited) return;
+  settleHeirFather(s); // a save made when the grandfather still passed for the father
+  const fid = s.sflags.heirFather ?? s.sflags.heirElder;
+  if (!fid) return;
+  const f = s.people[fid];
   const pc = player(s);
   if (!f || !f.alive) {
     s.sflags.heirInherited = '1';
-    s.pending.push({ eventId: 'heir_inherits', ctx: { fid: s.sflags.heirFather, ...(f && s.log.slice(-60).some((e) => e.text.startsWith('Your Father: ')) ? { told: 1 } : {}) } });
+    s.pending.push({ eventId: 'heir_inherits', ctx: { fid, ...(f && s.log.slice(-60).some((e) => e.text.startsWith('Your Father: ')) ? { told: 1 } : {}) } });
     return;
   }
+  if (!s.sflags.heirFather) return; // a grandfather pays the allowance and leaves the estate; the scenes below are a father's
   if (f.exiled) return; // from exile he makes no match for you, sits at no table with his friends, and owes nothing here
   const a = age(s, pc);
   if (a >= 18 && !pc.spouseId && !s.flags.fatherMatch && s.month === 3 && !pending(s, 'father_match')) {
@@ -131,7 +138,7 @@ const EV: Record<string, EventDef> = {
           const estate = Math.max(20_000, 180_000 - (s.flags.heirDebt ?? 0));
           const parts = [fx.money(s, estate), fx.clients(s, 45), fx.dignitas(s, 15)];
           if (f && f.offices.some((o) => o.office === 'consul')) parts.push(fx.influence(s, 10));
-          s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(player(s))} became head of the house on the death of his father${f ? ', ' + shortName(f) : ''}.`);
+          s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(player(s))} became head of the house on the death of his ${f ? relationLabel(s, f) : 'father'}${f ? ', ' + shortName(f) : ''}.`);
           log(s, 'You are head of your house.', 'family');
           return fx.join(...parts);
         },

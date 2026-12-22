@@ -71,7 +71,7 @@ const burning = (s: GameState, warId: string | undefined): boolean => !!warId &&
 /** A great war's dated ally holds now (data/histwars.ts `allies`): inside its years, and once the chapter it waits for
  *  has been fought in this game (engine/histwars.ts keeps hwc_<war>_<chapter>; the war's chapter index has passed it). */
 export function allyHolds(s: GameState, war: War, a: WarAlly): boolean {
-  if (s.year < a.from || (a.to !== undefined && s.year > a.to)) return false;
+  if (s.year < a.from || (s.year === a.from && s.month < (a.month ?? 0)) || (a.to !== undefined && s.year > a.to)) return false;
   if (a.after && war.hist) {
     const idx = HIST_BY_ID[war.hist]?.chapters.findIndex((c) => c.id === a.after) ?? -1;
     if (s.sflags[`hwc_${war.hist}_${a.after}`] === undefined && !(idx >= 0 && (war.chapter ?? 0) > idx)) return false;

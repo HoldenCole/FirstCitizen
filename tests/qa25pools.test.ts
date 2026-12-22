@@ -558,7 +558,7 @@ describe('the odds on an action before its target is chosen (officia.ts, imperia
   /** what the Actions panel shows (odds with no target) against the best of the targets the picker offers */
   const tag = (s: GameState, id: string) => {
     const a = ACTIONS.find((x) => x.id === id)!;
-    const offered = a.arg!.options(s).filter((o) => !o.disabled).map((o) => a.odds!(s, o.value));
+    const offered = a.arg!.options(s).filter((o) => !o.disabled).map((o) => a.odds!(s, o.value)!);
     return { shown: a.odds!(s), best: Math.max(...offered), offered: offered.length };
   };
 

@@ -238,5 +238,9 @@ export const RETOLD: Record<string, Retold> = {
   acq_meet_centurion: one(/In a wine-shop by the Porta Capena a scarred centurion, (.+?), recognises you from the legion\./,
     'A man gets up when you go by, and stands as if somebody had shouted. He has half an ear, and a face that you know, and it takes you a moment to put a helmet on it: $1, centurion.',
     'Somebody is teaching the boys in your street to form a square. He has a vine stick, and he is using it. He sees you, and takes his cap off: $1, who was a centurion when you last saw him, and had both his eyebrows.'),
+  debtor_default: one(/^(.+?) owes you ([\d,]+) denarii, and this January he cannot even pay the interest\. He sends a freedman with a letter: a bad harvest, (a son|a friend)'s debts, a ship lost\. He asks for time\./,
+    'January has come, and the interest on $2 denarii has not. Instead you have $1 himself, who has walked over with his cloak up round his face. He has the reasons ready, and they are the same reasons. He would like another year.',
+    'There is a letter from $1 with the new year\'s good wishes. You have to turn it over to find the rest: about the $2 denarii, he is ashamed to say that he has nothing at all for you, not even the interest. He is selling some slaves. If you could wait?',
+    'Your secretary has put a mark against $1 again. It is $2 denarii, and no interest this January. The man has given two dinners since the autumn, but it is a fact that he borrowed the plate.'),
 };
 RETOLD.soldier_battle = RETOLD.soldier_fight;

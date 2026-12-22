@@ -98,12 +98,14 @@ export function courtMonthly(s: GameState): void {
   }
 }
 
+/** The dignitas of a man acclaimed Princeps, or who keeps his inheritance by war (engine/era.ts gives the same). */
+const CROWN = 150;
 function claimPurple(s: GameState): void {
   const pc = player(s);
   s.princepsId = pc.id;
   pc.currentOffice = 'princeps';
   pc.offices.push({ office: 'princeps', year: s.year });
-  pc.dignitas += 150;
+  pc.dignitas += CROWN;
   s.flags.legionLoyalty = Math.max(45, (s.flags.legionLoyalty ?? 60) * 0.85);
   s.flags.senateFavour = s.flags.senateFavour ?? 40;
   delete s.sflags.throneClaim;
@@ -315,17 +317,17 @@ const COURT_EVENTS: Record<string, EventDef> = {
     text: (s, c) => `${shortName(s.people[String(c.rival)])}, a consular with the legions' respect, refuses to swear to you. (Peaceful succession was only ${c.p}% likely.) Some legions waver. Rome waits to see who blinks.`,
     options: [
       {
-        label: 'Buy the legions outright.', hint: (s) => `−300,000 denarii · success ${pct(0.45 + s.player.popularity / 300)}: the legions hail you and the pretender flees; otherwise they take the silver and it is war`,
+        label: 'Buy the legions outright.', hint: (s) => `−300,000 denarii · success ${pct(0.45 + s.player.popularity / 300)}: the legions hail you (dignitas +${CROWN}) and the pretender flees; otherwise they take the silver and it is war`,
         blocked: (s) => (s.player.money < 300_000 ? 'Not enough money' : null),
         effect: (s, c) => {
           const paid = fx.money(s, -300_000);
-          if (rand(s) < 0.45 + s.player.popularity / 300) { claimPurple(s); return fx.join('The donative is paid; the legions hail you. The pretender flees', paid); }
+          if (rand(s) < 0.45 + s.player.popularity / 300) { claimPurple(s); return fx.join('The donative is paid; the legions hail you. The pretender flees', paid, `dignitas +${CROWN}`); }
           throneWar(s, String(c.rival));
           return fx.join('The legions take your silver, and still waver. It will be war', paid);
         },
       },
       {
-        label: 'Fight for your inheritance.', hint: () => 'Civil war: you defend the throne',
+        label: 'Fight for your inheritance.', hint: () => `Civil war: you defend the throne; if you win it, you are Princeps (dignitas +${CROWN})`,
         effect: (s, c) => {
           throneWar(s, String(c.rival));
           return 'You summon the loyal legions. (Fund and rally your side from the Actions page.)';
@@ -477,7 +479,7 @@ const COURT_EVENTS: Record<string, EventDef> = {
     valid: (s) => !!reigningPrinceps(s),
     options: [
       {
-        label: 'Join them, and lead.', hint: (s) => `Success ${pct(plotChance(s))}: he dies (dignitas +20), then ${pct(acclaimChance(s))} that you are acclaimed Princeps (dignitas +100 instead); if the plot fails, 50% you are executed${hostisNote(s)}, otherwise exile for 10 years (a fine of 35% of your money, dignitas −40%, popularity −15) and his opinion −40`,
+        label: 'Join them, and lead.', hint: (s) => `Success ${pct(plotChance(s))}: he dies (dignitas +20), then ${pct(acclaimChance(s))} that you are acclaimed Princeps (dignitas +${CROWN + 100} instead); if the plot fails, 50% you are executed${hostisNote(s)}, otherwise exile for 10 years (a fine of 35% of your money, dignitas −40%, popularity −15) and his opinion −40`,
         effect: (s) => {
           const pr = reigningPrinceps(s)!;
           if (rand(s) < plotChance(s)) {
@@ -488,7 +490,7 @@ const COURT_EVENTS: Record<string, EventDef> = {
               s.player.achievements = s.player.achievements.filter((a) => a !== 'dynasty');
               for (const a of ['princeps']) if (!s.player.achievements.includes(a)) s.player.achievements.push(a);
               s.flags.legionLoyalty = 50; s.flags.senateFavour = 55;
-              return fx.join('The tyrant is dead. The Senate, then the legions, hail you as Princeps.', fx.dignitas(s, 100));
+              return fx.join('The tyrant is dead. The Senate, then the legions, hail you as Princeps.', `Dignitas +${CROWN}`, fx.dignitas(s, 100));
             }
             const next = throneClaimant(s);
             if (next) { npcTakesPurple(s, next); next.opinion = Math.min(next.opinion, -10); }

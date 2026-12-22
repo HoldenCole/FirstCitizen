@@ -9,7 +9,7 @@ import { absMonth } from './courts';
 import { PRAENOMINA_M } from '../data/names';
 import { CLIENT_TRADES } from '../data/dailyLifeMore';
 import { chance, pick, randInt } from './rng';
-import { aOrAn, player, stat, yearLabel, yearsBetween } from './util';
+import { player, stat, yearLabel, yearsBetween } from './util';
 import * as fx from './effects';
 
 export type AcqKind = 'client' | 'poet' | 'centurion' | 'informer';
