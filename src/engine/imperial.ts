@@ -27,6 +27,7 @@ import { noteJourney } from './iterVitae';
 import { onTrip } from './mercatorState';
 import { crossingHint } from './praedones';
 import { streetMan } from './ownClass';
+import { isFreedman } from './libertusState'; // Claudius gave cohorts and cavalry wings to his freedman Felix (Suetonius, Claudius 28), but no legion's tribune was born a slave
 
 type Track = 'senatorial' | 'equestrian' | 'humble';
 type Kind = 'military' | 'fiscal' | 'city' | 'egypt' | 'service';
@@ -72,10 +73,10 @@ export const POSTS: PostDef[] = [
     needs: (s) => (!knight(s) ? 'For knights (equites) of equestrian families, not senators or their sons.' : minAge(s, 20) ?? (held(s, 'praef_coh') ? 'Already held.' : tooWorn(s))) },
   { id: 'trib_ang', name: 'Narrow-Stripe Tribune', latin: 'tribunus angusticlavius', track: 'equestrian', kind: 'military', years: 2, salary: 400, dignitas: 8, abroad: true, opinion: -5,
     desc: 'The second officer post: a staff tribune of a legion, with the cohorts in your charge.',
-    needs: (s) => (!knight(s) ? 'For knights.' : !held(s, 'praef_coh') ? 'After the prefecture of a cohort.' : held(s, 'trib_ang') ? 'Already held.' : tooWorn(s)) },
+    needs: (s) => (!knight(s) ? 'For knights.' : isFreedman(s) ? 'You were born a slave: the ring opens the auxiliaries to you, and not the legions.' : !held(s, 'praef_coh') ? 'After the prefecture of a cohort.' : held(s, 'trib_ang') ? 'Already held.' : tooWorn(s)) },
   { id: 'praef_alae', name: 'Prefect of a Cavalry Wing', latin: 'praefectus alae', track: 'equestrian', kind: 'military', years: 2, salary: 600, dignitas: 12, abroad: true, opinion: 0,
     desc: 'The third officer post: five hundred horsemen, the eyes and fist of the army.',
-    needs: (s) => (!knight(s) ? 'For knights.' : !held(s, 'trib_ang') ? 'After the narrow-stripe tribunate.' : held(s, 'praef_alae') ? 'Already held.' : tooWorn(s)) },
+    needs: (s) => (!knight(s) ? 'For knights.' : isFreedman(s) ? (!held(s, 'praef_coh') ? 'After the prefecture of a cohort.' : held(s, 'praef_alae') ? 'Already held.' : tooWorn(s)) : !held(s, 'trib_ang') ? 'After the narrow-stripe tribunate.' : held(s, 'praef_alae') ? 'Already held.' : tooWorn(s)) },
   { id: 'procurator', name: 'Procurator of a Province', latin: 'procurator Augusti', track: 'equestrian', kind: 'fiscal', years: 3, salary: 1100, dignitas: 15, abroad: true, opinion: 5,
     desc: 'The Princeps\' own steward in a province: his taxes, his estates, his mines, and a quiet eye on the governor.',
     needs: (s) => (!knight(s) ? 'For knights.' : !held(s, 'praef_coh') && !s.flags.primipilaris ? 'After an officer post, or as a former first spear.' : tooWorn(s)) },

@@ -18,6 +18,17 @@ export const sure = (label: string, d: DayGain, say: string): DayReply => ({ lab
 /** An answer that a man may fail at: his skill, how hard it is, and both ends. */
 export const risk = (label: string, k: StatKey, n: number, d: DayGain, say: string, bad: DayGain, sad: string): DayReply => ({ label, k, n, d, say, bad, sad });
 
+/** The same days told to a man who was born a slave: he has no father in law, no grandfather and no farm that was theirs. */
+export const FREED_WORDS: readonly (readonly [string, string])[] = [
+  ["a case for it from your grandfather's time", "a case for it from your old master's time"],
+  ['your father had two years of it back, and showed people the coins', 'your old master had two years of it back, and showed people the coins'],
+  ['There used to be five on this land, and your grandfather ate with them.', 'There used to be five on this land, and the old owner ate with them.'],
+  ["as far as your grandfather's beauty", "as far as your patron's beauty"],
+  ["from under your father's floor", "from under your old master's floor"],
+  ['give them the names of your ancestors', 'give them the names of ancestors'],
+  ["than there were in your father's time", 'than there were ten years ago'],
+];
+
 export const DAYS_REPUBLIC: DayScene[] = [
   // ——— the war with Hannibal ———
   day('h_callers_lists', 'callers', -217, -202, 'The Lists at the Door',
@@ -93,7 +104,7 @@ export const DAYS_REPUBLIC: DayScene[] = [
   day('h_races_vow', 'races', -217, -134, 'The Vowed Games',
     'They are running the horses in the valley under the Palatine, because a praetor promised it to a god if things went no worse. There are planks to sit on, and grass. Teams belong to houses here, and not to companies, and half the drivers are somebody\'s own slaves. The priest has looked at the entrails, and says that Jupiter does not object to betting.',
     risk('Lend the praetor your own pair for the last race.', 'martial', 7, { popularity: 4, dignitas: 1 }, 'They come in second, and have to be stopped by four men and a hedge. All Rome has read your name off their harness', { money: -80 }, 'The near horse has never seen so many people. It leaves, with the car, by way of the temple steps'),
-    sure('Stake a little on the grey, with a senator.', { money: -10, influence: 1, stress: -3 }, 'The grey thinks of something else at the bend. The senator says that he has lost to Hannibal and to you, and that he prefers you'),
+    sure('Stake a little on the grey, with a senator.', { money: -10, influence: 1, stress: -3 }, 'The grey thinks of something else at the bend. The senator says that he has lost to the Gauls and to you, and that he prefers you'),
     sure('Sit with the crowd in the grass, and share your onions.', { popularity: 2, stress: -4 }, 'A woman with a black shawl laughs, at a dog on the track, and then puts her hand over her mouth. Nobody minds')),
   day('h_games_forum', 'games', -216, -134, 'Swords in the Forum',
     'A great house is burying its father, and there are gladiators for it, in the Forum itself, between the shops. The butchers have rented out their upper floors. There is no sand but what was brought in baskets. Twenty pairs, over three days: people who have a son at the war have come to see how it is done, and they watch the feet.',
@@ -108,14 +119,14 @@ export const DAYS_REPUBLIC: DayScene[] = [
   day('h_tax_tributum', 'tax', -218, -168, 'The War Tax',
     'The man who collects for your tribe has set up his bench by the shrine. It is so much on every thousand that the censors wrote against your name, and this year it is double. It is called a loan. The state gives it back when there is booty; your father had two years of it back, and showed people the coins. Ahead of you a widow is asking whether they mean her husband\'s thousand or her own.',
     sure('Pay yours, and ask for nothing in writing.', { money: -80, dignitas: 1 }, 'He looks up. "I have not had one like you today," he says, and he has the tablet cut deeper than the rest'),
-    risk('Go through the figures with him, for the whole line.', 'stewardship', 7, { clients: 3, money: -50 }, 'Three of them have been written down for oxen that Hannibal ate. He takes it off again. It takes until the evening, and nobody goes home', { money: -80, stress: 2 }, 'You find a mistake. It is in your favour. He thanks you, and corrects it'),
+    risk('Go through the figures with him, for the whole line.', 'stewardship', 7, { clients: 3, money: -50 }, 'Three of them have been written down for oxen that went with the army and did not come back. He takes it off again. It takes until the evening, and nobody goes home', { money: -80, stress: 2 }, 'You find a mistake. It is in your favour. He thanks you, and corrects it'),
     sure('Pay the widow\'s with your own.', { money: -110, popularity: 3 }, 'She wants to know what it will cost her. You say that it is a loan. "They all say that," she says, but she is almost smiling')),
   day('h_tax_census', 'tax', -167, -134, 'What Have You?',
     'No citizen has paid the war tax since the gold of Macedon came home; but the censors still want to know. You stand before the clerk and swear. A house, land, so many slaves, a wife: he asks about the wife in the same voice. By what you say you will be put in your century, and vote early or late. The man in front of you has just sworn to a farm he sold in the spring, so as not to go down among those who count for nothing.',
     sure('Say what you have, no more and no less.', { dignitas: 1, stress: -1 }, 'He writes it. "And is that all?" he says, as he says to everyone. You go home and look at it'),
     risk('Say that the man\'s farm is his until the autumn.', 'intrigue', 6, { clients: 2, popularity: 1 }, 'It may even be so. The clerk looks at the two of you, and writes. The man follows you out, and cannot speak', { dignitas: -2 }, 'The clerk bought the farm'),
     risk('Swear to rather more than you have.', 'intrigue', 7, { influence: 2, dignitas: 1 }, 'You vote now with men who own ships. It is a better class of conversation', { dignitas: -3, stress: 2 }, 'He asks where it is. You had not thought of where it is')),
-  day('h_street_wool', 'street', -217, -134, 'The House with One Room',
+  day('h_street_wool', 'street', -217, -202, 'The House with One Room',
     'You have one room behind a shop, and a loom in it, and a hook where a shield used to hang. The street is women, old men and boys. Three doors down they have taken in a cousin from the country with four children and a goat, since there is no farm to go back to; and the goat has eaten somebody\'s wool. It was wool for the army, and there is a man coming for it tonight.',
     sure('Give her the wool off your own loom.', { popularity: 3, money: -20 }, 'It does not match. The man who comes for it has one eye, and does not say anything. Next morning there is goat\'s milk on your step'),
     risk('Settle it: goat, wool and cousin.', 'oratory', 6, { popularity: 2, clients: 1 }, 'The goat works it off in milk. You have to explain to the goat. By the end the whole street is laughing, for the first time in some weeks', { stress: 3 }, 'They all turn on you, and the goat eats your judgment, which you had written on a leaf'),
@@ -133,7 +144,7 @@ export const DAYS_REPUBLIC: DayScene[] = [
 
   // ——— the late Republic ———
   day('r_callers_votes', 'callers', -132, -46, 'Whose Man Is He?',
-    'They have come with their dinner in their minds and the voting in their pockets. A plasterer, Pupius, has been in three atria since cock-crow. He tells you so. "They all gave me something, sir," he says. "Everybody is very civil this summer." Behind him forty others are waiting to see what you will do about it, and your nomenclator has stopped whispering.',
+    'They have come with their dinner in their minds and the voting in their pockets. A plasterer, Pupius, has been in three atria since cock-crow. He tells you so. "They all gave me something, sir," he says. "Everybody is very civil this year." Behind him forty others are waiting to see what you will do about it, and your nomenclator has stopped whispering.',
     sure('Give him something as well.', { money: -40, clients: 2 }, 'He puts it with the rest. "I shall have to think about it now," he says, and he is perfectly serious'),
     risk('Ask him which of the three will know his name in the winter.', 'oratory', 7, { clients: 3, dignitas: 1 }, 'He thinks. He gives you what the other three gave him, to mind for him until the voting is over', { clients: -2 }, '"None," he says. "Do you?" You had been told it a moment ago, too'),
     sure('Tell him to vote as he likes, and to come to dinner.', { popularity: 2, money: -15 }, 'The ballot is secret, so he will in any case. But it is the first time that anyone has said so, and it goes round the Subura in a day')),
@@ -153,7 +164,7 @@ export const DAYS_REPUBLIC: DayScene[] = [
     sure('Tell the countryman that it is a matter for lawyers.', { influence: 2, popularity: -2 }, 'The man who can read inclines his head to you. On the third market day the board is not there, and nobody has seen who took it'),
     sure('Take a copy of it, and walk on.', { influence: 1, stress: 1 }, 'You find on reading it at home that it does something else altogether in the ninth line')),
   day('r_advocate_bench', 'advocate', -122, -31, 'The Price of a Juror',
-    'The benches are full of jurors, and you have been told what each of them costs. An obliging person has a list. Your client governed a province, and rather well, he says, considering. In the front row sit his provincials, who have come a thousand miles in embroidered coats, and do not follow the Latin. The other side\'s advocate has asked for four days. It is going to be hot.',
+    'The benches are full of jurors, and you have been told what each of them costs. An obliging person has a list. Your client governed a province, and rather well, he says, considering. In the front row sit his provincials, who have come a thousand miles in embroidered coats, and do not follow the Latin. The other side\'s advocate has asked for four days, and he has brought a cushion.',
     risk('Speak to the benches as if they were honest.', 'oratory', 9, { dignitas: 3, influence: 2 }, 'You say it so often that by the third day some of them have come to believe it. He is let off by six', { dignitas: -1, stress: 2 }, 'Several of them smile. When the tablets are counted you see that you were the only one there who had not understood'),
     sure('Borrow the list.', { money: -200, influence: 3, stress: 3 }, 'He is let off by thirty. The provincials get up, and roll their mats, and one of them bows to you, which you had rather he had not'),
     risk('Go and talk to the provincials.', 'learning', 7, { dignitas: 2, clients: 2 }, 'It turns out that they want two statues back, and an apology. They get them. They would have gone home satisfied four days ago, if anybody had asked', { stress: 3 }, 'You speak to them in your best Greek. They are very polite. It is not until the evening that you learn what you said')),

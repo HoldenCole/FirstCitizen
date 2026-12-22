@@ -6,6 +6,7 @@ import { ELECTION_MONTH, OFFICES } from '../data/offices';
 import { collegeBarred, eligibility } from './elections';
 import { kinTie } from './family';
 import { isWard } from './childState';
+import { imperialNames } from './factionNames';
 import { chance, clamp, pick } from './rng';
 import { addOpinion, addRelation, age, fmtMoney, gentes, log, player, shortName, stat, yearLabel } from './util';
 import * as fx from './effects';
@@ -32,6 +33,7 @@ export function kinCandidates(s: GameState): { p: Person; office: string }[] {
   const out: { p: Person; office: string }[] = [];
   for (const p of Object.values(s.people)) {
     if (!p.alive || p.id === pc.id || p.gender !== 'm' || p.familyId !== s.playerFamilyId || p.exiled || p.currentOffice) continue;
+    if (p.id === s.sflags.oldHead) continue; // he gave the house over: he stands for nothing more (family.ts handHouse)
     // the next step up: never a junior post he has already held (the consulship and praetorship may come round again)
     const office = LADDER.find((o) => eligibility(s, p, o, s.year).ok && !(['military_tribune', 'quaestor', 'aedile', 'tribune_plebs'].includes(o) && p.offices.some((x) => x.office === o)));
     if (office && !(s.player.candidacy?.year === s.year && s.player.candidacy.office === office)) out.push({ p, office });
@@ -50,7 +52,9 @@ export const kinBuyCost = (s: GameState) => kinBackCost(s) * 2 + 10_000;
 
 /** Called each month: in the spring a kinsman may ask for your backing; the month after the elections, his result. */
 export function kinAmbitionsMonthly(s: GameState): void {
-  if (s.gameOver || s.era === 'principate' && s.year >= 14) return;
+  // no tribes choose after AD 14, nor while two men fight for the throne (imperialNames covers both)
+  if (s.gameOver) return;
+  if (imperialNames(s) && s.year >= 14) { delete s.player.kinRun; return; }
   const run = s.player.kinRun;
   // the month after the comitia: did he win?
   if (run && run.year === s.year && s.month === ELECTION_MONTH + 1) {
@@ -103,7 +107,7 @@ const salonHouses = (s: GameState) => Object.values(s.families).filter((f) => !f
 const EV: Record<string, EventDef> = {
   kin_stands: {
     id: 'kin_stands', image: '🗳', title: (s, c) => `${shortName(who(s, c))} Will Stand`,
-    valid: alive,
+    valid: (s, c) => alive(s, c) && String(c.pid) !== s.sflags.oldHead && !(imperialNames(s) && s.year >= 14),
     text: (s, c) => { const p = who(s, c); return `Your ${tie(s, p)} ${shortName(p)} has made up his mind: this summer he stands for ${officeName(c)}. He has the age and the right, and he has been canvassing quietly since the winter. Now he asks for what only you can give him: your name, your clients in the Forum each morning, and your purse.`; },
     options: [
       { label: 'Back him with everything you have.', hint: (s, c) => `−${fmtMoney(kinBackCost(s))} denarii, influence −8; his odds ${pct(kinOdds(s, who(s, c), String(c.office), 'full'))}; his opinion +15`,
@@ -116,7 +120,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Give him your own clients, and go without them yourself.', hint: (s, c) => `Free; his odds ${pct(kinOdds(s, who(s, c), String(c.office), 'clients'))}; his opinion +20. Your own elections this year and next −5`,
         effect: (s, c) => { const p = who(s, c); const odds = kinOdds(s, p, String(c.office), 'clients'); s.player.kinRun = { pid: p.id, office: String(c.office), year: s.year, odds, backed: 'clients' }; s.flags.kinClientsUntil = s.year + 1; addOpinion(p, 20, 'You gave him your own clients'); return `Every man who greets you in the morning now walks the Forum for ${shortName(p)} instead (his odds ${pct(odds)}; your own elections −5 until ${yearLabel(s.year + 1)})`; } },
       { label: 'Tell him to wait a year.', hint: () => 'He does not stand; his opinion −15',
-        effect: (s, c) => { addOpinion(who(s, c), -15, 'You told him to wait his turn'); return 'He bows to the head of the house, and goes out without a word (opinion −15).'; } },
+        effect: (s, c) => { addOpinion(who(s, c), -15, 'You told him to wait his turn'); const p = who(s, c); return `${p.id === player(s).fatherId ? 'He is your father, and he hears it from his son. He gets up, and looks for his cloak himself, and goes out without a word' : age(s, p) > age(s, player(s)) ? 'He says that he has waited longer than you have lived in this house as a man. But he does not stand' : 'He bows to the head of the house, and goes out without a word'} (opinion −15).`; } },
     ],
   },
   kin_stands_result: {

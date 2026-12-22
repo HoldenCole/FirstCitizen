@@ -57,13 +57,18 @@ interface Want {
 const ownsVilla = (s: GameState) => s.player.properties.some((x) => x.type === 'villa');
 /** Twelve months together in Rome with no command and no canvass (counted in Inner.home). */
 const HOME_MONTHS = 12;
+/** The callers in the hall, as many as there are. */
+const hallWords = (s: GameState): string => {
+  const n = s.player.clients;
+  return n >= 60 ? 'There are sixty men in our hall' : n >= 40 ? 'There are forty men in our hall' : n >= 20 ? 'There are twenty men in our hall' : n >= 10 ? 'There are a dozen men in our hall' : 'There are always men in our hall';
+};
 export const WANTS: Record<string, Want> = {
   // ——— a wife ———
   letters: { tie: 'wife', fits: (_s, p) => stat(p, 'learning') < 14, page: () => 'a Greek tutor, and the books she was not given as a girl',
     asks: () => '"My brothers had a Greek for six years. I had a spindle, and sat near the door. I heard about half of Homer that way. I should like to hear the other half."',
     give: { label: (p) => `Buy ${his(p)} the tutor and the books`, cost: 1200, run: (_s, p) => learn(p, 'learning') }, met: 'gave her the books she was never given', about: 'the tutor she never had' },
   villa: { tie: 'wife', fits: (s) => !ownsVilla(s), page: () => 'a house by the sea, away from the callers',
-    asks: () => '"There are sixty men in our hall before it is light. I know their coughs. I want a house by the sea with a door that nobody knocks on. I do not say this year."',
+    asks: (s) => `"${hallWords(s)} before it is light. I know their coughs. I want a house by the sea with a door that nobody knocks on. I do not say this year."`,
     done: ownsVilla, met: 'bought a house by the sea', about: 'the house by the sea' },
   brother: { tie: 'wife', fits: (s, p) => !!brotherOf(s, p), page: (s, p) => `a good word from you for ${brotherOf(s, p) ? shortName(brotherOf(s, p)!) : 'her brother'}`,
     asks: (s, p) => `"You have dined with my brother eleven times and never once asked him what he hopes for. ${brotherOf(s, p) ? shortName(brotherOf(s, p)!) : 'He'} will not ask you himself. So I am asking. A word from you in the right house would do it."`,

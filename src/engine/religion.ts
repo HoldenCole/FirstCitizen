@@ -12,6 +12,7 @@ import { EVENTS, type EventDef } from './events';
 import { ACTIONS, notInRome } from './actions';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { onRomanSoil } from './place';
+import { isFreedman } from './libertusState';
 import { addOpinion, addRelation, age, houseHasMasks, log, player, rankOf, sgn, shortName, stat, gentes } from './util';
 import { absMonth } from './courts';
 import { playerDies } from './family';
@@ -245,7 +246,7 @@ const SATURNALIA: Opening[] = [
 
 const PARENTALIA: Opening[] = [
   { text: () => 'Nine days in February belong to the dead. The temples are shut, no marriages are made, the magistrates lay aside their purple, and every family goes out to its tombs along the roads with wine, milk, bread soaked in wine, a pinch of salt and violets.' },
-  { text: (s) => 'On the Appian Way the road is crowded with families and their baskets. The tombs of the great houses stand along it for miles, each with an inscription asking the passer-by to stop and read, and for the nine days of the Parentalia the passers-by do. The beggars do well. ' + (ofStanding(s) ? 'Your slaves have gone ahead to sweep the steps of the family tomb and set out the lamps.' : 'Your people have a niche in a common tomb, behind the great ones, with a name painted under it. You have brought the lamp yourself.') },
+  { text: (s) => 'On the Appian Way the road is crowded with families and their baskets. The tombs of the great houses stand along it for miles, each with an inscription asking the passer-by to stop and read, and for the nine days of the Parentalia the passers-by do. The beggars do well. ' + (ofStanding(s) ? 'Your slaves have gone ahead to sweep the steps of the family tomb and set out the lamps.' : `${isFreedman(s) ? 'The freedmen of the house you came from' : 'Your people'} have a niche in a common tomb, behind the great ones, with a name painted under it. You have brought the lamp yourself.`) },
   // a new tomb: the reason the days of the dead are a scene this year (the dead is named in ctx when it is queued)
   { ok: (s) => !!newlyDead(s, s.sflags.riteMourned), stake: true,
     text: (s, c) => {
@@ -365,7 +366,7 @@ function februaryRites(s: GameState, quiet: boolean): void {
   }
   riteLog(s, key, key === 'parentalia'
     ? riteLine(s, 'parentalia', [
-      'The Parentalia: nine days for the dead. Your household carries wine, milk and violets out to the family tomb.',
+      'The Parentalia: nine days for the dead. Your household carries wine, milk and violets out to the tombs.',
       'The Parentalia: the temples are shut, no one marries, and the roads out of the city are crowded with families carrying baskets to the tombs.',
       houseHasMasks(s) ? `The Parentalia: the masks of the ${gentes(s.families[s.playerFamilyId].nomen)} are garlanded in the atrium, and the slaves set out cakes on the family tomb.` : null,
       churchAge(s) ? 'The Parentalia: fewer families on the roads to the tombs than there used to be, but yours still goes.' : null,
@@ -578,7 +579,7 @@ const EV: Record<string, EventDef> = {
     id: 'fest_parentalia', image: '🕯', title: () => 'The Parentalia',
     text: (s, c) => riteOpening(s, PARENTALIA, c),
     options: [
-      { label: 'Honour the ancestors with a family feast at the tombs.', hint: () => '−300 denarii; pietas +5; prestige of the house +1', blocked: (s) => (s.player.money < 300 ? 'You need 300 denarii.' : null), effect: (s) => { s.families[s.playerFamilyId].prestige += 1; return fx.join(fx.money(s, -300), pietas(s, 5), 'Prestige of the house +1'); } },
+      { label: 'Honour the ancestors with a family feast at the tombs.', labelFn: (s) => (isFreedman(s) ? 'Honour your dead with a feast at the tombs.' : 'Honour the ancestors with a family feast at the tombs.'), hint: () => '−300 denarii; pietas +5; prestige of the house +1', blocked: (s) => (s.player.money < 300 ? 'You need 300 denarii.' : null), effect: (s) => { s.families[s.playerFamilyId].prestige += 1; return fx.join(fx.money(s, -300), pietas(s, 5), 'Prestige of the house +1'); } },
       { label: 'Leave a cake and violets, and get back to work.', hint: () => 'Pietas +1', effect: (s) => pietas(s, 1) || 'The dead are content, more or less.' },
     ],
   },

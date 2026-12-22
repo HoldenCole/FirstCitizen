@@ -14,7 +14,7 @@
 // One scene of old age in eight months at most, whichever file it comes from (oldAgeState.ts aetasQuiet).
 import type { GameState, Person } from './types';
 import { TRAITS } from '../data/traits';
-import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from './events';
+import { EVENTS, openingIndex, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { DECISIONS } from './decisions';
 import { chance, clamp, pick, rand } from './rng';
 import { addOpinion, addRelation, age, fmtMoney, player, rankOf, shortName, stat, STAT_NAMES } from './util';
@@ -22,6 +22,7 @@ import { currentHeir, HAND_AGE, HAND_HEIR_AGE, handBar, handHouse, SEAL_KEPT } f
 import { household } from './householdState';
 import { headOf, rivals } from './rivalState';
 import { imperialNames } from './factionNames';
+import { isFreedman } from './libertusState';
 import {
   addMemo, AETAS_FROM, aetasQuiet, clearOldHead, healthCeiling, hiddenInf, INFIRMITIES, infirmities, memoOf, oldHead, openInf, type Infirmity,
 } from './oldAgeState';
@@ -171,17 +172,23 @@ export function waiting(s: GameState): Person | undefined {
   const h = currentHeir(s);
   return h && h.gender === 'm' && h.fatherId === s.playerId && age(s, h) >= Math.max(24, HAND_HEIR_AGE) && !h.exiled ? h : undefined;
 }
+/** He has already been given three rooms and a door of his own (aet_premit). Older saves kept only the memory of it. */
+const hasDoor = (s: GameState, c: Ctx): boolean => (s.sflags.aetDoor ? s.sflags.aetDoor === String(c.hid) : (s.sflags.aetMemo ?? '').split(',').includes('door'));
+/** A house with a steward to check a son's accounts, and a garden for his friends. */
+const kept = (s: GameState): boolean => s.player.money >= 5_000 || !!player(s).senator;
 const PRESS: Opening[][] = [
   [
-    { text: (s, c) => `${c.name} stays behind when the table is cleared. He is ${age(s, P(s, c.hid) ?? player(s))}. "The men I put on the toga with have houses," he says. "They have clients who come to their own door. I come to you for the price of a pair of shoes, and I write it down, and your steward checks it." He has plainly said it to himself a good many times on the way here.` },
-    { text: (s, c) => `The clients are gone from the hall, and ${c.name} is still in it, standing where he has stood every morning since he was a boy: behind your chair, a little to the left. "I am ${age(s, P(s, c.hid) ?? player(s))}," he says. "I should like to know what I am waiting for. I know what it is. I should like to hear you say it is something else."` },
+    { ok: (s, c) => kept(s) && !hasDoor(s, c), text: (s, c) => `${c.name} stays behind when the table is cleared. He is ${age(s, P(s, c.hid) ?? player(s))}. "The men I put on the toga with have houses," he says. "They have clients who come to their own door. I come to you for the price of a pair of shoes, and I write it down, and your steward checks it." He has plainly said it to himself a good many times on the way here.` },
+    { ok: (s, c) => s.player.clients >= 10 && !hasDoor(s, c), text: (s, c) => `The clients are gone from the hall, and ${c.name} is still in it, standing where he has stood every morning since he was a boy: behind your chair, a little to the left. "I am ${age(s, P(s, c.hid) ?? player(s))}," he says. "I should like to know what I am waiting for. I know what it is. I should like to hear you say it is something else."` },
+    { ok: (s, c) => !kept(s) && !hasDoor(s, c), text: (s, c) => `${c.name} has mended the lamp, and stays sitting under it. He is ${age(s, P(s, c.hid) ?? player(s))}. "The men I put on the toga with have a door of their own," he says. "I put what I earn in your hand, and you give me back the price of a pair of shoes." He has plainly said it to himself a good many times over the lamp.` },
   ],
   [
-    { ok: (s, c) => !!c.wife && !!P(s, c.wife)?.alive, text: (s, c) => `It is ${c.name}'s wife ${shortName(P(s, c.wife)!)} who comes, alone, and sits down before you ask her to. "I keep the keys of a cupboard," she says. "I have been married to him all this time, and I keep the keys of one cupboard. He will not tell you that he lies awake. So I am telling you." Your son, when you send for him, is on the other side of the door.` },
-    { text: (_s, c) => `${c.name} has been to a dinner, and has come home early. Someone's father asked him there, quite kindly, what he had of his own. "I said that all of it would be mine. He said: yes, that is what my son says about me." He has not taken his cloak off. "I laughed. I want you to know that I laughed."` },
+    { ok: (s, c) => !!c.wife && !!P(s, c.wife)?.alive && !hasDoor(s, c), text: (s, c) => `It is ${c.name}'s wife ${shortName(P(s, c.wife)!)} who comes, alone, and sits down before you ask her to. "I keep the keys of a cupboard," she says. "I have been married to him all this time, and I keep the keys of one cupboard. He will not tell you that he lies awake. So I am telling you." Your son, when you send for him, is on the other side of the door.` },
+    { ok: (s, c) => !hasDoor(s, c), text: (_s, c) => `${c.name} has been to a dinner, and has come home early. Someone's father asked him there, quite kindly, what he had of his own. "I said that all of it would be mine. He said: yes, that is what my son says about me." He has not taken his cloak off. "I laughed. I want you to know that I laughed."` },
+    { ok: hasDoor, text: (_s, c) => `${c.name} has walked over from his own door to yours. He has had it for some years now, the door on the street and the three rooms behind it. "People are very kind about them," he says. "They look round, which does not take long, and they ask me when I expect the rest." He has not taken his cloak off. "I tell them that you are in good health. I want you to know that I say it gladly."` },
   ],
   [
-    { text: (_s, c) => `Four of ${c.name}'s friends are in your garden, and the voices carry. One has buried his father and is redecorating. One has a province in view and a father who writes his letters for him. "Yours will see us all out," says a third. They stop when they see you, all at once, like boys, and ${c.name} is the only one who does not look away.` },
+    { ok: kept, text: (_s, c) => `Four of ${c.name}'s friends are in your garden, and the voices carry. One has buried his father and is redecorating. One has a province in view and a father who writes his letters for him. "Yours will see us all out," says a third. They stop when they see you, all at once, like boys, and ${c.name} is the only one who does not look away.` },
     { text: (_s, c) => `Two of your oldest clients have started going to ${c.name}'s door in the morning before they come to yours. He sends them on to you. Today he tells you that he has been doing it for a year. "I could have kept them," he says. "I want you to think about why I am telling you."` },
   ],
 ];
@@ -230,6 +237,8 @@ export function aetasMonthly(s: GameState): void {
   if (s.sflags.oldHead && !s.people[s.sflags.oldHead]?.alive && !s.pending.some((p) => p.eventId === 'pater_lectus')) clearOldHead(s);
   const a = age(s, pc);
   const old = oldHead(s);
+  /** What must be seen by the street, or said across the breakfast table, waits until he is home. */
+  const atHome = s.player.inRome && !pc.exiled;
   if (a < AETAS_FROM && !old) return;
   if (s.pending.some((p) => OLD.test(p.eventId))) { s.flags.aetasAt = now(s); return; }
   if (a >= 60) {
@@ -240,7 +249,7 @@ export function aetasMonthly(s: GameState): void {
     const hid = infirmities(pc).filter((k) => hiddenInf(s, k));
     if (hid.length && !hid.some((k) => s.flags[`aetHid_${k}`] === 2) && chance(s, HIDE_OUT / 12)) s.flags[`aetHid_${pick(s, hid)}`] = 2;
     const k = hid.find((x) => s.flags[`aetHid_${x}`] === 2);
-    if (k && !s.pending.length && aetasQuiet(s)) {
+    if (k && atHome && !s.pending.length && aetasQuiet(s)) {
       delete s.flags[`aetHid_${k}`];
       s.flags.aetasAt = now(s);
       s.pending.push({ eventId: 'aet_patet', ctx: { k } });
@@ -251,7 +260,7 @@ export function aetasMonthly(s: GameState): void {
   const push = (eventId: string, ctx: Ctx) => { s.flags.aetasAt = now(s); s.pending.push({ eventId, ctx }); };
   const h = a >= AETAS_FROM ? waiting(s) : undefined;
   // the day he named has come
-  if (s.flags.aetPromise !== undefined && now(s) >= s.flags.aetPromise) {
+  if (s.flags.aetPromise !== undefined && now(s) >= s.flags.aetPromise && atHome) {
     delete s.flags.aetPromise;
     if (h) { push('aet_fides', { hid: h.id, name: shortName(h) }); return; }
   }
@@ -259,7 +268,8 @@ export function aetasMonthly(s: GameState): void {
   const picks: { w: number; go: () => void }[] = [];
   if (old) { const id = paterScene(s, old); if (id) picks.push({ w: s.flags.oldHeadSeal ? 6 : 4, go: () => { s.sflags.oldHeadDone = [...doneScenes(s), id].join(','); push(id, oldCtx(old, relNow(s, old))); } }); }
   if (a >= 60 && !pc.exiled && s.player.inRome) {
-    if (!s.flags.aetSixty && a <= 63) picks.push({ w: 20, go: () => { s.flags.aetSixty = 1; push(pc.senator ? 'aet_sexaginta' : 'aet_pons', {}); } });
+    const reigns = s.princepsId === pc.id; // the crier passes no emperor's door, and no boy shouts at him
+    if (!s.flags.aetSixty && a <= 63 && !reigns) picks.push({ w: 20, go: () => { s.flags.aetSixty = 1; push(pc.senator ? 'aet_sexaginta' : 'aet_pons', {}); } });
     const inf = nextInf(s);
     if (inf.length) picks.push({ w: 3, go: () => { const c: Ctx = { k: pick(s, inf) }; c.o = rollOpening(s, `aet_${c.k}`, NEW[String(c.k)], c); push('aet_corpus', c); } });
     if (openInf(s).length) picks.push({ w: 2, go: () => { const c = remarkCtx(s); if (c) push('aet_dictum', c); } });
@@ -267,7 +277,7 @@ export function aetasMonthly(s: GameState): void {
       const high = pc.senator && rankOf(s, pc) >= 3 && s.princepsId !== pc.id;
       const boys = Object.values(s.people).filter((p) => p.alive && p.senator && !p.exiled && p.gender === 'm' && p.familyId !== s.playerFamilyId && !p.hist && age(s, p) <= 42);
       if (high && boys.length) picks.push({ w: 2, go: () => { s.flags.aetFirstAt = now(s); push('aet_primus', { yid: pick(s, boys).id, q: pick(s, [0, 1, 2]) }); } });
-      if (rankOf(s, pc) < 3) picks.push({ w: 2, go: () => { s.flags.aetFirstAt = now(s); push('aet_vicus', { q: pick(s, [0, 1, 2]) }); } });
+      if (rankOf(s, pc) < 3 && !reigns) picks.push({ w: 2, go: () => { s.flags.aetFirstAt = now(s); push('aet_vicus', { q: pick(s, [0, 1, 2]) }); } });
     }
   }
   if (h && s.player.inRome && !pc.exiled && s.princepsId !== pc.id && s.flags.aetPromise === undefined
@@ -374,39 +384,39 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Hear them both, and judge it.', hint: (s) => `Learning and stewardship ${pct(vicusOdds(s))}: clients +5, popularity +3; otherwise popularity −2`,
         effect: (s) => (fx.roll(s, vicusOdds(s)) ? fx.join('You ask each of them one question, and make them answer it in front of the other. It is over by noon. They carry the chair back in', fx.clients(s, 5), fx.popularity(s, 3)) : fx.join('You find for the one who shouts less. By evening it is known why he shouted less', fx.popularity(s, -2))) },
-      { label: 'Tell them about the time your father was asked the same thing.', hint: () => 'Popularity +1, stress −3; nothing is settled', effect: (s) => fx.join('It is a long story with a dog in it. By the end they have forgotten what they came for, or have at any rate gone home', fx.popularity(s, 1), fx.stress(s, -3)) },
+      { label: 'Tell them about the time your father was asked the same thing.', labelFn: (s) => `Tell them about the time your ${isFreedman(s) ? 'old master' : 'father'} was asked the same thing.`, hint: () => 'Popularity +1, stress −3; nothing is settled', effect: (s) => fx.join('It is a long story with a dog in it. By the end they have forgotten what they came for, or have at any rate gone home', fx.popularity(s, 1), fx.stress(s, -3)) },
       { label: 'Shut the door.', hint: () => 'Stress −1', effect: (s) => fx.join('You shut the door. They have still got your chair', fx.stress(s, -1)) },
     ],
   },
   aet_premit: {
-    id: 'aet_premit', image: '🚪', arc: { id: 'aetas', stage: 1, of: 3 }, title: (_s, c) => ['What He Is Waiting For', 'The Keys of One Cupboard', 'Voices in the Garden'][stage(c)],
+    id: 'aet_premit', image: '🚪', arc: { id: 'aetas', stage: 1, of: 3 }, title: (s, c) => ['What He Is Waiting For', hasDoor(s, c) ? 'Three Rooms' : openingIndex(PRESS[1], s, c) === 0 ? 'The Keys of One Cupboard' : 'What He Has of His Own', kept(s) && openingIndex(PRESS[2], s, c) === 0 ? 'Voices in the Garden' : 'Whose Door They Come To'][stage(c)],
     valid: (s, c) => !!heirOf(s, c),
-    text: (s, c) => { const h = heirOf(s, c); return `${openingText(PRESS[stage(c)], s, c)}\n\nIn law he is in your power until you die, and owns nothing that is not yours. You are ${age(s, player(s))}. ${h && h.opinion < 0 ? 'He does not love you as he did.' : h && h.opinion >= 40 ? 'He has asked it without raising his voice.' : 'He is trying to be fair about it.'} His opinion of you is ${h ? (h.opinion < 0 ? `−${-Math.round(h.opinion)}` : Math.round(h.opinion)) : 0}.`; },
+    text: (s, c) => { const h = heirOf(s, c); return `${openingText(PRESS[stage(c)], s, c)}\n\nIn law he is in your power until you die, and ${hasDoor(s, c) ? 'the three rooms are as much yours as this house is' : 'owns nothing that is not yours'}. You are ${age(s, player(s))}. ${h && h.opinion < 0 ? 'He does not love you as he did.' : h && h.opinion >= 40 ? 'He has asked it without raising his voice.' : 'He is trying to be fair about it.'} His opinion of you is ${h ? (h.opinion < 0 ? `−${-Math.round(h.opinion)}` : Math.round(h.opinion)) : 0}.`; },
     options: [
       { label: '"When I am carried out of it, and not before."', hint: () => `His opinion of you −${-REFUSE}; he will ask again, up to three times. The house stays yours`,
         effect: (s, c) => { const h = heirOf(s, c)!; memo(s, 'refused'); return fx.join('You tell him about old Appius, who was blind and could not be led across a room, and who ruled four grown sons and all their wives from his chair. He says that he has heard about old Appius', refuse(h, REFUSE, 'You would not let go of the house')); } },
       { label: 'Give him something of his own, now.', hint: (s) => `−${fmtMoney(ownPrice(s))} denarii: a small house with his own door; his opinion of you +18, and he will not ask again for five years`,
-        blocked: (s) => (s.player.money < ownPrice(s) ? `You need ${fmtMoney(ownPrice(s))} denarii.` : null),
-        effect: (s, c) => { const h = heirOf(s, c)!; const paid = fx.money(s, -ownPrice(s)); s.flags.aetPressAt = now(s) + 36; memo(s, 'door'); return fx.join('Three rooms over a courtyard, with a door on the street. He has a man put on it at once, to open it', paid, refuse(h, 18, 'You gave him a door of his own')); } },
+        blocked: (s, c) => (hasDoor(s, c) ? 'He has a door of his own already.' : s.player.money < ownPrice(s) ? `You need ${fmtMoney(ownPrice(s))} denarii.` : null),
+        effect: (s, c) => { const h = heirOf(s, c)!; const paid = fx.money(s, -ownPrice(s)); s.flags.aetPressAt = now(s) + 36; memo(s, 'door'); s.sflags.aetDoor = h.id; return fx.join('Three rooms over a courtyard, with a door on the street. He has a man put on it at once, to open it', paid, refuse(h, 18, 'You gave him a door of his own')); } },
       { label: 'Name a day: two years from now.', hint: () => `His opinion of you +10; the day will come, and to break your word then costs ${-BREAK} of it`,
-        effect: (s, c) => { const h = heirOf(s, c)!; s.flags.aetPromise = now(s) + PROMISE_MONTHS; memo(s, 'promised'); return fx.join('You name the day. He asks you to say it again, and goes away, and you hear him say it to someone', refuse(h, 10, 'You named a day')); } },
+        effect: (s, c) => { const h = heirOf(s, c)!; s.flags.aetPromise = now(s) + PROMISE_MONTHS; delete s.flags.aetPutOff; memo(s, 'promised'); return fx.join('You name the day. He asks you to say it again, and goes away, and you hear him say it to someone', refuse(h, 10, 'You named a day')); } },
       handOption('Take the keys off your belt, and give them to him.', (s) => memo(s, 'asked')),
     ],
   },
   aet_fides: {
     id: 'aet_fides', image: '🤝', arc: { id: 'aetas', stage: 2, of: 3 }, title: () => 'The Day You Named',
     valid: (s, c) => !!heirOf(s, c),
-    text: (s, c) => `Two years ago you named a day to ${c.name || 'your son'}, and this is the day. He has not mentioned it. He has had his hair cut. At breakfast the steward puts the keys beside your plate, where they always lie, and no one in the room looks at them.\n\nYou are ${age(s, player(s))}, and you had thought that you would be older by now.`,
+    text: (s, c) => `${s.flags.aetPutOff ? `A year ago you asked ${c.name || 'your son'} for one year more, and he gave it to you, and this is the end of it. He has not mentioned it. He has not had his hair cut this time.` : `Two years ago you named a day to ${c.name || 'your son'}, and this is the day. He has not mentioned it. He has had his hair cut.`} At breakfast the steward puts the keys beside your plate, where they always lie, and no one in the room looks at them.\n\nYou are ${age(s, player(s))}, and you had thought that you would be older by now.`,
     options: [
       handOption('Push them across the table.', (s) => memo(s, 'kept')),
-      { label: 'Ask him for one year more.', hint: () => 'His opinion of you −10; the day is a year off', effect: (s, c) => { const h = heirOf(s, c)!; s.flags.aetPromise = now(s) + 12; return fx.join('"One year," he says, as if it were a coin he had bitten. He goes out by the kitchen', refuse(h, -10, 'You put off the day you had named')); } },
+      { label: 'Ask him for one year more.', hint: () => 'His opinion of you −10; the day is a year off, and there is no asking twice', blocked: (s) => (s.flags.aetPutOff ? 'You have had your year. There is no asking twice.' : null), effect: (s, c) => { const h = heirOf(s, c)!; s.flags.aetPromise = now(s) + 12; s.flags.aetPutOff = 1; return fx.join('"One year," he says, as if it were a coin he had bitten. He goes out by the kitchen', refuse(h, -10, 'You put off the day you had named')); } },
       { label: 'Hang them on your belt, and ask for the bread.', hint: () => `His opinion of you −${-BREAK}. The house stays yours`, effect: (s, c) => { const h = heirOf(s, c)!; memo(s, 'broke'); return fx.join('He passes you the bread', refuse(h, BREAK, 'You broke your word about the house')); } },
     ],
   },
   aet_abit: {
     id: 'aet_abit', image: '🚪', arc: { id: 'aetas', stage: 2, of: 3 }, title: (_s, c) => `${c.name || 'Your Son'} Has Gone`,
     valid: (s, c) => !!heirOf(s, c),
-    text: (_s, c) => `There is a cart at the side door, and it is nearly full. ${c.name || 'Your son'} has taken three rooms from a friend on the other side of the river. He is still your heir, he says, and still in your power, and he will come on the first of the month as a son should. He has taken his books, and the small bronze boat that you gave him when he was six.\n\nIt will be all over Rome tomorrow whose fault it is, and Rome will be divided.`,
+    text: (s, c) => `There is a cart at the side door, and it is nearly full. ${c.name || 'Your son'} ${hasDoor(s, c) ? 'has come for the last of what he left with you, and has put the key of his three rooms on your table. He has taken others, from a friend on the other side of the river, where nobody can tell him who pays for the door' : 'has taken three rooms from a friend on the other side of the river'}. He is still your heir, he says, and still in your power, and he will come on the first of the month as a son should. He has taken his books, and the small bronze boat that you gave him when he was six.\n\nIt will be all over Rome tomorrow whose fault it is, and Rome will be divided.`,
     options: [
       { label: 'Let him go.', hint: () => 'House prestige −3; stress +4', effect: (s) => { s.families[s.playerFamilyId].prestige -= 3; memo(s, 'left'); return fx.join('You stand at the window until the cart is round the corner. The house has never been so quiet. House prestige −3', fx.stress(s, 4)); } },
       { label: 'Go down to the cart, and take hold of the boat.', hint: () => 'His opinion of you +20; dignitas −2, in front of the whole street', effect: (s, c) => { const h = heirOf(s, c)!; memo(s, 'cart'); return fx.join('You cannot think of anything to say, so you hold the boat. After a while he sits down on the tail of the cart, and you sit down next to him. The carter goes for a drink', refuse(h, 20, 'You came down to the cart'), fx.dignitas(s, -2)); } },
@@ -441,7 +451,7 @@ const EV: Record<string, EventDef> = {
   pater_sella: {
     id: 'pater_sella', image: '🪑', title: () => 'Someone Is in Your Chair',
     valid: oldAlive,
-    text: (s, c) => `You come down to the morning hall and it is half empty. ${oldName(s, c)} has been up since before it was light. He is in your chair. He has seen thirty of your clients already, and has lent one of them money, promised another your vote, and told a third to his face that he was a thief, which is true, and which you had been keeping for later.\n\n"You were asleep," says your ${relOf(c)}.`,
+    text: (s, c) => `${s.player.clients >= 10 ? 'You come down to the morning hall and it is half empty.' : 'You come down in the morning, and there have been callers.'} ${oldName(s, c)} has been up since before it was light. He is in your chair. He has seen ${s.player.clients >= 60 ? 'thirty of your clients' : s.player.clients >= 10 ? 'half of your clients' : 'everyone who came to your door'} already, and has lent one of them money, promised another your vote, and told a third to his face that he was a thief, which is true, and which you had been keeping for later.\n\n"You were asleep," says your ${relOf(c)}.`,
     options: [
       { label: 'Let him have the mornings.', hint: () => 'Clients +6, his opinion +12, stress −3; influence −6, because it is his word they carry away', effect: (s) => { addMemo(s, 'mornings'); return fx.join('He is good at it. He knows whose mother is ill. You sleep until the second hour, like a man with no cares, and are spoken of accordingly', fx.clients(s, 6), oldOp(s, 12, 'You let him have the mornings'), fx.stress(s, -3), fx.influence(s, -6)); } },
       { label: 'Sit down beside him, and make it a rule: he speaks, you decide.', hint: (s) => `Your oratory and his goodwill ${pct(winBack(s, oldHead(s)))}: he keeps to it (clients +4, influence +2, his opinion +4); otherwise he agrees, and does as he likes (influence −3)`,
@@ -488,9 +498,9 @@ const EV: Record<string, EventDef> = {
     id: 'pater_lectus', image: '🕯', title: (_s, c) => `The Deathbed of ${c.name || 'the Old Man'}`,
     text: (s, c) => `They send for you in the last watch of the night. ${c.name || 'The old man'} is ${c.age || 'very old'}, and small in the bed, and quite clear.${!s.player.inRome ? ' You are a long way off, and what follows you have from the people who were in the room.' : ''}\n\n${remembered(s, c)}\n\n${s.player.inRome ? `Your hand is in his. Before it is light he asks for one thing more: that you tell him, as one head of the house to another, how it has been.` : 'He left you a question, with the steward, who has written it down: how has it been, being the head of the house?'}`,
     options: [
-      { label: '"Lighter, with you in it."', hint: () => 'Popularity +3, stress −8', effect: (s) => done(s, fx.join('"That is not true," he says, and is so pleased that he dies of it, more or less, about an hour later, holding on to your thumb', fx.popularity(s, 3), fx.stress(s, -8))) },
-      { label: '"You could have given it to me sooner."', hint: () => 'Influence +4, stress −4', effect: (s) => done(s, fx.join('"I know," he says. "So could mine." You both laugh, and he does not get his breath back', fx.influence(s, 4), fx.stress(s, -4))) },
-      { label: 'Say nothing, and catch his last breath, as a son should.', hint: () => 'Dignitas +5, stress +3', effect: (s) => done(s, fx.join('You put your mouth to his and take the breath that he is not going to use. Then you close his eyes, and call him three times by his name, and he does not answer', fx.dignitas(s, 5), fx.stress(s, 3))) },
+      { label: '"Lighter, with you in it."', labelFn: (s) => (s.player.inRome ? '"Lighter, with you in it."' : 'Write it, to be read at the tomb: "Lighter, with you in it."'), hint: () => 'Popularity +3, stress −8', effect: (s) => done(s, !s.player.inRome ? fx.join('They write back that it was read out to him, and that the wind took half of it, and that people have been repeating the other half', fx.popularity(s, 3), fx.stress(s, -8)) : fx.join('"That is not true," he says, and is so pleased that he dies of it, more or less, about an hour later, holding on to your thumb', fx.popularity(s, 3), fx.stress(s, -8))) },
+      { label: '"You could have given it to me sooner."', labelFn: (s) => (s.player.inRome ? '"You could have given it to me sooner."' : 'Say it aloud, where you are: "You could have given it to me sooner."'), hint: () => 'Influence +4, stress −4', effect: (s) => done(s, !s.player.inRome ? fx.join('There is nobody to hear it but the man who brought the letter, and he looks at his feet. You can hear quite well what the answer would have been', fx.influence(s, 4), fx.stress(s, -4)) : fx.join('"I know," he says. "So could mine." You both laugh, and he does not get his breath back', fx.influence(s, 4), fx.stress(s, -4))) },
+      { label: 'Say nothing, and catch his last breath, as a son should.', labelFn: (s, c) => (s.player.inRome ? `Say nothing, and catch his last breath, as ${relOf(c) === 'grandfather' ? 'a grandson' : /father/.test(relOf(c)) ? 'a son' : 'the next of kin'} should.` : 'Give no answer, and have the last things done in your name.'), hint: () => 'Dignitas +5, stress +3', effect: (s) => done(s, !s.player.inRome ? fx.join('The steward closed his eyes for you, and called him three times by his name, and writes that he did not answer. You read that line again', fx.dignitas(s, 5), fx.stress(s, 3)) : fx.join('You put your mouth to his and take the breath that he is not going to use. Then you close his eyes, and call him three times by his name, and he does not answer', fx.dignitas(s, 5), fx.stress(s, 3))) },
     ],
   },
 };

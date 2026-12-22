@@ -1,9 +1,10 @@
 // One case out of the month's cases, one client out of the morning's: a name, a trouble and a decision. engine/casusState.ts
 // says when one comes (the second time an action is taken in a month, at most every five months, in place of a chance
-// event). Each list goes round whole before a case comes back.
+// event). Each list goes round whole before a case comes back, and then they come years apart (CASUS_REST).
 import type { GameState, StatKey } from './types';
 import { EVENTS, type EventDef } from './events';
 import { sgn, STAT_NAMES } from './util';
+import { CASES } from './casusState';
 import * as fx from './effects';
 
 interface Gain { money?: number; dignitas?: number; popularity?: number; clients?: number; influence?: number; stress?: number }
@@ -225,3 +226,4 @@ const EV: Record<string, EventDef> = {
   casus_opus: scene('casus_opus', '🧾', OPUS),
 };
 Object.assign(EVENTS, EV);
+Object.assign(CASES, { casus_causa: CAUSA, casus_cliens: CLIENS, casus_contio: CONTIO, casus_opus: OPUS });
