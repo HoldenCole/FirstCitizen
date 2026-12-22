@@ -2,6 +2,8 @@
 import type { GameState } from '../engine/types';
 import { hasHeld, isPrinceps, player, rankOf } from '../engine/util';
 import { pagePlate, type PageScene, type PageView, type Season } from './pageArt';
+import { INDOORS, placePlate, type PlaceView } from './placeArt';
+import { awayScene } from './places';
 import type { Tab } from './store';
 
 const SCENE: Record<Tab, PageScene | undefined> = {
@@ -22,7 +24,13 @@ export function pageView(s: GameState, tab: Tab): PageView | undefined {
   };
 }
 
+/** The pages that open on the place he is in: abroad they show the province, the camp, the road or the place of exile. */
+const WHERE_HE_IS: ReadonlySet<Tab> = new Set<Tab>(['overview', 'actions']);
+export const bandAway = (s: GameState, tab: Tab): PlaceView | undefined => (WHERE_HE_IS.has(tab) ? awayScene(s) : undefined);
+
 export function PageBand({ s, tab }: { s: GameState; tab: Tab }) {
+  const far = bandAway(s, tab);
+  if (far) return <div class={`page-band ${far.night && !INDOORS.has(far.place) ? 'pl-night' : ''}`} data-scene={`away-${far.place}`} aria-hidden="true" dangerouslySetInnerHTML={{ __html: placePlate(far) }} />;
   const v = pageView(s, tab);
   return v ? <div class="page-band" data-scene={v.scene} aria-hidden="true" dangerouslySetInnerHTML={{ __html: pagePlate(v) }} /> : null;
 }

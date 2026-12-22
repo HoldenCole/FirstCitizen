@@ -119,7 +119,7 @@ export function SettingsWindow({ onClose }: { onClose: () => void }) {
             <td><Seg value={p.results} opts={MODES} onPick={(v) => set({ results: v })} /></td>
           </tr>
           <tr>
-            <th>Event outcomes<div class="small muted">What came of your choice in an event. The event itself always asks.</div></th>
+            <th>Event outcomes<div class="small muted">What came of your choice, told in the same window, or in a note at the edge of the page. The event itself always asks.</div></th>
             <td><Seg value={p.events} opts={MODES} onPick={(v) => set({ events: v })} /></td>
           </tr>
           <tr>

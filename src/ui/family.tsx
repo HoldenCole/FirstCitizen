@@ -23,6 +23,7 @@ import { store } from './store';
 import { Modal, Portrait, Section, Traits, oddsClass, pct, Meter } from './common';
 import { Sign } from './signs';
 import { imperialNames } from '../engine/factionNames';
+import { PageGuide } from './intros';
 import { kinsfolk } from '../engine/kinState';
 import { veiled } from '../engine/virgoState';
 import { type Match, kinTie, adopt, adoptionCandidates, currentHeir, divorce, heirCandidates, marriageCandidates, matchBar, refusedLately, proposeMarriage, relationLabel } from '../engine/family';
@@ -444,6 +445,8 @@ export function Help({ s }: { s: GameState }) {
           <li>Events will interrupt you with choices. Options show their odds and costs.</li>
           <li>Press <b>End Month</b> to move time forward. Income arrives, the Senate votes, and the world moves on.</li>
         </ul>
+        <h3>What the pages are for</h3>
+        <PageGuide />
         <h3>Elections</h3>
         <p>{old ? 'From Quintilis (July) to December you may declare candidacy (Career page) for any office you are eligible for. Elections are held in January, when the campaigns are over; you take office on the Ides of March, and hold it for a year.' : 'From January to June you may declare candidacy (Career page) for any office you are eligible for. Elections are held in Quintilis (July); you take office in January.'} Your electoral strength combines dignitas, ancestry, oratory, popularity, clients, canvassing, largesse (bribery — risky!) and endorsements from great houses. The Career page shows your projected win chance.</p>
         <h3>The Senate</h3>

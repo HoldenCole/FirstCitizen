@@ -100,6 +100,7 @@ const forPoint = (s: GameState, k: StatKey, what: string): string => (mastered(s
  *  presents came all the same; Claudius allowed a fee in AD 47 (Tacitus, Annals 11.5-7; engine/honorarium.ts has the
  *  large purses that can be charged against you). */
 const thanksFor = (s: GameState): string => (s.year < -204 ? 'a grateful gift of' : s.year < 47 ? 'small presents, too small for the Cincian law to notice, worth' : 'a lawful fee of');
+const feeWord = (s: GameState): string => (s.year < -204 ? 'a gift' : s.year < 47 ? 'small presents' : 'a fee');
 /** The courts take more name than they give when he loses as often as he wins. */
 export const courtsCost = (s: GameState): boolean => fx.checkChance(s, 'oratory', 8) <= ((s.flags[`pleas${s.year}`] ?? 0) < 3 ? 0.5 : 0.75);
 
@@ -476,7 +477,7 @@ export const ACTIONS: ActionDef[] = [
   },
   {
     id: 'plead_case', name: 'Plead a Case', category: 'law', desc: 'Act as advocate in the courts — the classic way for a young man to make his name. The first three cases of a year make the most noise; after that the Forum has heard you before.',
-    gain: (s) => { const fresh = (s.flags[`pleas${s.year}`] ?? 0) < 3; const warn = courtsCost(s) ? ' At these odds the courts take more dignitas than they give, and wear you down: study rhetoric first.' : ''; return (fresh ? `Win: influence +3, clients +2, dignitas +1 and a fee of about ${fmtMoney(550 * (1 + rankOf(s, player(s))))}. Lose: dignitas −1, stress +4. (Your first three cases this year count fully.)` : `Win: influence +1, clients +1, a smaller fee. Lose: dignitas −1, stress +4. (The Forum has heard you three times this year: later cases count for less.)`) + warn; },
+    gain: (s) => { const fresh = (s.flags[`pleas${s.year}`] ?? 0) < 3; const warn = courtsCost(s) ? ' At these odds the courts take more dignitas than they give, and wear you down: study rhetoric first.' : ''; return (fresh ? `Win: influence +3, clients +2, dignitas +1 and ${feeWord(s)} of about ${fmtMoney(550 * (1 + rankOf(s, player(s))))}. Lose: dignitas −1, stress +4. (Your first three cases this year count fully.)` : `Win: influence +1, clients +1, ${s.year >= 47 ? 'a smaller fee' : 'smaller presents'}. Lose: dignitas −1, stress +4. (The Forum has heard you three times this year: later cases count for less.)`) + warn; },
     blocked: (s) => notInRome(s) ?? (age(s, player(s)) < 17 ? 'You are too young: a man pleads from the age of 17.' : null),
     odds: (s) => fx.checkChance(s, 'oratory', 8),
     run: (s) => {
