@@ -8,7 +8,7 @@ import type { GameState, Person, PlayerState } from './types';
 export const HIS_FLAGS = [
   'lacessitAt', 'campLost', 'followAt', 'spoilsDedicated', 'styleMonths', 'tiroGoneAt', 'stageEdge',
   // the courts and the Forum
-  'nearAt', 'pythiaAt', 'pythiaYear', 'juryBribes', 'delatorNamed', 'casesWon', 'acqCases', 'vis', 'deposedTribune', 'backlashHeat', 'quaestioBribes', 'falseOmens', 'skiesAt',
+  'nearAt', 'natureSaid', 'natureGrief', 'pythiaAt', 'pythiaYear', 'juryBribes', 'delatorNamed', 'casesWon', 'acqCases', 'vis', 'deposedTribune', 'backlashHeat', 'quaestioBribes', 'falseOmens', 'skiesAt',
   // the polls: his defeats aside (repulsa_, below), what he won for one year's vote and what barred him from it
   'dreamVotes', 'dreamVotesYear', 'favourVotes', 'favourVotesYear', 'friendVotes', 'friendVotesYear', 'beneficiumVotes', 'beneficiumVotesYear',
   'morbusVotes', 'morbusVotesYear', 'promiseVotes', 'promiseVotesYear', 'promiseAskYear', 'handVotes', 'handVotesYear', 'escortVotes', 'escortVotesYear',

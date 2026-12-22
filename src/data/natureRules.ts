@@ -113,7 +113,7 @@ export const ACTS: Record<string, Record<number, Act>> = {
   election_lost: { 0: 'yield', 1: 'anger', 2: 'swallow' },
   triumph_request: { 0: 'climb', 2: 'yield' },
   polling_day: { 1: 'toil', 2: 'lie', 3: 'yield' },
-  calumnia: { 0: 'climb', 1: 'stingy', 2: 'swallow' },
+  calumnia: { 0: 'climb', 2: 'swallow' },
   old_friend: { 0: 'faithful', 1: 'faithless' },
   seianus_offer: { 0: 'climb', 1: 'yield' },
   maiestas_sententia: { 0: 'cruel', 1: 'mercy', 2: 'brave' },
