@@ -75,7 +75,6 @@ const FIXED: Partial<Record<PlaceId, string>> = {
   street: 'sold_small egen_cloak egen_cobbler egen_dole egen_lamp egen_silver hg_arc_feast hg_soc_bier hg_tet_maxentius hg_tet_books acq_meet_centurion poet_verses lib_tessera hg_cap_streets vis_ptolemy6 child_lost veterani_poached lib_ludus street_beat hg_pons_corn plague pestilence antonine_plague hg_cic_house assassination_plot tiber_flood hg_tra_entry walls_mock mates_last hg_cat_lamps grain_riot walls_paint backlash_plot su_march su_terror_sullan han_mourning hg_dec_news canvass_escort hg_bib_last echo_story rival_smear hg_syr_statues',
   baths: 'balneae_sermo',
   dinner: 'caes_taster filius_mimic drink black_banquet uxor_sold imper_joke father_line kin_brother_share npc_princeps abroad_hospes follower_poached',
-  sickroom: 'last_days mors_lectus mater_fever child_nurse melancholy burial_dream morbus_fit caecus dream sec_fever podagra',
   garden: 'canis_puppy daughter_heart child_dog nubilis virgo_vow youth_love vis_cleopatra vis_syrians regius_son profugus_filius vicinus_boy_quarrel vicinus_boy_latin son_freedwoman',
   tomb: 'ex_inimicus ex_alumnus ex_creditor ex_debitor ex_magister ex_uxor mors_subita succession',
   court: 'decuma_charge dr_anguinum idom_public echo_pupil hg_soc_varius defixio_trial',

@@ -103,7 +103,7 @@ describe('Catiline', () => {
 describe('Cannae', () => {
   it('the man who rides lives five scenes and the oath', () => {
     let full = 0;
-    for (const seed of [1, 2, 3, 8]) {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
       const { s, seen, all } = run({ sc: 'hannibal', who: 'city', until: -216, seed, pick: { han_election: 2, han_field: 0, hg_cann_horse: 1 }, also: ['han_field', 'han_field_won', 'cann_oath'] });
       const quarrel = seen[0][0] === 'hg_cann_quarrel'; // unless one of the two consuls has died before it
       if (quarrel) expect(seen.shift()).toEqual(['hg_cann_quarrel', -216, 6]);

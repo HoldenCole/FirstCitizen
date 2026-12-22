@@ -1,5 +1,6 @@
 // Arcs: the age's crises as stories in stages. Each stage comes on history's date: the player who is
 // there is asked to take a side; the player who is not hears of it. Where he stood is remembered.
+import { DAY_OF, tellDay } from './dayTell';
 import type { ArcState, GameState, Person } from './types';
 import { addYears, age, log, player, shortName, yearLabel } from './util';
 import { exileTerm, quitService } from './exsiliumState';
@@ -97,6 +98,8 @@ export function arcsMonthly(s: GameState): void {
     else {
       // a man kept from the scene may still be in Rome (ill, or in office): it is no news from Rome to him
       const home = s.player.inRome && !s.player.staffPost && !s.player.soldier && !s.player.command && !s.player.post?.province && !player(s).exiled;
+      const told = DAY_OF[typeof stage.eventId === 'string' ? stage.eventId : stage.eventId(s)];
+      if (told) tellDay(s, told); // a boy sees it, a man abroad reads of it from one who was there; the day-book has the bare news
       const line = home ? stage.absent(s).replace(/^News from Rome: ([a-z])?/, (_m, a?: string) => (a ?? '').toUpperCase()) : stage.absent(s);
       // dated on the stage's own month (the hook runs the month before), so "the Nones of December" is not filed in November
       if (line) { s.log.push({ year: ny, month: nm, text: line, kind: 'politics' }); if (s.log.length > 600) s.log.splice(0, s.log.length - 600); }

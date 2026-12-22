@@ -65,6 +65,7 @@ import { rivalCandidatesMonthly } from './rivalCands';
 import { backlashMonthly } from './backlash';
 import { priceMonthly } from './battlePrice';
 import { quotedMonthly } from './quoted';
+import { daysMonthly } from './dayTold';
 import { acquaintancesMonthly } from './acquaintances';
 import { kinAmbitionsMonthly } from './kinAmbitions';
 import { flavianBeats } from './imperialBeats';
@@ -584,6 +585,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   boardsMonthly(s);
   rivalCandidatesMonthly(s);
   backlashMonthly(s);
+  daysMonthly(s); // the night the Capitol burned, 83 BC (engine/dayTold.ts)
   quotedMonthly(s); // somebody quotes a public stand he once took (engine/quoted.ts)
   priceMonthly(s); // a father writes about the day his boy was spent, or was not (engine/battlePrice.ts)
   acquaintancesMonthly(s);
