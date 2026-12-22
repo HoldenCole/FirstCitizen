@@ -156,9 +156,12 @@ function handOverStaff(s: GameState): void {
   const rose = !!s.princepsId && sp.governorId === s.princepsId && s.princepsId !== s.playerId;
   const lost = !!old && old.id !== s.playerId && (!old.alive || !!old.exiled);
   if (!rose && !lost) return;
-  const free = (p: Person | undefined): p is Person => !!p?.alive && !p.exiled && p.id !== old?.id && p.id !== s.playerId && p.gender === 'm' && !p.currentOffice;
-  const next = [Object.values(s.people).find((p) => rose && old?.hist === 'vespasian' && p.hist === 'titus'), governorOf(s, sp.province),
-    ...Object.values(s.people).filter((p) => p.senator && p.familyId !== s.playerFamilyId && age(s, p) >= 32 && age(s, p) <= 65 && (hasHeld(p, 'consul') || hasHeld(p, 'praetor'))).sort((a, b) => b.dignitas - a.dignitas)].find(free);
+  const could = (p: Person | undefined): boolean => !!p?.alive && !p.exiled && p.id !== old?.id && p.id !== s.playerId && p.gender === 'm';
+  const free = (p: Person | undefined): p is Person => could(p) && !p!.currentOffice;
+  // the consul of the year has the war for his province (M. Perperna took Asia over from the dead Crassus, 130 BC: Strabo 14.1.38)
+  const here = governorOf(s, sp.province), sent = could(here) ? here : undefined;
+  const next = [Object.values(s.people).find((p) => rose && old?.hist === 'vespasian' && p.hist === 'titus')].find(free) ?? sent ?? [
+    ...Object.values(s.people).filter((p) => p.senator && p.familyId !== s.playerFamilyId && age(s, p) >= 32 && age(s, p) <= 65 && (hasHeld(p, 'consul') || hasHeld(p, 'praetor'))).sort((a, b) => Number(!!a.hist) - Number(!!b.hist) || b.dignitas - a.dignitas)].find(free);
   if (!next) return;
   sp.governorId = next.id;
   log(s, `${old ? shortName(old) : 'Your governor'} is ${rose && !lost ? 'emperor now' : old?.alive ? 'condemned to exile' : 'dead'}, and ${shortName(next)} takes over ${provName(sp.province)}. You serve on his staff.`, 'politics');
