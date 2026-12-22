@@ -6,6 +6,7 @@ import { passBlocked, passTime } from '../engine/passtime';
 import { ACTIONS, actionName } from '../engine/actions';
 import { EVENTS } from '../engine/events';
 import { fmtMoney, signed } from '../engine/util';
+import { OFFICES } from '../data/offices';
 
 const SPANS: [number, string][] = [[6, 'Half a year'], [12, 'A year'], [24, 'Two years']];
 
@@ -14,10 +15,11 @@ function passAndReport(s: GameState, months: number) {
   const ev = sum.stoppedBy ? EVENTS[sum.stoppedBy] : undefined;
   const title = ev ? ev.title(s, s.pending[0]?.ctx ?? {}) : '';
   const lines = [
-    `${sum.months} month${sum.months === 1 ? '' : 's'} pass${sum.months === 1 ? 'es' : ''} on your focus${sum.months < months ? '' : ', quietly'}.`,
+    `${sum.months} month${sum.months === 1 ? '' : 's'} pass${sum.months === 1 ? 'es' : ''}${s.player.focus ? ' on your focus' : ''}${sum.months < months ? '' : ', quietly'}.`,
     `Denarii ${sum.money >= 0 ? '+' : '−'}${fmtMoney(Math.abs(sum.money))}, dignitas ${signed(sum.dignitas)}, popularity ${signed(sum.popularity)}, influence ${signed(sum.influence)}, clients ${signed(sum.clients)}.`,
     Object.keys(sum.seen).length ? `Your household saw to the small things: ${Object.entries(sum.seen).map(([k, n]) => (n > 1 ? `${k} (${n})` : k)).join(', ')}.` : '',
-    s.gameOver ? '' : ev ? `The clock stops: ${title || 'something needs your answer'}.` : sum.months < months ? 'The clock stops: something needs your attention.' : '',
+    sum.opened ? `You may stand for ${OFFICES[sum.opened].name} this year. Declare on the Career page.` : '',
+    s.gameOver || (sum.opened && !ev) ? '' : ev ? `The clock stops: ${title || 'something needs your answer'}.` : sum.months < months ? 'The clock stops: something needs your attention.' : '',
   ].filter(Boolean);
   store.report('The time passes', lines.join('\n\n'));
   store.commit();
@@ -45,7 +47,7 @@ export function FocusBar({ s }: { s: GameState }) {
       <span class="focus-pass">
         <span class="small muted">Pass the time:</span>
         {SPANS.map(([m, name]) => (
-          <button class="btn small" key={m} disabled={!!why} data-tip={why ?? `Let ${m} months go by on your focus, with no chance events; your household sees to callers, market days and feasts. Births, deaths, elections, wars and the crises of the age still stop the clock. You abstain in the Senate meanwhile.`} onClick={() => passAndReport(s, m)}>{name}</button>
+          <button class="btn small" key={m} disabled={!!why} data-tip={why ?? `Let ${m} months go by${cur ? ' on your focus' : ''}; your household sees to callers, market days and feasts. The clock stops when an office opens to you. Births, deaths, elections, wars and the crises of the age still stop the clock. You abstain in the Senate meanwhile.`} onClick={() => passAndReport(s, m)}>{name}</button>
         ))}
       </span>
     </div>

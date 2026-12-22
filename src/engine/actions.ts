@@ -328,7 +328,8 @@ export const ACTIONS: ActionDef[] = [
   },
   {
     id: 'tirocinium', name: 'Follow a Great Man', category: 'social', desc: 'The tirocinium fori: attach yourself to an eminent senator, carry his documents, watch him in the Forum and the courts.',
-    visible: (s) => age(s, player(s)) < 24 && !player(s).senator, blocked: notInRome,
+    visible: (s) => age(s, player(s)) < 24 && !player(s).senator,
+    blocked: (s) => notInRome(s) ?? (s.flags.followAt === s.year * 12 + s.month ? 'You have carried a great man’s papers this month already.' : null),
     arg: {
       kind: 'person', label: 'Whose shadow will you be?',
       options: (s) => Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && p.senator && !p.exiled && !s.families[p.familyId].isPlayer && !wearsPurple(s, p) && canCallOn(s, p) && p.offices.some((o) => o.office === 'consul' || o.office === 'praetor'))
@@ -344,6 +345,7 @@ export const ACTIONS: ActionDef[] = [
       const seen = (s.flags[key] = (s.flags[key] ?? 0) + 1) <= 4;
       if (warm) { addOpinion(m, randInt(s, 4, 8)); addRelation(s, m.familyId, 3); s.player.standing[m.faction] = clamp(s.player.standing[m.faction] + 2, -100, 100); }
       const lc = tiroLearnChance(s, m);
+      s.flags.followAt = s.year * 12 + s.month;
       noteFollowed(s, m.id); // whose heels: the offer of a patron names him first (engine/tiroPatronus.ts)
       const learn = lc > 0 && rand(s) < lc;
       const gains = seen ? ` ${fx.dignitas(s, 1)}, ${fx.influence(s, 1)}.` : ' The Forum has seen you at his heels all year: no more dignitas or influence from it this year.';
@@ -780,7 +782,7 @@ export const ACTIONS: ActionDef[] = [
 /** The chance a month at a great man's side teaches you oratory: only from a better speaker than you. */
 function tiroLearnChance(s: GameState, m: Person): number {
   const d = stat(m, 'oratory') - stat(player(s), 'oratory');
-  return d > 0 ? 0.5 + d * 0.05 : 0;
+  return d > 0 ? Math.min(0.95, 0.5 + d * 0.05) : 0;
 }
 
 const salonInfluence = (sp: Person) => 2 + Math.round(stat(sp, 'intrigue') / 3 + stat(sp, 'oratory') / 4);

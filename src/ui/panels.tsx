@@ -405,7 +405,7 @@ function repeatLastMonth(s: GameState) {
 }
 
 function RepeatButton({ s }: { s: GameState }) {
-  const last = lastMonth(s);
+  const last = lastMonth(s).filter((d) => { const a = ACTIONS.find((x) => x.id === d.id); return a && actionShown(s, a) && !uiBlocked(s, a); });
   if (!last.length || s.player.actionsLeft <= 0) return null;
   const names = last.map((d) => { const a = ACTIONS.find((x) => x.id === d.id); return a ? actionName(s, a) : d.id; });
   return <button class="btn small" data-tip={`Do again, in order: ${names.join(', ')}. Anything no longer open is skipped.`} onClick={() => repeatLastMonth(s)}>↻ Repeat last month</button>;

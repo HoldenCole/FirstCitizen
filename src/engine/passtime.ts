@@ -5,7 +5,8 @@ import type { GameState } from './types';
 import { endMonth } from './turn';
 import { absMonth } from './courts';
 import { player } from './util';
-import { FOCUS_BY_ID } from './focus';
+import { eligibility } from './elections';
+import { DECLARE_BY_MONTH, ELECTED_OFFICES } from '../data/offices';
 
 /** What your household sees to without you while the months pass: small scenes of a day, with nothing in them that a man
  *  would stop his clock for. Everything else (letters, offers, births, deaths, trials, wars) still comes to you. */
@@ -26,6 +27,8 @@ export interface PassSummary {
   months: number;
   /** what stopped the clock early, if anything (the event's id) */
   stoppedBy?: string;
+  /** the office he may stand for now, which he could not when the months began to pass */
+  opened?: string;
   money: number;
   dignitas: number;
   popularity: number;
@@ -39,11 +42,15 @@ export interface PassSummary {
 export function passBlocked(s: GameState): string | null {
   if (s.gameOver) return 'The game is over.';
   if (s.pending.length) return 'Answer what is waiting first.';
-  if (!s.player.focus || !FOCUS_BY_ID[s.player.focus]) return 'Choose a focus first: the months are spent on it.';
   if (s.player.candidacy) return 'Not while you are standing for office.';
   if (s.player.trial) return 'Not while you face a trial.';
   return null;
 }
+
+/** The offices he could declare for today, the greatest first. */
+const openTo = (s: GameState): string[] => (s.month <= DECLARE_BY_MONTH && !s.player.soldier && !player(s).exiled && !player(s).currentOffice ? ELECTED_OFFICES.filter((o) => eligibility(s, player(s), o).ok) : []);
+/** In a passing year the household keeps the small things from him, but from the sixth month chance may find him again. */
+const OPEN_FROM = 6;
 
 /** Let up to `months` months pass on the focus. Stops at the first event that needs an answer. */
 export function passTime(s: GameState, months: number): PassSummary {
@@ -51,15 +58,19 @@ export function passTime(s: GameState, months: number): PassSummary {
   const start = { money: s.player.money, dignitas: pc.dignitas, popularity: s.player.popularity, influence: s.player.influence, clients: s.player.clients };
   const sum: PassSummary = { months: 0, money: 0, dignitas: 0, popularity: 0, influence: 0, clients: 0, seen: {} };
   if (passBlocked(s)) return sum;
-  s.player.quietUntil = absMonth(s) + months;
-  const firstId = s.playerId;
+  const until = absMonth(s) + months, firstId = s.playerId, known = new Set([...openTo(s), ...player(s).offices.map((o) => o.office)]);
+  let since = 0;
   for (let m = 0; m < months; m++) {
+    if (since < OPEN_FROM) s.player.quietUntil = until; else delete s.player.quietUntil;
+    since++;
     endMonth(s);
     sum.months++;
     if (s.gameOver || s.playerId !== firstId) break;
     s.pending = s.pending.filter((p) => { const what = houseSees(p.eventId); if (what) sum.seen[what] = (sum.seen[what] ?? 0) + 1; return !what; });
+    sum.opened = openTo(s).find((o) => !known.has(o));
     if (s.pending.length) { sum.stoppedBy = s.pending[0].eventId; break; }
     if (s.player.candidacy || s.player.trial) break;
+    if (sum.opened) break;
   }
   delete s.player.quietUntil;
   const now = player(s);

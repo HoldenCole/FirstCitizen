@@ -1722,3 +1722,7 @@ td.with-face > .portrait { float: left; margin: 2px 10px 4px 0; }
 .life-strip figure { margin: 0; text-align: center; } .life-strip figcaption { font-style: italic; font-size: 0.86rem; color: var(--ink-2); margin-top: 4px; }
 .life-strip .heir { padding-left: 20px; margin-left: 8px; border-left: 1px solid var(--rule); } .life-strip .heir figcaption { color: var(--rubric); }
 @media (max-width: 560px) { .life-strip { gap: 6px; } .life-strip figure:not(.heir):nth-child(2):not(:nth-last-child(-n+2)) { display: none; } .life-strip .heir { padding-left: 8px; margin-left: 2px; } }
+
+/* a scene is read alone: the notes wait behind it and come back when it is answered */
+body:has(.modal .opts) .toasts { display: none; }
+.match-hook { font-style: italic; color: var(--rubric); font-size: 0.92rem; }

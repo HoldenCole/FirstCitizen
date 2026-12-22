@@ -104,11 +104,26 @@ export function marriageCandidates(s: GameState, forId: string): Match[] {
   return out.filter((m) => { const k = `${fullName(m.person)}|${age(s, m.person)}`; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 18);
 }
 
+const REFUSED_FOR = 6; // months a house's no stands before it will hear the question again
+const refusals = (s: GameState): [string, number][] => (s.sflags.matchNo ? s.sflags.matchNo.split('|').map((x) => { const i = x.lastIndexOf(':'); return [x.slice(0, i), Number(x.slice(i + 1))]; }) : []);
+function noteRefusal(s: GameState, id: string): void {
+  const now = s.year * 12 + s.month;
+  s.sflags.matchNo = [...refusals(s).filter(([k, at]) => k !== id && now - at < REFUSED_FOR), [id, now]].map(([k, at]) => `${k}:${at}`).join('|');
+}
+/** Why this one cannot be asked for now: the house has said no, and has not had time to change its mind. */
+export function refusedLately(s: GameState, id: string): string | null {
+  const at = refusals(s).find(([k]) => k === id)?.[1];
+  const left = at === undefined ? 0 : REFUSED_FOR - (s.year * 12 + s.month - at);
+  return left > 0 && left <= REFUSED_FOR ? `They have said no. Ask again in ${left === 1 ? 'a month' : `${left} months`}.` : null;
+}
+
 export function proposeMarriage(s: GameState, forId: string, targetId: string): { ok: boolean; text: string } {
   if (s.people[forId] && veiled(s, s.people[forId])) return { ok: false, text: `${shortName(s.people[forId])} has taken the veil, and will never marry.` };
+  const wait = refusedLately(s, targetId);
+  if (wait) return { ok: false, text: wait };
   const own = ownClassMatches(s, forId).find((x) => x.person.id === targetId);
   if (own) {
-    if (rand(s) >= own.acceptChance) return { ok: false, text: `Her father, ${own.station}, hears you out over a cup of wine and says no (${pct2(own.acceptChance)} chance): ${own.why}` };
+    if (rand(s) >= own.acceptChance) return noteRefusal(s, targetId), { ok: false, text: `Her father, ${own.station}, hears you out over a cup of wine and says no (${pct2(own.acceptChance)} chance): ${own.why}` };
     return { ok: true, text: `Agreed! ${marryOwnClass(s, forId, own)}` };
   }
   const m = marriageCandidates(s, forId).find((x) => x.person.id === targetId);
@@ -122,6 +137,7 @@ export function proposeMarriage(s: GameState, forId: string, targetId: string): 
   if (m.houseId && m.houseId !== target.familyId && s.families[m.houseId]) { target.familyId = m.houseId; s.flags.famEpoch = (s.flags.famEpoch ?? 0) + 1; }
   if (rand(s) >= m.acceptChance) {
     addRelation(s, target.familyId, -3);
+    noteRefusal(s, targetId);
     return { ok: false, text: `The house of ${m.familyName} politely declines (${pct2(m.acceptChance)} chance): ${m.why ?? ''}` };
   }
   marry(s, who, target, m.dowry);

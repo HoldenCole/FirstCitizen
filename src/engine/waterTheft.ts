@@ -32,7 +32,7 @@ const EV: Record<string, EventDef> = {
     id: 'water_theft', image: '🚰', title: () => 'Water from the public main',
     text: (s, c) => { const r = rival(s, c); return `Your steward has a confession, of the kind stewards make when they think they will be caught anyway. The pipe that feeds your building is three times the width of your grant: a water-man of the aqueduct fitted it, years ago, for a consideration, and has been paid a little every month since. The curator of the waters has begun measuring.${r ? ` The steward adds, helpfully, that ${shortName(r)}'s gardens are greener than any grant could make them.` : ''}`; },
     options: [
-      { label: 'Pay the water-man a little more to keep measuring elsewhere.', hint: () => `Keep the water (+${SAVED} saved in fees); ${pct(FOUND)} the curator finds it: fine −${FINE}, dignitas −4`,
+      { label: 'Pay the water-man a little more to keep measuring elsewhere.', hint: () => `Keep the water (+${SAVED} saved in fees); ${pct(FOUND)} the curator finds it: fine ${FINE.toLocaleString('en-US')} denarii, dignitas −4`,
         effect: (s) => {
           if (fx.roll(s, FOUND)) return fx.join('The curator\'s men dig up the street outside your door and hold up the pipe for the neighbours to admire. The fine is the law\'s, and so is the shame.', fx.money(s, -FINE), fx.dignitas(s, -4));
           return fx.join('The water-man is paid, the curator\'s men measure your neighbour\'s pipe twice, and your fountains go on running.', fx.money(s, SAVED));
@@ -41,7 +41,7 @@ const EV: Record<string, EventDef> = {
         blocked: (s) => (s.player.money < GRANT ? `You need ${GRANT} denarii.` : null),
         effect: (s) => fx.join('You go to the curator before he comes to you, pay for the grant you should have had, and the pipe is changed. He thanks you warmly; it happens so rarely.', fx.money(s, -GRANT), fx.dignitas(s, 1)) },
       { label: 'Fix your own pipe quietly, then show the curator your enemy\'s.', labelFn: (s, c) => { const r = rival(s, c); return r ? `Fix your own pipe quietly, then show the curator ${shortName(r)}'s.` : 'Fix your own pipe quietly, then show the curator your enemy\'s.'; },
-        hint: (s) => `Intrigue check (${pct(turnOdds(s))}): he is fined and shamed (his dignitas −8, his opinion −20); or your own old pipe is found first (fine −${FINE}, dignitas −4, his opinion −20)`,
+        hint: (s) => `Intrigue check (${pct(turnOdds(s))}): he is fined and shamed (his dignitas −8, his opinion −20); or your own old pipe is found first (fine ${FINE.toLocaleString('en-US')} denarii, dignitas −4, his opinion −20)`,
         blocked: (s, c) => (!rival(s, c) ? 'No enemy to inform on' : null), hidden: (s, c) => !rival(s, c),
         effect: (s, c) => {
           const r = rival(s, c)!; addOpinion(r, -20, 'You informed on his water pipe');

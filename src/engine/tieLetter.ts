@@ -601,7 +601,7 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => `${openingText(OPEN, s, c)} Their regard for your house stands at ${num(youNow(s, c))}.`,
     options: [
       { label: 'Send a gift the house can afford, with your answer.',
-        hint: (s, c) => `Costs ${den(tieGift(s))} (a tenth of your purse, 100–500). Their regard for you ${sg(TIE_GIFT_REGARD)} (${num(youNow(s, c))} → ${num(after(s, c, TIE_GIFT_REGARD))})`,
+        hint: (s, c) => `Costs ${den(tieGift(s))} (a tenth of your purse, and never more than 500). Their regard for you ${sg(TIE_GIFT_REGARD)} (${num(youNow(s, c))} → ${num(after(s, c, TIE_GIFT_REGARD))})`,
         blocked: (s) => (s.player.money < tieGift(s) ? `You need ${den(tieGift(s))}.` : null),
         effect: (s, c) => { const g = tieGift(s); awaitReply(s, 1, g); return fx.join(`You send your answer with a gift chosen for the man, and he will know the house still keeps faith`, fx.money(s, -g), moveRegard(s, c, TIE_GIFT_REGARD)); } },
       { label: 'Write back warmly, in your own hand.',

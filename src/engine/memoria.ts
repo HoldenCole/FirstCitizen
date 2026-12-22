@@ -406,7 +406,7 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => `${openingText(HEIR_OPEN, s, c)} Their regard for your house stands at ${num(youNow(s, pidOf(c)))}${Number(c.lost) > 0 ? `, ${num(Number(c.lost))} less than it was before the house passed to you` : ''}.${ward(s) ? ' Your guardian reads it to you, and will write whatever you choose; a ward\'s estate sends no gifts abroad.' : ''}`,
     options: [
       { label: 'Renew the bond with a gift the house can afford.',
-        hint: (s, c) => `Costs ${den(tieGift(s))} (a tenth of your purse, 100–500).${regardHint(s, pidOf(c), heirGiftRegard(c)) ? ` ${cap(regardHint(s, pidOf(c), heirGiftRegard(c)))}${Number(c.lost) > HEIR_GIFT_MIN ? ': what the house lost there at the succession' : ''}` : ''}`,
+        hint: (s, c) => `Costs ${den(tieGift(s))} (a tenth of your purse, and never more than 500).${regardHint(s, pidOf(c), heirGiftRegard(c)) ? ` ${cap(regardHint(s, pidOf(c), heirGiftRegard(c)))}${Number(c.lost) > HEIR_GIFT_MIN ? ': what the house lost there at the succession' : ''}` : ''}`,
         blocked: (s) => (ward(s) ? WARD_GIFT : s.player.money < tieGift(s) ? `You need ${den(tieGift(s))}.` : null),
         effect: (s, c) => { log(s, `The bond with ${friendAt(s, c)} is renewed for a new generation.`, 'good'); return fx.join(c.rex ? 'You send your answer with a gift, and the king writes back that your house is his house' : 'You send your answer with a gift, and the half of the token goes on being kept in two houses', fx.money(s, -tieGift(s)), moveRegard(s, pidOf(c), heirGiftRegard(c))); } },
       { label: 'Write back warmly.',

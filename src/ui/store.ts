@@ -74,6 +74,8 @@ export function applyLook(p: Pick<Prefs, 'theme' | 'textSize' | 'still' | 'marks
 }
 /** a result worth a window even in note mode: long, or in paragraphs */
 export const isLongResult = (text: string): boolean => text.length > 280 || text.includes('\n');
+/** what came of a choice in a scene, told in words and not only in figures: it is read where the scene was */
+export const isTold = (text: string): boolean => text.replace(/[+−-]?\d[\d,.%]*[^,.;]*/g, '').trim().length > 60;
 
 /** how many seconds a note stays: one with more to read a little longer; 0 is until it is clicked */
 export const noteTime = (text: string, secs: number): number => (secs > 0 ? secs + Math.min(8, Math.floor(text.length / 80) * 2) : 0);
@@ -194,7 +196,7 @@ class Store {
     if (chronicle && this.game) log(this.game, `${title}: ${text}`, 'politics');
     const mode = kind === 'event' ? this.prefs.events : this.prefs.results;
     if (mode === 'quiet') return;
-    if (mode === 'window' || (this.prefs.longAsWindow && isLongResult(text))) {
+    if (mode === 'window' || (this.prefs.longAsWindow && (isLongResult(text) || (kind === 'event' && isTold(text))))) {
       this.lastResult = { title, text };
       return;
     }

@@ -23,7 +23,7 @@ import { Sign } from './signs';
 import { imperialNames } from '../engine/factionNames';
 import { kinsfolk } from '../engine/kinState';
 import { veiled } from '../engine/virgoState';
-import { kinTie, adopt, adoptionCandidates, currentHeir, divorce, heirCandidates, marriageCandidates, proposeMarriage, relationLabel } from '../engine/family';
+import { type Match, kinTie, adopt, adoptionCandidates, currentHeir, divorce, heirCandidates, marriageCandidates, refusedLately, proposeMarriage, relationLabel } from '../engine/family';
 import { STAT_KEYS, STAT_NAMES, age, fmtMoney, fullName, player, playerFamilyMembers, shortName, stat, yearLabel, signed, gentes, opinionTip } from '../engine/util';
 import { factionName } from '../engine/senate';
 import { OFFICES } from '../data/offices';
@@ -208,12 +208,34 @@ function PersonCard({ s, p, me, onMatch }: { s: GameState; p: Person; me?: boole
 type MatchSort = 'house' | 'odds' | 'dowry' | 'age';
 const MATCH_SORTS: Record<MatchSort, string> = { house: 'Greatest house', odds: 'Likeliest', dowry: 'Largest dowry', age: 'Youngest' };
 
+/** Of all who could be asked for, the few worth a second look, and what speaks for each. */
+function suitors(s: GameState, offers: Match[], bride: boolean, his: number): { m: Match; why: string }[] {
+  const out: { m: Match; why: string }[] = [];
+  // a couple near in age first: the bride no older than he by more than two years
+  const near = offers.filter((m) => { const gap = (his - age(s, m.person)) * (bride ? 1 : -1); return gap >= -2 && gap <= 15; });
+  const all = near.length >= 3 ? near : offers;
+  const house = (m: Match) => s.families[m.houseId ?? m.person.familyId];
+  const best = (why: string | ((m: Match) => string), score: (m: Match) => number, least = -Infinity) => {
+    const m = all.filter((x) => !out.some((o) => o.m === x) && score(x) > least).sort((a, b) => score(b) - score(a))[0];
+    if (m) out.push({ m, why: typeof why === 'string' ? why : why(m) });
+  };
+  const wits = (m: Match) => Math.max(...STAT_KEYS.map((k) => stat(m.person, k)));
+  best('The greatest house that might say yes', (m) => (m.station || m.acceptChance < 0.15 ? -Infinity : house(m)?.prestige ?? 0));
+  best('The likeliest to say yes', (m) => m.acceptChance);
+  if (bride) best('The largest dowry within reach', (m) => (m.acceptChance < 0.15 ? 0 : m.dowry), 0);
+  best((m) => `Known for ${STAT_NAMES[STAT_KEYS.find((k) => stat(m.person, k) === wits(m))!].toLowerCase()}`, (m) => wits(m) + m.acceptChance, 6);
+  best('A match to end a quarrel', (m) => (m.station ? 0 : -(house(m)?.relation ?? 0)), 15);
+  return out;
+}
+
 /** The matches on offer, each with a face, the house behind it, what it brings and the odds of a yes. */
 function MatchModal({ s, forId, onClose, spend }: { s: GameState; forId: string; onClose: () => void; spend: () => void }) {
   const who = s.people[forId];
   const own = ownClassMatches(s, forId);
   const [sort, setSort] = useState<MatchSort>('house');
   const matches = [...own, ...marriageCandidates(s, forId)];
+  const [all, setAll] = useState(false);
+  const hooks = suitors(s, matches, who.gender === 'm', age(s, who));
   if (sort === 'odds') matches.sort((a, b) => b.acceptChance - a.acceptChance);
   if (sort === 'dowry') matches.sort((a, b) => b.dowry - a.dowry);
   if (sort === 'age') matches.sort((a, b) => age(s, a.person) - age(s, b.person));
@@ -222,18 +244,18 @@ function MatchModal({ s, forId, onClose, spend }: { s: GameState; forId: string;
     <Modal onClose={onClose} wide>
       <h2>A Match for {fullName(who)}</h2>
       <p class="small">Marriage is politics. An alliance makes the other house friendly (+30 relation) and binds it to yours: its <b>senators vote with you</b>, its clients <b>canvass for you</b> at elections, its men <b>sit on your juries</b>, and it endorses you far more readily. A clever wife also runs a political salon. Proposing costs 1 action.{who.gender === 'f' ? ` Her dowry is yours to pay: about ${fmtMoney(Math.round(Math.max(1000, s.player.money * 0.05)))} denarii.` : ''}</p>
-      {matches.length > 1 && <div class="list-tools"><label>In order of <select value={sort} onChange={(e) => setSort((e.target as HTMLSelectElement).value as MatchSort)}>{sorts.map((k) => <option value={k} key={k}>{MATCH_SORTS[k]}</option>)}</select></label></div>}
+      {(all || matches.length <= 6) && matches.length > 1 && <div class="list-tools"><label>In order of <select value={sort} onChange={(e) => setSort((e.target as HTMLSelectElement).value as MatchSort)}>{sorts.map((k) => <option value={k} key={k}>{MATCH_SORTS[k]}</option>)}</select></label></div>}
       {matches.length === 0 && <p class="muted">{wasSlave(s, forId) ? noMatch(s) : 'No house has anyone of the right age to give just now. Look again next year.'}</p>}
       <div class="matches">
-        {matches.map((m) => {
-          const p = m.person, fam = s.families[m.houseId ?? p.familyId];
+        {(all || matches.length <= 6 ? matches : hooks.map((x) => x.m)).map((m) => {
+          const p = m.person, hook = hooks.find((x) => x.m === m)?.why, no = refusedLately(s, p.id), fam = s.families[m.houseId ?? p.familyId];
           const senators = m.station ? 0 : Object.values(s.people).filter((x) => x.familyId === fam.id && x.alive && x.senator).length;
           const gifts = STAT_KEYS.filter((k) => stat(p, k) >= 7).map((k) => `${STAT_NAMES[k]} ${stat(p, k)}`);
           return (
             <div class="match" key={p.id}>
               <Portrait p={p} s={s} />
               <div class="match-who">
-                <div class="match-name"><b>{fullName(p)}</b>, {age(s, p)}</div>
+                {hook && <div class="match-hook">{hook}</div>}<div class="match-name"><b>{fullName(p)}</b>, {age(s, p)}</div>
                 {m.station ? <div class="small">{m.widow ? 'A widow, daughter' : 'Daughter'} of {m.station}</div> : <div class="small">Of the {gentes(fam.nomen)}{fam.cognomen ? ` ${fam.cognomen}` : ''}, {factionName(s, fam.faction)}</div>}
                 {m.station ? <div class="small muted">Of your own station · no house, no senators</div> : <div class="small muted">Prestige {Math.round(fam.prestige)} · relation {signed(fam.relation)} · {senators === 1 ? '1 senator' : `${senators || 'no'} senators`}</div>}
                 {gifts.length > 0 && <div class="small muted">{gifts.join(' · ')}</div>}
@@ -243,17 +265,18 @@ function MatchModal({ s, forId, onClose, spend }: { s: GameState; forId: string;
                 {who.gender === 'm' && <div><dt>Dowry</dt><dd>{fmtMoney(m.dowry)}</dd></div>}
                 <div data-tip={m.why}><dt>Chance of a yes</dt><dd class={oddsClass(m.acceptChance)}>{pct(m.acceptChance)}</dd></div>
               </dl>
-              <button class="btn primary" disabled={s.player.actionsLeft < 1} aria-label={`Propose ${fullName(p)}`} title={s.player.actionsLeft < 1 ? 'You have no actions left this month.' : undefined} onClick={() => {
+              <button class="btn primary" disabled={s.player.actionsLeft < 1 || !!no} aria-label={`Propose ${fullName(p)}`} title={no ?? (s.player.actionsLeft < 1 ? 'You have no actions left this month.' : undefined)} onClick={() => {
                 spend();
                 const r = proposeMarriage(s, forId, p.id);
                 store.report(r.ok ? 'Betrothal agreed' : 'Proposal declined', r.text, 'result', true);
                 onClose();
                 store.commit();
-              }}>Propose</button>
+              }}>{no ? 'Refused' : 'Propose'}</button>
             </div>
           );
         })}
       </div>
+      {matches.length > 6 && <p><button class="linkish" onClick={() => setAll(!all)}>{all ? 'Show only those worth a second look' : `Show all ${matches.length}`}</button></p>}
     </Modal>
   );
 }

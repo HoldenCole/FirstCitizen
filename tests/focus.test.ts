@@ -35,15 +35,15 @@ it('every focus names real actions', async () => {
   for (const f of FOCI) for (const id of f.actions) expect(ACTIONS.some((a) => a.id === id)).toBe(true);
 });
 
-it('passing time needs a focus, lets months go by quietly, and stops at an event', () => {
+it('passing time needs no focus, lets months go by quietly, and stops at an event', () => {
   const s = adult(5);
-  expect(passBlocked(s)).toMatch(/focus/);
+  expect(passBlocked(s)).toBeNull();
   s.player.focus = 'clients';
   const start = absMonth(s);
   const sum = passTime(s, 12);
   expect(sum.months).toBeGreaterThan(0);
   expect(absMonth(s) - start).toBe(sum.months);
-  if (sum.months < 12 && !s.gameOver) expect(s.pending.length > 0 || !!s.player.candidacy || !!s.player.trial).toBe(true);
+  if (sum.months < 12 && !s.gameOver) expect(s.pending.length > 0 || !!sum.opened || !!s.player.candidacy || !!s.player.trial).toBe(true);
   expect(s.player.quietUntil).toBeUndefined();
 });
 
