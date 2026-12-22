@@ -429,9 +429,13 @@ function worldNews(s: GameState): void {
     if (n.might) bump(f, 'might', n.might);
     // what Rome knew of it, filed by whether Rome was a party (R461)
     const text = newsText(s, n);
-    if (text) log(s, text, newsKind(s, n));
+    if (text && !(LIVED[n.id] ?? []).some((k) => s.flags[k])) log(s, text, newsKind(s, n));
   }
 }
+
+/** Days a man may have lived himself: the news of them is not told to him again (engine/syracusae.ts, antiochiaCapta.ts; the
+ *  men of Cannae have Archimedes in engine/cannenses.ts). R543b. */
+const LIVED: Record<string, string[]> = { syracuse_falls: ['hgx_syracuse', 'cd_archimedes'], antioch_sacked: ['hgx_antioch'] };
 
 /** The log kind a dated line is filed under (R461): Rome's own war is war news; every other line, the wars of kings
  *  among themselves included (Panium, Babylon taken, Pharasmanes in Armenia), is world news, which the World tab's

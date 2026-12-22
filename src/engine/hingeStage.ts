@@ -15,6 +15,11 @@ const STAGED: Record<string, StageAsk> = {
   hg_dec_beroe: B({ title: 'Beroe', place: 'Thrace', ground: 'hills', foe: 'tribes', folk: 'goths', against: 'The Goths of Kniva', tide: 0.15, moment: 'lost' }),
   hg_pons_charge: B({ title: 'The Milvian Bridge', place: 'The Tiber', ground: 'river', foe: 'romans', against: 'The army of Maxentius', tide: 0.75 }),
   hg_tzi_field: B({ title: 'Tzirallum', place: 'Thrace', ground: 'plain', foe: 'romans', against: 'The army of Maximinus Daia', tide: 0.4, moment: 'before' }),
+  hg_bed_field: B({ title: 'Bedriacum', place: 'The Postumian Way', ground: 'plain', foe: 'romans', against: 'The legions of the Rhine', tide: 0.3 }),
+  hg_bed_rhine: B({ title: 'Bedriacum', place: 'The Postumian Way', ground: 'river', foe: 'romans', against: 'Otho\'s First legion', tide: 0.45 }),
+  hg_bed_night: B({ title: 'Cremona', place: 'The Postumian Way', ground: 'plain', sky: 'night', foe: 'romans', against: 'The army of Vitellius', tide: 0.5 }),
+  hg_syr_engines: B({ title: 'Syracuse', place: 'Sicily', ground: 'walls', foe: 'punic', against: 'The engines of Archimedes', tide: 0.2 }),
+  hg_ant_theatre: B({ title: 'Antioch', place: 'Syria', ground: 'hills', foe: 'riders', against: 'The archers of King Shapur', tide: 0.1, moment: 'lost' }),
   hg_cap_hill: B({ title: 'The Capitol', place: 'Rome', ground: 'walls', foe: 'romans', against: 'The cohorts of Vitellius', tide: 0.15, moment: 'lost' }),
   hg_soc_varius: { kind: 'trial', step: 1, of: 1, title: 'The Court of Varius', set: 'forum', tide: 0.35 },
 };

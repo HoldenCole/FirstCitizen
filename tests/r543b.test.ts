@@ -157,3 +157,63 @@ describe('the Capitol burning', () => {
     expect(told(s, /Vitellius is found hiding/)).toBe(1);
   });
 });
+
+describe('Bedriacum, from its different sides', () => {
+  const nero = { sc: 'nero', seed: 3, until: [70, 0] as [number, number] };
+  const bed = (ids: string[]) => ids.filter((x) => x.startsWith('hg_bed'));
+  it('with Otho: the field, then his last night, and the news is not told again', () => {
+    const { ids, s } = play({ ...nero, who: 'city', pick: { fe_bedriacum: 0, hg_bed_field: 1 } });
+    expect(bed(ids)).toEqual(['hg_bed_field', 'hg_bed_brixellum', 'hg_bed_agrestis']);
+    expect(told(s, /beat Otho's army at Bedriacum/)).toBe(0);
+  });
+  it('with the Senate at Mutina, or at the games in Rome', () => {
+    expect(bed(play({ ...nero, who: 'senator', pick: { fe_bedriacum: 1 } }).ids)).toEqual(['hg_bed_mutina', 'hg_bed_agrestis']);
+    expect(bed(play({ ...nero, who: 'city', pick: { fe_bedriacum: 2 } }).ids)).toEqual(['hg_bed_ceres', 'hg_bed_agrestis']);
+  });
+  it('a soldier of the Rhine has the first battle, and one of the Danube the second', () => {
+    const { seen, s } = play({ ...nero, who: { ranks: 'gallia_transalpina' }, bg: 'miles' });
+    expect(seen).toEqual(['hg_bed_rhine,69,3', 'hg_bed_tents,69,3']);
+    expect(told(s, /beat Otho's army at Bedriacum/)).toBe(0);
+    const d = play({ ...nero, until: [73, 0], who: { ranks: 'moesia' }, bg: 'miles', pick: { hg_bed_night: 1 }, keep: (g) => { if (g.year === 72 && g.month === 7) g.flags.hgx_bed = 1; } });
+    expect(d.seen).toEqual(['hg_bed_night,69,9', 'hg_bed_baths,69,9', 'hg_bed_echo,72,8']);
+    expect(told(d.s, /beat Otho's army at Bedriacum/)).toBe(1);
+  });
+});
+
+describe('Syracuse', () => {
+  it('in the lines, on the wall, and in the old man\'s street', () => {
+    const { seen, s } = play({ sc: 'hannibal', who: { ranks: 'sicilia' }, bg: 'miles', until: [-211, 0], keep: (g) => { delete g.flags.cannensis; }, pick: { hg_syr_sand: 0 } });
+    expect(seen).toEqual(['hg_syr_engines,-213,4', 'hg_syr_tower,-212,4', 'hg_syr_dawn,-212,4', 'hg_syr_sand,-212,9']);
+    expect(told(s, /Syracuse has fallen/)).toBe(0);
+    expect(s.flags.hgx_syr).toBe(1);
+  });
+  it('in Rome the statues, the Syracusans, and the news once', () => {
+    const { seen, s } = play({ sc: 'hannibal', who: 'senator', until: [-204, 0], keep: (g) => { if (g.year === -206) g.flags.hgx_syr = 2; } });
+    expect(seen).toEqual(['hg_syr_statues,-211,10', 'hg_syr_kneel,-210,3', 'hg_syr_sphere,-205,4']);
+    expect(told(s, /Syracuse has fallen/)).toBe(1);
+  });
+});
+
+describe('Constantine\'s ten years, and Antioch', () => {
+  it('the arch and the oxen in 315, the statue in 326', () => {
+    const { seen } = play({ sc: 'constantine', who: 'senator', until: [326, 7], pick: { hg_arc_words: 0 } });
+    expect(seen).toEqual(['hg_arc_words,315,6', 'hg_arc_feast,315,6', 'hg_arc_face,326,6']);
+  });
+  it('away from Rome each is one line', () => {
+    const { seen, s } = play({ sc: 'constantine', who: { staff: 'asia' }, until: [326, 7] });
+    expect(seen).toEqual([]);
+    expect(told(s, /does not say which/)).toBe(1);
+    expect(told(s, /would not go up to the Capitol/)).toBe(1);
+  });
+  it('a soldier of Syria is in the theatre, and hears from Better Than Antioch', () => {
+    const { seen, s } = play({ sc: 'decius', who: { ranks: 'syria' }, bg: 'miles', until: [262, 3], keep: (g) => { if (g.year === 254) g.flags.hgx_ant = 2; } });
+    expect(seen.slice(0, 3)).toEqual(['hg_ant_mariades,253,3', 'hg_ant_theatre,253,4', 'hg_ant_river,253,4']);
+    expect(seen[3]).toMatch(/^hg_ant_letter,2(59|6)/);
+    expect(told(s, /has taken Antioch/)).toBe(0);
+  });
+  it('a man in Rome has the news of Antioch once', () => {
+    const { seen, s } = play({ sc: 'decius', who: 'city', until: [253, 6] });
+    expect(seen).toEqual([]);
+    expect(told(s, /has taken Antioch/)).toBe(1);
+  });
+});

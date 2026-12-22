@@ -7,6 +7,8 @@ import { log } from './util';
 
 const month = (y: number, m: number) => (y < 0 ? y + 1 : y) * 12 + m;
 const key = (id: string) => `hn_${id}`;
+/** The day of this line of news has come (it need not have been told). */
+export const newsCame = (s: GameState, id: string): boolean => s.flags[key(id)] !== undefined;
 
 /** What the player's own game says against a line that history would tell. */
 const NOT: Record<string, (s: GameState) => boolean> = {

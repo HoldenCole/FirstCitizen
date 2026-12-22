@@ -21,15 +21,16 @@
 //   forecourt of Tettius Damio, "I am beginning to cure by diet, I am tired of surgery": To Atticus 4.3.2–3.
 import type { GameState } from './types';
 import { fastiOnRails } from './fasti';
+import { newsCame } from './homeNews';
 import { chain, day, inCity, scene, withArmy } from './hingeDays';
-import { lived, marked } from './hingeMarks';
+import { beforeOrders, lived, marked } from './hingeMarks';
 import { hasFled, isAlive, isFree, recordReturn, republicStands } from './timeline';
 import { player } from './util';
 
 chain('cicero', 'The Exile of Cicero', 'hg_cic_dress');
 const track = (s: GameState): boolean => republicStands(s) && fastiOnRails(s) && isFree(s, 'clodius');
 const going = (s: GameState): boolean => track(s) && isFree(s, 'cicero');
-const gone = (s: GameState): boolean => track(s) && isAlive(s, 'cicero') && s.flags.hn_cicero_exile !== undefined;
+const gone = (s: GameState): boolean => track(s) && isAlive(s, 'cicero') && newsCame(s, 'cicero_exile');
 const macedonia = withArmy('macedonia');
 
 scene({
@@ -89,7 +90,7 @@ scene({
 const arcScene = (s: GameState, id: string): string[] => (s.pending.some((e) => e.eventId === id) ? [id] : []);
 day({ id: 'cic_exile', at: [-58, 2], ready: going, after: lived('cicExile'),
   scenes: (s) => (inCity(s) ? ['hg_cic_dress', ...arcScene(s, 'cat_clodius_enemy'), 'hg_cic_house', ...arcScene(s, 'cat_clodius_friend')] : []) });
-day({ id: 'cic_plancius', at: [-58, 6], ready: gone, scenes: (s) => (macedonia(s) ? ['hg_cic_plancius'] : []) });
+day({ id: 'cic_plancius', at: [-58, 6], before: beforeOrders, ready: gone, scenes: (s) => (macedonia(s) ? ['hg_cic_plancius'] : []) });
 day({ id: 'cic_home', at: [-57, 8], ready: gone, after: lived('cicHome'),
   scenes: (s) => { const p = hasFled(s, 'cicero') && Object.values(s.people).find((x) => x.hist === 'cicero'); if (p) recordReturn(s, p); return inCity(s) ? ['hg_cic_capena'] : []; } }); // he is home from this day
-day({ id: 'cic_stones', at: [-57, 10], ready: (s) => track(s) && isFree(s, 'cicero') && s.flags.hn_cicero_exile !== undefined, scenes: (s) => (inCity(s) ? ['hg_cic_stones'] : []) });
+day({ id: 'cic_stones', at: [-57, 10], ready: (s) => track(s) && isFree(s, 'cicero') && newsCame(s, 'cicero_exile'), scenes: (s) => (inCity(s) ? ['hg_cic_stones'] : []) });

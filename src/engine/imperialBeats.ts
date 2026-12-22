@@ -62,7 +62,7 @@ export function flavianBeats(s: GameState): void {
     const otho = byHist(s, 'otho'), vit = byHist(s, 'vitellius');
     if (otho) killPerson(s, otho, ', by his own hand after the defeat at Bedriacum, to spare Rome a longer war');
     if (vit) crown(s, vit);
-    log(s, `The Vitellian legions beat Otho's army at Bedriacum, near Cremona. Otho, who could have fought on, kills himself the next morning. ${vit ? `${shortName(vit)} is emperor, and his soldiers loot Italy on the road to Rome.` : ''} In the East, Vespasian, who is fighting the Jews, watches and waits.`, 'politics');
+    log(s, `${s.flags.hgx_bedriacum ? 'Otho is dead, and the war for Italy is over in a month.' : 'The Vitellian legions beat Otho\'s army at Bedriacum, near Cremona. Otho, who could have fought on, kills himself the next morning.'} ${vit ? `${shortName(vit)} is emperor, and his soldiers loot Italy on the road to Rome.` : ''} In the East, Vespasian, who is fighting the Jews, watches and waits.`, 'politics');
     return;
   }
   // December 69: the Flavian army storms Rome; Vitellius is dragged through the Forum. Vespasian rules.

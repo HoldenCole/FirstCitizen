@@ -10,3 +10,5 @@ export const lived = (k: string) => (s: GameState, seen: boolean): void => { if 
 /** He served in one of these provinces between these years, in the ranks, on a staff, in a post or in command. */
 export const servedIn = (s: GameState, provinces: string[], from: number, to: number): boolean =>
   (s.player.journeys ?? []).some((j) => (j.by ?? s.playerId) === s.playerId && ['ranks', 'staff', 'post', 'command'].includes(j.what) && provinces.includes(j.place) && j.y >= from && j.y <= to);
+/** A soldier's day comes before the orders that would send him elsewhere. */
+export const beforeOrders = (s: GameState): string | undefined => (s.pending.some((e) => e.eventId === 'soldier_orders') ? 'soldier_orders' : undefined);

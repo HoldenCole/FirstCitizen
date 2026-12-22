@@ -32,6 +32,12 @@ export const HIDE_FOUND = 0.15;
 const MUTINA_DIFF = 12;
 const RECKON_DIFF = 13;
 
+/** What he saw of it, straight after (engine/bedriacum.ts, R543b). */
+function follow(s: GameState, eventId: string, words: string): string {
+  s.flags.hgx_bedriacum = 1;
+  s.pending.unshift({ eventId, ctx: {} });
+  return words;
+}
 /** Otho pays his debts, if he lived to wear the purple. */
 function othoRepays(s: GameState): void {
   if (!s.flags.othoLoan) return;
@@ -90,18 +96,18 @@ const EV: Record<string, EventDef> = {
     valid: here,
     text: () => `The legions of the Rhine have hailed Aulus Vitellius and are over the Alps. Otho marches north to meet them with the Praetorians, the gladiators and the legions he can reach. He is taking much of the Senate with him, to keep it where he can see it; the rest he leaves behind under guard. His generals tell him to wait for the Danube legions. He will not wait.`,
     options: [
-      { label: 'Ride with Otho\'s army.', hint: (s) => `${pct(BEDRIACUM_DEATH)} you die at Bedriacum${heirNote(s)}; martial +1 and stress +8 if you live. Vitellius will know you fought him (his opinion −20)`,
+      { label: 'Ride with Otho\'s army.', hint: (s) => `${pct(BEDRIACUM_DEATH)} you die before the battle is well begun${heirNote(s)}; martial +1 and stress +4 if you live, and there is worse to come on the field. Vitellius will know you fought him (his opinion −20)`,
         effect: (s) => {
-          if (rand(s) < BEDRIACUM_DEATH) { playerDies(s, 'killed at Bedriacum, fighting for Otho'); return ''; }
+          if (rand(s) < BEDRIACUM_DEATH) { playerDies(s, 'killed on the Po, in the first fighting, for Otho'); return ''; }
           like(s, 'vitellius', -20, 'You fought for Otho at Bedriacum');
-          return fx.join('The battle is lost among the vineyards by the Postumian Way. Otho could fight on; instead he kills himself the next morning, to spare Rome a longer war', fx.improve(s, 'martial'), fx.stress(s, 8), takeSide(s, ARC, 0, 'Fought for Otho at Bedriacum'));
+          return follow(s, 'hg_bed_field', fx.join('You go up the Flaminian Way behind Otho, who walks in front of the standards in an iron corselet, unshaven, on foot, and not at all like himself. At Placentia and at the Po there is fighting, and your side has the better of it', fx.improve(s, 'martial'), fx.stress(s, 4), takeSide(s, ARC, 0, 'Fought for Otho at Bedriacum')));
         } },
-      { label: 'Go north with the Senate.', hint: (s) => `At Mutina the news comes of the defeat, and the soldiers turn on the senators: oratory check ${pct(fx.checkChance(s, 'oratory', MUTINA_DIFF))} to calm them (dignitas +5), or stress +10 and a beating (health −10)`,
+      { label: 'Go north with the Senate.', hint: (s) => `At Mutina the soldiers turn on the senators: oratory check ${pct(fx.checkChance(s, 'oratory', MUTINA_DIFF))} to calm them (dignitas +5), or stress +10 and a beating (health −10)`,
         effect: (s) => {
-          if (fx.roll(s, fx.checkChance(s, 'oratory', MUTINA_DIFF))) return fx.join('You stand on a cart and talk to the soldiers until the swords go back into their sheaths', fx.dignitas(s, 5), takeSide(s, ARC, 0, 'Calmed Otho\'s soldiers at Mutina'));
-          return fx.join('The soldiers drag the senators out of the town hall. Their officers stop it, barely', fx.stress(s, 10), fx.health(s, -10));
+          if (fx.roll(s, fx.checkChance(s, 'oratory', MUTINA_DIFF))) return follow(s, 'hg_bed_mutina', fx.join('The news of the defeat comes to Mutina, and the soldiers say that the senators are glad of it. You stand on a cart and talk to them until the swords go back into their sheaths', fx.dignitas(s, 5), takeSide(s, ARC, 0, 'Calmed Otho\'s soldiers at Mutina')));
+          return follow(s, 'hg_bed_mutina', fx.join('The news of the defeat comes to Mutina, and the soldiers say that the senators are glad of it. They drag you out of the town hall by the toga. Their officers stop it, barely', fx.stress(s, 10), fx.health(s, -10)));
         } },
-      { label: 'Plead illness and stay in Rome.', hint: () => 'Dignitas −2', effect: (s) => fx.join('Your doctor writes a letter. Nobody believes it, and in a few weeks nobody cares', fx.dignitas(s, -2)) },
+      { label: 'Plead illness and stay in Rome.', hint: () => 'Dignitas −2', effect: (s) => follow(s, 'hg_bed_ceres', fx.join('Your doctor writes a letter. Nobody believes it, and in a few weeks nobody cares', fx.dignitas(s, -2))) },
     ],
   },
   fe_table: {
