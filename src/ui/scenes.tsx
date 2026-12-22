@@ -13,39 +13,25 @@ import { ForumBuilding, ForumPlate, PLATE, type ForumKind } from './forumArt';
 
 // ————————————————— Election night —————————————————
 
-/** The results board: a whitened album with every name on it from the start. The tribes or centuries ink in one after another,
- *  the lines grow with them, and only then is anybody declared. */
+/** Everybody who stood, in the order the votes put them: a list, as it was painted up in the Forum. */
 export function ElectionBoard({ s }: { s: GameState }) {
   const e = s.player.lastElection;
   if (!e) return null;
-  const rows = e.rows.slice(0, 12);
-  const max = Math.max(...rows.map((r) => r.score), 1);
-  const min = Math.min(...rows.map((r) => r.score), 0);
-  const centuriate = OFFICES[e.office]?.assembly === 'centuriate';
   const senate = imperialNames(s) && s.year >= 14;
   const named = senate && e.office === 'consul' && e.year >= 284; // the emperors name the consuls (engine/historyLock.ts consulsNamed)
-  const units = senate ? 0 : centuriate ? 193 : 35;
+  const me = e.rows.findIndex((r) => r.id === s.playerId);
+  // the first of them, and whoever stands next to you or next to the line
+  const rows = e.rows.map((r, i) => ({ r, i })).filter(({ i }) => i < 6 || Math.abs(i - me) <= 1 || i === e.seats - 1 || i === e.seats).slice(0, 14);
   return (
-    <div class="board">
-      <div class="board-head small">{named ? 'The names put before the emperors' : senate ? 'The Senate chooses, the Princeps\' candidates first' : centuriate ? 'The centuries vote by class, the richest first' : 'The tribes vote in an order drawn by lot'} · {e.seats} {e.seats === 1 ? 'seat' : 'seats'} · {OFFICES[e.office]?.name} for {yearLabel((e.month ?? 6) < 6 ? e.year : e.year + 1)}</div>
-      {units > 0 && <div class={`board-units ${centuriate ? 'many' : ''}`} role="img" aria-label={`${units} ${centuriate ? 'centuries' : 'tribes'}, all counted`}>
-        {Array.from({ length: units }, (_, i) => <i key={i} style={{ animationDelay: `${((i / units) * 1.8).toFixed(2)}s` }} />)}<span>{units} {centuriate ? 'centuries' : 'tribes'}</span>
-      </div>}
-      {rows.map((r, i) => {
-        const p = s.people[r.id];
-        const you = r.id === s.playerId;
-        const won = i < e.seats;
-        const w = 12 + ((r.score - min) / (max - min || 1)) * 88;
-        return (
-          <div class={`board-row ${you ? 'you' : ''} ${won ? 'won' : ''}`} key={r.id}>
-            <span class="board-place">{i + 1}</span>
-            <span class="board-name">{you ? 'You' : p ? shortName(p) : 'A man since dead'}{p && !you && <span class="muted"> · {factionName(s, p.faction)}</span>}</span>
-            <span class="board-bar"><i style={{ width: `${w}%` }} /></span>
-            <span class="board-mark">{won ? (named ? 'named' : 'elected') : ''}</span>
-          </div>
-        );
-      })}
-    </div>
+    <details class="board">
+      <summary>{named ? 'The names put before the emperors' : 'Everyone who stood'}, for {e.seats === 1 ? 'one seat' : `${e.seats} seats`}, {OFFICES[e.office]?.name} for {yearLabel((e.month ?? 6) < 6 ? e.year : e.year + 1)}</summary>
+      <ol>
+        {rows.map(({ r, i }) => {
+          const p = s.people[r.id], you = r.id === s.playerId;
+          return <li value={i + 1} class={`${you ? 'you' : ''} ${i < e.seats ? 'won' : ''}`} key={r.id}>{you ? 'You' : p ? shortName(p) : 'A man since dead'}{p && !you && <span class="muted">, {factionName(s, p.faction)}</span>}{i < e.seats && <em> {named ? 'named' : 'elected'}</em>}</li>;
+        })}
+      </ol>
+    </details>
   );
 }
 

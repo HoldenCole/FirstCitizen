@@ -1,10 +1,12 @@
-// The Curia drawn: a hemicycle of senators' seats coloured by faction, the consuls' curule chairs
+// The Curia drawn: the senators on their benches, coloured by faction, or standing on the two sides of the house as they
+// would vote; the consuls' curule chairs
 import { Who } from './character';
 // on the floor, and the year's magistrates in their chairs.
 import { useState } from 'preact/hooks';
 import type { Faction, GameState, Person } from '../engine/types';
 import { factionName, projectedVotes } from '../engine/senate';
 import { inHouse } from '../engine/curiaDay';
+import { BUST } from './people';
 import { debtorSenators, kinSenators, player, rankOf, shortName } from '../engine/util';
 
 export const FACTION_COLOR: Record<Faction, string> = { populares: 'var(--fac-pop)', moderates: 'var(--fac-mod)', optimates: 'var(--fac-opt)' };
@@ -44,6 +46,9 @@ export function factionDesc(f: Faction): string {
 }
 
 type Mark = 'you' | 'kin' | 'debtor' | undefined;
+
+/** the man of the drawing, for its key */
+const Man = ({ fill, stroke }: { fill: string; stroke?: string }) => <svg class="curia-key" viewBox="-5 -6 10 12" aria-hidden="true"><path d={BUST} style={{ fill, stroke: stroke ?? 'none' }} stroke-width="1" /></svg>;
 
 export function SenateSeats({ s }: { s: GameState }) {
   const m = s.senate.motion;
@@ -97,9 +102,21 @@ export function SenateSeats({ s }: { s: GameState }) {
     const free = pos.map((_, i) => i).filter((i) => !marks[i]).sort((a, b) => ((a * 7919) % 101) - pos[a].row * 6 - (((b * 7919) % 101) - pos[b].row * 6));
     free.slice(0, total - here).forEach((i) => absent.add(i));
   }
+  // how it stands today, in the same numbers as the words beside it: those who are here, so many on each side
+  if (vote) {
+    const order = LEFT_TO_RIGHT.flatMap((f) => byFaction[f]).filter((i) => !absent.has(i)), ayes = order.filter((i) => aye.has(i)), rest = order.filter((i) => !aye.has(i));
+    while (ayes.length > yes) aye.delete(ayes.pop()!);
+    while (ayes.length < yes && rest.length) { const i = rest.shift()!; ayes.push(i); aye.add(i); }
+  }
   const side: ('aye' | 'no' | undefined)[] = new Array(total).fill(undefined);
   const target: [number, number][] = new Array(total).fill([0, 0]);
-  if (dividing && last.support) {
+  // the two sides of the house: ayes to the left, noes to the right, the front of each block nearest the floor
+  const most = Math.max(1, ...(dividing ? last.votes : [yes, no])), big = Math.min(1.45, Math.sqrt((144 * 180) / (most * 82))), deep = Math.floor(186 / (10 * big));
+  const onSide = (isAye: boolean, k: number): [number, number] => { const x = 62 + Math.floor(k / deep) * 8.2 * big; return [isAye ? CX - x : CX + x, 208 - (k % deep) * 10 * big]; };
+  if (vote) {
+    let ka = 0, kn = 0;
+    for (const f of LEFT_TO_RIGHT) for (const idx of byFaction[f]) if (!absent.has(idx)) { side[idx] = aye.has(idx) ? 'aye' : 'no'; target[idx] = onSide(side[idx] === 'aye', side[idx] === 'aye' ? ka++ : kn++); }
+  } else if (dividing && last.support) {
     let ka = 0, kn = 0;
     for (const f of LEFT_TO_RIGHT) {
       const n = Math.round(seats[f] * last.support[f]);
@@ -107,8 +124,7 @@ export function SenateSeats({ s }: { s: GameState }) {
         const isAye = j < n;
         side[idx] = isAye ? 'aye' : 'no';
         const k = isAye ? ka++ : kn++;
-        const col = k % 22, row = Math.floor(k / 22);
-        target[idx] = isAye ? [16 + col * 7.4, 214 - row * 7.4] : [W - 16 - col * 7.4, 214 - row * 7.4];
+        target[idx] = onSide(isAye, k);
       });
     }
   }
@@ -116,25 +132,29 @@ export function SenateSeats({ s }: { s: GameState }) {
 
   return (
     <div class="curia">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Senate: ${LEFT_TO_RIGHT.map((f) => `${factionName(s, f)} ${seats[f]}`).join(', ')}`}>
-        <path d={`M ${CX - 205} ${CY + 6} A 205 205 0 0 1 ${CX + 205} ${CY + 6}`} fill="none" stroke="#b99f74" stroke-width="1" />
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${vote ? `The house divides: ${yes} aye, ${no} no. ` : ''}Senate: ${LEFT_TO_RIGHT.map((f) => `${factionName(s, f)} ${seats[f]}`).join(', ')}`}>
+        {!vote && !dividing && <path d={`M ${CX - 205} ${CY + 6} A 205 205 0 0 1 ${CX + 205} ${CY + 6}`} fill="none" stroke="#b99f74" stroke-width="1" />}
         {pos.map((p, i) => {
           const f = faction[i];
           const fill = dividing && !absent.has(i) ? (side[i] === 'aye' ? AYE : NO) : vote ? (aye.has(i) ? AYE : NO) : FACTION_COLOR[f];
-          const move = dividing && !absent.has(i) ? `translate(${target[i][0] - p.x}px, ${target[i][1] - p.y}px)` : 'translate(0px, 0px)';
+          const move = (dividing || vote) && !absent.has(i) ? `translate(${target[i][0].toFixed(1)}px, ${target[i][1].toFixed(1)}px) scale(${big.toFixed(2)})` : `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
           const mk = marks[i], against = fill === NO;
           return (
-            <circle key={i} cx={p.x} cy={p.y} r={mk === 'you' ? 5.4 : against && !mk ? 3.4 : 4.1}
-              stroke={mk === 'you' ? 'var(--ink)' : mk === 'kin' ? '#5b1f4a' : mk === 'debtor' ? '#b8892d' : against ? NO : 'none'} stroke-width={mk === 'you' ? 1.6 : mk ? 2 : against ? 1.5 : 0}
-              opacity={absent.has(i) ? 0.16 : vote ? 0.92 : 1} style={{ fill: mk === 'you' ? '#d9b45a' : against ? 'var(--paper-hi)' : fill, transform: move, transition: `transform 1.3s ease-in-out ${(i % 50) * 18}ms` }}>
+            <path key={i} class="curia-man" d={BUST}
+              stroke={mk === 'you' ? 'var(--ink)' : mk === 'kin' ? '#5b1f4a' : mk === 'debtor' ? '#b8892d' : against ? NO : 'none'} stroke-width={mk === 'you' ? 1.3 : mk ? 1.5 : against ? 0.9 : 0}
+              opacity={absent.has(i) ? (vote || dividing ? 0 : 0.16) : vote ? 0.92 : 1} style={{ fill: mk === 'you' ? '#d9b45a' : against ? 'var(--paper-hi)' : fill, transform: move, transition: `transform 1.3s ease-in-out ${(i % 50) * 18}ms` }}>
               <title>{mk === 'you' ? 'Your seat' : `${factionName(s, f)}${mk === 'kin' ? ' · a kinsman by marriage' : mk === 'debtor' ? ' · in your debt' : ''}${absent.has(i) ? ' · not here today' : vote ? (aye.has(i) ? ' · aye' : ' · no') : ''}`}</title>
-            </circle>
+            </path>
           );
         })}
+        {vote && <>
+          <text x={CX - 58} y={14} font-size="12" style={{ fill: AYE }} font-weight="700" text-anchor="end">Aye {yes}</text>
+          <text x={CX + 58} y={14} font-size="12" style={{ fill: NO }} font-weight="700">No {no}</text>
+        </>}
         {dividing && <>
-          <text x={16} y={20} font-size="12" style={{ fill: AYE }} font-weight="700">AYE {last.votes[0]}</text>
-          <text x={W - 16} y={20} font-size="12" style={{ fill: NO }} font-weight="700" text-anchor="end">NO {last.votes[1]}</text>
-          <text x={CX} y={20} font-size="9" class="curia-ink" text-anchor="middle">{last.passed ? 'CARRIED' : 'REJECTED'}</text>
+          <text x={CX - 58} y={14} font-size="12" text-anchor="end" style={{ fill: AYE }} font-weight="700">AYE {last.votes[0]}</text>
+          <text x={CX + 58} y={14} font-size="12" style={{ fill: NO }} font-weight="700">NO {last.votes[1]}</text>
+          <text x={CX} y={14} font-size="9" class="curia-ink" text-anchor="middle">{last.passed ? 'CARRIED' : 'REJECTED'}</text>
         </>}
         {/* the presiding consuls on the floor of the Curia */}
         {consuls.slice(0, 2).map((c, i) => (
@@ -145,13 +165,13 @@ export function SenateSeats({ s }: { s: GameState }) {
         ))}
       </svg>
       <div class="curia-legend small">
-        {LEFT_TO_RIGHT.map((f) => <span key={f} data-tip={factionDesc(f)}>{!vote && !dividing && <i style={{ background: FACTION_COLOR[f] }} />}{factionName(s, f)} {seats[f]}</span>)}
-        {(vote || dividing) && <span><i style={{ background: AYE }} />Aye</span>}
-        {(vote || dividing) && <span><i style={{ background: 'transparent', border: `2px solid ${NO}` }} />No</span>}
-        {isSenator && <span><i style={{ background: '#d9b45a', border: '1px solid var(--ink)' }} />Your seat</span>}
-        {kinSenators(s).length > 0 && <span><i style={{ background: '#999', border: '2px solid #5b1f4a' }} />Kinsmen {kinSenators(s).length}</span>}
-        {debtors > 0 && <span><i style={{ background: '#999', border: '2px solid #b8892d' }} />Your debtors {debtors}</span>}
-        {absent.size > 0 && <span class="muted">Faint: {absent.size} not here</span>}
+        {LEFT_TO_RIGHT.map((f) => <span key={f} data-tip={factionDesc(f)}>{!vote && !dividing && <Man fill={FACTION_COLOR[f]} />}{factionName(s, f)} {seats[f]}</span>)}
+        {(vote || dividing) && <span><Man fill={AYE} />Aye, to the left</span>}
+        {(vote || dividing) && <span><Man fill="var(--paper-hi)" stroke={NO} />No, to the right</span>}
+        {isSenator && <span><Man fill="#d9b45a" stroke="var(--ink)" />Your seat</span>}
+        {kinSenators(s).length > 0 && <span><Man fill="#999" stroke="#5b1f4a" />Kinsmen {kinSenators(s).length}</span>}
+        {debtors > 0 && <span><Man fill="#999" stroke="#b8892d" />Your debtors {debtors}</span>}
+        {absent.size > 0 && <span class="muted">{!vote && !dividing && 'Faint: '}{absent.size} not here</span>}
         {vote && <b class={yes > no ? 'good' : 'bad'}>Projected: {yes} aye · {no} no</b>}
         {m && !m.vetoed && <button class="btn small" onClick={() => setShowVote(!showVote)}>{showVote ? 'Show factions' : 'Show projected vote'}</button>}
         {canDivide && <button class="btn small" data-tip="Pedibus ire in sententiam: senators voted by walking to one side of the house or the other." onClick={() => setDivided(!divided)}>{divided ? 'Return to the benches' : `Replay the division: ${last.title.length > 40 ? last.title.slice(0, 40) + '…' : last.title}`}</button>}

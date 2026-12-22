@@ -92,8 +92,8 @@ export const RETOLD: Record<string, Retold> = {
   soldier_fight: { of: [PRESS, PRESS_WALL], ways: [press(PRESS_WAYS[0], PRESS_WALL_WAYS[0]), press(PRESS_WAYS[1], PRESS_WALL_WAYS[1])] },
   // ————— round 544: the scenes a long life meets most often —————
   polling_day: { of: [
-    /Dawn on the Campus Martius\. The urn is shaken, and the lot falls on (.+?) to vote first\. They vote for you\. The crowd murmurs that the gods have spoken, and the others usually follow the first\./,
-    /Dawn on the Campus Martius\. The urn is shaken, and the lot falls on (.+?) to vote first\. They vote against you\. The crowd murmurs that the gods have spoken, and the others usually follow the first\./,
+    /Dawn on the Campus Martius\. The urn is shaken, and the lot falls on (.+?),? to vote first\. They vote for you\. The crowd murmurs that the gods have spoken, and the others usually follow the first\./,
+    /Dawn on the Campus Martius\. The urn is shaken, and the lot falls on (.+?),? to vote first\. They vote against you\. The crowd murmurs that the gods have spoken, and the others usually follow the first\./,
   ], ways: [
     ['The grass is wet, and the ropes of the voting pens are black with it. The herald holds the lot up and reads it: $1. They go over the bridge in no hurry, and they are for you. An old man near you says that he never knew the first vote to be wrong.',
       'The grass is wet, and the ropes of the voting pens are black with it. The herald holds the lot up and reads it: $1. They go over the bridge in no hurry, and they are not for you. An old man near you says that he never knew the first vote to be wrong, and then sees who you are.'],

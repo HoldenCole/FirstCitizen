@@ -6,6 +6,7 @@ import { benchWords, oneJudge } from './bench';
 import { eligibility, senateChooses } from './elections';
 import { emperorNames } from './historyLock';
 import { retell } from './retold';
+import { defeatOf } from './tally';
 import { HOME_SCENES, holdHomeScenes, releaseHomeScenes, tooFarFor } from './homeScenes';
 import { scenarioOf } from '../data/scenarios';
 import type { Faction, GameState, PendingEvent, Person, StatKey } from './types';
@@ -132,14 +133,18 @@ const repulsae = (s: GameState, c: Ctx) => s.flags[`repulsa_${c.office}`] ?? 1;
 const nth = (n: number) => ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh'][n - 1] ?? `${n}th`;
 const LOST_OPEN: Opening[] = [
   { text: (_s, c) => `The tally is read and your name is not among the winners: you placed ${c.place} of ${c.of}. Your rivals smirk as they pass. There will be other years — but every defeat is remembered.` },
-  { ok: (s, c) => !senateChooses(s) && Number(c.place) === lostSeats(s, c) + 1, text: (_s, c) => `One more of the ${lostUnit(c)} and the seat was yours. You placed ${c.place} of ${c.of}, the first name below the line, and the men who swore you their votes are suddenly hard to find in the Forum.` },
-  { ok: (s, c) => Number(c.place) >= lostSeats(s, c) + 3, text: (_s, c) => `It is not close. You placed ${c.place} of ${c.of}, and the votes you counted as yours went to other men. A candidate learns more from a defeat like this than from a victory, if he can bear the lesson.` },
+  { ok: (s, c) => !senateChooses(s) && Number(c.place) === lostSeats(s, c) + 1 && defeatOf(s, c) === 'near', text: (_s, c) => `A few more of the ${lostUnit(c)} and the seat was yours. You placed ${c.place} of ${c.of}, the first name below the line, and the men who swore you their votes are suddenly hard to find in the Forum.` },
+  { ok: (s, c) => Number(c.place) >= lostSeats(s, c) + 3 && defeatOf(s, c) === 'rout', text: (_s, c) => `It is not close. You placed ${c.place} of ${c.of}, and the votes you counted as yours went to other men. A candidate learns more from a defeat like this than from a victory, if he can bear the lesson.` },
   { ok: (s, c) => repulsae(s, c) === 2, text: (_s, c) => `A second defeat for the same office. Rome forgives a candidate one repulsa; the second, men begin to remember. You placed ${c.place} of ${c.of}, and your friends are careful not to meet your eye.` },
   { ok: (s, c) => repulsae(s, c) >= 3, text: (s, c) => `Again. You placed ${c.place} of ${c.of}, your ${nth(repulsae(s, c))} defeat for this office in a few years, and the wits of the Forum have begun to call you the eternal candidate.` },
   { ok: (s) => senateChooses(s), text: (_s, c) => `The senators give their voices one by one, and the list the presiding consul reads out does not hold your name: you placed ${c.place} of ${c.of}. The elections are the Senate's now, and the Senate has a long memory for who stands well with Caesar.` },
   { ok: (s, c) => !!lostWinner(s, c), text: (s, c) => `${shortName(lostWinner(s, c))} takes the seat you wanted, and his clients make sure you see them cheering. You placed ${c.place} of ${c.of}. You will meet him in the Senate house for the rest of your life.` },
-  { ok: (s, c) => !senateChooses(s) && lostUnit(c) === 'centuries', text: (_s, c) => `The centuries of the first class voted early, and they did not vote for you. By the time the poorer centuries were called, the seats were filled: you placed ${c.place} of ${c.of}.` },
+  { ok: (s, c) => !senateChooses(s) && lostUnit(c) === 'centuries' && defeatOf(s, c) === 'rout', text: (_s, c) => `The centuries of the first class voted early, and they did not vote for you. By the time the poorer centuries were called, the seats were filled: you placed ${c.place} of ${c.of}.` },
   { ok: (s, c) => !senateChooses(s) && lostUnit(c) === 'tribes', text: (_s, c) => `Tribe after tribe is announced from the platform, and your name is read too rarely. You placed ${c.place} of ${c.of}: the rustic tribes, where you have few clients, decided it.` },
+  { ok: (s, c) => defeatOf(s, c) === 'near', text: (_s, c) => `You were on your feet already, and somebody behind you had begun to cheer. Then the herald read another man's name. You placed ${c.place} of ${c.of}, and you sit down again as if you had only wanted to see better.` },
+  { ok: (s, c) => defeatOf(s, c) === 'near', text: (_s, c) => `For an hour it was yours. The men around you had stopped counting, and one of them had sent home for wine. You placed ${c.place} of ${c.of}. When the wine comes nobody likes to send it back.` },
+  { ok: (s, c) => defeatOf(s, c) === 'rout', text: (_s, c) => `You placed ${c.place} of ${c.of}. You walk home by the back streets with your secretary and the boy who carries the tablets, and none of the three of you can think of anything to say.` },
+  { ok: (s, c) => defeatOf(s, c) === 'rout', text: (_s, c) => `The men who came down with you this morning have remembered their shops. You placed ${c.place} of ${c.of}. A boy asks whether you have finished with the bench.` },
 ];
 const lostSeed = (s: GameState, c: Ctx) => `${c.office}|${s.year}|${c.place}|${s.stats.electionsLost}`;
 const lostOpening = (s: GameState, c: Ctx) => steadyOpening(LOST_OPEN, s, c, 'lost', lostSeed(s, c));
@@ -488,7 +493,7 @@ export const EVENTS: Record<string, EventDef> = {
     options: [{ label: 'Give thanks to Jupiter Optimus Maximus.', labelFn: (s) => (isChristian(s) ? 'Give thanks to God, quietly, among the brethren.' : 'Give thanks to Jupiter Optimus Maximus.'), hint: () => 'Dignitas +2, stress −10', effect: (s) => fx.join(fx.dignitas(s, 2), fx.stress(s, -10)) }],
   },
   election_lost: {
-    id: 'election_lost', image: '🗳', title: (s, c) => (emperorNames(s, String(c.office)) ? 'Another Man Is Named' : 'Defeated at the Polls'),
+    id: 'election_lost', image: '🗳', title: (s, c) => (emperorNames(s, String(c.office)) ? 'Another Man Is Named' : defeatOf(s, c) === 'near' ? 'Lost by a Few Votes' : 'Defeated at the Polls'),
     text: (s, c) => emperorNames(s, String(c.office)) ? `The letter from the court is read out in the Curia, with the names of next year's consuls, and yours is not in it. It stood ${nth(Number(c.place))} of the ${c.of} that were put before the emperors. No one tells you who spoke against you, or whether anyone spoke at all.` : LOST_OPEN[lostOpening(s, c)].text(s, c),
     options: [
       { label: 'Accept it with dignity.', hint: () => 'Dignitas +1; stress +5', effect: (s, c) => { markLost(s, c); return fx.join(fx.dignitas(s, 1), fx.stress(s, 5)); } },

@@ -1469,5 +1469,7 @@
 {"id":"ver_ruina","sc":"social","y":-87,"c":{"to":"@me","pid":"x1","tie":"patronus","reg":"wronged"},"d":{},"me":{},"pl":[{"id":"x1","familyId":"@f:Cornelius","praenomen":"Lucius","nomen":"Cornelius","cognomen":"Lentulus","exiled":true}],"fam":[]},
 {"id":"ver_triumphus","sc":"hannibal","y":-190,"c":{"to":"@me","pid":"x1","tie":"magister","reg":"loved"},"d":{},"me":{},"pl":[{"id":"x1","familyId":"@f:Cornelius","praenomen":"Lucius","nomen":"Cornelius","cognomen":"Lentulus"}],"fam":[]},
 {"id":"ver_idus","sc":"catiline","y":-44,"c":{"to":"@me","pid":"x1","reg":"loved"},"d":{"month":2},"me":{},"pl":[{"id":"x1","familyId":"@f:Julius","praenomen":"Gaius","nomen":"Julius","cognomen":"Caesar","alive":false}],"fam":[]},
-{"id":"ver_vesuvius","sc":"nero","y":79,"c":{"to":"@me","what":"friend","name":"Vettius Bolanus"},"d":{"month":7},"me":{},"pl":[],"fam":[]}
+{"id":"ver_vesuvius","sc":"nero","y":79,"c":{"to":"@me","what":"friend","name":"Vettius Bolanus"},"d":{"month":7},"me":{},"pl":[],"fam":[]},
+{"id":"office_day","sc":"hannibal","y":-185,"c":{"office":"praetor","again":0},"d":{},"me":{"birthYear":-234,"currentOffice":"praetor"},"pl":[],"fam":[]},
+{"id":"post_day","sc":"trajan","y":111,"c":{"id":"curator_viarum"},"d":{"month":3,"player":{"post":{"id":"curator_viarum","since":1335,"until":1371,"merit":0}}},"me":{"birthYear":70},"pl":[],"fam":[]}
 ]

@@ -208,7 +208,7 @@ export const COLOUR: Record<string, Record<string, string | string[]>> = {
   oath_lapis: { honest: 'You have never thought your word needed a stone to hold it down.', deceitful: 'You have sworn a good many things in your life. Never this one.', pious: 'The stone is colder than you expected.' },
   vestal_scandal: { pious: 'You find that you cannot say the thing aloud, even to your wife.', cynical: 'You ask yourself who gains by it, and there is no lack of names.' },
   rival_smear: { wrathful: 'You have read one of them through to the end, and wish that you had not. It scanned.', calm: 'One of them is quite good. You keep that to yourself.' },
-  election_lost: { ambitious: 'You had chosen the men who would carry your chair.', content: 'You are ashamed to find that what you feel, under the rest, is ease.', wrathful: 'You shake forty hands on the way home, and could not say whose.' },
+  election_lost: { ambitious: 'You had the speech of thanks by heart. You had practised it on the stairs, where nobody goes.', content: 'You are ashamed to find that what you feel, under the rest, is ease.', wrathful: 'You shake forty hands on the way home, and could not say whose.' },
   triumph_request: { ambitious: 'You have known since you were a boy how the paint will feel, drying on your face.', content: 'You think of the farm, and how early it is still in the year.' },
   old_friend: { ambitious: 'You see the senators see him.', generous: 'You are on your feet before the usher has done with his name.' },
   legate_trapped: { brave: 'You have asked for your horse already.', craven: 'You ask how many of the enemy there are, and then you ask again.' },

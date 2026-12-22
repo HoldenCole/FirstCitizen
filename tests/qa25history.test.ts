@@ -500,6 +500,7 @@ describe('words in good English', () => {
     // a race still open sells them as before
     s.player.candidacy = { office: 'quaestor', year: s.year, effort: 0, spent: 0, endorsements: [] };
     pc.dignitas = 0; s.player.popularity = 10;
+    while (winChance(s, 'quaestor') < 0.4) pc.dignitas += 5; // open: what would not move the chance is not sold (R545)
     expect(winChance(s, 'quaestor')).toBeLessThan(0.995);
     for (const o of [eve[1], eve[2]]) expect(o.blocked!(s, {}), o.label).toBeNull();
     // and the Senate's eve: no doors, no dinners for a seat already won

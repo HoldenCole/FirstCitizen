@@ -69,6 +69,25 @@ const traitName = (t: string) => TRAITS[t]?.name ?? t;
 /** The hint's own words for it: "against your nature (Honest): stress +7". */
 export const natureHint = (x: { trait: string; stress: number }): string => (x.stress > 0 ? `against your nature (${traitName(x.trait)}): stress +${x.stress}` : `in your nature (${traitName(x.trait)}): stress −${-x.stress}`);
 
+/** The choice's own stress and its nature's, said once with the sum: "+5 Stress" and "+6 Stress" in one line read as a slip. */
+const OWN_STRESS = /(^|, |; |\. )([+−])(\d+) Stress(?=[,.;]|$)/g;
+export function oneStress(out: string, more: string): [string, string] {
+  const b = /^([+−])(\d+) Stress$/.exec(more), own = [...out.matchAll(OWN_STRESS)];
+  if (!b || own.length !== 1) return [out, more];
+  const a = own[0], sum = Number(a[3]) * (a[2] === '+' ? 1 : -1) + Number(b[2]) * (b[1] === '+' ? 1 : -1), i = a.index!, rest = out.slice(i + a[0].length);
+  const left = `${out.slice(0, i)}${a[1] === '. ' ? '.' : ''}${i || a[1] === '. ' ? rest : rest.replace(/^[,;.]\s*/, '')}`;
+  return [left.trim(), sum ? `${sum > 0 ? '+' : '−'}${Math.abs(sum)} Stress` : 'Stress unchanged'];
+}
+/** The same in the hint, before the choice: "stress +11, more because it is against your nature (Ambitious)". */
+export function oneStressHint(hint: string, x: { trait: string; stress: number }): string {
+  const own = [...hint.matchAll(/(^|[;,] )stress ([+−])(\d+)(?=[;,.]|$)/gi)];
+  if (own.length !== 1 || /otherwise|%|\bif\b|\bor\b/i.test(hint)) return [hint, natureHint(x)].filter(Boolean).join('; ');
+  const a = own[0], had = Number(a[3]) * (a[2] === '+' ? 1 : -1), sum = had + x.stress, i = a.index!;
+  const left = (hint.slice(0, i) + (i ? hint.slice(i + a[0].length) : hint.slice(a[0].length).replace(/^[;,.]\s*/, ''))).trim();
+  const kind = x.stress > 0 ? 'against' : 'in';
+  return [left, `${sum ? `stress ${sum > 0 ? '+' : '−'}${Math.abs(sum)}` : 'stress unchanged'}, ${Math.sign(had) === Math.sign(x.stress) ? 'more' : 'less'} because it is ${kind} your nature (${traitName(x.trait)})`].filter(Boolean).join('; ');
+}
+
 /** The trait at work on an option, for the mark beside it: which, and whether for you, against you, a door shut or one opened. */
 export interface TraitMark { trait: string; name: string; way: 'for' | 'against' | 'bar' | 'own' }
 export function traitMark(s: GameState, id: string, i: number): TraitMark | undefined {
@@ -167,12 +186,12 @@ export function layNature(): void {
     const i = Number(k), o: EventOption | undefined = EVENTS[id]?.options[i];
     if (!o) throw new Error(`natureRules: no option ${i} in ${id}`);
     const { hint, effect } = o;
-    if (hint) o.hint = keep((s, c) => { const x = at(s, id, i), who = views(s, id, i); return [hint(s, c), x ? natureHint(x) : '', who.length ? `${who.map((y) => nameOf(y.who)).join(' and ')} will care` : ''].filter(Boolean).join('; '); }, hint);
+    if (hint) o.hint = keep((s, c) => { const x = at(s, id, i), who = views(s, id, i); return [x ? oneStressHint(hint(s, c), x) : hint(s, c), who.length ? `${who.map((y) => nameOf(y.who)).join(' and ')} will care` : ''].filter(Boolean).join('; '); }, hint);
     o.effect = keep((s, c) => {
       const x = at(s, id, i);
       const home = hearth(s, id, i); // felt by those who are there now: the choice may take one of them away
-      const out = effect(s, c);
-      return fx.join(out, x ? words(s, id, i, act, x.stress) : '', x ? fx.stress(s, x.stress) : '', home);
+      const [out, felt] = oneStress(effect(s, c), x ? fx.stress(s, x.stress) : '');
+      return fx.join(out, x ? words(s, id, i, act, x.stress) : '', felt, home);
     }, effect);
   }
   for (const b of BARS) {

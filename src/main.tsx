@@ -9,6 +9,7 @@ import '@fontsource/spectral/latin-600.css';
 import '@fontsource/marcellus/latin-400.css';
 import './ui/styles.css';
 import './ui/everyday.css';
+import './ui/moments.css';
 import { applyLook, store } from './ui/store';
 import { watchInput } from './ui/keys';
 
