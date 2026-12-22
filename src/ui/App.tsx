@@ -37,7 +37,8 @@ import { Senate } from './senate';
 import { Gods } from './gods';
 import { Family, Help, People, Republic } from './family';
 import { legacyScore } from '../engine/family';
-import { ElectionBoard, Procession, TriumphScene } from './scenes';
+import { onStage, StageWindow } from './stage';
+import { Procession } from './scenes';
 import { Decisions, newDecisions } from './decisions';
 import { TooltipLayer } from './floating';
 import { CheatMenu } from './cheats';
@@ -129,7 +130,8 @@ function GameScreen({ s }: { s: GameState }) {
   const [menu, setMenu] = useState(false);
   const [resultPrefs, setResultPrefs] = useState(false);
   cleanPending(s);
-  const pending = s.pending[0];
+  const staged = onStage(s); // a big moment takes the whole window (ui/stage.tsx)
+  const pending = staged ? undefined : s.pending[0];
   // with actions left, the first click asks (on the button itself) and the second ends the month
   const [armed, setArmed] = useState(false);
   const doEnd = () => {
@@ -227,9 +229,10 @@ function GameScreen({ s }: { s: GameState }) {
       </div>
       {/* the map stays open under events and results, so an order given from it keeps your place */}
       {!st.personId && st.mapView && !s.gameOver && <MapWindow s={s} v={st.mapView} />}
+      {staged && <StageWindow s={s} />}
       {pending && !s.gameOver && <EventModal s={s} />}
-      {!pending && !st.lastResult && st.personId && !s.gameOver && <CharacterWindow s={s} id={st.personId} />}
-      {!pending && st.lastResult && !s.gameOver && (
+      {!pending && !staged && !st.lastResult && st.personId && !s.gameOver && <CharacterWindow s={s} id={st.personId} />}
+      {!pending && !staged && st.lastResult && !s.gameOver && (
         <Modal onClose={() => { st.lastResult = undefined; st.emit(); }}>
           <h2>{st.lastResult.title}</h2>
           <div class="result"><Lexed text={st.lastResult.text} year={s.year} marked /></div>
@@ -237,7 +240,7 @@ function GameScreen({ s }: { s: GameState }) {
           <div class="result-foot"><button class="linkish small" onClick={() => { st.lastResult = undefined; setResultPrefs(true); st.emit(); }}>Choose how results are shown</button></div>
         </Modal>
       )}
-      {s.gameOver && <GameOver s={s} />}
+      {s.gameOver && !staged && <GameOver s={s} />}
       {menu && <GameMenu s={s} onClose={() => setMenu(false)} />}
       {resultPrefs && <SettingsWindow onClose={() => setResultPrefs(false)} />}
       <Tutorial s={s} />
@@ -347,8 +350,6 @@ function EventModal({ s }: { s: GameState }) {
         <CastStrip s={s} glyph={ev.image ?? '🏛'} ctx={pe.ctx} />
         <h2>{rulerWords(s, ev.title(s, pe.ctx))}</h2>
       </>}
-      {(pe.eventId === 'election_won' || pe.eventId === 'election_lost') && s.player.lastElection?.office === pe.ctx.office && <ElectionBoard s={s} />}
-      {pe.eventId === 'triumph' && <TriumphScene s={s} />}
       {ev.image === '✉' ? <div class="letter-sheet"><EventText text={rulerWords(s, ev.text(s, pe.ctx))} year={s.year} /></div> : <EventText text={rulerWords(s, ev.text(s, pe.ctx))} year={s.year} />}
       <div class="opts">
         {shown.map(({ o, i }, n) => {

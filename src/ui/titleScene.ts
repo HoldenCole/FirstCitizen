@@ -5,22 +5,22 @@
 // irregularities come from a fixed series, never from chance.
 
 const VW = 1600, VH = 900;
-type Pt = [number, number];
+export type Pt = [number, number];
 
-const n = (v: number): string => String(Math.round(v * 10) / 10);
+export const n = (v: number): string => String(Math.round(v * 10) / 10);
 /** a fixed run of numbers from 0 to 1: the same city every time */
-function series(seed: number): () => number {
+export function series(seed: number): () => number {
   let x = seed;
   return () => { x = (x * 16807) % 2147483647; return x / 2147483647; };
 }
-const poly = (...p: Pt[]): string => `M ${p.map(([x, y]) => `${n(x)} ${n(y)}`).join(' L ')} Z`;
-const rect = (x: number, y: number, w: number, h: number): string => poly([x, y], [x + w, y], [x + w, y + h], [x, y + h]);
-const fill = (d: string, c: string, extra = ''): string => `<path d="${d}" fill="var(--ts-${c})"${extra}/>`;
-const drawn = (d: string, c: string, w = 1.2): string => `<path d="${d}" fill="var(--ts-${c})" stroke="var(--ts-ink)" stroke-width="${w}" stroke-linejoin="round"/>`;
-const line = (d: string, w = 1, o = 1, c = 'ink'): string => `<path d="${d}" fill="none" stroke="var(--ts-${c})" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${o < 1 ? ` opacity="${o}"` : ''}/>`;
-const hatch = (d: string, k: string, o = 1): string => `<path d="${d}" fill="url(#ts-${k})"${o < 1 ? ` opacity="${o}"` : ''}/>`;
+export const poly = (...p: Pt[]): string => `M ${p.map(([x, y]) => `${n(x)} ${n(y)}`).join(' L ')} Z`;
+export const rect = (x: number, y: number, w: number, h: number): string => poly([x, y], [x + w, y], [x + w, y + h], [x, y + h]);
+export const fill = (d: string, c: string, extra = ''): string => `<path d="${d}" fill="var(--ts-${c})"${extra}/>`;
+export const drawn = (d: string, c: string, w = 1.2): string => `<path d="${d}" fill="var(--ts-${c})" stroke="var(--ts-ink)" stroke-width="${w}" stroke-linejoin="round"/>`;
+export const line = (d: string, w = 1, o = 1, c = 'ink'): string => `<path d="${d}" fill="none" stroke="var(--ts-${c})" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${o < 1 ? ` opacity="${o}"` : ''}/>`;
+export const hatch = (d: string, k: string, o = 1): string => `<path d="${d}" fill="url(#ts-${k})"${o < 1 ? ` opacity="${o}"` : ''}/>`;
 const sheet = (cls: string, body: string): string => `<svg class="ts-sheet ${cls}" viewBox="0 0 ${VW} ${VH}" aria-hidden="true" focusable="false">${body}</svg>`;
-const ruling = (id: string, gap: number, w: number, deg: number, c = 'ink'): string =>
+export const ruling = (id: string, gap: number, w: number, deg: number, c = 'ink'): string =>
   `<pattern id="ts-${id}" width="${gap}" height="${gap}" patternUnits="userSpaceOnUse" patternTransform="rotate(${deg})"><path d="M 0 ${gap / 2} H ${gap}" stroke="var(--ts-${c})" stroke-width="${w}"/></pattern>`;
 
 // ——— the sky: the burin's level lines, closer as they near the horizon, and the sun ———
@@ -45,7 +45,7 @@ function sky(): string {
 }
 
 // ——— long flat clouds, drifting ———
-function cloud(x: number, y: number, w: number, k: number): string {
+export function cloud(x: number, y: number, w: number, k: number): string {
   const r = series(Math.round(x * 3 + y)), top: Pt[] = [];
   const steps = Math.max(5, Math.round(w / 55));
   for (let i = 0; i <= steps; i++) top.push([x + (w * i) / steps, y - Math.sin((Math.PI * i) / steps) * k * (0.65 + r() * 0.7)]);
@@ -67,7 +67,7 @@ const ridgeAt = (x: number): number => {
 };
 
 /** a house: a lit front, a shaded flank, a tiled roof, and its windows */
-function house(x: number, y: number, w: number, h: number, r: () => number): { still: string; lamp: string } {
+export function house(x: number, y: number, w: number, h: number, r: () => number): { still: string; lamp: string } {
   const side = w * (0.25 + r() * 0.2), rise = 6 + r() * 7, gable = r() < 0.42;
   const f = rect(x, y - h, w, h), s = poly([x - side, y - h + 2], [x, y - h], [x, y], [x - side, y]);
   let out = drawn(s, 'shade', 0.9) + hatch(s, 'h2', 0.8) + drawn(f, 'wall', 0.9);
@@ -90,7 +90,7 @@ function house(x: number, y: number, w: number, h: number, r: () => number): { s
 }
 
 /** a temple seen a little from the left: podium, columns, entablature and pediment, its flank going away to the right */
-function temple(x: number, y: number, w: number, h: number, cols: number, deep: number): string {
+export function temple(x: number, y: number, w: number, h: number, cols: number, deep: number): string {
   const pod = h * 0.16, colH = h * 0.5, ent = h * 0.08, ped = h * 0.26, cw = w / (cols * 2.15), yc = y - pod, yt = yc - colH, ye = yt - ent;
   let out = '';
   // the flank
@@ -131,7 +131,7 @@ function quadriga(x: number, y: number): string {
   return fill(d, 'near') + line(`M ${x + 22} ${y - 34} V ${y - 4}`, 1.4, 1, 'near');
 }
 
-function tree(x: number, y: number, s: number): string {
+export function tree(x: number, y: number, s: number): string {
   const d = `M ${n(x)} ${n(y)} C ${n(x - 7 * s)} ${n(y - 8 * s)} ${n(x - 5 * s)} ${n(y - 32 * s)} ${n(x)} ${n(y - 42 * s)} C ${n(x + 5 * s)} ${n(y - 32 * s)} ${n(x + 7 * s)} ${n(y - 8 * s)} ${n(x)} ${n(y)} Z`;
   return drawn(d, 'leaf', 0.8) + hatch(d, 'v', 0.6);
 }
@@ -207,7 +207,7 @@ function life(): string {
 // ——— the foreground ———
 const mix = (a: Pt[], b: Pt[], k: number): string => { const p = a.map(([x, y], i) => `${n(x + (b[i][0] - x) * k)} ${n(y + (b[i][1] - y) * k)}`); return `M ${p[0]} C ${p[1]} ${p[2]} ${p[3]}`; };
 /** folds of cloth: curves run out between two guides */
-function folds(a: Pt[], b: Pt[], count: number, w = 1.2, o = 0.9): string {
+export function folds(a: Pt[], b: Pt[], count: number, w = 1.2, o = 0.9): string {
   let d = '';
   for (let i = 0; i <= count; i++) d += `${mix(a, b, i / count)} `;
   return line(d, w, o);
@@ -261,7 +261,7 @@ function foreground(): string {
   return out + line(chips, 0.9, 0.5) + pine() + citizen();
 }
 
-const DEFS = `<defs>${ruling('h1', 5, 0.55, -28)}${ruling('h2', 3.6, 0.85, -28)}${ruling('v', 2.6, 0.7, 90)}${ruling('tile', 3.2, 0.7, 72)}${ruling('soft', 4.2, 0.8, 38)}<pattern id="ts-brick" width="18" height="10" patternUnits="userSpaceOnUse"><path d="M 0 .5 H 18 M 0 5.5 H 18 M 4 0 V 5 M 13 5 V 10" stroke="var(--ts-ink)" stroke-width=".6" fill="none"/></pattern></defs>`;
+export const DEFS = `<defs>${ruling('h1', 5, 0.55, -28)}${ruling('h2', 3.6, 0.85, -28)}${ruling('v', 2.6, 0.7, 90)}${ruling('tile', 3.2, 0.7, 72)}${ruling('soft', 4.2, 0.8, 38)}<pattern id="ts-brick" width="18" height="10" patternUnits="userSpaceOnUse"><path d="M 0 .5 H 18 M 0 5.5 H 18 M 4 0 V 5 M 13 5 V 10" stroke="var(--ts-ink)" stroke-width=".6" fill="none"/></pattern></defs>`;
 
 let made: string | undefined;
 /** the whole plate, as five sheets to be laid over one another */

@@ -138,6 +138,7 @@ const JUDGE = ['His mind is made up against you', 'He leans away from you', 'He 
 const VOTES = ['The count runs against you', 'You are behind', 'It is too close to call', 'You are ahead', 'The count runs with you'];
 const CROWD = ['The street is cold and quiet', 'A few voices, no more', 'The street is watching', 'The street is warm', 'The whole street is with you'];
 const MOURN = ['Few have come', 'The house and its neighbours', 'A fair crowd has come', 'The road is lined with people', 'The whole quarter has come'];
+const WAKE = ['The house is quiet', 'A few neighbours have come', 'Visitors come and go', 'The atrium is full', 'They are waiting in the street'];
 export const fifth = (v: number): number => (v < 0.24 ? 0 : v < 0.44 ? 1 : v <= 0.56 ? 2 : v <= 0.76 ? 3 : 4);
 const sayOf = (k: StageKind, unit: StageView['unit'], v: number): string => (k === 'battle' ? LINE : k === 'trial' ? (unit === 'mind' ? JUDGE : JURY) : k === 'election' ? VOTES : k === 'triumph' ? CROWD : MOURN)[fifth(v)];
 
@@ -174,7 +175,7 @@ export function stageView(s: GameState, pe: PendingEvent): StageView | undefined
   else if (kind === 'trial') trialView(s, c, main, v);
   else if (kind === 'election') electionView(s, c, main, v);
   else if (kind === 'triumph') triumphView(s, main, v);
-  else funeralView(s, c, main, v);
+  else funeralView(s, c, main, v, id === 'stage_atrium' || id === 'stage_heir');
   if (ask.us) v.us.push(...ask.us.filter((x) => alive(s, x) && x !== me.id).map((x) => ({ id: x, role: '' })));
   if (ask.them) v.them = ask.them.filter((x) => alive(s, x)).map((x) => ({ id: x, role: '' }));
   if (ask.tide !== undefined) v.tide = ask.tide;
@@ -183,7 +184,7 @@ export function stageView(s: GameState, pe: PendingEvent): StageView | undefined
   if (ask.set) v.look.set = ask.set;
   if (ask.rite) v.look.rite = ask.rite;
   v.tide = clamp(v.tide, 0.04, 0.96);
-  v.says = sayOf(kind, v.unit, v.tide);
+  v.says = v.look.set === 'house' && kind === 'funeral' ? WAKE[fifth(v.tide)] : sayOf(kind, v.unit, v.tide);
   v.place = `${v.place}, ${monthsFor(s.year)[s.month] ?? MONTHS[s.month]} ${yearLabel(s.year)}`;
   return v;
 }
@@ -215,10 +216,10 @@ function battleView(s: GameState, c: Ctx, id: string, v: StageView, ask: StageAs
   else if (id === 'town_falls') v.tide = 0.9;
   else if (id === 'cw_battle') v.tide = 0.5 + clamp((s.flags.cwProgress ?? 0) / 250, -0.3, 0.3) + edge;
   else if (cmd?.battle && war) v.tide = battleOdds(s, (cmd.battle.tactic ?? 'steady') as Tactic, cmd.battle.ground as Ground | undefined);
-  else if (/ambush|skirmish/.test(id)) v.tide = 0.32 + edge * 1.5;
+  else if (/ambush|skirmish/.test(id)) v.tide = 0.32 + edge * 2.4;
   else {
     const base = c.odds !== undefined ? Number(c.odds) / 100 : 0.5 + clamp((war?.progress ?? 0) / 400, -0.14, 0.14);
-    v.tide = clamp(base, 0.2, 0.8) + edge * 1.5 - (c.press ? 0.08 : 0);
+    v.tide = clamp(base, 0.2, 0.8) + edge * 2.4 - (c.press ? 0.03 : 0);
   }
 }
 
@@ -278,7 +279,7 @@ function triumphView(s: GameState, id: string, v: StageView): void {
   v.place = 'The Sacred Way';
 }
 
-function funeralView(s: GameState, c: Ctx, id: string, v: StageView): void {
+function funeralView(s: GameState, c: Ctx, id: string, v: StageView, home: boolean): void {
   const deadId = String(c.deadId ?? c.dead ?? c.pid ?? ''), dead: Person | undefined = s.people[deadId] ?? named(s, String(c.name ?? ''));
   const own = id === 'death_in_family' || id === 'succession' || id === 'mask_funeral' || id === 'child_eulogy';
   const christian = own ? isChristian(s) : false;
@@ -286,7 +287,7 @@ function funeralView(s: GameState, c: Ctx, id: string, v: StageView): void {
   v.unit = 'crowd';
   v.look.rite = christian ? 'christian' : masks && (own ? s.player.inRome : true) ? 'noble' : 'plain';
   v.look.woman = dead ? dead.gender === 'f' : /^(wife|mother|daughter|sister|aunt|niece|grandmother|granddaughter|kinswoman|stepmother|daughter-in-law|sister-in-law)$/.test(String(c.rel ?? ''));
-  v.look.set = c.plan === 'vigil' ? 'house' : v.look.rite === 'noble' || id === 'succession' ? 'forum' : 'road';
+  v.look.set = home ? 'house' : v.look.rite === 'noble' || id === 'succession' ? 'forum' : 'road';
   const prestige = s.families[own ? s.playerFamilyId : String(c.fam ?? dead?.familyId ?? '')]?.prestige ?? 20;
   v.tide = clamp((v.look.rite === 'noble' ? 0.42 : 0.2) + prestige / 220 + (own ? s.player.popularity / 400 : 0), 0.1, 0.92);
   v.place = v.look.set === 'forum' ? 'The Forum' : v.look.set === 'house' ? 'Your atrium' : s.player.inRome ? 'The road outside the walls' : 'Far from Rome';

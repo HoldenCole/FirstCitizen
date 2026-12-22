@@ -1,13 +1,12 @@
 // Scenes: the moments that deserve more than a paragraph. The results board on election night, the
-// triumph winding up to the Capitol, the wax masks of your ancestors in the atrium, and the Senate
+// wax masks of your ancestors in the atrium, and the Senate
 // dividing on a motion. Each is drawn from the game state; none of them changes it.
 import { useState } from 'preact/hooks';
 import type { GameState, Person } from '../engine/types';
 import { OFFICES } from '../data/offices';
-import { houseHasMasks, player, playerHouseAll, shortName, yearLabel } from '../engine/util';
+import { houseHasMasks, playerHouseAll, shortName, yearLabel } from '../engine/util';
 import { coinSpec, smokeOf, waxSvg } from './coinSvg';
 import { vignetteFor } from './vignettes';
-import { Sign, type SignName } from './signs';
 import { ForumBuilding, ForumPlate, PLATE, type ForumKind } from './forumArt';
 
 // ————————————————— Election night —————————————————
@@ -45,33 +44,6 @@ export function ElectionBoard({ s }: { s: GameState }) {
 }
 
 // ————————————————— The triumph —————————————————
-
-const PROCESSION: [SignName, string][] = [
-  ['trumpet', 'trumpeters'], ['cart', 'the spoils'], ['picture', 'paintings of the war'], ['bull', 'white oxen for Jupiter'], ['chains', 'captive kings'],
-  ['fasces', 'lictors with laurelled fasces'], ['wreath', 'the triumphator'], ['shield', 'the legions, singing'],
-];
-
-/** The procession along the Sacred Way to the temple of Jupiter on the Capitol. */
-export function TriumphScene({ s }: { s: GameState }) {
-  const pc = player(s);
-  return (
-    <div class="triumph">
-      <div class="triumph-sky" />
-      <div class="triumph-temple" title="The temple of Jupiter Best and Greatest"><Sign name="temple" size={54} /></div>
-      <div class="triumph-road">
-        <div class="triumph-line">
-          {PROCESSION.map(([g, l], i) => (
-            <span class={`triumph-unit ${g === 'wreath' ? 'you' : ''}`} key={i}>
-              <span class="g"><Sign name={g} size={g === 'wreath' ? 38 : 30} /></span>
-              <span class="l">{g === 'wreath' ? shortName(pc) : l}</span>
-            </span>
-          ))}
-        </div>
-      </div>
-      <div class="triumph-caption small">IO TRIUMPHE! · Triumph number {s.player.triumphs + 1} of your house · <i>memento te hominem esse</i></div>
-    </div>
-  );
-}
 
 // ————————————————— The atrium —————————————————
 

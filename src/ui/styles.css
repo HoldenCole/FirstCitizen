@@ -366,17 +366,6 @@ details summary { cursor: pointer; }
 @keyframes boardIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @keyframes barGrow { to { transform: scaleX(1); } }
 
-.triumph { position: relative; height: 164px; border: 2px solid var(--gold); border-radius: 6px; overflow: hidden; margin: 8px 0 12px; background: linear-gradient(#f6d79a, #f1e4c6 60%, #c9b089 60%, #b39a73); }
-.triumph-temple { position: absolute; right: 10px; top: 18px; font-size: 3.4rem; }
-.triumph-road { position: absolute; left: 0; right: 0; bottom: 30px; height: 74px; overflow: hidden; }
-.triumph-line { position: absolute; bottom: 0; display: flex; gap: 22px; white-space: nowrap; animation: march 14s linear infinite; }
-.triumph-unit { display: flex; flex-direction: column; align-items: center; }
-.triumph-unit .g { font-size: 1.9rem; }
-.triumph-unit .l { font-size: 0.66rem; color: var(--ink); max-width: 90px; text-align: center; white-space: normal; line-height: 1.1; }
-.triumph-unit.you .g { font-size: 2.4rem; filter: drop-shadow(0 0 4px #d9b45a); }
-.triumph-unit.you .l { font-weight: 700; color: var(--red); }
-.triumph-caption { position: absolute; bottom: 6px; left: 0; right: 0; text-align: center; color: var(--ink); font-family: var(--head); font-size: 0.72rem; }
-@keyframes march { from { transform: translateX(-100%); } to { transform: translateX(640px); } }
 
 .atrium { display: flex; flex-wrap: wrap; gap: 10px 14px; margin: 6px 0; }
 .imago { display: flex; flex-direction: column; align-items: center; width: 92px; text-align: center; }
@@ -385,7 +374,7 @@ details summary { cursor: pointer; }
 .imago .wax svg { display: block; }
 .imago-name { font-size: 0.78rem; font-weight: 600; line-height: 1.15; margin-top: 2px; }
 .imago-title { font-size: 0.7rem; color: var(--ink-soft); line-height: 1.15; }
-@media (prefers-reduced-motion: reduce) { .triumph-line, .board-row, .board-bar i, .board-mark { animation-duration: 0.01s; animation-delay: 0s !important; } .curia circle { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .board-row, .board-bar i, .board-mark { animation-duration: 0.01s; animation-delay: 0s !important; } .curia circle { transition: none !important; } }
 .forum-view svg { width: 100%; display: block; border: 1px solid var(--line); border-radius: 4px; }
 .forum-caption { min-height: 2.6em; margin-top: 4px; color: var(--ink-soft); }
 .mobile-log { display: none; }
@@ -1228,11 +1217,6 @@ html[data-theme="dark"] { --fac-pop: #e2806f; --fac-mod: #cdb878; --fac-opt: #8d
 .map-legend .sw.hatch { background: repeating-linear-gradient(45deg, rgba(179,38,30,.6) 0 2px, rgba(179,38,30,.25) 2px 6px), #f4ecda; }
 
 /* the triumph's signs */
-.triumph, .triumph-unit, .triumph-unit .l, .triumph-caption { color: #2b1d14; }
-.triumph { border: 1px solid var(--gold); border-radius: 0; }
-.triumph-temple { color: #a07a4e; }
-.triumph-unit .g { line-height: 1; height: 40px; display: flex; align-items: flex-end; }
-.triumph-unit.you .g, .triumph-unit.you .l { color: #8c1c13; filter: none; }
 
 /* ═══════ R537a: the title screen, the new life, the menu, the tour and the notes ═══════ */
 /* the plate on the title screen (ui/titleScene.ts): its colours by daylight and at dusk */

@@ -88,6 +88,8 @@ class Store {
   toasts: Toast[] = [];
   prefs: Prefs = loadPrefs();
   lastResult?: { title: string; text: string };
+  /** what the last answer on the stage came to (ui/stage.tsx) */
+  stageSaid?: import('./stage').StageSaid;
   /** The person whose character window is open. */
   personId?: string;
   /** The zoomed-in map that is open. */
@@ -133,6 +135,7 @@ class Store {
     this.mapView = undefined;
     this.personId = undefined;
     this.lastResult = undefined;
+    this.stageSaid = undefined;
     this.toasts = [];
     this.vote = 'unset';
     this.commit();
@@ -207,7 +210,7 @@ class Store {
   }
   /** Notes wait while something needs an answer or a result is being read, and their time runs only once they are seen. */
   get notesWait(): boolean {
-    return !!this.question || !!this.game && (!!this.lastResult || !!this.game.gameOver || this.game.pending.length > 0);
+    return !!this.question || !!this.game && (!!this.lastResult || !!this.stageSaid?.ended || !!this.game.gameOver || this.game.pending.length > 0);
   }
   dismiss(id: number) {
     if (!this.toasts.some((t) => t.id === id)) return;

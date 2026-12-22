@@ -90,6 +90,7 @@ const general = (s: GameState, c: Ctx): string => {
   ].filter((_, i) => i !== 1 || !isChristian(s) && s.year < 300), day ? day.title.length : 1);
 };
 
+const mate = (s: GameState): string => comrade(s).split(',')[0];
 const who = (c: Ctx, s: GameState): string => { const p = s.people[String(c.dead ?? c.pid ?? '')]; return p ? shortName(p) : 'the dead man'; };
 const childToRide = (s: GameState) => player(s).childrenIds.map((id) => s.people[id]).find((k) => k?.alive && age(s, k) >= 4 && age(s, k) < 17);
 
@@ -97,8 +98,8 @@ const EV: Record<string, EventDef> = {
   stage_stand: {
     id: 'stage_stand', image: '🛡', title: (_s, c) => (isWall(c) ? 'Under the Wall' : 'Before the Shock'), valid: holds, stage: stage('battle'),
     text: (s, c) => `${fightScene(c)}\n\n${isWall(c)
-      ? `The ladders are lying in the grass, and the century crouches beside them with shields up. ${comrade(s)} has been counting the rungs. The trumpet has not gone yet.`
-      : `There is a moment before it starts. ${comrade(s)} wipes his hand on his tunic and takes hold of his javelin again. You can hear the centurion walking along behind the line, saying the same thing to every man.`}`,
+      ? `The ladders are lying in the grass, and the century crouches beside them with shields up. ${mate(s)} has been counting the rungs. The trumpet has not gone yet.`
+      : `There is a moment before it starts. ${mate(s)} wipes his hand on his tunic and takes hold of his javelin again. You can hear the centurion walking along behind the line, saying the same thing to every man.`}`,
     options: [
       { ...plain('Keep your shield up and watch the standard.', 'Safe', 'You do what you were taught, and the man beside you does the same.'), effect: (s, c) => { carry(s, c, 0, isWall(c) ? PRESS_WALL : PRESS); return 'You do what you were taught, and the man beside you does the same.'; } },
       { ...tries('Step out of the rank and throw first.', 'martial', 7, '', ''),

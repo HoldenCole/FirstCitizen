@@ -81,7 +81,7 @@ export function Traits({ p }: { p: Person }) {
   );
 }
 
-export function Modal({ children, onClose, wide, size }: { children: ComponentChildren; onClose?: () => void; wide?: boolean; size?: 'map' | 'scene' }) {
+export function Modal({ children, onClose, wide, size }: { children: ComponentChildren; onClose?: () => void; wide?: boolean; size?: 'map' | 'scene' | 'stage' }) {
   const box = useRef<HTMLDivElement>(null);
   // a long window says that it goes on, and lets go of its choices when they would fill it (styles.css .opts)
   const [more, setMore] = useState(false);
