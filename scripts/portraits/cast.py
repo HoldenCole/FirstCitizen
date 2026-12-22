@@ -27,7 +27,7 @@ def genes(sex,line,k):
     S1,S2=(SHAPE[int(x.integers(7))] for x in (a,b)); f1,f2=.3+.4*a.random(),.2+.35*b.random(); wt,mu,i=float(np.clip(b.normal(.5,.2),.12,.95)),float(b.uniform(.35,.7)),int(b.integers(11))
     if sex=='male':   # level or lifted brows: slanting down to the nose they make a villain of an honest man
         up=g.pop('eyebrows/eyebrows-angle-up',0); down=g.pop('eyebrows/eyebrows-angle-down',0); g['eyebrows/eyebrows-angle-up']=.3+.4*up+.15*down; g['eyebrows/eyebrows-trans-up']=max(g.pop('eyebrows/eyebrows-trans-up',0),.15); g.pop('eyebrows/eyebrows-trans-down',0)
-        g['head/head-'+S1]=f1; g['head/head-'+S2]=f2; return g,wt,mu,[1,2,3,5,2,12,8,9,10,3,12][i]   # no plucked brows on men
+        g['head/head-'+S1]=f1; g['head/head-'+S2]=f2; return g,wt,mu,[1,12,8,9,1,12,8,9,12,8,12][i]   # full brows: thin ones look plucked
     # a woman keeps the family's nose and mouth, but not a man's jaw, brow or scowl
     for n in g:
         if n.startswith(('chin/','head/','neck/','forehead/')): g[n]*=.45
