@@ -49,7 +49,7 @@ const P = (s: GameState, c: Record<string, unknown>, k: 'def' | 'pros') => s.peo
 const fam = (s: GameState, p: Person) => gentes(s.families[p.familyId].nomen);
 const EV: Record<string, EventDef> = {
   jury_duty: {
-    id: 'jury_duty', image: '🏺', title: () => 'You Sit on the Jury',
+    id: 'jury_duty', image: '🗳', title: () => 'You Sit on the Jury',
     valid: (s, c) => !!P(s, c, 'def')?.alive && !!P(s, c, 'pros')?.alive,
     text: (s, c) => `The lot has drawn your name for the jury in the trial of ${shortName(P(s, c, 'def'))} of the ${fam(s, P(s, c, 'def'))}, accused of ${String(c.charge)} by ${shortName(P(s, c, 'pros'))} of the ${fam(s, P(s, c, 'pros'))}. The evidence is strong. The night before the vote, a freedman of the accused calls at your house with a purse of ${purse(s).toLocaleString()} denarii, and a smile.`,
     options: [

@@ -1,5 +1,5 @@
 import { dropPersonal } from './successionKeys';
-import { dowryBrought, recordDowry } from './dowryState';
+import { dowryOfWife, recordDowry } from './dowryState';
 import { dropDeadTrial } from './courts';
 import { addBond, breach, inheritBonds } from './bonds';
 import { illnessFactor, inheritSchooling } from './education';
@@ -149,8 +149,8 @@ export function marry(s: GameState, a: Person, b: Person, dowry: number): void {
   log(s, `Wedding: ${fullName(a)} and ${fullName(b)}. The houses are joined.`, 'family');
 }
 
-/** The dowry a divorced wife takes home: 6% of your money, at least 5,000, and never less than the dowry she brought. */
-export const dowryBack = (s: GameState) => Math.max(Math.round(Math.max(5_000, s.player.money * 0.06) / 500) * 500, dowryBrought(s, player(s).spouseId));
+/** The dowry a divorced wife takes home: the dowry she brought, whatever you have made or lost since. */
+export const dowryBack = (s: GameState): number => { const w = s.people[player(s).spouseId ?? '']; return w ? dowryOfWife(s, w) : 0; };
 
 /** End a marriage. 'pay': you repay her dowry here; 'returned': the caller has settled the money; 'kept': you keep it. */
 export function divorce(s: GameState, personId: string, dowry: 'pay' | 'returned' | 'kept' = 'pay'): string {

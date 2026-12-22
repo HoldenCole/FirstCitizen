@@ -135,8 +135,8 @@ const breachHint = (s: GameState, w: Person) => {
 
 /** engine/dos.ts can take the claim: the law of dowries exists, and no other claim is in hand. Otherwise family.ts repays at once. */
 export const claimable = (s: GameState) => s.year >= DOS_LAW_YEAR && !s.sflags.dosClaim;
-/** The dowry dos.ts would claim back: the sum it noted when it first saw the marriage, or its estimate. */
-export const dosSum = (s: GameState, w: Person) => (s.sflags.dosWife === w.id && s.flags.dosSum ? s.flags.dosSum : dowryEstimate(s, w));
+/** The dowry dos.ts would claim back. */
+export const dosSum = (s: GameState, w: Person) => dowryEstimate(s, w);
 /** Who asks for it: her father if he lives (she was in his power), else she herself (engine/dos.ts#oweDowry). */
 const claimant = (s: GameState, w: Person) => { const f = P(s, w.fatherId); return f?.alive ? `her father ${shortName(f)}` : 'she'; };
 

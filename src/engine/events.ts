@@ -654,7 +654,7 @@ export const EVENTS: Record<string, EventDef> = {
   },
   trial_verdict: {
     valid: (s) => !!s.player.trial,
-    id: 'trial_verdict', image: '🏺', title: () => 'The Verdict',
+    id: 'trial_verdict', image: '🗳', title: () => 'The Verdict',
     text: (s, c) => `${openingText(VERDICT_OPEN, s, c)} Your chance: ${pct(trialChance(s, 'self'))}.${benchLine(s)}`,
     options: [
       { label: 'Await the verdict.', hint: (s) => `Chance: ${pct(trialChance(s, 'self'))}; ${trialStakes(s)}`, effect: (s) => resolveTrial(s, 'self').text },

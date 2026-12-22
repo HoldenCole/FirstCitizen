@@ -309,6 +309,10 @@ export interface MonthReport {
   income: number;
   upkeep: number;
   lines: string[];
+  /** what the standing focus earned or cost before the accounts were made up, and what else moved the purse that month;
+   *  endMonth counts both into income and upkeep, so that income less upkeep is the whole change in your money */
+  routine?: number;
+  other?: number;
 }
 
 export function propertyCapacity(s: GameState): number {
@@ -422,9 +426,23 @@ export const RANDOM_EVENT_CHANCE = 0.3;
 export const AFTER_SCENE = 0.5;
 
 export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain' = 'abstain'): MonthReport {
+  const purse = s.player.money;
+  const report = playMonth(s, playerVote);
+  // the steward's sums add up: the routine's gains and costs, and whatever else came in or went out as the month turned
+  // (interest, instalments, a ship home), stand on one side or the other, so that income less upkeep is what the purse shows
+  const other = s.player.money - purse - (report.routine ?? 0) - (report.income - report.upkeep);
+  report.other = other;
+  for (const d of [report.routine ?? 0, other]) if (d > 0) report.income += d; else report.upkeep -= d;
+  return report;
+}
+
+function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): MonthReport {
+  const purse = s.player.money;
   runFocus(s);
+  const routine = s.player.money - purse;
   rememberDeeds(s);
   const report = economy(s);
+  report.routine = routine;
   const pc = player(s);
   const p = s.player;
   if (s.month === 0) { pruneDead(s); seatLaterFigures(s); }

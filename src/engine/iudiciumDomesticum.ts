@@ -282,7 +282,7 @@ const herHouse = (s: GameState, w: Person) => Object.values(s.families).find((f)
 /** Her dowry, and what the law lets you keep when you put her away for her fault: a sixth for each child up to three, a
  *  sixth more for adultery, an eighth for lesser misconduct (Ulpian, Tituli 6.10, 6.12; engine/dos.ts). */
 export function dowryTerms(s: GameState, w: Person, mores: Mores): { sum: number; keep: number; kids: number } {
-  const sum = s.sflags.dosWife === w.id && s.flags.dosSum ? s.flags.dosSum : dowryEstimate(s, w);
+  const sum = dowryEstimate(s, w);
   const kids = w.childrenIds.filter((id) => { const k = s.people[id]; return !!k?.alive && k.fatherId === s.playerId; }).length;
   return { sum, kids, keep: Math.min(sum, round100(sum * retentionShare('divorce', kids, true, mores))) };
 }

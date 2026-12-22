@@ -154,7 +154,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   trial_jury: {
-    id: 'trial_jury', image: '🏺', title: () => 'The Jury Is Drawn', valid,
+    id: 'trial_jury', image: '🗳', title: () => 'The Jury Is Drawn', valid,
     text: (s) => `The urn is shaken and the names of the jurors are drawn from the album. Each side may strike some of them. ${shortName(opp(s))}'s people already know which jurors owe him money; you know fewer. Your chance now: ${pct(trialChance(s, 'self'))}.`,
     options: [
       { label: 'Study the list and strike his friends.', hint: (s) => `Learning check ${pct(strikeOdds(s))}: your chance +5%, or −2% if you strike the wrong men and offend the order`,

@@ -23,6 +23,7 @@ import { chance, clamp, pick, randInt } from './rng';
 import * as fx from './effects';
 import { addOpinion, addRelation, age, fullName, log, player, playerFamilyMembers, shortName, stat, yearLabel } from './util';
 import { absMonth } from './courts';
+import { dowryOfWife, dowrySettled } from './dowryState';
 import { comradeMid, makeComrade } from './soldierState';
 import { isChristian } from './religionState';
 import type { KinRel } from './contuberniumState';
@@ -50,7 +51,7 @@ export const HOME = { give: 150, giveClients: 2, giveStress: -10, rites: -8, lea
 export const GRUDGE = { lawRegard: 6, lawBond: -8, lawStress: 6, mercyRegard: -3, mercyBond: 6, mercyStress: -6, hideFound: 0.2, hideRegard: -10, hideBond: 4 } as const;
 export const KIN = {
   epitaph: 800, epitaphStress: -8,
-  dowry: 1500, dowryRel: 15, keepRel: -10,
+  dowryRel: 15, keepRel: -10,
   forumDig: 4, forumPop: 2, forumStress: 10, shutStress: -12, shutInf: -4,
   wardsCost: 25, wardsMonths: 60, wardsOpinion: 20, wardsClients: 2,
   eulogyDig: 2, eulogyStress: -6, debts: 1000, debtsDig: 3,
@@ -278,6 +279,9 @@ function howDied(s: GameState, c: Ctx, p: Person | undefined): string {
 const inExile = (p: Person | undefined): boolean => !!p?.exiled;
 function present(s: GameState): boolean { return s.player.inRome && !s.player.soldier && !s.player.command; }
 
+/** her whole dowry, as it stands everywhere else (engine/dowryState.ts) */
+const dowryAt = (s: GameState, c: Ctx): number => { const p = kinPerson(s, c); return p && c.rel === 'wife' ? dowryOfWife(s, p) : 0; };
+
 const KIN_EV: EventDef = {
   id: 'contub_kin', image: '⚱',
   title: (_s, c) => ({ wife: 'Your Wife', son: 'Your Son', daughter: 'Your Daughter', brother: 'Your Brother', sister: 'Your Sister', father: 'Your Father', mother: 'Your Mother' } as Record<KinRel, string>)[String(c.rel) as KinRel] ?? 'Mourning',
@@ -309,14 +313,16 @@ const KIN_EV: EventDef = {
         return fx.join(`The mason cuts it as you wrote it: "${words}."`, fx.money(s, -KIN.epitaph), fx.stress(s, KIN.epitaphStress));
       } },
     { label: 'Send her dowry back to her father\'s house.',
-      hint: () => `−${KIN.dowry.toLocaleString()} denarii; her house: relation +${KIN.dowryRel}`,
+      hint: (s, c) => `−${dowryAt(s, c).toLocaleString()} denarii, all of it; her house: relation +${KIN.dowryRel}`,
       hidden: (_s, c) => c.rel !== 'wife',
-      blocked: (s, c) => (c.rel !== 'wife' ? 'Not for this death.' : s.player.money < KIN.dowry ? `You need ${KIN.dowry.toLocaleString()} denarii.` : null),
+      blocked: (s, c) => (c.rel !== 'wife' ? 'Not for this death.' : s.player.money < dowryAt(s, c) ? `You need ${dowryAt(s, c).toLocaleString()} denarii.` : null),
       effect: (s, c) => {
         const p = kinPerson(s, c);
         const fam = p ? birthHouse(s, p) : undefined;
+        const sum = dowryAt(s, c);
         if (fam) addRelation(s, fam, KIN.dowryRel);
-        return fx.join('Her father\'s steward counts it twice and goes away surprised. The law would have let you keep a part for the children', fx.money(s, -KIN.dowry), fam ? `her house: relation +${KIN.dowryRel}` : '');
+        if (p) dowrySettled(s, p.id);
+        return fx.join('Her father\'s steward counts it twice and goes away surprised. The law would have let you keep a part for the children', fx.money(s, -sum), fam ? `her house: relation +${KIN.dowryRel}` : '');
       } },
     { label: 'Keep the dowry, as the law allows a man with children.',
       hint: () => `You keep the dowry; her house: relation ${KIN.keepRel}`,

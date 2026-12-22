@@ -759,7 +759,7 @@ const EV: Record<string, EventDef> = {
     options: sceneOptions('egypt'),
   },
   proconsul_lot: {
-    id: 'proconsul_lot', image: '🏺', title: (_s, c) => `The Lot Falls on You: ${PROVINCES[String(c.province)]?.name}`,
+    id: 'proconsul_lot', image: '🗳', title: (_s, c) => `The Lot Falls on You: ${PROVINCES[String(c.province)]?.name}`,
     valid: (s) => !busy(s),
     text: (_s, c) => `In the Senate the urn is shaken and the names drawn for the senatorial provinces, as in the old Republic. ${PROVINCES[String(c.province)]?.name} falls to you, for one year, as proconsul with twelve lictors. ${Number(c.consular) ? 'It is one of the two great provinces kept for former consuls.' : 'A peaceful province: assizes, petitions, and the chance to get rich honestly or otherwise.'}`,
     options: [

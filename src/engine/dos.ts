@@ -24,7 +24,7 @@ import { addOpinion, addRelation, age, fmtMoney, fullName, gentes, log, player, 
 import { BREACH, breach } from './bonds';
 import { remember } from './rivalState';
 import { isWard } from './childState';
-import { dowryBrought } from './dowryState';
+import { dowryOfWife } from './dowryState';
 import * as fx from './effects';
 
 type Kind = 'death' | 'stip' | 'widow' | 'divorce';
@@ -60,12 +60,9 @@ const now = (s: GameState) => s.stats.monthsPlayed;
 /** The house she was born in: her father's, or the house that bears her name (engine/gensName.ts). */
 export const birthHouse = (s: GameState, w: Person): Family | undefined => houseOfBirth(s, w);
 
-/** The dowry she brought: the sum noted at the wedding (dowryState.ts), else, for an older marriage, 4% of her house's
- *  wealth, at least 2,000, as engine/family.ts#marriageCandidates offers it. */
+/** The dowry she brought (engine/dowryState.ts dowryOfWife). */
 export function dowryEstimate(s: GameState, w: Person): number {
-  const brought = dowryBrought(s, w.id);
-  if (brought > 0) return brought;
-  return round100(Math.max(2000, (birthHouse(s, w)?.wealth ?? 0) * 0.04));
+  return dowryOfWife(s, w);
 }
 
 /** What the law let the husband keep back, as a share of the dowry (Ulpian, Tituli 6.4, 6.10, 6.12). */
@@ -246,7 +243,7 @@ export function oweDowry(s: GameState, w: Person, opts: { fault?: boolean; mores
   const father = w.fatherId ? s.people[w.fatherId] : undefined;
   // a woman in her father's power sued with him; one in her own power sued herself (Tituli 6.6)
   const by = father?.alive ? father : w;
-  const sum = s.sflags.dosWife === w.id && s.flags.dosSum ? s.flags.dosSum : dowryEstimate(s, w);
+  const sum = dowryEstimate(s, w);
   if (s.sflags.dosWife === w.id) { delete s.sflags.dosWife; delete s.sflags.dosHusband; delete s.flags.dosSum; }
   setClaim(s, { kind: 'divorce', wid: w.id, by: by.id, fam: home?.id ?? '', hid: s.playerId, mores: opts.mores ?? '', fault: !!opts.fault, sum, kids: kidsOf(s, w, s.playerId) }, now(s) + randInt(s, 1, 3));
   return true;
