@@ -135,7 +135,9 @@ const PART = 18;
 const PARTS = Math.ceil(TOPICS.length / PART);
 /** The year whose talk it is: a Republic that has outlived Actium keeps the Republic's (engine/cotidieState.ts). */
 const talkYear = (s: GameState): number => dayYear(s) ?? s.year;
-const inYears = (s: GameState, t: { from?: number; to?: number }): boolean => { const y = talkYear(s); return (t.from === undefined || y >= t.from) && (t.to === undefined || y <= t.to); };
+/** The talk of a city that lost its army at Cannae: unsaid where that battle was won (R562). */
+const OF_CANNAE = new Set(['hn_son', 'hn_volones', 'hn_cannenses', 'hn_old', 'hq_w_stone', 'ht_glove', 'h_rings', 'ht_bread']);
+const inYears = (s: GameState, t: { id?: string; from?: number; to?: number }): boolean => { const y = talkYear(s); if (t.id && OF_CANNAE.has(t.id) && s.sflags.hwc_hannibal_cannae === 'won') return false; return (t.from === undefined || y >= t.from) && (t.to === undefined || y <= t.to); };
 /** The talk that names no year was written for the Republic between Zama and Actium: elsewhere it waits until the age's own is used up. */
 const TODAY = new Set(['war', 'law', 'unrest', 'grain', 'wants']); // but a war or a law of this month is news in any age
 const atHome = (s: GameState, t: { id: string; from?: number; caesar?: 1; where?: string }): boolean => t.from !== undefined || TODAY.has(t.id) || t.caesar === 1 || t.where === 'caesar' || (talkYear(s) >= -200 && talkYear(s) <= -31);
