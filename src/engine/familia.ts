@@ -248,7 +248,7 @@ export function familiaMonthly(s: GameState): void {
   else if (k === 'lend') s.pending.push({ eventId: 'familia_lend', ctx: { kind: 'friend', pid: friend!.id } });
   else {
     const fams = Object.values(s.families).filter((f) => !f.isPlayer && f.id !== s.playerFamilyId);
-    s.pending.push({ eventId: 'familia_hire', ctx: { fam: fams.length ? pick(s, fams).id : '', town: pick(s, HIRE_TOWNS) } });
+    s.pending.push({ eventId: 'familia_hire', ctx: { fam: fams.length ? pick(s, fams).id : '', town: pick(s, HIRE_TOWNS), n: (s.flags.familiaHireN = (s.flags.familiaHireN ?? 0) + 1) } });
   }
 }
 
@@ -287,10 +287,12 @@ function buy(s: GameState, c: Ctx, k: TroupeSize): string {
   return fx.join(`You buy ${k === 'small' ? 'twenty men' : 'forty of his best'} from ${lanista(s)}. They will live and train at his school at ${town(s)}, and he takes his share of every fee. ${n} the ${a} is yours`, fx.money(s, -t.cost));
 }
 
+/** Why a rich man gives his town a show under the emperors, in turn (ctx.n counts the hirings). */
+const HIRE_WHY = ['in memory of his wife, as senators do in their home towns', 'to thank the town for a statue that it has voted him', 'for the opening of the baths that he has paid for', 'because he promised them when he was made patron of the place, and has been reminded of it', 'in memory of his father, who left the money for it in his will'];
 function hireText(s: GameState, c: Ctx): string {
   const f = famOf(s, c);
   const lead = empire(s)
-    ? `${f ? `One of the ${gentes(f.nomen)}` : 'A senator'} is giving games at ${c.town || 'Capua'} in memory of his wife, as senators do in their home towns, and his freedman has come to hire your men`
+    ? `${f ? `One of the ${gentes(f.nomen)}` : 'A senator'} is giving games at ${c.town || 'Capua'} ${HIRE_WHY[((Number(c.n) || 1) - 1) % HIRE_WHY.length]}, and his freedman has come to hire your men`
     : `${f ? `The ${gentes(f.nomen)} are burying their father` : 'A great house is burying its father'}, a consular, and will give gladiators in the Forum in his honour, as the great houses do. The steward has come to hire your men`;
   const st = s.sflags.familiaStar ? ` ${starFull(s)} would fight in the last pair, the one the crowd comes for.` : '';
   const late = christianAge(s) ? ' Constantine\'s edict from Berytus calls such shows bloody and unfit for a time of peace, and the bishop preaches against them; but the town wants its games, and the seats are sold.' : '';

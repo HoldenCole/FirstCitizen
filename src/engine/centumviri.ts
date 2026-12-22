@@ -13,6 +13,7 @@
 // Annals 11.5-7), paid once the case was over (Pliny, Letters 5.9). The court faded in the third century, as the
 // emperors' own judges took its work.
 // The player's own family quarrels before this court are in events.ts (will_contested); here he pleads for others.
+import { imperialNames } from './factionNames';
 import type { Family, GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick } from './rng';
@@ -95,7 +96,7 @@ export function centumviriMonthly(s: GameState): void {
   const pc = player(s);
   if (s.gameOver || s.pending.length || pc.exiled) return;
   if (!courtSits(s) || !s.player.inRome || !isCitizen(s) || age(s, pc) < 18 || s.player.trial) return;
-  if (s.era === 'principate' && s.princepsId === s.playerId) return; // the emperor hears cases; he does not plead them
+  if (imperialNames(s) && s.princepsId === s.playerId) return; // the emperor hears cases; he does not plead them
   if (s.flags.cvAt !== undefined && s.stats.monthsPlayed - s.flags.cvAt < GAP) return;
   let id: string | undefined;
   if (greatEligible(s) && chance(s, 0.006)) id = 'centumviri_attia';

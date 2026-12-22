@@ -5,6 +5,7 @@
 // His enemies later argued that every law of that year was void. In 63 BC a tribune would not let Cicero make the
 // customary speech on leaving office; Cicero swore instead that he alone had saved the Republic, and the crowd swore
 // with him. When a man who hates you is elected consul beside you, the year becomes a duel.
+import { imperialNames } from './factionNames';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { proposeHooks } from './actions';
@@ -26,7 +27,7 @@ export const oathChance = (s: GameState) => fx.checkChance(s, 'oratory', 12);
 /** Your colleague in the consulship who hates you: a man of a rival house first, else anyone below −10. */
 export function hostileColleague(s: GameState): Person | undefined {
   const pc = player(s);
-  if (s.era === 'principate' || pc.currentOffice !== 'consul') return undefined;
+  if (imperialNames(s) || pc.currentOffice !== 'consul') return undefined;
   const rivalFams = new Set(rivals(s).map((r) => r.famId));
   const others = (s.magistrates.consul ?? []).map((id) => s.people[id]).filter((p): p is Person => !!p?.alive && p.id !== s.playerId && p.familyId !== s.playerFamilyId);
   // a rival house's man, a man who dislikes you, or a man of the other party who is no friend of yours

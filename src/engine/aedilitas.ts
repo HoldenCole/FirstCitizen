@@ -10,6 +10,7 @@ import { EVENTS, type EventDef } from './events';
 import { chance, pick } from './rng';
 import * as fx from './effects';
 import { addOpinion, addRelation, player, shortName, yearLabel } from './util';
+import { imperialNames } from './factionNames';
 import { enemyOf, remember } from './rivalState';
 import { reigningPrinceps } from './court';
 
@@ -23,6 +24,8 @@ export const BRIGADE = 3000;
 export const trophyOdds = (s: GameState) => fx.checkChance(s, 'oratory', 11);
 const SCENES = ['aedile_graziers', 'aedile_weights', 'aedile_trophies', 'aedile_brigade'] as const;
 
+/** the trials before the people had died out by the death of Augustus */
+const byPeople = (s: GameState) => !(imperialNames(s) && s.year >= 14);
 const aedile = (s: GameState) => player(s).currentOffice === 'aedile' && s.player.inRome && !player(s).exiled;
 const other = (s: GameState): Person | undefined => {
   const e = enemyOf(s);
@@ -56,10 +59,10 @@ const EV: Record<string, EventDef> = {
   aedile_graziers: {
     id: 'aedile_graziers', image: '🐄', title: () => 'Herds on the public land',
     valid: (s, c) => aedile(s) && !!man(s, c)?.alive,
-    text: (s, c) => `Your clerks have walked the public pastures and counted the cattle: thousands of head, grazing land that belongs to the Roman people, and paying nothing for it. The herds belong to the stewards of ${shortName(man(s, c))}. The law lets an aedile prosecute graziers before the people, and the fines are his to spend on the gods; aediles have paid for bronze doors on the Capitol that way.`,
+    text: (s, c) => `Your clerks have walked the public pastures and counted the cattle: thousands of head, grazing land that belongs to the Roman people, and paying nothing for it. The herds belong to the stewards of ${shortName(man(s, c))}. ${byPeople(s) ? 'The law lets an aedile prosecute graziers before the people, and the fines are his to spend on the gods; aediles have paid for bronze doors on the Capitol that way.' : 'The people try nobody now, but an aedile may still lay a fine, within the limit the Senate has set him, and spend it on the gods; there are bronze doors on the Capitol that were paid for that way.'}`,
     options: [
-      { label: 'Prosecute them before the people.', hint: (s, c) => `Dignitas +3 and popularity +2 (a gilded shield for Jupiter from the fines); ${man(s, c) ? `${shortName(man(s, c))}'s house −10, and they remember` : 'his house −10'}`,
-        effect: (s, c) => { const p = man(s, c); addRelation(s, p.familyId, -10); remember(s, p.familyId, 'you fined their stewards for grazing on public land', 'court'); return fx.join('The people convict, the fines are paid, and a gilded shield goes up on the temple of Jupiter with your name under it', fx.dignitas(s, 3), fx.popularity(s, 2), `${shortName(p)}'s house −10`); } },
+      { label: 'Prosecute them before the people.', labelFn: (s) => (byPeople(s) ? 'Prosecute them before the people.' : 'Fine them, the full sum the law allows.'), hint: (s, c) => `Dignitas +3 and popularity +2 (a gilded shield for Jupiter from the fines); ${man(s, c) ? `${shortName(man(s, c))}'s house −10, and they remember` : 'his house −10'}`,
+        effect: (s, c) => { const p = man(s, c); addRelation(s, p.familyId, -10); remember(s, p.familyId, 'you fined their stewards for grazing on public land', 'court'); return fx.join(`${byPeople(s) ? 'The people convict, the fines are paid,' : 'The fines are cried in the Forum and paid,'} and a gilded shield goes up on the temple of Jupiter with your name under it`, fx.dignitas(s, 3), fx.popularity(s, 2), `${shortName(p)}'s house −10`); } },
       { label: 'Take a quiet payment to forget the count.', hint: () => `+${GRAZE_BRIBE.toLocaleString('en-US')} denarii; ${Math.round(GRAZE_LEAK * 100)}% it comes out (dignitas −4, bribery risk +10)`,
         effect: (s, c) => { const p = man(s, c); addOpinion(p, 5, 'You were reasonable about the pastures'); if (fx.roll(s, GRAZE_LEAK)) { s.player.bribeRisk += 10; return fx.join('A herdsman talks in a tavern', fx.money(s, GRAZE_BRIBE), fx.dignitas(s, -4), 'Bribery risk +10'); } return fx.join('A purse arrives, and the count is lost', fx.money(s, GRAZE_BRIBE), `${shortName(p)} +5`); } },
       { label: 'Let it go: every great house grazes the public land.', hint: () => 'Dignitas −1', effect: (s) => fx.join('Your clerks are told to count something else', fx.dignitas(s, -1)) },

@@ -15,6 +15,7 @@
 // (Cicero, de Oratore 3.4). On 1 September 44 BC Antony threatened to come with workmen and pull down Cicero's house for
 // staying away: "what is there beyond a pledge or a fine?" (Philippics 1.12). Augustus raised the fines for absence
 // without excuse, and when too many were guilty had one in five drawn by lot to pay (Cassius Dio 54.18.3, 55.3.1-3).
+import { imperialNames } from './factionNames';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick } from './rng';
@@ -162,7 +163,7 @@ export function senatusMunusMonthly(s: GameState): void {
 
 const C = (s: GameState, c: Record<string, unknown>) => s.people[String(c.cid)];
 const SUM = (c: Record<string, unknown>) => Number(c.sum) || 500;
-const imperial = (s: GameState) => s.era === 'principate';
+const imperial = (s: GameState) => imperialNames(s);
 
 const EV: Record<string, EventDef> = {
   libera_legatio: {
@@ -223,7 +224,7 @@ const EV: Record<string, EventDef> = {
         effect: (s, c) => {
           const p = C(s, c);
           addOpinion(p, DEFY_OPINION, 'you defied his summons to the Senate');
-          if (Number(c.rival)) remember(s, p.familyId, `defied ${shortName(p)}'s summons to the Senate`, 'insult');
+          if (Number(c.rival)) remember(s, p.familyId, `you defied ${shortName(p)}'s summons to the Senate`, 'insult');
           const out = fx.join(`You send his ${imperial(s) ? 'clerk' : 'lictors'} away with a message for the consul that the Forum repeats by evening`, fx.popularity(s, DEFY_POPULARITY), fx.dignitas(s, DEFY_DIGNITAS), `${shortName(p)}'s opinion ${DEFY_OPINION}`);
           return chance(s, seizeChance(c)) ? fx.join(out, `${shortName(p)} sends his lictors back with a warrant. They take twice the silver`, fx.money(s, -SUM(c) * 2)) : fx.join(out, 'He lets it drop, this time');
         } },

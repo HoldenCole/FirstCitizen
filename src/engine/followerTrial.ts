@@ -39,7 +39,7 @@ const acquitted = (s: GameState, c: Record<string, unknown>, how: string) => {
 };
 const convicted = (s: GameState, c: Record<string, unknown>, how: string) => {
   const f = F(s, c); dropFollower(s, f); exileNpc(s, f);
-  remember(s, A(s, c).familyId, `convicted your man ${shortName(f)}`, 'court');
+  remember(s, A(s, c).familyId, `you stood behind ${shortName(f)} when they had him convicted`, 'court');
   return fx.join(`${how} ${shortName(f)} is convicted and goes into exile`, `followers: ${followers(s).length}`, fx.dignitas(s, -2));
 };
 

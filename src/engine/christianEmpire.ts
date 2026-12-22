@@ -290,6 +290,8 @@ const serving = (s: GameState): boolean => !!(s.player.staffPost || s.player.sol
  *  libelli of 250); none is known from 304, when the officials called the names from a list (Eusebius, Martyrs of
  *  Palestine 3.1, 4.8) */
 function sacrificeEvent(id: string, title: string, intro: string | ((s: GameState) => string), prison: number, bribe: number, papers = true): EventDef {
+  /** whose certificate lies in the box at home (annusDecii.ts hg_dec_news) */
+  const paper = (s: GameState): void => { if (papers) s.sflags.decianPaper = s.playerId; };
   return {
     id, image: '🔥', title: () => title,
     text: (s) => `${typeof intro === 'string' ? intro : intro(s)}${isChristian(s) ? '\n\nYou are a Christian. To sacrifice is to deny Christ. The bishops are clear: those who do have lapsed, and may be refused communion for years, perhaps forever.' : ''}`,
@@ -298,6 +300,7 @@ function sacrificeEvent(id: string, title: string, intro: string | ((s: GameStat
         label: papers ? 'Sacrifice and take the certificate.' : 'Sacrifice when your name is called.',
         hint: (s) => (isChristian(s) ? 'You go free; you have lapsed and leave the Church; stress +25' : 'Pietas +3; the Princeps notes your loyalty (his opinion +2)'),
         effect: (s) => {
+          paper(s);
           if (isChristian(s)) { leaveChurch(s); return fx.join(papers ? 'The incense smokes. You walk out with the paper in your hand and cannot look at anyone' : 'The incense smokes. The clerk makes a mark beside your name, and you walk out and cannot look at anyone', fx.stress(s, 25)); }
           const pr = reigningPrinceps(s);
           if (pr) addOpinion(pr, 2);
@@ -309,6 +312,7 @@ function sacrificeEvent(id: string, title: string, intro: string | ((s: GameStat
         hint: () => 'Senators only. The Princeps\' opinion +6; dignitas +5, stress +5; the Christians will remember your name',
         blocked: (s) => (!player(s).senator ? 'Only a senator is asked.' : isChristian(s) ? 'You cannot.' : null),
         effect: (s) => {
+          paper(s);
           s.flags.persecutor = 1;
           const pr = reigningPrinceps(s);
           if (pr) addOpinion(pr, 6);
@@ -322,7 +326,7 @@ function sacrificeEvent(id: string, title: string, intro: string | ((s: GameStat
         effect: (s) => {
           const parts = [fx.money(s, -bribe)];
           if (isChristian(s)) { s.flags.libellaticus = 1; parts.push(merit(s, -10)); }
-          if (rand(s) < 0.8) return fx.join(...parts, papers ? 'The paper is in your strongbox. You never went near the altar' : 'There is a mark beside your name on the list. You never went near the altar');
+          if (rand(s) < 0.8) { paper(s); return fx.join(...parts, papers ? 'The paper is in your strongbox. You never went near the altar' : 'There is a mark beside your name on the list. You never went near the altar'); }
           if (isChristian(s)) s.pending.unshift({ eventId: 'christian_denounced', ctx: {} });
           return fx.join(...parts, isChristian(s) ? 'The clerk is arrested and names everyone who paid him' : fx.dignitas(s, -10), isChristian(s) ? '' : 'The fraud comes out. Your neighbours wonder what you have to hide');
         },

@@ -2,6 +2,7 @@
 // Caecilius, a former quaestor of his, to claim the prosecution and lose it gently. Before the trial a court of jurors
 // heard both men and chose the accuser. Cicero won the hearing, and then the case. The same contest awaits any man the
 // provincials come to: first beat the friendly prosecutor, then the governor.
+import { imperialNames } from './factionNames';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { scheduleTrial } from './courts';
@@ -24,7 +25,7 @@ export function pair(s: GameState): [Person, Person] | undefined {
 
 export function divinatioMonthly(s: GameState): void {
   const pc = player(s);
-  if (s.gameOver || pc.exiled || s.pending.length || s.player.trial || !s.player.inRome || !pc.senator || s.era === 'principate' || s.year < -149 || age(s, pc) < 27) return;
+  if (s.gameOver || pc.exiled || s.pending.length || s.player.trial || !s.player.inRome || !pc.senator || imperialNames(s) || s.year < -149 || age(s, pc) < 27) return;
   if (s.stats.monthsPlayed - (s.flags.divinatioAt ?? -999) < 120 || !chance(s, 0.006)) return;
   const pr = pair(s);
   if (!pr) return;

@@ -1,12 +1,13 @@
 // The imperial court: ruling as Princeps (prefect, heir, commendation, crises), or living under one
 // (salutatio, suspicion, plots, posts at court) — and the succession that decides whether a dynasty lasts.
+import { imperialNames } from './factionNames';
 import type { GameState, Person } from './types';
 import { EVENTS, grainWar, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { ACTIONS, notInRome, type ActionDef } from './actions';
 import { chance, clamp, pick, rand } from './rng';
 import { addOpinion, addRelation, age, hasHeld, log, player, isPrinceps, rankOf, shortName, stat, wearsPurple, yearLabel, alliedFamilies, gentes, vary } from './util';
 import { currentHeir, killPerson, playerDies } from './family';
-import { heirNote } from './heirNote';
+import { heirNote, hostisNote } from './heirNote';
 import { beginCivilWar, strongmanCandidates, throneClaimant } from './era';
 import { exilePlayer } from './courts';
 import * as fx from './effects';
@@ -456,8 +457,8 @@ const COURT_EVENTS: Record<string, EventDef> = {
     weight: (s) => { const p = reigningPrinceps(s); return p && p.opinion > 35 && !s.flags.amicus && rankOf(s, player(s)) >= 3 && s.player.inRome && !s.player.command ? 3 : 0; }, cooldown: 36,
     valid: (s) => !!reigningPrinceps(s) && s.player.inRome && !s.player.command,
     options: [
-      { label: 'Accept with gratitude.', hint: (s) => `Dignitas +30, influence +15; +5 in elections while he reigns; ${s.era === 'principate' ? 'old senators' : 'old republicans'} sneer (${s.era === 'principate' ? 'Traditionalists' : 'Optimates'} −5)`, effect: (s) => { s.flags.amicus = 1; s.sflags.amicusOf = s.princepsId!; return fx.join(fx.dignitas(s, 30), fx.influence(s, 15), fx.standing(s, 'optimates', -5)); } },
-      { label: 'Decline: you serve the Republic.', labelFn: (s) => (s.era === 'principate' ? 'Decline: you serve the Senate, not the palace.' : 'Decline: you serve the Republic.'), hint: (s) => `His opinion −10; ${s.era === 'principate' ? 'Traditionalists' : 'Optimates'} +8, dignitas +10`, effect: (s) => { addOpinion(reigningPrinceps(s)!, -10); return fx.join(fx.standing(s, 'optimates', 8), fx.dignitas(s, 10)); } },
+      { label: 'Accept with gratitude.', hint: (s) => `Dignitas +30, influence +15; +5 in elections while he reigns; ${imperialNames(s) ? 'old senators' : 'old republicans'} sneer (${imperialNames(s) ? 'Traditionalists' : 'Optimates'} −5)`, effect: (s) => { s.flags.amicus = 1; s.sflags.amicusOf = s.princepsId!; return fx.join(fx.dignitas(s, 30), fx.influence(s, 15), fx.standing(s, 'optimates', -5)); } },
+      { label: 'Decline: you serve the Republic.', labelFn: (s) => (imperialNames(s) ? 'Decline: you serve the Senate, not the palace.' : 'Decline: you serve the Republic.'), hint: (s) => `His opinion −10; ${imperialNames(s) ? 'Traditionalists' : 'Optimates'} +8, dignitas +10`, effect: (s) => { addOpinion(reigningPrinceps(s)!, -10); return fx.join(fx.standing(s, 'optimates', 8), fx.dignitas(s, 10)); } },
     ],
   },
   court_suspicion: {
@@ -476,7 +477,7 @@ const COURT_EVENTS: Record<string, EventDef> = {
     valid: (s) => !!reigningPrinceps(s),
     options: [
       {
-        label: 'Join them, and lead.', hint: (s) => `Success ${pct(plotChance(s))}: he dies (dignitas +20), then ${pct(acclaimChance(s))} that you are acclaimed Princeps (dignitas +100 instead); if the plot fails, 50% you are executed${heirNote(s)}, otherwise exile for 10 years (a fine of 35% of your money, dignitas −40%, popularity −15) and his opinion −40`,
+        label: 'Join them, and lead.', hint: (s) => `Success ${pct(plotChance(s))}: he dies (dignitas +20), then ${pct(acclaimChance(s))} that you are acclaimed Princeps (dignitas +100 instead); if the plot fails, 50% you are executed${hostisNote(s)}, otherwise exile for 10 years (a fine of 35% of your money, dignitas −40%, popularity −15) and his opinion −40`,
         effect: (s) => {
           const pr = reigningPrinceps(s)!;
           if (rand(s) < plotChance(s)) {
@@ -493,12 +494,12 @@ const COURT_EVENTS: Record<string, EventDef> = {
             if (next) { npcTakesPurple(s, next); next.opinion = Math.min(next.opinion, -10); }
             return fx.join('The tyrant is dead — but the legions choose another master.', fx.dignitas(s, 20));
           }
-          if (chance(s, 0.5)) { playerDies(s, 'executed for conspiracy'); return ''; }
+          if (chance(s, 0.5)) { playerDies(s, 'executed for conspiracy', true); return ''; }
           addOpinion(pr, -40);
           return fx.join('The plot is betrayed. You escape with your life.', exilePlayer(s, 10));
         },
       },
-      { label: 'Betray them to the Princeps.', hint: (s) => `His opinion +40; dignitas +20, ${s.era === 'principate' ? 'Traditionalists' : 'Optimates'} −10; a senator who dislikes you, if there is one, is executed (his house −40)`, effect: (s) => {
+      { label: 'Betray them to the Princeps.', hint: (s) => `His opinion +40; dignitas +20, ${imperialNames(s) ? 'Traditionalists' : 'Optimates'} −10; a senator who dislikes you, if there is one, is executed (his house −40)`, effect: (s) => {
         const pr = reigningPrinceps(s)!;
         addOpinion(pr, 40);
         const victims = Object.values(s.people).filter((p) => p.alive && p.senator && p.familyId !== s.playerFamilyId && p.opinion < 0);

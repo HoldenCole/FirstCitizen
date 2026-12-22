@@ -30,6 +30,7 @@
 // other suitors of engine/familyVoices.ts) and in sflags.nuptBride / nuptGroom, with flags.nuptB_<bride> marking the
 // promise as this module's. The module ends a betrothal itself when the father dies or the pair can no longer marry,
 // so none of these keys need clearing at a succession. The wedding is engine/family.ts#marry.
+import { imperialNames } from './factionNames';
 import type { GameState, Person } from './types';
 import { isFreedman, wasSlave } from './libertusState';
 import { EVENTS, type EventDef } from './events';
@@ -110,7 +111,7 @@ const G = (s: GameState, c: Ctx): Person | undefined => s.people[String(c.g)];
 const house = (s: GameState, g: Person) => `the ${gentes(s.families[g.familyId]?.nomen ?? g.nomen)}`;
 const Cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const motherOf = (s: GameState, d: Person): Person | undefined => { const m = d.motherId ? s.people[d.motherId] : undefined; return m?.alive ? m : undefined; };
-const optName = (s: GameState) => (s.era === 'principate' ? 'Traditionalists' : 'Optimates');
+const optName = (s: GameState) => (imperialNames(s) ? 'Traditionalists' : 'Optimates');
 
 /** The wedding feast: 3% of your money, at least 1,500. */
 export const feastCost = (s: GameState) => Math.round(Math.max(1500, s.player.money * 0.03) / 100) * 100;
@@ -125,7 +126,7 @@ export function weddingDelay(s: GameState): number {
   return k;
 }
 /** A sumptuary law is being enforced (as engine/sumptuary.ts has it: the lex sumptuaria, or Caesar's dictatorship). */
-export const sumptuaryWatch = (s: GameState) => s.era !== 'principate' && ((s.year >= -46 && s.year <= -44 && s.people[s.sflags.dictator ?? '']?.hist === 'caesar') || lawEnacted(s, 'lex_sumptuaria'));
+export const sumptuaryWatch = (s: GameState) => !imperialNames(s) && ((s.year >= -46 && s.year <= -44 && s.people[s.sflags.dictator ?? '']?.hist === 'caesar') || lawEnacted(s, 'lex_sumptuaria'));
 /** The spelt-bread rite: both houses patrician, a pagan father, and before the old priesthoods fade. */
 export const farreumOpen = (s: GameState, g: Person) => !!s.families[s.playerFamilyId]?.patrician && !!s.families[g.familyId]?.patrician && !isChristian(s) && s.year < 300;
 
@@ -324,7 +325,7 @@ const EV: Record<string, EventDef> = {
       const m = motherOf(s, d);
       const omen = isChristian(s) ? 'A priest will bless them when they have given their consent.' : 'Before dawn the auspex watched the sky from your roof and called the birds favourable. He always does.';
       const law = sumptuaryWatch(s) ? ' The sumptuary law caps a wedding dinner, and there are men in Rome who count other men\'s dishes.'
-        : s.era === 'principate' && s.year >= -18 && s.year < 100 ? ' Augustus\' law allows a thousand sesterces for a wedding feast. Nobody has kept to it in years.' : '';
+        : imperialNames(s) && s.year >= -18 && s.year < 100 ? ' Augustus\' law allows a thousand sesterces for a wedding feast. Nobody has kept to it in years.' : '';
       return `Last night ${shortName(d)} slept in the tunic woven on the upright loom, her hair in a yellow net, and this morning she ${isChristian(s) ? 'put her dolls away in a chest' : 'gave her dolls to Venus'}: she is a girl no longer. ${m ? `Her mother ${shortName(m)}` : 'The eldest matron of the house'} parts her hair into six locks with the bent point of a spear, as brides' hair has been parted since Romulus; then comes the flame-coloured veil, and round her waist a belt of wool tied in the knot of Hercules, which only her husband may untie.\n\n${omen} ${shortName(g)} and his kinsmen are at the door. On the table lie the tablets of the dowry, ${fmtMoney(dowryOf(s))} denarii, waiting for the witnesses' seals. The rest is the feast, and the feast is yours to give.${law}`;
     },
     options: [

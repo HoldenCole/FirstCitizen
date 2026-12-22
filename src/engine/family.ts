@@ -1,3 +1,4 @@
+import { imperialNames } from './factionNames';
 import { dropPersonal } from './successionKeys';
 import { dowryOfWife, recordDowry } from './dowryState';
 import { dropDeadTrial } from './courts';
@@ -217,12 +218,23 @@ export function divorce(s: GameState, personId: string, dowry: 'pay' | 'returned
   return ['The marriage is dissolved. Her family is offended (−35)', ...parts].join('; ') + '.';
 }
 
+/** Away from his wife: abroad on any errand, with the legions, or in exile. */
+const fromHome = (s: GameState): boolean => !s.player.inRome || !!s.player.soldier || !!s.player.command || !!player(s).exiled;
+/** Was the head of the house away in the month a child born now was got? His last absence is kept as two dates (absFrom, absTo). */
+function gotWhileAway(s: GameState, now: number): boolean {
+  if (fromHome(s)) { if (s.flags.absFrom === undefined || s.flags.absTo !== undefined) { s.flags.absFrom = now; delete s.flags.absTo; } }
+  else if (s.flags.absFrom !== undefined && s.flags.absTo === undefined) s.flags.absTo = now;
+  const from = s.flags.absFrom, got = now - 9;
+  return from !== undefined && got >= from && (s.flags.absTo === undefined || got < s.flags.absTo);
+}
+
 /** Monthly chance of births in the player's house */
 export function birthTick(s: GameState): void {
+  const away = gotWhileAway(s, s.year * 12 + s.month);
   for (const w of playerFamilyMembers(s)) {
     if (w.gender !== 'f' || !w.spouseId) continue;
     const h = s.people[w.spouseId];
-    if (!h?.alive) continue;
+    if (!h?.alive || (away && h.id === s.playerId)) continue;
     const a = age(s, w);
     if (a < 15 || a > 44) continue;
     const kids = w.childrenIds.length;
@@ -397,6 +409,7 @@ export function relationLabel(s: GameState, p: Person): string {
   if (parents.some((x) => x && p.childrenIds.some((c) => f(c)?.fatherId === x.fatherId && x.fatherId && f(c)?.id !== x.id))) return m ? 'uncle' : 'aunt';
   if (p.spouseId && sib(f(p.spouseId))) return m ? 'brother-in-law' : 'sister-in-law';
   if (p.childrenIds.some((c) => sib(f(c))) || p.childrenIds.includes(pc.id)) return m ? 'stepfather' : 'stepmother';
+  if (putAway(s, pc, p)) return m ? 'former husband' : 'former wife';
   return m ? 'kinsman' : 'kinswoman';
 }
 
@@ -439,7 +452,12 @@ export function currentHeir(s: GameState): Person | undefined {
 /** the scenes still waiting when the head of the house dies that his heir should see (the rest were his own business) */
 const SURVIVES_HIM = new Set(['death_in_family', 'succession']);
 
-export function playerDies(s: GameState, cause: string): void {
+/** What a public enemy's house pays the treasury: the quarter an emperor takes of a dead usurper's estate (engine/purple.ts). */
+export const HOSTIS_SHARE = 0.25;
+
+/** `hostis`: he dies a public enemy, beaten in arms against the state or executed for it. No procession, no speech from the
+ *  Rostra, no kings in mourning, and the treasury takes its share of what he had. */
+export function playerDies(s: GameState, cause: string, hostis = false): void {
   const pc = player(s);
   const heir = currentHeir(s);
   const deadRank = rankOf(s, pc); // before anything changes: the world mourns a great man (engine/luctusGentium.ts, R516)
@@ -462,7 +480,7 @@ export function playerDies(s: GameState, cause: string): void {
   }
   s.families[s.playerFamilyId].prestige += Math.round(pc.dignitas / 40);
   // a Princeps is judged by the Senate he leaves behind: a god, or a name chiselled from every stone
-  if (s.era === 'principate' && s.princepsId === pc.id) {
+  if (imperialNames(s) && s.princepsId === pc.id) {
     const favour = s.flags.senateFavour ?? 40;
     if (favour >= 55) { s.families[s.playerFamilyId].prestige += 20; s.player.houseHistory.push(`${yearLabel(s.year)}: the Senate declared ${fullName(pc)} a god, Divus.`); log(s, `The Senate votes ${fullName(pc)} among the gods. A witness swears he saw his spirit rise from the pyre.`, 'good'); }
     else if (favour <= 20) { s.families[s.playerFamilyId].prestige -= 15; s.player.houseHistory.push(`${yearLabel(s.year)}: the Senate condemned the memory of ${fullName(pc)}.`); log(s, `The Senate condemns the memory of ${fullName(pc)}. His statues are thrown down and his name chiselled from the stones.`, 'bad'); }
@@ -490,10 +508,13 @@ export function playerDies(s: GameState, cause: string): void {
   }
   takePatronShare(s, pc.id); // a freedman's patron comes first (engine/libertusState.ts)
   delete s.flags.latinus;
+  const fine = hostis ? Math.round(Math.max(0, s.player.money) * HOSTIS_SHARE) : 0;
+  if (fine) { s.player.money -= fine; log(s, `${shortName(pc)} died an enemy of the state, and the treasury takes a quarter of his estate (${fine.toLocaleString()} denarii).`, 'bad'); }
   const estateBefore = s.player.money;
-  const funeral = Math.round(Math.max(0, s.player.money) * 0.1);
+  const funeral = hostis ? 0 : Math.round(Math.max(0, s.player.money) * 0.1);
   const { crowns, after } = passHouse(s, pc, heir, deadRank, { estateBefore, funeral });
-  s.pending.unshift({ eventId: 'succession', ctx: { heirId: heir.id, funeral, deceased: fullName(pc), age: a, deadId: pc.id, cause, crowns, ...(high ? { high } : {}), ...before, ...after } });
+  if (hostis) delete s.sflags.luctusGentium; // no court orders mourning for a man Rome has killed
+  s.pending.unshift({ eventId: 'succession', ctx: { heirId: heir.id, funeral, deceased: fullName(pc), age: a, deadId: pc.id, cause, crowns, ...(hostis ? { hostis: 1, fine } : {}), ...(high ? { high } : {}), ...before, ...after } });
   // his last scene comes before his funeral: a deathbed if death came slowly, a few lines if it came at once (engine/valetudo.ts)
   if (scene) s.pending.unshift(scene);
 }

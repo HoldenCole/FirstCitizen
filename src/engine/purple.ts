@@ -16,7 +16,7 @@ import { killPerson, playerDies } from './family';
 import { absMonth, exilePlayer } from './courts';
 import { governorOf } from './provstate';
 import { TACTICS, tacticDesc, type Tactic } from './military';
-import { heirNote } from './heirNote';
+import { hostisNote } from './heirNote';
 import { beginCivilWar, throneClaimant } from './era';
 import * as fx from './effects';
 
@@ -714,24 +714,24 @@ const PURPLE_EVENTS: Record<string, EventDef> = {
       },
       {
         label: 'Send the purple cloak to the emperor and beg his mercy.',
-        hint: (s) => `Mercy ${pct(clamp(clemency(s) + 0.25, 0.05, 0.85))}: he sends you to an island (exile for 20 years: a fine of 35% of your money, dignitas −40%, popularity −15); otherwise you are executed${heirNote(s)}`,
+        hint: (s) => `Mercy ${pct(clamp(clemency(s) + 0.25, 0.05, 0.85))}: he sends you to an island (exile for 20 years: a fine of 35% of your money, dignitas −40%, popularity −15); otherwise you are executed${hostisNote(s)}`,
         effect: (s) => {
           const p = clamp(clemency(s) + 0.25, 0.05, 0.85);
           const name = foeName(s);
           standDown(s);
           if (rand(s) < p) return fx.join(`${name} is merciful, as emperors who have won can afford to be.`, exilePlayer(s, 20));
-          playerDies(s, `executed on the orders of ${name}, after his legions had hailed him emperor`);
+          playerDies(s, `executed on the orders of ${name}, after his legions had hailed him emperor`, true);
           return '';
         },
       },
       {
         label: 'Flee across the frontier before your own men sell you.',
-        hint: (s) => `Escape ${pct(fleeOdds(s))}: exile for 10 years (a fine of 35% of your money, dignitas −40%, popularity −15); otherwise your own soldiers kill you for the reward${heirNote(s)}`,
+        hint: (s) => `Escape ${pct(fleeOdds(s))}: exile for 10 years (a fine of 35% of your money, dignitas −40%, popularity −15); otherwise your own soldiers kill you for the reward${hostisNote(s)}`,
         effect: (s) => {
           const p = fleeOdds(s);
           standDown(s);
           if (rand(s) < p) return fx.join('You ride out by night with a handful of horsemen and cross the frontier.', exilePlayer(s, 10, { town: { name: 'the lands beyond the frontier', what: 'out of reach of the man you rose against' } }));
-          playerDies(s, 'killed by his own soldiers, who carried his head to the emperor');
+          playerDies(s, 'killed by his own soldiers, who carried his head to the emperor', true);
           return '';
         },
       },
@@ -804,22 +804,22 @@ const PURPLE_EVENTS: Record<string, EventDef> = {
     id: 'purple_lost', image: '☠', title: () => 'The Purple Lost',
     text: () => 'Your army is broken. Men who hailed you emperor a few months ago are tearing your portrait from their standards to save their own lives. A freedman offers you a sword.',
     options: [
-      { label: 'Die by your own hand, as Otho did, to spare Rome a longer war.', hint: (s) => `You die by your own hand${heirNote(s)}`, effect: (s) => { playerDies(s, 'by his own hand, as Otho did, after his legions were beaten'); return ''; } },
+      { label: 'Die by your own hand, as Otho did, to spare Rome a longer war.', hint: (s) => `You die by your own hand${hostisNote(s)}`, effect: (s) => { playerDies(s, 'by his own hand, as Otho did, after his legions were beaten', true); return ''; } },
       {
         label: 'Flee, and hide until the hunt is over.',
-        hint: (s) => `Escape ${pct(fleeOdds(s))}: exile for 10 years (a fine of 35% of your money, dignitas −40%, popularity −15); otherwise you are cut down as you flee${heirNote(s)}`,
+        hint: (s) => `Escape ${pct(fleeOdds(s))}: exile for 10 years (a fine of 35% of your money, dignitas −40%, popularity −15); otherwise you are cut down as you flee${hostisNote(s)}`,
         effect: (s) => {
           if (rand(s) < fleeOdds(s)) return exilePlayer(s, 10);
-          playerDies(s, 'cut down while fleeing after his legions were beaten');
+          playerDies(s, 'cut down while fleeing after his legions were beaten', true);
           return '';
         },
       },
       {
         label: 'Throw yourself on the emperor\'s mercy.',
-        hint: (s) => `Mercy ${pct(clemency(s))}: he sends you to an island (exile for 20 years: a fine of 35% of your money, dignitas −40%, popularity −15); otherwise you are executed${heirNote(s)}`,
+        hint: (s) => `Mercy ${pct(clemency(s))}: he sends you to an island (exile for 20 years: a fine of 35% of your money, dignitas −40%, popularity −15); otherwise you are executed${hostisNote(s)}`,
         effect: (s) => {
           if (rand(s) < clemency(s)) return fx.join('He has won; he can afford to be merciful.', exilePlayer(s, 20));
-          playerDies(s, 'executed as a public enemy after his legions were beaten');
+          playerDies(s, 'executed as a public enemy after his legions were beaten', true);
           return '';
         },
       },

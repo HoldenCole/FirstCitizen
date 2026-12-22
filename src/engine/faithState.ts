@@ -1,6 +1,7 @@
 // Faith and the state (pure helpers, no events). The legal standing of the Christians, how fast the
 // Church grows under each policy, what a policy does to the peace of the Empire, the Christians of
 // each region, the faith you are born into, and the patron gods and saints.
+import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { christianShare, isChristian, rel } from './religionState';
 
@@ -71,7 +72,7 @@ export function birthChristianChance(year: number, origin: string): number {
 
 /** the effect of religious policy on the peace of the Empire (a stability target part) */
 export function policyStability(s: GameState): number {
-  if (s.era !== 'principate' || s.year < 40) return 0;
+  if (!imperialNames(s) || s.year < 40) return 0;
   const share = rel(s).christians;
   switch (christianStatus(s)) {
     case 0: return Math.max(-10, -share * 0.35) + (share < 3 ? 1 : 0); // hunting a tenth of your subjects tears cities apart

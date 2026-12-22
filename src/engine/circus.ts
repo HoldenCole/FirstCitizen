@@ -30,6 +30,7 @@
 // scene), circusNoStar (the year he sent a driver away), circusLastName, circusMastersYr, circusChantYr, circusBishop, and
 // circusCaesar_<emperor key> once a reign. Every key but the last two is cleared at succession in family.ts (an heir
 // is not asked about his colour twice by one emperor, and the driver names keep turning over).
+import { imperialNames } from './factionNames';
 import { caesarInRome } from './presence';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
@@ -254,7 +255,7 @@ export function circusMonthly(s: GameState): void {
   }
   if (s.year - (s.flags.circusChantYr ?? -999) >= CHANT_YEARS) {
     // the crowd's chant and hiss are for a subject: the man in the imperial box hears acclamations of another kind
-    const subject = !(s.era === 'principate' && s.princepsId === s.playerId);
+    const subject = !(imperialNames(s) && s.princepsId === s.playerId);
     if (subject && s.player.popularity >= CHEER_AT) open.push({ w: 2, make: () => { s.flags.circusChantYr = s.year; return { eventId: 'circus_cheer', ctx: {} }; } });
     else if (subject && s.player.popularity <= HISS_AT) open.push({ w: 2, make: () => { s.flags.circusChantYr = s.year; return { eventId: 'circus_hiss', ctx: {} }; } });
   }

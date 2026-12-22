@@ -11,6 +11,7 @@
 // 1877 ff.) and the seven cohorts of the watch (vigiles, from AD 6; Cassius Dio 55.26; Digest 1.15).
 // Each post pays a salary, has duties that build merit, and brings crises. Merit decides how the
 // Princeps remembers you when the post ends.
+import { imperialNames } from './factionNames';
 import { fieldBar, staffBar, tooOldFor } from './oldAgeState';
 import { isCitizen } from './citizenState';
 import type { GameState, StatKey } from './types';
@@ -120,7 +121,7 @@ export const POST_BY_ID: Record<string, PostDef> = Object.fromEntries(POSTS.map(
 
 /** Senatorial provinces are governed by proconsuls chosen by lot; the rest belong to the Princeps. */
 export const SENATORIAL = new Set(['asia', 'africa', 'macedonia', 'hispania_ulterior', 'gallia_transalpina', 'sicilia', 'cilicia']);
-export const provinceKind = (s: GameState, id: string) => (s.era !== 'principate' ? 'republican' : SENATORIAL.has(id) ? 'senatorial' : 'imperial');
+export const provinceKind = (s: GameState, id: string) => (!imperialNames(s) ? 'republican' : SENATORIAL.has(id) ? 'senatorial' : 'imperial');
 
 const reigning = (s: GameState) => (s.era === 'principate' && s.princepsId && s.princepsId !== s.playerId ? s.people[s.princepsId] : undefined);
 // a man at his studies abroad is offered no post until the course is done (engine/education.ts, R483)
@@ -208,6 +209,7 @@ function endPost(s: GameState, why: 'term' | 'resign' | 'recalled'): string {
 export function imperialMonthly(s: GameState): void {
   // a scenario's pretender rises in spring
   // (Constantine crossed the Alps in spring but reached Rome only in October 312)
+  if (s.sflags.pretender && s.sflags.pretender === s.princepsId) delete s.sflags.pretender; // he has the throne already
   if (s.sflags.pretender && s.era === 'principate' && s.month >= (s.people[s.sflags.pretender]?.hist === 'constantine' ? 8 : 3) && s.people[s.sflags.pretender]?.alive) {
     const id = s.sflags.pretender;
     delete s.sflags.pretender;
@@ -218,8 +220,9 @@ export function imperialMonthly(s: GameState): void {
   const pc = player(s);
   const post = s.player.post;
   const pr = reigning(s);
-  // a post lapses with the Princeps who gave it, if no emperor rules any more, or if you hold a command instead
-  if (post && (s.era !== 'principate' || s.player.command)) {
+  // a post lapses if no emperor rules any more, if you hold a command instead, or if you are the man who has risen
+  // against the emperor who gave it. In a war between two others for the throne its holder stays at his desk.
+  if (post && (!imperialNames(s) || s.player.command || (s.era === 'civil_war' && s.sflags.cwRebel === s.playerId))) {
     (s.player.postsHeld ??= []).push(post.id);
     delete s.player.post;
     if (!s.player.command && !player(s).exiled) s.player.inRome = true;
@@ -229,7 +232,7 @@ export function imperialMonthly(s: GameState): void {
   if (post) {
     post.merit = clamp(post.merit - 0.6, 0, 100);
     if (absMonth(s) >= post.until) {
-      if (!s.pending.some((e) => e.eventId === 'post_ends')) s.pending.push({ eventId: 'post_ends', ctx: { id: post.id, v: fresh(s, 'postEnds', [0, 1, 2, 3, 4, 5, 6, 7, 8], 2) } });
+      if (!s.pending.some((e) => e.eventId === 'post_ends')) s.pending.push({ eventId: 'post_ends', ctx: { id: post.id, v: endingOf(s) } });
       return;
     }
     if (post.merit < 15 && pr && chance(s, 0.1)) { s.pending.push({ eventId: 'post_recalled', ctx: { id: post.id } }); return; }
@@ -295,7 +298,8 @@ type Ctx = Record<string, string | number>;
 interface Delta { money?: number; merit?: number; dignitas?: number; popularity?: number; clients?: number; influence?: number; opinion?: number; grain?: number; stress?: number; health?: number }
 /** A sure answer (d); a test of a stat (k: win or lose); or a sure gain (d) with a chance (p) of a cost (risk). */
 export interface Answer { label: string; d?: Delta; k?: StatKey; win?: Delta; lose?: Delta; p?: number; risk?: Delta; riskText?: string; note?: string }
-export interface Situation { id: string; title: string; posts?: string[]; text: (s: GameState, c: Ctx) => string; answers: [Answer, Answer, Answer] }
+/** `where`: the provinces it can happen in (every one, unless it says) */
+export interface Situation { id: string; title: string; posts?: string[]; where?: (prov: string) => boolean; text: (s: GameState, c: Ctx) => string; answers: [Answer, Answer, Answer] }
 
 const at = <T,>(xs: readonly T[], i: unknown): T => xs[Math.abs(Math.trunc(Number(i) || 0)) % xs.length];
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
@@ -378,6 +382,18 @@ const aqueduct = (s: GameState, i: unknown) => at(AQUEDUCTS.filter(([, y]) => y 
 const CONTRACTORS = ['Lucius Cominius', 'Gaius Vibius', 'Quintus Fufius', 'Marcus Sittius', 'Gnaeus Lollius', 'Publius Annius'];
 const FREEDMEN = ['Felix', 'Hermes', 'Phoebus', 'Euhodus', 'Epaphras', 'Abascantus', 'Zosimus'];
 const bribe = (label: string, sum: number, m: number, p = 0.25, op = -15, riskText = 'it reaches the Princeps'): Answer => ({ label, d: { money: sum, merit: -m }, p, risk: { opinion: op }, riskText });
+/** How raiders come at a post, by its province: over the river on the Rhine, the Danube and the Euphrates, past the Wall in
+ *  Britain, down from the mountains in Dacia; Spain has no frontier, only its own hills. */
+function raidersOf(s: GameState): string {
+  const burned = `burned a fort in ${provOf(s)}.`;
+  switch (s.player.post?.province) {
+    case 'britannia': return `Raiders have come down out of the north at night and ${burned}`;
+    case 'dacia': return `Raiders have come over the passes at night and ${burned}`;
+    case 'hispania_citerior': return `Robbers have come down from the hills at night and burned a watch-post in ${provOf(s)}.`;
+    case 'pannonia': case 'moesia': case 'gallia_transalpina': case 'syria': return `Raiders have crossed the river at night and ${burned}`;
+    default: return `Raiders have come over the frontier at night and ${burned}`;
+  }
+}
 const LAND = ['trib_lat', 'leg_legionis', 'praef_coh', 'trib_ang', 'praef_alae'];
 
 const FISCAL: Situation[] = [
@@ -468,14 +484,14 @@ const MILITARY: Situation[] = [
       { label: 'Buy new stores at once from your own purse.', d: { money: -2000, merit: 6, clients: 2 } },
       bribe('Take a share and keep quiet.', 4000, 8),
     ] },
-  { id: 'raid', title: 'Raiders Across the River', posts: LAND,
-    text: (s) => `Raiders have crossed the river at night and burned a fort in ${provOf(s)}. The smoke could be seen from your camp at dawn.`,
+  { id: 'raid', title: 'Raiders in the Night', posts: LAND,
+    text: (s) => `${raidersOf(s)} The smoke could be seen from your camp at dawn.`,
     answers: [
       { label: 'Lead the pursuit yourself.', k: 'martial', win: { merit: 15, dignitas: 5 }, lose: { merit: -5, health: -10 } },
       { label: 'Rebuild the fort and double the watch.', d: { merit: 5, stress: 3 } },
       { label: 'Write to the governor and wait for orders.', d: { merit: -4 } },
     ] },
-  { id: 'king', title: 'A King Beyond the River', posts: LAND,
+  { id: 'king', title: 'A King from Beyond the Frontier', posts: LAND, where: (p) => p !== 'hispania_citerior',
     text: (_s, c) => `A king of the tribes beyond the frontier comes to your camp to ask for the friendship of Rome. He has brought his sons, his warriors and ${at(['a list of the gifts he expects', 'a herd of horses as a present, and a longer list of what he expects in return', 'twelve wagons of furs and amber, and expectations to match'], c.n)}.`,
     answers: [
       { label: 'Receive him with gifts from your own purse.', d: { money: -2000, merit: 8, dignitas: 3 } },
@@ -708,10 +724,10 @@ const SERVICE: Situation[] = [
 
 export const SITUATIONS: Record<Kind, Situation[]> = { military: MILITARY, fiscal: FISCAL, city: CITY, egypt: EGYPT, service: SERVICE };
 /** the troubles a post can have: those of its kind, less the ones that belong to other desks */
-export const situationsFor = (postId: string): number[] => {
+export const situationsFor = (postId: string, prov?: string): number[] => {
   const def = POST_BY_ID[postId];
   if (!def) return [];
-  return SITUATIONS[def.kind].map((x, i) => (!x.posts || x.posts.includes(postId) ? i : -1)).filter((i) => i >= 0);
+  return SITUATIONS[def.kind].map((x, i) => ((!x.posts || x.posts.includes(postId)) && (!prov || !x.where || x.where(prov)) ? i : -1)).filter((i) => i >= 0);
 };
 /** One of `pool`, avoiding the last `keep` choices remembered under `key` in s.flags (key_1 is the latest). */
 function fresh(s: GameState, key: string, pool: number[], keep: number): number {
@@ -725,12 +741,17 @@ function fresh(s: GameState, key: string, pool: number[], keep: number): number 
   s.flags[`${key}_1`] = v;
   return v;
 }
+/** How a term ends (postEndText's `v`): never an opening and verdict just heard, and no verdict given at any of the last three. */
+function endingOf(s: GameState): number {
+  const said = [1, 2, 3].map((k) => s.flags[`postEnds_${k}`]).filter((v) => v !== undefined).map((v) => Math.floor(v / 3));
+  return fresh(s, 'postEnds', Array.from({ length: 15 }, (_, v) => v).filter((v) => !said.includes(Math.floor(v / 3))), 3);
+}
 /** queue a scene at the post, if one is due: at most one in POST_SCENE_GAP months */
 function queuePostScene(s: GameState, postId: string): void {
   const def = POST_BY_ID[postId];
   if (!def || absMonth(s) - (s.flags.postSceneAt ?? -1e6) < POST_SCENE_GAP || s.pending.some((e) => e.eventId.startsWith('post_'))) return;
   if (!chance(s, POST_SCENE_CHANCE)) return;
-  const pool = situationsFor(postId);
+  const pool = situationsFor(postId, s.player.post?.province);
   if (!pool.length) return;
   // never one of the last three troubles (two at a desk with only four, so that the order cannot be foretold)
   const sit = fresh(s, `postSit_${def.kind}`, pool, Math.max(1, Math.min(3, pool.length - 2)));
@@ -796,19 +817,25 @@ const END_VERDICT: ((s: GameState) => string)[][] = [
     (s) => `The reports that went to ${court(s)} about you were glowing.`,
     (s) => `Word comes from ${court(s)} that ${prName(s)} read your last report twice and spoke of it at dinner.`,
     (s) => `Men you have never met greet you in the street: your name has been spoken at ${court(s)}.`,
+    () => 'A copy of your last accounts has been sent round to other men in posts like yours, to show them how it is done.',
+    (s) => `The clerk who keeps the lists at ${court(s)} has put a small mark beside your name. It is the good kind.`,
   ],
   [ // 40 to 69
     () => 'You did what was asked, no more, no less.',
     (s) => `${cap(court(s))} files your last report with a hundred others.`,
     (s) => `Nobody at ${court(s)} will remember your term, which is not the worst thing that can be said of it.`,
+    () => 'There were better men in the post before you, and there were worse, and the files will not say which you were.',
+    () => 'You are thanked in one line, and the line is the one that they use.',
   ],
   [ // under 40
     (s) => `The reports that went to ${court(s)} were not kind.`,
     (s) => `A freedman at ${court(s)} lets it be known that ${prName(s)} was disappointed in you.`,
     (s) => `Your successor's first letter to ${court(s)} is about the state you left things in.`,
+    () => 'You are thanked for your service in a letter that does not say what the service was.',
+    () => 'The clerks who worked under you are asked some questions after you go, and they answer them.',
   ],
 ];
-/** the wording of a term's end (ctx.v: 0–8, the opening line v % 3 and the verdict ⌊v / 3⌋) */
+/** the wording of a term's end (ctx.v: 0–14, the opening line v % 3 and the verdict ⌊v / 3⌋) */
 export function postEndText(s: GameState, c: Ctx): string {
   const def = POST_BY_ID[String(c.id)];
   const m = s.player.post?.merit ?? 50;

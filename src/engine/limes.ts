@@ -38,6 +38,7 @@
 // months apart. State: flags.limesDone (a bit for each scene this life) and flags.limesAt (months played at the last
 // one), cleared in the heir's reset; the chief's son's follow-up keeps sflags.limesNoble ("power|name|path"),
 // sflags.limesNobleWho and flags.limesNobleDue (the year), which outlive the man who met him.
+import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { POWER_DEFS, bordersIn, footingIn } from '../data/powers';
@@ -183,7 +184,7 @@ export function tabletsOf(s: GameState, prov: string): string | undefined {
 }
 /** A people across his frontier whose chiefs' sons serve in the cohorts in this year, at peace with Rome (the Empire only). */
 export function noblePowers(s: GameState, prov: string): string[] {
-  if (!serving(s) || s.era !== 'principate' || s.year < 1) return [];
+  if (!serving(s) || !imperialNames(s) || s.year < 1) return [];
   return acrossFrom(s, prov).filter((id) => { const r = NOBLE_PEOPLES[id]; return !!r && s.year >= r[0] && s.year <= r[1] && atPeace(s, id); });
 }
 export type RaidKind = 'iberia' | 'rhine' | 'plain';

@@ -1,4 +1,5 @@
 // The tribesmen's asks (the standing tally is in tribus.ts, kept free of events so elections can read it).
+import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, pick } from './rng';
@@ -19,7 +20,7 @@ export function tribusMonthly(s: GameState): void {
   if (s.gameOver || s.pending.length || player(s).exiled || s.flags.peregrinus || s.flags.latinus || age(s, player(s)) < TOGA_AGE) return;
   // a tribesman asks at your door in Rome (the court, the tribe's dinner): not of a man in camp or abroad
   if (!s.player.inRome || s.player.soldier) return;
-  if (s.era === 'principate' && s.princepsId === s.playerId) return; // a tribesman petitions Caesar through his secretaries, not at the door
+  if (imperialNames(s) && s.princepsId === s.playerId) return; // a tribesman petitions Caesar through his secretaries, not at the door
   if (s.flags.tribusAt !== undefined && s.stats.monthsPlayed - s.flags.tribusAt < 36) return; // three years between asks (R531; it was 20 months)
   if (!chance(s, 0.04)) return;
   s.flags.tribusAt = s.stats.monthsPlayed;

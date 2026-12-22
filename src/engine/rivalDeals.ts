@@ -4,7 +4,7 @@
 import type { GameState, Person, Rival } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
-import { addOpinion, addRelation, age, gentes, playerFamilyMembers, shortName } from './util';
+import { addOpinion, addRelation, age, gentes, playerFamilyMembers, shortName, player } from './util';
 import { grievanceText, headOf, planVerb, rivals } from './rivalState';
 import { isWard } from './childState';
 import { marry } from './family';
@@ -41,8 +41,10 @@ export function grievance(s: GameState, r: Rival): string | undefined {
   const m = r.memory.slice(-1)[0];
   if (!m) return undefined;
   const i = m.indexOf(': ');
+  const what = grievanceText(s, m);
+  if (/^the two houses had already hated/.test(what)) return 'Nobody has done him a wrong he can name: the two houses had already hated each other for twenty years before either of you spoke for one.';
   // told of your father when it happened in his time (rivalState.ts grievanceText)
-  return i > 0 ? `He has not forgotten ${m.slice(0, i)}, when ${grievanceText(s, m)}.` : `He has not forgotten that ${grievanceText(s, m)}.`;
+  return i > 0 ? `He has not forgotten ${m.slice(0, i)}, when ${what}.` : `He has not forgotten that ${what}.`;
 }
 
 /** Monthly: a rival halfway through his plan may send terms, once per plan. */
@@ -69,6 +71,19 @@ const MESSENGER: ((head: string) => string)[] = [
   (h) => `The steward of ${h} finds you at a dinner and asks, very politely, for a word in the garden.`,
   (h) => `A kinsman of ${h} calls at your house in the morning crowd, and waits until the others have gone.`,
 ];
+/** A man who is away from Rome gets a letter, and answers by one. */
+const AWAY_LETTER: ((head: string) => string)[] = [
+  (h) => `A letter under the seal of ${h} has found you here, weeks old and much handled.`,
+  (h) => `Among the letters from Rome is one from ${h}, who has never written to you before.`,
+];
+const here = (s: GameState): boolean => s.player.inRome && !s.player.soldier && !player(s).exiled;
+/** What a man who wants to see you humbled asks: a senator in Rome, in the House; another man in Rome, before his callers; a
+ *  man abroad, in a letter to be read aloud. */
+const amends = (s: GameState): { ask: string; label: string; done: string } => (!here(s)
+  ? { ask: 'He will drop it if you send him a letter, to be read aloud to his friends, that says you wronged him.', label: 'Write the letter he wants.', done: 'You write it four times, and send the shortest. He has it read out at dinner, twice' }
+  : player(s).senator
+    ? { ask: 'He will drop it if you rise in the Senate and say, before everyone, that you wronged him.', label: 'Apologise in the Senate.', done: 'You rise and say it. The words taste of ashes; he smiles for the first time in years' }
+    : { ask: 'He will drop it if you come to his house in the morning and say, before all his callers, that you wronged him.', label: 'Go to his house and apologise.', done: 'You stand in his hall among his clients and say it. The words taste of ashes; he smiles for the first time in years' });
 
 const EV: Record<string, EventDef> = {
   rival_terms: {
@@ -80,15 +95,17 @@ const EV: Record<string, EventDef> = {
       const t = temperOf(head);
       const offer = t === 'venal' ? `For ${bribeFor(s, head).toLocaleString()} denarii, he says, the matter can be forgotten.`
         : t === 'ambitious' ? 'He will drop the matter if you swing your clients behind his house at the next elections.'
-          : t === 'vindictive' ? 'He will drop it if you rise in the Senate and say, before everyone, that you wronged him.'
+          : t === 'vindictive' ? amends(s).ask
             : 'He will drop it if your houses are joined: a daughter of yours for a man of his.';
-      return `${MESSENGER[(Math.abs(s.year) * 12 + s.month) % MESSENGER.length](shortName(head))} The word is that ${shortName(head)} is ${planVerb(s, r.plan)}, and is ${Math.round(r.progress)}% of the way there. ${grievance(s, r) ?? ''}\n\n${offer}\n\nThis man is ${TEMPER_NAME[t].toLowerCase()}.`;
+      const how = here(s) ? MESSENGER : AWAY_LETTER;
+      const opened = how[(Math.abs(s.year) * 12 + s.month) % how.length];
+      return `${opened(shortName(head))} The word is that ${shortName(head)} is ${planVerb(s, r.plan)}, and is ${Math.round(r.progress)}% of the way there. ${grievance(s, r) ?? ''}\n\n${offer}\n\nThis man is ${TEMPER_NAME[t].toLowerCase()}.`;
     },
     options: [
       { label: 'Accept his terms.', labelFn: (s, c) => {
         const head = headOf(s, s.families[String(c.fam)]); if (!head) return 'Accept his terms.';
         const t = temperOf(head);
-        return t === 'venal' ? `Pay him ${bribeFor(s, head).toLocaleString()} denarii.` : t === 'ambitious' ? 'Promise your clients to his house.' : t === 'vindictive' ? 'Apologise in the Senate.' : 'Join your houses by marriage.';
+        return t === 'venal' ? `Pay him ${bribeFor(s, head).toLocaleString()} denarii.` : t === 'ambitious' ? 'Promise your clients to his house.' : t === 'vindictive' ? amends(s).label : 'Join your houses by marriage.';
       },
       hint: (s, c) => {
         const head = headOf(s, s.families[String(c.fam)]); if (!head) return '';
@@ -110,9 +127,9 @@ const EV: Record<string, EventDef> = {
         const head = headOf(s, s.families[famId])!;
         const t = temperOf(head);
         let out = '';
-        if (t === 'venal') out = fx.join('The money changes hands in a bath-house. The matter is forgotten', fx.money(s, -bribeFor(s, head)));
+        if (t === 'venal') out = fx.join(here(s) ? 'The money changes hands in a bath-house. The matter is forgotten' : 'Your banker in Rome pays it over. The matter is forgotten', fx.money(s, -bribeFor(s, head)));
         else if (t === 'ambitious') { s.flags[`rivalConsul_${head.id}`] = s.year; s.player.clients = Math.round(s.player.clients * 0.9); out = fx.join('Your clients will vote as he wishes', fx.influence(s, -10), 'clients −10%'); }
-        else if (t === 'vindictive') out = fx.join('You rise and say it. The words taste of ashes; he smiles for the first time in years', fx.dignitas(s, -10));
+        else if (t === 'vindictive') out = fx.join(amends(s).done, fx.dignitas(s, -10));
         else {
           const [d, g] = peaceMatch(s, famId)!;
           const dowry = dowryOf(s);
@@ -127,7 +144,7 @@ const EV: Record<string, EventDef> = {
         return fx.join(out, 'relation +15');
       } },
       { label: 'Refuse. You do not bargain with him.', hint: () => 'His plan speeds up (+10%); dignitas +2',
-        effect: (s, c) => { const r = rivalOf(s, String(c.fam)); if (r) { r.progress = Math.min(99, r.progress + 10); r.memory = [...r.memory, `${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: you refused his terms`].slice(-5); } return fx.join('You send the freedman away without an answer, which is an answer', fx.dignitas(s, 2)); } },
+        effect: (s, c) => { const r = rivalOf(s, String(c.fam)); if (r) { r.progress = Math.min(99, r.progress + 10); r.memory = [...r.memory, `${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: you refused his terms`].slice(-5); } return fx.join('You send his man away without an answer, which is an answer', fx.dignitas(s, 2)); } },
       { label: 'Play for time with a counter-offer.', hint: () => 'Influence −4; his plan is set back 15% while the messengers ride',
         blocked: (s) => (s.player.influence < 4 ? 'You need 4 influence.' : null),
         effect: (s, c) => { const r = rivalOf(s, String(c.fam)); if (r) r.progress = Math.max(0, r.progress - 15); return fx.join('Letters go back and forth for months. Nothing is agreed', fx.influence(s, -4)); } },

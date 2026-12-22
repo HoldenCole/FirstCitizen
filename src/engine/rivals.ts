@@ -1,3 +1,4 @@
+import { imperialNames } from './factionNames';
 import { femaleName } from '../data/names';
 // Rival houses with plans of their own. Up to two houses set themselves against you, each with a
 // visible ambition that ripens month by month: the consulship, a prosecution, a marriage against you,
@@ -45,7 +46,7 @@ function newRival(s: GameState, f: Family): Rival {
 
 export function rivalsMonthly(s: GameState): void {
   // a boy under a guardian is no one's rival: the houses wait until he takes the toga
-  if (s.gameOver || isWard(s) || (s.era === 'principate' && s.princepsId === s.playerId) || s.player.soldier) return;
+  if (s.gameOver || isWard(s) || (imperialNames(s) && s.princepsId === s.playerId) || s.player.soldier) return;
   const list = (s.rivals ??= []);
   // Caesar's own house is no rival house scheming against a private man: if its man takes the purple, its plots end
   const caesars = caesarsHouse(s);

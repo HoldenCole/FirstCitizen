@@ -10,6 +10,11 @@ export const IMPERIAL_FACTION_NAMES: Record<Faction, string> = { optimates: 'Tra
 export const EARLY_FACTION_NAMES: Record<Faction, string> = { optimates: 'Nobles', moderates: 'Moderates', populares: 'People\'s men' };
 type Era = { era: string; year?: number; sflags?: Record<string, string> };
 /** the imperial names hold under the emperors, and through a civil war fought for the throne (AD 69, 193, 312), not only for the Republic */
+/** The men who gather what a province owes. Companies of tax-farmers held the great contracts until Caesar took the direct
+ *  taxes from them (48/47 BC); under the emperors farmers still held the customs, until the later second century put
+ *  Caesar's own collectors in their place. */
+export const taxFarmers = (s: { era: string; year: number; sflags: Record<string, string> }): 'tax-farmers' | 'customs-farmers' | 'tax-collectors' =>
+  (s.year < -47 ? 'tax-farmers' : s.year < 180 ? 'customs-farmers' : 'tax-collectors');
 export const imperialNames = (s: Era): boolean => s.era === 'principate' || (s.era === 'civil_war' && (s.sflags?.cwFromPrincipate === '1' || (s.year ?? -1) > 14));
 export const factionName = (s: Era, f: Faction): string => (imperialNames(s) ? IMPERIAL_FACTION_NAMES : s.year !== undefined && !inUse('optimates', s.year) ? EARLY_FACTION_NAMES : FACTION_NAMES)[f];
 

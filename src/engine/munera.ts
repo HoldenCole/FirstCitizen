@@ -3,6 +3,7 @@
 // the tax and making good any shortfall, feeding soldiers on the march, mending roads and baths. By the third century
 // the burden ruined families, and men fled it into the army or, after Constantine freed the clergy from it in AD 313,
 // into the Church, until he closed that door to men of curial fortune in AD 320 (Theodosian Code 12.1, 16.2.3).
+import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, pick } from './rng';
@@ -20,9 +21,17 @@ export const muneraCost = (s: GameState) => (s.year >= 235 ? 5000 : s.year >= 19
 const clergyOpen = (s: GameState) => s.year >= 313 && s.year < 320 && isChristian(s);
 const immunityInfluence = 6;
 
+/** Who is not on a town's roll of councillors: a senator and a senator's children, whose town is Rome; and a man away on the
+ *  emperor's service, in a post, on a staff or with the legions, who is excused while it lasts. */
+export function exempt(s: GameState): boolean {
+  const pc = player(s);
+  const f = pc.fatherId ? s.people[pc.fatherId] : undefined;
+  return !!pc.senator || !!f?.senator || !!f?.offices.some((o) => ['quaestor', 'aedile', 'tribune_plebs', 'praetor', 'consul'].includes(o.office)) || !!s.player.post || !!s.player.staffPost || !!s.player.command || !!s.player.soldier;
+}
+
 export function muneraMonthly(s: GameState): void {
   const pc = player(s);
-  if (s.gameOver || s.pending.length || pc.exiled || s.era !== 'principate' || s.year < 100 || pc.senator || s.flags.muneraFree || age(s, pc) < 25) return;
+  if (s.gameOver || s.pending.length || pc.exiled || !imperialNames(s) || s.year < 100 || exempt(s) || s.flags.muneraFree || age(s, pc) < 25) return;
   if (s.flags.muneraAt !== undefined && s.stats.monthsPlayed - s.flags.muneraAt < 36) return;
   if (!chance(s, 0.05)) return;
   s.flags.muneraAt = s.stats.monthsPlayed;
@@ -33,8 +42,8 @@ export function muneraMonthly(s: GameState): void {
 const EV: Record<string, EventDef> = {
   munera: {
     id: 'munera', image: '🏛️', title: () => 'Your turn on the council',
-    valid: (s) => !player(s).senator && !s.flags.muneraFree,
-    text: (s, c) => `The town council has named you, as a decurion of the ordo, to ${String(c.text)}. Senators are exempt; you are not. It will cost about ${muneraCost(s).toLocaleString()} denarii.${s.year >= 193 ? ' Men are selling their land to escape the council, and the governor has orders to drag them back.' : ''}`,
+    valid: (s) => !exempt(s) && !s.flags.muneraFree,
+    text: (s, c) => `${s.player.inRome ? 'The town your house comes from still has you on the roll of its council, and the council' : 'The town council'} has named you, as a decurion of the ordo, to ${String(c.text)}. Senators are exempt; you are not. It will cost about ${muneraCost(s).toLocaleString()} denarii.${s.year >= 193 ? ' Men are selling their land to escape the council, and the governor has orders to drag them back.' : ''}`,
     options: [
       { label: 'Do your duty to your town.', hint: (s) => `−${muneraCost(s).toLocaleString()} denarii; dignitas +1; popularity +1`,
         blocked: (s) => (s.player.money < muneraCost(s) ? `You need ${muneraCost(s).toLocaleString()} denarii` : null),

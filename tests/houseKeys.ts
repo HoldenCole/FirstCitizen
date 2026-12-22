@@ -26,7 +26,7 @@ decimSeen deciusCensor decumaChargeOp defendEnemyAt defiedSenate defixioAt delat
 divinatioAt divineBelieved divorced_* dogAt dogBorn dogLife dogThief domusBurned domusOfferAt donatists dosClaimAt dosClaimFault dosClaimKids
 dosClaimSum dosInstLeft dosInstNext dosInstOwed dosStake dosSuitAt dosSum dos_* dreamAt drownedChickens drownedLiver dynastAt edge_thule_held edict212
 edict301 edictAt edictMilan emancipated_* embassyAt embassyAt_* episcopusAt equestrian escortSeen eugenius ev_* ev_bribe_offer eveSeen eveYear evn_*
-expositioAt extraOfferYear famEpoch famaAt fama_* familia familiaAt familiaCaesar familiaCond familiaNext familiaOfferAt familiaWins famineAt
+expositioAt extraOfferYear famEpoch famaAt fama_* familia familiaAt familiaCaesar familiaCond familiaHireN familiaNext familiaOfferAt familiaWins famineAt
 fastiNextId fasti_drift fatherDebts fatherHelpAt fatherLineN_* fatherLineYear fatherMatch favourAskedAt favourLoanBack fbOn_* fbYear fc_* feOthonian
 feStep feastYear fenvAt fenvHeardYear fenvLine fenvLines fenvYear feriaeYear feudAt feudTermsAt figGen fightDetail floodYear fnWait_* fn_*
 fn_aretas_antipas fn_delphi_rocks fn_pompey_temple follisAt follisPaid follisPraetorAt followAt foreignYear forumYear fosterAt fosterDead fosterRose
@@ -48,7 +48,7 @@ novaRoma novercaSeen nundBought nundinaeAt nundinaeL_* nundinaeN nup:d:* nup:e:*
 oathLoanBack oathLoanSum oathYear oath_* octoberAt octoberKept officiaAt oldFriendAt omenYear open_* open_abroad_audience open_abroad_audience2
 open_fenv_* open_fterms open_lost open_ripa_* open_trialDay open_veto operaeYear oracleAt othoLoan otiumAt parentaliaYear partes partesAt partesYear
 patronAskAt paxApamea pax_fetiales pd_* peregrinus persecution petitionAt petitionPostAt pignusAt pilgrimAt pleas* plinyAt plotGuard plotSuppressed
-pmRaceYear poachAt poetAt poetBook poetSeen poetUntil postSceneAt prefectTrusted prerogFor prodigyAt prodigyOwed promiseAt proscSaleYear protegeAt
+plagueAbroadN pmRaceYear poachAt poetAt poetBook poetSeen poetUntil postEnds_* postSceneAt prefectTrusted prerogFor prodigyAt prodigyOwed promiseAt proscSaleYear protegeAt
 psNamedBy ps_* publicaniAt publicaniFriend publicaniStake puer_* pupilAsked_* pupil_* purpleAlone purpleAt purpleDue purpleGuard purpleL purpleMonths
 purpleOwed purplePaid purpleR purpleTick quaestioAt quakeYear raceMonth rcEndorseLast rebateBetDue rebateSeen reditusAmnesty reditusAt reditusNewReign
 refugeDone refugeExileAt refugeFrom refugeGap refugeHome refugeNext refugeRecall refugeStay refugeTaken refugeVisit regAurumAt regiusAsked regiusBond
@@ -100,7 +100,7 @@ senate_imperio senexClause senexConc senexOf senexSon senexWife siegeTowns sorde
 templeGod throneClaim tieAbroad tieGuest tieGuestWhere tiroLost tiroOf tiroPatron tl_fled_* tl_init tl_off_* tl_rose_* tl_side tl_since tl_throne
 tl_throneAt tl_throneOn tribDutyLast triumphPetitionId tumNames tumultusLast urbsCh usura veteraniBy veteraniColony veteraniColonyBy
 veteraniColonyKind veteraniColonyProv veteraniColonyTown veteraniFrom veteraniGreatBy veteraniKind veteraniLegion veteraniOf veteraniProv
-veteraniStreetOf veteraniTroop veteraniWarOf vicBoy vicHost vicRediit viduae visDid_* visDid_massiva visDid_ptolemy6 vowFor vowGod witnessAgainst
+veteraniStreetOf veteraniTroop veteraniWarOf vicBoy vicHost vicRediit viduae visDid_* visDid_massiva visDid_ptolemy6 vowFor vowGod vowUnpaid witnessAgainst
 xenBy xenSpouse youthCaseOf
 oldHead oldHeadDone oldHeadMemo
 `);

@@ -3,6 +3,7 @@
 // with their trades. While the house is humble and under the emperors, these girls are offered beside the daughters of the
 // great, with the odds a neighbour would give. They are reckoned from the year, without dice and without being written into
 // the world: the one who marries into the house is written in then (engine/family.ts proposeMarriage).
+import { imperialNames } from './factionNames';
 import type { GameState, Person, Stats } from './types';
 import { addYears, age, player, STAT_KEYS } from './util';
 import { humbleBorn } from './station';
@@ -27,7 +28,7 @@ function hash(x: string): number {
 }
 
 /** He is a man of the street: humble by birth, neither knight nor senator, under an emperor. */
-export const streetMan = (s: GameState): boolean => s.era === 'principate' && s.princepsId !== s.playerId && humbleBorn(s) && !s.flags.equestrian && !player(s).senator;
+export const streetMan = (s: GameState): boolean => imperialNames(s) && s.princepsId !== s.playerId && humbleBorn(s) && !s.flags.equestrian && !player(s).senator;
 
 /** Brides of the house's own station for a man of it: a few neighbours' daughters, and widows for an older man. Pure. */
 export function ownClassMatches(s: GameState, forId: string): Match[] {

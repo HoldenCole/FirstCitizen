@@ -137,11 +137,11 @@ function closing(p: number, stake: string): string {
   return `Your friends put your chance at ${pct(p)}.`;
 }
 /** What is at stake, after the opening. */
-function stakeLine(s: GameState, office: string, stake: string): string {
+function stakeLine(s: GameState, office: string, stake: string, p: number): string {
   const r = liveRival(s);
   const lost = s.flags[`repulsaYear_${office}`];
   switch (stake) {
-    case 'caesar': return 'Word has come down from the Palatine that the emperor would be glad to see your name carried, and the fathers have heard it too.';
+    case 'caesar': if (p <= 0.3) return 'Word has come down from the Palatine that the emperor would be glad to see your name carried. He has let the same be said, it seems, of several of the others.'; return 'Word has come down from the Palatine that the emperor would be glad to see your name carried, and the fathers have heard it too.';
     case 'cold': return 'The emperor has not said your name all year, and the fathers know how to read a silence on the Palatine.';
     case 'rival': if (r) return `${shortName(s.people[r.id])} is going round the same doors, and the same old men are promising him the same nothing.`; break;
     case 'defeat': if (lost !== undefined) return `${lost === s.year - 1 ? 'Last year' : 'Not long ago'} they passed you over for the ${officeship(office)}. Nobody mentions it; everybody remembers it.`; break;
@@ -196,7 +196,7 @@ const EV: Record<string, EventDef> = {
       const c = s.player.candidacy!;
       const open = SENATE_OPENINGS[Number(ctx.v ?? 0)] ?? SENATE_OPENINGS[0];
       const stake = String(ctx.stake ?? 'plain');
-      return `${open.text(s, c.office, ctx)} ${stakeLine(s, c.office, stake)} ${closing(winChance(s, c.office), stake)}`;
+      return `${open.text(s, c.office, ctx)} ${stakeLine(s, c.office, stake, winChance(s, c.office))} ${closing(winChance(s, c.office), stake)}`;
     },
     options: [
       { label: 'Sleep. You have done what you can.', hint: (s) => `Stress +2; your chance stays at ${pct(winChance(s, s.player.candidacy!.office))}`, effect: (s) => fx.join('You sleep badly, and rise before dawn', fx.stress(s, 2)) },

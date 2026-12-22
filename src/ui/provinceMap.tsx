@@ -2,6 +2,7 @@
 import { createContext, type ComponentChildren } from 'preact';
 import { useContext, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { GameState } from '../engine/types';
+import { imperialNames } from '../engine/factionNames';
 import { project } from '../data/mapPath';
 import { DETAIL_LAKES, DETAIL_LAND, RANGES, RIVERS } from '../data/mapDetail';
 import { ROADS } from '../data/mapRegions';
@@ -734,7 +735,7 @@ function ProvinceMap({ s, id }: { s: GameState; id: string }) {
   const won = battles.filter((b) => b.won).length;
   const history = !!ps && (ps.governed.length > 0 || ourWorks.length > 0 || battles.length > 0 || !!ps.patron);
   const title = def.name.toUpperCase();
-  const sub = `${def.theatre ? 'The heart of Rome' : !roman ? 'Not yet Roman' : s.era === 'principate' ? (provinceKind(s, id) === 'senatorial' ? 'A senatorial province' : 'An imperial province') : def.consular ? 'A consular province' : 'A praetorian province'}${war ? ` · at war with ${war.name}` : ''} · ${yearLabel(year)}`;
+  const sub = `${def.theatre ? 'The heart of Rome' : !roman ? 'Not yet Roman' : imperialNames(s) ? (provinceKind(s, id) === 'senatorial' ? 'A senatorial province' : 'An imperial province') : def.consular ? 'A consular province' : 'A praetorian province'}${war ? ` · at war with ${war.name}` : ''} · ${yearLabel(year)}`;
   const isSel = (x: Sel) => sameSel(sel, x);
   return (
     <>

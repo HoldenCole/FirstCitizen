@@ -19,7 +19,7 @@ import { foreignOf } from './foreignState';
 import { provState } from './provstate';
 import { noteJourney } from './iterVitae';
 import { reigningPrinceps } from './court';
-import { factionName } from './factionNames';
+import { factionName, imperialNames } from './factionNames';
 import { clamp, rand } from './rng';
 import { addOpinion, addYears, fmtMoney, log, player, sgn, shortName, yearsBetween } from './util';
 import * as fx from './effects';
@@ -123,7 +123,7 @@ function rollOpen(s: GameState, key: string, list: Opening[], c: Ctx): number {
 const alive = (s: GameState): boolean => { const pc = player(s); return !!pc?.alive && !pc.exiled; };
 /** Caesar, under the emperors, while another man reigns: the authority a governor answers to. */
 const caesarOf = (s: GameState): Person | undefined => (s.era === 'principate' ? reigningPrinceps(s) : undefined);
-const authority = (s: GameState): string => (caesarOf(s) ? 'Caesar' : 'the Senate');
+const authority = (s: GameState): string => (caesarOf(s) || imperialNames(s) ? 'Caesar' : 'the Senate'); // Caesar's business in a war for his throne too
 /** The fathers' anger or approval: Caesar's opinion under the emperors, else standing with the Optimates. */
 function house(s: GameState, d: number): string {
   const pr = caesarOf(s);
@@ -269,7 +269,7 @@ const ASKS: Ask[] = [
     id: 'tervingi', wid: 'tervingi', year: 376, months: [6, 8], provs: ['moesia'],
     title: 'The Goths at the Danube',
     body: 'They are the Tervingi, Goths, and the whole people is crowded on the north bank of the Danube: the Huns have fallen on them out of the east, and the land behind them is burning. Their chiefs Alavivus and Fritigern ask to be taken into the empire, to farm whatever land is given them and to serve in its armies. There are more of them than anyone can count.',
-    close: (s) => (caesarOf(s) ? 'Only Caesar can take a people into the empire. The river is yours to hold until he answers.' : 'Only the Senate can take a people into the empire. The river is yours to hold until it answers.'),
+    close: (s) => (imperialNames(s) ? 'Only Caesar can take a people into the empire. The river is yours to hold until he answers.' : 'Only the Senate can take a people into the empire. The river is yours to hold until it answers.'),
     promise: 'Promise them land', promised: 'You promise them land', staffPromised: 'land will be found for them',
     delay: 'Play for time: tell them the answer will come, and man the river meanwhile.',
     delayed: 'You tell them the answer will come, and meanwhile you call in the frontier troops and man every fort on the river. They watch the boats being drawn up on your bank, and understand why they were made to wait.',

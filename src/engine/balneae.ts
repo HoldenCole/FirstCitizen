@@ -193,15 +193,18 @@ const house = (s: GameState, p: Person) => gentes(s.families[p.familyId]?.nomen 
 /** how he takes you aside (ctx.v, chosen when the scene is queued): always in the warm room, always low, and always
  *  with his enemy somewhere in the steam */
 export const SERMO_OPENINGS: ((s: GameState, him: Person, foe: Person) => string)[] = [
-  (s, him, foe) => `The warm room is dim and full of steam. ${shortName(him)} of the ${house(s, him)} sits down on the bench beside you, waits until the man on your other side has gone through to the hot pool, and speaks low. ${proposal(s)} "Between the two of us," he says, "and nobody else." Across the room, a pale shape in the steam, ${shortName(foe)} of the ${house(s, foe)} is being oiled. Everyone knows there is no love lost between their houses.`,
-  (s, him, foe) => `${shortName(him)} of the ${house(s, him)} has been waiting for you on a bench in the warm room, a towel over his head against the drips from the vault. He moves up to make room, says something about the weather, and then, very low, comes to the point. ${proposal(s)} "This stays between us," he says. Through the steam you can make out ${shortName(foe)} of the ${house(s, foe)}, talking loudly by the door; there is bad blood between his house and the ${house(s, him)}.`,
-  (s, him, foe) => `You are lying face down on the slab in the warm room when ${shortName(him)} of the ${house(s, him)} sends the masseur off for more oil and takes his stool. ${proposal(s)} "Not a word of this outside these walls," he says. On the far bench, close enough to hear if the steam were thinner, sits ${shortName(foe)} of the ${house(s, foe)}, his house's oldest enemy.`,
-  (s, him, foe) => `The warm room is crowded today, and ${shortName(him)} of the ${house(s, him)} steers you into the corner by the brazier, where the roar from the hot pool covers voices. ${proposal(s)} "You and I," he says, "and no one else." Over his shoulder ${shortName(foe)} of the ${house(s, foe)} is watching the two of you through the steam. His house and the ${house(s, him)} have hated each other for a generation.`,
+  (s, him, foe) => `The warm room is dim and full of steam. ${shortName(him)} of the ${house(s, him)} sits down on the bench beside you, waits until the man on your other side has gone through to the hot pool, and speaks low. ${proposal(s, him)} "Between the two of us," he says, "and nobody else." Across the room, a pale shape in the steam, ${shortName(foe)} of the ${house(s, foe)} is being oiled. Everyone knows there is no love lost between their houses.`,
+  (s, him, foe) => `${shortName(him)} of the ${house(s, him)} has been waiting for you on a bench in the warm room, a towel over his head against the drips from the vault. He moves up to make room, says something about the weather, and then, very low, comes to the point. ${proposal(s, him)} "This stays between us," he says. Through the steam you can make out ${shortName(foe)} of the ${house(s, foe)}, talking loudly by the door; there is bad blood between his house and the ${house(s, him)}.`,
+  (s, him, foe) => `You are lying face down on the slab in the warm room when ${shortName(him)} of the ${house(s, him)} sends the masseur off for more oil and takes his stool. ${proposal(s, him)} "Not a word of this outside these walls," he says. On the far bench, close enough to hear if the steam were thinner, sits ${shortName(foe)} of the ${house(s, foe)}, his house's oldest enemy.`,
+  (s, him, foe) => `The warm room is crowded today, and ${shortName(him)} of the ${house(s, him)} steers you into the corner by the brazier, where the roar from the hot pool covers voices. ${proposal(s, him)} "You and I," he says, "and no one else." Over his shoulder ${shortName(foe)} of the ${house(s, foe)} is watching the two of you through the steam. His house and the ${house(s, him)} have hated each other for a generation.`,
 ];
-function proposal(s: GameState): string {
+function proposal(s: GameState, him: Person): string {
   if (s.year < 14) return 'He offers an alliance for the elections: when you stand, his clients and his tribe will walk for you, and when his son stands, yours will walk for him.';
   if (s.year < 100) return 'He offers an alliance in the Senate, which chooses the magistrates now: his friends\' votes for yours when the House elects, and on the motions after.';
   const e = reigningPrinceps(s);
+  const n = [...him.id].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 3;
+  if (n === 1) return `His nephew wants a tribune's commission with one of the legions, and ${e ? shortName(e) : 'Caesar'} reads such letters sooner with two names under them than with one. He would like yours. When you have a young man of your own to place, you shall have his.`;
+  if (n === 2) return `There is a curatorship coming empty, and he means to ask ${e ? shortName(e) : 'Caesar'} for it. He wants somebody to be heard praising him in the right houses before he does. When it is your turn to ask for something, he will do the praising.`;
   return `He is getting up a petition to ${e ? shortName(e) : 'Caesar'} for his son's first post on a governor's staff, and he wants your name beside his. When you have a request of your own, his name will be beside yours.`;
 }
 
@@ -460,7 +463,7 @@ const EV: Record<string, EventDef> = {
           if (!chance(s, leakOdds(s))) return fx.join(`You find ${shortName(foe)} in the cold room and tell him everything. Nobody ever learns where he heard it`, `${shortName(foe)} +10`, fx.influence(s, 3));
           addOpinion(him, -25, 'He carried my words to my enemy');
           addRelation(s, him.familyId, -20);
-          remember(s, him.familyId, `you carried our head's words in the baths to ${shortName(foe)}`, 'insult');
+          remember(s, him.familyId, `you carried what the head of their house said in the baths to ${shortName(foe)}`, 'insult');
           return fx.join(`You find ${shortName(foe)} in the cold room and tell him everything. But an attendant saw your heads together, and within the month ${shortName(him)} knows who told`, `${shortName(foe)} +10`, fx.influence(s, 3), `${shortName(him)} −25`, 'his house −20');
         } },
     ],

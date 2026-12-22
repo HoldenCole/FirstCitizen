@@ -2,6 +2,7 @@
 // so that he could travel at the state's cost on his own business, which was usually collecting debts in a province
 // with the weight of a Roman legate behind him. Cicero as consul in 63 BC tried to abolish them, and got them limited
 // to a year (de legibus 3.18). The provincials paid for them either way.
+import { imperialNames } from './factionNames';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick } from './rng';
@@ -21,7 +22,7 @@ const asker = (s: GameState): Person | undefined => {
 
 export function legatioMonthly(s: GameState): void {
   const pc = player(s);
-  if (s.era === 'principate' || !pc.senator || pc.exiled || !s.player.inRome || s.gameOver || s.pending.length) return;
+  if (imperialNames(s) || !pc.senator || pc.exiled || !s.player.inRome || s.gameOver || s.pending.length) return;
   if (s.stats.monthsPlayed - (s.flags.legatioAt ?? -999) < 120 || !chance(s, 0.006)) return;
   const provs = activeProvinces(s).filter((p) => p.id !== 'italia' && !joinedToItaly(p.id, s.year));
   const a = asker(s);

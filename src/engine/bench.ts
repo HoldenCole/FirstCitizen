@@ -3,7 +3,12 @@
 import type { GameState } from './types';
 import type { EventDef, EventOption } from './events';
 
-const civil = (s: GameState): boolean => s.player.trial?.charge === 'civil';
+/** The standing courts and their juries are last heard of under the Severans; after them a criminal charge at Rome came before
+ *  the prefect of the city, who sat with his advisers and gave judgment alone. */
+export const lateCourt = (s: GameState): boolean => s.year >= 230;
+/** One judge decides: a civil suit at any time, or any charge once the juries are gone. */
+export const oneJudge = (s: GameState): boolean => s.player.trial?.charge === 'civil' || (!!s.player.trial && lateCourt(s));
+const civil = oneJudge;
 const WORDS: [RegExp, string][] = [
   [/\b(E|e)very juror\b/g, '$1very man on the judge\'s bench'],
   [/\b(A|a) juror's\b/g, '$1 judge\'s'],

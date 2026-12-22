@@ -1,4 +1,5 @@
 import { libertusRung } from '../engine/libertus';
+import { imperialNames } from '../engine/factionNames';
 import { isFreedman } from '../engine/libertusState';
 import { ForumTalk, Contemporaries } from './forum';
 import { humbleRung } from '../engine/humiles';
@@ -180,11 +181,11 @@ export function Overview({ s }: { s: GameState }) {
           </div>
         <div class="card ov-state">
           <h3>{ERA_NAMES[s.era]}</h3>
-          <Meter label="Stability" value={s.world.stability} tip={`Trending toward ${Math.round(stabilityTarget(s))}. ${s.era === 'principate' ? 'A restless empire loosens Caesar\'s hold on the throne, and the legions look for an emperor of their own.' : 'Below 33 the Republic enters crisis; civil war becomes possible.'}`} />
+          <Meter label="Stability" value={s.world.stability} tip={`Trending toward ${Math.round(stabilityTarget(s))}. ${imperialNames(s) ? 'A restless empire loosens Caesar\'s hold on the throne, and the legions look for an emperor of their own.' : 'Below 33 the Republic enters crisis; civil war becomes possible.'}`} />
           <Meter label="Plebeian unrest" value={s.world.plebUnrest} invert />
           <Meter label="Grain supply" value={s.world.grain} />
           <div class="small">Treasury: <b>{fmtMoney(s.world.treasury)}</b> denarii · Wars: <b>{s.world.wars.length}</b> · Laws in force: <b>{s.laws.length}</b></div>
-          <button class="btn small" style={{ marginTop: 6 }} onClick={() => store.setTab('republic')}>{s.era === 'principate' ? 'State of the Empire' : 'State of the Republic'} →</button>
+          <button class="btn small" style={{ marginTop: 6 }} onClick={() => store.setTab('republic')}>{imperialNames(s) ? 'State of the Empire' : 'State of the Republic'} →</button>
         </div>
       </div>
       <div class="ov-pair">

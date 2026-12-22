@@ -28,6 +28,7 @@
 // guest-friend and even without one: at court under the dying king, warm to your house, neither king nor heir, and kept
 // by history until the new reign. sflags.rmBy_<power> names him until the new reign is told, so the new court hears
 // him speak for your house; history decides his own fate (data/aulici.ts), never the dice of the side's stake.
+import { imperialNames } from './factionNames';
 import type { Exterus, GameState } from './types';
 import { EVENTS, openingIndex, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { POWER_DEFS, atSeat, civicPower, footingIn, rulerIn, type PowerDef } from '../data/powers';
@@ -460,7 +461,7 @@ const OPEN: Opening[] = [
 ];
 
 /** Carry the news to Caesar (a Caesar reigns who is not you), to the Senate, or (you are Caesar) nowhere. */
-const route = (s: GameState): 'caesar' | 'senate' | 'self' => (reigningPrinceps(s) ? 'caesar' : s.era === 'principate' && s.princepsId === s.playerId ? 'self' : 'senate');
+const route = (s: GameState): 'caesar' | 'senate' | 'self' => (reigningPrinceps(s) ? 'caesar' : imperialNames(s) && s.princepsId === s.playerId ? 'self' : 'senate');
 /** The scene still stands: you live, his court stands at peace with Rome, the old ruler still reigns (the new reign has
  *  not been told) and the friend who wrote is still the house's friend there. */
 function live(s: GameState, c: Ctx): boolean {

@@ -11,6 +11,7 @@ import { VENTURES } from '../data/trades';
 import { absMonth } from './courts';
 import { chance, clamp, pick } from './rng';
 import { addOpinion, addRelation, addStanding, fmtMoney, log, player, rankOf, SLAVE_SHARE, shortName } from './util';
+import { imperialNames } from './factionNames';
 import { servant } from './householdState';
 import { TOLLS, tollNudge, tollPeople, tollText, writeOdds } from './portoria';
 import * as fx from './effects';
@@ -135,8 +136,8 @@ function ruin(s: GameState, p: Person, recovered: number): string {
   if (fam) { fam.prestige = Math.max(0, fam.prestige - 5); fam.wealth = Math.max(0, fam.wealth - recovered * 2); addRelation(s, fam.id, -25); }
   addOpinion(p, -60, 'You ruined him');
   addStanding(s, 'optimates', -2);
-  log(s, `${shortName(p)} cannot pay his debts to you. His property is sold, and the censors strike him from the Senate.`, 'politics');
-  return fx.join(`${shortName(p)} cannot pay. His house on the Palatine is auctioned and the censors strike him from the roll of the Senate: he is finished`, fx.money(s, recovered), 'his opinion −60', `his house −25`, 'Optimates −2 (men fear a creditor like you)');
+  log(s, `${shortName(p)} cannot pay his debts to you. His property is sold, and ${imperialNames(s) ? 'his name is struck from the roll of the Senate' : 'the censors strike him from the Senate'}.`, 'politics');
+  return fx.join(`${shortName(p)} cannot pay. His house on the Palatine is auctioned and ${imperialNames(s) ? 'his name is struck' : 'the censors strike him'} from the roll of the Senate: he is finished`, fx.money(s, recovered), 'his opinion −60', `his house −25`, 'Optimates −2 (men fear a creditor like you)');
 }
 
 // ————— estate orders —————

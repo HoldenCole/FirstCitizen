@@ -2,6 +2,7 @@
 // Jugurtha over to Sulla: the capture that had ended Marius' war, and that Marius said was his. Marius tried to have
 // them torn down, Sulla's friends defended them, and only the Social War stopped the city from fighting over them
 // (Plutarch, Sulla 6; Marius 32). Romans fought for memory in bronze as hard as for office.
+import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
@@ -16,7 +17,7 @@ export const removeChance = (s: GameState) => fx.checkChance(s, 'oratory', 11);
 
 export function monumentMonthly(s: GameState): void {
   const pc = player(s);
-  if (s.era === 'principate' || !pc.senator || pc.exiled || !s.player.inRome || s.gameOver || s.pending.length || age(s, pc) < 30 || s.stats.battlesWon < 1) return; // your friends' claim needs a war of your own behind it
+  if (imperialNames(s) || !pc.senator || pc.exiled || !s.player.inRome || s.gameOver || s.pending.length || age(s, pc) < 30 || s.stats.battlesWon < 1) return; // your friends' claim needs a war of your own behind it
   if (s.stats.monthsPlayed - (s.flags.monumentAt ?? -999) < 120 || !chance(s, 0.008)) return;
   const r = enemyOf(s, (p) => p.dignitas >= 120 && !s.world.wars.some((w) => w.commanderId === p.id));
   if (!r) return;

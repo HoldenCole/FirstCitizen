@@ -11,6 +11,7 @@
 // Which men count: those your own prosecutions sent away. The hook watches the trial record (s.player.trial with you
 // as prosecutor) and, when the trial is over and the defendant is in exile, keeps his name. Exiles come home by the
 // ordinary recall in npc.ts (unchanged), by Caesar's amnesty, or by a new emperor's recall, both done here.
+import { imperialNames } from './factionNames';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, randInt } from './rng';
@@ -43,7 +44,7 @@ const sgn = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n)}`;
 const farmCost = PROPERTY_TYPES.farm.cost;
 const P = (s: GameState, c: Ctx): Person => s.people[String(c.pid)];
 const chargeName = (k: string | number | undefined) => (CHARGES[String(k ?? '')]?.name ?? 'Extortion').toLowerCase();
-const isPrinceps = (s: GameState) => s.era === 'principate' && s.princepsId === s.playerId;
+const isPrinceps = (s: GameState) => imperialNames(s) && s.princepsId === s.playerId;
 
 // ————— the record: men your prosecutions sent into exile ("id:charge:year", comma-separated) —————
 interface Kept { id: string; charge: string; year: number }
@@ -67,7 +68,7 @@ export function estateOf(s: GameState, pid: string) {
 
 /** How a man comes home in this age: by a law of the people, by Caesar's pardon, or by the emperor's leave. */
 export function returnKind(s: GameState): ReturnKind {
-  if (s.era === 'principate') return 'princeps';
+  if (imperialNames(s)) return 'princeps';
   return s.year >= -49 && s.year <= -44 && caesarsWar(s) ? 'venia' : 'lex';
 }
 /** A new reign began within the last year: the exiles are recalled and the informers are falling. */
@@ -151,7 +152,7 @@ function watchReign(s: GameState): void {
 
 /** Caesar as dictator restores the condemned (Caesar, Civil War 3.1): December 49 BC, or during 48. */
 function amnesty(s: GameState): void {
-  if (s.flags.reditusAmnesty || s.era === 'principate' || !((s.year === -49 && s.month >= 11) || s.year === -48)) return;
+  if (s.flags.reditusAmnesty || imperialNames(s) || !((s.year === -49 && s.month >= 11) || s.year === -48)) return;
   if (!caesarsWar(s)) return; // no war of Caesar's, no pardons of his
   s.flags.reditusAmnesty = 1;
   if (player(s).currentOffice === 'dictator') return; // you are the dictator: nobody restores them over your head
@@ -207,7 +208,7 @@ function strikeScene(s: GameState): boolean {
   if (s.stats.monthsPlayed < at || !chance(s, 0.3)) return false;
   const pc = player(s);
   const ctx: Ctx = { pid, hard: Number(hard) || 0, kind: kind || returnKind(s) };
-  if (s.era !== 'principate' && !s.player.trial && !immuneFromTrial(s)) {
+  if (!imperialNames(s) && !s.player.trial && !immuneFromTrial(s)) {
     const risk = Math.max(s.player.repetundaeRisk, s.player.bribeRisk);
     // with years to find witnesses: a crime if there is one, else a suit for the farm you bought, else for anything
     if (risk >= 15) { ctx.charge = s.player.repetundaeRisk > s.player.bribeRisk ? 'repetundae' : 'ambitus'; ctx.str = clamp(Math.round(45 + risk / 2), 20, 90); }

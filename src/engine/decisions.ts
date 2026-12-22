@@ -77,7 +77,7 @@ export function onPath(s: GameState, path: Path): boolean {
     case 'imperial': return !!s.player.post;
     case 'priest': return !!collegeOf(s);
     case 'clergy': return churchRank(s) >= 1;
-    case 'princeps': return s.era === 'principate' && s.princepsId === s.playerId;
+    case 'princeps': return imperialNames(s) && s.princepsId === s.playerId;
     case 'exile': return !!pc.exiled;
     case 'noncitizen': return !!s.flags.peregrinus;
     case 'child': return isWard(s);
@@ -184,7 +184,7 @@ const DONE = (s: GameState) => (s.player.decisions ??= {});
 const lifeKey = (s: GameState, id: string) => `${s.playerId}:${id}`;
 const req = (label: string, ok: boolean): Req => ({ label, ok });
 const reignYears = (s: GameState) => (s.princepsId === s.playerId ? s.year - (lastHeld(player(s), 'princeps') ?? s.year) : 0);
-const isPrinceps = (s: GameState) => s.era === 'principate' && s.princepsId === s.playerId;
+const isPrinceps = (s: GameState) => imperialNames(s) && s.princepsId === s.playerId;
 const fmt = (n: number) => n.toLocaleString();
 const yl = (s: GameState) => yearLabel(s.year);
 const sen = (s: GameState, d: number) => { s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) + d, 0, 100); return `Senate favour ${d >= 0 ? '+' : '−'}${Math.abs(d)}`; };
@@ -925,7 +925,7 @@ export function decisionsMonthly(s: GameState): void {
   // a dictator for life: the Senate never forgives it
   if (s.flags.dictatorLife && s.princepsId === s.playerId) s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) - 0.25, 0, 100);
   // the co-emperor's armies
-  if (s.flags.tetrarchy && s.era === 'principate') for (const w of s.world.wars) w.progress = Math.min(100, w.progress + 0.5);
+  if (s.flags.tetrarchy && imperialNames(s)) for (const w of s.world.wars) w.progress = Math.min(100, w.progress + 0.5);
   // a vow of vengeance
   const vf = s.sflags.vowFam;
   if (vf && s.flags.vowUntil !== undefined) {

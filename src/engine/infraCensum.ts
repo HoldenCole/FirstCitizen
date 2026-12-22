@@ -14,11 +14,12 @@
 // Vespasian 17). In the Republic the censors struck from the roll men who could not keep up the station: in 70 BC
 // they removed C. Antonius, among other reasons, because his debts were so great that he had conveyed his estates and
 // no longer had his property in his own power (Asconius, on Cicero's In Toga Candida). Registered into EVENTS on import.
+import { imperialNames } from './factionNames';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, randInt } from './rng';
 import * as fx from './effects';
-import { addOpinion, addRelation, age, hasWife, netWorth, player, rankOf, shortName, yearLabel } from './util';
+import { addOpinion, addRelation, age, gentes, hasWife, netWorth, player, rankOf, shortName, yearLabel } from './util';
 import { absMonth } from './courts';
 import { lenders, owed } from './creditors';
 import { marriageCandidates, marry } from './family';
@@ -38,9 +39,9 @@ export const censusFor = (s: GameState) => (s.year >= -13 ? 250_000 : 100_000);
 export const fortuneOf = (s: GameState) => Math.round(netWorth(s));
 /** how far the house is below the census (0 when it is not) */
 export const censusGap = (s: GameState) => Math.max(0, censusFor(s) - fortuneOf(s));
-const censusName = (s: GameState) => (s.year >= -13 ? 'a senator\'s census, a million sesterces, 250,000 denarii' + (s.era === 'principate' ? ' since Augustus raised it' : '') : 'a knight\'s fortune, 100,000 denarii, the least a senator\'s house is expected to keep');
+const censusName = (s: GameState) => (s.year >= -13 ? 'a senator\'s census, a million sesterces, 250,000 denarii' + (imperialNames(s) ? ' since Augustus raised it' : '') : 'a knight\'s fortune, 100,000 denarii, the least a senator\'s house is expected to keep');
 
-const isPrinceps = (s: GameState) => s.era === 'principate' && s.princepsId === s.playerId;
+const isPrinceps = (s: GameState) => imperialNames(s) && s.princepsId === s.playerId;
 /** the years this module covers: to Diocletian, when the late senate has other burdens (engine/follis.ts) */
 const open = (s: GameState) => s.year <= 284 && !isPrinceps(s) && !isWard(s);
 
@@ -49,7 +50,7 @@ export const sonsOf = (s: GameState): Person[] => player(s).childrenIds.map((id)
   .filter((p): p is Person => !!p?.alive && p.gender === 'm' && !p.exiled && p.familyId === s.playerFamilyId);
 /** a senator, or (under the emperors) a senatorial house with a son of 15 to 24 coming up for the quaestorship */
 const senatorialHouse = (s: GameState) => player(s).senator
-  || (s.year >= -13 && s.era === 'principate' && (s.families[s.playerFamilyId]?.prestige ?? 0) >= 40 && sonsOf(s).some((p) => age(s, p) >= 15 && age(s, p) <= 24));
+  || (s.year >= -13 && imperialNames(s) && (s.families[s.playerFamilyId]?.prestige ?? 0) >= 40 && sonsOf(s).some((p) => age(s, p) >= 15 && age(s, p) <= 24));
 
 // ——— openings: chosen when a scene is queued, never the same twice running ———
 function opening(s: GameState, key: string, n: number): number {
@@ -109,7 +110,7 @@ const ACC_OPEN = [
 const accText = (s: GameState, c: Ctx) => {
   const g = censusGap(s), lead = (ACC_OPEN[O(c)] ?? ACC_OPEN[0])(s);
   const land = ' Selling land will not help: the census counts an estate as surely as coin, and a sale only turns one into the other.';
-  const after = caesar(s) ? ' Caesar has been known to make up the census of an old house, and has been known to refuse.' : s.era === 'principate' || s.year > -22 ? '' : ' The censors look at every senator\'s fortune when they read the roll of the Senate.';
+  const after = caesar(s) ? ' Caesar has been known to make up the census of an old house, and has been known to refuse.' : imperialNames(s) || s.year > -22 ? '' : ' The censors look at every senator\'s fortune when they read the roll of the Senate.';
   return g > 0 ? `${lead} A senator's house must keep ${censusName(s)}. You are ${dn(g)} denarii short.${land}${after}` : `${lead} You are above ${censusName(s)} again, by ${dn(-(censusFor(s) - fortuneOf(s)))} denarii, and the steward goes away content.`;
 };
 
@@ -259,7 +260,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Go to Caesar, as old houses do.', hint: (s) => `You petition ${s.year >= -27 || !caesar(s) ? 'the emperor' : shortName(caesar(s)!)} (the next scene): ${pct(petitionOdds(s, false))} by letter${sonsOf(s).length && s.player.inRome ? `, ${pct(petitionOdds(s, true))} with your sons at the Senate door` : ''}, for up to ${dn(Math.max(grantSum(s), isTiberius(caesar(s)) && sonsOf(s).length && s.player.inRome ? hortalusSum(s) : 0))} denarii`,
         hidden: (s) => !caesar(s), blocked: (s) => (caesar(s) ? null : 'There is no Caesar to ask.'),
         effect: (s) => { s.pending.push({ eventId: 'infra_caesar', ctx: { o: opening(s, 'infraCaesarO', CAESAR_OPEN.length) } }); return 'You call for wax tablets and your best secretary.'; } },
-      { label: 'Let it ride.', hint: (s) => `No cost now (0 denarii); the gap of ${dn(censusGap(s))} stays${s.era === 'principate' || s.year > -22 ? '' : `, and if nothing changes ${pct(strikeRisk(s))} the censors strike you when they next read the roll`}`,
+      { label: 'Let it ride.', hint: (s) => `No cost now (0 denarii); the gap of ${dn(censusGap(s))} stays${imperialNames(s) || s.year > -22 ? '' : `, and if nothing changes ${pct(strikeRisk(s))} the censors strike you when they next read the roll`}`,
         effect: () => 'You tell the steward to say nothing of it to anyone. He was not going to.' },
     ],
   },
@@ -316,7 +317,7 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => { const p = P(s, c); return !!p?.alive && !p.exiled && p.senator; },
     text: (s, c) => {
       const p = P(s, c), f = p ? s.families[p.familyId] : undefined;
-      return `${(NOB_OPEN[O(c)] ?? NOB_OPEN[0])(nm(s, c))} His house, ${f ? `the house of the ${f.nomen}` : 'an old house'}, has fallen below ${censusName(s)}: his masks hang in the atrium, his land is mortgaged, and ${s.year >= -13 ? 'his sons cannot stand for office on what is left' : 'he cannot keep up the station his name demands'}. He needs ${dn(SUM(c))} denarii.${s.year >= 58 && s.era === 'principate' ? ' Nero gave yearly money to great names in the same case; you are not Nero.' : ''} An old name remembers who kept it alive.`;
+      return `${(NOB_OPEN[O(c)] ?? NOB_OPEN[0])(nm(s, c))} His house, ${f ? `the house of the ${gentes(f.nomen)}` : 'an old house'}, has fallen below ${censusName(s)}: his masks hang in the atrium, his land is mortgaged, and ${s.year >= -13 ? 'his sons cannot stand for office on what is left' : 'he cannot keep up the station his name demands'}. He needs ${dn(SUM(c))} denarii.${s.year >= 58 && s.era === 'principate' ? ' Nero gave yearly money to great names in the same case; you are not Nero.' : ''} An old name remembers who kept it alive.`;
     },
     options: [
       { label: 'Lend it to him, at six in the hundred.', hint: (_s, c) => `−${dn(SUM(c))} denarii as a loan: he pays 6% a year and votes with you in the Senate, and you can call it in; his opinion +${NOB.loanOpinion}`,

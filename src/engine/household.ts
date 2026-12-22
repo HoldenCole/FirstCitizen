@@ -1,5 +1,6 @@
 // The household: skilled slaves and freedmen, Vestal daughters, the matrons' network, and the coming
 // of age of sons. (Pure helpers live in householdState.ts.)
+import { imperialNames } from './factionNames';
 import type { GameState, Person, Servant, ServantRole } from './types';
 import { isChristian } from './religionState';
 import { isWard } from './childState';
@@ -43,7 +44,7 @@ export function householdMonthly(s: GameState): void {
   // the Pontifex Maximus takes a Vestal by lot, from the daughters of good houses
   const fam = s.families[s.playerFamilyId];
   // the lot falls on pagan houses only, never on the emperor's or the chief priest's own daughter, and Theodosius put out Vesta's fire in 394
-  const lotFalls = !isChristian(s) && s.year < 394 && !(s.era === 'principate' && s.princepsId === s.playerId) && !s.magistrates.pontifex_maximus?.includes(s.playerId);
+  const lotFalls = !isChristian(s) && s.year < 394 && !(imperialNames(s) && s.princepsId === s.playerId) && !s.magistrates.pontifex_maximus?.includes(s.playerId);
   if (lotFalls && !vestalOf(s, members) && (fam.patrician || fam.prestige >= 30) && s.player.inRome && chance(s, 0.012)) {
     const girl = daughters(s, members).find((d) => { const a = age(s, d); return a >= 6 && a <= 10 && !d.betrothedTo && d.vestal === undefined; });
     if (girl) s.pending.push({ eventId: 'vestal_lot', ctx: { id: girl.id } });
@@ -281,7 +282,7 @@ ACTIONS.push(
     blocked: (s) => (absMonth(s) - (s.flags.vestalAskedAt ?? -1e6) < 60 ? 'She cannot ask again so soon.' : null),
     arg: { kind: 'route', label: 'What will she ask?', options: (s) => {
       const f = nemesis(s);
-      const pr = s.era === 'principate' && s.princepsId && s.princepsId !== s.playerId ? s.people[s.princepsId] : undefined;
+      const pr = imperialNames(s) && s.princepsId && s.princepsId !== s.playerId ? s.people[s.princepsId] : undefined;
       return [
         { value: 'feud', label: 'Reconcile your enemies', detail: f ? `The ${gentes(f.nomen)}: relation +25.` : 'You have no feud to end.', disabled: f ? undefined : 'No feud.' },
         { value: 'princeps', label: 'Soften the Princeps', detail: pr ? `${shortName(pr)}'s opinion +20.` : 'There is no Princeps to ask.', disabled: pr ? undefined : 'No Princeps.' },

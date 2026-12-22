@@ -232,7 +232,7 @@ const EV: Record<string, EventDef> = {
           const a = A(s, c), t = temperNow(s);
           const br = breach(s, a.id, 'you voted for his death in the Senate');
           addRelation(s, a.familyId, HOUSE_GRUDGE);
-          remember(s, a.familyId, `voted for the death of ${shortName(a)} when the Senate tried him for treason`, 'court');
+          remember(s, a.familyId, `you voted for the death of ${shortName(a)} when the Senate tried him for treason`, 'court');
           const op = caesarOp(s, c, CAESAR[t].death, t === 'mild' ? 'You were quick to vote a man\'s death' : 'You voted death in a treason trial');
           return fx.join(br, `You stand and say one word: "Mortem." The benches behind you rise to cross the floor`, condemn(s, c), `the ${house(s, a)} ${signed(HOUSE_GRUDGE)}, and they will remember`, op);
         } },

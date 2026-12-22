@@ -108,7 +108,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Stay away.', hint: () => 'The heir\'s opinion −10. The feud goes on',
         effect: (s, c) => { addOpinion(s.people[String(c.heir)], -10, `You stayed away from the funeral of ${deadAs(s, c)}`); return 'You have business elsewhere that day. He notices the empty place'; } },
       { label: 'Let it be known you are glad he is dead.', hint: () => 'Popularity +2 among those who hated him; their relation −20; the heir swears vengeance (opinion −30)',
-        effect: (s, c) => { const heir = s.people[String(c.heir)]; addRelation(s, String(c.fam), -20); const was = deadAs(s, c); addOpinion(heir, -30, `You rejoiced at the death of ${was}`); remember(s, String(c.fam), was === 'the head of his house' ? 'rejoiced at the death of the head of our house' : `rejoiced at the death of our ${was.slice(4)}`, 'insult'); return fx.join(`You give a dinner the night of the funeral. ${shortName(heir)} swears at the pyre that he will see you in the same state`, fx.popularity(s, 2), 'their relation −20'); } },
+        effect: (s, c) => { const heir = s.people[String(c.heir)]; addRelation(s, String(c.fam), -20); const was = deadAs(s, c); addOpinion(heir, -30, `You rejoiced at the death of ${was}`); remember(s, String(c.fam), was === 'the head of his house' ? 'you rejoiced at the death of the head of their house' : `you rejoiced at the death of their ${was.slice(4)}`, 'insult'); return fx.join(`You give a dinner the night of the funeral. ${shortName(heir)} swears at the pyre that he will see you in the same state`, fx.popularity(s, 2), 'their relation −20'); } },
     ],
   },
 };

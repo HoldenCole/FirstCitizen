@@ -1,3 +1,4 @@
+import { imperialNames } from './factionNames';
 import type { Family, GameState, LogEntry, Person, StatKey, World } from './types';
 import { TRAITS } from '../data/traits';
 import { FEMALE_ORDINALS, PRAENOMEN_ABBR } from '../data/names';
@@ -382,7 +383,7 @@ export const hasWife = (s: GameState): boolean => { const pc = s.people[s.player
 
 /** You hold the throne under the Principate: no one sues you, lends to you, or sells you a trade (engine/courts.ts,
  *  creditors.ts, commerce.ts), and a line that says "Caesar" did a thing means you. */
-export const isPrinceps = (s: GameState): boolean => s.era === 'principate' && s.princepsId === s.playerId;
+export const isPrinceps = (s: GameState): boolean => imperialNames(s) && s.princepsId === s.playerId;
 /** The colleagues of the tetrarchy, Caesars and Augusti beside the man the game seats as Princeps, and the year from
  *  which each wore the purple (by data/contemporaries.ts key). */
 const COLLEAGUES: Record<string, number> = { galerius: 293, constantius: 293, constantine_y: 306, licinius: 308 };
@@ -390,7 +391,7 @@ const COLLEAGUES: Record<string, number> = { galerius: 293, constantius: 293, co
  *  meet in the Forum as one great man among others. Every pool of "a great man" asks this. */
 export function wearsPurple(s: GameState, p: Person): boolean {
   if (p.id === s.princepsId || p.id === s.sflags.retiredPrinceps || p.offices.some((o) => o.office === 'princeps')) return true;
-  return s.era === 'principate' && !!p.hist && s.year >= (COLLEAGUES[p.hist] ?? Infinity);
+  return imperialNames(s) && !!p.hist && s.year >= (COLLEAGUES[p.hist] ?? Infinity);
 }
 
 /** The name of a daughter born now: the ordinal after the highest any living woman born to the house bears, so an elder is

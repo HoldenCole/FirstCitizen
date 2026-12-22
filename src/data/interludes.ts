@@ -164,6 +164,11 @@ export const INTERLUDE_FIGURES: Record<string, Figure[]> = {
     { key: 'julian', praenomen: 'Flavius', nomen: 'Iulius', cognomen: 'Iulianus', born: 331, faction: 'optimates', stats: [15, 13, 10, 13, 18], traits: ['scholarly', 'pious', 'brave'],
       bio: 'Constantine\'s nephew, spared as a boy of six when the soldiers killed his father and uncles. A student at Athens who reads Homer and Plato and, it is whispered, sacrifices to the old gods in secret. His cousin has just made him Caesar and sent him to Gaul.', reign: 361, dies: 363,
       death: 'of a spear wound in a skirmish on the retreat from Ctesiphon; the Christians say he died crying "You have won, Galilean"', house: { patrician: false, prestige: 45, wealth: 1_000_000 } },
+    // Hailed by the army on the retreat from Persia on 27 June 363, the day after Julian died; found dead at Dadastana on
+    // 17 February 364, aged thirty-three (Ammianus 25.5, 25.10.12-13; Eutropius 10.17-18; Socrates 3.22, 3.26)
+    { key: 'jovian', praenomen: 'Flavius', nomen: 'Iovianus', born: 331, faction: 'moderates', stats: [8, 11, 9, 8, 7], traits: ['pious', 'epicurean'],
+      bio: 'An officer of the household guard, son of the count Varronianus: tall, stooping, good-humoured, fond of his dinner, and a Christian.', reign: 363, dies: 364, deathMonth: 1,
+      death: 'in his bed at Dadastana, on the road to Constantinople, after less than eight months in the purple: of the fumes of a charcoal brazier in a newly plastered room, they said, or of his supper', house: { patrician: false, prestige: 15, wealth: 250_000 } },
     { key: 'valentinian', praenomen: 'Flavius', nomen: 'Valentinianus', born: 321, faction: 'moderates', stats: [7, 15, 9, 13, 6], traits: ['wrathful', 'brave', 'veteran'],
       bio: 'A Pannonian officer, a rope-maker\'s son, and a Christian who will not hide it; he has been cashiered once already for his temper.', reign: 364, dies: 375, deathMonth: 10,
       death: 'of a burst blood vessel at Brigetio, shouting at envoys of the Quadi', house: { patrician: false, prestige: 10, wealth: 200_000 } },

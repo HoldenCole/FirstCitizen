@@ -63,7 +63,10 @@ export function remember(s: GameState, famId: string, what: string, tag: 'electi
  *  prosecuted X") when it happened in his time at the head of the house (childState.ts fathersTime). */
 export function grievanceText(s: GameState, m: string): string {
   const i = m.indexOf(': ');
-  const what = (i > 0 ? m.slice(i + 2) : m).replace(/\.$/, '');
+  const what = (i > 0 ? m.slice(i + 2) : m).replace(/\.$/, '')
+    // notes written before R540b left out the "you", or spoke as the other house
+    .replace(/^was shown to have cursed you$/, 'you told the Forum that he had cursed you').replace(/^convicted your man (.+)$/, 'you stood behind $1 when they had him convicted')
+    .replace(/^(?=(?:had|paid|humiliated|rejoiced|defied|kept|voted|shamed) )/, 'you ').replace(/\bour head\b/, 'the head of their house').replace(/\bof our (?=\w+$)/, 'of their ').replace(/\bof our house$/, 'of their house');
   const y = /^(?:(\d+) BC|AD (\d+))$/.exec(i > 0 ? m.slice(0, i) : '');
   if (!y || !/^you\b/i.test(what) || !fathersTime(s, y[1] ? -Number(y[1]) : Number(y[2]))) return what;
   return `your father${what.replace(/^you\b/i, '').replace(/\byou were\b/g, 'he was').replace(/\bthe man you\b/g, 'the man he').replace(/\byour\b/g, 'his').replace(/\byou\b/g, 'him')}`;

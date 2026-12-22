@@ -5,6 +5,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, pick, randInt } from './rng';
 import { shortName } from './util';
+import { isChristian } from './religionState';
 import { pietas } from './religion';
 import * as fx from './effects';
 
@@ -18,12 +19,16 @@ export function oweVow(s: GameState, sum: number, god: string, forId: string): v
 }
 const debt = (s: GameState) => s.flags.vowDebt ?? 0;
 const god = (s: GameState) => s.sflags.vowGod ?? 'the god';
+/** vowed to the Church and not to a god (childFever.ts): the bishop's deacon asks for it, and it goes to the poor */
+const churchVow = (s: GameState) => s.sflags.vowGod === 'the church';
 const spared = (s: GameState): Person | undefined => { const p = s.sflags.vowFor ? s.people[s.sflags.vowFor] : undefined; return p?.alive ? p : undefined; };
 const expiation = (s: GameState) => Math.round((s.flags.prodigyOwed ?? 5_000) * 1.5 / 500) * 500;
 function clear(s: GameState): void {
+  if (churchVow(s) && s.flags.prodigyOwed) s.sflags.vowUnpaid = 'church'; else delete s.sflags.vowUnpaid;
   delete s.flags.vowDebt; delete s.flags.vowDueAt; delete s.flags.vowDelays; delete s.sflags.vowGod;
 }
 
+const CHURCH_SIGNS = ['The lamp that burns all night by the family\'s prayers goes out three nights running, with oil in it', 'A beam comes down in the room where you pray, and on nobody', 'The preacher on Sunday tells of Ananias, who promised the price of a field and kept some of it back, and he looks at no one', 'An owl roosts three nights running on the roof above your bedroom'];
 export function vowsMonthly(s: GameState): void {
   if (s.gameOver || s.pending.length) return;
   const now = s.stats.monthsPlayed;
@@ -34,14 +39,14 @@ export function vowsMonthly(s: GameState): void {
   }
   // the oath by Jupiter Lapis: a defendant may be challenged to swear his cause is just
   const t = s.player.trial;
-  if (t && t.playerRole === 'defendant' && !t.oath && !t.eve && chance(s, 0.3)) {
+  if (t && t.playerRole === 'defendant' && !t.oath && !t.eve && !isChristian(s) && chance(s, 0.3)) {
     t.oath = 1;
     s.pending.push({ eventId: 'oath_lapis', ctx: {} });
     return;
   }
   if (s.flags.prodigyAt !== undefined && now >= s.flags.prodigyAt) {
     delete s.flags.prodigyAt;
-    s.pending.push({ eventId: 'house_prodigy', ctx: { sign: pick(s, ['A snake lies coiled on the hearth in the morning, and will not move for the slaves’ brooms', 'The little bronze lar on the household shrine is found split down the middle', 'Blood, or something like it, beads on the wall beside the shrine of your household gods', 'An owl roosts three nights running on the roof above your bedroom']) } });
+    s.pending.push({ eventId: 'house_prodigy', ctx: { sign: pick(s, s.sflags.vowUnpaid === 'church' ? CHURCH_SIGNS : ['A snake lies coiled on the hearth in the morning, and will not move for the slaves’ brooms', 'The little bronze lar on the household shrine is found split down the middle', 'Blood, or something like it, beads on the wall beside the shrine of your household gods', 'An owl roosts three nights running on the roof above your bedroom']) } });
   }
 }
 
@@ -68,31 +73,31 @@ const EV: Record<string, EventDef> = {
     ],
   },
   vow_falls_due: {
-    id: 'vow_falls_due', image: '⚖️', title: () => 'Voti Reus', valid: (s) => debt(s) > 0,
-    text: (s) => `A year ago you vowed ${debt(s).toLocaleString()} denarii to ${god(s)}${spared(s) ? ` if ${shortName(spared(s)!)} lived` : ''}. The god kept his side. The priests have sent a polite reminder of yours.`,
+    id: 'vow_falls_due', image: '⚖️', title: (s) => (churchVow(s) ? 'What You Promised' : 'Voti Reus'), valid: (s) => debt(s) > 0,
+    text: (s) => (churchVow(s) ? `A year ago you promised ${debt(s).toLocaleString()} denarii to the church${spared(s) ? ` if ${shortName(spared(s)!)} lived` : ''}. The prayer was answered. A deacon has called, and asked after everyone's health, and gone away again without saying what he came for.` : `A year ago you vowed ${debt(s).toLocaleString()} denarii to ${god(s)}${spared(s) ? ` if ${shortName(spared(s)!)} lived` : ''}. The god kept his side. The priests have sent a polite reminder of yours.`),
     options: [
       { label: 'Pay what you vowed.', hint: (s) => `−${debt(s).toLocaleString()} denarii; pietas +5`,
         blocked: (s) => (s.player.money < debt(s) ? `You need ${debt(s).toLocaleString()} denarii` : null),
-        effect: (s) => { const t = fx.join(`The silver is weighed out at the temple and a tablet set up with your name`, fx.money(s, -debt(s)), pietas(s, 5)); clear(s); return t; } },
-      { label: 'Ask the priests for another year.', hint: (s) => `The sum rises by a quarter, to ${Math.round(debt(s) * 1.25).toLocaleString()}; pietas −2. They will grant this once`,
-        blocked: (s) => (s.flags.vowDelays ? 'The priests will not wait a second time' : null),
-        effect: (s) => { s.flags.vowDebt = Math.round(debt(s) * 1.25); s.flags.vowDueAt = s.stats.monthsPlayed + 12; s.flags.vowDelays = 1; return fx.join('The priest writes the new sum on his tablet without looking up', pietas(s, -2)); } },
-      { label: 'The fever would have broken anyway. Do not pay.', hint: () => 'Keep the silver; pietas −8. You will have the god to reckon with, and so will your house',
-        effect: (s) => { s.flags.prodigyOwed = debt(s); s.flags.prodigyAt = s.stats.monthsPlayed + randInt(s, 2, 8); clear(s); return fx.join('You tell the priest your accounts are closed for the year', pietas(s, -8)); } },
+        effect: (s) => { const t = fx.join(churchVow(s) ? 'The silver is counted out before the deacons, and the widows on the church\'s list are told whom to pray for' : 'The silver is weighed out at the temple and a tablet set up with your name', fx.money(s, -debt(s)), pietas(s, 5)); clear(s); return t; } },
+      { label: 'Ask the priests for another year.', labelFn: (s) => (churchVow(s) ? 'Ask the deacon for another year.' : 'Ask the priests for another year.'), hint: (s) => `The sum rises by a quarter, to ${Math.round(debt(s) * 1.25).toLocaleString()}; pietas −2. They will grant this once`,
+        blocked: (s) => (s.flags.vowDelays ? churchVow(s) ? 'The deacon will not ask a second time' : 'The priests will not wait a second time' : null),
+        effect: (s) => { s.flags.vowDebt = Math.round(debt(s) * 1.25); s.flags.vowDueAt = s.stats.monthsPlayed + 12; s.flags.vowDelays = 1; return fx.join(churchVow(s) ? 'The deacon writes the new sum on his tablet without looking up' : 'The priest writes the new sum on his tablet without looking up', pietas(s, -2)); } },
+      { label: 'The fever would have broken anyway. Do not pay.', hint: (s) => `Keep the silver; pietas −8. You will have ${churchVow(s) ? 'God' : 'the god'} to reckon with, and so will your house`,
+        effect: (s) => { s.flags.prodigyOwed = debt(s); s.flags.prodigyAt = s.stats.monthsPlayed + randInt(s, 2, 8); const church = churchVow(s); clear(s); return fx.join(church ? 'You tell the deacon your accounts are closed for the year' : 'You tell the priest your accounts are closed for the year', pietas(s, -8)); } },
     ],
   },
   house_prodigy: {
-    id: 'house_prodigy', image: '🐍', title: () => 'Damnatus Voti',
-    text: (s, c) => `${String(c.sign)}. Your household knows what it means; so, by noon, does the street. ${spared(s) ? `${shortName(spared(s)!)}, whom the god spared, is pale and will not eat.` : ''}`,
+    id: 'house_prodigy', image: '🐍', title: (s) => (s.sflags.vowUnpaid === 'church' ? 'A Promise Not Kept' : 'Damnatus Voti'),
+    text: (s, c) => `${String(c.sign)}. Your household knows what it means; so, by noon, does the street. ${spared(s) ? `${shortName(spared(s)!)}, whom ${s.sflags.vowUnpaid === 'church' ? 'God' : 'the god'} spared, is pale and will not eat.` : ''}`,
     options: [
-      { label: 'Expiate it: pay what you owed, and half again.', hint: (s) => `−${expiation(s).toLocaleString()} denarii; pietas +3`,
+      { label: 'Expiate it: pay what you owed, and half again.', labelFn: (s) => (s.sflags.vowUnpaid === 'church' ? 'Do penance: pay what you owed, and half again.' : 'Expiate it: pay what you owed, and half again.'), hint: (s) => `−${expiation(s).toLocaleString()} denarii; pietas +3`,
         blocked: (s) => (s.player.money < expiation(s) ? `You need ${expiation(s).toLocaleString()} denarii` : null),
-        effect: (s) => { const t = fx.join('The haruspex names the sacrifice and you pay for it, and the vow besides', fx.money(s, -expiation(s)), pietas(s, 3)); delete s.flags.prodigyOwed; delete s.sflags.vowFor; return t; } },
+        effect: (s) => { const t = fx.join(s.sflags.vowUnpaid === 'church' ? 'The bishop names the penance and you do it, and pay the vow besides' : 'The haruspex names the sacrifice and you pay for it, and the vow besides', fx.money(s, -expiation(s)), pietas(s, 3)); delete s.flags.prodigyOwed; delete s.sflags.vowFor; delete s.sflags.vowUnpaid; return t; } },
       { label: 'Throw the thing out and forbid the slaves to talk of it.', hint: (s) => `Stress +10; popularity −3${spared(s) ? `; ${shortName(spared(s)!)}'s health −30` : ''}`,
         effect: (s) => {
           const k = spared(s);
           if (k) k.health = Math.max(1, k.health - 30);
-          delete s.flags.prodigyOwed; delete s.sflags.vowFor;
+          delete s.flags.prodigyOwed; delete s.sflags.vowFor; delete s.sflags.vowUnpaid;
           return fx.join('The slaves talk anyway', fx.stress(s, 10), fx.popularity(s, -3), k ? `${shortName(k)}'s health −30` : '');
         } },
     ],

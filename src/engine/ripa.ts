@@ -26,7 +26,7 @@ import { atWarWithRome, foreignOf, foreignView, rulerNow, warPower } from './for
 import { hostNames } from './hospites';
 import { WAR_PEOPLE } from './limes';
 import { provState } from './provstate';
-import { reigningPrinceps } from './court';
+import { imperialNames } from './factionNames';
 import { chance, clamp, rand } from './rng';
 import { addOpinion, log, sgn, shortName } from './util';
 import { staffWord } from './station';
@@ -429,7 +429,7 @@ const dated = (list: Dated[], y: number, id?: string): string | undefined => lis
 const grievanceFor = (f: Front, y: number, id: string | undefined): string => dated(f.grievance, y, id) ?? (id ? f.grievanceBy?.[id] : undefined) ?? f.grievanceElse;
 const hash = (x: string): number => { let h = 2166136261; for (let i = 0; i < x.length; i++) h = Math.imul(h ^ x.charCodeAt(i), 16777619); return h >>> 0; };
 const list = (k: string | undefined): string[] => (k ? k.split(',').filter(Boolean) : []);
-const rome = (s: GameState): string => (reigningPrinceps(s) ? 'Caesar' : 'the Senate');
+const rome = (s: GameState): string => (imperialNames(s) && s.princepsId !== s.playerId ? 'Caesar' : 'the Senate');
 
 /** The frontier of a province this year: written for that year, the province Rome's, and a people standing beyond it. */
 export function frontierOf(s: GameState, prov: string): Front | undefined {

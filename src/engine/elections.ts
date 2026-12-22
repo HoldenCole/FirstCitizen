@@ -157,10 +157,10 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
   }
   if (def.assembly === 'centuriate') {
     const fb = p.faction === 'optimates' ? 6 : p.faction === 'moderates' ? 3 : 0;
-    parts.push(['Favour of the wealthy centuries', fb]);
+    parts.push([senateChooses(s) ? 'Favour of the old houses' : 'Favour of the wealthy centuries', fb]);
   } else if (def.assembly === 'plebeian' || def.assembly === 'tribal') {
     const fb = p.faction === 'populares' ? 5 : p.faction === 'moderates' ? 2 : 0;
-    parts.push(['Favour of the tribes', fb]);
+    parts.push([senateChooses(s) ? 'Favour of the lesser senators' : 'Favour of the tribes', fb]);
   }
   if (isPlayer) {
     const c = s.player.candidacy;
@@ -191,7 +191,7 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     if (c && s.flags.handVotesYear === c.year && s.flags.handVotes) parts.push(['The farmer\'s hands', s.flags.handVotes]);
     if (c && s.flags.escortVotesYear === c.year && s.flags.escortVotes) parts.push(['Your escort to the Forum', s.flags.escortVotes]);
     if (c && s.flags.wallVotesYear === c.year && s.flags.wallVotes) parts.push(['Notices on the walls', s.flags.wallVotes]);
-    if (c && s.flags.sodalVotesYear === c.year && s.flags.sodalVotes) parts.push(['A club in the tribes', s.flags.sodalVotes]);
+    if (c && s.flags.sodalVotesYear === c.year && s.flags.sodalVotes) parts.push([senateChooses(s) ? 'Your club\'s friends' : 'A club in the tribes', s.flags.sodalVotes]);
     if (c && s.flags.promisesBroken) parts.push(['Promises you broke before', -2 * s.flags.promisesBroken]);
     const ius = iusLiberorumPart(s); if (ius) parts.push(ius);
     const trib = tribusPart(s); if (trib) parts.push(trib);

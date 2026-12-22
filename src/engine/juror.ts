@@ -1,6 +1,7 @@
 // On the jury. A senator was drawn by lot to sit in judgement on other senators, and the great trials were decided
 // by men like him, at a price (the jury that acquitted Clodius was bought, said Cicero, "with money and with the
 // favours of noble ladies"). Your vote, and what you do with the purse that comes to your door the night before.
+import { imperialNames } from './factionNames';
 import { arcAwaits } from './arcs';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
@@ -37,7 +38,7 @@ export function jurorMonthly(s: GameState): void {
   const pc = player(s);
   if (!inUse('jury', s.year)) return; // no standing jury courts before the lex Calpurnia, nor after the prefects took them over
   if (s.gameOver || !pc.senator || pc.exiled || !s.player.inRome || s.pending.length || s.player.trial) return;
-  if (s.era === 'principate' && s.princepsId === s.playerId) return; // Caesar is not drawn for a jury: he hears appeals
+  if (imperialNames(s) && s.princepsId === s.playerId) return; // Caesar is not drawn for a jury: he hears appeals
   if (s.stats.monthsPlayed - (s.flags.juryAt ?? -99) < 30 || !chance(s, 0.025)) return;
   const hs = heads(s);
   if (hs.length < 2) return;

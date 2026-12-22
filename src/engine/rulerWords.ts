@@ -1,12 +1,13 @@
 // "Caesar" is a title only from Caesar's heirs on. A game may put another man on the throne long before them (a Sulpicius
 // in 165 BC): the scenes written for the emperors then speak of the Princeps. A leaf module (types and
 // the dated words), so any file may import it.
+import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { dated } from '../data/datedThings';
 
 /** No Caesar has ruled yet, and none lives who will: the man on the throne is of another house. */
 export function beforeCaesar(s: Pick<GameState, 'era' | 'year' | 'princepsId' | 'people'>): boolean {
-  if (s.era !== 'principate' || !s.princepsId || s.year >= -27 || s.people[s.princepsId]?.nomen === 'Julius') return false;
+  if (!imperialNames(s) || !s.princepsId || s.year >= -27 || s.people[s.princepsId]?.nomen === 'Julius') return false;
   return !Object.values(s.people).some((p) => p.alive && p.hist === 'caesar');
 }
 

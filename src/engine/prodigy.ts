@@ -2,6 +2,7 @@
 // own in a crisis (Pompey at 23), is given a command before his age (Scipio at 25), takes a name from the land he
 // conquered (Africanus, Macedonicus, Magnus), and has the people set aside the age laws for him. Every one of
 // these makes enemies among the men who climbed the ladder rung by rung.
+import { imperialNames } from './factionNames';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { giveCommand } from './military';
@@ -14,7 +15,7 @@ import * as fx from './effects';
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 /** His greater gift: arms or speech. */
 export const talent = (s: GameState): number => Math.max(stat(player(s), 'martial'), stat(player(s), 'oratory'));
-const isPrincepsNow = (s: GameState) => s.era === 'principate' && s.princepsId === s.playerId;
+const isPrincepsNow = (s: GameState) => imperialNames(s) && s.princepsId === s.playerId;
 /** In Rome and his own master: no command, no service abroad, no exile. The doors below open in the Forum and on the
  *  Campus Martius, so a scene that waited while he sailed away (to Brutus in Macedonia, say) is dropped (`valid`). */
 export const atLiberty = (s: GameState) => s.player.inRome && !s.player.command && !s.player.soldier && !player(s).exiled && !s.player.staffPost;
@@ -73,7 +74,7 @@ export function prodigyMonthly(s: GameState): void {
   }
   const gm = greatMan(s);
   if (a >= 17 && a <= 27 && t >= 13 && gm && once('prodigy_noticed') && chance(s, 0.06)) return push('prodigy_noticed', { pid: gm.id, kind: stat(pc, 'martial') >= stat(pc, 'oratory') ? 'arms' : 'speech' });
-  if (s.era === 'principate') return; // under the emperors there are no private armies and no laws for one man
+  if (imperialNames(s)) return; // under the emperors there are no private armies and no laws for one man
   const war = mayCommand(s) ? failingWar(s) : undefined;
   const neverPraetor = !hasHeld(pc, 'praetor') && !hasHeld(pc, 'consul');
   // Only a great house raises legions or is handed a command before its year. Pompey had his father's veterans in

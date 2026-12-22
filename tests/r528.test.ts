@@ -113,8 +113,8 @@ describe('R528: the deathbed and the funeral', () => {
     const bed = s.pending[0];
     expect(EVENTS.mors_lectus.title(s, bed.ctx)).toBe(`The Deathbed of ${dead}`);
     const text = EVENTS.mors_lectus.text(s, bed.ctx);
-    expect(text).toContain(`his wife ${shortName(wife)}`);
-    expect(text).toContain(`his son ${shortName(son)}, ${age(s, son)}`);
+    expect(text).toContain(`your wife ${shortName(wife)}`);
+    expect(text).toContain(`your son ${shortName(son)}, ${age(s, son)}`);
     expect(text).toContain('after a long illness');
     expect(text).toContain('Eros');
     const freed = answer(s, /^Free your faithful slaves/);

@@ -194,9 +194,11 @@ const EV: Record<string, EventDef> = {
     ],
   },
   rc_bribe: {
-    id: 'rc_bribe', image: '💰', title: (s, c) => `${hisName(s, c)}'s Divisores`,
+    id: 'rc_bribe', image: '💰', title: (s, c) => `${hisName(s, c)}'s ${senateChooses(s) ? 'Purses' : 'Divisores'}`,
     valid: live,
-    text: (s, c) => `Your freedmen report that the agents of ${hisName(s, c)} are going tribe by tribe with purses: a dinner here, a "gift" there, money left with the divisores who deliver the votes. It is illegal. It also works: his campaign gains +6 if nothing is done.`,
+    text: (s, c) => (senateChooses(s)
+      ? `Your freedmen report that the agents of ${hisName(s, c)} are going from one senator's house to the next with purses: a dinner here, a "gift" there, a loan that nobody will be asked to repay. It is illegal. It also works: his campaign gains +6 if nothing is done.`
+      : `Your freedmen report that the agents of ${hisName(s, c)} are going tribe by tribe with purses: a dinner here, a "gift" there, money left with the divisores who deliver the votes. It is illegal. It also works: his campaign gains +6 if nothing is done.`),
     options: [
       { label: 'Prosecute him for bribery.', blocked: (s) => (s.player.trial ? 'You already have a case in the courts: it must be heard before you can lay another.' : null), hint: (s, c) => `The praetors try no candidate in the middle of his campaign: the trial comes the month after the vote, and his money keeps working until then (his campaign +6). ${him(s, c) ? `About ${pct(prosecuteOdds(s, him(s, c)))} to convict if you plead it yourself unprepared (more with preparation or an advocate). ` : ''}If he wins a seat and is convicted, he loses it to the next man in the poll, perhaps you; lose, and his house hates you`, effect: (s, c) => {
         push(s, 6);
@@ -210,7 +212,7 @@ const EV: Record<string, EventDef> = {
         return fx.join('You lay the charge before the praetor. He sets the trial for the month after the elections (Actions → Law to prepare). Until then his money keeps working: his campaign +6', broke);
       } },
       { label: 'Expose him in the Forum.', hint: (s) => `Oratory check, ${pct(fx.checkChance(s, 'oratory', EXPOSE_DIFF))}: his campaign −4 and popularity +3; failure: his campaign +6`, effect: (s) => {
-        if (fx.roll(s, fx.checkChance(s, 'oratory', EXPOSE_DIFF))) { push(s, -4); return fx.join('You name the divisores from the Rostra, one by one. The crowd hoots his agents out of the Forum', fx.popularity(s, 3)); }
+        if (fx.roll(s, fx.checkChance(s, 'oratory', EXPOSE_DIFF))) { push(s, -4); return fx.join(senateChooses(s) ? 'You name the agents in the Forum, one by one, and the houses where they were seen. The crowd hoots them all the way home' : 'You name the divisores from the Rostra, one by one. The crowd hoots his agents out of the Forum', fx.popularity(s, 3)); }
         push(s, 6);
         return 'He has friends in the crowd, and they shout you down. His money keeps working.';
       } },

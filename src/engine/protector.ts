@@ -19,7 +19,7 @@ import { chance, clamp, pick } from './rng';
 import { addOpinion, log, player, sgn, shortName, stat } from './util';
 import { provinceNameIn } from '../data/world';
 import { reigningPrinceps } from './court';
-import { factionName } from './factionNames';
+import { factionName, imperialNames } from './factionNames';
 import { scheduleTrial } from './courts';
 import * as fx from './effects';
 
@@ -41,7 +41,7 @@ export function protectionFee(s: GameState, id: string): number {
   const m = s.foreign?.[id]?.might ?? 40;
   return Math.round((6000 + m * 300) / 500) * 500;
 }
-const whoseWord = (s: GameState): string => (s.era === 'principate' ? 'Caesar\'s' : 'the Senate\'s');
+const whoseWord = (s: GameState): string => (imperialNames(s) ? 'Caesar\'s' : 'the Senate\'s');
 
 /** The accuser of a march out of the province: a senator of another house, one of the best speakers. */
 function accuser(s: GameState): Person | undefined {
@@ -236,14 +236,14 @@ const EV: Record<string, EventDef> = {
           return fx.join(plotOf(c).fee(royal(s, c)), fx.money(s, fee), `bribery exposure +${PROTECT.feeRisk}`, said('their regard for you', y), said('their attitude to Rome', a));
         } },
       { label: 'Stay out of a royal quarrel.',
-        hint: (s) => fx.join(`Their regard for you ${sgn(PROTECT.awayYou)}`, s.era === 'principate' ? (reigningPrinceps(s) ? `Caesar's opinion +${PROTECT.awayCaesar} (the quarrels of kings are his)` : '') : `+${PROTECT.awayOpt} standing with the ${factionName(s, 'optimates')} (a governor who keeps the law)`),
+        hint: (s) => fx.join(`Their regard for you ${sgn(PROTECT.awayYou)}`, imperialNames(s) ? (reigningPrinceps(s) ? `Caesar's opinion +${PROTECT.awayCaesar} (the quarrels of kings are his)` : '') : `+${PROTECT.awayOpt} standing with the ${factionName(s, 'optimates')} (a governor who keeps the law)`),
         effect: (s, c) => {
           const y = nudge(foreignOf(s, String(c.power)), 'you', PROTECT.awayYou);
           const r = royal(s, c);
-          const pr = s.era === 'principate' ? reigningPrinceps(s) : undefined;
+          const pr = imperialNames(s) ? reigningPrinceps(s) : undefined;
           if (pr) addOpinion(pr, PROTECT.awayCaesar);
-          const rome = pr ? `Caesar's opinion +${PROTECT.awayCaesar}` : s.era === 'principate' ? '' : fx.standing(s, 'optimates', PROTECT.awayOpt);
-          const home = pr ? '; so does Caesar, who likes his governors to keep to their provinces' : s.era === 'principate' ? '' : '; the strict men of the Senate remember it the other way';
+          const rome = pr ? `Caesar's opinion +${PROTECT.awayCaesar}` : imperialNames(s) ? '' : fx.standing(s, 'optimates', PROTECT.awayOpt);
+          const home = pr ? '; so does Caesar, who likes his governors to keep to their provinces' : imperialNames(s) ? '' : '; the strict men of the Senate remember it the other way';
           return fx.join(`You send back your regrets: a governor keeps to his province. ${cap(r.king)} comes through it without you, and remembers that too${home}`, said('their regard for you', y), rome);
         } },
     ],

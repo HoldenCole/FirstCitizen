@@ -12,3 +12,8 @@ export const NO_HEIR_NOTE = ' (no heir: your house ends with you)';
 export function heirNote(s: GameState): string {
   return currentHeir(s) ? '' : NO_HEIR_NOTE;
 }
+
+/** The same for a death as a public enemy (family.ts playerDies `hostis`): an heir pays for it. */
+export function hostisNote(s: GameState): string {
+  return currentHeir(s) ? ', and the treasury takes a quarter of your estate from your heir' : NO_HEIR_NOTE;
+}

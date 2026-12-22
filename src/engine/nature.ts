@@ -9,6 +9,7 @@ import { ACTS, BARS, COLOUR, STANCE, type Act } from '../data/natureRules';
 import { EVENTS, type EventOption } from './events';
 import { bestFriend, childrenNow, keepInMind, nameOf, wifeNow } from './intima';
 import { age, player, shortName } from './util';
+import { isChristian } from './religionState';
 import * as fx from './effects';
 
 type Ctx = Record<string, string | number>;
@@ -50,7 +51,12 @@ const NOTE: Partial<Record<Act, [against: string, along: string]>> = {
   faithless: ['You know what you are now, and knew it before', 'He will find someone else. People do'],
   faithful: ['You ask yourself for days what you thought you would gain', 'There was never any question of it'],
 };
-const words = (act: Act, stress: number): string => NOTE[act]![stress > 0 ? 0 : 1];
+/** Where the act's own words do not fit the scene: a Christian prays bareheaded, and the man who takes back the child he once
+ *  put out cannot say that he never thought of doing otherwise. */
+const NOTE_AT: Record<string, [string, string]> = {
+  'expositio_reditus:0': ['You ask yourself for days what you thought you would gain', 'You sleep that night, which you have not always done'],
+};
+const words = (s: GameState, id: string, i: number, act: Act, stress: number): string => (NOTE_AT[`${id}:${i}`] ?? (act === 'devout' && isChristian(s) ? ['You feel a fool on your knees', NOTE.devout![1]] : NOTE[act]!))[stress > 0 ? 0 : 1];
 const traitName = (t: string) => TRAITS[t]?.name ?? t;
 /** The hint's own words for it: "against your nature (Honest): stress +7". */
 export const natureHint = (x: { trait: string; stress: number }): string => (x.stress > 0 ? `against your nature (${traitName(x.trait)}): stress +${x.stress}` : `in your nature (${traitName(x.trait)}): stress −${-x.stress}`);
@@ -158,7 +164,7 @@ export function layNature(): void {
       const x = at(s, id, i);
       const home = hearth(s, id, i); // felt by those who are there now: the choice may take one of them away
       const out = effect(s, c);
-      return fx.join(out, x ? words(act, x.stress) : '', x ? fx.stress(s, x.stress) : '', home);
+      return fx.join(out, x ? words(s, id, i, act, x.stress) : '', x ? fx.stress(s, x.stress) : '', home);
     }, effect);
   }
   for (const b of BARS) {

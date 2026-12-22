@@ -29,6 +29,7 @@ import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from '.
 import { POWER_DEFS, atSeat, bordersIn, footingIn, seatIn } from '../data/powers';
 import { atWarWithRome, foreignOf, powersNow, rulerNow } from './foreignState';
 import { rulerMid } from './abroad';
+import { imperialNames } from './factionNames';
 import { reigningPrinceps } from './court';
 import { provState } from './provstate';
 import { provinceNameIn } from '../data/world';
@@ -219,7 +220,7 @@ const OPENS: Record<FinKind, Opening[]> = {
   ],
 };
 /** Under the Principate, Caesar hears of it; under the Republic, the Senate. */
-const rome = (s: GameState): string => (reigningPrinceps(s) ? 'Caesar' : 'the Senate');
+const rome = (s: GameState): string => (imperialNames(s) && s.princepsId !== s.playerId ? 'Caesar' : 'the Senate');
 
 const EV: Record<string, EventDef> = {
   fin_levy: {

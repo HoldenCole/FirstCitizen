@@ -9,6 +9,7 @@ import { EVENTS, type EventDef } from './events';
 import { howOf, list, stillAbout, type Acquaintance } from './acquaintances';
 import { chance, pick } from './rng';
 import { log, player } from './util';
+import { senateChooses } from './elections';
 import { rivals } from './rivalState';
 import { fathersTime, isWard } from './childState';
 import * as fx from './effects';
@@ -19,8 +20,8 @@ export const favourOdds = (a: Acquaintance) => Math.min(0.95, 0.45 + a.owed * 0.
 
 interface Ask { label: string; detail: (s: GameState) => string; ok: (s: GameState) => string | null; grant: (s: GameState, a: Acquaintance) => string }
 const ASKS: Record<Acquaintance['kind'], Ask> = {
-  client: { label: 'canvass his tribe for you', detail: () => '+4 at this year\'s election', ok: (s) => (s.player.candidacy ? null : 'You are not standing for anything this year.'),
-    grant: (s, a) => { s.flags.favourVotes = (s.flags.favourVotesYear === s.year ? s.flags.favourVotes ?? 0 : 0) + 4; s.flags.favourVotesYear = s.year; return `${a.name} walks his tribe street by street with your name (+4 at the election)`; } },
+  client: { label: 'canvass for you', detail: () => '+4 at this year\'s election', ok: (s) => (s.player.candidacy ? null : 'You are not standing for anything this year.'),
+    grant: (s, a) => { s.flags.favourVotes = (s.flags.favourVotesYear === s.year ? s.flags.favourVotes ?? 0 : 0) + 4; s.flags.favourVotesYear = s.year; return senateChooses(s) ? `${a.name} goes round the freedmen who keep the great men's doors, with your name (+4 at the election)` : `${a.name} walks his tribe street by street with your name (+4 at the election)`; } },
   poet: { label: 'write verses in your praise', detail: () => 'Popularity +3; dignitas +2', ok: () => null,
     grant: (s, a) => fx.join(`${a.name}'s verses are sung in the taverns`, fx.popularity(s, 3), fx.dignitas(s, 2)) },
   centurion: { label: 'stand for you', detail: (s) => (s.player.trial ? 'Swears for you at your trial: your chance +4%' : 'Brings old soldiers to vote: +3 at this year\'s election'),
@@ -37,7 +38,7 @@ const ASKS: Record<Acquaintance['kind'], Ask> = {
 
 ACTIONS.push({
   id: 'call_favour', name: 'Call In a Favour', category: 'social',
-  desc: 'The small men you have helped owe you. A client canvasses his tribe, a poet writes your praises, a centurion stands for you, an informer finds dirt. The more he owes, the likelier he pays. A man who refuses owes you nothing after.',
+  desc: 'The small men you have helped owe you. A client canvasses for you, a poet writes your praises, a centurion stands for you, an informer finds dirt. The more he owes, the likelier he pays. A man who refuses owes you nothing after.',
   visible: (s) => friends(s).length > 0,
   arg: {
     kind: 'route', label: 'Whom do you ask?',

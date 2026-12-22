@@ -5,6 +5,7 @@
 // history did, and live with what follows. A pagan finds his way to the Church by meeting it: a
 // physician, a slave's courage, martyrs in the arena. The Church itself is the Church of the Mass,
 // the Easter vigil, the relics of the martyrs and the bishop of Rome.
+import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
@@ -25,7 +26,7 @@ import * as fx from './effects';
 const pending = (s: GameState, id: string) => s.pending.some((e) => e.eventId === id);
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const yl = (s: GameState) => (s.year < 0 ? `${-s.year} BC` : `AD ${s.year}`);
-const imperial = (s: GameState) => s.era === 'principate' && s.year >= 40;
+const imperial = (s: GameState) => imperialNames(s) && s.year >= 40;
 
 /** how the Christians regard you */
 export function favour(s: GameState, d: number): string {
@@ -148,6 +149,8 @@ export function edictTerms(s: GameState): string {
   return 'the Christians\' meeting-houses are to be pulled down, their books burned, their clergy arrested, and every inhabitant is to sacrifice to the gods';
 }
 
+/** Marcellinus and Peter lie in one tomb */
+const two = (c: Record<string, unknown>): boolean => String(c.saint).includes(' and ');
 const FAITH_EVENTS: Record<string, EventDef> = {
   persecution_orders: {
     id: 'persecution_orders', image: '📜', title: () => 'The Emperor\'s Edict',
@@ -248,9 +251,9 @@ const FAITH_EVENTS: Record<string, EventDef> = {
     ],
   },
   martyr_relics: {
-    id: 'martyr_relics', image: '⛪', title: (_s, c) => `The Tomb of Saint ${c.saint}`,
+    id: 'martyr_relics', image: '⛪', title: (_s, c) => `The Tomb of ${two(c) ? 'Saints' : 'Saint'} ${c.saint}`,
     valid: (s) => isChristian(s),
-    text: (_s, c) => `In the catacombs outside the walls, where the Christians bury their dead in galleries cut into the rock, pilgrims crowd around the tomb of the martyr ${c.saint}. They scratch prayers on the walls and lower cloths to touch the bones. The bishop says the saint deserves better: a church over the tomb, where the Mass can be said above the martyr's body.`,
+    text: (_s, c) => `In the catacombs outside the walls, where the Christians bury their dead in galleries cut into the rock, pilgrims crowd around the tomb of the ${two(c) ? 'martyrs' : 'martyr'} ${c.saint}. They scratch prayers on the walls and lower cloths to touch the bones. The bishop says the ${two(c) ? 'saints deserve' : 'saint deserves'} better: a church over the tomb, where the Mass can be said above the ${two(c) ? "martyrs' bodies" : "martyr's body"}.`,
     options: [
       { label: 'Build a basilica over the tomb.', hint: (s) => `−100,000 denarii${withMerit(s, 20)}; the Christians' regard +15; your name over the door`, blocked: (s) => (s.player.money < 100_000 ? 'You need 100,000 denarii.' : null), effect: (s, c) => { (s.player.works ??= []).push({ kind: 'basilica', name: `Basilica of Saint ${c.saint}`, year: s.year }); s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} built a basilica over the tomb of Saint ${c.saint}.`); return fx.join(fx.money(s, -100_000), merit(s, 20), favour(s, 15), fx.dignitas(s, 10)); } },
       { label: 'Ask for a relic for your house chapel.', hint: () => '−3,000 denarii; stress −10; standing +4', blocked: (s) => (s.player.money < 3000 ? 'You need 3,000 denarii.' : null), effect: (s, c) => fx.join(fx.money(s, -3000), `A fragment of cloth that touched the bones of Saint ${c.saint} goes into a silver box in your house`, fx.stress(s, -10), merit(s, 4)) },

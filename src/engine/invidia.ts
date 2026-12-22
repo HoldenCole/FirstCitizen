@@ -3,6 +3,7 @@
 // must be cut down (as the boni did to Pompey, and Scipio Africanus's enemies to him). This module notices when your
 // dignitas outruns the greatest man outside your house, and turns the envy into scenes. The Principate has its own
 // envy (engine/amicusCaesaris.ts): Caesar's.
+import { imperialNames } from './factionNames';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, pick } from './rng';
@@ -35,7 +36,7 @@ const honN = (s: GameState) => s.flags.invHonN ?? 0;
 
 export function invidiaMonthly(s: GameState): void {
   const pc = player(s);
-  if (s.gameOver || s.era === 'principate' || pc.exiled || !pc.senator || s.pending.length || pc.dignitas < 200) return;
+  if (s.gameOver || imperialNames(s) || pc.exiled || !pc.senator || s.pending.length || pc.dignitas < 200) return;
   const e = eminence(s);
   if (e < EMINENT) return;
   if (e >= TOWERING && since(s, 'invCoalAt') >= 60 && chance(s, 0.03)) { s.flags.invCoalAt = s.stats.monthsPlayed; s.pending.push({ eventId: 'inv_coalition', ctx: { ids: leaders(s).map((p) => p.id).join(',') } }); return; }

@@ -16,6 +16,7 @@
 //  - In AD 212 Caracalla made every free man of the empire a citizen (Dio 78.9.5; engine/edicts.ts), and the asking ended.
 // The scene comes to a senator, or to a man in command, from a man of a friendly people whose regard for the house is
 // warm. Each man asks once. The answer is his record's (engine/exteri.ts) and the house's clients'.
+import { imperialNames } from './factionNames';
 import type { Exterus, GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { POWER_DEFS, footingIn } from '../data/powers';
@@ -70,7 +71,7 @@ export function civAskers(s: GameState): Exterus[] {
  *  Republic: the people by a law, or a general in the field), or none (no Caesar alive, or after AD 211). */
 export function grantor(s: GameState): 'caesar' | 'me' | 'rome' | undefined {
   if (s.year < CIV.from || s.year > CIV.to) return undefined;
-  if (s.era !== 'principate') return 'rome';
+  if (!imperialNames(s)) return 'rome';
   if (s.princepsId === s.playerId) return 'me';
   return reigningPrinceps(s) ? 'caesar' : undefined;
 }
@@ -206,7 +207,7 @@ const ASK: EventDef = {
 /** The grant questioned in the courts (Republic only): the accuser, the day, and what the court decides. */
 const CHALLENGE: EventDef = {
   id: 'civ_challenge', image: '⚖', title: (_s, c) => `${String(c.roman || 'Your Friend')} in the Dock`,
-  valid: (s, c) => { const x = recOf(s, c); return !!x && x.at !== 'dead' && x.at !== 'gone' && isCivis(s, x) && s.era !== 'principate'; },
+  valid: (s, c) => { const x = recOf(s, c); return !!x && x.at !== 'dead' && x.at !== 'gone' && isCivis(s, x) && !imperialNames(s); },
   text: (s, c) => {
     const x = recOf(s, c)!;
     const papia = s.year >= -65 ? ' Since the lex Papia the courts have been clearing Rome of foreigners who pass for citizens, and juries are quick to believe it.' : '';
@@ -264,7 +265,7 @@ export function civitasMonthly(s: GameState): void {
     const i = due.indexOf('|');
     const k = due.slice(i + 1);
     const x = s.exteri?.[k];
-    if (!x || !isCivis(s, x) || x.at === 'dead' || x.at === 'gone' || s.era === 'principate') delete s.sflags.civDue;
+    if (!x || !isCivis(s, x) || x.at === 'dead' || x.at === 'gone' || imperialNames(s)) delete s.sflags.civDue;
     else if (absMonth(s) >= Number(due.slice(0, i))) {
       if (s.pending.length || !s.player.inRome) return;
       delete s.sflags.civDue;

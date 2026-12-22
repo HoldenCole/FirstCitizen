@@ -2,6 +2,7 @@
 // Each morning one of them asks for something: help with a lawsuit, a loan, a post for his son, a dowry. Grant it
 // and he is yours, by name, and comes back years later (engine/acquaintances.ts) with votes, men or warnings.
 // Refuse him, and he remembers that too. The faces repeat: a man you helped before may come again.
+import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
@@ -43,7 +44,7 @@ export const SALUT_ACT_GAP = 2;
 const salutOk = (s: GameState): boolean => {
   const pc = player(s);
   return !s.gameOver && pc.alive && !pc.exiled && s.player.inRome && !s.player.soldier && !isWard(s) && age(s, pc) >= 18
-    && !(s.era === 'principate' && s.princepsId === s.playerId);
+    && !(imperialNames(s) && s.princepsId === s.playerId);
 };
 
 /** Monthly: while it is new, about one month in seven in Rome a client asks for something at the morning salutatio;
@@ -110,7 +111,7 @@ Object.assign(EVENTS, EV);
 ACTIONS.push({
   id: 'receive_callers', name: 'Hear the Morning Callers', category: 'social',
   desc: 'Open your doors at dawn and hear what one of your clients has come to ask: a lawsuit, a loan, a post for his son, a dowry. Grant it and he is yours by name; refuse, and he remembers that too.',
-  visible: (s) => !isWard(s) && age(s, player(s)) >= 18 && !(s.era === 'principate' && s.princepsId === s.playerId),
+  visible: (s) => !isWard(s) && age(s, player(s)) >= 18 && !(imperialNames(s) && s.princepsId === s.playerId),
   blocked: (s) => {
     if (!s.player.inRome) return 'Your clients wait at your door in Rome.';
     if (s.player.soldier) return 'You are with the legion.';

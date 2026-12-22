@@ -1,4 +1,5 @@
 // The veto and the backlash: the parts the Senate and the actions read (engine/backlash.ts has the scenes).
+import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { LAWS } from '../data/laws';
 import { clamp, rand } from './rng';
@@ -14,7 +15,7 @@ export function radicalness(lawId: string, repeal = false): number {
 
 /** The chance an opposing tribune vetoes a bill you propose. Only bills some bloc truly hates draw one. */
 export function vetoChance(s: GameState, lawId: string, repeal = false): number {
-  if (s.era === 'principate') return 0;
+  if (imperialNames(s)) return 0;
   const r = radicalness(lawId, repeal);
   if (r < 0.4) return 0;
   return clamp(r * 0.6 - (s.player.popularity - 50) / 300 - stat(player(s), 'intrigue') * 0.005, 0.05, 0.6);

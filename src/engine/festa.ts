@@ -2,6 +2,7 @@
 // engine/religion.ts, GAP in engine/octoberHorse.ts, COMPITALIA_GAP in engine/compitalia.ts); in the years between
 // the log has a line, and in the festival's own month a man may take part when he chooses: the scene the year would
 // have given, with its choices. A festival already seen as a scene this year offers nothing more.
+import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { ACTIONS, type ActionDef } from './actions';
 import { isWard } from './childState';
@@ -20,7 +21,7 @@ interface Festa {
 }
 
 const pagan = (s: GameState) => !isChristian(s) && s.year < 390;
-const emperor = (s: GameState) => s.era === 'principate' && s.princepsId === s.playerId;
+const emperor = (s: GameState) => imperialNames(s) && s.princepsId === s.playerId;
 
 export const FESTA: Festa[] = [
   { id: 'keep_parentalia', key: 'parentalia', name: 'Keep the Parentalia', month: 1,

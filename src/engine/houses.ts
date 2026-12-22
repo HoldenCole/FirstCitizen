@@ -14,6 +14,7 @@ import { isWard } from './childState';
 import { absMonth } from './courts';
 import { ancestorsMasked } from './station';
 import { imperialNames } from './factionNames';
+import { senateChooses } from './elections';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 
@@ -57,7 +58,7 @@ export function houseExpectation(s: GameState): Expectation | undefined {
 /** January check: honour or shame before the ancestor masks. */
 export function expectationsYearly(s: GameState): void {
   const pc = player(s);
-  if (pc.exiled || s.era === 'principate' || s.princepsId === s.playerId || s.sflags.throneClaim === s.playerId) return; // no mask reproaches a man who is, or claims to be, emperor
+  if (pc.exiled || imperialNames(s) || s.princepsId === s.playerId || s.sflags.throneClaim === s.playerId) return; // no mask reproaches a man who is, or claims to be, emperor
   const e = houseExpectation(s);
   if (!e || e.met) return;
   const a = age(s, pc);
@@ -83,7 +84,7 @@ function headOf(s: GameState, f: Family): Person | undefined {
 }
 
 export function feudMonthly(s: GameState): void {
-  if (s.era === 'principate' && s.princepsId === s.playerId) return;
+  if (imperialNames(s) && s.princepsId === s.playerId) return;
   const cur = nemesis(s);
   if (cur) {
     const head = headOf(s, cur);
@@ -182,7 +183,7 @@ const HOUSE_EVENTS: Record<string, EventDef> = {
   },
   feud_candidate: {
     id: 'feud_candidate', image: '🗳', valid: (s, c) => alive(s, c) && !!s.player.candidacy, title: (s, c) => `The ${famName(s, c)} Back Your Opponent`,
-    text: (s, c) => `The ${famName(s, c)} have opened their purses for the man running against you. Their clients are telling every tribe that you are a bankrupt, a coward and worse.`,
+    text: (s, c) => `The ${famName(s, c)} have opened their purses for the man running against you. Their clients are telling every ${senateChooses(s) ? 'senator who will stop to listen' : 'tribe'} that you are a bankrupt, a coward and worse.`,
     options: [
       { label: 'Out-canvass them: more handshakes, more promises.', hint: (s) => `${STAT_NAMES.oratory} check ${pct(fx.checkChance(s, 'oratory', 10))}: campaign +2, stress +5; otherwise election score −6 this year, stress +6`, effect: (s) => {
         if (fx.roll(s, fx.checkChance(s, 'oratory', 10))) { s.player.candidacy!.effort += 2; return `You answer every slander in person. Campaign +2. ${fx.stress(s, 5)}`; }

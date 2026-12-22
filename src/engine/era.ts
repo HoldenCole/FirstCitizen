@@ -72,6 +72,8 @@ function historysRebels(s: GameState): void {
 /** rebelId marches on Rome against loyalistSide. If rebelId is the player, the player crossed the Rubicon (under the
  *  Republic) or let his legions hail him emperor (under the emperors). */
 export function beginCivilWar(s: GameState, rebelId: string, _against: 'senate'): void {
+  if (s.sflags.pretender === rebelId) delete s.sflags.pretender; // he has risen now: he does not rise a second time
+  if (s.era !== 'civil_war' && rebelId === s.princepsId) return; // the man on the throne marches on no one to take it from himself
   // a war begun under the emperors is a war for the throne, whoever calls it: the usurper, the pretender, the heir's rival
   if (s.era === 'principate') s.sflags.cwFromPrincipate = '1';
   const imperial = s.sflags.cwFromPrincipate === '1';
