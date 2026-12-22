@@ -11,6 +11,15 @@ import * as fx from './effects';
 import { tellIndex } from './told';
 import { AMBUSH } from '../data/toldTexts';
 const pct = (p: number) => `${Math.round(p * 100)}%`;
+/** The levy, told a new way each time; in each a rich man's son would rather stay at home. */
+const LEVY = [
+  'On the Capitol the tribunes sit by tribes to choose the year\'s recruits. A rich man\'s steward takes you aside: his master\'s son is "sickly", and would be so grateful to be passed over. Behind him a line of farmers\' sons waits in the sun.',
+  'Four boys are called up at a time, much of a size, and the tribunes take turns to have first pick. The fourth in this lot has soft hands and an uncle, and the uncle has found you before the lot was called. "His chest," the uncle says. The boy coughs, a little late.',
+  'It has rained on the Capitol since the second hour and the clerk\'s tablets are running. A boy in a very good cloak is standing out of the wet, beside your chair, where nobody else has thought of standing. He has a letter from his father. The father hopes that you will remember him, and there is a purse to help you.',
+  'The next tribe is called. A farmer has walked in from the hills with two sons and says that you may have either, but he would be obliged if you left him one for the ploughing. Next in the line is a banker\'s boy, whose man of business has already asked you what it would cost to be short-sighted.',
+  'A physician is here, at a rich man\'s expense, to swear to a rich man\'s son. It is the heart, he says; the boy must not carry anything. The boy carried his own stool up the hill, and is sitting on it. The others in the line have seen the stool, and are waiting to see whether you have.',
+  'By noon you have looked at two hundred sets of teeth. The two hundred and first belong to the son of a man who dines with consuls, and his steward would like a word about them. An old centurion who stands by to measure heights looks carefully at the sky.',
+];
 const DUTIES = ['trib_levy', 'trib_watch', 'trib_road', 'trib_quarrel'];
 
 /** Called by Serve with the Legions: now and then a duty that needs a decision. The levy is held on the Capitol; the watch,
@@ -25,13 +34,13 @@ export function tribuneDuty(s: GameState): void {
   const id = pick(s, pool);
   s.flags.tribDutyAt = absMonth(s);
   s.sflags.tribDutyLast = id;
-  if (!s.pending.some((e) => e.eventId === id)) s.pending.push({ eventId: id, ctx: id === 'tribune_skirmish' ? { say: tellIndex(s, 'ambush', AMBUSH.map((_l, i) => i)) } : {} });
+  if (!s.pending.some((e) => e.eventId === id)) s.pending.push({ eventId: id, ctx: id === 'tribune_skirmish' ? { say: tellIndex(s, 'ambush', AMBUSH.map((_l, i) => i)) } : id === 'trib_levy' ? { say: tellIndex(s, 'levy', LEVY.map((_l, i) => i)) } : {} });
 }
 
 const EV: Record<string, EventDef> = {
   trib_levy: {
     id: 'trib_levy', image: '📜', title: () => 'The Levy',
-    text: () => 'On the Capitol the tribunes sit by tribes to choose the year\'s recruits. A rich man\'s steward takes you aside: his master\'s son is "sickly", and would be so grateful to be passed over. Behind him a line of farmers\' sons waits in the sun.',
+    text: (_s, c) => LEVY[Number(c.say ?? 0)] ?? LEVY[0],
     options: [
       { label: 'Choose fairly, rich and poor alike.', hint: () => 'Dignitas +4, popularity +2; the rich man will not forget', effect: (s) => fx.join('The rich man\'s son serves like everyone else, and the farmers notice.', fx.dignitas(s, 4), fx.popularity(s, 2)) },
       { label: 'Take the gift, and pass the boy over.', hint: () => '+3,000 denarii; bribery exposure +5', effect: (s) => { s.player.bribeRisk += 5; return fx.join('A farmer\'s son goes in his place.', fx.money(s, 3_000), '(bribery exposure +5)'); } },

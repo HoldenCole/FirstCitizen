@@ -103,7 +103,7 @@ for (const [i, o] of def.options.entries()) {
   };
 }
 return def; };
-const SCENES: [string, string][] = [...Object.values(KIN_SCENES).flat().map((x): [string, string] => [x.id, x.image]), ['jug', '🍷'], ['after', '🪔'], ['son', '⚱']];
+const SCENES: [string, string][] = [...Object.values(KIN_SCENES).flat().map((x): [string, string] => [x.id, x.image]), ['jug', '🍷'], ['after', '🏠'], ['son', '⚱']];
 Object.assign(EVENTS, Object.fromEntries(SCENES.map(([id, image]) => [`lib_kin_${id}`, make(id, image)])) satisfies Record<string, EventDef>);
 
 /** He is dead, and she has not been bought: the chronicle says so. */

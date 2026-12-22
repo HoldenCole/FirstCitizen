@@ -51,7 +51,7 @@ export const KIN_SCENES: Record<LostKin, KinScene[]> = {
         { say: 'Sit down on the step with her until they come.', then: 'You sit between her and a boy who has a cough. She tells you who they all are, and whose. When the door opens she is up before you are, with the lamp straight out in front of her. She does not look round. It is a rule', g: { stress: 2 }, k: 'sat' },
         { say: 'Put your cloak round her, and go.', then: 'It goes round her three times. The next day it comes back to you by the boy, folded, with the steward\'s compliments: the children of the house are given what they need', g: { stress: 4 }, k: 'cloak' },
       ] }) },
-    { id: 'ornatrix', title: 'What She Can Do', image: '💇', gap: 26, price: 1.5, beat: (t) => ({
+    { id: 'ornatrix', title: 'What She Can Do', image: '🏠', gap: 26, price: 1.5, beat: (t) => ({
       text: `${t.P}'s steward has stopped you in the street, in high good humour. It is about ${t.n}. They had only put her to hold the pins; and the hairdresser had been ill; and the child had done it, by herself, standing on a box, as well as you please. She is to be taught it properly. "You must be proud," he says.\n\nHe walks a few steps along with you. A girl who can hold a lamp is one thing, he says, and a hairdresser is another, when it comes to a price. It will be half as much again. He thought that you would like to know it before the Kalends.`,
       opts: [
         buy(t, 'Pay the old price now, before the Kalends.', 'She comes away with a comb. It is not hers, and it has to be sent back; and it is a week before she can go past anybody who is sitting down without looking at the top of his head'),
@@ -116,7 +116,7 @@ export const KIN_SCENES: Record<LostKin, KinScene[]> = {
         { say: 'Take it from her yourself, and say nothing.', then: 'You take it from her. He supposes that she is yours; and so she is, he says, civilly, a good old piece. It would take longer to explain it than he is going to stay', g: { stress: 5, money: 12 }, k: 'nothing' },
         { say: 'Tell her to put it down in the back.', then: 'She does it at once. She knows how to do it. She does not come back out of the back until he has gone. When you go to look, she has washed all your cups', g: { stress: 8, money: 12 }, k: 'back' },
       ] }) },
-    { id: 'rus', title: 'What Is Not Wanted', image: '🫒', gap: 30, goes: 'with the bailiff at Nomentum', price: 0.6, beat: (t) => ({
+    { id: 'rus', title: 'What Is Not Wanted', image: '🧺', gap: 30, goes: 'with the bailiff at Nomentum', price: 0.6, beat: (t) => ({
       text: `There is a book on farming that everybody has, and it says that a man should sell off, each autumn, the old oxen, the sheep that have not done well, the old wagon, the old tools, the old slave, the sick slave, and whatever else is not wanted. Nobody in that house has read it. But they do have a sale, each autumn.\n\n${t.n} is to go out to Nomentum, to the bailiff, for the poultry. It is not a sale: it is only the country. She is sitting on the step with a hen-basket that they have given her for her things, and there is hardly anything in it. "I have never seen it," says your mother. "They say that it is all up and down."`,
       opts: [
         buy(t, 'Carry the basket to your own house instead.', 'The steward says that the cart is ordered. You pay for the cart. She walks beside you with her hands empty, and does not know what to do with them. "Then who is to see to the hens?" she says, at the corner'),

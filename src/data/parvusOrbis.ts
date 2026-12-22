@@ -156,7 +156,7 @@ export const ORBIS: OrbisScene[] = [
       { say: 'Tell him that he has been to the wrong city.', then: `"I think that I must have," he says. He has brought you a thing in his cloak. It is a bit of brick, from the corner of your own street. He had thought that you might like to have it. You have it by you when you write; it keeps the papers down`, g: { stress: -6 }, k: 'brick' },
       { say: 'Ask him what he is going to do now.', then: `He is going to have the oven. He has ideas about it. ${t.w} has heard one or two of them, and one can hear her from here. "It is a very good place, this," says ${t.b}, looking round at it. He has been to see, you understand, so as to be able to say so`, g: { stress: -4 }, k: 'oven' },
     ] }) },
-  { id: 'fructus', image: '🫒', title: 'The South Wall', beat: (t) => ({
+  { id: 'fructus', image: '🧺', title: 'The South Wall', beat: (t) => ({
     text: `${({
       olive: 'It is as high as your shoulder now, and has eleven olives on it. You have counted them. It is years too soon, and they are no larger than beans, and no one but you would call it a crop.',
       roses: 'The roses along the south wall have got into the roof. Everybody who passes breaks one off, and you have given up minding. They have a kind of name for the house because of it.',
