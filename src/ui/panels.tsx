@@ -34,6 +34,7 @@ import { currentHeir, highestTitle, legacyScore } from '../engine/family';
 import { Who } from './character';
 import { ERA_NAMES } from '../engine/era';
 import { factionName } from '../engine/senate';
+import { rung } from '../engine/cotidieState';
 import { lawEnacted, lastHeld, shortName, yearsBetween } from '../engine/util';
 import { isWard, TOGA_AGE } from '../engine/childState';
 import { isProdigy, studied } from '../engine/education';
@@ -102,7 +103,7 @@ function CursusRibbon({ s }: { s: GameState }) {
   return (
     <div class="cursus" aria-label="Your course of honours">
       {steps.map((x) => (
-        <div class={`step ${x.cls}`} key={x.o} data-tip={OFFICES[x.o].desc}>
+        <div class={`step ${x.cls}`} key={x.o} data-tip={rung(s, 'office', OFFICES[x.o]).desc}>
           <b>{x.cls === 'done' ? '✓ ' : x.cls === 'now' ? '★ ' : ''}{OFFICES[x.o].name}</b>
           <span>{x.note}</span>
         </div>
@@ -529,7 +530,7 @@ export function Career({ s }: { s: GameState }) {
         <div class="card">
           <h3>Social Rank</h3>
           <div class="ladder">
-            {RANKS.map((rk, i) => (
+            {RANKS.map((r0) => rung(s, 'rank', r0)).map((rk, i) => (
               <div class={`rung ${i < r ? 'done' : ''} ${i === r ? 'current' : ''}`} key={rk.id} data-tip={`${rk.desc}\nRequirement: ${rk.requirement}`}>
                 <span class="ico">{i < r ? '✓' : i === r ? '★' : '·'}</span>
                 <span>{rk.name} <span class="latin small">{rk.latin}</span></span>
@@ -564,7 +565,7 @@ export function Career({ s }: { s: GameState }) {
           <thead><tr><th>Office</th><th>Min. age</th><th>Seats</th><th>Requires</th><th>Status</th><th></th></tr></thead>
           <tbody>
             {[...ELECTED_OFFICES].reverse().concat(['censor']).map((o) => {
-              const d = OFFICES[o];
+              const d = rung(s, 'office', OFFICES[o]);
               const el = eligibility(s, pc, o);
               const held = pc.offices.filter((x) => x.office === o).map((x) => yearLabel(x.year));
               const tribTrap = o === 'tribune_plebs' && lawEnacted(s, 'lex_tribunicia_limit');
@@ -658,7 +659,7 @@ export function Estates({ s }: { s: GameState }) {
   const income = fc.income.reduce((a, x) => a + x[1], 0);
   const upkeep = fc.upkeep.reduce((a, x) => a + x[1], 0);
   const cl = p.calling;
-  const cdef = cl ? CALLINGS[cl.id] : undefined;
+  const cdef = cl ? rung(s, 'calling', CALLINGS[cl.id]) : undefined;
   const crank = cl ? callingRank(cl.xp) : 0;
   const mode = practising(s);
   return (

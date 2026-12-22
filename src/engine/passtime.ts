@@ -10,7 +10,7 @@ import { FOCUS_BY_ID } from './focus';
 /** What your household sees to without you while the months pass: small scenes of a day, with nothing in them that a man
  *  would stop his clock for. Everything else (letters, offers, births, deaths, trials, wars) still comes to you. */
 const HOUSE: [RegExp, string][] = [
-  [/^(casus_|honorarium_gift$)/, 'the day\'s work'],
+  [/^(casus_|cotidie$|honorarium_gift$)/, 'the day\'s work'],
   [/^nundinae$/, 'market days'],
   [/^(salutatio|acq_meet_client|acq_back_client|tribules)$/, 'callers at the door'],
   [/^tiro_t_/, 'errands for your patron'],

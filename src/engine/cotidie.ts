@@ -86,7 +86,7 @@ EVENTS.cotidie = {
     id: 'cotidie', image: '🏛', title: () => 'A Day in Rome', text: () => 'The street is as it was yesterday.',
     options: [0, 1, 2].map((): EventOption => ({ label: 'Go on.', hint: () => 'Nothing changes', effect: () => '' })),
   }),
-  weight: (s) => (s.player.inRome && grown(s) && open(s).length ? 3 : 0), cooldown: 9,
+  weight: (s) => (s.player.inRome && grown(s) && open(s).length ? 14 : 0), cooldown: 9,
   ctx: (s) => { const l = open(s); return l.length ? { day: takeDay(s, l[(s.seed + s.stats.monthsPlayed) % l.length]) } : undefined; },
   valid: (s, c) => !!dayOf(c.day) && s.player.inRome,
 };

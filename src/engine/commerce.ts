@@ -1,6 +1,6 @@
 // Trade, professions and markets: callings practised month by month, ventures financed and waited on,
 // the prices of grain, wine and oil, and improvements to property. Data in data/trades.ts.
-import { nextOf } from './casusState';
+import { lineOf } from './casusState';
 import { estateBonus, juristMin, studied } from './education';
 import type { GameState, Property } from './types';
 import { CALLINGS, CALLING_XP, VENTURES, MARKET_NAMES, type Commodity } from '../data/trades';
@@ -337,7 +337,7 @@ export function practiseCalling(s: GameState): string {
     publicanus: ['You attend the company\'s meetings and make sure the collectors in the province are collecting.', 'The company\'s dividend comes in, and you have a word with the auditors.', 'You buy more shares in the company while the price is low.'],
   };
   // each line once before any comes again, however often in one month (engine/casusState.ts)
-  const flavour = (id: string) => nextOf(s, `opus_${id}`, lines[id] ?? ['']);
+  const flavour = (id: string) => lineOf(s, `opus_${id}`, lines[id] ?? ['']);
   const rose = after > before ? ` You are now ${rankPhrase(c.ranks[after])}.` : '';
   const xpText = `+${gain.toFixed(0)} experience (${Math.floor(cl.xp)}${after < 4 ? `/${CALLING_XP[after + 1]} for the next rank` : ''})`;
   if (c.id === 'agricola') {

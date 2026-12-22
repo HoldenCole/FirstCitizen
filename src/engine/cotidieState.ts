@@ -4,6 +4,7 @@
 import type { GameState } from './types';
 import { DAYS_REPUBLIC, type DayScene, type Place } from '../data/dailyLife';
 import { DAYS_EMPIRE } from '../data/dailyLifeEmpire';
+import { CALLING_WORDS, OFFICE_WORDS, RANK_WORDS, type Rung } from '../data/periodWords';
 import { periodOf, type Period } from '../data/periods';
 import { christianStatus } from './faithState';
 import { tellIndex, untold } from './told';
@@ -23,6 +24,13 @@ export function dayYear(s: GameState): number | undefined {
 }
 export const ageOfDay = (s: GameState): Period | undefined => { const y = dayYear(s); return y === undefined ? undefined : periodOf(y); };
 
+/** An office, a rank or a calling as this age would describe it (data/periodWords.ts). */
+const RUNGS = { office: OFFICE_WORDS, rank: RANK_WORDS, calling: CALLING_WORDS };
+export function rung<T extends { id: string; desc: string }>(s: GameState, kind: keyof typeof RUNGS, d: T): T & Rung {
+  const a = ageOfDay(s);
+  return { ...d, ...(a && RUNGS[kind][d.id]?.[a]) };
+}
+
 /** The days of this place that belong to the year and have not been told in this life. */
 function left(s: GameState, p: Place): number[] {
   const y = dayYear(s);
@@ -35,12 +43,19 @@ export function takeDay(s: GameState, p: Place): string {
   const l = left(s, p);
   return l.length ? daysAt(p)[tellIndex(s, `day_${p}`, l)].id : '';
 }
+/** A day chosen but not shown after all is untold again. */
+export function putBack(s: GameState, id: unknown): void {
+  const d = dayOf(id), i = d ? daysAt(d.place).indexOf(d) : -1;
+  if (d && i >= 0) s.flags[`told_day_${d.place}`] &= ~(1 << i);
+}
+/** Scenes that come so seldom (twice at the same work in one month) that the age's own goes first. */
+const SELDOM = new Set<Place>(['advocate', 'speech', 'trade', 'desk']);
 /** The same where an older scene stands beside it: they take turns in the ages the older one was written for. */
 export function dayInstead(s: GameState, p: Place): string {
   if (!hasDay(s, p)) return '';
   const age = ageOfDay(s);
   if (age === 'lateRepublic' || age === 'highEmpire') {
-    const k = `told_dayTurn_${p}`, n = s.flags[k] ?? (age === 'highEmpire' ? 1 : 0);
+    const k = `told_dayTurn_${p}`, n = s.flags[k] ?? (age === 'highEmpire' || SELDOM.has(p) ? 1 : 0);
     s.flags[k] = n + 1;
     if (n % 2 === 0) return '';
   }

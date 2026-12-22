@@ -4,7 +4,8 @@
 // (engine/casus.ts). Such a scene takes the place of the next chance event: there are no more windows than before.
 // Kept free of event imports, so that the actions can use it. No dice.
 import type { GameState } from './types';
-import { dayInstead } from './cotidieState';
+import { ageOfDay, dayInstead } from './cotidieState';
+import { LINES } from '../data/periodLines';
 
 /** The next line of a list kept under this key: each is told once before any is told again. */
 export function nextOf<T>(s: GameState, key: string, list: readonly T[]): T {
@@ -13,6 +14,13 @@ export function nextOf<T>(s: GameState, key: string, list: readonly T[]): T {
   s.flags[k] = n + 1;
   return list[n % list.length];
 }
+
+/** The next line of the age's own list, if it has one (data/periodLines.ts). */
+export function ownLine(s: GameState, key: string): string | undefined {
+  const age = ageOfDay(s), own = age && LINES[key]?.[age];
+  return own ? nextOf(s, `${key}_${age}`, own) : undefined;
+}
+export const lineOf = (s: GameState, key: string, list: readonly string[]): string => ownLine(s, key) ?? nextOf(s, key, list);
 
 const CAUSAE: [string, string][] = [
   ['a baker named Tuccius', 'whose neighbour says the smoke has spoiled his washing'],
@@ -28,8 +36,9 @@ const CAUSAE: [string, string][] = [
   ['Naevia, a midwife', 'over a slave sold to her as healthy'],
   ['a landlord named Titinius', 'against a tenant who has taken the doors with him'],
 ];
-export const wonCase = (s: GameState): string => { const [who, what] = nextOf(s, 'causa', CAUSAE); return `You win the case for ${who}, ${what}.`; };
-export const lostCase = (s: GameState): string => { const [who, what] = nextOf(s, 'causa', CAUSAE); return `You speak for ${who}, ${what}. You lose the case.`; };
+const causa = (s: GameState): string[] => lineOf(s, 'causa', CAUSAE.map((x) => x.join('|'))).split('|');
+export const wonCase = (s: GameState): string => { const [who, what] = causa(s); return `You win the case for ${who}, ${what}.`; };
+export const lostCase = (s: GameState): string => { const [who, what] = causa(s); return `You speak for ${who}, ${what}. You lose the case.`; };
 
 const CLIENTES = [
   'You find a place on a barge for a boy from the next street, and his whole family comes to thank you.',
@@ -43,7 +52,7 @@ const CLIENTES = [
   'You give away forty loaves on a wet morning and learn the names of the people who take them.',
   'You write to a magistrate about a lease. He answers, which surprises everybody.',
 ];
-export const tookClients = (s: GameState): string => nextOf(s, 'cliens', CLIENTES);
+export const tookClients = (s: GameState): string => lineOf(s, 'cliens', CLIENTES);
 
 const APPLAUSE = [
   'You speak about the price of bread, and the crowd applauds.',
@@ -58,9 +67,9 @@ const HECKLERS = [
   'Hecklers drown you out.', 'A man selling sausages has the louder voice. You are drowned out.', 'You lose your place, and they see you lose it.',
   'Somebody makes a noise like a goat at the end of every sentence. By the fourth they are waiting for him.', 'A funeral goes by with flutes, and the crowd goes with it.',
 ];
-export const applauded = (s: GameState): string => nextOf(s, 'plausus', APPLAUSE);
-export const chanted = (s: GameState): string => nextOf(s, 'clamor', CHANTS);
-export const heckled = (s: GameState): string => nextOf(s, 'sibilus', HECKLERS);
+export const applauded = (s: GameState): string => lineOf(s, 'plausus', APPLAUSE);
+export const chanted = (s: GameState): string => lineOf(s, 'clamor', CHANTS);
+export const heckled = (s: GameState): string => lineOf(s, 'sibilus', HECKLERS);
 
 /** Months between two of these scenes. */
 export const CASUS_GAP = 5;

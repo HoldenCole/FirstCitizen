@@ -16,7 +16,7 @@ it('market day comes round every few months while it is new, each time a differe
       kinds.push(String(e.ctx.kind));
       expect(EVENTS.nundinae.text(s, e.ctx).length).toBeGreaterThan(20);
       const opts = EVENTS.nundinae.options.filter((o) => !o.blocked?.(s, e.ctx));
-      expect(opts.length).toBe(2);
+      expect(opts.length).toBe(e.ctx.day ? 3 : 2); // a market of its age has three answers (R538c)
       expect(typeof opts[0].effect(s, e.ctx)).toBe('string');
     }
   }

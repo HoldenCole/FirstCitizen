@@ -438,10 +438,11 @@ const DEFS: Record<string, EventDef> = {
         blocked: (s) => (s.player.money < MASTERS_COST ? `You need ${fmt(MASTERS_COST)} denarii` : null),
         effect: (s) => fx.join('You pay, and the races of your games are the best in years: twenty-four heats, and a crash at the turning post that the city talks about for a month', fx.money(s, -MASTERS_COST), fx.popularity(s, MASTERS_POP)) },
       { label: 'Hold out: the Reds and the Whites will race for the old fee, and the others will come round.',
+        labelFn: (s) => (four(s) ? 'Hold out: the Reds and the Whites will race for the old fee, and the others will come round.' : 'Hold out: one of the two will race for the old fee, and the other will come round.'),
         hint: (s) => `Intrigue check ${pct(fx.checkChance(s, 'intrigue', HOLD_DIFF))}: they come round (dignitas ${sgn(HOLD_DIG)}); otherwise half-empty races (popularity ${sgn(HOLD_POP)})`,
         effect: (s) => (chance(s, fx.checkChance(s, 'intrigue', HOLD_DIFF))
-          ? fx.join('You let it be known that the Reds and the Whites have signed, and that their drivers will have the Greens\' and the Blues\' best heats. The other two masters are back in your atrium by the next morning, at the old fee', fx.dignitas(s, HOLD_DIG))
-          : fx.join('The Greens and the Blues stay away. The Reds and the Whites race each other all afternoon, and the crowd jeers every heat', fx.popularity(s, HOLD_POP))) },
+          ? fx.join(!four(s) ? 'You let it be known that the Whites have signed, and that private men will bring their own cars against them. The master of the Reds is back in your atrium by the next morning, at the old fee' : 'You let it be known that the Reds and the Whites have signed, and that their drivers will have the Greens\' and the Blues\' best heats. The other two masters are back in your atrium by the next morning, at the old fee', fx.dignitas(s, HOLD_DIG))
+          : fx.join(!four(s) ? 'The Reds stay away. The Whites race each other all afternoon, and the crowd jeers every heat' : 'The Greens and the Blues stay away. The Reds and the Whites race each other all afternoon, and the crowd jeers every heat', fx.popularity(s, HOLD_POP))) },
       { label: 'Train dogs to pull the chariots.', labelFn: (s) => dogsLabel(s),
         hint: () => `${pct(DOGS)}: the city laughs with you and the masters give in (popularity ${sgn(DOGS_POP)}); otherwise it laughs at you (popularity ${sgn(-DOGS_POP)})`,
         effect: (s) => (chance(s, DOGS)

@@ -6,9 +6,13 @@ import { ACTIONS, actionDesc, actionName, performAction } from '../src/engine/ac
 import { DECISIONS, decisionDesc, decisionName } from '../src/engine/decisions';
 import { botMonth } from '../src/sim/bots';
 import { queueSalutatio } from '../src/engine/salutatio';
-import { DAYS, ageOfDay, dayInstead, dayOf, daysAt, hasDay, takeDay } from '../src/engine/cotidieState';
+import { DAYS, ageOfDay, dayInstead, dayOf, daysAt, hasDay, putBack, rung, takeDay } from '../src/engine/cotidieState';
 import { gainWords } from '../src/engine/cotidie';
-import { ACTION_WORDS, DECISION_WORDS } from '../src/data/periodWords';
+import { applauded } from '../src/engine/casusState';
+import { LINES } from '../src/data/periodLines';
+import { OFFICES, RANKS } from '../src/data/offices';
+import { CALLINGS } from '../src/data/trades';
+import { ACTION_WORDS, CALLING_WORDS, DECISION_WORDS, OFFICE_WORDS, RANK_WORDS } from '../src/data/periodWords';
 import { PERIOD_IDS, PERIODS, periodOf, type Period } from '../src/data/periods';
 import type { Place } from '../src/data/dailyLife';
 import { dated, outOfYear } from '../src/data/datedThings';
@@ -112,6 +116,8 @@ describe('the days in play', () => {
     expect(got.length).toBeGreaterThan(0);
     expect(new Set(got).size).toBe(got.length);
     expect(dayInstead(s, 'races')).toBe('');
+    putBack(s, got[0]);
+    expect(takeDay(s, 'races')).toBe(got[0]);
     const r = game('catiline');
     expect([1, 2, 3, 4].map(() => !!dayInstead(r, 'callers'))).toEqual([false, true, false, false]);
   });
@@ -149,6 +155,31 @@ describe('the standing actions in the words of the age', () => {
     performAction(s, 'patronage');
     expect(actionName(game('catiline'), a('speech_rostra'))).toBe('Speak from the Rostra');
   });
+  it('describes the ladder and the callings as they were', () => {
+    const late = game('diocletian'), old = game('hannibal');
+    expect(rung(late, 'office', OFFICES.consul).desc).toMatch(/emperor's to give/);
+    expect(rung(late, 'rank', RANKS[0]).desc).not.toMatch(/People elect you/);
+    expect(rung(old, 'office', OFFICES.consul).duties).toMatch(/Raise the legions/);
+    expect(rung(late, 'calling', CALLINGS.advocate).desc).toMatch(/250 to open/);
+    const bad: string[] = [];
+    for (const [table, known] of [[OFFICE_WORDS, Object.keys(OFFICES)], [RANK_WORDS, RANKS.map((r) => r.id)], [CALLING_WORDS, Object.keys(CALLINGS)]] as const) for (const [id, by] of Object.entries(table)) {
+      if (!known.includes(id)) bad.push(id);
+      for (const [p, r] of Object.entries(by)) { const all = Object.values(r!).join(' '), y = Math.max(PERIODS[p as Period].from, -218); for (const o of outOfYear(dated(all, y), y)) bad.push(`${id} ${p}: ${o.id}`); if (/[—–]/.test(all)) bad.push(`${id}: dash`); }
+    }
+    expect(bad).toEqual([]);
+  });
+  it('tells the month\'s work in the lines of the age, each once before any twice', () => {
+    const bad: string[] = [];
+    for (const [k, by] of Object.entries(LINES)) for (const [p, list] of Object.entries(by!)) for (const l of list) {
+      const y = Math.max(PERIODS[p as Period].from, -218);
+      for (const o of outOfYear(dated(l, y), y)) bad.push(`${k} ${p}: ${o.id}`);
+      if (/[—–]/.test(l) || (k === 'causa' && l.split('|').length !== 2)) bad.push(`${k} ${p}: ${l}`);
+    }
+    expect(bad).toEqual([]);
+    const s = game('diocletian'), own = LINES.plausus!.tetrarchy!;
+    expect(new Set(own.map(() => applauded(s)))).toEqual(new Set(own));
+    expect(applauded(game('catiline'))).toMatch(/crowd applauds/);
+  });
   it('names only actions, decisions and gains that exist', () => {
     for (const id of Object.keys(ACTION_WORDS)) expect(ACTIONS.some((a) => a.id === id), id).toBe(true);
     for (const id of Object.keys(DECISION_WORDS)) {
@@ -166,30 +197,32 @@ describe('a life in each age', () => {
   beforeAll(() => {
     for (const [p, sc] of Object.entries(START)) {
       const seen = new Map<Place, Set<string>>();
-      const s = game(sc, 11);
-      s.player.properties.push({ id: 'pf', type: 'farm', condition: 100 } as GameState['player']['properties'][number]);
-      s.player.calling = { id: 'negotiator', xp: 0, since: s.stats.monthsPlayed };
-      const note = () => {
-        for (const place of PLACES) daysAt(place).forEach((d, i) => {
-          if (!((s.flags[`told_day_${place}`] ?? 0) & (1 << i))) return;
-          if (!seen.has(place)) seen.set(place, new Set());
-          seen.get(place)!.add(d.id);
-          expect(d.from <= s.year + 8 && d.to >= s.year - 8, `${d.id} in ${s.year}`).toBe(true);
-        });
-      };
-      const twice = ['plead_case', 'speech_rostra', 'practise_calling'];
-      for (let m = 0; m < 96 && !s.gameOver; m++) {
-        s.player.actionsLeft = 9;
-        const t = twice[Math.floor(m / 6) % 3];
-        for (const id of s.player.inRome ? ['receive_callers', 'market_day', 'go_baths', 'go_races', t, t] : []) {
-          performAction(s, id);
-          for (let k = 0; k < 9 && s.pending.length; k++) {
-            const { eventId, ctx } = s.pending[0];
-            resolveEvent(s, Math.max(0, EVENTS[eventId].options.findIndex((o) => !o.hidden?.(s, ctx) && !o.blocked?.(s, ctx))));
+      for (const seed of [11, 12]) {
+        const s = game(sc, seed);
+        s.player.properties.push({ id: 'pf', type: 'farm', condition: 100 } as GameState['player']['properties'][number]);
+        s.player.calling = { id: 'negotiator', xp: 0, since: s.stats.monthsPlayed };
+        const note = () => {
+          for (const place of PLACES) daysAt(place).forEach((d, i) => {
+            if (!((s.flags[`told_day_${place}`] ?? 0) & (1 << i))) return;
+            if (!seen.has(place)) seen.set(place, new Set());
+            seen.get(place)!.add(d.id);
+            expect(d.from <= s.year + 8 && d.to >= s.year - 8, `${d.id} in ${s.year}`).toBe(true);
+          });
+        };
+        const twice: [string, Place][] = [['speech_rostra', 'speech'], ['plead_case', 'advocate'], ['practise_calling', 'trade']];
+        for (let m = 0; m < 120 && !s.gameOver; m++) {
+          s.player.actionsLeft = 9;
+          const t = m % 3 === 2 ? undefined : twice.find(([, place]) => !seen.has(place))?.[0] ?? twice[m % 3][0];
+          for (const id of s.player.inRome ? ['receive_callers', 'market_day', 'go_baths', 'go_races', ...(t ? [t, t] : [])] : []) {
+            performAction(s, id);
+            for (let k = 0; k < 9 && s.pending.length; k++) {
+              const { eventId, ctx } = s.pending[0];
+              resolveEvent(s, Math.max(0, EVENTS[eventId].options.findIndex((o) => !o.hidden?.(s, ctx) && !o.blocked?.(s, ctx))));
+            }
           }
+          botMonth(s, 'careerist');
+          note();
         }
-        botMonth(s, 'careerist');
-        note();
       }
       lives.set(p, seen);
     }

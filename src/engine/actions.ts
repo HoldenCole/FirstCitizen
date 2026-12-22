@@ -11,7 +11,8 @@ import { eraFactionWords, imperialNames } from './factionNames';
 import { remember } from './rivalState';
 import { chance, clamp, rand, randInt, pick } from './rng';
 import { clericHouse } from '../data/contemporaries';
-import { applauded, chanted, heckled, lostCase, noteRepeat, tookClients, wonCase } from './casusState';
+import { applauded, chanted, heckled, lostCase, noteRepeat, ownLine, tookClients, wonCase } from './casusState';
+import { rung } from './cotidieState';
 import {
   addOpinion, addRelation, withCause, yearLabel, age, debtorSenators, fmtMoney, lawEnacted, log, player, rankOf, shortName, stat, STAT_NAMES, propertyValue, estateValue, strippedOf, gentes, vary, yearsBetween, wearsPurple, isPrinceps } from './util';
 import { houseManInRome, inRomeNow, stateEnemy } from './presence';
@@ -276,7 +277,7 @@ export const ACTIONS: ActionDef[] = [
         const opts = Object.values(CALLINGS).map((c) => ({
           value: c.id,
           label: `${c.name} (${c.latin}) — ${c.pay[4] ? `${fmtMoney(c.pay[0] || c.pay[1])}–${fmtMoney(c.pay[4])}/mo` : '+5% per rank on rural land'}${c.capital ? `; set-up ${fmtMoney(c.capital)}` : ''}`,
-          detail: `${c.desc} ${c.perk}${c.senatorial ? '' : ' Not for senators.'}`,
+          detail: `${rung(s, 'calling', c).desc} ${c.perk}${c.senatorial ? '' : ' Not for senators.'}`,
           disabled: callingBlocked(s, c.id) ?? undefined,
         }));
         if (s.player.calling) opts.push({ value: 'none', label: `Give up your calling (${CALLINGS[s.player.calling.id].name})`, detail: 'Experience is lost.', disabled: undefined });
@@ -411,7 +412,7 @@ export const ACTIONS: ActionDef[] = [
         if (head) addOpinion(head, d);
         rel = ` The ${gentes(fam.nomen)} are charmed (+${d} relation).`;
       }
-      const menu = vary(s, ['Dormice in honey, Falernian wine, a poet reciting.', 'Oysters from the Lucrine lake, a boar carved at the table, and a lyre-player nobody listens to.', 'Peacock, cheap wine in good jars, and a quarrel about Greek philosophy that ends in laughter.', 'A simple country dinner, as the old Romans ate it; your guests say it is charming and eat everything.', 'Fish sauce from Spain, sow\'s udder stuffed with sea urchins, and dancers from Gades.', 'A dinner in the garden under the vines, with the best talk in Rome and the worst cook.'], s.stats.monthsPlayed);
+      const menu = ownLine(s, 'menu') ?? vary(s, ['Dormice in honey, Falernian wine, a poet reciting.', 'Oysters from the Lucrine lake, a boar carved at the table, and a lyre-player nobody listens to.', 'Peacock, cheap wine in good jars, and a quarrel about Greek philosophy that ends in laughter.', 'A simple country dinner, as the old Romans ate it; your guests say it is charming and eat everything.', 'Fish sauce from Spain, sow\'s udder stuffed with sea urchins, and dancers from Gades.', 'A dinner in the garden under the vines, with the best talk in Rome and the worst cook.'], s.stats.monthsPlayed);
       return `${menu} ${fx.influence(s, 3 + r)}, ${fx.stress(s, -4)}.${rel}`;
     },
   },

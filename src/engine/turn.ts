@@ -89,6 +89,7 @@ import { hortensiaMonthly } from './hortensia';
 import { rivalDealsMonthly } from './rivalDeals';
 import { religionPoliticsMonthly } from './religionPolitics';
 import { salutatioMonthly } from './salutatio';
+import { putBack } from './cotidieState';
 import { electionEveMonthly } from './electionEve';
 import { elderMonthly } from './elder';
 import { familyVoicesMonthly } from './familyVoices';
@@ -708,7 +709,8 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   if (s.pending.length === 0 && !quiet && rand(s) < evChance) {
     const owed = owedScene(s); // a scene the month's work already brought takes its place (engine/casus.ts)
     const ev = (owed ? undefined : nearScene(s)) ?? pickRandomEvent(s); // one of your own comes before a stranger (engine/coniunx.ts)
-    if (ev && !owed) s.pending.push(ev);
+    if (ev && owed) putBack(s, ev.ctx.day); // its day keeps for another month
+    else if (ev) s.pending.push(ev);
   }
 
   // —— Era checks (crisis, civil war, principate) ——
