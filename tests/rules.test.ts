@@ -56,6 +56,7 @@ it('the Mortality dial scales each death chance: an ordinary man of sixty dies 1
 
 it('the Frontiers dial reaches the yearly risk of war on each frontier', () => {
   const s = createNewGame(BASE);
+  s.flags.fasti_drift = 1; // off history's rails, where a year is not played three hundred times over (R541)
   const rng0 = s.rng;
   const wars = (lv: RuleLevel) => {
     s.rules = { ...DEFAULT_RULES, frontiers: lv };

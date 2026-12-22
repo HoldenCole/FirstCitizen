@@ -64,7 +64,7 @@ describe('a man of the street under the emperors', () => {
     const s = game('trajan', 'plebs');
     const before = Object.values(s.families).map((f) => [f.id, f.relation, f.alliance]);
     let r = { ok: false, text: '' };
-    for (let k = 0; k < 20 && !r.ok; k++) r = proposeMarriage(s, s.playerId, ownClassMatches(s, s.playerId)[0].person.id);
+    for (let k = 0; k < 20 && !r.ok; k++) r = proposeMarriage(s, s.playerId, ownClassMatches(s, s.playerId)[0].person.id), delete s.sflags.matchNo; // half a year goes by between two askings (R542)
     expect(r.ok).toBe(true);
     const wife = s.people[s.people[s.playerId].spouseId!];
     expect(wife.spouseId).toBe(s.playerId);
