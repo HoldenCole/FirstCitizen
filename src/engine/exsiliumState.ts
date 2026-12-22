@@ -114,6 +114,9 @@ export function exileAt(s: GameState): string {
 export const confined = (s: GameState): boolean => !!player(s)?.exiled && !s.sflags.refugeCourt && !!exileSeat(s)?.island;
 /** Still in the service of Rome: a command, a place on a governor's staff, a post, or the ranks. */
 export const serving = (s: GameState): boolean => !!(s.player.command || s.player.staffPost || s.player.post || s.player.soldier);
+/** Kept away from Rome by that service. A post of Caesar's in the city itself (the waters, the grain, the watch) does not:
+ *  such a man comes home from a journey to Rome. */
+export const postedAway = (s: GameState): boolean => !!(s.player.command || s.player.staffPost || s.player.soldier || s.player.post?.province);
 /** In exile and free to go where a guest-friend asks him: serving no one, not held on an island, and not a prisoner in
  *  Hannibal's camp (engine/arcCannae.ts). */
 export const freeToGo = (s: GameState): boolean => !!player(s)?.exiled && !serving(s) && !confined(s) && !s.flags.cannaeCaptive;

@@ -26,7 +26,7 @@ import { arcSoon } from './arcs';
 import { MISSION_FLAGS, abroadSuccession, clearMission, closeRefuge, exileStart, houseRefuges, refugeOpen, refugeTaken, takeRefuge, writeRefuges, type Refuge } from './abroadState';
 import { hostNames, hostTown } from './hospites';
 import { knowExterus, recordsNamed } from './exteri';
-import { confined, exileAt, freeToGo, serving, settleExile } from './exsiliumState';
+import { confined, exileAt, freeToGo, postedAway, serving, settleExile } from './exsiliumState';
 import { noteJourney } from './iterVitae';
 import { edgeNote, tongueEdge } from './linguae';
 import { kmFromRome, seatOfCommand } from './amiciExteri';
@@ -353,7 +353,8 @@ export function embassyCourts(s: GameState): PowerDef[] {
 export function envoyReady(s: GameState): boolean {
   const pc = player(s);
   return pc.alive && pc.senator && age(s, pc) >= 30 && !pc.exiled && s.player.inRome && !s.player.command && !s.player.soldier && !s.player.post && !s.player.staffPost
-    && !s.player.candidacy && !pc.currentOffice && s.princepsId !== s.playerId;
+    && !s.player.candidacy && !pc.currentOffice && s.princepsId !== s.playerId
+    && !Object.values(s.electedNext ?? {}).some((ids) => ids.includes(s.playerId)); // a magistrate-designate enters his office in Rome
 }
 const friendEdge = (s: GameState, id: string) => (foreignView(s, id)?.friend ? 0.1 : 0);
 /** Speak plainly, as instructed: oratory, against a court's pride and its strength. Your guest-friend there +10%; their
@@ -522,7 +523,7 @@ function comeHome(s: GameState): void {
   const id = s.sflags.abroadMission!;
   const d = POWER_DEFS[id];
   const pc = player(s);
-  if (!pc.exiled && !s.player.command && !s.player.soldier && !s.player.post && !s.player.staffPost) s.player.inRome = true;
+  if (!pc.exiled && !postedAway(s)) s.player.inRome = true;
   const months = now(s) - (s.flags.abroadFrom ?? now(s));
   const f = foreignView(s, id);
   if (!d || !f) { clearMission(s); return; }
@@ -547,7 +548,7 @@ function missionMonth(s: GameState): void {
   } else if (s.flags.abroadQueued && !waiting && !s.flags.abroadDone) { comeHome(s); return; } // the audience lapsed: the king died, or war came
   if (t >= (s.flags.abroadReturnAt ?? t) && s.flags.abroadDone && !waiting) { comeHome(s); return; }
   // still abroad: a reload's repair (game.ts migrate) may have brought him home early
-  if (!s.player.command && !s.player.soldier && !s.player.post && !s.player.staffPost) s.player.inRome = false;
+  if (!postedAway(s)) s.player.inRome = false;
 }
 
 // —— News from a guest-friend, and a refuge ——
@@ -1460,7 +1461,7 @@ function seasonHome(s: GameState, trial = false): void {
   const months = now(s) - (s.flags.seasonFrom ?? now(s));
   const place = placeOf(s), pid = seasonPid(s);
   const name = seasonName(s);
-  if (!pc.exiled && !serving(s)) s.player.inRome = true;
+  if (!pc.exiled && !postedAway(s)) s.player.inRome = true;
   log(s, trial ? `Word reaches you ${place ? PLACES[place].at : atSeat(name)} that you are accused in Rome, and you take the first ship home to answer the charge.`
     : `You are home from ${name} after ${months} months.`, 'info');
   const friend = pid ? foreignView(s, pid)?.friend : undefined;
@@ -1476,7 +1477,7 @@ function seasonHome(s: GameState, trial = false): void {
 function seasonMonth(s: GameState): boolean {
   if (!s.sflags.seasonAt) return false;
   const pc = player(s);
-  if (s.sflags.seasonWho !== s.playerId || !pc.alive || pc.exiled || serving(s)) { clearSeason(s); return false; }
+  if (s.sflags.seasonWho !== s.playerId || !pc.alive || pc.exiled || postedAway(s)) { clearSeason(s); return false; }
   const t = now(s) - (s.flags.seasonFrom ?? now(s));
   if (s.player.trial) { seasonHome(s, true); return true; }
   if (t >= (s.flags.seasonMonths ?? 0)) { seasonHome(s); return true; }

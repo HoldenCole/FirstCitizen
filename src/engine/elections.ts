@@ -358,6 +358,18 @@ function newManCandidate(s: GameState, office: string): Person {
   return p;
 }
 
+/** How far apart such men stand (measured on real votes: a spread of about 8 round the middle man, who polls a little under the pattern below). */
+const NEW_MAN_SPREAD = [0, 9, -9, 4, -4];
+/** The expected strengths of new men standing for a first office (see newManCandidate), one for each house whose cadet might stand. */
+function newManScores(s: GameState, office: string): number[] {
+  const fams = Object.values(s.families).filter((f) => !f.isPlayer && !f.patrician && !clericHouse(f));
+  return fams.length ? fams.map((fam, i) => candidateScore(s, {
+    id: '_newman', praenomen: 'Gaius', nomen: fam.nomen, gender: 'm', birthYear: addYears(s.year, -(OFFICES[office].minAge + 2)), birthMonth: 0, familyId: fam.id, alive: true,
+    stats: { oratory: 5, martial: 5, intrigue: 5, stewardship: 5, learning: 5 }, traits: [], faction: fam.faction, dignitas: office !== 'military_tribune' && i % 10 < 7 ? 8 : 0, ambition: 0.5,
+    offices: office !== 'military_tribune' && i % 10 < 7 ? [{ office: 'military_tribune', year: addYears(s.year, -6) }] : [], childrenIds: [], opinion: fam.relation, health: 80, senator: false,
+  } as unknown as Person, office).total + NEW_MAN_SPREAD[i % 5] - (office === 'quaestor' ? 5 : 1)) : [40];
+}
+
 /** The expected strength of a municipal ex-quaestor standing for praetor (see newManCandidate), without creating one. */
 function municipalScore(s: GameState): number {
   const fams = Object.values(s.families).filter((f) => !f.isPlayer && !f.patrician && !clericHouse(f));
@@ -381,17 +393,28 @@ export function projectRace(s: GameState, office: string): { name: string; score
   const fame = [...eligibleFame(s), ...(office === 'consul' ? fastiMen(s, addYears(year, 1)).filter((p) => !p.hist) : office === 'censor' ? censorsOf(s, year).filter((p) => !p.hist) : [])]
     .filter((p) => p.alive && !p.exiled && p.id !== s.playerId && !rivalWithdrawn(s, p.id) && !s.families[p.familyId].isPlayer && !inArms(s, p) && histSeat(s, p, office, year));
   const fastiNext = new Set(fastiMen(s, addYears(year, 1)).map((p) => p.id));
-  const ids = [...fame, ...Object.values(s.people)
-      .filter((p) => p.id !== s.playerId && !s.families[p.familyId].isPlayer && p.gender === 'm' && p.alive && !p.hist && !fame.includes(p) && !rivalWithdrawn(s, p.id)
+  let eligible = Object.values(s.people)
+      .filter((p) => p.id !== s.playerId && !s.families[p.familyId].isPlayer && !clericHouse(s.families[p.familyId]) && p.gender === 'm' && p.alive && !p.hist && !fame.includes(p) && !rivalWithdrawn(s, p.id)
         && !(office === 'military_tribune' && p.offices.some((o) => o.office !== 'military_tribune')) && eligibility(s, p, office, year).ok
         && !(fastiNext.has(p.id) && office !== 'consul') && !fastiLater(s, p, office, year) && !namesake(s, p, year))
-      .sort((a, b) => b.ambition * 2 + b.dignitas / 300 - (a.ambition * 2 + a.dignitas / 300))]
-      .slice(0, wanted)
-      .map((p) => p.id);
+      .sort((a, b) => b.ambition * 2 + b.dignitas / 300 - (a.ambition * 2 + a.dignitas / 300));
+  // nor any man too old for a young man's office (npcCandidates), while there are younger men to stand
+  const anyNewMan = OFFICES[office].requires.length === 0 && !OFFICES[office].plebeianOnly;
+  if (YOUNG_OFFICES.includes(office)) {
+    const younger = eligible.filter((p) => ageInYear(p, addYears(year, 1)) <= LAST_AGE);
+    if (younger.length >= wanted || anyNewMan) eligible = younger;
+  }
+  const ids = [...fame, ...eligible].slice(0, wanted).map((p) => p.id);
   const rows = ids.map((id) => {
     const p = s.people[id];
     return { id, name: shortName(p), score: candidateScore(s, p, office).total, isPlayer: false };
   });
+  // new men from the equestrian families of Italy fill a thin field for the first offices (see npcCandidates): without them
+  // the forecast called a crowded vote certain
+  if (anyNewMan && rows.length < wanted) {
+    const est = newManScores(s, office);
+    for (let i = 0; rows.length < wanted; i++) rows.push({ id: `newman_${i}`, name: 'A new man from the towns of Italy', score: est[i % est.length], isPlayer: false });
+  }
   // the praetorship draws ex-quaestors from Italy whom nobody in Rome yet knows (see npcCandidates)
   if (office === 'praetor') {
     const crowd = Math.round(seats * 1.9);

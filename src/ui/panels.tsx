@@ -628,9 +628,18 @@ export function Career({ s }: { s: GameState }) {
   );
 }
 
+/** "A new man from the towns of Italy", nine of them. */
+const unnamedMany = (name: string, n: number): string => `${n} ${name.replace(/^An? /, '').replace(/^new man/, 'new men').replace(/^ex-quaestor/, 'ex-quaestors')}`;
 function ElectionRace({ s, office }: { s: GameState; office: string }) {
   const cand = s.player.candidacy!;
   const race = projectRace(s, office);
+  // the men nobody can name yet stand together on one line, each side of the last seat
+  const field: { r: (typeof race)[number]; i: number; n: number }[] = [];
+  race.forEach((r, i) => {
+    const last = field[field.length - 1];
+    if (last && !s.people[r.id] && last.r.name === r.name && i !== seatsFor(s, office)) last.n++;
+    else field.push({ r, i, n: 1 });
+  });
   const rivalId = s.player.candidacy?.office === office && !s.player.candidacy.rival?.withdrawn ? s.player.candidacy.rival?.id : undefined;
   const seats = seatsFor(s, office);
   const sc = candidateScore(s, player(s), office);
@@ -655,7 +664,7 @@ function ElectionRace({ s, office }: { s: GameState; office: string }) {
         <summary class="small">Projected field ({race.length} names so far)</summary>
         <table>
           <tbody>
-            {race.map((r, i) => <tr key={r.id} class={r.isPlayer ? 'me' : i < seats ? 'win' : ''}><td>{i + 1}.</td><td>{r.name}{r.id === rivalId ? ' ' : ''}{r.id === rivalId ? <span class="tag red" data-tip={`Your chief rival: his own campaign has added ${s.player.candidacy?.rival?.push ?? 0} to his score. Answer his moves, prosecute him if he buys votes, or treat with him (Actions: Politics).`} style={{ marginLeft: 6 }}>rival</span> : null}</td><td>{r.score}</td></tr>)}
+            {field.map(({ r, i, n }) => <tr key={r.id} class={r.isPlayer ? 'me' : i < seats ? 'win' : ''}><td>{n > 1 ? `${i + 1} to ${i + n}` : i + 1}.</td><td>{n > 1 ? unnamedMany(r.name, n) : r.name}{r.id === rivalId ? ' ' : ''}{r.id === rivalId ? <span class="tag red" data-tip={`Your chief rival: his own campaign has added ${s.player.candidacy?.rival?.push ?? 0} to his score. Answer his moves, prosecute him if he buys votes, or treat with him (Actions: Politics).`} style={{ marginLeft: 6 }}>rival</span> : null}</td><td>{r.score}</td></tr>)}
           </tbody>
         </table>
         <p class="small muted">Rivals' strength is estimated; on the day, fortune adds or subtracts several points.</p>

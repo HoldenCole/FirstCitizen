@@ -76,6 +76,7 @@ import { addOpinion, age, log, player, rankOf, shortName, yearLabel } from './ut
 import { greatKinsman, ofStanding, wellBorn } from './station';
 import { chance, clamp } from './rng';
 import * as fx from './effects';
+import { postedAway } from './exsiliumState';
 
 // Where Rome won Carrhae in this game (Round 495, data/histwars.ts dayStands), the standards Phraates gave back in 20 BC
 // are those Decidius Saxa lost in 40 BC and those of Antony's legions in Media in 36 BC (Augustus, Res Gestae 29; Dio
@@ -1427,7 +1428,7 @@ function comeHome(s: GameState, it: Iter, ended: boolean): void {
   if (fromPost) {
     log(s, fx.join(`${ended ? `${gone}, and his companions scatter` : `${name} has gone on his way`}; you go back to your duties after ${mo(months)} in his company`, fx.dignitas(s, N.homeDig)), 'good');
   } else {
-    if (!pc.exiled && !onPost(s) && !s.player.soldier) s.player.inRome = true;
+    if (!pc.exiled && !postedAway(s)) s.player.inRome = true;
     const first = ended ? `${gone}, and his companions scatter for home. You are back in Rome after ${mo(months)}` : `You are home from ${it.title} after ${mo(months)}`;
     log(s, fx.join(first, !ended && pr ? `${poss(prName)} opinion of you is ${num(Math.round(pr.opinion))}` : '', fx.dignitas(s, N.homeDig)), 'good');
   }

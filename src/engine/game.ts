@@ -334,6 +334,7 @@ import './cotidie'; // the stock scenes and the standing actions in the dress of
 import { layFreed } from './libertus';
 import { layEchoes } from './echo'; // what an old choice brings back, years after
 import { layNature } from './nature'; // last: it is laid over every event registered above (R537)
+import { postedAway } from './exsiliumState';
 import { compressToBase64, decodeExport, decodeSave, encodeSave } from './saveCodec';
 
 layFreed();
@@ -427,7 +428,7 @@ export function migrate(raw: unknown): GameState {
   // a course abroad keeps him in its city (engine/education.ts, R483): an old save's course, from before it took a man
   // out of Rome, takes him there while nothing else holds him; the course goes on where it stood
   if (s.player.schooling && !s.sflags.studyAt && placeOf(s).kind === 'school') { s.sflags.studyAt = s.player.schooling.course; s.player.inRome = false; }
-  if (!s.player.inRome && pc && !pc.exiled && !s.player.command && !s.player.soldier && !s.player.post && !s.player.staffPost && !s.sflags.abroadMission && !s.sflags.capt && !s.sflags.cmIter && !s.sflags.seasonAt && !s.sflags['nup:at'] && !s.sflags.studyAt && !s.sflags['merc:who']) s.player.inRome = true;
+  if (!s.player.inRome && pc && !pc.exiled && !postedAway(s) && !s.sflags.abroadMission && !s.sflags.capt && !s.sflags.cmIter && !s.sflags.seasonAt && !s.sflags['nup:at'] && !s.sflags.studyAt && !s.sflags['merc:who']) s.player.inRome = true;
   // the education ladder (engine/education.ts): an old save's man has the schooling his learning shows
   s.player.diplomas ??= startingDiplomas(s);
   // v17: the tongues he speaks (engine/linguae.ts, R472); an old save's man has Latin, the Greek his schooling shows and

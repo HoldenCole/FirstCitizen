@@ -38,7 +38,7 @@ import { bondInForce } from './foreignBonds';
 import { exterus, exteriOf, isHouseFriend, isWoman, knowExterus, moveRegard, noteExterus, plainName, regardOf } from './exteri';
 import { hostTown } from './hospites';
 import { noteJourney } from './iterVitae';
-import { serving } from './exsiliumState';
+import { postedAway, serving } from './exsiliumState';
 import { kmFromRome } from './amiciExteri';
 import { seaSeason } from './iter';
 import { crossingHint } from './praedones';
@@ -534,7 +534,7 @@ function comeHome(s: GameState, trial = false): void {
   const W = WEDDINGS[s.sflags['nup:at'] ?? ''];
   const place = W ? (W.place ?? seatName(s, W.host)) : 'the wedding';
   const months = now(s) - (s.flags['nup:from'] ?? now(s));
-  if (!pc.exiled && !serving(s)) s.player.inRome = true;
+  if (!pc.exiled && !postedAway(s)) s.player.inRome = true;
   const accused = s.player.trial?.playerRole === 'defendant';
   log(s, trial ? `Word reaches you at ${place} that ${accused ? 'you are accused in Rome' : 'the case you are bringing in Rome is called'}, and you take the first ship home.`
     : `You are home from the wedding at ${place} after ${months} months.`, 'info');
@@ -546,7 +546,7 @@ function comeHome(s: GameState, trial = false): void {
 function journeyMonth(s: GameState): void {
   if (!s.sflags['nup:at']) return;
   const pc = player(s);
-  if (s.sflags['nup:who'] !== s.playerId || !pc?.alive || pc.exiled || serving(s)) { clearJourney(s); return; }
+  if (s.sflags['nup:who'] !== s.playerId || !pc?.alive || pc.exiled || postedAway(s)) { clearJourney(s); return; }
   if (s.player.trial) { comeHome(s, true); return; }
   if (now(s) - (s.flags['nup:from'] ?? now(s)) >= (s.flags['nup:m'] ?? 0)) { comeHome(s); return; }
   s.player.inRome = false; // still away: a reload's repair (game.ts migrate) may have brought him home early

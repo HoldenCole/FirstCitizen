@@ -23,7 +23,7 @@ import { MAX_VENTURES, SAILING_CLOSED, ventureOdds, ventureReturn } from './comm
 import { exterKey, exterus, knowExterus, moveRegard, noteExterus, recordsNamed, regardOf, regardWordOf } from './exteri';
 import { noteJourney } from './iterVitae';
 import { seaRaidLine, seaRaidScene } from './praedones';
-import { serving } from './exsiliumState';
+import { postedAway, serving } from './exsiliumState';
 import { isWard } from './childState';
 import { freshVariant } from './provinces';
 import { TRIP, TRIP_MOMENT, onTrip, partnerOn, roadClosed, roadYears, roadsNow, shortPartner, sonEdge, tripVenture } from './mercatorState';
@@ -612,7 +612,7 @@ function comeHome(s: GameState, r: MerchantRoad): void {
     } else parts.push(`The cargo you were not sent for, the ${what}, did not survive the road: you lose the ${den(s.flags['merc:xCost'] ?? 0)} you paid.`);
   }
   const caught = s.flags['merc:caught'] ? 1 : 0;
-  if (!pc.exiled && !serving(s)) s.player.inRome = true;
+  if (!pc.exiled && !postedAway(s)) s.player.inRome = true;
   log(s, parts.join(' '), ok ? 'good' : 'bad');
   s.flags['merc:last'] = now(s);
   s.sflags['merc:lastBy'] = s.playerId;
@@ -671,7 +671,7 @@ export function mercatorMonthly(s: GameState): void {
   const r = MERCHANT_ROADS[s.sflags['merc:road'] ?? ''];
   const pc = player(s);
   if (!r || s.sflags['merc:who'] !== s.playerId || !pc?.alive) { abandon(s); return; }
-  if (pc.exiled || serving(s)) { abandon(s, pc.exiled ? 'exile' : 'service'); return; }
+  if (pc.exiled || postedAway(s)) { abandon(s, pc.exiled ? 'exile' : 'service'); return; }
   s.player.inRome = false;
   if (s.pending.some((e) => e.eventId.startsWith('merc_'))) return;
   const n = now(s) - s.flags['merc:from']!;

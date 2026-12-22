@@ -32,6 +32,7 @@ import { addOpinion, age, fmtMoney, log, player, rankOf, shortName, stat, yearLa
 import { clamp } from './rng';
 import * as fx from './effects';
 import { crossingHint } from './praedones';
+import { postedAway } from './exsiliumState';
 
 type Ctx = Record<string, string | number>;
 const sg = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
@@ -199,7 +200,7 @@ const took = (s: GameState, x: 'a' | 'b'): boolean => s.sflags.arbGift === x || 
 const mine = (s: GameState): boolean => { const pc = player(s); return s.sflags.arbWho === s.playerId && pc.alive && !pc.exiled; };
 /** Away on the Senate's commission: a reload's repair (game.ts migrate) may have brought him home early. */
 function stillAway(s: GameState): void {
-  if (!s.player.command && !s.player.soldier && !s.player.post && !s.player.staffPost) s.player.inRome = false;
+  if (!postedAway(s)) s.player.inRome = false;
 }
 function queue(s: GameState, h: Hearing, eventId: string, stage: number): void {
   s.flags.arbStage = stage;
@@ -219,7 +220,7 @@ function tell(s: GameState, h: Hearing): void {
 /** Home from the commission. */
 function home(s: GameState, h: Hearing): void {
   const pc = player(s);
-  if (!pc.exiled && !s.player.command && !s.player.soldier && !s.player.post && !s.player.staffPost) s.player.inRome = true;
+  if (!pc.exiled && !postedAway(s)) s.player.inRome = true;
   const months = now(s) - (s.flags.arbFrom ?? now(s));
   const judged = s.sflags[ruleKey(h.id)]?.split('|')[1] === s.playerId;
   log(s, `You are home from ${h.groundTo} after ${months} months${judged ? ', and the Senate has your report' : ''}.`, 'info');
@@ -231,7 +232,7 @@ function finish(s: GameState): void {
   const st = s.flags.arbStage ?? 0;
   if (h && mine(s) && (st === ST.away || st === ST.rule || st === ST.ruled) && h.venue === 'ground') {
     const pc = player(s);
-    if (!pc.exiled && !s.player.command && !s.player.soldier && !s.player.post && !s.player.staffPost) s.player.inRome = true;
+    if (!pc.exiled && !postedAway(s)) s.player.inRome = true;
   }
   if (h && !s.sflags[ruleKey(h.id)]) tell(s, h);
   clear(s);
