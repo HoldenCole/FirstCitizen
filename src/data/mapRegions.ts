@@ -172,7 +172,7 @@ export const REGIONS: MapRegion[] = [
   { id: 'pannonia', held: [['illyrians']], label: [17, 46.6], poly: [[13.8, 45.7], [14.6, 46.0], [15.5, 46.25], [15.9, 46.9], [16.0, 47.6], [16.05, 48.33], [16.37, 48.21], [16.92, 48.12], [17.6, 47.9], [18.12, 47.76], [18.74, 47.79], [19.13, 47.78], [19.05, 47.5], [18.93, 46.96], [18.86, 46.62], [18.95, 46.18], [18.68, 45.99], [19.0, 45.35], [19.85, 45.25], [20.25, 45.13], [20.46, 44.82], [19.35, 44.9], [17, 45], [15.5, 44.8]] },
   { id: 'dacia', held: [['dacians', 106], ['goths']], label: [24, 46.3], poly: [[21.4, 48.12], [22.1, 48.3], [22.9, 47.95], [24.0, 47.8], [25.0, 47.7], [25.7, 47.0], [26.1, 46.3], [26.3, 45.75], [25.5, 45.45], [24.7, 45.6], [24.3, 45.5], [24.35, 45.0], [24.4, 44.4], [24.47, 43.72], [23.96, 43.73], [23.24, 43.83], [22.87, 43.99], [22.66, 44.63], [22.4, 44.72], [21.63, 44.66], [20.93, 44.66], [20.46, 44.82], [20.25, 45.13], [20.3, 45.2], [20.15, 46.25], [20.15, 46.71], [20.2, 47.17], [20.77, 47.62]] },
   // Britain south of the Forth and the Clyde (Tacitus, Agricola 23), between Ireland and the German sea
-  { id: 'britannia', held: [['britons']], label: [-2.5, 49.75], wide: [-1.8, 52.7], poly: [[-6.5, 49.5], [2, 49.6], [2.2, 52.5], [0, 55], [-1.8, 56.05], [-4.6, 56.0], [-5.95, 55.6], [-5.25, 54.6], [-5.2, 53.3], [-5.75, 51.7]] },
+  { id: 'britannia', held: [['britons']], label: [-2.5, 49.75], wide: [-1.8, 52.7], poly: [[-6.5, 49.5], [-2.2, 49.64], [0.6, 50.4], [1.45, 50.9], [1.95, 51.4], [2.2, 52.5], [0, 55], [-1.8, 56.05], [-4.6, 56.0], [-5.95, 55.6], [-5.25, 54.6], [-5.2, 53.3], [-5.75, 51.7]] },
   // ——— peoples and kingdoms beyond the provinces of the frame's edges ———
   // north of the Forth–Clyde isthmus (Tacitus, Agricola 23–38)
   { id: 'caledonia', name: 'Caledonia', held: [['caledonians']], label: [-4.4, 56.8], poly: [[-8, 56.0], [-4.6, 56.0], [-1.8, 56.05], [-1, 56.5], [-1, 59], [-8, 59]] },
@@ -274,18 +274,18 @@ export const ROADS: { name: string; from: number; pts: LonLat[] }[] = [
 ];
 
 /** Sea names; `wide` ones are written only on the map of the known world. */
-export const SEAS: { name: string; at: LonLat; size: number; wide?: boolean; rotate?: number; /** written in two lines, where the water is narrow */ stack?: boolean; /** written over the small islands of its own water */ over?: boolean }[] = [
-  { name: 'Mare Internum', at: [17.5, 34.6], size: 15 },
-  { name: 'Oceanus', at: [-9.3, 46.3], size: 13 },
-  { name: 'Pontus Euxinus', at: [34.5, 43.4], size: 13 },
-  { name: 'Mare Aegaeum', at: [25.0, 38.7], size: 9, stack: true, over: true },
-  { name: 'Mare Hadriaticum', at: [15.75, 42.75], size: 9, rotate: 41 },
-  { name: 'Mare Tyrrhenum', at: [12.35, 40.35], size: 10, stack: true },
+export const SEAS: { name: string; at: LonLat; size: number; wide?: boolean; rotate?: number; /** written in two lines, where the water is narrow */ stack?: boolean; /** written over the small islands of its own water */ over?: boolean; /** other places on the same water, for when a name or a mark stands on the first */ also?: LonLat[] }[] = [
+  { name: 'Mare Internum', at: [17.5, 34.6], size: 15, also: [[18.6, 33.4], [19.0, 35.6], [29.6, 33.3], [5.6, 38.4]] },
+  { name: 'Oceanus', at: [-9.3, 46.3], size: 13, also: [[-9.2, 44.8], [-9.0, 47.6]] },
+  { name: 'Pontus Euxinus', at: [34.5, 43.4], size: 13, also: [[34.0, 42.8], [33.4, 44.0], [36.0, 43.2]] },
+  { name: 'Mare Aegaeum', at: [25.0, 38.7], size: 9, stack: true, over: true, also: [[24.7, 39.7], [25.2, 37.7], [24.6, 38.2], [25.1, 36.3]] },
+  { name: 'Mare Hadriaticum', at: [15.75, 42.75], size: 9, rotate: 41, also: [[15.1, 43.2], [16.5, 42.3]] },
+  { name: 'Mare Tyrrhenum', at: [12.35, 40.35], size: 10, stack: true, also: [[12.0, 39.6], [12.9, 39.3], [11.2, 40.4], [6.4, 40.3]] },
   { name: 'Mare Caspium', at: [50.6, 41.2], size: 10, wide: true, rotate: 72 },
   { name: 'Sinus Persicus', at: [51.3, 27.05], size: 8, wide: true, rotate: 29 },
   { name: 'Sinus Arabicus', at: [38.3, 21.0], size: 9, wide: true, rotate: 61 },
-  { name: 'Mare Erythraeum', at: [59.0, 16.5], size: 13, wide: true },
+  { name: 'Mare Erythraeum', at: [59.0, 16.5], size: 13, wide: true, also: [[58.0, 18.2]] },
   { name: 'Oceanus Germanicus', at: [3.2, 55.6], size: 12, wide: true },
-  { name: 'Mare Suebicum', at: [18.3, 55.75], size: 9, wide: true, stack: true },
+  { name: 'Mare Suebicum', at: [18.3, 55.75], size: 9, wide: true, stack: true, also: [[19.2, 56.6]] },
   { name: 'Palus Maeotis', at: [36.75, 46.25], size: 7, wide: true, stack: true },
 ];

@@ -123,13 +123,15 @@ export function RaiderSeas({ seas, hover, setHover }: { seas: SeaShape[]; hover?
         return (
           <g key={sea.id} class="map-raid-sea" data-raid-sea={sea.id}>
             <path d={sea.d} fill="url(#wm-raid)" stroke="none" opacity={hot ? 1 : 0.8} onMouseEnter={() => setHover(key)} onMouseLeave={() => setHover(undefined)} />
-            {sea.name && <text x={sea.x} y={sea.y} text-anchor="middle" class="map-raid-name" style={{ fontSize: `${f1(sea.fs * 1.05)}px`, fill: RAID_INK }} pointer-events="none">{sea.name}</text>}
           </g>
         );
       })}
     </>
   );
 }
+
+/** The raiders' names on their waters, written above the land's edge so that no coast cuts them. */
+export const RaiderSeaNames = ({ seas }: { seas: SeaShape[] }) => <>{seas.map((sea) => sea.name && <text key={sea.id} x={sea.x} y={sea.y} text-anchor="middle" class="map-raid-name" style={{ fontSize: `${f1(sea.fs * 1.05)}px`, fill: RAID_INK }} pointer-events="none">{sea.name}</text>)}</>;
 
 /** The galleys and the flames; each takes the hover and the keyboard (an unseen box a little larger than the mark). */
 export function RaidMarks({ s, marks, z, hover, setHover }: { s: GameState; marks: RaidPlace[]; z: number; hover?: string; setHover: (k: string | undefined) => void }) {
