@@ -296,7 +296,7 @@ const LATER: Record<string, EventDef> = {
     ],
   },
   throne_day: {
-    id: 'throne_day', image: '📅', title: () => 'It Is a Year', valid: onThrone,
+    id: 'throne_day', image: '🔥', title: () => 'It Is a Year', valid: onThrone,
     text: (s) => `It is a year since you took the throne, and the Senate has put the day in the calendar, between a market and the feast of a goddess whom nobody can place. ${s.year < 324 ? 'There is an ox with gilded horns.' : 'There are candles.'} Every legion has sent six men.\n\n${byWar(s)
       ? s.sflags.thr_field === 'one' ? `So has the one that was beaten${s.sflags.thr_at ? ` at ${field(s)}` : ''}. They have brought a turf from the mound, in wet sacking. Both lots are under it, they say, and it has come up very green.`
         : s.sflags.thr_field === 'ours' ? 'So has the one that was beaten. They stand at the end of the line. When the toast comes they drink it, and turn their cups over, all six, and set them down. Somebody asks them about the country there. "There are a great many crows," one of them says.'
@@ -312,7 +312,7 @@ const LATER: Record<string, EventDef> = {
     ],
   },
   throne_again: {
-    id: 'throne_again', image: '🧀', title: (s) => ({ friend: 'What It Is Worth to Know You', mother: 'Your Mother Has Given Away a Bridge', wife: 'A String of Pearls', slave: 'The Peacock' })[again(s).who], valid: (s) => onThrone(s) && (again(s).who === 'slave' || !!s.people[again(s).pid]?.alive),
+    id: 'throne_again', image: '🧺', title: (s) => ({ friend: 'What It Is Worth to Know You', mother: 'Your Mother Has Given Away a Bridge', wife: 'A String of Pearls', slave: 'The Peacock' })[again(s).who], valid: (s) => onThrone(s) && (again(s).who === 'slave' || !!s.people[again(s).pid]?.alive),
     text: (s) => AGAIN[again(s).who].text(s, { pid: again(s).pid, who: again(s).who }),
     options: [0, 1, 2].map((i) => {
       const of = (s: GameState) => AGAIN[again(s).who].opts[i], c = (s: GameState): Ctx => ({ pid: again(s).pid, who: again(s).who });

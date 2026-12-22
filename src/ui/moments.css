@@ -91,3 +91,10 @@
 .month-turn-lines p { margin: 0 0 0.6rem; }
 @keyframes month-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .month-turn { animation: none; } }
+/* the way to the throne tells a good deal at each step: on a laptop the picture gives it room (R565) */
+@media (min-width: 1100px) and (max-height: 949px) {
+  html:not([data-text="130"], [data-text="150"]) .st-throne .st-art { min-height: 30vh; }
+  html:not([data-text="130"], [data-text="150"]) .st-throne:not(.st-one) .st-foot { grid-template-columns: minmax(0, 14rem) minmax(0, 1.4fr) minmax(0, 1.15fr); gap: 0 2rem; }
+  html:not([data-text="130"], [data-text="150"]) .st-throne .st-side { grid-column: 1 / -1; }
+  html:not([data-text="130"], [data-text="150"]) .st-throne .st-steps { gap: 7px; }
+}

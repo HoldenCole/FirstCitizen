@@ -90,7 +90,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   puer_order: {
-    id: 'puer_order', image: '🎒', title: () => 'The First Order', valid: boy, stage: st('chamber', 'The palace'),
+    id: 'puer_order', image: '📚', title: () => 'The First Order', valid: boy, stage: st('chamber', 'The palace'),
     text: (s) => `The slave who takes you to your lessons is called Xeno. He taught you to tie your shoes, and he knows what you are afraid of, and has never told anyone. This morning he is putting his other tunic into a bag. ${RC(s)} ${regentKind(s) === 'council' ? 'think' : 'thinks'} that he talks to you too much.\n\nThere are two men at the door to see him out. You have been the emperor for some time now, and it comes to you that you have never yet told anybody to do anything, except the pony.`,
     options: [
       risk('"He is to stay."', (s) => obeyed(s), [{ grip: 8, op: -5 }, 'It comes out rather high. Nobody moves. Then one of the men at the door takes the bag out of Xeno\'s hand, and puts it back on the bed, and bows, to you', 'he stays'], [{ grip: -3, str: 6 }, (s) => `"Of course," says ${R(s)}. And Xeno unpacks, and sits by your bed until you are asleep; and in the morning there is another man there, who knows a great deal about geometry`, 'he is gone by the morning'], { ...reg, then: (s, _c, won) => note('master', won ? 'kept' : 'gone')(s) }),
@@ -99,7 +99,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   puer_cousin: {
-    id: 'puer_cousin', image: '🍎', title: () => 'The Other Boy', valid: (s) => boy(s) && !!cousin(s)?.alive, stage: st('guards', 'The Circus'),
+    id: 'puer_cousin', image: '👦', title: () => 'The Other Boy', valid: (s) => boy(s) && !!cousin(s)?.alive, stage: st('guards', 'The Circus'),
     text: (s) => `At the games the soldiers have a way of throwing an apple up into the box, and today they have thrown it to ${kinOf(s) ? 'your cousin ' : ''}${CO(s)}. He caught it with one hand. They have taught him the sword drill, and he does it very well, and laughs when he drops it. They are shouting for him now: his name, and then his name again, and then, after a moment, as people remember their manners, yours.\n\n${RC(s)} ${regentKind(s) === 'council' ? 'have' : 'has'} not said anything. ${cap(sheHe(s))} ${regentKind(s) === 'council' ? 'are' : 'is'} looking at you to see whether you have noticed.`,
     options: [
       sure((s) => `Ask ${CO(s)} for half of the apple.`, { danger: -6, grip: 2, op: 20, gd: 2 }, 'He breaks it on the rail and gives you the bigger piece, and the soldiers roar. After that you are always seen together. It is a little like having a friend, and it is a little like holding a wolf by the collar', { who: cousin, then: note('rival', 'friend') }),
@@ -108,7 +108,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   puer_signa: {
-    id: 'puer_signa', image: '📝', title: () => 'Two Names on a Paper', valid: boy, stage: st('council', 'The palace'),
+    id: 'puer_signa', image: '📜', title: () => 'Two Names on a Paper', valid: boy, stage: st('council', 'The palace'),
     text: (s) => `It has come up with the others, between a bridge and a present of cheese: a sheet with two names on it, and a space at the bottom. The pen has been filled for you. You sign everything. You have a very good signature by now, with a tail to it.\n\nToday nobody has gone on talking while you did it. "What have they done?" you ask, and ${R(s)} ${regentKind(s) === 'council' ? 'tell' : 'tells'} you. The one with the short name robbed people on the road to Ostia, and killed one. The other is a knight, ${KNIGHT}, and said something at a dinner.`,
     options: [
       sure('Sign it.', { gd: 2, str: 5, grip: -2 }, 'It dries quite quickly. The next paper is the cheese. All the rest of that day you are given whatever you ask for, and you cannot think of anything', { then: note('names', 'both') }),
@@ -176,7 +176,7 @@ const was = (s: GameState, k: string): string => s.sflags[`puer_${k}`] ?? '';
 const oldRegent = (s: GameState): Person | undefined => { const p = s.people[s.sflags.puer_regent ?? '']; return p?.alive ? p : undefined; };
 const BACK: Record<string, EventDef> = {
   puer_re_master: {
-    id: 'puer_re_master', image: '🎒', title: () => 'A Book About a Boy', valid: (s) => onThrone(s) && !!was(s, 'master'),
+    id: 'puer_re_master', image: '📚', title: () => 'A Book About a Boy', valid: (s) => onThrone(s) && !!was(s, 'master'),
     text: (s) => `${was(s, 'master') === 'kept' ? 'Xeno, who used to take you to your lessons, has died in his bed, in the small room next to yours, and left you what he had. It is a tunic and a book.' : was(s, 'master') === 'cup' ? 'There is a schoolmaster at Capua who drinks out of a silver cup, and it was taken from him as stolen, and he produced a tablet, with all your names on it, in very large letters. The governor has sent on the tablet and the man. It is Xeno. He has a book with him.' : 'A bookseller in the Argiletum has something new, and there was a crowd round it. Your people have bought up every copy, and here is one. It has no name on it. But there was only ever one man who could have written it, and it is Xeno, who took you to your lessons.'}\n\nIt is called *Sayings of a Boy*. You are afraid of the cellar in it. You ask who wound the sun up. It is all quite true, and there is nothing in it that could do you any harm, and you read it standing, with your face burning.`.replace(/\*/g, ''),
     options: [
       sure('Let it be sold.', { pop: 6, dig: -3 }, 'They quote it at you in the Circus for a year. When you come in late the whole of the upper rows ask you, all together, whether you have been in the cellar. It is the best year that you ever have there'),
@@ -185,7 +185,7 @@ const BACK: Record<string, EventDef> = {
     ],
   },
   puer_re_names: {
-    id: 'puer_re_names', image: '📝', title: () => 'The Longer Name', valid: (s) => onThrone(s) && !!was(s, 'names'),
+    id: 'puer_re_names', image: '📜', title: () => 'The Longer Name', valid: (s) => onThrone(s) && !!was(s, 'names'),
     text: (s) => (was(s, 'names') === 'both'
       ? `A young man called ${KNIGHT} has done well as a soldier, and is to have a crown from your hand. It is a long name. You know that you know it, all the way along the line, and you have the crown up in the air before it comes to you where you wrote under it.\n\nHe is looking straight in front of him. He must have been a boy himself.`
       : `An old knight has asked every year to see you, and every year it has been put off. ${KNIGHT}. You remember the name before you remember why: ${was(s, 'names') === 'one' ? 'you drew a line through it once, a crooked one' : 'you could not write, that day'}.\n\nHe has a speech. He gets as far as "Caesar", and takes out of his cloak the thing that he said at that dinner. He has written it down for you. He thought that you might like to know what it was.`),
@@ -196,7 +196,7 @@ const BACK: Record<string, EventDef> = {
     ],
   },
   puer_re_cousin: {
-    id: 'puer_re_cousin', image: '🍎', title: (s) => (was(s, 'rival') === 'dead' ? 'Two Places Away' : 'Half of an Apple'), valid: (s) => onThrone(s) && (was(s, 'rival') === 'dead' || (!!was(s, 'rival') && !!cousin(s)?.alive)),
+    id: 'puer_re_cousin', image: '👦', title: (s) => (was(s, 'rival') === 'dead' ? 'Two Places Away' : 'Half of an Apple'), valid: (s) => onThrone(s) && (was(s, 'rival') === 'dead' || (!!was(s, 'rival') && !!cousin(s)?.alive)),
     text: (s) => (was(s, 'rival') === 'dead'
       ? `An old woman has been let in by mistake. She was ${CO(s)}'s nurse. She does not want anything. She has been clearing out a chest, and there was this, and she did not know whom else to bring it to; you were always so much together.\n\nIt is a wooden sword, with a name cut in it, badly. It is not his name. It is yours. He must have been going to give it to you.`
       : was(s, 'rival') === 'friend' ? `${CO(s)} has the legions on the Danube now, and they love him, as soldiers always did. He has come to Rome without being sent for, and has walked straight in, and there is dust on him. He has an apple in his hand.\n\n"They have asked me to be emperor," he says. "Four of the legates. I thought that you ought to have their names." He breaks it on the edge of your table.`
