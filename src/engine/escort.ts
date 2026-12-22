@@ -36,7 +36,8 @@ const EV: Record<string, EventDef> = {
   canvass_escort: {
     id: 'canvass_escort', image: '👥', title: () => 'The morning escort',
     valid: (s) => !!s.player.candidacy, // the candidacy can lapse while the scene waits
-    text: (s) => `Every morning of the canvass you walk down to the Forum, and every morning Rome counts the men walking with you. Yesterday your rival came down the Sacred Way with a crowd that filled the street from wall to wall, and the shopkeepers stood in their doorways to watch. You have ${s.player.clients} clients on your books. The handbooks say a candidate's escort is a poll the whole city reads.`,
+    // a man who stands year after year does not read the same morning each time
+    text: (s) => `${(s.player.candidacy?.year ?? 0) % 2 ? 'The boys who sell chickpeas on the Sacred Way are laying bets on the candidates again, by the number of men who come down the hill behind each.' : 'Every morning of the canvass you walk down to the Forum, and every morning Rome counts the men walking with you.'} Yesterday your rival came down the Sacred Way with a crowd that filled the street from wall to wall, and the shopkeepers stood in their doorways to watch. You have ${s.player.clients} clients on your books. The handbooks say a candidate's escort is a poll the whole city reads.`,
     options: [
       { label: 'Call out every client you have.', hint: (s) => `Money −${s.player.clients * 10} (bread and a coin for each); votes ${sign(ownVotes(s))}`,
         blocked: (s) => (s.player.clients < 25 ? 'Too few clients to make a crowd: a thin escort is read as a losing campaign' : s.player.money < s.player.clients * 10 ? 'Not enough money to feed them' : null),
