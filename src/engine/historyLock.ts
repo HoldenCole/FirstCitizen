@@ -7,8 +7,8 @@ import type { GameState, Person, War } from './types';
 import { addYears, yearsBetween } from './util';
 import { FASTI, readFasti } from '../data/fasti';
 import { CENSORS, CHIEF_PRIESTS, COLONY_YEARS, DATED_LAWS, DEATHS, FIRST_MEN, FREE_LAWS, LAST_SEEN, NO_NAMES, PROVINCE_WARS, type DatedDeath } from '../data/historyLock';
-import { figureOf, figuresNamed } from '../data/contemporaries';
-import { aside, eponyms, fastiOnRails, isFastiMan, mintConsul } from './fasti';
+import { figureOf } from '../data/contemporaries';
+import { aside, eponyms, fastiOnRails, freeName, isFastiMan, mintConsul } from './fasti';
 import { imperialNames } from './factionNames';
 import { caesarsWar } from './timeline';
 
@@ -44,16 +44,6 @@ export function lookUp(s: GameState, n: Named, year: number): Person | undefined
   // a namesake seated for another year is not the man (the Flaccus of 86 is not the Flaccus of 100)
   return all.filter((p) => of === undefined || p.hist || score(p) >= 4).sort((a, b) => score(b) - score(a))[0];
 }
-/** A man the game made who already goes by a real man's full name gives it up when the real man comes: another praenomen
- *  of his house. No dice. */
-function freeName(s: GameState, n: Named): void {
-  const kin = Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && p.nomen === n.nomen && (p.cognomen ?? '') === (n.cognomen ?? ''));
-  for (const p of kin) {
-    if (p.praenomen !== n.praenomen || p.hist || isFastiMan(s, p.id) || p.id === s.playerId || s.families[p.familyId]?.isPlayer) continue;
-    const free = ['Gaius', 'Lucius', 'Publius', 'Quintus', 'Marcus', 'Gnaeus', 'Titus', 'Aulus', 'Sextus'].find((x) => x !== n.praenomen && !kin.some((k) => k.praenomen === x) && !figuresNamed(x, p.nomen, p.cognomen).length);
-    if (free) p.praenomen = free;
-  }
-}
 /** The man a table names, living and free to serve; made now, on dice of their own, if this game has never had him.
  *  Undefined if he has died here or gone into exile: history has moved, and no one takes his name. */
 export function seat(s: GameState, entry: string, year: number): Person | undefined {
@@ -73,8 +63,10 @@ export function seat(s: GameState, entry: string, year: number): Person | undefi
 
 // ————— censors —————
 
+/** The throne of the emperors, not Caesar's or the triumvirs' (whose years the Republic's tables still cover). */
+const empire = (s: GameState) => imperialNames(s) && s.year >= -27;
 /** The Republic's years the tables cover: outside them, or off the rails, the five-year round of the game holds. */
-const covered = (s: GameState, year: number) => fastiOnRails(s) && !imperialNames(s) && year <= -14 && (!!FASTI[year] || !!CENSORS[year] || year > -28);
+const covered = (s: GameState, year: number) => fastiOnRails(s) && !empire(s) && year <= -14 && (!!FASTI[year] || !!CENSORS[year] || year > -28);
 /** Are censors chosen in the summer of `year`? undefined: the tables do not say. */
 export const censorsDue = (s: GameState, year: number): boolean | undefined => (covered(s, addYears(year, 1)) ? !!CENSORS[addYears(year, 1)] : undefined);
 /** The censors history chose in the summer of `year`, living and free. */
@@ -92,12 +84,27 @@ export const censorSeat = (s: GameState, id: string, office: string, year: numbe
 
 // ————— the summer's news of the elections —————
 
-/** A year of one consul (Caesar alone in 45 BC) has no second man elected to it. */
-export const onlyConsul = (s: GameState, winners: string[]): string[] => {
+/** The men who come out of the consular poll: those who gave the year its name come first (Hadrian, a suffect of AD 108,
+ *  does not take Bradua's place), and a year of one consul (Caesar alone in 45 BC) has no second man elected to it. */
+export function consulsOut(s: GameState, winners: string[]): string[] {
   const next = addYears(s.year, 1);
-  const alone = winners.filter((id) => seatedIn(s, id, next));
-  return covered(s, next) && FASTI[next]?.length === 1 && alone.length === 1 && !winners.includes(s.playerId) ? alone : winners;
-};
+  const list = FASTI[next];
+  if (!list || !fastiOnRails(s) || winners.includes(s.playerId)) return winners;
+  const his = (s.sflags[`fasti_${next}`] ?? '').split(',').filter((id) => s.people[id]?.alive && !s.people[id].exiled);
+  if (list.length === 1 && his.length === 1 && covered(s, next)) return his;
+  return [...his, ...winners.filter((id) => !his.includes(id))].slice(0, Math.max(winners.length, his.length));
+}
+/** January under the emperors: a famous man whom history made suffect this year (Hadrian in AD 108) has his consulship,
+ *  though the seats of the game's college are the year's first pair's. */
+export function suffectOnRecord(s: GameState): void {
+  if (!imperialNames(s) || !fastiOnRails(s)) return;
+  for (const p of Object.values(s.people)) {
+    if (!p.alive || p.exiled || !p.hist || p.id === s.playerId || heldHigh(p, s.year)) continue;
+    if (!figureOf(p)?.fate?.some(([o, y]) => o === 'consul' && y === s.year)) continue;
+    p.offices.push({ office: 'consul', year: s.year });
+    p.dignitas += 60;
+  }
+}
 
 /** Under the emperors of AD 284 and after, consuls are named by the emperors, not elected (Consuls of the Later Roman
  *  Empire, 1987, 13-18). */
@@ -111,7 +118,7 @@ export function electionNews(s: GameState, office: 'consul' | 'censor', winners:
     if (office === 'consul') {
       if (NO_NAMES[next]) return NO_NAMES[next];
       names = eponyms(s, next) ?? winners;
-      if (winners.length === 1 && !imperialNames(s)) return `One consul is elected for next year: ${names[0]}, without a colleague.`;
+      if (winners.length === 1 && !empire(s)) return `One consul is elected for next year: ${names[0]}, without a colleague.`;
     }
   }
   if (!names.length) return undefined;
@@ -122,7 +129,7 @@ export function electionNews(s: GameState, office: 'consul' | 'censor', winners:
 // ————— an empty consulship of the Republic —————
 
 /** Does history leave this year's empty consulships to its own men (or to no one)? The dice then elect no suffect. */
-export const suffectsLocked = (s: GameState): boolean => covered(s, s.year) && !imperialNames(s);
+export const suffectsLocked = (s: GameState): boolean => covered(s, s.year);
 // ————— first men and chief priests —————
 
 /** The first man of the Senate the censors of this year name: his id, '' for no change or no one known, undefined when
@@ -200,14 +207,14 @@ export function coloniesNow(s: GameState): string[] | undefined {
 
 /** The people history has at war in this province this year, not yet fought in these years of it. undefined: the tables do not hold here. */
 export function provinceFoe(s: GameState, province: string): string | null | undefined {
-  if (!fastiOnRails(s) || imperialNames(s)) return undefined;
+  if (!fastiOnRails(s) || empire(s)) return undefined;
   const w = PROVINCE_WARS.find((x) => x.province === province && x.from <= s.year && s.year <= x.to && s.year - (s.flags[`hl_war_${province}`] ?? -9999) >= 5);
   return w ? w.foe : null;
 }
 /** Rome's generals do not lose a province's recorded war outright, nor does it burn long after its years: how low it may
  *  sink, and what each month past them brings it on. undefined: the war is not one of these. */
 export function provinceWarHeld(s: GameState, war: War): { floor: number; on: number } | undefined {
-  if (war.hist || !fastiOnRails(s) || imperialNames(s)) return undefined;
+  if (war.hist || !fastiOnRails(s) || empire(s)) return undefined;
   const w = PROVINCE_WARS.find((x) => x.province === war.province && x.foe === war.name && x.from <= war.startedYear && war.startedYear <= x.to);
   return !w ? undefined : { floor: -80, on: s.year > w.to ? 20 : 0 };
 }

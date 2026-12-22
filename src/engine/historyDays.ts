@@ -6,7 +6,6 @@ import { applyWorldDeltas, log, shortName } from './util';
 import { LAWS } from '../data/laws';
 import { CENSORS, CENSOR_ENDS, DATED_LAWS, DATED_NEWS, DEATHS, DICTATORS, SUFFECTS } from '../data/historyLock';
 import { fastiOnRails } from './fasti';
-import { imperialNames } from './factionNames';
 import { nameDictatorOnTheDay } from './dictator';
 import { killPerson } from './family';
 import { heldElsewhere } from './presence';
@@ -76,10 +75,10 @@ function laws(s: GameState): void {
 const alive = (s: GameState, key: string) => Object.values(s.people).some((p) => p.hist === key && p.alive);
 export function historyDaysMonthly(s: GameState): void {
   if (s.gameOver || !fastiOnRails(s)) return;
-  const republic = s.era === 'republic' || s.era === 'crisis';
+  const republic = s.era === 'republic' || s.era === 'crisis' || (s.era === 'principate' && s.year < -27); // Caesar's years too
   deaths(s);
   if (s.month <= 6) censorsOf(s, s.year); // the summer's censors are met before the polls open
-  if (republic && !imperialNames(s)) {
+  if (republic && s.year < -27) {
     suffects(s);
     chiefPriest(s);
     for (const d of DICTATORS) {

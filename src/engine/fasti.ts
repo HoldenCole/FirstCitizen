@@ -61,6 +61,16 @@ export function fastiSeat(s: GameState, id: string, office: string, electionYear
 const nameKey = (x: { praenomen: string; nomen: string; cognomen?: string }) => `${x.praenomen}|${x.nomen}|${x.cognomen ?? ''}`;
 const ageIn = (p: Person, year: number) => yearsBetween(p.birthYear, year);
 
+/** A man the game made who already goes by a real man's full name gives it up when the real man comes: another praenomen
+ *  of his house. No dice. */
+export function freeName(s: GameState, n: { praenomen: string; nomen: string; cognomen?: string }): void {
+  const kin = Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && p.nomen === n.nomen && (p.cognomen ?? '') === (n.cognomen ?? ''));
+  for (const p of kin) {
+    if (p.praenomen !== n.praenomen || p.hist || isFastiMan(s, p.id) || p.id === s.playerId || s.families[p.familyId]?.isPlayer) continue;
+    const free = ['Gaius', 'Lucius', 'Publius', 'Quintus', 'Marcus', 'Gnaeus', 'Titus', 'Aulus', 'Sextus'].find((x) => x !== n.praenomen && !kin.some((k) => k.praenomen === x) && !figuresNamed(x, p.nomen, p.cognomen).length);
+    if (free) p.praenomen = free;
+  }
+}
 /** Find the real consul of `year` among the living, or make him. '' when a famous man of that name is still to be
  *  seated (data/interludes.ts brings him forward in January), so he is asked for again before the elections. */
 function findConsul(s: GameState, n: FastiName, year: number): string {
@@ -82,8 +92,9 @@ function findConsul(s: GameState, n: FastiName, year: number): string {
       s.flags.figGen = (s.flags.figGen ?? 0) + 1; // the elections' list of famous men is read afresh
       return p.id;
     }
-    const plain = living.find((p) => !p.hist && ageIn(p, year) >= 33 && ageIn(p, year) <= 75);
+    const plain = living.find((p) => !p.hist && !p.exiled && ageIn(p, year) >= 33 && ageIn(p, year) <= 75);
     if (plain) return plain.id;
+    freeName(s, n); // an exile or a boy of his house who goes by his name is not he
   }
   return mintConsul(s, n, year).id;
 }

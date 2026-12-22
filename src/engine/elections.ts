@@ -15,7 +15,7 @@ import { factionName, imperialNames } from './factionNames';
 import { ELECTED_OFFICES, OFFICES, officeship } from '../data/offices';
 import { clericHouse, fated, figureOf, houseNameOk, namesakeClash } from '../data/contemporaries';
 import { fastiInaugurated, fastiMen, fastiSeat, isFastiMan, prepareFasti } from './fasti';
-import { censorSeat, censorsDue, censorsOf, chiefPriestOf, electionNews, onlyConsul } from './historyLock';
+import { censorSeat, censorsDue, censorsOf, chiefPriestOf, consulsOut, electionNews, suffectOnRecord } from './historyLock';
 import { remember, rivalCanvass } from './rivalState';
 import { chance, gauss, pick, rand, randInt, shuffle } from './rng';
 import { makePerson } from './newgame';
@@ -540,7 +540,7 @@ export function holdElections(s: GameState): void {
   for (const office of offices) {
     const playerRuns = !!cand && cand.office === office && cand.year === s.year;
     const res = runElection(s, office, s.year, playerRuns);
-    if (office === 'consul') res.winners = onlyConsul(s, res.winners);
+    if (office === 'consul') res.winners = consulsOut(s, res.winners);
     s.electedNext[office] = res.winners;
     const names = res.winners.map((id) => shortName(s.people[id]));
     const news = office === 'consul' || office === 'censor' ? electionNews(s, office, names, playerRuns) : undefined;
@@ -626,4 +626,5 @@ export function inaugurate(s: GameState): void {
   }
   s.electedNext = {};
   fastiInaugurated(s);
+  suffectOnRecord(s);
 }

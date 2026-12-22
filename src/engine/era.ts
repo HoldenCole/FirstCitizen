@@ -58,6 +58,12 @@ export function checkEra(s: GameState): void {
  *  against him: Caesar's war, if Pompey rules, is against Princeps Pompey, and the scenes tell it so (R526). */
 const HISTORYS_REBELS: { key: string; year: number; month: number }[] = [{ key: 'sulla', year: -88, month: 9 }, { key: 'caesar', year: -49, month: 0 }];
 function historysRebels(s: GameState): void {
+  // on history's rails Caesar crosses the Rubicon in January 49 BC, against the Republic itself (R541)
+  if (s.year === -49 && fastiOnRails(s) && (s.era === 'republic' || s.era === 'crisis') && !s.princepsId && isFree(s, 'caesar') && !s.flags.tl_war_caesar && !s.flags.cwCooldown) {
+    const caesar = figure(s, 'caesar');
+    if (caesar && caesar.id !== s.playerId) { s.flags.tl_war_caesar = 1; beginCivilWar(s, caesar.id, 'senate'); }
+    return;
+  }
   if (s.era !== 'principate' || s.flags.cwCooldown || s.pending.some((e) => e.eventId === 'civil_war' || e.eventId === 'tl_rising')) return;
   const holder = offScriptRuler(s);
   if (!holder || holder.id === s.playerId) return;

@@ -204,6 +204,7 @@ export const DEATHS: DatedDeath[] = [
   { name: 'Aulus|Hirtius|', of: -43, dies: -43, month: 3, how: ', killed in the camp of Antony before Mutina, in his consulship', after: 'ides' }, // Cicero, Letters to Friends 11.13.2
   { name: 'Gaius|Vibius|Pansa Caetronianus', of: -43, dies: -43, month: 3, how: ', of the wounds he took before Mutina, in his consulship', after: 'ides' }, // the same
   { name: 'Gaius|Claudius|Marcellus', of: -50, dies: -40, how: '' }, // Plutarch, Antony 31
+  { name: 'Marcus|Aemilius|Lepidus', of: -46, dies: -13, how: ', chief priest still, at Circeii, where he had been sent to live out of the way' }, // Dio 54.27.2; Suetonius, Augustus 16.4
   // ——— the Empire ———
   { name: 'Titus|Vinius|Rufinus', of: 69, dies: 69, month: 0, how: ', cut down beside the temple of Caesar an hour after Galba', after: 'four_emperors' }, // Tacitus, Histories 1.42
   { name: 'Gaius|Oppius|Sabinus', of: 84, dies: 85, month: 11, how: ', killed with his army by the Dacians in Moesia' }, // Suetonius, Domitian 6; Jordanes, Getica 76

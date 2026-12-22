@@ -13,7 +13,7 @@
 // A year with one entry had one consul (Caesar alone in 45 BC). A late consul whose praenomen is not known has none here.
 // Where the emperors of AD 307 to 312 named rival consuls the entry is the pair acknowledged at Rome, or the one most of
 // the empire used (R. S. Bagnall, A. Cameron, S. R. Schwartz, K. A. Worp, Consuls of the Later Roman Empire, 1987, the
-// source for every year from AD 284). Years left out (174 to 141 BC, AD 139 to 249, 291 to 302, and from 353) lie beyond
+// source for every year from AD 284). Years left out (174 to 141 BC, AD 139 to 249, and from 353) lie beyond
 // forty years after any start: the game fills them. The summers when no one could yet name them: data/historyLock.ts NO_NAMES.
 
 export const FASTI: Record<number, string[]> = {
@@ -270,7 +270,7 @@ export const FASTI: Record<number, string[]> = {
   [262]: ['*gallienus=Gallienus', '|Nummius|Faustianus'],
   [263]: ['Marcus|Nummius|Albinus', '|Dexter|'],
   [264]: ['*gallienus=Gallienus', '|Saturninus|'],
-  [265]: ["*valerian_b=Valerianus, the emperor's brother", '|Lucillus|'],
+  [265]: ['*valerian_b=P. Licinius Valerianus', '|Lucillus|'],
   [266]: ['*gallienus=Gallienus', '|Sabinillus|'],
   [267]: ['|Ovinius|Paternus', '|Arcesilaus|'],
   [268]: ['|Aspasius|Paternus', '|Marinianus|'],
@@ -296,6 +296,18 @@ export const FASTI: Record<number, string[]> = {
   [288]: ['*maximian=Maximian', '|Pomponius|Januarianus'],
   [289]: ['Marcus|Magrius|Bassus', 'Lucius|Ragonius|Quintianus'],
   [290]: ['*diocletian_r=Diocletian', '*maximian=Maximian'],
+  [291]: ['Gaius|Junius|Tiberianus', '|Cassius|Dio'],
+  [292]: ['|Afranius|Hannibalianus', '|Julius|Asclepiodotus'],
+  [293]: ['*diocletian_r=Diocletian', '*maximian=Maximian'],
+  [294]: ['*constantius=Constantius', '*galerius=Galerius'],
+  [295]: ['|Nummius|Tuscus', '|Annius|Anullinus'],
+  [296]: ['*diocletian_r=Diocletian', '*constantius=Constantius'],
+  [297]: ['*maximian=Maximian', '*galerius=Galerius'],
+  [298]: ['|Anicius|Faustus', '|Virius|Gallus'],
+  [299]: ['*diocletian_r=Diocletian', '*maximian=Maximian'],
+  [300]: ['*constantius=Constantius', '*galerius=Galerius'],
+  [301]: ['Titus|Flavius|Postumius Titianus', '|Virius|Nepotianus'],
+  [302]: ['*constantius=Constantius', '*galerius=Galerius'],
   // ——— Diocletian, and Constantine after the Milvian Bridge (starts AD 303 and 312) ———
   [303]: ['*diocletian=Diocletian', '*maximian=Maximian'],
   [304]: ['*diocletian=Diocletian', '*maximian=Maximian'],
