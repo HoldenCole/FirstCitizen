@@ -140,7 +140,8 @@ function GameScreen({ s }: { s: GameState }) {
     const rep = endMonth(s, st.vote === 'unset' ? pledgeOf(s)?.stance ?? 'abstain' : st.vote); // a promised vote is cast unless you choose otherwise
     st.vote = 'unset';
     play(s.gameOver ? 'death' : 'turn');
-    if (!s.gameOver) st.tablet(`${monthsFor(s.year)[s.month]} ${yearLabel(s.year)}. ${accounts(before, p.money, rep.income, rep.upkeep, focusName)}${focusName ? ' Your unused actions went to your focus: see the log.' : ''}`);
+    // on a small screen the note would lie over the page every month: the purse at the top says it, unless money was lost
+    if (!s.gameOver && (innerWidth > 720 || rep.income < rep.upkeep)) st.tablet(`${monthsFor(s.year)[s.month]} ${yearLabel(s.year)}. ${accounts(before, p.money, rep.income, rep.upkeep, focusName)}${focusName ? ' Your unused actions went to your focus: see the log.' : ''}`);
     st.commit();
   };
   // Enter ends the month (twice with actions left, as the button does) when no window is open

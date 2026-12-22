@@ -1,3 +1,4 @@
+import { regardNow, withUnsaid } from './unsaid';
 import { COURSES } from '../data/schools';
 import { fileLines, fileUnder, sceneDate } from './sceneDate';
 import { nextEntryText } from './romanYear';
@@ -1452,7 +1453,8 @@ export function resolveEvent(s: GameState, optionIndex: number): string {
   const title = ev.title(s, pe.ctx);
   const at = sceneDate(s, pe), lines = s.log.length;
   s.pending.shift();
-  const out = rulerWords(s, eraFactionWords(s, fx.tidy(withCause(title, () => opt.effect(s, pe.ctx)))));
+  const regard = regardNow(s);
+  const out = withUnsaid(s, regard, rulerWords(s, eraFactionWords(s, fx.tidy(withCause(title, () => opt.effect(s, pe.ctx))))));
   setEdge(s, undefined);
   // a turn of a talk that is not over has nothing to put in the annals yet
   if (out || !talkGoesOn(s, pe.eventId)) log(s, `${title}: ${label} ${out ? '— ' + out.replace(/\n\n/g, ' ') : ''}`, 'event');
