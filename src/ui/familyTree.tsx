@@ -41,7 +41,8 @@ export function FamilyTree({ s, onMatch }: { s: GameState; onMatch: (p: Person) 
   const [near, setNear] = useState<boolean | undefined>(undefined);
   const [zoom, setZoom] = useState(typeof innerWidth === 'number' && innerWidth < 721 ? 1 : 2);
   const box = useRef<HTMLDivElement>(null);
-  const size = useMemo(() => ({ ...TREE_SIZE, face: facesShown() ? 96 : 62 }), [facesShown()]);
+  const big = Math.max(1, store.prefs.textSize / 100); // the words under a face grow with the player's text
+  const size = useMemo(() => ({ ...TREE_SIZE, w: Math.round(TREE_SIZE.w * big), text: Math.round(TREE_SIZE.text * big), face: facesShown() ? 96 : 62 }), [facesShown(), big]);
   const whole = stemma(s, false, size);
   const close = stemma(s, true, size);
   // a house of many generations opens at his own line; the rest is one press away

@@ -167,7 +167,7 @@ export function WanderLegend() {
         <path d="M18.5 -3L24 0L18.5 3Z" fill={WANDER_COLOUR} />
         <circle cx="27.4" cy="0" r="2.8" fill={WANDER_COLOUR} stroke="#f7f0de" stroke-width=".8" />
       </svg>{' '}
-      a wandering people's road, as far as Rome has heard (hover for each year)
+      a wandering people's road, as far as Rome has heard (hover or tap for each year)
     </span>
   );
 }

@@ -165,7 +165,7 @@ export function AgentLegend({ life }: { life: boolean }) {
         <path d={AMPHORA_D.body} fill={AGENT_COLOUR} stroke="#2b1d14" stroke-width=".9" />
         <path d={AMPHORA_D.handles} fill="none" stroke="#2b1d14" stroke-width=".9" />
       </svg>{' '}
-      the house's men abroad, with the road home where one {life ? 'was there that year' : 'is there now'}; faded where they are gone (hover for each man)
+      the house's men abroad, with the road home where one {life ? 'was there that year' : 'is there now'}; faded where they are gone (hover or tap for each man)
     </span>
   );
 }

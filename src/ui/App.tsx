@@ -12,7 +12,7 @@ import { World } from './world';
 import { noteTime, store, useStore, type Tab, type Toast } from './store';
 import type { GameState } from '../engine/game';
 import { TitleScreen } from './title';
-import { enterWorksIt, lastBy, moveFocus, scrollPane, setBy, tabForKey, tabKey, toggleFull, topWindow, typing, TAB_GROUPS, TAB_ORDER } from './keys';
+import { enterWorksIt, lastBy, choicesInView, moveFocus, scrollPane, setBy, tabForKey, tabKey, toggleFull, topWindow, typing, TAB_GROUPS, TAB_ORDER } from './keys';
 import { watchPad } from './pad';
 import { accounts } from './accounts';
 import { eraFactionWords } from '../engine/factionNames';
@@ -66,7 +66,10 @@ export function App() {
       if (e.defaultPrevented || typing(e)) return;
       if ((e.key === 'f' || e.key === 'F') && !e.repeat) { e.preventDefault(); void toggleFull(); }
       // the arrows walk down a list of choices
-      if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && document.activeElement?.closest('.title-menu, .menu-list, .modal .opts, .modal-stage')) { e.preventDefault(); moveFocus(e.key === 'ArrowUp' ? 'up' : 'down'); }
+      if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && (document.activeElement?.closest('.title-menu, .menu-list, .modal .opts, .modal-stage') || choicesInView())) { e.preventDefault(); moveFocus(e.key === 'ArrowUp' ? 'up' : 'down'); }
+      // left and right walk along a row of words to choose from
+      const row = (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && document.activeElement?.closest('.seg, .look-row .row, .ng-body .row');
+      if (row) { e.preventDefault(); const all = [...row.querySelectorAll<HTMLElement>('button:not([disabled])')], i = all.indexOf(document.activeElement as HTMLElement) + (e.key === 'ArrowLeft' ? -1 : 1); all[(i + all.length) % all.length]?.focus(); }
     };
     document.addEventListener('keydown', key);
     watchPad(padAct, () => { if (!store.pad) { store.pad = true; store.emit(); } });
@@ -133,6 +136,7 @@ function GameScreen({ s }: { s: GameState }) {
   const [resultPrefs, setResultPrefs] = useState(false);
   cleanPending(s);
   const staged = onStage(s); // a big moment takes the whole window (ui/stage.tsx)
+  const told = !!st.lastResult && !(staged && st.stageSaid) && !s.gameOver;
   const pending = staged ? undefined : s.pending[0];
   // with actions left, the first click asks (on the button itself) and the second ends the month
   const [armed, setArmed] = useState(false);
@@ -234,12 +238,13 @@ function GameScreen({ s }: { s: GameState }) {
       </div>
       {/* the map stays open under events and results, so an order given from it keeps your place */}
       {!st.personId && st.mapView && !s.gameOver && <MapWindow s={s} v={st.mapView} />}
-      {staged && <StageWindow s={s} />}
-      {pending && !s.gameOver && <EventModal s={s} />}
-      {!pending && !staged && !st.lastResult && st.personId && !s.gameOver && <CharacterWindow s={s} id={st.personId} />}
+      {/* what came of the last answer is read before the next question is put */}
+      {staged && !told && <StageWindow s={s} />}
+      {pending && !told && !s.gameOver && <EventModal s={s} />}
+      {!pending && !staged && !told && st.personId && !s.gameOver && <CharacterWindow s={s} id={st.personId} />}
       {menu && <GameMenu s={s} onClose={() => setMenu(false)} />}
       {resultPrefs && <SettingsWindow onClose={() => setResultPrefs(false)} />}
-      {!pending && !staged && st.lastResult && !s.gameOver && (
+      {told && st.lastResult && (
         <Modal onClose={() => { st.lastResult = undefined; st.emit(); }}>
           <h2>{st.lastResult.title}</h2>
           <div class="result"><Lexed text={st.lastResult.text} year={s.year} marked /></div>

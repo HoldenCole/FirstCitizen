@@ -217,14 +217,19 @@ function suitors(s: GameState, offers: Match[], bride: boolean, his: number): { 
   const near = offers.filter((m) => { const gap = (his - age(s, m.person)) * (bride ? 1 : -1); return gap >= -2 && gap <= 15; });
   const all = near.length >= 3 ? near : offers;
   const house = (m: Match) => s.families[m.houseId ?? m.person.familyId];
-  const best = (why: string | ((m: Match) => string), score: (m: Match) => number, least = -Infinity) => {
+  const best = (why: string | ((m: Match) => string), score: (m: Match) => number, least = -Infinity, most = false) => {
+    // the best of all may be on the list already for something else: then it is said of that one too, and of nobody else
+    if (most) {
+      const top = all.filter((x) => score(x) > least).sort((a, b) => score(b) - score(a))[0], had = top && out.find((o) => o.m === top);
+      if (had) { had.why += `, and ${(why as string).replace(/^The/, 'the')}`; return; }
+    }
     const m = all.filter((x) => !out.some((o) => o.m === x) && score(x) > least).sort((a, b) => score(b) - score(a))[0];
     if (m) out.push({ m, why: typeof why === 'string' ? why : why(m) });
   };
   const wits = (m: Match) => Math.max(...STAT_KEYS.map((k) => stat(m.person, k)));
   best('The greatest house that might say yes', (m) => (m.station || m.acceptChance < 0.15 ? -Infinity : house(m)?.prestige ?? 0));
-  best('The likeliest to say yes', (m) => m.acceptChance);
-  if (bride) best('The largest dowry within reach', (m) => (m.acceptChance < 0.15 ? 0 : m.dowry), 0);
+  best('The likeliest to say yes', (m) => m.acceptChance, -Infinity, true);
+  if (bride) best('The largest dowry within reach', (m) => (m.acceptChance < 0.15 ? 0 : m.dowry), 0, true);
   best((m) => `Known for ${STAT_NAMES[STAT_KEYS.find((k) => stat(m.person, k) === wits(m))!].toLowerCase()}`, (m) => wits(m) + m.acceptChance, 6);
   best('A match to end a quarrel', (m) => (m.station ? 0 : -(house(m)?.relation ?? 0)), 15);
   return out;
@@ -335,7 +340,7 @@ export function People({ s }: { s: GameState }) {
       {fam && (
         <Modal onClose={() => setSel(null)} wide>
           <h2>The {gentes(fam.nomen)}{fam.cognomen ? ` ${fam.cognomen}` : ''}</h2>
-          <table>
+          <table class="house-men">
             <thead><tr><th>Name</th><th>Age</th><th>Office / career</th><th>Faction</th><th>Dignitas</th><th>Opinion of you</th></tr></thead>
             <tbody>
               {members.map((p) => (

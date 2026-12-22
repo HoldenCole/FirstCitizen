@@ -59,6 +59,13 @@ const choices = (el: HTMLElement): HTMLElement[] => [...el.querySelectorAll<HTML
 /** Where to begin in a window: its first answer or the button marked for it, never a glossed word in the text. */
 export const firstChoice = (el: HTMLElement): HTMLElement | undefined => [...el.querySelectorAll<HTMLElement>('.opts .opt:not([disabled]), [data-first]:not([disabled])')].find(seen);
 
+/** A window has just opened, the focus is on the window itself and its first answer can be seen: the arrows go to the answers.
+ * (In a long window they scroll its text first.) */
+export function choicesInView(): boolean {
+  const box = topWindow(), first = box && document.activeElement === box ? firstChoice(box) : undefined;
+  return !!first && !!box && first.getBoundingClientRect().bottom <= box.getBoundingClientRect().bottom + 2;
+}
+
 function put(el: HTMLElement): void {
   el.focus({ preventScroll: true });
   el.scrollIntoView({ block: 'nearest', inline: 'nearest' });

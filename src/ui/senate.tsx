@@ -42,7 +42,7 @@ export function Senate({ s }: { s: GameState }) {
             const l = factionLeader(s, f);
             return <div key={f} data-tip="To lead a bloc you need rank 3+ (praetorian), standing 60+ with the faction, and a stronger claim (dignitas, rank, standing) than its senior man. A leader's vote swings about 12% of the bloc, adds +3 at elections and 2 influence a month.">
               {l && <Portrait p={l} s={s} tiny />}
-              <div>{l ? (l.id === s.playerId ? <b class="good">You</b> : <Who s={s} p={l} />) : 'Nobody'}<span class="small muted">leads the {factionName(s, f)}</span></div>
+              <div>{l ? (l.id === s.playerId ? <b class="good">You</b> : <Who s={s} p={l} />) : 'Nobody'}<span class="small muted">{l?.id === s.playerId ? 'lead' : 'leads'} the {factionName(s, f)}</span></div>
             </div>;
           })}
         </div>

@@ -12,7 +12,9 @@ import { addBond, bonded } from './bonds';
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 /** Rome starts to pair you with a rival at this fame. */
 export const AEMULUS_FAME = 180;
-export const aemulus = (s: GameState): Person | undefined => { const p = s.sflags.aemulus ? s.people[s.sflags.aemulus] : undefined; return p?.alive && !p.exiled ? p : undefined; };
+/** Nobody measures a subject against the emperor, reigning or retired. */
+const reigns = (s: GameState, p: Person): boolean => p.id === s.princepsId || p.offices.some((o) => o.office === 'princeps');
+export const aemulus = (s: GameState): Person | undefined => { const p = s.sflags.aemulus ? s.people[s.sflags.aemulus] : undefined; return p?.alive && !p.exiled && !reigns(s, p) ? p : undefined; };
 const gamesCost = (s: GameState) => Math.round(Math.max(15_000, s.player.money * 0.1) / 1000) * 1000;
 const whisperOdds = (s: GameState) => fx.checkChance(s, 'intrigue', 9);
 const witOdds = (s: GameState) => fx.checkChance(s, 'oratory', 9);
@@ -21,7 +23,7 @@ export function choose(s: GameState): Person | undefined {
   const pc = player(s);
   const mine = age(s, pc);
   return Object.values(s.people)
-    .filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.familyId !== s.playerFamilyId && s.families[p.familyId] && age(s, p) >= 18 && Math.abs(age(s, p) - mine) <= 10)
+    .filter((p) => p.alive && !p.exiled && !reigns(s, p) && p.gender === 'm' && p.familyId !== s.playerFamilyId && s.families[p.familyId] && age(s, p) >= 18 && Math.abs(age(s, p) - mine) <= 10)
     .sort((a, b) => (b.id === s.sflags.boyRival ? 5000 : 0) + (b.senator ? 1000 : 0) + b.dignitas - (a.id === s.sflags.boyRival ? 5000 : 0) - (a.senator ? 1000 : 0) - a.dignitas)[0]; // the boy who tormented you at school comes first
 }
 
@@ -35,6 +37,7 @@ export function aemulusMonthly(s: GameState): void {
     s.flags.aemulusGone = s.year;
     if (dead && !dead.alive && !pc.exiled && s.player.inRome) { s.pending.push({ eventId: 'aemulus_dies', ctx: { pid: dead.id } }); return; }
     if (dead && !dead.alive) { log(s, `Word reaches you abroad: ${shortName(dead)} is dead, and buried before you could have come. Rome will speak of you alone now.`, 'politics'); return; }
+    if (dead && reigns(s, dead)) { log(s, `${shortName(dead)} is emperor. For years Rome spoke of the two of you in one breath; nobody will do it again, and you are careful to have forgotten it first.`, 'politics'); return; }
     if (dead) log(s, `${shortName(dead)} is gone from Rome. For years Rome spoke of the two of you in one breath; now it speaks of you alone, and the city feels smaller.`, 'politics');
     return;
   }

@@ -403,7 +403,8 @@ export function openDebate(s: GameState, m: Motion): void {
 export function leaderScore(s: GameState, p: Person, f: Faction): number {
   if (p.id === s.playerId) {
     const st = s.player.standing[f];
-    if (st < 60 || rankOf(s, p) < 3) return -1;
+    // one man leads one bloc, the one that thinks most of him, and only from a seat in the House
+    if (!p.senator || p.exiled || st < 60 || rankOf(s, p) < 3 || FACTIONS.find((x) => s.player.standing[x] === Math.max(...FACTIONS.map((y) => s.player.standing[y]))) !== f) return -1;
     return p.dignitas + rankOf(s, p) * 150 + st * 6;
   }
   if (p.faction !== f || !p.senator || p.exiled || !p.alive) return -1;

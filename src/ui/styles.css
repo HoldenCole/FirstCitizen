@@ -316,7 +316,7 @@ details summary { cursor: pointer; }
 .college-head { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
 .fasces { display: inline-flex; align-items: center; gap: 1px; font-size: 0.75rem; color: var(--ink-soft); }
 .chairs { display: flex; flex-wrap: wrap; gap: 6px 10px; }
-.chair { display: flex; flex-direction: column; align-items: center; width: 72px; text-align: center; }
+.chair { display: flex; flex-direction: column; align-items: center; width: 4.6rem; text-align: center; }
 .chair .who { font-size: 0.72rem; line-height: 1.15; border-bottom: 3px solid; padding: 1px 2px; margin-top: 1px; }
 .chair.you .who { font-weight: 700; background: color-mix(in srgb, var(--gold) 35%, transparent); border-radius: 3px 3px 0 0; }
 .you-name { font-weight: 700; background: color-mix(in srgb, var(--gold) 35%, transparent); }
@@ -390,7 +390,7 @@ details summary { cursor: pointer; }
 .drow .dname { flex: 1; }
 .drow .dstate { font-size: 0.75rem; padding: 0 6px; border-radius: 3px; background: var(--panel-3); white-space: nowrap; }
 .drow.open .dstate { background: var(--wash); }
-.fpop { position: fixed; top: 0; left: 0; z-index: 150; width: min(400px, calc(100vw - 16px)); overflow-y: auto; background: var(--paper-hi); border: 1px solid var(--gold); border-radius: 6px; box-shadow: 0 8px 28px color-mix(in srgb, var(--ink) 35%, transparent); padding: 12px 14px; outline: none; }
+.fpop { position: fixed; top: 0; left: 0; z-index: 150; width: min(25rem, calc(100vw - 16px)); overflow-y: auto; background: var(--paper-hi); border: 1px solid var(--gold); border-radius: 6px; box-shadow: 0 8px 28px color-mix(in srgb, var(--ink) 35%, transparent); padding: 12px 14px; outline: none; }
 .fpop-arrow { background: var(--paper-hi); border: 1px solid var(--gold); }
 .fpop[data-side='bottom'] .fpop-arrow { border-right: none; border-bottom: none; }
 .fpop[data-side='top'] .fpop-arrow { border-left: none; border-top: none; }
@@ -548,7 +548,7 @@ body:has(.fpop) .tutorial { display: none; }
 .set-table td { padding: 8px 0; vertical-align: top; }
 .set-table tr + tr { border-top: 1px solid color-mix(in srgb, var(--ink-2) 18%, transparent); }
 .seg { display: flex; flex-wrap: wrap; gap: 4px; }
-.seg.off { opacity: .45; }
+.seg.off .btn { opacity: .62; }
 .result-foot { text-align: center; margin-top: 10px; }
 .linkish { background: none; border: none; padding: 0; color: var(--ink-2); text-decoration: underline dotted; cursor: pointer; font: inherit; }
 .linkish:hover { color: var(--ink-2); }
@@ -1784,7 +1784,7 @@ body:has(.modal .opts) .toasts { display: none; }
 .match-hook { font-style: italic; color: var(--rubric); font-size: 0.92rem; }
 /* a laptop's window is short: a wider page and a smaller relief, so that a scene is read whole */
 @media (max-height: 820px) and (min-width: 900px) {
-  .modal:has(.opts):not(:has(.stage)) { max-width: 760px; width: 760px; padding-top: 12px; }
+  .modal:has(.opts):not(.modal-stage) { max-width: 760px; width: 760px; padding-top: 12px; }
   .modal .vignette { max-width: 170px; margin-bottom: 4px; }
   .modal:has(.opts) .opt { padding-top: 7px; padding-bottom: 7px; }
 }
@@ -1799,11 +1799,11 @@ body:has(.modal .opts) .toasts { display: none; }
 
 /* choosing one of a few: words in a row, the chosen one red and underlined, not a rank of boxes */
 .seg .btn.small, .look-row .btn.small, .ng-body .row .btn.small {
-  background: none; border: 0; box-shadow: none; color: var(--ink-soft); border-radius: 0; padding: 5px 2px; margin-right: 14px; min-width: 0;
-  text-decoration: underline transparent; text-decoration-thickness: 2px; text-underline-offset: 6px;
+  background: none; border: 0; box-shadow: none; color: var(--ink-soft); border-radius: 0; padding: 6px 8px; margin: 0 6px 0 -8px; min-width: 34px; min-height: 32px;
+  text-decoration: underline color-mix(in srgb, var(--ink-soft) 45%, transparent); text-decoration-thickness: 1px; text-underline-offset: 6px;
 }
 :is(.seg, .look-row, .ng-body .row) .btn.small:hover:not([disabled]) { background: none; color: var(--ink); text-decoration-color: var(--line, currentColor); }
-:is(.seg, .look-row, .ng-body .row) .btn.small.primary, :is(.seg, .look-row, .ng-body .row) .btn.small.primary:hover:not([disabled]) { background: none; color: var(--red); text-decoration-color: currentColor; }
+:is(.seg, .look-row, .ng-body .row) .btn.small.primary, :is(.seg, .look-row, .ng-body .row) .btn.small.primary:hover:not([disabled]) { background: none; color: var(--red); text-decoration-color: currentColor; text-decoration-thickness: 2px; }
 .natures { display: grid; grid-template-columns: 1fr 1fr; column-gap: 36px; }
 .natures button { display: flex; flex-direction: column; justify-content: flex-start; text-align: left; font: inherit; color: var(--ink); background: none; border: 0; border-top: 1px solid var(--line, rgba(90, 80, 60, .3)); padding: 9px 6px 11px 14px; cursor: pointer; }
 .natures button b { display: block; font-family: var(--display, inherit); font-weight: 500; font-size: 1.05rem; }
@@ -1812,3 +1812,29 @@ body:has(.modal .opts) .toasts { display: none; }
 .natures button.sel { box-shadow: inset 3px 0 0 var(--red); }
 @media (max-width: 700px) { .natures { grid-template-columns: 1fr; } }
 .look-side .btn.small, .look-side .btn.small:hover:not([disabled]) { background: none; border: 0; box-shadow: none; padding: 5px 2px; margin: 0; color: var(--blue); text-decoration: underline dotted 1px; text-underline-offset: 4px; }
+
+/* the text enlarged: what was measured for 16 px gives way */
+html:is([data-text="130"], [data-text="150"]) .match { grid-template-columns: auto minmax(0, 1fr) auto; }
+html:is([data-text="130"], [data-text="150"]) .match-terms { grid-column: 2; }
+html:is([data-text="130"], [data-text="150"]) .match > .btn { grid-column: 3; grid-row: 1 / span 2; }
+html:is([data-text="130"], [data-text="150"]) .keys-table td:not(:first-child) { white-space: normal; }
+/* a card that goes on below its edge says so with a shade, which goes when its end is reached */
+.fpop { background: linear-gradient(var(--paper-hi) 40%, transparent) 0 100% / 100% 44px no-repeat local, linear-gradient(transparent, color-mix(in srgb, var(--ink) 30%, transparent)) 0 100% / 100% 16px no-repeat scroll, var(--paper-hi); }
+.fpop :is(.btn.primary) { position: sticky; bottom: 0; }
+/* the close button has the corner to itself */
+@media (min-width: 721px) { .modal:has(> .modal-shut):not(.modal-map):not(.modal-scene):not(.modal-stage) { padding-left: 46px; padding-right: 46px; } }
+.world-known-acts > summary, .world-past > summary { padding: 4px 0; font-size: 0.86rem; }
+@media (max-width: 720px) {
+  .world-known-acts > summary, .world-past > summary { min-height: 40px; display: flex; align-items: center; gap: 4px; }
+  /* the men of a house on a small screen: name, age, standing and what he thinks of you */
+  .house-men :is(th, td):is(:nth-child(3), :nth-child(4)) { display: none; }
+  html:is([data-text="130"], [data-text="150"]) .ng-steps li:not(.now) button { font-size: 0; }
+  html:is([data-text="130"], [data-text="150"]) .ng-steps li:not(.now) i { display: inline; font-size: 1rem; padding: 0 0.6em; }
+  html:is([data-text="130"], [data-text="150"]) .title-words h1 { font-size: 11vw; }
+  html:is([data-text="130"], [data-text="150"]) .title-hook { font-size: 1rem; }
+  html:is([data-text="130"], [data-text="150"]) .title-menu button span { display: none; }
+  html:is([data-text="130"], [data-text="150"]) .title-menu b { font-size: 1.1rem; }
+  html:is([data-text="130"], [data-text="150"]) .title-menu button { min-height: 40px; }
+}
+.ng-list button > span { text-align: right; }
+html:is([data-text="130"], [data-text="150"]) .st-side > * { min-width: 6.2em; }

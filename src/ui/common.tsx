@@ -96,17 +96,24 @@ export function Modal({ children, onClose, wide, size }: { children: ComponentCh
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    const look = () => {
+    const look = (e?: unknown) => {
       const opts = el.querySelector<HTMLElement>(':scope > .opts');
+      // measured with the choices let go: pinned they take less room, and the window would shake between the two
+      if (opts && !(e instanceof Event)) {
+        const at = el.scrollTop;
+        opts.classList.remove('pinned');
+        const pin = opts.offsetHeight < innerHeight * 0.42 && el.scrollHeight > el.clientHeight + 4;
+        opts.classList.toggle('pinned', pin);
+        if (el.scrollTop !== at) el.scrollTop = at;
+      }
       const left = el.scrollHeight - el.clientHeight - el.scrollTop;
-      opts?.classList.toggle('pinned', opts.offsetHeight < innerHeight * 0.42 && el.scrollHeight > el.clientHeight + 4);
       const pinned = !!opts?.classList.contains('pinned');
       opts?.classList.toggle('cut', pinned && left > 8); // the text runs on under the choices: they say so
       setMore(!pinned && left > 40);
     };
     look();
     el.addEventListener('scroll', look, { passive: true });
-    const ro = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(look);
+    const ro = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => look());
     ro?.observe(el);
     for (const c of el.children) ro?.observe(c);
     return () => { el.removeEventListener('scroll', look); ro?.disconnect(); };
@@ -138,7 +145,7 @@ export function Modal({ children, onClose, wide, size }: { children: ComponentCh
   };
   return (
     <div class="overlay" onClick={(e) => e.target === e.currentTarget && Date.now() - opened.current > 400 && onClose?.()} /* the second half of a double click never closes it */>
-      <div ref={box} class={`modal${size ? ` modal-${size}` : ''}`} style={wide ? { maxWidth: '820px' } : undefined} role="dialog" aria-modal="true" tabIndex={-1} onKeyDown={tab}>
+      <div ref={box} class={`modal${size ? ` modal-${size}` : ''}`} style={wide ? { maxWidth: '51.25rem' } : undefined} role="dialog" aria-modal="true" tabIndex={-1} onKeyDown={tab}>
         {onClose && (
           <div class="modal-shut"><button class="modal-close" onClick={onClose} aria-label="Close" title="Close (Esc)"><Sign name="cross" size={18} /></button></div>
         )}

@@ -10,8 +10,14 @@ import { OFFICES } from '../data/offices';
 
 const SPANS: [number, string][] = [[6, 'Half a year'], [12, 'A year'], [24, 'Two years']];
 
+/** The month (counted from the start of the game) that the player asked to be left alone until, when something stopped the clock. */
+let until: { house: string; month: number } | undefined;
+const monthsLeft = (s: GameState): number => (until?.house === s.playerId ? Math.max(0, until.month - s.stats.monthsPlayed) : 0);
+
 function passAndReport(s: GameState, months: number) {
+  const end = s.stats.monthsPlayed + months;
   const sum = passTime(s, months);
+  until = sum.months < months && !s.gameOver ? { house: s.playerId, month: end } : undefined;
   const ev = sum.stoppedBy ? EVENTS[sum.stoppedBy] : undefined;
   const title = ev ? ev.title(s, s.pending[0]?.ctx ?? {}) : '';
   const lines = [
@@ -32,6 +38,7 @@ export function FocusBar({ s }: { s: GameState }) {
   const nextDef = next ? ACTIONS.find((a) => a.id === next) : undefined;
   const nextName = nextDef && actionName(s, nextDef);
   const why = passBlocked(s);
+  const left = monthsLeft(s);
   return (
     <div class="focus-bar">
       <label class="small">
@@ -46,6 +53,7 @@ export function FocusBar({ s }: { s: GameState }) {
       </span>
       <span class="focus-pass">
         <span class="small muted">Pass the time:</span>
+        {left > 0 && <button class="btn small primary" disabled={!!why} data-tip={why ?? 'Something stopped the clock. Let the rest of the time go by as you asked.'} onClick={() => passAndReport(s, left)}>Go on: {left} month{left === 1 ? '' : 's'} left</button>}
         {SPANS.map(([m, name]) => (
           <button class="btn small" key={m} disabled={!!why} data-tip={why ?? `Let ${m} months go by${cur ? ' on your focus' : ''}; your household sees to callers, market days and feasts. The clock stops when an office opens to you. Births, deaths, elections, wars and the crises of the age still stop the clock. You abstain in the Senate meanwhile.`} onClick={() => passAndReport(s, m)}>{name}</button>
         ))}

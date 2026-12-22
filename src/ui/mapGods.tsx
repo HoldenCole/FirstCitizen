@@ -325,7 +325,7 @@ export function GodLegend({ marks, roads }: { marks: GodMark[]; roads: GodPath[]
   );
   return (
     <>
-      {has(['temple', 'oracle', 'mysteries']) && <span>{ico(TEMPLE_D, 13, 12, '-6 -10.5 12 11')} a sanctuary (hover for its story)</span>}
+      {has(['temple', 'oracle', 'mysteries']) && <span>{ico(TEMPLE_D, 13, 12, '-6 -10.5 12 11')} a sanctuary (hover or tap for its story)</span>}
       {has(['altar']) && <span>{ico(ALTAR_D, 9, 10, '-4 -8 8 8.5')} an altar of Rome and the emperor</span>}
       {has(['grove']) && <span>{ico(GROVE_D, 10, 11, '-5 -10.8 10 11.2')} a sacred grove</span>}
       {has(['church']) && <span>{ico(FISH_D, 14, 9, '-7 -8.4 14 9.6', { fish: true })} a church of the Christians</span>}
