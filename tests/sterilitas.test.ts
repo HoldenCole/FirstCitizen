@@ -33,6 +33,7 @@ function married(o: { seed?: number; scenario?: string; year?: number; age?: num
   const fam = Object.values(s.families).find((f) => !f.isPlayer && f.headId && s.people[f.headId]?.alive)!;
   const w = makePerson(s, { familyId: fam.id, gender: 'f', birthYear: s.year - 27, nomen: femaleName(fam.nomen) });
   marry(s, pc, w, 10_000);
+  s.pending = s.pending.filter((p) => p.eventId !== 'sponsa_loquitur'); // the wedding is over (R537)
   s.flags[`wed_${w.id}`] = absMonth(s) - (BARREN_YEARS + 1) * 12;
   return { s, pc, w };
 }
