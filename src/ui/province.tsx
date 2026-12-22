@@ -123,7 +123,7 @@ export function ProvincePanel({ s }: { s: GameState }) {
   const def = PROVINCES[cmd.province];
   const ps = provState(s, cmd.province);
   const war = s.world.wars.find((w) => w.id === cmd.war);
-  const title = cmd.imperial ? 'Legate of the Princeps' : cmd.extraordinary ? 'Extraordinary command' : cmd.legions >= 4 ? 'Proconsul' : 'Propraetor';
+  const title = cmd.imperial ? 'Legate of the Princeps' : cmd.extraordinary ? 'Extraordinary command' : cmd.legions >= 4 || s.year >= -27 ? 'Proconsul' : 'Propraetor';
   const staff = (cmd.staff ?? []).map((id) => s.people[id]).filter((p) => p?.alive);
   const c = cmd.campaign;
   const mod = armyModifier(s, cmd);
@@ -146,6 +146,7 @@ export function ProvincePanel({ s }: { s: GameState }) {
           {ps.patron && <div class="good"><b>Your house is patron of this province.</b></div>}
         </div>
       </div>
+      {!war && !cmd.roster?.length && !cmd.legions && <p class="small muted" style={{ margin: '8px 0 0' }}>No legion stands in this province. You have your lictors, a few soldiers to carry letters, and the law.</p>}
       {(war || (cmd.roster && cmd.roster.length > 0)) && (
         <div style={{ marginTop: 8 }}>
           <h4 style={{ margin: '4px 0' }}>The army {war ? <span class="small bad">· at war with {war.name} (war {String(Math.min(100, Math.round(war.progress))).replace('-', '\u2212')}/100){war.hist ? ` · ${warStory(war, s)}` : ''}</span> : <span class="small muted">· at peace</span>}</h4>

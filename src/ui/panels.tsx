@@ -359,7 +359,7 @@ export function nextGoals(s: GameState): string[] {
   if (p.stress > 70) out.push('Your stress is dangerously high. Rest in the country.');
   if (p.money < 0) out.push(caesar ? 'The privy purse is overdrawn. The Estates tab shows what comes in and what goes out.' : 'You are in debt! Sell property or cut costs before creditors act: the Estates tab shows your income and upkeep.');
   if (pc.currentOffice && OFFICES[pc.currentOffice]?.canPropose) out.push('Your office lets you propose laws (Actions: Propose a Law).');
-  if (s.era === 'crisis' && p.command) out.push('The Republic is in crisis, and you have legions... ');
+  if (s.era === 'crisis' && p.command?.legions) out.push('The Republic is in crisis, and you have legions... ');
   if (!out.length) out.push(s.princepsId === s.playerId ? 'Rome is quiet. Keep the legions paid, the grain coming and your heir known to both.' : 'Strengthen your house: invest in estates, cultivate allies, and prepare for the next election.');
   return out.slice(0, 6);
 }
