@@ -6,6 +6,7 @@ import { killPerson, highestTitle, playerDies } from './family';
 import { senateSize } from './senate';
 import { purpleMonthly, settlePurple, PURPLE_FROM } from './purple';
 import { triumviriMonthly, triumviriRule } from './triumviri';
+import { fastiOnRails } from './fasti';
 import { figure, historicalRuler, isFree, offScriptRuler, risingHere, timelineMonthly } from './timeline';
 
 export const ERA_NAMES: Record<GameState['era'], string> = {
@@ -34,7 +35,8 @@ export function checkEra(s: GameState): void {
     s.era = 'republic';
     log(s, 'Concord returns to the Republic — for now.', 'good');
   } else if (s.era === 'crisis' && w.stability < 12 && !s.flags.cwCooldown && chance(s, 0.08)) {
-    const strongman = strongmanCandidates(s)[0];
+    // while history runs on its rails no man marches on Rome but Caesar, and not before January 49 BC
+    const strongman = fastiOnRails(s) ? (s.year >= -49 ? strongmanCandidates(s).find((p) => p.hist === 'caesar') : undefined) : strongmanCandidates(s)[0];
     if (strongman) beginCivilWar(s, strongman.id, 'senate');
   }
   if (s.era === 'civil_war') civilWarMonthly(s);
@@ -176,11 +178,14 @@ function civilWarMonthly(s: GameState): void {
   if (rebelLed && season && !s.pending.some((e) => e.eventId === 'cw_battle') && chance(s, 0.45)) s.pending.push({ eventId: 'cw_battle', ctx: {} });
   if (rebelLed && s.month === 10) log(s, `Winter quarters. The war stands at ${Math.round(s.flags.cwProgress ?? 0)} of 100 (${cwTheatre(s.flags.cwProgress ?? 0)}).`, 'war');
   s.flags.cwMonths = (s.flags.cwMonths ?? 0) + 1;
-  const prog = s.flags.cwProgress;
+  // nor does the arithmetic of this war beat him where history did not, unless you took the field against him
+  const his = side !== 'loyalist' && s.people[s.sflags.cwRebel]?.hist === 'caesar' && s.sflags.cwFromPrincipate !== '1' && fastiOnRails(s);
+  if (his) s.flags.cwProgress = Math.max(-90, s.flags.cwProgress ?? 0);
+  const prog = s.flags.cwProgress ?? 0;
   if (prog >= 100) endCivilWar(s, true);
   else if (prog <= -100) endCivilWar(s, false);
   // a war of attrition: after three years whoever holds the advantage takes the field
-  else if (s.flags.cwMonths >= 36) endCivilWar(s, prog > 0);
+  else if (s.flags.cwMonths >= 36) endCivilWar(s, prog > 0 || his);
 }
 
 export function endCivilWar(s: GameState, rebelWon: boolean): void {

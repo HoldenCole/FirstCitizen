@@ -10,6 +10,7 @@ import type { GameState, Person, StatKey } from './types';
 import { PRAENOMINA_M, femaleName } from '../data/names';
 import { TRAITS } from '../data/traits';
 import { clericHouse, fameMortality } from '../data/contemporaries';
+import { lockedMortality } from './historyLock';
 import { arcScripted } from './arcs';
 import { medicusFactor, tutorBonus } from './householdState';
 import { teacherBonus } from './commerce';
@@ -314,7 +315,7 @@ export function mortality(s: GameState, p: Person): number {
   if (arcScripted(s, p.hist)) return 0;
   // nor does a real man of the day who bears his full name and has no entry of his own (LIVED_TO)
   if (s.year < (LIVED_TO[`${p.praenomen}|${p.nomen}|${p.cognomen ?? ''}`] ?? -Infinity)) return 0;
-  const fame = fameMortality(s, p);
+  const fame = lockedMortality(s, p) ?? fameMortality(s, p); // on history's rails he lives to his year (engine/historyLock.ts)
   if (fame === 0) return 0; // a famous man with history still ahead of him lives to see it (violence can still take him)
   base *= fame;
   if (s.families[p.familyId]?.isPlayer) base *= medicusFactor(s) * illnessFactor(s);

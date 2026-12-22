@@ -3,7 +3,7 @@ import { chargeable } from './courts';
 import { femaleName, gensOf, gentesFor } from '../data/names';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { makePerson } from './newgame';
-import { clericHouse } from '../data/contemporaries';
+import { clericHouse, houseNameOk } from '../data/contemporaries';
 import { KEEP, fadeByNature } from './natura';
 import { age, fullName, log, nextOrdinal, player, rankOf, shortName } from './util';
 
@@ -22,7 +22,7 @@ export function npcYearly(s: GameState): void {
       const g = gensOf(fam.nomen, s.year);
       const p = makePerson(s, {
         familyId: fam.id, gender: 'm', birthYear: s.year - randInt(s, 18, 34), nomen: fam.nomen,
-        cognomen: g && g.cognomina.length ? pick(s, g.cognomina) : fam.cognomen, praenomen: g?.praenomina ? pick(s, g.praenomina) : undefined,
+        cognomen: ((c) => (c && !houseNameOk(fam.nomen, c, s.year) ? g?.cognomina.find((x) => houseNameOk(fam.nomen, x, s.year)) : c))(g && g.cognomina.length ? pick(s, g.cognomina) : fam.cognomen), praenomen: g?.praenomina ? pick(s, g.praenomina) : undefined,
         faction: chance(s, 0.75) ? fam.faction : pick(s, ['optimates', 'moderates', 'populares'] as const),
       });
       p.opinion = fam.relation;

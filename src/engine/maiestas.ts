@@ -23,6 +23,7 @@ import { enemyOf, remember } from './rivalState';
 import { reigningPrinceps } from './court';
 import { addBond, BREACH, bonded, breach } from './bonds';
 import * as fx from './effects';
+import { realMan } from './historyLock';
 
 type Ctx = Record<string, string | number>;
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -97,7 +98,7 @@ function tied(s: GameState, p: Person): boolean {
   return (!!p.spouseId && s.people[p.spouseId]?.familyId === s.playerFamilyId) || (!!wife && p.childrenIds.includes(wife.id));
 }
 const accusable = (s: GameState, pr: Person, p: Person) =>
-  p.alive && !p.exiled && p.gender === 'm' && !p.hist && p.id !== s.playerId && p.id !== pr.id && p.id !== s.sflags.pretender && p.familyId !== pr.familyId
+  p.alive && !p.exiled && p.gender === 'm' && !p.hist && !realMan(s, p) && p.id !== s.playerId && p.id !== pr.id && p.id !== s.sflags.pretender && p.familyId !== pr.familyId
   && !!s.families[p.familyId] && !s.families[p.familyId].isPlayer && !tied(s, p);
 /** Senators who may stand accused: not a magistrate in office or a governor (courts.ts npcImmune), not the consul-elect who must speak first. */
 export const senatorPool = (s: GameState, pr: Person): Person[] => Object.values(s.people).filter((p) => accusable(s, pr, p) && p.senator && age(s, p) >= 25

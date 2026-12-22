@@ -34,6 +34,7 @@ import { fidesRegumMonthly } from './fidesRegum';
 import { COUNCIL, COUNCIL_OPEN, LEAN_SHORT, caesarOp, councilCaesar, leanOf, onRoad, type Lean } from './foreign';
 import { caesarAbroad as roadWhere } from './comitatus';
 import { ruleScale } from './rules';
+import { fastiOnRails } from './fasti';
 import { chance, clamp } from './rng';
 import { log, player, yearLabel, yearsBetween } from './util';
 import * as fx from './effects';
@@ -315,7 +316,9 @@ function fightYear(s: GameState, w: ForeignWar): void {
   const win = warWindow(r, w);
   const dated = isDated(s, w);
   const end = endOf(r, win), victor = victorOf(r, win);
-  const fixed = historysSide(r, s.year) ?? (s.year >= end ? victor : undefined);
+  // on history's rails a war with a known victor goes his way from its first year, and an early peace is his too
+  const known = s.year >= end || fastiOnRails(s) ? victor : undefined;
+  const fixed = historysSide(r, s.year) ?? known;
   const won = fixed === w.by || fixed === w.on ? fixed === w.by : chance(s, yearOdds(s, w));
   const winner = won ? w.by : w.on;
   const lose = other(w, winner);
@@ -332,7 +335,7 @@ function fightYear(s: GameState, w: ForeignWar): void {
   }
   if (!dated) {
     const years = yearsBetween(w.started, s.year);
-    if (years >= MAX_YEARS || might(s, lose) < 15 || chance(s, 0.3 + 0.15 * Math.abs(w.score))) { makePeace(s, w); return; }
+    if (years >= MAX_YEARS || might(s, lose) < 15 || chance(s, 0.3 + 0.15 * Math.abs(w.score))) { makePeace(s, w, known); return; }
   }
   tell(s, w, () => own ?? [
     `The war over ${r.over} goes on: this year ${people(winner)} have the better of it.`,

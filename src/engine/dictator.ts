@@ -15,6 +15,7 @@ import { figureOf } from '../data/contemporaries';
 import { contemporaries } from './contemporaries';
 import { inRomeNow } from './presence';
 import * as fx from './effects';
+import { suffectsLocked } from './historyLock';
 
 const republic = (s: GameState) => s.era === 'republic' || s.era === 'crisis';
 /** No dictator was named between C. Servilius Geminus in 202 BC and Sulla in 82 BC, and the office was abolished after
@@ -89,7 +90,9 @@ export function dictatorMonthly(s: GameState): void {
     if (d.id === s.playerId && d.alive) { if (!s.pending.some((e) => e.eventId === 'dictator_term_ends')) s.pending.push({ eventId: 'dictator_term_ends', ctx: {} }); }
     else { if (d.alive) log(s, `${shortName(d)} lays down the dictatorship after six months.`, 'politics'); if (d.currentOffice === 'dictator') d.currentOffice = undefined; delete s.sflags.dictator; }
   }
-  if (!s.sflags.dictator && now - (s.flags.dictatorAt ?? -1e6) >= 36) {
+  // on history's rails the dictators are history's (data/historyLock.ts DICTATORS): a crisis asks only a consular, who may be named himself
+  const locked = suffectsLocked(s);
+  if (!s.sflags.dictator && !(locked && !hasHeld(pc, 'consul')) && now - (s.flags.dictatorAt ?? -1e6) >= 36) {
     const war = worstWar(s);
     const fatedNow = contemporaries(s).some((p) => p.alive && figureOf(p)?.fate?.some(([o, y]) => o === 'dictator' && y === s.year));
     const crisis = !!war || s.world.stability < 22;
@@ -97,14 +100,16 @@ export function dictatorMonthly(s: GameState): void {
     if (p > 0 && (dictatorOpen(s) || fatedNow) && chance(s, p)) {
       if (pc.senator && s.player.inRome && !s.pending.some((e) => e.eventId === 'dictator_crisis')) s.pending.push({ eventId: 'dictator_crisis', ctx: { war: war?.id ?? '' } });
       // between Sulla and Caesar the Senate met its crises without one (none was named from 81 to 49 BC)
-      else if (fatedNow || s.year < -80 || s.year >= -49) { const b = bestDictator(s); if (b) name(s, b, war?.id); }
+      else if (!locked && (fatedNow || s.year < -80 || s.year >= -49)) { const b = bestDictator(s); if (b) name(s, b, war?.id); }
     }
   }
   // a consulship falls vacant: the surviving consul holds the election for a suffect colleague. Only when both seats are
   // empty do the auspices return to the patrician senators, and an interrex holds it.
   const seated = s.magistrates.consul?.length ?? 0;
   if (s.month >= 1 && s.month <= 10 && s.month !== 6 && seated < 2 && !s.pending.some((e) => e.eventId === 'interregnum')) {
-    if (seated === 1) electSuffect(s, false);
+    // on the rails history's suffect has come already, or the seat stood empty (data/historyLock.ts SUFFECTS)
+    if (locked && !(seated === 0 && pc.senator && !s.player.soldier)) { /* the year ends with the consuls it has */ }
+    else if (seated === 1) electSuffect(s, false);
     // a man outside the Senate only hears of it afterwards
     else if (pc.senator && !s.player.soldier) s.pending.push({ eventId: 'interregnum', ctx: {} });
     else electSuffect(s, false);
@@ -153,7 +158,7 @@ const EV: Record<string, EventDef> = {
         effect: (s, c) => { const b = bestDictator(s); if (!b) return 'No one can be found.'; addOpinion(b, 10); return fx.join(name(s, b, String(c.war || '')), `${shortName(b)}'s opinion +10`, fx.standing(s, 'optimates', 3)); } },
       { label: 'Put yourself forward.', hint: (s) => `${Math.round(selfDictatorOdds(s) * 100)}% to be named dictator for six months (dignitas +100 in all, influence +20, and 4 legions against the enemy if you hold no command). Fail, and you look like a man who wanted a crown (dignitas −15)`,
         blocked: (s) => (!hasHeld(player(s), 'consul') ? 'Only a consular can be named dictator.' : null),
-        effect: (s, c) => (chance(s, selfDictatorOdds(s)) ? fx.join('The consul names you dictator, at night and in silence, as the custom is', name(s, player(s), String(c.war || '')), fx.dignitas(s, 20), fx.influence(s, 20)) : fx.join('The House names another man and remembers your ambition', fx.dignitas(s, -15), (() => { const b = bestDictator(s); return b ? name(s, b, String(c.war || '')) : ''; })())) },
+        effect: (s, c) => (chance(s, selfDictatorOdds(s)) ? fx.join('The consul names you dictator, at night and in silence, as the custom is', name(s, player(s), String(c.war || '')), fx.dignitas(s, 20), fx.influence(s, 20)) : fx.join(suffectsLocked(s) ? 'The House names no one, and remembers your ambition' : 'The House names another man and remembers your ambition', fx.dignitas(s, -15), (() => { const b = suffectsLocked(s) ? undefined : bestDictator(s); return b ? name(s, b, String(c.war || '')) : ''; })())) },
       { label: 'Oppose it: no Roman should hold such power.', hint: () => 'Populares +6, optimates −6; no dictator',
         effect: (s) => { s.flags.dictatorAt = absMonth(s); return fx.join('The motion fails. The consuls must manage', fx.standing(s, 'populares', 6), fx.standing(s, 'optimates', -6)); } },
     ],

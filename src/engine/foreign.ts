@@ -33,6 +33,7 @@ import { paxHolds } from './paxSenatus';
 import { bornOf, diesOf } from './senectus';
 import { awayInYear, caesarAway as onTheRoad } from '../data/itinera';
 import { actsAsHistory, caesarsWar, ruler } from './timeline';
+import { fastiOnRails } from './fasti';
 import { accessionRegard } from './regisMors'; // what a new reign does to the court's regard for your house (R462)
 import { caesarAbroad as roadWhere, onCaesarsRoad } from './comitatus';
 import { regardNote, tongueRegard } from './linguae'; // envoys answered in their own tongue (R472)
@@ -247,7 +248,9 @@ export function raidChance(s: GameState, id: string, attitude?: number): number 
   const f = foreignView(s, id);
   const att = attitude ?? f?.attitude ?? 0;
   // a people Rome has not met yet (data/firstContact.ts) does not cross its frontier: the first meeting comes first
-  if (!def || !f || att > -35 || peaceWith(s, id) || !metRome(s, id) || !stands(s, def) || fighting(s, def) || s.world.wars.length >= MAX_WARS || !raidTargets(s, def).length) return 0;
+  // while history runs on its rails the frontier wars are the ones it records (data/historyLock.ts PROVINCE_WARS under the
+  // Republic, data/limesRecord.ts under the emperors): no people makes one of its own (R541)
+  if (!def || !f || fastiOnRails(s) || att > -35 || peaceWith(s, id) || !metRome(s, id) || !stands(s, def) || fighting(s, def) || s.world.wars.length >= MAX_WARS || !raidTargets(s, def).length) return 0;
   return Math.min(0.5, 0.08 * (-att / 60) * (f.might / 55) * ruleScale(s, 'frontiers'));
 }
 /** For a hint: how a change in the power's attitude moves its chance to cross the frontier next January ('' if none). */

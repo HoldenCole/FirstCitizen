@@ -1,0 +1,113 @@
+// What the tables of data/historyLock.ts date to a month, told and done in it while the game keeps to history (round 541):
+// the deaths of real consuls, the suffects and dictators of the Republic, a censorship broken off, the laws, and news the
+// chronicle has nowhere else. No dice. Which of it holds in this game: engine/historyLock.ts.
+import type { GameState, Person } from './types';
+import { applyWorldDeltas, log, shortName } from './util';
+import { LAWS } from '../data/laws';
+import { CENSORS, CENSOR_ENDS, DATED_LAWS, DATED_NEWS, DEATHS, DICTATORS, SUFFECTS } from '../data/historyLock';
+import { fastiOnRails } from './fasti';
+import { imperialNames } from './factionNames';
+import { nameDictatorOnTheDay } from './dictator';
+import { killPerson } from './family';
+import { heldElsewhere } from './presence';
+import { censorsOf, chiefPriestOf, deathOf, happens, lookUp, read, seat } from './historyLock';
+
+/** An empty consulship of the Republic, filled as history filled it. */
+function suffects(s: GameState): void {
+  for (const x of SUFFECTS[s.year] ?? []) {
+    const k = `hl_suf_${s.year}`;
+    if (s.month < x.month || s.flags[k] || (s.magistrates.consul?.length ?? 0) >= 2) continue;
+    s.flags[k] = 1;
+    const p = seat(s, x.name, s.year);
+    if (!p || p.currentOffice === 'consul') continue;
+    p.offices.push({ office: 'consul', year: s.year });
+    p.currentOffice = 'consul';
+    p.dignitas += 60;
+    s.magistrates.consul = [...(s.magistrates.consul ?? []), p.id];
+    log(s, `${shortName(p)} is consul for the rest of the year in the place of ${shortName({ ...read(x.instead), gender: 'm' } as unknown as Person)}.`, 'politics');
+  }
+}
+
+/** The chief priests the tribes chose in the years the game holds no race of its own for the robe (presence.ts heldElsewhere). */
+function chiefPriest(s: GameState): void {
+  if (!heldElsewhere(s) || s.magistrates.pontifex_maximus?.some((id) => s.people[id]?.alive)) return;
+  const p = chiefPriestOf(s);
+  if (!p) return;
+  s.magistrates.pontifex_maximus = [p.id];
+  p.offices.push({ office: 'pontifex_maximus', year: s.year });
+  log(s, `The tribes elect ${shortName(p)} Pontifex Maximus, chief priest of Rome for life.`, 'politics');
+}
+
+function deaths(s: GameState): void {
+  if (!DEATHS.some((d) => d.dies === s.year)) return;
+  for (const p of Object.values(s.people)) {
+    if (!p.alive || p.id === s.playerId) continue;
+    const d = deathOf(s, p);
+    if (!d || d.dies !== s.year || s.month < (d.month ?? 7) || !happens(s, d)) continue;
+    // a battle's dead fall with it: the day may still be to come this month
+    if (d.battle && !s.sflags[`hwc_${d.battle}`] && s.world.wars.some((w) => w.hist === d.battle!.split('_')[0])) continue;
+    const told = p.dignitas > 150 || s.families[p.familyId]?.headId === p.id;
+    killPerson(s, p, d.how);
+    if (!told) log(s, `${shortName(p)} has died${d.how}.`, 'politics');
+  }
+}
+
+function laws(s: GameState): void {
+  DATED_LAWS.forEach((d, i) => {
+    if (d.year !== s.year || s.month < d.month || s.flags[`hl_law_${i}`]) return;
+    s.flags[`hl_law_${i}`] = 1;
+    const by = d.by ? Object.values(s.people).find((p) => p.hist === d.by) : undefined;
+    if (d.by && !(by?.alive && !by.exiled)) return;
+    const l = s.laws.find((x) => x.id === d.id);
+    if (d.act === 'law') {
+      if (l || s.flags[`repealed_${d.id}`]) return; // the player has carried it, or his Rome has thrown it out
+      if (s.senate.motion?.lawId === d.id) return; // the House is voting on it now
+      s.laws.push({ id: d.id, enactedYear: s.year, proposerId: by?.id ?? '' });
+      applyWorldDeltas(s, LAWS[d.id].onEnact);
+    } else {
+      if (!l || l.proposerId === s.playerId) return; // the player's own law stands
+      s.laws = s.laws.filter((x) => x !== l);
+      applyWorldDeltas(s, LAWS[d.id].onEnact, -0.6); // as engine/senate.ts takes a repealed law off the scales
+    }
+    log(s, d.text, 'politics');
+  });
+}
+
+const alive = (s: GameState, key: string) => Object.values(s.people).some((p) => p.hist === key && p.alive);
+export function historyDaysMonthly(s: GameState): void {
+  if (s.gameOver || !fastiOnRails(s)) return;
+  const republic = s.era === 'republic' || s.era === 'crisis';
+  deaths(s);
+  if (s.month <= 6) censorsOf(s, s.year); // the summer's censors are met before the polls open
+  if (republic && !imperialNames(s)) {
+    suffects(s);
+    chiefPriest(s);
+    for (const d of DICTATORS) {
+      const k = `hl_dict_${d.year}_${d.month}`;
+      if (d.year !== s.year || s.month < d.month || s.flags[k] || (d.rules && s.sflags.dictator)) continue;
+      s.flags[k] = 1;
+      const p = seat(s, d.name, s.year);
+      if (!p) continue;
+      if (d.rules) nameDictatorOnTheDay(s, p); else p.offices.push({ office: 'dictator', year: s.year });
+      log(s, d.text, 'politics');
+    }
+    for (const c of CENSOR_ENDS) {
+      const k = `hl_cens_${c.office}`;
+      if (c.year !== s.year || s.month < c.month || s.flags[k]) continue;
+      s.flags[k] = 1;
+      const ids = s.magistrates.censor ?? [];
+      if (ids.includes(s.playerId) || !CENSORS[c.office].some((e) => { const p = lookUp(s, read(e), c.office); return !!p?.offices.some((o) => o.office === 'censor' && o.year === c.office); })) continue;
+      for (const id of ids) if (s.people[id]?.currentOffice === 'censor') delete s.people[id].currentOffice;
+      delete s.magistrates.censor;
+      delete s.flags.censorUntil;
+      log(s, c.text, 'politics');
+    }
+  }
+  if (republic || s.year >= -27) laws(s);
+  for (const n of DATED_NEWS) {
+    const k = `hl_news_${n.id}`;
+    if (n.year !== s.year || s.month < n.month || s.flags[k]) continue;
+    s.flags[k] = 1;
+    if (n.needs?.every((x) => alive(s, x)) ?? true) log(s, n.text, n.kind);
+  }
+}

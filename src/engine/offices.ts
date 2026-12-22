@@ -13,6 +13,7 @@ import { commandTitle, giveCommand, provinceLabel, swapChance } from './military
 import { joinStaff } from './provinces';
 import { npcGovernors } from './provstate';
 import * as fx from './effects';
+import { freeMen } from './historyLock';
 import { HITCH_CHANCE, maybeHitch } from './games';
 
 /** An equitable edict needs a learned praetor to be thought just rather than indecisive. */
@@ -38,7 +39,8 @@ const markYear = (s: GameState, key: string) => {
 
 
 function exGovernors(s: GameState): Person[] {
-  return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.id !== s.playerId && p.gender === 'm' && !arcAwaits(s, p.hist) && p.offices.some((o) => (o.office === 'praetor' || o.office === 'consul') && s.year - o.year <= 8 && s.year - o.year >= 1));
+  // a man of history is not condemned by the lot of a trial he never stood (engine/historyLock.ts)
+  return freeMen(s, Object.values(s.people)).filter((p) => p.alive && !p.exiled && p.id !== s.playerId && p.gender === 'm' && !arcAwaits(s, p.hist) && p.offices.some((o) => (o.office === 'praetor' || o.office === 'consul') && s.year - o.year <= 8 && s.year - o.year >= 1));
 }
 
 const CONSUL_DECREES: { id: string; title: (s: GameState) => string; ok: (s: GameState) => boolean; params: (s: GameState) => Record<string, string | number> }[] = [

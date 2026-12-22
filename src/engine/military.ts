@@ -21,6 +21,7 @@ import { noteJourney } from './iterVitae';
 import { LIMES_RECORD, RECORD_BY_ID, recordEnd, recordStart, recordStrength, type AnnalWar, type Teller } from '../data/limesRecord';
 import { FOREIGN_NEWS } from '../data/foreignNews';
 import { POWER_DEFS } from '../data/powers';
+import { provinceFoe, provinceWarHeld } from './historyLock';
 
 export function activeProvinces(s: GameState) {
   return Object.values(PROVINCES).filter((p) => provinceActive(s, p));
@@ -33,7 +34,8 @@ export function yearlyWars(s: GameState): void {
   if (underEmperors(s)) { startRecordWars(s); return; }
   const w = s.world;
   // a great slave rising when the latifundia boil over
-  if (w.slaveUnrest > 80 && w.wars.length < 5 && chance(s, 0.4)) {
+  // (on history's rails the slaves rise in the years they rose: data/histwars.ts)
+  if (w.slaveUnrest > 80 && w.wars.length < 5 && provinceFoe(s, 'sicilia') === undefined && chance(s, 0.4)) {
     const prov = activeProvinces(s).find((p) => p.id === 'sicilia') ?? activeProvinces(s)[0];
     if (!w.wars.some((x) => x.province === prov.id)) {
       w.wars.push({ id: newId(s, 'w'), name: 'Rebel slaves', province: prov.id, enemyStrength: 55 + randInt(s, -5, 10), startedYear: s.year, progress: 0, severity: 2 });
@@ -45,7 +47,7 @@ export function yearlyWars(s: GameState): void {
   for (const prov of activeProvinces(s)) {
     if (w.wars.length >= 4) break;
     if (w.wars.some((x) => x.province === prov.id)) continue;
-    const foes = enemiesFor(prov, s.year);
+    const foes = foesNow(s, prov);
     if (!foes.length) continue; // a province at peace in this age
     // its odds this year (frontierWarOdds, which the province map shows), drawn even when a peace makes them nil
     const risk = frontierWarOdds(s, prov.id);
@@ -56,6 +58,7 @@ export function yearlyWars(s: GameState): void {
         startedYear: s.year, progress: 0, severity,
       };
       w.wars.push(war);
+      s.flags[`hl_war_${prov.id}`] = s.year;
       log(s, `WAR: ${war.name} rise in ${provinceNameIn(prov.id, s.year)}${severity === 3 ? ` — a grave threat to ${imperialNames(s) ? 'the Empire' : 'the Republic'}!` : '.'}`, 'war');
       w.stability = clamp(w.stability - severity * 2, 0, 100);
     }
@@ -71,10 +74,19 @@ export function frontierWarOdds(s: GameState, provId: string): number {
   const w = s.world;
   if (underEmperors(s)) return 0; // under the emperors no province rolls a war: they come from the record (R500)
   if (!prov || w.wars.length >= 4 || w.wars.some((x) => x.province === provId)) return 0;
-  const foes = enemiesFor(prov, s.year);
+  const foes = foesNow(s, prov);
   if (!foes.length) return 0;
   const temper = foes.reduce((t, f) => t + warTemper(s, f), 0) / foes.length;
-  return clamp(prov.warRisk * (1.5 - w.militaryStrength / 100) * ruleScale(s, 'frontiers') * temper, 0, 1);
+  // a war history records in these years comes sooner than a common frontier's chance of one (data/historyLock.ts)
+  const known = provinceFoe(s, provId) ? Math.max(prov.warRisk, KNOWN_WAR) : prov.warRisk;
+  return clamp(known * (1.5 - w.militaryStrength / 100) * ruleScale(s, 'frontiers') * temper, 0, 1);
+}
+/** The yearly risk of a war in a province in the years history records one there, before the scales of the armies and the dials. */
+const KNOWN_WAR = 0.6;
+/** The peoples who may rise in a province this year: while history runs on its rails, the one it records there or none. */
+function foesNow(s: GameState, prov: (typeof PROVINCES)[string]): string[] {
+  const his = provinceFoe(s, prov.id);
+  return his === undefined ? enemiesFor(prov, s.year) : his === null ? [] : [his];
 }
 
 export function monthlyWars(s: GameState): void {
@@ -115,6 +127,8 @@ export function monthlyWars(s: GameState): void {
       if (now >= recordEnd(rec)) { endRecordWar(s, war, rec); continue; }
     }
     endure(s, war); // a great war is not lost before its own end has come (engine/paxSenatus.ts, R459)
+    const held = playerHere ? undefined : provinceWarHeld(s, war); // nor a province's war that history records (engine/historyLock.ts, R541)
+    if (held) war.progress = Math.max(held.floor, war.progress + held.on);
     if (war.progress >= 100) endWar(s, war, true);
     else if (war.progress <= -100) endWar(s, war, false);
   }
@@ -147,7 +161,8 @@ export function endWar(s: GameState, war: War, won: boolean, told = false): void
       // a war under a power's name is told once, with that power's peace (foreign.ts watchWars)
       if (!told && !warOwner(s, war.id)) log(s, `The war against ${war.name} in ${prov.name} ends in Roman victory.`, 'war');
       // an NPC general petitions for a triumph
-      const generals = Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && p.senator && p.offices.some((o) => (o.office === 'consul' || o.office === 'praetor') && Math.abs(o.year - s.year) <= 2));
+      // (none on history's rails: the men who triumphed are on record, and no other is made up)
+      const generals = (provinceFoe(s, war.province) !== undefined ? [] : Object.values(s.people)).filter((p) => p.alive && p.gender === 'm' && p.senator && p.offices.some((o) => (o.office === 'consul' || o.office === 'praetor') && Math.abs(o.year - s.year) <= 2));
       // under the emperors only the Princeps' house triumphs (after 19 BC)
       if (generals.length && war.severity >= 2 && !imperialNames(s)) {
         const g = pick(s, generals);

@@ -304,6 +304,17 @@ export const HOUSE_YEARS: Record<string, [from: number, to: number]> = {
   'Livius Drusus': [-160, -40],
   'Porcius Cato': [-234, -42],
   'Hortensius Hortalus': [-140, 20],
+  // the early Empire (Prosopographia Imperii Romani, 2nd ed.): a house before its first senator is no house. A name only
+  // one man ever bore is never given to another: Pliny the Younger's came of his adoption in AD 79 (Letters 5.8)
+  'Plinius Caecilius': [1, 0], 'Junius Mauricus': [1, 0], 'Verginius Rufus': [1, 0], 'Licinius Mucianus': [1, 0], 'Licinius Sura': [1, 0],
+  'Cocceius Nerva': [-45, 98], 'Salvius Otho': [10, 69], 'Annius Verus': [73, 180], 'Sosius Senecio': [90, 180], 'Calpurnius Agricola': [130, 200],
+  'Neratius Priscus': [75, 200], 'Neratius Marcellus': [75, 200], 'Pompeius Falco': [95, 199], 'Bruttius Praesens': [85, 260],
+  'Javolenus Priscus': [70, 200], 'Minicius Fundanus': [90, 200], 'Catilius Severus': [95, 200], 'Iulius Servianus': [85, 136],
+  // the late Empire (A. H. M. Jones, J. R. Martindale, J. Morris, The Prosopography of the Later Roman Empire I, 1971)
+  'Aurelius Symmachus': [318, 530], 'Flavius Ablabius': [315, 440], 'Flavius Philippus': [325, 420], 'Flavius Dalmatius': [300, 340],
+  'Domitius Zenophilus': [300, 400], 'Septimius Acindynus': [285, 400], 'Vettius Praetextatus': [315, 400], 'Virius Nicomachus': [325, 450],
+  'Amnius Manius': [305, 400], 'Locrius Verinus': [300, 400], 'Turcius Apronianus': [285, 450], 'Publilius Optatianus': [285, 400],
+  'Junius Bassus': [285, 400], 'Ovinius Gallicanus': [285, 400],
 };
 
 /** May a man the game makes bear this house's name in this year? (data/names.ts lists the houses for whole eras.) */

@@ -1,5 +1,6 @@
 import { bonded, boundSenators, breach, keepPledge } from './bonds';
 import { figureOf } from '../data/contemporaries';
+import { coloniesNow, diceMayMove, freeMen } from './historyLock';
 import { followers } from './followingState';
 import { exileNpc } from './courts';
 import { arcAwaits } from './arcs';
@@ -241,7 +242,8 @@ function routineBusiness(s: GameState, presiding: Person): void {
     return makeDecreeMotion(s, 'embassy', presiding, { kingdom: k.kingdom, ...(pid ? { pid } : {}), effects: `Italian allies' discontent −2, military strength +3, treasury +250,000 in royal gifts. Corruption +2: the envoys' gold finds its way into senatorial purses.${court}` }, `Name ${k.king} of ${k.kingdom} Friend and Ally`);
   }]);
   // Temples vowed by triumphant generals (under the emperors, only the Princeps builds them)
-  const generals = imperialNames(s) ? [] : Object.values(s.people).filter((p) => p.alive && p.id !== s.playerId && p.gender === 'm' && p.senator && (p.offices.some((o) => o.office === 'consul' || o.office === 'praetor')) && s.year - (p.offices[p.offices.length - 1]?.year ?? -9999) <= 4);
+  // (no temple and no censure is made up for a man of history while the game keeps to it: engine/historyLock.ts)
+  const generals = imperialNames(s) ? [] : freeMen(s, Object.values(s.people)).filter((p) => p.alive && p.id !== s.playerId && p.gender === 'm' && p.senator && (p.offices.some((o) => o.office === 'consul' || o.office === 'praetor')) && s.year - (p.offices[p.offices.length - 1]?.year ?? -9999) <= 4);
   if (generals.length) options.push([2, () => {
     const g = pick(s, generals);
     const god = pick(s, GODS);
@@ -252,7 +254,7 @@ function routineBusiness(s: GameState, presiding: Person): void {
   // Censure of a former governor
   // (never Caesar or his house: the Senate does not censure the man whose name is on its coins)
   const caesarHouse = s.princepsId ? s.people[s.princepsId]?.familyId : undefined;
-  const exGovernors = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.id !== s.playerId && p.gender === 'm' && p.id !== s.princepsId && (!caesarHouse || p.familyId !== caesarHouse) && !p.offices.some((o) => o.office === 'princeps') && p.offices.some((o) => (o.office === 'praetor' || o.office === 'consul') && s.year - o.year <= 6 && s.year - o.year >= 1));
+  const exGovernors = freeMen(s, Object.values(s.people)).filter((p) => p.alive && !p.exiled && p.id !== s.playerId && p.gender === 'm' && p.id !== s.princepsId && (!caesarHouse || p.familyId !== caesarHouse) && !p.offices.some((o) => o.office === 'princeps') && p.offices.some((o) => (o.office === 'praetor' || o.office === 'consul') && s.year - o.year <= 6 && s.year - o.year >= 1));
   if (exGovernors.length && w.corruption > 15 && s.year < 284) options.push([2.5, () => {
     const t = pick(s, exGovernors);
     const fam = s.families[t.familyId];
@@ -261,9 +263,12 @@ function routineBusiness(s: GameState, presiding: Person): void {
     return withStance(s, m, { optimates: -st.optimates * 0.6 + 0.1, moderates: -st.moderates * 0.6 + 0.15, populares: -st.populares * 0.6 + 0.1 });
   }]);
   // Colonies when the city is crowded and angry
-  if (!imperial && w.plebUnrest > 35 && w.treasury > 1_000_000) options.push([2, () => {
-    const place = pick(s, COLONIES);
-    return makeDecreeMotion(s, 'colony', presiding, { place, effects: 'Plebeian unrest −6; allies’ discontent −2; treasury −600,000.' }, `Found a Colony at ${place}`);
+  // (on history's rails only those founded this year, each once, and the House does not throw them out: data/historyLock.ts)
+  const real = coloniesNow(s);
+  if (!imperial && (real ? real.length > 0 : w.plebUnrest > 35) && w.treasury > 1_000_000) options.push([2, () => {
+    const place = pick(s, real ?? COLONIES);
+    const m = makeDecreeMotion(s, 'colony', presiding, { place, effects: 'Plebeian unrest −6; allies’ discontent −2; treasury −600,000.' }, `Found a Colony at ${place}`);
+    return real ? withStance(s, m, { optimates: 0.8, moderates: 0.8, populares: 0.8 }) : m;
   }]);
   // Moral panics
   const expulsion = expulsionAt(s.year);
@@ -573,14 +578,14 @@ function scheduleMotionInner(s: GameState): void {
   if (isTribune && lawEnacted(s, 'lex_tribunicia_limit')) return;
   // candidate laws: ones the proposer's faction likes
   // (the powers of the Princeps are voted on his accession, never moved as a senator's bill: imperiumConferred)
-  const options = Object.values(LAWS).filter((l) => lawAvailable(s, l.id).ok && l.stance[prop.faction] > 0.25 && l.id !== 'lex_de_imperio' && !historyCarriesSoon(s, l.id));
-  const repeals = s.laws.filter((x) => LAWS[x.id].stance[prop.faction] < -0.6);
+  const options = Object.values(LAWS).filter((l) => lawAvailable(s, l.id).ok && l.stance[prop.faction] > 0.25 && l.id !== 'lex_de_imperio' && !historyCarriesSoon(s, l.id) && diceMayMove(s, l.id));
+  const repeals = s.laws.filter((x) => LAWS[x.id].stance[prop.faction] < -0.6 && diceMayMove(s, x.id));
   if (repeals.length && chance(s, 0.2)) {
     const r = pick(s, repeals);
     s.senate.motion = makeLawMotion(s, r.id, prop, 'repeal');
     return;
   }
-  if (!options.length) return;
+  if (!options.length) { if (chance(s, 0.45)) routineBusiness(s, presiding); return; } // a law history dates is not the dice's to move (R541)
   const weights = options.map((l) => l.stance[prop.faction] + (l.id === 'lex_frumentaria' && w.grain < 45 ? 0.6 : 0) + (l.id === 'lex_agraria' && w.plebUnrest > 55 ? 0.5 : 0) + (l.id === 'lex_civitate' && w.alliesDiscontent > 65 ? 0.6 : 0));
   let total = weights.reduce((a, b) => a + b, 0);
   let r = rand(s) * total;

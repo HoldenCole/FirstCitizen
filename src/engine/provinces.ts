@@ -28,6 +28,7 @@ import { tellIndex, told } from './told';
 import { STAFF_FIELD, STAFF_SIEGE } from '../data/toldTexts';
 import { HIST_BY_ID } from '../data/histwars';
 import * as fx from './effects';
+import { fastiOnRails } from './fasti';
 
 type Ctx = Record<string, string | number>;
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -103,7 +104,8 @@ export function provincesMonthly(s: GameState): void {
     ps.unrest = clamp(ps.unrest + (tU - ps.unrest) * 0.04 + gauss(s) * 0.6, 0, 100);
     ps.publicani = clamp(ps.publicani + (45 - ps.publicani) * 0.01, 0, 100);
     if (!ps.patron) ps.rep *= 0.995;
-    if (ps.unrest > 80 && !war && s.world.wars.length < 5 && chance(s, 0.04)) {
+    // (while history runs on its rails a province rises by itself only against you, its governor)
+    if (ps.unrest > 80 && !war && s.world.wars.length < 5 && (s.player.command?.province === def.id || !fastiOnRails(s)) && chance(s, 0.04)) {
       s.world.wars.push({ id: newId(s, 'w'), name: `Rebels of ${def.name}`, province: def.id, enemyStrength: 40 + randInt(s, 0, 15), startedYear: s.year, progress: 0, severity: chance(s, 0.3) ? 2 : 1 });
       ps.unrest -= 20;
       log(s, `REVOLT: ${def.name} rises against Roman rule!`, 'war');

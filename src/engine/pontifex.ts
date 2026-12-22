@@ -10,6 +10,8 @@ import { chance, clamp } from './rng';
 import { addRelation, gentes, log, player, shortName } from './util';
 import { rel } from './religionState';
 import { heldElsewhere } from './presence';
+import { chiefPriestOf } from './historyLock';
+import { fastiOnRails } from './fasti';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -19,8 +21,11 @@ const STAKE = 60_000;
 
 /** The two great consulars who stand against you. */
 export function pmRivals(s: GameState): Person[] {
-  return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.id !== s.playerId && p.familyId !== s.playerFamilyId && p.offices.some((o) => o.office === 'consul'))
-    .sort((a, b) => b.dignitas - a.dignitas).slice(0, 2);
+  // while history runs on its rails the first of them is the man the tribes chose (data/historyLock.ts CHIEF_PRIESTS)
+  const his = chiefPriestOf(s);
+  const stand = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.id !== s.playerId && p.familyId !== s.playerFamilyId && p.offices.some((o) => o.office === 'consul'))
+    .sort((a, b) => b.dignitas - a.dignitas);
+  return [...(his && his.familyId !== s.playerFamilyId ? [his] : []), ...stand.filter((p) => p !== his)].slice(0, 2);
 }
 /** Your chance before the tribes: popularity and fame, priesthood and piety, against their dignitas. */
 export function pmChance(s: GameState, staked: boolean): number {
@@ -36,6 +41,7 @@ export function pontifexMonthly(s: GameState): void {
   const cur = s.magistrates.pontifex_maximus?.filter((id) => s.people[id]?.alive) ?? [];
   if (cur.length) { s.magistrates.pontifex_maximus = cur; return; }
   if (heldElsewhere(s)) return;
+  if (fastiOnRails(s) && !chiefPriestOf(s)) return; // the robe waits for the man history gave it to (Metellus Pius, after Scaevola's murder in 82 BC)
   const pc = player(s);
   if (s.pending.some((e) => e.eventId === 'pm_race')) return;
   // a man abroad, outside the Senate or of no account does not stand: the tribes choose among the consulars without him
