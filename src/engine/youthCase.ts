@@ -39,7 +39,7 @@ export function youthCaseMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   youth_case: {
-    id: 'youth_case', image: '⚖', title: (_s, c) => `Envoys from ${String(c.who).replace(/^the /, '').replace(/^./, (x) => x.toUpperCase())}`,
+    id: 'youth_case', image: '⚖', title: (_s, c) => `Envoys of ${String(c.who)}`,
     text: (s, c) => { const d = s.people[String(c.did)]; return `Men in foreign cloaks wait at your door at dawn: envoys of ${c.who}. Their governor, ${shortName(d)}, stripped their temples and sold their magistracies. They have been to every great advocate in Rome, and every one of them dines with ${shortName(d)}. "They say you are young, and not afraid of him."\n\nYoung men make their names this way. ${shortName(d)}'s sons will learn it too.`; },
     valid: (s, c) => { const d = s.people[String(c.did)]; return !!d?.alive && !wearsPurple(s, d) && !s.player.trial; },
     options: [

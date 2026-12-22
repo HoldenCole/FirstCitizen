@@ -141,6 +141,12 @@ export const DATED: DatedThing[] = [
   until('cirta_royal', 'town', -47, 'The royal town of the Numidian kings', 'The old royal town of the Numidian kings', 'Appian, Civil Wars 4.54'),
   until('palmyra_parthia', 'town', 224, 'between Rome and Parthia', 'between Rome and Persia', 'Cassius Dio 80.3'),
   { id: 'rhodes_free', kind: 'town', to: 73, re: /\bisland republic\b/, source: 'Suetonius, Vespasian 8.4', after: [[/\bisland republic\b/g, 'island city']] },
+  // the provinces of Spain as Augustus named them (Pliny, Natural History 3.6; Dio 53.12): Baetica is not a word before
+  // that, and Citerior and Ulterior are not the provinces' names after it (data/world.ts provinceNameIn)
+  { id: 'baetica', kind: 'town', from: -27, re: /\bBaetica(n)?\b/, source: 'Pliny, Natural History 3.6; Cassius Dio 53.12',
+    before: [[/\bBaetican\b/g, 'Spanish'], [/\bBaetica\b/g, 'Further Spain']] },
+  { id: 'hispania_citerior', kind: 'town', to: -28, re: /\bHispania Citerior\b/, source: 'Pliny, Natural History 3.6; Cassius Dio 53.12', after: [[/\bHispania Citerior\b/g, 'Hispania Tarraconensis']] },
+  { id: 'hispania_ulterior', kind: 'town', to: -28, re: /\bHispania Ulterior\b/, source: 'Pliny, Natural History 3.6; Cassius Dio 53.12', after: [[/\bHispania Ulterior\b/g, 'Baetica']] },
   { id: 'corinth_new', kind: 'town', from: -44, to: 14, re: /\bCaesar's new colony\b/, source: 'Strabo 8.6.23', after: [[/\bCaesar's new colony\b/g, 'Caesar\'s colony']] },
   { id: 'constantinople_new', kind: 'town', from: 324, re: /\bNew Rome\b/, source: 'Socrates, Church History 1.16' },
 

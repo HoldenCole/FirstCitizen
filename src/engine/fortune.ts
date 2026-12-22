@@ -5,7 +5,7 @@
 import type { GameState, Person, Property } from './types';
 import { ACTIONS, styleCost, type Style } from './actions';
 import { EVENTS, type EventDef } from './events';
-import { CROPS, GUARD_NAMES, LABOUR, canReplant, carrier, cropOf, grainStock, guardCost, labourOf, price, type Crop } from './commerce';
+import { CROPS, GUARD_NAMES, LABOUR, canReplant, carrier, cropOf, grainStock, guardCost, labourOf, partnerVerb, price, type Crop } from './commerce';
 import { PROPERTY_TYPES } from '../data/world';
 import { VENTURES } from '../data/trades';
 import { absMonth } from './courts';
@@ -267,15 +267,29 @@ const oddsNow = (s: GameState, c: Record<string, string | number>) => pct(ventur
 const routeOf = (s: GameState, c: Record<string, string | number>) => VENTURES[ventureAt(s, c)?.kind ?? '']?.route;
 const tollCost = (s: GameState, c: Record<string, string | number>) => Math.round(stakeOf(s, c) * TOLLS.pay);
 
+/** The brothers Seius are two. */
+const pv = (s: GameState, c: Record<string, string | number>, one: string, many: string) => partnerVerb(partner(s, c), one, many);
+/** Each sea road: the coast where a gale finds the ship and the port she limps into, and where the pirates lie. */
+const SEAS: Record<string, { port: string; coast: string; pirates: string }> = {
+  grain_sicily: { port: 'Messana', coast: 'the Lucanian coast', pirates: 'the coast of Sicily' },
+  wine_gaul: { port: 'Genua', coast: 'the Ligurian coast', pirates: 'the islands by Massilia' },
+  oil_spain: { port: 'Tarraco', coast: 'the Spanish coast', pirates: 'the Balearic Isles' },
+  tin_britain: { port: 'Gades', coast: 'the Pillars of Hercules', pirates: 'the Balearic Isles' },
+  grain_egypt: { port: 'Rhodes', coast: 'the coast of Lycia', pirates: 'Crete' },
+  east_luxuries: { port: 'Berenice', coast: 'the Arabian shore', pirates: 'Crete' },
+  grain_euxine: { port: 'Sinope', coast: 'the coast of Pontus', pirates: 'the straits' },
+};
+const seaOf = (s: GameState, c: Record<string, string | number>) => SEAS[ventureAt(s, c)?.kind ?? ''] ?? SEAS.grain_sicily;
+
 const MOMENT_TEXT: Record<string, (s: GameState, c: Record<string, string | number>) => string> = {
-  storm: (s, c) => `A letter from ${partner(s, c)}, written at Messana: ${vName(s, c)} lost a mast in a gale off the Lucanian coast and limped into port. The captain wants to sail on before the season turns; the harbour-master says another storm is coming.`,
-  pirates: (s, c) => `Word from ${partner(s, c)}: Cilician pirates have been seen off Crete, and ${vName(s, c)} must pass that way. A pirate chief's agent has let it be known, very politely, that ships which pay a "toll" are not troubled.`,
-  crash: (s, c) => `${partner(s, c).replace(/^./, (x) => x.toUpperCase())} writes that the price has broken: half the merchants of the sea had the same idea, and the market at Ostia is glutted. He asks what to do with the cargo.`,
-  partner: (s, c) => `${partner(s, c).replace(/^./, (x) => x.toUpperCase())} writes from the far end of the voyage: the cargo is bought, but a better one is on offer, if you send more money. He has been honest so far. Probably.`,
+  storm: (s, c) => `A letter from ${partner(s, c)}, written at ${seaOf(s, c).port}: ${vName(s, c)} lost a mast in a gale off ${seaOf(s, c).coast} and limped into port. The captain wants to sail on before the season turns; the harbour-master says another storm is coming.`,
+  pirates: (s, c) => `Word from ${partner(s, c)}: ${s.year >= -100 ? 'Cilician pirates' : 'pirates'} have been seen off ${seaOf(s, c).pirates}, and ${vName(s, c)} must pass that way. A pirate chief's agent has let it be known, very politely, that ships which pay a "toll" are not troubled.`,
+  crash: (s, c) => `${partner(s, c).replace(/^./, (x) => x.toUpperCase())} ${pv(s, c, 'writes', 'write')} that the price has broken: half the merchants of the sea had the same idea, and the market at Ostia is glutted. ${pv(s, c, 'He asks', 'They ask')} what to do with the cargo.`,
+  partner: (s, c) => `${partner(s, c).replace(/^./, (x) => x.toUpperCase())} ${pv(s, c, 'writes', 'write')} from the far end of the voyage: the cargo is bought, but a better one is on offer, if you send more money. ${pv(s, c, 'He has', 'They have')} been honest so far. Probably.`,
   bandits: (s, c) => `A runner reaches you from ${partner(s, c)}: the road ahead of ${vName(s, c)} is held by brigands, and the local chief offers an escort, at a price.`,
-  quartermaster: (s, c) => `The legion's quartermaster sends back your bills unpaid: the general is short of money and pays his friends first. ${partner(s, c).replace(/^./, (x) => x.toUpperCase())} thinks a gift might move your bills to the top of the pile.`,
+  quartermaster: (s, c) => `The legion's quartermaster sends back your bills unpaid: the general is short of money and pays his friends first. ${partner(s, c).replace(/^./, (x) => x.toUpperCase())} ${pv(s, c, 'thinks', 'think')} a gift might move your bills to the top of the pile.`,
   tolls: (s, c) => tollText(s, routeOf(s, c), partner(s, c), vName(s, c)),
-  revolt: (s, c) => `Bad news from Asia: the cities are refusing the company's collectors, and ${partner(s, c)} says the shareholders are meeting to decide whether to send more men or sell out.`,
+  revolt: (s, c) => `Bad news from Asia: the cities are refusing the company's collectors, and ${partner(s, c)} ${pv(s, c, 'says', 'say')} the shareholders are meeting to decide whether to send more men or sell out.`,
 };
 
 const EV: Record<string, EventDef> = {
@@ -285,21 +299,21 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => `${MOMENT_TEXT[String(c.kind)]?.(s, c) ?? ''}\n\nAs things stand it is ${oddsNow(s, c)} likely to come home.`,
     options: [
       // the first option of each kind is the safe one (the bots take it)
-      { label: 'Wait in port for the weather.', hidden: isKind('storm'), blocked: notKind('storm'), hint: () => '+10% to come home; two months later', effect: (s, c) => { bump(s, c, 0.1, 1, 2); return `${vName(s, c).replace(/^./, (x) => x.toUpperCase())} waits out the storm at Messana. Safer, and later (+10% to come home).`; } },
+      { label: 'Wait in port for the weather.', hidden: isKind('storm'), blocked: notKind('storm'), hint: () => '+10% to come home; two months later', effect: (s, c) => { bump(s, c, 0.1, 1, 2); return `${vName(s, c).replace(/^./, (x) => x.toUpperCase())} waits out the storm at ${seaOf(s, c).port}. Safer, and later (+10% to come home).`; } },
       { label: 'Sail on and beat the others to market.', hidden: isKind('storm'), blocked: notKind('storm'), hint: () => '−8% to come home; worth 15% more if it does', effect: (s, c) => { bump(s, c, -0.08, 1.15); return 'The captain puts to sea in a rising wind. If he makes it, he will be first into Ostia (worth 15% more; −8% to come home).'; } },
       { label: 'Pay the toll.', hidden: isKind('pirates'), blocked: (s, c) => notKind('pirates')(s, c) ?? (s.player.money < Math.round(stakeOf(s, c) * 0.15) ? 'Not enough money' : null), hint: (s, c) => `−${fmtMoney(Math.round(stakeOf(s, c) * 0.15))}; +18% to come home`, effect: (s, c) => { const m = fx.money(s, -Math.round(stakeOf(s, c) * 0.15)); bump(s, c, 0.18); return fx.join('You pay the pirates\' agent. It is not the first time a Roman has, and it will not be the last', m, '+18% to come home'); } },
-      { label: 'Hire marines and run for it.', hidden: isKind('pirates'), blocked: (s, c) => notKind('pirates')(s, c) ?? (s.player.money < Math.round(stakeOf(s, c) * 0.06) ? 'Not enough money' : null), hint: (s, c) => `−${fmtMoney(Math.round(stakeOf(s, c) * 0.06))}; +6% to come home`, effect: (s, c) => { const m = fx.money(s, -Math.round(stakeOf(s, c) * 0.06)); bump(s, c, 0.06); return fx.join('Twenty hard men with shields come aboard at Brundisium', m, '+6% to come home'); } },
+      { label: 'Hire marines and run for it.', hidden: isKind('pirates'), blocked: (s, c) => notKind('pirates')(s, c) ?? (s.player.money < Math.round(stakeOf(s, c) * 0.06) ? 'Not enough money' : null), hint: (s, c) => `−${fmtMoney(Math.round(stakeOf(s, c) * 0.06))}; +6% to come home`, effect: (s, c) => { const m = fx.money(s, -Math.round(stakeOf(s, c) * 0.06)); bump(s, c, 0.06); return fx.join('Twenty hard men with shields come aboard before she sails on', m, '+6% to come home'); } },
       { label: 'Sell now, at a loss.', hidden: isKind('crash'), blocked: notKind('crash'), hint: () => 'Safe: +15% to come home, worth 20% less, home next month', effect: (s, c) => { const x = ventureAt(s, c)!; bump(s, c, 0.15, 0.8); x.due = absMonth(s) + 1; return 'Your partner sells into the glut. Less money, but money (+15% to come home, worth 20% less).'; } },
       { label: 'Store it and wait for the price.', hidden: isKind('crash'), blocked: notKind('crash'), hint: () => 'Four months more; sold at the price then', effect: (s, c) => { bump(s, c, 0, 1, 4); return 'The cargo goes into a warehouse at Ostia to wait for a better price (four months more; it sells at the price then).'; } },
-      { label: 'Trust him: send the money.', hidden: isKind('partner'), blocked: (s, c) => notKind('partner')(s, c) ?? (s.player.money < Math.round(stakeOf(s, c) * 0.3) ? 'Not enough money' : null), hint: (s, c) => `−${fmtMoney(Math.round(stakeOf(s, c) * 0.3))}; 75% he is honest and the venture is worth 50% more, 25% he vanishes with it`, effect: (s, c) => { const m = fx.money(s, -Math.round(stakeOf(s, c) * 0.3)); if (chance(s, 0.75)) { bump(s, c, 0, 1.5); return fx.join(`${partner(s, c).replace(/^./, (x) => x.toUpperCase())} buys the better cargo`, m, 'worth 50% more'); } const x = ventureAt(s, c)!; x.odds = 0.05; return fx.join(`You never hear from ${partner(s, c)} again`, m, 'the venture is almost certainly lost (5%)'); } },
-      { label: 'Tell him to come home with what he has.', hidden: isKind('partner'), blocked: notKind('partner'), hint: () => 'No change', effect: (s, c) => `${partner(s, c).replace(/^./, (x) => x.toUpperCase())} grumbles, and comes home with what he has.` },
+      { label: 'Trust him: send the money.', hidden: isKind('partner'), blocked: (s, c) => notKind('partner')(s, c) ?? (s.player.money < Math.round(stakeOf(s, c) * 0.3) ? 'Not enough money' : null), hint: (s, c) => `−${fmtMoney(Math.round(stakeOf(s, c) * 0.3))}; 75% he is honest and the venture is worth 50% more, 25% he vanishes with it`, effect: (s, c) => { const m = fx.money(s, -Math.round(stakeOf(s, c) * 0.3)); if (chance(s, 0.75)) { bump(s, c, 0, 1.5); return fx.join(`${partner(s, c).replace(/^./, (x) => x.toUpperCase())} ${pv(s, c, 'buys', 'buy')} the better cargo`, m, 'worth 50% more'); } const x = ventureAt(s, c)!; x.odds = 0.05; return fx.join(`You never hear from ${partner(s, c)} again`, m, 'the venture is almost certainly lost (5%)'); } },
+      { label: 'Tell him to come home with what he has.', hidden: isKind('partner'), blocked: notKind('partner'), hint: () => 'No change', effect: (s, c) => `${partner(s, c).replace(/^./, (x) => x.toUpperCase())} ${pv(s, c, 'grumbles, and comes home with what he has', 'grumble, and come home with what they have')}.` },
       { label: 'Pay for the escort.', hidden: isKind('bandits'), blocked: (s, c) => notKind('bandits')(s, c) ?? (s.player.money < Math.round(stakeOf(s, c) * 0.1) ? 'Not enough money' : null), hint: (s, c) => `−${fmtMoney(Math.round(stakeOf(s, c) * 0.1))}; +15% to come home`, effect: (s, c) => { const m = fx.money(s, -Math.round(stakeOf(s, c) * 0.1)); bump(s, c, 0.15); return fx.join('The chief\'s horsemen ride with the caravan', m, '+15% to come home'); } },
       { label: 'Go round the long way.', hidden: isKind('bandits'), blocked: notKind('bandits'), hint: () => '+5% to come home; three months later', effect: (s, c) => { bump(s, c, 0.05, 1, 3); return 'The caravan turns back and takes the long road (+5%; three months later).'; } },
       { label: 'Send a gift to the quartermaster.', hidden: isKind('quartermaster'), blocked: (s, c) => notKind('quartermaster')(s, c) ?? (s.player.money < Math.round(stakeOf(s, c) * 0.08) ? 'Not enough money' : null), hint: (s, c) => `−${fmtMoney(Math.round(stakeOf(s, c) * 0.08))}; +12% you are paid; bribery exposure +3`, effect: (s, c) => { const m = fx.money(s, -Math.round(stakeOf(s, c) * 0.08)); bump(s, c, 0.12); s.player.bribeRisk += 3; return fx.join('Your bills move to the top of the pile', m, '+12% you are paid', '(bribery exposure +3)'); } },
       { label: 'Write to the general himself.', hidden: isKind('quartermaster'), blocked: notKind('quartermaster'), hint: (s) => `Your dignitas against his patience: +${Math.round(Math.min(15, player(s).dignitas / 10))}% you are paid`, effect: (s, c) => { const k = Math.min(15, player(s).dignitas / 10) / 100; bump(s, c, k); return `The general's secretary replies that your bills will be honoured (+${Math.round(k * 100)}%).`; } },
       { label: 'Pay what they ask.', hidden: isKind('tolls'), blocked: (s, c) => notKind('tolls')(s, c) ?? (s.player.money < tollCost(s, c) ? 'Not enough money' : null),
         hint: (s, c) => `−${fmtMoney(tollCost(s, c))}; +${Math.round(TOLLS.payOdds * 100)}% to come home`,
-        effect: (s, c) => { bump(s, c, TOLLS.payOdds); return fx.join(`${cap(partner(s, c))} pays, and gets a receipt in a language he cannot read (+${Math.round(TOLLS.payOdds * 100)}% to come home)`, fx.money(s, -tollCost(s, c))); } },
+        effect: (s, c) => { bump(s, c, TOLLS.payOdds); return fx.join(`${cap(partner(s, c))} ${pv(s, c, 'pays, and gets a receipt in a language he cannot read', 'pay, and get a receipt in a language they cannot read')} (+${Math.round(TOLLS.payOdds * 100)}% to come home)`, fx.money(s, -tollCost(s, c))); } },
       { label: 'Write to their court.', hidden: isKind('tolls'), blocked: notKind('tolls'),
         hint: (s, c) => `${pct(writeOdds(s, routeOf(s, c)))}: the cargo goes on free (+${Math.round(TOLLS.writeWin * 100)}% to come home; ${tollPeople(routeOf(s, c))}' regard for you +${TOLLS.writeRegard}); otherwise it is held ${TOLLS.writeDelay} months more (−${Math.round(-TOLLS.writeLose * 100)}%)`,
         effect: (s, c) => {

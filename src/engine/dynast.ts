@@ -8,6 +8,7 @@ import { addOpinion, age, gentes, log, player, shortName } from './util';
 import { TOGA_AGE } from './childState';
 import { dynastNow, dynastsNow, ledger, moveLedger, myDynast, rivalDynast } from './dynastState';
 import { rivals } from './rivalState';
+import { inRomeNow } from './presence';
 
 /** The faction his law offends. */
 const other = (s: GameState): Faction => (myDynast(s)?.faction === 'optimates' ? 'populares' : 'optimates');
@@ -52,7 +53,7 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => `${shortName(s.people[String(c.pid)])} is the greatest man in Rome, and his freedman has come to say that his master would be glad to count you among his friends. Everyone knows what it means: his men canvass for you and his favour opens doors, and when he calls, you come.`,
     options: [
       { label: 'Accept. Become one of his men.', hint: (s, c) => `His friends canvass for you in every election (votes +2, +4 once he owes you 2; −2 if you fall 3 into his debt); he will call on you, and you on him. ${shortName(s.people[String(c.pid)])} +15`,
-        effect: (s, c) => { const p = s.people[String(c.pid)]; s.sflags.dynastOf = p.id; s.flags.dynastLedger = 0; addOpinion(p, 15, 'You became one of my men'); return fx.join(`You go to ${shortName(p)}'s morning reception, and are taken in ahead of the line`, `${shortName(p)} +15`); } },
+        effect: (s, c) => { const p = s.people[String(c.pid)]; s.sflags.dynastOf = p.id; s.flags.dynastLedger = 0; addOpinion(p, 15, 'You became one of my men'); return fx.join(inRomeNow(s, p) ? `You go to ${shortName(p)}'s morning reception, and are taken in ahead of the line` : `He is not in Rome. You write to him, and his freedman carries the letter; the answer has your name in it twice, in ${shortName(p)}'s own hand`, `${shortName(p)} +15`); } },
       { label: 'Stay your own man.', hint: (s, c) => `Dignitas +1; ${shortName(s.people[String(c.pid)])} −5`, effect: (s, c) => { const p = s.people[String(c.pid)]; s.flags.dynastRefused = s.year; addOpinion(p, -5, 'You declined my friendship'); return fx.join('You send back a courteous letter that says nothing', fx.dignitas(s, 1), `${shortName(p)} −5`); } },
     ],
   },
@@ -71,11 +72,11 @@ const EV: Record<string, EventDef> = {
   dynast_ask: {
     id: 'dynast_ask', image: '🤝', title: () => 'What he owes you',
     valid: (s) => !!myDynast(s) && ledger(s) >= 1,
-    text: (s) => `${shortName(myDynast(s)!)} owes you ${ledger(s)}, and this morning he is in a generous temper. A word now would be heard.`,
+    text: (s) => `${shortName(myDynast(s)!)} owes you ${ledger(s)}, and ${inRomeNow(s, myDynast(s)!) ? 'this morning he is in a generous temper. A word now would be heard.' : 'though he is away, the freedman who keeps his affairs in Rome has a letter from him in a generous temper. A word now would reach him.'}`,
     options: [
       { label: 'Ask for money for your next campaign.', hint: (s) => `+8,000 denarii; his ledger −1${ledger(s) === 2 ? '; his canvassers fall back from +4 to +2' : ''}`, effect: (s) => fx.join('A banker brings it in the afternoon, with no paper', fx.money(s, 8000), moveLedger(s, -1)) },
-      { label: 'Ask him to speak for you in the Senate.', hint: (s) => `Influence +6; dignitas +2; his ledger −1${ledger(s) === 2 ? '; his canvassers fall back from +4 to +2' : ''}`, effect: (s) => fx.join('He names you in the House as a man of the future', fx.influence(s, 6), fx.dignitas(s, 2), moveLedger(s, -1)) },
-      { label: 'Ask nothing. Let the debt grow.', hint: (s) => `Nothing now; his men keep canvassing (votes +${ledger(s) >= 2 ? 4 : 2})`, effect: () => 'You say only that you are glad to see him well' },
+      { label: 'Ask him to speak for you in the Senate.', hint: (s) => `Influence +6; dignitas +2; his ledger −1${ledger(s) === 2 ? '; his canvassers fall back from +4 to +2' : ''}`, effect: (s) => fx.join(inRomeNow(s, myDynast(s)!) ? 'He names you in the House as a man of the future' : 'His letter is read in the House, and it names you as a man of the future', fx.influence(s, 6), fx.dignitas(s, 2), moveLedger(s, -1)) },
+      { label: 'Ask nothing. Let the debt grow.', hint: (s) => `Nothing now; his men keep canvassing (votes +${ledger(s) >= 2 ? 4 : 2})`, effect: (s) => (inRomeNow(s, myDynast(s)!) ? 'You say only that you are glad to see him well' : 'You write only that you are glad to hear he is well') },
     ],
   },
 };

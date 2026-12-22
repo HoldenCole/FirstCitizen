@@ -103,7 +103,7 @@ export function join(...parts: string[]): string {
   let out = '';
   for (const p of parts.filter(Boolean)) {
     if (!out) out = p;
-    else if (/[.!?…]$/.test(out)) out += ' ' + p.charAt(0).toUpperCase() + p.slice(1); // a new sentence starts with a capital
+    else if (/[.!?…]["”]?$/.test(out)) out += ' ' + p.charAt(0).toUpperCase() + p.slice(1); // a new sentence starts with a capital
     else if (p.startsWith('(')) out += ' ' + p;
     // after a bracket a capital starts a new sentence ("(no improvement this time). Officers' regard +2")
     else if (/\)$/.test(out)) out += (/^[A-Z‘“]/.test(p) ? '. ' : ', ') + p;

@@ -18,7 +18,7 @@ export function rulerWords(s: Pick<GameState, 'era' | 'year' | 'princepsId' | 'p
 function caesarWords(s: Pick<GameState, 'era' | 'year' | 'princepsId' | 'people'>, text: string): string {
   if (!text || !text.includes('Caesar') || !beforeCaesar(s)) return text;
   // a man's own name keeps it ("C. Julius Caesar", "Sex. Caesar")
-  return text
+  return text.replace(/\bnew Caesar\b/g, 'new Princeps')
     .replace(/(Julius |[A-Z][a-z]?\. |[a-z]us )?\bCaesar(['’]s)?/g, (m, name: string | undefined, poss: string | undefined, at: number, all: string) => {
       if (name) return m;
       const before = all.slice(0, at).trimEnd();

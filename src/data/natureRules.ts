@@ -135,7 +135,9 @@ export const BARS: { id: string; i: number; trait: string; why: string }[] = [
 ];
 
 /** One line more of the scene, for the man who has this temper. */
-export const COLOUR: Record<string, Record<string, string>> = {
+/** (A scene that comes often has several, and '' for the times when the temper says nothing: engine/nature.ts takes one by
+ *  the month.) */
+export const COLOUR: Record<string, Record<string, string | string[]>> = {
   bribe_offer: { honest: 'You have never taken money for your word. You notice that you have not yet told the freedman to go.', greedy: 'You know to a coin what eight thousand would buy, and you have already spent it twice.', deceitful: 'You count two ways to use this, and only one of them is what he is paying for.' },
   jugurtha_gold: { honest: 'You find that you are standing with your back to the chest.', greedy: 'The lid is open. You cannot remember who opened it.', cynical: 'You have wondered for years what a senator costs. Now you know, and it is less than you thought.' },
   jugurtha_commission: { craven: 'Your mouth is dry before the clerk has finished the first question.', honest: 'You did nothing you are ashamed of, and find how little that helps.' },
@@ -176,7 +178,23 @@ export const COLOUR: Record<string, Record<string, string>> = {
   su_terror: { craven: 'You have thought of what you will say to them, if they come: that you never liked him.', brave: 'You take the old sword down from its peg, and feel foolish, and keep it.' },
   plague: { craven: 'You wash your hands until the skin is raw.', brave: 'You had it as a boy, or think you had, and are not afraid.', pious: 'You have had the household make its prayers twice a day since the first cart went by.' },
   battle_crisis: { craven: 'You look behind you, to see how far it is to the horses.', brave: 'You have been waiting for this all morning.', calm: 'It goes very quiet in your head. You see the whole field, as if from a hill.' },
-  soldier_fight: { craven: 'Your bowels have turned to water. So have those of the man beside you, and neither of you will ever speak of it.', brave: 'You hear someone laughing, and it is you.' },
+  soldier_fight: { craven: [
+    'Your bowels have turned to water. So have those of the man beside you, and neither of you will ever speak of it.',
+    'You have moved half a step behind the next man\'s shield. He knows it, and says nothing.',
+    '',
+    'You count the ranks in front of you, and then you count them again.',
+    'You were sick behind the baggage before it began, and feel better, and are ashamed of feeling better.',
+    '',
+    'Your hand will not close on the sword. You look at it as if it were somebody else\'s, and then it closes.',
+    'You have promised something to every god you can think of, and one that you made up.',
+    '',
+  ], brave: [
+    'You hear someone laughing, and it is you.',
+    'You have been cold since you got up, and now you are not.',
+    '',
+    'You find that you have been singing under your breath, the one about the baker.',
+    '',
+  ] },
   mutiny: { calm: 'You finish the letter you were writing, and sand it, and go out to them.', craven: 'You can hear them from inside the tent. It sounds like the sea.' },
   pirates_taken: { charismatic: 'You ask the one with the gold in his ears where he bought them, and he tells you.', craven: 'You give your name in full, and what your house is worth, before anyone has asked.' },
   omen: { cynical: 'You notice who is watching you to see how you take it.', pious: 'You cover your head, before anyone has said a word.' },

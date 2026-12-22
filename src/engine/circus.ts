@@ -35,7 +35,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, pick, randInt, weightedPick } from './rng';
 import * as fx from './effects';
-import { addOpinion, age, fmtMoney, log, player, sgn, shortName } from './util';
+import { addOpinion, age, fmtMoney, isPrinceps, log, player, sgn, shortName } from './util';
 import { atLeisure } from './scaena';
 import { reigningPrinceps } from './court';
 import { isChristian } from './religionState';
@@ -298,7 +298,7 @@ function starText(s: GameState, c: Ctx): string {
   const era = s.year >= 95 && s.year <= 99 ? '\n\nScorpus died at the turning post a little while ago, twenty-six years old with 2,048 victories, and the Circus wants a new hero.'
     : s.year >= 135 && s.year <= 146 ? '\n\nDiocles the Lusitanian has won more than a thousand races and is richer than most senators, and every boy in the stables means to be the next.'
     : '';
-  return `${NAME_OF(c)}, a driver for ${NAME[col]}, is ${c.age} years old and has won ${c.wins} races in two seasons. He was born a slave in the stables, and the master of the faction has given him a four-horse team at last. He stands in your atrium in his ${TUNIC[col]} tunic, with the leather bands still wound round his chest and the curved knife at his belt that cuts a driver free of the reins when he falls.\n\nHe asks whether ${manOfYourRank(s)} will put his name behind him. The horses that win the great races come from Spain and Cappadocia, and cost more than the faction will spend on a boy.${era}`;
+  return `${NAME_OF(c)}, a driver for ${NAME[col]}, is ${c.age} years old and has won ${c.wins} races in two seasons. He was born a slave in the stables, and the master of the faction has given him a four-horse team at last. He stands in your atrium in his ${TUNIC[col]} tunic, with the leather bands still wound round his chest and the curved knife at his belt that cuts a driver free of the reins when he falls.\n\nHe asks whether ${isPrinceps(s) ? 'Caesar' : manOfYourRank(s)} will put his name behind him. The horses that win the great races come from Spain and Cappadocia, and cost more than the faction will spend on a boy.${era}`;
 }
 
 // ————— the curse at the gates —————

@@ -37,9 +37,11 @@ function add(s: GameState, n: number): string {
 export const saleSum = (s: GameState) => Math.floor(vols(s) / 2) * 8;
 const haggle = (s: GameState) => fx.checkChance(s, 'stewardship', 6);
 
+const athome = (s: GameState): boolean => s.player.inRome && !s.player.command && !s.player.soldier && !s.player.staffPost && !(s.era === 'civil_war' && s.sflags.cwRebel === s.playerId);
 export function libraryMonthly(s: GameState): void {
   const pc = player(s);
   if (s.gameOver || s.pending.length || pc.exiled || age(s, pc) < 25) return;
+  if (!athome(s)) return; // no dealer comes to a house whose master is away, or in arms against Rome
   if (age(s, pc) >= 60 && vols(s) >= 800 && !s.flags.libraryGiven && !s.flags.libraryAsked && chance(s, 0.02)) { s.flags.libraryAsked = 1; s.pending.push({ eventId: 'library_bequest', ctx: {} }); return; }
   if (s.player.money < 0 && vols(s) >= 300 && (s.flags.librarySoldAt === undefined || s.stats.monthsPlayed - s.flags.librarySoldAt >= 36) && chance(s, 0.04)) { s.flags.librarySoldAt = s.stats.monthsPlayed; s.pending.push({ eventId: 'library_sale', ctx: {} }); return; }
   if (s.flags.libraryAt !== undefined && s.stats.monthsPlayed - s.flags.libraryAt < 30) return;
@@ -53,6 +55,7 @@ export function libraryMonthly(s: GameState): void {
 const EV: Record<string, EventDef> = {
   library_offer: {
     id: 'library_offer', image: '📚', title: () => 'A bookseller at the door',
+    valid: athome,
     text: (s, c) => `A dealer from the Argiletum, where the booksellers have their stalls, has ${String(c.name)}: ${Number(c.vols)} rolls, asking ${Number(c.cost).toLocaleString()} denarii. ${vols(s) ? `Your library holds ${vols(s).toLocaleString()} rolls.` : 'You have no library worth the name.'} Every 500, 1,500 and 3,000 rolls make a man more learned.`,
     options: [
       { label: 'Buy them all.', hint: (_s, c) => `−${Number(c.cost).toLocaleString()} denarii; +${Number(c.vols)} rolls`,
@@ -66,7 +69,7 @@ const EV: Record<string, EventDef> = {
   },
   library_sale: {
     id: 'library_sale', image: '📦', title: () => 'A dealer in the atrium',
-    valid: (s) => vols(s) >= 300,
+    valid: (s) => vols(s) >= 300 && athome(s),
     text: (s) => `Word of your debts has reached the Argiletum. A bookdealer has come to look over your library of ${vols(s).toLocaleString()} rolls, and offers ${saleSum(s).toLocaleString()} denarii for half of it, the best half.`,
     options: [
       { label: 'Sell him half.', hint: (s) => `+${saleSum(s).toLocaleString()} denarii; the library falls to ${Math.floor(vols(s) / 2).toLocaleString()} rolls; dignitas −1 for a gentleman who sells his books`,

@@ -451,7 +451,7 @@ export function ventureReturn(s: GameState, kind: string, stake: number, mult?: 
 }
 
 const SHIPS = ['Fortuna', 'Isis', 'Concordia', 'Felicitas', 'Castor', 'Delphinus', 'Victoria', 'Pax', 'Spes', 'Minerva', 'Neptunus', 'Aurora', 'Tyche', 'Europa', 'Ceres'];
-const PARTNERS = ['Lucius Rufus of Puteoli', 'Gnaeus Octavius the shipper', 'the freedman Philargyrus', 'a Syrian called Barsimso', 'Aulus Caecina of Ostia', 'the brothers Seius', 'a Greek of Delos named Nicanor', 'Titus Pinnius, an old soldier', 'Marcus Vettius of Puteoli', 'the Alexandrian Theon'];
+const PARTNERS = ['Lucius Rufus of Puteoli', 'Gnaeus Octavius the shipper', 'the freedman Philargyrus', 'a Syrian called Barsimso', 'Aulus Caecina of Ostia', 'the brothers Seius', 'a Greek of Delos named Nicanor', 'the old soldier Titus Pinnius', 'Marcus Vettius of Puteoli', 'the Alexandrian Theon'];
 /** "the brothers Seius manage", "Theon manages" */
 export const partnerVerb = (partner: string, one: string, many: string): string => (/^the brothers /.test(partner) ? many : one);
 const CARAVANS = ['a mule train', 'a column of wagons', 'a string of forty pack-ponies'];
@@ -479,11 +479,25 @@ export function financeVenture(s: GameState, kind: string): string {
 
 const HOME_GOOD = [
   (c: string, p: string, sea: boolean) => `${c.replace(/^./, (x) => x.toUpperCase())} ${sea ? 'ties up at Ostia, low in the water,' : 'comes in off the road, the animals heavy laden,'} and ${p} ${partnerVerb(p, 'comes', 'come')} to your door with the accounts.`,
-  (c: string, p: string) => `${p.replace(/^./, (x) => x.toUpperCase())} ${partnerVerb(p, 'brings', 'bring')} ${c} home a week early and sells before the market turns.`,
+  (c: string, p: string) => `${p.replace(/^./, (x) => x.toUpperCase())} ${partnerVerb(p, 'brings', 'bring')} ${c} home a week early and ${partnerVerb(p, 'sells', 'sell')} before the market turns.`,
   (c: string) => `${c.replace(/^./, (x) => x.toUpperCase())} comes home battered but whole, and the cargo sells at once.`,
 ];
+/** How a ship is lost, by the road she sails: three ends to each, so that the dice fall as they always did. Pirates are
+ *  on the western roads only before Pompeius swept the sea in 67 BC. */
+function lostAtSea(s: GameState, kind: string): string[] {
+  const free = s.year >= -66;
+  switch (kind) {
+    case 'grain_sicily': return ['went down off the Lucanian coast with all hands', free ? 'was driven ashore below Rhegium and broke up' : 'was taken by pirates in sight of Sicily', 'struck in the strait by Messana and broke up'];
+    case 'wine_gaul': return ['went down off the Ligurian coast with all hands', free ? 'was wrecked at the mouths of the Rhône' : 'was taken by pirates off the islands by Massilia', 'ran on the rocks of Corsica and broke up'];
+    case 'oil_spain': return ['went down off the Spanish coast with all hands', free ? 'was wrecked in the strait between Corsica and Sardinia' : 'was taken by pirates off the Balearic Isles', 'ran on the rocks of Sardinia and broke up'];
+    case 'tin_britain': return ['went down in the Ocean with all hands', 'was driven ashore on the coast of Gaul and stripped by the people there', 'sailed north from Gades and was not seen again'];
+    case 'grain_egypt': return ['went down off Crete with all hands', 'was driven on the rocks of Malta', 'ran aground in the Syrtes and broke up'];
+    case 'east_luxuries': return ['went down in the monsoon with all hands', 'was taken by pirates on the coast of India', 'struck a reef in the Red Sea and broke up'];
+    case 'grain_euxine': return ['went down in the Black Sea with all hands', 'was driven ashore on the coast of Thrace and stripped by the people there', 'struck on the rocks at the mouth of the straits and broke up'];
+    default: return ['went down off the coast with all hands', free ? 'was wrecked on a lee shore' : 'was taken by pirates', 'ran aground and broke up'];
+  }
+}
 const HOME_BAD: Record<string, string[]> = {
-  sea: ['went down off the coast with all hands', 'was taken by pirates off Crete', 'ran aground in the Syrtes and broke up'],
   land: ['never came back from the forests', 'was ambushed in the passes', 'was seized by a chieftain who wanted it more than he wanted your friendship'],
   army_supply: ['the quartermasters refuse to pay: the legion has moved on', 'the general\'s accounts are seized, and your bills with them'],
   asia_taxes: ['the province cannot pay', 'the company\'s collectors are driven out of the cities'],
@@ -526,7 +540,7 @@ export function venturesMonthly(s: GameState, lines: string[]): void {
     } else {
       const salvage = Math.round(x.stake * 0.2 * rand(s));
       s.player.money += salvage;
-      const pool = HOME_BAD[x.kind] ?? HOME_BAD[v.sea ? 'sea' : 'land'];
+      const pool = HOME_BAD[x.kind] ?? (v.sea ? lostAtSea(s, x.kind) : HOME_BAD.land);
       const why = HOME_BAD[x.kind] ? pick(s, pool) : `${c} ${pick(s, pool)}`;
       const t = `Your venture is lost: ${v.name}, ${why}. ${salvage ? `You salvage ${fmtMoney(salvage)} of the ${fmtMoney(x.stake)} staked.` : `The whole ${fmtMoney(x.stake)} is gone.`}`;
       log(s, t, 'bad');
