@@ -148,7 +148,7 @@ export const ACTION_BANDS: Record<keyof typeof ACTION_ROLES, string> = {
     grain_supply hold_court rouse_plebs purple_bid cross_rubicon fund_cause rally_cause feud_reconcile feud_terms feud_dirt
     seek_priesthood mithraeum petition_post post_duty post_skim post_resign abroad_season seek_staff_post staff_duty hold_assizes
     seek_prorogation aedile_games aedile_works quaestor_skim quaestor_grain praetor_edict praetor_quaestio seek_command_senate
-    seek_command_people lend_to_senator call_loan receive_callers keep_lupercalia borrow call_favour court_legacy
+    seek_command_people lend_to_senator call_loan receive_callers keep_lupercalia borrow repay_debt call_favour court_legacy
     call_in_favour ask_favour market_day petition_religion petition_citizenship father_help vestal_intercede counter_rival seek_board
     praetura_ask tres_ask board_mint board_watch board_freedom board_streets exs_recall_letter exs_foe_letter lib_redime lib_salutat lib_monumentum
     lib_magister lib_sevir enlist_ranks institor_send mercator_go ride_frontier court_provincials write_to_rome treat_rival`,

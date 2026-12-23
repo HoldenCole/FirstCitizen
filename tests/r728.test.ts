@@ -19,6 +19,10 @@ import { comers } from '../src/engine/primaComitia';
 import { createNewGame } from '../src/engine/newgame';
 import { bringBrides } from '../src/engine/sponsae';
 import { marriageCandidates } from '../src/engine/family';
+import { candidateScore } from '../src/engine/elections';
+import { officiaMonthly } from '../src/engine/officia';
+import { upcoming, whenComing } from '../src/engine/calendar';
+import { yearBehind } from '../src/ui/accounts';
 import { ACTIONS } from '../src/engine/actions';
 import { DECISIONS } from '../src/engine/decisions';
 import { age } from '../src/engine/util';
@@ -162,5 +166,29 @@ describe('R728: brides for a young man', () => {
     const pe = s.pending.at(-1)!; expect(pe.eventId).toBe('near_given'); expect(EVENTS.near_given.text(s, pe.ctx)).toContain('silver cup');
     const d = DECISIONS.find((x) => x.id === 'apprentice_advocate')!;
     const named = d.run(s); expect(named).toMatch(/[A-Z][a-z]*\. [A-Z][a-z]+/); expect(named).toMatch(/his opinion \+\d/);
+  });
+});
+
+describe('R728: the small faults', () => {
+  const game = () => { const s = createNewGame({ praenomen: 'Marcus', nomen: 'Valerius', background: 'nobilis', scenario: 'catiline', seed: 7 }); s.pending = []; s.player.inRome = true; s.player.money = 50_000; return s; };
+  it('lets him repay a friend and a great man, and has the money asked for within two years', () => {
+    const s = game(), p = men2(s), a = ACTIONS.find((x) => x.id === 'repay_debt')!; expect(a.visible!(s)).toBe(false);
+    s.player.bonds = [{ kind: 'gratia', pid: p.id, since: s.stats.monthsPlayed, why: 'he lent you 20,000 denarii without interest', sum: 20_000 }]; expect(a.visible!(s)).toBe(true);
+    const later = JSON.parse(JSON.stringify(s)) as GameState; later.stats.monthsPlayed += 20; officiaMonthly(later); expect(later.pending.map((e) => e.eventId)).toContain('officium_loan');
+    expect(a.run(s, `${p.id}|bond`)).toMatch(/−20,000/); expect(s.player.money).toBe(30_000); expect(s.player.bonds).toEqual([]);
+    s.player.debts = [{ personId: p.id, amount: 68_000, due: 0 }]; expect(a.blocked!(s)).toMatch(/68,000/);
+    s.player.money = 70_000; a.run(s, `${p.id}|debt`); expect(s.player.debts).toEqual([]); expect(s.player.money).toBe(2_000);
+  });
+  it('has no boni combine against a boy nobody has heard of, and no trial next month for a year', () => {
+    const s = game(); s.player.candidacy = { office: 'military_tribune', year: s.year, spent: 0, canvass: 0, endorsements: [], bribes: 0 } as unknown as GameState['player']['candidacy'];
+    expect(JSON.stringify(candidateScore(s, s.people[s.playerId], 'military_tribune'))).not.toContain('boni combine'); s.flags.boniUntil = s.year + 1; expect(JSON.stringify(candidateScore(s, s.people[s.playerId], 'military_tribune'))).toContain('boni combine');
+    s.player.trial = { playerRole: 'defendant', year: s.year, month: s.month + 1, prosecutorId: men2(s).id, charge: 'civil' } as unknown as GameState['player']['trial'];
+    const mine = () => upcoming(s).find((c) => c.text === 'your trial')!; expect(whenComing(mine())).toBe('next month');
+    s.people[s.playerId].currentOffice = 'quaestor'; expect(whenComing(mine())).toBe('when you lay down your office');
+  });
+  it('tells the year by what he did in it, not by his lessons', () => {
+    const s = game(), y = s.year - 1; s.log.push({ year: y, month: 3, text: 'You finish your studies: The Art of War (Res militaris).', kind: 'good' });
+    s.player.houseHistory.push(`${-y} BC: M. Valerius won his case against P. Servilius Ahala over the farm.`);
+    expect(yearBehind(s, [])[0]).toMatch(/won his case/);
   });
 });

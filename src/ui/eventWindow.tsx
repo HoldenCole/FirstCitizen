@@ -83,9 +83,9 @@ function Busts({ s, sc, w }: { s: GameState; sc: EventScene; w: number }) {
   return <div class="ev-busts" aria-hidden="true">{rest.map((p, i) => <div class={`ev-bust back b${i}`} key={p.id}><Face p={p} s={s} w={Math.round(sizes[i])} bare /></div>)}<div class="ev-bust" key={a.id}><Face p={a} s={s} w={w} bare /></div></div>;
 }
 /** Their names under them, which open their pages; once it is answered, how the speaker took it. */
-function Names({ s, sc }: { s: GameState; sc: EventScene }) {
+function Names({ s, sc, side }: { s: GameState; sc: EventScene; side?: boolean }) {
   const moved = (p: Person): string => { const d = sc.chose && sc.stood ? p.opinion - (sc.stood[p.id] ?? p.opinion) : 0; return d >= 12 ? 'much warmer to you' : d >= 3 ? 'warmer to you' : d <= -12 ? 'turned against you' : d <= -3 ? 'cooler to you' : ''; };
-  return <p class="ev-names">{sc.cast.map((p, i) => { const m = moved(p); return <span key={p.id}>{i ? ', ' : ''}<button class="ev-name" onClick={() => store.showPerson(p.id)}>{shortName(p)}</button>{Number.isFinite(p.birthYear) ? ` ${age(s, p)}` : ''}{m && <i class={/warmer/.test(m) ? 'good' : 'bad'}> {m}</i>}</span>; })}</p>;
+  return <p class="ev-names">{(side ? [...sc.cast.slice(1), ...sc.cast.slice(0, 1)] : sc.cast).map((p, i) => { const m = moved(p); return <span key={p.id}>{i ? ', ' : ''}<button class="ev-name" onClick={() => store.showPerson(p.id)}>{shortName(p)}</button>{Number.isFinite(p.birthYear) ? ` ${age(s, p)}` : ''}{m && <i class={/warmer/.test(m) ? 'good' : 'bad'}> {m}</i>}</span>; })}</p>;
 }
 /** Portraits as faces go into the picture; as coins they stay beside the title. */
 const inPicture = (sc: EventScene): boolean => facesShown() && sc.cast.length > 0;
@@ -97,7 +97,7 @@ const nightIn = (sc: EventScene, x?: Subject): boolean => (x && 'piece' in x ? D
 const nightClass = (sc: EventScene, x?: Subject): string => (nightIn(sc, x) && !(x && 'still' in x && INDOORS.has(sc.view.place) && !x.setting) ? 'pl-night' : '');
 function Side({ s, sc }: { s: GameState; sc: EventScene }) {
   const big = inPicture(sc), x = subjectIn(sc, big), art = useMemo(() => (x ? drawnSubject(sc, x, 'tall') : tallPlate(sc.view, { troupe: sc.troupe, self: sc.self, me: sc.me, empty: big })), [sc, big]);
-  return <div class="ev-side"><div class={`ev-tall ${nightClass(sc, x)}`} data-place={sc.view.place}><div class="ev-ground" aria-hidden="true" dangerouslySetInnerHTML={{ __html: art }} />{big && <><Busts s={s} sc={sc} w={innerWidth >= 1600 ? 400 : 330} /><Names s={s} sc={sc} /></>}</div></div>;
+  return <div class="ev-side"><div class={`ev-tall ${nightClass(sc, x)}`} data-place={sc.view.place}><div class="ev-ground" aria-hidden="true" dangerouslySetInnerHTML={{ __html: art }} />{big && <><Busts s={s} sc={sc} w={innerWidth >= 1600 ? 400 : 330} /><Names s={s} sc={sc} side /></>}</div></div>;
 }
 
 /** The place across the head of the window, unless it stands at its side; whoever is there, and the title. */

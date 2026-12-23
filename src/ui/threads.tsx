@@ -9,7 +9,7 @@ import { god as templeGod } from '../engine/templeVow';
 import { aemulus } from '../engine/aemulus';
 import { gentes, shortName, yearLabel } from '../engine/util';
 import { absMonth } from '../engine/courts';
-import { upcoming, whenText } from '../engine/calendar';
+import { upcoming, whenComing } from '../engine/calendar';
 import { RETURN as SEA_RETURN, SINGLE_RETURN as SEA_SINGLE } from '../engine/seaLoan';
 import { interest } from '../engine/alimenta';
 import { PROVINCES } from '../data/world';
@@ -56,7 +56,7 @@ export function Threads({ s }: { s: GameState }) {
   if (hasSecretary(s)) items.push({ text: `${sec(s)}, your ${s.flags.secFreed === 1 ? 'freedman' : 'slave'} secretary, writes your letters: loyalty ${Math.round(secLoyal(s))}%.`, tip: 'His loyalty decides whether an enemy can buy your letters, and whether he publishes them after your death (only if freed).' });
   if (s.sflags.templeGod) items.push({g: 'due', go: 'actions',  text: `Your temple of ${templeGod(s)} is being built (${(s.flags.templeAt ?? 0) > s.stats.monthsPlayed ? 'the work has stopped' : ['', 'the site bought', 'the contract let', 'the walls rising'][s.flags.templeStage ?? 1] ?? 'nearly done'}).` });
   const cal = upcoming(s);
-  if (cal.length) items.push({g: 'due', text: `Ahead: ${cal.map((c) => `${c.text} (${whenText(c.months)})`).join(' · ')}.`, tip: 'The fixed dates of the next six months: market days, festivals, elections, trials and money falling due.' });
+  if (cal.length) items.push({g: 'due', text: `Ahead: ${cal.map((c) => `${c.text} (${whenComing(c)})`).join(' · ')}.`, tip: 'The fixed dates of the next six months: market days, festivals, elections, trials and money falling due.' });
   if (s.sflags.hospes) items.push({ text: `Guest-friend of ${s.sflags.hospes} of ${s.sflags.hospesAt} (${s.flags.hospesBond ?? 1}/5): his house is yours, and yours his.`, tip: 'Hospitium passes to your heirs. His son may come to stay; in bad years he may ask for shelter, and if you are exiled his door is open.' });
   if (s.sflags.tutelaOf && s.people[s.sflags.tutelaOf]?.alive) items.push({ text: `Guardian of ${shortName(s.people[s.sflags.tutelaOf])}'s estate (${(s.flags.tutelaEstate ?? 0).toLocaleString()} denarii) until he comes of age at 14.`, cls: (s.flags.tutelaSkim ?? 0) > 0 ? 'bad' : undefined, pid: s.sflags.tutelaOf });
   if (s.flags.libraryVols) items.push({ text: `Your library: ${s.flags.libraryVols.toLocaleString()} rolls.`, tip: "Booksellers call every few years. At 500, 1,500 and 3,000 rolls your learning rises. The library passes to your heir, unless in old age you give it to the people." });

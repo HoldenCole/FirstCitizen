@@ -30,6 +30,7 @@ export function HonosCount({ s }: { s: GameState }) {
   useEffect(() => { if (at >= 0) ways.current?.scrollIntoView({ block: 'nearest', behavior: document.documentElement.dataset.still !== undefined ? 'auto' : 'smooth' }); }, [at]);
   const h = honosOf(s), foe = h && s.people[h.foe];
   if (!h || !foe || h.phase === 'over' || s.player.generation !== 1 || (h.phase === 'count' && !h.bill)) return null;
+  if (h.phase === 'court' && s.player.trial?.prosecutorId !== h.foe) return null; // it has been heard (R728)
   const f = shortName(foe), me = player(s), faces = facesShown();
   const done = (go: () => void) => { go(); store.commit(); };
   const left = `${['No errands', 'One errand', 'Two errands', 'Three errands'][h.left]} left this month`;
