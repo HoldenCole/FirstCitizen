@@ -83,7 +83,7 @@ describe('what is shut, and why', () => {
     const s = make(); s.sflags.libKin = 'mater';
     expect(EVENTS.last_accounts && RETOLD.last_accounts[0][1]).toMatch(/old master/);
     const t = EVENTS.mother_marriage.text(s, {});
-    expect(t).not.toMatch(/Your father/); expect(t).toMatch(/seventeen/);
+    expect(t).not.toMatch(/Your father/); expect(t).toMatch(/nineteen/);
     const u = createNewGame({ praenomen: 'Marcus', nomen: 'Vibius', background: 'plebs', seed: 5, scenario: 'social' });
     expect(EVENTS.mother_marriage.text(u, {})).toMatch(/Your father/);
   });

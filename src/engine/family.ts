@@ -19,7 +19,7 @@ import { teacherBonus } from './commerce';
 import { applyWill, dropWill, fertilityBoost, isEmancipated } from './decisionState';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { makePerson } from './newgame';
-import { addOpinion, addRelation, addYears, age, fullName, gentes, log, nextOrdinal, player, playerFamilyMembers, rankOf, shortName, STAT_KEYS, yearLabel, yearsBetween, diesHow } from './util';
+import { addOpinion, addRelation, addYears, age, fullName, gentes, log, nextOrdinal, player, playerFamilyMembers, rankOf, shortName, STAT_KEYS, yearLabel, yearsBetween, diesHow, WED_AGE } from './util';
 import { inheritDynast } from './dynastState';
 import { inheritFollowing } from './followingState';
 import { veiled } from './virgoState';
@@ -77,12 +77,15 @@ export function bloodKin(a: Person, b: Person): boolean {
 /** Months after a wife's or a husband's death in which no match is made. */
 const MOURNED = 3;
 /** Why no match can be made for this one now, whoever is asked: a prisoner arranges nothing, and no father gives his
- *  daughter to a man under sentence. An exile still settles his children's matches by letter. */
+ *  daughter to a man under sentence, nor to one who is not there to lead her home. Nobody marries before eighteen. An exile still settles his children's matches by letter. */
 export function matchBar(s: GameState, forId: string): string | null {
   if (captiveBar(s)) return captiveBar(s);
   const who = s.people[forId];
   const lost = Object.values(s.people).find((p) => !p.alive && p.spouseId === forId && p.deathYear !== undefined && yearsBetween(p.deathYear, s.year) * 12 + s.month - (p.diedMonth ?? 0) < MOURNED);
   if (who && lost && !who.spouseId) return `${shortName(lost)} is hardly buried. Nobody will talk about a wedding with ${forId === s.playerId ? 'you' : shortName(who)} for another month or two.`;
+  // his own wedding wants him there: the groom leads her home from her father's door
+  if (forId === s.playerId && !who?.exiled && !s.player.inRome) return s.player.soldier ? 'You are with the legion. A wedding must wait until you are home.' : 'You are away from Rome. A wedding must wait until you are home.';
+  if (who && !who.exiled && age(s, who) < WED_AGE) return `${forId === s.playerId ? 'You are' : `${shortName(who)} is`} too young to marry.`;
   return who?.exiled ? `${forId === s.playerId ? 'You are' : `${shortName(who)} is`} in exile: no house gives its daughter to a man under sentence.` : null;
 }
 
@@ -101,8 +104,8 @@ export function marriageCandidates(s: GameState, forId: string): Match[] {
     // Antonia is offered by the Antonii, not by the house of the husband she buried (engine/gensName.ts)
     const { fam, label } = matchHouse(s, p);
     const a = age(s, p);
-    if (wantGender === 'f' && (a < 14 || a > 38)) continue;
-    if (wantGender === 'm' && (a < 18 || a > 60)) continue;
+    if (wantGender === 'f' && (a < WED_AGE || a > 38)) continue;
+    if (wantGender === 'm' && (a < WED_AGE || a > 60)) continue;
     if (Math.abs(a - myAge) > 25) continue;
     const theirs = housePrestige(s, fam.id);
     const gap = (theirs - standing) / 40;

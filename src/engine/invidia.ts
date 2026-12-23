@@ -41,7 +41,7 @@ export function invidiaMonthly(s: GameState): void {
   if (e < EMINENT) return;
   if (e >= TOWERING && since(s, 'invCoalAt') >= 60 && chance(s, 0.03)) { s.flags.invCoalAt = s.stats.monthsPlayed; s.pending.push({ eventId: 'inv_coalition', ctx: { ids: leaders(s).map((p) => p.id).join(',') } }); return; }
   const f = oldFriend(s);
-  if (f && since(s, 'invFriendAt') >= 36 && chance(s, 0.03)) { s.flags.invFriendAt = s.stats.monthsPlayed; s.pending.push({ eventId: 'inv_friend', ctx: { pid: f.id } }); return; }
+  if (f && s.player.inRome && since(s, 'invFriendAt') >= 36 && chance(s, 0.03)) { s.flags.invFriendAt = s.stats.monthsPlayed; s.pending.push({ eventId: 'inv_friend', ctx: { pid: f.id } }); return; }
   if (s.player.inRome && honN(s) < HONOURS.length && since(s, 'invHonAt') >= 48 && chance(s, 0.03)) { s.flags.invHonAt = s.stats.monthsPlayed; s.pending.push({ eventId: 'inv_honours', ctx: { by: pick(s, leaders(s, 5))?.id ?? '' } }); }
 }
 

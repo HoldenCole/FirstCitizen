@@ -251,7 +251,7 @@ function PowerCard({ s, def }: { s: GameState; def: PowerDef }) {
   if (!knownToRome(s, def.id)) return <HearsayCard s={s} def={def} />;
   const f = foreignView(s, def.id)!;
   const ruler = rulerNow(s, def.id);
-  const reign = rulerIn(def, s.year);
+  const reign = rulerIn(def, s.year, s.month);
   const own = reign && reign.name === ruler ? reign : undefined;
   // his head as it was struck on coins, his own or Rome's (src/ui/foreignCoin.ts, R486)
   const coin = rulerCoin(def, ruler, s.year);

@@ -55,7 +55,7 @@ export function embassyTargets(s: GameState): { pid: string; foe?: string }[] {
   return out;
 }
 
-const isQueen = (s: GameState, id: string, name: string) => { const d = POWER_DEFS[id]; return !!d && rulerIn(d, s.year)?.queen === true && rulerIn(d, s.year)?.name === name; };
+const isQueen = (s: GameState, id: string, name: string) => { const d = POWER_DEFS[id]; return !!d && rulerIn(d, s.year, s.month)?.queen === true && rulerIn(d, s.year, s.month)?.name === name; };
 /** As the World tab names him (engine/abroad.ts rulerStyle): "King Antiochus IV of the Seleucid Kingdom", "Chief
  *  Ariovistus of Germania"; a title that is a name of its own is left to theRuler: "Orodes II of Parthia". */
 function styled(s: GameState, id: string, name: string): string {

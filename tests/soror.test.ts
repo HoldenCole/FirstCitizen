@@ -11,7 +11,7 @@ import { FAMA_UNTIL, KEEP_CHILD, KEEP_HER, KEEP_KIDS_YEARLY, KEEP_SHORT, LATE_MA
 import type { Family, GameState, Person } from '../src/engine/types';
 
 /** A grown head of a citizen house in 91 BC, his father dead, with one sister of the given age (any others are put away). */
-function house(sisterAge = 16, seed = 71, background: 'nobilis' | 'heir' = 'nobilis') {
+function house(sisterAge = 19, seed = 71, background: 'nobilis' | 'heir' = 'nobilis') {
   const s = createNewGame({ praenomen: 'Gaius', nomen: 'Octavius', background, seed, scenario: 'social' });
   const pc = s.people[s.playerId];
   pc.birthYear = s.year - 30;
@@ -79,7 +79,7 @@ function readable(s: GameState, ev: { eventId: string; ctx: Record<string, strin
 }
 
 it('the head of the house is sent suitors for his sister: a rich house, a rival house, a consular, and the man she loves', () => {
-  const { s, w } = house(16);
+  const { s, w } = house(19);
   const rf = setRival(s);
   const cons = makeConsular(s, [rf.id]);
   expect(headsHouse(s)).toBe(true);
@@ -152,19 +152,19 @@ it('the head of the house is sent suitors for his sister: a rich house, a rival 
 });
 
 it('no match while your father lives, and no scenes for a boy, an exile or a crowded month', () => {
-  const heir = house(16, 71, 'heir');
+  const heir = house(19, 71, 'heir');
   expect(headsHouse(heir.s)).toBe(false);
   expect(run(heir.s, 1500)).not.toContain('soror_sponsalia');
 
-  const boy = house(16);
+  const boy = house(19);
   boy.pc.birthYear = boy.s.year - 16;
   expect(run(boy.s, 1500)).toEqual([]);
 
-  const exile = house(16);
+  const exile = house(19);
   exile.pc.exiled = true;
   expect(run(exile.s, 1500)).toEqual([]);
 
-  const busy = house(16);
+  const busy = house(19);
   for (let i = 0; i < 1500; i++) { busy.s.pending = [{ eventId: 'contio_called', ctx: {} }]; delete busy.s.flags.sororAt; sororMonthly(busy.s); }
   expect(busy.s.pending.map((e) => e.eventId)).toEqual(['contio_called']);
 });

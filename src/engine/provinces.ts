@@ -399,7 +399,7 @@ export const KING_COURT = { rightYou: 5, rightAtt: 5, payYou: -5, payAtt: -5, re
  *  court for the rival claimants (never the king: engine/hospites.ts). Empty when the province has no such neighbour. */
 export function kingNeighbour(s: GameState, prov: string): Ctx {
   const ids = powersNow(s).filter((d) => {
-    const king = rulerNow(s, d.id), r = rulerIn(d, s.year);
+    const king = rulerNow(s, d.id), r = rulerIn(d, s.year, s.month);
     return (d.kind === 'kingdom' || d.kind === 'empire') && bordersIn(d, s.year).includes(prov) && ['client', 'ally'].includes(footingIn(d, s.year)) && !atWarWithRome(s, d.id) && !!king && !(r?.queen && r.name === king);
   }).map((d) => d.id);
   if (!ids.length) return {};

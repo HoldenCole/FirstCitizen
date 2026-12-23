@@ -209,7 +209,7 @@ describe('those nearest to you', () => {
     expect(mindOf(s, w).feud).toBeUndefined();
   });
   it('prompts you when a child is of an age to marry, once in four years', () => {
-    const s = game(); const k = child(s, 'f', 17);
+    const s = game(); const k = child(s, 'f', 20);
     for (const f of Object.values(s.families)) if (!f.isPlayer) f.relation = 60;
     person(s, { birthYear: s.year - 24 }, house(s).id);
     s.stats.monthsPlayed = 200;

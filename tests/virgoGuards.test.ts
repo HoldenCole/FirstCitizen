@@ -12,10 +12,10 @@ it('a daughter vowed to Christ is offered to no suitor and seals no peace', () =
   const pc = player(s);
   pc.birthYear = s.year - 50;
   // a daughter of marrying age under his roof
-  const d: Person = { ...JSON.parse(JSON.stringify(pc)), id: 'vd1', gender: 'f', fatherId: pc.id, birthYear: s.year - 17, spouseId: undefined, betrothedTo: undefined, childrenIds: [], offices: [], vestal: undefined, exiled: false, alive: true };
+  const d: Person = { ...JSON.parse(JSON.stringify(pc)), id: 'vd1', gender: 'f', fatherId: pc.id, birthYear: s.year - 20, spouseId: undefined, betrothedTo: undefined, childrenIds: [], offices: [], vestal: undefined, exiled: false, alive: true };
   s.people[d.id] = d;
   pc.childrenIds = [...(pc.childrenIds ?? []), d.id];
-  expect(age(s, d)).toBe(17);
+  expect(age(s, d)).toBe(20);
   expect(brides(s).map((p) => p.id)).toContain(d.id);
   const other = Object.values(s.families).find((f) => !f.isPlayer)!;
   const groom: Person = { ...JSON.parse(JSON.stringify(pc)), id: 'vg1', familyId: other.id, birthYear: s.year - 25, spouseId: undefined, childrenIds: [], offices: [], alive: true };

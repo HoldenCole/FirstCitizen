@@ -34,7 +34,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick } from './rng';
 import * as fx from './effects';
-import { addOpinion, addRelation, age, fmtMoney, fullName, gentes, hasHeld, log, player, playerFamilyMembers, rankOf, sgn, shortName, yearsBetween, wearsPurple } from './util';
+import { addOpinion, addRelation, age, fmtMoney, fullName, gentes, hasHeld, log, player, playerFamilyMembers, rankOf, sgn, shortName, yearsBetween, wearsPurple, WED_AGE } from './util';
 import { adopt, marry, relationLabel } from './family';
 import { dowryOf } from './rivalDeals';
 import { NO_WEDDING_MONTHS } from './nuptiae';
@@ -57,8 +57,8 @@ export const MEDIATE_CHANCE = 0.03;
 export const FAMA_CHANCE = 0.004;
 export const WIDOW_CHANCE = 0.2;
 /** Her age for the match. */
-export const MATCH_MIN = 14;
-export const MATCH_MAX = 20;
+export const MATCH_MIN = WED_AGE;
+export const MATCH_MAX = 22;
 /** "Not yet": the houses may send again after WAIT_YEARS, and a girl kept at home may be asked for until LATE_MAX. */
 export const WAIT_YEARS = 2;
 export const LATE_MAX = 24;
@@ -449,7 +449,7 @@ const EV: Record<string, EventDef> = {
           addOpinion(w, WAIT_HER, final ? 'You kept her at home, unmarried' : 'You kept her at home a while longer');
           for (const g of hs) addRelation(s, g.familyId, WAIT_HOUSE);
           const said = final ? 'You tell the go-betweens that your sister will not marry, and no house sends to ask for her again.'
-            : `You tell the go-betweens ${age(s, w) <= 17 ? 'she is young yet' : 'that her brother is in no hurry'}, and that they may come back in ${WORDS[WAIT_YEARS] ?? WAIT_YEARS} years.`;
+            : `You tell the go-betweens ${age(s, w) <= 19 ? 'she is young yet' : 'that her brother is in no hurry'}, and that they may come back in ${WORDS[WAIT_YEARS] ?? WAIT_YEARS} years.`;
           const mark = `soror_${w.id}`;
           if (final) delete s.flags[waitKey(w.id)];
           else {

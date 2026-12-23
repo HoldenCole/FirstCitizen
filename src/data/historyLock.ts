@@ -134,6 +134,8 @@ export interface DatedDeath {
   dies: number;
   month?: number;
   how: string;
+  /** `how` puts him in these provinces, or (none) at Rome: a man this game sent to govern another dies there instead */
+  at?: string[];
   /** the world's news already tells it */
   quiet?: boolean;
   /** killed on a day of a great war (sflags hwc_<battle>): only if Rome lost it */
@@ -174,9 +176,9 @@ export const DEATHS: DatedDeath[] = [
   { name: 'Marcus|Aemilius|Lepidus', of: -187, dies: -152, how: ', chief priest of Rome' }, // Livy, Summary 48
   // ——— the Gracchi to Marius ———
   { name: 'Publius|Licinius|Crassus Mucianus', of: -131, dies: -130, month: 0, battle: 'aristonicus_leucae', how: ', taken and killed in Asia in the war with Aristonicus' }, // Livy, Summary 59; Velleius 2.4.1
-  { name: 'Marcus|Perperna|', of: -130, dies: -129, how: ', at Pergamum, on his way home from the victory over Aristonicus' }, // Strabo 14.1.38
+  { name: 'Marcus|Perperna|', of: -130, dies: -129, how: ', at Pergamum, on his way home from the victory over Aristonicus', at: ['asia'] }, // Strabo 14.1.38
   { name: 'Marcus|Fulvius|Flaccus', of: -125, dies: -121, month: 1, how: ', killed with his son in the fall of Gaius Gracchus', after: 'gaius_dead' }, // Plutarch, Gaius Gracchus 16
-  { name: 'Gaius|Papirius|Carbo', of: -120, dies: -119, how: ', by his own hand, after young Crassus had him condemned' }, // Cicero, Letters to Friends 9.21.3
+  { name: 'Gaius|Papirius|Carbo', of: -120, dies: -119, how: ', by his own hand, after young Crassus had him condemned', at: [] }, // Cicero, Letters to Friends 9.21.3
   { name: 'Marcus|Porcius|Cato', of: -118, dies: -118, month: 9, how: ', in Africa, in his consulship' }, // Gellius 13.20.10
   { name: 'Marcus|Livius|Drusus', of: -112, dies: -109, month: 9, how: ', in his censorship' }, // Plutarch, Roman Questions 50
   { name: 'Lucius|Cassius|Longinus', of: -107, dies: -107, month: 8, how: ', killed by the Tigurini in Gaul, in his consulship' }, // Caesar, Gallic War 1.7, 1.12; Livy, Summary 65
@@ -189,30 +191,30 @@ export const DEATHS: DatedDeath[] = [
   { name: 'Titus|Didius|', of: -98, dies: -89, month: 5, how: ', killed fighting the allies' }, // Ovid, Fasti 6.567-568
   { name: 'Aulus|Postumius|Albinus', of: -99, dies: -89, month: 4, how: ', stoned to death by his own soldiers' }, // Livy, Summary 75
   { name: 'Gnaeus|Domitius|Ahenobarbus', of: -96, dies: -89, month: 8, how: ', chief priest of Rome' },
-  { name: 'Manius|Aquillius|', of: -101, dies: -88, month: 8, how: ', in Asia: Mithridates had molten gold poured down his throat' }, // Appian, Mithridatic Wars 21
+  { name: 'Manius|Aquillius|', of: -101, dies: -88, month: 8, how: ', in Asia: Mithridates had molten gold poured down his throat', at: ['asia'] }, // Appian, Mithridatic Wars 21
   { name: 'Quintus|Pompeius|Rufus', of: -88, dies: -88, month: 11, how: ', cut down by the soldiers of Pompeius Strabo, whose army he had come to take over' }, // Appian, Civil Wars 1.63
   { name: 'Gnaeus|Octavius|', of: -87, dies: -87, month: 10, how: ', killed on the Janiculum in his consul\'s robes, and his head set up on the Rostra' }, // Appian, Civil Wars 1.71
   { name: 'Lucius|Julius|Caesar', of: -90, dies: -87, month: 10, how: ', killed by the men of Marius and Cinna' }, // Appian, Civil Wars 1.72
   { name: 'Marcus|Antonius|', of: -99, dies: -87, month: 10, how: ', found by the men of Marius in the house of a friend. The soldiers sent to kill him stood and listened to him until their officer did it himself' }, // Plutarch, Marius 44
   { name: 'Publius|Licinius|Crassus', of: -97, dies: -87, month: 10, how: ', by his own hand, when Marius and Cinna took Rome' }, // Livy, Summary 80
-  { name: 'Lucius|Valerius|Flaccus', of: -86, dies: -85, month: 0, how: ', killed at Nicomedia by his own legate Fimbria' }, // Appian, Mithridatic Wars 52
+  { name: 'Lucius|Valerius|Flaccus', of: -86, dies: -85, month: 0, how: ', killed at Nicomedia by his own legate Fimbria', at: ['asia', 'bithynia'] }, // Appian, Mithridatic Wars 52
   { name: 'Lucius|Cornelius|Cinna', of: -87, dies: -84, month: 1, how: ', killed at Ancona by his own soldiers' }, // Appian, Civil Wars 1.78
   { name: 'Lucius|Domitius|Ahenobarbus', of: -94, dies: -82, month: 5, how: ', killed in the Senate House on the order of the younger Marius' }, // Appian, Civil Wars 1.88
   { name: 'Quintus|Mucius|Scaevola', of: -95, dies: -82, month: 5, how: ', chief priest of Rome, killed before the temple of Vesta on the order of the younger Marius' }, // Livy, Summary 86
   { name: 'Gaius|Marius|', of: -82, dies: -82, month: 10, how: ', by his own hand in a tunnel under Praeneste' }, // Livy, Summary 88
   { name: 'Gnaeus|Papirius|Carbo', of: -85, dies: -82, month: 11, how: ', in his third consulship, executed at Lilybaeum by young Pompey' }, // Livy, Summary 89
   { name: 'Gaius|Norbanus|', of: -83, dies: -82, month: 11, how: ', by his own hand in the market place of Rhodes' }, // Appian, Civil Wars 1.91
-  { name: 'Marcus|Aemilius|Lepidus', of: -78, dies: -77, month: 7, how: ', in Sardinia, after his rising failed' }, // Plutarch, Pompey 16
-  { name: 'Appius|Claudius|Pulcher', of: -79, dies: -76, how: ', in his province of Macedonia' }, // Sallust, Histories 2.80; Orosius 5.23.19
-  { name: 'Lucius|Octavius|', of: -75, dies: -74, month: 2, how: ', in his province of Cilicia' }, // Plutarch, Lucullus 6.1
-  { name: 'Gaius|Aurelius|Cotta', of: -75, dies: -74, month: 11, how: ', of an old wound, the day before his triumph' }, // Asconius 14 C
+  { name: 'Marcus|Aemilius|Lepidus', of: -78, dies: -77, month: 7, how: ', in Sardinia, after his rising failed', at: ['sardinia'] }, // Plutarch, Pompey 16
+  { name: 'Appius|Claudius|Pulcher', of: -79, dies: -76, how: ', in his province of Macedonia', at: ['macedonia'] }, // Sallust, Histories 2.80; Orosius 5.23.19
+  { name: 'Lucius|Octavius|', of: -75, dies: -74, month: 2, how: ', in his province of Cilicia', at: ['cilicia'] }, // Plutarch, Lucullus 6.1
+  { name: 'Gaius|Aurelius|Cotta', of: -75, dies: -74, month: 11, how: ', of an old wound, the day before his triumph', at: [] }, // Asconius 14 C
   // ——— the last years of the Republic ———
   { name: 'Lucius|Caecilius|Metellus', of: -68, dies: -68, month: 1, how: ', in the first weeks of his consulship' }, // Dio 36.4.1
   { name: 'Publius|Cornelius|Lentulus Sura', of: -71, dies: -63, month: 11, how: ', strangled in the Tullianum as Catiline\'s man' }, // Sallust, Catiline 55
   { name: 'Quintus|Caecilius|Metellus Pius', of: -80, dies: -63, month: 6, how: ', chief priest of Rome' }, // Dio 37.37.1
   { name: 'Quintus|Marcius|Rex', of: -68, dies: -61, how: '' }, // Cicero, To Atticus 1.16.10
   { name: 'Quintus|Lutatius|Catulus', of: -78, dies: -60, month: 1, how: '' }, // Cicero, To Atticus 1.20.3
-  { name: 'Quintus|Caecilius|Metellus Celer', of: -60, dies: -59, month: 3, how: ', so suddenly that the city talks of poison and of his wife' }, // Cicero, For Caelius 59
+  { name: 'Quintus|Caecilius|Metellus Celer', of: -60, dies: -59, month: 3, how: ', so suddenly that the city talks of poison and of his wife', at: [] }, // Cicero, For Caelius 59
   { name: 'Lucius|Licinius|Lucullus', of: -74, dies: -56, month: 0, how: ', his mind gone before him' }, // Plutarch, Lucullus 43
   { name: 'Gaius|Scribonius|Curio', of: -76, dies: -53, how: '' }, // Cicero, Letters to Friends 2.2
   { name: 'Quintus|Hortensius|Hortalus', of: -69, dies: -50, month: 5, how: '' }, // Cicero, Letters to Friends 8.13.2

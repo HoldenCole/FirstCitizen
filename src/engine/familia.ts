@@ -263,6 +263,8 @@ export function familiaMonthly(s: GameState): void {
   const k = weightedPick(s, kinds, (x) => ({ rudis: 3, streets: 2, lend: 1, hire: 2 } as Record<string, number>)[x] ?? 1);
   if (!k) return;
   s.flags.familiaAt = now;
+  // the victory that called for the sword is told already (starFights): this is the next one
+  if (k === 'rudis' && s.flags.familiaRudisSaid) s.flags.familiaWins = wins(s) + 1;
   if (k === 'rudis') s.pending.push({ eventId: 'familia_rudis', ctx: { where: pick(s, placesFor(s)) } });
   else if (k === 'streets') s.pending.push({ eventId: 'familia_streets', ctx: { kind: street! } });
   else if (k === 'lend') s.pending.push({ eventId: 'familia_lend', ctx: { kind: 'friend', pid: friend!.id } });

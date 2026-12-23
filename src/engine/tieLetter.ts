@@ -265,7 +265,7 @@ const nameKey = (n: string) => n.replace(/ of .*$/, '').replace(/\s+[IVXL]+$/, '
  *  never the friend's own name and never the name of the man who reigns there this year. */
 export function youngNames(s: GameState, pid: string, friend: string): string[] {
   const d = POWER_DEFS[pid];
-  const barred = new Set([rulerNow(s, pid), d ? rulerIn(d, s.year)?.name : undefined, friend ? plainName(friend) : undefined].filter((n): n is string => !!n).map(nameKey));
+  const barred = new Set([rulerNow(s, pid), d ? rulerIn(d, s.year, s.month)?.name : undefined, friend ? plainName(friend) : undefined].filter((n): n is string => !!n).map(nameKey));
   const dated = new Set((HOST_LISTS[pid] ?? []).filter((h) => h[1] !== -9999).map((h) => h[0]));
   // the plain names of this year (a plain name may carry years of its own: engine/hospites.ts)
   const plain = plainOf(s, pid);
@@ -294,7 +294,7 @@ const envoysOf = (s: GameState, c: Ctx) => {
   const d = POWER_DEFS[pidOf(c)];
   if (!d || d.kind === 'tribes') return `the envoys of ${people(c)}`;
   if (d.kind === 'city' || d.kind === 'league') return `the envoys of ${d.name}`;
-  const dated = rulerIn(d, s.year);
+  const dated = rulerIn(d, s.year, s.month);
   return `his ${dated?.queen && dated.name === rulerNow(s, d.id) ? 'queen' : 'king'}'s envoys`;
 };
 /** "his court", or "his people" for a people without a court; "at his court" or "among his people". */
@@ -590,7 +590,7 @@ export function courtNews(s: GameState, id: string): string {
   if (!name) return d.kind === 'tribes' ? `${temper}; no one man leads ${d.people} this year, and the chiefs quarrel over who should`
     : d.kind === 'city' || d.kind === 'league' ? `${temper}; the magistrates of ${d.name} are at odds, and no one man speaks for them`
       : `${temper}; the throne of ${d.name} stands empty this year, and the nobles quarrel over who should fill it`;
-  const dated = rulerIn(d, s.year);
+  const dated = rulerIn(d, s.year, s.month);
   const failing = !!dated && dated.name === name && dated.to - s.year <= 3;
   const q = !!dated?.queen && dated.name === name;
   // the heir the court looks to, as the friend's letter of the dying king will name him (engine/regisMors.ts, R462)

@@ -710,7 +710,7 @@ function rulerLine(s: GameState, x: Exterus): string {
   if (!r) return tribes ? `no one leads ${d.people} this year, and the chiefs quarrel over who should`
     : d.kind === 'city' || d.kind === 'league' ? `no one speaks for ${d.name} this year, and the magistrates are at odds`
       : `the throne of ${d.name} stands empty, and the nobles quarrel over who should fill it`;
-  const dated = rulerIn(d, s.year);
+  const dated = rulerIn(d, s.year, s.month);
   const own = !!dated && dated.name === r;
   const failing = own && dated!.to - s.year <= 3;
   const nobles = tribes ? 'chiefs' : 'nobles';

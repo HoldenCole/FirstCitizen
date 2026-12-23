@@ -39,6 +39,8 @@ export interface HistChapter {
    *  chapter that the player has no hand in goes this way; one he has a hand in (his place in that army, a king's counsel
    *  he gave) is rolled at odds anchored on it (engine/histwars.ts npcChapterOdds). Never read from `odds`. */
   history: 'won' | 'lost';
+  /** the scene in its place when this game's day goes against `history`, where `scene` tells how history's day ended */
+  against?: string;
   /** how hard the day was thought, as the chance Roman arms did well under an NPC general: rolled until Round 481, and
    *  read by nothing now (an NPC general's chapter goes as `history` went, or at odds anchored on it); kept on record */
   odds: number;
@@ -217,6 +219,7 @@ export const HIST_WARS: HistWarDef[] = [
         id: 'fall', title: 'The Fall of Numantia', at: 7, year: -133, gate: 75, history: 'won', odds: 0.75, swing: [100, -15], final: true,
         news: ['Numantia falls. Many of its people burn the town and themselves rather than surrender; {gov} sells the rest and razes it.', 'Numantia holds out another winter. In Rome they ask whether any general can take it.'],
         scene: 'The gates open. What comes out is barely human: the starving survivors of Numantia.',
+        against: 'The town will not die. At dusk the Numantines come out over the ditch, all bone and eyes, with whatever they have left, and fall on one tower of the wall.',
         world: [{ stability: 3 }, { stability: -2 }],
         orders: 'The Numantines send envoys asking for terms. Inside, they say, men are eating the dead.',
         choices: [
@@ -308,6 +311,7 @@ export const HIST_WARS: HistWarDef[] = [
         news: ['The last towns that held for Aristonicus have opened their gates to {gov}. The kingdom of Pergamum is the province of Asia, and there are already men in the Forum who want to farm its taxes.', 'The hill towns of Mysia still hold against {gov}.'],
         npcNews: ['The consul M\'. Aquillius has the last hill towns of Mysia. He put poison into their springs, and even in Rome there are men who say that it was no way to win. The kingdom of Pergamum is the province of Asia. Aristonicus has been strangled in the prison.', 'The hill towns of Mysia still hold against the consul Aquillius.'],
         scene: 'A town with its gates standing open. A woman sits by the public fountain with a jar beside her, and shakes her head when you come up with your helmet to drink.',
+        against: 'A town with its gates shut. They have cisterns inside, and men on the wall who hold up a cup to you, and drink from it, and pour the rest out on the stones.',
         world: [{ stability: 2, treasury: 800_000 }, { stability: -1 }],
         orders: 'Aristonicus is taken, and it ought to be over. But a dozen towns in the hills have not heard, or do not care: they were promised something and are waiting for it. Each has its own spring.',
         choices: [
@@ -466,6 +470,7 @@ export const HIST_WARS: HistWarDef[] = [
         id: 'vespers', title: 'The Asian Vespers', at: 0, year: -88, history: 'lost', odds: 0.2, swing: [0, -20],
         news: ['Warned in time, {gov} gets the Italians of Asia into the fortified towns. Thousands are saved.', 'On one day, on the king\'s secret orders, every Roman and Italian in Asia is massacred: men, women, children, slaves. Eighty thousand dead. The publicani are ruined.'],
         scene: 'Refugees on the road, telling of a single day on which every Italian in Asia was killed.',
+        against: 'The road to the sea is full of Italians with their beds on carts. They have been warned of a day, and they mean to be gone before it. The king\'s horsemen are not far behind them.',
         world: [{}, { stability: -6, treasury: -1_500_000, corruption: -4 }],
         orders: 'Your spies report that the king has sent sealed letters to every city in Asia, to be opened on the same day.',
         choices: [
@@ -498,6 +503,7 @@ export const HIST_WARS: HistWarDef[] = [
         id: 'dardanus', title: 'The Peace of Dardanus', at: 4, year: -85, gate: 75, history: 'won', odds: 0.7, swing: [100, -12], final: true,
         news: ['At Dardanus, Mithridates gives up all his conquests and pays for the war. He keeps his throne, and everyone knows he will be back.', 'The king rebuilds his armies faster than Rome can destroy them.'],
         scene: 'A peace parley on the shore, and an army that wants to go home rich.',
+        against: 'A peace parley on the shore that ends with nothing signed. The king rides away among his guards, and before night there is fighting along the beach.',
         world: [{ stability: 3, treasury: 1_000_000 }, { stability: -2 }],
         orders: 'The king offers peace: he will give up his conquests and pay. He keeps his throne. Rome is calling you home.',
         choices: [
@@ -547,6 +553,7 @@ export const HIST_WARS: HistWarDef[] = [
         id: 'cabira', title: 'Cabira', at: 1, year: -72, gate: 45, history: 'won', odds: 0.55, swing: [25, -12], npcGeneral: 'Lucullus',
         news: ['At Cabira the king\'s camp panics at dawn and his army runs. Mithridates gets away only because the men chasing him stop to fight over a mule laden with gold, and he flees to his son-in-law Tigranes in Armenia.', 'At Cabira the king\'s horsemen cut up the foragers of {gov}, and the army goes hungry in the hills.'],
         scene: 'The king\'s camp in flight at dawn: tents, wagons, and a mule spilling gold on the road.',
+        against: 'The king\'s camp at dawn. It was to have been in flight. The tents are standing, the trumpets have gone, and his horse are coming down the road at you.',
         world: [{ stability: 2 }, { stability: -2 }],
         orders: 'The king\'s cavalry is the best in Asia and your foragers die in the valleys, but his camp is restless and his generals quarrel.',
         choices: [
@@ -808,6 +815,7 @@ HIST_WARS.push(
         id: 'citizenship', title: 'The Gift of Citizenship', at: 1, year: -90, gate: 40, history: 'won', odds: 0.75, swing: [30, -5],
         news: ['Rome gives way: citizenship is offered to every ally who has stayed loyal or lays down his arms. The revolt begins to fall apart.', 'The Senate refuses to bend, and the war spreads.'],
         scene: 'Heralds riding along the line shouting that any Italian who lays down his arms will be a Roman citizen.',
+        against: 'The heralds have ridden along the line and shouted their offer. On the other side they beat on their shields until it cannot be heard, and then they come on.',
         world: [{ alliesDiscontent: -40, stability: 4 }, { alliesDiscontent: 10 }],
         orders: 'A law offering citizenship to the loyal allies, and to any who lay down their arms, is before the people. Your word could carry it.',
         choices: [
@@ -918,6 +926,7 @@ HIST_WARS.push(
         id: 'lauro', title: 'Lauro', at: 2, year: -76, history: 'lost', odds: 0.35, swing: [10, -20],
         news: ['{gov} relieves Lauro before Sertorius can take it.', 'Sertorius takes Lauro under the eyes of a Roman relief army, which can only watch the town burn. "Sulla\'s pupil," he says of its general, "needs a beating to teach him."'],
         scene: 'A town on a hill burning, and the legions drawn up on the plain, unable to move.',
+        against: 'A town on a hill with the siege lines round it, and the legions going up the slope at them, between two woods that somebody has remembered to search.',
         world: [{}, { stability: -4 }],
         orders: 'Sertorius is besieging Lauro. You can march straight in to relieve it, or take the high ground first.',
         choices: [
@@ -939,6 +948,7 @@ HIST_WARS.push(
         id: 'perperna', title: 'A Dinner at Osca', kills: 'sertorius', at: 6, year: -73, gate: 70, history: 'won', odds: 0.75, swing: [100, -10], final: true,
         news: ['At a banquet in Osca, Sertorius is stabbed by his own lieutenant Perperna. Perperna is beaten in his first battle and executed; Spain submits.', 'The rebels hold out another year in the mountain towns.'],
         scene: 'Letters, secret meetings, and a rebel officer who has had enough of his general.',
+        against: 'A rebel officer was to have come over tonight, with his men. Nobody comes. Toward morning something does, and it is Sertorius.',
         orders: 'Perperna, Sertorius\' second-in-command, sends word that he would welcome a pardon. He also offers you the letters of half the Senate who wrote to Sertorius.',
         choices: [
           { label: 'Promise him a pardon and wait.', stat: 'intrigue', diff: 9, good: 'Sertorius dies at a dinner. Perperna\'s army breaks at the first charge.', bad: 'Perperna loses his nerve.' },
@@ -1159,6 +1169,7 @@ HIST_WARS.push(
         id: 'ctesiphon', title: 'Ctesiphon', at: 1, year: 116, gate: 50, history: 'won', odds: 0.6, swing: [25, -10],
         news: ['The legions take Ctesiphon, the Parthian capital, and march down to the shore of the Persian Gulf.', 'The march down the Tigris stalls in the marshes.'],
         scene: 'Down the Tigris by boat, to a capital of brick palaces where no Roman army has ever been.',
+        against: 'The boats are aground in the marshes of the Tigris, and the towers of the king\'s capital are no nearer than yesterday. There are archers in the reeds.',
         world: [{ stability: 4, treasury: 2_000_000 }, {}],
         orders: 'The road to Ctesiphon lies open down the Tigris.',
         choices: [

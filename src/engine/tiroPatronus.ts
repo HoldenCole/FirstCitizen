@@ -358,8 +358,8 @@ export function foesOf(s: GameState, f: Faction): Faction {
 
 const opn = (s: GameState, c: Ctx, d: number, why: string) => { const p = P(s, c); addOpinion(p, d, why); return `${shortName(p)}'s opinion ${sgn(d)}`; };
 const stand = (s: GameState, c: Ctx, d: number) => fx.standing(s, P(s, c).faction, d);
-const GOOD = 'You served him well as a young man';
-const POOR = 'You let him down as a young man';
+const GOOD = 'You served him well in your year at his side';
+const POOR = 'You let him down in your year at his side';
 /** A check: the effect rolls the same odds the hint shows. */
 const check = (s: GameState, odds: number, win: () => string, lose: () => string) => ((done = chance(s, odds)) ? win() : lose());
 /** How the errand in hand went: set and read within the one effect. */

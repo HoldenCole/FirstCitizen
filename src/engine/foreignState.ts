@@ -37,7 +37,7 @@ export function foreignOf(s: GameState, id: string): ForeignPower {
 /** Every power that stands at the start of a game (or when an old save first loads), as history has it then. */
 export function seedForeign(s: GameState): Record<string, ForeignPower> {
   const out: Record<string, ForeignPower> = {};
-  for (const def of Object.values(POWER_DEFS)) if (powerExists(def, s.year)) out[def.id] = { ...freshPower(def, s.year), rulerSeen: rulerIn(def, s.year)?.name };
+  for (const def of Object.values(POWER_DEFS)) if (powerExists(def, s.year)) out[def.id] = { ...freshPower(def, s.year), rulerSeen: rulerIn(def, s.year, s.month)?.name };
   return out;
 }
 
@@ -48,7 +48,7 @@ export function rulerNow(s: GameState, id: string): string | undefined {
   const f = s.foreign?.[id];
   if (f?.ruler && (f.rulerUntil === undefined || s.year <= f.rulerUntil)) return f.ruler;
   const def = POWER_DEFS[id];
-  const r = def && rulerIn(def, s.year);
+  const r = def && rulerIn(def, s.year, s.month);
   return r && !(r.from >= -42 && r.from <= 14 && ROME_MADE.has(id) && !heirsHistory(s)) ? r.name : undefined;
 }
 /** Thrones that Antony, Octavian and Augustus filled (Herod, Amyntas, Archelaus, Tigranes). Where Caesar lost his war or

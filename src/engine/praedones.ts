@@ -227,6 +227,8 @@ const BUSINESS: Record<string, string> = {
 /** "On the crossing to Asia,", "On the crossing home to Italy,", "On a voyage along the coast of Asia to hold the
  *  assizes in its towns, in your purple and with your lictors,". */
 function lead(c: Ctx): string {
+  // thrown a month or two after he was home (HOLD): he had to go back over the water, and was taken on the second way home
+  if (c.how === 'home' && Number(c.again)) return 'You have had to go back over the sea for a few days, for what was left unsettled there. On this second crossing home to Italy,';
   if (c.how === 'home') return 'On the crossing home to Italy,';
   if (c.how === 'coast') return `On a voyage along the coast ${c.coast === 'near' ? 'near' : 'of'} ${String(c.to)} ${BUSINESS[String(c.kind)] ?? 'from one harbour to the next'},`;
   return `On the crossing to ${String(c.to)},`;
@@ -302,6 +304,7 @@ function throwHeld(s: GameState, rec: Rec, queue = true): Scene | undefined {
   const how = rec.dir === 'home' ? (rec.kind === 'home' ? 'crossing' : 'home') : rec.kind === 'province' || t - rec.at >= 2 ? 'coast' : 'crossing';
   const sc = captureScene(s, { region: rec.region, to: rec.to ?? 'the province', dir: rec.dir, p: rec.p ?? 0, raider: rec.raider, kind: rec.kind, coast: rec.coast }, how);
   if (!sc) { rec.state = 'void'; writeRec(s, rec); return undefined; }
+  if (how === 'home' && t > rec.at) sc.ctx.again = 1;
   rec.state = 'taken'; rec.took = t; writeRec(s, rec);
   if (queue) s.pending.push(sc);
   return sc;

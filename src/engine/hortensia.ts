@@ -14,7 +14,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef, type Opening, openingText, rollOpening } from './events';
 import { chance } from './rng';
 import * as fx from './effects';
-import { addOpinion, age, log, netWorth, player, sgn, shortName } from './util';
+import { addOpinion, age, log, netWorth, player, sgn, shortName, WED_AGE } from './util';
 import { factionName, imperialNames } from './factionNames';
 import { idesCame } from './timeline';
 import { PROPERTY_TYPES } from '../data/world';
@@ -53,7 +53,7 @@ export function listedWoman(s: GameState): { p: Person; who: 'wife' | 'mother' |
   if (w?.alive && w.gender === 'f') return { p: w, who: 'wife' };
   const m = pc.motherId ? s.people[pc.motherId] : undefined;
   if (m?.alive && m.gender === 'f' && widowed(m)) return { p: m, who: 'mother' };
-  const d = pc.childrenIds.map((id) => s.people[id]).find((x) => x?.alive && x.gender === 'f' && x.familyId === s.playerFamilyId && age(s, x) >= 16 && widowed(x));
+  const d = pc.childrenIds.map((id) => s.people[id]).find((x) => x?.alive && x.gender === 'f' && x.familyId === s.playerFamilyId && age(s, x) >= WED_AGE && widowed(x));
   return d ? { p: d, who: 'daughter' } : undefined;
 }
 

@@ -25,6 +25,8 @@ const CITIES: { name: string; from: number; to: number }[] = [
 export const borrowers = (year: number): string[] => CITIES.filter((c) => year >= c.from && year <= c.to).map((c) => c.name);
 /** The tax-farmers of the Republic; under the emperors the tribute was no longer farmed. */
 const taxmen = (s: GameState) => (imperialNames(s) && s.year >= -27 ? 'the tax-collectors' : s.year < -133 ? 'the tithe-farmers' : 'the publicani');
+/** A king borrows too (Cappadocia): no council, no marketplace, no vote. */
+const royal = (city: string): boolean => city.startsWith('the king');
 const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 interface Loan { city: string; sum: number; rate: number; y: number }
 export const HIGH = 0.48;
@@ -74,21 +76,21 @@ const EV: Record<string, EventDef> = {
   },
   usura_default: {
     id: 'usura_default', image: '🏛', title: () => 'They Cannot Pay',
-    text: (s) => { const l = loan(s)!; return `Letters from ${l.city}: the harvest failed, ${taxmen(s)} took everything, and the council begs for time. They owe your front men ${owedOn(l, s).toLocaleString()} denarii. Your agent there writes that the governor's prefect has a troop of cavalry doing nothing, and would lend it to a friend.`; },
+    text: (s) => { const l = loan(s)!; return `Letters from ${l.city}: the harvest failed, ${royal(l.city) ? 'his treasury is a room with a chair in it, and the king begs for time. He owes' : `${taxmen(s)} took everything, and the council begs for time. They owe`} your front men ${owedOn(l, s).toLocaleString()} denarii. Your agent there writes that the governor's prefect has a troop of cavalry doing nothing, and would lend it to a friend.`; },
     valid: (s) => !!loan(s),
     options: [
       { label: 'Send the cavalry to collect.', hint: (s) => `+${owedOn(loan(s)!, s).toLocaleString()}; but ${pct(SCANDAL)} the story reaches Rome, and, if you have an enemy and no trial pending, you are prosecuted for extortion as the money's real owner`,
         effect: (s) => {
           const l = loan(s)!; const due = owedOn(l, s); delete s.sflags.usura;
-          const out = fx.join('The troopers shut the council in their chamber until the money is found. Some of the old men do not come out.', fx.money(s, due));
+          const out = fx.join(royal(l.city) ? 'The troopers quarter themselves in the palace until the money is found. It is found in the temples.' : 'The troopers shut the council in their chamber until the money is found. Some of the old men do not come out.', fx.money(s, due));
           const foe = enemyOf(s);
           if (chance(s, SCANDAL) && foe && canBeTried(s)) { scheduleTrial(s, { charge: 'repetundae', prosecutorId: foe.id, defendantId: s.playerId, playerRole: 'defendant', strength: 60 }); return fx.join(out, `Envoys from ${l.city} come to Rome in mourning. Your enemy takes up their case: you will stand trial for extortion ${trialWhen(s)}.`); }
           return fx.join(out, 'Nobody in Rome asks whose cavalry it was.');
         } },
       { label: 'Accept the legal twelve per cent.', hint: (s) => `+${owedOn(loan(s)!, s, LEGAL).toLocaleString()} (the principal and lawful interest); dignitas +2`,
         effect: (s) => { const l = loan(s)!; const due = owedOn(l, s, LEGAL); delete s.sflags.usura; return fx.join(`You take what the law allows. ${capital(l.city)} pays it gladly, and sends a statue.`, fx.money(s, due), fx.dignitas(s, 2)); } },
-      { label: 'Forgive the debt.', hint: (s) => `You lose the ${loan(s)!.sum.toLocaleString()}; dignitas +4, clients +4 (a city in your clientela)`,
-        effect: (s) => { const l = loan(s)!; delete s.sflags.usura; return fx.join(`${capital(l.city)} votes you its patron and puts up your statue in its marketplace.`, fx.dignitas(s, 4), fx.clients(s, 4)); } },
+      { label: 'Forgive the debt.', hint: (s) => `You lose the ${loan(s)!.sum.toLocaleString()}; dignitas +4, clients +4 (${royal(loan(s)!.city) ? 'a king' : 'a city'} in your clientela)`,
+        effect: (s) => { const l = loan(s)!; delete s.sflags.usura; return fx.join(royal(l.city) ? `${capital(l.city)} writes that you are his friend, and has your statue put up in his own hall.` : `${capital(l.city)} votes you its patron and puts up your statue in its marketplace.`, fx.dignitas(s, 4), fx.clients(s, 4)); } },
     ],
   },
 };

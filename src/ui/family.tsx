@@ -29,7 +29,7 @@ import { PageGuide } from './intros';
 import { kinsfolk } from '../engine/kinState';
 import { veiled } from '../engine/virgoState';
 import { type Match, kinTie, adopt, adoptionCandidates, currentHeir, divorce, heirCandidates, marriageCandidates, matchBar, refusedLately, proposeMarriage, relationLabel } from '../engine/family';
-import { STAT_KEYS, STAT_NAMES, age, fmtMoney, fullName, minus, player, playerFamilyMembers, shortName, stat, yearLabel, signed, gentes, opinionTip } from '../engine/util';
+import { STAT_KEYS, STAT_NAMES, age, fmtMoney, fullName, minus, player, playerFamilyMembers, shortName, stat, yearLabel, signed, gentes, opinionTip, WED_AGE } from '../engine/util';
 import { factionName } from '../engine/senate';
 import { OFFICES } from '../data/offices';
 import { stabilityParts, stabilityTarget } from '../engine/turn';
@@ -135,7 +135,7 @@ export function Family({ s }: { s: GameState }) {
           <button class="btn small" disabled={!canAct} onClick={() => setAdopting(true)} data-tip="Romans adopted adult heirs from allied houses. Costs 1 action.">Adopt an heir…</button>
         </div>
       </div>
-      {!pc.spouseId && age(s, pc) >= 16 && (
+      {!pc.spouseId && age(s, pc) >= WED_AGE && (
         <div class="card hl"><div class="spread"><h3>Marriage</h3><button class="btn primary" disabled={!canAct} onClick={() => setMatchFor(pc.id)}>Seek a wife</button></div><div class="small">You are unmarried. A marriage brings a dowry, an alliance with another house, and heirs.</div></div>
       )}
       </div>
@@ -172,7 +172,7 @@ export function Family({ s }: { s: GameState }) {
 function canMarry(s: GameState, p: Person): boolean {
   const pc = player(s);
   if (p.id === pc.motherId || p.id === pc.fatherId) return false;
-  return p.alive && !p.spouseId && !isVestal(s, p) && !veiled(s, p) && age(s, p) >= (p.gender === 'f' ? 14 : 16) && age(s, p) < 50;
+  return p.alive && !p.spouseId && !isVestal(s, p) && !veiled(s, p) && age(s, p) >= WED_AGE && age(s, p) < 50;
 }
 
 /** While his father lives a Roman is a son in his father's power, whatever offices he holds. */

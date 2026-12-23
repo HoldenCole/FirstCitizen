@@ -79,9 +79,9 @@ export const comes = (own: Own): boolean => kindOf(own.res.id) !== 'P';
 // ——— the words ———
 export const stageOf = (id: string, n: number): ResStage | undefined => RES_ALL.find((r) => r.id === id)?.stages[n];
 /** What was answered before: a digit for the answer, a letter for one that he did not like. */
-export function wasOf(p: Person, did: string): Was {
+export function wasOf(p: Person, did: string, ageAt?: number): Was {
   const at = (n: number) => did[n] ?? '-';
-  return { he: shortName(p), d: (n) => { const c = at(n); return c === '-' ? -1 : /\d/.test(c) ? Number(c) : c.charCodeAt(0) - 97; }, ok: (n) => /\d/.test(at(n)) };
+  return { he: shortName(p), age: ageAt, d: (n) => { const c = at(n); return c === '-' ? -1 : /\d/.test(c) ? Number(c) : c.charCodeAt(0) - 97; }, ok: (n) => /\d/.test(at(n)) };
 }
 /** The scene has been played: what he was told, and when. */
 export function played(s: GameState, pid: string, id: string, stage: number, i: number, liked: boolean): void {

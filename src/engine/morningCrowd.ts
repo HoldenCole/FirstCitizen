@@ -27,7 +27,7 @@ export function callers(s: GameState): Key[] {
 }
 
 const WHO: Record<Key, (s: GameState) => string> = {
-  tribe: (s) => `the elders of your tribe, the ${tribus(s)}`,
+  tribe: (s) => `the elders of the ${tribus(s)} tribe`,
   freed: (s) => `your freedman ${freedman(s)?.name ?? ''}`,
   hospes: (s) => `the son of your guest-friend ${s.sflags.hospes ?? ''} of ${s.sflags.hospesAt ?? ''}`,
   ward: (s) => `the mother of your ward ${ward(s) ? shortName(ward(s)!) : ''}`,

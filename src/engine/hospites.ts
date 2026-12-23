@@ -326,7 +326,7 @@ const nameKey = (n: string) => n.replace(/ of .*$/, '').replace(/\s+[IVXL]+$/, '
 /** The men who reign over the power this year, by the dated list and by the game's own succession. */
 const reigning = (s: GameState, id: string): Set<string> => {
   const d = POWER_DEFS[id];
-  return new Set([rulerNow(s, id), d ? rulerIn(d, s.year)?.name : undefined].filter((n): n is string => !!n).map(nameKey));
+  return new Set([rulerNow(s, id), d ? rulerIn(d, s.year, s.month)?.name : undefined].filter((n): n is string => !!n).map(nameKey));
 };
 /** Names by region for a court with no list of its own: Celtic in the north (names of the Gallic dedications, not the
  *  chiefs Caesar fought), Greek (the court tongue of the East) in the east, Punic in Africa and the west. */

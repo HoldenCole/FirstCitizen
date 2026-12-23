@@ -11,7 +11,7 @@ import { bloodKin, marry } from './family';
 import { dowryOf } from './rivalDeals';
 import { veiled } from './virgoState';
 import { chance } from './rng';
-import { addOpinion, age, fmtMoney, fullName, log, ownTriumphs, player, playerFamilyMembers, shortName, stat, wearsPurple } from './util';
+import { addOpinion, age, fmtMoney, fullName, log, ownTriumphs, player, playerFamilyMembers, shortName, stat, wearsPurple, WED_AGE } from './util';
 import { isFree } from './timeline';
 import * as fx from './effects';
 
@@ -40,8 +40,8 @@ const inPact = (s: GameState, pid: unknown): Person | undefined => pactPartners(
 
 /** Free to marry: alive, unwed, unpromised, not a Vestal or a veiled virgin, not in exile. */
 const free = (s: GameState, p: Person): boolean => p.alive && !p.exiled && !p.spouseId && !p.betrothedTo && p.vestal === undefined && !veiled(s, p);
-/** Of an age to marry: a son of 16 to 40, a daughter of 14 to 25. */
-const ofAge = (s: GameState, p: Person): boolean => (p.gender === 'm' ? age(s, p) >= 16 && age(s, p) <= 40 : age(s, p) >= 14 && age(s, p) <= 25);
+/** Of an age to marry: a son of 18 to 40, a daughter of 18 to 25. */
+const ofAge = (s: GameState, p: Person): boolean => age(s, p) >= WED_AGE && age(s, p) <= (p.gender === 'm' ? 40 : 25);
 /**
  * The match a partner could demand: an unmarried child of yours and an unmarried child of his, of an age to marry and
  * of opposite sexes. [yours, his], or undefined when either house has no one to give (then he asks for something else).

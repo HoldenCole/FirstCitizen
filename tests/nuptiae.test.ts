@@ -15,7 +15,7 @@ function house(seed = 61, background: 'patrician' | 'nobilis' = 'patrician') {
   s.pending = []; s.player.money = 200_000; s.player.inRome = true;
   // only the daughter we make is of an age to marry
   for (const p of Object.values(s.people)) if (p.familyId === s.playerFamilyId && p.gender === 'f' && p.id !== pc.spouseId) p.alive = false;
-  const d = makePerson(s, { familyId: s.playerFamilyId, gender: 'f', birthYear: s.year - 16, birthMonth: 0, nomen: 'Claudia', fatherId: pc.id, motherId: pc.spouseId });
+  const d = makePerson(s, { familyId: s.playerFamilyId, gender: 'f', birthYear: s.year - 20, birthMonth: 0, nomen: 'Claudia', fatherId: pc.id, motherId: pc.spouseId });
   pc.childrenIds.push(d.id);
   return { s, pc, d };
 }

@@ -39,7 +39,8 @@ export const cursus = (s: GameState): string[] => {
 
 export function epitaphMonthly(s: GameState): void {
   const pc = player(s);
-  if (s.flags.epitaphSeen || s.gameOver || s.pending.length || age(s, pc) < 62 || s.player.money < STONE || !chance(s, 0.015)) return;
+  // the cutter who asked him in his later years has his answer already (data/anniSeri.ts, 'hiswords')
+  if (s.flags.epitaphSeen || / hiswords:[01]:/.test(` ${s.sflags.lateDid ?? ''}`) || s.gameOver || s.pending.length || age(s, pc) < 62 || s.player.money < STONE || !chance(s, 0.015)) return;
   s.flags.epitaphSeen = 1;
   s.pending.push({ eventId: 'epitaph', ctx: {} });
 }

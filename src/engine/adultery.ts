@@ -6,14 +6,14 @@ import type { GameState, Person } from './types';
 import { enemyOf } from './rivalState';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick } from './rng';
-import { addOpinion, addRelation, age, player, shortName } from './util';
+import { addOpinion, addRelation, age, player, shortName, WED_AGE } from './util';
 import { exileNpc } from './courts';
 import { reigningPrinceps } from './court';
 import { inRomeNow } from './presence';
 import * as fx from './effects';
 
 const caesar = (s: GameState) => (s.era === 'principate' && s.princepsId !== s.playerId ? reigningPrinceps(s) : undefined);
-const daughters = (s: GameState): Person[] => Object.values(s.people).filter((p) => p.fatherId === s.playerId && p.alive && !p.exiled && p.gender === 'f' && age(s, p) >= 16 && !!p.spouseId);
+const daughters = (s: GameState): Person[] => Object.values(s.people).filter((p) => p.fatherId === s.playerId && p.alive && !p.exiled && p.gender === 'f' && age(s, p) >= WED_AGE && !!p.spouseId);
 const husbandHere = (s: GameState, d: Person): boolean => { const h = s.people[d.spouseId ?? '']; return !!h?.alive && h.id !== s.princepsId && inRomeNow(s, h); };
 const accuser = (s: GameState): Person | undefined => enemyOf(s);
 export const defendChance = (s: GameState) => clamp(fx.checkChance(s, 'oratory', 10), 0.1, 0.85);

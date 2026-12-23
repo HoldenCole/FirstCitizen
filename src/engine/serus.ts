@@ -14,7 +14,12 @@ import { headOf, rivals } from './rivalState';
 import { inRomeNow } from './presence';
 import { told, type Ctx } from './scenae';
 import { bornInRome } from './place';
-import { age, player, shortName } from './util';
+import { age, houseHasMasks, player, shortName, stat, yearsBetween } from './util';
+import { houseKind } from './house';
+import { speaks } from './linguae';
+import { isFreedman } from './libertusState';
+import { marriedYears } from './sterilitas';
+import { wifeNow } from './intima';
 
 export const LATE_FROM = 44;
 const SERUS: LateScene[] = [...FIRST, ...ANNI_SERI];
@@ -25,11 +30,26 @@ const foe = (s: GameState): Person | undefined => rivals(s).map((r) => headOf(s,
 const child = (s: GameState): Person | undefined => player(s).childrenIds.map((id) => s.people[id]).filter((c): c is Person => !!c?.alive && !c.exiled && age(s, c) >= 18).sort((a, b) => b.opinion - a.opinion || a.birthYear - b.birthYear)[0];
 /** What he did in them, and when: "dice:1:348 dog:0:352". */
 const did = (s: GameState): string[][] => (s.sflags.lateDid ?? '').split(' ').filter(Boolean).map((x) => x.split(':'));
+/** What a late scene must have right about the life behind him. */
+function lifeOf(s: GameState): Partial<Late> {
+  const pc = player(s), w = wifeNow(s), dad = s.people[pc.fatherId ?? ''], kind = houseKind(s), freed = isFreedman(s);
+  const plain = kind !== 'atrium' && !pc.senator && !pc.currentOffice && !s.flags.equestrian;
+  // his father was dead when he was a boy: a childhood lived here was a ward's, or his record gives the year
+  const orphan = s.sflags.pue_who === s.playerId || (dad?.deathYear !== undefined && yearsBetween(pc.birthYear, dad.deathYear) < 17);
+  return {
+    freed, plain, tenement: plain && kind === 'tenement', orphan, dad: !!dad?.alive, kids: pc.childrenIds.some((id) => s.people[id]?.alive),
+    wedYears: w ? marriedYears(s, w) : -1, wed: !!w || pc.childrenIds.length > 0 || Object.values(s.people).some((p) => p.spouseId === pc.id),
+    greek: speaks(s, 'greek'), learning: stat(pc, 'learning'),
+    // born poor at Rome, and in a house with a hall now: a noble lives where he was born, and a townsman was born elsewhere
+    moved: !freed && kind === 'atrium' && !houseHasMasks(s) && (s.player.generation ?? 1) <= 1 && !['miles', 'socius', 'provincial', 'libertus', 'nobilis', 'patrician'].includes(s.sflags.background ?? ''),
+    carved: !!s.sflags.epitaph,
+  };
+}
 function late(s: GameState, c?: Ctx): Late {
   const a = about(s), pc = player(s), p = c?.pid ? s.people[String(c.pid)] : undefined, k = p?.fatherId === pc.id ? p : child(s), r = p && p !== k ? p : foe(s);
   return {
     name: pc.praenomen, age: age(s, pc), wife: a.wife, child: k ? nameOf(k) : '', childF: k?.gender === 'f', childAge: k ? age(s, k) : 0, friend: a.friend, steward: a.steward, rival: r ? shortName(r) : '',
-    parent: !!pc.childrenIds.length, incomer: !bornInRome(s), senator: !!pc.senator, soldier: pc.traits.includes('veteran') || pc.traits.includes('scarred'), rich: s.player.money > 50_000, pagan: !isChristian(s), emperor: isPrinceps(s), year: s.year,
+    parent: !!pc.childrenIds.length, incomer: !bornInRome(s), senator: !!pc.senator, soldier: pc.traits.includes('veteran') || pc.traits.includes('scarred'), rich: s.player.money > 50_000, pagan: !isChristian(s), emperor: isPrinceps(s), year: s.year, ...lifeOf(s),
     did: (id) => Number(did(s).find((x) => x[0] === id)?.[1] ?? -1),
   };
 }

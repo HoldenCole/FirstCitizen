@@ -36,6 +36,9 @@ export interface BondDef {
   comes?: string;
   /** the world news in its first year */
   how: string;
+  /** told in place of `how` where the wedding itself comes later that year, and a house may be asked to it
+   *  (engine/nuptiaeRegum.ts) */
+  plan?: string;
   /** how Rome hears of it while it does not yet know both courts (R461's rule: the world tells what Rome knew); a bond
    *  with no rumour between a court Rome knows and one it does not is not told */
   rumour?: string;
@@ -86,6 +89,7 @@ export const BONDS: BondDef[] = [
   // father's war with Rome: Ptolemy's envoys offered the Senate gold, grain and men against Antiochus, 191 BC (Livy 36.4)
   { id: 'cleopatra_syra', a: 'seleucids', b: 'ptolemies', from: -193, to: -176, kind: 'kin', binds: 'pact',
     how: 'King Antiochus has given his daughter Cleopatra in marriage to King Ptolemy of Egypt at Raphia, with the revenues of Coele-Syria for her dowry.',
+    plan: 'King Antiochus is giving his daughter Cleopatra in marriage to King Ptolemy of Egypt, with the revenues of Coele-Syria for her dowry. The wedding is to be held at Raphia this year.',
     card: 'Antiochus the Great\'s daughter Cleopatra married Ptolemy V at Raphia',
     source: 'Livy 35.13; Appian, Syrian Wars 5; Josephus, Antiquities 12.154' },
   // Eumenes II betrothed to Stratonice, daughter of Ariarathes IV, wins her father half his fine, 188 BC (Livy 38.39;
@@ -101,6 +105,7 @@ export const BONDS: BondDef[] = [
   // courts' quarrels in Syria, never of Rome's wars
   { id: 'cleopatra_thea', a: 'seleucids', b: 'ptolemies', from: -150, to: -146, kind: 'kin', binds: 'pact',
     how: 'King Ptolemy Philometor has given his daughter Cleopatra to Alexander, the new king of Syria, and the wedding was held at Ptolemais with royal splendour.',
+    plan: 'King Ptolemy Philometor is giving his daughter Cleopatra to Alexander, the new king of Syria, and the wedding is to be held at Ptolemais with royal splendour.',
     card: 'Ptolemy Philometor\'s daughter Cleopatra married Alexander Balas at Ptolemais',
     source: '1 Maccabees 10.51–58; Josephus, Antiquities 13.80–82' },
   // Ptolemy VIII sends his daughter Tryphaena and an army to Antiochus VIII against Alexander Zabinas, about 124 BC
@@ -123,6 +128,7 @@ export const BONDS: BondDef[] = [
   // (Plutarch, Lucullus 19, 21–22; Appian, Mithridatic Wars 78); data/histwars.ts brings Armenia into Lucullus' war then
   { id: 'tigranes_cleopatra', a: 'pontus', b: 'armenia', from: -94, to: -66, kind: 'kin', binds: 'fight', bindsFrom: -70,
     how: 'Tigranes of Armenia has married Cleopatra, daughter of Mithridates of Pontus, and the two kings have sworn to stand together.',
+    plan: 'Tigranes of Armenia is to marry Cleopatra, daughter of Mithridates of Pontus, and the two kings have sworn to stand together.',
     card: 'Tigranes married Cleopatra, Mithridates\' daughter',
     source: 'Justin 38.3; Plutarch, Lucullus 21–22; Appian, Mithridatic Wars 15, 104' },
   // the wedding of Pacorus and Artavasdes' sister, where Crassus' head was brought in (Plutarch, Crassus 33); Pacorus
@@ -214,6 +220,7 @@ export const BONDS: BondDef[] = [
   // bond ends. Rome had not yet met the Cappadocians in 193 BC (data/firstContact.ts), so it hears of them as a people.
   { id: 'antiochis', a: 'seleucids', b: 'cappadocia', from: -193, to: -188, kind: 'kin', binds: 'fight', bindsFrom: -190,
     how: 'King Antiochus has given his daughter Antiochis in marriage to King Ariarathes of Cappadocia, and offered another daughter to King Eumenes of Pergamon, who would not take her.',
+    plan: 'King Antiochus is giving his daughter Antiochis in marriage to King Ariarathes of Cappadocia, and has offered another daughter to King Eumenes of Pergamon, who will not take her.',
     rumour: 'Word comes from Asia that King Antiochus has given another of his daughters to the king of the Cappadocians, beyond the Taurus, and offered a third to King Eumenes of Pergamon, who would not take her.',
     card: 'Antiochus the Great\'s daughter Antiochis married Ariarathes IV of Cappadocia',
     source: 'Appian, Syrian Wars 5; Livy 37.40.10, 38.37.5–6' },
@@ -223,6 +230,7 @@ export const BONDS: BondDef[] = [
   // help, and was at war with Egypt while Rome fought Macedon (Livy 44.19, 44.24)
   { id: 'laodice_perseus', a: 'macedon', b: 'seleucids', from: -178, to: -168, kind: 'kin', binds: 'pact',
     how: 'King Perseus of Macedon has married Laodice, daughter of King Seleucus of Syria, and a Rhodian fleet has brought the bride across the sea to him.',
+    plan: 'King Perseus of Macedon is to marry Laodice, daughter of King Seleucus of Syria, and a Rhodian fleet is to bring the bride across the sea to him.',
     card: 'Perseus married Laodice, daughter of Seleucus IV, brought to him by a Rhodian fleet',
     source: 'Polybius 25.4.8–10; Livy 42.12.3' },
   // Eumenes before the Senate, 172 BC: Perseus gave his sister to Prusias II, who begged him for her (Livy 42.12.3–4).
@@ -240,6 +248,7 @@ export const BONDS: BondDef[] = [
   // her dowry (Jewish War 1.551–553). Two of Rome's client kings: it bound nothing against Rome
   { id: 'glaphyra', a: 'cappadocia', b: 'judaea', from: -17, to: -7, kind: 'kin', binds: 'pact', road: ['syria'],
     how: 'King Herod of Judaea has married his son Alexander to Glaphyra, daughter of King Archelaus of Cappadocia.',
+    plan: 'King Herod of Judaea is to marry his son Alexander to Glaphyra, daughter of King Archelaus of Cappadocia.',
     card: 'Herod\'s son Alexander married Glaphyra, daughter of Archelaus of Cappadocia',
     source: 'Josephus, Antiquities 16.11, 16.261–270; Jewish War 1.446, 1.499–512, 1.551–553' },
 ];

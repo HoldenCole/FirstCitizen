@@ -118,7 +118,7 @@ const stands = (s: GameState, id: string): boolean => powersNow(s).some((d) => d
 /** At war with Rome: a war in the field, or history's footing of war. */
 const atWar = (s: GameState, id: string): boolean => atWarWithRome(s, id) || (!!POWER_DEFS[id] && footingIn(POWER_DEFS[id], s.year) === 'war');
 /** History's own king reigns, so the dated words of the bond and the letters still fit. */
-const histKing = (s: GameState, id: string): boolean => { const d = POWER_DEFS[id]; const r = rulerNow(s, id); return !!d && !!r && r === rulerIn(d, s.year)?.name; };
+const histKing = (s: GameState, id: string): boolean => { const d = POWER_DEFS[id]; const r = rulerNow(s, id); return !!d && !!r && r === rulerIn(d, s.year, s.month)?.name; };
 /** The court's seat this year ("Antioch"), or "The court" where there is none to name. */
 const seatName = (s: GameState, id: string): string => (POWER_DEFS[id] ? seatIn(POWER_DEFS[id], s.year).name : 'The court');
 const youAt = (s: GameState, id: string): number => Math.round(foreignView(s, id)?.you ?? 0);

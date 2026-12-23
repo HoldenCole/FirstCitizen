@@ -81,7 +81,7 @@ describe('a man abroad', () => {
 
 describe('the dead', () => {
   it('no wedding in the month his wife is buried', () => {
-    const s = game('trajan'); const w = wed(s);
+    const s = game('trajan'); s.people[s.playerId].birthYear = s.year - 25; const w = wed(s);
     expect(matchBar(s, s.playerId)).toBeNull();
     w.alive = false; w.deathYear = s.year; w.diedMonth = s.month; s.people[s.playerId].spouseId = undefined;
     expect(matchBar(s, s.playerId)).toMatch(/hardly buried/);

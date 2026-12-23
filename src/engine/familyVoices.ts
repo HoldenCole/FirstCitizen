@@ -4,13 +4,13 @@
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, pick } from './rng';
-import { addOpinion, age, gentes, player, playerFamilyMembers, shortName } from './util';
+import { addOpinion, age, gentes, player, playerFamilyMembers, shortName, WED_AGE } from './util';
 import { lastHeirInPower, marriageCandidates, marry } from './family';
 import { dowryOf } from './rivalDeals';
 import * as fx from './effects';
 import { veiled } from './virgoState';
 
-const daughters = (s: GameState) => playerFamilyMembers(s).filter((p) => p.alive && p.fatherId === s.playerId && p.gender === 'f' && !p.spouseId && !p.betrothedTo && p.vestal === undefined && !veiled(s, p) && age(s, p) >= 15 && age(s, p) <= 24);
+const daughters = (s: GameState) => playerFamilyMembers(s).filter((p) => p.alive && p.fatherId === s.playerId && p.gender === 'f' && !p.spouseId && !p.betrothedTo && p.vestal === undefined && !veiled(s, p) && age(s, p) >= WED_AGE && age(s, p) <= 26);
 const sons = (s: GameState) => playerFamilyMembers(s).filter((p) => p.alive && p.fatherId === s.playerId && p.gender === 'm' && p.id !== s.playerId && !p.spouseId && age(s, p) >= 19 && age(s, p) <= 32);
 
 /** The two men for her: the greatest house that would have her, and the least (the one she chose). */

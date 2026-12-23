@@ -113,7 +113,7 @@ describe('B: the pact partner demands only what can be given', () => {
     const { s, a } = pact();
     for (const p of Object.values(s.people)) if (p.fatherId === a.id || p.fatherId === s.playerId) p.betrothedTo = 'promised';
     const son = makePerson(s, { familyId: s.playerFamilyId, gender: 'm', birthYear: s.year - 20, nomen: player(s).nomen, fatherId: s.playerId });
-    const girl = makePerson(s, { familyId: a.familyId, gender: 'f', birthYear: s.year - 17, nomen: femaleName(a.nomen), fatherId: a.id });
+    const girl = makePerson(s, { familyId: a.familyId, gender: 'f', birthYear: s.year - 20, nomen: femaleName(a.nomen), fatherId: a.id });
     expect(pactMatch(s, a)?.map((p) => p.id)).toEqual([son.id, girl.id]);
     s.month = 2; // partner [2 % 2] = a; demand [2 % 3] = a marriage
     const pe = demand(s);
@@ -313,7 +313,7 @@ describe('H and N: the rival candidate\'s moves', () => {
     const s = candidate(5);
     const p = rivalCandidate(s)!;
     const seen: Record<string, string | number>[] = [];
-    for (let i = 0; i < 24; i++) seen.push(endorsement(s, p, 'quaestor'));
+    for (let i = 0; i < 24; i++) { delete s.sflags.rcSpoken; seen.push(endorsement(s, p, 'quaestor')); } // each in a canvass of its own: within one, a house speaks once (R701a)
     for (let i = 1; i < seen.length; i++) expect(seen[i].v).not.toBe(seen[i - 1].v);
     const texts = new Set(seen.map((c) => EVENTS.rc_endorse.text(s, c)));
     expect(new Set(seen.map((c) => c.v)).size).toBeGreaterThanOrEqual(4);

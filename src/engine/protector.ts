@@ -21,6 +21,7 @@ import { provinceNameIn } from '../data/world';
 import { reigningPrinceps } from './court';
 import { factionName, imperialNames } from './factionNames';
 import { scheduleTrial, trialIs } from './courts';
+import { friendly } from './bonds';
 import * as fx from './effects';
 
 type Ctx = Record<string, string | number>;
@@ -45,7 +46,7 @@ const whoseWord = (s: GameState): string => (imperialNames(s) ? 'Caesar\'s' : 't
 
 /** The accuser of a march out of the province: a senator of another house, one of the best speakers. */
 function accuser(s: GameState): Person | undefined {
-  const men = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.senator && p.id !== s.playerId && !s.families[p.familyId]?.isPlayer)
+  const men = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.senator && p.id !== s.playerId && !s.families[p.familyId]?.isPlayer && !friendly(s, p.id))
     .sort((a, b) => stat(b, 'oratory') - stat(a, 'oratory'));
   return men.length ? pick(s, men.slice(0, 3)) : undefined;
 }
@@ -102,7 +103,7 @@ const kingOf = (s: GameState, c: Ctx): string => {
   const def = POWER_DEFS[String(c.power)];
   const name = rulerNow(s, String(c.power));
   if (!def || !name) return 'the king next door';
-  const r = rulerIn(def, s.year);
+  const r = rulerIn(def, s.year, s.month);
   const own = r && r.name === name ? r : undefined;
   const title = own?.title ?? def.title;
   return `${name}, ${own?.queen ? title.replace(/King/g, 'Queen').replace(/king/g, 'queen') : title} of ${def.name}`;
@@ -112,7 +113,7 @@ interface Royal { king: string; he: string; his: string; him: string; parent: st
 function royal(s: GameState, c: Ctx): Royal {
   const def = POWER_DEFS[String(c.power)];
   const name = rulerNow(s, String(c.power));
-  const r = def ? rulerIn(def, s.year) : undefined;
+  const r = def ? rulerIn(def, s.year, s.month) : undefined;
   return r && r.name === name && r.queen
     ? { king: 'the queen', he: 'she', his: 'her', him: 'her', parent: 'mother', master: 'mistress' }
     : { king: 'the king', he: 'he', his: 'his', him: 'him', parent: 'father', master: 'master' };

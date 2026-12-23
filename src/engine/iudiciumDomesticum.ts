@@ -30,7 +30,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef, type EventOption } from './events';
 import { chance, clamp, pick } from './rng';
 import * as fx from './effects';
-import { addOpinion, age, fmtMoney, fullName, lawEnacted, player, playerFamilyMembers, shortName, yearLabel } from './util';
+import { addOpinion, age, fmtMoney, fullName, lawEnacted, player, playerFamilyMembers, shortName, yearLabel, WED_AGE } from './util';
 import { isWard } from './childState';
 import { isEmancipated } from './decisionState';
 import { currentHeir, divorce, heirCandidates, killPerson } from './family';
@@ -142,7 +142,7 @@ export function isPaterfamilias(s: GameState): boolean {
 
 const wifeIn = (s: GameState): Person | undefined => { const id = player(s).spouseId; const w = id ? s.people[id] : undefined; return inPower(s, w) ? w : undefined; };
 const sonsIn = (s: GameState): Person[] => playerFamilyMembers(s).filter((p) => p.gender === 'm' && !p.currentOffice && age(s, p) >= 18 && inPower(s, p));
-const daughtersIn = (s: GameState): Person[] => playerFamilyMembers(s).filter((p) => p.gender === 'f' && p.id !== player(s).spouseId && age(s, p) >= 14 && inPower(s, p));
+const daughtersIn = (s: GameState): Person[] => playerFamilyMembers(s).filter((p) => p.gender === 'f' && p.id !== player(s).spouseId && age(s, p) >= WED_AGE && inPower(s, p));
 /** Your wife, when the accused is her child. */
 const motherOf = (s: GameState, p: Person): Person | undefined => { const w = wifeIn(s); return w && p.motherId === w.id ? w : undefined; };
 

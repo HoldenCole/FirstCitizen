@@ -8,7 +8,7 @@ import * as fx from './effects';
 import type { GameState, War } from './types';
 import { PROVINCES, enemiesFor, joinedToItaly, provinceNameIn } from '../data/world';
 import { chance, clamp, gauss, pick, rand, randInt, weightedPick } from './rng';
-import { addOpinion, addYears, age, lawEnacted, log, newId, player, sgn, shortName, stat, namesApart } from './util';
+import { addOpinion, addYears, age, hasHeld, lawEnacted, log, newId, player, sgn, shortName, stat, namesApart } from './util';
 import { armyModifier, ensureRoster, LOST_LOSS, raiseRoster, rosterAfterBattle, WON_LOSS } from './campaign';
 import { provinceActive, provState, recordHomecoming } from './provstate';
 import { addTrait } from './effects';
@@ -519,6 +519,8 @@ export function giveCommand(s: GameState, rank: 'praetor' | 'consul', provId: st
   const mine = new Set(followers(s).map((p) => p.id)); // your following asks to go with you (engine/following.ts)
   const staff = Object.values(s.people)
     .filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.id !== pc.id && age(s, p) >= 24 && age(s, p) <= 60 && !p.currentOffice
+      // a consular of another house commands, he does not serve under you; history's own men are where history has them
+      && (p.familyId === s.playerFamilyId || (!hasHeld(p, 'consul') && !p.hist))
       && (p.familyId === s.playerFamilyId || (s.families[p.familyId]?.relation ?? 0) >= 40 || mine.has(p.id)))
     .sort((a, b) => stat(b, 'martial') + (mine.has(b.id) ? 3 : 0) - stat(a, 'martial') - (mine.has(a.id) ? 3 : 0))
     .slice(0, opts.extraordinary ? 3 : 2);

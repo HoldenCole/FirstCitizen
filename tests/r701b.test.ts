@@ -195,10 +195,10 @@ describe('who he is', () => {
     const s = make(279, 'decius'), m = Object.values(s.people).find((p) => p.gender === 'f' && p.id !== s.playerId)!;
     player(s).motherId = m.id; m.alive = false; m.deathYear = 279; m.diedMonth = 0; s.month = 3;
     (s.player.arcs ??= {}).mater = { st: 'mater_end', w: m.id, at: 0, did: ['brother'] } as never;
-    expect(text(s, 'mater_end')).toContain('You were not free');
-    s.sflags.materThere = m.id;
     expect(text(s, 'mater_end')).not.toContain('You were not free');
-    expect(text(s, 'mater_end')).toContain('months since the funeral');
+    expect(text(s, 'mater_end')).toContain('months after the funeral');
+    s.flags.materFar = 1; // away when she died (suiMater.ts)
+    expect(text(s, 'mater_end')).toContain('You were not free');
   });
   it('the son of a guest-friend is not asked to greet his own father at Rome', () => {
     const s = make(147, 'trajan'); s.pending = [];
@@ -226,7 +226,7 @@ describe('who he is', () => {
     const of = (id: string) => ANNI_SERI.find((x) => x.id === id)!;
     expect(of('smallhouse').ok!(l)).toBe(false);
     expect(of('nosons').ok!(l)).toBe(false);
-    expect(of('smallhouse').ok!({ ...l, incomer: false })).toBe(true);
+    expect(of('smallhouse').ok!({ ...l, incomer: false, moved: true })).toBe(true);
     expect(of('nosons').ok!({ ...l, parent: false })).toBe(true);
   });
   it('a man who has been consul is not sent to command one legion', () => {

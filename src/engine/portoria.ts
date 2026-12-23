@@ -12,6 +12,7 @@ import type { GameState } from './types';
 import { POWER_DEFS, powerExists } from '../data/powers';
 import { atWarWithRome, foreignOf, foreignView } from './foreignState';
 import { clamp } from './rng';
+import { partnerVerb } from './commerce';
 
 const sg = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
 
@@ -54,19 +55,19 @@ const cap = (t: string) => t.replace(/^./, (x) => x.toUpperCase());
 
 /** What the partner writes, by the road and the age. */
 export function tollText(s: GameState, id: string | undefined, partner: string, carrier: string): string {
-  const P = cap(partner);
+  const P = cap(partner), w = partnerVerb(partner, 'writes', 'write');
   switch (id) {
     case 'gauls':
-      return `${P} writes from Cabillonum on the Arar, where the Roman traders live among the Aedui: the chief who bought the river tolls from his council has doubled them for Roman wine, and his men have chained ${carrier} to the bank until he is paid.`;
+      return `${P} ${w} from Cabillonum on the Arar, where the Roman traders live among the Aedui: the chief who bought the river tolls from his council has doubled them for Roman wine, and his men have chained ${carrier} to the bank until he is paid.`;
     case 'britons':
       return s.year < -56
-        ? `${P} writes from the mouth of the Liger: the Veneti, who hold the few harbours of the Ocean coast, take a toll from every ship that uses that sea, and they have brought ${carrier} into their harbour until it pays.`
-        : `${P} writes from the British shore: the king who holds the harbour will not let the tin go across to Gaul until his duty is paid, and he names the duty himself.`;
+        ? `${P} ${w} from the mouth of the Liger: the Veneti, who hold the few harbours of the Ocean coast, take a toll from every ship that uses that sea, and they have brought ${carrier} into their harbour until it pays.`
+        : `${P} ${w} from the British shore: the king who holds the harbour will not let the tin go across to Gaul until his duty is paid, and he names the duty himself.`;
     case 'india':
-      return `${P} writes from Muziris: the king's officers have sealed the pepper in the warehouse until the king's share is weighed out, and the monsoon that is to bring ${carrier} home will not wait for them.`;
+      return `${P} ${w} from Muziris: the king's officers have sealed the pepper in the warehouse until the king's share is weighed out, and the monsoon that is to bring ${carrier} home will not wait for them.`;
     case 'germans':
-      return `${P} writes from beyond the Danube: a king's men have stopped the amber at a river crossing, and the king wants his present before the wagons go on. The Roman traders who live at his court say he always does.`;
+      return `${P} ${w} from beyond the Danube: a king's men have stopped the amber at a river crossing, and the king wants his present before the wagons go on. The Roman traders who live at his court say he always does.`;
     default:
-      return `${P} writes that ${tollPeople(id)} on the road have stopped ${carrier} until a toll is paid.`;
+      return `${P} ${w} that ${tollPeople(id)} on the road have stopped ${carrier} until a toll is paid.`;
   }
 }

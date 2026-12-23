@@ -21,6 +21,7 @@ import { foreignOf, powersNow, rulerNow } from './foreignState';
 import { inTheCity, living, reachable } from './arcs';
 import { exileNpc, scheduleTrial } from './courts';
 import * as fx from './effects';
+import { friendly } from './bonds';
 import { comesIn } from './comitatus';
 
 type Ctx = Record<string, string | number>;
@@ -94,7 +95,7 @@ function line(s: GameState, text: string, kind: LogEntry['kind'] = 'politics'): 
  *  Brutus 136), then a man of the populares, the better speaker first and a famous man last. */
 function accuser(s: GameState): Person | undefined {
   const score = (p: Person) => (p.nomen === 'Memmius' ? 40 : 0) + (p.faction === 'populares' ? 20 : 0) - (p.hist ? 30 : 0) + stat(p, 'oratory');
-  return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.senator && p.id !== s.playerId && !s.families[p.familyId]?.isPlayer)
+  return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.senator && p.id !== s.playerId && !s.families[p.familyId]?.isPlayer && !friendly(s, p.id))
     .sort((a, b) => score(b) - score(a))[0];
 }
 /** A treason charge before the Mamilian court, heard three months on so there is time to prepare: the accuser, or

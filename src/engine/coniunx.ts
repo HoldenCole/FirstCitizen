@@ -25,7 +25,7 @@ import { PLANS, rivals } from './rivalState';
 import { rel } from './religionState';
 import { ACTIONS, type ActionDef } from './actions';
 import { bondYears } from './bonds';
-import { houseHasMasks, addOpinion, addRelation, age, gentes, hasHeld, log, player, shortName, stat, STAT_NAMES, yearLabel, ownTriumphs } from './util';
+import { houseHasMasks, addOpinion, addRelation, age, gentes, hasHeld, log, player, shortName, stat, STAT_NAMES, yearLabel, ownTriumphs, WED_AGE } from './util';
 import * as fx from './effects';
 import { lisAtHome } from './lisState';
 import { waits } from './primordiaState';
@@ -100,7 +100,7 @@ export const WANTS: Record<string, Want> = {
   consul: { tie: 'wife', fits: (s, p) => !wasSlave(s, p.id) && has(p, 'ambitious') && player(s).senator && !hasHeld(player(s), 'consul'), page: () => 'to be the wife of a consul',
     asks: () => '"Do you know what my mother said, when she had seen you? She said: he will be somebody\'s friend all his life. I want to walk past her door behind twelve lictors. You need not tell me that it is unworthy. I know it is."',
     done: (s) => hasHeld(player(s), 'consul'), met: 'became consul, as she had always said that you would', about: 'the twelve lictors' },
-  match: { tie: 'wife', fits: (s, p) => !wasSlave(s, p.id) && childrenNow(s).some((k) => f(k) && !k.spouseId && age(s, k) >= 9 && age(s, k) < 16), page: () => 'a say in whom her daughter marries',
+  match: { tie: 'wife', fits: (s, p) => !wasSlave(s, p.id) && childrenNow(s).some((k) => f(k) && !k.spouseId && age(s, k) >= 9 && age(s, k) < WED_AGE), page: () => 'a say in whom her daughter marries',
     asks: () => '"I was told at the Kalends, and married by the Ides. I do not complain of it. But when it is our girl, I want to be asked before the man is, and not after."',
     give: { label: () => 'Give her your word on it', run: () => 'You give her your hand on it, as you would to a man' }, met: 'gave her a say in her daughter\'s marriage', about: 'her daughter\'s marriage, settled over her head' },
   mother: { tie: 'wife', fits: (s, p) => !wasSlave(s, p.id) && !!birthHouse(s, p) && age(s, p) < 45, page: () => 'her widowed mother under your roof',
@@ -123,7 +123,7 @@ export const WANTS: Record<string, Want> = {
     asks: () => '"Everyone thinks that you have spoken for me already. I let them think so. It would be better if it were true."',
     give: { label: () => 'Write the letters', influence: 3, run: (_s, p) => { p.dignitas += 8; return 'his dignitas +8'; } }, met: 'wrote to the great men for him', about: 'the letters you never wrote' },
   visit: { tie: 'child', fits: (_s, p) => f(p) && !!p.spouseId, page: () => 'you to come and see her in her own house',
-    asks: () => '"You came for the wedding. You have not seen the house since. I have a fig tree against the south wall. It is not a reason to come. I have looked for a better one."',
+    asks: () => '"I have been married all this time, and you have not seen the house. I have a fig tree against the south wall. It is not a reason to come. I have looked for a better one."',
     give: { label: () => 'Go to her house, and see the fig tree', run: (s) => fx.join('She shows you every room, and then the tree', fx.stress(s, -4)) }, met: 'came to see her house', about: 'the house you never came to see' },
   // ——— your mother ———
   m_stone: { tie: 'mother', fits: motherWidowed, page: () => 'your father\'s stone cut again, where the letters are wearing',
@@ -262,6 +262,8 @@ const WHERE: Record<Tie, [string | ((s: GameState, p: Person) => string), (s: Ga
     ['An Old Friend Asks', (s, p) => { const b = swornBond(s, p.id); const { years: y, own } = b ? bondYears(s, b) : { years: 0, own: true }; return `${!own && y > 1 ? `In ${y} years ${shortName(p)}'s house has asked nothing of yours` : `${shortName(p)} has asked nothing of you ${y > 1 ? `in ${y} years` : 'since you gave each other your hands'}`}. He goes twice round the garden before he starts.`; }],
   ],
 };
+/** A friend who has asked before does not say that he never has. */
+const askedBefore = (s: GameState, p: Person, last: number): string => { const y = Math.floor((now(s) - last) / 12); return `${shortName(p)} asked you for something ${y < 1 ? 'not a year ago' : y === 1 ? 'a year ago' : `${y} years ago`}, and has not forgotten it, and says so first. He goes twice round the garden before he starts.`; };
 const where = (s: GameState, p: Person): [string, string] => { const tie = tieOf(s, p) ?? 'friend'; const l = WHERE[tie]; const x = l[Math.floor(steady(p.id, mindOf(s, p).want ?? '', 'where') * l.length)]; return [typeof x[0] === 'string' ? x[0] : x[0](s, p), x[1](s, p)]; };
 
 const FEUD_TEXT: Record<Tie, (s: GameState, p: Person, about: string) => string> = {
@@ -311,13 +313,13 @@ const UNWED = {
   caesarSon: ['There is no house in Rome that has not a girl who might do, and every one of them has been mentioned to you.', 'Four senators have told you this month that a throne needs grandsons. Three of them have daughters.', 'The question is asked in the camps as well, in the form of a song.', 'It has become a matter of state, and he answers it like one, with a delay.', 'The heralds have begun to leave his marriage out of the prayers, so as not to seem to press.'],
   caesarDaughter: ['Whoever marries her will be thought of whenever you have a cough, and everybody at your table knows it.', 'Men of good family grow thoughtful when they are put next to her at dinner.', 'She has been spoken of for eleven men in five years, and has kept a list.', 'She says that you are afraid of a son-in-law. She says it kindly.', 'Nobody asks any more. They look at you, and then at her, and praise the fish.'],
 } as const;
-const unwed = (s: GameState, k: Person): string => { const l = UNWED[onThrone(s) ? (f(k) ? 'caesarDaughter' : 'caesarSon') : f(k) ? 'daughter' : 'son']; return l[Math.min(l.length - 1, Math.max(0, Math.floor((age(s, k) - (f(k) ? 15 : 20)) / 4)))]; };
+const unwed = (s: GameState, k: Person): string => { const l = UNWED[onThrone(s) ? (f(k) ? 'caesarDaughter' : 'caesarSon') : f(k) ? 'daughter' : 'son']; return l[Math.min(l.length - 1, Math.max(0, Math.floor((age(s, k) - (f(k) ? WED_AGE : 20)) / 4)))]; };
 /** The mother's word on the match, by the same count. */
 const HER_WORD = ['I have seen worse. You have seen worse.', 'The mother is dull, but one does not marry the mother.', 'We have said no to better, and I still know their names.', 'I am too old to go on looking at other people\'s curtains.', 'I should take it, if I were asked. I am not asking to be asked.'] as const;
 const best = (s: GameState, k: Person): Match | undefined => marriageCandidates(s, k.id).filter((m) => m.acceptChance >= 0.3 && Math.abs(age(s, m.person) - age(s, k)) <= 15 && (f(k) || age(s, m.person) <= OLDEST_BRIDE))
   .sort((a, b) => b.acceptChance * (1 + stat(b.person, 'learning') / 40) - a.acceptChance * (1 + stat(a.person, 'learning') / 40))[0];
 export const ofAge = (s: GameState, k: Person): boolean => !k.spouseId && !k.betrothedTo && k.vestal === undefined && !k.exiled && k.familyId === s.playerFamilyId && !k.studying && !veiled(s, k)
-  && (f(k) ? age(s, k) >= 15 && age(s, k) <= 32 : age(s, k) >= 20 && age(s, k) <= 40);
+  && (f(k) ? age(s, k) >= WED_AGE && age(s, k) <= 32 : age(s, k) >= 20 && age(s, k) <= 40);
 /** The child whose match is to be put before you: once in four years for each. */
 const dueToWed = (s: GameState): Person | undefined => childrenNow(s).filter((x) => ofAge(s, x) && now(s) - (mindOf(s, x).matchAt ?? -99) >= MATCH_EVERY).sort((a, b) => a.birthYear - b.birthYear)[0];
 /** Months between two scenes of those nearest to you. */
@@ -330,7 +332,7 @@ export function nearScene(s: GameState): { eventId: string; ctx: Ctx } | undefin
   let out: { eventId: string; ctx: Ctx } | undefined;
   if (q) out = { eventId: 'near_quarrel', ctx: { pid: q.id } };
   else if (k) { const m = best(s, k); innerOf(s, k).matchAt = now(s) - (m ? 0 : MATCH_EVERY - 12); if (m) out = { eventId: 'nubilis', ctx: { pid: k.id, to: m.person.id } }; }
-  if (!out && a && !waits(s, 'near') && !lisAtHome(s)) out = { eventId: 'near_asks', ctx: { pid: a.id } };
+  if (!out && a && !waits(s, 'near') && !lisAtHome(s)) { const m = innerOf(s, a); out = { eventId: 'near_asks', ctx: m.asked === undefined ? { pid: a.id } : { pid: a.id, last: m.asked } }; m.asked = now(s); }
   if (out) s.flags.nearAt = now(s);
   return out;
 }
@@ -366,7 +368,7 @@ const EV: Record<string, EventDef> = {
   near_asks: {
     id: 'near_asks', image: '🗣', title: (s, c) => (P(s, c) ? where(s, P(s, c)!)[0] : 'Someone Near to You'),
     valid: (s, c) => { const p = P(s, c); return !!p?.alive && !!tieOf(s, p) && !!wantOf(s, p); },
-    text: (s, c) => { const p = P(s, c)!; return `${where(s, p)[1]}\n\n${wantOf(s, p)!.asks(s, p)}`; },
+    text: (s, c) => { const p = P(s, c)!; return `${c.last !== undefined && tieOf(s, p) === 'friend' && where(s, p)[0] === 'An Old Friend Asks' ? askedBefore(s, p, Number(c.last)) : where(s, p)[1]}\n\n${wantOf(s, p)!.asks(s, p)}`; },
     options: [
       { label: 'Do it.', labelFn: (s, c) => { const p = P(s, c), w = p && wantOf(s, p); return w?.give ? `${w.give.label(p!)}.` : 'Do it.'; }, hint: (s, c) => { const p = P(s, c), w = p && wantOf(s, p); return [w ? price(w) : '', `${p ? his(p) : 'their'} opinion +${MET}`].filter(Boolean).join('; '); },
         blocked: (s, c) => { const p = P(s, c), w = p && wantOf(s, p); return w ? canGive(s, w) : 'It has passed'; }, effect: (s, c) => { const p = P(s, c)!; innerOf(s, p).told = 1; return giveNow(s, p); } },
@@ -391,7 +393,7 @@ const EV: Record<string, EventDef> = {
     id: 'nubilis', image: '💍', title: (s, c) => { const k = P(s, c); return !k ? 'Of an Age to Marry' : age(s, k) >= (f(k) ? 23 : 28) ? `${nameOf(k)} Is Still Not Married` : `${nameOf(k)} Is of an Age to Marry`; },
     valid: (s, c) => { const k = P(s, c); return !!k?.alive && ofAge(s, k) && !!matchNow(s, c); },
     text: (s, c) => { const k = P(s, c)!, m = matchNow(s, c)!, w = wifeNow(s); const say = w && mindOf(s, w).had?.includes('match') && f(k);
-      return `${nameOf(k)} is ${age(s, k)}. ${unwed(s, k)} ${w ? `${nameOf(w)} has been to see the ${gentes(m.familyName)}. "${shortName(m.person)}," she says. "${age(s, m.person)}, sound teeth, and ${stat(m.person, 'learning') >= 10 ? 'reads' : stat(m.person, 'stewardship') >= 10 ? 'can keep accounts' : has(m.person, 'honest') ? 'does not lie' : 'a good laugh'}. ${HER_WORD[Math.min(HER_WORD.length - 1, Math.max(0, Math.floor((age(s, k) - (f(k) ? 15 : 20)) / 4)))]}"${say ? ' You promised her a say in this, and she is having it.' : ''}` : `A friend of the ${gentes(m.familyName)} lets fall, in the baths, that ${shortName(m.person)} is ${age(s, m.person)} and not promised to anyone.`}`; },
+      return `${nameOf(k)} is ${age(s, k)}. ${unwed(s, k)} ${w ? `${nameOf(w)} has been to see the ${gentes(m.familyName)}. "${shortName(m.person)}," she says. "${age(s, m.person)}, sound teeth, and ${stat(m.person, 'learning') >= 10 ? 'reads' : stat(m.person, 'stewardship') >= 10 ? 'can keep accounts' : has(m.person, 'honest') ? 'does not lie' : 'a good laugh'}. ${HER_WORD[Math.min(HER_WORD.length - 1, Math.max(0, Math.floor((age(s, k) - (f(k) ? WED_AGE : 20)) / 4)))]}"${say ? ' You promised her a say in this, and she is having it.' : ''}` : `A friend of the ${gentes(m.familyName)} lets fall, in the baths, that ${shortName(m.person)} is ${age(s, m.person)} and not promised to anyone.`}`; },
     options: [
       { label: 'Send to them.', labelFn: (s, c) => { const m = matchNow(s, c); return m ? `Send to the ${gentes(m.familyName)} for ${shortName(m.person)}.` : 'Send to them.'; },
         hint: (s, c) => { const k = P(s, c), m = matchNow(s, c); return m && k ? `${pctOf(m.acceptChance)} they agree: the houses are joined (their house +30)${f(k) ? `; her dowry costs ${den(Math.round(Math.max(1000, s.player.money * 0.05)))}` : `; the dowry brings ${den(m.dowry)}`}. Otherwise their house −3` : 'They have answered already'; },

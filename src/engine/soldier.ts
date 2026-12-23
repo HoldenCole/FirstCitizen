@@ -264,7 +264,8 @@ export function fightScene(c: Record<string, string | number>): string {
     const ch = def?.chapters.find((x) => x.id === c.ch);
     // a last battle lost once and fought again is told under the second battle's name and place (histwars.ts asFought)
     const day = ch && c.again && ch.again ? { ...ch, ...ch.again } : ch;
-    if (day) return `${def.title}: ${day.title}.\n\n${day.scene}`;
+    const turned = ch?.against && c.good !== undefined && (Number(c.good) ? 'won' : 'lost') !== ch.history;
+    if (day) return `${def.title}: ${day.title}.\n\n${turned ? ch.against : day.scene}`;
   }
   return skirmishText(c);
 }

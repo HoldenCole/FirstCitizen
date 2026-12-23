@@ -29,6 +29,8 @@ const askers = (s: GameState) => kinsfolk(s, { minAge: 20, maxAge: 70, men: true
 const placed = (s: GameState, p: Person): boolean => inTheField(s, p.id);
 const climbers = (s: GameState) => kinsfolk(s, { minAge: 18, maxAge: 40, men: true }).filter((p) => !p.currentOffice && !p.exiled && !p.senator && !p.offices.length && !placed(s, p) && p.id !== s.player.heirId && !s.flags[`told_kinPost_${p.id}`]); // each asks once: told_ goes with the man asked (successionKeys.ts)
 const sons = (s: GameState) => player(s).childrenIds.map((id) => s.people[id]).filter((p): p is Person => !!p?.alive && p.gender === 'm' && age(s, p) >= 18 && age(s, p) <= 35 && !p.exiled);
+/** Sons who have had no post yet: a man who is or was a military tribune, or is on a staff already, does not envy other men's sons theirs. */
+const idleSons = (s: GameState) => sons(s).filter((p) => p.ambition > 0.4 && !p.senator && !p.currentOffice && !p.offices.length && !inTheField(s, p.id));
 const inLaws = (s: GameState) => kinsfolk(s, { minAge: 25, men: true, outside: true }).filter((p) => isInLaw(s, p) && !p.exiled);
 /** Of what side he is: your wife's people, the man your daughter married, or another tie by marriage. */
 const lawKin = (s: GameState, p: Person): 'wife' | 'son' | 'kin' => {
@@ -55,6 +57,13 @@ const LOAN_TROUBLES = [
   'The partners in a building contract have quarrelled, the work has stopped, and the men who lent on it want their money now.',
 ] as const;
 
+/** A son under his father's hand has no farm, no steward and no flats of his own to lose. */
+const SON_TROUBLES = [
+  LOAN_TROUBLES[4],
+  'It was dice, he says, when you have asked him twice. It was one night, and he thought that the next would mend it.',
+  'He has lent what you gave him for the year to a man who was going to sell horses, and there were no horses.',
+] as const;
+
 /** How a kinsman asks for a start: one man's way is not another's. */
 const POST_WISHES = [
   'wants a start: a place on a governor\'s staff, a clerkship at the Treasury, a word in the right ear. Every great man in Rome finds places for his kin. It is expected.',
@@ -71,7 +80,7 @@ const KIN_EVENTS: Record<string, EventDef> = {
     weight: (s) => (grown(s) && s.player.money >= 3000 && askers(s).length ? 1.4 : 0), cooldown: 18,
     ctx: (s) => pickOne(s, askers(s)),
     valid: alive,
-    text: (s, c) => `${kinName(s, who(s, c)).replace(/^./, (x) => x.toUpperCase())} comes to you privately. ${vary(s, LOAN_TROUBLES, Number(String(c.pid).replace(/\D/g, '')) || 0)} He needs ${fmtMoney(loanSize(s))} denarii, and he would rather ask family than a banker.`,
+    text: (s, c) => `${kinName(s, who(s, c)).replace(/^./, (x) => x.toUpperCase())} comes to you privately. ${vary(s, who(s, c).fatherId === s.playerId ? SON_TROUBLES : LOAN_TROUBLES, Number(String(c.pid).replace(/\D/g, '')) || 0)} He needs ${fmtMoney(loanSize(s))} denarii, and he would rather ask family than a banker.`,
     options: [
       { label: 'Give it to him: what is family for?', hint: (s) => `−${fmtMoney(loanSize(s))}; his opinion +20`, effect: (s, c) => { const amt = loanSize(s); addOpinion(who(s, c), 20, 'You gave him money when he needed it'); return fx.join(fx.money(s, -amt), `${shortName(who(s, c))} will not forget it (opinion +20)`); } },
       { label: 'Lend it, to be repaid next year with interest.', hint: (s) => `−${fmtMoney(loanSize(s))} now; 80% he repays 110% in January; his opinion +8`, effect: (s, c) => { const p = who(s, c); const amt = loanSize(s); s.flags[`kinloan_${p.id}`] = amt; s.player.favours.push({ personId: p.id, dir: 'due', year: s.year, reason: 'a loan from you' }); addOpinion(p, 8, 'You lent him money when he needed it'); return fx.join(fx.money(s, -amt), `a note in your ledger: due in January (opinion +8)`); } },
@@ -91,8 +100,8 @@ const KIN_EVENTS: Record<string, EventDef> = {
   },
   kin_son_command: {
     id: 'kin_son_command', image: '⚔️', title: (s, c) => `${shortName(who(s, c))} Wants His Chance`,
-    weight: (s) => (grown(s) && sons(s).some((p) => p.ambition > 0.4) ? 1.5 : 0), cooldown: 24,
-    ctx: (s) => pickOne(s, sons(s).filter((p) => p.ambition > 0.4)),
+    weight: (s) => (grown(s) && idleSons(s).length ? 1.5 : 0), cooldown: 24,
+    ctx: (s) => pickOne(s, idleSons(s)),
     valid: alive,
     text: (s, c) => `Your son ${shortName(who(s, c))} is ${age(s, who(s, c))} and tired of waiting. Other men's sons are military tribunes, on a general's staff, hailed in the Forum. He wants a command, or at least the road to one, and he wants you to pay for it.`,
     options: [

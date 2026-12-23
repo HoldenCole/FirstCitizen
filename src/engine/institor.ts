@@ -95,7 +95,7 @@ const peopleOf = (s: GameState, id: string): string => {
  *  Bosporus, Zenobia at Palmyra), as engine/abroad.ts names them. */
 function crownOf(s: GameState, id: string): { title: string; queen: boolean } {
   const d = POWER_DEFS[id];
-  const r = rulerNow(s, id), h = d ? rulerIn(d, s.year) : undefined;
+  const r = rulerNow(s, id), h = d ? rulerIn(d, s.year, s.month) : undefined;
   const queen = !!h?.queen && h.name === r;
   const t = (h && h.name === r && h.title) || d?.title || 'king';
   return { title: queen ? t.replace(/king/i, (x) => (x[0] === 'K' ? 'Queen' : 'queen')) : t, queen };

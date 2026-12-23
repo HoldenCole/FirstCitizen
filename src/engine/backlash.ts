@@ -8,6 +8,7 @@ import { LAWS } from '../data/laws';
 import { absMonth, scheduleTrial } from './courts';
 import { clamp, pick, rand } from './rng';
 import { player, stat } from './util';
+import { friendly } from './bonds';
 import { addHeat } from './backlashState';
 import { playerDies } from './family';
 import { heirNote } from './heirNote';
@@ -165,7 +166,7 @@ const EV: Record<string, EventDef> = {
     text: (s) => `Your office no longer protects you, and the men your law ruined have found a prosecutor. The charge is public violence: ${s.flags.deposedTribune ? 'the tribune dragged from the Rostra' : (s.flags.vis ?? 0) > 0 ? 'your armed clients in the streets' : 'the riots your law caused'}. The trial is next month.`,
     options: [{ label: 'Prepare your defence.', hint: () => 'The trial: plead yourself, hire an advocate, or bribe. Condemned means exile', effect: (s) => {
       const strength = clamp(40 + (s.flags.deposedTribune ? 20 : 0) + (s.flags.vis ?? 0) * 5, 30, 85);
-      const pros = Object.values(s.people).find((p) => p.alive && p.senator && p.faction === 'optimates' && p.id !== s.playerId && !s.families[p.familyId]?.isPlayer);
+      const pros = Object.values(s.people).find((p) => p.alive && p.senator && p.faction === 'optimates' && p.id !== s.playerId && !s.families[p.familyId]?.isPlayer && !friendly(s, p.id));
       if (!pros) return 'They cannot find a man willing to bring it. The charge is dropped.';
       scheduleTrial(s, { charge: 'vis', prosecutorId: pros.id, defendantId: s.playerId, playerRole: 'defendant', strength });
       return 'You have a month (Actions: Law to prepare your case).';

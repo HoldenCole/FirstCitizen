@@ -36,7 +36,7 @@ import type { GameState, Person } from './types';
 import { isFreedman, wasSlave } from './libertusState';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick } from './rng';
-import { addOpinion, addRelation, age, fmtMoney, fullName, gentes, lawEnacted, log, player, playerFamilyMembers, shortName } from './util';
+import { addOpinion, addRelation, age, fmtMoney, fullName, gentes, lawEnacted, log, player, playerFamilyMembers, shortName, WED_AGE } from './util';
 import { bloodKin, marry, playerHouseStanding } from './family';
 import { dowryOf } from './rivalDeals';
 import { isWard } from './childState';
@@ -61,8 +61,8 @@ export const NO_WEDDING_MONTHS = [1, 4];
 export const FARREUM = 800;
 /** Under a sumptuary law, the chance an enemy cites a lavish wedding feast against you. */
 export const INFORMER = 0.25;
-const MIN_AGE = 13;
-const MAX_AGE = 19;
+export const MIN_AGE = WED_AGE;
+const MAX_AGE = 24;
 /** A man with less than this does not get asked for his daughter (a dowry of at least 1,000 is owed). */
 const MIN_MONEY = 3000;
 

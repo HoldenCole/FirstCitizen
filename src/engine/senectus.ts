@@ -219,6 +219,7 @@ function quietDeaths(s: GameState): void {
     if (king && x.at !== 'house') {
       // a king at war with Rome in the year of his death falls in that war, not in January: his end waits for its news
       if (s.year === kingDies(x) && warsOn(s, x)) continue;
+      if (POWER_DEFS[x.power]?.rulers.some((o) => o.from === s.year && (o.month ?? 0) > s.month) && kingDies(x) === s.year) continue; // his city has not fallen yet
       kingDeath(s, x);
       continue;
     }

@@ -18,7 +18,7 @@ export const HIS_FLAGS = [
   // the office the Senate has laid on him, and what one of the Three has promised (praetura.ts, tresviri.ts)
   'praetYear', 'praetHid', 'praetGames', 'tresYear',
   // his seats, commands and honours
-  'boardHeld', 'boardTried', 'warAskedYear', 'triumphWaitUntil', 'triumphDelayed', 'wonWarAsCommander', 'statueTerm', 'magnusRefused', 'invHonN',
+  'boardHeld', 'boardTried', 'warAskedYear', 'triumphWaitUntil', 'triumphDelayed', 'materFar', 'triumphVoted', 'triumphLate', 'wonWarAsCommander', 'statueTerm', 'magnusRefused', 'invHonN',
   'wasHostis', 'boniUntil', 'boniTried', 'recallTried', 'pactOffered', 'pactStrain', 'amicus', 'staffExtortionAsked', 'staffExtortionYear', 'mustVoteAgainst', 'debtVotes',
   'skimAt', 'skimYear', 'skimN', 'skimSeen', 'purgeAt',
   // his years under the standards
@@ -55,7 +55,7 @@ export const HIS_SFLAGS = [
   'exLeft', // what he took into exile, who came to his last dinner and who did not (exReditus.ts)
   'primaOf', 'primaDid', 'primaWho', 'primaWith', // his first polling day (primaComitia.ts)
   'fledWho', 'campCaesar', 'mosTold', 'ubiKey',
-  'stageAir', 'insKind', 'insFoe', 'insDid', 'provStory', 'provDid', 'provAt', 'provWas', 'magna', 'magnaDid', 'magnaProv', 'magnaAt', 'magnaAft', 'materThere', 'lateSeen', 'lateDid', 'captDid', 'raiseSeen', 'vow', 'wants', 'graveWord', 'praetOffice', 'praetFree', 'tresFrom', 'tresOffice', 'tresGave', 'curiaClash', 'risingHeld', 'tl_rose_postumus', 'matchNo', 'libMind', 'decianPaper',
+  'stageAir', 'insKind', 'insFoe', 'insDid', 'provStory', 'provDid', 'provAt', 'provWas', 'magna', 'magnaDid', 'magnaProv', 'magnaAt', 'magnaAft', 'lateSeen', 'materNupta', 'rcSpoken', 'lateDid', 'captDid', 'raiseSeen', 'vow', 'wants', 'graveWord', 'praetOffice', 'praetFree', 'tresFrom', 'tresOffice', 'tresGave', 'curiaClash', 'risingHeld', 'tl_rose_postumus', 'matchNo', 'libMind', 'decianPaper',
   'lastWonWar', 'pythia', 'pythiaRead', 'pythiaSnap', 'pythiaLast', 'councilLast',
   'priceMan', 'priceHow', 'quotedDone', 'friendVotesWhy', 'ranAgainst', 'leaderOf', 'pact', 'amicusOf', 'boundMotion', 'boundTo', 'boundVote', 'tribuneWith', 'tribuneProv',
   'novicius', 'noviciusLegion', 'dies', 'diesAsked', 'orbisDid', 'orbisAt', 'orbisPuer', 'tutorFuit', 'tutorNomen', 'tutorHow', 'tutorDid', 'orbisCaesar', 'epistLecta', 'epistNova', 'libOwner',

@@ -17,7 +17,7 @@ import { eraFactionWords, factionName, imperialNames } from './factionNames';
 import { rulerWords } from './rulerWords';
 import { OFFICES } from '../data/offices';
 import { chance, clamp, pick, rand, randInt, weightedPick } from './rng';
-import { addBond, bonded, bonds } from './bonds';
+import { addBond, bonded, bonds, friendly } from './bonds';
 import { remember } from './rivalState';
 import {
   addHonour, addOpinion, addRelation, withCause, age, fullName, lawEnacted, log, ownTriumphs, player, playerFamilyMembers, rankOf, sgn, shortName, stat, STAT_NAMES, yearLabel, gentes, hasWife, houseHasMasks, vary, wearsPurple, isPrinceps } from './util';
@@ -778,7 +778,7 @@ id: 'intro', image: '🏛', title: () => 'The Toga of Manhood',
     options: [{
       label: 'Prepare a defence.',
       effect: (s, c) => {
-        const pros = pick(s, Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && !s.families[p.familyId].isPlayer && age(s, p) >= 22 && age(s, p) <= 40));
+        const pros = pick(s, Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && !s.families[p.familyId].isPlayer && !friendly(s, p.id) && age(s, p) >= 22 && age(s, p) <= 40));
         s.flags.timesAccused = (s.flags.timesAccused ?? 0) + 1;
         const charge = String(c.charge);
         const risk = charge === 'repetundae' ? s.player.repetundaeRisk : s.player.bribeRisk;

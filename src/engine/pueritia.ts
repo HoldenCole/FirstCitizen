@@ -12,7 +12,7 @@ import { studied } from './education';
 import { hasAtrium } from './house';
 import { isChristian } from './religionState';
 import { ruleScale } from './rules';
-import { addOpinion, age, player } from './util';
+import { addOpinion, age, player, yearsBetween } from './util';
 import { onThrone } from './whoNow';
 import * as fx from './effects';
 
@@ -132,7 +132,7 @@ function holds(s: GameState, d: Day): boolean {
   if (d.th === 'soil') return !first && ['miles', 'socius', 'provincial'].includes(bg);
   if (d.th === 'bro') return s.flags.fosterMet === 2;
   // a mother who has married again keeps another man's house, not his dead father's (childhood.ts child_stepfather)
-  if (d.th === 'mother') { const m = mother(s); return !!m && !(m.spouseId && living(s, m.spouseId)); }
+  if (d.th === 'mother') { const m = mother(s); return !!m && !(s.sflags.materNupta === m.id && (d.id === 'mat1' || d.id === 'mat2')) && !(m.spouseId && living(s, m.spouseId)); }
   if (d.th === 'foe' && s.sflags.pue_foe) return !!living(s, s.sflags.pue_foe);
   return true;
 }
@@ -151,7 +151,7 @@ function open(s: GameState): Day[] {
     if (need && !start && !have.has(row[0].id)) return false;
     if ((d.id === 'foe4' && !have.has('foe3'))) return false;
     // in its order: nothing earlier of the thread is still to come
-    if (row.slice(0, row.indexOf(d)).some((x) => !told.has(x.id) && a <= x.ages[1])) return false;
+    if (row.slice(0, row.indexOf(d)).some((x) => !told.has(x.id) && a <= x.ages[1] && holds(s, x))) return false;
     const last = Math.max(-99, ...did.filter((x) => byId.get(x.id)?.th === d.th).map((x) => x.at));
     return now(s) - last >= GAP;
   });
@@ -198,9 +198,9 @@ for (const d of PUERITIA) {
 /** The age from which each may come, and the years over which the lot spreads it. */
 const BACK: Record<string, [number, number]> = { pue_r_foe: [25, 6], pue_r_pal: [29, 7], pue_r_mat: [34, 8] };
 const LATEST = 50, BETWEEN = 24;
-function owed(s: GameState, id: string): boolean {
+export function owed(s: GameState, id: string): boolean {
   if (s.sflags.pue_who !== s.playerId || didAsBoy(s, id)) return false;
-  if (id === 'pue_r_mat') return !!didAsBoy(s, 'mat2');
+  if (id === 'pue_r_mat') { const m = s.people[player(s).motherId ?? '']; return !!didAsBoy(s, 'mat2') && (!m || m.alive || m.deathYear === undefined || yearsBetween(m.deathYear, s.year) >= 3); } // 'it is years since she died'
   if (id === 'pue_r_pal') return !!didAsBoy(s, hallOf(s) ? 'pal5' : 'pal5s');
   if (s.sflags.pue_foe && !living(s, s.sflags.pue_foe)) return false;
   return !!didAsBoy(s, hallOf(s) ? 'foe3' : 'foe3s');

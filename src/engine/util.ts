@@ -25,6 +25,9 @@ export function player(s: GameState): Person {
   return s.people[s.playerId];
 }
 
+/** Nobody younger is offered, wooed or married in this game, bride or groom, whatever the age allowed. */
+export const WED_AGE = 18;
+
 export function age(s: GameState, p: Person): number {
   let a = s.year - p.birthYear;
   // Year 0 does not exist: 1 BC is followed by AD 1.

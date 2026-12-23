@@ -79,14 +79,14 @@ export function emperor(s: GameState): Person | undefined {
 
 // —— Naming the ruler ——
 /** A queen reigning in her own right, as the dated list gives her. */
-export const isQueen = (s: GameState, id: string): boolean => { const d = POWER_DEFS[id]; const h = d ? rulerIn(d, s.year) : undefined; return !!h?.queen && h.name === rulerNow(s, id); };
+export const isQueen = (s: GameState, id: string): boolean => { const d = POWER_DEFS[id]; const h = d ? rulerIn(d, s.year, s.month) : undefined; return !!h?.queen && h.name === rulerNow(s, id); };
 const his = (s: GameState, id: string) => (isQueen(s, id) ? 'her' : 'his');
 const he = (s: GameState, id: string) => (isQueen(s, id) ? 'she' : 'he');
 const him = (s: GameState, id: string) => (isQueen(s, id) ? 'her' : 'him');
 function titleOf(s: GameState, id: string): string {
   const d = POWER_DEFS[id];
   if (!d) return 'king';
-  const h = rulerIn(d, s.year);
+  const h = rulerIn(d, s.year, s.month);
   const title = (h && h.name === rulerNow(s, id) && h.title) || d.title;
   return isQueen(s, id) ? title.replace(/king/i, (m) => (m[0] === 'K' ? 'Queen' : 'queen')) : title;
 }

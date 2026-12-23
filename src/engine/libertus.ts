@@ -100,7 +100,7 @@ export function buyKin(s: GameState): string {
 export function freeKin(s: GameState): string {
   const k = kin(s)!, pc = player(s), name = kinName(s), a = age(s, pc);
   const p = makePerson(s, { familyId: s.playerFamilyId, gender: 'f', birthYear: 0, nomen: femaleName(pc.nomen), cognomen: name, opinion: 85, ambition: 0.2, faction: pc.faction });
-  const old = k === 'mater' ? a + 17 : k === 'uxor' ? Math.max(18, a - 3) : 5 + Math.floor((s.stats.monthsPlayed ?? 0) / 12);
+  const old = k === 'mater' ? a + 19 : k === 'uxor' ? Math.max(18, a - 3) : 5 + Math.floor((s.stats.monthsPlayed ?? 0) / 12);
   const y = s.year - old; p.birthYear = y <= 0 && s.year > 0 ? y - 1 : y; p.birthMonth = 0;
   s.flags[`freed_${p.id}`] = 1; s.sflags.libKinId = p.id;
   s.flags.famEpoch = (s.flags.famEpoch ?? 0) + 1;
@@ -432,7 +432,7 @@ const EV: Record<string, EventDef> = {
     text: (s) => `You have done the sum three times. It comes to more than a hundred thousand denarii, and that is what a knight must have. You put on a clean toga and go to the ${s.year >= -27 ? 'office where Caesar\'s list is kept' : 'censors\' clerk'}.\n\nHe is very pleasant about the money. He has not seen so much of it in one hand all week. Then he comes to the line below. "Father?" he says. You say that you have none. He puts his pen down. No sum will do it: the order takes the freeborn, and you were born a slave. ${s.year >= 23 ? 'Only Caesar can give the gold ring to a man like you, and it has been known.' : bornFree(s) ? `"But you have a son," he says, and turns the tablet round to read it. ${bornFree(s)!.praenomen} was born free. ${age(s, bornFree(s)!) >= 17 ? 'He could walk in here tomorrow and be written down.' : 'When he is a man he may walk in here and be written down.'}` : 'If you had a son, he says, and does not finish. A son born to you now could walk in here one day and be written down.'}`,
     options: [
       { label: 'Buy the shops on both sides of his office.', hint: () => `Popularity ${sgn(LIB.censusPop)}; influence +4`, effect: (s) => fx.join('It takes you a month. You do not raise his rent. You only send your man round for it on the first of the month, punctually, with a bow', fx.popularity(s, LIB.censusPop), fx.influence(s, 4)) },
-      { label: 'Feed your street for a week.', blocked: (s) => need(s, LIB.censusGift), hint: () => `−${n0(LIB.censusGift)} denarii; popularity ${sgn(LIB.censusPop * 2)}, dignitas ${sgn(LIB.censusDig)}`, effect: (s) => fx.join('There are tables from the fountain to the fuller\'s. Nobody there asks who your father was. Half of them could not tell you their own', fx.money(s, -LIB.censusGift), fx.popularity(s, LIB.censusPop * 2), fx.dignitas(s, LIB.censusDig)) },
+      { label: 'Feed your street for a week.', blocked: (s) => need(s, LIB.censusGift), hint: () => `−${n0(LIB.censusGift)} denarii; popularity ${sgn(LIB.censusPop * 2)}, dignitas ${sgn(LIB.censusDig)}`, effect: (s) => fx.join('There are tables from the fountain to the fuller\'s. Nobody there asks you where you began. Half of them began in the same place', fx.money(s, -LIB.censusGift), fx.popularity(s, LIB.censusPop * 2), fx.dignitas(s, LIB.censusDig)) },
       { label: 'Put your ring on the inside of your hand, and go home.', hint: () => 'Stress +4; stewardship +1: you will have the rest of it out of them in business', effect: (s) => fx.join('It is gold, but washed with iron, so that the law can have nothing to say to it. You look at it a good deal that evening', fx.stress(s, 4), fx.improve(s, 'stewardship')) },
     ],
   },
@@ -600,7 +600,7 @@ export const SHUT_ACTIONS: Readonly<Record<string, string>> = {
 export const SHUT_DECISIONS: readonly string[] = ['tomb', 'parentalia', 'forged_pedigree', 'divine_ancestry', 'transitio', 'ask_father', 'latus_clavus', 'apprentice_advocate', 'petition_citizenship', 'rex_sacrorum', 'tirocinium_fori', 'adopt_bought', 'adopt_heir'];
 /** Lines written for a man with a father and a childhood in his own house, as they are told to one who had neither. */
 export const RETOLD: Readonly<Record<string, readonly (readonly [string, string])[]>> = {
-  mother_marriage: [['Your father had two sons by your age.', 'I had you at seventeen, with their pots still to wash.'], ['Your father was a married man by your age, with you on his knee.', 'I had you at seventeen, with their pots still to wash.'], ['Your father was a married man at your age.', 'I had you at seventeen, with their pots still to wash.']],
+  mother_marriage: [['Your father had two sons by your age.', 'I had you at nineteen, with their pots still to wash.'], ['Your father was a married man by your age, with you on his knee.', 'I had you at nineteen, with their pots still to wash.'], ['Your father was a married man at your age.', 'I had you at nineteen, with their pots still to wash.']],
   sec_slave: [["the son of your father's cook", 'the son of a cook you used to know']],
   horoscope_cast: [["with your father's will", 'with the cap they freed you in']],
   last_accounts: [['Your father used to say', 'Your old master used to say']],

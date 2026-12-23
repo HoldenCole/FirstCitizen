@@ -236,7 +236,7 @@ it('a wife\'s adultery is the house\'s to judge only before the Julian law of 18
 it('a daughter condemned for the rites goes to the farm; her mother never forgives it', () => {
   const s = house(-50);
   const w = wife(s);
-  const d = daughter(s, 17, w.id);
+  const d = daughter(s, 20, w.id);
   const ctx = { pid: d.id, kind: 'rites', cult: 'isis', council: 'kin' };
   expect(accusable(s).some((x) => x.kind === 'rites' && x.p.id === d.id)).toBe(true);
   expect(EVENTS.idom_council.options[2].hint!(s, ctx)).toContain(`${shortName(w)} −${Math.abs(MOTHER)}`);

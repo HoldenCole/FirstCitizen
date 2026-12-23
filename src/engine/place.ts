@@ -115,7 +115,7 @@ export function rulerTitle(s: GameState, id: string): string | undefined {
   const name = rulerNow(s, id);
   if (!d || !name) return undefined;
   if (/^(King|Queen) /.test(name)) return name;
-  const h = rulerIn(d, s.year);
+  const h = rulerIn(d, s.year, s.month);
   const listed = h?.name === name;
   const title = (listed && h?.title) || d.title;
   if (/^(king|queen)$/i.test(title)) return `${listed && h?.queen ? 'Queen' : 'King'} ${name}`;

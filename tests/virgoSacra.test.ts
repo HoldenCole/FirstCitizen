@@ -24,7 +24,7 @@ function house(seed = 71, christian = true) {
   rel(s).cults = christian ? ['christ'] : []; delete s.flags.catechumen;
   setStatus(s, 4);
   for (const p of Object.values(s.people)) if (p.familyId === s.playerFamilyId && p.gender === 'f' && p.id !== pc.spouseId) p.alive = false;
-  const d = makePerson(s, { familyId: s.playerFamilyId, gender: 'f', birthYear: s.year - 16, birthMonth: 0, nomen: 'Petronia', fatherId: pc.id, motherId: pc.spouseId, opinion: 0 });
+  const d = makePerson(s, { familyId: s.playerFamilyId, gender: 'f', birthYear: s.year - 20, birthMonth: 0, nomen: 'Petronia', fatherId: pc.id, motherId: pc.spouseId, opinion: 0 });
   pc.childrenIds.push(d.id);
   return { s, pc, d };
 }
@@ -161,7 +161,7 @@ it('her portion can be fought in the prefect\'s court, on odds her age and a Chr
   const odds = contestOdds(s, d);
   d.birthYear = s.year - 30;
   expect(contestOdds(s, d)).toBeLessThan(odds);
-  d.birthYear = s.year - 16;
+  d.birthYear = s.year - 20;
   setStatus(s, 2);
   expect(contestOdds(s, d)).toBeGreaterThan(odds);
   setStatus(s, 4);
@@ -199,7 +199,7 @@ it('a veiled girl married off by another scene drops out of the arc', () => {
 it('only from AD 340 to 430, in a house of standing, rarer in a pagan one, and only for a girl in your charge', () => {
   for (const y of [339, 431]) {
     const { s, pc, d } = house(76);
-    s.year = y; pc.birthYear = y - 48; d.birthYear = y - 16;
+    s.year = y; pc.birthYear = y - 48; d.birthYear = y - 20;
     expect(candidates(s)).toHaveLength(1);
     for (let i = 0; i < 3000; i++) { delete s.flags.virgoAt; virgoSacraMonthly(s); }
     expect(s.pending).toHaveLength(0);
