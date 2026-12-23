@@ -12,6 +12,7 @@ import { guardianOf, isWard } from './childState';
 import { nearName } from './coniunx';
 import { childCourseBlocked, childDiplomas, SCHOOL_UNTIL } from './education';
 import { imperialNames } from './factionNames';
+import { markNow, takeMark } from './fortuna';
 import { currentHeir, heirCandidates, marriageCandidates, matchBar, proposeMarriage, refusedLately } from './family';
 import { houseKind } from './house';
 import { nemesis, nemesisHead } from './houses';
@@ -152,6 +153,8 @@ const sorted = (list: Deed[]): Deed[] => list.map((d, i) => ({ d, i })).sort((a,
 export function deedsAt(s: GameState, spot: Spot, house: House = myHouse(s)): Deed[] {
   const far = isFar(s), out = sorted(everyDeed(s).filter((x) => spotOf(s, { id: x.a.id, kind: kindOf(x) }, house, far) === spot).map((x) => deedOf(s, x)));
   const o = far ? undefined : occasionAt(s, spot);
+  const f = far ? undefined : markNow(s);
+  if (f?.spot === spot) out.unshift({ ...none, kind: 'own', id: 'fors', name: 'Go and see', why: s.pending.length ? busy(s, 0) : null, about: `${f.line}. This month only.` });
   return o ? [occasionDeed(s, o), ...out] : out;
 }
 /** The places that have anything at all to do in them. */
@@ -259,6 +262,7 @@ const worth = (s: GameState, c: Choice): number => (0.35 + (s.families[s.people[
 export function takeOwn(s: GameState, d: Deed, arg = d.arg): string {
   const p = s.people[d.of ?? arg ?? ''];
   if (d.id === 'occasion') return takeOccasion(s);
+  if (d.id === 'fors') { takeMark(s); return ''; }
   if (!p?.alive) return '';
   if (d.id === 'greet') return canGreet(s, p) ? gladHand(s, p) : '';
   if (d.id === 'match') {

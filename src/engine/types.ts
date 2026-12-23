@@ -724,6 +724,8 @@ export interface GameRules {
   frontiers: RuleLevel;
   /** how hard rival houses press their plans */
   rivals: RuleLevel;
+  /** how often chance finds him (engine/fortuna.ts); not in older saves */
+  chance?: RuleLevel;
 }
 
 /** A power beyond the frontier as it stands now (engine/foreignState.ts); what never changes is in data/powers.ts. */
@@ -905,6 +907,10 @@ export interface GameState {
   /** few windows (engine/quies.ts): the man, the months in which one opened by itself this year, what he has read, and
    *  whether he is letting time go by. Not there: the scenes come as they come */
   quies?: { man: string; at: number[]; read: Record<string, { at: number; keys: string[] }>; passing?: 1; /** the year whose muster gave him his old post unasked */ post?: number };
+  /** what chance has in store for this man (engine/fortuna.ts, R726). `at`: the month played in which it last came; `win`: in
+   *  which a window last opened; `had`: every event of his life with the answer he gave ("1+", "0-"); `old`: what the men of
+   *  the house before him had; `mark`: a sight in the city this month. Not there: only the old random scenes come */
+  fortuna?: { man: string; from: number; at?: number; win?: number; sets: string[]; had: Record<string, string>; old?: string[]; greats?: number[]; due?: { id: string; at: number; c?: Record<string, string | number> }[]; mark?: { id: string; c: Record<string, string | number> }; kept?: string[] };
   log: LogEntry[];
   flags: Record<string, number>;
   /** string-valued flags (ids, choices) */

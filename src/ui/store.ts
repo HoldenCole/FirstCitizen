@@ -6,6 +6,7 @@ import { autosaveText, describeSave, loadFromStorage, saveToStorage } from '../e
 import { log, yearLabel } from '../engine/util';
 import { monthsFor } from '../data/world';
 import { hasSteward } from '../engine/house';
+import { beginFortuna } from '../engine/fortuna';
 import { setQuiet } from '../engine/quies';
 import { tentBegin } from '../engine/papilio';
 import { keepBlood } from './looks';
@@ -256,6 +257,7 @@ class Store {
     if (this.question?.tab) this.question = undefined;
     if (g) { const h = loadHeard(); if (h) g.heard = h; } // a save opened again knows what was read in the games since
     if (g) { setQuiet(g, this.prefs.fewWindows); tentBegin(g); }
+    if (g && !sample) beginFortuna(g);
     this.game = g; this.turned = undefined;
     this.gameNo++;
     this.tab = 'overview';

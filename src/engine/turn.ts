@@ -1,6 +1,7 @@
 import { runHabits } from './habits';
 import { keepPace } from './quies';
 import { bringBrides } from './sponsae';
+import { fortunaMonthly } from './fortuna';
 import { isPauper, whoNow } from './whoNow';
 import { resMeets } from './res';
 import { magnusComes, magnusMeets } from './magnus';
@@ -512,6 +513,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   bringBrides(s); // a young man has somebody to ask for (engine/sponsae.ts, R728)
   keepPace(s); // few windows, and nothing twice (engine/quies.ts, R717): only where the page asks for it
   runHabits(s); // what he always answers alike is answered for him (engine/habits.ts)
+  fortunaMonthly(s); // and what chance brings, where nothing else is before him (engine/fortuna.ts, R726)
   // the steward's sums add up: the routine's gains and costs, and whatever else came in or went out as the month turned
   // (interest, instalments, a ship home), stand on one side or the other, so that income less upkeep is what the purse shows
   const other = s.player.money - purse - (report.routine ?? 0) - (report.income - report.upkeep);
@@ -867,7 +869,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   // —— Random event ——
   // a month after one that brought a scene is mostly left quiet, so the months between scenes are felt (R531)
   const afterScene = s.flags.sceneMonth === s.stats.monthsPlayed - 1;
-  const evChance = RANDOM_EVENT_CHANCE * (afterScene ? AFTER_SCENE : 1) * ruleScale(s, 'pace'); // the Pace of life dial (engine/rules.ts; its words in ui/rulesText.ts)
+  const evChance = RANDOM_EVENT_CHANCE * (afterScene ? AFTER_SCENE : 1) * ruleScale(s, 'pace') * (s.fortuna ? 0.5 : 1); // the Pace of life dial (engine/rules.ts; its words in ui/rulesText.ts)
   const quiet = s.player.quietUntil !== undefined && absMonth(s) < s.player.quietUntil;
   // one of your own comes before a stranger, in a month with nothing else in it, and at most once in six (engine/sui.ts, engine/coniunx.ts);
   // a city where every month brings its caller must not keep them out: kept waiting, they come beside one other scene

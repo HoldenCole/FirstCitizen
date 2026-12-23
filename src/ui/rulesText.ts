@@ -44,13 +44,18 @@ export const RULE_TEXT: Record<RuleKey, RuleText> = {
     label: { low: 'Forgiving', normal: 'Ordinary', high: 'Relentless' },
     desc: (lv) => `Rival houses press their plans ${shift(RULE_SCALE.rivals[lv], 'more slowly', 'faster', 'as fast as their hatred and cunning allow')}.`,
   },
+  chance: {
+    name: 'Chance',
+    label: { low: 'Few', normal: 'Usual', high: 'Many' },
+    desc: (lv) => `Strangers, accidents and strokes of luck find you ${lv === 'low' ? 'three or four' : lv === 'high' ? 'six or seven' : 'about five'} times a year.`,
+  },
 };
 
 /** A setting's name inside a sentence: "busy", but "Roman". */
 const word = (label: string): string => (label === 'Roman' ? label : label.toLowerCase());
 
 /** "Pace of life busy · Mortality Roman · Frontiers quiet · Rivals ordinary": this game's rules, for the menu. */
-export const rulesLine = (s: GameState): string => RULE_KEYS.map((k) => `${RULE_TEXT[k].name} ${word(RULE_TEXT[k].label[rulesOf(s)[k]])}`).join(' · ');
+export const rulesLine = (s: GameState): string => RULE_KEYS.filter((k) => k !== 'chance' || rulesOf(s).chance).map((k) => `${RULE_TEXT[k].name} ${word(RULE_TEXT[k].label[rulesOf(s)[k] ?? 'normal'])}`).join(' · ');
 
 /** Each of this game's rules with the number it changes, one to a line (the menu line's tooltip). */
-export const rulesTip = (s: GameState): string => RULE_KEYS.map((k) => `${RULE_TEXT[k].name}: ${RULE_TEXT[k].desc(rulesOf(s)[k])}`).join('\n');
+export const rulesTip = (s: GameState): string => RULE_KEYS.map((k) => `${RULE_TEXT[k].name}: ${RULE_TEXT[k].desc(rulesOf(s)[k] ?? 'normal')}`).join('\n');

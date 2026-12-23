@@ -362,6 +362,7 @@ import './puerAugustus'; // the boy on the throne
 import './voxPrincipis'; // the emperor's daily voice
 import './caesarDays'; // scenes only the man on the throne meets (R545e)
 import './pauperDays'; // and scenes only a poor man or a man in debt meets
+import './fortuna'; // what comes by chance (R726)
 import './purse'; // gifts and stakes at a fixed sum are closed to a man who has not got it (R545e)
 import './cotidie'; // the stock scenes and the standing actions in the dress of their age: last, it wraps the others (R538c)
 import { layFreed } from './libertus';

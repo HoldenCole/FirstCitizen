@@ -149,7 +149,7 @@ function near(toks: Tok[], i: number, step: 1 | -1): number {
   }
   return -1;
 }
-const wordAt = (toks: Tok[], j: number) => (j >= 0 ? toks[j].w.toLowerCase().replace(/’/g, "'") : '');
+const wordAt = (toks: Tok[], j: number) => (j >= 0 && j < toks.length ? toks[j].w.toLowerCase().replace(/’/g, "'") : '');
 /** drop a word and the space after it ("has died" → "died") */
 function drop(toks: Tok[], i: number): void {
   toks[i].w = '';

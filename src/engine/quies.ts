@@ -19,7 +19,7 @@ import { BREVIS_TERTIA } from '../data/brevisTertia';
 
 export type Weight = 'great' | 'kept' | 'small';
 /** Never kept from him: a day that will not come again, or that he must answer himself. */
-const GREAT = /^(hg_|hwc_|clades_|cann_(?!club)|id_|cat_|gg_|fe_|su_|hist|cw_|civil_war|rubicon|purple_|throne_|troops_|proscri|trial_|ftrial_|dom_|persec_|exile_|exs_|mors_|morbus_|burial_|succession|death_in_|heres_|mask_funeral|rival_funeral|tiro_funeral|child_(eulogy|lost|toga)|own_toga|intro|birth$|partus|nuptiae_meae|nuptiae_dies|honos_vote$|propos_ask$|soldier_(battle|promotion|discharge)|season_muster|battle|staff_battle$|capt_|captive|decimatio|town_falls|mutiny|triumph|ovation|polling_day|prima_|election_(won|lost)|senate_eve|quaestor_lots|province_lots|governor_arrival|imperial_(succession|legate_offer)|extraordinary_offer|bankruptcy|sold_small|valetudo|decian_libellus|milvian_vision|assassination|dictator|equestrian_status|senate_enrolled|day_court|puer_(ring|curia|order|night|regent|toga)|seianus_|urbs_|ruina$|tribune_vespasian|testamentum|sterilitas_adopt)/;
+const GREAT = /^(fo_|hg_|hwc_|clades_|cann_(?!club)|id_|cat_|gg_|fe_|su_|hist|cw_|civil_war|rubicon|purple_|throne_|troops_|proscri|trial_|ftrial_|dom_|persec_|exile_|exs_|mors_|morbus_|burial_|succession|death_in_|heres_|mask_funeral|rival_funeral|tiro_funeral|child_(eulogy|lost|toga)|own_toga|intro|birth$|partus|nuptiae_meae|nuptiae_dies|honos_vote$|propos_ask$|soldier_(battle|promotion|discharge)|season_muster|battle|staff_battle$|capt_|captive|decimatio|town_falls|mutiny|triumph|ovation|polling_day|prima_|election_(won|lost)|senate_eve|quaestor_lots|province_lots|governor_arrival|imperial_(succession|legate_offer)|extraordinary_offer|bankruptcy|sold_small|valetudo|decian_libellus|milvian_vision|assassination|dictator|equestrian_status|senate_enrolled|day_court|puer_(ring|curia|order|night|regent|toga)|seianus_|urbs_|ruina$|tribune_vespasian|testamentum|sterilitas_adopt)/;
 /** Small things: the day's work, callers, letters, feasts, talk. The household can see to them. */
 const SMALL = /^(casus_|cotidie|honorarium_gift|nundinae$|salutatio|acq_|tribules$|robigalia|october_horse|compitalia|caristia|imperial_vows|fest_|christian_(easter|household)|balneae_(?!hadrian)|circus_|scaena_|ripa_(?!raid|bride|son|games)|tie_|letter$|inst_(letter|gift|fellow|chance)|xenia$|omen$|dream$|prodigy|near_|quoted$|sermo$|discessio$|favour_|officium_|operae$|propos_(try|met)$|annus_prov$|magna_|post_|staff_extortion$|trib_|tribune_(general|posting)|venture_moment$|birth_nurse$|rc_|decuma_offer$|deus_hospitis$|hw_begins$|youth_surety|canvass_escort$|election_eve$|polling_baskets$|quaestor_|qp_|matrons_|grain_|plague_|captatio_|library_|morning_crowd$|friend_|client|mores_|canis_|water_theft$|sumptuary|insula_cracks$|hospitium_|games_hitch$|promise_ask$|lustrum$|mask_titulus$|feud_(rumour|informer|dinner)|iter_|kin_|abroad_visit|abroad_court|foreign_(envoys|consilium)|conventus_|ext_|npc_princeps|young_crown|ver_|witness|sessio$|curia_lacessit$|memoria_|aemulus_|rival_(terms|invective|letters|smear)|wife_(rumour|counsel|quarrel)|freedman_fortune$|drink$|earthquake$|tumultus_|egen_|walls_|usura_|sec_|tiro_(t_|commend$)|familia_(hire|lend|streets)|tst_|pg_|cg_|vis_|horoscope_|defixio_offer|day_(told|court_after))/;
 
@@ -33,7 +33,7 @@ export function weightOf(s: GameState, pe: PendingEvent): Weight {
 }
 
 /** The months between what came last and the next small thing, or the next step of a story; and the most in a year. */
-const REST = { small: 3, kept: 2 }, YEAR = { small: 6, kept: 8 };
+const REST = { small: 3, kept: 2 }, YEAR = { small: 6, kept: 8 }, WITH_CHANCE = { small: 4, kept: 7 }; // where chance has its own events (engine/fortuna.ts), the old small ones make room
 const KEEP = 6, KEEP_FOR = 14;
 /** The story a scene belongs to: the first word of its name, or the first two where one word covers many. */
 const storyOf = (id: string): string => id.split('_').slice(0, /^(hg|hwc|clades|aevi|prim|child|servus|uxor|novicius|comes)_/.test(id) ? 2 : 1).join('_');
@@ -191,7 +191,7 @@ export function keepPace(s: GameState): void {
   }
   let open = s.pending.some((p) => weightOf(s, p) === 'great');
   const last = q.at.length ? now - q.at[q.at.length - 1] : 99;
-  const room = (w: 'small' | 'kept'): boolean => !open && last >= REST[w] && q.at.length < YEAR[w];
+  const room = (w: 'small' | 'kept'): boolean => !open && last >= REST[w] && q.at.length < (s.fortuna ? WITH_CHANCE : YEAR)[w];
   for (const pe of s.pending.filter((p) => weightOf(s, p) === 'kept')) {
     if (wordsKnown(s, pe) && !hisToAnswer(s, pe)) settle(s, pe);
     else if (passing ? !open && inStory(s, pe.eventId) : room('kept')) open = true;

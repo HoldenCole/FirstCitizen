@@ -4,6 +4,7 @@
 // whereabouts decide what of it can be true (there is no Forum in Spain); and each kind of place has its own fallback.
 import type { GameState } from '../engine/types';
 import { ANNI_SERI } from '../data/anniSeri';
+import { FORTUNA } from '../data/fortuna/index';
 import { MAGNAE } from '../data/magnaeProvinciae';
 import { airOf } from '../engine/sceneAir';
 import { inFort } from '../engine/castellumState';
@@ -132,7 +133,7 @@ const FIXED: Partial<Record<PlaceId, string>> = {
   barrack: 'novicius_winter',
   mess: 'novicius_tent novicius_theft novicius_novus tent_silver contub_fallen decimatio_lot aevi_imagines camp_dice_brawl camp_fever intro_miles',
 };
-const FIX = new Map(Object.entries(FIXED).flatMap(([p, ids]) => ids.split(' ').map((id): [string, PlaceId] => [id, p as PlaceId])));
+const FIX = new Map([...Object.entries(FIXED).flatMap(([p, ids]) => ids.split(' ').map((id): [string, PlaceId] => [id, p as PlaceId])), ...FORTUNA.map((f): [string, PlaceId] => [f.id, f.place])]); // chance's own say where they are (data/fortuna)
 
 /** a matter told in several scenes under one id: each has its own ground, known by its title (data/vitae.ts) */
 const BEAT: Record<string, PlaceId> = {
