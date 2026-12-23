@@ -334,6 +334,10 @@ export function tiroPatronusMonthly(s: GameState): void {
   if (waits(s, 'tiro') || (s.flags.tiroNext !== undefined && s.stats.monthsPlayed < s.flags.tiroNext)) return;
   const men = candidates(s);
   if (!men.length) return;
+  // the same three men are not offered twice: he can still ask one himself (R728)
+  const three = men.map((m) => m.id).sort().join();
+  if (s.sflags.tiroThree === three) return;
+  s.sflags.tiroThree = three;
   // the first opening says the toga is a few weeks old: only while it is (Round 530)
   const ctx: Ctx = { o: fresh(s, 'tiroPickOpen', 3, 1, (i) => i !== 0 || togaNew(s)), fol: followedMonths(s), folN: men[0] ? followedOf(s)[men[0].id] ?? 0 : 0 };
   men.forEach((m, i) => { ctx[`m${i}`] = m.id; });

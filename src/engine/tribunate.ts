@@ -29,11 +29,13 @@ export function tribuneDuty(s: GameState): void {
   if (!chance(s, 0.4)) return;
   const war = s.world.wars.length > 0;
   const last = s.sflags.tribDutyLast;
-  const pool = s.player.inRome ? ['trib_levy'].filter((d) => d !== last) : [...DUTIES.filter((d) => d !== last && d !== 'trib_levy'), ...(war ? ['tribune_skirmish'] : [])];
+  // six levies are all there is to tell: after them the choosing goes on without a scene (R728)
+  const pool = s.player.inRome && (s.flags.tribLevies ?? 0) >= LEVY.length ? [] : s.player.inRome ? ['trib_levy'].filter((d) => d !== last) : [...DUTIES.filter((d) => d !== last && d !== 'trib_levy'), ...(war ? ['tribune_skirmish'] : [])];
   if (!pool.length) { delete s.sflags.tribDutyLast; return; }
   const id = pick(s, pool);
   s.flags.tribDutyAt = absMonth(s);
   s.sflags.tribDutyLast = id;
+  if (id === 'trib_levy') s.flags.tribLevies = (s.flags.tribLevies ?? 0) + 1;
   if (!s.pending.some((e) => e.eventId === id)) s.pending.push({ eventId: id, ctx: id === 'tribune_skirmish' ? { say: tellIndex(s, 'ambush', AMBUSH.map((_l, i) => i)) } : id === 'trib_levy' ? { say: tellIndex(s, 'levy', LEVY.map((_l, i) => i)) } : {} });
 }
 

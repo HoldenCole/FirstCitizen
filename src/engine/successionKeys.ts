@@ -12,7 +12,7 @@ export const HIS_FLAGS = [
   'greetAt', 'occasionAt', // whom he greeted and the chance he took this month (occasio.ts, R720)
   'caniAt', 'iraSalon', 'vernaNursed', // the family after fifty, and what his wife has against him (R711)
   'mos_kind', 'mos_hard', 'mos_frank', 'mos_close', 'mosAt', 'ubiAt',
-  'magTrial', 'magLost', 'lacessitAt', 'campLost', 'followAt', 'spoilsDedicated', 'styleMonths', 'tiroGoneAt', 'stageEdge',
+  'magTrial', 'magLost', 'lacessitAt', 'campLost', 'followAt', 'spoilsDedicated', 'styleMonths', 'tiroGoneAt', 'tribLevies', 'stageEdge',
   // the courts and the Forum
   'caesarWarm', 'insAt', 'insOver', 'provNext', 'gubNext', 'malaBread', 'malaHide', 'malaTry', 'malaLoot', 'defensor', 'defensorAt', 'pleadAt', 'pleadN', 'gubSat', 'magnaNext', 'magnaAftAt', 'scenesN', 'scenesYear', 'lateAt', 'captLife', 'captDoorAt', 'raiseAt', 'raiseBack', 'vowFrom', 'vowAsked', 'vowRich', 'vowAt', 'vowTry', 'vowLast', 'vowKept', 'vowLet', 'vowDone',
   'nearAt', 'medium', 'resAt', 'natureSaid', 'natureGrief', 'pythiaAt', 'pythiaYear', 'juryBribes', 'delatorNamed', 'casesWon', 'acqCases', 'vis', 'deposedTribune', 'backlashHeat', 'quaestioBribes', 'falseOmens', 'skiesAt',
@@ -71,7 +71,7 @@ export const HIS_SFLAGS = [
   'novicius', 'noviciusLegion', 'dies', 'diesAsked', 'orbisDid', 'orbisAt', 'orbisPuer', 'tutorFuit', 'tutorNomen', 'tutorHow', 'tutorDid', 'orbisCaesar', 'epistLecta', 'epistNova', 'libOwner',
   'matres', // who his mother is, and what she remembers (matresState.ts, R702)
   'prim', 'primHold', 'aevi', 'aeviCaesar', // what his own life opened with, and what it kept for later (primordia.ts, R575)
-  'soldierPatronFamily', 'funeralOf', 'proscribed', 'morbusCare', 'quaestorPost', 'prodigyPatron', 'lastWarProv', 'filiusAt', 'tiroMen', 'horaSua', 'talkLast', 'greeted', 'stoodBy', 'coniOf', 'coniMan', 'coniMade', 'amicusDead', 'postLeft',
+  'soldierPatronFamily', 'funeralOf', 'proscribed', 'morbusCare', 'quaestorPost', 'prodigyPatron', 'lastWarProv', 'filiusAt', 'tiroMen', 'tiroThree', 'horaSua', 'talkLast', 'greeted', 'stoodBy', 'coniOf', 'coniMan', 'coniMade', 'amicusDead', 'postLeft',
 ];
 /** Keys made of a prefix and an office, or (R537e) a list of texts he has read (told.ts); what he did in the great
  *  days (hgx_: engine/hingeDays.ts, R538b); and what age did to him (aet: oldAge.ts, R538d);
