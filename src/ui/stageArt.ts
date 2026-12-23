@@ -284,10 +284,10 @@ function atrium(v: StageView, c: Cast): string {
 }
 
 /** the scenes that are played under a roof, or below the ground: no weather in them */
-const ROOFED = new Set(['toga', 'garret', 'hall', 'curia', 'house', 'treasury', 'chamber', 'fallen', 'council', 'bed', 'news', 'end']);
+const ROOFED = new Set(['packing', 'lastdinner', 'toga', 'garret', 'hall', 'curia', 'house', 'treasury', 'chamber', 'fallen', 'council', 'bed', 'news', 'end']);
 /** the weather over a plate, if it has the sky over it */
 export const skyOf = (v: StageView): StageView['look']['air'] => (v.kind === 'battle' || v.look.room || (ROOFED.has(v.look.set) && !(v.kind === 'election' && v.poll && v.poll.phase !== 'count')) || (v.kind === 'funeral' && v.look.rite === 'christian' && v.look.year >= 200) ? undefined : v.look.air);
-const NIGHTLY = new Set(['wedding', 'field', 'bed', 'news', 'end']);
+const NIGHTLY = new Set(['lastdinner', 'gateout', 'wedding', 'field', 'bed', 'news', 'end']);
 
 /** The whole plate as an <svg>. `key` keeps the ids of two plates on one page apart. `data-box` is the part of the sheet that
  *  must be seen, which the window keeps in view (ui/stage.tsx). */

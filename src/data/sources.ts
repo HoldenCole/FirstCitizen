@@ -11,6 +11,10 @@ export interface Source {
 }
 
 export const SOURCES: Record<string, Source> = {
+  // ——— The great days of a life (R707) ———
+  ex_home: { src: 'Cicero, To Atticus 4.1', note: 'He came home by the Capena Gate in 57 BC, with the steps of the temples full of people. Who meets you there is your own life.' },
+  trial_turn: { src: 'Cicero, For Caelius 19–22; Quintilian 5.7.9–32', note: 'Witnesses came with a story about the man, not the charge, and were taken apart in public. This one is about your life.' },
+  'prima_*': { src: 'Handbook on Canvassing 34–38; Cicero, On the Laws 3.33–39', note: 'The ropes, the bridges and the men who walk with a candidate are history; who comes, and why, is your own life.' },
   // ——— An hour that only this man could give (R606) ———
   hora_fabius: { src: 'Livy 24.44; Plutarch, Fabius 24' },
   hora_cato_e: { src: 'Plutarch, Cato the Elder 4–5; Cato, On Farming 2.7', note: 'The list is Cato\'s own advice; Philo is invented.' },

@@ -508,6 +508,9 @@ export interface Trial {
   advocateOratory?: number; // his oratory, which speaks in place of yours
   oath?: number; // 1 once you have been challenged to swear by Jupiter Lapis (vows.ts)
   voices?: { id: string; side: 'for' | 'against' }[]; // named men who will speak at the trial (courtsEve.ts), named in the verdict
+  day?: 'broke' | 'beaten' | 'done'; // how the witnesses' hour went (events.ts nextBeat)
+  turn?: 'own' | 'cross' | 'lost' | 'friend' | 'left'; // what was done about the witness nobody announced (trialTurn.ts)
+  was?: number; // the chance before the last thing said, for the benches on the stage
   wife?: number; // 1 once your wife has had her chance to plead for you (wifeArc.ts)
 }
 

@@ -17,6 +17,9 @@ import { age, houseHasMasks, player, shortName } from './util';
 import * as T from '../data/battleTexts';
 import { fieldOf, fieldTags } from './stageField';
 import { tellIndex, untold } from './told';
+import { openPrima } from './primaComitia';
+import { homeward } from './exReditus';
+import { hasTurn, surprise } from './trialTurn';
 
 type Ctx = Record<string, string | number>;
 const pct = (p: number): string => `${Math.round(p * 100)}%`;
@@ -31,6 +34,8 @@ function leadsOf(s: GameState, pe: PendingEvent): string[] {
   if (id === 'staff_battle') return ['stage_wing'];
   if (id === 'ambush' || id === 'tribune_skirmish' || id === 'post_ambush') return ['stage_road'];
   if (id === 'cw_battle' || id === 'purple_battle' || isBattleChapter(id)) return ['stage_dawn'];
+  if (id === 'trial_speech' && hasTurn(s)) return ['trial_turn'];
+  if (id === 'exile_ends' && homeward(s, c)) return ['ex_home'];
   if (id === 'triumph') return ['stage_gate', 'stage_way'];
   if (id === 'death_in_family') return s.player.inRome && Number(c.age ?? 99) >= 12 ? ['stage_atrium'] : [];
   if (id === 'succession') return ['stage_heir'];
@@ -40,6 +45,7 @@ function leadsOf(s: GameState, pe: PendingEvent): string[] {
 
 /** Put the first steps before the scene that is about to be shown. Asking twice changes nothing. */
 export function openStages(s: GameState): void {
+  openPrima(s);
   openLeads(s);
   holdAir(s);
 }
@@ -52,6 +58,7 @@ function openLeads(s: GameState): void {
   const { edge: _edge, rt: _rt, ...ctx } = pe.ctx;
   pe.ctx = { ...pe.ctx, led: 1, step: of, of };
   s.pending.unshift(...leads.map((eventId, i) => ({ eventId, ctx: { ...ctx, main: pe.eventId, step: i + 1, of } })));
+  if (leads[0] === 'trial_turn') Object.assign(s.pending[0].ctx, surprise(s));
   // the words are chosen now, once, from those that this life has not heard and that suit the field (data/battleTexts.ts)
   for (const p of s.pending.slice(0, leads.length)) { const list = OPENS[p.eventId]?.(p.ctx); if (list) p.ctx.line = pickLine(s, list[0], list[1], tagsOf(s, p)); }
   retell(s, s.pending[0], EVENTS[s.pending[0].eventId]);

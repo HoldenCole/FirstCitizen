@@ -13,7 +13,7 @@ export const HIS_FLAGS = [
   'nearAt', 'medium', 'resAt', 'natureSaid', 'natureGrief', 'pythiaAt', 'pythiaYear', 'juryBribes', 'delatorNamed', 'casesWon', 'acqCases', 'vis', 'deposedTribune', 'backlashHeat', 'quaestioBribes', 'falseOmens', 'skiesAt',
   // the polls: his defeats aside (repulsa_, below), what he won for one year's vote and what barred him from it
   'dreamVotes', 'dreamVotesYear', 'favourVotes', 'favourVotesYear', 'friendVotes', 'friendVotesYear', 'beneficiumVotes', 'beneficiumVotesYear',
-  'morbusVotes', 'morbusVotesYear', 'promiseVotes', 'promiseVotesYear', 'promiseAskYear', 'handVotes', 'handVotesYear', 'escortVotes', 'escortVotesYear',
+  'morbusVotes', 'morbusVotesYear', 'promiseVotes', 'promiseVotesYear', 'promiseAskYear', 'handVotes', 'handVotesYear', 'dayVotes', 'dayVotesYear', 'primaWas', 'primaSteps', 'escortVotes', 'escortVotesYear',
   'wallVotes', 'wallVotesYear', 'sodalVotes', 'sodalVotesYear', 'stoodAsideYear', 'gamesYear', 'gamesScale',
   // the office the Senate has laid on him, and what one of the Three has promised (praetura.ts, tresviri.ts)
   'praetYear', 'praetHid', 'praetGames', 'tresYear',
@@ -49,6 +49,8 @@ export const HIS_FLAGS = [
 ];
 /** His own, by string flag. */
 export const HIS_SFLAGS = [
+  'exLeft', // what he took into exile, who came to his last dinner and who did not (exReditus.ts)
+  'primaOf', 'primaDid', 'primaWho', 'primaWith', // his first polling day (primaComitia.ts)
   'fledWho', 'campCaesar', 'mosTold', 'ubiKey',
   'stageAir', 'insKind', 'insFoe', 'insDid', 'provStory', 'provDid', 'provAt', 'provWas', 'magna', 'magnaDid', 'magnaProv', 'magnaAt', 'magnaAft', 'lateSeen', 'lateDid', 'captDid', 'raiseSeen', 'vow', 'wants', 'graveWord', 'praetOffice', 'praetFree', 'tresFrom', 'tresOffice', 'tresGave', 'curiaClash', 'risingHeld', 'tl_rose_postumus', 'matchNo', 'libMind', 'decianPaper',
   'lastWonWar', 'pythia', 'pythiaRead', 'pythiaSnap', 'pythiaLast', 'councilLast',

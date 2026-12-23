@@ -786,7 +786,7 @@ id: 'intro', image: '🏛', title: () => 'The Toga of Manhood',
       { label: 'Call your own witnesses, and let them speak.', hint: (s) => `${pct(witnessOdds(s))}, better the more you prepared: your chance +7%, or −3% if they stumble`,
         effect: (s) => fx.roll(s, witnessOdds(s)) ? nextBeat(s, 0.07, `Your witnesses are steady, and ${oneJudge(s) ? 'the judge leans' : benchWords(s, 'the jurors lean')} forward to hear them.`) : nextBeat(s, -0.03, 'Your best witness loses his nerve and contradicts himself.') },
       { label: 'Break their witnesses under cross-examination.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 9))}: your chance +10%, or −7%`,
-        effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 9)) ? nextBeat(s, 0.10, 'You catch their chief witness in a lie, and the benches laugh at him.') : nextBeat(s, -0.07, 'The witness is better than you, and makes you look a bully.') },
+        effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 9)) ? nextBeat(s, CROSS_WON, 'You catch their chief witness in a lie, and the benches laugh at him.') : nextBeat(s, CROSS_LOST, 'The witness is better than you, and makes you look a bully.') },
       { label: 'Read out the letters.', hint: () => 'Certain: your chance +12%. The evidence you were sold is spent',
         hidden: (s) => !lettersFor(s), blocked: (s) => (lettersFor(s) ? null : 'You have no letters against him.'),
         effect: (s) => { const t = s.player.trial!; if (s.sflags.dirtOn === s.people[t.defendantId]?.familyId) delete s.sflags.dirtOn; if (s.sflags.witnessAgainst === t.defendantId) delete s.sflags.witnessAgainst; return nextBeat(s, 0.12, 'You read the letters aloud, slowly. His advocates have no answer.'); } },
@@ -1509,12 +1509,14 @@ const witnessOdds = (s: GameState) => Math.min(0.9, 0.4 + (s.player.trial?.prepa
 /** letters bought against the man you accuse (an informer's dirt, a witness turned) */
 const lettersFor = (s: GameState) => { const t = s.player.trial; if (!t || t.playerRole !== 'prosecutor') return false; return s.sflags.dirtOn === s.people[t.defendantId]?.familyId || s.sflags.witnessAgainst === t.defendantId; };
 const pityFor = (s: GameState) => s.player.trial?.playerRole === 'defendant' && (player(s).childrenIds.some((id) => s.people[id]?.alive) || (s.player.decorations?.length ?? 0) > 0 || player(s).traits.includes('scarred'));
+const CROSS_WON = 0.1, CROSS_LOST = -0.07;
 function moveEdge(s: GameState, d: number): string {
   const t = s.player.trial!;
   t.edge = (t.edge ?? 0) + d;
   return d ? `(your chance ${d > 0 ? '+' : '−'}${Math.round(Math.abs(d) * 100)}%)` : '';
 }
 function nextBeat(s: GameState, d: number, line: string): string {
+  const t = s.player.trial!; t.was = trialChance(s, 'self'); t.day = d === CROSS_WON ? 'broke' : d === CROSS_LOST ? 'beaten' : 'done'; // how it went, for the witness nobody announced (engine/trialTurn.ts)
   s.flags.open_trialDay = trialDayOpening(s); // the opening the witnesses' scene showed, so the next trial opens differently
   const out = fx.join(line, moveEdge(s, d));
   const c: Ctx = { charge: s.player.trial!.charge };
@@ -1522,7 +1524,9 @@ function nextBeat(s: GameState, d: number, line: string): string {
   s.pending.unshift({ eventId: 'trial_speech', ctx: c });
   return out;
 }
-function toVerdict(s: GameState, d: number, line: string): string {
+/** exported for the words a surprise witness opens (engine/trialTurn.ts) */
+export function toVerdict(s: GameState, d: number, line: string): string {
+  s.player.trial!.was = trialChance(s, 'self');
   const out = fx.join(line, moveEdge(s, d));
   const c: Ctx = { charge: s.player.trial!.charge };
   c.o = rollOpening(s, 'trialVerdict', VERDICT_OPEN, c);
