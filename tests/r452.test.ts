@@ -231,7 +231,7 @@ describe('R452: history\'s wars come in their years, with their sides, kings and
   });
 
   it('Herod\'s Arabian war, 32–31 BC, on Antony\'s orders, won near Philadelphia in July 31', () => {
-    const s = game('catiline', 5);
+    const s = idesFell(game('catiline', 5));
     months(s, -33, -31);
     const win = windowOf('nabataea_judaea', -32);
     const begun = s.log.find((l) => l.text === win.begin)!;

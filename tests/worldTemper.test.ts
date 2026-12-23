@@ -1,3 +1,4 @@
+import { idesFell } from './idesFell';
 import { describe, expect, it } from 'vitest';
 import '../src/engine/game';
 import { createNewGame } from '../src/engine/newgame';
@@ -6,7 +7,7 @@ import { foreignOf, warTemper } from '../src/engine/foreignState';
 import type { GameState } from '../src/engine/types';
 
 const game = (seed: number, scenario: string): GameState =>
-  createNewGame({ praenomen: 'Marcus', nomen: 'Tullius', background: 'nobilis', seed, scenario });
+  idesFell(createNewGame({ praenomen: 'Marcus', nomen: 'Tullius', background: 'nobilis', seed, scenario }));
 
 describe('the world\'s wars follow its tempers', () => {
   it('a friend of Rome seldom rises under its name, a sworn enemy more often, and a name no power owns is untouched', () => {

@@ -42,7 +42,7 @@ export function aemulusMonthly(s: GameState): void {
     if (dead && !dead.alive && s.sflags.funeralOf === dead.id) return;
     if (dead && !dead.alive && !pc.exiled && s.player.inRome) { s.sflags.funeralOf = dead.id; s.pending.push({ eventId: 'aemulus_dies', ctx: { pid: dead.id } }); return; }
     if (dead && !dead.alive) { log(s, `Word reaches you abroad: ${shortName(dead)} is dead, and buried before you could have come. Rome will speak of you alone now.`, 'politics'); return; }
-    if (dead && reigns(s, dead)) { log(s, `${shortName(dead)} is emperor. For years Rome spoke of the two of you in one breath; nobody will do it again, and you are careful to have forgotten it first.`, 'politics'); return; }
+    if (dead && reigns(s, dead)) { log(s, `${shortName(dead)} ${s.year >= -27 ? 'is emperor' : 'is master of Rome'}. For years Rome spoke of the two of you in one breath; nobody will do it again, and you are careful to have forgotten it first.`, 'politics'); return; }
     if (dead) log(s, `${shortName(dead)} is gone from Rome. For years Rome spoke of the two of you in one breath; now it speaks of you alone, and the city feels smaller.`, 'politics');
     return;
   }

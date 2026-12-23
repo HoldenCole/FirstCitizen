@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import '../src/engine/game';
 import { createNewGame, makePerson } from '../src/engine/newgame';
+import { LATE_CASES } from '../src/data/casesLate';
 import { EVENTS, SON_DEBTS, pickRandomEvent } from '../src/engine/events';
 import { ACTIONS } from '../src/engine/actions';
 import { DECISIONS } from '../src/engine/decisions';
@@ -487,7 +488,7 @@ describe('the assizes (provinces.ts case_*)', () => {
       s.pending = [];
     }
     for (const xs of Object.values(seen)) { gaps(xs.map((x) => x.at), CASE_COOLDOWN); fresh(xs.map((x) => x.v), false); }
-    expect(Object.keys(seen).sort()).toEqual(CASES.map((c) => `case_${c.id}`).sort());
+    expect(Object.keys(seen).sort()).toEqual(CASES.filter((c) => !(c.id in LATE_CASES)).map((c) => `case_${c.id}`).sort()); // the late empire's kinds have their years (r613)
     expect(quiet).toBeGreaterThan(0);
     const boundary = seen.case_boundary.map((x) => x.v);
     expect(new Set(boundary).size).toBeGreaterThanOrEqual(4);

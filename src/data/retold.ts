@@ -135,7 +135,7 @@ export const RETOLD: Record<string, Retold> = {
     ['The general\'s own baggage went off down the road this morning, and you know by that that it is over for the year. The huts want new thatch.', 'What was taken this season is to be divided today, and every man has a cousin in the clerk\'s office.'],
     ['It has rained for nine days, and the mules are dying, and the legion turns its back on the enemy and goes to look for its winter quarters. The enemy, you suppose, is doing the same.', 'The spoils are shared out in the wet, under an awning, century by century.'],
   ] },
-  balneae_strepitus: one(/you live inside its noise\. The grunts of the weightlifters.+?to their own tune\./,
+  balneae_strepitus: one(/you live inside its noise\. (?:The grunts of the weightlifters.+?to their own tune|First there is the stoker.+?when they hear a window open)\./,
     'you live inside its noise. You know them all by now without having seen one of them: the one who sings, the one who counts, the one who has a cough and is proud of it. This week there is somebody new, who jumps in and shouts before he jumps. The hair-plucker has raised his prices, and tells the whole street.',
     'you live inside its noise. Today it is a quarrel about a towel. It has been going on for an hour, there are two parties to it, and the masseur keeps time. When at last it stops you find that you cannot work at all, for listening.'),
   operae: { of: [

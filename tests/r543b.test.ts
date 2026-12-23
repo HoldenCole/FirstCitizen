@@ -23,6 +23,7 @@ function setUp(s: GameState, who: Who): void {
   for (const k of ['cmIter', 'cmWho', 'capt', 'captId']) delete s.sflags[k];
   if (typeof who === 'string') {
     s.player.inRome = true; delete s.player.soldier; delete s.player.staffPost; delete s.player.command; delete s.player.post;
+    delete s.sflags.abroadMission; // nobody sends him anywhere
     s.player.money = Math.max(s.player.money, 60_000);
   } else if ('ranks' in who) {
     s.player.inRome = false; delete s.player.staffPost; delete s.player.command; delete s.player.post;

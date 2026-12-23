@@ -15,6 +15,7 @@ import { rivalFuneralMonthly } from '../src/engine/rivalFuneral';
 import { schoolStage } from '../src/engine/householdState';
 import { atriumCrowd } from '../src/engine/salutatio';
 import { createNewGame } from '../src/engine/newgame';
+import { age } from '../src/engine/util';
 import { nextOffice, ranksOf } from '../src/ui/panels';
 import type { Command, GameState } from '../src/engine/types';
 import { build, type Recipe } from './fixtures/eventStates';
@@ -31,7 +32,7 @@ const RULES: Rule[] = [
     re: /\byour (?:own )?(?:atrium|study|library|porch|peristyle|garden|hall)\b|\bthe (?:peristyle|study)\b|\bin the atrium\b|\bmasks of your ancestors\b/i,
     ok: OK_HOUSE() },
   { what: 'a tenement stair where there is a house', who: (s) => hasAtrium(s) && s.player.inRome, re: /\byour (?:own )?room is on the third floor\b|\bup four flights to your\b/i },
-  { what: 'forefathers for a man born a slave', who: (s) => newToRome(s) && s.sflags.background === 'libertus',
+  { what: 'forefathers for a man born a slave', who: (s) => newToRome(s) && s.sflags.background === 'libertus' && age(s, s.people[s.playerId]) >= 16, // a boy's scenes are never his: that life begins at the freeing
     re: /\byour (?:great-)?grandfather\b|\byour ancestors\b|\byour (?:father|uncle|aunt)(?:'s)?\b(?! (?:in|of) the)/i, ok: OK_KIN() },
   { what: 'one of a thing, counted as many', who: () => true, re: /(?<![\d.,+−-])\b1 (?:clients|men|years|months|points|legions|friends|votes)\b/ },
 ];

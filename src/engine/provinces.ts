@@ -606,7 +606,7 @@ const LATE_ANSWERS: Record<string, { weight: number; when?: (s: GameState) => bo
   nummi: { weight: 3, answers: [
     { hint: () => 'Backbenchers −3 (they are the men who lend); province\'s regard +2, unrest +2', effect: (s, v) => fx.join(v.lines[0], fx.standing(s, 'moderates', -3), paren(repOf(s, 2), unrestOf(s, 2))) },
     { hint: () => 'Province\'s regard −3; one case the fewer', effect: (s, v) => { const c = cmdOf(s); if (c) c.docket = Math.max(0, (c.docket ?? 0) - 1); return fx.join(v.lines[1], paren(repOf(s, -3))); } },
-    { hint: (s) => `Stewardship check ${pct(fx.checkChance(s, 'stewardship', 8))}: both can live with it (dignitas +4, province's regard +5); otherwise it is the bucket after all (province's regard −2, stress +3)`, effect: (s, v) => (fx.roll(s, fx.checkChance(s, 'stewardship', 8)) ? fx.join(v.lines[2], fx.dignitas(s, 4), paren(repOf(s, 5))) : fx.join(v.lines[3], fx.stress(s, 3), paren(repOf(s, -2)))) },
+    { hint: (s) => `Stewardship check ${pct(fx.checkChance(s, 'stewardship', 8))}: you have something to go by (dignitas +4, province's regard +5); otherwise nobody is the wiser (province's regard −2, stress +3)`, effect: (s, v) => (fx.roll(s, fx.checkChance(s, 'stewardship', 8)) ? fx.join(v.lines[2], fx.dignitas(s, 4), paren(repOf(s, 5))) : fx.join(v.lines[3], fx.stress(s, 3), paren(repOf(s, -2)))) },
   ] },
 };
 for (const [id, a] of Object.entries(LATE_ANSWERS)) {

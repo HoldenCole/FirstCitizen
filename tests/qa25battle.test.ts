@@ -93,7 +93,7 @@ describe('the crisis of the day at the cap of the odds', () => {
     s.pending = [];
     beginBattle(s);
     resolveEvent(s, 0);
-    expect(scene(s).hints[1]).toMatch(/Won: dignitas \+20, the war \+16–32, enemy strength −4, each legion/);
+    expect(scene(s).hints[1]).toMatch(/^\d+% victory, before the crisis of the day; dignitas \+20, the war \+16–32, enemy strength −4, each legion/);
   });
 
   it('shows the real odds, and no verdict, when the answers differ', () => {

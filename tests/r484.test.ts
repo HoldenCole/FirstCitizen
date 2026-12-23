@@ -1,5 +1,6 @@
 // R484: the chief's son on a frontier post folded into the hostage thread; dated kings' sons a Roman house can take in,
 // and the day the Senate decided their going home; a dying king's court whose outcomes stay inside history.
+import { idesFell } from './idesFell';
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -21,6 +22,7 @@ import type { GameState } from '../src/engine/types';
 const game = (scenario: string, seed = 484): GameState => {
   const s = createNewGame({ praenomen: 'Marcus', nomen: 'Valerius', background: 'nobilis', seed, scenario });
   s.pending = [];
+  idesFell(s); // history's years after 44 BC
   return s;
 };
 /** A senator of praetorian rank at home in Rome, in a given year. */

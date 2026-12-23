@@ -29,7 +29,7 @@ function live(who: Who, until: number, pick: Record<string, number> = {}, seed =
     const pc = s.people[me];
     pc.health = 100; pc.exiled = false; s.player.stress = 0; s.player.money = Math.max(s.player.money, 60_000);
     for (const k of ['withdrawn', 'exileUntil']) delete s.flags[k];
-    for (const k of ['cmIter', 'cmWho', 'capt', 'captId']) delete s.sflags[k];
+    for (const k of ['cmIter', 'cmWho', 'capt', 'captId', 'abroadMission']) delete s.sflags[k];
     delete s.player.trial; delete s.player.candidacy; delete s.player.soldier; delete s.player.staffPost; delete s.player.command; delete s.player.post;
     if (who === 'boy') pc.birthYear = s.year - 10;
     if (who === 'house') pc.senator = true;

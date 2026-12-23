@@ -46,7 +46,7 @@ const THREE = /^(id_|tres_|hortensia|orb_|proscription_sale|triumv)/;
 describe('the end of the Republic, by side and by place', () => {
   it('with Pompey: the cart, the bread, the field, Utica, and the triumph seen by a man forgiven', () => {
     const { days, texts, seen } = play({ until: -46, pick: { civil_war: 0, hg_fin_appia: 0, hg_fin_field: 2 } });
-    expect(days).toEqual(['fin_appia -49,1', 'fin_roots -48,5', 'fin_field -48,7', 'fin_utica -46,3', 'fin_triumphs -46,8']);
+    expect(days).toEqual(['fin_appia -49,1', 'fin_roots -48,5', 'fin_oath -48,7', 'fin_field -48,7', 'fin_utica -46,3', 'fin_triumphs -46,8']);
     expect(seen).not.toContain('npc_princeps');
     expect(seen).not.toContain('abroad_refuge');
     expect(texts.exile_ends).toMatch(/a paper in your belt/);
@@ -54,7 +54,7 @@ describe('the end of the Republic, by side and by place', () => {
   }, 200_000);
   it('with Caesar: he eats Pompey\'s dinner before Rome is told, and saves a neighbour who remembers it', () => {
     const { days, texts, seen, log } = play({ until: -42, pick: { civil_war: 1, hg_fin_appia: 1, hg_fin_dinner: 0, id_ides: 2 } });
-    expect(days.slice(0, 5)).toEqual(['fin_appia -49,1', 'fin_roots -48,5', 'fin_dinner -48,7', 'fin_triumphs -46,8', 'fin_hall -44,2']);
+    expect(days.slice(0, 6)).toEqual(['fin_appia -49,1', 'fin_roots -48,5', 'fin_fourth -48,7', 'fin_dinner -48,7', 'fin_triumphs -46,8', 'fin_hall -44,2']);
     expect(seen.indexOf('hg_fin_dinner')).toBeLessThan(seen.indexOf('npc_princeps'));
     expect(texts.hg_fin_triumphs).toMatch(/you know all the words/);
     if (texts.hg_fin_name) expect(texts.hg_fin_name).toMatch(/You had me let off once/);
@@ -108,7 +108,7 @@ describe('a Caesar who lost his war', () => {
   }, 200_000);
   it('gives the man in Pompey\'s camp the dinner, and sends him home', () => {
     const { days, s, texts } = play({ until: -48, won: false, pick: { civil_war: 0, hg_fin_appia: 0 } });
-    expect(days).toEqual(['fin_appia -49,1', 'fin_roots -48,5', 'sal_dinner -48,7', 'sal_men -48,10']);
+    expect(days).toEqual(['fin_appia -49,1', 'fin_roots -48,5', 'fin_oath -48,7', 'sal_dinner -48,7', 'sal_men -48,10']);
     expect(texts.exile_ends).toMatch(/behind Pompey's eagles/);
     expect(s.people[s.playerId].exiled).toBeFalsy(); expect(inExileCamp(s)).toBe(false);
   }, 200_000);

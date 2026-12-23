@@ -2,6 +2,7 @@
 // years; the guest-friend names them once; the house can back one of them, carry a letter, speak for a match between
 // two courts (engine/aula.ts); the man it backed is the friend who writes when the king is dying, and history still
 // holds (engine/regisMors.ts); each one's end is told in its year; and an old save loads without the new state.
+import { idesFell } from './idesFell';
 import { describe, expect, it } from 'vitest';
 import '../src/engine/game';
 import { EVENTS } from '../src/engine/events';
@@ -25,6 +26,7 @@ const BROKEN = /undefined|NaN|null|Infinity|\[object/;
 const game = (sc: string, seed = 7): GameState => {
   const s = createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background: 'nobilis', seed, scenario: sc, startAge: 25 } as never);
   s.pending = [];
+  idesFell(s); // history's years after 44 BC
   s.world.wars = [];
   s.player.money = 50_000;
   return s;

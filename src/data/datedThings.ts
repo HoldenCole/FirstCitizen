@@ -40,10 +40,10 @@ const since = (id: string, kind: DatedThing['kind'], from: number, now: string, 
 
 export const DATED: DatedThing[] = [
   // ——— coins ———
-  { id: 'denarius', kind: 'coin', from: -211, re: /\bdenari(?:us|i)\b/i, source: 'Livy 22.52, 22.58 (quadrigati in 216 BC); the first denarii are from the sack of Morgantina in 211 BC',
+  { id: 'denarius', kind: 'coin', from: -211, re: /\bdenari(?:us|i)\b(?! of account)/i, source: 'Livy 22.52, 22.58 (quadrigati in 216 BC); the first denarii are from the sack of Morgantina in 211 BC',
     before: [[/\bdenarius\b/g, 'quadrigatus'], [/\bDenarius\b/g, 'Quadrigatus'], [/\bdenarii\b/g, 'quadrigati'], [/\bDenarii\b/g, 'Quadrigati']],
     // the silvered bronze coin of Diocletian's reform; prices in his edict are still written in denarii, a unit no longer struck
-    to: 293, after: [[/\bdenarius\b(?! of account)/g, 'nummus'], [/\bDenarius\b/g, 'Nummus'], [/\b(?<!fifty )denarii\b(?! of account)/g, 'nummi'], [/\bDenarii\b/g, 'Nummi']] },
+    to: 293, after: [[/\bdenarius\b(?! of account)/g, 'nummus'], [/\bDenarius\b/g, 'Nummus'], [/\bdenarii\b(?! of account)/g, 'nummi'], [/\bDenarii\b/g, 'Nummi']] },
   { id: 'sestertius', kind: 'coin', from: -211, re: /\bsesterces?\b|\bsesterti(?:us|i)\b/i, source: 'struck with the first denarii; sums before it are told in asses (Livy 22.10)',
     before: [[/\bsesterces\b/g, 'asses'], [/\bsesterce\b/g, 'as'], [/\bsestertii\b/g, 'asses'], [/\bsestertius\b/g, 'as']] },
   { id: 'aureus', kind: 'coin', from: -83, re: /\baure(?:us|i)\b/i, source: 'gold struck by Sulla, then in quantity from Caesar\'s triumph of 46 BC' },
