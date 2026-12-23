@@ -66,7 +66,7 @@ sodalSeen sonDebtBarred_* sonDebtK_1 sonDebtK_2 sonDebtN_* sorKeepAt_* sorKeep_*
 sterilAt suffCanvassAt suffLobbied suffTabellaSeen suffTertiaYear suitAny suit_* sumptuaryYear tabulaeAt templeAt templeMonth templeNatalis templeQ
 templeStage templeYear termsTaken_* tetrarchy theatreSeen theatreVerdictAt tieAskLast tieDoorDone tieDoorMet tieGuestAway tieGuestHome tieLetterDone
 dayCourt hb_italia352 tieLetterFrom tieTableAt tiro* tiroCommended tiroDone tiroNext tiroSeason tiroTaskAt tiroTasks tl_rising_* tl_rising_vindex tl_vindexEnd tl_war_*
-toga_* toleration tomb_* tourYear treatYear tribDutyAt tribalLaws tribeFavor tribuneChoice tribunePostYear tribusAt triumphPetition triumphs_*
+toga_* toleration tomb_* tourYear treatYear tribDutyAt tribalLaws tribeFavor tribuneChoice tribunePostYear tribusAt honours_* statueAsked_* triumphPetition triumphs_*
 trophy_* trustAt tstHush_* tstHush_tst_gabinia tumultusAt tumultusDue tutelaOffered tutelaYear urbsAt urbsHH urbsSeen usuraOfferAt usuraYear
 ventureMomentAt vespasianTribune vestalAskedAt vestalTried_* vetLegions veteraniAngry veteraniAsks veteraniAt veteraniColonyN veteraniColonyYear
 veteraniDue veteraniEnd veteraniFarmerDue veteraniGreatAt veteraniGreatCol veteraniLeg veteraniLoy veteraniLoyal veteraniMon veteraniN

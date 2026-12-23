@@ -9,7 +9,7 @@ import { fastiAwaits } from './fasti';
 import { speechBonus, studied } from './education';
 import { lawBacklash } from './backlashState';
 import type { Command, Faction, GameState, Motion, Person } from './types';
-import { DECREES, LAWS, lawOfAge } from '../data/laws';
+import { DECREES, LAWS, lawOfAge, repealable } from '../data/laws';
 import { rivalBlocPenalty } from './rivalState';
 import { CLAUSES, clausesFor } from '../data/clauses';
 import { endCommand } from './military';
@@ -616,7 +616,7 @@ function scheduleMotionInner(s: GameState): void {
   // candidate laws: ones the proposer's faction likes
   // (the powers of the Princeps are voted on his accession, never moved as a senator's bill: imperiumConferred)
   const options = Object.values(LAWS).filter((l) => lawAvailable(s, l.id).ok && l.stance[prop.faction] > 0.25 && l.id !== 'lex_de_imperio' && !historyCarriesSoon(s, l.id) && diceMayMove(s, l.id));
-  const repeals = s.laws.filter((x) => LAWS[x.id].stance[prop.faction] < -0.6 && diceMayMove(s, x.id));
+  const repeals = s.laws.filter((x) => repealable(x.id, s.year, imperialNames(s)) && LAWS[x.id].stance[prop.faction] < -0.6 && diceMayMove(s, x.id));
   if (repeals.length && chance(s, 0.2)) {
     const r = pick(s, repeals);
     s.senate.motion = makeLawMotion(s, r.id, prop, 'repeal');

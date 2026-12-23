@@ -10,7 +10,7 @@ import { abroadNote, attend, attendBlocked, callBonus, courseBlocked, enrol, res
 import { COURSES, TIER_NAMES } from '../data/schools';
 import type { GameState, Person, StatKey } from './types';
 import { OFFICES } from '../data/offices';
-import { LAWS, lawOfAge } from '../data/laws';
+import { LAST_BILL, LAWS, lawOfAge, repealable } from '../data/laws';
 import { eraFactionWords, factionName, imperialNames } from './factionNames';
 import { remember } from './rivalState';
 import { notBroughtYet } from './libertusState';
@@ -164,6 +164,8 @@ export function armsGround(s: GameState): { flavour: [string, string]; fails?: s
 
 /** the age a bill is judged by: a civil war fought under the emperors is not the Republic come back (as senate.ts lawAvailable has it) */
 const lawEra = (s: GameState) => (imperialNames(s) ? 'principate' : s.era);
+/** From Diocletian the House passes no laws: the emperor's letters are the law (R613). */
+const housePasses = (s: GameState) => !imperialNames(s) || s.year <= LAST_BILL;
 
 /** At home in Rome to a caller: not away, not an outlaw, and not Caesar, who has his own morning (court.ts). */
 const canCallOn = (s: GameState, p: Person): boolean => inRomeNow(s, p) && !stateEnemy(s, p) && p.id !== s.princepsId;
@@ -668,7 +670,7 @@ export const ACTIONS: ActionDef[] = [
   },
   {
     id: 'propose_law', name: 'Propose a Law', category: 'office', desc: 'Put a bill before the Senate — or, as tribune in the Republic, straight to the Plebeian Council.',
-    visible: (s) => !!player(s).currentOffice && !!OFFICES[player(s).currentOffice!]?.canPropose,
+    visible: (s) => housePasses(s) && !!player(s).currentOffice && !!OFFICES[player(s).currentOffice!]?.canPropose,
     blocked: (s) => notInRome(s) ?? (s.senate.motion ? 'Another motion is before the House this month.' : player(s).currentOffice === 'tribune_plebs' && lawEnacted(s, 'lex_tribunicia_limit') ? 'Tribunes may no longer legislate.' : s.player.influence < 10 ? 'Requires 10 Influence.' : null),
     arg: {
       kind: 'law', label: 'Which law will you propose?',
@@ -679,7 +681,7 @@ export const ACTIONS: ActionDef[] = [
           const vetoNote = veto > 0 ? ` Some bloc hates it: ${Math.round(veto * 100)}% a tribune vetoes it, and if it passes, expect a backlash.` : '';
           return { value: l.id, label: `${l.name} — ${l.short}`, detail: (l.history ? `${l.effectsText} ${l.history}` : l.effectsText) + vetoNote, disabled: a.ok ? undefined : a.why };
         }),
-        ...s.laws.map((x) => ({ value: 'repeal:' + x.id, label: `Repeal the ${LAWS[x.id].name}`, detail: LAWS[x.id].short })),
+        ...s.laws.filter((x) => repealable(x.id, s.year, imperialNames(s))).map((x) => ({ value: 'repeal:' + x.id, label: `Repeal the ${LAWS[x.id].name}`, detail: LAWS[x.id].short })),
       ],
     },
     run: (s, lawArg) => {
@@ -705,7 +707,7 @@ export const ACTIONS: ActionDef[] = [
   {
     id: 'carry_bill', name: 'Persuade a Magistrate to Carry Your Bill', category: 'politics',
     desc: 'Most laws were written by one man and carried by another. Win over a sitting consul, praetor or tribune to put your bill before the House in his name; if it passes, Rome will know whose it was.',
-    visible: (s) => player(s).senator && !(player(s).currentOffice && OFFICES[player(s).currentOffice!]?.canPropose),
+    visible: (s) => housePasses(s) && player(s).senator && !(player(s).currentOffice && OFFICES[player(s).currentOffice!]?.canPropose),
     blocked: (s) => notInRome(s) ?? (s.senate.motion ? 'Another motion is before the House this month.' : s.player.influence < 20 ? 'Requires 20 Influence.' : !carriers(s).length ? 'No sitting magistrate can put a bill to the House.' : null),
     arg: {
       kind: 'law', label: 'Which bill will you ask him to carry?',

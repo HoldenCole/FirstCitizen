@@ -115,7 +115,7 @@ export function conventusMonthly(s: GameState): void {
   }
   if ((cmd.months ?? 0) >= 1 && since(s, 'conventusCaseAt') >= CASE_COOLDOWN && chance(s, CASE_CHANCE)) {
     s.flags.conventusCaseAt = s.stats.monthsPlayed;
-    s.pending.push({ eventId: 'conventus_case', ctx: { ...base, town: pick(s, assizeTowns(cmd.province, s.year)), kind: chance(s, 0.5) ? 'tithe' : 'land' } });
+    s.pending.push({ eventId: 'conventus_case', ctx: { ...base, town: pick(s, assizeTowns(cmd.province, s.year)), kind: chance(s, 0.5) ? (s.year < 284 ? 'tithe' : 'guild') : 'land' } });
   }
 }
 
@@ -148,6 +148,12 @@ const cases = (n: number) => (n ? `${n} case${n === 1 ? '' : 's'}` : 'no cases')
 const fname = (s: GameState, f: Faction) =>
   (imperialNames(s) ? { optimates: 'Traditionalists', populares: 'Courtiers', moderates: 'Backbenchers' } : { optimates: 'Optimates', populares: 'Populares', moderates: 'Backbenchers' })[f];
 const tithe = (c: Ctx) => c.kind === 'tithe';
+/** From Diocletian no company farms anything here: it is the guilds that come to law, for the sons who will not do what their
+ *  fathers did (Theodosian Code 13.5 on the shipmasters, 14.3 on the bakers; the boy and his ship are invented). R613 */
+const guild = (c: Ctx) => c.kind === 'guild';
+const agents = (s: GameState) => (s.year < 180 ? `the agents of the Roman company that farms ${farmed(s)}. The company says the city owes` : 'the men who collect the harbour dues for Caesar. They say the city owes');
+const partners = (s: GameState) => (s.year < 180 ? 'The company\'s partners are Roman knights, with friends in the Senate and on the juries at Rome. Its chief agent mentions, as he leaves, that the company knows how to thank a governor.' : 'The chief of them is a knight, who owes his place to the man that keeps Caesar\'s accounts. He mentions, as he leaves, that his friend knows how to thank a governor.');
+const BOY = (town: string) => `Eleven shipmasters of ${town} have come before your tribunal in their good cloaks, against a boy of nineteen called Callistus. His father was the twelfth. He went down off the cape in March, with his ship and four thousand measures of the emperor's corn.\n\nThe guild says that the son of a shipmaster is a shipmaster, with whatever his father left him, and that the law says so, and it does. He must build another ship. If he does not, the eleven must build it for him. "What did he leave me?" says Callistus. "He left me a dog." He has found a place with a stonecutter. He likes it there. He says that stone stays where you put it.\n\nIn the evening the oldest of the eleven comes to your lodging with a gift, and says that it is not a gift, it is for the dog.`;
 /** What the Roman company farms: the tithe in the Republic; once Caesar took the direct taxes from them, the dues. */
 const farmed = (s: GameState) => (s.year < -47 ? 'the tithe' : 'the harbour dues');
 const inProvince = (s: GameState, c: Ctx) => s.player.command?.province === String(c.province);
@@ -203,28 +209,34 @@ const EV: Record<string, EventDef> = {
   conventus_case: {
     id: 'conventus_case', image: '📜', title: (_s, c) => `A Hard Case at ${c.town}`,
     valid: inProvince,
-    text: (s, c) => (tithe(c)
-      ? `At ${c.town} the council of the city stands before your tribunal against the agents of the Roman company that farms ${farmed(s)}. The company says the city owes a third more than it has paid, and wants its magistrates held until it pays; the city says the agents measure with false measures and flog the men who complain. The company's partners are Roman knights, with friends in the Senate and on the juries at Rome. Its chief agent mentions, as he leaves, that the company knows how to thank a governor.`
+    text: (s, c) => (guild(c) ? BOY(String(c.town)) : tithe(c)
+      ? `At ${c.town} the council of the city stands before your tribunal against ${agents(s)} a third more than it has paid, and wants its magistrates held until it pays; the city says the agents measure with false measures and flog the men who complain. ${partners(s)}`
       : `At the assizes in ${c.town} a smallholder stands before your tribunal in a patched tunic, with his wife and children behind him. The richest man of the district claims his farm under a loan the farmer's father took, which the farmer swears was repaid. The magnate has a sealed bond and an advocate trained in Rome; the farmer has three neighbours who will swear to the boundary stones, and nothing else. That evening the magnate's steward calls at your lodging with a gift.`),
     options: [
-      { label: 'Find for the strong.', labelFn: (s, c) => (tithe(c) ? `Find for the ${taxFarmers(s)}: the contract is the contract.` : 'Find for the magnate: a bond is a bond.'),
-        hint: (s, c) => (tithe(c)
+      { label: 'Find for the strong.', labelFn: (s, c) => (guild(c) ? 'Find for the guild: he is his father\'s son.' : tithe(c) ? `Find for the ${taxFarmers(s)}: the contract is the contract.` : 'Find for the magnate: a bond is a bond.'),
+        hint: (s, c) => (guild(c) ? `+${fmtMoney(caseGift(s))} denarii; standing with the ${fname(s, 'moderates')} +2; the province's regard −5, unrest +3`
+          : tithe(c)
           ? `+${fmtMoney(caseGift(s))} denarii; standing with the ${fname(s, 'moderates')} +3; the province's regard −6, the ${taxFarmers(s)}' grip +5`
           : `+${fmtMoney(caseGift(s))} denarii; standing with the ${fname(s, 'optimates')} +2; the province's regard −5, unrest +3`),
-        effect: (s, c) => (tithe(c)
-          ? fx.join('The magistrates are held in their own council-house until the city pays. The company remembers its friends', fx.money(s, caseGift(s)), fx.standing(s, 'moderates', 3), local(regard(s, -6), grip(s, 5)))
+        effect: (s, c) => (guild(c)
+          ? fx.join('They have a ship half built already, on the slip, and take him to look at it. In May he sails for Rome with corn. He is sick from the harbour mouth to the Tiber, and he comes home again, and he is told that he must go in June', fx.money(s, caseGift(s)), fx.standing(s, 'moderates', 2), local(regard(s, -5), unrest(s, 3)))
+          : tithe(c)
+          ? fx.join('The magistrates are held in their own council-house until the city pays. The men who took the money remember their friends', fx.money(s, caseGift(s)), fx.standing(s, 'moderates', 3), local(regard(s, -6), grip(s, 5)))
           : fx.join('The farmer and his children leave the land his grandfather cleared. The magnate sends you a silver dinner service', fx.money(s, caseGift(s)), fx.standing(s, 'optimates', 2), local(regard(s, -5), unrest(s, 3)))) },
-      { label: 'Find for the weak.', labelFn: (_s, c) => (tithe(c) ? 'Find for the city, and send the agents packing.' : 'Find for the farmer, on his neighbours\' oath.'),
-        hint: (s, c) => (tithe(c)
+      { label: 'Find for the weak.', labelFn: (_s, c) => (guild(c) ? 'Let the boy cut stone.' : tithe(c) ? 'Find for the city, and send the agents packing.' : 'Find for the farmer, on his neighbours\' oath.'),
+        hint: (s, c) => (guild(c) ? `Popularity +2; the province's regard +6, unrest −2; standing with the ${fname(s, 'moderates')} −2`
+          : tithe(c)
           ? `Popularity +2; the province's regard +7, the ${taxFarmers(s)}' grip −5; standing with the ${fname(s, 'moderates')} −3`
           : `Popularity +2; the province's regard +6, unrest −2; standing with the ${fname(s, 'optimates')} −2`),
-        effect: (s, c) => (tithe(c)
-          ? fx.join('The city votes you a statue; the company writes to its partners in Rome', fx.popularity(s, 2), fx.standing(s, 'moderates', -3), local(regard(s, 7), grip(s, -5)))
+        effect: (s, c) => (guild(c)
+          ? fx.join('He runs all the way back to the yard. The eleven shipmasters stand on the steps and work out what a twelfth of a ship comes to, for each of them, and one of the younger ones says quietly that his own boy can sing', fx.popularity(s, 2), fx.standing(s, 'moderates', -2), local(regard(s, 6), unrest(s, -2)))
+          : tithe(c)
+          ? fx.join(s.year < 180 ? 'The city votes you a statue; the company writes to its partners in Rome' : 'The city votes you a statue; the collectors write to a friend on the Palatine', fx.popularity(s, 2), fx.standing(s, 'moderates', -3), local(regard(s, 7), grip(s, -5)))
           : fx.join('The farmer kisses your hand on the tribunal steps, and the story goes round every market in the province', fx.popularity(s, 2), fx.standing(s, 'optimates', -2), local(regard(s, 6), unrest(s, -2)))) },
       { label: 'Refer it to your council (consilium), and weigh their opinions.',
         hint: (s) => `Council check ${pct(consiliumOdds(s))} (your better of Learning and Intrigue, +5% for each legate on your staff): a judgement both sides accept (dignitas +3, the province's regard +4); otherwise the council splits and the case drags on (the province's regard −2, stress +4)`,
         effect: (s, c) => (fx.roll(s, consiliumOdds(s))
-          ? fx.join(tithe(c) ? 'Your quaestor goes through the company\'s measures and finds them short; the city pays the honest sum, and the agents are fined for the rest' : 'Your legate finds the old receipt in the town archive; the magnate keeps a strip of pasture for his trouble, and the farmer keeps his farm', fx.dignitas(s, 3), local(regard(s, 4)))
+          ? fx.join(guild(c) ? 'Your council finds an old ruling: a man may pay another to sail for him. A cousin in the next street has always wanted a ship and never had a name for it. Callistus pays him in gravestones' : tithe(c) ? 'Your quaestor goes through the company\'s measures and finds them short; the city pays the honest sum, and the agents are fined for the rest' : 'Your legate finds the old receipt in the town archive; the magnate keeps a strip of pasture for his trouble, and the farmer keeps his farm', fx.dignitas(s, 3), local(regard(s, 4)))
           : fx.join('Your council argues for three days and agrees on nothing. The case is adjourned to next year\'s assizes', fx.stress(s, 4), local(regard(s, -2)))) },
     ],
   },

@@ -8,7 +8,8 @@ import { isWard } from './childState';
 import { isCaptive } from './captiveState';
 import { isCitizen } from './citizenState';
 import { isFreedman } from './libertusState';
-import { age, houseHasMasks, netWorth, ownTriumphs, player } from './util';
+import { HONOUR, honourAge } from './honourAge';
+import { age, honours, houseHasMasks, netWorth, ownTriumphs, player } from './util';
 
 const now = (s: GameState): number => s.stats.monthsPlayed;
 /** The months of a life before he is asked; the months between one trial of it and the next. */
@@ -28,6 +29,7 @@ export function wish(s: GameState): Wish {
   return {
     name: pc.praenomen, age: age(s, pc), year: s.year, wife: a.wife, child: a.child, childF: a.childF, mother: a.mother, friend: a.friend, steward: a.steward,
     masks: houseHasMasks(s), later, rich: s.flags.vowRich !== undefined ? s.flags.vowRich === 1 : later ? netWorth(s) >= 60_000 : (BACKGROUNDS[birthOf(s)]?.money ?? 0) >= 6000,
+    honour: HONOUR[honourAge(s)],
   };
 }
 
@@ -44,7 +46,7 @@ export function stands(s: GameState, key: VowKey): 0 | 1 | 2 {
       const n = p.properties.filter((x) => LAND.includes(x.type)).length;
       return w.rich ? half(n, 4, 2) : n ? 2 : p.money >= 15_000 ? 1 : 0;
     }
-    case 'own': return half([(p.works?.length ?? 0) > 0, (s.flags.casesWon ?? 0) >= 15, ownTriumphs(s) > 0, !!s.flags[`memoir_${s.playerId}`]].filter(Boolean).length, 2, 1);
+    case 'own': return half([(p.works?.length ?? 0) > 0, (s.flags.casesWon ?? 0) >= 15, ownTriumphs(s) + honours(s) > 0, !!s.flags[`memoir_${s.playerId}`]].filter(Boolean).length, 2, 1);
     case 'home': {
       const wife = s.people[pc.spouseId ?? ''];
       return half((wife?.alive && wife.opinion >= 40 ? 1 : 0) + (kids.some((c) => age(s, c) >= 4 && c.opinion >= 40) ? 1 : 0), 2, 1);

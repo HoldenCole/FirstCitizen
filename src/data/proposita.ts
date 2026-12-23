@@ -10,6 +10,7 @@ export interface Wish {
   wife: string; child: string; childF: boolean; mother: string; friend: string; steward: string;
   masks: boolean; /** he is the second of his house or later */ later: boolean;
   /** born with money in the house */ rich: boolean;
+  /** the greatest thing a general could be given in his day */ honour?: string;
 }
 export type VowKey = 'mask' | 'land' | 'own' | 'home' | 'safe' | 'first' | 'named' | 'bronze' | 'cap' | 'child';
 export interface Vow {
@@ -101,7 +102,7 @@ export const VOWS: Record<VowKey, Vow> = {
     say: (w) => (w.rich ? '"That they remember something I did. I have been remembered for my name since I was born."' : '"To do one thing that people have to talk about when I am not in the room."'),
     head: () => 'One thing that I did, and that they remember.',
     want: 'to be remembered for one thing that he had done',
-    means: () => 'two of these: a public building, fifteen cases won, a triumph, a book of your own life; one is half of it',
+    means: (w) => `two of these: a public building, fifteen cases won, ${w.honour ?? 'a triumph'}, a book of your own life; one is half of it`,
     tests: [
       () => ({
         text: 'It is somebody\'s dinner, and there is a man of about fifty on the middle couch who has been talking since the eggs. He knows everybody. He has met every person of whom you have ever heard, and he was standing next to them when it happened. He was so near that he could have touched it.\n\n"And what are you going to do?" he says to you, quite kindly, with his mouth full. You begin to tell him. But he has remembered something about somebody else.',

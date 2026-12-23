@@ -365,7 +365,7 @@ const tabletsText = (s: GameState): string => {
 
 const nobleText = (s: GameState, c: Ctx): string => {
   const name = String(c.name);
-  const base = `Among the officers of the auxiliary horse who camp beside your cohort is ${name}, the son of a chief of ${people(c)}. He holds the Roman citizenship and an eques's rank for his service in Rome's wars; he speaks good camp Latin, rides better than any man in the legion, and asks endless questions: how the roads are laid, how the pay is counted, how a legion marches and how it builds its camp at night.`;
+  const base = `Among the officers of the auxiliary horse who camp beside your cohort is ${name}, the son of a chief of ${people(c)}. ${s.year < 212 ? 'He holds the Roman citizenship and an eques\'s rank for his service in Rome\'s wars;' : s.year < 284 ? 'He is a citizen, as everybody is now, and has a knight\'s ring for his service in Rome\'s wars;' : 'He has gold on his belt and a post in the emperor\'s own guard, and thinks of a third thing;'} he speaks good camp Latin, rides better than any man in the legion, and asks endless questions: how the roads are laid, how the pay is counted, how a legion marches and how it builds its camp at night.`;
   // Velleius 2.118 (the Varus disaster, September AD 9)
   const after = s.year >= 10
     ? ' The old soldiers watch him and say one name: Arminius the Cheruscan, who had the citizenship and a knight\'s rank for his service in Rome\'s wars before he led Varus and three legions into the forest.'

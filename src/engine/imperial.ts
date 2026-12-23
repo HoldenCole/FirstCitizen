@@ -23,6 +23,7 @@ import { addOpinion, age, hasHeld, log, player, sgn, shortName, stat, STAT_NAMES
 import { absMonth } from './courts';
 import { legionWord, legionsFor, giveCommand } from './military';
 import { beginCivilWar } from './era';
+import { courtGift } from './court';
 import { hisToGive } from './galliae';
 import { PROVINCES, isRomanIn } from '../data/world';
 import { POST_SAID } from '../data/postSaid';
@@ -63,7 +64,8 @@ export const POSTS: PostDef[] = [
     needs: (s) => noSenatorCommands(s) ?? (senator(s) ? 'Too senior.' : age(s, player(s)) > 26 ? 'For young men only (under 27).' : minAge(s, 18) ?? (s.families[s.playerFamilyId].prestige < 25 && !s.flags.equestrian ? 'Only sons of senatorial or equestrian houses.' : held(s, 'trib_lat') ? 'Already held.' : null)) },
   { id: 'curator_viarum', name: 'Curator of a Great Road', latin: 'curator viae', track: 'senatorial', kind: 'fiscal', years: 2, salary: 400, dignitas: 10, abroad: false, opinion: 0,
     desc: 'Keep the Via Appia or the Flaminia in repair: contracts, milestones and the gratitude of every town along it.',
-    needs: (s) => (!hasHeld(player(s), 'quaestor') ? 'For former quaestors.' : tooOld(s)) },
+    // the governors of Italy's regions took over the roads with the rest (R613)
+    needs: (s) => (s.year > 311 ? 'The governors of Italy see to the roads now.' : !hasHeld(player(s), 'quaestor') ? 'For former quaestors.' : tooOld(s)) },
   { id: 'leg_legionis', name: 'Legate of a Legion', latin: 'legatus legionis', track: 'senatorial', kind: 'military', years: 3, salary: 900, dignitas: 20, abroad: true, opinion: 15,
     desc: 'Command five thousand legionaries on the frontier, under the governor. A legion that loves its legate is the most dangerous thing in the Empire.',
     needs: (s) => noSenatorCommands(s) ?? (!hasHeld(player(s), 'praetor') && !(hasHeld(player(s), 'quaestor') && age(s, player(s)) >= 30) ? 'For former praetors (or former quaestors over 30).' : tooWorn(s)) },
@@ -134,11 +136,14 @@ for (const p of POSTS) {
   p.needs = (s) => (p.abroad && player(s).currentOffice ? 'A magistrate in office does not leave Rome: when your year is over.' : null) ?? needs(s) ?? (timesHeld(s, p.id) >= maxTerms(p.id) ? `You have served ${maxTerms(p.id) === 2 ? 'two terms' : `${maxTerms(p.id)} terms`} in this post already; the Princeps has other men to reward.` : null);
 }
 /** The post's name in his day: once no senator's son served as a tribune (after Gallienus), nobody spoke of the stripe. */
-export const postTitle = (s: GameState, def: PostDef): { name: string; latin: string } => (def.id === 'trib_ang' && s.year >= 284 ? { name: 'Tribune of a Legion', latin: 'tribunus legionis' } : def);
+export const postTitle = (s: GameState, def: PostDef): { name: string; latin: string } => (def.id === 'procurator' && s.year >= 284 ? { name: 'Keeper of the Emperor’s Accounts', latin: 'rationalis' } : def.id === 'trib_ang' && s.year >= 284 ? { name: 'Tribune of a Legion', latin: 'tribunus legionis' } : def);
 export const POST_BY_ID: Record<string, PostDef> = Object.fromEntries(POSTS.map((p) => [p.id, p]));
 
 /** Senatorial provinces are governed by proconsuls chosen by lot; the rest belong to the Princeps. */
 export const SENATORIAL = new Set(['asia', 'africa', 'macedonia', 'hispania_ulterior', 'gallia_transalpina', 'sicilia', 'cilicia']);
+/** What a former praetor may draw. From Diocletian only Greece still has a proconsul besides the two great provinces
+ *  (Notitia Dignitatum; the game's Macedonia holds Greece): Sicily, Spain and the rest have governors of the emperor's own (R613). */
+const LOT_LAND = (s: GameState) => (s.year >= 284 ? ['macedonia'] : ['macedonia', 'hispania_ulterior', 'gallia_transalpina', 'sicilia', 'cilicia']);
 export const provinceKind = (s: GameState, id: string) => (!imperialNames(s) ? 'republican' : SENATORIAL.has(id) ? 'senatorial' : 'imperial');
 
 const reigning = (s: GameState) => (s.era === 'principate' && s.princepsId && s.princepsId !== s.playerId ? s.people[s.princepsId] : undefined);
@@ -209,6 +214,12 @@ export function takePost(s: GameState, id: string): string {
   return fx.join(`You are ${postTitle(s, def).name}${province ? ` in ${PROVINCES[province]?.name}` : ''} for ${def.years} years`, fx.dignitas(s, def.dignitas), `Salary ${def.salary.toLocaleString()} a month`);
 }
 
+// a friend of Caesar's is given the best post at home that he may hold and that is in this Caesar's gift to such a man (engine/court.ts court_post, R613)
+courtGift.best = (s) => { const pr = reigning(s); return pr && !busy(s) ? eligiblePosts(s).filter((p) => !p.abroad && p.track !== 'humble' && pr.opinion >= p.opinion - 10).sort((a, b) => b.salary - a.salary)[0]?.id : undefined; };
+courtGift.name = (s, id) => postTitle(s, POST_BY_ID[id]).name;
+courtGift.hint = (s, id) => { const d = POST_BY_ID[id]; return `${postTitle(s, d).name} for ${d.years} years: dignitas +${d.dignitas}, salary ${d.salary.toLocaleString()} a month`; };
+courtGift.take = takePost;
+
 function endPost(s: GameState, why: 'term' | 'resign' | 'recalled'): string {
   const post = s.player.post!;
   const def = POST_BY_ID[post.id];
@@ -278,7 +289,7 @@ export function imperialMonthly(s: GameState): void {
     const consular = lastCos !== undefined && s.year - lastCos >= 5;
     const praetorian = lastCos === undefined && lastPr !== undefined && s.year - lastPr >= 3;
     if ((consular || praetorian) && !fieldBar(s) && chance(s, 0.3)) {
-      const pool = (consular ? ['asia', 'africa'] : ['macedonia', 'hispania_ulterior', 'gallia_transalpina', 'sicilia', 'cilicia']).filter((p) => PROVINCES[p] && isRomanIn(PROVINCES[p], s.year) && hisToGive(s, p));
+      const pool = (consular ? ['asia', 'africa'] : LOT_LAND(s)).filter((p) => PROVINCES[p] && isRomanIn(PROVINCES[p], s.year) && hisToGive(s, p));
       if (pool.length) s.pending.push({ eventId: 'proconsul_lot', ctx: { province: pick(s, pool), consular: consular ? 1 : 0 } });
     }
   }
@@ -964,7 +975,7 @@ const EV: Record<string, EventDef> = {
   proconsul_lot: {
     id: 'proconsul_lot', image: '🗳', title: (_s, c) => `The Lot Falls on You: ${PROVINCES[String(c.province)]?.name}`,
     valid: (s) => !busy(s) && !fieldBar(s),
-    text: (_s, c) => `In the Senate the urn is shaken and the names drawn for the senatorial provinces, as in the old Republic. ${PROVINCES[String(c.province)]?.name} falls to you, for one year, as proconsul with twelve lictors. ${Number(c.consular) ? 'It is one of the two great provinces kept for former consuls.' : 'A peaceful province: assizes, petitions, and the chance to get rich honestly or otherwise.'}`,
+    text: (s, c) => `${s.year >= 284 ? 'There is still an urn, and it is still shaken. The names that go into it have come from the court in a letter, and this year the letter was short.' : 'In the Senate the urn is shaken and the names drawn for the senatorial provinces, as in the old Republic.'} ${PROVINCES[String(c.province)]?.name} falls to you, for one year, as proconsul with twelve lictors. ${Number(c.consular) ? 'It is one of the two great provinces kept for former consuls.' : 'A peaceful province: assizes, petitions, and the chance to get rich honestly or otherwise.'}`,
     options: [
       { label: 'Go out as proconsul.', hint: (s, c) => `Govern ${PROVINCES[String(c.province)]?.name} as proconsul for a year, with ${legionWord(legionsFor(s, String(c.province), 1))}; you leave Rome`, effect: (s, c) => giveCommand(s, Number(c.consular) ? 'consul' : 'praetor', String(c.province), { legions: 1, years: 1 }) },
       { label: 'Excuse yourself and stay in Rome.', hint: () => 'Nothing', effect: () => 'Another man takes the province.' },

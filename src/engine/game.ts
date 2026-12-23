@@ -314,6 +314,7 @@ import './capitoliumArdens';
 import './bedriacum';
 import './syracusae';
 import './arcusConstantini';
+import './aetasSera';
 import './antiochiaCapta';
 import './tiberiana'; // Rome under Tiberius, AD 20 to 37 (R563)
 import './tabella'; // the first ballot, 139 BC (R582)

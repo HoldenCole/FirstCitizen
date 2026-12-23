@@ -153,6 +153,9 @@ export const DATED: DatedThing[] = [
   until('aedile_name', 'title', 250, 'Overseer of the city: temples, markets, the grain supply — and a share in the public games.', 'An old office, little more than a name now: the city prefect\'s men see to the streets, the markets and the grain.', 'the last aediles on stone are of the 230s and 240s'),
   until('praetor_judge', 'title', 300, 'Judge and commander, holder of imperium.', 'An old and costly honour: the praetor pays for games, and tries few cases.', 'Theodosian Code 6.4; Symmachus, Letters 4.8'),
   until('consul_republic', 'title', -28, 'Supreme magistrate of the Republic.', 'The highest magistrate after the emperor.', 'Tacitus, Annals 1.3'),
+  until('prefect_guard', 'title', 312, 'Commander of the Guard, the Princeps\' right hand, judge of appeals.', 'Constantine broke up the Guard, and left its prefect everything else: the taxes, the post, the corn of the armies, and the last word in a lawsuit.', 'Zosimus 2.17, 2.33'),
+  until('mine_company', 'title', 283, 'A share in the Spanish silver mines, through a company of publicani.', 'A working in the hills of Spain, held from the emperor\'s steward. He has half of what comes up, and sends a man to watch it come.', 'the mining law of Vipasca, FIRA I 105, gives the treasury half'),
+  until('steward_accounts', 'title', 283, 'The Princeps\' own steward in a province: his taxes, his estates, his mines, and a quiet eye on the governor.', 'He keeps the emperor\'s purse in a province: the estates, the mines, the mint, and whatever has been taken from somebody. The governor bows to him first.', 'Lactantius, On the Deaths of the Persecutors 7.4'),
   until('board_tribes', 'title', 14, 'The tribes give you your place:', 'The Senate gives you your place:', 'Tacitus, Annals 1.15'),
   until('board_twenty_six', 'title', -20, 'The twenty-six:', 'The twenty:', 'Cassius Dio 54.26'),
   // R556. From Diocletian the ruler is dominus noster, "our lord", in every law and on every milestone, and no one calls
@@ -169,6 +172,19 @@ export const DATED: DatedThing[] = [
       [/(?<!version of |This |Not a )\bFirst Citizen\b(?= of Rome)/g, 'emperor'],
       [/(?<!version of |This |Not a )\bFirst Citizen\b(?! save)/g, 'Emperor'],
     ] },
+  // no one buys the right to a province's taxes under Diocletian: the town councils bring them in, and answer for what is missing
+  { id: 'tax_farmers', kind: 'title', to: 283, re: /\btax-farm(?:ers?|ing)\b/i, source: 'Digest 50.4; Theodosian Code 12.6',
+    after: [[/\btax-farmer\b/g, 'tax-collector'], [/\btax-farmers\b/g, 'tax-collectors'], [/\bTax-farmers\b/g, 'Tax-collectors'], [/\bTax-Farmers\b/g, 'Tax-Collectors'], [/\bTax-farmer\b/g, 'Tax-collector'], [/\btax-farming\b/g, 'tax-gathering'], [/\bTax-[Ff]arming\b/g, 'Tax-Gathering']] },
+  // R613. After Diocletian nobody is voted into anything that matters: the emperor's letter names the man, and what helped
+  // him with the voters helps him with those who write to the emperor.
+  { id: 'elections', kind: 'title', to: 283, source: 'Ausonius, Thanksgiving for His Consulship 3; Theodosian Code 6.4',
+    re: /\bin elections\b|\b(?:in|at) every election\b|\bat elections\b|\bin the election\b|\bat the election\b|\bat (?:the )?(?:next )?(?:consular )?elections?\b|\bat election time\b|\bworth votes\b/,
+    after: [
+      [/\bat the next consular elections?\b/g, 'when the next consuls are named'], [/\bat consular elections\b/g, 'when consuls are named'],
+      [/\bat the next elections?\b/g, 'when the next offices are given out'], [/\b(?:in|at) every election\b/g, 'whenever an office is given out'],
+      [/\b(?:in|at) (?:the )?(?:consular )?elections\b/g, 'when offices are given out'], [/\b(?:in|at) the (?:consular )?election\b/g, 'when the office is given out'],
+      [/\bat election time\b/g, 'when there is shouting to be done'], [/\bworth votes\b/g, 'worth having'],
+    ] },
   { id: 'vigintivirate', kind: 'title', from: -289, to: 250, re: /\b(?:Tresvir Monetalis|Tresvir Capitalis|Decemvir Stlitibus Iudicandis)\b/, source: 'Cassius Dio 54.26; no holder is known after the middle of the third century' },
   since('mint_types', 'coin', -137, 'and choose what it shows: a god, Roma, or your own ancestors.', 'and see that it weighs true.', 'the denarius of Sextus Pompeius Fostlus, 137 BC, is among the first with a family\'s story'),
   until('mint_names', 'coin', -4, 'Strike the Republic\'s silver, and choose what it shows: a god, Roma, or your own ancestors.', 'See to the striking of the coin, with the emperor\'s head on it, and propose what stands on the other side.', 'the last moneyers to sign their coins are of about 4 BC'),
@@ -176,6 +192,7 @@ export const DATED: DatedThing[] = [
   until('mint_capitol', 'building', 80, 'the mint on the Capitol', 'the mint', 'moved below the Caelian after the fire of AD 80'),
 
   // ——— towns ———
+  until('wine_chiefs', 'town', -51, 'up the Rhône to Gallic chiefs who will pay almost anything for it.', 'up the Rhône to Lugdunum, and on to the camps on the Rhine, where a man on watch will pay almost anything for it.', 'Diodorus 5.26 for the chiefs; the later jars lie along the Rhine'),
   until('lugdunum_new', 'town', 14, 'The new colony where the Saône', 'The colony where the Saône', 'founded in 43 BC (Cassius Dio 46.50)'),
   until('london_new', 'town', 80, 'The new town by the bridge over the Tamesis, all timber and traders', 'The great town by the bridge over the Tamesis, where the governor sits', 'Tacitus, Annals 14.33; the forum and the governor\'s staff from the Flavian years'),
   until('cirta_royal', 'town', -47, 'The royal town of the Numidian kings', 'The old royal town of the Numidian kings', 'Appian, Civil Wars 4.54'),

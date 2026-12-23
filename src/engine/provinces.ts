@@ -31,6 +31,7 @@ import { crossingHint } from './praedones';
 const upper = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 import { tellIndex, told } from './told';
 import { STAFF_FIELD, STAFF_SIEGE } from '../data/toldTexts';
+import { LATE_CASES } from '../data/casesLate';
 import { chiefOf, staffDay } from './staffDay';
 import { NOT_FOUGHT } from './lived';
 import { HIST_BY_ID } from '../data/histwars';
@@ -373,8 +374,11 @@ export function workName(s: GameState, id: string, nomen: string): string {
 // ————————————————— Assize cases —————————————————
 /** One telling of an assize case: its title and facts, the answers as this case puts them (`labels`, in the order of
  *  the case's answers), and how each lands (`lines`, in the order each case lists below). */
-interface CaseVariant { title: string; text: (city: string, s: GameState, c: Ctx) => string; labels: string[]; lines: string[]; gifts?: number }
+interface CaseVariant { /** the years it can be heard in (default: always) */ from?: number; to?: number; title: string; text: (city: string, s: GameState, c: Ctx) => string; labels: string[]; lines: string[]; gifts?: number }
 interface CaseAnswer { hint: (s: GameState, v: CaseVariant, c: Ctx) => string; effect: (s: GameState, v: CaseVariant, c: Ctx) => string }
+/** What the emperor hears of a judgement, from the men who write to him (the late cases, R613). */
+const courtHears = (s: GameState, d: number): string => { const p = reigningPrinceps(s); if (!p) return ''; addOpinion(p, d, 'What he heard of your judgements'); return `the emperor's opinion of you ${sgn(d)}`; };
+const inTime = (v: CaseVariant, year: number): boolean => year >= (v.from ?? -1e9) && year <= (v.to ?? 1e9);
 interface Case { id: string; weight: (s: GameState) => number; variants: CaseVariant[]; answers: CaseAnswer[] }
 /** Months before the same kind of matter comes before you again (and how many of its tellings are kept from coming back). */
 export const CASE_COOLDOWN = 24;
@@ -431,7 +435,8 @@ function kingCourt(s: GameState, c: Ctx, you: number, att = 0): string {
 export const CASES: Case[] = [
   {
     // lines: the cavalry, the cap, a fair jury, a bought jury
-    id: 'banker', weight: () => 3,
+    // a scene of Cicero's day, and of the hundred years after him (R613)
+    id: 'banker', weight: (s) => (s.year <= 211 ? 3 : 0),
     variants: [
       { title: 'The Banker’s Loan', text: (c) => `A Roman knight's agent presents a bond: the council of ${c} borrowed from his master at 48% a year and has stopped paying. He asks for a troop of cavalry to shut the councillors in their chamber until they pay.`,
         labels: ['Lend him the cavalry. A debt is a debt.', 'Cap the interest at 12%, as your edict says.', 'Send it to a jury of local Romans.'],
@@ -456,7 +461,7 @@ export const CASES: Case[] = [
       { title: 'A Quarrel Over Boundaries', gifts: 15_000, text: (c) => `${upper(c)} and its neighbour both claim a valley and the temple in it. Their embassies have been shouting in your antechamber for a week, and both have brought gifts.`,
         labels: ['Find for the richer city.', 'Study the ancient treaties and judge truly.', 'Divide the valley between them.'],
         lines: ['The richer city goes home with the valley, and leaves its gifts behind.', 'Your judgement is carved on a stone in the temple.', 'Your reading of the treaties satisfies no one.', 'Both cities grumble, which suggests it was fair.'] },
-      { title: 'The Wandering Boundary Stone', gifts: 12_000, text: (c) => `Between the estate of a Roman knight and the common land of ${c}, a boundary stone has walked forty paces in a night and taken an olive grove with it. The knight's steward swears it has always stood there; the town's oldest men swear it has not. The knight has sent a gift.`,
+      { to: 283, title: 'The Wandering Boundary Stone', gifts: 12_000, text: (c) => `Between the estate of a Roman knight and the common land of ${c}, a boundary stone has walked forty paces in a night and taken an olive grove with it. The knight's steward swears it has always stood there; the town's oldest men swear it has not. The knight has sent a gift.`,
         labels: ['Find for the knight.', 'Send a surveyor with the old land maps, and judge by them.', 'Set the stone back halfway.'],
         lines: ['The stone stays where it walked to, and the knight is grateful.', 'The surveyor finds the old line on the bronze map in the town\'s record office, and the stone goes back with your decree cut into its side.', 'The maps disagree with one another, and so does everyone about your verdict.', 'The stone moves twenty paces back. Both sides call it robbery, which suggests it was fair.'] },
       { title: 'The River Moves', gifts: 8_000, text: (c) => `The spring floods moved the river below ${c} into a new bed: forty acres that lay on one man's bank now lie on his neighbour's side, and the neighbour has already ploughed them. The first says land does not change hands with the weather; the second says the river is the boundary, wherever it runs. Both have brought gifts.`,
@@ -484,14 +489,15 @@ export const CASES: Case[] = [
   },
   {
     // lines: an example made, the killers found, the trail cold, the fine
-    id: 'citizen_killed', weight: () => 2,
+    // until everyone is a citizen (AD 212)
+    id: 'citizen_killed', weight: (s) => (s.year <= 211 ? 2 : 0),
     variants: [
       { title: 'A Roman Citizen Killed', text: (c) => `A Roman trader has been beaten to death in a riot in the market of ${c}. The Roman community demands vengeance; the locals say he cheated half the town.`,
         labels: ['Make an example of the town.', 'Find the real killers.', 'Fine the town and close the matter.'],
         lines: ['The ringleaders are scourged in the market where he died.', 'The guilty men are found and punished; the town is spared.', 'The trail goes cold, and both sides feel cheated.', 'The town pays, and the matter is closed, at least on paper.'] },
-      { title: 'A Tax-Gatherer in a Well', text: (c) => `A Roman tax-farmer's agent has been found at the bottom of a well outside ${c}, with his ledgers burned beside it. The Romans of the province want the village razed; the villagers say he took their seed-corn as well as their tithe.`,
+      { title: 'A Tax-Gatherer in a Well', text: (c, s) => `${s.year < -47 ? 'A Roman tax-farmer\'s agent' : 'A collector of the tribute'} has been found at the bottom of a well outside ${c}, with his ledgers burned beside it. The Romans of the province want the village razed; the villagers say he took their seed-corn as well as their ${s.year < -47 ? 'tithe' : 'tribute'}.`,
         labels: ['Burn the village. Rome\'s agents must be safe.', 'Find out who killed him.', 'Fine the village and close the matter.'],
-        lines: ['The village burns. The tax-farmers send their thanks, and the hill country its hatred.', 'The killers are found and hanged; the rest of the village is spared.', 'Nobody saw anything. The village keeps its secret, and the Romans their grudge.', 'The village pays its fine in coin it does not have, and the matter is closed.'] },
+        lines: ['The village burns. The men who gather the taxes send their thanks, and the hill country its hatred.', 'The killers are found and hanged; the rest of the village is spared.', 'Nobody saw anything. The village keeps its secret, and the Romans their grudge.', 'The village pays its fine in coin it does not have, and the matter is closed.'] },
       { title: 'Murder on the Road', text: (c) => `A Roman knight on his way to ${c} was dragged from his litter and killed on the road, and his slaves say the killers spoke the local tongue. The Roman merchants have shut their shops in protest; the city council swears its people had nothing to do with it.`,
         labels: ['Make an example of the city.', 'Hunt down the real killers.', 'Fine the city for the roads it does not police.'],
         lines: ['Hostages are taken from the best families of the city, and two councillors are flogged.', 'The killers turn out to be brigands from the hills, and are crucified where the knight fell.', 'The trail goes cold in the hills, and both sides feel cheated.', 'The city pays for the roads it does not police, and the merchants open their shops.'] },
@@ -505,7 +511,8 @@ export const CASES: Case[] = [
   },
   {
     // lines: the company backed, the wronged party upheld
-    id: 'publicani', weight: (s) => (provState(s, cmdOf(s)!.province).publicani > 45 ? 4 : 1),
+    // under Diocletian the town councils answer for the tax, and the companies are gone (the case 'curiales' takes its place)
+    id: 'publicani', weight: (s) => (s.year > 283 ? 0 : provState(s, cmdOf(s)!.province).publicani > 45 ? 4 : 1),
     variants: [
       { title: 'The Tax-Farmers and the Temple', text: (c) => `The company of publicani that farms the province's taxes has seized the sacred lands of a temple near ${c}, claiming they were never exempt. The priests have come to you in mourning.`,
         labels: ['Back the publicani.', 'Restore the temple’s lands.'],
@@ -524,7 +531,7 @@ export const CASES: Case[] = [
   },
   {
     // lines: recommended, refused
-    id: 'citizenship', weight: () => 2,
+    id: 'citizenship', weight: (s) => (s.year <= 211 ? 2 : 0), // Caracalla made every free man a citizen in 212
     variants: [
       { title: 'A Petition for Citizenship', text: (c) => `The leading man of ${c}, who found the province its bread in a bad winter, asks you to recommend him for Roman citizenship.`,
         labels: ['Recommend him.', 'Refuse: citizenship is not a reward for grain.'],
@@ -563,6 +570,49 @@ export const CASES: Case[] = [
     ],
   },
 ];
+/** The cases of the later empire (data/casesLate.ts, R613): their answers, in the order of the table's labels. */
+const LATE_ANSWERS: Record<string, { weight: number; when?: (s: GameState) => boolean; answers: CaseAnswer[] }> = {
+  curiales: { weight: 5, answers: [
+    { hint: () => 'The tax is in: the emperor\'s opinion +3; province\'s regard −8, unrest +4', effect: (s, v) => fx.join(v.lines[0], courtHears(s, 3), paren(repOf(s, -8), unrestOf(s, 4))) },
+    { hint: () => 'The emperor\'s opinion −4; dignitas +2, province\'s regard +8', effect: (s, v) => fx.join(v.lines[1], courtHears(s, -4), fx.dignitas(s, 2), paren(repOf(s, 8))) },
+    { hint: (s) => `Stewardship check ${pct(fx.checkChance(s, 'stewardship', 9))}: somebody else pays (dignitas +4, province's regard +7); otherwise they pay after all (province's regard −5, stress +4)`, effect: (s, v) => (fx.roll(s, fx.checkChance(s, 'stewardship', 9)) ? fx.join(v.lines[2], fx.dignitas(s, 4), paren(repOf(s, 7))) : fx.join(v.lines[3], fx.stress(s, 4), paren(repOf(s, -5)))) },
+  ] },
+  fugitive: { weight: 3, answers: [
+    { hint: () => 'Province\'s regard +4; influence −4 (he had a friend who writes letters)', effect: (s, v) => fx.join(v.lines[0], fx.influence(s, -4), paren(repOf(s, 4))) },
+    { hint: () => 'Influence +3; province\'s regard −5', effect: (s, v) => fx.join(v.lines[1], fx.influence(s, 3), paren(repOf(s, -5))) },
+    { hint: () => 'Province\'s regard +2, dignitas +1; he loses everything he has', effect: (s, v) => fx.join(v.lines[2], fx.dignitas(s, 1), paren(repOf(s, 2))) },
+  ] },
+  colonus: { weight: 3, answers: [
+    { hint: () => 'Traditionalists +3 (they own the farms); province\'s regard −4', effect: (s, v) => fx.join(v.lines[0], fx.standing(s, 'optimates', 3), paren(repOf(s, -4))) },
+    { hint: () => 'Traditionalists −3; province\'s regard +5', effect: (s, v) => fx.join(v.lines[1], fx.standing(s, 'optimates', -3), paren(repOf(s, 5))) },
+    { hint: (s) => `Learning check ${pct(fx.checkChance(s, 'learning', 8))}: there is something in it (dignitas +3, province's regard +5); otherwise nothing, and the owner has his way (province's regard −4, stress +3)`, effect: (s, v) => (fx.roll(s, fx.checkChance(s, 'learning', 8)) ? fx.join(v.lines[2], fx.dignitas(s, 3), paren(repOf(s, 5))) : fx.join(v.lines[3], fx.stress(s, 3), paren(repOf(s, -4)))) },
+  ] },
+  palatine: { weight: 3, answers: [
+    { hint: () => '−5,000 denarii; the emperor\'s opinion +2; province\'s regard −1', effect: (s, v) => fx.join(v.lines[0], fx.money(s, -5000), courtHears(s, 2), paren(repOf(s, -1))) },
+    { hint: (s) => `Intrigue check ${pct(fx.checkChance(s, 'intrigue', 9))}: he had no right to it (dignitas +5, province's regard +10); otherwise he had, and the court hears of it (the emperor's opinion −10, stress +5)`, effect: (s, v) => (fx.roll(s, fx.checkChance(s, 'intrigue', 9)) ? fx.join(v.lines[1], fx.dignitas(s, 5), paren(repOf(s, 10))) : fx.join(v.lines[3], courtHears(s, -10), fx.stress(s, 5))) },
+    { hint: () => 'The emperor\'s opinion +1; province\'s regard −8, unrest +3', effect: (s, v) => fx.join(v.lines[2], courtHears(s, 1), paren(repOf(s, -8), unrestOf(s, 3))) },
+  ] },
+  // the traders' levy falls every fifth year from 321, and the year after it is still being brought in
+  lustral: { weight: 8, when: (s) => (s.year - 321) % 5 < 2, answers: [
+    { hint: () => 'The emperor\'s opinion +4; province\'s regard −8, unrest +5', effect: (s, v) => fx.join(v.lines[0], courtHears(s, 4), paren(repOf(s, -8), unrestOf(s, 5))) },
+    { hint: () => '−12,000 denarii; popularity +2, province\'s regard +10', effect: (s, v) => fx.join(v.lines[1], fx.money(s, -12_000), fx.popularity(s, 2), paren(repOf(s, 10))) },
+    { hint: () => 'The emperor\'s opinion −6; province\'s regard +7, unrest −2', effect: (s, v) => fx.join(v.lines[2], courtHears(s, -6), paren(repOf(s, 7), unrestOf(s, -2))) },
+  ] },
+  prices: { weight: 6, answers: [
+    { hint: () => 'The emperor\'s opinion +4; province\'s regard −10, unrest +5', effect: (s, v) => fx.join(v.lines[0], courtHears(s, 4), paren(repOf(s, -10), unrestOf(s, 5))) },
+    { hint: () => 'The emperor\'s opinion −3; province\'s regard +3', effect: (s, v) => fx.join(v.lines[1], courtHears(s, -3), paren(repOf(s, 3))) },
+    { hint: (s) => `Stewardship check ${pct(fx.checkChance(s, 'stewardship', 8))}: you have something to write to the court (dignitas +4, province's regard +5); otherwise they knew that you were coming (stress +3)`, effect: (s, v) => (fx.roll(s, fx.checkChance(s, 'stewardship', 8)) ? fx.join(v.lines[2], fx.dignitas(s, 4), paren(repOf(s, 5))) : fx.join(v.lines[3], fx.stress(s, 3))) },
+  ] },
+  nummi: { weight: 3, answers: [
+    { hint: () => 'Backbenchers −3 (they are the men who lend); province\'s regard +2, unrest +2', effect: (s, v) => fx.join(v.lines[0], fx.standing(s, 'moderates', -3), paren(repOf(s, 2), unrestOf(s, 2))) },
+    { hint: () => 'Province\'s regard −3; one case the fewer', effect: (s, v) => { const c = cmdOf(s); if (c) c.docket = Math.max(0, (c.docket ?? 0) - 1); return fx.join(v.lines[1], paren(repOf(s, -3))); } },
+    { hint: (s) => `Stewardship check ${pct(fx.checkChance(s, 'stewardship', 8))}: both can live with it (dignitas +4, province's regard +5); otherwise it is the bucket after all (province's regard −2, stress +3)`, effect: (s, v) => (fx.roll(s, fx.checkChance(s, 'stewardship', 8)) ? fx.join(v.lines[2], fx.dignitas(s, 4), paren(repOf(s, 5))) : fx.join(v.lines[3], fx.stress(s, 3), paren(repOf(s, -2)))) },
+  ] },
+};
+for (const [id, a] of Object.entries(LATE_ANSWERS)) {
+  const variants: CaseVariant[] = LATE_CASES[id];
+  CASES.push({ id, variants, answers: a.answers, weight: (s) => ((a.when?.(s) ?? true) && variants.some((v) => inTime(v, s.year)) ? a.weight : 0) });
+}
 /** The case that comes before you at the assizes, if any: never one heard within CASE_COOLDOWN months. */
 function nextCase(s: GameState): Case | undefined {
   const fresh = CASES.filter((x) => { const t = s.flags[`case_${x.id}`]; return t === undefined || absMonth(s) - t >= CASE_COOLDOWN; });
@@ -640,7 +690,7 @@ ACTIONS.push(
       const c = nextCase(s);
       if (!c) return `${done} Nothing on this circuit needs more than a morning.`;
       s.flags[`case_${c.id}`] = absMonth(s);
-      const v = freshVariant(s, `case_${c.id}_v`, c.variants.length, c.variants.length > 4 ? 3 : 2);
+      const v = freshVariant(s, `case_${c.id}_v`, c.variants.length, c.variants.length > 4 ? 3 : 2, (i) => inTime(c.variants[i], s.year));
       // the client king's quarrel names the real kingdom beside the province, when there is one
       s.pending.push({ eventId: `case_${c.id}`, ctx: { city: city(s, cmd.province), v, ...(c.id === 'king' ? kingNeighbour(s, cmd.province) : {}) } });
       return `${done} One matter needs your judgement.`;

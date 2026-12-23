@@ -256,7 +256,10 @@ const WILL_OPTIONS = (s: GameState) => {
   return opts;
 };
 
+/** Under the emperors nobody but Caesar founds a town (R613). */
+const notCaesars = (s: GameState): boolean => imperialNames(s) && !isPrinceps(s);
 const COLONY_SITES = (s: GameState) => {
+  if (notCaesars(s)) return [];
   const cmd = s.player.command?.province;
   const base = ['gallia_transalpina', 'africa', 'hispania_ulterior', 'macedonia', 'gallia_cisalpina', 'asia'];
   // only land Rome holds this year: no colony in Asia before the kingdom is willed to Rome
@@ -351,6 +354,7 @@ export const DECISIONS: DecisionDef[] = [
     cooldown: 120,
     cost: (s) => (isPrinceps(s) ? { treasury: 1_000_000 } : { money: 20_000 }),
     reqs: (s) => [
+      ...(notCaesars(s) ? [req('Only Caesar founds colonies now', false)] : []),
       req('Consul now, governing a province, or Princeps', player(s).currentOffice === 'consul' || !!s.player.command || isPrinceps(s)),
       req('Veterans to settle: a triumph or a war won in command', ownTriumphs(s) >= 1 || !!s.sflags.lastWonWar || isPrinceps(s)),
       req('Provincial land to settle', COLONY_SITES(s).length > 0),

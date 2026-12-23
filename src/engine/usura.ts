@@ -36,6 +36,11 @@ export const loanSize = (s: GameState) => Math.round(clamp(s.player.money * 0.3,
 const loan = (s: GameState): Loan | undefined => { try { return s.sflags.usura ? JSON.parse(s.sflags.usura) as Loan : undefined; } catch { return undefined; } };
 const owedOn = (l: Loan, s: GameState, rate = l.rate) => Math.round(l.sum * (1 + rate * Math.max(1, s.year - l.y)));
 
+/** The last year envoys come to Rome to borrow at four in the hundred a month (R613). It is a scene of Cicero's day, and the
+ *  last town known to have been ruined so is Trajan's age or before (Seneca was said to have lent Britain forty million: Dio 62.2);
+ *  a loan already out still runs its three years. */
+export const USURA_LAST = 117;
+
 export function usuraMonthly(s: GameState): void {
   const pc = player(s);
   if (s.gameOver) return;
@@ -49,7 +54,7 @@ export function usuraMonthly(s: GameState): void {
   }
   if (s.pending.length || pc.exiled || !pc.senator || s.player.money < 60_000 || s.stats.monthsPlayed - (s.flags.usuraOfferAt ?? -999) < 180 || !chance(s, 0.008)) return;
   s.flags.usuraOfferAt = s.stats.monthsPlayed;
-  if (!borrowers(s.year).length) return;
+  if (s.year > USURA_LAST || !borrowers(s.year).length) return;
   s.pending.push({ eventId: 'usura_ask', ctx: { city: pick(s, borrowers(s.year)), sum: loanSize(s) } });
 }
 

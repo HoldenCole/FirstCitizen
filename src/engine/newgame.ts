@@ -126,6 +126,8 @@ export function backgroundDesc(k: Background, scenario?: string): string {
   if (sc.era !== 'principate') return base;
   const late = sc.year >= 284;
   switch (k) {
+    case 'provincial':
+      return sc.year < 212 ? base : 'A Thracian, Gaul or Spaniard who has signed on for twenty-five years in a cohort on the frontier. You are a Roman citizen, like everybody else, and it has not made the soup any thicker. But men who began as you have begun are generals now, and one or two of them have been emperors. (Very hard)';
     case 'libertus':
       return `${base.replace(' (Hard, and the ladder is your son\'s)', '')} Freed at thirty, with the proper form, you are a citizen. Freed younger, among friends, you are only a Latin: you make no will, and all you have goes to your patron when you die, unless you win the citizenship first. (Hard, and the ladder is your son\'s)`;
     case 'nobilis':
@@ -536,7 +538,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
     const where = opts.background === 'provincial' ? sc.auxLevy ?? sc.levy : sc.levy;
     const sol = enlist(s, where);
     if (opts.background !== 'miles') {
-      s.flags.peregrinus = 1;
+      if (s.year < 212) s.flags.peregrinus = 1; // since Caracalla every free man is a citizen (R613)
       s.sflags.origin = opts.background;
       sol.unit = opts.background === 'socius' ? 'ala' : 'auxilia';
       peopleTheMess(s); // the men of a cohort of the provinces have the names of their peoples (R586); no dice
