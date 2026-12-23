@@ -5,6 +5,7 @@
 import type { GameState, Person } from './types';
 import { mindOf } from './intima';
 import { bonds } from './bonds';
+import { headSinceOf } from './iterVitae';
 import { player, shortName, yearLabel, yearsBetween } from './util';
 
 /** One thing: "you spoke for him in court", with its year if the state has kept one, and its weight (minus: against him). */
@@ -42,7 +43,8 @@ export function sharedWith(s: GameState, p: Person): Shared[] {
     add(o.office === m.office ? { t: `you were ${PLURAL[o.office]} together`, v: 14, y: o.year } : { t: `you were ${ONE[m.office]} when he was ${ONE[o.office]}`, v: 5, y: o.year });
   }
   const line = `You stand in the line under ${shortName(p)}.`;
-  for (const l of s.log) if (l.text.includes(line)) add({ t: `you stood in the line under him: ${l.text.slice(0, l.text.indexOf('. ')).replace(/^The /, 'the ')}`, v: 11, y: l.year });
+  const since = headSinceOf(s); // the line that his father stood in is his father's (R710)
+  for (const l of s.log) if (l.year > since && l.text.includes(line)) add({ t: `you stood in the line under him: ${l.text.slice(0, l.text.indexOf('. ')).replace(/^The /, 'the ')}`, v: 11, y: l.year });
   for (const b of bonds(s)) if (b.pid === p.id && /^you /i.test(b.why)) add({ t: turned(b.why, p), v: b.broken === undefined ? 13 : -13 });
   if (ownPupil(s, p) && !out.some((x) => /taught/.test(x.t))) add({ t: 'you took him on, and taught him the Forum', v: 15, y: s.flags[`pupil_${p.id}`] });
   return out.sort((a, b) => Math.abs(b.v) - Math.abs(a.v) || (a.y ?? 9999) - (b.y ?? 9999));

@@ -17,7 +17,7 @@ export const removeChance = (s: GameState) => fx.checkChance(s, 'oratory', 11);
 
 export function monumentMonthly(s: GameState): void {
   const pc = player(s);
-  if (imperialNames(s) || !pc.senator || pc.exiled || !s.player.inRome || s.gameOver || s.pending.length || age(s, pc) < 30 || s.stats.battlesWon < 1) return; // your friends' claim needs a war of your own behind it
+  if (imperialNames(s) || !pc.senator || pc.exiled || !s.player.inRome || s.gameOver || s.pending.length || age(s, pc) < 30 || s.stats.battlesWon - (s.flags.battlesBefore ?? 0) < 1) return; // your friends' claim needs a war of your own behind it
   if (s.stats.monthsPlayed - (s.flags.monumentAt ?? -999) < 120 || !chance(s, 0.008)) return;
   const r = enemyOf(s, (p) => p.dignitas >= 120 && !s.world.wars.some((w) => w.commanderId === p.id));
   if (!r) return;

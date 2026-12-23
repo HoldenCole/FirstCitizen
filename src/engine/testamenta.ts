@@ -26,6 +26,7 @@ import { EVENTS, type EventDef } from './events';
 import { POWER_DEFS, powerExists } from '../data/powers';
 import { foreignOf } from './foreignState';
 import { living } from './arcs';
+import { headSinceOf } from './iterVitae';
 import { addOpinion, log, player, shortName } from './util';
 import { clamp } from './rng';
 import * as fx from './effects';
@@ -205,7 +206,7 @@ const EV: Record<string, EventDef> = {
   },
   tst_manilia: {
     id: 'tst_manilia', image: '🦅', title: () => 'The East for Pompey', valid: stillHolds('tst_manilia'),
-    text: (s) => `${s.log.some((l) => l.year >= -68 && /VICTORY: the war against (?:the )?Cilician pirates/.test(l.text)) ? 'You broke the pirates in Cilicia yourself; Pompey has swept up what was left of them, all round the sea, in a single summer' : s.flags.tstHush_tst_gabinia !== undefined ? 'Pompey has cleared the sea of pirates in a single summer, under a law the people carried last year over the fathers\' heads' : 'The pirates are gone from the sea, as Pompey promised'}, and he is still in Cilicia with his ships and his legates. Now the tribune Manilius proposes that he take the war with Mithridates and Tigranes too, and all the East with it. Lucullus, who has beaten both kings with a few legions, is to come home.\n\nThe tax-farmers want Lucullus gone: he made the cities of Asia solvent at their expense. ${manOf(s, ['cicero', 'cicero_y']) ? 'The praetor Cicero will speak for the law in the Assembly, in his finest Latin. ' : ''}Catulus and Hortensius will speak against it.`,
+    text: (s) => `${s.log.some((l) => l.year >= -68 && l.year > headSinceOf(s) && /VICTORY: the war against (?:the )?Cilician pirates/.test(l.text)) ? 'You broke the pirates in Cilicia yourself; Pompey has swept up what was left of them, all round the sea, in a single summer' : s.flags.tstHush_tst_gabinia !== undefined ? 'Pompey has cleared the sea of pirates in a single summer, under a law the people carried last year over the fathers\' heads' : 'The pirates are gone from the sea, as Pompey promised'}, and he is still in Cilicia with his ships and his legates. Now the tribune Manilius proposes that he take the war with Mithridates and Tigranes too, and all the East with it. Lucullus, who has beaten both kings with a few legions, is to come home.\n\nThe tax-farmers want Lucullus gone: he made the cities of Asia solvent at their expense. ${manOf(s, ['cicero', 'cicero_y']) ? 'The praetor Cicero will speak for the law in the Assembly, in his finest Latin. ' : ''}Catulus and Hortensius will speak against it.`,
     options: [
       { label: 'Speak for giving Pompey the war.', hint: (s) => joinHint(pompeyHint(s, W.manFor), `standing with the Optimates ${sg(W.manForOpt)}`),
         effect: (s) => fx.join('One general, one war, you say, and the man who cleared the sea in three months can finish the kings in one. The law passes. Lucullus will come home to his gardens and his fishponds', opinion(s, POMPEY, W.manFor), fx.standing(s, 'optimates', W.manForOpt)) },

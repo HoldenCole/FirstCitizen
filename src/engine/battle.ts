@@ -96,7 +96,7 @@ export function beginBattle(s: GameState): void {
   const b = bat(s), wins = s.player.command?.campaign?.wins ?? 0, later = wins >= 2;
   // an old hand against a beaten people is asked one thing, not four (R619): the ground and the line are as they always are,
   // and the day begins at the hour when it has to be paid for
-  if (b && (wins >= 3 || s.stats.battlesWon >= 4)) {
+  if (b && (wins >= 3 || s.stats.battlesWon - (s.flags.battlesBefore ?? 0) >= 4)) {
     const all = sameOdds(b.grounds.flatMap((g) => TACTIC_IDS.map((t) => battleOdds(s, t, g as Ground))));
     if (all && parseInt(all, 10) >= SURE_DAY) {
       b.ground = b.grounds[0]; b.tactic = 'steady';

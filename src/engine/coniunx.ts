@@ -6,6 +6,7 @@
 // The scenes of a wish, a quarrel and a child's marriage take the place of the month's chance scene (nearScene), and are
 // never on top of one. The wedding: the flame-coloured veil, the parted hair, "Talassio", the threshold, fire and water,
 // "where you are Gaius, I am Gaia" (Plutarch, Roman Questions 1, 29-31, 86-87; Catullus 61; Festus 55L).
+import { wantWords } from './funus';
 import { exileBar } from './exsiliumState';
 import { humbleBorn } from './station';
 import { houseOfBirth } from './gensName';
@@ -152,6 +153,7 @@ export const WANTS: Record<string, Want> = {
     asks: () => '"You remember my father\'s cup. The one with the vine. I sold it, the bad year. It is in a shop off the Forum, and I walk past it. I am not asking you for the money. I do not know what I am asking you for."',
     give: { label: () => 'Buy the cup back for him', cost: 900, run: () => 'You have it sent with no message. He comes himself, that night, and does not know how to begin' }, met: 'bought back his father\'s cup', about: 'his father\'s cup' },
 };
+Object.assign(wantWords, WANTS); // what his widow says of them at the grave (engine/funus.ts, R710)
 
 /** What this person may wish for next, by who they are: one at a time, never the same twice from one man. */
 function nextWant(s: GameState, p: Person, tie: Tie): string | undefined {

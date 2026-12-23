@@ -5,6 +5,7 @@ import { dropPersonal } from './successionKeys';
 import { dowryOfWife, recordDowry } from './dowryState';
 import { dropDeadTrial } from './courts';
 import { addBond, breach, inheritBonds } from './bonds';
+import { deedsPass } from './deedsPass';
 import { illnessFactor, inheritSchooling } from './education';
 import { beginWardship, heirsElder, settleHeirFather, TOGA_AGE } from './childState';
 import { CALLINGS } from '../data/trades';
@@ -655,7 +656,7 @@ function passHouse(s: GameState, pc: Person, heir: Person, deadRank: number, dea
   delete s.player.friends;
   // bonds pass down as Romans held they did (engine/bonds.ts): a father's friendships become the house's (amicitia
   // paterna), his debts of gratia fall on the son, his broken faith is remembered; only his personal word dies with him
-  { const tie = relationLabel(s, pc); inheritBonds(s, /father|kin|\(/.test(tie) ? undefined : tie); }
+  { const tie = relationLabel(s, pc); deedsPass(s, tie); inheritBonds(s, /father|kin|\(/.test(tie) ? undefined : tie); }
   s.flags.battlesBefore = s.stats.battlesWon; // the house's count goes on; a name for battles is for the man who won them
   delete s.flags.oathSworn; delete s.flags.lastAccounts; delete s.sflags.aemulus; delete s.flags.aemulusSworn; delete s.flags.aemulusAt;
   delete s.sflags.captatioOf; delete s.sflags.captatioPid; delete s.flags.captatioDue; delete s.flags.captatioSum; delete s.sflags.captatioRival; delete s.flags.captatioOdds;

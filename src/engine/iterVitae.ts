@@ -46,7 +46,7 @@ export function noteJourney(s: GameState, place: string, what: Journey['what'], 
 export function headSinceOf(s: GameState): number {
   const hh = s.player.houseHistory ?? [];
   for (let i = hh.length - 1; i >= 0; i--) {
-    const m = /^(?:(\d+) BC|AD (\d+)): death of /.exec(hh[i]);
+    const m = /^(?:(\d+) BC|AD (\d+)): (?:death of |.+ handed the house to )/.exec(hh[i]); // …or the day on which the old man gave it up (R710)
     if (m) return m[1] ? -Number(m[1]) : Number(m[2]);
   }
   return -Infinity;

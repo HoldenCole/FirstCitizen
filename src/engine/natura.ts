@@ -59,7 +59,7 @@ export function rememberDeeds(s: GameState): void {
     if (!p.alive || !p.opMods || p.id === s.playerId) continue;
     for (const m of p.opMods) {
       if (!isDeed(m)) continue;
-      const r = capital(m.r), old = p.deeds?.find((d) => d.r === r);
+      const r = capital(m.r), old = p.deeds?.find((d) => d.r === r && d.to === s.playerId);
       const v = Math.round(m.v);
       if (old) { if (Math.abs(v) > Math.abs(old.v)) { old.v = v; old.y = s.year; old.to = s.playerId; } } else (p.deeds ??= []).push({ y: s.year, r, v, to: s.playerId });
     }
