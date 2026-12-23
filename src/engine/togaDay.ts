@@ -15,7 +15,7 @@ export const TALK: Record<string, string> = {
   social: 'about the Italians, who have fought in every Roman war for longer than anyone can remember, and would now like a vote',
   catiline: 'about debt, which most of them are in, and about a patrician called Catiline, who might do away with it',
   tiberius: 'about the emperor\'s nephew, whom everybody loves. When a man comes in whom they do not know, they talk about the price of oil',
-  nero: 'about nothing much. It is the way that they are talking about nothing. The emperor is in Greece, singing',
+  nero: 'about nothing much. It is the way that they are talking about nothing. The emperor is on his way home from Greece, with eighteen hundred crowns, for singing',
   trajan: 'about the new emperor. His name is Trajan, he is a soldier, and he has not yet come to Rome to be looked at. They have made up their minds to like him',
   decius: 'about the emperor\'s order. Everybody is to sacrifice to the gods, and be given a paper that says so. They all think it very sensible, except for two at the back, who are looking at the floor',
   diocletian: 'about the Christians, who have been put out of the army. There is more to come, they say, before the spring. One of them has remembered something that he has to do at home',
