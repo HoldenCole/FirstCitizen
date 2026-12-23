@@ -10,6 +10,7 @@ import { inFort } from '../engine/castellumState';
 import { placeOf, scenePlace, type Place, type PlaceKind } from '../engine/place';
 import { hasHeld, isPrinceps, player, rankOf } from '../engine/util';
 import type { PageView, Season } from './pageArt';
+import { evePlace } from '../engine/evePlace';
 import type { Land, PlaceId, PlaceView } from './placeArt';
 import { INDOORS } from './placeArt';
 import { SIGNS } from './vignettes';
@@ -135,6 +136,10 @@ const FIX = new Map(Object.entries(FIXED).flatMap(([p, ids]) => ids.split(' ').m
 
 /** a matter told in several scenes under one id: each has its own ground, known by its title (data/vitae.ts) */
 const BEAT: Record<string, PlaceId> = {
+  // the heir's first morning, and what comes of it (engine/heresMane.ts, R710)
+  'heres_mane The First Morning': 'chamber', 'heres_mane The People at the Door': 'morning', 'heres_mane Somebody Asks You': 'study', 'heres_mane Something of Your Own': 'roofs',
+  'heres_post A Letter to an Enemy': 'doorstep', 'heres_post The Man With the Barrow': 'doorstep', 'heres_post What Was Said This Morning': 'yard', 'heres_post What She Asked For': 'loom', 'heres_post Under the Third Tile': 'kitchen', 'heres_post Tomorrow, You Said': 'chamber', 'heres_post A Tree in a Sack': 'garden',
+  'heres_post The Man on the Bench': 'morning', 'heres_post The Ring': 'atrium', 'heres_post Half a Letter': 'desk', 'heres_post If It Is You': 'atrium', 'heres_post Your Mother\'s House': 'loom', 'heres_post Beans': 'garden', 'heres_post The Two of You': 'dinner', 'heres_post What the Old Man Does Now': 'atrium',
   // the great posts (engine/magnaeProvinciae.ts) and the further scenes of the later years (R612): each scene names its own ground
   ...Object.fromEntries(MAGNAE.flatMap((x) => [...x.scenes.map((y): [string, PlaceId] => [`magna_post ${y.title}`, y.place as PlaceId]), [`magna_after ${x.after.title}`, x.after.place] as [string, PlaceId]])),
   ...Object.fromEntries(ANNI_SERI.map((x): [string, PlaceId] => [`serus ${x.title}`, x.place as PlaceId])),
@@ -308,6 +313,7 @@ const hereOf = (at: Place): { else: PlaceId; as: Map1 } => HERE[at.kind === 'pos
 export function placeFor(s: GameState, e: Told, at: Place = placeOf(s)): PlaceId {
   if ((e.id === 'day_told' || (e.id === 'quoted' && at.home)) && BY_TITLE[e.title]) return inYear(BY_TITLE[e.title], s.year, false);
   if (s.year >= 312 && /^lis_(?:test|limes|nomen|fama)_7$/.test(e.id)) return 'church'; // the bishop judges it, in a room behind the church (engine/lis.ts)
+  if (e.id === 'mors_subita') { const pe = s.pending[0], p = pe?.eventId === e.id ? evePlace(pe.ctx) : undefined; if (p) return inYear(p as PlaceId, s.year, !at.home); } // the last day of a man (engine/mortes.ts)
   const here = hereOf(at), tale = /^hg_/.test(e.id), said = wordsPlace(e, at.home && !tale), abroad = !at.home;
   let p = said.place ?? here.else;
   // a man at home in Rome goes to no camp of a sudden: only a matter that is all of war is shown there, or an hour of the

@@ -34,6 +34,15 @@ function askTitle(s: GameState, again: boolean): string {
   const v = voiceOf(s);
   return v === 'libertus' ? 'Caps of Liberty' : v === 'plebs' ? 'Out on the Tiles' : v === 'novus' ? 'Out of the Rain' : houseHasMasks(s) ? 'The Day for the Masks' : 'A Clay Horse';
 }
+/** He has said it: it stands at the head of his page, and in the book of the house. True if it was the last head's wish too. */
+export function swear(s: GameState, k: VowKey): boolean {
+  const pc = player(s), his = k === hisWish(s);
+  s.flags.vowRich = wish(s).rich ? 1 : 0; // what he meant by it is fixed on the day he says it
+  s.sflags.vow = k; s.flags.vowAt = s.stats.monthsPlayed;
+  s.player.houseHistory.push(`${yearLabel(s.year)}: ${pc.praenomen} ${pc.nomen} was asked what he wanted. He said ${VOWS[k].want}${his ? ', as the man before him had' : ''}.`);
+  log(s, `Asked what you want, you say: ${VOWS[k].head(wish(s))}`, 'info');
+  return his;
+}
 const ask: EventDef = {
   id: 'propos_ask', image: '🕯', title: (s, c) => askTitle(s, Number(c.again ?? 0) > 0),
   valid: (s) => !vowOf(s) && offered(s).length > 0,
@@ -45,13 +54,9 @@ const ask: EventDef = {
     hidden: (s: GameState) => !row(s)[i],
     blocked: (s: GameState) => (row(s)[i] ? null : 'There is no such choice now.'),
     effect: (s: GameState) => {
-      const k = row(s)[i], pc = player(s);
+      const k = row(s)[i];
       if (!k || k === 'none') return 'It is taken quite well. "That is an answer too," you are told. "It is the one that my father gave." Nothing more is said about it. But you notice, for some days afterwards, that you are going about with the question, like a man with something in his shoe';
-      const his = k === hisWish(s);
-      s.flags.vowRich = wish(s).rich ? 1 : 0; // what he meant by it is fixed on the day he says it
-      s.sflags.vow = k; s.flags.vowAt = s.stats.monthsPlayed;
-      s.player.houseHistory.push(`${yearLabel(s.year)}: ${pc.praenomen} ${pc.nomen} was asked what he wanted. He said ${VOWS[k].want}${his ? ', as the man before him had' : ''}.`);
-      log(s, `Asked what you want, you say: ${VOWS[k].head(wish(s))}`, 'info');
+      const his = swear(s, k);
       return fx.join(his ? 'Nobody speaks for a time. "He would have laughed," you are told. "He would have gone out of the room, and laughed, and come in again and been very short with you"' : 'You had not known it until you said it. You hear it go out of your mouth, and there it is, and somebody else has heard it. Nobody laughs', fx.stress(s, -3));
     },
   })),

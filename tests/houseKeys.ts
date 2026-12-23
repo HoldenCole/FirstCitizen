@@ -76,6 +76,7 @@ oldHeadSeal paterEpistAt paterEpistN paterGraece
 hn_cicero_exile sb_cinna inimAt inimN causaN capToldIn libKinEndAt libKinFree libKinPaid
 `);
 export const KEPT_SFLAGS = list(`
+dom_*
 cosYear_* cosSeri
 memorySettled vowHis raised_* provSeen magnaSeen casesHeard
 hw_mithridates hwc_numantia_fall hwc_numantia_wall hwc_sertorius_perperna

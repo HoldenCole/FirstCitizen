@@ -370,15 +370,22 @@ const byLetter = WRONGED.length - 1;
 export const WRONG_KIN = WRONGED.map((_x, i) => i).filter((i) => i !== byLetter);
 
 /** What the steward knows of what he wanted, in a few words, whatever the evening. */
-const wanted = (g: Grave): string => (g.vow ? `"When he was young they asked him what he wanted," says ${g.steward}. "He said ${g.vow.want}.${g.wants ? ` When he was forty he was asked again, and it was ${g.wants}.` : ''} ${g.vow.line}.${g.vow.way ? ` ${g.vow.way}.` : ''}"`
-  : g.wants ? `"He was asked once what he still wanted," says ${g.steward}. "He was forty. He said ${g.wants}. I have often wondered if he got it."` : `"I was with him all those years," says ${g.steward}, "and people ask me what he was like, and I tell them that he liked the window open."`);
+const WINDOW: ((who: string) => string)[] = [
+  (w) => `"I was with him all those years," says ${w}, "and people ask me what he was like, and I tell them that he liked the window open."`,
+  (w) => `"He would have the window open," says ${w}. "In January. That is what comes back to me. Not the speeches. I used to have two pairs of socks on."`,
+  (w) => `"I got up every night of the winter and shut that window," says ${w}, to nobody. "And he got up and opened it. We never spoke of it. I went to shut it last night, and it was shut."`,
+  (w) => `"You will all remember different things," says ${w}. "I dare say that they are finer ones. He could not sleep with a window shut. That is what I have got."`,
+  (w) => `The mason asks if there was anything that he was particularly fond of. "Air," says ${w}. "He wanted the window open. If there was ice in the jug he wanted it open."`,
+];
+const wanted = (g: Grave, i: number): string => (g.vow ? `"When he was young they asked him what he wanted," says ${g.steward}. "He said ${g.vow.want}.${g.wants ? ` When he was forty he was asked again, and it was ${g.wants}.` : ''} ${g.vow.line}.${g.vow.way ? ` ${g.vow.way}.` : ''}"`
+  : g.wants ? `"He was asked once what he still wanted," says ${g.steward}. "He was forty. He said ${g.wants}. I have often wondered if he got it."` : WINDOW[i](g.steward));
 const rest = (g: Grave, had: string, some: string, us: string, here: string): Beat['opts'][number] => (g.vow?.score === 2 ? { say: '"Then he had what he wanted."', then: had, g: { stress: -4 }, k: 'had' }
   : g.vow?.score === 1 || (!g.vow && g.wants) ? { say: '"He got some of it."', then: some, g: { stress: -3 }, k: 'some' }
     : g.vow ? { say: '"He had us."', then: us, g: { stress: -3 }, k: 'us' } : { say: '"Leave it open, then."', then: here, g: { stress: -3 }, k: 'here' });
 /** The ninth day. */
 export const LAST: ((g: Grave) => Beat)[] = [
   (g) => ({
-    text: `It rains on the ninth day. You eat at the tomb all the same, under a sail that ${g.steward} has had from a bargeman, and which smells of the barge. Every so often the middle of it fills, and somebody has to push it up with a pole. There are lentils. There is a chair for him, as is right, and his cup, and rain in the cup.\n\n${wanted(g)}`,
+    text: `It rains on the ninth day. You eat at the tomb all the same, under a sail that ${g.steward} has had from a bargeman, and which smells of the barge. Every so often the middle of it fills, and somebody has to push it up with a pole. There are lentils. There is a chair for him, as is right, and his cup, and rain in the cup.\n\n${wanted(g, 0)}`,
     opts: [
       rest(g, `"He did," says ${g.steward}, and pushes up the sail. A whole bucketful goes down the neck of an uncle whom nobody likes. It is agreed that that was from him`, `"Some," says ${g.steward}. He pushes up the sail. "I used to think that some was not much," he says. "I am sixty-one"`, `${g.steward} holds the pole and looks at you all, wet to the knees, and passing the salt. "He did," he says. "It is not what he asked for. I do not know that he ever noticed"`, `So you take one side of the sail down. You all get wet. It smells of rain now, and grass, and not of the barge`),
       { say: 'Drink what is in his cup.', then: 'It is mostly rain. You are the head of the house, and it was his cup, and somebody had to. They watch you do it, and then they all begin to talk', g: { dignitas: 1, stress: -1 }, k: 'cup' },
@@ -386,7 +393,7 @@ export const LAST: ((g: Grave) => Beat)[] = [
     ],
   }),
   (g) => ({
-    text: `On the ninth day the letters come out. It is not the custom, but there are three baskets of them, and ${g.steward} has carried them to the tomb with the eggs, because he does not know what else to do with them. They go round with the salt. An aunt has one about a drain. A cousin reads out a line with his own name in it, and stops, and eats something.\n\n${wanted(g)}`,
+    text: `On the ninth day the letters come out. It is not the custom, but there are three baskets of them, and ${g.steward} has carried them to the tomb with the eggs, because he does not know what else to do with them. They go round with the salt. An aunt has one about a drain. A cousin reads out a line with his own name in it, and stops, and eats something.\n\n${wanted(g, 1)}`,
     opts: [
       rest(g, `"Yes," says ${g.steward}. He looks through the basket for the one that says so. There is not one. "He would not have written that down," he says. "He would have thought that it was bad luck"`, `"That is what most of these say," says ${g.steward}, with his hand in the second basket. "Some of it, and the rest to follow"`, `Nobody has an answer to that. Then the aunt finds that on the back of the drain he has written all your birthdays, and got two of them wrong`, `So the baskets are left open, and people take what they like. By the end there is hardly anybody there who has not got a little of him, in his sleeve`),
       { say: 'Keep them all, and read them by yourself.', then: 'It takes you until the spring. You know a great deal by then, and there are four people whom you cannot look at in quite the same way', g: { influence: 2, stress: 3 }, k: 'keep' },
@@ -394,7 +401,7 @@ export const LAST: ((g: Grave) => Beat)[] = [
     ],
   }),
   (g) => ({
-    text: `There are eleven of you on the ninth day, and food for thirty, because ${g.steward} cooked for the dead man's appetite. A dog has come. Nobody knows whose it is. It has gone round all the stools in turn, and has sat down by the empty one, and they are looking at one another over the lentils, and not one of them will be the first to say it.\n\n"It is only a dog," says ${g.steward}. ${wanted(g)}`,
+    text: `There are eleven of you on the ninth day, and food for thirty, because ${g.steward} cooked for the dead man's appetite. A dog has come. Nobody knows whose it is. It has gone round all the stools in turn, and has sat down by the empty one, and they are looking at one another over the lentils, and not one of them will be the first to say it.\n\n"It is only a dog," says ${g.steward}. ${wanted(g, 2)}`,
     opts: [
       rest(g, 'The dog yawns. "He used to do that," says somebody. "When he had had enough"', `"More than I shall," says ${g.steward}. He holds out an egg, on the flat of his hand, not looking at it, and it is taken very politely`, 'The dog gets up, and goes round again, and puts its chin on each knee, one after another. Nobody can stand it. They all begin to laugh, with their hands over their faces', 'It comes home with you. It is a very ordinary dog. It likes the window open'),
       { say: 'Let the dog have his plate.', then: 'It eats everything except the lentils. He never ate the lentils. Your aunt gets up and goes behind the tomb for a time', g: { stress: -4 }, k: 'plate' },
@@ -402,7 +409,7 @@ export const LAST: ((g: Grave) => Beat)[] = [
     ],
   }),
   (g) => ({
-    text: `It is the ninth day, and the mourning comes off tonight. Everyone has been very good for nine days, and by the eggs it is wearing thin. Somebody asks who is to have the grey cloak. Somebody else says that it is hardly the moment. A third says that it had been promised to him, at a bath-house, before witnesses.\n\n${g.steward} takes no notice of any of them. He is laying out the salt in a small heap. ${wanted(g)}`,
+    text: `It is the ninth day, and the mourning comes off tonight. Everyone has been very good for nine days, and by the eggs it is wearing thin. Somebody asks who is to have the grey cloak. Somebody else says that it is hardly the moment. A third says that it had been promised to him, at a bath-house, before witnesses.\n\n${g.steward} takes no notice of any of them. He is laying out the salt in a small heap. ${wanted(g, 3)}`,
     opts: [
       rest(g, 'That stops them for as long as it takes to peel an egg. Then somebody says that in that case he surely would not have minded about the cloak', `"He never got the grey cloak clean," says ${g.steward}. "He was always going to." After that nobody seems to want it`, 'They look at each other round the salt, eight or nine people with egg on their chins. "Heaven help him," says an uncle, and passes the wine', `"Who is to have it?" they say. You say that it can hang where it is, by the door, for the present. It hangs there for seven years`),
       { say: 'Give the cloak to the one who has no claim.', then: `So ${g.steward} has it. He puts it on over his own, there and then, and it comes down to the ground. Nobody can find anything to say, and he is warm`, g: { stress: -3, bent: 'kind' }, k: 'cloak' },
@@ -410,7 +417,7 @@ export const LAST: ((g: Grave) => Beat)[] = [
     ],
   }),
   (g) => ({
-    text: `On the ninth day the mason has got ahead of himself. The stone is up. It is a handsome stone, and he has put flowers on it for nothing, and he stands beside it with his cap in his hands and beams. You all look at it for some time, over the lentils, before anybody can bring himself to say it. He has spelled the name wrong.\n\n${wanted(g)} He has not looked at the stone. He cannot read.`,
+    text: `On the ninth day the mason has got ahead of himself. The stone is up. It is a handsome stone, and he has put flowers on it for nothing, and he stands beside it with his cap in his hands and beams. You all look at it for some time, over the lentils, before anybody can bring himself to say it. He has spelled the name wrong.\n\n${wanted(g, 4)} He has not looked at the stone. He cannot read.`,
     opts: [
       rest(g, `"And flowers," says ${g.steward}. "He would have said that he could do without the flowers." The mason looks from one to another, and his smile begins to go`, 'The mason says that he can get some of it out, if he goes deep. It will leave a hollow. It does; you can find it with your finger', `"Nearly all of us, too," says ${g.steward}, looking round. The mason has seen it by now. He sits down on his tools and puts the cap over his face`, 'He cuts the right letter over the wrong one. When the sun is low you can see them both, and it looks like two people who are trying to go through one door'),
       { say: 'Tell the mason, and pay for another.', then: 'He does it in four days and four nights, and will not take the money for the second. The first is the doorstep of his own workshop, with the writing down', g: { money: -120, dignitas: 1 }, k: 'another' },

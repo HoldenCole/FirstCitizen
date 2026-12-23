@@ -2,10 +2,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { GameState, Person } from '../engine/types';
 import { age, fullName, shortName, yearLabel, yearsBetween } from '../engine/util';
-import { currentHeir, relationLabel } from '../engine/family';
+import { currentHeir } from '../engine/family';
 import { OFFICES } from '../data/offices';
 import { Portrait, facesShown } from './common';
 import { store } from './store';
+import { GHOST, treeRole, withForefathers } from './treeWords';
 import { stemma, TREE_SIZE, type TreeNode } from './stemma';
 
 /** "147–98 BC", "12 BC – AD 40", "AD 3–40"; a man whose death year was not written down has only his birth. */
@@ -25,16 +26,6 @@ function treeName(s: GameState, p: Person, wed: boolean): string {
   return own ? [p.praenomen, p.cognomen].filter(Boolean).join(' ') : shortName(p);
 }
 
-/** The men of his line beyond his grandfather, whom relationLabel calls only kinsmen. */
-function forefather(s: GameState, p: Person): string | undefined {
-  let at: Person | undefined = s.people[s.playerId];
-  for (let n = 0; at && n < 30; n++) {
-    if (at.id === p.id && n > 2) return n === 3 ? 'great-grandfather' : 'forefather';
-    at = s.people[at.adoptedBy ?? at.fatherId ?? ''];
-  }
-  return undefined;
-}
-
 const ZOOMS = [0.55, 0.75, 1, 1.25];
 
 export function FamilyTree({ s, onMatch }: { s: GameState; onMatch: (p: Person) => (() => void) | undefined }) {
@@ -43,8 +34,9 @@ export function FamilyTree({ s, onMatch }: { s: GameState; onMatch: (p: Person) 
   const box = useRef<HTMLDivElement>(null);
   const big = Math.max(1, store.prefs.textSize / 100); // the words under a face grow with the player's text
   const size = useMemo(() => ({ ...TREE_SIZE, w: Math.round(TREE_SIZE.w * big), text: Math.round(TREE_SIZE.text * big), face: facesShown() ? 96 : 62 }), [facesShown(), big]);
-  const whole = stemma(s, false, size);
-  const close = stemma(s, true, size);
+  const full = withForefathers(s); // his father and grandfather too, whom nobody in the game has met
+  const whole = stemma(full, false, size);
+  const close = stemma(full, true, size);
   // a house of many generations opens at his own line; the rest is one press away
   const canFold = close.nodes.length < whole.nodes.length;
   const folded = canFold && (near ?? whole.nodes.length > 36);
@@ -99,7 +91,7 @@ export function FamilyTree({ s, onMatch }: { s: GameState; onMatch: (p: Person) 
         <div class="stemma-room" style={{ width: `${(t.w + pad * 2) * z}px`, height: `${(t.h + pad * 2) * z}px` }}>
           <div class="stemma-page" style={{ width: `${t.w}px`, height: `${t.h}px`, transform: `scale(${z}) translate(${pad}px, ${pad}px)` }}>
             <svg width={t.w} height={t.h} aria-hidden="true">{t.lines.map((l, i) => <path key={i} d={l.d} class={l.kind === 'wed' ? 'stemma-wed' : 'stemma-line'} />)}</svg>
-            {t.nodes.map((n) => <Node key={n.key} s={s} n={n} w={size.w} face={size.face} heir={heir?.id === n.p.id && !n.wed} onMatch={n.wed ? undefined : onMatch(n.p)} />)}
+            {t.nodes.map((n) => <Node key={n.key} s={full} n={n} w={size.w} face={size.face} heir={heir?.id === n.p.id && !n.wed} onMatch={n.wed ? undefined : onMatch(n.p)} />)}
           </div>
         </div>
       </div>
@@ -110,9 +102,17 @@ export function FamilyTree({ s, onMatch }: { s: GameState; onMatch: (p: Person) 
 function Node({ s, n, w, face, heir, onMatch }: { s: GameState; n: TreeNode; w: number; face: number; heir: boolean; onMatch?: () => void }) {
   const { p } = n;
   const you = p.id === s.playerId;
-  const role = you ? 'you' : n.mate === s.playerId && s.people[s.playerId].spouseId !== p.id ? `former ${p.gender === 'f' ? 'wife' : 'husband'}` : forefather(s, p) ?? relationLabel(s, p);
+  const role = treeRole(s, p, n.mate);
   const office = n.wed ? undefined : bestOffice(p);
-  const when = p.alive ? `aged ${age(s, p)}` : lifeYears(p);
+  const ghost = p.id.startsWith(GHOST), when = ghost ? 'dead before this book begins' : p.alive ? `aged ${age(s, p)}` : lifeYears(p);
+  if (ghost) return (
+    <div class="stemma-node gone" style={{ left: `${n.x}px`, top: `${n.y}px`, width: `${w}px` }} role="img" aria-label={`${fullName(p)}, ${role}, ${when}`}>
+      <span class="stemma-face" style={{ height: `${face}px` }} aria-hidden="true"><span class="portrait coin dead stemma-ghost">{p.praenomen.charAt(0)}</span></span>
+      <span class="stemma-name">{treeName(s, p, false)}</span>
+      <span class="stemma-role">{role}</span>
+      <span class="stemma-when">{when}</span>
+    </div>
+  );
   return (
     <div class={`stemma-node${you ? ' you' : ''}${p.alive ? '' : ' gone'}`} style={{ left: `${n.x}px`, top: `${n.y}px`, width: `${w}px` }}>
       <button class="stemma-who" onClick={() => store.showPerson(p.id)} aria-label={`${fullName(p)}, ${role}, ${p.alive ? when : `died aged ${p.deathYear === undefined ? 'unknown' : yearsBetween(p.birthYear, p.deathYear)}, ${when}`}`}>

@@ -4,6 +4,7 @@
 import type { GameState, Person } from './types';
 import { household } from './householdState';
 import { bonds } from './bonds';
+import { DEATH_OF } from '../data/mortes';
 import { PROVINCES } from '../data/world';
 import { age, player, shortName } from './util';
 
@@ -45,8 +46,8 @@ export const slowDeath = (cause: string): boolean => SLOW.test(cause) && !FAST.t
 /** A sudden end that comes to a man at home, or wherever he lives; any other tells its own place (cut down in the Forum, killed
  *  at Cannae), and the scene does not put him in his house as well. */
 const INDOORS = /suddenly|by his own hand|opening his veins/i;
-export const placedByCause = (cause: string, where: string): boolean => !slowDeath(cause) && !INDOORS.test(cause)
-  && (where === 'in his house in Rome' || /\b(?:at|in|on|beside|before|under|leading)\b/i.test(cause));
+export const placedByCause = (cause: string, where: string): boolean => (DEATH_OF.has(cause) ? !!DEATH_OF.get(cause)!.out : !slowDeath(cause) && !INDOORS.test(cause)
+  && (where === 'in his house in Rome' || /\b(?:at|in|on|beside|before|under|leading)\b/i.test(cause)));
 
 /** Where the head of the house is when he dies, read before playerDies clears his posting. */
 export function deathPlace(s: GameState): string {

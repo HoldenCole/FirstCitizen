@@ -151,6 +151,7 @@ export function stageAsk(s: GameState, pe: PendingEvent | undefined): StageAsk |
   const c = pe.ctx;
   const own = typeof ev.stage === 'function' ? ev.stage(s, c) : ev.stage;
   if (own) return own;
+  if (pe.eventId === 'mors_subita' && c.ev) return undefined; // a day of several steps, in its own places (engine/mortes.ts, R710)
   const led = (c.led || c.main) && Number(c.of) ? { step: Number(c.step), of: Number(c.of) } : {};
   if (/^hwc_/.test(pe.eventId) && !isBattleChapter(pe.eventId)) return undefined;
   if (/^(clades_(?!war)|hwc_)/.test(pe.eventId)) return { kind: 'battle', step: ev.arc?.stage ?? 1, of: ev.arc?.of ?? 1, ...led };

@@ -7,6 +7,7 @@
 // When death comes it is told: at the bed, with last words and the will, if it came slowly; in a few lines, how and
 // where, if it came at once. Then the funeral (events.ts `succession`) opens the heir's life with the house's standing
 // in plain numbers.
+import { suddenCause } from './mortesState';
 import { ritesBanned, ritesShut } from './riteLaw';
 import type { GameState } from './types';
 import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from './events';
@@ -48,7 +49,7 @@ export function naturalDeath(s: GameState): void {
   if (!cur.alive) return;
   if (rand(s) >= monthlyDeathChance(s)) return;
   if (illDeath(s) && !warned(s)) { forceWarning(s); return; }
-  playerDies(s, cur.health < 30 ? 'after a long illness' : cur.health < 60 ? 'of a fever that would not break' : age(s, cur) >= 60 && (age(s, cur) >= 75 || (s.year + s.month) % 2 === 0) ? 'of old age, in his bed' : age(s, cur) >= 55 ? 'suddenly, of a stroke at his own table' : 'suddenly, of a fever caught on the road');
+  playerDies(s, cur.health < 30 ? 'after a long illness' : cur.health < 60 ? 'of a fever that would not break' : age(s, cur) >= 60 && (age(s, cur) >= 75 || (s.year + s.month) % 2 === 0) ? 'of old age, in his bed' : suddenCause(s)); // which, his life says, and the house's memory (R710)
 }
 
 type Kind = 'health' | 'stress' | 'drink';
@@ -242,10 +243,39 @@ const LECTUS_OPEN: Opening[] = [
   { text: (_s, c) => `The end comes ${toYou(c.where)}, ${toYou(c.cause)}. You are ${c.age}.` },
   { text: (_s, c) => `The physicians have stopped arguing. You are ${c.age}, ${toYou(c.where)}, and you are dying, ${toYou(c.cause)}.` },
   { ok: (s, c) => houseHasMasks(s) && String(c.where).includes('Rome'), text: (_s, c) => `They have moved your bed into the atrium, as the old custom is, so that you die among the masks of the house. You are ${c.age}, and you are dying ${toYou(c.cause)}.` },
+  { text: (_s, c) => `Somebody has moved the lamp, so that it does not shine in your eyes, and somebody else has moved it back, so as to see you. You are ${c.age}. You are dying ${toYou(c.where)}, ${toYou(c.cause)}, and what you would really like is a pear.` },
+  { text: (_s, c) => `You have asked what day it is, and they have told you, and you have forgotten it again. You are ${c.age}; that you know. You are dying ${toYou(c.where)}, ${toYou(c.cause)}, and everybody is being extremely polite.` },
+  { text: (_s, c) => `It has gone on for so long that the others have had to eat, and one can smell it from here. Fish. You are ${c.age}, and you are dying ${toYou(c.where)}, ${toYou(c.cause)}, and for a moment you are quite hungry.` },
+  { text: (_s, c) => `There is a fly in the room. You and the fly are the only ones who are not afraid of making a noise. You are ${c.age}, and you are dying ${toYou(c.where)}, ${toYou(c.cause)}; it is all quite clear to you, and nobody else will say it.` },
 ];
+
 const SUBITA_OPEN: Opening[] = [
   { text: (_s, c) => `${c.deceased} ${c.where ? `dies ${c.where}, ${c.cause}` : diesHow(String(c.cause))}, aged ${c.age}.` },
   { text: (_s, c) => `It is over before anyone can run for a physician. ${c.deceased}, aged ${c.age}, ${c.where ? `dies ${c.where}, ${c.cause}` : diesHow(String(c.cause))}.` },
+  { text: (_s, c) => `It takes no longer than it takes to say. ${c.deceased} ${c.where ? `dies ${c.where}, ${c.cause}` : diesHow(String(c.cause))}. He was ${c.age}.` },
+  { text: (_s, c) => `There were people who had seen him the same morning, and they say so to everybody, as if it were a proof. ${c.deceased}, aged ${c.age}, ${c.where ? `dies ${c.where}, ${c.cause}` : diesHow(String(c.cause))}.` },
+];
+
+/** What he never said, and how the house has it; the same place in the list as the opening. */
+const UNSAID: ((c: Ctx) => string)[] = [
+  (c) => `There are no last words and no will spoken at a bedside: what he meant to say to his ${c.heirRel} ${c.heirName} he will not say now.`,
+  (c) => `There are no last words and no will spoken at a bedside: what he meant to say to his ${c.heirRel} ${c.heirName} he will not say now.`,
+  (c) => `He had told his ${c.heirRel} ${c.heirName} that there was something that they must talk about, and that there was no hurry.`,
+  (c) => `His ${c.heirRel} ${c.heirName} is told of it in the middle of a sentence, and years later can still say what the sentence was.`,
+];
+const LAMENT: [home: string, away: string][] = [
+  ['The lamps are lit, and somebody shuts his eyes and calls him by his name, as is done, and he does not answer. Then the women begin the lament.', 'The news comes to the house at dusk. The women begin the lament before the messenger has finished.'],
+  ['The lamps are lit, and somebody shuts his eyes and calls him by his name, as is done, and he does not answer. Then the women begin the lament.', 'The news comes to the house at dusk. The women begin the lament before the messenger has finished.'],
+  ['They have put out the fire on the hearth, as one must, and the cook stands in front of it with his arms hanging. Nobody has told him about dinner.', 'A rider stops in the street, and does not get down. The porter sees his face, and opens both of the doors.'],
+  ['His cup is still on the table with something in it. For the rest of that day people walk round the table.', 'It comes in a letter, in a hand that nobody in the house knows, and it is carried about from one to another by the edges, still shut.'],
+];
+
+/** The will, the witnesses, and the breath that is left. */
+const WILL: ((s: GameState, c: Ctx) => string)[] = [
+  (s, c) => `Your will lies sealed ${s.year > 391 ? 'in the city archive' : 'in the temple of Vesta'}, and the seven witnesses ${String(c.where).includes('Rome') ? 'are in the house' : 'are at hand'}. There is breath left for one thing more.`,
+  (_s, c) => `The seven witnesses have been given wine, and one of them has asked in a whisper how long it is likely to be. The will is sealed, and has been for years. ${c.heirName} is holding your foot, through the blanket, and does not seem to know it. You can say one thing more.`,
+  () => 'The seven witnesses stand along the wall in the order of their age. The tallest has hit his head on the lamp. You have made the will, and put it away, and there is nothing in it that will surprise anybody. But there is one thing still that you could say, if you were quick.',
+  (_s, c) => `They have read you the will, since the law likes it, and you have nodded where you ought to nod. Seven men have put their rings to it. ${c.heirName} has bent down, close to your mouth, and is waiting; so you had better say something.`,
 ];
 
 /** He died under his own roof: nobody has to bring the news, or him, home. */
@@ -257,7 +287,7 @@ const EV_END: Record<string, EventDef> = {
     id: 'mors_lectus', image: '🕯', arc: { id: 'mors', stage: 1, of: 2 }, title: (_s, c) => `The Deathbed of ${c.short}`,
     text: (s, c) => {
       const warn = c.warnedAt !== '' && c.warnedAt !== undefined ? ` You were warned in ${yearLabel(n(c.warnedAt))}, and you know it.` : '';
-      return `${openingText(LECTUS_OPEN, s, c)}${warn}\n\nAt the bed: ${toYou(c.at)}. ${c.slaveName ? `${c.slaveName}, who has nursed you, wets your lips with a sponge.` : 'The slaves who have nursed you stand by the wall.'}\n\nYour will lies sealed ${s.year > 391 ? 'in the city archive' : 'in the temple of Vesta'}, and the seven witnesses ${String(c.where).includes('Rome') ? 'are in the house' : 'are at hand'}. There is breath left for one thing more.${c.unsaid === 'refused' ? ` ${c.heirName} asked you once when the house would be his, and you told him: when you were carried out of it. He has not said a word about that tonight.` : c.unsaid === 'broke' ? ` You gave ${c.heirName} a date once for the house, and let it go by. You have both been thinking of it all evening.` : ''}`;
+      return `${openingText(LECTUS_OPEN, s, c)}${warn}\n\nAt the bed: ${toYou(c.at)}. ${c.slaveName ? `${c.slaveName}, who has nursed you, wets your lips with a sponge.` : 'The slaves who have nursed you stand by the wall.'}\n\n${WILL[n(c.wv) % WILL.length](s, c)}${c.unsaid === 'refused' ? ` ${c.heirName} asked you once when the house would be his, and you told him: when you were carried out of it. He has not said a word about that tonight.` : c.unsaid === 'broke' ? ` You gave ${c.heirName} a date once for the house, and let it go by. You have both been thinking of it all evening.` : ''}`;
     },
     options: [
       { label: 'Name your heir before the witnesses, and commend him to them.', hint: () => 'Your heir begins with dignitas +3 and clients +5: the men at the bed will stand by him',
@@ -282,7 +312,7 @@ const EV_END: Record<string, EventDef> = {
   },
   mors_subita: {
     id: 'mors_subita', image: '⚱', arc: { id: 'mors', stage: 1, of: 2 }, title: (_s, c) => `How ${c.short} Died`,
-    text: (s, c) => `${openingText(SUBITA_OPEN, s, c)} There are no last words and no will spoken at a bedside: what he meant to say to his ${c.heirRel} ${c.heirName} he will not say now.\n\n${atHome(c) ? 'The lamps are lit, and somebody shuts his eyes and calls him by his name, as is done, and he does not answer. Then the women begin the lament.' : 'The news comes to the house at dusk. The women begin the lament before the messenger has finished.'}`,
+    text: (s, c) => `${openingText(SUBITA_OPEN, s, c)} ${(UNSAID[n(c.o)] ?? UNSAID[0])(c)}\n\n${(LAMENT[n(c.o)] ?? LAMENT[0])[atHome(c) ? 0 : 1]}`,
     options: [
       { label: 'Carry him to the tomb of his fathers.', effect: (s, c) => (atHome(c) ? `${c.heirName} walks behind ${c.short} to the tomb${boyHeir(s, c) ? ', with an old slave of the house holding his hand' : ''}.` : boyHeir(s, c) ? `The men of the house go to bring ${c.short} home, and ${c.heirName} waits for them at the door.` : `${c.heirName} goes to bring ${c.short} home.`) },
     ],
