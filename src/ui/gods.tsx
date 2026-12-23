@@ -4,7 +4,7 @@ import { store } from './store';
 import { monthsFor } from '../data/world';
 import { COLLEGES, CULTS, festivalOf, battleReligion, collegeOf, collegeTitle, electionReligion, isChristian, paxLabel, rel } from '../engine/religionState';
 import { player, shortName } from '../engine/util';
-import { PATRONS, STATUS_DESC, STATUS_NAMES, christianStatus, policyStability, regionalShare, shareAbout, shareText } from '../engine/faithState';
+import { PATRONS, STATUS_NAMES, christianStatus, policyStability, regionalShare, shareAbout, shareText, statusDesc } from '../engine/faithState';
 import { CHURCH_AGE, CHURCH_MERIT, CHURCH_RANKS, bishopOdds, christianEmperor, churchRank } from '../engine/christianEmpire';
 
 export function Gods({ s }: { s: GameState }) {
@@ -90,7 +90,7 @@ function FaithAndState({ s }: { s: GameState }) {
     <div class="card">
       <h3>Faith and the State</h3>
       <div class="row small" style={{ flexWrap: 'wrap', gap: 4 }}>{ladder}</div>
-      <p class="small"><b>The Christians are {STATUS_NAMES[st].toLowerCase()}.</b> {STATUS_DESC[st]}</p>
+      <p class="small"><b>The Christians are {STATUS_NAMES[st].toLowerCase()}.</b> {statusDesc(st, s.year)}</p>
       <p class="small"><b>High god of the state:</b> {cult}. <b>Christians:</b> {shareAbout(r.christians)} of the Empire{prov ? `, ${shareText(regionalShare(s, prov))} in your province` : ''}. <b>Effect on stability:</b> <span class={pol >= 0 ? 'good' : 'bad'}>{pol >= 0 ? '+' : ''}{Math.round(pol * 10) / 10}</span></p>
       <p class="small"><b>How the Christians regard you:</b> <span class={fav > 0 ? 'good' : fav < 0 ? 'bad' : ''}>{fav > 0 ? '+' : ''}{fav}</span>{r.christians >= 5 && st >= 2 ? ' (they vote for their friends)' : ''}{s.player.command?.enforce !== undefined ? ` · You enforce the edict in your province: ${['you shield them', 'you look the other way', 'by the letter', 'with zeal'][s.player.command.enforce]}` : ''}</p>
       <p class="small muted">{youRule ? 'As Princeps you make the law of religion: Decisions: Edict on the Christians, and The High God of Rome. A Rome not ready for it will resist.' : player(s).senator ? 'As a senator you can petition the Princeps for toleration or persecution (a consul\'s motion weighs more), and anyone can help the Christians in secret (Actions: The Gods).' : 'Anyone can help the Christians in secret (Actions: The Gods). As a senator you could petition the Princeps; as governor, you will decide how hard to enforce his edicts.'}</p>

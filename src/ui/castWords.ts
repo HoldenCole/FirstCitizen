@@ -3,7 +3,7 @@
 // father, a man dead these ten years) are left out. Pure: no state, no chance. ui/troupe.ts draws what is found.
 
 export type WhoKind = 'woman' | 'girl' | 'crone' | 'old' | 'man' | 'senator' | 'greek' | 'boy' | 'hand' | 'soldier' | 'officer' | 'priest' | 'gang' | 'foreigner' | 'beggar' | 'crowd';
-export type ThingKind = 'dog' | 'horse' | 'mule' | 'ox' | 'letter' | 'basket' | 'jar' | 'chest' | 'cart' | 'bier' | 'baby' | 'sack' | 'bird' | 'sword' | 'fire' | 'scroll';
+export type ThingKind = 'dog' | 'horse' | 'mule' | 'ox' | 'letter' | 'basket' | 'jar' | 'chest' | 'cart' | 'bier' | 'baby' | 'sack' | 'bird' | 'sword' | 'fire' | 'scroll' | 'goat' | 'goose' | 'hen' | 'knife';
 export interface Troupe { who: WhoKind[]; thing?: ThingKind }
 
 /** nobody who is only somebody's: "your wife's brother" is the brother */
@@ -14,7 +14,7 @@ const WHO: [WhoKind, RegExp][] = [
   ['crone', re('old woman|grandmother|old nurse|old aunt|old widow')],
   ['old', re('old man|old senator|grandfather|old soldier|old clerk|old farmer|old fellow|old friend|old slave|old freedman')],
   ['girl', re('little (?:girl|daughter)|small girl|girl')],
-  ['boy', re('boy|child|children|little son|youngster|baby|apprentice')],
+  ['boy', re('boy|child|children|little son|youngster|apprentice')],
   ['woman', re('wife|widow|mother|mother-in-law|daughter|sister|bride|woman|lady|aunt|nurse|midwife|matron|priestess|women|queen|freedwoman|landlady')],
   ['officer', re('centurion|tribune of the soldiers|military tribune|prefect|legate|general|decurion|officer')],
   ['soldier', re('soldiers?|veterans?|legionar(?:y|ies)|recruits?|guards?|guardsm[ae]n|optio|watchm[ae]n|trooper|sentr(?:y|ies)|tentmates?')],
@@ -30,12 +30,12 @@ const WHO: [WhoKind, RegExp][] = [
 const THING: [ThingKind, RegExp][] = [
   ['dog', /\b(?:dog|hound|puppy|bitch|muzzle)\b/i], ['bier', /\b(?:bier|funeral couch|carry the body|the body lies)\b/i], ['baby', /\b(?:newborn|new baby|the baby|infant)\b/i],
   ['letter', /\b(?:a letter|the letter|letters? (?:from|has|comes)|the seal|tablets?|a note)\b/i], ['mule', /\bmules?\b/i], ['ox', /\b(?:ox|oxen|bull|cow|calf)\b/i], ['horse', /\bhorses?\b/i],
-  ['cart', /\b(?:cart|wagon)\b/i], ['bird', /\b(?:bird|goose|geese|hen|chickens|cock|peacock|parrot|raven|quail)\b/i], ['basket', /\b(?:basket|figs|apples|cheese|bread|loaf|eggs|vegetables|mushrooms|flowers)\b/i],
+  ['cart', /\b(?:hand)?(?:cart|wagon)\b/i], ['goat', /\b(?:goats?|kid|sheep|lamb)\b/i], ['goose', /\b(?:goose|geese)\b/i], ['hen', /\b(?:hens?|chickens?|cock|peacock)\b/i], ['bird', /\b(?:bird|parrot|raven|quail|crow|dove|pigeon|eagle|sparrow)\b/i], ['basket', /\b(?:basket|figs|apples|cheese|bread|loaf|eggs|vegetables|mushrooms|flowers)\b/i],
   ['jar', /\b(?:jars?|amphora|wine|oil)\b/i], ['chest', /\b(?:chest|strongbox|silver|coins|purse|gold)\b/i], ['sack', /\b(?:sacks?|grain|barley|corn|bundle)\b/i], ['scroll', /\b(?:books?|scrolls?|poems?|verses|a will|(?:his|her) will|the will of|the accounts|a contract|a list|the list|document)\b/i],
-  ['sword', /\b(?:swords?|dagger|knife)\b/i], ['fire', /\b(?:fire|flames|burning)\b/i],
+  ['sword', /\bswords?\b/i], ['knife', /\b(?:dagger|knife)\b/i], ['fire', /\b(?:fire|flames|burning)\b/i],
 ];
 /** What is only told of: speech, and clauses about the dead and the far away. */
-const heard = (t: string): string => t.replace(/<[^>]*>/g, ' ').replace(/[“"][^”"]*[”"]?/g, ' ').replace(/[^.;:!?]*\b(?:years ago|long ago|has died|is dead|was dead|died|in his day|once upon|at school|in your grandfather|nobody|no one|without a)\b[^.;:!?]*/gi, ' ');
+const heard = (t: string): string => t.replace(/<[^>]*>/g, ' ').replace(/\bin the shape of [^.,;]*|\b(?:in your time )?as (?:prefect|governor|consul|praetor|tribune|legate)\b/gi, ' ').replace(/[“"][^”"]*[”"]?/g, ' ').replace(/[^.;:!?]*\b(?:years ago|long ago|has died|is dead|was dead|died|in his day|once upon|at school|in your grandfather|nobody|no one|without a)\b[^.;:!?]*/gi, ' ');
 
 /** The people of the telling in the order it names them, two at the most, and the first thing it puts in the room. */
 export function castWords(title: string, text: string): Troupe {
@@ -50,6 +50,6 @@ export function castWords(title: string, text: string): Troupe {
   let thing: ThingKind | undefined, first = 1e9;
   for (const [k, r] of THING) { const m = r.exec(t.slice(0, 330)); if (m && m.index < first) { first = m.index; thing = k; } }
   // nobody by his trade, but somebody is there: "Phaedrus has them down on the long table … he says"
-  if (!who.length && !(thing && /^(dog|horse|mule|ox|bird)$/.test(thing))) { const he = t.search(/\b[Hh]e (?!who\b)/), she = t.search(/\b[Ss]he (?!who\b)/); if (he >= 0 || she >= 0) who = [she >= 0 && (he < 0 || she < he) ? 'woman' : 'man']; }
+  if (!who.length && !(thing && /^(dog|horse|mule|ox|bird|goat|goose|hen)$/.test(thing))) { const he = t.search(/\b[Hh]e (?!who\b)/), she = t.search(/\b[Ss]he (?!who\b)/); if (he >= 0 || she >= 0) who = [she >= 0 && (he < 0 || she < he) ? 'woman' : 'man']; }
   return { who, ...(thing ? { thing } : {}) };
 }

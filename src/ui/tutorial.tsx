@@ -55,8 +55,8 @@ export const STEPS: Step[] = [
   },
   {
     title: 'What next?',
-    target: '.card.hl',
-    text: () => 'This card always suggests your next sensible step, based on your age, rank and the calendar. When in doubt, follow it.',
+    target: '.ov-next',
+    text: () => 'These lines always suggest your next sensible step, based on your age, rank and the calendar. When in doubt, follow them.',
   },
   {
     title: 'Open the Actions tab',
@@ -74,7 +74,7 @@ export const STEPS: Step[] = [
   {
     title: 'Decisions',
     target: 'nav [data-tab="decisions"]',
-    text: (s) => `The Decisions tab holds bigger, one-off choices: ${motherNow(s) && !boy(s) ? 'the marriage your mother is already thinking about' : 'a marriage'}, a philosophy, a vow, crossing the Rubicon. Each lists its requirements and its odds.${boy(s) ? ' Most open once you come of age.' : ''} ${tabIs('decisions')() ? 'This is the page: choose a line to see what it asks of you. Go on when you have looked round.' : 'Open it and have a look.'}`,
+    text: (s) => `The Decisions tab holds bigger, one-off choices: ${motherNow(s) && !boy(s) && !s.people[s.playerId].spouseId ? 'the marriage your mother is already thinking about' : 'a marriage'}, a philosophy, a vow, crossing the Rubicon. Each lists its requirements and its odds.${boy(s) ? ' Most open once you come of age.' : ''} ${tabIs('decisions')() ? 'This is the page: choose a line to see what it asks of you. Go on when you have looked round.' : 'Open it and have a look.'}`,
   },
   {
     title: 'Your career',
@@ -176,7 +176,7 @@ export function Tutorial({ s }: { s: GameState }) {
         <span class="small muted">{t.step + 1} / {STEPS.length}</span>
         <button class="tut-shut" onClick={closeTutorial} aria-label="Leave the tour" title="Leave the tour"><Sign name="cross" size={16} /></button>
       </div>
-      <div class="small" style={{ margin: '6px 0 8px' }}>{step.text(s)}</div>
+      <div class="small tut-text" key={t.step} style={{ margin: '6px 0 8px' }}>{step.text(s)}</div>
       <div class="tut-foot">
         <button class="linkish small" onClick={closeTutorial}>Leave the tour</button>
         <span>

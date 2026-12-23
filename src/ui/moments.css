@@ -86,7 +86,9 @@ html[data-still] :is(.rg-near > path, .tg-mote, .tg-beam, .tg-birds, .st-art > .
   html:is([data-text="130"], [data-text="150"]) .st-side > * { min-width: 0; }
   .st-person .portrait, .st-figure { flex: none; margin: 0; } .st-person .portrait.face canvas { width: 40px !important; height: 48px !important; } .st-figure { width: 40px; height: 48px; }
   .st-name { overflow-wrap: normal; font-size: 0.8rem; line-height: 1.18; margin: 0; } .st-name span { font-size: 0.76rem; }
-  .st-election .st-side { flex: 1 1 auto; } .st-election .st-us { flex: none; } .st-election .st-band { grid-template-columns: auto minmax(0, 1fr); } .st-election .st-them { flex-direction: row; } .st-death .st-side { justify-self: start; }
+  .st-election .st-side { flex: 1 1 auto; } .st-election .st-us { flex: none; } .st-election .st-band { grid-template-columns: auto minmax(0, 1fr); } .st-election .st-them { flex-direction: row; }
+  /* somebody at his side (the House divides): the two sides share the column, each face under the other, and none is cut */
+  .st-election:has(.st-us .st-person + .st-person) .st-band { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .st-election:has(.st-us .st-person + .st-person) .st-side { flex-direction: column; gap: 6px; } .st-death .st-side { justify-self: start; }
   .st-election .st-us .st-name, .st-election.st-one .st-side { display: none; }
   /* on his own day he stands alone beside the title, and the words have the room that nobody else needs */
   .st-honour:not(:has(.st-them .st-person)) .st-them { display: none; } html:not([data-text="130"], [data-text="150"]) .st-honour:not(.st-one):not(:has(.st-them .st-person)) .st-foot { grid-template-columns: minmax(0, 15rem) minmax(0, 1.35fr) minmax(0, 1.1fr); gap: 0 2.2rem; }

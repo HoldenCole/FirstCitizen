@@ -450,11 +450,12 @@ function eulogy(s: GameState, deadId: string, heir: Person, crowns = '', high = 
   const d = s.people[deadId];
   // a boy under fourteen does not speak from the Rostra: an uncle or the eldest man of the house does it for him
   const elder = heir && age(s, heir) < 14 ? Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && p.familyId === s.playerFamilyId && p.id !== heir.id && p.id !== deadId && age(s, p) >= 20).sort((a, b) => age(s, b) - age(s, a))[0] : undefined;
-  const who = !heir ? 'his heir'
+  const you = !!heir && heir.id === s.playerId && age(s, heir) >= 14; // the new head of the house is the reader
+  const who = you ? 'you' : !heir ? 'his heir'
     : age(s, heir) >= 14 ? `his ${heir.fatherId === deadId ? 'son' : 'kinsman'} ${shortName(heir)}`
     : elder ? `his ${d && elder.fatherId && elder.fatherId === d.fatherId ? 'brother' : 'kinsman'} ${shortName(elder)}, speaking for the boy,`
     : 'an old friend of the house, speaking for the boy,';
-  if (!d) return `${who} recounts the honours of the house.`;
+  if (!d) return `${who} ${you ? 'recount' : 'recounts'} the honours of the house.`;
   const seen = new Set<string>();
   const offices = d.offices.filter((o) => OFFICES[o.office] && o.office !== 'military_tribune' && !seen.has(o.office) && seen.add(o.office)).map((o) => `${OFFICES[o.office].name.toLowerCase()} in ${yearLabel(o.year)}`);
   const deeds: string[] = [];
@@ -468,7 +469,7 @@ function eulogy(s: GameState, deadId: string, heir: Person, crowns = '', high = 
   deeds.push(...high.split('|').filter(Boolean));
   const kids = d.childrenIds.map((id) => s.people[id]).filter((k) => k?.alive).length;
   if (kids) deeds.push(`he leaves ${kids === 1 ? 'one child' : `${kids} children`} to carry his name`);
-  return deeds.length ? `${who} tells the crowd what he was: ${deeds.join('; ')}.` : `${who} speaks of a man who served his house and asked for little.`;
+  return deeds.length ? `${who} ${you ? 'tell' : 'tells'} the crowd what he was: ${deeds.join('; ')}.` : `${who} ${you ? 'speak' : 'speaks'} of a man who served his house and asked for little.`;
 }
 
 /** Clients who get into trouble: name, trade, what happened. */
@@ -503,8 +504,11 @@ function cargo(s: GameState): { what: string; wreck: string } {
   ], 3);
 }
 /** the circus factions: none in the early Republic, Reds and Whites by the 70s BC, Greens and Blues under the emperors */
-/** The three that run against the one you backed. */
-const rivalTeams = (s: GameState): string[] => (inUse('greens', s.year) ? ['the Blues', 'the Reds', 'the Whites'] : inUse('reds', s.year) ? ['the Whites\' first team', 'the Reds\' second team', 'the Whites\' second team'] : ['the Campanian team', 'the Sicilian team', 'the outsiders']);
+/** The four at the gates, in the order of their colours, and which of them is the one you backed. */
+export function fourTeams(s: GameState, who: string): { mine: number; names: string[] } {
+  if (inUse('greens', s.year)) { const names = ['the Greens', 'the Blues', 'the Reds', 'the Whites']; return { mine: Math.max(0, names.indexOf(who)), names }; }
+  return { mine: 0, names: [who, ...(inUse('reds', s.year) ? ['the Whites\' first team', 'the Reds\' second team', 'the Whites\' second team'] : ['the Campanian team', 'the Sicilian team', 'the outsiders'])] };
+}
 function colours(s: GameState): [string, string, string] {
   if (!inUse('reds', s.year)) return ['favourite', '', 'The four-horse chariots are lined up in the gates, and the betting is fierce.'];
   if (!inUse('greens', s.year)) return ['Reds', 'Whites', 'The Reds and the Whites are neck and neck in the betting.'];
@@ -1067,7 +1071,7 @@ id: 'intro', image: '🏛', title: () => 'The Toga of Manhood',
     weight: (s) => (s.player.inRome && circusGames(s) ? 5 : 0), cooldown: 8,
     text: (s) => `The whole city is at the Circus Maximus for the ${circusGames(s) ?? 'games'}. ${colours(s)[2]} Your companions urge you to wager.`,
     options: [
-      { label: 'Bet 1,000.', hint: () => '48%: +1,000; otherwise −1,000', labelFn: (s) => `Bet 1,000 on the ${colours(s)[0]}.`, effect: (s) => { const who = `the ${colours(s)[0]}`; startRace(s, { mine: 0, who, p: 0.48, stake: 1000, gain: 1000, names: [who, ...rivalTeams(s)] }); return 'The man with the tablets has your name down before you have finished saying it. The trumpet goes'; } },
+      { label: 'Bet 1,000.', hint: () => '48%: +1,000; otherwise −1,000', labelFn: (s) => `Bet 1,000 on the ${colours(s)[0]}.`, effect: (s) => { const who = `the ${colours(s)[0]}`; startRace(s, { ...fourTeams(s, who), who, p: 0.48, stake: 1000, gain: 1000 }); return 'The man with the tablets has your name down before you have finished saying it. The trumpet goes'; } },
       { label: 'Cheer with the crowd and be seen.', hint: () => 'Popularity +2; stress −5', effect: (s) => fx.join(fx.popularity(s, 2), fx.stress(s, -5)) },
     ],
   },

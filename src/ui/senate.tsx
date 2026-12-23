@@ -19,6 +19,10 @@ import { quaestorAge, threeHold } from '../engine/elections';
 import { Magistrates, SenateSeats } from './curia';
 import { People } from './people';
 import { SEND_ROUND, askedLine, headsHere, inHouse, notAsked, powerLine, remitOf, sendRound, tooFew } from '../engine/curiaDay';
+import { libertusRung } from '../engine/libertus';
+import { isFreedman } from '../engine/libertusState';
+import { humbleRung } from '../engine/humiles';
+import { praeturaLine } from '../engine/praetura';
 import { followers } from '../engine/followingState';
 
 function stanceWord(v: number): string {
@@ -27,6 +31,9 @@ function stanceWord(v: number): string {
 
 /** What you do in the House is answered under the benches, and goes into the day-book. */
 const say = (id: string, title: string, text: string): void => store.answerIn({ id, title, text, list: 'senate', at: 0 }, false, true);
+
+/** What stands between him and the benches, where it is not an election: the same words as on his own page (engine/libertus.ts, humiles.ts, praetura.ts). */
+export const wayIn = (s: GameState): string | undefined => s.flags.peregrinus ? 'You are not a Roman citizen, and only a citizen can stand for office or sit in the House.' : libertusRung(s) ?? praeturaLine(s) ?? (isFreedman(s) ? 'No magistracy and no Senate is open to a man born a slave.' : humbleRung(s));
 
 export function Senate({ s }: { s: GameState }) {
   const told = store.deed?.list === 'senate' && store.deed.mk === deedMonth(s) ? store.deed : undefined;
@@ -43,7 +50,7 @@ export function Senate({ s }: { s: GameState }) {
     <div>
       <Section title="The Senate of Rome" latin="Senatus Populusque Romanus" />
       {!pc.senator && !tribune && (
-        <div class="card"><p>You are not a senator. Win the <b>quaestorship</b> ({threeHold(s) ? 'from one of the Three' : `age ${quaestorAge(s)}`}) to take a seat in the Senate for life. Until then you may watch the debates from the doors of the Curia, like every ambitious young Roman.</p></div>
+        <div class="card"><p>You are not a senator. {wayIn(s) ?? <>Win the <b>quaestorship</b> ({threeHold(s) ? 'from one of the Three' : `age ${quaestorAge(s)}`}) to take a seat in the Senate for life.</>} {isFreedman(s) ? 'You' : 'Until then you'} may watch the debates from the doors of the Curia, like every ambitious young Roman.</p></div>
       )}
       {pc.senator && !s.player.inRome && <div class="card"><p>You are away from Rome and cannot attend the Senate.</p></div>}
 

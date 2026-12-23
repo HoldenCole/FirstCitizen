@@ -4,7 +4,8 @@
 // evenly up and down, so a bet kept to the end wins as often as the odds it was made at.
 import type { GameState } from './types';
 import { chance, pick, randInt } from './rng';
-import { raceLine } from './told';
+import { LOST_HOW } from '../data/toldTexts';
+import { raceTale } from './told';
 
 /** what an offer costs against the true odds */
 export const BOOK = 0.9;
@@ -42,10 +43,12 @@ export function nextLap(s: GameState, c: Ctx): void {
 }
 /** The finish. */
 export function finish(s: GameState, c: Ctx): void {
-  const won = chance(s, Number(c.p) / 1000), mine = Number(c.mine), out = Number(c.out);
-  const rest = String(c.order).split('').map(Number).filter((x) => x !== mine && x !== out);
-  rest.splice(won ? 0 : 1, 0, mine);
-  s.pending.unshift({ eventId: 'race_end', ctx: { ...c, won: won ? 1 : 0, order: [...rest, ...(out >= 0 ? [out] : [])].join(''), line: raceLine(s, won, String(c.who)).replace(/^./, (x) => x.toUpperCase()) } });
+  const won = chance(s, Number(c.p) / 1000), mine = Number(c.mine), order = String(c.order).split('').map(Number); let out = Number(c.out);
+  const tale = raceTale(s, won, String(c.who), order.indexOf(mine), out < 0), how = won ? 'first' : LOST_HOW[tale.n];
+  const rest = order.filter((x) => x !== mine && x !== out);
+  // the words say how it ended for him, and the picture and his place go by them
+  if (how === 'out') { rest.push(mine); out = mine; } else { rest.splice(how === 'first' ? 0 : how === 'second' ? 1 : rest.length, 0, mine); if (out >= 0) rest.push(out); }
+  s.pending.unshift({ eventId: 'race_end', ctx: { ...c, won: won ? 1 : 0, out, order: rest.join(''), line: tale.text.replace(/^./, (x) => x.toUpperCase()) } });
 }
 
 /** What the picture shows of it. */
@@ -58,6 +61,7 @@ const NTH = ['first', 'second', 'third', 'last'];
 /** Where yours stands, in words. */
 export function standing(c: Ctx, over = false): string {
   const l = raceLook(c, 'race_laps'), at = l.order.indexOf(l.mine), n = l.order.length - (l.out >= 0 ? 1 : 0);
+  if (l.out === l.mine) return 'Yours did not finish';
   const place = at === n - 1 && at > 0 ? 'last' : NTH[at];
   return `Yours ${over ? 'came' : 'are'} ${place}${over || at === 0 ? '' : `, behind ${l.names[l.order[at - 1]]}`}`;
 }

@@ -16,14 +16,18 @@ export const RACE_WON: Line[] = [
   [15, 340, 'WHO [win|wins]! The curse tablets their enemies buried under the sand have done no good at all, and the driver stands up in the car to say so'],
 ];
 export const RACE_LOST: Line[] = [
-  'WHO [crash|crashes] at the turning post',
+  'WHO [crash|crashes] at the last turning post',
   'WHO [lead|leads] for six laps out of the seven. It is the seventh that they pay on',
-  'A trace breaks on the first bend. WHO [finish|finishes] on three horses, a long way behind, to loud advice',
+  'A trace breaks on the last bend. WHO [finish|finishes] on three horses, a long way behind, to loud advice',
   'WHO [come|comes] in second by a nose. The nose is discussed all the way home',
   'The driver of WHO looks round once to see who is behind him. Somebody was, and is now in front',
-  'The gates jam. By the time the car of WHO is through them the others are at the far turn, and the crowd is laughing',
+  'The wheel of WHO rubs along the wall in the last straight. By the time the car is clear of it the others are over the line, and the crowd is laughing',
   'WHO [take|takes] the turn too wide, and the dust closes over the wheels. When it clears, others are cheering',
 ];
+/** How the race ends for him in each line of RACE_LOST, so that the picture and the place given are those of the words. */
+export const LOST_HOW: ('out' | 'last' | 'second')[] = ['out', 'second', 'last', 'second', 'second', 'last', 'last'];
+/** The lines that are only true of a colour in a certain place at the last turn, 0 being the front. */
+export const WON_FROM: Record<number, number[]> = { 1: [2, 3], 2: [0], 4: [0, 1] }, LOST_FROM: Record<number, number[]> = { 1: [0], 4: [0] };
 
 // ————— the Rostra —————
 export const APPLAUSE: Line[] = [

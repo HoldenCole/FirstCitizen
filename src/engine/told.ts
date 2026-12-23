@@ -4,7 +4,7 @@
 // other luck in the game. A new head of the house starts with everything untold
 // (successionKeys.ts).
 import type { GameState } from './types';
-import { RACE_LOST, RACE_WON } from '../data/toldTexts';
+import { LOST_FROM, LOST_HOW, RACE_LOST, RACE_WON, WON_FROM } from '../data/toldTexts';
 
 /** A line, or a line for certain years only: [first year, last year, words]. */
 export type Line = string | [from: number, to: number, text: string];
@@ -67,9 +67,11 @@ export function tell(s: GameState, key: string, list: Line[]): string {
   const i = tellIndex(s, key, ofYear(s, list));
   return i < 0 ? '' : words(list[i]);
 }
-/** How the race went for the colour backed ("the Greens"; "the favourite" where no colours race yet). */
-export function raceLine(s: GameState, won: boolean, who: string): string {
-  const many = !/favourite$/.test(who);
-  const t = tell(s, won ? 'raceWon' : 'raceLost', won ? RACE_WON : RACE_LOST).replace(/\[(\w+)\|(\w+)\]/g, (_m, a: string, b: string) => (many ? a : b)).replace(/(^|[.!?] )?\bWHO\b/g, (_m, a?: string) => (a === undefined ? who : a + who.charAt(0).toUpperCase() + who.slice(1)));
-  return t;
+/** How the race went for the colour backed ("the Greens"; "the favourite" where no colours race yet), and which line says it.
+ *  `was` is its place at the last turn and `whole` that nobody has been wrecked before it: a line that they belie is left out. */
+export function raceTale(s: GameState, won: boolean, who: string, was?: number, whole = true): { text: string; n: number } {
+  const many = !/favourite$/.test(who), key = won ? 'raceWon' : 'raceLost', list = won ? RACE_WON : RACE_LOST, from = won ? WON_FROM : LOST_FROM;
+  const n = tellIndex(s, key, ofYear(s, list).filter((i) => (was === undefined || !from[i] || from[i].includes(was)) && (won || whole || LOST_HOW[i] !== 'out')));
+  return { n, text: words(list[n]).replace(/\[(\w+)\|(\w+)\]/g, (_m, a: string, b: string) => (many ? a : b)).replace(/(^|[.!?] )?\bWHO\b/g, (_m, a?: string) => (a === undefined ? who : a + who.charAt(0).toUpperCase() + who.slice(1))) };
 }
+export const raceLine = (s: GameState, won: boolean, who: string): string => raceTale(s, won, who).text;

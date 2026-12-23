@@ -27,8 +27,8 @@ function scene(id: string, image: string, title: string, who: (s: GameState) => 
   };
 }
 
-scene('egen_rent', '🏚', 'The First of July', low,
-  () => 'The leases of Rome run out on the first of July, and the street is full of beds. The agent is on your stair with his list. He goes up the house from the bottom, because the bottom pays, and you can hear him getting nearer and more out of breath.\n\nHe is not a hard man. He has told you that himself. He has eight daughters and an owner.',
+scene('egen_rent', '🏚', 'The Leases Run Out', low,
+  (s) => `The leases of Rome run out on the first of ${s.year < -44 ? 'Quintilis' : 'July'}, and the street is full of beds. The agent is on your stair with his list. He goes up the house from the bottom, because the bottom pays, and you can hear him getting nearer and more out of breath.\n\nHe is not a hard man. He has told you that himself. He has eight daughters and an owner.`,
   [
     { label: 'Pay him what you have.', hint: () => '−30 denarii; stress −4', blocked: coins(30), effect: (s) => fx.join('He counts it on the top step, and gives you back one that he does not like the look of. "Till the winter, then," he says', fx.money(s, -30), fx.stress(s, -4)) },
     { label: 'Ask him for a month, and carry his ladder down for him.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 7))}: stress +2; otherwise 40 denarii more on what you owe, stress +6`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 7))

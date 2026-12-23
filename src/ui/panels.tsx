@@ -36,6 +36,7 @@ import { Fold, Bar, Picker, Section, Traits, oddsClass, pct } from './common';
 import { ACTIONS, actionBlocked, actionDesc, actionName, actionShown, performAction, declareCandidacy, withdrawCandidacy, buyProperty, canBuyProperty, sellProperty, repairProperty, repairCost, type ActionCategory, type ActionDef } from '../engine/actions';
 import { EVENTS } from '../engine/events';
 import { STAT_KEYS, STAT_NAMES, STAT_LATIN, addYears, age, auc, fmtMoney, fullName, player, rankOf, stat, netWorth, hasHeld, estateValue, strippedOf, seatsFor, yearLabel, signed, gentes } from '../engine/util';
+import { staffWord } from '../engine/station';
 import { yearConsuls } from '../engine/fasti';
 import { ELECTED_OFFICES, FOREIGN_RANK, OFFICES, RANKS, type RankDef } from '../data/offices';
 import { monthsFor, PROPERTY_TYPES } from '../data/world';
@@ -233,7 +234,7 @@ export function Overview({ s }: { s: GameState }) {
           <dl>
             <Said name="Dignitas" word={dignitasWord(pc.dignitas)} n={`${pc.dignitas}`} tip="Your accumulated prestige. Wins elections and debates. Fades slowly above what your offices guarantee." />
             <Said name="Popularity" word={popularityWord(p.popularity)} n={`${Math.round(p.popularity)}`} tip="The favour of the common people. Decays toward a baseline." />
-            <Said name="Influence" word={influenceWord(p.influence, influenceCap(s))} n={`${p.influence} of ${influenceCap(s)}`} tip="Political capital: spent on lobbying, laws and favours. Earned from office, clients, rank. The second figure is the most a man of your rank can hold." />
+            <Said name="Influence" word={influenceWord(p.influence, influenceCap(s))} n={p.influence > influenceCap(s) ? `${p.influence}, above the ${influenceCap(s)} you can keep` : `${p.influence} of ${influenceCap(s)}`} tip="Political capital: spent on lobbying, laws and favours. Earned from office, clients, rank. The second figure is the most a man of your rank can hold." />
             <Said name="Clients" word={clientsWord(p.clients)} n={`${p.clients}`} tip="Clients greet you each morning, vote as you ask and give you influence." />
             {(['optimates', 'moderates', 'populares'] as const).map((f) => <Said key={f} name={factionName(s, f)} word={sideWord(p.standing[f])} n={signed(p.standing[f])} ill={p.standing[f] <= -25} tip="How this side of the Senate looks on you, from −100 to +100." />)}
           </dl>
@@ -364,7 +365,7 @@ export function nextGoals(s: GameState): string[] {
   if (s.flags.peregrinus) out.push(p.soldier
     ? (p.soldier.unit === 'auxilia' ? 'You are not a Roman citizen. Six campaigns earn the citizenship, or twenty-five years; a centurion\'s staff earns it sooner, and a crown for valour may.' : 'You are not a Roman citizen. Four campaigns as a centurion earn it; a crown for valour may; so might a law, or a war.')
     : 'You are not a Roman citizen, so you cannot stand for office. Petition for the citizenship (Actions, Self) with a great patron behind you.');
-  if (p.staffPost) out.push(`You serve abroad as ${p.staffPost.role === 'tribune' ? 'military tribune' : p.staffPost.role} in ${PROVINCES[p.staffPost.province]?.name}. Serve the governor, ride the frontier, court the provincials, write home; you return in ${monthsFor(s.year)[entryMonth(addYears(p.staffPost.untilYear, 1))]}.`);
+  if (p.staffPost) out.push(`You serve abroad as ${p.staffPost.role === 'tribune' ? 'military tribune' : p.staffPost.role === 'legate' ? staffWord(s, 'legate') : p.staffPost.role} in ${PROVINCES[p.staffPost.province]?.name}. Serve the governor, ride the frontier, court the provincials, write home; you return in ${monthsFor(s.year)[entryMonth(addYears(p.staffPost.untilYear, 1))]}.`);
   if (inExileCamp(s)) out.push(`You left Rome for the war of your own will${s.flags.exileUntil !== undefined ? `, and will not be home before ${yearLabel(s.flags.exileUntil)} unless it is decided sooner` : ''}: no office, no Senate, no Forum until then. The Decisions tab has what a man may still settle from a camp.`);
   else if (pc.exiled) out.push(s.flags.refugeStay
     ? 'You have refused the recall and live out your life abroad: no office, no Senate, no Forum. Your house goes on, and a change of heart is still in the Decisions tab.'

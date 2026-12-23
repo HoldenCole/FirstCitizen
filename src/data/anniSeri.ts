@@ -99,7 +99,7 @@ export const ANNI_SERI: LateScene[] = [
       o('Let it be done, and hold his head.', 'It does take only a moment. You find that you are saying to him what one says: good dog, there, it is all right, he is coming. Then you wash your hands and go out. You had a meeting.', { stress: 5, health: 1 }),
       o('Let your man do it.', 'You go for a walk by the river until it must be over. When you come home there is a place by the door, clean, in the shape of him. For weeks everybody in the house goes on stepping over it.', { stress: 4, dignitas: -1 }),
     ] }) },
-  { id: 'widow', title: 'Four Months', image: '💍', place: 'portico', from: 47, beat: () => ({
+  { id: 'widow', title: 'Four Months', image: '💍', place: 'forum', from: 47, beat: () => ({
     text: 'You spoke at Marcellus\' funeral in the spring. It is now barely the autumn, and his widow has sat down beside you in the portico, with her veil thrown back, and says in a low clear voice that she is going to be married. "To Cotta. Yes. The one with the laugh. I know what they will say. I know what month it is; I can count."\n\nShe twists her ring. "I had twenty-six years with a man who sighed. You were his friend. I want you to come to the wedding. If you come the others will."',
     opts: [
       o('Go.', 'You sit in the front. Cotta laughs from beginning to end. Marcellus\' brother passes you in the street afterwards as if you were a pillar. But she sends you a honey-cake every year on the day, and you have never seen a woman get so much younger.', { popularity: 2, influence: -2, clients: 1 }),
@@ -178,7 +178,7 @@ export const ANNI_SERI: LateScene[] = [
       o('Run and wake the baker in the next street.', 'He comes with his two sons, pulling on his tunic. He hates this man; they have been fighting over that corner for years. He looks at the trough. He spits on his hands. By sunrise it is all out, and he will not take a thing for it, and he does not say one word to anybody.', { popularity: 2, influence: 1 }),
       o('Do as he says, and send for a doctor.', 'It takes four of you to carry the dough out to the pigs. The doctor straps him to a plank for six weeks. It costs you something, and somebody else gets the corner.', { money: -60, clients: 1, stress: 2 }),
     ] }) },
-  { id: 'swim', title: 'As Far as the Post', image: '🌊', place: 'river', from: 48, to: 66, beat: () => ({
+  { id: 'swim', title: 'As Far as the Post', image: '🌊', place: 'bank', from: 48, to: 66, months: [5, 6, 7, 8], beat: () => ({
     text: 'There is a post in the river, a long way out, where the barges tie up. When you were nineteen you used to swim to it and back before breakfast.\n\nIt is a hot morning, and nobody is about. There is only a boy with a fishing-line, who takes no notice of you. You have your sandals off. You had only meant to put your feet in.',
     opts: [
       risk('Swim to the post.', 0.65, 'You get there. You put your arms round it and hang on, and the river goes by. You think about how you are going to get back. You do it on your back, a little at a time, and come out a quarter of a mile lower down among some washerwomen, who cheer.', { health: 2, stress: -8 }, 'It has moved, or somebody has made the river wider. You are half way when your leg goes. The boy brings you in by the hair, on a barge-hook, and does not make any remark. You cough until August.', { health: -8, stress: 2 }),
@@ -336,7 +336,7 @@ export const ANNI_SERI: LateScene[] = [
       o('Lift him up, and shout.', 'You have a good voice still. "WHOSE IS THIS?" The entire market turns round. So does the child, and he is so impressed that he forgets to cry. For years afterwards people in that quarter greet you with it.', { popularity: 2, stress: -3 }),
       o('Hand him to the cheesemonger, and go for the watch.', 'It is quite the right thing. When you come back with the man the child has gone; his people came. The cheesemonger says that he asked for you. You buy the cheese.', { money: -3, influence: 1 }),
     ] }) },
-  { id: 'leftoff', title: 'We Thought You Would Be Tired', image: '✉', place: 'portico', from: 52, beat: () => ({
+  { id: 'leftoff', title: 'We Thought You Would Be Tired', image: '✉', place: 'forum', from: 52, beat: () => ({
     text: 'It was a very good dinner, everybody says. All of them were there. You hear of it in the portico, from three people one after another, and each of them stops half way through when it comes to him that you were not.\n\nThe host is a man of thirty, and you got him his first place. He sees you, and turns quite red, and comes straight over; one must say that for him. "We did think of you," he says. "Only we were going on so late. We thought that you would be tired."',
     opts: [
       o('Ask them all to your house, and go on later.', 'It is the last thing that you feel like. You have the couches out in the garden. At cockcrow there are six of them asleep where they lie and you are reciting to the seventh. You go to bed for two days. There is nobody in Rome who will say again that you would be tired.', { money: -160, popularity: 3, health: -3 }),
@@ -357,7 +357,7 @@ export const ANNI_SERI: LateScene[] = [
       o('Buy him a drink.', 'He sells horses now, and has six grandchildren at Mediolanum. You drink to the ones who did not come out of the river, all of them, in no order. When he has gone you find that he has paid.', { money: -4, popularity: 1, stress: -4 }),
       o('Get out.', 'You dress in a hurry. Your fingers will not do the strap. You go home, and sit, and it is all there again: the noise, and the cold, and his side of it as well now, which you had never had before.', { stress: 7, health: -1 }),
     ] }) },
-  { id: 'firewood', title: 'Somebody Is at the Woodpile', image: '🪵', place: 'yard', from: 46, ok: (l) => !l.rich, beat: () => ({
+  { id: 'firewood', title: 'Somebody Is at the Woodpile', image: '🪵', place: 'yard', from: 46, months: [11, 0, 1], ok: (l) => !l.rich, beat: () => ({
     text: 'It is the coldest night of the year, and somebody is at your woodpile. You had thought that it was going down too fast. You take a stick, and go out in your bare feet.\n\nIt is the widower from the ground floor. He has three logs in his arms. He was a clerk; he has always worn a clean tunic and said good morning. Now he does not say anything. He puts the logs back on the pile, one, two, three, in the places where he had found them, and squares up the ends.',
     opts: [
       o('Carry the three logs down for him, and three more.', 'There is no fire in his room, and no table; he has burned the table. You sit there till it is warm. In the morning he is at your door at the first hour with a pen behind his ear. He does your letters for you after that, all winter, in a beautiful hand.', { clients: 1, stress: -3, money: -4 }),
@@ -371,7 +371,7 @@ export const ANNI_SERI: LateScene[] = [
       o('Stay where you are.', 'The landlord\'s man shrugs. You go up again, and stop on the favourite step, and a girl from the third floor steps over you with a jar. The hills are blue in the evening. You have been out of breath for so long that it seems rather to belong to the view.', { health: -2, stress: -5 }),
       o('Ask for it for the woman on the second floor, with the twins.', 'She has the cookshop for a neighbour now, and the twins get fat. You get her two rooms on the second. It is forty steps fewer, and you can see one of the hills, if you lean.', { popularity: 3, health: 1, money: -20 }),
     ] }) },
-  { id: 'goodjar', title: 'Not to Be Opened Yet', image: '🏺', place: 'summer', from: 52, beat: (l) => ({
+  { id: 'goodjar', title: 'Not to Be Opened Yet', image: '🏺', place: 'dinner', from: 52, beat: (l) => ({
     text: `There is a jar at the very back of the cellar that was sealed in the year that you came of age. Your father put it down. He wrote on the neck of it: NOT YET.\n\nIt was not opened at your wedding, because it was too young. It was not opened when the first child came, or was going to come, because of the state of the roads, or the news, or something. You are ${l.age}. It has come up with the dust on it, and it is standing there on the table, and everybody is looking at you.`,
     opts: [
       risk('Open it.', 0.55, 'It is the colour of a cornelian. Nobody says anything for a moment. You had not known that a thing could wait so long and be so kind about it. You send a cup of it out to the man who mends the road.', { stress: -7, popularity: 2 }, 'It has been vinegar since before some of those present were born. There is a dreadful silence, and then you begin to laugh, and cannot stop. You have it on the cabbage for a year. It is excellent on the cabbage.', { stress: -4, money: -5 }),

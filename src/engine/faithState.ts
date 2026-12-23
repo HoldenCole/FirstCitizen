@@ -15,6 +15,9 @@ export const STATUS_DESC = [
   'The emperor favours the Church: bishops at court, basilicas built at public expense, clergy freed from civic burdens. Pagans still hold the great priesthoods, and resent it.',
   'Christianity is the religion of the Roman state. The temples are closing, sacrifice is forbidden, and the bishop of Rome is the first man of the Church.',
 ];
+/** The same for the year: Trajan's answer to Pliny, which made the rule, is of AD 112. */
+export const statusDesc = (st: ChristianStatus, year: number): string => (st === 1 && year < 112
+  ? 'No law names the Christians, and no one hunts them. A magistrate before whom one is accused may put him to death for the name alone, and most are never asked. Anyone with a grudge may denounce them.' : STATUS_DESC[st]);
 /** how fast the Church grows under each status (×, on about 3.4% a year) */
 export const GROWTH = [0.6, 1, 1.35, 1.9, 2.6];
 
