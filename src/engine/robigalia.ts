@@ -101,7 +101,7 @@ function rust(s: GameState, p: number, saved: string): string {
 
 const EV: Record<string, EventDef> = {
   robigalia: {
-    id: 'robigalia', image: '🌾', title: () => 'Rust in the wheat',
+    id: 'robigalia', image: '🌾', title: () => 'Rust in the Wheat',
     text: (s, c) => `${riteOpening(s, REPORTS, c)}\n\n${sequel(s)}`,
     options: [
       { label: 'Go out to the grove of Robigus, and make your own offering.', labelFn: (s) => (present(s) ? 'Go out to the grove of Robigus, and make your own offering.' : 'Make your own offering to Robigus where you are, and write home to have one made at the grove.'), hint: (s) => `Pietas +1; ${pct(RITE_SAVES)} the weather turns dry and the crop is saved; otherwise money −${rustLoss(s).toLocaleString()}`,

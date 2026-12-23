@@ -14,7 +14,7 @@ export const LAUREL_OK = 0.5;
 
 const EV: Record<string, EventDef> = {
   ovation: {
-    id: 'ovation', image: '🌿', title: () => 'An ovation instead',
+    id: 'ovation', image: '🌿', title: () => 'An Ovation Instead',
     text: () => 'The Senate will not vote you a triumph. But your friends have found the votes for the lesser honour: an ovation. You may enter the city in procession, but on horseback, not in the four-horse chariot; in the plain bordered toga, not the purple and gold; with a crown of myrtle, not of laurel; and at the end you will sacrifice a sheep, not a bull.\n\nMarcellus took one for Syracuse and was not ashamed. Crassus took one for Spartacus, and paid the Senate to let him wear laurel instead of myrtle.',
     options: [
       { label: 'Accept the ovation, and wear the myrtle proudly.', hint: () => 'Dignitas +20, popularity +6',

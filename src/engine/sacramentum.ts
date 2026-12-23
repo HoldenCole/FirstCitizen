@@ -21,7 +21,7 @@ export const personal = (s: GameState) => s.year >= -107;
 
 const EV: Record<string, EventDef> = {
   sacramentum: {
-    id: 'sacramentum', image: '✋', title: () => 'The oath',
+    id: 'sacramentum', image: '✋', title: () => 'The Oath',
     valid: (s) => !!s.player.command,
     text: (s) => `The new levies stand in their centuries on the parade ground, raw and sunburned, and the tribunes are ready to give them the oath. One man of each legion will speak the words, and the rest will step forward and say "Idem in me": the same for me. ${personal(s) ? 'Since Marius, the oath is the bond between a general and men who own nothing but what he gives them. Your senior tribune asks, very quietly, in whose name they are to swear.' : 'The words are old: to obey the consul, to follow where he leads, never to leave the ranks except to fetch a weapon or save a comrade.'}`,
     options: [

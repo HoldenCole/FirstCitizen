@@ -57,7 +57,7 @@ export function aedilitasMonthly(s: GameState): void {
 const man = (s: GameState, c: Record<string, unknown>) => s.people[String(c.pid)];
 const EV: Record<string, EventDef> = {
   aedile_graziers: {
-    id: 'aedile_graziers', image: '🐄', title: () => 'Herds on the public land',
+    id: 'aedile_graziers', image: '🐄', title: () => 'Herds on the Public Land',
     valid: (s, c) => aedile(s) && !!man(s, c)?.alive,
     text: (s, c) => `Your clerks have walked the public pastures and counted the cattle: thousands of head, grazing land that belongs to the Roman people, and paying nothing for it. The herds belong to the stewards of ${shortName(man(s, c))}. ${byPeople(s) ? 'The law lets an aedile prosecute graziers before the people, and the fines are his to spend on the gods; aediles have paid for bronze doors on the Capitol that way.' : 'The people try nobody now, but an aedile may still lay a fine, within the limit the Senate has set him, and spend it on the gods; there are bronze doors on the Capitol that were paid for that way.'}`,
     options: [
@@ -69,7 +69,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   aedile_weights: {
-    id: 'aedile_weights', image: '⚖', title: () => 'False measures',
+    id: 'aedile_weights', image: '⚖', title: () => 'False Measures',
     valid: (s, c) => aedile(s) && !!man(s, c)?.alive,
     text: (s, c) => `Your attendants have tested the grain measures in the market by the river against the standard ones on the Capitol. A whole row of them are short: a customer pays for a modius and carries home seven-eighths of one. The stalls belong to a freedman whose patron is ${shortName(man(s, c))}.`,
     options: [
@@ -81,7 +81,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   aedile_trophies: {
-    id: 'aedile_trophies', image: '🏆', title: () => 'The trophies of Marius',
+    id: 'aedile_trophies', image: '🏆', title: () => 'The Trophies of Marius',
     valid: (s) => aedile(s),
     text: () => `In a storeroom on the Capitol lie the gilded trophies of Gaius Marius, the victories over Jugurtha and the Cimbri, which Sulla had pulled down. The veterans of those wars are old men now, and the people still love the name. An aedile could have them set up again in a single night, and all Rome would wake to see them shining.`,
     options: [
@@ -91,7 +91,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   aedile_brigade: {
-    id: 'aedile_brigade', image: '🔥', title: () => 'Fire in the night',
+    id: 'aedile_brigade', image: '🔥', title: () => 'Fire in the Night',
     valid: (s) => aedile(s),
     text: (s) => `Three tenements burned in the Subura last night; the night watchmen of the tresviri came late and with too few buckets. Rome has no fire brigade but slaves and luck. An aedile with money could buy and train one of his own, a few hundred slaves with hooks, axes, ladders and pumps.${reigningPrinceps(s) ? ' The Princeps is said to dislike magistrates who make the people love them too much.' : ''}`,
     options: [

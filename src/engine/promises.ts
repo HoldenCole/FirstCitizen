@@ -38,6 +38,9 @@ function votes(s: GameState, d: number): void {
   s.flags.promiseVotesYear = c.year;
 }
 
+/** What you promised on the canvass and have not yet paid, in words. */
+export const promised = (s: GameState): string[] => list(s).map((p) => `${ASKS[p.k].who}: ${ASKS[p.k].want}`);
+
 export function promisesMonthly(s: GameState): void {
   if (s.gameOver || player(s).exiled) return;
   const c = s.player.candidacy;

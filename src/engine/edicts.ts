@@ -25,7 +25,7 @@ export function edictsMonthly(s: GameState): void {
 const emp = (s: GameState) => reigningPrinceps(s);
 const EV: Record<string, EventDef> = {
   edict_caracalla: {
-    id: 'edict_caracalla', image: '📜', title: () => 'All free men are citizens',
+    id: 'edict_caracalla', image: '📜', title: () => 'All Free Men Are Citizens',
     text: (s) => `The edict is posted in every forum of the empire: by the grace of the emperor, every free man within its borders is a Roman citizen. ${isCitizen(s) ? 'The name you were born to is suddenly worn by Syrian boatmen and Moorish shepherds. Your lawyer points out the other clause: every new citizen now owes the tax on inheritances, which the emperor has just doubled to a tenth.' : 'You are among them: the thing your fathers petitioned for, fought for and paid for has been handed to you on a notice board.'}`,
     options: [
       { label: 'Give thanks publicly for the emperor\'s generosity.', hint: (s) => `${isCitizen(s) ? '' : 'You become a citizen; '}−500 denarii for a dedication; ${emp(s) ? `${shortName(emp(s)!)} +10` : 'dignitas +1'}`,
@@ -35,7 +35,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   edict_prices: {
-    id: 'edict_prices', image: '⚖', title: () => 'The edict on maximum prices',
+    id: 'edict_prices', image: '⚖', title: () => 'The Edict on Maximum Prices',
     text: () => `The emperors have fixed the highest lawful price of everything from a pound of pork to a lawyer's fee, carved in stone in every city, with death for any man who sells above it. Your bailiff writes from the estates: at the new price the oil and wine will not pay for the hands that make them. The merchants are already holding their goods back, and the markets are empty.`,
     options: [
       { label: 'Sell at the lawful price.', hint: (s) => `−${edictLoss(s).toLocaleString('en-US')} denarii over the years the edict is enforced; dignitas +1`, effect: (s) => fx.join('Your oil goes to market at the price on the stone', fx.money(s, -edictLoss(s)), fx.dignitas(s, 1)) },

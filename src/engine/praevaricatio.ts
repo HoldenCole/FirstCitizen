@@ -30,7 +30,7 @@ export function praevaricatioMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   praevaricatio: {
-    id: 'praevaricatio', image: '🪙', title: () => 'An offer from the defence',
+    id: 'praevaricatio', image: '🪙', title: () => 'An Offer from the Defence',
     valid: (s) => s.player.trial?.playerRole === 'prosecutor' && !!defendant(s),
     text: (s) => `A friend of ${shortName(defendant(s))} comes to see you after dark, alone, by the garden door. He does not ask you to drop the case: that would look like what it is. He asks only that you prosecute it badly. Call the wrong witnesses, forget a document, speak for an hour about nothing. ${shortName(defendant(s))} goes free, and can never be tried on that charge again.\n\nThere are ${purse(s).toLocaleString()} denarii in the bag on the table.`,
     options: [

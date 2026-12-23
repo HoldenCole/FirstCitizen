@@ -239,7 +239,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   cg_chatti: {
-    id: 'cg_chatti', image: '🦅', title: () => 'A Triumph over the Chatti', valid: stillHolds('cg_chatti'),
+    id: 'cg_chatti', image: '🦅', title: () => 'A Triumph Over the Chatti', valid: stillHolds('cg_chatti'),
     text: () => 'Caesar is back from the Rhine. He crossed the river against the Chatti, burned some villages and laid out a road through the forest, and he writes to the House of a great victory over Germany. The fathers are to vote him a triumph and the name Germanicus.\n\nThe captives for the procession are already in the city. A senator beside you whispers that he has seen them before, in the slave market by the Saepta, and that their hair has been dyed red and grown long for the day.',
     options: [
       { label: 'Speak loudest for the triumph and the name.', hint: () => `Caesar's opinion +${C.chaVote}; dignitas ${sgn(C.chaVoteDig)}`,
@@ -263,7 +263,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   cg_parthicus: {
-    id: 'cg_parthicus', image: '📜', title: () => 'Peoples without Names', valid: stillHolds('cg_parthicus'),
+    id: 'cg_parthicus', image: '📜', title: () => 'Peoples Without Names', valid: stillHolds('cg_parthicus'),
     text: () => 'Another of Caesar\'s letters is read in the Curia. Ctesiphon has fallen and the golden throne of the Arsacids is his; he has sailed down the Tigris to the Ocean, where he watched a ship put out for India and said that if he were young he would go there too. The letter lists the peoples who have submitted to him, one after another, and the clerk reading it stumbles over every name. No one in the House can pronounce most of them, and no one knows where those peoples live.\n\nThe consul moves that Caesar be granted as many triumphs as he wishes, over whatever peoples he pleases.',
     options: [
       { label: 'Second the motion: let him triumph as often as he likes.', hint: () => `Caesar's opinion +${C.parVote}`,

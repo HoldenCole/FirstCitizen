@@ -370,7 +370,7 @@ const caesarOf = (s: GameState, c: Ctx): Person | undefined => { const p = s.peo
 
 const EV: Record<string, EventDef> = {
   scaena_star: {
-    id: 'scaena_star', image: '🎭', title: (_s, c) => `${STAR(c).name} seeks a patron`,
+    id: 'scaena_star', image: '🎭', title: (_s, c) => `${STAR(c).name} Seeks a Patron`,
     valid: (s) => atLeisure(s) && !protege(s) && !banNow(s),
     text: (s, c) => starText(s, STAR(c)),
     options: [
@@ -402,7 +402,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   scaena_riot: {
-    id: 'scaena_riot', image: '🪑', title: (_s, c) => (role(c) === 'magistrate' ? 'A riot at your games' : `${poss(String(c.a ?? 'your dancer'))} fans riot`),
+    id: 'scaena_riot', image: '🪑', title: (_s, c) => (role(c) === 'magistrate' ? 'A Riot at Your Games' : `${poss(String(c.a ?? 'your dancer'))} Fans Riot`),
     valid: (s, c) => atLeisure(s) && !banNow(s) && (role(c) === 'magistrate' ? presiding(s) : protege(s)?.id === String(c.star)),
     text: (s, c) => riotText(s, c),
     options: [
@@ -438,7 +438,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   scaena_ban: {
-    id: 'scaena_ban', image: '🚢', title: (_s, c) => (fallen(c) ? `${STAR(c).name} is dead` : `${STAR(c).name} must leave Italy`),
+    id: 'scaena_ban', image: '🚢', title: (_s, c) => (fallen(c) ? `${STAR(c).name} Is Dead` : `${STAR(c).name} Must Leave Italy`),
     valid: (s, c) => atLeisure(s) && protege(s)?.id === String(c.star),
     text: (s, c) => banText(s, c),
     options: [
@@ -481,7 +481,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   scaena_son: {
-    id: 'scaena_son', image: '🎭', title: (s, c) => `${boyName(s, c)} wants to dance`,
+    id: 'scaena_son', image: '🎭', title: (s, c) => `${boyName(s, c)} Wants to Dance`,
     valid: (s, c) => { const p = boy(s, c); return !!p?.alive && !p.exiled && atLeisure(s); },
     text: (s, c) => {
       const p = boy(s, c);
@@ -529,7 +529,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   scaena_stage: {
-    id: 'scaena_stage', image: '🎶', title: () => 'The Princeps on the stage',
+    id: 'scaena_stage', image: '🎶', title: () => 'The Princeps on the Stage',
     valid: (s) => isPrinceps(s) && atLeisure(s),
     text: (s) => `Your singing-master, a Greek who has trained the voices of kings, says you are ready. For months you have done as the masters prescribe: lain on your back with a plate of lead on your chest, gone without fruit, taken purges for the voice. At Naples, a Greek city, they hold games in the Greek way, where a man may sing to the lyre before judges and nobody thinks it a disgrace. In Rome you could give games in your own name and sing in the theatre of Pompey before forty thousand.\n\nThe people would adore it. The Senate would sit in the front rows and applaud, and hate you.${s.year > 68 ? ' Nero sang at Naples, and four years later the Senate declared him a public enemy.' : ''}`,
     options: [
@@ -544,7 +544,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   scaena_laberius: {
-    id: 'scaena_laberius', image: '🎭', title: () => 'Caesar asks a favour',
+    id: 'scaena_laberius', image: '🎭', title: () => 'Caesar Asks a Favour',
     valid: (s, c) => !!caesarOf(s, c) && !player(s).senator && atLeisure(s),
     text: () => `Caesar's games for his triumphs: feasting for the whole people, a sea-fight on a lake dug in the Campus, beast hunts, plays in every quarter of the city in every language. A freedman of the dictator comes to your house with a request. Caesar wants Roman knights on the stage: old Decimus Laberius, who writes the mimes, has been asked to act in one of his own against Publilius the Syrian, and has not dared to refuse. Now Caesar asks you, who turn a neat verse yourself, to do the same.\n\nHe will pay ${fmt(CAESAR_PAYS * 4)} sesterces, and give you back your gold ring afterwards, for a knight who appears on the stage loses his seat among the knights. A request from the master of the world is a command, and everyone knows what a refusal looks like.`,
     options: [

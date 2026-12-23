@@ -229,7 +229,7 @@ const EV: Record<string, EventDef> = {
   },
 
   conventus_appeal: {
-    id: 'conventus_appeal', image: '🏛', title: () => 'Caesarem appello',
+    id: 'conventus_appeal', image: '🏛', title: () => 'Caesarem Appello',
     valid: (s, c) => inProvince(s, c) && !!reigningPrinceps(s),
     text: (_s, c) => (c.kind === 'christian'
       ? `Informers at ${c.town} have brought you a list of names: men and women accused of being Christians. You asked each of them three times, warning them of the penalty. Those who denied it offered incense and wine before the image of the Princeps and were let go; some would not. One of these is a Roman citizen, and when you pronounce on him he says it before the whole court: "I appeal to Caesar." Your council looks at you.`

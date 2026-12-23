@@ -15,7 +15,7 @@ const rel = (s: GameState, c: Record<string, unknown>, d: number) => { const f =
 
 const EV: Record<string, EventDef> = {
   clients_adrift: {
-    id: 'clients_adrift', image: '🚪', title: () => 'Men at your door',
+    id: 'clients_adrift', image: '🚪', title: () => 'Men at Your Door',
     valid: (s, c) => !!fam(s, c),
     text: (s, c) => { const p = s.people[String(c.pid)]; return `${shortName(p)} left for exile three days ago, and this morning there are strange faces among your callers: a dozen men in worn togas who stood at his door for years, and now stand at yours, holding their caps. Their spokesman, a grain-factor with a limp, says they are men of good character who have lost their patron through no fault of their own. They would be grateful for a new one. Those of his house who are left will be watching what you do.`; },
     options: [

@@ -72,7 +72,7 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => valid(s) && !!s.people[String(c.pid)]?.alive,
     text: (s, c) => `Your freedman brings bad news. ${shortName(s.people[String(c.pid)])} has gone to your accuser and offered to testify against you. He has not forgotten: ${lower(String(c.why))}. Your chance now: ${pct(trialChance(s, 'self'))}.`,
     options: [
-      { label: 'Go to him yourself and make amends.', hint: (s) => `−${amendCost(s).toLocaleString()} denarii and dignitas −3, for a proud man begs; his opinion +30, and he stays home`,
+      { label: 'Go to him yourself and make amends.', hint: (s) => `−${amendCost(s).toLocaleString()} denarii; dignitas −3; his opinion +30; he stays home`,
         blocked: (s) => (s.player.money < amendCost(s) ? 'You cannot make amends you cannot pay for.' : null),
         effect: (s, c) => { const p = s.people[String(c.pid)]; addOpinion(p, 30, 'You came to him and made amends'); return fx.join(`You sit in ${shortName(p)}'s atrium like a client until he sees you. In the end he takes your hand`, fx.money(s, -amendCost(s)), fx.dignitas(s, -3)); } },
       { label: 'Send a freedman with a purse to buy his silence.', hint: (s) => `−${silenceCost(s).toLocaleString()} denarii; bribery exposure +6; ${pct(SILENCE_RISK)} he takes it and speaks anyway (−8%)`,

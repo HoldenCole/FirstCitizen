@@ -35,7 +35,7 @@ export function canisMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   canis_puppy: {
-    id: 'canis_puppy', image: '🐕', title: () => 'A puppy',
+    id: 'canis_puppy', image: '🐕', title: () => 'A Puppy',
     text: (_s, c) => `A friend back from Gaul sends you a puppy from his hunting kennels, all paws and ears. The slaves have already started calling her ${String(c.name)}.`,
     options: [
       { label: 'Keep her.', hint: () => 'While she lives: each month a 50% chance of stress −1 (she lies across your feet in the evenings); she grows old in 10 to 14 years',
@@ -44,7 +44,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   canis_thief: {
-    id: 'canis_thief', image: '🌙', title: () => 'A noise in the night',
+    id: 'canis_thief', image: '🌙', title: () => 'A Noise in the Night',
     valid: (s) => !!s.sflags.dogName,
     text: (s) => `In the small hours ${dog(s)} goes for a man coming over the garden wall with a sack. He leaves the sack, a sandal and a good part of his leg behind him.`,
     options: [
@@ -53,7 +53,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   canis_mors: {
-    id: 'canis_mors', image: '🪦', title: (s) => `${dog(s)} is dying`,
+    id: 'canis_mors', image: '🪦', title: (s) => `${dog(s)} Is Dying`,
     valid: (s) => !!s.sflags.dogName,
     text: (s) => `${dog(s)} is ${dogAge(s)} years old, grey in the muzzle and blind in one eye. This morning ${she(s)} could not get up from the hearth. ${she(s) === 'he' ? 'He' : 'She'} thumps ${her(s)} tail when ${she(s)} hears your step.`,
     options: [

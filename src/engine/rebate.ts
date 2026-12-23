@@ -36,7 +36,7 @@ export function rebateMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   asian_rebate: {
-    id: 'asian_rebate', image: '📊', title: () => 'The tax companies ask for a third',
+    id: 'asian_rebate', image: '📊', title: () => 'The Tax Companies Ask for a Third',
     text: () => 'The companies that collect the taxes of Asia bid too much for the contract, and the province has given them less than they promised the treasury. Their spokesmen stand at the Senate door in their narrow purple stripes, asking the Fathers to cancel a third of what they owe.\n\nThe great friends of the knights are for it. The strict men are against it, and one of them has sworn to speak until sunset every day the motion is put. The shares of the companies fall every time he does.',
     options: [
       { label: 'Speak for the rebate.', hint: () => `Populares +4, Optimates −4; the companies send a gift of ${GIFT.toLocaleString()}`,

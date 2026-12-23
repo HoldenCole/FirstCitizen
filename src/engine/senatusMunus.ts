@@ -168,7 +168,7 @@ const imperial = (s: GameState) => imperialNames(s);
 
 const EV: Record<string, EventDef> = {
   libera_legatio: {
-    id: 'libera_legatio', image: '📜', title: () => 'A free embassy of your own',
+    id: 'libera_legatio', image: '📜', title: () => 'A Free Embassy of Your Own',
     valid: (s, c) => legatioOpen(s) && (isLoan(c) ? !!cityLoan(s) : !!mineOf(s)),
     text: (s, c) => {
       const l = isLoan(c) ? cityLoan(s) : undefined;
@@ -190,7 +190,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   pignoris_capio: {
-    id: 'pignoris_capio', image: '🏛', title: (s) => (imperial(s) ? 'The fine for absence' : 'Pignoris capio'),
+    id: 'pignoris_capio', image: '🏛', title: (s) => (imperial(s) ? 'The Fine for Absence' : 'Pignoris Capio'),
     valid: (s, c) => !!C(s, c)?.alive && player(s).senator && !player(s).exiled && s.player.inRome,
     text: (s, c) => {
       const p = C(s, c);

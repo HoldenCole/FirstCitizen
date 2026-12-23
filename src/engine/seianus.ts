@@ -39,7 +39,7 @@ export function seianusMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   seianus_offer: {
-    id: 'seianus_offer', image: '🛡', title: () => 'The prefect\'s friendship',
+    id: 'seianus_offer', image: '🛡', title: () => 'The Prefect\'s Friendship',
     valid: (s) => !!sej(s) && !fell(s),
     text: (s) => `${s.year >= 27 ? 'The emperor has gone to Capri and does not come back. Letters from the island go' : s.year === 26 ? 'The emperor has gone to Campania, to dedicate a temple, and does not come back. His letters go' : 'The emperor is tired, and does not hide it. What goes in to him and what comes out goes'} through one man: Aelius Sejanus, prefect of the Guard, who sees senators at dawn in a hall that is fuller than the Senate. His freedman lets you know that the prefect has noticed you. A word from him and the next consulship is as good as yours. A man who refuses the prefect's friendship is remembered, too.`,
     options: [
@@ -59,7 +59,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   seianus_stairs: {
-    id: 'seianus_stairs', image: '🪜', title: () => 'The fall of Sejanus',
+    id: 'seianus_stairs', image: '🪜', title: () => 'The Fall of Sejanus',
     text: (s) => `${s.year > 31 ? `Sejanus has been dead ${s.year === 32 ? 'since the autumn' : 'for more than a year'}, and his friends are still being named in the Senate.` : sawIt(s) ? 'There is nothing left of Sejanus but the bases of his statues. Now his friends are being named in the Senate, one each day.' : 'Sejanus is dead, thrown down the Gemonian Stairs, and the statues voted to him last month are being pulled down and melted. Now his friends are being named in the Senate, one each day.'} An old acquaintance of yours, who went once or twice to the prefect's dawn levée, is accused this morning and looks to you.`,
     options: [
       { label: 'Speak for him.', hint: () => 'Dignitas +3; stress +5; influence −2 (the informers note your name)', effect: (s) => fx.join('You say he was a fool, not a traitor; he is exiled rather than strangled', fx.dignitas(s, 3), fx.stress(s, 5), fx.influence(s, -2)) },

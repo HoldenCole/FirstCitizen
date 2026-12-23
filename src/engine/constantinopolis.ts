@@ -124,7 +124,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   julian_temples: {
-    id: 'julian_temples', image: '🔥', title: () => 'The temples reopen',
+    id: 'julian_temples', image: '🔥', title: () => 'The Temples Reopen',
     valid: (s) => !!emperor(s, 'julian'),
     text: (s) => `From Antioch the new emperor's edicts come one after another. The temples are to be opened and their lands given back; the sacrifices are to begin again; every man who took columns or stone from a shrine in the years of Constantine is to return them or pay for new ones; and no Christian may teach Homer and Virgil unless he honours the gods they sing of.${isChristian(s) ? ' Your steward reminds you, quietly, that the colonnade of your peristyle came from a temple of Mercury that Constantine\'s men pulled down.' : ' The smoke rises from altars that have been cold for thirty years.'}`,
     options: [
@@ -168,7 +168,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   altar_symmachus: {
-    id: 'altar_symmachus', image: '🗽', title: () => 'The plea for the altar',
+    id: 'altar_symmachus', image: '🗽', title: () => 'The Plea for the Altar',
     valid: (s) => s.player.inRome,
     text: (s) => `The altar of Victory is gone from the Senate house again, and Symmachus, the prefect of the city and the finest Latin stylist alive, has written to the emperor in the Senate's name to ask for it back. One line is already on everyone's lips: "We cannot reach so great a mystery by one road alone." The bishop of Milan, Ambrose, is writing the answer, and the Christian senators are gathering names for a petition of their own.${isChristian(s) ? '' : ' Symmachus asks whether you will put your name to his.'}`,
     options: [
@@ -184,7 +184,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   eugenius_rome: {
-    id: 'eugenius_rome', image: '🔥', title: () => 'The last revival',
+    id: 'eugenius_rome', image: '🔥', title: () => 'The Last Revival',
     valid: (s) => s.player.inRome,
     text: (s) => `In the West the general Arbogast has made a rhetoric teacher named Eugenius emperor, and Eugenius has given Rome what Theodosius would not: the altar of Victory is back in the Senate house, the temples' funds restored, and the praetorian prefect Nicomachus Flavianus is purifying the city with the old rites, the Floralia, the procession of Isis, the bull's blood of the taurobolium. Theodosius is gathering an army in the East.${isChristian(s) ? ' The churches are quiet. The bishop of Milan has left the city rather than meet the new emperor.' : ' For the first time in your life the gods of your fathers are the gods of the state again.'}`,
     options: [

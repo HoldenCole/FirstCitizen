@@ -32,7 +32,7 @@ const move = (s: GameState, d: number) => {
 
 const EV: Record<string, EventDef> = {
   eclipse: {
-    id: 'eclipse', image: '🌑', title: () => 'The moon goes out',
+    id: 'eclipse', image: '🌑', title: () => 'The Moon Goes Out',
     valid: (s) => !!war(s),
     text: (s) => `The night before you mean to offer battle against ${war(s)!.name}, the full moon rises over the camp and then, slowly, begins to darken from one edge, until it hangs in the sky the colour of old blood. Along the rampart men are calling to each other. Some are beating pots, as their mothers did, to frighten off whatever is eating it. The centurions look to your tent.`,
     options: [

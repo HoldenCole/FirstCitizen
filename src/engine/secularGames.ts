@@ -24,7 +24,7 @@ export function secularGamesMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   secular_games: {
-    id: 'secular_games', image: '🎆', title: () => 'Games no one will see again',
+    id: 'secular_games', image: '🎆', title: () => 'Games No One Will See Again',
     text: (s) => `The heralds have gone through Rome crying it: come and see such games as no one living has seen, or will ever see again. ${s.year === 248 ? 'The city is a thousand years old.' : 'A whole age of men has turned.'} For three nights the fires burn at the Tarentum by the Tiber, black victims are offered to the Fates and the goddesses of childbirth, and the matrons hold banquets for Juno and Diana. On the last day a choir of boys and girls will sing the hymn on the Palatine and again on the Capitol. The quindecimvirs are handing out torches and sulphur to purify every household. You will not live to see the next.`,
     options: [
       { label: 'Stand among the quindecimvirs at the sacrifices.', hint: () => 'Your college officiates: dignitas +8, pietas +6',

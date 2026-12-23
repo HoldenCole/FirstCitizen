@@ -39,7 +39,7 @@ function cancel(s: GameState): string {
 
 const EV: Record<string, EventDef> = {
   tabulae_novae: {
-    id: 'tabulae_novae', image: '🧾', title: () => 'New tablets',
+    id: 'tabulae_novae', image: '🧾', title: () => 'New Tablets',
     text: (s) => `${s.year === -63 ? 'Catiline is standing for the consulship on one promise, and everyone knows what it is' : `A ${s.year === -48 ? 'praetor' : 'tribune'} has posted a bill in the Forum`}: tabulae novae, new account books. Every debt in Rome would be cancelled at a stroke. The tenements cheer him; the bankers have shut their tables; half the Senate owes more than it owns and is suddenly very quiet.\n\n${lent(s) ? `You have ${lent(s).toLocaleString()} out on loan. ` : ''}${owed(s) ? `You owe ${owed(s).toLocaleString()}. ` : ''}${!lent(s) && !owed(s) ? 'You neither lend nor owe, which in Rome makes you almost unique.' : ''}`,
     options: [
       { label: 'Speak for the bill.', hint: () => `${pct(PASS + 0.1)} it passes and every debt, to you or from you, is wiped; the Populares' regard +5, the Optimates' −5, popularity +4`,

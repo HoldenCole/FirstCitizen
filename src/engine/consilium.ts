@@ -28,7 +28,7 @@ const princ = (s: GameState, d: number) => { const pr = reigningPrinceps(s); if 
 
 const EV: Record<string, EventDef> = {
   consilium: {
-    id: 'consilium', image: '🏛', title: () => 'The council of friends',
+    id: 'consilium', image: '🏛', title: () => 'The Council of Friends',
     valid: (s) => s.era === 'principate' && !!reigningPrinceps(s),
     text: (s) => domitian(s)
       ? 'A summons before dawn: the Princeps\' friends to the Alban villa, at once. You go up the road in the dark among the other consulars and the prefect, each of you wondering whose name has come up. In the hall lies a turbot of monstrous size, a gift from a fisherman of Ancona, and the question put to the council, in all gravity, is what is to be done with it, since no dish in the palace will hold it. The others are already giving their opinions. Old Crispus has said it is an omen of victory.'

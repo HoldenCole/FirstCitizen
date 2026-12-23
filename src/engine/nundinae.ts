@@ -103,7 +103,7 @@ const comer = (s: GameState, c: Record<string, string | number>): 'he' | 'she' |
 
 const EV: Record<string, EventDef> = {
   nundinae: {
-    id: 'nundinae', image: '🧺', title: () => 'Market day',
+    id: 'nundinae', image: '🧺', title: () => 'Market Day',
     text: wordsOf,
     options: [
       // petition

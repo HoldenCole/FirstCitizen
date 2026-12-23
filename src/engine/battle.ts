@@ -485,7 +485,7 @@ const EV: Record<string, EventDef> = {
   battle: {
     id: 'battle', image: '🗺',
     valid: (s) => !!warOf(s) && !!bat(s),
-    title: (s) => `Battle against ${foeName(warOf(s)?.name ?? 'the enemy')}: the Ground`,
+    title: (s) => `Battle Against ${foeName(warOf(s)?.name ?? 'the enemy')}: the Ground`,
     text: (s, c) => {
       const cmd = s.player.command!;
       const war = warOf(s)!;

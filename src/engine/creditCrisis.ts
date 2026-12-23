@@ -46,7 +46,7 @@ function repayCaesar(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   credit_crisis: {
-    id: 'credit_crisis', image: '📉', title: () => 'The law on lending',
+    id: 'credit_crisis', image: '📉', title: () => 'The Law on Lending',
     text: (s) => `The informers have found an old law of the dictator Caesar: no man may keep more than a third of his capital out of Italian land. Every senator in Rome breaks it, and so do you: your strongbox holds ${s.player.money.toLocaleString()} denarii${lent(s) ? `, and ${lent(s).toLocaleString()} more is out on loan` : ''}. The Senate has given everyone eighteen months to put things right.\n\nSo every man in Rome is calling in his loans to buy land at once. There is no coin to be had anywhere, and estates are selling for half what they fetched last year, because the men who owned them must sell to pay what they owe.`,
     options: [
       { label: 'Buy land, as the law says.', hint: (s) => `${farms(s)} farmstead${farms(s) > 1 ? 's' : ''} for ${landCost(s).toLocaleString()}: you pay ${Math.round(s.player.money * LAND_LOSS).toLocaleString()} over what they will be worth when the panic ends; dignitas +1, and the informers have nothing on you`,

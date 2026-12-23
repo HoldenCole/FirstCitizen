@@ -256,7 +256,7 @@ const payBill = (c: Ctx): number => owed(c) * (who(c) === 'gov' ? T.payMonth.gov
 const EV: Record<string, EventDef> = {
   tumultus_latrones: {
     id: 'tumultus_latrones', image: '🗡',
-    title: (_s, c) => `Brigands near ${village(c)}`,
+    title: (_s, c) => `Brigands Near ${village(c)}`,
     valid: live,
     text: (_s, c) => {
       const head = `A band of brigands under a man called ${culprit(c)} is robbing travellers on ${road(c)}. Last week they stopped a carriage near ${village(c)}, took the money-box and left the driver dead in the ditch.`;

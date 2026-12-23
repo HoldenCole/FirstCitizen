@@ -74,7 +74,7 @@ export function caristiaMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   caristia: {
-    id: 'caristia', image: '🍞', title: () => 'The feast of kin',
+    id: 'caristia', image: '🍞', title: () => 'The Feast of Kin',
     valid: (s, c) => !!s.people[String(c.kid)]?.alive,
     text: (s, c) => OPENINGS[Number(c.op ?? 0)]?.text(s, s.people[String(c.kid)], c) ?? OPENINGS[0].text(s, s.people[String(c.kid)], c),
     options: [

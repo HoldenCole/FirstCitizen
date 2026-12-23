@@ -914,7 +914,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   inst_clades: {
-    id: 'inst_clades', image: '🔥', title: (_s, c) => cl(c)?.title ?? 'Bad news from abroad',
+    id: 'inst_clades', image: '🔥', title: (_s, c) => cl(c)?.title ?? 'Bad News from Abroad',
     valid: (s, c) => !!manOf(s, c) && !!cl(c),
     text: (s, c) => {
       const d = cl(c), m = manOf(s, c);
@@ -994,7 +994,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   inst_home: {
-    id: 'inst_home', image: '⛵', title: (_s, c) => `${shortOf(String(c?.name || 'Your freedman'))} comes home`,
+    id: 'inst_home', image: '⛵', title: (_s, c) => `${shortOf(String(c?.name || 'Your freedman'))} Comes Home`,
     text: (_s, c) => {
       const name = String(c?.name || 'your freedman'), city = cityName(c);
       const d = CLADES_BY_ID[String(c?.d)];
@@ -1016,7 +1016,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   inst_heir: {
-    id: 'inst_heir', image: '🤝', title: (s, c) => { const m = manOf(s, c); return m ? `The death of ${m.short}` : 'A death abroad'; },
+    id: 'inst_heir', image: '🤝', title: (s, c) => { const m = manOf(s, c); return m ? `The Death of ${m.short}` : 'A Death Abroad'; },
     valid: (s, c) => { const m = manOf(s, c); return !!m && m.dead; },
     text: (s, c) => {
       const m = manOf(s, c);
@@ -1032,7 +1032,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   inst_mors: {
-    id: 'inst_mors', image: '⚱', title: (_s, c) => `The death of ${shortOf(String(c?.name || 'your freedman'))}`,
+    id: 'inst_mors', image: '⚱', title: (_s, c) => `The Death of ${shortOf(String(c?.name || 'your freedman'))}`,
     text: (_s, c) => {
       const name = String(c?.name || 'Your freedman'), city = cityName(c), wife = String(c?.wife || ''), son = String(c?.son || '');
       const kin = wife ? `His widow ${wife} has written to you${son ? `, for herself and their son ${shortOf(son)}` : ''}: she has nothing left.` : son ? `His son ${shortOf(son)} has written to you: he has nothing left.` : 'He left no one: his partners send you his ring.';
@@ -1083,7 +1083,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   inst_refugium: {
-    id: 'inst_refugium', image: '⛵', title: () => 'A room above the counting-house',
+    id: 'inst_refugium', image: '⛵', title: () => 'A Room Above the Counting-house',
     valid: (s, c) => !!manOf(s, c) && freeToGo(s) && !refugeTaken(s),
     text: (s, c) => { const m = manOf(s, c); return `A letter finds you in your exile, from ${m?.name ?? 'your freedman'} at ${m?.city.name ?? 'his city'}: "There is a room above the counting-house, patron, and a place at my table, for as long as Rome is closed to you. No one here will ask who you were."`; },
     options: [

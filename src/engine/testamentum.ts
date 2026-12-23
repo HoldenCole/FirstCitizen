@@ -19,7 +19,7 @@ export function testamentumMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   testamentum: {
-    id: 'testamentum', image: '🔓', title: () => 'Freedom in your will',
+    id: 'testamentum', image: '🔓', title: () => 'Freedom in Your Will',
     text: (s) => `You are rewriting your will, with your oldest freedman holding the tablets. He has come to the part every master must decide: which of the household go free when you die. Your steward, who had the keys of this house before you were master of it. The nurse who raised your children. The boy who reads to you at night. The forty others whose names you are not quite sure of.\n\n${capped(s) ? `Under the lex Fufia Caninia${s.year < 14 ? ', which is new,' : ''} a will may free only a fraction of a great household, and never more than a hundred.` : 'The law sets no limit. Some men free them all, and their funerals are followed by a crowd in felt caps.'}`,
     options: [
       { label: 'Free them all.', labelFn: (s) => (capped(s) ? 'Free as many as the law allows.' : 'Free them all.'),

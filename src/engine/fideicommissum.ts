@@ -25,7 +25,7 @@ export function fideicommissumMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   fideicommissum: {
-    id: 'fideicommissum', image: '📜', title: () => 'A friend\'s trust',
+    id: 'fideicommissum', image: '📜', title: () => 'A Friend\'s Trust',
     text: (_s, c) => `${String(c.friend)}, a friend of many years, has died, and his will names you as his heir: ${ESTATE.toLocaleString()} denarii, his house and his farm. Everyone knows why. The Voconian law forbids a rich man to leave his estate to a woman, and he had only a daughter. He asked you once, over dinner, with no witnesses, to hand it all on to her.\n\nNo court can make you. The law says it is yours.`,
     options: [
       { label: 'Hand it all to his daughter, as you promised.', hint: () => 'Dignitas +6: men will say you are another Peducaeus',

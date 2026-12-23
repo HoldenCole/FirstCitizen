@@ -103,7 +103,7 @@ export function puerRegiusMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   child_prince: {
-    id: 'child_prince', image: '👑', title: () => 'A King\'s Son among the Boys of Rome',
+    id: 'child_prince', image: '👑', title: () => 'A King\'s Son Among the Boys of Rome',
     weight: (s) => (princeNow(s) ? 6 : 0), cooldown: 24,
     ctx: (s) => { const p = princeNow(s); if (p) s.flags[`puer_${p.id}`] = s.year; return { id: p?.id ?? '' }; },
     valid: (s, c) => !!princeOf(c) && isWard(s),

@@ -298,7 +298,7 @@ describe('R449 I3: a withdrawal is not a sentence, and a short one is a visit', 
     const t = EVENTS.abroad_refuge.text(s, { pid: 'numidia' });
     expect(t).not.toMatch(/sentence/);
     expect(t).toMatch(/left Rome until the storm there passes/);
-    expect(EVENTS.abroad_refuge.title(s, { pid: 'numidia' })).toBe('A Door beyond the Frontier');
+    expect(EVENTS.abroad_refuge.title(s, { pid: 'numidia' })).toBe('A Door Beyond the Frontier');
     expect(EVENTS.abroad_refuge.options[1].labelFn!(s, { pid: 'numidia' })).toBe('Stay where you are, and thank him.');
   });
 
@@ -310,7 +310,7 @@ describe('R449 I3: a withdrawal is not a sentence, and a short one is a visit', 
     abroadMonthly(s);
     expect(s.pending[0]?.eventId).toBe('abroad_refuge');
     const c = s.pending[0].ctx as Ctx;
-    expect(EVENTS.abroad_refuge.title(s, c)).toBe('An Invitation beyond the Frontier');
+    expect(EVENTS.abroad_refuge.title(s, c)).toBe('An Invitation Beyond the Frontier');
     expect(EVENTS.abroad_refuge.text(s, c)).toMatch(/away from Rome for a season/);
     expect(EVENTS.abroad_refuge.text(s, c)).not.toMatch(/sentence/);
     expect(EVENTS.abroad_refuge.options[0].labelFn!(s, c)).toBe('Spend the season with your guest-friend.');

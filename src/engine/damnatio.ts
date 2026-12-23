@@ -27,7 +27,7 @@ const princ = (s: GameState, d: number) => { const pr = reigningPrinceps(s); if 
 
 const EV: Record<string, EventDef> = {
   damnatio: {
-    id: 'damnatio', image: '🔨', title: (_s, c) => `The name of ${String(c.who)}`,
+    id: 'damnatio', image: '🔨', title: (_s, c) => `The Name of ${String(c.who)}`,
     text: (s, c) => `${String(c.who)} is dead, and the Senate has voted that he never was. Ladders are up against the Curia; his gilded shields come down and are smashed on the steps while senators who praised him a month ago cheer. Masons are going through the Forum with chisels, cutting his name out of every dedication. ${isAmicus(s) ? 'You were one of his friends: everyone knows it, and some are watching you.' : 'Over the door of the shrine your family restored stands an inscription thanking him for his help with the cost.'} The new Princeps is said to be pleased by zeal.`,
     options: [
       { label: 'Send your own masons to the inscription before anyone else does.', hint: () => 'Quiet and prudent: dignitas −1; nobody can say you kept his name',

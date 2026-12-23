@@ -38,7 +38,7 @@ function collapse(s: GameState): string {
 
 const EV: Record<string, EventDef> = {
   insula_cracks: {
-    id: 'insula_cracks', image: '🏚', title: () => 'Cracks in the walls',
+    id: 'insula_cracks', image: '🏚', title: () => 'Cracks in the Walls',
     valid: hasInsula,
     text: (s) => `Your agent for the Subura block comes in looking grey. There is a crack from the ground floor to the ${s.year < -100 ? 'third' : 'sixth'}, wide enough to put a hand in; the shopkeepers below say they hear the walls creak at night, and the tenants on the top floors are moving out. "Even the mice have gone," he says.\n\n${crassus(s) ? 'And an agent of Marcus Crassus has already been round, with an offer.' : 'And a speculator has already been round, with an offer.'}`,
     options: [

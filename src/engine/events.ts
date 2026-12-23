@@ -41,6 +41,7 @@ import { setEdge, stageEdge } from './stageEdge';
 import type { StageAsk } from './stage';
 import { told } from './told';
 import { startRace } from './raceState';
+import { noteChoice } from './sui';
 import { AMBUSH, STAFF_AMBUSH, STAFF_ROBBERS } from '../data/toldTexts';
 
 export interface EventOption {
@@ -1516,9 +1517,10 @@ export function resolveEvent(s: GameState, optionIndex: number): string {
   const at = sceneDate(s, pe), lines = s.log.length;
   s.pending.shift();
   answered.forEach((f) => f(s, pe.eventId, optionIndex));
-  const regard = regardNow(s);
+  const regard = regardNow(s), note = noteChoice(s);
   const told = (): string => { const r = opt.effect(s, pe.ctx); return s.gameOver ? r : saidOf(pe.eventId, optionIndex, r, s.stats.monthsPlayed); };
   const out = withUnsaid(s, regard, rulerWords(s, eraFactionWords(s, fx.tidy(withCause(title, told)))));
+  note(title, label);
   setEdge(s, undefined);
   // a turn of a talk that is not over has nothing to put in the annals yet
   if (out || !talkGoesOn(s, pe.eventId)) log(s, `${title}: ${label} ${out ? '— ' + out.replace(/\n\n/g, ' ') : ''}`, 'event');

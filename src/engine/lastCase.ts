@@ -27,7 +27,7 @@ export function lastCaseMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   last_case: {
-    id: 'last_case', image: '🏛', title: () => 'One more speech',
+    id: 'last_case', image: '🏛', title: () => 'One More Speech',
     text: (s, c) => { const a = s.people[String(c.aid)]; const pc = player(s); return `A delegation of provincials has come all the way to Rome to accuse ${shortName(a)} of butchering men who had surrendered to him. No young advocate will touch the case: ${shortName(a)} has too many friends. So they have come to you, because you are ${age(s, pc)}, because you have been everything a Roman can be, and because, as their spokesman puts it with great tact, you no longer have a career to lose.\n\nYour voice is not what it was. Your memory for the law is.`; },
     valid: (s, c) => !!s.people[String(c.aid)]?.alive,
     options: [

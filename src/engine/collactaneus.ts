@@ -183,7 +183,7 @@ const rise = (s: GameState) => RISE[s.flags.fosterSon ?? 2] ?? RISE[2];
 
 const EV: Record<string, EventDef> = {
   foster_brother: {
-    id: 'foster_brother', image: '👦', title: () => 'Your foster-brother',
+    id: 'foster_brother', image: '👦', title: () => 'Your Foster-brother',
     text: (s) => `${name(s)} is the nurse's son, born the same month as you, a slave of the house. You were fed at the same breast and slept in the same nursery. Now your father's steward wants him in the kitchens, and your tutor says a free boy should not spend his days with a slave's son.`,
     options: [
       { label: 'Keep him at your side.', hint: () => 'He shares your lessons and games; at your coming of age you decide his future (freed, he would be your most loyal freedman)',
@@ -193,7 +193,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   foster_freedom: {
-    id: 'foster_freedom', image: '🎓', title: () => 'The toga, and the foster-brother',
+    id: 'foster_freedom', image: '🎓', title: () => 'The Toga, and the Foster-brother',
     valid: (s) => s.flags.fosterMet === 2,
     text: (s) => `You put on the toga of manhood this year. ${name(s)}, who has followed you everywhere since the nursery, stands at the back of the atrium while the household gods are given your boyhood amulet. By old custom a master may free a slave on a day like this, before the magistrate, with a touch of the rod.`,
     options: [
@@ -206,7 +206,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   foster_savings: {
-    id: 'foster_savings', image: '👛', title: () => 'Your freedman\'s savings',
+    id: 'foster_savings', image: '👛', title: () => 'Your Freedman\'s Savings',
     valid: (s) => !!foster(s)?.freed && s.player.money < 0,
     text: (s) => (isInherited(s, foster(s)!)
       ? `${name(s)}, foster-brother to ${patronLabel(s, foster(s)!)}, and now your freedman, comes to you after dark with a leather bag. It holds ${LOAN.toLocaleString('en-US')} denarii, everything he has saved in a lifetime of service to your house. He has heard what the money-lenders are saying about you, and he will not take interest from the ${fathers(s, foster(s)!) ? 'son' : 'heir'} of the boy he grew up with.`
@@ -219,7 +219,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   foster_wedding: {
-    id: 'foster_wedding', image: '💍', title: (s) => `${name(s)} wants to marry`,
+    id: 'foster_wedding', image: '💍', title: (s) => `${name(s)} Wants to Marry`,
     valid: (s) => !!foster(s) && !s.flags.fosterWed,
     text: (s) => `${name(s)}, your foster-brother, comes to you in a new tunic with his hair cut. He wants to marry ${wife(s)}, a freedwoman who sells incense and perfume in the Vicus Tuscus${s.flags.fosterLent ? ', though he has nothing saved: he gave you every coin he had' : ''}. ${freedNow(s)
       ? 'A freedman needs no man\'s leave to marry, but he asks for yours, and for more: that his patron seal the marriage tablets as a witness, where the whole street can see who stands behind him.'
@@ -274,7 +274,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   foster_death: {
-    id: 'foster_death', image: '⚱', title: (s, c) => `${byId(s, c) ? short(byId(s, c)!) : 'Your foster-brother'} is dead`,
+    id: 'foster_death', image: '⚱', title: (s, c) => `${byId(s, c) ? short(byId(s, c)!) : 'Your foster-brother'} Is Dead`,
     valid: (s, c) => !!byId(s, c),
     text: (s, c) => {
       const x = byId(s, c); if (!x) return '';
@@ -299,7 +299,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   foster_heir: {
-    id: 'foster_heir', image: '🗝', title: (s, c) => `${byId(s, c) ? short(byId(s, c)!) : 'An old freedman'}, of the old master's nursery`,
+    id: 'foster_heir', image: '🗝', title: (s, c) => `${byId(s, c) ? short(byId(s, c)!) : 'An old freedman'}, of the Old Master's Nursery`,
     valid: (s, c) => !!byId(s, c),
     text: (s, c) => {
       const x = byId(s, c); if (!x) return '';

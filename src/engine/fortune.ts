@@ -315,7 +315,7 @@ const MOMENT_TEXT: Record<string, (s: GameState, c: Record<string, string | numb
 
 const EV: Record<string, EventDef> = {
   venture_moment: {
-    id: 'venture_moment', image: '⚓', title: (s, c) => `${VENTURES[ventureAt(s, c)?.kind ?? 'grain_sicily']?.name ?? 'Your venture'}: news on the way`,
+    id: 'venture_moment', image: '⚓', title: (s, c) => `${VENTURES[ventureAt(s, c)?.kind ?? 'grain_sicily']?.name ?? 'Your venture'}: News on the Way`,
     valid: (s, c) => !!ventureAt(s, c),
     text: (s, c) => `${MOMENT_TEXT[String(c.kind)]?.(s, c) ?? ''}\n\nAs things stand it is ${oddsNow(s, c)} likely to come home.`,
     options: [

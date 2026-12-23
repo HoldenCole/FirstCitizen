@@ -50,7 +50,7 @@ function settle(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   sea_loan: {
-    id: 'sea_loan', image: '⚓', title: () => 'A loan on the sea',
+    id: 'sea_loan', image: '⚓', title: () => 'A Loan on the Sea',
     text: (s) => 'Your freedman has been down at Puteoli, among the shipmasters. A captain needs money to fit out for the Alexandrian grain run; the law forbids a senator to own ships, but not to lend on them, and a sea loan pays well because the lender loses all if the ship goes down.\n\nThere is a wiser way, your freedman says, ' + (s.year >= -183 ? 'the way old Cato did it' : 'the way careful men do it') + ': have the borrowers form a company of fifty ships and take one share in all of them, so that one storm cannot take everything.',
     options: [
       { label: 'Take a share in the company of fifty ships.', hint: () => `−${STAKE.toLocaleString()} now; in six months ${RETURN.toLocaleString()} back, unless a bad season sinks the share (${pct(FLEET_LOSS)})`,
@@ -63,7 +63,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   sea_overdue: {
-    id: 'sea_overdue', image: '🌊', title: () => 'Ships overdue',
+    id: 'sea_overdue', image: '🌊', title: () => 'Ships Overdue',
     text: (s) => (s.flags.seaLoanSingle === 1 ? 'There has been a great storm off Cape Malea, and your captain\'s ship has not been seen at any port since. A Greek banker at Puteoli offers to buy your loan from you, now, at a price: he likes a gamble.' : 'There has been a great storm off Cape Malea, and several of the company\'s ships are overdue. A Greek banker at Puteoli offers to buy your share, now, at a price: he likes a gamble.'),
     valid: (s) => s.flags.seaLoanDue !== undefined,
     options: [

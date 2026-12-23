@@ -20,7 +20,7 @@ export function caecusMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   caecus: {
-    id: 'caecus', image: '🌫', title: () => 'The light goes',
+    id: 'caecus', image: '🌫', title: () => 'The Light Goes',
     text: (s) => `It has been coming for a year, a mist at the edges that the oculist's salves did nothing for. Now you wake and cannot tell whether the shutters are open. Your steward reads you the day's letters; ${s.people[player(s).spouseId ?? '']?.alive ? 'your wife' : 'a slave'} takes your arm at the stairs. The doctor says, kindly, that it will not come back. You are not dead, and you are not done.`,
     options: [
       { label: 'Have yourself carried into the Curia, as Appius Claudius did.', hint: () => 'Gain Blind (you can no longer lead armies); dignitas +6 and influence +5 for a man who will not be put away; stress +8',

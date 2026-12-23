@@ -22,7 +22,7 @@ export function maidenSpeechMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   maiden_speech: {
-    id: 'maiden_speech', image: '🗣', title: () => 'Your first sentence in the Senate',
+    id: 'maiden_speech', image: '🗣', title: () => 'Your First Sentence in the Senate',
     text: (s) => `The consul has gone down the benches all morning, consulars first, then the praetorii, and every one of them has said the same thing at length. It is late; the light through the high windows has moved halfway across the floor. Then, astonishingly, he says your name. The back benches turn to look. ${carthage(s) ? 'Old Cato, in the front row, ends every speech he makes, whatever the subject, with the words "and Carthage must be destroyed." ' : ''}${s.year < -81 ? 'Three hundred' : s.year < -44 ? 'Six hundred' : s.year < -28 ? 'Nine hundred' : 'Six hundred'} men are waiting to see what kind of senator you are going to be.`,
     options: [
       { label: 'Disagree with the consulars, and say why.', hint: (s) => `Oratory check (${pct(boldOdds(s))}): a name made in one speech (dignitas +6, influence +3); or a young man who should have waited (dignitas −4)`,

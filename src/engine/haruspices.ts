@@ -31,7 +31,7 @@ export function haruspicesMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   haruspices: {
-    id: 'haruspices', image: '🔮', title: () => 'The soothsayers\' answer',
+    id: 'haruspices', image: '🔮', title: () => 'The Soothsayers\' Answer',
     valid: (s, c) => !!foe(s, c),
     text: (s, c) => `There was a rumbling in the earth outside the city, and a noise of weapons in the sky, and the Senate sent for the Etruscan soothsayers. Their answer has been read out in the Curia. The gods have many complaints; among them, that "sacred and holy places are held as private." Before the Senate had risen, ${shortName(foe(s, c)!)} was on the Rostra telling the crowd exactly which private house he thinks the gods mean: yours. A small shrine stood on your ground long ago, he says, and you built over it.`,
     options: [

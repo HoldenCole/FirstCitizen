@@ -29,7 +29,7 @@ export function waterTheftMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   water_theft: {
-    id: 'water_theft', image: '🚰', title: () => 'Water from the public main',
+    id: 'water_theft', image: '🚰', title: () => 'Water from the Public Main',
     text: (s, c) => { const r = rival(s, c); return `Your steward has a confession, of the kind stewards make when they think they will be caught anyway. The pipe that feeds your building is three times the width of your grant: a water-man of the aqueduct fitted it, years ago, for a consideration, and has been paid a little every month since. The curator of the waters has begun measuring.${r ? ` The steward adds, helpfully, that ${shortName(r)}'s gardens are greener than any grant could make them.` : ''}`; },
     options: [
       { label: 'Pay the water-man a little more to keep measuring elsewhere.', hint: () => `Keep the water (+${SAVED} saved in fees); ${pct(FOUND)} the curator finds it: fine ${FINE.toLocaleString('en-US')} denarii, dignitas −4`,

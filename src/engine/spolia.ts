@@ -34,7 +34,7 @@ export function spoliaMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   spolia_challenge: {
-    id: 'spolia_challenge', image: '⚔', title: () => 'The king rides out',
+    id: 'spolia_challenge', image: '⚔', title: () => 'The King Rides Out',
     text: (_s, c) => `Before the lines close, ${c.foe ? kingOf(String(c.foe)) : 'the enemy king'} rides out alone between the armies, in gilded armour, and calls for the Roman general by name. It is the old way of war, older than legions: his warriors fall silent to watch, and so do your men.\n\nIf you kill him with your own hand you may strip his armour and dedicate it to Jupiter Feretrius: the spolia opima, won by three men in seven hundred years.`,
     valid: (s) => !!s.player.command,
     options: [
@@ -50,7 +50,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   spolia_claim: {
-    id: 'spolia_claim', image: '🛡', title: () => 'The spolia opima',
+    id: 'spolia_claim', image: '🛡', title: () => 'The Spolia Opima',
     text: (s) => (caesarDecides(s)
       ? `You write to Rome that you have killed the enemy king with your own hand, and ask to dedicate his armour to Jupiter Feretrius as Romulus did. ${shortName(reigningPrinceps(s)!)}'s answer comes back by the next courier, very gracious. His antiquarians have found that only a commander fighting under his own auspices may win the spolia opima; and the auspices, of course, are his.`
       : 'You write to the Senate that you have killed the enemy king with your own hand, and ask to dedicate his armour to Jupiter Feretrius, as Romulus and Cossus and Marcellus did. The old men read the letter twice. Nobody alive has seen it done.'),

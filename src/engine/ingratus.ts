@@ -24,7 +24,7 @@ export function ingratusMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   ingratus: {
-    id: 'ingratus', image: '😤', title: () => 'An ungrateful freedman',
+    id: 'ingratus', image: '😤', title: () => 'An Ungrateful Freedman',
     valid: (s, c) => !!sv(s, c),
     text: (s, c) => `${sv(s, c)!.name}, whom you freed, has refused the days of work he swore to give you when you set him free, and has been heard in a wine-shop calling you a tyrant who still thinks he owns him. Your other freedmen are watching to see what you do.${reenslave(s) ? ' Since the divine Claudius, a patron may ask the consul to return an ungrateful freedman to slavery.' : ''}`,
     options: [

@@ -191,7 +191,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   youth_surety: {
-    id: 'youth_surety', image: '🎲', title: (s, c) => `${shortName(F(s, c))} needs a surety`,
+    id: 'youth_surety', image: '🎲', title: (s, c) => `${shortName(F(s, c))} Needs a Surety`,
     valid: (s, c) => !!F(s, c)?.alive,
     text: (s, c) => `${shortName(F(s, c))} owes the moneylenders on the Sacred Way more than his father knows: dice, a racehorse, a girl, a dinner that got out of hand. They will extend it if a friend ${wellBorn(s) ? 'of good family' : 'whose name they know'} puts his name to the bond as surety. He asks you, with the charm that got him into debt in the first place.`,
     options: [

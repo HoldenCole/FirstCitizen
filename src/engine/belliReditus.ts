@@ -456,7 +456,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   belli_dux: {
-    id: 'belli_dux', image: '⚔️', title: (_s, c) => `${String(c.name)} across the Lines`,
+    id: 'belli_dux', image: '⚔️', title: (_s, c) => `${String(c.name)} Across the Lines`,
     valid: (s, c) => { const w = warById(s, c.wid); return alive(s) && !!w && s.player.command?.province === w.province && (s.sflags.brDux ?? '').startsWith(`${String(c.wid)}|`); },
     text: (s, c) => `${openingText(DUX_OPEN, s, c)} Your sentries can see his fires at night, and every man in the camp knows whose house raised him.${c.raised === 'son' ? ' He called you father once.' : c.raised === 'guard' ? ' He grew up behind a guarded door in your house, and has not forgotten the guard.' : ''}`,
     options: [

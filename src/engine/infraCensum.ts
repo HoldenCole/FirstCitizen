@@ -240,7 +240,7 @@ export function infraCensumMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   infra_accounts: {
-    id: 'infra_accounts', image: '🧮', title: () => 'Below the census',
+    id: 'infra_accounts', image: '🧮', title: () => 'Below the Census',
     valid: (s) => open(s) && censusGap(s) > 0,
     text: accText,
     options: [
@@ -267,7 +267,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   infra_caesar: {
-    id: 'infra_caesar', image: '🏛', title: () => 'A petition to Caesar',
+    id: 'infra_caesar', image: '🏛', title: () => 'A Petition to Caesar',
     valid: (s) => !!caesar(s) && censusGap(s) > 0 && open(s),
     text: (s, c) => {
       const e = caesar(s), en = e ? shortName(e) : 'Caesar';
@@ -297,7 +297,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   infra_lectio: {
-    id: 'infra_lectio', image: '📜', title: () => 'The roll of the Senate',
+    id: 'infra_lectio', image: '📜', title: () => 'The Roll of the Senate',
     valid: (s) => player(s).senator && censors(s).length > 0 && (censusGap(s) > 0 || deepInDebt(s)),
     text: (s, c) => `${LECTIO_OPEN[O(c)] ?? LECTIO_OPEN[0]} A senator's house must keep ${censusName(s)}; you hold ${worth(s)}.${s.year > -70 ? ' In 70 BC the censors struck C. Antonius from the roll, among other reasons because his debts had put his estates out of his own hands.' : ' Censors have struck men from the roll before for living past what they had.'}\n\nWhat counts against you: ${strikeReasons(s).map(([w, n]) => `${w} (+${Math.round(n * 100)}%)`).join('; ')}. The chance of the censors' mark: ${pct(strikeRisk(s))}.`,
     options: [
@@ -315,7 +315,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   infra_nobilis: {
-    id: 'infra_nobilis', image: '🪙', title: (s, c) => `${nm(s, c)} asks for help`,
+    id: 'infra_nobilis', image: '🪙', title: (s, c) => `${nm(s, c)} Asks for Help`,
     valid: (s, c) => { const p = P(s, c); return !!p?.alive && !p.exiled && p.senator; },
     text: (s, c) => {
       const p = P(s, c), f = p ? s.families[p.familyId] : undefined;

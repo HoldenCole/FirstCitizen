@@ -13,7 +13,7 @@ export const buyOff = (s: GameState) => Math.round(Math.max(5000, s.player.money
 
 const EV: Record<string, EventDef> = {
   calumnia: {
-    id: 'calumnia', image: '🔥', title: () => 'A charge of calumny',
+    id: 'calumnia', image: '🔥', title: () => 'A Charge of Calumny',
     valid: (s, c) => !!s.people[String(c.oid)]?.alive,
     text: (s, c) => `${shortName(s.people[String(c.oid)])}, acquitted, is not content to have won. He has gone back to the praetor and charged you with calumnia: that you knew your charge was false and brought it out of malice. ${s.year > -90 ? 'Under the law of Remmius' : 'By the custom of the courts'} a man found guilty of it is disgraced, and the old men say that once such men were branded on the forehead with a K.\n\nThe evidence you brought against him was thin, and everyone knows it.`,
     options: [

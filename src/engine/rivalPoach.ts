@@ -33,7 +33,7 @@ const leave = (s: GameState, c: Record<string, unknown>, d: number, why: string)
 
 const EV: Record<string, EventDef> = {
   follower_poached: {
-    id: 'follower_poached', image: '🐍', title: (s, c) => `${shortName(R(s, c))} is courting ${shortName(F(s, c))}`,
+    id: 'follower_poached', image: '🐍', title: (s, c) => `${shortName(R(s, c))} Is Courting ${shortName(F(s, c))}`,
     valid: (s, c) => followers(s).some((p) => p.id === String(c.pid)) && !!R(s, c)?.alive,
     text: (s, c) => `${shortName(F(s, c))}, one of your men, has dined three times this month at the house of ${shortName(R(s, c))}, whose family is your rival. The talk in the Forum is that he has been promised money for his next canvass and a place on a governor's staff. He has not come to you about it. He is waiting to see whether you notice, and what you will pay to keep him.`,
     options: [

@@ -30,7 +30,7 @@ const kids = (c: Record<string, unknown>) => (S(c) ? `${S(c)} son${S(c) > 1 ? 's
 
 const EV: Record<string, EventDef> = {
   freedman_estate: {
-    id: 'freedman_estate', image: '⚱', title: (_s, c) => `${N(c)} is dead`,
+    id: 'freedman_estate', image: '⚱', title: (_s, c) => `${N(c)} Is Dead`,
     text: (s, c) => `${N(c)}, your freedman for many years, has died in his own bed. He leaves an estate of about ${E(c).toLocaleString('en-US')} denarii and ${kids(c)}. His will names ${S(c) ? 'his sons' : 'a friend from his guild'} as heir. You are his patron: ${lawText(s)}.`,
     options: [
       { label: 'Claim the patron\'s half in court.', hint: (s, c) => `+${claim(s, S(c), E(c)).toLocaleString('en-US')} denarii; your other freedmen take note (loyalty −5); clients −2`,

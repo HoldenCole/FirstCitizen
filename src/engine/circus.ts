@@ -332,7 +332,7 @@ const bowHint = (s: GameState) => (boxed(s) ? `${caesarName(s)}'s opinion of you
 
 const DEFS: Record<string, EventDef> = {
   circus_colour: {
-    id: 'circus_colour', image: '🏇', title: () => 'Your colour',
+    id: 'circus_colour', image: '🏇', title: () => 'Your Colour',
     valid: (s) => atLeisure(s) && colourOf(s) === undefined,
     text: (s) => chooseText(s),
     options: [
@@ -347,7 +347,7 @@ const DEFS: Record<string, EventDef> = {
     ],
   },
   circus_star: {
-    id: 'circus_star', image: '🏇', title: (_s, c) => `${NAME_OF(c)} asks for horses`,
+    id: 'circus_star', image: '🏇', title: (_s, c) => `${NAME_OF(c)} Asks for Horses`,
     valid: (s) => atLeisure(s) && !!team(s) && !star(s),
     text: (s, c) => starText(s, c),
     options: [
@@ -373,7 +373,7 @@ const DEFS: Record<string, EventDef> = {
     ],
   },
   circus_curse: {
-    id: 'circus_curse', image: '📜', title: (_s, c) => `A curse on ${NAME_OF(c)}`,
+    id: 'circus_curse', image: '📜', title: (_s, c) => `A Curse on ${NAME_OF(c)}`,
     valid: (s, c) => atLeisure(s) && star(s) === NAME_OF(c),
     text: (s, c) => {
       const col = team(s) ?? 'green';
@@ -405,7 +405,7 @@ const DEFS: Record<string, EventDef> = {
     ],
   },
   circus_crash: {
-    id: 'circus_crash', image: '🏇', title: (_s, c) => `${NAME_OF(c)} falls at the turning post`,
+    id: 'circus_crash', image: '🏇', title: (_s, c) => `${NAME_OF(c)} Falls at the Turning Post`,
     valid: (s, c) => atLeisure(s) && star(s) === NAME_OF(c),
     text: (s, c) => {
       const col = team(s) ?? 'green';
@@ -427,7 +427,7 @@ const DEFS: Record<string, EventDef> = {
     ],
   },
   circus_masters: {
-    id: 'circus_masters', image: '🏟', title: () => 'The masters of the colours',
+    id: 'circus_masters', image: '🏟', title: () => 'The Masters of the Colours',
     valid: (s) => atLeisure(s) && presiding(s),
     text: (s) => {
       const fab = s.year >= 55 ? '\n\nEveryone remembers what Aulus Fabricius did as praetor under Nero: he refused their price and trained dogs to pull the chariots, and the Reds and the Whites came running back at once; the Greens and the Blues held out until the emperor put up the prizes himself.' : '';
@@ -452,7 +452,7 @@ const DEFS: Record<string, EventDef> = {
     ],
   },
   circus_caesar_dine: {
-    id: 'circus_caesar_dine', image: '👑', title: (s) => `Dinner in the stables with ${caesarName(s)}`,
+    id: 'circus_caesar_dine', image: '👑', title: (s) => `Dinner in the Stables with ${caesarName(s)}`,
     valid: (s, c) => atLeisure(s) && caesarNow(s)?.hist === c.hist,
     text: (_s, c) => `${CZ(c).text}\n\nYour colour is his colour, and he has heard it. Tonight he dines in the stables of ${theirColour(c)}, on couches among the stalls with the drivers and the grooms, and you are asked.`,
     options: [
@@ -465,7 +465,7 @@ const DEFS: Record<string, EventDef> = {
     ],
   },
   circus_caesar_ask: {
-    id: 'circus_caesar_ask', image: '👑', title: (s) => `${caesarName(s)} asks about your colour`,
+    id: 'circus_caesar_ask', image: '👑', title: (s) => `${caesarName(s)} Asks About Your Colour`,
     valid: (s, c) => atLeisure(s) && caesarNow(s)?.hist === c.hist,
     text: (s, c) => `${CZ(c).text}\n\nAt the races ${caesarName(s)} leans out of the imperial box, in front of the whole Senate, and asks you why a man of sense would cheer ${yours(s)}, when he could cheer ${theirColour(c)}.`,
     options: [
@@ -484,7 +484,7 @@ const DEFS: Record<string, EventDef> = {
     ],
   },
   circus_cheer: {
-    id: 'circus_cheer', image: '📣', title: () => 'The Circus chants your name',
+    id: 'circus_cheer', image: '📣', title: () => 'The Circus Chants Your Name',
     valid: (s) => atLeisure(s),
     text: (s) => {
       const curio = !boxed(s) && s.year > -59 ? '\n\nIn the year Caesar was first consul, the crowd at a show of gladiators stood up for young Curio and met Caesar in silence, and every man in Rome knew what it meant.' : '';
@@ -509,7 +509,7 @@ const DEFS: Record<string, EventDef> = {
     ],
   },
   circus_hiss: {
-    id: 'circus_hiss', image: '📣', title: () => 'The Circus hisses you',
+    id: 'circus_hiss', image: '📣', title: () => 'The Circus Hisses You',
     valid: (s) => atLeisure(s),
     text: (s) => `You come into the Circus ${isSenator(s) ? 'along the front of the senators\' seats' : 'by the steps near the starting gates'}, and the benches by the starting gates see you. The hissing starts there and runs along the course after you like a wind through reeds, and somebody throws a fig.`,
     options: [
@@ -526,7 +526,7 @@ const DEFS: Record<string, EventDef> = {
     ],
   },
   circus_bishop: {
-    id: 'circus_bishop', image: '⛪', title: () => 'The bishop preaches against the races',
+    id: 'circus_bishop', image: '⛪', title: () => 'The Bishop Preaches Against the Races',
     valid: (s) => atLeisure(s) && isChristian(s) && !!team(s),
     text: (s) => `On the Lord's day the bishop preaches against the Circus. At your baptism, he says, you renounced the devil and his pomp, and what is the Circus but his pomp: the images of the gods carried round the track before the races, the shrieking, the madness, the curses, men who swear by a coloured tunic as they should swear by God. He looks along the benches of the faithful as he speaks, and his eye finds you, and the ${TUNIC[team(s) ?? 'green']} thread at your wrist.`,
     options: [

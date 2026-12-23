@@ -25,7 +25,7 @@ const loy = (s: GameState, d: number) => { if (s.player.command) s.player.comman
 
 const EV: Record<string, EventDef> = {
   standard_hurled: {
-    id: 'standard_hurled', image: '🦅', title: () => 'The line will not go forward',
+    id: 'standard_hurled', image: '🦅', title: () => 'The Line Will Not Go Forward',
     valid: (s) => !!war(s),
     text: (s) => `The second line has come up to the first and stopped there, shields locked, thirty paces from ${war(s)!.name}, and no shouting from the centurions will make it move. Men are looking sideways at each other. In a moment someone will step back, and then they all will. The standard-bearer of the first cohort is beside your horse, looking up at you.`,
     options: [

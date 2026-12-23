@@ -27,7 +27,7 @@ export function theatreVerdictMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   theatre_verdict: {
-    id: 'theatre_verdict', image: '🎭', title: () => 'The theatre decides',
+    id: 'theatre_verdict', image: '🎭', title: () => 'The Theatre Decides',
     valid: (s, c) => !!s.people[String(c.rid)]?.alive,
     text: (s, c) => { const r = s.people[String(c.rid)]; return `At the games, the theatre gives its verdict as the great men come to their seats. When you walk in, the benches rise and applaud. A moment later ${shortName(r)} comes in, and the same benches hiss him, and keep hissing, ${roscia(s) ? 'the people above against the knights in their fourteen front rows, whom his friends have packed with men who cheer him' : 'louder and louder, with whistles from the top rows'}. He stands at his seat, red to the ears.\n\nEveryone is watching you to see what you do.`; },
     options: [

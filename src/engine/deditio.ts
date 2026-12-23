@@ -39,7 +39,7 @@ export function deditioMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   deditio: {
-    id: 'deditio', image: '⛓', title: () => 'A treaty of shame',
+    id: 'deditio', image: '⛓', title: () => 'A Treaty of Shame',
     valid: (s, c) => !!s.people[String(c.gid)]?.alive,
     text: (s, c) => { const g = s.people[String(c.gid)]; return `Letters from the front: ${shortName(g)}, beaten and trapped by ${String(c.foe)}, has saved what is left of his army by a treaty, and sworn to it in the name of the Roman people. The terms are shameful. If Rome keeps them she is humbled; if she breaks them she is forsworn, unless she hands over the man who swore.\n\nThe old men remember Mancinus, stripped and chained before the gates of Numantia. The Senate looks for someone to make the motion.`; },
     options: [

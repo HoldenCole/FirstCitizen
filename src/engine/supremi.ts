@@ -24,7 +24,7 @@ export function supremiMonthly(s: GameState): void {
 const heir = (s: GameState) => currentHeir(s);
 const EV: Record<string, EventDef> = {
   last_days: {
-    id: 'last_days', image: '🕯', title: () => 'The last days',
+    id: 'last_days', image: '🕯', title: () => 'The Last Days',
     text: (s) => `The physicians have stopped arguing with each other, which is how you know. You are ${age(s, player(s))}, and your strength is going out like a tide. The house is quiet; the clients in the atrium speak in whispers. There may be weeks, or days. There is time for one thing done well.`,
     options: [
       { label: 'Call your heir and give him your counsel.', hint: (s) => (heir(s) ? `${shortName(heir(s)!)}'s ${best(s)} +2 (what you knew best); his opinion of you +15` : 'You have no heir to call'),

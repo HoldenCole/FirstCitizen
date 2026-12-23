@@ -335,7 +335,7 @@ function meanText(s: GameState): string {
 
 const EV: Record<string, EventDef> = {
   decuma_offer: {
-    id: 'decuma_offer', image: '🏛', title: () => 'The tenth for Hercules',
+    id: 'decuma_offer', image: '🏛', title: () => 'The Tenth for Hercules',
     valid: (s) => !isChristian(s) && s.year < ARA_UNTIL && !inNewRome(s) && !player(s).exiled,
     text: (s, c) => opening(s, OPENINGS, c),
     options: [
@@ -366,7 +366,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   decuma_alms: {
-    id: 'decuma_alms', image: '⛪', title: () => 'A tenth for the poor',
+    id: 'decuma_alms', image: '⛪', title: () => 'A Tenth for the Poor',
     valid: (s) => isChristian(s) && !player(s).exiled,
     text: (s, c) => opening(s, ALMS_OPENINGS, c),
     options: [
@@ -384,7 +384,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   decuma_charge: {
-    id: 'decuma_charge', image: '⚖', title: () => 'Charged with bribery',
+    id: 'decuma_charge', image: '⚖', title: () => 'Charged with Bribery',
     valid: (s, c) => { const a = accuser(s, c); return !!a?.alive && !a.exiled && canBeTried(s) && !player(s).exiled; },
     text: (s, c) => opening(s, CHARGE_OPENINGS, c),
     options: [

@@ -12,14 +12,17 @@ import type { GameState, Person } from './types';
 import type { EventDef, EventOption } from './events';
 import { isWard } from './childState';
 import { steady } from './intima';
+import { inWords } from './house';
 import { player } from './util';
 
 export type Ctx = Record<string, string | number>;
 /** One life as far as it has been told. `w`: whose (a person, a servant, a tentmate's name); `st`: the scene that comes
  *  next, '' when it is over; `at`: the month it is due; `did`: what you chose; `n`: a name the scenes use. */
-export interface LifeArc { w: string; st: string; at: number; did: string[]; n?: string }
+export interface LifeArc { w: string; st: string; at: number; did: string[]; n?: string; last?: Chosen }
 /** What an old choice brings: the scene, the month it is due, and what it needs to know. */
-export interface Echo { ev: string; at: number; ctx: Ctx }
+export interface Echo { ev: string; at: number; ctx: Ctx; from?: Chosen }
+/** What you said when it was last before you: the scene's title, your answer, and when. */
+export interface Chosen { t: string; l: string; y: number; m: number }
 
 export interface ArcDef {
   key: string;
@@ -44,6 +47,33 @@ const now = (s: GameState) => s.stats.monthsPlayed;
 export const arcOf = (s: GameState, key: string): LifeArc | undefined => s.player.arcs?.[key];
 /** Did he choose this, in this life? */
 export const chose = (s: GameState, key: string, ...what: string[]): boolean => what.some((x) => arcOf(s, key)?.did.includes(x));
+/** Read before an answer is carried out; what it gives back, called after, writes the answer into every thread that it moved
+ *  and every echo that it woke, so that the next scene can say what you did in the one before (the reader's window, and the
+ *  list of what is still open). */
+export function noteChoice(s: GameState): (title: string, label: string) => void {
+  const had = Object.fromEntries(Object.entries(s.player.arcs ?? {}).map(([k, a]) => [k, a.did.length])), echoes = new Set(s.player.echoes ?? []), who = s.playerId, y = s.year, m = now(s);
+  return (t, l) => {
+    if (s.playerId !== who) return;
+    for (const [k, a] of Object.entries(s.player.arcs ?? {})) if (a.did.length > (had[k] ?? 0)) a.last = { t, l, y, m };
+    for (const e of s.player.echoes ?? []) if (!echoes.has(e)) e.from = { t, l, y, m };
+  };
+}
+/** What you did when this was last before you, for the scene now open. */
+export function lastChosen(s: GameState, id: string, c: Ctx): Chosen | undefined {
+  if (c.fromT) return { t: String(c.fromT), l: String(c.fromL), y: Number(c.fromY), m: Number(c.fromM) };
+  return Object.entries(s.player.arcs ?? {}).find(([k, a]) => a.st === id && a.last && (c.k === undefined || id !== 'arcanum' || c.k === k))?.[1].last;
+}
+/** "Two years ago", "last year", "earlier this year": how long since that answer. */
+export function longAgo(s: GameState, c: Chosen): string {
+  const n = now(s) - c.m, y = Math.round(n / 12);
+  return n < 2 ? 'A little while ago' : n < 11 ? `${inWords(n)[0].toUpperCase()}${inWords(n).slice(1)} months ago` : y <= 1 ? 'A year ago' : `${inWords(y)[0].toUpperCase()}${inWords(y).slice(1)} years ago`;
+}
+/** The matters of the house that are not finished, oldest first: those whose next scene is still to come. */
+export function unfinished(s: GameState): { w?: Person; last: Chosen }[] {
+  const open = Object.entries(s.player.arcs ?? {}).filter(([k, a]) => a.st && a.last && a.at < 1e6 && ARC_DEFS.find((d) => d.key === k)?.holds(s, a)).map(([, a]) => ({ w: s.people[a.w], last: a.last! }));
+  const echoes = (s.player.echoes ?? []).filter((e) => e.from).map((e) => ({ w: s.people[String(e.ctx.pid ?? '')], last: e.from! }));
+  return [...open, ...echoes].sort((a, b) => a.last.m - b.last.m);
+}
 /** The thread moves on: what he chose, the scene that follows, and in how many months. */
 export function onward(s: GameState, key: string, what: string, next: string, months: number): void {
   const a = arcOf(s, key);
@@ -98,7 +128,7 @@ export function arcScene(s: GameState): Scene | undefined {
   const e = (s.player.echoes ?? []).filter((x) => x.at <= now(s)).sort((x, y) => x.at - y.at)[0];
   if (!e) return undefined;
   s.player.echoes = s.player.echoes!.filter((x) => x !== e);
-  return shown(s, e.ev, e.ctx);
+  return shown(s, e.ev, e.from ? { ...e.ctx, fromT: e.from.t, fromL: e.from.l, fromY: e.from.y, fromM: e.from.m } : e.ctx);
 }
 /** Lives that share one event: its ctx says which of them, and which scene (engine/arcana.ts, tentLives.ts). */
 const ctxOf = (s: GameState, a: LifeArc): Ctx => ({

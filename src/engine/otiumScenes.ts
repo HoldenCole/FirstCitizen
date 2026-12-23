@@ -22,7 +22,7 @@ export function otiumScenesMonthly(s: GameState): void {
 const back = (s: GameState) => { delete s.flags.otium; return 'you return to public life'; };
 const EV: Record<string, EventDef> = {
   otium_called: {
-    id: 'otium_called', image: '🏛', title: () => 'The Senate sends for you',
+    id: 'otium_called', image: '🏛', title: () => 'The Senate Sends for You',
     valid: (s) => !!s.flags.otium,
     text: () => `Two senators ride up the lane in the dust and find you among the vines. There is trouble in Rome, a quarrel no one in the Curia can settle, and men are saying that only you have the weight left to end it. They have brought your toga.`,
     options: [
@@ -31,7 +31,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   otium_dialogue: {
-    id: 'otium_dialogue', image: '📜', title: () => 'A dialogue in the old manner',
+    id: 'otium_dialogue', image: '📜', title: () => 'A Dialogue in the Old Manner',
     valid: (s) => !!s.flags.otium,
     text: () => `With the mornings your own at last, you begin a dialogue in the manner of Plato: great men of the past, gathered at a villa much like this one, talking about old age, or friendship, or the best form of the state. It would take a year. It might outlive you.`,
     options: [
@@ -43,7 +43,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   otium_visitors: {
-    id: 'otium_visitors', image: '🍇', title: () => 'Visitors at the villa',
+    id: 'otium_visitors', image: '🍇', title: () => 'Visitors at the Villa',
     valid: (s) => !!s.flags.otium,
     text: () => `Your old friends ride out from Rome for the vintage, with gossip, wine and a young senator who wants to meet you. Everyone talks about the elections as if you were still in them.`,
     options: [

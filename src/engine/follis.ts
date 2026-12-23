@@ -185,7 +185,7 @@ const entered = (g: Grade) => `Entered at ${gradeName(g)}: −${dn(gradeTax(g))}
 
 const EV: Record<string, EventDef> = {
   follis_praetor: {
-    id: 'follis_praetor', image: '🏟', title: (s, c) => (SON(s, c) ? `The games of ${shortName(SON(s, c)!)}` : 'A praetor\'s games'),
+    id: 'follis_praetor', image: '🏟', title: (s, c) => (SON(s, c) ? `The Games of ${shortName(SON(s, c)!)}` : 'A Praetor\'s Games'),
     valid: (s, c) => { const p = SON(s, c); return !!p?.alive && !p.exiled && p.familyId === s.playerFamilyId && !isPrinceps(s); },
     text: (s, c) => {
       const p = SON(s, c);
@@ -224,7 +224,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   follis_census: {
-    id: 'follis_census', image: '📜', title: () => 'The follis',
+    id: 'follis_census', image: '📜', title: () => 'The Follis',
     valid: (s) => !isPrinceps(s) && senatorial(s),
     text: (s) => {
       const g = gradeOf(s), f = courtFriend(s);
@@ -259,7 +259,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   follis_crown: {
-    id: 'follis_crown', image: '💰', title: () => 'The Senate\'s gold',
+    id: 'follis_crown', image: '💰', title: () => 'The Senate\'s Gold',
     valid: (s, c) => !!EMP(s, c) && reigningPrinceps(s)?.id === String(c.emp) && !isPrinceps(s),
     text: (s, c) => {
       const N = Number(c.n) || 10, e = EMP(s, c);

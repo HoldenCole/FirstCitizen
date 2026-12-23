@@ -37,7 +37,7 @@ export function wallsMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   walls_paint: {
-    id: 'walls_paint', image: '🖌', title: () => 'Notices on the walls',
+    id: 'walls_paint', image: '🖌', title: () => 'Notices on the Walls',
     text: (s) => `Every wall between the Forum and the Subura is filling with red paint: "The fullers ask you to elect…", "The neighbours ask you to elect…". A gang of sign-painters, who work by night and paint for anyone, have sent their foreman to ask whether ${name(s)} would like his name on the walls too, and how large.`,
     valid: (s) => !!s.player.candidacy,
     options: [
@@ -48,7 +48,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   walls_mock: {
-    id: 'walls_mock', image: '🖌', title: () => 'A notice in your favour',
+    id: 'walls_mock', image: '🖌', title: () => 'A Notice in Your Favour',
     text: (s, c) => `Your freedman wakes you with a face like a funeral. On the wall of the fullers' yard, in fine red letters a yard high, someone has painted: "${String(c.who).replace(/^the /, 'All the ').replace(/^./, (x) => x.toUpperCase())} ask you to elect ${name(s)}." Half of Rome has already walked past it, and your rival's friends were seen buying wine for the painters.`,
     valid: (s) => !!s.player.candidacy,
     options: [

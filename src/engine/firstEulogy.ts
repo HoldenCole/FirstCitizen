@@ -22,7 +22,7 @@ const eligible = (s: GameState) => { const a = age(s, player(s)); return a >= 10
 
 const EV: Record<string, EventDef> = {
   child_eulogy: {
-    id: 'child_eulogy', image: '🗣', title: () => 'Your first speech',
+    id: 'child_eulogy', image: '🗣', title: () => 'Your First Speech',
     weight: (s) => (eligible(s) && !s.flags.childEulogy ? 4 : 0), cooldown: 999,
     valid: eligible,
     text: (s) => `${shortName(deadMatron(s)!)} is to be buried, and the family has decided that you will give the funeral speech from the Rostra: the youngest of the house, in his boy's toga, praising the dead before the whole Forum. It has been done before. Everyone who matters will be there to see what kind of man you are going to be.\n\nYou have nine days.`,

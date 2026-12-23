@@ -34,7 +34,7 @@ export function theatreMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   stone_theatre: {
-    id: 'stone_theatre', image: '🏛', title: () => 'A theatre of stone',
+    id: 'stone_theatre', image: '🏛', title: () => 'A Theatre of Stone',
     text: () => 'Every festival the aediles put up a wooden stage and wooden benches on the Campus Martius, and every festival they pull them down again, because the Fathers decided long ago that a permanent theatre would make the Roman people soft. The last time censors began one in stone, the Senate had it demolished half built.\n\nAn architect from Greece has brought you drawings: a great half-circle of seats for forty thousand, a portico of gardens behind the stage, a hall where the Senate itself might meet, and room in it for a statue. He has a suggestion about the Fathers, too: put a temple at the top of the seats, and the seats become its steps.',
     options: [
       { label: 'Build it, and put a temple of Venus Victrix at the top.', hint: () => `−${SHRINE.toLocaleString()}; ${Math.round((1 - FIG_LEAF) * 100)}% it stands: dignitas +20, popularity +8, pietas +2, a lasting work in your name, Optimates −3; ${Math.round(FIG_LEAF * 100)}% the Senate sees through the shrine and has the seats torn down (dignitas −5, pietas +2)`,

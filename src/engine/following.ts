@@ -45,7 +45,7 @@ export function followingMonthly(s: GameState): void {
 const P = (s: GameState, c: Record<string, unknown>) => s.people[String(c.pid)];
 const EV: Record<string, EventDef> = {
   follower_offer: {
-    id: 'follower_offer', image: '🧑‍🤝‍🧑', title: (s, c) => `${shortName(P(s, c))} asks to be your man`,
+    id: 'follower_offer', image: '🧑‍🤝‍🧑', title: (s, c) => `${shortName(P(s, c))} Asks to Be Your Man`,
     valid: (s, c) => !!P(s, c)?.alive && followers(s).length < MAX_FOLLOWERS,
     text: (s, c) => `${shortName(P(s, c))}, a young senator of ${age(s, P(s, c))}, has walked behind you to the Senate three mornings running. Today he asks it outright: may he count himself one of your men? ${followers(s).length ? `You have ${followers(s).length} already.` : 'You have none yet; a consular without a following is a monument, not a power.'}${friendSon(s, P(s, c)) ? ` He is the son of ${shortName(friendSon(s, P(s, c))!)}, ${(s.player.friends ?? []).includes(friendSon(s, P(s, c))!.id) ? 'your friend since boyhood' : 'your sworn friend'}, and says his father sent him.` : ''}`,
     options: [
@@ -55,7 +55,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   follower_ask: {
-    id: 'follower_ask', image: '🙏', title: (s, c) => `${shortName(P(s, c))} needs you`,
+    id: 'follower_ask', image: '🙏', title: (s, c) => `${shortName(P(s, c))} Needs You`,
     valid: (s, c) => followers(s).some((p) => p.id === String(c.pid)),
     text: (s, c) => `${shortName(P(s, c))}, one of your men, ${ASKS.find((a) => a.key === c.key)!.ask}. The others are watching to see what being your man is worth.`,
     options: [

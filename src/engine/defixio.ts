@@ -78,9 +78,9 @@ export function defixioMonthly(s: GameState): void {
 /** The women who sell this. One who is condemned, or whipped out of the city, does not come back: the next has her own trade
  *  and her own place (flag defixioGone counts those who are gone). */
 const SELLERS = [
-  { who: 'An old woman who sells charms by the tombs outside the Esquiline Gate', her: 'The old woman who sold charms by the tombs outside the Esquiline Gate', way: 'write {name}\'s name on lead, give him to the gods below, and drop him in a fresh grave. His tongue will stick, his feet will stumble', back: 'goes back to her tombs', end: 'outside the Esquiline Gate, near the tombs where she sold her charms', title: 'The woman by the tombs', goods: 'a basket of lead sheets and a jar of something no one will taste' },
-  { who: 'A Marsian woman who keeps snakes in a yard behind the Circus Maximus', her: 'The Marsian woman who kept snakes behind the Circus Maximus', way: 'bury a wax man with {name}\'s name on his chest under the turning post, where the wheels go over him. He will not sleep, she says, and then he will not get up', back: 'goes back to her snakes', end: 'and her snakes are killed the same day by boys with sticks', title: 'The woman with the snakes', goods: 'a sack of wax men and a box nobody will open' },
-  { who: 'A widow from Thessaly, who tells fortunes over a dyer\'s shop in the Subura,', her: 'The Thessalian widow who told fortunes over a dyer\'s shop in the Subura', way: 'sew {name}\'s name into the mouth of a dead cockerel and put it down a well. He will open his own mouth in the Senate, and nothing will come out', back: 'goes back to her room over the dyer\'s', end: 'and the dyer lets her room within the week', title: 'The widow over the dyer\'s', goods: 'a bundle of needles, feathers and names' },
+  { who: 'An old woman who sells charms by the tombs outside the Esquiline Gate', her: 'The old woman who sold charms by the tombs outside the Esquiline Gate', way: 'write {name}\'s name on lead, give him to the gods below, and drop him in a fresh grave. His tongue will stick, his feet will stumble', back: 'goes back to her tombs', end: 'outside the Esquiline Gate, near the tombs where she sold her charms', title: 'The Woman by the Tombs', goods: 'a basket of lead sheets and a jar of something no one will taste' },
+  { who: 'A Marsian woman who keeps snakes in a yard behind the Circus Maximus', her: 'The Marsian woman who kept snakes behind the Circus Maximus', way: 'bury a wax man with {name}\'s name on his chest under the turning post, where the wheels go over him. He will not sleep, she says, and then he will not get up', back: 'goes back to her snakes', end: 'and her snakes are killed the same day by boys with sticks', title: 'The Woman with the Snakes', goods: 'a sack of wax men and a box nobody will open' },
+  { who: 'A widow from Thessaly, who tells fortunes over a dyer\'s shop in the Subura,', her: 'The Thessalian widow who told fortunes over a dyer\'s shop in the Subura', way: 'sew {name}\'s name into the mouth of a dead cockerel and put it down a well. He will open his own mouth in the Senate, and nothing will come out', back: 'goes back to her room over the dyer\'s', end: 'and the dyer lets her room within the week', title: 'The Widow over the Dyer\'s', goods: 'a bundle of needles, feathers and names' },
 ];
 const seller = (s: GameState) => SELLERS[(s.flags.defixioGone ?? 0) % SELLERS.length];
 const gone = (s: GameState) => { s.flags.defixioGone = (s.flags.defixioGone ?? 0) + 1; };
@@ -125,7 +125,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   defixio_found: {
-    id: 'defixio_found', image: '📜', title: () => 'Lead under the floor',
+    id: 'defixio_found', image: '📜', title: () => 'Lead Under the Floor',
     valid: (s, c) => !!E(s, c)?.alive,
     text: () => `Your steward, mending the floor of the dining room, finds a rolled sheet of lead pierced with a bronze nail. Unrolled, it has your name scratched on it backwards, and below it: "I give him to the gods below. Bind his tongue, his mind, his hands." The household is frightened. Someone in Rome hates you enough to pay for this, and someone in your house let them in.`,
     options: [
@@ -142,7 +142,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   defixio_trial: {
-    id: 'defixio_trial', image: '⛓', title: () => 'The charm-seller is taken',
+    id: 'defixio_trial', image: '⛓', title: () => 'The Charm-seller Is Taken',
     text: (s, c) => `${seller(s).her} has been taken up, with ${seller(s).goods}. ${court(s)}. The law punishes the man who buys as surely as the woman who sells, and her clients' names are the only coin she has left.${E(s, c) ? ` Among her things they found ${shortName(E(s, c))}'s name, written backwards.` : ''} Your cook says she has asked after you.`,
     options: [
       { label: `Buy her silence (${SILENCE.toLocaleString('en-US')} denarii, through her gaoler).`,

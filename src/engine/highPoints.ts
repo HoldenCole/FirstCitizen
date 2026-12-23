@@ -5,6 +5,7 @@
 import type { GameState } from './types';
 import { PROVINCES, provinceNameIn } from '../data/world';
 import { friendsNow, swornBond } from './intima';
+import { inWords } from './house';
 import { headSinceOf } from './iterVitae';
 import { throneDeed } from './throneRoad';
 import { player, shortName, yearLabel } from './util';
@@ -36,7 +37,7 @@ export function lifeDeeds(s: GameState): string[] {
     if (j.what === 'embassy') out.push({ y: j.y, t: `he spoke for Rome before foreign kings in ${yearLabel(j.y)}` });
   }
   const staff = mine.filter((j) => j.what === 'staff');
-  if (staff.length > 1) out.push({ y: staff[0].y, t: `he served ${staff.length} campaigns on the staffs of other men` });
+  if (staff.length > 1) out.push({ y: staff[0].y, t: `he served ${inWords(staff.length)} campaigns on the staffs of other men` });
   const seen = new Set<string>();
   const told = out.sort((a, b) => a.y - b.y).filter((x) => { const k = x.t.replace(/\d+/g, '').slice(0, 28); return !seen.has(k) && !!seen.add(k); }).slice(0, 5).map((x) => x.t);
   // the throne is not one deed among five: it is told whatever else is left out, and last of them (R554)

@@ -187,7 +187,7 @@ const houseOf = (s: GameState, p: Person) => gentes(s.families[p.familyId]?.nome
 
 const EV: Record<string, EventDef> = {
   imper_village: {
-    id: 'imper_village', image: '📜', title: (_s, c) => (skaptopara(c) ? 'The petition of Skaptopara' : 'A village petitions you'),
+    id: 'imper_village', image: '📜', title: (_s, c) => (skaptopara(c) ? 'The Petition of Skaptopara' : 'A Village Petitions You'),
     valid: (s) => isPrinceps(s),
     text: (_s, c) => (skaptopara(c)
       ? 'Aurelius Pyrrus, a soldier of the Tenth Cohort of your Guard, has brought a petition from his own village, Skaptopara in Thrace, where he owns land. The village lies by hot springs, between two army camps, two miles from a great fair. Soldiers and officials on their way to the springs and the fair leave the high road, quarter themselves on the villagers and take food and fodder without paying. The governors have sent orders, and the orders have been ignored. The village has shrunk from many households to a few. If you do nothing, they write, they will leave the homes of their fathers, and your treasury will lose their taxes.'
@@ -206,7 +206,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   imper_brigade: {
-    id: 'imper_brigade', image: '🔥', title: (_s, c) => (named(c) ? 'A fire brigade for Nicomedia?' : 'A fire brigade?'),
+    id: 'imper_brigade', image: '🔥', title: (_s, c) => (named(c) ? 'A Fire Brigade for Nicomedia?' : 'A Fire Brigade?'),
     valid: (s) => isPrinceps(s),
     text: (_s, c) => `${writer(c)}: ${named(c) ? 'while he was away on circuit, a fire ran through Nicomedia and burned many houses and two public buildings, the old men\'s hall and the temple of Isis, though a street runs between them' : 'a fire has run through one of his cities and burned whole streets'}. The wind spread it, and so did the townsmen, who stood and watched: there was not a pump or a bucket in the place. He asks leave to form a guild of craftsmen to fight fires, a hundred and fifty men at most. He will admit no one who is not a craftsman, and so few are easily watched. In the Greek cities, every club ends in politics.`,
     options: [
@@ -222,7 +222,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   imper_bath: {
-    id: 'imper_bath', image: '🛁', title: (_s, c) => (named(c) ? 'A new bath for Prusa?' : 'A new bath?'),
+    id: 'imper_bath', image: '🛁', title: (_s, c) => (named(c) ? 'A New Bath for Prusa?' : 'A New Bath?'),
     valid: (s) => isPrinceps(s),
     text: (_s, c) => `${writer(c)}: the people of ${named(c) ? 'Prusa' : 'one of his towns'} have a bath that is old and filthy, and they beg leave to build a new one. He thinks it can be granted. The money can come from debts he is recovering for the town, and from what the townsmen now spend on oil for the bathers.`,
     options: [
@@ -237,7 +237,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   imper_foundling: {
-    id: 'imper_foundling', image: '👶', title: () => 'Born free?',
+    id: 'imper_foundling', image: '👶', title: () => 'Born Free?',
     valid: (s) => isPrinceps(s),
     text: (s, c) => `${writer(c)} with a question, he says, that touches the whole province: the children the Greeks call threptoi, born free, left out to die on the rubbish heaps, and picked up and raised as slaves. One of them, a young woman named ${at(NAMES, c.name)}, has proved she was born free; the man who raised her will let her go only if she repays the cost of her keep for twenty years. ${named(c) ? 'He has found letters of earlier emperors to Achaea and to Sparta, and nothing for Bithynia.' : `He has found rulings of ${republic(s) ? 'the Senate and of earlier governors' : 'earlier emperors'} for other provinces, and nothing for his own.`}`,
     options: [
@@ -252,7 +252,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   imper_road: {
-    id: 'imper_road', image: '🐎', title: () => 'A woman on the road',
+    id: 'imper_road', image: '🐎', title: () => 'A Woman on the Road',
     valid: (s) => isPrinceps(s),
     text: (s, c) => `You are riding out with your escort when a woman pushes through to your horse and holds up a petition: ${at(WOES, c.v)}. You tell her you have no time today. She shouts after you, loud enough for the whole column to hear: "${republic(s) ? 'Then stop ruling us!' : 'Then stop being emperor!'}" The column has halted. Everyone is looking at you.`,
     options: [
@@ -264,7 +264,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   imper_joke: {
-    id: 'imper_joke', image: '🎭', title: () => 'A joke at dinner',
+    id: 'imper_joke', image: '🎭', title: () => 'A Joke at Dinner',
     valid: (s, c) => { const p = J(s, c); return isPrinceps(s) && !!p?.alive && !p.exiled; },
     text: (s, c) => { const p = J(s, c); return `An informer has charged ${jokerName(s, c)}${p ? `, a senator of the ${houseOf(s, p)},` : ''} with treason. At a dinner, before witnesses, he ${at(JOKES, c.v)}. Everyone laughed, and one of the guests was paid to remember. The consuls have brought the charge before the Senate, and the Senate waits to hear what you want before it votes.${s.flags.delatores ? ' Since you began to reward informers, they bring you every joke in Rome.' : ''}`; },
     options: [

@@ -34,7 +34,7 @@ const old = (s: GameState, f: Person): string => { const d = tellingDeed(s, f); 
 
 const EV: Record<string, EventDef> = {
   old_friend: {
-    id: 'old_friend', image: '🚪', title: (s, c) => `${shortName(s.people[String(c.fid)])} at the door`,
+    id: 'old_friend', image: '🚪', title: (s, c) => `${shortName(s.people[String(c.fid)])} at the Door`,
     text: (s, c) => { const f = s.people[String(c.fid)]; return `Your doorkeeper sorts the morning crowd as great houses do: senators and the men who matter in the first admission, the rest in the second, the clients in the mass. Halfway down the line, in a toga that has been carefully cleaned, stands ${shortName(f)}.\n\n${old(s, f)} He has not asked you for anything in years, and he is not asking now. He is only waiting his turn, and he has seen you notice him.`; },
     valid: (s, c) => !!s.people[String(c.fid)]?.alive,
     options: [

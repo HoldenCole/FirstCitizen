@@ -30,7 +30,7 @@ const name = (s: GameState, c: Record<string, unknown>, k: string) => { s.sflags
 
 const EV: Record<string, EventDef> = {
   tutor_will: {
-    id: 'tutor_will', image: '🖋', title: () => 'A guardian for the boy',
+    id: 'tutor_will', image: '🖋', title: () => 'A Guardian for the Boy',
     valid: (s, c) => !!s.people[String(c.heir)]?.alive,
     text: (s, c) => `Your lawyer has the will open on the table, and has stopped at the clause he always stops at with men of your age. ${shortName(s.people[String(c.heir)])} is ${age(s, s.people[String(c.heir)]) || 'not yet a year old'}. If you die before he takes the toga, someone will hold the estate for him, and the law will take the man you name here over any kinsman. "Choose," he says, "as if you were choosing the man who will rob him. Because if you choose badly, that is what he will be."`,
     options: [

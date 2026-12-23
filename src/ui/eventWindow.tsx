@@ -17,6 +17,7 @@ import { talkMark } from '../engine/sermo';
 import { age, shortName, yearLabel } from '../engine/util';
 import { monthsFor } from '../data/world';
 import { EventText, Modal, Portrait } from './common';
+import { lastChosen, longAgo, type Chosen } from '../engine/sui';
 import { ChoiceFacts, Facts } from './factList';
 import { readChoice, readResult, shutLine } from './facts';
 import { lastBy, typing } from './keys';
@@ -29,7 +30,11 @@ import { store, type Shown } from './store';
 import { closeTutorial, tutorialActive } from './tutorial';
 
 /** The head of the window as it stood when the choice was made, kept for the telling of what came of it. */
-export interface EventScene { id: string; title: string; view: PlaceView; where: string; date: string; arc?: { name: string; stage: number; of: number }; cast: Person[]; letter: boolean; chose?: string }
+export interface EventScene { id: string; title: string; view: PlaceView; where: string; date: string; arc?: { name: string; stage: number; of: number }; /** what you did when this was last before you */ since?: string; cast: Person[]; letter: boolean; chose?: string }
+
+/** "Two years ago you chose “Go home by another street, and say nothing.”" The answer is given in its own words. */
+export const answerWords = (l: string): string => `“${l.trim().replace(/[“”"]/g, (_m, at: number, all: string) => ((all.slice(0, at).match(/[“”"]/g) ?? []).length % 2 ? '’' : '‘'))}”`;
+const sinceOf = (s: GameState, c: Chosen | undefined): string | undefined => c && `${longAgo(s, c)} you chose ${answerWords(c.l)}`;
 
 function sceneNow(s: GameState): EventScene | undefined {
   const pe = s.pending[0], ev = pe && EVENTS[pe.eventId]; if (!ev) return undefined;
@@ -42,6 +47,7 @@ function sceneNow(s: GameState): EventScene | undefined {
     // an hour out of the histories (hg_) is told where it happened, a captive's days where he is held, an inn or a robber where the
     // road has got to, and the Senate's gold crown is carried to Constantinople: their own words say it
     where: /^(hg|pirates|iter)_|^vis_tricennalia$/.test(pe.eventId) ? '' : where, date: `${monthsFor(y)[m]}, ${yearLabel(y)}`,
+    since: sinceOf(s, lastChosen(s, pe.eventId, pe.ctx)),
     // the story's name over the scene's, unless they are the same words or it is a story of one scene
     ...(ev.arc && ev.arc.of > 1 ? { arc: { name: ARCS[ev.arc.id]?.title === title ? '' : ARCS[ev.arc.id]?.title ?? '', stage: ev.arc.stage, of: ev.arc.of } } : {}),
   };
@@ -58,6 +64,7 @@ function Head({ s, sc }: { s: GameState; sc: EventScene }) {
         {sc.arc && <div class="ev-arc">{sc.arc.name}<ol class="ev-steps" aria-label={`Stage ${sc.arc.stage} of ${sc.arc.of}`}>{Array.from({ length: sc.arc.of }, (_, i) => <li key={i} class={i + 1 < sc.arc!.stage ? 'past' : i + 1 === sc.arc!.stage ? 'now' : ''} />)}</ol></div>}
         <h2>{sc.title}</h2>
         <p class="ev-where">{where}{sc.date}</p>
+        {sc.since && !sc.chose && <p class="ev-since">{sc.since}</p>}
       </div>
     </div>
   );

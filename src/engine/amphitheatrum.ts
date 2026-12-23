@@ -19,7 +19,7 @@ export function amphitheatrumMonthly(s: GameState): void {
 const emp = (s: GameState) => reigningPrinceps(s);
 const EV: Record<string, EventDef> = {
   amphitheatrum: {
-    id: 'amphitheatrum', image: '🏟', title: () => 'A hundred days of games',
+    id: 'amphitheatrum', image: '🏟', title: () => 'A Hundred Days of Games',
     text: (s) => `Where Nero's lake stood, ${emp(s) ? shortName(emp(s)!) : 'the emperor'} opens the great amphitheatre ${emp(s)?.hist === 'titus' ? 'his father' : 'an emperor before him'} began: four storeys of travertine, fifty thousand seats, an awning worked by sailors from the fleet. The games will last a hundred days. On the first, five thousand beasts die; later they will flood the arena for a sea-fight. ${player(s).senator ? 'The senators sit in the front rows in their togas, where the emperor can see who came and who did not.' : 'The tickets are free, and the crowd fights for them.'}`,
     options: [
       { label: 'Go every day you can.', hint: (s) => `Stress −5; popularity +1${emp(s) ? `; ${shortName(emp(s)!)} +5 (he sees you there)` : ''}`,

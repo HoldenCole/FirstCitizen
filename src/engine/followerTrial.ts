@@ -45,7 +45,7 @@ const convicted = (s: GameState, c: Record<string, unknown>, how: string) => {
 
 const EV: Record<string, EventDef> = {
   ftrial_charge: {
-    id: 'ftrial_charge', image: '⚖', title: (s, c) => `${shortName(F(s, c))} is charged`,
+    id: 'ftrial_charge', image: '⚖', title: (s, c) => `${shortName(F(s, c))} Is Charged`,
     valid: (s, c) => followers(s).some((p) => p.id === String(c.pid)) && !!A(s, c)?.alive,
     text: (s, c) => `${shortName(A(s, c))} has charged ${shortName(F(s, c))}, one of your men, with extortion in his province. Everyone knows whom the charge is really aimed at. ${shortName(F(s, c))} comes to your house in mourning grey, unshaven, and waits in the atrium.`,
     options: [
@@ -63,7 +63,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   ftrial_speech: {
-    id: 'ftrial_speech', image: '🗣', title: (s, c) => `The trial of ${shortName(F(s, c))}`,
+    id: 'ftrial_speech', image: '🗣', title: (s, c) => `The Trial of ${shortName(F(s, c))}`,
     valid: (s, c) => !!F(s, c)?.alive && !F(s, c).exiled,
     text: (s, c) => `The benches are full. ${shortName(A(s, c))} has witnesses from the province and the accounts of a tax-farmer. Your other followers sit behind the accused in grey. It is your turn to speak.`,
     options: [

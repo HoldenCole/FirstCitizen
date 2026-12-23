@@ -23,7 +23,7 @@ const done = (s: GameState, how: string) => { s.sflags.portrait = how; return fx
 
 const EV: Record<string, EventDef> = {
   portrait: {
-    id: 'portrait', image: '🗿', title: () => 'Your face in marble',
+    id: 'portrait', image: '🗿', title: () => 'Your Face in Marble',
     text: (s) => `The sculptor is a Greek from ${s.year < -60 ? 'Athens' : 'Aphrodisias'} with clay under his nails, and he has been walking round you for an hour, measuring your skull with his fingers. ${style(s) === 'republic' ? 'Every senator of your age wants the truth in marble, he says: the years, the cares of the Republic, all of it.' : style(s) === 'augustan' ? 'Most of his patrons now, he says, prefer to be shown as the Princeps is, as they were at thirty, or as they should have been.' : `Since ${s.year > 138 ? 'the divine Hadrian' : 'Hadrian came to the throne'}, he says, every man of substance has a beard like Plato's; he can give you a beard.`} How does ${player(s).praenomen} wish to be remembered? The fee is ${FEE.toLocaleString()}.`,
     options: [
       { label: 'Every wrinkle, every year: the truth.', blocked: poor, hint: (s) => `−${FEE}; dignitas +${style(s) === 'republic' ? 4 : 2}${style(s) === 'republic' ? ', the optimates +2' : ''}; the bust stands in your atrium for your heirs`,

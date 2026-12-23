@@ -100,7 +100,9 @@ function clause(t: string, mode: Mode): Fact[] {
 function list(t: string, mode: Mode, strict = false): Fact[] | undefined {
   const bits = cut(t.replace(/\.$/, ''), /[,;]/), out: Fact[] = []; let open = '';
   const flush = (): void => { if (open) { out.push(...clause(open, mode)); open = ''; } };
-  for (const b of bits) {
+  for (const bit of bits) {
+    // "learning +1, and 40%: oratory +1": each stands on a line of its own, and needs no "and"
+    const b = open ? bit : { ...bit, t: bit.t.replace(/^and (?=\S)/, '') };
     const f = factOf(b.t, mode) ?? (/^and /.test(b.t) ? factOf(b.t.slice(4), mode) : undefined), two = f ? undefined : clause(b.t, mode);
     // "his opinion −1, now 99"
     if (/^now [\d,]+(?:\/\d+)?(?:, \w+)?$/.test(b.t) && !open && out.length) { if (mode === 'figures') out[out.length - 1] = { ...out[out.length - 1], note: `(${b.t})` }; continue; }
@@ -135,7 +137,7 @@ export function readChoice(hint: string, mode: Mode): Part[] {
   if (m) {
     const at = m.index, start = at + m[1].length, rest = shield(text).slice(start), w = WRONG.exec(rest), o = ELSE.exec(rest), alt = w && (!o || w.index < o.index) ? w : undefined, e = alt ?? o;
     if (e) {
-      const told = /(?:^|; |(?<=[a-z\d)])\. )([^;:]{3,40}): $/.exec(text.slice(0, at)), before = text.slice(0, told ? told.index : at).replace(/[;,.:]\s*$/, ''), a = text.slice(start, start + e.index); let b = text.slice(start + e.index + e[0].length), after = '';
+      const told = /(?:^|; |(?<=[a-z\d)])\. )([^;:]{3,40}): $/.exec(text.slice(0, at)), before = text.slice(0, told ? told.index : at).replace(/(?:[;,.:]|,? and)\s*$/, ''), a = text.slice(start, start + e.index); let b = text.slice(start + e.index + e[0].length), after = '';
       // a second die after the first: its own fork
       const next = [...shield(b).matchAll(/[;.] (?=(?:[A-Z]?[a-z]+(?: [a-z]+)? check:? )?\d{1,3}%)/g)].find((x) => ELSE.test(shield(b).slice(x.index + 2)));
       if (next) { after = b.slice(next.index + 2); b = b.slice(0, next.index); }

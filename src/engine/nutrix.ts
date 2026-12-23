@@ -16,7 +16,7 @@ const mother = (s: GameState, c: Record<string, unknown>) => s.people[kid(s, c)?
 
 const EV: Record<string, EventDef> = {
   birth_nurse: {
-    id: 'birth_nurse', image: '🍼', title: () => 'The nurse',
+    id: 'birth_nurse', image: '🍼', title: () => 'The Nurse',
     valid: (s, c) => !!kid(s, c)?.alive,
     text: (s, c) => { const k = kid(s, c); const m = mother(s, c); const him = k.gender === 'f' ? 'her' : 'him'; return `The question every house asks: who will nurse ${shortName(k)}? ${m?.alive ? `${shortName(m)} could nurse ${him} herself, as the mothers of the old Republic did, and as the philosophers keep saying a good mother should.` : 'The child\'s mother is dead.'} The rich hire a Greek woman, so the child's first words are good ones. Most houses simply give the baby to a slave woman who has one of her own, and the two children grow up together.`; },
     options: [

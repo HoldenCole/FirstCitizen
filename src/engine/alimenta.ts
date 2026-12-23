@@ -42,7 +42,7 @@ const princ = (s: GameState, d: number) => { const pr = reigningPrinceps(s); if 
 
 const EV: Record<string, EventDef> = {
   alimenta: {
-    id: 'alimenta', image: '🌾', title: () => 'Bread for the children',
+    id: 'alimenta', image: '🌾', title: () => 'Bread for the Children',
     text: (s) => `The imperial procurator for the alimenta has come down to your town with a clerk and a bronze tablet still blank. The Princeps will lend ${capital(s).toLocaleString()} against your estates, about a twelfth of what they are worth; you, and whoever holds the land after you, will pay ${interest(capital(s)).toLocaleString()} a year to the town for ever, and with it the town will feed its poor boys and girls every month. Your neighbours are signing. The procurator has your name ready to cut.`,
     options: [
       { label: 'Pledge the land and take the loan.', hint: (s) => `+${capital(s).toLocaleString()} now; −${interest(capital(s)).toLocaleString()} every January, for you and your heirs; the Princeps' opinion +5, clients +4`,

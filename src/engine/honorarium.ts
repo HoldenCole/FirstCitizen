@@ -125,7 +125,7 @@ const closed = (s: GameState) => { s.flags.honorTaken = 0; };
 
 const EV: Record<string, EventDef> = {
   honorarium_gift: {
-    id: 'honorarium_gift', image: '🎁', title: () => 'A grateful client',
+    id: 'honorarium_gift', image: '🎁', title: () => 'A Grateful Client',
     text: (s, c) => `${GIFT_OPEN[Number(c.open)] ?? GIFT_OPEN[0]} He wants you to have ${OFFER[FORM(c)](s, fmtMoney(AMT(c)))}. ${lawLine(s)}`,
     options: [
       { label: 'Refuse it: an advocate pleads for honour.',
@@ -155,7 +155,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   honorarium_accuser: {
-    id: 'honorarium_accuser', image: '📜', title: () => 'The gifts are remembered',
+    id: 'honorarium_accuser', image: '📜', title: () => 'The Gifts Are Remembered',
     valid: (s) => taken(s) > 0 && !player(s).exiled,
     text: (s, c) => `${ACC_OPEN[Number(c.open)] ?? ACC_OPEN[0]} Over the years you have taken ${fmtMoney(taken(s))} denarii in "gifts" for your pleading, and he threatens to prosecute you for it.${accLaw(s)}`,
     options: [

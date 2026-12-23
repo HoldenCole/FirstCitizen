@@ -43,7 +43,7 @@ export function tutelaMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   tutela_named: {
-    id: 'tutela_named', image: '📜', title: () => 'Named in a dead friend\'s will',
+    id: 'tutela_named', image: '📜', title: () => 'Named in a Dead Friend\'s Will',
     valid: (s, c) => !!s.people[String(c.boy)]?.alive,
     text: (s, c) => { const d = s.people[String(c.dead)]; const b = s.people[String(c.boy)]; return `${shortName(d)}'s will has been opened before witnesses, and your name is in it: guardian of his son ${shortName(b)}, who is ${age(s, b)}, until the boy comes of age. The estate is worth perhaps ${(wardEstate(s, b) / 1000).toLocaleString()} thousand denarii, all of it to pass through your hands. You may decline; most men would not dare.`; },
     options: [
@@ -54,7 +54,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   tutela_year: {
-    id: 'tutela_year', image: '🧮', title: () => 'Your ward\'s accounts',
+    id: 'tutela_year', image: '🧮', title: () => 'Your Ward\'s Accounts',
     valid: (s) => !!ward(s),
     text: (s) => { const w = ward(s)!; return `${shortName(w)} is ${age(s, w)} now. His estate, ${estate(s).toLocaleString()} on the books, sits in your study in its own chests and ledgers. His steward has a proposal for the rents; a banker you know has an opportunity; and it would be very easy, and very usual, for a little of the boy's money to stay with the man doing all the work.${(s.flags.tutelaSkim ?? 0) > 0 ? ` (${(s.flags.tutelaSkim ?? 0).toLocaleString()} has already stayed.)` : ''}`; },
     options: [
@@ -68,7 +68,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   tutela_account: {
-    id: 'tutela_account', image: '⚖', title: () => 'The account of the guardianship',
+    id: 'tutela_account', image: '⚖', title: () => 'The Account of the Guardianship',
     valid: (s) => !!ward(s),
     text: (s) => { const w = ward(s)!; return `${shortName(w)} has taken the toga of manhood, and with it his estate. He comes to your house with his own advocate, very correct, to receive the account of your guardianship. ${(s.flags.tutelaSkim ?? 0) > 0 ? 'You know what is in the ledgers. The question is whether his advocate will.' : 'There is nothing in the ledgers you would not show his father.'}`; },
     options: [

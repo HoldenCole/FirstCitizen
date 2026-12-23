@@ -145,7 +145,7 @@ const audientia = (s: GameState) =>
 
 const EV: Record<string, EventDef> = {
   episc_hearing: {
-    id: 'episc_hearing', image: '⚖', title: () => 'Summoned to the bishop\'s hearing',
+    id: 'episc_hearing', image: '⚖', title: () => 'Summoned to the Bishop\'s Hearing',
     valid: (s) => live(s),
     text: (s, c) => `${(CLAIMS[String(c.who)] ?? CLAIMS.neighbour)(c)} He has not gone to the ${judge(s)}. He has taken it to ${hall(s)}: ${audientia(s)} The bishop hears such suits every morning, until the hour of his meal.\n\n${isChristian(s)
       ? 'He is your own bishop: you take the bread from his hand every Sunday, and Paul told the Corinthians to bring their quarrels to the saints, not to the courts of unbelievers.'
@@ -184,7 +184,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   episc_asylum: {
-    id: 'episc_asylum', image: '🕯', title: (_s, c) => `${N(c)} at the altar`,
+    id: 'episc_asylum', image: '🕯', title: (_s, c) => `${N(c)} at the Altar`,
     valid: (s) => live(s),
     text: (s, c) => {
       const lead = debtor(c)
@@ -240,7 +240,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   episc_penance: {
-    id: 'episc_penance', image: '⛪', title: () => 'Barred from the altar',
+    id: 'episc_penance', image: '⛪', title: () => 'Barred from the Altar',
     valid: (s) => isChristian(s) && !player(s).exiled,
     text: (s) => `On Sunday a deacon stops you at the chancel rail: the bishop has barred you from communion for violating the church's sanctuary, until you have done public penance.${s.year >= 391 ? ' A bishop has done it to an emperor: after the massacre at Thessalonica, Ambrose of Milan kept Theodosius from the sacrament until he laid aside his purple and wept for his sin before the whole church.' : ''} The congregation watches to see what you will do.`,
     options: [

@@ -50,7 +50,7 @@ export function partesMonthly(s: GameState): void {
 const buy = (s: GameState, n: number) => { s.flags.partes = partes(s) + n; return fx.join(`Your front man buys ${n.toLocaleString('en-US')} denarii of shares in your name and his own`, fx.money(s, -n)); };
 const EV: Record<string, EventDef> = {
   partes_offer: {
-    id: 'partes_offer', image: '📈', title: () => 'Shares in a tax company',
+    id: 'partes_offer', image: '📈', title: () => 'Shares in a Tax Company',
     valid: (s) => companiesOpen(s) && !partes(s),
     text: (s) => `An equestrian friend has a place in ${farms(s)}, and ${lets(s)} letting the contracts again. Shares are changing hands on the steps of the temple of Castor. A senator may not bid for a public contract, but nobody asks whose money is behind a knight's name.`,
     options: [
@@ -62,7 +62,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   partes_ask: {
-    id: 'partes_ask', image: '🤝', title: () => 'The company calls in a favour',
+    id: 'partes_ask', image: '🤝', title: () => 'The Company Calls in a Favour',
     valid: (s) => partes(s) > 0,
     text: (s) => `Your front man comes with the company's chairman. ${asia(s) ? 'The contract for Asia was bid too high, and the harvest was poor; they want the Senate to let them off a third of what they owe.' : 'Two of their supply ships went down off Spain, or so they swear, and the state promised to bear the loss of cargoes sunk by storm; they want the Senate to pay, and the Senate is asking questions.'} They know whose money is in their chest, and they let you know that they know.`,
     options: [

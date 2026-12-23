@@ -23,7 +23,7 @@ export function rivalLettersMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   rival_letters: {
-    id: 'rival_letters', image: '✉', title: (s, c) => `${shortName(s.people[String(c.rid)])}'s letters`,
+    id: 'rival_letters', image: '✉', title: (s, c) => `${shortName(s.people[String(c.rid)])}'s Letters`,
     text: (s, c) => { const r = s.people[String(c.rid)]; return `A thin Greek with ink on his fingers is waiting in your atrium. He was ${shortName(r)}'s secretary for eleven years, until last month, when his master turned him out over a missing cup he did not take. He has brought a box. In it are copies of his master's letters: to his friends, to his creditors, about you. He would like ${PRICE.toLocaleString()} denarii, and a ship to somewhere else.`; },
     valid: (s, c) => !!s.people[String(c.rid)]?.alive,
     options: [

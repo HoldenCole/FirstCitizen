@@ -30,7 +30,7 @@ export function devotioMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   devotio: {
-    id: 'devotio', image: '🗡', title: () => 'The devotion',
+    id: 'devotio', image: '🗡', title: () => 'The Devotion',
     valid: (s) => !!war(s),
     text: (s) => `The battle is going against you. The left is breaking, the enemy pressing at the camp, and ${war(s)!.name} can smell the end of your army. Beside you the pontiff who marches with the legions is very pale; he knows what you might ask him.\n\nThere is an old rite, older than the Republic: a general may devote himself, and with him the legions of the enemy, to the gods below and to Earth, and then ride into the enemy to die. The Decii did it, father and son, and both times the battle turned.`,
     options: [

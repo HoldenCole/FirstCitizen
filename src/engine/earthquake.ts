@@ -24,7 +24,7 @@ const shake = (s: GameState) => {
 
 const EV: Record<string, EventDef> = {
   earthquake: {
-    id: 'earthquake', image: '🏚', title: () => 'The earth moves',
+    id: 'earthquake', image: '🏚', title: () => 'The Earth Moves',
     text: (s) => `It comes before dawn: a sound like carts on a bridge, then the bed walking across the floor and the lamp-oil on the wall. By daylight the street is full of plaster and people. Your own buildings have cracked like everything else (${s.player.properties.length} of them), and down in the poorer streets whole tenements are down with families under them. The pontiffs are already arguing about which god, and the crowd is already looking at the men with money.`,
     options: [
       { label: `Open your purse to the ruined streets (${GIFT}).`, hint: () => `Your own buildings wait: condition −${DAMAGE} each; −${GIFT}, popularity +8, the populares +6`,

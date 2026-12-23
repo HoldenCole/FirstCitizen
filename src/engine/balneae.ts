@@ -344,7 +344,7 @@ export function balneaeMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   balneae_cenipeta: {
-    id: 'balneae_cenipeta', image: '🍽', title: () => 'The dinner-hunter',
+    id: 'balneae_cenipeta', image: '🍽', title: () => 'The Dinner-hunter',
     text: (s, c) => `You cannot shake off ${N(s, c)} at the baths. Whichever one you choose, he is there before you. In the exercise yard he snatches at your ball with either hand, so that he can tell you he caught it for you; he fishes the slack ball out of the dust and brings it back, though he has bathed already and has his slippers on. He calls your towel whiter than snow, though it is dirtier than a baby's bib. While you comb ${age(s, player(s)) >= 40 ? 'the few hairs you have left' : 'your hair'}, he tells you that you have arranged the locks of Achilles. He fetches you a cup of the cloudy stuff from the bottom of the jar, and wipes the sweat off your forehead with his own hand. He praises everything and admires everything, and the whole hot room knows what he is waiting for: the word "Come!", and a dinner.`,
     options: [
       { label: 'Give in: "Come to dinner, then."', hint: () => `−${DINNER} denarii (he eats like three men); he becomes your ears in the baths, and in a year or so he brings you something worth hearing`,
@@ -364,7 +364,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   balneae_cenipeta_rumor: {
-    id: 'balneae_cenipeta_rumor', image: '👂', title: (s, c) => `What ${N(s, c)} heard`,
+    id: 'balneae_cenipeta_rumor', image: '👂', title: (s, c) => `What ${N(s, c)} Heard`,
     valid: (s, c) => menoOf(s)?.state === 'guest' && !!T(s, c)?.alive && !T(s, c)!.exiled,
     text: (s, c) => {
       const t = T(s, c)!; const r = rivalOfMan(s, t); const n = N(s, c);
@@ -389,7 +389,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   balneae_fur: {
-    id: 'balneae_fur', image: '🧺', title: () => 'Stop, thief!',
+    id: 'balneae_fur', image: '🧺', title: () => 'Stop, Thief!',
     text: (s, c) => FUR_OPENINGS[(Number(c.v) || 0) % FUR_OPENINGS.length](s, c),
     options: [
       { label: 'After him, through the exercise yard!', hint: (s, c) => `Martial check ${pct(chaseOdds(s))}: you bring him down and get it back (popularity +2); otherwise you go flat on the oiled marble and he is gone (−${loot(c).value} denarii to replace it; stress +3, popularity −1)`,
@@ -419,7 +419,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   balneae_hadrian: {
-    id: 'balneae_hadrian', image: '🏛', title: () => 'Caesar at the public baths',
+    id: 'balneae_hadrian', image: '🏛', title: () => 'Caesar at the Public Baths',
     valid: (s) => isPrinceps(s),
     text: (s, c) => `Now and then you bathe in the public baths, among everyone, as a good prince should. Today, in the hot room at ${bathName(s)}, an old man is rubbing his back and the rest of himself against the marble wall. You know him: ${c.where ? `he served under you in ${c.where}` : Number(c.served) ? 'he served under you in the legions' : 'he stood guard at your door when you were young'}. You ask him why he lets the marble scrape him. "Because I have no slave, Caesar," he says, and the whole room goes quiet to hear what you will say.`,
     options: [
@@ -433,7 +433,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   balneae_hadrian_crowd: {
-    id: 'balneae_hadrian_crowd', image: '👴', title: () => 'A row of backs against the marble',
+    id: 'balneae_hadrian_crowd', image: '👴', title: () => 'A Row of Backs Against the Marble',
     valid: (s) => isPrinceps(s),
     text: (s) => `Word of your gift has gone round ${cityOf(s)}. Today, when you come into the hot room, there is a row of old men along the marble wall, rubbing their backs on it with long groans, every one of them with an eye on you.`,
     options: [
@@ -447,7 +447,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   balneae_sermo: {
-    id: 'balneae_sermo', image: '♨', title: () => 'A word in the warm room',
+    id: 'balneae_sermo', image: '♨', title: () => 'A Word in the Warm Room',
     valid: (s, c) => !!H(s, c)?.alive && !H(s, c)!.exiled && !!F(s, c)?.alive && !F(s, c)!.exiled,
     text: (s, c) => SERMO_OPENINGS[(Number(c.v) || 0) % SERMO_OPENINGS.length](s, H(s, c)!, F(s, c)!),
     options: [
@@ -476,7 +476,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   balneae_strepitus: {
-    id: 'balneae_strepitus', image: '📢', title: () => 'The noise',
+    id: 'balneae_strepitus', image: '📢', title: () => 'The Noise',
     valid: (s, c) => !!site(s, c) && !hasPrivateBath(s),
     text: (s, c) => {
       const home = site(s, c)?.type === 'domus' ? 'A bath has opened against the back wall of your house, and from noon until the lamps are lit you live inside its noise.' : wellBorn(s) || houseHasMasks(s) ? `A bath has opened in the next street, under the windows of your house in ${cityOf(s)},` + ' and from noon until the lamps are lit you live inside its noise.' : `Your lodgings in ${cityOf(s)} are over a bath, and from noon until the lamps are lit you live inside its noise.`;
@@ -502,7 +502,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   balneae_comitatus: {
-    id: 'balneae_comitatus', image: '👥', title: () => '"Where are our people?"',
+    id: 'balneae_comitatus', image: '👥', title: () => '"Where Are Our People?"',
     valid: (s, c) => !!T(s, c)?.alive && !T(s, c)!.exiled,
     text: (s, c) => `${shortName(T(s, c)!)} sweeps into ${bathName(s)} with fifty slaves at his heels, as the great houses do now, and the moment he is through the door he roars, as if the place were on fire: "Where are our people?" His people come running: towels, oil-flasks, a silver basin, a boy for his sandals and a boy for his rings. You came with two slaves and a towel. In the hot room the talk is of nothing but who came with how many, and whose silks are whose.`,
     options: [
@@ -515,7 +515,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   balneae_mixta: {
-    id: 'balneae_mixta', image: '✝', title: () => 'Men and women in the same water',
+    id: 'balneae_mixta', image: '✝', title: () => 'Men and Women in the Same Water',
     valid: (s) => isChristian(s) && christianStatus(s) >= 2,
     text: (s) => `The bath you have used for years has begun letting women in at the men's hours again, as the custom was before Hadrian divided the baths between the sexes. Half the city does not care. Your bishop does: Clement of Alexandria wrote that women who would not undress before their own husbands let any stranger at the baths see them naked${s.year >= 364 ? ', and the bishops at Laodicea have forbidden any Christian man to bathe with women' : ''}${s.year >= 403 ? '; Jerome writes from Bethlehem that a grown girl should not go to the baths at all' : ''}. Your friends at the baths think the whole fuss ridiculous.`,
     options: [

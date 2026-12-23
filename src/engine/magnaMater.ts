@@ -25,7 +25,7 @@ export function magnaMaterMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   magna_mater: {
-    id: 'magna_mater', image: '🪨', title: () => 'The best man in Rome',
+    id: 'magna_mater', image: '🪨', title: () => 'The Best Man in Rome',
     text: () => 'The Sibylline Books have spoken: Hannibal will leave Italy when the Mother of the Gods comes to Rome. Her stone, black and rough and fallen from the sky, is at sea now, on its way from Pessinus in Phrygia, and the oracle at Delphi has said that the best man in Rome must receive her at Ostia.\n\nThe Senate is to choose him. Old men are already saying that it should be a young man, one whose virtue has not yet been worn smooth by office.',
     options: [
       { label: 'Let your friends put your name forward.', hint: (s) => `${pct(chosenChance(s))} the Senate chooses you (name and piety count): dignitas +15, pietas +5, a line in your house's history. If not, dignitas −2 for having wanted it`,

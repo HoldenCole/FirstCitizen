@@ -79,7 +79,7 @@ const EV: Record<string, EventDef> = {
   sententia_first: {
     id: 'sententia_first',
     image: '🏛',
-    title: () => 'Rogatus sententiam',
+    title: () => 'Rogatus Sententiam',
     text: (s) => {
       const m = s.senate.motion;
       return `"${shortName(player(s))}, dic, quid censes?" The consul turns to you before any other man on the benches. ${m ? `The motion is "${m.title}".` : ''} Whatever you say first, the men asked after you must answer. The princeps senatus watches you with his hands folded.`;
@@ -115,7 +115,7 @@ const EV: Record<string, EventDef> = {
   pedarius_walk: {
     id: 'pedarius_walk',
     image: '🏛',
-    title: () => 'The House divides',
+    title: () => 'The House Divides',
     text: (s, c) => {
       const a = s.people[String(c.forId)];
       const b = s.people[String(c.againstId)];

@@ -63,7 +63,7 @@ function known(s: GameState, c: Record<string, string | number>): string {
 
 const EV: Record<string, EventDef> = {
   dynast_offer: {
-    id: 'dynast_offer', image: '🦅', title: (s, c) => (known(s, c) ? `${shortName(s.people[String(c.pid)])} Asks You Himself` : `The friendship of ${shortName(s.people[String(c.pid)])}`),
+    id: 'dynast_offer', image: '🦅', title: (s, c) => (known(s, c) ? `${shortName(s.people[String(c.pid)])} Asks You Himself` : `The Friendship of ${shortName(s.people[String(c.pid)])}`),
     valid: (s, c) => !!s.people[String(c.pid)]?.alive && !myDynast(s),
     text: (s, c) => known(s, c) || `${shortName(s.people[String(c.pid)])} is the greatest man in Rome, and his freedman has come to say that his master would be glad to count you among his friends. Everyone knows what it means: his men canvass for you and his favour opens doors, and when he calls, you come.`,
     options: [
@@ -73,7 +73,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   dynast_call: {
-    id: 'dynast_call', image: '📨', title: () => 'The great man calls',
+    id: 'dynast_call', image: '📨', title: () => 'The Great Man Calls',
     valid: (s) => !!myDynast(s),
     text: (s, c) => `A letter under ${shortName(myDynast(s)!)}'s seal: he ${CALLS.find((x) => x.key === c.key)!.ask}. ${ledger(s) > 0 ? `He owes you ${ledger(s)}; he has not forgotten.` : ledger(s) < 0 ? `You owe him ${-ledger(s)}, and he knows it.` : 'Your account with him stands even.'}`,
     options: [
@@ -85,7 +85,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   dynast_ask: {
-    id: 'dynast_ask', image: '🤝', title: () => 'What he owes you',
+    id: 'dynast_ask', image: '🤝', title: () => 'What He Owes You',
     valid: (s) => !!myDynast(s) && ledger(s) >= 1,
     text: (s) => `${shortName(myDynast(s)!)} owes you ${ledger(s)}, and ${inRomeNow(s, myDynast(s)!) ? 'this morning he is in a generous temper. A word now would be heard.' : 'though he is away, the freedman who keeps his affairs in Rome has a letter from him in a generous temper. A word now would reach him.'}`,
     options: [

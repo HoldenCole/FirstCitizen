@@ -27,7 +27,7 @@ const city = (s: GameState) => PROVINCES[s.sflags.patronOf ?? '']?.name;
 
 const EV: Record<string, EventDef> = {
   trial_laudatores: {
-    id: 'trial_laudatores', image: '🗣', title: () => 'Men to speak for you',
+    id: 'trial_laudatores', image: '🗣', title: () => 'Men to Speak for You',
     valid: (s) => s.player.trial?.playerRole === 'defendant',
     text: (s) => `Your advocate counts on his fingers. "Ten," he says. "You need ten men of standing to stand up and say you are honest, or the jury will wonder why you could not find them. Fewer than ten is almost a confession." You have ${s.player.clients} clients on your books${city(s) ? `, and the tablet of ${city(s)} hangs in your atrium` : ''}. He waits to hear whom you can bring.`,
     options: [

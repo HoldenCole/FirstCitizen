@@ -262,7 +262,7 @@ function falls(s: GameState, how: string): string {
 
 const EV: Record<string, EventDef> = {
   pverdict_thanks: {
-    id: 'pverdict_thanks', image: '🏛', title: (s, c) => (!imperial(s) ? `The thanks of ${provName(P(c))}` : afterThrasea(s) ? `A statue from ${councilOf(P(c))}` : `${upper(councilOf(P(c)))} gives thanks`),
+    id: 'pverdict_thanks', image: '🏛', title: (s, c) => (!imperial(s) ? `The Thanks of ${provName(P(c))}` : afterThrasea(s) ? `A Statue from ${councilOf(P(c))}` : `${upper(councilOf(P(c)))} Gives Thanks`),
     valid: (s) => !player(s).exiled,
     text: (s, c) => {
       if (!imperial(s)) {
@@ -304,7 +304,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   pverdict_broker: {
-    id: 'pverdict_broker', image: '💰', title: () => 'A price for praise',
+    id: 'pverdict_broker', image: '💰', title: () => 'A Price for Praise',
     valid: (s) => !player(s).exiled,
     text: (s, c) => {
       const price = fmtMoney(costOf(c, brokerPrice));
@@ -333,7 +333,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   pverdict_council: {
-    id: 'pverdict_council', image: '⚖', title: (s, c) => (imperial(s) ? `${upper(councilOf(P(c)))} debates your trial` : `Envoys from ${provName(P(c))}`),
+    id: 'pverdict_council', image: '⚖', title: (s, c) => (imperial(s) ? `${upper(councilOf(P(c)))} Debates Your Trial` : `Envoys from ${provName(P(c))}`),
     valid: (s) => !player(s).exiled && !(s.player.trial?.charge === 'repetundae'),
     text: (s, c) => (imperial(s)
       ? `Word comes from ${provName(P(c))}: at its yearly session ${councilOf(P(c))} has heard a motion to accuse you of extortion before the Senate. The men who moved it are the ones you squeezed hardest, and they talk as if the whole province stood behind them. One delegate holds out, the man from ${C(c)}: his city, he says, gave him no mandate to accuse you. If he holds, the motion falls; if they talk him round, the council's envoys will be in Rome by summer. ${regardLine(s, c)}`
@@ -364,7 +364,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   pverdict_promise: {
-    id: 'pverdict_promise', image: '📜', title: (_s, c) => `The man from ${C(c)}`,
+    id: 'pverdict_promise', image: '📜', title: (_s, c) => `The Man from ${C(c)}`,
     valid: (s) => !!s.player.command,
     text: (s, c) => `A provincial is waiting at your headquarters in ${provName(String(c.at))}, with a letter in your own hand: the delegate from ${C(c)} in ${provName(P(c))}, who stood alone against ${imperial(s) ? 'the council when it' : 'the other envoys when they'} would have accused you. You promised him a post on your staff, with its pay, when next you governed. You govern now, and he has come a long way.`,
     options: [

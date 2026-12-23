@@ -13,7 +13,7 @@ const eligible = (s: GameState) => { const a = age(s, player(s)); return a >= 7 
 
 const EV: Record<string, EventDef> = {
   child_tables: {
-    id: 'child_tables', image: '📏', title: () => 'The necessary song',
+    id: 'child_tables', image: '📏', title: () => 'The Necessary Song',
     weight: (s) => (eligible(s) && !s.flags.tablesSeen ? 1.5 : 0), cooldown: 999,
     valid: eligible,
     text: () => 'At the schoolmaster\'s, under an awning in the corner of the Forum, the boys chant the Twelve Tables every morning: "If he summons him to court, let him go. If he does not go, let the summoner call a witness, then seize him." Tomorrow each boy must stand and recite the whole of the Fourth Table alone. The schoolmaster keeps his rod on the bench beside him, where everyone can see it.',

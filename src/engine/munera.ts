@@ -41,7 +41,7 @@ export function muneraMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   munera: {
-    id: 'munera', image: '🏛️', title: () => 'Your turn on the council',
+    id: 'munera', image: '🏛️', title: () => 'Your Turn on the Council',
     valid: (s) => !exempt(s) && !s.flags.muneraFree,
     text: (s, c) => `${s.player.inRome ? 'The town your house comes from still has you on the roll of its council, and the council' : 'The town council'} has named you, as a decurion of the ordo, to ${String(c.text)}. Senators are exempt; you are not. It will cost about ${muneraCost(s).toLocaleString()} denarii.${s.year >= 193 ? ' Men are selling their land to escape the council, and the governor has orders to drag them back.' : ''}`,
     options: [

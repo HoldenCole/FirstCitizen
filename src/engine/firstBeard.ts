@@ -27,7 +27,7 @@ const fond = (s: GameState, c: Record<string, unknown>, d: number) => { const p 
 
 const EV: Record<string, EventDef> = {
   first_beard: {
-    id: 'first_beard', image: '🪒', title: () => 'The first beard',
+    id: 'first_beard', image: '🪒', title: () => 'The First Beard',
     valid: (s, c) => !!son(s, c)?.alive,
     text: (s, c) => `${shortName(son(s, c))} has worn a young man's beard for a year or two now, soft and uneven, and the barber says it is time. The first shaving is a day for the house: the hair is gathered up and ${isChristian(s) ? 'laid by with a prayer, where your grandfather would have given it to a god' : 'given to a god'}, and after that he is a man in his face as well as in his toga. He asks you, a little too casually, what you mean to do for it.`,
     options: [

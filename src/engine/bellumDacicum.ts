@@ -356,7 +356,7 @@ const EV: Record<string, EventDef> = {
   },
 
   dac_thesaurus: {
-    id: 'dac_thesaurus', image: '💰', title: () => 'The Gold under the River', valid: stillOn('dac_thesaurus'),
+    id: 'dac_thesaurus', image: '💰', title: () => 'The Gold Under the River', valid: stillOn('dac_thesaurus'),
     text: (s) => {
       // the envoys' lodging in Rome (engine/romeVisitors.ts vis_dacians) is one road to him; the guest-friend lists
       // (engine/hospites.ts) are others

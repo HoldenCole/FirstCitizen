@@ -73,7 +73,7 @@ const pickOpt = (i: number) => ({
 
 const EV: Record<string, EventDef> = {
   morning_crowd: {
-    id: 'morning_crowd', image: '🚪', title: () => 'Everyone at once',
+    id: 'morning_crowd', image: '🚪', title: () => 'Everyone at Once',
     valid: (s, c) => keysOf(c).every((k) => callers(s).includes(k)),
     text: (s, c) => `Your porter comes in before it is light: the atrium is full, and three parties all expect to be received first. ${keysOf(c).map((k) => WHO[k](s)).join('; ').replace(/^./, (m) => m.toUpperCase())}. Whoever you see first, the others will know it.`,
     options: [

@@ -1667,7 +1667,7 @@ function metPartner(s: GameState, c: Ctx): void {
 
 const EV: Record<string, EventDef> = {
   abroad_hospes: {
-    id: 'abroad_hospes', image: '🤝', title: (_s, c) => `A Guest-Friend among ${pOf(c)?.people ?? 'a Foreign People'}`,
+    id: 'abroad_hospes', image: '🤝', title: (_s, c) => `A Guest-Friend Among ${pOf(c)?.people ?? 'a Foreign People'}`,
     valid: (s, c) => standsNow(s, String(c.pid)) && !foreignView(s, String(c.pid))?.friend,
     text: (s, c) => `${openingText(HOSPES_OPEN, s, c)} If you take it, ${pOf(c).people} will count you a friend of one of their own; news of their court will reach you before it reaches the Senate; and if Rome ever turns you out, there is a house beyond the frontier that will open its door.`,
     options: [
@@ -1752,7 +1752,7 @@ const EV: Record<string, EventDef> = {
     // the letter reads what kind of absence it is (R449): a sentence; a withdrawal from Rome until the storm passes, as
     // Scipio left for Liternum under no sentence (Livy 38.52–53); or, with a year or less to run, a season's visit to a
     // friend abroad, as Scipio Aemilianus' embassy was shown Egypt up the Nile to Memphis (Diodorus 33.28b)
-    id: 'abroad_refuge', image: '🏺', title: (s) => (visitNow(s) ? 'An Invitation beyond the Frontier' : 'A Door beyond the Frontier'),
+    id: 'abroad_refuge', image: '🏺', title: (s) => (visitNow(s) ? 'An Invitation Beyond the Frontier' : 'A Door Beyond the Frontier'),
     valid: (s, c) => !!player(s).exiled && freeToGo(s) && !refugeTaken(s) && standsNow(s, String(c.pid)) && !!foreignView(s, String(c.pid))?.friend && !atWarWithRome(s, String(c.pid)),
     text: (s, c) => refugeLetter(s, c),
     options: [
@@ -1980,7 +1980,7 @@ const EV: Record<string, EventDef> = {
     // a king and his Roman guest talked through the night: Masinissa kept the young Scipio Aemilianus at table late into
     // the night in 150 BC, speaking of nothing but the elder Africanus (Cicero, On the Republic 6.9–10); at a place, a
     // man of a foreign people met there (partnerCtx), who joins the house's list
-    id: 'abroad_visit_talk', image: '🍽', title: () => 'Talk through the Night',
+    id: 'abroad_visit_talk', image: '🍽', title: () => 'Talk Through the Night',
     valid: (s, c) => (c.place ? placeOn(s, c) && standsNow(s, String(c.pid)) && !atWarWithRome(s, String(c.pid)) : atCourt(s, c) || guestAt(s, c)),
     text: (s, c) => {
       if (c.place) return partnerText(s, c);

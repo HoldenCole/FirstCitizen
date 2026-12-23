@@ -35,7 +35,7 @@ const best = (s: GameState): StatKey => (['oratory', 'martial', 'intrigue', 'ste
 
 const EV: Record<string, EventDef> = {
   avus_knee: {
-    id: 'avus_knee', image: '👴', title: (s, c) => `${shortName(G(s, c))} at your knee`,
+    id: 'avus_knee', image: '👴', title: (s, c) => `${shortName(G(s, c))} at Your Knee`,
     valid: (s, c) => !!G(s, c)?.alive,
     text: (s, c) => `Your grandson ${shortName(G(s, c))}, ${age(s, G(s, c))} years old, has taken to following you about the house. His father is busy with his own career; the boy wants to know what the masks in the atrium mean, why you limp in winter, and what the Senate does all day. You have more time than you used to.`,
     options: [

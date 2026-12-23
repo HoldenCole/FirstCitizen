@@ -49,7 +49,7 @@ function exGovernors(s: GameState): Person[] {
 const CONSUL_DECREES: { id: string; title: (s: GameState) => string; ok: (s: GameState) => boolean; params: (s: GameState) => Record<string, string | number> }[] = [
   {
     id: 'raise_legions', ok: (s) => s.world.wars.length > 0 && s.world.treasury > 1_200_000,
-    title: (s) => `Raise Legions for the war against ${worstWar(s)?.name ?? 'the enemy'}`,
+    title: (s) => `Raise Legions for the War Against ${worstWar(s)?.name ?? 'the enemy'}`,
     params: (s) => ({ war: worstWar(s)?.id ?? '', effects: 'Treasury −1,200,000; military strength +12; the war goes better (+15).' }),
   },
   { id: 'buy_grain', ok: (s) => s.world.grain < 60 && s.world.treasury > 900_000, title: () => 'Emergency Grain Purchase', params: () => ({ effects: 'Treasury −900,000; grain +30; plebeian unrest −6.' }) },
@@ -364,7 +364,7 @@ const OFFICE_EVENTS: Record<string, EventDef> = {
     ],
   },
   praetor_trial: {
-    id: 'praetor_trial', image: '⚖', title: (s, c) => `The Case against ${shortName(s.people[String(c.def)])}`,
+    id: 'praetor_trial', image: '⚖', title: (s, c) => `The Case Against ${shortName(s.people[String(c.def)])}`,
     valid: (s, c) => !!s.people[String(c.def)]?.alive && holds(s, 'praetor'),
     text: (s, c) => {
       const d = s.people[String(c.def)];

@@ -27,7 +27,7 @@ export function sumptuaryMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   sumptuary_lictor: {
-    id: 'sumptuary_lictor', image: '🐟', title: () => 'The law at the door',
+    id: 'sumptuary_lictor', image: '🐟', title: () => 'The Law at the Door',
     text: (s) => `Your guests have just reclined when the porter comes in white-faced: ${caesar(s) ? 'a lictor of the Dictator' : 'an aedile\'s men'} at the door, with soldiers, asking to see what is being served. In the kitchen a mullet worth more than a farmhand sits on its silver dish beside the fattened thrushes, and the law says one hen, not fattened. Your guests have gone very quiet. One of them, you notice, is smiling.`,
     options: [
       { label: 'Have the fish carried out the back while you keep them talking.', hint: (s) => `Intrigue check (${pct(hideOdds(s))}): the dinner is saved and the guests delighted (popularity +2); or they find it (fine −${FINE}, dignitas −3)`,

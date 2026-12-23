@@ -108,7 +108,7 @@ it('no case comes twice in one reign: one woman on the road, each letter, villag
 it('Skaptopara, AD 238: the usual rescript changes nothing; an edict wins the crowd and costs the camps', () => {
   const s = caesar(238);
   const e = until(s, 'imper_village')!;
-  expect(EVENTS.imper_village.title(s, e.ctx)).toBe('The petition of Skaptopara');
+  expect(EVENTS.imper_village.title(s, e.ctx)).toBe('The Petition of Skaptopara');
   expect(EVENTS.imper_village.text(s, e.ctx)).toContain('Aurelius Pyrrus');
   const before = [s.flags.legionLoyalty ?? 60, s.player.popularity, s.world.alliesDiscontent, s.player.money, s.player.stress];
   expect(resolveEvent(s, 0)).toContain('carve');

@@ -1,3 +1,4 @@
+import { deathTold, lifeTold } from '../engine/lastPage';
 import { Rail, nextFeast } from './rail';
 import { LifeStrip } from './lifeStrip';
 import { PageBand } from './pageBand';
@@ -289,13 +290,15 @@ function Res({ lbl, val, tip, bad, n, worse }: { lbl: string; val: string; tip: 
 }
 
 function GameOver({ s }: { s: GameState }) {
-  const [annals, setAnnals] = useState(false);
+  const [annals, setAnnals] = useState(false), g = s.gameOver!, told = highPoints(s);
   return (
     <Modal>
       <Procession s={s} />
       <h2>{s.gameOver!.title ?? 'The End of a House'}</h2>
       {s.people[s.playerId] && <LifeStrip s={s} dead={s.people[s.playerId]} last={age(s, s.people[s.playerId])} />}
-      <div class="text" style={{ whiteSpace: 'pre-line' }}>{s.gameOver!.reason}</div>
+      {g.cause && !g.title && <div class="text last-told">{deathTold(s, g.cause).split('\n\n').map((p, i) => <p key={i}>{p}</p>)}</div>}
+      {s.people[s.playerId] && !s.people[s.playerId].alive && <div class="text last-told">{lifeTold(s).map((p, i) => <p key={i}>{p}</p>)}</div>}
+      <div class="text" style={{ whiteSpace: 'pre-line' }}>{g.cause && !g.title ? g.reason.replace(/^.*? died without an heir/, 'He left no heir') : g.reason}</div>
       {s.sflags.epitaph ? <div class="text" style={{ textAlign: 'center', fontStyle: 'italic' }}>On the stone by the road: “{s.sflags.epitaph}”</div> : null}
       {s.sflags.portrait ? <div class="text" style={{ textAlign: 'center', fontStyle: 'italic' }}>In the atrium his bust stands, {s.sflags.portrait}.</div> : null}
       <div class="card">
@@ -304,8 +307,8 @@ function GameOver({ s }: { s: GameState }) {
         <div class="small">Generations: {s.player.generation} · Triumphs: {s.player.triumphs} · Laws carried: {s.stats.lawsPassed} · Years played: {Math.round(s.stats.monthsPlayed / 12)}</div>
         {legacyLines(s).length > 0 && <div class="small" style={{ marginTop: 6 }}><b>What he left</b><ul>{legacyLines(s).map((l, i) => <li key={i}>{l}</li>)}</ul></div>}
         {abroadLegacy(s).length > 0 && <div class="small" style={{ marginTop: 6 }}><b>His name abroad</b><ul>{abroadLegacy(s).map((l, i) => <li key={i}>{l}</li>)}</ul></div>}
-        <div class="small" style={{ marginTop: 6 }}><b>What the house remembers</b></div>
-        <ul class="small">{highPoints(s).map((h, i) => <li key={i}>{h}</li>)}</ul>
+        {told.length > 1 && <><div class="small" style={{ marginTop: 6 }}><b>What the house remembers</b></div>
+        <ul class="small">{told.map((h, i) => <li key={i}>{h}</li>)}</ul></>}
       </div>
       {annals ? <div class="annals-scroll" ref={(el) => { if (el && !el.dataset.met) { el.dataset.met = '1'; requestAnimationFrame(() => el.scrollIntoView({ block: 'start' })); } }}><Annals s={s} /></div> : null}
       <div style={{ textAlign: 'center', display: 'flex', gap: 8, justifyContent: 'center' }}>

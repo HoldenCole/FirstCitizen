@@ -16,6 +16,15 @@
 .ev-titles { padding: 14px var(--pad) 0; }
 .modal .ev-titles h2 { text-align: left; font-size: 1.75rem; line-height: 1.12; margin: 0 0 3px; padding: 0; text-wrap: balance; }
 .ev-where { margin: 0; font-style: italic; color: var(--ink-2); }
+.ev-since { margin: 8px 0 0; padding-left: 12px; border-left: 2px solid var(--red, #a3271c); color: var(--ink-2); max-width: 62ch; }
+.threads h4 { margin: 12px 0 2px; font-size: 1em; font-weight: 600; }
+.threads ul { list-style: none; margin: 0; padding: 0; }
+.threads li { padding: 3px 0; line-height: 1.4; }
+.threads .as-text, .threads .th-face { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+.threads .as-text:hover { text-decoration: underline dotted; }
+.th-tale { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; }
+.th-tale > span:only-child { grid-column: 1 / -1; }
+.th-more { padding: 4px 0; }
 .ev-arc { display: flex; align-items: center; gap: 14px; color: var(--rubric); font-style: italic; margin-bottom: 3px; }
 .ev-steps { list-style: none; display: flex; gap: 5px; margin: 0; padding: 0; }
 .ev-steps li { width: 18px; border-top: 2px solid var(--rule); } .ev-steps li.past { border-color: var(--ink-2); } .ev-steps li.now { border-color: var(--rubric); border-top-width: 4px; margin-top: -1px; }
@@ -172,3 +181,5 @@ html:is([data-text="130"], [data-text="150"]) .res-by { top: 0; right: 0; backgr
 .ov-fold-name { font-family: var(--head); font-size: 1.12rem; } .ov-fold > summary:hover .ov-fold-name { color: var(--rubric); }
 .ov-fold-note { margin-left: auto; color: var(--ink-2); font-style: italic; font-size: 0.94rem; }
 .ov-fold > .card { border-top: 0; padding-top: 0; margin-top: 0; }
+.last-told p { margin: 0 0 10px; }
+.last-told p:last-child { margin-bottom: 0; }

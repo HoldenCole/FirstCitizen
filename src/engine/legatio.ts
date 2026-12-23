@@ -39,7 +39,7 @@ function squeeze(s: GameState, prov: string, d: number): string {
 
 const EV: Record<string, EventDef> = {
   legatio_libera: {
-    id: 'legatio_libera', image: '📜', title: () => 'A free embassy',
+    id: 'legatio_libera', image: '📜', title: () => 'A Free Embassy',
     valid: (s, c) => !!s.people[String(c.aid)]?.alive,
     text: (s, c) => `${shortName(s.people[String(c.aid)])} has asked the Senate for a free embassy to ${PROVINCES[String(c.prov)]?.name ?? 'the provinces'}: the rank of an envoy, the lictors and the escort, at the state's cost, and no duties at all. Everyone knows why. Half the cities in the province owe him money, and a legate of Rome collects debts faster than a letter does.\n\nHe has come to ask for your vote. Afterwards, a friend points out that you could ask for one too.`,
     options: [

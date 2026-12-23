@@ -27,7 +27,7 @@ const rname = (s: GameState, c: Record<string, unknown>) => { const r = rogue(s,
 
 const EV: Record<string, EventDef> = {
   iudex: {
-    id: 'iudex', image: '📜', title: () => 'You alone must judge',
+    id: 'iudex', image: '📜', title: () => 'You Alone Must Judge',
     valid: (s) => !isPrinceps(s),
     text: (s, c) => `The praetor has named you iudex in a private suit, and there is no jury to hide behind. ${String(c.honest)}, a man of plain life whom everyone calls honest, swears that he lent ${rname(s, c)} ten thousand sesterces and was never repaid. He has no witnesses and no written bond: between friends, he says, who writes things down? ${rname(s, c)}, whom half the Forum calls a cheat, denies the whole thing with a smile and asks where the proof is. The law says the plaintiff must prove his claim. Your conscience says something else.`,
     options: [

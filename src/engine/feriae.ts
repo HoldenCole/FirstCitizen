@@ -71,7 +71,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   feriae_flaw: {
-    id: 'feriae_flaw', image: '🐂', valid: atHome, title: () => 'A flaw in the rite',
+    id: 'feriae_flaw', image: '🐂', valid: atHome, title: () => 'A Flaw in the Rite',
     text: (s) => {
       const c = hostileColleague(s);
       return `The magistrate of one of the Latin towns forgot to pray for the Roman people, or the meat for one of the towns was never handed over: the pontiffs have found the fault, and they rule that the whole festival must be performed again.\n\nThat is another week on the mountain, and the road there and back.${c ? ` ${shortName(c)}, your colleague, has already said he cannot spare the time to go up again himself, and smiles while he says it.` : ''}`;

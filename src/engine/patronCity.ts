@@ -34,7 +34,7 @@ const pname = (s: GameState) => PROVINCES[s.sflags.patronOf ?? '']?.name ?? 'the
 
 const EV: Record<string, EventDef> = {
   patron_city: {
-    id: 'patron_city', image: '🛡', title: () => 'A bronze tablet',
+    id: 'patron_city', image: '🛡', title: () => 'A Bronze Tablet',
     text: (_s, c) => `Envoys have followed you home from ${PROVINCES[String(c.prov)]?.name ?? 'your province'}: grave old men in their finest cloaks, with a bronze tablet wrapped in linen. On it, in Latin and their own tongue, their council records that they take you and your children and your children's children as their patron, and themselves as your clients, for ever.\n\nA patron of a people must speak for them in the Senate when they need it, and receive their embassies, and they will stand by him when he needs them.`,
     options: [
       { label: 'Accept the tablet, and hang it in your atrium.', hint: () => 'Clients +10, dignitas +4; their petitions will come to you, and the tie passes to your heirs',
@@ -43,7 +43,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   patron_petition: {
-    id: 'patron_petition', image: '🛡', title: () => 'Your clients abroad',
+    id: 'patron_petition', image: '🛡', title: () => 'Your Clients Abroad',
     valid: (s) => !!s.sflags.patronOf,
     text: (s) => `An embassy from ${pname(s)}, your clients, has come to Rome. The new governor has quartered troops on them for the winter and is asking for a "gift" to move them; their harbour dues are being farmed by a company of publicani who take twice the legal rate. They have come to their patron, as is their right, to ask you to raise it in the Senate.`,
     options: [

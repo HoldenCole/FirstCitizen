@@ -33,7 +33,7 @@ export function handsMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   farmer_hands: {
-    id: 'farmer_hands', image: '🤝', title: () => 'A hand like horn',
+    id: 'farmer_hands', image: '🤝', title: () => 'A Hand Like Horn',
     text: () => 'Your nomenclator whispers a name, a tribe, a farm in the Sabine hills, and you take the next hand in the line. It is hard as a hoof: cracked across the palm, black in the creases, the grip of a man who has held a plough since he could walk. He looks at you, waiting to see what a candidate says to a man like him. So do the dozen men behind him.',
     valid: (s) => !!s.player.candidacy,
     options: [

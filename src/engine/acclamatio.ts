@@ -92,7 +92,7 @@ const EV: Record<string, EventDef> = {
   },
   // —— somebody who knew him before ——
   throne_known: {
-    id: 'throne_known', image: '🚪', title: (_s, c) => ({ friend: 'A Man With a Cheese', mother: 'Your Mother Looks at the Ceiling', wife: 'The Size of the Bed', slave: 'Two Denarii of Oil' })[String(c.who)] ?? 'Two Denarii of Oil', stage: (s, c) => ({ ...throneStage('chamber', s.year < -27 ? 'Your house' : 'The palace')(s, c), them: [String(c.pid ?? '')] }),
+    id: 'throne_known', image: '🚪', title: (_s, c) => ({ friend: 'A Man With a Cheese', mother: 'Your Mother Looks at the Ceiling', wife: 'The Size of the Bed', slave: 'Two Denarii of Oil' })[String(c.who)] ?? 'Two Denarii of Oil', stage: (s, c) => ({ ...throneStage('chamber', s.year < -27 ? 'Your House' : 'The Palace')(s, c), them: [String(c.pid ?? '')] }),
     text: (s, c) => KNOWN[known(c)].text(s, c),
     valid: (s, c) => onThrone(s) && (!c.who || c.who === 'slave' || !!s.people[String(c.pid)]?.alive),
     options: [0, 1, 2].map((i) => {

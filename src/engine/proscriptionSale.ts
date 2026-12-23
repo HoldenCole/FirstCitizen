@@ -28,7 +28,7 @@ const rel = (s: GameState, c: Record<string, unknown>, d: number) => { const f =
 
 const EV: Record<string, EventDef> = {
   proscription_sale: {
-    id: 'proscription_sale', image: '🔱', title: () => 'Under the spear',
+    id: 'proscription_sale', image: '🔱', title: () => 'Under the Spear',
     valid: (s, c) => !!fam(s, c),
     text: (s, c) => `A spear is planted in the Forum, the sign of a sale by the state, and the auctioneer is selling the goods of the proscribed: a dead man's farms, his town house, his slaves, his silver, lot after lot, while ${s.year < -60 ? 'Sulla\'s' : 'the triumvirs\''} soldiers stand about the crowd. Few honest men have come. Now the auctioneer calls a farm in the Alban hills that belonged to a man of the ${gentes(fam(s, c)!.nomen)}, worth ${PROPERTY_TYPES.farm.cost.toLocaleString()}; his widow is standing at the back. The bidding has stopped at ${PRICE.toLocaleString()}. The auctioneer is looking at you.`,
     options: [

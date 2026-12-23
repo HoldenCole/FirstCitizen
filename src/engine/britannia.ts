@@ -39,7 +39,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   brit_call: {
-    id: 'brit_call', image: '📜', title: () => 'Seneca calls in his loans',
+    id: 'brit_call', image: '📜', title: () => 'Seneca Calls in His Loans',
     valid: (s) => loanOut(s) > 0,
     text: () => `Word comes that Seneca is calling in every sesterce he lent in Britain, all at once, and his agents are not gentle. The chiefs cannot pay without selling their land and their daughters. If you want your money, now is the time to ask; if you wait, you may be the last creditor in a country that has nothing left.`,
     options: [
@@ -49,7 +49,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   brit_revolt: {
-    id: 'brit_revolt', image: '🔥', title: () => 'Britain burns',
+    id: 'brit_revolt', image: '🔥', title: () => 'Britain Burns',
     valid: (s) => loanOut(s) > 0,
     text: () => `Boudica, queen of the Iceni, flogged and her daughters raped by the procurator's men, has raised the tribes. Camulodunum is ash, the temple of Claudius burned with the veterans inside it; Londinium and Verulamium are gone. Seventy thousand dead, they say. Your debtors are either in her army or in its path.`,
     options: [

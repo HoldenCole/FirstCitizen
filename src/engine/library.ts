@@ -54,7 +54,7 @@ export function libraryMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   library_offer: {
-    id: 'library_offer', image: '📚', title: () => 'A bookseller at the door',
+    id: 'library_offer', image: '📚', title: () => 'A Bookseller at the Door',
     valid: athome,
     text: (s, c) => `A dealer from the Argiletum, where the booksellers have their stalls, has ${String(c.name)}: ${Number(c.vols)} rolls, asking ${Number(c.cost).toLocaleString()} denarii. ${vols(s) ? `Your library holds ${vols(s).toLocaleString()} rolls.` : 'You have no library worth the name.'} Every 500, 1,500 and 3,000 rolls make a man more learned.`,
     options: [
@@ -68,7 +68,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   library_sale: {
-    id: 'library_sale', image: '📦', title: () => 'A dealer in the atrium',
+    id: 'library_sale', image: '📦', title: () => 'A Dealer in the Atrium',
     valid: (s) => vols(s) >= 300 && athome(s),
     text: (s) => `Word of your debts has reached the Argiletum. A bookdealer has come to look over your library of ${vols(s).toLocaleString()} rolls, and offers ${saleSum(s).toLocaleString()} denarii for half of it, the best half.`,
     options: [
@@ -78,7 +78,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   library_bequest: {
-    id: 'library_bequest', image: '🏛️', title: () => 'What becomes of the books',
+    id: 'library_bequest', image: '🏛️', title: () => 'What Becomes of the Books',
     valid: (s) => vols(s) >= 800 && !s.flags.libraryGiven,
     text: (s) => `You are old, and your library holds ${vols(s).toLocaleString()} rolls, gathered over a lifetime. ${s.year >= -39 ? 'Since Asinius Pollio opened the first public library in the Atrium Libertatis, great men have given their books to the people.' : 'Rome has no public library yet; a man who gave his books to the people would be the first.'} Or they can stay in the house, for your son.`,
     options: [

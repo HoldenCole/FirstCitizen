@@ -24,7 +24,7 @@ export function laudReturnMonthly(s: GameState): void {
 const P = (s: GameState, c: Record<string, unknown>) => s.people[String(c.pid)];
 const EV: Record<string, EventDef> = {
   laud_return: {
-    id: 'laud_return', image: '🗣', title: () => 'He spoke for you once',
+    id: 'laud_return', image: '🗣', title: () => 'He Spoke for You Once',
     valid: (s, c) => !!P(s, c)?.alive && !P(s, c).exiled,
     text: (s, c) => `${shortName(P(s, c))}, who led the men who swore to your character at your trial, is on trial himself: extortion, they say, and the evidence is not nothing. His freedman brings a note in his own hand. It does not mention the debt. It does not need to.`,
     options: [

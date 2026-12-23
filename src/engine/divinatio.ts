@@ -35,7 +35,7 @@ export function divinatioMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   divinatio: {
-    id: 'divinatio', image: '⚖', title: (s, c) => `The provincials and ${shortName(s.people[String(c.gid)])}`,
+    id: 'divinatio', image: '⚖', title: (s, c) => `The Provincials and ${shortName(s.people[String(c.gid)])}`,
     text: (s, c) => { const g = s.people[String(c.gid)]; const f = s.people[String(c.fid)]; return `A delegation of provincials, in their best clothes and visibly poorer than they were, waits in your atrium. ${shortName(g)} governed them for three years. They have lists: the statues he took, the grain he sold back to them, the men he flogged. They want you to prosecute him.\n\nThey are not the only ones who want him prosecuted. ${shortName(f)}, his friend, has offered to bring the charge himself, and everyone knows how hard he would try. Before the trial, the jurors will hear you both and choose the accuser.`; },
     valid: (s, c) => !!s.people[String(c.gid)]?.alive && !s.people[String(c.gid)].exiled && !s.player.trial,
     options: [

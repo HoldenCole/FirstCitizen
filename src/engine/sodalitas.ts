@@ -33,7 +33,7 @@ export function sodalitasMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   sodalitas: {
-    id: 'sodalitas', image: '🤝', title: () => 'A club with votes',
+    id: 'sodalitas', image: '🤝', title: () => 'A Club with Votes',
     valid: (s) => !!s.player.candidacy,
     text: (s, c) => `A heavy man with a gold ring and the manners of a butcher calls after dark. He is the master of a club in the ${String(c.tribe)} tribe: a dining society, he says, of good friends who vote together. For ${PRICE.toLocaleString()} denarii, spread among the right households, the ${String(c.tribe)} will vote as one man, for you.${illegal(s) ? '\n\nSince Crassus\' law, what he is offering is a crime, and he knows you know it.' : ''}`,
     options: [

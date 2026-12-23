@@ -34,7 +34,7 @@ export function escortMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   canvass_escort: {
-    id: 'canvass_escort', image: '👥', title: () => 'The morning escort',
+    id: 'canvass_escort', image: '👥', title: () => 'The Morning Escort',
     valid: (s) => !!s.player.candidacy, // the candidacy can lapse while the scene waits
     text: (s) => `Every morning of the canvass you walk down to the Forum, and every morning Rome counts the men walking with you. Yesterday your rival came down the Sacred Way with a crowd that filled the street from wall to wall, and the shopkeepers stood in their doorways to watch. You have ${s.player.clients} clients on your books. The handbooks say a candidate's escort is a poll the whole city reads.`,
     options: [

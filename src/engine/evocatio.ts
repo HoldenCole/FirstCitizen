@@ -25,7 +25,7 @@ const siege = (s: GameState) => s.player.command?.campaign?.siege;
 
 const EV: Record<string, EventDef> = {
   evocatio: {
-    id: 'evocatio', image: '🔥', title: (_s, c) => `The gods of ${c.town}`,
+    id: 'evocatio', image: '🔥', title: (_s, c) => `The Gods of ${c.town}`,
     text: (_s, c) => `The siege works are halfway to the walls of ${c.town}. From your tent you can see the roof of their great temple above the battlements, where the townspeople still crowd every evening to pray to the goddess who has kept their city safe for five hundred years.\n\nYour priests remind you of the old formula: a Roman general may call out an enemy's god, promise her a finer temple in Rome, and ask her to abandon the people who have failed her. Camillus did it at Veii. The men know the story.`,
     valid: (s, c) => siege(s)?.town === c.town,
     options: [

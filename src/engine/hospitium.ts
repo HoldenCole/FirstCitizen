@@ -126,7 +126,7 @@ export function hospitiumMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   hospitium_offer: {
-    id: 'hospitium_offer', image: '🤝', title: () => 'A token broken in half',
+    id: 'hospitium_offer', image: '🤝', title: () => 'A Token Broken in Half',
     text: (_s, c) => `${String(c.name)}, a leading man of ${String(c.town)}, has been your guest for a week on business in Rome, and on the morning he leaves he brings out a little bronze tablet shaped like two clasped hands and breaks it cleanly in two. He offers you one half. "My house to yours, and yours to mine, and our sons' to our sons'." If you take it, his people will lodge with you in Rome and yours with him, and either of you may one day need the other more than either can now imagine.`,
     options: [
       { label: 'Take the half-token, and give him your hand.', hint: () => 'Clients +2; hospitium with his house, passing to your heirs. Jupiter watches over guests, and so will he',
@@ -137,7 +137,7 @@ const EV: Record<string, EventDef> = {
   hospitium_visit: {
     id: 'hospitium_visit', image: '🧳',
     valid: hostStands,
-    title: (_s, c) => (Number(c.v) === 2 ? 'Your guest-friend\'s embassy' : Number(c.v) >= 3 ? 'Your guest-friend\'s grandson' : 'Your guest-friend\'s son'),
+    title: (_s, c) => (Number(c.v) === 2 ? 'Your Guest-Friend\'s Embassy' : Number(c.v) >= 3 ? 'Your Guest-Friend\'s Grandson' : 'Your Guest-Friend\'s Son'),
     text: (s, c) => Number(c.v) === 2
       ? `${s.sflags.hospes} himself is in Rome, grey now, at the head of an embassy from ${s.sflags.hospesAt} to the Senate: a boundary quarrel with a neighbouring town, and a tax his people say they never owed. He brings his half of the token to your door before he goes to anyone else. He needs a roof, and a senator who will speak for his town when the envoys are heard.`
       : Number(c.v) >= 3
@@ -160,7 +160,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   hospitium_shelter: {
-    id: 'hospitium_shelter', image: '🕯', title: () => 'A knock after dark',
+    id: 'hospitium_shelter', image: '🕯', title: () => 'A Knock After Dark',
     valid: hostStands,
     text: (s) => `It is ${host(s)} himself, in a slave's cloak, with dust to the knees. His name is on a list, or soon will be; men with swords have been to his house. He holds out his half of the token, and his hand is shaking. "You said: my house to yours."`,
     options: [
@@ -175,7 +175,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   hospitium_refuge: {
-    id: 'hospitium_refuge', image: '🏡', title: () => 'A house that remembers',
+    id: 'hospitium_refuge', image: '🏡', title: () => 'A House That Remembers',
     // an Italian host can only send a purse under the interdict; a roof outside Italy is the exile's one refuge
     valid: (s) => hostStands(s) && (hostInItaly(s) || !refugeTaken(s)),
     text: (s) => hostInItaly(s)

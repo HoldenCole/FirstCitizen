@@ -48,7 +48,7 @@ function carve(s: GameState, words: string): string {
 
 const EV: Record<string, EventDef> = {
   epitaph: {
-    id: 'epitaph', image: '🪦', title: () => 'Words for the stone',
+    id: 'epitaph', image: '🪦', title: () => 'Words for the Stone',
     text: (s) => `A stonecutter comes up from the road outside the gate, where the tombs stand, with wax tablets of drafts. Your tomb is built; the marble is waiting; he needs to know what it should say to the men who walk past it after you are gone.\n\nThe Scipios listed their offices. Old soldiers list their wars. ${career(s).length ? `Yours would read: ${career(s).join(', ')}.` : 'You have no offices to list.'}`,
     options: [
       { label: 'Your offices, one after another, as the Scipios did.', hint: () => `−${STONE.toLocaleString()}; dignitas +3; the words go into your house's history`,
