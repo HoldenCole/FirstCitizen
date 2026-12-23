@@ -36,7 +36,7 @@ import { staffDay } from './staffDay';
 import { airOf, keepAir, keptAir, type Weather } from './sceneAir';
 import { raceLook, standing, type RaceLook } from './raceState';
 import { dayOf, fieldOf, folkOf, generalOf, hotLand, type Folk, type Moment, type Sky } from './stageField';
-import { fullName, houseHasMasks, player, shortName, yearLabel } from './util';
+import { fullName, houseHasMasks, inRomeWords, player, shortName, yearLabel } from './util';
 
 type Ctx = Record<string, string | number>;
 export type StageKind = 'race' | 'battle' | 'trial' | 'election' | 'triumph' | 'funeral' | 'honour' | 'throne' | 'death';
@@ -468,7 +468,7 @@ function deathView(s: GameState, c: Ctx, id: string, v: StageView): void {
   v.us = dead ? [{ id: dead.id, role: bed ? '' : `died at ${c.age}` }] : [];
   if (alive(s, c.heirId)) v.them = [{ id: String(c.heirId), role: 'the heir' }];
   v.look.set = bed ? 'bed' : 'news';
-  v.look.rite = isChristian(s) ? 'christian' : houseHasMasks(s) && /Rome/.test(String(c.where)) ? 'noble' : 'plain';
+  v.look.rite = isChristian(s) ? 'christian' : houseHasMasks(s) && inRomeWords(c.where) ? 'noble' : 'plain';
   if (bed) v.look.at = atBed(s, String(c.at ?? ''), !!c.slaveName);
   const where = String(c.where ?? '');
   v.look.act = /camp/.test(where) ? 'camp' : bed && !/in his house in Rome/.test(where) ? 'away' : undefined; // the masks of his fathers hang at Rome

@@ -36,7 +36,9 @@ export function deorumFinisMonthly(s: GameState): void {
   }
 }
 const lastOf = (c: Ctx) => LAST_OF[String(c.k) as Ended] ?? LAST_OF.epulo;
-EVENTS.finis_collegii = told({ id: 'finis_collegii', image: '🏺', title: (_s, c) => lastOf(c).title }, { beat: (_s, c) => lastOf(c), acts: 1 });
+EVENTS.finis_collegii = told({ id: 'finis_collegii', image: '🏺', title: (_s, c) => lastOf(c).title }, { beat: (_s, c) => lastOf(c), acts: 1,
+  // the old Vestal who came to him is the one put out of the temple that winter (engine/romaUltima.ts hg_frig_vesta)
+  then: (s, c, i) => { if (c.k === 'pontifex') s.sflags.primigenia = i === 1 ? 'housed' : 'met'; } });
 
 // ————— a layman in the Church —————
 const layman = (s: GameState): boolean => isChristian(s) && !s.player.soldier && !churchRank(s) && !player(s).exiled;

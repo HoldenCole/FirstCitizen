@@ -3,6 +3,7 @@
 // Hair, beard and dress follow the fashion of the year, his age and his rank, as on the coin (ui/coinSvg.ts). Anything
 // the player has chosen (Person.look) comes first, and is passed on to the children. Pure functions of the state.
 import type { GameState, Look, Person } from '../engine/types';
+import { firstKey } from '../data/contemporaries';
 import { coinSpec, hash } from './coinSvg';
 
 export const MEN = 36, WOMEN = 24, LINES = 12;
@@ -37,23 +38,28 @@ const ITALY: readonly number[] = STOCK.map((_, i) => i).filter((i) => !SOUTH.inc
 const lineOf = (who: string, old: boolean): number => { const l = hash(`${who}~blood`) % LINES, k = hash(`${who}~from`) >>> 8; return !SOUTH.includes(l) || (!old && k % 10 === 0) ? l : ITALY[(k >>> 4) % ITALY.length]; };
 
 /** A man of history has one face in every game (R599); everybody else has his own in this one. */
-const sameMan = (p: Person): string => p.hist ?? p.id;
+const sameMan = (p: Person): string => (p.hist ? firstKey(p.hist) : p.id);
 export interface Blood { line: number; skin: number; eyes: string; hue: string }
 const perLine = (female: boolean) => (female ? WOMEN : MEN) / LINES;
 /** What runs in his blood. The save forgets outsiders long dead (engine/prune.ts) but not the parents of the living nor
- *  anyone of the player's house, so blood is followed down the generations in the house and one step elsewhere: a face
- *  must never change by itself. */
+ *  anyone of the player's house, so blood is followed down the generations in the house and one step elsewhere. Kin come and
+ *  go, though (a mother bought free, a wife gone back to her father, a grandfather forgotten), and a face must never change
+ *  by itself: what a person was first drawn with is written on him (Person.blood, keepBlood) and holds. */
 export function bloodOf(s: GameState, p: Person, depth = 0): Blood {
-  const line = lineOf(sameMan(p), !!p.hist || !!s.families[p.familyId]?.patrician), st = STOCK[line];
+  const old = !!p.hist || !!s.families[p.familyId]?.patrician, line = lineOf(sameMan(p), old), st = STOCK[line];
   const own: Blood = { line, skin: p.hist ? Math.min(2, st[0]) : st[0], eyes: st[1], hue: st[2] };
-  if (p.hist && !p.look) return own;
+  const kept = p.blood === undefined ? undefined : unpack(p.blood);
+  if ((p.hist || kept) && !p.look) return kept ?? own;
   const house = p.familyId === s.playerFamilyId;
-  const parent = (id: string | undefined) => { const q = id && depth < 8 && (depth === 0 || house) ? s.people[id] : undefined; return q && bloodOf(s, q, depth + 1); };
+  const parent = (id: string | undefined) => { const q = !kept && id && depth < 8 && (depth === 0 || house) ? s.people[id] : undefined; return q && bloodOf(s, q, depth + 1); };
   const f = parent(p.fatherId), m = parent(p.motherId);
   const from = <K extends keyof Blood>(k: K): Blood[K] => { const x = hash(`${p.id}~${k}`) % 100; return f && (x < 50 || !m) ? f[k] : m ? m[k] : own[k]; };
-  const b: Blood = { line: from('line'), skin: from('skin'), eyes: from('eyes'), hue: from('hue') };
+  const b: Blood = kept ?? { line: from('line'), skin: from('skin'), eyes: from('eyes'), hue: from('hue') };
   // skin lies between the parents'
   if (f && m) b.skin = Math.round((f.skin + m.skin) / 2 + ((hash(`${p.id}~tone`) % 3) - 1) * 0.4);
+  // a mother from the south does not darken a patrician house, unless the player chose such a face for one of the parents
+  const chosen = (q: Person | undefined): boolean => !!q?.look && ((q.look.skin ?? 0) >= 4 || (q.look.face != null && SOUTH.includes(Math.floor(q.look.face / perLine(q.gender === 'f')))));
+  if (old && !kept && !chosen(s.people[p.fatherId ?? '']) && !chosen(s.people[p.motherId ?? ''])) { if (SOUTH.includes(b.line)) b.line = line; b.skin = Math.min(3, b.skin); }
   const l = p.look;
   if (l) {
     if (l.face != null) b.line = Math.floor(l.face / perLine(p.gender === 'f'));
@@ -62,6 +68,18 @@ export function bloodOf(s: GameState, p: Person, depth = 0): Blood {
     if (l.hue && l.hue !== 'grey' && l.hue !== 'white') b.hue = l.hue;
   }
   return b;
+}
+
+/** a person's blood in one number, so that a save of two thousand people stays small */
+const pack = (b: Blood): number => b.line + LINES * (b.skin + SKINS.length * (EYES.findIndex((x) => x.id === b.eyes) + EYES.length * HUES.findIndex((x) => x.id === b.hue)));
+const unpack = (n: number): Blood => { const k = Math.floor(n / LINES), e = Math.floor(k / SKINS.length); return { line: n % LINES, skin: k % SKINS.length, eyes: EYES[e % EYES.length].id, hue: HUES[Math.floor(e / EYES.length)].id }; };
+/** Writes on everybody who has none yet the blood he is drawn with, before he is first drawn (ui/store.ts). His own choice of
+ *  looks (Person.look) stays apart from it and comes first. */
+export function keepBlood(s: GameState): void {
+  const bare: Person[] = Object.values(s.people).filter((p) => p.blood === undefined);
+  // all are read before any is written, so that the order of the register does not matter
+  const found = bare.map((p) => pack(bloodOf(s, p)));
+  bare.forEach((p, i) => { p.blood = found[i]; });
 }
 
 /** everything needed to draw one portrait */
@@ -105,7 +123,9 @@ export function fashion(s: GameState, p: Person): { hair: string; beard: string;
   // not every man goes to the fashionable barber
   const own = hair === 'receding' || hair === 'bald' ? hair : [hair, hair, 'fringe', 'crop', 'swept', hair, 'locks'][(h >>> 5) % 7];
   const beard = sp.stubble ? (h % 3 ? 'stubble' : 'short') : sp.beard ? (a < 24 ? 'stubble' : a >= 50 && h % 5 === 0 ? 'long' : h % 3 === 0 ? 'short' : 'full') : 'none';
-  return { hair: own, beard, dress: sp.armour ? 'cloak' : 'toga' };
+  // the toga is a citizen's: a Thracian or a Gaul in the auxiliary cohorts has a tunic and a cloak until he is made one
+  const alien = !!s.flags?.peregrinus && s.sflags?.background === 'provincial' && p.familyId === s.playerFamilyId;
+  return { hair: own, beard, dress: sp.armour || alien ? 'cloak' : 'toga' };
 }
 
 /** the wall behind him when nobody has chosen one */

@@ -307,6 +307,9 @@ export const LATER_LISTS = (scenarioYears: { id: string; year: number }[]): { id
 export const sameMan = (a: Figure | undefined, b: Figure | undefined): boolean =>
   !!a && !!b && (a.key === b.key || (a.born === b.born && a.praenomen === b.praenomen && a.nomen === b.nomen && (a.cognomen ?? '') === (b.cognomen ?? '')));
 
+/** The key the first list gives a man who comes in several (Pompey is 'pompey' in one and 'pompey_m' in the next). */
+const FIRST: Record<string, string> = {};
+export const firstKey = (key: string): string => (FIRST[key] ??= Object.values(INDEX).find((f) => sameMan(f, INDEX[key]))?.key ?? key);
 export const figureOf = (p: Person | undefined): Figure | undefined => (p?.hist ? INDEX[p.hist] : undefined);
 
 /** The houses of the churchmen, as "nomen|surname": a bishop's name is his own or his city's (Hosius of Corduba, Arius of

@@ -10,7 +10,7 @@ import { chance, pick } from './rng';
 import * as fx from './effects';
 import { addOpinion, age, gentes, log, player, shortName } from './util';
 import { TOGA_AGE } from './childState';
-import { dynastNow, dynastsNow, ledger, moveLedger, myDynast, rivalDynast } from './dynastState';
+import { dynastNow, dynastsNow, ledger, moveLedger, myDynast, rivalDynast, turns } from './dynastState';
 import { rivals } from './rivalState';
 import { inRomeNow } from './presence';
 
@@ -75,7 +75,7 @@ const EV: Record<string, EventDef> = {
   dynast_call: {
     id: 'dynast_call', image: '📨', title: () => 'The Great Man Calls',
     valid: (s) => !!myDynast(s),
-    text: (s, c) => `A letter under ${shortName(myDynast(s)!)}'s seal: he ${CALLS.find((x) => x.key === c.key)!.ask}. ${ledger(s) > 0 ? `He owes you ${ledger(s)}; he has not forgotten.` : ledger(s) < 0 ? `You owe him ${-ledger(s)}, and he knows it.` : 'Your account with him stands even.'}`,
+    text: (s, c) => `A letter under ${shortName(myDynast(s)!)}'s seal: he ${CALLS.find((x) => x.key === c.key)!.ask}. ${ledger(s) > 0 ? `He owes you ${turns(ledger(s))}; he has not forgotten.` : ledger(s) < 0 ? `You owe him ${turns(-ledger(s))}, and he knows it.` : 'Your account with him stands even.'}`,
     options: [
       { label: 'Do as he asks.', hint: (s, c) => `${CALLS.find((x) => x.key === c.key)!.cost(s)}; his ledger +1`,
         blocked: (s, c) => (c.key === 'loan' && s.player.money < 10_000 ? 'You need 10,000 denarii' : null),
@@ -87,7 +87,7 @@ const EV: Record<string, EventDef> = {
   dynast_ask: {
     id: 'dynast_ask', image: '🤝', title: () => 'What He Owes You',
     valid: (s) => !!myDynast(s) && ledger(s) >= 1,
-    text: (s) => `${shortName(myDynast(s)!)} owes you ${ledger(s)}, and ${inRomeNow(s, myDynast(s)!) ? 'this morning he is in a generous temper. A word now would be heard.' : 'though he is away, the freedman who keeps his affairs in Rome has a letter from him in a generous temper. A word now would reach him.'}`,
+    text: (s) => `${shortName(myDynast(s)!)} owes you ${turns(ledger(s))}, and ${inRomeNow(s, myDynast(s)!) ? 'this morning he is in a generous temper. A word now would be heard.' : 'though he is away, the freedman who keeps his affairs in Rome has a letter from him in a generous temper. A word now would reach him.'}`,
     options: [
       { label: 'Ask for money for your next campaign.', hint: (s) => `+8,000 denarii; his ledger −1${ledger(s) === 2 ? '; his canvassers fall back from +4 to +2' : ''}`, effect: (s) => fx.join('A banker brings it in the afternoon, with no paper', fx.money(s, 8000), moveLedger(s, -1)) },
       { label: 'Ask him to speak for you in the Senate.', hint: (s) => `Influence +6; dignitas +2; his ledger −1${ledger(s) === 2 ? '; his canvassers fall back from +4 to +2' : ''}`, effect: (s) => fx.join(inRomeNow(s, myDynast(s)!) ? 'He names you in the House as a man of the future' : 'His letter is read in the House, and it names you as a man of the future', fx.influence(s, 6), fx.dignitas(s, 2), moveLedger(s, -1)) },

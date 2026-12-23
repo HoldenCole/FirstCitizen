@@ -46,7 +46,7 @@ const EV: Record<string, EventDef> = {
   canis_thief: {
     id: 'canis_thief', image: '🌙', title: () => 'A Noise in the Night',
     valid: (s) => !!s.sflags.dogName,
-    text: (s) => `In the small hours ${dog(s)} goes for a man coming over the garden wall with a sack. He leaves the sack, a sandal and a good part of his leg behind him.`,
+    text: (s) => `There is barking in the small hours: ${dog(s)} has gone for a man coming over the garden wall with a sack. He leaves the sack, a sandal and a good part of his leg behind him.`,
     options: [
       { label: 'Give the dog the best bone in the kitchen.', hint: () => 'Stress −3; the household tells the story for years (household loyalty +3)', effect: (s) => { for (const x of s.player.household ?? []) x.loyalty = Math.min(100, x.loyalty + 3); return fx.join(`The cook makes a hero of ${dog(s)}`, fx.stress(s, -3), 'household loyalty +3'); } },
       { label: 'Have the porter flogged for sleeping.', hint: () => 'Household loyalty −3; dignitas +1 (a well-kept house)', effect: (s) => { for (const x of s.player.household ?? []) x.loyalty = Math.max(0, x.loyalty - 3); return fx.join('The porter is flogged; the house is watchful', 'household loyalty −3', fx.dignitas(s, 1)); } },

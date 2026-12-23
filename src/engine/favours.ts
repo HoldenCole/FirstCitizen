@@ -3,6 +3,7 @@
 // is: a client canvasses his tribe, a poet writes, a centurion brings old soldiers to the Campus or swears for you in
 // court, an informer finds dirt. The more he owes, the likelier he pays; a man who refuses owes you nothing after.
 // And now and then one of them comes to ask something of you.
+import { turns } from './dynastState';
 import { pollYear } from './romanYear';
 import type { GameState } from './types';
 import { ACTIONS } from './actions';
@@ -46,7 +47,7 @@ ACTIONS.push({
     options: (s) => friends(s).map((a) => ({
       value: a.id,
       label: `${a.name}, ${howOf(s, a)}: ${ASKS[a.kind].label}`,
-      detail: `${ASKS[a.kind].detail(s)}. He owes you ${a.owed}: ${pct(favourOdds(a))} he does it.`,
+      detail: `${ASKS[a.kind].detail(s)}. He owes you ${turns(a.owed)}: ${pct(favourOdds(a))} he does it.`,
       disabled: ASKS[a.kind].ok(s) ?? undefined,
     })),
   },
@@ -59,7 +60,7 @@ ACTIONS.push({
   },
   run: (s, arg) => {
     const a = list(s).find((x) => x.id === arg)!;
-    if (chance(s, favourOdds(a))) { const out = ASKS[a.kind].grant(s, a); a.owed = Math.max(0, a.owed - 2); return fx.join(out, `he owes you ${a.owed} now`); }
+    if (chance(s, favourOdds(a))) { const out = ASKS[a.kind].grant(s, a); a.owed = Math.max(0, a.owed - 2); return fx.join(out, `he owes you ${turns(a.owed)} now`); }
     a.owed = 0;
     return `${a.name} has troubles of his own, he says, and cannot. Whatever he owed you, he does not think he owes it now`;
   },
@@ -90,16 +91,16 @@ const EV: Record<string, EventDef> = {
   favour_asked: {
     id: 'favour_asked', image: '🙏', title: (s, c) => `${who(s, c)?.name ?? 'An Old Friend'} Asks`,
     valid: (s, c) => !isWard(s) && !!who(s, c),
-    text: (s, c) => { const a = who(s, c)!; return `${a.name}, ${howOf(s, a)}, waits in your atrium in a clean toga that has been folded away for a long time. He has always been grateful, he says, and he would not ask if he had anyone else to ask: ${WANTS[String(c.kind)].what}. He owes you ${a.owed}.`; },
+    text: (s, c) => { const a = who(s, c)!; return `${a.name}, ${howOf(s, a)}, waits in your atrium in a clean toga that has been folded away for a long time. He has always been grateful, he says, and he would not ask if he had anyone else to ask: ${WANTS[String(c.kind)].what}. He owes you ${turns(a.owed)}.`; },
     options: [
       { label: 'Grant it.', labelFn: (_s, c) => WANTS[String(c.kind)].give, hint: (_s, c) => `${WANTS[String(c.kind)].hint}. He owes you 2 more`,
         blocked: (s, c) => (c.kind === 'loan' && s.player.money < LOAN ? `You do not have ${LOAN.toLocaleString()} denarii to lend.` : null),
-        effect: (s, c) => { const a = who(s, c)!; a.owed += 2; return fx.join(WANTS[String(c.kind)].cost(s), `${a.name} owes you ${a.owed} now`); } },
+        effect: (s, c) => { const a = who(s, c)!; a.owed += 2; return fx.join(WANTS[String(c.kind)].cost(s), `${a.name} owes you ${turns(a.owed)} now`); } },
       { label: 'Refuse him kindly.', hint: (s, c) => `He owes you 2 less${(who(s, c)?.owed ?? 0) <= 2 ? '; that leaves nothing, and he will not forget it' : ''}`,
         effect: (s, c) => {
           const a = who(s, c)!; a.owed -= 2;
           if (a.owed <= 0) { a.after = 'turned against you when you refused him'; return fx.join(`${a.name} goes away without a word. He tells his street what kind of patron you are`, fx.popularity(s, -1)); }
-          return `${a.name} understands, he says. He owes you ${a.owed} now`;
+          return `${a.name} understands, he says. He owes you ${turns(a.owed)} now`;
         } },
     ],
   },

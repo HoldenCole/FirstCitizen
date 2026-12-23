@@ -35,13 +35,18 @@ function tinted(img: CanvasImageSource, rgb: number[], shine = 0): HTMLCanvasEle
   return c;
 }
 function eyesOf(face: HTMLImageElement, colour: string, skin: number[]): HTMLCanvasElement {
-  const c = sheet(EYE.w, EYE.h), x = c.getContext('2d')!;
+  const c = sheet(EYE.w, EYE.h), x = c.getContext('2d', { willReadFrequently: true })!;
   const row = (n: 0 | 1, a = 1) => { x.globalAlpha = a; x.drawImage(face, 0, H + n * EYE.h, EYE.w, EYE.h, 0, 0, EYE.w, EYE.h); x.globalAlpha = 1; };
-  const over = (rgb: string, mode: GlobalCompositeOperation) => { x.globalCompositeOperation = mode; x.fillStyle = rgb; x.fillRect(0, 0, EYE.w, EYE.h); x.globalCompositeOperation = 'destination-in'; x.drawImage(face, 0, H, EYE.w, EYE.h, 0, 0, EYE.w, EYE.h); x.globalCompositeOperation = 'source-over'; };
+  // the colour goes on the pixels themselves: laid over the sheet by a blend, it stood as a white rim on the half-clear lashes
+  const tint = (rgb: number[], grey = 0) => {
+    const d = x.getImageData(0, 0, EYE.w, EYE.h), p = d.data;
+    for (let i = 0; i < p.length; i += 4) { if (!p[i + 3]) continue; const m = [0, 1, 2].map((k) => (p[i + k] * rgb[k]) / 255), l = 0.3 * m[0] + 0.59 * m[1] + 0.11 * m[2]; for (let k = 0; k < 3; k++) p[i + k] = m[k] + (l - m[k]) * grey; }
+    x.putImageData(d, 0, 0);
+  };
   if (colour === 'brown') row(0);
-  else if (colour === 'hazel') { row(0); x.globalCompositeOperation = 'source-atop'; row(1, 0.36); x.globalCompositeOperation = 'source-over'; over('rgb(235,205,150)', 'multiply'); }
-  else { row(1); over(colour === 'grey' ? 'rgb(190,178,166)' : 'rgb(176,186,192)', 'multiply'); if (colour === 'grey') over('rgba(128,128,128,0.6)', 'saturation'); }
-  const v = Math.round(150 + 0.4 * Math.max(...skin)); over(`rgb(${v},${v - 4},${v - 10})`, 'multiply'); // the whites keep to the light on the face
+  else if (colour === 'hazel') { row(0); x.globalCompositeOperation = 'source-atop'; row(1, 0.36); x.globalCompositeOperation = 'source-over'; tint([235, 205, 150]); }
+  else { row(1); tint(colour === 'grey' ? [190, 178, 166] : [176, 186, 192], colour === 'grey' ? 0.6 : 0); }
+  const v = Math.round(150 + 0.4 * Math.max(...skin)); tint([v, v - 4, v - 10]); // the whites keep to the light on the face
   return c;
 }
 

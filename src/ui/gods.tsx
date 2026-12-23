@@ -34,7 +34,7 @@ export function Gods({ s }: { s: GameState }) {
           <Meter label="Pietas" value={r.pietas} tip="Your reputation for keeping faith with the gods. It fades each month unless renewed by sacrifice, festivals and vows kept. It sways votes (below 20 it costs you; from 50 it helps) and the auspices." />
           {er.map(([l, v]) => <div class="small" key={l}>{l}: <b class={v > 0 ? 'good' : 'bad'}>{v > 0 ? '+' : ''}{v}</b> in elections</div>)}
           {r.omen && r.omen.year === s.year && <div class="small">This year's omens: {r.omen.good ? 'favourable' : 'dark'}</div>}
-          <p class="small"><b>Priesthood:</b> {college ? `${collegeTitle(s.year, college).member}. ${COLLEGES[college].power}` : isChristian(s) ? 'none: a Christian cannot hold one' : pc.senator ? 'none yet (Actions: The Gods, Seek a Priesthood, needs 60 dignitas)' : 'none (senators only)'}</p>
+          <p class="small"><b>Priesthood:</b> {college ? `${collegeTitle(s.year, college).member}. ${COLLEGES[college].power}` : isChristian(s) ? 'none: a Christian cannot hold one' : ritesBanned(s) ? 'none: the colleges are coming to an end, and take nobody new' : pc.senator ? 'none yet (Actions: The Gods, Seek a Priesthood, needs 60 dignitas)' : 'none (senators only)'}</p>
           <p class="small"><b>Mysteries:</b> {r.cults.length ? r.cults.map((c) => CULTS[c]?.name ?? c).join(', ') : 'none'}</p>
           {r.vow && <p class="small"><b>Vow:</b> a temple to {r.vow.god}, {coins(r.vow.cost)} denarii{r.vow.won ? ' (due: the war is won)' : ', if this war is won'}</p>}
           {br.parts.length > 0 && <p class="small"><b>In battle:</b> {br.parts.map(([l, v]) => `${l} ${v > 0 ? '+' : ''}${Math.round(v * 100)}%`).join('; ')}</p>}

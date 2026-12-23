@@ -1,7 +1,7 @@
 // The day a civil war of the Republic breaks out, for a man who owes something to one of the two sides (R542): the rebel,
 // or the great man whose man he is, or the one who stands for the Senate (Pompey in 49 BC). Read from the state only.
 import type { GameState, Person } from './types';
-import { ledger, myDynast } from './dynastState';
+import { ledger, myDynast, turns } from './dynastState';
 import { regardOf, sharedLines, sharedWith } from './una';
 import { age, player, shortName } from './util';
 
@@ -17,7 +17,7 @@ export function owesEither(s: GameState): string {
   const said = between(s).map((p) => {
     const things = sharedLines(s, p, 1), his = p.id === d?.id, n = ledger(s);
     if (!his && (!things || !sharedWith(s, p).some((x) => Math.abs(x.v) >= 8))) return '';
-    const account = his ? `You are one of ${shortName(p)}'s men${n > 0 ? `, and he owes you ${n}` : n < 0 ? `, and you owe him ${-n}` : ', and the account between you stands even'}.` : `Then there is ${shortName(p)}.`;
+    const account = his ? `You are one of ${shortName(p)}'s men${n > 0 ? `, and he owes you ${turns(n)}` : n < 0 ? `, and you owe him ${turns(-n)}` : ', and the account between you stands even'}.` : `Then there is ${shortName(p)}.`;
     const eye = { loved: 'He has not written. He takes it that he need not.', neglected: 'He has written, in a secretary\'s hand, and the name at the top has been put in afterwards.', wronged: 'He will be looking to see which way you go, and will not be surprised.' }[regardOf(s, p)];
     return `${account} ${things} ${eye}`;
   }).filter(Boolean).slice(0, 2);

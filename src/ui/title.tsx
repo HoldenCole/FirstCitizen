@@ -77,9 +77,9 @@ function begin(life: Life) {
 }
 
 /** the player before the game exists: a man of the chosen year and age, only to be looked at */
-function sitter(year: number, a: number, look: Look, id: string): { s: GameState; p: Person } {
+function sitter(year: number, a: number, look: Look, id: string, bg?: Background): { s: GameState; p: Person } {
   const p = { id, praenomen: 'Marcus', nomen: 'Tullius', gender: 'm', birthYear: year - a - (year > 0 && year - a <= 0 ? 1 : 0), birthMonth: 0, familyId: 'house', alive: true, traits: [], health: 80, offices: [], childrenIds: [], look } as unknown as Person;
-  return { p, s: { year, month: 6, people: { [id]: p }, families: {}, playerId: id, playerFamilyId: 'house', magistrates: {}, player: { houseHistory: [] }, flags: {}, sflags: {} } as unknown as GameState };
+  return { p, s: { year, month: 6, people: { [id]: p }, families: {}, playerId: id, playerFamilyId: 'house', magistrates: {}, player: { houseHistory: [] }, flags: bg === 'provincial' && year < 212 ? { peregrinus: 1 } : {}, sflags: { background: bg } } as unknown as GameState };
 }
 
 /** The face on the page is the face he will have: what was left to blood is written down as it was shown. */
@@ -247,7 +247,7 @@ function NewGame({ first, onBack }: { first: Name; onBack: () => void }) {
         )}
         {page === 2 && (
           <div class="ng-person">
-            {castReady ? <LookEditor {...sitter(sc.year, lookAge || ageNow, look, sitterId)} head={naming} name={whole} change={(x) => setLookState((l) => { const p = { look: l } as Person; setLook(p, x); return p.look ?? {}; })}
+            {castReady ? <LookEditor {...sitter(sc.year, lookAge || ageNow, look, sitterId, bg)} head={naming} name={whole} change={(x) => setLookState((l) => { const p = { look: l } as Person; setLook(p, x); return p.look ?? {}; })}
               seen={{ ages: [...new Set([ageNow, 30, 45, 57, 70])], at: lookAge || ageNow, words: (a) => (a === ageNow ? `${SEEN[a]}, as you begin` : SEEN[a]), pick: (a) => setLookAge(a === ageNow ? 0 : a) }} /> : naming}
             {castReady && <p class="small muted">You play a man of the house, and after him his heir: the offices of Rome were closed to women. The women of his life have their own scenes, wants and memories. Your children will take after you. You can change your appearance at any time during the game, from your own card.</p>}
           </div>
@@ -276,7 +276,7 @@ function NewGame({ first, onBack }: { first: Name; onBack: () => void }) {
         {page === 4 && (
           <div class="ng-sum">
             <div class="ng-me">
-              {castReady && (() => { const x = sitter(sc.year, ageNow, look, sitterId); return <Portrait p={x.p} s={x.s} style="cast" />; })()}
+              {castReady && (() => { const x = sitter(sc.year, ageNow, look, sitterId, bg); return <Portrait p={x.p} s={x.s} style="cast" />; })()}
               <div><h2>{whole}</h2><p class="ng-lead">{AGES[ageNow]} in {yearLabel(sc.year)}.</p></div>
             </div>
             <dl>

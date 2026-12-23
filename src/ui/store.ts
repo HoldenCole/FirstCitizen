@@ -5,6 +5,7 @@ import { autosaveText, describeSave, loadFromStorage, saveToStorage } from '../e
 import { log, yearLabel } from '../engine/util';
 import { monthsFor } from '../data/world';
 import { hasSteward } from '../engine/house';
+import { keepBlood } from './looks';
 import type { EventScene } from './eventWindow';
 import type { MonthTurnPage } from './monthTurn';
 
@@ -169,6 +170,7 @@ class Store {
    *  milliseconds to compress, so a burst of clicks is saved once). Closing or hiding the page saves at once. */
   commit() {
     forget();
+    if (this.game) keepBlood(this.game); // whoever is new gets the face he will keep
     if (this.game) this.scheduleSave();
     this.emit();
   }

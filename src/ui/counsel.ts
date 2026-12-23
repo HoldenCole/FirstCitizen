@@ -2,7 +2,8 @@
 // player's first life, which rows wait until he has found his feet. Read from the state, never written to it.
 import type { GameState } from '../engine/types';
 import { courtsCost, type ActionDef } from '../engine/actions';
-import { age, player, stat } from '../engine/util';
+import { isPrinceps } from '../engine/court';
+import { age, fmtMoney, player, stat } from '../engine/util';
 import { followedOf, patron } from '../engine/tiroPatronus';
 
 export interface Counsel { a: ActionDef; why: string }
@@ -11,7 +12,7 @@ export interface Counsel { a: ActionDef; why: string }
 const FEASTS: [string, string][] = [['keep_compitalia', 'The feast of the crossroads is this month only'], ['keep_parentalia', 'The days of the dead are this month only'], ['keep_megalesia', 'The Great Mother’s games are this month only'], ['keep_saturnalia', 'The Saturnalia is this month only']];
 /** The best uses of a month as things stand, most pressing first. `open` holds only what can be done now. */
 export function counsel(s: GameState, open: ActionDef[], max = 8): Counsel[] {
-  const pc = player(s), p = s.player, a = age(s, pc), out: { id: string; w: number; why: string }[] = [];
+  const caesar = isPrinceps(s), pc = player(s), p = s.player, a = age(s, pc), out: { id: string; w: number; why: string }[] = [];
   const say = (id: string, w: number, why: string) => out.push({ id, w, why });
   if (p.trial) say('prepare_case', 100, `Your trial is near: ${p.trial.prepared} of 3 preparations made`);
   if (p.soldier) {
@@ -27,16 +28,16 @@ export function counsel(s: GameState, open: ActionDef[], max = 8): Counsel[] {
   if (p.command) { say('take_auspices', 68, 'No battle is lucky without them'); say('campaign_forage', 60, 'An army marches while it eats'); say('drill', 50, 'Drilled men hold when it matters'); say('court_provincials', 48, 'They will speak for you, or against you, in Rome'); say('provincial_works', 38, 'Your name stays on a bridge'); say('write_to_rome', 46, 'Out of sight is out of mind in the Senate'); }
   if (p.staffPost) { say('staff_duty', 70, 'Your governor will remember who was useful'); say('court_provincials', 52, 'Friends here last after your term'); say('ride_frontier', 48, 'Glory is made on the border, and so are wounds'); say('write_to_rome', 46, 'Rome forgets a man who does not write'); }
   if (pc.exiled) { say('exs_recall_letter', 78, 'Only friends in Rome can bring you home'); say('exs_foe_letter', 50, 'An enemy who relents no longer blocks the way'); }
-  if (p.money < 3000) say('manage_estates', 85, `Your strongbox is nearly empty: ${p.money.toLocaleString('en-US')} denarii`);
+  if (p.money < 3000) say('manage_estates', 85, p.money < 0 ? `You are ${fmtMoney(-p.money)} denarii in debt` : `Your strongbox is nearly empty: ${fmtMoney(p.money)} denarii`);
   const office = open.find((x) => x.category === 'office' && !['serve_legions', 'propose_law', 'post_resign', 'quaestor_skim', 'post_skim'].includes(x.id));
-  if (office) say(office.id, 65, 'The duty of your office, and it lasts one year');
+  if (office) say(office.id, 65, caesar ? 'They like to be asked, even now' : 'The duty of your office, and it lasts one year');
   if (a < 24 && !pc.senator && !p.soldier) {
     if (!patron(s)) say('tirocinium', Object.keys(followedOf(s)).length ? 58 : 88, 'How every senator began: carrying another man’s papers');
     say('befriend', 44, 'Whoever knows your face at twenty votes for it at thirty');
   }
   // the card of Plead a Case warns a poor speaker off the courts (courtsCost): then the page sends him to school first
   const poor = courtsCost(s);
-  if (stat(pc, 'oratory') < 9 || poor) say('study_rhetoric', a < 30 ? 62 : 46, poor ? 'At your odds the courts would cost you more than they give: learn first' : 'Courts and elections are won by speaking well');
+  if (stat(pc, 'oratory') < 9 || poor) say('study_rhetoric', a < 30 ? 62 : 46, poor && !caesar ? 'At your odds the courts would cost you more than they give: learn first' : 'Courts and elections are won by speaking well');
   if (stat(pc, 'martial') < 6 && a >= 16 && a < 40) say('train_arms', 48, 'You may be sent to a war before you stand for anything');
   if (p.clients < 20) say('patronage', 54, `Only ${Math.round(p.clients)} men greet you in the morning`);
   if (!poor) say('plead_case', 58, 'A won case brings clients and a name');

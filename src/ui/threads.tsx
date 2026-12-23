@@ -20,7 +20,7 @@ import { Face } from './common';
 import { answerWords } from './eventWindow';
 import { Who } from './character';
 import { tribesLive, tribus, tribusPart } from '../engine/tribus';
-import { ledger, myDynast, rivalDynast } from '../engine/dynastState';
+import { ledger, myDynast, rivalDynast, turns } from '../engine/dynastState';
 import { followers } from '../engine/followingState';
 import { foster } from '../engine/collactaneus';
 import { dogAge } from '../engine/canis';
@@ -60,7 +60,7 @@ export function Threads({ s }: { s: GameState }) {
   if (s.sflags.hospes) items.push({ text: `Guest-friend of ${s.sflags.hospes} of ${s.sflags.hospesAt} (${s.flags.hospesBond ?? 1}/5): his house is yours, and yours his.`, tip: 'Hospitium passes to your heirs. His son may come to stay; in bad years he may ask for shelter, and if you are exiled his door is open.' });
   if (s.sflags.tutelaOf && s.people[s.sflags.tutelaOf]?.alive) items.push({ text: `Guardian of ${shortName(s.people[s.sflags.tutelaOf])}'s estate (${(s.flags.tutelaEstate ?? 0).toLocaleString()} denarii) until he comes of age at 14.`, cls: (s.flags.tutelaSkim ?? 0) > 0 ? 'bad' : undefined, pid: s.sflags.tutelaOf });
   if (s.flags.libraryVols) items.push({ text: `Your library: ${s.flags.libraryVols.toLocaleString()} rolls.`, tip: "Booksellers call every few years. At 500, 1,500 and 3,000 rolls your learning rises. The library passes to your heir, unless in old age you give it to the people." });
-  { const dy = myDynast(s); if (dy) items.push({ text: `One of ${shortName(dy)}'s men: ${ledger(s) > 0 ? `he owes you ${ledger(s)}` : ledger(s) < 0 ? `you owe him ${-ledger(s)}` : 'your account stands even'}.`, cls: ledger(s) <= -3 ? 'bad' : undefined, pid: dy.id, tip: 'His friends canvass for you while the account is healthy. Answer his calls to raise it, ask favours to spend it; fall 3 into his debt and his men work against you.' }); }
+  { const dy = myDynast(s); if (dy) items.push({ text: `One of ${shortName(dy)}'s men: ${ledger(s) > 0 ? `he owes you ${turns(ledger(s))}` : ledger(s) < 0 ? `you owe him ${turns(-ledger(s))}` : 'your account stands even'}.`, cls: ledger(s) <= -3 ? 'bad' : undefined, pid: dy.id, tip: 'His friends canvass for you while the account is healthy. Answer his calls to raise it, ask favours to spend it; fall 3 into his debt and his men work against you.' }); }
   { const rd = rivalDynast(s); if (rd) items.push({ text: `The ${rd.fam} stand with ${shortName(rd.man)}: his men canvass against you (−2 votes).`, cls: 'bad', pid: rd.man.id, tip: 'A rival house has gone to a great man of its own. It lasts while he lives and stays in politics, or until you join him yourself.' }); }
   if (partes(s)) items.push({g: 'owed', text: `Shares in a tax company: ${partes(s).toLocaleString('en-US')} denarii, held through a knight.`, tip: 'Each January the company pays −5% to +18% of your stake. Sell with Sell Your Company Shares.' });
   { const b = betrothal(s); if (b?.[0] && b[1]) { const m = Math.max(0, (s.flags.nuptDay ?? 0) - s.stats.monthsPlayed); items.push({g: 'due', text: `${shortName(b[0])} is promised to ${shortName(b[1])}: the wedding in ${m} month${m === 1 ? '' : 's'}.`, pid: b[1].id, tip: 'Weddings are never held in May or February. Give her to another man and his house will not forgive it.' }); } }
