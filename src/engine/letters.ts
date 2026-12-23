@@ -48,6 +48,7 @@ const artOf = (c: Record<string, unknown>) => ARTS.find((a) => a.what === c.what
 export const actLabel = (c: Record<string, unknown>): string => ({ tip: `Buy ${tipOf(c).what} on his advice (${STAKE.toLocaleString()} denarii).`, gossip: 'Use what he tells you.', statues: `Send for ${artOf(c).what} (${STATUES.toLocaleString()} denarii).`, counsel: 'Take his advice, and rest.' } as Record<string, string>)[String(c.kind)] ?? 'Act on his letter.';
 const ECHO: Record<string, (s: GameState) => string> = {
   tip_in: (s) => `He hopes the ${s.sflags.letterWhat ?? 'Egyptian grain'} did well by you.`,
+  tip_lost: (s) => `He has heard what became of the ${s.sflags.letterWhat ?? 'Egyptian grain'}, and is sorry, and is almost sure that he said "perhaps".`,
   tip_out: (s) => `He forgives you for not trusting him on the ${s.sflags.letterWhat ?? 'Egyptian grain'}; it did well, he says, without saying how well.`,
   gossip_used: () => 'He hears you made use of what he told you, and asks you to burn his letters.',
   gossip_kept: () => 'He is glad you kept his gossip to yourself: the walls of Rome have ears.',
@@ -116,7 +117,7 @@ const EV: Record<string, EventDef> = {
         blocked: (s, c) => (c.kind === 'tip' && s.player.money < STAKE ? 'You do not have the stake.' : c.kind === 'statues' && s.player.money < STATUES ? 'You cannot afford them.' : c.kind === 'gossip' && (s.people[String(c.pid)]?.opinion ?? 0) >= 0 && s.player.money < 5_000 ? 'You cannot pay his creditors.' : null),
         effect: (s, c) => {
           const k = String(c.kind);
-          if (k === 'tip') { remember(s, 'tip_in'); s.sflags.letterWhat = tipOf(c).what; return chance(s, TIP_ODDS) ? fx.join('He was right: the price doubles before the season turns, and you sell at the top', fx.money(s, STAKE)) : fx.join('He was wrong: the price falls instead, and your stake sits in a warehouse at Puteoli until it is worth nothing', fx.money(s, -STAKE)); }
+          if (k === 'tip') { remember(s, 'tip_in'); s.sflags.letterWhat = tipOf(c).what; return chance(s, TIP_ODDS) ? fx.join('He was right: the price doubles before the season turns, and you sell at the top', fx.money(s, STAKE)) : (remember(s, 'tip_lost'), fx.join('He was wrong: the price falls instead, and your stake sits in a warehouse at Puteoli until it is worth nothing', fx.money(s, -STAKE))); }
           if (k === 'gossip') { remember(s, 'gossip_used'); const p = s.people[String(c.pid)]; if (p.opinion < 0) { addOpinion(p, -5, 'You knew what he said at his own table'); return fx.join(`You are ready for ${shortName(p)}'s friends before they move`, fx.influence(s, 4)); } addOpinion(p, 25, 'You paid his creditors'); return fx.join(`${shortName(p)}'s creditors are quietly paid. He votes as you vote`, fx.money(s, -5_000)); }
           if (k === 'statues') { remember(s, 'statues_yes'); const a = artOf(c); s.sflags.letterWhat = a.what; const many = several(a.what); return fx.join(`${a.what.charAt(0).toUpperCase() + a.what.slice(1)} arrive${many ? '' : 's'} packed in straw, and visitors to your house stop talking when they see ${many ? 'them' : 'it'}`, fx.money(s, -STATUES), fx.dignitas(s, 3)); }
           remember(s, 'counsel_took'); return fx.join('You read his letter twice, and go to bed early for a month', fx.stress(s, -10), fx.influence(s, -1));

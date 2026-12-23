@@ -36,12 +36,18 @@ const note = (s: GameState, id: string, k: string): void => { s.sflags.orbisDid 
 const GREEK = /^(pergamon|seleucids|ptolemies|pontus|bithynia|galatians|cappadocia|commagene|bosporus|judaea|cretans|massilia|syracuse|aetolians|achaeans|rhodes|macedon)$/;
 const NOT_A_TOWN: Record<string, string> = { 'the camp of Sertorius': 'Osca', 'the lands beyond the frontier': '' };
 const townOf = (s: GameState): string => { const t = away(s) ? exileTown(s) ?? '' : ''; return NOT_A_TOWN[t] ?? t; };
+/** The four of the street, by the generation: a son sent to another island does not find his father's neighbours there. */
+const neighbours = (gr: boolean, gen: number): Pick<Orbis, 'a' | 'w' | 'b' | 'm'> => {
+  const son = (gen ?? 1) % 2 === 0;
+  return gr ? (son ? { a: 'Lykon', w: 'Eirene', b: 'Zosimos', m: 'Demeas' } : { a: 'Theron', w: 'Philinna', b: 'Nikias', m: 'Kallias' })
+    : son ? { a: 'Mettius', w: 'Fausta', b: 'Lucrio', m: 'Trebonius' } : { a: 'Vettius', w: 'Rufa', b: 'Secundus', m: 'Caesellius' };
+};
 export function orbisOf(s: GameState): Orbis & { ruler: string; odds: number } {
   const town = townOf(s), isl = away(s) && !s.sflags.refugeCourt && !!exileSeat(s)?.island;
   const gr = !!town && (s.sflags.refugeCourt ? GREEK.test(s.sflags.refugeCourt) : !!exileSeat(s) && exileSeat(s)!.island !== 'tyrrhenian'), months = absMonth(s) - (s.flags.orbisFrom ?? absMonth(s)), years = Math.max(0, Math.floor(months / 12));
   const r = ruler(s), pc = player(s);
   return {
-    town, gr, isl, court: !!s.sflags.refugeCourt, exile: condemned(s), a: gr ? 'Theron' : 'Vettius', w: gr ? 'Philinna' : 'Rufa', b: gr ? 'Nikias' : 'Secundus', m: gr ? 'Kallias' : 'Caesellius',
+    town, gr, isl, court: !!s.sflags.refugeCourt, exile: condemned(s), ...neighbours(gr, s.player.generation),
     boy: 8 + years, years, me: pc.praenomen, age: age(s, pc), did: (id) => didOf(s, id),
     talk: clamp(fx.checkChance(s, 'oratory', 8), 0.1, 0.9), sly: clamp(fx.checkChance(s, 'intrigue', 8), 0.1, 0.9),
     ruler: r ? shortName(r) : 'nobody', odds: homeOdds(s, r),
