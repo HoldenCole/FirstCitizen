@@ -541,7 +541,7 @@ export function giveCommand(s: GameState, rank: 'praetor' | 'consul', provId: st
   provState(s, provId).governed.push(s.year);
   const title = commandTitle(s, rank, provId, opts);
   noteJourney(s, provId, 'command', title); // the map of a life (engine/iterVitae.ts, R463)
-  const name = provinceNameIn(provId, s.year);
+  const name = s.year < 407 ? PROVINCES[provId].name : provinceNameIn(provId, s.year);
   const aloneThere = legions ? '' : fought ? ` The war with ${foeName(fought.name)} is another man's: the soldiers have their own commander.` : unarmed(s) ? ` You have ${s.year < 407 ? 'lictors, clerks' : 'clerks'} and a guard for the road. The soldiers answer to officers of their own.` : ' There is no army there: you have lictors, a staff, and a few hundred men to guard the roads.';
   const soldier = title === 'dux' || title.startsWith('comes');
   log(s, `You go out as ${title} ${soldier ? `to command the troops in ${name}` : `to govern ${name}`}.`, 'war');

@@ -56,7 +56,7 @@ export const GUB: Record<string, GubScene> = {
       opts: [
         o('best', 'Pick the side with the stove.', 'He nods, and picks the barn. "Is dry," he says. They hang the door on it before dark. By spring there has not been a thing stolen within two miles of that farm, and the steward has stopped sleeping with the axe', { stress: -1, money: 200 }, { unrest: -2 }),
         o('kitchen', 'Pick the end by the road, and leave them the kitchen.', 'He looks at you for some time, and says a word to his wife. By the end of the month her mother is cooking for both sides of the wall, and nobody can say who decided it. The steward has put on weight', { stress: -3, popularity: 1 }, { rep: 2 }),
-        r('pay', 'Offer him eight hundred to be somebody else\'s guest.', 0.5, 'He counts it, and has you count it. In the morning they are gone, and the door with them. Your neighbour up the valley does not speak to you again', { money: -800, stress: 1 }, undefined, 'He takes it with both hands. He is very much moved. In his country a man gives his guest a present on the first day, and he had begun to think that nobody here had been taught it. They stay', { money: -800, stress: 3 }),
+        r('pay', 'Offer him twenty in gold to be somebody else\'s guest.', 0.5, 'He counts it, and has you count it. In the morning they are gone, and the door with them. Your neighbour up the valley does not speak to you again', { money: -800, stress: 1 }, undefined, 'He takes it with both hands. He is very much moved. In his country a man gives his guest a present on the first day, and he had begun to think that nobody here had been taught it. They stay', { money: -800, stress: 3 }),
       ],
     }),
   },
