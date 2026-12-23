@@ -448,7 +448,7 @@ const fight: EventDef = {
     // a great day you stand in is fought at odds anchored on history and moved by your place (engine/histwars.ts, R481)
     const odds = c.odds !== undefined ? `\n\nRome's odds today: ${c.odds}%${c.why ? ` (${c.why})` : ''}. What you choose here decides your own part in the day, not the day itself.` : '';
     // on the stage the day has been told by its first steps (engine/stageBeats.ts); this one is the press itself
-    return `${c.press ? String(c.press) : fightScene(c)}\n\nYou are ${rankTitle(sol)}. Beside you is ${comrade(s)}.${legionLine(s, c)}${h < 35 ? ' Your old wounds have not healed.' : ''}${odds}`;
+    return `${c.press ? String(c.press) : fightScene(c)}\n\nYou are ${rankTitle(sol)}. Beside you is ${comrade(s)}.${unitWord(sol) === 'cohort' ? legionLine(s, c).replace(' Yours is one of the legions', ' Your cohort marches with one of the legions') : legionLine(s, c)}${h < 35 ? ' Your old wounds have not healed.' : ''}${odds}`;
   },
   options: [
     { label: 'Hold your place in the line.', labelFn: (s, c) => dayLabel(s, c, 0, 'Hold your place in the line.'), hint: (s, c) => wayOf(c, 0)?.own ? ownHint(s, c, wayOf(c, 0)!.own!, 0) : `Safe: renown +1 to +2, officers' regard +${s.player.soldier?.role === 'guard' ? 3 : 1}${c.war ? ', the war +1' : ''}; ${pct(woundChance('hold', true))} a light wound (health −3 to −8)`, effect: (s, c) => answerDay(s, c, 0) },

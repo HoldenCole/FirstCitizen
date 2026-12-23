@@ -9,7 +9,7 @@
 import { lateConsuls } from './consulesSeri';
 import type { AnnalYear, GameState, LogEntry } from './types';
 import { age, diesHow, HEAD_DIES, shortName, yearLabel } from './util';
-import { choiceVoice, isPast, isVerb, pastOf, pastVoice, Who } from './annalVoice';
+import { choiceVoice, isPast, isThird, isVerb, pastOf, pastVoice, Who } from './annalVoice';
 import { indiction } from './fasti';
 import { AFTER_CONSULS, FASTI } from '../data/fasti';
 import { OFFICES } from '../data/offices';
@@ -39,6 +39,8 @@ const NOISE = [
   // the answers a man gives every year without being asked (engine/habits.ts), the accounts and the vows, and the letters of guest-friends
   /, as you always answer it: /, /\bsends the year's accounts\b|\byear's accounts from\b|^Accounts from /, /^Vows\b/,
   /['’]s? answer comes (from|back)|answers your (?:letter|gift)|sends back .+ with (?:his|her) answer|^Your letter reaches|young man of your following|weeks before the news reaches the Senate|writes from .+ in haste:/,
+  // the homecoming is in the house's own chronicle (engine/captivitas.ts)
+  /comes home to Rome after .+ a prisoner of /,
   // rivals' plans, the bloc and the household's style: the day-book's matters
   /has finished what he started/, /^You promised .+, and the time has gone by/, /^Another man now leads/, /^Your household: /, /^Your opinions on the law are sought/, /\bcan get by in\b/, /^You are in debt/,
   /^The censors elected for /, /^The vote for the /, /^The year bears the names of its consuls/, /consuls for next year/, /with no consuls elected/, /is held over: \d+ senators/, /votes .+ all the powers held by/, /^PRODIGIES\b|^Prodigies: /, /^Elected .+! You give thanks/, /: You wait for the news, like everyone else|: Wait for the news/, /opinion of you (rises|falls)/,
@@ -92,19 +94,49 @@ const unstop = (t: string) => t.replace(/[.!]$/, '');
  */
 function splitScene(t: string, loose: boolean): [string, string] | null {
   // a shouted rubric ("PRODIGIES: …", "WAR: …") heads news, not a choice
-  if (/^[A-Z]{3,}[A-Z ]*:/.test(t)) return null;
+  if (!loose && /^[A-Z]{3,}[A-Z ]*:/.test(t)) return null;
+  // a part of the title of its own, with the choice still to come ("The Gothic War: Surprise at Beroe: Fortify the camp.")
+  const more = (i: number) => { const m = t.slice(i + 2).match(/^([^:"“.]+): (?=[A-Z"“])/); return !!m && / /.test(m[1]) && m[1].split(' ').every((x, k) => /^[^a-z]/.test(x) || (k > 0 && /^(of|the|a|an|at|in|on|to|for|and|with|by|from|his|her)$/.test(x))); };
   for (let i = t.indexOf(': '); i >= 0; i = t.indexOf(': ', i + 1)) {
+    if (more(i)) continue;
     const rest = t.slice(i + 2);
     const lead = rest.match(/^([A-Z][a-z'-]+)\b/)?.[1]?.toLowerCase() ?? '';
     // a deed, a quotation (in a scene), or words in the first person ("I will serve the Republic"), which no news line has
     if ((loose && /^["“]/.test(rest)) || /^(I|I'll|I'm|We|We'll)\s/.test(rest) || (lead && (isVerb(lead) || /^(never|do|don't)$/.test(lead) || /^[a-z]+ly$/.test(lead)))) return [t.slice(0, i), rest];
   }
-  const i = t.indexOf(': ');
+  let i = t.indexOf(': ');
+  while (i > 0 && more(i)) i = t.indexOf(': ', i + 1);
   return loose && i > 0 ? [t.slice(0, i), t.slice(i + 2)] : null;
 }
 
-/** a scene's title keeps its words, but not the player's "your" ("The Valerii Poach Your Clients" → "… His Clients") */
-const titleVoice = (title: string) => title.replace(/^You Alone Must /, 'He Alone Had to ').replace(/\bYou (Still|Always|Never) ([A-Z][a-z]+)\b/g, (m, a: string, v: string) => (isVerb(v.toLowerCase()) ? `He ${a} ${capFirst(pastOf(v))}` : m)).replace(/\bYou (Will|Would|Can|Could|Must)\b/g, (_m, v: string) => `He ${v === 'Will' ? 'Would' : v === 'Can' ? 'Could' : v === 'Must' ? 'Had to' : v}`).replace(/^You and (.+) Have It Out$/, 'He and $1 Had It Out').replace(/^You ([A-Z][a-z]+)\b/, (m, v: string) => (isVerb(v.toLowerCase()) ? `He ${capFirst(pastOf(v))}` : m)).replace(/\bYours\b/g, 'His').replace(/\bYour\b/g, 'His').replace(/\byour\b/g, 'his').replace(/\bYou (Speak|Know|Think|Are|Have)\b/g, (_m, v: string) => `He ${({ Speak: 'Spoke', Know: 'Knew', Think: 'Thought', Are: 'Was', Have: 'Had' } as Record<string, string>)[v]}`).replace(/\bYou (?=([A-Z][a-z]+)\b)/g, (m, v: string, at: number, all: string) => (/\b(For|To|With|By|From|Of|About|On|At)\s$/.test(all.slice(0, at)) ? m : isPast(v.toLowerCase()) ? 'He ' : m)).replace(/\bYou$/, 'Him').replace(/(?<=\S )You\b/g, 'Him');
+/** words after which "you" is the object ("A Letter to You", "Below You, a Cobbler") */
+const YOU_AFTER = /^(?:for|to|with|by|from|of|about|on|at|against|behind|above|below|beside|under|over|in|into|like|without)$/;
+const YOU_AUX: Record<string, string> = { Will: 'Would', Can: 'Could', May: 'Might', Must: 'Had to', Are: 'Was', Were: 'Was', Is: 'Was', Have: 'Had', Do: 'Did', Would: 'Would', Could: 'Could', Might: 'Might', Should: 'Should' };
+/**
+ * A scene's title keeps its words, but speaks of the man, not to him ("The Valerii Poach Your Clients" → "… His Clients",
+ * "The Man You Made" → "The Man He Made"). A question is somebody's own words, and stays as it was asked ("How Old Are You?").
+ */
+export function titleVoice(title: string): string {
+  if (/\?["”]?$/.test(title) || !/\byou/i.test(title)) return title;
+  const held: string[] = []; // words in quotation marks are somebody's own too
+  const w = title.replace(/"[^"]*"|“[^”]*”/g, (m) => { held.push(m); return `\u0001${held.length - 1}\u0001`; })
+    .replace(/^You and (.+) Have It Out$/, 'He and $1 Had It Out').replace(/^You Alone Must /, 'He Alone Had to ').split(' ');
+  for (let i = 0; i < w.length; i++) {
+    const m = w[i].match(/^([Yy]ou(?:r|rs|rself)?)([^A-Za-z]*)$/);
+    if (!m) continue;
+    const word = (x: string) => (m[1][0] === 'Y' ? x : x.toLowerCase()) + m[2];
+    if (m[1].length > 3) { w[i] = word(/self$/i.test(m[1]) ? 'Himself' : 'His'); continue; }
+    const adverb = /^(?:Still|Always|Never|Alone|Once|Also|Only|Just)$/.test(w[i + 1] ?? ''), vi = i + (adverb ? 2 : 1);
+    const next = m[2] ? '' : (w[vi] ?? '').match(/^[A-Za-z]+/)?.[0] ?? '', lv = next.toLowerCase();
+    const prev = (w[i - 1] ?? '').toLowerCase().replace(/[^a-z]/g, '');
+    const object = YOU_AFTER.test(prev) || (i > 0 && !m[2].length && isThird(prev)) || /^(?:made|asked|gave|told|has|let)$/.test(prev);
+    if (next && !object && (YOU_AUX[next] || isVerb(lv) || isPast(lv))) {
+      w[i] = word('He');
+      w[vi] = w[vi].replace(next, YOU_AUX[next] ?? (isVerb(lv) && !isPast(lv) ? capFirst(pastOf(lv)) : next));
+    } else w[i] = word(i ? 'Him' : 'He');
+  }
+  return w.join(' ').replace(/\u0001(\d+)\u0001/g, (_m, k) => held[Number(k)]);
+}
 
 /** the title and the choice told together: "Back to Rome: Marcus returned to Rome." ("Whose Army? Marcus …" after a question) */
 const scene = (title: string, did: string) => `${title}${/[?!]$/.test(title) ? ' ' : ': '}${did}`;
@@ -126,7 +158,7 @@ export function annalLine(e: LogEntry, name = 'He'): string {
   if (parts) {
     // the title is the scene's own words; the choice speaks of him
     const [title, label] = parts;
-    t = scene(capFirst(titleVoice(title)), choiceVoice(label, name, who));
+    t = scene(capFirst(titleVoice(title.replace(/^[A-Z]{3,}$/, (m) => capFirst(m.toLowerCase())))), choiceVoice(label, name, who));
   } else t = pastVoice(t, name, who);
   return endStop(capFirst(t));
 }

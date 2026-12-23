@@ -306,11 +306,12 @@ describe('the day a war begins', () => {
     expect(labels((s) => { setUp(s, { ranks: 'moesia' }); })).toMatch(/front rank/);
     expect(labels((s) => { setUp(s, { staff: 'moesia' }); })).toMatch(/engineers/);
     // a general is found in the province once the year's governors have gone out
-    const young = begin((s) => { npcGovernors(s).moesia = Object.values(s.people).find((p) => p.alive && p.senator && p.id !== s.playerId)!; });
+    // (last year's consuls: what is only written into the remembered list does not outlive the move, R701d)
+    const young = begin((s) => { for (const p of Object.values(s.people).filter((q) => q.alive && q.senator && q.id !== s.playerId && q.id !== s.princepsId).slice(0, 16)) p.offices.push({ office: 'consul', year: 100 }); expect(npcGovernors(s).moesia).toBeDefined(); });
     const ask = young.open.find((x) => /tribune's place/.test(x.label))!;
     young.s.people[young.s.playerId].stats.oratory = 25;
     let went = 0;
-    for (let rng = 1; rng < 20; rng++) { const t = JSON.parse(JSON.stringify(young.s)) as GameState; npcGovernors(t).moesia = t.people[npcGovernors(young.s).moesia.id]; t.rng = rng * 7919; resolveEvent(t, ask.i); if (t.player.staffPost?.province === 'moesia') went++; }
+    for (let rng = 1; rng < 20; rng++) { const t = JSON.parse(JSON.stringify(young.s)) as GameState; t.rng = rng * 7919; resolveEvent(t, ask.i); if (t.player.staffPost?.province === 'moesia') went++; }
     expect(went).toBeGreaterThan(10);
     for (const w of ['senator', 'city', { ranks: 'moesia' }, { staff: 'moesia' }, { ranks: 'syria' }] as Who[]) expect(begin((s) => setUp(s, w)).open.length, JSON.stringify(w)).toBeGreaterThan(1);
   });

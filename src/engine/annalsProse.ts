@@ -23,13 +23,14 @@ function split(l: string, name: string): YearPart {
   const m = name && new RegExp(`^(.{3,80}?)(?:: |(?<=[?!]) )(${name}\\b.*)$`).exec(l);
   return m ? { title: m[1], text: m[2] } : { text: l };
 }
-/** He has been named: he need not be named in every sentence. */
-const again = (t: string, name: string): string => (name && name !== 'He' ? t.replace(new RegExp(`^${name}['’](?:s)? `), 'His ').replace(new RegExp(`^${name}\\b(?!['’])`), 'He') : t);
+/** He has been named: he need not be named in every sentence. A full name ("Marcus Tullius", his own or his son's) is kept: it says which man. */
+const again = (t: string, name: string): string => (name && name !== 'He' ? t.replace(new RegExp(`^${name}['’](?:s)? `), 'His ').replace(new RegExp(`^${name}\\b(?!['’]|,? [A-Z])`), 'He') : t);
 
+const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 /** The log's own headings, which a page does not need ("War: The War with Jugurtha began"), and an election told as one tells it. */
-const plainWords = (l: string): string => l.replace(/^(?:War|Prodigies): (?=\S)/, '')
+const plainWords = (l: string): string => cap(l.replace(/^(?:War|Prodigies): (?=\S)/, '')
   .replace(/^Defeat\. (.+?) placed (\d+) of (\d+) in the race for (.+?)\.$/, '$1 stood for $4 and lost, placed $2 of $3.')
-  .replace(/^Victory! The (?:centuries|tribes) (?:had|have) spoken: /, '');
+  .replace(/^Victory! The (?:centuries|tribes) (?:had|have) spoken: /, ''));
 /** Waiting for the news with everybody else is not a thing that a man did. */
 const IDLE = /\bwaited for the news, like everyone else\.$/;
 
@@ -42,13 +43,13 @@ export function yearProse(all: string[], who: string, praenomen: string): YearPr
   let known = named;
   const rest = lines.filter((_l, i) => i !== at).map((l) => {
     const p = split(plainWords(l), praenomen), t = known ? again(p.text, praenomen) : p.text;
-    if (p.text.includes(praenomen)) known = true;
-    return p.title ? { title: p.title, text: t.charAt(0).toLowerCase() === 'h' && t !== p.text ? t.charAt(0).toLowerCase() + t.slice(1) : t } : { text: t };
+    if (new RegExp(`\\b${praenomen}\\b(?!,? [A-Z])`).test(p.text)) known = true;
+    return p.title ? { title: p.title, text: t.charAt(0).toLowerCase() === 'h' && t !== p.text && !/[?!]$/.test(p.title) ? t.charAt(0).toLowerCase() + t.slice(1) : t } : { text: t };
   });
   const first = split(plainWords(lines[at]), praenomen);
   return { ...(first.title ? { leadTitle: first.title } : {}), lead: first.text, rest };
 }
-export const proseText = (y: YearProse): string => [{ title: y.leadTitle, text: y.lead }, ...y.rest].map((p) => (p.title ? `${p.title}${/[?!]$/.test(p.title) ? '' : ':'} ${p.text}` : p.text)).join(' ');
+export const proseText = (y: YearProse): string => [{ title: y.leadTitle, text: y.lead }, ...y.rest].map((p) => (p.title ? (/[?!]$/.test(p.title) ? `${p.title} ${cap(p.text)}` : `${p.title}: ${p.text}`) : p.text)).join(' ');
 
 /** How much a choice moved: the figures in its result, each measured against what is much of its kind (0 to 3). */
 export function weightOfResult(e: LogEntry): number {

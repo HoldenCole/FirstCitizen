@@ -33,12 +33,14 @@ for (const [id, list] of Object.entries(COSTS)) {
   const cost = (n: Sum, s: GameState, c: Ctx): number => (typeof n === 'function' ? n(s, c) : n);
   const shut = new Map(list), old = ev.options.map((o) => o.blocked);
   const openElse = (s: GameState, c: Ctx, i: number): boolean => ev.options.some((o, k) => k !== i && !o.last && !o.hidden?.(s, c) && !old[k]?.(s, c) && !(shut.has(k) && s.player.money < cost(shut.get(k)!, s, c)));
+  // with every door shut only the cheapest is opened again: a man with 381 may owe for the least of it, not for the most
+  const cheapest = (s: GameState, c: Ctx): number => [...shut].filter(([k]) => !ev.options[k]?.hidden?.(s, c) && !old[k]?.(s, c)).sort((a, b) => cost(a[1], s, c) - cost(b[1], s, c))[0]?.[0] ?? -1;
   ev.options = ev.options.map((o, i): EventOption => {
     const sum = shut.get(i);
     if (sum === undefined) return o;
     return { ...o, blocked: (s, c) => {
       const n = cost(sum, s, c), say = n.toLocaleString('en-US');
-      return old[i]?.(s, c) ?? (n > 0 && s.player.money < n && openElse(s, c, i) ? WHY[id]?.(say) ?? `You need ${say} denarii.` : null);
+      return old[i]?.(s, c) ?? (n > 0 && s.player.money < n && (openElse(s, c, i) || cheapest(s, c) !== i) ? WHY[id]?.(say) ?? `You need ${say} denarii.` : null);
     } };
   });
 }

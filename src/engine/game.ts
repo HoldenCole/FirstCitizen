@@ -345,6 +345,8 @@ import type { GameState } from './types';
 import { LAWS } from '../data/laws';
 import { RANKS } from '../data/offices';
 import { age, fullName, rankOf } from './util';
+import { PROVINCES } from '../data/world';
+import { frontierOf, POST_BY_ID } from './imperial';
 import { createNewGame, SAVE_VERSION, type NewGameOptions } from './newgame';
 import { nameTheNameless } from './newgame';
 import { figureOf, sameMan } from '../data/contemporaries';
@@ -472,6 +474,10 @@ export function migrate(raw: unknown): GameState {
   if (s.version < 17) s.player.tongues ??= seedTongues(s);
   // v18: the courts your house has been at (engine/aula.ts, R492): an optional GameState.aula, made the first time a
   // court's people are named; an old save has met none of them, and nothing needs filling
+  // repair (R701d): under an emperor without a frontier a new officer could be sent to no province at all
+  const nowhere = (p?: { province?: string }): boolean => !!p && !PROVINCES[p.province ?? ''];
+  if (s.player.soldier && nowhere(s.player.soldier)) s.player.soldier.province = frontierOf(s);
+  if (s.player.post && POST_BY_ID[s.player.post.id]?.abroad && nowhere(s.player.post)) s.player.post.province = frontierOf(s);
   s.version = SAVE_VERSION;
   return s;
 }

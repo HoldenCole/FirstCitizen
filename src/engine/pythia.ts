@@ -78,8 +78,9 @@ const EV: Record<string, EventDef> = {
   },
   pythia_true: {
     id: 'pythia_true', image: '🌿', title: () => 'The Line From Delphi', valid: (s, c) => s.sflags.pythia === c.o,
-    text: (_s, c) => { const o = O(c), way = c.way === 'ill' ? 'ill' : 'good', read = String(c.read);
-      return `You had not looked at the tablet for a long time. It is in the chest with the seals, and the wax has gone grey. ${yearLabel(Number(c.y))}: "${o.line}"\n\n${o[way].says}\n\n${read === 'paid' ? 'The interpreter had it right, both times.' : (read === 'fair') === (way === 'good') ? 'You had read it rightly, on the steps, that first day. It is not much of a comfort to have been right.' : 'You had read it wrongly. Croesus sent back to complain, they say, and was told that he should have asked a second question.'}`; },
+    text: (s, c) => { const o = O(c), way = c.way === 'ill' ? 'ill' : 'good', read = String(c.read);
+      const old = s.stats.monthsPlayed - (s.flags.pythiaAt ?? 0) >= 12;
+      return `${old ? 'You had not looked at the tablet for a long time. It is in the chest with the seals, and the wax has gone grey.' : 'You take out the tablet again. It is still on top in the chest with the seals, and the wax is fresh.'} ${yearLabel(Number(c.y))}: "${o.line}"\n\n${o[way].says}\n\n${read === 'paid' ? 'The interpreter had it right, both times.' : (read === 'fair') === (way === 'good') ? 'You had read it rightly, on the steps, that first day. It is not much of a comfort to have been right.' : 'You had read it wrongly. Croesus sent back to complain, they say, and was told that he should have asked a second question.'}`; },
     options: [
       { label: 'Keep the tablet.', hint: () => 'Learning +1; stress +2', effect: (s) => { close(s); return fx.join('You put it back under the seals, where your heir will find it and not know what it was', fx.improve(s, 'learning'), fx.stress(s, 2)); } },
       { label: 'Send Apollo a gift, and ask him nothing.', hint: () => '−500 denarii; pietas +4; stress −4', blocked: (s) => (s.player.money < 500 ? 'You need 500 denarii' : null), effect: (s) => { close(s); const r = rel(s); r.pietas = Math.min(100, r.pietas + 4); return fx.join('The ship\'s master asks what he should say it is for. You tell him that the god knows', fx.money(s, -500), 'pietas +4', fx.stress(s, -4)); } },

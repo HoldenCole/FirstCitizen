@@ -395,6 +395,7 @@ function survived(s: GameState, c: { hw?: unknown; ch?: unknown; seat?: unknown 
 }
 
 EXTRA.odds = escapeOdds; EXTRA.home = (s) => comeHome(s, 'escape');
+EXTRA.free = (s) => `dignitas ${sgn(CAPT.escapeDig)}, popularity ${sgn(CAPT.escapePop)}${s.flags.captServed ? `, dignitas ${sgn(CAPT.servedHomeDig)} for the master you served` : ''}`;
 
 // —— the scenes ——
 const ev: Record<string, EventDef> = {};

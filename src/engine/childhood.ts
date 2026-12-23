@@ -21,7 +21,7 @@ export const libraryOdds = (s: GameState): number => Math.min(0.9, growthChance(
 import { EVENTS, type EventDef } from './events';
 import { DECISIONS, type DecisionDef, type Req } from './decisions';
 import { chance, clamp, pick, rand, randInt } from './rng';
-import { addOpinion, addRelation, age, fmtMoney, houseHasMasks, log, player, shortName, stat, STAT_NAMES, gentes } from './util';
+import { addOpinion, addRelation, age, fmtMoney, fullName, houseHasMasks, log, player, shortName, stat, STAT_NAMES, gentes } from './util';
 import { CHILD_ACTIONS, endWardship, tutorLeft, friendsOf, guardianOf, isWard, pickGuardian, TOGA_AGE } from './childState';
 import { isProdigy, studied } from './education';
 import { isChristian } from './religionState';
@@ -41,6 +41,24 @@ import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const req = (label: string, ok: boolean): Req => ({ label, ok });
+/** The man who asks for the widow: an unmarried senator of the world's own, of an age for her. No famous man, whose wives are
+ *  known, and nobody of her own name or the boy's house. Chosen without the dice, so that the scene and its answer name one man. */
+const suitorOfMother = (s: GameState): Person | undefined => {
+  const m = mother(s);
+  if (!m) return undefined;
+  return Object.values(s.people)
+    .filter((p) => p.alive && p.gender === 'm' && p.senator && !p.exiled && !p.hist && p.familyId !== s.playerFamilyId && p.familyId !== m.familyId && p.id !== s.princepsId
+      && !(p.spouseId && s.people[p.spouseId]?.alive) && p.nomen.slice(0, -2) !== m.nomen.slice(0, -1) && age(s, p) >= 28 && age(s, p) <= 62)
+    .sort((a, b) => Math.abs(age(s, a) - age(s, m) - 6) - Math.abs(age(s, b) - age(s, m) - 6) || a.id.localeCompare(b.id))[0];
+};
+/** She goes to his house, as any bride does; her children stay in their father's, under their guardian. */
+function wedMother(s: GameState, m: Person, w: Person): void {
+  m.spouseId = w.id; w.spouseId = m.id;
+  m.familyId = w.familyId;
+  s.flags[`wed_${m.id}`] = s.year * 12 + s.month; // no child before nine months are out
+  s.flags.famEpoch = (s.flags.famEpoch ?? 0) + 1;
+  log(s, `Wedding: ${fullName(w)} and your mother ${m.nomen}.`, 'family');
+}
 const myAge = (s: GameState) => age(s, player(s));
 const mother = (s: GameState): Person | undefined => { const id = player(s).motherId; const m = id ? s.people[id] : undefined; return m?.alive ? m : undefined; };
 const wardOnly = (s: GameState) => isWard(s);
@@ -471,10 +489,10 @@ const CHILD_EVENTS: Record<string, EventDef> = {
   },
   child_stepfather: {
     id: 'child_stepfather', image: '💍', title: () => 'Your Mother Has a Suitor',
-    weight: (s) => { const m = mother(s); return isWard(s) && m && !m.spouseId && age(s, m) < 42 ? 1 : 0; }, once: true,
-    text: (s) => `A senator has asked for your mother ${mother(s)?.nomen ?? ''}'s hand. She will not marry against your wishes, she says, though the law does not require her to ask.`,
+    weight: (s) => { const m = mother(s); return isWard(s) && m && !m.spouseId && age(s, m) < 42 && suitorOfMother(s) ? 1 : 0; }, once: true,
+    text: (s) => `${((w) => (w ? `${fullName(w)}, a senator,` : 'A senator'))(suitorOfMother(s))} has asked for your mother ${mother(s)?.nomen ?? ''}'s hand. She will not marry against your wishes, she says, though the law does not require her to ask.`,
     options: [
-      { label: 'Give her your blessing.', hint: () => 'Her opinion +15; a powerful stepfather helps the house (+5 influence)', effect: (s) => { const m = mother(s); if (m) addOpinion(m, 15); return fx.join('She marries in the spring, and your stepfather takes an interest in you', fx.influence(s, 5)); } },
+      { label: 'Give her your blessing.', hint: () => 'Her opinion +15; a powerful stepfather helps the house (+5 influence)', effect: (s) => { const m = mother(s), w = suitorOfMother(s); if (m) addOpinion(m, 15); if (m && w) wedMother(s, m, w); return fx.join(w ? `She marries ${shortName(w)} within the month, and goes to live in his house. You stay in your father\'s, and your stepfather takes an interest in you` : 'She marries within the month, and your stepfather takes an interest in you', fx.influence(s, 5)); } },
       { label: '"My father\'s widow should stay his widow."', hint: () => 'Her opinion −10; dignitas +1', effect: (s) => { const m = mother(s); if (m) addOpinion(m, -10); return fx.join('She sends the senator away, and does not speak to you for a week', fx.dignitas(s, 1)); } },
     ],
   },

@@ -21,6 +21,7 @@ import { ruleScale } from './rules';
 import {
   addYears, age, applyWorldDeltas, fmtMoney, fullName, log, netWorth, player, rankOf, influenceCap, dignitasFloor, popularityRest, stat, shortName, lawEnacted, isPrinceps,
 } from './util';
+import { forget } from './memo';
 import { holdElections, inaugurate, polled } from './elections';
 import { leadershipMonthly, resolveMotion, scheduleMotion, updateSeats } from './senate';
 import { birthTick, educationTick, yearlyHealth } from './family';
@@ -489,6 +490,7 @@ export const RANDOM_EVENT_CHANCE = 0.3;
 export const AFTER_SCENE = 0.5;
 
 export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain' = 'abstain'): MonthReport {
+  forget();
   const purse = s.player.money;
   const report = playMonth(s, playerVote);
   runHabits(s); // what he always answers alike is answered for him (engine/habits.ts)

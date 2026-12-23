@@ -131,7 +131,8 @@ function holds(s: GameState, d: Day): boolean {
   if (d.th === 'shop') return bg === 'plebs' && first;
   if (d.th === 'soil') return !first && ['miles', 'socius', 'provincial'].includes(bg);
   if (d.th === 'bro') return s.flags.fosterMet === 2;
-  if (d.th === 'mother') return !!mother(s);
+  // a mother who has married again keeps another man's house, not his dead father's (childhood.ts child_stepfather)
+  if (d.th === 'mother') { const m = mother(s); return !!m && !(m.spouseId && living(s, m.spouseId)); }
   if (d.th === 'foe' && s.sflags.pue_foe) return !!living(s, s.sflags.pue_foe);
   return true;
 }

@@ -98,7 +98,7 @@ export const NOT_CAPTIVE = `
   reditus_sale reditus_strike domus_auction library_* poet_* slave_unrest steward_theft water_theft bailiff_caught domus_pontiffs
   rival_invective rival_smear rival_terms feud_* rc_bribe altercatio curia_lacessit filibuster_* pedarius_walk discessio maiden_speech contio_called
   grain_famine grain_riot fire_insula earthquake insula_cracks street_* familia_offer circus_star scaena_star horoscope_cast defixio_offer
-  sea_loan usura_ask officium_* merchant_venture merc_* venture_moment praet_* tres_* insidiae imperial_vows
+  sea_loan usura_ask officium_* merchant_venture merc_* venture_moment praet_* tres_* insidiae imperial_vows hw_begins
 `;
 
 /** The queued scenes a boy under a guardian may meet. All else is his guardian's business and does not come to him. */

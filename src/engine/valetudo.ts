@@ -13,6 +13,7 @@ import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from '.
 import { chance, pick, rand } from './rng';
 import * as fx from './effects';
 import { age, fmtMoney, houseHasMasks, player, shortName, yearLabel, diesHow } from './util';
+import { isCaptive } from './captiveState';
 import { currentHeir, mortality, playerDies } from './family';
 import { household, SERVANT_NAMES } from './householdState';
 import { bonds } from './bonds';
@@ -146,7 +147,8 @@ function seen(s: GameState): void {
   s.flags.valetudoSeen = 1;
   if (s.flags.valetudoAt === undefined) s.flags.valetudoAt = s.year;
 }
-const away = (s: GameState): string | null => (s.player.soldier ? 'A soldier cannot leave the standards.' : s.player.command ? 'You cannot leave your province.' : null);
+const away = (s: GameState): string | null => (s.player.soldier ? 'A soldier cannot leave the standards.' : s.player.command ? 'You cannot leave your province.'
+  : isCaptive(s) ? 'You are a prisoner.' : player(s).exiled ? 'You are not free to leave the place of your exile.' : s.player.staffPost && afar(s) ? 'You cannot leave the governor you serve.' : null);
 const villa = (s: GameState) => s.player.properties.some((p) => p.type === 'villa');
 const restNums = (s: GameState) => (villa(s) ? { st: -40, h: 10 } : { st: -25, h: 6 });
 const loseMonth = (s: GameState) => { s.flags.lostActions = Math.max(s.flags.lostActions ?? 0, 3); return 'you lose next month\'s actions'; };
@@ -297,10 +299,11 @@ if (succ) {
   succ.text = (s, c) => (c.cliB === undefined ? base(s, c) : `${base(s, c)}\n\n${carried(s, c)}`);
 }
 
+/** What the heir has in his hands now: the last words at the bed may have given some of it away since the figures of the death were taken. */
 function carried(s: GameState, c: Ctx): string {
   const arrow = (a: unknown, b: unknown) => fx.minus(n(a) === n(b) ? `${n(b)}` : `${n(a)} → ${n(b)}`);
   const st = (['optimates', 'moderates', 'populares'] as const).map((f) => `${factionName(s, f)} ${arrow(c[`${f}B`], c[`${f}A`])}`).join(', ');
-  return `What passes to you: ${fmtMoney(n(c.inherit))} denarii; clients ${arrow(c.cliB, c.cliA)} (some of his men will not follow a new patron); influence ${arrow(c.infB, c.infA)}; popularity ${arrow(c.popB, c.popA)}; standing with the ${st} (halved: they knew him, not you). The house's prestige is ${n(c.prestige)}. His dignitas was ${n(c.digDead)}; yours is ${n(c.digHeir)}.`;
+  return `What passes to you: ${fmtMoney(s.player.money)} denarii; clients ${arrow(c.cliB, s.player.clients)} (some of his men will not follow a new patron); influence ${arrow(c.infB, Math.round(s.player.influence))}; popularity ${arrow(c.popB, Math.round(s.player.popularity))}; standing with the ${st} (halved: they knew him, not you). The house's prestige is ${n(c.prestige)}. His dignitas was ${n(c.digDead)}; yours is ${n(c.digHeir)}.`;
 }
 
 /** The scene of a death, pushed by playerDies before the funeral (family.ts cannot import this file: it registers events). */

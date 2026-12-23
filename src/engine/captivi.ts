@@ -13,7 +13,7 @@ const held = (s: GameState): Held => {
   return { name: player(s).praenomen, who: s.sflags.captWho ?? 'the enemy', staff: s.sflags.captSeat === 'staff', pansa: did(s, 'chain'), colt: did(s, 'colt'), wall: did(s, 'wall'), sick: did(s, 'sick'), wife: a.wife, steward: a.steward, far: s.sflags.capt === 'carrhae' || s.sflags.capt === 'parthia2', escape: Math.min(0.7, EXTRA.odds(s) + 0.1) };
 };
 /** Given by captivitas.ts: his odds of an escape there, and the road home (this file must not import that one). */
-export const EXTRA: { odds: (s: GameState) => number; home: (s: GameState) => string } = { odds: () => 0.3, home: () => '' };
+export const EXTRA: { odds: (s: GameState) => number; home: (s: GameState) => string; free: (s: GameState) => string } = { odds: () => 0.3, home: () => '', free: () => '' };
 
 /** The next scene of it, in a month when nothing else is asked of him. */
 export function lifeScene(s: GameState, months: number): { eventId: string; ctx: Ctx } | undefined {
@@ -48,3 +48,12 @@ Object.assign(EVENTS, {
     beat: (s) => DOOR(held(s)), acts: 1, then: (s) => { delete s.sflags.captDid; },
   }),
 });
+
+// two of the answers of a chained man end at home: the hint says so, and what it is worth there
+{
+  const life = EVENTS.capt_life;
+  life.options = life.options.map((o, i) => ({ ...o, hint: (s: GameState, c: Ctx) => {
+    const line = o.hint?.(s, c) ?? '', x = LIFE_SCENES[key(c)](held(s)).opts[i];
+    return x && (x.k === 'free' || (key(c) === 'wall' && x.k === 'both')) ? line.replace(/(\d+%: )/, `$1you are home, ${EXTRA.free(s)}, `) : line;
+  } }));
+}
