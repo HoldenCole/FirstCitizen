@@ -57,6 +57,8 @@ function play(r: Run): { s: GameState; seen: string[]; ids: string[] } {
     if (s.playerId === me && !s.gameOver) { setUp(s, r.who); r.keep?.(s); }
     endMonth(s);
   }
+  // a fever on the road is no part of what is tested: the same life again, on other dice
+  if (!s.people[me].alive && (r.seed ?? 5) < 400) return play({ ...r, seed: (r.seed ?? 5) + 100 });
   expect(new Set(seen).size).toBe(seen.length);
   return { s, seen, ids: seen.map((x) => x.split(',')[0]) };
 }

@@ -54,6 +54,7 @@ it('quiet months bring far fewer chance events', async () => {
     // eight lives, so the count measures the rule and not one run of the dice (about 45% of free months bring one)
     for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
       const s = adult(seed);
+      s.stats.monthsPlayed = 60; s.sflags.primHold = ''; // past the first two years, whose scenes are his own (R575, R585, R597)
       for (let m = 0; m < 24 && !s.gameOver; m++) {
         if (quiet) s.player.quietUntil = absMonth(s) + 2;
         endMonth(s);
