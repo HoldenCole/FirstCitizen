@@ -75,7 +75,7 @@ export const DOORS: Door[] = [
     title: 'Who Will Save the State?', image: '🗡', text: 'The high priest has a great deal of public land and no doubts. "The consul will do nothing," Nasica says. "Somebody must. Have you a stout slave or two?"', only: senator,
     choices: [
       { label: 'Promise him your hand.', say: 'He takes it. His own is quite cold', gain: { inf: 5, stress: 4, by: [['optimates', 8], ['populares', -8]], like: [['nasica', 15, 'You promised me your hand']] }, side: ['gracchi', -2, 'Gave Nasica his hand against Tiberius Gracchus'] },
-      { label: 'Go straight to Tiberius with it.', say: 'He thanks you, and pulls his toga over his head. He goes up to the Capitol all the same', gain: { pop: 5, by: [['optimates', -8]], like: [['tiberius', 20, 'You warned me of Nasica'], ['nasica', -30, 'You carried my words away']] }, side: ['gracchi', 2, 'Warned Tiberius Gracchus of Nasica'] },
+      { label: 'Go straight to Tiberius with it.', say: 'He thanks you, and holds your arm a moment. He goes up to the Capitol all the same', gain: { pop: 5, by: [['optimates', -8]], like: [['tiberius', 20, 'You warned me of Nasica'], ['nasica', -30, 'You carried my words away']] }, side: ['gracchi', 2, 'Warned Tiberius Gracchus of Nasica'] },
       { label: 'Say that you have no slaves to spare.', say: 'He looks at the four behind you', gain: { inf: -2, dig: 2 } },
     ] },
   { id: 'gaius', key: ['gaius_g'], from: [-123, 10], to: [-122, 2], name: 'Help with the new Carthage', news: 'Gaius Gracchus wants names for a colony',
@@ -215,7 +215,7 @@ export const DOORS: Door[] = [
     title: 'A Villa on the Labican Road', image: '🛡', text: 'Severus is taxing Rome like a province, and breaking up the Guard. Maxentius is the son of an emperor, and lives six miles out. Two tribunes and a pork-seller are at dinner. They stop talking.',
     choices: [
       { label: 'Pay for the Guard\'s wine.', say: 'On the twenty-eighth of October they put the purple on him, and the prefect\'s deputy is dead', gain: { money: -6000, like: [['maxentius_y', 25, 'You paid for the wine'], ['maxentius', 25, 'You paid for the wine']] }, mark: ['door_maxentius', 1] },
-      { label: 'Tell the prefect of the city.', say: 'He thanks you, and does nothing, and in October he is retired', gain: { dig: 3, stress: 5, like: [['maxentius_y', -30, 'You told the prefect'], ['maxentius', -30, 'You told the prefect']] }, mark: ['door_maxentius', 2] },
+      { label: 'Tell the prefect of the city.', say: 'He thanks you, and does nothing, and in November he is prefect still', gain: { dig: 3, stress: 5, like: [['maxentius_y', -30, 'You told the prefect'], ['maxentius', -30, 'You told the prefect']] }, mark: ['door_maxentius', 2] },
       { label: 'Have some pork, and hear nothing.', say: 'It is excellent pork', gain: { stress: -2 } },
     ] },
   // ————————————————— Constantine —————————————————
@@ -229,7 +229,7 @@ export const DOORS: Door[] = [
   { id: 'constantine', key: ['constantine', 'constantine_y'], from: [312, 10], to: [313, 0], name: 'Ask something of Constantine', news: 'Constantine is in Rome until the new year', need: 0,
     title: 'He Did Not Go Up', image: '👑', text: 'He has come in at the gate with Maxentius\' head on a pole, and he did not go up to Jupiter. He is polite to the Senate. It would like to know how polite.',
     choices: [
-      { label: 'Speak for a man who served Maxentius.', say: 'He asks for the list of them, and puts it in the fire unread. "There were a great many," he says', gain: { dig: 6, clients: 8 }, check: { stat: 'oratory', dc: 11, say: 'He asks for whom you are really speaking', gain: { stress: 5, inf: -2 } } },
+      { label: 'Speak for a man who served Maxentius.', say: 'He asks how many of them there are. You tell him. "Then I shall need them," he says', gain: { dig: 6, clients: 8 }, check: { stat: 'oratory', dc: 11, say: 'He asks for whom you are really speaking', gain: { stress: 5, inf: -2 } } },
       { label: 'Move him an arch.', say: 'It is carried at once. Nobody can say what god to thank, so they put "by the prompting of the divine"', gain: { inf: 6, by: [['optimates', 3]] }, only: senator },
       { label: 'Give his bishop a house.', say: 'The bishop walks through it and counts the pillars. The emperor hears of it the same evening', gain: { money: -8000, inf: 8, clients: 8, by: [['optimates', -4]] } },
     ] },
