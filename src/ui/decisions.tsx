@@ -1,10 +1,10 @@
+import { coins, stateCoins } from './coins';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { Intro } from './intros';
 import { Popover } from './floating';
 import type { GameState } from '../engine/types';
 import { store } from './store';
 import { Picker, Section, oddsClass, pct } from './common';
-import { fmtMoney } from '../engine/util';
 import { firstSentence } from './logFold';
 import { decisionBlocked, decisionDesc, decisionKind, decisionName, decisionReqs, gateFails, gateTags, otherLives, takeDecision, visibleDecisions, availableDecisions, type DecisionDef, type DecisionGroup } from '../engine/decisions';
 
@@ -52,9 +52,9 @@ function DecisionDetail({ s, d, other, onDecide }: { s: GameState; d: DecisionDe
         </>
       )}
       <div class="decision-foot">
-        {!!c.money && <span class="tag gold">{fmtMoney(c.money)} den.</span>}
+        {!!c.money && <span class="tag gold">{coins(c.money)} den.</span>}
         {!!c.influence && <span class="tag blue">{c.influence} influence</span>}
-        {!!c.treasury && <span class="tag gold">{fmtMoney(c.treasury)} from the treasury</span>}
+        {!!c.treasury && <span class="tag gold">{stateCoins(c.treasury)} from the treasury</span>}
         {odds !== undefined && odds >= 0 && <span class={`tag ${oddsClass(odds)}`}>{pct(odds)} success</span>}
         {!other && <button class="btn small primary" style={{ marginLeft: 'auto' }} disabled={!!why} onClick={onDecide}>Decide</button>}
       </div>
@@ -73,7 +73,7 @@ function DecisionRow({ s, d, other, active, onOpen }: { s: GameState; d: Decisio
     <button class={`drow ${open ? 'open' : 'locked'} ${other ? 'other' : ''} ${d.group} ${active ? 'active' : ''}`} aria-expanded={active} onClick={(e) => onOpen(e.currentTarget as HTMLElement)}>
       <span class="dname">{decisionName(s, d)}</span>
       <span class="dwhy">{why}</span>
-      <span class="dstate">{other ? gateTags(d.gate)[0] ?? gateFails(s, d.gate)[0] ?? 'Another life' : open ? [c.money ? `${fmtMoney(c.money)} den.` : '', c.influence ? `${c.influence} influence` : '', odds !== undefined && odds >= 0 ? pct(odds) : ''].filter(Boolean).join(', ') : reqs.length > 1 ? `${met} of ${reqs.length} met` : ''}</span>
+      <span class="dstate">{other ? gateTags(d.gate)[0] ?? gateFails(s, d.gate)[0] ?? 'Another life' : open ? [c.money ? `${coins(c.money)} den.` : '', c.influence ? `${c.influence} influence` : '', odds !== undefined && odds >= 0 ? pct(odds) : ''].filter(Boolean).join(', ') : reqs.length > 1 ? `${met} of ${reqs.length} met` : ''}</span>
     </button>
   );
 }

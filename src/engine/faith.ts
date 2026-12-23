@@ -5,6 +5,7 @@
 // history did, and live with what follows. A pagan finds his way to the Church by meeting it: a
 // physician, a slave's courage, martyrs in the arena. The Church itself is the Church of the Mass,
 // the Easter vigil, the relics of the martyrs and the bishop of Rome.
+import { RITES_SHUT, ritesShut } from './riteLaw';
 import { huntedHere } from './edictLand';
 import { passio } from './martyr';
 import { imperialNames } from './factionNames';
@@ -337,7 +338,7 @@ ACTIONS.push(
     // one text for every age it is shown in (from 218 BC): the patrons themselves, gods or saints, come from patronsFor
     desc: 'A heavenly patron to whom your house looks first: a shrine in the atrium, a feast day kept, prayers before every venture.',
     visible: (s) => !s.gameOver,
-    blocked: (s) => (absMonth(s) - (rel(s).patronAt ?? -1e6) < 60 ? 'You chose a patron less than five years ago.' : null),
+    blocked: (s) => (!isChristian(s) && ritesShut(s) ? RITES_SHUT : absMonth(s) - (rel(s).patronAt ?? -1e6) < 60 ? 'You chose a patron less than five years ago.' : null),
     arg: { kind: 'route', label: 'Which patron?', options: (s) => patronsFor(s).map((p) => ({ value: p.id, label: `${p.name}${patron(s) === p.id ? ' (yours)' : ''}`, detail: `${p.desc} Effect: ${p.effect}.`, disabled: patron(s) === p.id ? 'Already yours' : undefined })) },
     run: (s, arg) => {
       const p = PATRONS[arg ?? ''];

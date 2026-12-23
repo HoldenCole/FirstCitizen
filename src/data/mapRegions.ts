@@ -5,6 +5,7 @@
 // kingdoms that sat inside a province's outline come after them. Power ids are those of data/powers.ts.
 import { PROVINCES, isRomanIn } from './world';
 import { POWER_DEFS, powerExists } from './powers';
+import { ARELATE_FROM, HOLDERS, WEST_LANDS } from './occidens';
 
 /** Foreign powers: [name, colour]. */
 export const POWERS: Record<string, [string, string]> = {
@@ -51,6 +52,8 @@ export const POWERS: Record<string, [string, string]> = {
   aetolians: ['the Aetolian League', '#9a6f3c'],
   achaeans: ['the Achaean League', '#7aa05a'],
   rhodes: ['Rhodes', '#c0705a'],
+  // those who hold Roman land in the West from 407 (data/occidens.ts, R709)
+  ...Object.fromEntries(Object.entries(HOLDERS).map(([k, h]): [string, [string, string]] => [k, [h.name, h.colour]])),
 };
 
 type LonLat = [number, number];
@@ -215,6 +218,8 @@ export const REGIONS: MapRegion[] = [
   // (Polybius 21.24.7–8, 30.5.12; Livy 37.56.5–6, 45.25.6)
   { id: 'peraea', name: 'Caria and Lycia', held: [['rhodes', -166]], from: -188, poly: [[27.25, 37.4], [28.3, 37.65], [29.6, 37.35], [30.6, 36.9], [30.55, 36.2], [29.3, 36.15], [28.4, 36.55], [27.25, 36.6]] },
   { id: 'rhodus', name: 'Rhodus', held: [['rhodes']], poly: [[27.65, 35.85], [28.3, 35.85], [28.3, 36.5], [27.65, 36.5]] },
+  // ——— lands of the West given or taken from 407: drawn only while somebody holds them (engine/galliae.ts holderNow) ———
+  ...WEST_LANDS.map((w): MapRegion => ({ ...w, held: [['']], from: 407 })),
 ];
 
 /** Where a power's name is written, while it holds that land; the known world's map uses POWER_HOME_WIDE first. */
@@ -255,6 +260,7 @@ export const CAPITALS: Record<string, [string, number, number]> = {
  *  for Asia (Ulpian, Digest 1.16.4.5), Thessalonica, Tarsus, Antioch and Alexandria. */
 export const LATER_SEATS: Record<string, [from: number, name: string, lon: number, lat: number][]> = {
   hispania_citerior: [[-27, 'Tarraco', 1.25, 41.12]],
+  gallia_transalpina: [[ARELATE_FROM, 'Arelate', 4.63, 43.68]],
   africa: [[-29, 'Carthago', 10.32, 36.85]],
   // while Syracuse was Hiero's kingdom the praetor of Sicily sat at Lilybaeum, the old Punic base at the western cape
   // (the praetor Marcus Aemilius there in 218 BC: Livy 21.49–51); from Marcellus' capture of Syracuse (Livy 25.31) the

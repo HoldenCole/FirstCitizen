@@ -884,7 +884,8 @@ export const LEXICON: LexEntry[] = [
     era: [
       { to: -212, title: 'Quadrigatus', def: "Rome's silver coin in these years, struck like a Greek drachma, with a two-faced young god on one side and Jupiter in a four-horse chariot (quadriga) on the other. The game keeps every account in it.", source: 'Livy 22.52' },
       { from: 284, to: 293, def: "Inflation has made the denarius a tiny unit of account, the old silver coin long gone, and real wealth is reckoned in gold. The game still keeps its accounts in denarii.", source: 'Lactantius, On the Deaths of the Persecutors 7' },
-      { from: 294, title: 'Nummus', def: "The big bronze coin with a skin of silver that Diocletian's reform put in every purse. It shrank with each new emperor. The old denarius was no longer struck and lived on only as a unit for prices, and great fortunes were reckoned in gold. The game keeps every account in nummi.", source: 'Diocletian, Edict on Maximum Prices' },
+      { from: 371, title: 'Nummus', def: 'The small bronze coin of the late Empire. It went by the sealed bag, and nobody counted it out. By a law of 445 a money-changer sold a gold solidus for 7,200 of them, and bought it for 7,000. The game keeps every account in solidi, and tells in nummi only what is worth less than one.', source: 'Novels of Valentinian III 16' },
+      { from: 294, to: 370, title: 'Nummus', def: "The big bronze coin with a skin of silver that Diocletian's reform put in every purse. It shrank with each new emperor. The old denarius was no longer struck and lived on only as a unit for prices, and great fortunes were reckoned in gold. The game keeps every account in nummi.", source: 'Diocletian, Edict on Maximum Prices' },
     ],
   },
   {

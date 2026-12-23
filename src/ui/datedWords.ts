@@ -4,6 +4,8 @@ import { options, type VNode } from 'preact';
 import { dated } from '../data/datedThings';
 
 let yearNow: () => number | undefined = () => undefined;
+/** The year on screen, if there is one. */
+export const shownYear = (): number | undefined => yearNow();
 /** Told once by the interface: how to read the year on screen (undefined: leave the words alone). */
 export function readYearFrom(f: () => number | undefined): void { yearNow = f; }
 

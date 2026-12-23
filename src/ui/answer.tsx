@@ -1,8 +1,9 @@
 // What came of a thing you did, on the page where you did it: a small picture of the place, what happened, and the figures,
 // which go up to their own places in the bar at the head of the window.
+import { coins } from './coins';
 import { useEffect, useMemo, useRef } from 'preact/hooks';
 import type { GameState } from '../engine/types';
-import { age, fmtMoney, player } from '../engine/util';
+import { age, player } from '../engine/util';
 import { Facts } from './factList';
 import { readResult } from './facts';
 import { Lexed } from './lexicon';
@@ -32,7 +33,7 @@ function deedView(s: GameState, id: string): PlaceView {
 }
 
 /** The figures that have a place in the bar, and what a result calls them. */
-const BAR: [string, RegExp][] = [['money', /\b(money|denarii|nummi|den\.)/i], ['dignitas', /\bdignitas\b/i], ['influence', /\binfluence\b/i], ['popularity', /\bpopularity\b/i], ['health', /\bhealth\b/i], ['stress', /\bstress\b/i]];
+const BAR: [string, RegExp][] = [['money', /\b(money|denarii|nummi|solidi|solidus|den\.)/i], ['dignitas', /\bdignitas\b/i], ['influence', /\binfluence\b/i], ['popularity', /\bpopularity\b/i], ['health', /\bhealth\b/i], ['stress', /\bstress\b/i]];
 export const barOf = (words: string): string | undefined => BAR.find(([, re]) => re.test(words))?.[0];
 const still = (): boolean => document.documentElement.hasAttribute('data-still') || !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 /** where in the answer a figure is spoken of: its own line, or the word for it in the telling */
@@ -56,7 +57,7 @@ function send(box: HTMLElement, moved: Figures): void {
       const key = to.dataset.res as keyof Figures, by = to.querySelector<HTMLElement>('.res-by') ?? to, d = moved[key]; if (!d) continue;
       const a = spokenOf(box, key), b = by.getBoundingClientRect(), g = document.createElement('span');
       if (!a.width || !b.width || a.top > window.innerHeight || a.bottom < 0) continue;
-      g.className = `fly ${(d > 0) === (key !== 'stress') ? 'up' : 'down'}`; g.textContent = `${d > 0 ? '+' : '−'}${fmtMoney(Math.abs(d))}`; g.setAttribute('aria-hidden', 'true'); g.style.left = `${a.left}px`; g.style.top = `${a.top}px`; document.body.append(g);
+      g.className = `fly ${(d > 0) === (key !== 'stress') ? 'up' : 'down'}`; g.textContent = `${d > 0 ? '+' : '−'}${coins(Math.abs(d))}`; g.setAttribute('aria-hidden', 'true'); g.style.left = `${a.left}px`; g.style.top = `${a.top}px`; document.body.append(g);
       const dx = b.left - a.left, dy = b.top - a.top;
       const run = g.animate([{ transform: 'none', opacity: 0 }, { transform: 'translateY(-8px)', opacity: 1, offset: 0.15 }, { transform: `translate(${dx}px, ${dy}px)`, opacity: 1, offset: 0.92 }, { transform: `translate(${dx}px, ${dy}px)`, opacity: 0 }], { duration: FLY, easing: 'cubic-bezier(.45,.05,.3,1)', fill: 'both' });
       run.onfinish = run.oncancel = () => g.remove();

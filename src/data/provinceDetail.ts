@@ -2,6 +2,7 @@
 // its towns, the peoples beyond it, where trouble comes from and where the legions camp. All [lon, lat].
 
 import type { Retold } from './histwars';
+import { ARELATE_FROM, TOWN_GONE } from './occidens';
 
 type LonLat = [number, number];
 export type PlaceKind = 'cap' | 'city' | 'town' | 'ruin';
@@ -93,11 +94,13 @@ export const PROVINCE_DETAIL: Record<string, ProvinceDetail> = {
   gallia_transalpina: {
     border: [[1.0, 42.55], [0.85, 43.1], [1.0, 43.6], [1.45, 44.0], [2.1, 44.05], [2.9, 44.25], [3.55, 44.55], [4.15, 45.05], [4.55, 45.55], [5.2, 45.95], [6.0, 46.25], [6.75, 46.1], [7.0, 45.5], [6.85, 45.0], [6.95, 44.55], [7.3, 44.15], [7.6, 43.8], [7.7, 43.3], [5.5, 42.6], [3.25, 42.35], [1.75, 42.4]],
     places: [
-      cap('Narbo', 3.0, 43.18, 'Narbo Martius', 'The first Roman colony beyond the Alps, on the road to Spain.'),
+      cap('Narbo', 3.0, 43.18, 'Narbo Martius', 'The first Roman colony beyond the Alps, on the road to Spain.', undefined, ARELATE_FROM),
+      cap('Arelate', 4.63, 43.68, 'the prefect of the Gauls', 'The prefect sat at Trier until the Rhine was given up. Now he sits here, near the sea.', ARELATE_FROM),
+      city('Narbo', 3.0, 43.18, 'Narbo Martius', 'The first Roman colony beyond the Alps, on the road to Spain.', ARELATE_FROM),
       city('Massilia', 5.37, 43.3, 'Greek ally', 'An old Greek city and Rome\'s oldest friend in Gaul; its ships carry your supplies.'),
-      town('Arelate', 4.63, 43.68, 'on the Rhodanus'),
+      town('Arelate', 4.63, 43.68, 'on the Rhodanus', undefined, undefined, ARELATE_FROM),
       town('Nemausus', 4.36, 43.84),
-      city('Tolosa', 1.44, 43.6, 'its temple gold', 'In 106 BC its temple gold was seized, and lost on the road to Massilia.'),
+      city('Tolosa', 1.44, 43.6, 'its temple gold', 'In 106 BC its temple gold was seized, and lost on the road to Massilia.', undefined, TOWN_GONE.Tolosa),
       day(town('Aquae Sextiae', 5.45, 43.53, 'the hot springs', 'Rome\'s first fort in Gaul; Marius destroyed the Teutones here in 102 BC.'),
         { war: 'cimbri', chapter: 'aquae', yours: 'Rome\'s first fort in Gaul; {you} destroyed the Teutones here in 102 BC.', other: 'Rome\'s first fort in Gaul; the Teutones beat a Roman army here in 102 BC.', before: { desc: 'Rome\'s first fort in Gaul, built by the hot springs.' } }),
       town('Vienna', 4.87, 45.52, 'of the Allobroges'),

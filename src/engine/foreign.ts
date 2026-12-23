@@ -5,6 +5,7 @@
 // (data/foreignNews.ts). Envoys come to Rome, where a senator may speak for them, against them, or take their gifts;
 // and the courts remember the Roman who led legions against them, or governed in peace beside them.
 // Wars between two foreign powers, and an ally begging Rome's help against a neighbour, are engine/foreignWars.ts.
+import { darkTime } from './malaTempora';
 import { namesHold } from './historyNames';
 import type { Exterus, Faction, ForeignPower, GameState, LogEntry, Person, War } from './types';
 import { EVENTS, fitting, openingText, rollOpening, type EventDef, type Opening } from './events';
@@ -595,6 +596,7 @@ function envoyOpening(s: GameState, kind: EnvoyKind, c: Ctx): number {
  *  and fenvRef for those he sent on to the Senate) and told together in one line in December (envoyYear), not one line
  *  each. Nothing else changes with them. */
 export function heardWithout(s: GameState, def: PowerDef, ref: boolean): void {
+  if (darkTime(s)) return; // nobody hears envoys in such a month (R709)
   const who = sender(s, def);
   if (s.year < 14 || !caesarReigns(s)) { // where the Republic still stands, the Senate hears them in any year
     log(s, pick(s, [`Envoys of ${who} are heard by the Senate.`, `The Senate gives audience to envoys of ${who}, and sends them home with its answer.`, `Envoys of ${who} wait their turn at the public guest-house, and are heard by the Senate at last.`]), 'world');

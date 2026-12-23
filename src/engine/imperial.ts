@@ -11,6 +11,7 @@
 // 1877 ff.) and the seven cohorts of the watch (vigiles, from AD 6; Cassius Dio 55.26; Digest 1.15).
 // Each post pays a salary, has duties that build merit, and brings crises. Merit decides how the
 // Princeps remembers you when the post ends.
+import { courtSeat, dutyThen } from './malaTempora';
 import { dictatorCaesar, rulerWords } from './rulerWords';
 import { imperialNames } from './factionNames';
 import { fieldBar, staffBar, tooOldFor } from './oldAgeState';
@@ -19,7 +20,7 @@ import type { GameState, StatKey } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, pick, rand } from './rng';
-import { addOpinion, age, hasHeld, log, player, sgn, shortName, stat, STAT_NAMES } from './util';
+import { vary, addOpinion, age, hasHeld, log, player, sgn, shortName, stat, STAT_NAMES } from './util';
 import { absMonth, underCharge } from './courts';
 import { legionWord, legionsFor, giveCommand } from './military';
 import { beginCivilWar } from './era';
@@ -1020,6 +1021,8 @@ Object.assign(EVENTS, EV);
 
 // ————————————————— Actions —————————————————
 
+/** What is said of a man at his post who has nothing more to prove. */
+const KNOWN = ['Your record is already spotless', 'There is nothing in it that anybody could mend', 'You have done it so often that the clerks have stopped checking', 'No complaint about you has come in this year'];
 ACTIONS.push(
   {
     id: 'petition_post', name: 'Petition the Princeps for a Post', category: 'politics', nameNow: (s) => rulerWords(s, 'Petition the Princeps for a Post'),
@@ -1049,8 +1052,9 @@ ACTIONS.push(
       const m = merit(s, 9 + Math.round(stat(player(s), def.kind === 'military' ? 'martial' : 'stewardship') / 3));
       // once your record is spotless, the work still earns you something: the Princeps hears of it
       const pr = reigning(s);
-      const extra = m ? '' : pr ? (addOpinion(pr, 2), `Your record is already spotless; ${s.year < -27 ? 'the men about him notice' : 'the Palatine notices'} (${shortName(pr)}'s opinion +2)`) : fx.dignitas(s, 1);
-      return fx.join(dutyLine(s, DUTY[def.id] ?? DUTY[def.kind] ?? DUTY.city), m, extra, fx.stress(s, 3));
+      const then = dutyThen(s); // in a siege or a sack, and in the months after it, nobody speaks of records (R709)
+      const extra = m ? '' : pr ? (addOpinion(pr, 2), then ? `(${shortName(pr)}'s opinion +2)` : `${vary(s, KNOWN)}; ${s.year < -27 ? 'the men about him notice' : `${courtSeat(s)} notices`} (${shortName(pr)}'s opinion +2)`) : fx.dignitas(s, 1);
+      return fx.join(then ?? dutyLine(s, DUTY[def.id] ?? DUTY[def.kind] ?? DUTY.city), m, extra, fx.stress(s, 3));
     },
   },
   {

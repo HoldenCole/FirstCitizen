@@ -1,3 +1,4 @@
+import { ritesUnpaid } from './riteLaw';
 import { exileNpc } from './courts';
 // Duties of office: each magistracy has its own decisions, so holding office is something
 // you play rather than a rank you wear.
@@ -46,7 +47,7 @@ function exGovernors(s: GameState): Person[] {
   return freeMen(s, Object.values(s.people)).filter((p) => p.alive && !p.exiled && p.id !== s.playerId && p.gender === 'm' && !arcAwaits(s, p.hist) && p.offices.some((o) => (o.office === 'praetor' || o.office === 'consul') && s.year - o.year <= 8 && s.year - o.year >= 1));
 }
 
-const CONSUL_DECREES: { id: string; title: (s: GameState) => string; ok: (s: GameState) => boolean; params: (s: GameState) => Record<string, string | number> }[] = [
+export const CONSUL_DECREES: { id: string; title: (s: GameState) => string; ok: (s: GameState) => boolean; params: (s: GameState) => Record<string, string | number> }[] = [
   {
     id: 'raise_legions', ok: (s) => s.world.wars.length > 0 && s.world.treasury > 1_200_000,
     title: (s) => `Raise Legions for the War Against ${worstWar(s)?.name ?? 'the enemy'}`,
@@ -54,7 +55,7 @@ const CONSUL_DECREES: { id: string; title: (s: GameState) => string; ok: (s: Gam
   },
   { id: 'buy_grain', ok: (s) => s.world.grain < 60 && s.world.treasury > 900_000, title: () => 'Emergency Grain Purchase', params: () => ({ effects: 'Treasury −900,000; grain +30; plebeian unrest −6.' }) },
   { id: 'colony', ok: (s) => s.world.treasury > 600_000, title: () => 'Found a Colony', params: () => ({ effects: 'Plebeian unrest −6; allies’ discontent −2; treasury −600,000.' }) },
-  { id: 'games', ok: (s) => s.world.treasury > 300_000 && !graveMonth(s), title: () => 'Votive Games for Jupiter Optimus Maximus', params: () => ({ effects: 'Treasury −300,000; plebeian unrest −4.' }) },
+  { id: 'games', ok: (s) => s.world.treasury > 300_000 && !graveMonth(s), title: (s) => (ritesUnpaid(s) ? 'Games for the Emperors\' Health' : 'Votive Games for Jupiter Optimus Maximus'), params: () => ({ effects: 'Treasury −300,000; plebeian unrest −4.' }) },
   // terms only from a foreign people whose war has reached its own end (engine/paxSenatus.ts: never Hannibal, whose war
   // history won; not Sertorius or the slaves), the worst such war first
   {

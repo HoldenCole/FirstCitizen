@@ -130,8 +130,9 @@ export function legionsThere(prov: string, year: number, war: boolean): number |
  *  last senatorial legates on stone are of about 262). */
 export const SENATORS_UNARMED = 262;
 /** The name a senator governed under when he had no soldiers: proconsul in Africa and Asia; elsewhere a praeses, or a
- *  corrector from Diocletian's reign (Sicily, Achaea), and a consularis from Constantine's last years. */
-export const civilTitle = (prov: string, year: number): string => (prov === 'asia' || prov === 'africa' || year < 284 ? 'proconsul' : year < 320 ? (prov === 'sicilia' || prov === 'macedonia' ? 'corrector' : 'praeses') : 'consularis');
+ *  corrector from Diocletian's reign (Sicily, Achaea), and a consularis from Constantine's last years. In the West that was
+ *  left after 407 Gaul had its vicar (of the Seven Provinces), and Sardinia and Tarraconensis a praeses (Notitia Dignitatum, West 1). */
+export const civilTitle = (prov: string, year: number): string => (prov === 'asia' || prov === 'africa' || year < 284 ? 'proconsul' : year < 320 ? (prov === 'sicilia' || prov === 'macedonia' ? 'corrector' : 'praeses') : year < 407 ? 'consularis' : prov === 'gallia_transalpina' ? 'vicar of the Seven Provinces' : prov === 'sardinia' || prov === 'hispania_citerior' ? 'praeses' : 'consularis');
 
 /** The last year for which these magistrates are found: aediles and tribunes of the plebs are last named on stones of the 230s
  *  and 240s, and the game's own start of 250 is the end of them. */

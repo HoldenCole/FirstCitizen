@@ -14,6 +14,7 @@
 // strong and the weak, and under the emperors a citizen who appeals to Caesar.
 import { imperialNames, taxFarmers } from './factionNames';
 import type { Faction, GameState } from './types';
+import { lateWest } from './galliae';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick } from './rng';
 import * as fx from './effects';
@@ -96,7 +97,7 @@ export function conventusMonthly(s: GameState): void {
   const cmd = s.player.command;
   if (!cmd || s.era === 'civil_war' || cmd.campaign?.siege || cmd.battle) return;
   const def = PROVINCES[cmd.province];
-  if (!def || def.theatre) return;
+  if (!def || def.theatre || lateWest(s, cmd.province)) return; // after 407 in the West no governor rides a circuit (R709)
   const base = { province: cmd.province };
   if (appealPossible(s) && since(s, 'conventusAppealAt') >= APPEAL_COOLDOWN && chance(s, APPEAL_CHANCE)) {
     s.flags.conventusAppealAt = s.stats.monthsPlayed;

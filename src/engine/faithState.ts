@@ -1,6 +1,7 @@
 // Faith and the state (pure helpers, no events). The legal standing of the Christians, how fast the
 // Church grows under each policy, what a policy does to the peace of the Empire, the Christians of
 // each region, the faith you are born into, and the patron gods and saints.
+import { homeRitesBanned, ritesBanned } from './riteLaw';
 import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { christianShare, isChristian, rel } from './religionState';
@@ -106,10 +107,11 @@ export const PATRONS: Record<string, PatronDef> = {
   sebastian: { id: 'sebastian', name: 'Saint Sebastian', christian: true, from: 288, desc: 'An officer of the Guard, shot with arrows for the faith, the soldiers\' saint and a protector against plague.', effect: '+3% in battle' },
   agnes: { id: 'agnes', name: 'Saint Agnes', christian: true, from: 304, desc: 'A girl of twelve who would not marry or sacrifice, killed in the Great Persecution; her tomb is on the Via Nomentana.', effect: 'Less stress; standing in the Church' },
 };
-export const patron = (s: GameState): string | undefined => rel(s).patron;
+/** The patron who still does something for the house: a god's lamp went out with the law of November 392 (R709). */
+export const patron = (s: GameState): string | undefined => { const p = rel(s).patron; return p && !PATRONS[p]?.christian && homeRitesBanned(s) ? undefined : p; };
 export function patronsFor(s: GameState): PatronDef[] {
   const xn = isChristian(s);
-  return Object.values(PATRONS).filter((p) => p.christian === xn && (p.from === undefined || s.year >= p.from) && (p.christian || s.year < 392));
+  return Object.values(PATRONS).filter((p) => p.christian === xn && (p.from === undefined || s.year >= p.from) && (p.christian || !ritesBanned(s))); // the white victim of the day he is chosen is against the law from 391
 }
 /** battle odds from a patron */
 export const patronBattle = (s: GameState): number => ({ mars: 0.04, sol: 0.03, sebastian: 0.03 } as Record<string, number>)[patron(s) ?? ''] ?? 0;

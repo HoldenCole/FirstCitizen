@@ -38,6 +38,7 @@
 // knows under another label (recordsNamed).
 import { imperialNames } from './factionNames';
 import type { Exterus, GameState } from './types';
+import { lateWest } from './galliae';
 import { EVENTS, fitting, openingText, type EventDef, type Opening } from './events';
 import { POWER_DEFS, bordersIn, footingIn, rulerIn } from '../data/powers';
 import { atWarWithRome, foreignOf, powersNow, rulerNow } from './foreignState';
@@ -285,7 +286,7 @@ function goMonthly(s: GameState): void {
   if (prov && (!cmd || cmd.province !== prov)) {
     if (!parting(s)) return; // the parting waits for a quiet month
   }
-  if (!cmd || s.player.inRome || warHere(s, cmd.province)) return;
+  if (!cmd || s.player.inRome || warHere(s, cmd.province) || lateWest(s, cmd.province)) return;
   if (!s.sflags.vicProv) {
     const ids = neighbours(s, cmd.province);
     if (!ids.length) return;

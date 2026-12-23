@@ -25,6 +25,7 @@
 // it began), finAt (the month of the last scene), finDone (the scenes done, as bits); all cleared in the heir's reset
 // (engine/family.ts) and set afresh when a new command begins.
 import type { GameState } from './types';
+import { lateWest } from './galliae';
 import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { POWER_DEFS, atSeat, bordersIn, footingIn, seatIn } from '../data/powers';
 import { atWarWithRome, foreignOf, powersNow, rulerNow } from './foreignState';
@@ -171,7 +172,7 @@ const costBlock = (n: number) => (s: GameState): string | null => (s.player.mone
 export function finitimiMonthly(s: GameState): void {
   if (s.gameOver) return;
   const cmd = s.player.command;
-  if (!cmd) { for (const k of FIN_SFLAGS) delete s.sflags[k]; for (const k of FIN_FLAGS) delete s.flags[k]; return; }
+  if (!cmd || lateWest(s, cmd.province)) { for (const k of FIN_SFLAGS) delete s.sflags[k]; for (const k of FIN_FLAGS) delete s.flags[k]; return; }
   if (s.sflags.finProv !== cmd.province) {
     s.sflags.finProv = cmd.province;
     s.flags.finStart = now(s);

@@ -1,3 +1,4 @@
+import { coins } from './coins';
 import { overWord } from './pointing';
 import { yearLabel } from '../engine/util';
 import { imperialNames, taxFarmers } from '../engine/factionNames';
@@ -8,7 +9,9 @@ import type { GameState, LogEntry } from '../engine/types';
 import { KNOWN_VIEW, LAKES_PATH, LAND_PATH, MAP_H, MAP_W, RIVERS, project } from '../data/mapPath';
 import { PROVINCES, ROME_LONLAT, isRomanIn, provinceMapName, provinceNameIn } from '../data/world';
 import { POINTERS, POWERS, POWER_HOME, POWER_HOME_WIDE, REGIONS, ROADS, SEAS, capitalIn, courtCities, type MapRegion } from '../data/mapRegions';
-import { gallicEmperor, holderNow, lostForGood } from '../engine/galliae';
+import { gallicEmperor, holderNow, lostForGood, westHolder, westKing, westTroubles } from '../engine/galliae';
+import { HOLDERS, LOST_LINE, WEST_LANDS } from '../data/occidens';
+import { civilTitle } from '../data/imperium';
 import { POWER_DEFS, atSeat, nameIn, powerExists, rulerIn, seatIn, type PowerDef } from '../data/powers';
 import { RANGES } from '../data/mapRelief';
 import { atWarWithRome, foreignView, rulerNow, warEnemies, warPower } from '../engine/foreignState';
@@ -23,7 +26,7 @@ import { ROAD_STATE_WORD, tradeRoads, type RoadState } from '../engine/tradeRoad
 import { carrier, routeNote, ventureAvailable, ventureLeft, ventureOdds } from '../engine/commerce';
 import { VENTURES } from '../data/trades';
 import { governorOf, provState, prosperityWord } from '../engine/provstate';
-import { fmtMoney, shortName } from '../engine/util';
+import { shortName } from '../engine/util';
 import { store } from './store';
 import { hostTown } from '../engine/hospites';
 import { inheritedTie } from '../engine/tieAbroad';
@@ -1585,7 +1588,7 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
 function RulerBit({ s, owner }: { s: GameState; owner?: string }) {
   // a people Rome has not dealt with: no ruler's name has reached it (R463, data/firstContact.ts)
   if (owner && owner !== 'rome' && !knownToRome(s, owner)) return <> · <i>known in Rome only by hearsay</i>: no ruler's name has reached the city</>;
-  const line = owner === 'galliae' ? gallicEmperor(s) : owner && owner !== 'rome' ? rulerLine(s, owner) : undefined;
+  const line = owner === 'galliae' ? gallicEmperor(s) : owner && HOLDERS[owner] ? westKing(s, owner) : owner && owner !== 'rome' ? rulerLine(s, owner) : undefined;
   return line ? <> · ruled by {line}</> : null;
 }
 
@@ -1720,23 +1723,31 @@ function RegionInfo({ s, r, known, regard, past, temper, gone }: { s: GameState;
   const tail = known && owner && owner !== 'rome' && POWER_DEFS[owner] ? <>{lost}<span class="muted"> · click to read of its people</span></> : lost;
   // in the Your-house view a foreign land's hover tells what your house did with its people
   const deeds = regard && owner && owner !== 'rome' && POWER_DEFS[owner] ? <DeedsLine s={s} id={owner} people={POWER_DEFS[owner].people} /> : null;
+  if (owner && HOLDERS[owner] && !PROVINCES[r.id]) {
+    const k = westKing(s, owner), w = HOLDERS[owner];
+    return <><b>{r.name}</b> · {k ? `obeys ${k}` : 'obeys nobody that Rome knows'}, of {w.name}{w.seat ? `, who sits at ${w.seat}` : ''}{WEST_LANDS.some((x) => x.id === r.id) ? '. No governor goes there, and nothing comes from it' : ''}.{lost}{deeds}</>;
+  }
   if (!h) {
     return <><b>{r.name}</b> · {owner === 'rome' ? 'Roman land, but not a province you can be sent to' : owner ? <>held by {powerText(s, owner)}<RulerBit s={s} owner={owner} />{temper && <TemperBit s={s} owner={owner} />}</> : 'no one\'s'}{tail}{deeds}</>;
+  }
+  if (westHolder(s, r.id) !== undefined || (!past && lostForGood(s, h.id))) {
+    const by = westHolder(s, r.id), k = by ? westKing(s, by) : undefined;
+    return <><b>{provinceNameIn(h.id, s.year)}</b> · {by ? `obeys ${k ? `${k}, of ` : ''}${HOLDERS[by].name}` : 'no longer Rome\'s to govern'}. {LOST_LINE[h.id] ?? ''}{lost}{deeds}</>;
   }
   if (!isRomanIn(h, s.year) || (owner && owner !== 'rome')) {
     return <><b>{h.name}</b> · held by {owner ? powerText(s, owner) : 'others'}<RulerBit s={s} owner={owner} />{temper && owner && <TemperBit s={s} owner={owner} />} · {isRomanIn(h, s.year) ? 'Roman by right, but lost for now' : h.from > s.year ? 'not a Roman province' : `lost by Rome in ${yearLabel(h.to!)}`}{tail}{deeds}</>;
   }
-  if (!past && lostForGood(s, h.id)) return <><b>{h.name}</b> · no longer Rome's to govern{lost}{deeds}</>;
   const cmd = s.player.command;
   const war = s.world.wars.find((w) => w.province === h.id);
   // a past year of the Your-life view: who held it and its war then; today's figures are not that year's (R463)
-  if (past) return <><b>{provinceNameIn(h.id, s.year)}</b> · {h.theatre ? 'the heart of Rome' : `Roman since ${yearLabel(h.from)}`} · governed from {capitalIn(h.id, s.year)?.[0] ?? '—'}{war ? <> · <span class="bad">at war with {war.name}</span> in {yearLabel(s.year)}</> : <span class="muted"> · at peace in {yearLabel(s.year)}, as far as the record tells</span>}</>;
+  if (past) return <><b>{provinceNameIn(h.id, s.year)}</b> · {h.theatre ? 'the heart of Rome' : `Roman since ${yearLabel(h.from)}`} · governed from {capitalIn(h.id, s.year)?.[0] ?? '—'}{war ? <> · <span class="bad">at war with {war.name}</span> in {yearLabel(s.year)}</> : s.year >= 407 ? null : <span class="muted"> · at peace in {yearLabel(s.year)}, as far as the record tells</span>}</>;
+  const troubles = westTroubles(s, h.id);
   const ps = provState(s, h.id);
   const gov = cmd?.province === h.id ? undefined : governorOf(s, h.id);
   return (
     <>
-      <b>{provinceNameIn(h.id, s.year)}</b> · {h.theatre ? 'the heart of Rome' : `Roman since ${yearLabel(h.from)}`} · governed from {capitalIn(h.id, s.year)?.[0] ?? '—'} {h.theatre ? '' : ` · ${imperialNames(s) ? (provinceKind(s, h.id) === 'senatorial' ? 'senatorial province (proconsul by lot)' : 'imperial province (the Princeps\' legate)') : h.consular ? 'consular command' : 'praetorian command'}`}
-      {war ? <> · <span class="bad">at war with {war.name}</span> (severity {war.severity}, progress {minus(Math.min(100, Math.round(war.progress)))}/100){war.hist ? <div>{warStory(war, s)}</div> : null}</> : <span class="muted"> · at peace</span>}
+      <b>{provinceNameIn(h.id, s.year)}</b> · {h.theatre ? 'the heart of Rome' : `Roman since ${yearLabel(h.from)}`} · governed from {capitalIn(h.id, s.year)?.[0] ?? '—'} {h.theatre ? '' : ` · ${s.year >= 284 ? `under a ${civilTitle(h.id, s.year)}` : imperialNames(s) ? (provinceKind(s, h.id) === 'senatorial' ? 'senatorial province (proconsul by lot)' : 'imperial province (the Princeps\' legate)') : h.consular ? 'consular command' : 'praetorian command'}`}
+      {war ? <> · <span class="bad">at war with {war.name}</span> (severity {war.severity}, progress {minus(Math.min(100, Math.round(war.progress)))}/100){war.hist ? <div>{warStory(war, s)}</div> : null}</> : troubles.length ? <div>{troubles.map((x) => x.line).join(' ')}</div> : <span class="muted"> · at peace</span>}
       {cmd?.province === h.id && <> · <b>your command</b> ({cmd.legions ? `${cmd.legions} ${cmd.legions === 1 ? 'legion' : 'legions'}, loyalty ${Math.round(cmd.loyalty)}` : 'no legions'})</>}
       {!h.theatre && <div>{prosperityWord(ps.prosperity)} (prosperity {Math.round(ps.prosperity)}) · unrest {Math.round(ps.unrest)} · {taxFarmers(s)} {Math.round(ps.publicani)} · regard for your house {Math.round(ps.rep)}{ps.patron ? ' · ★ you are its patron' : ''}</div>}
       {regard ? <DeedsLine s={s} id={h.id} /> : <>
@@ -1767,7 +1778,7 @@ function RoadInfo({ s, id, click }: { s: GameState; id: string; click: boolean }
   return (
     <>
       <b>{r.name}</b> · {v.desc}. <span class={v.state === 'open' ? 'good' : v.state === 'war' ? 'bad' : undefined}>{ROAD_STATE_WORD[v.state]}</span>: {v.why}.
-      {ven && <div>A venture along it, {ven.name}: a stake of {fmtMoney(ven.stake)} for {ven.months} months, {Math.round(ventureOdds(s, kind!) * 100)}% to come home{note ? ` (${note})` : ''}. Finance one under Actions: Trade &amp; Business.</div>}
+      {ven && <div>A venture along it, {ven.name}: a stake of {coins(ven.stake)} for {ven.months} months, {Math.round(ventureOdds(s, kind!) * 100)}% to come home{note ? ` (${note})` : ''}. Finance one under Actions: Trade &amp; Business.</div>}
       {mine.map((x, i) => { const left = ventureLeft(s, x.due); return <div key={i}>Your cargo: {carrier(x)}{x.partner ? `, with ${x.partner}` : ''}, {left ? `due in ${left} month${left > 1 ? 's' : ''}` : 'due home'}.</div>; })}
       {click && v.peoples.length > 0 && <span class="muted"> Click the road to read of {POWER_DEFS[v.peoples[0]].people}.</span>}
     </>

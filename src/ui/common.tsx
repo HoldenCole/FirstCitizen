@@ -1,3 +1,4 @@
+import { coins } from './coins';
 import type { ComponentChildren } from 'preact';
 import type { RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
@@ -223,6 +224,8 @@ function parts(o: Opt): { key: string; n: number; pct: boolean; note?: string; r
     return { key: '', n: 0, pct: false, raw };
   });
 }
+/** A column of money, told in the coin of the year (ui/coins.ts). */
+const MONEYED = /^(?:wealth|dowry|cost|costs|price|fee|income|upkeep|debt|owes|worth|salary|stake|money)\b/;
 export function columnsOf(opts: Opt[]): PickColumns | undefined {
   if (opts.length < 4) return undefined;
   const read = new Map(opts.map((o) => [o, parts(o)] as const));
@@ -304,7 +307,7 @@ export function Picker({ spec, s, onPick, onClose }: { spec: ActionArgSpec; s: G
           <button class="btn" data-first disabled={!!o.disabled} onClick={() => pickIt(o.value)} key={o.value} title={o.disabled}>
             {faces && <span class="picker-face">{whoIs(s, o.value) ? <Portrait p={whoIs(s, o.value)!} s={s} tiny /> : null}</span>}
             <span class="picker-name">{o.label}{o.value === last && !o.disabled && <span class="tag gold">last time</span>}{table && (o.disabled ?? table.rest(o)) ? <span class="picker-rest">{o.disabled ?? words(table.rest(o))}</span> : null}</span>
-            {table ? table.cols.map((c) => { const v = table.cell(o, c.key); return <span class="picker-n" key={c.key}><span class="sr-only">{c.key} </span>{v === undefined ? '' : `${v < 0 ? '−' : ''}${Math.abs(v).toLocaleString()}${c.pct ? '%' : ''}`}</span>; })
+            {table ? table.cols.map((c) => { const v = table.cell(o, c.key); return <span class="picker-n" key={c.key}><span class="sr-only">{c.key} </span>{v === undefined ? '' : MONEYED.test(c.key) ? coins(v) : `${v < 0 ? '−' : ''}${Math.abs(v).toLocaleString()}${c.pct ? '%' : ''}`}</span>; })
               : <span class="picker-what">{o.disabled ?? words(o.detail ?? '')}</span>}
           </button>
         ))}

@@ -356,6 +356,10 @@ import { daciaRomaeMonthly } from './daciaRomae';
 import { hingeDaysMonthly } from './hingeDays';
 import { forumStatueMonthly } from './aetasSera';
 import { westMonthly } from './romaUltima';
+import { gubernatorMonthly } from './gubernator';
+import './solidus'; // the year the accounts turn to gold (R709)
+import { malaMonthly } from './malaActiones';
+import { deorumFinisMonthly } from './deorumFinis';
 import { holdThroneNews, throneSeen } from './throneNews';
 import { filiusMonthly } from './bellumFilii';
 import { humilesMonthly } from './humiles';
@@ -670,6 +674,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   voxMonthly(s); // petitions that follow an earlier answer, and the favourite (engine/voxPrincipis.ts, R554): no dice
   imperatorMonthly(s); // on the throne there is no market day: the cases only Caesar is brought
   nundinaeMonthly(s); // market day comes round on its own beat, after the story scenes: it waits a month if one came
+  deorumFinisMonthly(s); // the old religion of the state ends, one thing at a time (engine/deorumFinis.ts, R709)
   christianMonthly(s);
   faithMonthly(s);
   decisionsMonthly(s);
@@ -872,9 +877,11 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   heldScenesMonthly(s); // scenes set in Rome wait for a man who is away, and come when he is home (engine/homeScenes.ts)
   holdThroneNews(s); // who rules now is told by its scene first, and by the log after it (R556)
   feastInItsPlace(s);
+  gubernatorMonthly(s); // the governor of what is left of the West (engine/gubernator.ts, R709): no dice
   magnaMonthly(s); // one person through the whole of a great post, and once more after it (R612): no dice
   lisYields(s); // …and it gives way to a great day in the same month
   thinYear(s); // from forty-five on no quarter at home goes by with nothing in it (R612): no dice
+  malaMonthly(s); // the months of a siege, a sack or the lists (engine/malaActiones.ts, R709)
   if (s.pending.length) s.flags.sceneMonth = s.stats.monthsPlayed;
   return report;
 }

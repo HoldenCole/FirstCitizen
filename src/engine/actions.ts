@@ -1,3 +1,4 @@
+import { stillDone } from './malaTempora';
 import { saysText } from './natura';
 import { bonded } from './bonds';
 import { tooYoung } from './heirAge';
@@ -849,6 +850,7 @@ export function actionShown(s: GameState, a: ActionDef): boolean {
   if (boyPrinceps(s)) { if (!PUER_ACTIONS.has(a.id)) return false; } // the boy on the throne has days of his own (puerAugustus.ts)
   else if (isWard(s) && (!CHILD_ACTIONS.has(a.id) || age(s, player(s)) > (CHILD_MAX_AGE[a.id] ?? 99))) return false;
   if (notYours(s, a.id)) return false; // Caesar pleads no cases, a soldier gives no dinners (data/ranks.ts)
+  if (!stillDone(s, a.id)) return false; // the city is shut in, or taken: a few things only (engine/malaTempora.ts, R709)
   return !a.visible || a.visible(s);
 }
 

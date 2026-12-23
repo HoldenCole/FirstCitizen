@@ -12,6 +12,7 @@
 // too late costs men and name. How the word comes and what threatens the throne are rolled apart, each never as it was
 // at the last plea in a life (OPENINGS, PLOTS).
 import type { ForeignPower, GameState, Person } from './types';
+import { lateWest } from './galliae';
 import { EVENTS, rollOpening, type EventDef, type Opening } from './events';
 import { POWER_DEFS, bordersIn, footingIn, rulerIn } from '../data/powers';
 import { foreignOf, powersNow, rulerNow, atWarWithRome } from './foreignState';
@@ -87,7 +88,7 @@ export function protectorMonthly(s: GameState): void {
   if (s.gameOver) return;
   if (s.sflags.protCharge) layCharge(s);
   const cmd = s.player.command;
-  if (!cmd || s.player.inRome || s.pending.length) return;
+  if (!cmd || s.player.inRome || s.pending.length || lateWest(s, cmd.province)) return;
   const key = `${cmd.province}|${cmd.untilYear}`;
   if (s.sflags.protCmd === key || !chance(s, PLEA_CHANCE)) return;
   const kings = kingsBeside(s);
