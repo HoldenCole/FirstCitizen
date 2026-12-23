@@ -2,7 +2,7 @@ import { Fold } from './common';
 import type { GameState, Person } from '../engine/types';
 import { Who } from './character';
 import { shownRuler } from '../engine/throneNews';
-import { bioScenarioOf, interludeYear } from '../data/contemporaries';
+import { bioIn, figureByKey, interludeYear } from '../data/contemporaries';
 import { SCENARIO_BY_ID } from '../data/scenarios';
 import { factionName } from '../engine/senate';
 import { rumours } from '../engine/rumours';
@@ -28,15 +28,14 @@ const times = (n: number): string => (n === 2 ? 'twice' : n === 3 ? 'three times
 const officeWord = (o: string): string => (o === 'princeps' ? 'emperor' : OFFICES[o]?.name.toLowerCase() ?? o);
 
 /** A bio is written for its scenario's year: within three years it still holds. */
-function bioFresh(s: GameState, key: string): boolean {
-  const sc = bioScenarioOf(key) ?? '';
+function bioFresh(s: GameState, sc: string): boolean {
   const y = SCENARIO_BY_ID[sc]?.year ?? interludeYear(sc);
   return y !== undefined && Math.abs(s.year - y) <= 3;
 }
 /** The bio's first sentence, or undefined once it is old news: "Consul this year" holds for that year alone, and so does what he or another man was planning then (R542). */
 export function bioLine(s: GameState, key: string, bio: string): string | undefined {
-  if (!bioFresh(s, key)) return undefined;
-  const sc = bioScenarioOf(key) ?? '';
+  const f = figureByKey(key), sc = f ? bioIn(s, f).list : '';
+  if (!bioFresh(s, sc)) return undefined;
   const past = s.year !== (SCENARIO_BY_ID[sc]?.year ?? interludeYear(sc));
   const line = bio.split(/(?<=[a-z\d)])\. /).find((x) => !past || !/\b(this|last|next) year\b|\bnow\b|\bis planning\b|\bmeans to\b/i.test(x));
   return line && `${line.replace(/\.$/, '')}.`;
@@ -65,7 +64,7 @@ export function Contemporaries({ s }: { s: GameState }) {
       <table class="ladder-table">
         <tbody>
           {men.map((p) => {
-            const f = figureOf(p)!;
+            const f = { ...figureOf(p)!, bio: bioIn(s, figureOf(p)!).bio };
             const best = p.offices.reduce<string | undefined>((b, o) => (RANK.indexOf(o.office) > RANK.indexOf(b ?? '') ? o.office : b), undefined);
             const status = !p.alive ? `died ${p.deathYear !== undefined ? yearLabel(p.deathYear) : ''}` : shownRuler(s)?.id === p.id ? 'Emperor' : s.magistrates.pontifex_maximus?.includes(p.id) && (!p.currentOffice || p.currentOffice === 'pontifex_maximus') ? 'Pontifex Maximus' : p.currentOffice && OFFICES[p.currentOffice] ? `${OFFICES[p.currentOffice].name} now` : best ? (best === 'princeps' ? 'once emperor' : `ex-${officeWord(best)}`) : 'no office yet';
             return (

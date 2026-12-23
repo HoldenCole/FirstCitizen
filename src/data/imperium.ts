@@ -63,6 +63,9 @@ export const CALLED_CAESAR: Record<string, string> = {
   gratian: 'Gratian', valentinian_ii: 'Valentinian', maximus_e: 'Maximus', eugenius: 'Eugenius', theodosius: 'Theodosius', honorius: 'Honorius', johannes: 'John', valentinian_iii: 'Valentinian', petronius_maximus: 'Maximus',
 };
 
+/** The same for the first Caesars, in the start that lives under them (AD 19). */
+export const CALLED_JULIAN: Record<string, string> = { tiberius_c: 'Tiberius', caligula: 'Gaius Caesar', claudius_e: 'Claudius', nero_f: 'Nero' };
+
 /** Offices the game's list of magistracies does not have. */
 export const STOOD_THIRD: Record<string, string> = {
   ...LATE_STOOD,

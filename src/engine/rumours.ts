@@ -5,6 +5,7 @@ import { imperialNames } from './factionNames';
 import type { GameState, Person } from './types';
 import { OFFICES } from '../data/offices';
 import { festivalOf } from './religionState';
+import { bioIn } from '../data/contemporaries';
 import { contemporaries, figureOf } from './contemporaries';
 import { age, shortName } from './util';
 
@@ -43,11 +44,14 @@ export function rumours(s: GameState, n = 3): string[] {
   // the Palatine
   const pr = imperialNames(s) && s.princepsId && s.princepsId !== s.playerId ? s.people[s.princepsId] : undefined;
   if (pr?.alive) {
-    const name = pr.cognomen ?? pr.nomen;
+    const name = s.sflags.scenario === 'tiberius' && pr.styled ? pr.styled : pr.cognomen ?? pr.nomen;
     const tr = pr.traits;
-    if (tr.includes('wrathful') || tr.includes('deceitful')) out.push(`Another senator has been found to have "opened his veins" on a hint from the Palatine. Men are careful what they say about ${name} at dinner.`);
+    // Tiberius kept no company with the Guard, sat at the end of the praetor's bench, and never came back from Capri (Annals 1.75, 4.67)
+    if (pr.hist === 'tiberius_c') out.push(s.year >= 27 ? 'Boats go to Capri every day, with letters, and fish. The fish comes back.' : 'Caesar sat in the praetor\'s court again, right at the end of the bench, so as not to turn the praetor out of his chair. Justice was done, and nobody enjoyed it.');
+    if (pr.hist === 'tiberius_c' && s.year < 24) { /* the trials had hardly begun */ }
+    else if (tr.includes('wrathful') || tr.includes('deceitful')) out.push(`Another senator has been found to have "opened his veins" on a hint from the Palatine. Men are careful what they say about ${name} at dinner.`);
     if (tr.includes('epicurean')) out.push(`${name} gave a banquet that lasted from noon to midnight; the guests went home with gold and very nervous.`);
-    if (tr.includes('veteran') || tr.includes('brave')) out.push(`${name} walks with the Guard like a common soldier, and the legions love him for it.`);
+    if (pr.hist !== 'tiberius_c' && (tr.includes('veteran') || tr.includes('brave'))) out.push(`${name} walks with the Guard like a common soldier, and the legions love him for it.`);
     if (age(s, pr) > 60) out.push(`${name} looks old. Everyone is wondering, quietly, who comes next.`);
     // Galba's spring of 68: Constantine's legions are in Gaul, and his march is told in its own scenes
     if (s.sflags.pretender && s.people[s.sflags.pretender]?.alive && s.people[s.sflags.pretender].hist !== 'constantine') { const g = s.people[s.sflags.pretender]; out.push(`Letters from Spain: the legions there talk of ${g.cognomen ?? g.nomen}. In Gaul, the governor ${['will not answer the Princeps\' letters', 'is minting his own coins', 'has torn down the imperial images'][s.month % 3]}.`); }
@@ -61,7 +65,7 @@ export function rumours(s: GameState, n = 3): string[] {
     if (p.currentOffice && p.currentOffice !== 'princeps' && OFFICES[p.currentOffice]) out.push(`${shortName(p)}, ${OFFICES[p.currentOffice].name.toLowerCase()} this year, was seen ${['dining with the tax-farmers', 'in a temper on the Rostra', 'at the baths with his clients', 'in close talk with the augurs', 'buying a house on the Palatine'][hash(a + s.month) % 5]}.`);
     else if (next && next[1] - s.year <= 2) out.push(`They say ${shortName(p)} means to stand for ${OFFICES[next[0]]?.name.toLowerCase() ?? next[0]} soon.`);
     // a young man's starting biography holds only for the first few years of the game
-    else if (highest(p) === undefined && a < 30 && s.stats.monthsPlayed < 72) out.push(`Young ${shortName(p)} is being talked about. ${f.bio.split('. ').slice(-1)[0]}`);
+    else if (highest(p) === undefined && a < 30 && s.stats.monthsPlayed < 72) out.push(`Young ${shortName(p)} is being talked about. ${bioIn(s, f).bio.split('. ').slice(-1)[0]}`);
   }
   for (const p of contemporaries(s).filter((x) => !x.alive && x.deathYear === s.year)) out.push(`The whole city is talking about the death of ${shortName(p)}.`);
   if (!out.length) out.push('Nothing much: the price of fish, a fire in the Subura, a senator\'s son in trouble with an actress.');

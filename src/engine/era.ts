@@ -1,7 +1,7 @@
 import { beginThrone, throneScenes } from './throneRoad';
 import { isWard } from './childState';
 import { figureOf } from '../data/contemporaries';
-import { ACCESSION_NOTICE, CALLED_CAESAR } from '../data/imperium';
+import { ACCESSION_NOTICE, CALLED_CAESAR, CALLED_JULIAN } from '../data/imperium';
 import { noAugustus } from './annus337';
 import { lateHeir, lateInterregnum, lateUsurper } from './lateThrone';
 import type { GameState, Person } from './types';
@@ -334,6 +334,7 @@ function crownSuccessor(s: GameState, next: Person, text: string, how: Accession
   const notice = dead?.hist && next.hist && ACCESSION_NOTICE[next.hist]?.after.includes(dead.hist) ? ACCESSION_NOTICE[next.hist].text(shortName(dead), fullName(next)) : undefined;
   log(s, notice ?? text, 'politics');
   if (next.hist && CALLED_CAESAR[next.hist]) next.styled ??= CALLED_CAESAR[next.hist]; // Rome calls him by one name from now on
+  if (next.hist && s.sflags.scenario === 'tiberius' && CALLED_JULIAN[next.hist]) next.styled ??= CALLED_JULIAN[next.hist];
   const kin = dead ? kinWord(s, dead, next) : undefined;
   s.pending.push({ eventId: 'imperial_succession', ctx: { pid: next.id, how, ...(dead ? { dead: dead.id } : {}), ...(kin ? { kin } : {}) } });
 }

@@ -189,6 +189,90 @@ export const DAYS: Record<string, Day> = {
   },
 };
 
+// ————— Rome under Tiberius (R563): engine/tiberiana.ts has the grown man's days and the sources —————
+Object.assign(DAYS, {
+  tib_ashes: {
+    boy: {
+      title: 'Whose Children They Were',
+      text: () => 'You have been allowed to stay up. The Field of Mars is all torches, and you are on your uncle\'s shoulders, though you are too big for it and he has said so twice. A jar goes past. In it is Germanicus, who beat the Germans, and whom you saw once in a chariot with his children packed in round him. After it comes a lady, by herself, very straight. She has two of them with her. One is a boy of seven in little army boots.\n\nHe is crying, with his mouth open, not like someone who is sad. It is how you cry when you want to go to bed. All round you grown men are crying as well. The boy sees you, up there above the heads. He looks at you, and stops, and puts out his tongue.',
+      ways: [
+        stat('Put yours out.', 'intrigue', 'Intrigue', 'He is delighted. He does it again. His mother does not turn round; she only puts out her hand, and he takes it, and has an ordinary face by the time that he gets to the soldiers.'),
+        stat('Ask your uncle who did it.', 'learning', 'Learning', '"Did what?" says your uncle. All the men who are nearest go quiet, to hear what he will tell you. "He was ill," your uncle says loudly. He takes you down from his shoulders soon after that.', 2),
+        stat('Look at how the soldiers carry the jar.', 'martial', 'Martial', 'There are eight of them, all officers, in step. When one is tired he taps the pole twice, and another comes in under it without the jar moving at all. You practise it for a week with a cushion.'),
+      ],
+    },
+    letter: {
+      title: 'No Masks and No Bier',
+      text: (s: GameState, c: Ctx) => `"You will have been in mourning there too," writes ${fullName(from(s, c))}. "Here the shops shut before anyone had told them to. She landed at Brundisium with the jar in her own arms, and the Guard carried it the rest of the way, and last night we put him in the tomb of Augustus. I had a torch. Everyone had a torch.\n\n"When his own father died, Augustus went as far as Ticinum in the middle of winter to meet the body, and walked in with it. An old man next to me kept saying that. Caesar was at home. His mother was at home. There were no masks. It was given out today that great men have died before, and that people should go back to work, and that it will soon be the Megalesian Games. They are saying one name everywhere, and it is Piso. What do they say where you are?"`,
+      ways: [
+        answer('Write that they say the same, and that you do not know if it is true.', 'He writes that you are the first person to tell him so, and that he had begun to think it was only himself.', 8),
+        answer('Write that Germanicus was the best of them, and everyone knows it.', 'It is passed from hand to hand. By the time it has gone round the city it has been improved.', 4, 'populares', 4),
+        answer('Write that Caesar has a right to weep indoors.', 'He supposes so. He shows it to someone who is glad to have it.', -3, 'optimates', 4),
+      ],
+    },
+  },
+  tib_piso: {
+    boy: {
+      title: 'Eleven Boys and a Consul',
+      text: () => 'There is a man made of stone coming up the street on his back, in a toga, with a rope round his neck, and about eleven boys have got hold of the feet to help. One of them is from your school. "It\'s Piso!" he shouts. "Come and push!" You are supposed to be buying lamp oil.\n\nThey get him as far as the Gemonian Steps. A cobbler shows you all where to hit. Then somebody shouts "Guard!", and the grown men are gone, all of them at once, like water out of a bath. There are eleven boys left, and a consul. The officer has a list. He looks at the list, and at the consul, and at the boys. "Which of you," he says, "has got the ear?"',
+      ways: [
+        stat('Give him the ear.', 'stewardship', 'Stewardship', 'He thanks you, and writes it down: one ear. You ask what will happen to it. He says that a mason will put it back tonight, and that in his opinion they will be taking it off again by the summer.'),
+        stat('Say that a big boy ran off with it.', 'intrigue', 'Intrigue', '"Which way?" says the officer. You point. He looks at your other hand, which is behind your back, and he sighs, and goes the way that you pointed. You still have it.', 2),
+        stat('Ask him what Piso did.', 'learning', 'Learning', '"That is what they are finding out," says the officer. "They are doing it over there, with the doors shut." He has children of his own, probably. He helps you find the lid of your oil jar.'),
+      ],
+    },
+    letter: {
+      title: 'The Sword on the Floor',
+      text: (s: GameState, c: Ctx) => `${fullName(from(s, c))} writes small, to get it all in. "Piso is dead. They could not prove the poison, and they could prove everything else, and he saw that Tiberius sat there without pity and without anger, shut up tight, and that seems to have been what finished him. He went home in a litter. He wrote for some time, sealed it, and gave it to a freedman. He had his bath. His wife left the room late, and he had the door shut, and in the morning his throat was cut and there was a sword on the floor.\n\n"You will hear that he used to have a paper with him, with Caesar's orders in it, and that he was going to read it to the Senate, and was talked out of it. I have met four people who have seen this paper. None of them saw what was in it. She has been let off, by the way. She is a friend of Caesar's mother."`,
+      ways: [
+        answer('Ask him who the four people are.', 'He sends you the names. He has thought about it since, he says, and it is three.', 5),
+        answer('Write that a man who fights his way into a province knows how it ends.', 'It is a sound letter, and he says so, and shows it to sound people.', 2, 'optimates', 5),
+        quiet('Do not answer that one.', 'You burn it, and then you write to him about the harvest. He understands. His next is about the harvest too.'),
+      ],
+    },
+  },
+  tib_masks: {
+    boy: {
+      title: 'The Kings of Alba',
+      text: () => 'Behind the Forum there is a street full of dead men having a rest. They are lined up along a wall in old-fashioned clothes, with their faces pushed up on top of their heads, and underneath they have other faces, hot ones. One is eating an onion. Your slave says that they are the ancestors of Drusus, Caesar\'s son, and that the one with the onion was king of Alba before there was a Rome.\n\nThe king sees you staring. He pulls his face down. It is yellow, and quite calm, and it bends over until it is close to yours. The breath that comes out of it is onion. "Boy," it says, in a very deep voice, "have you done your lessons?"',
+      ways: [
+        stat('Ask him what it was like, before there was a Rome.', 'learning', 'Learning', 'The king thinks about it. "Quieter," he says. Then somebody blows a horn, and they all pull down their faces and stop being anybody, and walk off, in step, to be sorry about Drusus.'),
+        stat('Say yes.', 'intrigue', 'Intrigue', '"He\'s lying," says the king to the king behind him, "but he has got a good straight look with it." They all find this very funny. You remember it, the look, for later.'),
+        stat('Ask to try it on.', 'martial', 'Martial', 'It is heavy, and it smells of wax, and you cannot see your feet. You stand as he shows you. An old woman across the street, who has not seen how it was done, bows her head to you. You give it back rather quickly.', 2),
+      ],
+    },
+    letter: {
+      title: 'What He Said about Hector',
+      text: (s: GameState, c: Ctx) => `"Drusus had been ill for so long that people had got used to it," writes ${fullName(from(s, c))}, "and now he is dead. Tiberius came to the Senate on every day of it, and on the day after. He told us that some men look for comfort in weeping, and that he looked for it in the business of the state. Then we went on to the business of the state. I found that I could not look at him.\n\n"He gave the speech himself, dry-eyed, with a cloth hung up between him and the body, because he is a priest. And there has been an embassy from Troy, of all places, to say how sorry they were. They got here late. He thanked them. He said that he was sorry for them too, for having lost so excellent a citizen as Hector. No one knew whether it was allowed to laugh. Sejanus laughed, so then we did."`,
+      ways: [
+        answer('Write that you laughed, a long way off, by yourself.', 'He is relieved. He had been wondering for a month if there was something wrong with him.', 10),
+        answer('Write that a man who can work the day after is the man to have there.', 'He reads that part to some people who will mention it to other people.', 2, 'optimates', 4),
+        answer('Ask him why he tells you what Sejanus did.', 'He does not say anything about it in his answer. He says that he has moved his writing desk away from the window.', 5),
+      ],
+    },
+  },
+  tib_letter: {
+    boy: {
+      title: 'What Came Off the Horse',
+      text: () => 'This morning there was a man on a horse at the end of your street, in bronze, and you had to kiss your hand to him whenever you went by. His name was Sejanus. It is the afternoon now, and he is lying in the road, and the horse is still up there with a pair of legs on it. The cook is hitting him with a ladle. She has never met him. "Take that," she says.\n\nYour schoolmaster is there. On the prefect\'s birthday he made you all learn sixty lines about him by heart. He has got hold of your arm. His hand is wet. "Which boys still remember the poem?" he says. "You do, don\'t you. You were always very quick." He is smiling in a way that you have not seen before.',
+      ways: [
+        stat('Say that you have forgotten it.', 'intrigue', 'Intrigue', '"Good boy," he says. "Good. All of it?" You say that you never knew it. He gives you a coin. You have it still, the poem, and find to your annoyance that you will have it all your life.'),
+        stat('Say the first line.', 'oratory', 'Oratory', 'He claps his hand over your mouth. Three people have turned round. "Minerva," he says to them. "It is about Minerva." Next day you all learn another one, and it is, and it scans in the same places.', 3),
+        stat('Ask him whom we kiss our hands to now.', 'learning', 'Learning', 'He opens his mouth. You can see him look for it. It is the only time you ever ask him something that he truly does not know. "Keep them in your tunic for a few days," he says.'),
+      ],
+    },
+    letter: {
+      title: 'From Dawn until the Evening',
+      text: (s: GameState, c: Ctx) => `The writing of ${shortName(from(s, c))} goes up and down. "At dawn we were pushing each other out of the way to walk beside him. There was a letter from Capri, and we thought that it was going to make him Caesar's partner. It took a very long time to read. He sat there, and it went about and about, and came a little nearer each time. When Regulus told him to stand up he did not know that it meant him.\n\n"He was led out through the same people. They were hitting him by then. In the evening we met again, next to the prison, and no soldiers came to help him, and so we voted. It was all over before the lamps were lit. I have been trying to remember if I ever wrote to you about him. If I did, will you look? I do not mean anything by it. I only wonder if you would look."`,
+      ways: [
+        answer('Send him back his letters, all of them, without a word.', 'He never mentions it. For the rest of his life he gets up when you come into a room.', 18),
+        answer('Write that you have looked, and that there is nothing.', 'It is not quite true. You put the two that there are into the fire with your own hand.', 12),
+        answer('Write that Caesar has saved the state, and that you always thought so.', 'You make three copies. It is that kind of letter, and that kind of year.', -4, 'optimates', 5),
+      ],
+    },
+  },
+} satisfies Record<string, Day>);
+
 const told = (c: Ctx): Told => { const d = DAYS[String(c.day)] ?? DAYS.gr_capitol; return (c.way === 'letter' ? d.letter : d.boy)!; };
 const EV: Record<string, EventDef> = {
   day_told: {

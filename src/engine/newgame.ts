@@ -13,7 +13,7 @@ import { initReligion } from './religionState';
 import { HIST_WARS } from '../data/histwars';
 import { OFFICES } from '../data/offices';
 import { OFFICE_ENDS } from '../data/imperium';
-import { CONTEMPORARIES, famousNames, figuresFor, bioScenarioOf, figureOf, houseNameOk, interludeYear, LATER_LISTS, namesakeClash, nomenKey, sameMan, type Figure } from '../data/contemporaries';
+import { CONTEMPORARIES, famousNames, figuresFor, bioScenarioOf, figureOf, houseNameOk, interludeYear, LATER_LISTS, namesakeClash, nomenKey, OWN_LIST, sameMan, START_BIOS, type Figure } from '../data/contemporaries';
 import { eponyms, isFastiMan, prepareFasti } from './fasti';
 import { FASTI } from '../data/fasti';
 import { seatChiefPriest } from './historyLock';
@@ -57,7 +57,7 @@ function reservedNames(scenario?: string): Set<string> {
   const sc = scenarioOf(scenario);
   const key = (p: string, n: string, c?: string) => `${p}|${nomenKey(n)}|${c ?? ''}`;
   const out = new Set<string>();
-  for (const f of [...Object.values(CONTEMPORARIES), ...Object.values(INTERLUDE_FIGURES)].flat()) {
+  for (const [list, figures] of [...Object.entries(CONTEMPORARIES), ...Object.entries(INTERLUDE_FIGURES)]) for (const f of list === OWN_LIST && sc.id !== OWN_LIST ? [] : figures) {
     if (f.born <= sc.year + 70 && (f.dies ?? f.born + 80) >= sc.year - 16) out.add(key(f.praenomen, f.nomen, f.cognomen));
   }
   for (const r of [sc.princeps ?? (sc.npcPrinceps ? TRAJAN : undefined), sc.pretender]) if (r) out.add(key(r.praenomen, r.nomen, r.cognomen));
@@ -206,11 +206,11 @@ export function makePerson(s: GameState, opts: Partial<Person> & { familyId: str
   if (p.gender === 'm' && !opts.hist && !opts.keepName) {
     const key = (x: Person) => `${x.praenomen}|${nomenKey(x.nomen)}|${x.cognomen ?? ''}`;
     // and, for a man whose praenomen was drawn at random, every famous man of any age (Nero or a famous man being seated is named on purpose)
-    const taken = new Set([...Object.values(s.people).filter((x) => x.alive && x.gender === 'm').map(key), ...(opts.praenomen === undefined ? famousNames() : [])]);
+    const taken = new Set([...Object.values(s.people).filter((x) => x.alive && x.gender === 'm').map(key), ...(opts.praenomen === undefined ? famousNames(s.sflags.scenario) : [])]);
     for (let i = 0; i < 6 && taken.has(key(p)); i++) p.praenomen = pick(s, PRAENOMINA_M);
     // a crowded house can run out of free names: a living cousin's name will do, a famous man's will not (R527)
-    if (opts.praenomen === undefined && famousNames().has(key(p))) {
-      const free = PRAENOMINA_M.filter((x) => !famousNames().has(`${x}|${nomenKey(p.nomen)}|${p.cognomen ?? ''}`));
+    if (opts.praenomen === undefined && famousNames(s.sflags.scenario).has(key(p))) {
+      const free = PRAENOMINA_M.filter((x) => !famousNames(s.sflags.scenario).has(`${x}|${nomenKey(p.nomen)}|${p.cognomen ?? ''}`));
       if (free.length) p.praenomen = evenly(free, p.birthYear + p.nomen.length); // without a die
     }
   }
@@ -228,7 +228,7 @@ export function nameTheNameless(s: GameState): void {
   const people = Object.values(s.people);
   for (const p of people) {
     if (p.gender !== 'm' || p.praenomen || s.sflags[`fastiMan_${p.id}`]) continue; // no source gives a late consul's (data/fasti.ts)
-    const taken = new Set([...people.filter((x) => x.alive && x.praenomen).map(name), ...famousNames()]);
+    const taken = new Set([...people.filter((x) => x.alive && x.praenomen).map(name), ...famousNames(s.sflags.scenario)]);
     const free = PRAENOMINA_M.filter((x) => !taken.has(`${x}|${p.nomen}|${p.cognomen ?? ''}`));
     p.praenomen = evenly(free.length ? free : PRAENOMINA_M, p.birthYear + p.nomen.length);
   }
@@ -470,6 +470,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
   if (opts.difficulty === 'easy') p.money = Math.round(p.money * 1.5) + 5000;
   if (opts.difficulty === 'hard') p.money = Math.round(p.money * 0.6);
 
+  if (sc.year > 0 && sc.year < 60) acrossTheEra(s);
   s.religion = initReligion(s);
   // the powers beyond the frontier, as history has them in the opening year (engine/foreignState.ts)
   s.foreign = seedForeign(s);
@@ -585,13 +586,23 @@ function renameNamesakes(s: GameState): void {
   for (const p of Object.values(s.people)) {
     // the Princeps and the pretender the start seats are the men themselves, not namesakes of them
     if (!p.alive || p.gender !== 'm' || p.hist || p.id === s.playerId || p.id === s.princepsId || p.id === s.sflags.pretender || p.id === s.sflags.libPatron || p.currentOffice === 'princeps' || isFastiMan(s, p.id)) continue;
-    const clash = (x: string) => !!namesakeClash({ ...p, praenomen: x }, s.year);
+    const clash = (x: string) => !!namesakeClash({ ...p, praenomen: x }, s.year, false, s.sflags.scenario);
     if (!clash(p.praenomen)) continue;
     const living = new Set(Object.values(s.people).filter((x) => x.alive && x.gender === 'm' && x.id !== p.id && x.nomen === p.nomen && x.cognomen === p.cognomen).map((x) => x.praenomen));
     const names = [...(GENTES.find((g) => g.nomen === p.nomen)?.praenomina ?? []), ...PRAENOMINA_M];
     const free = names.find((x) => !clash(x) && !living.has(x)) ?? names.find((x) => !clash(x));
     if (free) p.praenomen = free;
   }
+}
+
+/** The years counted back from a start in the first century pass from AD 1 to 1 BC: there was no year 0. Those the house
+ *  lists reckoned by plain subtraction are put right, a year earlier, before anyone's years are read. */
+function acrossTheEra(s: GameState): void {
+  for (const p of Object.values(s.people)) {
+    if (p.birthYear <= 0) p.birthYear -= 1;
+    for (const o of p.offices) if (o.year <= 0) o.year -= 1;
+  }
+  for (const l of s.laws) if (l.enactedYear === 0) l.enactedYear = -1;
 }
 
 function seatPrinceps(s: GameState, who: NonNullable<Scenario['princeps']>): string {
@@ -603,9 +614,12 @@ function seatPrinceps(s: GameState, who: NonNullable<Scenario['princeps']>): str
   });
   fam.headId = pr.id;
   if (who.hist) pr.hist = who.hist;
+  if (who.styled) pr.styled = who.styled;
+  if (who.bornIn !== undefined) pr.birthMonth = who.bornIn;
   // the career behind him, and none ahead: a young emperor (Nero at thirty) was not praetor in his first year nor consul five years on
   const ladder: [string, number][] = [['military_tribune', 20], ['quaestor', 25], ['praetor', 30], ['consul', 35]];
-  for (const [office, at] of ladder) if (s.year - who.age + at < s.year) pr.offices.push({ office, year: s.year - who.age + at });
+  if (who.held) for (const [office, year] of who.held) pr.offices.push({ office, year });
+  else for (const [office, at] of ladder) if (s.year - who.age + at < s.year) pr.offices.push({ office, year: s.year - who.age + at });
   pr.senator = true;
   pr.dignitas = who.dignitas ?? 600;
   return pr.id;
@@ -645,7 +659,7 @@ export function seatLaterFigures(s: GameState): void {
   const start = SCENARIO_BY_ID[s.sflags.scenario ?? '']?.year;
   if (start === undefined) return;
   for (const sc of LATER_LISTS(SCENARIOS)) {
-    if (sc.year <= start || sc.year - 1 > s.year || s.flags[`seated_${sc.id}`]) continue; // a year early, so they can stand in that summer's elections
+    if (sc.id === OWN_LIST || sc.year <= start || sc.year - 1 > s.year || s.flags[`seated_${sc.id}`]) continue; // a year early, so they can stand in that summer's elections
     s.flags[`seated_${sc.id}`] = 1;
     const n = seatContemporaries(s, sc.id, true);
     if (n) { s.flags.figGen = (s.flags.figGen ?? 0) + 1; log(s, `A new generation comes forward in the Forum: ${n === 1 ? 'one man whose name' : `${n} men whose names`} history will remember.`, 'politics'); }
@@ -678,7 +692,7 @@ function seatContemporaries(s: GameState, scenario: string, later = false): numb
     if (f.ruler || (a < 14 && !(later && f.reign !== undefined && (a >= 8 || f.reign <= s.year + 1))) || (f.dies !== undefined && f.dies < s.year)) continue;
     if (later && sameManSeated(s, f)) continue;
     n++;
-    seatFigure(s, f, later);
+    seatFigure(s, f, later || !!START_BIOS[scenario]?.[f.key]); // (a man of an earlier list comes with the career he has had since)
   }
   return n;
 }

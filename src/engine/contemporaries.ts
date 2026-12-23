@@ -58,6 +58,7 @@ export function contemporariesMonthly(s: GameState): void {
     if (flavianScriptActive(s) && FLAVIAN_SCRIPTED.has(p.hist!)) continue; // their ends are told in imperialBeats
     if (arcScripted(s, p.hist)) continue; // so are the deaths an arc tells (engine/arcs.ts)
     if (p.hist === 'sejanus' && (s.year < 31 || (s.year === 31 && s.month < 9))) continue; // his fall is told in engine/seianus.ts, in October 31
+    if (p.hist === 'germanicus' && s.year === 19 && s.month < 11 && s.sflags.scenario === 'tiberius') continue; // he died on 10 October; Rome had it for certain in December (the fasti of Ostia; engine/tiberiana.ts)
     if (p.hist === 'julian' && s.year === 363 && s.month < 5) continue; // the spear in Persia comes on 26 June (engine/constantinopolis.ts)
     // Drusus was stabbed in the autumn of 91 BC, and the allies rose after (Appian, Civil Wars 1.36–38; Velleius 2.14)
     if (p.hist === 'drusus' && s.year === -91 && s.month < 8) continue;

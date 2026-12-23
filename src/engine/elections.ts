@@ -30,7 +30,7 @@ import { addOpinion, addYears, hasHeld, lastHeld, log, player, seatsFor, shortNa
  *  consulship of the fasti while history runs on its rails (engine/fasti.ts). */
 const histSeat = (s: GameState, p: Person, office: string, year: number): boolean => fated(p, office, year) || fastiSeat(s, p.id, office, year) || censorSeat(s, p.id, office, year);
 /** A man the game made who bears a famous man's name in his generation does not hold office under it (R527). */
-const namesake = (s: GameState, p: Person, year: number): boolean => !!namesakeClash(p, addYears(year, 1), isFastiMan(s, p.id));
+const namesake = (s: GameState, p: Person, year: number): boolean => !!namesakeClash(p, addYears(year, 1), isFastiMan(s, p.id), s.sflags.scenario);
 
 /** A real consul of a later year (engine/fasti.ts) waits for it: no suffect consulship this year (Lepidus Porcina in 138). */
 const fastiLater = (s: GameState, p: Person, office: string, year: number): boolean => office === 'consul' && Number(s.sflags[`fastiMan_${p.id}`] ?? -9999) > addYears(year, 1) && !fastiSeat(s, p.id, office, year);

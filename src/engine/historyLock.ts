@@ -6,7 +6,7 @@
 import { threeHold } from './elections';
 import type { GameState, Person, War } from './types';
 import { addYears, shortName, yearsBetween } from './util';
-import { FASTI, readFasti } from '../data/fasti';
+import { FASTI, fastiIn, hasYear, readFasti } from '../data/fasti';
 import { CENSORS, CHIEF_PRIESTS, COLONY_YEARS, DATED_LAWS, DEATHS, FIRST_MEN, FREE_LAWS, LAST_SEEN, NO_NAMES, PROVINCE_WARS, type AsWent, type DatedDeath } from '../data/historyLock';
 import { figureOf } from '../data/contemporaries';
 import { aside, colleagueFor, eponyms, passedOver, openingPrinces, fastiOnRails, freeName, isFastiMan, mintConsul } from './fasti';
@@ -19,7 +19,7 @@ import { marchYear, pollYear } from './romanYear';
 export const realMan = (s: GameState, p: Person): boolean => fastiOnRails(s) && ofHistory(s, p);
 /** Famous, met as a real consul or censor, or bearing the full name of a consul of these years: the game may yet find it is he. */
 const ofHistory = (s: GameState, p: Person): boolean => !!p.hist || isFastiMan(s, p.id)
-  || (consulsNames().get(keyOf(p)) ?? []).some((y) => Math.abs(yearsBetween(s.year, y)) <= 30);
+  || (consulsNames().get(keyOf(p)) ?? []).some((y) => hasYear(s, y) && Math.abs(yearsBetween(s.year, y)) <= 30);
 let byName: Map<string, number[]> | undefined;
 function consulsNames(): Map<string, number[]> {
   if (byName) return byName;
@@ -32,7 +32,7 @@ function consulsNames(): Map<string, number[]> {
 }
 /** A man of the game's making who bears the full name of a consul of the next fifty years, while history runs on its rails:
  *  that name is another man's. */
-export const consulToCome = (s: GameState, p: Person): boolean => fastiOnRails(s) && !p.hist && !isFastiMan(s, p.id) && (consulsNames().get(keyOf(p)) ?? []).some((y) => y > s.year && yearsBetween(s.year, y) <= 50);
+export const consulToCome = (s: GameState, p: Person): boolean => fastiOnRails(s) && !p.hist && !isFastiMan(s, p.id) && (consulsNames().get(keyOf(p)) ?? []).some((y) => hasYear(s, y) && y > s.year && yearsBetween(s.year, y) <= 50);
 /** The men the dice may dispose of: everyone the game made. All of them, once history has left its rails. */
 export const freeMen = (s: GameState, ps: Person[]): Person[] => (fastiOnRails(s) ? ps.filter((p) => !ofHistory(s, p)) : ps);
 
@@ -48,16 +48,16 @@ const keyOf = (p: Person) => `${p.praenomen}|${p.nomen}|${p.cognomen ?? ''}`;
 const heldHigh = (p: Person, y: number) => p.offices.some((o) => (o.office === 'consul' || o.office === 'censor') && o.year === y);
 const seatedIn = (s: GameState, id: string, y: number) => !!s.sflags[`fasti_${y}`]?.split(',').includes(id);
 /** The year data/fasti.ts makes a man of this name consul, the last at or before `year` (within a working life of it). */
-function consulYear(n: Named, year: number): number | undefined {
+function consulYear(s: GameState, n: Named, year: number): number | undefined {
   if (n.of !== undefined) return n.of;
-  for (let y = year; yearsBetween(y, year) <= 40; y = addYears(y, -1)) if (FASTI[y]?.some((e) => { const m = readFasti(e).man; return !!m && `${m.praenomen}|${m.nomen}|${m.cognomen ?? ''}` === n.key; })) return y;
+  for (let y = year; yearsBetween(y, year) <= 40; y = addYears(y, -1)) if (fastiIn(s, y)?.some((e) => { const m = readFasti(e).man; return !!m && `${m.praenomen}|${m.nomen}|${m.cognomen ?? ''}` === n.key; })) return y;
   return undefined;
 }
 /** The man a table names for `year`, dead or alive, or undefined if this game has never had him. */
 export function lookUp(s: GameState, n: Named, year: number): Person | undefined {
   const all = Object.values(s.people).filter((p) => p.gender === 'm' && keyOf(p) === n.key && p.id !== s.playerId && !s.families[p.familyId]?.isPlayer && (p.hist || isFastiMan(s, p.id)));
   if (n.other && n.of === undefined) return all.find((p) => s.sflags[`fastiMan_${p.id}`] === String(year));
-  const of = consulYear(n, year);
+  const of = consulYear(s, n, year);
   const score = (p: Person) => (of !== undefined && (heldHigh(p, of) || seatedIn(s, p.id, of)) ? 4 : 0) + (p.hist ? 2 : 0) + (p.alive ? 1 : 0);
   // a namesake seated for another year is not the man (the Flaccus of 86 is not the Flaccus of 100)
   return all.filter((p) => of === undefined || p.hist || score(p) >= 4).sort((a, b) => score(b) - score(a))[0];
@@ -68,7 +68,7 @@ export function seat(s: GameState, entry: string, year: number): Person | undefi
   const n = read(entry);
   const had = lookUp(s, n, year);
   if (had) return had.alive && !had.exiled ? had : undefined;
-  const of = consulYear(n, year);
+  const of = consulYear(s, n, year);
   freeName(s, n);
   let made: Person | undefined;
   aside(s, year * 31 + n.key.length, () => {
@@ -101,7 +101,7 @@ export const toldAs = (s: GameState, x: AsWent & { text: string }): string | und
 /** The throne of the emperors, not Caesar's or the triumvirs' (whose years the Republic's tables still cover). */
 const empire = (s: GameState) => imperialNames(s) && s.year >= -27;
 /** The Republic's years the tables cover: outside them, or off the rails, the five-year round of the game holds. */
-const covered = (s: GameState, year: number) => fastiOnRails(s) && !empire(s) && year <= -14 && (!!FASTI[year] || !!CENSORS[year] || year > -28);
+const covered = (s: GameState, year: number) => fastiOnRails(s) && !empire(s) && year <= -14 && (!!fastiIn(s, year) || !!CENSORS[year] || year > -28);
 /** Are censors chosen in the summer of `year`? undefined: the tables do not say. */
 export const censorsDue = (s: GameState, year: number): boolean | undefined => (covered(s, addYears(year, 1)) ? !!CENSORS[addYears(year, 1)] : undefined);
 /** The censors history chose in the summer of `year`, living and free. */
@@ -123,7 +123,7 @@ export const censorSeat = (s: GameState, id: string, office: string, year: numbe
  *  does not take Bradua's place), and a year of one consul (Caesar alone in 45 BC) has no second man elected to it. */
 export function consulsOut(s: GameState, winners: string[]): string[] {
   const next = addYears(pollYear(s), 1);
-  const list = FASTI[next];
+  const list = fastiIn(s, next);
   if (!list || !fastiOnRails(s)) return winners;
   // the player has won one chair: the other is history's man's, so that one man and no more is passed over (R545d)
   if (winners.includes(s.playerId)) { const c = colleagueFor(s, next, winners); return c ? [s.playerId, c.id] : winners; }
@@ -244,7 +244,7 @@ function lastSeen(s: GameState, p: Person): number {
   const key = keyOf(p);
   for (let i = 0, y = s.year; i < 30; i++, y = addYears(y, 1)) {
     if (yearsBetween(p.birthYear, y) > 80) break;
-    if (seatedIn(s, p.id, y) || FASTI[y]?.includes(key) || CENSORS[y]?.some((e) => { const n = read(e); return n.key === key && (n.of === undefined || heldHigh(p, n.of)); })) last = Math.max(last, y);
+    if (seatedIn(s, p.id, y) || fastiIn(s, y)?.includes(key) || CENSORS[y]?.some((e) => { const n = read(e); return n.key === key && (n.of === undefined || heldHigh(p, n.of)); })) last = Math.max(last, y);
   }
   return last;
 }

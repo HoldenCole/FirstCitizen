@@ -20,13 +20,13 @@ import { endMonth } from '../src/engine/turn';
 import { age, houseHasMasks, player } from '../src/engine/util';
 import type { GameState } from '../src/engine/types';
 
-const STARTS = ['hannibal', 'gracchi', 'social', 'catiline', 'nero', 'trajan'];
+const STARTS = ['hannibal', 'gracchi', 'social', 'catiline', 'tiberius', 'nero', 'trajan'];
 const make = (scenario = 'social', seed = 5, startAge?: number): GameState => createNewGame({ praenomen: 'Marcus', nomen: 'Vibius', background: 'libertus', seed, scenario, startAge });
 const BAD = /undefined|NaN|\[object|\$\{|\bnull\b/;
 const child = (s: GameState, years: number, fatherId = s.playerId) => { const k = makePerson(s, { familyId: s.playerFamilyId, gender: 'm', birthYear: s.year - years, nomen: player(s).nomen, praenomen: 'Marcus', fatherId }); s.people[fatherId].childrenIds.push(k.id); return k; };
 
 describe('the birth', () => {
-  it('is offered at the six starts where the evidence is good, and at no other', () => {
+  it('is offered at the seven starts where the evidence is good, and at no other', () => {
     expect(SCENARIOS.filter((x) => x.backgrounds.includes('libertus')).map((x) => x.id)).toEqual(STARTS);
     expect(BACKGROUNDS.libertus.name).toBe('Freedman');
   });
@@ -40,7 +40,7 @@ describe('the birth', () => {
       expect(pc.fatherId).toBeUndefined(); expect(pc.motherId).toBeUndefined();
       expect(Object.values(s.people).filter((x) => x.familyId === s.playerFamilyId)).toHaveLength(1);
       expect(s.pending.map((e) => e.eventId)).toEqual(['intro_libertus']);
-      expect(age(s, pc)).toBe(sc === 'nero' || sc === 'trajan' ? 30 : 22);
+      expect(age(s, pc)).toBe(sc === 'tiberius' || sc === 'nero' || sc === 'trajan' ? 30 : 22);
     }
   });
   it('makes a man freed before thirty under the emperors a Latin and no citizen; the Republic knew no such thing', () => {

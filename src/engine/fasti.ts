@@ -3,7 +3,7 @@
 import { imperialNames } from './factionNames';
 import type { Faction, Family, GameState, Person } from './types';
 import { addYears, log, newId, shortName, yearsBetween } from './util';
-import { AFTER_CONSULS, FASTI, readFasti, type FastiName, type FastiPrince } from '../data/fasti';
+import { AFTER_CONSULS, FASTI, fastiIn, readFasti, type FastiName, type FastiPrince } from '../data/fasti';
 import { DEATHS } from '../data/historyLock';
 import { figureOf, figuresNamed, sameMan } from '../data/contemporaries';
 import { gensOf } from '../data/names';
@@ -98,7 +98,7 @@ export function freeName(s: GameState, n: { praenomen: string; nomen: string; co
   const kin = Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && p.nomen === n.nomen && (p.cognomen ?? '') === (n.cognomen ?? ''));
   for (const p of kin) {
     if (p.praenomen !== n.praenomen || p.hist || isFastiMan(s, p.id) || p.id === s.playerId || s.families[p.familyId]?.isPlayer) continue;
-    const free = ['Gaius', 'Lucius', 'Publius', 'Quintus', 'Marcus', 'Gnaeus', 'Titus', 'Aulus', 'Sextus'].find((x) => x !== n.praenomen && !kin.some((k) => k.praenomen === x) && !figuresNamed(x, p.nomen, p.cognomen).length);
+    const free = ['Gaius', 'Lucius', 'Publius', 'Quintus', 'Marcus', 'Gnaeus', 'Titus', 'Aulus', 'Sextus'].find((x) => x !== n.praenomen && !kin.some((k) => k.praenomen === x) && !figuresNamed(x, p.nomen, p.cognomen, s.sflags.scenario).length);
     if (free) p.praenomen = free;
   }
 }
@@ -115,7 +115,7 @@ function findConsul(s: GameState, n: FastiName, year: number): string {
     if (again) return again.id;
     // a famous man of that name not yet in Rome is brought forward now (Crassus for 70 BC in a game begun in 91); one who
     // has already died in this game leaves the seat to the elections
-    const famed = figuresNamed(n.praenomen, n.nomen, n.cognomen).filter((f) => !f.ruler && f.born <= year - 25 && (f.dies ?? f.born + 80) >= year)
+    const famed = figuresNamed(n.praenomen, n.nomen, n.cognomen, s.sflags.scenario).filter((f) => !f.ruler && f.born <= year - 25 && (f.dies ?? f.born + 80) >= year)
       .sort((a, b) => Number([...(b.held ?? []), ...(b.fate ?? [])].some(([o, y]) => o === 'consul' && y === year)) - Number([...(a.held ?? []), ...(a.fate ?? [])].some(([o, y]) => o === 'consul' && y === year)));
     if (famed.length) {
       if (Object.values(s.people).some((p) => p.hist && sameMan(figureOf(p), famed[0]))) return '';
@@ -160,7 +160,7 @@ export function mintConsul(s: GameState, n: Omit<FastiName, 'other'>, year: numb
 /** Find (or make) the real consuls of `year`, ahead of the elections that fill it. Asked again before the elections for
  *  a seat not yet found; a man found and then lost (dead, exiled) is not replaced: history has moved. */
 export function prepareFasti(s: GameState, year: number): void {
-  const list = FASTI[year];
+  const list = fastiIn(s, year);
   if (!list || !fastiOnRails(s)) return;
   aside(s, year, () => prepareInner(s, year, list));
 }
@@ -200,7 +200,7 @@ export function fastiInaugurated(s: GameState): void {
     s.flags.fasti_drift = 1;
     s.sflags.fasti_driftWhy = `${s.year}: the player rules Rome`;
   }
-  const list = FASTI[s.year];
+  const list = fastiIn(s, s.year);
   if (!list || !fastiOnRails(s)) return;
   const seats = seatsOf(s, s.year) ?? [];
   const sitting = s.magistrates.consul ?? [];
@@ -257,7 +257,7 @@ const known = (s: GameState, pr: FastiPrince): boolean => { const key = pr.name 
  *  a man sits on the throne whom history never put there. It outlives the rails: a consulship of the player's changes who
  *  sits beside the emperors, not the emperors. */
 export function openingPrinces(s: GameState, year: number): string[] | undefined {
-  const list = FASTI[year];
+  const list = fastiIn(s, year);
   if (!list || !imperialNames(s) || (!fastiOnRails(s) && offScriptRuler(s))) return undefined;
   const read = list.map(readFasti).filter((r) => r.prince);
   // a prince the game has never had in Rome (Volusianus in 253) names his year all the same; one it had, and who is dead, does not
@@ -273,7 +273,7 @@ const labelNow = (s: GameState, pr: FastiPrince): string => (pr.label === 'Augus
 export function eponyms(s: GameState, year = s.year, others?: string[]): string[] | undefined {
   const princes = openingPrinces(s, year);
   if (!princes) return undefined;
-  const read = FASTI[year].map(readFasti);
+  const read = fastiIn(s, year)!.map(readFasti);
   const seats = seatsOf(s, year) ?? [];
   const rails = fastiOnRails(s);
   const own = others ?? (s.magistrates.consul ?? []).filter((id) => s.people[id]).map((id) => shortName(s.people[id]));
