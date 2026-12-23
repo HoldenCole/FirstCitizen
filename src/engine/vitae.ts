@@ -13,13 +13,17 @@ import { bestFriend } from './intima';
 import * as fx from './effects';
 import { isWard } from './childState';
 import { isFreedman } from './libertusState';
-import { has, heard, nextAt, quoted, unpack } from './vitaeState';
+import { ORDER, has, heard, nextAt, quoted, unpack } from './vitaeState';
 import { told, type Beat, type Ctx, type Pick } from './scenae';
 import { age, houseHasMasks, player, shortName, yearLabel } from './util';
 import { isCaptive } from './captiveState';
 
+import { FIRST, LAST, SECOND, WRONGED, firstWords } from '../data/exsequiae';
+import { SUI, titleOf } from '../data/exsequiaeSui';
+import { kinTold, readKin } from './funus';
+
 /** A scene of several beats in one window: each answer opens the next, which begins with what came of it. */
-function chain(def: { id: string; image: string; title: (s: GameState, c: Ctx) => string; valid?: EventDef['valid'] }, t: {
+export function chain(def: { id: string; image: string; title: (s: GameState, c: Ctx) => string; valid?: EventDef['valid'] }, t: {
   beat: (s: GameState, c: Ctx) => Beat | undefined; who?: (s: GameState, c: Ctx) => Person | undefined;
   more: (s: GameState, c: Ctx, x: Pick) => string | number | undefined; picked?: (s: GameState, c: Ctx, x: Pick) => void; most?: number;
   /** a scene already waiting that belongs between this beat and the next */
@@ -122,18 +126,31 @@ const graveOf = (s: GameState, c: Ctx): Grave => {
   return {
     dead: String(c.dead ?? ''), heir: shortName(h), son: h.fatherId === c.deadId || h.motherId === c.deadId, young: age(s, h) < 14, boy: !!s.people[String(c.deadId)] && age(s, s.people[String(c.deadId)]) < 16, quiet: !!Number(c.quiet ?? 0), pyre: s.year < 150,
     steward: String(c.gst ?? 'The steward'), wants: String(c.gwants ?? ''), vow: vowEnd(c.gvow), a: heard(c.ga), b: heard(c.gb), w: heard(c.gw), ...(c.gs ? { field: { did: String(c.gs).split('|')[0], at: String(c.gs).split('|')[1] ?? '' } } : {}), did: String(c.did ?? ''),
+    first: ORDER.find((k) => has(c, k)) === String(c.n), at: Number(c.vo ?? 0),
   };
 };
+/** The speech that was chosen for him (engine/vitaeState.ts), or the first that was ever written. */
+function graveBeat(s: GameState, c: Ctx): Beat | undefined {
+  const n = String(c.n), g = graveOf(s, c), i = Number(c[`v${n === 'end' ? 'e' : n}`] ?? 0) - 1;
+  if (!has(c, n)) return undefined;
+  const v = n === 'k' || n === 'm' ? readKin(c[`g${n}`]) : undefined;
+  if (v) { const b = SUI[v.rel][v.v].beat(kinTold(v, g)); return g.first ? { ...b, text: `${firstWords(g)}${b.text}` } : b; }
+  return ({ a: FIRST, b: SECOND, w: WRONGED } as Record<string, typeof FIRST>)[n]?.[i]?.beat(g) ?? (n === 'end' ? LAST[i]?.(g) : undefined) ?? GRAVE[n]?.(g);
+}
+const kinTitle = (c: Ctx): string | undefined => { const v = c.n === 'k' || c.n === 'm' ? readKin(c[`g${c.n}`]) : undefined; return v && titleOf(v.rel, !!v.own); };
 const ANSWER: Record<string, string> = { true: '"It is true, and it was wrong."', sorry: '"It is true, and he was sorry for it."', reasons: '"He had his reasons."', out: '"Get out."' };
 Object.assign(EVENTS, {
   exsequiae: chain({
-    id: 'exsequiae', image: '⚱', title: (_s, c) => (c.n === 'a' && (Number(c.quiet ?? 0) || Number(c.py ?? 1) === 0) ? 'At the Grave' : GRAVE_TITLES[String(c.n)] ?? 'At the Grave'),
+    id: 'exsequiae', image: '⚱', title: (_s, c) => (c.n === 'a' && (Number(c.quiet ?? 0) || Number(c.py ?? 1) === 0) ? 'At the Grave' : kinTitle(c) ?? GRAVE_TITLES[String(c.n)] ?? 'At the Grave'),
   }, {
-    beat: (s, c) => (has(c, String(c.n)) ? GRAVE[String(c.n)]?.(graveOf(s, c)) : undefined),
-    who: (s, c) => { const v = heard(c[`g${c.n}`]); return v ? s.people[v.pid] : undefined; },
+    beat: graveBeat,
+    who: (s, c) => { const v = c.n === 'k' || c.n === 'm' ? readKin(c[`g${c.n}`]) : heard(c[`g${c.n}`]); return v ? s.people[v.pid] : undefined; },
     more: (_s, c) => nextAt(c, String(c.n)),
     picked: (s, c, x) => {
       const y = yearLabel(s.year), v = heard(c[`g${c.n}`]);
+      // what the heir said to his own is thought of again (engine/heresMane.ts)
+      const own = c.n === 'k' || c.n === 'm' ? readKin(c[`g${c.n}`]) : undefined;
+      if (own) s.sflags.exqAnswer = [s.sflags.exqAnswer, `${own.pid}|${own.rel}|${x.k ?? ''}|${own.name}`].filter(Boolean).slice(-2).join(';');
       if (c.n === 'a' && v) s.player.houseHistory.push(`${y}: Said at the grave of ${c.dead}, by ${v.name}: ${quoted(v)}`);
       if (c.n === 'w' && v) {
         s.player.houseHistory.push(`${y}: Said at the grave of ${c.dead}, by ${v.name}: ${quoted(v)} ${shortName(player(s))} answered: ${ANSWER[x.k ?? ''] ?? '"He had his reasons."'}`);

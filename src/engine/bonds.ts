@@ -94,7 +94,7 @@ export function inheritBonds(s: GameState, tie?: string): void {
   s.player.bonds = bonds(s).filter((b) => b.kind !== 'fides' && s.people[b.pid]?.alive).map((b) => ({ ...b, why: tie ? kinWhy(b.why, tie) : inheritWhy(b.why, 'yours') }));
 }
 /** The dead man was no father of yours, but a brother, an uncle, a cousin: "you" is he, and your father stays your father. */
-function kinWhy(why: string, tie: string): string {
+export function kinWhy(why: string, tie: string): string {
   const brother = tie === 'brother' || tie === 'half-brother';
   return cleanWhy(why).replace(/\b(your (?:great-)*(?:grand)?father|you were|you are|you have|yourself|yours|your|you)\b/gi, (w) => {
     const k = w.toLowerCase();

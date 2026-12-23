@@ -2,10 +2,11 @@
 // and months apart, before the ordinary run of his life begins. The words are data/heres.ts.
 import type { GameState, Person } from './types';
 import { EVENTS } from './events';
-import { HEIR_ORDER, HEIR_SCENES, HEIR_TITLES, type HeirScene, type HeirTold } from '../data/heres';
+import { HEIR_MORE, HEIR_MORE_TITLES, HEIR_ORDER, HEIR_SCENES, HEIR_TITLES, type HeirScene, type HeirTold } from '../data/heres';
 import { about, marks } from './forma';
 import { nemesisHead } from './houses';
-import { nameOf, steady } from './intima';
+import { nameOf } from './intima';
+import { houseLine, houseTurn } from './domusMemoria';
 import { isWard } from './childState';
 import { hasAtrium } from './house';
 import { isFreedman } from './libertusState';
@@ -42,15 +43,15 @@ function told0(s: GameState, c: Ctx): HeirTold {
   return {
     old, steward: String(c.st ?? about(s).steward),
     who: p ? (k === 'sib' ? nameOf(p) : shortName(p)) : '', f: p?.gender === 'f', tie: k === 'sib' ? (p?.gender === 'f' ? 'sister' : 'brother') : son ? 'son' : 'heir',
-    answered: gp && gp === c.pid ? how ?? '' : '', v: Number(c.v ?? 0) % 3 || (blood ? 0 : 1), // his school tablets are kept only for a son who was a boy in this house
+    answered: gp && gp === c.pid ? how ?? '' : '', thought: s.sflags.heresThought, way: s.sflags.heresWay, v: Number(c.v ?? 0) % 5 || (blood ? 0 : 1), // his school tablets are kept only for a son who was a boy in this house
   };
 }
 Object.assign(EVENTS, {
   heres_novus: told({
-    id: 'heres_novus', image: '🗝', title: (_s, c) => HEIR_TITLES[String(c.k) as HeirScene] ?? 'The House Is Yours',
+    id: 'heres_novus', image: '🗝', title: (_s, c) => HEIR_MORE_TITLES[String(c.k) as HeirScene]?.[Number(c.o ?? 0) - 1] ?? HEIR_TITLES[String(c.k) as HeirScene] ?? 'The House Is Yours',
     valid: (s, c) => !onThrone(s) && (!needsOne(String(c.k) as HeirScene) || !!s.people[String(c.pid ?? '')]?.alive),
   }, {
-    beat: (s, c) => HEIR_SCENES[String(c.k) as HeirScene]?.(told0(s, c)),
+    beat: (s, c) => (HEIR_MORE[String(c.k) as HeirScene]?.[Number(c.o ?? 0) - 1] ?? HEIR_SCENES[String(c.k) as HeirScene])?.(told0(s, c)),
     who: (s, c) => s.people[String(c.pid ?? '')], most: 4,
   }),
 });
@@ -67,7 +68,7 @@ export function heirScene(s: GameState): { eventId: string; ctx: Ctx } | undefin
     const k = HEIR_ORDER[n], p = whoIn(s, k);
     if (needsOne(k) && !p) continue;
     s.flags.nearAt = now(s);
-    return { eventId: 'heres_novus', ctx: { k, v: Math.floor(steady(s.seed, s.playerId, 'desk') * 3), st: about(s).steward, ...(p ? { pid: p.id } : {}) } };
+    return { eventId: 'heres_novus', ctx: { k, ...(k === 'desk' ? { v: houseLine(s, 'novus_desk', oldOne(s)?.id === player(s).fatherId ? [0, 1, 2, 3, 4] : [1, 2, 3, 4]) } : { o: houseTurn(s, `novus_${k}`, 1 + (HEIR_MORE[k]?.length ?? 0)) }), st: about(s).steward, ...(p ? { pid: p.id } : {}) } };
   }
   return undefined;
 }

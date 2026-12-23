@@ -7,6 +7,9 @@ import { vowAtDeath, vowEnd } from './propositumState';
 import { about, marks, saidBy, type Mark } from './forma';
 import { steady, wifeNow } from './intima';
 import type { Ctx } from './scenae';
+import { FIRST, LAST, OPENS, SECOND, WRONGED, WRONG_KIN, kindOf, type Speech } from '../data/exsequiae';
+import { houseLine, houseTurn } from './domusMemoria';
+import { kinVoices, readKin } from './funus';
 import { isWard } from './childState';
 import { newToRome } from './house';
 import { isFreedman } from './libertusState';
@@ -51,9 +54,15 @@ const HEAVY = 12;
 /** What will be said of him, taken on the day he dies, while the memory of it is still his (family.ts playerDies). */
 export function lastWords(s: GameState, heirId?: string): Ctx {
   const m = marks(s), best = m.best.filter((x) => x.pid !== heirId), worst = m.worst.filter((x) => x.pid !== heirId && Math.abs(x.v) >= HEAVY)[0];
-  const two = best.filter((x) => x.pid !== worst?.pid), a = two[0], b = two.find((x) => x.pid !== a?.pid && x.t !== a?.t);
+  const two = best.filter((x) => x.pid !== worst?.pid);
+  let a: Mark | undefined = two[0], b: Mark | undefined = two.find((x) => x.pid !== a?.pid && x.t !== a?.t);
   const wants = WANTS[s.sflags.wants ?? ''];
-  return { ...(a ? { ga: voice(s, a) } : {}), ...(b ? { gb: voice(s, b) } : {}), ...(worst ? { gw: voice(s, worst) } : {}), ...(wants ? { gwants: wants } : {}), ...(vowAtDeath(s) ? { gvow: vowAtDeath(s) } : {}), ...(s.sflags.thr_field && byWar(s) ? { gs: `${s.sflags.thr_field}|${s.sflags.thr_at ?? ''}` } : {}), gst: about(s).steward };
+  // his own people speak too (R710): one who has a voice of her own does not speak a second time as one he was good to
+  const sui = kinVoices(s, heirId, worst?.pid), mine = (x?: Mark) => !!x && sui.some((v) => v.pid === x.pid);
+  if (mine(b)) b = undefined;
+  if (mine(a)) { a = b; b = undefined; }
+  if (sui.length > 1) b = undefined; // not everybody can speak on one day
+  return { ...Object.fromEntries(sui.map((v, i) => [i ? 'gm' : 'gk', JSON.stringify(v)])), ...(a ? { ga: voice(s, a) } : {}), ...(b ? { gb: voice(s, b) } : {}), ...(worst ? { gw: voice(s, worst) } : {}), ...(wants ? { gwants: wants } : {}), ...(vowAtDeath(s) ? { gvow: vowAtDeath(s) } : {}), ...(s.sflags.thr_field && byWar(s) ? { gs: `${s.sflags.thr_field}|${s.sflags.thr_at ?? ''}` } : {}), gst: about(s).steward };
 }
 export const quoted = (v: { said: string }): string => `"${v.said.charAt(0).toUpperCase()}${v.said.slice(1)}."`;
 /** For a house that ends with him there is no scene: the chronicle has what was said, and the last screen quotes it. */
@@ -65,13 +74,30 @@ export function lastLines(s: GameState, c: Ctx, dead: string): void {
   if (a) s.player.houseHistory.push(`${y}: Said at the grave of ${dead}, by ${a.name}: ${quoted(a)}`);
   if (w) s.player.houseHistory.push(`${y}: Said at the grave of ${dead}, by ${w.name}: ${quoted(w)} There was no one to answer for him.`);
 }
-export const ORDER = ['a', 'b', 'w', 's', 'end'];
-export const has = (c: Ctx, k: string): boolean => k === 'end' || (k === 's' && !!c.gs) || !!heard(c[`g${k}`]);
+export const ORDER = ['a', 'k', 'b', 'w', 's', 'm', 'end'];
+export const has = (c: Ctx, k: string): boolean => k === 'end' || (k === 's' && !!c.gs) || (k === 'k' || k === 'm' ? !!readKin(c[`g${k}`]) : !!heard(c[`g${k}`]));
 export const nextAt = (c: Ctx, k: string): string | undefined => ORDER.slice(ORDER.indexOf(k) + 1).find((x) => has(c, x));
+/** The words of this funeral: none that the house has heard at another, and those for a debt only from one who had a debt. */
+function speeches(s: GameState, c: Ctx, quiet: boolean): Ctx {
+  const out: Ctx = {};
+  const one = (key: string, x: unknown, list: Speech[], used: string): void => {
+    const v = heard(x); if (!v) return;
+    const kind = kindOf(v.said), ok = (l: Speech) => (!quiet || !!l.q) && (l.f === undefined || l.f === v.f);
+    const at = (f: (l: Speech) => boolean) => list.map((l, i) => (ok(l) && f(l) ? i + 1 : -1)).filter((i) => i > 0);
+    const had = (s.sflags[`dom_${used}`] ?? '').split(','), own = kind ? at((l) => l.kind === kind).filter((i) => !had.includes(String(i))) : [];
+    out[key] = houseLine(s, used, own.length ? own : [0, ...at((l) => !l.kind)]);
+  };
+  one('va', c.ga, FIRST, 'laud'); one('vb', c.gb, SECOND, 'laud2');
+  const w = heard(c.gw);
+  if (w) out.vw = houseLine(s, 'wronged', [0, ...WRONGED.map((_x, i) => i).filter((i) => (!w.kin || WRONG_KIN.includes(i)) && (!quiet || !!WRONGED[i].q)).map((i) => i + 1)]);
+  out.ve = houseTurn(s, 'ninth', LAST.length + 1); out.vo = houseTurn(s, 'graveOpen', OPENS);
+  return out;
+}
 /** After the rites (events.ts succession): those who are left at the grave. A child too small to answer is taken home. */
 export function atTheGrave(s: GameState, c: Ctx, quiet: boolean): void {
   if (!c.gst || age(s, player(s)) < 7) return;
   const n = ORDER.find((k) => has(c, k))!;
-  const keep = Object.fromEntries(Object.entries(c).filter(([k]) => /^g(a|b|w|s|wants|vow|st)$/.test(k)));
-  s.pending.unshift({ eventId: 'exsequiae', ctx: { ...keep, n, dead: String(c.deceased), deadId: String(c.deadId ?? ''), quiet: quiet ? 1 : 0, py: s.year < 150 ? 1 : 0 } });
+  const keep = Object.fromEntries(Object.entries(c).filter(([k]) => /^g(a|b|w|s|k|m|wants|vow|st)$/.test(k)));
+  const boy = !!s.people[String(c.deadId)] && age(s, s.people[String(c.deadId)]) < 16;
+  s.pending.unshift({ eventId: 'exsequiae', ctx: { ...keep, ...(boy ? {} : speeches(s, c, quiet)), n, dead: String(c.deceased), deadId: String(c.deadId ?? ''), quiet: quiet ? 1 : 0, py: s.year < 150 ? 1 : 0 } });
 }

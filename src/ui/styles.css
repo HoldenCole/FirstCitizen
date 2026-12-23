@@ -1443,6 +1443,7 @@ html[data-theme="dark"] { --ts-gold: #a8752f; --ts-lampline: #d9793f; }
 .stemma-who { display: block; width: 100%; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; line-height: 1.2; cursor: pointer; }
 .stemma-face { display: flex; align-items: center; justify-content: center; }
 .stemma-face .portrait { margin: 0 auto; flex: none; }
+.stemma-face .stemma-ghost { display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; border: 1px dashed var(--ink-2); border-radius: 50%; color: var(--ink-2); font-size: 1.4rem; }
 .stemma-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 4px; font-size: 0.90625rem; font-weight: 600; }
 .stemma-role, .stemma-when { display: block; font-size: 0.84375rem; color: color-mix(in srgb, var(--ink-2) 80%, var(--ink)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stemma-role { font-style: italic; }

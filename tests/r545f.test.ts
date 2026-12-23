@@ -252,6 +252,7 @@ describe('a life has a shape', () => {
   });
   it('those he helped and the one he hurt speak at the grave, the heir answers, and the last screen has it', () => {
     const s = game({ scenario: 'gracchi' }); quiet(s); const [, , c] = withDeeds(s);
+    s.people[s.people[s.playerId].motherId ?? '']!.alive = false; // his mother would have a speech of her own (R710, tests/r710.test.ts)
     s.sflags.wants = 'house';
     const boy = { ...structuredClone(s.people[s.playerId]), id: 'kid', praenomen: 'Publius', birthYear: s.year - 20, fatherId: s.playerId, childrenIds: [], offices: [], spouseId: undefined };
     s.people.kid = boy as Person; s.people[s.playerId].childrenIds.push('kid'); s.player.heirId = 'kid';

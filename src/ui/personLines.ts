@@ -3,6 +3,7 @@ import type { GameState, Person } from '../engine/types';
 import { allStances } from '../engine/arcs';
 import { kinTie, standingTitle } from '../engine/family';
 import { highPoints } from '../engine/highPoints';
+import { headSinceOf } from '../engine/iterVitae';
 import { deedsOf } from '../engine/natura';
 import { nearLines } from '../engine/coniunx';
 import { raisedLines } from '../engine/educatio';
@@ -29,10 +30,10 @@ export function memories(s: GameState, p: Person): Memory[] {
 
 /** His great days and where he stood in the crises of his age, in order of years. The offices are on the ladder beside them. */
 export function lifeDays(s: GameState, n = 12): { y: number; t: string; crisis: boolean }[] {
-  const born = player(s).birthYear, out: { y: number; t: string; crisis: boolean }[] = [];
-  for (const x of allStances(s)) { const y = yearIn(ENDS.exec(x)); if (y !== undefined && y >= born) out.push({ y, t: `${x.replace(ENDS, '')}.`, crisis: true }); }
+  const born = player(s).birthYear, since = headSinceOf(s), out: { y: number; t: string; crisis: boolean }[] = [];
+  for (const x of allStances(s)) { const y = yearIn(ENDS.exec(x)); if (y !== undefined && y >= born && y > since) out.push({ y, t: `${x.replace(ENDS, '')}.`, crisis: true }); }
   for (const x of highPoints(s, 24)) {
-    const y = yearIn(DATED.exec(x)), t = capital(x.replace(DATED, '')); if (y === undefined || y < born) continue;
+    const y = yearIn(DATED.exec(x)), t = capital(x.replace(DATED, '')); if (y === undefined || y < born || y < since) continue; // what the house did before him, the men before him did (R710)
     if (/ (?:took office as|was elected|returned from service|was made) /.test(t)) continue;
     if (out.some((o) => o.crisis && Math.abs(o.y - y) <= 1 && bare(t).endsWith(bare(o.t)))) continue; // told already as a stand he took
     out.push({ y, t, crisis: false });

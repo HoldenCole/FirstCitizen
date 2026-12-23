@@ -23,6 +23,8 @@ export function stemma(s: GameState, near = false, size: TreeSize = TREE_SIZE): 
     const out = new Set<Person>();
     for (const c of p.childrenIds) { const k = get(c); const other = k && k.adoptedBy !== p.id ? get(p.gender === 'm' ? k.motherId : k.fatherId) : undefined; if (other && other.id !== p.id) out.add(other); }
     for (const q of [get(p.spouseId), ...house]) if (q && q.id !== p.id && (q.id === p.spouseId || q.spouseId === p.id)) out.add(q);
+    const left = p.id === s.sflags.heresOf ? get(s.sflags.heresWidow) : undefined; // his widow stands beside him, though she had no child of his (R710)
+    if (left && left.id !== p.id) out.add(left);
     // a man's present wife is his last
     return [...out].sort((a, b) => Number(a.id === p.spouseId) - Number(b.id === p.spouseId) || by(a, b));
   };

@@ -238,6 +238,8 @@ export interface Grave {
   /** the field on which he won the throne, and what he did with the dead there (engine/throneRoad.ts) */
   field?: { did: string; at: string };
   a?: Voice; b?: Voice; w?: Voice;
+  /** the first to speak tells how the day was; how the rest of them stand about */
+  first?: boolean; at?: number;
   did: string;
 }
 export interface Voice { name: string; f: boolean; said: string; kin: boolean }

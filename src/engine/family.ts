@@ -5,6 +5,9 @@ import { dropPersonal } from './successionKeys';
 import { dowryOfWife, recordDowry } from './dowryState';
 import { dropDeadTrial } from './courts';
 import { addBond, breach, inheritBonds } from './bonds';
+import { eveOf } from './mortesState';
+import { houseLine, houseTurn } from './domusMemoria';
+import { deedsPass } from './deedsPass';
 import { illnessFactor, inheritSchooling } from './education';
 import { beginWardship, heirsElder, settleHeirFather, TOGA_AGE } from './childState';
 import { CALLINGS } from '../data/trades';
@@ -19,7 +22,7 @@ import { teacherBonus } from './commerce';
 import { applyWill, dropWill, fertilityBoost, isEmancipated } from './decisionState';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { makePerson } from './newgame';
-import { addOpinion, addRelation, addYears, age, fullName, gentes, log, nextOrdinal, player, playerFamilyMembers, rankOf, shortName, STAT_KEYS, yearLabel, yearsBetween, diesHow, WED_AGE } from './util';
+import { addOpinion, addRelation, addYears, age, fullName, gentes, log, nextOrdinal, player, playerFamilyMembers, rankOf, shortName, STAT_KEYS, yearLabel, yearsBetween, diesHow, houseHasMasks, WED_AGE } from './util';
 import { inheritDynast } from './dynastState';
 import { inheritFollowing } from './followingState';
 import { veiled } from './virgoState';
@@ -592,8 +595,9 @@ export function playerDies(s: GameState, cause: string, hostis = false): void {
   if (fine) { s.player.money -= fine; log(s, `${shortName(pc)} died an enemy of the state, and the treasury takes a quarter of his estate (${fine.toLocaleString()} denarii).`, 'bad'); }
   const estateBefore = s.player.money;
   const funeral = hostis ? 0 : Math.round(Math.max(0, s.player.money) * 0.1);
+  const widow = pc.spouseId;
   const { crowns, after } = passHouse(s, pc, heir, deadRank, { estateBefore, funeral });
-  s.flags.heresAt = s.stats.monthsPlayed; s.flags.heresN = 0; s.sflags.heresOf = pc.id; // the first years of an heir (engine/heres.ts)
+  s.flags.heresAt = s.stats.monthsPlayed; s.flags.heresN = 0; s.sflags.heresOf = pc.id; if (widow && s.people[widow]?.gender === 'f') s.sflags.heresWidow = widow; // the first years of an heir (engine/heres.ts)
   if (hostis) delete s.sflags.luctusGentium; // no court orders mourning for a man Rome has killed
   s.pending.unshift({ eventId: 'succession', ctx: { heirId: heir.id, funeral, deceased: fullName(pc), age: a, deadId: pc.id, cause, crowns, ...(hostis ? { hostis: 1, fine } : {}), ...(high ? { high } : {}), ...said, ...before, ...after } });
   // his last scene comes before his funeral: a deathbed if death came slowly, a few lines if it came at once (engine/valetudo.ts)
@@ -655,7 +659,7 @@ function passHouse(s: GameState, pc: Person, heir: Person, deadRank: number, dea
   delete s.player.friends;
   // bonds pass down as Romans held they did (engine/bonds.ts): a father's friendships become the house's (amicitia
   // paterna), his debts of gratia fall on the son, his broken faith is remembered; only his personal word dies with him
-  { const tie = relationLabel(s, pc); inheritBonds(s, /father|kin|\(/.test(tie) ? undefined : tie); }
+  { const tie = relationLabel(s, pc); deedsPass(s, tie); inheritBonds(s, /father|kin|\(/.test(tie) ? undefined : tie); }
   s.flags.battlesBefore = s.stats.battlesWon; // the house's count goes on; a name for battles is for the man who won them
   delete s.flags.oathSworn; delete s.flags.lastAccounts; delete s.sflags.aemulus; delete s.flags.aemulusSworn; delete s.flags.aemulusAt;
   delete s.sflags.captatioOf; delete s.sflags.captatioPid; delete s.flags.captatioDue; delete s.flags.captatioSum; delete s.sflags.captatioRival; delete s.flags.captatioOdds;
@@ -752,8 +756,9 @@ export function handHouse(s: GameState, seal = false, byLetter = false): string 
 function deathScene(s: GameState, pc: Person, heir: Person, heirRel: string, cause: string): { eventId: string; ctx: Record<string, string | number> } {
   const slow = slowDeath(cause);
   const ctx: Record<string, string | number> = { deceased: fullName(pc), deadId: pc.id, short: shortName(pc), age: age(s, pc), cause, where: placedByCause(cause, deathPlace(s)) ? '' : deathPlace(s), heirName: shortName(heir), heirRel, heirId: heir.id };
-  if (!slow) { ctx.o = s.stats.monthsPlayed % 2; return { eventId: 'mors_subita', ctx }; }
-  ctx.o = s.stats.monthsPlayed % 3;
+  if (!slow) { const eve = eveOf(s, heir, heirRel, cause); Object.assign(ctx, eve); if (!eve.ev) ctx.o = houseTurn(s, 'subita', 4); return { eventId: 'mors_subita', ctx }; }
+  // no two heads of a house are told their end in the same words (engine/domusMemoria.ts, R710)
+  ctx.o = houseLine(s, 'lectus', [0, 1, ...(houseHasMasks(s) && String(ctx.where).includes('Rome') ? [2] : []), 3, 4, 5, 6]); ctx.wv = houseTurn(s, 'will', 4);
   ctx.at = andList(bedside(s, heir, heirRel));
   ctx.warnedAt = s.flags.valetudoAt ?? '';
   ctx.warned = s.flags.valetudoSeen ? 1 : 0;

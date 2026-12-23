@@ -12,6 +12,7 @@ import { highPoints, lifeDeeds } from './highPoints';
 import { household } from './householdState';
 import { inWords } from './house';
 import { ageWords } from '../data/parvusOrbis';
+import { DEATH_OF } from '../data/mortes';
 import { TRAITS } from '../data/traits';
 import { steady } from './intima';
 import { rankIn } from './soldier';
@@ -23,7 +24,7 @@ const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 const list = (xs: string[]): string => (xs.length < 2 ? xs[0] ?? '' : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
 type Way = 'battle' | 'water' | 'state' | 'own' | 'bed' | 'other';
-const wayOf = (cause: string): Way => /drown|shipwreck|at sea/i.test(cause) ? 'water'
+const wayOf = (cause: string): Way => DEATH_OF.has(cause) && !['table', 'letters', 'sleep'].includes(DEATH_OF.get(cause)!.id) ? 'other' : /drown|shipwreck|at sea/i.test(cause) ? 'water'
   : /execut|behead|condemn|proscri|guard|triumvir|public enemy|Praetorian|clubbed|lictor|strangled/i.test(cause) ? 'state'
   : /by his own hand|opening his veins/i.test(cause) ? 'own'
   : /killed (?:at|in|on|before|leading|by the)|cut down|battle|in the line|devoted|ambush|of his wounds|legions/i.test(cause) ? 'battle'

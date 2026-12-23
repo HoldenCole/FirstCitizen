@@ -6,6 +6,7 @@ import type { GameState, Person, PlayerState } from './types';
 
 /** His own, by flag. */
 export const HIS_FLAGS = [
+  'heresMane', // (heresMane.ts, R710)
   'mos_kind', 'mos_hard', 'mos_frank', 'mos_close', 'mosAt', 'ubiAt',
   'magTrial', 'magLost', 'lacessitAt', 'campLost', 'followAt', 'spoilsDedicated', 'styleMonths', 'tiroGoneAt', 'stageEdge',
   // the courts and the Forum
@@ -51,6 +52,7 @@ export const HIS_FLAGS = [
 ];
 /** His own, by string flag. */
 export const HIS_SFLAGS = [
+  'exqAnswer', 'heresRest', 'heresThought', 'heresWay', 'heresHome', 'heresWidow', // what he answered at the grave and on his first morning, and what was left him to finish (heresMane.ts, R710)
   'lis', 'lisBride', // (lis.ts, R703)
   'exLeft', // what he took into exile, who came to his last dinner and who did not (exReditus.ts)
   'primaOf', 'primaDid', 'primaWho', 'primaWith', // his first polling day (primaComitia.ts)

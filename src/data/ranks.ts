@@ -75,7 +75,7 @@ export const NOT_CAESAR = `
   damnatio edict_caracalla edict_prices amphitheatrum lustrum inv_* silanian lex_julia credit_crisis legatio_libera monument
   tutela_named ingratus library_sale partes_* brit_offer dos_suit dos_claim reditus_strike reditus_home urbs_accusers urbs_bronzes
   senex_bride pverdict_* decuma_charge veterani_poached familia_hire familia_lend familia_streets circus_masters circus_cheer circus_hiss
-  sea_loan aet_vicus aet_pons aet_primus aet_corpus echo_villa echo_thanks pm_race province_patron oath_lapis heres_novus
+  sea_loan aet_vicus aet_pons aet_primus aet_corpus echo_villa echo_thanks pm_race province_patron oath_lapis heres_novus heres_mane heres_post
 `;
 
 /** Scenes that begin an affair only a man with something in hand can be asked into: they do not come to a man with an empty
