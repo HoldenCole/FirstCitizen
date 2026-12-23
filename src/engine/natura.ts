@@ -2,6 +2,7 @@
 // long he keeps a grudge or a kindness, how he speaks to you, and what he wants next. Nothing new is rolled: his nature
 // is read from his traits (a man with no telling trait has a fixed nature of his own, from his id), and his memories are
 // the reasons already kept with his opinion (util.ts opMods), the great ones written down with their year before they fade.
+import { TONGUES } from '../data/tongues';
 import type { GameState, OpinionMod, Person } from './types';
 import { OFFICES } from '../data/offices';
 import { magnusSays } from './magnusState';
@@ -123,6 +124,10 @@ const SAYS: Record<Nature, Record<Band, string[]>> = {
   proud: { friend: ['My family does not give its hand often. You have it.', 'I let few men come in without waiting. Notice it.'], plain: ['You know who my grandfather was, I suppose.', 'You may speak.'], foe: ['My house does not forget a slight, and I am my house.', 'I receive you because it is the custom. It is the only reason.'] },
   easy: { friend: ['There you are. Nothing is urgent. Have some figs.', 'Tell me everything, slowly.'], plain: ['Is it about something? It usually is.', 'I am sure it will all come right without us.'], foe: ['Must we? It was a pleasant day.', 'I find I dislike you. It is very tiring.'] },
 };
+/** All that one of his nature may say (data/tongues.ts), without the lines that only a man could say. */
+const HIS_ONLY = /worse barber|broken, ask me/;
+const TO_HIM = /make him come|\ba man\b/;
+const said = (n: Nature, b: Band, she: boolean, toHer: boolean): string[] => [...SAYS[n][b], ...TONGUES[n][b]].filter((l) => !(she && HIS_ONLY.test(l)) && !(toHer && TO_HIM.test(l)));
 /** The driven man at the top of the ladder: he does not stand any more, and still counts. */
 const RISEN = ['I have been where I was going. Sit down, and tell me where you are going.', 'They all come to ask me how it is done. You never asked. I noticed that.'];
 export const bandOf = (p: Person): Band => (p.opinion >= 25 ? 'friend' : p.opinion <= -25 ? 'foe' : 'plain');
@@ -135,7 +140,7 @@ export function saysText(s: GameState, p: Person): string | undefined {
   const n = natureOf(p);
   // a lady does not stand for office or in the line
   // a man who has been consul has stood for the last time that matters (R542)
-  const pool = p.gender === 'm' && n === 'driven' && bandOf(p) === 'friend' && p.offices.some((o) => o.office === 'consul') ? RISEN : SAYS[p.gender === 'f' ? (n === 'driven' ? 'proud' : n === 'bold' ? 'upright' : n) : n][bandOf(p)];
+  const pool = p.gender === 'm' && n === 'driven' && bandOf(p) === 'friend' && p.offices.some((o) => o.office === 'consul') ? RISEN : said(p.gender === 'f' ? (n === 'driven' ? 'proud' : n === 'bold' ? 'upright' : n) : n, bandOf(p), p.gender === 'f', s.people[s.playerId]?.gender === 'f');
   let h = s.year;
   for (const ch of p.id) h = (h * 31 + ch.charCodeAt(0)) | 0;
   return pool[Math.abs(h) % pool.length];
