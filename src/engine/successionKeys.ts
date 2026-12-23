@@ -8,7 +8,7 @@ import type { GameState, Person, PlayerState } from './types';
 export const HIS_FLAGS = [
   'magTrial', 'magLost', 'lacessitAt', 'campLost', 'followAt', 'spoilsDedicated', 'styleMonths', 'tiroGoneAt', 'stageEdge',
   // the courts and the Forum
-  'vowFrom', 'vowAsked', 'vowRich', 'vowAt', 'vowTry', 'vowLast', 'vowKept', 'vowLet', 'vowDone',
+  'raiseAt', 'raiseBack', 'vowFrom', 'vowAsked', 'vowRich', 'vowAt', 'vowTry', 'vowLast', 'vowKept', 'vowLet', 'vowDone',
   'nearAt', 'medium', 'resAt', 'natureSaid', 'natureGrief', 'pythiaAt', 'pythiaYear', 'juryBribes', 'delatorNamed', 'casesWon', 'acqCases', 'vis', 'deposedTribune', 'backlashHeat', 'quaestioBribes', 'falseOmens', 'skiesAt',
   // the polls: his defeats aside (repulsa_, below), what he won for one year's vote and what barred him from it
   'dreamVotes', 'dreamVotesYear', 'favourVotes', 'favourVotesYear', 'friendVotes', 'friendVotesYear', 'beneficiumVotes', 'beneficiumVotesYear',
@@ -48,7 +48,7 @@ export const HIS_FLAGS = [
 ];
 /** His own, by string flag. */
 export const HIS_SFLAGS = [
-  'vow', 'wants', 'graveWord', 'praetOffice', 'praetFree', 'tresFrom', 'tresOffice', 'tresGave', 'curiaClash', 'risingHeld', 'tl_rose_postumus', 'matchNo', 'libMind', 'decianPaper',
+  'raiseSeen', 'vow', 'wants', 'graveWord', 'praetOffice', 'praetFree', 'tresFrom', 'tresOffice', 'tresGave', 'curiaClash', 'risingHeld', 'tl_rose_postumus', 'matchNo', 'libMind', 'decianPaper',
   'lastWonWar', 'pythia', 'pythiaRead', 'pythiaSnap', 'pythiaLast', 'councilLast',
   'priceMan', 'priceHow', 'quotedDone', 'friendVotesWhy', 'ranAgainst', 'leaderOf', 'pact', 'amicusOf', 'boundMotion', 'boundTo', 'boundVote', 'tribuneWith', 'tribuneProv',
   'novicius', 'noviciusLegion', 'dies', 'diesAsked', 'orbisDid', 'orbisAt', 'orbisPuer', 'tutorFuit', 'tutorNomen', 'tutorHow', 'tutorDid', 'orbisCaesar', 'epistLecta', 'epistNova', 'libOwner',

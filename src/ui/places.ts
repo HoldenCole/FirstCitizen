@@ -116,7 +116,7 @@ const FIXED: Partial<Record<PlaceId, string>> = {
   porch: 'feud_candidate',
   cloakroom: 'balneae_fur',
   sickroom: 'last_days child_nurse mors_lectus mater_fever fever vicinus_boy_fever sec_fever kin_fever podagra tiro_t_sick child_fever post_governor_ill pater_aeger pater_lectus',
-  nursery: 'birth senex_son',
+  nursery: 'educatio educatio_back birth senex_son',
   portico: 'propos_ask child_tables abroad_visit_talk',
   highway: 'hg_bed_rhine lib_sepulcrum street_bovillae',
 };
@@ -124,6 +124,8 @@ const FIX = new Map(Object.entries(FIXED).flatMap(([p, ids]) => ids.split(' ').m
 
 /** a matter told in several scenes under one id: each has its own ground, known by its title (data/vitae.ts) */
 const BEAT: Record<string, PlaceId> = {
+  // the raising of the heir (engine/educatio.ts, R592)
+  'educatio Something in the Corner': 'chamber', 'educatio The Honey Jar': 'yard', 'educatio Last but One': 'campus', 'educatio The Day You Said You Would': 'atrium', 'educatio A Question at Table': 'dinner', 'educatio Up on the Roof': 'watchfires',
   // the question of a life (engine/propositum.ts, R591)
   'propos_ask The Bigger Half': 'camp', 'propos_ask A Lamp to Mend': 'study', 'propos_ask A Dead Man\'s Sandals': 'chamber', 'propos_ask Caps of Liberty': 'street', 'propos_ask Out on the Tiles': 'street', 'propos_ask Out of the Rain': 'steps', 'propos_ask The Day for the Masks': 'atrium', 'propos_ask A Clay Horse': 'yard',
   'propos_try Eleven Farms and a Ham': 'atrium', 'propos_try The Man About the Masks': 'atrium', 'propos_try Which One Is You?': 'atrium', 'propos_try A Field With a Pear Tree': 'tavern', 'propos_try Mud': 'dinner', 'propos_try A Vine in a Pot': 'chamber', 'propos_try The Man Who Was There': 'dinner', 'propos_try One Line for Each Man': 'school',

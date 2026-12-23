@@ -1,4 +1,6 @@
 [
+{"id":"educatio","sc":"gracchi","y":-120,"c":{"k":"dark","pid":"x1"},"d":{"month":6},"me":{"birthYear":-152,"childrenIds":["x1"]},"pl":[{"id":"x1","familyId":"@fam","birthYear":-125,"praenomen":"Gaius"}],"fam":[]},
+{"id":"educatio_back","sc":"gracchi","y":-110,"c":{},"d":{"month":6,"sflags":{"raised_@me":"bed:5|never:11"}},"me":{"birthYear":-135},"pl":[],"fam":[]},
 {"id":"gg_stands","sc":"gracchi","y":-122,"c":{},"d":{"month":5},"me":{"birthYear":-153},"pl":[],"fam":[]},
 {"id":"propos_ask","sc":"gracchi","y":-139,"c":{"again":0},"d":{"month":6},"me":{"birthYear":-162},"pl":[],"fam":[]},
 {"id":"propos_try","sc":"gracchi","y":-130,"c":{"k":"own","n":1},"d":{"month":6,"player":{"money":5000},"sflags":{"vow":"own"}},"me":{"birthYear":-162},"pl":[],"fam":[]},
