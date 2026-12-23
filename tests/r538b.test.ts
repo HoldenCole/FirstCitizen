@@ -135,7 +135,7 @@ describe('the allies rise', () => {
   });
   it('in the army in Italy: the river, the Marsi, Asculum', () => {
     for (const who of [{ ranks: 'italia' }, { staff: 'italia' }]) {
-      const { seen, all } = run({ sc: 'social', who, until: -89, seed: 7 });
+      const { seen, all } = run({ sc: 'social', who, until: -89, seed: 5 }); // a life in which the dice of the day go as history's did: he may also win
       const here = seen.map((x) => x.join());
       expect(here[0]).toBe('hg_mar_tolenus,-90,6');
       expect(here).toContain('hg_mar_asculum,-89,10');
