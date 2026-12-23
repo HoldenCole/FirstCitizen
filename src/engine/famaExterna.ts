@@ -17,7 +17,7 @@ const people = (id: string): string => POWER_DEFS[id]?.people ?? 'a people beyon
 /** A regard as the screens write it, with a true minus. */
 const num = (v: number): string => (v < 0 ? `−${-v}` : `${v}`);
 /** "Athens, Rhodes and 3 more places": the first `n` named, the rest counted. */
-const some = (xs: string[], n: number, what: string): string => (xs.length > n ? `${xs.slice(0, n).join(', ')} and ${xs.length - n} more ${what}` : and(xs));
+const some = (xs: string[], n: number, what: string): string => (xs.length > n + 1 ? `${xs.slice(0, n).join(', ')} and ${xs.length - n} more ${what}` : and(xs));
 
 /** The lines of "His name abroad", in the order the screen shows them; empty for a life that never met the world. */
 export function abroadLegacy(s: GameState): string[] {

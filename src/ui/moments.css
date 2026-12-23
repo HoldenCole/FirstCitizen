@@ -158,6 +158,7 @@ html[data-theme="dark"] .race .rt b { color: var(--ink); text-shadow: 0 0 2px #1
 @media (prefers-reduced-motion: reduce) { .race, .race * { animation: none !important; transition: none !important; } }
 
 /* the last page of a house (ui/houseEnd.tsx) */
+.st-ways .annals-share { margin: 0; text-align: left; }
 .st-ways { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
 .st-end .st-does h3 { margin: 12px 0 4px; font-size: 1.05rem; } .st-end .st-does ul { margin: 0; padding-left: 1.2em; font-size: 0.95rem; line-height: 1.45; }
 .st-end .st-does :is(.vignette, .procession) { margin-top: 16px; } .st-end .st-band { grid-template-columns: minmax(0, 1fr); } .st-end .annals { border: 0; padding: 0; margin: 0; background: none; }
