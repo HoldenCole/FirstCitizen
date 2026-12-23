@@ -32,7 +32,7 @@ dosClaimSum dosInstLeft dosInstNext dosInstOwed dosStake dosSuitAt dosSum dos_* 
 edict301 edictAt edictMilan emancipated_* embassyAt embassyAt_* episcopusAt equestrian escortSeen eugenius ev_* ev_bribe_offer eveSeen eveYear evn_*
 expositioAt extraOfferYear famEpoch famaAt fama_* familia familiaAt familiaCaesar familiaCond familiaHireN familiaNext familiaOfferAt familiaRudisSaid familiaWins famineAt
 fastiNextId fasti_drift fatherDebts fatherHelpAt fatherLineN_* fatherLineYear fatherMatch favourAskedAt favourLoanBack fbOn_* fbYear fc_* feOthonian
-feStep feastYear fenvAt fenvHeardYear fenvLine fenvLines fenvYear feriaeYear feudAt feudTermsAt figGen fightDetail floodYear fnWait_* fn_*
+feStep feastYear fenvAt fenvHeardYear fenvLine fenvLines fenvYear feriaeYear feudAt feudTermsAt figGen fightDetail fightTold floodYear fnWait_* fn_*
 fn_aretas_antipas fn_delphi_rocks fn_pompey_temple follisAt follisPaid follisPraetorAt followAt foreignYear forumYear fosterAt fosterDead fosterRose
 fosterSon fosterSonAt fosterWed fosterWedAt foughtThisMonth fourEmperors fr_* friendRaceFor friendWithdrewYear frigidus ftrialAt fwCaesarYear
 fwPleaOpen fwRest_* fwYear fw_* gabiniaCommander gangWarSeen grAchaiosBond grAchaiosFrom grAchaiosOffered grAchaiosPlea grAchaiosStage grAchaiosVote

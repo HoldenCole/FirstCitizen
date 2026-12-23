@@ -42,7 +42,7 @@ function SoldierPanel({ s }: { s: GameState }) {
         <span class="seg" data-tip="How you fight when small fights resolve on their own. A careful soldier holds the line; a bold one presses forward. Your stance never takes a deadly risk by itself: when you are badly hurt, you hold.">
           <b>Stance:</b>{(['careful', 'steady', 'bold'] as const).map((st) => <button key={st} class={`btn small ${(sol.stance ?? 'steady') === st ? 'primary' : ''}`} onClick={() => { setStance(s, st); store.commit(); }}>{st}</button>)}
         </span>
-        <label data-tip="Off: small fights are fought by your stance and reported in the log; the war's great battles still come to you. On: every fight asks you what to do."><input type="checkbox" checked={!!s.flags.fightDetail} onChange={(e) => { setFightDetail(s, (e.target as HTMLInputElement).checked); store.commit(); }} /> Detailed fights</label>
+        <label data-tip="Off: every fight of your first summer asks you what to do, and one in each summer after it; the rest are fought by your stance and reported in the log. The war's great battles always come to you. On: every fight asks you."><input type="checkbox" checked={!!s.flags.fightDetail} onChange={(e) => { setFightDetail(s, (e.target as HTMLInputElement).checked); store.commit(); }} /> Detailed fights</label>
       </div>
       <div class="ranks">{SOLDIER_RANKS.map((_, i) => rankIn(sol, i)).map((r, i) => <span key={r.name} class={i < sol.rank ? 'done' : i === sol.rank ? 'now' : ''} title={r.title}>{r.name}</span>)}</div>
       <div class="grid2">

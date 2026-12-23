@@ -17,7 +17,7 @@
 }
 .ev-side ~ .ev-top .ev-titles { padding-top: 24px; }
 .ev-side ~ .ev-top .ev-cast { top: 24px; }
-.ev-side ~ .ev-top .has-cast .ev-titles { min-height: 148px; }
+.ev-side ~ .ev-top .has-cast .ev-titles { min-height: 148px; } .ev-side ~ .ev-top .cast-2 .cast-member, .ev-side ~ .ev-top .cast-3 .cast-member { width: 100px; } .ev-side ~ .ev-top .ev-cast { gap: 10px; } .ev-side ~ .ev-top :is(.cast-2, .cast-3) .ev-titles { min-height: 158px; }
 /* on a phone it stays across the head, tall enough to be looked at */
 @media (max-width: 720px) { .ev-band { height: var(--band, 172px); } .ev-cast { top: calc(var(--band, 172px) - 58px); } }
 .ev-side ~ .oc-foot { text-align: left; padding: 14px 0 20px; }

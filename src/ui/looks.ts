@@ -29,14 +29,17 @@ export const DRESSES: Record<'m' | 'f', Options> = { m: [['toga', 'Toga'], ['tun
 /** the stock of each bloodline: skin, eyes, hair (as scripts/portraits/cast.py shaped their faces) */
 const STOCK: [number, string, string][] = [[1, 'brown', 'dark'], [2, 'brown', 'black'], [1, 'hazel', 'brown'], [1, 'grey', 'dark'], [5, 'brown', 'black'], [0, 'hazel', 'chestnut'], [2, 'brown', 'dark'], [0, 'blue', 'fair'], [4, 'brown', 'black'], [1, 'brown', 'brown'], [1, 'grey', 'dark'], [3, 'hazel', 'black']];
 
+/** A man of history has one face in every game (R599); everybody else has his own in this one. */
+const sameMan = (p: Person): string => p.hist ?? p.id;
 export interface Blood { line: number; skin: number; eyes: string; hue: string }
 const perLine = (female: boolean) => (female ? WOMEN : MEN) / LINES;
 /** What runs in his blood. The save forgets outsiders long dead (engine/prune.ts) but not the parents of the living nor
  *  anyone of the player's house, so blood is followed down the generations in the house and one step elsewhere: a face
  *  must never change by itself. */
 export function bloodOf(s: GameState, p: Person, depth = 0): Blood {
-  const h = hash(`${p.id}~blood`), st = STOCK[h % LINES];
-  const own: Blood = { line: h % LINES, skin: st[0], eyes: st[1], hue: st[2] };
+  const h = hash(`${sameMan(p)}~blood`), st = STOCK[h % LINES];
+  const own: Blood = { line: h % LINES, skin: p.hist ? Math.min(2, st[0]) : st[0], eyes: st[1], hue: st[2] };
+  if (p.hist && !p.look) return own;
   const house = p.familyId === s.playerFamilyId;
   const parent = (id: string | undefined) => { const q = id && depth < 8 && (depth === 0 || house) ? s.people[id] : undefined; return q && bloodOf(s, q, depth + 1); };
   const f = parent(p.fatherId), m = parent(p.motherId);
@@ -62,7 +65,7 @@ const mix = (a: number[], b: number[], t: number) => a.map((x, i) => Math.round(
 const at = <T,>(l: readonly T[], i: number): T => l[((i % l.length) + l.length) % l.length];
 
 export const ageBand = (a: number, female: boolean): Age => (a < 4 ? 't' : a < 14 ? 'c' : a < 25 ? 'y' : a < (female ? 39 : 37) ? 'a' : a < (female ? 57 : 50) ? 'b' : female || a >= 65 ? 'e' : 'd');
-export const faceIndex = (s: GameState, p: Person): number => { const n = perLine(p.gender === 'f'); return p.look?.face ?? bloodOf(s, p).line * n + (hash(`${p.id}~face`) % n); };
+export const faceIndex = (s: GameState, p: Person): number => { const n = perLine(p.gender === 'f'); return p.look?.face ?? bloodOf(s, p).line * n + (hash(`${sameMan(p)}~face`) % n); };
 export const yearsOld = (s: GameState, p: Person): number => {
   const when = !p.alive && p.deathYear != null ? p.deathYear : s.year;
   const a = when - p.birthYear - (p.birthYear < 0 && when > 0 ? 1 : 0);

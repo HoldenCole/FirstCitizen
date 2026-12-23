@@ -172,11 +172,25 @@ const GIFTS: Record<'oratory' | 'martial' | 'learning' | 'stewardship' | 'intrig
   stewardship: ['a shrewd manager of the treasury and of his estates', 'nobody has ever found a mistake in his accounts', 'careful with money, his own and the state\'s'],
   intrigue: ['a man who knows every secret in the Senate', 'he is seldom seen to hurry, and seldom surprised', 'people lower their voices when he comes by', 'he remembers who owes whom, and since when'],
 };
+/** What Rome says of the men history knows (R599): each his own line, and nothing that has not happened yet. */
+const OWN: Record<string, string> = {
+  fabius: 'he has never been seen to hurry, and Rome cannot decide whether to laugh', marcellus: 'he killed a king with his own hand, and hung up the armour',
+  paullus: 'he quarrels with crowds, and they pay him back', varro: 'they say that his father was a butcher, and he does not deny it', cato_e: 'red hair, grey eyes, and an opinion of what your cook cost',
+  laelius: 'Scipio\'s oldest friend; he speaks low, and the court leans forward to hear', aemilianus: 'he took Carthage, and does not talk about it', macedonicus: 'he has four sons, and tells other men to have more',
+  pulcher: 'a Claudius: he explains it to nobody', nasica: 'he can say what the law is before you have finished asking', scaevola: 'he will play ball with you in the morning and tell you the law in the afternoon',
+  opimius: 'he likes a list, and a thing finished', popillius: 'he keeps his voice down until it matters', philippus: 'he speaks best when he is angry, and he is often angry',
+  drusus: 'he gives to everybody, and asks them to remember it', sulla: 'he dines with actors, and nobody has ever surprised him', crassus_o: 'he turns pale when he rises to speak; then nobody else in the room matters',
+  scaurus: 'when he nods, the Senate has decided', catulus: 'he speaks a Latin so clean that people come only to hear that', cicero: 'he can make a jury weep and a witness laugh, and he will tell you so',
+  pompey: 'he triumphed before he shaved, and he is waiting for you to mention it', crassus: 'he knows the price of your house, and of the one that is burning next to it', cato: 'he walks barefoot to court, and nobody dares ask him why',
+  bibulus: 'he has been standing next to somebody more famous all his life', cremutius: 'he is writing down what happened, all of it', afer: 'the best voice in the courts, and nobody he has accused has slept well since',
+  verginius: 'the legions offered him Rome, and he said no', frontinus: 'he can tell you how much water comes into the city, and who is stealing it', spurinna: 'he walks three miles every morning, at an age when other men are carried',
+  pliny: 'he answers every letter the day it comes, and keeps the copies', tacitus: 'he says very little at dinner, and looks as if he will remember it',
+};
 /** What he is known for: his highest office and his gift. */
 export function knownFor(p: Person, said: string[] = [], s?: GameState): string {
   const ranked = ['censor', 'consul', 'praetor'].find((o) => hasHeld(p, o)) ?? 'praetor';
   const year = Math.max(...p.offices.filter((o) => o.office === ranked).map((o) => o.year));
-  const gift = (s && known(s, p)) ?? SKILL(p, said);
+  const gift = (p.hist && OWN[p.hist]) ?? (s && known(s, p)) ?? SKILL(p, said);
   return `${OFFICES[ranked].name.toLowerCase()} in ${yearLabel(year)}${gift ? `; ${gift}` : ''}`;
 }
 const describe = (s: GameState, p: Person, said: string[]) => `${shortName(p)} (${factionName(s, p.faction)}, oratory ${stat(p, 'oratory')}): ${knownFor(p, said, s)}`;
@@ -417,9 +431,9 @@ const otherSide = (f: Faction): Faction | undefined => (f === 'optimates' ? 'pop
 export const LABEL_COST = -2;
 
 const PICK_OPEN = [
-  'The toga of manhood is a few weeks old on your shoulders, and a young man who wears it must be seen in the Forum at someone\'s side. Your mother and your father\'s old friends have talked of nothing else.',
-  'Your mother has been writing letters. A young man in the toga of manhood is placed with an eminent man to learn the Forum, at his side from the morning greeting to the evening lamp; and men have answered.',
-  'In the Forum the great men come down each morning with their trains of clients and young men, and you have watched from the steps long enough. Word has gone round that you are looking for a man to follow.',
+  'The toga is a few weeks old on your shoulders, and a young man who wears one must be seen in the Forum at somebody\'s side. Your mother has talked of nothing else.',
+  'Your mother has been writing letters. A young man in his first toga is placed with an eminent man, to learn the Forum at his heels; and men have answered.',
+  'You have watched the great men come down to the Forum each morning with their trains behind them. Word has gone round that you are looking for one to follow.',
 ];
 /** To one of whom he thinks little he does not offer his name. */
 const coldWord = (s: GameState, p: Person): string | undefined => { const m = magnusOf(s, p.id); return m && `"${m.says[2]}"`; };
@@ -427,7 +441,7 @@ const slot = (s: GameState, c: Ctx, i: number): Person | undefined => (c[`m${i}`
 const pickOption = (i: number): EventOption => ({
   label: ['Ask the first to take you.', 'Ask the second to take you.', 'Ask the third to take you.'][i],
   labelFn: (s, c) => { const p = slot(s, c, i); return p ? `Ask ${shortName(p)} to take you.` : 'Ask him to take you.'; },
-  hint: (s, c) => { const p = slot(s, c, i); const lc = p ? watchOdds(s, p) : 0; return `His opinion +${TAKE.opinion}; standing with the ${p ? factionName(s, p.faction) : 'his faction'} +${TAKE.standing}; Influence +${TAKE.influence}. A task from him each season until you are ${GRADUATE_AGE}${p ? (lc ? `; he speaks better than you (oratory ${stat(p, 'oratory')} to your ${stat(player(s), 'oratory')}): ${pct(lc)} to learn oratory watching him in court` : '; he speaks no better than you') : ''}`; },
+  hint: (s, c) => { const p = slot(s, c, i); const lc = p ? watchOdds(s, p) : 0; return `His opinion +${TAKE.opinion}; standing with the ${p ? factionName(s, p.faction) : 'his faction'} +${TAKE.standing}; Influence +${TAKE.influence}${p ? (lc ? `; ${pct(lc)} to learn oratory from him in court` : '; he speaks no better than you') : ''}`; },
   hidden: (s, c) => !slot(s, c, i),
   blocked: (s, c) => { const p = slot(s, c, i); return !p ? 'No such man' : !p.alive || p.exiled ? 'He is gone' : null; },
   effect: (s, c) => {
@@ -453,7 +467,7 @@ const EV: Record<string, EventDef> = {
       const said: string[] = [], sorts = foreseen(s, men);
       const list = men.map((p, i) => `• ${describe(s, p, said)}.${sorts[i] ? ` ${sorts[i]!.seen}.` : ''}`).join('\n');
       const oi = Number(c.o) % PICK_OPEN.length;
-      return `${PICK_OPEN[oi === 0 && !togaNew(s) ? 2 : oi]}${lost}${dad}${fol}\n\n${men.length > 1 ? 'These would take you:' : 'One man would take you:'}\n${list}\n\nYou would stand at his salutatio, follow him to the Forum and the courts, and do what he asks.`;
+      return `${PICK_OPEN[oi === 0 && !togaNew(s) ? 2 : oi]}${lost}${dad}${fol}\n\n${men.length > 1 ? 'These would take you:' : 'One man would take you:'}\n${list}\n\nHe would set you a task each season, until you are ${GRADUATE_AGE}.`;
     },
     options: [pickOption(0), pickOption(1), pickOption(2),
       { label: 'Thank them, and make your own way for now.', hint: () => `No patron; the offer comes again in ${ASK_AGAIN} months`, effect: (s) => { s.flags.tiroNext = s.stats.monthsPlayed + ASK_AGAIN; return 'You thank them all. The Forum is wide, and you will find your own way across it.'; } }],

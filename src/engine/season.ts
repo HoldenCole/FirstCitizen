@@ -76,7 +76,9 @@ function scheduleFight(s: GameState, sol: Soldier): void {
   const role = ROLES[sol.role ?? 'line'] ?? ROLES.line;
   const scene = pick(s, role.scenes.length ? role.scenes : [0]);
   const ctx = { war: war.id, scene, say: skirmishSay(s, scene) };
-  if (s.flags.fightDetail) {
+  // every fight of his first summer is told, and one in each summer after it (R599); the switch on his page tells them all
+  if (s.flags.fightDetail || sol.campaigns === 0 || Number(s.flags.fightTold ?? -9999) !== s.year) {
+    s.flags.fightTold = s.year;
     if (!pending(s, 'soldier_fight')) s.pending.push({ eventId: 'soldier_fight', ctx });
     return;
   }
