@@ -182,7 +182,8 @@ const TOLD: Record<string, ToldAt> = {
   colq_kings: { where: 'in Cappadocia', pin: 'cappadocia' }, colq_zanticus: { where: 'on the Danube' }, colq_juthungi: { where: 'on the upper Danube' },
   colq_nisibis: { where: 'at Nisibis', pin: 'Nisibis' }, colq_alexandria: { where: 'at Alexandria', pin: 'Alexandria' }, colq_emesa: { where: 'at Emesa', pin: 'Emesa' }, colq_persae: { where: 'at Nicomedia', pin: 'Nicomedia' },
   edge_samos: { where: 'on Samos', pin: 'Samos' }, edge_oceanus: { where: 'at the mouth of the Tigris' }, edge_philae: { where: 'at Philae', pin: 'aegyptus' },
-  vis_tricennalia: { where: 'at Constantinople', pin: 'Constantinople' }, nicaea: { where: 'at Nicaea', pin: 'Nicaea' }, contub_home: { where: 'in the hills' }, iter_tempestas: { where: 'at sea' },
+  vis_tricennalia: { where: 'at Constantinople', pin: 'Constantinople' }, nicaea: { where: 'at Nicaea', pin: 'Nicaea' }, contub_home: { where: 'in the hills' },
+  hora_laelius: { where: 'on the beach at Caieta' }, hora_scaevola: { where: 'on the road to his farm' }, hora_cato_e: { where: 'in the Sabine country' }, hora_pliny: { where: 'at his Tuscan farm' }, hora_spurinna: { where: 'at his country house' }, hora_frontinus: { where: 'at the fifth mile' }, iter_tempestas: { where: 'at sea' },
 };
 const ROAD: Record<string, string> = { appia: 'on the Appian Way', flaminia: 'on the Flaminian Way', aurelia: 'on the Aurelian Way', rhegium: 'on the road to Rhegium' };
 function toldAt(id: string, ctx: Record<string, unknown>, year: number): ToldAt | undefined {

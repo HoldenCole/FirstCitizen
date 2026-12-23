@@ -21,7 +21,7 @@ describe('an hour that only he could give', () => {
   it('comes once, and the shells wait for both friends', () => {
     const s = createNewGame({ seed: 4, scenario: 'gracchi', background: 'nobilis', praenomen: 'Marcus', nomen: 'Vibius' });
     const man = (k: string) => Object.values(s.people).find((p) => p.hist === k && p.alive)!;
-    s.pending = [];
+    s.pending = []; s.month = 5;
     expect(hisHour(s, man('laelius'))).toBe(true);
     expect(s.pending[0].eventId).toBe('hora_laelius');
     expect(hisHour(s, man('laelius'))).toBe(false);

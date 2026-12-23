@@ -53,8 +53,9 @@ it('the Gracchan crisis comes to a man in Rome as six scenes, and Tiberius dies 
 
 it('a friend of Gracchus faces Popillius\' court in 132', () => {
   for (const seed of [4, 5, 6]) {
-    const { s, seen } = playThrough(seed, 0, (st) => { inRome(st); st.people[st.playerId].health = 100; });
-    if (!s.people[s.playerId].alive || s.playerId !== Object.keys(s.people).find((id) => id === s.playerId)) continue;
+    let me = '';
+    const { s, seen } = playThrough(seed, 0, (st) => { me ||= st.playerId; inRome(st); st.people[st.playerId].health = 100; });
+    if (s.playerId !== me) continue; // clubbed to death beside him: his heir is not asked
     if (seen.includes('gr_capitol') && s.arcs!.gracchi.tally > 0) expect(seen).toContain('gr_trials');
   }
 });

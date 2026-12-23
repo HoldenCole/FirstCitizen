@@ -11,9 +11,12 @@ const his = (s: GameState, p: Person | undefined): HisHour | undefined => {
 };
 const man = (s: GameState, c: Ctx): Person | undefined => s.people[String(c.pid)];
 
+const SEASON: Record<string, [number, number]> = { laelius: [3, 9], pompey: [6, 8] };
 /** Whether he has such an hour, and has not told it yet to this man. */
 export const hourWaits = (s: GameState, p: Person): boolean =>
   !!his(s, p) && s.sflags.horaSua !== `${s.playerId} ${p.hist}`
+  // a beach and a thrush each want their season
+  && (!SEASON[p.hist!] || (s.month >= SEASON[p.hist!][0] && s.month <= SEASON[p.hist!][1]))
   // the beach needs both of them
   && (p.hist !== 'laelius' || Object.values(s.people).some((q) => q.hist === 'aemilianus' && q.alive));
 
