@@ -13,6 +13,8 @@ import { holders, holdersWords } from '../src/engine/elections';
 import { designateBar, player } from '../src/engine/util';
 import { livesAt, townShut } from '../src/engine/place';
 import { triumviriMonthly } from '../src/engine/triumviri';
+import { barOf } from '../src/engine/amiciExteri';
+import { endMonth } from '../src/engine/turn';
 import { aulaMonthly } from '../src/engine/aula';
 import { loansMonthly } from '../src/engine/fortune';
 import { ofAge } from '../src/engine/coniunx';
@@ -113,6 +115,35 @@ describe('a man who lives where the news comes from', () => {
       expect(told, String(lost)).toMatch(lost ? /not seen at court any more/ : /Caesar's order/);
       if (lost) expect(told).not.toMatch(/Caesar/);
     }
+  });
+});
+
+describe('the same men, face to face', () => {
+  it('writes no letter to a man in the town he lives in', () => {
+    const s = atAlexandria(at(game(), -40, 5)), x = { power: 'ptolemies', name: 'Apollonius', role: 'friend', since: -45, by: s.playerId, notes: [] } as const;
+    s.exteri = { [exterKey('ptolemies', 'Apollonius')]: { ...x, notes: [] } };
+    expect(barOf(s, { ...x, notes: [] }, 'news' as never)).toMatch(/so do you/);
+  });
+  it('a guest in Massilia is on the walls with the exiles', () => {
+    const s = at(game(), -49, 4);
+    expect(EVENTS.gr_massilia_exile.valid!(s, {})).toBe(false);
+    s.player.inRome = false; s.sflags.seasonAt = 'court:massilia'; s.sflags.seasonWho = s.playerId; s.flags.seasonUntil = 9e9;
+    expect(livesAt(s, 'Massilia')).toBe(true);
+    expect(EVENTS.gr_massilia_exile.valid!(s, {})).toBe(true);
+  });
+  it('nobody is like Aemilius Paullus before his triumph of 167', () => {
+    for (const [y, name] of [[-179, false], [-120, true]] as const) {
+      const s = at(game(), y, 8), o = EVENTS.triumph.options.find((x) => /^Spare him/.test(x.label))!;
+      expect(/Paullus/.test(o.effect(s, { verse: 0 }))).toBe(name);
+    }
+  });
+  it('no province is drawn for a praetor who goes straight on to the consulship', () => {
+    const s = at(game({ scenario: 'gracchi' }), -121, 11), pc = player(s);
+    pc.currentOffice = 'praetor'; s.electedNext = { ...(s.electedNext ?? {}), consul: [s.playerId] }; pc.offices.push({ office: 'praetor', year: s.year });
+    for (let i = 0; i < 2 && s.year === -121; i++) { s.pending = []; endMonth(s); }
+    expect(player(s).currentOffice).toBe('consul');
+    expect(s.player.command).toBeUndefined();
+    expect(s.log.map((l) => l.text).join(' ')).toMatch(/no province is drawn for you while you are consul/);
   });
 });
 
