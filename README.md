@@ -8,13 +8,13 @@ Born in 140 BC, sixteen years old and head of your house, you climb the *cursus 
 
 | Link | Notes |
 |---|---|
-| **[Play in your browser (GitHub Pages)](https://holdencole.github.io/FirstCitizen/)** | Live after the one-time Pages setup below |
+| **[Play in your browser (GitHub Pages)](https://holdencole.github.io/FirstCitizen/)** | The latest release |
 | **[Play straight from the repo (raw.githack)](https://raw.githack.com/HoldenCole/FirstCitizen/main/play/index.html)** | Serves the single-file build in [`play/index.html`](play/index.html) from `main` |
 | [Play the development branch](https://raw.githack.com/HoldenCole/FirstCitizen/claude/stoic-hopper-g92wlk/play/index.html) | Latest work in progress |
 
 You can also download [`play/index.html`](play/index.html) and open it directly — it is one self-contained file and works offline. Your game autosaves in the browser.
 
-> **Enable GitHub Pages once:** repository **Settings → Pages → Build and deployment → Source: GitHub Actions**. Every push to `main` then deploys automatically ([workflow](.github/workflows/pages.yml)).
+> The browser version is published by the [Pages workflow](.github/workflows/pages.yml) from the default branch, the only branch that GitHub lets publish it.
 
 ## Features
 

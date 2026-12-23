@@ -4,7 +4,8 @@ name: Deploy to GitHub Pages
 # One-time setup: repository Settings → Pages → Source: "GitHub Actions".
 on:
   push:
-    branches: [main]
+    # GitHub lets only the repository's default branch publish here; main holds the same commit
+    branches: [claude/stoic-hopper-g92wlk]
   workflow_dispatch:
 
 permissions:
