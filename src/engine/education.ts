@@ -2,6 +2,7 @@
 // teaches for good. The effects of finished courses are read by the systems they touch (speeches, trials,
 // battles, estates, health, the priestly colleges) through the small helpers at the bottom.
 import type { GameState, Person, StatKey } from './types';
+import { idesCame } from './timeline';
 import { COURSES, type CourseDef } from '../data/schools';
 import { clamp } from './rng';
 import { age, fmtMoney, log, player, shortName, stat, STAT_NAMES } from './util';
@@ -66,7 +67,7 @@ function abroadBlocked(s: GameState, c: CourseDef): string | null {
 }
 /** The war with Mithridates, or Cassius', has closed the city to a Roman this year (data/citiesShut.ts). */
 const cityShut = (s: GameState, c: CourseDef): string | undefined => (c.abroad === 'Athens' && s.year === -88 && s.month < 5 && !!s.sflags.studyAt ? undefined // the king's man came in the spring (engine/inMedio.ts hg_med_athens)
-  : c.abroad ? CITY_SHUT[c.abroad.toLowerCase() as keyof typeof CITY_SHUT]?.(s.year) : undefined);
+  : c.abroad && (s.year !== -42 || idesCame(s)) ? CITY_SHUT[c.abroad.toLowerCase() as keyof typeof CITY_SHUT]?.(s.year) : undefined);
 /** What a course abroad asks of him, for the course's detail before he enrols (the odds of its crossing follow it there:
  *  engine/actions.ts, engine/praedones.ts studentSeaLine). */
 export const abroadNote = (c: CourseDef): string => `You live in ${c.abroad} for its ${c.months} months: out of Rome, with no Forum, no candidacy and no post until you come home.`;

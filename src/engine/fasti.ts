@@ -9,7 +9,7 @@ import { figureOf, figuresNamed, sameMan } from '../data/contemporaries';
 import { gensOf } from '../data/names';
 import { randInt } from './rng';
 import { makePerson, seatFigure } from './newgame';
-import { offScriptRuler } from './timeline';
+import { idesCame, offScriptRuler, ruler } from './timeline';
 import { notePassed, passedIn } from './fastiPassed';
 import { HIST_GENERALS } from '../data/histwars';
 
@@ -66,6 +66,9 @@ export function yearConsuls(s: GameState): { named: string; suffects: Person[] }
 export function fastiOnRails(s: GameState): boolean {
   if (s.flags.fasti_drift) return false;
   if (s.year >= -26 && !imperialNames(s)) return false; // a Republic that never fell
+  // the years of Caesar's heirs, in a game where Caesar did not die on the Ides (beaten in his war, or never master of Rome):
+  // no Octavian is consul in 43, and nobody shares out the world (R584)
+  if (s.year > -44 && s.year < -27 && !ruler(s) && !idesCame(s)) return false;
   // a throne off history's course ends the rails; one man's exile or early death does not (the seating brings a living
   // consul forward or makes one of his house), nor does the timeline's bookkeeping (tl_init) or the player's sides
   if (offScriptRuler(s)) return false;

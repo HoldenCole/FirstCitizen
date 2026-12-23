@@ -10,7 +10,7 @@ import { chance } from './rng';
 import { CALLED_CAESAR } from '../data/imperium';
 import { addYears, log, shortName } from './util';
 import { killPerson } from './family';
-import { toldDeathHolds } from './timeline';
+import { idesCame, toldDeathHolds } from './timeline';
 import { fastiOnRails } from './fasti';
 
 export { figureOf };
@@ -41,7 +41,7 @@ function styleOctavian(s: GameState): void {
   const p = contemporaries(s).find((x) => x.hist === 'octavian');
   if (!p?.alive || p.styled === 'Augustus') return;
   if (s.year >= -27 && s.princepsId === p.id) p.styled = 'Augustus';
-  else if (s.year >= -44 && !contemporaries(s).some((x) => x.hist === 'caesar' && x.alive) && (s.year > -44 || s.month >= 3)) p.styled = 'Caesar Octavianus';
+  else if (s.year >= -44 && idesCame(s) && (s.year > -44 || s.month >= 3)) p.styled = 'Caesar Octavianus';
 }
 
 /** Deaths that history recorded: a told death or a ruler's always comes in its year; others about three times in four. */

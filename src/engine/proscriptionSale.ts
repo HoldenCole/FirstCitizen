@@ -6,6 +6,7 @@ import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp } from './rng';
 import * as fx from './effects';
+import { idesCame } from './timeline';
 import { gentes, newId, player } from './util';
 import { PROPERTY_TYPES } from '../data/world';
 
@@ -15,7 +16,7 @@ const fam = (s: GameState, c: Record<string, unknown>) => s.families[String(c.fa
 
 export function proscriptionSaleMonthly(s: GameState): void {
   const pc = player(s);
-  if (!YEARS.includes(s.year) || s.flags.proscSaleYear === s.year || !s.player.inRome || pc.exiled || s.player.money < PRICE || s.gameOver || s.pending.length || !chance(s, 0.08)) return;
+  if (!YEARS.includes(s.year) || (s.year > -50 && !idesCame(s)) || s.flags.proscSaleYear === s.year || !s.player.inRome || pc.exiled || s.player.money < PRICE || s.gameOver || s.pending.length || !chance(s, 0.08)) return;
   const victims = Object.values(s.families).filter((f) => !f.isPlayer && f.relation < 30 && !(s.rivals ?? []).some((r) => r.famId === f.id));
   if (!victims.length) return;
   s.flags.proscSaleYear = s.year;

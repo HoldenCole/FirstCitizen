@@ -3,7 +3,7 @@
 // "Constantine marches against them". In a game that has left history's course (another man on the throne, a man dead
 // before his day, a Philippi never fought) such a line is false, whatever its own table says about it. This reads the
 // line itself and asks engine/timeline.ts for each man in it (R542). Pure: no dice, no state.
-import { actsAsHistory, figure, offScriptRuler } from './timeline';
+import { actsAsHistory, figure, idesCame, offScriptRuler } from './timeline';
 import { fastiOnRails } from './fasti';
 import { sullaInTheEast } from './sullaAway';
 import type { GameState, Person } from './types';
@@ -19,7 +19,8 @@ const MEN: [name: RegExp, keys: string[], from: number, to: number][] = [
 ];
 /** Battles that a line looks back on, and whether they were fought here. */
 const DAYS: [name: RegExp, from: number, to: number, fought: (s: GameState) => boolean][] = [
-  [/\bPhilippi\b|\bBrutus and Cassius\b/, -42, -28, (s) => s.flags.trv_philippi !== undefined || (fastiOnRails(s) && !offScriptRuler(s))],
+  [/\bPhilippi\b|\bBrutus and Cassius\b/, -42, -28, (s) => s.flags.trv_philippi !== undefined || (fastiOnRails(s) && !offScriptRuler(s) && idesCame(s))],
+  [/\bIdes of March\b/, -44, -28, idesCame],
 ];
 /** The men and the battles a dated line names are as history had them, so far as this game has gone. */
 export function namesHold(s: GameState, text: string): boolean {

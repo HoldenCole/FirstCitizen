@@ -172,6 +172,15 @@ export function caesarsWar(s: GameState): boolean {
   if (s.era === 'civil_war' && s.people[s.sflags.cwRebel ?? '']?.hist === 'caesar') return true;
   return heldThrone(s, 'caesar');
 }
+/** Caesar was killed on the Ides of March of 44 BC, as history has it (or the game never seated him, and nothing in it says
+ *  otherwise). Without that day there is no young Caesar with his name and his soldiers, no pact of Three and no Philippi:
+ *  what the years after it tell of them asks this first (R584). */
+export function idesCame(s: GameState): boolean {
+  const c = figure(s, 'caesar');
+  return !c || (!c.alive && c.deathYear === -44);
+}
+/** Caesar marched, and was beaten (engine/era.ts endCivilWar): the Republic has its own history from then on. */
+export const caesarLost = (s: GameState): boolean => s.flags.hg_salva !== undefined;
 /** Men whose told deaths belong to a war or a proscription that this game may never have had. */
 const DEATH_NEEDS: Record<string, (s: GameState) => boolean> = {
   pompey: caesarsWar, pompey_m: caesarsWar, cato: caesarsWar,

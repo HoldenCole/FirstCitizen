@@ -11,7 +11,7 @@ import { CENSORS, CHIEF_PRIESTS, COLONY_YEARS, DATED_LAWS, DEATHS, FIRST_MEN, FR
 import { figureOf } from '../data/contemporaries';
 import { aside, colleagueFor, eponyms, passedOver, openingPrinces, fastiOnRails, freeName, isFastiMan, mintConsul } from './fasti';
 import { imperialNames } from './factionNames';
-import { caesarsWar } from './timeline';
+import { caesarsWar, idesCame } from './timeline';
 import { marchYear, pollYear } from './romanYear';
 
 /** A man of history in a game that keeps to it: famous, or a real consul or censor of the tables. The dice do not try,
@@ -232,7 +232,7 @@ export function deathOf(s: GameState, p: Person): DatedDeath | undefined {
 export const happens = (s: GameState, d: Pick<DatedDeath, 'battle' | 'after'>): boolean => {
   if (d.battle) return s.sflags[`hwc_${d.battle}`] !== 'won';
   if (d.after === 'caesars_war') return caesarsWar(s);
-  if (d.after === 'ides') return !Object.values(s.people).some((p) => p.hist === 'caesar' && p.alive);
+  if (d.after === 'ides') return idesCame(s);
   if (d.after === 'four_emperors') return s.flags.fourEmperors === 1 || s.year < 68 || (s.year === 68 && s.month === 0 && !s.flags.fourEmperors); // (the year itself is engine/imperialBeats.ts's to decide)
   if (d.after === 'gaius_dead') return !Object.values(s.people).some((p) => p.hist === 'gaius_g' && p.alive);
   return true;

@@ -35,7 +35,7 @@
 // the Parthians have taken Jerusalem (data/foreignNews.ts antigonus_jerusalem), as Josephus orders it.
 // One of Trajan's companions on the road to the East (engine/comitatus.ts) stands in the camp at Elegeia with the army
 // (Dio 68.19–20). Pheroras, Herod's brother, the guest-friend a loan to Herod makes, dies in his years (engine/senectus.ts).
-import { actsAsHistory } from './timeline';
+import { actsAsHistory, idesCame } from './timeline';
 import type { ForeignPower, GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { POWER_DEFS, powerExists } from '../data/powers';
@@ -180,6 +180,7 @@ const holds = (s: GameState, v: Visit): boolean => {
   if (!def || !powerExists(def, s.year) || s.foreign?.[v.power]?.gone || fallen(s, v.needs)) return false;
   if (v.ruler && rulerNow(s, v.power) !== v.ruler) return false;
   if (v.news && !heard(s, v.news)) return false;
+  if (v.id === 'vis_herod' && !idesCame(s)) return false; // no Antony and young Caesar to make him king (R584)
   return !v.caesar || reigningPrinceps(s)?.hist === v.caesar;
 };
 

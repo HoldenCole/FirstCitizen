@@ -3,6 +3,8 @@
 import type { GameState } from './types';
 
 const key = (k: string) => `hgx_${k}`;
+/** Leave a mark, where an answer has more than one thing to keep or a chance decides it. */
+export const mark = (s: GameState, k: string, v: number): void => { s.flags[key(k)] = v; };
 /** The mark an answer left (hingeDays.ts Choice.mark), read by a scene of a later year. */
 export const marked = (s: GameState, k: string): number => s.flags[key(k)] ?? 0;
 /** He lived the day himself: the news of it is not told to him again. */

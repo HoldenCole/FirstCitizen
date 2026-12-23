@@ -30,7 +30,8 @@ const game = (scenario: string, background = 'nobilis', seed = 502): GameState =
   s.pending = []; s.log = [];
   return s;
 };
-const at = (s: GameState, year: number, month = 4): GameState => { s.year = year; s.month = month; return s; };
+/** A year reached by leaping there: after 44 BC Caesar has been murdered, or there is no Sextus and no Cassius (R584). */
+const at = (s: GameState, year: number, month = 4): GameState => { s.year = year; s.month = month; if (year > -44 && year < 0) for (const p of Object.values(s.people)) if (p.hist === 'caesar') { p.alive = false; p.deathYear = -44; } return s; };
 const clone = (s: GameState): GameState => JSON.parse(JSON.stringify(s));
 const hintOf = (o: EventOption, s: GameState, c: Ctx): string => (typeof o.hint === 'function' ? o.hint(s, c) : o.hint ?? '');
 const CAPTURES = new Set(['praedo_capti', 'praedo_gothi', 'pereg_pirates', 'pirates_taken']);

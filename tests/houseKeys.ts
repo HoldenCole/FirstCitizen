@@ -4,7 +4,7 @@
 // man's, named here. A star stands for whatever is filled in after the prefix.
 const list = (t: string) => t.trim().split(/\s+/);
 export const KEPT_FLAGS = list(`
-westLost_* westLost_britannia westLost_africa succN reditusBack_* hg_tra_departure
+westLost_* westLost_britannia westLost_africa succN reditusBack_* hg_tra_departure hg_salva
 talkShown heresAt heresN battlesBefore
 freed_* libAt libPlot libTomb
 fastiOutLast gal_* gal_clientAt gal_houseAt gal_letterAt fc_galliae fn_palmyra_falls tl_rising_postumus an_bier an_kin

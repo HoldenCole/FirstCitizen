@@ -16,6 +16,7 @@ import { chance } from './rng';
 import * as fx from './effects';
 import { addOpinion, age, log, netWorth, player, sgn, shortName } from './util';
 import { factionName, imperialNames } from './factionNames';
+import { idesCame } from './timeline';
 import { PROPERTY_TYPES } from '../data/world';
 
 type C = Record<string, string | number>;
@@ -105,7 +106,7 @@ export function hortensiaMonthly(s: GameState): void {
   if (s.flags.hortensiaAt !== undefined) return;
   const when = s.year === -42 || (s.year === -41 && s.month <= 2); // the first months of 41 if 42 had no room for it
   if (!when || age(s, pc) < 16 || imperialNames(s) || s.princepsId === s.playerId || s.sflags.dictator === s.playerId) return;
-  if (Object.values(s.people).some((p) => p.alive && p.hist === 'caesar')) return; // Caesar alive: no triumvirs, no edict
+  if (!idesCame(s)) return; // Caesar alive, or beaten in his war: no triumvirs, no edict
   if (s.flags.trv_philippi !== undefined) return; // the war the edict was to pay for is won (engine/triumviri.ts)
   if (netWorth(s) < MARK) return;
   const her = listedWoman(s);

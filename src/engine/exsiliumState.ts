@@ -121,14 +121,16 @@ export const postedAway = (s: GameState): boolean => !!(s.player.command || s.pl
 export { isCaptive };
 /** The camps of the civil wars to which a man fled from Rome of his own will (engine/arcs.ts withdraw), kept as the town of
  *  his exile. He lives under canvas with an army there: no house, no neighbours, and no course of lectures (R570). */
-export const CAMPS = { brutus: 'the camp of Brutus', sulla: 'the camp of Sulla', italia: 'the hills of Samnium' } as const;
+export const CAMPS = { pompey: 'the camp of Pompey', caesar: 'the camp of Caesar', brutus: 'the camp of Brutus', sulla: 'the camp of Sulla', italia: 'the hills of Samnium' } as const;
 export const inCampOf = (s: GameState, who: keyof typeof CAMPS): boolean => !!player(s)?.exiled && !s.sflags.refugeCourt && s.sflags.exsAt === `town:${CAMPS[who]}`;
-export const inExileCamp = (s: GameState): boolean => inCampOf(s, 'brutus') || inCampOf(s, 'sulla') || inCampOf(s, 'italia');
+/** With Cato at Utica, from Pharsalus to the spring of 46 BC: an army's town, not an exile's (engine/finisRei.ts, R584). */
+export const inAfrica = (s: GameState): boolean => !!player(s)?.exiled && !s.sflags.refugeCourt && s.sflags.exsAt === 'town:Utica' && s.flags.hgx_africa !== undefined;
+export const inExileCamp = (s: GameState): boolean => (Object.keys(CAMPS) as (keyof typeof CAMPS)[]).some((k) => inCampOf(s, k)) || inAfrica(s);
 /** Why nothing that wants the man himself, his seal or his money can be done while he is a prisoner; null when he is not. */
 export const captiveBar = (s: GameState): string | null => (isCaptive(s) ? `You are a prisoner of ${s.sflags.captWho ?? 'the enemy'}: nothing at home can be done in your name.` : null);
 /** In exile and free to go where a guest-friend asks him: serving no one, not held on an island, and not a prisoner in
  *  Hannibal's camp (engine/arcCannae.ts). */
-export const freeToGo = (s: GameState): boolean => !!player(s)?.exiled && !serving(s) && !confined(s) && !s.flags.cannaeCaptive;
+export const freeToGo = (s: GameState): boolean => !!player(s)?.exiled && !serving(s) && !confined(s) && !s.flags.cannaeCaptive && !inExileCamp(s); // nor from an army in the field (R584)
 
 // —— what a sentence or a withdrawal takes from him ——
 /** The names of the posts, boards and ranks a sentence ends live in modules that register events (engine/imperial.ts,

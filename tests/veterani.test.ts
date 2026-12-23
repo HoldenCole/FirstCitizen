@@ -27,6 +27,7 @@ const opt = (id: string, i: number) => EVENTS[id].options[i];
 /** A man of forty at home in Rome in the year given, with money, free of office, army and exile. */
 function game(year: number, seed = 41): GameState {
   const s = createNewGame({ praenomen: 'Gaius', nomen: 'Plinius', background: 'nobilis', seed, scenario: year < -27 ? 'catiline' : 'trajan' });
+  if (year > -44 && year < -27) for (const p of Object.values(s.people)) if (p.hist === 'caesar') { p.alive = false; p.deathYear = -44; } // the calendar leapt over the Ides (R584)
   s.year = year; s.month = 2; s.pending = [];
   s.era = year >= -27 ? 'principate' : 'republic';
   const pc = player(s);
