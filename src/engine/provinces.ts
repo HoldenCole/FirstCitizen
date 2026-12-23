@@ -29,7 +29,7 @@ import { crossingHint } from './praedones';
 const upper = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 import { tellIndex, told } from './told';
 import { STAFF_FIELD, STAFF_SIEGE } from '../data/toldTexts';
-import { STAFF_DAYS, type StaffDay } from '../data/staffDays';
+import { staffDay } from './staffDay';
 import { HIST_BY_ID } from '../data/histwars';
 import * as fx from './effects';
 import { fastiOnRails } from './fasti';
@@ -97,12 +97,6 @@ export function atWalls(s: GameState, war: War): boolean {
   return !!day?.wall && (day.year === undefined || day.year === s.year);
 }
 
-/** This year's own battle, for an officer on the staff in Italy while Hannibal is there (data/staffDays.ts, R562). */
-function staffDay(s: GameState): StaffDay | undefined {
-  const d = s.player.staffPost?.province === 'italia' ? STAFF_DAYS[s.year] : undefined;
-  if (!d || !s.world.wars.some((w) => w.province === 'italia' && w.hist === 'hannibal')) return undefined;
-  return s.sflags.hwc_hannibal_cannae === 'won' && s.year <= -214 ? undefined : d; // no dead men's mail, and no bought legions, where there was no Cannae
-}
 const dayLine = (s: GameState, k: 'turned' | 'thrown' | 'held' | 'long'): string | undefined => staffDay(s)?.[k].replace(/\bHE\b/g, (_m, at: number, all: string) => { const g = s.people[s.player.staffPost!.governorId]; return g ? shortName(g) : at === 0 || all[at - 2] === '.' ? 'The general' : 'the general'; });
 
 export function provincesMonthly(s: GameState): void {
@@ -1043,18 +1037,18 @@ const PROV_EVENTS: Record<string, EventDef> = {
       return `${put(told('', STAFF_FIELD, 1 + Number(c.say ?? 0)))} ${kind.deploy}\n\n${kind.crisis.split('.')[0]}, and it is happening in front of you.`;
     },
     options: [
-      { label: 'Counter-attack before it spreads.', hint: (s) => `Martial check ${pct(staffOdds(s, 9))}: the day turns on you (dignitas +15, martial +1, the veteran trait, the war +6, the general's opinion +10); otherwise you are carried from the field (health −12, dignitas +3)`, effect: (s) => {
+      { label: 'Counter-attack before it spreads.', labelFn: (s) => staffDay(s)?.go ?? 'Counter-attack before it spreads.', hint: (s) => `Martial check ${pct(staffOdds(s, 9))}: the day turns on you (dignitas +15, martial +1, the veteran trait, the war +6, the general's opinion +10); otherwise you are carried from the field (health −12, dignitas +3)`, effect: (s) => {
         const g = s.people[s.player.staffPost!.governorId];
         const war = s.world.wars.find((w) => w.province === s.player.staffPost!.province);
         if (fx.roll(s, staffOdds(s, 9))) { if (g) addOpinion(g, 10, 'You turned the battle for him'); if (war) war.progress += 6; return fx.join(dayLine(s, 'turned') ?? 'Your counter-attack catches them in the flank, and the line steadies, then goes forward.', fx.dignitas(s, 15), fx.improve(s, 'martial'), fx.addTrait(s, 'veteran'), '(the war +6)'); }
         return fx.join(dayLine(s, 'thrown') ?? 'The counter-attack is thrown back; you are carried from the field.', fx.health(s, -12), fx.dignitas(s, 3));
       } },
-      { label: 'Close up and hold, as ordered.', hint: (s) => `Steady: ${pct(staffOdds(s, 6))} your men hold and he notices (dignitas +6, his opinion +4); otherwise a hard day, no more (dignitas +2, stress +4)`, effect: (s) => {
+      { label: 'Close up and hold, as ordered.', labelFn: (s) => staffDay(s)?.hold ?? 'Close up and hold, as ordered.', hint: (s) => `Steady: ${pct(staffOdds(s, 6))} your men hold and he notices (dignitas +6, his opinion +4); otherwise a hard day, no more (dignitas +2, stress +4)`, effect: (s) => {
         const g = s.people[s.player.staffPost!.governorId];
         if (fx.roll(s, staffOdds(s, 6))) { if (g) addOpinion(g, 4, 'Your line held'); return fx.join(dayLine(s, 'held') ?? 'Your cohorts hold where others give way. The general marks it.', fx.dignitas(s, 6)); }
         return fx.join(dayLine(s, 'long') ?? 'A long, bloody day of holding; nobody will remember it but you.', fx.dignitas(s, 2), fx.stress(s, 4));
       } },
-      { label: 'Send to the general for orders, and wait.', hint: () => 'Safe: dignitas +1; he may think you timid (his opinion −3)', effect: (s) => { const g = s.people[s.player.staffPost!.governorId]; if (g) addOpinion(g, -3, 'You waited for orders'); return fx.join('By the time the orders come, the crisis has passed without you.', fx.dignitas(s, 1)); } },
+      { label: 'Send to the general for orders, and wait.', labelFn: (s) => staffDay(s)?.wait ?? 'Send to the general for orders, and wait.', hint: () => 'Safe: dignitas +1; he may think you timid (his opinion −3)', effect: (s) => { const g = s.people[s.player.staffPost!.governorId]; if (g) addOpinion(g, -3, 'You waited for orders'); return fx.join('By the time the orders come, the crisis has passed without you.', fx.dignitas(s, 1)); } },
     ],
   },
   staff_extortion: {

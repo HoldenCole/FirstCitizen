@@ -32,6 +32,7 @@ import { ancestralMasks } from './rivalFuneral';
 import { isWall, rankTitle } from './soldier';
 import { courtKind, JURIES_FROM } from './bench';
 import { clamp } from './rng';
+import { staffDay } from './staffDay';
 import { dayOf, fieldOf, folkOf, generalOf, hotLand, type Folk, type Moment, type Sky } from './stageField';
 import { houseHasMasks, player, shortName, yearLabel } from './util';
 
@@ -239,7 +240,7 @@ function battleView(s: GameState, c: Ctx, id: string, v: StageView, ask: StageAs
   const hist = HIST_BY_ID[String(c.hw ?? war?.hist ?? '')];
   const civil = id === 'cw_battle' || id === 'purple_battle';
   const robbers = !war && !hist && !civil; // a great war's last day is seen when the war is already over: its enemy has a name still (R542)
-  const name = war?.name ?? hist?.name ?? '', field = fieldOf(c, id);
+  const name = war?.name ?? hist?.name ?? '', field = fieldOf(c, id) ?? (id === 'staff_battle' || id === 'stage_wing' ? staffDay(s)?.field : undefined);
   v.against ||= civil ? (id === 'purple_battle' || imperialNames(s) ? 'The emperor’s army' : 'The army of the Senate') : robbers ? 'Robbers of the road' : id === 'clades_varus' || /^clades_varus/.test(id) ? 'The Cherusci' : cap(foeOf(name || 'the enemy'));
   v.look.foe = ask.foe ?? field?.foe ?? (civil ? 'romans' : robbers ? (/^clades_varus/.test(id) ? 'tribes' : 'hillmen') : foeLook(name));
   v.us[0].role = myRole(s);
