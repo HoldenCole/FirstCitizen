@@ -256,7 +256,9 @@ const MAP_NAMES: Record<string, [number, string][]> = {
   gallia_cisalpina: [[-42, '']],
   hispania_ulterior: [[-27, 'Baetica']],
   hispania_citerior: [[-27, 'Tarraconensis']],
-  gallia_transalpina: [[-27, 'Narbonensis']],
+  // Diocletian cut the old provinces small and set them under dioceses; the lists write "Galliae" for the land beyond the
+  // Alps (the Verona List; Notitia Dignitatum, Occident 3)
+  gallia_transalpina: [[-27, 'Narbonensis'], [297, 'Galliae']],
 };
 export function provinceMapName(id: string, year: number): string {
   const later = (MAP_NAMES[id] ?? []).filter(([from]) => year >= from).pop();

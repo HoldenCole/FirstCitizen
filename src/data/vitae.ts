@@ -222,6 +222,8 @@ export interface Grave {
   /** burning or the coffin: the custom of the time */
   pyre: boolean;
   steward: string; wants: string;
+  /** what he had wanted all his life, and how it went (engine/propositum.ts) */
+  vow?: { want: string; score: 0 | 1 | 2; line: string; way: string };
   /** those who speak: name, sex, "he forgave me my debt", kin or not */
   /** the field on which he won the throne, and what he did with the dead there (engine/throneRoad.ts) */
   field?: { did: string; at: string };
@@ -267,9 +269,12 @@ export const GRAVE: Record<string, (g: Grave) => Beat> = {
     ],
   }),
   end: (g) => ({
-    text: `On the ninth day you eat at the tomb, as one does: eggs, lentils and salt. ${g.steward} has brought the folding stools. The stone is not cut yet, and the mason has come about the words. He charges by the letter, and he says so.\n\n${g.wants ? `"There was a thing he said when he was forty or so," says ${g.steward}. "He was asked what he still wanted. He said ${g.wants}." He peels an egg. "I have wondered if he got it," he says. "I was there the whole time, and I could not tell you."` : `"What was he like?" says the mason. "Two words will do. It is dear, after that." You all think about it. ${g.steward} peels an egg, and gives it to you, and says that he has nothing under forty.`}${g.did === 'true' ? '\n\nThere is one name that has sent bread to the meal, and nobody had expected it.' : g.did === 'out' ? '\n\nTwo of the stools are empty. Nobody says whose they were.' : ''}`,
+    text: `On the ninth day you eat at the tomb, as one does: eggs, lentils and salt. ${g.steward} has brought the folding stools. The stone is not cut yet, and the mason has come about the words. He charges by the letter, and he says so.\n\n${g.vow ? `"He was asked once what he wanted," says ${g.steward}. "He was young. He said ${g.vow.want}.${g.wants ? ` And when he was forty he was asked again, and that time he said ${g.wants}.` : ''}" He peels an egg, and goes on looking at the egg. "${g.vow.line}.${g.vow.way ? ` ${g.vow.way}.` : ''}"` : g.wants ? `"There was a thing he said when he was forty or so," says ${g.steward}. "He was asked what he still wanted. He said ${g.wants}." He peels an egg. "I have wondered if he got it," he says. "I was there the whole time, and I could not tell you."` : `"What was he like?" says the mason. "Two words will do. It is dear, after that." You all think about it. ${g.steward} peels an egg, and gives it to you, and says that he has nothing under forty.`}${g.did === 'true' ? '\n\nThere is one name that has sent bread to the meal, and nobody had expected it.' : g.did === 'out' ? '\n\nTwo of the stools are empty. Nobody says whose they were.' : ''}`,
     opts: [
-      g.wants ? { say: '"He got some of it."', then: `"Most people do not," says ${g.steward}. He gives the egg to you. The mason has written nothing down, and he is not charging for it`, g: { stress: -3 }, k: 'some' }
+      g.vow ? (g.vow.score === 2 ? { say: '"Then he had what he wanted."', then: `"He did," says ${g.steward}. He seems surprised at it. "You do not meet many," he says; and he takes the salt, and forgets what he had wanted it for`, g: { stress: -4 }, k: 'had' }
+        : g.vow.score === 1 ? { say: '"He got some of it."', then: `"Most people do not," says ${g.steward}. He gives the egg to you. The mason has written nothing down, and he is not charging for it`, g: { stress: -3 }, k: 'some' }
+          : { say: '"He had us."', then: `${g.steward} thinks about it, for longer than is quite polite. "Yes," he says. "He did have us." Somebody has begun to cry, and it is the mason`, g: { stress: -3 }, k: 'us' })
+        : g.wants ? { say: '"He got some of it."', then: `"Most people do not," says ${g.steward}. He gives the egg to you. The mason has written nothing down, and he is not charging for it`, g: { stress: -3 }, k: 'some' }
         : { say: '"He was here."', then: '"That is two and a half," says the mason, who has counted on his fingers. But he likes it. He says that he has cut much worse for a great deal more', g: { stress: -3 }, k: 'here' },
       { say: 'Put his name, and leave a space beside it.', then: 'The mason asks who the space is for. You look at him until he sees. "Ah," he says. He does not charge for the space', g: { stress: 1 }, k: 'space' },
       { say: 'Have it cut long. Every office, and every word in full.', then: 'It comes to more than the stool, the lentils and the mason put together. People stop to read it. By the time that they get to the end, the cart has gone on without them', g: { money: -300, dignitas: 1 }, k: 'long' },

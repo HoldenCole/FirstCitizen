@@ -1,4 +1,5 @@
 import { lastLines, lastWords } from './vitaeState';
+import { passWish } from './propositumState';
 import { imperialNames } from './factionNames';
 import { dropPersonal } from './successionKeys';
 import { dowryOfWife, recordDowry } from './dowryState';
@@ -538,6 +539,7 @@ export function playerDies(s: GameState, cause: string, hostis = false): void {
   const heirRel = heir ? relationLabel(s, heir) : '';
   const scene = heir ? deathScene(s, pc, heir, heirRel, cause) : undefined;
   const said = lastWords(s, heir?.id); // and what those he helped and hurt will say at the grave (engine/vitae.ts)
+  passWish(s); // what he wanted and never had may be the next man's wish (engine/propositum.ts)
   const high = lifeDeeds(s).join('|'); // what the speaker at the bier will tell, while his friends are still his
   const before = { cliB: s.player.clients, infB: Math.round(s.player.influence), popB: Math.round(s.player.popularity), optimatesB: Math.round(s.player.standing.optimates), moderatesB: Math.round(s.player.standing.moderates), popularesB: Math.round(s.player.standing.populares), digDead: Math.round(pc.dignitas) };
   log(s, `${fullName(pc)} ${diesHow(cause)}, aged ${a}.`, 'bad');

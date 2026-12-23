@@ -13,6 +13,7 @@ import { ageWords } from '../data/parvusOrbis';
 import { TRAITS } from '../data/traits';
 import { steady } from './intima';
 import { unfinished } from './sui';
+import { vowAtDeath, vowEnd } from './propositumState';
 import { age, fullName, player, shortName, yearLabel } from './util';
 
 const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
@@ -91,6 +92,9 @@ export function lifeTold(s: GameState): string[] {
     pc.childrenIds.some((c) => s.people[c]?.alive) || !pc.childrenIds.length ? '' : `He had buried ${pc.childrenIds.length === 1 ? 'his only child' : `${inWords(pc.childrenIds.length)} children`}.`,
   ].filter(Boolean);
   if (home && !worst && best.length < 2) out[out.length - 1] += ` ${people.join(' ')}`; else out.push(people.join(' '));
+  // what he had wanted, and whether he had it
+  const vow = vowEnd(vowAtDeath(s));
+  if (vow) out.push(`When he was young somebody asked him what he wanted, and he said ${vow.want}. ${['He never had it.', 'He had some of it.', 'He had it. It can be said of very few.'][vow.score]}`);
   // the last thing he had said in a matter that nobody will now finish
   const open = unfinished(s).filter((x) => /[“"][^”"]{6,90}[”"]/.test(x.last.l)).pop();
   if (open) out.push(`One matter he left open. In ${yearLabel(open.last.y)} he had said, “${/[“"]([^”"]+)[”"]/.exec(open.last.l)![1]}” ${open.w?.alive ? `${shortName(open.w)} is the only one left who knows what he meant.` : 'Nobody is left who knows what he meant.'}`);

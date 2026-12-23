@@ -38,7 +38,7 @@ export const WHEREABOUTS: Record<string, Absence[]> = {
   africanus: [a(-218, 5, -218, 11, 'in the north with his father\'s army'), a(-210, 8, -206, 10, 'in Spain with the legions'), a(-205, 4, -201, 8, 'in Sicily and Africa with the legions', DUTY)],
   flamininus: [a(-198, 4, -194, 6, 'in Greece with the legions', DUTY)], // Livy 32.9, 34.52
   // Numantia
-  caepio_140: [a(-139, 0, -139, 11, 'in Further Spain')],
+  caepio_140: [a(-140, 5, -139, 11, 'in Further Spain')],
   aemilianus: [a(-134, 2, -132, 3, 'before Numantia', DUTY)],
   tiberius: [a(-137, 3, -137, 11, 'in Spain with the consul Mancinus', DUTY)],
   gaius_g: [a(-134, 4, -133, 7, 'before Numantia with Aemilianus'), a(-126, 2, -124, 3, 'in Sardinia, quaestor there', DUTY)],

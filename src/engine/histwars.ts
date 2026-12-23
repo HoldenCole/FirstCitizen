@@ -204,7 +204,7 @@ function resumeWars(s: GameState): void {
     war.startedYear = Number(s.sflags[`hw_${def.id}`]) || s.year;
     s.sflags[`hwr_${def.id}`] = String(s.year);
     const cmd = s.player.command;
-    if (cmd && cmd.province === def.province && !cmd.war) cmd.war = war.id;
+    if (cmd && cmd.province === def.province && !cmd.war && cmd.legions) cmd.war = war.id;
     log(s, `WAR: ${t.title} begins in ${provinceNameIn(def.province, s.year)}.`, 'war');
     s.pending.push({ eventId: 'hw_begins', ctx: { hw: def.id, again: 1 } });
   }

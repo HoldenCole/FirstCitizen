@@ -213,7 +213,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
 
   // ————— religion and festivals —————
   { id: 'great_games', segment: 'religion', name: 'Panem et Circenses', desc: 'Stage the grandest games as aedile.', check: (s) => (s.flags.gamesScale ?? 0) >= 10 },
-  { id: 'sacerdos', segment: 'religion', name: 'Sacerdos', desc: 'Win a seat in one of the four great colleges of priests: the pontiffs, the augurs, the Fifteen or the Epulones.',
+  { id: 'sacerdos', segment: 'religion', name: 'Sacerdos', desc: 'Win a seat in one of the four great colleges of priests: the pontiffs, the augurs, the keepers of the Sibylline Books or the Epulones.',
     check: (s) => player(s).traits.some((t) => t === 'pontifex' || t === 'augur' || t === 'xvvir' || t === 'epulo') },
   { id: 'vestal', segment: 'religion', name: 'Virgo Vestalis', desc: 'Give a daughter of your house to Vesta as a Vestal Virgin.',
     check: (s) => chronicled(s, 'was taken as a Vestal Virgin') || playerHouseAll(s).some((p) => p.vestal !== undefined) },

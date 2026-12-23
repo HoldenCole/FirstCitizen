@@ -84,6 +84,9 @@ function pickRival(s: GameState): Person | undefined {
   return p ? s.people[p.id] : undefined;
 }
 
+/** The law against buying votes had nothing left to punish in the city once the emperor made the magistrates, says a jurist who
+ *  died about AD 240 (Modestinus, Digest 48.14.1). Under Trajan it was still alive (Pliny, Letters 6.19). */
+export const AMBITUS_ENDS = 220;
 /** Each month of a campaign: name the rival, and let him move. */
 export function rivalCandidatesMonthly(s: GameState): void {
   const c = s.player.candidacy;
@@ -100,7 +103,7 @@ export function rivalCandidatesMonthly(s: GameState): void {
   const set = sceneNums(s, 'rivals'); // the player's setting (engine/sceneRules.ts)
   if (!p || s.pending.length || c.rival.moves >= set.scenes || rand(s) > set.chance) return;
   c.rival.moves++;
-  const kind = pick(s, c.rival.bribing ? ['endorse', 'slander'] : ['endorse', 'bribe', 'slander']);
+  const kind = pick(s, c.rival.bribing || s.year >= AMBITUS_ENDS ? ['endorse', 'slander'] : ['endorse', 'bribe', 'slander']);
   s.pending.push({ eventId: `rc_${kind}`, ctx: kind === 'endorse' ? endorsement(s, p, c.office) : { rival: p.id } });
 }
 

@@ -427,9 +427,9 @@ export const CASES: Case[] = [
         lines: ['Soldiers guard the granaries while the farmers watch their harvest go.', 'The interest is cut to twelve per cent, and most of the harvest goes home.', 'A fair verdict that both sides can live with.', 'The jury is bought by the moneylender. Nobody thanks you.'] },
     ],
     answers: [
-      { hint: () => 'Knights (Moderates) +4; +15,000 denarii; the province hates it (regard −12, unrest +4)', effect: (s, v) => fx.join(v.lines[0], fx.standing(s, 'moderates', 4), fx.money(s, 15_000), paren(repOf(s, -12), unrestOf(s, 4))) },
-      { hint: () => 'The province is grateful (regard +8); the knights are not (Moderates −4); dignitas +3', effect: (s, v) => fx.join(v.lines[1], fx.standing(s, 'moderates', -4), fx.dignitas(s, 3), paren(repOf(s, 8))) },
-      { hint: (s) => `Stewardship check ${pct(fx.checkChance(s, 'stewardship', 7))}: a fair verdict (Moderates +1, province's regard +4); otherwise the lender buys the jury and nothing changes`, effect: (s, v) => (fx.roll(s, fx.checkChance(s, 'stewardship', 7)) ? fx.join(v.lines[2], fx.standing(s, 'moderates', 1), paren(repOf(s, 4))) : v.lines[3]) },
+      { hint: () => 'Knights (Backbenchers) +4; +15,000 denarii; the province hates it (regard −12, unrest +4)', effect: (s, v) => fx.join(v.lines[0], fx.standing(s, 'moderates', 4), fx.money(s, 15_000), paren(repOf(s, -12), unrestOf(s, 4))) },
+      { hint: () => 'The province is grateful (regard +8); the knights are not (Backbenchers −4); dignitas +3', effect: (s, v) => fx.join(v.lines[1], fx.standing(s, 'moderates', -4), fx.dignitas(s, 3), paren(repOf(s, 8))) },
+      { hint: (s) => `Stewardship check ${pct(fx.checkChance(s, 'stewardship', 7))}: a fair verdict (Backbenchers +1, province's regard +4); otherwise the lender buys the jury and nothing changes`, effect: (s, v) => (fx.roll(s, fx.checkChance(s, 'stewardship', 7)) ? fx.join(v.lines[2], fx.standing(s, 'moderates', 1), paren(repOf(s, 4))) : v.lines[3]) },
     ],
   },
   {
@@ -501,8 +501,8 @@ export const CASES: Case[] = [
         lines: ['The company\'s men stay at the gates. Its directors in Rome remember who let them.', 'The company\'s men are sent away from the gates, and the council writes your name into its prayers.'] },
     ],
     answers: [
-      { hint: (s) => `${taxFarmers(s) === 'tax-collectors' ? 'The treasury\'s men' : 'The equestrian companies'} remember their friends: Moderates +3, +10,000 denarii; province's regard −8, ${gripName(s)} +8`, effect: (s, v) => fx.join(v.lines[0], fx.standing(s, 'moderates', 3), fx.money(s, 10_000), paren(repOf(s, -8), publOf(s, 8))) },
-      { hint: (s) => `The province blesses you (regard +10, dignitas +4); the ${taxFarmers(s) === 'tax-collectors' ? 'treasury\'s men' : 'companies'} do not (Moderates −3); ${gripName(s)} −8`, effect: (s, v) => fx.join(v.lines[1], fx.standing(s, 'moderates', -3), fx.dignitas(s, 4), paren(repOf(s, 10), publOf(s, -8))) },
+      { hint: (s) => `${taxFarmers(s) === 'tax-collectors' ? 'The treasury\'s men' : 'The equestrian companies'} remember their friends: Backbenchers +3, +10,000 denarii; province's regard −8, ${gripName(s)} +8`, effect: (s, v) => fx.join(v.lines[0], fx.standing(s, 'moderates', 3), fx.money(s, 10_000), paren(repOf(s, -8), publOf(s, 8))) },
+      { hint: (s) => `The province blesses you (regard +10, dignitas +4); the ${taxFarmers(s) === 'tax-collectors' ? 'treasury\'s men' : 'companies'} do not (Backbenchers −3); ${gripName(s)} −8`, effect: (s, v) => fx.join(v.lines[1], fx.standing(s, 'moderates', -3), fx.dignitas(s, 4), paren(repOf(s, 10), publOf(s, -8))) },
     ],
   },
   {
@@ -907,11 +907,11 @@ export const EMBASSY_ASKS: EmbassyAsk[] = [
     id: 'remission', title: 'A Bad Year',
     text: (s, c) => `${envoysFrom(c)} wait in your atrium. Locusts, then a summer without rain: ${theirCity(c)} cannot pay this year's tribute, and the tax-collectors' men are already taking the seed-corn. They beg you to win them a remission from ${fathers(s)}.`,
     answers: [
-      { label: 'Move the remission in the Senate.', hint: (s) => `−8 influence; their regard +10; Moderates −3, for the ${taxFarmers(s)} lose their year`,
+      { label: 'Move the remission in the Senate.', hint: (s) => `−8 influence; their regard +10; Backbenchers −3, for the ${taxFarmers(s)} lose their year`,
         effect: (s, c) => fx.join(`You carry the remission, and the ${taxFarmers(s)}' friends remember it`, fx.influence(s, -8), fx.standing(s, 'moderates', -3), paren(theirRegard(s, c, 10))) },
       { label: 'Pay part of their tribute from your own purse.', hint: () => '−15,000 denarii; clients +10; their regard +14', blocked: (s) => short(s, 15_000),
         effect: (s, c) => fx.join('Your steward pays the collectors, and the seed-corn stays in the ground', fx.money(s, -15_000), fx.clients(s, 10), paren(theirRegard(s, c, 14))) },
-      { label: 'Tell them Rome must be paid.', hint: () => 'Their regard −8; Moderates +2', effect: (s, c) => fx.join(dismissed(s, c, 8, 'They go home to sell what the collectors have left.'), fx.standing(s, 'moderates', 2)) },
+      { label: 'Tell them Rome must be paid.', hint: () => 'Their regard −8; Backbenchers +2', effect: (s, c) => fx.join(dismissed(s, c, 8, 'They go home to sell what the collectors have left.'), fx.standing(s, 'moderates', 2)) },
     ],
   },
   {
@@ -943,7 +943,7 @@ export const EMBASSY_ASKS: EmbassyAsk[] = [
     answers: [
       { label: 'Send money for the rebuilding.', hint: () => '−20,000 denarii; dignitas +4; their regard +15', blocked: (s) => short(s, 20_000),
         effect: (s, c) => fx.join('Your money rebuilds the baths first, because that is what they ask for', fx.money(s, -20_000), fx.dignitas(s, 4), paren(theirRegard(s, c, 15))) },
-      { label: 'Win them five years\' remission in the Senate.', hint: () => '−10 influence; Moderates −2; their regard +12',
+      { label: 'Win them five years\' remission in the Senate.', hint: () => '−10 influence; Backbenchers −2; their regard +12',
         effect: (s, c) => fx.join(`Five years free of tribute${s.year > 17 ? ', as Tiberius gave the twelve cities of Asia after the great earthquake' : ', and the Fathers grant it'}`, fx.influence(s, -10), fx.standing(s, 'moderates', -2), paren(theirRegard(s, c, 12))) },
       { label: 'Send your condolences, in a letter to be read to their council.', hint: () => 'Their regard −6', effect: (s, c) => dismissed(s, c, 6, 'The letter is read in a council house with no roof.') },
     ],

@@ -268,6 +268,19 @@ export function capitalIn(id: string, year: number): [string, number, number] | 
   return later ? [later[1], later[2], later[3]] : CAPITALS[id];
 }
 
+/** The cities the emperors lived in when they no longer lived at Rome: Milan and Trier from Maximian's day (Latin Panegyrics 10
+ *  and 11; Ausonius, Order of Famous Cities), Sirmium and Antioch, and Constantinople from its dedication on 11 May 330.
+ *  Milan was given up for Ravenna in 402 and the court had left Trier by about 395. */
+export const COURT_CITIES: { name: string; lon: number; lat: number; from: number; to?: number }[] = [
+  { name: 'Treveri', lon: 6.64, lat: 49.75, from: 286, to: 395 },
+  { name: 'Mediolanum', lon: 9.19, lat: 45.46, from: 286, to: 402 },
+  { name: 'Ravenna', lon: 12.2, lat: 44.42, from: 402 },
+  { name: 'Sirmium', lon: 19.61, lat: 44.97, from: 293, to: 395 },
+  { name: 'Constantinopolis', lon: 28.98, lat: 41.01, from: 330 },
+  { name: 'Antiochia', lon: 36.16, lat: 36.2, from: 293 },
+];
+export const courtCities = (year: number) => COURT_CITIES.filter((c) => year >= c.from && (c.to === undefined || year < c.to));
+
 /** The great roads, drawn once built. */
 export const ROADS: { name: string; from: number; pts: LonLat[] }[] = [
   { name: 'Via Appia', from: -312, pts: [[12.5, 41.9], [13.2, 41.3], [14.25, 41.08], [14.78, 41.13], [17.24, 40.47], [17.94, 40.64]] },

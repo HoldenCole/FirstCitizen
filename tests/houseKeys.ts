@@ -21,7 +21,7 @@ battleGroundOpen beard_* blackBanquetSeen brShare_* brTurned_* britCall britLoan
 caesarLoanDue calendarDrift calendarReformed cannAfrica cannAfricaFrom cannHeard cannRange cannRanks cannensis capt captCannae captFriend captFrom
 captNext captPeril captPrice captServed captSold captSoldNews captTries captatioAt captatioVisit captatioVisits caristiaAt case_* catilineVote cd_*
 censorDined censorUntil cgWait_* cheats childDog childTriumphSeen christianHouse circusCaesar_* circusLastName civLast cladesAquila cladesMancinusAt
-cladesVarusNews cladesWarFrom cladesWarProg clades_* clades_varus clemency cmFrom cmPost cme_gladius cme_indi cme_theatrum coa_* collegaShut
+cladesVarusNews cladesWarFrom cladesWarProg cladesWarWon clades_* clades_varus clemency cmFrom cmPost cme_gladius cme_indi cme_theatrum coa_* collegaShut
 collegaSkyN collegaSkyYear collegaVoidYear collegaYear colonies commendYear compitaliaWait compitaliaYear consiliumYear contioAt contractsLet
 contubAshesAt contubFeverAt contubFlogAt contubLetterAt contubOrphanUntil contubWardsUntil conventusAppealAt conventusCaseAt conventusTourV
 conventusTourYear convivaAt convivaCrystal convivaOpen cp_* cp_freedman cp_heir cp_prefect cp_stoic cp_wife creditCrisisSeen crowdAt crown_*
@@ -76,6 +76,7 @@ oldHeadSeal paterEpistAt paterEpistN paterGraece
 hn_cicero_exile sb_cinna inimAt inimN libKinEndAt libKinFree libKinPaid
 `);
 export const KEPT_SFLAGS = list(`
+vowHis
 fastiOut_* toldPrinceps
 throneTold nurseDead libKin libKinId libPatron battleDeploySeen
 suiTold resUsed magni heresOf

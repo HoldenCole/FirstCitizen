@@ -25,6 +25,9 @@ export const END: Record<End, string[]> = {
   won: [
     'The consul does not trouble to count. "That side seems the larger," he says, which is what consuls always say, and he is looking at yours.',
     'It is plain enough before the last of them have found a place to stand. The consul looks from one side to the other, once, and gives it to yours.',
+    'The consul has his arm out before anyone has asked him for it, and it is pointing at you. "I need not trouble the clerks," he says.',
+    'You look round for somebody to stand next to, and find that you cannot move for people. The consul looks across at the other side as one looks at a table after dinner.',
+    'An old man on the front bench has not got up for either side, and says that he can see from there. The consul can see too. It is yours.',
     'The other side has begun to drift towards the door before the consul has opened his mouth. He gives it to you, and nobody asks for a count.',
   ],
   wonNear: [

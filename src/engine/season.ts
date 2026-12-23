@@ -105,7 +105,11 @@ function soldierSeason(s: GameState, sol: Soldier): void {
   // midsummer: your post brings a decision of its own
   if (war && s.month === 5 && chance(s, 0.8)) {
     const id = `moment_${sol.role ?? 'line'}`;
-    if (EVENTS[id] && !pending(s, id)) s.pending.push({ eventId: id, ctx: { war: war.id } });
+    // each of them is a thing that happens to a man once in a while, not every June
+    if (EVENTS[id] && !pending(s, id) && s.year - (sol.moments?.[id] ?? -9999) >= 6) {
+      (sol.moments ??= {})[id] = s.year;
+      s.pending.push({ eventId: id, ctx: { war: war.id } });
+    }
   }
   // autumn: spoils and credit
   if (s.month === 9 && sol.season?.year === s.year && !pending(s, 'season_end')) s.pending.push({ eventId: 'season_end', ctx: {} });

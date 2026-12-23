@@ -152,7 +152,7 @@ ACTIONS.push(
     arg: {
       kind: 'route', label: 'Your edict on debts',
       options: (s) => [
-        { value: 'creditors', label: 'Strict: contracts are sacred, debtors pay in full', detail: 'Optimates and Moderates +; Populares −; grateful lenders send gifts' },
+        { value: 'creditors', label: 'Strict: contracts are sacred, debtors pay in full', detail: 'Optimates and Backbenchers +; Populares −; grateful lenders send gifts' },
         { value: 'debtors', label: 'Merciful: interest capped, no seizure of the debtor’s person', detail: 'Populares and the plebs +; Optimates −; unrest falls' },
         { value: 'equity', label: 'Equitable: judge each case on its merits', detail: `Learning check, ${Math.round(edictEquityOdds(s) * 100)}%: dignitas +8 and influence +4 for a reputation for justice; otherwise dignitas −2 for dithering` },
       ],
@@ -247,8 +247,8 @@ ACTIONS.push(
     arg: {
       kind: 'route', label: 'Terms for the publicani',
       options: () => [
-        { value: 'strict', label: 'Strict terms: the state takes its full share', detail: 'Treasury +2,000,000; the equites and Moderates resent you' },
-        { value: 'generous', label: 'Generous terms, and a quiet share for yourself', detail: '+60,000 denarii; Moderates +8; corruption rises; prosecution risk' },
+        { value: 'strict', label: 'Strict terms: the state takes its full share', detail: 'Treasury +2,000,000; the equites and Backbenchers resent you' },
+        { value: 'generous', label: 'Generous terms, and a quiet share for yourself', detail: '+60,000 denarii; Backbenchers +8; corruption rises; prosecution risk' },
       ],
     },
     run: (s, c) => {
@@ -296,12 +296,24 @@ const Q_POSTS: Record<string, { name: string; desc: string }> = {
   provincialis: { name: 'Quaestor of a province', desc: 'Keeper of a governor’s accounts abroad: help him plunder, or keep honest books — and copies.' },
 };
 
+/** What the same lots were called, and were worth, once there was an emperor: his own quaestor read his letters to the Senate
+ *  (Tacitus, Annals 16.27; Digest 1.13.1); the treasury went to prefects for good in AD 56 (Annals 13.29), and Ostia and the
+ *  other Italian posts were abolished in 44 (Dio 60.24). From Diocletian on no province had a quaestor. */
+export function quaestorLot(s: GameState, post: string): { name: string; desc: string } {
+  if (s.year < -27) return Q_POSTS[post];
+  if (post === 'militaris') return s.year < 285
+    ? { name: 'Quaestor to Caesar', desc: 'When the emperor writes to the Senate, it is you who stand up and read it. You are not asked what you think of it.' }
+    : { name: 'Quaestor on the emperor\'s list', desc: 'Your name came down from the palace. You read his letters to the Senate when there are any, and you pay for the December games yourself.' };
+  if (post === 'urbanus' && !(s.year >= 44 && s.year < 56)) return { name: 'Quaestor of the city', desc: 'The treasury is in other hands now. You keep the decrees of the Senate, and see that every copy says the same.' };
+  return Q_POSTS[post];
+}
+export const quaestorLotsNow = (s: GameState): string[] => Object.keys(Q_POSTS).filter((p) => !(p === 'ostiensis' && s.year >= 44) && !(p === 'provincialis' && s.year >= 285));
 /** Called when the player takes up the quaestorship. */
 export function quaestorLots(s: GameState): void {
   // a man elected in his absence, already at the head of an army or on a governor's staff, draws no other lot
   if (s.player.command) { log(s, 'You are quaestor in your absence. Your command stands in the place of a lot, and you keep your army.', 'politics'); return; }
   if (s.player.staffPost) { s.sflags.quaestorPost = 'provincialis'; log(s, 'You are quaestor in your absence. You draw no lot, and keep the accounts of the governor you are already serving.', 'politics'); return; }
-  const posts = Object.keys(Q_POSTS);
+  const posts = quaestorLotsNow(s);
   const drawn = pick(s, posts);
   const alt = pick(s, posts.filter((p) => p !== drawn));
   s.pending.push({ eventId: 'quaestor_lots', ctx: { drawn, alt } });
@@ -323,19 +335,19 @@ function takePost(s: GameState, post: string): string {
     post = 'urbanus';
   }
   s.sflags.quaestorPost = post;
-  if (post === 'militaris') return fx.join(`You are ${Q_POSTS[post].name}.`, fx.improve(s, 'martial'), fx.dignitas(s, 8));
+  if (post === 'militaris') return fx.join(`You are ${quaestorLot(s, post).name}.`, fx.improve(s, s.year < -27 ? 'martial' : 'oratory'), fx.dignitas(s, 8));
   if (post === 'ostiensis') return `You are ${Q_POSTS[post].name}. (New duty: Hasten the Grain Ships)`;
-  return fx.join(`You are ${Q_POSTS[post].name}.`, fx.influence(s, 5), '(The accounts are yours to keep — or to skim.)');
+  return fx.join(`You are ${quaestorLot(s, post).name}.`, fx.influence(s, 5), s.year < -27 ? '(The accounts are yours to keep — or to skim.)' : '');
 }
 
 const OFFICE_EVENTS: Record<string, EventDef> = {
   quaestor_lots: {
     id: 'quaestor_lots', image: '🎲', title: () => 'The Lot of the Quaestors',
-    text: (_s, c) => `The new quaestors draw lots for their duties. Yours: ${Q_POSTS[String(c.drawn)].name} — ${Q_POSTS[String(c.drawn)].desc}\n\nA colleague drew ${Q_POSTS[String(c.alt)].name}: ${Q_POSTS[String(c.alt)].desc}`,
+    text: (s, c) => `The new quaestors draw lots for their duties. Yours: ${quaestorLot(s, String(c.drawn)).name} — ${quaestorLot(s, String(c.drawn)).desc}\n\nA colleague drew ${quaestorLot(s, String(c.alt)).name}: ${quaestorLot(s, String(c.alt)).desc}`,
     options: [
-      { label: 'Accept the lot.', hint: (_s, c) => { const p = String(c.drawn); return `${Q_POSTS[p].name}: ${p === 'militaris' ? 'martial +1, dignitas +8' : p === 'ostiensis' ? 'a new duty, Hasten the Grain Ships' : p === 'provincialis' ? 'you join a governor\'s staff abroad (the city treasury if none needs you)' : 'influence +5'}`; }, effect: (s, c) => takePost(s, String(c.drawn)) },
+      { label: 'Accept the lot.', hint: (s, c) => { const p = String(c.drawn); return `${quaestorLot(s, p).name}: ${p === 'militaris' ? `${s.year < -27 ? 'martial' : 'oratory'} +1, dignitas +8` : p === 'ostiensis' ? 'a new duty, Hasten the Grain Ships' : p === 'provincialis' ? 'you join a governor\'s staff abroad (the city treasury if none needs you)' : 'influence +5'}`; }, effect: (s, c) => takePost(s, String(c.drawn)) },
       {
-        label: 'Arrange a swap with your colleague.', hint: (s, c) => `For ${Q_POSTS[String(c.alt)].name}: intrigue check ${Math.round(swapChance(s) * 100)}%; you will owe him a favour; otherwise you keep the lot you drew`,
+        label: 'Arrange a swap with your colleague.', hint: (s, c) => `For ${quaestorLot(s, String(c.alt)).name}: intrigue check ${Math.round(swapChance(s) * 100)}%; you will owe him a favour; otherwise you keep the lot you drew`,
         effect: (s, c) => {
           if (fx.roll(s, swapChance(s))) {
             const col = colleagueOf(s, 'quaestor');

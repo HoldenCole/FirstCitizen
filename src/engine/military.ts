@@ -148,6 +148,7 @@ export function endWar(s: GameState, war: War, won: boolean, told = false): void
   const w = s.world;
   const rec = recordOf(s, war) ?? LIMES_RECORD.find((r) => r.name === war.name && r.province === war.province && absMonth(s) >= recordStart(r) && absMonth(s) <= recordEnd(r));
   w.wars = w.wars.filter((x) => x !== war);
+  if (s.sflags.cladesWar === war.id) s.flags.cladesWarWon = won ? 1 : 0; // for the man who was in it (engine/clades.ts)
   const prov = PROVINCES[war.province];
   const cmd = s.player.command;
   if (cmd && cmd.war === war.id && cmd.campaign) cmd.campaign.wins = 0; // a new war, if one comes, is counted afresh
@@ -350,7 +351,7 @@ export function startRecordWars(s: GameState): void {
     if (cmd && cmd.province === r.province) {
       muteDays(s, r);
       log(s, line, 'war');
-      if (!cmd.war) {
+      if (!cmd.war && cmd.legions) { // a governor without soldiers has no part in it
         cmd.war = war.id;
         log(s, `This war is yours to fight: you hold the command in ${provinceNameIn(r.province, s.year)}.`, 'war');
       }
@@ -399,6 +400,7 @@ export function endRecordWar(s: GameState, war: War, r: AnnalWar): void {
     else if (war.progress <= RECORD_LOSS) endWar(s, war, false);
     else {
       s.world.wars = s.world.wars.filter((x) => x !== war);
+      if (s.sflags.cladesWar === war.id) s.flags.cladesWarWon = 2;
       cmd.war = undefined;
       if (cmd.campaign) cmd.campaign.wins = 0;
       log(s, `PEACE: the war against ${war.name} in ${provinceNameIn(war.province, s.year)} ends in terms. Neither side has broken the other, and your legions go back to their camps.`, 'war');
@@ -412,6 +414,7 @@ export function endRecordWar(s: GameState, war: War, r: AnnalWar): void {
   delete s.sflags[`lrp_${r.id}`];
   if (r.outcome === 'peace') {
     // neither a victory nor a defeat: the court keeps its mind as it was
+    if (s.sflags.cladesWar === war.id) s.flags.cladesWarWon = 2;
     s.world.wars = s.world.wars.filter((x) => x !== war);
     tellOnce(s, r, 'e', r.endBy, text && `PEACE: ${text}`, 'war');
     return;

@@ -240,6 +240,7 @@ export function enactPeace(s: GameState, params: Record<string, string | number>
   const terms = termsText(s, war); // an old save's motion may carry a sum Rome was to pay ('ind'): the Republic pays none
   const enemies = warEnemies(s, war); // read before the war is gone: its allies fight beside it only while it burns
   w.wars = w.wars.filter((x) => x !== war);
+  if (s.sflags.cladesWar === war.id) s.flags.cladesWarWon = 2;
   w.stability = clamp(w.stability - PAX.stability, 0, 100);
   w.militaryStrength = clamp(w.militaryStrength - PAX.military, 0, 100);
   const cmd = s.player.command;

@@ -54,6 +54,8 @@ function asiaPays(s: GameState): void {
   else log(s, 'The Asian tax company has quarrelled with the cities of the province and pays nothing this year. Your share is gone.', 'bad');
 }
 
+/** The allies were given the citizenship already, by a bill in this game (the House or the tribes may carry it before 90 BC). */
+const lawStands = (s: GameState) => s.laws.some((l) => l.id === 'lex_civitate');
 const adult = (s: GameState) => player(s).alive && age(s, player(s)) >= 16 && !player(s).exiled;
 
 ARCS[ARC] = {
@@ -67,8 +69,8 @@ ARCS[ARC] = {
       after: (s) => {
         enact(s, 'lex_frumentaria', 'The Sempronian grain law is in force: grain from the state at six and a third asses the measure, every month, for every citizen who queues for it.');
       } },
-    { year: -122, month: 5, eventId: 'gg_drusus', present: inTheCity,
-      absent: (s) => `News from Rome: ${g(s)}, tribune a second time, has proposed the citizenship for the Latins. The Senate's own tribune, Livius Drusus, outbids him with twelve colonies of three thousand each, and the consul Fannius asks the people whether they mean to share their seats at the games with strangers. The bill fails.`,
+    { year: -122, month: 5, eventId: (s) => (lawStands(s) ? 'gg_stands' : 'gg_drusus'), present: inTheCity,
+      absent: (s) => lawStands(s) ? `News from Rome: the citizenship of the allies is law, and the consul Fannius goes about asking the people whether there is still room for them at the games. The Senate has a tribune of its own, Livius Drusus, who promises twelve colonies of three thousand each.` : `News from Rome: ${g(s)}, tribune a second time, has proposed the citizenship for the Latins. The Senate's own tribune, Livius Drusus, outbids him with twelve colonies of three thousand each, and the consul Fannius asks the people whether they mean to share their seats at the games with strangers. The bill fails.`,
       after: asiaPays },
     { year: -121, month: 0, eventId: 'gg_decree', present: (s) => inTheCity(s) && player(s).senator,
       absent: () => 'News from Rome: a quarrel on the Capitol, and the consul\'s attendant Antyllius stabbed with writing-styluses. The Senate has passed, for the first time, a decree that the consuls should "see to it that the Republic takes no harm". The consul Opimius has called out the senators and the knights in arms.' },
@@ -83,6 +85,17 @@ ARCS[ARC] = {
 };
 
 const EV: Record<string, EventDef> = {
+  // the allies have their citizenship already in this game: what is left to fight about is the law that stands
+  gg_stands: {
+    id: 'gg_stands', image: '🏛', arc: tag(3), title: () => 'Room at the Games',
+    valid: inTheCity,
+    text: (s) => `The allies are citizens. It has been cut in bronze and put up on the Capitol, and people go to look at it. A family from Tibur has come in on a cart, all nine of them, and the grandfather puts his finger in the letters.\n\nThe consul Fannius does not say that the law is bad. He only asks questions. When you go to the games now, he says to the crowd, will there be a place for you? When the corn is given out, how long is the queue? And the Senate has a tribune of its own, Marcus Livius Drusus, who has twelve colonies to give away, and asks nothing for them. ${g(s)} looks tired. It was his law, he says, whoever carried it, and they have started to hate him for it.`,
+    options: [
+      { label: 'Make a place for the family from Tibur.', hint: () => '+4 standing with the Populares, −4 with the Optimates; clients +2; stress −2', effect: (s) => fx.join('You sit them in your own row, all nine. The grandfather does not look at the games much. He looks at the people looking at him, and by the third race somebody has passed him a cushion', fx.standing(s, 'populares', 4), fx.standing(s, 'optimates', -4), fx.clients(s, 2), fx.stress(s, -2), takeSide(s, ARC, 1, 'Stood by the citizenship of the allies, with Gaius Gracchus')) },
+      { label: 'Back Drusus and his colonies.', hint: () => '+6 standing with the Optimates, popularity +2; Gracchus will not forget it (his opinion −20)', effect: (s) => { const gg = living(s, 'gaius_g'); if (gg) gg.opinion = Math.max(-100, gg.opinion - 20); return fx.join('Twelve colonies that will never be founded, and the crowd loves them', fx.standing(s, 'optimates', 6), fx.popularity(s, 2), takeSide(s, ARC, -1, 'Backed Livius Drusus against Gaius Gracchus')); } },
+      { label: 'Ask Fannius how long he waits for his own corn.', hint: (s) => `Oratory check: ${Math.round(fx.checkChance(s, 'oratory', 12) * 100)}%, popularity +5 and dignitas +2; otherwise dignitas −2`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 12)) ? fx.join('There is a pause, in which everybody pictures the consul Fannius in a queue. Then the laugh begins at the back', fx.popularity(s, 5), fx.dignitas(s, 2)) : fx.join('"Longer than I did last year," says Fannius at once, and he gets the laugh, and not you', fx.dignitas(s, -2))) },
+    ],
+  },
   gg_grain: {
     id: 'gg_grain', image: '🌾', arc: tag(2), title: () => 'Grain and the Juries',
     valid: inTheCity,
@@ -91,7 +104,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Speak for the grain law.', hint: () => '+6 standing with the Populares, popularity +5, −4 with the Optimates', effect: (s) => fx.join('The crowd outside the Curia cheers your name', fx.standing(s, 'populares', 6), fx.popularity(s, 5), fx.standing(s, 'optimates', -4), takeSide(s, ARC, 1, 'Spoke for Gaius Gracchus\' grain law')) },
       { label: 'Speak against it: the treasury cannot bear it.', hint: () => '+6 standing with the Optimates, popularity −4', effect: (s) => fx.join('You read the treasury\'s accounts aloud. The Senate applauds; the street does not', fx.standing(s, 'optimates', 6), fx.popularity(s, -4), takeSide(s, ARC, -1, 'Spoke against Gaius Gracchus\' grain law')) },
       { label: `Buy a share in an Asian tax company.`, blocked: (s) => (s.player.money < ASIA_STAKE ? `You need ${ASIA_STAKE.toLocaleString()} denarii.` : null),
-        hint: () => `−${ASIA_STAKE.toLocaleString()} denarii now; ${Math.round(ASIA_ODDS * 100)}% it returns ${ASIA_RETURN.toLocaleString()} within the year. The knights will count you a friend (+3 standing with the Moderates)`,
+        hint: () => `−${ASIA_STAKE.toLocaleString()} denarii now; ${Math.round(ASIA_ODDS * 100)}% it returns ${ASIA_RETURN.toLocaleString()} within the year. The knights will count you a friend (+3 standing with the Backbenchers)`,
         effect: (s) => { s.flags.asiaStake = 1; return fx.join('Your name goes on the company\'s tablets beside the knights\'', fx.money(s, -ASIA_STAKE), fx.standing(s, 'moderates', 3)); } },
     ],
   },
@@ -152,4 +165,4 @@ const EV: Record<string, EventDef> = {
 Object.assign(EVENTS, EV);
 
 // The premises of Gaius' tribunates (R526, engine/timeline.ts): Gaius alive and free, and the Republic standing.
-gateEvents(EVENTS, ['gr_gaius', 'gg_grain', 'gg_drusus', 'gg_decree', 'gg_aventine'], { present: ['gaius_g'], republic: true });
+gateEvents(EVENTS, ['gr_gaius', 'gg_grain', 'gg_drusus', 'gg_stands', 'gg_decree', 'gg_aventine'], { present: ['gaius_g'], republic: true });

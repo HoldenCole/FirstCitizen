@@ -58,6 +58,7 @@ import { isProdigy, studied } from '../engine/education';
 import { COURSES } from '../data/schools';
 import { FocusBar } from './focus';
 import { BOARD_BY_ID } from '../engine/boards';
+import { vowLine } from '../engine/propositumState';
 import { MAX_FRIENDS } from '../engine/childhood';
 
 // ————————————————— Overview —————————————————
@@ -160,8 +161,10 @@ export function Overview({ s }: { s: GameState }) {
   const r = rankOf(s, pc);
   const goals = nextGoals(s);
   const heir = currentHeir(s);
+  const vow = vowLine(s);
   const goalsCard = (
     <div class="card hl ov-next">
+      {vow && <><h3>What you want</h3><p class="ov-vow">{vow.head}</p><p class="small muted ov-vow-state">{vow.state} What would settle it: {vow.means}.</p></>}
       <h3>What next?</h3>
       <ul style={{ margin: 0, paddingLeft: 18 }}>
         {goals.map((g, i) => <li key={i}><Goal text={g} /></li>)}
@@ -586,7 +589,7 @@ export function Career({ s }: { s: GameState }) {
   return (
     <div>
       <Section title="The Course of Honours" latin="Cursus Honorum" />
-      <div class="card career-next">
+      <div class="card">
         <h3>Elections — {monthsFor(s.year)[pollMonth(s)]} {yearLabel(marchYear(addYears(pollYear(s), 1)) ? addYears(pollYear(s), 1) : s.year)}</h3>
         {cand ? (
           <ElectionRace s={s} office={cand.office} />

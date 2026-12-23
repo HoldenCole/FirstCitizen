@@ -160,9 +160,10 @@ const QUAESTOR_WORK: Record<string, string> = {
   militaris: 'Your lot is a consul\'s army, and its pay. The chests are counted out to you by a man who has done it for eleven quaestors, and you sign for each of them.',
   provincialis: 'Your lot is a province, and a governor\'s accounts. The clerk who goes with them has seen eleven quaestors come and go. He shows you where to sign, and then he shows you where to sign again.',
 };
+const CAESARS_QUAESTOR = 'You are to read out the emperor\'s letters to the Senate. One comes on your third morning. It is about aqueducts. You practised it at home before supper, with your household sitting in a row, and now you find that there is a word in the second line which was not there when you practised.';
 Object.assign(EVENTS.senate_enrolled, {
   stage: (s: GameState): StageAsk => (keepsTreasury(s) ? { kind: 'honour', set: 'treasury', title: 'Quaestor', place: 'The Temple of Saturn' } : { kind: 'honour', set: 'curia', title: 'Quaestor', place: s.player.inRome ? 'The Senate House' : 'On your post' }),
-  text: (s: GameState, c: Ctx) => !keepsTreasury(s) ? `${QUAESTOR_WORK[s.sflags.quaestorPost ?? ''] ?? QUAESTOR_WORK.urbanus}\n\n${enrolled(s, c)}` : `${housesBefore(s, 'quaestor')
+  text: (s: GameState, c: Ctx) => !keepsTreasury(s) ? `${(s.year >= -27 && s.sflags.quaestorPost === 'militaris' ? CAESARS_QUAESTOR : undefined) ?? QUAESTOR_WORK[s.sflags.quaestorPost ?? ''] ?? QUAESTOR_WORK.urbanus}\n\n${enrolled(s, c)}` : `${housesBefore(s, 'quaestor')
     ? 'The key of the treasury has a mark on it, where a man of your house once used it to open an oyster. The chief clerk has told the story to nine quaestors since. He tells it to you now, and gives you the key.'
     : 'They give you the key of the treasury at the temple of Saturn, and it is as long as your hand. The chief clerk has seen eleven quaestors come and go. He shows you where to sign, and then he shows you where to sign again.'} ${s.world.treasury < 0 ? `The state owes ${fmtMoney(-s.world.treasury)} denarii.` : `Behind the door are ${fmtMoney(s.world.treasury)} denarii, and all of it is somebody else's.`}\n\n${enrolled(s, c)}`,
 } satisfies Partial<EventDef>);

@@ -1,4 +1,8 @@
 [
+{"id":"gg_stands","sc":"gracchi","y":-122,"c":{},"d":{"month":5},"me":{"birthYear":-153},"pl":[],"fam":[]},
+{"id":"propos_ask","sc":"gracchi","y":-139,"c":{"again":0},"d":{"month":6},"me":{"birthYear":-162},"pl":[],"fam":[]},
+{"id":"propos_try","sc":"gracchi","y":-130,"c":{"k":"own","n":1},"d":{"month":6,"player":{"money":5000},"sflags":{"vow":"own"}},"me":{"birthYear":-162},"pl":[],"fam":[]},
+{"id":"propos_met","sc":"gracchi","y":-110,"c":{"k":"first"},"d":{"month":6,"sflags":{"vow":"first"}},"me":{"birthYear":-162,"offices":[{"office":"consul","year":-111}]},"pl":[],"fam":[]},
 {"id":"intro","sc":"nero","y":68,"c":{},"d":{"month":1,"player":{"money":45009},"sflags":{"inheritedFoe":"@f:Acilius"}},"me":{},"pl":[{"id":"x1","familyId":"@f:Claudius"}],"fam":[]},
 {"id":"election_won","sc":"trajan","y":111,"c":{"office":"quaestor","place":1,"of":31},"d":{"month":7},"me":{"birthYear":82},"pl":[{"id":"x1","familyId":"@f:Ulpius"}],"fam":[]},
 {"id":"election_lost","sc":"social","y":-88,"c":{"office":"military_tribune","place":27,"of":37,"winner":"x1"},"d":{"month":7},"me":{"birthYear":-107},"pl":[{"id":"x1","familyId":"@f:Livius","praenomen":"Titus","nomen":"Livius","cognomen":"Salinator"}],"fam":[]},

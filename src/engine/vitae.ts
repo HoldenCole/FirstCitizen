@@ -7,6 +7,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { GRAVE, GRAVE_TITLES, MEDIUM, RUIN_TITLES, RUINS, WANTS, type Grave, type Told0 } from '../data/vitae';
 import { about, saidBy } from './forma';
+import { vowEnd } from './propositumState';
 import { bestFriend } from './intima';
 import * as fx from './effects';
 import { isWard } from './childState';
@@ -113,7 +114,7 @@ const graveOf = (s: GameState, c: Ctx): Grave => {
   const h = player(s);
   return {
     dead: String(c.dead ?? ''), heir: shortName(h), son: h.fatherId === c.deadId || h.motherId === c.deadId, young: age(s, h) < 14, boy: !!s.people[String(c.deadId)] && age(s, s.people[String(c.deadId)]) < 16, quiet: !!Number(c.quiet ?? 0), pyre: s.year < 150,
-    steward: String(c.gst ?? 'The steward'), wants: String(c.gwants ?? ''), a: heard(c.ga), b: heard(c.gb), w: heard(c.gw), ...(c.gs ? { field: { did: String(c.gs).split('|')[0], at: String(c.gs).split('|')[1] ?? '' } } : {}), did: String(c.did ?? ''),
+    steward: String(c.gst ?? 'The steward'), wants: String(c.gwants ?? ''), vow: vowEnd(c.gvow), a: heard(c.ga), b: heard(c.gb), w: heard(c.gw), ...(c.gs ? { field: { did: String(c.gs).split('|')[0], at: String(c.gs).split('|')[1] ?? '' } } : {}), did: String(c.did ?? ''),
   };
 };
 const ANSWER: Record<string, string> = { true: '"It is true, and it was wrong."', sorry: '"It is true, and he was sorry for it."', reasons: '"He had his reasons."', out: '"Get out."' };
@@ -132,6 +133,8 @@ Object.assign(EVENTS, {
         // the house remembers whom it answered, and how (engine/heres.ts: the first years of an heir)
         s.sflags.graveWord = `${v.pid}|${x.k ?? ''}`;
       }
+      const vow = c.n === 'end' ? vowEnd(c.gvow) : undefined;
+      if (vow) s.player.houseHistory.push(`${y}: ${c.dead} had wanted ${vow.want.replace(/^that /, '')}. ${['He never had it.', 'He had some of it.', 'He had it.'][vow.score]}`);
       if (c.n === 'end' && c.gwants) s.player.houseHistory.push(`${y}: At forty ${c.dead} had been asked what he still wanted. He had said ${c.gwants}.${x.k === 'some' ? ' He got some of it.' : ''}`);
     },
   }),

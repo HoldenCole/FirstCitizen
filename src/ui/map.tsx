@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { GameState, LogEntry } from '../engine/types';
 import { KNOWN_VIEW, LAKES_PATH, LAND_PATH, MAP_H, MAP_W, RIVERS, project } from '../data/mapPath';
 import { PROVINCES, ROME_LONLAT, isRomanIn, provinceMapName, provinceNameIn } from '../data/world';
-import { POINTERS, POWERS, POWER_HOME, POWER_HOME_WIDE, REGIONS, ROADS, SEAS, capitalIn, type MapRegion } from '../data/mapRegions';
+import { POINTERS, POWERS, POWER_HOME, POWER_HOME_WIDE, REGIONS, ROADS, SEAS, capitalIn, courtCities, type MapRegion } from '../data/mapRegions';
 import { gallicEmperor, holderNow, lostForGood } from '../engine/galliae';
 import { POWER_DEFS, atSeat, nameIn, powerExists, rulerIn, seatIn, type PowerDef } from '../data/powers';
 import { RANGES } from '../data/mapRelief';
@@ -735,6 +735,19 @@ export function mapLayout(s0: GameState, frame: MapFrame, view: View, selected?:
     }
     return null; // no room: the mark stays, and its name shows on hover
   });
+  // R590: the emperors' own cities of the late Empire, each where its name finds room
+  const cities = courtCities(year).map((c) => {
+    const [x, y] = project(c.lon, c.lat);
+    if (x < box.x + 12 * z || x > box.x + box.w - 12 * z || y < box.y + 12 * z || y > box.y + box.h - 12 * z || written.has(c.name)) return null;
+    const size = known ? 18 * z : 14;
+    for (const [tx, ty, a] of [[x + 7 * z, y + 5 * z, 'start'], [x - 7 * z, y + 5 * z, 'end'], [x, y - 8 * z, 'middle'], [x, y + 18 * z, 'middle']] as [number, number, 'start' | 'middle' | 'end'][]) {
+      const b = textBox(tx, ty, c.name, size, a, 0.58);
+      if (b[0] < box.x + 8 * z || b[2] > box.x + box.w - 8 * z || b[1] < box.y + 8 * z || b[3] > box.y + box.h - 8 * z || taken.some((t) => overlaps(t, b))) continue;
+      taken.push(b, [x - 4 * z, y - 4 * z, x + 4 * z, y + 4 * z]);
+      return { name: c.name, x, y, tx, ty, a, size };
+    }
+    return { name: c.name, x, y, tx: 0, ty: 0, a: undefined, size };
+  }).filter((c): c is NonNullable<typeof c> => !!c);
   // the frame's cartouche and compass rose (the known world and the East), and the "you are here" pin, which no road's
   // name or house may sit under
   if (known) {
@@ -1016,7 +1029,7 @@ export function mapLayout(s0: GameState, frame: MapFrame, view: View, selected?:
   }
   // last of all the seas, whose names may move about their own water
   const seas = seaNamesFor(known, z, box, taken);
-  return { seas, known, east, regard, life, z, box, cmd, here, px, py, rx, ry, owners, legendPowers, pointers, LS, powerLabels, peaceLabels, provLabels, romanLands, warArcs, bondLines, roadW, roads, rangeNames, capitals, capNames, friends, acquaintances, refuges, agents, raid, gods, lifeRec, lifeMarks, lifeAt, year, state: s, wanders, journeys, letter, roof, fates };
+  return { cities, seas, known, east, regard, life, z, box, cmd, here, px, py, rx, ry, owners, legendPowers, pointers, LS, powerLabels, peaceLabels, provLabels, romanLands, warArcs, bondLines, roadW, roads, rangeNames, capitals, capNames, friends, acquaintances, refuges, agents, raid, gods, lifeRec, lifeMarks, lifeAt, year, state: s, wanders, journeys, letter, roof, fates };
 }
 
 /** Those your house knows abroad whom the map marks (R450): everyone in the World tab's list (engine/exteri.ts
@@ -1130,7 +1143,7 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
   const step = lifeStep === undefined ? bounds.steps : Math.min(lifeStep, bounds.steps);
   const letterKey = view !== 'life' ? undefined : hover && (hover[0] === '&' || hover[0] === '*') ? hover : letterPick;
   const L = mapLayout(s0, frame, view, selected, view === 'life' && lifeStep !== undefined ? lifeYear(s0, step) : undefined, letterKey);
-  const { known, east, regard, life, z, box, cmd, here, px, py, rx, ry, owners, legendPowers, pointers, powerLabels, peaceLabels, provLabels, romanLands, warArcs, bondLines, roadW, roads, rangeNames, capitals, capNames, friends, acquaintances, refuges, agents, raid, gods, lifeRec, lifeMarks, year } = L;
+  const { cities, known, east, regard, life, z, box, cmd, here, px, py, rx, ry, owners, legendPowers, pointers, powerLabels, peaceLabels, provLabels, romanLands, warArcs, bondLines, roadW, roads, rangeNames, capitals, capNames, friends, acquaintances, refuges, agents, raid, gods, lifeRec, lifeMarks, year } = L;
   // the world of the year shown: this year's, or in the Your-life view the slider's (borders, wars, rulers of that year)
   const s = L.state;
   const past = year < s0.year;
@@ -1472,6 +1485,13 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
               </g>
             );
           })}
+          {cities.map((c) => (
+            <g key={'city' + c.name} data-city={c.name}>
+              <title>{`${c.name}, where the emperors live when they are not on the road`}</title>
+              <circle cx={c.x} cy={c.y} r={2.8 * z} fill="#2b1d14" />
+              {c.a && <text x={c.tx} y={c.ty} text-anchor={c.a} class="map-city" style={{ fontSize: `${c.size}px` }} {...halo}>{c.name}</text>}
+            </g>
+          ))}
           <circle cx={rx} cy={ry} r={3.5 * z} fill="#2b1d14" />
           <text x={rx + 6 * z} y={ry + 13 * z} class="map-rome" {...halo}>Roma</text>
           {/* where he is now (or was, in a past year of the Your-life view); its hover reads the line under the date (R483) */}

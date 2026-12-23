@@ -22,10 +22,14 @@ export const entryMonth = (year: number): number => (marchYear(year) ? 2 : 0);
 /** The month the magistrates of a year of the old kind are elected: January, two months before the Ides of March. */
 const OLD_POLL = 0;
 
+/** The month the votes of a year were held from 153 BC on: Quintilis, but in 59 BC the consul Bibulus put them off by edict until
+ *  the eighteenth of October (Cicero, Letters to Atticus 2.20.6, 2.21.5). */
+const pollsIn = (year: number): number => (year === -59 ? 9 : ELECTION_MONTH);
+
 /** Months from now to the next election; below 0 once this year's has been held (none is ahead before the new year). */
 export function toPolls(s: Clock): number {
   if (marchYear(s.year) && s.month <= OLD_POLL) return OLD_POLL - s.month;
-  return marchYear(s.year + 1) ? 12 + OLD_POLL - s.month : ELECTION_MONTH - s.month;
+  return marchYear(s.year + 1) ? 12 + OLD_POLL - s.month : pollsIn(s.year) - s.month;
 }
 /** The year that names the election now ahead (or just held): the year before the magistrates it makes take office. */
 export const pollYear = (s: Clock): number => (marchYear(s.year) && s.month <= OLD_POLL ? s.year - 1 : s.year);
@@ -41,7 +45,7 @@ export const declareClosed = (s: Clock): boolean => toPolls(s) < LAST_DECLARE;
 /** The first and the last month (0 to 11) in which names are taken for the election ahead. */
 export const declareMonths = (s: Clock): [number, number] => {
   const old = marchYear(s.year + 1);
-  const at = old ? 12 + OLD_POLL : ELECTION_MONTH;
+  const at = old ? 12 + OLD_POLL : pollsIn(s.year);
   return [at - CANVASS, at - LAST_DECLARE];
 };
 /** When the men elected at the last vote enter office. */
@@ -71,7 +75,7 @@ export const termLeft = (s: Clock): number =>
 /** Months since they entered it (0 in their first month). */
 export const termSpent = (s: Clock): number => (s.month < entryMonth(s.year) ? 12 : 0) + s.month - entryMonth(magYear(s));
 /** Months since the last election (0 in its own month, before it is held), and the year that names it. */
-export const sincePolls = (s: Clock): number => s.month - (byOldPoll(s) ? OLD_POLL : ELECTION_MONTH);
+export const sincePolls = (s: Clock): number => s.month - (byOldPoll(s) ? OLD_POLL : pollsIn(s.year));
 export const votedYear = (s: Clock): number => (byOldPoll(s) ? s.year - 1 : s.year);
 /** Was the last election one of the old kind, in January of this year? */
 function byOldPoll(s: Clock): boolean { return marchYear(s.year) && (s.month < ELECTION_MONTH || marchYear(s.year + 1)); }

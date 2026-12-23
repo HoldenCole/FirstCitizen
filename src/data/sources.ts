@@ -164,6 +164,7 @@ export const SOURCES: Record<string, Source> = {
   gr_gaius: { src: 'Plutarch, Gaius Gracchus 2–6' },
   gg_grain: { src: 'Plutarch, Gaius Gracchus 5; Appian, Civil Wars 1.21–22' },
   gg_drusus: { src: 'Plutarch, Gaius Gracchus 8–9; Appian, Civil Wars 1.23' },
+  gg_stands: { src: 'Plutarch, Gaius Gracchus 9 and 12', note: 'In history the bill failed. Fannius\' question about the games is his own (Julius Victor 6.4); the family from Tibur is invented.' },
   gg_decree: { src: 'Plutarch, Gaius Gracchus 13–14; Appian, Civil Wars 1.25' },
   gg_aventine: { src: 'Plutarch, Gaius Gracchus 16–17', note: 'The bridge and Septimuleius are in Plutarch; the boys on the roof are invented.' },
   gg_concord: { src: 'Plutarch, Gaius Gracchus 17; Livy, Periochae 61' },

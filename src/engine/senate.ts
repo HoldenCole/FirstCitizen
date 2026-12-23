@@ -289,7 +289,7 @@ function routineBusiness(s: GameState, presiding: Person): void {
   }]);
   // Moral panics
   const expulsion = expulsionAt(s.year);
-  if (!imperial && !grave && expulsion && (s.flags.lastExpulsion ?? -9999) < s.year - 25) options.push([0.6, () => makeDecreeMotion(s, 'expel_greeks', presiding, { effects: 'Stability +1. Cultured men resent it: Moderate standing suffers for those who vote for it.', ...(expulsion === 'latin' ? { latin: 1 } : {}) }, expulsion === 'latin' ? 'Close the Schools of the Latin Rhetors' : undefined)]);
+  if (!imperial && !grave && expulsion && (s.flags.lastExpulsion ?? -9999) < s.year - 25) options.push([0.6, () => makeDecreeMotion(s, 'expel_greeks', presiding, { effects: 'Stability +1. Cultured men resent it: standing with the Backbenchers suffers for those who vote for it.', ...(expulsion === 'latin' ? { latin: 1 } : {}) }, expulsion === 'latin' ? 'Close the Schools of the Latin Rhetors' : undefined)]);
   // The business of the age and of the year (engine/curiaDay.ts, R543): most of what the House did. Games when there is none.
   options.push([AGENDA, () => {
     const b = nextMatter(s);
@@ -640,7 +640,7 @@ export type Argument = 'tradition' | 'people' | 'pragmatism' | 'invective';
 export const ARGUMENTS: Record<Argument, { name: string; desc: string; weights: Record<Faction, number>; stat: 'oratory' | 'intrigue' }> = {
   tradition: { name: 'Appeal to the mos maiorum', desc: 'Invoke the ways of the ancestors. Moves the Optimates.', weights: { optimates: 1, moderates: 0.45, populares: 0.1 }, stat: 'oratory' },
   people: { name: 'Appeal to the welfare of the people', desc: 'Speak for the plebs and the soldiers. Moves the Populares.', weights: { optimates: 0.1, moderates: 0.45, populares: 1 }, stat: 'oratory' },
-  pragmatism: { name: 'Argue from necessity', desc: 'The treasury, the grain, the frontiers. Moves the Moderates.', weights: { optimates: 0.35, moderates: 1, populares: 0.35 }, stat: 'oratory' },
+  pragmatism: { name: 'Argue from necessity', desc: 'The treasury, the grain, the frontiers. Moves the Backbenchers.', weights: { optimates: 0.35, moderates: 1, populares: 0.35 }, stat: 'oratory' },
   invective: { name: 'Savage the opposing side', desc: 'Ridicule and accusation. Uses Intrigue as well as Oratory; sways everyone a little — and makes enemies.', weights: { optimates: 0.55, moderates: 0.55, populares: 0.55 }, stat: 'intrigue' },
 };
 

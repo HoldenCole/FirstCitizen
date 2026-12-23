@@ -396,8 +396,10 @@ function warNow(s: GameState): { id: string; role: Role } | undefined {
   if (w2) return { id: w2.id, role: 'staff' };
   return undefined;
 }
-/** How it ended: the war's own news this month or last, if it told any, else the way it was going. */
+/** How it ended: what the war's own end wrote down (1 won, 0 lost, 2 on terms), else the war's own news this month or last, if it told any, else the way it was going. */
 function endedWon(s: GameState, name: string, prog: number): boolean {
+  const told = s.flags.cladesWarWon;
+  if (told !== undefined && told !== 2) return told === 1;
   const now = s.year * 12 + s.month;
   for (let i = s.log.length - 1; i >= 0 && i >= s.log.length - 80; i--) {
     const e = s.log[i];
@@ -414,7 +416,7 @@ function warEnds(s: GameState): void {
     const name = s.sflags.cladesWarName ?? 'the enemy';
     const won = endedWon(s, name, s.flags.cladesWarProg ?? 0);
     const months = absMonth(s) - (s.flags.cladesWarFrom ?? absMonth(s)), years = Math.max(1, Math.round(months / 12));
-    const ctx: Ctx = { name, prov: s.sflags.cladesWarProv ?? '', role: s.sflags.cladesWarRole ?? 'ranks', won: won ? 1 : 0, years, months };
+    const ctx: Ctx = { name, prov: s.sflags.cladesWarProv ?? '', role: s.sflags.cladesWarRole ?? 'ranks', won: won ? 1 : 0, years, months, ...(s.flags.cladesWarWon === 2 ? { terms: 1 } : {}) };
     clearWar(s);
     if (player(s)?.alive && !captive(s) && !s.gameOver) s.pending.push({ eventId: 'clades_war_end', ctx });
   }
@@ -429,7 +431,7 @@ function warEnds(s: GameState): void {
 }
 function clearWar(s: GameState): void {
   delete s.sflags.cladesWar; delete s.sflags.cladesWarName; delete s.sflags.cladesWarProv; delete s.sflags.cladesWarRole;
-  delete s.flags.cladesWarProg; delete s.flags.cladesWarFrom;
+  delete s.flags.cladesWarProg; delete s.flags.cladesWarWon; delete s.flags.cladesWarFrom;
 }
 export const WAR_END = { drinkStress: -8, drinkBond: 4, shareCost: 100, shareClients: 2, countMoney: 40, namesStress: -6, curseRegard: -4, cursePop: 2, quietStress: 4,
   dispatchInf: 3, dispatchDig: 2, freeClients: 3, freeMoney: -2000, blameDig: 5, blamePop: -2, legatesDig: 3, legatesStress: 4, payCost: 5000, payPop: 5 } as const;
@@ -439,13 +441,15 @@ EV.clades_war_end = {
   id: 'clades_war_end', image: '🦅', arc: { id: 'clades_war', stage: 1, of: 1 },
   // told full window, with the same pictures as the days of the war (ui/momentArt.ts)
   stage: (s, c) => ({ kind: 'honour', set: Number(c.won) ? 'trophy' : 'retreat', title: `The war against ${String(c.name)}`, place: PROVINCES[String(c.prov ?? '')] ? provinceNameIn(String(c.prov), s.year) : 'In the field' }),
-  title: (_s, c) => (Number(c.won) ? 'The War Is Won' : 'The War Is Lost'),
+  title: (_s, c) => (c.terms ? 'The War Is Over' : Number(c.won) ? 'The War Is Won' : 'The War Is Lost'),
   // a man taken in the same month's rout does not march home with the army (R570)
   valid: (s) => !!player(s)?.alive && !captive(s),
   text: (_s, c) => {
     const m = Number(c.months ?? 12), short = m < 10;
     const yrs = m <= 1 ? 'a month' : short ? `${m} months` : Number(c.years) === 1 ? 'a year' : `${Number(c.years)} years`;
     const name = String(c.name);
+    if (/^Hannibal/.test(name) && Number(c.won)) return `The war with Hannibal is over. ${c.role === 'command' ? 'It was yours at the end.' : `You were in it for ${yrs}, ${c.role === 'staff' ? 'on the general\'s staff' : 'in the ranks'}.`} The envoys who came for the peace were old men, and they asked whether they might see their sons, who are prisoners in Rome. Then the ships were rowed out of the harbour of Carthage, five hundred of them, they say, and set alight. People stood along the sea wall. They cried as though it were the town that was burning.\n\nThe man next to you watched it until there was only smoke. He was born in the year of the Trebia. "What do we do now?" he said.`;
+    if (c.terms) return `The war against ${name} is over. There are terms, and somebody has sworn to them. ${cap1(yrs)} of it, and neither side has broken the other, and you could not say what it was that was settled.\n\n${c.role === 'command' ? 'Your men are waiting to hear what you will say.' : 'The two camps strike their tents on the same morning. A man on the other side lifts his hand to you, and you have lifted yours before you think.'}`;
     if (c.role === 'command') return Number(c.won)
       ? `The war against ${name} is over, and it is yours. ${cap1(yrs)} of marches${short ? '' : ' and winter camps'}, and now the envoys come in with their hair unbound to ask for terms.\n\nIn Rome your name is read out in the Senate and cheered in the streets. Here your men are counting the dead, and looking to you.`
       : `The war against ${name} is lost, and it was yours to lose. ${cap1(yrs)} of it, and now the enemy's terms. In Rome your name is spoken in the Forum the way men speak of Mancinus and Caepio.\n\nYour men are waiting to hear what you will say.`;
