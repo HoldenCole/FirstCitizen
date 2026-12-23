@@ -40,7 +40,7 @@
  {
   "build": "21 Dec",
   "before": "18 Dec",
-  "same_buyers_gave_it": 4.666666666666667,
+  "same_buyers_gave_it": 4.6667,
   "casual": {
    "pay": 3.5,
    "buy_at_10": 6,
@@ -78,7 +78,7 @@
  {
   "build": "22 Dec",
   "before": "21 Dec",
-  "same_buyers_gave_it": 6.333333333333333,
+  "same_buyers_gave_it": 6.3333,
   "casual": {
    "pay": 3.5,
    "buy_at_10": 6,
@@ -116,7 +116,7 @@
  {
   "build": "Cycle 1",
   "before": "22 Dec",
-  "same_buyers_gave_it": 6.833333333333333,
+  "same_buyers_gave_it": 6.8333,
   "casual": {
    "pay": 6,
    "buy_at_10": 18,
@@ -154,7 +154,7 @@
  {
   "build": "Cycle 2",
   "before": "Cycle 1",
-  "same_buyers_gave_it": 10.333333333333334,
+  "same_buyers_gave_it": 10.3333,
   "casual": {
    "pay": 8,
    "buy_at_10": 30,
@@ -192,7 +192,7 @@
  {
   "build": "Cycle 3",
   "before": "Cycle 2",
-  "same_buyers_gave_it": 12.333333333333334,
+  "same_buyers_gave_it": 12.3333,
   "casual": {
    "pay": 9.5,
    "buy_at_10": 42,
@@ -268,7 +268,7 @@
  {
   "build": "Cycle 5",
   "before": "Cycle 4",
-  "same_buyers_gave_it": 15.67,
+  "same_buyers_gave_it": 15.6667,
   "casual": {
    "pay": 9,
    "buy_at_10": 34,
@@ -344,7 +344,7 @@
  {
   "build": "Cycle 7",
   "before": "Cycle 6",
-  "same_buyers_gave_it": 15.67,
+  "same_buyers_gave_it": 15.6667,
   "casual": {
    "pay": 13,
    "buy_at_10": 60,
