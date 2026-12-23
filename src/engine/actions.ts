@@ -561,7 +561,7 @@ export const ACTIONS: ActionDef[] = [
   },
   {
     id: 'canvass', name: 'Canvass for Votes', category: 'politics', desc: 'Walk the Forum with a nomenclator whispering names. Shake every hand.',
-    visible: (s) => !!s.player.candidacy, blocked: notInRome,
+    visible: (s) => !!s.player.candidacy && !s.player.candidacy.play, blocked: notInRome,
     run: (s) => {
       const c = s.player.candidacy!;
       const gain = 1 + (stat(player(s), 'oratory') >= 10 ? 1 : 0) + (player(s).traits.includes('charismatic') ? 1 : 0);
@@ -571,7 +571,7 @@ export const ACTIONS: ActionDef[] = [
   },
   {
     id: 'largitio', name: 'Distribute Largesse', category: 'politics', desc: 'Free dinners, and "gifts" to the men who can deliver the votes. Effective, illegal and risky.',
-    visible: (s) => !!s.player.candidacy, blocked: notInRome,
+    visible: (s) => !!s.player.candidacy && !s.player.candidacy.play, blocked: notInRome,
     arg: {
       kind: 'amount', label: 'How much will you spend?',
       options: (s) => [5_000, 20_000, 60_000, 150_000].map((v) => ({ value: String(v), label: `${v.toLocaleString()} denarii`, disabled: s.player.money < v ? 'Not enough money' : undefined })),

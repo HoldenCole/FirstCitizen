@@ -30,6 +30,7 @@ import {
 import { forget } from './memo';
 import { holdElections, inaugurate, polled } from './elections';
 import { honosKeepsLot, honosMonthly, honosTurn } from './honos';
+import { petitioMonthly } from './comitia';
 import { leadershipMonthly, resolveMotion, scheduleMotion, updateSeats } from './senate';
 import { birthTick, educationTick, yearlyHealth } from './family';
 import { assignCommand, endCommand, monthlyWars, yearlyWars } from './military';
@@ -518,6 +519,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
 
 function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): MonthReport {
   honosTurn(s); // a man who began in office: his errands, and the enemy's, before the vote (R716)
+  petitioMonthly(s); // the canvass he plays: his rivals make their rounds (R722)
   lisBegin(s); // the one long matter of his first two years, and who the enemy is (R703): no dice
   primordiaBegin(s); // what this life opens with, and what it keeps for later (R575)
   throneSeen(s);

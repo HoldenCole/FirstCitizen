@@ -182,6 +182,10 @@ export interface Candidacy {
   omen?: number;
   /** his one great speech from the Rostra has been made (engine/oratio.ts) */
   contio?: 1;
+  /** the canvass and the vote as they are played (engine/comitia.ts, R722); absent when the windows ask, as they always did */
+  play?: import('./comitiaState').Petitio;
+  /** he has left this canvass to the old way (engine/comitia.ts) */
+  quick?: 1;
 }
 
 export interface RivalCandidate {
@@ -563,6 +567,8 @@ export interface ElectionNight {
   rows: { id: string; score: number }[];
   /** the man who had gone round against you, when he was still standing on the day */
   feared?: string;
+  /** he watched this vote part by part (engine/comitia.ts): the count is not told him again */
+  seen?: 1;
 }
 
 export interface PlayerState {

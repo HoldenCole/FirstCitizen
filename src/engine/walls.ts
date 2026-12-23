@@ -29,7 +29,7 @@ const name = (s: GameState) => { const pc = player(s); return `${pc.praenomen} $
 
 export function wallsMonthly(s: GameState): void {
   const c = s.player.candidacy;
-  if (!c || c.year !== pollYear(s) || s.gameOver || s.pending.length || !s.player.inRome || s.flags.wallsSeen === c.year || (imperialNames(s) && s.year >= 14) || !chance(s, 0.12)) return;
+  if (!c || c.play || c.year !== pollYear(s) || s.gameOver || s.pending.length || !s.player.inRome || s.flags.wallsSeen === c.year || (imperialNames(s) && s.year >= 14) || !chance(s, 0.12)) return;
   s.flags.wallsSeen = c.year;
   const mock = !!c.rival && chance(s, 0.5);
   s.pending.push({ eventId: mock ? 'walls_mock' : 'walls_paint', ctx: { who: MOCKERS[Math.abs(s.year + s.stats.monthsPlayed) % MOCKERS.length] } });

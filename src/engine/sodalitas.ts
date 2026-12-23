@@ -26,7 +26,7 @@ function votes(s: GameState, d: number): void {
 
 export function sodalitasMonthly(s: GameState): void {
   const c = s.player.candidacy;
-  if (!c || c.year !== pollYear(s) || imperialNames(s) || s.gameOver || s.pending.length || !s.player.inRome || s.flags.sodalSeen === c.year || !chance(s, 0.12)) return;
+  if (!c || c.play || c.year !== pollYear(s) || imperialNames(s) || s.gameOver || s.pending.length || !s.player.inRome || s.flags.sodalSeen === c.year || !chance(s, 0.12)) return;
   s.flags.sodalSeen = c.year;
   s.pending.push({ eventId: 'sodalitas', ctx: { tribe: TRIBES[Math.abs(s.year * 7 + s.month) % TRIBES.length] } });
 }

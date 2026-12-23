@@ -37,6 +37,7 @@ import { Family, Help, People, Republic } from './family';
 import { HouseEnd } from './houseEnd';
 import { onStage, StageWindow } from './stage';
 import { onFloor, OratioWindow } from './oratio';
+import { atPoll, ComitiaWindow, usePetitio } from './comitia';
 import { FieldWindow, onField } from './fieldGame';
 import { Decisions, newDecisions } from './decisions';
 import { TooltipLayer } from './floating';
@@ -133,7 +134,9 @@ function GameScreen({ s }: { s: GameState }) {
   const pc = player(s);
   const [menu, setMenu] = useState(false);
   cleanPending(s);
-  const spoken = onFloor(s); // a trial or a debate that is played (ui/oratio.tsx)
+  usePetitio(s);
+  const talk = onFloor(s), voted = !talk && atPoll(s); // a trial or a debate that is played (ui/oratio.tsx), or an election (ui/comitia.tsx)
+  const spoken = talk || voted;
   const staged = !spoken && onStage(s); // a big moment takes the whole window (ui/stage.tsx)
   const field = !staged && !spoken && onField(s); // ...and a battle is played there (ui/fieldGame.tsx)
   const told = !!st.lastResult && !(staged && st.stageSaid) && !s.gameOver;
@@ -257,7 +260,8 @@ function GameScreen({ s }: { s: GameState }) {
       <RingLayer s={s} />
       {!st.personId && st.mapView && !s.gameOver && <MapWindow s={s} v={st.mapView} />}
       {/* what came of the last answer is read before the next question is put */}
-      {spoken && !told && <OratioWindow s={s} />}
+      {talk && !told && <OratioWindow s={s} />}
+      {voted && !told && <ComitiaWindow s={s} />}
       {staged && !told && <StageWindow s={s} />}
       {field && !told && <FieldWindow s={s} />}
       {(told ? st.lastResult?.scene : pending) && !s.gameOver && <EventWindow s={s} told={told ? st.lastResult : undefined} />}

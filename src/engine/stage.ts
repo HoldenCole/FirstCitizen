@@ -259,7 +259,7 @@ export function stageView(s: GameState, pe: PendingEvent): StageView | undefined
   if (BY_LAMP.has(id)) v.look.night = true;
   v.tide = clamp(v.tide, 0.04, 0.96);
   if (!v.poll) v.says = kind === 'honour' || kind === 'throne' || kind === 'death' ? '' : v.look.set === 'house' && kind === 'funeral' ? WAKE[fifth(v.tide)] : sayOf(kind, v.unit, v.tide, v.moment, v.look.ground === 'walls');
-  if (kind === 'election' && !v.poll && id !== 'election_won' && id !== 'election_lost') v.says = v.unit === 'none' ? '' : EVE[fifth(v.tide)];
+  if (kind === 'election' && !v.poll && id !== 'election_won' && id !== 'election_lost' || kind === 'election' && !v.groups.length && !v.poll) v.says = v.unit === 'none' ? '' : EVE[fifth(v.tide)];
   const was = kind === 'trial' && v.unit === 'votes' ? s.player.trial?.was : undefined, seen = was === undefined ? 0 : Math.round(v.groups[0].n * was);
   if (was !== undefined && seen !== v.groups[0].yours) v.says += `; it was ${seen} before that`;
   if (v.race) v.says = standing(c, v.race.over);
@@ -406,6 +406,8 @@ function electionView(s: GameState, c: Ctx, id: string, v: StageView): void {
   }
   v.them = rivals.filter((r) => alive(s, r.id));
   v.groups = voters(s, office, v.tide);
+  // he has seen this vote counted part by part (engine/comitia.ts): no other count is made of it
+  if (done && night?.seen) { v.unit = 'none'; v.groups = []; v.step = v.of = 1; }
   const day = DAY_CROWD.of?.(s, id, c);
   if (day) { v.unit = 'none'; v.groups = []; v.says = day.says; v.us.push(...day.us); v.them = day.them; v.poll = { phase: 'count', mine: day.mine, his: day.his, was: day.was, near: day.near }; }
 }

@@ -67,7 +67,7 @@ export const liveRival = (s: GameState) => { const r = s.player.candidacy?.rival
 
 export function electionEveMonthly(s: GameState): void {
   const c = s.player.candidacy;
-  if (!c || c.year !== pollYear(s) || toPolls(s) !== 1 || !s.player.inRome || s.flags.eveYear === s.year) return;
+  if (!c || c.play || c.year !== pollYear(s) || toPolls(s) !== 1 || !s.player.inRome || s.flags.eveYear === s.year) return;
   s.flags.eveYear = s.year;
   // from AD 14 the Senate chooses the magistrates (Tacitus, Annals 1.15): no tribes, no Campus, no prerogative century
   if (senateChooses(s)) { queueSenateEve(s, c.office); return; }

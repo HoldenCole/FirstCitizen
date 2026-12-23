@@ -10,6 +10,8 @@ import { tribusPart } from './tribus';
 import { followingPart } from './followingState';
 import { dynastPart, rivalDynastPart } from './dynastState';
 import { rivalPush, rivalWithdrawn } from './rivalCandState';
+import { petitioPart } from './comitiaState';
+import { PARTS } from '../data/comitia';
 import { kinElectionParts } from './kinState';
 import { decisionElectionParts, isPatrician } from './decisionState';
 import type { Faction, GameState, Person } from './types';
@@ -34,7 +36,7 @@ import { thisMove } from './memo';
 const hisFate = (s: GameState, p: Person, office: string, year: number): boolean => !caesarLost(s) && fated(p, office, year);
 /** History gave him this office in the year after `year`'s elections: a famous man's career (data/contemporaries.ts), or a
  *  consulship of the fasti while history runs on its rails (engine/fasti.ts). */
-const histSeat = (s: GameState, p: Person, office: string, year: number): boolean => hisFate(s, p, office, year) || fastiSeat(s, p.id, office, year) || censorSeat(s, p.id, office, year);
+export const histSeat = (s: GameState, p: Person, office: string, year: number): boolean => hisFate(s, p, office, year) || fastiSeat(s, p.id, office, year) || censorSeat(s, p.id, office, year);
 /** A man the game made who bears a famous man's name in his generation does not hold office under it (R527). */
 const namesake = (s: GameState, p: Person, year: number, exiles?: Person[]): boolean => !!namesakeClash(p, addYears(year, 1), isFastiMan(s, p.id), s.sflags.scenario)
   || inExile(s, p, exiles);
@@ -361,6 +363,9 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
       if (s.flags.amicus && s.sflags.amicusOf === pr.id) parts.push(['Friend of the Princeps', 5]);
     }
   }
+  // what was won from one part of the voters to the next, when the canvass is played (engine/comitia.ts, R722)
+  const went = petitioPart(s, p, PARTS, isPlayer ? 18 - canvassed(s.player.candidacy?.effort ?? 0, 1) : 0);
+  if (went) parts.push([isPlayer ? 'Where you have gone round, and with whom' : 'Where he has gone round', went]);
   const total = parts.reduce((a, [, v]) => a + v, 0);
   return { total, parts };
 }
@@ -378,7 +383,7 @@ function eligibleFame(s: GameState): Person[] {
   return ids.map((id) => s.people[id]).filter(Boolean);
 }
 
-function npcCandidates(s: GameState, office: string, year: number, opts: { fill?: boolean } = {}): Person[] {
+export function npcCandidates(s: GameState, office: string, year: number, opts: { fill?: boolean } = {}): Person[] {
   const seats = seatsFor(s, office, addYears(year, 1));
   const fastiNext = new Set(fastiMen(s, addYears(year, 1)).map((p) => p.id));
   const exiles = exilesNow(s);
@@ -656,8 +661,9 @@ export function fillMagistratesForYear(s: GameState, year: number): void {
 /** The vote you stood in has been held this month already: the count was played out on the day (electionEve.ts holdCount). */
 export const polled = (s: GameState): boolean => toPolls(s) === 0 && !s.player.candidacy && s.player.lastElection?.year === s.year && s.player.lastElection.month === s.month && Object.values(s.electedNext ?? {}).some((x) => x.length);
 
-/** Annual elections, held at the end of the election month. Returns log lines. */
-export function holdElections(s: GameState): void {
+/** Annual elections, held at the end of the election month. Returns log lines. `played`: how the vote the player stood in
+ *  came out, when he has watched it (engine/comitia.ts). */
+export function holdElections(s: GameState, played?: { winners: string[]; ranking: { id: string; score: number }[] }): void {
   const year = pollYear(s); // the year before the term these elections fill (engine/romanYear.ts)
   const pc = player(s);
   let cand = s.player.candidacy;
@@ -677,9 +683,11 @@ export function holdElections(s: GameState): void {
     }
   }
   prepareFasti(s, addYears(year, 1)); // a famous consul seated since January is found now (engine/fasti.ts)
+  const day = cand && cand.year === year ? played : undefined;
+  if (day && cand) s.electedNext[cand.office] = day.winners; // his own vote has been held: those men stand for nothing else
   for (const office of offices) {
     const playerRuns = !!cand && cand.office === office && cand.year === year;
-    const res = runElection(s, office, year, playerRuns);
+    const res = playerRuns && day ? { office, winners: [...day.winners], ranking: day.ranking } : runElection(s, office, year, playerRuns);
     if (office === 'consul') res.winners = consulsOut(s, res.winners);
     s.electedNext[office] = res.winners;
     const names = res.winners.map((id) => shortName(s.people[id]));
