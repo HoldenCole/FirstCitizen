@@ -1,3 +1,4 @@
+import { EVENTS, resolveEvent } from '../src/engine/events';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '../src/engine/newgame';
 import { EVENTS } from '../src/engine/events';
@@ -16,7 +17,10 @@ describe('passing the time', () => {
       const s = createNewGame({ praenomen: 'Marcus', nomen: 'Tullius', background: 'nobilis', seed });
       s.pending = []; s.player.focus = FOCI[0].id;
       for (let i = 0; i < 6 && !s.gameOver; i++) {
-        s.pending = []; const r = passTime(s, 12);
+        // what stopped him is answered, as a player would: a matter left on the table comes back every month
+        for (let g = 0; s.pending.length && g < 20; g++) { const pe = s.pending[0], open = EVENTS[pe.eventId].options.findIndex((o) => !o.blocked?.(s, pe.ctx) && !o.hidden?.(s, pe.ctx)); if (open >= 0) resolveEvent(s, open); if (s.pending[0] === pe) s.pending.shift(); }
+        s.pending = []; if (s.gameOver) break;
+        const r = passTime(s, 12);
         seen += Object.values(r.seen).reduce((a, b) => a + b, 0);
         if (r.stoppedBy) { stopped++; expect(houseSees(r.stoppedBy)).toBeUndefined(); expect(s.pending[0].eventId).toBe(r.stoppedBy); }
         expect(s.pending.some((p) => houseSees(p.eventId))).toBe(false);
