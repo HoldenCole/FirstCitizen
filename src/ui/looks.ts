@@ -30,6 +30,12 @@ export const JEWELS: Options = [['none', 'None'], ['glass', 'Blue glass earrings
 /** the stock of each bloodline: skin, eyes, hair (as scripts/portraits/cast.py shaped their faces) */
 const STOCK: [number, string, string][] = [[1, 'brown', 'dark'], [2, 'brown', 'black'], [1, 'hazel', 'brown'], [1, 'grey', 'dark'], [5, 'brown', 'black'], [0, 'hazel', 'chestnut'], [2, 'brown', 'dark'], [0, 'blue', 'fair'], [4, 'brown', 'black'], [1, 'brown', 'brown'], [1, 'grey', 'dark'], [3, 'hazel', 'black']];
 
+/** Everybody the game draws belongs to a Roman or an Italian house, so ten of the twelve bloodlines are shared out among them. The
+ *  two dark ones came from Africa and the far south: one or two families in a hundred, and never a patrician house or a man of history. A player may choose any. */
+const SOUTH: readonly number[] = [4, 8];
+const ITALY: readonly number[] = STOCK.map((_, i) => i).filter((i) => !SOUTH.includes(i));
+const lineOf = (who: string, old: boolean): number => { const l = hash(`${who}~blood`) % LINES, k = hash(`${who}~from`) >>> 8; return !SOUTH.includes(l) || (!old && k % 10 === 0) ? l : ITALY[(k >>> 4) % ITALY.length]; };
+
 /** A man of history has one face in every game (R599); everybody else has his own in this one. */
 const sameMan = (p: Person): string => p.hist ?? p.id;
 export interface Blood { line: number; skin: number; eyes: string; hue: string }
@@ -38,8 +44,8 @@ const perLine = (female: boolean) => (female ? WOMEN : MEN) / LINES;
  *  anyone of the player's house, so blood is followed down the generations in the house and one step elsewhere: a face
  *  must never change by itself. */
 export function bloodOf(s: GameState, p: Person, depth = 0): Blood {
-  const h = hash(`${sameMan(p)}~blood`), st = STOCK[h % LINES];
-  const own: Blood = { line: h % LINES, skin: p.hist ? Math.min(2, st[0]) : st[0], eyes: st[1], hue: st[2] };
+  const line = lineOf(sameMan(p), !!p.hist || !!s.families[p.familyId]?.patrician), st = STOCK[line];
+  const own: Blood = { line, skin: p.hist ? Math.min(2, st[0]) : st[0], eyes: st[1], hue: st[2] };
   if (p.hist && !p.look) return own;
   const house = p.familyId === s.playerFamilyId;
   const parent = (id: string | undefined) => { const q = id && depth < 8 && (depth === 0 || house) ? s.people[id] : undefined; return q && bloodOf(s, q, depth + 1); };
@@ -187,13 +193,16 @@ export function lookLines(s: GameState, p: Person): LookLine[] {
   return out;
 }
 const shuffled = <T,>(l: readonly T[], seed: string): T[] => l.map((x, i) => ({ x, k: hash(`${seed}~${i}`) })).sort((a, b) => a.k - b.k).map((o) => o.x);
-/** Six people to begin from, as unlike as the cast allows: each of another bloodline, skin and hair. Two turns show all
- *  twelve bloodlines. `ages` are the ages they are drawn at; `settled` says that he will wear the look at that age, and
- *  not from his youth, so that thin hair and a full beard may be offered. The dress is left as it is. */
+/** Six people to begin from, as unlike as the cast allows: each of another bloodline and another hair. They are of the Italian
+ *  bloodlines, with one from the south on every third turn; the others can be had by the line for the face. `ages` are the ages
+ *  they are drawn at; `settled` says that he will wear the look at that age, and not from his youth, so that thin hair and a full
+ *  beard may be offered. The dress is left as it is. */
 export function sixLooks(seed: string, turn: number, female: boolean, ages: readonly number[], settled: boolean): Look[] {
-  const per = perLine(female), t = `${seed}~${turn}`, half = (turn % 2) * 6;
-  const lines = shuffled(Array.from({ length: LINES }, (_, i) => i), `${seed}~${Math.floor(turn / 2)}`).slice(half, half + 6);
-  const byTone = [...lines].sort((x, y) => STOCK[x][0] - STOCK[y][0]), odd = turn % 2 === 1;
+  const per = perLine(female), t = `${seed}~${turn}`, n = ITALY.length, from = (turn * 6) % n;
+  const ring = shuffled(ITALY, seed), lines = Array.from({ length: 6 }, (_, i) => ring[(from + i) % n]);
+  const south = turn % 3 === 2 ? SOUTH[Math.floor(turn / 3) % SOUTH.length] : undefined;
+  if (south != null) lines[hash(`${t}~south`) % 6] = south;
+  const byTone = [...lines].sort((x, y) => STOCK[x][0] - STOCK[y][0]), odd = turn % 2 === 1, tones = [0, 1, 1, 2, 2, 3];
   const hues = [odd ? 'golden' : 'fair', odd ? 'red' : 'chestnut', 'brown', 'dark', 'black', 'black'], eyes = ['blue', 'grey', 'hazel', 'brown', 'brown', 'brown'];
   const walls = shuffled(WALLS.map((_, i) => i), `${t}~wall`), cloths = shuffled(CLOTHS.map((_, i) => i), `${t}~cloth`), beards = shuffled([0, 1, 2, 3, 4, 5], `${t}~beard`);
   return lines.map((line, i) => {
@@ -201,7 +210,7 @@ export function sixLooks(seed: string, turn: number, female: boolean, ages: read
     const who = a < 14 ? (female ? 'g' : 'b') : female ? 'f' : 'm';
     const hair = shuffled(HAIRS[who].map((x) => x[0]).filter((x) => x !== 'none' && (old || (x !== 'receding' && x !== 'bald'))), `${t}~${who}`);
     const beard = who === 'm' && a >= 20 ? (settled ? ['short', 'full', a >= 50 ? 'long' : 'stubble'] : ['short', 'stubble'])[beards[i]] : undefined;
-    const look: Look = { face: line * per + (hash(`${t}~${line}`) % per), skin: tone === 5 && odd ? 6 : tone, hue: hues[tone], eyes: eyes[tone], hair: hair[i % hair.length], cloth: cloths[i], wrap: cloths[i + 1], wall: walls[i] };
+    const look: Look = { face: line * per + (hash(`${t}~${line}`) % per), skin: SOUTH.includes(line) ? STOCK[line][0] : tones[tone], hue: hues[tone], eyes: eyes[tone], hair: hair[i % hair.length], cloth: cloths[i], wrap: cloths[i + 1], wall: walls[i] };
     return { ...look, ...(beard ? { beard } : {}), ...(settled && a >= 45 && beards[i] >= 4 ? { dyed: true } : {}) };
   });
 }

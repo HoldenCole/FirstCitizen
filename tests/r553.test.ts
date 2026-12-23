@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createNewGame } from '../src/engine/newgame';
 import type { GameState, Look, Person } from '../src/engine/types';
-import { BARE, BEARDS, CLOTHS, DRESSES, EYES, faceIndex, FACES_F, FACES_M, HAIRS, HUES, lookLines, MEN, portray, setLook, sixLooks, SKINS, WALLS, WOMEN } from '../src/ui/looks';
+import { BARE, BEARDS, bloodOf, CLOTHS, DRESSES, EYES, faceIndex, FACES_F, FACES_M, HAIRS, HUES, lookLines, MEN, portray, setLook, sixLooks, SKINS, WALLS, WOMEN } from '../src/ui/looks';
 
 const s = createNewGame({ praenomen: 'Marcus', nomen: 'Tullius', background: 'nobilis', seed: 5 }) as GameState;
 const person = (age: number, gender: 'm' | 'f' = 'm', look?: Look): Person => ({ ...s.people[s.playerId], gender, birthYear: s.year - age, birthMonth: 0, look });
@@ -53,12 +53,18 @@ describe('the lines of the face editor', () => {
 });
 
 describe('six to begin from', () => {
-  it('are of six bloodlines, six skins and six heads of hair, and two turns show all twelve bloodlines', () => {
-    for (const female of [false, true]) for (let t = 0; t < 20; t += 2) {
-      const per = (female ? WOMEN : MEN) / 12, a = sixLooks('x', t, female, Array(6).fill(30), true), b = sixLooks('x', t + 1, female, Array(6).fill(30), true);
-      for (const six of [a, b]) for (const k of ['face', 'skin', 'hair', 'wall'] as const) expect(new Set(six.map((x) => x[k])).size, `${female} ${t} ${k}`).toBe(6);
-      expect(new Set([...a, ...b].map((x) => Math.floor(x.face! / per))).size).toBe(12);
-      for (const x of [...a, ...b]) expect(x.dress).toBeUndefined();
+  it('are of six bloodlines and six heads of hair, mostly Italian, and ten turns show all twelve bloodlines', () => {
+    for (const female of [false, true]) {
+      const per = (female ? WOMEN : MEN) / 12, seen = new Set<number>();
+      for (let t = 0; t < 10; t++) {
+        const six = sixLooks('x', t, female, Array(6).fill(30), true), lines = six.map((x) => Math.floor(x.face! / per));
+        for (const k of ['face', 'hair', 'wall'] as const) expect(new Set(six.map((x) => x[k])).size, `${female} ${t} ${k}`).toBe(6);
+        expect(new Set(lines).size).toBe(6); expect(new Set(six.map((x) => x.skin)).size).toBeGreaterThanOrEqual(3);
+        expect(six.filter((x) => x.skin! >= 4).length).toBeLessThanOrEqual(t % 3 === 2 ? 1 : 0);
+        for (const l of lines) seen.add(l);
+        for (const x of six) expect(x.dress).toBeUndefined();
+      }
+      expect(seen.size).toBe(12);
     }
   });
   it('give a youth no thin hair, no full beard and no dye, and stay the same until turned over', () => {
@@ -79,4 +85,13 @@ describe('six to begin from', () => {
 it('no page of a new life has a row of boxed buttons', () => {
   const t = readFileSync('src/ui/title.tsx', 'utf8');
   for (const m of t.matchAll(/class=\{`btn ([^`]*)`\}/g)) expect(m[1]).toMatch(/^small /);
+});
+
+describe('the faces of Rome', () => {
+  it('are Italian for nearly everybody, and always for the men of history', () => {
+    let dark = 0; const n = 6000, lines = new Set<number>();
+    for (let i = 0; i < n; i++) { const b = bloodOf(s, { ...person(30, i % 2 ? 'f' : 'm'), id: `q${i}`, familyId: 'none', fatherId: undefined, motherId: undefined }); lines.add(b.line); if (b.skin >= 4) dark++; }
+    expect(dark / n).toBeGreaterThan(0.005); expect(dark / n).toBeLessThan(0.03); expect(lines.size).toBe(12);
+    for (let i = 0; i < 1000; i++) { const b = bloodOf(s, { ...person(30, 'm'), id: `q${i}`, fatherId: undefined, motherId: undefined, hist: `man${i}` }); expect([4, 8]).not.toContain(b.line); expect(b.skin).toBeLessThanOrEqual(2); }
+  });
 });
