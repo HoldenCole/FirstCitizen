@@ -97,14 +97,14 @@ function OfficeLadder({ s, p }: { s: GameState; p: Person }) {
   if (!all.length) return null;
   const on = (o: string) => o === now || had(o).length > 0, top = all.reduce((t, o, i) => (on(o) ? i : t), -1);
   // he may stand higher than the last rung: there is room for him
-  const gap = 40, h = all.length * gap + 16 + Math.max(0, 28 - (all.length - 1 - top) * gap), y = (i: number) => h - 26 - i * gap, next = p.id === s.playerId ? nextOffice(s) : undefined;
+  const big = store.prefs.textSize / 100, gap = Math.round(40 * big), h = all.length * gap + 16 + Math.max(0, 28 * big - (all.length - 1 - top) * gap), y = (i: number) => h - 6 - gap / 2 - i * gap, next = p.id === s.playerId ? nextOffice(s) : undefined;
   const rail = (x: number) => `<path d="M ${x} ${h - 4} V ${y(all.length - 1) - 22}" stroke="var(--ts-ink)" stroke-width="7" stroke-linecap="round"/><path d="M ${x} ${h - 5} V ${y(all.length - 1) - 21}" stroke="var(--ts-roof)" stroke-width="4.4" stroke-linecap="round"/>`;
   const rungs = all.map((o, i) => (on(o) ? `<path d="M 14 ${y(i)} H 70" stroke="var(--ts-ink)" stroke-width="7"/><path d="M 14 ${y(i)} H 70" stroke="var(--ts-gold)" stroke-width="4.2"/>` : `<path d="M 16 ${y(i)} H 68" stroke="var(--ts-ink)" stroke-width="1.4" stroke-dasharray="4 4" opacity=".6"/>`)).join('');
   const him = `<g transform="translate(42 ${top < 0 ? h - 3 : y(top) - 3}) scale(.6)">${citizen({ border: rankOf(s, p) > 2, arm: 'fold', beard: s.year > 117 && s.year < 312 })}</g>`;
   return (
     <div class="who-ladder" style={{ height: `${h}px` }}>
       <svg viewBox={`0 0 84 ${h}`} width="84" height={h} aria-hidden="true" dangerouslySetInnerHTML={{ __html: DEFS + rail(14) + rail(70) + rungs + (p.gender === 'm' ? him : '') }} />
-      <ul>{all.map((o, i) => <li key={o} class={on(o) ? 'held' : ''} style={{ top: `${y(i) - 20}px` }}>{OFFICES[o].name}<span>{o === now ? 'this year' : had(o).length ? had(o).slice(-2).map(yearLabel).join(', ') : next?.office === o ? `from ${yearLabel(next.year)}` : ''}</span></li>)}</ul>
+      <ul>{all.map((o, i) => <li key={o} class={on(o) ? 'held' : ''} style={{ top: `${y(i) - gap / 2}px` }}>{OFFICES[o].name}<span>{o === now ? 'this year' : had(o).length ? had(o).slice(-2).map(yearLabel).join(', ') : next?.office === o ? `from ${yearLabel(next.year)}` : ''}</span></li>)}</ul>
     </div>
   );
 }
@@ -246,7 +246,7 @@ function Wish({ s }: { s: GameState }) {
   return (
     <section class="who-part">
       <h3>What you want</h3>
-      {vow && <><p class="ov-vow">{vow.head}</p><p class="small muted ov-vow-state">{vow.state} What would settle it: {vow.means}.</p></>}
+      {vow && <><p class="ov-vow">{vow.head}</p><p class="small muted ov-vow-state">{vow.state}{vow.settle}</p></>}
       {a && def ? (
         <>
           <p><b>{def.name}</b>{house ? `: the ${gentes(house.nomen)}` : ''}. {def.desc}</p>

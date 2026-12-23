@@ -53,6 +53,15 @@ export function immuneFromTrial(s: GameState): boolean {
   return (!!o && IMMUNE_OFFICES.includes(o)) || !!s.player.command;
 }
 
+/** When a charge laid against you now is heard, as turn.ts keeps it: a magistrate lays down his office first, a governor
+ *  comes home, and a man away on service comes back to answer. Every scene that brings a charge says it with these. */
+export function trialWhen(s: GameState): string {
+  const p = s.player;
+  return p.command ? 'when you come home from your province' : immuneFromTrial(s) ? 'when you lay down your office' : (p.staffPost || p.soldier || !p.inRome) && !player(s).exiled ? 'when you are back in Rome' : 'next month';
+}
+/** "is next month", "waits until you lay down your office" */
+export const trialIs = (s: GameState): string => { const w = trialWhen(s); return w === 'next month' ? 'is next month' : `waits until ${w.slice(5)}`; };
+
 /** The same for another man: in office, or governing a province. */
 export function npcImmune(s: GameState, p: Person): boolean {
   return (!!p.currentOffice && IMMUNE_OFFICES.includes(p.currentOffice)) || Object.values(npcGovernors(s)).some((g) => g.id === p.id) || sullaInTheEast(s, p);

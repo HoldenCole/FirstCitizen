@@ -43,3 +43,7 @@ export const palm = (x: number, y: number, k: number): string => {
 export const grove = (v: PlaceView, spots: [number, number, number][]): string => spots.map(([x, y, k]) => (v.land === 'north' ? fir(x, y, k * 0.62, v.season === 'winter' && Math.round(x) % 3 === 0) : v.land === 'east' ? palm(x, y, k * 0.9) : tree(x, y, k * 1.4))).join('');
 export const soil = (y: number, v: PlaceView, seed = 11, c = 'hill'): string => land(y, v.land === 'east' ? 'sand' : c, seed, v.land === 'east' && v.season === 'winter' ? 'autumn' : v.season);
 export const sky = (horizon: number, v: PlaceView, at: number): string => open(horizon, v.land === 'east' ? 'summer' : v.season, at, v.land === 'east' ? 'sand' : 'far');
+/** a face on a pillow, looking up */
+export const lying = (hair = 'hair'): string => drawn('M -66 -46 C -74 -46 -78 -52 -76 -58 C -74 -64 -66 -66 -60 -63 L -57 -65 L -56 -61 C -53 -58 -53 -52 -56 -48 C -58 -45 -62 -45 -66 -46 Z', 'skin', 1.3) + drawn('M -66 -45 C -76 -45 -80 -52 -78 -58 C -76 -64 -70 -67 -64 -65 C -70 -60 -71 -53 -66 -45 Z', hair, 1.1) + line('M -61 -59 h 3', 1.2);
+/** a leather tent, seen from its corner */
+export const tentAt = (x: number, y: number, k: number, c = 'toga2'): string => put(drawn('M -46 0 L -30 -46 L 34 -46 L 52 0 Z', c, 1.6) + drawn('M -46 0 L -30 -46 L -14 0 Z', 'wall', 1.5) + drawn('M -36 0 L -30 -38 L -24 0 Z', 'hole', 1.1) + hatch('M 10 -46 L 34 -46 L 52 0 H 20 Z', 'h2') + line('M -10 -44 L 2 0 M 12 -44 L 26 0 M -46 0 l -12 4 M 52 0 l 12 4 M -30 -46 v -8 M 34 -46 v -6', 1.2, 0.8), x, y, k);

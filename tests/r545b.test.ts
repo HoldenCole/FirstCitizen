@@ -5,7 +5,7 @@ import { ACTIONS, courtsCost } from '../src/engine/actions';
 import { hintLine } from '../src/engine/effects';
 import { EVENTS, resolveEvent } from '../src/engine/events';
 import { createNewGame } from '../src/engine/newgame';
-import { placeOf, type Place } from '../src/engine/place';
+import { scenePlace, type Place } from '../src/engine/place';
 import type { GameState } from '../src/engine/types';
 import { player } from '../src/engine/util';
 import { counsel, isNew, markSeen, NEW_FOR } from '../src/ui/counsel';
@@ -40,7 +40,7 @@ describe('every event opens on a place', () => {
     for (const { id, s, told } of cases) {
       const v = sceneOf(s, told);
       if (!PLACES.includes(v.place) || (v.place === 'church' && s.year < 313) || (v.place === 'temple' && s.year >= 392) || (v.place === 'arena' && s.year > 438) || (v.place === 'campus' && s.year >= 14) || v.year !== s.year) wrong.push(`${id} ${v.place} ${s.year}`);
-      if (placeOf(s).home && v.land !== 'italy' && !/^hg_/.test(id)) wrong.push(`${id} ${v.land}`);
+      if (scenePlace(s, id, s.pending[0].ctx).home && v.land !== 'italy' && !/^hg_/.test(id)) wrong.push(`${id} ${v.land}`);
     }
     expect(wrong).toEqual([]);
   });

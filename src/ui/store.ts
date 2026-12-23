@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { GameState } from '../engine/game';
-import { saveToStorage } from '../engine/game';
-import { log } from '../engine/util';
+import { autosaveText, describeSave, loadFromStorage, saveToStorage } from '../engine/game';
+import { log, yearLabel } from '../engine/util';
+import { monthsFor } from '../data/world';
 import { hasSteward } from '../engine/house';
 import type { EventScene } from './eventWindow';
 import type { MonthTurnPage } from './monthTurn';
@@ -115,7 +116,7 @@ export const isTold = (text: string): boolean => text.replace(/[+−-]?\d[\d,.%]
 export const noteTime = (text: string, secs: number): number => (secs > 0 ? secs + Math.min(8, Math.floor(text.length / 80) * 2) : 0);
 
 /** A question put in the game's own window (ui/windows.tsx). */
-export interface Question { title: string; text: string; yes: string; /** the yes destroys something for good */ grave?: boolean; no?: string; run: () => void; alt?: { label: string; run: () => void } }
+export interface Question { title: string; text: string; yes: string; /** the yes destroys something for good */ grave?: boolean; /** it tells of another tab (tellOvertaken) */ tab?: true; no?: string; run: () => void; alt?: { label: string; run: () => void } }
 
 /** What an action came to, and the row it was taken from: its list, and its place there. */
 export interface Deed { id: string; title: string; text: string; list: string; at: number; mk: string }
@@ -173,14 +174,50 @@ class Store {
   saveNow() {
     if (this.saveTimer !== undefined) { clearTimeout(this.saveTimer); this.saveTimer = undefined; }
     if (!this.game) return;
+    if (this.overtaken()) { this.tellOvertaken(); return; }
     keepHeard(this.game.heard);
     const ok = saveToStorage(this.game);
+    if (ok) this.kept = autosaveText();
     if (!ok && !this.saveWarned) {
       this.saveWarned = true;
       this.toast('This game could not be kept: there is no room for it on this machine. Open Saved games in the menu and save it as a file.', true);
     } else if (ok) this.saveWarned = false;
   }
+  /** The autosave as this tab last read or wrote it. Another text there was written by another tab: that game went on, and
+   *  is not written over from here. It is the whole text and not a number beside it, so that an older build of the game open
+   *  in the other tab is seen too, and a second tab that was only opened and shut is not taken for play. */
+  private kept?: string;
+  private toldOf?: string;
+  overtaken(): boolean {
+    if (!this.game || this.kept === undefined) return false;
+    const now = autosaveText();
+    return !!now && now !== this.kept;
+  }
+  /** Says so in this tab, once it is looked at, and offers the game as it stands now. */
+  tellOvertaken() {
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+    const mine = this.game, now = loadFromStorage();
+    if (!mine || !now || (this.question && !this.question.tab)) return;
+    // told once for each month the other tab reaches while this one stays where it is, and not at every save
+    const news = `${this.gameNo}|${mine.year}|${mine.month}|${now.seed}|${now.year}|${now.month}`;
+    if (this.toldOf === news && !this.question) return;
+    this.toldOf = news;
+    const when = (s: GameState): string => `${monthsFor(s.year)[s.month]} ${yearLabel(s.year)}`;
+    const same = now.seed === mine.seed && now.playerFamilyId === mine.playerFamilyId;
+    const theirs = describeSave(now).name;
+    this.ask({
+      tab: true,
+      title: same ? 'The game went on in another tab' : 'Another game is open in another tab',
+      text: `${same ? (when(now) === when(mine) ? `It is ${when(now)} in both, but the game there is the one that is kept.` : `There it is ${when(now)}, and that is the game that is kept. Here it is ${when(mine)}.`) : `There ${theirs} lives in ${when(now)}, and that is the game that is kept.`} Nothing more that is done in this tab will be kept. To save this one all the same, open Saved games in the menu and put it in a place of its own.`,
+      yes: same ? `Go on from ${when(now)}` : 'Open that game here',
+      no: 'Stay here',
+      run: () => { const g = loadFromStorage(); if (g) this.setGame(g); },
+    });
+  }
   setGame(g: GameState | undefined) {
+    // a game is opened here by the player's own hand: from now on this tab keeps it
+    this.kept = g ? autosaveText() : undefined;
+    if (this.question?.tab) this.question = undefined;
     if (g) { const h = loadHeard(); if (h) g.heard = h; } // a save opened again knows what was read in the games since
     this.game = g; this.turned = undefined;
     this.gameNo++;
@@ -310,7 +347,9 @@ export const store = new Store();
 // A deferred autosave must not be lost when the tab is closed, hidden or reloaded.
 if (typeof window !== 'undefined') {
   window.addEventListener('pagehide', () => store.saveNow());
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') store.saveNow(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') store.saveNow(); else if (store.overtaken()) store.tellOvertaken(); });
+  // another tab wrote the autosave: this one says so at once, and the title shows the game as it stands
+  window.addEventListener('storage', (e) => { if (store.overtaken()) store.tellOvertaken(); else if (!store.game && (e.key === null || e.key.startsWith('first-citizen-save'))) store.emit(); });
 }
 
 export function useStore(): Store {

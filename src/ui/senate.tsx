@@ -215,7 +215,7 @@ export function Senate({ s }: { s: GameState }) {
                   <div class="row">
                     {(['for', 'abstain', 'against'] as const).map((v) => (
                       <button key={v} class={`btn ${store.vote === v ? 'primary' : ''}`} onClick={() => { store.vote = v; store.emit(); }}>
-                        {v === 'for' ? 'Aye — walk to the right' : v === 'against' ? 'Nay — walk to the left' : 'Abstain'}
+                        {v === 'for' ? 'Aye — walk to the left' : v === 'against' ? 'Nay — walk to the right' : 'Abstain'}
                       </button>
                     ))}
                   </div>

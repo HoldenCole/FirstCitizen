@@ -17,15 +17,21 @@
 }
 .ev-side ~ .ev-top .ev-titles { padding-top: 24px; }
 .ev-side ~ .ev-top .ev-cast { top: 24px; }
-.ev-side ~ .ev-top .has-cast .ev-titles { min-height: 148px; } .ev-side ~ .ev-top .cast-2 .cast-member, .ev-side ~ .ev-top .cast-3 .cast-member { width: 100px; } .ev-side ~ .ev-top .ev-cast { gap: 10px; } .ev-side ~ .ev-top :is(.cast-2, .cast-3) .ev-titles { min-height: 158px; }
+/* beside the tall picture the faces stand in the line of the title, and the head is as tall as they are: a name of two lines does not run into what is under it */
+@media (min-width: 721px) {
+  .ev-side ~ .ev-top .has-cast { display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: flex-start; }
+  .ev-side ~ .ev-top .ev-cast { position: static; flex: none; gap: 10px; margin: 24px var(--pad) 6px 0; }
+  .ev-side ~ .ev-top .has-cast .ev-titles { flex: 1; min-width: 0; min-height: 0; padding-right: 22px; }
+  .ev-side ~ .ev-top :is(.cast-2, .cast-3) .cast-member { width: 100px; }
+}
 /* on a phone it stays across the head, tall enough to be looked at */
 @media (max-width: 720px) { .ev-band { height: var(--band, 172px); } .ev-cast { top: calc(var(--band, 172px) - 58px); } }
 .ev-side ~ .oc-foot { text-align: left; padding: 14px 0 20px; }
 
 /* ——— the page of a person (ui/character.tsx): the portrait and what goes under it on the left, the telling on the right ——— */
 .modal.modal-who { max-width: 62rem; width: 100%; padding: 26px 34px 28px; }
-.who-page { display: grid; grid-template-columns: 240px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 40px; align-items: start; } .who-side { grid-row: 1 / 3; }
-.who-side > .portrait { cursor: default; margin-bottom: 10px; }
+.who-page { display: grid; grid-template-columns: max(240px, 15rem) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 40px; align-items: start; } .who-side { grid-row: 1 / 3; }
+.who-side > .portrait { cursor: default; width: max-content; margin-bottom: 10px; }
 .modal .who-head h2 { text-align: left; font-size: 1.75rem; line-height: 1.12; margin: 0 40px 6px 0; padding: 0; }
 .who-main p, .who-head p { margin: 0 0 7px; max-width: 44rem; } .who-page .who-is { font-size: 1.09rem; line-height: 1.45; }
 .who-op b { font-family: var(--head); font-size: 1.7rem; font-weight: 400; margin-right: 8px; font-variant-numeric: lining-nums; }
@@ -45,9 +51,10 @@
 .who-act:hover { color: var(--rubric); } .who-act b { font-variant-numeric: lining-nums; }
 .who-shut { margin-top: 8px; font-size: 0.92rem; } .who-shut summary { cursor: pointer; color: var(--ink-2); font-style: italic; padding: 4px 0; } .who-shut p { margin: 4px 0 8px; } .who-shut p span { display: block; color: var(--ink-2); font-style: italic; }
 .who-ladder { position: relative; margin-top: 14px; } .who-ladder svg { position: absolute; left: 0; top: 0; } .who-ladder ul { list-style: none; margin: 0; padding: 0; }
-.who-ladder li { position: absolute; left: 96px; right: 0; line-height: 1.2; height: 40px; display: flex; flex-direction: column; justify-content: center; color: var(--ink-2); font-size: 0.95rem; } .who-ladder .held { color: var(--ink); font-weight: 600; } .who-ladder li span { font-weight: 400; font-style: italic; color: var(--ink-2); font-size: 0.88rem; }
+.modal.modal-who .modal-more { bottom: -28px; }
+.who-ladder li { position: absolute; left: 96px; right: 0; line-height: 1.2; height: 2.5rem; display: flex; flex-direction: column; justify-content: center; color: var(--ink-2); font-size: 0.95rem; } .who-ladder .held { color: var(--ink); font-weight: 600; } .who-ladder li span { font-weight: 400; font-style: italic; color: var(--ink-2); font-size: 0.88rem; }
 @media (max-width: 720px) {
-  .modal.modal-who { padding: 16px 16px 22px; } .who-page { display: flex; flex-direction: column; align-items: stretch; } .who-head { order: -1; }
+  .modal.modal-who { padding: 16px 16px 22px; } .modal.modal-who .modal-more { bottom: -22px; } .who-page { display: flex; flex-direction: column; align-items: stretch; } .who-head { order: -1; }
   .modal .who-head h2 { font-size: 1.45rem; } .who-side { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 14px; justify-items: start; align-items: start; } .who-side > .portrait { width: max-content; } .who-side > .who-do { grid-column: 1 / -1; width: 100%; }
   .who-side > .who-ladder { grid-column: 1 / -1; width: 100%; }
   .who-side .portrait.face.big canvas { width: 136px !important; height: 163px !important; }
@@ -96,7 +103,7 @@ html:not([data-still]) .act-said { animation: said-in 0.35s ease-out; } @keyfram
   .birth-scene { position: absolute; inset: 0 0 0 auto; width: 236px; } .birth-tall { display: block; height: 100%; overflow: hidden; } .birth-wide { display: none; }
 }
 /* the names beside the faces of a full scene: two lines at the most, and what he is on a line of its own */
-.st-name { text-wrap: balance; } .st-name span { white-space: nowrap; }
+.st-name { text-wrap: balance; } .st-name u { text-decoration: none; }
 @media (min-width: 721px) { .st-person { width: auto; max-width: 9.4rem; } .st:not(.st-election) .st-person { max-width: 100%; } }
 /* in an election the chief rival stands alone against you, and both have their names; the board has the rest */
 @media (min-width: 721px) {

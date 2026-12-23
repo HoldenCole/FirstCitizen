@@ -85,7 +85,7 @@ function FaithAndState({ s }: { s: GameState }) {
   const fav = Math.round(r.favour ?? 0);
   const youRule = s.princepsId === s.playerId;
   const cult = { gods: 'Jupiter and the gods of the Capitol', isis: 'Isis, Queen of Heaven', sol: 'Sol Invictus, the Unconquered Sun', christ: 'Christ' }[r.stateCult ?? 'gods'];
-  const ladder = STATUS_NAMES.map((n, i) => <span key={n} class={`tag ${i === st ? 'gold' : ''}`} style={{ opacity: i === st ? 1 : 0.8 }}>{n}</span>);
+  const ladder = STATUS_NAMES.map((n, i) => <span key={n} class={`tag ${i === st ? 'gold' : ''}`}>{n}</span>);
   return (
     <div class="card">
       <h3>Faith and the State</h3>

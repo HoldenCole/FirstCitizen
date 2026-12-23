@@ -14,7 +14,7 @@ import { age, log, player, shortName } from './util';
 import * as fx from './effects';
 import { metRome } from '../data/firstContact';
 import { headHere, headOf, remember, rivals } from './rivalState';
-import { scheduleTrial } from './courts';
+import { scheduleTrial, trialIs } from './courts';
 import { foreignOf, foreignView, powersNow, rulerNow, withholds } from './foreignState';
 import { POWER_DEFS, rulerIn } from '../data/powers';
 
@@ -149,7 +149,7 @@ const EV: Record<string, EventDef> = {
           return fx.join(`You make the charge, but you have no witness who will stand up, and ${name} asks the House whether a man should be slandered for defending a friend of Rome. The benches laugh, and not at him`, fx.dignitas(s, GOLD.failDig), movePlan(s, c, GOLD.failPlan), moveRegard(s, c, GOLD.failRegard));
         } },
       { label: 'Take the king\'s gifts too, and speak for his suit.',
-        hint: (s, c) => `+${den(goldGift(s, pidOf(c)))} from the envoys; the court's regard for you ${sg(GOLD.takeRegard)} (${num(youNow(s, c))} → ${num(youAfter(s, c, GOLD.takeRegard))}); a ${pct(GOLD.takeRisk)} chance that ${chargeText(s, rivalName(s, c))}, with the case next month`,
+        hint: (s, c) => `+${den(goldGift(s, pidOf(c)))} from the envoys; the court's regard for you ${sg(GOLD.takeRegard)} (${num(youNow(s, c))} → ${num(youAfter(s, c, GOLD.takeRegard))}); a ${pct(GOLD.takeRisk)} chance that ${chargeText(s, rivalName(s, c))}, and the trial ${trialIs(s)}`,
         blocked: (s) => (s.player.trial ? 'A case against you waits in the courts already: you cannot afford a second.' : null),
         effect: (s, c) => {
           const g = goldGift(s, pidOf(c));
@@ -158,8 +158,8 @@ const EV: Record<string, EventDef> = {
           if (head && !s.player.trial && chance(s, GOLD.takeRisk)) {
             scheduleTrial(s, { charge: goldCharge(s), prosecutorId: head.id, defendantId: s.playerId, playerRole: 'defendant', strength: GOLD.takeStrength });
             return fx.join(out, goldCharge(s) === 'repetundae'
-              ? `${shortName(head)} has heard where the envoys went after his door, and lays a charge of taking a king's money against you. The trial is set for next month`
-              : `${shortName(head)} has heard where the envoys went after his door, and a tribune of his friends summons you before the people to account for a king's money. The trial is set for next month`);
+              ? `${shortName(head)} has heard where the envoys went after his door, and lays a charge of taking a king's money against you. The trial ${trialIs(s)}`
+              : `${shortName(head)} has heard where the envoys went after his door, and a tribune of his friends summons you before the people to account for a king's money. The trial ${trialIs(s)}`);
           }
           return fx.join(out, 'No one says anything aloud');
         } },

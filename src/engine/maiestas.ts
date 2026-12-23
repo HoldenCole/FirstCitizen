@@ -17,7 +17,7 @@ import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick } from './rng';
 import { addOpinion, addRelation, age, gentes, log, player, shortName, signed, yearLabel } from './util';
 import { killPerson } from './family';
-import { exileNpc, npcImmune, scheduleTrial, trialChance } from './courts';
+import { exileNpc, npcImmune, scheduleTrial, trialWhen, trialChance } from './courts';
 import { npcGovernors } from './provstate';
 import { enemyOf, remember } from './rivalState';
 import { reigningPrinceps } from './court';
@@ -297,13 +297,13 @@ const EV: Record<string, EventDef> = {
       return `${d ? shortName(d) : 'A senator'} rises in the Senate to lay a charge of treason (maiestas) against you, and the heart of it is a day ${walkoutYears(s)} year${walkoutYears(s) > 1 ? 's' : ''} ago. "When this House sat in judgement on ${walkoutWho(s)}, he would not give his opinion. He got up and walked out, as if the Senate's justice were beneath him and Caesar's peace a thing to be ashamed of. He sits apart. He despises us."${s.year > 66 ? ' It is the speech Cossutianus Capito made against Thrasea Paetus, almost word for word.' : ''}\n\n${prName(s, c)} has not stopped him. A word from the Palatine would have.`;
     },
     options: [
-      { label: 'Answer the charge before the Fathers.', hint: () => `A treason trial next month on strong evidence (${ECHO_STRENGTH} of 100). If you are condemned: ${CONDEMNED}`,
+      { label: 'Answer the charge before the Fathers.', hint: (s) => `A treason trial ${trialWhen(s)} on strong evidence (${ECHO_STRENGTH} of 100). If you are condemned: ${CONDEMNED}`,
         effect: (s, c) => {
           scheduleTrial(s, { charge: 'maiestas', prosecutorId: String(c.did), defendantId: s.playerId, playerRole: 'defendant', strength: ECHO_STRENGTH });
           s.sflags.maiestasCited = s.player.trial!.id;
-          return 'You will answer him before the Fathers next month. The charge is treason, and the evidence is your own empty seat.';
+          return `You will answer him before the Fathers ${trialWhen(s)}. The charge is treason, and the evidence is your own empty seat.`;
         } },
-      { label: 'Write to Caesar and beg his pardon.', hint: (s) => `Dignitas ${signed(PARDON_DIGNITAS)} either way; ${pct(pardonOdds(s))} he stops the charge (Caesar's opinion +${PARDON_OPINION}); otherwise your letter is read to the House as a confession and the trial goes ahead next month on evidence of ${PLEA_STRENGTH} of 100 (if condemned: ${CONDEMNED})`,
+      { label: 'Write to Caesar and beg his pardon.', hint: (s) => `Dignitas ${signed(PARDON_DIGNITAS)} either way; ${pct(pardonOdds(s))} he stops the charge (Caesar's opinion +${PARDON_OPINION}); otherwise your letter is read to the House as a confession and the trial goes ahead ${trialWhen(s)} on evidence of ${PLEA_STRENGTH} of 100 (if condemned: ${CONDEMNED})`,
         effect: (s, c) => {
           const p = pardonOdds(s);
           const humbled = fx.dignitas(s, PARDON_DIGNITAS);

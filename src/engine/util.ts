@@ -444,3 +444,8 @@ export const HEAD_DIES = new RegExp(`^(.+?) (?:dies|is(?= (?:${BY_FORCE})\\b)) (
  *  and is nobody's governor until it is over. No assizes, no petitions, no roads built, no friend's letter about the
  *  seats in the Senate (R570). */
 export const onTheMarch = (s: GameState): boolean => s.era === 'civil_war' && s.sflags.cwRebel === s.playerId && !!s.player.command;
+
+/** What a purse holds, as a sentence says it after "you" or "your house": a debt is told as a debt, and never as nothing. */
+export const inHand = (s: GameState, have: 'have' | 'has' = 'have'): string => (s.player.money < 0
+  ? `${have === 'has' ? 'is' : 'are'} ${Math.ceil(-s.player.money).toLocaleString('en-US')} denarii in debt`
+  : `${have} ${Math.floor(s.player.money).toLocaleString('en-US')} denarii`);

@@ -18,7 +18,7 @@ import { chance, clamp, randInt } from './rng';
 import * as fx from './effects';
 import { addOpinion, addRelation, log, newId, player, shortName, stat, vary, yearsBetween } from './util';
 import { caesarsWar } from './timeline';
-import { CHARGES, estimateConviction, evidenceAgainst, immuneFromTrial, isInformer, scheduleTrial, trialChance } from './courts';
+import { CHARGES, estimateConviction, evidenceAgainst, immuneFromTrial, isInformer, scheduleTrial, trialIs, trialWhen, trialChance } from './courts';
 import { remember } from './rivalState';
 import { PROPERTY_TYPES } from '../data/world';
 
@@ -348,11 +348,11 @@ const EV: Record<string, EventDef> = {
       return `In the Curia ${n}, grey from his years away, asks leave to speak about the informers. Then he turns and names you, and tells the Senate what his exile cost him.${s.year >= 98 ? ' The fathers remember what Pliny did to Publicius Certus.' : ''}${c.hard ? ' Nobody moves to stop him.' : ''}`;
     },
     options: [
-      { label: 'Answer the charge in court.', hint: (s, c) => (c.mode === 'charge' ? `Trial next month for ${chargeName(c.charge)} (his evidence ${c.str}/100): ${pct(defenceOdds(s, c))} you win if you plead it yourself, unprepared (Actions: Law to prepare). ${c.charge === 'civil' ? 'Lose and you pay damages' : 'Lose and you go into exile'}` : 'He has spoken in the Senate, not in the courts'),
+      { label: 'Answer the charge in court.', hint: (s, c) => (c.mode === 'charge' ? `Trial ${trialWhen(s)} for ${chargeName(c.charge)} (his evidence ${c.str}/100): ${pct(defenceOdds(s, c))} you win if you plead it yourself, unprepared (Actions: Law to prepare). ${c.charge === 'civil' ? 'Lose and you pay damages' : 'Lose and you go into exile'}` : 'He has spoken in the Senate, not in the courts'),
         hidden: (_s, c) => c.mode !== 'charge', blocked: (_s, c) => (c.mode === 'charge' ? null : 'He has spoken in the Senate, not in the courts.'),
         effect: (s, c) => {
           scheduleTrial(s, { charge: String(c.charge), prosecutorId: String(c.pid), defendantId: s.playerId, playerRole: 'defendant', strength: Number(c.str) });
-          return 'You send for your advocates. The trial is next month (Actions: Law to prepare).';
+          return `You send for your advocates. The trial ${trialIs(s)} (Actions: Law to prepare).`;
         } },
       { label: 'Go to his house and ask him to drop it.', hint: (s, c) => `${pct(pardonOdds(s, c))}: he drops it (his opinion +${PARDON.opinion}, his house +${PARDON.house}, dignitas ${sgn(PARDON.dignitas)}); otherwise the trial goes ahead and you begged for nothing (dignitas ${sgn(PARDON.fail)})`,
         hidden: (_s, c) => c.mode !== 'charge', blocked: (_s, c) => (c.mode === 'charge' ? null : 'He has spoken in the Senate, not in the courts.'),
@@ -364,7 +364,7 @@ const EV: Record<string, EventDef> = {
             return fx.join(`You wait in his atrium among his clients until he sees you. At the end he lets the charge drop`, `his opinion +${PARDON.opinion}`, `his house +${PARDON.house}`, fx.dignitas(s, PARDON.dignitas));
           }
           scheduleTrial(s, { charge: String(c.charge), prosecutorId: p.id, defendantId: s.playerId, playerRole: 'defendant', strength: Number(c.str) });
-          return fx.join(`He keeps you waiting an hour and then sends a slave to say he is not at home. The trial is next month (Actions: Law to prepare)`, fx.dignitas(s, PARDON.fail));
+          return fx.join(`He keeps you waiting an hour and then sends a slave to say he is not at home. The trial ${trialIs(s)} (Actions: Law to prepare)`, fx.dignitas(s, PARDON.fail));
         } },
       { label: 'Rise and answer him.', hint: (s, c) => `Oratory check ${pct(answerOdds(s, c))}: dignitas +${ANSWER.win}, and his −${ANSWER.his}; otherwise dignitas −${answerLoss(c).dignitas}, influence −${answerLoss(c).influence}`,
         hidden: (_s, c) => c.mode !== 'senate', blocked: (_s, c) => (c.mode === 'senate' ? null : 'He has gone to the courts, not the Senate.'),

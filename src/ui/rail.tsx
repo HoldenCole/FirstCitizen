@@ -59,7 +59,7 @@ export function nextFeast(s: GameState): { text: string; months: number } | unde
 }
 
 export function Rail({ s }: { s: GameState }) {
-  const near = circle(s), feast = nextFeast(s), ahead = [...upcoming(s).slice(0, 4), ...(feast ? [feast] : [])].sort((a, b) => a.months - b.months);
+  const near = circle(s), feast = nextFeast(s), ahead = [...upcoming(s).slice(0, 4), ...(feast && !upcoming(s).some((c) => c.text.endsWith(feast.text)) ? [feast] : [])].sort((a, b) => a.months - b.months);
   const box = useRef<HTMLDivElement>(null);
   return (
     <div ref={box}>

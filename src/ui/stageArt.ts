@@ -135,7 +135,9 @@ function campus(c: Cast): string {
   return pens(c, 9) + crowdFront(c, 650, 1.5, 74, -20, 700, 21) + crowdFront(c, 650, 1.5, 74, 910, W, 22) + c.mine('you', (own, d) => F.citizen({ arm: 'up', cloth: 'toga', ...d, ...own }), 800, 604, 1.6);
 }
 /** inside the Senate house: three steps of benches down each side, the doors, the president's chair */
-export function curia(v: StageView, c: Cast, bare: boolean | 'full' = false): string {
+export function curia(v: StageView, c: Cast, bare: number | 'full' = 1): string {
+  // a number is the share of the benches that is sat on: they empty as the House gets up to divide, from no one end
+  const sat = bare === 'full' ? 1 : bare;
   let o = fill(rect(0, 0, W, H), 'shade') + hatch(rect(0, 0, W, H), 'h1', 0.8) + drawn(rect(480, 40, 640, 330), 'wall', 1.6);
   let cof = ''; for (let i = 0; i <= 10; i++) cof += `M ${n(480 + i * 64)} 40 L ${n(480 + i * 64 + (i - 5) * 180)} 0 `; o += line(`${cof} M 300 20 H 1300`, 1.2, 0.7) + line('M 480 40 L 0 -60 M 1120 40 L 1600 -60 M 480 370 L 0 520 M 1120 370 L 1600 520', 1.6);
   o += drawn('M 700 368 V 130 H 900 V 368 Z', 'gold', 2) + drawn(`${rect(714, 146, 80, 222)} ${rect(806, 146, 80, 222)}`, 'roof', 1.6); let st = ''; for (let y = 166; y < 360; y += 24) for (const x of [728, 754, 780, 820, 846, 872]) st += `M ${x} ${y} h .1 `; o += line(st, 5, 1, 'gold') + drawn(poly([684, 130], [800, 82], [916, 130]), 'marble', 1.6) + line('M 720 124 L 800 92 L 880 124 Z', 1.1, 0.7);
@@ -147,9 +149,9 @@ export function curia(v: StageView, c: Cast, bare: boolean | 'full' = false): st
     const a: Pt = [800 + side * (330 + row * 52), 372 - row * 26], b: Pt = [800 + side * (640 + row * 150), 640 - row * 74];
     const next: Pt[] = [[800 + side * (330 + (row + 1) * 52), 372 - (row + 1) * 26 + 24], [800 + side * (640 + (row + 1) * 150), 640 - (row + 1) * 74 + 70]];
     o += drawn(poly(a, b, [b[0] + side * 200, b[1]], [next[1][0], next[1][1] - 30], next[0]), row % 2 ? 'marble' : 'wall', 1.4);
-    if (bare !== true) for (let i = 0; i < 10; i++) { const t = (i / 10) ** 1.35, x = a[0] + (b[0] - a[0]) * t + side * 14, y = a[1] + (b[1] - a[1]) * t + 6, id = (i * 3 + row) % 5; o += c.put(`q${id}`, () => F.seated({ border: true, arm: id === 2 ? 'out' : 'down', head: id === 1 ? 'bald' : 'bare', beard: v.look.year > 117 && id !== 3 }), x, y, 0.62 + t * 0.95, side > 0); }
+    for (let i = 0; i < 10; i++) { if (((side > 0 ? 30 : 0) + row * 10 + i) * 37 % 60 >= Math.ceil(sat * 60)) continue; const t = (i / 10) ** 1.35, x = a[0] + (b[0] - a[0]) * t + side * 14, y = a[1] + (b[1] - a[1]) * t + 6, id = (i * 3 + row) % 5; o += c.put(`q${id}`, () => F.seated({ border: true, arm: id === 2 ? 'out' : 'down', head: id === 1 ? 'bald' : 'bare', beard: v.look.year > 117 && id !== 3 }), x, y, 0.62 + t * 0.95, side > 0); }
   }
-  if (bare) return o + c.put('pres', () => F.seated({ border: true, arm: 'out' }), 792, 404, 1.05) + c.put('lic', F.lictor, 736, 404, 0.94) + c.put('lic', F.lictor, 868, 404, 0.94, true);
+  if (bare === 'full' || v.poll) return o + c.put('pres', () => F.seated({ border: true, arm: 'out' }), 792, 404, 1.05) + c.put('lic', F.lictor, 736, 404, 0.94) + c.put('lic', F.lictor, 868, 404, 0.94, true);
   return o + c.mine('you', (own, d) => F.citizen({ border: true, arm: 'up', ...d, ...own }), 740, 560, 1.5) + c.must('riv', () => F.citizen({ border: true, arm: 'fold', beard: v.look.year > 117 }), 880, 556, 1.46, true) + c.put('riv2', () => F.citizen({ border: true, arm: 'down' }), 940, 566, 1.5, true);
 }
 const NOTICE: Record<string, string> = { quaestor: 'QVAESTOREM', aedile: 'AEDILEM', praetor: 'PRAETOREM', consul: 'CONSVLEM', censor: 'CENSOREM', tribune: 'TRIBVNVM PLEBIS', 'tribune of the plebs': 'TRIBVNVM PLEBIS', 'military tribune': 'TRIBVNVM MILITVM' };

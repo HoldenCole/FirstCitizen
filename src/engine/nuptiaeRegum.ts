@@ -28,7 +28,7 @@ import type { Exterus, GameState } from './types';
 import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from './events';
 import * as fx from './effects';
 import { clamp } from './rng';
-import { log, player, sgn, yearLabel } from './util';
+import { log, player, sgn, yearLabel, inHand } from './util';
 import { atWarWithRome, foreignOf, foreignView, powersNow, rulerNow } from './foreignState';
 import { POWER_DEFS, atSeat, footingIn, rulerIn, seatIn } from '../data/powers';
 import { BONDS, type BondDef } from '../data/alliances';
@@ -236,7 +236,7 @@ export function weddingBar(s: GameState, c: Ctx): string | null {
   if (!s.player.inRome || s.sflags.capt) return 'You are away from Rome already.';
   if (seaSeason(s.month) === 'closed') return 'The sea is shut from November to the end of March, and the wedding will not wait for April.';
   const cost = weddingCost(s, c);
-  if (s.player.money < cost) return `You need ${den(cost)} for the journey and a gift, and you have ${den(Math.max(0, Math.floor(s.player.money)))}.`;
+  if (s.player.money < cost) return `You need ${den(cost)} for the journey and a gift, and you ${inHand(s)}.`;
   return null;
 }
 

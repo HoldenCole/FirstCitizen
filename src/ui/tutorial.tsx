@@ -1,13 +1,13 @@
 // A guided first month: a coach card walks a new player through the real interface, step by step.
 // Its progress lives in localStorage, not in the save, so it never touches the simulation.
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { GameState } from '../engine/types';
 import { age, player } from '../engine/util';
 import { store, type Tab } from './store';
 import { useHeightVar } from './common';
 import { touch } from './pointing';
 import { Sign } from './signs';
-import { ACTIONS, actionBlocked, actionName, actionShown } from '../engine/actions';
+import { ACTIONS, actionName } from '../engine/actions';
 
 const KEY = 'first-citizen-tutorial';
 
@@ -29,7 +29,13 @@ const tabIs = (t: Tab) => () => store.tab === t;
 /** changes when an action is taken or a month goes by, in a life of any length */
 const spent = (s: GameState) => s.stats.monthsPlayed * 10 + s.player.actionsLeft;
 const boy = (s: GameState) => age(s, player(s)) < 16;
-const rhetoric = (s: GameState): string => { const a = ACTIONS.find((x) => x.id === 'study_rhetoric'); return a ? actionName(s, a) : 'Study Rhetoric'; };
+/** The rows the tour would have him take first, best first: the ring goes round the first that is on the page, and the words name that one. */
+const FIRST = ['child_play', 'tirocinium', 'study_rhetoric'].map((id) => `.main .act-row.open[data-id="${id}"]`).concat('.main .act-row.open');
+const firstChoice = (s: GameState): string => {
+  const id = visible(FIRST)?.dataset.id, a = ACTIONS.find((x) => x.id === id);
+  if (!a) return 'A good first choice is highlighted.';
+  return `A good first choice is highlighted: ${actionName(s, a)}.${id === 'child_play' ? ' The friends you make now stand by you in the Senate.' : ''}`;
+};
 const narrow = () => typeof matchMedia !== 'undefined' && matchMedia('(max-width: 760px)').matches;
 
 export const STEPS: Step[] = [
@@ -55,9 +61,9 @@ export const STEPS: Step[] = [
   },
   {
     title: 'Take an action',
-    target: ['child_play', 'tirocinium', 'study_rhetoric'].map((id) => `.main .act-row.open[data-id="${id}"]`).concat('.main .act-row.open'),
+    target: FIRST,
     base: spent,
-    text: (s) => `${touch() ? 'Tap' : 'Click'} a row to see what it does, what it costs and its odds, then press its button. What matters now stands first, with the reason. ${boy(s) ? (visible('.main .act-row.open[data-id="child_play"]') ? 'A good first choice is highlighted: Play with Other Boys. The friends you make now stand by you in the Senate.' : 'A good first choice is highlighted.') : ACTIONS.some((a) => a.id === 'tirocinium' && actionShown(s, a) && !actionBlocked(s, a)) ? `A good first choice is highlighted: Follow a Great Man (the tirocinium fori), or else ${rhetoric(s)}.` : 'A good first choice is highlighted.'}`,
+    text: (s) => `${touch() ? 'Tap' : 'Click'} a row to see what it does, what it costs and its odds, then press its button. What matters now stands first, with the reason. ${firstChoice(s)}`,
     done: (s, base) => spent(s) !== base,
   },
   {
@@ -139,6 +145,9 @@ export function Tutorial({ s }: { s: GameState }) {
   const own = !!step?.done && !t?.held, complete = !!(step && t && own && step.done?.(s, t.base));
   // move on as soon as the player has done what the step asks
   useEffect(() => { if (t && complete) go(s, t.step + 1); });
+  // the page behind may be drawn after this card: say it again once the row it names is there
+  const [, again] = useState('');
+  useEffect(() => { if (step) again(step.text(s)); });
   // highlight the step's target
   useEffect(() => {
     if (!step?.target) return;

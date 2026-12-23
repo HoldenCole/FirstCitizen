@@ -342,7 +342,7 @@ details summary { cursor: pointer; }
 
 .ladder-table tr.held td:first-child { color: var(--green); }
 .ladder-table tr.now { background: var(--paper-hi); }
-.ladder-table tr.locked { opacity: 0.7; }
+.ladder-table tr.locked { color: var(--ink-2); }
 .ladder-table td { padding: 3px 6px; vertical-align: top; }
 .rumours ul { margin: 4px 0 0; padding-left: 18px; font-style: italic; }
 .rumours li { margin-bottom: 4px; }
@@ -420,7 +420,7 @@ details summary { cursor: pointer; }
   /* five and a bit tabs fit, so the cut-off sixth shows that the bar scrolls */
   .nav button { flex: 0 0 19%; min-width: 0; font-size: 0.72rem; position: relative; scroll-snap-align: start; padding: 8px 4px; }
   .main table { display: block; overflow-x: auto; max-width: 100%; }
-  .next-fest { font-size: 0.7rem; }
+  .next-fest { font-size: max(0.75rem, 12px); }
 }
 .mobile-only { display: none; }
 @media (max-width: 720px) { .mobile-only { display: block; margin-bottom: 10px; } .desktop-only { display: none; } }
@@ -676,7 +676,7 @@ kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-righ
 .sound-toggle button:hover { background: color-mix(in srgb, var(--gold) 16%, transparent); border-color: var(--gold-2); }
 .sound-toggle button:focus-visible { outline: 2px solid var(--gold-2); outline-offset: 2px; }
 .sound-toggle__btn { width: 36px; border-radius: 4px 0 0 4px; }
-.sound-toggle__more { width: 20px; border-left: none !important; border-radius: 0 4px 4px 0; font-size: 0.7rem; }
+.sound-toggle__more { width: 20px; border-left: none !important; border-radius: 0 4px 4px 0; font-size: max(0.75rem, 12px); }
 .sound-toggle__btn:only-child { border-radius: 4px; }
 .sound-toggle--sfx .sound-toggle__btn { color: color-mix(in srgb, var(--gold) 16%, var(--paper-hi)); }
 .sound-toggle--off .sound-toggle__btn { color: color-mix(in srgb, color-mix(in srgb, var(--gold) 16%, var(--paper-hi)) 45%, transparent); }
@@ -1185,7 +1185,7 @@ html[data-theme="dark"] .ts-lamps { animation: ts-lamp 6s ease-in-out infinite; 
 .title-menu button { display: block; position: relative; background: none; border: 0; padding: 0.3em 0 0.3em 1.3em; margin-left: -1.3em; text-align: left; cursor: pointer; color: var(--ink); max-width: min(30rem, calc(100vw - 20px)); }
 .title-menu b { display: block; font-family: var(--head); font-weight: 400; font-size: clamp(1.35rem, 1.75vw, 2rem); line-height: 1.2; }
 .title-menu button span { display: block; font-size: 1rem; line-height: 1.35; color: var(--ink); opacity: 0.82; }
-.title-menu button:hover b, .title-menu button:focus b { color: var(--rubric); }
+.title-menu button:hover b, .title-menu button:focus b { color: color-mix(in srgb, var(--rubric) 88%, var(--ink)); }
 .title-menu button:focus { outline: none; }
 @media (max-width: 760px) { .title-menu button:hover::before, .title-menu button:focus::before { content: none; } } /* the mark has no margin to stand in */
 .title-menu button:focus-visible b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
@@ -1263,7 +1263,7 @@ body:has(.modal) .tutorial { display: none; } body:has(.modal) .toasts { width: 
 /* a window with no room beside it stands clear above the notes */
 .modal { max-height: min(92vh, 100%); }
 .overlay:has(.modal-map) { padding-bottom: calc(16px + var(--notes-h, 0px)); }
-@media (max-width: 1500px) { .overlay:has(.modal[style]) { padding-bottom: calc(16px + var(--notes-h, 0px)); } body:has(.modal) .toasts { top: auto; bottom: 8px; } }
+@media (max-width: 1500px) { .overlay:has(.modal[style]):not(:has(.modal-stage)) { padding-bottom: calc(16px + var(--notes-h, 0px)); } body:has(.modal) .toasts { top: auto; bottom: 8px; } }
 @media (max-width: 1256px) { .overlay { padding-bottom: calc(16px + var(--notes-h, 0px)); } }
 .topbar .end-btn { margin-left: auto; }
 
@@ -1701,10 +1701,13 @@ td.with-face > .portrait { float: left; margin: 2px 10px 4px 0; }
 @media (min-width: 900px) { .nav button { padding-left: max(34px, 2.2rem); } }
 
 /* a life in faces: youth to the last year, a rule, and the one who comes after */
-.life-strip { display: flex; justify-content: center; align-items: flex-end; gap: 12px; margin: 4px 0 16px; padding: 14px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
-.life-strip figure { margin: 0; text-align: center; } .life-strip figcaption { font-style: italic; font-size: 0.86rem; color: var(--ink-2); margin-top: 4px; }
+.life-strip { container-type: inline-size; margin: 4px 0 16px; padding: 14px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.life-strip > div { display: flex; justify-content: center; align-items: flex-end; gap: 12px; }
+.life-strip figure { margin: 0; text-align: center; flex: 0 1 auto; min-width: 0; } .life-strip figcaption { font-style: italic; font-size: 0.86rem; line-height: 1.2; color: var(--ink-2); margin-top: 4px; }
+/* in a narrow column the faces draw closer and smaller, and where that is not enough the second of them stays away: none is ever cut */
+.life-strip .portrait { max-width: 100%; } .life-strip .portrait :is(canvas, svg, img) { max-width: 100%; height: auto !important; }
 .life-strip .heir { padding-left: 20px; margin-left: 8px; border-left: 1px solid var(--rule); } .life-strip .heir figcaption { color: var(--rubric); }
-@media (max-width: 560px) { .life-strip { gap: 6px; } .life-strip figure:not(.heir):nth-child(2):not(:nth-last-child(-n+2)) { display: none; } .life-strip .heir { padding-left: 8px; margin-left: 2px; } }
+@container (max-width: 33rem) { .life-strip > div { gap: 7px; } .life-strip figure:nth-child(2):not(:nth-last-child(-n+3)) { display: none; } .life-strip .heir { padding-left: 10px; margin-left: 2px; } }
 
 /* a scene is read alone: the notes wait behind it and come back when it is answered */
 body:has(.modal .opts) .toasts { display: none; }
@@ -1851,7 +1854,7 @@ html:is([data-text="130"], [data-text="150"]) .st-side > * { min-width: 6.2em; }
 .modal-shut + :is(.section-title, .spread), .modal-shut + * > :is(.section-title, .spread):first-child { padding-right: 46px; }
 /* white on the dark theme's light red could not be read */
 html[data-theme="dark"] .end-btn:not(.armed) { background: #a83e2b; }
-.st-who { display: block; font-size: 0.82em; font-weight: 400; color: var(--ink-2); }
+.st-who { display: block; font-size: max(0.82em, 12px); font-weight: 400; color: var(--ink-2); }
 .traits .tag:not(:last-child)::after { content: ','; }
 /* a tab bar in large type on a phone: the names stand apart */
 @media (max-width: 720px) { html:is([data-text="130"], [data-text="150"]) .nav button { flex: 0 0 auto; width: auto; padding-left: 14px; padding-right: 14px; } }

@@ -4,6 +4,7 @@
 // keeps, when the page is opened. Pure: no dice, no log, nothing written.
 import type { GameState, Person } from './types';
 import { MONTHS_EN } from '../data/world';
+import { dated } from '../data/datedThings';
 import { OFFICES } from '../data/offices';
 import { isFreedman } from './libertusState';
 import { highPoints, lifeDeeds } from './highPoints';
@@ -12,6 +13,7 @@ import { inWords } from './house';
 import { ageWords } from '../data/parvusOrbis';
 import { TRAITS } from '../data/traits';
 import { steady } from './intima';
+import { rankIn } from './soldier';
 import { unfinished } from './sui';
 import { vowAtDeath, vowEnd } from './propositumState';
 import { age, fullName, player, shortName, yearLabel } from './util';
@@ -36,7 +38,7 @@ function mourner(s: GameState, pc: Person): { who: Person | undefined; name: str
   const friend = (s.player.bonds ?? []).filter((b) => b.kind === 'amicitia' && b.broken === undefined).map((b) => alive(b.pid)).find((p) => !!p);
   if (friend) return { who: friend, name: `his friend ${shortName(friend)}`, is: 'friend' };
   const old = [...household(s)].sort((a, b) => b.loyalty - a.loyalty)[0];
-  return old ? { who: undefined, name: `${old.name}, who kept his house`, is: 'servant' } : { who: undefined, name: '', is: 'none' };
+  return old ? { who: undefined, name: `${old.name}, who kept his house,`, is: 'servant' } : { who: undefined, name: '', is: 'none' };
 }
 
 const NEWS: Record<Way, (m: string, young: boolean) => string> = {
@@ -66,6 +68,22 @@ function held(pc: Person): string {
   return list(top.map(([k, y], i) => `${OFFICES[k as keyof typeof OFFICES].name.toLowerCase()}${i === top.length - 1 || top.length < 3 ? ` in ${yearLabel(y)}` : ''}`));
 }
 
+/** What he was made that is no office of the ladder: the posts of the emperors and of the city, and his rank in the army, from the
+ *  chronicle of the house (engine/imperial.ts, engine/soldier.ts), each with its year; and what he is on the day he dies. */
+function posts(s: GameState, pc: Person): string[] {
+  const names = [shortName(pc), `${pc.praenomen} ${pc.nomen}`, fullName(pc)], out = new Map<string, { y: number; when: string }>();
+  for (const line of s.player.houseHistory) {
+    const m = /^(?:(\d+) BC|AD (\d+)): (.+?) (was made|left the (?:army|legions) as) (?!a citizen\b)(.+?)(?: in [A-Z][^.]*| at Ostia by vote [^.]*| after \d+ campaigns?| before his first campaign was over)?\.$/.exec(line);
+    if (!m || !names.includes(m[3])) continue;
+    const y = m[1] ? -Number(m[1]) : Number(m[2]);
+    if (y >= pc.birthYear + 14 && !out.has(m[5])) out.set(m[5], { y, when: `${m[4] === 'was made' ? 'in' : 'until'} ${yearLabel(y)}` });
+  }
+  const sol = s.player.soldier;
+  if (sol) { out.delete(rankIn(sol).name); out.set(rankIn(sol).name, { y: s.year, when: 'when he died' }); }
+  const small = (k: string): string => (k === 'Miles' ? 'a common soldier' : k.replace(/\b(?!Egypt|Italy|Campania|Vigiles|Augustalis)[A-Z](?=[a-z])/g, (c) => c.toLowerCase()));
+  return [...out].sort((a, b) => a[1].y - b[1].y).slice(-4).map(([k, x]) => `${small(k)} ${x.when}`);
+}
+
 /** the traits that are words for a man, not offices, ailments or trades */
 const LIKE = /^(?:Ambitious|Content|Honest|Deceitful|Brave|Craven|Diligent|Lazy|Pious|Cynical|Greedy|Generous|Wrathful|Calm|Charismatic|Scholarly|Shrewd|Melancholic)$/;
 
@@ -73,9 +91,9 @@ const LIKE = /^(?:Ambitious|Content|Honest|Deceitful|Brave|Craven|Diligent|Lazy|
 export function lifeTold(s: GameState): string[] {
   const pc = player(s), a = age(s, pc), out: string[] = [], father = s.people[pc.adoptedBy ?? pc.fatherId ?? ''], mother = s.people[pc.motherId ?? ''];
   const born = `${isFreedman(s) ? 'He had been a slave, and was a free man when he died, which was the thing he would have wished to have said first' : `He was born in ${yearLabel(pc.birthYear)}${father ? `, the son of ${shortName(father)}${mother ? ` and ${shortName(mother)}` : ''}` : mother ? `, to ${shortName(mother)}` : ''}`}.`;
-  const offices = held(pc), deeds = lifeDeeds(s).filter((d) => !/standing here/.test(d));
-  const did = [offices ? `He was ${offices}.` : a < 25 ? 'He was too young to have held anything.' : 'He never held an office, and there were years when he minded.', ...(deeds.length ? [`${cap(list(deeds.slice(0, 3)))}.`] : [])];
-  out.push([born, ...did].join(' '));
+  const offices = held(pc), served = list(posts(s, pc)), deeds = lifeDeeds(s).filter((d) => !/standing here/.test(d));
+  const did = [offices ? `He was ${offices}.` : served ? '' : a < 25 ? 'He was too young to have held anything.' : 'He never held an office, and there were years when he minded.', ...(served ? [`He ${offices ? 'had been' : 'was'} ${served}${offices ? ' as well' : ''}.`] : []), ...(deeds.length ? [`${cap(list(deeds.slice(0, 3)))}.`] : [])];
+  out.push([born, ...did].filter(Boolean).join(' '));
   // his own house, and the words men had for him
   const wife = s.people[pc.spouseId ?? ''], kids = pc.childrenIds.map((c) => s.people[c]).filter((c): c is Person => !!c), words = pc.traits.filter((t) => TRAITS[t] && LIKE.test(TRAITS[t].name)).slice(0, 3).map((t) => TRAITS[t].name.toLowerCase());
   const home = [
@@ -102,11 +120,12 @@ export function lifeTold(s: GameState): string[] {
 }
 
 /** The page as plain text, to copy and send to somebody: his names and his years, how he died, his life, the days worth telling and
- *  the words on the stone. No score, and nothing of the game's own words. */
+ *  the words on the stone. No score, and nothing of the game's own words. The days are those of the page, and the names of things
+ *  are turned to the year as the page turns them (ui/datedWords.ts). */
 export function lastPageText(s: GameState): string {
   const pc = player(s), g = s.gameOver, name = fullName(pc);
   const years = `${yearLabel(pc.birthYear)} to ${yearLabel(pc.deathYear ?? s.year)}`;
-  const days = highPoints(s, 8);
+  const days = highPoints(s);
   const parts = [
     `${name.toUpperCase()}\n${years}`,
     ...(g?.cause && !g.title ? [deathTold(s, g.cause)] : [`${g?.title ? `${g.title}. ` : ''}${g?.reason ?? ''}`.trim()]),
@@ -115,5 +134,5 @@ export function lastPageText(s: GameState): string {
     ...(s.sflags.epitaph ? [`On the stone by the road: “${s.sflags.epitaph}”`] : []),
     'From First Citizen, a life in Rome',
   ];
-  return `${parts.filter(Boolean).join('\n\n')}\n`;
+  return dated(`${parts.filter(Boolean).join('\n\n')}\n`, s.year);
 }

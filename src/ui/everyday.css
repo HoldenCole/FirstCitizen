@@ -113,7 +113,7 @@ html[data-input="keys"] .act-row:focus-visible, html[data-input="pad"] .act-row:
 @media (max-width: 720px) { .act-group > .act-list { padding-left: 0; } }
 .page-band svg { display: block; }
 .modal:has(> .oc-foot) .modal-more { display: none; }
-@media (max-width: 720px) { .ev-cast .cast-name { font-size: min(0.72rem, 12px); overflow-wrap: normal; } }
+@media (max-width: 720px) { .ev-cast .cast-name { font-size: 12px; overflow-wrap: normal; } }
 
 /* ——— what a choice may bring, read as a line ——— */
 .fs { display: block; max-width: 46rem; text-wrap: pretty; } .fs-i i { font-size: 0.96em; } .fs .fx-v { white-space: normal; text-align: left; }
@@ -149,7 +149,7 @@ html[data-input="keys"] .act-row:focus-visible, html[data-input="pad"] .act-row:
 .dgroup { margin-top: 20px; }
 @media (max-width: 720px) {
   .drow { grid-template-columns: minmax(0, 1fr) auto; padding: 9px 0; } .drow .dwhy { grid-column: 1 / -1; grid-row: 2; }
-  .picker-list.faces .btn { grid-template-columns: 48px minmax(0, 1fr); } .res-by { font-size: 0.74rem; }
+  .picker-list.faces .btn { grid-template-columns: 48px minmax(0, 1fr); } .res-by { font-size: max(0.74rem, 12px); }
 }
 @media (max-width: 720px) {
   .picker-head.faces, .picker-list.cols.faces .btn { grid-template-columns: 46px minmax(0, 1fr) repeat(var(--cols), 3.6rem); gap: 2px 8px; } .picker-list.cols.faces .picker-face { grid-row: auto; }

@@ -9,7 +9,7 @@ import { addRelation, gentes, player, shortName, wearsPurple } from './util';
 import { rel } from './religionState';
 import { inRomeNow } from './presence';
 import { headHere, rivals, headOf, remember } from './rivalState';
-import { scheduleTrial, canBeTried } from './courts';
+import { scheduleTrial, trialIs, canBeTried } from './courts';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -48,7 +48,7 @@ const EV: Record<string, EventDef> = {
           if (!head) { s.flags.falseOmens = 0; return fx.join('The crowd jeers, but no senator will put his name to a charge', fx.dignitas(s, -5)); }
           scheduleTrial(s, { charge: 'sacrilege', prosecutorId: head.id, defendantId: s.playerId, playerRole: 'defendant', strength: clamp(30 + (s.flags.falseOmens ?? 0) * 8, 30, 80) });
           s.flags.falseOmens = 0;
-          return `The crowd jeers. ${shortName(head)} lays a charge of sacrilege against you: the trial is next month (Actions: Law to prepare).`;
+          return `The crowd jeers. ${shortName(head)} lays a charge of sacrilege against you: the trial ${trialIs(s)} (Actions: Law to prepare).`;
         } },
       { label: 'Have your college vouch for you.', hint: () => 'Influence −8; the questions stop, and your record is cleared by one', blocked: (s) => (s.player.influence < 8 ? 'You need 8 influence.' : null),
         effect: (s) => { s.flags.falseOmens = Math.max(0, (s.flags.falseOmens ?? 0) - 1); return fx.join('The augurs close ranks: the science of omens is theirs to judge, not a tribune\'s', fx.influence(s, -8)); } },

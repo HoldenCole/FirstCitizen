@@ -37,7 +37,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick } from './rng';
 import * as fx from './effects';
-import { absMonth, scheduleTrial, canBeTried } from './courts';
+import { absMonth, scheduleTrial, trialIs, trialWhen, canBeTried } from './courts';
 import { eligibility } from './elections';
 import { addYears, age, fmtMoney, lawEnacted, netWorth, player, shortName } from './util';
 import { isWard, TOGA_AGE } from './childState';
@@ -312,11 +312,11 @@ const beatenLine = (c: Ctx) => (Number(c.beaten) ? `He was the first man to miss
 
 export const CHARGE_OPENINGS: readonly Opening[] = [
   { ok: () => true,
-    text: (s, c) => `${accName(s, c)} has charged you with bribery before the praetor. Your feast for Hercules, he says, was no offering to the god but a dinner for the voters before the elections for the ${race(c)}, and the Senate has ruled that dinners given to the people at large break the law on bribery. ${beatenLine(c)} The trial is next month.` },
+    text: (s, c) => `${accName(s, c)} has charged you with bribery before the praetor. Your feast for Hercules, he says, was no offering to the god but a dinner for the voters before the elections for the ${race(c)}, and the Senate has ruled that dinners given to the people at large break the law on bribery. ${beatenLine(c)} The trial ${trialIs(s)}.` },
   { ok: (s, c) => s.year >= -62 && Number(c.beaten) === 1,
-    text: (s, c) => `${accName(s, c)}, whom you beat for the ${race(c)}, has charged you with bribery, and means to do to you what Cato did to Murena: tell the jury that your feast for Hercules fed the tribes before they voted. Murena was acquitted; but he had Hortensius, Crassus and Cicero to speak for him. The trial is next month.` },
+    text: (s, c) => `${accName(s, c)}, whom you beat for the ${race(c)}, has charged you with bribery, and means to do to you what Cato did to Murena: tell the jury that your feast for Hercules fed the tribes before they voted. Murena was acquitted; but he had Hortensius, Crassus and Cicero to speak for him. The trial ${trialIs(s)}.` },
   { ok: () => true,
-    text: (s, c) => `In the Forum ${accName(s, c)} reads out the Senate's ruling to anyone who will stop and listen: men paid to go out and meet a candidate, hired followers, seats at the gladiators given out tribe by tribe and dinners for the people at large are all bribery. Then he names you, and your feast for Hercules. ${beatenLine(c)} The trial is next month.` },
+    text: (s, c) => `In the Forum ${accName(s, c)} reads out the Senate's ruling to anyone who will stop and listen: men paid to go out and meet a candidate, hired followers, seats at the gladiators given out tribe by tribe and dinners for the people at large are all bribery. Then he names you, and your feast for Hercules. ${beatenLine(c)} The trial ${trialIs(s)}.` },
 ];
 
 // ————— the scenes —————
@@ -395,12 +395,12 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => opening(s, CHARGE_OPENINGS, c),
     options: [
       { label: 'Prepare your defence.',
-        hint: () => `You stand trial for bribery next month (the case against you: ${CHARGE_STRENGTH} of 100); Prepare Your Case strengthens your defence, and a conviction means exile`,
+        hint: (s) => `You stand trial for bribery ${trialWhen(s)} (the case against you: ${CHARGE_STRENGTH} of 100); Prepare Your Case strengthens your defence, and a conviction means exile`,
         effect: (s, c) => {
           const a = accuser(s, c);
           if (!a || s.player.trial) return 'The charge comes to nothing.';
           scheduleTrial(s, { charge: 'ambitus', prosecutorId: a.id, defendantId: s.playerId, playerRole: 'defendant', strength: CHARGE_STRENGTH });
-          return `${shortName(a)} lays the charge before the praetor. Your feast for Hercules is now evidence, and the trial is next month.`;
+          return `${shortName(a)} lays the charge before the praetor. Your feast for Hercules is now evidence, and the trial ${trialIs(s)}.`;
         } },
     ],
   },

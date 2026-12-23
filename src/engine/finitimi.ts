@@ -36,7 +36,7 @@ import { provinceNameIn } from '../data/world';
 import { capitalIn } from '../data/mapRegions';
 import { seaBetween } from './vicinus';
 import { chance, clamp, pick, weightedPick } from './rng';
-import { addOpinion, log, sgn } from './util';
+import { addOpinion, log, sgn, inHand } from './util';
 import * as fx from './effects';
 
 type Ctx = Record<string, string | number>;
@@ -165,7 +165,7 @@ function war(s: GameState, c: Ctx, d: number): string {
 }
 /** The odds that a governor's letter of warning sends the plotters' leader abroad: oratory against PLOT.warnDc. */
 export const warnOdds = (s: GameState): number => fx.checkChance(s, 'oratory', PLOT.warnDc);
-const costBlock = (n: number) => (s: GameState): string | null => (s.player.money < n ? `It costs ${den(n)}, and you have ${den(Math.max(0, Math.floor(s.player.money)))}.` : null);
+const costBlock = (n: number) => (s: GameState): string | null => (s.player.money < n ? `It costs ${den(n)}, and you ${inHand(s)}.` : null);
 
 /** Each month: a scene for a governor in his province, when one is due, from a friendly neighbour that fits it. */
 export function finitimiMonthly(s: GameState): void {

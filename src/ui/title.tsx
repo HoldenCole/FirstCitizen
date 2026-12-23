@@ -3,7 +3,7 @@ import { dated } from '../data/datedThings';
 // The title screen, and the making of a new life in four pages: the age, the birth, the person, and what it comes to.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
-import { autosaveDamaged, createNewGame, describeSave, loadFromStorage, type Background, type GameState } from '../engine/game';
+import { autosaveDamaged, autosaveText, createNewGame, describeSave, loadFromStorage, type Background, type GameState } from '../engine/game';
 import { BACKGROUNDS, CHILD_START_OK, backgroundDesc, playerPraenomen } from '../engine/newgame';
 import { birthChristianChance } from '../engine/faithState';
 import { DEFAULT_RULES, RULE_KEYS, RULE_LEVELS } from '../engine/rules';
@@ -19,7 +19,7 @@ import { LookEditor } from './lookEditor';
 import { RULE_TEXT } from './rulesText';
 import { Portrait } from './common';
 import { SettingsWindow } from './settings';
-import { loadHeard, store } from './store';
+import { loadHeard, store, useStore } from './store';
 import { titleScene } from './titleScene';
 import { startTutorial, tutorialSeen } from './tutorial';
 import { placePlate, type Land, type PlaceId, type PlaceView } from './placeArt';
@@ -28,8 +28,10 @@ import { SavesWindow, overAutosave, saveDate } from './windows';
 
 const NATURES = [...BIRTH_TRAITS].sort((a, b) => Number(!TRAITS[a].opposite) - Number(!TRAITS[b].opposite));
 export function TitleScreen() {
-  const saved = useMemo(() => loadFromStorage(), []);
-  const damaged = useMemo(() => autosaveDamaged(), []);
+  useStore(); // another tab may play on while the title stands here (ui/store.ts)
+  const text = autosaveText();
+  const saved = useMemo(() => loadFromStorage(), [text]);
+  const damaged = useMemo(() => autosaveDamaged(), [text]);
   const [mode, setMode] = useState<'menu' | 'new'>(store.wantsNew ? 'new' : 'menu');
   const [win, setWin] = useState<'saves' | 'settings'>();
   const menu = useRef<HTMLElement>(null);
@@ -45,7 +47,7 @@ export function TitleScreen() {
           <h1><span>First</span> <span>Citizen</span></h1>
           <p class="title-hook">One family. Five centuries of Rome.</p>
           <nav class="title-menu" aria-label="Title" ref={menu}>
-            {saved && life && <button onClick={() => store.setGame(saved)}><b>Continue</b><span>{saved.gameOver ? `${life.name}. The house has ended: read what it left.` : `${life.name}, ${life.age}, ${life.rank}. ${saveDate(life)}`}</span></button>}
+            {saved && life && <button onClick={() => store.setGame(loadFromStorage() ?? saved)}><b>Continue</b><span>{saved.gameOver ? `${life.name}. The house has ended: read what it left.` : `${life.name}, ${life.age}, ${life.rank}. ${saveDate(life)}`}</span></button>}
             {!saved && damaged && <p class="title-note">The last game cannot be read. It is still in the autosave: starting another takes its place.</p>}
             {!saved && <button onClick={() => begin({ ...plainLife(name) })}><b>Begin at once</b><span>{`${name.praenomen} ${name.nomen}, sixteen, of a consul's house, ${yearLabel(scenarioOf(DEFAULT_SCENARIO).year)}`}</span></button>}
             <button onClick={() => setMode('new')}><b>New life</b><span>choose the age, the birth and the man</span></button>
