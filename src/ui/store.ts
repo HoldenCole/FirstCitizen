@@ -1,3 +1,4 @@
+import { newArtes, whereOf } from '../engine/artes';
 import { useEffect, useState } from 'preact/hooks';
 import type { GameState } from '../engine/game';
 import { forget } from '../engine/memo';
@@ -197,6 +198,8 @@ class Store {
   commit() {
     forget();
     if (this.game) keepBlood(this.game); // whoever is new gets the face he will keep
+    // a move his life has given him is told of once, on the day he has it (engine/artes.ts)
+    if (this.game?.plays && !this.sample && !this.game.gameOver) for (const a of newArtes(this.game)) this.toast(`A new move: ${a.name}, ${whereOf(a)}`, true);
     if (this.game) { tentBegin(this.game); this.scheduleSave(); } // a man in the ranks has a tent (engine/papilio.ts)
     this.emit();
   }

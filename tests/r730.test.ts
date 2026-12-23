@@ -15,6 +15,7 @@ import { anyPlea, goodPlea, onlyPlea, PLEA_TRICKS, pleadOut, type Pleader } from
 import { callVote, DUSK, duskAfter, gather, hisFloor, hoursOf, lookFloor, shut, step, sumOf as sumFloor, walks, ways, wonAlready } from '../src/engine/curiaFloor';
 import * as FW from '../src/data/curiaFloorWords';
 import { anyWay, goodWay, onlyWay, WALK_TRICKS, walkOut, type Walker } from '../src/sim/curiaFloorBots';
+import { artes, newArtes, whereOf } from '../src/engine/artes';
 import { inHouse } from '../src/engine/curiaDay';
 import { projectedVotes } from '../src/engine/senate';
 import type { FloorAct, GameState, Person, Proof, ProofAct } from '../src/engine/types';
@@ -179,6 +180,20 @@ describe('the Senate: men on a floor', () => {
   it('opens and closes in every age, and twice alike', () => {
     for (const sc of ['hannibal', 'catiline', 'tiberius', 'trajan', 'constantine']) for (const side of ['for', 'against'] as const) { const s = house(sc, 1); if (cannotRise(s)) continue; expect(openCuria(s, side)!.benches.length).toBe(6); expect(s.oratio!.benches.filter((b) => b.man).length).toBeGreaterThan(2); expect(ways(s, s.oratio!).some(walks)).toBe(true); const twin = JSON.parse(JSON.stringify(s)) as GameState, a = walkOut(s, anyWay, 3)!; expect(a.all).toBeGreaterThan(50); expect(walkOut(twin, anyWay, 3)).toEqual(a); }
     const old = house('gracchi', 1); openCuria(old, 'for'); expect(stale(old)).toBe(false); delete old.oratio!.floor; expect(stale(old)).toBe(true); expect(typeof gather).toBe('function');
+  });
+});
+
+describe('the moves of a life', () => {
+  it('are listed with where they came from, and the lasting ones are told of once', () => {
+    const s = man('gracchi', 1), pc = player(s); pc.traits = pc.traits.filter((x) => x !== 'scarred'); delete s.player.decorations;
+    expect(newArtes(s)).toEqual([]); pc.traits.push('scarred'); expect(artes(s).map((a) => a.id)).toContain('scars'); expect(newArtes(s).map((a) => a.id)).toEqual(['scars']); expect(newArtes(s)).toEqual([]);
+    const him = other(s); s.player.favours.push({ personId: him.id, dir: 'due', year: s.year, reason: 'x' }); s.sflags.dirtOn = him.familyId; expect(artes(s).map((a) => a.id)).toEqual(expect.arrayContaining(['due', 'letters'])); expect(newArtes(s)).toEqual([]);
+    short(artes(s).flatMap((a) => [a.name, a.from, a.use, whereOf(a)]));
+    s.playerId = him.id; expect(newArtes(s)).toEqual([]);
+  });
+  it('are the ones the great days use', () => {
+    const s = man('gracchi', 1), pc = player(s); pc.traits = [...pc.traits.filter((x) => x !== 'scarred'), 'scarred']; const o = { foe: other(s).id, benches: [], k: 'court' as const };
+    expect(proofsOf(s, o).some((x) => x.k === 'scars')).toBe(true); expect(artes(s).find((a) => a.id === 'scars')!.where).toEqual(['court', 'Rostra']);
   });
 });
 
