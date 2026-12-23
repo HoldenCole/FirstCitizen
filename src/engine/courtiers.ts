@@ -6,7 +6,8 @@ import { imperialNames } from './factionNames';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick } from './rng';
-import { addOpinion, addRelation, age, log, player, shortName } from './util';
+import { addOpinion, addRelation, age, log, player, shortName, wearsPurple } from './util';
+import { inRomeNow, stateEnemy } from './presence';
 import { currentHeir, killPerson } from './family';
 import * as fx from './effects';
 import { pietas } from './religion';
@@ -44,8 +45,10 @@ export const presentRoles = (s: GameState): CourtRole[] => ROLES.filter((r) => r
 export function courtiersMonthly(s: GameState): void {
   if (!isPrinceps(s) || isWard(s)) return; // a boy has a regent, and no court of his own yet (puerAugustus.ts)
   if (!s.sflags.courtFreedman) s.sflags.courtFreedman = pick(s, FREEDMEN);
-  if (!live(s, s.sflags.courtStoic)) {
-    const st = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && age(s, p) >= 40)
+  // a man who has worn the purple, or has gone away for good, is nobody's voice of the Senate
+  const speaks = live(s, s.sflags.courtStoic);
+  if (!speaks || wearsPurple(s, speaks) || speaks.exiled) {
+    const st = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && age(s, p) >= 40 && !wearsPurple(s, p) && inRomeNow(s, p) && !stateEnemy(s, p))
       .sort((a, b) => b.dignitas - a.dignitas)[0];
     if (st) s.sflags.courtStoic = st.id; else delete s.sflags.courtStoic;
   }

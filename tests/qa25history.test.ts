@@ -606,6 +606,9 @@ describe('the night before the Senate votes', () => {
     s.flags.repulsa_aedile = 1; s.flags.repulsaYear_aedile = s.year - 1;
     expect(senateStake(s, 'aedile', 0.5)).toBe('defeat');
     expect(EVENTS.senate_eve.text(s, { v: 0, stake: 'defeat' })).toContain('Last year they passed you over for the aedileship.');
+    // (his word comes down only for a man with some chance: beside one in fifty it was no word at all, R571)
+    expect(EVENTS.senate_eve.text(s, { v: 0, stake: 'caesar' })).toContain('Nobody has heard him say that he is thinking of you for this');
+    s.people[s.playerId].dignitas += 2000; s.player.influence = 200; s.player.candidacy!.effort = 400; pr.opinion = 50;
     expect(EVENTS.senate_eve.text(s, { v: 0, stake: 'caesar' })).toContain('the emperor would be glad to see your name carried');
   });
 

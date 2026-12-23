@@ -93,7 +93,7 @@ const PLAINTS = [
   'The soldiers posted to guard the road arrest villagers on any pretext, and let them go for money',
 ];
 const LETTERS = ['brigade', 'bath', 'foundling'] as const;
-const NAMES = ['Chreste', 'Elpis', 'Tyche', 'Zosime', 'Irene'];
+const NAMES = ['Eutychia', 'Elpis', 'Tyche', 'Zosime', 'Irene'];
 const WOES = [
   'her son was taken in the levy, and there is no one left to work her field',
   'a neighbour of great family has moved her boundary stones onto her land, and no magistrate will hear a widow against him',

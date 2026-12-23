@@ -289,6 +289,12 @@ function trialView(s: GameState, c: Ctx, id: string, v: StageView): void {
     v.unit = 'votes'; v.tide = speechOdds(s);
     if (alive(s, c.pid)) v.us.push({ id: String(c.pid), role: 'the accused' });
     if (alive(s, c.aid)) v.them.push({ id: String(c.aid), role: 'the accuser' });
+  } else if (/^day_court/.test(id)) {
+    // the woman's suit for her freedom (engine/diesForensis.ts): the board of ten, or a magistrate
+    v.us[0].role = 'with the box'; if (alive(s, c.pid)) v.us.push({ id: String(c.pid), role: 'speaks for her' });
+    v.tide = Number(c.p) / 1000; v.look.woman = true;
+    if (s.year < -20) { v.unit = 'votes'; v.groups = [{ name: 'The ten', n: 10, yours: id === 'day_court_urn' ? Number(c.n) : Math.round(10 * v.tide) }]; } else v.unit = 'mind';
+    return;
   } else if (t) {
     const mine = t.playerRole === 'defendant', opp = mine ? t.prosecutorId : t.defendantId;
     v.us[0].role = mine ? 'the accused' : t.playerRole === 'advocate' ? 'for the defence' : 'the accuser';
@@ -403,7 +409,8 @@ export function stageEnd(s: GameState, v: StageView, pe: PendingEvent, was: Reco
     else won = now.health < was.health - 5 ? 'lost' : now.dig - was.dig >= 3 || now.loyal > was.loyal ? 'won' : undefined;
     tide = won === 'won' ? 0.9 : won === 'lost' ? 0.1 : v.tide;
   } else if (v.kind === 'trial') {
-    if (was.trial && !now.trial) won = now.trials > was.trials ? 'won' : 'lost';
+    if (main === 'day_court_urn') won = Number(c.won) ? 'won' : 'lost';
+    else if (was.trial && !now.trial) won = now.trials > was.trials ? 'won' : 'lost';
     tide = won === 'won' ? 0.88 : won === 'lost' ? 0.12 : v.tide;
   } else if (v.race) won = v.race.over ? (Number(c.won) ? 'won' : 'lost') : undefined;
   else if (v.kind !== 'election') tide = clamp(v.tide + (now.pop - was.pop) / 40, 0.06, 0.95);

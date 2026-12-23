@@ -68,6 +68,14 @@ export const NOT_CAESAR = `
   backlash_* hum_* lib_* triumph_ornaments triumph_veto court_* black_banquet consilium ac_* conviva_* seianus_* maiestas_* adulatio_*
   idom_* adoptio_rogata praet_* tres_*
   circus_caesar_* hg_tra_* imperial_vows fest_lupercalia ex_creditor board_* inst_offer tl_rising scaena_star
+  munera old_friend elder_embassy elder_arbiter elder_pupil faction_leader favour_called foreign_door deification
+  christians_accused christian_denounced decian_libellus great_sacrifice traditor persecution_orders martyrs_arena governor_denounced
+  christian_soldiers persec_court persec_book milvian_vision edict_milan donatists nicaea nicaea_news decius_censor ordination
+  bishop_election bishop_court papal_election episc_hearing altar_symmachus eugenius_rome frigidus adrianople julian_dead scaena_ban
+  damnatio edict_caracalla edict_prices amphitheatrum lustrum inv_* silanian lex_julia credit_crisis legatio_libera monument
+  tutela_named ingratus library_sale partes_* brit_offer dos_suit dos_claim reditus_strike reditus_home urbs_accusers urbs_bronzes
+  senex_bride pverdict_* decuma_charge veterani_poached familia_hire familia_lend familia_streets circus_masters circus_cheer circus_hiss
+  sea_loan aet_vicus aet_pons aet_primus aet_corpus echo_villa echo_thanks pm_race province_patron oath_lapis
 `;
 
 /** Scenes that begin an affair only a man with something in hand can be asked into: they do not come to a man with an empty

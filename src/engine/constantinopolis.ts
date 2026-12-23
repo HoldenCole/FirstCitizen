@@ -45,7 +45,11 @@ const ok = (s: GameState) => !s.gameOver && !s.pending.length && !player(s).exil
 
 export function constantinopolisMonthly(s: GameState): void {
   // 26 June 363: a cavalry spear on the retreat from Ctesiphon, whatever else the month holds
-  if (s.year === 363 && s.month >= 5) { const j = emperor(s, 'julian'); if (j) killPerson(s, j, ', of a spear wound in a skirmish on the retreat from Ctesiphon'); }
+  if (s.year === 363 && s.month >= 5) { const j = emperor(s, 'julian'); if (j) {
+    killPerson(s, j, ', of a spear wound in a skirmish on the retreat from Ctesiphon');
+    // the news of it is told now, before the Senate hears of a new emperor and votes this one a god
+    if (s.flags.julianTemples && !s.flags.julianDead && !s.gameOver && !player(s).exiled) { s.flags.julianDead = 1; s.pending.unshift({ eventId: 'julian_dead', ctx: {} }); }
+  } }
   if (!ok(s)) return;
   const pc = player(s);
   if (s.year === 330 && s.month >= 4 && !s.flags.novaRoma && pc.senator && emperor(s, 'constantine')) {
@@ -61,11 +65,6 @@ export function constantinopolisMonthly(s: GameState): void {
   if (s.year === 362 && s.month >= 5 && !s.flags.julianTemples && emperor(s, 'julian')) {
     s.flags.julianTemples = 1;
     s.pending.push({ eventId: 'julian_temples', ctx: {} });
-    return;
-  }
-  if ((s.year === 363 && s.month >= 6 || s.year === 364) && !s.flags.julianDead && s.flags.julianTemples && !Object.values(s.people).some((p) => p.hist === 'julian' && p.alive)) {
-    s.flags.julianDead = 1;
-    s.pending.push({ eventId: 'julian_dead', ctx: {} });
     return;
   }
   const princeps = reigningPrinceps(s);
@@ -144,15 +143,15 @@ const EV: Record<string, EventDef> = {
   },
   julian_dead: {
     id: 'julian_dead', image: '⚔', title: () => 'News from Persia',
-    text: (s) => `Julian is dead. He rode out without his breastplate to rally the rearguard on the retreat from Ctesiphon, and a cavalry spear went into his side; he died that night in his tent, talking with philosophers about the soul. ${emperor(s, 'jovian') ? 'The army has hailed a Christian officer of the household guard, Jovian, and he' : 'The army has chosen a Christian officer, who'} has bought its way home by giving up five provinces beyond the Tigris.${isChristian(s) ? ' In the churches they say he died crying "You have won, Galilean."' : ' The temples stay open for now, but the priests are already packing.'}${s.sflags.julianMan === 'sacrificed' || s.sflags.julianMan === 'restored' ? '\n\nEveryone remembers who stood beside his altars.' : ''}`,
+    text: (s) => `Julian is dead. He rode out without his breastplate to rally the rearguard on the retreat from Ctesiphon, and a cavalry spear went into his side; he died that night in his tent, talking with philosophers about the soul. The army has hailed a Christian officer of the household guard, Jovian, and he has bought its way home by giving up five provinces beyond the Tigris.${isChristian(s) ? ' In the churches they say he died crying "You have won, Galilean."' : ' The temples stay open for now, but the priests are already packing.'}${s.sflags.julianMan === 'sacrificed' || s.sflags.julianMan === 'restored' ? '\n\nEveryone remembers who stood beside his altars.' : ''}`,
     options: [
       { label: 'Mourn him openly: he was the last emperor of the gods.', hint: (s) => `Pietas +4; dignitas +1${s.sflags.julianMan === 'sacrificed' || s.sflags.julianMan === 'restored' ? '; the Christians\' regard −5' : ''}`,
         blocked: (s) => (isChristian(s) ? 'You are a Christian.' : null),
-        effect: (s) => { const tied = s.sflags.julianMan === 'sacrificed' || s.sflags.julianMan === 'restored'; delete s.sflags.julianMan; log(s, 'Julian, the last pagan emperor, dies in Persia.', 'politics'); return fx.join('You hang his portrait in your atrium with a wreath', pietas(s, 4), fx.dignitas(s, 1), tied ? favour(s, -5) : ''); } },
+        effect: (s) => { const tied = s.sflags.julianMan === 'sacrificed' || s.sflags.julianMan === 'restored'; delete s.sflags.julianMan; return fx.join('You hang his portrait in your atrium with a wreath', pietas(s, 4), fx.dignitas(s, 1), tied ? favour(s, -5) : ''); } },
       { label: 'Give thanks in church.', hint: (s) => `The Christians' regard +4${isChristian(s) ? '; standing in the Church +3' : ''}`,
         blocked: (s) => (!isChristian(s) ? 'Only a Christian would.' : null),
-        effect: (s) => { delete s.sflags.julianMan; log(s, 'Julian, the last pagan emperor, dies in Persia.', 'politics'); return fx.join('The basilica is packed and the deacons sing the psalm of the fallen tyrant', favour(s, 4), merit(s, 3)); } },
-      { label: 'Say nothing, and adjust.', hint: () => 'Stress +2', effect: (s) => { delete s.sflags.julianMan; log(s, 'Julian, the last pagan emperor, dies in Persia.', 'politics'); return fx.join('You take the statue of Apollo out of the vestibule, for now', fx.stress(s, 2)); } },
+        effect: (s) => { delete s.sflags.julianMan; return fx.join('The basilica is packed and the deacons sing the psalm of the fallen tyrant', favour(s, 4), merit(s, 3)); } },
+      { label: 'Say nothing, and adjust.', hint: () => 'Stress +2', effect: (s) => { delete s.sflags.julianMan; return fx.join('You take the statue of Apollo out of the vestibule, for now', fx.stress(s, 2)); } },
     ],
   },
   adrianople: {

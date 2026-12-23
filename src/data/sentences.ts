@@ -142,7 +142,7 @@ export const SENTENCES: Record<string, string> = {
   'fest_saturnalia#2': 'You read with wax in your ears. At some point somebody puts a candle and a plate of nuts down inside your door, and goes away again on tiptoe',
   'fest_megalesia#0': 'It is your turn this year, and they are all there, and the fish is talked about. The oldest of them falls asleep during the toast to the Goddess and is left where he is',
   'fest_megalesia#1': 'A slave outwits an old man, as he did last year, with the same trick. The old man in front of you laughs until he has to be thumped',
-  'fest_lupercalia#0': 'You run the whole course in a strip of goatskin with blood drying on your forehead, and it is much colder than anybody had said. All along the Sacred Way there are hands held out to be struck. You are still laughing when you get back to the cave, and you could not tell anyone why',
+  'fest_lupercalia#0': 'You run the whole course in a strip of goatskin and it is much colder than anybody had said. All along the Sacred Way there are hands held out to be struck. You are still laughing when you get back to the cave, and you could not tell anyone why',
   'fest_lupercalia#1': 'You have a good step, out of the wind, and somebody has brought hot wine. A man you know goes by, wearing very little, and pretends not to see you',
   'imperial_vows#0': 'Two white oxen, with gilded horns. The freedman with the tablet looks at them, then at you, and writes for rather a long time',
   'imperial_vows#2': 'By the second of January you are well out of the town, with a cold that can be heard from the road. Your name is read out, and there is a pause where you would have been',

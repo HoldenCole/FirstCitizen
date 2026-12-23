@@ -24,6 +24,7 @@
 // module notices a succession itself (marciaBy is no longer the head) and forgets her, so no key needs clearing then.
 // The dowry goes back through engine/dos.ts#oweDowry (or engine/family.ts#divorce's own repayment when dos.ts cannot take
 // the claim), and the adoption is engine/family.ts#adopt, as the Decisions tab's Adopt a Son and Heir does it.
+import { homeRitesBanned } from './riteLaw';
 import { houseOfBirth } from './gensName';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
@@ -270,6 +271,7 @@ const EV: Record<string, EventDef> = {
       const offer = `One evening ${she} says it herself. She will step aside and leave the house to a wife who can give you sons; she will find you one worthy of you herself, treat the children as her own, as a sister would, and keep her property joined with yours.`;
       const prayers = isChristian(s)
         ? 'The priests have had their alms, the midwives their fees, and her mother has prayed at the tomb of every martyr in the city.'
+        : homeRitesBanned(s) ? 'The physicians have had their fees and the midwives theirs, and her mother has asked everybody she knows.'
         : 'The household gods have had their cakes, the midwives their fees, and her mother has worn a path to the grove of Juno Lucina on the Esquiline.';
       return [`${Number(c.years)} years married to ${she}, and no child of yours lives. ${prayers} At dinner your friends talk about their sons.`, lawText(s), offer, friendText(s, c)].filter(Boolean).join('\n\n');
     },

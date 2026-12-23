@@ -1,4 +1,5 @@
 // Decisions gated by who you are: your career path, rank, family and faith (see Gate in engine/decisions.ts).
+import { ritesBanned } from './riteLaw';
 import { pythiaSpeaks } from './pythia';
 import type { GameState, Person } from './types';
 import { DECISIONS, type DecisionDef, type Req } from './decisions';
@@ -214,8 +215,8 @@ const MORE: DecisionDef[] = [
   },
   {
     id: 'delphi', name: 'Consult the Oracle at Delphi', group: 'personal', cooldown: 120,
-    // open until the temples are shut by Theodosius' laws in 392 (engine/iter.ts TEMPLES_SHUT; Theodosian Code 16.10.10–12)
-    gate: { faith: 'pagan', to: 391, notPaths: ['soldier'] },
+    // open until the temples are shut by Theodosius' law of February 391 (engine/riteLaw.ts)
+    gate: { faith: 'pagan', to: 391, notPaths: ['soldier'] }, shown: (s) => !ritesBanned(s),
     desc: 'Sail to Greece and put your question to Apollo\'s priestess. Her answers are famous for meaning two things at once.',
     cost: () => ({ money: 3000 }),
     run: (s) => {
@@ -227,7 +228,7 @@ const MORE: DecisionDef[] = [
   },
   {
     id: 'eleusis', name: 'Be Initiated at Eleusis', group: 'personal', once: 'life',
-    gate: { faith: 'pagan', to: 391, minAge: 18, notPaths: ['soldier'] },
+    gate: { faith: 'pagan', to: 391, minAge: 18, notPaths: ['soldier'] }, shown: (s) => !ritesBanned(s),
     desc: 'The Mysteries of Demeter, near Athens: what happens in the Hall of Initiation may never be told. Isocrates wrote that those who share in them have sweeter hopes for the end of life and for all eternity.',
     cost: () => ({ money: 2000 }),
     run: (s) => fx.join('You walk the Sacred Way from Athens by torchlight, and see what cannot be told', fx.money(s, -2000), pietas(s, 6), fx.stress(s, -10), fx.dignitas(s, 3)),
@@ -307,8 +308,8 @@ const MORE: DecisionDef[] = [
   },
   {
     id: 'juno_lucina', name: 'Pray to Juno Lucina for a Child', group: 'regular', cooldown: 24,
-    gate: { family: ['married', 'childless'], faith: 'pagan' },
-    shown: (s) => { const w = wife(s); return !!w && age(s, w) <= 42; },
+    gate: { family: ['married', 'childless'], faith: 'pagan', to: 391 },
+    shown: (s) => { const w = wife(s); return !ritesBanned(s) && !!w && age(s, w) <= 42; },
     desc: 'On the Matronalia the wives of Rome bring flowers to Juno who brings children into the light. A vow, a sacrifice, and hope.',
     cost: () => ({ money: 500 }),
     run: (s) => { s.flags.fertilityUntil = absMonth(s) + 24; return fx.join('You and your wife make the vow together. A child is likelier for two years (×1.6)', fx.money(s, -500), pietas(s, 2)); },

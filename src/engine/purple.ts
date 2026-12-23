@@ -684,7 +684,7 @@ const PURPLE_EVENTS: Record<string, EventDef> = {
       const leg = legateOf(s, a);
       const n = legionsOf(s, a);
       const mood = !leg ? '' : leg.opinion >= 30 ? ', an old friend,' : leg.opinion <= -20 ? ', who has never liked you,' : '';
-      return `${cap(ARMIES[a].name(s.year))} (${n} legion${n === 1 ? '' : 's'}) ${many(s, [a]) ? 'have' : 'has'} not yet taken the oath to anyone. ${many(s, [a]) ? 'Their' : 'Its'} legate${leg ? `, ${shortName(leg)}${mood}` : ''} waits for your letter, and for ${foeName(s)}'s.${a === 'egypt' ? ' Egypt holds Rome\'s grain: whoever has Alexandria can starve the city.' : ''}\n\n${sideNote(s)} ${reignNote(s)} ${strengthNote(s)} If the battle were fought today you would win it ${pct(battleOdds(s, 'steady'))} of the time.`;
+      return `${cap(ARMIES[a].name(s.year))} (${n} legion${n === 1 ? '' : 's'}) ${many(s, [a]) ? 'have' : 'has'} not yet taken the oath to anyone. ${many(s, [a]) ? 'Their' : 'Its'} legate${leg ? `, ${shortName(leg)}${mood || ','}` : ''} waits for your letter, and for ${foeName(s)}'s.${a === 'egypt' ? ' Egypt holds Rome\'s grain: whoever has Alexandria can starve the city.' : ''}\n\n${sideNote(s)} ${reignNote(s)} ${strengthNote(s)} If the battle were fought today you would win it ${pct(battleOdds(s, 'steady'))} of the time.`;
     },
     valid: (s, c) => s.sflags.purple === 'armies' && !!s.player.command && String(c.army) in ARMIES,
     options: [

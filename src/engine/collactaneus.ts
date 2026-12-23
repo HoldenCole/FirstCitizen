@@ -20,7 +20,7 @@ import { TOGA_AGE, isWard } from './childState';
 import { ROLES, household, servant } from './householdState';
 
 const NAMES = ['Eutychus', 'Hilarus', 'Felix', 'Phileros', 'Anteros', 'Primus', 'Zosimus', 'Faustus'];
-const WIVES = ['Fortunata', 'Prima', 'Helpis', 'Tyche', 'Chreste', 'Daphne', 'Musa', 'Successa'];
+const WIVES = ['Fortunata', 'Prima', 'Helpis', 'Tyche', 'Euhodia', 'Daphne', 'Musa', 'Successa'];
 const SONS = ['Rufus', 'Celer', 'Severus', 'Proculus', 'Fuscus', 'Secundus', 'Gemellus', 'Verus'];
 export const LOAN = 3000;
 export const SALE = 800;

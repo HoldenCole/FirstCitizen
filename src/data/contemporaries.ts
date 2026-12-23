@@ -319,6 +319,10 @@ export const clericHouse = (f: { nomen: string; cognomen?: string } | undefined)
  *  him and the sons history gives him, who are on the lists themselves), and no cousin of the game's making bears it. */
 const ONE_MAN = new Set(Object.values(INDEX).filter((f) => (f.reign ?? 0) >= 193 || f.key === 'tigellinus' || /^(maximian|diocletian|constantius|galerius|constantine|licinius|maxentius)/.test(f.key)).map((f) => `${f.nomen}|${f.cognomen ?? ''}`));
 export const oneManHouse = (f: { nomen: string; cognomen?: string } | undefined): boolean => clericHouse(f) || (!!f && ONE_MAN.has(`${f.nomen}|${f.cognomen ?? ''}`));
+/** Two scholars whose surnames nobody of the game's making bears: a "P. Suetonius Tranquillus" with an army reads as the
+ *  biographer. A cousin is plain Publius Suetonius, and they have no sons (Pliny, Letters 10.94, on Suetonius' childless marriage). */
+const SCHOLARS = new Set(['Suetonius|Tranquillus', 'Domitius|Ulpianus']);
+export const scholarHouse = (f: { nomen: string; cognomen?: string } | undefined): boolean => !!f && SCHOLARS.has(`${f.nomen}|${f.cognomen ?? ''}`);
 /** The scenario (and so the year) a figure's bio was written for: the first list he appears in. */
 const BIO_SCENARIO: Record<string, string> = {};
 for (const [sc, list] of [...Object.entries(CONTEMPORARIES), ...Object.entries(INTERLUDE_FIGURES)]) for (const f of list) BIO_SCENARIO[f.key] ??= sc;

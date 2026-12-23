@@ -21,7 +21,7 @@ import { addOpinion, hasHeld, isPrinceps, log, newId, player, sgn, shortName, ye
 import { reigningPrinceps } from './court';
 import { caesarInRome, LATE_COURT, REGARD } from './convivaCaesar';
 import { isAmicus } from './amicusCaesaris';
-import { factionName, imperialNames } from './factionNames';
+import { factionName, imperialNames, taxFarmers } from './factionNames';
 import * as fx from './effects';
 import { VISITS } from './romeVisitors';
 import { REGII } from './regii';
@@ -777,7 +777,7 @@ const OPENINGS: Record<EnvoyKind, Opening[]> = {
   // forty-eight in the hundred, collected by a prefect with a troop of horse (Cicero, Letters to Atticus 5.21, 6.1)
   complaint: [
     { ok: (s, c) => besideRome(s, c), text: (s, c) => `${cap(envoysOf(s, c))} come before the Senate in mourning clothes. A Roman governor across their border, they say, quarters his soldiers in their towns, takes their grain at his own price, and has had one of their magistrates flogged for refusing him. They name him in the Senate house, and his friends shift on their benches.` },
-    { text: (s, c) => `${cap(envoysOf(s, c))} have come about the tax-farmers. The agents of a Roman company have come into their country to collect what they say is owed, driven off the cattle and sold free men for debt, and ${master(s, c)} would have the Senate call them back.` },
+    { ok: (s) => taxFarmers(s) !== 'tax-collectors', text: (s, c) => `${cap(envoysOf(s, c))} have come about the ${taxFarmers(s)}. The agents of a Roman company have come into their country to collect what they say is owed, driven off the cattle and sold free men for debt, and ${master(s, c)} would have the Senate call them back.` },
     // the loans of Roman men of rank to allied cities and kings, in the last generations of the Republic (Brutus' to
     // Salamis was made about 56 BC and collected in 51–50; Lucullus had capped the Asian cities' interest in 71–70 BC,
     // Plutarch, Lucullus 20): not before 70 BC, nor once Caesar rules the provinces (consultant 37, L9)

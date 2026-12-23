@@ -215,6 +215,8 @@ export const RUINS: Record<string, ((t: Told0) => Beat)[]> = {
 // —— the grave ——
 export interface Grave {
   dead: string; heir: string; son: boolean; young: boolean;
+  /** he died a boy: there are no speeches to burn */
+  boy?: boolean;
   /** buried by night: a public enemy, or a Christian condemned */
   quiet: boolean;
   /** burning or the coffin: the custom of the time */
@@ -232,7 +234,7 @@ export const GRAVE_TITLES: Record<string, string> = { a: 'What They Put on the P
 
 export const GRAVE: Record<string, (g: Grave) => Beat> = {
   a: (g) => ({
-    text: `${g.quiet ? 'There are six of you' : 'The crowd has gone back to its dinner, and those who are left are the ones who knew him'}, ${place(g)}. ${g.quiet ? 'Nobody has said that one may speak, and nobody has said that one may not.' : g.pyre ? 'People come up one by one and put things on: a cloak, a wreath, a roll of his speeches, a honey cake.' : 'People come up one by one and lay things down: a wreath, a lamp, a roll of his speeches, a honey cake.'}\n\n${g.a!.name} comes up with empty hands. "I have nothing to put there," ${g.a!.f ? 'she' : 'he'} says, "so I shall say it. ${cap(g.a!.said)}. He never spoke of it afterwards, not once, and I kept thinking that he would. That is all."`,
+    text: `${g.quiet ? 'There are six of you' : 'The crowd has gone back to its dinner, and those who are left are the ones who knew him'}, ${place(g)}. ${g.quiet ? 'Nobody has said that one may speak, and nobody has said that one may not.' : g.pyre ? 'People come up one by one and put things on: a cloak, a wreath, ' + (g.boy ? 'a top, a wooden horse' : 'a roll of his speeches') + ', a honey cake.' : 'People come up one by one and lay things down: a wreath, a lamp, ' + (g.boy ? 'a top' : 'a roll of his speeches') + ', a honey cake.'}\n\n${g.a!.name} comes up with empty hands. "I have nothing to put there," ${g.a!.f ? 'she' : 'he'} says, "so I shall say it. ${cap(g.a!.said)}. He never spoke of it afterwards, not once, and I kept thinking that he would. That is all."`,
     opts: [
       { say: 'Say that he never spoke of it at home either.', then: `"No," ${g.a!.f ? 'she' : 'he'} says. "He would not." It seems to be the best thing that you could have said`, g: { op: 6, stress: -2 }, k: 'home' },
       { say: 'Ask to hear the whole of it.', then: `You are told the whole of it, standing up, in the ${g.pyre && !g.quiet ? 'smoke' : 'cold'}. He was younger than you had ever thought of him as being. He had made a joke`, g: { op: 4, stress: -3 }, k: 'whole' },

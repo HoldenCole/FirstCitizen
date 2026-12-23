@@ -7,6 +7,7 @@ import { isCaptive } from './captiveState';
 import { isWard } from './childState';
 import { isFreedman } from './libertusState';
 import { netWorth, player, rankOf } from './util';
+import { riteEnded } from './riteLaw';
 
 /** From the lowest to the highest. A soldier in the ranks counts as one whatever he owns. */
 export const RANKS_OF_MEN = ['slaveborn', 'poor', 'citizen', 'soldier', 'knight', 'senator', 'consular', 'caesar'] as const;
@@ -63,11 +64,12 @@ const notCaesar = matcher(NOT_CAESAR), notPauper = matcher(NOT_PAUPER), forWards
 const boyOnIt = (w: WhoNow): boolean => w.ward && w.rank === 'caesar';
 
 /** May the lot fall on this scene for him? On a prisoner of war none falls but a sign in the sky: his captors send him the rest. */
-export const mayMeet = (s: GameState, id: string, w: WhoNow = whoNow(s)): boolean => (!isCaptive(s) || id === 'omen') && (!boyOnIt(w) || forBoy(id)) && inBand(w, RANDOM_BANDS[id] ?? 'citizen');
+export const mayMeet = (s: GameState, id: string, w: WhoNow = whoNow(s)): boolean => !riteEnded(s, id) && (!isCaptive(s) || id === 'omen') && (!boyOnIt(w) || forBoy(id)) && inBand(w, RANDOM_BANDS[id] ?? 'citizen');
 
 /** A scene in the queue: is it still for the man he is now? Most scenes that follow from an earlier one go on whatever has
  *  become of him; Caesar, a ward, a prisoner and a man with an empty purse have their own lists. */
 export function forHim(s: GameState, id: string, w: WhoNow = whoNow(s)): boolean {
+  if (riteEnded(s, id)) return false; // the old rites are over (engine/riteLaw.ts)
   if (isCaptive(s) && notCaptive(id)) return false;
   const band = RANDOM_BANDS[id];
   if (boyOnIt(w)) return forBoy(id);

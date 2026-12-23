@@ -65,7 +65,7 @@ senateEnrolled senateEveLast senateEveLineLast senateFavour senexAt seq_dinner_i
 sodalSeen sonDebtBarred_* sonDebtK_1 sonDebtK_2 sonDebtN_* sorKeepAt_* sorKeep_* sororAt spoilsDedicated staffBattleYear staffSkirmish standardYear
 sterilAt suffCanvassAt suffLobbied suffTabellaSeen suffTertiaYear suitAny suit_* sumptuaryYear tabulaeAt templeAt templeMonth templeNatalis templeQ
 templeStage templeYear termsTaken_* tetrarchy theatreSeen theatreVerdictAt tieAskLast tieDoorDone tieDoorMet tieGuestAway tieGuestHome tieLetterDone
-tieLetterFrom tieTableAt tiro* tiroCommended tiroDone tiroNext tiroSeason tiroTaskAt tiroTasks tl_rising_* tl_rising_vindex tl_vindexEnd tl_war_*
+dayCourt tieLetterFrom tieTableAt tiro* tiroCommended tiroDone tiroNext tiroSeason tiroTaskAt tiroTasks tl_rising_* tl_rising_vindex tl_vindexEnd tl_war_*
 toga_* toleration tomb_* tourYear treatYear tribDutyAt tribalLaws tribeFavor tribuneChoice tribunePostYear tribusAt triumphPetition triumphs_*
 trophy_* trustAt tstHush_* tstHush_tst_gabinia tumultusAt tumultusDue tutelaOffered tutelaYear urbsAt urbsHH urbsSeen usuraOfferAt usuraYear
 ventureMomentAt vespasianTribune vestalAskedAt vestalTried_* vetLegions veteraniAngry veteraniAsks veteraniAt veteraniColonyN veteraniColonyYear

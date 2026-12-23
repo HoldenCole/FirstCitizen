@@ -31,7 +31,7 @@ export function enterPalace(s: GameState, dead?: string): void {
 }
 const late = (s: GameState, c: Record<string, string | number>): Person | undefined => s.people[String(c.dead ?? '')];
 /** The wives of these Caesars were living when their husbands died, and history knows their names. */
-const EMPRESS: Record<string, string> = { vitellius: 'Galeria Fundana', domitian: 'Domitia Longina', trajan_f: 'Pompeia Plotina', decius: 'Herennia Etruscilla', gallienus: 'Cornelia Salonina', aurelian: 'Ulpia Severina', maxentius: 'Valeria Maximilla' };
+const EMPRESS: Record<string, string> = { vitellius: 'Galeria Fundana', domitian: 'Domitia Longina', trajan_f: 'Pompeia Plotina', hadrian: 'Vibia Sabina', diocletian: 'Prisca', decius: 'Herennia Etruscilla', gallienus: 'Cornelia Salonina', aurelian: 'Ulpia Severina', maxentius: 'Valeria Maximilla' };
 const his = (s: GameState, c: Record<string, string | number>): string => { const p = late(s, c); return p ? shortName(p) : 'the dead man'; };
 function mother(s: GameState): Person | undefined { const m = s.people[player(s).motherId ?? '']; return m?.alive ? m : undefined; }
 function wife(s: GameState): Person | undefined { return hasWife(s) ? s.people[player(s).spouseId!] : undefined; }
@@ -59,7 +59,7 @@ const EV: Record<string, EventDef> = {
   },
   palat_widow: {
     id: 'palat_widow', image: '⚱', title: () => 'The People Who Lived Here',
-    text: (s, c) => { const p = late(s, c), w = p?.spouseId ? s.people[p.spouseId] : undefined; const lady = EMPRESS[p?.hist ?? ''] ?? (w?.alive ? shortName(w) : 'His sister'); return `${lady} is in the room at the end of the passage, with a chest half packed. She has been told that she has until noon, and nobody can say who told her. His nurse is there, who is ninety, and a cook, and a boy with a monkey.\n\nShe knows what you did. She saw the cloak come in. "I should like his body," she says. "After that you may do as you like with the curtains."`; },
+    text: (s, c) => { const p = late(s, c), w = p?.spouseId ? s.people[p.spouseId] : undefined; const lady = EMPRESS[p?.hist ?? ''] ?? (w?.alive ? shortName(w) : 'A cousin of his'); return `${lady} is in the room at the end of the passage, with a chest half packed. She has been told that she has until noon, and nobody can say who told her. His nurse is there, who is ninety, and a cook, and a boy with a monkey.\n\nShe knows what you did. She saw the cloak come in. "I should like his body," she says. "After that you may do as you like with the curtains."`; },
     valid: (s, c) => onThrone(s) && !!late(s, c) && !late(s, c)!.alive,
     options: [
       { label: 'Give her his body, and a guard of honour for it.', hint: () => 'The Senate\'s favour +5, the soldiers\' loyalty +3, stress +6', effect: (s, c) => fx.join(`You walk behind it yourself. There is nothing else you can do, once you have said it. ${his(s, c)} goes by, very small, and the people look at him, and then at you, and then at him again`, senate(s, 5), guard(s, 3), fx.stress(s, 6)) },

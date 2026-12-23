@@ -96,7 +96,7 @@ function soldierSeason(s: GameState, sol: Soldier): void {
   if (role.money) s.player.money += role.money;
   // spring: choose your post
   if (s.month === 2 && war && !pending(s, 'season_muster')) {
-    sol.season = { fights: 0, won: 0, renown: 0, wounds: 0, year: s.year };
+    sol.season = { fights: 0, won: 0, renown: 0, wounds: 0, year: s.year, from: sol.renown };
     if (sol.warId !== war.id) { sol.warId = war.id; sol.warYear = s.year; } // the first of his seasons against this enemy
     s.pending.push({ eventId: 'season_muster', ctx: {} });
   }
@@ -148,8 +148,8 @@ const moments: Record<string, EventDef> = {
     options: [
       { label: 'Take command until the fight is over.', hint: (s) => `Oratory or Martial: ${pct(Math.max(fx.checkChance(s, 'martial', 8), fx.checkChance(s, 'oratory', 8)))}: the century rallies (renown +6, officers' regard +6); otherwise the line gives way (renown +1, stress +6)`, effect: (s) => {
         const sol = s.player.soldier!;
-        if (fx.roll(s, Math.max(fx.checkChance(s, 'martial', 8), fx.checkChance(s, 'oratory', 8)))) { sol.renown += 6; sol.regard = clamp(sol.regard + 6, 0, 100); return 'The century rallies on your voice and holds the crossing. Renown +6, officers\' regard +6.'; }
-        sol.renown += 1; return `They hear you, but the line gives way all the same. Renown +1. ${fx.stress(s, 6)}.`;
+        if (fx.roll(s, Math.max(fx.checkChance(s, 'martial', 8), fx.checkChance(s, 'oratory', 8)))) { sol.renown += 6; if (sol.season) sol.season.crossing = 1; sol.regard = clamp(sol.regard + 6, 0, 100); return 'The century rallies on your voice and holds the crossing. Renown +6, officers\' regard +6.'; }
+        sol.renown += 1; if (sol.season) sol.season.crossing = 2; return `They hear you, but the line gives way all the same. Renown +1. ${fx.stress(s, 6)}.`;
       } },
       { label: 'Get him to the surgeons.', hint: () => 'Officers\' regard +3', effect: (s) => { const sol = s.player.soldier!; sol.regard = clamp(sol.regard + 3, 0, 100); return 'He lives, and he will not forget it. Officers\' regard +3.'; } },
       { label: 'Keep your place and let the optio deal with it.', hint: () => 'Nothing', effect: () => 'Not your business. Nothing gained, nothing lost.' },
@@ -224,7 +224,11 @@ const seasonEnd: EventDef = {
     const sol = s.player.soldier!;
     const se = sol.season;
     const war = warHere(s, sol);
-    const tally = se && se.fights ? `This season you fought ${se.fights} time${se.fights === 1 ? '' : 's'} (${se.won} went your way), took ${se.wounds} wound${se.wounds === 1 ? '' : 's'} and gained ${se.renown} renown.` : 'A quiet season: marching, digging and waiting.';
+    // all the season's renown and all its fighting, and not only what the skirmishes brought
+    const fights = (se?.fights ?? 0) + (se?.crossing ? 1 : 0), won = (se?.won ?? 0) + (se?.crossing === 1 ? 1 : 0);
+    const got = se ? (se.from !== undefined ? sol.renown - se.from : se.renown) : 0;
+    const days = se?.days ? ` ${se.days === 1 ? 'One great battle was' : `${se.days} great battles were`} Rome's, and you were in ${se.days === 1 ? 'it' : 'them'}.` : '';
+    const tally = se && fights ? `This season you fought ${fights} time${fights === 1 ? '' : 's'} (your own part ${fights === 1 ? (won ? 'went well' : 'went badly') : won === 0 ? 'went badly each time' : won === fights ? 'went well each time' : `went well ${won === 1 ? 'once' : won === 2 ? 'twice' : `${won} times`}`}), took ${se.wounds} wound${se.wounds === 1 ? '' : 's'} and ${got < 0 ? `lost ${-got}` : `gained ${got}`} renown.${days}` : 'A quiet season: marching, digging and waiting.';
     return `The leaves are turning and the legion goes into winter quarters. ${tally}${war ? ` The war against ${war.name} stands at ${Math.round(war.progress)}.` : ' The war here is over.'}\n\nThe spoils of the season are being shared out.`;
   },
   options: [

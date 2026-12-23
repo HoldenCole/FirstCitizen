@@ -42,6 +42,7 @@
 // left Rome and who landed at Brundisium and what each carried, took a share and let them go, and sent a captured
 // centurion back with the message that masters should feed their slaves, so that they would not turn brigand (Dio
 // 77.10).
+import { ritesBanned } from './riteLaw';
 import { pollYear, termLeft } from './romanYear';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
@@ -295,7 +296,7 @@ const mine = (s: GameState, c: Ctx) => c.who === s.playerId && !player(s).exiled
 const still = (s: GameState, c: Ctx) => mine(s, c) && (c.dir === 'out' ? !s.player.inRome && outward(s) === c.prov : s.player.inRome || homeward(s) === c.prov);
 /** Theodosius' laws shut the temples (AD 391-392): a pagan keeps his vows in a back room after that. */
 export const TEMPLES_SHUT = 392;
-const shut = (s: GameState) => s.year >= TEMPLES_SHUT;
+const shut = ritesBanned;
 /** A night in the carriage, by the season: frost in winter, damp in spring and autumn, gnats in summer. */
 const NIGHT_OUT: Record<Season, { hint: string; text: string }> = {
   closed: { hint: 'a cold and cramped night', text: 'the frost finds you through two cloaks' },

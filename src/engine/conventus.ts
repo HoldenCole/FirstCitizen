@@ -12,7 +12,7 @@
 //
 // While you govern: the year's circuit (ride it all, sit at your seat, or sell the verdicts), a hard case between the
 // strong and the weak, and under the emperors a citizen who appeals to Caesar.
-import { imperialNames } from './factionNames';
+import { imperialNames, taxFarmers } from './factionNames';
 import type { Faction, GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick } from './rng';
@@ -68,6 +68,7 @@ const MORE_TOWNS: Record<string, string[]> = {
   pannonia: ['Carnuntum', 'Siscia', 'Poetovio', 'Savaria'],
   britannia: ['Camulodunum', 'Londinium', 'Verulamium'],
   dacia: ['Sarmizegetusa', 'Apulum', 'Napoca'],
+  moesia: ['Naissus', 'Tomi', 'Odessus', 'Ratiaria'],
 };
 /** The towns of the circuit this year (a free city is no part of it: engine/provinces.ts citiesIn). */
 export const assizeTowns = (prov: string, year: number): string[] => citiesIn(prov, year) ?? MORE_TOWNS[prov] ?? ['the chief city'];
@@ -133,7 +134,7 @@ function unrest(s: GameState, d: number): string {
 function grip(s: GameState, d: number): string {
   const p = here(s);
   if (p) p.publicani = clamp(p.publicani + d, 0, 100);
-  return `the tax-farmers' grip ${sgn(d)}`;
+  return `the ${taxFarmers(s)}' grip ${sgn(d)}`;
 }
 function princeps(s: GameState, d: number, why: string): string {
   const pr = reigningPrinceps(s);
@@ -206,16 +207,16 @@ const EV: Record<string, EventDef> = {
       ? `At ${c.town} the council of the city stands before your tribunal against the agents of the Roman company that farms ${farmed(s)}. The company says the city owes a third more than it has paid, and wants its magistrates held until it pays; the city says the agents measure with false measures and flog the men who complain. The company's partners are Roman knights, with friends in the Senate and on the juries at Rome. Its chief agent mentions, as he leaves, that the company knows how to thank a governor.`
       : `At the assizes in ${c.town} a smallholder stands before your tribunal in a patched tunic, with his wife and children behind him. The richest man of the district claims his farm under a loan the farmer's father took, which the farmer swears was repaid. The magnate has a sealed bond and an advocate trained in Rome; the farmer has three neighbours who will swear to the boundary stones, and nothing else. That evening the magnate's steward calls at your lodging with a gift.`),
     options: [
-      { label: 'Find for the strong.', labelFn: (_s, c) => (tithe(c) ? 'Find for the tax-farmers: the contract is the contract.' : 'Find for the magnate: a bond is a bond.'),
+      { label: 'Find for the strong.', labelFn: (s, c) => (tithe(c) ? `Find for the ${taxFarmers(s)}: the contract is the contract.` : 'Find for the magnate: a bond is a bond.'),
         hint: (s, c) => (tithe(c)
-          ? `+${fmtMoney(caseGift(s))} denarii; standing with the ${fname(s, 'moderates')} +3; the province's regard −6, the tax-farmers' grip +5`
+          ? `+${fmtMoney(caseGift(s))} denarii; standing with the ${fname(s, 'moderates')} +3; the province's regard −6, the ${taxFarmers(s)}' grip +5`
           : `+${fmtMoney(caseGift(s))} denarii; standing with the ${fname(s, 'optimates')} +2; the province's regard −5, unrest +3`),
         effect: (s, c) => (tithe(c)
           ? fx.join('The magistrates are held in their own council-house until the city pays. The company remembers its friends', fx.money(s, caseGift(s)), fx.standing(s, 'moderates', 3), local(regard(s, -6), grip(s, 5)))
           : fx.join('The farmer and his children leave the land his grandfather cleared. The magnate sends you a silver dinner service', fx.money(s, caseGift(s)), fx.standing(s, 'optimates', 2), local(regard(s, -5), unrest(s, 3)))) },
       { label: 'Find for the weak.', labelFn: (_s, c) => (tithe(c) ? 'Find for the city, and send the agents packing.' : 'Find for the farmer, on his neighbours\' oath.'),
         hint: (s, c) => (tithe(c)
-          ? `Popularity +2; the province's regard +7, the tax-farmers' grip −5; standing with the ${fname(s, 'moderates')} −3`
+          ? `Popularity +2; the province's regard +7, the ${taxFarmers(s)}' grip −5; standing with the ${fname(s, 'moderates')} −3`
           : `Popularity +2; the province's regard +6, unrest −2; standing with the ${fname(s, 'optimates')} −2`),
         effect: (s, c) => (tithe(c)
           ? fx.join('The city votes you a statue; the company writes to its partners in Rome', fx.popularity(s, 2), fx.standing(s, 'moderates', -3), local(regard(s, 7), grip(s, -5)))

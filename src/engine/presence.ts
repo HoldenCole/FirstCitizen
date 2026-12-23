@@ -75,6 +75,8 @@ export function awayFromRome(s: GameState, p: Person): string | undefined {
   if (marching(s, p)) return 'in arms, on the march';
   const key = keyOf(s, p);
   if (p.id === s.princepsId) return caesarAwayNow(s, p);
+  // he laid the purple down and went home: Diocletian grew cabbages at Spalatum, and was not seen at Rome again
+  if (p.id === s.sflags.retiredPrinceps) return key?.startsWith('diocletian') ? 'in his palace at Spalatum' : 'in retirement, far from Rome';
   if (key && !visitsRome(s.year, s.month, key)) {
     const row = rowOf(s, p, key);
     if (row) return row.at;

@@ -7,6 +7,7 @@
 // When death comes it is told: at the bed, with last words and the will, if it came slowly; in a few lines, how and
 // where, if it came at once. Then the funeral (events.ts `succession`) opens the heir's life with the house's standing
 // in plain numbers.
+import { ritesBanned, ritesShut } from './riteLaw';
 import type { GameState } from './types';
 import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { chance, pick, rand } from './rng';
@@ -178,7 +179,7 @@ const EV: Record<string, EventDef> = {
         effect: (s) => { seen(s); return fx.join('A week on a cot in the valetudinarium, with barley water and a medic who hums.', fx.health(s, 8), fx.stress(s, -10), loseMonth(s)); } },
       { label: 'Make a vow to the god of healing.', hint: () => `−${OFFERING} denarii for the offering; ${pct(VOW)}: health +8, stress −10; otherwise stress −5`,
         hidden: (_s, c) => c.kind === 'drink',
-        blocked: (s, c) => (c.kind === 'drink' ? 'Not for this.' : s.player.money < OFFERING ? `You need ${OFFERING} denarii.` : null),
+        blocked: (s, c) => (c.kind === 'drink' ? 'Not for this.' : !isChristian(s) && ritesBanned(s) ? ritesShut(s) : s.player.money < OFFERING ? `You need ${OFFERING} denarii.` : null),
         effect: (s) => {
           seen(s);
           const where = isChristian(s) ? 'You keep a vigil at the shrine of the martyrs and give to the poor at the door' : afar(s) ? 'You vow a silver cup to Aesculapius, before the little image your freedman carries in the baggage' : s.year >= -291 ? 'You sleep a night in the portico of Aesculapius on the Tiber Island, among the sick, and vow him a silver cup' : 'You vow a silver cup to Apollo the Healer';

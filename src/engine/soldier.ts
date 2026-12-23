@@ -277,6 +277,7 @@ function after(s: GameState, c: Record<string, string | number>, sol: Soldier, o
   const war = s.world.wars.find((w) => w.id === c.war);
   if (war && ok) war.progress = Math.min(war.hist ? 90 : 100, war.progress + push);
   const lines: string[] = [];
+  if (Number(c.good) && sol.season?.year === s.year) sol.season.days = (sol.season.days ?? 0) + 1;
   if (c.good !== undefined) lines.push(Number(c.good) ? 'The day is Rome\'s.' : 'The day goes badly for Roman arms.');
   if (c.good !== undefined && !Number(c.good) && sol.comrades.length > 1 && chance(s, 0.25)) {
     const dead = loseComrade(s, 'battle'); // his death is a scene of its own (engine/contubernium.ts, R529)

@@ -58,25 +58,30 @@ export const WINDFALL_SHARE = 0.1;
 /** The small loan of the random event (events.ts): 20,000 out, repaid with interest (turn.ts). */
 const SMALL_LOAN = 20_000;
 /** What a man is worth for the reckoning: money, land and cargoes (util.netWorth), his business's capital and what is
- *  lent out, less what he owes. Money moved between these is no windfall. */
+ *  lent out, less what he owes (netWorth has taken the debts off already). Money moved between these is no windfall. */
 export function reckoning(s: GameState): number {
-  let w = netWorth(s);
+  return Math.round(holdings(s) - owed(s));
+}
+const owed = (s: GameState): number => (s.player.debts ?? []).reduce((a, d) => a + d.amount, 0);
+/** All he holds, whoever's money it was. */
+function holdings(s: GameState): number {
+  let w = netWorth(s) + owed(s);
   const c = s.player.calling ? CALLINGS[s.player.calling.id] : undefined;
   w += c?.capital ?? 0;
   w += s.flags.loanBook ?? 0;
   for (const l of s.player.loans ?? []) w += l.amount;
   for (const k of Object.keys(s.flags)) if (k.startsWith('loan_')) w += SMALL_LOAN;
-  for (const d of s.player.debts ?? []) w -= d.amount;
-  return Math.round(w);
+  return w;
 }
 /** The rise that counts as a windfall for a man who was worth `was`: it grows with his wealth. */
 export const windfallBar = (was: number) => Math.max(WINDFALL_MIN, Math.round(WINDFALL_SHARE * Math.max(0, was)));
 
 /** Where it came from, for the scene: 0 fortune (a legacy, a contract), 1 a war's plunder, 2 a sale, 3 a venture. */
 export const SOURCES = ['fortune', 'spoils', 'sale', 'venture'] as const;
-interface Book { w: number; at: number; b: number; p: number; v: number }
+/** `h`: what he held, debts and all (absent in books kept before it was written down). */
+interface Book { w: number; h?: number; at: number; b: number; p: number; v: number }
 const readBook = (s: GameState): Book | undefined => { try { return s.sflags.decumaBook ? JSON.parse(s.sflags.decumaBook) as Book : undefined; } catch { return undefined; } };
-const bookNow = (s: GameState): Book => ({ w: reckoning(s), at: absMonth(s), b: s.stats.battlesWon, p: s.player.properties.length, v: (s.player.ventures ?? []).length });
+const bookNow = (s: GameState): Book => ({ w: reckoning(s), h: Math.round(holdings(s)), at: absMonth(s), b: s.stats.battlesWon, p: s.player.properties.length, v: (s.player.ventures ?? []).length });
 /** A wedding since the last reckoning (family.marry stamps the bride's flag with the month): the dowry is not a windfall. */
 const wedSince = (s: GameState, at: number) => Object.entries(s.flags).some(([k, v]) => k.startsWith('wed_') && v >= at);
 
@@ -178,7 +183,8 @@ function noticeWindfall(s: GameState): void {
   const now = bookNow(s);
   s.sflags.decumaBook = JSON.stringify(now);
   if (!prev || isWard(s) || wedSince(s, prev.at)) return;
-  const rise = now.w - prev.w;
+  // a loan raises what he holds and not what he is worth, and a debt forgiven the other way about: neither is Hercules' gift
+  const rise = Math.min(now.w - prev.w, (now.h ?? 0) - (prev.h ?? -Infinity));
   if (rise < windfallBar(prev.w)) return;
   s.flags.decumaGain = (s.flags.decumaGain ?? 0) + rise;
   s.flags.decumaGainAt = s.stats.monthsPlayed;

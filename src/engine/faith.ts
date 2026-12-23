@@ -5,6 +5,7 @@
 // history did, and live with what follows. A pagan finds his way to the Church by meeting it: a
 // physician, a slave's courage, martyrs in the arena. The Church itself is the Church of the Mass,
 // the Easter vigil, the relics of the martyrs and the bishop of Rome.
+import { huntedHere } from './edictLand';
 import { passio } from './martyr';
 import { imperialNames } from './factionNames';
 import type { GameState } from './types';
@@ -95,8 +96,9 @@ export function faithMonthly(s: GameState): void {
   const st = christianStatus(s);
   const cmd = s.player.command;
   // a governor receives the edict
-  if (st === 0 && cmd && cmd.enforce === undefined && regionalShare(s, cmd.province) >= 0.5 && !pending(s, 'persecution_orders')) s.pending.push({ eventId: 'persecution_orders', ctx: { province: cmd.province } });
-  if (st !== 0 && cmd) delete cmd.enforce;
+  const hunted = huntedHere(s); // not in Gaul, nor in the West once Diocletian was gone (engine/edictLand.ts)
+  if (st === 0 && hunted && cmd && cmd.enforce === undefined && regionalShare(s, cmd.province) >= 0.5 && !pending(s, 'persecution_orders')) s.pending.push({ eventId: 'persecution_orders', ctx: { province: cmd.province } });
+  if ((st !== 0 || !hunted) && cmd) delete cmd.enforce;
   if (st === 0 && cmd?.enforce !== undefined) {
     const e = cmd.enforce;
     const ps = provState(s, cmd.province);
@@ -106,8 +108,8 @@ export function faithMonthly(s: GameState): void {
   }
   // the army is purged first
   const sol = s.player.soldier;
-  if (st === 0 && sol && !s.flags.armySacrifice && chance(s, 0.05)) { s.flags.armySacrifice = 1; s.pending.push({ eventId: 'army_sacrifice', ctx: {} }); }
-  if (st === 0 && cmd && cmd.legions > 0 && !s.flags.legionChristians && chance(s, 0.03)) { s.flags.legionChristians = 1; s.pending.push({ eventId: 'christian_soldiers', ctx: {} }); }
+  if (st === 0 && hunted && sol && !s.flags.armySacrifice && chance(s, 0.05)) { s.flags.armySacrifice = 1; s.pending.push({ eventId: 'army_sacrifice', ctx: {} }); }
+  if (st === 0 && hunted && cmd && cmd.legions > 0 && !s.flags.legionChristians && chance(s, 0.03)) { s.flags.legionChristians = 1; s.pending.push({ eventId: 'christian_soldiers', ctx: {} }); }
   if (st !== 0) { delete s.flags.armySacrifice; delete s.flags.legionChristians; }
 
   // the way into the Church: meeting it

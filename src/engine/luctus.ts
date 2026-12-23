@@ -26,6 +26,7 @@
 // The rest: sflags.luctusPid and flags.luctusDied (the death the year-after scene is for), sflags.luctusParPid and
 // flags.luctusParDied (the first Parentalia), flags.luctusAt (the last scene, for the cooldown), flags.luctusFanum and
 // flags.luctusVilla (months left of the shrine's comfort and of the villa's absence).
+import { homeRitesBanned } from './riteLaw';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
@@ -49,8 +50,6 @@ export const GAP = 24;
 export const MIN_AGE = 16;
 /** Numa: a child under three is not mourned. */
 export const NO_MOURNING_UNDER = 3;
-/** Theodosius forbids offerings to the dead (and every private rite of the old gods). */
-export const NO_RITES_FROM = 392;
 /** Cicero's year: Tullia died in February 45 BC. */
 const TULLIA = -45;
 
@@ -164,7 +163,7 @@ function notice(s: GameState): string | undefined {
 function parentalia(s: GameState, pid: string): boolean {
   const p = P(s, pid);
   const kin = p && !p.alive ? closeKin(s, p) : undefined;
-  if (!p || !kin || s.pending.length || isChristian(s) || s.year >= NO_RITES_FROM || !s.player.inRome || s.player.soldier) return false;
+  if (!p || !kin || s.pending.length || isChristian(s) || homeRitesBanned(s) || !s.player.inRome || s.player.soldier) return false;
   s.pending.push({ eventId: 'luctus_parentalia', ctx: { pid: p.id, rel: kin } });
   return true;
 }
@@ -235,7 +234,7 @@ const EV: Record<string, EventDef> = {
           : `−${fmtMoney(FANUM.cost)} denarii; pietas +${FANUM.pietas}; dignitas ${FANUM.dignitas}: Rome thinks it excessive; then stress ${FANUM.stress} a month for ${FANUM.months} months`),
         blocked: (s) => {
           if (isChristian(s)) return null;
-          if (s.year >= NO_RITES_FROM) return 'Theodosius\' law forbids shrines and offerings to the spirits of the dead.';
+          if (homeRitesBanned(s)) return 'Theodosius\' law forbids shrines and offerings to the spirits of the dead.';
           return s.player.money < FANUM.cost ? `You need ${fmtMoney(FANUM.cost)} denarii.` : null;
         },
         effect: (s, c) => {

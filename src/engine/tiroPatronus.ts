@@ -37,6 +37,7 @@ import { candidateScore, eligibility, senateChooses, winChance } from './electio
 import { OFFICES } from '../data/offices';
 import { inUse } from '../data/datedThings';
 import { dayInstead } from './cotidieState';
+import { courtDay } from './diesForensis';
 import { figureOf } from '../data/contemporaries';
 
 type Ctx = Record<string, string | number>;
@@ -296,6 +297,8 @@ export function tiroPatronusMonthly(s: GameState): void {
     s.flags.tiroSeason = seasonKey(s);
     s.flags.tiroTaskAt = s.stats.monthsPlayed;
     s.flags.tiroTasks = (s.flags.tiroTasks ?? 0) + 1;
+    // the first errand is a day in court (engine/diesForensis.ts)
+    if (courtDay(s, p)) return;
     // a day at his side as this age had it, in the turn of an errand (data/dailyLife.ts)
     const day = dayInstead(s, 'mentor');
     if (day) { s.pending.push({ eventId: 'cotidie_magister', ctx: { pid: p.id, day } }); return; }

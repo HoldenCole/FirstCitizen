@@ -180,7 +180,8 @@ function stakeLine(s: GameState, office: string, stake: string, p: number): stri
   const r = liveRival(s);
   const lost = s.flags[`repulsaYear_${office}`];
   switch (stake) {
-    case 'caesar': if (p <= 0.3) return 'Word has come down from the Palatine that the emperor would be glad to see your name carried. He has let the same be said, it seems, of several of the others.'; return 'Word has come down from the Palatine that the emperor would be glad to see your name carried, and the fathers have heard it too.';
+    // his good will is known, and he has not lent it to this vote: no word from above beside a chance of one in fifty
+    case 'caesar': if (p <= 0.1) return 'The emperor is known to think well of you. Nobody has heard him say that he is thinking of you for this, and the fathers have asked.'; if (p <= 0.3) return 'Word has come down from the Palatine that the emperor would be glad to see your name carried. He has let the same be said, it seems, of several of the others.'; return 'Word has come down from the Palatine that the emperor would be glad to see your name carried, and the fathers have heard it too.';
     case 'cold': return 'The emperor has not said your name all year, and the fathers know how to read a silence on the Palatine.';
     case 'rival': if (r) return `${shortName(s.people[r.id])} is going round the same doors, and the same old men are promising him the same nothing.`; break;
     case 'defeat': if (lost !== undefined) return `${lost === s.year - 1 ? 'Last year' : 'Not long ago'} they passed you over for the ${officeship(office)}. Nobody mentions it; everybody remembers it.`; break;

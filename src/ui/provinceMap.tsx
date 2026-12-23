@@ -3,7 +3,7 @@ import { termEnd } from '../engine/romanYear';
 import { createContext, type ComponentChildren } from 'preact';
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { GameState } from '../engine/types';
-import { imperialNames } from '../engine/factionNames';
+import { imperialNames, taxFarmers } from '../engine/factionNames';
 import { project } from '../data/mapPath';
 import { DETAIL_LAKES, DETAIL_LAND, RANGES, RIVERS } from '../data/mapDetail';
 import { ROADS } from '../data/mapRegions';
@@ -876,7 +876,7 @@ function ProvinceMap({ s, id }: { s: GameState; id: string }) {
               <h3>The province</h3>
               <Meter label="Prosperity" value={ps.prosperity} tip={prosperityWord(ps.prosperity)} />
               <Meter label="Unrest" value={ps.unrest} invert />
-              <Meter label="Tax-farmers" value={ps.publicani} invert />
+              <Meter label={`${taxFarmers(s)[0].toUpperCase()}${taxFarmers(s).slice(1)}`} value={ps.publicani} invert />
               <Meter label="Regard for you" value={(ps.rep + 100) / 2} shown={signed(Math.round(ps.rep))} />
               <p class="small">{cap1(prosperityWord(ps.prosperity))}. {gov ? <>Governor: <b>{shortName(gov)}</b></> : def.theatre ? 'Governed from the city itself.' : 'No governor this year.'}</p>
             </div>

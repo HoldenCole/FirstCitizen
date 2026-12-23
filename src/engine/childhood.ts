@@ -23,6 +23,7 @@ import { addOpinion, addRelation, age, fmtMoney, houseHasMasks, log, player, sho
 import { CHILD_ACTIONS, endWardship, tutorLeft, friendsOf, guardianOf, isWard, pickGuardian, TOGA_AGE } from './childState';
 import { isProdigy, studied } from './education';
 import { isChristian } from './religionState';
+import { homeRitesBanned, homeRitesShut, ritesBanned, ritesShut } from './riteLaw';
 import { reigningPrinceps } from './court';
 import { pietas } from './religion';
 import { remember } from './rivalState';
@@ -143,7 +144,7 @@ ACTIONS.push(
     },
   },
   {
-    id: 'child_shrine', name: 'Tend the Household Shrine', category: 'boyhood', desc: 'Garland the Lares, pour the wine, keep the hearth. The head of the house is its priest, even at your age.',
+    id: 'child_shrine', name: 'Tend the Household Shrine', category: 'boyhood', blocked: (s) => (isChristian(s) ? null : homeRitesShut(s)), desc: 'Garland the Lares, pour the wine, keep the hearth. The head of the house is its priest, even at your age.',
     visible: wardOnly,
     run: (s) => (isChristian(s) ? `You pray with your mother and read the psalms with the household. ${fx.stress(s, -4)}.` : fx.join(`You put fresh garlands on the Lares and pour wine for your father's genius.`, pietas(s, 2), fx.stress(s, -3))),
   },
@@ -359,7 +360,7 @@ const CHILD_EVENTS: Record<string, EventDef> = {
     options: [
       { label: 'Send for a Greek doctor.', hint: () => '−300 denarii; health −4', blocked: (s) => (s.player.money < 300 ? 'Not enough money' : null), effect: (s) => fx.join('He bleeds you, starves you and prescribes cabbage, and you recover', fx.money(s, -300), fx.health(s, -4)) },
       { label: 'Trust the old remedies.', hint: () => 'Health −4 to −15', effect: (s) => fx.join(`${s.sflags.nurseDead === s.playerId ? 'The kitchen women dose' : 'Your nurse doses'} you with herbs and old charms`, fx.health(s, -randInt(s, 4, 15))) },
-      { label: 'Vow a gift to Febris.', hint: () => 'Health −8; piety +3', blocked: (s) => (isChristian(s) ? 'You are a Christian.' : null), effect: (s) => fx.join(`${mother(s) ? 'Your mother' : 'Your guardian'} makes the vow at the shrine of Febris on the Palatine`, fx.health(s, -8), pietas(s, 3)) },
+      { label: 'Vow a gift to Febris.', hint: () => 'Health −8; piety +3', blocked: (s) => (isChristian(s) ? 'You are a Christian.' : ritesShut(s)), effect: (s) => fx.join(`${mother(s) ? 'Your mother' : 'Your guardian'} makes the vow at the shrine of Febris on the Palatine`, fx.health(s, -8), pietas(s, 3)) },
     ],
   },
   child_whisper: {
@@ -443,7 +444,7 @@ const CHILD_EVENTS: Record<string, EventDef> = {
     text: () => 'You are eating bread in the garden when an eagle drops out of the sky, takes it from your hand, circles the house, and gives it back. The whole household saw it. By evening half the street has heard.',
     options: [
       { label: 'Let them talk.', hint: () => 'Popularity +3, dignitas +2; 40% chance to become ambitious', effect: (s) => fx.join('The augurs say it means rule. Your mother tells no one, and everyone', fx.popularity(s, 3), fx.dignitas(s, 2), chance(s, 0.4) && !player(s).traits.includes('ambitious') ? fx.addTrait(s, 'ambitious') : '') },
-      { label: 'Offer the bread to the gods.', hint: () => 'Piety +4', blocked: (s) => (isChristian(s) ? 'You are a Christian.' : null), effect: (s) => fx.join('It burns on the hearth, before the Lares. Nobody in the house speaks until it is gone', pietas(s, 4)) },
+      { label: 'Offer the bread to the gods.', hint: () => 'Piety +4', blocked: (s) => (isChristian(s) ? 'You are a Christian.' : homeRitesShut(s)), effect: (s) => fx.join('It burns on the hearth, before the Lares. Nobody in the house speaks until it is gone', pietas(s, 4)) },
     ],
   },
   child_stepfather: {
@@ -503,7 +504,7 @@ const CHILD_EVENTS: Record<string, EventDef> = {
       const g = guardianOf(s);
       const found = s.flags.guardianFound ?? 0;
       const early = myAge(s) < TOGA_AGE;
-      return `${early ? 'Your family does not wait for the Liberalia: on a day the augurs call lucky' : 'At the Liberalia in March'} you set aside the purple-bordered toga of boyhood and dedicate your bulla to the household gods. You are ${myAge(s)}, and a man${early ? ', younger than most: the Forum has heard about you' : ''}. ${g?.alive ? `Your guardian ${shortName(g)} hands back the estate: ${fmtMoney(s.player.money)} denarii and ${s.player.properties.length === 1 ? "one property" : `${s.player.properties.length} properties`}.` : 'Your guardianship is over.'}${found ? ` You know he took ${fmtMoney(found)} denarii from it.` : ''}${friendsOf(s).length ? ` Your boyhood friends walk with you to the Forum: ${friendsOf(s).map(shortName).join(', ')}.` : ''}`;
+      return `${ritesBanned(s) || isChristian(s) ? early ? 'Your family does not wait for the spring' : 'In March, when it was always done,' : early ? 'Your family does not wait for the Liberalia: on a day the augurs call lucky' : 'At the Liberalia in March'}${(ritesBanned(s) || isChristian(s)) && early ? ':' : ''} you set aside the purple-bordered toga of boyhood${isChristian(s) || homeRitesBanned(s) ? ', and your bulla is put away in a drawer' : ' and dedicate your bulla to the household gods'}. You are ${myAge(s)}, and a man${early ? ', younger than most: the Forum has heard about you' : ''}. ${g?.alive ? `Your guardian ${shortName(g)} hands back the estate: ${fmtMoney(s.player.money)} denarii and ${s.player.properties.length === 1 ? "one property" : `${s.player.properties.length} properties`}.` : 'Your guardianship is over.'}${found ? ` You know he took ${fmtMoney(found)} denarii from it.` : ''}${friendsOf(s).length ? ` Your boyhood friends walk with you to the Forum: ${friendsOf(s).map(shortName).join(', ')}.` : ''}`;
     },
     options: [
       {

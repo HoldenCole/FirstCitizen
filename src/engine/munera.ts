@@ -3,6 +3,7 @@
 // the tax and making good any shortfall, feeding soldiers on the march, mending roads and baths. By the third century
 // the burden ruined families, and men fled it into the army or, after Constantine freed the clergy from it in AD 313,
 // into the Church, until he closed that door to men of curial fortune in AD 320 (Theodosian Code 12.1, 16.2.3).
+import { onThrone } from './whoNow';
 import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
@@ -24,6 +25,7 @@ const immunityInfluence = 6;
 /** Who is not on a town's roll of councillors: a senator and a senator's children, whose town is Rome; and a man away on the
  *  emperor's service, in a post, on a staff or with the legions, who is excused while it lasts. */
 export function exempt(s: GameState): boolean {
+  if (onThrone(s)) return true; // nobody's town has a claim on Caesar, and he has nobody to petition
   const pc = player(s);
   const f = pc.fatherId ? s.people[pc.fatherId] : undefined;
   return !!pc.senator || !!f?.senator || !!f?.offices.some((o) => ['quaestor', 'aedile', 'tribune_plebs', 'praetor', 'consul'].includes(o.office)) || !!s.player.post || !!s.player.staffPost || !!s.player.command || !!s.player.soldier;

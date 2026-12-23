@@ -10,13 +10,13 @@
 // (Tacitus, Annals 15.48-59); and of Domitian's steward with his arm in a sling (Suetonius, Domitian 17).
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef, type EventOption } from './events';
-import { acclaimChance, claimPurple, npcTakesPurple, plotChance, reigningPrinceps } from './court';
+import { acclaimChance, claimPurple, CROWN, npcTakesPurple, plotChance, reigningPrinceps } from './court';
 import { throneClaimant } from './era';
 import { killPerson, playerDies } from './family';
 import { absMonth, exilePlayer } from './courts';
 import { hostisNote } from './heirNote';
 import { imperialNames } from './factionNames';
-import { caesarInRome } from './presence';
+import { awayFromRome, caesarInRome } from './presence';
 import { enterPalace } from './palatium';
 import { chance, clamp, pick, rand } from './rng';
 import { addOpinion, addRelation, age, hasHeld, log, player, rankOf, sgn, shortName } from './util';
@@ -53,6 +53,8 @@ export function hailable(s: GameState): boolean {
 
 /** The man they mean to put in his place when it is not the player. */
 export const theirMan = (s: GameState): Person | undefined => { const p = s.people[s.sflags.coniMan ?? '']; return p?.alive && !p.exiled && p.id !== s.princepsId ? p : undefined; };
+/** Where he is, if he is not in Rome to be woken or lifted on their shoulders (Germanicus in the East in AD 19). */
+const manAt = (s: GameState): string | undefined => { const m = theirMan(s); return m && awayFromRome(s, m); };
 function chooseMan(s: GameState): void { const p = theirMan(s) ?? throneClaimant(s); if (p) s.sflags.coniMan = p.id; else delete s.sflags.coniMan; }
 
 export const plotting = (s: GameState): boolean => s.flags.coniStep !== undefined;
@@ -139,12 +141,12 @@ const EV: Record<string, EventDef> = {
   },
   coni_oath: {
     id: 'coni_oath', image: '🤫', title: () => 'Who Else',
-    text: (s) => `There were six of you in the bath. Now there are nine, and nobody quite knows who asked the last two. They have met at a horse-breeder's outside the walls, among the mares, and they are talking about whom to bring in. Everyone has a friend who feels as they do.\n\n"Nobody is to write anything down," says one of them. He has it on a list of things to say.${hailable(s) ? '' : ` It is ${manWord(s)} who is to have the throne. He has not come. He has sent word that he had a dinner.`}`,
+    text: (s) => `There were six of you in the bath. Now there are nine, and nobody quite knows who asked the last two. They have met at a horse-breeder's outside the walls, among the mares, and they are talking about whom to bring in. Everyone has a friend who feels as they do.\n\n"Nobody is to write anything down," says one of them. He has it on a list of things to say.${hailable(s) ? '' : ` It is ${manWord(s)} who is to have the throne. ${manAt(s) ? 'He is not in Rome, and nobody has told him.' : 'He has not come. He has sent word that he had a dinner.'}`}`,
     valid: (s) => running(s, 0),
     options: [
       step('"Nine is enough. Nobody else, and nobody\'s brother."', 'It is agreed. Going home, one of the nine tells you that his brother knows already, but that he does not count', 3, 4),
       step('Bring in the men you can answer for.', 'They come, and they give their hands on it. That makes fourteen. You lie awake and go through them, face by face, and always stop at the same one', 10, 12),
-      leave('You say that you have a son to think of, or a cough, you hardly know which. They are very kind about it, and nobody meets your eye. You do not sleep until the spring'),
+      leave('You say that you have a family to think of, or a cough, you hardly know which. They are very kind about it, and nobody meets your eye. You do not sleep for a month'),
     ],
   },
   coni_guard: {
@@ -152,7 +154,7 @@ const EV: Record<string, EventDef> = {
     text: (s) => `Between any prince and any knife there is a soldier. One of yours knows a tribune who is tired of saluting, and he has come tonight, in a cloak, with his boots showing under it. He says that a door can be left. He says that men can be looking the other way, and that it takes a good deal of money to make a man look the other way.${reigningPrinceps(s) && lovedPrince(reigningPrinceps(s)!) ? `\n\n"They like him, you understand," he says. "I like him. It is dearer when we like them."` : ''}`,
     valid: (s) => running(s, 1),
     options: [
-      { ...step('Pay him.', 'He counts it by feel, under the cloak. The door is a small one, he says, behind the box, where they bring in the oranges', 12, 6, { hint: 'the price of the guard', cost: (s) => fx.money(s, -priceOf(s)), blocked: (s) => (s.player.money < priceOf(s) ? `You need ${priceOf(s).toLocaleString('en-US')} denarii.` : null) }), labelFn: (s) => `Pay him ${priceOf(s).toLocaleString('en-US')} denarii.` },
+      { ...step('Pay him.', 'He counts it by feel, under the cloak. The door is a small one, he says, behind the box, where they bring in the water for the sand', 12, 6, { hint: 'the price of the guard', cost: (s) => fx.money(s, -priceOf(s)), blocked: (s) => (s.player.money < priceOf(s) ? `You need ${priceOf(s).toLocaleString('en-US')} denarii.` : null) }), labelFn: (s) => `Pay him ${priceOf(s).toLocaleString('en-US')} denarii.` },
       step('Promise him the prefect\'s place when it is done.', 'He says that he has been promised it once already, by one of the others. But he will come', 6, 9),
       step('Do without the guard. One man with a dagger is enough.', 'He puts up his hood. "Then you had better be quick," he says, and he seems to be saying it as a friend', -8, 3),
       leave('You go out by the back, past the horses. Behind you the tribune asks who that was'),
@@ -171,7 +173,7 @@ const EV: Record<string, EventDef> = {
   },
   coni_day: {
     id: 'coni_day', image: '🏟', title: () => 'The Day of the Games',
-    text: (s) => `It is quite an ordinary day. The awning is up. ${prince(s)} is in his place, eating something out of a bowl, and now and then he laughs and hits the arm of his chair.\n\n${hailable(s) ? 'You are eleven steps from him. You have counted them. The others are where they said they would be, all but one, and you do not turn your head to look for him.' : `You have the small door open the width of a hand, and your back against it. ${manWord(s)} is at home, with a headache, waiting to be told.`}\n\nWhen he gets up to give the prize, that is the time.`,
+    text: (s) => `It is quite an ordinary day. The awning is up. ${prince(s)} is in his place, eating something out of a bowl, and now and then he laughs and hits the arm of his chair.\n\n${hailable(s) ? 'You are eleven steps from him. You have counted them. The others are where they said they would be, all but one, and you do not turn your head to look for him.' : `You have the small door open the width of a hand, and your back against it. ${manAt(s) ? `${cap1(manWord(s))} is a long way off, and knows nothing. Somebody has a horse ready.` : `${cap1(manWord(s))} is at home, with a headache, waiting to be told.`}`}\n\nWhen he gets up to give the prize, that is the time.`,
     valid: (s) => running(s, 3),
     options: [
       { label: 'Now.', hint: (s) => `${pct(blowChance(s))}: he dies (dignitas +20)${hailable(s) ? `, then ${pct(acclaimChance(s))} that you are acclaimed Princeps (dignitas +${CROWN_TOTAL} instead)` : `, and ${manWord(s)} is emperor: his opinion of you +${THANKS.opinion}, +${THANKS.money.toLocaleString('en-US')} denarii`}; otherwise it is betrayed: ${doom(s)}`,
@@ -184,7 +186,7 @@ const EV: Record<string, EventDef> = {
   },
   coni_thanks: {
     id: 'coni_thanks', image: '👑', title: () => 'The Man You Made',
-    text: (s) => `${prince(s)} has you in by a side door, at night, a month after. He gets up when you come in. He has the dead man's lamps and the dead man's doorkeeper, and he thanks you, with both your hands in his, for something that he does not name.\n\nThen he sits down again and looks at you for rather a long time, as one looks at a dog that has bitten somebody else.`,
+    text: (s) => `${prince(s)} has you in by a side door, at night, when the noise has died down. He gets up when you come in. He has the dead man's lamps and the dead man's doorkeeper, and he thanks you, with both your hands in his, for something that he does not name.\n\nThen he sits down again and looks at you for rather a long time, as one looks at a dog that has bitten somebody else.`,
     valid: (s) => !!reigningPrinceps(s) && s.sflags.coniMade === s.princepsId,
     options: [
       { label: '"I did it for the Republic, Caesar."', hint: () => 'Dignitas +4, his opinion −4', effect: (s) => fx.join('"They all say that," he says, "and I believe every one of them." You are shown out by the same door, and hear it bolted', fx.dignitas(s, 4), op(s, -4)) },
@@ -202,7 +204,7 @@ function strike(s: GameState): string {
   chooseMan(s);
   const m = theirMan(s);
   if (!s.player.achievements.includes('tyrannicide')) s.player.achievements.push('tyrannicide');
-  const hailed = lead && rand(s) < acclaimChance(s) || !m;
+  const hailed = lead && rand(s) < acclaimChance(s) || !m, far = !!manAt(s);
   endPlot(s);
   killPerson(s, pr, ', stabbed at the games');
   if (hailed && lead) {
@@ -210,17 +212,18 @@ function strike(s: GameState): string {
     for (const a of ['princeps']) if (!s.player.achievements.includes(a)) s.player.achievements.push(a);
     s.flags.legionLoyalty = lovedPrince(pr) ? 40 : 50; s.flags.senateFavour = lovedPrince(pr) ? 35 : 55;
     enterPalace(s, pr.id);
-    return fx.join(`${name} is dead. It took longer than anybody had said. For a moment there is no sound at all in that whole great place; and then a soldier near the box, a big man, who is as frightened as you are, shouts your name, and with it a word that he has only ever shouted for him.`, `Dignitas +${CROWN_TOTAL - 100}`, fx.dignitas(s, 100));
+    return fx.join(`${name} is dead. It took longer than anybody had said. For a moment there is no sound at all in that whole great place; and then a soldier near the box, a big man, who is as frightened as you are, shouts your name, and with it a word that he has only ever shouted for him.`, fx.dignitas(s, CROWN_TOTAL - CROWN).replace(/^\D*\d+/, `+${CROWN_TOTAL}`));
   }
   if (!m) return fx.join(`${name} is dead, and nobody has thought about tomorrow.`, fx.dignitas(s, 20));
   npcTakesPurple(s, m, lead ? `${name} is stabbed at the games. The guard will not have the men who did it, and hails ${shortName(m)}.` : `${name} is stabbed at the games, and the men who did it make ${shortName(m)} emperor.`);
   s.player.houseHistory.push(`${yearOf(s)}: ${shortName(player(s))} was among the men who killed ${name}, and ${shortName(m)} was made emperor.`);
-  if (lead) { m.opinion = Math.min(m.opinion, -10); return fx.join(`${name} is dead. You hold up your hand, and nobody looks at it. The guard have found ${shortName(m)}, and have him up on their shoulders.`, fx.dignitas(s, THANKS.dignitas)); }
+  if (lead) { m.opinion = Math.min(m.opinion, -10); return fx.join(`${name} is dead. You hold up your hand, and nobody looks at it. ${far ? `The guard are shouting for ${shortName(m)}, who is not in Rome, and there is a rider on the road to him before the blood is dry.` : `The guard have found ${shortName(m)}, and have him up on their shoulders.`}`, fx.dignitas(s, THANKS.dignitas)); }
   addOpinion(m, THANKS.opinion, 'He held the door for you');
   s.sflags.coniMade = m.id;
   s.flags.coniThanks = absMonth(s) + 1;
-  return fx.join(`He goes past you, laughing at something, and through the door; and then you hear it. When it is over somebody has to go and tell ${shortName(m)}, and it is you. He is sitting up in bed. "Is it done?" he says. "Am I to get dressed?"`, fx.dignitas(s, THANKS.dignitas), fx.money(s, THANKS.money), `${shortName(m)}'s opinion +${THANKS.opinion}`);
+  return fx.join(`He goes past you, laughing at something, and through the door; and then you hear it. When it is over somebody has to ${far ? `write and tell ${shortName(m)}, and it is you. You spoil two sheets. The rider wants to know whether it is urgent.` : `go and tell ${shortName(m)}, and it is you. He is sitting up in bed. "Is it done?" he says. "Am I to get dressed?"`}`, fx.dignitas(s, THANKS.dignitas), fx.money(s, THANKS.money), `${shortName(m)}'s opinion +${THANKS.opinion}`);
 }
+const cap1 = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 const yearOf = (s: GameState): string => (s.year < 0 ? `${-s.year} BC` : `AD ${s.year}`);
 Object.assign(EVENTS, EV);
 
@@ -242,8 +245,9 @@ function waiting(s: GameState): void {
 export function coniuratioMonthly(s: GameState): void {
   const pr = reigningPrinceps(s), now = absMonth(s);
   if (s.flags.coniThanks !== undefined && now >= s.flags.coniThanks) {
-    delete s.flags.coniThanks;
-    if (pr && s.sflags.coniMade === pr.id && s.player.inRome) s.pending.push({ eventId: 'coni_thanks', ctx: {} });
+    // he waits until they are both in Rome: the new man may have to come home from Syria for his throne
+    if (!pr || s.sflags.coniMade !== pr.id) delete s.flags.coniThanks;
+    else if (bothInRome(s)) { delete s.flags.coniThanks; s.pending.push({ eventId: 'coni_thanks', ctx: {} }); }
   }
   if (s.flags.coniCall !== undefined && now >= s.flags.coniCall && (!pr || player(s).exiled)) delete s.flags.coniCall;
   // they wait until he is in Rome, and the player with him, but not for ever
@@ -252,7 +256,7 @@ export function coniuratioMonthly(s: GameState): void {
     if ( !s.pending.some((e) => e.eventId === 'court_plot')) s.pending.push({ eventId: 'court_plot', ctx: {} });
   }
   if (!plotting(s)) return;
-  if (!pr || s.sflags.coniOf !== pr.id) { endPlot(s); log(s, 'The man you had all sworn to kill is dead without you. The others nod to you in the street, a little too heartily.', 'politics'); return; }
+  if (!pr || s.sflags.coniOf !== pr.id) { const left = s.people[s.sflags.coniOf ?? '']?.alive; endPlot(s); log(s, left ? 'The man you had all sworn to kill has given up the throne without you. The others nod to you in the street, a little too heartily.' : 'The man you had all sworn to kill is dead without you. The others nod to you in the street, a little too heartily.', 'politics'); return; }
   if (player(s).exiled) { endPlot(s); return; }
   if (now < (s.flags.coniAt ?? 0)) return;
   if (!bothInRome(s)) { waiting(s); return; }

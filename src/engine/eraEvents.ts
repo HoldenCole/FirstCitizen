@@ -19,7 +19,7 @@ import { SPARED, beneathNotice, beneathWhy, legionSide } from './civilwar';
 import { STOOD_THIRD, THIRD_CENTURY } from '../data/imperium';
 import { RISINGS, figure, playerProvinces, risingWho, ruler } from './timeline';
 import { provinceNameIn } from '../data/world';
-import { age } from './util';
+import { age, rankOf } from './util';
 import { caesarInRome } from './presence';
 import { sharedWith } from './una';
 
@@ -434,7 +434,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
               : c.how === 'victory'
                 ? `Antony is dead, Cleopatra is dead, and the war is over. ${nm}, ${rec}, left Rome one of three masters of the world and is coming home the only one. The doors of Janus are to be shut, which no man living has seen, and the armies on both sides want only land and their discharge. The Senate meets to think of honours, and finds he has most of them already.`
               : `The throne has stood empty, and the Senate and the armies settle at last on ${nm}, ${rec}.`;
-      const op = p.opinion >= 30 ? 'He knows your name, and thinks well of you.' : p.opinion <= -30 ? 'He knows your name, and does not like it.' : s.sflags.dynastOf === p.id || sharedWith(s, p).length || player(s).offices.some((o) => o.office === 'consul') ? 'He knows very well who you are, and has said nothing about it.' : 'He hardly knows your name yet.';
+      const op = p.opinion >= 30 ? 'He knows your name, and thinks well of you.' : p.opinion <= -30 ? 'He knows your name, and does not like it.' : s.sflags.dynastOf === p.id || sharedWith(s, p).length || rankOf(s, player(s)) >= 2 || s.player.post?.id.startsWith('praef') ? 'He knows very well who you are, and has said nothing about it.' : 'He hardly knows your name yet.';
       return `${first}\n\nHe is ${age(s, p)}. ${op} ${nearHim(s, c) ? pickTurn(s, SUCC_SAID.court) : pickTurn(s, SUCC_SAID.news)}`;
     },
     options: [

@@ -10,6 +10,8 @@
 // jurists' rule was the beasts or the cross for the low-born who knew the art, and the fire for the magician himself
 // (Paul, Sententiae 5.23.17). So the charm-seller you paid, if she was not caught at once, is taken up a year to four
 // years later ('defixio_trial') and asked for the names of her clients.
+import { ofStanding } from './station';
+import { ritesBanned } from './riteLaw';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, randInt } from './rng';
@@ -103,6 +105,9 @@ const court = (s: GameState) => (s.year >= CORNELIAN_YEAR
   ? 'She is to be tried under Sulla\'s Cornelian law on assassins and poisoners, which counts a curse that kills as a poison'
   : `The Senate has given a praetor a special inquiry into poisonings, ${s.year < -184 ? 'as there was in the plague year when a hundred and seventy matrons were condemned' : 'as it did in the year one praetor condemned two thousand'}`);
 
+/** A Christian house, and any house once the haruspices are forbidden, sends for a priest. */
+const prayed = (s: GameState) => isChristian(s) || ritesBanned(s);
+const poorRoom = (s: GameState): boolean => !ofStanding(s) && s.player.money < 25_000;
 const EV: Record<string, EventDef> = {
   defixio_offer: {
     id: 'defixio_offer', image: '🪨', title: (s) => seller(s).title,
@@ -127,11 +132,11 @@ const EV: Record<string, EventDef> = {
   defixio_found: {
     id: 'defixio_found', image: '📜', title: () => 'Lead Under the Floor',
     valid: (s, c) => !!E(s, c)?.alive,
-    text: () => `Your steward, mending the floor of the dining room, finds a rolled sheet of lead pierced with a bronze nail. Unrolled, it has your name scratched on it backwards, and below it: "I give him to the gods below. Bind his tongue, his mind, his hands." The household is frightened. Someone in Rome hates you enough to pay for this, and someone in your house let them in.`,
+    text: (s) => `Your steward, mending the floor of ${poorRoom(s) ? 'your room' : 'the dining room'}, finds a rolled sheet of lead pierced with a bronze nail. Unrolled, it has your name scratched on it backwards, and below it: "I give him to the gods below. Bind his tongue, his mind, his hands." The household is frightened. Someone in Rome hates you enough to pay for this, and someone in your house let them in.`,
     options: [
-      { label: `Have the house purified by a haruspex (${PURIFY.toLocaleString('en-US')} denarii).`, hint: () => `−${PURIFY.toLocaleString('en-US')} denarii; stress −5; pietas +2`,
+      { label: `Have the house purified by a haruspex (${PURIFY.toLocaleString('en-US')} denarii).`, labelFn: (s) => (prayed(s) ? `Have a priest pray through every room (${PURIFY.toLocaleString('en-US')} denarii for the poor).` : `Have the house purified by a haruspex (${PURIFY.toLocaleString('en-US')} denarii).`), hint: () => `−${PURIFY.toLocaleString('en-US')} denarii; stress −5; pietas +2`,
         blocked: (s) => (s.player.money < PURIFY ? `You need ${PURIFY.toLocaleString('en-US')} denarii` : null),
-        effect: (s) => fx.join('Sulphur, laurel and a black lamb; the household sleeps again', fx.money(s, -PURIFY), fx.stress(s, -5), pietas(s, 2)) },
+        effect: (s) => fx.join(prayed(s) ? 'He goes from room to room with a lamp, and stays a long time over the place in the floor; the household sleeps again' : 'Sulphur, laurel and a black lamb; the household sleeps again', fx.money(s, -PURIFY), fx.stress(s, -5), pietas(s, 2)) },
       { label: 'Find out who paid for it.', hint: (s, c) => `Intrigue check ${pct(huntOdds(s))}: the trail leads to ${shortName(E(s, c))} (influence +3 when you let it be known; he −10 and his house remembers); otherwise it goes cold (stress +5)`,
         effect: (s, c) => {
           if (!fx.roll(s, huntOdds(s))) return fx.join('The slave who did it has run; the trail goes cold', fx.stress(s, 5));

@@ -2,6 +2,7 @@ import { saysText } from './natura';
 import { bonded } from './bonds';
 import { CHILD_ACTIONS, CHILD_MAX_AGE, CHILD_MIN_AGE, isWard, TOGA_AGE } from './childState';
 import { notYours, onThrone } from './whoNow';
+import { riteBar } from './riteLaw';
 import { boyPrinceps, PUER_ACTIONS } from './puerState';
 import { hasLand } from './house';
 import { vetoCheck, vetoChance } from './backlashState';
@@ -845,7 +846,7 @@ export function actionBlocked(s: GameState, a: ActionDef): string | null {
     if (a0 < min) return a0 < 3 ? 'You are still a baby: you sleep, and grow.' : `From the age of ${min}.`;
     if (a0 > (CHILD_MAX_AGE[a.id] ?? 99)) return 'You are too old for that now.';
   }
-  const not = notYours(s, a.id);
+  const not = notYours(s, a.id) ?? riteBar(s, a.id);
   if (not) return not;
   if (s.player.command && !abroadLetter && a.category !== 'command' && a.category !== 'self' && a.id !== 'prepare_case') return 'You are governing abroad.';
   return a.blocked?.(s) ?? null;

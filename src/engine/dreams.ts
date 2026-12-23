@@ -3,6 +3,7 @@
 // the Ides; Sulla trusted his dreams above his augurs. Before an election, a trial or a battle you may dream, and the
 // dream-reader (coniector) gives you two readings. Which you choose to believe steadies you, or sends you to the
 // altars. And a sick man could sleep in the temple of Aesculapius on Tiber Island and wait for the god to come.
+import { homeRitesBanned, homeRitesShut, ritesBanned } from './riteLaw';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS, notInRome } from './actions';
@@ -67,7 +68,7 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Believe the good reading.', blocked: (s) => (s.player.money < 200 ? 'Not enough money' : null), hint: (_s, c) => '−200 denarii (his fee, doubled); ' + (c.kind === 'election' ? `+${DREAM_VOTES} in the election` : c.kind === 'trial' ? `Trial odds +${Math.round(DREAM_EDGE * 100)}%` : `Legions' loyalty +${DREAM_LOYALTY}`) + '; stress −5',
         effect: (s, c) => fx.join('You pay him double.', fx.money(s, -200), believe(s, c.kind as Kind), fx.stress(s, -5)) },
-      { labelFn: (s) => (isChristian(s) ? 'Take it as a warning, and keep a vigil.' : 'Take it as a warning, and make offerings.'), label: 'Take it as a warning, and make offerings.', hint: () => '−500 denarii; pietas +3, stress −3', blocked: (s) => (s.player.money < 500 ? 'Not enough money' : null),
+      { labelFn: (s) => (isChristian(s) ? 'Take it as a warning, and keep a vigil.' : 'Take it as a warning, and make offerings.'), label: 'Take it as a warning, and make offerings.', hint: () => '−500 denarii; pietas +3, stress −3', blocked: (s) => (!isChristian(s) && homeRitesBanned(s) ? homeRitesShut(s) : s.player.money < 500 ? 'Not enough money' : null),
         effect: (s) => fx.join(fx.money(s, -500), isChristian(s) ? 'A night\'s vigil at a martyr\'s shrine, and alms for the poor at the door.' : 'A lamb at the altar of the household gods, and incense for good measure.', pietas(s, 3), fx.stress(s, -3)) },
       { label: 'Dreams are the stomach talking, as Epicurus says.', hint: () => 'Nothing; stress +3 (it stays with you all the same)', effect: (s) => fx.join('You send him away without his fee. All the same, you think of it at odd moments.', fx.stress(s, 3)) },
     ],
@@ -82,7 +83,7 @@ ACTIONS.push({
   id: 'incubation', name: 'Sleep in the Temple of Aesculapius', category: 'self',
   desc: 'On Tiber Island the sick sleep in the god’s portico and wait for him to come in a dream with a cure. The priests interpret; the grateful leave clay models of what was healed.',
   // the temples were shut by law in 391
-  visible: (s) => player(s).health < 60 && s.year < 391 && !isChristian(s),
+  visible: (s) => player(s).health < 60 && !ritesBanned(s) && !isChristian(s),
   blocked: (s) => notInRome(s) ?? (s.player.money < INCUBATION ? `The offering costs ${INCUBATION} denarii.` : s.stats.monthsPlayed - (s.flags.incubationAt ?? -99) < 12 ? 'The priests will not take you back within the year.' : null),
   odds: (s) => healChance(s),
   gain: () => `Costs ${INCUBATION} denarii. The god comes: health +12, stress −5; otherwise a night\'s rest: health +2`,

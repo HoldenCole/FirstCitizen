@@ -51,3 +51,18 @@ export function holderNow(s: GameState, r: MapRegion, year = s.year): string | u
   if (o !== 'galliae' || year !== s.year) return s.flags.tl_rising_postumus === undefined && o === 'galliae' ? 'rome' : o;
   return apart(s, WITH[r.id] ?? r.id) === 'galliae' ? o : 'rome';
 }
+
+const EASTERN = new Set(['asia', 'syria', 'cilicia', 'aegyptus', 'macedonia', 'moesia', 'dacia']);
+const MAXENTIAN = new Set(['italia', 'gallia_cisalpina', 'sicilia', 'sardinia', 'africa']);
+/** The emperors the game seats at Rome who never had the East in their gift. */
+const WEST_ONLY = new Set(['constans', 'magnentius', 'valentinian', 'gratian', 'valentinian_ii', 'honorius', 'constantius_iii', 'johannes', 'valentinian_iii', 'petronius', 'avitus']);
+/** Is the province in the gift of the emperor who rules Rome? Maxentius had Italy, Africa and the islands, and Gaul was
+ *  Constantine's; Constantine had not the East until he beat Licinius (September 324). */
+export function hisToGive(s: GameState, prov: string): boolean {
+  if (!obeysRome(s, prov)) return false;
+  const h = s.princepsId ? s.people[s.princepsId]?.hist : undefined;
+  if (!h || s.year < 306) return true;
+  if (h === 'maxentius' || h === 'maxentius_y') return MAXENTIAN.has(prov);
+  const west = WEST_ONLY.has(h) || (h.startsWith('constantine') && s.year < 325 && !(s.year === 324 && s.month >= 8));
+  return !west || !EASTERN.has(prov) || (s.year < 379 && s.year >= 314 && (prov === 'macedonia' || prov === 'dacia' || prov === 'moesia'));
+}

@@ -45,10 +45,10 @@ function trialForum(v: StageView, c: Cast): string {
   // the benches of the jury, three deep, or a single judge's friends
   // fifty of them, as many on each side: those you have won turn to you and hold up a hand (on the last day a tablet), and
   // they are counted from the left, so that the line between the two is seen at once
-  const yours = v.groups[0]?.yours ?? 25, last = v.step === v.of; let at = 0;
+  const few = (v.groups[0]?.n ?? 50) <= 10, yours = v.groups[0]?.yours ?? 25, last = v.step === v.of; let at = 0;
   const juror = (id: number, won: boolean): string => F.seated({ arm: won ? 'out' : 'down', cloth: won ? 'toga' : id % 2 ? 'edge' : 'hill', beard: v.look.year > 117 && id % 2 === 0, head: id === 3 ? 'bald' : 'bare' }) + (won && last && v.look.year >= -149 ? drawn('M 25 -82 h 14 v 20 h -14 Z', 'gold', 1.6) + line('M 28 -76 h 8 M 28 -71 h 8 M 28 -66 h 5', 1.2) : '');
   const bench = (dir: number): void => {
-    const rows = civil ? 1 : 3, n0 = civil ? [6] : [8, 8, 9];
+    const rows = civil || few ? 1 : 3, n0 = few ? [5] : civil ? [6] : [8, 8, 9];
     const seats: [number, number, number, number, number][] = [];
     for (let row = 0; row < rows; row++) {
       const y = 418 + row * 40, k = 0.86 + row * 0.12, gap = 29 + row * 3.4, wide = n0[row] * gap + 16, from = dir > 0 ? 536 - row * 26 - wide : 1064 + row * 26;
@@ -250,7 +250,7 @@ export function stagePlate(v: StageView, key = 'st'): string {
   if (v.kind === 'battle') return l.set === 'eve' ? evePlate(v) : battlePlate(v, key);
   const body = momentPlate(v, c) ?? (v.kind === 'triumph' ? triumph(v, c) : v.kind === 'funeral' ? funeral(v, c)
     : l.set === 'hall' ? hall(v, c) : l.set === 'curia' ? curia(v, c) : l.set === 'campus' ? campus(c) : l.set === 'night' ? night(v, c) : trialForum(v, c));
-  return `<svg class="st-plate${l.set === 'wedding' || l.set === 'field' || (l.set === 'night' && v.kind === 'election' && !v.poll) ? ' st-dark' : ''}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="${v.kind === 'triumph' || l.set === 'hall' || v.kind === 'throne' || l.set === 'road' || l.set === 'house' ? 'xMidYMax' : 'xMidYMid'} slice" aria-hidden="true" focusable="false">${DEFS}${c.defs()}${g(body)}</svg>`;
+  return `<svg class="st-plate${l.set === 'wedding' || l.set === 'field' || (l.set === 'night' && v.kind === 'election' && !v.poll) ? ' st-dark' : ''}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="${v.kind === 'triumph' || v.kind === 'trial' || l.set === 'hall' || v.kind === 'throne' || l.set === 'road' || l.set === 'house' ? 'xMidYMax' : 'xMidYMid'} slice" aria-hidden="true" focusable="false">${DEFS}${c.defs()}${g(body)}</svg>`;
 }
 /** what a plate shows besides the tide: while it stays the same, the window keeps its picture and only moves the lines */
 export const plateKey = (v: StageView): string => (v.race ? JSON.stringify(['race', v.look.year, v.race.names, v.race.mine]) : JSON.stringify([v.kind, v.look, v.kind === 'battle' ? 0 : v.step === 1 ? 1 : v.step === v.of ? 3 : 2, v.us.map((u) => u.role), v.unit, v.poll, v.kind === 'trial' && v.unit === 'votes' ? v.groups[0]?.yours : 0]));

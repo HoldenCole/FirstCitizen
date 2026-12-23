@@ -110,7 +110,7 @@ const EV: Record<string, EventDef> = {
   },
   post_governor_ill: {
     id: 'post_governor_ill', image: '🤒', title: () => 'The Governor Is Ill',
-    weight: (s) => (onPost(s) && gov(s)?.alive && govThere(s) && gov(s)!.id !== s.playerId && s.player.staffPost!.role !== 'quaestor' ? 1.5 : 0), cooldown: 24,
+    weight: (s) => (onPost(s) && gov(s)?.alive && govThere(s) && gov(s)!.id !== s.playerId && s.player.staffPost!.role === 'legate' ? 1.5 : 0), cooldown: 24,
     valid: (s) => onPost(s) && !!gov(s)?.alive && govThere(s),
     text: (s) => `${govName(s)} is down with a marsh fever and cannot sit a horse. For a month the province is yours to keep. ${atWar(s) ? 'The enemy will hear of it within days.' : 'The bandits in the hills will hear of it within days.'}`,
     options: [

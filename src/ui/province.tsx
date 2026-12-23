@@ -7,6 +7,7 @@ import { PROVINCES } from '../data/world';
 import { provState, prosperityWord } from '../engine/provstate';
 import { armyModifier, avgStrength, avgVeterans, inWinterQuarters, isWinter } from '../engine/campaign';
 import { minus, shortName, signed, yearLabel } from '../engine/util';
+import { taxFarmers } from '../engine/factionNames';
 import { CAMPAIGNS_FOR, promotionBlock, RENOWN_FOR, SOLDIER_RANKS } from '../engine/soldier';
 import { asFought, currentChapter } from '../engine/histwars';
 import { ROLES, setFightDetail, setStance } from '../engine/season';
@@ -96,7 +97,7 @@ export function BeyondRiverCard({ s }: { s: GameState }) {
 }
 
 const EDICTS: Record<string, string> = {
-  publicani: 'Friendly to the publicani (gifts monthly; the province suffers)',
+  publicani: 'Friendly to the men who gather its taxes (gifts monthly; the province suffers)',
   provincials: 'Protects the provincials (their regard grows; the knights are cool)',
   balanced: 'Your predecessor’s edict',
 };
@@ -135,7 +136,7 @@ export function ProvincePanel({ s }: { s: GameState }) {
         <div>
           <Meter label="Prosperity" value={ps.prosperity} tip="Raises tax yield and what a governor can take. Works raise it for good; war, unrest and extortion lower it." />
           <Meter label="Unrest" value={ps.unrest} invert tip="Above 80 the province may revolt. The assizes, works and just government calm it." />
-          <Meter label="Tax-farmers' grip" value={ps.publicani} invert tip="The publicani's hold over the province. High grip breeds unrest." />
+          <Meter label={`${taxFarmers(s)[0].toUpperCase()}${taxFarmers(s).slice(1)}' grip`} value={ps.publicani} invert tip={`The ${taxFarmers(s)}' hold over the province. High grip breeds unrest.`} />
           <Meter label="Regard for your house" value={(ps.rep + 100) / 2} shown={signed(Math.round(ps.rep))} tip={`From −100 to +100 (now ${Math.round(ps.rep)}). At +45 when you leave, the province makes you its patron; at −30 its envoys follow you to Rome to accuse you.`} />
         </div>
         <div class="small">

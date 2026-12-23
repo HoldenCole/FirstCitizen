@@ -16,7 +16,7 @@ import { factionName, imperialNames } from './factionNames';
 import { CONSUL_AGAIN_FREELY, CONSUL_ONCE, ELECTED_OFFICES, LISTED, LISTED_FROM, OFFICES, ladderFor, officeship, type LadderAge } from '../data/offices';
 import { triumviriRule } from './triumviri';
 import { OFFICE_ENDS } from '../data/imperium';
-import { clericHouse, oneManHouse, fated, figureOf, houseNameOk, namesakeClash } from '../data/contemporaries';
+import { clericHouse, oneManHouse, scholarHouse, fated, figureOf, houseNameOk, namesakeClash } from '../data/contemporaries';
 import { fastiInaugurated, fastiOnRails, fastiMen, fastiSeat, isFastiMan, prepareFasti } from './fasti';
 import { censorSeat, censorsDue, censorsOf, chiefPriestOf, consulsOut, electionNews, emperorNames, namedLine, suffectOnRecord } from './historyLock';
 import { remember, rivalCanvass } from './rivalState';
@@ -30,7 +30,10 @@ import { addOpinion, addYears, hasHeld, lastHeld, log, player, seatsFor, shortNa
  *  consulship of the fasti while history runs on its rails (engine/fasti.ts). */
 const histSeat = (s: GameState, p: Person, office: string, year: number): boolean => fated(p, office, year) || fastiSeat(s, p.id, office, year) || censorSeat(s, p.id, office, year);
 /** A man the game made who bears a famous man's name in his generation does not hold office under it (R527). */
-const namesake = (s: GameState, p: Person, year: number): boolean => !!namesakeClash(p, addYears(year, 1), isFastiMan(s, p.id), s.sflags.scenario);
+const namesake = (s: GameState, p: Person, year: number): boolean => !!namesakeClash(p, addYears(year, 1), isFastiMan(s, p.id), s.sflags.scenario)
+  || inExile(s, p);
+/** A cousin of exactly his name sits in exile: elected now, this man would read as the condemned one come home. */
+const inExile = (s: GameState, p: Person): boolean => Object.values(s.people).some((x) => x.exiled && x.alive && x.id !== p.id && x.nomen === p.nomen && x.praenomen === p.praenomen && x.cognomen === p.cognomen);
 
 /** A real consul of a later year (engine/fasti.ts) waits for it: no suffect consulship this year (Lepidus Porcina in 138). */
 const fastiLater = (s: GameState, p: Person, office: string, year: number): boolean => office === 'consul' && Number(s.sflags[`fastiMan_${p.id}`] ?? -9999) > addYears(year, 1) && !fastiSeat(s, p.id, office, year);
@@ -412,6 +415,7 @@ function newManCandidate(s: GameState, office: string): Person {
     familyId: fam.id, gender: 'm', birthYear: addYears(s.year, -a), nomen: fam.nomen, cognomen: houseNameOk(fam.nomen, fam.cognomen, addYears(s.year, 1)) && houseNameOk(fam.nomen, fam.cognomen, addYears(s.year, -10)) ? fam.cognomen : undefined,
     faction: chance(s, 0.7) ? fam.faction : pick(s, ['optimates', 'moderates', 'populares'] as const),
   });
+  if (scholarHouse(p)) delete p.cognomen;
   p.opinion = fam.relation;
   if (office !== 'military_tribune' && chance(s, 0.7)) {
     p.offices.push({ office: 'military_tribune', year: addYears(s.year, -randInt(s, 4, 9)) });

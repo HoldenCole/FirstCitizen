@@ -1,3 +1,4 @@
+import { homeRitesBanned, ritesBanned, ritesShut } from './riteLaw';
 import { dictatorCaesar } from './rulerWords';
 import { hasSlaves } from './house';
 import { imperialNames } from './factionNames';
@@ -63,7 +64,7 @@ const PEST_RITE: Record<PestRite, { label: string; done: string }> = {
 };
 export function pestRite(s: GameState): PestRite | undefined {
   if (isChristian(s)) return christianStatus(s) >= 2 ? 'bishop' : undefined;
-  if (christianStatus(s) >= 4) return undefined;
+  if (christianStatus(s) >= 4 || ritesBanned(s)) return undefined;
   return s.year < -44 ? 'nail' : 'supplication';
 }
 import * as fx from './effects';
@@ -121,8 +122,14 @@ export function religionMonthly(s: GameState): void {
   }
   if (r.pietas < 15 && !isChristian(s)) r.pietas = 15; // a baseline of household rites
 
-  // prodigies
-  if (!banned(s) && absMonth(s) - r.prodigyAt >= 4 && chance(s, 0.035 + (r.pax < 40 ? 0.03 : 0))) {
+  // the law of 391 ends the vow made in the battle line: no temple may be built to pay it
+  if (ritesBanned(s) && r.vow) {
+    log(s, `You vowed a temple to ${r.vow.god}, and the emperors' law forbids it. The priests who would have asked you for it are no longer priests.`, 'event');
+    r.vow = undefined; delete s.flags.vowDelays;
+  }
+
+  // prodigies: read out, and paid for, until the sacrifices were forbidden
+  if (!ritesBanned(s) && absMonth(s) - r.prodigyAt >= 4 && chance(s, 0.035 + (r.pax < 40 ? 0.03 : 0))) {
     r.prodigyAt = absMonth(s);
     const text = prodigyOf(s); // the prodigy of its year, or one of the common kinds (engine/curiaDay.ts, data/prodigia.ts)
     if (pc.senator && s.player.inRome && !pending(s, 'prodigy')) s.pending.push({ eventId: 'prodigy', ctx: { text } });
@@ -142,7 +149,7 @@ export function religionMonthly(s: GameState): void {
     // this runs before the calendar turns, and the festival is shown in the month that begins (Lupercalia in February...)
     if (s.month === 0 && !pending(s, 'parentalia_friends')) februaryRites(s, quiet);
     if (s.month === 10) saturnalia(s, quiet);
-    if (s.month === 2 && s.year >= MEGALESIA_FROM) megalesia(s, quiet);
+    if (s.month === 2 && s.year >= MEGALESIA_FROM && !ritesBanned(s)) megalesia(s, quiet);
   }
   // a vowed temple falls due
   if (r.vow?.won && r.vow.dueBy !== undefined && absMonth(s) >= r.vow.dueBy && !pending(s, 'vow_due')) s.pending.push({ eventId: 'vow_due', ctx: { late: 1 } });
@@ -159,7 +166,10 @@ export function religionMonthly(s: GameState): void {
       if (dead && !dead.alive && dead.id !== s.playerId && s.princepsId === s.playerId) { if (s.year < LAST_VOTE && !isChristian(s) && dead.familyId !== s.playerFamilyId && !pending(s, 'deification_mine')) s.pending.push({ eventId: 'deification_mine', ctx: { pid: dead.id } }); }
       else if (dead && !dead.alive && dead.id !== s.playerId && !pending(s, 'deification')) {
         if (m?.fate === 'none') { if (m.text) log(s, m.text, 'politics'); } // history put no vote: what was done instead (data/consecratio.ts)
-        else if (m?.fate !== 'told' && pc.senator && (m || s.year < LAST_VOTE)) s.pending.push({ eventId: 'deification', ctx: { pid: dead.id } });
+        else if (m?.fate !== 'told' && s.princepsId === s.playerId) {
+          // you wear his purple now: the House votes, and sends to tell you
+          log(s, m?.fate === 'damned' ? `The Senate damns the memory of ${shortName(dead)}, and sends to tell you that it has. His name comes off the stones.` : s.year >= 337 ? `The Senate enters ${shortName(dead)} among the gods, as it did his predecessors. There will be no temple.` : s.sflags.thr_foe === dead.id && s.sflags.thr_fate === 'river' ? `Nobody in the Senate moves that ${shortName(dead)} be made a god, and nobody moves that he be cursed. They look at you, and go on to the corn.` : `The Senate declares ${shortName(dead)} a god, on your letter.`, 'politics');
+        } else if (m?.fate !== 'told' && pc.senator && (m || s.year < LAST_VOTE)) s.pending.push({ eventId: 'deification', ctx: { pid: dead.id } });
       }
     }
     r.lastPrinceps = s.princepsId;
@@ -289,12 +299,14 @@ const PARENTALIA: Opening[] = [
     text: (_s, c) => `This year there are new cenotaphs along the road: empty tombs for men who died in ${c.where || 'the wars'} and were burned where they fell, their names cut over nothing. Families stand at them with the same wine and violets as at the old tombs. Nine days in February belong to the dead, and this year the dead are many.` },
 ];
 
+/** The run outlived the sacrifice: Pope Gelasius was still writing against it in the 490s. After the law no goat is killed for it in a scene. */
+const killed = (s: GameState) => !ritesBanned(s);
 const LUPERCALIA: Opening[] = [
-  { text: () => 'The fifteenth of February. At the cave below the Palatine where the she-wolf nursed the twins, goats and a dog are sacrificed, and young men of the knights\' order, naked but for goatskins, run round the hill striking everyone they meet with strips of hide. Women hold out their hands: a blow brings children. You have been asked to run.' },
-  { text: () => 'At the Lupercal two young men of the knights\' order are led to the altar, and the priest touches their foreheads with the bloody knife; others wipe the blood away with wool dipped in milk, and the two must laugh, as the rite demands. Then the goats are skinned, the hides cut into thongs, and the runners strip. One of the two at the altar is a friend of yours, and he wants you among the runners.' },
+  { ok: killed, text: () => 'The fifteenth of February. At the cave below the Palatine where the she-wolf nursed the twins, goats and a dog are sacrificed, and young men of the knights\' order, naked but for goatskins, run round the hill striking everyone they meet with strips of hide. Women hold out their hands: a blow brings children. You have been asked to run.' },
+  { ok: killed, text: () => 'At the Lupercal two young men of the knights\' order are led to the altar, and the priest touches their foreheads with the bloody knife; others wipe the blood away with wool dipped in milk, and the two must laugh, as the rite demands. Then the goats are skinned, the hides cut into thongs, and the runners strip. One of the two at the altar is a friend of yours, and he wants you among the runners.' },
   { text: () => 'Rain on the Lupercalia. The runners come round the Palatine muddy to the knees, slipping on the stones of the Sacred Way, and the crowd roars every time one goes down; the women hold out their hands for the goatskin thongs all the same, since a blow brings children. The Luperci are a man short this year, and they have asked you.' },
   // a wife, and no children yet
-  { ok: (s) => !!wifeOf(s) && !player(s).childrenIds.some((id) => s.people[id]?.alive), stake: true, ctx: (s) => ({ wife: wifeOf(s)?.id ?? '' }),
+  { ok: (s) => killed(s) && !!wifeOf(s) && !player(s).childrenIds.some((id) => s.people[id]?.alive), stake: true, ctx: (s) => ({ wife: wifeOf(s)?.id ?? '' }),
     text: (s, c) => { const w = named(s, c, 'wife'); return `${w ? shortName(w) : 'Your wife'} has asked you to run this year. There are no children yet, and on the fifteenth she means to stand on the Sacred Way with the other young wives and hold out her hands to the runners' goatskin thongs, as Roman wives have done since Romulus. She would rather the thong were yours. The goats are already dead at the Lupercal.`; } },
   // a candidate
   { ok: standing, stake: true,
@@ -368,6 +380,13 @@ function februaryRites(s: GameState, quiet: boolean): void {
   }
   const dead = newlyDead(s, s.sflags.riteMourned);
   const key = februaryKey(s);
+  if (key === 'parentalia' && homeRitesBanned(s)) {
+    riteLog(s, key, riteLine(s, key, [
+      'February, the days of the dead: the law allows them no wine and no incense now. Your household goes out to the tombs, sweeps the steps, and comes home.',
+      'February, the days of the dead: no wine may be poured for them now. Your household eats beside the tombs, as it always has, and calls it a meal.',
+    ]), 1);
+    return;
+  }
   if (!quiet && !festOff(s) && riteDue(s, key, festGap(s, RITE_GAP[key]), !!dead)) {
     queueRite(s, key, `fest_${key}`, key === 'parentalia' ? PARENTALIA : LUPERCALIA, dead ? { dead: dead.id } : {});
     if (dead) s.sflags.riteMourned = dead.id;
@@ -383,7 +402,7 @@ function februaryRites(s: GameState, quiet: boolean): void {
     : riteLine(s, 'lupercalia', [
       'The Lupercalia: the Luperci run round the Palatine in their goatskins, and the women hold out their hands for the thongs.',
       'The Lupercalia: you watch the runners from the steps of the Sacred Way, and dodge a thong.',
-      'The Lupercalia: goats and a dog killed at the Lupercal, the runners away round the Palatine, and the crowd roaring at every corner.',
+      ritesBanned(s) ? null : 'The Lupercalia: goats and a dog killed at the Lupercal, the runners away round the Palatine, and the crowd roaring at every corner.',
       churchAge(s) ? 'The Lupercalia: the deacons preach against it, and the runners run anyway.' : null,
     ]), 1);
 }
@@ -576,7 +595,7 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Flee to the country with your household.', hint: () => 'Safe; popularity −3, stress +5', effect: (s) => fx.join(fx.popularity(s, -3), fx.stress(s, 5)) },
       { label: 'Stay, pay for physicians and sacrifices for your district.',
-        labelFn: (s) => (isChristian(s) ? 'Stay with the brethren: physicians and alms for your district, and your own hands for the sick.' : 'Stay, pay for physicians and sacrifices for your district.'),
+        labelFn: (s) => (isChristian(s) ? 'Stay with the brethren: physicians and alms for your district, and your own hands for the sick.' : ritesBanned(s) ? 'Stay, pay for physicians and bread for your district.' : 'Stay, pay for physicians and sacrifices for your district.'),
         hint: () => '−3,000 denarii; popularity +5; pietas +5; peace with the gods +3; 25%: you fall ill (health −20)', effect: (s) => { const parts = [fx.money(s, -3000), fx.popularity(s, 5), pietas(s, 5), pax(s, 3)]; if (rand(s) < 0.25) parts.push(fx.health(s, -20)); return fx.join(...parts); } },
       { label: 'Call for a dictator to drive the nail into the temple wall, as in the old days.',
         labelFn: (s) => PEST_RITE[pestRite(s) ?? 'nail'].label,
@@ -616,7 +635,7 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => riteOpening(s, MEGALESIA, c),
     options: [
       { label: 'Give the customary dinner for your friends.', hint: () => '−800 denarii; influence +4; pietas +1', blocked: (s) => (s.player.money < 800 ? 'You need 800 denarii.' : null), effect: (s) => fx.join(fx.money(s, -800), fx.influence(s, 4), pietas(s, 1)) },
-      { label: 'Go to the plays.', labelFn: (s) => early(s, 'Go to the plays.'), hint: () => 'Popularity +1; stress −5', effect: (s) => fx.join(fx.popularity(s, 1), fx.stress(s, -5)) },
+      { label: 'Go to the plays.', labelFn: (s) => early(s, 'Go to the plays.'), hint: () => 'Popularity +1; stress −5', effect: (s) => fx.join(s.year >= -194 ? '' : 'You stand in the crowd below the temple and see one race in three. A small boy on somebody\'s shoulders tells you who is winning', fx.popularity(s, 1), fx.stress(s, -5)) },
     ],
   },
   chickens: {
@@ -627,7 +646,7 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Wait for better omens.', labelFn: (s, c) => (omenIn(s, c) === 'liver' ? 'Sacrifice again tomorrow, until the gods consent.' : omenIn(s, c) === 'sign' ? 'Let every man carry what god he will.' : 'Wait for better omens.'),
         hint: (s, c) => (omenIn(s, c) === 'sign' ? 'No battle bonus; the men approve your forbearance (loyalty +3)' : 'No battle bonus; your men approve your piety (loyalty +3); pietas +3'),
-        effect: (s, c) => { if (s.player.command) s.player.command.loyalty = clamp(s.player.command.loyalty + 3, 0, 100); return fx.join(omenIn(s, c) === 'sign' ? '' : pietas(s, 3), 'Loyalty +3'); } },
+        effect: (s, c) => { if (s.player.command) s.player.command.loyalty = clamp(s.player.command.loyalty + 3, 0, 100); const kind = omenIn(s, c); return fx.join(kind === 'sign' ? 'They go into line as they are, some with the sign on the shield and some with a thunderbolt, and one with a duck. Nobody asks him about the duck' : kind === 'liver' ? 'It takes three more animals. The third has a liver without a mark on it, and there is a cheer all down the line, and mutton for everybody' : '', kind === 'sign' ? '' : pietas(s, 3), 'Loyalty +3'); } },
       { label: 'Fight anyway.', labelFn: (s, c) => (omenIn(s, c) === 'sign' ? 'Have it painted on every shield, by order.' : 'Fight anyway.'),
         hint: (s, c) => (omenIn(s, c) === 'sign' ? 'Battle odds −5% for two months: the men of the old gods fight sullenly' : 'Battle odds −5% for two months; pietas −4'),
         effect: (s, c) => { rel(s).auspices = { at: absMonth(s), good: false }; return omenIn(s, c) === 'sign' ? 'The sign goes on every shield, and half the army curses it under its breath' : fx.join(pietas(s, -4), 'You will fight against the auspices'); } },
@@ -680,7 +699,7 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Sacrifice generously and be seen to do it.', hint: () => '−1,000 denarii; his opinion +5; pietas +3', blocked: (s) => (isChristian(s) ? 'Your faith forbids it.' : null), effect: (s) => { const pr = s.princepsId ? s.people[s.princepsId] : undefined; if (pr) addOpinion(pr, 5); return fx.join(fx.money(s, -1000), pietas(s, 3), 'His opinion +5'); } },
       { label: 'Attend, as everyone does.', hint: () => 'Nothing', blocked: (s) => (isChristian(s) ? 'Your faith forbids it.' : null), effect: () => 'You pour the incense with the rest.' },
-      { label: 'Find a reason to be away from Rome.', labelFn: (s) => (home(s) ? 'Find a reason to be away from Rome.' : 'Find a reason to be out on the road that day.'), hint: (s) => `His opinion −4; ${isChristian(s) ? '30%' : '10%'}: an informer notices`, effect: (s) => { const pr = s.princepsId ? s.people[s.princepsId] : undefined; if (pr) addOpinion(pr, -4); if (rand(s) < (isChristian(s) ? 0.3 : 0.1)) { s.pending.push({ eventId: isChristian(s) ? 'christian_denounced' : 'court_suspicion', ctx: {} }); return 'The Princeps\' opinion −4. Someone noticed.'; } return 'The Princeps\' opinion −4.'; } },
+      { label: 'Find a reason to be away from Rome.', labelFn: (s) => (home(s) ? 'Find a reason to be away from Rome.' : 'Find a reason to be out on the road that day.'), hint: (s) => `His opinion −4; ${isChristian(s) ? '30%' : '10%'}: an informer notices`, effect: (s) => { const pr = s.princepsId ? s.people[s.princepsId] : undefined; if (pr) addOpinion(pr, -4); const out = home(s) ? '' : player(s).exiled ? 'You are out on the hill road before it is light, and come back when the smoke has gone. In a small town a man who is not there is counted too' : 'You find that a bridge has to be looked at, eight miles off. You look at it until the evening. It is a sound bridge'; if (rand(s) < (isChristian(s) ? 0.3 : 0.1)) { s.pending.push({ eventId: isChristian(s) ? 'christian_denounced' : 'court_suspicion', ctx: {} }); return fx.join(out, 'The Princeps\' opinion −4. Someone noticed.'); } return out ? fx.join(out, 'The Princeps\' opinion −4') : 'The Princeps\' opinion −4.'; } },
     ],
   },
   // the dead man was emperor before you, and not of your making: the House looks to you
@@ -729,10 +748,10 @@ const EV: Record<string, EventDef> = {
   },
   christian_household: {
     id: 'christian_household', image: '🕊', title: () => 'A Christian in Your House',
-    text: (s) => { const sp = player(s).spouseId ? s.people[player(s).spouseId!] : undefined; return `${sp ? `Your wife, ${sp.nomen},` : 'Your steward, a freedman you trust with everything,'} has begun to slip out before dawn on certain days, and no longer joins the household at the shrine of the Lares. When you ask, the answer is honest: ${sp ? 'she has' : 'he has'} become a Christian.`; },
+    text: (s) => { const sp0 = s.people[player(s).spouseId ?? '']; const sp = sp0?.alive ? sp0 : undefined; return `${sp ? `Your wife, ${sp.nomen},` : 'Your steward, a freedman you trust with everything,'} has begun to slip out before dawn on certain days, and no longer joins the household at the shrine of the Lares. When you ask, the answer is honest: ${sp ? 'she has' : 'he has'} become a Christian.`; },
     options: [
       { label: 'Tolerate it quietly.', hint: () => '15%: the household is talked about (dignitas −5)', effect: (s) => (rand(s) < 0.15 ? fx.dignitas(s, -5) : 'The house keeps its secret.') },
-      { label: 'Forbid it.', hint: () => 'Pietas +2; stress +5', effect: (s) => fx.join(pietas(s, 2), fx.stress(s, 5)) },
+      { label: 'Forbid it.', hint: () => 'Pietas +2; stress +5', effect: (s) => fx.join(s.people[player(s).spouseId ?? '']?.alive ? 'She hears you to the end. She does everything as she did it before, and the house is run as well as ever, and she does not sing in the yard any more' : '', pietas(s, 2), fx.stress(s, 5)) },
       { label: 'Ask to hear what these people believe.', hint: () => 'Learning; a door opens (you may join the Christians later)', effect: (s) => { s.flags.heardGospel = 1; return fx.join(fx.improve(s, 'learning'), 'You listen through a long evening.'); } },
     ],
   },
@@ -756,8 +775,8 @@ Object.assign(EVENTS, EV);
 
 const sacrificeCost = (s: GameState) => Math.min(3000, 150 + Math.round(Math.max(0, s.player.money) * 0.01));
 const notChristian = (s: GameState) => (isChristian(s) ? 'Your faith forbids sacrifice.' : null);
-/** Theodosius' law of February 391 (Codex Theodosianus 16.10.10): no victims, no temples, no reading of entrails. */
-const banned = (s: GameState) => (s.year > 391 ? 'The emperors\' law of 391 forbids it: no man may kill a victim or enter a temple.' : null);
+/** no victims, no temples, no reading of entrails (engine/riteLaw.ts) */
+const banned = ritesShut;
 const inRome = (s: GameState) => (s.player.inRome ? null : 'You must be in Rome.');
 
 ACTIONS.push(
@@ -958,6 +977,6 @@ function priestOdds(s: GameState, c: College): number {
 
 function availableCults(s: GameState) {
   const r = rel(s);
-  return Object.values(CULTS).filter((c) => !c.soldier && s.year >= c.from && (c.to === undefined || s.year <= c.to) && !r.cults.includes(c.id) && !isChristian(s) && !(c.id === 'christ' && s.flags.catechumen) && (!c.empire || s.era === 'principate' || s.year > 0));
+  return Object.values(CULTS).filter((c) => !c.soldier && s.year >= c.from && (c.to === undefined || s.year <= c.to) && !r.cults.includes(c.id) && !isChristian(s) && !(c.id === 'christ' && s.flags.catechumen) && (!c.empire || s.era === 'principate' || s.year > 0) && (c.id === 'christ' || !ritesBanned(s)));
 }
 

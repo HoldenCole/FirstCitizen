@@ -307,9 +307,14 @@ export function quaestorLots(s: GameState): void {
   s.pending.push({ eventId: 'quaestor_lots', ctx: { drawn, alt } });
 }
 
+/** Under the emperors only the Senate's provinces had a quaestor. The emperor's had his own procurators, Egypt a knight whom no
+ *  senator might visit, and from Diocletian no province had one. */
+const SENATES = new Set(['sicilia', 'asia', 'africa', 'macedonia', 'hispania_ulterior', 'gallia_transalpina']);
+export const hasQuaestor = (s: GameState, prov: string): boolean => s.year < -27 || (s.year < 285 && SENATES.has(prov));
+
 function takePost(s: GameState, post: string): string {
   if (post === 'provincialis') {
-    const govs = Object.entries(npcGovernors(s));
+    const govs = Object.entries(npcGovernors(s)).filter(([prov]) => hasQuaestor(s, prov));
     if (govs.length) {
       const [prov, gov] = pick(s, govs);
       s.sflags.quaestorPost = post;

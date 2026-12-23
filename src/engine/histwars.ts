@@ -367,7 +367,8 @@ export function applyChapter(s: GameState, war: War, chapter: HistChapter, good:
   const histMen = war.hist ? HIST_GENERALS[`${war.hist}.${chapter.id}`] ?? [] : [];
   const histHolds = histMen.every((k) => actsAsHistory(s, k) && !Object.values(s.people).some((p) => p.alive && p.hist === k && elsewhere(s, war.hist, p))) || histMen.some((k) => isFree(s, k) && !Object.values(s.people).some((p) => p.alive && p.hist === k && elsewhere(s, war.hist, p)));
   const src = npc && ch.npcNews && histHolds ? ch.npcNews : ch.news;
-  const news = asSeated(s, good ? src[0] : src[1], true).replace(/\{gov\}/g, general);
+  const told = asSeated(s, good ? src[0] : src[1], true).replace(/\{gov\}/g, general);
+  const news = isPrinceps(s) ? yourWords(told, !npc) : told;
   war.chapterAt = absMonth(s);
   // the consul who swore the treaty is handed over naked at Numantia's gate: he leads no army next year (provstate.ts)
   if (npc && !good && war.hist === 'numantia' && ch.id === 'treaty') {
@@ -613,6 +614,14 @@ const OPENS: { to: number; lines: string[] }[] = [
 ];
 const opensWith = (s: GameState, hw: string): string => { const l = OPENS.find((o) => s.year <= o.to)!.lines; return l[[...hw].reduce((a, ch) => a + ch.charCodeAt(0), 0) % l.length]; };
 
+/** History's emperor led these wars himself. When the throne is yours the lines say "you", and put you where you are: at
+ *  home with the couriers, or at the head of the army (`led`). */
+export function yourWords(t: string, led: boolean): string {
+  return t.replace(/The Princeps, an old soldier, is going east himself/, led ? 'You are going east yourself' : 'You are sending the legions east')
+    .replace(/The Princeps tears up his own clothes/, led ? 'You tear up your own clothes' : 'The general tears up his own cloak')
+    .replace(/\bthis time the Princeps means\b/, 'this time you mean')
+    .replace(/\bThe Princeps has decided/g, 'You have decided').replace(/\bThe Princeps wants/g, 'You want').replace(/across the Danube\. His architect/, 'across the Danube. Your architect');
+}
 const begins: EventDef = {
   id: 'hw_begins', image: '⚔',
   title: (_s, c) => { const def = HIST_BY_ID[String(c.hw)]; return (c.again ? def?.truce?.title : undefined) ?? def?.title ?? 'War'; },
@@ -620,7 +629,7 @@ const begins: EventDef = {
     const def = HIST_BY_ID[String(c.hw)];
     const told = (c.again ? def.truce?.broken : undefined) ?? def.intro;
     const mine = isPrinceps(s) && !s.player.command;
-    const intro = mine ? told.replace(/The Princeps, an old soldier, is going east himself/, 'You are going east yourself').replace(/\bThe Princeps has decided/g, 'You have decided').replace(/\bThe Princeps wants/g, 'You want') : told; // a war broken off by its peace, breaking out again
+    const intro = mine ? yourWords(told, false) : told; // a war broken off by its peace, breaking out again
     const where = PROVINCES[def.province].name;
     const sol = s.player.soldier;
     const you = sol ? (sol.province === def.province ? '\n\nYour legion is already there.' : '\n\nYour legion may yet be sent.') : s.player.command?.province === def.province ? '\n\nThe war is in your province. It is yours to fight.' : '';
@@ -674,7 +683,7 @@ for (const def of HIST_WARS) {
       id, image: ch.wall ? '🏰' : '⚔',
       title: (s) => `${def.title}: ${cur(s).title}`,
       valid: (s, c) => { const w = s.world.wars.find((x) => x.id === c.war); return !!w && s.player.command?.war === w.id; },
-      text: (s) => `${cur(s).orders}${ch.final ? '\n\nThis is the decisive moment of the war.' : ''}`,
+      text: (s) => `${isPrinceps(s) ? yourWords(cur(s).orders, true) : cur(s).orders}${ch.final ? '\n\nThis is the decisive moment of the war.' : ''}`,
       options: ch.choices.map((o0, oi) => ({
         label: o0.label,
         labelFn: (s: GameState) => cur(s).choices[oi].label,

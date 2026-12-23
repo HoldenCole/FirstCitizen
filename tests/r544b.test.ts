@@ -42,9 +42,9 @@ it('Tacitus and Florian reign between Aurelian and Probus', () => {
   expect(out.slice(at + 1, at + 4).map((r) => r.from)).toEqual([275, 276, 276]);
 });
 
-it('Rome is under Constans, then Magnentius, and under Constantius only from 353', () => {
-  const { out } = reigns('constantine', 354, 6); // a seed whose house lives so long
-  expect(out.slice(-3)).toEqual([{ hist: 'constans', from: 337 }, { hist: 'magnentius', from: 350 }, { hist: 'constantius_ii', from: 353 }]);
+it('Rome is under Constans, then Magnentius, and under Constantius only from the autumn of 352', () => {
+  const { out } = reigns('constantine', 354, 2); // a seed whose house lives so long
+  expect(out.slice(-3)).toEqual([{ hist: 'constans', from: 337 }, { hist: 'magnentius', from: 350 }, { hist: 'constantius_ii', from: 352 }]); // he had Italy by 26 September 352, when his prefect Neratius Cerealis took office (R571)
 });
 
 it('after 284 the emperors name the consuls, and one line says how it went for you', () => {

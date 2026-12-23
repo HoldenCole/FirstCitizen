@@ -67,16 +67,24 @@ const RING: Record<string, { say: string; w: Weight; t: (s: GameState) => string
   prefect: { say: '', w: { gd: 6, danger: 5 }, t: () => 'It is a very hard hand, with a ridge along it from the sword. He does not bend down. "Tell him, sir," he says; and when you have told him he says to the tribune, "You heard," and that is how it is done from then on' },
   council: { say: '', w: { grip: 10, danger: 10, str: 5 }, t: () => 'You put your hands behind your back. You say the only word that you can think of, and it is the name of your dog. The tribune says it after you. That night every sentry in Rome is saying it, and the old senators, who are to be your council, look at each other over your head' },
 };
+/** An heir in the cradle (R571): he cannot stand, look round or say a word, so other people do it over him. The weights are RING's. */
+const babe = (s: GameState): boolean => myAge(s) < 4;
+const CRADLE: Record<string, string> = {
+  mother: 'She lifts you out, and says the word to the tribune over your head, quite quietly. He looks for a moment as if he might ask the emperor; and then he salutes her',
+  tutor: 'He lets you keep the finger while he gives the tribune the word himself, in Greek. In the passage you can hear them asking one another how it goes',
+  prefect: 'It is a very hard finger, with a ridge along it from the sword. He says the word over the cradle, and the tribune does not look at you at all; and that is how it is done from then on',
+  council: 'You make a good deal of noise. Nobody can agree what it means, and nobody will let another man say, so the old senators are to be your council, and the word that night is given by all of them, one after the other',
+};
 const EV: Record<string, EventDef> = {
   puer_ring: {
     id: 'puer_ring', image: '👑', title: () => 'Whose Hand', valid: boy, stage: throneStage('chamber', 'The palace'),
-    text: (s) => `You are ${myAge(s)}, and you are the emperor. They have wound wool round the ring to keep it on. The tribune of the watch has gone down on one knee, so that his face is level with yours, and one can smell the leather. He would like the word for tonight.\n\nNobody has told you a word. Behind you there is a good deal of breathing. When you look round they are all there, everyone who would be so glad to hold your hand, and each of them has it out.`,
+    text: (s) => babe(s) ? `You are ${myAge(s) < 1 ? 'not a year old' : myAge(s) === 1 ? 'one year old' : `${myAge(s)} years old`}, and you are the emperor. They have hung the ring on a ribbon over your cradle, where you can look at it. The tribune of the watch has gone down on one knee on the nursery floor, and one can smell the leather. He would like the word for tonight.\n\nThere is a good deal of breathing round the cradle. They are all there, everyone who would be so glad to give the word for you, and each of them is holding out a finger.` : `You are ${myAge(s)}, and you are the emperor. They have wound wool round the ring to keep it on. The tribune of the watch has gone down on one knee, so that his face is level with yours, and one can smell the leather. He would like the word for tonight.\n\nNobody has told you a word. Behind you there is a good deal of breathing. When you look round they are all there, everyone who would be so glad to hold your hand, and each of them has it out.`,
     options: [0, 1, 2, 3].map((i) => {
-      const of = (s: GameState) => regents(s)[i], word = (s: GameState): string => { const r = of(s); return !r ? '' : r.kind === 'mother' ? 'Take your mother\'s.' : r.kind === 'council' ? 'Take nobody\'s, and say something yourself.' : `Take ${shortName(r.p!)}'s: ${r.kind === 'tutor' ? 'he is your guardian by law' : 'he commands the Guard'}.`; };
+      const of = (s: GameState) => regents(s)[i], word = (s: GameState): string => { const r = of(s); return !r ? '' : babe(s) ? (r.kind === 'mother' ? 'Put up your arms to your mother.' : r.kind === 'council' ? 'Take nobody\'s finger, and cry.' : `Take hold of ${shortName(r.p!)}'s finger: ${r.kind === 'tutor' ? 'he is your guardian by law' : 'he commands the Guard'}.`) : r.kind === 'mother' ? 'Take your mother\'s.' : r.kind === 'council' ? 'Take nobody\'s, and say something yourself.' : `Take ${shortName(r.p!)}'s: ${r.kind === 'tutor' ? 'he is your guardian by law' : 'he commands the Guard'}.`; };
       return {
         label: '', labelFn: word, hidden: (s: GameState) => !of(s), blocked: (s: GameState) => (of(s) ? null : 'There is no one else.'),
         hint: (s: GameState) => { const r = of(s); return !r ? '' : `${r.kind === 'council' ? 'A council of old senators rules in your name' : `${r.kind === 'mother' ? 'She' : 'He'} rules in your name until you are grown`}; ${lowHint(RING[r.kind].w)}`; },
-        effect: (s: GameState) => { const r = of(s)!; s.flags.puer_grip = 10; s.flags.puer_danger = 20; s.flags.puer_n = 0; s.flags.puer_last = s.stats.monthsPlayed; setRegent(s, r.kind, r.p); const p = pickCousin(s); if (p) s.sflags.puer_cousin = p.id; return fx.join(RING[r.kind].t(s), weigh(s, RING[r.kind].w)); },
+        effect: (s: GameState) => { const r = of(s)!; s.flags.puer_grip = 10; s.flags.puer_danger = 20; s.flags.puer_n = 0; s.flags.puer_last = s.stats.monthsPlayed; setRegent(s, r.kind, r.p); const p = pickCousin(s); if (p) s.sflags.puer_cousin = p.id; return fx.join(babe(s) ? CRADLE[r.kind] : RING[r.kind].t(s), weigh(s, RING[r.kind].w)); },
       };
     }),
   },

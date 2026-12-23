@@ -3,6 +3,7 @@
 // senator's are queued by the turn of the year (turn.ts), as they always were. The rest are queued by the window alone
 // (openMoments, from ui/stage.tsx), as with the first steps of a battle: they give nothing and cost nothing, so a life
 // played without a window misses only the reading.
+import * as fx from './effects';
 import type { GameState, Person, War } from './types';
 import { EVENTS, type EventDef } from './events';
 import { OFFICES } from '../data/offices';
@@ -142,6 +143,11 @@ Object.assign(EVENTS.consul_year, {
   stage: (s: GameState): StageAsk => ({ kind: 'honour', set: 'capitol', rite: noOx(s) ? 'christian' : 'noble', title: 'The first day', place: noOx(s) ? 'Rome' : 'The Capitol' }),
 } satisfies Partial<EventDef>);
 EVENTS.consul_year.options[0].labelFn = (s) => (noOx(s) ? 'Take your seat in the Senate.' : 'Take the auspices on the Capitol.');
+{
+  // no ox and no sky to watch: the first day ends in the House, not on the hill (data/sentences.ts has the other)
+  const first = EVENTS.consul_year.options[0].effect;
+  EVENTS.consul_year.options[0].effect = (s, c) => fx.join(noOx(s) ? 'The fathers stand up when you come in, and go on standing until you remember that it is you they are waiting for' : '', first(s, c));
+}
 EVENTS.consul_year.options[0].hint = () => 'Popularity +5, stress +5; the standing of your house +10';
 const enrolled = EVENTS.senate_enrolled.text;
 /** He has the key of the treasury: the urban quaestor, in the years when quaestors kept it. Augustus gave it to prefects in

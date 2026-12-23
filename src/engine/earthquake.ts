@@ -2,6 +2,8 @@
 // said, Rome threw in what she valued most, and Marcus Curtius rode into it armed (Livy 7.6); in AD 17 twelve cities of
 // Asia fell in one night and Tiberius remitted their taxes for five years and gave Sardis ten million (Tacitus, Annals
 // 2.47); Pompeii was half-ruined in AD 62. After the shaking come the fires, the looters, and the bill.
+import { isChristian } from './religionState';
+import { ritesBanned, ritesShut } from './riteLaw';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp } from './rng';
@@ -31,7 +33,7 @@ const EV: Record<string, EventDef> = {
         blocked: (s) => (s.player.money < GIFT ? `You need ${GIFT} denarii.` : null),
         effect: (s) => fx.join('Your freedmen go through the ruins with bread, blankets and silver for the families who dig out their dead. Your own roofs can wait; the city will remember who came first.', shake(s), fx.money(s, -GIFT), fx.popularity(s, 8), fx.standing(s, 'populares', 6)) },
       { label: 'Expiate the prodigy: pay for the rites the pontiffs prescribe.', hint: () => `Condition −${DAMAGE} each; −800, pietas +5, the optimates +3`,
-        blocked: (s) => (s.player.money < 800 ? 'You need 800 denarii.' : null),
+        blocked: (s) => (ritesBanned(s) ? ritesShut(s) : isChristian(s) ? 'A Christian does not pay for the old rites.' : s.player.money < 800 ? 'You need 800 denarii.' : null),
         effect: (s) => fx.join('Three days of supplication at every shrine, a lectisternium for the gods of the underworld, and your name read out among the givers.', shake(s), fx.money(s, -800), pietas(s, 5), fx.standing(s, 'optimates', 3)) },
       { label: 'Shore up your own buildings before the looters come.', hint: () => `Condition −${Math.round(DAMAGE / 3)} each instead; costs 600; popularity −4`,
         blocked: (s) => (s.player.money < 600 ? 'You need 600 denarii.' : null),

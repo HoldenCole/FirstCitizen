@@ -32,8 +32,9 @@ export function contemporaries(s: GameState): Person[] {
 }
 
 /** How he died, as far as this game bears it out: Marius dies seventeen days into a seventh consulship only if he had one. */
-const endOf = (p: Person, death: string): string =>
-  p.hist === 'marius' && !p.offices.some((o) => o.office === 'consul' && o.year === -86) ? 'in his bed, after seven days of fever' : death;
+const endOf = (s: GameState, p: Person, death: string): string =>
+  p.hist === 'marius' && !p.offices.some((o) => o.office === 'consul' && o.year === -86) ? 'in his bed, after seven days of fever'
+    : p.hist === 'etruscus' && !s.people[p.fatherId ?? '']?.alive && !contemporaries(s).some((x) => x.hist === 'decius' && (x.alive || (x.deathYear === s.year && x.diedMonth === s.month))) ? 'killed by a Gothic arrow at Abritus' : death;
 /** Gaius Octavius was Caesar's son and heir by his will from 44 BC, and Augustus by the Senate's vote of 16 January
  *  27 BC (Dio 53.16); if another man holds the state that year, there is no Augustus. */
 function styleOctavian(s: GameState): void {
@@ -97,7 +98,7 @@ export function contemporariesMonthly(s: GameState): void {
     // (a told one comes in it)
     const dated = f.deathMonth !== undefined && !spared && !arcUntold && f.dies === s.year;
     if (dated && s.month < f.deathMonth!) continue;
-    const told = f.death && !spared && !arcUntold && (f.reign === undefined || heard || p.offices.some((o) => o.office === 'princeps')) ? endOf(p, f.death) : undefined;
+    const told = f.death && !spared && !arcUntold && (f.reign === undefined || heard || p.offices.some((o) => o.office === 'princeps')) ? endOf(s, p, f.death) : undefined;
     // a captive the news has told of leaves the throne at once: no emperor holds his receptions from a Persian prison
     // while history runs on its rails a recorded year is kept: he is gone by its December, or in his month if that is known
     const rails = fastiOnRails(s) && dies === s.year && (s.month === 11 || dated);

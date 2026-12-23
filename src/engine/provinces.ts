@@ -14,7 +14,7 @@ import { staffWord } from './station';
 import { PROVINCES, isRomanIn, joinedToItaly } from '../data/world';
 import { warFace } from '../data/warfare';
 import { giveCommand, legionWord, legionsFor, recordOf, underEmperors, unarmed } from './military';
-import { obeysRome } from './galliae';
+import { hisToGive } from './galliae';
 import { absMonth } from './courts';
 import { isPrinceps, reigningPrinceps } from './court';
 import { isWard } from './childState';
@@ -88,6 +88,7 @@ const MORE_CITIES: Record<string, string[]> = {
   pannonia: ['Carnuntum', 'Siscia', 'Savaria', 'Poetovio'],
   britannia: ['Camulodunum', 'Londinium', 'Verulamium'],
   dacia: ['Sarmizegetusa', 'Apulum', 'Napoca'],
+  moesia: ['Tomi', 'Odessus', 'Naissus', 'Ratiaria'],
 };
 const city = (s: GameState, prov: string) => pick(s, citiesIn(prov, s.year) ?? MORE_CITIES[prov] ?? ['the chief city']);
 
@@ -176,7 +177,7 @@ function handOverStaff(s: GameState): void {
     ...Object.values(s.people).filter((p) => p.senator && p.familyId !== s.playerFamilyId && age(s, p) >= 32 && age(s, p) <= 65 && (hasHeld(p, 'consul') || hasHeld(p, 'praetor'))).sort((a, b) => Number(!!a.hist) - Number(!!b.hist) || b.dignitas - a.dignitas)].find(free);
   if (!next) return;
   sp.governorId = next.id;
-  log(s, `${old ? shortName(old) : 'Your governor'} is ${rose && !lost ? 'emperor now' : old?.alive ? 'condemned to exile' : 'dead'}, and ${shortName(next)} takes over ${provName(sp.province)}. You serve on his staff.`, 'politics');
+  log(s, `${old ? shortName(old) : 'Your governor'} is ${rose && !lost ? 'emperor now' : old?.alive ? 'condemned to exile' : 'dead'}, and ${shortName(next)} takes over ${next.hist === 'titus' && sp.province === 'syria' ? 'the war in Judaea' : provName(sp.province)}. You serve on his staff.`, 'politics');
 }
 
 /** Years between two such offers in a house's story. */
@@ -240,8 +241,9 @@ function careerOffers(s: GameState): void {
     if (pr?.alive && pr.opinion > 25 && rankOf(s, pc) >= 3 && (s.flags.legateOfferYear ?? -999) < s.year - (urgent ? LEGATE_URGENT.gap : 3) && chance(s, urgent ? LEGATE_URGENT.chance : 0.03)) {
       s.flags.legateOfferYear = s.year;
       const war = unarmed(s) ? undefined : urgent ?? s.world.wars[0];
-      const prov = war ? war.province : pick(s, Object.values(PROVINCES).filter((p) => p.consular && isRomanIn(p, s.year) && obeysRome(s, p.id) && !p.theatre && !joinedToItaly(p.id, s.year))).id;
-      s.pending.push({ eventId: 'imperial_legate_offer', ctx: { province: prov } });
+      const free = Object.values(PROVINCES).filter((p) => p.consular && isRomanIn(p, s.year) && hisToGive(s, p.id) && !p.theatre && !joinedToItaly(p.id, s.year));
+      const prov = war && hisToGive(s, war.province) ? war.province : free.length ? pick(s, free).id : undefined;
+      if (prov) s.pending.push({ eventId: 'imperial_legate_offer', ctx: { province: prov } });
     }
   }
   // Victorious legions may make their general emperor
@@ -905,8 +907,8 @@ export const EMBASSY_ASKS: EmbassyAsk[] = [
     id: 'remission', title: 'A Bad Year',
     text: (s, c) => `${envoysFrom(c)} wait in your atrium. Locusts, then a summer without rain: ${theirCity(c)} cannot pay this year's tribute, and the tax-collectors' men are already taking the seed-corn. They beg you to win them a remission from ${fathers(s)}.`,
     answers: [
-      { label: 'Move the remission in the Senate.', hint: () => '−8 influence; their regard +10; Moderates −3, for the tax-farmers lose their year',
-        effect: (s, c) => fx.join('You carry the remission, and the tax-farmers\' friends remember it', fx.influence(s, -8), fx.standing(s, 'moderates', -3), paren(theirRegard(s, c, 10))) },
+      { label: 'Move the remission in the Senate.', hint: (s) => `−8 influence; their regard +10; Moderates −3, for the ${taxFarmers(s)} lose their year`,
+        effect: (s, c) => fx.join(`You carry the remission, and the ${taxFarmers(s)}' friends remember it`, fx.influence(s, -8), fx.standing(s, 'moderates', -3), paren(theirRegard(s, c, 10))) },
       { label: 'Pay part of their tribute from your own purse.', hint: () => '−15,000 denarii; clients +10; their regard +14', blocked: (s) => short(s, 15_000),
         effect: (s, c) => fx.join('Your steward pays the collectors, and the seed-corn stays in the ground', fx.money(s, -15_000), fx.clients(s, 10), paren(theirRegard(s, c, 14))) },
       { label: 'Tell them Rome must be paid.', hint: () => 'Their regard −8; Moderates +2', effect: (s, c) => fx.join(dismissed(s, c, 8, 'They go home to sell what the collectors have left.'), fx.standing(s, 'moderates', 2)) },
@@ -973,11 +975,11 @@ const PROV_EVENTS: Record<string, EventDef> = {
       const ps = provState(s, String(c.province));
       const cmd = cmdOf(s);
       const staff = namesApart(s, (cmd?.staff ?? []).map((id) => s.people[id]).filter((p): p is Person => !!p));
-      return `You land with your lictors and are met by the leading men of ${(citiesIn(String(c.province), s.year) ?? ['the province'])[0]}. The province is ${prosperityWord(ps.prosperity)} (prosperity ${Math.round(ps.prosperity)}), its unrest ${Math.round(ps.unrest)}, and the tax-farmers' grip ${Math.round(ps.publicani)}.${staff.length ? `\n\nYour legates: ${staff.join(', ')}.` : ''}\n\nEvery governor publishes an edict: the rules by which he will govern. Yours will set the tone of your year.`;
+      return `You enter the province behind your lictors and are met by the leading men of ${(citiesIn(String(c.province), s.year) ?? MORE_CITIES[String(c.province)] ?? ['the province'])[0]}. The province is ${prosperityWord(ps.prosperity)} (prosperity ${Math.round(ps.prosperity)}), its unrest ${Math.round(ps.unrest)}, and the ${gripName(s)} ${Math.round(ps.publicani)}.${staff.length ? `\n\nYour legates: ${staff.join(', ')}.` : ''}\n\nEvery governor publishes an edict: the rules by which he will govern. Yours will set the tone of your year.`;
     },
     options: [
-      { label: 'An edict friendly to the publicani.', hint: () => 'Gifts each month; the knights love you; the province suffers', effect: (s) => { s.player.command!.edict = 'publicani'; return 'The tax-farmers will find you accommodating.'; } },
-      { label: 'An edict that protects the provincials.', hint: () => 'The province’s regard rises each month; the knights are cool', effect: (s) => { s.player.command!.edict = 'provincials'; return 'Interest capped, local courts respected, the publicani watched.'; } },
+      { label: 'An edict friendly to the publicani.', labelFn: (s) => `An edict friendly to the ${s.year < -47 ? 'publicani' : taxFarmers(s)}.`, hint: () => 'Gifts each month; the knights love you; the province suffers', effect: (s) => { s.player.command!.edict = 'publicani'; return `The ${taxFarmers(s)} will find you accommodating.`; } },
+      { label: 'An edict that protects the provincials.', hint: () => 'The province’s regard rises each month; the knights are cool', effect: (s) => { s.player.command!.edict = 'provincials'; return `Interest capped, local courts respected, the ${s.year < -47 ? 'publicani' : taxFarmers(s)} watched.`; } },
       { label: 'Copy your predecessor’s edict.', hint: () => 'No change', effect: (s) => { s.player.command!.edict = 'balanced'; return 'Continuity. Nobody is surprised.'; } },
     ],
   },
@@ -1103,7 +1105,7 @@ const PROV_EVENTS: Record<string, EventDef> = {
     text: (s, c) => { const war = s.world.wars.find((w) => w.province === String(c.province)); return `${s.princepsId ? shortName(s.people[s.princepsId]) : 'The Princeps'} names you ${unarmed(s) ? 'to' : 'his legate, pro praetore, to'} ${joinedToItaly(String(c.province), s.year) ? 'take command of the legions in northern Italy' : `govern ${provName(String(c.province))}${unarmed(s) ? '' : ' and its legions'}`} in his name, for as long as he pleases.${unarmed(s) ? ' The soldiers there answer to a man of their own, who was never in the Senate and does not expect to be asked to dinner.' : ''}${war && !unarmed(s) ? ` There is war there against ${war.name}, and he wants it finished.` : ''}`; },
     valid: (s) => !s.player.command && s.era === 'principate' && !fieldBar(s),
     options: [
-      { label: 'Accept with gratitude.', hint: (s, c) => `${joinedToItaly(String(c.province), s.year) ? 'Command in northern Italy' : `Govern ${provName(String(c.province))}`} with ${legionWord(legionsFor(s, String(c.province), 3))} for two years; the Princeps' opinion +5`, effect: (s, c) => { if (s.princepsId) addOpinion(s.people[s.princepsId], 5); return giveCommand(s, 'consul', String(c.province), { legions: 3, years: 2, imperial: true }); } },
+      { label: 'Accept with gratitude.', hint: (s, c) => `${joinedToItaly(String(c.province), s.year) ? 'Command in northern Italy' : `Govern ${provName(String(c.province))}`} with ${legionWord(legionsFor(s, String(c.province), 3))} for two years; the Princeps' opinion +5`, effect: (s, c) => { if (s.princepsId) addOpinion(s.people[s.princepsId], 5); return giveCommand(s, 'consul', String(c.province), { legions: legionsFor(s, String(c.province), 3), years: 2, imperial: true }); } },
       { label: 'Plead your health and stay in Rome.', hint: () => 'His opinion −5', effect: (s) => { if (s.princepsId) addOpinion(s.people[s.princepsId], -5); return 'He does not insist. He does not forget.'; } },
     ],
   },

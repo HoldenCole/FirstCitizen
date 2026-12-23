@@ -210,10 +210,14 @@ it('a word in the warm room: a favour owed both ways, or his words carried to hi
   const out = h2.opinion === Math.max(-100, ho - 25) && s.families[h2.familyId].relation === Math.max(-100, hr - 20);
   expect(kept || out).toBe(true);
   // under the emperors after AD 100 it is a petition to Caesar
-  const t = man(909, 'trajan', 120);
-  t.people[t.playerId].senator = true;
-  const ev3 = drive(t, 'balneae_sermo')!;
-  expect(EVENTS.balneae_sermo.text(t, ev3.ctx)).toContain('petition');
+  // (one of three things, by the man who asks: only men who are in Rome ask since R571, so the seed is looked for)
+  const asked = Array.from({ length: 12 }, (_, i) => {
+    const t = man(909 + i, 'trajan', 120);
+    t.people[t.playerId].senator = true;
+    return EVENTS.balneae_sermo.text(t, drive(t, 'balneae_sermo')!.ctx);
+  });
+  for (const a of asked) expect(a).toMatch(/petition to|and he means to ask|reads such letters sooner/);
+  expect(asked.some((a) => a.includes('petition'))).toBe(true);
 });
 
 it('the noise: a bath of your own eases you month by month while the house is yours', () => {

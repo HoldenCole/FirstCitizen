@@ -333,6 +333,7 @@ describe('H and N: the rival candidate\'s moves', () => {
   });
   it('N: under the emperors the word comes from the Palatine, and from AD 14 the Senate elects', () => {
     const s = game(73, 'trajan');
+    s.year = 101; s.month = 0; // Trajan came to Rome in the autumn of 99: until then his word comes by letter (R571)
     const p = others(s).find((x) => x.id !== s.princepsId)!;
     const c = endorsement(s, p, 'praetor');
     expect(c.imp).toBe(1);

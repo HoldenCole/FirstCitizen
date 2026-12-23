@@ -318,7 +318,9 @@ export interface Soldier {
   /** what happened this campaigning season */
   /** allied cohort or auxiliary unit: a non-citizen's service */
   unit?: 'ala' | 'auxilia';
-  season?: { fights: number; won: number; renown: number; wounds: number; year: number };
+  season?: { fights: number; won: number; renown: number; wounds: number; year: number;
+    /** his renown when the season opened; how many of its dated battles were Rome's; the river crossing: 1 he held it, 2 he did not */
+    from?: number; days?: number; crossing?: 1 | 2 };
   /** the war of his last spring muster, and the year of his first muster against it */
   warId?: string;
   warYear?: number;

@@ -13,9 +13,10 @@ import { isWard } from './childState';
 import { steady } from './intima';
 import { tellIndex } from './told';
 import { age, shortName } from './util';
+import { inRomeNow } from './presence';
 import { risk, sure } from './weigh';
 
-const senators = (s: GameState): Person[] => Object.values(s.people).filter((p) => p.alive && p.senator && !p.exiled && p.gender === 'm' && !s.families[p.familyId]?.isPlayer && age(s, p) >= 27).sort((a, b) => a.id.localeCompare(b.id));
+const senators = (s: GameState): Person[] => Object.values(s.people).filter((p) => p.alive && p.senator && !p.exiled && p.gender === 'm' && !s.families[p.familyId]?.isPlayer && age(s, p) >= 27 && inRomeNow(s, p)).sort((a, b) => a.id.localeCompare(b.id));
 /** Two men of the House, other ones each time, without a die. */
 function two(s: GameState, k: string): [string, string] {
   const l = senators(s);

@@ -6,6 +6,7 @@
 // rulers names him: a strong power cool to Rome, or one making war on a friend of the Roman people (engine/
 // foreignWars.ts). What you win or lose at his court moves his people's attitude to Rome and his regard for you; a king
 // who yields to the circle takes his army home, and his war on Rome's friend ends.
+import { onThrone } from './whoNow';
 import type { GameState } from './types';
 import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { chance, clamp, pick } from './rng';
@@ -78,7 +79,7 @@ const OPEN: Opening[] = [
 
 export function embassyMonthly(s: GameState): void {
   const pc = player(s);
-  if (s.gameOver || pc.exiled || s.pending.length || !s.player.inRome || s.player.command) return;
+  if (s.gameOver || pc.exiled || s.pending.length || !s.player.inRome || s.player.command || onThrone(s)) return; // kings send to Caesar, and Caesar sends other men
   if (!aetasQuiet(s) || age(s, pc) < 55 || !hasHeld(pc, 'consul')) return;
   if (s.stats.monthsPlayed - (s.flags.embassyAt ?? -99) < 60 || !chance(s, 0.02)) return;
   s.flags.embassyAt = s.stats.monthsPlayed;

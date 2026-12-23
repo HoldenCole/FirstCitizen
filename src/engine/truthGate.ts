@@ -20,7 +20,7 @@ export const MEETS: Record<string, readonly string[]> = {
   cotidie_magister: ['pid'], tiro_t_reading: ['pid'], tiro_t_canvass: ['pid', 'cand'], tiro_t_office: ['pid'], tiro_t_sick: ['pid'], tiro_t_son: ['pid', 'son'],
   prodigy_noticed: ['pid'], elder_pupil: ['pid'], protege_asks: ['pid', 'father'],
   // callers, dinners and the baths
-  balneae_comitatus: ['pid'], balneae_sermo: ['pid'], youth_surety: ['pid'], youth_surety_repaid: ['pid'], youth_surety_grudge: ['pid'], friend_loan: ['pid'], friend_race: ['pid'],
+  balneae_comitatus: ['pid'], balneae_sermo: ['pid', 'foe'], old_friend: ['fid'], youth_surety: ['pid'], youth_surety_repaid: ['pid'], youth_surety_grudge: ['pid'], friend_loan: ['pid'], friend_race: ['pid'],
   favour_called: ['person'], officium_son: ['pid', 'son'], captatio_offer: ['pid'], aemulus_offer: ['pid'], feud_dinner: ['head'], feud_clients: ['head'], feud_bill: ['head'], follower_poached: ['rid'], poet_verses: ['pid'], theatre_verdict: ['rid'],
   pact_offer: ['a', 'b'],
   // the Forum, the courts and the House

@@ -112,7 +112,7 @@ Object.assign(EVENTS, {
 const graveOf = (s: GameState, c: Ctx): Grave => {
   const h = player(s);
   return {
-    dead: String(c.dead ?? ''), heir: shortName(h), son: h.fatherId === c.deadId || h.motherId === c.deadId, young: age(s, h) < 14, quiet: !!Number(c.quiet ?? 0), pyre: s.year < 150,
+    dead: String(c.dead ?? ''), heir: shortName(h), son: h.fatherId === c.deadId || h.motherId === c.deadId, young: age(s, h) < 14, boy: !!s.people[String(c.deadId)] && age(s, s.people[String(c.deadId)]) < 16, quiet: !!Number(c.quiet ?? 0), pyre: s.year < 150,
     steward: String(c.gst ?? 'The steward'), wants: String(c.gwants ?? ''), a: heard(c.ga), b: heard(c.gb), w: heard(c.gw), ...(c.gs ? { field: { did: String(c.gs).split('|')[0], at: String(c.gs).split('|')[1] ?? '' } } : {}), did: String(c.did ?? ''),
   };
 };
