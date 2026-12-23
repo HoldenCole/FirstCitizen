@@ -26,7 +26,7 @@ const SMALL = /^(casus_|cotidie|honorarium_gift|nundinae$|salutatio|acq_|tribule
 export function weightOf(s: GameState, pe: PendingEvent): Weight {
   const ev = EVENTS[pe.eventId];
   if (!ev) return 'small';
-  if (ev.arc || pe.at || pe.then?.length || GREAT.test(pe.eventId) || pe.ctx.chosen) return 'great';
+  if (ev.arc || pe.at || pe.then?.length || GREAT.test(pe.eventId) || pe.eventId === 'rival_invective' || pe.eventId === 'ac_delator' || pe.ctx.chosen) return 'great';
   if (SMALL.test(pe.eventId) || ev.weight) return 'small';
   return stageAsk(s, pe) ? 'great' : 'kept';
 }

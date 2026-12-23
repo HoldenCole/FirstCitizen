@@ -46,6 +46,7 @@ export function courseBlocked(s: GameState, id: string): string | null {
   if (c.abroad && c.from !== undefined && s.year < c.from) return `Not yet: young Romans first go to ${c.abroad} to study about ${c.from < 0 ? `${-c.from} BC` : `AD ${c.from}`}.`;
   if (c.to !== undefined && s.year > c.to) return `Nobody goes to ${c.abroad} for it now. The famous chairs of rhetoric are at Athens.`;
   if (c.school && diplomas(s).some((d) => COURSES[d]?.school)) return 'You already belong to a school of philosophy.';
+  if (c.abroad && !pc.exiled && cityShut(s, c)) return cityShut(s, c)!;
   if (c.abroad && (pc.currentOffice || s.player.command || s.player.candidacy || s.player.staffPost)) return `Not while you hold office, a command or a candidacy: ${c.abroad} is far from the Forum.`;
   if (c.abroad && designateBar(s)) return designateBar(s);
   if (c.abroad) return abroadBlocked(s, c);

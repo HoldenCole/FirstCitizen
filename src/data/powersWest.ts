@@ -416,7 +416,7 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     // BC, Cunobelinus' seat (Suetonius, Caligula 44), until Claudius took it in AD 43 and made it a colony of veterans
     // (Dio 60.21; Tacitus, Annals 12.32); then the free Britons are Caratacus' in the western hills (Annals 12.33) and,
     // in AD 60, Boudica's Iceni (Annals 14.31).
-    seats: [[-218, 'the woods beyond the Tamesis', -0.3, 51.8], [-20, 'Camulodunum', 0.9, 51.89], [43, 'the western hills', -3.4, 52.3], [60, 'the land of the Iceni', 1.0, 52.6], [62, 'the western hills', -3.4, 52.3]],
+    seats: [[-218, 'the woods beyond the Tamesis', -0.3, 51.8], [-20, 'Camulodunum', 0.9, 51.89], [43, 'the western hills', -3.4, 52.3], [60, 'the land of the Iceni', 1.0, 52.6]],
     rulers: [
       // chosen to lead the war against Caesar, 54 BC; gave hostages and tribute (Caesar, Gallic War 5.11–22)
       { name: 'Cassivellaunus', from: -54, to: -54, note: 'chosen by the tribes to lead the war against Caesar in 54 BC; beaten at his stronghold, he gave hostages and promised tribute (Caesar, Gallic War 5.11–22)' },

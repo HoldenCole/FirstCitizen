@@ -8,6 +8,7 @@ import type { GameState, Person, PlayerState } from './types';
 export const HIS_FLAGS = [
   'heresMane', // (heresMane.ts, R710)
   'pugnaAt', // when he last fought on the field (pugna.ts, R719)
+  'feudPeace', // the month in which he ended a feud (houses.ts, R715d)
   'greetAt', 'occasionAt', // whom he greeted and the chance he took this month (occasio.ts, R720)
   'caniAt', 'iraSalon', 'vernaNursed', // the family after fifty, and what his wife has against him (R711)
   'mos_kind', 'mos_hard', 'mos_frank', 'mos_close', 'mosAt', 'ubiAt',

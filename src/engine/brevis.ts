@@ -39,6 +39,10 @@ export function knownShare(t: string, known: Set<string>): number {
 }
 
 export const SHORT = 45, LONG = 58;
+/** A name that is no more than the first word of its sentence does not count. */
+const PROPER = /(?<=[a-z,] )(?!I\b)[A-Z][a-z]{2,}/;
+/** Words that may be added so that what the answers speak of has been named. */
+const NAMING = 17;
 const LEANS = /^["“']?(?:(?:And|But|So|Then|Yet|Or|Nor|For|Now|Still|Therefore|When|If|While|As|After|Before|In|On|At|By|With|Behind|Beside)\s+)?(?:he|she|they|it|his|her|hers|their|theirs|him|them|its|this|that|these|those|both|neither|another|others|the other|the others|one of them|some of them|none|all of them|such|there)\b/i;
 const JOINS = /^["“']?(?:And|But|So|Then|Yet|Or|Nor|Therefore|Otherwise|Even so|Besides|Instead|Also|Too|Still|Afterwards|Later|Here|Yes|No|Not|Because)\b/;
 const PRONOUN = /\b(?:he|she|they|him|them|his|her|their)\b/i;
@@ -112,6 +116,29 @@ export function heartOf(text: string, choices: string[] = [], known?: Set<string
     for (let from = open + 1; from <= last; from++) for (let to = from; to < units.length; to++) rate(from, to);
   }
   const kept = units.map((_u, k) => k).filter((k) => k <= best.open || k >= best.from && k <= best.to);
+  // whoever and whatever the answers speak of was named: "tell the tent about the cat" needs the cat, "beside him" needs a man
+  const full = () => kept.reduce((n, k) => n + units[k].n, 0), held = new Set([0]), take = (k: number): void => {
+    held.add(k);
+    // what says nothing that the answers turn on makes room for it
+    const spare = kept.filter((x) => !held.has(x) && value[x] < 4 && !units[x + 1]?.needs).sort((a, b) => value[a] - value[b]), was = [...kept];
+    while (full() + units[k].n > limit + NAMING && spare.length) kept.splice(kept.indexOf(spare.shift()!), 1);
+    if (full() + units[k].n > limit + NAMING) { kept.splice(0, kept.length, ...was); return; }
+    if (!kept.includes(k)) kept.push(k);
+    if (units[k].needs && k && !kept.includes(k - 1) && full() + units[k - 1].n <= limit + NAMING) kept.push(k - 1);
+    kept.sort((a, b) => a - b);
+  };
+  if (choices.length) {
+    const say = choices.join(' '), has = (k: number, w: string) => new RegExp(`\\b${w}`, 'i').test(units[k].t);
+    const things = [...new Set([...say.matchAll(/\b(?:the|a|an|his|her|their|your) ([a-z]{3,})|(?<=[a-z,] )([A-Z][a-z]{2,})/g)].map((m) => m[1] ?? m[2]))].filter((w) => !STOP.has(w.toLowerCase()));
+    for (const w of things) if (!kept.some((k) => has(k, w))) { const k = units.findIndex((u, i) => i <= last && has(i, w) && !DROP.test(u.t)); if (k >= 0) take(k); }
+    if (/\b(?:him|he|his|her|she)\b/i.test(say) && !kept.some((k) => PROPER.test(units[k].t))) {
+      const by = units.map((u, i) => (i <= last && PROPER.test(u.t) ? i : -1)).filter((i) => i >= 0).pop() ?? (kept.some((k) => NAMED.test(units[k].t)) ? -1 : units.findIndex((u, i) => i <= last && NAMED.test(u.t)));
+      if (by >= 0) take(by);
+    }
+  }
+  // and the last thing told before he must answer is where the matter stands
+  const end = units.findIndex((u) => u.par === units[last].par);
+  if (end > 0 && !kept.some((k) => k >= end) && !/^["“]/.test(units[end].t)) { take(end); if (units[end].n < 8 && end < last) take(end + 1); }
   let out = '', par = -1;
   kept.forEach((k) => { out += out ? (units[k].par !== par && units[k].t.startsWith('"') ? '\n\n' : ' ') : ''; out += units[k].t; par = units[k].par; });
   return out;
