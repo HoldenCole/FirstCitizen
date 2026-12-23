@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>First Citizen price trend</title>
+<meta name="claude:search" content="A price benchmark for the Roman life RPG First Citizen: a chart of the most three simulated Steam buyers would pay for each version, against the list prices of similar games, with purchase and refund chances per version and what would raise the price most.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Sofia+Sans+Condensed:wght@700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#120d0b);--ink:light-dark(#111,#f6efec);--dim:light-dark(#555,#b9aca6);--red:light-dark(#e8431a,#c93a17);--on:light-dark(#111,#fff);--rule:light-dark(#d9d9d9,#3b312d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:28px 20px 56px}
+h1,h2,.big{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1.02;margin:0}
+h1{font-size:clamp(34px,5vw,54px);max-width:21ch;text-wrap:balance}h2{font-size:30px;margin-bottom:12px}
+p{max-width:68ch;margin:10px 0}.dim{color:var(--dim)}
+.top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px 40px;align-items:end}
+.keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.big{display:block;font-size:44px}.keys span{font-size:14px;line-height:1.35;display:block}
+figure{margin:22px 0 8px;position:relative}svg{display:block;width:100%;height:clamp(380px,56vh,520px);overflow:visible;touch-action:pan-y}
+svg text{font:13px "Instrument Sans",system-ui,sans-serif;fill:var(--ink)}svg .q{fill:var(--dim)}svg .m{font-weight:600}
+#tip{position:absolute;top:0;pointer-events:none;background:var(--bg);border:1px solid var(--ink);padding:8px 12px;font-size:14px;line-height:1.45;white-space:nowrap;visibility:hidden}
+section{margin-top:44px}.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}.cols h3{font-size:18px;margin:0 0 6px}.cols ul{list-style:none;margin:0;padding:0}.cols li{padding:8px 0;border-top:1px solid var(--rule);display:grid;grid-template-columns:3.6em minmax(0,1fr)}.cols b{color:light-dark(#c2330f,#ff7a55)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:8px 10px;border-top:1px solid var(--rule);white-space:nowrap}th{font-weight:600;font-size:14px;border:0}th:first-child,td:first-child{text-align:left;padding-left:0}td:nth-child(5){font-weight:600}
+a{color:inherit}
+@media(max-width:800px){.top,.cols{grid-template-columns:minmax(0,1fr)}.big{font-size:36px}}
+</style></head><body><main>
+<div class="top"><div><h1>From {{FIRST}} to {{LAST}}: what a buyer would pay for First Citizen</h1>
+<p class="dim">The most three simulated Steam buyers would pay on release day, version by version. They are AI raters, not customers, so trust the trend more than the dollar figure.</p></div>
+<div class="keys"><div><b class="big">{{LAST}}</b><span>average now, {{CHANGE}} on the version before</span></div><div><b class="big">{{B10}}</b><span>would buy at $9.99, up from {{A10}}</span></div><div><b class="big">{{RF}}</b><span>would ask for a refund, down from {{RA}}</span></div></div></div>
+<figure><svg id="c" role="img" aria-label="Line chart of the price each buyer would pay for each version, over a red area showing the average. The same figures are in the table below."></svg><div id="tip"></div></figure>
+<p class="dim">Red is the average of the three. Dashed lines are list prices of similar games. Versions are evenly spaced, not to scale by date; the cycles all date from 22 and 23 December 2026.</p>
+<section><h2>What would raise the price most</h2><p class="dim">Each buyer's own guess, about the cycle 4 version. The amounts overlap, so they do not add up.</p>
+<div class="cols">
+<div><h3>Casual player</h3><ul><li><b>+$3</b>Something that plays out in front of you, with a decision or two: a race, a battle, an election</li><li><b>+$2</b>A first ten minutes with a hook, and half the opening text</li><li><b>+$1.50</b>Less reading in a month</li></ul></div>
+<div><h3>RPG player</h3><ul><li><b>+$3</b>Great men with voices and stories of their own, who remember you</li><li><b>+$2.50</b>A first year that differs with birth and age</li><li><b>+$2</b>Choices that come back years later, with a page of promises, debts and secrets</li></ul></div>
+<div><h3>History reader</h3><ul><li><b>+$3</b>Fewer repeated festivals and letters, more dated history</li><li><b>+$2.50</b>Something to watch at elections, trials and votes</li><li><b>+$1.50</b>An office, a marriage or a trial within the first hour</li></ul></div></div></section>
+<section><h2>Every figure</h2><div class="scroll"><table><thead><tr><th>Version<th>Casual<th>RPG<th>History<th>Average<th>Buy at $9.99<th>$14.99<th>$19.99<th>Refund</tr></thead><tbody id="t"></tbody></table></div></section>
+<section><h2>How far to trust it</h2>
+<p>The builds had letters in a random order, and the buyers were not told which was newer. Each played every build in a browser with the same routine.</p>
+<p>Nobody played more than about four years of a life, so elections, marriage, children and the change of generations are not in the price yet. Scripts picked most answers, and nobody heard the sound.</p>
+<p>List prices were looked up on 23 December 2026: <a href="https://steamdb.info/sub/355848">Citizen of Rome</a>, <a href="https://steambase.io/games/roadwarden/price">Roadwarden</a>, <a href="https://dekudeals.com/items/king-of-dragon-pass">King of Dragon Pass</a>. <a href="https://steambase.io/games/suzerain/price">Suzerain</a>'s $19.99 is worked out from a sale at 70% off.</p></section>
+</main>
+<script>{
+const R=/*DATA*/,who=['Casual','RPG','History'],dash=['2 5','','9 5'],ref=[['Citizen of Rome',9.99],['Roadwarden',10.99],['King of Dragon Pass',11.99],['Suzerain',19.99]];
+const avg=r=>r.p.reduce((a,b)=>a+b)/3,$=x=>'$'+x.toFixed(2),svg=document.getElementById('c'),tip=document.getElementById('tip');
+document.getElementById('t').innerHTML=R.map(r=>`<tr><td>${r.n}${r.p.map(x=>`<td>${$(x)}`).join('')}<td>${$(avg(r))}${r.b.map(x=>`<td>${x}%`).join('')}</tr>`).join('');
+let X;const draw=()=>{const w=svg.clientWidth,h=svg.clientHeight,small=w<600,L=30,E=w-(small?66:118),T=14,B=h-30,top=Math.max(21,...R.flatMap(r=>r.p))+0.5;
+X=i=>L+(E-L)*i/(R.length-1);const Y=v=>B-(B-T)*v/top,pts=f=>R.map((r,i)=>`${X(i)},${Y(f(r))}`).join(' ');let o='';
+for(const v of[0,5,10,15,20])o+=`<line x1="${L}" x2="${E}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text class="q" x="${L-6}" y="${Y(v)+4}" text-anchor="end">$${v}</text>`;
+o+=`<polygon points="${X(0)},${B} ${pts(avg)} ${E},${B}" fill="var(--red)"/>`;
+for(const[n,v]of small?[ref[0],ref[3]]:ref)o+=`<line x1="${L}" x2="${E}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--dim)" stroke-dasharray="1 4"/><text x="${L+6}" y="${Y(v)-3}" stroke="var(--bg)" stroke-width="4" paint-order="stroke">${n} ${$(v)}</text>`;
+who.forEach((n,k)=>{o+=`<polyline points="${pts(r=>r.p[k])}" fill="none" stroke="var(--on)" stroke-width="2" stroke-dasharray="${dash[k]}"/>`+R.map((r,i)=>`<circle cx="${X(i)}" cy="${Y(r.p[k])}" r="4" fill="var(--on)" stroke="var(--bg)" stroke-width="1.5"/>`).join('');const e=R.at(-1).p[k];o+=`<text x="${E+10}" y="${Y(e)+4}">${n}${small?'':' '+$(e)}</text>`});
+o+=`<text class="m" x="${E+10}" y="${Y(avg(R.at(-1)))+4}">Average${small?'':' '+$(avg(R.at(-1)))}</text>`;
+R.forEach((r,i)=>{o+=`<text x="${X(i)}" y="${h-8}" text-anchor="${i?'middle':'start'}">${small?r.n.replace('Cycle ','C').replace(' Dec',''):r.n}</text>`});
+o+=`<line id="x" y1="${T}" y2="${B}" stroke="var(--on)" visibility="hidden"/>`;svg.innerHTML=o};
+const show=e=>{const b=svg.getBoundingClientRect(),i=Math.max(0,Math.min(R.length-1,Math.round((e.clientX-b.left-X(0))/(X(1)-X(0))))),r=R[i],l=document.getElementById('x');l.setAttribute('x1',X(i));l.setAttribute('x2',X(i));l.setAttribute('visibility','visible');
+tip.innerHTML=`<b>${r.n}</b><br>${who.map((n,k)=>`${n} ${$(r.p[k])}`).join('<br>')}<br><b>Average ${$(avg(r))}</b><br>${r.b[0]}% buy at $9.99`;tip.style.visibility='visible';tip.style.left=(X(i)>b.width/2?X(i)-tip.offsetWidth-12:X(i)+12)+'px';tip.style.top=(b.height-tip.offsetHeight-44)+'px'};
+svg.addEventListener('pointermove',show);svg.addEventListener('pointerdown',show);svg.addEventListener('pointerleave',()=>{tip.style.visibility='hidden';document.getElementById('x').setAttribute('visibility','hidden')});
+const ro=new ResizeObserver(draw);ro.observe(svg);draw();
+}</script></body></html>

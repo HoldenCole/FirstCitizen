@@ -1,0 +1,261 @@
+[
+ {
+  "build": "18 Dec",
+  "note": "First playable version of this week",
+  "casual": {
+   "pay": 3,
+   "buy_at_10": 5,
+   "buy_at_15": 1,
+   "buy_at_20": 0,
+   "refund": 58,
+   "too_cheap": 1,
+   "bargain": 2.99,
+   "dear": 5.99,
+   "too_dear": 7.99
+  },
+  "history": {
+   "pay": 6,
+   "buy_at_10": 24,
+   "buy_at_15": 5,
+   "buy_at_20": 1,
+   "refund": 34,
+   "too_cheap": 1.99,
+   "bargain": 3.99,
+   "dear": 8.99,
+   "too_dear": 11.99
+  },
+  "rpg": {
+   "pay": 5,
+   "buy_at_10": 18,
+   "buy_at_15": 4,
+   "buy_at_20": 1,
+   "refund": 52,
+   "too_cheap": 1,
+   "bargain": 3,
+   "dear": 7,
+   "too_dear": 10
+  }
+ },
+ {
+  "build": "21 Dec",
+  "note": "New look",
+  "casual": {
+   "pay": 3.5,
+   "buy_at_10": 6,
+   "buy_at_15": 1,
+   "buy_at_20": 0,
+   "refund": 55,
+   "too_cheap": 1,
+   "bargain": 2.99,
+   "dear": 5.99,
+   "too_dear": 7.99
+  },
+  "history": {
+   "pay": 7.5,
+   "buy_at_10": 34,
+   "buy_at_15": 8,
+   "buy_at_20": 2,
+   "refund": 27,
+   "too_cheap": 2.99,
+   "bargain": 4.99,
+   "dear": 9.99,
+   "too_dear": 13.99
+  },
+  "rpg": {
+   "pay": 8,
+   "buy_at_10": 38,
+   "buy_at_15": 12,
+   "buy_at_20": 3,
+   "refund": 38,
+   "too_cheap": 2,
+   "bargain": 5,
+   "dear": 10,
+   "too_dear": 14
+  }
+ },
+ {
+  "build": "22 Dec",
+  "note": "Before the cycles",
+  "casual": {
+   "pay": 3.5,
+   "buy_at_10": 6,
+   "buy_at_15": 1,
+   "buy_at_20": 0,
+   "refund": 55,
+   "too_cheap": 1,
+   "bargain": 2.99,
+   "dear": 5.99,
+   "too_dear": 7.99
+  },
+  "history": {
+   "pay": 9,
+   "buy_at_10": 45,
+   "buy_at_15": 12,
+   "buy_at_20": 4,
+   "refund": 22,
+   "too_cheap": 2.99,
+   "bargain": 5.99,
+   "dear": 11.99,
+   "too_dear": 15.99
+  },
+  "rpg": {
+   "pay": 8,
+   "buy_at_10": 38,
+   "buy_at_15": 12,
+   "buy_at_20": 3,
+   "refund": 38,
+   "too_cheap": 2,
+   "bargain": 5,
+   "dear": 10,
+   "too_dear": 14
+  }
+ },
+ {
+  "build": "Cycle 1",
+  "note": "",
+  "casual": {
+   "pay": 6,
+   "buy_at_10": 18,
+   "buy_at_15": 5,
+   "buy_at_20": 1,
+   "refund": 45,
+   "too_cheap": 2,
+   "bargain": 3.99,
+   "dear": 7.99,
+   "too_dear": 11.99
+  },
+  "history": {
+   "pay": 13,
+   "buy_at_10": 67,
+   "buy_at_15": 35,
+   "buy_at_20": 11,
+   "refund": 15,
+   "too_cheap": 3.99,
+   "bargain": 8.99,
+   "dear": 15.99,
+   "too_dear": 21.99
+  },
+  "rpg": {
+   "pay": 12,
+   "buy_at_10": 64,
+   "buy_at_15": 30,
+   "buy_at_20": 9,
+   "refund": 25,
+   "too_cheap": 3,
+   "bargain": 8,
+   "dear": 15,
+   "too_dear": 20
+  }
+ },
+ {
+  "build": "Cycle 2",
+  "note": "",
+  "casual": {
+   "pay": 8,
+   "buy_at_10": 30,
+   "buy_at_15": 9,
+   "buy_at_20": 3,
+   "refund": 38,
+   "too_cheap": 2,
+   "bargain": 4.99,
+   "dear": 9.99,
+   "too_dear": 13.99
+  },
+  "history": {
+   "pay": 15,
+   "buy_at_10": 75,
+   "buy_at_15": 46,
+   "buy_at_20": 17,
+   "refund": 12,
+   "too_cheap": 4.99,
+   "bargain": 9.99,
+   "dear": 17.99,
+   "too_dear": 24.99
+  },
+  "rpg": {
+   "pay": 14,
+   "buy_at_10": 74,
+   "buy_at_15": 42,
+   "buy_at_20": 15,
+   "refund": 18,
+   "too_cheap": 4,
+   "bargain": 9,
+   "dear": 17,
+   "too_dear": 22
+  }
+ },
+ {
+  "build": "Cycle 3",
+  "note": "",
+  "casual": {
+   "pay": 9.5,
+   "buy_at_10": 42,
+   "buy_at_15": 15,
+   "buy_at_20": 5,
+   "refund": 31,
+   "too_cheap": 3,
+   "bargain": 5.99,
+   "dear": 11.99,
+   "too_dear": 15.99
+  },
+  "history": {
+   "pay": 16,
+   "buy_at_10": 79,
+   "buy_at_15": 51,
+   "buy_at_20": 22,
+   "refund": 10,
+   "too_cheap": 4.99,
+   "bargain": 10.99,
+   "dear": 18.99,
+   "too_dear": 25.99
+  },
+  "rpg": {
+   "pay": 18,
+   "buy_at_10": 86,
+   "buy_at_15": 64,
+   "buy_at_20": 36,
+   "refund": 11,
+   "too_cheap": 5,
+   "bargain": 12,
+   "dear": 21,
+   "too_dear": 27
+  }
+ },
+ {
+  "build": "Cycle 4",
+  "note": "Published now",
+  "casual": {
+   "pay": 10,
+   "buy_at_10": 45,
+   "buy_at_15": 16,
+   "buy_at_20": 5,
+   "refund": 30,
+   "too_cheap": 3,
+   "bargain": 5.99,
+   "dear": 11.99,
+   "too_dear": 15.99
+  },
+  "history": {
+   "pay": 17,
+   "buy_at_10": 82,
+   "buy_at_15": 56,
+   "buy_at_20": 25,
+   "refund": 9,
+   "too_cheap": 4.99,
+   "bargain": 10.99,
+   "dear": 19.99,
+   "too_dear": 26.99
+  },
+  "rpg": {
+   "pay": 19,
+   "buy_at_10": 88,
+   "buy_at_15": 68,
+   "buy_at_20": 40,
+   "refund": 9,
+   "too_cheap": 5,
+   "bargain": 12,
+   "dear": 22,
+   "too_dear": 28
+  }
+ }
+]

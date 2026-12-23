@@ -39,7 +39,8 @@ import { isFreedSon, shutToFreed } from './libertusState';
 import { inUse } from '../data/datedThings';
 import { setEdge, stageEdge } from './stageEdge';
 import type { StageAsk } from './stage';
-import { told, raceLine } from './told';
+import { told } from './told';
+import { startRace } from './raceState';
 import { AMBUSH, STAFF_AMBUSH, STAFF_ROBBERS } from '../data/toldTexts';
 
 export interface EventOption {
@@ -481,6 +482,8 @@ function cargo(s: GameState): { what: string; wreck: string } {
   ], 3);
 }
 /** the circus factions: none in the early Republic, Reds and Whites by the 70s BC, Greens and Blues under the emperors */
+/** The three that run against the one you backed. */
+const rivalTeams = (s: GameState): string[] => (inUse('greens', s.year) ? ['the Blues', 'the Reds', 'the Whites'] : inUse('reds', s.year) ? ['the Whites\' first team', 'the Reds\' second team', 'the Whites\' second team'] : ['the Campanian team', 'the Sicilian team', 'the outsiders']);
 function colours(s: GameState): [string, string, string] {
   if (!inUse('reds', s.year)) return ['favourite', '', 'The four-horse chariots are lined up in the gates, and the betting is fierce.'];
   if (!inUse('greens', s.year)) return ['Reds', 'Whites', 'The Reds and the Whites are neck and neck in the betting.'];
@@ -1038,7 +1041,7 @@ export const EVENTS: Record<string, EventDef> = {
     weight: (s) => (s.player.inRome && circusGames(s) ? 5 : 0), cooldown: 8,
     text: (s) => `The whole city is at the Circus Maximus for the ${circusGames(s) ?? 'games'}. ${colours(s)[2]} Your companions urge you to wager.`,
     options: [
-      { label: 'Bet 1,000.', hint: () => '48%: +1,000; otherwise −1,000', labelFn: (s) => `Bet 1,000 on the ${colours(s)[0]}.`, effect: (s) => { const who = `the ${colours(s)[0]}`; return rand(s) < 0.48 ? fx.join(raceLine(s, true, who), fx.money(s, 1000)) : fx.join(raceLine(s, false, who), fx.money(s, -1000)); } },
+      { label: 'Bet 1,000.', hint: () => '48%: +1,000; otherwise −1,000', labelFn: (s) => `Bet 1,000 on the ${colours(s)[0]}.`, effect: (s) => { const who = `the ${colours(s)[0]}`; startRace(s, { mine: 0, who, p: 0.48, stake: 1000, gain: 1000, names: [who, ...rivalTeams(s)] }); return 'The man with the tablets has your name down before you have finished saying it. The trumpet goes'; } },
       { label: 'Cheer with the crowd and be seen.', hint: () => 'Popularity +2; stress −5', effect: (s) => fx.join(fx.popularity(s, 2), fx.stress(s, -5)) },
     ],
   },

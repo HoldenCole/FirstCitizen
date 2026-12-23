@@ -100,3 +100,34 @@
   html:not([data-text="130"], [data-text="150"]) .st-throne .st-side { grid-column: 1 / -1; }
   html:not([data-text="130"], [data-text="150"]) .st-throne .st-steps { gap: 7px; }
 }
+
+/* ═══════ the race (ui/raceArt.ts): sheets that slide past, and four teams that change places ═══════ */
+.race { overflow: hidden; }
+.race .rs { position: absolute; left: 0; width: 200%; display: flex; will-change: transform; animation: race-by 26s linear infinite; } .race .rs > svg { width: 50%; height: 100%; flex: none; overflow: hidden; }
+.race .rs-far { top: 0; height: 48.4%; } .race .rs-mid { top: 24.5%; height: 25.2%; animation-duration: 11s; } .race .rs-near { top: 48%; height: 52%; animation-duration: 4.4s; }
+.race .rs-floor { position: absolute; inset: 42% 0 0; background: var(--ts-sand); }
+@keyframes race-by { to { transform: translateX(-50%); } }
+.race .rt { position: absolute; left: 0; width: 100%; height: 0; transform: translateX(calc((var(--rx, 40) * var(--sq, 1) + var(--sh, 0)) * 1%)); transition: transform 4.5s cubic-bezier(.45, .05, .35, 1); }
+.race .rt svg { position: absolute; left: 0; bottom: 0; width: var(--rw); aspect-ratio: 330 / 170; height: auto; overflow: visible; }
+.race .rt0 { top: 57%; --rw: 17%; --rn: .083; } .race .rt1 { top: 65%; --rw: 19.5%; --rn: .095; } .race .rt2 { top: 75%; --rw: 22%; --rn: .107; } .race .rt3 { top: 87%; --rw: 25%; --rn: .122; }
+.race .rt b { position: absolute; left: calc(var(--rw) * .34); bottom: calc(var(--st-w) * var(--rn)); transform: translateX(-50%); font: 400 clamp(.8rem, 1.15vw, 1.15rem)/1.1 var(--head); color: var(--ts-ink); white-space: nowrap; text-shadow: 0 0 2px var(--ts-sand), 0 0 2px var(--ts-sand), 0 0 3px var(--ts-sand), 0 0 3px var(--ts-sand), 0 0 4px var(--ts-sand), 0 0 5px var(--ts-sand), 0 0 6px var(--ts-sand), 0 0 8px var(--ts-sand); }
+html[data-theme="dark"] .race .rt b { color: var(--ink); text-shadow: 0 0 2px #1d120c, 0 0 3px #1d120c, 0 0 4px #1d120c, 0 0 6px #1d120c, 0 0 8px #1d120c; }
+@media (max-width: 720px) { .race .rt { --sq: .42; --sh: 25; } }
+.race .rt.yours b { font-weight: 700; text-decoration: underline 2px var(--ts-red); text-underline-offset: 3px; }
+.race .rj { position: absolute; inset: 0; animation: race-jostle 5.3s ease-in-out infinite alternate; } .race .rt1 .rj { animation-duration: 4.1s; animation-direction: alternate-reverse; } .race .rt2 .rj { animation-duration: 6.2s; } .race .rt3 .rj { animation-duration: 4.7s; animation-direction: alternate-reverse; }
+@keyframes race-jostle { from { transform: translateX(-1.6%); } to { transform: translateX(1.6%); } }
+.race .rl { animation: race-leg .42s ease-in-out infinite alternate; } .race .rl.fore { animation-name: race-fore; } .race .rl.far { animation-delay: -.1s; } .race .rl1 { animation-duration: .46s; } .race .rl2 { animation-duration: .39s; } .race .rl3 { animation-duration: .44s; }
+@keyframes race-leg { from { transform: rotate(38deg); } to { transform: rotate(-52deg); } } @keyframes race-fore { from { transform: rotate(-34deg); } to { transform: rotate(62deg); } }
+.race .rh { animation: race-bound .42s ease-in-out infinite alternate; } .race .rh1 { animation-duration: .46s; } .race .rh2 { animation-duration: .39s; } .race .rh3 { animation-duration: .44s; }
+@keyframes race-bound { from { transform: translateY(2px) rotate(2deg); } to { transform: translateY(-5px) rotate(-3deg); } }
+.race .rc { animation: race-bound .33s ease-in-out infinite alternate-reverse; } .race .rw { animation: race-wheel .5s linear infinite; } .race .rp { animation: race-dust .7s ease-out infinite; }
+@keyframes race-wheel { to { transform: rotate(360deg); } } @keyframes race-dust { from { opacity: .9; transform: translateX(8px); } to { opacity: 0; transform: translateX(-26px); } }
+.race .race-laps { position: absolute; left: 50%; top: 5%; width: 15%; min-width: 130px; transform: translateX(-50%); } .race .race-laps svg { display: block; width: 100%; height: auto; overflow: visible; }
+.race .lap { transition: transform .8s ease-in; } .st-art[data-laps="4"] .lap:is(.lap1, .lap2, .lap3), .st-art[data-laps="6"] .lap:not(.lap7), .st-art[data-laps="7"] .lap { transform: translateY(9px) rotate(180deg); }
+.race .race-crowd { position: absolute; inset: 0; width: 100%; height: 100%; }
+.st-art[data-race="over"] .race .rs { animation-duration: 60s; }
+/* a wreck: the car goes over, and the sand carries it away */
+.st-art[data-out="0"] .rt0 .rj, .st-art[data-out="1"] .rt1 .rj, .st-art[data-out="2"] .rt2 .rj, .st-art[data-out="3"] .rt3 .rj { animation: none; transform-origin: 9% 0; transform: rotate(-24deg); transition: transform .7s ease-in; }
+.st-art[data-out="0"] .rt0, .st-art[data-out="1"] .rt1, .st-art[data-out="2"] .rt2, .st-art[data-out="3"] .rt3 { transition-duration: 2.6s; transition-timing-function: ease-in; }
+.st-race .st-side { display: none; } .st-race .st-band { grid-template-columns: 1fr; }
+@media (prefers-reduced-motion: reduce) { .race, .race * { animation: none !important; transition: none !important; } }

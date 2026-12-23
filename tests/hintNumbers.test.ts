@@ -10,6 +10,7 @@ const CTX_DEPENDENT = [
   'letter', // keyed by c.kind
   'library_offer', // c.cost / c.vols
   'ordination', // c.rank
+  'race_laps', 'race_turn', 'race_end', // c.stake, c.gain, c.p (r574 checks their figures)
   'soldier_promotion', // '' unless the player is a serving soldier
 ];
 

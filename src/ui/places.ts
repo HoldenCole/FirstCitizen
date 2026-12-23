@@ -84,7 +84,7 @@ const FIXED: Partial<Record<PlaceId, string>> = {
   temple: 'aedile_trophies hg_cap_hill urbs_curse pax_bellona vow_due omens_questioned gr_capitol fe_capitol comes_laurea deus_hospitis house_prodigy imperial_vows hg_tra_departure secular_games domus_pontiffs hg_tib_letter hg_ala_pepper iter_votum temple_trouble vestal_scandal senate_enrolled pm_race hier_pompeius vow_falls_due temple_dedication feriae_flaw vestal_accused comes_basilides comes_apis hg_mar_asculum hg_cap_stone hg_cap_custos hg_syr_sphere lib_kin_insula orb_bellum hg_sacr_law',
   church: 'lapsed_return easter_baptism ordination christian_easter bishop_election bishop_court nicaea papal_election episc_hearing episc_asylum episc_penance episc_manumit circus_bishop',
   theatre: 'scaena_riot comes_isthmus comes_theatrum rr_agrippa vis_frisii theatre_verdict comes_mytilene hg_bed_ceres hg_ant_theatre caes_theatre comes_antiochia',
-  circus: 'echo_bread comes_circus chariot_races circus_colour circus_crash circus_caesar_ask circus_cheer circus_hiss hg_pons_circus hg_tet_vicennalia hg_ala_price',
+  circus: 'echo_bread comes_circus chariot_races race_laps race_turn race_end circus_colour circus_crash circus_caesar_ask circus_cheer circus_hiss hg_pons_circus hg_tet_vicennalia hg_ala_price',
   arena: 'martyrs_arena familia_rudis familia_breakout dac_ludi aemulus_glory vis_indians games_hitch amphitheatrum coni_day puer_cousin',
   harbour: 'iter_mare_clausum afr_frumentum edge_oceanus hwc_gaul_britannia praedo_ultio comes_corbulo pirates_freed comes_pharos merc_merx merc_portorium novicius_lilybaeum cann_release exs_island',
   ship: 'pirates_ransom pereg_pirates praedo_capti pirates_taken praedo_gothi edge_thule iter_tempestas comes_thalamegos',

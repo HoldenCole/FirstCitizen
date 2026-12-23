@@ -121,8 +121,11 @@ function goes(id: string, p: Place): void {
   a.run = (s, arg) => {
     const out = run(s, arg);
     const now = s.stats.monthsPlayed, k = `told_dayAt_${p}`;
-    if (!s.pending.length && s.player.inRome && now - (s.flags[k] ?? -99) >= DAY_GAP && hasDay(s, p)) {
+    // a man with nothing on the race has the day to look about him; one who has bet watches it run (engine/race.ts)
+    const idle = p === 'races' && s.pending.length === 1 && s.pending[0].eventId === 'race_laps' && !Number(s.pending[0].ctx.stake);
+    if ((!s.pending.length || idle) && s.player.inRome && now - (s.flags[k] ?? -99) >= DAY_GAP && hasDay(s, p)) {
       s.flags[k] = now;
+      if (idle) s.pending.pop();
       s.pending.push({ eventId: p === 'mentor' ? 'cotidie_magister' : 'cotidie', ctx: p === 'mentor' ? { pid: arg ?? '', day: takeDay(s, p) } : { day: takeDay(s, p) } });
     }
     return out;

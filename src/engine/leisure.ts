@@ -5,7 +5,8 @@
 import type { GameState } from './types';
 import { ACTIONS, growthChance, notInRome } from './actions';
 import { chance, pick } from './rng';
-import { raceLine } from './told';
+import { startRace } from './raceState';
+import './race';
 import * as fx from './effects';
 import { inUse } from '../data/datedThings';
 import { addOpinion, age, player, shortName } from './util';
@@ -69,12 +70,12 @@ ACTIONS.push(
       const [col, bet] = (arg ?? 'green:0').split(':');
       const c = COLOURS.find((x) => x.value === col) ?? COLOURS[0];
       const b = Number(bet) || 0;
-      const won = chance(s, c.odds);
       s.flags.raceMonth = s.stats.monthsPlayed;
       const out = [fx.stress(s, -3)];
       if (c.crowd && b && crowdColour(s)) out.push(fx.popularity(s, c.crowd));
-      if (b) out.push(fx.money(s, won ? Math.round(b * (c.pays - 1)) : -b));
-      return fx.join(raceLine(s, won, c.label), ...out);
+      // the money is settled at the finish (engine/race.ts)
+      startRace(s, { mine: COLOURS.indexOf(c), who: teamName(s, c), p: c.odds, stake: b, gain: Math.round(b * (c.pays - 1)), names: COLOURS.map((x) => teamName(s, x)) });
+      return fx.join('You are in your place before the trumpet, with a cushion, and the gates go up all together', ...out);
     },
   },
 );

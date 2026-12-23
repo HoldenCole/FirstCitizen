@@ -33,11 +33,12 @@ import { isWall, rankTitle } from './soldier';
 import { courtKind, JURIES_FROM } from './bench';
 import { clamp } from './rng';
 import { staffDay } from './staffDay';
+import { raceLook, standing, type RaceLook } from './raceState';
 import { dayOf, fieldOf, folkOf, generalOf, hotLand, type Folk, type Moment, type Sky } from './stageField';
 import { houseHasMasks, player, shortName, yearLabel } from './util';
 
 type Ctx = Record<string, string | number>;
-export type StageKind = 'battle' | 'trial' | 'election' | 'triumph' | 'funeral' | 'honour' | 'throne';
+export type StageKind = 'race' | 'battle' | 'trial' | 'election' | 'triumph' | 'funeral' | 'honour' | 'throne';
 /** who the enemy is, to look at */
 export type FoeLook = 'tribes' | 'dacians' | 'riders' | 'mailed' | 'pikes' | 'punic' | 'romans' | 'hillmen' | 'slaves';
 export type BattleGround = Ground | 'walls' | 'pass' | 'lake' | 'desert' | 'marsh' | 'sea' | 'rampart';
@@ -79,6 +80,8 @@ export interface StageView {
   poll?: { phase: 'count' | 'won' | 'near' | 'rout'; mine: number; his: number; was: [number, number] };
   /** what the tide is counted in, and how it stands in words */
   unit: 'line' | 'votes' | 'mind' | 'crowd' | 'none'; groups: TideGroup[]; says: string;
+  /** a race: who runs where, and which is yours (engine/raceState.ts) */
+  race?: RaceLook;
   look: { ground: BattleGround; foe: FoeLook; age: Age; set: StageSet; rite: 'noble' | 'plain' | 'christian'; winter: boolean; elephants: boolean; horse: boolean; woman: boolean; burns: boolean; year: number; sky?: Sky; folk?: Folk; dry?: boolean;
     /** those of his own who stand by, on the day he enters office */ wife?: boolean; mother?: boolean; children?: number; /** he is a boy still (engine/puerAugustus.ts) */ boy?: boolean; /** the scene, where one place serves several (ui/throneArt.ts) */ act?: string; /** an office: whose day it is */ office?: string };
 }
@@ -199,6 +202,7 @@ export function stageView(s: GameState, pe: PendingEvent): StageView | undefined
   else if (kind === 'trial') trialView(s, c, main, v);
   else if (kind === 'election') electionView(s, c, main, v);
   else if (kind === 'triumph') triumphView(s, main, v);
+  else if (kind === 'race') { v.unit = 'none'; v.race = raceLook(c, id); }
   else if (kind === 'honour' || kind === 'throne') { honourView(s, c, v, kind === 'throne', ask); if (kind === 'throne') v.look.act = id; }
   else funeralView(s, c, main, v, id === 'stage_atrium' || id === 'stage_heir');
   if (ask.us) v.us.push(...ask.us.filter((x) => alive(s, x) && x !== me.id).map((x) => ({ id: x, role: '' })));
@@ -216,6 +220,7 @@ export function stageView(s: GameState, pe: PendingEvent): StageView | undefined
   v.tide = clamp(v.tide, 0.04, 0.96);
   v.says = kind === 'honour' || kind === 'throne' ? '' : v.look.set === 'house' && kind === 'funeral' ? WAKE[fifth(v.tide)] : sayOf(kind, v.unit, v.tide, v.moment, v.look.ground === 'walls');
   if (kind === 'election' && id !== 'election_won' && id !== 'election_lost') v.says = EVE[fifth(v.tide)];
+  if (v.race) v.says = standing(c, v.race.over);
   // the scene is seen when the month has turned; it is headed with the month in which it happened
   const on = (kind === 'battle' ? dayOf(c, id) : kind === 'election' ? voteOf(s, id) : undefined) ?? s;
   v.place = `${v.place}, ${monthsFor(on.year)[on.month] ?? MONTHS[on.month]} ${yearLabel(on.year)}`;
@@ -400,10 +405,11 @@ export function stageEnd(s: GameState, v: StageView, pe: PendingEvent, was: Reco
   } else if (v.kind === 'trial') {
     if (was.trial && !now.trial) won = now.trials > was.trials ? 'won' : 'lost';
     tide = won === 'won' ? 0.88 : won === 'lost' ? 0.12 : v.tide;
-  } else if (v.kind !== 'election') tide = clamp(v.tide + (now.pop - was.pop) / 40, 0.06, 0.95);
+  } else if (v.race) won = v.race.over ? (Number(c.won) ? 'won' : 'lost') : undefined;
+  else if (v.kind !== 'election') tide = clamp(v.tide + (now.pop - was.pop) / 40, 0.06, 0.95);
   const moment: Moment | undefined = v.kind !== 'battle' ? undefined : won === 'won' ? 'won' : won === 'lost' ? 'lost' : v.look.set === 'eve' ? 'before' : v.moment === 'before' || v.moment === 'hidden' ? 'shock' : v.moment;
   const view: StageView = { ...v, tide, moment, groups: v.kind === 'trial' ? v.groups.map((g) => ({ ...g, yours: Math.round(g.n * tide) })) : v.groups };
-  view.says = v.kind === 'throne' || v.kind === 'honour' ? '' : sayOf(v.kind, v.unit, tide, moment, v.look.ground === 'walls');
+  view.says = v.race ? v.says : v.kind === 'throne' || v.kind === 'honour' ? '' : sayOf(v.kind, v.unit, tide, moment, v.look.ground === 'walls');
   return { view, won };
 }
 /** Whether the scene now first in the queue carries on the one just answered. */

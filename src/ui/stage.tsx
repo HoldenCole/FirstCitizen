@@ -27,6 +27,7 @@ import { SIDE } from './momentArt';
 import { plateKey, stagePlate } from './stageArt';
 import { frontAt } from './stageBattle';
 import { captive, foesOf, romansOf, warrior } from './stageFigures';
+import { raceArt, raceVars } from './raceArt';
 import { store } from './store';
 import { closeTutorial, tutorialActive } from './tutorial';
 
@@ -112,13 +113,15 @@ const focusOf = (v: StageView): number => (v.kind === 'battle' ? 0.55 : v.kind =
 function Plate({ v }: { v: StageView }) {
   const box = useRef<HTMLDivElement>(null), key = plateKey(v);
   // the picture is drawn once for a scene; after that only the lines of battle move, and the day goes on (styles.css data-moment)
-  const art = useMemo(() => stagePlate(v), [key]);
+  const art = useMemo(() => (v.race ? raceArt(v) : stagePlate(v)), [key]);
+  // the teams change places while they run (moments.css)
+  useLayoutEffect(() => { if (v.race && box.current) raceVars(box.current, v.race); });
   useLayoutEffect(() => { box.current?.style.setProperty('--st-front', `${Math.round(v.look.ground === 'rampart' ? (v.moment === 'before' ? 880 : v.moment === 'won' ? 900 : 800) : v.look.ground === 'walls' ? (v.moment === 'won' ? 860 : v.moment === 'lost' ? 620 : v.moment === 'before' ? 640 : 730) : frontAt(v.tide))}px`); box.current?.style.setProperty('--st-focus', `${focusOf(v)}`); }, [v.tide, v.moment, key]);
   const label = v.kind === 'battle' ? `${v.says}. ${figureOf(v)}` : v.poll?.phase === 'count' ? 'Two crowds on the field, those who have voted for you and the others' : undefined;
   return <div class="st-art" data-moment={v.moment ?? 'press'} ref={box} role={label ? 'img' : undefined} aria-label={label} dangerouslySetInnerHTML={{ __html: art }} />;
 }
 
-const ENDS: Record<StageView['kind'], [string, string]> = { battle: ['The day is yours', 'The day is lost'], trial: ['The verdict is for you', 'The verdict is against you'], election: ['', ''], triumph: ['', ''], funeral: ['', ''], honour: ['', ''], throne: ['', ''] };
+const ENDS: Record<StageView['kind'], [string, string]> = { battle: ['The day is yours', 'The day is lost'], trial: ['The verdict is for you', 'The verdict is against you'], election: ['', ''], triumph: ['', ''], funeral: ['', ''], race: ['', ''], honour: ['', ''], throne: ['', ''] };
 
 /** An answer that ends on a number still ends its sentence. */
 const stop = (t: string) => (/[.!?…:;)"”’\]]\s*$/.test(t) ? t : `${t.trimEnd()}.`);
