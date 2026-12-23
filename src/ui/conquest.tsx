@@ -33,7 +33,7 @@ const PRAISE: Record<Praise, string> = { swift: 'swiftly', sparing: 'at small co
 export function Fig({ art, w = 64, h = 112, x = -32, y = -106, cls = '' }: { art: string; w?: number; h?: number; x?: number; y?: number; cls?: string }) {
   return <svg class={`cq-fig ${cls}`} viewBox={`${x} ${y} ${w} ${h}`} aria-hidden="true" focusable="false" dangerouslySetInnerHTML={{ __html: art }} />;
 }
-const wideKind = (k: Kind): boolean => k === 'horse' || k === 'beasts';
+export const wideKind = (k: Kind): boolean => k === 'horse' || k === 'beasts';
 export const Man = ({ c, side, u }: { c: Conquest; side: Who; u: { k: Kind; name?: string } }) => <Fig art={manArt(c, side, u.k, u.name)} {...(wideKind(u.k) ? { w: 150, h: 160, x: -76, y: -152 } : { w: 84, h: 124, x: -38, y: -118 })} />;
 
 // —— the map ——
@@ -124,7 +124,7 @@ export function ConquestPage({ onBack }: { onBack: () => void }) {
 // —— the war ——
 function Campaign({ c, leave, again }: { c: Conquest; leave: () => void; again: () => void }) {
   const [, tick] = useReducer((n: number) => n + 1, 0), w = war(c), he = other(c.me);
-  const [sel, setSel] = useState<number | undefined>(() => armiesOf(c, c.me).find((a) => a.steps > 0)?.id), [aim, setAim] = useState<string>(), [page, setPage] = useState<'levy' | 'menu' | 'settings'>(), [line, setLine] = useState<{ t: string; bad?: boolean; at?: string }>();
+  const [sel, setSel] = useState<number | undefined>(() => armiesOf(c, c.me).find((a) => a.steps > 0)?.id), [aim, setAim] = useState<string>(), [page, setPage] = useState<'levy' | 'menu' | 'settings'>(), [line, setLine] = useState<{ t: string; bad?: boolean; at?: string } | undefined>(() => (c.turn === 1 && c.phase === 'mine' && !c.fight ? { t: `Take ${placeOf(c, seatOf(c, he)).name}, and hold ${toWin(c)} places` } : undefined));
   const a = c.armies.find((x) => x.id === sel && x.side === c.me), root = useRef<HTMLDivElement>(null);
   const done = () => { keepWar(c); tick(0); };
   useEffect(() => { if (sel !== undefined && !a) setSel(armiesOf(c, c.me)[0]?.id); });
@@ -155,7 +155,8 @@ function Campaign({ c, leave, again }: { c: Conquest; leave: () => void; again: 
     if (c.phase !== 'mine' || c.fight) return;
     const mine = armyAt(c, k, c.me), way = a && canGo(c, a).find((x) => x.to === k)?.way;
     if (mine) { setSel(mine.id); setAim(undefined); setLine(undefined); play('click'); return; }
-    if (way === 'move' || way === 'take' || (way && aim === k)) go(k); else { setAim(k); setLine(undefined); play('click'); }
+    if (!way) { const b = armiesOf(c, c.me).find((x) => x.id !== a?.id && x.steps > 0 && canGo(c, x).some((y) => y.to === k)); if (b) setSel(b.id); }
+    if (aim === k ? way : (way === 'move' || way === 'take') && a && eats(c, a, k)) go(k); else { setAim(k); setLine(undefined); play('click'); }
   };
   const end = () => { if (c.phase !== 'mine' || c.fight) return; setAim(undefined); setLine({ t: `${sideOf(c, he).name} ${/^The /.test(sideOf(c, he).name) ? 'move' : 'moves'}` }); const from = seen(); handOver(c); tell(from, `${sideOf(c, he).name} ${/^The /.test(sideOf(c, he).name) ? 'move' : 'moves'}`); play('month'); setBeat(0); done(); };
   const live = useRef({ end, a }); live.current = { end, a };
@@ -187,8 +188,8 @@ function Campaign({ c, leave, again }: { c: Conquest; leave: () => void; again: 
         <span class="cq-count">ships <b>{c.ships[c.me]}</b> to {c.ships[he]}</span>
         <button class="linkish" data-back onClick={() => setPage('menu')}>Menu</button>
       </div>
-      <WarMap c={c} sel={mineTurn ? sel : undefined} aim={aim} onPlace={onPlace} flash={line?.at} />
-      {line && <p class={`cq-line ${line.bad ? 'bad' : ''}`} key={line.t} role="status">{line.t.replace(/([^.])$/, '$1.')}</p>}
+      <div class="cq-mid"><WarMap c={c} sel={mineTurn ? sel : undefined} aim={aim} onPlace={onPlace} flash={line?.at} />
+      {line && <p class={`cq-line ${line.bad ? 'bad' : ''}`} key={line.t} role="status">{line.t.replace(/([^.])$/, '$1.')}</p>}</div>
       <div class="cq-foot">
         {mineTurn ? <Foot c={c} a={a} aim={aim} go={go} act={act} levy={() => setPage('levy')} drop={() => setAim(undefined)} /> : <p class="cq-wait">{sideOf(c, he).name}{c.strat[he] ? ` holds ${TRICKS[c.strat[he]!][0].toLowerCase()}` : ''}</p>}
         <div class="cq-end"><button class={`btn ${spare.length && mineTurn ? '' : 'primary'} cq-go`} disabled={!mineTurn} onClick={end}>End the turn</button><span>{mineTurn ? spare.length ? `${spare.length} ${spare.length > 1 ? 'armies' : 'army'} can still act` : 'Nobody has anything left to do' : 'His turn'}</span></div>
@@ -225,6 +226,7 @@ function Foot({ c, a, aim, go, act, levy, drop }: { c: Conquest; a?: Army; aim?:
       <div class="cq-verbs" role="group" aria-label={p.name}>
         {foe && <b class="fg-whom">{surname(foe.chief.name)}{foe.chief.gift ? `: ${GIFTS[foe.chief.gift]}` : ''}{foe.aide ? `. ${foe.aide.name}: ${GIFTS[foe.aide.gift]}` : ''}</b>}
         {threat(c, aim) && <em class="cq-threat">{threat(c, aim)}</em>}
+        {way && a && !eats(c, a, aim) && <em class="cq-threat">No bread reaches it: a man in seven would be lost each turn.</em>}
         {way && a && <Verb name={way === 'field' ? 'Give battle' : way === 'sit' ? 'March to its walls' : way === 'sea' ? 'Force a landing' : 'March there'} say={way === 'sit' ? `storm next turn ${pct(odds!)}, or starve it in ${t.garr} ${t.garr === 1 ? 'turn' : 'turns'}` : odds !== undefined ? `your chance ${pct(odds)}` : WAYS[way]} onClick={() => go(aim)} />}
         {t.owner === 2 && <Verb name="Win them over" say={`${WOO} silver, ${pct(wooChance(c, c.me))}${p.sends ? `, with ${p.sends[1]}` : ''}`} why={c.sent[c.me] ? 'One embassy a turn' : c.silver[c.me] < WOO ? `${WOO} silver` : undefined} onClick={() => { act(() => { woo(c, c.me, aim); }); drop(); }} />}
         {!way && a && t.owner !== 2 && <span class="cq-far">{a.steps > 0 ? `${surname(a.chief.name)} cannot reach it in one step.` : `${surname(a.chief.name)} has marched already.`}</span>}
@@ -258,7 +260,7 @@ function Levy({ c, a, pick, act, close }: { c: Conquest; a?: Army; pick: (id: nu
       </div>}
       {a && !at && <p class="cq-note">{a.chief.name} is not in a town of yours that is fed: no men can join him here.</p>}
       <div class="cq-shop">
-        <div><h2>Men</h2>{a && <Row b={{ what: 'fill' }} name="Fill the ranks" say={`${missing(a)} men in a hundred are missing`} />}
+        <div><h2>Men</h2>{a && <Row b={{ what: 'fill' }} name="Fill the ranks" say="your old bands, brought back to strength" />}
           {(Object.keys(s.units) as Kind[]).sort((x, y) => COST[x] - COST[y]).map((k) => <Row key={k} b={{ what: 'band', kind: k }} name={s.units[k]!} say={KINDS[k]} art={<Man c={c} side={c.me} u={{ k }} />} />)}</div>
         <div><h2>A stratagem for the next battle</h2>{(Object.keys(STRATS) as Strat[]).map((k) => <Row key={k} b={{ what: 'strat', strat: k }} name={TRICKS[k][0]} say={TRICKS[k][1]} />)}{c.strat[c.me] && <p class="cq-note">You hold {TRICKS[c.strat[c.me]!][0].toLowerCase()}. One at a time.</p>}</div>
         <div><h2>Officers</h2>{offered(c, c.me).map((o) => <Row key={o.name} b={{ what: 'aide', name: o.name }} name={o.name} say={GIFTS[o.gift]} />)}

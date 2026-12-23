@@ -15,7 +15,7 @@ export function unpack(t: string): Conquest | undefined {
 /** What stays on the first page of a war that was won: in how many turns, for how many bands, and how. */
 export interface Laurel { war: WarId; me: Who; level: Level; turns: number; bands: number }
 export type Praise = 'swift' | 'sparing' | 'weaker';
-export const SWIFT = 10, SPARING = 4;
+export const SWIFT = 8, SPARING = 4;
 export const laurelOf = (c: Conquest): Laurel => ({ war: c.war, me: c.me, level: c.level, turns: c.tally.turns, bands: c.tally.bands });
 export const praises = (l: Laurel): Praise[] => [...(l.turns <= SWIFT ? ['swift' as const] : []), ...(l.bands <= SPARING ? ['sparing' as const] : []), ...(WARS.find((w) => w.id === l.war)?.weaker === l.me ? ['weaker' as const] : [])];
 const RANK: Level[] = ['easy', 'even', 'hard'];
