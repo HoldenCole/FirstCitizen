@@ -651,7 +651,7 @@ const EV: Record<string, EventDef> = {
         effect: (s, c) => setOut(s, iterOf(c)) },
       { label: 'Send your regrets, and stay.',
         hint: (s, c) => leadHintFor(s, iterOf(c), N.stayOp),
-        effect: (s, c) => { const it = iterOf(c); return fx.join(`You write that your affairs keep you in Rome, and wish ${leadName(s, it)} a good journey. He has other friends`, personOp(leaderOf(s, it), leadName(s, it), N.stayOp)); } },
+        effect: (s, c) => { const it = iterOf(c); return fx.join(`You write that ${s.player.inRome ? 'your affairs keep you in Rome' : 'you cannot leave the place where you are'}, and wish ${leadName(s, it)} a good journey. He has other friends`, personOp(leaderOf(s, it), leadName(s, it), N.stayOp)); } },
       { label: 'Send a grown son in your place.',
         labelFn: (s) => { const son = grownSon(s); return son ? `Send your son ${shortName(son)} in your place.` : 'Send a grown son in your place.'; },
         hidden: (s) => !grownSon(s),

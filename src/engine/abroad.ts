@@ -1704,7 +1704,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Accept, and go.',
         hint: (s, c) => { const id = String(c.pid); return `Away from Rome ${MISSION_MONTHS} months (what can only be done in Rome waits); health −3 for the journey${crossingHint(s, id)}. After a month, an audience: plain words ${pct(plainOdds(s, id))}, flattery ${pct(flatterOdds(s, id))}, threats ${pct(threatOdds(s, id))}, or a gift of ${den(audienceGift(s, id))} (certain)${edgeNote(s, id) && `${edgeNote(s, id)} on plain words and flattery`}`; },
         effect: (s, c) => startMission(s, c) },
-      { label: 'Decline: your affairs keep you in Rome.',
+      { label: 'Decline.', labelFn: (s) => (s.player.inRome ? 'Decline: your affairs keep you in Rome.' : 'Decline: you have work enough where you are.'),
         hint: (s, c) => `${cap1(favourWord(s, !!c.imp, -3))}; another man goes in your place`,
         effect: (s, c) => fx.join(`Another senator goes in your place, and ${c.imp && emperor(s) ? 'Caesar notes who would not leave Rome for him' : 'the House notes who would not leave Rome for it'}`, favour(s, !!c.imp, -3)) },
     ],
