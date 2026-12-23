@@ -54,5 +54,5 @@ describe('balance simulation', () => {
     }
     console.table(table);
     expect(table.careerist.pctQuaestor).toBeGreaterThan(30);
-  }, Math.max(600_000, Number(process.env.SIM_N ?? 6) * 400_000)); // about 290 s of games per SIM_N on this machine, with room for a busy one
+  }, Math.max(1_800_000, Number(process.env.SIM_N ?? 6) * 900_000)); // about 290 s of games per SIM_N on this machine; a GitHub runner has needed over 400
 });

@@ -166,17 +166,17 @@ describe('nothing is shown out of its age', () => {
   it('no anachronisms or broken words across the ages (bot lives from 218 BC to AD 357)', () => {
     const hits = audit(['hannibal', 'gracchi', 'social', 'catiline', 'nero', 'trajan', 'decius', 'diocletian', 'constantine'], ['careerist', 'warlord'], 35, 701);
     expect(hits.map((h) => `${h.rule} | ${h.where} | ${h.year} | ×${h.n} | ${h.text}`)).toEqual([]);
-  }, 600_000);
+  }, 1_500_000);
 
   it('Rome under Tiberius, from AD 19 (R563)', () => {
     const hits = audit(['tiberius'], ['careerist', 'warlord', 'demagogue'], 35, 811);
     expect(hits.map((h) => `${h.rule} | ${h.where} | ${h.year} | ×${h.n} | ${h.text}`)).toEqual([]);
-  }, 600_000);
+  }, 1_500_000);
 
   it('the other starts of a life: a new man and a knight\'s son, other lives, the same ages', () => {
     const hits = audit(['hannibal', 'gracchi', 'catiline', 'trajan', 'decius', 'constantine'], ['demagogue'], 25, 9701, 'novus');
     expect(hits.map((h) => `${h.rule} | ${h.where} | ${h.year} | ×${h.n} | ${h.text}`)).toEqual([]);
-  }, 600_000);
+  }, 1_500_000);
 });
 
 describe('the table of dated things (data/datedThings.ts)', () => {
