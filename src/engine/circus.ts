@@ -30,6 +30,7 @@
 // scene), circusNoStar (the year he sent a driver away), circusLastName, circusMastersYr, circusChantYr, circusBishop, and
 // circusCaesar_<emperor key> once a reign. Every key but the last two is cleared at succession in family.ts (an heir
 // is not asked about his colour twice by one emperor, and the driver names keep turning over).
+import { waits } from './primordiaState';
 import { ritesBanned } from './riteLaw';
 import { imperialNames } from './factionNames';
 import { caesarInRome } from './presence';
@@ -224,7 +225,7 @@ export function circusMonthly(s: GameState): void {
     return;
   }
   if (colourOf(s) === undefined) {
-    if (chance(s, s.flags.raceMonth !== undefined ? CHOOSE : CHOOSE_COLD)) { s.flags.circusAt = s.stats.monthsPlayed; s.pending.push({ eventId: 'circus_colour', ctx: {} }); }
+    if (!waits(s, 'circus') && chance(s, s.flags.raceMonth !== undefined ? CHOOSE : CHOOSE_COLD)) { s.flags.circusAt = s.stats.monthsPlayed; s.pending.push({ eventId: 'circus_colour', ctx: {} }); }
     return;
   }
   if (s.stats.monthsPlayed - (s.flags.circusAt ?? -999) < GAP || !chance(s, MONTHLY)) return;

@@ -3,6 +3,7 @@
 // cause of it, a coffin of their own, a letter that would ruin them, and the day when it is ended or handed on.
 // A son took up his father's enmities, and was praised for it: the young Luculli prosecuted the man who had accused their
 // father (Plutarch, Lucullus 1; Cicero, On Duties 2.50).
+import { waits } from './primordiaState';
 import type { Family, GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { told, type Pick } from './scenae';
@@ -104,7 +105,7 @@ export function inimicitiaeMonthly(s: GameState): void {
   const now = absMonth(s), n = s.flags.inimN ?? 0;
   s.flags.inimAt ??= now;
   // the houses have made their peace by another road (engine/houses.ts), or the player has carried theirs off
-  if (!INIM[n] || (foe(s)!.relation > 0 && s.sflags.nemesis !== s.sflags.inheritedFoe) || now - s.flags.inimAt < INIM_GAP[n]) return;
+  if (!INIM[n] || (foe(s)!.relation > 0 && s.sflags.nemesis !== s.sflags.inheritedFoe) || now - s.flags.inimAt < INIM_GAP[n] || waits(s, 'inim')) return;
   s.flags.inimN = n + 1; s.flags.inimAt = now;
   s.pending.push({ eventId: `inim_${INIM[n].id}`, ctx: {} });
 }

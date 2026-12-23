@@ -1,6 +1,7 @@
 // Recurring named people. Small men you meet along the way (a client whose case you won, a poet you
 // paid, a centurion you drank with, an informer) are kept by name, and come back years later with a
 // favour, a request or a betrayal. They are light records, not full persons, so saves stay small.
+import { waits } from './primordiaState';
 import { fathersTime, isWard } from './childState';
 import { kinTie } from './family';
 import type { GameState } from './types';
@@ -92,7 +93,7 @@ export function acquaintancesMonthly(s: GameState): void {
   if (s.flags.veteran || pc.offices.some((o) => o.office === 'military_tribune') || s.player.decorations?.length) kinds.push('centurion');
   if (stat(pc, 'intrigue') >= 7) kinds.push('informer');
   // two of a kind in a life is a pattern; nine is a template
-  const fresh = kinds.filter((k) => (s.flags[`acqN_${k}_${s.playerId}`] ?? 0) < 2);
+  const fresh = kinds.filter((k) => !waits(s, k) && (s.flags[`acqN_${k}_${s.playerId}`] ?? 0) < 2);
   if (!fresh.length) return;
   const kind = pick(s, fresh);
   s.flags[`acqN_${kind}_${s.playerId}`] = (s.flags[`acqN_${kind}_${s.playerId}`] ?? 0) + 1;

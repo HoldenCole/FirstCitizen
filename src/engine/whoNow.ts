@@ -1,6 +1,7 @@
 // Who the player is now (R545e): one answer to it, asked wherever a scene is chosen or an action shown. His rank, from the
 // slave-born to Caesar, and what he is besides: a ward, a man with an empty purse, a soldier, an exile, a man serving abroad.
 // data/ranks.ts says who may meet what. A leaf over types and the small state helpers, so the engine's roots can import it.
+import { waits } from './primordiaState';
 import type { GameState } from './types';
 import { ACTION_BANDS, ACTION_ROLES, FOR_BOY_PRINCEPS, FOR_WARDS, NOT_CAESAR, NOT_CAPTIVE, NOT_PAUPER, RANDOM_BANDS, type Role } from '../data/ranks';
 import { isCaptive } from './captiveState';
@@ -64,7 +65,7 @@ const notCaesar = matcher(NOT_CAESAR), notPauper = matcher(NOT_PAUPER), forWards
 const boyOnIt = (w: WhoNow): boolean => w.ward && w.rank === 'caesar';
 
 /** May the lot fall on this scene for him? On a prisoner of war none falls but a sign in the sky: his captors send him the rest. */
-export const mayMeet = (s: GameState, id: string, w: WhoNow = whoNow(s)): boolean => !riteEnded(s, id) && (!isCaptive(s) || id === 'omen') && (!boyOnIt(w) || forBoy(id)) && inBand(w, RANDOM_BANDS[id] ?? 'citizen');
+export const mayMeet = (s: GameState, id: string, w: WhoNow = whoNow(s)): boolean => !riteEnded(s, id) && !waits(s, id) && (!isCaptive(s) || id === 'omen') && (!boyOnIt(w) || forBoy(id)) && inBand(w, RANDOM_BANDS[id] ?? 'citizen');
 
 /** A scene in the queue: is it still for the man he is now? Most scenes that follow from an earlier one go on whatever has
  *  become of him; Caesar, a ward, a prisoner and a man with an empty purse have their own lists. */

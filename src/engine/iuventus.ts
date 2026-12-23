@@ -7,6 +7,7 @@
 // the Alpine snows (Virgil, Eclogue 10.46-49; Servius says the soldier was Antony) ('youth_love_after'). The friend
 // you stood surety for may rise: Curio was tribune in 50 BC and brought Antony into Caesar's friendship (Plutarch,
 // Antony 5) ('youth_surety_repaid'); a friend you refused rises too, and remembers ('youth_surety_grudge').
+import { waits } from './primordiaState';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, pick, randInt } from './rng';
@@ -154,8 +155,8 @@ export function iuventusMonthly(s: GameState): void {
   if (!s.player.inRome || s.player.soldier) return;
   if (loveAfter(s) || suretyAfter(s)) return;
   if (a < 16 || a > 24) return;
-  if (!s.flags.youthLove && !pc.spouseId && a <= 21 && chance(s, 0.03)) { s.flags.youthLove = 1; s.pending.push({ eventId: 'youth_love', ctx: { name: pick(s, namesIn(s.year)) } }); return; }
-  if (!s.flags.youthSurety && a >= 17 && chance(s, 0.02)) {
+  if (!s.flags.youthLove && !pc.spouseId && a <= 21 && !waits(s, 'youth_love') && chance(s, 0.03)) { s.flags.youthLove = 1; s.pending.push({ eventId: 'youth_love', ctx: { name: pick(s, namesIn(s.year)) } }); return; }
+  if (!s.flags.youthSurety && a >= 17 && !waits(s, 'youth_surety') && chance(s, 0.02)) {
     const f = youngFriend(s); if (!f) return;
     s.flags.youthSurety = 1; s.pending.push({ eventId: 'youth_surety', ctx: { pid: f.id } });
   }

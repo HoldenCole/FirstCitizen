@@ -15,7 +15,7 @@ import { rulerWords } from '../engine/rulerWords';
 import { sceneDate } from '../engine/sceneDate';
 import { talkMark } from '../engine/sermo';
 import { age, shortName, yearLabel } from '../engine/util';
-import { sourceOf } from '../data/sources';
+import { noteOf, sourceOf } from '../data/sources';
 import { monthsFor } from '../data/world';
 import { EventText, Modal, Portrait } from './common';
 import { lastChosen, longAgo, type Chosen } from '../engine/sui';
@@ -93,7 +93,8 @@ export const Continue = () => <div class="oc-foot" data-result><button class="bt
 /** Where the scene comes from, in one line, for a reader who has not turned the notes off. */
 export function SourceLine({ id }: { id: string }) {
   const at = store.prefs.sources ? sourceOf(id) : undefined;
-  return at ? <p class="ev-source">{at.src}.{at.note ? ` ${at.note}` : ''}</p> : null;
+  const note = at ? noteOf(at) : '';
+  return at ? <p class="ev-source">{at.src}.{note ? ` ${note}` : ''}</p> : null;
 }
 
 /** The window of the matter in hand, or, once it is answered, of what came of it (`told`). One window for both. */

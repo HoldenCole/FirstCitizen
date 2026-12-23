@@ -1,4 +1,5 @@
 // The tribesmen's asks (the standing tally is in tribus.ts, kept free of events so elections can read it).
+import { waits } from './primordiaState';
 import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
@@ -22,7 +23,7 @@ export function tribusMonthly(s: GameState): void {
   if (!s.player.inRome || s.player.soldier || !tribesLive(s)) return;
   if (imperialNames(s) && s.princepsId === s.playerId) return; // a tribesman petitions Caesar through his secretaries, not at the door
   if (s.flags.tribusAt !== undefined && s.stats.monthsPlayed - s.flags.tribusAt < 36) return; // three years between asks (R531; it was 20 months)
-  if (!chance(s, 0.04)) return;
+  if (waits(s, 'tribules') || !chance(s, 0.04)) return;
   s.flags.tribusAt = s.stats.monthsPlayed;
   const a = pick(s, ASKS);
   s.pending.push({ eventId: 'tribules', ctx: { who: freshName(s), key: a.key, text: a.text, cost: a.cost } });
