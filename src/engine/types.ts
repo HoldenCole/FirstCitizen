@@ -550,6 +550,8 @@ export interface ElectionNight {
   year: number;
   seats: number;
   rows: { id: string; score: number }[];
+  /** the man who had gone round against you, when he was still standing on the day */
+  feared?: string;
 }
 
 export interface PlayerState {

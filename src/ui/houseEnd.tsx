@@ -58,16 +58,16 @@ export function HouseEnd({ s }: { s: GameState }) {
               </>}
             </Words>
             <Words cls="st-does">
-              <div class="st-ways">
-                <button class="btn primary" data-first onClick={() => { store.saveNow(); store.wantsNew = true; store.setGame(undefined); }}>Begin a new house</button>
-                <button class="btn" onClick={() => setAnnals(!annals)}>{annals ? 'Close the annals' : 'Read the annals of the house'}</button>
-                <button class="btn" onClick={() => { store.saveNow(); store.wantsNew = false; store.setGame(undefined); }}>Title</button>
-                {dead && <CopyText text={() => lastPageText(s)} label="Copy this page as text" file="life.txt" />}
-              </div>
               {left.length > 0 && <><h3>What he left</h3><ul>{left.map((l, i) => <li key={i}>{l}</li>)}</ul></>}
               {abroad.length > 0 && <><h3>His name abroad</h3><ul>{abroad.map((l, i) => <li key={i}>{l}</li>)}</ul></>}
               {told.length > 1 && <><h3>What the house remembers</h3><ul>{told.map((h, i) => <li key={i}>{h}</li>)}</ul></>}
               <Procession s={s} />
+              <div class="st-ways">
+                <button class="btn primary" data-first onClick={() => { store.saveNow(); store.wantsNew = true; store.setGame(undefined); }}>Begin a new house</button>
+                <button class="btn small" onClick={() => setAnnals(!annals)}>{annals ? 'Close the annals' : 'Read the annals of the house'}</button>
+                <button class="btn small" onClick={() => { store.saveNow(); store.wantsNew = false; store.setGame(undefined); }}>Title</button>
+                {dead && <CopyText text={() => lastPageText(s)} label="Copy this page as text" file="life.txt" />}
+              </div>
             </Words>
           </div>
         </div>

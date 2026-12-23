@@ -196,7 +196,7 @@ function triumph(v: StageView, c: Cast): string {
   if (l.horse) p += c.mine('ride', (own, d) => F.horse('toga') + F.g(F.citizen({ cloth: 'toga', head: 'laurel', arm: 'up', ...d, border: true, ...own }), 'translate(-6 -30) scale(.86)') + F.limb([[2, -52], [16, -40], [12, -20]], 7, 'toga'), 750, y + 4, 1.36) + c.put('pipe', () => F.citizen({ arm: 'pipe', head: 'laurel' }), 890, y + 6, 1.24) + c.put('pipe', () => F.citizen({ arm: 'pipe', head: 'laurel' }), 950, y - 6, 1.2);
   else p += c.put('horses', F.chariot, 700, y - 4, 1.06) + c.put('slave', () => F.warrior({ helm: 'hair', shield: 'none', tunic: 'toga2', arm: 'none', stride: 0.3 }) + F.limb([[4, -72], [15, -86], [24, -106]], 4.6, 'skin') + line('M 14 -112 C 20 -122 34 -122 40 -112', 4.4) + line('M 14 -112 C 20 -122 34 -122 40 -112', 2.2, 1, 'gold'), 646, y - 26, 1.12) + c.mine('vir', (own) => F.citizen({ cloth: 'red', gold: true, head: 'laurel', arm: 'branch', ...own }).replace(/--ts-skin/g, '--ts-sun'), 686, y - 30, 1.22, false, [672, y + 8, 1.9]) + c.put('car', F.car, 676, y + 4, 1.3);
   const cx = l.horse ? 1050 : 962;
-  for (let i = 5; i >= 0; i--) p += c.put(i ? `cp${i % 3}` : 'king', () => F.captive(l.foe, i, i === 0, l.folk), cx + (l.horse ? 0 : 0) + (5 - i) * 50 - 10, y + (i % 2) * 16, i ? 1.16 : 1.26);
+  for (let i = 5; i >= (l.did === 'spared' ? 1 : 0); i--) p += c.put(i ? `cp${i % 3}` : 'king', () => F.captive(l.foe, i, i === 0, l.folk), cx + (l.horse ? 0 : 0) + (5 - i) * 50 - 10, y + (i % 2) * 16, i ? 1.16 : 1.26);
   const sx = cx + 340;
   p += c.put('sp', () => F.spoils(l.foe), sx, y - 8, 1.16); for (const d of [-44, 40]) p += c.put('port', () => F.warrior({ helm: 'laurel', shield: 'none', tunic: 'toga', arm: 'none', stride: 0.8 }) + F.limb([[4, -72], [10, -80], [6, -88]], 4.6, 'skin'), sx + d * 1.1, y, 1.12);
   if (l.elephants) p += c.put('ele', F.elephant, sx + 190, y + 6, 1.1); else p += c.put('ox', F.ox, sx + 150, y + 4, 1.2) + c.put('ox', F.ox, sx + 270, y + 10, 1.2);
@@ -224,7 +224,7 @@ function funeral(v: StageView, c: Cast): string {
   if (noble || l.set === 'forum') {
     // the Rostra, with the beaks of ships along its front, and the heir on it
     o += drawn(rect(980, 328, 290, 92), 'marble', 1.8) + hatch(rect(980, 328, 290, 92), 'h1', 0.6) + drawn(rect(970, 318, 310, 12), 'marble', 1.6) + [1020, 1090, 1160, 1230].map((x) => drawn(`M ${x} 356 C ${x - 14} 356 ${x - 26} 362 ${x - 34} 374 C ${x - 22} 372 ${x - 18} 380 ${x - 30} 388 C ${x - 14} 388 ${x - 4} 384 ${x} 380 Z`, 'gold', 1.4)).join('');
-    o += c.put('orator', () => F.citizen({ cloth: 'edge', arm: 'up' }), 1092, 319, 1.12, true) + c.put('kin2', () => F.citizen({ cloth: 'edge', arm: 'fold' }), 1160, 319, 1.06, true) + c.put('kinw', () => F.woman({ cloth: 'edge' }), 1204, 319, 1.04, true);
+    o += (l.did === 'rostra' ? c.mine('orator', (me) => F.citizen({ cloth: 'edge', arm: 'up', ...me }), 1092, 319, 1.2, true, false) + c.mark(1092, 320, 1.2) : c.put('orator', () => F.citizen({ cloth: 'edge', arm: 'up' }), 1092, 319, 1.12, true)) + c.put('kin2', () => F.citizen({ cloth: 'edge', arm: 'fold' }), 1160, 319, 1.06, true) + c.put('kinw', () => F.woman({ cloth: 'edge' }), 1204, 319, 1.04, true);
   }
   for (let i = 0; i < Math.round(12 + v.tide * 40); i++) { const x = 20 + ((i * 337) % 1560), id = i % 5; if (l.set === 'forum' && x > 940 && x < 1290) continue; o += c.put(`f${id}`, () => (id % 3 === 2 ? F.woman({ cloth: 'toga2' }) : F.citizen({ cloth: ['edge', 'toga', '', 'hill', 'toga2'][id], arm: 'fold' })), x, (l.set === 'forum' ? 330 : 404) + r() * 8, 0.7, x > 800); }
   // pipers, wailing women, the masks, the bier, the family
@@ -238,10 +238,10 @@ function funeral(v: StageView, c: Cast): string {
   c.box(bx - 104, y - 176, bx + 104, y + 12); if (noble) c.box(926, y - 134, 1250, y + 8); if (l.set === 'forum') c.box(1060, 202, 1210, 330);
   // when it is his own dead, he walks behind the bier; at another man's funeral he stands in the crowd, and is not its heir
   const own = v.us[0]?.role === 'head of the house' || !v.us.length, gap: [number, number] = own ? [W, W] : noble ? [800, 930] : [830, 960];
-  p += (own ? c.mine('heir', (me) => F.citizen({ cloth: 'near', arm: 'fold', ...me }), 596, y + 6, 1.3) : c.put('heir', () => F.citizen({ cloth: 'near', arm: 'fold' }), 596, y + 6, 1.3)) + c.put('wid', () => F.woman({ cloth: 'near' }), 534, y + 2, 1.26) + c.put('kid', () => F.warrior({ helm: 'hair', shield: 'none', tunic: 'edge', arm: 'none', stride: 0.5 }), 494, y + 8, 0.78);
+  p += (own && l.did === 'rostra' ? '' : own ? c.mine('heir', (me) => F.citizen({ cloth: 'near', arm: 'fold', ...me }), 596, y + 6, 1.3) : c.put('heir', () => F.citizen({ cloth: 'near', arm: 'fold' }), 596, y + 6, 1.3)) + c.put('wid', () => F.woman({ cloth: 'near' }), 534, y + 2, 1.26) + c.put('kid', () => F.warrior({ helm: 'hair', shield: 'none', tunic: 'edge', arm: 'none', stride: 0.5 }), 494, y + 8, 0.78);
   for (let i = 0; i < (noble ? 9 : 4); i++) p += c.put(`cl${i % 2}`, () => (i % 2 ? F.woman({ cloth: 'edge' }) : F.citizen({ cloth: 'edge', arm: 'down' })), 440 - i * 48, y + (i % 2) * 12, 1.18);
   if (l.set === 'road' && l.burns) p = F.g(line('M -56 0 H 56 M -50 -12 H 50 M -56 -24 H 56 M -50 -36 H 50 M -40 0 V -40 M 0 0 V -40 M 40 0 V -40', 9) + line('M -56 0 H 56 M -50 -12 H 50 M -56 -24 H 56 M -50 -36 H 50', 5, 1, 'roof') + drawn('M -40 -40 C -52 -70 -24 -76 -30 -104 C -8 -92 -6 -78 0 -66 C 8 -82 4 -100 16 -116 C 22 -92 44 -78 36 -40 Z', 'sun', 1.4) + fill('M -18 -40 C -22 -58 -8 -62 -8 -76 C 6 -66 18 -58 14 -40 Z', 'lamp') + line('M 0 -120 C -14 -150 18 -170 2 -204 C -12 -236 20 -260 4 -300', 7, 0.55, 'smoke') + line('M 14 -118 C 26 -150 0 -180 24 -214 C 34 -240 14 -262 26 -300', 4, 0.5, 'smoke'), 'translate(1190 452) scale(1.05)') + p;
-  const me = own ? '' : c.mine('guest', (mine) => F.citizen({ cloth: 'toga2', arm: 'fold', ...mine }), (gap[0] + gap[1]) / 2 + 8, 588, 1.42);
+  const me = own || (l.did === 'rostra' && (noble || l.set === 'forum')) || l.did === 'away' ? '' : c.mine('guest', (mine) => F.citizen({ cloth: 'toga2', arm: 'fold', ...mine }), (gap[0] + gap[1]) / 2 + 8, 588, 1.42);
   return `${o}<g class="st-march">${p}</g>${me}${v.tide > 0.4 ? crowdFront(c, 656, 1.5, 74, -20, gap[0], 14) + (own ? '' : crowdFront(c, 656, 1.5, 74, gap[1] + 30, W, 15)) : crowdFront(c, 656, 1.5, 74, -20, 330, 14) + crowdFront(c, 656, 1.5, 74, 1290, W, 4)}`;
 }
 /** a Christian burial by lamplight: a gallery cut in the tufa, shelves for the dead one over another */
@@ -292,7 +292,7 @@ const NIGHTLY = new Set(['wedding', 'field', 'bed', 'news', 'end']);
 /** The whole plate as an <svg>. `key` keeps the ids of two plates on one page apart. `data-box` is the part of the sheet that
  *  must be seen, which the window keeps in view (ui/stage.tsx). */
 export function stagePlate(v: StageView, key = 'st'): string {
-  const c = new Cast(key, v.me, !!v.me?.child && !v.look.boy), l = v.look, air = skyOf(v);
+  const c = new Cast(key, v.me, !!v.me?.child && !v.look.boy, v.look.pose), l = v.look, air = skyOf(v);
   if (v.kind === 'battle') return l.set === 'eve' ? evePlate(v) : battlePlate(v, key);
   const body = under(air, () => v.kind === 'death' ? deathPlate(v, c) : momentPlate(v, c) ?? (v.kind === 'triumph' ? triumph(v, c) : v.kind === 'funeral' ? funeral(v, c)
     : l.set === 'hall' ? hall(v, c) : l.set === 'curia' ? curia(v, c) : l.set === 'campus' ? campus(c) : l.set === 'night' ? night(v, c) : trialForum(v, c)));

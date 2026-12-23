@@ -72,6 +72,9 @@ export interface StageAsk {
   set?: StageSet;
   rite?: 'noble' | 'plain' | 'christian';
 }
+/** 'rostra': he went up and spoke; 'away': he is not there; 'spared': the captive is let go; 'breach': a length of the wall is down */
+export type Deed = 'rostra' | 'away' | 'spared' | 'breach';
+export type Pose = 'up' | 'out' | 'fold' | 'down';
 export interface TideGroup { name: string; n: number; yours: number }
 /** Everything the scene needs, as plain data. */
 export interface StageView {
@@ -93,6 +96,7 @@ export interface StageView {
     /** those of his own who stand by, on the day he enters office */ wife?: boolean; mother?: boolean; children?: number; /** he is a boy still (engine/puerAugustus.ts) */ boy?: boolean; /** the scene, where one place serves several (ui/throneArt.ts) */ act?: string; /** an office: whose day it is */ office?: string;
     /** what the words say of the sky, and a court that has gone under a roof (engine/sceneAir.ts) */ air?: Weather; room?: 'basilica';
     /** after dark, in a room */ night?: boolean;
+    /** what he chose, where the picture can show it, and how he stands after it */ did?: Deed; pose?: Pose;
     /** how many heads the house had, for the faces on its wall */ heads?: number;
     /** who stands at the bed of the dying head of the house, as the text names them */ at?: BedFigure[] };
 }
@@ -305,6 +309,7 @@ function battleView(s: GameState, c: Ctx, id: string, v: StageView, ask: StageAs
   v.look.ground = (cmd?.battle?.ground as Ground | undefined) ?? field?.ground ?? (id === 'town_falls' || c.walls || text?.wall || (s.player.soldier && isWall(c)) ? 'walls' : /ambush|skirmish/.test(id) ? (id === 'ambush' ? 'forest' : 'pass') : /^clades_varus/.test(id) ? 'forest'
     : text ? (/river|bridge|ford|lake/i.test(words) ? 'river' : /forest|wood|marsh/i.test(words) ? 'forest' : /\bpass\b|ravine|defile/i.test(words) ? 'pass' : /hill|ridge|mountain|slope/i.test(words) ? 'hills' : 'plain')
       : v.look.foe === 'hillmen' || v.look.foe === 'slaves' ? 'hills' : hot && (v.look.foe === 'riders' || v.look.foe === 'mailed') ? 'desert' : 'plain');
+  if (id === 'hg_hier_tower') v.look.did = 'breach'; // it went this morning, with a length of the wall
   // the beasts the scouts describe on a king's wings (engine/battle.ts) are there on the day
   v.look.elephants = !!field?.elephants || (!!cmd?.battle && (/beasts|elephants/.test(String(c.v ?? '')) || (id === 'battle_crisis' && /^pikes_beasts/.test(s.sflags.battleDeploySeen ?? ''))));
   v.look.folk = field?.folk ?? (/^clades_varus/.test(id) ? 'germans' : folkOf(name));
@@ -420,14 +425,14 @@ function funeralView(s: GameState, c: Ctx, id: string, v: StageView, home: boole
   const masks = own ? houseHasMasks(s) : !!dead && ancestralMasks(s, dead);
   v.unit = 'crowd';
   v.look.rite = christian ? 'christian' : masks && (own ? s.player.inRome : true) ? 'noble' : 'plain';
-  v.look.woman = dead ? dead.gender === 'f' : /^(wife|mother|daughter|sister|aunt|niece|grandmother|granddaughter|kinswoman|stepmother|daughter-in-law|sister-in-law)$/.test(String(c.rel ?? ''));
+  v.look.woman = id === 'mask_funeral' || (dead ? dead.gender === 'f' : /^(wife|mother|daughter|sister|aunt|niece|grandmother|granddaughter|kinswoman|stepmother|daughter-in-law|sister-in-law)$/.test(String(c.rel ?? '')));
   v.look.set = home ? 'house' : v.look.rite === 'noble' || id === 'succession' ? 'forum' : 'road';
   const prestige = s.families[own ? s.playerFamilyId : String(c.fam ?? dead?.familyId ?? '')]?.prestige ?? 20;
   v.tide = clamp((v.look.rite === 'noble' ? 0.42 : 0.2) + prestige / 220 + (own ? s.player.popularity / 400 : 0), 0.1, 0.92);
   v.place = v.look.set === 'forum' ? 'The Forum' : v.look.set === 'house' ? 'Your atrium' : s.player.inRome ? 'The road outside the walls' : 'Far from Rome';
   v.us[0].role = own ? 'head of the house' : s.princepsId === s.playerId ? 'the Princeps' : 'in the crowd';
   if (dead) v.them.push({ id: dead.id, role: c.age ? `died at ${c.age}` : dead.deathYear !== undefined ? `died at ${Math.max(0, dead.deathYear - dead.birthYear - (dead.birthYear < 0 && dead.deathYear > 0 ? 1 : 0))}` : 'the dead' });
-  else v.against = String(c.name ?? c.deceased ?? 'The dead');
+  else v.against = String(c.name ?? c.deceased ?? (id === 'mask_funeral' ? 'Your aunt' : 'One of the house'));
   if (alive(s, c.heir)) v.us.push({ id: String(c.heir), role: 'the heir' });
 }
 /** His own end. Another man is head of the house by now: the scene is the dead man's still, and shows him and not the heir. */
@@ -458,6 +463,14 @@ function named(s: GameState, name: string): Person | undefined {
 }
 
 // ——— what came of it ———
+/** What the picture shows of an answer, from its own words. */
+export function deedOf(kind: StageKind, label: string): { did?: Deed; pose?: Pose } {
+  const did: Deed | undefined = kind === 'funeral' ? (/\brostra\b|laudatio yourself|speak in his praise|what you remember of|learn a speech/i.test(label) ? 'rostra' : /^(stay away|step away|let it be known you are glad)/i.test(label) ? 'away' : undefined)
+    : kind === 'triumph' && /^(spare|send him home)\b/i.test(label) ? 'spared' : undefined;
+  const pose: Pose | undefined = did === 'rostra' || /\b(shout|cry|call|hail|cheer|raise|swear|lead them|to the crowd|to the people)\b/i.test(label) ? 'up' : /\b(in silence|nothing)\b/i.test(label) ? 'fold' : /^(ask|say|tell|speak|give|offer|hand|take|send|accept|greet|thank|promise|answer|show|point|pay|embrace)\b/i.test(label) ? 'out'
+    : /^(wait|hold|refuse|decline|keep|listen|stand)\b/i.test(label) ? 'fold' : /^(leave|go|walk|turn|kneel|bow|yield)\b/i.test(label) ? 'down' : undefined;
+  return { ...(did ? { did } : {}), ...(pose ? { pose } : {}) };
+}
 /** The figures by which the window sees which way an answer went. */
 export function digest(s: GameState): Record<string, number> {
   const p = s.player, me = pc(s);
@@ -465,7 +478,7 @@ export function digest(s: GameState): Record<string, number> {
 }
 export type Outcome = 'won' | 'lost' | undefined;
 /** The scene as it stands after the last answer: the tide run out one way or the other, and how the day is to be called. */
-export function stageEnd(s: GameState, v: StageView, pe: PendingEvent, was: Record<string, number>): { view: StageView; won: Outcome } {
+export function stageEnd(s: GameState, v: StageView, pe: PendingEvent, was: Record<string, number>, label = ''): { view: StageView; won: Outcome } {
   const now = digest(s), c = pe.ctx, main = String(c.main ?? pe.eventId);
   let won: Outcome, tide = v.tide;
   if (v.kind === 'battle') {
@@ -485,7 +498,8 @@ export function stageEnd(s: GameState, v: StageView, pe: PendingEvent, was: Reco
   } else if (v.race) won = v.race.over ? (Number(c.won) ? 'won' : 'lost') : undefined;
   else if (v.kind !== 'election') tide = clamp(v.tide + (now.pop - was.pop) / 40, 0.06, 0.95);
   const moment: Moment | undefined = v.kind !== 'battle' ? undefined : won === 'won' ? 'won' : won === 'lost' ? 'lost' : v.look.set === 'eve' ? 'before' : v.moment === 'before' || v.moment === 'hidden' ? 'shock' : v.moment;
-  const view: StageView = { ...v, tide, moment, groups: v.kind === 'trial' ? v.groups.map((g) => ({ ...g, yours: Math.round(g.n * tide) })) : v.groups };
+  const view: StageView = { ...v, look: { ...v.look, ...deedOf(v.kind, label) }, tide, moment, groups: v.kind === 'trial' ? v.groups.map((g) => ({ ...g, yours: Math.round(g.n * tide) })) : v.groups };
+  if (view.look.did === 'rostra' && view.us[0]) view.us = [{ ...view.us[0], role: 'on the Rostra' }, ...view.us.slice(1)];
   view.says = v.race || (v.kind === 'election' && v.unit === 'none') ? v.says : v.kind === 'throne' || v.kind === 'honour' || v.kind === 'death' ? '' : sayOf(v.kind, v.unit, tide, moment, v.look.ground === 'walls');
   return { view, won };
 }

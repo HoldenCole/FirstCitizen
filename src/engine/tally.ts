@@ -9,6 +9,7 @@ import { FIRST, HOUSE, LETTER, MIDDLE, type Trend } from '../data/tallyTexts';
 import { senateChooses } from './elections';
 import { emperorNames } from './historyLock';
 import { clamp } from './rng';
+import { shortName } from './util';
 
 type Ctx = Record<string, string | number>;
 /** How it ended: won, lost by a little, or lost by a great deal. */
@@ -88,6 +89,13 @@ export function tallyOf(s: GameState, eventId: string, c: Ctx): Tally | undefine
     return { name, n, yours: v[i], his: poll.seats > 1 ? h[i] : n - v[i], text: text.replace(/UNITS/g, OFFICES[office]?.assembly === 'centuriate' ? 'centuries' : 'tribes') };
   });
   return { unit: senateChooses(s) ? 'votes' : OFFICES[office]?.assembly === 'centuriate' ? 'centuries' : 'tribes', need, beats, end, rival: poll.seats > 1 ? man : undefined };
+}
+/** The rival who went round against you is not always the man nearest you when the votes are read: where he came, then. */
+export function fearedWord(s: GameState, t: Tally): string | undefined {
+  const e = s.player.lastElection, p = e?.feared ? s.people[e.feared] : undefined;
+  if (!e || !p || !t.rival || t.rival === p.id || t.unit === 'floor' || t.unit === 'names') return undefined;
+  const at = e.rows.findIndex((r) => r.id === p.id), mine = e.rows.findIndex((r) => r.id === s.playerId);
+  return at < 0 ? undefined : `${shortName(p)}, who went round against you, ${at < e.seats ? 'has his place already' : at < mine ? 'stands before you, and has no place either' : 'is further back'}.`;
 }
 /** What has been counted after `k` groups. */
 export function counted(t: Tally, k: number): { n: number; yours: number; his: number; left: number } {

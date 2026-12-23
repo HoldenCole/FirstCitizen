@@ -20,7 +20,7 @@ const lampStand = (x: number, y: number, h = 150): string => shine(x, y - h - 12
 /** After the battle: fires, torches, the dead between them, and nobody cheering. */
 function field(v: StageView, c: Cast): string {
   const r = series(41), late = v.look.year >= 312;
-  let o = sky(318, [1130, 92, 27], true) + cloud(640, 96, 300, 16) + cloud(1290, 132, 200, 12) + hills(326, 74, 17, 'far', 0.5) + ground(334, 'near', 9);
+  let o = sky(318, [1130, 92, 27], true) + cloud(640, 96, 300, 16) + cloud(1290, 132, 200, 12) + hills(326, 74, 17, 'shade', 0.5) + ground(334, 'near', 9);
   for (let i = 0; i < 26; i++) { const x = 40 + r() * 1520, y = 352 + r() * 40; o += r() < 0.4 ? fire(x, y, 0.34) : c.put('far', soldier(v, { arm: 'none', shield: 'none' }), x, y, 0.32, r() < 0.5); }
   const lie: [number, number, number, boolean][] = [[430, 432, 0.9, false], [612, 420, 0.82, true], [986, 428, 0.86, false], [1168, 446, 0.96, true], [300, 486, 1.1, true], [1330, 492, 1.14, false], [520, 548, 1.36, false], [1080, 566, 1.44, true], [180, 580, 1.5, false], [1450, 590, 1.5, true]];
   // the same tunic, the same shield: only the paint on it tells the two armies apart

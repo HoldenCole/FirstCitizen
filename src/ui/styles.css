@@ -907,8 +907,8 @@ body { background: var(--paper) repeating-linear-gradient(90deg, var(--texture) 
 .end-btn { font-family: var(--head); font-size: 1rem; letter-spacing: 0.02em; background: var(--rubric); color: #fff8ee; border: 0; border-radius: 1px; box-shadow: none; padding: 9px 20px; }
 .end-btn:hover { filter: brightness(1.1); }
 .end-btn.armed { background: var(--bar-ink); color: var(--bar); }
-.sound-toggle button { border-color: color-mix(in srgb, var(--bar-dim) 60%, transparent); color: var(--bar-ink); border-radius: 1px !important; }
-.sound-toggle button:hover { background: color-mix(in srgb, var(--bar-ink) 10%, transparent); border-color: var(--bar-dim); }
+.sound-toggle button { border-color: transparent; color: var(--bar-ink); border-radius: 1px !important; }
+.sound-toggle button:hover { background: none; border-color: transparent; color: #fff; }
 .sound-toggle--sfx .sound-toggle__btn, .sound-toggle--off .sound-toggle__btn { color: var(--bar-dim); }
 .app[data-era] .topbar { background: var(--bar); }
 
@@ -944,9 +944,11 @@ h2 { color: var(--ink); }
 .btn.primary, .app[data-era] .btn.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .btn.primary:hover:not(:disabled), .app[data-era] .btn.primary:hover:not(:disabled) { background: var(--rubric); border-color: var(--rubric); }
 .btn.ghost { border-color: transparent; color: var(--lapis); }
-.btn.small { padding: 3px 10px; font-size: 0.906rem; }
-.linkish { color: var(--lapis); }
-.linkish:hover { color: var(--ink); }
+/* a small thing to press is a word with a line under it, as a reader marks a page; only what commits has a shape */
+.btn.small { padding: 3px 2px; margin: 0 8px; font-size: 0.94rem; } .btn.small:not(.primary) { border-color: transparent; }
+.btn.small:not(.primary), .linkish { color: var(--ink); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--rubric) 60%, transparent); text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.btn.small:not(.primary):hover:not(:disabled), .linkish:hover { background: none; border-color: transparent; color: var(--rubric); text-decoration-color: currentColor; }
+.btn.small.primary { padding: 3px 12px; } .btn.small:first-child { margin-left: 0; } input[type="checkbox"], input[type="radio"] { accent-color: var(--rubric); }
 
 /* tags were pills; now they are words set in italic, in the colour of what they mean */
 .tag, .tag.gold, .tag.red, .tag.green, .tag.blue, .tag.purple { background: none; padding: 0; border-radius: 0; font-style: italic; font-size: 0.86rem; color: var(--ink-2); }

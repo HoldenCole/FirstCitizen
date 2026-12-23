@@ -1110,7 +1110,7 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
     const f = frameBox.current, svg = f?.querySelector<SVGSVGElement>(':scope > svg'); if (!f || !svg) return;
     if (!full) { if (near) { f.scrollLeft = (f.scrollWidth - f.clientWidth) * 0.42; f.scrollTop = (f.scrollHeight - f.clientHeight) * 0.45; } return; }
     const box = svg.viewBox.baseVal, shape = box.height / box.width, whole = Math.min(1, f.clientHeight / (f.clientWidth * shape));
-    let k = window.innerWidth < 721 ? 0 : near ? 1.8 : whole; // it opens on the whole of it, Egypt and all
+    let k = window.innerWidth < 721 ? 0 : near ? 1.8 : 1; // it opens as wide as the window; the wheel, turned back, shows the whole of it
     if (!k) { // on a phone the finger does the rest
       svg.style.minWidth = '0'; svg.style.height = 'auto'; svg.style.width = near ? `${Math.round(Math.max(1400, f.clientHeight / shape))}px` : '100%';
       if (near) { f.scrollLeft = (f.scrollWidth - f.clientWidth) * 0.42; f.scrollTop = (f.scrollHeight - f.clientHeight) * 0.4; }

@@ -4,7 +4,7 @@
 //   the country · the enemy (waiting, fighting, running) · ours (the same three) · what lies between · the near edge · the air.
 // ui/stage.tsx writes the moment (engine/stageField.ts Moment) and the place where the lines meet on the box round them;
 // styles.css shows the sheets that belong to it. Before the shock nobody has fallen and nothing flies.
-import { cloud, DEFS, drawn, fill, hatch, line, n, poly, rect, series, tree } from './titleScene';
+import { cloud, DEFS, drawn, fill, hatch, house, line, n, poly, rect, series, tree } from './titleScene';
 import * as F from './stageFigures';
 import type { StageView } from '../engine/stage';
 import { Cast, dust, fir, ground, H, hills, sky, tower, W, wall } from './stageKit';
@@ -37,7 +37,7 @@ const blaze = (x: number, y: number, k: number): string => F.g(line('M 0 -30 C -
 function country(l: LookOf, r: () => number, c: Cast): string {
   const night = l.sky === 'night', grey = l.sky === 'fog' || l.sky === 'sleet' || l.sky === 'snow' || l.sky === 'storm', dry = !!l.dry || l.ground === 'desert';
   const white = l.sky === 'snow' || l.sky === 'sleet';
-  const sun: [number, number, number] | undefined = grey ? undefined : night ? [1080, 176, 24] : l.sky === 'dusk' ? [1040, 236, 58] : dry ? [1100, 178, 54] : [1190, 176, 42];
+  const sun: [number, number, number] | undefined = grey ? undefined : night ? [1080, 176, 24] : l.sky === 'dusk' ? [1040, 236, 58] : dry ? [1100, 178, 54] : undefined; // a red sun is for the end of a day, and for hot countries
   let o = sky(300, sun, night);
   if (l.sky === 'storm') { let heavy = ''; for (const [x, y, w, k] of [[-60, 150, 520, 60], [330, 176, 560, 70], [780, 150, 500, 64], [1160, 180, 520, 72]] as [number, number, number, number][]) heavy += dust(x, y, w, k, 'smoke'); o += heavy + drawn('M 1010 172 L 984 214 L 1002 212 L 976 262 L 1026 204 L 1006 206 L 1030 172 Z', 'glint', 1.2); }
   else if (grey) o += dust(-40, 172, 520, 40) + dust(420, 156, 620, 46) + dust(980, 176, 660, 42);
@@ -116,11 +116,17 @@ function country(l: LookOf, r: () => number, c: Cast): string {
       o += hills(262, 60, 12, 'far', 0.4) + ground0(300, earth);
       const held = l.ground === 'rampart', defenders = held ? F.romansOf(l.age, l.year) : F.foesOf(l.foe, l.age, l.year, l.folk), land = o;
       o = '';
-      let men = ''; for (let i = 0; i < 34; i++) men += c.put(`d${i % 3}`, () => F.warrior({ ...defenders[i % 3], stride: 0.4 }), 752 + i * 26 + (i % 2) * 4, 216 + (i % 3) * 2, 0.5, true);
+      let men = ''; for (let i = 0; i < 34; i++) if (l.did !== 'breach' || i < 3 || i > 10) men += c.put(`d${i % 3}`, () => F.warrior({ ...defenders[i % 3], stride: 0.4 }), 752 + i * 26 + (i % 2) * 4, 216 + (i % 3) * 2, 0.5, true);
       if (held) men += himself(c, defenders[0], 'wait', true, 1090, 218, 0.72, true);
       o += `<g class="st-shut">${men}</g>`;
-      o += wall(730, 322, 900, 124, dry ? 'toga2' : 'wall');
-      for (const x of [716, 1010, 1290, 1540]) o += tower(x, 326, 84, 178, dry ? 'toga2' : 'wall');
+      const down = l.did === 'breach', stuff = dry ? 'toga2' : 'wall';
+      if (down) { // the tower has gone, and a length of the wall with it: the town through the gap, and a slope of blocks
+        for (let i = 0; i < 5; i++) o += house(846 + i * 34, 300 + (i % 2) * 5, 34, 44 + (i * 17) % 30, r).still;
+        o += wall(730, 322, 110, 124, stuff) + wall(1010, 322, 620, 124, stuff) + drawn('M 838 184 L 852 206 L 844 226 L 868 246 L 862 270 L 890 296 L 884 326 L 836 326 Z M 1012 184 L 996 212 L 1004 232 L 980 256 L 984 282 L 958 304 L 962 326 L 1014 326 Z', stuff, 1.6);
+        let blocks = ''; for (let i = 0; i < 90; i++) { const p = r(), x = 922 + (r() - 0.5) * (120 + p * 330), y = 292 + p * 96, w = 12 + r() * 20 + p * 10; blocks += `M ${n(x)} ${n(y)} l ${n(w)} ${n(-5 + r() * 10)} l ${n(-2 + r() * 4)} ${n(9 + p * 7)} l ${n(-w)} ${n(-3 + r() * 6)} Z `; }
+        o += drawn('M 850 326 C 872 290 960 288 990 326 L 1100 384 C 1000 404 820 404 740 384 Z', 'stone', 1.3) + drawn(blocks, stuff, 1.2) + cloud(920, 250, 190, 16);
+      } else o += wall(730, 322, 900, 124, stuff);
+      for (const x of down ? [716, 1290, 1540] : [716, 1010, 1290, 1540]) o += tower(x, 326, 84, 178, dry ? 'toga2' : 'wall');
       // the gate, and the ram's shed against the wall
       o += drawn('M 1130 322 V 262 a 34 34 0 0 1 68 0 V 322 Z', 'hole', 1.6) + `<g class="st-shut">${drawn('M 1136 322 V 264 a 28 28 0 0 1 56 0 V 322 Z', 'roof', 1.4)}${line('M 1164 236 V 322 M 1136 270 H 1192 M 1136 296 H 1192', 1.6)}</g>`;
       // a wall that Rome holds stands on our side of the picture, with a ditch before it
@@ -215,7 +221,7 @@ function between(l: LookOf, c: Cast, r: () => number): { few: string; many: stri
 function siege(l: LookOf, c: Cast): { laid: string; up: string; taken: string } {
   const ladder = (x: number, y: number, dx: number, dy: number): string => { let d = `M ${x} ${y} L ${x + dx} ${y + dy} M ${x + 17} ${y + 3} L ${x + dx + 15} ${y + dy + 3} `; for (let i = 1; i < 10; i++) d += `M ${n(x + dx * (i / 10))} ${n(y + dy * (i / 10))} l 16 3 `; return line(d, 4) + line(d, 1.9, 1, 'roof'); };
   const held = l.ground === 'rampart', men = held ? F.foesOf(l.foe, l.age, l.year, l.folk) : F.romansOf(l.age, l.year), who = held ? 'tf' : 'uf', climb = (x: number, y: number): string => [0.28, 0.56, 0.84].map((t, i) => c.put(`${who}${i}`, () => F.warrior(men[i]), x + 46 * t + 6, y - 150 * t, 0.5)).join('');
-  let up = ''; for (const x of [850, 930, 1226]) up += ladder(x, 352, 46, -158) + climb(x, 352);
+  let up = ''; for (const x of l.did === 'breach' ? [1090, 1226] : [850, 930, 1226]) up += ladder(x, 352, 46, -158) + climb(x, 352);
   const flat = (x: number, y: number): string => { let d = `M ${x} ${y} L ${x + 150} ${y - 12} M ${x + 6} ${y + 12} L ${x + 156} ${y} `; for (let i = 1; i < 9; i++) d += `M ${x + i * 17} ${n(y - i * 1.35)} l 6 12 `; return line(d, 3.6) + line(d, 1.7, 1, 'roof'); };
   return { laid: flat(620, 400) + flat(560, 462), up, taken: held ? '' : c.put('banner', () => F.banner(), 758, 146, 0.7) + c.put('banner', () => F.banner(), 1052, 146, 0.7) + [772, 800, 1060, 1090, 880, 930].map((x, i) => c.put(`uw${i % 3}`, () => F.warrior(posed(men[i % 3], 'wait')), x, x > 850 && x < 1000 ? 216 : 150, 0.5)).join('') };
 }

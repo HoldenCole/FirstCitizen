@@ -100,7 +100,7 @@ export function Decisions({ s }: { s: GameState }) {
         <Intro s={s} tab="decisions" />
         <div class="decision-filter">
           <span class="seg">{KINDS.map(([k, name]) => <button class={`btn small ${kind === k ? 'primary' : ''}`} aria-pressed={kind === k} key={k} onClick={() => setKind(k)}>{name}</button>)}</span>
-          <label class="small" style={{ marginLeft: 'auto', display: 'inline-flex', gap: 6, alignItems: 'center', whiteSpace: 'nowrap' }}><input type="checkbox" checked={others} onChange={() => setOthers(!others)} /> Other lives ({elsewhere.length})</label>
+          <button class="linkish" style={{ marginLeft: 'auto', whiteSpace: 'nowrap' }} aria-pressed={others} onClick={() => setOthers(!others)}>{others ? 'Only this life' : `What other lives may do (${elsewhere.length})`}</button>
         </div>
       </Section>
       {GROUPS.map((g) => {

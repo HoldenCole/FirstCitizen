@@ -1,6 +1,6 @@
 // What the plates of the stage are drawn with (ui/stageArt.ts, ui/stageBattle.ts): the sheet's size, the cast of figures,
 // and the country and buildings that more than one of them needs. Pure strings; the irregularities come from a fixed series.
-import type { MeLook } from '../engine/stage';
+import type { MeLook, Pose } from '../engine/stage';
 import type { Weather } from '../engine/sceneAir';
 import type { Drape, Own } from './stageFigures';
 import { cloud, drawn, fill, hatch, line, n, rect, series, type Pt } from './titleScene';
@@ -20,14 +20,14 @@ const strand = (c: readonly number[]): string => mixed(c.map((x) => (c[0] + c[1]
 export class Cast {
   private made = new Map<string, string>();
   private seen: [number, number, number, number][] = [];
-  constructor(private key: string, private me?: MeLook, private small = false) {}
+  constructor(private key: string, private me?: MeLook, private small = false, private pose?: Pose) {}
   /** he, and nobody else, has a red line under his feet */
   mark(x: number, y: number, k: number): string { const w = 27 * k, h = 2.7 * k; return `<path class="st-mark-me" d="M ${n(x - w)} ${n(y + 1.5 * k)} C ${n(x - w * 0.4)} ${n(y + 1.5 * k + h)} ${n(x + w * 0.5)} ${n(y + 1.5 * k + h)} ${n(x + w * 1.1)} ${n(y + 0.8 * k)} C ${n(x + w * 0.5)} ${n(y + 1.5 * k + h * 2.2)} ${n(x - w * 0.4)} ${n(y + 1.5 * k + h * 2.2)} ${n(x - w)} ${n(y + 1.5 * k)} Z"/>`; }
   /** The player. `draw` is given his hair and beard and what he may wear, to lay over what the scene asks of him (a man in
    *  mourning, on trial or in arms is dressed by the day); `mark` moves the line, or leaves it out. */
   mine(id: string, draw: (own: { own?: Own }, dress: Partial<Drape>) => string, x: number, y: number, k: number, flip = false, mark: [number, number, number] | false = [x, y, k]): string {
     if (this.small) { k *= 0.72; if (mark) mark = [mark[0], mark[1], mark[2] * 0.72]; }
-    const m = this.me, own = m ? { own: { hair: m.hair, beard: m.beard } } : {};
+    const m = this.me, own = m ? { own: { hair: m.hair, beard: m.beard, ...(this.pose ? { pose: this.pose } : {}) } } : {};
     const dress: Partial<Drape> = m?.rank === 'picta' ? { cloth: 'red', gold: true, border: false } : m?.rank === 'border' ? { border: true } : m?.rank === 'stripe' ? { stripe: true } : {};
     this.box(x - 30 * k, y - (id === 'hero' ? 90 : 106) * k, x + 30 * k, y + 8 * k);
     const css = m ? ` style="--ts-skin:${flesh(m.skin)};--ts-hair:${mixed(m.hairRgb)};--ts-hairline:${strand(m.hairRgb)};--ts-beard:${mixed(m.beardRgb)}"` : '';

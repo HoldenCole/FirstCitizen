@@ -17,7 +17,7 @@ import { openStages } from '../engine/stageBeats';
 import { holdCount } from '../engine/electionEve';
 import { openMoments } from '../engine/moments';
 import { divisionTally } from '../engine/discessio';
-import { counted, tallyOf, type Tally } from '../engine/tally';
+import { fearedWord, counted, tallyOf, type Tally } from '../engine/tally';
 import { shortName } from '../engine/util';
 import { EventText, Modal, Portrait } from './common';
 import { SourceLine } from './eventWindow';
@@ -169,14 +169,15 @@ const HEAR: Record<Tally['unit'], [string, string]> = { tribes: ['Hear the first
 /** The count so far, group by group. */
 function Count({ s, t, k }: { s: GameState; t: Tally; k: number }) {
   if (!t.need || !k) return null;
-  const c = counted(t, k), rival = t.rival ? s.people[t.rival] : undefined;
-  return (
+  const c = counted(t, k), rival = t.rival ? s.people[t.rival] : undefined, feared = fearedWord(s, t);
+  return (<>
     <table class="st-count">
       <thead><tr><th scope="col">{t.unit === 'votes' || t.unit === 'floor' ? 'The House' : cap(t.unit)}</th><th scope="col">{t.unit === 'floor' ? 'With you' : 'You'}</th><th scope="col">{rival ? <>{shortName(rival)}<i class="st-who">the man nearest you</i></> : t.unit === 'floor' ? 'Against you' : 'Others'}</th></tr></thead>
       <tbody>{t.beats.slice(0, k).map((b, i) => <tr key={i} class={i === k - 1 ? 'new' : ''}><th scope="row">{b.name}</th><td>{b.yours} of {b.n}</td><td>{b.his}</td></tr>)}</tbody>
       <tfoot><tr><th scope="row">{k < t.beats.length ? 'So far' : t.unit === 'floor' ? 'The whole House' : 'Where the counting stopped'}</th><td>{c.yours} of {c.n}</td><td>{c.his}</td></tr></tfoot>
     </table>
-  );
+    {feared && <p class="small muted">{feared}</p>}
+  </>);
 }
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
@@ -195,13 +196,13 @@ export function StageWindow({ s }: { s: GameState }) {
 
   const choose = (i: number) => {
     if (!pe || !ev || !now) return;
-    const title = words(ev.title(s, pe.ctx)), was = digest(s);
+    const title = words(ev.title(s, pe.ctx)), was = digest(s), o = ev.options[i], label = o ? words(o.labelFn?.(s, pe.ctx) ?? o.label) : '';
     const text = resolveEvent(s, i);
     holdCount(s, pe.eventId);
     cleanPending(s);
     if (stageAsk(s, s.pending[0])) openStages(s);
     play(kindFor(text));
-    const end = stageEnd(s, now, pe, was);
+    const end = stageEnd(s, now, pe, was, label);
     const next = s.pending[0] && !s.gameOver ? stageView(s, s.pending[0]) : undefined;
     const on = goesOn(now, next);
     // when results are asked to be quiet, a scene that is over simply closes

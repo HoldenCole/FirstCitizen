@@ -22,7 +22,7 @@ export interface Look {
 }
 
 /** The hair and beard of one man, as his portrait has them (ui/looks.ts HAIRS, BEARDS), cut from the side. */
-export interface Own { hair: string; beard: string }
+export interface Own { hair: string; beard: string; /** how he stands after what he chose, over what the scene asked of him */ pose?: Drape['arm'] }
 const NAPE = 'L -1 -86 Z';
 const OWN_HAIR: Record<string, () => string> = {
   crop: () => drawn('M -5.2 -85 C -8 -92 -5.6 -100.4 1 -100.6 C 5.6 -100.6 7.4 -97.6 6.8 -95 C 3 -96.4 0.6 -93.6 -0.4 -90.6 L -1.2 -87 Z', 'hair', 1.1),
@@ -285,7 +285,7 @@ export function citizen(o: Drape = {}): string {
   if (o.stripe && !o.border) r += drawn('M 1.6 -78.6 L 6 -79 C 8.4 -74 9.4 -68 9.8 -61 C 5 -66 2.4 -72 1.6 -78.6 Z', 'toga', 0.9) + line('M 5.6 -76.6 C 7.4 -72 8 -68.6 8.2 -64.6', 2.6, 1, 'red');
   if (o.border || o.gold) r += line('M -2 -78 C 0 -64 6 -56 10.6 -52 M -12 -10 C -4 -7 6 -7 11.6 -10', 3, 1, o.gold ? 'gold' : 'red');
   const sleeve = (pts: Pt[]): string => limb(pts.slice(0, 2), 6.4, c) + limb(pts.slice(1), 4.4, 'skin');
-  switch (o.arm) {
+  switch (o.arm === 'carry' || o.arm === 'branch' ? o.arm : o.own?.pose ?? o.arm) {
     case 'up': r += sleeve([[4, -73], [16, -80], [25, -95]]) + line('M 25 -96 l 2 -5 M 26 -96 l 5 -3', 2.6, 1, 'skin'); break;
     case 'out': r += sleeve([[4, -72], [16, -68], [30, -73]]) + line('M 30 -73 l 6 -1', 2.4, 1, 'skin'); break;
     case 'carry': r += sleeve([[2, -72], [14, -76], [18, -88]]); break;

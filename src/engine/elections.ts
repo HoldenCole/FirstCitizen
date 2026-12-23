@@ -674,7 +674,7 @@ export function holdElections(s: GameState): void {
     if (playerRuns) {
       const won = res.winners.includes(pc.id);
       const place = res.ranking.findIndex((r) => r.id === pc.id) + 1;
-      s.player.lastElection = { office, year: s.year, month: s.month, seats: res.winners.length, rows: res.ranking.map((r) => ({ id: r.id, score: Math.round(r.score * 10) / 10 })) };
+      s.player.lastElection = { office, year: s.year, month: s.month, seats: res.winners.length, rows: res.ranking.map((r) => ({ id: r.id, score: Math.round(r.score * 10) / 10 })), ...(cand?.rival && res.ranking.some((r) => r.id === cand!.rival!.id) ? { feared: cand.rival.id } : {}) };
       if (won) {
         s.stats.electionsWon++;
         delete s.flags[`repulsa_${office}`];

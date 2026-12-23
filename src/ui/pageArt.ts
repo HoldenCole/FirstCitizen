@@ -32,7 +32,7 @@ export const flags = (y: number): string => {
 export function open(horizon: number, s: Season, at: number, c = 'far'): string {
   const r = series(at * 7919 + 13), sun = SUNS[s], clouds = s === 'winter' ? 4 : s === 'summer' ? 1 : 2; let o = '';
   for (let i = 0; i < clouds; i++) o += cloud(60 + ((i + r() * 0.7) * 1400) / clouds, 44 + r() * 46, 190 + r() * 170, 12 + r() * 10);
-  return openSky(horizon, [at % 2 ? sun[0] : W - sun[0], sun[1], sun[2]]) + o + hills(horizon + 4, 46, 17 + at * 6, s === 'winter' ? 'marble' : c, 0.4);
+  return openSky(horizon, s === 'summer' && at % 2 ? [sun[0], sun[1], sun[2]] : undefined) + o + hills(horizon + 4, 46, 17 + at * 6, s === 'winter' ? 'marble' : c, 0.4);
 }
 /** a row of houses along a line, small ones with now and then a tall one */
 export function row(from: number, to: number, y: number, seed: number, w0: number, h0: number): string {
