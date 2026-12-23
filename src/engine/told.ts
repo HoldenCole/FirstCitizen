@@ -21,10 +21,16 @@ export const untold = (s: GameState, key: string, fits: number[]): number[] => {
 /** The lines of `list` that no game of this player has told (all of them when every one was, or when no memory of other
  *  games was handed over: `GameState.heard`, which the page keeps between games). */
 export function newFirst(s: GameState, key: string, list: number[]): number[] {
-  const h = s.heard?.[key] ?? 0, rest = list.filter((i) => !(h & (1 << i)));
+  const h = s.heard?.[key] ?? 0, rest = list.filter((i) => i >= TOLD_MAX || !(h & (1 << i)));
   return rest.length ? rest : list;
 }
 
+/** Line `i` of the list has been read: the next game takes another, and when all that fit are used up the list begins again. */
+export function markHeard(s: GameState, key: string, fits: number[], i: number): void {
+  if (!s.heard || i >= TOLD_MAX) return;
+  const m = (s.heard[key] ?? 0) | (1 << i);
+  s.heard[key] = fits.every((x) => m & (1 << x)) ? fits.reduce((a, x) => a & ~(1 << x), m) | (1 << i) : m;
+}
 /** Choose a line of the list that has not been told (the first of the rest when all have), and remember it. */
 export function tellIndex(s: GameState, key: string, fits: number[]): number {
   if (!fits.length) return -1;

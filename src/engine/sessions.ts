@@ -3,8 +3,12 @@
 // told at the end of it. No dice: engine/told.ts keeps two of your children from saying the same thing.
 import type { GameState, Person } from './types';
 import { EVENTS } from './events';
-import { SESSION_TITLES, SESSIONS, type SatWith, type SessionKind } from '../data/sessions';
-import { nameOf } from './intima';
+import { SESSION_FIT, SESSION_TITLES, SESSIONS, type SatWith, type SessionKind } from '../data/sessions';
+import { motherWidowed, nameOf } from './intima';
+import { hasAtrium, hasSlaves } from './house';
+import { isFreedman, wasSlave } from './libertusState';
+import { isChristian } from './religionState';
+import { keepEvening, materEvening, materHome } from './matresState';
 import { satWithFirst } from './coniunx';
 import { tellIndex } from './told';
 import { told, type Ctx } from './scenae';
@@ -19,15 +23,16 @@ const kindOf = (s: GameState, p: Person): SessionKind | undefined => {
 };
 const satWith = (s: GameState, p: Person): SatWith => {
   const f = p.gender === 'f', he = f ? 'she' : 'he';
-  return { n: nameOf(p), f, he, He: f ? 'She' : 'He', his: f ? 'her' : 'his', him: f ? 'her' : 'him', age: age(s, p), father: !!player(s).fatherId, year: s.year };
+  return { n: nameOf(p), f, he, He: f ? 'She' : 'He', his: f ? 'her' : 'his', him: f ? 'her' : 'him', age: age(s, p), father: !isFreedman(s), year: s.year,
+    me: player(s).praenomen, first: (s.player.generation ?? 1) <= 1, home: materHome(s, p), hall: hasAtrium(s), slaves: hasSlaves(s), xian: isChristian(s), widow: motherWidowed(s), freed: wasSlave(s, p.id) };
 };
 /** Called when the evening has been chosen: opens the scene, if this is one of the first three, with what the talk itself
  *  brought out to be told at the end of it. */
 export function openSession(s: GameState, p: Person, tail: string): boolean {
   const k = kindOf(s, p), key = `sat_${p.id}`, n = s.flags[key] ?? 0;
   if (!k || n >= FIRST_TALKS) return false;
-  const list = SESSIONS[k];
-  const i = tellIndex(s, `sat_${k}`, list.map((_x, j) => j));
+  const t = satWith(s, p), fit = SESSION_FIT[k];
+  const i = k === 'mater' ? materEvening(s, t, p.id, n) : tellIndex(s, `sat_${k}`, SESSIONS[k].map((_x, j) => j).filter((j) => fit[j]?.(t) ?? true));
   s.flags[key] = n + 1;
   s.pending.unshift({ eventId: 'sessio', ctx: { k, i, pid: p.id, tail } });
   return true;
@@ -41,6 +46,6 @@ Object.assign(EVENTS, {
   }, {
     beat: (s, c) => { const p = s.people[String(c.pid)]; return p && SESSIONS[String(c.k) as SessionKind]?.[Number(c.i)]?.(satWith(s, p)); },
     who: (s, c) => s.people[String(c.pid)],
-    then: (_s: GameState, c: Ctx, _i, _x, out) => (c.tail ? `${out}\n\n${c.tail}` : out),
+    then: (s: GameState, c: Ctx, i, x, out, ok) => { if (c.k === 'mater') keepEvening(s, String(c.pid), Number(c.i), x.k ?? String(i), ok); return c.tail ? `${out}\n\n${c.tail}` : out; },
   }),
 });
