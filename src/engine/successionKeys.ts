@@ -71,7 +71,7 @@ export const HIS_SFLAGS = [
   'novicius', 'noviciusLegion', 'dies', 'diesAsked', 'orbisDid', 'orbisAt', 'orbisPuer', 'tutorFuit', 'tutorNomen', 'tutorHow', 'tutorDid', 'orbisCaesar', 'epistLecta', 'epistNova', 'libOwner',
   'matres', // who his mother is, and what she remembers (matresState.ts, R702)
   'prim', 'primHold', 'aevi', 'aeviCaesar', // what his own life opened with, and what it kept for later (primordia.ts, R575)
-  'soldierPatronFamily', 'funeralOf', 'proscribed', 'morbusCare', 'quaestorPost', 'prodigyPatron', 'lastWarProv', 'filiusAt', 'tiroMen', 'horaSua', 'talkLast', 'coniOf', 'coniMan', 'coniMade', 'amicusDead', 'postLeft',
+  'soldierPatronFamily', 'funeralOf', 'proscribed', 'morbusCare', 'quaestorPost', 'prodigyPatron', 'lastWarProv', 'filiusAt', 'tiroMen', 'horaSua', 'talkLast', 'greeted', 'stoodBy', 'coniOf', 'coniMan', 'coniMade', 'amicusDead', 'postLeft',
 ];
 /** Keys made of a prefix and an office, or (R537e) a list of texts he has read (told.ts); what he did in the great
  *  days (hgx_: engine/hingeDays.ts, R538b); and what age did to him (aet: oldAge.ts, R538d);

@@ -91,8 +91,8 @@ export function sideLine(s: GameState, p: Person): string {
   const i = m ? tellIndex(s, `mag_${m.id}_side`, untold(s, `mag_${m.id}_side`, m.side.map((_x, n) => n))) : -1;
   return m && i >= 0 ? fill(s, p, m.side[i]) : '';
 }
-/** When he sees you, every other year; between them he says what any man of his nature would (natura.ts). */
-export const magnusSays = (s: GameState, p: Person, band: 0 | 1 | 2): string | undefined => (s.year % 2 ? undefined : magnusOf(s, p.id)?.says[band]);
+/** When he sees you, before he says what any man of his nature would (natura.ts). */
+export const magnusSays = (s: GameState, p: Person, band: 0 | 1 | 2): string | undefined => magnusOf(s, p.id)?.says[band];
 /** The older talk that belongs to one sort of man (data/talk.ts): a great man of another sort does not tell it. */
 const OWNER = new Map(MAGNI.flatMap((m) => m.owns.map((t) => [t, m.id] as const)));
 export const maySay = (m: Magnus | undefined, topic: string): boolean => !m || (OWNER.get(topic) ?? m.id) === m.id;

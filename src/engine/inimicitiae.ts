@@ -29,7 +29,9 @@ export const inimTally = (s: GameState): number => ['greeted:1', 'laughed:1', 't
 
 interface T { G: string; y: string; e: string; same: boolean; peace: number; oratory: number; did: (id: string) => string; cause: string;
   /** his father has been buried, and none of them came */
-  buried: boolean }
+  buried: boolean;
+  /** he and you have met before: at a dinner, in court (R728) */
+  met: boolean }
 const CAUSES = [
   'It was about a chair. Your grandfather had put his cloak on it, at the Plebeian Games, and gone to speak to somebody; and when he came back there was a man in it, and the cloak was on the ground. The man said that he had not seen a cloak.',
   'It was about a pear tree. It stood on the line between two farms at Tibur, and one year the pears were taken, all of them, in one night. It was boys. It was known within a month that it had been boys. But by then somebody had said "thief", before a magistrate, and it had been written down.',
@@ -38,7 +40,7 @@ const CAUSES = [
 interface Inim { id: string; image: string; title: string; beat: (t: T) => { text: string; opts: Pick[] } }
 export const INIM: Inim[] = [
   { id: 'balneum', image: '🛁', title: 'One of Them', beat: (t) => ({
-    text: `You have been talking for some time, in the hot room, to a man ${t.same ? 'of about your own age' : 'whom you do not know'}. He is funny about the heat. He has a theory about the attendant. You have told him a thing about your cousin that you had not told to anybody. Then his slave comes with the towels, and says his name.\n\nIt is ${t.y}. He has just been told yours. You sit there, the two of you, side by side on the hot stone, with nothing on, and with twenty years between you. ${t.buried ? 'None of them had come to the funeral.' : 'None of them has been under your father\'s roof in your lifetime.'} He is trying to remember, one can see, what it is that one does.`,
+    text: `You have been talking for some time, in the hot room, to a man ${t.met ? 'whom you cannot make out for the steam' : t.same ? 'of about your own age' : 'whom you do not know'}. He is funny about the heat. He has a theory about the attendant. You have told him a thing about your cousin that you had not told to anybody. Then his slave comes with the towels, and says his name.\n\nIt is ${t.y}. He has just been told yours. You sit there, the two of you, side by side on the hot stone, with nothing on, and with twenty years between you. ${t.met ? 'You have met before, with your clothes on, and in company, and were both of you very careful.' : t.buried ? 'None of them had come to the funeral.' : 'None of them has been under your father\'s roof in your lifetime.'} He is trying to remember, one can see, what it is that one does.`,
     opts: [
       { say: 'Ask him what he was going to say about the attendant.', then: 'He tells you. It is worth hearing. You leave by different doors, a little time apart, as if you had been two people doing something wrong', g: { stress: -4, bent: 'kind' as const }, k: 'greeted' },
       { say: 'Get up, and go to the other end.', then: 'It is a small room. The other end is about four paces off. You sit there until you nearly faint, and so does he, since neither of you is going to be the first to be too hot', g: { dignitas: 1, stress: 2 }, k: 'stared' },
@@ -83,7 +85,7 @@ export const INIM: Inim[] = [
 function theirs(s: GameState): T | undefined {
   const f = foe(s), y = youth(s), e = elder(s);
   if (!f || !y || !e) return undefined;
-  return { G: gentes(f.nomen), y: fullName(y), e: shortName(e), same: Math.abs(age(s, y) - age(s, player(s))) <= 5, peace: inimTally(s), oratory: fx.checkChance(s, 'oratory', 9), did: (id) => did(s, id), cause: CAUSES[s.seed % CAUSES.length], buried: s.sflags.background !== 'heir' || !s.people[player(s).fatherId ?? '']?.alive };
+  return { G: gentes(f.nomen), met: !!y.opMods?.length || !!y.deeds?.some((d) => d.to === s.playerId), y: fullName(y), e: shortName(e), same: Math.abs(age(s, y) - age(s, player(s))) <= 5, peace: inimTally(s), oratory: fx.checkChance(s, 'oratory', 9), did: (id) => did(s, id), cause: CAUSES[s.seed % CAUSES.length], buried: s.sflags.background !== 'heir' || !s.people[player(s).fatherId ?? '']?.alive };
 }
 const home = (s: GameState): boolean => { const pc = player(s); return pc.alive && !pc.exiled && s.player.inRome && !isWard(s) && age(s, pc) >= 16 && !s.player.soldier && !s.player.command && !s.player.staffPost && s.princepsId !== pc.id; };
 Object.assign(EVENTS, Object.fromEntries(INIM.map((x) => [`inim_${x.id}`, told({ id: `inim_${x.id}`, image: x.image, title: () => x.title, valid: (s) => home(s) && !s.sflags.inimEnd }, {

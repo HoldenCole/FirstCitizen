@@ -11,6 +11,12 @@ import { VOICES } from '../src/data/voices';
 import { VOICES_NAMED } from '../src/data/voicesMore';
 import { MATTERS as MATTERS_KEPT, TOPICS, type Facts } from '../src/data/talk';
 import { COMITIA, type PostT } from '../src/data/lisPost';
+import { MATTERS_MORE } from '../src/data/talkMatters';
+import { openTalk } from '../src/engine/sermo';
+import { greet, natureOf, saysText } from '../src/engine/natura';
+import { marks, noteStood, stillWronged } from '../src/engine/forma';
+import { comers } from '../src/engine/primaComitia';
+import { createNewGame } from '../src/engine/newgame';
 import type { GameState } from '../src/engine/types';
 import { build, type Recipe } from './fixtures/eventStates';
 
@@ -42,7 +48,7 @@ describe('the short telling and its answers', () => {
     }
     const f: Facts = { he: 'Marcus Cicero', his: 'Tullii', mine: 'Vettii', office: 'praetor', war: 'the war with Mithridates', law: 'Law on Land', lawPassed: true, count: '200 to 120', deed: 'You spoke for my son.', deedYear: 'last year', next: 'consul', son: 'Gaius', daughter: 'Tullia', wife: 'Terentia', dead: 'His son Gaius', to: 'Gaius', myOffice: 'quaestor', money: '1,000', age: 50 };
     for (const t of TOPICS) for (const o of Object.values(t.open(f))) look(t.id, o as string, t.ans(f).map((x) => x[1]));
-    for (const [k, m] of Object.entries(MATTERS_KEPT)) look(k, m.open(f), m.ans(f).map((x) => x[0]));
+    for (const [k, m] of [...Object.entries(MATTERS_KEPT), ...Object.entries(MATTERS_MORE).flatMap(([k, l]) => l.map((m) => [k, m] as const))]) look(k, m.open(f), m.ans(f).map((x) => x[0]));
     expect(bad.length, bad.join('\n')).toBeLessThanOrEqual(3);
   });
   it('the head of Pompey, the man on the corner, and what they say in the Forum', () => {
@@ -81,4 +87,46 @@ describe('R728: the household answers only for trifles', () => {
     expect(bad).toEqual([]);
     expect(settled).toBeGreaterThan(20);
   }, 90_000);
+});
+
+describe('R728: one voice, one memory', () => {
+  const start = (): GameState => createNewGame({ praenomen: 'Marcus', nomen: 'Valerius', background: 'nobilis', scenario: 'catiline', seed: 7 });
+  const men = (s: GameState) => Object.values(s.people).filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.senator && p.familyId !== s.playerFamilyId && p.id !== s.princepsId);
+  it('never lets two men bring up a thing in the same words, nor one man twice', () => {
+    const s = start(); s.pending = []; s.player.inRome = true;
+    for (const key of Object.keys(MATTERS_KEPT)) {
+      expect(MATTERS_MORE[key].length, key).toBeGreaterThanOrEqual(3);
+      const heard = new Set<string>(); let said = 0;
+      for (const p of men(s).slice(0, 7)) {
+        s.stats.monthsPlayed += 9; s.sflags[`talk_${p.id}`] = `${key}|0|1000`; s.pending = [];
+        if (!openTalk(s, p.id, 'call')) continue;
+        const pe = s.pending[0]; if (pe.ctx.src !== 'm') continue;
+        const t = EVENTS.sermo.text(s, pe.ctx); expect(heard.has(t), `${key}: ${t}`).toBe(false); heard.add(t); said++;
+        expect(EVENTS.sermo.options.every((o) => optionLabel(s, o, pe.ctx).length > 1)).toBe(true);
+        delete s.sflags[`talk_${p.id}`];
+      }
+      expect(said, key).toBe(4);
+    }
+  });
+  it('greets you with six lines or more each, none twice in two years, none of them another man\'s', () => {
+    const s = start(), some = men(s).sort((a, b) => b.dignitas - a.dignitas).slice(0, 12), by = new Map<string, string>(), at = new Map<string, number>();
+    for (const p of some) { p.opinion = 40; }
+    for (let m = 0; m < 48; m += 6) for (const p of some) {
+      const l = saysText(s, p); expect(l, p.nomen).toBeTruthy(); expect(greet(s, p)).toBe(l);
+      const same = some.filter((q) => natureOf(q) === natureOf(p)).length;
+      if (same === 1) { const was = at.get(l!); if (was !== undefined) expect(s.stats.monthsPlayed - was, l).toBeGreaterThanOrEqual(24); at.set(l!, s.stats.monthsPlayed); }
+      if (m === 0) { expect(by.has(l!), l).toBe(false); by.set(l!, p.id); }
+      if (p === some[some.length - 1]) { s.stats.monthsPlayed += 6; if (m % 12) s.year++; }
+    }
+  });
+  it('looks first at the last thing between you: who stood for him does not stand against him', () => {
+    const s = start(), pc = s.people[s.playerId], foe = men(s).find((p) => !s.people[s.playerId].spouseId || p.id !== pc.spouseId)!;
+    s.player.candidacy = { office: 'quaestor', year: s.year, spent: 0, canvass: 0, endorsements: [], bribes: 0 } as unknown as GameState['player']['candidacy'];
+    foe.opinion = -30; foe.deeds = [{ y: s.year, r: 'You ruined him over the barn that burned', v: -60, to: s.playerId }]; foe.opMods = [{ r: 'you ruined him over the barn that burned', v: -60 }];
+    const m = marks(s).worst.find((x) => x.pid === foe.id);
+    expect(m, 'a grudge to hold').toBeTruthy(); expect(stillWronged(s, m!)).toBe(true);
+    noteStood(s, foe.id, 1);
+    expect(stillWronged(s, m!)).toBe(false);
+    const c = comers(s); expect(c?.con.id).not.toBe(foe.id);
+  });
 });

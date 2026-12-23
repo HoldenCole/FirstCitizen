@@ -129,19 +129,36 @@ const HIS_ONLY = /worse barber|broken, ask me/;
 const TO_HIM = /make him come|\ba man\b/;
 const said = (n: Nature, b: Band, she: boolean, toHer: boolean): string[] => [...SAYS[n][b], ...TONGUES[n][b]].filter((l) => !(she && HIS_ONLY.test(l)) && !(toHer && TO_HIM.test(l)));
 /** The driven man at the top of the ladder: he does not stand any more, and still counts. */
-const RISEN = ['I have been where I was going. Sit down, and tell me where you are going.', 'They all come to ask me how it is done. You never asked. I noticed that.'];
+const RISEN = ['I have been where I was going. Sit down, and tell me where you are going.', 'They all come to ask me how it is done. You never asked. I noticed that.', 'I still count the room when I come in. Then I remember that I need not.', 'Nobody has asked me for anything since the ninth hour. Ask me for something.', 'It was better from below. One could see all of it. Come, look, you still can.', 'I wake before it is light, and there is nobody at the door who can stop me. It is very dull.', 'They stand up when I come in. You did, too. Do not do it again.', 'Ten years I wanted that chair. It has a draught at the back.'];
 export const bandOf = (p: Person): Band => (p.opinion >= 25 ? 'friend' : p.opinion <= -25 ? 'foe' : 'plain');
+/** The greetings he has been given: the line, by whom, and when. */
+interface Greeting { k: string; pid: string; at: number }
+const AGAIN = 25, GREETED_MAX = 120;
+function lineKey(l: string): string { let h = 7; for (const ch of l) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h.toString(36); }
+const greeted = (s: GameState): Greeting[] => (s.sflags.greeted ?? '').split('|').filter(Boolean).map((x) => { const [k, pid, at] = x.split(','); return { k, pid, at: Number(at) }; });
+/** He has greeted you in these words: they are his from now on. */
+export function greet(s: GameState, p: Person): string | undefined {
+  const line = saysText(s, p); if (!line) return undefined;
+  const k = lineKey(line), rest = greeted(s).filter((g) => g.k !== k);
+  s.sflags.greeted = [...rest, { k, pid: p.id, at: s.stats.monthsPlayed }].slice(-GREETED_MAX).map((g) => `${g.k},${g.pid},${g.at}`).join('|');
+  return line;
+}
 /** What he says when he sees you: by his nature and how he feels. The line stays the same through a year. Rolls no dice.
  *  Nothing for the player's own house, whose voices are their own (familyVoices.ts), a child, an exile or Caesar. */
 export function saysText(s: GameState, p: Person): string | undefined {
   if (!p.alive || p.exiled || p.id === s.princepsId || p.familyId === s.playerFamilyId || p.id === s.people[s.playerId]?.spouseId || s.year - p.birthYear < 16) return undefined;
-  const his = magnusSays(s, p, { friend: 0, plain: 1, foe: 2 }[bandOf(p)] as 0 | 1 | 2); // a great man whom you followed has words of his own (R576)
-  if (his) return his;
-  const n = natureOf(p);
+  const n = natureOf(p), her = s.people[s.playerId]?.gender === 'f';
   // a lady does not stand for office or in the line
   // a man who has been consul has stood for the last time that matters (R542)
-  const pool = p.gender === 'm' && n === 'driven' && bandOf(p) === 'friend' && p.offices.some((o) => o.office === 'consul') ? RISEN : said(p.gender === 'f' ? (n === 'driven' ? 'proud' : n === 'bold' ? 'upright' : n) : n, bandOf(p), p.gender === 'f', s.people[s.playerId]?.gender === 'f');
+  const own = p.gender === 'm' && n === 'driven' && bandOf(p) === 'friend' && p.offices.some((o) => o.office === 'consul') ? [] : said(p.gender === 'f' ? (n === 'driven' ? 'proud' : n === 'bold' ? 'upright' : n) : n, bandOf(p), p.gender === 'f', her);
+  const his = magnusSays(s, p, { friend: 0, plain: 1, foe: 2 }[bandOf(p)] as 0 | 1 | 2); // a great man whom you followed has words of his own (R576), and says them first
+  const pool = own.length ? own : RISEN, lines = his ? [his, ...pool] : pool;
+  // nobody says what another man has said to you, nor the same thing twice in two years (R728)
+  const heard = greeted(s), now = s.stats.monthsPlayed, mine = heard.filter((g) => g.pid === p.id);
+  const free = lines.filter((l) => { const g = heard.find((x) => x.k === lineKey(l)); return !g || (g.pid === p.id && now - g.at >= AGAIN); });
+  const list = free.length ? free : lines.filter((l) => !mine.some((g) => g.k === lineKey(l) && now - g.at < AGAIN));
+  if (his && free.includes(his)) return his;
   let h = s.year;
   for (const ch of p.id) h = (h * 31 + ch.charCodeAt(0)) | 0;
-  return pool[Math.abs(h) % pool.length];
+  return list[Math.abs(h) % list.length];
 }

@@ -17,7 +17,7 @@ export const BREVIS: Record<string, Way[]> = {
     [/The head of the (\S+) is ([^,]+), who is (\d+)\.[\s\S]*?It is ([\s\S]+?) who has been asking about you\./, 'Your mother is folding your father\'s toga. "You had better know who they are," she says. The $1 hated him, and now it is $4 who asks about you. "They will not come with sticks. They will wait until there is something that you want."'],
   ],
   inim_balneum: [
-    [/It is ([^.]+)\. He has just been told yours\./, 'In the hot room a man of your own age has been telling you his theory about the attendant, and you like him. Then his slave says his name. It is $1, of the house that hated your father, and stayed away from his funeral. He has just been told yours.'],
+    [/to a man (.+?)\. He is funny[\s\S]*It is ([^.]+)\. He has just been told yours\./, 'In the hot room a man $1 has been telling you his theory about the attendant, and you like him. Then his slave says his name. It is $2, of the house that has been at war with yours for twenty years. He has just been told yours.'],
   ],
   propos_ask: [
     [/"You said that you would tell me when you knew," says (\S+)\./, '"You said that you would tell me when you knew," says $1, over a lamp that he is mending. "I only thought that I would ask again." What do you want of your life?'],
