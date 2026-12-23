@@ -299,6 +299,11 @@ function present(s: GameState): boolean { return s.player.inRome && !s.player.so
 /** her whole dowry, as it stands everywhere else (engine/dowryState.ts) */
 const dowryAt = (s: GameState, c: Ctx): number => { const p = kinPerson(s, c); return p && c.rel === 'wife' ? dowryOfWife(s, p) : 0; };
 
+/** A brother or sister who died a child: nobody lends money to a girl of nine. */
+const deadChild = (s: GameState, c: Ctx): boolean => { const p = kinPerson(s, c); return groupOf(String(c.rel)) === 'sibling' && Number(c.age ?? (p ? age(s, p) : 30)) < 16; };
+/** The dead for whom he writes the stone himself. */
+const stoneFor = (s: GameState, c: Ctx): boolean => ['spouse', 'child'].includes(groupOf(String(c.rel))) || deadChild(s, c);
+
 const KIN_EV: EventDef = {
   id: 'contub_kin', image: '⚱',
   title: (_s, c) => ({ wife: 'Your Wife', son: 'Your Son', daughter: 'Your Daughter', brother: 'Your Brother', sister: 'Your Sister', father: 'Your Father', mother: 'Your Mother' } as Record<KinRel, string>)[String(c.rel) as KinRel] ?? 'Mourning',
@@ -322,12 +327,12 @@ const KIN_EV: EventDef = {
     // —— a wife ——
     { label: 'Write her epitaph yourself, and set it up by the road.', labelFn: (s, c) => `Write ${herOf(String(c.rel))} epitaph yourself, and ${present(s) ? 'set it up by the road' : 'send it home for the stone'}.`,
       hint: () => `−${KIN.epitaph} denarii; stress ${KIN.epitaphStress}; the words go into the house's history`,
-      hidden: (s, c) => isCaptive(s) || (groupOf(String(c.rel)) !== 'spouse' && groupOf(String(c.rel)) !== 'child'),
-      blocked: (s, c) => (groupOf(String(c.rel)) !== 'spouse' && groupOf(String(c.rel)) !== 'child' ? 'Not for this death.' : s.player.money < KIN.epitaph ? `You need ${KIN.epitaph} denarii.` : null),
+      hidden: (s, c) => isCaptive(s) || !stoneFor(s, c),
+      blocked: (s, c) => (!stoneFor(s, c) ? 'Not for this death.' : s.player.money < KIN.epitaph ? `You need ${KIN.epitaph} denarii.` : null),
       effect: (s, c) => {
         const p = kinPerson(s, c);
         const rel = String(c.rel);
-        const words = rel === 'wife' ? 'She kept the house. She worked her wool. She was dear to her husband' : `${rel === 'son' ? 'He' : 'She'} lived ${Number(c.age ?? (p ? age(s, p) : 5))} years. ${rel === 'son' ? 'His' : 'Her'} father set this up to a most dutiful child`;
+        const words = rel === 'wife' ? 'She kept the house. She worked her wool. She was dear to her husband' : `${cap(sheOf(rel))} lived ${Number(c.age ?? (p ? age(s, p) : 5))} years. ${cap(herOf(rel))} ${groupOf(rel) === 'sibling' ? `${player(s).gender === 'f' ? 'sister' : 'brother'} set this up to a most dear ${rel}` : 'father set this up to a most dutiful child'}`;
         s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(player(s))} set up a stone to ${p ? fullName(p) : 'his ' + rel}: "${words}."`);
         return fx.join(`The mason cuts it as you wrote it: "${words}."`, fx.money(s, -KIN.epitaph), fx.stress(s, KIN.epitaphStress));
       } },
@@ -363,7 +368,7 @@ const KIN_EV: EventDef = {
       hint: () => `Stress ${KIN.shutStress}; influence ${KIN.shutInf} (you are not seen for a month)`,
       hidden: (s, c) => isCaptive(s) || groupOf(String(c.rel)) !== 'child',
       blocked: (_s, c) => (groupOf(String(c.rel)) !== 'child' ? 'Not for this death.' : null),
-      effect: (s) => fx.join(present(s) ? 'For a month the door is shut to clients and callers, and you sit with the little toys on the shelf' : 'For a month you do your work and speak to nobody, and the letters from Rome lie unopened', fx.stress(s, KIN.shutStress), fx.influence(s, KIN.shutInf)) },
+      effect: (s, c) => fx.join(present(s) ? `For a month the door is shut to clients and callers, and you sit ${Number(c.age ?? 5) < 14 ? 'with the little toys on the shelf' : `in the room that was ${himOf(String(c.rel)) === 'him' ? 'his' : 'hers'}, where nothing has been moved`}` : 'For a month you do your work and speak to nobody, and the letters from Rome lie unopened', fx.stress(s, KIN.shutStress), fx.influence(s, KIN.shutInf)) },
     // —— a brother or sister ——
     { label: 'Take the widow and children into your house.', labelFn: (_s, c) => (c.rel === 'brother' ? 'Take the widow and children into your house.' : 'Take her family into your house.'),
       hint: () => `${KIN.wardsCost} denarii a month for ${KIN.wardsMonths / 12} years; each of them: opinion +${KIN.wardsOpinion}; clients +${KIN.wardsClients} when the eldest is grown`,
@@ -379,8 +384,8 @@ const KIN_EV: EventDef = {
       } },
     { label: 'Pay the debts, so the name stays clean.',
       hint: () => `−${KIN.debts.toLocaleString()} denarii; dignitas +${KIN.debtsDig}`,
-      hidden: (s, c) => isCaptive(s) || groupOf(String(c.rel)) !== 'sibling',
-      blocked: (s, c) => (groupOf(String(c.rel)) !== 'sibling' ? 'Not for this death.' : s.player.money < KIN.debts ? `You need ${KIN.debts.toLocaleString()} denarii.` : null),
+      hidden: (s, c) => isCaptive(s) || groupOf(String(c.rel)) !== 'sibling' || deadChild(s, c),
+      blocked: (s, c) => (groupOf(String(c.rel)) !== 'sibling' ? 'Not for this death.' : deadChild(s, c) ? `${cap(sheOf(String(c.rel)))} was a child, and owed nobody anything.` : s.player.money < KIN.debts ? `You need ${KIN.debts.toLocaleString()} denarii.` : null),
       effect: (s, c) => fx.join(`The moneylenders who came to the funeral to count the mourners go away paid. No one will say ${herOf(String(c.rel))} name with a sneer`, fx.money(s, -KIN.debts), fx.dignitas(s, KIN.debtsDig)) },
     { label: 'Speak the eulogy yourself, at the tomb.', labelFn: (s) => (present(s) ? 'Speak the eulogy yourself, at the tomb.' : 'Write the eulogy yourself, for another to read at the tomb.'),
       hint: () => `Dignitas +${KIN.eulogyDig}, stress ${KIN.eulogyStress}`,

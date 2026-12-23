@@ -168,7 +168,28 @@ const studyText = (c: CourseDef): string => `studying ${/^The Masters/.test(c.na
 /** Where a scene is told. The sentence of exile moves him at once; his packing, his last dinner and night and the gate are
  *  still in Rome (R547). */
 export function scenePlace(s: GameState, id: string | undefined, ctx: Record<string, unknown> = {}): Place {
-  return id === 'ver_damno' || (id === 'ruina' && ctx.k === 'exile') ? romeItself() : placeOf(s);
+  if (id === 'ver_damno' || (id === 'ruina' && ctx.k === 'exile')) return romeItself();
+  const here = placeOf(s), told = id ? toldAt(id, ctx, s.year) : undefined;
+  if (!told) return here;
+  const pin = told.pin ? placeAt(told.pin, s.year) : undefined;
+  return { ...here, kind: here.home ? 'road' : here.kind, home: false, at: told.at ?? here.at, where: told.where, pin: pin ?? here.pin };
+}
+interface ToldAt { where: string; at?: string; pin?: string }
+/** Scenes whose own words stand him on other ground than his post or his house: beside Caesar at Alexandria, on the high
+ *  road between Rome and his province. The head of the page says that ground. */
+const TOLD: Record<string, ToldAt> = {
+  colq_island: { where: 'on the Euphrates' }, colq_bridge: { where: 'on the Euphrates' }, colq_osroes: { where: 'on the Euphrates' },
+  colq_kings: { where: 'in Cappadocia', pin: 'cappadocia' }, colq_zanticus: { where: 'on the Danube' }, colq_juthungi: { where: 'on the upper Danube' },
+  colq_nisibis: { where: 'at Nisibis', pin: 'Nisibis' }, colq_alexandria: { where: 'at Alexandria', pin: 'Alexandria' }, colq_emesa: { where: 'at Emesa', pin: 'Emesa' }, colq_persae: { where: 'at Nicomedia', pin: 'Nicomedia' },
+  edge_samos: { where: 'on Samos', pin: 'Samos' }, edge_oceanus: { where: 'at the mouth of the Tigris' }, edge_philae: { where: 'at Philae', pin: 'aegyptus' },
+  vis_tricennalia: { where: 'at Constantinople', pin: 'Constantinople' }, nicaea: { where: 'at Nicaea', pin: 'Nicaea' }, contub_home: { where: 'in the hills' }, iter_tempestas: { where: 'at sea' },
+};
+const ROAD: Record<string, string> = { appia: 'on the Appian Way', flaminia: 'on the Flaminian Way', aurelia: 'on the Aurelian Way', rhegium: 'on the road to Rhegium' };
+function toldAt(id: string, ctx: Record<string, unknown>, year: number): ToldAt | undefined {
+  if (/^iter_(caupona|viator|latrones|diploma)$/.test(id)) return { where: ROAD[String(ctx.road)] ?? 'on the road' };
+  if (id === 'iter_mare_clausum') return ctx.port ? { where: `at ${String(ctx.port)}`, pin: String(ctx.port) } : { where: 'on the coast' };
+  if (id === 'province_patron') { const p = String(ctx.province); return PROVINCES[p] ? { where: `in ${provinceNameIn(p, year)}`, at: provinceNameIn(p, year), pin: p } : undefined; }
+  return TOLD[id];
 }
 const romeItself = (): Place => ({ kind: 'rome', at: 'Rome', where: 'in Rome', home: true, pin: ROME_PIN, text: '' });
 

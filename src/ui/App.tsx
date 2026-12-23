@@ -328,10 +328,10 @@ const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 /** What the calendar holds next, on one line under the date: the festival, and the nearest date of your own. */
 function Ahead({ s }: { s: GameState }) {
   const coming = upcoming(s);
-  const own = coming[0];
-  const feast = nextFeast(s), fest = feast ? `${feast.text} ${whenText(feast.months)}` : '';
-  const parts = [own && `${own.text} ${whenText(own.months)}`, fest].filter((x): x is string => !!x);
+  const own = coming[0], feast = nextFeast(s);
+  // the nearer of the two first, since a narrow bar cuts the end of the line; and a feast that is both is named once
+  const parts = [...(own ? [own] : []), ...(feast && !own?.text.endsWith(feast.text) ? [feast] : [])].sort((a, b) => a.months - b.months).map((c) => `${c.text} ${whenText(c.months)}`);
   if (!parts.length) return null;
-  const tip = [...coming.map((c) => `${cap(c.text)}: ${whenText(c.months)}`), 'The festivals of the year: Lupercalia and Parentalia (Feb), Megalesia (Apr), Floralia (May), Ludi Romani (Sep), Ludi Plebeii (Nov), Saturnalia (Dec). You keep them only when in Rome.'].join('\n');
+  const tip = [...coming.map((c) => `${cap(c.text)}: ${whenText(c.months)}`), 'The festivals of the year: Lupercalia and Parentalia (Feb), Megalesia (Apr), Floralia (May), Ludi Romani (Sep), the October Horse (Oct), Ludi Plebeii (Nov), Saturnalia (Dec). You keep them only when in Rome.'].join('\n');
   return <span class="next-fest" data-tip={tip}>{cap(parts.join('; '))}</span>;
 }

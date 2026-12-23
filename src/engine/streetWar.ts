@@ -7,7 +7,7 @@
 import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
-import { scheduleTrial } from './courts';
+import { scheduleTrial, trialIs, trialWhen } from './courts';
 import { enemyOf } from './rivalState';
 import { chance, pick } from './rng';
 import { age, player, shortName } from './util';
@@ -75,13 +75,13 @@ const EV: Record<string, EventDef> = {
     text: (s) => `You are riding out to your villa along the Via Appia with your household and your men when, near Bovillae, you meet ${lead(s)} coming the other way with his. The road is narrow. Somebody throws a spear. (${odds(s)})`,
     options: [
       { labelFn: (s) => (mine(s) >= his(s) ? 'Let your men finish him.' : 'Fight your way through.'), label: 'Fight.',
-        hint: (s) => (mine(s) >= his(s) ? 'He dies at the inn where he takes refuge. You will stand trial for violence (de vi) next month; popularity −4' : `Martial check ${pct(escapeChance(s))}: you break through (health −10); otherwise you are badly hurt (health −30, dignitas −5)`),
+        hint: (s) => (mine(s) >= his(s) ? `He dies at the inn where he takes refuge. You will stand trial for violence (de vi) ${trialWhen(s)}; popularity −4` : `Martial check ${pct(escapeChance(s))}: you break through (health −10); otherwise you are badly hurt (health −30, dignitas −5)`),
         effect: (s) => {
           const n = lead(s); const patron = s.sflags.gangPatron; const stronger = mine(s) >= his(s); end(s);
           if (stronger) {
             const foe = (patron && s.people[patron]?.alive ? s.people[patron] : undefined) ?? enemyOf(s);
             if (foe && !s.player.trial) scheduleTrial(s, { charge: 'vis', prosecutorId: foe.id, defendantId: s.playerId, playerRole: 'defendant', strength: 65 });
-            return fx.join(`Your slaves drag ${n} out of the inn and kill him in the road. By night his followers carry the body into the Forum and burn it with the benches of the Senate house.`, fx.popularity(s, -4), foe ? `${shortName(foe)} charges you with violence: the trial is next month.` : '');
+            return fx.join(`Your slaves drag ${n} out of the inn and kill him in the road. By night his followers carry the body into the Forum and burn it with the benches of the Senate house.`, fx.popularity(s, -4), foe ? `${shortName(foe)} charges you with violence: the trial ${trialIs(s)}.` : '');
           }
           if (fx.roll(s, escapeChance(s))) return fx.join('You cut your way through with your own sword and ride for Rome.', fx.health(s, -10));
           return fx.join('You are carried home on a door. You live; the war is lost.', fx.health(s, -30), fx.dignitas(s, -5));

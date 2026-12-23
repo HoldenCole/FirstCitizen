@@ -20,7 +20,7 @@ const TIMES: { v: number; label: string }[] = [{ v: 3, label: 'Short' }, { v: 6,
 const PLACES: { v: Prefs['notePlace']; label: string }[] = [{ v: 'bottom-right', label: 'Bottom right' }, { v: 'top-right', label: 'Top right' }, { v: 'bottom-left', label: 'Bottom left' }, { v: 'top-center', label: 'Top centre' }];
 const PRESETS: { label: string; desc: string; p: Partial<Prefs> }[] = [
   { label: 'Every result in a window', desc: 'Read everything, close each one.', p: { results: 'window', events: 'window', notices: true } },
-  { label: 'Short ones as notes', desc: 'A short result is a note that fades; a long one opens a window. This is how the game begins.', p: { results: 'note', events: 'note', longAsWindow: true, notices: true } },
+  { label: 'Short ones as notes', desc: 'The short result of an action is a note that fades; a long one, and what comes of an event, is told in a window. This is how the game begins.', p: { results: 'note', events: 'window', longAsWindow: true, notices: true } },
   { label: 'All notes', desc: 'Nothing to close, everything in notes.', p: { results: 'note', events: 'note', longAsWindow: false, notices: true } },
   { label: 'Silent', desc: 'No pop-ups at all; read the Chronicle when you like.', p: { results: 'quiet', events: 'quiet', notices: false } },
 ];

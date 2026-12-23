@@ -82,7 +82,7 @@ export interface StageView {
   /** a battle: how far the day has gone */
   moment?: Moment;
   /** an election being counted, or its end: the figures of the two crowds, and how many had come before (ui/momentArt.ts) */
-  poll?: { phase: 'count' | 'won' | 'near' | 'rout'; mine: number; his: number; was: [number, number] };
+  poll?: { phase: 'count' | 'won' | 'near' | 'rout'; mine: number; his: number; was: [number, number]; /** in the House: the share of the benches still sat on, while men get up and cross */ left?: number };
   /** what the tide is counted in, and how it stands in words */
   unit: 'line' | 'votes' | 'mind' | 'crowd' | 'none'; groups: TideGroup[]; says: string;
   /** the player as he looks (ui/stageMe.ts) */

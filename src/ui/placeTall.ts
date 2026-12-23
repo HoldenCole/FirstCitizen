@@ -8,7 +8,7 @@ import { fir, hills, shine, tower, wall } from './stageKit';
 import { DEFS, cloud, drawn, fill, hatch, house, line, n, poly, rect, series, temple, tree, type Pt } from './titleScene';
 import { put, row } from './pageArt';
 import { bedAt, cart, flats, INDOORS, lying, recline, tentAt, type PlaceId, type PlaceView } from './placeArt';
-import { basket, bearer, bench, bust, cypress, figure, fire, garland, jar, kid, leafy, sack, smoke, stoolAt, table } from './placeMore';
+import { asleep, basket, bearer, bench, bust, cypress, figure, fire, garland, helmet, jar, kid, leafy, sack, shieldAt, smoke, stoolAt, swordOn, table } from './placeMore';
 import { flame, lamp, palm, tiers, windowAt } from './placeKit';
 
 export const TW = 400, TH = 900;
@@ -489,9 +489,31 @@ const river: Draw = (v) => {
   return o + set(F.warrior({ ...them, beard: true, shield: 'none', arm: 'none', cloak: 'leaf', stride: 0.5 }) + look(0, true), 122, 880, at(880)) + (v.border ? you(v, 270, 886, 'out', true) : set(F.warrior({ ...ages(v)[2], helm: 'crested', shield: 'none', arm: 'none', cloak: 'red', stride: 0.5 }), 270, 886, at(886), true));
 };
 
+/** the leather tent of eight men (ui/placeMore.ts), from the flap */
+const mess: Draw = (v) => {
+  let o = fill(rect(-5, -5, 410, 910), 'shade') + hatch(rect(0, 0, 400, 900), 'h2', 0.7) + drawn('M -60 740 L 150 250 H 250 L 460 740 Z', 'edge', 1.9) + line('M 150 250 L 60 740 M 250 250 L 340 740 M 10 580 H 130 M 270 580 H 390 M 76 430 H 150 M 250 430 H 326', 1.2, 0.65) + hatch('M -60 740 L 150 250 L 60 740 Z', 'h1', 0.9);
+  o += drawn('M 124 724 L 178 420 H 226 L 282 724 Z', v.night ? 'hole' : 'low', 1.8) + (v.night ? line('M 192 470 h .1 M 212 452 h .1 M 222 500 h .1', 3, 1, 'glint') : '') + tentAt(176, 664, 0.8) + tentAt(238, 666, 0.8) + fill('M 128 700 L 136 664 H 268 L 278 700 V 726 H 124 Z', 'hill') + drawn('M 124 724 L 178 420 L 194 420 C 186 540 172 640 146 724 Z M 282 724 L 226 420 L 212 420 C 218 540 236 640 260 724 Z', 'edge', 1.6);
+  o += soil(720, { ...v, season: 'spring' }, 'hill', 3) + line('M 200 250 V 424 M 66 744 V 420 M 334 744 V 420 M 60 440 H 340', 11) + line('M 200 250 V 424 M 66 744 V 420 M 334 744 V 420 M 60 440 H 340', 6, 1, 'roof');
+  o += big(swordOn(0, 0, 1), 100, 440, 1.7) + big(swordOn(0, 0, 1), 300, 440, 1.7) + big(shieldAt(0, 0, 1, v.year), 34, 764, 1.9) + big(shieldAt(0, 0, 1, v.year), 372, 760, 1.9) + big(helmet(0, 0, 1), 100, 752, 1.6);
+  o += big(asleep(0, 0, 1, 'near'), 130, 790, 1.15) + hand(318, 806, 'red', true) + sit({ cloth: 'toga2', head: 'hair', arm: 'out' }, 262, 846, true) + sit({ cloth: 'red', head: 'hair', arm: 'out' }, 116, 868);
+  return o + big(drawn('M -30 0 H 32 L 26 -14 H -24 Z', 'roof', 1.5) + line('M -10 -8 h .1 M 4 -7 h .1 M 16 -9 h .1', 4.4, 1, 'marble'), 196, 880, 1.5) + big(sack(0, 0, 1), 340, 884, 1.5) + (v.night ? light(28, 884, 190) : '');
+};
+/** a room of a barrack block, from the door */
+const barrack: Draw = (v) => {
+  let beam = ''; for (let i = -4; i <= 4; i++) { const x = 200 + i * 56; beam += `M ${x - 6} 316 L ${200 + i * 96 - 13} -5 H ${200 + i * 96 + 13} L ${x + 6} 316 Z `; }
+  let o = fill(rect(-5, -5, 410, 910), 'shade') + hatch(rect(0, 0, 400, 330), 'h2', 0.7) + drawn(beam, 'roof', 1.3) + drawn(rect(-5, 330, 410, 390), 'wall', 1.6) + hatch(rect(-5, 330, 410, 40), 'h1', 0.7) + drawn(rect(-5, 314, 410, 18), 'roof', 1.4) + fill(rect(-5, 610, 410, 110), 'roof', ' opacity=".55"') + line('M 0 610 H 400', 1.4) + slabs(718, 'edge');
+  // the hearth and the shelf over it, a small window, the kit on its pegs
+  o += drawn(rect(128, 520, 144, 204), 'stone', 1.8) + hatch(rect(128, 520, 144, 204), 'brick', 0.8) + drawn('M 146 724 V 620 a 54 44 0 0 1 108 0 V 724 Z', 'hole', 1.7) + fire(200, 722, 1.25) + drawn(rect(112, 506, 176, 14), 'roof', 1.6) + big(jar(0, 0, 1), 142, 506, 0.95) + big(helmet(0, 0, 1), 246, 500, 1.25) + drawn('M 180 506 c -7 -6 -7 -16 -1 -20 h 22 c 6 4 6 14 -1 20 Z', 'toga2', 1.3);
+  o += windowAt(166, 380, 68, 56, v) + line('M 14 424 H 130 M 270 424 H 388', 5) + line('M 14 424 H 130 M 270 424 H 388', 2.4, 1, 'roof') + big(swordOn(0, 0, 1), 46, 424, 1.5) + big(swordOn(0, 0, 1), 98, 424, 1.5) + big(shieldAt(0, 0, 1, v.year), 336, 560, 1.55);
+  // the beds, one over the other
+  const bed = (x: number, y: number, up: boolean): string => drawn(rect(x - 4, y, 128, 13), 'roof', 1.6) + (up ? drawn(rect(x + 2, y - 14, 116, 14), 'gold', 1.4) + drawn(`M ${x + 60} ${y - 14} C ${x + 70} ${y - 40} ${x + 104} ${y - 38} ${x + 114} ${y - 14} Z`, 'near', 1.4) : F.g(asleep(0, 0, 1, 'toga2'), `translate(${x + 60} ${y}) scale(.62 1.1)`));
+  o += line('M 6 780 V 560 M 124 780 V 560 M 276 780 V 580 M 394 780 V 580', 10) + line('M 6 780 V 560 M 124 780 V 560 M 276 780 V 580 M 394 780 V 580', 5.6, 1, 'roof') + bed(4, 736, false) + bed(4, 620, true) + bed(274, 744, true) + bed(274, 638, false);
+  o += hand(334, 830, 'red', true) + sit({ cloth: 'toga2', head: 'hair', arm: 'out' }, 288, 868, true) + sit({ cloth: 'red', head: 'hair', arm: 'out' }, 96, 872);
+  return o + big(table(0, 0, 60, 30), 150, 888, 1.6) + line('M 176 834 h .1 M 196 836 h .1 M 212 833 h .1', 6, 1, 'marble') + (v.night ? light(28, 884, 210) : '');
+};
 const TALL: Record<PlaceId, Draw> = {
   atrium, porch, garden, study, dinner, sickroom, nursery, morning, loom, library, desk, kitchen, chamber, summer, doorstep, street, forum, court, curia, campus, temple: templeAt, steps, church, baths, circus, arena, theatre, school, portico, tavern, wedding, rostra, basilica, comitium, cloakroom, runners,
-  palace, hall, farm, road, highway, harbour, ship: ship_, town, camp, tent, prison, tomb, docks, yard, watchfires, field, siege, river,
+  palace, hall, farm, road, highway, harbour, ship: ship_, town, camp, tent, prison, tomb, docks, yard, watchfires, field, siege, river, mess, barrack,
 };
 const made = new Map<string, string>();
 /** The tall plate of a place, kept once drawn. The second drawing of a place (`turn`) is the same sheet from its other side. */

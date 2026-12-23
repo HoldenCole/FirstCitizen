@@ -6,7 +6,7 @@
 // comes to your door, he may be the future; and he may remember what you said about him.
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
-import { scheduleTrial } from './courts';
+import { scheduleTrial, trialWhen } from './courts';
 import { chance, clamp, pick } from './rng';
 import { addOpinion, age, log, player, shortName } from './util';
 import * as fx from './effects';
@@ -70,7 +70,7 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => { const h = s.people[String(c.hid)]; return `The boy who sat at your feet is the first man in Rome now, with legions behind him and friends who are not your friends. ${s.year >= -82 ? 'They say he and his allies are drawing up lists.' : 'They say he and his allies are deciding who in the Senate is a friend and who an enemy.'} Every senator in Rome is waiting to learn what his own name is worth to ${shortName(h)}. He has asked you to dinner.`; },
     valid: (s, c) => !!s.people[String(c.hid)]?.alive,
     options: [
-      { label: 'Go to dinner.', hint: (s, c) => `${pct(protectChance(s, s.people[String(c.hid)]))}: he ${s.year >= -82 ? 'keeps your name off the lists' : 'stands by you'}, and raises you (dignitas +8, influence +5); otherwise he charges you with ${s.year >= -103 ? 'treason' : 'violence'} (a trial next month)`,
+      { label: 'Go to dinner.', hint: (s, c) => `${pct(protectChance(s, s.people[String(c.hid)]))}: he ${s.year >= -82 ? 'keeps your name off the lists' : 'stands by you'}, and raises you (dignitas +8, influence +5); otherwise he charges you with ${s.year >= -103 ? 'treason' : 'violence'} (a trial ${trialWhen(s)})`,
         effect: (s, c) => {
           const h = s.people[String(c.hid)]; done(s);
           if (chance(s, protectChance(s, h))) { s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(h)}, whom ${shortName(player(s))} had raised up, protected him.`); return fx.join('He embraces you at the door and calls you father again, in front of everyone.', fx.dignitas(s, 8), fx.influence(s, 5)); }

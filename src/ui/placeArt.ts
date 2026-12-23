@@ -8,13 +8,13 @@ import type { Weather } from '../engine/sceneAir';
 import { cloud, DEFS, drawn, fill, hatch, line, n, poly, rect, series, temple, tree } from './titleScene';
 import { H, W, flags, land, open, pagePlate, put, row, walkers, type PageScene, type PageView } from './pageArt';
 import { MORE } from './placeMore';
-import { cit, curtain, flame, grove, guard, lady, lamp, me, page, palm, plain, room, sits, sky, soil, tiers, windowAt } from './placeKit';
+import { cit, curtain, flame, grove, guard, lady, lamp, lying, me, page, palm, plain, room, sits, sky, soil, tentAt, tiers, windowAt } from './placeKit';
 
 /** the country a place lies in: it decides the trees, the hills and the houses */
 export type Land = 'italy' | 'north' | 'greek' | 'east';
 export type PlaceId = 'atrium' | 'porch' | 'garden' | 'study' | 'dinner' | 'sickroom' | 'nursery' | 'street' | 'forum' | 'court' | 'curia' | 'campus' | 'temple' | 'church' | 'baths' | 'circus' | 'arena' | 'theatre' | 'school'
   | 'palace' | 'hall' | 'farm' | 'road' | 'harbour' | 'ship' | 'town' | 'camp' | 'tent' | 'prison' | 'tomb'
-  | 'morning' | 'loom' | 'library' | 'desk' | 'kitchen' | 'chamber' | 'summer' | 'doorstep' | 'tavern' | 'wedding' | 'rostra' | 'basilica' | 'steps' | 'comitium' | 'portico' | 'cloakroom' | 'runners' | 'docks' | 'yard' | 'highway' | 'watchfires' | 'field' | 'siege' | 'river';
+  | 'morning' | 'loom' | 'library' | 'desk' | 'kitchen' | 'chamber' | 'summer' | 'doorstep' | 'tavern' | 'wedding' | 'rostra' | 'basilica' | 'steps' | 'comitium' | 'portico' | 'cloakroom' | 'runners' | 'docks' | 'yard' | 'highway' | 'watchfires' | 'field' | 'siege' | 'river' | 'mess' | 'barrack';
 export interface PlaceView { place: PlaceId; land: Land; season: PageView['season']; night: boolean; home: PageView['home']; border: boolean; year: number; /** the same place again: seen from the other side, with other people in it (ui/placeTurn.ts) */ turn?: 0 | 1; /** the weather the words give the scene (engine/sceneAir.ts) */ air?: Weather }
 
 type Draw = (v: PlaceView) => string;
@@ -63,8 +63,6 @@ const dinner: Draw = () => {
 };
 const bedAt = (x: number, y: number, k: number, who: string): string => put(line('M -96 -34 V 0 M 92 -26 V 0', 8) + line('M -96 -34 V 0 M 92 -26 V 0', 4, 1, 'roof') + drawn('M -100 -58 C -96 -66 -86 -64 -84 -54 V -26 H -100 Z', 'roof', 1.6) + drawn(rect(-98, -30, 194, 12), 'roof', 1.6) + drawn('M -88 -30 C -92 -46 -62 -52 -50 -42 L -46 -30 Z', 'marble', 1.4)
   + who + drawn('M -52 -30 C -54 -50 -30 -56 -10 -52 C 20 -48 56 -50 76 -44 C 88 -42 94 -36 94 -28 L 92 -12 C 60 -20 20 -8 -10 -14 C -30 -18 -44 -12 -56 -18 Z', 'toga2', 1.7) + line('M -34 -50 C -30 -40 -34 -26 -38 -18 M -4 -51 C 4 -40 -2 -26 -4 -16 M 30 -49 C 40 -38 34 -26 32 -16 M 62 -46 C 72 -36 66 -28 66 -18', 1.1, 0.7), x, y, k);
-/** a face on a pillow, looking up */
-const lying = (hair = 'hair'): string => drawn('M -66 -46 C -74 -46 -78 -52 -76 -58 C -74 -64 -66 -66 -60 -63 L -57 -65 L -56 -61 C -53 -58 -53 -52 -56 -48 C -58 -45 -62 -45 -66 -46 Z', 'skin', 1.3) + drawn('M -66 -45 C -76 -45 -80 -52 -78 -58 C -76 -64 -70 -67 -64 -65 C -70 -60 -71 -53 -66 -45 Z', hair, 1.1) + line('M -61 -59 h 3', 1.2);
 const sickroom: Draw = (v) => {
   let o = room(6, 'water') + windowAt(480, 30, 96, 66, v) + curtain(300, 100, 160, 'edge') + curtain(1300, 110, 160, 'edge', -1);
   o += lamp(1010, 200, 92) + bedAt(790, 226, 1.12, lying()) + lady({ cloth: 'edge' }, 960, 226, 0.94, true) + cit({ cloth: 'toga2', arm: 'out', beard: true }, 590, 230, 0.98);
@@ -259,8 +257,6 @@ const townItaly: Draw = (v) => {
   return o + cart(1000, 224, 0.8) + plain(1090, 230, 0.84, 'edge') + walkers([460, 520, 590, 900], 230, 0.82, 71) + lady({ cloth: 'edge', arm: 'out' }, 650, 234, 0.86) + me(v, 740, 240, 1);
 };
 const town: Draw = (v) => ({ north: townNorth, greek: townGreek, east: townEast, italy: townItaly })[v.land](v);
-/** a leather tent, seen from its corner */
-const tentAt = (x: number, y: number, k: number, c = 'toga2'): string => put(drawn('M -46 0 L -30 -46 L 34 -46 L 52 0 Z', c, 1.6) + drawn('M -46 0 L -30 -46 L -14 0 Z', 'wall', 1.5) + drawn('M -36 0 L -30 -38 L -24 0 Z', 'hole', 1.1) + hatch('M 10 -46 L 34 -46 L 52 0 H 20 Z', 'h2') + line('M -10 -44 L 2 0 M 12 -44 L 26 0 M -46 0 l -12 4 M 52 0 l 12 4 M -30 -46 v -8 M 34 -46 v -6', 1.2, 0.8), x, y, k);
 const camp: Draw = (v) => {
   let o = sky(120, v, 5) + grove(v, [[80, 148, 1], [150, 152, 1.2], [1430, 150, 1.1], [1500, 154, 1.4]]) + soil(140, v, 33);
   let st = ''; for (let x = -10; x < 1610; x += 11) if (x < 740 || x > 850) st += `M ${x} 156 V 124 l 4 -7 l 4 7 V 156 Z `; o += drawn(st, 'roof', 0.9) + drawn(`${rect(728, 82, 60, 74)} ${rect(806, 82, 60, 74)}`, 'edge', 1.6) + hatch(`${rect(728, 82, 60, 74)} ${rect(806, 82, 60, 74)}`, 'v', 0.8) + drawn(rect(720, 72, 154, 14), 'roof', 1.5) + fill(rect(788, 104, 18, 52), 'hole') + put(guard(0, 0, 1, v.year), 758, 74, 0.44) + put(guard(0, 0, 1, v.year), 838, 74, 0.44, true) + soil(156, v, 8);
@@ -299,7 +295,7 @@ const STRIP: Partial<Record<PlaceId, PageScene>> = { porch: 'house', forum: 'cit
 const DRAW: Partial<Record<PlaceId, Draw>> = { atrium, garden, study, dinner, sickroom, nursery, street, court, campus, baths, circus, arena, theatre, school, church, palace, hall, road, ship, town, camp, tent, prison, ...MORE };
 export const PLACES: readonly PlaceId[] = [...new Set([...Object.keys(STRIP), ...Object.keys(DRAW)])] as PlaceId[];
 /** by night a place drawn under the open sky takes the colours of the night (everyday.css .pl-night); a lamplit room keeps the day's */
-export const INDOORS: ReadonlySet<PlaceId> = new Set(['atrium', 'study', 'dinner', 'sickroom', 'nursery', 'curia', 'church', 'palace', 'tent', 'prison', 'baths', 'morning', 'loom', 'library', 'desk', 'kitchen', 'chamber', 'tavern', 'basilica', 'cloakroom']);
+export const INDOORS: ReadonlySet<PlaceId> = new Set(['atrium', 'study', 'dinner', 'sickroom', 'nursery', 'curia', 'church', 'palace', 'tent', 'prison', 'baths', 'morning', 'loom', 'library', 'desk', 'kitchen', 'chamber', 'tavern', 'basilica', 'cloakroom', 'mess', 'barrack']);
 
 const bare = (svg: string): string => svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
 /** the same sky after dark: the sun gives way to a new moon and a few stars */

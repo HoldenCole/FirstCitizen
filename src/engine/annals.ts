@@ -265,7 +265,10 @@ export function digestYear(s: GameState, year: number): string[] {
       if (out.length + best.length >= 3) break;
       if (!best.includes(r) && !best.some((b) => sortOf(b.t) === sortOf(r.t))) best.push(r);
     }
-    out.push(...best.sort((a, b) => a.i - b.i).map((b) => b.t));
+    // a freedman's first line stands before all he did as a free man (engine/newgame.ts), and not after the year's milestones
+    const first = best.filter((b) => /^.+ is freed: until this morning /.test(s.log[b.i].text));
+    out.unshift(...first.map((b) => b.t));
+    out.push(...best.filter((b) => !first.includes(b)).sort((a, b) => a.i - b.i).map((b) => b.t));
   }
   for (const l of all) if (out.length < 3 && !out.includes(l) && !told0.includes(l)) out.push(l);
   return out;

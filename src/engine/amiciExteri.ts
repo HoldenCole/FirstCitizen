@@ -19,7 +19,7 @@ import type { Exterus, ExterusAsk, ExterusLetter, GameState, Person } from './ty
 import { EVENTS, openingText, rollOpening, type EventDef, type EventOption, type Opening } from './events';
 import { ACTIONS, type ActionDef } from './actions';
 import { clamp, pick, rand } from './rng';
-import { addOpinion, addYears, age, log, player, playerFamilyMembers, sgn, signed, stat, yearLabel, yearsBetween } from './util';
+import { addOpinion, addYears, age, log, player, playerFamilyMembers, sgn, signed, stat, yearLabel, yearsBetween, inHand } from './util';
 import * as fx from './effects';
 import { atWarWithRome, attitudeWord, foreignOf, foreignView, mightWord, powersNow, rulerNow, sitsStill } from './foreignState';
 import { POWER_DEFS, bordersIn, rulerIn, seatIn, type PowerDef } from '../data/powers';
@@ -328,7 +328,7 @@ export function barOf(s: GameState, x: Exterus, k: ExterusAsk): string | undefin
   }
   if (k === 'debt' && !debtOf(s, x)) return x.called !== undefined ? `Your house called in what ${p.he} owed it in ${yearLabel(x.called)}.` : `Your house has done nothing for ${p.him} that ${p.he} owes it.`;
   const c = costOf(s, x, k);
-  if (s.player.money < c) return `It costs ${den(c)}, and you have ${den(Math.max(0, Math.floor(s.player.money)))}.`;
+  if (s.player.money < c) return `It costs ${den(c)}, and you ${inHand(s)}.`;
   return undefined;
 }
 

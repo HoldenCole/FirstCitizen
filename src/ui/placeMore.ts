@@ -8,7 +8,7 @@ import { fir, hills, shine, tower, wall } from './stageKit';
 import { drawn, fill, hatch, house, line, n, poly, rect, series, temple, tree, type Pt } from './titleScene';
 import { H, W, flags, land, open, put, row, walkers } from './pageArt';
 import type { PlaceId, PlaceView } from './placeArt';
-import { cit, curtain, flame, grove, guard, lady, lamp, me, plain, room, sits, sky, soil, windowAt } from './placeKit';
+import { cit, curtain, flame, grove, guard, lady, lamp, lying, me, plain, room, sits, sky, soil, tentAt, windowAt } from './placeKit';
 
 type Draw = (v: PlaceView) => string;
 const ages = (v: PlaceView): F.Look[] => F.romansOf(v.year < -107 ? 'manipular' : v.year < 200 ? 'cohort' : 'late', v.year);
@@ -382,4 +382,43 @@ const river: Draw = (v) => {
 };
 
 export { basket, bearer, bench, bust, cypress, figure, garland, jar, kid, leafy, sack, smoke, stoolAt, table };
-export const MORE: Partial<Record<PlaceId, Draw>> = { morning, loom, library, desk, kitchen, chamber, summer, doorstep, tavern, wedding, rostra, basilica, steps, comitium, portico, cloakroom, runners, docks, yard, highway, watchfires, field, siege, river };
+// ————— where the men of the ranks live: eight to a tent, or to a room in a fort —————
+/** a man asleep on the ground or on a plank bed, under his cloak */
+export const asleep = (x: number, y: number, k: number, c = 'toga2', flip = false): string => put(drawn('M -96 -14 H 92 L 98 0 H -100 Z', 'gold', 1.4) + line('M -84 -6 h 22 M -40 -8 h 26 M 6 -6 h 24 M 50 -8 h 22', 1, 0.7) + F.g(lying(), 'translate(-4 18)')
+  + drawn('M -58 -14 C -60 -36 -34 -42 -12 -38 C 18 -34 54 -36 74 -30 C 88 -28 94 -22 94 -8 C 60 -4 20 -6 -10 -2 C -30 -2 -46 -4 -58 -14 Z', c, 1.6) + line('M -34 -37 C -30 -26 -34 -14 -38 -6 M 0 -37 C 6 -26 0 -14 -2 -4 M 36 -35 C 44 -26 38 -14 36 -5', 1.1, 0.7), x, y, k, flip);
+/** a mess-mate with his armour off, and his cloak on if it is cold */
+export const mate = (x: number, y: number, k: number, tunic = 'red', flip = false, cloak?: string): string => put(F.warrior({ helm: 'hair', shield: 'none', tunic, arm: 'none', cloak, stride: 0.5 }), x, y, k, flip);
+/** the kit of a mess: a helmet, a sword on its belt */
+export const helmet = (x: number, y: number, k: number): string => put(drawn('M -16 0 C -18 -26 16 -26 16 0 L 22 5 H -18 Z', 'stone', 1.4) + drawn('M -12 3 V 14 L -2 9 V 3 Z', 'stone', 1.2) + drawn('M -4 -20 C -4 -28 5 -28 5 -20 Z', 'gold', 1.1) + line('M -14 -4 H 15', 1), x, y, k);
+export const swordOn = (x: number, y: number, k: number): string => put(line('M 0 0 C -14 10 -12 22 0 26 C 12 22 14 10 0 0', 2.2) + drawn('M -4 24 H 4 V 62 L 0 68 L -4 62 Z', 'red', 1.3) + drawn('M -7 20 H 7 V 25 H -7 Z M -2.5 10 H 2.5 V 20 H -2.5 Z', 'gold', 1.1), x, y, k);
+/** his shield, in the shape of the year */
+export const shieldAt = (x: number, y: number, k: number, year: number): string => put(year >= 200 || year < -20 ? drawn('M 0 -74 C 22 -72 24 -50 24 -37 C 24 -20 20 -2 0 0 C -20 -2 -24 -20 -24 -37 C -24 -50 -22 -72 0 -74 Z', 'red', 1.7) + line('M 0 -68 V -6', 2.2, 1, 'gold') + drawn('M 0 -45 a 8 8 0 1 0 .1 0 Z', 'gold', 1.4) : drawn('M -22 -74 H 22 V 0 H -22 Z', 'red', 1.7) + line('M -16 -68 H 16 V -6 H -16 Z M 0 -66 V -8 M -14 -37 H 14', 1.6, 1, 'gold') + drawn('M 0 -45 a 8 8 0 1 0 .1 0 Z', 'gold', 1.4), x, y, k);
+/** the leather tent of eight men: ten feet across, and all of them in it */
+const mess: Draw = (v) => {
+  const skin = 'M 150 206 L 520 -8 H 1080 L 1450 206 Z';
+  let o = fill(rect(0, 0, W, H), 'shade') + hatch(rect(0, 0, W, H), 'h2', 0.7) + drawn(skin, 'edge', 1.8) + line('M 640 -8 L 520 206 M 960 -8 L 1080 206 M 800 -8 V 40 M 250 148 H 610 M 990 148 H 1350 M 360 84 H 660 M 940 84 H 1240', 1.2, 0.65) + hatch('M 150 206 L 520 -8 H 640 L 520 206 Z', 'h1', 0.8);
+  // the flap, tied back, and the next tents of the row
+  o += drawn('M 690 200 L 750 34 H 850 L 910 200 Z', v.night ? 'hole' : 'low', 1.7) + (v.night ? line('M 776 70 h .1 M 806 56 h .1 M 836 82 h .1', 2.6, 1, 'glint') : '') + tentAt(770, 168, 0.6) + tentAt(838, 168, 0.6) + fill('M 692 194 L 702 168 H 898 L 908 194 V 202 H 690 Z', 'hill') + drawn('M 690 200 L 750 34 L 770 34 C 762 96 744 150 712 200 Z M 910 200 L 850 34 L 832 34 C 838 96 856 150 888 200 Z', 'edge', 1.5);
+  o += drawn('M 130 200 H 1470 L 1600 214 V 244 H 0 V 214 Z', 'hill', 1.4) + line('M 800 8 V 34 M 560 212 V 10 M 1040 212 V 10', 8) + line('M 560 212 V 10 M 1040 212 V 10', 4.4, 1, 'roof') + line('M 560 36 H 1040', 5) + line('M 560 36 H 1040', 2.4, 1, 'roof');
+  o += swordOn(610, 36, 0.9) + swordOn(660, 36, 0.9) + swordOn(936, 36, 0.9) + sackHung(988, 36) + shieldAt(456, 208, 0.98, v.year) + shieldAt(1150, 208, 0.98, v.year) + shieldAt(1190, 210, 0.98, v.year) + helmet(414, 200, 1) + helmet(1232, 204, 1);
+  o += asleep(620, 214, 0.9, 'toga2') + asleep(990, 214, 0.9, 'near', true) + sits({ cloth: v.turn ? 'edge' : 'red', head: 'hair', arm: 'out' }, 726, 234, 1.12) + sits({ cloth: 'toga2', head: 'hair', arm: 'out' }, 880, 234, 1.12, true);
+  o += drawn('M 774 236 H 836 L 830 222 H 780 Z', 'roof', 1.5) + line('M 792 227 h .1 M 806 229 h .1 M 818 226 h .1', 4.4, 1, 'marble') + asleep(470, 240, 1.06, 'roof') + mate(1040, 238, 1.04, 'red', true) + basket(1110, 238, 1.1, 'gold') + sack(1150, 240, 1);
+  return o + (v.night ? lamp(960, 240, 74) : '');
+};
+const sackHung = (x: number, y: number): string => put(line('M 0 0 V 12', 2.2) + drawn('M -10 12 H 10 C 20 26 18 44 0 46 C -18 44 -20 26 -10 12 Z', 'toga2', 1.4) + line('M -7 14 C -10 26 -8 36 -4 42 M 6 14 C 9 26 8 36 5 42', 1, 0.7), x, y, 1);
+/** two beds, one over the other, against the wall of a barrack room */
+const bunks = (x: number, y: number, k: number, who: boolean, flip = false): string => put(line('M -104 0 V -128 M 104 0 V -128', 9) + line('M -104 0 V -128 M 104 0 V -128', 5, 1, 'roof') + drawn('M -108 -34 H 108 V -24 H -108 Z M -108 -100 H 108 V -90 H -108 Z', 'roof', 1.6) + F.g(asleep(0, 0, 1, 'toga2'), 'translate(0 -34)')
+  + (who ? F.g(asleep(0, 0, 1, 'near'), 'translate(0 -100)') : F.g(drawn('M -92 -12 H 92 V 0 H -92 Z', 'gold', 1.3) + drawn('M 40 -28 C 56 -34 84 -32 90 -12 H 34 Z', 'near', 1.4), 'translate(0 -100)')), x, y, k, flip);
+/** a room of a barrack block: a hearth, beds along the walls, the kit on its pegs, and the tiles overhead */
+const barrack: Draw = (v) => {
+  let o = fill(rect(0, 0, W, H), 'shade') + hatch(rect(0, 0, W, H), 'h2', 0.7) + drawn(rect(250, 26, 1100, 150), 'wall', 1.7) + hatch(rect(250, 26, 1100, 40), 'h1', 0.7) + fill(rect(250, 132, 1100, 44), 'roof', ' opacity=".55"') + line('M 250 132 H 1350 M 250 26 L 0 -30 M 1350 26 L 1600 -30 M 250 176 L 0 222 M 1350 176 L 1600 222', 1.4);
+  let beam = ''; for (let i = -5; i <= 5; i++) beam += `M ${800 + i * 104 - 7} 26 L ${800 + i * 140 - 12} -6 H ${800 + i * 140 + 12} L ${800 + i * 104 + 7} 26 Z `; o += drawn(beam, 'roof', 1.3) + drawn(rect(240, 20, 1120, 9), 'roof', 1.4) + drawn('M 250 176 H 1350 L 1600 222 V 244 H 0 V 222 Z', 'edge', 1.4) + line('M 300 188 H 1300 M 200 206 H 1400 M 120 226 H 1480', 0.9, 0.45);
+  // the hearth in the back wall, a pot on its irons, a shelf over it
+  o += drawn(rect(728, 70, 144, 110), 'stone', 1.7) + hatch(rect(728, 70, 144, 110), 'brick', 0.8) + drawn('M 748 180 V 122 a 52 34 0 0 1 104 0 V 180 Z', 'hole', 1.6) + fire(800, 178, 0.92) + line('M 760 134 H 840', 2.4) + drawn('M 786 134 C 780 148 786 158 792 158 H 812 C 818 158 822 148 816 134 Z', 'near', 1.3) + drawn(rect(716, 60, 168, 11), 'roof', 1.5) + jar(744, 60, 0.6) + drawn('M 778 60 c -5 -4 -5 -11 -1 -14 h 16 c 4 3 4 10 -1 14 Z M 812 60 v -11 h 20 v 11 Z', 'toga2', 1.2) + helmet(858, 56, 0.72);
+  o += windowAt(1052, 44, 54, 40, v) + line('M 520 50 H 700 M 900 50 H 1020', 4) + line('M 520 50 H 700 M 900 50 H 1020', 2, 1, 'roof') + swordOn(546, 50, 0.96) + swordOn(596, 50, 0.96) + shieldAt(660, 128, 0.92, v.year) + swordOn(926, 50, 0.96) + sackHung(976, 50);
+  o += bunks(500, 222, 1.02, !v.turn) + bunks(1140, 222, 1.02, !!v.turn, true);
+  o += bench(690, 238, 100, 18) + sits({ cloth: 'red', head: 'hair', arm: 'out' }, 726, 226, 1.1) + table(784, 238, 104, 34) + line('M 812 200 h .1 M 826 201 h .1 M 852 200 h .1', 4.4, 1, 'marble') + drawn('M 864 204 v -11 h 12 v 11 Z', 'edge', 1.2) + sits({ cloth: 'toga2', head: 'hair', arm: 'out' }, 934, 238, 1.1, true) + mate(1010, 238, 1.04, 'red', true, v.season === 'winter' ? 'near' : undefined);
+  return o + (v.night ? lamp(630, 238, 92) : '');
+};
+
+export const MORE: Partial<Record<PlaceId, Draw>> = { morning, loom, library, desk, kitchen, chamber, summer, doorstep, tavern, wedding, rostra, basilica, steps, comitium, mess, barrack, portico, cloakroom, runners, docks, yard, highway, watchfires, field, siege, river };

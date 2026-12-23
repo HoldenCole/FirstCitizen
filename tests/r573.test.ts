@@ -62,7 +62,7 @@ describe('the place at the head of an event is where its scene happens', () => {
     expect(drawn('dream', {}, away('camp'))).toBe('tent');
     expect(drawn('dream', {}, away('province'))).toBe('study');
     expect(drawn('letter', {}, away('rome', true))).toBe('study');
-    expect(drawn('letter', {}, away('camp'))).toBe('tent');
+    expect(drawn('letter', {}, away('camp'))).toBe('mess'); // he is a man of the ranks in this state, and has no commander's tent to himself (R601c)
     expect(drawn('earthquake', {}, away('exile'))).toBe('town');
     expect(drawn('chariot_races', {}, away('province'))).toBe('arena');
     expect(drawn('iter_caupona', {}, away('road'))).toBe('tavern');

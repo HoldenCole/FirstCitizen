@@ -61,6 +61,7 @@ import { COURSES } from '../data/schools';
 import { FocusBar } from './focus';
 import { followedOf, patron } from '../engine/tiroPatronus';
 import { BOARD_BY_ID } from '../engine/boards';
+import { dated } from '../data/datedThings';
 import { vowLine } from '../engine/propositumState';
 import { MAX_FRIENDS } from '../engine/childhood';
 
@@ -167,7 +168,7 @@ export function Overview({ s }: { s: GameState }) {
   const vow = vowLine(s);
   const goalsCard = (
     <div class="card hl ov-next">
-      {vow && <><h3>What you want</h3><p class="ov-vow">{vow.head}</p><p class="small muted ov-vow-state">{vow.state} What would settle it: {vow.means}.</p></>}
+      {vow && <><h3>What you want</h3><p class="ov-vow">{vow.head}</p><p class="small muted ov-vow-state">{vow.state}{vow.settle}</p></>}
       <h3>What next?</h3>
       <ul style={{ margin: 0, paddingLeft: 18 }}>
         {goals.map((g, i) => <li key={i}><Goal text={g} /></li>)}
@@ -899,7 +900,7 @@ export function annalsText(s: GameState): string {
     const who = a.who ? `${a.who}${a.age > 0 ? `, aged ${a.age}` : ''}` : '';
     return `${gen}${[title, a.consuls, who].filter(Boolean).join('\n')}\n${a.lines.map((l) => `  · ${l}`).join('\n')}`;
   }).join('\n\n');
-  return `${head}\n\n${body}\n`;
+  return dated(`${head}\n\n${body}\n`, s.year); // as the page itself is turned (ui/datedWords.ts)
 }
 
 /** A button that puts a page's plain text on the clipboard, or in a file where there is no clipboard. */

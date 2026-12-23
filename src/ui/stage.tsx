@@ -69,7 +69,7 @@ function Side({ s, v, them }: { s: GameState; v: StageView; them?: boolean }) {
     <div class={`st-side ${them ? 'st-them' : 'st-us'}`}>
       {figure && <div class="st-person"><Figure v={v} /><div class="st-name">{v.against}</div></div>}
       {them && !list.length && !figure && v.against && <div class="st-person"><div class="st-name">{v.against}{v.kind === 'funeral' && <span>the dead</span>}</div></div>}
-      {list.map((x) => <div class={`st-person ${v.me && !them && x === list[0] ? 'st-mine' : ''}`} key={x.id || x.name}>{s.people[x.id] ? <Portrait p={s.people[x.id]} s={s} /> : <General v={v} />}<div class="st-name">{s.people[x.id] ? shortName(s.people[x.id]) : x.name}{x.role && <span>{x.role}</span>}</div></div>)}
+      {list.map((x) => <div class={`st-person ${v.me && !them && x === list[0] ? 'st-mine' : ''}`} key={x.id || x.name}>{s.people[x.id] ? <Portrait p={s.people[x.id]} s={s} /> : <General v={v} />}<div class="st-name"><u>{s.people[x.id] ? shortName(s.people[x.id]) : x.name}</u>{x.role && <span>{x.role}</span>}</div></div>)}
     </div>
   );
 }
@@ -155,7 +155,7 @@ function countView(s: GameState, v: StageView, t: Tally, k: number): StageView {
   const c = counted(t, k), b = counted(t, Math.max(0, k - 1)), over = k >= t.beats.length;
   const men = (x: number) => (t.need ? Math.min(SIDE + 5, Math.ceil((SIDE * x) / t.need)) : 0);
   const says = !t.need ? '' : t.unit === 'floor' ? (k ? `${c.yours} with you, ${c.his} against you${over ? '' : `, and ${t.beats.slice(k).reduce((a, x) => a + x.n, 0)} still to move`}.` : `There are ${t.beats.reduce((a, x) => a + x.n, 0)} men in the House.`) : over ? `You have ${c.yours} of ${c.n} ${t.unit}. ${t.need} were needed.` : k ? `You have ${c.yours}, and need ${t.need}.` : `${t.need} ${t.unit} are needed.`;
-  return { ...v, unit: 'none', groups: [], says, them: over || t.unit === 'floor' ? v.them : facing(s, t), ...(t.need || over ? { poll: { phase: over && t.unit !== 'floor' ? t.end : 'count' as const, mine: men(c.yours), his: men(c.his), was: [men(b.yours), men(b.his)] as [number, number] } } : {}) };
+  return { ...v, unit: 'none', groups: [], says, them: over || t.unit === 'floor' ? v.them : facing(s, t), ...(t.need || over ? { poll: { phase: over && t.unit !== 'floor' ? t.end : 'count' as const, mine: men(c.yours), his: men(c.his), was: [men(b.yours), men(b.his)] as [number, number], ...(t.unit === 'floor' ? { left: t.beats.slice(k).reduce((a, x) => a + x.n, 0) / Math.max(1, t.beats.reduce((a, x) => a + x.n, 0)) } : {}) } } : {}) };
 }
 const WAITING: Record<Tally['unit'], string> = {
   tribes: 'The last men are over the bridges, and the baskets go up to the platform. The herald will cry the thirty-five tribes in the order of the lot, and any man who has eighteen of them is elected.',

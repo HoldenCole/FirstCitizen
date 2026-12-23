@@ -35,7 +35,7 @@ import type { Exterus, GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp } from './rng';
 import * as fx from './effects';
-import { age, fullName, log, player, shortName, yearLabel } from './util';
+import { age, fullName, log, player, shortName, yearLabel, inHand } from './util';
 import { absMonth } from './courts';
 import { quitService } from './exsiliumState';
 import { playerDies } from './family';
@@ -381,7 +381,7 @@ function ransomBlock(s: GameState): string | null {
   const c = captorOf(s.sflags.capt);
   if (c.ransom !== 'house' && s.flags.captSold === undefined) return whyOf(s, c) ?? 'No ransom is asked.';
   const price = s.flags.captPrice ?? 0;
-  return s.player.money < price ? `Your house has ${den(Math.max(0, Math.round(s.player.money)))}; the price is ${den(price)}.` : null;
+  return s.player.money < price ? `Your house ${inHand(s, 'has')}; the price is ${den(price)}.` : null;
 }
 
 /** Out of the rout alive. A man of Cannae has the Senate's judgement still to face: the soldier is held for the decree
@@ -450,7 +450,7 @@ ev.capt_season = {
     const sold = s.flags.captSoldNews && c.sold ? `${c.sold.line}\n\n` : '';
     const served = s.flags.captServed && c.serve ? ` ${c.serve.line}.` : '';
     const a = age(s, player(s));
-    return `${seasonOf(s.month)} of ${yearLabel(s.year)}, ${heldFor(s)} after you were taken. You are ${a} years old.\n\n${sold}You are held in ${s.sflags.captAt ?? c.camp}.${served} Your house has ${den(Math.max(0, Math.round(s.player.money)))}.`;
+    return `${seasonOf(s.month)} of ${yearLabel(s.year)}, ${heldFor(s)} after you were taken. You are ${a} years old.\n\n${sold}You are held in ${s.sflags.captAt ?? c.camp}.${served} Your house ${inHand(s, 'has')}.`;
   },
   options: [
     {

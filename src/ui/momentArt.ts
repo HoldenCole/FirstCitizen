@@ -39,7 +39,7 @@ const general = (c: Cast, man: F.Look, x: number, y: number, k: number, stride: 
 /** The count, on the Campus or on the floor of the House. */
 function count(v: StageView, c: Cast): string {
   c.box(500, 340, 1100, 600);
-  if (v.look.set === 'curia') return `${curia(v, c, true)}${sides(v, c)}${you(c, 800, 606, 1.6)}`;
+  if (v.look.set === 'curia') return `${curia(v, c, v.poll!.left ?? 1)}${sides(v, c)}${you(c, 800, 606, 1.6)}`;
   return `${pens(c, 3)}${sides(v, c)}${you(c, 800, 612, 1.62)}`;
 }
 /** A man on the shoulders of four, and everybody's arms up. */

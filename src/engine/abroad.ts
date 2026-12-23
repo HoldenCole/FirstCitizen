@@ -17,7 +17,7 @@ import { idesCame } from './timeline';
 import { EVENTS, fitting, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, pick, rand } from './rng';
-import { addOpinion, addYears, age, log, netWorth, player, shortName, stat, yearLabel, yearsBetween } from './util';
+import { addOpinion, addYears, age, log, netWorth, player, shortName, stat, yearLabel, yearsBetween, inHand } from './util';
 import { factionName, taxFarmers } from './factionNames';
 import * as fx from './effects';
 import { atWarWithRome, attitudeWord, foreignOf, foreignView, mightWord, powersNow, regardWord, rulerNow } from './foreignState';
@@ -256,7 +256,7 @@ function letterBar(s: GameState, d: PowerDef): string | undefined {
     return `You wrote to ${d.name} ${ago === 0 ? 'this month' : `${ago} month${ago === 1 ? '' : 's'} ago`}: another letter so soon would read as begging (wait ${wait} more month${wait === 1 ? '' : 's'}).`;
   }
   const g = letterGift(s, d.id);
-  if (s.player.money < g) return tokenLetter(s, d.id) ? `Even a token costs ${den(g)}, and you have ${den(Math.max(0, Math.floor(s.player.money)))}.` : `The gift costs ${den(g)}.`;
+  if (s.player.money < g) return tokenLetter(s, d.id) ? `Even a token costs ${den(g)}, and you ${inHand(s)}.` : `The gift costs ${den(g)}.`;
   return undefined;
 }
 function letterDetail(s: GameState, d: PowerDef): string {
@@ -1251,7 +1251,7 @@ function destBar(s: GameState, t: Dest, place?: PlaceId): string | undefined {
     if (s.year >= -30 && pc.senator && !leave) return `Since Egypt became Caesar's, no senator may set foot in it without his leave (his opinion of you ${SEASON.egyptLeave} or better, or his friendship), and you do not have it.`;
   }
   if (t.w.way !== 'road' && seaSeason(s.month) === 'closed') return 'The sea is shut from November to the end of March: no ship sails until April.';
-  if (s.player.money < t.cost) return `You need ${den(t.cost)} for the journey, and you have ${den(Math.max(0, Math.floor(s.player.money)))}.`;
+  if (s.player.money < t.cost) return `You need ${den(t.cost)} for the journey, and you ${inHand(s)}.`;
   return undefined;
 }
 /** Where he can go this season: each guest-friend's court not at war with Rome (the Ptolemies' is Alexandria), then the

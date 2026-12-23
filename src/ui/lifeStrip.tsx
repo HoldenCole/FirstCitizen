@@ -18,12 +18,12 @@ function asHeWas(s: GameState, p: Person, a: number, last: number): { s: GameSta
 
 export function LifeStrip({ s, dead, last, heir }: { s: GameState; dead: Person; last: number; heir?: Person }) {
   return (
-    <div class="life-strip" role="img" aria-label={`${shortName(dead)} through his life${heir ? `, and ${shortName(heir)}, who follows him` : ''}`}>
+    <div class="life-strip" role="img" aria-label={`${shortName(dead)} through his life${heir ? `, and ${shortName(heir)}, who follows him` : ''}`}><div>
       {agesOf(last).map((a) => {
         const x = asHeWas(s, dead, a, last);
         return <figure key={a}><Portrait p={x.p} s={x.s} /><figcaption>{a === last ? `died at ${a}` : a}</figcaption></figure>;
       })}
       {heir && <figure class="heir"><Portrait p={heir} s={s} /><figcaption>you, {age(s, heir)}</figcaption></figure>}
-    </div>
+    </div></div>
   );
 }

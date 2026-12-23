@@ -20,7 +20,7 @@ import { addOpinion, log, player, sgn, shortName, stat } from './util';
 import { provinceNameIn } from '../data/world';
 import { reigningPrinceps } from './court';
 import { factionName, imperialNames } from './factionNames';
-import { scheduleTrial } from './courts';
+import { scheduleTrial, trialIs } from './courts';
 import * as fx from './effects';
 
 type Ctx = Record<string, string | number>;
@@ -62,7 +62,7 @@ function layCharge(s: GameState): void {
   delete s.sflags.protCharge;
   scheduleTrial(s, { charge: 'maiestas', prosecutorId: pros.id, defendantId: s.playerId, playerRole: 'defendant', strength: PROTECT.chargeStrength });
   const def = POWER_DEFS[id];
-  log(s, `${shortName(pros)} lays a charge of treason against you before the praetor: you marched out of your province into ${def ? def.name : 'a king\'s country'} without ${whoseWord(s)} word, as the law forbids a governor to do. The trial is set for next month.`, 'bad');
+  log(s, `${shortName(pros)} lays a charge of treason against you before the praetor: you marched out of your province into ${def ? def.name : 'a king\'s country'} without ${whoseWord(s)} word, as the law forbids a governor to do. The trial ${trialIs(s)}.`, 'bad');
 }
 /** The legions' loyalty moves (a command must stand); "" without one. */
 function loyalty(s: GameState, d: number): string {
