@@ -78,7 +78,7 @@ scene({
   choices: [
     { label: 'Read it again, exactly as it stands.', say: 'He cuts it. It takes up two lines and a half. "So it says that she did it," he says, "and it says that she didn\'t. And it\'s going to be up on a wall." He blows the dust out of the letters. "Well, they did pay for bronze"', gain: { up: 'learning', stress: 1 } },
     { label: 'Leave that part out.', risk: { p: 0.3, what: 'the clerk who checks it finds the place', say: 'The clerk from the Treasury reads with his finger. It stops exactly there. The whole plate has to be hammered flat, and he would like to know who was reading', gain: { money: -400, stress: 5, dig: -2 } }, say: 'One legion on the Danube will never know that Caesar has a mother. The cutter gives you a bronze letter P that he had left over, for a present', gain: { stress: -4 } },
-    { label: 'Pay him to cut a fifth one, for your own hall.', say: 'It goes up opposite the door. Visitors read it while they wait. Some of them get as far as Plancina, and you can always tell which', gain: { money: -600, dig: 3, inf: 1 } },
+    { label: 'Pay him to cut a fifth one, for you to keep.', say: 'You put it up by your own door. People read it while they wait. Some of them get as far as Plancina, and you can always tell which', gain: { money: -600, dig: 3, inf: 1 } },
     { label: 'Tell him that you are in a hurry.', say: 'You hear him ask the next man. The next man is from Gades, and reads it out in an accent. You often wonder what they made of it there', gain: { stress: -1 } },
   ],
 });
