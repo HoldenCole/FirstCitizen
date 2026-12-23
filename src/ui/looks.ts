@@ -59,7 +59,7 @@ export function bloodOf(s: GameState, p: Person, depth = 0): Blood {
 }
 
 /** everything needed to draw one portrait */
-export interface Portrayed { female: boolean; face: string; /** the same face when older, and how far he has gone towards it (0 to 1) */ older?: { face: string; by: number }; skin: number[]; eyes: string; hair?: string; hairRgb: number[]; beard?: string; beardRgb: number[]; dress: { part: string; rgb?: number[] }[]; wreath?: string; jewel?: string; /** the palla drawn up over the head, in its colour */ veil?: number[]; wall: number[] }
+export interface Portrayed { female: boolean; face: string; /** the same face when older, and how far he has gone towards it (0 to 1) */ older?: { face: string; by: number }; skin: number[]; eyes: string; hair?: string; hairRgb: number[]; beard?: string; beardRgb: number[]; dress: { part: string; rgb?: number[] }[]; wreath?: string; jewel?: string; /** the palla drawn up over the head, in its colour */ veil?: number[]; wall: number[]; /** how he looks at you: warmly (1), or coldly (-1) */ mood?: 1 | -1 }
 
 const byId = (l: Swatch[], id: string) => (l.find((x) => x.id === id) ?? l[0]).rgb;
 const mix = (a: number[], b: number[], t: number) => a.map((x, i) => Math.round(x + (b[i] - x) * t));
@@ -105,6 +105,8 @@ export function fashion(s: GameState, p: Person): { hair: string; beard: string;
 /** the wall behind him when nobody has chosen one */
 export const wallOf = (p: Person): number => (hash(p.id) >>> 7) % 6;
 const CURULE = new Set(['consul', 'praetor', 'censor', 'dictator']);
+/** What shows in a face: what this man thinks of you; in your own, only a hard time. */
+export const moodOf = (s: GameState, p: Person): 1 | -1 | 0 => (!p.alive ? 0 : p.id === s.playerId ? (s.player.stress >= 70 ? -1 : 0) : p.opinion >= 30 ? 1 : p.opinion <= -15 ? -1 : 0);
 export function portray(s: GameState, p: Person): Portrayed {
   const sp = coinSpec(s, p), female = p.gender === 'f', h = hash(p.id), b = bloodOf(s, p), l = p.look ?? {}, a = yearsOld(s, p), auto = fashion(s, p);
   const who = sp.child ? (female ? 'g' : 'b') : female ? 'f' : 'm';
@@ -125,7 +127,9 @@ export function portray(s: GameState, p: Person): Portrayed {
     : dress === 'toga' ? [{ part: caesar ? 'm_picta' : wide || a < 16 ? 'm_praetexta' : 'm_toga' }]
     : [{ part: 'm_tunic', rgb: cloth }, ...(dress === 'cloak' ? [{ part: 'm_cloak', rgb: wrap }] : [])];
   const line = `${female ? 'f' : 'm'}_${Math.floor(faceIndex(s, p) / perLine(female))}_${faceIndex(s, p) % perLine(female)}`, late = a >= 16 ? ageing(a, female) : undefined;
+  const mood = moodOf(s, p);
   return {
+    ...(mood && !small ? { mood } : {}),
     female, face: small ? `i_${Math.floor(faceIndex(s, p) / perLine(female))}_0_t` : `${line}_${ageBand(a, female)}`, ...(late ? { older: { face: `${line}_${late.band}`, by: late.by } } : {}),
     skin: at(SKINS, l.skin ?? b.skin).rgb, eyes: l.eyes ?? b.eyes,
     hair: hair === 'none' ? undefined : `${small ? 'i' : who}_${hair}`, hairRgb, beard: beard === 'none' ? undefined : `m_${beard}`, beardRgb: mix(hue, HUES[8].rgb, Math.min(1, grey * 1.15) * 0.9),
