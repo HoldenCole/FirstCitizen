@@ -364,6 +364,7 @@ import { owedScene } from './casusState';
 import { amiciAfricaeMonthly } from './amiciAfricae';
 import { institorMonthly } from './institor';
 import { mercatorMonthly } from './mercator';
+import { lisBegin, lisMonthly, lisYields } from './lis';
 import { primordiaBegin, primordiaMonthly } from './primordia';
 
 export interface MonthReport {
@@ -500,6 +501,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
 }
 
 function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): MonthReport {
+  lisBegin(s); // the one long matter of his first two years, and who the enemy is (R703): no dice
   primordiaBegin(s); // what this life opens with, and what it keeps for later (R575)
   throneSeen(s);
   const purse = s.player.money;
@@ -637,6 +639,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   familyVoicesMonthly(s);
   pontifexMonthly(s);
   creditorsMonthly(s);
+  lisMonthly(s); // its next scene, before the others are chosen (R703): no dice
   courtsEveMonthly(s);
   witnessMonthly(s); // the other side's witness, a month before your trial (only if the eve brought nothing)
   // The story hooks below each give way when an event is already waiting, so whichever runs first wins the month.
@@ -864,6 +867,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   holdThroneNews(s); // who rules now is told by its scene first, and by the log after it (R556)
   feastInItsPlace(s);
   magnaMonthly(s); // one person through the whole of a great post, and once more after it (R612): no dice
+  lisYields(s); // …and it gives way to a great day in the same month
   thinYear(s); // from forty-five on no quarter at home goes by with nothing in it (R612): no dice
   if (s.pending.length) s.flags.sceneMonth = s.stats.monthsPlayed;
   return report;

@@ -277,6 +277,7 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     if (c && s.flags.escortVotesYear === c.year && s.flags.escortVotes) parts.push(['Your escort to the Forum', s.flags.escortVotes]);
     if (c && s.flags.wallVotesYear === c.year && s.flags.wallVotes) parts.push(['Notices on the walls', s.flags.wallVotes]);
     if (c && s.flags.sodalVotesYear === c.year && s.flags.sodalVotes) parts.push([senateChooses(s) ? 'Your club\'s friends' : 'A club in the tribes', s.flags.sodalVotes]);
+    if (c && s.flags.lisVotesYear === c.year && s.flags.lisVotes) parts.push(['The old quarrel of your first years', s.flags.lisVotes]); // engine/lis.ts
     if (c && s.flags.promisesBroken) parts.push(['Promises you broke before', -2 * s.flags.promisesBroken]);
     const ius = iusLiberorumPart(s); if (ius) parts.push(ius);
     const trib = tribusPart(s); if (trib) parts.push(trib);

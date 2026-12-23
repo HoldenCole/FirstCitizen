@@ -4,6 +4,7 @@
 // A son took up his father's enmities, and was praised for it: the young Luculli prosecuted the man who had accused their
 // father (Plutarch, Lucullus 1; Cicero, On Duties 2.50).
 import { waits } from './primordiaState';
+import { lisOf, lisRuns } from './lisState';
 import type { Family, GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { told, type Pick } from './scenae';
@@ -110,8 +111,10 @@ EVENTS.inim_mater = told({ id: 'inim_mater', image: '🕯', title: () => 'What t
     if (!t || !e || !y) return undefined;
     const off = highestOffice(e), she = m ? 'your mother' : 'the old nurse', She = m ? 'Your mother' : 'The old nurse', him = `${fullName(e)}, who is ${age(s, e)}${off ? `, and has been ${OFFICES[off].name.toLowerCase()}` : ''}`;
     const young = y.id === e.id ? 'He has nobody to come after him yet, so he has time for you.' : `Then there is ${shortName(y)}, who is ${age(s, y)}. ${t.same ? 'Whatever you stand for, he will stand for, and in the same year if they can manage it.' : 'He does what he is told in that house, and has been told about you.'}`;
+    // the one whom he will have to deal with (engine/lis.ts), if it is neither of these
+    const l = lisOf(s), third = l && s.people[l.foe], look = third?.alive && third.familyId === e.familyId && !l!.end ? ` ${third.id === e.id || third.id === y.id ? `It is ${shortName(third)}` : `And there is ${fullName(third)}, who is ${age(s, third)}. It is ${third.gender === 'f' ? 'she' : 'he'}`} who has been asking about you.` : '';
     return {
-      text: `The house is quiet by the ninth hour. ${She} is folding your father's other toga, the one that he was not carried out in, and it is taking her a long time.\n\n"You had better know who they are," she says. The head of the ${t.G} is ${him}. He laughs in court, before the other man has finished. ${young}\n\n"They will not come with sticks," says ${she}. "It is not that. They will wait until there is something that you want." You ask her what it was about. She says that she had asked your father that every year, and that he used to go red, and look for his shoes.`,
+      text: `The house is quiet by the ninth hour. ${She} is folding your father's other toga, the one that he was not carried out in, and it is taking her a long time.\n\n"You had better know who they are," she says. The head of the ${t.G} is ${him}. He laughs in court, before the other man has finished. ${young}${look}\n\n"They will not come with sticks," says ${she}. "It is not that. They will wait until there is something that you want." You ask her what it was about. She says that she had asked your father that every year, and that he used to go red, and look for his shoes.`,
       opts: [
         { say: 'Ask her what she would do.', then: `She stops folding. "I should send a dish of something," she says, "when they have a birth. Not to him. To her." She looks at you, to see if you are laughing. "Nobody has ever asked me," says ${she}. You find out afterwards that she knows the birthdays of all their children`, g: { ...(m ? { op: 8, said: 'You asked her what she would do' } : {}), influence: 2 }, k: 'asked' },
         { say: 'Say that it stops with you.', then: `"He said that," she says. "In the garden. He was nineteen." She finishes the toga, and puts it at the bottom of the chest, and then she thinks again and puts it on the top`, g: { ...(m ? { op: 4, said: 'You said that the old feud would stop with you' } : {}), stress: -2 }, k: 'stops' },
@@ -125,7 +128,11 @@ EVENTS.inim_mater = told({ id: 'inim_mater', image: '🕯', title: () => 'What t
 /** Wired into turn.ts: one scene every two years or so, in a quiet month. No dice. */
 export function inimicitiaeMonthly(s: GameState): void {
   if (s.stats.monthsPlayed <= 3 && s.player.generation === 1 && !s.gameOver && s.sflags.inheritedFoe && !s.sflags.inimDid && s.sflags.background !== 'heir' && age(s, player(s)) <= 18 && home(s) && theirs(s) && !s.pending.some((p) => p.eventId === 'inim_mater')) s.pending.unshift({ eventId: 'inim_mater', ctx: {} });
+  // while the one long matter with a man of theirs is being fought (engine/lis.ts), these wait: they are the years after it
+  if (lisRuns(s)) { s.flags.inimAt = absMonth(s); return; }
   if (s.gameOver || s.pending.length || !s.sflags.inheritedFoe || s.sflags.inimEnd || !home(s) || !theirs(s)) return;
+  // …and what lay between the houses he has found out in it already
+  if ((lisOf(s)?.mark ?? 'lapsed') !== 'lapsed' && INIM[s.flags.inimN ?? 0]?.id === 'causa') s.flags.inimN = (s.flags.inimN ?? 0) + 1;
   const now = absMonth(s), n = s.flags.inimN ?? 0;
   s.flags.inimAt ??= now;
   // the houses have made their peace by another road (engine/houses.ts), or the player has carried theirs off
