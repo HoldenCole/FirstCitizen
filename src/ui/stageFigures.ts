@@ -132,7 +132,7 @@ export function warrior(o: Look): string {
   const body = 'M -8 -79 C -12 -70 -11 -58 -9 -48 L -13 -29 C -5 -26 5 -26 12 -29 L 8 -48 C 11 -58 10 -71 6 -79 Z';
   out += drawn(body, tun, 1.5) + line('M -6 -46 L -9 -30 M 0 -46 V -28 M 5 -46 L 7 -30', 0.9, 0.6);
   const coat = 'M -8.5 -79 C -12.5 -70 -11.5 -58 -9.5 -47 L -11 -37 H 10 L 8.5 -47 C 11.5 -58 10.5 -71 6.5 -79 Z';
-  if (o.coat === 'mail') out += drawn(coat, 'stone', 1.4) + hatch(coat, 'h2', 1) + line('M -10 -49 H 9', 2.6, 1, 'near');
+  if (o.coat === 'mail') out += drawn(coat, 'stone', 1.4) + hatch(coat, 'mail', 1) + line('M -10 -49 H 9', 2.6, 1, 'near');
   if (o.coat === 'scale') { let sc = ''; for (let y = -74; y < -38; y += 5) sc += `M -10 ${y} q 2.5 4 5 0 q 2.5 4 5 0 q 2.5 4 5 0 q 2.5 4 4 0 `; out += drawn(coat, 'marble', 1.4) + line(sc, 0.9, 0.85); }
   if (o.coat === 'plate') out += drawn('M -8.5 -79 C -12.5 -70 -11.5 -58 -9.5 -48 H 8.5 C 11.5 -58 10.5 -71 6.5 -79 Z', 'marble', 1.4) + line('M -11 -69 C -4 -66 4 -66 10 -69 M -11 -63 C -4 -60 4 -60 10.6 -63 M -10.4 -57 C -4 -54 4 -54 10 -57 M -9.6 -51 C -4 -49 4 -49 9 -51', 1.1) + drawn('M -12 -72 C -11 -80 -3 -82 0 -78 L -2 -69 Z', 'marble', 1.2) + line('M -9 -48 H 8.5', 3, 1, 'near') + line('M -5 -46 L -7 -34 M 0 -46 V -33 M 5 -46 L 6 -34', 2.4, 1, 'near');
   out += head(o.helm, !!o.beard, o.plume ?? 'red', o.own);

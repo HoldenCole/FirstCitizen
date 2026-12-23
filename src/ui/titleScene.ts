@@ -261,7 +261,7 @@ function foreground(): string {
   return out + line(chips, 0.9, 0.5) + pine() + `<g class="ts-man">${citizen()}</g>`;
 }
 
-export const DEFS = `<defs>${ruling('h1', 5, 0.55, -28)}${ruling('h2', 3.6, 0.85, -28)}${ruling('v', 2.6, 0.7, 90)}${ruling('tile', 3.2, 0.7, 72)}${ruling('soft', 4.2, 0.8, 38)}<pattern id="ts-brick" width="18" height="10" patternUnits="userSpaceOnUse"><path d="M 0 .5 H 18 M 0 5.5 H 18 M 4 0 V 5 M 13 5 V 10" stroke="var(--ts-ink)" stroke-width=".6" fill="none"/></pattern></defs>`;
+export const DEFS = `<defs>${ruling('h1', 5, 0.55, -28)}${ruling('h2', 3.6, 0.85, -28)}${ruling('v', 2.6, 0.7, 90)}${ruling('tile', 3.2, 0.7, 72)}${ruling('soft', 4.2, 0.8, 38)}<pattern id="ts-mail" width="3" height="3.2" patternUnits="userSpaceOnUse"><path d="M .2 1.1 a 1.3 1.2 0 0 0 2.6 0 M -1.3 2.7 a 1.3 1.2 0 0 0 2.6 0 M 1.7 2.7 a 1.3 1.2 0 0 0 2.6 0" stroke="var(--ts-ink)" stroke-width=".5" fill="none"/></pattern><pattern id="ts-brick" width="18" height="10" patternUnits="userSpaceOnUse"><path d="M 0 .5 H 18 M 0 5.5 H 18 M 4 0 V 5 M 13 5 V 10" stroke="var(--ts-ink)" stroke-width=".6" fill="none"/></pattern></defs>`;
 
 let made: string | undefined;
 /** the whole plate, as five sheets to be laid over one another */
