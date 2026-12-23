@@ -44,6 +44,7 @@ import { regesComitesMonthly } from './regesComites';
 import { captivitasMonthly } from './captivitas';
 import { cannensesMonthly } from './cannenses';
 import { SOLDIER_RANKS, soldierMonthly } from './soldier';
+import { castraMonthly } from './vitaCastrensis';
 import { seasonMonthly } from './season';
 import { citizenshipMonthly } from './citizenship';
 import { allowance, allowanceLabel, heirMonthly } from './heir';
@@ -817,6 +818,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   checkAchievements(s);
   leadershipMonthly(s);
   checkEra(s);
+  castraMonthly(s); // twenty-five years in a fort: a scene now and then, and the last roll call (engine/vitaCastrensis.ts, R586); no dice
   hingeDaysMonthly(s); // the great days lived scene by scene, set round the arcs' own (engine/hingeDays.ts, R538b)
   westMonthly(s); // Britain and Africa, let go (engine/romaUltima.ts, R556)
   civilWarMonthly(s);

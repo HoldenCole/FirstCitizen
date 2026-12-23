@@ -5,6 +5,7 @@ import type { GameState } from './types';
 import * as fx from './effects';
 import { inWords } from './house';
 import { motherNow, steady } from './intima';
+import { BRONZE_FROM, fortAge } from './castellumState';
 import { gentes, player, yearLabel } from './util';
 
 /** What they are talking about, that January: one matter, as a man in a hall would put it. */
@@ -48,14 +49,14 @@ export const said = (s: GameState, i: 0 | 1 | 2, ...rest: string[]): string => f
 
 /** The other beginning: the first night in a tent (the levy, the allied cohort, the auxiliaries, the emperors' legions). */
 export function levyText(s: GameState, where: string): string {
-  const sol = s.player.soldier!, pc = player(s), name = `${pc.praenomen} ${pc.nomen}`;
+  const sol = s.player.soldier!, pc = player(s), fort = fortAge(s), name = `${pc.praenomen} ${pc.nomen}`;
   const came = sol.unit === 'ala'
     ? 'Your town was told how many men to send to Rome\'s war, and you were one of the number. You will stand in the same line as the Romans, with the same shield. They have a vote, when they get home, and more of the plunder. A Roman told you this, on the first day, so that there should be no misunderstanding.'
     : sol.unit === 'auxilia'
-    ? 'It is not the name that your mother calls you by. The clerk could not spell that one, and gave you this. It is for twenty-five years, and at the end of it there is a piece of bronze which says that you are a Roman, and that your children are. You have asked to see one. Nobody here has got that far.'
+    ? `It is not the name that your mother calls you by. The clerk could not spell that one, and gave you this. ${s.year >= BRONZE_FROM ? 'It is for twenty-five years, and at the end of it there is a piece of bronze which says that you are a Roman, and that your children are. You have asked to see one. Nobody here has got that far.' : fort ? 'It is for twenty-five years. Some men are made Romans at the end of it, if Caesar has heard of them. You have asked who. Nobody here can think of one.' : 'It is for as long as the war lasts. Some men are made Romans at the end of it, if a general has seen them do something foolish and live. You have asked who. Nobody here can think of one.'}`
     : s.era === 'principate'
     ? 'Nobody made you come. There were five of you at home, and the farm feeds four. The legion pays in silver, less the boots, the shield, the sword and the hay for the beds, and you are in its debt already.'
     : 'The recruiting officers stood up in the market with a list. Your father\'s name was on it, and he is dead, and they looked at you, and said that you were big for sixteen. The sword is on loan.';
   const [a, ...rest] = sol.comrades;
-  return `${yearLabel(s.year)}. "${name}," says the clerk, and you are a soldier. ${came}\n\nThey have put you in ${where}, in a tent with seven others and a mule. ${rest.length ? `There is ${a}. There is ${rest.join(', and ')}. The rest have not said anything yet.` : `There is ${a}. The rest have not said anything yet.`}\n\nThe centurion holds up the lamp and looks at the eight of you for some time. "Two of you will be dead by the winter," he says. "See that it isn\'t the one who can cook." He takes the lamp away with him.\n\n"What did you come for?" says somebody, in the dark.`;
+  return `${yearLabel(s.year)}. "${name}," says the clerk, and you are a soldier. ${came}\n\nThey have put you in ${where}, ${fort ? `in a fort${sol.unit === 'auxilia' ? ' with a cohort of five hundred' : ''}, in a barrack room with seven others and one lamp` : 'in a tent with seven others and a mule'}. ${rest.length ? `There is ${a}. There is ${rest.join(', and ')}. The rest have not said anything yet.` : `There is ${a}. The rest have not said anything yet.`}\n\nThe centurion holds up the lamp and looks at the eight of you for some time. "Two of you will be dead by the winter," he says. "See that it isn\'t the one who can cook." He takes the lamp away with him.\n\n"What did you come for?" says somebody, in the dark.`;
 }

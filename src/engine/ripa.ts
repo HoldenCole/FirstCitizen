@@ -784,7 +784,11 @@ const MILITARY: RipaKind[] = ['governor', 'legate', 'prefect', 'tribune', 'centu
 /** The everyday scenes and who has them: the governor's own market is the go-between's (engine/vicinus.ts). */
 const STANDING: Record<string, RipaKind[]> = {
   raid: ALL, market: ['legate', 'prefect', 'procurator', 'tribune', 'centurion'], son: MILITARY, feast: ALL, grievance: ALL, ice: MILITARY, toll: ['procurator', 'prefect'],
+  bride: MILITARY, interpreter: ALL, horse: ALL, surgeon: MILITARY, trader: ALL, grain: ALL, games: MILITARY, coin: ALL, captive: ALL, stone: ALL,
 };
+/** No everyday scene comes to one man more than twice, however long he stands there (R586; flags ripaN_<kind>, his own). */
+export const RIPA_TWICE = 2;
+const spent = (s: GameState, k: string): boolean => (s.flags[`ripaN_${k}`] ?? 0) >= RIPA_TWICE;
 export const STANDING_SCENES = Object.keys(STANDING);
 
 /** The people a standing scene is with: raiders from the most hostile, the market and the toll from the friendliest,
@@ -800,7 +804,7 @@ function peopleFor(s: GameState, p: RipaPost, k: string): string | undefined {
 }
 /** Whether a standing scene can come now (pure, but for the people drawn in peopleFor). */
 function standingFits(s: GameState, p: RipaPost, k: string): boolean {
-  if (!STANDING[k].includes(p.kind)) return false;
+  if (!STANDING[k].includes(p.kind) || spent(s, k)) return false;
   if (k === 'ice') return !!FRONTIERS[p.prov]?.ice && [11, 0, 1].includes(s.month);
   if (k === 'son') return sonPeoples(s, p).length > 0;
   if (k === 'market' || k === 'toll') return tradersOf(s, p).length > 0;
@@ -815,7 +819,8 @@ const sonPeoples = (s: GameState, p: RipaPost): string[] => peaceful(s, p.prov).
 const tradersOf = (s: GameState, p: RipaPost): string[] => peaceful(s, p.prov).filter((id) => !(id === 'persia' && p.prov === 'syria' && s.year >= 299 && s.year <= 362));
 
 /** The openings each standing scene can have, chosen when it is queued, never the last two shown in a life. */
-const OPENINGS: Record<string, number> = { raid: 3, market: 3, son: 2, feast: 2, grievance: 2, ice: 2, toll: 2 };
+const OPENINGS: Record<string, number> = { raid: 3, market: 3, son: 2, feast: 2, grievance: 2, ice: 2, toll: 2,
+  bride: 2, interpreter: 2, horse: 2, surgeon: 2, trader: 2, grain: 2, games: 2, coin: 2, captive: 2, stone: 2 };
 function rollOpen(s: GameState, k: string): number {
   const n = OPENINGS[k] ?? 1;
   const last = s.flags[`open_ripa_${k}`], before = s.flags[`open_ripa_${k}2`];
@@ -865,6 +870,7 @@ function maybeScene(s: GameState, post: RipaPost, am: number): void {
     c = chiefOf(s, post, id, k === 'son' || k === 'feast' || k === 'raid');
     if (!c) return;
     c.o = rollOpen(s, k);
+    s.flags[`ripaN_${k}`] = (s.flags[`ripaN_${k}`] ?? 0) + 1;
   }
   c.prov = post.prov;
   c.kind = post.kind;
@@ -1161,6 +1167,140 @@ const SCENES: Scene[] = [
         // the Prefect of Egypt is the governor there: it is Caesar who would hear
         riskFn: (s) => (s.player.post?.id === 'praef_aegypti' ? 'word of it reaches Caesar' : 'the governor hears of it'),
         note: 'paid you to have his traders\' goods back', says: (_s, c) => `The goods go back ${overTo(c)}, and ${den(500)} into your strongbox.` },
+    ] },
+  // ——— the second half of the everyday scenes (R586): one man on a river for twenty-five years had the same feast eight times ———
+  { id: 'bride', image: '💍', title: () => 'She Will Not Go Home',
+    text: (_s, c) => [
+      `A girl came in at the gate last night with one shoe. She is of ${tribe(c)}, and of ${poss(name(c))} own kin, and she has walked eleven miles to marry a trooper called Vitalis, who has gone the colour of cheese. This morning there are four horsemen outside. They are very polite. ${name(c)} would like her back, and says that there has been a misunderstanding about a loom.`,
+      `Trooper Vitalis has been learning the language of ${tribe(c)}, and everybody had been pleased with him. It turns out that he had a teacher. She is a niece of ${name(c)}, and she is sitting in your office with a bundle, and will not say anything to anybody but him. ${name(c)} has sent to ask, quite mildly, whether you have counted your guests.`,
+    ][Number(c.o) % 2 || 0],
+    answers: [
+      { label: 'Let her stay, and send the family a bride-price.', d: { money: -200, regard: 5 }, p: 0.2, risk: { raid: 4 }, riskText: 'her brothers do not think it enough', note: 'had a bride-price of you for a girl of his kin',
+        says: (_s, c) => `Two hundred denarii and a bronze pan go ${overTo(c)}. ${name(c)} keeps the pan by the door, and shows it to people.` },
+      { label: 'Send her home with an old soldier to see that she gets there.', d: { regard: 3, raid: -2 }, note: 'had a girl of his kin sent home by you',
+        says: () => 'She walks the whole way in front of him, and does not limp until she is out of sight of the gate. Vitalis is no use to anyone until the spring.' },
+      { label: 'Say that you have no such girl.', d: { regard: -7, raid: 3, stress: 2 }, note: 'was told by you that there was no such girl',
+        says: () => 'The horsemen look at the shoe, which is on your table. They thank you for your time.' },
+    ] },
+  { id: 'interpreter', image: '🗣', title: () => 'What Did He Say?',
+    text: (_s, c) => [
+      `${name(c)} of ${tribe(c)} has sent a man to speak about the grazing, and he speaks for as long as it takes to burn an inch of lamp-oil. "He says yes," says your interpreter. You have a groom from the far side who was holding the door. He tells you afterwards that the word for yes was not in it.`,
+      `You have paid the same interpreter for three years. Today there was a pedlar in the room who knows the speech of ${tribe(c)}, and he laughed in the wrong place. It appears that when ${name(c)} asks for something, you are told that it is a demand, and when you refuse it, ${he(c)} is told what it would cost.`,
+    ][Number(c.o) % 2 || 0],
+    answers: [
+      { label: 'Dismiss him, and learn enough of it yourself.', d: { regard: 6, stress: 3, learning: 1 }, note: 'was greeted by you in his own speech',
+        says: (_s, c) => `By the winter you can say good day, how much, and that is a lie. ${name(c)} makes you say the last one again, for ${his(c)} friends.` },
+      { label: 'Keep him, and have the groom hold the door every time.', d: { raid: -4, money: -60 }, note: 'found that you knew more of his talk than you let be seen',
+        says: () => 'You now hear everything twice, and the difference between the two is the most useful thing that you are told all year.' },
+      { label: 'Tell him that you know, and have his fees from him.', d: { money: 250, regard: -3 }, p: 0.25, risk: { raid: 4 }, riskText: 'he goes over to them with what he knows of the forts', note: 'heard you through a frightened interpreter',
+        says: () => 'He has it in a stocking. He becomes extremely exact, and tells you every time that a man coughs.' },
+    ] },
+  { id: 'horse', image: '🐎', title: () => 'Whose Horse Is It?',
+    text: (s, c) => [
+      `There is a grey mare in the yard, and two men who own her. One is a farmer from this side, who bred her. The other is of ${tribe(c)}, and has ridden her for two years, and bought her from a man who is dead. ${name(c)} has let it be known that ${he(c)} would be interested to see how Romans do this. The mare is eating the hedge.`,
+      `A trooper has known his own horse on ${lineOf(s, provOf(c))}, under somebody else. She was taken in a raid four years ago. The man on her back is of ${poss(name(c))} household, and says that she was a present. The mare has heard the trooper's voice, and is trying to get to him, and there are now some thirty people watching.`,
+    ][Number(c.o) % 2 || 0],
+    answers: [
+      { label: 'Turn her loose, and see whom she goes to.', d: { regard: 3, dignitas: 1 }, p: 0.3, risk: { regard: -5 }, riskText: 'she goes to a third man, who has a carrot', note: 'saw a horse judge her own case before you',
+        says: () => 'They stand at the two ends of the yard, and nobody is to call. It is talked of on both sides for years, and in most of the tellings you are taller.' },
+      { label: 'Give judgment by the law: what is stolen is never sold.', d: { regard: -4, merit: 3 }, note: 'lost a horse by the law of Rome',
+        says: () => 'It is a good law, and you read it out. The other man asks what he is to go home on.' },
+      { label: 'Buy her from both of them.', d: { money: -350, regard: 5 }, note: 'was paid by you for a horse that may not have been his',
+        says: () => 'They both go home content, and you have a grey mare. She bites.' },
+    ] },
+  { id: 'surgeon', image: '🩺', title: () => 'The Loan of a Surgeon',
+    text: (_s, c) => [
+      `${poss(name(c))} mother has something in her eye, and it has been there for a year. ${cap1(he(c))} has heard that you have a man in the camp who cuts them out with a needle. ${cap1(he(c))} does not say please, since that would be to ask; ${he(c)} says that it would be a pity if your surgeon never saw the country on the other side.`,
+      `A boy of ${tribe(c)} has a broken thigh, eight days old, and it has been set by an uncle. ${name(c)} asks for the loan of your surgeon. The surgeon says that he can do it. He also says that he has nineteen men in the hospital, and that if the boy dies he would like it in writing whose idea it was.`,
+    ][Number(c.o) % 2 || 0],
+    answers: [
+      { label: 'Send him, with his instruments and two orderlies.', d: { regard: 7, raid: -3 }, p: 0.2, risk: { regard: -10, stress: 4 }, riskText: 'it goes wrong under his hands', note: 'had the loan of your surgeon',
+        says: () => 'He is gone for five days. He comes back with a cheese the size of a shield, and tells you what they do for toothache.' },
+      { label: 'Let them bring the patient here.', d: { regard: 3, merit: 1 }, note: 'brought his sick to your hospital',
+        says: () => 'They come on a cart, with eleven relations. The relations camp under the wall and sing, softly, all night, so as to be no trouble.' },
+      { label: 'He is the army\'s surgeon, and he stays with the army.', d: { regard: -5 }, note: 'was refused your surgeon',
+        says: () => 'It is quite true. The surgeon says that it is quite true. He is short with everybody for a week.' },
+    ] },
+  { id: 'trader', image: '⚖', title: () => 'A Trader Does Not Come Back',
+    text: (_s, c) => [
+      `A trader called Epictas went over with a mule-load of cups, and the mule has come back. ${name(c)} of ${tribe(c)} sends you his ring, and the cups, which have been counted, and the names of two men. ${cap1(he(c))} asks whether you want the men or the fine. In ${his(c)} country one pays for a man in cattle, and it is thought the better way, since the widow can milk them.`,
+      `They have found Epictas the trader in a ditch, on the far side, with his purse still on him. So it was not for money. The word among ${tribe(c)} is that it was about a pair of scales. ${name(c)} says that ${he(c)} is sorry for it, and that ${he(c)} has a pair of the man's scales here, if you would like to try them.`,
+    ][Number(c.o) % 2 || 0],
+    answers: [
+      { label: 'Take the fine in cattle, for the widow.', d: { regard: 6, trade: 3, merit: -1 }, note: 'paid you in cattle for a dead trader',
+        says: () => 'It comes to fourteen head and a bull. The widow has never had anything to do with a cow. By the next summer she is selling you your own butter.' },
+      { label: 'Ask for the two men.', k: 'oratory', dc: 10, win: { raid: -4, merit: 3, regard: -2 }, lose: { regard: -6, raid: 2 }, note: 'gave up two men to you for a dead trader', noteLose: 'would not give up two men to you for a dead trader',
+        says: () => 'They come in by themselves, on foot. One of them has brought his own rope, in case there should be a charge for it.',
+        saysLose: (_s, c) => `${name(c)} regrets that they have gone to see an aunt. ${cap1(he(c))} does not know when they will be back. It is a very old aunt.` },
+      { label: 'Try the scales.', d: { trade: 5, regard: 3 }, p: 0.25, risk: { merit: -4 }, riskText: 'the other traders complain of you to your betters', note: 'saw you try a dead trader\'s scales',
+        says: () => 'They are an ounce out in every pound. You have a true pair hung up at the market, on a chain, and people come from some way off to weigh their children.' },
+    ] },
+  { id: 'grain', image: '🌾', title: () => 'A Thin Year Beyond',
+    text: (_s, c) => [
+      `It has rained since May, and on the far side the corn has gone black in the ear. ${name(c)} of ${tribe(c)} asks to buy grain. ${cap1(he(c))} does not say how bad it is. But the children who come to the gate to sell eggs have been coming without the eggs, and just standing there.`,
+      `${name(c)} of ${tribe(c)} sends to ask what you do with the barley that the horses leave. Your quartermaster says that he has corn for fourteen months, and that the book says twelve. Hungry people, he says, either go away or come over. He has seen both.`,
+    ][Number(c.o) % 2 || 0],
+    answers: [
+      { label: 'Sell them the two months over, at the army\'s price.', d: { regard: 8, raid: -4, money: 150 }, p: 0.2, risk: { merit: -6 }, riskText: 'an inspector comes to count the granary that very month', note: 'was sold army corn by you in a hungry year',
+        says: () => 'It goes over in forty loads. The first woman to get hers sits down on the sack, and will not get up until she has finished crying, and holds up all the rest.' },
+      { label: 'Let the dealers sell to them, at the dealers\' price.', d: { trade: 8, regard: -3 }, note: 'bought dear corn from the dealers behind your fort',
+        says: () => 'It is dealers\' business. They have never been so busy. One of them gives his wife a gold hairpin, and she is wise enough not to wear it on market days.' },
+      { label: 'Not a sack. Strengthen the guard on the granary.', d: { regard: -6, raid: 5, merit: 2 }, note: 'was refused corn by you in a hungry year',
+        says: () => 'The quartermaster writes down fourteen months. In the winter it is thirteen, and there are holes under the wall that no rat made.' },
+    ] },
+  { id: 'games', image: '🏆', title: () => 'Their Man and Yours',
+    text: (_s, c) => [
+      `It began with a remark about Roman legs. Now ${name(c)} of ${tribe(c)} has a cousin who can throw any man in the fort, for forty head of cattle against forty amphoras of the bad wine. The cousin has been to look at the ground. He had to turn sideways at the gate. Your best wrestler is a baker, and he has asked to be excused.`,
+      `They have been running, jumping and throwing stones against your men on market days for a month, and it has been kept very friendly, and nobody has yet slept in his boots. ${name(c)} now offers a wrestling match, to settle it. ${cap1(his(c))} cousin is said to have killed a bull. The bull is said to have been elderly.`,
+    ][Number(c.o) % 2 || 0],
+    answers: [
+      { label: 'Go in yourself.', k: 'martial', dc: 11, win: { regard: 8, dignitas: 2, money: 300 }, lose: { regard: 6, health: -6, dignitas: -1 }, note: 'saw you throw his cousin', noteLose: 'saw his cousin throw you',
+        says: () => 'You get him on the wet patch by the trough. He lies there and laughs until people begin to be anxious about him. He will not let go of your hand.',
+        saysLose: () => 'You see the sky, the gate, the sky, and a number of faces. He picks you up himself, and dusts you, rather hard. Nobody on either side has a word to say against you after that.' },
+      { label: 'Send the baker.', d: { regard: 3, clients: 2 }, p: 0.55, risk: { money: -200 }, riskText: 'the baker is thrown and the wine is lost', note: 'matched his cousin against your baker',
+        says: () => 'The baker goes in with his eyes shut. The whole fort eats black bread for a week, out of respect.' },
+      { label: 'Forbid it: somebody will draw a knife.', d: { regard: -3, raid: -1, stress: -2 }, note: 'was refused a wrestling match by you',
+        says: () => 'It is very sensible, and you can hear everybody thinking so.' },
+    ] },
+  { id: 'coin', image: '🪙', title: () => 'It Does Not Ring',
+    text: (_s, c) => [
+      `${name(c)} of ${tribe(c)} has sent back a bag of coins. ${cap1(his(c))} people have been biting them. There are sixty that will bend, and one that floats. They were paid out at your market for hides, and the men who make them, ${he(c)} thinks, live a good deal nearer to you than to ${his(c)} own ${seat(c)}. ${cap1(he(c))} would like sixty good ones.`,
+      `At the market the traders of ${tribe(c)} have begun to drop every coin on a stone and listen to it. It takes all morning. It has come out that somebody in the huts behind the fort is casting denarii out of tin and lamp-black, and doing the head on them very well, down to the nose.`,
+    ][Number(c.o) % 2 || 0],
+    answers: [
+      { label: 'Make the sixty good, out of your own chest.', d: { money: -60, regard: 6, trade: 6 }, note: 'had good silver of you for bad',
+        says: (_s, c) => `They are counted out one at a time on the stone, and every one of them rings. ${name(c)} keeps the one that floats.` },
+      { label: 'Search the huts.', k: 'intrigue', dc: 9, win: { merit: 5, trade: 4 }, lose: { stress: 3, clients: -1 }, note: 'had the false coiners found by you', noteLose: 'saw you search for coiners and find none',
+        says: () => 'It is the man who mends pots. The mould is in the baby\'s cradle, under the baby. He asks you what you think of the nose.',
+        saysLose: () => 'You turn over thirty huts and find a still, two wives of the same man, and a goose that belongs to you.' },
+      { label: 'Say that it is for the buyer to look at what he is given.', d: { regard: -5, trade: -8 }, note: 'was left by you with a bag of bad silver',
+        says: () => 'They go back to bartering. Three hides are now worth one iron pan, and nobody can say what a pan is worth.' },
+    ] },
+  { id: 'captive', image: '👴', title: () => 'She Was Taken as a Child',
+    text: (_s, c) => [
+      `${name(c)} of ${tribe(c)} is giving back what was carried off from this side in the old raids, as a kindness, and it comes to nine cows, a bell, and a woman of thirty. She was taken when she was six. She has been told that you are her people. She has three children over there, and she does not know one word of what you are saying to her.`,
+      `An old farmer has come every market day for twenty years to look at the women of ${tribe(c)}, and today he has found her. It is the ear; his wife had it. She was carried off from the yard with the washing. She looks at him as one would at any old man who was holding one's sleeve. ${name(c)}, whose sister-in-law she is, says that it is for you to say.`,
+    ][Number(c.o) % 2 || 0],
+    answers: [
+      { label: 'Ask her.', d: { regard: 7, stress: 2 }, note: 'saw you ask a captive woman where she would live',
+        says: () => 'It has to go through two interpreters. She thinks about it for some time. Then she goes home to her children, and comes over every market day afterwards with a cheese, for the old man, and lets him hold her sleeve.' },
+      { label: 'She was born free on this side, and she stays on it.', d: { regard: -6, merit: 3, dignitas: 1 }, p: 0.4, risk: { stress: 4 }, riskText: 'she is gone within the month, over the wall, in the dark', note: 'lost a sister-in-law to your law',
+        says: () => 'The law has a word for it, and the word means that everything is as it was. They give her a stola. She folds it up, and sits beside it.' },
+      { label: 'Send for the children, and give them all a farm.', d: { money: -500, regard: 4, clients: 3 }, note: 'gave up three children to you with their mother',
+        says: () => 'The youngest bites the clerk. In ten years he will be the clerk. His mother never learns to like the houses here, and sleeps in the yard whenever it is dry.' },
+    ] },
+  { id: 'stone', image: '🪨', title: () => 'The Stone Has Moved',
+    text: (s, c) => [
+      `There is a stone that says where Rome stops. It is a big one, and has been there since before anybody's time, and yesterday it was forty paces nearer to you. ${name(c)} of ${tribe(c)} has heard about it with astonishment. ${cap1(he(c))} has had a look, and ${he(c)} thinks that the ground must have moved.`,
+      `The surveyor has been along ${lineOf(s, provOf(c))} with his rod, and has gone very quiet. The marker by the three oaks is forty paces out, and it is out in your favour. It seems that some of your own men have a bean-field there. ${name(c)} of ${tribe(c)} has not mentioned it. ${cap1(he(c))} has only had a man sit beside it, every day, with his arms folded.`,
+    ][Number(c.o) % 2 || 0],
+    answers: [
+      { label: 'Walk out and put it back, with their elders watching.', d: { regard: 5, raid: -3, health: -2 }, note: 'saw you carry a boundary stone',
+        says: () => 'It takes eight men and a song. The elders have brought stools. When it is down, the oldest of them comes over and moves it by the width of a hand, and is satisfied.' },
+      { label: 'Leave it, and have a second one cut.', d: { merit: 2, regard: -3, trade: 2 }, note: 'woke to find two boundary stones where there had been one',
+        says: () => 'There are now two stones, forty paces apart, and nobody knows what to call the piece in between. A man opens a tavern on it. He pays no tax to anyone.' },
+      { label: 'Say nothing, and post a sentry on it.', d: { raid: -2, stress: 1, regard: -1 }, note: 'found a sentry of yours sitting on a stone',
+        says: () => 'He sits on it for eleven weeks. On the other side they put a man out too, for company, and the two of them become very good at a game with beans.' },
     ] },
   // ——— the dated scenes ———
   { id: 'land', image: '🌾', title: () => 'The Empty Fields',

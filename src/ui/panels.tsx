@@ -8,7 +8,8 @@ import { humbleRung } from '../engine/humiles';
 import { streetMan } from '../engine/ownClass';
 import { PROVINCES } from '../data/world';
 import { DECORATIONS } from '../data/histwars';
-import { promotionBlock, SOLDIER_RANKS } from '../engine/soldier';
+import { promotionBlock, rankIn } from '../engine/soldier';
+import { inCohort } from '../engine/castellumState';
 import { ProvincePanel } from './province';
 import { MOVED_ACTIONS } from '../engine/decisions';
 import { ImperialService, CourtPanel, FamePanel } from './imperial';
@@ -334,10 +335,10 @@ export function nextGoals(s: GameState): string[] {
   if (p.soldier) {
     const sol = p.soldier;
     const block = promotionBlock(s);
-    out.push(`You serve as ${SOLDIER_RANKS[sol.rank].name} in ${PROVINCES[sol.province]?.name}. ${sol.rank < 5 ? `Next rank: ${SOLDIER_RANKS[sol.rank + 1].name}${block ? ` (${block.replace(/\.$/, '')})` : ' (due soon)'}. ` : ''}Use The Legion actions; when you fight, holding the line is always safe.`);
+    out.push(`You serve as ${rankIn(sol).name} in ${PROVINCES[sol.province]?.name}. ${sol.rank < 5 ? `Next rank: ${rankIn(sol, sol.rank + 1).name}${block ? ` (${block.replace(/\.$/, '')})` : ' (due soon)'}. ` : ''}Use The ${inCohort(s) ? 'Cohort' : 'Legion'} actions; when you fight, holding the line is always safe.`);
   }
   if (s.flags.peregrinus) out.push(p.soldier
-    ? (p.soldier.unit === 'auxilia' ? 'You are not a Roman citizen. Six campaigns earn the citizenship; a centurion\'s staff earns it sooner, and a crown for valour may.' : 'You are not a Roman citizen. Four campaigns as a centurion earn it; a crown for valour may; so might a law, or a war.')
+    ? (p.soldier.unit === 'auxilia' ? 'You are not a Roman citizen. Six campaigns earn the citizenship, or twenty-five years; a centurion\'s staff earns it sooner, and a crown for valour may.' : 'You are not a Roman citizen. Four campaigns as a centurion earn it; a crown for valour may; so might a law, or a war.')
     : 'You are not a Roman citizen, so you cannot stand for office. Petition for the citizenship (Actions, Self) with a great patron behind you.');
   if (p.staffPost) out.push(`You serve abroad as ${p.staffPost.role === 'tribune' ? 'military tribune' : p.staffPost.role} in ${PROVINCES[p.staffPost.province]?.name}. Serve the governor, ride the frontier, court the provincials, write home; you return in ${monthsFor(s.year)[entryMonth(addYears(p.staffPost.untilYear, 1))]}.`);
   if (pc.exiled) out.push(s.flags.refugeStay
@@ -533,7 +534,7 @@ export function Actions({ s }: { s: GameState }) {
             <section class="act-group" key={c.id}>
               <button class="act-head" data-cat={c.id} aria-expanded={on} onClick={() => fold(c.id)}>
                 <span class="act-sign" aria-hidden="true" />
-                <span class="act-cat">{c.name} <i>{c.latin}</i></span>
+                <span class="act-cat">{c.id === 'camp' && inCohort(s) ? 'The Cohort' : c.name} <i>{c.latin}</i></span>
                 <span class="act-count">{news > 0 && <b>{news} new, </b>}{open.length ? `${open.length} open` : 'none open now'}</span>
               </button>
               {on && (

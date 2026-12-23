@@ -58,7 +58,7 @@ export const HIS_SFLAGS = [
 /** Keys made of a prefix and an office, or (R537e) a list of texts he has read (told.ts); what he did in the great
  *  days (hgx_: engine/hingeDays.ts, R538b); and what age did to him (aet: oldAge.ts, R538d);
  *  the deaths still to be told him, and the men he followed (exi_: exitus.ts, R542). */
-export const HIS_PREFIXES = ['echo_', 'repulsa_', 'repulsaYear_', 'told_', 'hgx_', 'aet', 'exi_', 'ver_', 'campN_', 'sat_', 'hab_', 'thr_', 'puer_', 'vox_'];
+export const HIS_PREFIXES = ['echo_', 'repulsa_', 'repulsaYear_', 'told_', 'hgx_', 'aet', 'exi_', 'ver_', 'campN_', 'sat_', 'hab_', 'thr_', 'puer_', 'vox_', 'ripaN_', 'cst_'];
 /** String keys of a prefix and a person: what he promised or refused a man in talk (sermo.ts). */
 export const HIS_SPREFIXES = ['talk_', 'magnus_', 'res_', 'aet', 'exi_', 'thr_', 'puer_', 'vox_'];
 

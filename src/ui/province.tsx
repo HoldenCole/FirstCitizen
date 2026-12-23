@@ -8,12 +8,13 @@ import { provState, prosperityWord } from '../engine/provstate';
 import { armyModifier, avgStrength, avgVeterans, inWinterQuarters, isWinter } from '../engine/campaign';
 import { minus, shortName, signed, yearLabel } from '../engine/util';
 import { taxFarmers } from '../engine/factionNames';
-import { CAMPAIGNS_FOR, promotionBlock, RENOWN_FOR, SOLDIER_RANKS } from '../engine/soldier';
+import { CAMPAIGNS_FOR, promotionBlock, rankIn, RENOWN_FOR, SOLDIER_RANKS, unitWord } from '../engine/soldier';
 import { asFought, currentChapter } from '../engine/histwars';
 import { ROLES, setFightDetail, setStance } from '../engine/season';
 import { store } from './store';
 import { HIST_BY_ID } from '../data/histwars';
 import type { War } from '../engine/types';
+import { BRONZE_FROM, fortAge, FULL_TERM, served } from '../engine/castellumState';
 import { ripaCard, TRADE } from '../engine/ripa';
 
 /** The great war's title and the chapter it has reached (a last battle lost once lies ahead under the second battle's
@@ -30,12 +31,12 @@ function SoldierPanel({ s }: { s: GameState }) {
   const sol = s.player.soldier!;
   const pc = s.people[s.playerId];
   const war = s.world.wars.find((w) => w.province === sol.province);
-  const next = sol.rank < 5 ? SOLDIER_RANKS[sol.rank + 1] : undefined;
+  const next = sol.rank < 5 ? rankIn(sol, sol.rank + 1) : undefined;
   const block = promotionBlock(s);
   return (
     <div class="card hl province-panel soldier-panel">
-      <div class="spread"><h3 style={{ margin: 0 }}>{SOLDIER_RANKS[sol.rank].name} <span class="small muted">· {PROVINCES[sol.province]?.name}</span></h3><span class="small muted">enlisted {yearLabel(sol.enlistedYear)} · {sol.campaigns} campaign{sol.campaigns === 1 ? '' : 's'} · pay {SOLDIER_RANKS[sol.rank].pay} denarii a month</span></div>
-      {sol.unit && <div class="small"><b>{sol.unit === 'ala' ? 'Allied cohort' : 'Auxiliary cohort'}</b> <span class="muted">· {s.flags.peregrinus ? 'you are not a Roman citizen' : 'a Roman citizen now'}</span></div>}
+      <div class="spread"><h3 style={{ margin: 0 }}>{rankIn(sol).name} <span class="small muted">· {PROVINCES[sol.province]?.name}</span></h3><span class="small muted">enlisted {yearLabel(sol.enlistedYear)} · {sol.campaigns} campaign{sol.campaigns === 1 ? '' : 's'} · pay {SOLDIER_RANKS[sol.rank].pay} denarii a month</span></div>
+      {sol.unit && <div class="small"><b>{sol.unit === 'ala' ? 'Allied cohort' : 'Auxiliary cohort'}</b> <span class="muted">· {s.flags.peregrinus ? `you are not a Roman citizen${sol.unit === 'auxilia' && s.year >= BRONZE_FROM ? `; ${Math.min(served(s), FULL_TERM)} of ${FULL_TERM} years served towards the bronze diploma` : ''}` : 'a Roman citizen now'}</span></div>}
       <div class="soldier-controls small">
         <span><b>Post:</b> {ROLES[sol.role ?? 'line']?.name ?? 'With your century'} <span class="muted">(chosen at the spring muster)</span></span>
         <span class="seg" data-tip="How you fight when small fights resolve on their own. A careful soldier holds the line; a bold one presses forward. Your stance never takes a deadly risk by itself: when you are badly hurt, you hold.">
@@ -43,19 +44,19 @@ function SoldierPanel({ s }: { s: GameState }) {
         </span>
         <label data-tip="Off: small fights are fought by your stance and reported in the log; the war's great battles still come to you. On: every fight asks you what to do."><input type="checkbox" checked={!!s.flags.fightDetail} onChange={(e) => { setFightDetail(s, (e.target as HTMLInputElement).checked); store.commit(); }} /> Detailed fights</label>
       </div>
-      <div class="ranks">{SOLDIER_RANKS.map((r, i) => <span key={r.name} class={i < sol.rank ? 'done' : i === sol.rank ? 'now' : ''} title={r.title}>{r.name}</span>)}</div>
+      <div class="ranks">{SOLDIER_RANKS.map((_, i) => rankIn(sol, i)).map((r, i) => <span key={r.name} class={i < sol.rank ? 'done' : i === sol.rank ? 'now' : ''} title={r.title}>{r.name}</span>)}</div>
       <div class="grid2">
         <div>
           {next && <Meter label={`Renown (next: ${next.name} at ${RENOWN_FOR[sol.rank + 1]})`} value={Math.min(100, (sol.renown / RENOWN_FOR[sol.rank + 1]) * 100)} shown={`${sol.renown}`} tip="Deeds your officers have noticed. Pressing forward and volunteering earn it fastest." />}
           <Meter label="Officers' regard" value={sol.regard} tip={`Your centurion's and the general's opinion. Promotion needs ${sol.rank + 1 >= 3 ? 50 : 35}. Drill raises it.`} />
-          <Meter label="Bond with your tentmates" value={sol.bond} tip="Your comrades cover your back in battle, and become clients and canvassers when you go home." />
+          <Meter label={fortAge(s) ? 'Bond with your messmates' : 'Bond with your tentmates'} value={sol.bond} tip="Your comrades cover your back in battle, and become clients and canvassers when you go home." />
           <Meter label="Health" value={pc.health} tip="Wounds heal in camp, 2 a month. Below 35, pressing forward can kill you: the odds will say so." />
         </div>
         <div class="small">
-          <div><b>Promotion:</b> {next ? (block ? <span class="muted">{block}</span> : <span class="good">your name is before the officers</span>) : 'you are first spear of the legion'}</div>
+          <div><b>Promotion:</b> {next ? (block ? <span class="muted">{block}</span> : <span class="good">your name is before the officers</span>) : unitWord(sol) === 'cohort' ? 'you are first of the cohort\'s centurions' : 'you are first spear of the legion'}</div>
           {next && <div class="muted">Seniority for {next.name}: {CAMPAIGNS_FOR[sol.rank + 1]} campaign{CAMPAIGNS_FOR[sol.rank + 1] === 1 ? '' : 's'}</div>}
-          <div><b>Tentmates:</b> {sol.comrades.join('; ')}</div>
-          <div><b>The war:</b> {war ? <><span class="bad">{war.name}</span>{war.hist ? ` · ${warStory(war, s)}` : ''}</> : <span class="muted">none here; the legion waits for orders</span>}</div>
+          <div><b>{fortAge(s) ? 'Messmates' : 'Tentmates'}:</b> {sol.comrades.join('; ')}</div>
+          <div><b>The war:</b> {war ? <><span class="bad">{war.name}</span>{war.hist ? ` · ${warStory(war, s)}` : ''}</> : <span class="muted">none here; the {unitWord(sol)} waits for orders</span>}</div>
           <div><b>Wounds taken:</b> {sol.wounds}{sol.crack ? ' · serving in a veteran legion' : ''}</div>
           {sol.season?.year === s.year && sol.season.fights > 0 && <div><b>This season:</b> {sol.season.fights} fights, {sol.season.won} won, renown +{sol.season.renown}</div>}
           {sol.patronId && s.people[sol.patronId] && <div><b>Your general:</b> {shortName(s.people[sol.patronId])} (his opinion of you {s.people[sol.patronId].opinion})</div>}

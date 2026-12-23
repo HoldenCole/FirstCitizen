@@ -27,6 +27,7 @@ import { isChristian } from './religionState';
 import { forHim, mayMeet, whoNow } from './whoNow';
 import { heirsElder, isWard } from './childState';
 import { relationLabel } from './family';
+import { wordsNow } from './castellumWords';
 import { saidOf } from './saidOf';
 import { DECORATIONS } from '../data/histwars';
 import { PROVINCES, provinceNameIn } from '../data/world';
@@ -1524,7 +1525,8 @@ export function resolveEvent(s: GameState, optionIndex: number): string {
   s.pending.shift();
   answered.forEach((f) => f(s, pe.eventId, optionIndex));
   const regard = regardNow(s), note = noteChoice(s);
-  const told = (): string => { const r = opt.effect(s, pe.ctx); return s.gameOver ? r : saidOf(pe.eventId, optionIndex, r, s.stats.monthsPlayed); };
+  const dress = wordsNow(s, pe.eventId); // the fort's words, or the cohort's, for a man who is in one (R586)
+  const told = (): string => { const r = opt.effect(s, pe.ctx); if (s.gameOver) return r; const said = saidOf(pe.eventId, optionIndex, r, s.stats.monthsPlayed); return dress ? dress(said) : said; };
   const out = withUnsaid(s, regard, rulerWords(s, eraFactionWords(s, fx.tidy(withCause(title, told)))));
   note(title, label);
   setEdge(s, undefined);

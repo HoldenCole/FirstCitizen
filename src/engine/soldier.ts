@@ -14,6 +14,7 @@ import { comradeMid, enemyHere, keepMates, nickOf } from './soldierState';
 import { legionLine } from './noviciusState';
 import { dayOf, type DayGain, type DayWay } from '../data/dayChoices'; // what each dated day asks of a common soldier (R555)
 import { dischargeCitizenship, isCitizen } from './citizenState';
+import { BRONZE_FROM, fortAge, FULL_TERM, served } from './castellumState';
 import { isChristian } from './religionState';
 import { christianStatus } from './faithState';
 import { chance, clamp, pick, rand, randInt } from './rng';
@@ -46,8 +47,14 @@ export const SOLDIER_RANKS = [
   { name: 'Pilus Prior', title: 'senior centurion of a cohort', pay: 100 },
   { name: 'Primus Pilus', title: 'primus pilus, first spear of the legion', pay: 180 },
 ];
+/** The highest ranks have other names in a cohort or a wing: only a legion has a first spear (R586). */
+const COHORT_RANKS: Record<number, { name: string; title: string }> = {
+  4: { name: 'Senior Centurion', title: 'senior centurion of the cohort' },
+  5: { name: 'Centurio Princeps', title: 'centurio princeps, first of the cohort\'s centurions' },
+};
+export const rankIn = (sol: { rank: number; unit?: string }, i = sol.rank): { name: string; title: string; pay: number } => ({ ...(SOLDIER_RANKS[i] ?? SOLDIER_RANKS[0]), ...(unitWord(sol) === 'cohort' ? COHORT_RANKS[i] : undefined) });
 /** His rank as he would say it: an ally's or a provincial's cohort is no legion, and he is no legionary. */
-export const rankTitle = (sol: { rank: number; unit?: string }): string => (sol.rank === 0 && sol.unit === 'auxilia' ? 'an auxiliary' : sol.rank === 0 && sol.unit === 'ala' ? 'a soldier of the allied cohorts' : SOLDIER_RANKS[sol.rank]?.title ?? 'a legionary');
+export const rankTitle = (sol: { rank: number; unit?: string }): string => (sol.rank === 0 && sol.unit === 'auxilia' ? 'an auxiliary' : sol.rank === 0 && sol.unit === 'ala' ? 'a soldier of the allied cohorts' : rankIn(sol).title ?? 'a legionary');
 /** "legion", or "cohort" for an ally or an auxiliary */
 export const unitWord = (sol: { unit?: string } | undefined): string => (sol?.unit === 'auxilia' || sol?.unit === 'ala' ? 'cohort' : 'legion');
 /** renown needed to be considered for each rank */
@@ -103,7 +110,7 @@ export function legionPosting(s: GameState, except?: string): string {
 
 export function promotionBlock(s: GameState): string | null {
   const sol = s.player.soldier;
-  if (!sol || sol.rank >= 5) return 'You hold the highest rank in the legion.';
+  if (!sol || sol.rank >= 5) return `You hold the highest rank in the ${unitWord(sol)}.`;
   const need = RENOWN_FOR[sol.rank + 1];
   if (sol.renown < need) return `Renown ${sol.renown}/${need}`;
   // a non-citizen is promoted to the centurionate only after longer service, and only if his officers think the world of him
@@ -142,10 +149,13 @@ export function soldierMonthly(s: GameState): void {
   }
   if (s.month === 11) {
     if (s.flags.soldierWarYear === s.year) sol.campaigns++;
-    if ((sol.campaigns >= 6 || sol.rank === 5) && !pending('soldier_discharge') && !decreeHolds(s)) s.pending.push({ eventId: 'soldier_discharge', ctx: {} });
+    // asked once, and then every third year until his time is up: it used to be asked every December (R586)
+    if ((sol.campaigns >= 6 || sol.rank === 5) && !pending('soldier_discharge') && !pending('cst_roll') && !decreeHolds(s) && s.year - (s.flags.cst_stay ?? -1e6) >= STAY_YEARS && !(fortAge(s) && sol.rank < 3 && served(s) >= FULL_TERM - 1)) s.pending.push({ eventId: 'soldier_discharge', ctx: {} });
   }
 }
 
+/** A man who has said that he will stay is not asked again for so many Decembers. He may still ask himself (legion_leave). */
+export const STAY_YEARS = 3;
 /** He asks to go before his time is anywhere near served: fewer than three campaigns and fewer than six years. */
 export const leavesEarly = (s: GameState): boolean => { const sol = s.player.soldier; return !!sol && sol.campaigns < 3 && s.year - sol.enlistedYear < 6; };
 
@@ -179,11 +189,11 @@ export function endService(s: GameState, early = false): string {
     parts.push(`${shortName(patron)}, under whom you served, will remember you (his house: relation +15)`);
   }
   const born = isCitizen(s);
-  const civ = dischargeCitizenship(s, sol.rank, sol.campaigns);
+  const civ = dischargeCitizenship(s, sol.rank, sol.campaigns, termBronze(s));
   if (civ) parts.push(civ);
   s.flags.veteran = 1;
-  s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${pc.praenomen} ${pc.nomen} left the legions as ${SOLDIER_RANKS[sol.rank].name} after ${sol.campaigns} campaign${sol.campaigns === 1 ? '' : 's'}.`);
-  log(s, `You leave the ${unitWord(sol) === 'cohort' ? 'army' : 'legions'} as ${SOLDIER_RANKS[sol.rank].name}.`, 'good');
+  s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${pc.praenomen} ${pc.nomen} left the ${unitWord(sol) === 'cohort' ? 'army' : 'legions'} as ${rankIn(sol).name} after ${sol.campaigns} campaign${sol.campaigns === 1 ? '' : 's'}.`);
+  log(s, `You leave the ${unitWord(sol) === 'cohort' ? 'army' : 'legions'} as ${rankIn(sol).name}.`, 'good');
   keepMates(s); // some of them come back, by name (engine/contubernales.ts)
   delete s.player.soldier;
   delete s.flags.soldierIdle;
@@ -195,12 +205,14 @@ export function endService(s: GameState, early = false): string {
 }
 
 /** What endService will give, for option hints (pure). `withPatron` false leaves out the old general's thanks. */
+/** An auxiliary who has served his twenty-five years has the bronze, whatever he has fought (R586). */
+export const termBronze = (s: GameState): boolean => s.player.soldier?.unit === 'auxilia' && s.year >= BRONZE_FROM && served(s) >= FULL_TERM;
 export function dischargeHint(s: GameState, withPatron = true): string {
   const sol = s.player.soldier;
   if (!sol) return '';
   const aux = sol.unit === 'auxilia';
   const born = isCitizen(s);
-  const civ = !born && ((sol.rank >= 3 && (aux || sol.campaigns >= 4)) || (aux && sol.campaigns >= 6));
+  const civ = !born && ((sol.rank >= 3 && (aux || sol.campaigns >= 4)) || (aux && (sol.campaigns >= 6 || termBronze(s))));
   const patron = withPatron && sol.patronId ? s.people[sol.patronId] : undefined;
   return [
     `+${PRAEMIA[sol.rank].toLocaleString()} denarii`,
@@ -476,25 +488,25 @@ const fight: EventDef = {
 
 const promotion: EventDef = {
   id: 'soldier_promotion', image: '🎖',
-  title: (s) => `Promoted ${SOLDIER_RANKS[(s.player.soldier?.rank ?? 0) + 1]?.name ?? ''}`,
+  title: (s) => `Promoted ${s.player.soldier ? rankIn(s.player.soldier, s.player.soldier.rank + 1).name : ''}`,
   valid: (s) => !!s.player.soldier && !promotionBlock(s),
   text: (s) => {
     const sol = s.player.soldier!;
-    const next = SOLDIER_RANKS[sol.rank + 1];
+    const next = rankIn(sol, sol.rank + 1);
     const gov = governorOf(s, sol.province);
-    return `${sol.rank + 1 >= 3 ? `${gov ? shortName(gov) : 'The general'} himself` : 'Your centurion'} calls you out of the ranks. The ${unitWord(sol)} needs a new ${next.name.toLowerCase()}, and your name has come up.\n\nPay: ${next.pay} denarii a month (now ${SOLDIER_RANKS[sol.rank].pay}).${sol.rank + 1 === 3 ? ' A centurion carries the vine-staff, leads eighty men and can lead them into battle.' : ''}`;
+    return `${sol.rank + 1 >= 3 ? `${gov ? shortName(gov) : 'The general'} himself` : 'Your centurion'} calls you out of the ranks. The ${unitWord(sol)} needs a new ${next.name.toLowerCase()}, and your name has come up.\n\nPay: ${next.pay} denarii a month (now ${rankIn(sol).pay}).${sol.rank + 1 === 3 ? ' A centurion carries the vine-staff, leads eighty men and can lead them into battle.' : ''}`;
   },
   options: [
     {
-      label: 'Accept.', hint: (s) => { const sol = s.player.soldier; if (!sol) return ''; const next = SOLDIER_RANKS[sol.rank + 1]; return `You become ${next.name}: pay ${next.pay} a month; officers' regard +5; dignitas +${sol.rank + 1}`; },
+      label: 'Accept.', hint: (s) => { const sol = s.player.soldier; if (!sol) return ''; const next = rankIn(sol, sol.rank + 1); return `You become ${next.name}: pay ${next.pay} a month; officers' regard +5; dignitas +${sol.rank + 1}`; },
       effect: (s) => {
         const sol = s.player.soldier!;
         sol.rank++;
         s.flags.lastPromo = absMonth(s);
         sol.regard = clamp(sol.regard + 5, 0, 100);
-        log(s, `Promoted ${SOLDIER_RANKS[sol.rank].name}.`, 'good');
-        if (sol.rank >= 3) s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${player(s).praenomen} ${player(s).nomen} was made ${SOLDIER_RANKS[sol.rank].name} in ${provName(sol.province)}.`);
-        return `You are now ${SOLDIER_RANKS[sol.rank].title}. ${fx.dignitas(s, sol.rank)}`;
+        log(s, `Promoted ${rankIn(sol).name}.`, 'good');
+        if (sol.rank >= 3) s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${player(s).praenomen} ${player(s).nomen} was made ${rankIn(sol).name} in ${provName(sol.province)}.`);
+        return `You are now ${rankIn(sol).title}. ${fx.dignitas(s, sol.rank)}`;
       },
     },
     {
@@ -515,11 +527,12 @@ const discharge: EventDef = {
   valid: (s) => !!s.player.soldier,
   text: (s) => {
     const sol = s.player.soldier!;
-    return `You have served ${sol.campaigns} campaign${sol.campaigns === 1 ? '' : 's'} and risen to ${SOLDIER_RANKS[sol.rank].name}. You are ${player(s).health < 50 ? 'worn and scarred' : 'hard and fit'}, and ${Math.floor((s.year - sol.enlistedYear))} years from the farm you left.\n\nOn discharge: ${PRAEMIA[sol.rank].toLocaleString()} denarii, land, and your comrades as friends for life.${sol.rank >= 5 ? ' As a former first spear you would enter the equestrian order.' : sol.rank < 3 ? ' A centurion would go home with more.' : ''}`;
+    const early = fortAge(s) && s.player.soldier!.rank < 3 && served(s) < FULL_TERM ? ` It is ${served(s)} years of the twenty-five that you swore to. A man goes before his time only if the legate puts his name to it, and this winter he will.` : '';
+    return `You have served ${sol.campaigns} campaign${sol.campaigns === 1 ? '' : 's'} and risen to ${rankIn(sol).name}.${early} You are ${player(s).health < 50 ? 'worn and scarred' : 'hard and fit'}, and ${Math.floor((s.year - sol.enlistedYear))} years from the farm you left.\n\nOn discharge: ${PRAEMIA[sol.rank].toLocaleString()} denarii, land, and your comrades as friends for life.${sol.rank >= 5 ? ` As a former ${unitWord(sol) === 'cohort' ? 'first centurion' : 'first spear'} you would enter the equestrian order.` : sol.rank < 3 ? ' A centurion would go home with more.' : ''}`;
   },
   options: [
     { label: 'Take your discharge and go home.', hint: (s) => dischargeHint(s), blocked: decreeHolds, effect: (s) => endService(s) },
-    { label: 'Sign on for another campaign.', hint: () => 'Officers\' regard +3', effect: (s) => { const sol = s.player.soldier!; sol.regard = clamp(sol.regard + 3, 0, 100); return 'Your officers are glad to keep you. Officers\' regard +3.'; } },
+    { label: 'Sign on for another campaign.', hint: () => `Officers\' regard +3; you will not be asked again for ${STAY_YEARS} years`, effect: (s) => { const sol = s.player.soldier!; s.flags.cst_stay = s.year; sol.regard = clamp(sol.regard + 3, 0, 100); return 'Your officers are glad to keep you. Officers\' regard +3.'; } },
   ],
 };
 
@@ -533,7 +546,7 @@ const orders: EventDef = {
     return `${ordersWhy(s)} Orders come from Rome: march to ${provName(String(c.to))}${war ? `, where Rome is at war with ${war.name}` : ''}.`;
   },
   options: [
-    { label: 'March.', hint: (s, c) => `Your ${s.player.soldier?.unit === 'auxilia' ? 'cohort' : 'legion'} moves to ${provName(String(c.to))}`, effect: (s, c) => { const sol = s.player.soldier!; sol.province = String(c.to); noteJourney(s, sol.province, 'ranks'); return `Weeks on the road, and then a new camp in ${provName(sol.province)}.`; } },
+    { label: 'March.', hint: (s, c) => `Your ${unitWord(s.player.soldier)} moves to ${provName(String(c.to))}`, effect: (s, c) => { const sol = s.player.soldier!; sol.province = String(c.to); noteJourney(s, sol.province, 'ranks'); return `Weeks on the road, and then a new ${fortAge(s) ? 'fort' : 'camp'} in ${provName(sol.province)}.`; } },
     {
       label: 'Ask for your discharge instead.', hint: (s) => dischargeHint(s),
       blocked: (s) => decreeHolds(s) ?? ((s.player.soldier?.campaigns ?? 0) < 3 ? 'You need three campaigns before you may leave.' : null),

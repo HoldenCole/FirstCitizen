@@ -314,6 +314,7 @@ import './arcusConstantini';
 import './antiochiaCapta';
 import './tiberiana'; // Rome under Tiberius, AD 20 to 37 (R563)
 import './tabella'; // the first ballot, 139 BC (R582)
+import './statio'; // the great news, lived at the post (R586)
 import './hingeStage'; // which of them are played full screen
 import './daciaRomae'; // the end of the Dacian war seen from Rome: the king's head on the stairs, the games of 123 days
 import './amiciAfricae'; // Rome's first friends in Africa: Syphax's centurions in 213 BC, grain from Egypt in 210 BC (R473)
@@ -357,6 +358,7 @@ import './cotidie'; // the stock scenes and the standing actions in the dress of
 import { layFreed } from './libertus';
 import { layEchoes } from './echo'; // what an old choice brings back, years after
 import { layNature } from './nature'; // last: it is laid over every event registered above (R537)
+import { layCastellum } from './castellum'; // and the words of the fort over the scenes of the camp, under the emperors (R586)
 import { layVeil } from './veil';
 import { layLastAnswer } from './lastAnswer'; // and after everything that shuts an answer
 import { postedAway } from './exsiliumState';
@@ -365,6 +367,7 @@ import { compressToBase64, decodeExport, decodeSave, encodeSave } from './saveCo
 layFreed();
 layEchoes();
 layNature();
+layCastellum();
 layVeil();
 layLastAnswer();
 
