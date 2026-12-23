@@ -316,7 +316,7 @@ export const LIMES_RECORD: AnnalWar[] = [
   // The Nasamones kill the tax-gatherers and take Flaccus' camp; drunk on his wine, they are cut down; "I have forbidden
   // the Nasamones to exist" (Dio 67.4.6).
   { id: 'nasamones86', name: 'the Nasamones', province: 'africa', from: 86, month: 2, to: 86, commander: 'Suellius Flaccus', severity: 1, endReigns: ['domitian'], outcome: 'won',
-    news: 'The Nasamones of the desert kill the tax-gatherers sent to them and overrun a Roman camp.',
+    news: 'The desert Nasamones kill the tax-gatherers sent to them and overrun a Roman camp.',
     end: 'Drunk on the wine they found in his camp, the Nasamones are cut down by Flaccus; Domitian tells the Senate he has forbidden the Nasamones to exist.' },
   // Domitian beaten by the Marcomanni and Quadi, who sent him no help against the Dacians (Dio 67.7.1–2).
   { id: 'marcomanni89', name: 'the Marcomanni', province: 'pannonia', from: 89, month: 2, to: 89, endMonth: 4, commander: 'Domitian', severity: 2, reigns: ['domitian'], endReigns: ['domitian'], outcome: 'lost',

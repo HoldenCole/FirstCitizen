@@ -273,7 +273,7 @@ export function takeCalling(s: GameState, id: string): string {
   if (c.capital) text += ` Setting up: ${fx.money(s, -c.capital)}.`;
   s.player.calling = { id, xp: 0, since: s.year };
   log(s, `You take up a new calling: ${c.name.toLowerCase()} (${c.latin}).`, 'info');
-  return `You become ${rankPhrase(c.ranks[0])}: ${c.name}, ${c.latin}.${text} ${callingPay(s) > 0 ? `It pays about ${fmtMoney(callingPay(s))} a month to begin with, more as you rise.` : 'It pays nothing at first: the reward comes as you rise.'}`;
+  return `You become ${rankPhrase(c.ranks[0])}: ${c.name}, ${c.latin}.${text} ${callingPay(s) > 0 ? `It pays about ${fmtMoney(callingPay(s))} denarii a month to begin with, more as you rise.` : 'It pays nothing at first: the reward comes as you rise.'}`;
 }
 
 /** A month at your calling: experience, pay, and what the trade brings besides. Returns the pay. */
@@ -475,7 +475,7 @@ export function financeVenture(s: GameState, kind: string): string {
   const partner = pick(s, kind === 'amber' ? PARTNERS.filter((p) => !EASTERN.test(p)) : PARTNERS);
   (s.player.ventures ??= []).push({ kind, stake: v.stake, due: absMonth(s) + v.months, odds, ship: v.sea ? ship : undefined, partner });
   const how = v.sea ? `The ${ship} sails with ${partner} as your partner on board.` : ship ? `${ship.replace(/^./, (x) => x.toUpperCase())} sets out under ${partner}.` : `${partner.replace(/^./, (x) => x.toUpperCase())} ${partnerVerb(partner, 'manages', 'manage')} it for you.`;
-  let text = `${v.name}: ${fx.money(s, -v.stake)}. ${how} It comes home in about ${v.months} months (${Math.round(odds * 100)}% likely), worth ~${fmtMoney(ventureReturn(s, kind, v.stake))} at today's prices. Something may happen on the way, and you may have a decision to make.`;
+  let text = `${v.name}: ${fx.money(s, -v.stake)}. ${how} It comes home in about ${v.months} months (${Math.round(odds * 100)}% likely), worth ~${fmtMoney(ventureReturn(s, kind, v.stake))} denarii at today's prices. Something may happen on the way, and you may have a decision to make.`;
   if (player(s).senator) text += ` A senator in trade: the lex Claudia says no, and men talk. ${fx.dignitas(s, -2)}.`;
   return text;
 }
@@ -538,7 +538,7 @@ export function venturesMonthly(s: GameState, lines: string[]): void {
     if (rand(s) < x.odds) {
       const back = ventureReturn(s, x.kind, x.stake, x.mult);
       s.player.money += back;
-      const t = `${v.name}: ${pick(s, HOME_GOOD)(c, p, !!v.sea)} +${fmtMoney(back)} denarii (staked ${fmtMoney(x.stake)}).`;
+      const t = `${v.name}: ${pick(s, HOME_GOOD)(c, p, !!v.sea)} +${fmtMoney(back)} denarii (staked ${fmtMoney(x.stake)} denarii).`;
       log(s, t, 'good');
       lines.push(t);
     } else {
@@ -546,7 +546,7 @@ export function venturesMonthly(s: GameState, lines: string[]): void {
       s.player.money += salvage;
       const pool = HOME_BAD[x.kind] ?? (v.sea ? lostAtSea(s, x.kind) : HOME_BAD.land);
       const why = HOME_BAD[x.kind] ? pick(s, pool) : `${c} ${pick(s, pool)}`;
-      const t = `Your venture is lost: ${v.name}, ${why}. ${salvage ? `You salvage ${fmtMoney(salvage)} of the ${fmtMoney(x.stake)} staked.` : `The whole ${fmtMoney(x.stake)} is gone.`}`;
+      const t = `Your venture is lost: ${v.name}, ${why}. ${salvage ? `You salvage ${fmtMoney(salvage)} denarii of the ${fmtMoney(x.stake)} denarii staked.` : `The whole ${fmtMoney(x.stake)} denarii is gone.`}`;
       log(s, t, 'bad');
       lines.push(t);
     }

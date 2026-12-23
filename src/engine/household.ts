@@ -250,7 +250,7 @@ ACTIONS.push(
     desc: 'The dealers by the temple of Castor sell educated slaves from the East, with a placard round the neck listing their skills. Skill varies; the good ones cost more.',
     visible: (s) => !s.player.soldier && s.player.inRome,
     blocked: (s) => (household(s).length >= 8 ? 'Your household is large enough.' : null),
-    arg: { kind: 'route', label: 'Which skill?', options: (s) => ROLE_IDS.map((r) => ({ value: r, label: `${ROLES[r].name} (${ROLES[r].latin}) — about ${ROLES[r].price.toLocaleString()}`, detail: `${ROLES[r].desc} ${ROLES[r].effect(6)} at skill 6. Skill 3–9 when bought.${r === 'vilicus' ? ` ${Math.round(THIEF_CHANCE * 100)}% he is a thief, which you learn only when the accounts are checked.` : ''}`, disabled: s.player.money < ROLES[r].price ? 'You cannot afford it.' : servant(s, r) ? 'You have one already.' : undefined })) },
+    arg: { kind: 'route', label: 'Which skill?', options: (s) => ROLE_IDS.map((r) => ({ value: r, label: `${ROLES[r].name} (${ROLES[r].latin}) — about ${ROLES[r].price.toLocaleString()} denarii`, detail: `${ROLES[r].desc} ${ROLES[r].effect(6)} at skill 6. Skill 3–9 when bought.${r === 'vilicus' ? ` ${Math.round(THIEF_CHANCE * 100)}% he is a thief, which you learn only when the accounts are checked.` : ''}`, disabled: s.player.money < ROLES[r].price ? 'You cannot afford it.' : servant(s, r) ? 'You have one already.' : undefined })) },
     run: (s, arg) => {
       const role = arg as ServantRole;
       const used = namesTaken(s);

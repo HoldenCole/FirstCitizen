@@ -109,7 +109,7 @@ function planOutcome(s: GameState, famId: string, plan: RivalPlan): string {
       // a clean man is sued instead: no exile, but damages, and the whole Forum watching
       scheduleTrial(s, { charge: 'civil', prosecutorId: head.id, defendantId: s.playerId, playerRole: 'defendant', strength: 45 });
       out = `Finding no crime, he sues you instead, ${(s.player.trial as { claim?: string } | undefined)?.claim ?? 'over money and land'}. The hearing is next month (Actions: Law to prepare): if you lose, you pay damages`;
-    } else { s.player.influence -= 6; out = 'He looks for a charge against you and finds none that will stick, this time. Influence −6'; }
+    } else { const lost = Math.min(6, Math.max(0, Math.round(s.player.influence))); s.player.influence -= lost; out = `He looks for a charge against you and finds none that will stick, this time${lost ? `. Influence −${lost}` : ''}`; }
   } else if (plan === 'marriage') {
     // a house your own wife was born into is bound to you by more than an alliance: they will not be turned; and a
     // house does not "marry into" itself, or into another branch of its own name

@@ -113,7 +113,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Pay for the street\'s games and feast.', labelFn: (s) => (clubsBanned(s) ? 'Pay for the neighbours\' feast.' : 'Pay for the street\'s games and feast.'),
         hint: () => `Money −${GAMES}; popularity +1, clients +1`, blocked: (s) => (s.player.money < GAMES ? 'Not enough money' : null),
         effect: (s) => fx.join(clubsBanned(s) ? 'The neighbours feast at the shrine on your bread and wine, quietly, and bless your name to the Lares.' : 'There are boxers at the crossroads, a feast laid on trestles, and your name on everyone\'s lips until the wine runs out.', fx.money(s, -GAMES), fx.popularity(s, 1), fx.clients(s, 1)) },
-      { label: 'Take the club under your wing, and its young men with it.', hint: () => `Money −${CLUB.toLocaleString()}; clients +3; the gang leader's men −1`,
+      { label: 'Take the club under your wing, and its young men with it.', hint: () => `Money −${CLUB.toLocaleString()} denarii; clients +3; the gang leader's men −1`,
         hidden: (s) => !gangWar(s), blocked: (s) => (!gangWar(s) ? 'There is no street war' : s.player.money < CLUB ? 'Not enough money' : null),
         effect: (s) => { s.flags.gangFoe = Math.max(0, (s.flags.gangFoe ?? 0) - 1); return fx.join('You pay the club\'s debts, roof its hall and see that its young men eat at your kitchen door. They stop going to the other side of the hill.', fx.money(s, -CLUB), fx.clients(s, 3), 'His men −1'); } },
       { label: 'Send a jar of wine, and your good wishes.', hint: () => 'Nothing gained or lost', effect: (s) => (clubsBanned(s) ? 'The old men drink your health, with moderate enthusiasm.' : 'The officers drink your health, with moderate enthusiasm.') },

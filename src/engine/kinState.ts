@@ -44,7 +44,7 @@ export function kinYearly(s: GameState, lines: string[]): void {
     delete s.flags[k];
     const p = s.people[id];
     s.player.favours = s.player.favours.filter((f) => !(f.personId === id && f.reason === 'a loan from you'));
-    if (!p?.alive || p.exiled) { lines.push(`A loan of ${fmtMoney(amt)} to a kinsman is lost with him.`); continue; }
+    if (!p?.alive || p.exiled) { lines.push(`A loan of ${fmtMoney(amt)} denarii to a kinsman is lost with him.`); continue; }
     if (chance(s, 0.8)) {
       const back = Math.round(amt * 1.1);
       s.player.money += back;

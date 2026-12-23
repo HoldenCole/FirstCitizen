@@ -16,6 +16,7 @@ export function beginThrone(s: GameState, how: How, o: { at?: string; n?: number
   for (const k of Object.keys(s.sflags)) if (k.startsWith('thr_')) delete s.sflags[k];
   for (const k of Object.keys(s.flags)) if (k.startsWith('thr_')) delete s.flags[k];
   s.sflags.thr_how = how;
+  if (how !== 'republic') delete s.player.candidacy; // Caesar stands for no office
   if (o.at) s.sflags.thr_at = o.at;
   if (o.foe) { s.sflags.thr_foe = o.foe.id; s.sflags.thr_name = shortName(o.foe); }
   if (o.n) s.flags.thr_legions = o.n;

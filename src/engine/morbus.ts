@@ -60,12 +60,12 @@ const EV: Record<string, EventDef> = {
     id: 'morbus_fit', image: '🌀', title: () => 'It Comes Again',
     text: (s) => `You feel it coming: the smell of something burning that is not there, the edges of the room drawing in. ${care(s) === 'hide' ? 'Your slaves are watching you, as they have been told to.' : care(s) === 'gods' ? 'Men nearby look at you with something like awe.' : 'You hear your physician\'s voice in your head: sit, breathe, wait.'}`,
     options: [
-      { label: 'Fight it off.', hint: (s) => `Martial check ${pct(holdChance(s))}: it passes (stress +3); otherwise you fall where you stand (health −5, dignitas −4${care(s) === 'hide' ? `, and ${pct(HIDE_FOUND)} your secret is out: dignitas −6 more, and a physician at ${PHYSICIAN.toLocaleString()} a year` : care(s) === 'gods' ? ', popularity +1: "the god has him"' : ''})`,
+      { label: 'Fight it off.', hint: (s) => `Martial check ${pct(holdChance(s))}: it passes (stress +3); otherwise you fall where you stand (health −5, dignitas −4${care(s) === 'hide' ? `, and ${pct(HIDE_FOUND)} your secret is out: dignitas −6 more, and a physician at ${PHYSICIAN.toLocaleString()} denarii a year` : care(s) === 'gods' ? ', popularity +1: "the god has him"' : ''})`,
         effect: (s) => {
           if (fx.roll(s, holdChance(s))) return fx.join('You grip the back of a chair until your knuckles whiten. It passes. Nobody noticed, or nobody says.', fx.stress(s, 3));
           return fall(s);
         } },
-      { label: 'Dismiss your physician: his cure does nothing.', hidden: (s) => care(s) !== 'physician', blocked: (s) => (care(s) === 'physician' ? null : 'No physician'), hint: () => `No more fee (${PHYSICIAN.toLocaleString()} a year); fits come twice as often; health −3 now`, effect: (s) => { s.sflags.morbusCare = 'gods'; return fx.join('You send him back to his Greeks. The fit takes you that evening, as if to prove him right.', fx.health(s, -3)); } },
+      { label: 'Dismiss your physician: his cure does nothing.', hidden: (s) => care(s) !== 'physician', blocked: (s) => (care(s) === 'physician' ? null : 'No physician'), hint: () => `No more fee (${PHYSICIAN.toLocaleString()} denarii a year); fits come twice as often; health −3 now`, effect: (s) => { s.sflags.morbusCare = 'gods'; return fx.join('You send him back to his Greeks. The fit takes you that evening, as if to prove him right.', fx.health(s, -3)); } },
       { label: 'Get out before it takes you.', hint: () => 'Stress +4; health −3; you leave whatever you were doing', effect: (s) => fx.join('You make an excuse and are in your litter before your legs go. It takes you behind the curtains.', fx.stress(s, 4), fx.health(s, -3)) },
     ],
   },
@@ -73,7 +73,7 @@ const EV: Record<string, EventDef> = {
     id: 'morbus_campus', image: '🌀', title: () => 'On the Campus',
     text: () => 'You are canvassing on the Campus Martius, shaking hands along the voting pens, when you smell burning that is not there. If you fall here, before the centuries, it is not only a fit: it is an omen against you, and every voter will have seen it.',
     options: [
-      { label: 'Keep shaking hands, and fight it.', hint: (s) => `Martial check ${pct(holdChance(s))}: it passes (stress +4); otherwise you fall before the voters (−${CANVASS_LOSS * 2} in the election; health −5, dignitas −4${care(s) === 'hide' ? `, and ${pct(HIDE_FOUND)} your secret is out: dignitas −6 more, and a physician at ${PHYSICIAN.toLocaleString()} a year` : care(s) === 'gods' ? ', popularity +1' : ''})`,
+      { label: 'Keep shaking hands, and fight it.', hint: (s) => `Martial check ${pct(holdChance(s))}: it passes (stress +4); otherwise you fall before the voters (−${CANVASS_LOSS * 2} in the election; health −5, dignitas −4${care(s) === 'hide' ? `, and ${pct(HIDE_FOUND)} your secret is out: dignitas −6 more, and a physician at ${PHYSICIAN.toLocaleString()} denarii a year` : care(s) === 'gods' ? ', popularity +1' : ''})`,
         effect: (s) => {
           if (fx.roll(s, holdChance(s))) return fx.join('You finish the line of hands with a smile fixed on your face.', fx.stress(s, 4));
           votes(s, -CANVASS_LOSS * 2);

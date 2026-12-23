@@ -56,15 +56,15 @@ const EV: Record<string, EventDef> = {
   tutela_year: {
     id: 'tutela_year', image: '🧮', title: () => 'Your Ward\'s Accounts',
     valid: (s) => !!ward(s),
-    text: (s) => { const w = ward(s)!; return `${shortName(w)} is ${age(s, w)} now. His estate, ${estate(s).toLocaleString()} on the books, sits in your study in its own chests and ledgers. His steward has a proposal for the rents; a banker you know has an opportunity; and it would be very easy, and very usual, for a little of the boy's money to stay with the man doing all the work.${(s.flags.tutelaSkim ?? 0) > 0 ? ` (${(s.flags.tutelaSkim ?? 0).toLocaleString()} has already stayed.)` : ''}`; },
+    text: (s) => { const w = ward(s)!; return `${shortName(w)} is ${age(s, w)} now. His estate, ${estate(s).toLocaleString()} denarii on the books, sits in your study in its own chests and ledgers. His steward has a proposal for the rents; a banker you know has an opportunity; and it would be very easy, and very usual, for a little of the boy's money to stay with the man doing all the work.${(s.flags.tutelaSkim ?? 0) > 0 ? ` (${(s.flags.tutelaSkim ?? 0).toLocaleString()} has already stayed.)` : ''}`; },
     options: [
       { label: 'Manage it as if it were sacred.', hint: () => 'Stress +3; the boy\'s opinion +5',
         effect: (s) => { const w = ward(s)!; addOpinion(w, 5, 'You kept his estate honestly'); return fx.join('You go through every ledger yourself and sign every lease. It takes weeks.', fx.stress(s, 3), `${shortName(w)}'s opinion +5`); } },
-      { label: 'Keep a guardian\'s share for yourself.', labelFn: (s) => `Keep a guardian's share for yourself (${skimSum(s).toLocaleString()}).`,
-        hint: (s) => `+${skimSum(s).toLocaleString()} now; at his coming of age the chance he finds it rises to ${pct(clamp(((s.flags.tutelaSkim ?? 0) + skimSum(s)) / estate(s) * 3, 0, 0.9))}`,
+      { label: 'Keep a guardian\'s share for yourself.', labelFn: (s) => `Keep a guardian's share for yourself (${skimSum(s).toLocaleString()} denarii).`,
+        hint: (s) => `+${skimSum(s).toLocaleString()} denarii now; at his coming of age the chance he finds it rises to ${pct(clamp(((s.flags.tutelaSkim ?? 0) + skimSum(s)) / estate(s) * 3, 0, 0.9))}`,
         effect: (s) => { const n = skimSum(s); s.flags.tutelaSkim = (s.flags.tutelaSkim ?? 0) + n; return fx.join('A few rents are entered a little lower than they were paid. Nobody will ever notice; probably.', fx.money(s, n)); } },
       { label: 'Invest it boldly with your banker.', hint: () => '50%: the estate grows by a fifth (the boy\'s opinion +8); 50%: it shrinks by a fifth, and that too will be in the account',
-        effect: (s) => { const w = ward(s)!; const e = estate(s); if (chance(s, 0.5)) { s.flags.tutelaEstate = Math.round(e * 1.2); addOpinion(w, 8, 'You grew his estate'); return `The venture pays. The boy's estate stands at ${s.flags.tutelaEstate.toLocaleString()}; ${shortName(w)}'s opinion +8`; } s.flags.tutelaEstate = Math.round(e * 0.8); s.flags.tutelaSkim = (s.flags.tutelaSkim ?? 0) + Math.round(e * 0.1); return `The ship goes down off Sardinia. The estate stands at ${s.flags.tutelaEstate.toLocaleString()}, and the loss will look like theft in the account`; } },
+        effect: (s) => { const w = ward(s)!; const e = estate(s); if (chance(s, 0.5)) { s.flags.tutelaEstate = Math.round(e * 1.2); addOpinion(w, 8, 'You grew his estate'); return `The venture pays. The boy's estate stands at ${s.flags.tutelaEstate.toLocaleString()} denarii; ${shortName(w)}'s opinion +8`; } s.flags.tutelaEstate = Math.round(e * 0.8); s.flags.tutelaSkim = (s.flags.tutelaSkim ?? 0) + Math.round(e * 0.1); return `The ship goes down off Sardinia. The estate stands at ${s.flags.tutelaEstate.toLocaleString()} denarii, and the loss will look like theft in the account`; } },
     ],
   },
   tutela_account: {

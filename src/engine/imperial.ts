@@ -216,13 +216,13 @@ export function takePost(s: GameState, id: string): string {
   s.player.inRome = !def.abroad; // a post in the city brings home a man who was riding with Caesar when it was given him
   s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(player(s))} was made ${postTitle(s, def).name}${province ? ` in ${PROVINCES[province]?.name ?? province}` : ''}.`);
   log(s, `You are appointed ${postTitle(s, def).name} (${postTitle(s, def).latin})${province ? ` in ${PROVINCES[province]?.name}` : ''}.`, 'good');
-  return fx.join(`You are ${postTitle(s, def).name}${province ? ` in ${PROVINCES[province]?.name}` : ''} for ${def.years} years`, fx.dignitas(s, def.dignitas), `Salary ${def.salary.toLocaleString()} a month`);
+  return fx.join(`You are ${postTitle(s, def).name}${province ? ` in ${PROVINCES[province]?.name}` : ''} for ${def.years} years`, fx.dignitas(s, def.dignitas), `Salary ${def.salary.toLocaleString()} denarii a month`);
 }
 
 // a friend of Caesar's is given the best post at home that he may hold and that is in this Caesar's gift to such a man (engine/court.ts court_post, R613)
 courtGift.best = (s) => { const pr = reigning(s); return pr && !busy(s) ? eligiblePosts(s).filter((p) => !p.abroad && p.track !== 'humble' && pr.opinion >= p.opinion - 10).sort((a, b) => b.salary - a.salary)[0]?.id : undefined; };
 courtGift.name = (s, id) => postTitle(s, POST_BY_ID[id]).name;
-courtGift.hint = (s, id) => { const d = POST_BY_ID[id]; return `${postTitle(s, d).name} for ${d.years} years: dignitas +${d.dignitas}, salary ${d.salary.toLocaleString()} a month`; };
+courtGift.hint = (s, id) => { const d = POST_BY_ID[id]; return `${postTitle(s, d).name} for ${d.years} years: dignitas +${d.dignitas}, salary ${d.salary.toLocaleString()} denarii a month`; };
 courtGift.take = takePost;
 
 function endPost(s: GameState, why: 'term' | 'resign' | 'recalled'): string {
@@ -240,7 +240,7 @@ function endPost(s: GameState, why: 'term' | 'resign' | 'recalled'): string {
     parts.push(`Your merit in the post: ${Math.round(post.merit)}/100`);
     if (pr) parts.push(`${shortName(pr)}'s opinion ${sgn(d)}`);
     if (post.merit >= 70) parts.push(fx.dignitas(s, Math.round(def.dignitas / 2)));
-  } else if (why === 'resign' && pr) { addOpinion(pr, -8); parts.push(`${shortName(pr)}'s opinion −8`); }
+  } else if (why === 'resign') { parts.push(`You lay down your post as ${postTitle(s, def).name}`); if (pr) { addOpinion(pr, -8); parts.push(`${shortName(pr)}'s opinion −8`); } }
   else if (why === 'recalled') parts.push(fx.dignitas(s, -Math.round(def.dignitas / 2)));
   log(s, `Your term as ${postTitle(s, def).name} ends.`, 'event');
   return fx.join(...parts);
@@ -952,7 +952,7 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => !busy(s) && !!reigning(s) && !POST_BY_ID[String(c.id)].needs(s),
     text: (s, c) => { const d = POST_BY_ID[String(c.id)]; if (d.track === 'humble') return `A freedman of ${shortName(reigning(s)!)}'s household stops at your door, looks at the door, and then at a list. There is a place going: ${d.name} (${d.latin}). Your name has been put against it.\n\n${d.desc}\n\nIt is for ${d.years} years, at ${d.salary.toLocaleString()} denarii a month. There are other names under yours.`; return `A letter sealed with the Princeps' ring. ${shortName(reigning(s)!)} has decided to make you ${d.name} (${d.latin}).\n\n${d.desc}\n\nIt is for ${d.years} years, at a salary of ${d.salary.toLocaleString()} denarii a month. One does not refuse the Princeps lightly.`; },
     options: [
-      { label: 'Accept with gratitude.', hint: (s, c) => { const d = POST_BY_ID[String(c.id)]; return `${postTitle(s, d).name}${postAt(s, d)} for ${d.years} years: dignitas +${d.dignitas}, salary ${d.salary.toLocaleString()} a month${d.abroad ? '; you leave Rome' : ''}${postSea(s, d)}; his opinion +3`; }, effect: (s, c) => { addOpinion(reigning(s)!, 3); return takePost(s, String(c.id)); } },
+      { label: 'Accept with gratitude.', hint: (s, c) => { const d = POST_BY_ID[String(c.id)]; return `${postTitle(s, d).name}${postAt(s, d)} for ${d.years} years: dignitas +${d.dignitas}, salary ${d.salary.toLocaleString()} denarii a month${d.abroad ? '; you leave Rome' : ''}${postSea(s, d)}; his opinion +3`; }, effect: (s, c) => { addOpinion(reigning(s)!, 3); return takePost(s, String(c.id)); } },
       { label: 'Decline, pleading your health.', hint: () => 'His opinion −6', effect: (s) => { addOpinion(reigning(s)!, -6); return 'He accepts your excuse, coolly.'; } },
     ],
   },

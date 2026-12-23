@@ -63,7 +63,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Buy it outright.', hint: () => `−${PRICE.toLocaleString()} denarii; dignitas +${PROPERTY_TYPES.domus.dignitas}`, blocked: (s) => (s.player.money < PRICE ? 'Not enough money' : null),
         effect: (s, c) => { const v = s.people[String(c.vid)]; return fx.join(fx.money(s, -PRICE), 'The herald\'s spear comes down. The keys are yours.', grant(s, v ? `the house of ${shortName(v)}` : 'the house on the Palatine')); } },
       { label: 'Buy it on borrowed money.', hidden: (s) => !lender(s), blocked: (s) => (lender(s) ? null : 'No one will lend you so much'),
-        hint: (s) => { const l = lender(s); return l ? `${shortName(l)} lends you ${PRICE.toLocaleString()}; you owe him ${Math.round(PRICE * 1.36).toLocaleString()} in three years; dignitas +${PROPERTY_TYPES.domus.dignitas}` : ''; },
+        hint: (s) => { const l = lender(s); return l ? `${shortName(l)} lends you ${PRICE.toLocaleString()} denarii; you owe him ${Math.round(PRICE * 1.36).toLocaleString()} denarii in three years; dignitas +${PROPERTY_TYPES.domus.dignitas}` : ''; },
         effect: (s, c) => {
           const l = lender(s)!; const v = s.people[String(c.vid)];
           (s.player.debts ??= []).push({ personId: l.id, amount: Math.round(PRICE * 1.36), due: absMonth(s) + 36 });

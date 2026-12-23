@@ -10,6 +10,7 @@ import { EVENTS, answered, type EventDef } from './events';
 import { give, told, type Beat, type Gain, type Pick } from './scenae';
 import { LIS, type LisClass, type LisKey, type LisPick, type LisT } from '../data/lis';
 import { ADFINIS, COMITIA, FUNUS, LIBERI, POST, type LisEnd, type PostPick, type PostScene, type PostT } from '../data/lisPost';
+import { ageWords } from '../data/parvusOrbis';
 import { chain } from './hingeDays';
 import { hasAtrium } from './house';
 import { isWard } from './childState';
@@ -397,7 +398,10 @@ export function lisLegacy(s: GameState): string | undefined {
   const l = lisOf(s), p = l && s.people[l.foe], t = lisWords(s);
   if (!l?.end || l.mark === 'lapsed' || !p || !t) return undefined;
   const w = LIS[l.key].was(t), f = shortName(p), hers = p.gender === 'f';
-  return l.end === 'vici' ? `At seventeen he beat ${f} over ${w}. ${l.mark === 'clemens' ? `He bought one thing back for ${hers ? 'her' : 'him'} at the sale, and it is that which is told.` : 'The old people still speak of the sale.'}`
-    : l.end === 'victus' ? `He lost to ${f} over ${w} before he was eighteen. Those who knew him say that everything he did afterwards began on that day.`
-      : `He made his peace with ${f} over ${w} when he was hardly more than a boy. ${s.families[p.familyId]?.alliance ? 'The two houses have been one family since.' : `Two of the ${t.G} walked behind him.`}`;
+  // a freedman of the first start is past thirty when he goes to law: he was no boy
+  const at = s.flags.lisEndAt, y = at === undefined ? undefined : Math.floor(at / 12);
+  const old = y === undefined ? 17 : Math.max(17, yearsBetween(player(s).birthYear, y) - (at! - y * 12 < player(s).birthMonth ? 1 : 0)), boy = old < 19;
+  return l.end === 'vici' ? `At ${boy ? 'seventeen' : ageWords(old)} he beat ${f} over ${w}. ${l.mark === 'clemens' ? `He bought one thing back for ${hers ? 'her' : 'him'} at the sale, and it is that which is told.` : 'The old people still speak of the sale.'}`
+    : l.end === 'victus' ? `He lost to ${f} over ${w} ${boy ? 'before he was eighteen' : `at ${ageWords(old)}`}. Those who knew him say that everything he did afterwards began on that day.`
+      : `He made his peace with ${f} over ${w} ${boy ? 'when he was hardly more than a boy' : `at ${ageWords(old)}`}. ${s.families[p.familyId]?.alliance ? 'The two houses have been one family since.' : `Two of the ${t.G} walked behind him.`}`;
 }

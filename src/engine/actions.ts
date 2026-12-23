@@ -324,7 +324,7 @@ export const ACTIONS: ActionDef[] = [
       options: (s) => {
         const opts = Object.values(CALLINGS).map((c) => ({
           value: c.id,
-          label: `${c.name} (${c.latin}) — ${c.pay[4] ? `${fmtMoney(c.pay[0] || c.pay[1])}–${fmtMoney(c.pay[4])}/mo` : '+5% per rank on rural land'}${c.capital ? `; set-up ${fmtMoney(c.capital)}` : ''}`,
+          label: `${c.name} (${c.latin}) — ${c.pay[4] ? `${fmtMoney(c.pay[0] || c.pay[1])}–${fmtMoney(c.pay[4])}/mo` : '+5% per rank on rural land'}${c.capital ? `; set-up ${fmtMoney(c.capital)} denarii` : ''}`,
           detail: `${rung(s, 'calling', c).desc} ${c.perk}${c.senatorial ? '' : ' Not for senators.'}`,
           disabled: callingBlocked(s, c.id) ?? undefined,
         }));
@@ -346,7 +346,7 @@ export const ACTIONS: ActionDef[] = [
       kind: 'route', label: 'Which venture?',
       options: (s) => Object.values(VENTURES).filter((v) => ventureAvailable(s, v.id)).map((v) => ({
         value: v.id,
-        label: `${v.name} — stake ${fmtMoney(v.stake)}, ${v.months} months, ${Math.round(ventureOdds(s, v.id) * 100)}% to return ~${fmtMoney(ventureReturn(s, v.id, v.stake))}`,
+        label: `${v.name} — stake ${fmtMoney(v.stake)} denarii, ${v.months} months, ${Math.round(ventureOdds(s, v.id) * 100)}% to return ~${fmtMoney(ventureReturn(s, v.id, v.stake))} denarii`,
         detail: routeNote(s, v.id) ? `${v.desc} (${routeNote(s, v.id)})` : v.desc,
         disabled: ventureBlocked(s, v.id) ?? undefined,
       })),
@@ -517,7 +517,7 @@ export const ACTIONS: ActionDef[] = [
   },
   {
     id: 'plead_case', name: 'Plead a Case', category: 'law', desc: 'Act as advocate in the courts — the classic way for a young man to make his name. The first three cases of a year make the most noise; after that the Forum has heard you before.',
-    gain: (s) => { const fresh = (s.flags[`pleas${s.year}`] ?? 0) < 3; const warn = courtsCost(s) ? ' At these odds the courts take more dignitas than they give, and wear you down: study rhetoric first.' : ''; return (fresh ? `Win: influence +3, clients +2, dignitas +1 and ${feeWord(s)} of about ${fmtMoney(550 * (1 + rankOf(s, player(s))))}. Lose: dignitas −1, stress +4. (Your first three cases this year count fully.)` : `Win: influence +1, clients +1, ${s.year >= 47 ? 'a smaller fee' : 'smaller presents'}. Lose: dignitas −1, stress +4. (The Forum has heard you three times this year: later cases count for less.)`) + warn; },
+    gain: (s) => { const fresh = (s.flags[`pleas${s.year}`] ?? 0) < 3; const warn = courtsCost(s) ? ' At these odds the courts take more dignitas than they give, and wear you down: study rhetoric first.' : ''; return (fresh ? `Win: influence +3, clients +2, dignitas +1 and ${feeWord(s)} of about ${fmtMoney(550 * (1 + rankOf(s, player(s))))} denarii. Lose: dignitas −1, stress +4. (Your first three cases this year count fully.)` : `Win: influence +1, clients +1, ${s.year >= 47 ? 'a smaller fee' : 'smaller presents'}. Lose: dignitas −1, stress +4. (The Forum has heard you three times this year: later cases count for less.)`) + warn; },
     blocked: (s) => notInRome(s) ?? (age(s, player(s)) < 17 ? 'You are too young: a man pleads from the age of 17.' : null) ?? notBroughtYet(s, 'court'),
     odds: (s) => fx.checkChance(s, 'oratory', 8),
     run: (s) => {

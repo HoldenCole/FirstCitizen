@@ -18,17 +18,17 @@ const up = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const more = (c: Ctx): { stake: number; gain: number } => { const stake = Number(c.stake) || NEW_BET; return { stake, gain: Math.max(50, Math.round((stake * (BOOK / Math.max(0.03, p(c)) - 1)) / 50) * 50) }; };
 /** What the man behind you gives for your bet as it stands. */
 const sale = (c: Ctx): number => Math.round(((Number(c.stake) + Number(c.gain)) * p(c) * SALE) / 10) * 10;
-const held = (c: Ctx): string => (Number(c.stake) ? `; as it stands, +${n(Number(c.gain))} if they win and −${n(Number(c.stake))} if not` : '');
+const held = (c: Ctx): string => (Number(c.stake) ? `; as it stands, +${n(Number(c.gain))} denarii if they win and −${n(Number(c.stake))} denarii if not` : '');
 
 /** The answers of a step; `go` is what comes next. */
 const answers = (go: (s: GameState, c: Ctx) => void, shout: string, shouted: string): EventOption[] => [
   { label: shout, hint: (_s, c) => `${pct(p(c))} they win${held(c)}; stress −1`, effect: (s, c) => { go(s, c); return fx.join(shouted, fx.stress(s, SHOUT)); } },
-  { label: 'Put as much again on them, now.', labelFn: (_s, c) => (Number(c.stake) ? `Put another ${n(more(c).stake)} on them, now.` : `Put ${n(more(c).stake)} on them, now.`),
-    hint: (_s, c) => `${pct(p(c))} they win: +${n(Number(c.gain) + more(c).gain)} in all; otherwise −${n(Number(c.stake) + more(c).stake)}`,
+  { label: 'Put as much again on them, now.', labelFn: (_s, c) => (Number(c.stake) ? `Put another ${n(more(c).stake)} denarii on them, now.` : `Put ${n(more(c).stake)} denarii on them, now.`),
+    hint: (_s, c) => `${pct(p(c))} they win: +${n(Number(c.gain) + more(c).gain)} denarii in all; otherwise −${n(Number(c.stake) + more(c).stake)} denarii`,
     blocked: (s, c) => (s.player.money < Number(c.stake) + more(c).stake ? `You need ${n(Number(c.stake) + more(c).stake)} denarii.` : null),
     effect: (s, c) => { const m = more(c); go(s, { ...c, stake: Number(c.stake) + m.stake, gain: Number(c.gain) + m.gain }); return 'The man with the tablets writes it down without taking his eyes off the sand'; } },
   { label: 'Sell your bet to the man behind you.', hidden: (_s, c) => !Number(c.stake), blocked: (_s, c) => (Number(c.stake) ? null : 'You have nothing on it.'),
-    hint: (_s, c) => { const d = sale(c) - Number(c.stake); return `He gives ${n(sale(c))} for it: ${d >= 0 ? `+${n(d)}` : `−${n(-d)}`} on the day, whoever wins`; },
+    hint: (_s, c) => { const d = sale(c) - Number(c.stake); return `He gives ${n(sale(c))} denarii for it: ${d >= 0 ? `+${n(d)}` : `−${n(-d)}`} denarii on the day, whoever wins`; },
     effect: (s, c) => { const d = sale(c) - Number(c.stake); go(s, { ...c, stake: 0, gain: 0, sold: 1 }); return fx.join('He counts it into your hand while he is still looking over your shoulder', fx.money(s, d)); } },
 ];
 /** The words of a step, for a man whose colour is in front, in the middle or behind. */

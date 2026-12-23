@@ -270,9 +270,9 @@ const EV: Record<string, EventDef> = {
   reditus_sale: {
     id: 'reditus_sale', image: '🔱', title: (s, c) => `The Goods of ${shortName(P(s, c))}`,
     valid: (s, c) => !!P(s, c)?.alive && P(s, c).exiled === true,
-    text: (s, c) => `${shortName(P(s, c))} has gone into exile, and a spear is planted in the Forum: his goods are being sold to pay what the court assessed. His silver, his slaves, his books, lot after lot. Now the crier calls his farm in the Alban hills, worth ${farmCost.toLocaleString('en-US')}. Nobody in the crowd will bid against the man who accused him, and the bidding has stopped at ${SALE_PRICE.toLocaleString('en-US')}.${s.year > -52 ? ' When Milo was condemned his goods went the same way, and Cicero\'s own freedman bought some of them.' : ''}`,
+    text: (s, c) => `${shortName(P(s, c))} has gone into exile, and a spear is planted in the Forum: his goods are being sold to pay what the court assessed. His silver, his slaves, his books, lot after lot. Now the crier calls his farm in the Alban hills, worth ${farmCost.toLocaleString('en-US')} denarii. Nobody in the crowd will bid against the man who accused him, and the bidding has stopped at ${SALE_PRICE.toLocaleString('en-US')} denarii.${s.year > -52 ? ' When Milo was condemned his goods went the same way, and Cicero\'s own freedman bought some of them.' : ''}`,
     options: [
-      { label: `Bid, and take it for ${SALE_PRICE.toLocaleString('en-US')}.`, hint: () => `−${SALE_PRICE.toLocaleString('en-US')} denarii; a farm worth ${farmCost.toLocaleString('en-US')} is yours; popularity ${sgn(SALE.pop)}; his house ${sgn(SALE.house)}, and he will know whose it is if he ever comes home`,
+      { label: `Bid, and take it for ${SALE_PRICE.toLocaleString('en-US')} denarii.`, hint: () => `−${SALE_PRICE.toLocaleString('en-US')} denarii; a farm worth ${farmCost.toLocaleString('en-US')} denarii is yours; popularity ${sgn(SALE.pop)}; his house ${sgn(SALE.house)}, and he will know whose it is if he ever comes home`,
         blocked: (s) => (s.player.money < SALE_PRICE ? `You need ${SALE_PRICE.toLocaleString('en-US')} denarii` : null),
         effect: (s, c) => {
           const p = P(s, c);
@@ -280,7 +280,7 @@ const EV: Record<string, EventDef> = {
           s.player.properties.push({ id, type: 'farm', name: `farm once ${shortName(p)}'s`, condition: 70, boughtYear: s.year });
           s.sflags.reditusEstate = `${p.id}|${id}`;
           addRelation(s, p.familyId, SALE.house);
-          return fx.join('The hammer falls. A clerk writes your name in the ledger of the sale', fx.money(s, -SALE_PRICE), `a farm worth ${farmCost.toLocaleString('en-US')} is yours`, fx.popularity(s, SALE.pop), `his house ${sgn(SALE.house)}`);
+          return fx.join('The hammer falls. A clerk writes your name in the ledger of the sale', fx.money(s, -SALE_PRICE), `a farm worth ${farmCost.toLocaleString('en-US')} denarii is yours`, fx.popularity(s, SALE.pop), `his house ${sgn(SALE.house)}`);
         } },
       { label: 'Leave his bones to others.', hint: () => `Dignitas ${sgn(SALE.leave)}: men notice you did not pick over what the verdict left`,
         effect: (s) => fx.join('You walk out of the Forum. Behind you the bidding starts again, lower.', fx.dignitas(s, SALE.leave)) },
@@ -314,7 +314,7 @@ const EV: Record<string, EventDef> = {
           const broke = scheduleTrial(s, { charge: String(c.charge), prosecutorId: s.playerId, defendantId: p.id, playerRole: 'prosecutor', strength: str });
           return fx.join(`You lay the charge before the praetor before ${shortName(p)} has unpacked`, fx.popularity(s, AGAIN.pop), `his house ${sgn(AGAIN.house)}`, 'The trial is next month (Actions: Law to prepare).', broke);
         } },
-      { label: 'Give him back his farm.', hint: () => `The farm (worth ${farmCost.toLocaleString('en-US')}) goes back to him: his opinion +${GIVE.opinion}, his house +${GIVE.house}, dignitas +${GIVE.dignitas}, popularity +${GIVE.pop}`,
+      { label: 'Give him back his farm.', hint: () => `The farm (worth ${farmCost.toLocaleString('en-US')} denarii) goes back to him: his opinion +${GIVE.opinion}, his house +${GIVE.house}, dignitas +${GIVE.dignitas}, popularity +${GIVE.pop}`,
         hidden: (s, c) => !estateOf(s, String(c.pid)),
         blocked: (s, c) => (estateOf(s, String(c.pid)) ? null : 'You hold nothing of his.'),
         effect: (s, c) => {
@@ -323,7 +323,7 @@ const EV: Record<string, EventDef> = {
           delete s.sflags.reditusEstate;
           addOpinion(p, GIVE.opinion, 'You gave him back his farm');
           addRelation(s, p.familyId, GIVE.house);
-          return fx.join(`You meet him at the gate with the deed in your hand. ${shortName(p)} reads it twice, and weeps`, `the farm (worth ${farmCost.toLocaleString('en-US')}) is his again`, `his opinion +${GIVE.opinion}`, `his house +${GIVE.house}`, fx.dignitas(s, GIVE.dignitas), fx.popularity(s, GIVE.pop));
+          return fx.join(`You meet him at the gate with the deed in your hand. ${shortName(p)} reads it twice, and weeps`, `the farm (worth ${farmCost.toLocaleString('en-US')} denarii) is his again`, `his opinion +${GIVE.opinion}`, `his house +${GIVE.house}`, fx.dignitas(s, GIVE.dignitas), fx.popularity(s, GIVE.pop));
         } },
       { label: 'Stay away from the gate.', hint: (s, c) => `His house ${sgn(SHUN.house)}, and remembers it; ${pct(strikeOdds(s, c))} he moves against you within a year or two (a charge in the courts, or an attack in the Senate)`,
         effect: (s, c) => {

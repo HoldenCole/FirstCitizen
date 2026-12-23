@@ -317,10 +317,10 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => s.player.candidacy?.year === s.year && s.player.candidacy.office === O(c) && tertia(s).short > 0,
     text: (s, c) => {
       const t = tertia(s);
-      return `Caesar has ruled that every candidate for office must hold a third of his fortune in Italian land: it is unseemly, he says, for men who seek the honours of Rome to treat Rome and Italy not as their country but as an inn on the road. Every candidate is buying at once, and the price of land near the city has gone up. You stand for ${officeName(O(c))}. Your fortune is about ${fmtMoney(t.fortune)} denarii and your land in Italy is worth ${fmtMoney(t.land)}: you lack ${fmtMoney(t.short)}.`;
+      return `Caesar has ruled that every candidate for office must hold a third of his fortune in Italian land: it is unseemly, he says, for men who seek the honours of Rome to treat Rome and Italy not as their country but as an inn on the road. Every candidate is buying at once, and the price of land near the city has gone up. You stand for ${officeName(O(c))}. Your fortune is about ${fmtMoney(t.fortune)} denarii and your land in Italy is worth ${fmtMoney(t.land)} denarii: you lack ${fmtMoney(t.short)} denarii.`;
     },
     options: [
-      { label: 'Buy the land.', hint: (s) => { const pl = landPlan(s); return `−${fmtMoney(pl.cost)} denarii for ${lotsText(pl.lots)} (worth ${fmtMoney(pl.value)}: land sells ${Math.round(PREMIUM * 100)}% above its worth this year); dignitas +${pl.dignitas}. Your land is then a third of your fortune`; },
+      { label: 'Buy the land.', hint: (s) => { const pl = landPlan(s); return `−${fmtMoney(pl.cost)} denarii for ${lotsText(pl.lots)} (worth ${fmtMoney(pl.value)} denarii: land sells ${Math.round(PREMIUM * 100)}% above its worth this year); dignitas +${pl.dignitas}. Your land is then a third of your fortune`; },
         blocked: (s) => { const pl = landPlan(s); return s.player.money < pl.cost ? `You need ${fmtMoney(pl.cost)} denarii in hand.` : null; },
         effect: (s) => {
           const pl = landPlan(s);

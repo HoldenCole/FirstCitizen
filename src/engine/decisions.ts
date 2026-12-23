@@ -239,7 +239,7 @@ const WILL_OPTIONS = (s: GameState) => {
     disabled: s.player.heirId === h.id ? 'Already your heir.' : undefined,
   }));
   // cut a son out: he will hate you now, and may contest the will in the centumviral court when you are dead
-  const heirNow = s.player.heirId ?? heirs[0]?.id;
+  const heirNow = currentHeir(s)?.id;
   const cut = (s.sflags.willDisinherit ?? '').split(',').filter(Boolean);
   for (const h of heirs.filter((h) => h.id !== heirNow && !cut.includes(h.id) && age(s, h) >= 14).slice(0, 2)) {
     opts.push({ value: `disinherit:${h.id}`, label: `Disinherit ${shortName(h)}`, detail: `He learns of it at once (his opinion −40). At your death, if he is grown, he may contest the will in court.` });

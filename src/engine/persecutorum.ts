@@ -45,7 +45,7 @@ const grim = (s: GameState) => (rel(s).favour ?? 0) <= -25;
 /** Monthly: the man who sat on a tribunal in the persecution meets what he did, a few times in his life. */
 export function persecutorMonthly(s: GameState): void {
   const pc = player(s);
-  if (s.gameOver || !pc.alive || s.pending.length || pc.exiled || !s.flags.persecutor || isWard(s)) return;
+  if (s.gameOver || !pc.alive || s.pending.length || pc.exiled || !s.flags.persecutor || isWard(s) || s.princepsId === s.playerId) return; // these are a magistrate's scenes, not Caesar's
   if (s.flags.persecAt !== undefined && s.stats.monthsPlayed - s.flags.persecAt < GAP) return;
   const st = christianStatus(s);
   const next = st <= 1 && s.year >= 112 && !s.flags.persecActs ? 'persec_acts'

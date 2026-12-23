@@ -128,7 +128,7 @@ const person = (s: GameState, id: unknown): Person | undefined => s.people[Strin
 export const EXTRAS: Extra[] = [
   { id: 'bribe_offer', traits: ['honest'], label: 'Carry the purse into the Curia, and ask whose it is.', hint: () => 'Dignitas +4, popularity +2; influence −3: some of those present have purses of their own',
     effect: (s) => fx.join('You set it down on the floor of the House and ask whose it is. Nobody has lost anything. It goes to the treasury', fx.dignitas(s, 4), fx.popularity(s, 2), fx.influence(s, -3)) },
-  { id: 'treasure', traits: ['greedy', 'shrewd'], label: 'Keep it, and have the whole field dug over.', hint: () => '+6,000 denarii, −500 for the digging; 30% there is a second jar (+3,000)',
+  { id: 'treasure', traits: ['greedy', 'shrewd'], label: 'Keep it, and have the whole field dug over.', hint: () => '+6,000 denarii, −500 denarii for the digging; 30% there is a second jar (+3,000)',
     effect: (s) => fx.roll(s, 0.3) ? fx.join('A cubit from the first, the spade rings on a second', fx.money(s, 8500)) : fx.join('You have the best-dug field in Latium, and nothing else in it', fx.money(s, 5500)) },
   { id: 'friend_loan', traits: ['generous'], label: 'Give him half of it, and ask for nothing back.', cost: 10_000, hint: () => '−10,000 denarii; his opinion +35, his house +10',
     effect: (s, c) => { const p = person(s, c.pid)!; keepInMind(s, p, 'gave him the money when he asked for a loan', 35); s.families[p.familyId].relation = Math.min(100, s.families[p.familyId].relation + 10); return fx.join(`"A loan is a rope between two men," you tell him. ${shortName(p)} cannot answer`, fx.money(s, -10_000), 'his opinion +35, his house +10'); } },

@@ -103,10 +103,10 @@ function repayHint(s: GameState, owed: number, spent = 0): string {
   const r = repaymentOf(s, owed, spent);
   const dig = `dignitas ${sgn(-(HEARING_DIGNITAS + r.dignitas))}`;
   if (!r.sold.length && !r.unpaid) return `${fmtMoney(owed)} denarii (${dig})`;
-  if (!r.sold.length) return r.cash ? `${fmtMoney(owed)} denarii: they take all you have, ${fmtMoney(r.cash)} denarii, and write off the other ${fmtMoney(r.unpaid)} (${dig})` : `${fmtMoney(owed)} denarii, but you have nothing for them to take, and it is written off (${dig})`;
-  const from = r.cash ? `${fmtMoney(r.cash)} from your strongbox and ` : '';
-  if (r.unpaid) return `${fmtMoney(owed)} denarii: they take all you have, ${from}${estates(r.sold)} (worth ${fmtMoney(r.worth)}), and write off the other ${fmtMoney(r.unpaid)} (${dig})`;
-  return `${fmtMoney(owed)} denarii: ${from}the sale of ${estates(r.sold)} (worth ${fmtMoney(r.worth)}${r.worth > owed - r.cash ? '; what is over comes back to you' : ''}) (${dig})`;
+  if (!r.sold.length) return r.cash ? `${fmtMoney(owed)} denarii: they take all you have, ${fmtMoney(r.cash)} denarii, and write off the other ${fmtMoney(r.unpaid)} denarii (${dig})` : `${fmtMoney(owed)} denarii, but you have nothing for them to take, and it is written off (${dig})`;
+  const from = r.cash ? `${fmtMoney(r.cash)} denarii from your strongbox and ` : '';
+  if (r.unpaid) return `${fmtMoney(owed)} denarii: they take all you have, ${from}${estates(r.sold)} (worth ${fmtMoney(r.worth)} denarii), and write off the other ${fmtMoney(r.unpaid)} denarii (${dig})`;
+  return `${fmtMoney(owed)} denarii: ${from}the sale of ${estates(r.sold)} (worth ${fmtMoney(r.worth)} denarii${r.worth > owed - r.cash ? '; what is over comes back to you' : ''}) (${dig})`;
 }
 /** The judges' order carried out: strongbox, then estates, then the rest written off. */
 function repay(s: GameState, owed: number): string {

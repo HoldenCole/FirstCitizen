@@ -9,6 +9,8 @@ import { christianShare, isChristian, rel } from './religionState';
 /** the Christians' standing in law, from the arena to the throne */
 export type ChristianStatus = 0 | 1 | 2 | 3 | 4;
 export const STATUS_NAMES = ['Persecuted', 'Illicit', 'Tolerated', 'Favoured', 'The Church of the Empire'] as const;
+/** …and in a sentence: "the Christians are now …" */
+export const STATUS_SAID = ['persecuted', 'illicit', 'tolerated', 'favoured', 'the Church of the Empire'] as const;
 export const STATUS_DESC = [
   'Edicts command every man to sacrifice. Churches are pulled down, scriptures burned, clergy arrested, and those who will not deny Christ are executed.',
   'The Christians are criminals in law, but no one hunts them: as Trajan told Pliny, they are not to be sought out, and anonymous accusations are ignored. Anyone with a grudge may still denounce them.',

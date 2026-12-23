@@ -21,7 +21,7 @@ const EV: Record<string, EventDef> = {
         effect: (s) => (chance(s, oathChance(s))
           ? fx.join('You show the jury what you knew and when you knew it. They find that you were wrong, but honest.', fx.dignitas(s, 2))
           : fx.join('The jury finds the charge malicious. Nobody brands you, but men stop greeting you in the Forum.', fx.dignitas(s, -15), fx.popularity(s, -4))) },
-      { label: 'Pay him to drop it.', hint: (s) => `−${buyOff(s).toLocaleString()}; the matter ends`, blocked: (s) => (s.player.money < buyOff(s) ? 'Not enough money' : null),
+      { label: 'Pay him to drop it.', hint: (s) => `−${buyOff(s).toLocaleString()} denarii; the matter ends`, blocked: (s) => (s.player.money < buyOff(s) ? 'Not enough money' : null),
         effect: (s) => fx.join('The money goes to him through two freedmen and a banker. The charge is withdrawn without a word.', fx.money(s, -buyOff(s))) },
       { label: 'Apologise to him publicly.', hint: () => 'Dignitas −6; his opinion +20: the quarrel may end here',
         effect: (s, c) => { const o = s.people[String(c.oid)]; addOpinion(o, 20, 'you apologised for prosecuting him'); return fx.join('You say in the Forum that you were misled and that he is an honest man. It costs you more than money would have.', fx.dignitas(s, -6), `${shortName(o)}'s opinion +20`); } },

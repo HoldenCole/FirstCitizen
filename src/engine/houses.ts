@@ -82,6 +82,7 @@ const patronHouse = (s: GameState): string | undefined => (s.sflags.tiroOf === s
 
 export function feudMonthly(s: GameState): void {
   if (imperialNames(s) && s.princepsId === s.playerId) return;
+  if (s.flags.feudPeace) { delete s.flags.feudPeace; return; } // the month that ends a feud begins no other
   const cur = nemesis(s);
   if (cur) {
     const head = headOf(s, cur);
@@ -143,6 +144,8 @@ export function makePeace(s: GameState, famId: string): void {
   f.relation = Math.max(f.relation, -5);
   const h = headOf(s, f);
   if (h) addOpinion(h, 20, 'You made peace');
+  // it is over now, not at the end of the month: the terms are not offered twice
+  if (s.sflags.nemesis === famId) { delete s.sflags.nemesis; s.flags.feudPeace = 1; log(s, `The feud with the ${gentes(f.nomen)} is laid to rest.`, 'good'); }
 }
 
 export function dirtChance(s: GameState): number {
