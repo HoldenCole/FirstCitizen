@@ -409,7 +409,7 @@ describe('virgoSacra and follis', () => {
     s.player.money = 300; s.month = 0; s.year = 351; delete s.flags.follisPaid;
     follisMonthly(s);
     expect(s.player.money).toBe(0);
-    expect(s.log.at(-1)?.text).toContain(`${den(gradeTax('f2'))} denarii. Your strongbox holds only 300`);
+    expect(s.log.at(-1)?.text).toContain(`${den(gradeTax('f2'))} nummi. Your strongbox holds only 300`);
     s.year = 352; delete s.flags.follisPaid; s.player.money = 0;
     follisMonthly(s);
     expect(s.player.money).toBe(0);
