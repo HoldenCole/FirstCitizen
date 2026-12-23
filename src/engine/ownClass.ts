@@ -6,7 +6,7 @@
 import { captiveBar } from './exsiliumState';
 import { imperialNames } from './factionNames';
 import type { GameState, Person, Stats } from './types';
-import { addYears, age, player, STAT_KEYS } from './util';
+import { addYears, age, player, STAT_KEYS, WED_AGE } from './util';
 import { humbleBorn } from './station';
 import { freedHouse } from './libertusState';
 import type { Match } from './family';
@@ -39,14 +39,14 @@ export function ownClassMatches(s: GameState, forId: string): Match[] {
   const freedStreet = freedHouse(s) && s.player.generation <= 2 && !s.flags.equestrian && !player(s).senator;
   if ((!streetMan(s) && !freedStreet) || (forId === s.playerId && (s.player.soldier || !s.player.inRome))) return [];
   const mine = age(s, who);
-  if (mine < 17 || mine > 65) return [];
+  if (mine < WED_AGE || mine > 65) return [];
   const out: Match[] = [];
   for (let i = 0; i < COUNT; i++) {
     const id = `own_${s.year}_${i}_${forId}`;
     if (s.people[id]) continue;
     const h = hash(`${id}|${s.playerFamilyId}|${player(s).nomen}`);
     const n = (k: number, m: number) => Math.floor(h / k) % m;
-    const a = Math.min(38, Math.max(16 + n(3, 7), mine - 5 - n(5, 9)));
+    const a = Math.min(38, Math.max(WED_AGE + n(3, 5), mine - 5 - n(5, 9)));
     // one name a year for each of the four
     const nomen = NOMINA[(hash(`${s.year}|${forId}`) + i * 5) % NOMINA.length];
     // no baker kept shop at Rome before the war with Perseus (Pliny, Natural History 18.107)

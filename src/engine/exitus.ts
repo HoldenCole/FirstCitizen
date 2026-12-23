@@ -23,7 +23,7 @@ import { keepInMind, nameOf, steady } from './intima';
 import { factionName } from './factionNames';
 import { hasSlaves, inWords, seatOf } from './house';
 import { comradeMid } from './soldierState';
-import { regardOf, sharedLines, type Regard } from './una';
+import { regardOf, sharedLines, sharedWith, type Regard } from './una';
 import { speech as magnusSpeech } from './magnusState';
 import { told } from './told';
 import { chance } from './rng';
@@ -294,8 +294,9 @@ const inimicus: EventDef = {
   id: 'ex_inimicus', image: '⚱', title: () => 'Your Enemy Is Dead', valid: live,
   text: (s, c) => {
     const p = P(s, c), q = quarrel(s, p);
+    const same = q ? sharedWith(s, p).find((x) => q.toLowerCase().includes(x.t.slice(0, 18).toLowerCase()))?.t : undefined; // the quarrel has named it
     const here = player(s).exiled ? 'He is dead at home, and you are alive here. You turn it over several times to see which of you has won.' : away(s, c) ? 'They will be carrying him out about now, and there is one man whom his people will look for in the crowd, and not find.' : Number(c.low) ? 'There will be no procession. You had always thought of a procession.' : 'You had always supposed that you would be there for it.';
-    return para(news(s, c), told('For years you have known exactly what you would feel when somebody told you this. It is not that.', MORE.inimicus!, c.n), `${q ? `${q.replace(/\.$/, '')}. ` : ''}${sharedLines(s, p, 2)} ${here}${alsoLine(c)}`);
+    return para(news(s, c), told('For years you have known exactly what you would feel when somebody told you this. It is not that.', MORE.inimicus!, c.n), `${q ? `${q.replace(/\.$/, '')}. ` : ''}${sharedLines(s, p, 2, same)} ${here}${alsoLine(c)}`);
   },
   options: [
     opt({ label: 'Write to his house that he was worth the trouble.', labelFn: (s) => (inCity(s) ? 'Tell his house that he was worth the trouble.' : 'Write to his house that he was worth the trouble.'), hint: () => 'His house +12, and his heir\'s opinion +10',

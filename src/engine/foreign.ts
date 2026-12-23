@@ -62,7 +62,7 @@ const queenly = (title: string): string => title.replace(/King/g, 'Queen').repla
 
 /** The ruler's title this year ('King of Kings'; a queen reigning in her own right is a queen). */
 function titleOf(s: GameState, def: PowerDef): string {
-  const r = rulerIn(def, s.year);
+  const r = rulerIn(def, s.year, s.month);
   const mine = !!r && r.name === rulerNow(s, def.id);
   const title = (mine && r.title) || def.title;
   return mine && r.queen ? queenly(title) : title;

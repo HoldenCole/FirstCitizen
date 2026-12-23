@@ -62,7 +62,7 @@ const people = (id: string) => POWER_DEFS[id]?.people ?? id;
 const who = (s: GameState, id: string) => { const r = rulerNow(s, id); return r ? `${r} of ${name(id)}` : people(id); };
 const verb = (s: GameState, id: string, one: string, many: string) => (rulerNow(s, id) ? one : many);
 /** a queen on the throne (Cleopatra) is "she" */
-const queen = (s: GameState, id: string) => { const r = POWER_DEFS[id] ? rulerIn(POWER_DEFS[id], s.year) : undefined; return !!r?.queen && r.name === rulerNow(s, id); };
+const queen = (s: GameState, id: string) => { const r = POWER_DEFS[id] ? rulerIn(POWER_DEFS[id], s.year, s.month) : undefined; return !!r?.queen && r.name === rulerNow(s, id); };
 const he = (s: GameState, id: string) => (queen(s, id) ? 'she' : 'he');
 const his = (s: GameState, id: string) => (queen(s, id) ? 'her' : 'his');
 /** the power stands this year and has not been broken or absorbed */

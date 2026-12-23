@@ -51,7 +51,7 @@ describe('soror', () => {
   };
 
   it('"Not yet" puts the go-betweens off for two years, not for good; only a last refusal says it is final', () => {
-    const { s, w } = house(17);
+    const { s, w } = house(19);
     const ev = drive(s, 'soror_sponsalia')!;
     expect(optionLabel(s, EVENTS.soror_sponsalia.options[4], ev.ctx)).toMatch(/^Not yet/);
     s.pending = [ev];

@@ -52,6 +52,8 @@ export function libraryMonthly(s: GameState): void {
   s.pending.push({ eventId: 'library_offer', ctx: { name, vols: n, cost } });
 }
 
+/** Who has the house after him: a son only if there is one. */
+const heirWord = (s: GameState): string => { const sons = player(s).childrenIds.map((id) => s.people[id]).filter((p) => p?.alive && p.gender === 'm'); return sons.length ? (sons.length > 1 ? 'your sons' : 'your son') : 'whoever comes after you'; };
 const EV: Record<string, EventDef> = {
   library_offer: {
     id: 'library_offer', image: '📚', title: () => 'A Bookseller at the Door',
@@ -80,13 +82,13 @@ const EV: Record<string, EventDef> = {
   library_bequest: {
     id: 'library_bequest', image: '🏛️', title: () => 'What Becomes of the Books',
     valid: (s) => vols(s) >= 800 && !s.flags.libraryGiven,
-    text: (s) => `You are old, and your library holds ${vols(s).toLocaleString()} rolls, gathered over a lifetime. ${s.year >= -39 ? 'Since Asinius Pollio opened the first public library in the Atrium Libertatis, great men have given their books to the people.' : 'Rome has no public library yet; a man who gave his books to the people would be the first.'} Or they can stay in the house, for your son.`,
+    text: (s) => `You are old, and your library holds ${vols(s).toLocaleString()} rolls, gathered over a lifetime. ${s.year >= -39 ? 'Since Asinius Pollio opened the first public library in the Atrium Libertatis, great men have given their books to the people.' : 'Rome has no public library yet; a man who gave his books to the people would be the first.'} Or they can stay in the house, for ${heirWord(s)}.`,
     options: [
       { label: 'Give them to the people, with a hall to read them in.', hint: (s) => `−5,000 denarii for the hall; dignitas +${s.year >= -39 ? 4 : 7}; popularity +3; your heir: dignitas +4; the books leave the house`,
         blocked: (s) => (s.player.money < 5000 ? 'You need 5,000 denarii for the hall' : null),
         effect: (s) => { s.flags.libraryGiven = 1; s.flags.libraryVols = 0; s.flags.memoirHeirDig = (s.flags.memoirHeirDig ?? 0) + 4;
           return fx.join('Your bust is set up among the poets in the new reading-room', fx.money(s, -5000), fx.dignitas(s, s.year >= -39 ? 4 : 7), fx.popularity(s, 3), 'your heir: dignitas +4 when he inherits'); } },
-      { label: 'Keep them for your son.', hint: () => 'The library passes to your heir with the house', effect: () => 'The books stay where they are, and your son will have them' },
+      { label: 'Keep them for your heir.', labelFn: (s) => `Keep them for ${heirWord(s)}.`, hint: () => 'The library passes to your heir with the house', effect: (s) => `The books stay where they are, and ${heirWord(s)} will have them` },
     ],
   },
 };

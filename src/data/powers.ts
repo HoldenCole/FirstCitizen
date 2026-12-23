@@ -19,6 +19,9 @@ export interface RulerDef {
   /** first and last year of the reign */
   from: number;
   to: number;
+  /** the month (0 = January) of `from` in which he took the throne, where the year's news dates it: his predecessor
+   *  reigns until then */
+  month?: number;
   /** a few words on the ruler for the card, sourced */
   note?: string;
   /** he died late in the last year of his reign: word of it comes the January after, and the next reign is told then */
@@ -103,7 +106,7 @@ export const POWER_DEFS: Record<string, PowerDef> = {
       // starved it out in 112 BC (Sallust, Jugurtha 9–16, 21–26): the king at Cirta until then is Adherbal (consultant
       // review 37)
       { name: 'Adherbal', from: -118, to: -112, note: 'Micipsa\'s son, who held Cirta and the east of the kingdom after his brother Hiempsal was murdered, until his cousin Jugurtha starved Cirta out and put him to death (Sallust, Jugurtha 12–16, 21–26)' },
-      { name: 'Jugurtha', from: -112, to: -105, died: -104, note: 'who murdered his cousins Hiempsal and Adherbal, bought senators and called Rome a city for sale (Sallust, Jugurtha 12, 26, 35)' },
+      { name: 'Jugurtha', from: -112, month: 9, to: -105, died: -104, note: 'who murdered his cousins Hiempsal and Adherbal, bought senators and called Rome a city for sale (Sallust, Jugurtha 12, 26, 35)' },
       { name: 'Gauda', from: -105, to: -88, note: 'Jugurtha\'s half-brother, set on the throne by Marius' },
       { name: 'Hiempsal', from: -88, to: -60, note: 'Hiempsal II, a scholar-king who wrote books in Punic (Sallust, Jugurtha 17)' },
       { name: 'Juba', from: -60, to: -46, note: 'Juba I, who destroyed Curio\'s army in 49 BC and died after Thapsus (Caesar, Civil War 2.40–42)' },
@@ -180,9 +183,9 @@ export const POWER_DEFS: Record<string, PowerDef> = {
 };
 
 /** The ruler of a power in a year: the last whose reign covers it (none for a people without a king that year). */
-export function rulerIn(def: PowerDef, year: number): RulerDef | undefined {
+export function rulerIn(def: PowerDef, year: number, month = 11): RulerDef | undefined {
   let found: RulerDef | undefined;
-  for (const r of def.rulers) if (r.from <= year && year <= r.to) found = r;
+  for (const r of def.rulers) if (r.from <= year && year <= r.to && !(r.from === year && (r.month ?? 0) > month)) found = r;
   return found;
 }
 

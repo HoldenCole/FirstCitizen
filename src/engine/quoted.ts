@@ -68,8 +68,9 @@ const party = (s: GameState, f: Faction, n: number) => `${sgn(n)} standing with 
 const sided = (c: Ctx) => Number(c.side) !== 0;
 
 const when = (s: GameState, c: Ctx) => (yearsBetween(Number(c.y), s.year) === 1 ? 'last year' : ago(s, c));
-/** The deed as it is said to him: "how you kept your seat". (In "Gaius Gracchus, his brother's friend" it is not his.) */
-const yours = (c: Ctx) => String(c.deed).replace(/\bhis\b(?! brother)/g, 'your');
+/** The deed as it is said to him: "how you kept your seat". (In "Gaius Gracchus, his brother's friend" and
+ *  "against Opimius at his trial" it is another man's.) */
+export const yours = (c: Ctx) => String(c.deed).replace(/\bhis\b(?! brother|(?<=\bat his) trial)/g, 'your');
 /** One deed told wrong at a dinner, in five houses; with each, what he answers if he stands by it. */
 const DINNER: { text: (s: GameState, c: Ctx) => string; stand: string; joke: string; back: string }[] = [
   { text: (s, c) => `At ${shortName(man(s, c))}'s table a man you have never met is telling the story of ${when(s, c)}, and how you ${yours(c)}. He was there, he says. In his version it was raining, you had a torch in your hand, and you said something very fine in Greek.\n\nIt was dry. You remember that you had a cold. ${shortName(man(s, c))} is looking at you over the cup to see what you will do.`,

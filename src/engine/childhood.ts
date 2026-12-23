@@ -178,11 +178,12 @@ ACTIONS.push(
   },
   {
     id: 'child_mother', name: 'Sit with Your Mother', category: 'boyhood', desc: 'She tells you about your father, your ancestors and the great houses: who is a friend, who is not, and why.',
+    descNow: (s) => (hasAtrium(s) ? 'She tells you about your father, your ancestors and the great houses: who is a friend, who is not, and why.' : 'She tells you about your father, and the people of the street: who is a friend, who is not, and why.'),
     visible: (s) => wardOnly(s) && !!mother(s), odds: (s) => studyOdds(s, 'intrigue'),
     run: (s) => {
       const m = mother(s)!;
       addOpinion(m, 5);
-      const g = childStudy(s, 'intrigue', ['She explains which senators owe your father favours, and which hated him.', 'She talks about her own family, at length.'], 'mother');
+      const g = childStudy(s, 'intrigue', [hasAtrium(s) ? 'She explains which senators owe your father favours, and which hated him.' : 'She explains who in the street owed your father money, and who crossed over when he came out.', 'She talks about her own family, at length.'], 'mother');
       return fx.join(g, fx.stress(s, -5), `${m.praenomen || 'Your mother'} likes your company (opinion +5).`);
     },
   },
@@ -474,7 +475,7 @@ const CHILD_EVENTS: Record<string, EventDef> = {
     weight: (s) => { const m = mother(s); return isWard(s) && m && !m.spouseId && age(s, m) < 42 ? 1 : 0; }, once: true,
     text: (s) => `A senator has asked for your mother ${mother(s)?.nomen ?? ''}'s hand. She will not marry against your wishes, she says, though the law does not require her to ask.`,
     options: [
-      { label: 'Give her your blessing.', hint: () => 'Her opinion +15; a powerful stepfather helps the house (+5 influence)', effect: (s) => { const m = mother(s); if (m) addOpinion(m, 15); return fx.join('She marries in the spring, and your stepfather takes an interest in you', fx.influence(s, 5)); } },
+      { label: 'Give her your blessing.', hint: () => 'Her opinion +15; a powerful stepfather helps the house (+5 influence)', effect: (s) => { const m = mother(s); if (m) { addOpinion(m, 15); s.sflags.materNupta = m.id; } return fx.join('She marries again within the year, and your stepfather takes an interest in you', fx.influence(s, 5)); } },
       { label: '"My father\'s widow should stay his widow."', hint: () => 'Her opinion −10; dignitas +1', effect: (s) => { const m = mother(s); if (m) addOpinion(m, -10); return fx.join('She sends the senator away, and does not speak to you for a week', fx.dignitas(s, 1)); } },
     ],
   },

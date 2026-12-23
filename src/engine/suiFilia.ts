@@ -4,7 +4,7 @@
 import type { GameState, Person } from './types';
 import { EVENTS } from './events';
 import { ARC_DEFS, chose, finish, needs, onward, scenes, whose } from './sui';
-import { addRelation, age, player, shortName } from './util';
+import { addRelation, age, player, shortName, WED_AGE } from './util';
 import { childrenNow, keepInMind, nameOf, wifeNow } from './intima';
 import * as fx from './effects';
 
@@ -28,7 +28,7 @@ const lost = (s: GameState) => chose(s, K, 'home');
 
 ARC_DEFS.push({
   key: K, place: 'rome',
-  start: (s) => { const p = childrenNow(s).find((x) => { const h = x.spouseId ? s.people[x.spouseId] : undefined; return x.gender === 'f' && age(s, x) >= 16 && age(s, x) <= 38 && !!h?.alive && !h.exiled && h.id !== s.princepsId; }); return p ? { w: p.id, ev: 'filia_letters' } : undefined; },
+  start: (s) => { const p = childrenNow(s).find((x) => { const h = x.spouseId ? s.people[x.spouseId] : undefined; return x.gender === 'f' && age(s, x) >= WED_AGE && age(s, x) <= 38 && !!h?.alive && !h.exiled && h.id !== s.princepsId; }); return p ? { w: p.id, ev: 'filia_letters' } : undefined; },
   holds: (s, a) => { const p = s.people[a.w], h = p?.spouseId ? s.people[p.spouseId] : undefined; return !!p?.alive && !p.exiled && player(s).childrenIds.includes(p.id) && (a.did.includes('home') || (!!h?.alive && !h.exiled) || a.st === 'filia_bundle'); },
 });
 

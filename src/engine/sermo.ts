@@ -270,7 +270,7 @@ function openText(s: GameState, p: Person, c: Ctx): string {
   if (c.src === 'o') {
     const st = stageOf(String(c.key), Number(c.i));
     const o = st?.topic ? TOPICS.find((t) => t.id === st.topic)!.open(factsOf(s, p)) : undefined;
-    return o ? (st!.as && o[st!.as]) ?? o[mannerOf(s, p)] ?? o.all ?? '' : st?.open?.(wasOf(p, String(c.did ?? ''))) ?? '';
+    return o ? (st!.as && o[st!.as]) ?? o[mannerOf(s, p)] ?? o.all ?? '' : st?.open?.(wasOf(p, String(c.did ?? ''), age(s, p))) ?? '';
   }
   const f = factsOf(s, p);
   if (c.src === 'm') return MATTERS[String(c.key)].open(f);

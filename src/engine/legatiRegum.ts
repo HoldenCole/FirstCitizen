@@ -88,7 +88,7 @@ const standing = (s: GameState, id: string): boolean => {
 /** The day happens: at Libyssa, Bithynia stands under Prusias I; in 182 BC, Pharnaces and Eumenes are at war; in AD
  *  37, Tiberius reigns, the Nabataeans stand, and his order to make war on Aretas has been told. */
 export function holds(s: GameState, d: LegateDay): boolean {
-  if (d.id === 'lr_libyssa') return standing(s, 'bithynia') && rulerIn(POWER_DEFS.bithynia, s.year)?.name === 'Prusias I';
+  if (d.id === 'lr_libyssa') return standing(s, 'bithynia') && rulerIn(POWER_DEFS.bithynia, s.year, s.month)?.name === 'Prusias I';
   if (d.id === 'lr_pharnaces') return standing(s, 'pontus') && standing(s, 'pergamon') && (s.foreignWars ?? []).some((w) => w.id === 'pontus_pergamon');
   return reigningPrinceps(s)?.hist === 'tiberius_c' && standing(s, 'nabataeans') && s.flags.fn_aretas_antipas !== undefined;
 }

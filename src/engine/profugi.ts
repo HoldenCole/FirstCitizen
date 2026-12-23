@@ -269,7 +269,7 @@ function befriend(s: GameState, c: Ctx, x: Exterus): boolean {
   return true;
 }
 /** History's ruler of the power came to it in the last three years. */
-const newlyRules = (s: GameState, pid: string, ruler: string): boolean => { const d = POWER_DEFS[pid], r = d && rulerIn(d, s.year); return !!r && r.name === ruler && s.year - r.from <= 3; };
+const newlyRules = (s: GameState, pid: string, ruler: string): boolean => { const d = POWER_DEFS[pid], r = d && rulerIn(d, s.year, s.month); return !!r && r.name === ruler && s.year - r.from <= 3; };
 const howOf = (c: Ctx) => String(c.how || 'wrote') as How;
 const winOdds = (c: Ctx) => clamp(PROFUGI.winBase + (howOf(c) === 'raised' ? PROFUGI.winRaised : howOf(c) === 'silver' ? PROFUGI.winSilver : 0), 0.1, 0.6);
 /** Her letter's answer: the son comes back into the list, due ten years or so on, with what your house did. */

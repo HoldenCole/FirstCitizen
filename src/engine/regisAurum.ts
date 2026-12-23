@@ -82,7 +82,7 @@ function inHouse(s: GameState): boolean {
  *  Parthia first dealt with a Roman on the Euphrates about 96 BC (Plutarch, Sulla 5.4), and never as a suppliant. */
 export function courts(s: GameState): string[] {
   return powersNow(s)
-    .filter((d) => d.kind === 'kingdom' && !!rulerNow(s, d.id) && !rulerIn(d, s.year)?.queen && // the suits are a king's
+    .filter((d) => d.kind === 'kingdom' && !!rulerNow(s, d.id) && !rulerIn(d, s.year, s.month)?.queen && // the suits are a king's
        metRome(s, d.id) && !withholds(s, d.id))
     .filter((d) => !(d.id === 'numidia' && s.year >= -120 && s.year <= -104))
     .map((d) => d.id);

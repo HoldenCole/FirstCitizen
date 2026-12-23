@@ -13,6 +13,8 @@ export interface Was {
   /** whether he liked it */
   ok: (stage: number) => boolean;
   he: string;
+  /** his age when he says it */
+  age?: number;
 }
 export interface ResStage {
   /** an older talk that is this matter's beginning (data/talk.ts TOPICS): its words and its answers */

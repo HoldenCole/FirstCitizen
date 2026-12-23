@@ -6,7 +6,7 @@ import { BIRTH_TRAITS, TRAITS } from '../data/traits';
 import { PROVINCES } from '../data/world';
 import { scenarioOf, SCENARIOS, SCENARIO_BY_ID, TRAJAN, type Scenario } from '../data/scenarios';
 import { chance, clamp, gauss, pick, randInt, rand, shuffle } from './rng';
-import { fullName, log, newId, orderDaughters, STAT_KEYS } from './util';
+import { fullName, log, newId, orderDaughters, STAT_KEYS, WED_AGE } from './util';
 import { fillMagistratesForYear } from './elections';
 import { enlist } from './soldierState';
 import { peopleTheMess } from './castellumState';
@@ -311,14 +311,15 @@ function createGensFamily(s: GameState, g: (typeof GENTES)[number]): Family {
     // Wife from another (unnamed) house
     if (chance(s, 0.85)) {
       const wifeGens = pick(s, gentesFor(s.year));
+      const wifeBorn = head.birthYear + randInt(s, 8, 18);
       const wife = makePerson(s, {
-        familyId: fam.id, gender: 'f', birthYear: head.birthYear + randInt(s, 8, 18), nomen: femaleName(wifeGens.nomen),
+        familyId: fam.id, gender: 'f', birthYear: Math.min(wifeBorn, s.year - WED_AGE - 1), nomen: femaleName(wifeGens.nomen),
       });
       wife.spouseId = head.id;
       head.spouseId = wife.id;
       const kids = randInt(s, 0, 4);
       // eldest first, so the 'Maior' is the elder sister
-      const births = Array.from({ length: kids }, () => wife.birthYear + randInt(s, 17, 36)).sort((a, b) => a - b);
+      const births = Array.from({ length: kids }, () => wifeBorn + randInt(s, 17, 36)).sort((a, b) => a - b);
       for (const by of births) {
         if (by >= s.year) continue;
         const male = chance(s, 0.5);

@@ -109,7 +109,7 @@ const whoHas = (s: GameState, id: string) => (rulerNow(s, id) ? `${who(s, id)} h
 const he = (s: GameState, id: string) => (rulerNow(s, id) ? 'he' : 'they');
 const verb = (s: GameState, id: string, one: string, many: string) => (rulerNow(s, id) ? one : many);
 /** "their king" / "their queen" */
-const theirRuler = (s: GameState, id: string) => { const r = rulerIn(def(id), s.year); return `their ${r?.queen ? 'queen' : r?.title ?? def(id).title}`; };
+const theirRuler = (s: GameState, id: string) => { const r = rulerIn(def(id), s.year, s.month); return `their ${r?.queen ? 'queen' : r?.title ?? def(id).title}`; };
 
 // —— what Rome hears of it (Round 461) ——
 /** What Rome knows of a war between two powers: both sides, one (the other is a rumour of a people), or neither, when

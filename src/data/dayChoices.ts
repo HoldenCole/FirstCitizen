@@ -346,5 +346,13 @@ export const DAYS: Record<string, Day> = {
     ['Go in, after the standards.', 'You cannot see them. You can hear the trumpeter, who has got water in it. You get to him, and there are twenty, and you go back by the way that the reeds are broken.', 'You cannot see them. You are in to the belt, and it has hold of both your legs.', 'went into the marsh at Abritus after the standards'],
     ['Get a man\'s mail off him before it takes him down.', 'You cut the shoulder-straps, and then you have to put your head under. He comes out of it like a snake out of its skin. The mail is still going down when you look.', 'You cut the one strap, and the other is on the far side of him.', 'cut a man out of his mail in the marsh at Abritus']),
 };
-/** What this day asks of a man, or nothing: a skirmish, or a day fought a second time under another name. */
-export const dayOf = (c: Record<string, string | number>): Day | undefined => (c.hw && c.ch && !c.again ? DAYS[`${c.hw}.${c.ch}`] : undefined);
+/** The days whose three answers tell how history's day ended: nobody walks through a gate that was never opened, or fishes
+ *  the dead out of a river that no battle was lost on. When this game's day goes the other way they are not asked. */
+const AS_WON = new Set(['numantia.fall', 'servile.enna', 'aristonicus.springs', 'jugurtha.thala', 'cimbri.vercellae', 'mithridates.athens', 'mithridates.dardanus', 'lucullus.cabira', 'lucullus.tigranocerta', 'lucullus.lycus',
+  'spartacus.silarus', 'sertorius.perperna', 'social.citizenship', 'jewish.masada', 'dacia.sarmizegetusa', 'parthia2.ctesiphon']);
+const AS_LOST = new Set(['numantia.treaty', 'aristonicus.leucae', 'jugurtha.yoke', 'cimbri.arausio', 'mithridates.vespers', 'lucullus.chalcedon', 'sertorius.lauro', 'social.consul_dead', 'spartacus.vesuvius',
+  'spartacus.consuls_beaten', 'carrhae.carrhae', 'goths.beroe', 'goths.abritus', 'hannibal.trebia', 'hannibal.trasimene', 'hannibal.cannae']);
+const against = (key: string, good: string | number | undefined): boolean => good !== undefined && (Number(good) ? AS_LOST : AS_WON).has(key);
+/** What this day asks of a man, or nothing: a skirmish, a day fought a second time under another name, or a day that
+ *  ended the other way from the one its answers tell. */
+export const dayOf = (c: Record<string, string | number>): Day | undefined => (c.hw && c.ch && !c.again && !against(`${c.hw}.${c.ch}`, c.good) ? DAYS[`${c.hw}.${c.ch}`] : undefined);

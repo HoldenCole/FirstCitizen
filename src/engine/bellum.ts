@@ -309,7 +309,7 @@ export function giftsFor(s: GameState, def: PowerDef): string {
   const name = rulerNow(s, def.id);
   const royal = def.kind === 'kingdom' || def.kind === 'empire' || (!!name && /\b(king|queen)\b/i.test(def.title));
   if (!royal) return 'the decree of friendship for their council and two thousand asses for each of their envoys, the gift the Senate gives the envoys of a friendly city';
-  const h = rulerIn(def, s.year);
+  const h = rulerIn(def, s.year, s.month);
   if (name && h?.queen && h.name === name) return 'an embroidered robe and a purple cloak, the gifts the Senate sends a friendly queen';
   return 'an ivory curule chair, an ivory sceptre and an embroidered toga, the gifts the Senate sends a friendly king';
 }

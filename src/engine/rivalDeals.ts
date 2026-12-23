@@ -4,7 +4,7 @@
 import type { GameState, Person, Rival } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
-import { addOpinion, addRelation, age, gentes, playerFamilyMembers, shortName, player } from './util';
+import { addOpinion, addRelation, age, gentes, playerFamilyMembers, shortName, player, WED_AGE } from './util';
 import { grievanceText, headOf, planVerb, rivals } from './rivalState';
 import { isWard } from './childState';
 import { inRomeNow } from './presence';
@@ -31,8 +31,8 @@ export const dowryOf = (s: GameState) => Math.round(Math.max(1000, s.player.mone
 export const bribeFor = (_s: GameState, head: Person) => Math.round((15_000 + head.dignitas * 100) / 1000) * 1000;
 /** An unmarried daughter of your house who could seal a peace, and an unmarried man of his to take her. */
 export function peaceMatch(s: GameState, famId: string): [Person, Person] | undefined {
-  const d = playerFamilyMembers(s).find((p) => p.alive && p.gender === 'f' && !p.spouseId && !p.betrothedTo && p.vestal === undefined && !veiled(s, p) && age(s, p) >= 14 && age(s, p) <= 25);
-  const g = Object.values(s.people).find((p) => p.alive && p.gender === 'm' && p.familyId === famId && !p.spouseId && age(s, p) >= 16 && age(s, p) <= 40);
+  const d = playerFamilyMembers(s).find((p) => p.alive && p.gender === 'f' && !p.spouseId && !p.betrothedTo && p.vestal === undefined && !veiled(s, p) && age(s, p) >= WED_AGE && age(s, p) <= 25);
+  const g = Object.values(s.people).find((p) => p.alive && p.gender === 'm' && p.familyId === famId && !p.spouseId && !p.betrothedTo && age(s, p) >= WED_AGE && age(s, p) <= 40);
   return d && g ? [d, g] : undefined;
 }
 
@@ -127,7 +127,7 @@ const EV: Record<string, EventDef> = {
         const t = termsOf(s, String(c.fam), head);
         if (t === 'venal' && s.player.money < bribeFor(s, head)) return `You need ${bribeFor(s, head).toLocaleString()} denarii.`;
         if (t === 'ambitious' && s.player.influence < 10) return 'You need 10 influence.';
-        if (t === 'proud' && !peaceMatch(s, String(c.fam))) return 'You need an unmarried daughter of 14–25, and an unmarried man in his house.';
+        if (t === 'proud' && !peaceMatch(s, String(c.fam))) return 'You need an unmarried daughter of 18–25, and an unmarried man in his house.';
         return null;
       },
       effect: (s, c) => {

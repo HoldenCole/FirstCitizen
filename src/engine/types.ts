@@ -84,6 +84,8 @@ export interface Inner {
   want?: string;
   since?: number;
   told?: 1;
+  /** the month in which something was last asked of you */
+  asked?: number;
   /** the month by which you promised it */
   by?: number;
   /** wishes granted, and wishes she has given up */

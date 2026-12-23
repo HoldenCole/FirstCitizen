@@ -85,7 +85,7 @@ describe('R414: a bond comes into force with one line of world news', () => {
       expect(s.log.filter((l) => l.text === b.how).length, `${b.id} before`).toBe(0);
       s.year = b.from;
       // told as written once Rome knows both courts, else as Rome heard it (R461's rule, R469's bond rumours)
-      const told = knownToRome(s, b.a) && knownToRome(s, b.b) ? b.how : b.rumour;
+      const told = knownToRome(s, b.a) && knownToRome(s, b.b) ? b.plan ?? b.how : b.rumour; // a wedding of this year is told as one to come (R701a)
       for (let m = 0; m < 12; m++) { s.month = m; foreignBondsMonthly(s); }
       if (!told) { expect(s.log.filter((l) => l.text === b.how).length, `${b.id} untold`).toBe(0); continue; }
       const lines = s.log.filter((l) => l.text === told);
@@ -102,7 +102,7 @@ describe('R414: a bond comes into force with one line of world news', () => {
     const s = game();
     s.year = -94; s.month = 0;
     foreignWarsMonthly(s);
-    expect(s.log.filter((l) => l.text === BY_ID.tigranes_cleopatra.how).length).toBe(1);
+    expect(s.log.filter((l) => l.text === BY_ID.tigranes_cleopatra.plan).length).toBe(1);
     const t = game(3, 'hannibal');
     t.year = -215;
     for (let m = 0; m < 12; m++) { t.month = m; foreignBondsMonthly(t); }

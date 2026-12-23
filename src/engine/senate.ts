@@ -22,6 +22,7 @@ import { opponentFor, styleFor } from './altercatio';
 import { inRomeNow } from './presence';
 import { enactMatter, headsHere, inHouse, inOrder, lineFor, nextMatter, sayOpinion, seatHouse, sideOf, tooFew, dayMatter, dayVoices, graveMonth } from './curiaDay';
 import { chance, clamp, gauss, pick, rand } from './rng';
+import { stageTriumph } from './triumphState';
 import {
   addOpinion, addRelation, addStanding, applyWorldDeltas, currentOfficeHolders, debtorSenators, gentes, kinSenators, lawEnacted, log, newId, player,
   rankOf, shortName, stat,
@@ -1059,9 +1060,7 @@ function enactDecree(s: GameState, m: Motion): void {
         if (g.id === s.playerId) {
           // the vote is won, but one tribune can still stand in the way (engine/triumph.ts stages both scenes)
           delete s.flags.triumphWaitUntil;
-          const tribunes = (s.magistrates.tribune_plebs ?? []).map((id) => s.people[id]).filter((p) => p?.alive && p.familyId !== s.playerFamilyId && p.opinion < 10);
-          const t = tribunes.length && chance(s, 0.35) ? pick(s, tribunes) : undefined;
-          s.pending.push(t ? { eventId: 'triumph_veto', ctx: { tid: t.id } } : { eventId: 'triumph', ctx: { verse: Math.floor(rand(s) * 5) } });
+          stageTriumph(s);
         } else {
           log(s, `${shortName(g)} rides in triumph through the streets of Rome.`, 'politics');
           noteTriumph(s, g); // his own man's day (engine/versurae.ts, R542)

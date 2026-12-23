@@ -161,9 +161,12 @@ export function endorsement(s: GameState, p: Person, office: string): Record<str
   const before = backedBy(s, p.id);
   let fam = PALATINE;
   if (!imp) {
-    const top = backers(s, p).slice(0, 4);
+    // a house that has played its part in this canvass does not play it twice in the same year
+    const [y, ids = ''] = (s.sflags.rcSpoken ?? '').split('|'), spoken = s.player.candidacy && y === String(pollYear(s)) ? ids.split(',') : [];
+    const top = backers(s, p).filter((f) => !spoken.includes(f.id)).slice(0, 4);
     const old = top.filter((f) => before.includes(f.id));
     fam = (old.length && chance(s, 0.5) ? pick(s, old) : top.length ? pick(s, top) : undefined)?.id ?? '';
+    s.sflags.rcSpoken = `${pollYear(s)}|${[...spoken, fam].filter(Boolean).join(',')}`;
   }
   const again = fam && before.includes(fam) ? 1 : 0;
   if (fam && !again) s.sflags[`rcBack_${p.id}`] = [...before, fam].join(',');

@@ -14,6 +14,8 @@ export const BREACH = { opinion: -25, house: -15, dignitas: -4, others: -5 };
 export const bonds = (s: GameState): Bond[] => s.player.bonds ?? [];
 /** Live (unbroken) bonds with a man, of any kind or of one kind. */
 export const bondsWith = (s: GameState, pid: string, kind?: BondKind): Bond[] => bonds(s).filter((b) => b.pid === pid && b.broken === undefined && (!kind || b.kind === kind));
+/** A friend of his: a bond still kept, or a friend of his boyhood. Nobody picks such a man to accuse him in court. */
+export const friendly = (s: GameState, pid: string): boolean => bondsWith(s, pid).length > 0 || (s.player.friends ?? []).includes(pid);
 export const bonded = (s: GameState, pid: string, kind?: BondKind): boolean => bondsWith(s, pid, kind).length > 0;
 
 /** Whole years this bond has stood, and whether these two made it themselves: a bond can be older than either of them,

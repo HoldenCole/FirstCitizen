@@ -160,7 +160,7 @@ export const CONTIO: Casus[] = [
 ];
 
 export const OPUS: Casus[] = [
-  { id: 'short', title: 'Eleven for a Dozen', text: 'Lollius has done business with your house for years. Today, going over it, you find that he has been giving you eleven for a dozen, not always, about one time in four. He has asked after your family every time.',
+  { id: 'short', title: 'Eleven for a Dozen', text: 'You do a good deal of business with one Lollius. Today, going over it, you find that he has been giving you eleven for a dozen, not always, about one time in four. He has asked after your family every time.',
     replies: [
       { label: 'Show him the tally.', k: 'stewardship', n: 6, d: { money: 220 }, say: 'He goes over it with his finger, and comes to the same figure. He pays, and asks after your family', bad: { stress: 2, money: -60 }, sad: 'He goes over it with his finger, and shows you that it is you who owe him, and you cannot find the mistake' },
       { label: 'Say nothing, and count from now on.', d: { money: 80, stress: 1 }, say: 'He sees you counting. It is twelve every time after that. He is more polite than ever' },

@@ -8,7 +8,7 @@ import { EVENTS, type EventDef } from './events';
 import { giveCommand } from './military';
 import { PROVINCES } from '../data/world';
 import { chance } from './rng';
-import { addOpinion, age, hasHeld, log, ownTriumphs, player, shortName, stat, servedUnder, wearsPurple } from './util';
+import { addOpinion, age, hasHeld, lawEnacted, log, ownTriumphs, player, shortName, stat, servedUnder, wearsPurple } from './util';
 import { staffWord } from './station';
 import * as fx from './effects';
 
@@ -38,9 +38,15 @@ export function greatMan(s: GameState): Person | undefined {
 }
 
 
+/** One man has this war by a law of the people, and nobody else is looked for: Pompey has every shore of the sea under the
+ *  Gabinian law (January 67 BC, Plutarch, Pompey 25-26), and the war with Pontus under the Manilian (66 BC, ibid. 30). */
+function givenByLaw(s: GameState, name: string): boolean {
+  if (name === 'Cilician pirates') return lawEnacted(s, 'lex_gabinia') || (s.year >= -67 && s.year < 0);
+  return name === 'Pontic armies' && s.year >= -66 && s.year < 0;
+}
 /** A war Rome is losing: years old and getting nowhere, or a civil war. */
 export function failingWar(s: GameState) {
-  return s.world.wars.find((w) => !w.hist && w.progress <= 20 && s.year - w.startedYear >= 2 && !!PROVINCES[w.province]);
+  return s.world.wars.find((w) => !w.hist && !givenByLaw(s, w.name) && w.progress <= 20 && s.year - w.startedYear >= 2 && !!PROVINCES[w.province]);
 }
 
 /** The name the land you conquered gives you. */

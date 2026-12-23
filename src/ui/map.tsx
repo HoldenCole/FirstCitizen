@@ -179,7 +179,7 @@ export function rulerLine(s: GameState, id: string): string | undefined {
   const def = POWER_DEFS[id];
   const name = rulerNow(s, id);
   if (!def || !name) return undefined;
-  const r = rulerIn(def, s.year);
+  const r = rulerIn(def, s.year, s.month);
   const own = r && r.name === name ? r : undefined;
   const title = own?.title ?? def.title;
   return `${name}, ${own?.queen ? title.replace(/King/g, 'Queen').replace(/king/g, 'queen') : title}`;

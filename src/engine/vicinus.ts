@@ -383,7 +383,8 @@ function parting(s: GameState): boolean {
   const c = goCtx(s, String(s.sflags.vicProv));
   c.hostage = s.flags.vicHostage ? 1 : 0;
   // condemned and sent away, the governor gets the late parting wherever his sentence put him (R501)
-  if (waited >= VIC_LATE || exile || (waited >= 1 && s.player.inRome)) { c.late = 1; c.ago = waited; }
+  // and the baggage is packed only in the month he leaves, wherever he has gone since
+  if (waited >= 1 || exile) { c.late = 1; c.ago = waited; }
   c.o = rollVic(s, 'vic_part', PART_OPEN, c);
   // the hostage rides home with him (the parting says so): his record goes home now
   homeHostage(s, 'went home to his people at the parting');
@@ -633,7 +634,7 @@ function lordOf(s: GameState, c: Ctx): string {
   if (k === 'city') return 'the council';
   const d = POWER_DEFS[pid(c)], name = rulerNow(s, pid(c));
   if (!d || !name) return k === 'tribes' ? 'the elders' : 'the court';
-  const r = rulerIn(d, s.year);
+  const r = rulerIn(d, s.year, s.month);
   const mine = !!r && r.name === name;
   const t0 = (mine && r.title) || d.title;
   const t = mine && r.queen ? t0.replace(/king/g, 'queen').replace(/King/g, 'Queen') : t0;

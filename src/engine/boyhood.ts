@@ -50,7 +50,11 @@ export function boyhoodMonthly(s: GameState): void {
 
 const fr = (s: GameState, c: Record<string, unknown>) => s.people[String(c.fid)];
 const valid = (s: GameState, c: Record<string, unknown>) => !!fr(s, c)?.alive;
-const opening = (s: GameState, c: Record<string, unknown>) => `${shortName(fr(s, c))} has not been to your house in years. He is grey at the temples now, as you are, but when he smiles you remember ${String(c.memory)}.`;
+const opening = (s: GameState, c: Record<string, unknown>) => {
+  const f = fr(s, c), a = Math.min(age(s, f), age(s, player(s)));
+  const now = a >= 45 ? 'He is grey at the temples now, as you are, but when he smiles' : a >= 34 ? 'He has a line on each side of his mouth now, and so have you, but when he smiles' : 'He has a man\'s jaw now, and a man\'s beard to shave, but when he smiles';
+  return `${shortName(f)} comes in the evening, when your callers have gone. ${now} you remember ${String(c.memory)}.`;
+};
 
 const EV: Record<string, EventDef> = {
   oath_ruin: {

@@ -22,7 +22,7 @@
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick, randInt } from './rng';
-import { addOpinion, age, fmtMoney, fullName, gentes, log, player, shortName, stat } from './util';
+import { addOpinion, age, fmtMoney, fullName, gentes, log, player, shortName, stat, WED_AGE } from './util';
 import { PRAENOMINA_M, femaleName } from '../data/names';
 import { currentHeir, marry } from './family';
 import { makePerson } from './newgame';
@@ -125,7 +125,7 @@ function lesserBrides(s: GameState): Person[] {
     const f = s.families[p.familyId];
     if (!f || f.isPlayer || f.prestige >= mine || f.relation < -20 || s.sflags.nemesis === f.id) return false;
     const a = age(s, p);
-    return a >= 16 && a <= 25;
+    return a >= WED_AGE && a <= 25;
   });
 }
 
@@ -211,7 +211,7 @@ export function senexNuptiaeMonthly(s: GameState): void {
   const kind = pick(s, kinds);
   if (kind === 'house') { s.pending.push({ eventId: 'senex_bride', ctx: { kind, heir: heir.id, bid: pick(s, houses).id } }); return; }
   const nomen = pick(s, names);
-  s.pending.push({ eventId: 'senex_bride', ctx: { kind, heir: heir.id, nomen, father: `${pick(s, PRAENOMINA_M.slice(0, 8))} ${nomen}`, bage: randInt(s, 17, 22) } });
+  s.pending.push({ eventId: 'senex_bride', ctx: { kind, heir: heir.id, nomen, father: `${pick(s, PRAENOMINA_M.slice(0, 8))} ${nomen}`, bage: randInt(s, WED_AGE, 22) } });
 }
 
 // —— ctx readers (safe on an empty ctx, as the hint tests render them) ——
@@ -238,6 +238,7 @@ const kidAge = (s: GameState, k?: Person) => { const a = k ? age(s, k) : 0; retu
 function wedHumble(s: GameState, pc: Person, c: Ctx): Person {
   // a clerk's daughter has no house in the lists: she is wed as engine/family.ts#marry weds a bride, without the alliance
   const w = makePerson(s, { familyId: s.playerFamilyId, gender: 'f', birthYear: s.year - (Number(c.bage) || 19), nomen: femaleName(String(c.nomen ?? 'Salonius')), opinion: 50, faction: pc.faction });
+  if (age(s, w) < WED_AGE) w.birthYear -= 1; // her birthday is still to come this year
   pc.spouseId = w.id;
   w.spouseId = pc.id;
   s.flags[`wed_${w.id}`] = am(s); // no child before nine months are out (family.ts#birthTick)

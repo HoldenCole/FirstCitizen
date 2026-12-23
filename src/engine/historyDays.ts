@@ -10,6 +10,8 @@ import { aside, fastiOnRails } from './fasti';
 import { seatFigure } from './newgame';
 import { nameDictatorOnTheDay } from './dictator';
 import { killPerson } from './family';
+import { npcGovernors } from './provstate';
+import { PROVINCES } from '../data/world';
 import { lostChair } from './fastiPassed';
 import { heldElsewhere } from './presence';
 import { consulsLateMonthly } from './consulesSeri';
@@ -58,9 +60,11 @@ function deaths(s: GameState): void {
     if (d.battle && !s.sflags[`hwc_${d.battle}`] && s.world.wars.some((w) => w.hist === d.battle!.split('_')[0])) continue;
     if (d.battle && lostChair(s, p.id, d.of)) continue; // another man led that army (R545d)
     const last = s.log[s.log.length - 1];
-    killPerson(s, p, d.how, d.quiet);
+    const gov = d.at && Object.entries(npcGovernors(s)).find(([, g]) => g.id === p.id)?.[0];
+    const how = gov && !d.at!.includes(gov) ? `, in his province of ${PROVINCES[gov].name}` : d.how;
+    killPerson(s, p, how, d.quiet);
     if (d.quiet) while (s.log.length && s.log[s.log.length - 1] !== last) s.log.pop(); // told once, by the news
-    else if (s.log[s.log.length - 1] === last) log(s, `${shortName(p)} has died${d.how}.`, 'politics');
+    else if (s.log[s.log.length - 1] === last) log(s, `${shortName(p)} has died${how}.`, 'politics');
   }
 }
 

@@ -9,10 +9,11 @@ import { pick } from './rng';
 import { addOpinion, log, ownTriumphs, player, shortName, yearLabel } from './util';
 import { addBond, bonds } from './bonds';
 import * as fx from './effects';
+import { stageTriumph } from './triumphState';
 
 export const WAIT = 6;
 export const TRIBUNE_PRICE = 20_000;
-export const waitingForTriumph = (s: GameState) => (s.flags.triumphWaitUntil ?? -1) > s.stats.monthsPlayed;
+export { waitingForTriumph } from './triumphState';
 
 /** A senator bound to you who could lean on the tribune. */
 const patronOf = (s: GameState): Person | undefined => bonds(s).filter((b) => (b.kind === 'amicitia' || b.kind === 'beneficium') && b.broken === undefined && s.people[b.pid]?.alive && s.people[b.pid].senator)
@@ -20,13 +21,17 @@ const patronOf = (s: GameState): Person | undefined => bonds(s).filter((b) => (b
 
 export function triumphMonthly(s: GameState): void {
   // sentenced while he waited at the gates: the petition, the villa outside the walls and the promise of January all lapse
-  if (player(s)?.exiled && (s.sflags.triumphPetitionId === s.playerId || s.flags.triumphWaitUntil !== undefined || s.flags.triumphDelayed !== undefined)) {
+  if (player(s)?.exiled && (s.sflags.triumphPetitionId === s.playerId || s.flags.triumphWaitUntil !== undefined || s.flags.triumphDelayed !== undefined || s.flags.triumphVoted !== undefined)) {
     if (s.sflags.triumphPetitionId === s.playerId) { delete s.flags.triumphPetition; delete s.sflags.triumphPetitionId; }
-    delete s.flags.triumphWaitUntil; delete s.flags.triumphDelayed;
+    delete s.flags.triumphWaitUntil; delete s.flags.triumphDelayed; delete s.flags.triumphVoted; delete s.flags.triumphLate;
     log(s, 'Your legions are disbanded without a procession. No man enters Rome in triumph whom Rome has sent away.', 'bad');
   }
+  // voted while he was away: the day waits for the man who is to ride in it
+  if (s.flags.triumphVoted !== undefined && s.player.inRome && !s.gameOver) stageTriumph(s);
   // a triumph put off until the hostile tribune's year ended
-  if (s.flags.triumphDelayed !== undefined && s.month === 0 && s.year > s.flags.triumphDelayed && !s.gameOver) {
+  if (s.flags.triumphDelayed !== undefined && s.year > s.flags.triumphDelayed && (s.month === 0 || s.year > s.flags.triumphDelayed + 1 || s.flags.triumphLate) && !s.gameOver) {
+    if (!s.player.inRome) { s.flags.triumphLate = 1; return; }
+    delete s.flags.triumphLate;
     delete s.flags.triumphDelayed;
     s.pending.push({ eventId: 'triumph', ctx: { verse: pick(s, VERSES.map((_, i) => i)) } });
   }

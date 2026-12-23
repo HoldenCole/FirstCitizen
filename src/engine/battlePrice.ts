@@ -32,6 +32,7 @@ function elder(s: GameState, p: Person): Person | undefined {
   if (f?.alive && f.id !== s.playerId) return f;
   return Object.values(s.people).filter((q) => q.alive && q.gender === 'm' && q.id !== p.id && q.id !== s.playerId && q.familyId === p.familyId && q.birthYear < p.birthYear - 14).sort((a, b) => a.birthYear - b.birthYear)[0];
 }
+const hisFather = (s: GameState, c: Ctx): boolean => s.people[String(c.p)]?.fatherId === c.e;
 /** The young man at the bad end of the field: one of your staff, or a tribune of twenty-odd whose father you know. */
 function youngMan(s: GameState): Person | undefined {
   const ok = (p?: Person): p is Person => !!p?.alive && p.gender === 'm' && !p.hist && p.id !== s.playerId && !p.exiled && !p.currentOffice && age(s, p) >= 18 && age(s, p) <= 34 && p.id !== s.sflags.priceMan && !!elder(s, p);
@@ -122,12 +123,12 @@ const EV: Record<string, EventDef> = {
     ],
   },
   price_letter: {
-    id: 'price_letter', image: '✉', title: (_s, c) => (c.how === 'saved' ? 'From a Father' : c.how === 'fell' ? 'Two Questions' : 'What He Says of You'),
+    id: 'price_letter', image: '✉', title: (s, c) => (c.how === 'saved' ? (hisFather(s, c) ? 'From a Father' : 'From the Oldest of His House') : c.how === 'fell' ? 'Two Questions' : 'What He Says of You'),
     valid: (s, c) => !!his(s, c.e) && (c.how === 'fell' || !!his(s, c.p)),
     text: (s, c) => {
       const e = fullName(his(s, c.e)!), n = s.people[String(c.p)] ? shortName(s.people[String(c.p)]) : 'him', w = String(c.w);
       if (c.how === 'fell') return `${e} has written to you himself; the hand goes downhill. They have told him that ${n} held ${w} until the evening. "I have two questions," he writes, "and you are the only man who can answer them. Did he know that nobody was coming? Did you?"`;
-      if (c.how === 'saved') return `A letter from ${e}, and a small heavy box. ${n} has been home, he writes, and has eaten everything in the house. "He will not tell us what happened. He says, ask the general. His mother has asked me to ask the general." The box has honey in it, packed in straw.`;
+      if (c.how === 'saved') return `A letter from ${e}, and a small heavy box. ${n} has been home, he writes, and has eaten everything in the house. "He will not tell us what happened. He says, ask the general. ${hisFather(s, c) ? 'His mother has asked me' : 'The women have asked me'} to ask the general." The box has honey in it, packed in straw.`;
       return `${e} writes about the harvest, and a boundary, and then on the back of the last leaf about ${n}. "He tells the story very well. In the story you are a man on a hill a long way off. I would like to hear it from the hill."`;
     },
     options: [

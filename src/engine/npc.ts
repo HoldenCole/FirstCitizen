@@ -5,14 +5,14 @@ import { chance, clamp, pick, rand, randInt } from './rng';
 import { makePerson } from './newgame';
 import { clericHouse, houseNameOk, oneManHouse, scholarHouse } from '../data/contemporaries';
 import { KEEP, fadeByNature } from './natura';
-import { age, fullName, log, nextOrdinal, player, rankOf, shortName } from './util';
+import { age, fullName, log, nextOrdinal, player, rankOf, shortName, WED_AGE } from './util';
 
 /** Keep the NPC world alive: marriages, births, cousins arriving, wealth drift, grudges. */
 export function npcYearly(s: GameState): void {
   const people = Object.values(s.people);
   // unmarried daughters of the houses, of an age to marry
   const brides = people.filter((p) => p.alive && p.gender === 'f' && !p.spouseId && !p.betrothedTo && p.vestal === undefined && !p.hist
-    && p.familyId !== s.playerFamilyId && age(s, p) >= 16 && age(s, p) <= 28);
+    && p.familyId !== s.playerFamilyId && age(s, p) >= WED_AGE && age(s, p) <= 28);
   for (const fam of Object.values(s.families)) {
     if (fam.isPlayer || clericHouse(fam)) continue; // a bishop's name is no house: no cousins, no sons
     const members = people.filter((p) => p.alive && p.familyId === fam.id);
@@ -36,7 +36,7 @@ export function npcYearly(s: GameState): void {
       if (!m.spouseId && age(s, m) >= 24 && age(s, m) <= 60 && chance(s, 0.25)) {
         // a daughter of another house if one is of age, else a bride from outside the houses we follow
         const bride = brides.find((b) => b.familyId !== fam.id && !b.spouseId && b.alive);
-        const w = bride ?? makePerson(s, { familyId: fam.id, gender: 'f', birthYear: s.year - randInt(s, 16, 24), nomen: femaleName(pick(s, gentesFor(s.year)).nomen) });
+        const w = bride ?? makePerson(s, { familyId: fam.id, gender: 'f', birthYear: s.year - randInt(s, WED_AGE + 1, 25), nomen: femaleName(pick(s, gentesFor(s.year)).nomen) });
         w.spouseId = m.id;
         m.spouseId = w.id;
       }

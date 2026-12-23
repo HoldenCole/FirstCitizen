@@ -7,6 +7,10 @@ export interface Late {
   /** his rival: a man of about his own age, alive */
   rival: string; /** the choice he made in another of these scenes (0 to 2), or -1 */
   did: (id: string) => number; senator: boolean; soldier: boolean; rich: boolean; pagan: boolean; emperor: boolean; year: number;
+  /** what these scenes may not get wrong about him: once a slave; no house with a hall, no office, no knight; up a tenement
+   *  stair; lost his father as a boy; his father living; any child living; years married to the wife he has (-1: no wife);
+   *  ever married; reads Greek; his learning; the house he was born in is another man's now; his stone is cut */
+  freed?: boolean; plain?: boolean; tenement?: boolean; orphan?: boolean; dad?: boolean; kids?: boolean; wedYears?: number; wed?: boolean; greek?: boolean; learning?: number; moved?: boolean; carved?: boolean;
 }
 export interface LateScene { id: string; title: string; image: string; /** where it is played: ui/places.ts reads it */ place: string; from: number; to?: number; ok?: (l: Late) => boolean; rival?: true; child?: true; /** it comes back to a man who has lived another of them, so many months after it */ after?: [id: string, months: number]; beat: (l: Late) => Beat }
 const o = (say: string, then: string, g: Pick['g']): Pick => ({ say, then, g });
@@ -14,7 +18,7 @@ const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 
 /** the first of them (R594); the rest are data/anniSeri.ts */
 export const SERUS: LateScene[] = [
-  { id: 'schoolfellow', title: 'You Sat Behind Me', image: '📜', place: 'street', from: 44, beat: () => ({
+  { id: 'schoolfellow', title: 'You Sat Behind Me', image: '📜', place: 'street', from: 44, ok: (l) => !l.freed, beat: () => ({
     text: 'A stout man with no hair has stopped in the middle of the road and is pointing at you. "Flaccus!" he shouts. You are not Flaccus. "You sat behind me! You put the lizard in his lunch!"\n\nYou did put the lizard in his lunch. It was you; Flaccus was beaten for it. And now you know the man, under all that: he is Rufus, who could run. He used to go past you as if you had been a tree. He is holding out both his arms.',
     opts: [
       o('Tell him who you are, and about the lizard.', 'He sits down on a mounting-block and laughs until he has to be thumped. Flaccus is dead, he tells you, wiping his eyes; eleven years. He was a decent fellow. He always said that it was not him.', { stress: -5 }),
@@ -91,7 +95,7 @@ export const SERUS: LateScene[] = [
       o('Have nine cups brought.', 'You fill them all. You go round. You do the voices. It is late when they come to see about the lamps, and you are telling Lucius that he is wrong, and that he was always wrong, about the boat.', { stress: -7, health: -1 }),
       o('Send it to the oldest man in the street.', 'He sends to ask if there was some mistake. There is no mistake, you say. He is ninety. He had nine too, it turns out. You take to going over there, on the day after the Ides.', { popularity: 2, stress: -4 }),
     ] }) },
-  { id: 'recipe', title: 'Your Father\'s Cough', image: '🌙', place: 'chamber', from: 44, beat: () => ({
+  { id: 'recipe', title: 'Your Father\'s Cough', image: '🌙', place: 'chamber', from: 44, ok: (l) => !l.freed && !l.dad, beat: () => ({
     text: `You are awake, and your father is in the house. You can hear him. He is in the passage, he has got his bad chest, and he is trying not to wake anybody. It is a cough with two parts to it, and then a sort of growl, as if somebody had contradicted him.\n\nHe has been dead for a long time. You lie and listen to him with your eyes open. Then it comes again; and you have your hand on your own chest, and can feel it.`,
     opts: [
       o('Do it again, on purpose.', 'You do it again. You do the growl. It is so good that you frighten the cat.', { stress: -4 }),

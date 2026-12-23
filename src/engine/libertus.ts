@@ -100,7 +100,7 @@ export function buyKin(s: GameState): string {
 export function freeKin(s: GameState): string {
   const k = kin(s)!, pc = player(s), name = kinName(s), a = age(s, pc);
   const p = makePerson(s, { familyId: s.playerFamilyId, gender: 'f', birthYear: 0, nomen: femaleName(pc.nomen), cognomen: name, opinion: 85, ambition: 0.2, faction: pc.faction });
-  const old = k === 'mater' ? a + 17 : k === 'uxor' ? Math.max(18, a - 3) : 5 + Math.floor((s.stats.monthsPlayed ?? 0) / 12);
+  const old = k === 'mater' ? a + 19 : k === 'uxor' ? Math.max(18, a - 3) : 5 + Math.floor((s.stats.monthsPlayed ?? 0) / 12);
   const y = s.year - old; p.birthYear = y <= 0 && s.year > 0 ? y - 1 : y; p.birthMonth = 0;
   s.flags[`freed_${p.id}`] = 1; s.sflags.libKinId = p.id;
   s.flags.famEpoch = (s.flags.famEpoch ?? 0) + 1;
@@ -600,7 +600,7 @@ export const SHUT_ACTIONS: Readonly<Record<string, string>> = {
 export const SHUT_DECISIONS: readonly string[] = ['tomb', 'parentalia', 'forged_pedigree', 'divine_ancestry', 'transitio', 'ask_father', 'latus_clavus', 'apprentice_advocate', 'petition_citizenship', 'rex_sacrorum', 'tirocinium_fori', 'adopt_bought', 'adopt_heir'];
 /** Lines written for a man with a father and a childhood in his own house, as they are told to one who had neither. */
 export const RETOLD: Readonly<Record<string, readonly (readonly [string, string])[]>> = {
-  mother_marriage: [['Your father had two sons by your age.', 'I had you at seventeen, with their pots still to wash.'], ['Your father was a married man by your age, with you on his knee.', 'I had you at seventeen, with their pots still to wash.'], ['Your father was a married man at your age.', 'I had you at seventeen, with their pots still to wash.']],
+  mother_marriage: [['Your father had two sons by your age.', 'I had you at nineteen, with their pots still to wash.'], ['Your father was a married man by your age, with you on his knee.', 'I had you at nineteen, with their pots still to wash.'], ['Your father was a married man at your age.', 'I had you at nineteen, with their pots still to wash.']],
   sec_slave: [["the son of your father's cook", 'the son of a cook you used to know']],
   horoscope_cast: [["with your father's will", 'with the cap they freed you in']],
   last_accounts: [['Your father used to say', 'Your old master used to say']],

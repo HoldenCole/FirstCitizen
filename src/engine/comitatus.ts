@@ -75,6 +75,7 @@ import { dateLabel } from './place';
 import { addOpinion, age, log, player, rankOf, shortName, yearLabel, yearsBetween } from './util';
 import { greatKinsman, ofStanding, wellBorn } from './station';
 import { chance, clamp } from './rng';
+import { triumphPending } from './triumphState';
 import * as fx from './effects';
 import { postedAway } from './exsiliumState';
 
@@ -1545,7 +1546,7 @@ function sonOnRoad(s: GameState): void {
 
 function invite(s: GameState): void {
   const pc = player(s);
-  if (!pc.alive) return;
+  if (!pc.alive || triumphPending(s)) return; // nobody leaves the walls with another man while his own triumph is to come
   const legs = legsNow(s);
   const t = tNow(s);
   for (const it of legs) {

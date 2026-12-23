@@ -246,6 +246,9 @@ const SUBITA_OPEN: Opening[] = [
   { text: (_s, c) => `It is over before anyone can run for a physician. ${c.deceased}, aged ${c.age}, ${c.where ? `dies ${c.where}, ${c.cause}` : diesHow(String(c.cause))}.` },
 ];
 
+/** He died under his own roof: nobody has to bring the news, or him, home. */
+const atHome = (c: Ctx): boolean => /in his house/.test(String(c.where));
+const boyHeir = (s: GameState, c: Ctx): boolean => { const h = s.people[String(c.heirId)]; return !!h && age(s, h) < 14; };
 const legacy = (c: Ctx) => n(c.bequest);
 const EV_END: Record<string, EventDef> = {
   mors_lectus: {
@@ -277,9 +280,9 @@ const EV_END: Record<string, EventDef> = {
   },
   mors_subita: {
     id: 'mors_subita', image: '⚱', arc: { id: 'mors', stage: 1, of: 2 }, title: (_s, c) => `How ${c.short} Died`,
-    text: (s, c) => `${openingText(SUBITA_OPEN, s, c)} There are no last words and no will spoken at a bedside: what he meant to say to his ${c.heirRel} ${c.heirName} he will not say now.\n\nThe news comes to the house at dusk. The women begin the lament before the messenger has finished.`,
+    text: (s, c) => `${openingText(SUBITA_OPEN, s, c)} There are no last words and no will spoken at a bedside: what he meant to say to his ${c.heirRel} ${c.heirName} he will not say now.\n\n${atHome(c) ? 'The lamps are lit, and somebody shuts his eyes and calls him by his name, as is done, and he does not answer. Then the women begin the lament.' : 'The news comes to the house at dusk. The women begin the lament before the messenger has finished.'}`,
     options: [
-      { label: 'Carry him to the tomb of his fathers.', effect: (_s, c) => `${c.heirName} goes to bring ${c.short} home.` },
+      { label: 'Carry him to the tomb of his fathers.', effect: (s, c) => (atHome(c) ? `${c.heirName} walks behind ${c.short} to the tomb${boyHeir(s, c) ? ', with an old slave of the house holding his hand' : ''}.` : boyHeir(s, c) ? `The men of the house go to bring ${c.short} home, and ${c.heirName} waits for them at the door.` : `${c.heirName} goes to bring ${c.short} home.`) },
     ],
   },
 };
