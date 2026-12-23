@@ -44,7 +44,7 @@ const SAID = /\b(you|he|she|they|it|we|is|are|was|were|be|and|or|if|will|to|by|c
 const NAMEY = /\b(attitude to Rome|(?:regard|opinion|memory|bond|respect|goodwill|trust)(?: for| of| with| towards?)? (?:you and your house|your house|your name|you))\b/gi;
 const named = (l: string): boolean => l.length <= 60 && l.split(' ').length <= 9 && /^[A-Za-zÀ-ž'’“"]/.test(l) && !/[:;.!?](?!\w)/.test(l.replace(/\b(?:[A-Z]['’]?|Cn|Ti|Sp|Ap|Sex|Ser|Mam)\./g, '')) && !/^now$/i.test(l) && !/[()]/.test(l.replace(/\([^()]*\)/g, '')) && !SAID.test(l.replace(NAMEY, 'regard').replace(/^(the regard .+) for (you|your house)$/i, '$1'));
 
-const LABEL_FIRST = new RegExp(`^(.+?) (${NUM})(?:( denarii| quadrigati| points?| more| years?| months?| men| in the elections?| at the polls| at elections))?(?: (\\(.+\\)|now .+|a (?:month|year|season)\\b.*|for .+|in .+|from .+|at .+|each\\b.*|every .*|and [a-z]+))?$`);
+const LABEL_FIRST = new RegExp(`^(.+?) (${NUM})(?:( denarii| quadrigati| nummi| points?| more| years?| months?| men| in the elections?| at the polls| at elections))?(?: (\\(.+\\)|now .+|a (?:month|year|season)\\b.*|for .+|in .+|from .+|at .+|each\\b.*|every .*|and [a-z]+))?$`);
 const FIGURE_FIRST = new RegExp(`^(${NUM})(?: (.+))?$`);
 /** a sum, or a count of things, which stay figures in either language */
 const COUNTED = /\b(denarii|money|savings|treasury|share|dowry|loan|price|costs?|chance|odds|votes?|elections?|polls|actions?|(?<!['’]s )men|cohorts?|legions?|ships?|months?|years?|slaves|gladiators|properties|followers|condition|income|rent|debts?|purse|modii|talents)\b/i;
@@ -55,7 +55,7 @@ export function factOf(raw: string, mode: Mode): Fact | undefined {
   const f = FIGURE_FIRST.exec(t), l = f ? null : LABEL_FIRST.exec(t);
   if (f) {
     num = f[1]; const rest = f[2] ?? '';
-    const money = /^(denarii|quadrigati)\b,?\s*(.*)$/.exec(rest);
+    const money = /^(denarii|quadrigati|nummi)\b,?\s*(.*)$/.exec(rest);
     if (money) { if (money[2].length > 46) return undefined; label = 'Money'; unit = ` ${money[1]}`; note = money[2]; }
     else if (!rest) { if (Math.abs(parse(num)) < 100) return undefined; label = 'Money'; }
     else {
@@ -65,12 +65,12 @@ export function factOf(raw: string, mode: Mode): Fact | undefined {
     }
   } else if (l) { label = l[1]; num = l[2]; unit = l[3] ?? ''; note = l[4] ?? ''; }
   else {
-    const c = /^(costs?|price|a fee of|fee) (?:you )?(\d[\d,.]*[kM]?)( denarii| quadrigati| influence)?(?: ((?:\(|in |a |for |from |out ).{1,46}))?$/i.exec(t); if (!c) return undefined;
+    const c = /^(costs?|price|a fee of|fee) (?:you )?(\d[\d,.]*[kM]?)( denarii| quadrigati| nummi| influence)?(?: ((?:\(|in |a |for |from |out ).{1,46}))?$/i.exec(t); if (!c) return undefined;
     return { label: 'Cost', value: `${c[2]}${c[3] ?? ' denarii'}`, cls: 'down', ...(c[4] ? { note: c[4] } : {}) };
   }
   if (SIGNED.test(label) || !named(label) || note.length > 60) return undefined;
   const up = num[0] === '+', n = parse(num);
-  const money = /denarii|quadrigati/.test(unit), keep = mode === 'figures' || SIGNED.test(note) || money || (!!unit && unit !== ' more') || COUNTED.test(label) || label === 'Money' || Math.abs(n) >= 200 || num.endsWith('%') || /[kM.]/.test(num);
+  const money = /denarii|quadrigati|nummi/.test(unit), keep = mode === 'figures' || SIGNED.test(note) || money || (!!unit && unit !== ' more') || COUNTED.test(label) || label === 'Money' || Math.abs(n) >= 200 || num.endsWith('%') || /[kM.]/.test(num);
   const out: Fact = { label: cap(label), value: keep ? num + unit : sizeWords(label.replace(NAMEY, 'regard').replace(/^(his|her|their|your) /i, ''), Math.abs(n), up), cls: isGain(money && !/debt|owe/i.test(label) ? 'denarii' : label, up) ? 'up' : 'down' };
   // "(15 → 18)" is the same figure told again: with the change in words, it goes
   if (note && !(mode === 'words' && !keep && /^\([+−]?\d+ → [+−]?\d+\)$|^\(now \d+(?:\/\d+)?\)$|^now \d+$/.test(note))) out.note = note;

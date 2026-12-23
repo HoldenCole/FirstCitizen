@@ -30,6 +30,9 @@ describe('words by their year', () => {
   it('money is told in quadrigati and asses until the denarius of about 211 BC', () => {
     expect(dated('−2,000 denarii; ten thousand sesterces', -212)).toBe('−2,000 quadrigati; ten thousand asses');
     expect(dated('−2,000 denarii', -211)).toBe('−2,000 denarii');
+    expect(dated('−2,000 denarii', 293)).toBe('−2,000 denarii');
+    expect(dated('You need 500 denarii.', 294)).toBe('You need 500 nummi.');
+    expect(dated('a schoolmaster fifty denarii a month', 303)).toContain('fifty denarii');
     const s = game('hannibal');
     log(s, 'You pay 500 denarii.');
     expect(s.log[s.log.length - 1].text).toBe('You pay 500 quadrigati.');

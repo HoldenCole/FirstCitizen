@@ -877,13 +877,13 @@ export const LEXICON: LexEntry[] = [
   // ——— Money and land ———
   {
     key: 'denarius', cat: 'money', title: 'Denarius',
-    terms: ['denarius', 'denarii', 'quadrigatus', 'quadrigati'],
+    terms: ['denarius', 'denarii', 'quadrigatus', 'quadrigati', 'nummus', 'nummi'],
     def: "Rome's standard silver coin, worth ten bronze asses, later sixteen, with four sesterces to the denarius; a labourer earned about one a day. The game keeps every account in denarii.",
     source: 'Tacitus, Annals 1.17',
     era: [
       { to: -212, title: 'Quadrigatus', def: "Rome's silver coin in these years, struck like a Greek drachma, with a two-faced young god on one side and Jupiter in a four-horse chariot (quadriga) on the other. The game keeps every account in it.", source: 'Livy 22.52' },
-      { from: 284, to: 300, def: "Inflation has made the denarius a tiny unit of account, the old silver coin long gone, and real wealth is reckoned in gold. The game still keeps its accounts in denarii.", source: 'Lactantius, On the Deaths of the Persecutors 7' },
-      { from: 301, def: "Now only a unit of account: Diocletian's price edict of 301 valued a pound of gold at 72,000 denarii and a day's farm labour at 25. The game still keeps its accounts in denarii.", source: 'Diocletian, Edict on Maximum Prices' },
+      { from: 284, to: 293, def: "Inflation has made the denarius a tiny unit of account, the old silver coin long gone, and real wealth is reckoned in gold. The game still keeps its accounts in denarii.", source: 'Lactantius, On the Deaths of the Persecutors 7' },
+      { from: 294, title: 'Nummus', def: "The big bronze coin with a skin of silver that Diocletian's reform put in every purse. It shrank with each new emperor. The old denarius was no longer struck and lived on only as a unit for prices, and great fortunes were reckoned in gold. The game keeps every account in nummi.", source: 'Diocletian, Edict on Maximum Prices' },
     ],
   },
   {
