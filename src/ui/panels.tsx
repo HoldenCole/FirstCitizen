@@ -24,7 +24,7 @@ import { Fragment } from 'preact';
 import { useCallback, useMemo, useState } from 'preact/hooks';
 import { Popover } from './floating';
 import type { GameState, Property } from '../engine/types';
-import { store } from './store';
+import { type Tab, store } from './store';
 import { Sign, propertySign } from './signs';
 import { Fold, Bar, Tilt, Meter, Picker, Portrait, Section, Traits, oddsClass, pct } from './common';
 import { ACTIONS, actionBlocked, actionDesc, actionName, actionShown, performAction, declareCandidacy, withdrawCandidacy, buyProperty, canBuyProperty, sellProperty, repairProperty, repairCost, type ActionCategory, type ActionDef } from '../engine/actions';
@@ -122,7 +122,7 @@ function CursusRibbon({ s }: { s: GameState }) {
     if (el.ok) return { o, cls: 'open', note: declareClosed(s) ? 'you may stand next year' : 'you may stand this year' };
     const y = standsIn(o);
     const aged = y !== undefined && y !== s.year && !listed(s, o) && !threeHold(s);
-    return { o, cls: '', note: aged ? `old enough to stand in ${yearLabel(y!)}` : el.reasons[0]?.replace(/\.$/, '') ?? '' };
+    return { o, cls: '', note: aged ? `from ${yearLabel(y!)}` : el.reasons[0]?.replace(/\.$/, '') ?? '' };
   });
   // one reason that shuts every rung is said once
   const same = steps.every((x) => !x.cls && x.note && x.note === steps[0].note) ? steps[0].note : '';
@@ -143,6 +143,16 @@ function CursusRibbon({ s }: { s: GameState }) {
 
 const cap = (t: string) => t.replace(/^./, (c) => c.toUpperCase());
 
+/** The page a line of advice sends him to, as the line names it: the first name of a page in it is a link there. */
+const GOAL_PAGES: [RegExp, Tab][] = [[/Career page|\(Career\)/, 'career'], [/Senate page/, 'senate'], [/Family page/, 'family'], [/Estates tab/, 'estates'], [/Decisions(?: tab)?/, 'decisions'], [/\bActions\b/, 'actions']];
+export function goalLink(text: string): { at: number; words: string; tab: Tab } | undefined {
+  return GOAL_PAGES.map(([re, tab]) => { const m = re.exec(text); return m ? { at: m.index, words: m[0], tab } : undefined; }).filter((x) => !!x).sort((a, b) => a.at - b.at)[0];
+}
+function Goal({ text }: { text: string }) {
+  const l = goalLink(text);
+  return l ? <>{text.slice(0, l.at)}<button class="linkish" onClick={() => store.setTab(l.tab)}>{l.words}</button>{text.slice(l.at + l.words.length)}</> : <>{text}</>;
+}
+
 export function Overview({ s }: { s: GameState }) {
   const pc = player(s);
   const p = s.player;
@@ -154,7 +164,7 @@ export function Overview({ s }: { s: GameState }) {
     <div class="card hl ov-next">
       <h3>What next?</h3>
       <ul style={{ margin: 0, paddingLeft: 18 }}>
-        {goals.map((g, i) => <li key={i}>{g}</li>)}
+        {goals.map((g, i) => <li key={i}><Goal text={g} /></li>)}
       </ul>
     </div>
   );
@@ -358,12 +368,12 @@ export function nextGoals(s: GameState): string[] {
   else if (!caesar && !(p.soldier && streetMan(s)) && !p.candidacy && !elect && !pc.exiled && !out.some((x) => x.startsWith('You may declare') || x.startsWith('Next year you may'))) {
     const step = nextOffice(s); // the Career page says the same office and the same year
     const n = step ? yearsBetween(s.year, step.year) : 0;
-    if (step && n > 0) out.push(`Your next rung is ${OFFICES[step.office].name}: you may stand in ${yearLabel(step.year)}, ${n === 1 ? 'next year' : `${n} years from now`}. Build dignitas, clients and friends meanwhile.`);
+    if (step && n > 0) out.push(`Your next rung is ${OFFICES[step.office].name}: you may stand in ${yearLabel(step.year)}, ${n === 1 ? 'next year' : `${n} years from now`}.`);
   }
   if (pc.senator && s.senate.motion && p.inRome) out.push(`The Senate is debating "${s.senate.motion.title}". Speak and vote on the Senate page.`);
   if (!pc.spouseId && a >= 18 && !isFreedman(s)) out.push('You are unmarried. A good marriage brings a dowry, an alliance and heirs (Family page).');
   if (pc.spouseId && !pc.childrenIds.some((id) => s.people[id]?.alive && s.people[id].gender === 'm') && a > 30) out.push('You have no living son. Without an heir your house will die with you — ' + (isFreedman(s) ? 'the law gives your patron a part of what you leave, too.' : 'consider adoption.'));
-  if (p.soldier) { /* the legion is your school */ } else if (isFreedman(s) || caesar) { /* his ladder is libertusRung; Caesar's has no more rungs */ } else if (a < 20) out.push(`You are young: Follow a Great Man (the tirocinium fori)${a >= 17 ? ' or Join a General’s Staff (the contubernium): both are' : ', which is'} under Actions, in Society.`);
+  if (p.soldier) { /* the legion is your school */ } else if (isFreedman(s) || caesar) { /* his ladder is libertusRung; Caesar's has no more rungs */ } else if (a < 20) out.push(`A young man learns from an old one: Follow a Great Man${a >= 17 ? ', or Join a General’s Staff,' : ''} is under Actions, in Society.`);
   else if (a < quaestorAge(s) && !caesar && !street && !hasHeld(pc, 'quaestor') && !placeLine) out.push(`Build your name for the quaestorship${eligibility(s, pc, 'quaestor', s.year).ok || eligibility(s, pc, 'quaestor', s.year + 1).ok ? '' : ` at ${quaestorAge(s)}`}: plead cases (oratory, clients), study, ${hasHeld(pc, 'military_tribune') ? 'and keep your patrons close' : imperialTribunes(s) ? 'and ask for a tribune\'s commission among the imperial posts (Career)' : 'and stand for military tribune (Career)'}.`);
   // a house ends without grandchildren: name the eldest son (25) or daughter (20) nobody has married off
   const single = p.soldier || pc.exiled ? undefined : pc.childrenIds.map((id) => s.people[id]).filter((k) => k?.alive && !k.exiled && !k.spouseId && k.familyId === pc.familyId && age(s, k) >= (k.gender === 'm' ? 25 : 20) && k.vestal === undefined && !k.betrothedTo)
