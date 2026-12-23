@@ -11,8 +11,8 @@ import { asSeated } from './fastiPassed';
 export function beforeCaesar(s: Pick<GameState, 'era' | 'year' | 'princepsId' | 'people'>): boolean {
   const r = s.princepsId ? s.people[s.princepsId] : undefined;
   if (!imperialNames(s) || !r || s.year >= 68 || r.nomen === 'Julius') return false;
-  // after 27 BC too, if the man on the throne is none of history's and no Julius has ever sat there (R542)
-  if (s.year >= -27 && (r.hist || Object.values(s.people).some((p) => p.nomen === 'Julius' && p.offices.some((o) => o.office === 'princeps')))) return false;
+  // after 27 BC too, if the man on the throne is none of history's and none of them, nor any Julius, has ever sat there (R542): a man who kills Tiberius is Caesar after him
+  if (s.year >= -27 && (r.hist || Object.values(s.people).some((p) => (p.hist || p.nomen === 'Julius') && p.offices.some((o) => o.office === 'princeps')))) return false;
   return !Object.values(s.people).some((p) => p.alive && p.hist === 'caesar');
 }
 

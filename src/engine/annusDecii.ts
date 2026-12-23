@@ -19,7 +19,7 @@
 //   and the yearly gold: Jordanes, Getica 103; Zosimus 1.23–24; Zonaras 12.20–21. Decius made a god by the Senate, his
 //   second son Hostilian adopted by Gallus: Zosimus 1.25; Eutropius 9.4.
 import type { GameState } from './types';
-import { heldThrone, isAlive, onThrone } from './timeline';
+import { figure, isAlive, onThrone } from './timeline';
 import { chain, day, inCity, onStaff, scene } from './hingeDays';
 import { isChristian } from './religionState';
 import { player } from './util';
@@ -57,7 +57,9 @@ scene({
 /** he sacrificed, sat on the commission or paid the clerk (christianEmpire.ts decian_libellus); a man who refused, or was never
  *  called up, has no certificate */
 const hasPaper = (s: GameState): boolean => s.sflags.decianPaper === s.playerId;
-const abritusLost = (s: GameState): boolean => s.sflags.hwc_goths_abritus === 'lost' && !isAlive(s, 'decius');
+/** Lost, and Decius with it: a Decius who was stabbed at Rome the year before is not looked for in the marsh, and it is
+ *  Gallus who follows him. */
+const abritusLost = (s: GameState): boolean => { const d = figure(s, 'decius'); return s.sflags.hwc_goths_abritus === 'lost' && !!d && !d.alive && d.deathYear === 251 && (d.diedMonth ?? 5) >= 4 && onThrone(s, 'gallus'); };
 scene({
   id: 'hg_dec_news', key: 'decius', n: [4, 4], image: '📜', title: 'No Body to Burn', who: inCity,
   text: (s) => `July. It came in down the Flaminian Way at noon, and by the evening there was nobody who did not know it. The army of the Danube went into a marsh after the Goths and did not come out. Decius is dead, and his elder son. No emperor of Rome was ever killed by an enemy in the field before. They cannot find him.\n\n${player(s).senator ? 'The Senate has been sitting since the first hour. It has voted that he is a god. There is some doubt how it should be done, for you need something to put on the pyre; in the end a man of wax is sent for. In the same sitting it votes everything to Gallus, who commanded on the river, and whom the soldiers have hailed. Nobody asks what Gallus was doing at the time.' : 'Outside the bakers\' they say that Gallus did it: that he told them the marsh was firm. Gallus is emperor now, so they stop saying it. A crier goes through the streets to announce that Decius is a god. A man puts his head out of a window and asks if we still need the papers.'}${hasPaper(s) ? '\n\nYou have yours at home, in the box, with the date on it, and two witnesses.' : '\n\nYou have none. The man next door has brought you his, with the date on it, and two witnesses, and asks what he ought to do with it.'}`,
@@ -109,7 +111,7 @@ scene({
 
 day({ id: 'dec_fabian', at: [250, 1], ready: decius, scenes: (s) => (inCity(s) ? ['hg_dec_fabian'] : []) });
 day({ id: 'dec_prison', at: [250, 3], ready: decius, scenes: (s) => (inCity(s) ? ['hg_dec_prison'] : []) });
-day({ id: 'dec_fallen', at: [251, 2], ready: (s) => heldThrone(s, 'decius'), scenes: (s) => (inCity(s) ? ['hg_dec_fallen'] : []) });
+day({ id: 'dec_fallen', at: [251, 2], ready: decius, scenes: (s) => (inCity(s) ? ['hg_dec_fallen'] : []) });
 day({ id: 'dec_news', at: [251, 6], late: 2, ready: abritusLost, scenes: (s) => (inCity(s) ? ['hg_dec_news'] : staff(s) ? ['hg_dec_terms'] : []) });
 day({ id: 'dec_beroe', at: [250, 7], late: 1, ready: (s) => s.sflags.hwc_goths_beroe === 'lost', scenes: (s) => (staff(s) ? ['hg_dec_beroe'] : []), tells: /Beroe/ });
 day({ id: 'dec_philippopolis', at: [250, 10], ready: (s) => s.sflags.hwc_goths_beroe === 'lost' && decius(s), scenes: (s) => (staff(s) ? ['hg_dec_philippopolis'] : []),

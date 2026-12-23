@@ -105,7 +105,7 @@ function inherits(s: GameState, dead: Person | undefined, p: number): void {
 }
 
 /** The dignitas of a man acclaimed Princeps, or who keeps his inheritance by war (engine/era.ts gives the same). */
-const CROWN = 150;
+export const CROWN = 150;
 /** killed: the man he helped to kill, if that is how the throne came to him; without it, he is the dead man's heir. */
 export function claimPurple(s: GameState, killed?: Person): void {
   const pc = player(s);
