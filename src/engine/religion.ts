@@ -163,13 +163,13 @@ export function religionMonthly(s: GameState): void {
     if (r.lastPrinceps && r.lastPrinceps !== s.princepsId) {
       const dead = s.people[r.lastPrinceps];
       const m = memoryOf(s, dead);
-      if (dead && !dead.alive && dead.id !== s.playerId && s.princepsId === s.playerId) { if (s.year < LAST_VOTE && !isChristian(s) && dead.familyId !== s.playerFamilyId && !pending(s, 'deification_mine')) s.pending.push({ eventId: 'deification_mine', ctx: { pid: dead.id } }); }
+      if (dead && !dead.alive && dead.id !== s.playerId && s.princepsId === s.playerId) {
+        // the man you had thrown in the river is no god, on anybody's motion (Round 571)
+        if (s.sflags.thr_foe === dead.id && s.sflags.thr_fate === 'river') log(s, `Nobody in the Senate moves that ${shortName(dead)} be made a god, and nobody moves that he be cursed. They look at you, and go on to the corn.`, 'politics');
+        else if (s.year < LAST_VOTE && !isChristian(s) && dead.familyId !== s.playerFamilyId && !pending(s, 'deification_mine')) s.pending.push({ eventId: 'deification_mine', ctx: { pid: dead.id } }); }
       else if (dead && !dead.alive && dead.id !== s.playerId && !pending(s, 'deification')) {
         if (m?.fate === 'none') { if (m.text) log(s, m.text, 'politics'); } // history put no vote: what was done instead (data/consecratio.ts)
-        else if (m?.fate !== 'told' && s.princepsId === s.playerId) {
-          // you wear his purple now: the House votes, and sends to tell you
-          log(s, m?.fate === 'damned' ? `The Senate damns the memory of ${shortName(dead)}, and sends to tell you that it has. His name comes off the stones.` : s.year >= 337 ? `The Senate enters ${shortName(dead)} among the gods, as it did his predecessors. There will be no temple.` : s.sflags.thr_foe === dead.id && s.sflags.thr_fate === 'river' ? `Nobody in the Senate moves that ${shortName(dead)} be made a god, and nobody moves that he be cursed. They look at you, and go on to the corn.` : `The Senate declares ${shortName(dead)} a god, on your letter.`, 'politics');
-        } else if (m?.fate !== 'told' && pc.senator && (m || s.year < LAST_VOTE)) s.pending.push({ eventId: 'deification', ctx: { pid: dead.id } });
+        else if (m?.fate !== 'told' && pc.senator && (m || s.year < LAST_VOTE)) s.pending.push({ eventId: 'deification', ctx: { pid: dead.id } });
       }
     }
     r.lastPrinceps = s.princepsId;

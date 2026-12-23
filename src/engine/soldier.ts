@@ -3,7 +3,7 @@
 // actions a month, a fight now and then (one decision each), promotion when your renown and your
 // officers' regard are high enough. You will be wounded, but you die only by pressing forward when
 // you are already badly hurt, and the odds always say so.
-import { scenarioOf } from '../data/scenarios';
+import { levyText } from './togaDay';
 import type { GameState, Soldier, StatKey } from './types';
 export { comradeMid, enlist, makeComrade } from './soldierState';
 import { EVENTS, type EventDef } from './events';
@@ -633,22 +633,7 @@ function campOmen(s: GameState): 'chickens' | 'liver' | 'owl' {
 
 const intro: EventDef = {
   id: 'intro_miles', image: '🛡', title: () => 'The Levy',
-  text: (s) => {
-    const sol = s.player.soldier!;
-    const pc = player(s);
-    const yl = s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year;
-    const where = provName(sol.province);
-    const mates = sol.comrades.join('; ');
-    const world = scenarioOf(s.sflags.scenario).intro.split('. ').slice(0, 2).join('. ').replace(/\.*$/, '.');
-    const opening = sol.unit === 'ala'
-      ? `${yl}. ${world}\n\nRome demands soldiers from her Italian allies every year, and your town owed its quota. ${pc.praenomen} ${pc.nomen}, sixteen and a farmer's son, you marched in the allied cohort of your people: the same armour, the same drill, half the plunder, and none of the rights. A Roman legionary can appeal against a flogging. You cannot. A Roman can vote. You cannot.\n\nNow you serve in ${where}, beside seven tentmates from your own hills. Three of them matter: ${mates}.\n\nThe Romans say that an ally who wins a crown on the field, or a centurion's vine staff, may be given the citizenship. Others say Italy will have to take it by force. First, survive.\n\n`
-      : sol.unit === 'auxilia'
-      ? `${yl}. ${world}\n\nYou were born beyond the frontier's edge, in a village that pays its taxes in recruits. ${pc.praenomen} ${pc.nomen} is the name the clerk gave you when you signed for twenty-five years in an auxiliary cohort. Serve out your time and you get a bronze diploma: Roman citizenship, for you and your children. Win a crown in battle and it may come sooner.\n\nNow you serve in ${where}, with seven tentmates who speak four languages between them. Three of them matter: ${mates}.\n\nYour grandsons could sit in the Senate. First, survive.\n\n`
-      : s.era === 'principate'
-      ? `${yl}. ${world}\n\nThe farm will not feed another mouth, and the legions pay in silver, every four months, for twenty years. ${pc.praenomen} ${pc.nomen}, sixteen and big for your age, you signed on.\n\nNow you are a legionary in ${where}, with a sword on account, a debt to the quartermaster for your armour, and seven tentmates. Three of them matter: ${mates}.\n\nThe Empire is ruled by one man, and he was a soldier once. Centurions become knights, and knights' sons become senators. First, survive.\n\n`
-      : `${yl}. The recruiting officers came to the hill villages with a list, and your name was on it. Your father is dead and the farm will not feed another mouth: ${pc.praenomen} ${pc.nomen}, sixteen and big for your age, you swore the oath.\n\nNow you are a legionary in ${where}, with a borrowed sword, a debt to the quartermaster for your armour, and seven tentmates. Three of them matter: ${mates}.\n\nThe Republic is ruled by men who have never carried a pack. One day, perhaps, you will sit among them. First, survive.\n\n`;
-    return opening + `How it works: in camp you have a few actions a month (The Legion). Now and then you fight, one decision each time, with the odds shown. Renown and your officers' regard bring promotion. Holding your place is always safe; pressing forward while badly wounded is how soldiers die.`;
-  },
+  text: (s) => levyText(s, provName(s.player.soldier!.province)),
   options: [
     // an ally or an auxiliary does not fight for a city that will not let him vote: he fights to be made its citizen
     { label: 'For Rome.', labelFn: (s) => (isCitizen(s) ? 'For Rome.' : 'For the citizenship at my discharge.'),

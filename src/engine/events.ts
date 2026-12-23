@@ -11,7 +11,6 @@ import { emperorNames } from './historyLock';
 import { retell } from './retold';
 import { defeatOf } from './tally';
 import { HOME_SCENES, holdHomeScenes, releaseHomeScenes, tooFarFor } from './homeScenes';
-import { scenarioOf } from '../data/scenarios';
 import type { Faction, GameState, PendingEvent, Person, StatKey } from './types';
 import { eraFactionWords, factionName, imperialNames } from './factionNames';
 import { rulerWords } from './rulerWords';
@@ -22,6 +21,7 @@ import { remember } from './rivalState';
 import {
   addOpinion, addRelation, withCause, age, fullName, lawEnacted, log, ownTriumphs, player, playerFamilyMembers, rankOf, sgn, shortName, stat, STAT_NAMES, yearLabel, gentes, hasWife, houseHasMasks, vary, wearsPurple, isPrinceps } from './util';
 import * as fx from './effects';
+import { said, togaText } from './togaDay';
 import { advocateChance, advocateCost, benchLine, bribeCost, CALLED_ON, CHARGES, deciders, findAdvocate, isInformer, PATRONS_EDGE, resolveTrial, scheduleTrial, trialStakes, trialChance, trialPushWasted, absMonth } from './courts';
 import { isChristian } from './religionState';
 import { forHim, mayMeet, whoNow } from './whoNow';
@@ -544,16 +544,12 @@ const ORNAMENTS_END = 138;
 export const EVENTS: Record<string, EventDef> = {
   // ————————————————— System / scripted —————————————————
   intro: {
-    id: 'intro', image: '🏛', title: () => 'The Toga of Manhood',
-    text: (s) => {
-      const pc = player(s);
-      const fam = s.families[s.playerFamilyId];
-      return `${yearLabel(s.year)}. ${scenarioOf(s.sflags.scenario).intro}\n\nToday, before the household gods, you set aside the purple-bordered toga of boyhood. You are ${fullName(pc)}, sixteen years old, and head of the house of the ${gentes(fam.nomen)}. Your father's death left you ${s.player.money.toLocaleString()} denarii, ${s.player.clients} clients, and a name that is ${fam.prestige > 40 ? 'honoured' : fam.prestige > 10 ? 'known' : 'unknown'} in Rome.${s.sflags.inheritedFoe ? `\n\nHe also left you an enemy. Your father and the ${gentes(s.families[s.sflags.inheritedFoe].nomen)} hated each other for twenty years; at the funeral, none of them came. Their enmity is now yours.` : ''}\n\n${s.era === 'principate' && s.flags.equestrian && fam.prestige < 40 ? 'Two roads lie before you. The equestrian service — prefect of a cohort, tribune, prefect of horse, procurator, and at the very top Egypt and the Praetorian Guard — is in the gift of the Princeps. Or you may seek the quaestorship and the Senate, as new men do. Few climb either road to its end.' : 'The path of honours — the cursus honorum — lies before you: military tribune, quaestor, aedile, praetor, consul. Few climb it all. Fewer still go beyond.'}`;
-    },
+id: 'intro', image: '🏛', title: () => 'The Toga of Manhood',
+    text: togaText,
     options: [
-      { label: 'I will serve the Republic, as my ancestors did.', labelFn: (s) => introServeLabel(s), hint: () => 'Optimates +5; dignitas +2', effect: (s) => fx.join(fx.standing(s, 'optimates', 5), fx.dignitas(s, 2)) },
-      { label: 'I will serve the people of Rome.', hint: () => 'Populares +5; popularity +3', effect: (s) => fx.join(fx.standing(s, 'populares', 5), fx.popularity(s, 3)) },
-      { label: 'I will serve my own house first.', hint: () => '+500 denarii; influence +3', effect: (s) => fx.join(fx.money(s, 500), fx.influence(s, 3)) },
+      { label: 'I will serve the Republic, as my ancestors did.', labelFn: (s) => introServeLabel(s), hint: () => 'Optimates +5; dignitas +2', effect: (s) => said(s, 0, fx.standing(s, 'optimates', 5), fx.dignitas(s, 2)) },
+      { label: 'I will serve the people of Rome.', hint: () => 'Populares +5; popularity +3', effect: (s) => said(s, 1, fx.standing(s, 'populares', 5), fx.popularity(s, 3)) },
+      { label: 'I will serve my own house first.', hint: () => '+500 denarii; influence +3', effect: (s) => said(s, 2, fx.money(s, 500), fx.influence(s, 3)) },
     ],
   },
   election_won: {

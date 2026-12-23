@@ -20,7 +20,7 @@ import { makePerson } from './newgame';
 import { recordDowry } from './dowryState';
 import { grantCitizenship } from './citizenState';
 import { femaleName } from '../data/names';
-import { scenarioOf } from '../data/scenarios';
+import { TALK } from './togaDay';
 import { OFFICES } from '../data/offices';
 import { addOpinion, age, fullName, log, netWorth, player, sgn, shortName, yearLabel } from './util';
 import { freedHouse, isFreedman, isFreedSon, isLatin, mindOf, NO_OFFICE, patronOf, urbanTribe } from './libertusState';
@@ -264,7 +264,7 @@ const EV: Record<string, EventDef> = {
       const rite = isLatin(s)
         ? `There is no praetor in it. Your master has five friends to dinner, and between the fish and the birds he puts down his cup and says that ${was} is to be free. They clap. Somebody finds a felt cap. You are ${a}, and the law wants thirty for a citizen, so what you are now is a Latin: free as long as you live, and when you die, everything you have goes back to him. There are ways out of that, and you have begun to ask about them.`
         : `The praetor is hearing a case about a drain, and does not look up. A lictor lays a rod on your shoulder. Your master says the words, takes hold of you, turns you round once and lets go. That is all. You have a felt cap on a shaved head, you are ${a} years old, and you are a citizen of Rome.`;
-      return `${yearLabel(s.year)}. ${scenarioOf(s.sflags.scenario).intro}\n\n${rite}\n\nThis morning your name was ${was}. Tonight it is ${fullName(pc)}: his two names, and yours at the end where people can see it. ${p ? fullName(p) : 'He'} is your patron now. He kept you, he let you save, and he wishes everyone to know that he is a generous man. You have ${n0(s.player.money)} denarii.\n\nAt the back stand the people who are still his. One of them is looking at you. Who is it?`;
+      return `${yearLabel(s.year)}. ${rite} The people ${isLatin(s) ? 'at the next table' : 'waiting behind you'} are talking ${TALK[s.sflags.scenario ?? ''] ?? 'about the price of corn'}.\n\nThis morning your name was ${was}. Tonight it is ${fullName(pc)}: his two names, and yours at the end where people can see it. ${p ? fullName(p) : 'He'} is your patron now. He kept you, he let you save, and he wishes everyone to know that he is a generous man. You have ${n0(s.player.money)} denarii.\n\nAt the back stand the people who are still his. One of them is looking at you. Who is it?`;
     },
     options: [
       { label: 'Your mother.', hint: () => `She is still a slave, and her price will be near ${KIN.mater.price} denarii; stress ${sgn(LIB.motherEase)}`, effect: (s) => { setKin(s, 'mater'); return fx.join(`${kinName(s)} was born in that house, and you were born to her in the room behind the kitchen. She has not cried. She looks as she looks when a pot has come out right`, fx.stress(s, LIB.motherEase)); } },

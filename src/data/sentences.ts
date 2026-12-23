@@ -14,15 +14,12 @@ export const AGAIN: Record<string, string[]> = {
 };
 export const SENTENCES: Record<string, string> = {
   // beginnings
-  'intro#0': 'You say it aloud in the hall, with only the doorkeeper to hear. He nods, as if somebody had said it there before',
-  'intro#1': 'You walk down to the Forum the long way, through the streets where the washing hangs, and are looked at',
-  'intro#2': 'You ask for the household books that same evening, and read them with a finger on the line until the lamp gives out',
   'intro_heir#0': 'You say it to the wall, but your father is standing behind you. He says nothing, and puts out the lamp himself',
   'intro_heir#1': 'You have picked out the place on the wall where yours will hang. It is rather high up',
   'intro_heir#2': 'By the evening you know the names of the baker, the baker\'s brother, and a man who sells geese',
-  'intro_miles#0': 'You set your hand to the oath with the others, and it goes down the line, "the same for me", until it is out of hearing',
-  'intro_miles#1': 'Eight men, one tent, one mule, one millstone. By the first night you know who snores',
-  'intro_miles#2': 'You find an older man who knows about plunder, and he shows you what he has. It is a spoon',
+  'intro_miles#0': 'There is a silence. Then somebody laughs, not unkindly, and somebody else tells him to shut up',
+  'intro_miles#1': '"You only met us this morning," says the voice. A bit later it says that there is a dry place on this side, if you want it',
+  'intro_miles#2': '"There is an honest man," says the voice. In the morning he shows you what he has got, in four years. It is a spoon, and what is left of a month\'s pay, and he lends you that',
   'intro_child#0': 'You are stood on a chest and told to speak up. You speak up',
   'intro_child#1': 'They give you a wooden sword, and you hit the doorpost with it until supper',
   'intro_child#2': 'You are shown the book boxes, and told which ones you may touch when your hands are clean',
