@@ -145,7 +145,7 @@ const FORUM: Landmark[] = [
 /** the gaps between the great buildings, where a new one shows above the roofs */
 const SITES = [132, 596, 664, 500, 224, 306];
 /** the year Rome began to be faced in marble: Augustus boasted of finding it brick */
-const MARBLE = -20;
+export const MARBLE = -20;
 
 /** what stood there in a year */
 export const forumIn = (year: number): Landmark[] => FORUM.filter((l) => year >= l.from && (l.to === undefined || year <= l.to));

@@ -1,6 +1,7 @@
 import { coins } from './coins';
 import { Rail, nextFeast } from './rail';
 import { PageBand } from './pageBand';
+import { RingLayer } from './ring';
 import { Continue, EventWindow, Outcome } from './eventWindow';
 import { sceneDate } from '../engine/sceneDate';
 import { consulship, indiction } from '../engine/fasti';
@@ -81,7 +82,7 @@ export function App() {
 
 /** The map, the tree and the chamber are the pages they stand on: no strip over them and nothing at their side. The chronicle
  *  and the annals would find their own lines again at the side. His own page has the hall across all of it, and the column under it. */
-const OWN_ROOM: ReadonlySet<Tab> = new Set<Tab>(['world', 'family', 'senate']), NO_RAIL: ReadonlySet<Tab> = new Set<Tab>([...OWN_ROOM, 'overview', 'chronicle', 'annals']);
+const OWN_ROOM: ReadonlySet<Tab> = new Set<Tab>(['world', 'family', 'senate']), NO_RAIL: ReadonlySet<Tab> = new Set<Tab>([...OWN_ROOM, 'overview', 'actions', 'chronicle', 'annals']);
 
 /** What the controller's other buttons do: back, the tabs, the month's end, the menu. */
 function padAct(a: 'back' | 'end' | 'prev' | 'next' | 'menu') {
@@ -185,7 +186,7 @@ function GameScreen({ s }: { s: GameState }) {
       if (top || pop) return;
       // from the page's name or the bare page, the down arrow goes to the first thing that can be done here
       if (e.key === 'ArrowDown' && (st.tab === 'actions' || st.tab === 'decisions') && !document.activeElement?.closest('.main > *')) {
-        const first = document.querySelector<HTMLElement>('.main .act-row, .main .drow');
+        const first = document.querySelector<HTMLElement>('.main .ct [data-spot], .main .act-row, .main .drow');
         if (first) { e.preventDefault(); setBy('keys'); first.focus({ preventScroll: true }); first.scrollIntoView({ block: 'nearest' }); return; }
       }
       const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
@@ -234,7 +235,7 @@ function GameScreen({ s }: { s: GameState }) {
           ))}
         </nav>
         <main class="main" tabIndex={-1}>
-          {!OWN_ROOM.has(st.tab) && st.tab !== 'overview' && <PageBand s={s} tab={st.tab} />}
+          {!OWN_ROOM.has(st.tab) && st.tab !== 'overview' && st.tab !== 'actions' && <PageBand s={s} tab={st.tab} />}
           {st.tab === 'overview' && <Overview s={s} />}
           {st.tab === 'actions' && <Actions s={s} />}
           {st.tab === 'decisions' && <Decisions s={s} />}
@@ -253,6 +254,7 @@ function GameScreen({ s }: { s: GameState }) {
         {!NO_RAIL.has(st.tab) && <aside class="side"><Rail s={s} /></aside>}
       </div>
       {/* the map stays open under events and results, so an order given from it keeps your place */}
+      <RingLayer s={s} />
       {!st.personId && st.mapView && !s.gameOver && <MapWindow s={s} v={st.mapView} />}
       {/* what came of the last answer is read before the next question is put */}
       {spoken && !told && <OratioWindow s={s} />}

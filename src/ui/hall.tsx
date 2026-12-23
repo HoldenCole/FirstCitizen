@@ -6,13 +6,13 @@ import { age, houseHasMasks, isPrinceps, player, rankOf, shortName, stat } from 
 import { Portrait } from './common';
 import { hallPlate, type Guest } from './hallArt';
 import { bandAway, pageView } from './pageBand';
-import { INDOORS, placePlate } from './placeArt';
+import { Afield, byKey, markOf, useMiddle } from './city';
+import { liveSpots, type Spot } from '../engine/ring';
 import { circle, warmth } from './rail';
 import { colours } from './stageKit';
 import * as F from './stageFigures';
 import { meOf } from './stageMe';
-import { enterWorksIt, lastBy } from './keys';
-import { store, type Tab } from './store';
+import { store } from './store';
 import { newDecisions } from './decisions';
 
 const SHORT: Record<string, string> = { 'friend from boyhood': 'friend', 'your great man': 'great man', 'your enemy': 'enemy' };
@@ -20,7 +20,7 @@ const FOES = new Set(['rival', 'your enemy']);
 /** how large somebody of this age stands beside a grown man */
 export const tall = (years: number): number => (years >= 16 ? 1 : 0.46 + (Math.max(0, years) / 16) * 0.5);
 
-function guest(s: GameState, p: Person, tie: string, me = false): Guest | undefined {
+export function guest(s: GameState, p: Person, tie: string, me = false): Guest | undefined {
   const years = age(s, p); if (years < 2) return undefined;
   const look = meOf(s, p), own = { hair: look.hair, beard: look.beard }, r = rankOf(s, p);
   const draw = p.gender === 'f' ? F.woman({ cloth: tie === 'wife' ? 'red' : 'toga2', head: years < 16 ? 'hair' : tie === 'mother' ? 'veil' : 'hair', arm: 'fold' })
@@ -28,28 +28,30 @@ function guest(s: GameState, p: Person, tie: string, me = false): Guest | undefi
   return { id: p.id, tie: SHORT[tie] ?? tie, draw, tint: colours(look), k: tall(years), foe: FOES.has(tie), me, name: shortName(p) };
 }
 
-/** What is pointed at in the hall is opened: a person's card, or the page a thing leads to. */
-function enter(at: Element): boolean {
-  const who = at.closest?.('[data-who]')?.getAttribute('data-who'), go = at.closest?.('[data-go]')?.getAttribute('data-go');
-  if (who) store.showPerson(who); else if (go) store.setTab(go as Tab);
+/** the things in the hall, and what they are the place of; the street door leads out into the city */
+const OF: Record<string, Spot> = { decisions: 'desk', career: 'books', family: 'masks', estates: 'chest', gods: 'altar', people: 'couch', door: 'door' };
+/** What is pointed at in the hall is opened: what can be done with the person, or at the thing (ui/ring.tsx). */
+function enter(e: Event): boolean {
+  const at = e.target as Element, who = at.closest?.('[data-who]')?.getAttribute('data-who'), go = at.closest?.('[data-go]')?.getAttribute('data-go');
+  if (who) store.showPerson(who); else if (go === 'world') store.setTab('world'); else if (go) { if (OF[go]) store.openRing({ spot: OF[go] }); else store.setTab('actions'); }
   return !!(who || go);
 }
 
 export function Hall({ s }: { s: GameState }) {
   const pc = player(s), far = bandAway(s, 'overview'), near = circle(s, 6);
   const waiting = newDecisions(s), actions = s.player.actionsLeft;
-  const key = `${waiting}|${actions}|${pc.id}|${s.year}|${s.month}|${store.gameNo}|${near.map((x) => x.p.id + x.tie).join()}|${rankOf(s, pc)}|${houseKind(s)}|${s.player.triumphs}`;
+  const callers = useMemo(() => !far && liveSpots(s).has('door'), [s.stats.monthsPlayed, actions, !!far]);
+  const key = `${callers}|${near.map((x) => markOf(s, x.p.id) ?? '')}|${waiting}|${actions}|${pc.id}|${s.year}|${s.month}|${store.gameNo}|${near.map((x) => x.p.id + x.tie).join()}|${rankOf(s, pc)}|${houseKind(s)}|${s.player.triumphs}`;
   const html = useMemo(() => {
-    if (far) return placePlate(far);
+    if (far) return '';
     const v = pageView(s, 'overview')!, kind = isPrinceps(s) ? 'palace' : houseKind(s);
-    return hallPlate({ kind, big: v.home >= 2, masks: houseHasMasks(s), trophy: s.player.triumphs > 0, lictors: v.lictors, season: v.season, year: v.year, books: stat(pc, 'learning') >= 10, cradle: pc.childrenIds.some((id) => s.people[id]?.alive && age(s, s.people[id]) < 2), waiting, actions },
-      [guest(s, pc, '', true), ...near.map(({ p, tie }) => guest(s, p, tie))].filter((g): g is Guest => !!g));
+    return hallPlate({ kind, big: v.home >= 2, masks: houseHasMasks(s), trophy: s.player.triumphs > 0, lictors: v.lictors, season: v.season, year: v.year, books: stat(pc, 'learning') >= 10, cradle: pc.childrenIds.some((id) => s.people[id]?.alive && age(s, s.people[id]) < 2), waiting, actions, callers },
+      [guest(s, pc, '', true), ...near.map(({ p, tie }) => { const g = guest(s, p, tie); return g && { ...g, mark: markOf(s, p.id) }; })].filter((g): g is Guest => !!g));
   }, [key, far && JSON.stringify(far)]);
+  const box = useMiddle(key.length > 0 && !far);
   return (
     <div class="ov-top">
-      <div class={`ov-hall ${far && far.night && !INDOORS.has(far.place) ? 'pl-night' : ''}`} data-scene={far ? `away-${far.place}` : 'hall'} dangerouslySetInnerHTML={{ __html: html }}
-        onClick={(e) => enter(e.target as Element)}
-        onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && enterWorksIt(true, lastBy()) && enter(e.target as Element)) { e.preventDefault(); e.stopPropagation(); } }} />
+      {far ? <Afield s={s} far={far} /> : <div class="ov-hall" ref={box} data-scene="hall" dangerouslySetInnerHTML={{ __html: html }} onClick={enter} onKeyDown={byKey(enter)} />}
       {far && <button class="ov-out linkish" onClick={() => store.setTab('world')}>The country round you: the World</button>}
     </div>
   );

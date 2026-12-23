@@ -46,7 +46,7 @@ function spokenOf(box: HTMLElement, key: string): DOMRect {
 }
 const FLY = 850;
 /** What changed goes from the answer up to its place in the bar, where the change is written when it arrives. */
-function send(box: HTMLElement, moved: Figures): void {
+export function send(box: HTMLElement, moved: Figures): void {
   if (still() || !box.animate || !Object.keys(moved).length) return;
   const items = [...document.querySelectorAll<HTMLElement>('.res-item[data-res]')], hold = (ms?: number) => items.forEach((x) => (ms ? x.style.setProperty('--res-wait', `${ms}ms`) : x.style.removeProperty('--res-wait')));
   hold(FLY); setTimeout(() => hold(), FLY + 5100);

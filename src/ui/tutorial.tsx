@@ -8,8 +8,8 @@ import { store, type Tab } from './store';
 import { useHeightVar } from './common';
 import { touch } from './pointing';
 import { Sign } from './signs';
-import { ACTIONS, actionName } from '../engine/actions';
 import { beganInOffice } from '../engine/honosState';
+import { deedsAt, liveSpots } from '../engine/ring';
 
 const KEY = 'first-citizen-tutorial';
 
@@ -20,7 +20,7 @@ interface Step {
   title: string;
   text: (s: GameState) => string;
   /** CSS selectors of the element to highlight, tried in order; the first visible match is used */
-  target?: string | string[];
+  target?: string | string[] | ((s: GameState) => string[]);
   /** a number captured when the step begins, for done() to compare against */
   base?: (s: GameState) => number;
   /** the step completes itself when this is true; steps without it have a Next button */
@@ -31,13 +31,8 @@ const tabIs = (t: Tab) => () => store.tab === t;
 /** changes when an action is taken or a month goes by, in a life of any length */
 const spent = (s: GameState) => s.stats.monthsPlayed * 10 + s.player.actionsLeft;
 const boy = (s: GameState) => age(s, player(s)) < 16;
-/** The rows the tour would have him take first, best first: the ring goes round the first that is on the page, and the words name that one. */
-const FIRST = ['child_play', 'tirocinium', 'study_rhetoric'].map((id) => `.main .act-row.open[data-id="${id}"]`).concat('.main .act-row.open');
-const firstChoice = (s: GameState): string => {
-  const id = visible(FIRST)?.dataset.id, a = ACTIONS.find((x) => x.id === id);
-  if (!a) return 'A good first choice is highlighted.';
-  return `A good first choice is highlighted: ${actionName(s, a)}.${id === 'child_play' ? ' The friends you make now stand by you in the Senate.' : ''}`;
-};
+/** Where the tour would have him go first, best first: the ring goes round the first of these places that is in the picture. */
+const firstPlaces = (s: GameState): string[] => [...['child_play', 'tirocinium', 'study_rhetoric'].flatMap((id) => [...liveSpots(s)].filter((x) => deedsAt(s, x).some((d) => d.id === id && !d.why)).map((x) => `.ct [data-spot="${x}"]`)), '.ct .ct-new', '.ct .ct-spot'];
 
 /** Those his first morning was about (engine/togaDay.ts): the tour speaks of them, and not of "goals". */
 const enemy = (s: GameState): string | undefined => { const f = s.families[s.sflags.inheritedFoe ?? '']; return f && !f.isPlayer && f.relation < 0 ? gentes(f.nomen) : undefined; };
@@ -66,9 +61,9 @@ export const STEPS: Step[] = [
   },
   {
     title: 'Take an action',
-    target: FIRST,
+    target: firstPlaces,
     base: spent,
-    text: (s) => `${touch() ? 'Tap' : 'Click'} a row to see its cost and its odds, then press its button. ${firstChoice(s)}`,
+    text: (s) => `${touch() ? 'Tap' : 'Press'} a place or a person in the picture. What can be done there stands round it, with its cost and its odds. ${boy(s) ? 'The friends you make now stand by you in the Senate.' : 'The people in your house can be pressed too.'}`,
     done: (s, base) => spent(s) !== base,
   },
   {
@@ -156,7 +151,7 @@ export function Tutorial({ s }: { s: GameState }) {
   // highlight the step's target
   useEffect(() => {
     if (!step?.target) return;
-    const el = visible(step.target);
+    const el = visible(typeof step.target === 'function' ? step.target(s) : step.target);
     if (!el) return;
     el.classList.add('tut-focus');
     // bring it into view once per step: a row below the fold, a tab off the end of the phone's bottom bar

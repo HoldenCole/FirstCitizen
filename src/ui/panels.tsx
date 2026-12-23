@@ -71,6 +71,7 @@ import { puerGoals } from '../engine/puerAugustus';
 import { isProdigy, studied } from '../engine/education';
 import { COURSES } from '../data/schools';
 import { FocusBar } from './focus';
+import { City } from './city';
 import { followedOf, patron } from '../engine/tiroPatronus';
 import { BOARD_BY_ID } from '../engine/boards';
 import { dated } from '../data/datedThings';
@@ -556,12 +557,16 @@ function ActList({ s, list, rows, best, row }: { s: GameState; list: string; row
   );
 }
 
+const LIST = 'first-citizen-action-list';
+const listOpen = (): boolean => { try { return localStorage.getItem(LIST) === '1'; } catch { return false; } };
+const keepList = (on: boolean): void => { try { localStorage.setItem(LIST, on ? '1' : '0'); } catch { /* no storage: it folds again */ } };
 export function Actions({ s }: { s: GameState }) {
   const [picking, setPicking] = useState<ActionDef | null>(null);
   const [openLocked, setOpenLocked] = useState<Record<string, boolean>>({});
   const [opened, setOpened] = useState(loadOpen);
   const [sel, setSel] = useState<{ a: ActionDef; el: HTMLElement } | null>(null), from = useRef({ list: 'best', at: 0 });
   const close = useCallback(() => setSel(null), []);
+  const [listed, setListed] = useState(listOpen), [find, setFind] = useState('');
   const ready = foundFeet(s), month = s.stats.monthsPlayed;
   const every = ACTIONS.filter((a) => !MOVED_ACTIONS.has(a.id) && actionShown(s, a));
   const visible = ready ? every : every.filter((a) => !waitFor(s, a));
@@ -585,18 +590,24 @@ export function Actions({ s }: { s: GameState }) {
     e.preventDefault(); e.stopPropagation();
     if (next) { setSel(null); next.focus({ preventScroll: true }); next.scrollIntoView({ block: 'nearest' }); }
   };
+  const sought = find.trim().toLowerCase(), found = sought ? visible.filter((a) => `${actionName(s, a)} ${actionDesc(s, a)}`.toLowerCase().includes(sought)) : [];
   return (
     <div class="acts" onKeyDown={step}>
+      <City s={s} />
+      <div class="ov-under"><div>
+      <FocusBar s={s} />
+      <ProvincePanel s={s} />
+      <button class="act-head" aria-expanded={listed} onClick={() => { setListed(!listed); keepList(!listed); setSel(null); }}><span class="act-sign" aria-hidden="true" /><span class="act-cat">Everything as a list</span><span class="act-count">{s.player.actionsLeft} left</span></button>
+      {listed && <>
       <Section title="This Month" latin="Negotia" right={<span class="small">{!s.player.soldier && <RepeatButton s={s} />} Actions left: <b>{s.player.actionsLeft}</b></span>}>
         <Intro s={s} tab="actions" />
         {shutIn(s) && <p class="act-none" data-tip={WHY_SHORT[shutIn(s)!.kind]}>{sentences(WHY_SHORT[shutIn(s)!.kind])[0]}</p>}
         {(best.length > 0 || told) && <ActList s={s} list="best" best rows={best.map((b) => b.a)} row={(a) => <ActionRow key={a.id} s={s} a={a} why={best.find((b) => b.a === a)?.why} best fresh={isNew(seen, a.id, month)} sel={sel?.a.id === a.id && !!sel.el.dataset.best} pick={pick(a)} />} />}
         {!best.length && <p class="act-none">{spent ? 'Your actions are spent. End the month.' : s.pending.length ? 'Something waits for your answer first.' : 'Nothing presses this month.'}</p>}
       </Section>
-      <FocusBar s={s} />
-      <ProvincePanel s={s} />
       {s.player.soldier && <p class="small muted">In the ranks only camp life is open to you.</p>}
-      <div class="act-all">
+      <input class="act-find" type="search" value={find} placeholder="Search by name" aria-label="Search the actions" onInput={(e) => { setFind(e.currentTarget.value); setSel(null); }} />
+      {sought ? <div class="act-all">{found.length ? <ActList s={s} list="found" rows={found} row={(a) => <ActionRow key={a.id} s={s} a={a} fresh={false} sel={sel?.a.id === a.id} pick={pick(a)} />} /> : <p class="act-none">Nothing by that name.</p>}</div> : <div class="act-all">
         {CATS.filter((c) => !s.player.soldier || c.id === 'camp').map((c) => {
           const all = visible.filter((a) => a.category === c.id);
           if (!all.length || (!ready && all.every((a) => uiBlocked(s, a)) && !spent && !s.pending.length)) return null;
@@ -618,8 +629,10 @@ export function Actions({ s }: { s: GameState }) {
             </section>
           );
         })}
-      </div>
+      </div>}
       {visible.length < every.length && <p class="small muted more-later">More ways to spend a month open over your first half-year. <button class="linkish" onClick={() => { showAll(); store.emit(); }}>Show all {every.length} now</button></p>}
+      </>}
+      </div><aside class="ov-side"><Rail s={s} /></aside></div>
       {sel && (
         <Popover anchor={sel.el} onClose={close} label={actionName(s, sel.a)}>
           <ActionDetail s={s} a={sel.a} onAct={() => act(sel.a)} />
