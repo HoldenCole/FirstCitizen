@@ -5,6 +5,8 @@ import type { Background, Era, GameState, Person } from './types';
 import { ACTIONS, type ActionArgSpec, type ActionDef } from './actions';
 import { clamp, rand } from './rng';
 import { addOpinion, addRelation, withCause, age, gentes, hasHeld, houseHasMasks, lastHeld, lawEnacted, log, ownTriumphs, player, playerFamilyMembers, rankOf, shortName, stat, yearLabel, wearsPurple } from './util';
+import { isCaptive } from './captiveState';
+import { forget } from './memo';
 import { eraFactionWords, imperialNames } from './factionNames';
 import { inUse } from '../data/datedThings';
 import { absMonth, exilePlayer } from './courts';
@@ -727,7 +729,7 @@ export const DECISIONS: DecisionDef[] = [
     desc: 'February: the days of the dead. Bring wine, bread and violets to the family tomb, and (if your house has earned them) parade the masks of the ancestors.',
     shown: (s) => s.month === 1,
     cost: () => ({ money: 300 }),
-    run: (s) => fx.join(houseHasMasks(s) ? 'The masks of your ancestors are carried through the streets' : 'You pour wine and scatter violets at the plain tomb of your parents', fx.money(s, -300), pietas(s, 3), fx.stress(s, -4), s.families[s.playerFamilyId].prestige >= 20 ? fx.dignitas(s, 1) : ''),
+    run: (s) => fx.join(!s.player.inRome ? 'You pour wine on the ground of another country, a long way from the tomb, and say the names of your dead one after another' : houseHasMasks(s) ? 'The masks of your ancestors are carried through the streets' : 'You pour wine and scatter violets at the plain tomb of your parents', fx.money(s, -300), pietas(s, 3), fx.stress(s, -4), s.families[s.playerFamilyId].prestige >= 20 ? fx.dignitas(s, 1) : ''),
   },
   {
     id: 'birthday', name: 'Keep Your Birthday', group: 'regular', cooldown: 11,
@@ -751,7 +753,7 @@ export const DECISIONS: DecisionDef[] = [
   {
     id: 'baiae', name: 'Take the Waters at Baiae', group: 'regular', cooldown: 11,
     desc: 'Summer on the Bay of Naples: hot springs, oysters, villas on the water, and the most scandalous parties in Italy.',
-    shown: (s) => s.month >= 5 && s.month <= 7 && !player(s).exiled && !s.player.command && !s.player.soldier,
+    shown: (s) => s.month >= 5 && s.month <= 7 && !player(s).exiled && s.player.inRome && !s.player.command && !s.player.soldier && !isCaptive(s),
     cost: () => ({ money: 3000 }),
     odds: (s) => (player(s).traits.includes('honest') ? 0.9 : 0.75),
     run: (s) => {
@@ -901,6 +903,7 @@ export const otherLives = (s: GameState): DecisionDef[] => (isWard(s) ? [] : DEC
 export const availableDecisions = (s: GameState): DecisionDef[] => visibleDecisions(s).filter((d) => !decisionBlocked(s, d));
 
 export function takeDecision(s: GameState, id: string, arg?: string): string {
+  forget();
   const d = DECISIONS.find((x) => x.id === id);
   if (!d) throw new Error(`Unknown decision ${id}`);
   if (!decisionVisible(s, d)) return 'Not available.';

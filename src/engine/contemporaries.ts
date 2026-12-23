@@ -9,6 +9,7 @@ import type { GameState, Person } from './types';
 import { chance } from './rng';
 import { CALLED_CAESAR } from '../data/imperium';
 import { addYears, log, shortName } from './util';
+import { thisMove } from './memo';
 import { killPerson } from './family';
 import { idesCame, toldDeathHolds } from './timeline';
 import { fastiOnRails } from './fasti';
@@ -21,12 +22,13 @@ const VALERIAN_TAKEN = (() => { const n = FOREIGN_NEWS.find((x) => x.id === 'val
 const KILLED_IN: Record<string, string> = Object.fromEntries(HIST_WARS.flatMap((w) => w.chapters.filter((c) => c.kills).map((c) => [c.kills!, w.id])));
 
 /** The famous men of the current game, living and dead. */
-const histIndex = new WeakMap<object, { gen: number; ids: string[] }>();
+const histIndex = new WeakMap<object, { gen: string; ids: string[] }>();
 export function contemporaries(s: GameState): Person[] {
   // famous men are seated only at the start of a game, so their ids can be cached per game
   // (flags.figGen moves on when a later era's famous men are seated: see seatLaterFigures)
+  const gen = `${thisMove()}:${s.flags.figGen ?? 0}`;
   let hit = histIndex.get(s.people);
-  if (!hit || hit.gen !== (s.flags.figGen ?? 0)) { hit = { gen: s.flags.figGen ?? 0, ids: Object.values(s.people).filter((p) => p.hist).map((p) => p.id) }; histIndex.set(s.people, hit); }
+  if (!hit || hit.gen !== gen) { hit = { gen, ids: Object.values(s.people).filter((p) => p.hist).map((p) => p.id) }; histIndex.set(s.people, hit); }
   const ids = hit.ids;
   return ids.map((id) => s.people[id]).filter((p) => p && !s.families[p.familyId]?.isPlayer);
 }

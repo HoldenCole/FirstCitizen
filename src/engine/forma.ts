@@ -32,6 +32,8 @@ const speakable = (t: string): boolean => /^you [a-z]/.test(t) && !/[|"]|\d{4,}/
 
 /** Turned into the speech of the one it was done to: "he gave me the money when I asked for a loan". */
 export function saidBy(m: { t: string; f: boolean }): string {
+  // an old save may keep a memory in the present ("you wait on him in the mornings"): what is remembered is past
+  m = { ...m, t: m.t.replace(/^you (wait|trade|call)\b/, 'you $1ed').replace('tradeed', 'traded') };
   let t = m.t.replace(/^you /, 'he ').replace(/^he were (\w+s) together/, 'we were $1 together').replace(/^he were\b/, 'he was').replace(/\byou were\b/g, 'he was').replace(/\byou have\b/g, 'he has').replace(/\byou are\b/g, 'he is')
     .replace(/\byourself\b/g, 'himself').replace(/\byour\b/g, 'his').replace(/\byou\b/g, 'he');
   const rest = m.t.replace(/^you /, '');

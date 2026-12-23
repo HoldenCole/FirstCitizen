@@ -134,7 +134,7 @@ ACTIONS.push({
       if (chance(s, slanderOdds(s))) { const rf = s.sflags.captatioRival; if (rf && s.families[rf]) addRelation(s, rf, -10); return fx.join('He listens, and the next morning the other hunters find his door shut', set(0.1), rf && s.families[rf] ? `the ${gentes(s.families[rf].nomen)} learn who spoke (relation −10)` : ''); }
       return fx.join('He has heard that story before, from them, about you', set(-0.05));
     }
-    if (old) addOpinion(old, 3, 'You call on him faithfully');
+    if (old) addOpinion(old, 3, 'You called on him faithfully');
     const cost = visitCost(s), gain = visitGain(s);
     s.flags.captatioVisits = (s.flags.captatioVisits ?? 0) + 1;
     return fx.join(`You sit with ${s.sflags.captatioOf} through a long recital`, fx.money(s, -cost), set(gain));

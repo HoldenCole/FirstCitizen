@@ -27,6 +27,7 @@ import { makePerson } from './newgame';
 import { heirsElder } from './childState';
 import { relationLabel } from './family';
 import { addOpinion, addYears, hasHeld, lastHeld, log, player, seatsFor, shortName, stat, yearsBetween, lawEnacted, addRelation, alliedFamilies, debtorSenators } from './util';
+import { thisMove } from './memo';
 
 /** An office of a famous man's career, which he has where his history holds: after Caesar's defeat the men of the fasti
  *  stand like any others (R601). */
@@ -355,11 +356,12 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
 const NOISE = 7;
 
 /** Famous men of this game (seated only at the start, so cached per game). */
-const fameIdx = new WeakMap<object, { gen: number; ids: string[] }>();
+const fameIdx = new WeakMap<object, { gen: string; ids: string[] }>();
 function eligibleFame(s: GameState): Person[] {
   // (flags.figGen moves on when a later era's famous men are seated: see seatLaterFigures)
+  const gen = `${thisMove()}:${s.flags.figGen ?? 0}`;
   let hit = fameIdx.get(s.people);
-  if (!hit || hit.gen !== (s.flags.figGen ?? 0)) { hit = { gen: s.flags.figGen ?? 0, ids: Object.values(s.people).filter((p) => p.hist).map((p) => p.id) }; fameIdx.set(s.people, hit); }
+  if (!hit || hit.gen !== gen) { hit = { gen, ids: Object.values(s.people).filter((p) => p.hist).map((p) => p.id) }; fameIdx.set(s.people, hit); }
   const ids = hit.ids;
   return ids.map((id) => s.people[id]).filter(Boolean);
 }

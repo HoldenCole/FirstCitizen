@@ -464,14 +464,14 @@ export function Help({ s }: { s: GameState }) {
         <p>Raise your house to glory across generations. Climb the <b>cursus honorum</b> — military tribune, quaestor, aedile, praetor, consul, censor — shape Rome with laws, win wars and triumphs, and perhaps, when the Republic falls, become its <b>First Citizen</b>. Your <b>legacy score</b> measures the glory of your house.</p>
         <h3>Each month</h3>
         <ul>
-          <li>You have <b>3 actions</b>. Use them on the <b>Actions</b> page: study, plead cases, give speeches, host banquets, canvass, govern.</li>
+          <li>You have <b>{s.difficulty === 'easy' ? 4 : 3} actions</b> (no more than 2 while your stress is above 90, and fewer after a month lost to illness or a journey). Use them on the <b>Actions</b> page: study, plead cases, give speeches, host banquets, canvass, govern.</li>
           <li>Events will interrupt you with choices. Options show their odds and costs.</li>
           <li>Press <b>End Month</b> to move time forward. Income arrives, the Senate votes, and the world moves on.</li>
         </ul>
         <h3>What the pages are for</h3>
         <PageGuide />
         <h3>Elections</h3>
-        {threeHold(s) || listed(s, 'praetor') ? <p>{praeturaLine(s) ?? tresviriLine(s) ?? ''} {ladderNote(s)}</p> : <p>{old ? 'From Quintilis (July) to December you may declare candidacy (Career page) for any office you are eligible for. Elections are held in January, when the campaigns are over; you take office on the Ides of March, and hold it for a year.' : 'From January to June you may declare candidacy (Career page) for any office you are eligible for. Elections are held in Quintilis (July); you take office in January.'} {ladderNote(s)} Your electoral strength combines dignitas, ancestry, oratory, popularity, clients, canvassing, largesse (bribery — risky!) and endorsements from great houses. The Career page shows your projected win chance.</p>}
+        {threeHold(s) || listed(s, 'praetor') ? <p>{praeturaLine(s) ?? tresviriLine(s) ?? ''} {ladderNote(s)}</p> : <p>{old ? 'From Quintilis (July) to December you may declare candidacy (Career page) for any office you are eligible for. Elections are held in January, when the campaigns are over; you take office on the Ides of March, and hold it for a year.' : `From January to ${s.year === -59 ? 'September' : 'June'} you may declare candidacy (Career page) for any office you are eligible for. Elections are held in ${s.year === -59 ? 'October this year, by the edict of the consul Bibulus' : s.year < -44 ? 'Quintilis (July)' : 'July'}; you take office in January.`} {ladderNote(s)} Your electoral strength combines dignitas, ancestry, oratory, popularity, clients, canvassing, largesse (bribery — risky!) and endorsements from great houses. The Career page shows your projected win chance.</p>}
         <h3>The Senate</h3>
         <p>Holding the quaestorship makes you a senator for life. Each month a motion comes before the House. Speak (choosing your argument to sway particular factions), lobby with influence, filibuster, or — as tribune — veto. Then vote. As consul, praetor or tribune you may propose your own laws. Laws change the Republic: unrest, grain, the treasury, stability.</p>
         <h3>Family</h3>

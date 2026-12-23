@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { GameState } from '../engine/game';
+import { forget } from '../engine/memo';
 import { autosaveText, describeSave, loadFromStorage, saveToStorage } from '../engine/game';
 import { log, yearLabel } from '../engine/util';
 import { monthsFor } from '../data/world';
@@ -167,6 +168,7 @@ class Store {
   /** Call after mutating the game: re-renders now and autosaves a moment later (a late-game save takes tens of
    *  milliseconds to compress, so a burst of clicks is saved once). Closing or hiding the page saves at once. */
   commit() {
+    forget();
     if (this.game) this.scheduleSave();
     this.emit();
   }

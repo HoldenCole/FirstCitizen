@@ -4,6 +4,7 @@ import { TRAITS } from '../data/traits';
 import { FEMALE_ORDINALS, PRAENOMEN_ABBR } from '../data/names';
 import { OFFICES, SEATS } from '../data/offices';
 import { clamp } from './rng';
+import { thisMove } from './memo';
 import type { WorldNum } from '../data/laws';
 import { rulerWords } from './rulerWords';
 import { pollYear } from './romanYear';
@@ -223,7 +224,7 @@ export function playerFamilyMembers(s: GameState): Person[] {
 
 /** Everyone of the player's house, living and dead (cached). */
 export function playerHouseAll(s: GameState): Person[] {
-  const key = `${s.playerFamilyId}:${s.nextId}:${s.flags.famEpoch ?? 0}`;
+  const key = `${thisMove()}:${s.playerFamilyId}:${s.nextId}:${s.flags.famEpoch ?? 0}`;
   const hit = pfmCache.get(s.people);
   const all = hit && hit.key === key ? hit.list : Object.values(s.people).filter((p) => p.familyId === s.playerFamilyId);
   if (!hit || hit.key !== key) pfmCache.set(s.people, { key, list: all });
@@ -234,7 +235,7 @@ export function playerHouseAll(s: GameState): Person[] {
  *  Callers must still check alive/familyId: a death or adoption inside the month is not reindexed. */
 const famIndex = new WeakMap<object, { key: string; map: Record<string, Person[]> }>();
 export function byFamily(s: GameState): Record<string, Person[]> {
-  const key = `${s.year}:${s.month}`;
+  const key = `${thisMove()}:${s.year}:${s.month}`;
   const hit = famIndex.get(s.people);
   if (hit && hit.key === key) return hit.map;
   const map: Record<string, Person[]> = {};

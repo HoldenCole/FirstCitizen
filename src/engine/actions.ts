@@ -20,6 +20,7 @@ import { applauded, chanted, heckled, lostCase, noteRepeat, ownLine, tookClients
 import { rung } from './cotidieState';
 import {
   addOpinion, addRelation, withCause, yearLabel, age, debtorSenators, fmtMoney, lawEnacted, log, player, rankOf, shortName, stat, STAT_NAMES, propertyValue, estateValue, strippedOf, gentes, vary, yearsBetween, wearsPurple, isPrinceps, onTheMarch } from './util';
+import { forget } from './memo';
 import { houseManInRome, inRomeNow, stateEnemy } from './presence';
 import { monthsFor, PROPERTY_TYPES, PROVINCES } from '../data/world';
 import { pollMonth, pollYear } from './romanYear';
@@ -873,6 +874,7 @@ export function actionBlocked(s: GameState, a: ActionDef): string | null {
 }
 
 export function performAction(s: GameState, id: string, arg?: string): string {
+  forget();
   const a = ACTIONS.find((x) => x.id === id);
   if (!a) throw new Error(`Unknown action ${id}`);
   const why = actionBlocked(s, a);

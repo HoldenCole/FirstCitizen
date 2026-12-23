@@ -11,6 +11,7 @@ import { COURSES } from '../data/schools';
 import { CALLING_XP } from '../data/trades';
 import { SCENARIO_BY_ID } from '../data/scenarios';
 import { age, hasHeld, log, netWorth, player, playerHouseAll, yearsBetween } from './util';
+import { thisMove } from './memo';
 import { followers } from './followingState';
 import { leastAge } from './elections';
 
@@ -125,7 +126,7 @@ const caesarCache = new WeakMap<object, { key: string; n: number }>();
 function caesarsSeen(s: GameState): number {
   if (!s.princepsId) return 0;
   const pc = player(s);
-  const key = `${s.year}|${s.playerId}|${pc.birthYear}|${s.princepsId}`;
+  const key = `${thisMove()}|${s.year}|${s.playerId}|${pc.birthYear}|${s.princepsId}`;
   const hit = caesarCache.get(s.people);
   if (hit && hit.key === key) return hit.n;
   const after = Math.max(pc.birthYear, startYear(s));

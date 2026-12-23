@@ -217,18 +217,18 @@ const CHALLENGE: EventDef = {
   options: [
     {
       label: 'Speak for him yourself.',
-      hint: (s) => `Oratory check: ${pct(fx.checkChance(s, 'oratory', CIV.courtDc))}. Acquitted: Dignitas +${CIV.wonDig}, his regard +${CIV.wonRegard}. Condemned: he loses the citizenship, Dignitas ${sg(CIV.lostDig)}, his regard ${sg(CIV.lostRegard)}`,
+      hint: (s) => `Oratory check: ${pct(fx.checkChance(s, 'oratory', CIV.courtDc))}. Acquitted: Dignitas +${CIV.wonDig}, his regard +${CIV.wonRegard}. Condemned: he loses the citizenship, Dignitas ${sg(CIV.lostDig)}, clients ${sg(-CIV.clients)}, his regard ${sg(CIV.lostRegard)}`,
       effect: (s, c) => verdict(s, c, chance(s, fx.checkChance(s, 'oratory', CIV.courtDc)), true),
     },
     {
       label: 'Hire the best advocate in Rome.',
-      hint: () => `−${den(CIV.advocate)}; ${pct(CIV.advocateOdds)} he is acquitted: his regard +${Math.round(CIV.wonRegard / 2)}. Condemned: he loses the citizenship, his regard ${sg(CIV.lostRegard)}`,
+      hint: () => `−${den(CIV.advocate)}; ${pct(CIV.advocateOdds)} he is acquitted: his regard +${Math.round(CIV.wonRegard / 2)}. Condemned: he loses the citizenship, clients ${sg(-CIV.clients)}, his regard ${sg(CIV.lostRegard)}`,
       blocked: (s) => (s.player.money < CIV.advocate ? `Needs ${den(CIV.advocate)}.` : null),
       effect: (s, c) => fx.join(fx.money(s, -CIV.advocate), verdict(s, c, chance(s, CIV.advocateOdds), false)),
     },
     {
       label: 'Let the case go.',
-      hint: () => `He loses the citizenship: his regard ${sg(CIV.droppedRegard)}, Dignitas ${sg(CIV.droppedDig)}`,
+      hint: () => `He loses the citizenship: his regard ${sg(CIV.droppedRegard)}, clients ${sg(-CIV.clients)}, Dignitas ${sg(CIV.droppedDig)}`,
       effect: (s, c) => {
         const x = recOf(s, c)!;
         return fx.join(lose(s, x, 'He is condemned without a defender and goes home a foreigner'), `his regard for you ${sg(moveRegard(s, x, CIV.droppedRegard))}`, fx.dignitas(s, CIV.droppedDig));

@@ -148,19 +148,22 @@ export const provinceKind = (s: GameState, id: string) => (!imperialNames(s) ? '
 
 const reigning = (s: GameState) => (s.era === 'principate' && s.princepsId && s.princepsId !== s.playerId ? s.people[s.princepsId] : undefined);
 // a man at his studies abroad is offered no post until the course is done (engine/education.ts, R483)
+// nor a man on a season abroad (engine/abroad.ts seasonOn)
 // a merchant away with his own cargo is offered no post until he is home (engine/mercator.ts, R493)
-const busy = (s: GameState) => !!(s.player.post || s.player.command || s.player.staffPost || s.player.soldier || player(s).exiled || s.sflags.studyAt || onTrip(s));
+const busy = (s: GameState) => !!(s.player.post || s.player.command || s.player.staffPost || s.player.soldier || player(s).exiled || s.sflags.studyAt || onTrip(s) || (s.sflags.seasonAt && s.sflags.seasonWho === s.playerId));
 /** Where Caesar sends a new officer this month: a dated great war's province first (data/histwars.ts: Moesia in the
  *  Dacian wars, R479), else a war on any frontier, else one of the quiet frontier armies. Chosen by the month, not
  *  the dice (R509), so that the offer and the petition can name the province, and the sea it lies across, before he
  *  takes the post (engine/praedones.ts crossingHint). Pure. */
 export function frontierOf(s: GameState, senatorial = false): string {
-  const wars = s.world.wars.filter((w) => PROVINCES[w.province] && !PROVINCES[w.province].theatre && !(senatorial && w.province === 'aegyptus')); // no senator may set foot in Egypt
+  const wars = s.world.wars.filter((w) => PROVINCES[w.province] && !PROVINCES[w.province].theatre && hisToGive(s, w.province) && !(senatorial && w.province === 'aegyptus')); // no senator may set foot in Egypt
   const great = wars.filter((w) => !!w.hist);
   // R491: the Rhine armies too (the game's Gaul holds the Rhine frontier), where the peoples across it come to a post
   const rhine = s.year >= -12 ? ['gallia_transalpina'] : [];
   const list = great.length ? great.map((w) => w.province) : wars.length ? wars.map((w) => w.province)
     : ['pannonia', 'moesia', 'britannia', 'syria', 'hispania_citerior', 'dacia', ...rhine].filter((p) => PROVINCES[p] && isRomanIn(PROVINCES[p], s.year) && hisToGive(s, p));
+  // an emperor who holds none of the frontiers (Maxentius, with Italy, Africa and the islands) has one legion of the line left: the Third Augusta, in Africa
+  if (!list.length) return hisToGive(s, 'africa') ? 'africa' : 'italia';
   const n = list.length;
   return list[((absMonth(s) % n) + n) % n];
 }

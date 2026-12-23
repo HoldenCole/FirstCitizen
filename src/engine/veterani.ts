@@ -49,7 +49,7 @@ import { isPrinceps, reigningPrinceps } from './court';
 import { isGreat, pactPartners } from './greatness';
 import { living } from './arcs';
 import { enemyOf } from './rivalState';
-import { scheduleTrial } from './courts';
+import { immuneFromTrial, scheduleTrial } from './courts';
 import { provState } from './provstate';
 import { senateChooses, winChance } from './elections';
 import { OFFICES } from '../data/offices';
@@ -861,7 +861,7 @@ const EV: Record<string, EventDef> = {
             const foe = enemyOf(s);
             if (foe) {
               scheduleTrial(s, { charge: 'civil', prosecutorId: foe.id, defendantId: s.playerId, playerRole: 'defendant', strength: SUIT_STRENGTH, claim: `over the farm by ${colonyTown(s)} that your veterans took from ${String(c.name ?? 'an old farmer')}` });
-              return fx.join('Your porter shows him out', out, `${shortName(foe)} takes up his case: you will answer a civil suit over the farm next month`);
+              return fx.join('Your porter shows him out', out, `${shortName(foe)} takes up his case: you will answer a civil suit over the farm ${immuneFromTrial(s) ? 'when you lay down your office' : 'next month'}`);
             }
           }
           return fx.join('Your porter shows him out. He sits on the step until dark, and then he goes', out);

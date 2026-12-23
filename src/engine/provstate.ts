@@ -1,4 +1,5 @@
 // Province state helpers with no heavy imports, so saves and the UI can use them freely.
+import { thisMove } from './memo';
 import { magYear } from './romanYear';
 import type { Command, GameState, Person, ProvinceState } from './types';
 import { clamp } from './rng';
@@ -24,7 +25,7 @@ export function provState(s: GameState, id: string): ProvinceState {
 const govCache = new WeakMap<GameState, { key: string; value: Record<string, Person> }>();
 
 export function npcGovernors(s: GameState): Record<string, Person> {
-  const key = `${apartKey(s)}:${magYear(s)}:${s.princepsId ?? ''}:${s.player.command?.province ?? ''}:${s.world.wars.some((w) => PROVINCES[w.province]?.theatre) ? 'T' : ''}:${SENT.filter((x) => x.month !== undefined && x.from === s.year && s.month >= x.month).length}`;
+  const key = `${thisMove()}:${apartKey(s)}:${magYear(s)}:${s.princepsId ?? ''}:${s.player.command?.province ?? ''}:${s.world.wars.some((w) => PROVINCES[w.province]?.theatre) ? 'T' : ''}:${SENT.filter((x) => x.month !== undefined && x.from === s.year && s.month >= x.month).length}`;
   const hit = govCache.get(s);
   if (hit && hit.key === key && Object.values(hit.value).every((p) => p.alive)) return hit.value;
   const value = computeGovernors(s);

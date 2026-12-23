@@ -84,7 +84,7 @@ const noble = (s: GameState): string => { const p = man(s); return p ? shortName
 const accuser = (s: GameState): Person | undefined => s.people[was(s, 'widow_pid')];
 const FAV = ['Hylas', 'Paris', 'Earinus', 'Lygdus', 'Philo', 'Crispus'];
 /** The one who makes you laugh: a slave-born reader at table, whose name is chosen once. */
-export const favourite = (s: GameState): string => was(s, 'fav') || (s.sflags.vox_fav = FAV[Math.floor(steady(s.seed, s.playerId, 'fav') * FAV.length)]);
+export const favourite = (s: GameState): string => was(s, 'fav') || FAV[Math.floor(steady(s.seed, s.playerId, 'fav') * FAV.length)];
 const TOWNS = ['Sardis', 'Apamea', 'Magnesia', 'Philadelphia', 'Mytilene'];
 const town = (s: GameState): string => TOWNS[Math.floor(steady(s.seed, 'town') * TOWNS.length)];
 const house = (s: GameState): string => (s.year < -27 ? 'your house' : 'the palace');

@@ -180,7 +180,7 @@ export const COLOUR: Record<string, Record<string, string | string[]>> = {
   street_gang: { brave: 'You are almost glad of it, after the week you have had.', craven: 'You are already reaching for your purse.' },
   scu_threat: { brave: 'You put on your best toga, slowly, and have the doors opened.', craven: 'You hear your name in the street, and move away from the window.' },
   su_terror: { craven: 'You have thought of what you will say to them, if they come: that you never liked him.', brave: 'You take the old sword down from its peg, and feel foolish, and keep it.' },
-  plague: { craven: 'You wash your hands until the skin is raw.', brave: 'You had it as a boy, or think you had, and are not afraid.', pious: 'You have had the household make its prayers twice a day since the first cart went by.' },
+  plague: { craven: 'You wash your hands until the skin is raw.', brave: 'You are not afraid of it, and cannot think why not.', pious: 'You have had the household make its prayers twice a day since the first cart went by.' },
   battle_crisis: { craven: 'You look behind you, to see how far it is to the horses.', brave: 'You have been waiting for this all morning.', calm: 'It goes very quiet in your head. You see the whole field, as if from a hill.' },
   soldier_fight: { craven: [
     'Your bowels have turned to water. So have those of the man beside you, and neither of you will ever speak of it.',
