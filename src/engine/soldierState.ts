@@ -7,6 +7,7 @@ import { age, log, player } from './util';
 import { isFreedman, NO_LEGION } from './libertusState';
 import { PROVINCES } from '../data/world';
 import { peopledName, peopleTheMess } from './castellumState';
+import { ALL_NICKS } from './papilioState';
 
 /** The enemy of this war stands in its province. Hannibal's war is on from the start of 218 BC, and he came down from the Alps
  *  in the last days of that autumn: nobody fights him in Italy before November. */
@@ -32,10 +33,14 @@ const NICKNAMES = ['the Mule', 'Sparrow', 'Bald', 'the Greek', 'Squint', 'Bigfoo
 /** a new tentmate, with a nickname nobody else in the tent has */
 export function makeComrade(s: GameState): string {
   const taken = s.player.soldier?.comrades ?? [];
-  const free = NICKNAMES.filter((n) => !taken.some((c) => c.endsWith(`called ${n}`)));
+  // a dead man's nickname dies with him: no other man in the tent is ever called by it (R725)
+  const sol = s.player.soldier, had = new Set([...(sol?.nicks ?? []), ...taken.map(nickOf), ...(s.player.mates ?? []).map((m) => nickOf(m.n))]);
+  const first = (sol?.tent ? ALL_NICKS : NICKNAMES).filter((n) => !had.has(n)), more = first.length ? first : ALL_NICKS.filter((n) => !had.has(n));
+  const free = more.length ? more : ALL_NICKS.map((n) => `Little ${n.replace(/^the /, '')}`).filter((n) => !had.has(n));
   const own = s.people[s.playerId]?.nomen;
   const nomina = COMRADE_NOMINA.filter((n) => n !== own);
   const name = `${pick(s, PRAENOMINA_M)} ${pick(s, nomina)}, called ${pick(s, free.length ? free : NICKNAMES)}`;
+  if (sol) sol.nicks = [...new Set([...(sol.nicks ?? []), ...taken.map(nickOf), nickOf(name)])];
   return s.player.soldier?.unit === 'auxilia' ? peopledName(s, name, taken) : name;
 }
 

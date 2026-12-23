@@ -7,6 +7,7 @@ import { log, yearLabel } from '../engine/util';
 import { monthsFor } from '../data/world';
 import { hasSteward } from '../engine/house';
 import { setQuiet } from '../engine/quies';
+import { tentBegin } from '../engine/papilio';
 import { keepBlood } from './looks';
 import type { EventScene } from './eventWindow';
 import type { MonthTurnPage } from './monthTurn';
@@ -197,7 +198,7 @@ class Store {
   commit() {
     forget();
     if (this.game) keepBlood(this.game); // whoever is new gets the face he will keep
-    if (this.game) this.scheduleSave();
+    if (this.game) { tentBegin(this.game); this.scheduleSave(); } // a man in the ranks has a tent (engine/papilio.ts)
     this.emit();
   }
   private saveTimer: ReturnType<typeof setTimeout> | undefined;
@@ -256,7 +257,7 @@ class Store {
     this.kept = g ? autosaveText() : undefined;
     if (this.question?.tab) this.question = undefined;
     if (g) { const h = loadHeard(); if (h) g.heard = h; } // a save opened again knows what was read in the games since
-    if (g) setQuiet(g, this.prefs.fewWindows);
+    if (g) { setQuiet(g, this.prefs.fewWindows); tentBegin(g); }
     this.game = g; this.turned = undefined;
     this.gameNo++;
     this.tab = 'overview';

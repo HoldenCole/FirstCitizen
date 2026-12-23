@@ -87,8 +87,8 @@ const KIND: Record<string, HomeSpot | CitySpot> = { self: 'self', trade: 'market
 /** Away from Rome: in a camp, a province, at a school, in exile. */
 const FAR: [FarSpot, string][] = [
   ['men', 'legion_tentmates legion_dice legion_train drill donative levy_auxiliaries rex_auxilia winter_quarters paint_sign sell_leave signa_savings burial_club child_play'],
-  ['ground', 'legion_drill legion_volunteer train_arms serve_legions give_battle campaign_march campaign_siege campaign_forage ride_frontier cross_rubicon purple_bid'],
-  ['staff', 'govern hold_assizes extort court_provincials provincial_works staff_duty seek_prorogation lay_down_command legion_leave crack_legion attend_course enrol_course leave_school'],
+  ['ground', 'legion_drill train_arms serve_legions give_battle campaign_march campaign_siege campaign_forage ride_frontier cross_rubicon purple_bid'],
+  ['staff', 'govern hold_assizes extort court_provincials provincial_works staff_duty seek_prorogation lay_down_command legion_volunteer legion_leave crack_legion attend_course enrol_course leave_school'],
   ['altar', 'take_auspices vow_temple mithraeum'],
   ['self', 'rest study_rhetoric study_philosophy legion_letters'],
 ];
