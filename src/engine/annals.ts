@@ -6,6 +6,7 @@
 // The log speaks to the player in the present ("You return to Rome"); the annals speak of him in the past ("Marcus
 // returned to Rome": engine/annalVoice.ts). Each year is headed, as the Romans named a year, by its consuls: that
 // heading is kept as the year's first line ("In the consulship of …"), so the saved shape of the annals is unchanged.
+import { lateConsuls } from './consulesSeri';
 import type { AnnalYear, GameState, LogEntry } from './types';
 import { age, diesHow, HEAD_DIES, shortName, yearLabel } from './util';
 import { choiceVoice, isPast, isVerb, pastOf, pastVoice, Who } from './annalVoice';
@@ -298,6 +299,8 @@ function consulNames(s: GameState, year: number, held?: Map<number, string[]>): 
   const what = jan?.text.match(/^(?:A new year begins|The Ides of March, and new consuls\. The year is named): [^,]+, (.+)\.$/)?.[1];
   if (!what && year === s.year) return (s.magistrates.consul ?? []).filter((id) => s.people[id]).slice(0, 2).map((id) => shortName(s.people[id]));
   const book = held ?? consulsHeld(s);
+  const late = lateConsuls(s, year); // the year opened with none, and they came in its course (engine/consulesSeri.ts)
+  if (late.length) return late;
   if (what === 'with no consuls' || (what && what === AFTER_CONSULS[year])) return [];
   const of = what?.match(/^the consulship of (.+)$/);
   // a year that opened with one consul (his colleague elected died before January) is named for the man who filled the chair too

@@ -53,6 +53,7 @@ import { imperialMonthly, postSalary } from './imperial';
 import { contemporariesMonthly } from './contemporaries';
 import { republicBeats } from './republicBeats';
 import { arcsMonthly } from './arcs';
+import { consulsHeldBack } from './consulesSeri';
 import './arcGracchi';
 import './arcCatiline';
 import './arcSulla';
@@ -953,6 +954,7 @@ function enterOffice(s: GameState): void {
   provincesYearly(s);
   annalYearly(s); // the year just ended, under its own consuls
   inaugurate(s);
+  consulsHeldBack(s); // 53 and 52 BC opened with nobody in the chairs
   const nowOffice = player(s).currentOffice;
   if (wasOffice === 'praetor' || wasOffice === 'consul') {
     if (!s.player.command && !player(s).exiled) {

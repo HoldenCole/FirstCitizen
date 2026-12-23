@@ -1544,6 +1544,7 @@ export function resolveEvent(s: GameState, optionIndex: number): string {
   const title = ev.title(s, pe.ctx);
   const at = sceneDate(s, pe), lines = s.log.length;
   s.pending.shift();
+  const behind = s.pending[0], man = s.playerId;
   answered.forEach((f) => f(s, pe.eventId, optionIndex));
   const regard = regardNow(s), note = noteChoice(s);
   const dress = wordsNow(s, pe.eventId); // the fort's words, or the cohort's, for a man who is in one (R586)
@@ -1554,7 +1555,12 @@ export function resolveEvent(s: GameState, optionIndex: number): string {
   // a turn of a talk that is not over has nothing to put in the annals yet
   if (out || !talkGoesOn(s, pe.eventId)) log(s, `${title}: ${label} ${out ? '— ' + out.replace(/\n\n/g, ' ') : ''}`, 'event');
   fileUnder(s, at, lines);
-  if (pe.then) fileLines(s, pe.then);
+  // the next beat of the same day comes straight after this one: it has the same date, and how the day came out waits for it (R610)
+  const on = s.pending[0];
+  if (on && on !== behind && !s.gameOver && s.playerId === man && EVENTS[on.eventId]) {
+    if (pe.then) on.then = [...pe.then, ...(on.then ?? [])];
+    if (pe.at && EVENTS[pe.eventId].arc?.id === EVENTS[on.eventId].arc?.id) on.at ??= pe.at;
+  } else if (pe.then) fileLines(s, pe.then);
   return out;
 }
 

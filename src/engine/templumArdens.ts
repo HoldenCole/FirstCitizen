@@ -20,7 +20,8 @@
 //   lampstand and the Law, Simon son of Giora, the shout from the Forum.
 import type { GameState } from './types';
 import { isAlive, isFree, onThrone } from './timeline';
-import { chain, day, inCity, scene, withArmy, inRanks } from './hingeDays';
+import { LIVED } from './lived';
+import { chain, day, inCity, inPlaceOfFight, scene, withArmy, inRanks } from './hingeDays';
 
 
 chain('templum', 'The Fire in the Temple', 'hg_tem_wall');
@@ -95,6 +96,8 @@ day({ id: 'tem_fire', at: [70, 7], ready: siege, scenes: (s) => (there(s) ? ['hg
   after: (s, seen) => { if (seen) s.flags.hgx_templum = 1; } });
 // the city falls in September; the soldier who has been through all of it is not sent through the breach once more
 day({ id: 'tem_upper', at: [70, 9], late: 3, ready: (s) => titus(s) && s.sflags.hwc_jewish_jerusalem === 'won', scenes: (s) => (there(s) && s.flags.hgx_templum ? ['hg_tem_upper'] : []), tells: /Jerusalem/,
-  after: (s, seen) => { if (seen && ranks(s)) s.pending = s.pending.filter((e) => !((e.eventId === 'soldier_battle' || e.eventId === 'soldier_fight') && e.ctx.hw === 'jewish' && e.ctx.ch === 'jerusalem')); } });
+  after: (s, seen) => { if (seen && ranks(s)) inPlaceOfFight(s, 'jewish', 'jerusalem', 'hg_tem_upper'); } });
 day({ id: 'tem_triumph', at: [71, 5], ready: flaviansReign, scenes: (s) => (inCity(s) ? ['hg_tem_triumph'] : []),
   news: () => 'News from Rome: Vespasian and Titus have triumphed together over the Jews, in one chariot after the other. The golden table and the lampstand of the Temple were carried through the Forum, and their captain Simon was put to death at the end of it.' });
+// the end of the siege is told by hg_tem_upper to a man who has seen the fire (engine/lived.ts)
+LIVED['jewish.jerusalem'] = { who: (s) => there(s) && !!s.flags.hgx_templum };

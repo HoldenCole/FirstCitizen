@@ -5,10 +5,11 @@
 // (Canusium, three days, 209), 27.26-27 (the hill near Venusia, 208), 27.43-49 (the Metaurus, 207).
 import type { Field } from '../engine/stageField';
 /** FIELD is the ground the picture shows; GO, HOLD and WAIT are the three answers in this day's own words. */
-export interface StaffDay { /** the day is this man's (his key), whoever you serve */ under?: string; field: Field; go: string; hold: string; wait: string; title: string; text: string; turned: string; thrown: string; held: string; long: string }
+export interface StaffDay { /** the month it was fought in, as near as the season tells (0 to 11) */ month: number; /** the day is this man's (his key), whoever you serve */ under?: string; field: Field; go: string; hold: string; wait: string; title: string; text: string; turned: string; thrown: string; held: string; long: string }
 /** HE is the general on whose staff you serve; MINE your command. */
 export const STAFF_DAYS: Record<number, StaffDay> = {
   [-215]: {
+    month: 7,
     field: { ground: 'plain', sky: 'storm' },
     go: 'Go at them where the ground is soft.',
     hold: 'Stand in the rain, in line, and let them come.',
@@ -22,6 +23,7 @@ export const STAFF_DAYS: Record<number, StaffDay> = {
     long: 'It is too dark to see who won. You hear the next morning that it was us.',
   },
   [-214]: {
+    month: 5,
     field: { ground: 'river', sky: 'clear', elephants: false, folk: 'numidians' },
     go: 'Get in among them, and make them drop the heads.',
     hold: 'Have the heads put down behind the line, each with its mark.',
@@ -34,6 +36,7 @@ export const STAFF_DAYS: Record<number, StaffDay> = {
     long: 'A good many who had their heads by noon are dead by the evening, still holding them.',
   },
   [-213]: {
+    month: 3,
     field: { ground: 'walls', sky: 'night' },
     go: 'Call back to the voice in the dark.',
     hold: 'Hold the gate and the street until it is light.',
@@ -46,6 +49,7 @@ export const STAFF_DAYS: Record<number, StaffDay> = {
     long: 'You stand in a doorway for four hours with the water running down your neck. There was a cat in it.',
   },
   [-212]: {
+    month: 7,
     field: { ground: 'plain', sky: 'clear', elephants: false },
     go: 'Get them into a square, and back to the road.',
     hold: 'Keep your end of the line standing.',
@@ -58,6 +62,7 @@ export const STAFF_DAYS: Record<number, StaffDay> = {
     long: 'Hardly two thousand get away. You are one, and nobody in the camp at Venusia looks at anybody else.',
   },
   [-211]: {
+    month: 2,
     field: { ground: 'rampart', sky: 'clear', elephants: true },
     go: 'Go after the elephants, with whoever will come.',
     hold: 'Close the gap with whatever there is.',
@@ -70,6 +75,7 @@ export const STAFF_DAYS: Record<number, StaffDay> = {
     long: 'You do not see Hannibal. Everybody asks you afterwards if you saw him.',
   },
   [-210]: {
+    month: 6,
     field: { ground: 'hills', sky: 'dusk', elephants: true },
     go: 'Everybody throw at the one in front.',
     hold: 'Stand until it is too dark to fight.',
@@ -83,6 +89,7 @@ export const STAFF_DAYS: Record<number, StaffDay> = {
     long: 'Both sides say that they would have won if there had been another hour in it.',
   },
   [-209]: {
+    month: 4,
     field: { ground: 'plain', sky: 'clear', elephants: true },
     go: 'Take them in under the elephants, with spears.',
     hold: 'Nobody goes back a yard today.',
@@ -96,6 +103,7 @@ export const STAFF_DAYS: Record<number, StaffDay> = {
     long: 'It is won somewhere, by somebody. There are so many wounded that HE cannot follow, and Hannibal goes off south in the dark.',
   },
   [-208]: {
+    month: 7,
     field: { ground: 'forest', sky: 'clear', elephants: false, folk: 'numidians' },
     go: 'Cut your way up to him.',
     hold: 'Hold the bend in the road for those who get out.',
@@ -109,6 +117,7 @@ export const STAFF_DAYS: Record<number, StaffDay> = {
     long: 'By the time that you have your men up the hill, it belongs to nobody again. There are the trees.',
   },
   [-207]: {
+    month: 5,
     field: { ground: 'river', sky: 'clear', elephants: true, folk: 'gauls' },
     go: 'Leave the hill, and go round behind everybody.',
     hold: 'Stay, and keep the Gauls looking at you.',

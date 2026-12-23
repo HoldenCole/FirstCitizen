@@ -20,6 +20,7 @@
 //   second son Hostilian adopted by Gallus: Zosimus 1.25; Eutropius 9.4.
 import type { GameState } from './types';
 import { figure, isAlive, onThrone } from './timeline';
+import { LIVED } from './lived';
 import { chain, day, inCity, inTrain, onStaff, scene } from './hingeDays';
 import { marked } from './hingeMarks';
 import { isChristian } from './religionState';
@@ -121,3 +122,5 @@ day({ id: 'dec_beroe', at: [250, 7], late: 1, ready: (s) => s.sflags.hwc_goths_b
 day({ id: 'dec_philippopolis', at: [250, 10], ready: (s) => s.sflags.hwc_goths_beroe === 'lost' && decius(s), scenes: (s) => (staff(s) ? ['hg_dec_philippopolis'] : []),
   news: () => 'News from Thrace: Philippopolis has fallen to King Cniva and the Goths, with everyone from the country round who had taken refuge there. Its governor had himself hailed emperor and tried to make terms.' });
 day({ id: 'dec_marsh', at: [251, 5], ready: (s) => decius(s) && isAlive(s, 'gallus') && s.sflags.hwc_goths_abritus === undefined && s.world.wars.some((w) => w.hist === 'goths'), scenes: (s) => (staff(s) ? ['hg_dec_marsh'] : []) });
+// Beroe is told by hg_dec_beroe (engine/lived.ts)
+LIVED['goths.beroe'] = { who: staff };

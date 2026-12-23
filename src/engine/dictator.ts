@@ -1,6 +1,7 @@
 // The emergency magistracies of the Republic: the dictator (six months of absolute command, named by a
 // consul on the Senate's advice), his master of the horse, and the interrex who holds elections when
 // both consulships fall vacant (one empty seat is filled by the surviving consul's election of a suffect).
+import { consulsAwaited } from './consulesSeri';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
@@ -107,7 +108,7 @@ export function dictatorMonthly(s: GameState): void {
   // a consulship falls vacant: the surviving consul holds the election for a suffect colleague. Only when both seats are
   // empty do the auspices return to the patrician senators, and an interrex holds it.
   const seated = s.magistrates.consul?.length ?? 0;
-  const coming = locked && SUFFECTS[s.year]?.some((x) => x.month > s.month && happens(s, x)); // the seat waits for the man history chose
+  const coming = locked && (consulsAwaited(s) || SUFFECTS[s.year]?.some((x) => x.month > s.month && happens(s, x))); // the seat waits for the man history chose
   if (!coming && s.month >= 1 && s.month <= 10 && s.month !== 6 && seated < 2 && !s.pending.some((e) => e.eventId === 'interregnum')) {
     // on the rails history's suffect has come already, or the seat stood empty (data/historyLock.ts SUFFECTS)
     if (locked && !(seated === 0 && pc.senator && !s.player.soldier)) { /* the year ends with the consuls it has */ }
