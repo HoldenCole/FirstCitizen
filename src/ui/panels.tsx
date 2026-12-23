@@ -239,7 +239,7 @@ export function Overview({ s }: { s: GameState }) {
         <Next s={s} />
       </div>
       <CursusRibbon s={s} />
-      <div class="ov-stands">
+      <Fold id="stands" name="What you are good for, and how you stand" note={pc.health < 35 ? healthWord(pc.health) : p.stress > 70 ? stressWord(p.stress) : w.plebUnrest > 50 ? unrestWord(w.plebUnrest) : w.stability <= 33 ? stabilityWord(w.stability) : ''}><div class="ov-stands">
         <section>
           <h3>What you are good for</h3>
           <dl>
@@ -267,11 +267,11 @@ export function Overview({ s }: { s: GameState }) {
           </dl>
           <p class="small">Treasury <b>{w.treasury < 0 ? '−' : ''}{stateCoins(Math.abs(w.treasury))}</b>. {w.wars.length ? <><b>{w.wars.length}</b> {w.wars.length === 1 ? 'war' : 'wars'}</> : westTroubles(s).length ? westTroubles(s).map((x) => x.line.replace(/\.$/, '')).join('. ') : 'Peace'}. <b>{s.laws.length}</b> {s.laws.length === 1 ? 'law' : 'laws'} in force. <button class="curia-do" onClick={() => store.setTab('republic')}>{empire ? 'The Empire' : 'The Republic'}</button></p>
         </section>
-      </div>
-      <div class="ov-pair">
+      </div></Fold>
+      <Fold id="talk" name="What is still open, and the talk of the Forum" note=""><div class="ov-pair">
         <Threads s={s} />
         <ForumTalk s={s} />
-      </div>
+      </div></Fold>
       <Contemporaries s={s} />
       <Fold id="legacy" name="Legacy of the house" note={`score ${legacyScore(s).toLocaleString()}, ${p.triumphs === 1 ? '1 triumph' : `${p.triumphs || 'no'} triumphs`}`}><div class="card">
         <div class="small muted">Prestige of the house: {Math.round(fam.prestige)} · Triumphs: {p.triumphs} · Laws carried: {s.stats.lawsPassed} · Elections won/lost: {s.stats.electionsWon}/{s.stats.electionsLost}</div>
