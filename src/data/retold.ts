@@ -66,11 +66,6 @@ export const RETOLD: Record<string, Retold> = {
   officium_loan: atHome(one(/It is a bad year for ([^:]*): a ship lost, a harvest failed, a (?:son|friend)'s debts\. He would not ask a stranger\. He asks you,/,
     '$1 stays behind when the others have gone, and talks about the weather. Then he names his creditors, one after another, like a man reading a gravestone. He asks you,',
     '$1 is selling his horses, and has told people that he was tired of them. He tells you the truth, which costs him something. He asks you,')),
-  rc_bribe: atHome({ of: [/tribe by tribe with purses: a dinner here, a "gift" there, money left with the divisores who deliver the votes\./, /from one senator's house to the next with purses: a dinner here, a "gift" there, a loan that nobody will be asked to repay\./],
-    ways: [
-      ['round the taverns with purses. There are free dinners in two tribes and free seats for a third, and the divisores have been seen counting.', 'round the senators\' houses after dark with purses. One man has found the money for his daughter\'s dowry, and another for his roof.'],
-      ['about with purses again, and are no longer troubling to do it at night. The divisores who deliver the votes have put up their price.', 'about with purses again, and are no longer troubling to do it at night. A senator complains to you that he has not been asked.'],
-    ] }),
   convivium: atHome(one(/Nine guests on three couches, as is proper\.|Seven guests on the one curved couch, as is the fashion\./,
     'You have been twice round the couches yourself, moving the cushions and the names. Now the guests are washing their hands, and it is too late to move anybody.',
     'Somebody has brought a friend, and somebody has not come, and so the number is right.',
@@ -165,11 +160,6 @@ export const RETOLD: Record<string, Retold> = {
       'You hear it from the quiet in the street. $1 has not been chosen. He walks home the long way, by himself, and when he comes in he asks what there is for dinner, and does not eat it.'],
     ['$1 has it. He will be $2 next year. He says that he always knew, and his hands shake so much that his mother\'s old slave has to unpin the toga for him.',
       '$1 has lost. It was not close. He thanks everybody by name, and shakes every hand, and goes into the back of the house. After a while something breaks there.'],
-  ] },
-  birth: { of: [/The midwife washes the child and lays (him|her) on the floor before the household gods, where by old custom a father takes up the children he means to raise: (.+?), to be purified/], ways: [
-    ['It is quicker this time. The midwife is still rolling up her sleeves when it is over, and she lays $1 down at your feet before you have thought what to do with your face. You pick up $2, to be purified'],
-    ['You have been told to keep out of the way, and you have walked round the garden until the slaves stopped looking. Then there is a cry, and it is not your wife. They lay $1 on the floor before the household gods, very red. You take up $2, to be purified'],
-    ['The other women of the house know from the sound what is happening, and you do not, and nobody has time to tell you. At last the door opens. The child is put down on the floor, as the custom is, and you lift $1 before the nurse can say that you are holding $1 wrongly: $2, to be purified'],
   ] },
   tribune_general: one(/As military tribune you may ask to serve in any army in the field\. The choice is political as much as military: a general who wins makes the careers of his officers, and his house will remember who stood beside him\./,
     'You are a military tribune again, and this time you know what to ask. Who feeds his men? Who listens? Who will be consul, or a consul\'s brother, when you need a consul? You may put your name down for any army that is in the field.',

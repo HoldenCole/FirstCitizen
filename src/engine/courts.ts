@@ -1,6 +1,7 @@
 import { hasAtrium, hasLand } from './house';
 import { falls } from './vitaeState';
 import { noteVerdict } from './versuraeState';
+import { strike } from './iraState';
 import { courtKind, DECIDERS, type CourtKind } from './bench';
 import { isFreedman } from './libertusState';
 import { breach } from './bonds';
@@ -118,6 +119,7 @@ export function scheduleTrial(s: GameState, t: Omit<Trial, 'id' | 'month' | 'yea
   if (him) dropFollower(s, him);
   if (t.playerRole === 'prosecutor') (s.player.prosecutions ??= []).push(s.year);
   // engine/bonds.ts logs it; the line goes into the scene's result as well
+  if (t.playerRole === 'prosecutor' && him) strike(s, him, 'sued'); // what his own house says of it (engine/domusIra.ts, R711)
   return t.playerRole === 'prosecutor' ? breach(s, t.defendantId, 'you prosecuted him') : '';
 }
 
@@ -481,6 +483,7 @@ function resolveTrialInner(s: GameState, approach: 'self' | 'advocate' | 'bribe'
       addStanding(s, 'optimates', -3);
       if (!s.flags.delatorNamed) { s.flags.delatorNamed = 1; log(s, 'The Forum has a word for a man who lives by accusing others, and now it is yours: delator, informer. Juries trust you less, and each conviction earns you less.', 'bad'); }
     }
+    strike(s, opp, 'exiled');
     exileNpc(s, opp);
     got.push(`his house −45, ${factionName(s, opp.faction)} −8`, ...paid);
     addRelation(s, opp.familyId, -45);

@@ -4,6 +4,7 @@
 // man's, named here. A star stands for whatever is filled in after the prefix.
 const list = (t: string) => t.trim().split(/\s+/);
 export const KEPT_FLAGS = list(`
+vernaAt vernaOld_*
 westLost_* westLost_britannia westLost_africa succN reditusBack_* hg_tra_departure hg_salva
 schoolScene_s* boyRead boyReadNot boyFamous boyPrize boyWays boyTables wardFeud talkShown heresAt heresN battlesBefore
 freed_* libAt libPlot libTomb
@@ -76,6 +77,7 @@ oldHeadSeal paterEpistAt paterEpistN paterGraece
 hn_cicero_exile sb_cinna inimAt inimN causaN capToldIn libKinEndAt libKinFree libKinPaid
 `);
 export const KEPT_SFLAGS = list(`
+vernaBoy vernaNext
 cosYear_* cosSeri
 memorySettled vowHis raised_* provSeen magnaSeen casesHeard
 hw_mithridates hwc_numantia_fall hwc_numantia_wall hwc_sertorius_perperna

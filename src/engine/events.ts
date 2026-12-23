@@ -46,7 +46,9 @@ import { isFreedSon, shutToFreed } from './libertusState';
 import { inUse } from '../data/datedThings';
 import { setEdge, stageEdge } from './stageEdge';
 import type { StageAsk } from './stage';
-import { markHeard, newFirst, told } from './told';
+import { markHeard, newFirst, tellIndex, told } from './told';
+import { COURT, VOTE_PRICE, WALLS } from '../data/petitio';
+import { askedHer, birthText, feasted, quiet, satWithHer, withHer } from './partus';
 import { herElection } from './matresState';
 import { startRace } from './raceState';
 import { noteChoice } from './sui';
@@ -245,6 +247,11 @@ const TRIAL_DAY_OPEN: Opening[] = [
   { ok: (s) => !defending(s) && civil(s), text: (s) => `The judge takes his seat on the tribunal, his advisers beside him. You rise to press your suit against ${shortName(trialOpp(s))}.` },
   { ok: (s) => !defending(s) && civil(s), text: (s) => `The judge has heard a hundred suits like yours, and looks it. You rise to press your claim against ${shortName(trialOpp(s))}, while his advisers take notes.` },
 ];
+/** What happened when he tried it, with somebody in it who has a name: never the same twice in a life while there is another. */
+const inCourt = (s: GameState, k: keyof typeof COURT, won: boolean): string => {
+  const list = COURT[k][won ? 'won' : 'lost'], b = oneJudge(s) ? 'the judge' : byPeople(s) ? 'the tribune' : byBoard(s) ? 'the eldest of the recoverers' : 'one of the jurors';
+  return list[tellIndex(s, `court_${k}${won ? 'W' : 'L'}`, [...list.keys()])](b);
+};
 const trialDayOpening = (s: GameState) => steadyOpening(TRIAL_DAY_OPEN, s, {}, 'trialDay', s.player.trial?.id ?? '');
 const SPEECH_OPEN: Opening[] = [
   { ok: (s) => s.year >= -52, text: () => 'The witnesses have been heard. Now the speeches: the water-clock is filled, and when it runs dry you must be silent.' },
@@ -655,6 +662,8 @@ id: 'intro', image: '🏛', title: () => 'The Toga of Manhood',
     id: 'birth', image: '👶', title: (_s, c) => (Number(c.male) ? 'A Son Is Born' : 'A Daughter Is Born'),
     valid: (s, c) => !!s.people[String(c.childId)]?.alive, // a child put out of the house on its naming day is not announced
     text: (s, c) => {
+      const told = birthText(s, c, farFromHome(s), (k) => standInFor(s, k)); // his wife is there, and says so (engine/partus.ts, R711)
+      if (told) return told;
       const kid = s.people[String(c.childId)];
       const him = Number(c.male) ? 'him' : 'her';
       const open = atHome(s) || inNewRome(s)
@@ -663,11 +672,13 @@ id: 'intro', image: '🏛', title: () => 'The Toga of Manhood',
         // she followed him into exile (the day-book says the same: engine/family.ts birthTick)
         ? `The child is born here, ${farFromHome(s)}, for your wife followed you into exile. There is no altar of your own to lay ${him} before: the midwife puts ${him} down on a blanket, on a hired floor, and you take up ${fullName(kid)} in your arms as your father did with you. The naming day comes and goes with four guests.`
         : `A letter from home finds you ${farFromHome(s)}. The midwife laid the child on the floor${lararium(s)}, where by old custom a father takes up the children he means to raise, and ${standInFor(s, kid)} lifted ${him} up in your place: ${fullName(kid)}, purified and named on the ${Number(c.male) ? 'ninth' : 'eighth'} day while you were away.`;
-      return `${open}${Number(c.male) ? '\n\nA son: an heir to carry the name of the house.' : '\n\nA daughter: one day, a marriage alliance with a great house.'}`;
+      return open;
     },
     options: [
-      { label: 'Hold a feast for the clients.', labelFn: (s) => (atHome(s) || inNewRome(s) ? 'Hold a feast for the clients.' : 'Write home: hold a feast for the clients in your name.'), hint: () => '−1,000 denarii; clients +3, stress −5', effect: (s) => fx.join(atHome(s) || inNewRome(s) ? '' : 'Your steward writes that they ate everything, and drank to you in a corner of the garden, facing roughly the way that you had gone', fx.money(s, -1000), fx.clients(s, 3), fx.stress(s, -5)) },
-      { label: 'A quiet family celebration.', labelFn: (s) => (atHome(s) || inNewRome(s) ? 'A quiet family celebration.' : 'Drink to the child with the men around you, and write home.'), hint: () => 'Stress −3', effect: (s) => fx.join(atHome(s) || inNewRome(s) ? 'The lamps are left burning late, and the whole household comes in, one after another, to look' : 'They drink to the child, and then to you, and your letter goes home with the next rider', fx.stress(s, -3)) },
+      { label: 'Hold a feast for the clients.', labelFn: (s) => (atHome(s) || inNewRome(s) ? 'Hold a feast for the clients.' : 'Write home: hold a feast for the clients in your name.'), hint: () => '−1,000 denarii; clients +3, stress −5', effect: (s) => fx.join(atHome(s) || inNewRome(s) ? feasted(s) : 'Your steward writes that they ate everything, and drank to you in a corner of the garden, facing roughly the way that you had gone', fx.money(s, -1000), fx.clients(s, 3), fx.stress(s, -5)) },
+      { label: 'A quiet family celebration.', labelFn: (s) => (atHome(s) || inNewRome(s) ? 'A quiet family celebration.' : 'Drink to the child with the men around you, and write home.'), hint: () => 'Stress −3', effect: (s) => fx.join(atHome(s) || inNewRome(s) ? quiet(s) : 'They drink to the child, and then to you, and your letter goes home with the next rider', fx.stress(s, -3)) },
+      { label: 'Send the callers away, and sit with her.', hint: () => 'Her opinion +8, her health +3; influence −2: some of them had business', hidden: (s, c) => !withHer(s, c), blocked: (s, c) => (withHer(s, c) ? null : 'She is not here.'), effect: (s, c) => satWithHer(s, c) },
+      { label: 'Ask her what she wants for this one.', hint: () => 'Her opinion +3; one of the child\'s abilities +1, as she would have it', hidden: (s, c) => !withHer(s, c), blocked: (s, c) => (withHer(s, c) ? null : 'She is not here.'), effect: (s, c) => askedHer(s, c) },
     ],
   },
   death_in_family: {
@@ -795,12 +806,12 @@ id: 'intro', image: '🏛', title: () => 'The Toga of Manhood',
     text: (s) => `${TRIAL_DAY_OPEN[trialDayOpening(s)].text(s, {})}\n\nFirst, the witnesses. Your chance now: ${pct(trialChance(s, 'self'))}.`,
     options: [
       { label: 'Call your own witnesses, and let them speak.', hint: (s) => `${pct(witnessOdds(s))}, better the more you prepared: your chance +7%, or −3% if they stumble`,
-        effect: (s) => fx.roll(s, witnessOdds(s)) ? nextBeat(s, 0.07, `Your witnesses are steady, and ${oneJudge(s) ? 'the judge leans' : benchWords(s, 'the jurors lean')} forward to hear them.`) : nextBeat(s, -0.03, 'Your best witness loses his nerve and contradicts himself.') },
+        effect: (s) => fx.roll(s, witnessOdds(s)) ? nextBeat(s, 0.07, inCourt(s, 'own', true)) : nextBeat(s, -0.03, inCourt(s, 'own', false)) },
       { label: 'Break their witnesses under cross-examination.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 9))}: your chance +10%, or −7%`,
-        effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 9)) ? nextBeat(s, CROSS_WON, 'You catch their chief witness in a lie, and the benches laugh at him.') : nextBeat(s, CROSS_LOST, 'The witness is better than you, and makes you look a bully.') },
+        effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 9)) ? nextBeat(s, CROSS_WON, inCourt(s, 'cross', true)) : nextBeat(s, CROSS_LOST, inCourt(s, 'cross', false)) },
       { label: 'Read out the letters.', hint: () => 'Certain: your chance +12%. The evidence you were sold is spent',
         hidden: (s) => !lettersFor(s), blocked: (s) => (lettersFor(s) ? null : 'You have no letters against him.'),
-        effect: (s) => { const t = s.player.trial!; if (s.sflags.dirtOn === s.people[t.defendantId]?.familyId) delete s.sflags.dirtOn; if (s.sflags.witnessAgainst === t.defendantId) delete s.sflags.witnessAgainst; return nextBeat(s, 0.12, 'You read the letters aloud, slowly. His advocates have no answer.'); } },
+        effect: (s) => { const t = s.player.trial!; if (s.sflags.dirtOn === s.people[t.defendantId]?.familyId) delete s.sflags.dirtOn; if (s.sflags.witnessAgainst === t.defendantId) delete s.sflags.witnessAgainst; return nextBeat(s, 0.12, 'You read the letters aloud, slowly, with the dates. His advocate gets up, and asks to see the seal, and looks at it, and sits down again. He has moved his stool a little way off from his client'); } },
       { label: 'Stand your family and your scars before the jury.', labelFn: (s) => `Stand your family and your scars before ${deciders(s)}.`, hint: () => 'Certain: your chance +5%. Romans pity a man with children or wounds',
         hidden: (s) => !pityFor(s), blocked: (s) => (pityFor(s) ? null : 'You have no children or wounds to show.'),
         effect: (s) => nextBeat(s, 0.05, player(s).childrenIds.length ? `Your children stand by you in mourning grey, and ${oneJudge(s) ? 'one of the judge\'s advisers' : benchWords(s, 'a juror')} wipes his eyes.` : 'You pull aside your tunic and show the scars you took for Rome.') },
@@ -812,9 +823,9 @@ id: 'intro', image: '🏛', title: () => 'The Toga of Manhood',
     text: (s, c) => `${openingText(SPEECH_OPEN, s, c)} Your chance now: ${pct(trialChance(s, 'self'))}.`,
     options: [
       { label: 'Speak to the law: statutes and precedents.', hint: (s) => `Learning check ${pct(fx.checkChance(s, 'learning', 8))}: your chance +6%, or −2%`,
-        effect: (s) => fx.roll(s, fx.checkChance(s, 'learning', 8)) ? toVerdict(s, 0.06, `You cite the law and its precedents, one after another, and ${oneJudge(s) ? 'the judge' : byPeople(s) ? 'the tribune' : byBoard(s) ? 'the eldest of the recoverers' : 'the president of the court'} nods.`) : toVerdict(s, -0.02, oneJudge(s) ? 'The judge is bored by your precedents, and his advisers yawn.' : benchWords(s, 'The jurors are bored by your precedents, and some of them sleep.')) },
+        effect: (s) => fx.roll(s, fx.checkChance(s, 'learning', 8)) ? toVerdict(s, 0.06, inCourt(s, 'law', true)) : toVerdict(s, -0.02, inCourt(s, 'law', false)) },
       { label: 'Speak to their hearts.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 10))}: your chance +12%, or −8%`,
-        effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 10)) ? toVerdict(s, 0.12, 'You make them weep, and then you make them angry. The crowd around the court roars.') : toVerdict(s, -0.08, s.year >= -52 ? 'You overreach. A heckler gets the laugh, and the water runs out mid-sentence.' : 'You overreach. A heckler gets the laugh, and you lose your place in the sentence.') },
+        effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 10)) ? toVerdict(s, 0.12, inCourt(s, 'heart', true)) : toVerdict(s, -0.08, inCourt(s, 'heart', false)) },
       { label: 'Retain an advocate to speak for you.',
         labelFn: (s) => { const a = findAdvocate(s); return a ? `Retain ${shortName(a)} to speak for you.` : 'Retain an advocate to speak for you.'; },
         hint: (s) => { const a = findAdvocate(s); if (!a) return 'No advocate is free'; return trialPushWasted(s, 'advocate') ?? `His oratory is ${stat(a, 'oratory')}: your chance goes to ${pct(advocateChance(s, a))} · costs ${advocateCost(s).toLocaleString()} denarii (more against a greater man)`; },
@@ -1006,8 +1017,8 @@ id: 'intro', image: '🏛', title: () => 'The Toga of Manhood',
   },
   bribe_offer: {
     id: 'bribe_offer', image: '💰', title: () => 'A Purse for Your Vote',
-    weight: (s) => (player(s).senator && s.senate.motion ? 2 : 0), cooldown: 12,
-    text: (s) => `A freedman of a wealthy senator leaves a heavy purse on your table: 8,000 denarii, if you speak and vote against "${s.senate.motion?.title ?? 'the motion'}".`,
+    weight: (s) => (player(s).senator && s.senate.motion ? 2 : 0), cooldown: 36,
+    text: (s, c) => VOTE_PRICE[(Number(c.v) || 0) % VOTE_PRICE.length](s.senate.motion?.title ?? 'the motion'),
     options: [
       { label: 'Take the money and do as asked.', hint: () => '+8,000 denarii; stress +4; the motion loses 3% support in every faction, and you must vote against it', effect: (s) => { const m = s.senate.motion; if (m) for (const f of ['optimates', 'moderates', 'populares'] as const) m.support[f] = clamp(m.support[f] - 0.03, 0, 1); s.flags.mustVoteAgainst = 1; return fx.join(fx.money(s, 8000), fx.stress(s, 4)); } },
       { label: 'Refuse indignantly.', hint: (s) => `Dignitas +2${player(s).traits.includes('honest') ? '; stress −3 (honest)' : ''}`, effect: (s) => fx.join(fx.dignitas(s, 2), player(s).traits.includes('honest') ? fx.stress(s, -3) : '') },
@@ -1084,11 +1095,11 @@ id: 'intro', image: '🏛', title: () => 'The Toga of Manhood',
   },
   rival_smear: {
     id: 'rival_smear', image: '🐍', title: (s, c) => `Slander from the ${gentes(s.families[String(c.fam)]?.nomen ?? '')}`,
-    weight: (s) => (Object.values(s.families).some((f) => f.relation < -30) ? 3 : 0), cooldown: 24,
-    text: (s, c) => `Graffiti appears all over the Forum: crude verses about your family, your morals and your ancestry. Everyone knows the ${gentes(s.families[String(c.fam)].nomen)} paid for them.`,
+    weight: (s) => (Object.values(s.families).some((f) => f.relation < -30) ? 2 : 0), cooldown: 60,
+    text: (s, c) => WALLS[(Number(c.v) || 0) % WALLS.length](gentes(s.families[String(c.fam)].nomen)),
     options: [
-      { label: 'Answer with wit from the Rostra.', hint: (s) => `${odds(s, 'oratory', 9)}: your retort sticks (popularity +4, dignitas +2); otherwise you draw more attention to it (popularity −5)`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 9)) ? `Your retort is funnier, and it sticks. ${fx.join(fx.popularity(s, 4), fx.dignitas(s, 2))}` : `You only draw more attention to it. ${fx.popularity(s, -5)}`) },
-      { label: 'Respond in kind with your own graffiti.', hint: (s) => `Their house −10; ${odds(s, 'intrigue', 8)}: the city laughs at them (popularity +2); otherwise your scribblers are caught (dignitas −4, popularity −3)`, effect: (s, c) => { addRelation(s, String(c.fam), -10); return fx.roll(s, fx.checkChance(s, 'intrigue', 8)) ? `Tit for tat. The city laughs at them now. ${fx.popularity(s, 2)}` : `Your hired scribblers are caught. ${fx.join(fx.dignitas(s, -4), fx.popularity(s, -3))}`; } },
+      { label: 'Answer with wit from the Rostra.', hint: (s) => `${odds(s, 'oratory', 9)}: your retort sticks (popularity +4, dignitas +2); otherwise you draw more attention to it (popularity −5)`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 9)) ? `You read out the best verse from the Rostra yourself, and correct the grammar, and add two lines. The two lines are about them. By evening they are on every wall that yours were on. ${fx.join(fx.popularity(s, 4), fx.dignitas(s, 2))}` : `You tell them that it is a disgrace. "What does it say, then?" they shout. They would like you to read it to them. You find that you cannot leave until somebody has. ${fx.popularity(s, -5)}`) },
+      { label: 'Respond in kind with your own graffiti.', hint: (s) => `Their house −10; ${odds(s, 'intrigue', 8)}: the city laughs at them (popularity +2); otherwise your scribblers are caught (dignitas −4, popularity −3)`, effect: (s, c) => { addRelation(s, String(c.fam), -10); return fx.roll(s, fx.checkChance(s, 'intrigue', 8)) ? `Your man has a better hand than theirs, and a gift for ears. In two days there is not a boy in Rome who cannot draw the head of their house with a turnip. ${fx.popularity(s, 2)}` : `The watchman catches your man on a ladder with the brush in his hand, and he gives your name before he is asked for it. ${fx.join(fx.dignitas(s, -4), fx.popularity(s, -3))}`; } },
       { label: 'Ignore it, as a Roman should.', hint: () => 'Popularity −3; stress +4', effect: (s) => fx.join(fx.popularity(s, -3), fx.stress(s, 4)) },
     ],
   },
@@ -1469,7 +1480,9 @@ export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | u
     if (!fams.length) return;
     ctx.fam = pick(s, fams).id;
   }
+  if (ev.id === 'bribe_offer') ctx.v = tellIndex(s, 'votePrice', [...VOTE_PRICE.keys()]);
   if (ev.id === 'rival_smear') {
+    ctx.v = tellIndex(s, 'walls', [...WALLS.keys()]);
     const fams = Object.values(s.families).filter((f) => f.relation < -30);
     ctx.fam = pick(s, fams).id;
   }

@@ -10,6 +10,7 @@ import { CROPS, GUARD_NAMES, LABOUR, canReplant, carrier, cropOf, grainStock, gu
 import { PROPERTY_TYPES } from '../data/world';
 import { VENTURES } from '../data/trades';
 import { absMonth } from './courts';
+import { strike } from './iraState';
 import { chance, clamp, pick } from './rng';
 import { addOpinion, addRelation, addStanding, age, fmtMoney, log, player, rankOf, SLAVE_SHARE, shortName } from './util';
 import { imperialNames } from './factionNames';
@@ -127,6 +128,7 @@ function lend(s: GameState, p: Person, withFavour: boolean): string {
   (s.player.loans ??= []).push({ personId: p.id, amount: amt, year: s.year });
   if (withFavour) s.player.favours.push({ personId: p.id, dir: 'due', year: s.year, reason: 'a loan you made him on easy terms' });
   addOpinion(p, withFavour ? 4 : 12, 'You lent him money when he needed it');
+  strike(s, p, 'raised');
   log(s, `You lend ${shortName(p)} ${fmtMoney(amt)} denarii.`, 'info');
   return fx.join(fx.money(s, -amt), `${shortName(p)} is in your debt: ${player(s).senator ? 'he will vote with you in the Senate' : 'he will speak for your affairs in the Senate'}, and pays 6% a year`, withFavour ? 'and he owes you a favour besides' : `his opinion +12`);
 }
@@ -150,6 +152,7 @@ function ruin(s: GameState, p: Person, recovered: number): string {
   p.dignitas = Math.round(p.dignitas * 0.5);
   if (fam) { fam.prestige = Math.max(0, fam.prestige - 5); fam.wealth = Math.max(0, fam.wealth - recovered * 2); addRelation(s, fam.id, -25); }
   addOpinion(p, -60, 'You ruined him');
+  strike(s, p, 'ruined');
   addStanding(s, 'optimates', -2);
   log(s, `${shortName(p)} cannot pay his debts to you. His property is sold, and ${imperialNames(s) ? 'his name is struck from the roll of the Senate' : 'the censors strike him from the Senate'}.`, 'politics');
   return fx.join(`${shortName(p)} cannot pay. His house on the Palatine is auctioned and ${imperialNames(s) ? 'his name is struck' : 'the censors strike him'} from the roll of the Senate: he is finished`, fx.money(s, recovered), 'his opinion −60', `his house −25`, 'Optimates −2 (men fear a creditor like you)');

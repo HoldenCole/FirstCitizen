@@ -246,7 +246,14 @@ const FAITH_EVENTS: Record<string, EventDef> = {
   christian_easter: {
     id: 'christian_easter', image: '🕯', title: () => 'Easter',
     valid: (s) => isChristian(s),
-    text: (s) => `The great feast. After the fast of Lent and the vigil, the Mass of the Resurrection: candles, the Alleluia sung again, the newly baptised in white.${christianStatus(s) <= 1 ? ' The congregation meets in a house behind the baths, with a boy at the door.' : s.year < 320 ? ' The hall is packed to the doors; the great basilica is still walls and scaffolding.' : ' The new basilica is packed to the doors.'}`,
+    text: (s) => {
+      const open = 'You have not eaten since yesterday, and you have been standing since dark. After the fast of Lent and the long vigil there is one candle, and then there are a great many. Those who were baptised tonight come in wearing white. One of them is a fishmonger whom you know, with his hair wet, and he cannot stop smiling.';
+      // no hall was built for them in Rome before Constantine gave the Lateran, after 312
+      const place = s.year < 313 ? (christianStatus(s) <= 1 ? 'You are in an upstairs room behind the baths, with a boy at the door to listen for the watch. When the Alleluia is sung, it is sung in whispers.' : 'You are in a house by the river, with the wall between two rooms knocked out. The neighbours are Christians or have learned to sleep through it, and the Alleluia is sung out loud.')
+        : s.year < 325 ? 'The bishop has the Lateran now, the emperor\'s gift, and there are still masons\' ladders against the wall. The Alleluia goes up past the ladders. Nobody has sung it so loud before, and people laugh from surprise.'
+        : 'The basilica is packed to the doors, and beyond the doors. When the Alleluia is sung, those in the street sing it too, a little late.';
+      return `${open}\n\n${place}`;
+    },
     options: [
       { label: 'Keep the vigil and receive the Eucharist.', hint: (s) => `Stress −12${withMerit(s, 3)}`, effect: (s) => fx.join(fx.stress(s, -12), merit(s, 3)) },
       { label: 'Feed the poor of the congregation at your house.', hint: (s) => `−2,000 denarii; popularity +3${withMerit(s, 5)}`, blocked: (s) => (s.player.money < 2000 ? 'You need 2,000 denarii.' : null), effect: (s) => fx.join(fx.money(s, -2000), fx.popularity(s, 3), merit(s, 5), favour(s, 5)) },

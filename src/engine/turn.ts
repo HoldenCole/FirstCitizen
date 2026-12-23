@@ -13,6 +13,11 @@ import { pruneDead } from './prune';
 import { seatLaterFigures } from './newgame';
 import type { GameState, Property } from './types';
 import { LAWS } from '../data/laws';
+import { canitiesScene } from './canities';
+import { iraScene } from './domusIra';
+import { vernaScene } from './vernae';
+import { VOTE_PRICE } from '../data/petitio';
+import { tellIndex } from './told';
 import { OFFICES, ELECTION_MONTH } from '../data/offices';
 import { PROPERTY_TYPES } from '../data/world';
 import { TRAITS } from '../data/traits';
@@ -820,7 +825,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   const quiet = s.player.quietUntil !== undefined && absMonth(s) < s.player.quietUntil;
   // one of your own comes before a stranger, in a month with nothing else in it, and at most once in six (engine/sui.ts, engine/coniunx.ts);
   // a city where every month brings its caller must not keep them out: kept waiting, they come beside one other scene
-  const own = (s.pending.length === 0 || (s.pending.length === 1 && keptWaiting(s))) && !quiet ? (s.pending.length ? undefined : noviciusScene(s) ?? diesScene(s)) ?? backScene(s) ?? heirScene(s) ?? raisingScene(s) ?? vowScene(s) ?? plotScene(s) ?? (magnaHolds(s) ? undefined : provinceScene(s)) ?? mediumScene(s) ?? lateScene(s) ?? arcScene(s) ?? nearScene(s) ?? magnusComes(s) ?? magnusMeets(s) ?? resMeets(s) ?? arcBegins(s) : undefined;
+  const own = (s.pending.length === 0 || (s.pending.length === 1 && keptWaiting(s))) && !quiet ? (s.pending.length ? undefined : noviciusScene(s) ?? diesScene(s)) ?? backScene(s) ?? heirScene(s) ?? raisingScene(s) ?? vowScene(s) ?? plotScene(s) ?? (magnaHolds(s) ? undefined : provinceScene(s)) ?? mediumScene(s) ?? lateScene(s) ?? arcScene(s) ?? iraScene(s) ?? nearScene(s) ?? vernaScene(s) ?? canitiesScene(s) ?? magnusComes(s) ?? magnusMeets(s) ?? resMeets(s) ?? arcBegins(s) : undefined;
   if (own) s.pending.push(own);
   if (s.pending.length === 0 && !quiet && rand(s) < evChance) {
     const owed = owedScene(s); // a scene the month's work already brought takes its place (engine/casus.ts)
@@ -854,7 +859,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
     const last = s.flags.ev_bribe_offer;
     if (b.weight!(s) > 0 && !(s.player.soldier || player(s).exiled || isWard(s)) && (last === undefined || absMonth(s) - last >= (b.cooldown ?? 6))) {
       s.flags.ev_bribe_offer = absMonth(s);
-      s.pending.push({ eventId: 'bribe_offer', ctx: {} });
+      s.pending.push({ eventId: 'bribe_offer', ctx: { v: tellIndex(s, 'votePrice', [...VOTE_PRICE.keys()]) } });
     }
   }
   const lost = s.flags.lostActions ?? 0;

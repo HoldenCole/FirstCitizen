@@ -3,6 +3,7 @@
 // of his own, and has the last word: one window that goes on (EventDef.goesOn). What you promised, refused, kept quiet or
 // laughed at is kept, one matter for each man, and he speaks of it when he sees you next. The words are in data/voices.ts
 // (the best-known men) and data/talk.ts (everybody else). Nothing here is rolled; every answer shows what it does.
+import { courtFoe } from './visitState';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
@@ -205,6 +206,7 @@ export const TALK_AGAIN = { call: 4, follow: 2 };
 export function openTalk(s: GameState, pid: string, kind: 'call' | 'follow'): boolean {
   const p = s.people[pid];
   if (!p?.alive || s.pending.some((e) => e.eventId === 'sermo')) return false;
+  if (courtFoe(s, p)) return false; // no small talk with a man whom he is fighting in the courts (R711)
   const now = s.stats.monthsPlayed, mag = kind === 'follow' ? dealMagnus(s, p) : magnusOf(s, pid);
   const last = Number(s.sflags.talkLast?.split('|')[1] ?? -99), who = s.sflags.talkLast?.split('|')[0];
   if (last === now || (who === pid && now - last < TALK_AGAIN[kind])) return false;

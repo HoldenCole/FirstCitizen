@@ -92,6 +92,7 @@ export const SENTENCES: Record<string, string> = {
   'publicani#0': 'Your name does not appear. There is a freedman whose name appears, and he brings you the first bag himself, under a cloth, like bread',
   'publicani#1': 'You say it a little loudly. The man from the company puts his papers together without hurry. He has two more calls to make in your street',
   'poet#0': 'He moves his things in: a box of books, a lamp and a cough. By the end of the month you are descended from Aeneas',
+  'bribe_offer#0': 'He thanks you, and gets up, and counts the chairs as he goes. When the day comes you stand up in your place and are against it. An old man in front of you turns round and looks at your shoes, to see if they are new',
   'bribe_offer#1': 'You say it so that the clerks can hear. He puts the purse away with no sign of shame, and asks whether you know if your neighbour is at home',
   'veterans#0': 'They have an old standard with them, wrapped in a blanket. When you have given your word they unwrap it, and show it to you',
   'rhodes#1': 'You tell your friends so on the quay, and wave until the ship is round the mole. They write to you about the roses',
