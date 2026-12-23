@@ -21,7 +21,7 @@ const LONG = 40;
 const HOME: Record<number, string[]> = {
   [GONE]: ['trial_day', 'trial_speech', 'trial_verdict', 'fest_saturnalia', 'fest_megalesia', 'compitalia', 'october_horse'],
   // told of this month's business in Rome: stale by the time he is home from anywhere far
-  [SOON]: ['bribe_offer', 'favour_called', 'trib_levy', 'jugurtha_commission', 'jury_duty', 'contio_called', 'theatre_verdict', 'sententia_first', 'rival_invective',
+  [SOON]: ['magnus_iudicium', 'magnus_repulsa', 'bribe_offer', 'favour_called', 'trib_levy', 'jugurtha_commission', 'jury_duty', 'contio_called', 'theatre_verdict', 'sententia_first', 'rival_invective',
     'haruspices', 'mask_funeral', 'promise_ask', 'grain_riot', 'chariot_races', 'vestal_scandal', 'court_dinner', 'plague', 'fever', 'allied_envoys', 'philosopher',
     'dynast_ask', 'pact_offer', 'consilium', 'ac_salutatio', 'ac_test', 'black_banquet', 'circus_caesar_dine', 'circus_caesar_ask', 'convivium', 'praevaricatio', 'trial_witness', 'balneae_sermo', 'balneae_comitatus', 'prodigy_noticed',
     'feud_rumour', 'wife_rumour', 'aemulus_glory', 'monument', 'domus_auction', 'rc_endorse', 'rc_bribe', 'rc_slander', 'youth_surety', 'street_start'],

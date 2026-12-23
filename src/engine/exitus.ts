@@ -24,6 +24,7 @@ import { factionName } from './factionNames';
 import { hasSlaves, inWords, seatOf } from './house';
 import { comradeMid } from './soldierState';
 import { regardOf, sharedLines, type Regard } from './una';
+import { speech as magnusSpeech } from './magnusState';
 import { told } from './told';
 import { chance } from './rng';
 import * as fx from './effects';
@@ -191,7 +192,7 @@ const followed = (s: GameState, p: Person): string => {
 };
 const magister: EventDef = {
   id: 'ex_magister', image: '⚱', title: () => 'The Man You Followed', valid: live,
-  text: (s, c) => { const p = P(s, c); return para(news(s, c), `${followed(s, p)} ${lesson(p)}`, `${sharedLines(s, p, 2)} ${masterRegard(s, reg(c))}${alsoLine(c)}`); },
+  text: (s, c) => { const p = P(s, c); return para(news(s, c), `${followed(s, p)} ${magnusSpeech(s, p, 'taught') ?? lesson(p)}`, `${sharedLines(s, p, 2)} ${masterRegard(s, reg(c))}${alsoLine(c)}`); },
   options: [
     speakOver('Say over him what he taught you.', 'You speak after his own people, and shortly. You use one of his pauses, on purpose, in the place where he would have used it, and an old senator laughs aloud and then puts up his hand to his eyes', 'You had it by heart this morning. You say some of it. He would have made you do it again', { dig: 2, rel: 8 }),
     knock,
@@ -386,6 +387,8 @@ add('amicus_mortuus', (s, c) => {
   return `${told} ${{ loved: 'His people say that he had told them, if anything happened, to send to you first.', neglected: 'The last two times that he asked you to dinner you had something else to do, or said so.', wronged: 'There was a thing between you that was never put right. Each of you had been leaving it to the other.' }[regardOf(s, p)]}`;
 }, opt({ label: 'Tell his widow that the fault was yours.', labelFn: (s) => (inCity(s) ? 'Tell his people that the fault was yours.' : 'Write to his people that the fault was yours.'), when: (s, c) => !!P(s, c) && regardOf(s, P(s, c)) === 'wronged', hint: () => 'Stress −4, Dignitas −1; his house +8',
   effect: (s, c) => fx.join('They know. He had told them that it was his', fx.stress(s, -4), fx.dignitas(s, -1), house(s, c, 8)) }));
-add('tiro_funeral', (s, c) => { const p = P(s, c); return p ? `${lesson(p)} ${sharedLines(s, p, 1)} ${masterRegard(s, regardOf(s, p))}` : ''; });
+/** What one notices beside the bier of such a man (data/magni.ts); Flaminius had none. */
+const atBier = (s: GameState, p: Person): string | undefined => (regardOf(s, p) === 'wronged' || (p.nomen === 'Flaminius' && p.deathYear === -217) ? undefined : magnusSpeech(s, p, 'grave'));
+add('tiro_funeral', (s, c) => { const p = P(s, c); return p ? `${magnusSpeech(s, p, 'taught') ?? lesson(p)} ${sharedLines(s, p, 1)} ${atBier(s, p) ?? masterRegard(s, regardOf(s, p))}` : ''; });
 add('death_in_family', () => '');
 add('rival_funeral', () => '');

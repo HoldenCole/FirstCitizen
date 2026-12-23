@@ -4,6 +4,7 @@
 // the reasons already kept with his opinion (util.ts opMods), the great ones written down with their year before they fade.
 import type { GameState, OpinionMod, Person } from './types';
 import { OFFICES } from '../data/offices';
+import { magnusSays } from './magnusState';
 
 export type Nature = 'hot' | 'sly' | 'greedy' | 'driven' | 'upright' | 'warm' | 'cool' | 'timid' | 'bold' | 'learned' | 'proud' | 'easy';
 const FROM_TRAIT: [string, Nature][] = [
@@ -129,6 +130,8 @@ export const bandOf = (p: Person): Band => (p.opinion >= 25 ? 'friend' : p.opini
  *  Nothing for the player's own house, whose voices are their own (familyVoices.ts), a child, an exile or Caesar. */
 export function saysText(s: GameState, p: Person): string | undefined {
   if (!p.alive || p.exiled || p.id === s.princepsId || p.familyId === s.playerFamilyId || p.id === s.people[s.playerId]?.spouseId || s.year - p.birthYear < 16) return undefined;
+  const his = magnusSays(s, p, { friend: 0, plain: 1, foe: 2 }[bandOf(p)] as 0 | 1 | 2); // a great man whom you followed has words of his own (R576)
+  if (his) return his;
   const n = natureOf(p);
   // a lady does not stand for office or in the line
   // a man who has been consul has stood for the last time that matters (R542)

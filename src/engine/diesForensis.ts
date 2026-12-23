@@ -11,6 +11,7 @@ import { EVENTS, type EventOption } from './events';
 import * as fx from './effects';
 import { steady } from './intima';
 import { inWords } from './house';
+import { memToken, remember } from './magnusState';
 import { randInt } from './rng';
 import { addOpinion, sgn, shortName } from './util';
 
@@ -53,13 +54,15 @@ const step = (label: string, stat: 'martial' | 'learning' | 'intrigue' | 'orator
   effect: (s, c) => { const ok = fx.roll(s, fx.checkChance(s, stat, hard)); to(s, c, (ok ? up : -down) * 10); return fx.join(ok ? win(s, c) : lose(s, c), stress ? fx.stress(s, stress) : ''); },
 });
 const op = (s: GameState, c: Ctx, d: number, why: string): string => { const m = P(s, c); if (!m) return ''; addOpinion(m, d, why); return `${shortName(m)}'s opinion ${sgn(d)}`; };
-const again = (s: GameState, c: Ctx, how: string): void => { (s.player.echoes ??= []).push({ ev: 'day_court_after', at: s.stats.monthsPlayed + 10 + Math.floor(steady(s.seed, 'court', how) * 9), ctx: { k: c.k, how, pid: c.pid } }); };
+/** He will speak of it later (engine/magnusState.ts). */
+const recall = (s: GameState, c: Ctx, i: number, well: boolean): void => { if (P(s, c)) remember(s, String(c.pid), memToken('court', i, well, true)); };
+const again = (s: GameState, c: Ctx, how: string): void => { recall(s, c, 0, how === 'free'); (s.player.echoes ??= []).push({ ev: 'day_court_after', at: s.stats.monthsPlayed + 10 + Math.floor(steady(s.seed, 'court', how) * 9), ctx: { k: c.k, how, pid: c.pid } }); };
 
 EVENTS.day_court = {
   id: 'day_court', image: '⚖', title: (_s, c) => `Whether ${K(c).she} Is Free`, stage: (_s, c) => ({ kind: 'trial', step: 1, of: 3, title: 'A Day in Court', tide: p(c) }),
   text: (s, c) => `Your first errand for ${him(s, c)} is to carry a box. It has the tablets in it, and it is heavier than it looks.\n\nThe case is a woman called ${K(c).she}, who sells ${K(c).sells} ${K(c).place}. A man called ${K(c).claim} says that she is his slave, and ran. She says that she was born free at ${K(c).from}. The law does not let her speak for herself, so he will do it. ${ten(s, 'Ten men will vote', 'The praetor will decide')}, and by noon she goes home, or goes home with ${K(c).claim.split(' ')[1]}.\n\n${K(c).proof}.\n\n"Where is ${K(c).who}?" he says. That is ${K(c).whoIs}. Nobody has seen ${K(c).who === 'her father\'s neighbour' ? 'him' : 'her'}. He looks round, and then at you.`,
   options: [
-    step('Put down the box, and run for WHO.', 'martial', 6, 'Martial', 18, 4, (s, c, d) => move(s, { ...c, did: 'ran' }, 'day_court_claim', d),
+    step('Put down the box, and run for WHO.', 'martial', 6, 'Martial', 18, 4, (s, c, d) => { recall(s, c, 1, d > 0); move(s, { ...c, did: 'ran' }, 'day_court_claim', d); },
       (_s, c) => `It is ${K(c).far}, and you do it in your good toga, with half of it over your arm. You come back with ${K(c).who} on a borrowed mule`, (_s, c) => `It is ${K(c).far}. The door is shut. By the time that you are back, with nobody, and a stitch in your side, they have begun`, 2),
     step('Stay, and write down every word CLAIM says.', 'learning', 6, 'Learning', 14, 2, (s, c, d) => move(s, { ...c, did: 'wrote' }, 'day_court_claim', d),
       () => 'You get it all, the dates as well, and the place where he stopped to think', () => 'He talks faster than you write. You have the beginning of a great many sentences'),
@@ -73,7 +76,7 @@ EVENTS.day_court_claim = {
   options: [
     step('Write it on a tablet, and slide it under his hand.', 'intrigue', 6, 'Intrigue', 16, 5, verdict,
       (s, c) => `${him(s, c)} goes on reading for as long as it takes to breathe in. Then he puts the bill down, and asks ${K(c).claim.split(' ')[1]}, quite kindly, to say that again`, (s, c) => `${him(s, c)} moves the tablet aside to see what is under it. When he does read it the moment has gone by`),
-    step('Laugh, so that everyone hears it.', 'oratory', 7, 'Oratory', 22, 12, verdict,
+    step('Laugh, so that everyone hears it.', 'oratory', 7, 'Oratory', 22, 12, (s, c, d) => { recall(s, c, 2, d > 0); verdict(s, c, d); },
       () => 'It is a good laugh, and it is the right place for it. The back benches have it before the front ones, and it comes forward like water', () => 'It comes out as a bark. The usher takes a step toward you. Everyone has forgotten what the man had said'),
     { label: 'Go and stand beside her.', hint: () => 'Certain: her chance +5%; dignitas −1, popularity +2',
       effect: (s, c) => { verdict(s, c, 50); return fx.join(`You are a citizen, in a toga, and there was nobody on that side of her. ${ten(s, 'Two of the ten', 'The praetor')} ${ten(s, 'look', 'looks')} at you, and then at her, as if she had just come in`, fx.dignitas(s, -1), fx.popularity(s, 2)); } },

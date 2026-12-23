@@ -11,6 +11,7 @@ import { voiceScenes } from '../data/voices';
 import { friendsNow, isFriend, steady } from './intima';
 import { headOf, rivals } from './rivalState';
 import { inRomeNow } from './presence';
+import { magnusOf } from './magnusState';
 import { age, player, shortName } from './util';
 
 type Kind = 'P' | 'R' | 'F';
@@ -21,7 +22,7 @@ const kindOf = (id: string): Kind => (RES_AEMULI.some((r) => r.id === id) ? 'R' 
 /** Months between two scenes of one man's matter: it is told over years. */
 const GAP: Record<Kind, number> = { P: 9, R: 16, F: 16 };
 /** Months between two men who come to you with theirs. */
-const MEET_EVERY = 11;
+export const MEET_EVERY = 11;
 
 export interface Own { res: Res; stage: number; at: number; did: string }
 const key = (pid: string) => `res_${pid}`;
@@ -54,6 +55,7 @@ function suits(s: GameState, p: Person, r: Res): boolean {
 export function resOf(s: GameState, p: Person): Own | undefined {
   const had = ownOf(s, p.id);
   if (had) return had;
+  if (magnusOf(s, p.id)) return undefined; // one of the great men has a story of his own, or only his manners (data/magni.ts, R576)
   if (p.gender !== 'm' || p.id === s.princepsId || p.familyId === s.playerFamilyId || age(s, p) < 20 || voiceScenes(p).length) return undefined;
   const kind: Kind = isFriend(s, p) ? 'F' : player(s).senator && rivals(s).some((r) => headOf(s, s.families[r.famId])?.id === p.id) ? 'R' : 'P';
   const list = LISTS[kind], u = used(s), gen = s.player.generation;

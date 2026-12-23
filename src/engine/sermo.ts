@@ -22,6 +22,8 @@ import { addOpinion, addRelation, age, fmtMoney, gentes, player, shortName, year
 import * as fx from './effects';
 import { natureHint, stanceOfTone, type TraitMark } from './nature';
 import { againstOdds, comeAfter } from './echo';
+import { dealMagnus, dueBeat, magnusAnswers, magnusOpen, magnusPlayed, nextWay, talkCtx } from './magnus';
+import { magnusOf, maySay, remark } from './magnusState';
 import { comes, dueStage, ownOf, played, resOf, stageOf, wasOf } from './res';
 
 type Ctx = Record<string, string | number>;
@@ -31,6 +33,8 @@ interface Answer { you: string; he: string; op: number; give?: Give; tone?: Tone
 // ——— his manner, and the tones he likes ———
 const MANNER: Record<Nature, Manner> = { hot: 'blunt', bold: 'blunt', driven: 'blunt', sly: 'smooth', greedy: 'smooth', cool: 'smooth', warm: 'kind', easy: 'kind', timid: 'kind', upright: 'grave', proud: 'grave', learned: 'grave' };
 export const manner = (p: Person): Manner => MANNER[natureOf(p)];
+/** The same, for a man of one of the eight sorts (data/magni.ts), whose manner goes with it. */
+const mannerOf = (s: GameState, p: Person): Manner => magnusOf(s, p.id)?.manner ?? manner(p);
 const LIKES: Record<Nature, [likes: Tone[], dislikes: Tone[]]> = {
   hot: [['frank', 'bold'], ['sly']], sly: [['sly', 'wry'], ['bold']], greedy: [['sly'], ['firm']], driven: [['bold', 'sly'], ['firm']],
   upright: [['frank', 'firm'], ['sly']], warm: [['kind'], ['sly', 'firm']], cool: [['firm', 'wry'], ['kind']], timid: [['kind'], ['bold']],
@@ -148,8 +152,8 @@ const OWNED = /^a_/;
 /** What he asks belongs to a matter in the same way. */
 const OWNED_ASKS = new Set(['judge', 'dinner', 'slave', 'gods', 'advice']);
 function chooseTopic(s: GameState, p: Person, follow: boolean, only = false): number {
-  const f = factsOf(s, p);
-  const fits = TOPICS.map((_t, i) => i).filter((i) => !OWNED.test(TOPICS[i].id) && topicFits(s, p, f, i, follow));
+  const f = factsOf(s, p), mag = magnusOf(s, p.id);
+  const fits = TOPICS.map((_t, i) => i).filter((i) => !OWNED.test(TOPICS[i].id) && maySay(mag, TOPICS[i].id) && topicFits(s, p, f, i, follow));
   const fresh = Array.from({ length: PARTS }, (_, k) => untold(s, `talk${k}`, fits.filter((i) => Math.floor(i / PART) === k).map((i) => i % PART)).map((i) => i + k * PART)).flat();
   const say = (i: number): number => tellIndex(s, `talk${Math.floor(i / PART)}`, [i % PART]) < 0 ? -1 : i;
   for (const id of FIRST) {
@@ -172,7 +176,7 @@ function chooseAsk(s: GameState, p: Person, follow: boolean): number {
   const where = p.id === s.princepsId ? 'caesar' : follow ? 'follow' : undefined;
   const f = factsOf(s, p);
   const fits = (a: Ask): boolean => {
-    if (OWNED_ASKS.has(a.id) || a.where !== where || !inYears(s, a) || (a.warm !== undefined && p.opinion < a.warm)) return false;
+    if (OWNED_ASKS.has(a.id) || !maySay(magnusOf(s, p.id), a.id) || a.where !== where || !inYears(s, a) || (a.warm !== undefined && p.opinion < a.warm)) return false;
     switch (a.need) {
       case 'you_senator': return player(s).senator;
       case 'child': return !!f.son;
@@ -201,15 +205,23 @@ export const TALK_AGAIN = { call: 4, follow: 2 };
 export function openTalk(s: GameState, pid: string, kind: 'call' | 'follow'): boolean {
   const p = s.people[pid];
   if (!p?.alive || s.pending.some((e) => e.eventId === 'sermo')) return false;
-  const now = s.stats.monthsPlayed;
+  const now = s.stats.monthsPlayed, mag = kind === 'follow' ? dealMagnus(s, p) : magnusOf(s, pid);
   const last = Number(s.sflags.talkLast?.split('|')[1] ?? -99), who = s.sflags.talkLast?.split('|')[0];
   if (last === now || (who === pid && now - last < TALK_AGAIN[kind])) return false;
   const c: Ctx = { pid, kind, turn: 1 };
   const m = matterOf(s, pid);
   const voices = newFirst(s, voiceKey(p), untold(s, voiceKey(p), voiceFits(s, p)));
-  if (m && now - m.at >= 1) { c.src = 'm'; c.i = 0; c.key = m.key; }
+  // a promise or a grudge waits for the next time when his own story has moved on (magnus.ts)
+  if (m && now - m.at >= 1 && !(mag && dueBeat(s, p) > 0)) { c.src = 'm'; c.i = 0; c.key = m.key; }
   else if (voices.length) { c.src = 'v'; c.i = tellIndex(s, voiceKey(p), voices); }
-  else {
+  else if (mag && !ownOf(s, pid)?.stage) {
+    // one of the eight sorts of great man: his story, what he remembers of you, his ways; then the talk of the day
+    const n = dueBeat(s, p), i = n === 0 ? -1 : chooseTopic(s, p, kind === 'follow', true);
+    const way = i >= 0 || n >= 0 ? undefined : nextWay(s, p), t = i >= 0 || n >= 0 || way ? i : chooseTopic(s, p, kind === 'follow');
+    if (t >= 0) { c.src = 't'; c.i = t; }
+    else if (n < 0 && !way) return false;
+    else { Object.assign(c, talkCtx(s, p, n >= 0 ? `s${n}` : way!.key, way?.mem)); if (n >= 0) c.kind = 'call'; }
+  } else {
     // his own matter: at the first meeting, and then as the years bring it on; what has just happened to either of you goes before it
     const own = resOf(s, p), due = own && !comes(own) ? dueStage(s, own) : -1;
     const i = due === 0 ? -1 : chooseTopic(s, p, kind === 'follow', due > 0);
@@ -217,7 +229,7 @@ export function openTalk(s: GameState, pid: string, kind: 'call' | 'follow'): bo
     else if (i < 0) return false;
     else { c.src = 't'; c.i = i; }
   }
-  c.ask = c.src === 'v' ? 0 : c.src === 'o' ? ownAsk(s, p, stageOf(String(c.key), Number(c.i))?.ask) : chooseAsk(s, p, kind === 'follow');
+  c.ask = c.src === 'v' ? 0 : c.src === 'g' ? -1 : c.src === 'o' ? ownAsk(s, p, stageOf(String(c.key), Number(c.i))?.ask) : chooseAsk(s, p, kind === 'follow');
   s.sflags.talkLast = `${pid}|${now}`;
   s.pending.push({ eventId: 'sermo', ctx: c });
   return true;
@@ -242,8 +254,9 @@ export function talkAfter(s: GameState, pid: string, errand: () => string): stri
     s.pending.unshift({ ...pe, ctx: { ...pe.ctx, out: fx.tidy(out) } });
     return out;
   }
-  const own = asideOf(s, pid);
-  if (own) return `${out.replace(/([^.!?"”)])$/, '$1.')} ${own}`;
+  const mag = magnusOf(s, pid), word = mag ? remark(s, p, p.opinion >= before) : asideOf(s, pid);
+  if (mag && !word) return out;
+  if (word) return `${out.replace(/([^.!?"”)])$/, '$1.')} ${word}`;
   const r = REMARKS[manner(p)][p.opinion >= before ? 'good' : 'bad'];
   return `${out.replace(/([^.!?"”)])$/, '$1.')} ${tell(s, `say_${manner(p)}_${p.opinion >= before ? 'good' : 'bad'}`, r)}`;
 }
@@ -253,21 +266,23 @@ const who = (s: GameState, c: Ctx): Person | undefined => s.people[String(c.pid 
 const voice = (p: Person, c: Ctx): VoiceScene | undefined => voiceScenes(p)[Number(c.i)];
 function openText(s: GameState, p: Person, c: Ctx): string {
   if (c.src === 'v') return voice(p, c)?.open ?? '';
+  if (c.src === 'g') return magnusOpen(s, p, c);
   if (c.src === 'o') {
     const st = stageOf(String(c.key), Number(c.i));
     const o = st?.topic ? TOPICS.find((t) => t.id === st.topic)!.open(factsOf(s, p)) : undefined;
-    return o ? (st!.as && o[st!.as]) ?? o[manner(p)] ?? o.all ?? '' : st?.open?.(wasOf(p, String(c.did ?? ''))) ?? '';
+    return o ? (st!.as && o[st!.as]) ?? o[mannerOf(s, p)] ?? o.all ?? '' : st?.open?.(wasOf(p, String(c.did ?? ''))) ?? '';
   }
   const f = factsOf(s, p);
   if (c.src === 'm') return MATTERS[String(c.key)].open(f);
   const o = TOPICS[Number(c.i)].open(f);
-  return o[manner(p)] ?? o.all ?? '';
+  return o[mannerOf(s, p)] ?? o.all ?? '';
 }
 function answersOf(s: GameState, c: Ctx, turn: number): Answer[] {
   const p = who(s, c);
   if (!p) return [];
   const of = (r: readonly (readonly [string, string, number, Give?])[]): Answer[] => r.map(([you, he, op, give]) => ({ you, he, op, give }));
   if (c.src === 'v') { const v = voice(p, c); return v ? of(turn === 1 ? v.one : v.two) : []; }
+  if (c.src === 'g') return magnusAnswers(s, p, c);
   const f = factsOf(s, p);
   if (turn === 2) return Number(c.ask) >= 0 ? of(askAt(Number(c.ask)).ans(f)) : [];
   if (c.src === 'm') return of(MATTERS[String(c.key)].ans(f));
@@ -337,6 +352,7 @@ function endTalk(s: GameState, c: Ctx, last: Answer, i: number): string {
   const said = Number(c.turn) === 2 ? [answersOf(s, c, 1)[Number(c.one)], last] : [last];
   const before = p.opinion;
   if (c.src === 'o') played(s, p.id, String(c.key), Number(c.i), Number(c.turn) === 2 ? Number(c.one) : i, said[0].op > 0);
+  if (c.src === 'g') magnusPlayed(s, p.id, c, i, last.op > 0);
   // the matter he brought up is dealt with, however it was answered; a new one may take its place
   if (c.src === 'm') { const keep = said[0].give; if (keep !== 'pay') delete s.sflags[matterKey(p.id)]; }
   addOpinion(p, said.reduce((n, a) => n + a.op, 0), 'What you said to him, and how');
@@ -390,7 +406,7 @@ for (const [id, kind] of [['befriend', 'call'], ['tirocinium', 'follow']] as con
   const a = ACTIONS.find((x) => x.id === id);
   if (!a) continue;
   const run = a.run;
-  a.run = (s, pid) => { const out = run(s, pid); if (!pid || openTalk(s, pid, kind)) return out; const w = out ? asideOf(s, pid) : ''; return w ? `${out.replace(/([^.!?"”)])$/, '$1.')} ${w}` : out; };
+  a.run = (s, pid) => { if (kind === 'follow' && pid && s.people[pid]) dealMagnus(s, s.people[pid]); const out = run(s, pid); if (!pid || openTalk(s, pid, kind)) return out; const w = out ? asideOf(s, pid) : ''; return w ? `${out.replace(/([^.!?"”)])$/, '$1.')} ${w}` : out; };
 }
 
 // ——— the second course (engine/convivium.ts goes on into it) ———
