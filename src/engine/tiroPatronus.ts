@@ -25,6 +25,8 @@ import { isFastiMan } from './fasti';
 import { EVENTS, type EventDef, type EventOption } from './events';
 import { chance, clamp, rand } from './rng';
 import { talkAfter } from './sermo';
+import { dealMagnus, foreseen } from './magnus';
+import { magnusOf, memToken, openLine, remember, speech } from './magnusState';
 import { tellMore, told } from './told';
 import { ERRANDS } from '../data/toldTexts';
 import * as fx from './effects';
@@ -329,7 +331,18 @@ const stand = (s: GameState, c: Ctx, d: number) => fx.standing(s, P(s, c).factio
 const GOOD = 'You served him well as a young man';
 const POOR = 'You let him down as a young man';
 /** A check: the effect rolls the same odds the hint shows. */
-const check = (s: GameState, odds: number, win: () => string, lose: () => string) => (chance(s, odds) ? win() : lose());
+const check = (s: GameState, odds: number, win: () => string, lose: () => string) => ((done = chance(s, odds)) ? win() : lose());
+/** How the errand in hand went: set and read within the one effect. */
+let done = true;
+/** An errand, and what he will remember of it (data/magni.ts SERVED). */
+function errand(s: GameState, c: Ctx, id: string, i: number, run: () => string): string {
+  const p = P(s, c), before = p?.opinion ?? 0;
+  if (p) dealMagnus(s, p);
+  done = true;
+  const out = run();
+  if (p && out) remember(s, p.id, memToken(id.slice(7), i, done, p.opinion >= before));
+  return out;
+}
 
 const OPENINGS: ((s: GameState, p: Person) => string)[] = [
   (_s, p) => `Before dawn a slave of ${shortName(p)}'s is at your door with a message.`,
@@ -337,7 +350,7 @@ const OPENINGS: ((s: GameState, p: Person) => string)[] = [
   (_s, p) => `${shortName(p)}'s freedman finds you in the Forum and draws you aside.`,
   (_s, p) => `${shortName(p)} sends for you after dinner, and talks to you while his slaves clear the couches.`,
 ];
-const open = (s: GameState, c: Ctx) => OPENINGS[Number(c.o) % OPENINGS.length](s, P(s, c));
+const open = (s: GameState, c: Ctx) => openLine(s, P(s, c), Number(c.o)) ?? OPENINGS[Number(c.o) % OPENINGS.length](s, P(s, c));
 const live = (s: GameState, c: Ctx) => { const p = P(s, c); return !!p?.alive && !p.exiled && s.sflags.tiroPatron === p.id && s.player.inRome; };
 
 interface Task { id: string; ok: (s: GameState, p: Person) => boolean; ctx: (s: GameState, p: Person) => Ctx }
@@ -375,7 +388,7 @@ export const T = {
 };
 
 const task = (id: string, image: string, title: (s: GameState, c: Ctx) => string, text: (s: GameState, c: Ctx) => string, options: EventOption[], valid?: (s: GameState, c: Ctx) => boolean): EventDef =>
-  ({ id, image, title, goesOn: true, text: (s, c) => `${open(s, c)} ${told(text(s, c), ERRANDS[id] ?? [], c.b).replace(/\bHIS SON\b/g, s.people[String(c.son)] ? shortName(s.people[String(c.son)]) : 'his son')}`, options: options.map((o) => ({ ...o, effect: (s, c) => talkAfter(s, String(c.pid), () => o.effect(s, c)) })), valid: (s, c) => live(s, c) && (!valid || valid(s, c)) });
+  ({ id, image, title, goesOn: true, text: (s, c) => `${open(s, c)} ${told(text(s, c), ERRANDS[id] ?? [], c.b).replace(/\bHIS SON\b/g, s.people[String(c.son)] ? shortName(s.people[String(c.son)]) : 'his son')}`, options: options.map((o, i) => ({ ...o, effect: (s, c) => talkAfter(s, String(c.pid), () => errand(s, c, id, i, () => o.effect(s, c))) })), valid: (s, c) => live(s, c) && (!valid || valid(s, c)) });
 
 // ——— The commendation, the letter, the funeral, the fall ———
 
@@ -402,6 +415,8 @@ const PICK_OPEN = [
   'Your mother has been writing letters. A young man in the toga of manhood is placed with an eminent man to learn the Forum, at his side from the morning greeting to the evening lamp; and men have answered.',
   'In the Forum the great men come down each morning with their trains of clients and young men, and you have watched from the steps long enough. Word has gone round that you are looking for a man to follow.',
 ];
+/** To one of whom he thinks little he does not offer his name. */
+const coldWord = (s: GameState, p: Person): string | undefined => { const m = magnusOf(s, p.id); return m && `"${m.says[2]}"`; };
 const slot = (s: GameState, c: Ctx, i: number): Person | undefined => (c[`m${i}`] ? s.people[String(c[`m${i}`])] : undefined);
 const pickOption = (i: number): EventOption => ({
   label: ['Ask the first to take you.', 'Ask the second to take you.', 'Ask the third to take you.'][i],
@@ -410,11 +425,12 @@ const pickOption = (i: number): EventOption => ({
   hidden: (s, c) => !slot(s, c, i),
   blocked: (s, c) => { const p = slot(s, c, i); return !p ? 'No such man' : !p.alive || p.exiled ? 'He is gone' : null; },
   effect: (s, c) => {
-    const p = slot(s, c, i)!;
+    const p = slot(s, c, i)!, men = [0, 1, 2].map((k) => slot(s, c, k)).filter((x): x is Person => !!x);
+    const sort = dealMagnus(s, p, foreseen(s, men)[men.indexOf(p)]);
     s.sflags.tiroPatron = p.id; s.sflags.tiroOf = s.playerId;
     delete s.flags.tiroDone; s.flags.tiroTaskAt = s.stats.monthsPlayed;
     addOpinion(p, TAKE.opinion, 'He took you to the Forum as a young man');
-    return fx.join(`${shortName(p)} looks you over, and says you may walk behind him tomorrow`, `his opinion +${TAKE.opinion}`, fx.standing(s, p.faction, TAKE.standing), fx.influence(s, TAKE.influence));
+    return fx.join(speech(s, p, 'take', sort) ?? `${shortName(p)} looks you over, and says you may walk behind him tomorrow`, `his opinion +${TAKE.opinion}`, fx.standing(s, p.faction, TAKE.standing), fx.influence(s, TAKE.influence));
   },
 });
 
@@ -428,8 +444,8 @@ const EV: Record<string, EventDef> = {
       const fol = Number(c.folN) > 0 && men[0] ? ` You have spent ${c.folN} month${Number(c.folN) > 1 ? 's' : ''} at ${shortName(men[0])}'s heels already, and his name comes first.`
         : Number(c.fol) > 0 && men[0] ? ` You have spent ${c.fol} month${Number(c.fol) > 1 ? 's' : ''} at a great man's heels already; of the men you followed, ${shortName(men[0])} thinks best of you, and his name comes first.` : '';
       const dad = father?.alive && !father.exiled ? ` Your father has made inquiries of his own among his friends.` : '';
-      const said: string[] = [];
-      const list = men.map((p) => `• ${describe(s, p, said)}.`).join('\n');
+      const said: string[] = [], sorts = foreseen(s, men);
+      const list = men.map((p, i) => `• ${describe(s, p, said)}.${sorts[i] ? ` ${sorts[i]!.seen}.` : ''}`).join('\n');
       const oi = Number(c.o) % PICK_OPEN.length;
       return `${PICK_OPEN[oi === 0 && !togaNew(s) ? 2 : oi]}${lost}${dad}${fol}\n\n${men.length > 1 ? 'These would take you:' : 'One man would take you:'}\n${list}\n\nYou would stand at his salutatio, follow him to the Forum and the courts, and do what he asks.`;
     },
@@ -529,7 +545,7 @@ const EV: Record<string, EventDef> = {
   tiro_commend: {
     id: 'tiro_commend', image: '🗳', title: (s, c) => `${shortName(P(s, c))} Commends You`,
     valid: (s, c) => !!s.player.candidacy && s.player.candidacy.year === pollYear(s) && !!P(s, c)?.alive && !P(s, c).exiled && s.sflags.tiroPatron === String(c.pid),
-    text: (s, c) => { const p = P(s, c); const o = OFFICES[s.player.candidacy?.office ?? '']?.name.toLowerCase() ?? 'office'; return `You have put on the whitened toga to stand for ${o}, the first time your name has been read out as a candidate. ${shortName(p)}, who ${s.flags.tiroDone ? 'took you to the Forum when you were young' : 'has had you at his heels these past years'}, sends for you. "A man who stands for the first time needs another man's name beside his own," he says. "Mine is at your service, if you want it."`; },
+    text: (s, c) => { const p = P(s, c); const o = OFFICES[s.player.candidacy?.office ?? '']?.name.toLowerCase() ?? 'office'; return `You have put on the whitened toga to stand for ${o}, the first time your name has been read out as a candidate. ${shortName(p)}, who ${s.flags.tiroDone ? 'took you to the Forum when you were young' : 'has had you at his heels these past years'}, sends for you. ${(p.opinion < 0 ? coldWord(s, p) : speech(s, p, 'commend')) ?? `"A man who stands for the first time needs another man's name beside his own," he says. "Mine is at your service, if you want it."`}`; },
     options: [
       { label: 'Carry his letter of commendation to his friends.', hint: (s) => { const g = commendGain(s); return `His house endorses your candidacy: your score in the vote +${g.score} (your chance ${pct(g.from)} to ${pct(g.to)})`; },
         blocked: (s, c) => (P(s, c).opinion < 0 ? 'He will not put his name to you (his opinion is below 0)' : s.player.candidacy?.endorsements.includes(P(s, c).familyId) ? 'His house already endorses you' : null),
@@ -538,14 +554,14 @@ const EV: Record<string, EventDef> = {
         blocked: (s, c) => (P(s, c).opinion < DEDUCTIO_MIN_OPINION ? `He does not think that much of you yet (his opinion ${DEDUCTIO_MIN_OPINION} needed)` : s.player.candidacy?.endorsements.includes(P(s, c).familyId) ? 'His house already endorses you' : null),
         effect: (s, c) => { const p = P(s, c); const g = commendGain(s, DEDUCTIO_EFFORT); const cand = s.player.candidacy!; cand.endorsements.push(p.familyId); cand.effort += DEDUCTIO_EFFORT; addOpinion(p, DEDUCTIO_COST, 'You asked him to walk you to the Forum'); return fx.join(`The Forum sees a consular walking a young candidate down to the Forum, and draws its own conclusions`, `your score +${g.score} (your chance ${pct(g.from)} to ${pct(g.to)})`, `his opinion ${sgn(DEDUCTIO_COST)}`); } },
       { label: 'Thank him, and stand on your own name.', hint: () => `Dignitas +${OWN_NAME.dignitas}; his opinion ${sgn(OWN_NAME.opinion)}`,
-        effect: (s, c) => fx.join('He shrugs: "As you like. I did the same once."', fx.dignitas(s, OWN_NAME.dignitas), opn(s, c, OWN_NAME.opinion, 'You refused his help')) },
+        effect: (s, c) => fx.join(speech(s, P(s, c), 'own') ?? 'He shrugs: "As you like. I did the same once."', fx.dignitas(s, OWN_NAME.dignitas), opn(s, c, OWN_NAME.opinion, 'You refused his help')) },
     ],
   },
 
   tiro_graduate: {
     id: 'tiro_graduate', image: '📜', title: () => 'A Letter of Commendation',
     valid: (s, c) => !!P(s, c)?.alive && !P(s, c).exiled && s.sflags.tiroPatron === String(c.pid),
-    text: (s, c) => { const p = P(s, c); const pc = player(s); const why = pc.senator ? 'Now that you sit in the Senate yourself' : pc.offices.length ? 'Now that the people have given you an office' : `You are ${age(s, pc)}`; const n = Number(c.n); return `${why},${pc.senator || pc.offices.length ? '' : ' and'} ${shortName(p)} says you have stood at his heels long enough${n ? `: ${n} season${n > 1 ? 's' : ''} of his errands` : ''}. He has written a letter about you to his friends, ${p.opinion >= 40 ? 'warm enough to embarrass you' : p.opinion > 0 ? 'correct and brief' : 'which he does not offer to show you'}. "A man must be his own," he says. "Come to my salutatio when you like. You need not come every morning."`; },
+    text: (s, c) => { const p = P(s, c); const pc = player(s); const why = pc.senator ? 'Now that you sit in the Senate yourself' : pc.offices.length ? 'Now that the people have given you an office' : `You are ${age(s, pc)}`; const n = Number(c.n); return `${why},${pc.senator || pc.offices.length ? '' : ' and'} ${shortName(p)} says you have stood at his heels long enough${n ? `: ${n} season${n > 1 ? 's' : ''} of his errands` : ''}. He has written a letter about you to his friends, ${p.opinion >= 40 ? 'warm enough to embarrass you' : p.opinion > 0 ? 'correct and brief' : 'which he does not offer to show you'}. ${speech(s, p, 'leave') ?? '"A man must be his own," he says. "Come to my salutatio when you like. You need not come every morning."'}`; },
     options: [
       { label: 'Take his letter, and promise to remain his friend in public life.', hint: (s, c) => { const p = P(s, c); const o = otherSide(p.faction); return `Standing with the ${factionName(s, p.faction)} +${letterStanding(p)}, Influence +${letterInfluence(p)}; his opinion +5${o ? `; the ${factionName(s, o)} ${sgn(LABEL_COST)} (you are known as his man)` : ''}`; },
         blocked: (s, c) => (P(s, c).opinion <= 0 ? 'He thinks too little of you to write warmly (his opinion is 0 or below)' : null),

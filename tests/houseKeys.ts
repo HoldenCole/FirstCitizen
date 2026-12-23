@@ -78,7 +78,7 @@ hn_cicero_exile sb_cinna inimAt inimN libKinEndAt libKinFree libKinPaid
 export const KEPT_SFLAGS = list(`
 fastiOut_*
 throneTold nurseDead libKin libKinId libPatron battleDeploySeen
-suiTold resUsed heresOf
+suiTold resUsed magni heresOf
 paterRel paterWhere orbisSeen fundusDid fundusEnd inimDid inimEnd libKinDid libKinEnd libKinLeft libKinName
 libKin libKinId libPatron
 cladesNews hwc_hannibal_trasimene hwc_numantia_treaty hwy_numantia_treaty

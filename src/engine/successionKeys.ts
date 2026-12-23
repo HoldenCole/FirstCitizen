@@ -6,7 +6,7 @@ import type { GameState, Person, PlayerState } from './types';
 
 /** His own, by flag. */
 export const HIS_FLAGS = [
-  'lacessitAt', 'campLost', 'followAt', 'spoilsDedicated', 'styleMonths', 'tiroGoneAt', 'stageEdge',
+  'magTrial', 'magLost', 'lacessitAt', 'campLost', 'followAt', 'spoilsDedicated', 'styleMonths', 'tiroGoneAt', 'stageEdge',
   // the courts and the Forum
   'nearAt', 'medium', 'resAt', 'natureSaid', 'natureGrief', 'pythiaAt', 'pythiaYear', 'juryBribes', 'delatorNamed', 'casesWon', 'acqCases', 'vis', 'deposedTribune', 'backlashHeat', 'quaestioBribes', 'falseOmens', 'skiesAt',
   // the polls: his defeats aside (repulsa_, below), what he won for one year's vote and what barred him from it
@@ -58,7 +58,7 @@ export const HIS_SFLAGS = [
  *  the deaths still to be told him, and the men he followed (exi_: exitus.ts, R542). */
 export const HIS_PREFIXES = ['echo_', 'repulsa_', 'repulsaYear_', 'told_', 'hgx_', 'aet', 'exi_', 'ver_', 'campN_', 'sat_', 'hab_', 'thr_', 'puer_', 'vox_'];
 /** String keys of a prefix and a person: what he promised or refused a man in talk (sermo.ts). */
-export const HIS_SPREFIXES = ['talk_', 'res_', 'aet', 'exi_', 'thr_', 'puer_', 'vox_'];
+export const HIS_SPREFIXES = ['talk_', 'magnus_', 'res_', 'aet', 'exi_', 'thr_', 'puer_', 'vox_'];
 
 /** Every field of PlayerState, and whose it is: 'his' is cleared for the heir, 'house' passes to him (whole or in part), and
  *  'system' is settled by the code named. The compiler refuses a new field until it is given a side. */

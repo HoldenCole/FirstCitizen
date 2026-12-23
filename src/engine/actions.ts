@@ -25,6 +25,7 @@ import { noteFollowed } from './followingState';
 import { patronGrowth } from './faithState';
 import { decisionGrowth } from './decisionState';
 import { tell, tellIndex } from './told';
+import { sideLine } from './magnusState';
 import { AT_HIS_SIDE, STAFF_AMBUSH, STAFF_ROBBERS } from '../data/toldTexts';
 import { armsBar, readBar, rostraBar } from './oldAgeState';
 import * as fx from './effects';
@@ -366,7 +367,7 @@ export const ACTIONS: ActionDef[] = [
       noteFollowed(s, m.id); // whose heels: the offer of a patron names him first (engine/tiroPatronus.ts)
       const learn = lc > 0 && rand(s) < lc;
       const gains = seen ? ` ${fx.dignitas(s, 1)}, ${fx.influence(s, 1)}.` : ' The Forum has seen you at his heels all year: no more dignitas or influence from it this year.';
-      return `You spend the month at ${shortName(m)}'s side. ${tell(s, 'atSide', AT_HIS_SIDE)}${warm ? '' : ' He already counts you as his own: his favour can grow no further this way.'}${learn ? ' Watching him speak teaches you more than any rhetor. ' + fx.improve(s, 'oratory') + '.' : ''}${gains}`;
+      return `You spend the month at ${shortName(m)}'s side. ${sideLine(s, m) || tell(s, 'atSide', AT_HIS_SIDE)}${warm ? '' : ' He already counts you as his own: his favour can grow no further this way.'}${learn ? ' Watching him speak teaches you more than any rhetor. ' + fx.improve(s, 'oratory') + '.' : ''}${gains}`;
     },
   },
   {

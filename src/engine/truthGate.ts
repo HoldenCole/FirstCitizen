@@ -15,7 +15,7 @@ import { caesarInRome, houseManInRome, inRomeNow, stateEnemy } from './presence'
 /** scene → the keys of its context that hold the id of a man who must be in Rome */
 export const MEETS: Record<string, readonly string[]> = {
   // the great man and his pupil (engine/tiroPatronus.ts)
-  tiro_pick: ['m0', 'm1', 'm2'], tiro_commend: ['pid'], tiro_graduate: ['pid'],
+  tiro_pick: ['m0', 'm1', 'm2'], tiro_commend: ['pid'], tiro_graduate: ['pid'], magnus_iudicium: ['pid'], magnus_repulsa: ['pid'],
   tiro_t_notes: ['pid'], tiro_t_letter: ['pid'], tiro_t_names: ['pid'], tiro_t_dinner: ['pid'], tiro_t_law: ['pid'], tiro_t_accounts: ['pid'], tiro_t_quarrel: ['pid'],
   cotidie_magister: ['pid'], tiro_t_reading: ['pid'], tiro_t_canvass: ['pid', 'cand'], tiro_t_office: ['pid'], tiro_t_sick: ['pid'], tiro_t_son: ['pid', 'son'],
   prodigy_noticed: ['pid'], elder_pupil: ['pid'], protege_asks: ['pid', 'father'],
