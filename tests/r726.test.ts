@@ -25,9 +25,9 @@ const n = (t: string): number => t.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.te
 if (process.env.FORS_WRITE) it('recipes', () => { console.log('NO STATE FOR', writeRecipes().join(' ')); }, 300_000);
 if (process.env.FORS_MEASURE) it('measure', () => {
   const rows = [], over: Record<string, { together: number; second: number }> = {};
-  for (const l of [LIVES[0], LIVES[1], LIVES[2], LIVES[4], { name: 'Hannibal, soldier', scenario: 'hannibal', background: 'miles', persona: 'warlord', seed: 6 }, { name: 'Constantine, freedman', scenario: 'constantine', background: 'libertus', persona: 'merchant', seed: 7 }] as Life[]) {
+  for (const l of [LIVES[0], LIVES[2], LIVES[4], { name: 'Hannibal, soldier', scenario: 'hannibal', background: 'miles', persona: 'warlord', seed: 6 }, { name: 'Constantine, freedman', scenario: 'constantine', background: 'libertus', persona: 'merchant', seed: 7 }] as Life[]) {
     // two players at the same start, and the first of them again, with what he has met before (ui/store.ts HEARD)
-    const heard: Record<string, number> = {}, a = chanceLife(l, 12, heard), b = chanceLife({ ...l, seed: l.seed + 1000 }, 12), c = chanceLife({ ...l, seed: l.seed + 2000 }, 12, heard);
+    const heard: Record<string, number> = {}, a = chanceLife(l, 10, heard), b = chanceLife({ ...l, seed: l.seed + 1000 }, 10), c = chanceLife({ ...l, seed: l.seed + 2000 }, 10, heard);
     over[l.name] = { together: Math.round(shared(a, b) * 100), second: Math.round(shared(a, c) * 100) }; rows.push(a, b, c);
   }
   console.table(rows.map(({ ids: _ids, ...r }) => r)); console.table(over);

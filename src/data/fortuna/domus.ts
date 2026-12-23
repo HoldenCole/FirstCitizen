@@ -1,7 +1,7 @@
 // The sets of house and family (R726): the neighbour, the wolf, the gambler, the will, the wife, the boy, the girl, the house
 // itself and whoever turns up in it. For any man with a hearth. Each life draws three or four.
 import {
-  age, been, check, chose, cl, coin, costs, den, dig, edge, fn, foe, group, has$, home, hp, inf, inRome, j, keep, kept, kids, kin, later, likes, lose, man, me, nm, one, pagan, pop, risk, shortName, skill, str, sum, sure, trait, who, wife, winter, years, young, yrs,
+  freeborn, age, been, check, chose, cl, coin, costs, den, dig, edge, fn, foe, group, has$, home, hp, inf, inRome, j, keep, kept, kids, kin, later, likes, lose, man, me, nm, one, pagan, pop, risk, shortName, skill, str, sum, sure, trait, who, wife, winter, years, young, yrs,
   type Ctx, type Fors,
 } from './types';
 import type { GameState } from '../../engine/types';
@@ -40,7 +40,7 @@ export const DOMUS: Fors[] = [
   ]),
   // ————— the year of the wolf —————
   ...group('do_wolf', (s) => home(s) && !s.player.soldier, [
-    { id: 'fo_dw_forum', p: 1, image: '🐺', title: 'A Wolf in the Forum', place: 'forum', after: ['fo_dw_door', 'fo_dw_boy', 'fo_dw_man'],
+    { id: 'fo_dw_forum', p: 1, image: '🐺', title: 'A Wolf in the Forum', place: 'comitium', after: ['fo_dw_door', 'fo_dw_boy', 'fo_dw_man'],
       text: () => 'Grey, thin, in no hurry. It trots down the middle at noon, stops, and drinks from the fountain. Nobody has moved. It looks at you.',
       opts: [risk('Take a step towards it.', check('martial', 6), (s) => { keep(s, 'the look of the wolf'); return j('It lowers its head first', dig(s, 5), pop(s, 5)); }, (s) => j('It takes one too', hp(s, -10), pop(s, 2))),
         risk('Shout for nets.', check('oratory', 5), (s) => j('Caught, and sold to the games', pop(s, 3)), (s) => j('They catch you', dig(s, -3)))] },
@@ -65,7 +65,7 @@ export const DOMUS: Fors[] = [
   // ————— a gambler in the family —————
   ...group('do_gambler', (s) => house(s) && kin(s, 'm').length > 0, [
     { id: 'fo_dg_ring', p: 1.2, cast: brother, image: '🎲', title: 'Your Ring, on a Stranger', place: 'street',
-      text: (s, c) => `A mule dealer is wearing your father's ring. He won it from ${shortName(who(s, c))}, he says, with the horse and the silver spoons.`,
+      text: (s, c) => `A mule dealer is wearing your best ring. He won it from ${shortName(who(s, c))}, he says, with the horse and the silver spoons.`,
       opts: [sure('Buy it back.', (s, c) => { later(s, 'fo_dg_debt', 3, him(c)); return j('He throws in a spoon', likes(s, who(s, c), 4)); }, costs(120)),
         risk('Throw for it.', 0.5, (s, c) => { later(s, 'fo_dg_debt', 3, him(c)); return j('Ring, horse and spoons', coin(s, c, 160)); }, (s, c) => { later(s, 'fo_dg_debt', 3, him(c)); return j('Now he has your cloak too', coin(s, c, -60), str(s, 4)); })] },
     { id: 'fo_dg_debt', p: 0, image: '👊', title: 'They Have Brought Him Home', place: 'doorstep', after: ['fo_dg_system', 'fo_dg_win'],
@@ -87,7 +87,7 @@ export const DOMUS: Fors[] = [
         sure('Turn over the tables.', (s, c) => j('A praetor\'s son hides under one', inf(s, 5), likes(s, who(s, c), -8)))] },
   ]),
   // ————— the lost will —————
-  ...group('do_will', house, [
+  ...group('do_will', (s) => house(s) && freeborn(s), [
     { id: 'fo_dl_aunt', p: 1.1, image: '⚱', title: 'Your Aunt Left Everything', place: 'tomb', after: ['fo_dl_parrot', 'fo_dl_cousin'],
       text: () => 'But nobody can find where. The will is not in the chest, nor at the temple. Her last words, says the maid, were "Ask the goose".',
       opts: [risk('Look for the goose.', check('learning', 6), (s) => { later(s, 'fo_dl_goose', 2); return j('There is a painted one, on a wall in Tusculum', str(s, -1)); }, (s) => { later(s, 'fo_dl_cousin', 1); return j('You look at a great many geese', str(s, 4)); }),
@@ -96,7 +96,7 @@ export const DOMUS: Fors[] = [
       text: () => 'It is on her dining room wall, over the couch, looking very hard at the floor. The house was sold yesterday. The buyer is having lunch.',
       opts: [risk('Take up the floor before him.', check('oratory', 6), (s, c) => { keep(s, 'your aunt\'s fortune'); return j('The will, and her savings beside it', coin(s, c, 1200)); }, (s) => j('He takes it up when you have gone', str(s, 8))),
         risk('Come back tonight.', check('intrigue', 7), (s, c) => { keep(s, 'your aunt\'s fortune'); return j('Under the third tile', coin(s, c, 1200), str(s, 3)); }, (s) => j('He has a real goose', hp(s, -7), dig(s, -4)))] },
-    { id: 'fo_dl_cousin', p: 0.5, image: '👥', title: 'Sixteen Cousins', place: 'atrium',
+    { id: 'fo_dl_cousin', p: 0.5, image: '👥', title: 'Sixteen Cousins', place: 'dinner',
       text: () => 'They are all in your hall, and they have all brought their mothers. One of them has already picked up a vase and looked under it.',
       opts: [risk('Speak to them as a family.', check('oratory', 7), (s) => j('They cry, and go home as friends', cl(s, 4), inf(s, 2)), (s, c) => j('The vase goes first', coin(s, c, -160))),
         sure('Feed them.', (s) => { keep(s, 'sixteen fond cousins'); return j('They forget what they came for', cl(s, 3), str(s, 2)); }, costs(90)),
@@ -172,7 +172,7 @@ export const DOMUS: Fors[] = [
       opts: [sure('Give her the horse.', (s, c) => j('She is gone before you finish', likes(s, who(s, c), 28), dig(s, -1))),
         risk('Bet the neighbours on her.', 0.65, (s, c) => j('Past them all, plaits flying', coin(s, c, 340), likes(s, who(s, c), 15), pop(s, 3)), (s, c) => j('Second, and she cries with rage', coin(s, c, -160), likes(s, who(s, c), 8))),
         sure('Forbid it.', (s, c) => j('She rides him at night now', likes(s, who(s, c), -18)))] },
-    { id: 'fo_df_star', p: 0.7, cast: girl(6, 17), image: '✨', title: 'The Household God Has a New Hat', place: 'atrium', when: (s) => pagan(s),
+    { id: 'fo_df_star', p: 0.7, cast: girl(6, 17), image: '✨', title: 'The Household God Has a New Hat', place: 'nursery', when: (s) => pagan(s),
       text: (s, c) => `It is a very small hat, and it is wool. ${fn(who(s, c))} says that he told her he was cold. The priest comes at noon.`,
       opts: [risk('Leave it on him.', 0.65, (s, c) => j('The priest has never seen him look so pleased', likes(s, who(s, c), 15), str(s, -5)), (s, c) => j('The priest has. Two rams, please', likes(s, who(s, c), 10), coin(s, c, -130))),
         risk('Ask her what else he said.', 0.4, (s, c) => { keep(s, 'a household god in a hat'); return j('"Look behind me." An old purse', coin(s, c, 420), likes(s, who(s, c), 10)); }, (s, c) => j('"More hats"', likes(s, who(s, c), 10), str(s, -2)))] },
@@ -191,7 +191,7 @@ export const DOMUS: Fors[] = [
       text: () => 'Eleven steps, a stop, and eleven steps back. Every night since the Ides. You have no upstairs on that side.',
       opts: [risk('Lie in wait with a lamp.', edge('learning', 6, (s) => (trait(s, 'brave') ? 0.15 : 0)), (s) => { later(s, 'fo_dh_wall', 1); return j('A door you never saw, behind the plaster', str(s, 3)); }, (s) => j('The lamp goes out by itself', str(s, 9))),
         risk('Call in a priest.', 0.5, (s) => j('Beans, salt, and nine loud words. Silence', str(s, -5)), (s) => j('He leaves before the eleventh step', str(s, 7)), costs(50))] },
-    { id: 'fo_dh_wall', p: 0, image: '🧱', title: 'The Room Without a Door', place: 'library', after: ['fo_dh_voice'],
+    { id: 'fo_dh_wall', p: 0, when: freeborn, image: '🧱', title: 'The Room Without a Door', place: 'library', after: ['fo_dh_voice'],
       text: () => 'A bed, made. A cup. A window bricked up from inside. On the wall somebody has counted days, up to four thousand and two.',
       opts: [risk('Find out who.', check('learning', 7), (s) => { keep(s, 'the story of the hidden room'); return j('Your great-grandfather\'s brother. His wife hid him, and forgot', inf(s, 5), dig(s, 3)); }, (s) => j('Nobody in the family will speak of it', str(s, 6))),
         sure('Burn the bed, and bury the cup.', (s) => j('The steps stop', str(s, -8))),
@@ -204,7 +204,7 @@ export const DOMUS: Fors[] = [
       text: () => 'You had a warm floor laid, and now the fish pond is boiling, there is smoke from the library, and the builder is at the sea.',
       opts: [risk('Crawl in, and shut the flue.', edge('stewardship', 6, young), (s) => j('Black as a boot, and master of your house', str(s, -4), dig(s, 1)), (s) => { keep(s, 'no eyebrows to speak of'); return j('It opens again with a bang', hp(s, -10)); }),
         risk('Ask forty people to a hot bath.', check('oratory', 5), (s) => j('They talk of it all winter', pop(s, 5), inf(s, 3)), (s, c) => j('The library goes', coin(s, c, -320), pop(s, 2)))] },
-    { id: 'fo_dh_mosaic', p: 0.7, image: '🖌', title: 'Under the Dining Room', place: 'dinner', when: (s) => years(s, -150),
+    { id: 'fo_dh_mosaic', p: 0.7, image: '🖌', title: 'Under the Dining Room', place: 'dinner', when: (s) => freeborn(s) && years(s, -150),
       text: () => 'A tile came up, and there is an older floor below: a man who looks like you is being eaten by a very happy fish.',
       opts: [risk('Take up the rest.', 0.65, (s) => { keep(s, 'the floor with the happy fish'); return j('Forty guests a month come to see it', dig(s, 6), inf(s, 3)); }, (s, c) => j('The wall was standing on it', coin(s, c, -350)), costs(60)),
         risk('Ask your father\'s old friends.', check('intrigue', 6), (s) => j('"So you have found him," they say', inf(s, 7), str(s, 3)), (s) => j('They change the subject, all of them', str(s, 4)))] },
@@ -227,7 +227,7 @@ export const DOMUS: Fors[] = [
       text: () => 'It is crying. There is a ring sewn into the blanket, with a crest that you nearly know. The street is empty, too empty.',
       opts: [sure('Take the child in.', (s) => { keep(s, 'a foundling with a noble ring'); later(s, 'fo_du_mother', 8); return j('It stops crying at once, and starts at midnight', pop(s, 4), str(s, 3)); }),
         risk('Wait, hidden, for who comes back.', check('intrigue', 6), (s) => j('A nurse, weeping. A great house owes you silence', inf(s, 10)), (s) => j('Only a dog. You bring the child in, blue', str(s, 6), keep(s, 'a foundling with a noble ring')))] },
-    { id: 'fo_du_mother', p: 0, when: (s) => kept(s, 'a foundling with a noble ring'), cast: man(), image: '💍', title: 'She Has Come for the Child', place: 'atrium',
+    { id: 'fo_du_mother', p: 0, when: (s) => kept(s, 'a foundling with a noble ring'), cast: man(), image: '💍', title: 'She Has Come for the Child', place: 'doorstep',
       text: (s, c) => `She is ${nm(s, c)}'s sister, and she has come on foot. She does not ask. She stands and looks at it, asleep on your cook.`,
       opts: [sure('Put the child in her arms.', (s, c) => { lose(s, 'a foundling with a noble ring'); return j('Her brother learns who kept the secret', likes(s, who(s, c), 25), inf(s, 6)); }),
         risk('Offer her a place in the house.', 0.7, (s) => { lose(s, 'a foundling with a noble ring'); return j('A new nurse. Nobody asks', cl(s, 1), pop(s, 2), str(s, -6)); }, (s, c) => j('Her brother finds her here', likes(s, who(s, c), -25), dig(s, -3)))] },
@@ -258,16 +258,16 @@ export const DOMUS: Fors[] = [
   ]),
   // ————— the great ones of a house —————
   ...group('do_great', house, [
-    { id: 'fo_dz_brother', p: 0.4, great: true, when: (s) => yrs(s) >= 24 && yrs(s) <= 60, image: '👥', title: 'He Has Your Father\'s Hands', place: 'atrium',
+    { id: 'fo_dz_brother', p: 0.4, great: true, when: (s) => freeborn(s) && yrs(s) >= 24 && yrs(s) <= 60, image: '👥', title: 'He Has Your Father\'s Hands', place: 'morning',
       text: () => 'A farmer from the hills, about your age. Your father had another house there, he says, for nine summers. He wants nothing. He wanted to see you.',
       opts: [sure('"Brother." Sit him at your table.', (s) => { keep(s, 'a brother from the hills'); return j('He brings forty strong cousins with him', cl(s, 12), str(s, -10), dig(s, -3)); }),
         risk('Ask for proof.', 0.6, (s) => { keep(s, 'a brother from the hills'); return j('A letter in your father\'s hand. You read it standing', cl(s, 8), str(s, 5)); }, (s) => j('He looks at you, and goes. It was true', str(s, 16)))] },
-    { id: 'fo_dz_fire', p: 0.3, great: true, when: (s) => has$(s, 500), image: '🔥', title: 'Your House Is on Fire', place: 'atrium',
+    { id: 'fo_dz_fire', p: 0.3, great: true, when: (s) => freeborn(s) && has$(s, 500), image: '🔥', title: 'Your House Is on Fire', place: 'chamber',
       text: () => 'You wake coughing. The stairs are alight. You have two arms. There is the strongbox, and there are your fathers\' masks, and there is the old nurse.',
       opts: [risk('The nurse.', 0.85, (s, c) => { keep(s, 'the smell of smoke'); return j('She beats you with her stick for being slow', coin(s, c, -900), pop(s, 12), str(s, -5)); }, (s, c) => j('A beam falls. You both live', coin(s, c, -900), hp(s, -22), pop(s, 14))),
         risk('The masks.', 0.75, (s, c) => j('Three hundred years, under one arm', dig(s, 16), coin(s, c, -900), str(s, 10)), (s, c) => j('Wax burns', coin(s, c, -900), dig(s, -8), str(s, 12))),
         risk('The strongbox.', 0.8, (s) => j('Not a coin is lost. She got out alone', pop(s, -6), str(s, 6)), (s, c) => j('It is too heavy', coin(s, c, -900), hp(s, -10)))] },
-    { id: 'fo_dz_oath', p: 0.35, great: true, cast: man(), when: (s) => inRome(s), image: '💍', title: 'He Was Promised You', place: 'study',
+    { id: 'fo_dz_oath', p: 0.35, great: true, cast: man(), when: (s) => freeborn(s) && inRome(s), image: '💍', title: 'He Was Promised You', place: 'study',
       text: (s, c) => `${nm(s, c)} has your grandfather's oath: whoever holds this ring may ask one thing of your house. He puts the ring on the table. He asks for your house.`,
       opts: [risk('Give him another thing instead.', check('oratory', 9), (s, c) => { keep(s, 'your grandfather\'s oath, paid'); return j('Your friendship, he says at last. It was a test', likes(s, who(s, c), 40), inf(s, 14)); }, (s, c) => j('He takes money, all he can carry', coin(s, c, -2000), likes(s, who(s, c), -10))),
         sure('An oath is an oath. Pay him its worth.', (s, c) => j('Rome talks of it for a year', coin(s, c, -2000), dig(s, 20), likes(s, who(s, c), 20))),
@@ -277,7 +277,7 @@ export const DOMUS: Fors[] = [
       opts: [risk('Nurse him yourself.', 0.6, (s) => { keep(s, 'a doorkeeper you nursed'); return j('He lives. The street never forgets it', pop(s, 9), cl(s, 3)); }, (s) => j('He lives. You nearly do not', hp(s, -20), pop(s, 7))),
         risk('Shut the gates, and wait.', 0.7, (s) => j('Forty days of beans', str(s, 5), hp(s, -2)), (s) => j('It was already inside', hp(s, -15))),
         sure('Send him away, and burn his bed.', (s) => j('He is well again in a week, elsewhere', str(s, 6), pop(s, -4)))] },
-    { id: 'fo_dz_portrait', p: 0.7, image: '🗿', title: 'The Mask with No Name', place: 'atrium',
+    { id: 'fo_dz_portrait', p: 0.7, when: freeborn, image: '🗿', title: 'The Mask with No Name', place: 'library',
       text: () => 'There is one more ancestor on the shelf than there was yesterday. The wax is old. He has your chin, and somebody has scratched out his label.',
       opts: [risk('Find out who he was.', check('learning', 7), (s) => { keep(s, 'an ancestor given back'); return j('A hero, struck out for love. You put his name back', dig(s, 9)); }, (s) => j('A traitor, and now everybody knows', dig(s, -6))),
         risk('Find out who put him there.', check('intrigue', 7), (s) => j('The old gardener. He is a cousin', cl(s, 2), inf(s, 3)), (s) => j('Tomorrow there are two', str(s, 7)))] },

@@ -12,8 +12,9 @@ import type { Role } from '../ranks';
 
 export { fx, age, player, shortName };
 export type Ctx = Record<string, string | number>;
-/** Where it happens: one of the drawn places (ui/placeArt.ts). Away from Rome it becomes what stands for it there. */
-export type Where = 'atrium' | 'porch' | 'garden' | 'study' | 'dinner' | 'sickroom' | 'nursery' | 'street' | 'forum' | 'court' | 'curia' | 'campus' | 'temple' | 'baths' | 'circus' | 'arena' | 'theatre' | 'school'
+/** Where it happens: one of the drawn places (ui/placeArt.ts). Away from Rome it becomes what stands for it there.
+ *  Not the general atrium, porch and forum: those head enough scenes (tests/r552.test.ts) */
+export type Where = 'garden' | 'study' | 'dinner' | 'sickroom' | 'nursery' | 'street' | 'court' | 'curia' | 'campus' | 'temple' | 'baths' | 'circus' | 'arena' | 'theatre' | 'school'
   | 'palace' | 'hall' | 'farm' | 'road' | 'harbour' | 'ship' | 'town' | 'camp' | 'tent' | 'prison' | 'tomb' | 'morning' | 'loom' | 'library' | 'desk' | 'kitchen' | 'chamber' | 'summer' | 'doorstep' | 'tavern' | 'rostra' | 'basilica'
   | 'steps' | 'comitium' | 'portico' | 'cloakroom' | 'docks' | 'yard' | 'highway' | 'watchfires' | 'field' | 'siege' | 'river' | 'mess' | 'barrack' | 'bank' | 'roofs' | 'mars';
 
@@ -70,6 +71,8 @@ export function senator(s: GameState): boolean { return !!player(s).senator && !
 export function caesar(s: GameState): boolean { return isPrinceps(s); }
 /** a man of money and no senator */
 export function knight(s: GameState): boolean { return !player(s).senator && !s.player.soldier && !isPrinceps(s) && netWorth(s) >= 60_000; }
+/** born free: he has forefathers to speak of */
+export function freeborn(s: GameState): boolean { return !freedman(s); }
 export function freedman(s: GameState): boolean { return s.sflags.background === 'libertus' && s.player.generation === 1; }
 /** he lives in his own town, not in Rome */
 export function townsman(s: GameState): boolean { return homeTownMan(s); }

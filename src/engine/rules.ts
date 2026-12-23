@@ -9,7 +9,7 @@ export const RULE_KEYS = ['pace', 'mortality', 'frontiers', 'rivals', 'chance'] 
 export type RuleKey = (typeof RULE_KEYS)[number];
 export const RULE_LEVELS: RuleLevel[] = ['low', 'normal', 'high'];
 
-export const DEFAULT_RULES: GameRules = { pace: 'normal', mortality: 'normal', frontiers: 'normal', rivals: 'normal', chance: 'normal' };
+export const DEFAULT_RULES: GameRules = { pace: 'normal', mortality: 'normal', frontiers: 'normal', rivals: 'normal' };
 
 /** The factor each dial puts on the thing it moves: the chance of a random scene each month (0.3 at normal), each
  *  person's yearly chance of death, each frontier's yearly chance of war (and the foreign powers' raids), and the

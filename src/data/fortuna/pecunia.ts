@@ -1,6 +1,6 @@
 // The sets of money (R726): the ship, the partner, the tenement, the land, the lender, the false seal, the steward. For any man
 // with something to lose, in the Senate or out of it. Each life draws three.
-import { been, check, chose, cl, coin, costs, den, dig, edge, gainProperty, group, has$, home, hp, inf, inRome, j, keep, kept, knight, land, later, likes, lose, loseProperty, man, nm, owe, owns, pop, repair, risk, skill, str, sum, sure, who, years, young, type Ctx, type Fors } from './types';
+import { freeborn, been, check, chose, cl, coin, costs, den, dig, edge, gainProperty, group, has$, home, hp, inf, inRome, j, keep, kept, knight, land, later, likes, lose, loseProperty, man, nm, owe, owns, pop, repair, risk, skill, str, sum, sure, who, years, young, type Ctx, type Fors } from './types';
 import type { GameState } from '../../engine/types';
 
 const means = (s: GameState): boolean => home(s) && !s.player.soldier && has$(s, 300);
@@ -109,7 +109,7 @@ export const PECUNIA: Fors[] = [
   ]),
   // ————— the lender —————
   ...group('mo_lender', (s) => home(s) && !s.player.soldier, [
-    { id: 'fo_mn_tablet', p: 1, image: '🧾', title: 'Your Grandfather Owed Him', place: 'morning', after: ['fo_mn_dog', 'fo_mn_ledger'],
+    { id: 'fo_mn_tablet', p: 1, when: freeborn, image: '🧾', title: 'Your Grandfather Owed Him', place: 'morning', after: ['fo_mn_dog', 'fo_mn_ledger'],
       text: (_s, c) => `A polite man unrolls a debt sixty years old. ${den(sum(c, 60))} then. With the interest, ${den(sum(c, 480))}.`,
       opts: [risk('Read it very slowly.', check('learning', 6), (s) => j('It is signed in a month that had no such day', dig(s, 3), str(s, -3)), (s, c) => j('It is good', coin(s, c, -240), str(s, 3))),
         risk('Offer him the sixty.', check('stewardship', 6), (s, c) => j('He takes it like a man who expected nothing', coin(s, c, -60)), (s) => j('He goes to your friends with it', dig(s, -5))),

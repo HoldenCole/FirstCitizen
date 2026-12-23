@@ -45,7 +45,7 @@ export const SENATOR: Fors[] = [
       text: (s, c) => `It is ${nm(s, c)} who has your letters. He opens the door himself, in his slippers, and sees you, and does not blink.`,
       opts: [risk('Trade him a secret of his own.', check('intrigue', 8), (s, c) => j('Letter for letter', inf(s, 8), likes(s, who(s, c), 8)), (s, c) => j('He has none left to fear', dig(s, -5), likes(s, who(s, c), -5))),
         risk('Shame him before his wife.', check('oratory', 7), (s, c) => j('She fetches the box herself', dig(s, 3), likes(s, who(s, c), -20)), (s) => j('She has read them. She laughs', dig(s, -6)))] },
-    { id: 'fo_sl_read', p: 0.7, image: '🗣', title: 'They Are Reading You Aloud', place: 'forum', when: (s) => been(s, 'fo_sl_gone') && !kept(s, 'your own letters, burnt'),
+    { id: 'fo_sl_read', p: 0.7, image: '🗣', title: 'They Are Reading You Aloud', place: 'steps', when: (s) => been(s, 'fo_sl_gone') && !kept(s, 'your own letters, burnt'),
       text: () => 'A crowd at the fish steps, and a boy on a barrel with your letter. He has come to what you think of the consul.',
       opts: [risk('Climb up and finish it yourself.', check('oratory', 7), (s) => j('You do the consul\'s voice. They adore you', pop(s, 9), side(s, 'optimates', -5)), (s) => j('The consul is in the crowd', dig(s, -6))),
         sure('Buy the barrel, the boy and the letter.', (s) => { keep(s, 'a boy who reads aloud'); return j('He asks if there are more', cl(s, 1), str(s, 1)); }, costs(120))] },
@@ -60,7 +60,7 @@ export const SENATOR: Fors[] = [
   ]),
   // ————— the statue —————
   ...group('sn_statue', (s) => inSenate(s) && years(s, -338), [
-    { id: 'fo_st_offer', p: 1, image: '🗽', title: 'They Want to Put You in Bronze', place: 'forum', after: ['fo_st_nose', 'fo_st_beard', 'fo_st_melt'], when: (s) => s.player.popularity >= 10,
+    { id: 'fo_st_offer', p: 1, image: '🗽', title: 'They Want to Put You in Bronze', place: 'basilica', after: ['fo_st_nose', 'fo_st_beard', 'fo_st_melt'], when: (s) => s.player.popularity >= 10,
       text: () => 'The fullers\' guild has voted you a statue, life size, by the fish market. They have voted; you are to pay.',
       opts: [risk('Pay, and pose for it.', 0.7, (s) => { keep(s, 'a statue by the fish market'); return j('It has your chin', dig(s, 6), pop(s, 2)); }, (s) => { keep(s, 'a statue by the fish market'); return j('It has somebody\'s chin', dig(s, 1), pop(s, 3)); }, costs(300)),
         sure('"Better they ask why there is none."', (s) => j('It is repeated everywhere', dig(s, 3), pop(s, 1)))] },
@@ -111,7 +111,7 @@ export const SENATOR: Fors[] = [
   ]),
   // ————— the king's envoys —————
   ...group('sn_envoys', (s) => inSenate(s) && years(s, -300, 400), [
-    { id: 'fo_se_leopard', p: 1, image: '🎁', title: 'It Is for You, They Say', place: 'atrium', after: ['fo_se_word', 'fo_se_leopard_out'],
+    { id: 'fo_se_leopard', p: 1, image: '🎁', title: 'It Is for You, They Say', place: 'morning', after: ['fo_se_word', 'fo_se_leopard_out'],
       text: () => 'Six men in trousers, bowing. In the cage is a leopard, a gift from their king. He has a small matter before the Senate.',
       opts: [sure('Keep the leopard.', (s) => { keep(s, 'a leopard'); later(s, 'fo_se_leopard_out', 3); return j('It looks at your cook', dig(s, 4), pop(s, 3)); }),
         risk('Refuse it before witnesses.', 0.8, (s) => j('You are praised, and slightly hated', dig(s, 6), inf(s, -2)), (s) => j('They take it to your rival', dig(s, 1), str(s, 5))),
@@ -124,7 +124,7 @@ export const SENATOR: Fors[] = [
       text: () => 'The envoy says a long sentence. The interpreter says: "He greets you." You know enough of the tongue to know better.',
       opts: [risk('Say what he really said.', check('learning', 7), (s) => j('He called the consul a wet hen. War is put off', dig(s, 7), skill(s, 'learning')), (s) => j('It was "hen" in the good sense', dig(s, -5))),
         risk('Catch the interpreter outside.', check('intrigue', 7), (s) => { keep(s, 'an interpreter in your pay'); return j('He works for you now', inf(s, 8)); }, (s) => j('He works for everybody', inf(s, -2)))] },
-    { id: 'fo_se_prince', p: 0.7, image: '👦', title: 'The King\'s Youngest Son', place: 'atrium', after: ['fo_se_prince_runs'],
+    { id: 'fo_se_prince', p: 0.7, image: '👦', title: 'The King\'s Youngest Son', place: 'garden', after: ['fo_se_prince_runs'],
       text: () => 'He is eleven, he is a hostage, and the Senate has nowhere to put him. He has bitten two magistrates. They all look at you.',
       opts: [sure('Take him home.', (s) => { keep(s, 'a king\'s son in your house'); later(s, 'fo_se_prince_runs', 5); return j('He sleeps in the stable, by choice', dig(s, 3), str(s, 3)); }),
         risk('Bite him back.', 0.5, (s) => j('He laughs, for the first time', pop(s, 4), dig(s, 1)), (s) => j('It is discussed for a month', dig(s, -5)))] },
@@ -139,12 +139,12 @@ export const SENATOR: Fors[] = [
   ]),
   // ————— the people have a hero —————
   ...group('sn_hero', inSenate, [
-    { id: 'fo_sh_baker', p: 1, image: '🍞', title: 'The Baker Can Talk', place: 'forum', after: ['fo_sh_window', 'fo_sh_bread', 'fo_sh_brother'],
+    { id: 'fo_sh_baker', p: 1, image: '🍞', title: 'The Baker Can Talk', place: 'rostra', after: ['fo_sh_window', 'fo_sh_bread', 'fo_sh_brother'],
       text: () => 'Four hundred people are listening to a man with flour in his hair. He is funny, he is angry, and he is talking about you.',
       opts: [risk('Answer him, there and then.', check('oratory', 8), (s) => { keep(s, 'the respect of a baker'); return j('He wipes his hand, and offers it', pop(s, 9)); }, (s) => j('He finishes your sentences for you', pop(s, -7))),
         risk('Buy all his bread for a year.', 0.55, (s) => j('He is too busy to talk', pop(s, 2), inf(s, 3)), (s) => j('He hands it out, and says who paid', pop(s, 4), dig(s, -3)), costs(260))] },
     { id: 'fo_sh_window', p: 0.6, image: '🪨', title: 'A Stone with a Note', place: 'study', when: (s) => been(s, 'fo_sh_baker'),
-      text: () => 'It came through the shutter and broke a bust of your grandfather. The note says: "Tomorrow, all of us." The spelling is good.',
+      text: () => 'It came through the shutter and broke a good Greek vase. The note says: "Tomorrow, all of us." The spelling is good.',
       opts: [risk('Open the doors and set out tables.', 0.65, (s) => j('All of them. They bring their mothers', pop(s, 11), cl(s, 3)), (s, c) => j('They take the tables too', coin(s, c, -260), pop(s, 2)), costs(180)),
         risk('Fill the hall with your men.', check('martial', 6), (s) => j('Nobody comes in. Nobody cheers either', dig(s, 2), pop(s, -4)), (s) => j('One of your men throws first', pop(s, -10), hp(s, -5)))] },
     { id: 'fo_sh_bread', p: 0.6, image: '🍞', title: 'There Is No Flour in Rome', place: 'street',
@@ -230,7 +230,7 @@ export const SENATOR: Fors[] = [
       text: () => 'You had just called on Jupiter to witness it. There is a hole in the roof, a smell of burning, and a great silence.',
       opts: [risk('"He agrees," you say.', check('oratory', 6), (s) => { keep(s, 'the story of the thunderbolt'); return j('You carry the vote without a count', dig(s, 9), inf(s, 5)); }, (s) => j('He does it again', dig(s, -5), hp(s, -4))),
         sure('Sit down, and vow him an ox.', (s) => j('It seems the least one can do', str(s, 2), dig(s, 1)), costs(120))] },
-    { id: 'fo_so_blood', p: 0.6, image: '🌧', title: 'It Is Raining Red', place: 'forum',
+    { id: 'fo_so_blood', p: 0.6, image: '🌧', title: 'It Is Raining Red', place: 'comitium',
       text: () => 'It is on the togas and the statues and in the soup. Women are screaming. You put out your tongue: it tastes of clay.',
       opts: [risk('Shout that it is only sand.', check('learning', 7), (s) => j('A Greek agrees with you. They calm down', dig(s, 4)), (s) => j('They throw it at you', pop(s, -5), hp(s, -3))),
         risk('Buy white wool, fast.', check('stewardship', 6), (s, c) => j('Every toga in Rome is ruined but yours', coin(s, c, 550)), (s) => j('It rains again', str(s, 4)), costs(150))] },
@@ -242,7 +242,7 @@ export const SENATOR: Fors[] = [
       opts: [risk('Go to the consul, now.', 0.8, (s, c) => { keep(s, 'the thanks of a consul'); return j('Nine arrests before breakfast', dig(s, 22), inf(s, 12), likes(s, who(s, c), -40)); }, (s) => j('They were quicker, and they saw you', hp(s, -22), dig(s, 6))),
         risk('Take the dagger.', 0.3, (s, c) => j('It is done. The new men remember you', inf(s, 25), dig(s, -6), likes(s, who(s, c), 30)), (s) => j('One of the nine was the consul\'s', dig(s, -25), hp(s, -10))),
         sure('You were asleep. You heard nothing.', (s) => j('You hear it with everybody else, at noon', str(s, 15)))] },
-    { id: 'fo_sg_fire', p: 0.35, great: true, image: '🔥', title: 'The Forum Is Burning', place: 'forum',
+    { id: 'fo_sg_fire', p: 0.35, great: true, image: '🔥', title: 'The Forum Is Burning', place: 'steps',
       text: () => 'The records of the state are in there, and the wind is wrong. The magistrates have run. Two thousand people are looking for somebody to look at.',
       opts: [risk('Take command.', check('stewardship', 8), (s) => { keep(s, 'the night of the fire'); return j('A line of buckets, a mile long. It holds', dig(s, 20), pop(s, 15)); }, (s) => { keep(s, 'a burnt hand'); return j('It is lost, but they saw you try', hp(s, -14), pop(s, 10)); }),
         risk('Save one thing: the debt rolls.', check('martial', 7), (s) => j('Half the city is grateful', pop(s, 20), inf(s, 8), side(s, 'optimates', -8)), (s) => j('You come out with laundry lists', hp(s, -12), dig(s, -2)))] },

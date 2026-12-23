@@ -1,5 +1,5 @@
 // The sets of the street (R726): for any grown man at his own hearth, rich or poor. Each life draws four.
-import { been, check, chose, cl, coin, costs, den, dig, edge, group, home, hp, inf, inRome, j, keep, kept, later, lose, man, me, likes, nm, pop, risk, skill, str, sum, sure, who, winter, years, young, yrs, type Fors } from './types';
+import { freeborn, been, check, chose, cl, coin, costs, den, dig, edge, group, home, hp, inf, inRome, j, keep, kept, later, lose, man, me, likes, nm, pop, risk, skill, str, sum, sure, who, winter, years, young, yrs, type Fors } from './types';
 import type { GameState } from '../../engine/types';
 
 const here = (s: GameState): boolean => home(s) && !s.player.soldier;
@@ -182,7 +182,7 @@ export const URBS: Fors[] = [
       opts: [sure('Let them all in.', (s) => j('They walk past it on tiptoe', pop(s, 8), str(s, -3))),
         risk('Sell seats.', check('stewardship', 6), (s, c) => j('Sold out until it drops', coin(s, c, 420)), (s, c) => j('It drops on the first row', coin(s, c, -40), pop(s, -3))),
         risk('Offer it to a great lady.', 0.6, (s) => { lose(s, 'something growing by the wall'); return j('She sends a carriage for it, and for you', inf(s, 10)); }, (s) => j('It bites her', dig(s, -4), pop(s, 2)))] },
-    { id: 'fo_ug_smell', p: 0.7, image: '🌬', title: 'What Is That Smell?', place: 'summer',
+    { id: 'fo_ug_smell', p: 0.7, when: freeborn, image: '🌬', title: 'What Is That Smell?', place: 'summer',
       text: () => 'It is sweet, and then it is not. It is somewhere in your garden. The dog will not go past the pear tree. The guests are on the way.',
       opts: [risk('Dig under the pear tree.', 0.5, (s, c) => j('A cheese, buried by your grandfather. It is superb', coin(s, c, 160), pop(s, 2)), (s) => j('You put the earth back, and tell nobody', str(s, 11))),
         risk('Burn incense, and talk loudly.', check('oratory', 6), (s) => j('They ask where you buy it', dig(s, 2)), (s) => j('They remember other dinners', dig(s, -3)))] },
@@ -190,7 +190,7 @@ export const URBS: Fors[] = [
       text: () => 'White, firm and beautiful, and there is dinner for ten. Your neighbour says that they are the good ones. He says that he is not hungry.',
       opts: [risk('Eat them.', edge('learning', 5, () => 0.05), (s) => j('The good ones. He was only being polite', str(s, -6), pop(s, 1)), (s) => j('The other ones', hp(s, -20))),
         risk('Sell them at the gate.', 0.7, (s, c) => j('A cook runs off with them, singing', coin(s, c, 60)), (s) => j('Three people are ill, and ask for you', pop(s, -6)))] },
-    { id: 'fo_ug_tree', p: 0.7, image: '🌲', title: 'They Want to Cut It Down', place: 'garden', cast: man(),
+    { id: 'fo_ug_tree', p: 0.7, when: freeborn, image: '🌲', title: 'They Want to Cut It Down', place: 'garden', cast: man(),
       text: (s, c) => `It was planted the day that ${me(s).praenomen}, your great-grandfather, came home. ${nm(s, c)} wants the ground for his new gate. The men have brought saws.`,
       opts: [risk('Climb it, and stay there.', 0.6, (s, c) => { keep(s, 'the tree you sat in'); return j('Two days. Women send up soup. He gives in', pop(s, 9), likes(s, who(s, c), -6)); }, (s) => j('They saw round you', hp(s, -8), pop(s, 4))),
         sure('Name a price for it.', (s, c) => j('You keep one branch', coin(s, c, 480), str(s, 6), likes(s, who(s, c), 6)))] },
