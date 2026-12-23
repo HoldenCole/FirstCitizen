@@ -77,7 +77,7 @@
 .stemma-box { height: max(420px, calc(100vh - 236px)); max-height: none; display: grid; place-content: safe center; }
 @media (max-width: 720px) { .stemma-box { height: 62vh; } }
 /* the chamber, as large as the window leaves it; with a motion before the House, the motion beside it */
-.house-seats { border-top: 0; padding-top: 0; } .house-seats .curia > svg { max-width: min(100%, calc((100vh - 330px) * 1.81)); min-width: min(100%, 560px); }
+.house-seats { border-top: 0; padding-top: 0; }
 @media (min-width: 1200px) {
   .house.has-motion { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); column-gap: 36px; align-items: start; }
   .house.has-motion > .house-seats { position: sticky; top: 0; }

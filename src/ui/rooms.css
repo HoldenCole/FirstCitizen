@@ -1,0 +1,25 @@
+/* The Senate house (ui/curia.tsx), a man's own page (ui/overview.tsx) and the answer to an action (ui/answer.tsx). */
+.curia-hall { position: relative; width: 100%; max-height: calc(100vh - 250px); margin: 0 auto; }
+.curia .curia-hall > svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; display: block; will-change: transform; }
+@media (max-width: 1199px), (max-height: 640px) { .curia-hall { max-height: none; } }
+.curia-room text { font-family: var(--body); }
+.curia-n { font-family: var(--head) !important; font-size: 27px; font-variant-numeric: lining-nums; }
+.curia-name { font-size: 20px; fill: inherit; } .curia-chief .curia-name, .afoot > .curia-name { fill: var(--ink); }
+.curia-chief .curia-name { paint-order: stroke; stroke: var(--ts-stone); stroke-width: 4px; stroke-linejoin: round; }
+.curia-vote { font-family: var(--head) !important; font-size: 32px; font-variant-numeric: lining-nums; }
+.curia-man { transition: transform 1.7s cubic-bezier(.45,.05,.4,1), opacity .4s; }
+.curia-man, .curia-chief { transform-box: view-box; transform-origin: 0 0; }
+.curia-chief { cursor: pointer; transition: transform 1.7s cubic-bezier(.45,.05,.4,1); }
+.curia-line-me { fill: none; stroke: var(--rubric); stroke-width: 5; stroke-linecap: round; } .curia-line-own { fill: none; stroke-width: 3; stroke-linecap: round; opacity: .8; }
+.m-you { --sn-cloth: var(--ts-glint); } .m-kin { --sn-cloth: #b79bb0; } .m-debtor { --sn-cloth: #d9b45a; }
+html[data-theme="dark"] .m-you { --sn-cloth: #ecdcb8; } html[data-theme="dark"] .m-kin { --sn-cloth: #86637d; } html[data-theme="dark"] .m-debtor { --sn-cloth: #b08a3a; }
+html[data-still] :is(.curia-man, .curia-chief) { transition: none; } @media (prefers-reduced-motion: reduce) { .curia-man, .curia-chief { transition: none; } }
+.curia .curia-legend svg.curia-key { display: inline-block; width: 0.8rem; height: 1.7rem; margin: 0 5px 0 0; vertical-align: -8px; color: var(--ink-2); } .curia-key.no { margin: 0 0 0 5px !important; } .curia-key.aye { color: var(--good) !important; } .curia-key.no { color: var(--rubric) !important; }
+.curia-do { font: inherit; background: none; border: 0; padding: 4px 0; color: var(--rubric); cursor: pointer; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 4px; } .curia-do:hover, .curia-do:focus-visible { text-decoration-color: currentColor; }
+@media (max-width: 720px) { .curia-do { min-height: 40px; } }
+.curia-you { font-size: 19px; font-weight: 600; fill: var(--rubric); paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; transform-box: view-box; transform-origin: 0 0; transition: transform 1.7s cubic-bezier(.45,.05,.4,1); } html[data-still] .curia-you { transition: none; }
+/* the three who lead, under their own benches */
+.house-seats .bloc-heads { display: grid; grid-template-columns: repeat(3, minmax(0, auto)); justify-content: space-evenly; gap: 10px 20px; }
+.house.has-motion .bloc-heads > div { flex-direction: column; align-items: flex-start; gap: 5px; line-height: 1.3; }
+@media (max-width: 720px) { .house-seats .bloc-heads { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .house-seats .bloc-heads > div { flex-direction: column; align-items: center; text-align: center; gap: 5px; line-height: 1.25; } }
+.curia-room.narrow :is(.curia-name, .curia-you) { font-size: 22px; }

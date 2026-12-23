@@ -48,7 +48,7 @@ export function Senate({ s }: { s: GameState }) {
         <div class="spread"><h3>{m ? 'How it stands' : 'No motion is before the House this month'}</h3><span class="small muted">{total} senators</span></div>
         <SenateSeats s={s} />
         <div class="bloc-heads">
-          {FACTIONS.map((f) => {
+          {(['populares', 'moderates', 'optimates'] as const).map((f) => {
             const l = factionLeader(s, f);
             return <div key={f} data-tip="To lead a bloc you need rank 3+ (praetorian), standing 60+ with the faction, and a stronger claim (dignitas, rank, standing) than its senior man. A leader's vote swings about 12% of the bloc, adds +3 at elections and 2 influence a month.">
               {l && <Portrait p={l} s={s} tiny />}
