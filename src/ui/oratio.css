@@ -1,0 +1,54 @@
+/* The game of words (ui/oratio.tsx): the room, the benches as buttons over it, and what can be done under it. */
+.modal.modal-stage:has(.or) { display: flex; flex-direction: column; }
+.or { flex: 1 1 100%; min-height: 0; display: flex; flex-direction: column; }
+.or-tally { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 26rem) minmax(0, 1fr); gap: 18px; align-items: center; padding: 8px 32px; font-family: var(--head); font-size: 1.12rem; font-variant-numeric: lining-nums; }
+.or-tally > span:first-child { text-align: right; color: var(--ink); } .or-tally > span:last-child { color: var(--ink-soft); }
+.or-beam { position: relative; height: 7px; background: color-mix(in srgb, var(--ink-soft) 38%, transparent); } .or-beam i { display: block; height: 100%; background: var(--rubric); transition: width 0.9s cubic-bezier(.4, 0, .3, 1); }
+.or-beam::after { content: ''; position: absolute; left: 50%; top: -5px; bottom: -5px; width: 2px; background: var(--ink); }
+.or-hall { flex: 1 1 0; min-height: 0; position: relative; container-type: size; background: var(--ts-stone); border-top: 1px solid var(--rule); border-bottom: 3px solid var(--rubric); overflow: hidden; }
+.or-sheet { --sw: min(100cqw, 100cqh * var(--or-w) / var(--or-h)); position: absolute; left: 50%; top: 0; width: var(--sw); height: calc(var(--sw) * var(--or-h) / var(--or-w)); transform: translateX(-50%); }
+.or-sheet > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+.or-people g { transform-box: view-box; transform-origin: 0 0; }
+.or-man { color: transparent; transition: transform 0.8s cubic-bezier(.4, 0, .3, 1); } .or-curia .or-man { color: var(--ts-red); }
+.or-man use { transition: opacity 0.3s; }
+.or-man.with { --sn-cloth: #fffaf0; } .or-man.even { --sn-cloth: #cfc3ae; } .or-man.off { --sn-cloth: #8f8371; } .or-contio .or-man.off { opacity: 0.72; }
+html[data-theme="dark"] .or-man.with { --sn-cloth: #f0dfba; } html[data-theme="dark"] .or-man.even { --sn-cloth: #8d7a62; } html[data-theme="dark"] .or-man.off { --sn-cloth: #4a3d33; }
+.or-you, .or-foe, .or-known { transition: transform 0.9s cubic-bezier(.4, 0, .3, 1); } .or-mine { fill: none; stroke: var(--rubric); stroke-width: 5; stroke-linecap: round; }
+.or-known.lost { opacity: 0.55; }
+.or-guard { fill: none; stroke: var(--gold); stroke-width: 5; stroke-linecap: round; }
+.or-bench { position: absolute; padding: 0; border: 0; background: none; font: inherit; color: var(--ink); cursor: pointer; display: flex; align-items: flex-start; justify-content: center; box-sizing: border-box; }
+.or-bench:disabled { cursor: default; }
+.or-lab { display: block; max-width: 100%; padding: 1px 5px 3px; background: color-mix(in srgb, var(--paper-hi) 88%, transparent); text-align: center; font-size: 0.86rem; line-height: 1.22; border-bottom: 2px solid transparent; }
+.or-lab > * { display: block; } .or-lab b { font-family: var(--head); font-weight: 400; font-size: 1rem; } .or-n { font-variant-numeric: lining-nums; } .or-n i { color: var(--ink-soft); } .or-m { font-style: italic; } .or-m.won { color: var(--good); } .or-m.lost { color: var(--ink-soft); }
+.or-see { font-variant-numeric: lining-nums; font-size: 1rem; } .or-see em { font-style: normal; color: var(--good); font-weight: 600; } .or-why { color: var(--ink-soft); font-style: italic; }
+.or-hit { color: var(--rubric); font-weight: 600; font-variant-numeric: lining-nums; } .or-hit::before { content: 'he: '; font-weight: 400; }
+.or-bench.can .or-lab { border-bottom-color: color-mix(in srgb, var(--rubric) 45%, transparent); } .or-bench.no { cursor: default; } .or-bench.no .or-lab { opacity: 0.75; }
+.or-bench.on .or-lab, .or-bench:not(:disabled):is(:hover, :focus-visible) .or-lab { border-bottom-color: var(--rubric); background: var(--paper-hi); } .or-bench:focus-visible { outline: 2px solid var(--rubric); outline-offset: -2px; }
+.or-fly { position: absolute; left: 50%; top: 12%; font-family: var(--head); font-size: 2.3rem; font-variant-numeric: lining-nums; text-shadow: 0 0 5px var(--paper-hi), 0 0 5px var(--paper-hi), 0 0 9px var(--paper-hi); transform: translateX(-50%); animation: or-fly 1.5s ease-out forwards; pointer-events: none; }
+.or-fly.up { color: var(--good); } .or-fly.down { color: var(--rubric); }
+@keyframes or-fly { 0% { opacity: 0; transform: translate(-50%, 24px); } 18% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -26px); } }
+.or-foot { flex: none; display: grid; grid-template-columns: 12.5rem minmax(0, 1fr) 12.5rem; gap: 0 22px; padding: 9px 28px 12px; max-width: 100rem; width: 100%; margin: 0 auto; box-sizing: border-box; }
+.or-side { display: flex; gap: 11px; align-items: flex-start; } .or-him { flex-direction: row-reverse; text-align: right; } .or-side b { font-family: var(--head); font-weight: 400; font-size: 1.12rem; line-height: 1.15; display: block; }
+.or-voice, .or-clock { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-size: 0.95rem; white-space: nowrap; }
+.or-strokes path { fill: none; stroke-width: 3; stroke-linecap: round; } .or-strokes .full { stroke: var(--rubric); } .or-strokes .gone { stroke: color-mix(in srgb, var(--ink-soft) 35%, transparent); }
+.or-water path { fill: none; stroke: var(--ink); stroke-width: 1.4; } .or-water .w { fill: #6f93a8; stroke: none; }
+.or-will { margin: 4px 0 0; color: var(--rubric); font-size: 1.02rem; line-height: 1.28; }
+.or-tell { margin: 0 0 6px; min-height: 1.5em; text-align: center; font-size: 1.05rem; }
+.modal .or-does { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 16px; margin: 0; }
+.modal .btn.or-do { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 7px; align-items: baseline; text-align: left; margin: 0; padding: 4px 6px; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; background: none; box-shadow: none; min-height: 0; line-height: 1.2; }
+.modal .btn.or-do.on { border-bottom-color: var(--rubric); } .modal .btn.or-do.on .or-name { color: var(--rubric); } .modal .btn.or-do:not(:disabled):is(:hover, :focus-visible) .or-name { color: var(--rubric); }
+.or-name { font-size: 1.03rem; } .or-name em { font-style: normal; font-variant-numeric: lining-nums; color: var(--ink-soft); } .or-use { grid-column: 2 / 4; grid-row: 2; font-size: 0.84rem; color: var(--ink-soft); } .or-cost { font-variant-numeric: lining-nums; color: var(--good); }
+.or-next { display: flex; justify-content: center; align-items: center; gap: 14px; min-height: 2.3rem; margin: 5px 0 0; }
+.or-end { flex: none; width: min(46rem, 100%); margin: 0 auto; padding: 14px 24px 22px; box-sizing: border-box; text-align: center; } .modal .or-end h2 { font-size: 2.5rem; margin: 0 0 2px; border: 0; padding: 0; } .or-end p { margin: 4px 0; } .or-count { font-family: var(--head); font-size: 1.25rem; font-variant-numeric: lining-nums; }
+.or-after { list-style: none; margin: 8px 0; padding: 0; font-style: italic; } .or-on { margin-top: 10px; }
+@media (max-width: 1300px) { .or-foot { grid-template-columns: 11.5rem minmax(0, 1fr) 11.5rem; gap: 0 14px; padding-left: 16px; padding-right: 16px; } .modal .or-does { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 12px; } .or-lab { font-size: 0.8rem; } .or-lab b { font-size: 0.94rem; } }
+@media (max-width: 720px) {
+  .or { display: block; } .or-tally { position: sticky; top: 0; z-index: 3; background: var(--paper-hi); grid-template-columns: 1fr auto; gap: 4px 10px; padding: 7px 12px; font-size: 1rem; height: 46px; box-sizing: border-box; } .or-tally > span:first-child { text-align: left; } .or-beam { grid-column: 1 / 3; grid-row: 2; }
+  .or-hall { position: sticky; top: 46px; z-index: 2; container-type: inline-size; height: calc(100vw * var(--or-h) / var(--or-w)); } .or-sheet { --sw: 100cqw; }
+  .or-over .or-hall { position: relative; top: 0; }
+  .or-lab { font-size: 0.72rem; line-height: 1.15; padding: 1px 2px 2px; } .or-lab b { font-size: 0.8rem; } .or-see { font-size: 0.86rem; } .or-n i { display: block; } .or-n i::first-letter { color: transparent; }
+  .or-foot { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 12px; padding: 8px 12px 20px; } .or-mid { grid-column: 1 / 3; grid-row: 2; } .or-side .portrait { width: 48px; height: 60px; overflow: hidden; }
+  .modal .or-does { grid-template-columns: 1fr 1fr; gap: 0 12px; } .modal .btn.or-do { min-height: 48px; padding: 5px 0; align-content: center; grid-template-columns: minmax(0, 1fr) auto; } .or-do .key { display: none; } .or-use { grid-column: 1 / 3; }
+}
+html[data-still] :is(.or-man, .or-you, .or-foe, .or-known, .or-beam i) { transition: none; } html[data-still] .or-fly { animation: none; }
+@media (prefers-reduced-motion: reduce) { .or-man, .or-you, .or-foe, .or-known, .or-beam i { transition: none; } .or-fly { animation: none; } }

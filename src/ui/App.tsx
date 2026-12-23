@@ -35,6 +35,7 @@ import { Gods } from './gods';
 import { Family, Help, People, Republic } from './family';
 import { HouseEnd } from './houseEnd';
 import { onStage, StageWindow } from './stage';
+import { onFloor, OratioWindow } from './oratio';
 import { Decisions, newDecisions } from './decisions';
 import { TooltipLayer } from './floating';
 import { CheatMenu } from './cheats';
@@ -130,9 +131,10 @@ function GameScreen({ s }: { s: GameState }) {
   const pc = player(s);
   const [menu, setMenu] = useState(false);
   cleanPending(s);
-  const staged = onStage(s); // a big moment takes the whole window (ui/stage.tsx)
+  const spoken = onFloor(s); // a trial or a debate that is played (ui/oratio.tsx)
+  const staged = !spoken && onStage(s); // a big moment takes the whole window (ui/stage.tsx)
   const told = !!st.lastResult && !(staged && st.stageSaid) && !s.gameOver;
-  const pending = staged ? undefined : s.pending[0];
+  const pending = staged || spoken ? undefined : s.pending[0];
   // on a phone the row of pages runs off the screen: it follows the page, however that was opened
   useEffect(() => { if (innerWidth < 721) document.querySelector<HTMLElement>('.nav .active')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }, [st.tab]);
   // with actions left, the first click asks (on the button itself) and the second ends the month
@@ -251,9 +253,10 @@ function GameScreen({ s }: { s: GameState }) {
       {/* the map stays open under events and results, so an order given from it keeps your place */}
       {!st.personId && st.mapView && !s.gameOver && <MapWindow s={s} v={st.mapView} />}
       {/* what came of the last answer is read before the next question is put */}
+      {spoken && !told && <OratioWindow s={s} />}
       {staged && !told && <StageWindow s={s} />}
       {(told ? st.lastResult?.scene : pending) && !s.gameOver && <EventWindow s={s} told={told ? st.lastResult : undefined} />}
-      {!pending && !staged && !told && st.personId && !s.gameOver && <CharacterWindow s={s} id={st.personId} />}
+      {!pending && !staged && !spoken && !told && st.personId && !s.gameOver && <CharacterWindow s={s} id={st.personId} />}
       {menu && <GameMenu s={s} onClose={() => setMenu(false)} />}
       {told && st.lastResult && !st.lastResult.scene && (
         <Modal onClose={() => st.readResult()}>

@@ -123,6 +123,10 @@ export function SettingsWindow({ onClose }: { onClose: () => void }) {
             <td><Seg value={p.events} opts={MODES} onPick={(v) => set({ events: v })} /></td>
           </tr>
           <tr>
+            <th>Trials, debates and speeches<div class="small muted">Played bench by bench, or settled at once with the odds they always had.</div></th>
+            <td><Seg value={p.games} opts={[{ v: 'play', label: 'Play them' }, { v: 'quick', label: 'Settle them' }]} onPick={(v) => set({ games: v })} /></td>
+          </tr>
+          <tr>
             <th>What a choice will do<div class="small muted">In words, a choice says how much it changes, and keeps what the other will think of it for when you point at it. In figures, all of it stands in the line. Chances and money keep their figures either way, and what happened is always counted afterwards.</div></th>
             <td><Seg value={p.effects} opts={[{ v: 'words', label: 'In words' }, { v: 'figures', label: 'In figures' }]} onPick={(v) => set({ effects: v })} /></td>
           </tr>

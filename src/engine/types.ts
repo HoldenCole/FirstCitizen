@@ -178,6 +178,8 @@ export interface Candidacy {
   rival?: RivalCandidate;
   /** votes the prerogative century's omen moved when canvassing could move no more (engine/electionEve.ts) */
   omen?: number;
+  /** his one great speech from the Rostra has been made (engine/oratio.ts) */
+  contio?: 1;
 }
 
 export interface RivalCandidate {
@@ -814,7 +816,38 @@ export interface ForeignWar {
   plea?: 'due' | 'heard';
 }
 
+// ————— a game of words (engine/oratio.ts, R718) —————
+export type OrSetting = 'court' | 'curia' | 'contio';
+export type OrKind = 'law' | 'heart' | 'wit' | 'answer' | 'hold' | 'man' | 'stake' | 'witness' | 'pity' | 'friend' | 'calls' | 'purse' | 'advocate' | 'letters';
+/** A man you know, before his bench. There is one way to win him. */
+export interface OrMan { id: string; way: 'debt' | 'fear' | 'point' | 'proud' | 'price'; st: 'open' | 'won' | 'lost'; seen?: 1 }
+export interface OrBench {
+  name: string; n: number;
+  /** the part of it that is with you, now and when the day began */
+  x: number; x0: number;
+  /** the kind of speech it listens to, and whether you have found that out */
+  ear: 'law' | 'heart' | 'wit'; seen?: 1;
+  /** first letters of what it has heard from you already */
+  heard: string;
+  /** turns you still stand by it; the case has been proved to it, and what is proved stays so; an adviser who sits alone */
+  hold?: number; proof?: 1; alone?: 1;
+  f?: Faction; man?: OrMan;
+}
+/** What the other man is about to do. */
+export interface OrIntent { k: 'woo' | 'name' | 'noise' | 'guard' | 'storm' | 'witness' | 'sprung'; at?: number; d: number; tale?: string; who?: string }
+export interface OrBeat { k: OrKind; at?: number; ok: boolean; d: number[]; read?: 1; his?: OrIntent; hd?: number[]; stopped?: 1 }
+export interface Oratio {
+  k: OrSetting; foe: string; side?: 'for' | 'against'; mid?: string;
+  turn: number; of: number; voice: number; full: number;
+  benches: OrBench[]; hand: OrKind[]; used: Partial<Record<OrKind, number>>;
+  next?: OrIntent; last: OrBeat[]; over?: 1;
+  /** the advocate's oratory and who he is; the friend who spoke; the man nobody announced has been; how often the other man was shamed; money and influence spent */
+  adv?: number; advocate?: string; friend?: string; sprung?: 1; shamed?: number; paid?: number; spent?: number;
+}
+
 export interface GameState {
+  /** a debate, a trial or a speech being played (engine/oratio.ts) */
+  oratio?: Oratio;
   version: number;
   seed: number;
   rng: number;

@@ -63,11 +63,13 @@ export interface Prefs {
   still: boolean;
   /** marks that do not lean on red and green alone */
   marks: boolean;
+  /** debates and trials: played, or settled at once with the odds they always had */
+  games: 'play' | 'quick';
   /** these settings were kept since events tell their outcome in their own window (asChosen) */
   told?: 1;
 }
 export const TEXT_SIZES = [100, 115, 130, 150] as const;
-export const DEFAULT_PREFS: Prefs = { results: 'note', events: 'window', told: 1, longAsWindow: true, noteSecs: 6, notePlace: 'bottom-right', notices: true, monthPage: true, sources: true, noteStack: 3, sound: true, volume: 0.6, theme: 'light', portraits: 'cast', textSize: 100, effects: 'words', still: false, marks: false };
+export const DEFAULT_PREFS: Prefs = { results: 'note', events: 'window', told: 1, longAsWindow: true, noteSecs: 6, notePlace: 'bottom-right', notices: true, monthPage: true, sources: true, noteStack: 3, sound: true, volume: 0.6, theme: 'light', portraits: 'cast', textSize: 100, effects: 'words', still: false, marks: false, games: 'play' };
 const PREFS_KEY = 'first-citizen-prefs-v1';
 const HEARD_KEY = 'first-citizen-heard-v1';
 /** What this player has been told in all his games (engine/told.ts): one number for each list, kept beside the saves, so
@@ -146,6 +148,8 @@ class Store {
   waiting: Shown[] = [];
   /** what the last answer on the stage came to (ui/stage.tsx) */
   stageSaid?: import('./stage').StageSaid;
+  /** the end of a trial, a debate or a speech that was played, till it is read (ui/oratio.tsx) */
+  oratioEnd?: import('./oratio').OratioEnd;
   /** The person whose character window is open. */
   personId?: string;
   /** The zoomed-in map that is open. */
@@ -234,6 +238,7 @@ class Store {
     this.personId = undefined;
     this.lastResult = undefined; this.waiting = [];
     this.stageSaid = undefined;
+    this.oratioEnd = undefined;
     this.toasts = [];
     this.vote = 'unset';
     this.commit();
@@ -353,7 +358,7 @@ class Store {
   }
   /** Notes wait while something needs an answer or a result is being read, and their time runs only once they are seen. */
   get notesWait(): boolean {
-    return !!this.question || !!this.turned || !!this.game && (!!this.lastResult || !!this.stageSaid?.ended || !!this.game.gameOver || this.game.pending.length > 0);
+    return !!this.question || !!this.turned || !!this.game && (!!this.lastResult || !!this.stageSaid?.ended || !!this.oratioEnd || !!this.game.oratio || !!this.game.gameOver || this.game.pending.length > 0);
   }
   dismiss(id: number) {
     if (!this.toasts.some((t) => t.id === id)) return;
