@@ -1647,7 +1647,7 @@ const WAR_MINDED = ['claudius_e', 'trajan_f', 'domitian', 'severus', 'caracalla'
  *  gave up Trajan's conquests beyond the Euphrates (Historia Augusta, Hadrian 5.3); Vespasian and Titus after the civil
  *  war, Nero after Armenia, Antoninus, Commodus, who made peace on the Danube, Severus Alexander and Philip, who bought
  *  peace from Persia. Others are read by their natures. */
-const PEACE_MINDED = ['tiberius_c', 'hadrian', 'vespasian', 'titus', 'nero_f', 'antoninus', 'commodus', 'severus_a', 'philippus'];
+const PEACE_MINDED = ['tiberius_c', 'hadrian', 'vespasian', 'titus', 'nero_f', 'antoninus', 'commodus', 'severus_a', 'philip_e', 'macrinus'];
 export function leanOf(pr: Person): Lean {
   const h = pr.hist ?? '';
   if (WAR_MINDED.includes(h)) return 'war';

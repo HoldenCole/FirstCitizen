@@ -13,6 +13,7 @@ import { OFFICES } from '../data/offices';
 import { LAWS, lawOfAge } from '../data/laws';
 import { eraFactionWords, factionName, imperialNames } from './factionNames';
 import { remember } from './rivalState';
+import { notBroughtYet } from './libertusState';
 import { chance, clamp, rand, randInt, pick } from './rng';
 import { clericHouse } from '../data/contemporaries';
 import { applauded, chanted, heckled, lostCase, noteRepeat, ownLine, tookClients, wonCase } from './casusState';
@@ -503,7 +504,7 @@ export const ACTIONS: ActionDef[] = [
   {
     id: 'plead_case', name: 'Plead a Case', category: 'law', desc: 'Act as advocate in the courts — the classic way for a young man to make his name. The first three cases of a year make the most noise; after that the Forum has heard you before.',
     gain: (s) => { const fresh = (s.flags[`pleas${s.year}`] ?? 0) < 3; const warn = courtsCost(s) ? ' At these odds the courts take more dignitas than they give, and wear you down: study rhetoric first.' : ''; return (fresh ? `Win: influence +3, clients +2, dignitas +1 and ${feeWord(s)} of about ${fmtMoney(550 * (1 + rankOf(s, player(s))))}. Lose: dignitas −1, stress +4. (Your first three cases this year count fully.)` : `Win: influence +1, clients +1, ${s.year >= 47 ? 'a smaller fee' : 'smaller presents'}. Lose: dignitas −1, stress +4. (The Forum has heard you three times this year: later cases count for less.)`) + warn; },
-    blocked: (s) => notInRome(s) ?? (age(s, player(s)) < 17 ? 'You are too young: a man pleads from the age of 17.' : null),
+    blocked: (s) => notInRome(s) ?? (age(s, player(s)) < 17 ? 'You are too young: a man pleads from the age of 17.' : null) ?? notBroughtYet(s, 'court'),
     odds: (s) => fx.checkChance(s, 'oratory', 8),
     run: (s) => {
       const p = fx.checkChance(s, 'oratory', 8);

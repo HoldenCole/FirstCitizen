@@ -125,7 +125,7 @@ export function reignYears(s: GameState, p: Person): number {
 }
 
 /** The emperors the Senate hated: their names were cut from the stones (engine/damnatio.ts), and a rival found friends. */
-const HATED = new Set(['caligula', 'nero_f', 'domitian', 'commodus', 'caracalla', 'maximinus']);
+const HATED = new Set(['caligula', 'nero_f', 'domitian', 'commodus', 'caracalla', 'elagabal', 'maximinus']);
 export function senateHates(p: Person): boolean {
   return (!!p.hist && HATED.has(p.hist)) || (p.traits.includes('wrathful') && (p.traits.includes('deceitful') || p.traits.includes('greedy')));
 }

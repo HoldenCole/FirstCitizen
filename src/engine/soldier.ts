@@ -192,7 +192,7 @@ export function endService(s: GameState, early = false): string {
   const civ = dischargeCitizenship(s, sol.rank, sol.campaigns, termBronze(s));
   if (civ) parts.push(civ);
   s.flags.veteran = 1;
-  s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${pc.praenomen} ${pc.nomen} left the ${unitWord(sol) === 'cohort' ? 'army' : 'legions'} as ${rankIn(sol).name} after ${sol.campaigns} campaign${sol.campaigns === 1 ? '' : 's'}.`);
+  s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${pc.praenomen} ${pc.nomen} left the ${unitWord(sol) === 'cohort' ? 'army' : 'legions'} as ${rankIn(sol).name} ${sol.campaigns ? `after ${sol.campaigns} campaign${sol.campaigns === 1 ? '' : 's'}` : 'before his first campaign was over'}.`);
   log(s, `You leave the ${unitWord(sol) === 'cohort' ? 'army' : 'legions'} as ${rankIn(sol).name}.`, 'good');
   keepMates(s); // some of them come back, by name (engine/contubernales.ts)
   delete s.player.soldier;

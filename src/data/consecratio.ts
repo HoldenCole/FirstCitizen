@@ -45,10 +45,16 @@ export const MEMORY: Record<string, Memory> = {
   severus: { fate: 'god', text: 'Severus came home from Britain in a small urn of purple stone. He is said to have looked at it before he died, and told it that it would hold a man whom the world could not. For seven days his likeness in wax lay on an ivory bed, and the doctors came each morning to say that he was worse. Now the House is to vote him a god. His two sons sit on either side, and have each brought his own guards.' },
   // Dio 79.9; Historia Augusta, Macrinus 5.9, 6.8: the soldiers demanded it
   caracalla: { fate: 'god', text: 'The soldiers want Caracalla to be a god. Macrinus, who is supposed to have had him killed, has written that he sees no objection. The House hated him more than it has hated any man, and on the first news it said so, for an afternoon. Then somebody counted the legions. The motion is to be put. It calls him Antoninus the Great.' },
+  macrinus: { fate: 'none', text: '' },
+  // Dio 80.17-21; Herodian 5.8.8-10
+  elagabal: { fate: 'damned', text: 'His body was dragged through the city by the soldiers, and pushed at a sewer that was too narrow for it, and went into the Tiber with a weight. The House votes that the name of Antoninus is to come off his stones, and that no emperor is to use it again. The black stone is to go home to Emesa. A doorkeeper of the House remembers that he was civil to him once, and has told nobody but you.' },
   // consecrated by the Senate in 238, after Maximinus: Historia Augusta, Alexander 63.3; the priests of ILS 1315
   severus_a: { fate: 'none', text: 'Alexander is dead with his mother, and the soldiers have an emperor of their own. The senators grieve, and are careful how. No one has asked in the House what honours he is to have. It is understood that this is not the year to ask.' },
   // Herodian 7.7, 8.5.8-9; Historia Augusta, Maximini 26
   maximinus: { fate: 'damned', text: 'His head came to Rome on horseback, in four days from Aquileia, and the messenger rode straight into the theatre with it. The House declared Maximinus an enemy while he was still alive, which it had not dared to do for anyone in a long time. Now it is to vote that his name be taken off the stones. He never saw Rome. A good many of the milestones have nothing else on them.' },
+  // Eutropius 9.2.3; Historia Augusta, Gordians 31
+  gordian: { fate: 'god', text: 'The army raised a mound for Gordian by the Euphrates, and brought the rest of him home. Philip has written to the House with great feeling, and asks that the young man be a god. The House votes it at once, and for the once it is not flattery. He was six years on the throne and nobody can think of anybody whom he harmed.' },
+  philip_e: { fate: 'none', text: '' },
   // Eutropius 9.4
   decius: { fate: 'god', text: 'No one has found Decius. He is the first emperor to be killed in battle by an enemy, and it was in a marsh, and there is nothing to burn. The House is to vote him a god with his elder son. The Christians say that he was left for the birds, and that they had told him so.' },
   gallus: { fate: 'none', text: '' }, aemilian: { fate: 'none', text: '' }, valerian: { fate: 'none', text: '' },

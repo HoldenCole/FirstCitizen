@@ -478,12 +478,12 @@ export const ITINERA: Iter[] = [
   // Cniva allied with Priscus, its commander; Abritus); Zosimus 1.23; Aurelius Victor 29.2–5; Ammianus 31.5.16–17
   {
     id: 'it_decius', caesar: ['decius'], young: true,
-    from: [250, 2], to: [251, 6], join: [250, 2], home: [251, 5],
+    from: [250, 2], to: [251, 6], join: [250, 2], home: [251, 6],
     provinces: ['moesia'], powers: ['goths'],
     route: [[250, 2, 'on the road to the Danube', 'moesia'], [250, 4, 'in his camp in Moesia, where Gallus holds the frontier', 'moesia'], [250, 10, 'in his camp in Moesia', 'moesia'],
       [251, 3, 'in his camp in the marshes near Abritus', 'moesia']],
     stops: [
-      { id: 'comes_oescus', year: 250, month: 5, at: 'in his camp in Moesia', province: 'moesia', power: 'goths' },
+      { id: 'comes_oescus', year: 250, month: 8, at: 'in his camp in Moesia', province: 'moesia', power: 'goths' },
       { id: 'comes_priscus', year: 250, month: 11, at: 'in his camp in Moesia', province: 'moesia', power: 'goths' },
     ],
     perils: { fever: 0.08, ambush: 0.14 }, title: 'Decius\' war with the Goths',
@@ -614,6 +614,10 @@ export const CAESAR_YEARS: Record<string, [number, number, string][]> = {
   marcus: [[170, 174, 'in his camp on the Danube'], [175, 175, 'in the East'], [179, 180, 'in his camp on the Danube']],
   severus: [[198, 198, 'in Mesopotamia'], [199, 200, 'in Egypt'], [201, 201, 'at Antioch'], [208, 211, 'at Eboracum in Britain']],
   caracalla: [[213, 213, 'on the upper Rhine'], [214, 214, 'at Nicomedia'], [215, 215, 'at Antioch'], [216, 217, 'at Edessa']],
+  macrinus: [[217, 218, 'at Antioch']], // he never came to Rome as emperor (Dio 79)
+  elagabal: [[218, 218, 'on the road from Syria']],
+  gordian: [[242, 242, 'on the road to the East'], [243, 244, 'with the army beyond the Euphrates']],
+  philip_e: [[244, 244, 'on the road from the East'], [245, 246, 'on the Danube']],
   severus_a: [[231, 232, 'at Antioch'], [234, 235, 'at Moguntiacum on the Rhine']],
   maximinus: [[235, 235, 'in his camp on the Rhine'], [236, 238, 'at Sirmium']],
   decius: [[250, 251, 'in his camp in Moesia']],

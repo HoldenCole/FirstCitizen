@@ -6,7 +6,7 @@ import type { GameState } from '../engine/types';
 import type { StageView } from '../engine/stage';
 import { armyAge } from '../engine/battle';
 import { cheatsUsed } from '../engine/cheats';
-import { deathTold, lifeTold } from '../engine/lastPage';
+import { deathTold, lastPageText, lifeTold } from '../engine/lastPage';
 import { isChristian } from '../engine/religionState';
 import { MONTHS, monthsFor } from '../data/world';
 import { age, houseHasMasks, yearLabel } from '../engine/util';
@@ -18,7 +18,7 @@ import { Modal } from './common';
 import { LifeStrip } from './lifeStrip';
 import { Procession } from './scenes';
 import { Plate, Words } from './stage';
-import { Annals } from './panels';
+import { Annals, CopyText } from './panels';
 import { store } from './store';
 
 /** What the picture of the empty hall is drawn from. */
@@ -63,6 +63,7 @@ export function HouseEnd({ s }: { s: GameState }) {
                 <button class="btn" onClick={() => setAnnals(!annals)}>{annals ? 'Close the annals' : 'Read the annals of the house'}</button>
                 <button class="btn" onClick={() => { store.saveNow(); store.wantsNew = false; store.setGame(undefined); }}>Title</button>
               </div>
+              {dead && <div class="st-copy"><CopyText text={() => lastPageText(s)} label="Copy this page as text" file="life.txt" /></div>}
               {left.length > 0 && <><h3>What he left</h3><ul>{left.map((l, i) => <li key={i}>{l}</li>)}</ul></>}
               {abroad.length > 0 && <><h3>His name abroad</h3><ul>{abroad.map((l, i) => <li key={i}>{l}</li>)}</ul></>}
               {told.length > 1 && <><h3>What the house remembers</h3><ul>{told.map((h, i) => <li key={i}>{h}</li>)}</ul></>}

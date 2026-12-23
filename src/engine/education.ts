@@ -65,7 +65,8 @@ function abroadBlocked(s: GameState, c: CourseDef): string | null {
   return `You are ${p.where} now: ${c.abroad} must wait until you are home.`;
 }
 /** The war with Mithridates, or Cassius', has closed the city to a Roman this year (data/citiesShut.ts). */
-const cityShut = (s: GameState, c: CourseDef): string | undefined => (c.abroad ? CITY_SHUT[c.abroad.toLowerCase() as keyof typeof CITY_SHUT]?.(s.year) : undefined);
+const cityShut = (s: GameState, c: CourseDef): string | undefined => (c.abroad === 'Athens' && s.year === -88 && s.month < 5 && !!s.sflags.studyAt ? undefined // the king's man came in the spring (engine/inMedio.ts hg_med_athens)
+  : c.abroad ? CITY_SHUT[c.abroad.toLowerCase() as keyof typeof CITY_SHUT]?.(s.year) : undefined);
 /** What a course abroad asks of him, for the course's detail before he enrols (the odds of its crossing follow it there:
  *  engine/actions.ts, engine/praedones.ts studentSeaLine). */
 export const abroadNote = (c: CourseDef): string => `You live in ${c.abroad} for its ${c.months} months: out of Rome, with no Forum, no candidacy and no post until you come home.`;

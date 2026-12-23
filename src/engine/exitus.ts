@@ -184,7 +184,7 @@ function masterRegard(s: GameState, r: Regard): string {
   const a = age(s, player(s));
   if (r === 'loved') return a >= 40 ? 'He went on calling you "my young man" when there was grey in your hair, and you never minded it.' : 'He had got into the way of turning round to see whether you were there.';
   if (r === 'wronged') return 'Men who dined with him say that he never spoke against you. When you were named, he asked for the salt.';
-  return a >= 26 ? `You had been meaning to call on him. You had been meaning it for ${inWords(Math.min(30, a - 24)) } years.` : 'You had been meaning to call on him this month.';
+  return a >= 26 ? `You had been meaning to call on him. You had been meaning it for ${inWords(Math.min(30, a - 24)) } years.` : inCity(s) ? 'You had been meaning to call on him this month.' : 'You had been meaning to write to him this month.';
 }
 const followed = (s: GameState, p: Person): string => {
   const n = monthsBehind(s, p.id);

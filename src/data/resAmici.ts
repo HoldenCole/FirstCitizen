@@ -92,7 +92,7 @@ export const RES_AEMULI: Res[] = [
   { id: 'boy_admires', stages: [
     { open: (w) => `There is a boy of about eleven at your door, very clean, with a slave behind him who looks wretched. He asks if you would mind saying the end of your last speech. He has it all but the end; he could not hear, there was a man with a cough. You ask him whose son he is, and he says that he is the nephew of ${w.he}, and lives in his house. "He does not know that I have come," the boy says. "He says that you are a wind-bag. I think that it is the best thing I have ever heard."`,
     ans: () => [
-      ['Say him the end of it.', 'He says it back to you with his eyes shut, and gets it right, with your hands and all. You had not known that you did that with your hands. He thanks you, and shakes hands like a consul.', 4],
+      ['Give him the end of it.', 'He says it back to you with his eyes shut, and gets it right, with your hands and all. You had not known that you did that with your hands. He thanks you, and shakes hands like a consul.', 4],
       ['"Your uncle is a better speaker than I am. Watch his feet."', 'The boy goes away frowning. You learn afterwards that he told his uncle, at dinner, what you had said; that his uncle put down his knife; and that nobody said any more until the fruit.', 7],
       ['Send him home, and a note after him.', 'You see him go down the street with his head up. He is whipped for it, they say. He looks at you the next time as one looks at a statue that has turned out to be plaster.', -3],
     ] },

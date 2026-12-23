@@ -31,6 +31,8 @@ export const END: Record<End, string[]> = {
     'The other side has begun to drift towards the door before the consul has opened his mouth. He gives it to you, and nobody asks for a count.',
     'There is hardly room for them all on your side. The late ones stand in the gangway, on one another\'s hems, and the consul says that he will take it as read.',
     'It takes longer to walk across than it does to settle. The consul has given it to you while two old men in the middle are still asking each other which side is which.',
+    'Your side has run out of floor, and three men are standing on the steps of the dais. The consul asks them to get down, and gives it to you.',
+    'The consul gives it to you. On the other side there is one old man left standing, who has not heard, and somebody goes over and takes his arm.',
   ],
   wonNear: [
     'Somebody shouts "Count!" and the clerks go down both sides, touching each man on the sleeve. They do it twice. It is yours. It is yours by so few that you could ask them all to dinner.',

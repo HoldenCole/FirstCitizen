@@ -622,7 +622,7 @@ export const still = (id: string) => (s: GameState): boolean => {
 };
 
 /** A world-news line this module tells as a scene is marked heard, with its effect on the power (extremaOrbis.ts heard). */
-function heard(s: GameState, newsId: string): void {
+export function heard(s: GameState, newsId: string): void {
   const n = FOREIGN_NEWS.find((x) => x.id === newsId);
   if (!n || s.flags[`fn_${n.id}`] !== undefined || !stands(s, n.power)) return;
   s.flags[`fn_${n.id}`] = s.year;
@@ -1469,13 +1469,18 @@ function perils(s: GameState, it: Iter): void {
   if (P.ambush && chance(s, P.ambush)) log(s, fx.join(`Riding between the camps${place ? ` ${place}` : ''}, your escort is set upon by raiders, and you are hurt before they are driven off`, fx.health(s, N.ambush)), 'bad');
 }
 
+/** After Abritus nobody goes home from the Danube at once: Gallus is making his peace, and the dead man's friends stand on the
+ *  bank and watch it (engine/annusDecii.ts hg_dec_terms, July 251). They leave when they have seen it. */
+const staysBehind = (s: GameState, it: Iter): boolean => it.id === 'it_decius' && !s.flags[K.post] && s.flags.hg_dec_news === undefined
+  && s.sflags.hwc_goths_abritus === 'lost' && tNow(s) <= ymIndex(251, 7) && s.people[s.sflags[K.caesarId] ?? '']?.alive === false;
+
 function onTheRoad(s: GameState): void {
   const id = s.sflags[K.iter];
   if (!id) return;
   const it = iterById(id);
   const pc = player(s);
   // a new head of the house (the man who went is dead), a sentence, the purple: the road ends there
-  if (!it || s.sflags[K.who] !== s.playerId || !pc.alive || pc.exiled || s.princepsId === s.playerId) { clearRoad(s); return; }
+  if (!it || s.sflags[K.who] !== s.playerId || !pc.alive || pc.exiled || s.princepsId === s.playerId || s.sflags.capt) { clearRoad(s); return; }
   const fromPost = !!s.flags[K.post];
   if (!fromPost && (onPost(s) || s.player.soldier)) {
     log(s, `You leave ${poss(s.sflags[K.caesar] ?? 'Caesar')} company to take up your new post.`, 'info');
@@ -1487,6 +1492,7 @@ function onTheRoad(s: GameState): void {
     clearRoad(s);
     return;
   }
+  if (staysBehind(s, it)) { s.player.inRome = false; return; }
   if (!leaderOf(s, it)) { comeHome(s, it, true); return; }
   const t = tNow(s);
   const prov = fromPost ? postProvince(s) : undefined;
