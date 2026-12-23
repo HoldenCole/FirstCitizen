@@ -354,6 +354,8 @@ export function sceneOf(s: GameState, e: Told): PlaceView {
   return said.weather && !INDOORS.has(place) ? { ...v, air: said.weather } : v;
 }
 /** Where he is, for the head of the page while he is away from his house: none at Rome, where each page has its own strip. */
+/** The great church, for the page of the gods once the altars are shut. */
+export const churchScene = (s: GameState): PlaceView => view(s, 'church', 'italy' as PlaceView['land'], false);
 export function awayScene(s: GameState): PlaceView | undefined {
   const at = placeOf(s); if (at.kind === 'rome') return undefined;
   return view(s, HERE[at.kind].else, landOf(at), false);
