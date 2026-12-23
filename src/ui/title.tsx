@@ -1,3 +1,4 @@
+import { natureVignette } from './vignettes';
 import { FREED_AGES, freedAge, SERVILE } from '../engine/libertusState';
 import { dated } from '../data/datedThings';
 // The title screen, and the making of a new life in four pages: the age, the birth, the person, and what it comes to.
@@ -26,7 +27,7 @@ import { placePlate, type Land, type PlaceId, type PlaceView } from './placeArt'
 import { tallPlate } from './placeTall';
 import { SavesWindow, overAutosave, saveDate } from './windows';
 
-const NATURES = [...BIRTH_TRAITS].sort((a, b) => Number(!TRAITS[a].opposite) - Number(!TRAITS[b].opposite));
+export const NATURES = [...BIRTH_TRAITS].sort((a, b) => Number(!TRAITS[a].opposite) - Number(!TRAITS[b].opposite));
 export function TitleScreen() {
   useStore(); // another tab may play on while the title stands here (ui/store.ts)
   const text = autosaveText();
@@ -118,7 +119,8 @@ function BirthScene({ bg, year }: { bg: Background; year: number }) {
   const v: PlaceView = { night: false, year, ...BIRTH_AT[bg] };
   return <div class="birth-scene" data-birth={bg} aria-hidden="true"><div class="birth-tall" dangerouslySetInnerHTML={{ __html: tallPlate(v) }} /><div class="birth-wide" dangerouslySetInnerHTML={{ __html: placePlate(v) }} /></div>;
 }
-const PAGES = ['The age', 'The birth', 'The person', 'The life'] as const;
+export const naturePlate = (id: string, year: number): string => (natureVignette(id, year) ?? '').replace('viewBox="0 0 320 110"', 'viewBox="56 4 208 102"');
+const PAGES = ['The age', 'The birth', 'The person', 'The nature', 'The life'] as const;
 const AGES: Record<number, string> = { 16: 'A man of sixteen', 13: 'A boy of thirteen', 10: 'A boy of ten', 7: 'A boy of seven', 3: 'A child of three', 22: 'Freed at twenty-two', 30: 'Freed at thirty' };
 const SEEN: Record<number, string> = { 3: 'three', 7: 'seven', 10: 'ten', 13: 'thirteen', 16: 'sixteen', 22: 'twenty-two', 30: 'thirty', 45: 'forty-five', 57: 'fifty-seven', 70: 'seventy' };
 const HARD: Record<GameState['difficulty'], string> = { easy: 'Easy: Fortuna smiles', normal: 'Normal', hard: 'Hard: Rome is cruel' };
@@ -135,6 +137,7 @@ function NewGame({ first, onBack }: { first: Name; onBack: () => void }) {
   const [diff, setDiff] = useState<GameState['difficulty']>('normal');
   const [rules, setRules] = useState<GameRules>({ ...DEFAULT_RULES });
   const [traits, setTraits] = useState<string[]>([]);
+  const [pointed, setPointed] = useState<string>(); // the nature whose words are being read
   const [faith, setFaith] = useState<'pagan' | 'christian' | 'fate'>('fate');
   const [startAge, setStartAge] = useState(16);
   const [look, setLookState] = useState<Look>({});
@@ -198,7 +201,7 @@ function NewGame({ first, onBack }: { first: Name; onBack: () => void }) {
   return (
     <div class="ng" ref={sheet} tabIndex={-1}>
       <ol class="ng-steps" aria-label="A new life">
-        {PAGES.map((x, i) => <li key={x} class={i === page ? 'now' : i < page ? 'past' : ''}><button onClick={() => setPage(i)} disabled={i === 3 && !nm} aria-current={i === page ? 'step' : undefined}><i>{['I', 'II', 'III', 'IV'][i]}</i>{x}</button></li>)}
+        {PAGES.map((x, i) => <li key={x} class={i === page ? 'now' : i < page ? 'past' : ''}><button onClick={() => setPage(i)} disabled={i > 2 && !nm} aria-current={i === page ? 'step' : undefined}><i>{['I', 'II', 'III', 'IV', 'V'][i]}</i>{x}</button></li>)}
       </ol>
       <div class="ng-body" ref={body}>
         {page === 0 && (
@@ -247,14 +250,21 @@ function NewGame({ first, onBack }: { first: Name; onBack: () => void }) {
             {castReady ? <LookEditor {...sitter(sc.year, lookAge || ageNow, look, sitterId)} head={naming} name={whole} change={(x) => setLookState((l) => { const p = { look: l } as Person; setLook(p, x); return p.look ?? {}; })}
               seen={{ ages: [...new Set([ageNow, 30, 45, 57, 70])], at: lookAge || ageNow, words: (a) => (a === ageNow ? `${SEEN[a]}, as you begin` : SEEN[a]), pick: (a) => setLookAge(a === ageNow ? 0 : a) }} /> : naming}
             {castReady && <p class="small muted">You play a man of the house, and after him his heir: the offices of Rome were closed to women. The women of his life have their own scenes, wants and memories. Your children will take after you. You can change your appearance at any time during the game, from your own card.</p>}
-            <div>
-              <h3>Your nature <span class="small muted">up to two, or leave it to fate</span></h3>
-              {/* a temper stands beside its opposite: only one of the two can be yours; those without one come last */}
-              <div class="natures">
-                {NATURES.map((x) => (
-                  <button class={traits.includes(x) ? 'sel' : ''} aria-pressed={traits.includes(x)} key={x} onClick={() => toggleTrait(x)}><b>{TRAITS[x].name}</b><span>{TRAITS[x].desc}</span></button>
-                ))}
-              </div>
+          </div>
+        )}
+        {page === 3 && (
+          <div class="ng-nature">
+            <div class="natures" role="group" aria-label="Your nature: up to two">
+              {NATURES.map((x) => (
+                <button class={traits.includes(x) ? 'sel' : ''} aria-pressed={traits.includes(x)} aria-label={`${TRAITS[x].name}. ${TRAITS[x].desc}`} key={x} onClick={() => { setPointed(x); toggleTrait(x); }} onMouseEnter={() => setPointed(x)} onFocus={() => setPointed(x)}>
+                  <i aria-hidden="true" dangerouslySetInnerHTML={{ __html: naturePlate(x, sc.year) }} /><b>{TRAITS[x].name}</b>
+                </button>
+              ))}
+            </div>
+            <div class="ng-tell">
+              <h2>Your nature</h2>
+              <p class="ng-lead">Up to two, or none, and fate will choose. A temper stands beside its opposite: only one of the two can be yours.</p>
+              {[...new Set([...traits, ...(pointed ? [pointed] : [])])].map((x) => <p key={x} class={traits.includes(x) ? 'ng-mine' : ''}><b>{TRAITS[x].name}</b> {TRAITS[x].desc}</p>)}
               {empire && <>
                 <h3>Your faith <span class="small muted">the house you were raised in</span></h3>
                 <div class="row">{(['pagan', 'christian', 'fate'] as const).map((f) => <button class={`btn small ${faith === f ? 'primary' : ''}`} aria-pressed={faith === f} key={f} onClick={() => setFaith(f)}>{faithName[f]}</button>)}</div>
@@ -263,7 +273,7 @@ function NewGame({ first, onBack }: { first: Name; onBack: () => void }) {
             </div>
           </div>
         )}
-        {page === 3 && (
+        {page === 4 && (
           <div class="ng-sum">
             <div class="ng-me">
               {castReady && (() => { const x = sitter(sc.year, ageNow, look, sitterId); return <Portrait p={x.p} s={x.s} style="cast" />; })()}
@@ -272,8 +282,8 @@ function NewGame({ first, onBack }: { first: Name; onBack: () => void }) {
             <dl>
               <Line name="The age" to={() => setPage(0)}><b>{sc.name}</b> {sc.tagline}</Line>
               <Line name="The birth" to={() => setPage(1)}><b>{b.name}</b> {fmtMoney(b.money)} {dated('denarii', sc.year)}, ancestry {b.prestige}, {b.clients} clients.</Line>
-              <Line name="Your nature" to={() => setPage(2)}><b>{traits.length ? traits.map((t) => TRAITS[t].name).join(' and ') : 'As fate wills'}</b></Line>
-              {empire && <Line name="Your faith" to={() => setPage(2)}><b>{faithName[faith]}</b></Line>}
+              <Line name="Your nature" to={() => setPage(3)}><b>{traits.length ? traits.map((t) => TRAITS[t].name).join(' and ') : 'As fate wills'}</b></Line>
+              {empire && <Line name="Your faith" to={() => setPage(3)}><b>{faithName[faith]}</b></Line>}
             </dl>
             <div class="ng-rules">
               <h3>Difficulty</h3>
@@ -305,8 +315,8 @@ function NewGame({ first, onBack }: { first: Name; onBack: () => void }) {
       </div>
       <div class="ng-foot">
         <button class="btn" data-back onClick={back}>{page ? 'Back' : 'Title'}</button>
-        <span class="ng-who">{page < 3 && nm ? <button class="linkish" onClick={start}>Leave the rest as it is, and begin</button> : null}</span>
-        {page < 3 ? <button class="btn primary ng-next" disabled={page === 2 && !nm} onClick={() => setPage(page + 1)}>Next: {PAGES[page + 1].toLowerCase()}</button>
+        <span class="ng-who">{page < 4 && nm ? <button class="linkish" onClick={start}>Leave the rest as it is, and begin</button> : null}</span>
+        {page < 4 ? <button class="btn primary ng-next" disabled={page === 2 && !nm} onClick={() => setPage(page + 1)}>Next: {PAGES[page + 1].toLowerCase()}</button>
           : <button class="btn primary ng-next" disabled={!nm} onClick={start}>Begin</button>}
       </div>
     </div>

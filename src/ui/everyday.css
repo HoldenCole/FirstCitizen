@@ -60,7 +60,9 @@
 .fk { display: grid; grid-template-columns: 1fr 1fr; gap: 0 30px; }
 .fk-side { display: block; border-top: 1px solid var(--rule); padding-top: 3px; } .fk-side.well { border-top-color: var(--good); } .fk-side.ill { border-top-color: var(--rubric); }
 .fk-side .fx { grid-template-columns: 1fr; }
-.fk-h { display: flex; align-items: baseline; gap: 9px; color: var(--ink); font-style: italic; } .fk-h i { color: var(--ink-2); font-size: 0.94em; }
+/* a branch's name is a line of text that breaks as text does: laid out in columns, a long one was crushed into three words */
+.fk-h { display: block; color: var(--ink); font-style: italic; } .fk-h b { margin-left: 0.45em; white-space: nowrap; } .fk-h i { margin-left: 0.6em; } .fk-h i { color: var(--ink-2); font-size: 0.94em; }
+.fk-by { grid-column: 1 / -1; font-style: italic; font-size: 0.94em; }
 .btn.opt:disabled { opacity: 1; color: var(--ink-2); } .btn.opt:disabled .opt-say { opacity: 0.62; }
 
 /* ——— what came of it ——— */

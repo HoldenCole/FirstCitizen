@@ -34,6 +34,7 @@ import { castWords, type Troupe } from './castWords';
 import { showNext } from './placeTurn';
 import { canStand, sceneOf, type Told } from './places';
 import { kindFor, kindForEvent, play } from './sound';
+import { hush, isSolemn } from './solemn';
 import { store, type Shown } from './store';
 import { closeTutorial, tutorialActive } from './tutorial';
 
@@ -155,7 +156,7 @@ export function EventWindow({ s, told }: { s: GameState; told?: Shown }) {
     if (!pe || !ev) return;
     const title = ev.title(s, pe.ctx), chose = optionLabel(s, ev.options[i], pe.ctx), from = fresh;
     stood.current = top.current?.closest('.modal')?.getBoundingClientRect().top ?? 0;
-    const text = resolveEvent(s, i);
+    const text = hush(pe.eventId, title, resolveEvent(s, i));
     // a talk goes on in this window: what was said stands in its next turn, so nothing comes between
     if (text && !talkGoesOn(s, pe.eventId)) { play(kindFor(text)); store.report(title, text, 'event', false, from && { ...from, chose }); }
     store.commit();
@@ -212,11 +213,11 @@ export function EventWindow({ s, told }: { s: GameState; told?: Shown }) {
         {shown.map(({ o, i }, n) => {
           const why = o.blocked?.(s, pe!.ctx), full = why ? '' : o.details?.(s, pe!.ctx) ?? '';
           // what the other will think of an answer is heard when it is given; it stands on hover, or in the line for a reader who asked for figures
-          const figures = store.prefs.effects === 'figures', raw = why ? '' : (figures && full) || (o.hint?.(s, pe!.ctx) ?? ''), print = (t: string) => rulerWords(s, eraFactionWords(s, hintLine(t)));
+          const figures = store.prefs.effects === 'figures' && !isSolemn(pe!.eventId), raw = why ? '' : (figures && full) || (o.hint?.(s, pe!.ctx) ?? ''), print = (t: string) => rulerWords(s, eraFactionWords(s, hintLine(t)));
           return (
             <button class="btn opt" disabled={!!why} key={i} data-tip={full && !figures && full !== raw ? hintWords(print(full)) : undefined} onClick={() => choose(i)}>
               <span class="opt-say">{n < 9 && <kbd class="key">{n + 1}</kbd>}<span>{optionLabel(s, o, pe!.ctx)}<NatureMark s={s} id={pe!.eventId} i={i} ctx={pe!.ctx} /></span></span>
-              {why ? <span class="hint">{shutLine(why, hintLine(o.hint?.(s, pe!.ctx) ?? ''))}</span> : raw ? <ChoiceFacts parts={readChoice(print(raw), store.prefs.effects)} /> : null}
+              {why ? <span class="hint">{shutLine(why, hintLine(o.hint?.(s, pe!.ctx) ?? ''))}</span> : raw ? <ChoiceFacts parts={readChoice(print(raw), figures ? 'figures' : 'words', optionLabel(s, o, pe!.ctx))} /> : null}
             </button>
           );
         })}

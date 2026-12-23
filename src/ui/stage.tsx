@@ -33,6 +33,7 @@ import { frontAt } from './stageBattle';
 import { captive, foesOf, romansOf, warrior } from './stageFigures';
 import { raceArt, raceVars } from './raceArt';
 import { withMe } from './stageMe';
+import { hush, isSolemn } from './solemn';
 import { store } from './store';
 import { closeTutorial, tutorialActive } from './tutorial';
 
@@ -203,7 +204,7 @@ export function StageWindow({ s }: { s: GameState }) {
   const choose = (i: number) => {
     if (!pe || !ev || !now) return;
     const title = words(ev.title(s, pe.ctx)), was = digest(s), o = ev.options[i], label = o ? words(o.labelFn?.(s, pe.ctx) ?? o.label) : '';
-    const text = resolveEvent(s, i);
+    const text = hush(pe.eventId, title, resolveEvent(s, i));
     holdCount(s, pe.eventId);
     cleanPending(s);
     if (stageAsk(s, s.pending[0])) openStages(s);
@@ -280,7 +281,7 @@ export function StageWindow({ s }: { s: GameState }) {
                   return (
                     <button class="btn opt" disabled={!!why} key={`${pe.eventId}${i}`} onClick={() => choose(i)}>
                       <span class="opt-say">{n < 9 && <kbd class="key">{n + 1}</kbd>}<span>{optionLabel(s, o, pe.ctx)}</span></span>
-                      {why ? <span class="hint">{shutLine(why, hintLine(o.hint?.(s, pe.ctx) ?? ''))}</span> : o.hint ? <ChoiceFacts parts={readChoice(words(eraFactionWords(s, hintLine(o.hint(s, pe.ctx) ?? ''))), store.prefs.effects)} /> : null}
+                      {why ? <span class="hint">{shutLine(why, hintLine(o.hint?.(s, pe.ctx) ?? ''))}</span> : o.hint ? <ChoiceFacts parts={readChoice(words(eraFactionWords(s, hintLine(o.hint(s, pe.ctx) ?? ''))), isSolemn(pe.eventId) ? 'words' : store.prefs.effects, optionLabel(s, o, pe.ctx))} /> : null}
                     </button>
                   );
                 })}

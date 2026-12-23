@@ -15,6 +15,7 @@ import { TitleScreen } from './title';
 import { enterWorksIt, lastBy, choicesInView, moveFocus, scrollPane, setBy, tabForKey, tabKey, toggleFull, topWindow, typing, TAB_GROUPS, TAB_ORDER } from './keys';
 import { watchPad } from './pad';
 import { accounts, monthNews, worthTelling, yearBehind } from './accounts';
+import { monthAhead, monthSaid, toldLine } from './monthSaid';
 import { seasonPlate } from './pageBand';
 import { pledgeOf } from '../engine/bonds';
 import { focusAction } from '../engine/focus';
@@ -76,8 +77,8 @@ export function App() {
 }
 
 /** The map, the tree and the chamber are the pages they stand on: no strip over them and nothing at their side. The chronicle
- *  and the annals would find their own lines again at the side. */
-const OWN_ROOM: ReadonlySet<Tab> = new Set<Tab>(['world', 'family', 'senate']), NO_RAIL: ReadonlySet<Tab> = new Set<Tab>([...OWN_ROOM, 'chronicle', 'annals']);
+ *  and the annals would find their own lines again at the side. His own page has the hall across all of it, and the column under it. */
+const OWN_ROOM: ReadonlySet<Tab> = new Set<Tab>(['world', 'family', 'senate']), NO_RAIL: ReadonlySet<Tab> = new Set<Tab>([...OWN_ROOM, 'overview', 'chronicle', 'annals']);
 
 /** What the controller's other buttons do: back, the tabs, the month's end, the menu. */
 function padAct(a: 'back' | 'end' | 'prev' | 'next' | 'menu') {
@@ -146,7 +147,7 @@ function GameScreen({ s }: { s: GameState }) {
     st.vote = 'unset';
     play(s.gameOver ? 'death' : 'turn');
     const news = s.gameOver ? [] : monthNews(s, told), worth = worthTelling(s, news), page = st.prefs.monthPage && worth;
-    if (!s.gameOver) st.turnPage({ month: monthsFor(s.year)[s.month], year: yearLabel(s.year), under: magistratesTurn(s) && consulship(s) ? cap(consulship(s)) : undefined, lines: worth ? news : [], behind: s.month === 0 ? yearBehind(s, news) : [], art: seasonPlate(s) });
+    if (!s.gameOver) st.turnPage({ month: monthsFor(s.year)[s.month], year: yearLabel(s.year), under: magistratesTurn(s) && consulship(s) ? cap(consulship(s)) : undefined, lines: worth ? news.map(toldLine) : [], behind: s.month === 0 ? yearBehind(s, news).map(toldLine) : [], art: seasonPlate(s), said: monthSaid(s, worth ? news : []), ahead: monthAhead(s) });
     // on a small screen the note would lie over the page every month: the purse at the top says it, unless money was lost
     if (!s.gameOver && (innerWidth > 720 || rep.income < rep.upkeep)) st.tablet(`${monthsFor(s.year)[s.month]} ${yearLabel(s.year)}`, `${accounts(before, p.money, rep.income, rep.upkeep, focusName)}${focusName ? ' Your unused actions went to your focus.' : ''}`, page ? [] : news);
     st.commit();
@@ -215,7 +216,8 @@ function GameScreen({ s }: { s: GameState }) {
         </div>
         <div class="pips" title="Actions left this month">{Array.from({ length: Math.max(3, p.actionsLeft) }, (_, i) => <span class={`pip ${i < p.actionsLeft ? 'on' : ''}`} key={i} />)}</div>
         <SoundToggle />
-        <button class={`end-btn ${armed ? 'armed' : ''}`} onClick={doEnd} disabled={!!s.pending.length || !!s.gameOver}>{armed ? `${p.actionsLeft > 0 ? `${p.actionsLeft} action${p.actionsLeft > 1 ? 's' : ''} unused. ` : ''}End anyway?` : 'End Month'}<kbd class="key">{st.pad ? 'X' : 'Enter'}</kbd></button>
+        <button class={`end-btn ${armed ? 'armed' : ''}`} onClick={doEnd} disabled={!!s.pending.length || !!s.gameOver}>{/* both faces of the button lie in one place, so that it keeps its width and the bar does not move */}<span class="end-faces"><span aria-hidden={armed}>End Month</span><span aria-hidden={!armed}>End anyway?</span></span><kbd class="key">{st.pad ? 'X' : 'Enter'}</kbd></button>
+        {armed && <span class="end-ask" role="status">{p.actionsLeft} action{p.actionsLeft > 1 ? 's' : ''} unused this month</span>}
       </div>
       <div class={`body ${NO_RAIL.has(st.tab) ? 'no-rail' : ''}`}>
         <nav class="nav">

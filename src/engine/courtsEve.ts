@@ -84,7 +84,7 @@ const EV: Record<string, EventDef> = {
           if (chance(s, SILENCE_RISK)) { voice(s, c, 'against'); return fx.join(`${shortName(s.people[String(c.pid)])} keeps the purse, and tells the court who sent it`, cost, 'bribery exposure +6', edge(s, -0.08)); }
           return fx.join(`The purse comes back empty and ${shortName(s.people[String(c.pid)])} discovers business in Campania`, cost, 'bribery exposure +6');
         } },
-      { label: 'Discredit him before he speaks.', hint: (s) => `Intrigue check ${pct(discreditOdds(s))}: his testimony is worthless (his opinion −15). If it fails, the jurors see a man with something to hide (−8%)`,
+      { label: 'Discredit him before he speaks.', hint: (s) => `Intrigue check ${pct(discreditOdds(s))}: his testimony is worthless (his opinion −15). If it fails, the jurors see a man with something to hide (your chance −8%)`,
         effect: (s, c) => (chance(s, discreditOdds(s)) ? (addOpinion(s.people[String(c.pid)], -15, 'You slandered him before your trial'), fx.join(`By the trial, every juror has heard about ${shortName(s.people[String(c.pid)])}'s debts and his grudge`, 'his opinion −15')) : (voice(s, c, 'against'), fx.join('Your agents are clumsy, and he tells the court about them too', edge(s, -0.08)))) },
       { label: 'Let him say what he likes.', hint: () => 'His testimony weighs against you: −5%', effect: (s, c) => { voice(s, c, 'against'); return fx.join(`${shortName(s.people[String(c.pid)])} will speak against you`, edge(s, -0.05)); } },
     ],
@@ -106,7 +106,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Pay him more than they did.', labelFn: (s) => `Pay him more than they did (${outbid(s).toLocaleString()} denarii).`, hint: (s) => `Certain: he stays yours. −${outbid(s).toLocaleString()} denarii`,
         blocked: (s) => (s.player.money >= outbid(s) ? null : 'You cannot outbid them.'),
         effect: (s, c) => fx.join(`${String(c.witness)} counts the coins and remembers what he saw`, fx.money(s, -outbid(s))) },
-      { label: 'Send your clients to remind him where his loyalty lies.', hint: (s) => `${pct(leanOdds(s))}, better with more clients: he swears more firmly than before (+4%); otherwise the jurors hear he was threatened (−6%, popularity −2)`,
+      { label: 'Send your clients to remind him where his loyalty lies.', hint: (s) => `${pct(leanOdds(s))}, better with more clients: he swears more firmly than before (your chance +4%); otherwise the jurors hear he was threatened (your chance −6%, popularity −2)`,
         effect: (s, c) => (chance(s, leanOdds(s)) ? fx.join(`${String(c.witness)} is suddenly very sure of everything`, edge(s, 0.04)) : fx.join(`${String(c.witness)} runs to the praetor and says he was threatened`, edge(s, -0.06), fx.popularity(s, -2))) },
       { label: 'Let him go, and build the case without him.', hint: () => 'Your chance at trial −5%',
         effect: (s, c) => fx.join(`${String(c.witness)} will not be coming`, edge(s, -0.05)) },

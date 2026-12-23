@@ -117,7 +117,8 @@ export const POWER_DEFS: Record<string, PowerDef> = {
     gods: 'Baal Hammon and Tanit, the gods of Carthage, and the cult of their dead kings',
     goods: ['yellow marble from the quarries of Simitthus', 'horses', 'lions and leopards for the games', 'grain', 'ivory'],
     army: 'light horsemen who ride without bridles, throw their javelins and are gone; and war elephants',
-    sketch: 'Masinissa\'s kingdom, Rome\'s oldest friend in Africa: horsemen, grain, and a royal house that fights over every inheritance. Jugurtha, leaving Rome, called it a city for sale and soon to perish, if it found a buyer.', // Sallust, Jugurtha 35
+    sketch: 'Masinissa\'s kingdom, Rome\'s oldest friend in Africa: horsemen, grain, and a royal house that fights over every inheritance.',
+    lore: [{ from: -110, text: 'Jugurtha, leaving Rome, called it a city for sale and soon to perish, if it found a buyer.' }], // Sallust, Jugurtha 35: he left in 111 or 110 BC
   },
   parthia: {
     id: 'parthia', name: 'Parthia', people: 'the Parthians', kind: 'empire', title: 'King of Kings', from: -247, to: 224,

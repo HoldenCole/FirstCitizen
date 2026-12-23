@@ -46,7 +46,8 @@ export function tieOf(s: GameState, p: Person): Tie | undefined {
 }
 
 /** They will remember this of you: "you ..." (text without the "you"), and what it did to their regard. */
-export function keepInMind(s: GameState, p: Person, text: string, v: number): void {
+export function keepInMind(s: GameState, p: Person, said0: string, v: number): void {
+  const text = said0.replace(/^You /, '');
   addOpinion(p, v, `You ${text}`);
   const m = innerOf(s, p);
   const said = (m.said ??= []);
@@ -55,7 +56,7 @@ export function keepInMind(s: GameState, p: Person, text: string, v: number): vo
   while (said.length > MAX_SAID) said.splice(said.slice(0, -1).reduce((k, x, i, l) => (Math.abs(x.v) < Math.abs(l[k].v) ? i : k), 0), 1);
 }
 /** What is remembered, newest first: "132 BC: you took the king's gold". */
-export const saidLines = (s: GameState, p: Person): { text: string; v: number }[] => (mindOf(s, p).said ?? []).slice().reverse().map((x) => ({ text: `${yearLabel(x.y)}: you ${x.t}`, v: x.v }));
+export const saidLines = (s: GameState, p: Person): { text: string; v: number }[] => (mindOf(s, p).said ?? []).slice().reverse().map((x) => ({ text: `${yearLabel(x.y)}: you ${x.t.replace(/^You /, '')}`, v: x.v }));
 
 /** A steady number for this person and this question (0 to 1): no dice are thrown, so a seeded game keeps its order. */
 export function steady(...parts: (string | number)[]): number {

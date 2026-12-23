@@ -3,6 +3,7 @@
 // otherwise health −15"); here they are taken apart for print, and nothing they say is dropped (tests/r545b.test.ts reads
 // every event's line). Whether a change is told in words or in figures is the player's setting: a line is never half one
 // and half the other. Pure, no store: the callers pass the setting in.
+import { clauseOf, denied, GIFTS, wayOf } from './forkNames';
 import { hintWords, sizeWords } from './hintWords';
 import { isGain } from './marks';
 
@@ -16,7 +17,7 @@ export interface Fact {
   /** the chance of this one thing, when it has its own */
   odds?: string;
 }
-export interface Fork { odds: string; other: string; by?: string; /** what the line says of the chance itself: "better with your dignitas" */ aside?: string; /** what the line itself calls the other way: "If it falls flat" */ alt?: string; /** which side is the good one; undefined when it cannot be told */ good?: 'a' | 'b'; a: Fact[]; b: Fact[] }
+export interface Fork { odds: string; other: string; /** what happens in each: "They agree", "They do not" */ name: string; otherName: string; by?: string; /** what the line says of the chance itself: "better with your dignitas" */ aside?: string; /** what the line itself calls the other way: "If it falls flat" */ alt?: string; /** which side is the good one; undefined when it cannot be told */ good?: 'a' | 'b'; a: Fact[]; b: Fact[] }
 export type Part = { facts: Fact[] } | { fork: Fork };
 export type Mode = 'words' | 'figures';
 
@@ -55,7 +56,8 @@ export function factOf(raw: string, mode: Mode): Fact | undefined {
   const f = FIGURE_FIRST.exec(t), l = f ? null : LABEL_FIRST.exec(t);
   if (f) {
     num = f[1]; const rest = f[2] ?? '';
-    const money = /^(denarii|quadrigati|nummi)\b,?\s*(.*)$/.exec(rest);
+    const sum = parse(num) >= 100 && /^(?:now|for certain|by the summer|when\b|from\b|back\b|every (?:January|year)\b)/.test(rest);
+    const money = /^(denarii|quadrigati|nummi)\b,?\s*(.*)$/.exec(sum ? `denarii ${rest}` : rest);
     if (money) { if (money[2].length > 46) return undefined; label = 'Money'; unit = ` ${money[1]}`; note = money[2]; }
     else if (!rest) { if (Math.abs(parse(num)) < 100) return undefined; label = 'Money'; }
     else {
@@ -116,7 +118,7 @@ function list(t: string, mode: Mode, strict = false): Fact[] | undefined {
 }
 
 const ODDS = /(?:^|(?<=[;.,·:] ?)|(?<=^[^;.]{0,40}[:·] ))((?:(?:(?:an? )?([A-Z]?[a-z]+(?: [a-z]+)?) check:? |(?:Escape|Mercy|Flight|Passes|He yields|He agrees):? ))?(\d{1,3})%(?: chance| _+)?:?,? )/;
-const ELSE = /(?:[;.,:—]| —)? (?:otherwise|if not,|if it fails,|failing[:,]|or else)[,:]? (?:_+ )?/i;
+const ELSE = /(?:[;.,:—]| —)? (?:otherwise|if not,|if it fails,|failure:|failing[:,]|or else)[,:]? (?:_+ )?/i;
 /** the other way told by what goes wrong: "; if they see through it: ...", ". If it falls flat, ..." */
 const WRONG = /[;.] (if (?!not\b|(?:he|she) keeps\b|you\b|they do\b|it lands\b)[a-z][^:,;.%_]{2,40})[:,] /i;
 const ILL = /\b(die|dies|death|dead|killed|cut down|executed|refus\w+|lost|loses?|fails?|beaten|caught|condemned|denounced|burn\w*|ambush\w*|wound\w*|offended|exile\w*|struck from|worse|angry|turns? on you|robbed|found out|arrested|scar\w*|you pay|laugh\w*|resent\w*|too late)\b/i;
@@ -129,8 +131,31 @@ const better = (a: Fact[], b: Fact[], rawA: string): boolean => {
 /** what holds however the choice falls out, though it is written last */
 const ANYWAY = /^(?:in your nature|against your nature|costs? \d|free|you owe|either way|in any case|then you)\b|\beither way\b|\bwill care$/i;
 
+/** The name of a side, when the line itself begins by telling what happens there; the rest of it stays under the name. */
+function lift(facts: Fact[]): { name: string; rest: Fact[] } | undefined {
+  const i = facts.findIndex((f) => !f.odds && (!f.value || /^[^():]+: /.test(f.label))), f = facts[i]; if (!f || i > 1) return undefined;
+  const m = /^([^():;,]+?)(?:: (.+)|,? \((.+)\)|, (.+))?$/.exec(f.label); if (!m) return undefined;
+  const bare = (AS_CLAUSE[m[1]] ?? m[1]).replace(/^That /, ''), name = / (?:he|she|they|you) \w+$/.test(bare) ? bare : bare.replace(/^If /, ''), more = m[2] ?? m[3] ?? m[4];
+  if (name.length > 64 || /\d|\b(?:up|down)$/.test(name) || !(clauseOf(name) || OUTCOME.test(name))) return undefined;
+  return { name: cap(name), rest: [...facts.slice(0, i), ...(more || f.value ? [{ ...f, label: cap(more ?? '') }] : []), ...facts.slice(i + 1)] };
+}
+/** one word may be the whole of what happens */
+const OUTCOME = /^(?:victory|defeat|acquittal|forgiven|condemned|refused|success)$/i;
+const AS_CLAUSE: Record<string, string> = { 'To land': 'It lands', 'To learn': 'You learn', 'No basket': 'There is no basket' };
+const NOTHING = /^(?:it goes well|it does not|nothing(?: gained(?: or lost)?)?)$/i;
+function namesOf(a: Fact[], b: Fact[], x: { by?: string; good?: 'a' | 'b'; alt?: string; say?: string }): Pick<Fork, 'name' | 'otherName' | 'a' | 'b'> {
+  const way = wayOf(x.say), gift = x.by ? GIFTS[x.by] : undefined;
+  // a figure alone on the other side is of the thing that stands last on this one: "loyalty +5; otherwise −3"
+  const of = [...a].reverse().find((f) => f.value), B = b.map((f) => (of && !f.value && /^[+−]\d[\d,]*%?$/.test(f.label) ? { ...of, value: f.label, cls: isGain(of.label, f.label[0] === '+') ? 'up' as const : 'down' as const } : f));
+  const A = way ? undefined : lift(a), O = way ? undefined : lift(B), well = x.good !== 'b';
+  const name = way?.[0] ?? A?.name ?? gift?.[0] ?? (well ? 'It goes well' : 'It goes badly');
+  const otherName = way?.[1] ?? x.alt?.replace(/^If (.)/, (_m, c: string) => c.toUpperCase()) ?? O?.name ?? (A ? denied(A.name) : gift?.[1]) ?? (well ? 'It goes badly' : 'It goes well');
+  const told = (fs: Fact[]): Fact[] => (fs.length > 1 ? fs.filter((f) => f.value || !NOTHING.test(f.label)) : fs);
+  return { name, otherName, a: told(A?.rest ?? a), b: told(O && otherName === O.name ? O.rest : B) };
+}
+
 /** The line under a choice, taken apart: plain facts, and where a die is cast, its two ways. */
-export function readChoice(hint: string, mode: Mode): Part[] {
+export function readChoice(hint: string, mode: Mode, say?: string): Part[] {
   const text = hint.replace(/ · /g, '; ').replace(/\s+/g, ' ').trim(); if (!text) return [];
   const flat = (t: string): Fact[] => cut(t, /[.;]/).flatMap((p) => list(p.t, mode) ?? []);
   const m = ODDS.exec(shield(text));
@@ -146,7 +171,7 @@ export function readChoice(hint: string, mode: Mode): Part[] {
       const A = flat(a), B = own.flatMap((p) => list(p.t, mode) ?? []), rawB = own.map((x) => x.t).join(' ');
       const n = Number(m[3]), aside = /\(([^()]*)\)/.exec(text.slice(at, start))?.[1] ?? (told ? told[1].replace(/^[A-Z](?=[a-z]+(?: [a-z]|$))/, (c) => c.toLowerCase()) : /^(Escape|Mercy|Flight)\b/.exec(m[1])?.[1].toLowerCase());
       const good = m[2] || better(A, B, a) || (alt && !ILL.test(a)) ? 'a' as const : better(B, A, rawB) ? 'b' as const : undefined;
-      const fork: Fork = { odds: `${n}%`, other: `${100 - n}%`, a: A, b: B, ...(m[2] ? { by: cap(m[2]) } : {}), ...(aside ? { aside } : {}), ...(good ? { good } : {}), ...(alt ? { alt: cap(alt[1]) } : {}) };
+      const fork: Fork = { odds: `${n}%`, other: `${100 - n}%`, ...namesOf(A, B, { by: m[2] && cap(m[2]), good, alt: alt && cap(alt[1]), say }), ...(m[2] ? { by: cap(m[2]) } : {}), ...(aside ? { aside } : {}), ...(good ? { good } : {}), ...(alt ? { alt: cap(alt[1]) } : {}) };
       const lead = [...flat(before), ...flat(late)];
       return [...(lead.length ? [{ facts: lead }] : []), { fork }, ...(after ? readChoice(after, mode) : [])];
     }
@@ -156,6 +181,8 @@ export function readChoice(hint: string, mode: Mode): Part[] {
 /** brackets and quotations blanked, so that a chance inside them is not taken for the choice's own */
 const shield = (t: string): string => t.replace(/\([^()]*\)/g, (m) => '_'.repeat(m.length)).replace(/“[^”]*”/g, (m) => '_'.repeat(m.length));
 
+/** a fact in one breath: "Clients +5" */
+export const figureLine = (f: Fact): string => `${f.odds ? `${f.odds}: ` : ''}${f.label}${f.value ? ` ${f.value}` : ''}${f.note ? ` ${f.note}` : ''}`;
 export interface Outcome { prose: string; facts: Fact[] }
 /** What came of it: the telling, and under it the figures. A figure leaves its sentence only from the end of it, or when the
  *  sentence is nothing else, so that what is left still reads. Figures stay figures here, whatever the setting. */

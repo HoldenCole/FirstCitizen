@@ -341,6 +341,8 @@ class Store {
     const whose = this.game && !hasSteward(this.game) ? 'Your accounts' : 'Your steward’s accounts';
     this.note(`${news.length ? `${news.join('\n')}\n` : ''}${whose}: ${text[0].toLowerCase()}${text.slice(1)}`, month, true);
   }
+  /** what a solemn moment did, told when it is over (ui/solemn.ts) */
+  afterwards(title: string, text: string) { if (this.prefs.notices) this.note(text, title); }
   private note(text: string, title?: string, tablet = false) {
     const id = ++this.toastId;
     // the steward has one tablet: this month's accounts take the place of the last

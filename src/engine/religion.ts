@@ -93,6 +93,8 @@ export function pax(s: GameState, d: number): string {
   return got ? `Peace with the gods ${sgn(got)}` : '';
 }
 
+/** Fortuna, Bellona, Victoria and Juno keep their side as goddesses */
+const theGod = (god: string): string => (/^(?:Fortuna|Bellona|Victoria|Juno)\b/.test(god) ? 'The goddess has kept her' : 'The god has kept his');
 const GODS = ['Jupiter Stator', 'Mars Gradivus', 'Bellona', 'Fortuna Huiusce Diei', 'Hercules Victor', 'Victoria', 'Juno Sospita'];
 
 /** what an initiation looks like, so the result says what you joined */
@@ -673,7 +675,7 @@ const EV: Record<string, EventDef> = {
   },
   vow_due: {
     id: 'vow_due', image: '🏛', title: () => 'Your Vow Falls Due',
-    text: (s, c) => { const v = rel(s).vow!; return `In the battle line you vowed a temple to ${v.god} if Rome won. Rome won. The god has kept his side of the bargain; the priests ask, politely${Number(c.late) ? ' and now less politely' : ''}, when you will keep yours. A temple costs ${v.cost.toLocaleString()} denarii.`; },
+    text: (s, c) => { const v = rel(s).vow!; return `In the battle line you vowed a temple to ${v.god} if Rome won. Rome won. ${theGod(v.god)} side of the bargain; the priests ask, politely${Number(c.late) ? ' and now less politely' : ''}, when you will keep yours. A temple costs ${v.cost.toLocaleString()} denarii.`; },
     options: [
       {
         label: 'Build the temple, in your name.', hint: (s) => `−${rel(s).vow!.cost.toLocaleString()} denarii; dignitas +25; pietas +15; peace with the gods +5`, blocked: (s) => (s.player.money < (rel(s).vow?.cost ?? 0) ? 'You cannot afford it yet.' : null),

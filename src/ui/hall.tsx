@@ -11,7 +11,9 @@ import { circle, warmth } from './rail';
 import { colours } from './stageKit';
 import * as F from './stageFigures';
 import { meOf } from './stageMe';
-import { store } from './store';
+import { enterWorksIt, lastBy } from './keys';
+import { store, type Tab } from './store';
+import { newDecisions } from './decisions';
 
 const SHORT: Record<string, string> = { 'friend from boyhood': 'friend', 'your great man': 'great man', 'your enemy': 'enemy' };
 const FOES = new Set(['rival', 'your enemy']);
@@ -23,26 +25,37 @@ function guest(s: GameState, p: Person, tie: string, me = false): Guest | undefi
   const look = meOf(s, p), own = { hair: look.hair, beard: look.beard }, r = rankOf(s, p);
   const draw = p.gender === 'f' ? F.woman({ cloth: tie === 'wife' ? 'red' : 'toga2', head: years < 16 ? 'hair' : tie === 'mother' ? 'veil' : 'hair', arm: 'fold' })
     : F.citizen({ own, border: r >= 3 || years < 15, stripe: !!p.senator && r < 3, arm: me ? 'out' : FOES.has(tie) ? 'fold' : 'down', gold: look.rank === 'picta' });
-  return { id: p.id, tie: SHORT[tie] ?? tie, draw, tint: colours(look), k: tall(years), foe: FOES.has(tie), me };
+  return { id: p.id, tie: SHORT[tie] ?? tie, draw, tint: colours(look), k: tall(years), foe: FOES.has(tie), me, name: shortName(p) };
+}
+
+/** What is pointed at in the hall is opened: a person's card, or the page a thing leads to. */
+function enter(at: Element): boolean {
+  const who = at.closest?.('[data-who]')?.getAttribute('data-who'), go = at.closest?.('[data-go]')?.getAttribute('data-go');
+  if (who) store.showPerson(who); else if (go) store.setTab(go as Tab);
+  return !!(who || go);
 }
 
 export function Hall({ s }: { s: GameState }) {
   const pc = player(s), far = bandAway(s, 'overview'), near = circle(s, 6);
-  const key = `${pc.id}|${s.year}|${s.month}|${store.gameNo}|${near.map((x) => x.p.id + x.tie).join()}|${rankOf(s, pc)}|${houseKind(s)}|${s.player.triumphs}`;
+  const waiting = newDecisions(s), actions = s.player.actionsLeft;
+  const key = `${waiting}|${actions}|${pc.id}|${s.year}|${s.month}|${store.gameNo}|${near.map((x) => x.p.id + x.tie).join()}|${rankOf(s, pc)}|${houseKind(s)}|${s.player.triumphs}`;
   const html = useMemo(() => {
     if (far) return placePlate(far);
     const v = pageView(s, 'overview')!, kind = isPrinceps(s) ? 'palace' : houseKind(s);
-    return hallPlate({ kind, big: v.home >= 2, masks: houseHasMasks(s), trophy: s.player.triumphs > 0, lictors: v.lictors, season: v.season, year: v.year, books: stat(pc, 'learning') >= 10, cradle: pc.childrenIds.some((id) => s.people[id]?.alive && age(s, s.people[id]) < 2) },
+    return hallPlate({ kind, big: v.home >= 2, masks: houseHasMasks(s), trophy: s.player.triumphs > 0, lictors: v.lictors, season: v.season, year: v.year, books: stat(pc, 'learning') >= 10, cradle: pc.childrenIds.some((id) => s.people[id]?.alive && age(s, s.people[id]) < 2), waiting, actions },
       [guest(s, pc, '', true), ...near.map(({ p, tie }) => guest(s, p, tie))].filter((g): g is Guest => !!g));
   }, [key, far && JSON.stringify(far)]);
   return (
-    <>
+    <div class="ov-top">
       <div class={`ov-hall ${far && far.night && !INDOORS.has(far.place) ? 'pl-night' : ''}`} data-scene={far ? `away-${far.place}` : 'hall'} dangerouslySetInnerHTML={{ __html: html }}
-        onClick={(e) => { const id = (e.target as Element).closest?.('[data-who]')?.getAttribute('data-who'); if (id) store.showPerson(id); }} />
-      <div class="ov-face"><Portrait p={pc} s={s} big wide={228} /></div>
-    </>
+        onClick={(e) => enter(e.target as Element)}
+        onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && enterWorksIt(true, lastBy()) && enter(e.target as Element)) { e.preventDefault(); e.stopPropagation(); } }} />
+      {far && <button class="ov-out linkish" onClick={() => store.setTab('world')}>The country round you: the World</button>}
+    </div>
   );
 }
+/** His face, large, before the hall. */
+export const HallFace = ({ s }: { s: GameState }) => <div class="ov-face"><Portrait p={player(s)} s={s} big wide={228} /></div>;
 
 /** Who stands round him, in words: for a narrow window, where the column at the side is not there to say it. */
 export function RoundHim({ s }: { s: GameState }) {

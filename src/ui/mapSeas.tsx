@@ -123,7 +123,10 @@ export function RaiderSeas({ seas, hover, setHover }: { seas: SeaShape[]; hover?
         const key = '}' + sea.id, hot = hover === key;
         return (
           <g key={sea.id} class="map-raid-sea" data-raid-sea={sea.id}>
-            <path d={sea.d} fill="url(#wm-raid)" stroke="none" opacity={hot ? 1 : 0.8} onMouseEnter={() => setHover(key)} onMouseLeave={() => setHover(undefined)} />
+            {/* no line is drawn in open water: the hatching thins out towards the edge of the waters they hunted */}
+            <filter id={`raid-soft-${sea.id}`} x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="17" /></filter>
+            <mask id={`raid-fade-${sea.id}`}><path d={sea.d} fill="#fff" stroke="#000" stroke-width="56" filter={`url(#raid-soft-${sea.id})`} /></mask>
+            <path d={sea.d} fill="url(#wm-raid)" mask={`url(#raid-fade-${sea.id})`} stroke="none" opacity={hot ? 1 : 0.8} onMouseEnter={() => setHover(key)} onMouseLeave={() => setHover(undefined)} />
           </g>
         );
       })}
