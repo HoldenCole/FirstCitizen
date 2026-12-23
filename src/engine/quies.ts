@@ -15,6 +15,7 @@ import { homeMonths } from './homeScenes';
 import { heartOf, knownShare, sentenceKeys, SHORT, wordCount } from './brevis';
 import { BREVIS } from '../data/brevis';
 import { BREVIS_MORE } from '../data/brevisMore';
+import { BREVIS_TERTIA } from '../data/brevisTertia';
 
 export type Weight = 'great' | 'kept' | 'small';
 /** Never kept from him: a day that will not come again, or that he must answer himself. */
@@ -173,12 +174,13 @@ export function setQuiet(s: GameState, on: boolean): void {
 
 /** The telling written for it (data/brevis.ts), with the names and sums of the long one. */
 export function byHand(id: string, full: string): string | undefined {
-  for (const [re, say] of [...(BREVIS[id] ?? []), ...(BREVIS_MORE[id] ?? [])]) { const m = re.exec(full); if (m) return say.replace(/\$(\d)/g, (_x, n: string) => (m[Number(n)] ?? '').trim()); }
+  for (const [re, say] of [...(BREVIS[id] ?? []), ...(BREVIS_MORE[id] ?? []), ...(BREVIS_TERTIA[id] ?? [])]) { const m = re.exec(full); if (m) return say.replace(/\$(\d)/g, (_x, n: string) => (m[Number(n)] ?? '').trim()); }
   return undefined;
 }
 /** What the window says at first: the short telling written for the scene, or the heart of the long one. */
 export function shortText(s: GameState, pe: PendingEvent, full: string): string {
   const ev = EVENTS[pe.eventId], known = s.quies?.read[pe.eventId], stale = !!known && wordsKnown(s, pe), own = !stale && wordCount(full) > SHORT ? byHand(pe.eventId, full) : undefined;
+  const say = ev ? ev.options.filter((o) => !o.hidden?.(s, pe.ctx)).map((o) => optionLabel(s, o, pe.ctx)) : [];
   if (own) return own;
-  return heartOf(full, ev ? ev.options.filter((o) => !o.hidden?.(s, pe.ctx)).map((o) => optionLabel(s, o, pe.ctx)) : [], known && new Set(known.keys));
+  return heartOf(full, say, known && new Set(known.keys));
 }

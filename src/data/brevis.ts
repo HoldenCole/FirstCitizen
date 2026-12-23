@@ -17,7 +17,7 @@ export const BREVIS: Record<string, Way[]> = {
     [/The head of the (\S+) is ([^,]+), who is (\d+)\.[\s\S]*?It is ([\s\S]+?) who has been asking about you\./, 'Your mother is folding your father\'s toga. "You had better know who they are," she says. The $1 hated him, and now it is $4 who asks about you. "They will not come with sticks. They will wait until there is something that you want."'],
   ],
   inim_balneum: [
-    [/It is ([^.]+)\. He has just been told yours\./, 'In the hot room you have been talking to a man of your own age, and you like him. Then his slave says his name. It is $1, of the house that hated your father for twenty years. He has just been told yours.'],
+    [/It is ([^.]+)\. He has just been told yours\./, 'In the hot room a man of your own age has been telling you his theory about the attendant, and you like him. Then his slave says his name. It is $1, of the house that hated your father, and stayed away from his funeral. He has just been told yours.'],
   ],
   propos_ask: [
     [/"You said that you would tell me when you knew," says (\S+)\./, '"You said that you would tell me when you knew," says $1, over a lamp that he is mending. "I only thought that I would ask again." What do you want of your life?'],
@@ -30,7 +30,7 @@ export const BREVIS: Record<string, Way[]> = {
     [/^On the first of every month[\s\S]*?ill, and (\S+) takes it[\s\S]*?His name is (\S+?),/, 'Every month your mother sends out three baskets, and you never asked about the third. Today you follow her. It goes to a dyer called $2, a man of your own age, with your father\'s ears. He was born in the second year of her marriage, to the woman who did the mending.'],
   ],
   mater_name: [
-    [/(\S+) the dyer has borrowed ([\d,]+ \w+) for[\s\S]*?"He did not say that he was the heir," says (\S+),/, 'A moneylender is in your hall. $1 the dyer has borrowed $2 and not paid, and asked whose son he was, he gave your father\'s name.\n\n"He did not say that he was the heir," says $3. "He said that he was the son. Which of those is the lie?"'],
+    [/(\S+) the dyer has borrowed ([\d,]+ \w+) for[\s\S]*?"He did not say that he was the heir," says (\S+),/, 'A moneylender is in your hall with a tablet. $1 the dyer has borrowed $2 and not paid, and asked whose son he was, he gave your father\'s name.\n\n"He did not say that he was the heir," says $3. "He said that he was the son. Which of those is the lie?"'],
   ],
   mater_fever: [
     [/^(\S+) has the winter cough/, '$1 has the winter cough, and it has gone to her chest. By her bed a man with blue hands is asleep in a chair. He has been here every night, the girl says, and goes from here to the vats.\n\n"Do not wake him," says your mother. "He has to work."'],
@@ -39,7 +39,7 @@ export const BREVIS: Record<string, Way[]> = {
     [/It is the middle of the night, and somebody is standing beside your bed, breathing\. It is ([^.]+)\. There is something in the corner, (he|she) says\./, 'In the middle of the night $1 is standing beside your bed. There is something in the corner, $2 says. It has a lot of legs, and it has asked for somebody by name. A small hand has got hold of your blanket.'],
   ],
   sponsa_loquitur: [
-    [/gets? out of it by herself[\s\S]*?(\w+) is (\d+)\./, '$1 has come by herself, in a closed litter, the day before the wedding. She is $2. "They have talked for two months about a dowry, and nobody has told either of us anything of use," she says. "Is there something you wish to ask me, or to say?"'],
+    [/gets? out of it by herself[\s\S]*?(\w+) is (\d+)\./, '$1 has come by herself, in a closed litter, the day before the wedding. She is $2. "Our houses have talked for two months about a dowry, and nobody has told either of us anything of use," she says. "Is there something you wish to ask me, or to say?"'],
   ],
   nuptiae_meae: [
     [/You ask her what she hopes for\.\s*("[^"]+")/, 'The guests have gone, and the two of you sit by the hearth. You ask her what she hopes for.\n\n$1'],
@@ -60,7 +60,7 @@ export const BREVIS: Record<string, Way[]> = {
     [/^(\S+), who keeps your books,[\s\S]*?There is a woman called (\S+?)\.[\s\S]*?He has ([\d,]+ \w+) put by\. Her mistress wants ([\d,]+)\./, '$1, who keeps your books, has never asked for anything. Now he shows you a tablet. There is a woman called $2, a slave on the Aventine, whom he calls his wife. He has saved $3. Her mistress wants $4. He has worked out how old she will be.'],
   ],
   servus_widow: [
-    [/you told (\S+) to put a widow out/, 'You told $1 to put a widow out of two rooms by the river. She is still there. "She had the key ready," he says, "and three children sitting in a row on the wall, with their shoes on. If the master would like to give me the order again, I will write it down this time."'],
+    [/you told (\S+) to put a widow out/, 'You told $1 to put a widow out of two rooms by the river. He has entered it as his mistake. "She had the key ready," he says, "and three children sitting on the wall, with their shoes on. If the master would like to give me the order again, I will write it down this time."'],
   ],
   servus_offer: [
     [/^(\S+) puts three bags on your desk[\s\S]*?There are ([\d,]+ \w+)\./, '$1 puts three bags on your desk: $2. An enemy of yours offers them to him, and a ship, for one night with your account books. "I said yes," he says, "because if I had said no they would have asked somebody else in the house."'],
@@ -76,10 +76,10 @@ export const BREVIS: Record<string, Way[]> = {
     [/^An uncle of (\S+)'s has died/, '$1 has been left a clay pit up the Tiber, with a kiln and nine men who make roof tiles. Everybody asks what it might fetch. She has been to see it, and has clay to the elbow. "They fire them too fast," she says. "The foreman told me that ladies feel the heat."'],
   ],
   uxor_enemy: [
-    [/"I hear that ([\s\S]+?) has a new roof,"[\s\S]*?\n\n(\S+) has gone on peeling an egg/, '"I hear that $1 has a new roof," says a man at dinner, down the length of the table. "Eleven thousand tiles. From your wife." Somebody laughs. They call her the tile-wife. $2 goes on peeling an egg, and waits to see what you do.'],
+    [/"I hear that ([\s\S]+?) has a new roof,"[\s\S]*?\n\n(\S+) has gone on peeling an egg/, '"I hear that $1 has a new roof," says a man at dinner, down the length of the table. "Eleven thousand tiles. From your wife. She came herself." Somebody laughs. They call her the tile-wife. $2 goes on peeling an egg, and waits to see what you do.'],
   ],
   uxor_bad: [
-    [/\n\n(\S+) has\. She has had the kiln book[\s\S]*?what it would cost: ([\d,]+ \w+)\./, 'One of $1\'s tiles, gone soft in the middle, has fallen and broken a porter\'s collarbone. Nobody has read the stamp yet. She wants to buy back all four thousand, pay the porter, and say why. It would cost $2.'],
+    [/\n\n(\S+) has\. She has had the kiln book[\s\S]*?what it would cost: ([\d,]+ \w+)\./, 'One of $1\'s tiles, gone soft in the middle, has fallen and broken a porter\'s collarbone. Nobody has read the stamp yet. She has had the kiln book out all night. "They are on eleven roofs," she says. She wants to buy them all back, and say why. It would cost $2.'],
   ],
   // —— a great man's heels, and the courts ——
   day_court: [
@@ -109,7 +109,7 @@ export const BREVIS: Record<string, Way[]> = {
     [/Your chance: (\d+%)\.?$/, 'The speeches are over, and the jurors have their tablets. Your chance: $1.'],
   ],
   ver_accusator: [
-    [/^You have won\.[\s\S]*?([A-Z][^.]*?\.?[^.]*?) comes out with a small box/, 'You have won. Your way home goes past his house. The door is open, and there is a cart outside. $1 comes out with a small box that he will not give to anyone to carry. He sees you.'],
+    [/^You have won\.[\s\S]*?([A-Z][^.]*?\.?[^.]*?) comes out with a small box/, 'You have won, and people ask for copies of the speech. Your way home goes past his house. There is a cart at the open door. $1 comes out with a small box that he will not give to anyone to carry. He sees you.'],
   ],
   centumviri_brief: [
     [/^(\S+), a daughter of the (\S+), comes to your morning door/, '$1, a daughter of the $2, comes to your door with her husband. Her father married again, and his new will leaves his wife everything and his daughter nothing, without a reason. She wants to bring it before the Hundred Men, and asks you to speak.'],
@@ -143,7 +143,7 @@ export const BREVIS: Record<string, Way[]> = {
     [/\n\n([\s\S]+?) is at your door before it is light\. "How many did you lose\?"/, 'The people who came to your door while you stood for office have stopped coming. $1 comes. "How many of your own did you lose?" he says. None, you say. "Then you have been beaten," he says, "and that is all."'],
   ],
   maiden_speech: [
-    [/astonishingly, he says your name/, 'The consul has gone down the benches all morning, and everyone has said the same thing at length. Then he says your name. The back benches turn to look. Three hundred men wait to see what kind of senator you are going to be.'],
+    [/astonishingly, he says your name/, 'The consul has gone down the benches all morning, and the consulars have all said the same thing at length. Then he says your name. The back benches turn to look. Three hundred men wait to see what kind of senator you are going to be.'],
   ],
   senate_enrolled: [
     [/You are a senator now — ([^.]+)\./, 'You are a senator now: $1. Every month you may attend the House, speak in debate and cast your vote.'],
@@ -177,22 +177,22 @@ export const BREVIS: Record<string, Way[]> = {
     [/what you owe\. On the right is what you have/, 'On one tablet you have what you owe and what you have. Go to law, says the baker: some of that interest is more than any judge allows. A man who carries nineteen papers must walk home at night, says the porter. Your mother says that somebody ought to talk to the sister.'],
   ],
   lis_nomen_5: [
-    [/^A slave of ([\s\S]+?)'s has come to you[\s\S]*?there are (\w+) left/, 'Somebody has broken into $1\'s house. Of nineteen papers there are $2 left. "They thought they were doing you a kindness," he says, from the floor, with blood on his ear. "You could say it was never so. Everyone would believe you. They did last time."'],
+    [/^A slave of ([\s\S]+?)'s has come to you[\s\S]*?there are (\w+) left/, 'Somebody has broken into $1\'s house. Of nineteen papers there are $2 left. "Eight gone! I know what was in them. They thought they were doing you a kindness," he says, from the floor, with blood on his ear. "You could say it was never so. Everyone would believe you. They did last time."'],
   ],
   lis_nomen_6: [
-    [/\n\n"I've been doing sums," he says\.[\s\S]*?"([\d,]+ \w+), my dear\./, '"I could have you sold up by the summer," he says, in the same cookshop. "And then I\'d be finished." He wants $1: the dowry, for her, and no interest. "And you to come and say it was so, what he did, in front of four people."'],
+    [/((?:[A-Z]\S* )*[A-Z][\w-]*) has ordered olives\.[\s\S]*?"([\d,]+ \w+), my dear\./, '"I could have you sold up by the summer," says $1, in the same cookshop. "I\'d get back seven in ten. And then I\'d be finished." He wants $2: the dowry, for her, and no interest. "And you to come and say it was so, what he did, in front of four people."'],
   ],
   lis_fama_1: [
     [/He is ([^.]+)\. You had been told that they were all monsters\./, 'A sad, clean old man stops you on the steps of a temple. He is $1. "Forgive me," he says. "I thought that it would be kinder if you heard it from me." He looks at your nose with real pity. "They never said why there was no midwife?"'],
   ],
   lis_fama_2: [
-    [/Your mother has a day in every month when the women come/, 'Nobody has come to your mother\'s day for the women but a deaf aunt. Somebody has drawn a basket on your door, with two little feet sticking out of it. "I had you in that room," she says. "It took two days." In the hall there were six men fewer than yesterday.'],
+    [/Your mother has a day in every month when the women come/, 'Your mother baked twelve cakes for the women, and nobody has come but a deaf aunt. Somebody has drawn a basket on your door, with two little feet sticking out of it. "I had you in that room," she says. "It took two days." In the hall there were six men fewer than yesterday.'],
   ],
   lis_fama_3: [
     [/She was ([\s\S]+?)'s sister\. He sent her home/, '"There was a basket," says the old midwife. "But you weren\'t in it, my lamb." Your father had a wife before, $1\'s sister, and sent her home for having no child. She was three months gone. When it was born she had it put at his door. He said that it was not his.'],
   ],
   lis_fama_4: [
-    [/\band says that ([\s\S]+?) has a past like everybody else/, 'One cannot hit a whisper. Sue him for insult, says the advocate, and he must prove it. Your father\'s oldest friend says that what counts is who stands next to you. And the cook\'s boy knows a man who writes on walls.'],
+    [/\band says that ([\s\S]+?) has a past like everybody else/, 'One cannot hit a whisper. Sue $1 for insult, says the advocate, and he must prove it. Your father\'s oldest friend says that what counts is who stands next to you. And the cook\'s boy knows a man who writes on walls.'],
   ],
   lis_fama_5: [
     [/"I'm (\S+?)," he says\. "A gentleman's been to see my mam\./, 'At the door is a porter with a sack of charcoal, two years older than you, and he has your father\'s nose. "I\'m $1," he says. "A gentleman says you\'re the one that was in the basket. I thought, well, that can\'t be right. That was me."'],
@@ -268,27 +268,27 @@ export const BREVIS: Record<string, Way[]> = {
   pue_tooth: [[/^Your front tooth has come out\./, 'Your front tooth has come out, and never touched the ground. That keeps off pain, and you wear it in a bracelet. The big worried woman from across the way wants it for her hip. "I\'d give you five for it," she says. "Denarii. You\'ll get others."']],
   pue_shoulders: [[/^There is something to see, and you cannot see it\./, 'There is something to see, and there are only legs. Then two hands lift you up onto a man\'s neck. "What can you see?" says the voice from under you. "I can\'t see a thing. You\'ll have to tell me." It is only some men in white, walking behind an ox. But he wants to know.']],
   pue_mat1: [[/^You have had a bad dream, and you go to find your mother\./, 'You have had a bad dream, and go to find your mother. She is sitting on the floor in the dark, putting grease on your father\'s other shoes. Every now and then she puts her hand inside one, right up to the toe. She does not know that you are there.']],
-  pue_mat2: [[/^Your mother has a pair of earrings/, 'Your mother has worn her garnet earrings every day of your life. Today there is only one. "I lost it," she says, with her back to you. But your teacher, who had not been paid, was counting money this morning, and says that you may sit in the front.']],
+  pue_mat2: [[/^Your mother has a pair of earrings/, 'Your mother has worn her garnet earrings every day of your life. Today there is only one. "I lost it. It will be in the bedding," she says, with her back to you. But your teacher, who had not been paid, was counting money this morning, and says that you may sit in the front.']],
   pue_mat3: [[/^It is the third night\./, 'It is the third night of your mother\'s fever, and she takes you for her brother, who died before you were born. Everybody has gone to bed. You can hear her breathing through the door. There are gaps in it, and you have begun to count them.']],
   pue_cat: [[/^The honey jar is in four pieces\./, 'The honey jar is in four pieces, and there is honey in your hair. "The cat did it," you say. Your mother looks at the cat, which is asleep, and has three legs. "Then the cat will have to go," she says. "The boy from the tannery has a sack." Nobody is smiling.']],
   pue_crow: [[/^You found it under a wall with its wing hanging down/, 'The crow that you found in the spring rides on your shoulder, and has learned to speak. It says one thing, in a deep, tired voice: "How much?" It has said it to a widow. This morning it said it to a priest, at the altar. There have been complaints.']],
   pue_nuts: [[/^You are the best at nuts/, 'You are the best at nuts in your street, and a new girl with scabs on her knees has won all of yours. "It\'s the angle," says Secunda. "Are you going to cry? You can have some back. What else have you got?" You have a knife with a bone handle.']],
-  pue_tomb: [[/^It is the day your father died\./, 'It is the day your father died, and you have come out to his stone with violets. You find that you cannot remember his voice. You had it last year. An old couple at the next stone are having their lunch.']],
-  pue_master: [[/there is your schoolmaster\./, 'Your schoolmaster is at the stall where they sell yesterday\'s bread. "And if I took two?" he is saying. He laughs, and puts one back. Then he turns round with the loaf under his cloak, and sees you. Last week he broke a cane on you.']],
-  pue_snow: [[/^It is snowing\./, 'It is snowing, for the first time since you were born. "What does one do with it?" says old Trebius the moneylender, who has never been known to speak to a child. He has some on his sleeve. "I\'m asking you. You\'re the right age."']],
-  pue_scar: [[/^The old man at the furnace door has only three fingers/, 'The old man at the furnace tells a new story every week of how he lost two fingers. You laughed at the crocodile. "It was a DOOR!" he shouts, shaking with rage. "Thirty years, and not a scratch, and then a door!" Two little boys come up. "Tell us about the finger," they say.']],
-  pue_bride: [[/^Your cousin is to be married tomorrow\./, 'Your cousin is to be married tomorrow. She is sitting on the edge of the well in a dress that nobody may touch. "He\'s nice," she says. "It\'s only that I don\'t know where they keep things. I shall have to ask where the spoons are." Then she says, "Say something."']],
+  pue_tomb: [[/^It is the day your father died\./, 'It is the day your father died, and you have come out to his stone with violets. There are weeds growing out of the letters. You find that you cannot remember his voice. You had it last year. An old couple at the next stone are having their lunch.']],
+  pue_master: [[/there is your schoolmaster\./, 'From behind a pillar you see your schoolmaster, at the stall where they sell yesterday\'s bread. "And if I took two?" he is saying. He laughs, and puts one back. Then he turns round with the loaf under his cloak, and sees you. Last week he broke a cane on you.']],
+  pue_snow: [[/^It is snowing\./, 'It is snowing, for the first time since you were born. "What does one do with it?" says old Trebius the moneylender, who has never been known to speak to a child. He has some on his sleeve. "You\'re the right age. Is there something that one does?"']],
+  pue_scar: [[/^The old man at the furnace door has only three fingers/, 'The old man at the furnace tells a new story every week of how he lost two fingers. You laughed at the crocodile, and at the Spaniard. "It was a DOOR!" he shouts, shaking with rage. "Thirty years, and not a scratch, and then a door!" Two little boys come up. "Tell us about the finger," they say.']],
+  pue_bride: [[/^Your cousin is to be married tomorrow\./, 'Your cousin, who used to dig for worms with you, is to be married tomorrow. She is sitting on the edge of the well in a dress that nobody may touch. "He\'s nice," she says. "It\'s only that I don\'t know where they keep things. I shall have to ask where the spoons are." Then she says, "Say something."']],
   pue_swim: [[/^The man who is teaching you to swim/, '"Kick!" says the old boatman. You are in the Tiber up to your neck, and his hand is under your stomach, like a board. "Head up. You\'re not looking for your mother. I\'m not going to let go." He has let go.']],
   pue_wine: [[/^There were three of you, and a jar/, 'There were three of you, and a jar. You are explaining something to a wall, and the floor comes up like a ship. "Look," says a voice. "He\'s going green." The others want to go on, to where there is dancing. There is also a door behind you, and beyond it the air.']],
   pue_liar: [[/^"I knew your father," says the man at the cookshop\./, '"I knew your father," says the man at the cookshop. "We were in Spain together. He carried me two miles on his back! I don\'t suppose that you could manage another of these?" He wipes the bowl. Your father was never in Spain.']],
   pue_measure: [[/^The tailor has a mouth full of pins\./, 'The tailor has come about your first man\'s toga. "Do you want it heavy, or do you want it cheap?" he says through the pins. "The cheap one looks as if you had got out of bed in it." Your mother is asking about the price, for the third time.']],
-  pue_pal1: [[/^There is a boy on your garden wall\.[\s\S]*?I'm (\w+)\./, 'There is a boy on your garden wall, one leg on each side. "Is this yours? All of it? We\'ve come next door, my father does hides. I\'m $1. Why is it so quiet here? Can I come down?" He comes down, and brings a good part of the wall with him.']],
+  pue_pal1: [[/^There is a boy on your garden wall\.[\s\S]*?I'm (\w+)\./, 'There is a boy on your garden wall, one leg on each side. "Is this yours? All of it? We\'ve come next door, my father does hides. I\'m $1. Is that a fish? Why is it so quiet here? Can I come down?" He comes down, and brings a good part of the wall with him.']],
   pue_foe1: [[/He is (\w+), he is bigger than you/, 'Your guardian has visitors, with a boy called $1, bigger than you. He goes straight to the wooden sword that was your father\'s when he was small. "Your father\'s dead," he says. "So it isn\'t anybody\'s." And he puts it under his arm.']],
   pue_pal2: [[/^You have been asked next door\.[\s\S]*?(\w+)'s father is a huge red man/, 'You are at table next door, where there are ten of them. "EAT!" roars $1\'s father, the tanner. "So your father\'s dead. My father\'s dead too. We\'ll drink to them. Well? What are you going to be?" They have all stopped chewing, to hear.']],
-  pue_foe2: [[/\. (\w+) is sharpening a pen\./, 'There is a story going round at school that your father fell drunk into a ditch, and was found by a pig. The little ones look at you with their hands over their mouths. $1 is sharpening a pen, and gives it all his attention.']],
+  pue_foe2: [[/\. (\w+) is sharpening a pen\./, 'There is a story going round at school that your father fell drunk into a ditch, and was found by a pig. The little ones on the front bench look at you with their hands over their mouths. $1 is sharpening a pen, and gives it all his attention.']],
   pue_tut2: [[/^They are loading a cart at your door\./, 'They are loading your father\'s carriage, his couch and his lamps on a cart. "There was a debt," says your guardian, in the rain. "It was this, or the farm. A farm grows again every year. A couch does not." He holds out the list. "You may check it. I wish you would."']],
   pue_pal3: [[/^It was (\w+)'s idea to sit in the hide cart/, 'It was $1\'s idea to sit in the hide cart, and yours to take the stone from under the wheel. You both jumped. It went on down the hill, through a stall of pots, and into a lamp shop. "WHOSE IS THAT?" It has the tanner\'s mark on it. Nobody is looking at you.']],
-  pue_crane: [[/^They are building by the river, and the builders have gone home\./, 'The builders have gone home, and the crane stands there, as high as the temple. Somebody has said that nobody would dare, and now all six of them are looking at you. There is a wind. Right at the top a rope\'s end is knocking on the wood.']],
+  pue_crane: [[/^They are building by the river, and the builders have gone home\./, 'The builders have gone home, and the crane stands there, as high as the temple. Nobody would dare, says somebody. Rufio would, but he has his good sandals on. Now they are all looking at you. There is a wind. Right at the top a rope\'s end is knocking on the wood.']],
   pue_letter: [[/^The old soldier on the corner has one hand/, 'The old soldier has one hand, and asks you to write to his daughter. "Put that I am well. Put that I have a very nice room, with a window. Put that I eat meat." He looks at it. "It\'s short, isn\'t it," he says. His room is under the stairs. It has no window.']],
   pue_hen: [[/^A cart has run over a hen\./, 'A cart has run over a hen, and forty people are shouting. "HE saw it!" says the woman, and gets you by the arm. "He\'s got an honest face!" You did see it. The carter was not asleep. He was looking at you, because you had put out your tongue at him.']],
 };
