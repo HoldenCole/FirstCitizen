@@ -133,7 +133,7 @@ const FIX = new Map(Object.entries(FIXED).flatMap(([p, ids]) => ids.split(' ').m
 /** a matter told in several scenes under one id: each has its own ground, known by its title (data/vitae.ts) */
 const BEAT: Record<string, PlaceId> = {
   // the great posts (engine/magnaeProvinciae.ts) and the further scenes of the later years (R612): each scene names its own ground
-  ...Object.fromEntries(MAGNAE.flatMap((x) => [...x.scenes.map((y): [string, PlaceId] => [`magna_post ${y.title}`, y.place]), [`magna_after ${x.after.title}`, x.after.place] as [string, PlaceId]])),
+  ...Object.fromEntries(MAGNAE.flatMap((x) => [...x.scenes.map((y): [string, PlaceId] => [`magna_post ${y.title}`, y.place as PlaceId]), [`magna_after ${x.after.title}`, x.after.place] as [string, PlaceId]])),
   ...Object.fromEntries(ANNI_SERI.map((x): [string, PlaceId] => [`serus ${x.title}`, x.place as PlaceId])),
   'pue_r_foe Twelve Men and Some Flowers': 'doorstep', 'pue_r_foe One Nut': 'street', 'pue_r_foe He Has a Stomach Ache': 'river',
   // a plot against a man who is nobody yet (engine/insidiae.ts, R597)

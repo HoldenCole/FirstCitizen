@@ -5,7 +5,6 @@
 // judges of Italy and a man with a very old case. Four or five scenes while he holds the post, and one a good while after.
 // engine/magnaeProvinciae.ts chooses and spaces them. All these people are invented; what they live by is not.
 import type { Beat, Pick } from '../engine/scenae';
-import type { PlaceId } from '../ui/placeArt';
 
 export type MagnaKind = 'gov' | 'leg' | 'pro' | 'aeg' | 'cla' | 'ann' | 'vig' | 'gua' | 'urb' | 'vic';
 export interface Magna {
@@ -14,7 +13,7 @@ export interface Magna {
   /** what he did in the scene of that number; nothing, if it was never told */
   did: (scene: number) => string;
 }
-export interface MagnaScene { title: string; place: PlaceId; beat: (p: Magna) => Beat }
+export interface MagnaScene { title: string; /** a PlaceId (ui/placeArt.ts) */ place: string; beat: (p: Magna) => Beat }
 export interface MagnaStory {
   id: MagnaKind;
   /** his or her name, by the tongue of the province, or one name for a post that is always in one place */
