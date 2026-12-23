@@ -5,6 +5,7 @@ import { kinTie, standingTitle } from '../engine/family';
 import { highPoints } from '../engine/highPoints';
 import { deedsOf } from '../engine/natura';
 import { nearLines } from '../engine/coniunx';
+import { raisedLines } from '../engine/educatio';
 import { rung } from '../engine/cotidieState';
 import { OFFICES, RANKS } from '../data/offices';
 import { age, gentes, opinionBreakdown, player, rankOf, yearLabel } from '../engine/util';
@@ -21,6 +22,7 @@ export function memories(s: GameState, p: Person): Memory[] {
   const kept = new Map<string, Memory>();
   for (const d of deedsOf(p)) kept.set(bare(d.r), { y: d.y, t: capital(d.r), to: d.to });
   for (const x of nearLines(s, p)?.said ?? []) { const t = capital(x.text.replace(DATED, '')); if (!kept.has(bare(t))) kept.set(bare(t), { y: yearIn(DATED.exec(x.text)), t }); }
+  for (const l of raisedLines(s, p)) kept.set(bare(l), { t: l }); // how the child was brought up (engine/educatio.ts, R592)
   const now: Memory[] = opinionBreakdown(p).map((m) => { const was = kept.get(bare(m.r)); kept.delete(bare(m.r)); return { ...was, t: m.r, v: m.v }; });
   return [...now, ...[...kept.values()].sort((a, b) => (a.y ?? 0) - (b.y ?? 0))];
 }

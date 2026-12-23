@@ -1,6 +1,7 @@
 // The page of a person, opened by any name or portrait. A man's own: who he is, what he wants, what he has lived through, his
 // people. Another's: what you can do with him (the actions and decisions aimed at a person, gathered in one place), then what
 // is between you, each memory once.
+import { vowLine } from '../engine/propositumState';
 import { keepsText, likeText, saysText, wantText } from '../engine/natura';
 import type { GameState, Person } from '../engine/types';
 import { ACTIONS, actionBlocked, actionName, actionShown, type ActionDef } from '../engine/actions';
@@ -237,7 +238,7 @@ function Another({ s, p }: { s: GameState; p: Person }) {
 }
 
 function Wish({ s }: { s: GameState }) {
-  const a = s.player.ambition;
+  const a = s.player.ambition, vow = vowLine(s);
   const def = a ? AMBITION_BY_ID[a.id] : undefined;
   const done = (s.player.ambitionsDone ?? []).map((id) => AMBITION_BY_ID[id]?.name).filter(Boolean);
   const prog = a ? ambitionProgress(s, a) : 0;
@@ -245,6 +246,7 @@ function Wish({ s }: { s: GameState }) {
   return (
     <section class="who-part">
       <h3>What you want</h3>
+      {vow && <><p class="ov-vow">{vow.head}</p><p class="small muted ov-vow-state">{vow.state} What would settle it: {vow.means}.</p></>}
       {a && def ? (
         <>
           <p><b>{def.name}</b>{house ? `: the ${gentes(house.nomen)}` : ''}. {def.desc}</p>
