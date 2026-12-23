@@ -1,7 +1,8 @@
 [
  {
   "build": "18 Dec",
-  "note": "First playable version of this week",
+  "before": null,
+  "same_buyers_gave_it": null,
   "casual": {
    "pay": 3,
    "buy_at_10": 5,
@@ -13,17 +14,6 @@
    "dear": 5.99,
    "too_dear": 7.99
   },
-  "history": {
-   "pay": 6,
-   "buy_at_10": 24,
-   "buy_at_15": 5,
-   "buy_at_20": 1,
-   "refund": 34,
-   "too_cheap": 1.99,
-   "bargain": 3.99,
-   "dear": 8.99,
-   "too_dear": 11.99
-  },
   "rpg": {
    "pay": 5,
    "buy_at_10": 18,
@@ -34,11 +24,23 @@
    "bargain": 3,
    "dear": 7,
    "too_dear": 10
+  },
+  "history": {
+   "pay": 6,
+   "buy_at_10": 24,
+   "buy_at_15": 5,
+   "buy_at_20": 1,
+   "refund": 34,
+   "too_cheap": 1.99,
+   "bargain": 3.99,
+   "dear": 8.99,
+   "too_dear": 11.99
   }
  },
  {
   "build": "21 Dec",
-  "note": "New look",
+  "before": "18 Dec",
+  "same_buyers_gave_it": 4.666666666666667,
   "casual": {
    "pay": 3.5,
    "buy_at_10": 6,
@@ -49,6 +51,17 @@
    "bargain": 2.99,
    "dear": 5.99,
    "too_dear": 7.99
+  },
+  "rpg": {
+   "pay": 8,
+   "buy_at_10": 38,
+   "buy_at_15": 12,
+   "buy_at_20": 3,
+   "refund": 38,
+   "too_cheap": 2,
+   "bargain": 5,
+   "dear": 10,
+   "too_dear": 14
   },
   "history": {
    "pay": 7.5,
@@ -60,22 +73,12 @@
    "bargain": 4.99,
    "dear": 9.99,
    "too_dear": 13.99
-  },
-  "rpg": {
-   "pay": 8,
-   "buy_at_10": 38,
-   "buy_at_15": 12,
-   "buy_at_20": 3,
-   "refund": 38,
-   "too_cheap": 2,
-   "bargain": 5,
-   "dear": 10,
-   "too_dear": 14
   }
  },
  {
   "build": "22 Dec",
-  "note": "Before the cycles",
+  "before": "21 Dec",
+  "same_buyers_gave_it": 6.333333333333333,
   "casual": {
    "pay": 3.5,
    "buy_at_10": 6,
@@ -87,17 +90,6 @@
    "dear": 5.99,
    "too_dear": 7.99
   },
-  "history": {
-   "pay": 9,
-   "buy_at_10": 45,
-   "buy_at_15": 12,
-   "buy_at_20": 4,
-   "refund": 22,
-   "too_cheap": 2.99,
-   "bargain": 5.99,
-   "dear": 11.99,
-   "too_dear": 15.99
-  },
   "rpg": {
    "pay": 8,
    "buy_at_10": 38,
@@ -108,11 +100,23 @@
    "bargain": 5,
    "dear": 10,
    "too_dear": 14
+  },
+  "history": {
+   "pay": 9,
+   "buy_at_10": 45,
+   "buy_at_15": 12,
+   "buy_at_20": 4,
+   "refund": 22,
+   "too_cheap": 2.99,
+   "bargain": 5.99,
+   "dear": 11.99,
+   "too_dear": 15.99
   }
  },
  {
   "build": "Cycle 1",
-  "note": "",
+  "before": "22 Dec",
+  "same_buyers_gave_it": 6.833333333333333,
   "casual": {
    "pay": 6,
    "buy_at_10": 18,
@@ -124,17 +128,6 @@
    "dear": 7.99,
    "too_dear": 11.99
   },
-  "history": {
-   "pay": 13,
-   "buy_at_10": 67,
-   "buy_at_15": 35,
-   "buy_at_20": 11,
-   "refund": 15,
-   "too_cheap": 3.99,
-   "bargain": 8.99,
-   "dear": 15.99,
-   "too_dear": 21.99
-  },
   "rpg": {
    "pay": 12,
    "buy_at_10": 64,
@@ -145,11 +138,23 @@
    "bargain": 8,
    "dear": 15,
    "too_dear": 20
+  },
+  "history": {
+   "pay": 13,
+   "buy_at_10": 67,
+   "buy_at_15": 35,
+   "buy_at_20": 11,
+   "refund": 15,
+   "too_cheap": 3.99,
+   "bargain": 8.99,
+   "dear": 15.99,
+   "too_dear": 21.99
   }
  },
  {
   "build": "Cycle 2",
-  "note": "",
+  "before": "Cycle 1",
+  "same_buyers_gave_it": 10.333333333333334,
   "casual": {
    "pay": 8,
    "buy_at_10": 30,
@@ -161,17 +166,6 @@
    "dear": 9.99,
    "too_dear": 13.99
   },
-  "history": {
-   "pay": 15,
-   "buy_at_10": 75,
-   "buy_at_15": 46,
-   "buy_at_20": 17,
-   "refund": 12,
-   "too_cheap": 4.99,
-   "bargain": 9.99,
-   "dear": 17.99,
-   "too_dear": 24.99
-  },
   "rpg": {
    "pay": 14,
    "buy_at_10": 74,
@@ -182,11 +176,23 @@
    "bargain": 9,
    "dear": 17,
    "too_dear": 22
+  },
+  "history": {
+   "pay": 15,
+   "buy_at_10": 75,
+   "buy_at_15": 46,
+   "buy_at_20": 17,
+   "refund": 12,
+   "too_cheap": 4.99,
+   "bargain": 9.99,
+   "dear": 17.99,
+   "too_dear": 24.99
   }
  },
  {
   "build": "Cycle 3",
-  "note": "",
+  "before": "Cycle 2",
+  "same_buyers_gave_it": 12.333333333333334,
   "casual": {
    "pay": 9.5,
    "buy_at_10": 42,
@@ -198,17 +204,6 @@
    "dear": 11.99,
    "too_dear": 15.99
   },
-  "history": {
-   "pay": 16,
-   "buy_at_10": 79,
-   "buy_at_15": 51,
-   "buy_at_20": 22,
-   "refund": 10,
-   "too_cheap": 4.99,
-   "bargain": 10.99,
-   "dear": 18.99,
-   "too_dear": 25.99
-  },
   "rpg": {
    "pay": 18,
    "buy_at_10": 86,
@@ -219,11 +214,23 @@
    "bargain": 12,
    "dear": 21,
    "too_dear": 27
+  },
+  "history": {
+   "pay": 16,
+   "buy_at_10": 79,
+   "buy_at_15": 51,
+   "buy_at_20": 22,
+   "refund": 10,
+   "too_cheap": 4.99,
+   "bargain": 10.99,
+   "dear": 18.99,
+   "too_dear": 25.99
   }
  },
  {
   "build": "Cycle 4",
-  "note": "",
+  "before": "Cycle 3",
+  "same_buyers_gave_it": 14.5,
   "casual": {
    "pay": 10,
    "buy_at_10": 45,
@@ -235,17 +242,6 @@
    "dear": 11.99,
    "too_dear": 15.99
   },
-  "history": {
-   "pay": 17,
-   "buy_at_10": 82,
-   "buy_at_15": 56,
-   "buy_at_20": 25,
-   "refund": 9,
-   "too_cheap": 4.99,
-   "bargain": 10.99,
-   "dear": 19.99,
-   "too_dear": 26.99
-  },
   "rpg": {
    "pay": 19,
    "buy_at_10": 88,
@@ -256,80 +252,131 @@
    "bargain": 12,
    "dear": 22,
    "too_dear": 28
+  },
+  "history": {
+   "pay": 17,
+   "buy_at_10": 82,
+   "buy_at_15": 56,
+   "buy_at_20": 25,
+   "refund": 9,
+   "too_cheap": 4.99,
+   "bargain": 10.99,
+   "dear": 19.99,
+   "too_dear": 26.99
   }
  },
  {
   "build": "Cycle 5",
-  "note": "",
+  "before": "Cycle 4",
+  "same_buyers_gave_it": 15.67,
   "casual": {
-   "pay": 11,
-   "buy_at_10": 52,
-   "buy_at_15": 19,
-   "buy_at_20": 6,
-   "refund": 25,
-   "too_cheap": 3,
-   "bargain": 7,
-   "dear": 13,
-   "too_dear": 17
-  },
-  "history": {
-   "pay": 19,
-   "buy_at_10": 86,
-   "buy_at_15": 63,
-   "buy_at_20": 35,
-   "refund": 7,
-   "too_cheap": 6,
-   "bargain": 12,
-   "dear": 22,
-   "too_dear": 29
+   "pay": 9,
+   "buy_at_10": 34,
+   "buy_at_15": 11,
+   "buy_at_20": 3,
+   "refund": 20,
+   "too_cheap": 2,
+   "bargain": 6,
+   "dear": 11,
+   "too_dear": 16
   },
   "rpg": {
-   "pay": 22,
-   "buy_at_10": 91,
-   "buy_at_15": 74,
-   "buy_at_20": 52,
+   "pay": 24,
+   "buy_at_10": 93,
+   "buy_at_15": 84,
+   "buy_at_20": 66,
    "refund": 7,
-   "too_cheap": 6,
-   "bargain": 14,
-   "dear": 25,
-   "too_dear": 31
+   "too_cheap": 7,
+   "bargain": 15,
+   "dear": 27,
+   "too_dear": 35
+  },
+  "history": {
+   "pay": 20,
+   "buy_at_10": 92,
+   "buy_at_15": 73,
+   "buy_at_20": 46,
+   "refund": 5,
+   "too_cheap": 5,
+   "bargain": 13,
+   "dear": 23,
+   "too_dear": 30
   }
  },
  {
   "build": "Cycle 6",
-  "note": "Moved by the steps the yardstick (Cycle 5) moved; raw average $18.67 against $15.50",
+  "before": "Cycle 5",
+  "same_buyers_gave_it": 15.5,
   "casual": {
-   "pay": 14,
-   "buy_at_10": 59,
-   "buy_at_15": 34,
-   "buy_at_20": 16,
-   "refund": 21,
-   "too_cheap": 4,
+   "pay": 17,
+   "buy_at_10": 76,
+   "buy_at_15": 52,
+   "buy_at_20": 22,
+   "refund": 12,
+   "too_cheap": 5,
+   "bargain": 10,
+   "dear": 18,
+   "too_dear": 25
+  },
+  "rpg": {
+   "pay": 20,
+   "buy_at_10": 93,
+   "buy_at_15": 81,
+   "buy_at_20": 52,
+   "refund": 6,
+   "too_cheap": 5,
+   "bargain": 13,
+   "dear": 22,
+   "too_dear": 30
+  },
+  "history": {
+   "pay": 19,
+   "buy_at_10": 90,
+   "buy_at_15": 73,
+   "buy_at_20": 43,
+   "refund": 7,
+   "too_cheap": 5,
+   "bargain": 12,
+   "dear": 22,
+   "too_dear": 30
+  }
+ },
+ {
+  "build": "Cycle 7",
+  "before": "Cycle 6",
+  "same_buyers_gave_it": 15.67,
+  "casual": {
+   "pay": 13,
+   "buy_at_10": 60,
+   "buy_at_15": 28,
+   "buy_at_20": 8,
+   "refund": 14,
+   "too_cheap": 3,
    "bargain": 8,
    "dear": 15,
    "too_dear": 20
   },
-  "history": {
-   "pay": 22,
-   "buy_at_10": 93,
-   "buy_at_15": 76,
-   "buy_at_20": 51,
-   "refund": 5,
-   "too_cheap": 7,
-   "bargain": 14,
-   "dear": 26,
-   "too_dear": 34
-  },
   "rpg": {
-   "pay": 25.5,
-   "buy_at_10": 96,
-   "buy_at_15": 87,
-   "buy_at_20": 71,
-   "refund": 4,
-   "too_cheap": 7,
-   "bargain": 17,
-   "dear": 29,
-   "too_dear": 36
+   "pay": 25,
+   "buy_at_10": 94,
+   "buy_at_15": 84,
+   "buy_at_20": 68,
+   "refund": 6,
+   "too_cheap": 6,
+   "bargain": 16,
+   "dear": 28,
+   "too_dear": 38
+  },
+  "history": {
+   "pay": 18,
+   "buy_at_10": 82,
+   "buy_at_15": 60,
+   "buy_at_20": 27,
+   "refund": 8,
+   "too_cheap": 5,
+   "bargain": 11,
+   "dear": 19,
+   "too_dear": 26
   }
  }
 ]

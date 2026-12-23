@@ -22,40 +22,41 @@ section{margin-top:44px}.cols{display:grid;grid-template-columns:repeat(3,minmax
 a{color:inherit}
 @media(max-width:800px){.top,.cols{grid-template-columns:minmax(0,1fr)}.big{font-size:36px}}
 </style></head><body><main>
-<div class="top"><div><h1>From {{FIRST}} to {{LAST}}: what a buyer would pay for First Citizen</h1>
-<p class="dim">The most three simulated Steam buyers would pay on release day, version by version, put on one scale (cycle 6 was $18.67 as given). They are AI raters, not customers, so trust the trend more than the dollar figure.</p></div>
-<div class="keys"><div><b class="big">{{LAST}}</b><span>average now, {{CHANGE}} on the version before</span></div><div><b class="big">{{B10}}</b><span>would buy at $9.99, up from {{A10}}</span></div><div><b class="big">{{RF}}</b><span>would ask for a refund, down from {{RA}}</span></div></div></div>
+<div class="top"><div><h1>What a buyer would pay for First Citizen: {{FIRST}} at first, {{LAST}} now</h1>
+<p class="dim">The most three simulated Steam buyers would pay on release day, exactly as they gave it. They are AI raters, not customers, so trust the gaps between versions more than the dollars.</p></div>
+<div class="keys"><div><b class="big">{{CHANGE}}</b><span>on {{BEFORE}}, which the same buyers put at {{WAS}}</span></div><div><b class="big">{{B10}}</b><span>would buy at $9.99, {{A10}} at first</span></div><div><b class="big">{{RF}}</b><span>would ask for a refund, {{RA}} at first</span></div></div></div>
 <figure><svg id="c" role="img" aria-label="Line chart of the price each buyer would pay for each version, over a red area showing the average. The same figures are in the table below."></svg><div id="tip"></div></figure>
-<p class="dim">Red is the average of the three. Dashed lines are list prices of similar games. Versions are evenly spaced, not to scale by date; the cycles all date from 22 and 23 December 2026.</p>
-<section><h2>What would raise the price most</h2><p class="dim">What each buyer named first, about the cycle 6 version.</p>
+<p class="dim">Red is the average of the three buyers. Each stroke starts at what the same buyers gave the version before, on the same day: from Cycle 5 on new buyers judge each time, and some are stricter. Dotted lines are list prices of similar games.</p>
+<section><h2>What would raise the price most</h2><p class="dim">What each buyer named first, about the Cycle 7 version.</p>
 <div class="cols">
-<div><h3>Casual player</h3><ul><li>A real win and a real danger in the first half hour</li><li>Full-window scenes for elections, deaths, trials and exile</li><li>Family scenes that do not come back in the next life</li></ul></div>
-<div><h3>RPG player</h3><ul><li>Family scenes that never repeat and fit the class of the house</li><li>One long story with an end inside the first two hours</li><li>Choices that come back at the first election</li></ul></div>
-<div><h3>History reader</h3><ul><li>A picture of its own for each famous scene</li><li>Sieges, trials and elections of several decisions</li><li>A "what really happened" page after the great scenes</li></ul></div>
+<div><h3>Casual player</h3><ul><li>Courtship told as scenes, with matches near your own age</li><li>Doing things by clicking people and objects in the hall</li><li>Shorter scenes and fewer pages at first</li></ul></div>
+<div><h3>RPG player</h3><ul><li>More long stories with a rival, all through adult life</li><li>Real power inside the first two hours</li><li>Pictures that match the scene, above all in those stories</li></ul></div>
+<div><h3>History reader</h3><ul><li>Real office-holders where the lists survive, and invented men marked</li><li>Scenes tied to one age, so a second start is new</li><li>A "what really happened" page with the source quoted</li></ul></div>
 </div>
 </section>
-<section><h2>Every figure</h2><div class="scroll"><table><thead><tr><th>Version<th>Casual<th>RPG<th>History<th>Average<th>Buy at $9.99<th>$14.99<th>$19.99<th>Refund</tr></thead><tbody id="t"></tbody></table></div></section>
+<section><h2>Every figure</h2><div class="scroll"><table><thead><tr><th>Version<th>Casual<th>RPG<th>History<th>Average<th>Gain, same buyers<th>Buy at $9.99<th>$14.99<th>$19.99<th>Refund</tr></thead><tbody id="t"></tbody></table></div></section>
 <section><h2>How far to trust it</h2>
 <p>The builds had letters in a random order, and the buyers were not told which was newer. Each played every build in a browser with the same routine.</p>
-<p>Each run includes the version before as a yardstick, and the new price is moved by as much as the yardstick moved. In the last run the three gave cycle 6 $18.67 and cycle 5 $15.50. The gain of $3.17 is the figure to trust.</p>
+<p>Each run includes the version before as a yardstick, because each run has new buyers. The last three gave Cycle 6 {{WAS}}; the three before them had given it $18.67. So the average can stand still while the game gains, and the gain is the figure to trust.</p>
+<p>Until Cycle 6 this page moved each new price up by as much as the yardstick had moved, which put Cycle 6 at $20.50. Every figure is now shown as it was given.</p>
 <p>Nobody played more than about four years of a life, so elections, marriage, children and the change of generations are not in the price yet. Scripts picked most answers, and nobody heard the sound.</p>
 <p>List prices were looked up on 23 December 2026: <a href="https://steamdb.info/sub/355848">Citizen of Rome</a>, <a href="https://steambase.io/games/roadwarden/price">Roadwarden</a>, <a href="https://dekudeals.com/items/king-of-dragon-pass">King of Dragon Pass</a>. <a href="https://steambase.io/games/suzerain/price">Suzerain</a>'s $19.99 is worked out from a sale at 70% off.</p></section>
 </main>
 <script>{
-const R=/*DATA*/,who=['Casual','RPG','History'],dash=['2 5','','9 5'],ref=[['Citizen of Rome',9.99],['Roadwarden',10.99],['King of Dragon Pass',11.99],['Suzerain',19.99]];
+const R=/*DATA*/,who=['Casual','RPG','History'],ref=[['Citizen of Rome',9.99],['Roadwarden',10.99],['King of Dragon Pass',11.99],['Suzerain',19.99]];
 const avg=r=>r.p.reduce((a,b)=>a+b)/3,$=x=>'$'+x.toFixed(2),svg=document.getElementById('c'),tip=document.getElementById('tip');
-document.getElementById('t').innerHTML=R.map(r=>`<tr><td>${r.n}${r.p.map(x=>`<td>${$(x)}`).join('')}<td>${$(avg(r))}${r.b.map(x=>`<td>${x}%`).join('')}</tr>`).join('');
-let X;const draw=()=>{const w=svg.clientWidth,h=svg.clientHeight,small=w<600,L=30,E=w-(small?66:118),T=14,B=h-30,top=Math.max(21,...R.flatMap(r=>r.p))+0.5;
+document.getElementById('t').innerHTML=R.map(r=>`<tr><td>${r.n}${r.p.map(x=>`<td>${$(x)}`).join('')}<td>${$(avg(r))}<td>${r.g==null?'':'+'+$(avg(r)-r.g)}${r.b.map(x=>`<td>${x}%`).join('')}</tr>`).join('');
+let X;const draw=()=>{const w=svg.clientWidth,h=svg.clientHeight,small=w<600,L=30,E=w-(small?66:118),T=14,B=h-30,top=Math.max(21,...R.map(avg))+0.5;
 X=i=>L+(E-L)*i/(R.length-1);const Y=v=>B-(B-T)*v/top,pts=f=>R.map((r,i)=>`${X(i)},${Y(f(r))}`).join(' ');let o='';
 for(const v of[0,5,10,15,20])o+=`<line x1="${L}" x2="${E}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text class="q" x="${L-6}" y="${Y(v)+4}" text-anchor="end">$${v}</text>`;
 o+=`<polygon points="${X(0)},${B} ${pts(avg)} ${E},${B}" fill="var(--red)"/>`;
 for(const[n,v]of small?[ref[0],ref[3]]:ref)o+=`<line x1="${L}" x2="${E}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--dim)" stroke-dasharray="1 4"/><text x="${L+6}" y="${Y(v)-3}" stroke="var(--bg)" stroke-width="4" paint-order="stroke">${n} ${$(v)}</text>`;
-who.forEach((n,k)=>{o+=`<polyline points="${pts(r=>r.p[k])}" fill="none" stroke="var(--on)" stroke-width="2" stroke-dasharray="${dash[k]}"/>`+R.map((r,i)=>`<circle cx="${X(i)}" cy="${Y(r.p[k])}" r="4" fill="var(--on)" stroke="var(--bg)" stroke-width="1.5"/>`).join('');const e=R.at(-1).p[k];o+=`<text x="${E+10}" y="${Y(e)+4}">${n}${small?'':' '+$(e)}</text>`});
+R.forEach((r,i)=>{if(i&&r.g!=null)o+=`<line x1="${X(i-1)}" y1="${Y(r.g)}" x2="${X(i)}" y2="${Y(avg(r))}" stroke="var(--on)" stroke-width="2"/>`;o+=`<circle cx="${X(i)}" cy="${Y(avg(r))}" r="4.5" fill="var(--on)" stroke="var(--bg)" stroke-width="1.5"/>`});
 o+=`<text class="m" x="${E+10}" y="${Y(avg(R.at(-1)))+4}">Average${small?'':' '+$(avg(R.at(-1)))}</text>`;
 R.forEach((r,i)=>{o+=`<text x="${X(i)}" y="${h-8}" text-anchor="${i?'middle':'start'}">${small?r.n.replace('Cycle ','C').replace(' Dec',''):r.n}</text>`});
 o+=`<line id="x" y1="${T}" y2="${B}" stroke="var(--on)" visibility="hidden"/>`;svg.innerHTML=o};
 const show=e=>{const b=svg.getBoundingClientRect(),i=Math.max(0,Math.min(R.length-1,Math.round((e.clientX-b.left-X(0))/(X(1)-X(0))))),r=R[i],l=document.getElementById('x');l.setAttribute('x1',X(i));l.setAttribute('x2',X(i));l.setAttribute('visibility','visible');
-tip.innerHTML=`<b>${r.n}</b><br>${who.map((n,k)=>`${n} ${$(r.p[k])}`).join('<br>')}<br><b>Average ${$(avg(r))}</b><br>${r.b[0]}% buy at $9.99`;tip.style.visibility='visible';tip.style.left=(X(i)>b.width/2?X(i)-tip.offsetWidth-12:X(i)+12)+'px';tip.style.top=(b.height-tip.offsetHeight-44)+'px'};
+tip.innerHTML=`<b>${r.n}</b><br>${who.map((n,k)=>`${n} ${$(r.p[k])}`).join('<br>')}<br><b>Average ${$(avg(r))}</b><br>${r.g==null?'':`Same buyers on ${R[i-1].n}: ${$(r.g)}<br>`}${r.b[0]}% buy at $9.99`;tip.style.visibility='visible';tip.style.left=(X(i)>b.width/2?X(i)-tip.offsetWidth-12:X(i)+12)+'px';tip.style.top=(b.height-tip.offsetHeight-44)+'px'};
 svg.addEventListener('pointermove',show);svg.addEventListener('pointerdown',show);svg.addEventListener('pointerleave',()=>{tip.style.visibility='hidden';document.getElementById('x').setAttribute('visibility','hidden')});
 const ro=new ResizeObserver(draw);ro.observe(svg);draw();
 }</script></body></html>
