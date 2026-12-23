@@ -390,7 +390,6 @@ const OMEN_OPEN: Opening[] = [
   { ok: (s) => inExileCamp(s), text: () => 'An eagle drops a hare between the tents, and it lands at your feet. The whole line saw it, and now the whole line is looking at you.' },
 ];
 
-/** In exile, and not gone to an army of his own will. */
 /** Where a letter from home finds the head of the house (as household.ts says of a son's coming of age). */
 function farFromHome(s: GameState): string {
   if (inExileCamp(s)) return 'with the army';
