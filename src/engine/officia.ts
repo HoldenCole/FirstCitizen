@@ -6,7 +6,12 @@ import type { GameState, Person } from './types';
 import { ACTIONS } from './actions';
 import { EVENTS, rollOpening, type EventDef, type Opening } from './events';
 import { chance, rand } from './rng';
-import { addOpinion, addRelation, age, log, onTheMarch, player, shortName } from './util';
+import { addOpinion, addRelation, age, log, onTheMarch, player, shortName, wearsPurple } from './util';
+import { dirtW, hold, holdName } from './indicia';
+import { doorsNow } from './ianuae';
+import { inRomeNow } from './presence';
+import { headHere, rivals } from './rivalState';
+import { nemesisHead } from './houses';
 import { addBond, bonds, bondsWith, breach, cleanWhy, inheritWhy, repay } from './bonds';
 import { rel } from './religionState';
 import { senateChooses } from './elections';
@@ -260,6 +265,24 @@ const EV: Record<string, EventDef> = {
 };
 Object.assign(EVENTS, EV);
 
+/** Favours with a name (R729): what he does for you, and what it costs beyond being in his debt. The same are asked, and called in. */
+interface Service { id: string; ask: string; did: string; price: number; gain: (s: GameState, p: Person) => string | null; run: (s: GameState, p: Person) => string }
+/** Whom he would take you to: a great man with something on foot who does not know you, or the first man of the year. */
+function meets(s: GameState, by: Person): Person | undefined {
+  const ok = (p: Person | undefined): p is Person => !!p && p.alive && !p.exiled && p.gender === 'm' && p.id !== by.id && p.familyId !== s.playerFamilyId && p.familyId !== by.familyId && p.opinion < 15 && p.opinion > -40 && !wearsPurple(s, p) && inRomeNow(s, p);
+  return doorsNow(s).find((o) => o.why?.startsWith('He must') && ok(o.man))?.man ?? Object.values(s.people).filter((p) => ok(p) && (p.currentOffice === 'consul' || p.currentOffice === 'censor')).sort((a, b) => b.dignitas - a.dignitas)[0];
+}
+const foeOf = (s: GameState, by: Person): Person | undefined => { const p = nemesisHead(s) ?? rivals(s).map((r) => headHere(s, r.famId)).find((x) => !!x); return p && p.id !== by.id && p.familyId !== by.familyId && dirtW(s, p) < 3 ? p : undefined; };
+const SERVICES: Service[] = [
+  { id: 'court', ask: 'to speak for you in court', did: 'he spoke for you at your trial', price: 3, gain: (s, p) => (s.player.trial && s.player.trial.prosecutorId !== p.id && s.player.trial.defendantId !== p.id ? 'Your chance at the trial +6%' : null),
+    run: (s, p) => { const t = s.player.trial!; t.edge = (t.edge ?? 0) + 0.06; return `${shortName(p)} will sit on your bench, in his good toga (your chance at the trial +6%)`; } },
+  { id: 'meet', ask: 'to bring you to a man', did: 'he took you to a man you wished to know', price: 2, gain: (s, p) => { const m = meets(s, p); return m ? `${shortName(m)}'s opinion of you +12` : null; },
+    run: (s, p) => { const m = meets(s, p)!; addOpinion(m, 12, `${shortName(p)} brought you to me`); return `${shortName(p)} walks you to ${shortName(m)}'s door, and says who you are (his opinion +12)`; } },
+  { id: 'know', ask: 'what he knows of your enemy', did: 'he told you what he knew of your enemy', price: 4, gain: (s, p) => { const f = foeOf(s, p); return f ? `Something to hold against ${shortName(f)}` : null; },
+    run: (s, p) => { const f = foeOf(s, p)!; hold(s, f, Math.min(3, dirtW(s, f) + 1) as 1 | 2 | 3); return `${shortName(p)} shuts the door, and tells you. You hold ${holdName(s, f)}`; } },
+];
+const services = (s: GameState, p: Person) => SERVICES.flatMap((v) => { const g = v.gain(s, p); return g ? [{ v, g }] : []; });
+
 /** Calling in a beneficium: the man who owes you pays, and the claim is spent. */
 const purse = (s: GameState, p: Person) => Math.round(Math.min(10_000, Math.max(1_000, (s.families[p.familyId]?.wealth ?? 0) * 0.01)) / 500) * 500;
 export const FAVOUR_VOTES = 3;
@@ -276,6 +299,7 @@ ACTIONS.push({
       return [
         c ? { value: `${p.id}|votes`, label: `${shortName(p)}: canvass for you`, detail: `Votes +${FAVOUR_VOTES} at your election (${cleanWhy(b.why)})` }
           : { value: `${p.id}|patron`, label: `${shortName(p)}: lend you his following`, detail: `Influence +6 (${cleanWhy(b.why)})` },
+        ...services(s, p).map(({ v, g }) => ({ value: `${p.id}|${v.id}`, label: `${shortName(p)}: ${v.ask}`, detail: `${g} (${cleanWhy(b.why)})` })),
         { value: `${p.id}|purse`, label: `${shortName(p)}: a purse for your causes`, detail: `+${purse(s, p).toLocaleString()} denarii (${cleanWhy(b.why)})` },
       ];
     }),
@@ -291,6 +315,7 @@ ACTIONS.push({
       s.flags.beneficiumVotes = (s.flags.beneficiumVotesYear === yr ? s.flags.beneficiumVotes ?? 0 : 0) + FAVOUR_VOTES; s.flags.beneficiumVotesYear = yr;
       return fx.join(`${shortName(p)} ${senateChooses(s) ? 'goes from one senator\'s door to the next' : 'walks the tribes'} for you, and tells every man he meets what you did for him`, `votes +${FAVOUR_VOTES} at the election`);
     }
+    { const v = SERVICES.find((x) => x.id === what); if (v?.gain(s, p)) return v.run(s, p); }
     if (what === 'patron') return fx.join(`${shortName(p)}'s clients wait at your door for a month`, fx.influence(s, 6));
     const amt = purse(s, p); const fam = s.families[p.familyId]; if (fam) fam.wealth = Math.max(0, fam.wealth - amt);
     return fx.join(`${shortName(p)} sends a purse, and a note that says only "We are quits"`, fx.money(s, amt));
@@ -310,7 +335,7 @@ export function askable(s: GameState): Person[] {
 }
 ACTIONS.push({
   id: 'ask_favour', name: 'Ask a Favour', category: 'politics',
-  desc: 'Ask a man who thinks well of you for a service: a loan without interest, or his endorsement. If he grants it, you owe him (gratia), and one day he will ask something back.',
+  desc: 'Ask a man who thinks well of you for a service: a loan without interest, his endorsement, his voice in court, a door opened, or what he knows. If he grants it, you owe him (gratia), and one day he will ask something back.',
   visible: (s) => askable(s).length > 0,
   blocked: (s) => (!s.player.inRome ? 'You must be in Rome.' : s.flags.askedAt === s.stats.monthsPlayed ? 'You have asked one favour this month already.' : null),
   arg: {
@@ -320,6 +345,7 @@ ACTIONS.push({
       const loans = openLoans(s);
       const o = [{ value: `${p.id}|loan`, label: `${shortName(p)}: a loan without interest`, detail: `${Math.round(askOdds(s, p) * 100)}%: +${askLoan(s, p).toLocaleString()} denarii, repaid in full when he asks; you owe him (gratia). If he refuses, his opinion −3`, disabled: loans >= MAX_LOANS ? `You already owe ${loans} men money; no one lends to a man who borrows everywhere` : undefined }];
       if (c && !c.endorsements.includes(p.familyId)) o.push({ value: `${p.id}|endorse`, label: `${shortName(p)}: his endorsement`, detail: `${Math.round(askOdds(s, p) * 100)}%: his house endorses your candidacy; you owe him (gratia). If he refuses, his opinion −3`, disabled: undefined });
+      for (const { v, g } of services(s, p)) o.push({ value: `${p.id}|${v.id}`, label: `${shortName(p)}: ${v.ask}`, detail: `${Math.round(askOdds(s, p) * 100)}%: ${g}; price: influence −${v.price}, and you owe him (gratia). If he refuses, his opinion −3`, disabled: s.player.influence < v.price ? `You need ${v.price} influence` : undefined });
       return o;
     }),
   },
@@ -341,6 +367,8 @@ ACTIONS.push({
       addBond(s, 'gratia', p.id, 'he endorsed your candidacy when you asked');
       return fx.join(`${shortName(p)} lets it be known in the Forum that his house is for you`, 'endorsement +1', 'you owe him (gratia)');
     }
+    { const v = SERVICES.find((x) => x.id === what);
+      if (v) { if (!v.gain(s, p)) return 'There is nothing in it for you now.'; const t = v.run(s, p); addBond(s, 'gratia', p.id, v.did); return fx.join(t, fx.influence(s, -v.price), 'you owe him (gratia)'); } }
     if (openLoans(s) >= MAX_LOANS) return 'No one lends to a man who already owes money all over the Forum.';
     const amt = askLoan(s, p);
     addBond(s, 'gratia', p.id, `he lent you ${amt.toLocaleString()} denarii without interest`);

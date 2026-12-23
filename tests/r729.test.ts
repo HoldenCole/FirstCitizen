@@ -16,6 +16,7 @@ import { headHere } from '../src/engine/rivalState';
 import { player } from '../src/engine/util';
 import { DOORS, doorOf, doorsNow, goIn, ianuaeMonthly, type Door } from '../src/engine/ianuae';
 import { saysText } from '../src/engine/natura';
+import { creditorsMonthly, lenders, sizesOf } from '../src/engine/creditors';
 import { EVENTS } from '../src/engine/events';
 import type { GameState, Person } from '../src/engine/types';
 
@@ -155,5 +156,23 @@ describe('great men speak of their own month', () => {
   it('of a divorce, an office won, an office laid down, and not to an enemy', () => {
     const s = game(4, 'catiline'); s.year = -61; s.month = 1; const c = Object.values(s.people).find((p) => p.hist === 'caesar')!; c.opinion = 10; expect(saysText(s, c)).toMatch(/divorced Pompeia/); c.opinion = -40; expect(saysText(s, c)).not.toMatch(/Pompeia/);
     const p = man(s); p.opinion = 10; p.currentOffice = 'praetor'; s.month = 0; expect(saysText(s, p)).toMatch(/court from the first hour/); delete p.currentOffice; p.offices.push({ office: 'praetor', year: s.year - 1 }); expect(saysText(s, p)).toMatch(/laid down/); s.month = 5; expect(saysText(s, p)).not.toMatch(/laid down/);
+  });
+});
+
+describe('favours chosen, and lenders', () => {
+  it('a man lends what he has, and calls it in at a bad time if you fell out', () => {
+    const s = game(6), l = lenders(s); expect(l.length).toBeGreaterThan(0); const p = l[0], f = s.families[p.familyId];
+    f.wealth = 40_000; expect(sizesOf(s, p)).toEqual([12_000]); f.wealth = 500_000; expect(sizesOf(s, p)).toEqual([50_000, 150_000]);
+    s.player.debts = []; ACTIONS.find((a) => a.id === 'borrow')!.run(s, `${p.id}:50000`); const d = s.player.debts![0]; expect(d.amount).toBe(68_000);
+    s.year++; s.pending = []; p.opinion = -20; creditorsMonthly(s); expect(s.pending.length).toBe(0); // no bad time yet
+    s.player.candidacy = { office: 'aedile', year: s.year, endorsements: [], canvass: {}, bribes: 0 } as never; creditorsMonthly(s);
+    expect(s.pending[0].eventId).toBe('debt_due'); expect(d.early).toBe('canvass'); expect(d.amount).toBe(56_000); expect(EVENTS.debt_due.text(s, s.pending[0].ctx)).toMatch(/middle of your canvass/);
+    const t = game(6), q = lenders(t)[0]; t.player.debts = []; ACTIONS.find((a) => a.id === 'borrow')!.run(t, `${q.id}:50000`); t.year++; t.pending = []; q.opinion = 20; t.player.candidacy = s.player.candidacy; creditorsMonthly(t); expect(t.pending.length).toBe(0);
+  });
+  it('a favour is named with its price, and paid', () => {
+    const s = game(6), p = man(s); p.opinion = 90; const f = Object.values(s.families).find((x) => !x.isPlayer && x.id !== p.familyId && headHere(s, x.id))!; s.sflags.nemesis = f.id;
+    const a = ACTIONS.find((x) => x.id === 'ask_favour')!, o = (a.arg as { options: (s: GameState) => { value: string; detail?: string }[] }).options(s).find((x) => x.value === `${p.id}|know`)!;
+    expect(o.detail).toMatch(/price: influence −4/); const i = s.player.influence; let k = 0; while (!dirtW(s, headHere(s, f.id)) && k++ < 30) { delete s.flags.askedAt; a.run(s, o.value); }
+    expect(dirtW(s, headHere(s, f.id))).toBe(1); expect(s.player.influence).toBe(i - 4); expect(bonded(s, p.id, 'gratia')).toBe(true);
   });
 });

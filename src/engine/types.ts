@@ -641,7 +641,7 @@ export interface PlayerState {
   /** money lent to named senators (engine/fortune.ts): a debtor votes with you, and a called loan can ruin him */
   loans?: { personId: string; amount: number; year: number }[];
   /** what you owe to great men (engine/creditors.ts): due is an absolute month */
-  debts?: { personId: string; amount: number; due: number }[];
+  debts?: { personId: string; amount: number; due: number; /** the month it was lent */ at?: number; /** called in before its day, and at what bad time (creditors.ts, R729) */ early?: 'canvass' | 'trial' }[];
   /** how the house lives (engine/fortune.ts): below your rank costs dignitas, splendour buys it */
   style?: 'frugal' | 'fitting' | 'splendid';
   /** courses finished (data/schools.ts) */

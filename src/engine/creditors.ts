@@ -10,6 +10,7 @@ import { fathersTime, isWard } from './childState';
 import { imperialNames } from './factionNames';
 import * as fx from './effects';
 
+type Debt = NonNullable<GameState['player']['debts']>[number];
 const debts = (s: GameState) => (s.player.debts ??= []);
 export const owed = (s: GameState) => debts(s).reduce((a, d) => a + d.amount, 0);
 /** The rich men who would lend to you: senators of other houses, the richest first, who do not hate you (Caesar is no
@@ -22,6 +23,18 @@ export function lenders(s: GameState): Person[] {
 /** his clients can be promised to one man at a time, and a consular election or two is what the promise lasts */
 const votesPledged = (s: GameState): boolean => Object.keys(s.flags).some((k) => k.startsWith('rivalConsul_') && s.year - s.flags[k] <= 2);
 const SIZES = [50_000, 150_000, 400_000];
+/** What such a man could lend: up to two fifths of what his house is worth, and from a smaller man one smaller sum (R729). */
+export function sizesOf(s: GameState, p: Person): number[] {
+  const w = s.families[p.familyId]?.wealth ?? 0, l = SIZES.filter((n) => n <= w * 0.4), k = w * 0.3, step = k >= 20_000 ? 5_000 : 1_000;
+  return l.length ? l : [Math.max(1_000, Math.floor(k / step) * step)];
+}
+/** A loan he may call in before its day: a year old, from a man who has turned against you, in a month when it hurts. */
+const EARLY = 12;
+function badTime(s: GameState, d: Debt): Debt['early'] {
+  const p = s.people[d.personId];
+  if (d.at === undefined || d.early || absMonth(s) - d.at < EARLY || !p?.alive || p.opinion >= 0 || !s.player.inRome) return undefined;
+  return s.player.trial?.playerRole === 'defendant' ? 'trial' : s.player.candidacy ? 'canvass' : undefined;
+}
 /** What a man's votes are worth to a lender: nobody writes off a great fortune for one election. */
 const VOTES_WORTH = 210_000;
 /** The years before votes will pay another debt: the whole city knows whose man you were the last time. */
@@ -42,6 +55,11 @@ export function creditorsMonthly(s: GameState): void {
   // a dead creditor's heirs lose the paper in the estate
   for (const d of s.player.debts) if (!s.people[d.personId]?.alive) log(s, `${s.people[d.personId] ? shortName(s.people[d.personId]) : 'Your creditor'} is dead, and his heirs cannot find the paper: the ${d.amount.toLocaleString('en-US')} denarii you owed him will not be asked for.`, 'good');
   s.player.debts = s.player.debts.filter((d) => s.people[d.personId]?.alive);
+  for (const x of s.player.debts) {
+    const why = x.due > absMonth(s) ? badTime(s, x) : undefined;
+    // the interest is only for the time he has had it
+    if (why) { x.amount = Math.round(x.amount * (1 + 0.12 * (absMonth(s) - x.at!) / 12) / 1.36); x.early = why; x.due = absMonth(s); }
+  }
   const d = s.player.debts.find((x) => x.due <= absMonth(s));
   if (d) s.pending.push({ eventId: 'debt_due', ctx: { pid: d.personId } });
 }
@@ -57,7 +75,7 @@ const EV: Record<string, EventDef> = {
     id: 'debt_due', image: '📜', title: (s, c) => `${shortName(s.people[String(c.pid)])} Calls In His Loan`,
     valid: (s, c) => !isWard(s) && !!debtOf(s, String(c.pid)) && !!s.people[String(c.pid)]?.alive,
     // the loan was made three years before it fell due: in your father's time, if he held the house then
-    text: (s, c) => { const d = debtOf(s, String(c.pid))!; return `${shortName(s.people[d.personId])} sends his freedman with the tablets${fathersTime(s, Math.floor((d.due - 36) / 12)) ? ' of the loan he made your father' : ''}: ${d.amount.toLocaleString()} denarii, due today. He is a reasonable man, the freedman says. There are other ways a friend can be repaid.`; },
+    text: (s, c) => { const d = debtOf(s, String(c.pid))!; return `${shortName(s.people[d.personId])} sends his freedman with the tablets${fathersTime(s, Math.floor((d.at ?? d.due - 36) / 12)) ? ' of the loan he made your father' : ''}: ${d.amount.toLocaleString()} denarii, due today. ${d.early ? `It is before the day, and in the middle of your ${d.early}. "He knows that," the freedman says.` : 'He is a reasonable man, the freedman says. There are other ways a friend can be repaid.'}`; },
     options: [
       { label: 'Pay him in full.', hint: (s, c) => `−${debtOf(s, String(c.pid))!.amount.toLocaleString()} denarii; his opinion +10`, blocked: (s, c) => (s.player.money < debtOf(s, String(c.pid))!.amount ? 'You do not have it.' : null),
         effect: (s, c) => { const d = debtOf(s, String(c.pid))!; clear(s, d.personId); addOpinion(s.people[d.personId], 10, 'You repaid him on the day'); return fx.join('The tablets are broken in front of witnesses', fx.money(s, -d.amount)); } },
@@ -66,7 +84,7 @@ const EV: Record<string, EventDef> = {
           : debtOf(s, String(c.pid))!.amount > VOTES_WORTH ? `He would take votes for ${VOTES_WORTH.toLocaleString('en-US')} denarii at the most. This is too much money.`
             : s.flags.debtVotes !== undefined && s.year - s.flags.debtVotes < VOTES_AGAIN ? 'You paid a debt this way not long ago, and men still talk of it.' : null),
         effect: (s, c) => { const d = debtOf(s, String(c.pid))!; clear(s, d.personId); s.flags[`rivalConsul_${d.personId}`] = s.year; s.flags.debtVotes = s.year; return fx.join('Your clients will vote as he tells them. The debt is gone, and so is a little of your independence', fx.influence(s, -8)); } },
-      { label: 'Ask for three more years.', hint: () => 'A third more is added; his opinion −15', effect: (s, c) => { const d = debtOf(s, String(c.pid))!; d.amount = dueAmount(d.amount); d.due = absMonth(s) + 36; addOpinion(s.people[d.personId], -15, 'You asked for more time'); return `He agrees, with a smile that does not reach his eyes. You now owe ${d.amount.toLocaleString()} denarii.`; } },
+      { label: 'Ask for three more years.', hint: () => 'A third more is added; his opinion −15', effect: (s, c) => { const d = debtOf(s, String(c.pid))!; d.amount = dueAmount(d.amount); d.due = absMonth(s) + 36; d.at = absMonth(s); delete d.early; addOpinion(s.people[d.personId], -15, 'You asked for more time'); return `He agrees, with a smile that does not reach his eyes. You now owe ${d.amount.toLocaleString()} denarii.`; } },
     ],
   },
   debt_gate: {
@@ -76,7 +94,7 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Find a great friend to stand surety.', labelFn: (s, c) => { const f = surety(s, String(c.pid)); return f ? `Ask ${shortName(f)} to stand surety.` : 'Find a great friend to stand surety.'; },
         hint: () => 'The debt passes to him; you owe him instead, and he will remember he saved you (his opinion +5)', blocked: (s, c) => (!surety(s, String(c.pid)) ? 'No friend of yours (opinion 40+) is great enough.' : null),
-        effect: (s, c) => { const d = debtOf(s, String(c.pid))!; const f = surety(s, d.personId)!; d.personId = f.id; d.due = absMonth(s) + 36; addOpinion(f, 5, 'He stood surety for you'); return `${shortName(f)} puts his name to your debt${s.year >= -60 ? ', as Crassus did for Caesar' : ''}. You may go.`; } },
+        effect: (s, c) => { const d = debtOf(s, String(c.pid))!; const f = surety(s, d.personId)!; d.personId = f.id; d.due = absMonth(s) + 36; d.at = absMonth(s); delete d.early; addOpinion(f, 5, 'He stood surety for you'); return `${shortName(f)} puts his name to your debt${s.year >= -60 ? ', as Crassus did for Caesar' : ''}. You may go.`; } },
       { label: 'Pay what you can and go.', hint: (s, c) => (s.player.money > 0 ? `−${Math.min(s.player.money, debtOf(s, String(c.pid))!.amount).toLocaleString()} denarii toward the debt` : 'You have nothing to pay: they let you go, and the whole debt stands'),
         effect: (s, c) => { const d = debtOf(s, String(c.pid))!; const pay = Math.max(0, Math.min(s.player.money, d.amount)); d.amount -= pay; if (d.amount <= 0) clear(s, d.personId); return pay ? fx.join('You empty your strongboxes, and the agents step aside', fx.money(s, -pay)) : 'You open your strongboxes for them, one after another. The agents look into each, and step aside. The debt stands.'; } },
       { label: 'Leave anyway, by night.', hint: () => 'He will sue you on your return (a civil suit) and is your enemy (opinion −30); dignitas −3',
@@ -91,11 +109,11 @@ ACTIONS.push({
   desc: 'The rich lend to rising men, at a price. A third more falls due after three years, and when it does the lender may want your money, your vote, or your kin\'s help. A man deep in debt may be stopped at the gate when he leaves for his province.',
   visible: (s) => player(s).senator || player(s).dignitas >= 40,
   blocked: (s) => (isPrinceps(s) ? 'You are Princeps: the treasury is yours, and no senator is your creditor.' : debts(s).length >= 3 ? 'No one lends to a man who already owes three.' : !lenders(s).length ? 'No rich man will lend to you.' : null),
-  arg: { kind: 'route', label: 'From whom, and how much?', options: (s) => lenders(s).flatMap((p) => SIZES.filter((n) => n <= (s.families[p.familyId]?.wealth ?? 0) * 0.5 || n === SIZES[0]).map((n) => ({ value: `${p.id}:${n}`, label: `${n.toLocaleString()} denarii from ${shortName(p)}`, detail: `Repay ${dueAmount(n).toLocaleString()} denarii in three years, or repay in favours. His opinion of you: ${minus(p.opinion)}.` }))) },
+  arg: { kind: 'route', label: 'From whom, and how much?', options: (s) => lenders(s).flatMap((p) => sizesOf(s, p).map((n) => ({ value: `${p.id}:${n}`, label: `${n.toLocaleString()} denarii from ${shortName(p)}`, detail: `Repay ${dueAmount(n).toLocaleString()} denarii in three years, or repay in favours. If you fall out he may want it at a bad time. His opinion of you: ${minus(p.opinion)}.` }))) },
   run: (s, arg) => {
     const [pid, n] = String(arg).split(':');
     const amount = Number(n);
-    debts(s).push({ personId: pid, amount: dueAmount(amount), due: absMonth(s) + 36 });
+    debts(s).push({ personId: pid, amount: dueAmount(amount), due: absMonth(s) + 36, at: absMonth(s) });
     addOpinion(s.people[pid], 5, 'You came to him for money');
     return fx.join(`${shortName(s.people[pid])} lends you the money. You owe him ${dueAmount(amount).toLocaleString()} denarii in three years`, fx.money(s, amount));
   },
