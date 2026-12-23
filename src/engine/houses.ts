@@ -101,6 +101,8 @@ export function feudMonthly(s: GameState): void {
       // not the same trick twice running
       const fresh = opts.filter((o) => o !== s.sflags.feudLast);
       const ev = pick(s, fresh.length ? fresh : opts);
+      if (isWard(s) && s.flags.wardFeud === s.player.generation) return; // a boy is told of it once (R609)
+      if (isWard(s)) s.flags.wardFeud = s.player.generation;
       s.sflags.feudLast = ev;
       s.flags.feudAt = absMonth(s);
       s.pending.push({ eventId: ev, ctx: { fam: cur.id, head: man.id } });

@@ -8,6 +8,7 @@ import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { isWard, guardianOf } from './childState';
 import { addOpinion, age, player, shortName } from './util';
+import { ofStanding } from './station';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -15,7 +16,7 @@ export const inventChance = (s: GameState) => fx.checkChance(s, 'intrigue', 6);
 
 // the custom lapsed after Papirius, and Augustus revived it (Suetonius, Augustus 38.2): so any age, but the boy needs a mother to ask
 const motherAlive = (s: GameState) => { const id = player(s).motherId; return !!(id && s.people[id]?.alive); };
-const eligible = (s: GameState) => { const g = guardianOf(s); const a = age(s, player(s)); return isWard(s) && !!g?.alive && g.senator && a >= 9 && a <= 14 && motherAlive(s); };
+const eligible = (s: GameState) => { const g = guardianOf(s); const a = age(s, player(s)); return isWard(s) && ofStanding(s) && !!g?.alive && g.senator && a >= 9 && a <= 14 && motherAlive(s); };
 
 const EV: Record<string, EventDef> = {
   child_papirius: {
