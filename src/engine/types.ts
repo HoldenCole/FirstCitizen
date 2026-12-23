@@ -852,14 +852,11 @@ export interface OrBench {
   weighs?: ProofStuff;
   f?: Faction; man?: OrMan;
 }
-/** What the other man is about to do. */
-export interface OrIntent { k: 'woo' | 'name' | 'noise' | 'guard' | 'storm' | 'witness' | 'sprung'; at?: number; d: number; tale?: string; who?: string }
-export interface OrBeat { k: OrKind; at?: number; ok: boolean; d: number[]; read?: 1; his?: OrIntent; hd?: number[]; stopped?: 1 }
 export interface Oratio {
   k: OrSetting; foe: string; side?: 'for' | 'against'; mid?: string;
   turn: number; of: number; voice: number; full: number;
   benches: OrBench[]; hand: OrKind[]; used: Partial<Record<OrKind, number>>;
-  next?: OrIntent; last: OrBeat[]; over?: 1;
+  over?: 1;
   /** the advocate's oratory and who he is; the friend who spoke; the man nobody announced has been; how often the other man was shamed; money and influence spent */
   adv?: number; advocate?: string; friend?: string; sprung?: 1; shamed?: number; paid?: number; spent?: number;
   /** a trial (engine/causa.ts, R730): his proofs and yours, what he is about to do, and what was last done */

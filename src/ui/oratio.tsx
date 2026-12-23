@@ -105,12 +105,9 @@ export function Tally({ s, o }: { s: GameState; o: Oratio }) {
 
 /** The room: what keeps still on one sheet, the people on another. */
 export function Hall({ s, o, room, foe, step, walk, children }: { s: GameState; o: Oratio; room: ReturnType<typeof roomOf>; foe: Person; step: number; walk?: number; children?: preact.ComponentChildren }) {
-  const back = useMemo(() => backdrop(o, room, s.year), [room]), last = o.last[0], view = `0 0 ${room.w} ${room.h}`;
-  const mid = room.w / 2, gap = 34 * room.k; // each keeps to his own half of the floor
-  const go = (to: number | undefined, home: number) => { if (to === undefined || o.k === 'court') return home; const x = home + (room.blocks[to].x - home) * 0.4; return home < mid ? Math.min(x, mid - gap) : Math.max(x, mid + gap); };
+  const back = useMemo(() => backdrop(o, room, s.year), [room]), view = `0 0 ${room.w} ${room.h}`;
   // a jury and a board write their votes, A to acquit and C to condemn; the people shout theirs and a judge speaks his
-  const tab: ['A' | 'C', 'A' | 'C'] | undefined = o.k !== 'court' || room.blocks[0].men[0].look[0] === 'c' || o.benches[0].alone ? undefined : s.player.trial?.playerRole === 'prosecutor' ? ['C', 'A'] : ['A', 'C'];
-  const hisAt = step >= 2 ? o.next?.at : last?.his?.at;
+  const tab: ['A' | 'C', 'A' | 'C'] | undefined = room.blocks[0].men[0].look[0] === 'c' || o.benches[0].alone ? undefined : s.player.trial?.playerRole === 'prosecutor' ? ['C', 'A'] : ['A', 'C'];
   return (
     <div class="or-hall" style={{ '--or-w': room.w, '--or-h': room.h }}>
       <div class="or-sheet">
@@ -120,11 +117,10 @@ export function Hall({ s, o, room, foe, step, walk, children }: { s: GameState; 
           {o.benches.map((b, i) => {
             const q = room.blocks[i], ms = minds(b, q), order = q.men.map((_, j) => j).sort((x, y) => q.men[x].y - q.men[y].y);
             return <g key={i}>{order.map((j) => { const m = q.men[j], v = ms[j]; const vote = !tab ? undefined : v > 0.2 ? tab[0] : v < -0.2 ? tab[1] : ''; return <g key={j} class={`or-man ${v > 0.2 ? 'with' : v < -0.2 ? 'off' : 'even'}`} style={{ transform: `translate(${m.x.toFixed(1)}px, ${m.y.toFixed(1)}px) rotate(${(v * -9).toFixed(1)}deg) scale(${m.k.toFixed(3)})`, transitionDelay: `${(j * 53) % 420}ms` }}><use href={`#${drawing(m.look, v, s.year)}`} />{vote !== undefined && <g transform="translate(1 -29)"><g key={vote} class="or-vote" dangerouslySetInnerHTML={{ __html: ballot(vote) }} /></g>}</g>; })}
-              {b.man && s.people[b.man.id] && !q.one && <Someone s={s} p={s.people[b.man.id]} x={q.x + q.w * 0.36} y={q.y + 3} k={room.k * 0.8} flip={b.man.st !== 'lost'} arm={b.man.st === 'won' ? 'out' : 'fold'} cls={`or-known ${b.man.st}`} />}
-              {b.hold && <path class="or-guard" d={`M ${q.x - q.w * 0.42} ${q.y + 8} H ${q.x + q.w * 0.42}`} />}</g>;
+              {b.man && s.people[b.man.id] && !q.one && <Someone s={s} p={s.people[b.man.id]} x={q.x + q.w * 0.36} y={q.y + 3} k={room.k * 0.8} flip={b.man.st !== 'lost'} arm={b.man.st === 'won' ? 'out' : 'fold'} cls={`or-known ${b.man.st}`} />}</g>;
           })}
-          <Someone s={s} p={player(s)} x={go(walk, room.you[0])} y={room.you[1]} k={room.k} arm={step < 2 || walk !== undefined ? 'out' : 'fold'} cls="or-you" />
-          <Someone s={s} p={foe} x={go(hisAt, room.foe[0])} y={room.foe[1]} k={room.k} flip arm={step === 2 && o.next?.k === 'storm' ? 'up' : 'out'} cls="or-foe" />
+          <Someone s={s} p={player(s)} x={room.you[0]} y={room.you[1]} k={room.k} arm={step < 2 || walk !== undefined ? 'out' : 'fold'} cls="or-you" />
+          <Someone s={s} p={foe} x={room.foe[0]} y={room.foe[1]} k={room.k} flip arm="out" cls="or-foe" />
         </svg>
         {children}
       </div>
