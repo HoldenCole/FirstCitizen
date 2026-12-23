@@ -66,9 +66,9 @@ export function yourDeed(k: OrKind, ok: boolean, set: OrSetting, at: string, man
   }
 }
 /** How a man may be won, when you have seen it. */
-export const WAY: Record<OrMan['way'], string> = { debt: 'owes you a favour', fear: 'has a secret', point: 'hears only argument', proud: 'must be flattered', price: 'has his price' };
+export const WAY: Record<OrMan['way'], string> = { debt: 'owes you a favour', fear: 'has a secret', point: 'hears only argument', proud: 'must be flattered', price: 'wants a favour', clause: 'wants a clause changed', hush: 'wants something left unsaid' };
 /** What it costs to win him. */
-export const COST: Record<OrMan['way'], string> = { debt: 'his debt is paid', fear: 'he will hate you', point: '', proud: 'dignitas −2', price: 'you will owe him' };
+export const COST: Record<OrMan['way'], string> = { debt: 'his debt is paid', fear: 'he will hate you', point: '', proud: 'dignitas −2', price: 'you will owe him', clause: 'the other side minds', hush: 'the people mind' };
 export const EAR: Record<OrBench['ear'], By<string>> = { law: { court: 'want proof', curia: 'want precedent', contio: 'want facts' }, heart: all('want to be moved'), wit: all('want to laugh') };
 export const SETTLE = 'Settle it quickly';
 export const HELP = ['Pick what you do, then whom you do it to.', 'After you, he does what is written beside him.'];

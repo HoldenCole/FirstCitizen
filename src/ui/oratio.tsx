@@ -17,6 +17,9 @@ import { colours } from './stageKit';
 import { meOf } from './stageMe';
 import { Modal, Portrait } from './common';
 import { CourtFloor } from './causa';
+import { CuriaFloor, FloorSheet } from './curiaFloor';
+import { floorOf } from './curiaFloorArt';
+import { wonAlready } from '../engine/curiaFloor';
 import { Facts } from './factList';
 import { readResult } from './facts';
 import { lastBy, moveFocus, setBy, typing } from './keys';
@@ -42,13 +45,14 @@ export function onFloor(s: GameState): boolean {
 export function OratioWindow({ s }: { s: GameState }) {
   // a trial opens by itself when its day comes; whoever wants it settled has it settled
   useEffect(() => {
+    if (!store.oratioEnd && s.oratio && wonAlready(s.oratio) && !store.sample) { picture(s); return; }
     if (store.oratioEnd || s.oratio || !playable(s)) return;
     if (store.prefs.games === 'quick') settle(s); else if (foregone(s)) picture(s); else { openCourt(s); play('event'); }
     store.commit();
   });
   const end = store.oratioEnd;
   if (end) return <Over s={s} end={end} />;
-  return !s.oratio ? null : s.oratio.k === 'court' ? <CourtFloor s={s} o={s.oratio} settle={() => settle(s)} finish={finish} /> : <Floor s={s} o={s.oratio} />;
+  return !s.oratio ? null : s.oratio.k === 'court' ? <CourtFloor s={s} o={s.oratio} settle={() => settle(s)} finish={finish} /> : s.oratio.k === 'curia' ? <CuriaFloor s={s} o={s.oratio} settle={() => settle(s)} finish={finish} /> : <Floor s={s} o={s.oratio} />;
 }
 
 function finish(s: GameState, e: Ended | undefined, o?: Oratio, foe?: Person): void {
@@ -58,7 +62,11 @@ function finish(s: GameState, e: Ended | undefined, o?: Oratio, foe?: Person): v
   store.commit();
 }
 /** A case that cannot well be lost is not played: the benches are seen once, with what they said. */
-function picture(s: GameState): void { const o = openCourt(s), foe = o && foeOf(s, o); finish(s, settleCourt(s), o, foe); }
+function picture(s: GameState): void {
+  const o = structuredClone(s.oratio ?? openCourt(s)), foe = o && foeOf(s, o);
+  settle(s);
+  if (store.oratioEnd && o && foe) { Object.assign(store.oratioEnd, { o, foe }); store.emit(); }
+}
 /** The same odds as before there was a game of it. */
 function settle(s: GameState): void {
   const o = s.oratio, foe = o && foeOf(s, o);
@@ -257,7 +265,7 @@ function opening(t: string): string { let out = ''; for (const x of t.match(/[^.
 const TITLE = { court: ['Acquitted', 'Condemned'], curia: ['They heard you', 'They heard him'], contio: ['They liked you', 'They were not moved'] } as const;
 /** What came of it. */
 function Over({ s, end }: { s: GameState; end: OratioEnd }) {
-  const { e, o, foe } = end, phone = usePhone(), room = useMemo(() => (o ? roomOf(o, end.year, phone) : undefined), [o, phone]);
+  const { e, o, foe } = end, phone = usePhone(), room = useMemo(() => (o && !o.floor ? roomOf(o, end.year, phone) : undefined), [o, phone]), lanes = useMemo(() => (o?.floor ? floorOf(o, phone) : undefined), [o, phone]);
   const read = readResult(e.text), first = opening(read.prose);
   const go = () => { store.oratioEnd = undefined; if (store.sample) store.setGame(undefined); else store.emit(); };
   useEffect(() => { document.querySelector('.modal-stage')?.scrollTo(0, 0); document.querySelector<HTMLElement>('.or-on')?.focus({ preventScroll: true }); }, []);
@@ -265,7 +273,8 @@ function Over({ s, end }: { s: GameState; end: OratioEnd }) {
   return (
     <Modal size={o ? 'stage' : undefined}>
       <div class={`or or-${e.k} or-over`}>
-        {o && room && foe && <Hall s={s} o={o} room={room} foe={foe} step={2} />}
+        {o?.floor && lanes && <FloorSheet s={s} o={o} room={lanes} year={end.year} me={o.floor.me} him={o.floor.him} />}
+        {o && !o.floor && room && foe && <Hall s={s} o={o} room={room} foe={foe} step={2} />}
         <div class="or-end">
           <h2 class={e.won ? 'good' : 'bad'}>{word}</h2>
           {e.all > 10 && <p class="or-count">{e.k === 'court' ? `${e.yours} of ${e.all} voted for you` : e.k === 'curia' ? `${e.yours} of ${e.all} would now vote with you` : `${e.yours} of ${e.all} faces are friendly`}</p>}

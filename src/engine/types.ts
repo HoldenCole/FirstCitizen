@@ -837,7 +837,7 @@ export interface ForeignWar {
 export type OrSetting = 'court' | 'curia' | 'contio';
 export type OrKind = 'law' | 'heart' | 'wit' | 'answer' | 'hold' | 'man' | 'stake' | 'witness' | 'pity' | 'friend' | 'calls' | 'purse' | 'advocate' | 'letters';
 /** A man you know, before his bench. There is one way to win him. */
-export interface OrMan { id: string; way: 'debt' | 'fear' | 'point' | 'proud' | 'price'; st: 'open' | 'won' | 'lost'; seen?: 1 }
+export interface OrMan { id: string; way: 'debt' | 'fear' | 'point' | 'proud' | 'price' | 'clause' | 'hush'; st: 'open' | 'won' | 'lost'; seen?: 1; /** he has been sent to bring others over */ sent?: 1; /** the other man has won him */ bought?: 1 }
 export interface OrBench {
   name: string; n: number;
   /** the part of it that is with you, now and when the day began */
@@ -864,7 +864,13 @@ export interface Oratio {
   adv?: number; advocate?: string; friend?: string; sprung?: 1; shamed?: number; paid?: number; spent?: number;
   /** a trial (engine/causa.ts, R730): his proofs and yours, what he is about to do, and what was last done */
   mine?: Proof[]; his?: Proof[]; it?: ProofAct; said?: ProofBeat;
+  /** the floor of the House (engine/curiaFloor.ts, R730): before which group each of you stands, the hours gone, what he is about to do, and what was last done */
+  floor?: { me: number; him: number; hours: number; will?: FloorWill; last?: FloorBeat; home?: 1; called?: 1 };
 }
+/** One stroke on the floor of the House. `at` is the group, `from` the group whose leader is sent there. */
+export interface FloorAct { do: 'ask' | 'argue' | 'give' | 'send' | 'friend' | 'calls' | 'stake' | 'talk'; at?: number; from?: number }
+export interface FloorWill { k: 'woo' | 'offer' | 'name' | 'call'; at?: number }
+export interface FloorBeat { me: FloorAct; ok: boolean; d: number[]; read?: 1; far?: 1; his: { will: FloorWill; d: number[]; stopped?: 1; kept?: 1 }[] }
 /** What a proof is made of: a man's oath, a piece of writing, or tears. A writing breaks an oath, an oath breaks tears, tears drown a writing. */
 export type ProofStuff = 'oath' | 'paper' | 'tears' | 'quiet';
 export type ProofKind = 'law' | 'plea' | 'neighbour' | 'witness' | 'accounts' | 'alibi' | 'letters' | 'friend' | 'family' | 'scars' | 'mask' | 'purse' | 'calls' | 'advocate' | 'his_oath' | 'his_paper' | 'his_tears' | 'sprung';

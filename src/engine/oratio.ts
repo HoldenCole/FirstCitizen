@@ -20,6 +20,7 @@ import { opponentFor } from './altercatio';
 import { notAsked } from './curiaDay';
 import { FACTIONS, motionStance, projectedVotes, seniority, speak, speechChance, type Argument } from './senate';
 import { deal, rest } from './causa';
+import { callVote, gather } from './curiaFloor';
 import { senateChooses } from './elections';
 import { addOpinion, addStanding, player, rankOf, shortName, stat, wearsPurple } from './util';
 import * as fx from './effects';
@@ -114,6 +115,7 @@ function begin(s: GameState, k: OrSetting, foe: string, of: number, benches: (o:
   let set = 0;
   for (const { b } of at) { if (set >= put.n) break; const p = men.find((m) => !put.from || put.from(m, b)); if (p) { men.splice(men.indexOf(p), 1); b.man = mind(s, p); set++; } }
   if (k === 'court') { deal(s, o); return (s.oratio = o); } // proofs, not words (engine/causa.ts)
+  if (k === 'curia') { gather(s, o, faces(s, o)); return (s.oratio = o); } // men, not words (engine/curiaFloor.ts)
   o.hand = hand(s, o);
   o.next = intend(s, o);
   return (s.oratio = o);
@@ -151,7 +153,7 @@ export function openCuria(s: GameState, side: 'for' | 'against'): Oratio | undef
     const b = seat(s, sizes, 0.5, 0);
     for (let i = 0; i < 6; i++) { const y = m.support[sizes[i].f], mine = side === 'for' ? y : 1 - y, d = Math.min(0.09, mine - 0.02, 0.98 - mine); b[i].x = b[i].x0 = mine + (i % 2 ? d : -d); }
     return b;
-  }, { n: 3, from: (p, b) => p.faction === b.f && p.id !== m.proposerId && !(m.debate ?? []).some((d) => d.speakerId === p.id && !d.hedge && d.stance !== side) }, { side, mid: m.id });
+  }, { n: 0 }, { side, mid: m.id });
 }
 /** One speech to the people for each time you stand, while the people choose. */
 export const cannotCall = (s: GameState): string | null => (!s.player.candidacy ? 'You are not standing for anything.' : senateChooses(s) ? 'The Senate chooses now, not the people.' : !s.player.inRome ? 'You are not in Rome.' : s.player.candidacy.contio ? 'You have had your day on the Rostra.' : player(s).traits.includes('short_breath') ? 'You could not be heard from the Rostra.' : null);
@@ -307,12 +309,14 @@ export function act(s: GameState, k: OrKind, at?: number): boolean {
   return true;
 }
 /** What it cost to win him, or to try. */
-function settleMan(s: GameState, o: Oratio, m: OrMan, ok: boolean): void {
+export function settleMan(s: GameState, o: Oratio, m: OrMan, ok: boolean): void {
   const p = s.people[m.id]; m.st = ok ? 'won' : 'lost';
   if (!p) return;
   const matter = o.k === 'curia' ? 'in the debate' : o.k === 'court' ? 'at your trial' : 'before the people';
   if (m.way === 'debt') { const f = s.player.favours.find((x) => x.personId === p.id && x.dir === 'due'); if (f) s.player.favours = s.player.favours.filter((x) => x !== f); else dissolve(s, p.id, 'beneficium'); addOpinion(p, 5, 'He repaid what he owed you'); }
   else if (m.way === 'price') { s.player.favours.push({ personId: p.id, dir: 'owed', year: s.year, reason: `he stood by you ${matter}` }); addOpinion(p, 4, 'You promised him a service'); }
+  else if (m.way === 'clause') addOpinion(p, 5, 'You changed a clause for him');
+  else if (m.way === 'hush') addOpinion(p, 5, 'You kept quiet for him in the House');
   else if (m.way === 'proud') addOpinion(p, ok ? 6 : 1, 'You gave way to him before everybody');
   else if (m.way === 'fear') { addOpinion(p, ok ? -15 : -10, ok ? 'You let him see what you knew' : 'You tried to frighten him'); if (s.sflags.dirtOn === p.familyId) delete s.sflags.dirtOn; }
 }
@@ -321,6 +325,7 @@ export function sitDown(s: GameState): void {
   const o = s.oratio;
   if (!o || o.over) return;
   if (o.mine) { rest(s); return; }
+  if (o.floor) { callVote(s); return; }
   if (o.next && o.turn > 1) shift(o, blow(s, o));
   o.over = 1; delete o.next; o.last = [];
 }
@@ -330,7 +335,7 @@ export interface Ended { k: OrSetting; won: boolean; /** what is told: a verdict
 /** What the two of you, and the men who were asked, take home. */
 function aftermath(s: GameState, o: Oratio): string[] {
   const out: string[] = [], foe = theFoe(s, o);
-  for (const b of o.benches) if (b.man && b.man.st !== 'open') {
+  for (const b of o.benches) if (b.man && b.man.st !== 'open' && !b.man.bought) {
     const p = s.people[b.man.id]; if (!p) continue;
     const n = shortName(p);
     if (b.man.st === 'lost') out.push(`${n} will not forget it`);
@@ -338,6 +343,8 @@ function aftermath(s: GameState, o: Oratio): string[] {
     else if (b.man.way === 'debt') out.push(`${n} owes you nothing now`);
     else if (b.man.way === 'fear') out.push(`${n} hates you for it`);
     else if (b.man.way === 'point') { addOpinion(p, 4, 'He heard you argue a case'); out.push(`${n} thinks better of you`); }
+    else if (b.man.way === 'clause') out.push(`${n} has his clause`);
+    else if (b.man.way === 'hush') out.push(`${n} knows that you kept quiet for him`);
     else out.push(`${n} is pleased with himself`);
   }
   if (o.friend && s.people[o.friend]) out.push(`You owe ${shortName(s.people[o.friend])} for his speech`);
@@ -428,5 +435,5 @@ export const playable = (s: GameState): boolean => s.pending[0]?.eventId === 'tr
 /** The House may lose its motion, or a trial its accuser, while a saved play waits: then there is nothing to go on with. */
 export function stale(s: GameState): boolean {
   const o = s.oratio;
-  return !!o && (!theFoe(s, o)?.alive || (o.k === 'curia' ? s.senate.motion?.id !== o.mid : o.k === 'court' ? !playable(s) || !o.mine : !s.player.candidacy));
+  return !!o && (!theFoe(s, o)?.alive || (o.k === 'curia' ? s.senate.motion?.id !== o.mid || !o.floor : o.k === 'court' ? !playable(s) || !o.mine : !s.player.candidacy));
 }

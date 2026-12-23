@@ -84,7 +84,7 @@ export function CourtFloor({ s, o, settle, finish }: { s: GameState; o: Oratio; 
   };
   return (
     <Modal size="stage">
-      <div class="or or-court cz" ref={top} data-step={step}>
+      <div class="or cz" ref={top} data-step={step}>
         <svg width="0" height="0" class="cz-defs" aria-hidden="true" dangerouslySetInnerHTML={{ __html: DEFS }} />
         <Tally s={s} o={shown} />
         <Hall s={s} o={shown} room={room} foe={foe} step={2}>

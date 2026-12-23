@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import '../src/engine/game';
 import { act, open } from '../src/engine/oratio';
 import { plead, strokes } from '../src/engine/causa';
+import { step, ways } from '../src/engine/curiaFloor';
 import { battleKind, beginPugna, foregone } from '../src/engine/pugna';
 import { before, lapWith } from '../src/engine/quadrigae';
 import { callNext, dayChance, strike } from '../src/engine/comitia';
@@ -17,6 +18,7 @@ describe('R721: a scene by itself, from the title', () => {
       expect(s?.oratio?.k).toBe(x.id);
       expect(s!.oratio!.turn).toBeLessThanOrEqual(1);
       if (x.id === 'court') { expect(plead(s!, strokes(s!, s!.oratio!)[0])).toBe(true); continue; } // proofs (R730)
+      if (x.id === 'curia') { expect(step(s!, ways(s!, s!.oratio!)[0])).toBe(true); continue; } // the floor of the House (R730)
       const m = open(s!, s!.oratio!)[0];
       expect(act(s!, m.k, m.at)).toBe(true);
     }

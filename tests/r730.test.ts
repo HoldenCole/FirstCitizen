@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import '../src/engine/game';
 import { createNewGame } from '../src/engine/newgame';
-import { bell, close, foregone, openCourt, playable, REACH, settleCourt, share, sitDown, stale, standing, unbell } from '../src/engine/oratio';
+import { bell, close, foregone, openCourt, openCuria, cannotRise, wayOf, playable, REACH, settleCourt, share, sitDown, stale, standing, unbell } from '../src/engine/oratio';
 import { BREAKS, held, hisBlow, laid, lookAt, OPEN_FOR, plead, proofsOf, refused, strokes, sumOf, TURNS } from '../src/engine/causa';
 import { benchName } from '../src/engine/oratioNames';
 import { BREAKS_WORD, DEED, DEED_FOR, didDo, GOES_BY, HELP, PROOF, willDo, youDid } from '../src/data/causaWords';
@@ -12,7 +12,12 @@ import { courtKind } from '../src/engine/bench';
 import { player } from '../src/engine/util';
 import { ownDice } from '../src/sim/oratioBots';
 import { anyPlea, goodPlea, onlyPlea, PLEA_TRICKS, pleadOut, type Pleader } from '../src/sim/causaBots';
-import type { GameState, Person, Proof, ProofAct } from '../src/engine/types';
+import { callVote, DUSK, duskAfter, gather, hisFloor, hoursOf, lookFloor, shut, step, sumOf as sumFloor, walks, ways, wonAlready } from '../src/engine/curiaFloor';
+import * as FW from '../src/data/curiaFloorWords';
+import { anyWay, goodWay, onlyWay, WALK_TRICKS, walkOut, type Walker } from '../src/sim/curiaFloorBots';
+import { inHouse } from '../src/engine/curiaDay';
+import { projectedVotes } from '../src/engine/senate';
+import type { FloorAct, GameState, Person, Proof, ProofAct } from '../src/engine/types';
 
 const born = new Map<string, GameState>();
 /** a man of the middle sort: a fair speaker, neither famous nor a fool */
@@ -121,6 +126,62 @@ describe('the court: every age and both sides', () => {
   });
 });
 
+// ————— the Senate —————
+function house(scenario: string, seed: number, gifts = 9, support = { optimates: 0.4, moderates: 0.5, populares: 0.6 }): GameState {
+  const s = man(scenario, seed, gifts);
+  s.senate.motion = { id: 'm1', lawId: 'lex_agraria', title: 'Lex Agraria', proposerId: other(s).id, support, route: 'senate', kind: 'law' } as unknown as NonNullable<GameState['senate']['motion']>;
+  return s;
+}
+const stroll = (s: GameState, who: Walker, seed: number, seen?: (a: FloorAct | 'vote') => void) => { const d = ownDice(seed); while (!s.oratio!.over) { const m = who(s, d)!; seen?.(m); if (m === 'vote' ? !callVote(s) : !step(s, m)) throw new Error(`cannot ${JSON.stringify(m)}`); } };
+const turned = (who: Walker, side: 'for' | 'against' = 'for', gifts = 9): number => { let a = 0; for (let i = 0; i < N; i++) { const s = house('gracchi', i, gifts); openCuria(s, side); const was = share(s.oratio!); stroll(s, who, i); a += share(s.oratio!) - was; } return a / N; };
+
+describe('the Senate: thinking tells', () => {
+  it('beats doing anything, on both sides, for a poor speaker and a great one', () => { for (const side of ['for', 'against'] as const) for (const g of [5, 9, 13]) expect(turned(goodWay, side, g) - turned(anyWay, side, g), `${side} ${g}`).toBeGreaterThan(0.05); expect(turned(goodWay)).toBeGreaterThan(0.03); });
+  it('is worth more than any one trick', () => { const good = turned(goodWay); for (const k of WALK_TRICKS) expect(good - turned(onlyWay(k)), k).toBeGreaterThan(0.018); });
+  it('asks for different things in different hours', () => { const used = new Map<string, number>(); let all = 0; for (let i = 0; i < N; i++) { const s = house('gracchi', i); openCuria(s, 'for'); stroll(s, goodWay, i, (a) => { const k = a === 'vote' ? a : a.do; used.set(k, (used.get(k) ?? 0) + 1); all++; }); } expect(used.size).toBeGreaterThanOrEqual(6); expect(Math.max(...used.values()) / all).toBeLessThan(0.4); });
+});
+describe('the Senate: men on a floor', () => {
+  it('leaves the vote to the House: the same count the Senate page shows', () => {
+    const s = house('gracchi', 2); expect(cannotRise(s)).toBeNull(); openCuria(s, 'for'); stroll(s, goodWay, 2); const e = close(s)!, m = s.senate.motion!;
+    expect(m.playerSpoke).toBe(true); expect(m.playerStance).toBe('for'); expect([e.yours, e.all - e.yours]).toEqual(projectedVotes(s, m)); expect(inHouse(m, projectedVotes(s, m))[0]).toBeGreaterThan(0);
+    expect(cannotRise(s)).toMatch(/already/); expect(openCuria(s, 'for')).toBeUndefined();
+  });
+  it('cannot be carried past its reach', () => { for (let i = 0; i < 20; i++) { const s = house('gracchi', i, 15); openCuria(s, 'for'); const was = share(s.oratio!); stroll(s, goodWay, i); expect(Math.abs(share(s.oratio!) - was)).toBeLessThan(REACH.curia + 0.05); } });
+  it('shows the odds it keeps', () => { let hit = 0, told = 0; const n = 260; for (let i = 0; i < n; i++) { const s = house('gracchi', i), o = openCuria(s, 'for')!; told += lookFloor(s, o, { do: 'argue', at: 2 }).p; step(s, { do: 'argue', at: 2 }); if (o.floor!.last!.ok) hit++; } expect(Math.abs(hit / n - told / n)).toBeLessThan(0.09); });
+  it('he does what he showed, twice when you walk far, and little where you stand', () => {
+    let twice = 0, kept = 0;
+    for (let i = 0; i < 60; i++) {
+      const s = house('gracchi', i), o = openCuria(s, 'for')!, w = structuredClone(o.floor!.will!); if (w.at === undefined) continue;
+      expect(sumFloor(o, hisFloor(s, o, w, w.at))).toBeGreaterThan(sumFloor(o, hisFloor(s, o, w, w.at === 5 ? 0 : 5)));
+      const at = i % 2 ? w.at : o.floor!.me >= 3 ? 0 : 5, far = hoursOf(o, { do: 'argue', at }) === 2; step(s, { do: 'argue', at }); const b = o.floor!.last!; expect(b.his[0].will).toEqual(w); if (far) { twice++; if (!o.floor!.home && !o.floor!.called) expect(b.his.length).toBe(2); }
+      if (at === w.at && b.his[0].kept) { kept++; expect(o.benches[at].man!.st).not.toBe('lost'); }
+    }
+    expect(twice).toBeGreaterThan(10); expect(kept).toBeGreaterThan(3);
+  });
+  it('a leader is won in his own way, brings his men, is remembered, and can be sent for others', () => {
+    const s = house('gracchi', 4), o = openCuria(s, 'for')!, i = o.benches.findIndex((b) => b.man), m = o.benches[i].man!, p = s.people[m.id];
+    m.way = 'price'; delete m.seen; expect(shut(s, o, { do: 'give', at: i })).toMatch(/Ask/); expect(shut(s, o, { do: 'send', at: i === 0 ? 1 : 0 })).toMatch(/No leader/); m.seen = 1;
+    const owed = s.player.favours.length, x = o.benches[i].x; o.floor!.me = i; expect(step(s, { do: 'give', at: i })).toBe(true); expect(o.floor!.last!.d[i]).toBeGreaterThan(0.05); expect(o.benches[i].x).not.toBe(x); expect(m.st).toBe('won'); expect(s.player.favours.length).toBe(owed + 1); expect(s.player.favours.at(-1)).toMatchObject({ personId: p.id, dir: 'owed' });
+    const to = i === 0 ? 1 : 0; expect(step(s, { do: 'send', at: to })).toBe(true); expect(o.floor!.last!.me.from).toBe(i); expect(o.floor!.last!.d[to]).toBeGreaterThan(0); expect(m.sent).toBe(1);
+    const q = house('gracchi', 4), r = openCuria(q, 'for')!, n = r.benches[i].man!; q.player.favours.push({ personId: n.id, dir: 'due', year: q.year, reason: 'x' }); expect(wayOf(q, q.people[n.id])).toBe('debt'); n.way = 'debt'; n.seen = 1; step(q, { do: 'give', at: i }); expect(q.player.favours.some((f) => f.personId === n.id && f.dir === 'due')).toBe(false);
+  });
+  it('each want has its price', () => {
+    for (const way of ['fear', 'proud', 'clause', 'hush'] as const) { const s = house('gracchi', 9), o = openCuria(s, 'for')!, m = o.benches[0].man!, p = s.people[m.id]; m.way = way; m.seen = 1; const l = lookFloor(s, o, { do: 'give', at: 0 }), dig = player(s).dignitas = 50, pop = s.player.popularity, like = p.opinion; step(s, { do: 'give', at: 0 }); const ok = o.floor!.last!.ok;
+      if (way === 'fear') expect(p.opinion).toBeLessThan(like); if (way === 'proud') expect(player(s).dignitas).toBe(dig - 2); if (way === 'hush' && ok) expect(s.player.popularity).toBe(pop - 2); if (way === 'clause') { expect(l.win[4]).toBeLessThan(0); expect(l.win[0]).toBeGreaterThan(0); } }
+  });
+  it('the sun goes down: they are sent home with the odds shown, and half of it is gone', () => {
+    let home = 0; const n = 120; for (let i = 0; i < n; i++) { const s = house('gracchi', i), o = openCuria(s, 'for')!; o.floor!.hours = o.of - 1; o.floor!.will = { k: 'woo', at: 0 }; expect(duskAfter(o, 1)).toBeCloseTo(DUSK[0], 6); step(s, { do: 'talk' }); if (o.floor!.home) { home++; expect(o.over).toBe(1); } }
+    expect(Math.abs(home / n - DUSK[0])).toBeLessThan(0.11);
+    const s = house('gracchi', 1), o = openCuria(s, 'for')!; o.floor!.hours = 0; expect(duskAfter(o, 1)).toBe(0);
+  });
+  it('he may ask for the vote when it stands well for him, and be talked down', () => { let stopped = 0, went = 0; for (let i = 0; i < 40; i++) { const s = house('gracchi', i), o = openCuria(s, 'for')!; o.floor!.will = { k: 'call' }; step(s, i % 4 ? { do: 'talk' } : { do: 'argue', at: 2 }); if (o.floor!.called) went++; else stopped++; if (i % 4 === 0) expect(o.floor!.called).toBe(1); } expect(stopped).toBeGreaterThan(12); expect(went).toBeGreaterThan(9); });
+  it('is not played where they are with you already', () => { const s = house('gracchi', 1, 9, { optimates: 0.7, moderates: 0.8, populares: 0.9 }); openCuria(s, 'for'); expect(wonAlready(s.oratio!)).toBe(true); const q = house('gracchi', 1); openCuria(q, 'for'); expect(wonAlready(q.oratio!)).toBe(false); });
+  it('opens and closes in every age, and twice alike', () => {
+    for (const sc of ['hannibal', 'catiline', 'tiberius', 'trajan', 'constantine']) for (const side of ['for', 'against'] as const) { const s = house(sc, 1); if (cannotRise(s)) continue; expect(openCuria(s, side)!.benches.length).toBe(6); expect(s.oratio!.benches.filter((b) => b.man).length).toBeGreaterThan(2); expect(ways(s, s.oratio!).some(walks)).toBe(true); const twin = JSON.parse(JSON.stringify(s)) as GameState, a = walkOut(s, anyWay, 3)!; expect(a.all).toBeGreaterThan(50); expect(walkOut(twin, anyWay, 3)).toEqual(a); }
+    const old = house('gracchi', 1); openCuria(old, 'for'); expect(stale(old)).toBe(false); delete old.oratio!.floor; expect(stale(old)).toBe(true); expect(typeof gather).toBe('function');
+  });
+});
+
 const short = (lines: string[]) => { for (const l of lines) { expect(l.split(/\s+/).length, l).toBeLessThanOrEqual(12); expect(l).not.toMatch(/[—–]/); } };
 describe('few words', () => {
   it('twelve at the most on any line of the court', () => {
@@ -128,6 +189,12 @@ describe('few words', () => {
     const all = (Object.keys(PROOF) as Proof['k'][]).flatMap((k) => (['oath', 'paper', 'tears', 'quiet'] as const).map((of): Proof => ({ k, of, f: 3, p: 1, st: 'broken', tale: 'liar' })));
     for (const x of all) for (const y of all.filter((_v, i) => i % 7 === 0)) for (const d of ['lay', 'answer', 'question', 'object', 'listen'] as const) { const a: ProofAct = { do: d }; lines.push(willDo(a, x, y)); for (const b of [true, false]) lines.push(didDo(a, b, x, y, b), didDo(a, b, x, { ...y, st: 'laid' }, false), youDid(a, b, x, y, 'defendant'), youDid(a, b, x, y, 'prosecutor')); }
     for (const sc of ['gracchi', 'trajan', 'hannibal']) { const s = court(sc, 1); for (const b of openCourt(s)!.benches) lines.push(benchName(s, b)); }
+    short([...new Set(lines)]);
+  });
+  it('and on any line of the Senate', () => {
+    const lines: string[] = [...FW.HELP, FW.HOME, FW.VOTE, ...Object.values(FW.DO), ...Object.values(FW.GIVE), ...Object.values(FW.WANTS), ...Object.values(FW.COSTS)], who = 'P. Cornelius Scipio';
+    for (const k of ['woo', 'offer', 'name', 'call'] as const) for (const b of [true, false]) lines.push(FW.willWalk({ k, at: 1 }, who, b), FW.heWalked({ will: { k, at: 1 }, d: [], ...(b ? { stopped: 1 as const } : {}) }, who), FW.heWalked({ will: { k, at: 1 }, d: [], kept: 1 }, who));
+    for (const k of Object.keys(FW.DO) as FloorAct['do'][]) for (const b of [true, false]) for (const w of ['debt', 'fear', 'proud', undefined] as const) lines.push(FW.youWalked({ do: k, at: 0 }, b, who, 'L. Aemilius Scaurus', w));
     short([...new Set(lines)]);
   });
 });
