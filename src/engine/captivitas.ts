@@ -41,6 +41,7 @@ import { quitService } from './exsiliumState';
 import { playerDies } from './family';
 import { exteriOf, moveRegard, noteExterus, regardOf } from './exteri';
 import { HIST_BY_ID } from '../data/histwars';
+import { EXTRA, captiveDoor, leavesChain, lifeScene } from './captivi'; // the man at the other end of the chain (R593)
 import { noteJourney } from './iterVitae'; // the map of a life (R463): where he was held
 
 export type CaptSeat = 'ranks' | 'staff';
@@ -302,7 +303,7 @@ export function soldIntoGreece(s: GameState): void {
 export function captivitasMonthly(s: GameState): void {
   if (s.gameOver) return;
   maybeRout(s);
-  if (!s.sflags.capt) return;
+  if (!s.sflags.capt) { captiveDoor(s); return; }
   // the captive died in captivity: his heir's house is free (playerDies keeps none of his business)
   if (s.sflags.captId !== s.playerId) {
     const dead = s.people[s.sflags.captId ?? ''];
@@ -320,7 +321,11 @@ export function captivitasMonthly(s: GameState): void {
   }
   const free = releaseOf(s);
   if (free) { s.pending.push({ eventId: 'capt_home', ctx: { how: free } }); return; }
-  if (s.flags.captNext !== undefined && absMonth(s) < s.flags.captNext) return;
+  if (s.flags.captNext !== undefined && absMonth(s) < s.flags.captNext) {
+    const own = s.flags.captSold === undefined ? lifeScene(s, heldMonths(s)) : undefined;
+    if (own) s.pending.push(own);
+    return;
+  }
   s.flags.captNext = absMonth(s) + CAPT.season;
   if (c.peril && perilOpen(s, c) && chance(s, c.peril.p)) {
     s.flags.captPeril = absMonth(s);
@@ -338,6 +343,7 @@ export function comeHome(s: GameState, how: CaptEnd): string {
   const held = heldFor(s);
   const where = s.sflags.captAt ?? c.camp;
   const cannae = !!s.flags.captCannae;
+  leavesChain(s);
   clearCapt(s);
   s.player.inRome = true;
   if (cannae) s.flags.cannHome = 2; // home from Hannibal's camp in the war's years, the decree finds him (engine/cannenses.ts, R489)
@@ -385,6 +391,8 @@ function survived(s: GameState, c: { hw?: unknown; ch?: unknown; seat?: unknown 
   if (c.seat === 'ranks' && s.player.soldier) s.flags.cannRanks = 1;
   else if (c.seat === 'staff' && !s.pending.some((e) => e.eventId === 'cann_oath')) s.pending.push({ eventId: 'cann_oath', ctx: {} });
 }
+
+EXTRA.odds = escapeOdds; EXTRA.home = (s) => comeHome(s, 'escape');
 
 // —— the scenes ——
 const ev: Record<string, EventDef> = {};
