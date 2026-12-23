@@ -22,7 +22,7 @@ export const SOURCES: Record<string, Source> = {
   hora_scaurus: { src: 'Valerius Maximus 4.4.11; On Illustrious Men 72', note: 'The charcoal and the few slaves are history; the cupboard is not.' },
   hora_crassus_o: { src: 'Macrobius, Saturnalia 3.15.3–5; Aelian, On Animals 8.4' },
   hora_sulla: { src: 'Plutarch, Sulla 3 and Marius 10' },
-  hora_cicero: { src: 'Cicero, For Plancius 64–66' },
+  hora_cicero: { src: 'Plutarch, Cicero 1' },
   hora_crassus: { src: 'Plutarch, Crassus 2', note: 'He bought burning houses and those beside them; whether his builders stood waiting is a later guess.' },
   hora_cato: { src: 'Seneca, On Anger 2.32 and On Firmness 14.3' },
   hora_pompey: { src: 'Plutarch, Pompey 2 and Lucullus 40', note: 'Plutarch says that he would not send for the bird.' },

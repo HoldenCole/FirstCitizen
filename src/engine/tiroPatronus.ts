@@ -27,7 +27,7 @@ import { EVENTS, type EventDef, type EventOption } from './events';
 import { chance, clamp, rand } from './rng';
 import { talkAfter } from './sermo';
 import { dealMagnus, foreseen } from './magnus';
-import { magnusOf, memToken, openLine, remember, speech } from './magnusState';
+import { magnusOf, memToken, openLine, remember, seenOf, speech } from './magnusState';
 import { tellMore, told } from './told';
 import { ERRANDS } from '../data/toldTexts';
 import * as fx from './effects';
@@ -476,7 +476,7 @@ const EV: Record<string, EventDef> = {
         : Number(c.fol) > 0 && men[0] ? ` You have spent ${c.fol} month${Number(c.fol) > 1 ? 's' : ''} at a great man's heels already; of the men you followed, ${shortName(men[0])} thinks best of you, and his name comes first.` : '';
       const dad = father?.alive && !father.exiled ? ` Your father has made inquiries of his own among his friends.` : '';
       const said: string[] = [], sorts = foreseen(s, men);
-      const list = men.map((p, i) => `• ${describe(s, p, said)}.${sorts[i] ? ` ${sorts[i]!.seen}.` : ''}`).join('\n');
+      const list = men.map((p, i) => `• ${describe(s, p, said)}.${sorts[i] ? ` ${seenOf(p, sorts[i]!)}.` : ''}`).join('\n');
       const oi = Number(c.o) % PICK_OPEN.length;
       return `${PICK_OPEN[oi === 0 && !togaNew(s) ? 2 : oi]}${lost}${dad}${fol}\n\n${men.length > 1 ? 'These would take you:' : 'One man would take you:'}\n${list}\n\nHe would set you a task each season, until you are ${GRADUATE_AGE}.`;
     },

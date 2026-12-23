@@ -6,12 +6,15 @@
 // same to your son. `sflags.magnus_<id>` is yours: how far he has told you his story, what you answered, what you did.
 import type { GameState, Person } from './types';
 import { MAGNI, SERVED, type Magnus, type MagnusId, type Reply } from '../data/magni';
+import { SEEN_MORE, SEEN_OF } from '../data/magniSeen';
 import { player, shortName } from './util';
 import { tellIndex, untold } from './told';
 
 export const typeById = (id: string | undefined): Magnus | undefined => MAGNI.find((m) => m.id === id);
 /** Everybody who has been dealt a type: his id, the type, in the order of the dealing. */
 export const magniOf = (s: GameState): [pid: string, id: MagnusId][] => (s.sflags.magni ? s.sflags.magni.split(',') : []).map((x) => { const i = x.lastIndexOf(':'); return [x.slice(0, i), x.slice(i + 1) as MagnusId]; });
+/** What one sees of this man from the steps: as his own time saw him, or one of the four of his sort. */
+export const seenOf = (p: Person, m: Magnus): string => SEEN_OF[p.hist ?? ''] ?? [m.seen, ...SEEN_MORE[m.id]][Math.abs(p.birthYear) % 4];
 export const magnusOf = (s: GameState, pid: string): Magnus | undefined => typeById(magniOf(s).find(([p]) => p === pid)?.[1]);
 
 export interface MagnusRec { stage: number; at: number; did: string; since: number; mems: string[] }

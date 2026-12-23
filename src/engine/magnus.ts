@@ -12,7 +12,7 @@ import { steady } from './intima';
 import { inRomeNow } from './presence';
 import { MEET_EVERY, ownOf, wasOf } from './res';
 import { untold } from './told';
-import { fill, magniOf, magnusOf, memOf, memText, memToken, putRec, recOf, remember, speech } from './magnusState';
+import { fill, magniOf, magnusOf, memOf, memText, memToken, putRec, recOf, remember, seenOf, speech } from './magnusState';
 import { addOpinion, age, shortName, stat, yearsBetween } from './util';
 import * as fx from './effects';
 import { MASTERS } from './masters';
@@ -57,7 +57,7 @@ export function foreseen(s: GameState, men: Person[]): (Magnus | undefined)[] {
     return best;
   });
 }
-MASTERS.seen = (s, men) => foreseen(s, men).map((m) => m?.seen ?? '');
+MASTERS.seen = (s, men) => foreseen(s, men).map((m, i) => (m ? seenOf(men[i], m) : ''));
 /** He is this from now on. Undefined for one who is not great, and when every sort is taken. */
 export function dealMagnus(s: GameState, p: Person, as?: Magnus): Magnus | undefined {
   let m = magnusOf(s, p.id);

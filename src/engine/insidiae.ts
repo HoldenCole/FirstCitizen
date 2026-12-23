@@ -50,7 +50,8 @@ export function plotScene(s: GameState): { eventId: string; ctx: Ctx } | undefin
   const k = s.sflags[ID] as PlotId | undefined;
   if (!k) {
     if (now(s) < START) return undefined;
-    if (now(s) > 14) { s.flags.insOver = 1; return undefined; }
+    if (now(s) > 14 || s.seed % 3 !== 2) { // not every life has an enemy with a lawyer in it: one in three (R621)
+      s.flags.insOver = 1; return undefined; }
     const kind = kindFor(s);
     if (!kind) return undefined;
     s.sflags[ID] = kind; s.sflags[FOE] = kind === 'castra' ? '' : plotter(s)!.id; s.sflags.insDid = '';

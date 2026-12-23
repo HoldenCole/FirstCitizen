@@ -11,7 +11,7 @@ import { createNewGame } from '../src/engine/newgame';
 import { performAction } from '../src/engine/actions';
 import { openTalk } from '../src/engine/sermo';
 import { dealMagnus, foreseen, isGreat, isReal, magnusComes, magnusMeets, STORY_GAP } from '../src/engine/magnus';
-import { fill, magniOf, magnusOf, memText, memToken, recOf, remember, speech } from '../src/engine/magnusState';
+import { fill, magniOf, magnusOf, seenOf, memText, memToken, recOf, remember, speech } from '../src/engine/magnusState';
 import { wasOf } from '../src/engine/res';
 import { TASKS } from '../src/engine/tiroPatronus';
 import { playerDies } from '../src/engine/family';
@@ -100,7 +100,7 @@ describe('the dealing', () => {
     const s = game(), l = made(s, 3), f = foreseen(s, l);
     s.pending = [{ eventId: 'tiro_pick', ctx: { o: 1, fol: 0, folN: 0, m0: l[0].id, m1: l[1].id, m2: l[2].id } }];
     const text = EVENTS.tiro_pick.text(s, s.pending[0].ctx);
-    for (const m of f) expect(text).toContain(m!.seen);
+    f.forEach((m, i) => expect(text).toContain(seenOf(l[i], m!)));
     const out = step(s, 2);
     expect(magnusOf(s, l[2].id)!.id).toBe(f[2]!.id);
     expect(out).toContain(fill(s, l[2], f[2]!.take).slice(0, 20));
