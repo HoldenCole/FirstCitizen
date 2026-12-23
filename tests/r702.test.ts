@@ -10,6 +10,7 @@ import { SESSION_FIT, SESSION_TITLES, SESSIONS, type SatWith, type SessionKind }
 import { herDeath, herElection, herWedding, matresFor, RECALL_AFTER, weddingLine, WRY } from '../src/engine/matresState';
 import { killPerson } from '../src/engine/family';
 import { stopped } from '../src/engine/scenae';
+import { outOfYear, dated } from '../src/data/datedThings';
 import type { GameState, Person } from '../src/engine/types';
 
 /** Whole sentences, quotes in pairs, no dash for ornament, no loose ends of a template (as tests/r545f.test.ts has it). */
@@ -50,12 +51,16 @@ describe('the pools', () => {
       const g = f ? {} : { n: 'Gaius', f, he: 'he', He: 'He', his: 'his', him: 'him' };
       const b = x(sat({ home, year, xian: year > 200, freed: home === 'freed', ...g }));
       clean(b.text);
+      const all = [b.text, ...b.opts.flatMap((o) => [o.say, o.then, o.bad ?? ''])].join('\n');
+      expect(all).not.toMatch(/[.!?] +[a-z]/);
+      // a Christian's evenings are for the years that have them (data/matres.ts `ok`)
+      if (year > 200 || !MATRES[MATRES.length - 1].eve.includes(x)) expect(outOfYear(dated(all, year), year).map((d) => d.id)).toEqual([]);
       expect(b.opts.length).toBe(3);
       expect(new Set(b.opts.map((o) => o.k)).size, b.text).toBe(3);
       for (const o of b.opts) { clean(o.say); clean(stopped(o.then)); if (o.bad) clean(stopped(o.bad)); if (o.p !== undefined) expect(o.bad && o.bg, o.say).toBeTruthy(); for (const g2 of [o.g, o.bg]) if (g2?.said) expect(g2.said).not.toMatch(/\b(me|I|my)\b/); }
     }
     for (const m of MATRES) m.later.forEach(clean);
-    for (const r of Object.values(REMEMBERED)) clean(r.text);
+    for (const r of Object.values(REMEMBERED)) { clean(r.text); expect(r.text).not.toMatch(/[.!?] +[a-z]/); }
   });
   it('each class of house has at least five women in any age, and the age and the house choose them', () => {
     for (const home of HOMES) for (const [year, xian] of [[-140, false], [100, false], [303, false], [303, true]] as const) {
