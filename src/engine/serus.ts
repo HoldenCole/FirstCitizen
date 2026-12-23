@@ -42,7 +42,7 @@ const atHome = (s: GameState, from: number): boolean => age(s, player(s)) >= fro
 function next(s: GameState): Scene | undefined {
   const a = age(s, player(s)), seen = (s.sflags.lateSeen ?? '').split(' '), l = late(s), done = did(s);
   const back = (x: LateScene) => { const m = done.find((y) => y[0] === x.after?.[0])?.[2]; return m !== undefined && now(s) - Number(m) >= x.after![1]; };
-  const fits = (x: LateScene) => !seen.includes(x.id) && a >= x.from && (!x.to || a <= x.to) && (!x.rival || !!l.rival) && (!x.child || !!l.child) && (!x.after || back(x)) && (x.ok?.(l) ?? true);
+  const fits = (x: LateScene) => !seen.includes(x.id) && a >= x.from && (!x.to || a <= x.to) && (!x.months || x.months.includes(s.month)) && (!x.rival || !!l.rival) && (!x.child || !!l.child) && (!x.after || back(x)) && (x.ok?.(l) ?? true);
   const turn = (id: string): number => steady(s.seed, `${id}${s.seed % 9973}`, id); // his own order
   const x = SERUS.filter(fits).sort((p, q) => Number(!p.after) - Number(!q.after) || turn(p.id) - turn(q.id))[0];
   if (!x) return undefined;

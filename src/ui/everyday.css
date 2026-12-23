@@ -147,8 +147,11 @@ html[data-input="keys"] .act-row:focus-visible, html[data-input="pad"] .act-row:
 .drow .dwhy { font-style: italic; color: var(--ink-2); } .drow .dstate { font-size: 0.95rem; color: var(--ink-2); }
 .dlater > summary { cursor: pointer; padding: 9px 2px; color: var(--ink-2); font-style: italic; border-bottom: 1px solid var(--rule); } .dlater > summary:hover { color: var(--rubric); } .dlater .drows { padding-left: 18px; }
 .dgroup { margin-top: 20px; }
+/* by the room there is and not by the window, so that large letters count (R701c) */
+.drows { container-type: inline-size; }
+@container (max-width: 40rem) { .drow { grid-template-columns: minmax(0, 1fr) auto; } .drow .dwhy { grid-column: 1 / -1; grid-row: 2; } }
 @media (max-width: 720px) {
-  .drow { grid-template-columns: minmax(0, 1fr) auto; padding: 9px 0; } .drow .dwhy { grid-column: 1 / -1; grid-row: 2; }
+  .drow { padding: 9px 0; }
   .picker-list.faces .btn { grid-template-columns: 48px minmax(0, 1fr); } .res-by { font-size: max(0.74rem, 12px); }
 }
 @media (max-width: 720px) {
@@ -186,3 +189,17 @@ html:is([data-text="130"], [data-text="150"]) .res-by { top: 0; right: 0; backgr
 .ov-fold > .card { border-top: 0; padding-top: 0; margin-top: 0; }
 .last-told p { margin: 0 0 10px; }
 .last-told p:last-child { margin-bottom: 0; }
+
+/* large letters on a narrow desk: the date keeps its line, and the six figures have one of their own under it (R701c) */
+@media (min-width: 721px) and (max-width: 1199px) {
+  html:is([data-text="130"], [data-text="150"]) .topbar { flex-wrap: wrap; row-gap: 8px; }
+  html:is([data-text="130"], [data-text="150"]) .topbar .date { flex: 1 1 40%; min-width: 0; }
+  html:is([data-text="130"], [data-text="150"]) .ov-stands { grid-template-columns: minmax(0, 1fr); }
+  html:is([data-text="130"], [data-text="150"]) .houses { font-size: 0.86rem; } html:is([data-text="130"], [data-text="150"]) .houses :is(td, th) { padding-left: 3px; padding-right: 3px; }
+  html:is([data-text="130"], [data-text="150"]) .topbar .res { order: 9; flex: 1 1 100%; flex-wrap: nowrap; justify-content: space-between; }
+}
+@media (min-width: 1200px) and (max-width: 1699px) { html[data-text="150"] .ov-stands { grid-template-columns: minmax(0, 1fr); } }
+/* the post under the date has no room to be read on a phone with large letters: the Overview says it */
+@media (max-width: 720px) { html:is([data-text="130"], [data-text="150"]) .date .place { display: none; } }
+/* a narrow desk shows less than half of the hall: a word cut at the edge says nothing, and those people are named below */
+@media (min-width: 721px) and (max-width: 900px) { .ov-hall text { font-size: 0; } }

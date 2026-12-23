@@ -14,7 +14,8 @@ import { cit, curtain, flame, grove, guard, lady, lamp, lying, me, page, palm, p
 export type Land = 'italy' | 'north' | 'greek' | 'east';
 export type PlaceId = 'atrium' | 'porch' | 'garden' | 'study' | 'dinner' | 'sickroom' | 'nursery' | 'street' | 'forum' | 'court' | 'curia' | 'campus' | 'temple' | 'church' | 'baths' | 'circus' | 'arena' | 'theatre' | 'school'
   | 'palace' | 'hall' | 'farm' | 'road' | 'harbour' | 'ship' | 'town' | 'camp' | 'tent' | 'prison' | 'tomb'
-  | 'morning' | 'loom' | 'library' | 'desk' | 'kitchen' | 'chamber' | 'summer' | 'doorstep' | 'tavern' | 'wedding' | 'rostra' | 'basilica' | 'steps' | 'comitium' | 'portico' | 'cloakroom' | 'runners' | 'docks' | 'yard' | 'highway' | 'watchfires' | 'field' | 'siege' | 'river' | 'mess' | 'barrack';
+  | 'morning' | 'loom' | 'library' | 'desk' | 'kitchen' | 'chamber' | 'summer' | 'doorstep' | 'tavern' | 'wedding' | 'rostra' | 'basilica' | 'steps' | 'comitium' | 'portico' | 'cloakroom' | 'runners' | 'docks' | 'yard' | 'highway' | 'watchfires' | 'field' | 'siege' | 'river' | 'mess' | 'barrack'
+  | 'bank' | 'roofs' | 'mars';
 export interface PlaceView { place: PlaceId; land: Land; season: PageView['season']; night: boolean; home: PageView['home']; border: boolean; year: number; /** the same place again: seen from the other side, with other people in it (ui/placeTurn.ts) */ turn?: 0 | 1; /** the weather the words give the scene (engine/sceneAir.ts) */ air?: Weather }
 
 type Draw = (v: PlaceView) => string;

@@ -47,3 +47,4 @@ html:not([data-input="pointer"]) .look-line:focus-within :is(button, .look-name)
   .look-six .linkish { grid-column: 1 / -1; justify-self: start; min-height: 40px; }
 }
 .modal:has(> .look-editor) { max-width: 68rem !important; } /* the window asks for less in its own style (common.tsx, Modal) */
+@media (max-width: 720px) { html:is([data-text="130"], [data-text="150"]) .look-line { grid-template-columns: 2.4rem minmax(0, 1fr) 2.4rem; } html:is([data-text="130"], [data-text="150"]) .look-name { grid-column: 1 / -1; padding-top: 4px; } }

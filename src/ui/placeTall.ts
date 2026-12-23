@@ -495,6 +495,30 @@ const river: Draw = (v) => {
   return o + CUT + set(F.warrior({ ...them, beard: true, shield: 'none', arm: 'none', cloak: 'leaf', stride: 0.5 }) + look(0, true), 122, 880, at(880)) + (v.border ? you(v, 270, 886, 'out', true) : set(F.warrior({ ...ages(v)[2], helm: 'crested', shield: 'none', arm: 'none', cloak: 'red', stride: 0.5 }), 270, 886, at(886), true));
 };
 
+/** a quiet bank: at home the Tiber with its bridge, elsewhere a river of the country; the frontier is `river` */
+const bank: Draw = (v) => {
+  const city = v.land === 'italy' || v.land === 'greek'; let o = sky(v, 580) + F.g(hills(120, 40, 61, v.land === 'east' ? 'sand' : 'far', 0.4), 'translate(-300 470)');
+  o += city ? F.g(row(-20, 420, 0, 58, 34, 52), 'translate(0 632)') : trees(v, [[24, 634, 1.7], [84, 630, 1.4], [300, 632, 1.5], [372, 636, 1.9]]);
+  o += water(628, 790, 37); if (city) o += drawn('M -10 700 V 626 C 120 606 280 606 410 626 V 700 Z', 'wall', 1.7) + drawn([0, 1, 2].map((i) => `M ${10 + i * 134} 702 V 684 a 50 44 0 0 1 100 0 V 702 Z`).join(' '), 'water', 1.5) + line('M -10 634 C 120 614 280 614 410 634', 2.6) + man({ cloth: 'toga2' }, 90, 618, false, 0.42) + man({ cloth: 'edge' }, 300, 616, true, 0.42);
+  o += big(drawn('M -70 -12 C -56 0 48 0 66 -14 L 60 4 C 40 10 -44 10 -60 4 Z', 'roof', 1.6) + line('M 24 -6 L 46 20', 2.6) + F.g(F.citizen({ cloth: 'edge', arm: 'out' }), 'translate(-6 -2) scale(.6)'), 292, 744, 1.25) + soil(776, v, 'hill', 47);
+  let reed = ''; for (const x0 of [6, 30, 352, 378]) for (let i = 0; i < 6; i++) reed += `M ${x0 + i * 5} 806 q ${i - 2} -40 ${(i - 2) * 6} -${60 + (i % 3) * 16} `; o += line(reed, 4) + line(reed, 2, 1, 'leaf');
+  return o + CUT + (v.turn ? dame({ cloth: 'edge', arm: 'out' }, 300, 866, true) + basket(238, 880, 1.8, 'toga') : man({ cloth: 'edge', arm: 'out' }, 300, 866, true) + line('M 246 758 L 150 700 V 742', 2.4)) + you(v, 118, 884, 'fold');
+};
+/** over the tops of the houses: tiles, and a lane between two walls */
+const roofs: Draw = (v) => {
+  let o = sky(v, 580) + capitol(210, 624, 0.8) + F.g(row(-20, 420, 0, 17, 40, 62), 'translate(0 668)');
+  const top = (x: number, y: number, w: number, h: number, c: string): string => { const d = poly([x - 14, y], [x + 24, y - h], [x + w - 24, y - h], [x + w + 14, y]); return drawn(rect(x, y, w, TH - y + 8), c, 1.7) + hatch(rect(x, y, w, 18), 'h2') + drawn(d, 'roof', 1.7) + hatch(d, 'tile') + line(`M ${x + 24} ${y - h} H ${x + w - 24}`, 5); };
+  o += top(-130, 730, 250, 58, 'toga2') + top(272, 726, 250, 56, 'toga2') + smoke(350, 668, 0.8) + drawn(rect(342, 646, 18, 26), 'wall', 1.4) + fill(rect(130, 742, 146, 170), 'hole') + top(-220, 892, 372, 132, 'wall') + top(254, 894, 368, 132, 'edge');
+  for (const [x, y] of [[300, 669], [324, 669]]) o += big(drawn('M 0 0 c -8 -6 -12 -2 -14 -8 c 6 0 10 -4 14 -4 c 4 -6 8 -4 8 0 l 4 2 l -4 1 c 0 6 -4 9 -8 9 Z', 'stone', 1), x, y, 1.4);
+  return o + CUT + (v.turn ? hand(324, 862, 'edge', true) : child(322, 858, 'edge', true, 'out')) + you(v, 80, 866, 'fold');
+};
+/** the open Field: grass, a turning post, horses being ridden, and no voting pens */
+const mars: Draw = (v) => {
+  let o = sky(v, 580, 1) + F.g(hills(120, 40, 67, 'far', 0.4), 'translate(-300 470)') + F.g(row(230, 420, 0, 23, 30, 44), 'translate(0 632)') + water(626, 642, 5) + soil(640, v, 'hill', 33) + trees(v, [[30, 664, 2], [84, 654, 1.5], [374, 660, 1.8]]);
+  o += line('M -10 742 C 120 700 280 700 410 738 M -10 850 C 120 800 280 800 410 846', 2, 0.5) + drawn(rect(338, 560, 14, 168), 'marble', 1.7) + drawn('M 332 560 L 345 530 L 358 560 Z', 'gold', 1.4) + big(F.horse('roof'), 120, 700, 0.8) + big(F.horse('edge'), 232, 712, 0.84) + man({ cloth: 'toga', arm: 'fold' }, 300, 726, true) + child(376, 744, 'toga2', true);
+  return o + CUT + (v.turn ? child(312, 852, 'edge', true) + child(256, 866, 'toga2', false, 'up') : big(F.horse('gold'), 296, 846, 1.7, true)) + you(v, 118, 884, 'fold');
+};
+
 /** the leather tent of eight men (ui/placeMore.ts), from the flap */
 const mess: Draw = (v) => {
   let o = fill(rect(-5, -5, 410, 910), 'shade') + hatch(rect(0, 0, 400, 900), 'h2', 0.7) + drawn('M -60 740 L 150 250 H 250 L 460 740 Z', 'edge', 1.9) + line('M 150 250 L 60 740 M 250 250 L 340 740 M 10 580 H 130 M 270 580 H 390 M 76 430 H 150 M 250 430 H 326', 1.2, 0.65) + hatch('M -60 740 L 150 250 L 60 740 Z', 'h1', 0.9);
@@ -519,7 +543,7 @@ const barrack: Draw = (v) => {
 };
 const TALL: Record<PlaceId, Draw> = {
   atrium, porch, garden, study, dinner, sickroom, nursery, morning, loom, library, desk, kitchen, chamber, summer, doorstep, street, forum, court, curia, campus, temple: templeAt, steps, church, baths, circus, arena, theatre, school, portico, tavern, wedding, rostra, basilica, comitium, cloakroom, runners,
-  palace, hall, farm, road, highway, harbour, ship: ship_, town, camp, tent, prison, tomb, docks, yard, watchfires, field, siege, river, mess, barrack,
+  palace, hall, farm, road, highway, harbour, ship: ship_, town, camp, tent, prison, tomb, docks, yard, watchfires, field, siege, river, mess, barrack, bank, roofs, mars,
 };
 /** Rooms whose company is part of them: diners, jurors, pupils, a squad about its fire. Whoever is told of comes in among them. */
 const KEEPS: ReadonlySet<PlaceId> = new Set<PlaceId>(['study', 'dinner', 'summer', 'nursery', 'library', 'desk', 'kitchen', 'sickroom', 'chamber', 'loom', 'tavern', 'school', 'portico', 'wedding', 'circus', 'arena', 'theatre', 'curia', 'court', 'basilica', 'comitium', 'cloakroom', 'watchfires', 'field', 'siege', 'mess', 'barrack']);
@@ -531,11 +555,13 @@ export type Self = 'man' | 'boy' | 'soldier';
 /** who fills the picture: the people and things of the telling (ui/castWords.ts), or an empty place behind a large face */
 export interface Company { troupe?: Troupe; self?: Self; empty?: boolean; /** the sheet cut across the heads and hands, for the low picture of a phone */ low?: boolean }
 const self = (v: PlaceView, k: Self, x: number, y: number): string => (k === 'boy' ? near(kid(0, 0, 1, 'toga', false, 'down'), at(y)).replace(/^<g transform="[^"]*">/, `<g transform="translate(${x} ${y}) scale(${n(at(y))})">`) : k === 'soldier' ? set(F.warrior({ ...ages(v)[0], shield: 'none', arm: 'none', helm: 'hair', stride: 0.5 }) + look(), x, y, at(y)) : you(v, x, y, 'fold'));
+/** the low picture of a phone is cut below a man's shoulders: a child in it is lifted, or nothing is seen of him but his hair */
+const lifted = (low: boolean | undefined, d: string): string => (low ? `<g transform="translate(0 -52)">${d}</g>` : d);
 function company(v: PlaceView, c: Company): string {
-  const t = c.troupe!, h: Stagehand = { set, at, look, bearded: bearded(v), soldiers: ages(v), christian: v.year > 312 }, floor = c.low ? 818 : 892, keeps = KEEPS.has(v.place);
+  const t = c.troupe!, h: Stagehand = { set, at, look, bearded: bearded(v), soldiers: ages(v), christian: v.year > 312 }, floor = !c.low ? 892 : /^(goose|hen|baby|basket|jar|sack|chest|dog|cart)$/.test(t.thing ?? '') ? 776 : 818, keeps = KEEPS.has(v.place);
   const folk = t.who.filter((k) => k !== 'crowd'), spots: [number, number, boolean][] = keeps ? [[214, 806, true], [128, 792, false]] : folk.length > 1 ? [[272, 880, true], [350, 812, true]] : [[284, 876, true]];
   const behind = t.who.includes('crowd') && !keeps ? [30, 92, 158, 226, 296, 362].map((x, i) => set(F.citizen({ cloth: ['toga2', 'edge', 'toga'][i % 3], arm: i % 2 ? 'fold' : 'down', head: i === 3 ? 'bald' : 'bare' }), x, 770 + (i % 2) * 10, 1.65, x > 200)).join('') : '';
-  return behind + folk.map((k, i) => person(h, k, spots[i], i)).reverse().join('') + (keeps ? '' : self(v, c.self ?? 'man', 104, 886)) + (t.thing && fits(v, t.thing) ? object(h, t.thing, [keeps ? 330 : 196, floor, false]) : '');
+  return behind + folk.map((k, i) => lifted(c.low && k === 'boy', person(h, k, spots[i], i))).reverse().join('') + (keeps ? '' : lifted(c.low && c.self === 'boy', self(v, c.self ?? 'man', 104, 886))) + (t.thing && fits(v, t.thing) ? object(h, t.thing, [keeps ? 330 : 196, floor, false]) : '');
 }
 const made = new Map<string, string>();
 /** The tall plate of a place, kept once drawn. The second drawing of a place (`turn`) is the same sheet from its other side. */

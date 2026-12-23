@@ -421,4 +421,34 @@ const barrack: Draw = (v) => {
   return o + (v.night ? lamp(630, 238, 92) : '');
 };
 
-export const MORE: Partial<Record<PlaceId, Draw>> = { morning, loom, library, desk, kitchen, chamber, summer, doorstep, tavern, wedding, rostra, basilica, steps, comitium, mess, barrack, portico, cloakroom, runners, docks, yard, highway, watchfires, field, siege, river };
+// ————— by the water, over the roofs, and the open Field —————
+/** a quiet bank: at home the Tiber with its bridge and the city over it, elsewhere a river of the country; no frontier in it */
+const bank: Draw = (v) => {
+  const city = v.land === 'italy' || v.land === 'greek', cold = v.season === 'winter' && v.land === 'north';
+  let o = sky(92, v, 3) + hills(112, 34, 61, v.land === 'east' ? 'sand' : 'far', 0.4);
+  if (city) o += row(-10, 1610, 116, 58, 34, 44); else o += grove(v, [[210, 122, 0.8], [330, 120, 1], [470, 122, 0.8], [620, 120, 0.7], [1010, 122, 0.8], [1190, 120, 1], [1370, 122, 0.9]]);
+  o += drawn('M -10 118 H 1610 V 196 H -10 Z', cold ? 'marble' : 'water', 1.4); const q = series(37); let w = ''; for (let y = 126; y < 190; y += 8) for (let x = q() * 90; x < W;) { const l = 26 + q() * 60; w += `M ${n(x)} ${y} q ${n(l / 4)} -3 ${n(l / 2)} 0 t ${n(l / 2)} 0 `; x += l + 50 + q() * 110; } o += line(w, 1, 0.55);
+  if (city) { let a = ''; for (let i = 0; i < 5; i++) a += `M ${1024 + i * 116} 150 V 132 a 42 34 0 0 1 84 0 V 150 Z `; o += drawn('M 990 154 V 92 C 1200 78 1400 78 1620 92 V 154 Z', 'wall', 1.7) + drawn(a, 'water', 1.4) + line('M 990 98 C 1200 84 1400 84 1620 98', 2.4) + cit({ cloth: 'toga2' }, 1180, 84, 0.3) + cit({ cloth: 'edge' }, 1310, 82, 0.3, true); }
+  o += put(drawn('M -70 -12 C -56 0 48 0 66 -14 L 60 4 C 40 10 -44 10 -60 4 Z', 'roof', 1.6) + line('M 24 -6 L 46 20', 2.6) + F.g(F.citizen({ cloth: 'edge', arm: 'out' }), 'translate(-6 -2) scale(.5)'), 620, 158, 1.1);
+  o += soil(188, v, 47, 'hill'); let reed = ''; for (const x0 of [430, 470, 1130, 1165, 1190]) for (let i = 0; i < 5; i++) reed += `M ${x0 + i * 5} 206 q ${i - 2} -22 ${(i - 2) * 4} -${34 + (i % 3) * 8} `; o += line(reed, 2.6) + line(reed, 1.2, 1, 'leaf');
+  o += put(drawn('M -70 -12 C -56 0 48 0 66 -14 L 60 4 C 40 10 -44 10 -60 4 Z', 'edge', 1.6) + line('M -40 -8 L -30 4 M 30 -8 L 22 5', 1.6), 960, 226, 1.2) + basket(1064, 234, 1.1, 'stone') + (v.turn ? lady({ cloth: 'edge', arm: 'out' }, 560, 232, 1.02) + basket(604, 236, 1.1, 'toga') : plain(560, 232, 1.04, 'edge') + line('M 584 196 L 668 150 L 672 176', 1.8));
+  return o + me(v, 780, 238, 1.12);
+};
+/** over the tops of the houses: tiles, a lane between two walls, and the hill beyond */
+const roofs: Draw = (v) => {
+  let o = sky(120, v, 5) + drawn('M 520 128 C 580 88 640 70 700 66 L 900 64 C 980 72 1040 96 1100 128 Z', 'hill', 1.4) + temple(716, 70, 150, 48, 6, 14) + row(-10, 1610, 146, 17, 46, 58);
+  const top = (x: number, y: number, w: number, h: number, c = 'wall'): string => { const d = poly([x - 16, y], [x + 26, y - h], [x + w - 26, y - h], [x + w + 16, y]); return drawn(rect(x, y, w, H - y + 6), c, 1.6) + hatch(rect(x, y, w, 14), 'h2') + drawn(d, 'roof', 1.6) + hatch(d, 'tile') + line(`M ${x + 26} ${y - h} H ${x + w - 26}`, 3.4); };
+  o += top(90, 172, 300, 44, 'toga2') + top(1180, 168, 330, 46, 'toga2') + top(430, 214, 330, 58) + top(836, 212, 330, 58, 'edge');
+  o += fill(rect(777, 160, 42, 84), 'hole') + line('M 700 156 v -26 h 16 v 26 M 1080 154 v -24 h 16 v 24', 1.6) + smoke(708, 130, 0.5) + (v.night ? shine(930, 222, 16, 34) + drawn(rect(920, 222, 20, 16), 'sun', 1.2) : drawn(rect(920, 222, 20, 16), 'hole', 1.2));
+  for (const [x, y] of [[1010, 154], [1030, 154], [640, 156]]) o += drawn(`M ${x} ${y} c -8 -6 -12 -2 -14 -8 c 6 0 10 -4 14 -4 c 4 -6 8 -4 8 0 l 4 2 l -4 1 c 0 6 -4 9 -8 9 Z`, 'stone', 1);
+  return o + (v.turn ? plain(610, 190, 0.92, 'edge') : kid(900, 188, 1, 'edge', true)) + me(v, 700, 192, 0.94);
+};
+/** the open Field: grass, a turning post, horses being ridden, and no voting pens */
+const mars: Draw = (v) => {
+  let o = sky(112, v, 6) + hills(128, 30, 67, 'far', 0.4) + row(980, 1610, 132, 23, 40, 40) + drawn(rect(-10, 126, 1620, 12), 'water', 1.1) + soil(136, v, 33, 'hill') + grove(v, [[260, 150, 1.3], [350, 146, 1], [1270, 150, 1.2], [1390, 156, 1.5]]);
+  o += line('M 470 176 C 700 150 940 150 1130 178 M 400 232 C 700 196 960 196 1220 232', 1.4, 0.5) + drawn(rect(1088, 92, 10, 84), 'marble', 1.5) + drawn('M 1084 92 L 1093 74 L 1102 92 Z', 'gold', 1.3);
+  o += put(F.horse('roof'), 560, 172, 0.7) + put(F.horse('edge'), 690, 168, 0.66) + kid(880, 170, 0.8, 'toga2') + kid(930, 172, 0.8, 'edge') + cit({ cloth: 'toga', arm: 'fold' }, 1150, 184, 0.76, true) + cit({ cloth: 'toga2', arm: 'out' }, 1190, 186, 0.76, true);
+  return o + (v.turn ? kid(620, 234, 1.2, 'edge') + kid(980, 236, 1.2, 'toga2', true) : put(F.horse('gold'), 930, 236, 1.05, true) + plain(1010, 236, 1.02, 'edge', true)) + me(v, 780, 238, 1.12);
+};
+
+export const MORE: Partial<Record<PlaceId, Draw>> = { bank, roofs, mars, morning, loom, library, desk, kitchen, chamber, summer, doorstep, tavern, wedding, rostra, basilica, steps, comitium, mess, barrack, portico, cloakroom, runners, docks, yard, highway, watchfires, field, siege, river };

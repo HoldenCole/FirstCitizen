@@ -35,11 +35,23 @@ export function person(h: Stagehand, k: WhoKind, [x, y, flip]: Spot, n = 0): str
 /** a dog lying down with its head up, grey in the muzzle */
 const dog = (): string => drawn('M -40 0 C -46 -14 -34 -24 -18 -24 H 8 C 12 -32 18 -38 26 -40 L 28 -46 L 34 -40 C 42 -39 50 -34 52 -29 C 48 -25 42 -24 36 -24 C 34 -14 30 -8 28 -4 L 44 -3 V 1 H -40 Z', 'near', 1.6) + drawn('M 44 -36 C 49 -34 52 -31 52 -29 C 48 -25 42 -25 40 -26 Z', 'stone', 1) + fill('M 35 -35 h 2.6 v 2.4 h -2.6 Z', 'glint') + line('M -39 -4 C -52 -2 -58 -8 -62 -4', 4) + line('M -20 -2 C -26 -12 -14 -20 -6 -16', 1.2, 0.8, 'edge') + line('M 20 -26 L 30 -22', 3, 1, 'red');
 const goose = (): string => drawn('M -20 -18 C -28 -24 -26 -32 -20 -28 C -8 -22 6 -22 10 -30 C 12 -40 8 -50 14 -54 C 20 -56 22 -50 21 -48 L 30 -46 L 20 -44 C 18 -36 22 -26 16 -18 C 8 -8 -12 -8 -20 -18 Z', 'toga', 1.4) + line('M -2 -10 V 0 M 6 -10 V 0 M -4 0 h 6 M 4 0 h 6', 1.8, 1, 'sun') + line('M -10 -22 C -4 -16 6 -16 10 -20', 1, 0.8);
+/** a raven's sort of bird, on the ground */
+const bird = (): string => line('M -2 -8 V 0 M 4 -8 V 0 M -5 0 h 5 M 2 0 h 6', 1.6, 1, 'gold') + drawn('M -30 -6 L -14 -16 C -8 -26 4 -28 10 -30 C 11 -39 22 -40 24 -32 L 32 -29 L 23 -27 C 22 -14 12 -7 0 -7 C -8 -7 -14 -9 -18 -9 Z', 'near', 1.4) + line('M -12 -15 C -4 -18 4 -17 10 -12', 1.1, 0.7, 'edge') + fill('M 18 -34 a 1.3 1.3 0 1 0 .1 0 Z', 'glint');
+const hen = (): string => line('M -2 -8 V 0 M 3 -8 V 0 M -5 0 h 4 M 1 0 h 5', 1.4, 1, 'sun') + drawn('M -14 -16 C -20 -20 -18 -28 -14 -26 C -8 -20 2 -20 6 -24 C 6 -30 12 -32 14 -27 L 19 -25 L 14 -23 C 14 -14 8 -8 0 -8 C -8 -8 -13 -11 -14 -16 Z', 'edge', 1.3) + drawn('M 9 -30 q 2 -4 4 -1 q 2 -3 3 1 Z', 'red', 0.8);
+const goat = (): string => line('M -20 -20 L -22 0 M -14 -18 L -13 0 M 10 -18 L 9 0 M 16 -20 L 18 0', 4.4) + line('M -20 -20 L -22 -1 M -14 -18 L -13 -1 M 10 -18 L 9 -1 M 16 -20 L 18 -1', 2.2, 1, 'toga2') + drawn('M -26 -36 L -31 -42 L -24 -40 C -12 -42 4 -42 14 -42 C 18 -48 20 -54 26 -57 C 32 -57 38 -50 41 -46 C 40 -42 34 -42 30 -42 C 28 -34 24 -26 18 -20 C 6 -15 -8 -15 -20 -18 C -26 -24 -28 -30 -26 -36 Z', 'toga2', 1.5) + line('M 26 -57 C 24 -66 16 -70 10 -68 M 29 -57 C 29 -66 22 -72 16 -72', 2.6) + drawn('M 23 -54 C 17 -56 13 -53 12 -50 C 17 -49 21 -50 23 -54 Z', 'edge', 1) + line('M 34 -42 L 32 -33 M 36 -42 L 35 -35', 1.8, 0.9) + fill('M 31 -51 a 1.3 1.3 0 1 0 .1 0 Z', 'ink');
+/** a two-wheeled cart with its load, resting on its shafts */
+const cart = (): string => line('M 30 -26 L 84 -4', 5.4) + line('M 30 -26 L 84 -4', 3, 1, 'roof') + drawn('M -48 -50 c 2 -16 18 -20 26 -8 c 8 -14 24 -10 26 0 c 10 -8 22 -2 24 8 Z', 'toga2', 1.4) + drawn('M -62 -52 H 38 L 32 -22 H -56 Z', 'roof', 1.7) + line('M -59 -42 H 36 M -57 -32 H 34 M -28 -52 V -22 M 6 -52 V -22', 1.1, 0.8) + drawn('M -12 -40 a 20 20 0 1 0 .1 0 Z', 'edge', 2) + fill('M -12 -35 a 15 15 0 1 0 .1 0 Z', 'hole', ' opacity=".55"') + line('M -12 -39 V -1 M -31 -20 H 7 M -25 -34 L 1 -7 M 1 -34 L -25 -7', 2.4, 1, 'roof') + drawn('M -12 -24 a 4 4 0 1 0 .1 0 Z', 'roof', 1.2);
 export function object(h: Stagehand, k: ThingKind, [x, y, flip]: Spot): string {
   const p = (d: string, s: number): string => h.set(d, x, y, s, flip);
   switch (k) {
     case 'dog': return p(dog(), 1.7);
-    case 'bird': return p(goose(), 1.7);
+    case 'goose': return p(goose(), 1.7);
+    case 'bird': return p(bird(), 1.7);
+    case 'hen': return p(hen(), 1.8);
+    case 'goat': return p(goat(), 1.9);
+    case 'cart': return p(cart(), 1.7);
+    case 'knife': return p(line('M -20 -3 L 6 -8', 5.4) + line('M -20 -3 L 6 -8', 2.8, 1, 'marble') + line('M 6 -8 L 20 -10.5', 6) + line('M 6 -8 L 20 -10.5', 3.4, 1, 'roof'), 1.6);
+    case 'fire': return fire(x, y - 4, 1.5);
     case 'horse': return h.set(F.horse('roof'), x + (flip ? 90 : -90), y - 66, 1.7, flip);
     case 'mule': return h.set(F.horse('edge'), x + (flip ? 90 : -90), y - 66, 1.45, flip);
     case 'ox': return h.set(F.ox(), x + (flip ? 90 : -90), y - 60, 1.7, flip);
@@ -52,6 +64,5 @@ export function object(h: Stagehand, k: ThingKind, [x, y, flip]: Spot): string {
     case 'sword': return p(line('M -30 -4 L 24 -12', 6) + line('M -30 -4 L 24 -12', 3.4, 1, 'marble') + line('M 24 -18 L 26 -6 M 26 -12 L 38 -14', 4, 1, 'gold'), 1.7);
     case 'bier': return h.set(F.bier({}), x, y - 6, 1.6, flip);
     case 'baby': return p(drawn('M -30 0 C -36 -20 -22 -28 -8 -28 H 18 C 32 -28 34 -4 26 0 Z', 'roof', 1.5) + drawn('M -22 -10 C -24 -26 -8 -34 6 -32 C 24 -30 28 -14 22 -8 Z', 'toga', 1.4) + drawn('M -16 -30 a 8 8 0 1 0 .1 0 Z', 'skin', 1.2) + line('M -6 -30 L 0 -10 M 6 -32 L 12 -10', 1, 0.8), 1.6);
-    default: return fire(x, y - 4, 1.5);
   }
 }

@@ -8,7 +8,7 @@ export interface Late {
   rival: string; /** the choice he made in another of these scenes (0 to 2), or -1 */
   did: (id: string) => number; /** he has or had a child, of any age */ parent?: boolean; /** born somewhere else than Rome */ incomer?: boolean; senator: boolean; soldier: boolean; rich: boolean; pagan: boolean; emperor: boolean; year: number;
 }
-export interface LateScene { id: string; title: string; image: string; /** where it is played: ui/places.ts reads it */ place: string; from: number; to?: number; ok?: (l: Late) => boolean; rival?: true; child?: true; /** it comes back to a man who has lived another of them, so many months after it */ after?: [id: string, months: number]; beat: (l: Late) => Beat }
+export interface LateScene { id: string; title: string; image: string; /** where it is played: ui/places.ts reads it */ place: string; from: number; to?: number; /** the months it can be told in, January being 0, where its words name a season */ months?: number[]; ok?: (l: Late) => boolean; rival?: true; child?: true; /** it comes back to a man who has lived another of them, so many months after it */ after?: [id: string, months: number]; beat: (l: Late) => Beat }
 const o = (say: string, then: string, g: Pick['g']): Pick => ({ say, then, g });
 const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 
@@ -21,7 +21,7 @@ export const SERUS: LateScene[] = [
       o('Be Flaccus.', 'You ask after his mother. You have a cup of wine as Flaccus, and are thanked for something that Flaccus did in the war, and he presses your hand for a long time. You go home by another street.', { stress: 2, popularity: 1 }),
       o('Say that he has made a mistake.', '"Oh," he says. His arms come down. "It is the way that you stand." You can feel him looking after you, and you try to walk like somebody else.', { stress: 3 }),
     ] }) },
-  { id: 'seat', title: 'He Gets Up for You', image: '🪑', place: 'portico', from: 46, beat: () => ({
+  { id: 'seat', title: 'He Gets Up for You', image: '🪑', place: 'forum', from: 46, months: [5, 6, 7, 8], beat: () => ({
     text: 'It is hot, and there is one bench in the shade, and it is full. You are not tired. You have just walked in from the third milestone, and could walk back.\n\nA young man looks up. He is about twenty, with an ink-stain. You see his eyes go to your hair. And he gets up. He gets up as one does for a stranger\'s grandfather, and dusts the place with the end of his own cloak.',
     opts: [
       o('Thank him, and sit down.', 'It is a good bench. After a time you find that your feet had been hurting since the second milestone.', { stress: -4, health: 1 }),

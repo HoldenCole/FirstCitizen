@@ -59,7 +59,7 @@ export function SenateSeats({ s }: { s: GameState }) {
     const idx = list.slice(start).concat(list).find((i) => !taken.has(i));
     if (idx !== undefined) { taken.add(idx); marks[idx] = mark; }
   };
-  const isSenator = pc.senator && !pc.exiled, inFront = LEFT_TO_RIGHT.some((f) => factionLeader(s, f)?.id === s.playerId) || (s.magistrates.consul ?? []).includes(s.playerId);
+  const isSenator = pc.senator && !pc.exiled && s.player.inRome, inFront = LEFT_TO_RIGHT.some((f) => factionLeader(s, f)?.id === s.playerId) || (s.magistrates.consul ?? []).includes(s.playerId);
   if (isSenator && !inFront) claim(pc.faction, 'you', Math.max(0, (6 - rankOf(s, pc)) * 6));
   // kinsmen and debtors are scattered through their blocks, as men sat where they pleased
   const kin = kinSenators(s), debtors = debtorSenators(s);
@@ -100,11 +100,12 @@ export function SenateSeats({ s }: { s: GameState }) {
     const men = h.seats.map((_, i) => i).filter((i) => !absent.has(i)), ayes = men.filter((i) => aye.has(i)), noes = men.filter((i) => !aye.has(i)), [a, b] = sidesFor(ayes.length, noes.length, h);
     ayes.forEach((i, k) => { place[i] = a[k]; }); noes.forEach((i, k) => { place[i] = b[k]; });
   }
-  const consuls = (s.magistrates.consul ?? []).map((id) => s.people[id]).filter(Boolean).slice(0, 2);
+  const onFloor = (p: Person): boolean => p.id !== s.playerId || s.player.inRome; // nobody stands on the floor while he is in his province
+  const consuls = (s.magistrates.consul ?? []).map((id) => s.people[id]).filter((p) => p && onFloor(p)).slice(0, 2);
   const cx = w / 2, phone = w < 700, gap = phone ? 34 : 50, near = h.floor + 88;
   /** he goes where he has said he goes, or else where most of his own do */
   const says = (p: Person, f: Faction): boolean => { const d = vote ? m!.debate?.find((x) => x.speakerId === p.id && !x.hedge) : undefined; return p.id === m?.proposerId ? true : d ? d.stance === 'for' : (share?.[f] ?? 0) >= 0.5; };
-  const chiefs = LEFT_TO_RIGHT.map((f, b) => ({ f, b, p: factionLeader(s, f) })).filter((x) => x.p && !consuls.includes(x.p) && seats[x.f]) as { f: Faction; b: number; p: Person }[];
+  const chiefs = LEFT_TO_RIGHT.map((f, b) => ({ f, b, p: factionLeader(s, f) })).filter((x) => x.p && onFloor(x.p) && !consuls.includes(x.p) && seats[x.f]) as { f: Faction; b: number; p: Person }[];
   const spots = new Map<string, Spot & { left: boolean }>();
   for (const { f, b, p } of chiefs) {
     const k = phone ? 0.84 : 0.98;

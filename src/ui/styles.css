@@ -1826,6 +1826,8 @@ html:is([data-text="130"], [data-text="150"]) .st-side > * { min-width: 6.2em; }
   option:hover, option:focus-visible { background: color-mix(in srgb, var(--rubric) 9%, transparent); outline: none; }
   option:checked { color: var(--rubric); }
 }
+/* what is only read aloud is placed by the line it stands in: placed by the page, it made the window itself scroll away under a long tab (R701c) */
+.main, .side, .said dd, .picker-n { position: relative; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 720px) {
   /* three figures and more stand in a row of their own, under the name */
@@ -1857,6 +1859,6 @@ html[data-theme="dark"] .end-btn:not(.armed) { background: #a83e2b; }
 /* cycle 5, the small ones: an answer without a price gives its room to the reason; the open year has no stub on a phone;
    the tour's card leaves a phone's page in sight */
 .act-row:not(:has(.act-cost > i)) .act-why { grid-column: 2 / span 2; }
-@media (max-width: 760px) { .annals .annal.open .annal-date { border-right: 0; } .tutorial { max-height: 46vh; overflow-y: auto; } .tut-focus { scroll-margin-bottom: 44vh; } }
+@media (max-width: 760px) { .annals .annal.open .annal-date { border-right: 0; } .tutorial { max-height: 46vh; display: flex; flex-direction: column; } .tutorial > * { flex: none; } .tutorial > .tut-text { flex: 0 1 auto; min-height: 0; overflow-y: auto; } .tut-focus { scroll-margin-bottom: 44vh; } }
 @media (min-width: 1100px) { .world-grid > div:first-child { position: sticky; top: 12px; max-height: calc(100vh - 120px); overflow-y: auto; } }
 .act-cost:empty { display: none; }

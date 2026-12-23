@@ -44,7 +44,7 @@ const strip = (t: string): string => t.replace(/<[^>]*>/g, '');
 const selfOf = (s: GameState): Self => (age(s, s.people[s.playerId]) < 14 ? 'boy' : s.player.soldier ? 'soldier' : 'man');
 function sceneNow(s: GameState): EventScene | undefined {
   const pe = s.pending[0], ev = pe && EVENTS[pe.eventId]; if (!ev) return undefined;
-  const title = rulerWords(s, ev.title(s, pe.ctx)), [y, m] = sceneDate(s), where = scenePlace(s, pe.eventId, pe.ctx).where;
+  const title = rulerWords(s, ev.title(s, pe.ctx)), [y, m] = sceneDate(s), where = pe.eventId === 'magna_post' && pe.ctx.k === 'cla' ? 'at Misenum' : scenePlace(s, pe.eventId, pe.ctx).where; // the prefect of the fleet lives where it lies
   const tale: Told = { id: pe.eventId, image: ev.image, title, text: ev.text(s, pe.ctx) };
   // never the picture the last event had (ui/placeTurn.ts); a talk that goes on keeps its own
   const view = showNext(`${pe.eventId} ${title} ${y} ${m}`, sceneOf(s, tale), (p, v) => canStand(s, tale, p, v));

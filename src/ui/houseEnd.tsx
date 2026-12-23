@@ -1,7 +1,7 @@
 // The last page of a house, on the full stage (R588): the hall with a face on the wall for each head it had and nobody in
 // it, how he died and what his life came to, what is left of it, and where to go from here. A life that ends in another
 // way (a martyr, the last emperor's Rome) has its own title on the same page.
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { GameState } from '../engine/types';
 import type { StageView } from '../engine/stage';
 import { armyAge } from '../engine/battle';
@@ -31,6 +31,9 @@ export function endView(s: GameState): StageView {
 
 export function HouseEnd({ s }: { s: GameState }) {
   const [annals, setAnnals] = useState(false), g = s.gameOver!, told = highPoints(s), dead = s.people[s.playerId], plain = !!g.cause && !g.title;
+  const body = useRef<HTMLDivElement>(null);
+  // the annals open above the button that asked for them, on a narrow page far above: go to where they begin
+  useEffect(() => { if (annals) body.current?.querySelector('.st-text')?.scrollIntoView({ block: 'start' }); }, [annals]);
   const left = legacyLines(s), abroad = abroadLegacy(s);
   return (
     <Modal size="stage">
@@ -48,7 +51,7 @@ export function HouseEnd({ s }: { s: GameState }) {
               {s.sflags.portrait ? <p class="st-figure-words">In the atrium his bust stands, {s.sflags.portrait}.</p> : null}
             </div>
           </div>
-          <div class="st-body">
+          <div class="st-body" ref={body}>
             <Words key={annals ? 'annals' : 'life'}>
               {annals ? <Annals s={s} /> : <>
                 {dead && <LifeStrip s={s} dead={dead} last={age(s, dead)} />}

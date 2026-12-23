@@ -371,6 +371,7 @@ export const LEXICON: LexEntry[] = [
   {
     key: 'novus-homo', cat: 'politics', title: 'New man',
     terms: ['new man', 'new men', 'novus homo', 'homo novus', 'novi homines'],
+    notAfter: ['the', 'this'],
     def: "A man who was the first of his family to reach the Senate or, above all, the consulship. The nobles despised such upstarts, and only a handful broke through in each generation.",
     source: 'Cicero, On the Agrarian Law 2.3',
   },
@@ -1961,7 +1962,7 @@ function wordBefore(text: string, i: number): string {
 const norm = (s: string): string => s.toLowerCase().replace(/[’‘]/g, "'").replace(/[‐‑]/g, '-').replace(/[ \t\u00a0]+/g, ' ');
 
 /** Phrases that hold a lexicon word in another sense: matched whole and left plain ("Choose a Patron" means a patron god, "Aquila" here is a puppy). */
-const NOT_TERMS = ['choose a patron', 'patron of your house', 'come out a new man', 'exiled chief', 'calling her aquila', 'aquila sleeps', 'guardian of the grain supply'];
+const NOT_TERMS = ['choose a patron', 'patron of your house', 'come out a new man', 'there is a new man', 'there are two of the new men', 'new men every spring', 'exiled chief', 'calling her aquila', 'aquila sleeps', 'guardian of the grain supply'];
 
 interface TrieNode { end: boolean; kids: Map<string, TrieNode> }
 

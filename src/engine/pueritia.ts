@@ -109,7 +109,7 @@ function scene(id: string, def: Omit<EventDef, 'id' | 'text' | 'options'>, beat:
     options: [0, 1, 2].map((i): EventOption => ({
       label: `Choice ${i + 1}`, labelFn: (s) => at(s, i)?.say ?? '', hint: (s) => { const x = at(s, i); return x ? hintOf(s, x) : ''; },
       hidden: (s) => !at(s, i),
-      blocked: (s) => { const x = at(s, i); return !x ? 'There is no such choice now.' : costOf(x) > Math.max(0, s.player.money) ? `You need ${costOf(x).toLocaleString('en-US')} denarii.` : null; },
+      blocked: (s) => { const x = at(s, i); return !x ? 'There is no such choice now.' : costOf(x) > Math.max(0, s.player.money) ? `You need ${costOf(x).toLocaleString('en-US')} ${costOf(x) === 1 ? 'denarius' : 'denarii'}.` : null; },
       effect: (s) => {
         const x = at(s, i)!, ok = x.p === undefined || fx.roll(s, chanceOf(s, x));
         const nums = give(s, ok ? x.g : x.bg);
