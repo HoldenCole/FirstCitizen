@@ -7,7 +7,7 @@ import { sceneDate } from '../engine/sceneDate';
 import { consulship, indiction } from '../engine/fasti';
 import { placeLine } from '../engine/place';
 import { imperialNames } from '../engine/factionNames';
-import { upcoming, whenText } from '../engine/calendar';
+import { upcoming, whenComing } from '../engine/calendar';
 import { useEffect, useRef, useState } from 'preact/hooks';
 
 import { World } from './world';
@@ -147,7 +147,7 @@ function GameScreen({ s }: { s: GameState }) {
   // on a phone the row of pages runs off the screen: it follows the page, however that was opened
   useEffect(() => { if (innerWidth < 721) document.querySelector<HTMLElement>('.nav .active')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }, [st.tab]);
   // with actions left, the first click asks (on the button itself) and the second ends the month
-  const [armed, setArmed] = useState(false);
+  const [armed, setArmed] = useState(false), lean = useRef(false);
   const doEnd = () => {
     if (s.pending.length) return;
     if (p.actionsLeft > 0 && !(p.focus && focusAction(s, p.focus)) && !tutorialActive() && !armed) { setArmed(true); setTimeout(() => setArmed(false), 4000); return; }
@@ -161,7 +161,9 @@ function GameScreen({ s }: { s: GameState }) {
     const news = s.gameOver ? [] : monthNews(s, told), worth = worthTelling(s, news), page = st.prefs.monthPage && worth;
     if (!s.gameOver) st.turnPage({ month: monthsFor(s.year)[s.month], year: yearLabel(s.year), under: magistratesTurn(s) && consulship(s) ? cap(consulship(s)) : undefined, lines: worth ? news.map(toldLine) : [], behind: s.month === 0 ? yearBehind(s, news).map(toldLine) : [], art: seasonPlate(s), said: monthSaid(s, worth ? news : []), ahead: monthAhead(s) });
     // on a small screen the note would lie over the page every month: the purse at the top says it, unless money was lost
-    if (!s.gameOver && (rep.income < rep.upkeep || (innerWidth > 720 && !page && news.length > 0))) st.tablet(`${monthsFor(s.year)[s.month]} ${yearLabel(s.year)}`, `${accounts(before, p.money, rep.income, rep.upkeep, focusName)}${focusName ? ' Your unused actions went to your focus.' : ''}`, page ? [] : news);
+    // (and then once, not every month of a lean year: it lay over the right side of the page, R728)
+    const short = rep.income < rep.upkeep, newly = short && !lean.current; lean.current = short;
+    if (!s.gameOver && (newly || (innerWidth > 720 && !st.prefs.monthPage && news.length > 0))) st.tablet(`${monthsFor(s.year)[s.month]} ${yearLabel(s.year)}`, `${accounts(before, p.money, rep.income, rep.upkeep, focusName)}${focusName ? ' Your unused actions went to your focus.' : ''}`, page ? [] : news);
     st.commit();
   };
   // Enter ends the month (twice with actions left, as the button does) when no window is open
@@ -349,8 +351,8 @@ function Ahead({ s }: { s: GameState }) {
   const coming = upcoming(s);
   const own = coming[0], feast = nextFeast(s);
   // the nearer of the two first, since a narrow bar cuts the end of the line; and a feast that is both is named once
-  const parts = [...(own ? [own] : []), ...(feast && !own?.text.endsWith(feast.text) ? [feast] : [])].sort((a, b) => a.months - b.months).map((c) => `${c.text} ${whenText(c.months)}`);
+  const parts = [...(own ? [own] : []), ...(feast && !own?.text.endsWith(feast.text) ? [feast] : [])].sort((a, b) => a.months - b.months).map((c) => `${c.text} ${whenComing(c)}`);
   if (!parts.length) return null;
-  const tip = [...coming.map((c) => `${cap(c.text)}: ${whenText(c.months)}`), 'The festivals of the year: Lupercalia and Parentalia (Feb), Megalesia (Apr), Floralia (May), Ludi Romani (Sep), the October Horse (Oct), Ludi Plebeii (Nov), Saturnalia (Dec). You keep them only when in Rome.'].join('\n');
+  const tip = [...coming.map((c) => `${cap(c.text)}: ${whenComing(c)}`), 'The festivals of the year: Lupercalia and Parentalia (Feb), Megalesia (Apr), Floralia (May), Ludi Romani (Sep), the October Horse (Oct), Ludi Plebeii (Nov), Saturnalia (Dec). You keep them only when in Rome.'].join('\n');
   return <span class="next-fest" data-tip={tip}>{cap(parts.join('; '))}</span>;
 }

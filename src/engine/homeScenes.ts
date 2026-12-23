@@ -31,7 +31,7 @@ const HOME: Record<number, string[]> = {
     'kin_loan', 'kin_trial', 'kin_feud', 'kin_son_command', 'loan_request', 'friend_loan', 'merchant_venture',
     'feud_clients', 'feud_informer', 'feud_dinner', 'feud_rumour', 'infra_accounts', 'infra_nobilis', 'favour_asked', 'officium_son', 'protege_asks', 'acq_meet_client',
     'court_suspicion', 'meet_christian', 'persec_son', 'mask_exposed', 'boni_combine', 'rival_letters', 'youth_case', 'sumptuary_lictor', 'morning_crowd', 'follower_poached',
-    'wife_salon_move', 'sponsa_loquitur', 'nuptiae_meae', 'near_asks', 'near_quarrel', 'nubilis', 'council_quarrel', 'operae', 'urbs_curse', 'captatio_will', 'avus_knee', 'oath_ruin', 'house_disappointed',
+    'wife_salon_move', 'sponsa_loquitur', 'nuptiae_meae', 'near_asks', 'near_given', 'near_quarrel', 'nubilis', 'council_quarrel', 'operae', 'urbs_curse', 'captatio_will', 'avus_knee', 'oath_ruin', 'house_disappointed',
     'arcanum', 'serus', 'educatio', 'educatio_back', 'vitae_medium', 'heres_novus', 'heres_mane', 'heres_post', 'lib_porta', 'lib_nola', 'lib_tacet',
     // the lives of those nearest to you, and what an old choice brings back (engine/sui.ts, engine/echo.ts)
     'mater_basket', 'mater_name', 'mater_fever', 'mater_letter', 'mater_end', 'uxor_clay', 'uxor_enemy', 'uxor_sold', 'uxor_bad', 'uxor_stamp', 'uxor_pit',

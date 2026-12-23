@@ -20,6 +20,9 @@ import { PROVINCES } from '../data/world';
 import * as fx from './effects';
 
 /** What a year at your side teaches a son: up to 10, and never less than he had. */
+/** The best speaker in Rome who would have him: no enemy, and not his own kin. */
+const advocateNow = (s: GameState): Person | undefined => Object.values(s.people).filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.senator && p.familyId !== s.playerFamilyId && p.id !== s.princepsId && p.opinion > -20 && age(s, p) >= 28).sort((a, b) => stat(b, 'oratory') - stat(a, 'oratory') || b.dignitas - a.dignitas || a.id.localeCompare(b.id))[0];
+
 const learnt = (p: Person, k: 'oratory' | 'martial', name: string, none: string): string => { if (p.stats[k] >= 10) return none; p.stats[k]++; return `${name} +1`; };
 /** His opinion of you, by what it could still rise. */
 const warmer = (p: Person, d: number): string => { const o = p.opinion; addOpinion(p, d); return p.opinion > o ? `his opinion of you +${p.opinion - o}` : 'he could not think better of you than he does'; };
@@ -196,7 +199,13 @@ const MORE: DecisionDef[] = [
     id: 'apprentice_advocate', name: 'Attach Yourself to a Great Advocate', group: 'personal', once: 'life',
     gate: { atRome: true, maxRank: 1, notPaths: ['soldier'], minAge: 16, maxAge: 25 },
     desc: 'Follow a famous orator through the Forum for a year, as young men of good family always have: carry his books, sit at his trials, learn how it is done.',
-    run: (s) => fx.join('A year at the elbow of the best speaker in Rome', fx.improve(s, 'oratory'), fx.influence(s, 3)),
+    descNow: (s) => { const p = advocateNow(s); return p ? `Carry the books of ${shortName(p)}, the best speaker in Rome, for a year: sit at his trials, and learn how it is done.` : 'Follow a famous orator through the Forum for a year, and learn how it is done.'; },
+    run: (s) => {
+      const p = advocateNow(s), up = [fx.improve(s, 'oratory'), fx.influence(s, 3)];
+      if (!p) return fx.join('A year at the elbow of the best speaker in Rome', ...up);
+      const was = p.opinion; addOpinion(p, 8, 'You carried his books to court for a year');
+      return fx.join(`${shortName(p)} gives you his boxes to carry, and does not look round to see if you are there. By the winter he does`, ...up, p.opinion > was ? `his opinion +${p.opinion - was}` : '');
+    },
   },
 
   // ————————————————— Priests and the old gods —————————————————

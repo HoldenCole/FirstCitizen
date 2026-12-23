@@ -9,6 +9,7 @@ import type { Family, GameState, Person } from './types';
 import { EVENTS, answered, type EventDef } from './events';
 import { give, told, type Beat, type Gain, type Pick } from './scenae';
 import { LIS, type LisClass, type LisKey, type LisPick, type LisT } from '../data/lis';
+import { noteStood } from './forma';
 import { ADFINIS, COMITIA, FUNUS, LIBERI, POST, type LisEnd, type PostPick, type PostScene, type PostT } from '../data/lisPost';
 import { ageWords } from '../data/parvusOrbis';
 import { chain } from './hingeDays';
@@ -281,6 +282,7 @@ function after(id: string, sc: (s: GameState) => PostScene, ready: (s: GameState
       const x = (p as Pick & { raw: PostPick }).raw, l = lisOf(s)!, fam = s.people[l.foe]?.familyId, v = ok ? x.votes : x.badVotes, t = lisWords(s)!;
       if (x.rel && fam && s.families[fam]) addRelation(s, fam, x.rel);
       if (v) { s.flags.lisVotes = v; s.flags.lisVotesYear = s.player.candidacy?.year ?? s.year; }
+      if (id === 'lis_comitia' && /^(stand|chair|arm|story)$/.test(x.k ?? '')) { const f = s.people[l.foe]; noteStood(s, l.foe, 1); if (f && f.opinion < 5) f.opinion = 5; } // he has said in the street what he thinks of you: it is what he thinks now (R728)
       const extra = then?.(s, x.k ?? '');
       return more(out, x.rel ? `the ${t.G} ${x.rel < 0 ? '−' : '+'}${Math.abs(x.rel)}` : '', v ? VOTES(v) : '', extra ?? '');
     },

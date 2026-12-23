@@ -224,7 +224,7 @@ ACTIONS.push(
   {
     id: 'censor_lectio', name: 'Revise the Senate Roll', category: 'office',
     desc: 'The censors may strike a man from the Senate for disgrace: debts, luxury, cowardice — or for being your enemy.',
-    visible: (s) => holds(s, 'censor'), blocked: (s) => inRome(s) ?? ((s.flags.lectioCount ?? 0) >= 3 && (s.flags.lectioYear ?? 0) >= s.year - 1 ? 'You have already purged three senators.' : null),
+    visible: (s) => holds(s, 'censor'), blocked: (s) => inRome(s) ?? ((s.flags.lectioCount ?? 0) >= 3 && (s.flags.lectioYear ?? -9999) >= s.year - 1 ? 'You have already purged three senators.' : null),
     arg: {
       kind: 'person', label: 'Whose name will you strike?',
       options: (s) => Object.values(s.people).filter((p) => p.alive && p.senator && !p.exiled && p.id !== s.playerId && p.gender === 'm' && rankOf(s, p) <= 3)
@@ -233,7 +233,7 @@ ACTIONS.push(
     },
     run: (s, pid) => {
       const p = s.people[pid!];
-      if ((s.flags.lectioYear ?? 0) < s.year - 1) s.flags.lectioCount = 0;
+      if ((s.flags.lectioYear ?? -9999) < s.year - 1) s.flags.lectioCount = 0;
       s.flags.lectioCount = (s.flags.lectioCount ?? 0) + 1;
       s.flags.lectioYear = s.year;
       p.senator = false;

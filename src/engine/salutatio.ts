@@ -128,5 +128,5 @@ ACTIONS.push({
     return ago < SALUT_ACT_GAP ? 'You heard your clients\' asks last month; let the line form again.' : null;
   },
   gain: () => 'One client\'s ask: grant it for his loyalty, or refuse',
-  run: (s) => { queueSalutatio(s); return `${atriumCrowd(s)}. Your nomenclator brings one of them forward.`; },
+  run: (s) => { queueSalutatio(s); return 'You have the doors opened. Your nomenclator brings one of them forward.'; },
 });

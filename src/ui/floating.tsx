@@ -95,7 +95,11 @@ export function TooltipLayer() {
   useLayoutEffect(() => {
     stop.current?.();
     stop.current = null;
-    if (tip && tip.el.isConnected && tipRef.current) stop.current = place(tip.el, tipRef.current, arrowRef.current, 'top');
+    if (tip && tip.el.isConnected && tipRef.current) {
+      // what an answer brings stands under the answers, not over the one above it (R728)
+      const all = tip.el.closest('.opts'), below = !!all && all.getBoundingClientRect().bottom < innerHeight - 70;
+      stop.current = place(below ? all! : tip.el, tipRef.current, arrowRef.current, below ? 'bottom' : 'top');
+    }
     return () => { stop.current?.(); stop.current = null; };
   }, [tip]);
 

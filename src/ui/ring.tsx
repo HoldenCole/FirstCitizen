@@ -98,6 +98,12 @@ function Ring({ s }: { s: GameState }) {
     doIt(deed, c.value);
   };
   useEffect(() => { if (r.start) press(r.start); }, []);
+  // a choice with more ways is wider than the card it opened from: it moves in from the edge (R728)
+  useLayoutEffect(() => {
+    const el = box.current; if (!el || innerWidth <= 720 || !el.style.left) return;
+    el.style.left = `${Math.max(10, Math.min(innerWidth - el.offsetWidth - 10, parseFloat(el.style.left)))}px`;
+    el.style.top = `${Math.max(10, Math.min(innerHeight - el.offsetHeight - 12, parseFloat(el.style.top)))}px`;
+  });
 
   // it stands round what was pressed, as far as the window lets it; on a phone it comes up from the foot of the screen
   useLayoutEffect(() => {

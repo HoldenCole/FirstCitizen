@@ -30,6 +30,7 @@ import { imperialNames } from '../engine/factionNames';
 import { PageGuide } from './intros';
 import { kinsfolk } from '../engine/kinState';
 import { canMarry } from '../engine/ring';
+import { knownHouse, metBefore, YOUNG_BRIDE, YOUNG_MAN } from '../engine/sponsae';
 import { type Match, kinTie, adopt, adoptionCandidates, currentHeir, divorce, heirCandidates, marriageCandidates, matchBar, refusedLately, proposeMarriage, relationLabel } from '../engine/family';
 import { STAT_KEYS, STAT_NAMES, age, fullName, minus, player, playerFamilyMembers, shortName, stat, yearLabel, signed, gentes, opinionTip, WED_AGE } from '../engine/util';
 import { factionName } from '../engine/senate';
@@ -237,7 +238,7 @@ function suitors(s: GameState, offers: Match[], bride: boolean, his: number): { 
   const out: { m: Match; why: string }[] = [];
   // a couple near in age first: the bride no older than he by more than two years
   // (fewer than three: whoever comes closest to that, so that a man of nineteen is not shown a widow of thirty-six)
-  const off = (m: Match) => { const gap = (his - age(s, m.person)) * (bride ? 1 : -1); return gap < -2 ? -2 - gap : Math.max(0, gap - 15); };
+  const off = (m: Match) => { if (bride && his <= YOUNG_MAN) return Math.max(0, age(s, m.person) - YOUNG_BRIDE); const gap = (his - age(s, m.person)) * (bride ? 1 : -1); return gap < -2 ? -2 - gap : Math.max(0, gap - 15); };
   const near = offers.filter((m) => off(m) === 0);
   const all = near.length >= 3 ? near : [...offers].sort((a, b) => off(a) - off(b)).slice(0, 3);
   const house = (m: Match) => s.families[m.houseId ?? m.person.familyId];
@@ -251,6 +252,9 @@ function suitors(s: GameState, offers: Match[], bride: boolean, his: number): { 
     if (m) out.push({ m, why: typeof why === 'string' ? why : why(m) });
   };
   const wits = (m: Match) => Math.max(...STAT_KEYS.map((k) => stat(m.person, k)));
+  // whoever knows him already comes first, then a house where he is known (R728)
+  if (bride) best('You have met her before', (m) => (metBefore(s, m.person) ? 100 + m.person.opinion : -Infinity));
+  if (bride) best('A house where they know you', (m) => (!m.station && house(m) && knownHouse(s, house(m)) ? (house(m)?.relation ?? 0) + m.acceptChance : -Infinity));
   best('The greatest house that might say yes', (m) => (m.station || m.acceptChance < 0.15 ? -Infinity : house(m)?.prestige ?? 0));
   best('The likeliest to say yes', (m) => m.acceptChance, -Infinity, true);
   if (bride) best('The largest dowry within reach', (m) => (m.acceptChance < 0.15 ? 0 : m.dowry), 0, true);

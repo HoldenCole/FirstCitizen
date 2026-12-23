@@ -126,7 +126,9 @@ export function marriageCandidates(s: GameState, forId: string): Match[] {
     const dowry = wantGender === 'f' ? Math.round(Math.max(2000, fam.wealth * 0.04) / 100) * 100 : 0;
     out.push({ person: p, dowry, acceptChance: clamp(accept, 0.03, 0.97), familyName: label, houseId: fam.id, why: `60% base; ${why.join('; ')}. Your house's standing rises with office, dignitas and wealth; banquets raise the relation.` });
   }
-  out.sort((a, b) => housePrestige(s, b.houseId ?? b.person.familyId) - housePrestige(s, a.houseId ?? a.person.familyId));
+  // to a young man the young women first (R728)
+  const late = (m: Match): number => (wantGender === 'f' && myAge <= 30 && age(s, m.person) > 24 ? 1 : 0);
+  out.sort((a, b) => late(a) - late(b) || housePrestige(s, b.houseId ?? b.person.familyId) - housePrestige(s, a.houseId ?? a.person.familyId));
   // two girls of one house can share a name and an age (cousins of different branches): list one
   const seen = new Set<string>();
   return out.filter((m) => { const k = `${fullName(m.person)}|${age(s, m.person)}`; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 18);

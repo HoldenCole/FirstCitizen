@@ -1,6 +1,7 @@
 import { coins } from './coins';
 import type { GameState, LogEntry } from '../engine/types';
 import { weightOf } from '../engine/highPoints';
+import { yearLabel } from '../engine/util';
 
 const signed = (n: number): string => `${n > 0 ? '+' : n < 0 ? '−' : ''}${coins(Math.abs(n))}`;
 /** The month's accounts in one line whose sums add up: what came in, what the house cost, whatever else moved the purse, and the net. */
@@ -19,7 +20,9 @@ export function yearBehind(s: GameState, news: string[]): string[] {
   const his = s.log.filter((l) => l.year === y && (l.kind === 'family' || l.kind === 'good' || l.kind === 'bad') && l.text.length <= 150 && !/ — |^The annals|^A new year|deaths this month|^Your (?:steward|accounts)|disrepair|Manage Your Affairs|company's year|the year's accounts|exceed what you can manage/.test(l.text));
   // where the year did little to his house, the one great thing it did to Rome
   const rome = s.log.filter((l) => l.year === y && l.kind === 'war' && l.text.length <= 150 && !/ — |^You |^The .* begins$/.test(l.text)).map((l) => l.text).sort((a, b) => weightOf(b) - weightOf(a))[0];
-  const own = his.map((l, i) => ({ t: l.text, w: weightOf(l.text) + (l.kind === 'family' ? 25 : 0), i }))
+  // his quarrels ended are in the annals of his house; lessons are the year only when there was nothing else (R728)
+  const feuds = s.player.houseHistory.filter((l) => l.startsWith(`${yearLabel(y)}: `) && / (won his case against|lost to|made peace with) /.test(l)).map((l) => ({ t: l.slice(yearLabel(y).length + 2), w: 90, i: -1 }));
+  const own = [...feuds, ...his.map((l, i) => ({ t: l.text, w: /^You (finish|begin) |begins? [A-Z][a-z]+ \(/.test(l.text) ? -50 : weightOf(l.text) + (l.kind === 'family' ? 25 : 0), i }))]
     .filter((x) => !seen.has(x.t) && !!seen.add(x.t))
     .sort((a, b) => b.w - a.w || a.i - b.i).slice(0, 3).sort((a, b) => a.i - b.i).map((x) => x.t);
   return rome && own.length < 2 && !seen.has(rome) ? [...own, rome] : own;
