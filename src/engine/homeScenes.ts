@@ -73,7 +73,7 @@ export function holdHomeScenes(s: GameState): void {
   for (const pe of s.pending) {
     const months = monthsKept(s, pe);
     if (months === undefined || !holds(s, pe)) continue;
-    s.held = [...(s.held ?? []).filter((h) => h.eventId !== pe.eventId), { ...pe, until: s.stats.monthsPlayed + months, men: people(s, pe).filter((id) => free(s, id)) }];
+    s.held = [...(s.held ?? []).filter((h) => h.eventId !== pe.eventId || h.quiet), { ...pe, until: s.stats.monthsPlayed + months, men: people(s, pe).filter((id) => free(s, id)) }];
   }
   s.pending = s.pending.filter((pe) => !holds(s, pe));
 }
@@ -92,8 +92,11 @@ export function releaseHomeScenes(s: GameState, stands: (pe: PendingEvent) => bo
     if (stands(pe)) s.pending.unshift(pe);
   }
   if (s.player.inRome && !s.pending.length) {
-    while (s.held.length && !s.pending.length) {
-      const { until: _until, men: _men, ...pe } = s.held.shift()!;
+    // (those kept for a quieter month have their own way back: engine/quies.ts)
+    for (const h of s.held.filter((x) => !x.quiet)) {
+      if (s.pending.length) break;
+      s.held = s.held.filter((x) => x !== h);
+      const { until: _until, men: _men, ...pe } = h;
       if (stands(pe)) s.pending.push(pe);
     }
   }

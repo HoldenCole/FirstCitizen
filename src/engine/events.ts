@@ -1564,6 +1564,8 @@ export const talkGoesOn = (s: GameState, id: string): boolean => !!EVENTS[id]?.g
 
 /** Told of every answer given (engine/habits.ts). */
 export const answered: ((s: GameState, id: string, opt: number) => void)[] = [];
+/** Told of every scene as it is answered, before anything of it changes (engine/quies.ts). */
+export const reading: ((s: GameState, pe: PendingEvent) => void)[] = [];
 /** So many scenes are kept for the page of notes: the oldest go first. */
 const NOTED = 240;
 /** A scene that a writer tells goes on the page of what really happened, once (R705). */
@@ -1587,6 +1589,7 @@ export function resolveEvent(s: GameState, optionIndex: number): string {
   // the title as the player saw it, before the effect changes the state it reads (a promotion, a verdict)
   const title = ev.title(s, pe.ctx);
   const at = sceneDate(s, pe), lines = s.log.length;
+  reading.forEach((f) => f(s, pe));
   s.pending.shift();
   const behind = s.pending[0], man = s.playerId;
   noteScene(s, pe.eventId, title);

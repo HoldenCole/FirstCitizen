@@ -46,12 +46,16 @@ function tryAct(s: GameState, id: string, arg?: string): boolean {
   return s.player.actionsLeft < before || !!s.gameOver;
 }
 
+/** Told of every window a bot is shown, before it answers, and of what came of the answer (sim/meter.ts). */
+export const watch: { shown?: (s: GameState) => void; told?: (s: GameState, text: string) => void } = {};
+
 function handleEvents(s: GameState, persona: Persona): void {
   let guard = 0;
   cleanPending(s);
   while (s.pending.length && guard++ < 20) {
     const pe = s.pending[0];
     const ev = EVENTS[pe.eventId];
+    watch.shown?.(s);
     const allowed = ev.options.map((o, i) => ({ o, i })).filter(({ o }) => !o.blocked?.(s, pe.ctx));
     let choice = allowed[0]?.i ?? 0;
     if (persona === 'random' && allowed.length) choice = allowed[Math.floor(rand(s) * allowed.length)].i;
@@ -111,7 +115,8 @@ function handleEvents(s: GameState, persona: Persona): void {
     const before = s.pending.length;
     if (pe.eventId === 'nubilis' && persona !== 'random') choice = 2; // a bot leaves its children's matches to the family rooms
     if (allowed.length && ev.options[choice]?.blocked?.(s, pe.ctx)) choice = allowed[0].i; // his temper bars it (engine/nature.ts)
-    resolveEvent(s, choice);
+    const told = resolveEvent(s, choice);
+    watch.told?.(s, told);
     if (s.pending.length === before && s.pending[0] === pe) s.pending.shift(); // blocked option safety
     if (s.gameOver) return;
     cleanPending(s);

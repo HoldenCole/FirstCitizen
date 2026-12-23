@@ -10,6 +10,7 @@ import { eligibility } from './elections';
 import { declaring } from './romanYear';
 import { ELECTED_OFFICES } from '../data/offices';
 import { EVENTS } from './events';
+import { keepBack } from './quies';
 
 /** What your household sees to without you while the months pass: small scenes of a day, with nothing in them that a man
  *  would stop his clock for. The great man he follows, a guest-friend at his table and those he loves are never among them
@@ -33,6 +34,9 @@ export const canWait = (id: string): boolean => WAITS.test(id);
 /** So many wait for him; what comes after them is settled by the house, as he asked. A first step on a road (a great man to
  *  choose, a door that opens) is never settled without him. */
 const MAX_WAITING = 3;
+/** The next step of a long matter with no day set for it (engine/lis.ts gives each ten months) lets half a year run before it
+ *  stops the clock, where few windows are asked for: he asked for half a year. */
+const STEP = /^lis_[a-z]+_\d$/, STEP_AFTER = 6;
 const NEVER_ALONE = /^(tiro_pick|tie_door|propos_ask|familia_offer|hospitium_offer)$/;
 
 export interface PassSummary {
@@ -70,6 +74,7 @@ const openTo = (s: GameState): string[] => (declaring(s) && !s.player.soldier &&
 /** In a passing year the household keeps the small things from him, but from the sixth month chance may find him again. */
 const OPEN_FROM = 6;
 
+const keptBack = (s: GameState, p: GameState['pending'][number]): true => { keepBack(s, p); return true; };
 /** Let up to `months` months pass on the focus. Stops at the first event that needs an answer. */
 export function passTime(s: GameState, months: number): PassSummary {
   const pc = player(s);
@@ -80,25 +85,31 @@ export function passTime(s: GameState, months: number): PassSummary {
   let since = 0;
   const was = before(s), who: string[] = [];
   let held: GameState['pending'] = [];
+  const few = !!s.quies, most = few ? 1 : MAX_WAITING; // few windows (engine/quies.ts): one matter waits for him, and the rest keep till there is room
+  if (s.quies) s.quies.passing = 1;
   for (let m = 0; m < months; m++) {
-    if (since < OPEN_FROM) s.player.quietUntil = until; else delete s.player.quietUntil;
+    if (few || since < OPEN_FROM) s.player.quietUntil = until; else delete s.player.quietUntil;
     since++;
     endMonth(s);
     sum.months++;
     if (s.gameOver || s.playerId !== firstId) break;
     s.pending = s.pending.filter((p) => { const what = houseSees(p.eventId); const g = what === 'callers at the door' ? s.people[String(p.ctx.pid ?? '')] : undefined; if (g?.alive && !who.includes(shortName(g))) who.push(shortName(g)); if (what) sum.seen[what] = (sum.seen[what] ?? 0) + 1; return !what; });
     sum.opened = openTo(s).find((o) => !known.has(o));
+    const step = few ? s.pending.filter((p) => STEP.test(p.eventId)) : [];
+    if (step.length) { held = [...step.filter((p) => !held.some((h) => h.eventId === p.eventId)), ...held.filter((h) => STEP.test(h.eventId) || !keptBack(s, h))]; s.pending = s.pending.filter((p) => !step.includes(p)); }
     if (s.pending.length && s.pending.every((p) => canWait(p.eventId))) {
       for (const p of s.pending) if (!held.some((h) => h.eventId === p.eventId)) {
-        if (held.length < MAX_WAITING || NEVER_ALONE.test(p.eventId)) held.push(p); else sum.settled = (sum.settled ?? 0) + 1;
+        if (held.length < most || (!few && NEVER_ALONE.test(p.eventId))) held.push(p); else if (few) keepBack(s, p); else sum.settled = (sum.settled ?? 0) + 1;
       }
       s.pending = [];
     }
     if (s.pending.length) { sum.stoppedBy = s.pending[0].eventId; break; }
     if (s.player.candidacy || s.player.trial) break;
     if (sum.opened) break;
+    if (sum.months >= STEP_AFTER && held.some((h) => STEP.test(h.eventId))) break;
   }
   delete s.player.quietUntil;
+  if (s.quies) delete s.quies.passing;
   if (s.gameOver || s.playerId !== firstId) held = [];
   held = held.filter((h) => EVENTS[h.eventId]?.valid?.(s, h.ctx) !== false && !s.pending.some((p) => p.eventId === h.eventId));
   if (held.length) { s.pending = [...s.pending, ...held]; sum.waited = held.length; if (!sum.stoppedBy && sum.months < months) sum.stoppedBy = held[0].eventId; }

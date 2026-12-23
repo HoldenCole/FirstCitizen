@@ -2,6 +2,7 @@
 // wax masks of your ancestors in the atrium, and the Senate
 // dividing on a motion. Each is drawn from the game state; none of them changes it.
 import { useState } from 'preact/hooks';
+import { About } from './common';
 import type { GameState, Person } from '../engine/types';
 import { imperialNames } from '../engine/factionNames';
 import { OFFICES } from '../data/offices';
@@ -84,7 +85,7 @@ export function Atrium({ s }: { s: GameState }) {
               );
             })}
           </div>
-          <p class="small muted">Wax masks of the men of your house who held curule office, with their honours painted beneath. At a funeral, actors wear them and walk before the bier, so that all your ancestors come to bury you.</p>
+          <About>Wax masks of the men of your house who held curule office, with their honours painted beneath. At a funeral, actors wear them and walk before the bier, so that all your ancestors come to bury you.</About>
         </>
       )}
     </div>

@@ -19,7 +19,8 @@ import { openMoments } from '../engine/moments';
 import { divisionTally } from '../engine/discessio';
 import { fearedWord, counted, tallyOf, type Tally } from '../engine/tally';
 import { shortName } from '../engine/util';
-import { EventText, Modal, Portrait } from './common';
+import { Modal, Portrait } from './common';
+import { Telling } from './telling';
 import { SourceLine } from './eventWindow';
 import { LifeStrip } from './lifeStrip';
 import { People } from './people';
@@ -265,7 +266,7 @@ export function StageWindow({ s }: { s: GameState }) {
             {before && !k && <div class={`st-said ${before.won ?? ''}`}><Lexed text={stop(before.text)} year={s.year} marked /></div>}
             {over ? <div class={`st-said ${over.won ?? ''}`}>{verdict && verdict !== over.title && <h3>{over.title}</h3>}{v.end || v.kind === 'election' ? <Bill s={s} v={v} text={over.text} /> : <Lexed text={stop(over.text)} year={s.year} marked />}</div>
               : counting ? <div class="st-beat" aria-live="polite"><p>{k && tally!.beats[k - 1].text ? tally!.beats[k - 1].text : WAITING[tally!.unit]}</p></div>
-              : ev && pe && <EventText text={words(ev.text(s, pe.ctx))} year={s.year} />}
+              : ev && pe && <Telling s={s} pe={pe} full={words(ev.text(s, pe.ctx))} />}
             {pe && !over && pe.eventId === 'succession' && s.people[String(pe.ctx.deadId)] && <LifeStrip s={s} dead={s.people[String(pe.ctx.deadId)]} last={Number(pe.ctx.age)} heir={s.people[s.playerId]} />}
             {tally && counting && <Count s={s} t={tally} k={k} />}
             {tally && !counting && tally.need > 0 && <details class="board"><summary>{tally.unit === 'floor' ? 'How the benches went' : `How the ${tally.unit} went`}</summary><Count s={s} t={tally} k={k} /></details>}

@@ -18,7 +18,7 @@ import { talkMark } from '../engine/sermo';
 import { age, shortName, yearLabel } from '../engine/util';
 import { noteOf, sourceOf } from '../data/sources';
 import { monthsFor } from '../data/world';
-import { EventText, Modal, Portrait, Face, facesShown } from './common';
+import { Modal, Portrait, Face, facesShown } from './common';
 import { lastChosen, longAgo, type Chosen } from '../engine/sui';
 import { ChoiceFacts, Facts } from './factList';
 import { readChoice, readResult, shutLine } from './facts';
@@ -34,6 +34,7 @@ import { castWords, type Troupe } from './castWords';
 import { showNext } from './placeTurn';
 import { canStand, sceneOf, type Told } from './places';
 import { kindFor, kindForEvent, play } from './sound';
+import { Telling, useShortened } from './telling';
 import { hush, isSolemn } from './solemn';
 import { store, type Shown } from './store';
 import { closeTutorial, tutorialActive } from './tutorial';
@@ -126,10 +127,19 @@ function NatureMark({ s, id, i, ctx }: { s: GameState; id: string; i: number; ct
 
 /** What came of something: the telling first, then its figures on lines of their own. */
 export function Outcome({ s, text }: { s: GameState; text: string }) {
-  const o = useMemo(() => readResult(text), [text]), seen = new Set<string>();
+  return <OutcomeOf s={s} text={text} />;
+}
+/** …and of a scene: one line of telling, the rest behind "More" (ui/telling.tsx). */
+function ShortOutcome({ s, text }: { s: GameState; text: string }) {
+  const o = useMemo(() => readResult(text), [text]), [prose, more] = useShortened(o.prose);
+  return <OutcomeOf s={s} text={text} prose={prose} more={more} />;
+}
+function OutcomeOf({ s, text, prose, more }: { s: GameState; text: string; prose?: string; more?: preact.JSX.Element | null }) {
+  const all = useMemo(() => readResult(text), [text]), o = prose === undefined ? all : { ...all, prose }, seen = new Set<string>();
   return (
     <div class="oc">
       {o.prose.split('\n\n').filter(Boolean).map((p, i) => <p key={i}><Lexed text={p} year={s.year} seen={seen} marked /></p>)}
+      {more}
       {o.facts.length > 0 && <div class={`oc-facts ${o.prose ? '' : 'oc-bare'}`}><Facts facts={o.facts} /></div>}
     </div>
   );
@@ -193,7 +203,7 @@ export function EventWindow({ s, told }: { s: GameState; told?: Shown }) {
         <div ref={top} class="ev-top">
           <Head s={s} sc={sc} side={side} />
           {sc.chose && <p class="ev-chose"><span>Your answer</span> {sc.chose}</p>}
-          <div class="ev-body"><Outcome s={s} text={told.text} /></div>
+          <div class="ev-body"><ShortOutcome s={s} text={told.text} /></div>
           <SourceLine id={sc.id} />
         </div>
         <Continue />
@@ -202,7 +212,7 @@ export function EventWindow({ s, told }: { s: GameState; told?: Shown }) {
   }
   // the tour says what there is to read: a choice may show nothing of what it brings
   const saysMore = shown.some(({ o }) => o.blocked?.(s, pe!.ctx) || o.hint?.(s, pe!.ctx) || (store.prefs.effects === 'figures' && o.details?.(s, pe!.ctx)));
-  const body = <EventText text={rulerWords(s, ev!.text(s, pe!.ctx))} year={s.year} dated={sc.date.split(', ').pop()} />;
+  const body = <Telling s={s} pe={pe!} full={rulerWords(s, ev!.text(s, pe!.ctx))} dated={sc.date.split(', ').pop()} />;
   return (
     <Modal size="event">
       {side && <Side s={s} sc={sc} />}

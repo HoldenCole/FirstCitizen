@@ -24,7 +24,7 @@ import { WorldMap } from './map';
 import { useState } from 'preact/hooks';
 import type { Faction, Family as House, GameState, Person, StatKey } from '../engine/types';
 import { store } from './store';
-import { Modal, Portrait, Section, Traits, oddsClass, pct, Meter } from './common';
+import { About, Modal, Portrait, Section, Traits, oddsClass, pct, Meter } from './common';
 import { Sign } from './signs';
 import { imperialNames } from '../engine/factionNames';
 import { PageGuide } from './intros';
@@ -95,7 +95,7 @@ function KinElsewhere({ s }: { s: GameState }) {
   return (
     <div class="card">
       <h3>Kin in other houses <span class="small muted">Adfines</span></h3>
-      <div class="small muted" style={{ marginBottom: 4 }}>Your in-laws and your mother's family. Kin in the Senate canvass for you if they like you (+2 each, up to +4) and against you if they don't. They will ask for money, places, your help in their feuds and trials. Decisions: Call on Your Kin asks them for help.</div>
+      <About>Your in-laws and your mother's family. Kin in the Senate canvass for you if they like you (+2 each, up to +4) and against you if they don't. They will ask for money, places, your help in their feuds and trials. Decisions: Call on Your Kin asks them for help.</About>
       <table class="small" style={{ width: '100%' }}>
         <tbody>
           {kin.slice(0, 12).map((p) => (
@@ -564,7 +564,7 @@ function CourtCard({ s }: { s: GameState }) {
       <h3>The Imperial Court <span class="small muted">· Aula Caesaris</span></h3>
       <p class="small"><b>{shortName(pr)}</b> rules as Princeps, aged {age(s, pr)}. His opinion of you: <b class={pr.opinion >= 0 ? 'good' : 'bad'}>{minus(pr.opinion)}</b>
         {' '}(worth {signed(Math.max(-15, Math.min(12, Math.round(pr.opinion / 5))))} in every election){s.flags.amicus && s.sflags.amicusOf === pr.id ? ' · you are among his friends (+5)' : ''}.</p>
-      <p class="small muted">Attend his morning reception to win his favour. Fall too far from it and his agents will watch you — and others who hate him may come to you.</p>
+      <About>Attend his morning reception to win his favour. Fall too far from it and his agents will watch you — and others who hate him may come to you.</About>
     </div>
   );
 }
@@ -575,7 +575,7 @@ function Household({ s }: { s: GameState }) {
   return (
     <div class="card">
       <h3>The Household <span class="latin small">familia</span></h3>
-      <p class="small muted">Skilled slaves and freedmen run a great house. Buy them, or free the loyal ones (Actions: Self). A freedman takes your name and stays in your service.</p>
+      <About>Skilled slaves and freedmen run a great house. Buy them, or free the loyal ones (Actions: Self). A freedman takes your name and stays in your service.</About>
       {staff.length === 0 ? onThrone(s) ? <p class="small">The palace has several hundred servants, who were here before you, and none of them is yours. A man of your own choosing can still be bought.</p> : <p class="small">No skilled servants yet: your house is run by {player(s).spouseId && s.people[player(s).spouseId!]?.alive ? 'your wife' : s.people[player(s).motherId ?? '']?.alive ? 'your mother' : 'your steward'} and a few household slaves.</p> : (
         <table class="ladder-table"><tbody>
           {staff.map((x) => (

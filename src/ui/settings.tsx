@@ -115,6 +115,14 @@ export function SettingsWindow({ onClose }: { onClose: () => void }) {
       </div>
       <table class="set-table"><tbody>
           <tr>
+            <th>Windows<div class="small muted">Few: your household sees to small things, and tells you in a line.</div></th>
+            <td><Seg value={p.fewWindows ? 1 : 0} opts={[{ v: 1, label: 'Few' }, { v: 0, label: 'As they come' }]} onPick={(v) => set({ fewWindows: v === 1 })} /></td>
+          </tr>
+          <tr>
+            <th>Long tellings<div class="small muted">Every window with all its words. Otherwise the rest stands behind “More”.</div></th>
+            <td><Seg value={p.longTellings ? 1 : 0} opts={[{ v: 0, label: 'Off' }, { v: 1, label: 'On' }]} onPick={(v) => set({ longTellings: v === 1 })} /></td>
+          </tr>
+          <tr>
             <th>Actions, decisions and the Senate<div class="small muted">Training, pleading a case, a speech, a betrothal… What you do on the page of actions is answered there, under its own line, where a note is asked for.</div></th>
             <td><Seg value={p.results} opts={MODES} onPick={(v) => set({ results: v })} /></td>
           </tr>

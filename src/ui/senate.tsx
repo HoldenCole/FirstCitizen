@@ -5,7 +5,7 @@ import { Who } from './character';
 import type { Faction, GameState } from '../engine/types';
 import { Answer } from './answer';
 import { deedMonth, store } from './store';
-import { Portrait, Section, oddsClass, pct } from './common';
+import { About, Portrait, Section, oddsClass, pct } from './common';
 import {
   ARGUMENTS, FACTIONS, factionName, LOBBY_COST, amendMotion, factionLeader, playerLeads, whipVotes, bargain, motionPlebs, bargainChance, bargainPartners, bargainVotes, canVeto, filibuster, filibusterChance, lobby, motionStance, projectedVotes, speak, speechChance, veto, type Argument,
 } from '../engine/senate';
@@ -245,8 +245,7 @@ export function Senate({ s }: { s: GameState }) {
 
       </div>
       <div class="remit">
-        <p><i>The House still decides.</i> {remit.still}</p>
-        {remit.gone && <p><i>It does not decide.</i> {remit.gone}</p>}
+        <About><i>The House still decides.</i> {remit.still}{remit.gone && <> <i>It does not decide.</i> {remit.gone}</>}</About>
       </div>
       <Magistrates s={s} />
 

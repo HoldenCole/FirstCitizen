@@ -1,5 +1,6 @@
 import { shutIn } from '../engine/malaTempora';
 import { WHY_SHORT } from '../data/malaTempora';
+import { sentences } from '../engine/brevis';
 import { coins, stateCoins } from './coins';
 import { noteOf, sourceOf } from '../data/sources';
 import { onThrone } from '../engine/whoNow';
@@ -36,7 +37,7 @@ import { Popover } from './floating';
 import type { GameState, Property } from '../engine/types';
 import { type Tab, deedMonth, store } from './store';
 import { Sign, propertySign } from './signs';
-import { Fold, Bar, Picker, Section, Traits, oddsClass, pct } from './common';
+import { About, Fold, Bar, Picker, Section, Traits, oddsClass, pct } from './common';
 import { ACTIONS, actionBlocked, actionDesc, actionName, actionShown, performAction, declareCandidacy, withdrawCandidacy, buyProperty, canBuyProperty, sellProperty, repairProperty, repairCost, type ActionCategory, type ActionDef } from '../engine/actions';
 import { EVENTS } from '../engine/events';
 import { STAT_KEYS, STAT_NAMES, STAT_LATIN, addYears, age, auc, fullName, player, rankOf, stat, netWorth, hasHeld, estateValue, strippedOf, seatsFor, yearLabel, signed, gentes } from '../engine/util';
@@ -166,6 +167,13 @@ const GOAL_PAGES: [RegExp, Tab][] = [[/Career page|\(Career\)/, 'career'], [/Sen
 export function goalLink(text: string): { at: number; words: string; tab: Tab } | undefined {
   return GOAL_PAGES.map(([re, tab]) => { const m = re.exec(text); return m ? { at: m.index, words: m[0], tab } : undefined; }).filter((x) => !!x).sort((a, b) => a.at - b.at)[0];
 }
+/** One line of advice as short as it can be: what to do, any chance in it, and the page it is done on. The rest is on pointing. */
+export function goalShort(text: string): string {
+  const all = sentences(text), cutAt = /^((?:\S+ ){3,}?\S+)(?:: | — ).{30,}$/.exec(all[0]);
+  const out = [cutAt && !goalLink(cutAt[0]) ? `${cutAt[1]}.` : all[0], ...all.slice(1).filter((x) => /\d%/.test(x)).map((x) => cap(x.replace(/^.*?(Win chance)/, '$1')))].join(' ');
+  const l = goalLink(text);
+  return l && !goalLink(out) ? `${out.replace(/\.$/, '')} (${l.words}).` : out;
+}
 function Goal({ text }: { text: string }) {
   const l = goalLink(text);
   if (!l) return <>{text}</>;
@@ -185,13 +193,13 @@ function Said({ name, latin, word, n, tip, ill, link }: { name: string; latin?: 
 }
 
 /** What is most pressing, in a few plain lines; the rest a click away. */
-const SHOWN_GOALS = 3;
+const SHOWN_GOALS = 2;
 function Next({ s }: { s: GameState }) {
-  const goals = nextGoals(s), [all, setAll] = useState(false), more = goals.length - SHOWN_GOALS;
+  const long = store.prefs.longTellings, goals = nextGoals(s), [all, setAll] = useState(false), more = goals.length - SHOWN_GOALS;
   return (
     <div class="ov-next">
       <h3>What next?</h3>
-      {goals.slice(0, all ? undefined : SHOWN_GOALS).map((g, i) => <p key={i}><Goal text={g} /></p>)}
+      {goals.slice(0, all ? undefined : SHOWN_GOALS).map((g, i) => <p key={i} data-tip={!long && goalShort(g) !== g ? g : undefined}><Goal text={long ? g : goalShort(g)} /></p>)}
       {more > 0 && <button class="curia-do" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Only what presses' : more === 1 ? 'And one thing more' : `And ${['', '', 'two', 'three', 'four', 'five'][more] ?? more} things more`}</button>}
     </div>
   );
@@ -253,7 +261,7 @@ export function Overview({ s }: { s: GameState }) {
             <Said name="Plebeian unrest" word={unrestWord(w.plebUnrest)} n={`${Math.round(w.plebUnrest)}`} ill={w.plebUnrest > 50} tip="How near the common people are to a riot." />
             <Said name="Grain supply" word={grainWord(w.grain)} n={`${Math.round(w.grain)}`} ill={w.grain <= 33} tip="What stands in the granaries of the city." />
           </dl>
-          <p class="small">The treasury {w.treasury < 0 ? 'owes' : 'holds'} <b>{stateCoins(Math.abs(w.treasury))}</b> denarii. {w.wars.length ? <>Rome is fighting <b>{w.wars.length}</b> {w.wars.length === 1 ? 'war' : 'wars'}</> : westTroubles(s).length ? westTroubles(s).map((x) => x.line.replace(/\.$/, '')).join('. ') : 'Rome is at peace'}{westTroubles(s).length && !w.wars.length ? '. In force:' : ', and'} <b>{s.laws.length}</b> {s.laws.length === 1 ? 'law' : 'laws'}{westTroubles(s).length && !w.wars.length ? '.' : s.laws.length === 1 ? ' is in force.' : ' are in force.'} <button class="curia-do" onClick={() => store.setTab('republic')}>{empire ? 'The state of the Empire' : 'The state of the Republic'}</button></p>
+          <p class="small">Treasury <b>{w.treasury < 0 ? '−' : ''}{stateCoins(Math.abs(w.treasury))}</b>. {w.wars.length ? <><b>{w.wars.length}</b> {w.wars.length === 1 ? 'war' : 'wars'}</> : westTroubles(s).length ? westTroubles(s).map((x) => x.line.replace(/\.$/, '')).join('. ') : 'Peace'}. <b>{s.laws.length}</b> {s.laws.length === 1 ? 'law' : 'laws'} in force. <button class="curia-do" onClick={() => store.setTab('republic')}>{empire ? 'The Empire' : 'The Republic'}</button></p>
         </section>
       </div>
       <div class="ov-pair">
@@ -576,13 +584,13 @@ export function Actions({ s }: { s: GameState }) {
     <div class="acts" onKeyDown={step}>
       <Section title="This Month" latin="Negotia" right={<span class="small">{!s.player.soldier && <RepeatButton s={s} />} Actions left: <b>{s.player.actionsLeft}</b></span>}>
         <Intro s={s} tab="actions" />
-        {shutIn(s) && <p class="act-none">{WHY_SHORT[shutIn(s)!.kind]}</p>}
+        {shutIn(s) && <p class="act-none" data-tip={WHY_SHORT[shutIn(s)!.kind]}>{sentences(WHY_SHORT[shutIn(s)!.kind])[0]}</p>}
         {(best.length > 0 || told) && <ActList s={s} list="best" best rows={best.map((b) => b.a)} row={(a) => <ActionRow key={a.id} s={s} a={a} why={best.find((b) => b.a === a)?.why} best fresh={isNew(seen, a.id, month)} sel={sel?.a.id === a.id && !!sel.el.dataset.best} pick={pick(a)} />} />}
-        {!best.length && <p class="act-none">{spent ? 'Your actions for this month are spent. End the month to go on.' : s.pending.length ? 'Something waits for your answer first.' : 'Nothing presses this month. Everything you can do is below.'}</p>}
+        {!best.length && <p class="act-none">{spent ? 'Your actions are spent. End the month.' : s.pending.length ? 'Something waits for your answer first.' : 'Nothing presses this month.'}</p>}
       </Section>
       <FocusBar s={s} />
       <ProvincePanel s={s} />
-      {s.player.soldier && <p class="small muted">While you serve in the ranks, the Forum and the Senate are far away: only camp life is open to you. Your family and estates at home go on without you.</p>}
+      {s.player.soldier && <p class="small muted">In the ranks only camp life is open to you.</p>}
       <div class="act-all">
         {CATS.filter((c) => !s.player.soldier || c.id === 'camp').map((c) => {
           const all = visible.filter((a) => a.category === c.id);
@@ -828,7 +836,7 @@ export function Estates({ s }: { s: GameState }) {
           <p class="small muted">You can manage <b>{cap}</b> properties well (2 + Stewardship/3, plus your spouse's help). Beyond that, income suffers and buildings decay.</p>
           {(p.debts ?? []).length ? <div style={{ marginTop: 6 }}><b class="small">What you owe</b>
             <table class="small"><tbody>{(p.debts ?? []).map((d) => { const m = d.due - absMonth(s); return <tr key={d.personId}><td>{s.people[d.personId] ? shortName(s.people[d.personId]) : '—'}</td><td style={{ textAlign: 'right' }}>{coins(d.amount)}</td><td class={m <= 6 ? 'bad' : 'muted'} style={{ textAlign: 'right' }}>{m <= 0 ? 'due now' : `due in ${m} months`}</td></tr>; })}</tbody></table>
-            <p class="small muted">When a debt falls due its creditor wants money, your votes for his kin, or more time at a price. A creditor owed 100,000 or more may stop you at the gate when you leave for a province.</p></div> : null}
+            <About>When a debt falls due its creditor wants money, your votes for his kin, or more time at a price. A creditor owed 100,000 or more may stop you at the gate when you leave for a province.</About></div> : null}
         </div>
         <div class="card">
           <h3>Your Calling</h3>

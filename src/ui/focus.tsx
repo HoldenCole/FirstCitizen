@@ -7,8 +7,10 @@ import { passBlocked, passTime } from '../engine/passtime';
 import { ACTIONS, actionName } from '../engine/actions';
 import { EVENTS } from '../engine/events';
 import { signed } from '../engine/util';
+import { resultLine } from '../engine/brevis';
 import { OFFICES } from '../data/offices';
 
+const cap = (t: string) => t.replace(/^./, (c) => c.toUpperCase());
 const SPANS: [number, string][] = [[6, 'Half a year'], [12, 'A year'], [24, 'Two years']];
 
 /** The month (counted from the start of the game) that the player asked to be left alone until, when something stopped the clock. */
@@ -21,15 +23,12 @@ function passAndReport(s: GameState, months: number) {
   until = sum.months < months && !s.gameOver ? { house: s.playerId, month: end } : undefined;
   const ev = sum.stoppedBy ? EVENTS[sum.stoppedBy] : undefined;
   const title = ev ? ev.title(s, s.pending[0]?.ctx ?? {}) : '';
+  const parts = ([['denarii', sum.money, coins(Math.abs(sum.money))], ['dignitas', sum.dignitas], ['popularity', sum.popularity], ['influence', sum.influence], ['clients', sum.clients]] as [string, number, string?][]).filter(([, n]) => n);
   const lines = [
-    sum.told,
-    `${sum.months} month${sum.months === 1 ? '' : 's'} pass${sum.months === 1 ? 'es' : ''}${s.player.focus ? ' on your focus' : ''}${sum.months < months ? '' : ', quietly'}.`,
-    `Denarii ${sum.money >= 0 ? '+' : '−'}${coins(Math.abs(sum.money))}, dignitas ${signed(sum.dignitas)}, popularity ${signed(sum.popularity)}, influence ${signed(sum.influence)}, clients ${signed(sum.clients)}.`,
-    !sum.told && Object.keys(sum.seen).length ? `Your household saw to the small things: ${Object.entries(sum.seen).map(([k, n]) => (n > 1 ? `${k} (${n})` : k)).join(', ')}.` : '',
-    sum.opened ? `You may stand for ${OFFICES[sum.opened].name} this year. Declare on the Career page.` : '',
-    sum.waited ? (sum.waited === 1 ? 'One thing has waited for you.' : `${sum.waited === 2 ? 'Two' : sum.waited === 3 ? 'Three' : 'Some'} things have waited for you.`) : '',
-    sum.settled ? `Your household settled ${sum.settled === 1 ? 'one more matter' : `${sum.settled} more matters`} without you.` : '',
-    s.gameOver || (sum.opened && !ev) ? '' : ev && sum.waited && s.pending.length === sum.waited ? '' : ev ? `The clock stops: ${title || 'something needs your answer'}.` : sum.months < months ? 'The clock stops: something needs your attention.' : '',
+    store.prefs.longTellings ? sum.told : resultLine(sum.told, 34),
+    `${sum.told && sum.months >= months ? '' : `${sum.months} month${sum.months === 1 ? '' : 's'}${sum.months < months ? ` of ${months}` : ''}. `}${parts.length ? `${cap(parts.map(([k, n, x]) => `${k} ${x ? (n > 0 ? '+' : '−') + x : signed(n)}`).join(', '))}.` : ''}`,
+    sum.opened ? `You may stand for ${OFFICES[sum.opened].name} this year.` : '',
+    s.gameOver || (sum.opened && !ev) ? '' : ev && sum.waited && s.pending.length === sum.waited ? `Waiting for you: ${title}.` : ev ? `The clock stops: ${title || 'something needs your answer'}.` : sum.months < months ? 'The clock stops: something needs your attention.' : '',
   ].filter(Boolean);
   store.report('The time passes', lines.join('\n\n'));
   store.commit();
@@ -41,25 +40,25 @@ export function FocusBar({ s }: { s: GameState }) {
   const next = cur ? focusAction(s, cur) : undefined;
   const nextDef = next ? ACTIONS.find((a) => a.id === next) : undefined;
   const nextName = nextDef && actionName(s, nextDef);
-  const why = passBlocked(s);
+  const paused = cur && focusPaused(s), why = passBlocked(s);
+  const note = cur ? `${focusDesc(s, FOCUS_BY_ID[cur])}${nextName ? ` Next: ${nextName}.` : ''}` : 'Actions you leave unused go to the routine you choose here.';
   const left = monthsLeft(s);
   return (
     <div class="focus-bar">
-      <label class="small">
+      <label class="small" data-tip={note}>
         <b>Focus</b>{' '}
         <select value={cur} onChange={(e) => { const v = (e.target as HTMLSelectElement).value; if (v) s.player.focus = v; else delete s.player.focus; store.commit(); }}>
           <option value="">None</option>
           {FOCI.map((f) => <option value={f.id} key={f.id}>{f.name}</option>)}
         </select>
       </label>
-      <span class="small muted focus-note">
-        {cur && focusPaused(s) ? `Your household holds the routine back: ${focusPaused(s)}. ${nextName ? `Unused actions go to ${nextName} until you recover.` : 'Unused actions are left unspent until you recover.'}` : cur ? (nextName ? `Actions you leave unused go to ${nextName}. ${focusDesc(s, FOCUS_BY_ID[cur])}` : s.pending.length ? focusDesc(s, FOCUS_BY_ID[cur]) : `${focusDesc(s, FOCUS_BY_ID[cur])} Nothing in it is open to you this month.`) : 'Choose a routine, and the actions you leave unused at the month\'s end are spent on it.'}
-      </span>
+      {/* one line at most, and only when the routine is not doing what it was set to do; what it does is on pointing */}
+      {cur && (paused || (!nextName && !s.pending.length)) && <span class="small muted focus-note">{paused ? `Held back: ${paused}.` : 'Nothing in it is open this month.'}</span>}
       <span class="focus-pass">
         <span class="small muted">Pass the time:</span>
-        {left > 0 && <button class="btn small primary" disabled={!!why} data-tip={why ?? 'Something stopped the clock. Let the rest of the time go by as you asked.'} onClick={() => passAndReport(s, left)}>Go on: {left} month{left === 1 ? '' : 's'} left</button>}
+        {left > 0 && <button class="btn small primary" disabled={!!why} data-tip={why ?? 'Let the rest of the time go by.'} onClick={() => passAndReport(s, left)}>Go on: {left} month{left === 1 ? '' : 's'} left</button>}
         <span class="seg">{SPANS.map(([m, name]) => (
-          <button class="btn small" key={m} disabled={!!why} data-tip={why ?? `Let ${m} months go by${cur ? ' on your focus' : ''}; your household sees to callers, market days and feasts. The clock stops when an office opens to you. Births, deaths, elections, wars and the crises of the age still stop the clock. You abstain in the Senate meanwhile.`} onClick={() => passAndReport(s, m)}>{name}</button>
+          <button class="btn small" key={m} disabled={!!why} data-tip={why ?? 'Stops for an office that opens, a birth or a death, a trial, your war, or a story you are in.'} onClick={() => passAndReport(s, m)}>{name}</button>
         ))}</span>
       </span>
     </div>

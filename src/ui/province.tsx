@@ -12,6 +12,7 @@ import { taxFarmers } from '../engine/factionNames';
 import { CAMPAIGNS_FOR, promotionBlock, rankIn, RENOWN_FOR, SOLDIER_RANKS, unitWord } from '../engine/soldier';
 import { asFought, currentChapter } from '../engine/histwars';
 import { ROLES, setFightDetail, setStance } from '../engine/season';
+import { askPost, mayAskPost } from '../engine/quies';
 import { store } from './store';
 import { HIST_BY_ID } from '../data/histwars';
 import type { War } from '../engine/types';
@@ -39,7 +40,7 @@ function SoldierPanel({ s }: { s: GameState }) {
       <div class="spread"><h3 style={{ margin: 0 }}>{rankIn(sol).name} <span class="small muted">· {PROVINCES[sol.province]?.name}</span></h3><span class="small muted">enlisted {yearLabel(sol.enlistedYear)} · {sol.campaigns} campaign{sol.campaigns === 1 ? '' : 's'} · pay {SOLDIER_RANKS[sol.rank].pay} denarii a month</span></div>
       {sol.unit && <div class="small"><b>{sol.unit === 'ala' ? 'Allied cohort' : 'Auxiliary cohort'}</b> <span class="muted">· {s.flags.peregrinus ? `you are not a Roman citizen${sol.unit === 'auxilia' && s.year >= BRONZE_FROM ? `; ${Math.min(served(s), FULL_TERM)} of ${FULL_TERM} years served towards the bronze diploma` : ''}` : 'a Roman citizen now'}</span></div>}
       <div class="soldier-controls small">
-        <span><b>Post:</b> {ROLES[sol.role ?? 'line']?.name ?? 'With your century'} <span class="muted">(chosen at the spring muster)</span></span>
+        <span><b>Post:</b> {ROLES[sol.role ?? 'line']?.name ?? 'With your century'} {mayAskPost(s) ? <button class="linkish" onClick={() => { askPost(s); store.commit(); }}>Ask for another</button> : <span class="muted">(chosen at the spring muster)</span>}</span>
         <span class="seg" data-tip="How you fight when small fights resolve on their own. A careful soldier holds the line; a bold one presses forward. Your stance never takes a deadly risk by itself: when you are badly hurt, you hold.">
           <b>Stance:</b>{(['careful', 'steady', 'bold'] as const).map((st) => <button key={st} class={`btn small ${(sol.stance ?? 'steady') === st ? 'primary' : ''}`} onClick={() => { setStance(s, st); store.commit(); }}>{st}</button>)}
         </span>
