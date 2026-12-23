@@ -21,6 +21,7 @@ import { notAsked } from './curiaDay';
 import { FACTIONS, motionStance, projectedVotes, seniority, speak, speechChance, type Argument } from './senate';
 import { deal, rest } from './causa';
 import { callVote, gather } from './curiaFloor';
+import { assemble, stepDown } from './turba';
 import { senateChooses } from './elections';
 import { addOpinion, addStanding, player, rankOf, shortName, stat, wearsPurple } from './util';
 import * as fx from './effects';
@@ -115,6 +116,7 @@ function begin(s: GameState, k: OrSetting, foe: string, of: number, benches: (o:
   let set = 0;
   for (const { b } of at) { if (set >= put.n) break; const p = men.find((m) => !put.from || put.from(m, b)); if (p) { men.splice(men.indexOf(p), 1); b.man = mind(s, p); set++; } }
   if (k === 'court') { deal(s, o); return (s.oratio = o); } // proofs, not words (engine/causa.ts)
+  if (k === 'contio') { assemble(s, o); return (s.oratio = o); } // a crowd, not words (engine/turba.ts)
   if (k === 'curia') { gather(s, o, faces(s, o)); return (s.oratio = o); } // men, not words (engine/curiaFloor.ts)
   o.hand = hand(s, o);
   o.next = intend(s, o);
@@ -162,7 +164,7 @@ export function openContio(s: GameState): Oratio | undefined {
   const r = s.player.candidacy!.rival, foe = (r && !r.withdrawn && s.people[r.id]?.alive ? s.people[r.id] : undefined) ?? faces(s, { foe: '' }).find((p) => p.opinion < 20) ?? faces(s, { foe: '' })[0];
   if (!foe) return undefined;
   s.player.candidacy!.contio = 1;
-  return begin(s, 'contio', foe.id, 5, () => seat(s, CROWD.map((name) => ({ name, n: 12 })), clamp(0.35 + s.player.popularity / 300, 0.35, 0.65), 0.16), { n: 2 });
+  return begin(s, 'contio', foe.id, 5, () => seat(s, CROWD.map((name) => ({ name, n: 12 })), clamp(0.35 + s.player.popularity / 300, 0.35, 0.65), 0.16), { n: 0 });
 }
 
 // ————— the other man —————
@@ -326,6 +328,7 @@ export function sitDown(s: GameState): void {
   if (!o || o.over) return;
   if (o.mine) { rest(s); return; }
   if (o.floor) { callVote(s); return; }
+  if (o.crowd) { stepDown(s); return; }
   if (o.next && o.turn > 1) shift(o, blow(s, o));
   o.over = 1; delete o.next; o.last = [];
 }
@@ -400,10 +403,13 @@ export function supportNow(o: Oratio, was: Record<Faction, number>): Record<Fact
 }
 /** The canvass a speech is worth on top of the crowd's favour: at the best, a good day of shaking hands. */
 export const canvassOf = (o: Oratio): number => { const d = share(o) - o.benches.reduce((a, b) => a + b.n * b.x0, 0) / heads(o); return clamp(Math.round(0.5 + d * 20), -1, 3); };
+const unrest = (s: GameState, d: number): string => { s.world.plebUnrest = clamp(s.world.plebUnrest + d, 0, 100); return `unrest +${d}`; };
 function closeContio(s: GameState, o: Oratio): Ended {
   const c = s.player.candidacy, gain = canvassOf(o), after = aftermath(s, o);
   if (c) c.effort = Math.max(0, c.effort + gain);
   // the crowd's favour is what a speech from the Rostra always gave (engine/actions.ts speech_rostra)
+  // a riot is the speaker's, whoever threw the first stone
+  if (o.crowd?.riot) return { k: 'contio', won: false, text: fx.join('It ends with broken heads, and the Senate asks who spoke', gain ? `campaign ${gain < 0 ? '−' : '+'}${Math.abs(gain)}` : '', fx.popularity(s, 2), fx.dignitas(s, -4), fx.standing(s, 'optimates', -4), fx.standing(s, 'moderates', -3), unrest(s, 8)), yours: Math.round(share(o) * heads(o)), all: heads(o), after };
   return { k: 'contio', won: gain >= 1, text: fx.join(gain >= 3 ? 'They follow you home, shouting your name' : gain >= 1 ? 'They will remember your name' : 'They go back to their dinners', gain ? `campaign ${gain < 0 ? '−' : '+'}${Math.abs(gain)}` : '', fx.popularity(s, gain >= 3 ? 9 : gain >= 1 ? 5 : -2), gain >= 3 ? fx.dignitas(s, 2) : ''), yours: Math.round(share(o) * heads(o)), all: heads(o), after };
 }
 
@@ -435,5 +441,5 @@ export const playable = (s: GameState): boolean => s.pending[0]?.eventId === 'tr
 /** The House may lose its motion, or a trial its accuser, while a saved play waits: then there is nothing to go on with. */
 export function stale(s: GameState): boolean {
   const o = s.oratio;
-  return !!o && (!theFoe(s, o)?.alive || (o.k === 'curia' ? s.senate.motion?.id !== o.mid || !o.floor : o.k === 'court' ? !playable(s) || !o.mine : !s.player.candidacy));
+  return !!o && (!theFoe(s, o)?.alive || (o.k === 'curia' ? s.senate.motion?.id !== o.mid || !o.floor : o.k === 'court' ? !playable(s) || !o.mine : !s.player.candidacy || !o.crowd));
 }

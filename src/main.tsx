@@ -16,6 +16,7 @@ import './ui/rooms.css';
 import './ui/oratio.css';
 import './ui/causa.css';
 import './ui/curiaFloor.css';
+import './ui/turba.css';
 import './ui/comitia.css';
 import './ui/honos.css';
 import './ui/certamen.css';

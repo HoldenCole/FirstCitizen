@@ -866,7 +866,15 @@ export interface Oratio {
   mine?: Proof[]; his?: Proof[]; it?: ProofAct; said?: ProofBeat;
   /** the floor of the House (engine/curiaFloor.ts, R730): before which group each of you stands, the hours gone, what he is about to do, and what was last done */
   floor?: { me: number; him: number; hours: number; will?: FloorWill; last?: FloorBeat; home?: 1; called?: 1 };
+  /** the people before the Rostra (engine/turba.ts, R730): how hot they are, 0 to 100; what you may still speak of; where a heckler stands; what his men are about to do; what was last done */
+  crowd?: { heat: number; themes: Theme[]; wish: Theme[]; heckler?: number; will?: CrowdWill; last?: CrowdBeat; riot?: 1; left?: number };
 }
+/** What a man may speak of from the Rostra. */
+export type Theme = 'bread' | 'land' | 'debts' | 'fathers' | 'enemy' | 'streets' | 'vote' | 'scars' | 'father';
+export interface CrowdAct { do: 'speak' | 'story' | 'hush' | 'answer' | 'throw'; on?: Theme }
+/** His men: a heckler gets up, they work on a part, they pick a fight, or they send flute players past. */
+export interface CrowdWill { k: 'heckle' | 'work' | 'stir' | 'flutes'; at?: number }
+export interface CrowdBeat { me: CrowdAct; ok: boolean; d: number[]; heat: number; him?: CrowdWill; hd?: number[]; hheat?: number; left?: 1 }
 /** One stroke on the floor of the House. `at` is the group, `from` the group whose leader is sent there. */
 export interface FloorAct { do: 'ask' | 'argue' | 'give' | 'send' | 'friend' | 'calls' | 'stake' | 'talk'; at?: number; from?: number }
 export interface FloorWill { k: 'woo' | 'offer' | 'name' | 'call'; at?: number }
