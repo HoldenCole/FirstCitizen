@@ -12,6 +12,7 @@ export interface Plot {
   /** what he did before: '' if nothing */ did: (n: number) => string;
   /** the door that is shut if it falls on him, as the hint says it */ door: string;
   rome: string;
+  /** he was a slave at sixteen */ freed?: boolean;
 }
 export type PlotId = 'fama' | 'tabula' | 'castra';
 /** What each answer is worth on the day. */
@@ -67,7 +68,7 @@ export const PLOTS: Record<PlotId, (p: Plot) => [Beat, Beat, Beat]> = {
       ],
     },
     {
-      text: `There is a twelfth. ${p.friend} has seen it. It is for four times the rest, it has your seal on it, and it is in your handwriting. You did write it; that is what is so odd, you know the crooked M. Then you have it. It was at a dinner, when you were sixteen. There was a game. Each of you wrote out what he would give for a kingdom.\n\n"He has kept it," says ${p.friend}. "All this time. I do not think that he knew what for."`,
+      text: `There is a twelfth. ${p.friend} has seen it. It is for four times the rest, it has ${p.freed ? 'a seal' : 'your seal'} on it, and it is in your handwriting. You did write it; that is what is so odd, you know the crooked M. Then you have it. ${p.freed ? 'You were sixteen, and the young men of the house had had you in after dinner, to hold the lamp. There was a game. They made you write too, and lent you a seal' : 'It was at a dinner, when you were sixteen. There was a game. Each of you wrote out what he would give for a kingdom'}.\n\n"He has kept it," says ${p.friend}. "All this time. I do not think that he knew what for."`,
       opts: [
         o('save', 'Sell what can be sold, quietly, and have the money in the house.', `It goes out by the back: the good lamps, a carpet, a horse that you were fond of. ${p.mother} takes the rings off her own hands, and says that she had been meaning to. Nobody knows. ${p.foe} asks after the horse`, { money: 120, stress: 4 }),
         { k: 'friend', say: 'Find the others who were at that dinner.', p: Math.min(0.85, p.find + 0.2), then: 'There were five of you. One is dead, and one is with the legions. The other two remember it perfectly. One of them had offered eleven elephants. He still has it somewhere. He brings it round himself, in the rain, signed and sealed, with a drawing of an elephant', g: { stress: -3, influence: 1 }, bad: 'One is dead, and one is with the legions. The third remembers the dinner, and the fish. He does not remember any writing. He says so with his eyes on the floor; and on the way out you see whose freedman is waiting for him', bg: { stress: 3 } },

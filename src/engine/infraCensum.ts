@@ -19,7 +19,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, randInt } from './rng';
 import * as fx from './effects';
-import { addOpinion, addRelation, age, gentes, hasWife, netWorth, player, rankOf, shortName, yearLabel } from './util';
+import { addOpinion, addRelation, age, gentes, hasWife, houseHasMasks, netWorth, player, rankOf, shortName, yearLabel } from './util';
 import { absMonth } from './courts';
 import { lenders, owed } from './creditors';
 import { marriageCandidates, marry } from './family';
@@ -259,7 +259,7 @@ const EV: Record<string, EventDef> = {
           marry(s, m.groom, m.bride, m.dowry);
           return `${shortName(m.groom)} marries ${shortName(m.bride)}, and her dowry comes into your strongbox: +${dn(m.dowry)} denarii; her house is joined to yours (their regard +30, her kin +15, she +20).`;
         } },
-      { label: 'Go to Caesar, as old houses do.', hint: (s) => `You petition ${s.year >= -27 || !caesar(s) ? 'the emperor' : shortName(caesar(s)!)} (the next scene): ${pct(petitionOdds(s, false))} by letter${sonsOf(s).length && s.player.inRome ? `, ${pct(petitionOdds(s, true))} with your sons at the Senate door` : ''}, for up to ${dn(Math.max(grantSum(s), isTiberius(caesar(s)) && sonsOf(s).length && s.player.inRome ? hortalusSum(s) : 0))} denarii`,
+      { label: 'Go to Caesar, as old houses do.', labelFn: (s) => (houseHasMasks(s) ? 'Go to Caesar, as old houses do.' : 'Go to Caesar, as old houses do, though yours is not one.'), hint: (s) => `You petition ${s.year >= -27 || !caesar(s) ? 'the emperor' : shortName(caesar(s)!)} (the next scene): ${pct(petitionOdds(s, false))} by letter${sonsOf(s).length && s.player.inRome ? `, ${pct(petitionOdds(s, true))} with your sons at the Senate door` : ''}, for up to ${dn(Math.max(grantSum(s), isTiberius(caesar(s)) && sonsOf(s).length && s.player.inRome ? hortalusSum(s) : 0))} denarii`,
         hidden: (s) => !caesar(s), blocked: (s) => (caesar(s) ? null : 'There is no Caesar to ask.'),
         effect: (s) => { s.pending.push({ eventId: 'infra_caesar', ctx: { o: opening(s, 'infraCaesarO', CAESAR_OPEN.length) } }); return 'You call for wax tablets and your best secretary.'; } },
       { label: 'Let it ride.', hint: (s) => `No cost now (0 denarii); the gap of ${dn(censusGap(s))} stays${imperialNames(s) || s.year > -22 ? '' : `, and if nothing changes ${pct(strikeRisk(s))} the censors strike you when they next read the roll`}`,
@@ -290,7 +290,7 @@ const EV: Record<string, EventDef> = {
           if (!chance(s, petitionOdds(s, true))) return fx.join(shame, 'He answers that if every poor man brought his children here the treasury would be empty in a year. The House looks at the floor', fx.dignitas(s, REFUSED));
           const g = isTiberius(caesar(s)) ? hortalusSum(s) : grantSum(s);
           s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(player(s))} brought his sons to the Senate door, and Caesar gave.`);
-          return fx.join(shame, isTiberius(caesar(s)) ? 'He rebukes you before the House for asking, and then, because the House is moved, gives each of your sons a sum. You thank him, or try to' : 'He looks at the boys, and at the masks of your fathers in his memory, and gives', fx.money(s, g));
+          return fx.join(shame, isTiberius(caesar(s)) ? 'He rebukes you before the House for asking, and then, because the House is moved, gives each of your sons a sum. You thank him, or try to' : 'He looks at the boys for some time, and gives', fx.money(s, g));
         } },
       { label: 'Keep silent, like the men who chose poverty over confession.', hint: () => 'No money (0 denarii); dignitas +1, for pride',
         effect: (s) => fx.join('You burn the drafts. Your father would have done the same, you tell yourself', fx.dignitas(s, 1)) },

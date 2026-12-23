@@ -314,7 +314,7 @@ const ECHOES: Echo[] = [
       : d.choice === 'praise' ? ` ${d.who} praised the new city to Hadrian on the day its furrow was drawn.`
       : d.choice === 'warn' ? ` ${d.who} told Hadrian on the day its furrow was drawn that the temple on the hill meant war.`
       : d.choice === 'arms' ? ` ${d.who} had the refused blades broken up at Jerusalem; elsewhere nobody did.`
-      : ` ${d.who} sent refused blades back to the smiths at Jerusalem to be made again, and knows now why they were made badly.`}` },
+      : ` ${d.who} sent refused blades back to the smiths at Jerusalem to be made again, and ${d.who === 'You' ? 'know' : 'knows'} now why they were made badly.`}` },
   // Dio 69.13–14
   { id: 'hierEchoSeverus', year: 135, month: 10, key: 'hierAelia', all: true, record: 'barkokhba132', when: (s) => !!s.flags.hierAeliaFounded,
     line: (s) => `The war in Judaea is over. Julius Severus, brought from Britain, would not meet the rebels in the field, but cut them off and starved them out one stronghold at a time: fifty of their forts and nine hundred and eighty-five villages have been razed, five hundred and eighty thousand men killed in the raids and battles, and no one has counted those who died of hunger, sickness and fire. The land is almost a desert.${reigningPrinceps(s)?.hist === 'hadrian' ? ' So many Romans died too that Hadrian, writing to the Senate, has left out the opening the emperors use: "I and the legions are in health."' : ''}` },

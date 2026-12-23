@@ -14,6 +14,10 @@ export const HOME_SHUT = 'The emperors\' law of 392 forbids it, even at home.';
 export const ritesShut = (s: Pick<GameState, 'year' | 'month'>): string | null => (ritesBanned(s) ? RITES_SHUT : null);
 export const homeRitesShut = (s: Pick<GameState, 'year' | 'month'>): string | null => (homeRitesBanned(s) ? HOME_SHUT : null);
 
+/** Gratian stopped the state's money for the old rites in 382 (Symmachus, Relatio 3; Ambrose, Letters 17-18): the treasury
+ *  pays for no expiation after it, though a man may still sacrifice at his own charge until the law of 391. */
+export const ritesUnpaid = (s: Pick<GameState, 'year' | 'month'>): boolean => s.year > 382 || (s.year === 382 && s.month >= 10);
+
 const ids = (t: string) => new Set(t.split(/\s+/).filter(Boolean));
 /** The scenes that are a public rite of the old gods, or turn on one: none comes once the law is known. */
 export const RITE_SCENES = ids(`

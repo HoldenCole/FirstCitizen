@@ -44,6 +44,8 @@ const op = (e: Person | undefined, d: number, why: string) => {
 const ok = (s: GameState) => !s.gameOver && !s.pending.length && !player(s).exiled && s.era === 'principate';
 
 export function constantinopolisMonthly(s: GameState): void {
+  // whatever kept the news of the Frigidus from him, he is home with the new year
+  if (s.year > 394 && s.sflags.fledWho === s.playerId) { delete s.sflags.fledWho; delete s.sflags.eugenius; if (!s.player.inRome && !player(s).exiled) { s.player.inRome = true; log(s, 'You are home from Thessalonica, and the emperor is Theodosius.', 'info'); } }
   // 26 June 363: a cavalry spear on the retreat from Ctesiphon, whatever else the month holds
   if (s.year === 363 && s.month >= 5) { const j = emperor(s, 'julian'); if (j) {
     killPerson(s, j, ', of a spear wound in a skirmish on the retreat from Ctesiphon');
@@ -151,7 +153,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Give thanks in church.', hint: (s) => `The Christians' regard +4${isChristian(s) ? '; standing in the Church +3' : ''}`,
         blocked: (s) => (!isChristian(s) ? 'Only a Christian would.' : null),
         effect: (s) => { delete s.sflags.julianMan; return fx.join('The basilica is packed and the deacons sing the psalm of the fallen tyrant', favour(s, 4), merit(s, 3)); } },
-      { label: 'Say nothing, and adjust.', hint: () => 'Stress +2', effect: (s) => { delete s.sflags.julianMan; return fx.join('You take the statue of Apollo out of the vestibule, for now', fx.stress(s, 2)); } },
+      { label: 'Say nothing, and adjust.', hint: () => 'Stress +2', effect: (s) => { delete s.sflags.julianMan; return fx.join(isChristian(s) ? 'You put the lamp with the chi and rho on it back in the vestibule, where it used to stand' : 'You take the statue of Apollo out of the vestibule, for now', fx.stress(s, 2)); } },
     ],
   },
   adrianople: {
@@ -190,9 +192,9 @@ const EV: Record<string, EventDef> = {
       { label: 'Join the revival: sacrifice with Flavianus.', hint: () => 'Pietas +8; standing with the optimates +3; if Theodosius wins, you will have to answer for it',
         blocked: (s) => (isChristian(s) ? 'You are a Christian.' : null),
         effect: (s) => { s.sflags.eugenius = 'joined'; return fx.join('You walk in the procession of the Great Mother with the old houses of Rome, and for a summer it feels like the world before Constantine', pietas(s, 8), fx.standing(s, 'optimates', 3)); } },
-      { label: 'Go east to Theodosius.', hint: () => '−2,000 denarii for the journey; Theodosius will care who came before the battle, and who after',
-        blocked: (s) => (s.player.money < 2000 ? 'You need 2,000 denarii' : null),
-        effect: (s) => { s.sflags.eugenius = 'fled'; return fx.join('You take ship for Thessalonica with your family and your silver', fx.money(s, -2000)); } },
+      { label: 'Go east to Theodosius.', hint: () => '−2,000 denarii for the journey; you are away from Rome until the war is decided, and stand for nothing there; Theodosius will care who came before the battle, and who after',
+        blocked: (s) => (player(s).currentOffice || s.player.post || s.player.board ? 'You hold an office in the city, and cannot leave it.' : s.player.money < 2000 ? 'You need 2,000 denarii' : null),
+        effect: (s) => { s.sflags.eugenius = 'fled'; s.sflags.fledWho = s.playerId; s.player.candidacy = undefined; s.player.inRome = false; return fx.join('You take ship for Thessalonica with your family and your silver', fx.money(s, -2000)); } },
       { label: 'Keep your head down.', hint: () => 'No cost and no risk (0%)', effect: () => 'You attend what you must and say nothing at dinner.' },
     ],
   },
@@ -212,7 +214,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Come home with the victors.', hint: () => 'Dignitas +3; influence +3; the emperor +6',
         blocked: (s) => (s.sflags.eugenius !== 'fled' ? 'You stayed in Rome.' : null),
         hidden: (s) => s.sflags.eugenius !== 'fled',
-        effect: (s) => { delete s.sflags.eugenius; return fx.join('You ride into Rome in the emperor\'s train', fx.dignitas(s, 3), fx.influence(s, 3), op(reigningPrinceps(s), 6, 'You came to me before the battle')); } },
+        effect: (s) => { delete s.sflags.eugenius; if (s.sflags.fledWho === s.playerId && !player(s).exiled) s.player.inRome = true; delete s.sflags.fledWho; return fx.join('You ride into Rome in the emperor\'s train', fx.dignitas(s, 3), fx.influence(s, 3), op(reigningPrinceps(s), 6, 'You came to me before the battle')); } },
     ],
   },
 };

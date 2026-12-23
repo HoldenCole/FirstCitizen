@@ -111,8 +111,10 @@ const brothers = (s: GameState) => {
 };
 const isHead = (s: GameState) => s.families[s.playerFamilyId]?.headId === s.playerId;
 const shareCost = (s: GameState) => Math.round(clamp(s.player.money * 0.15, 2000, 60_000) / 100) * 100;
-const sorePoint = (s: GameState) => brothers(s).filter((p) => p.opinion < 15 && !s.flags[`brShare_${p.id}`]);
-const sore = (s: GameState) => brothers(s).filter((p) => s.flags[`brShare_${p.id}`] === 2 && p.opinion < -20 && !s.flags[`brTurned_${p.id}`]);
+/** The quarrel is over what the father left: with a brother by the same father, once that father is dead. */
+const coheirs = (s: GameState) => { const f = player(s).fatherId; return f && !s.people[f]?.alive ? brothers(s).filter((p) => p.fatherId === f) : []; };
+const sorePoint = (s: GameState) => coheirs(s).filter((p) => p.opinion < 15 && !s.flags[`brShare_${p.id}`]);
+const sore = (s: GameState) => coheirs(s).filter((p) => s.flags[`brShare_${p.id}`] === 2 && p.opinion < -20 && !s.flags[`brTurned_${p.id}`]);
 
 // ——— A wife whose salon makes its own moves ———
 

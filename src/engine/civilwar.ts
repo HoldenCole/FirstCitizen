@@ -4,7 +4,7 @@ import type { GameState, Person } from './types';
 import { tooYoung } from './heirAge';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick } from './rng';
-import { addOpinion, addRelation, age, player, shortName } from './util';
+import { addOpinion, addRelation, age, log, player, shortName } from './util';
 import { killPerson } from './family';
 import * as fx from './effects';
 import { told, tellIndex } from './told';
@@ -67,6 +67,37 @@ export const beneathWhy = (s: GameState): string => {
   return pc && age(s, pc) < SPARED.age ? 'a man of your years' : 'a man outside the Senate';
 };
 
+/** The Caesar whose land the soldier's camp is in while Constantine is master of the West, or marching to be: Licinius on the
+ *  Danube from November 308 to the peace of 1 March 317 (Thrace and lower Moesia to 324), and in the East Maximinus from 310
+ *  to the summer of 313, then Licinius until September 324. That legion swears to its own emperor and not to the winner at
+ *  Rome (Origo Constantini 13-29; Zosimus 2.17-28). Undefined anywhere else. Read-only. */
+export function campCaesar(s: GameState): 'Licinius' | 'Maximinus' | undefined {
+  const sol = s.player.soldier; if (!sol) return undefined;
+  const t = s.year * 12 + s.month, at = (y: number, m: number) => y * 12 + m;
+  if (t < at(308, 10) || t >= at(324, 8)) return undefined;
+  const west = s.people[s.era === 'civil_war' ? s.sflags.cwRebel ?? '' : s.princepsId ?? ''];
+  if (west?.hist !== 'constantine') return undefined;
+  const own = Object.values(s.people).find((p) => p.hist === 'licinius');
+  if (own && (!own.alive || own.id === s.princepsId)) return undefined;
+  if (['pannonia', 'dacia', 'macedonia'].includes(sol.province)) return t < at(317, 2) ? 'Licinius' : undefined;
+  if (sol.province === 'moesia') return 'Licinius';
+  if (['asia', 'syria', 'cilicia', 'aegyptus'].includes(sol.province)) return t < at(313, 7) ? 'Maximinus' : 'Licinius';
+  return undefined;
+}
+/** The camp's land passes from one of them to another: told once, the month it happens. */
+export function campCaesarMonthly(s: GameState): void {
+  const sol = s.player.soldier, now = campCaesar(s), was = s.sflags.campCaesar;
+  if (!sol) { delete s.sflags.campCaesar; return; }
+  if (now) s.sflags.campCaesar = `${sol.province}:${now}`; else delete s.sflags.campCaesar;
+  if (!was?.startsWith(`${sol.province}:`)) return;
+  const old = was.slice(sol.province.length + 1);
+  if (now === old) return;
+  if (now) log(s, `Maximinus is dead at Tarsus, and the East has a new master. Your legion swears to ${now}, and you swear with it.`, 'politics');
+  else if (s.princepsId && s.people[s.princepsId]?.hist === 'constantine') log(s, s.year >= 324
+    ? 'Licinius has laid down the purple at Nicomedia. Your legion takes his name off the standards and swears to Constantine, and you swear with it.'
+    : 'There is peace between the two emperors, and this side of the river goes to Constantine under it. Your legion takes Licinius\' name off the standards and swears to the new one, and you swear with it.', 'politics');
+}
+
 /** The side a soldier in the ranks is on: his legion's. The rebel's where the rebel governs his province or raised his
  *  standard there; with those who hold Rome in Italy; anywhere else the legion waits on the news and swears to the
  *  winner ('neutral'). Undefined for a man not in the ranks. Read-only. */
@@ -77,7 +108,7 @@ export function legionSide(s: GameState): 'rebel' | 'loyalist' | 'neutral' | und
   const own = s.sflags.tl_side;
   if (own === 'rebel' || own === 'loyalist' || own === 'neutral') return own;
   if (rebelProvinces(s, s.sflags.cwRebel ?? '').includes(sol.province)) return 'rebel';
-  return sol.province === 'italia' ? 'loyalist' : 'neutral';
+  return sol.province === 'italia' ? 'loyalist' : 'neutral'; // under another Caesar (campCaesar) it takes no part, and swears to nobody new
 }
 
 /** The men who hold Rome against the march, as a scene names them: the emperor by name, else the consuls (or, under

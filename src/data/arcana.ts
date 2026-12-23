@@ -4,7 +4,7 @@
 // number of the answer in the scene before (engine/arcana.ts).
 import type { Beat } from '../engine/scenae';
 
-export interface ArcanumTold { name: string; did: string[]; he: string; /** his father is dead */ orphan?: boolean }
+export interface ArcanumTold { name: string; did: string[]; he: string; /** his father is dead */ orphan?: boolean; /** Rome buries its dead and does not burn them, from the middle of the third century */ grave?: boolean }
 export interface Arcanum {
   id: string;
   image: string;
@@ -66,7 +66,7 @@ export const ARCANA: Arcanum[] = [
       { say: 'Talk about something else.', then: 'You talk about the price of oil. She is very good about it. She asks how much it is', g: { stress: 2 }, k: 'oil' },
     ] }),
     (t) => ({ text: `She died in the night, tidily, as she did everything. In the chest at the foot of the bed there are a hundred and sixty letters, in packets, by years. ${t.did[1] === 'wrote' ? 'Yours are among them, with the others, in the right order. ' : ''}They are all in the one hand. You sit on the bed and read them, and it gets dark, and somebody brings a lamp. He has been wounded; he has been made a fool of by a eunuch; he has gone grey. He was twenty when he died of the water. She has let him have a whole life, and he has been, on the whole, quite happy in it.\n\nAt the bottom of the chest there is one more. It is in another hand, a boy's, and the sheet has gone brown. "I have not been here long," it says, "but I think that you will like the camels."`, opts: [
-      { say: 'Put them all on the pyre with her.', then: 'They burn better than she does. You had not known that letters make such a noise. The porter, who had posted them for thirty years, stands at the front', g: { stress: -4 }, k: 'burned' },
+      t.grave ? { say: 'Put them all in the grave with her.', then: 'They take up more room than she does. The lid has to be lifted again. The porter, who had posted them for thirty years, stands at the front', g: { stress: -4 }, k: 'burned' } : { say: 'Put them all on the pyre with her.', then: 'They burn better than she does. You had not known that letters make such a noise. The porter, who had posted them for thirty years, stands at the front', g: { stress: -4 }, k: 'burned' },
       { say: 'Keep the brown one, and burn the rest.', then: 'You have it still. Now and then somebody sees it on your desk and asks what it is. "Something from the East," you say', g: { stress: -5 }, k: 'one' },
       { say: 'Have them copied, as they stand, under his name.', then: 'They are read in the baths and on the Appian Way, and a historian has used the flood. There is a small statue to him now, in the town that he came from. She would have thought that it was too much', g: { money: -400, dignitas: 2, stress: -4 }, k: 'book' },
     ] }),

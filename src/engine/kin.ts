@@ -30,6 +30,13 @@ const placed = (s: GameState, p: Person): boolean => inTheField(s, p.id);
 const climbers = (s: GameState) => kinsfolk(s, { minAge: 18, maxAge: 40, men: true }).filter((p) => !p.currentOffice && !p.exiled && !p.senator && !p.offices.length && !placed(s, p) && p.id !== s.player.heirId && !s.flags[`told_kinPost_${p.id}`]); // each asks once: told_ goes with the man asked (successionKeys.ts)
 const sons = (s: GameState) => player(s).childrenIds.map((id) => s.people[id]).filter((p): p is Person => !!p?.alive && p.gender === 'm' && age(s, p) >= 18 && age(s, p) <= 35 && !p.exiled);
 const inLaws = (s: GameState) => kinsfolk(s, { minAge: 25, men: true, outside: true }).filter((p) => isInLaw(s, p) && !p.exiled);
+/** Of what side he is: your wife's people, the man your daughter married, or another tie by marriage. */
+const lawKin = (s: GameState, p: Person): 'wife' | 'son' | 'kin' => {
+  const w = s.people[player(s).spouseId ?? ''], sp = s.people[p.spouseId ?? ''];
+  return w && (p.id === w.fatherId || p.familyId === w.familyId || (!!w.fatherId && p.fatherId === w.fatherId)) ? 'wife' : sp?.fatherId === s.playerId ? 'son' : 'kin';
+};
+const CLAIM = { wife: '"Your wife\'s people are your people," he says.', son: '"My quarrels are your daughter\'s quarrels," he says.', kin: '"What is a marriage between houses for?" he says.' };
+const STAND = { wife: 'Stand with your wife\'s family.', son: 'Stand with your daughter\'s husband.', kin: 'Stand with him, as kin by marriage.' };
 const kinSenators = (s: GameState) => kinsfolk(s, { minAge: 25, men: true }).filter((p) => p.senator && !p.exiled);
 
 function feudFoe(s: GameState, p: Person) {
@@ -99,11 +106,11 @@ const KIN_EVENTS: Record<string, EventDef> = {
     weight: (s) => (grown(s) && inLaws(s).length ? 1.1 : 0), cooldown: 48,
     ctx: (s) => { const ps = inLaws(s); if (!ps.length) return undefined; const p = pick(s, ps); const f = feudFoe(s, p); return f ? { pid: p.id, fam: f.id } : undefined; },
     valid: (s, c) => alive(s, c) && !!s.families[String(c.fam)],
-    text: (s, c) => { const p = who(s, c); const f = s.families[String(c.fam)]; return `${kinName(s, p).replace(/^./, (x) => x.toUpperCase())} has quarrelled with the ${gentes(f.nomen)}: an insult at a dinner, a boundary stone moved, a lawsuit. Now his whole house expects yours to stand with it. "Your wife\'s people are your people," he says.`; },
+    text: (s, c) => { const p = who(s, c); const f = s.families[String(c.fam)]; return `${kinName(s, p).replace(/^./, (x) => x.toUpperCase())} has quarrelled with the ${gentes(f.nomen)}: an insult at a dinner, a boundary stone moved, a lawsuit. Now his whole house expects yours to stand with it. ${CLAIM[lawKin(s, p)]}`; },
     options: [
-      { label: 'Stand with your wife\'s family.', hint: (s, c) => `His opinion +20, his house +10; the ${gentes(s.families[String(c.fam)]?.nomen ?? '')} −20 and remember it`, effect: (s, c) => { const p = who(s, c); const f = s.families[String(c.fam)]; addOpinion(p, 20, 'You stood with his house in its feud'); addRelation(s, p.familyId, 10); addRelation(s, f.id, -20); remember(s, f.id, 'you took sides against them in a feud', 'insult'); return `You make it known whose side you are on. ${shortName(p)}'s house +10; the ${gentes(f.nomen)} −20.`; } },
+      { label: 'Stand with your wife\'s family.', labelFn: (s, c) => STAND[lawKin(s, who(s, c))], hint: (s, c) => `His opinion +20, his house +10; the ${gentes(s.families[String(c.fam)]?.nomen ?? '')} −20 and remember it`, effect: (s, c) => { const p = who(s, c); const f = s.families[String(c.fam)]; addOpinion(p, 20, 'You stood with his house in its feud'); addRelation(s, p.familyId, 10); addRelation(s, f.id, -20); remember(s, f.id, 'you took sides against them in a feud', 'insult'); return `You make it known whose side you are on. ${shortName(p)}'s house +10; the ${gentes(f.nomen)} −20.`; } },
       { label: 'Offer to mediate.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 7))}: both houses +8, his opinion +5 and dignitas +3; or both houses −5`, effect: (s, c) => { const p = who(s, c); const f = s.families[String(c.fam)]; if (fx.roll(s, fx.checkChance(s, 'oratory', 7))) { addRelation(s, p.familyId, 8); addRelation(s, f.id, 8); addOpinion(p, 5, 'You made peace in his feud'); return fx.join('A dinner, a compromise, a handshake. Both houses are grateful (+8 each)', fx.dignitas(s, 3)); } addRelation(s, p.familyId, -5); addRelation(s, f.id, -5); return 'Each side thinks you favoured the other (both −5).'; } },
-      { label: 'Stay out of it.', hint: () => 'His opinion −12', effect: (s, c) => { addOpinion(who(s, c), -12, 'You would not stand with his house'); return 'He expected more of a son-in-law (opinion −12).'; } },
+      { label: 'Stay out of it.', hint: () => 'His opinion −12', effect: (s, c) => { addOpinion(who(s, c), -12, 'You would not stand with his house'); return `${{ wife: 'He expected more of the man who married into his house', son: 'He expected more of his wife\'s father', kin: 'He expected more of a kinsman' }[lawKin(s, who(s, c))]} (opinion −12).`; } },
     ],
   },
   kin_trial: {

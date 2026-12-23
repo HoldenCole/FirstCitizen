@@ -448,7 +448,7 @@ export function commandTitle(s: GameState, rank: 'praetor' | 'consul', provId: s
   const legate = "the Princeps' legate (legatus Augusti pro praetore)";
   if (s.year < -27) return opts.imperial ? 'Caesar\'s legate, pro praetore' : rank === 'consul' ? 'proconsul' : 'propraetor';
   if (unarmed(s) && s.year < 284) return !opts.imperial || publicProvince(provId, s.year) ? 'proconsul' : 'the emperor\'s governor';
-  if (s.year < 284) return !opts.imperial && publicProvince(provId, s.year) ? 'proconsul' : legate;
+  if (s.year < 284) return publicProvince(provId, s.year) ? 'proconsul' : legate; // whoever chose him: Blaesus was named for Africa by Tiberius' letter, and went as proconsul (Tacitus, Annals 3.35)
   if (unarmed(s)) return civilTitle(provId, s.year);
   if (!opts.imperial && !opts.extraordinary && consularLot(provId)) return 'proconsul';
   // the companions of the emperor (comites) are given armies from Constantine's day; the tetrarchs' generals were duces
@@ -522,10 +522,11 @@ export function giveCommand(s: GameState, rank: 'praetor' | 'consul', provId: st
     roster: raiseRoster(s, legions), campaign: war ? { supply: 70, advance: 0 } : undefined, worksDone: [],
   };
   for (const p of staff) addOpinion(p, 8, 'You took him onto your staff');
+  const fromHome = s.player.inRome;
   s.player.inRome = false;
   // a great creditor may stop you at the gate (engine/creditors.ts; inline to avoid an import cycle)
   const bigDebt = (s.player.debts ?? []).filter((d) => s.people[d.personId]?.alive && d.amount >= 100_000).sort((a, b) => b.amount - a.amount)[0];
-  if (bigDebt && !s.pending.some((e) => e.eventId === 'debt_gate')) s.pending.push({ eventId: 'debt_gate', ctx: { pid: bigDebt.personId } });
+  if (bigDebt && fromHome && !s.pending.some((e) => e.eventId === 'debt_gate')) s.pending.push({ eventId: 'debt_gate', ctx: { pid: bigDebt.personId } });
   // a governor holds no other post at the same time
   if (s.player.post) { (s.player.postsHeld ??= []).push(s.player.post.id); delete s.player.post; }
   provState(s, provId).governed.push(s.year);

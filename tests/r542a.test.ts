@@ -41,7 +41,7 @@ const labels = (s: GameState) => { const pe = s.pending[0]; return EVENTS[pe.eve
 describe('the end of a tie is a scene', () => {
   const TIES: [string, (s: GameState) => void][] = [
     ['ex_magister', (s) => { s.sflags.exi_mag = `${s.playerId}|x1`; }],
-    ['ex_alumnus', (s) => { s.flags.pupil_x1 = s.year - 8; }],
+    ['ex_alumnus', (s) => { s.people[s.playerId].birthYear = s.year - 62; s.flags.pupil_x1 = s.year - 8; }],
     ['ex_patronus', (s) => { s.sflags.dynastOf = 'x1'; s.flags.dynastLedger = 2; }],
     ['ex_inimicus', (s) => { X(s).opinion = -70; X(s).deeds = [{ y: s.year - 3, r: 'You had me struck from the roll', v: -30, to: s.playerId }]; }],
   ];

@@ -39,6 +39,7 @@ import { age, fullName, log, player, shortName, yearLabel } from './util';
 import { absMonth } from './courts';
 import { quitService } from './exsiliumState';
 import { playerDies } from './family';
+import { isCitizen } from './citizenState';
 import { exteriOf, moveRegard, noteExterus, regardOf } from './exteri';
 import { HIST_BY_ID } from '../data/histwars';
 import { EXTRA, captiveDoor, leavesChain, lifeScene } from './captivi'; // the man at the other end of the chain (R593)
@@ -348,8 +349,8 @@ export function comeHome(s: GameState, how: CaptEnd): string {
   clearCapt(s);
   s.player.inRome = true;
   if (cannae) s.flags.cannHome = 2; // home from Hannibal's camp in the war's years, the decree finds him (engine/cannenses.ts, R489)
-  const parts: string[] = [`By the law of return your rights as a citizen come back to you, as if you had never been taken`];
-  if (ranks) parts.push('Your legion struck you off its roll when you were taken, and has filled the place, and nobody asks you to come back to it');
+  const parts: string[] = [isCitizen(s) ? 'By the law of return your rights as a citizen come back to you, as if you had never been taken' : 'You are nobody\'s prisoner now, and no Roman yet. What you were before you were taken, you are again'];
+  if (ranks) parts.push(`Your ${isCitizen(s) ? 'legion' : 'cohort'} struck you off its roll when you were taken, and has filled the place, and nobody asks you to come back to it`);
   if (how === 'escape') parts.push(fx.dignitas(s, CAPT.escapeDig), fx.popularity(s, CAPT.escapePop));
   if (how === 'ransom') parts.push(fx.dignitas(s, CAPT.ransomDig));
   if (how === 'peace') parts.push(fx.popularity(s, CAPT.peacePop));
@@ -516,6 +517,8 @@ ev.capt_season = {
 const seasonEffects = ev.capt_season.options.map((o) => o.effect);
 ev.capt_season.options.forEach((o, i) => { o.effect = (s, c) => { delete s.flags.captSoldNews; return seasonEffects[i](s, c); }; });
 
+/** Held where the road home is a sea; from the rest one walks. */
+const BY_SEA = new Set(['hannibal', 'carrhae', 'mithridates', 'lucullus', 'jugurtha', 'numantia', 'servile', 'aristonicus', 'sertorius', 'jewish', 'parthia2']);
 ev.capt_home = {
   id: 'capt_home', image: '🏛', title: () => 'Home from Captivity',
   valid: (s) => captive(s) && player(s).alive,
@@ -524,11 +527,11 @@ ev.capt_home = {
     const where = s.sflags.captAt ?? k.camp;
     if (c.how === 'dated' && k.freed) return k.freed.line;
     if (c.how === 'exchange') return `After ${heldFor(s)} in ${where} you are brought down to the frontier with a column of prisoners, and exchanged for men of ${k.who} on a riverbank.`;
-    return `The war is over, and by its peace Rome's prisoners come home. After ${heldFor(s)} in ${where} you are marched down to the coast with the others and put on a ship for Italy.`;
+    return `The war is over, and by its peace Rome's prisoners come home. After ${heldFor(s)} in ${where} ${BY_SEA.has(s.sflags.capt ?? '') ? 'you are marched down to the coast with the others and put on a ship for Italy' : 'you are marched down to the frontier with the others, and counted over to a Roman officer, and set on the road to Italy'}.`;
   },
   options: [{
     label: 'Go home to Rome.',
-    hint: (s, c) => `Your rights as a citizen are restored; stress ${sgn(CAPT.homeStress)}${c.how === 'dated' || c.how === 'exchange' ? '' : `, popularity ${sgn(CAPT.peacePop)}`}${servedNote(s).replace('; at Rome,', ',')}`,
+    hint: (s, c) => `${isCitizen(s) ? 'Your rights as a citizen are restored' : 'You are free'}; stress ${sgn(CAPT.homeStress)}${c.how === 'dated' || c.how === 'exchange' ? '' : `, popularity ${sgn(CAPT.peacePop)}`}${servedNote(s).replace('; at Rome,', ',')}`,
     effect: (s, c) => comeHome(s, c.how === 'dated' || c.how === 'exchange' ? c.how : 'peace'),
   }],
 };

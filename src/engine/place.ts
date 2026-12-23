@@ -315,6 +315,9 @@ export function placeOf(s: GameState): Place {
   const trip = tripPlace(s);
   if (trip) return trip;
 
+  // gone east to Theodosius until the war with Eugenius is decided (engine/constantinopolis.ts)
+  if (s.sflags.eugenius === 'fled' && s.sflags.fledWho === s.playerId && !s.player.inRome) return { kind: 'season', at: 'Thessalonica', where: 'at Thessalonica', home: false, pin: placeAt('Thessalonica', y), prov: 'macedonia', with: 'Theodosius', text: 'At Thessalonica, waiting on Theodosius' };
+
   // a season abroad
   if (s.sflags.seasonAt && s.sflags.seasonWho === s.playerId) {
     const at = s.sflags.seasonAt;

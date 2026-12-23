@@ -13,7 +13,7 @@ import { isChristian } from './religionState';
 export const FEAST = 1500;
 export const GOLD = 6000;
 export const sonForBeard = (s: GameState): Person | undefined =>
-  Object.values(s.people).find((p) => p.alive && !p.exiled && p.gender === 'm' && p.fatherId === s.playerId && age(s, p) >= 21 && age(s, p) <= 24 && !s.flags[`beard_${p.id}`]);
+  Object.values(s.people).find((p) => p.alive && !p.exiled && p.gender === 'm' && p.fatherId === s.playerId && age(s, p) >= 21 && age(s, p) <= 24 && !p.spouseId && !p.childrenIds.length && !s.flags[`beard_${p.id}`]);
 
 export function firstBeardMonthly(s: GameState): void {
   if (s.gameOver || s.pending.length || !s.player.inRome || !chance(s, 0.05)) return;

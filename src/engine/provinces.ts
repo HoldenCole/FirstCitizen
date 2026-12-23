@@ -1107,7 +1107,7 @@ const PROV_EVENTS: Record<string, EventDef> = {
     valid: (s) => !s.player.command && s.era === 'principate' && !fieldBar(s),
     options: [
       { label: 'Accept with gratitude.', hint: (s, c) => `${joinedToItaly(String(c.province), s.year) ? 'Command in northern Italy' : `Govern ${provName(String(c.province))}`} with ${legionWord(legionsFor(s, String(c.province), 3))} for two years; the Princeps' opinion +5`, effect: (s, c) => { if (s.princepsId) addOpinion(s.people[s.princepsId], 5); return giveCommand(s, 'consul', String(c.province), { legions: legionsFor(s, String(c.province), 3), years: 2, imperial: true }); } },
-      { label: 'Plead your health and stay in Rome.', hint: () => 'His opinion −5', effect: (s) => { if (s.princepsId) addOpinion(s.people[s.princepsId], -5); return 'He does not insist. He does not forget.'; } },
+      { label: 'Plead your health and stay in Rome.', labelFn: (s) => (s.player.inRome ? 'Plead your health and stay in Rome.' : 'Plead your health, and stay where you are.'), hint: () => 'His opinion −5', effect: (s) => { if (s.princepsId) addOpinion(s.people[s.princepsId], -5); return 'He does not insist. He does not forget.'; } },
     ],
   },
   ambush: {

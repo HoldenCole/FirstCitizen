@@ -497,7 +497,7 @@ const atTable = (c: Ctx) => tablePlace(c) === 'court';
 /** The ruler at the young man's court, as a line names him ("King Aretas III"), or its chiefs or council. */
 const rulerAt = (s: GameState, c: Ctx) => rulerTitle(s, pidOf(c)) ?? (POWER_DEFS[pidOf(c)]?.kind === 'tribes' ? `the chiefs of ${people(c)}` : `the first men of ${people(c)}`);
 /** The great man a guest is presented to: the first man of the House, the legate, the governor on his circuit. */
-const greatOf = (c: Ctx) => (tablePlace(c) === 'camp' ? 'the legate in his headquarters tent' : tablePlace(c) === 'town' ? 'the governor when he comes to hold his assizes' : 'the morning greeting of the first man of the House');
+const greatOf = (s: GameState, c: Ctx) => (s.princepsId === s.playerId ? 'your own audience hall' : tablePlace(c) === 'camp' ? 'the legate in his headquarters tent' : tablePlace(c) === 'town' ? 'the governor when he comes to hold his assizes' : 'the morning greeting of the first man of the House');
 /** The town of the court where they sit (the ctx keeps it; an old ctx has the friend's town). */
 const courtTown = (s: GameState, c: Ctx) => String(c.town || townOf(s, c));
 const TABLE_OPEN: Opening[] = [
@@ -732,13 +732,13 @@ const EV: Record<string, EventDef> = {
           noteGuest(s, c, 'told you of his people over dinner'); return fx.join(`He talks until the lamps gutter, glad to be asked${news ? `. By his account ${news}` : ''}`, moveRegard(s, c, TIE_TABLE.askRegard));
         } },
       { label: 'Present him to the greatest man you know.',
-        labelFn: (s, c) => (atTable(c) ? `Ask him to present you to ${rulerAt(s, c)}.` : 'Present him to the greatest man you know.'),
+        labelFn: (s, c) => (atTable(c) ? `Ask him to present you to ${rulerAt(s, c)}.` : s.princepsId === s.playerId ? 'Receive him as the emperor, in state.' : 'Present him to the greatest man you know.'),
         hint: (s, c) => (atTable(c) ? `Influence −${TIE_TABLE.presentInf} (a favour asked); Dignitas +${TIE_TABLE.presentDig}, for a Roman received at a foreign court is talked of in Rome; ${regardHint(s, c, TIE_TABLE.presentRegard)}`
           : `Influence −${TIE_TABLE.presentInf} (a favour asked); Dignitas +${TIE_TABLE.presentDig}, for a guest from beyond the frontier is talked of; ${regardHint(s, c, TIE_TABLE.presentRegard)}`),
         blocked: (s) => (s.player.influence < TIE_TABLE.presentInf ? `You need ${TIE_TABLE.presentInf} Influence.` : null),
         effect: (s, c) => {
           if (atTable(c)) { noteTable(s, c, `presented you to ${rulerAt(s, c)}`); return fx.join(`${youngOf(c)} takes you before ${rulerAt(s, c)}, who is gracious to the Roman for a quarter of an hour. The young man will tell the story for the rest of his life, and so, in Rome, will you`, fx.influence(s, -TIE_TABLE.presentInf), fx.dignitas(s, TIE_TABLE.presentDig), moveRegard(s, c, TIE_TABLE.presentRegard)); }
-          noteGuest(s, c, `was presented by your house at ${greatOf(c)}`); return fx.join(`You take him to ${greatOf(c)}, and the great man is gracious to him for a quarter of an hour. ${youngOf(c)} will tell the story for the rest of his life`, fx.influence(s, -TIE_TABLE.presentInf), fx.dignitas(s, TIE_TABLE.presentDig), moveRegard(s, c, TIE_TABLE.presentRegard));
+          noteGuest(s, c, `was presented by your house at ${greatOf(s, c)}`); return fx.join(`You take him to ${greatOf(s, c)}, and ${s.princepsId === s.playerId ? 'you are' : 'the great man is'} gracious to him for a quarter of an hour. ${youngOf(c)} will tell the story for the rest of his life`, fx.influence(s, -TIE_TABLE.presentInf), fx.dignitas(s, TIE_TABLE.presentDig), moveRegard(s, c, TIE_TABLE.presentRegard));
         } },
       { label: 'Leave him to your steward: you have work.',
         labelFn: (_s, c) => (atTable(c) ? 'Leave him to the household: you have letters to write.' : 'Leave him to your steward: you have work.'),

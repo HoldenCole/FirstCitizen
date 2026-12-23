@@ -70,10 +70,12 @@ export function promisesMonthly(s: GameState): void {
   s.pending.push({ eventId: 'promise_ask', ctx: { k } });
 }
 
+/** From AD 14 the choice of magistrates went from the Campus to the Senate (Tacitus, Annals 1.15). */
+const senateChooses = (s: GameState): boolean => imperialNames(s) && s.year >= 14;
 const EV: Record<string, EventDef> = {
   promise_ask: {
     id: 'promise_ask', image: '🤝', title: () => 'A Promise on the Canvass',
-    text: (_s, c) => { const a = ASKS[c.k as Kind]; return `${a.who} wait for you in the atrium in their best togas. They bring the votes of a good many men, they say, and they want only one thing: ${a.want}. The old hands at canvassing say to promise everything: most men forget, and the rest forgive. Your father said a Roman's word is his whole estate.`; },
+    text: (s, c) => { const a = ASKS[c.k as Kind]; return `${a.who} wait for you in the atrium in their best togas. ${senateChooses(s) ? 'They have no votes to bring, since it is the Senate that chooses. But each of them has a patron in it, they say, and a patron likes to be asked; and they want' : 'They bring the votes of a good many men, they say, and they want'} only one thing: ${a.want}. The old hands at canvassing say to promise everything: most men forget, and the rest forgive. Your father said a Roman's word is his whole estate.`; },
     valid: (s) => !!s.player.candidacy,
     options: [
       { label: 'Promise it.', hint: (_s, c) => `+${PROMISE_VOTES} in the election. If you win, they will come to collect (${ASKS[c.k as Kind].cost}), and a broken promise costs popularity and votes for years`,
@@ -85,11 +87,12 @@ const EV: Record<string, EventDef> = {
   promise_due: {
     id: 'promise_due', image: '🤝', title: () => 'They Have Come to Collect',
     // the first visit, then each time they come back after being put off (ctx.d: how often), in other words
-    text: (_s, c) => {
+    text: (s, c) => {
+      const sworn = senateChooses(s) ? 'when you stood' : 'on the Campus';
       const a = ASKS[c.k as Kind];
       const d = Number(c.d) || 0;
-      if (d === 0) return `${a.who} are back in your atrium, smiling now. You are elected; they voted for you, every man of them, and they have come for what you swore on the Campus: ${a.want}.`;
-      if (d === 1) return `A year has gone by, as you asked. ${a.who} are in your atrium again, and not smiling now: they have come for ${a.want}, as you swore on the Campus and swore again last year.`;
+      if (d === 0) return `${a.who} are back in your atrium, smiling now. ${senateChooses(s) ? 'You are chosen; they spoke for you to their patrons, every man of them, and they have come for what you swore' : 'You are elected; they voted for you, every man of them, and they have come for what you swore'} ${sworn}: ${a.want}.`;
+      if (d === 1) return `A year has gone by, as you asked. ${a.who} are in your atrium again, and not smiling now: they have come for ${a.want}, as you swore ${sworn} and swore again last year.`;
       return `Your porter does not need to announce them any more. ${a.who}, put off ${d} times, have come again for ${a.want}, and this time they have brought witnesses to your oath.`;
     },
     options: [

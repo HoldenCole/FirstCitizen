@@ -279,6 +279,7 @@ const bump = (s: GameState, c: Record<string, string | number>, odds: number, mu
   x.odds = clamp(x.odds + odds, 0.05, 0.97);
   x.mult = (x.mult ?? 1) * mult;
   x.due += months;
+  if (c.due !== undefined) c.due = x.due; // the letter goes on speaking of the same ship
 };
 const isKind = (k: string) => (_s: GameState, c: Record<string, string | number>) => c.kind !== k;
 const notKind = (k: string) => (_s: GameState, c: Record<string, string | number>) => (c.kind !== k ? 'Not this time.' : null);

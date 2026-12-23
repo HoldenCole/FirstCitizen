@@ -26,7 +26,8 @@ export function seianusMonthly(s: GameState): void {
   if (fell(s)) { const p = sej(s); if (p) killPerson(s, p, ', strangled in the Tullianum, his body thrown down the Gemonian Stairs'); }
   if (s.gameOver || s.pending.length || pc.exiled || !pc.senator || s.princepsId === s.playerId) return;
   // in the start of AD 19 the day itself is a scene (engine/tiberiana.ts, October), and the hunt for his friends comes after it
-  if (fell(s) && s.year <= 33 && !s.flags.sejFall && !(s.sflags.scenario === 'tiberius' && s.year === 31 && s.month < 10)) {
+  // his friends are named on the benches of the House: he must be there (the scene has its words for 32 and 33 too)
+  if (fell(s) && s.year <= 33 && s.player.inRome && !s.flags.sejFall && !(s.sflags.scenario === 'tiberius' && s.year === 31 && s.month < 10)) {
     s.flags.sejFall = 1;
     s.pending.push({ eventId: s.flags.sejFriend ? 'seianus_fall' : 'seianus_stairs', ctx: {} });
     return;

@@ -110,8 +110,8 @@ function nextGroundOpening(s: GameState): number {
 function groundOpening(o: number, foe: string, prov: string, legions: number, loyalty: number): string {
   const legs = `${legions} legion${legions === 1 ? '' : 's'}`;
   switch (o % 4) {
-    case 1: return `Your scouts bring word: ${foe} are within a day's march of you in ${prov}. You have ${legs} under you, and their loyalty stands at ${loyalty}.`;
-    case 2: return `${cap(foe)} are in front of you in ${prov}, close enough to see their fires at night. Your ${legs} watch them; their loyalty stands at ${loyalty}.`;
+    case 1: return `Your scouts bring word of ${foe}, within a day's march of you in ${prov}. You have ${legs} under you, and their loyalty stands at ${loyalty}.`;
+    case 2: return `You have ${foe} in front of you in ${prov}, close enough to see the fires at night. Your ${legs} watch them; their loyalty stands at ${loyalty}.`;
     case 3: return `In ${prov} the two armies have come within sight of each other: ${foe} on one side, your ${legs} on the other, their loyalty at ${loyalty}.`;
     default: return `You have found ${foe} in ${prov}, with ${legs} whose loyalty stands at ${loyalty}.`;
   }

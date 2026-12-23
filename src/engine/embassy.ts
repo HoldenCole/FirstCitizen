@@ -41,7 +41,9 @@ const friendOfRome = (s: GameState, id: string) => { const d = POWER_DEFS[id]; c
  *  with Rome, and either makes war on a friend of the Roman people (`foe`) or is strong and cool to Rome. */
 export function embassyTargets(s: GameState): { pid: string; foe?: string }[] {
   const out: { pid: string; foe?: string }[] = [];
-  const ok = (id: string) => stands(s, id) && !!rulerNow(s, id) && !atWarWithRome(s, id);
+  // while Valerian was a prisoner in Persia, and until Carus marched there, nobody went to tell the King of Kings what to do
+  const shut = (id: string) => id === 'persia' && s.year >= 260 && s.year < 283;
+  const ok = (id: string) => !shut(id) && !(id === 'goths' && s.year >= 376) && stands(s, id) && !!rulerNow(s, id) && !atWarWithRome(s, id);
   // history's own wars (dated in data/rivalries.ts) are fought to their own end and told in their own words: no embassy
   // of yours is sent to stop one (R465)
   for (const w of s.foreignWars ?? []) if (!isDated(s, w) && ok(w.by) && stands(s, w.on) && friendOfRome(s, w.on) && !out.some((t) => t.pid === w.by)) out.push({ pid: w.by, foe: w.on });
@@ -130,6 +132,8 @@ function withdraw(s: GameState, c: Ctx): string {
   return `his army leaves ${POWER_DEFS[String(c.foe)]?.name ?? 'the land he invaded'}, and the war ends`;
 }
 
+/** Popilius drew it round a king of Syria who feared Rome (Livy 45.12); the King of Kings feared nobody. */
+const kingOfKings = (c: Ctx): boolean => c.pid === 'parthia' || c.pid === 'persia';
 const EV: Record<string, EventDef> = {
   elder_embassy: {
     id: 'elder_embassy', image: '🏺', title: () => 'An Embassy to a King',
@@ -137,7 +141,7 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => !c.pid || (stands(s, String(c.pid)) && rulerNow(s, String(c.pid)) === String(c.ruler) && !atWarWithRome(s, String(c.pid))),
     text: (s, c) => `${openingText(OPEN, s, c)} It is a long voyage for an old man, and ${theRuler(s, c)} may answer with an army.`,
     options: [
-      { label: 'Go, and draw the circle in the sand.', hint: (s, c) => `Health −5 for the voyage${seaHint(s, c)}. ${pct(circleOdds(s))} he yields: dignitas +15, the Optimates +5${courtHint(s, c, EMBASSY.winAtt, EMBASSY.winYou)}${warToEnd(s, c) ? ', and his war on Rome’s friend ends' : ''}. If he laughs at you: dignitas −8${courtHint(s, c, EMBASSY.loseAtt, EMBASSY.loseYou)}`,
+      { label: 'Go, and draw the circle in the sand.', blocked: (_s, c) => (kingOfKings(c) ? 'Nobody draws a circle round the King of Kings.' : null), hint: (s, c) => `Health −5 for the voyage${seaHint(s, c)}. ${pct(circleOdds(s))} he yields: dignitas +15, the Optimates +5${courtHint(s, c, EMBASSY.winAtt, EMBASSY.winYou)}${warToEnd(s, c) ? ', and his war on Rome’s friend ends' : ''}. If he laughs at you: dignitas −8${courtHint(s, c, EMBASSY.loseAtt, EMBASSY.loseYou)}`,
         effect: (s, c) => {
           const h = fx.health(s, -5);
           sailHome(s, c);

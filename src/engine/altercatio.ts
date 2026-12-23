@@ -41,7 +41,7 @@ const DEFENCE: Record<'fact' | 'fear', string[]> = {
   ],
   fear: [
     '"He tells you to fear the crowd. I tell you the crowd is at the doors because this House did nothing."',
-    '"Refuse this, and the next man to offer it will not come to the Senate first. He will go straight to the people."',
+    '"Refuse this, and the next man to offer it will not come to the Senate first. He will go where he is listened to."',
     '"There are armies in Italy that would be glad to see this House refuse. Ask yourselves whose."',
   ],
 };

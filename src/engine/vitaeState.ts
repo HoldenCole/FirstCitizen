@@ -42,7 +42,8 @@ export function falls(s: GameState, k: 'nota' | 'exile' | 'war' | 'ranks', extra
   if (!player(s)?.alive || s.gameOver || s.pending.some((p) => p.eventId === 'ruina')) return;
   s.pending.unshift({ eventId: 'ruina', ctx: { k, n: 0, ...pair(s), ...extra } });
 }
-export const soldUp = (s: GameState): Ctx => ({ k: 'bankrupt', n: 0, ...pair(s) });
+/** A man who is not at Rome hears of it in a letter. */
+export const soldUp = (s: GameState): Ctx => ({ k: s.player.inRome ? 'bankrupt' : 'soldAway', n: 0, ...pair(s) });
 
 const voice = (s: GameState, m: Mark | undefined): string => (m ? `${m.pid}|${m.name}|${m.f ? 'f' : 'm'}|${saidBy(m)}|${s.people[m.pid]?.familyId === s.playerFamilyId || player(s).spouseId === m.pid ? 1 : 0}` : '');
 export const heard = (x: unknown): (Voice & { pid: string }) | undefined => { const [pid, name, f, said, kin] = String(x ?? '').split('|'); return said ? { pid, name, f: f === 'f', said, kin: kin === '1' } : undefined; };

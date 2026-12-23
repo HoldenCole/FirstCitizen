@@ -1004,8 +1004,8 @@ HIST_WARS.push(
     // 5.14–26).
     chapters: [
       {
-        id: 'vetera', title: 'The Siege of Vetera', npcGeneral: 'Munius Lupus', at: 0, year: 70, month: 2, history: 'lost', odds: 0.35, swing: [8, -20],
-        npcNews: ['Under Munius Lupus, the starving garrison of Vetera lasts the winter on its horses, its mules and then the grass between the stones, and surrenders in March. The long defence has bought Rome time to gather a relief army.', 'Vetera falls. Its starving garrison surrenders and is massacred on the march. Two legions swear allegiance to an "Empire of the Gauls".'],
+        id: 'vetera', title: 'The Siege of Vetera', npcGeneral: 'Munius Lupercus', at: 0, year: 70, month: 2, history: 'lost', odds: 0.35, swing: [8, -20],
+        npcNews: ['Under Munius Lupercus, the starving garrison of Vetera lasts the winter on its horses, its mules and then the grass between the stones, and surrenders in March. The long defence has bought Rome time to gather a relief army.', 'Vetera falls. Its starving garrison surrenders and is massacred on the march. Two legions swear allegiance to an "Empire of the Gauls".'],
         news: ['{gov} holds Vetera through the winter.', 'Vetera falls. Its starving garrison surrenders and is massacred on the march. Two legions swear allegiance to an "Empire of the Gauls".'],
         scene: 'A legionary fortress under siege, eating its horses, watching siege towers built by men Rome trained.',
         world: [{}, { stability: -6, militaryStrength: -5 }],

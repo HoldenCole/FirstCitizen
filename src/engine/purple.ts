@@ -118,6 +118,7 @@ const rulesNow = (s: GameState) => s.era === 'principate' && s.princepsId === s.
 
 /** When the emperors a scenario seats came to the throne: their office record begins only with the game. */
 const ACCESSION: Record<string, number> = { tiberius_c: 14, decius: 249, diocletian: 284, maxentius: 306 };
+/** Whole years since he put it on. */
 export function reignYears(s: GameState, p: Person): number {
   const rec = p.offices.find((o) => o.office === 'princeps')?.year;
   const since = Math.min(rec ?? s.year, (p.hist && ACCESSION[p.hist]) || s.year);
@@ -632,6 +633,7 @@ const fallenDead = (s: GameState) => { const f = fallen(s); return !!f && !f.ali
 function endFallen(s: GameState, cause: string): void {
   const f = fallen(s);
   if (!f) return;
+  s.sflags.memorySettled = f.id; // asked here, and not a second time by engine/religion.ts
   killPerson(s, f, cause);
   s.pending.unshift({ eventId: 'purple_memory', ctx: {} });
 }

@@ -70,7 +70,7 @@ Object.assign(EVENTS, {
 });
 // —— the fall ——
 /** What the house writes down of it. */
-const FELL: Record<string, string> = { bankrupt: 'was sold up in the Forum', nota: 'went home in brown shoes', exile: 'left Rome by the gate, before it was light' };
+const FELL: Record<string, string> = { bankrupt: 'was sold up in the Forum', soldAway: 'was sold up in the Forum, far from Rome himself', nota: 'went home in brown shoes', exile: 'left Rome by the gate, before it was light' };
 const ruinBeat = (s: GameState, c: Ctx): Beat | undefined => RUINS[String(c.k)]?.[Number(c.n ?? 0)]?.(told0(s, c));
 const ruined = (id: string): EventDef => chain({
   id, image: id === 'bankruptcy' ? '📉' : '🚪', title: (_s, c) => RUIN_TITLES[String(c.k)]?.[Number(c.n ?? 0)] ?? 'The Fall',
@@ -86,7 +86,7 @@ const ruined = (id: string): EventDef => chain({
     const k = String(c.k), last = (RUINS[k]?.length ?? 0) - 1;
     if (Number(c.n ?? 0) !== last || !FELL[k]) return;
     const b = unpack(c.b), f = b?.name ?? (bestFriend(s) ? shortName(bestFriend(s)!) : '');
-    s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(player(s))} ${FELL[k]}${f ? `. ${f} came with a basket` : ''}.`);
+    s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(player(s))} ${FELL[k]}${f && k !== 'soldAway' ? `. ${f} came with a basket` : ''}.`);
   },
 });
 const plain = ruined('ruina'), sold = ruined('bankruptcy');

@@ -365,7 +365,7 @@ describe('the provinces under the emperors', () => {
     expect(commandTitle(at(-60), 'consul', 'syria')).toBe('proconsul');
     expect(commandTitle(at(50), 'praetor', 'macedonia')).toBe('proconsul');
     expect(commandTitle(at(50), 'consul', 'syria')).toMatch(/legatus Augusti pro praetore/);
-    expect(commandTitle(at(50), 'consul', 'asia', { imperial: true })).toMatch(/legatus Augusti pro praetore/);
+    expect(commandTitle(at(50), 'consul', 'asia', { imperial: true })).toBe('proconsul'); // whoever named him (Tacitus, Annals 3.35)
     expect(commandTitle(at(330), 'praetor', 'hispania_ulterior')).toBe('dux');
     expect(commandTitle(at(330), 'consul', 'pannonia', { imperial: true })).toBe('comes rei militaris');
     expect(commandTitle(at(330), 'consul', 'africa')).toBe('proconsul');
