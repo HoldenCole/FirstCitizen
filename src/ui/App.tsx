@@ -37,6 +37,7 @@ import { Family, Help, People, Republic } from './family';
 import { HouseEnd } from './houseEnd';
 import { onStage, StageWindow } from './stage';
 import { onFloor, OratioWindow } from './oratio';
+import { atPoll, ComitiaWindow, usePetitio } from './comitia';
 import { FieldWindow, onField } from './fieldGame';
 import { atPlot, PlotWindow } from './plotGame';
 import { atCircus, CircusWindow } from './circusGame';
@@ -137,7 +138,9 @@ function GameScreen({ s }: { s: GameState }) {
   cleanPending(s);
   if (st.prefs.games === 'play') s.plays = 1; else delete s.plays; // the windows that told the games of the city give way (engine/circus.ts)
   const races = atCircus(s); // a day at the Circus (ui/circusGame.tsx)
-  const spoken = !races && onFloor(s); // a trial or a debate that is played (ui/oratio.tsx)
+  usePetitio(s);
+  const talk = !races && onFloor(s), voted = !races && !talk && atPoll(s); // a trial or a debate that is played (ui/oratio.tsx), or an election (ui/comitia.tsx)
+  const spoken = talk || voted;
   const staged = !races && !spoken && onStage(s); // a big moment takes the whole window (ui/stage.tsx)
   const field = !races && !staged && !spoken && onField(s); // ...and a battle is played there (ui/fieldGame.tsx)
   const plot = !races && !spoken && !staged && !field && !st.lastResult && atPlot(s); // his own plot (ui/plotGame.tsx)
@@ -264,7 +267,8 @@ function GameScreen({ s }: { s: GameState }) {
       {/* what came of the last answer is read before the next question is put */}
       {races && !told && <CircusWindow s={s} key={`${s.circus!.day!.y}-${s.circus!.day!.m}`} />}
       {plot && <PlotWindow s={s} key={`${s.machinae!.now!.who}-${s.machinae!.now!.at}`} />}
-      {spoken && !told && <OratioWindow s={s} />}
+      {talk && !told && <OratioWindow s={s} />}
+      {voted && !told && <ComitiaWindow s={s} />}
       {staged && !told && <StageWindow s={s} />}
       {field && !told && <FieldWindow s={s} />}
       {(told ? st.lastResult?.scene : pending) && !s.gameOver && <EventWindow s={s} told={told ? st.lastResult : undefined} />}

@@ -2,7 +2,7 @@
 // $N is the man, $F the friend who is sent, $I the informer, $R the man his house is tied to. Twelve words at most.
 import type { StatKey } from '../engine/types';
 
-export type Aim = 'ruin' | 'client' | 'tie' | 'stand' | 'friend';
+export type Aim = 'client' | 'tie' | 'stand' | 'friend';
 /** what he can have watched: his own door, his money, what is said of him, those he dines with */
 export type Side = 'door' | 'money' | 'talk' | 'table';
 export type Loud = 'quiet' | 'plain' | 'bold';
@@ -12,7 +12,7 @@ export interface Way {
   soft?: string[]; hard?: string[];
   yes: string; no: string;
 }
-const FOE: Aim[] = ['ruin', 'client', 'tie', 'stand'];
+const FOE: Aim[] = ['client', 'tie', 'stand'];
 export const WAYS: Way[] = [
   // ——— against him ———
   { id: 'porter', aims: FOE, name: 'Pay his porter', place: 'doorstep', stat: 'intrigue', side: 'door', loud: 'quiet', cost: 300, yes: 'You know now who comes to $N by night.', no: 'The porter takes your silver and has seen nobody.' },
@@ -21,9 +21,9 @@ export const WAYS: Way[] = [
   { id: 'freedman', aims: FOE, name: 'Drink with his freedman', place: 'tavern', stat: 'intrigue', side: 'door', loud: 'plain', cost: 200, soft: ['wrathful', 'lazy'], yes: 'He has not been thanked in nine years. He talks.', no: 'He drinks your wine and goes home loyal.' },
   { id: 'lender', aims: FOE, name: 'Buy up what he owes', place: 'basilica', stat: 'stewardship', side: 'money', loud: 'plain', cost: 2500, soft: ['greedy', 'generous'], yes: 'His debts are in your chest. He owes you now.', no: 'The lender sells you the bad ones only.' },
   { id: 'cousin', aims: FOE, name: 'Dine with his cousin', place: 'dinner', stat: 'oratory', side: 'table', loud: 'plain', cost: 500, yes: 'By the nuts the cousin has said too much.', no: 'The cousin eats well and praises $N.' },
-  { id: 'story', aims: ['ruin', 'stand'], name: 'Tell a story in the Forum', place: 'forum', stat: 'oratory', side: 'talk', loud: 'bold', soft: ['deceitful', 'greedy', 'drunkard'], hard: ['honest'], yes: 'By the ninth hour it has reached the fish stalls.', no: 'They laugh, and ask who told you.' },
-  { id: 'wronged', aims: ['ruin'], name: 'Bring the wronged men in', place: 'basilica', stat: 'learning', side: 'talk', loud: 'bold', soft: ['greedy', 'wrathful'], hard: ['honest', 'generous'], yes: 'Four men swear before the same advocate.', no: 'Three stay at home, and the fourth is drunk.' },
-  { id: 'wall', aims: ['ruin', 'stand'], name: 'Paint his name on walls', place: 'street', stat: 'intrigue', side: 'talk', loud: 'bold', cost: 100, yes: 'People stop to read, and then to add to it.', no: 'His men are out with whitewash before dawn.' },
+  { id: 'story', aims: ['stand'], name: 'Tell a story in the Forum', place: 'forum', stat: 'oratory', side: 'talk', loud: 'bold', soft: ['deceitful', 'greedy', 'drunkard'], hard: ['honest'], yes: 'By the ninth hour it has reached the fish stalls.', no: 'They laugh, and ask who told you.' },
+  { id: 'wronged', aims: ['stand'], name: 'Bring the wronged men in', place: 'basilica', stat: 'learning', side: 'talk', loud: 'bold', soft: ['greedy', 'wrathful'], hard: ['honest', 'generous'], yes: 'Four men swear before the same advocate.', no: 'Three stay at home, and the fourth is drunk.' },
+  { id: 'wall', aims: ['stand'], name: 'Paint his name on walls', place: 'street', stat: 'intrigue', side: 'talk', loud: 'bold', cost: 100, yes: 'People stop to read, and then to add to it.', no: 'His men are out with whitewash before dawn.' },
   { id: 'dole', aims: ['client'], name: 'Double what he gives them', place: 'atrium', stat: 'stewardship', side: 'money', loud: 'bold', cost: 1500, soft: ['greedy'], hard: ['generous'], yes: 'Twenty of his men are at your door by morning.', no: 'They take the double, and go to him after.' },
   { id: 'case', aims: ['client'], name: 'Win a case for his client', place: 'court', stat: 'learning', side: 'table', loud: 'bold', soft: ['lazy'], yes: 'The man kisses your hand on the open steps.', no: 'The case is lost, and the client with it.' },
   { id: 'benches', aims: ['client'], name: 'Feast his whole street', place: 'yard', stat: 'oratory', side: 'talk', loud: 'bold', cost: 1000, hard: ['generous'], yes: 'They drink your health, and mean it by the third cup.', no: 'They drink your wine to his health.' },

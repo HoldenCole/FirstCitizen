@@ -56,7 +56,7 @@ export function promisesMonthly(s: GameState): void {
     if (due && !s.pending.length && chance(s, 0.25)) { save(s, won.filter((p) => p !== due)); s.pending.push({ eventId: 'promise_due', ctx: { k: due.k, d: due.d ?? 0 } }); }
     return;
   }
-  if (!c) return;
+  if (!c || c.play) return;
   // every ask counts toward the two a candidacy brings, whatever you answered
   if (s.flags.promiseAskYear !== c.year) { s.flags.promiseAskYear = c.year; s.flags.promiseAsks = 0; delete s.sflags.promiseAsked; }
   if (s.pending.length || (s.flags.promiseAsks ?? 0) >= 2 || s.stats.monthsPlayed - (s.flags.promiseAt ?? -99) < 3 || !chance(s, 0.08)) return;

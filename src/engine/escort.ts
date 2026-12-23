@@ -26,7 +26,7 @@ const sign = (n: number) => (n >= 0 ? `+${n}` : `−${-n}`);
 
 export function escortMonthly(s: GameState): void {
   const c = s.player.candidacy;
-  if (!c || c.year !== pollYear(s) || s.gameOver || s.pending.length || !s.player.inRome || s.flags.escortSeen === c.year || (imperialNames(s) && s.year >= 14)) return; // once the Senate elects, nobody counts your crowd
+  if (!c || c.play || c.year !== pollYear(s) || s.gameOver || s.pending.length || !s.player.inRome || s.flags.escortSeen === c.year || (imperialNames(s) && s.year >= 14)) return; // once the Senate elects, nobody counts your crowd
   if (toPolls(s) > 4 || toPolls(s) < 2 || !chance(s, 0.4)) return;
   s.flags.escortSeen = c.year;
   s.pending.push({ eventId: 'canvass_escort', ctx: {} });

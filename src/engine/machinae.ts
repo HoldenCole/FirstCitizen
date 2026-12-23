@@ -10,6 +10,7 @@ import { MOVES, OWN, WATCH, WAYS, type Aim, type Loud, type Move, type Own, type
 import { meet } from './acquaintances';
 import { addBond, bonded, bondsWith, breach } from './bonds';
 import { isWard } from './childState';
+import { certamenOf } from './certamenState';
 import { absMonth } from './courts';
 import * as fx from './effects';
 import { projectRace } from './elections';
@@ -39,8 +40,8 @@ export interface Machina {
 }
 export interface Machinae { now?: Machina; /** who stood down for you, and in which year */ out?: Record<string, number>; /** the men tried lately: the month */ was?: Record<string, number> }
 
-const AIM_NAME: Record<Aim, string> = { ruin: 'Ruin him', client: 'Win over his clients', tie: 'Break his alliance', stand: 'Make him stand down', friend: 'Make him your friend' };
-export const plotName = (s: GameState, m: Machina): string => { const n = shortName(s.people[m.who]); return ({ ruin: `To ruin ${n}`, client: `To win ${n}'s clients`, tie: `To part ${n} from his allies`, stand: `To make ${n} stand down`, friend: `To make ${n} your friend` })[m.aim]; };
+const AIM_NAME: Record<Aim, string> = { client: 'Win over his clients', tie: 'Break his alliance', stand: 'Make him stand down', friend: 'Make him your friend' };
+export const plotName = (s: GameState, m: Machina): string => { const n = shortName(s.people[m.who]); return ({ client: `To win ${n}'s clients`, tie: `To part ${n} from his allies`, stand: `To make ${n} stand down`, friend: `To make ${n} your friend` })[m.aim]; };
 export const plotNow = (s: GameState): Machina | undefined => { const m = s.machinae?.now; return m && m.by === s.playerId && s.people[m.who] ? m : undefined; };
 const rivalOf = (s: GameState, p: Person) => rivals(s).find((r) => r.famId === p.familyId && s.families[r.famId]?.headId === p.id);
 const running = (s: GameState, p: Person): boolean => { const c = s.player.candidacy; return !!c && !p.hist && projectRace(s, c.office).some((r) => r.id === p.id); };
@@ -52,6 +53,7 @@ export function canPlot(s: GameState, p: Person): boolean {
 }
 export function plotBar(s: GameState, p: Person): string | null {
   if (plotNow(s)) return 'You have one plot on foot already.';
+  if (certamenOf(s)) return 'You are fighting for something already: one thing at a time.';
   if (!inRomeNow(s, p)) return 'He is not in Rome.';
   const w = s.machinae?.was?.[p.id];
   if (w !== undefined && absMonth(s) - w < 12) return 'You have tried him within the year: let it cool.';
@@ -65,11 +67,9 @@ export function aimsFor(s: GameState, p: Person): AimChoice[] {
   if (r?.plan === 'consulship' || running(s, p)) add('stand', running(s, p) ? 'He leaves the race against you' : 'He gives up the consulship this year');
   if (r && (r.plan === 'marriage' || r.plan === 'coalition')) add('tie', 'His plan against you is undone; a year of quiet', r.plan === 'marriage' ? 'Break the match he is making' : 'Break up his friends in the Senate');
   add('client', `Clients +${clientsOf(p)}, and one of them owes you`);
-  add('ruin', `His dignitas ${sgn(-ruinOf(p))}, his plans undone; influence +8`);
   return out;
 }
 const clientsOf = (p: Person): number => Math.round(clamp(8 + p.dignitas / 15, 8, 30));
-const ruinOf = (p: Person): number => Math.round(Math.max(10, p.dignitas * 0.45));
 
 export function beginPlot(s: GameState, p: Person, aim: Aim): string {
   if (plotBar(s, p) || !canPlot(s, p)) return '';
@@ -216,9 +216,6 @@ function end(s: GameState, m: Machina, ok: boolean): void {
   if (m.aim === 'friend') {
     const before = p.opinion; addOpinion(p, Math.max(20, 45 - p.opinion), 'You won him over, month by month'); if (!bonded(s, p.id, 'amicitia')) addBond(s, 'amicitia', p.id, 'the months in which you won him over');
     finish(s, m, true, `${n} takes your hand, and does not let it go.`, fx.join(`His opinion ${sgn(Math.round(p.opinion - before))}`, rel(10), 'he is your sworn friend'));
-  } else if (m.aim === 'ruin') {
-    const d = Math.min(ruinOf(p), Math.round(p.dignitas)); p.dignitas = Math.max(0, p.dignitas - d); f.prestige = Math.max(0, f.prestige - 3); rest();
-    finish(s, m, true, `${n} goes home by the back streets.`, fx.join(`His dignitas ${sgn(-d)}`, r ? 'his plan against you is nothing' : '', fx.influence(s, 8), hate('You ruined him')));
   } else if (m.aim === 'client') {
     const got = fx.clients(s, clientsOf(p)); p.dignitas = Math.max(0, p.dignitas - 10); if (r) r.progress = Math.max(0, r.progress - 40);
     const a = meet(s, 'client', `whom you won from ${n}`, 2);

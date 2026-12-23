@@ -574,7 +574,7 @@ export const ACTIONS: ActionDef[] = [
   },
   {
     id: 'canvass', name: 'Canvass for Votes', category: 'politics', desc: 'Walk the Forum with a nomenclator whispering names. Shake every hand.',
-    visible: (s) => !!s.player.candidacy, blocked: notInRome,
+    visible: (s) => !!s.player.candidacy && !s.player.candidacy.play, blocked: notInRome,
     run: (s) => {
       const c = s.player.candidacy!;
       const gain = 1 + (stat(player(s), 'oratory') >= 10 ? 1 : 0) + (player(s).traits.includes('charismatic') ? 1 : 0);
@@ -584,7 +584,7 @@ export const ACTIONS: ActionDef[] = [
   },
   {
     id: 'largitio', name: 'Distribute Largesse', category: 'politics', desc: 'Free dinners, and "gifts" to the men who can deliver the votes. Effective, illegal and risky.',
-    visible: (s) => !!s.player.candidacy, blocked: notInRome,
+    visible: (s) => !!s.player.candidacy && !s.player.candidacy.play, blocked: notInRome,
     arg: {
       kind: 'amount', label: 'How much will you spend?',
       options: (s) => [5_000, 20_000, 60_000, 150_000].map((v) => ({ value: String(v), label: `${v.toLocaleString()} denarii`, disabled: s.player.money < v ? 'Not enough money' : undefined })),
@@ -898,6 +898,8 @@ export function actionBlocked(s: GameState, a: ActionDef): string | null {
   return a.blocked?.(s) ?? null;
 }
 
+/** Filled by engine/certamen.ts, which reads this table and so cannot be read by it. */
+export const CONTEST: { deed?: (s: GameState, id: string) => string } = {};
 export function performAction(s: GameState, id: string, arg?: string): string {
   forget();
   const a = ACTIONS.find((x) => x.id === id);
@@ -913,8 +915,9 @@ export function performAction(s: GameState, id: string, arg?: string): string {
   s.player.actionsLeft -= a.ap ?? 1;
   const text = eraFactionWords(s, fx.tidy(withCause(actionName(s, a), () => a.run(s, arg))));
   log(s, `${actionName(s, a)}: ${text}`, 'info');
+  const moved = CONTEST.deed?.(s, id); if (moved) log(s, moved, 'info'); // what he does in the city moves the contest he has set himself (engine/certamen.ts)
   noteRepeat(s, id); // the second time in a month, one of them may have a face (engine/casus.ts)
-  return text;
+  return moved ? `${text} ${moved}` : text;
 }
 
 /** Free (no action point) declaration of candidacy */

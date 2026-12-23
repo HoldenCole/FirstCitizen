@@ -25,7 +25,7 @@ function Measure({ name, value, was, red }: { name: string; value: number; was: 
   return <div class={`pl-measure${red ? ' red' : ''}`} role="meter" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100} aria-label={name}><span>{name}</span><i><b style={{ width: `${value}%` }} /></i><em>{value}{d ? <small class={(d > 0) === !red ? 'up' : 'down'}>{d > 0 ? '+' : '−'}{Math.abs(d)}</small> : null}</em></div>;
 }
 
-const END_AT: Record<Aim, PlaceId> = { ruin: 'street', client: 'morning', tie: 'portico', stand: 'campus', friend: 'garden' };
+const END_AT: Record<Aim, PlaceId> = { client: 'morning', tie: 'portico', stand: 'campus', friend: 'garden' };
 
 export function PlotWindow({ s }: { s: GameState }) {
   const m = plotNow(s)!, p = s.people[m.who], start = useRef({ grip: m.grip, eye: m.eye }), [chosen, setChosen] = useState<Open>(), [sure, setSure] = useState(false);

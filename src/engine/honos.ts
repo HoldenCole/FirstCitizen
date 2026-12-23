@@ -7,8 +7,8 @@ import { EVENTS, type EventDef } from './events';
 import { stopped, told, type Beat } from './scenae';
 import { BENCHES, CENTURIO, HON, ROWS, SHOWS, TRIBES, type HonKind, type HonPick, type HonT, type Moves } from '../data/honos';
 import { DECREES, LAWS } from '../data/laws';
-import { honosOf, keepHonos, type HonosState, type Side } from './honosState';
-import { lawAvailable, makeDecreeMotion, makeLawMotion, openDebate, projectedVotes } from './senate';
+import { honosMine, honosOf, keepHonos, type HonosState, type Side } from './honosState';
+import { lawAvailable, makeDecreeMotion, makeLawMotion, openDebate, projectedVotes, resolveMotion } from './senate';
 import { scheduleTrial, trialChance } from './courts';
 import { imperialNames } from './factionNames';
 import { chance, clamp, pick, rand, shuffle } from './rng';
@@ -17,6 +17,7 @@ import { PRAENOMINA_M } from '../data/names';
 import { makePerson } from './newgame';
 import { assignCommand } from './military';
 import { fieldBar } from './oldAgeState';
+import type { Tally } from './tally';
 import * as fx from './effects';
 
 export const ERRANDS = 3, COUNT = 35, MOST = 18, DAY = 2;
@@ -29,7 +30,7 @@ function kindOf(s: GameState): HonKind | undefined {
   const o = player(s).currentOffice;
   if (o === 'tribune_plebs') return imperialNames(s) ? 'caesaris' : 'tribunus';
   if (o === 'aedile') return 'aedilis';
-  return o === 'praetor' ? (s.year >= 284 ? 'ludi' : 'praetor') : undefined;
+  return o === 'praetor' || (o === 'consul' && s.year < 284) ? (s.year >= 284 ? 'ludi' : 'praetor') : undefined;
 }
 function enemy(s: GameState): Person {
   const houses = Object.values(s.families).filter((f) => !f.isPlayer && f.id !== s.people[s.princepsId ?? '']?.familyId);
@@ -55,7 +56,7 @@ function words(s: GameState, h: HonosState): HonT {
 
 /** What he may put to the vote on the first day: three at most. */
 export function billsOf(s: GameState): { id: string; say: string; what: string; start: number }[] {
-  const k = honosOf(s)?.kind ?? kindOf(s);
+  const old = honosOf(s), k = (old && old.phase !== 'over' ? old.kind : undefined) ?? kindOf(s);
   if (!k || k === 'ludi') return [];
   if (k === 'caesaris' || k === 'praetor') return [
     { id: 'd:buy_grain', say: 'Grain from Egypt, for the city.', what: 'unrest −6, the granaries +30', start: 4 },
@@ -77,6 +78,23 @@ export function honosBegin(s: GameState): HonosState | undefined {
   keepHonos(s, h);
   return h;
 }
+/** He holds an office that can carry a law, with three months of it left, and nothing of the kind is running (R724). */
+export function honosFree(s: GameState): boolean {
+  const h = honosOf(s), k = kindOf(s);
+  return !!k && k !== 'ludi' && (!h || h.phase === 'over' || !honosMine(s, h)) && s.month <= 8 && s.player.inRome && !player(s).exiled && !s.senate.motion && !lisHolds(s);
+}
+/** A law of his own in a later year of office: the same count, and it ends with the vote. */
+export function honosAgain(s: GameState, foe: string): boolean {
+  const kind = kindOf(s), old = honosOf(s);
+  if (!kind || !honosFree(s) || !s.people[foe]) return false;
+  const bill = billsOf(s)[0], was = honosLegacy(s), began = !!old && old.later !== 1 && s.player.generation === 1;
+  if (!bill) return false;
+  const want = shuffle(s, ['word', 'word', 'word', 'word', 'purse', 'purse', 'purse', 'purse', 'favour', 'favour', 'favour', 'favour'] as HonosState['want']);
+  const h: HonosState = { kind, foe, friend: (s.player.bonds ?? []).find((b) => s.people[b.pid]?.alive)?.pid ?? '', phase: 'count', bill: bill.id, side: Array(12).fill(0), want, marks: [], tried: [], held: [], left: ERRANDS, day: now(s) + DAY, power: 60, pro: 0, con: 0, step: 0, due: 0, cases: 0, end: '', mark: '', last: '', later: began ? 2 : 1, was, who: s.playerId };
+  deal(s, h, bill.start); keepHonos(s, h);
+  return true;
+}
+const lisHolds = (s: GameState): boolean => s.pending.some((e) => e.eventId.startsWith('honos_'));
 /** Dealt out when he has chosen: those who are for such a thing already, and those who are the enemy's. */
 function deal(s: GameState, h: HonosState, mine: number): void {
   const order = shuffle(s, h.side.map((_x, i) => i)), list = partsOf(h);
@@ -109,6 +127,8 @@ export function errandsFor(s: GameState, h: HonosState, i: number): Errand[] {
     { way: 'favour', name: 'Call in a favour', p: c(0.28 + stat(pc, 'intrigue') * 0.028 + (is('favour') ? 0.27 : 0)), cost: `influence −${inf}`, why: none ?? (s.player.influence < inf ? `It takes ${inf} influence.` : undefined) },
   ];
 }
+/** The judge has not spoken yet. */
+export const suitRuns = (s: GameState, h: HonosState): boolean => h.phase !== 'court' || (s.player.trial?.prosecutorId === h.foe && !h.end);
 /** What can be done about the enemy himself. */
 export function errandsAtFoe(s: GameState, h: HonosState): Errand[] {
   const pc = player(s), none = h.left <= 0 ? 'No errands left this month.' : undefined, pay = Math.round((s.sflags.background === 'plebs' ? 0.4 : 1) * 400);
@@ -123,7 +143,7 @@ export function errandsAtFoe(s: GameState, h: HonosState): Errand[] {
 /** One errand, done and answered: the odds are the ones shown. */
 export function runErrand(s: GameState, way: Way, i = -1): boolean {
   const h = honosOf(s);
-  if (!h || h.phase === 'over' || (h.phase === 'count' && !h.bill)) return false;
+  if (!h || h.phase === 'over' || (h.phase === 'count' && !h.bill) || (h.phase === 'court' && !suitRuns(s, h))) return false;
   const e = (i >= 0 && h.phase === 'count' ? errandsFor(s, h, i) : i < 0 ? errandsAtFoe(s, h) : []).find((x) => x.way === way);
   if (!e || e.why) return false;
   const ok = e.p >= 1 || rand(s) < e.p, [name, w] = i >= 0 ? partsOf(h)[i] : ['', 0], foe = words(s, h).f, are = /^(The|Old|Back|Caesar)/.test(name) && !/^The (city|Subura)$/.test(name) ? 'are' : 'is';
@@ -202,17 +222,21 @@ function decided(s: GameState, h: HonosState, won: boolean): void {
   h.due = now(s) + 2; h.last = '';
   const out = [won ? fx.dignitas(s, 6) : fx.dignitas(s, -4), won ? fx.popularity(s, 6) : fx.popularity(s, -4)];
   if (h.bill === 'd:games' && won) out.push(fx.popularity(s, 8));
+  h.got = fx.join(...out); h.gotAt = now(s) + 1; h.called = undefined;
+  if (h.later) Object.assign(h, { phase: 'over', mark: 'gone', left: 0 });
   log(s, `${won ? `You have won, and ${t.f} has lost, before all Rome` : `${t.f} has beaten you before all Rome`}: ${what}. ${out.join(', ')}.`, won ? 'good' : 'bad');
   s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(pc)} ${won ? 'carried' : 'lost'} ${what}, against ${t.f}.`);
 }
-const nameOf = (h: HonosState): string => { const [how, id] = h.bill.split(':'); return how === 'l' ? `the ${LAWS[id].name}` : how === 'd' ? `the motion "${DECREES[id].name}"` : 'the day of the games'; };
+/** A bill as a sentence names it: "the Lex Agraria". */
+export const billWords = (bill: string): string => { const [how, id] = bill.split(':'); return how === 'l' ? `the ${LAWS[id].name}` : how === 'd' ? `the motion "${DECREES[id].name}"` : 'the day of the games'; };
+const nameOf = (h: HonosState): string => billWords(h.bill);
 export const billName = nameOf;
 
 // ——— the months ———
 /** Before the month's vote: the errands not run, and then what the enemy said he would do. */
 export function honosTurn(s: GameState): void {
   let h = honosOf(s);
-  if (!h || s.gameOver || h.phase === 'over' || s.player.generation !== 1) return;
+  if (!h || s.gameOver || h.phase === 'over' || !honosMine(s, h) || (h.phase === 'court' && !suitRuns(s, h))) return;
   if (h.phase === 'count' && h.bill) {
     honosAuto(s);
     h = honosOf(s)!;
@@ -244,7 +268,7 @@ export function honosMonthly(s: GameState): void {
   const h = honosOf(s);
   if (!h) return;
   if (h.phase === 'over') { echo(s, h); return; }
-  if (s.gameOver || s.player.generation !== 1) return;
+  if (s.gameOver || !honosMine(s, h)) return;
   const at = now(s) + 1, t = words(s, h);
   if (foeGone(s, h)) {
     log(s, `${t.F} is ${s.people[h.foe]?.alive ? 'in exile' : 'dead'}, and what there was between you is over.`, 'event');
@@ -254,6 +278,7 @@ export function honosMonthly(s: GameState): void {
   if (h.phase === 'count') {
     if (!h.bill) { keepHonos(s, h); return; }
     if (h.kind === 'ludi') { if (at > h.day) push(s, 'honos_ludi', h); else mark(s, h); }
+    else if (h.called && s.senate.motion?.id === h.motion) { callTribes(s, h); return; }
     else if (h.motion && s.senate.motion?.id !== h.motion) decided(s, h, !!(s.senate.history[0] && s.senate.history[0].passed));
     else {
       mark(s, h);
@@ -278,7 +303,7 @@ export function honosMonthly(s: GameState): void {
 /** A praetor with a suit waiting draws no province till it has been heard: his lot is kept for him. */
 export function honosKeepsLot(s: GameState): boolean {
   const h = honosOf(s);
-  if (!h || h.phase === 'over' || s.player.generation !== 1) return false;
+  if (!h || h.phase === 'over' || !honosMine(s, h)) return false;
   s.flags.honosLot = 1;
   log(s, `Your year is over. ${words(s, h).F} is still at law with you, and the House keeps your province for you until it has been heard.`, 'event');
   return true;
@@ -340,6 +365,80 @@ const intro: EventDef = {
     },
   })),
 };
+// ——— the vote itself (R724) ———
+/** The tribes meet, and he stands there: the vote is taken in the scene, and not before it. Asked by engine/turn.ts at the end of
+ *  the month of the vote. */
+export function honosCalls(s: GameState): boolean {
+  const h = honosOf(s), m = s.senate.motion;
+  if (!h || !m || h.phase !== 'count' || h.motion !== m.id || !honosMine(s, h) || h.called || m.route !== 'tribal' || m.vetoed || m.params?.canvass === undefined || imperialNames(s) || !s.player.inRome) return false;
+  h.called = 1; keepHonos(s, h);
+  return true;
+}
+/** He votes for his own, unless he has said otherwise. */
+export const honosVotes = (s: GameState): boolean => { const h = honosOf(s); return !!h && h.phase === 'count' && !!h.motion && s.senate.motion?.id === h.motion && honosMine(s, h); };
+/** How wide a near thing is: so far on either side of the line, it hangs on the last tribe. */
+const HANGS = 0.14;
+/** The order of the lot, and how each part votes: `17 and 17` when it hangs, and otherwise until one side has eighteen. */
+function callTribes(s: GameState, h: HonosState): void {
+  const p = dayChance(h), r = rand(s), near = Math.min(HANGS, p, 1 - p), end = Math.abs(r - p) < near ? 'hangs' : r < p ? 'yes' : 'no';
+  const list = partsOf(h), order = shuffle(s, list.map((_x, i) => i)), yes = h.side.map((x, i) => (x === 1 ? list[i][1] : x === -1 ? 0 : Math.round(list[i][1] * (0.3 + rand(s) * 0.4))));
+  const want = end === 'hangs' ? 17 : end === 'yes' ? Math.max(18, Math.min(29, 18 + Math.round((p - r) * 10))) : Math.min(17, Math.max(6, 17 - Math.round((r - p) * 10)));
+  const last = order[order.length - 1]; let sum = yes.reduce((a, x) => a + x, 0);
+  if (end === 'hangs') { sum -= yes[last]; yes[last] = Math.min(yes[last], list[last][1] - 1); sum += yes[last]; } // one tribe of the last part is still to come
+  for (let g = 0; g < 200 && sum !== want; g++) for (const pass of [0, 1, -1] as const) for (const i of order) { // the doubtful first, and then the rest
+    const top = list[i][1] - (end === 'hangs' && i === last ? 1 : 0), side = h.side[i];
+    if (pass === 0 ? side !== 0 : pass === 1 ? side !== (sum < want ? -1 : 1) : false) continue;
+    if (sum < want && yes[i] < top) { yes[i]++; sum++; } else if (sum > want && yes[i] > 0) { yes[i]--; sum--; }
+    if (sum === want) break;
+  }
+  keepHonos(s, h);
+  s.pending.push({ eventId: 'honos_vote', ctx: { pid: h.foe, end, order: order.join('.'), yes: yes.join('.'), k: h.kind, law: nameOf(h), bill: h.bill } });
+}
+function settleVote(s: GameState, carried: boolean, tribes: number): string {
+  const h = honosOf(s), m = s.senate.motion;
+  if (!h || !m) return '';
+  (m.params ??= {}).tribes = tribes; h.called = undefined; keepHonos(s, h);
+  resolveMotion(s, 'for');
+  decided(s, h, carried); h.gotAt = now(s); h.left = h.later ? 0 : 1; keepHonos(s, h);
+  return h.got ?? '';
+}
+const yesOf = (c: Record<string, string | number>): number => String(c.yes).split('.').reduce((a, x) => a + Number(x), 0);
+const OVER = 'The vote did not go that way.';
+const vote: EventDef = {
+  id: 'honos_vote', image: '🗳',
+  valid: (s) => { const h = honosOf(s); return !!h && !!h.called && s.senate.motion?.id === h.motion; },
+  stage: (_s, c) => ({ kind: 'election', step: 1, of: 1, title: String(c.law).replace(/^the /, 'The '), them: [String(c.pid)], set: 'campus', place: 'The Forum' }),
+  title: (_s, c) => (c.end === 'hangs' ? 'Seventeen, and Seventeen' : c.end === 'yes' ? 'It Is Carried' : 'It Is Lost'),
+  text: (s, c) => { const f = s.people[String(c.pid)], n = f ? shortName(f) : 'Your enemy'; return c.end === 'hangs' ? `One tribe is left. ${n} is already on the ropes, talking to them. You have time for one thing.` : c.end === 'yes' ? `Eighteen. The rest are not called. ${n} pulls his toga over his head and looks for the way out.` : `Eighteen against you. The rest are not called. ${n} bows to you, very low, and all his friends laugh.`; },
+  options: [
+    { label: 'Call to them across the ropes.', hidden: (_s, c) => c.end !== 'hangs', blocked: (_s, c) => (c.end !== 'hangs' ? OVER : null), hint: (s) => `${Math.round(lastOdds(s, 'call') * 100)}%: the last tribe is yours, and the law`, effect: (s, c) => lastTribe(s, c, 'call', 'You use their fathers\' names') },
+    { label: 'Send silver over the bridge.', hidden: (_s, c) => c.end !== 'hangs', blocked: (s, c) => (c.end !== 'hangs' ? OVER : s.player.money < silver(s) ? 'You have not the money.' : null), hint: (s) => `${Math.round(lastOdds(s, 'silver') * 100)}%: the last tribe is yours, and the law; −${silver(s).toLocaleString('en-US')} denarii, and your bribery may be remembered`, effect: (s, c) => { const paid = fx.money(s, -silver(s)); s.player.bribeRisk += 4; return fx.join(lastTribe(s, c, 'silver', 'It goes from hand to hand, down the line'), paid); } },
+    { label: 'Stand still, and let them vote.', hidden: (_s, c) => c.end !== 'hangs', blocked: (_s, c) => (c.end !== 'hangs' ? OVER : null), hint: (s) => `${Math.round(lastOdds(s, 'still') * 100)}%: the last tribe is yours, and the law; dignitas +2 either way`, effect: (s, c) => fx.join(lastTribe(s, c, 'still', 'They look at you, and you look at nobody'), fx.dignitas(s, 2)) },
+    { label: 'Let them carry you home.', hidden: (_s, c) => c.end !== 'yes', blocked: (_s, c) => (c.end !== 'yes' ? OVER : null), hint: () => 'Dignitas +6, popularity +6; stress −3', effect: (s, c) => fx.join('It is a long way round, by every tavern', settleVote(s, true, yesOf(c)), fx.stress(s, -3)) },
+    { label: 'Look at him until he looks away.', hidden: (_s, c) => c.end !== 'yes', blocked: (_s, c) => (c.end !== 'yes' ? OVER : null), hint: () => 'Dignitas +6, popularity +6; influence +3', effect: (s, c) => fx.join('It takes him some time', settleVote(s, true, yesOf(c)), fx.influence(s, 3)) },
+    { label: 'Go across, and give him your hand.', hidden: (_s, c) => c.end !== 'no', blocked: (_s, c) => (c.end !== 'no' ? OVER : null), hint: () => 'Dignitas −4, popularity −4; dignitas +2', effect: (s, c) => fx.join('He had not thought that you would', settleVote(s, false, yesOf(c)), fx.dignitas(s, 2)) },
+    { label: 'Go home by the back streets.', hidden: (_s, c) => c.end !== 'no', blocked: (_s, c) => (c.end !== 'no' ? OVER : null), hint: () => 'Dignitas −4, popularity −4; stress −4', effect: (s, c) => fx.join('Nobody asks you how it went', settleVote(s, false, yesOf(c)), fx.stress(s, -4)) },
+  ],
+};
+const silver = (s: GameState): number => Math.round(clamp(s.player.money * 0.08, 60, 6000));
+export const lastOdds = (s: GameState, way: 'call' | 'silver' | 'still'): number => (way === 'silver' ? 0.6 : way === 'still' ? 0.42 : clamp(0.26 + stat(player(s), 'oratory') * 0.03, 0.3, 0.75));
+function lastTribe(s: GameState, c: Record<string, string | number>, way: 'call' | 'silver' | 'still', say: string): string {
+  const ok = rand(s) < lastOdds(s, way); c.end = ok ? 'yes' : 'no';
+  return fx.join(`${say}. ${ok ? 'The last tribe is for you: eighteen to seventeen' : 'The last tribe is for him: seventeen to eighteen'}`, settleVote(s, ok, ok ? 18 : 17));
+}
+/** The vote as it was called, for the count on the stage (engine/tally.ts). */
+export function lawTally(s: GameState, eventId: string, c: Record<string, string | number>): Tally | undefined {
+  if (eventId !== 'honos_vote') return undefined;
+  const list = parts(c.k as HonKind), yes = String(c.yes).split('.').map(Number), order = String(c.order).split('.').map(Number), beats: Tally['beats'] = []; let y = 0, n = 0;
+  const f = s.people[String(c.pid)] ? shortName(s.people[String(c.pid)]) : 'He';
+  for (const [at, i] of order.entries()) {
+    const one = c.end === 'hangs' && at === order.length - 1 ? 1 : 0, all = list[i][1] - one, mine = Math.min(yes[i], all); y += mine; n += all - mine;
+    beats.push({ name: list[i][0], n: all, yours: mine, his: all - mine, text: y >= 15 && n >= 15 ? 'Nobody in the Forum is sitting down now.' : mine * 2 > all ? `Your people shout. ${f} does not look up.` : mine * 2 < all ? `${f} counts them on his fingers.` : 'They split, and shout at one another.' });
+    if (y >= MOST || n >= MOST) break;
+  }
+  return { unit: 'tribes', need: MOST, beats, end: c.end === 'no' ? 'near' : 'won', rival: String(c.pid), law: 1 };
+}
+
 /** The games of the late empire: the count of the rows is the day itself, and there is one last thing to try. */
 const ludi: EventDef = told({ id: 'honos_ludi', image: '🏟', title: () => 'Your Day', valid: (s) => honosOf(s)?.phase === 'count' }, {
   acts: 1, who: foeIn,
@@ -386,11 +485,12 @@ const centurio: EventDef = told({ id: 'intro_centurio', image: '🛡', title: ()
     ] };
   },
 });
-Object.assign(EVENTS, { intro_honos: intro, honos_1: strike(1), honos_2: strike(2), honos_ludi: ludi, honos_end: end, intro_centurio: centurio });
+Object.assign(EVENTS, { honos_vote: vote, intro_honos: intro, honos_1: strike(1), honos_2: strike(2), honos_ludi: ludi, honos_end: end, intro_centurio: centurio });
 
 /** The last page of his life (engine/legacyLines.ts). */
 export function honosLegacy(s: GameState): string | undefined {
   const h = honosOf(s);
+  if (h?.later) return h.was;
   if (!h || h.phase !== 'over' || h.won === undefined) return undefined;
   return `In his first great office he ${h.won ? 'carried' : 'lost'} ${nameOf(h)}, and ${h.end === 'vici' ? 'beat' : h.end === 'victus' ? 'lost to' : 'made his peace with'} ${words(s, h).f}.`;
 }

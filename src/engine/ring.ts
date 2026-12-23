@@ -4,9 +4,11 @@
 // of its own is small: a greeting in the street, a match, a child's schooling, the choice of an heir (family.ts does the
 // work), and what the city has this month and not the next (engine/occasio.ts).
 // Pure: reading it throws no dice.
+import { ruinBar, ruinHim } from './certamen';
+import { certamenOf } from './certamenState';
 import { doorOf, goIn } from './ianuae';
 import type { GameState, Person, StatKey } from './types';
-import { ACTIONS, actionBlocked, actionDesc, actionName, actionShown, type ActionArgSpec, type ActionDef } from './actions';
+import { ACTIONS, CONTEST, actionBlocked, actionDesc, actionName, actionShown, type ActionArgSpec, type ActionDef } from './actions';
 import { DECISIONS, decisionBlocked, decisionDesc, decisionKind, decisionName, decisionVisible, MOVED_ACTIONS, type DecisionDef } from './decisions';
 import { COURSES } from '../data/schools';
 import { guardianOf, isWard } from './childState';
@@ -257,7 +259,7 @@ export function choicesOf(s: GameState, d: Deed): Choice[] {
 }
 function ownChoices(s: GameState, d: Deed): Choice[] {
   const p = s.people[d.of ?? '']; if (!p) return [];
-  if (d.id === 'plot') return aimsFor(s, p).map((a): Choice => ({ value: a.aim, label: a.name, detail: a.gain, why: null }));
+  if (d.id === 'plot') return [...aimsFor(s, p).map((a): Choice => ({ value: a.aim, label: a.name, detail: a.gain, why: plotBar(s, p) })), { value: 'ruin', label: 'Ruin him', detail: 'A contest of ten months: he leaves Rome, or you lose face', why: ruinBar(s, p) }].sort((a, b) => Number(!!a.why) - Number(!!b.why));
   if (d.id === 'dig') return sources(s, p).map((x): Choice => ({ value: x.k, label: x.name, detail: x.say, why: s.player.money < x.cost ? 'Not enough money' : null, odds: x.odds, cost: x.cost }));
   if (d.id === 'use') return usesOf(s, p).map((x): Choice => ({ value: x.k, label: x.name, detail: x.say, why: null, odds: x.odds }));
   if (d.id === 'match') return [...ownClassMatches(s, p.id), ...marriageCandidates(s, p.id)].map((m): Choice => ({ value: m.person.id, who: m.person.id, label: `${fullName(m.person)}, ${age(s, m.person)}`, detail: [m.station ?? '', p.gender === 'm' && m.dowry ? `Dowry ${m.dowry.toLocaleString('en-US')}` : ''].filter(Boolean).join('. '), odds: m.acceptChance, why: refusedLately(s, m.person.id) }))
@@ -278,9 +280,9 @@ export function takeOwn(s: GameState, d: Deed, arg = d.arg): string {
   if (!p?.alive) return '';
   if (d.id === 'greet') return canGreet(s, p) ? gladHand(s, p) : '';
   if (d.id === 'door') return arg ? goIn(s, arg) : '';
-  if (d.id === 'plot') return arg ? beginPlot(s, p, arg as Aim) : '';
+  if (d.id === 'plot') return !arg ? '' : arg === 'ruin' ? ruinHim(s, p) : beginPlot(s, p, arg as Aim);
   if (d.id === 'use') { if (!arg || busy(s, 1)) return busy(s, 1) ?? ''; const t = useHold(s, p, arg as Use); log(s, t, 'politics'); return t; }
-  if (d.id === 'dig') { if (!arg || busy(s, 1) || digBar(s, p)) return busy(s, 1) ?? digBar(s, p) ?? ''; s.player.actionsLeft--; const t = dig(s, p, arg as Source); log(s, t, 'politics'); return capital(t); }
+  if (d.id === 'dig') { if (!arg || busy(s, 1) || digBar(s, p)) return busy(s, 1) ?? digBar(s, p) ?? ''; s.player.actionsLeft--; const was = dirtW(s, p); let t = dig(s, p, arg as Source); if (dirtW(s, p) > was && certamenOf(s)?.foe === p.id) { const more = CONTEST.deed?.(s, 'feud_dirt'); if (more) t += ` ${more}`; } log(s, t, 'politics'); return capital(t); }
   if (d.id === 'match') {
     if (s.player.actionsLeft < 1 || s.pending.length || !arg) return busy(s, 1) ?? '';
     s.player.actionsLeft--;

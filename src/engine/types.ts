@@ -182,6 +182,10 @@ export interface Candidacy {
   omen?: number;
   /** his one great speech from the Rostra has been made (engine/oratio.ts) */
   contio?: 1;
+  /** the canvass and the vote as they are played (engine/comitia.ts, R722); absent when the windows ask, as they always did */
+  play?: import('./comitiaState').Petitio;
+  /** he has left this canvass to the old way (engine/comitia.ts) */
+  quick?: 1;
 }
 
 export interface RivalCandidate {
@@ -563,6 +567,8 @@ export interface ElectionNight {
   rows: { id: string; score: number }[];
   /** the man who had gone round against you, when he was still standing on the day */
   feared?: string;
+  /** he watched this vote part by part (engine/comitia.ts): the count is not told him again */
+  seen?: 1;
 }
 
 export interface PlayerState {
@@ -590,6 +596,9 @@ export interface PlayerState {
   /** a personal goal (engine/ambitions.ts) */
   ambition?: import('./ambitions').AmbitionState;
   ambitionsDone?: string[];
+  /** the contest he has set himself, and what became of the last (engine/certamen.ts, R724) */
+  certamen?: import('./certamenState').Certamen;
+  certPast?: import('./certamenState').CertPast;
   /** a standing focus (engine/focus.ts): unused actions go to it at the month's end */
   focus?: string;
   /** passing quiet months: no random events until this absolute month */

@@ -4,6 +4,7 @@ import { act, open } from '../src/engine/oratio';
 import { battleKind, beginPugna, foregone } from '../src/engine/pugna';
 import { plotNow, quickOdds, waysNow } from '../src/engine/machinae';
 import { before, lapWith } from '../src/engine/quadrigae';
+import { callNext, dayChance, strike } from '../src/engine/comitia';
 import { SAMPLES, sampleGame } from '../src/engine/samples';
 
 describe('R721: a scene by itself, from the title', () => {
@@ -13,6 +14,7 @@ describe('R721: a scene by itself, from the title', () => {
       if (x.id === 'acies' || x.id === 'ranks') { expect(battleKind(s!)).toBe(x.id === 'acies' ? 'legions' : 'ranks'); expect(foregone(s!)).toBe(false); expect(beginPugna(s!)).toBeTruthy(); continue; }
       if (x.id === 'circus') { const d = s!.circus!.day!; expect(d.phase).toBe('before'); expect(Math.max(...d.odds)).toBeLessThan(0.8); expect(before(s!, 'sit', 0)).toBe(true); expect(lapWith(s!, { k: 'watch', t: 0 })).toBe(true); continue; }
       if (x.id === 'plot') { const m = plotNow(s!)!; expect(m.step).toBe(0); expect(waysNow(s!, m).length).toBeGreaterThanOrEqual(3); expect(quickOdds(s!, m)).toBeLessThan(0.8); continue; }
+      if (x.id === 'poll') { const c = dayChance(s!); expect(c).toBeGreaterThan(0.15); expect(c).toBeLessThan(0.9); expect(strike(s!, 'word')).toBe(true); expect(callNext(s!)).toBe(true); continue; } // the election (R722)
       expect(s?.oratio?.k).toBe(x.id);
       expect(s!.oratio!.turn).toBeLessThanOrEqual(1);
       const m = open(s!, s!.oratio!)[0];

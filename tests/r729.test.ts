@@ -1,4 +1,9 @@
 // Your own plots, played (engine/machinae.ts), and dirt that is held and spent (engine/indicia.ts, indagatio.ts).
+import { allOffers, begin, offers, ruinBar, ruinHim, strike as boardStrike, strokes } from '../src/engine/certamen';
+import { certamenOf } from '../src/engine/certamenState';
+import { blackenChance, strike as dayStrike, stroke as dayStroke, strokes as dayStrokes } from '../src/engine/comitia';
+import { petitio } from '../src/engine/comitiaState';
+import { sampleGame } from '../src/engine/samples';
 import { describe, expect, it } from 'vitest';
 import '../src/engine/game';
 import { exportSave, importSave } from '../src/engine/game';
@@ -33,7 +38,7 @@ describe('a plot of your own', () => {
     expect(d.why).toBeNull(); const aims = choicesOf(s, d).map((c) => c.value); expect(aims).toEqual(expect.arrayContaining(['friend', 'client', 'ruin']));
     s.rivals = [{ famId: p.familyId, plan: 'consulship', progress: 40, since: 0, memory: [], tags: [] }]; s.families[p.familyId].headId = p.id;
     expect(M.aimsFor(s, p).map((a) => a.aim)).toContain('stand'); s.rivals[0].plan = 'marriage'; expect(M.aimsFor(s, p).map((a) => a.aim)).toContain('tie');
-    takeOwn(s, d, 'ruin'); expect(M.plotNow(s)!.aim).toBe('ruin');
+    takeOwn(s, d, 'client'); expect(M.plotNow(s)!.aim).toBe('client');
     expect(deedsFor(s, p.id)[0].id).toBe('plot_go');
     const q = Object.values(s.people).find((x) => x.id !== p.id && M.canPlot(s, x))!; expect(M.plotBar(s, q)).toMatch(/one plot/);
   });
@@ -46,33 +51,33 @@ describe('a plot of your own', () => {
     expect(m.step).toBe(4); expect(M.lieLow(s)).toBe(false); expect(M.strike(s)).toBe(true); expect(m.end).toBeTruthy(); M.putAway(s); expect(M.plotNow(s)).toBeUndefined(); expect(M.plotBar(s, p)).toMatch(/within the year/);
   });
   it('the side he watches goes worse and shows double; lying low makes him forget', () => {
-    const s = game(), p = man(s); M.beginPlot(s, p, 'ruin'); const m = M.plotNow(s)!, w = M.waysNow(s, m)[1]; m.watch = w.side; const x = M.waysNow(s, m)[1];
+    const s = game(), p = man(s); M.beginPlot(s, p, 'client'); const m = M.plotNow(s)!, w = M.waysNow(s, m)[1]; m.watch = w.side; const x = M.waysNow(s, m)[1];
     expect(x.watched).toBe(true); expect(x.odds).toBeLessThan(w.odds); expect(x.eye).toBe(2 * w.eye);
     m.eye = 60; m.move = 'advocate'; m.grip = 50; M.lieLow(s); expect(m.eye).toBe(30); expect(m.grip).toBe(45); expect(m.move).toBeUndefined();
   });
   it('his answer falls if he still suspects, and a found plot must be answered', () => {
-    const s = game(), p = man(s); M.beginPlot(s, p, 'ruin'); const m = M.plotNow(s)!; m.eye = 90; m.move = 'advocate'; m.grip = 60; M.lieLow(s); expect(m.grip).toBe(37);
+    const s = game(), p = man(s); M.beginPlot(s, p, 'client'); const m = M.plotNow(s)!; m.eye = 90; m.move = 'advocate'; m.grip = 60; M.lieLow(s); expect(m.grip).toBe(37);
     m.found = 1; M.dropPlot(s); expect(M.plotNow(s)).toBeTruthy(); const i = s.player.influence; expect(M.answerHim(s, 'amends')).toBe(true); expect(s.player.influence).toBe(i - M.AMENDS); expect(m.end!.ok).toBe(false);
   });
   it('each end does what was promised', () => {
-    for (const aim of ['ruin', 'client', 'tie', 'stand', 'friend'] as const) {
+    for (const aim of ['client', 'tie', 'stand', 'friend'] as const) {
       const s = game(7), p = man(s); s.rivals = [{ famId: p.familyId, plan: aim === 'stand' ? 'consulship' : 'marriage', progress: 60, since: 0, memory: [], tags: [] }]; s.families[p.familyId].headId = p.id; p.dignitas = 200;
       expect(M.aimsFor(s, p).map((a) => a.aim)).toContain(aim);
       M.beginPlot(s, p, aim); const m = M.plotNow(s)!, c = s.player.clients; m.step = 1; m.grip = 93; let k = 0;
       while (!m.end?.ok && k++ < 40) { delete m.end; s.player.actionsLeft = 3; s.machinae!.now = m; M.strike(s); }
       expect(m.end!.ok, aim).toBe(true); expect(m.end!.text).not.toMatch(/undefined|NaN/);
-      if (aim === 'ruin') expect(p.dignitas).toBeLessThan(130); if (aim === 'client') expect(s.player.clients).toBeGreaterThan(c);
+      if (aim === 'client') expect(s.player.clients).toBeGreaterThan(c);
       if (aim === 'tie') expect(s.rivals![0].progress).toBe(0); if (aim === 'stand') expect(rivalWithdrawn(s, p.id)).toBe(true);
       if (aim === 'friend') { expect(bonded(s, p.id, 'amicitia')).toBe(true); expect(p.opinion).toBeGreaterThanOrEqual(20); }
     }
   });
   it('what only you have opens other ways', () => {
-    const s = game(), p = man(s); M.beginPlot(s, p, 'ruin'); const m = M.plotNow(s)!, own = () => M.waysNow(s, m).filter((w) => w.own).map((w) => w.own);
+    const s = game(), p = man(s); M.beginPlot(s, p, 'client'); const m = M.plotNow(s)!, own = () => M.waysNow(s, m).filter((w) => w.own).map((w) => w.own);
     const t = player(s); t.traits = []; expect(own()).not.toContain('hold'); hold(s, p, 3); expect(own()).toContain('hold');
     expect(M.workOn(s, 'hold')).toBe(true); expect(dirtW(s, p)).toBe(0); month(s); t.traits = ['deceitful']; expect(own()).toContain('forge');
   });
   it('survives a save, and is dropped when its man is gone or it is left alone', () => {
-    const s = game(), p = man(s); M.beginPlot(s, p, 'ruin'); hold(s, p, 2); const t = importSave(exportSave(s)); expect(M.plotNow(t)!.who).toBe(p.id); expect(dirtW(t, t.people[p.id])).toBe(2);
+    const s = game(), p = man(s); M.beginPlot(s, p, 'client'); hold(s, p, 2); const t = importSave(exportSave(s)); expect(M.plotNow(t)!.who).toBe(p.id); expect(dirtW(t, t.people[p.id])).toBe(2);
     for (let i = 0; i < 8; i++) month(s); expect(M.plotNow(s)).toBeUndefined();
     t.people[p.id].alive = false; month(t); expect(M.plotNow(t)).toBeUndefined(); expect(holdOn(t, p.id)).toBeUndefined();
   });
@@ -80,7 +85,35 @@ describe('a plot of your own', () => {
     const n = (t: string) => t.split(/\s+/).length;
     for (const w of [...WAYS, ...Object.values(OWN)]) { expect(n(w.yes), w.yes).toBeLessThanOrEqual(12); expect(n(w.no), w.no).toBeLessThanOrEqual(12); expect(n(w.name)).toBeLessThanOrEqual(6); expect(/[—–]/.test(w.yes + w.no)).toBe(false); }
     for (const t of [...Object.values(WATCH).flat(), ...Object.values(MOVES).flatMap((m) => [m.see, m.hit])]) expect(n(t)).toBeLessThanOrEqual(12);
-    for (const a of ['ruin', 'client', 'tie', 'stand', 'friend'] as const) for (const l of ['quiet', 'plain', 'bold'] as const) expect(WAYS.filter((w) => w.aims.includes(a) && w.loud === l).length, `${a} ${l}`).toBeGreaterThanOrEqual(3);
+    for (const a of ['client', 'tie', 'stand', 'friend'] as const) for (const l of ['quiet', 'plain', 'bold'] as const) expect(WAYS.filter((w) => w.aims.includes(a) && w.loud === l).length, `${a} ${l}`).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('ruin, and what you hold as a stroke', () => {
+  const foe = (s: GameState): Person => Object.values(s.people).find((p) => M.canPlot(s, p) && p.senator && !ruinBar(s, p))!;
+  it('to ruin him opens the contest of the season against that very man, and one thing at a time', () => {
+    const s = game(), p = foe(s), d = deedsFor(s, p.id).find((x) => x.id === 'plot')!;
+    expect(takeOwn(s, d, 'ruin')).toMatch(/^Ruin /); expect(certamenOf(s)).toMatchObject({ key: 'ruin', foe: p.id }); expect(M.plotNow(s)).toBeUndefined();
+    expect(M.plotBar(s, p)).toMatch(/one thing at a time/); expect(ruinBar(s, p)).toBeTruthy();
+    const t = game(), q = foe(t); M.beginPlot(t, q, 'client'); expect(ruinBar(t, q)).toMatch(/one plot/); expect(offers(t)).toEqual([]);
+  });
+  it('brings a column down on his board, is certain, and is spent once', () => {
+    const s = game(), p = foe(s); ruinHim(s, p); expect(strokes(s, 0).some((x) => x.id === 'held')).toBe(false);
+    hold(s, p, 3); const x = strokes(s, 0)[0]; expect(x).toMatchObject({ id: 'held', p: 1 }); expect(x.name).toContain(holdName(s, p));
+    const dice = JSON.stringify(s.rng); expect(boardStrike(s, 'held', 0)).toBe(true); expect(JSON.stringify(s.rng)).toBe(dice);
+    expect((certamenOf(s)!.b as { hp: number[] }).hp[0]).toBe(0); expect(dirtW(s, p)).toBe(0); expect(s.player.actionsLeft).toBe(2); expect(strokes(s, 1).some((y) => y.id === 'held')).toBe(false);
+  });
+  it('helps on the stair, the scales and in the streets as well', () => {
+    for (const key of ['ear', 'street', 'match'] as const) for (let seed = 1; seed < 20; seed++) {
+      const s = game(seed), o = allOffers(s).find((y) => y.key === key && y.foe && s.people[y.foe]); if (!o) continue;
+      begin(s, o); const c = certamenOf(s)!, p = s.people[c.foe]; if (c.foeP) continue; hold(s, p, 2); const was = JSON.stringify(c.b); expect(boardStrike(s, 'held'), key).toBe(true); expect(JSON.stringify(c.b)).not.toBe(was); expect(c.last).not.toMatch(/undefined|NaN/); break;
+    }
+  });
+  it('is a sixth move on the day of the vote, and is believed in the canvass', () => {
+    const s = sampleGame('poll', 3)!, g = petitio(s)!, d = g.day!, i = d.ids.findIndex((id, n) => n > 0 && !!s.people[id] && !d.in.includes(id)), p = s.people[d.ids[i]];
+    expect(dayStrokes(g, s)).not.toContain('dirt'); hold(s, p, 3); expect(dayStrokes(g, s)).toContain('dirt'); expect(dayStroke(s, 'dirt', i)).toMatchObject({ gain: 9, aim: 'man' }); expect(dayStroke(s, 'dirt', i).p).toBeCloseTo(0.9);
+    const was = d.d[i], mine = d.d[0]; expect(dayStrike(s, 'dirt', i)).toBe(true); expect(d.said!.ok ? d.d[i] : d.d[0]).toBe(d.said!.ok ? was - 9 : mine - 2); expect(dirtW(s, p)).toBe(0); expect(dayStrokes(g, s)).not.toContain('dirt');
+    expect(blackenChance(s, p.id)).toBeLessThan(1); hold(s, p, 1); expect(blackenChance(s, p.id)).toBe(1);
   });
 });
 

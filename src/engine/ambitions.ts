@@ -4,6 +4,7 @@ import type { GameState } from './types';
 import { clericHouse } from '../data/contemporaries';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
+import { vowOf } from './propositumState';
 import { isWard } from './childState';
 import { honourAge } from './honourAge';
 import { age, gentes, honours, log, netWorth, ownTriumphs, player, stat, yearLabel } from './util';
@@ -178,7 +179,7 @@ Object.assign(EVENTS, { ambition_done: done });
 ACTIONS.push({
   id: 'choose_ambition', name: 'Set Your Heart on Something', category: 'self', ap: 0,
   desc: 'Choose a personal ambition: a goal of your own, with its progress shown on your character page, a reward at each third of the way and a greater one at the end. Costs no action. Choosing anew abandons the old one.',
-  visible: (s) => !isWard(s) && !s.player.soldier,
+  visible: (s) => !isWard(s) && !s.player.soldier && !(s.quies && vowOf(s)), // a man who is played has said what he wants, and wants one thing (R724)
   gain: (s) => {
     const a = s.player.ambition;
     if (!a) return 'You have no ambition yet.';

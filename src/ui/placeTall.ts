@@ -563,7 +563,7 @@ const fits = (v: PlaceView, k: ThingKind): boolean => (/^(letter|scroll|sword)$/
 export type Self = 'man' | 'boy' | 'soldier';
 /** who fills the picture: the people and things of the telling (ui/castWords.ts), or an empty place behind a large face */
 export interface Company { troupe?: Troupe; self?: Self; empty?: boolean; /** the sheet cut across the heads and hands, for the low picture of a phone */ low?: boolean; /** the player's own looks */ me?: MeLook }
-const self = (v: PlaceView, k: Self, x: number, y: number): string => (k === 'boy' ? his(near(kid(0, 0, 1, 'toga', false, 'down'), at(y)).replace(/^<g transform="[^"]*">/, `<g transform="translate(${x} ${y}) scale(${n(at(y))})">`), x, y, at(y) * 0.7) : k === 'soldier' ? his(set(F.warrior({ ...ages(v)[0], shield: 'none', arm: 'none', helm: isHim() ? 'bare' : 'hair', stride: 0.5, ...(isHim() ? { own: hisDress({}).own, beard: false } : {}) }) + look(0, hisChin(false)), x, y, at(y)), x, y, at(y)) : you(v, x, y, 'fold'));
+const oneself = (v: PlaceView, k: Self, x: number, y: number): string => (k === 'boy' ? his(near(kid(0, 0, 1, 'toga', false, 'down'), at(y)).replace(/^<g transform="[^"]*">/, `<g transform="translate(${x} ${y}) scale(${n(at(y))})">`), x, y, at(y) * 0.7) : k === 'soldier' ? his(set(F.warrior({ ...ages(v)[0], shield: 'none', arm: 'none', helm: isHim() ? 'bare' : 'hair', stride: 0.5, ...(isHim() ? { own: hisDress({}).own, beard: false } : {}) }) + look(0, hisChin(false)), x, y, at(y)), x, y, at(y)) : you(v, x, y, 'fold'));
 /** the low picture of a phone is cut below a man's shoulders: a child in it is lifted, or nothing is seen of him but his hair */
 const lifted = (low: boolean | undefined, d: string): string => (low ? `<g transform="translate(0 -52)">${d}</g>` : d);
 function company(v: PlaceView, c: Company): string {
@@ -571,7 +571,7 @@ function company(v: PlaceView, c: Company): string {
   const folk = t.who.filter((k) => k !== 'crowd'), spots: [number, number, boolean][] = keeps ? [[214, 806, true], [128, 792, false]] : folk.length > 1 ? [[272, 880, true], [350, 812, true]] : [[284, 876, true]];
   const behind = t.who.includes('crowd') && !keeps ? [30, 92, 158, 226, 296, 362].map((x, i) => set(F.citizen({ cloth: ['toga2', 'edge', 'toga'][i % 3], arm: i % 2 ? 'fold' : 'down', head: i === 3 ? 'bald' : 'bare' }), x, 770 + (i % 2) * 10, 1.65, x > 200)).join('') : '';
   const thing = t.thing && fits(v, t.thing) ? object(h, t.thing, [keeps ? 330 : 196, floor, false]) : '', far = /^(horse|mule|ox)$/.test(t.thing ?? '');
-  return behind + (far ? thing : '') + folk.map((k, i) => lifted(c.low && k === 'boy', person(h, k, spots[i], i))).reverse().join('') + (keeps ? '' : lifted(c.low && c.self === 'boy', self(v, c.self ?? 'man', 104, 886))) + (far ? '' : thing);
+  return behind + (far ? thing : '') + folk.map((k, i) => lifted(c.low && k === 'boy', person(h, k, spots[i], i))).reverse().join('') + (keeps ? '' : lifted(c.low && c.self === 'boy', oneself(v, c.self ?? 'man', 104, 886))) + (far ? '' : thing);
 }
 const made = new Map<string, string>();
 /** The tall plate of a place, kept once drawn. The second drawing of a place (`turn`) is the same sheet from its other side. */

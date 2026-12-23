@@ -2,6 +2,8 @@
 import { createNewGame } from './newgame';
 import { scheduleTrial, trialChance } from './courts';
 import { openContio, openCourt, openCuria } from './oratio';
+import { openDay, openPetitio } from './comitia';
+import { pollYear, toPolls } from './romanYear';
 import type { GameState } from './types';
 import { beginBattle } from './battle';
 import { setColour } from './circus';
@@ -11,9 +13,9 @@ import { hold } from './indicia';
 import { beginPlot } from './machinae';
 import { inRomeNow } from './presence';
 import { giveCommand } from './military';
-import { age, player } from './util';
+import { age, player, seatsFor } from './util';
 
-export type SampleId = 'acies' | 'ranks' | 'curia' | 'court' | 'contio' | 'circus' | 'plot';
+export type SampleId = 'acies' | 'ranks' | 'curia' | 'court' | 'contio' | 'circus' | 'plot' | 'poll';
 export const SAMPLES: readonly { id: SampleId; name: string; say: string }[] = [
   { id: 'acies', name: 'The battle', say: 'command two legions against Hannibal' },
   { id: 'ranks', name: 'The front rank', say: 'one shield in the line, in Spain' },
@@ -22,6 +24,7 @@ export const SAMPLES: readonly { id: SampleId; name: string; say: string }[] = [
   { id: 'circus', name: 'The Circus', say: 'four teams, seven laps, and your money' },
   { id: 'plot', name: 'A plot of yours', say: 'four months to ruin a man, or be found out' },
   { id: 'contio', name: 'The Rostra', say: 'ask the crowd for the praetorship' },
+  { id: 'poll', name: 'The election', say: 'watch the centuries vote, and move them' },
 ];
 
 /** A battle, from the general's horse or from the front rank. */
@@ -77,7 +80,7 @@ export function sampleGame(id: SampleId, seed: number): GameState | undefined {
     foe.opinion = -40; pc.traits = ['deceitful']; hold(s, foe, 2);
     const f = Object.values(s.people).find((p) => p.alive && p.senator && p.gender === 'm' && p.familyId !== foe.familyId && p.familyId !== s.playerFamilyId && inRomeNow(s, p));
     if (f) { f.opinion = 50; addBond(s, 'amicitia', f.id, 'the year you served together'); }
-    return beginPlot(s, foe, 'ruin') ? s : undefined;
+    return beginPlot(s, foe, 'client') ? s : undefined;
   }
   if (id === 'court') {
     scheduleTrial(s, { charge: 'repetundae', prosecutorId: foe.id, defendantId: s.playerId, playerRole: 'defendant', strength: 0.5 });
@@ -90,6 +93,16 @@ export function sampleGame(id: SampleId, seed: number): GameState | undefined {
   if (id === 'curia') {
     s.senate.motion = { id: 'sample', lawId: 'lex_agraria', title: 'Lex Agraria', proposerId: foe.id, support: { optimates: 0.3, moderates: 0.48, populares: 0.65 }, route: 'senate', kind: 'law', debateRound: 0, playerSpoke: false, playerLobbied: 0 };
     return openCuria(s, 'for') && s;
+  }
+  if (id === 'poll') {
+    while (toPolls(s) !== 0) s.month = (s.month + 1) % 12;
+    pc.offices = [{ office: 'military_tribune', year: s.year - 14 }, { office: 'quaestor', year: s.year - 10 }, { office: 'aedile', year: s.year - 5 }];
+    s.player.candidacy = { office: 'praetor', year: pollYear(s), effort: 8, spent: 0, endorsements: [] };
+    if (!openPetitio(s) || !openDay(s)) return undefined;
+    // he stands level with the last man in
+    const d = s.player.candidacy.play!.day!, line = [...d.b.slice(1)].sort((a, b) => b - a)[seatsFor(s, 'praetor') - 1];
+    d.b[0] = line ?? d.b[0];
+    return s;
   }
   s.player.candidacy = { office: 'praetor', year: s.year, effort: 5, spent: 0, endorsements: [] };
   return openContio(s) && s;

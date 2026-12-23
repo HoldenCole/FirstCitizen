@@ -23,7 +23,7 @@ import { play } from './sound';
 import { store } from './store';
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
-const still = (): boolean => document.documentElement.hasAttribute('data-still') || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+export const still = (): boolean => document.documentElement.hasAttribute('data-still') || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const heads = (o: Oratio) => o.benches.reduce((a, b) => a + b.n, 0);
 
 /** What is still to be read of a day that is over. */
@@ -65,7 +65,7 @@ function settle(s: GameState): void {
 }
 
 /** The sheet for the room there is. */
-function usePhone(): boolean {
+export function usePhone(): boolean {
   const see = () => typeof innerWidth === 'number' && innerWidth <= 720;
   const [p, set] = useState(see);
   useEffect(() => { const f = () => set(see()); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []);
@@ -198,7 +198,7 @@ const pc100 = (x: number) => `${(x * 100).toFixed(2)}%`;
 function gain(n: number, d: number, one: boolean): string { const v = one ? Math.round(d * 100) : Math.round(d * n); return v ? `${v > 0 ? '+' : '−'}${Math.abs(v)}` : d > 0 ? '+½' : '−½'; }
 function promise(o: Oratio, d: number[]): string { const m = d.reduce((a, x, i) => a + x * o.benches[i].n, 0), few = heads(o) <= 10; return few ? `${m < 0 ? '−' : '+'}${Math.abs(Math.round((m / heads(o)) * 100))}% of the room` : `${m < 0 ? '−' : '+'}${Math.abs(Math.round(m))} men`; }
 
-const Strokes = ({ n, of }: { n: number; of: number }) => <svg class="or-strokes" width={of * 8} height="14" viewBox={`0 0 ${of * 8} 14`} aria-hidden="true">{Array.from({ length: of }, (_, i) => <path key={i} d={`M ${i * 8 + 5} 1 L ${i * 8 + 3} 13`} class={i < n ? 'full' : 'gone'} />)}</svg>;
+export const Strokes = ({ n, of }: { n: number; of: number }) => <svg class="or-strokes" width={of * 8} height="14" viewBox={`0 0 ${of * 8} 14`} aria-hidden="true">{Array.from({ length: of }, (_, i) => <path key={i} d={`M ${i * 8 + 5} 1 L ${i * 8 + 3} 13`} class={i < n ? 'full' : 'gone'} />)}</svg>;
 /** the water clock that measures a speech */
 const Clock = ({ left }: { left: number }) => (
   <svg class="or-water" width="18" height="24" viewBox="0 0 18 24" aria-hidden="true"><path class="w" d={`M ${2 + (1 - left) * 4} ${3 + (1 - left) * 15} H ${16 - (1 - left) * 4} L 12 18.5 H 6 Z`} /><path d="M 1.5 1.5 H 16.5 L 12 18.5 H 6 Z M 9 19 V 23" /></svg>
@@ -241,7 +241,7 @@ function Hall({ s, o, room, foe, step, walk, children }: { s: GameState; o: Orat
     </div>
   );
 }
-function Someone({ s, p, x, y, k, flip, arm, cls }: { s: GameState; p: Person; x: number; y: number; k: number; flip?: boolean; arm: Drape['arm']; cls: string }) {
+export function Someone({ s, p, x, y, k, flip, arm, cls }: { s: GameState; p: Person; x: number; y: number; k: number; flip?: boolean; arm: Drape['arm']; cls: string }) {
   const me = useMemo(() => meOf(s, p), [p.id, s.year, store.prefs.portraits]);
   const art = useMemo(() => citizen({ own: { hair: me.hair, beard: me.beard }, border: me.rank === 'border', stripe: me.rank === 'stripe', arm }), [me, arm]);
   return <g class={cls} style={{ transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)` }}>{cls === 'or-you' && <path class="or-mine" d={`M ${-26 * k} 4 C ${-8 * k} 9 ${12 * k} 9 ${28 * k} 3`} />}<g transform={`scale(${flip ? -k : k} ${k})`} style={colours(me)} dangerouslySetInnerHTML={{ __html: art }} /></g>;
