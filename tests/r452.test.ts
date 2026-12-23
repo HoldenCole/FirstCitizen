@@ -27,6 +27,8 @@ const game = (scenario: string, seed = 7): GameState => {
   s.pending = [];
   return s;
 };
+/** The years after 44 BC in a game begun before: Caesar died on the Ides, and his heirs share the world (R601). */
+const idesPast = (s: GameState): GameState => { for (const p of Object.values(s.people)) if (p.hist === 'caesar') { p.alive = false; p.deathYear = -44; } return s; };
 const RIV: Record<string, RivalryDef> = Object.fromEntries(RIVALRIES.map((r) => [r.id, r]));
 const texts = (s: GameState): string[] => s.log.map((l) => l.text);
 const reroll = (s: GameState, k: number) => { s.rng = (k * 2654435761) >>> 0 || 1; };
@@ -230,7 +232,7 @@ describe('R452: history\'s wars come in their years, with their sides, kings and
   });
 
   it('Herod\'s Arabian war, 32–31 BC, on Antony\'s orders, won near Philadelphia in July 31', () => {
-    const s = game('catiline', 5);
+    const s = idesPast(game('catiline', 5));
     months(s, -33, -31);
     const win = windowOf('nabataea_judaea', -32);
     const begun = s.log.find((l) => l.text === win.begin)!;
@@ -305,7 +307,7 @@ describe('R452: the news tells only wars that are fought', () => {
   it('Herod the fugitive from the Parthians is crowned only after the Parthians have come: Saxa killed in March, Jerusalem taken in July 40 BC (I6)', () => {
     let seen = 0;
     for (let seed = 1; seed <= 4; seed++) {
-      const s = game('catiline', seed);
+      const s = idesPast(game('catiline', seed));
       if (!Object.values(s.people).some((p) => p.hist === 'antony' && p.alive)) continue;
       s.player.inRome = false; // away from Rome: the visit is told in a line
       for (let m = 0; m < 12; m++) {
@@ -331,7 +333,7 @@ describe('R452: the news tells only wars that are fought', () => {
   it('a player who governs Syria in 40 BC does not read that Decidius Saxa governed it and was killed', () => {
     const n = FOREIGN_NEWS.find((x) => x.id === 'pacorus_syria')!;
     const told = (governor: boolean) => {
-      const s = game('catiline', 3);
+      const s = idesPast(game('catiline', 3));
       s.year = -40; s.month = n.month!; s.flags.foreignYear = -40;
       if (governor) s.player.command = { province: 'syria', legions: 2, loyalty: 50, untilYear: -38, extorted: 0, months: 6 } as unknown as Command;
       foreignMonthly(s);
