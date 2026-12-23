@@ -180,7 +180,7 @@ function Himself({ s, p }: { s: GameState; p: Person }) {
           <Kin s={s} p={p} shown={near.map((x) => x.p.id)} />
         </section>
         <section class="who-part"><h3>Your gifts</h3><Gifts p={p} s={s} /></section>
-        <Fold id="who-moves" name="Your moves" note={moves.length ? `${moves.length} that your life has given you` : 'none yet'}>
+        <Fold id="who-moves" name="Your moves" note={moves.length ? `given you by your life: ${moves.length}` : 'none yet'}>
           {moves.length ? <ul class="stances">{moves.map((a) => <li key={a.id}><b>{a.name}</b>, {whereOf(a)} ({a.from}): {a.use}.</li>)}</ul> : <p class="small muted">A wound, a father who was consul, a man who owes you: each is a move on a great day.</p>}
         </Fold>
         <Fold id="who-known" name="Men you have known" note={known.length ? `${known.length} who may come back` : 'none yet'}>
