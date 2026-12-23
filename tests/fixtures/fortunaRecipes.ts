@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { castFor, fits } from '../../src/engine/fortuna';
 import { EVENTS } from '../../src/engine/events';
-import { FORTUNA } from '../../src/data/fortuna/index';
+import { FILES, FORTUNA } from '../../src/data/fortuna/index';
 import type { Fors } from '../../src/data/fortuna/types';
 import { build, type Recipe } from './eventStates';
 
@@ -29,6 +29,28 @@ const PLACES: { me: Bag; player?: Bag; d?: Bag; age?: number }[] = [
   { me: { senator: true }, d: { '@princeps': 1 } },
   { me: { senator: false }, age: 12 },
 ];
+const SOLDIER = { renown: 10, regard: 40, bond: 40, campaigns: 2, wounds: 0, enlistedYear: -90, comrades: ['Publius Numisius, called Lucky', 'Sextus Vettius, called the Greek', 'Gaius Rubrius, called Sparrow'], lastFight: 0 };
+const post = (rank: number, province: string): { me: Bag; player: Bag } => ({ me: { senator: false }, player: { inRome: false, money: 200, soldier: { ...SOLDIER, rank, province } } });
+const away = (sflags: Bag, more: Bag = {}): { me: Bag; player: Bag; d: Bag } => ({ me: { senator: false, ...more }, player: { inRome: false }, d: { sflags } });
+/** the stations of R727: ranks and officers with their tent, a governor, a man of the shore, the road, the ship and the school, a freedman, an ally at home and in Rome, a ward */
+const FAR: typeof PLACES = [
+  post(0, 'macedonia'), post(0, 'pannonia'), post(4, 'pannonia'),
+  ...['asia', 'gallia_transalpina'].map((province) => ({ me: { senator: true }, player: { inRome: false, command: { province, legions: 2, loyalty: 60, untilYear: 9000, extorted: 0 } } })),
+  away({ exsAt: 'rhodes' }, { exiled: true, exiledUntil: 9000 }), away({ seasonAt: 'rhodes', seasonWho: '@me' }), { ...away({}), player: { inRome: false, schooling: { course: 'philosophy_stoa', months: 1 } } },
+  { me: { senator: false }, player: { money: 80, properties: [], generation: 1 }, d: { sflags: { background: 'libertus' }, flags: { equestrian: null } } },
+  { me: { senator: true }, d: { sflags: { background: 'socius' } } }, { me: { senator: false, citizen: false }, player: { postsHeld: ['praef_annonae'] }, d: { sflags: { background: 'socius' } } }, { me: { senator: false }, d: { sflags: { background: 'provincial' } } },
+  { me: { senator: false }, player: { household: [{ id: 'sv1', name: 'Dama', role: 'nomenclator', skill: 4, loyalty: 50, freed: false, since: 0 }] } }, { me: { senator: false, health: 60 } },
+  { me: { senator: false, citizen: false }, player: { postsHeld: ['praef_annonae'] }, d: { sflags: { background: 'socius' }, flags: { peregrinus: 1 } } },
+  { me: { senator: false }, age: 10, player: { friends: ['xe'] }, d: { sflags: { ward: '@me', guardian: 'xf' } } },
+];
+/** and the years that only some of them have */
+const RARE: [string, number][] = [['hannibal', -211], ['hannibal', -183], ['gracchi', -155], ['gracchi', -150], ['gracchi', -125], ['catiline', -60], ['nero', 60], ['trajan', 90], ['decius', 250], ['decius', 260], ['diocletian', 272], ['constantine', 350], ['constantine', 380]];
+const HOME = [...PLACES.slice(0, 3), ...FAR.slice(12, 14), FAR[8]];
+const STATION: Record<string, typeof PLACES> = {
+  soldier: FAR.slice(0, 3), ripa: FAR.slice(1, 2), dux: FAR.slice(2, 5), poor: FAR.slice(8, 9), libertus: FAR.slice(8, 9), socius: [...FAR.slice(9, 11), FAR[14]], municeps: FAR.slice(11, 12),
+  province: FAR.slice(3, 5), exile: FAR.slice(5, 6), viator: [FAR[6], PLACES[1]], student: FAR.slice(7, 8), throne: PLACES.slice(6, 7), aula: PLACES.slice(6, 7),
+  ward: [FAR[15], ...HOME], puer: [FAR[15], ...HOME], hannibal: HOME, republic: HOME, caesars: HOME, crisis: HOME, empire: HOME,
+};
 const strings = (): string[] => [...new Set(['common', 'senator', 'pecunia', 'domus', 'urbs', 'soldier', 'poor', 'abroad', 'throne', 'ward', 'ages', 'manus'].flatMap((f) => { try { return [...readFileSync(new URL(`${f}.ts`, DATA), 'utf8').matchAll(/keep\(s, '((?:[^'\\]|\\.)*)'\)/g)].map((m) => m[1].replace(/\\'/g, '\'')); } catch { return []; } }))];
 const HADS = ['', '0+', '1+', '2+', '0-', '1-', '2-'];
 
@@ -42,11 +64,18 @@ function holds(r: Recipe, f: Fors): Recipe['c'] | undefined {
 }
 export function recipeFor(f: Fors, kept = strings()): Recipe | undefined {
   const near = FORTUNA.filter((x) => x.set === f.set && x !== f).map((x) => x.id);
-  for (const [sc, y] of YEARS) for (const pl of PLACES) for (const month of [2, 7, 9, 11]) for (const h of HADS) for (const all of [true, false]) {
+  const file = Object.keys(FILES).find((k) => FILES[k].includes(f)) ?? '', at = STATION[file];
+  if (!at) return find(f, kept, near, YEARS, PLACES);
+  // its own station, in the years that its `when` lets through, with all that came before it or only the first of its set
+  const years = [...YEARS, ...RARE], one = near.slice(0, 1);
+  return find(f, kept, near, years, at, [2, 7]) ?? find(f, kept, one, years, at, [2, 7]) ?? find(f, kept, [], years, at);
+}
+function find(f: Fors, kept: string[], near: string[], years: typeof YEARS, places: typeof PLACES, months = [2, 7, 9, 11]): Recipe | undefined {
+  for (const [sc, y] of years) for (const pl of places) for (const month of months) for (const h of HADS) for (const all of [true, false]) {
     if (!all && !h && month !== 2) continue;
     const princeps = !!pl.d?.['@princeps'];
     const make = (had: string[], keep: string[], who: Bag[], props: unknown[], m = month): Recipe => ({
-      id: f.id, sc, y, c: {}, d: { month: m, ...(princeps ? { princepsId: '@me' } : {}), player: { money: 20000, inRome: true, properties: props, ...pl.player }, fortuna: { man: '@me', from: 0, sets: f.set ? [f.set] : [], had: Object.fromEntries(had.map((id) => [id, h])), ...(keep.length ? { kept: keep } : {}) } },
+      id: f.id, sc, y, c: {}, d: { month: m, ...(princeps ? { princepsId: '@me' } : {}), ...(pl.d?.sflags ? { sflags: pl.d.sflags } : {}), ...(pl.d?.flags ? { flags: pl.d.flags } : {}), player: { money: 20000, inRome: true, properties: props, ...pl.player }, fortuna: { man: '@me', from: 0, sets: f.set ? [f.set] : [], had: Object.fromEntries(had.map((id) => [id, h])), ...(keep.length ? { kept: keep } : {}) } },
       me: { birthYear: y - (pl.age ?? 40), dignitas: 60, ...pl.me, ...(who.some((p) => p.id === 'xw') ? { spouseId: 'xw' } : {}), childrenIds: who.filter((p) => p.fatherId).map((p) => p.id) },
       pl: who, fam: who.some((p) => p.familyId === 'yf') ? [{ id: 'yf', nomen: 'Fulvius', headId: 'xf' }] : [],
     });
@@ -58,7 +87,7 @@ export function recipeFor(f: Fors, kept = strings()): Recipe | undefined {
     // cut it down
     const cut = <T>(l: T[], good: (x: T[]) => boolean): T[] => { if (good([])) return []; let out = l; for (const x of l) { const t = out.filter((z) => z !== x); if (good(t)) out = t; } return out; };
     had = cut(had, (x) => ok(x, keep, who, props)); keep = cut(keep, (x) => ok(had, x, who, props)); props = cut(props, (x) => ok(had, keep, who, x));
-    const need = Object.values(more); who = cut(who, (x) => need.every((n) => x.some((p) => p.id === n)) && ok(had, keep, x, props));
+    const need = [...Object.values(more), ...(pl.player?.friends ? ['xf', 'xe'] : [])]; who = cut(who, (x) => need.every((n) => x.some((p) => p.id === n)) && ok(had, keep, x, props));
     const r = { ...make(had, keep, who, props), c: more as Recipe['c'] }, c = holds(r, f)!;
     // the scene's own people, by the ids of the recipe
     const s = build(r);
