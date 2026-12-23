@@ -149,10 +149,10 @@ describe('what it does to his life', () => {
     expect(won).toBeGreaterThan(0);
     const s = recruit(); resolveEvent(s, 0); expect(s.pugna).toBeUndefined(); expect(s.flags.pugnaAt).toBeUndefined();
   });
-  it('walls and ships keep their scenes', () => {
+  it('a great day at a wall is a siege of its own, not a field (R732)', () => {
     const wall = Object.keys(EVENTS).filter((id) => /^hwc_/.test(id));
     expect(wall.length).toBeGreaterThan(10);
-    const s = chapter('jewish', 'jerusalem', 70, HIST_BY_ID.jewish.province); expect(battleKind(s)).toBeUndefined();
+    const s = chapter('jewish', 'jerusalem', 70, HIST_BY_ID.jewish.province); expect(battleKind(s)).toBe('siege');
   });
   it('no line in a game is longer than twelve words', () => {
     const words = (t: string) => t.split(/\s+/).length;

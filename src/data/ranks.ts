@@ -136,7 +136,7 @@ export const ACTION_BANDS: Record<keyof typeof ACTION_ROLES, string> = {
   GROWN: `leave_school study_rhetoric train_arms study_philosophy manage_estates cultivate_informants spouse_salon propose_law carry_bill govern extort
     drill give_battle ext_letter ext_gift ext_news ext_commend ext_debt ext_secret sacrifice consult_haruspex watch_skies
     pontifical_ruling sibylline_oracle sacred_feast take_auspices paint_sign vow_temple join_cult abroad_letter provincial_works
-    campaign_march campaign_forage campaign_siege winter_quarters levy_auxiliaries consul_agenda consul_levy censor_lectio
+    campaign_march campaign_forage campaign_siege campaign_storm winter_quarters levy_auxiliaries consul_agenda consul_levy censor_lectio
     censor_contracts censor_princeps lay_down_command estate_orders keep_parentalia keep_megalesia keep_october keep_saturnalia
     keep_compitalia intercalate rex_auxilia write_memoirs raise_temple incubation serve_church choose_patron attend_instruction
     aid_christians religious_edict state_cult pilgrimage near_talk near_counsel near_gift near_grant near_promise near_peace

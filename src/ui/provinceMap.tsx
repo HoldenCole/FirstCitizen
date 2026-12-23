@@ -543,8 +543,8 @@ function SelCard({ s, body, orders, onClose }: { s: GameState; body: TipBody; or
 // what each kind of thing on the map lets you order (the engine decides which are open)
 const SEAT_ORDERS = ['govern', 'hold_assizes', 'provincial_works', 'extort', 'seek_prorogation', 'take_auspices', 'vow_temple'];
 const TOWN_ORDERS = ['hold_assizes', 'provincial_works'];
-const ARMY_ORDERS = ['give_battle', 'campaign_march', 'campaign_forage', 'campaign_siege', 'winter_quarters', 'drill', 'levy_auxiliaries', 'take_auspices'];
-const FOE_ORDERS = ['give_battle', 'campaign_march', 'campaign_siege', 'campaign_forage'];
+const ARMY_ORDERS = ['give_battle', 'campaign_march', 'campaign_forage', 'campaign_siege', 'campaign_storm', 'winter_quarters', 'drill', 'levy_auxiliaries', 'take_auspices'];
+const FOE_ORDERS = ['give_battle', 'campaign_march', 'campaign_siege', 'campaign_storm', 'campaign_forage'];
 
 type Sel = { kind: 'place' | 'battle' | 'work'; i: number; id?: string } | { kind: 'army' | 'winter' | 'front' | 'foe' | 'raid' | 'house' | 'ranks' | 'siege' } | { kind: 'court'; id: string };
 const sameSel = (a: Sel | undefined, b: Sel): boolean => !!a && a.kind === b.kind && ('i' in a ? a.i : -1) === ('i' in b ? b.i : -1) && (a.kind !== 'court' || (b.kind === 'court' && a.id === b.id));
@@ -799,7 +799,7 @@ function ProvinceMap({ s, id }: { s: GameState; id: string }) {
     if (p === capital && ps?.works.length) selBody = { ...selBody, lines: [...selBody.lines, ['Works', ps.works.map((w) => w.name).join(', ')]] };
   } else if (sel?.kind === 'army' || sel?.kind === 'winter' || sel?.kind === 'front') { selBody = sel.kind === 'army' ? armyTip : sel.kind === 'winter' ? winterTip : frontTip; selOrders = ARMY_ORDERS; }
   else if (sel?.kind === 'foe') { selBody = foeTip; selOrders = myWar ? FOE_ORDERS : undefined; }
-  else if (sel?.kind === 'siege') { selBody = siegeTip; selOrders = ['campaign_siege', 'campaign_forage']; }
+  else if (sel?.kind === 'siege') { selBody = siegeTip; selOrders = ['campaign_siege', 'campaign_storm', 'campaign_forage']; }
   else if (sel?.kind === 'house') { selBody = houseTip; selOrders = cmd ? SEAT_ORDERS : staff ? ['staff_duty'] : undefined; }
   else if (sel?.kind === 'ranks') { selBody = ranksTip; selOrders = soldier ? ACTIONS.filter((a) => a.category === 'camp').map((a) => a.id) : staff ? ['staff_duty'] : undefined; }
   else if (sel?.kind === 'raid') selBody = raidTip;

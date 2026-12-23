@@ -12,6 +12,7 @@ describe('R721: a scene by itself, from the title', () => {
     for (let seed = 1; seed <= 12; seed++) {
       const s = sampleGame(x.id, seed * 7919);
       if (x.id === 'acies' || x.id === 'ranks') { expect(battleKind(s!)).toBe(x.id === 'acies' ? 'legions' : 'ranks'); expect(foregone(s!)).toBe(false); expect(beginPugna(s!)).toBeTruthy(); continue; }
+      if (x.id === 'siege' || x.id === 'wall') { expect(battleKind(s!)).toBe('siege'); expect(foregone(s!)).toBe(false); expect(beginPugna(s!)!.b!.plan.length).toBe(2); continue; } // R732
       if (x.id === 'circus') { const d = s!.circus!.day!; expect(d.phase).toBe('before'); expect(Math.max(...d.odds)).toBeLessThan(0.8); expect(before(s!, 'sit', 0)).toBe(true); expect(lapWith(s!, { k: 'watch', t: 0 })).toBe(true); continue; }
       if (x.id === 'plot') { const m = plotNow(s!)!; expect(m.step).toBe(0); expect(waysNow(s!, m).length).toBeGreaterThanOrEqual(3); expect(quickOdds(s!, m)).toBeLessThan(0.8); continue; }
       if (x.id === 'poll') { const c = dayChance(s!); expect(c).toBeGreaterThan(0.15); expect(c).toBeLessThan(0.9); expect(strike(s!, 'word')).toBe(true); expect(callNext(s!)).toBe(true); continue; } // the election (R722)
