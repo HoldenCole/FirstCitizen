@@ -1,6 +1,7 @@
 import { openContio } from '../engine/oratio';
 import { settleTold } from '../engine/race';
 import { toCircus } from './circusGame';
+import { PetitioBoard } from './comitia';
 import { shutIn } from '../engine/malaTempora';
 import { WHY_SHORT } from '../data/malaTempora';
 import { sentences } from '../engine/brevis';
@@ -222,6 +223,7 @@ export function Overview({ s }: { s: GameState }) {
   const title = pc.currentOffice ? OFFICES[pc.currentOffice].name : cap(standingTitle(s, pc));
   return (
     <div>
+      <PetitioBoard s={s} />
       <Hall s={s} />
       <div class="ov-under"><div>
       <HonosCount s={s} />
@@ -684,7 +686,7 @@ export function Career({ s }: { s: GameState }) {
       <div class="card">
         <h3>Elections — {monthsFor(s.year)[pollMonth(s)]} {yearLabel(marchYear(addYears(pollYear(s), 1)) ? addYears(pollYear(s), 1) : s.year)}</h3>
         {cand ? (
-          <ElectionRace s={s} office={cand.office} />
+          <>{cand.play && <PetitioBoard s={s} />}<ElectionRace s={s} office={cand.office} /></>
         ) : (
           <>
             <p>{nextLine}</p>

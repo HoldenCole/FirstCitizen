@@ -163,6 +163,8 @@ class Store {
   stageSaid?: import('./stage').StageSaid;
   /** the end of a trial, a debate or a speech that was played, till it is read (ui/oratio.tsx) */
   oratioEnd?: import('./oratio').OratioEnd;
+  /** the end of an election that was played, till it is read (ui/comitia.tsx) */
+  comitiaEnd?: import('./comitia').ComitiaEnd;
   /** a battle that is over, until it is read (ui/fieldGame.tsx) */
   fieldEnd?: import('./fieldGame').FieldEnd;
   /** The ring of deeds that is open (ui/ring.tsx): round a person or a place, and where on the screen. */
@@ -261,7 +263,7 @@ class Store {
     this.personId = undefined;
     this.lastResult = undefined; this.waiting = [];
     this.stageSaid = undefined;
-    this.oratioEnd = undefined; this.fieldEnd = undefined;
+    this.oratioEnd = undefined; this.comitiaEnd = undefined; this.fieldEnd = undefined;
     this.toasts = [];
     this.vote = 'unset';
     this.commit();
@@ -393,7 +395,7 @@ class Store {
   }
   /** Notes wait while something needs an answer or a result is being read, and their time runs only once they are seen. */
   get notesWait(): boolean {
-    return !!this.question || !!this.turned || !!this.game && (!!this.lastResult || !!this.stageSaid?.ended || !!this.fieldEnd || !!this.oratioEnd || !!this.game.oratio || !!this.game.circus?.day || !!this.game.gameOver || this.game.pending.length > 0);
+    return !!this.question || !!this.turned || !!this.game && (!!this.lastResult || !!this.stageSaid?.ended || !!this.fieldEnd || !!this.oratioEnd || !!this.comitiaEnd || !!this.game.player?.candidacy?.play?.day || !!this.game.oratio || !!this.game.circus?.day || !!this.game.gameOver || this.game.pending.length > 0);
   }
   dismiss(id: number) {
     if (!this.toasts.some((t) => t.id === id)) return;

@@ -1,0 +1,43 @@
+/* The election that is played (ui/comitia.tsx, R722): the canvass on your page, and the day of the vote. It stands on the
+   sheets of the count (honos.css) and of the game of words (oratio.css). */
+.pt-head { text-align: center; } .pt-head h3 { font-size: 1.4rem; } .pt-head p { font-size: 1rem; line-height: 1.4; }
+.pt-line { display: flex; justify-content: center; margin: 14px 0 4px; }
+.pt-man { flex: 0 1 9.5rem; display: flex; flex-direction: column; align-items: center; background: none; border: 0; border-bottom: 2px solid transparent; padding: 0 6px 5px; font: inherit; color: var(--ink); text-align: center; min-width: 0; position: relative; }
+button.pt-man { cursor: pointer; } button.pt-man:hover b, .pt-man.on b { color: var(--rubric); } .pt-man.on { border-bottom-color: var(--rubric); }
+.pt-man b { font-family: var(--head); font-weight: 400; font-size: 1.1rem; line-height: 1.15; margin-top: 4px; } .pt-man.me b { color: var(--rubric); } .pt-man small { font-size: .88rem; color: var(--ink-2); }
+/* the line under the last man who is in */
+.pt-man.last { margin-right: 26px; } .pt-man.last::after { content: ''; position: absolute; right: -14px; top: 0; bottom: 4px; width: 2px; background: var(--rubric); }
+.pt .hc-men path { fill: none; stroke: var(--ink-2); } .pt .hc-men path.up { fill: var(--rubric); stroke: var(--rubric); }
+.pt .hc-part:disabled { cursor: default; } .pt .hc-way { grid-template-columns: 215px 66px 1fr; }
+
+.pt .linkish { justify-self: start; align-self: flex-start; }
+/* the whole of it on one screen: the parts stand in a single row */
+@media (min-width: 1240px) { .hc.pt { max-width: 1130px; padding-top: 6px; } .pt .hc-parts { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px 6px; margin: 10px 0 6px; } .pt .hc-parts:has(> :nth-child(11):last-child) { grid-template-columns: repeat(11, minmax(0, 1fr)); } .pt .hc-part { justify-content: flex-start; } .pt .hc-men { height: 24px; flex: none; } .pt .hc-part span { font-size: .95rem; } .pt .hc-part small { line-height: 1.15; } .pt-line { margin: 8px 0 0; } .pt .hc-way { padding: 6px 2px; } }
+
+.cm-tally { grid-template-columns: 1fr auto; } .or .cm-tally > span:first-child, .cm-tally > span:first-child { text-align: left; }
+.cm-hall { background: var(--ts-hill); } .cm-hall .or-man { color: inherit; transition: none; }
+.cm-band { transition: transform 1s cubic-bezier(.4, 0, .4, 1), opacity 0.5s; } .cm-band.gone { opacity: 0; }
+.cm-fill { fill: var(--ts-edge); transition: transform 0.95s cubic-bezier(.3, 0, .3, 1); } .cm-tab.me .cm-fill { fill: var(--rubric); }
+.cm-half { fill: none; stroke: var(--ts-ink); stroke-width: 3; } .cm-tab.in .cm-half { stroke: var(--ts-gold); stroke-width: 7; }
+.cm-cand { position: absolute; padding: 0 2px; border: 0; background: none; font: inherit; color: var(--ink); display: flex; align-items: flex-end; justify-content: center; box-sizing: border-box; }
+.cm-name { display: block; max-width: 100%; padding: 0 7px 1px; background: color-mix(in srgb, var(--paper-hi) 90%, transparent); text-align: center; line-height: 1.12; font-size: 0.98rem; font-variant-numeric: lining-nums; border-bottom: 2px solid transparent; }
+.cm-name > * { display: block; } .cm-name b { font-family: var(--head); font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cm-name em { font-style: normal; color: var(--good); }
+.cm-cand.me b { color: var(--rubric); } .cm-cand.in .cm-name { border-bottom-color: var(--gold); } .cm-cand.can { cursor: pointer; } .cm-cand.can .cm-name { border-bottom-color: color-mix(in srgb, var(--rubric) 45%, transparent); } .cm-cand.no em { color: var(--ink-soft); font-size: 0.85rem; }
+.cm-part { position: absolute; padding: 0; border: 0; background: none; font: inherit; color: var(--ink); display: flex; align-items: flex-start; justify-content: center; box-sizing: border-box; }
+.cm-part .or-lab { font-size: 0.86rem; } .cm-part .or-lab i { color: var(--rubric); } .cm-was { color: var(--ink-soft); } .cm-was.good { color: var(--good); } .cm-hit { font-size: 0.86rem; line-height: 1.12; } .cm-hit::before { content: none !important; }
+.cm-part.gone .or-lab { background: color-mix(in srgb, var(--paper-hi) 62%, transparent); } .cm-part.next .or-lab { border-bottom-color: var(--rubric); }
+.cm-part.can { cursor: pointer; } .cm-part.can .or-lab { border-bottom-color: color-mix(in srgb, var(--rubric) 45%, transparent); } :is(.cm-part, .cm-cand).can:is(:hover, :focus-visible) :is(.or-lab, .cm-name) { border-bottom-color: var(--rubric); background: var(--paper-hi); }
+:is(.cm-part, .cm-cand):focus-visible { outline: 2px solid var(--rubric); outline-offset: -2px; }
+.modal .cm-call { min-width: 12rem; }
+.cm-odds { font-family: var(--head); font-size: 1.3rem; line-height: 1.25; color: var(--rubric); font-variant-numeric: lining-nums; white-space: nowrap; }
+.modal .cm-does { grid-template-columns: repeat(5, minmax(0, 1fr)); } .modal .cm-does.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.cm .or-foot { min-height: 158px; } .cm .or-voice { flex-wrap: wrap; }
+@media (max-width: 720px) {
+  .pt .pt-line { justify-content: space-between; } .pt-man { padding: 0 2px 4px; } .pt-man b { font-size: .92rem; } .pt-man small { font-size: .78rem; } .pt-man.last { margin-right: 12px; } .pt-man.last::after { right: -7px; } .pt-man canvas { max-width: 100%; height: auto; } .pt .hc-way { grid-template-columns: 1fr auto; }
+  .cm .cm-hall { position: relative; top: 0; } .cm-tally { font-size: 0.9rem; }
+  .cm-part .or-lab, .cm-name { font-size: 0.74rem; padding: 0 2px 1px; } .cm-part .or-lab b, .cm-name b { font-size: 0.78rem; line-height: 1.05; } .cm-hit { font-size: 0.72rem; }
+  .cm-does .or-do:not(:disabled) .or-use { display: none; } .cm-tally > span:first-child { font-size: 0.86rem; }
+  .modal .cm-does, .modal .cm-does.n4 { grid-template-columns: 1fr 1fr; }
+}
+html[data-still] :is(.cm-band, .cm-fill) { transition: none; }
+@media (prefers-reduced-motion: reduce) { .cm-band, .cm-fill { transition: none; } }

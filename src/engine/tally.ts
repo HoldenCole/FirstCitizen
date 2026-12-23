@@ -64,7 +64,7 @@ const sumTo = (v: number[], k: number) => v.slice(0, k + 1).reduce((a, x) => a +
 /** The count of the election just held, for the scene that tells its result (election_won, election_lost). */
 export function tallyOf(s: GameState, eventId: string, c: Ctx): Tally | undefined {
   const office = String(c.office), poll = pollOf(s, office);
-  if (!poll || (eventId !== 'election_won' && eventId !== 'election_lost')) return undefined;
+  if (!poll || poll.seen || (eventId !== 'election_won' && eventId !== 'election_lost')) return undefined;
   const won = eventId === 'election_won', end: PollEnd = won ? 'won' : defeatOf(s, c);
   if (emperorNames(s, office)) return { unit: 'names', need: 0, end, beats: [...LETTER, ''].map((text) => ({ name: '', n: 0, yours: 0, his: 0, text })) };
   const d = margin(s, office, won), r = rowOf(`${s.seed}|${poll.year}|${poll.month ?? 6}|${office}`);

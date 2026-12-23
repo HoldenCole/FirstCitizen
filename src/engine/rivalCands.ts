@@ -93,7 +93,7 @@ export const AMBITUS_ENDS = 220;
 /** Each month of a campaign: name the rival, and let him move. */
 export function rivalCandidatesMonthly(s: GameState): void {
   const c = s.player.candidacy;
-  if (!c || c.year !== pollYear(s) || toPolls(s) <= 1 || s.gameOver) return;
+  if (!c || c.play || c.year !== pollYear(s) || toPolls(s) <= 1 || s.gameOver) return; // c.play: his rivals move on the board (engine/comitia.ts)
   if (!c.rival) {
     const p = pickRival(s);
     if (!p) return;
@@ -273,7 +273,7 @@ const treatPrice = (s: GameState) => Math.max(5000, Math.round(s.player.money * 
 ACTIONS.push({
   id: 'treat_rival', name: 'Treat with Your Rival', category: 'politics',
   desc: 'Meet your chief rival privately and ask him to stand down this year: a sum for his debts, your support next time, a word to his creditors.',
-  visible: (s) => !!rivalCandidate(s),
+  visible: (s) => !!rivalCandidate(s) && !s.player.candidacy?.play,
   blocked: (s) => (s.player.influence < TREAT_INFLUENCE ? `Needs ${TREAT_INFLUENCE} influence.` : s.player.money < treatPrice(s) ? `Needs ${treatPrice(s).toLocaleString()} denarii.` : s.flags.treatYear === s.year ? 'He has heard your offer once this year.' : null),
   odds: treatChance,
   gain: (s) => `Influence −${TREAT_INFLUENCE} and ${treatPrice(s).toLocaleString()} denarii, whether he accepts or not. If he accepts, he leaves the race. One try a year.`,
