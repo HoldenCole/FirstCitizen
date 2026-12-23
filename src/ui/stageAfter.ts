@@ -57,8 +57,8 @@ export function afterBattle(v: StageView, key: string): string | undefined {
     p += hisDead(700, 398, 0.78) + hisDead(1010, 402, 0.8, false) + hisDead(1290, 418, 0.9) + litter(foes[0], 900, 412, 1, 70) + litter(foes[1], 1160, 424, 1.1, -64) + stuck(1080, 430, 0.8, 16) + stuck(840, 420, 0.7, -14);
     p += cheers(60) + signs(452, 452, 1.1);
     // their standards, in the hands of your men, and those who threw down their arms
-    p += held('take1', () => sign(l), 930, 540, 1.36, -11, men[1]) + held('take2', () => sign(l), 1012, 566, 1.44, 12, men[0]);
-    for (let i = 0; i < 4; i++) p += c.put(`cap${i % 3}`, () => F.captive(l.foe, i, false, l.folk), 1142 + i * 74, 560 + (i % 2) * 12, 1.36, true);
+    if (!l.road) p += held('take1', () => sign(l), 930, 540, 1.36, -11, men[1]) + held('take2', () => sign(l), 1012, 566, 1.44, 12, men[0]);
+    for (let i = 0; i < (l.road ? 2 : 4); i++) p += c.put(`cap${i % 3}`, () => F.captive(l.foe, i, false, l.folk), 1142 + i * 74, 560 + (i % 2) * 12, 1.36, true);
     p += c.put('guard', () => F.warrior({ ...men[0], arm: 'stand', stride: 0.4 }), 1448, 566, 1.44, true);
     p += litter(foes[0], 640, 586, 1.6, 62) + litter(foes[2 % foes.length], 706, 594, 1.5, -58) + hisDead(1120, 604, 1.3) + stuck(600, 590, 1.1, 18);
     c.box(620, 360, 1180, 600); p += himself(c, men[0], chief, 800, 594, 1.7, 'up');

@@ -101,6 +101,7 @@ export interface StageView {
     /** what the words say of the sky, and a court that has gone under a roof (engine/sceneAir.ts) */ air?: Weather; room?: 'basilica';
     /** after dark, in a room */ night?: boolean;
     /** what he chose, where the picture can show it, and how he stands after it */ did?: Deed; pose?: Pose;
+    /** a fight on the road, a patrol or an ambush: there are no standards to take in it */ road?: true;
     /** how many heads the house had, for the faces on its wall */ heads?: number;
     /** who stands at the bed of the dying head of the house, as the text names them */ at?: BedFigure[] };
 }
@@ -316,6 +317,7 @@ function battleView(s: GameState, c: Ctx, id: string, v: StageView, ask: StageAs
   const words = `${text?.title ?? ''} ${text?.scene ?? ''} ${text?.orders ?? ''}`;
   // the ground: chosen for a general's battle; told by the scene for the rest (engine/stageField.ts)
   const hot = hotLand(prov);
+  if (/ambush|skirmish/.test(id)) v.look.road = true;
   v.look.ground = (cmd?.battle?.ground as Ground | undefined) ?? field?.ground ?? (id === 'town_falls' || c.walls || text?.wall || (s.player.soldier && isWall(c)) ? 'walls' : /ambush|skirmish/.test(id) ? (id === 'ambush' ? 'forest' : 'pass') : /^clades_varus/.test(id) ? 'forest'
     : text ? (/river|bridge|ford|lake/i.test(words) ? 'river' : /forest|wood|marsh/i.test(words) ? 'forest' : /\bpass\b|ravine|defile/i.test(words) ? 'pass' : /hill|ridge|mountain|slope/i.test(words) ? 'hills' : 'plain')
       : v.look.foe === 'hillmen' || v.look.foe === 'slaves' ? 'hills' : hot && (v.look.foe === 'riders' || v.look.foe === 'mailed') ? 'desert' : 'plain');
@@ -497,9 +499,10 @@ export function deedOf(kind: StageKind, label: string): { did?: Deed; pose?: Pos
 /** The large word over the last picture; '' when the scene keeps its own title. */
 export function closeWord(v: StageView): string {
   const won = v.end === 'won';
+  if (v.kind === 'battle' && v.end === 'over') return v.look.did === 'hurt' ? 'Carried from the Field' : '';
   if (!v.end || v.end === 'over') return '';
   if (v.kind === 'triumph') return v.look.horse ? '' : 'Io Triumphe';
-  if (v.kind === 'battle') return v.look.ground === 'walls' ? (won ? 'The Town Is Taken' : 'The Wall Has Held') : v.look.ground === 'rampart' ? (won ? 'The Rampart Is Held' : 'The Rampart Is Lost') : won ? 'Victory' : 'Defeat';
+  if (v.kind === 'battle') return v.look.ground === 'walls' ? (won ? 'The Town Is Taken' : 'The Wall Has Held') : v.look.ground === 'rampart' ? (won ? 'The Rampart Is Held' : 'The Rampart Is Lost') : v.look.road ? (won ? 'The Road Is Yours' : 'Beaten on the Road') : won ? 'Victory' : 'Defeat';
   if (v.kind !== 'trial') return '';
   if (v.look.woman) return won ? 'She Is Free' : 'She Is Taken Away';
   const role = v.us[0]?.role;
@@ -509,7 +512,7 @@ export function closeWord(v: StageView): string {
 /** What the picture shows when it is over, in a line. */
 export function overSays(v: StageView): string {
   const walls = v.look.ground === 'walls', held = v.look.ground === 'rampart', sea = v.look.ground === 'sea';
-  if (v.kind === 'battle') return v.end === 'won' ? (walls ? 'The gate is open, and your men are on the wall' : held ? 'They have left their ladders and run' : sea ? 'They are running, and the beach is yours' : 'They are running, and their standards are in your hands')
+  if (v.kind === 'battle') return v.end === 'won' ? (walls ? 'The gate is open, and your men are on the wall' : held ? 'They have left their ladders and run' : sea ? 'They are running, and the beach is yours' : v.look.road ? 'They are running, and you still have the road' : 'They are running, and their standards are in your hands')
     : v.end === 'lost' ? (walls ? 'The wall has held, and your men are coming back from it' : held ? 'They are over the wall' : sea ? 'Your men are running for the ships' : 'Your men are running, and the enemy has the field') : v.look.did === 'hurt' ? 'The fighting has stopped, and you are being carried off the field' : 'The fighting has stopped, and they are looking for the wounded';
   if (v.kind === 'trial') return v.look.woman ? (v.end === 'won' ? 'She walks out of the Forum on her own feet' : 'They are taking her away') : v.unit === 'mind' ? (v.end === 'won' ? 'It is said, and your friends have their arms in the air' : 'It is said, and his friends have their arms in the air') : v.end === 'won' ? 'The benches are empty, and the crowd has you on its shoulders' : 'The benches are empty, and the noise is round the other man';
   if (v.kind === 'triumph') return v.look.horse ? 'The crowd has its arms in the air' : 'The laurel is laid before Jupiter, and the city shouts';
