@@ -1,3 +1,4 @@
+import { fortAge } from '../src/engine/castellumState';
 import { describe, expect, it } from 'vitest';
 import '../src/engine/game';
 import '../src/engine/limes';
@@ -230,9 +231,10 @@ describe('Round 416: the frontier for the soldier and the provincial', () => {
       renown: s.player.soldier?.renown ?? 0, regard: s.player.soldier?.regard ?? 0, bond: s.player.soldier?.bond ?? 0,
       you: s.foreign?.[id]?.you ?? 0, att: s.foreign?.[id]?.attitude ?? 0,
     });
+    let mates = 'tentmates'; // messmates under the emperors, who keep their men in forts (R586)
     const said: Record<string, (d: number) => string> = {
       money: (d) => `${sgn(d)} denarii`, stress: (d) => `stress ${sgn(d)}`, health: (d) => `health ${sgn(d)}`, clients: (d) => `clients ${sgn(d)}`,
-      renown: (d) => `renown ${sgn(d)}`, regard: (d) => `officers' regard ${sgn(d)}`, bond: (d) => `bond with your tentmates ${sgn(d)}`,
+      renown: (d) => `renown ${sgn(d)}`, regard: (d) => `officers' regard ${sgn(d)}`, bond: (d) => `bond with your ${mates} ${sgn(d)}`,
       you: (d) => `their regard for you ${sgn(d)}`, att: (d) => `their attitude to Rome ${sgn(d)}`,
     };
     const setups: [LimesScene, () => GameState][] = [
@@ -249,6 +251,7 @@ describe('Round 416: the frontier for the soldier and the provincial', () => {
     const outcomes = new Set<string>();
     for (const [k, make] of setups) {
       const base = make();
+      mates = fortAge(base) ? 'messmates' : 'tentmates';
       foreignOf(base, String(ctxOf(base, k)?.power ?? 'germans')).you = 0;
       const c = ctxOf(base, k);
       expect(c, k).toBeTruthy();

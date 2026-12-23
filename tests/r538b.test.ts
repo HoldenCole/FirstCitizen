@@ -178,7 +178,7 @@ describe('Trajan', () => {
   });
   it('a man away is told', () => {
     const { seen, s } = run({ sc: 'trajan', who: { ranks: 'pannonia' }, until: 101 });
-    expect(seen).toEqual([]);
+    expect(seen).toEqual([['hg_st_oath', 98, 2]]); // he swears to Trajan where he stands (R586); the days in Rome he is told
     expect(s.log.some((l) => /came in on foot/.test(l.text) && l.year === 99 && l.month === 9)).toBe(true);
   });
 });

@@ -1208,7 +1208,7 @@ const SCENES: Scene[] = [
       { label: 'Buy her from both of them.', d: { money: -350, regard: 5 }, note: 'was paid by you for a horse that may not have been his',
         says: () => 'They both go home content, and you have a grey mare. She bites.' },
     ] },
-  { id: 'surgeon', image: '🩺', title: () => 'The Loan of a Surgeon',
+  { id: 'surgeon', image: '👁', title: () => 'The Loan of a Surgeon',
     text: (_s, c) => [
       `${poss(name(c))} mother has something in her eye, and it has been there for a year. ${cap1(he(c))} has heard that you have a man in the camp who cuts them out with a needle. ${cap1(he(c))} does not say please, since that would be to ask; ${he(c)} says that it would be a pity if your surgeon never saw the country on the other side.`,
       `A boy of ${tribe(c)} has a broken thigh, eight days old, and it has been set by an uncle. ${name(c)} asks for the loan of your surgeon. The surgeon says that he can do it. He also says that he has nineteen men in the hospital, and that if the boy dies he would like it in writing whose idea it was.`,
