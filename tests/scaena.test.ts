@@ -157,7 +157,7 @@ it('Domitian has Paris killed in 83: his patron may lay flowers where he fell, a
   takeOn(s, starById('paris2')!);
   const e = drive(s, 'scaena_ban')!;
   expect(e.ctx.kind).toBe('fall');
-  expect(EVENTS.scaena_ban.title(s, e.ctx)).toBe('Paris is dead');
+  expect(EVENTS.scaena_ban.title(s, e.ctx)).toBe('Paris Is Dead');
   expect(EVENTS.scaena_ban.options[0].hint!(s, e.ctx)).toContain(`${pct(scaenaOdds(s, 'flowers'))}`);
   const stress = s.player.stress;
   resolveEvent(s, 2);

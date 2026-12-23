@@ -4,6 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import '../src/engine/game';
 import { createNewGame, seatLaterFigures } from '../src/engine/newgame';
+import { idesFell } from './idesFell';
 import { EVENTS, resolveEvent } from '../src/engine/events';
 import type { Command, ForeignWar, GameState, Person } from '../src/engine/types';
 import { RIVALRIES, type RivalryDef, type WarWindow } from '../src/data/rivalries';
@@ -305,7 +306,7 @@ describe('R452: the news tells only wars that are fought', () => {
   it('Herod the fugitive from the Parthians is crowned only after the Parthians have come: Saxa killed in March, Jerusalem taken in July 40 BC (I6)', () => {
     let seen = 0;
     for (let seed = 1; seed <= 4; seed++) {
-      const s = game('catiline', seed);
+      const s = idesFell(game('catiline', seed));
       if (!Object.values(s.people).some((p) => p.hist === 'antony' && p.alive)) continue;
       s.player.inRome = false; // away from Rome: the visit is told in a line
       for (let m = 0; m < 12; m++) {
@@ -331,7 +332,7 @@ describe('R452: the news tells only wars that are fought', () => {
   it('a player who governs Syria in 40 BC does not read that Decidius Saxa governed it and was killed', () => {
     const n = FOREIGN_NEWS.find((x) => x.id === 'pacorus_syria')!;
     const told = (governor: boolean) => {
-      const s = game('catiline', 3);
+      const s = idesFell(game('catiline', 3));
       s.year = -40; s.month = n.month!; s.flags.foreignYear = -40;
       if (governor) s.player.command = { province: 'syria', legions: 2, loyalty: 50, untilYear: -38, extorted: 0, months: 6 } as unknown as Command;
       foreignMonthly(s);

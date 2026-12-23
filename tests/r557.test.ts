@@ -11,6 +11,7 @@ import { MATTERS, dayMatter, dayVoices, graveMonth, nextMatter } from '../src/en
 import { eligibility, fillMagistratesForYear, ladder, leastAge, listed, needsLine, threeHold } from '../src/engine/elections';
 import { EVENTS, resolveEvent } from '../src/engine/events';
 import { createNewGame } from '../src/engine/newgame';
+import { idesFell } from './idesFell';
 import { absentFine, askOdds, gamesCost, praeturaLine, praeturaMonthly } from '../src/engine/praetura';
 import { makeDecreeMotion, openDebate, scheduleMotion } from '../src/engine/senate';
 import { stageAsk, stageView } from '../src/engine/stage';
@@ -103,7 +104,7 @@ describe('the late praetorship', () => {
 describe('offices from the Three', () => {
   const three = (year = -41, month = 1): GameState => {
     const s = fresh('catiline', year, month); aged(s, 45);
-    s.sflags.triumviri = 'y'; s.princepsId = undefined; // the lex Titia has passed
+    idesFell(s); s.sflags.triumviri = 'y'; s.princepsId = undefined; // the lex Titia has passed
     const pc = player(s);
     pc.senator = true; pc.offices = [{ office: 'quaestor', year: -56 }, { office: 'praetor', year: -48 }] as never;
     s.player.influence = 100; s.player.money = 1_000_000;

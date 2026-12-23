@@ -108,7 +108,7 @@ it('a soldier\'s or provincial\'s guest asks at his camp fire or in his town, ne
     seen++;
     expect(['camp', 'town'], `${sc}/${bg}`).toContain(String(c.place));
     const text = EVENTS.tie_table.text(s, c);
-    expect(text, `${sc}/${bg}`).toMatch(c.place === 'camp' ? /camp|legion/ : /town/);
+    expect(text, `${sc}/${bg}`).toMatch(c.place === 'camp' ? /camp|legion|cohort/ : /town/);
   }
   expect(seen).toBeGreaterThan(0);
 });

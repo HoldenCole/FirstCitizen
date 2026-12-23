@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import '../src/engine/game';
 import { createNewGame } from '../src/engine/newgame';
+import { idesFell } from './idesFell';
 import { SCENARIOS } from '../src/data/scenarios';
 import { VISIT, VISITS, visitorsMonthly } from '../src/engine/romeVisitors';
 import { REGII, regiiMonthly } from '../src/engine/regii';
@@ -23,7 +24,7 @@ function senator(scenario: string, year: number, caesar?: string, seed = 7): Gam
   if (caesar && s.princepsId) s.people[s.princepsId].hist = caesar;
   // the world's news a visit follows has been told by its year (R465: Herod's day waits for the news of Jerusalem)
   for (const v of VISITS) if (v.news && v.year <= year) s.flags[`fn_${v.news}`] = v.year;
-  return s;
+  return year > -44 && year < -27 ? idesFell(s) : s;
 }
 const runYear = (s: GameState) => { for (let m = 0; m < 12; m++) { s.month = m; visitorsMonthly(s); } };
 const scenarioFor = (year: number) => [...SCENARIOS].filter((x) => x.year <= year).sort((a, b) => b.year - a.year)[0].id;

@@ -168,7 +168,7 @@ describe('R524 the guest-friend from abroad (L8)', () => {
     expect(t2).toMatch(/Callias himself is in Rome, grey now, at the head of an embassy from Athens to the Senate/);
     expect(t3).toMatch(/the grandson of your house's guest-friend Callias of Athens/);
     expect(new Set([t1, t2, t3]).size).toBe(3);
-    expect(String(ev.title(s, { v: 2 }))).toBe('Your guest-friend\'s embassy');
+    expect(String(ev.title(s, { v: 2 }))).toBe('Your Guest-Friend\'s Embassy');
     const out = String(ev.options[0].effect(s, { v: 1 }));
     expect(out).not.toMatch(/across his province/);
   });

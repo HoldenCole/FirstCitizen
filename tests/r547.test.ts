@@ -143,6 +143,7 @@ describe('what has happened by the year', () => {
     expect(courseBlocked(s, 'philosophy_academy') ?? '').not.toContain('Mithridates');
     s.year = -88;
     expect(courseBlocked(s, 'philosophy_academy')).toContain('Mithridates');
+    s.month = 6; // the king's man came in the spring: until then the scene of it has him there (engine/inMedio.ts)
     s.player.schooling = { course: 'philosophy_academy', months: 4 };
     s.sflags.studyAt = 'philosophy_academy'; s.player.inRome = false;
     const lines: string[] = [];
