@@ -1080,7 +1080,7 @@ function refugeSpanOf(s: GameState, list: Refuge[], i: number): string {
  * or (frame 'known') of the known world, where clicking a foreign land selects its power. */
 export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, onSelect: pick }: { s: GameState; compact?: boolean; frame?: MapFrame; selected?: string; onSelect?: (powerId: string) => void }) {
   const [hover, setHover] = useState<string | undefined>();
-  const [near, setNear] = useState(false); // drawn large, in a frame that scrolls: the only way to read it on a phone
+  const [near, setNear] = useState(() => window.innerWidth < 721); // a phone opens it near, or not a name could be read; drawn large, in a frame that scrolls: the only way to read it on a phone
   const frameBox = useRef<HTMLDivElement>(null);
   const [full, setFull] = useState(false); // the map as the room he stands in: the whole window, until Escape or Close
   // a people picked on the wide map is read of below the small one
@@ -1098,7 +1098,11 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
     if (!full) { if (near) { f.scrollLeft = (f.scrollWidth - f.clientWidth) * 0.42; f.scrollTop = (f.scrollHeight - f.clientHeight) * 0.45; } return; }
     const box = svg.viewBox.baseVal, shape = box.height / box.width, whole = Math.min(1, f.clientHeight / (f.clientWidth * shape));
     let k = window.innerWidth < 721 ? 0 : near ? 1.8 : 1;
-    if (!k) return; // on a phone the finger does all this
+    if (!k) { // on a phone the finger does the rest
+      svg.style.minWidth = '0'; svg.style.height = 'auto'; svg.style.width = near ? `${Math.round(Math.max(1400, f.clientHeight / shape))}px` : '100%';
+      if (near) { f.scrollLeft = (f.scrollWidth - f.clientWidth) * 0.42; f.scrollTop = (f.scrollHeight - f.clientHeight) * 0.4; }
+      return () => { svg.style.minWidth = svg.style.width = svg.style.height = ''; };
+    }
     const size = (): void => { svg.style.width = `${(k * 100).toFixed(1)}%`; svg.style.height = 'auto'; svg.style.margin = k < 1 ? '0 auto' : '0'; };
     size(); f.scrollLeft = (f.scrollWidth - f.clientWidth) * 0.42; f.scrollTop = near ? (f.scrollHeight - f.clientHeight) * 0.4 : 0;
     const wheel = (e: WheelEvent): void => {
@@ -1509,7 +1513,7 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
           : view === 'trade' ? <span class="muted">{roadsLine(roads.map((r) => r.v.state))}</span>
           : temper ? <span class="muted">{temperSummary(s, legendPowers)} {overWord()} a land for its mind to Rome{onSelect ? '; click it to read of its people' : ''}.</span> : regard ? <span class="muted">{houseLine(s)}</span> : <span class="muted">
             {warsSummary(s)}{' '}
-            {`${pinLine(s0)}. ${overWord()} `}a land for details; click a province to open its map{onSelect ? ', or a foreign land to read of its people' : ''}.{full && window.innerWidth > 720 ? ' The wheel brings the map nearer; drag to move it.' : ''}
+            {`${pinLine(s0)}. ${overWord()} `}a land for details, a province to open its map{onSelect ? ', or a foreign land to read of its people' : ''}.{full && window.innerWidth > 720 ? ' The wheel brings the map nearer; drag to move it.' : ''}
           </span>
         )}
       </div>

@@ -38,7 +38,7 @@ export function hintWords(text: string): string {
     .replace(/\b([a-z]+) ([+−]\d+), or ([+−]\d+)/gi, (_m, w: string, a: string, b: string) => `${w} ${a}, or ${w.toLowerCase()} ${b}`)
     .replace(BEFORE, (_m, sign: string, n: string, noun: string, tail: string) => `${noun}${tail} ${sizeWords(noun, num(n), sign === '+')}`)
     .replace(WITH, (_m, sign: string, n: string, who: string) => `${sizeWords('standing', num(n), sign === '+')} ${who}`)
-    .replace(AFTER, (m, word: string, sign: string, n: string) => (KEEP.test(word) || num(n) >= 200 ? m : `${word} ${sizeWords(word, num(n), sign === '+')}`))
+    .replace(AFTER, (m, word: string, sign: string, n: string, at: number, all: string) => (KEEP.test(word) || num(n) >= 200 || /^ instead of [+−]?\d/.test(all.slice(at + m.length)) ? m : `${word} ${sizeWords(word, num(n), sign === '+')}`))
     .replace(BARE, (m, at: number, all: string) => (SUM.test(all.slice(0, at)) ? m : ''))
     .replace(/\([+−]\d+, /g, '(')
     .replace(/^[a-z]/, (c) => c.toUpperCase());

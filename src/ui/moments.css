@@ -43,7 +43,7 @@
   .st { height: 100%; min-height: 0; }
   .modal.modal-stage:has(.st) { display: flex; flex-direction: column; }
   .st { flex: 1 0 100%; min-height: 100%; height: auto; }
-  .st-art { flex: 1 1 auto; min-height: 54vh; max-height: none; }
+  .st-art { flex: 1 1 auto; min-height: 48vh; max-height: none; }
   .st-foot { flex: none; display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr) minmax(0, 1.28fr); gap: 0 2.4rem; align-items: start; width: 100%; max-width: 112rem; margin: 0 auto; padding: 14px 40px 18px; box-sizing: border-box; }
   .st-band { display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: 10px 14px; padding: 0; margin: 0; border: 0; width: auto; max-width: none; }
   .st-mid { grid-column: 1 / -1; grid-row: 1; text-align: left; }
@@ -78,6 +78,8 @@
 @media (min-width: 1100px) and (max-width: 1699px) {
   html:is([data-text="130"], [data-text="150"]) .st:not(.st-one) .st-foot { grid-template-columns: minmax(0, 13rem) minmax(0, 1.25fr) minmax(0, 1fr); gap: 0 1.6rem; padding-left: 26px; padding-right: 26px; }
   html:is([data-text="130"], [data-text="150"]) .st:not(.st-one) .st-art { min-height: 38vh; max-height: 42vh; }
+  html:is([data-text="130"], [data-text="150"]) .st-election .st-side { flex-direction: column; gap: 6px; }
+  html:is([data-text="130"], [data-text="150"]) .st-election .st-person { max-width: none; }
 }
 /* where the scene stands on the ground, the sky is what can be spared */
 .st-art > .st-plate[preserveAspectRatio^="xMidYMax"] { --st-focus: 0.95; }
@@ -93,7 +95,7 @@
 @media (prefers-reduced-motion: reduce) { .month-turn { animation: none; } }
 /* the way to the throne tells a good deal at each step: on a laptop the picture gives it room (R565) */
 @media (min-width: 1100px) and (max-height: 949px) {
-  html:not([data-text="130"], [data-text="150"]) .st-throne .st-art { min-height: 30vh; }
+  html:not([data-text="130"], [data-text="150"]) .st .st-art { min-height: 30vh; }
   html:not([data-text="130"], [data-text="150"]) .st-throne:not(.st-one) .st-foot { grid-template-columns: minmax(0, 14rem) minmax(0, 1.4fr) minmax(0, 1.15fr); gap: 0 2rem; }
   html:not([data-text="130"], [data-text="150"]) .st-throne .st-side { grid-column: 1 / -1; }
   html:not([data-text="130"], [data-text="150"]) .st-throne .st-steps { gap: 7px; }

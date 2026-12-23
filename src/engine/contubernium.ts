@@ -351,7 +351,7 @@ const KIN_EV: EventDef = {
         const p = kinPerson(s, c);
         const fam = p ? birthHouse(s, p) : undefined;
         if (fam) addRelation(s, fam, KIN.keepRel);
-        return fx.join('Your steward cites the jurists to her father\'s steward. It is all quite lawful', fam ? `her house: relation ${KIN.keepRel}` : '');
+        return fx.join('Your steward cites the jurists to her father\'s steward. It is all quite lawful.', fam ? `Her house: relation ${KIN.keepRel}` : '');
       } },
     // —— a child ——
     { label: 'Go down to the Forum the next day.',

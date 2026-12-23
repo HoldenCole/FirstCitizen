@@ -14,8 +14,8 @@ function Line({ f }: { f: Fact }) {
 export const Facts = ({ facts }: { facts: Fact[] }) => <span class="fx">{facts.map((f, i) => <Line f={f} key={i} />)}</span>;
 
 /** The names that lose their capital inside a line. */
-const COMMON = /^(Popularity|Dignitas|Influence|Stress|Health|Pietas|Piety|Wealth|Money|Oratory|Martial|Intrigue|Learning|Stewardship|Standing|Prestige|Clients|Regard|Opinion|Votes|Stability|Unrest|Grain|Treasury|Morale|Loyalty|His|Her|Their|Your|The|A|An|He|She|It|They|You|Then|More|Less|No|If|One|Some|Nothing|Nobody|Whoever)\b/;
-const low = (t: string): string => (COMMON.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
+const COMMON = /^(Popularity|Dignitas|Influence|Stress|Health|Pietas|Piety|Wealth|Money|Oratory|Martial|Intrigue|Learning|Stewardship|Standing|Prestige|Clients|Regard|Opinion|Votes|Stability|Unrest|Grain|Treasury|Morale|Loyalty|His|Her|Its|Their|Your|The|A|An|He|She|It|They|You|Then|More|Less|No|If|One|Some|Nothing|Nobody|Whoever)\b/;
+const low = (t: string): string => (COMMON.test(t) && !/^A\. /.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
 interface Group { labels: string[]; f: Fact }
 /** Things that change alike are said together: "Popularity and piety up". Figures, chances and notes keep a place of their own. */
 export function grouped(facts: Fact[]): Group[] {

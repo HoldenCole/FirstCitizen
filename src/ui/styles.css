@@ -579,7 +579,7 @@ body:has(.fpop) .tutorial { display: none; }
 .cast-name span { display: block; font-family: inherit; font-size: 0.7rem; opacity: 0.6; }
 
 /* keyboard shortcuts shown on buttons */
-kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-right: .5em; border: 1px solid currentColor; border-radius: 3px; font: 600 .72em/1.5 ui-monospace, monospace; opacity: .55; text-align: center; vertical-align: .1em; }
+kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-right: .5em; border: 1px solid currentColor; border-radius: 3px; font: 600 .72em/1.5 ui-monospace, monospace; opacity: .75; text-align: center; vertical-align: .1em; }
 .end-btn kbd.key { margin: 0 0 0 .6em; }
 .btn:disabled kbd.key { opacity: .25; }
 .thread-link { cursor: pointer; }
@@ -626,7 +626,7 @@ kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-righ
 
 /* ——— The annals of the house: each year under its consuls, as on the pontiff's whitened board ——— */
 .annals { padding: 8px 20px 12px; }
-.annals .annal { display: grid; grid-template-columns: 96px 1fr; gap: 0 18px; padding: 12px 0 11px; border-bottom: 1px solid color-mix(in srgb, var(--gold) 45%, transparent); }
+.annals .annal { display: grid; grid-template-columns: minmax(96px, 7.4rem) 1fr; gap: 0 18px; padding: 12px 0 11px; border-bottom: 1px solid color-mix(in srgb, var(--gold) 45%, transparent); }
 .annals .annal:last-child { border-bottom: none; }
 .annals .annal-date { text-align: right; border-right: 2px solid var(--gold-2); padding: 1px 14px 0 0; }
 .annals .annal-year { font-family: var(--head); font-weight: 700; font-size: 1.06rem; color: var(--red); letter-spacing: 0.04em; line-height: 1.2; white-space: nowrap; }

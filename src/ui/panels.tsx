@@ -82,6 +82,7 @@ export function nextOffice(s: GameState): { office: string; year: number } | und
     for (let n = declareClosed(s) ? 1 : 0; n <= 40; n++) if (!eligibility(s, pc, office, addYears(pollYear(s), n)).reasons.some((x) => /^(Minimum age|Must wait|Two years must)/.test(x))) return n;
     return undefined;
   };
+  let shut = false; // a rung below that he can no longer reach shuts the ones that ask for it
   for (const office of CURSUS.slice(top + 1)) {
     if (office === 'censor') return undefined; // chosen every five years, and not at all under the emperors
     if (listed(s, office)) return undefined; // the Senate says when (engine/praetura.ts)
@@ -89,6 +90,9 @@ export function nextOffice(s: GameState): { office: string; year: number } | und
     if (office === 'aedile' && ladder(s).plebeianAlso && (isPatrician(s, pc) || hasHeld(pc, 'tribune_plebs') || pc.currentOffice === 'tribune_plebs')) continue;
     const n = wait(office);
     if (n === undefined) continue; // what must be held first is the rung before it
+    const why = eligibility(s, pc, office, addYears(pollYear(s), n)).reasons;
+    if (why.some((x) => /^A young man's office/.test(x))) { shut = true; continue; }
+    if (shut && why.some((x) => /^Requires/.test(x))) continue;
     // a man with no office yet may be a military tribune first, years before he is old enough for quaestor
     if (top < 0 && !hasHeld(pc, 'military_tribune') && pc.currentOffice !== 'military_tribune') {
       const m = wait('military_tribune');
@@ -366,7 +370,7 @@ export function nextGoals(s: GameState): string[] {
     .sort((x, y) => (x.gender === y.gender ? x.birthYear - y.birthYear : x.gender === 'm' ? -1 : 1))[0];
   if (single) out.push(`Your ${single.gender === 'm' ? 'son' : 'daughter'} ${shortName(single)} is ${age(s, single)} and unmarried. Arrange a match on the Family page${single.gender === 'm' ? ': a house without grandsons ends with its sons' : ''}.`);
   const exp = houseExpectation(s);
-  if (exp && !caesar && !exp.met && a >= exp.byAge - 6) out.push(`Your house expects you to be ${OFFICES[exp.office].name} by ${exp.byAge}${a > exp.byAge ? ' — you are overdue' : ''}.`);
+  if (exp && !caesar && !exp.met && a >= exp.byAge - 6 && (a <= exp.byAge || nextOffice(s))) out.push(`Your house expects you to be ${OFFICES[exp.office].name} by ${exp.byAge}${a > exp.byAge ? ' — you are overdue' : ''}.`);
   const foe = nemesis(s);
   if (foe) out.push(caesar ? `The ${gentes(foe.nomen)} have hated your house since before you were Caesar. They bow lower than anyone.` : `You are in a blood feud with the ${gentes(foe.nomen)}. Expect sabotage at elections and in the Senate.`);
   if (p.stress > 70) out.push('Your stress is dangerously high. Rest in the country.');

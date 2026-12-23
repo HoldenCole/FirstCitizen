@@ -2,7 +2,7 @@
 // (the TooltipLayer shows it on hover, focus or tap); <LexiconPanel> lists every entry valid in the current year.
 // Words the player has read are remembered in localStorage and counted in the panel.
 import type { ComponentChildren, VNode } from 'preact';
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { LEX_CATS, lexiconFor, markTerms, searchLexicon } from '../data/lexicon';
 import type { LexCat, LexSegment } from '../data/lexicon';
 import { markup } from './marks';
@@ -150,6 +150,8 @@ const CATS = Object.keys(LEX_CATS) as LexCat[];
 
 /** A searchable alphabetical list of every lexicon entry valid in `year`, with the player's learned words ticked. */
 export function LexiconPanel({ year }: { year: number }) {
+  const head = useRef<HTMLHeadingElement>(null);
+  useEffect(() => head.current?.focus({ preventScroll: true }), []); // like every other window, it takes the keys
   const [q, setQ] = useState('');
   const [cat, setCat] = useState<LexCat | ''>('');
   const known = useLearned();
@@ -159,7 +161,7 @@ export function LexiconPanel({ year }: { year: number }) {
   return (
     <div class="lexicon">
       <div class="section-title">
-        <h2>Lexicon</h2>
+        <h2 tabIndex={-1} ref={head} style={{ outline: 'none' }}>Lexicon</h2>
         <span class="latin small">verba</span>
         <span class="small lex-count" style={{ marginLeft: 'auto' }}>Terms learned {count}/{all.length}</span>
       </div>

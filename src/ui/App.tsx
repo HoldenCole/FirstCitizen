@@ -23,6 +23,7 @@ import { MonthTurn } from './monthTurn';
 import { highPoints } from '../engine/highPoints';
 import { cleanPending } from '../engine/events';
 import { monthsFor } from '../data/world';
+import { magistratesTurn } from '../engine/romanYear';
 import { auc, fmtMoney, player, yearLabel, influenceCap, dignitasFloor, popularityRest, age } from '../engine/util';
 import { Modal, Marked, useHeightVar } from './common';
 import { AskWindow, KeysWindow, SavesWindow } from './windows';
@@ -130,6 +131,8 @@ function GameScreen({ s }: { s: GameState }) {
   const staged = onStage(s); // a big moment takes the whole window (ui/stage.tsx)
   const told = !!st.lastResult && !(staged && st.stageSaid) && !s.gameOver;
   const pending = staged ? undefined : s.pending[0];
+  // on a phone the row of pages runs off the screen: it follows the page, however that was opened
+  useEffect(() => { if (innerWidth < 721) document.querySelector<HTMLElement>('.nav .active')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }, [st.tab]);
   // with actions left, the first click asks (on the button itself) and the second ends the month
   const [armed, setArmed] = useState(false);
   const doEnd = () => {
@@ -143,7 +146,7 @@ function GameScreen({ s }: { s: GameState }) {
     st.vote = 'unset';
     play(s.gameOver ? 'death' : 'turn');
     const news = s.gameOver ? [] : monthNews(s, told), page = st.prefs.monthPage;
-    if (!s.gameOver) st.turnPage({ month: monthsFor(s.year)[s.month], year: yearLabel(s.year), under: s.month === 0 && consulship(s) ? cap(consulship(s)) : undefined, lines: news });
+    if (!s.gameOver) st.turnPage({ month: monthsFor(s.year)[s.month], year: yearLabel(s.year), under: magistratesTurn(s) && consulship(s) ? cap(consulship(s)) : undefined, lines: news });
     // on a small screen the note would lie over the page every month: the purse at the top says it, unless money was lost
     if (!s.gameOver && (innerWidth > 720 || rep.income < rep.upkeep)) st.tablet(`${monthsFor(s.year)[s.month]} ${yearLabel(s.year)}`, `${accounts(before, p.money, rep.income, rep.upkeep, focusName)}${focusName ? ' Your unused actions went to your focus.' : ''}`, page ? [] : news);
     st.commit();
@@ -175,7 +178,7 @@ function GameScreen({ s }: { s: GameState }) {
       }
       if (top || pop) return;
       // from the page's name or the bare page, the down arrow goes to the first thing that can be done here
-      if (e.key === 'ArrowDown' && (st.tab === 'actions' || st.tab === 'decisions') && !document.activeElement?.closest('.main')) {
+      if (e.key === 'ArrowDown' && (st.tab === 'actions' || st.tab === 'decisions') && !document.activeElement?.closest('.main > *')) {
         const first = document.querySelector<HTMLElement>('.main .act-row, .main .drow');
         if (first) { e.preventDefault(); setBy('keys'); first.focus({ preventScroll: true }); first.scrollIntoView({ block: 'nearest' }); return; }
       }

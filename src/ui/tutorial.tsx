@@ -57,7 +57,7 @@ export const STEPS: Step[] = [
     title: 'Take an action',
     target: ['child_play', 'tirocinium', 'study_rhetoric'].map((id) => `.main .act-row.open[data-id="${id}"]`).concat('.main .act-row.open'),
     base: spent,
-    text: (s) => `${touch() ? 'Tap' : 'Click'} a row to see what it does, what it costs and its odds, then press its button. What matters now stands first, with the reason. ${boy(s) ? (ACTIONS.some((a) => a.id === 'child_play' && actionShown(s, a)) ? 'A good first choice is highlighted: Play with Other Boys. The friends you make now stand by you in the Senate.' : 'A good first choice is highlighted.') : ACTIONS.some((a) => a.id === 'tirocinium' && actionShown(s, a) && !actionBlocked(s, a)) ? `A good first choice is highlighted: Follow a Great Man (the tirocinium fori), or else ${rhetoric(s)}.` : 'A good first choice is highlighted.'}`,
+    text: (s) => `${touch() ? 'Tap' : 'Click'} a row to see what it does, what it costs and its odds, then press its button. What matters now stands first, with the reason. ${boy(s) ? (visible('.main .act-row.open[data-id="child_play"]') ? 'A good first choice is highlighted: Play with Other Boys. The friends you make now stand by you in the Senate.' : 'A good first choice is highlighted.') : ACTIONS.some((a) => a.id === 'tirocinium' && actionShown(s, a) && !actionBlocked(s, a)) ? `A good first choice is highlighted: Follow a Great Man (the tirocinium fori), or else ${rhetoric(s)}.` : 'A good first choice is highlighted.'}`,
     done: (s, base) => spent(s) !== base,
   },
   {
