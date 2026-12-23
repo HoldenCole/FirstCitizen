@@ -223,7 +223,7 @@
  },
  {
   "build": "Cycle 4",
-  "note": "Published now",
+  "note": "",
   "casual": {
    "pay": 10,
    "buy_at_10": 45,
@@ -256,6 +256,43 @@
    "bargain": 12,
    "dear": 22,
    "too_dear": 28
+  }
+ },
+ {
+  "build": "Cycle 5",
+  "note": "",
+  "casual": {
+   "pay": 11,
+   "buy_at_10": 52,
+   "buy_at_15": 19,
+   "buy_at_20": 6,
+   "refund": 25,
+   "too_cheap": 3,
+   "bargain": 7,
+   "dear": 13,
+   "too_dear": 17
+  },
+  "history": {
+   "pay": 19,
+   "buy_at_10": 86,
+   "buy_at_15": 63,
+   "buy_at_20": 35,
+   "refund": 7,
+   "too_cheap": 6,
+   "bargain": 12,
+   "dear": 22,
+   "too_dear": 29
+  },
+  "rpg": {
+   "pay": 22,
+   "buy_at_10": 91,
+   "buy_at_15": 74,
+   "buy_at_20": 52,
+   "refund": 7,
+   "too_cheap": 6,
+   "bargain": 14,
+   "dear": 25,
+   "too_dear": 31
   }
  }
 ]

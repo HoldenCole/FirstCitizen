@@ -22,16 +22,18 @@ section{margin-top:44px}.cols{display:grid;grid-template-columns:repeat(3,minmax
 a{color:inherit}
 @media(max-width:800px){.top,.cols{grid-template-columns:minmax(0,1fr)}.big{font-size:36px}}
 </style></head><body><main>
-<div class="top"><div><h1>From $4.67 to $15.33: what a buyer would pay for First Citizen</h1>
+<div class="top"><div><h1>From $4.67 to $17.33: what a buyer would pay for First Citizen</h1>
 <p class="dim">The most three simulated Steam buyers would pay on release day, version by version. They are AI raters, not customers, so trust the trend more than the dollar figure.</p></div>
-<div class="keys"><div><b class="big">$15.33</b><span>average now, +$0.83 on the version before</span></div><div><b class="big">72%</b><span>would buy at $9.99, up from 16%</span></div><div><b class="big">16%</b><span>would ask for a refund, down from 48%</span></div></div></div>
+<div class="keys"><div><b class="big">$17.33</b><span>average now, +$2.00 on the version before</span></div><div><b class="big">76%</b><span>would buy at $9.99, up from 16%</span></div><div><b class="big">13%</b><span>would ask for a refund, down from 48%</span></div></div></div>
 <figure><svg id="c" role="img" aria-label="Line chart of the price each buyer would pay for each version, over a red area showing the average. The same figures are in the table below."></svg><div id="tip"></div></figure>
 <p class="dim">Red is the average of the three. Dashed lines are list prices of similar games. Versions are evenly spaced, not to scale by date; the cycles all date from 22 and 23 December 2026.</p>
-<section><h2>What would raise the price most</h2><p class="dim">Each buyer's own guess, about the cycle 4 version. The amounts overlap, so they do not add up.</p>
+<section><h2>What would raise the price most</h2><p class="dim">What each buyer named first, about the cycle 5 version.</p>
 <div class="cols">
-<div><h3>Casual player</h3><ul><li><b>+$3</b>Something that plays out in front of you, with a decision or two: a race, a battle, an election</li><li><b>+$2</b>A first ten minutes with a hook, and half the opening text</li><li><b>+$1.50</b>Less reading in a month</li></ul></div>
-<div><h3>RPG player</h3><ul><li><b>+$3</b>Great men with voices and stories of their own, who remember you</li><li><b>+$2.50</b>A first year that differs with birth and age</li><li><b>+$2</b>Choices that come back years later, with a page of promises, debts and secrets</li></ul></div>
-<div><h3>History reader</h3><ul><li><b>+$3</b>Fewer repeated festivals and letters, more dated history</li><li><b>+$2.50</b>Something to watch at elections, trials and votes</li><li><b>+$1.50</b>An office, a marriage or a trial within the first hour</li></ul></div></div></section>
+<div><h3>Casual player</h3><ul><li>Movement and sound in the first minute</li><li>Half the text in the first hour, the rest behind "more"</li><li>A big illustrated scene in the first five minutes</li></ul></div>
+<div><h3>RPG player</h3><ul><li>Real danger in the first two years, from a rival whose plan costs you</li><li>Journeys told in three or four scenes</li><li>A wife, brothers and children with wishes of their own</li></ul></div>
+<div><h3>History reader</h3><ul><li>No scene that repeats from one life to the next</li><li>Scenes and a true likeness for each famous man</li><li>What is attested and what is invented, under every scene</li></ul></div>
+</div>
+</section>
 <section><h2>Every figure</h2><div class="scroll"><table><thead><tr><th>Version<th>Casual<th>RPG<th>History<th>Average<th>Buy at $9.99<th>$14.99<th>$19.99<th>Refund</tr></thead><tbody id="t"></tbody></table></div></section>
 <section><h2>How far to trust it</h2>
 <p>The builds had letters in a random order, and the buyers were not told which was newer. Each played every build in a browser with the same routine.</p>
@@ -39,7 +41,7 @@ a{color:inherit}
 <p>List prices were looked up on 23 December 2026: <a href="https://steamdb.info/sub/355848">Citizen of Rome</a>, <a href="https://steambase.io/games/roadwarden/price">Roadwarden</a>, <a href="https://dekudeals.com/items/king-of-dragon-pass">King of Dragon Pass</a>. <a href="https://steambase.io/games/suzerain/price">Suzerain</a>'s $19.99 is worked out from a sale at 70% off.</p></section>
 </main>
 <script>{
-const R=[{"n": "18 Dec", "p": [3, 5, 6], "b": [16, 3, 1, 48]}, {"n": "21 Dec", "p": [3.5, 8, 7.5], "b": [26, 7, 2, 40]}, {"n": "22 Dec", "p": [3.5, 8, 9], "b": [30, 8, 2, 38]}, {"n": "Cycle 1", "p": [6, 12, 13], "b": [50, 23, 7, 28]}, {"n": "Cycle 2", "p": [8, 14, 15], "b": [60, 32, 12, 23]}, {"n": "Cycle 3", "p": [9.5, 18, 16], "b": [69, 43, 21, 17]}, {"n": "Cycle 4", "p": [10, 19, 17], "b": [72, 47, 23, 16]}],who=['Casual','RPG','History'],dash=['2 5','','9 5'],ref=[['Citizen of Rome',9.99],['Roadwarden',10.99],['King of Dragon Pass',11.99],['Suzerain',19.99]];
+const R=[{"n": "18 Dec", "p": [3, 5, 6], "b": [16, 3, 1, 48]}, {"n": "21 Dec", "p": [3.5, 8, 7.5], "b": [26, 7, 2, 40]}, {"n": "22 Dec", "p": [3.5, 8, 9], "b": [30, 8, 2, 38]}, {"n": "Cycle 1", "p": [6, 12, 13], "b": [50, 23, 7, 28]}, {"n": "Cycle 2", "p": [8, 14, 15], "b": [60, 32, 12, 23]}, {"n": "Cycle 3", "p": [9.5, 18, 16], "b": [69, 43, 21, 17]}, {"n": "Cycle 4", "p": [10, 19, 17], "b": [72, 47, 23, 16]}, {"n": "Cycle 5", "p": [11, 22, 19], "b": [76, 52, 31, 13]}],who=['Casual','RPG','History'],dash=['2 5','','9 5'],ref=[['Citizen of Rome',9.99],['Roadwarden',10.99],['King of Dragon Pass',11.99],['Suzerain',19.99]];
 const avg=r=>r.p.reduce((a,b)=>a+b)/3,$=x=>'$'+x.toFixed(2),svg=document.getElementById('c'),tip=document.getElementById('tip');
 document.getElementById('t').innerHTML=R.map(r=>`<tr><td>${r.n}${r.p.map(x=>`<td>${$(x)}`).join('')}<td>${$(avg(r))}${r.b.map(x=>`<td>${x}%`).join('')}</tr>`).join('');
 let X;const draw=()=>{const w=svg.clientWidth,h=svg.clientHeight,small=w<600,L=30,E=w-(small?66:118),T=14,B=h-30,top=Math.max(21,...R.flatMap(r=>r.p))+0.5;
