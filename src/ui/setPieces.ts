@@ -229,5 +229,5 @@ export function subjectPlate(v: PlaceView, s: Subject, shape: Shape, indoors: bo
   else { const hangs = HANGS.has(s.still), y = shape === 'tall' ? (s.still === 'doorpost' ? 846 : hangs ? 760 : 788) : hangs ? 806 : 794, k = shape === 'tall' ? (s.still === 'doorpost' ? 1.9 : 1.24) : hangs ? 0.92 : 0.88; d = stage(v, s.still, k, y, shape === 'tall' && !hangs && indoors && !v.turn && !s.setting && !s.out ? 208 : 200, indoors && !s.out && !OUTSIDE.has(s.still) && !s.setting, s.setting); if (shape !== 'tall') eye = [0, 614, 400]; }
   d += weather(v.air);
   const h = Math.round(eye[2] * 0.53), w = Math.round(h * 6.6), box = shape === 'tall' ? '0 0 400 900' : shape === 'low' ? `${eye[0]} ${eye[1]} ${eye[2]} ${h}` : `${Math.round(eye[0] + eye[2] / 2 - w / 2)} ${eye[1]} ${w} ${h}`;
-  return `<svg viewBox="${box}" preserveAspectRatio="${shape === 'tall' ? 'xMidYMax' : shape === 'low' ? 'xMidYMin' : 'xMidYMid'} slice" aria-hidden="true" focusable="false">${DEFS}${d}</svg>`;
+  return `<svg viewBox="${box}" preserveAspectRatio="${shape === 'tall' ? 'xMidYMax' : shape === 'low' && ('piece' in s || HANGS.has(s.still)) ? 'xMidYMin' : 'xMidYMid'} slice" aria-hidden="true" focusable="false">${DEFS}${d}</svg>`;
 }

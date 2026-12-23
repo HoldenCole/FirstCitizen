@@ -142,13 +142,13 @@ const garden: Draw = (v) => {
   for (const x of [-4, 100, 200, 300, 404]) o += pillar(x, 672, 22, 192); o += drawn(rect(-10, 668, 420, 10), 'marble', 1.4) + soil(678, v, 'leaf');
   let hedge = ''; for (const x of [-20, 270]) hedge += `M ${x} 742 C ${x - 6} 700 ${x + 10} 696 ${x + 24} 698 H ${x + 126} C ${x + 146} 696 ${x + 156} 706 ${x + 150} 742 Z `; o += cypress([[30, 706, 5], [376, 706, 5.4]]) + drawn(hedge, 'leaf', 1.5) + hatch(hedge, 'v', 0.7);
   // the basin, and the bronze boy that spills into it
-  o += drawn('M 96 760 a 104 26 0 0 1 208 0 V 780 a 104 26 0 0 1 -208 0 Z', 'marble', 1.7) + drawn('M 108 760 a 92 19 0 0 0 184 0 a 92 19 0 0 0 -184 0 Z', 'water', 1.4) + drawn(rect(182, 700, 36, 60), 'marble', 1.5) + figure(200, 720, 0.94, 'gold') + line('M 232 652 C 262 646 272 700 276 758 M 228 656 C 206 650 150 690 140 758', 2.4, 0.9, 'glint') + line('M 128 766 q 18 -4 36 0 t 36 0 M 206 772 q 18 -4 36 0 t 36 0', 1.1, 0.7);
+  o += drawn('M 96 760 a 104 26 0 0 1 208 0 V 780 a 104 26 0 0 1 -208 0 Z', 'marble', 1.7) + drawn('M 108 760 a 92 19 0 0 0 184 0 a 92 19 0 0 0 -184 0 Z', 'water', 1.4) + drawn(rect(182, 700, 36, 60), 'marble', 1.5) + figure(200, 720, 0.94, 'gold') + line('M 232 652 C 262 646 272 700 276 758 M 228 656 C 206 650 150 690 140 758', 2.4, 0.9, 'snow') + line('M 128 766 q 18 -4 36 0 t 36 0 M 206 772 q 18 -4 36 0 t 36 0', 1.1, 0.7);
   return o + CUT + dame({ cloth: 'red', arm: 'fold', head: 'hair' }, 312, 868, true) + you(v, 92, 878, 'fold') + (v.season === 'winter' ? '' : leafy(130, 280, 884, 7, 'leaf', 10));
 };
 const study: Draw = (v) => {
   let o = room() + books(-20, 390, 150, 5, 91) + books(270, 390, 150, 5, 17) + windowAt(162, 400, 78, 130, v);
   o += (v.night ? '' : fill('M 164 532 L 60 780 H 200 L 238 532 Z', 'glint', ' opacity=".25"')) + bust(366, 700, 1.6);
-  o += CUT + ownSit({ border: v.border, arm: 'out', beard: bearded(v) }, 108, 882, false, 2.9) + table(150, 890, 250, 122) + big(drawn('M 0 -30 C -4 -22 -2 -6 2 2 L 40 -2 C 36 -10 36 -24 40 -32 Z', 'toga', 1.5) + line('M 6 -22 H 34 M 5 -15 H 33 M 7 -8 H 34', 1, 0.8) + drawn('M 38 -34 a 4 4 0 0 1 8 0 V -2 a 4 4 0 0 1 -8 0 Z', 'toga2', 1.2) + fill('M 20 0 v 9 M 20 8 a 5 5 0 1 0 .1 0 Z', 'red'), 176, 728, 1.7) + drawn('M 330 768 v -32 h 34 v 32 Z', 'edge', 1.4) + line('M 348 740 L 384 672', 3) + (v.night ? line('M 172 768 V 700', 4) + drawn('M 156 700 h 34 l -6 10 h -22 Z', 'gold', 1.3) + flame(172, 700, 1.2) + shine(172, 684, 26, 60) : '');
+  o += CUT + ownSit({ border: v.border, arm: 'out', beard: bearded(v) }, 108, 882, false, 2.9) + table(150, 890, 250, 122) + big(drawn('M 0 -30 C -4 -22 -2 -6 2 2 L 40 -2 C 36 -10 36 -24 40 -32 Z', 'toga', 1.5) + line('M 6 -22 H 34 M 5 -15 H 33 M 7 -8 H 34', 1, 0.8) + drawn('M 38 -34 a 4 4 0 0 1 8 0 V -2 a 4 4 0 0 1 -8 0 Z', 'toga2', 1.2) + line('M 20 -4 V 5', 1.6, 1, 'red') + fill('M 20 4 a 4.4 4.4 0 1 0 .1 0 Z', 'red'), 176, 728, 1.7) + drawn('M 330 768 v -32 h 34 v 32 Z', 'edge', 1.4) + line('M 348 740 L 384 672', 3) + (v.night ? line('M 172 768 V 700', 4) + drawn('M 156 700 h 34 l -6 10 h -22 Z', 'gold', 1.3) + flame(172, 700, 1.2) + shine(172, 684, 26, 60) : '');
   return o;
 };
 const dinner: Draw = (v) => {
@@ -555,7 +555,7 @@ const KEEPS: ReadonlySet<PlaceId> = new Set<PlaceId>(['study', 'dinner', 'summer
 /** where a man of the player's own kind stands in for him: a boy, a man of the ranks */
 const TALK: ReadonlySet<PlaceId> = new Set<PlaceId>(['curia', 'court', 'basilica', 'comitium', 'rostra', 'circus', 'arena', 'theatre', 'church', 'baths', 'cloakroom', 'dinner', 'summer', 'ship', 'field', 'siege']);
 /** no sacks in the Senate, no oxen in a bedroom: beasts and loads stand where they could */
-const fits = (v: PlaceView, k: ThingKind): boolean => (/^(letter|scroll|sword)$/.test(k) || (!TALK.has(v.place) && !(INDOORS.has(v.place) && /^(horse|mule|ox|cart|fire)$/.test(k))));
+const fits = (v: PlaceView, k: ThingKind): boolean => (/^(letter|scroll|sword)$/.test(k) || (!TALK.has(v.place) && !((INDOORS.has(v.place) || v.place === 'hall' || v.place === 'school') && /^(horse|mule|ox|cart|fire)$/.test(k))));
 export type Self = 'man' | 'boy' | 'soldier';
 /** who fills the picture: the people and things of the telling (ui/castWords.ts), or an empty place behind a large face */
 export interface Company { troupe?: Troupe; self?: Self; empty?: boolean; /** the sheet cut across the heads and hands, for the low picture of a phone */ low?: boolean; /** the player's own looks */ me?: MeLook }
@@ -563,10 +563,11 @@ const self = (v: PlaceView, k: Self, x: number, y: number): string => (k === 'bo
 /** the low picture of a phone is cut below a man's shoulders: a child in it is lifted, or nothing is seen of him but his hair */
 const lifted = (low: boolean | undefined, d: string): string => (low ? `<g transform="translate(0 -52)">${d}</g>` : d);
 function company(v: PlaceView, c: Company): string {
-  const t = c.troupe!, h: Stagehand = { set, at, look, bearded: bearded(v) || !!t.beard, soldiers: ages(v), christian: v.year > 312 }, floor = !c.low ? 892 : /^(goose|hen|baby|basket|jar|sack|chest|dog|cart)$/.test(t.thing ?? '') ? 776 : 818, keeps = KEEPS.has(v.place);
+  const t = c.troupe!, h: Stagehand = { set, at, look, bearded: bearded(v) || !!t.beard, soldiers: ages(v), christian: v.year > 312 }, floor = !c.low ? 892 : /^(goose|hen|baby|basket|jar|sack|chest|dog|cart)$/.test(t.thing ?? '') ? (t.thing === 'cart' ? 776 : 796) : 818, keeps = KEEPS.has(v.place);
   const folk = t.who.filter((k) => k !== 'crowd'), spots: [number, number, boolean][] = keeps ? [[214, 806, true], [128, 792, false]] : folk.length > 1 ? [[272, 880, true], [350, 812, true]] : [[284, 876, true]];
   const behind = t.who.includes('crowd') && !keeps ? [30, 92, 158, 226, 296, 362].map((x, i) => set(F.citizen({ cloth: ['toga2', 'edge', 'toga'][i % 3], arm: i % 2 ? 'fold' : 'down', head: i === 3 ? 'bald' : 'bare' }), x, 770 + (i % 2) * 10, 1.65, x > 200)).join('') : '';
-  return behind + folk.map((k, i) => lifted(c.low && k === 'boy', person(h, k, spots[i], i))).reverse().join('') + (keeps ? '' : lifted(c.low && c.self === 'boy', self(v, c.self ?? 'man', 104, 886))) + (t.thing && fits(v, t.thing) ? object(h, t.thing, [keeps ? 330 : 196, floor, false]) : '');
+  const thing = t.thing && fits(v, t.thing) ? object(h, t.thing, [keeps ? 330 : 196, floor, false]) : '', far = /^(horse|mule|ox)$/.test(t.thing ?? '');
+  return behind + (far ? thing : '') + folk.map((k, i) => lifted(c.low && k === 'boy', person(h, k, spots[i], i))).reverse().join('') + (keeps ? '' : lifted(c.low && c.self === 'boy', self(v, c.self ?? 'man', 104, 886))) + (far ? '' : thing);
 }
 const made = new Map<string, string>();
 /** The tall plate of a place, kept once drawn. The second drawing of a place (`turn`) is the same sheet from its other side. */

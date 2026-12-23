@@ -117,8 +117,8 @@ function verdict(v: StageView, c: Cast): string {
     return o + crowdFront(c, 652, 1.5, 70, -20, 560) + crowdFront(c, 652, 1.5, 70, 1010, 1640, 9);
   }
   // it has gone against him: the noise is round the other man
-  o += glad(1000, 1420, 52, 500, 1.1, 5, 1210) + c.must('foe', () => F.citizen({ arm: 'up', cloth: accused ? 'toga' : 'edge' }), 1130, 552, 1.5) + glad(1190, 1360, 64, 550, 1.36, 8, 1000) + c.put('shake', () => F.citizen({ arm: 'out', cloth: 'toga2' }), 1064, 556, 1.46);
-  if (accused) o += c.put('kin', () => F.woman({ cloth: 'edge', head: 'veil' }), 560, 562, 1.5) + c.put('lic', F.lictor, 836, 540, 1.36, true);
+  o += glad(1000, great ? 1420 : 1300, great ? 52 : 90, 500, 1.1, 5, 1210) + c.must('foe', () => F.citizen({ arm: 'up', cloth: accused ? 'toga' : 'edge' }), 1130, 552, 1.5) + glad(1190, 1360, 64, 550, 1.36, 8, 1000) + c.put('shake', () => F.citizen({ arm: 'out', cloth: 'toga2' }), 1064, 556, 1.46);
+  if (accused && great) o += c.put('kin', () => F.woman({ cloth: 'edge', head: 'veil' }), 560, 562, 1.5) + c.put('lic', F.lictor, 836, 540, 1.36, true);
   return o + c.mine('youlost', (own, d) => F.citizen({ arm: 'down', ...(accused ? { cloth: 'edge' } : { cloth: 'toga', ...d }), ...own }), 680, 580, 1.66, true) + crowdFront(c, 652, 1.5, 70, -20, 400) + crowdFront(c, 652, 1.5, 70, 1150, 1640, 9);
 }
 /** the emperor's audience hall: an apse, a coffered half dome, columns, guards */

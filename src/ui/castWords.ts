@@ -30,7 +30,7 @@ const WHO: [WhoKind, RegExp][] = [
 const THING: [ThingKind, RegExp][] = [
   ['dog', /\b(?:dog|hound|puppy|bitch|muzzle)\b/i], ['bier', /\b(?:bier|funeral couch|carry the body|the body lies)\b/i], ['baby', /\b(?:newborn|new baby|the baby|infant)\b/i],
   ['letter', /\b(?:a letter|the letter|letters? (?:from|has|comes)|the seal|tablets?|a note)\b/i], ['mule', /\bmules?\b/i], ['ox', /\b(?:ox|oxen|bull|cow|calf)\b/i], ['horse', /\bhorses?\b/i],
-  ['cart', /\b(?:hand)?(?:cart|wagon)\b/i], ['goat', /\b(?:goats?|kid|sheep|lamb)\b/i], ['goose', /\b(?:goose|geese)\b/i], ['hen', /\b(?:hens?|chickens?|cock|peacock)\b/i], ['bird', /\b(?:bird|parrot|raven|quail|crow|dove|pigeon|eagle|sparrow)\b/i], ['basket', /\b(?:basket|figs|apples|cheese|bread|loaf|eggs|vegetables|mushrooms|flowers)\b/i],
+  ['cart', /\b(?:hand)?(?:cart|wagon)\b/i], ['goat', /\b(?:goats?|kid|sheep|lamb)\b/i], ['goose', /\b(?:goose|geese)\b/i], ['hen', /\b(?:hens?|chickens?|cock|peacock)\b/i], ['bird', /\b(?:bird|parrot|raven|quail|crow|dove|pigeon|eagle)\b/i], ['basket', /\b(?:basket|figs|apples|cheese|bread|loaf|eggs|vegetables|mushrooms|flowers)\b/i],
   ['jar', /\b(?:jars?|amphora|wine|oil)\b/i], ['chest', /\b(?:chest|strongbox|silver|coins|purse|gold)\b/i], ['sack', /\b(?:sacks?|grain|barley|corn|bundle)\b/i], ['scroll', /\b(?:books?|scrolls?|poems?|verses|a will|(?:his|her) will|the will of|the accounts|a contract|a list|the list|document)\b/i],
   ['sword', /\bswords?\b/i], ['knife', /\b(?:dagger|knife)\b/i], ['fire', /\b(?:fire|flames|burning)\b/i],
 ];

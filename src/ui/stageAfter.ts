@@ -23,8 +23,11 @@ function himself(c: Cast, man: F.Look, chief: boolean, x: number, y: number, k: 
   return c.mine(`after${mood}`, (own) => F.warrior({ ...man, ...(chief ? { cloak: 'red', helm: 'hair', coat: 'scale' } : mood === 'up' ? {} : { helm: 'hair' }), shield: chief || mood !== 'up' ? 'none' : man.shield, arm: 'none', stride: mood === 'down' ? 0.7 : 0.45, ...own }) + (mood === 'up' ? raised(chief ? 'hand' : 'sword') : ''), x, y, k, flip);
 }
 /** two men with a third between them on a shield or a cloak */
-const carried = (c: Cast, m: F.Look, x: number, y: number, k: number, flip = false): string => g(c.put('bearer', () => F.warrior({ ...m, helm: 'hair', shield: 'none', arm: 'none', stride: 0.6 }) + F.limb([[4, -72], [11, -60], [17, -47]], 5, 'skin'), -46, 0, 1)
-  + drawn('M -34 -46 C -10 -38 22 -38 46 -46 L 44 -40 C 22 -32 -10 -32 -32 -40 Z', 'edge', 1.4) + g(F.fallen(m.tunic ?? 'toga2', 'none'), 'translate(0 -44) scale(.86)') + c.put('bearer', () => '', 58, 0, 1), `translate(${n(x)} ${n(y)}) scale(${flip ? -k : k} ${k})`);
+const carried = (c: Cast, m: F.Look, x: number, y: number, k: number, flip = false, who = g(F.fallen(m.tunic ?? 'toga2', 'none'), 'translate(0 -44) scale(.86)')): string => g(c.put('bearer', () => F.warrior({ ...m, helm: 'hair', shield: 'none', arm: 'none', stride: 0.6 }) + F.limb([[4, -72], [11, -60], [17, -47]], 5, 'skin'), -46, 0, 1)
+  + drawn('M -34 -46 C -10 -38 22 -38 46 -46 L 44 -40 C 22 -32 -10 -32 -32 -40 Z', 'edge', 1.4) + who + c.put('bearer', () => '', 58, 0, 1), `translate(${n(x)} ${n(y)}) scale(${flip ? -k : k} ${k})`);
+
+/** ...and when it is he that is carried */
+const hisBier = (c: Cast, m: F.Look): string => { const at: [number, number, number] = [800, 590, 2.1], o = carried(c, m, 800, 584, 1.62, true, '') + c.mine('borne', () => F.fallen('red', 'none') + drawn('M 31 -12.4 C 38 -12.6 38.4 -3 34 -0.6 C 34.6 -5 33.6 -8 28.4 -11 Z', 'hair', 1), 800, 513, 1.4, true, at); c.box(560, 360, 1180, 604); return o; };
 
 /** The field after the fight. Undefined for the grounds that keep the sheets of the fight itself (a landing among the ships,
  *  a rampart that is held): there the lines run or stand by themselves (stageBattle.ts). */
@@ -34,7 +37,7 @@ export function afterBattle(v: StageView, key: string): string | undefined {
   // the day has gone on: a clear one ends red
   const l: LookOf = { ...l0, ...(river ? { ground: 'plain' as const } : {}), ...((l0.sky ?? 'clear') === 'clear' && end !== 'won' ? { sky: 'dusk' as const } : {}) };
   const c = new Cast(key, v.me), r = series(l.ground.length * 71 + l.foe.length * 13 + (end === 'won' ? 1 : end === 'lost' ? 2 : 3));
-  const chief = !/^(|.*(miles|soldier|legionary|recruit).*)$/i.test(v.us[0]?.role ?? ''), men = F.romansOf(l.age, l.year), foes = F.foesOf(l.foe, l.age, l.year, l.folk), rides = l.foe === 'riders' || l.foe === 'mailed';
+  const hurt = l0.did === 'hurt', chief = !/^(|.*(miles|soldier|legionary|recruit).*)$/i.test(v.us[0]?.role ?? ''), men = F.romansOf(l.age, l.year), foes = F.foesOf(l.foe, l.age, l.year, l.folk), rides = l.foe === 'riders' || l.foe === 'mailed';
   const red = l.age === 'manipular' || l.year < 1;
   const ourDead = (x: number, y: number, k: number, flip = false) => c.put('fu', () => F.fallen(red ? 'stone' : 'red', l.age === 'late' ? 'oval' : l.year < 1 ? 'scutum' : 'tile'), x, y, k, flip);
   const hisDead = (x: number, y: number, k: number, flip = true) => c.put('ft', () => F.fallen(foes[0].tunic ?? 'edge', foes[0].shield, foes[0].paint), x, y, k, flip);
@@ -76,9 +79,9 @@ export function afterBattle(v: StageView, key: string): string | undefined {
     p += row('tw', (i) => F.warrior(posed(foes[i], 'wait')), 1130, 26, 18, 374, 0.62, true) + row('uw', (i) => F.warrior(posed(men[i], 'wait')), 10, 27, 17, 376, 0.64);
     for (const [x, y, k, mine, f] of [[620, 392, 0.76, 1, 0], [760, 404, 0.8, 0, 1], [900, 396, 0.78, 1, 1], [1010, 420, 0.9, 0, 0], [700, 452, 1, 0, 1], [1110, 470, 1.05, 1, 0], [960, 500, 1.15, 0, 1], [540, 470, 1.05, 1, 1]] as const) p += mine ? ourDead(x, y, k, !!f) : hisDead(x, y, k, !!f);
     p += stuck(820, 430, 0.8, 15) + stuck(1040, 480, 0.95, -14) + stuck(600, 430, 0.8, 10) + litter(foes[0], 850, 470, 1.2, 66) + litter(men[0], 640, 500, 1.3, -60);
-    p += carried(c, men[0], 990, 578, 1.46, true) + carried(c, men[0], 470, 560, 1.34, true);
+    p += (hurt ? '' : carried(c, men[0], 990, 578, 1.46, true)) + carried(c, men[0], 470, 560, 1.34, true);
     p += c.put('look', () => F.warrior({ ...men[1], helm: 'hair', shield: 'none', arm: 'none', stride: 0.4 }) + F.limb([[4, -72], [13, -64], [22, -58]], 5, 'skin') + line('M 22 -58 V -48', 1.6) + drawn('M 15 -48 H 29 L 27 -30 H 17 Z', 'lamp', 1.5) + fill('M 22 -33 c -4 -5 -1 -9 0 -12 c 3 5 5 8 0 12 Z', 'sun'), 1130, 560, 1.44, true) + ourDead(1210, 594, 1.3) + stuck(690, 590, 1.2, -16) + litter(men[0], 900, 592, 1.5, 62);
-    c.box(560, 360, 1180, 604); p += c.put('std', F.standard, 712, 560, 1.4) + himself(c, men[0], chief, 780, 594, 1.68, 'still');
+    c.box(560, 360, 1180, 604); p += c.put('std', F.standard, 712, 560, 1.4) + (hurt ? hisBier(c, men[0]) : himself(c, men[0], chief, 780, 594, 1.68, 'still'));
   } else if (end === 'won') {
     // the gate has gone in, your colours are on the wall, and the people of the town come out with their hands up
     p += blaze(1420, 200, 0.8) + blaze(940, 206, 0.5) + [772, 800, 1060, 1090, 880, 930].map((x, i) => c.put(`uw${i % 3}`, () => cheering(men[i % 3], i % 3), x, x > 850 && x < 1000 ? 216 : 150, 0.5)).join('') + c.put('banner', () => F.banner(), 758, 146, 0.7) + c.put('banner', () => F.banner(), 1052, 146, 0.7);
@@ -99,7 +102,7 @@ export function afterBattle(v: StageView, key: string): string | undefined {
     } else {
       p += ourDead(930, 380, 0.7) + ourDead(1120, 392, 0.74, true);
       p += row('uw', (i) => F.warrior(posed(men[i], 'wait')), 20, 36, 16, 420, 0.9) + row('uw', (i) => F.warrior(posed(men[i], 'wait')), 0, 52, 11, 476, 1.16) + carried(c, men[0], 990, 560, 1.4, true) + c.put('std', F.standard, 730, 560, 1.4);
-      c.box(640, 140, 1120, 604); p += himself(c, men[0], chief, 800, 594, 1.68, 'still');
+      c.box(640, 140, 1120, 604); p += (hurt ? hisBier(c, men[0]) : himself(c, men[0], chief, 800, 594, 1.68, 'still'));
     }
   }
   const sky = ` st-sky-${l0.sky ?? 'clear'}${night ? ' st-dark' : ''}`;

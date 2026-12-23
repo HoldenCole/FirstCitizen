@@ -52,9 +52,9 @@ export function object(h: Stagehand, k: ThingKind, [x, y, flip]: Spot): string {
     case 'cart': return p(cart(), 1.7);
     case 'knife': return p(line('M -20 -3 L 6 -8', 5.4) + line('M -20 -3 L 6 -8', 2.8, 1, 'marble') + line('M 6 -8 L 20 -10.5', 6) + line('M 6 -8 L 20 -10.5', 3.4, 1, 'roof'), 1.6);
     case 'fire': return fire(x, y - 4, 1.5);
-    case 'horse': return h.set(F.horse('roof'), x + (flip ? 90 : -90), y - 66, 1.7, flip);
-    case 'mule': return h.set(F.horse('edge'), x + (flip ? 90 : -90), y - 66, 1.45, flip);
-    case 'ox': return h.set(F.ox(), x + (flip ? 90 : -90), y - 60, 1.7, flip);
+    case 'horse': return h.set(F.standingHorse('roof'), x, y - 62, 1.42, flip); // a beast stands behind the people, on its own feet
+    case 'mule': return h.set(F.standingHorse('edge'), x, y - 62, 1.24, flip);
+    case 'ox': return h.set(F.ox(), x - 10, y - 58, 1.5, flip);
     case 'letter': return p(drawn('M -22 0 L -16 -22 H 18 L 24 0 Z', 'gold', 1.4) + drawn('M -16 -3 L -12 -19 H 14 L 18 -3 Z', 'toga', 1) + line('M -9 -14 H 11 M -10 -9 H 13', 1, 0.8) + fill('M 1 -2 a 5 5 0 1 0 .1 0 Z', 'red'), 1.5);
     case 'scroll': return p(drawn('M -18 0 V -32 C -18 -39 18 -39 18 -32 V 0 Z', 'roof', 1.5) + drawn('M -10 -34 v -12 h 6 v 12 M 0 -34 v -17 h 6 v 17 M 9 -34 v -10 h 5 v 10', 'toga', 1.2) + line('M -18 -22 C -6 -17 6 -17 18 -22', 1.4, 0.8, 'gold'), 1.5);
     case 'basket': return p(basket(0, 0, 1, 'gold'), 1.8);

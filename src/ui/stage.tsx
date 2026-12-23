@@ -8,11 +8,11 @@ import type { GameState } from '../engine/types';
 import { cleanPending, EVENTS, optionLabel, resolveEvent } from '../engine/events';
 import { eraFactionWords } from '../engine/factionNames';
 import { hintLine } from '../engine/effects';
-import { ChoiceFacts } from './factList';
-import { readChoice } from './facts';
+import { ChoiceFacts, Facts } from './factList';
+import { readChoice, readResult } from './facts';
 import { shutLine } from './facts';
 import { rulerWords } from '../engine/rulerWords';
-import { digest, goesOn, stageAsk, stageEnd, stageView, type Outcome, type StageView } from '../engine/stage';
+import { closeWord, digest, goesOn, stageAsk, stageEnd, stageView, type Outcome, type StageView } from '../engine/stage';
 import { openStages } from '../engine/stageBeats';
 import { holdCount } from '../engine/electionEve';
 import { openMoments } from '../engine/moments';
@@ -141,7 +141,13 @@ export function Words({ children, cls = 'st-text' }: { children: ComponentChildr
   return <div class={cls} ref={box} tabIndex={long && cls === 'st-text' ? 0 : undefined}><div class="st-words">{children}</div>{more && <div class="st-more" aria-hidden="true">more below</div>}</div>;
 }
 
-const ENDS: Record<StageView['kind'], [string, string]> = { battle: ['The day is yours', 'The day is lost'], trial: ['The verdict is for you', 'The verdict is against you'], election: ['', ''], triumph: ['', ''], funeral: ['', ''], race: ['', ''], honour: ['', ''], throne: ['', ''], death: ['', ''] };
+/** The answer, and the bill under it: what it cost, what is won by it, who saw it. */
+function Bill({ s, v, text }: { s: GameState; v: StageView; text: string }) {
+  const lost = / Your legions lose (\d+) m[ae]n in a hundred on average \(strength −\d+\)\./.exec(text), o = readResult(lost ? text.replace(lost[0], '') : text);
+  const men = lost ? [{ label: 'Men lost', value: `${lost[1]} in every hundred` }] : [], rest = (v.after ?? []).filter((f) => !lost || f.label !== 'Men lost');
+  const facts = [...men, ...rest.filter((f) => f.label !== 'Seen by'), ...o.facts, ...rest.filter((f) => f.label === 'Seen by')];
+  return <>{o.prose.split('\n\n').filter(Boolean).map((p, i) => <p key={i}><Lexed text={stop(p)} year={s.year} marked /></p>)}{facts.length > 0 && <div class="oc-facts"><Facts facts={facts} /></div>}</>;
+}
 
 /** An answer that ends on a number still ends its sentence. */
 const stop = (t: string) => (/(?:[.!?…:;)\]]|[^\w,]["”’])\s*$/.test(t) ? t : `${t.trimEnd()}.`);
@@ -235,7 +241,7 @@ export function StageWindow({ s }: { s: GameState }) {
   }, [at, counting]);
   if (!v) return null;
   const head = over ? '' : counting ? (tally!.unit === 'floor' ? 'The House Divides' : tally!.need ? 'The Count' : 'A Letter from the Court') : ev && pe ? words(ev.title(s, pe.ctx)) : '';
-  const verdict = over ? (over.won === 'won' ? ENDS[v.kind][0] : over.won === 'lost' ? ENDS[v.kind][1] : '') : '';
+  const verdict = over ? closeWord(v) : '';
   return (
     <Modal size="stage">
       <div class={`st st-${v.kind} ${!counting && (over ? v.kind === 'election' : shown.length === 1) ? 'st-one' : ''}`} ref={top}>
@@ -245,7 +251,7 @@ export function StageWindow({ s }: { s: GameState }) {
           <Side s={s} v={v} />
           <div class="st-mid">
             <div class="st-place">{v.title && !(over?.title ?? head).includes(v.title) && <b>{words(v.title)}</b>} {v.place}</div>
-            <h2>{over ? verdict || over.title : head}</h2>
+            <h2 class={verdict && 'st-word'}>{over ? verdict || over.title : head}</h2>
             {v.of > 1 && <ol class="st-steps" aria-label={`Step ${v.step} of ${v.of}`}>{range(v.of).map((i) => <li key={i} class={i + 1 === v.step && !over ? 'on' : i + 1 <= v.step ? 'past' : ''}>{NUMERAL[i + 1] ?? i + 1}</li>)}</ol>}
             <Tide v={v} />
             {v.says && <p class="st-says" aria-live={counting ? 'polite' : undefined}>{v.says}</p>}
@@ -256,7 +262,7 @@ export function StageWindow({ s }: { s: GameState }) {
         <div class="st-body">
           <Words key={`${at === pe ? 'q' : 'a'}${pe?.eventId}${k}`}>
             {before && !k && <div class={`st-said ${before.won ?? ''}`}><Lexed text={stop(before.text)} year={s.year} marked /></div>}
-            {over ? <div class={`st-said ${over.won ?? ''}`}>{verdict && <h3>{over.title}</h3>}<Lexed text={stop(over.text)} year={s.year} marked /></div>
+            {over ? <div class={`st-said ${over.won ?? ''}`}>{verdict && verdict !== over.title && <h3>{over.title}</h3>}{v.end ? <Bill s={s} v={v} text={over.text} /> : <Lexed text={stop(over.text)} year={s.year} marked />}</div>
               : counting ? <div class="st-beat" aria-live="polite"><p>{k && tally!.beats[k - 1].text ? tally!.beats[k - 1].text : WAITING[tally!.unit]}</p></div>
               : ev && pe && <EventText text={words(ev.text(s, pe.ctx))} year={s.year} />}
             {pe && !over && pe.eventId === 'succession' && s.people[String(pe.ctx.deadId)] && <LifeStrip s={s} dead={s.people[String(pe.ctx.deadId)]} last={Number(pe.ctx.age)} heir={s.people[s.playerId]} />}

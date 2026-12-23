@@ -75,7 +75,7 @@ export interface StageAsk {
   rite?: 'noble' | 'plain' | 'christian';
 }
 /** 'rostra': he went up and spoke; 'away': he is not there; 'spared': the captive is let go; 'breach': a length of the wall is down */
-export type Deed = 'rostra' | 'away' | 'spared' | 'breach';
+export type Deed = 'rostra' | 'away' | 'spared' | 'breach' | 'hurt';
 export type Pose = 'up' | 'out' | 'fold' | 'down';
 export interface TideGroup { name: string; n: number; yours: number }
 /** Everything the scene needs, as plain data. */
@@ -494,12 +494,24 @@ export function deedOf(kind: StageKind, label: string): { did?: Deed; pose?: Pos
     : /^(wait|hold|refuse|decline|keep|listen|stand)\b/i.test(label) ? 'fold' : /^(leave|go|walk|turn|kneel|bow|yield)\b/i.test(label) ? 'down' : undefined;
   return { ...(did ? { did } : {}), ...(pose ? { pose } : {}) };
 }
+/** The large word over the last picture; '' when the scene keeps its own title. */
+export function closeWord(v: StageView): string {
+  const won = v.end === 'won';
+  if (!v.end || v.end === 'over') return '';
+  if (v.kind === 'triumph') return v.look.horse ? '' : 'Io Triumphe';
+  if (v.kind === 'battle') return v.look.ground === 'walls' ? (won ? 'The Town Is Taken' : 'The Wall Has Held') : v.look.ground === 'rampart' ? (won ? 'The Rampart Is Held' : 'The Rampart Is Lost') : won ? 'Victory' : 'Defeat';
+  if (v.kind !== 'trial') return '';
+  if (v.look.woman) return won ? 'She Is Free' : 'She Is Taken Away';
+  const role = v.us[0]?.role;
+  if (v.unit === 'mind' && v.look.set !== 'hall') return won ? 'Judgment for You' : 'Judgment Against You'; // damages, not a condemnation
+  return role === 'the accused' ? (won ? 'Acquitted' : 'Condemned') : role === 'the accuser' ? (won ? 'He Is Condemned' : 'He Is Acquitted') : won ? 'He Is Acquitted' : 'He Is Condemned'; // you spoke for him
+}
 /** What the picture shows when it is over, in a line. */
 export function overSays(v: StageView): string {
   const walls = v.look.ground === 'walls', held = v.look.ground === 'rampart', sea = v.look.ground === 'sea';
   if (v.kind === 'battle') return v.end === 'won' ? (walls ? 'The gate is open, and your men are on the wall' : held ? 'They have left their ladders and run' : sea ? 'They are running, and the beach is yours' : 'They are running, and their standards are in your hands')
-    : v.end === 'lost' ? (walls ? 'The wall has held, and your men are coming back from it' : held ? 'They are over the wall' : sea ? 'Your men are running for the ships' : 'Your men are running, and the enemy has the field') : 'The fighting has stopped, and they are looking for the wounded';
-  if (v.kind === 'trial') return v.look.woman ? (v.end === 'won' ? 'She walks out of the Forum on her own feet' : 'They are taking her away') : v.unit === 'mind' ? (v.end === 'won' ? 'It is said, and your friends have their arms in the air' : 'It is said, and you are standing by yourself') : v.end === 'won' ? 'The benches are empty, and the crowd has you on its shoulders' : 'The benches are empty, and so is the place beside you';
+    : v.end === 'lost' ? (walls ? 'The wall has held, and your men are coming back from it' : held ? 'They are over the wall' : sea ? 'Your men are running for the ships' : 'Your men are running, and the enemy has the field') : v.look.did === 'hurt' ? 'The fighting has stopped, and you are being carried off the field' : 'The fighting has stopped, and they are looking for the wounded';
+  if (v.kind === 'trial') return v.look.woman ? (v.end === 'won' ? 'She walks out of the Forum on her own feet' : 'They are taking her away') : v.unit === 'mind' ? (v.end === 'won' ? 'It is said, and your friends have their arms in the air' : 'It is said, and his friends have their arms in the air') : v.end === 'won' ? 'The benches are empty, and the crowd has you on its shoulders' : 'The benches are empty, and the noise is round the other man';
   if (v.kind === 'triumph') return v.look.horse ? 'The crowd has its arms in the air' : 'The laurel is laid before Jupiter, and the city shouts';
   return sayOf(v.kind, v.unit, v.tide, v.moment, walls);
 }
@@ -521,9 +533,9 @@ function afterOf(s: GameState, v: StageView, c: Ctx, end: StageClose | undefined
     if (was.men > 0 && now.men > 0 && n > 0) out.push({ label: 'Men lost', value: `${n} in every hundred` });
     if (c.war && end !== 'over' && now.wars < was.wars && !warById(s, c.war)) out.push({ label: 'The war', value: end === 'won' ? 'over, and won' : 'over, and lost' });
     const chief = v.us.slice(1).find((u) => u.role === 'in command'), who = chief && (s.people[chief.id] ? shortName(s.people[chief.id]) : chief.name);
-    const saw = who ? `${who}, who had the command` : /legions?$/.test(v.us[0]?.role ?? '') ? `your ${v.us[0].role}` : s.player.soldier ? 'your century' : 'the men with you';
+    const saw = who ? who : /^(?!0 ).*legions?$/.test(v.us[0]?.role ?? '') ? `your ${v.us[0].role}` : s.player.soldier ? 'your century' : 'the men with you';
     out.push({ label: 'Seen by', value: cap(saw) });
-  } else if (v.kind === 'trial') out.push({ label: 'Seen by', value: v.look.set === 'hall' ? 'The council in the hall' : v.unit === 'mind' ? 'The judge, and those who stood round him' : 'The benches, and the whole Forum' });
+  } else if (v.kind === 'trial') out.push({ label: 'Seen by', value: v.look.set === 'hall' ? 'The council in the hall' : v.look.woman ? 'Those who stopped to listen' : v.unit === 'mind' ? 'The judge and his advisers' : 'The whole Forum' });
   else if (v.kind === 'triumph') out.push({ label: 'Seen by', value: 'The whole city' });
   return out;
 }
@@ -540,19 +552,23 @@ export function stageEnd(s: GameState, v: StageView, pe: PendingEvent, was: Reco
     else if (/^(clades|capt|town)/.test(main)) won = undefined;
     else if (c.hw && c.ch && dayWas(s, `hwc_${c.hw}_${c.ch}`)) won = dayWas(s, `hwc_${c.hw}_${c.ch}`);
     else if (s.player.soldier) won = now.health <= was.health - 6 ? undefined : now.renown - was.renown >= 2 ? 'won' : undefined;
-    else won = now.health < was.health - 5 ? 'lost' : now.dig - was.dig >= 3 || now.loyal > was.loyal ? 'won' : undefined;
+    else won = now.health < was.health - 5 ? undefined : now.dig - was.dig >= 3 || now.loyal > was.loyal ? 'won' : undefined;
     tide = won === 'won' ? 0.9 : won === 'lost' ? 0.1 : v.tide;
   } else if (v.kind === 'trial') {
     if (main === 'day_court_urn') won = Number(c.won) ? 'won' : 'lost';
+    else if (/^ftrial/.test(main)) won = now.dig > was.dig ? 'won' : now.dig < was.dig ? 'lost' : undefined; // one of his following (engine/followerTrial.ts)
     else if (was.trial && !now.trial) won = now.trials > was.trials ? 'won' : 'lost';
     tide = won === 'won' ? 0.88 : won === 'lost' ? 0.12 : v.tide;
   } else if (v.race) won = v.race.over ? (Number(c.won) ? 'won' : 'lost') : undefined;
   else if (v.kind !== 'election') tide = clamp(v.tide + (now.pop - was.pop) / 40, 0.06, 0.95);
   const moment: Moment | undefined = v.kind !== 'battle' ? undefined : won === 'won' ? 'won' : won === 'lost' ? 'lost' : v.look.set === 'eve' ? 'before' : v.moment === 'before' || v.moment === 'hidden' ? 'shock' : v.moment;
   const end = closeOf(v, main, won), shut: Moment | undefined = v.kind === 'battle' && (end === 'won' || end === 'lost') ? end : moment;
-  const view: StageView = { ...v, look: { ...v.look, ...deedOf(v.kind, label) }, tide: v.kind === 'battle' && end === 'won' ? 0.9 : v.kind === 'battle' && end === 'lost' ? 0.1 : tide, moment: shut, ...(end ? { end, after: afterOf(s, v, c, end, was, now) } : {}), groups: v.kind === 'trial' ? v.groups.map((g) => ({ ...g, yours: Math.round(g.n * tide) })) : v.groups };
+  const view: StageView = { ...v, look: { ...v.look, ...deedOf(v.kind, label), ...(v.kind === 'battle' && end === 'over' && now.health <= was.health - 6 ? { did: 'hurt' as const } : {}) }, tide: v.kind === 'battle' && end === 'won' ? 0.9 : v.kind === 'battle' && end === 'lost' ? 0.1 : tide, moment: shut, ...(end ? { end, after: afterOf(s, v, c, end, was, now) } : {}), groups: v.kind === 'trial' ? v.groups.map((g) => ({ ...g, yours: Math.round(g.n * tide) })) : v.groups };
+  if (view.end === 'done' && !view.look.horse && view.us[0]) view.us = [{ ...view.us[0], role: 'at the temple' }, ...view.us.slice(1)];
   if (view.look.did === 'rostra' && view.us[0]) view.us = [{ ...view.us[0], role: 'on the Rostra' }, ...view.us.slice(1)];
   view.says = v.race || (v.kind === 'election' && v.unit === 'none') ? v.says : v.kind === 'throne' || v.kind === 'honour' || v.kind === 'death' ? '' : end ? overSays(view) : sayOf(v.kind, v.unit, tide, moment, v.look.ground === 'walls');
+  // an election nobody counted aloud (no figures were kept) still ends: on his friends' shoulders, or with somebody else on them
+  if (v.kind === 'election' && !v.poll && /^election_(won|lost)$/.test(main)) { const up = main === 'election_won'; view.poll = { phase: up ? 'won' : 'near', mine: 0, his: 0, was: [0, 0] }; view.unit = 'none'; view.groups = []; view.says = up ? 'The crowd has you on its shoulders' : 'The crowd has somebody else on its shoulders'; }
   return { view, won };
 }
 /** Whether the scene now first in the queue carries on the one just answered. */

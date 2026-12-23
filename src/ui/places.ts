@@ -258,7 +258,7 @@ export function landOf(at: Place): Land {
 }
 /** a place that the year does not have yet, or has no longer, gives way to its neighbour */
 function inYear(p: PlaceId, year: number, abroad: boolean): PlaceId {
-  if (p === 'church' && year < 313) return 'temple';
+  if (p === 'church' && year < 313) return 'atrium'; // before the peace of the Church they meet in the hall of somebody's house, and there is no fire on an altar
   if (p === 'basilica' && year < -184) return 'court'; // Cato built the first of them, the Porcia, in 184 BC
   if (p === 'library' && year < -168) return 'study'; // the first great library in a Roman house was the king of Macedon's, brought home in 168 BC
   if ((p === 'temple' || p === 'steps') && year >= 392) return 'church'; // the altars are cold: Theodosius forbade the sacrifices in 391 and 392

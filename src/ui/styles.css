@@ -1326,6 +1326,8 @@ html[data-theme="dark"] { --ts-gold: #a8752f; --ts-lampline: #d9793f; }
 .st-place { font-style: italic; color: var(--ink-soft); font-size: 0.98rem; }
 .st-place b { font-style: normal; font-weight: 400; font-family: var(--head); color: var(--rubric); margin-right: 0.5em; }
 .modal .st-mid h2 { font-size: 1.95rem; line-height: 1.12; margin: 2px 0 4px; padding: 0; border: 0; }
+/* the word over the last picture of a scene */
+.modal .st-mid h2.st-word { font-size: 2.7rem; line-height: 1.05; }
 .st-steps { list-style: none; display: flex; justify-content: center; gap: 18px; margin: 0 0 8px; padding: 0; font-family: var(--head); font-size: 0.95rem; color: var(--ink-soft); }
 .st-steps li { min-width: 1.4em; border-bottom: 2px solid transparent; }
 .st-steps .past { color: var(--ink); } .st-steps .on { color: var(--rubric); border-bottom-color: var(--rubric); }
@@ -1356,6 +1358,7 @@ html[data-theme="dark"] { --ts-gold: #a8752f; --ts-lampline: #d9793f; }
 .st-text .text { margin: 0; }
 .st-said { white-space: pre-wrap; border-left: 2px solid var(--rule); padding: 1px 0 1px 14px; margin-bottom: 16px; }
 .st-said.won { border-left-color: var(--gold); } .st-said.lost { border-left-color: var(--rubric); }
+.st-said p { margin: 0 0 8px; } .st-said .oc-facts { white-space: normal; }
 .st-said h3 { margin: 0 0 4px; font-size: 1.05rem; }
 .st-does { min-width: 0; }
 .st-does .st-on { min-width: 11rem; }
@@ -1370,7 +1373,7 @@ html[data-theme="dark"] { --ts-gold: #a8752f; --ts-lampline: #d9793f; }
   .st-art { flex: none; height: 30vh; min-height: 170px; }
   .st-band { grid-template-columns: 1fr 1fr; gap: 10px 14px; }
   .st-mid { grid-column: 1 / -1; grid-row: 1; }
-  .modal .st-mid h2 { font-size: 1.5rem; }
+  .modal .st-mid h2 { font-size: 1.5rem; } .modal .st-mid h2.st-word { font-size: 2rem; }
   /* on a phone one face a side, small, with its name beside it */
   .st-person { width: auto; flex: 1 1 auto; display: flex; gap: 8px; align-items: center; text-align: left; } .st-them .st-person { flex-direction: row-reverse; text-align: right; }
   .st-person:nth-child(n+2) { display: none; }

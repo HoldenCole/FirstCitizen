@@ -68,6 +68,7 @@
 .oc { font-size: 1.09rem; line-height: 1.55; margin: 12px 0 4px; } .oc p { margin: 0 0 0.7em; max-width: 48rem; }
 .modal-event .oc { font-size: inherit; margin-top: 0; }
 .oc-facts { border-top: 1px solid var(--rule); padding-top: 8px; margin-top: 12px; } .oc-facts.oc-bare { border-top: 0; padding-top: 0; margin-top: 0; } .oc-facts .fx { gap: 3px 40px; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 19rem)); } .oc-facts .fx-i { border-bottom: 1px dotted var(--rule); padding-bottom: 1px; }
+.st-said .oc-facts .fx-l { white-space: nowrap; } .st-said .oc-facts .fx-v { white-space: normal; } .st-said .oc-facts .fx-i { grid-template-columns: auto 1fr; }
 .oc-foot { position: sticky; bottom: 0; background: var(--paper-hi); text-align: center; padding: 14px 0 20px; } .modal:not(.modal-event) > .oc-foot { padding-bottom: 4px; bottom: -20px; }
 
 @media (max-width: 720px) {
