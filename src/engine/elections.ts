@@ -16,7 +16,7 @@ import type { Faction, GameState, Person } from './types';
 import { factionName, imperialNames } from './factionNames';
 import { CONSUL_AGAIN_FREELY, CONSUL_ONCE, ELECTED_OFFICES, LISTED, LISTED_FROM, OFFICES, ladderFor, officeship, type LadderAge } from '../data/offices';
 import { triumviriRule } from './triumviri';
-import { caesarLost } from './timeline';
+import { caesarLost, stillLife } from './timeline';
 import { OFFICE_ENDS } from '../data/imperium';
 import { clericHouse, oneManHouse, scholarHouse, fated, figureOf, houseNameOk, namesakeClash } from '../data/contemporaries';
 import { fastiInaugurated, fastiOnRails, fastiMen, fastiSeat, isFastiMan, prepareFasti } from './fasti';
@@ -35,10 +35,11 @@ const hisFate = (s: GameState, p: Person, office: string, year: number): boolean
  *  consulship of the fasti while history runs on its rails (engine/fasti.ts). */
 const histSeat = (s: GameState, p: Person, office: string, year: number): boolean => hisFate(s, p, office, year) || fastiSeat(s, p.id, office, year) || censorSeat(s, p.id, office, year);
 /** A man the game made who bears a famous man's name in his generation does not hold office under it (R527). */
-const namesake = (s: GameState, p: Person, year: number): boolean => !!namesakeClash(p, addYears(year, 1), isFastiMan(s, p.id), s.sflags.scenario)
-  || inExile(s, p);
+const namesake = (s: GameState, p: Person, year: number, exiles?: Person[]): boolean => !!namesakeClash(p, addYears(year, 1), isFastiMan(s, p.id), s.sflags.scenario)
+  || inExile(s, p, exiles);
+const exilesNow = (s: GameState): Person[] => Object.values(s.people).filter((x) => x.exiled && x.alive);
 /** A cousin of exactly his name sits in exile: elected now, this man would read as the condemned one come home. */
-const inExile = (s: GameState, p: Person): boolean => Object.values(s.people).some((x) => x.exiled && x.alive && x.id !== p.id && x.nomen === p.nomen && x.praenomen === p.praenomen && x.cognomen === p.cognomen);
+const inExile = (s: GameState, p: Person, exiles: Person[] = exilesNow(s)): boolean => exiles.some((x) => x.id !== p.id && x.nomen === p.nomen && x.praenomen === p.praenomen && x.cognomen === p.cognomen);
 
 /** A real consul of a later year (engine/fasti.ts) waits for it: no suffect consulship this year (Lepidus Porcina in 138). */
 const fastiLater = (s: GameState, p: Person, office: string, year: number): boolean => office === 'consul' && Number(s.sflags[`fastiMan_${p.id}`] ?? -9999) > addYears(year, 1) && !fastiSeat(s, p.id, office, year);
@@ -366,10 +367,11 @@ function eligibleFame(s: GameState): Person[] {
 function npcCandidates(s: GameState, office: string, year: number, opts: { fill?: boolean } = {}): Person[] {
   const seats = seatsFor(s, office, addYears(year, 1));
   const fastiNext = new Set(fastiMen(s, addYears(year, 1)).map((p) => p.id));
-  let eligible = Object.values(s.people).filter(
+  const exiles = exilesNow(s);
+  let eligible = stillLife(() => Object.values(s.people).filter(
     (p) => p.id !== s.playerId && !s.families[p.familyId].isPlayer && !clericHouse(s.families[p.familyId]) && p.gender === 'm' && p.alive && !rivalWithdrawn(s, p.id) && eligibility(s, p, office, year).ok
-      && !(fastiNext.has(p.id) && office !== 'consul') && !fastiLater(s, p, office, year) && !namesake(s, p, year),
-  );
+      && !(fastiNext.has(p.id) && office !== 'consul') && !fastiLater(s, p, office, year) && !namesake(s, p, year, exiles),
+  ));
   // ambition-weighted selection; ensure competition
   const wanted = Math.max(seats + (seats <= 2 ? 4 : 2), Math.round(seats * 1.5));
   // the consul takes no name for a young man's office from any man past LAST_AGE, you or another, while there are younger
@@ -472,10 +474,11 @@ export function projectRace(s: GameState, office: string): { name: string; score
   const fame = [...eligibleFame(s), ...(office === 'consul' ? fastiMen(s, addYears(year, 1)).filter((p) => !p.hist) : office === 'censor' ? censorsOf(s, year).filter((p) => !p.hist) : [])]
     .filter((p) => p.alive && !p.exiled && p.id !== s.playerId && !rivalWithdrawn(s, p.id) && !s.families[p.familyId].isPlayer && !inArms(s, p) && histSeat(s, p, office, year));
   const fastiNext = new Set(fastiMen(s, addYears(year, 1)).map((p) => p.id));
-  let eligible = Object.values(s.people)
+  const exiles = exilesNow(s);
+  let eligible = stillLife(() => Object.values(s.people)
       .filter((p) => p.id !== s.playerId && !s.families[p.familyId].isPlayer && !clericHouse(s.families[p.familyId]) && p.gender === 'm' && p.alive && !p.hist && !fame.includes(p) && !rivalWithdrawn(s, p.id)
         && !(office === 'military_tribune' && p.offices.some((o) => o.office !== 'military_tribune')) && eligibility(s, p, office, year).ok
-        && !(fastiNext.has(p.id) && office !== 'consul') && !fastiLater(s, p, office, year) && !namesake(s, p, year))
+        && !(fastiNext.has(p.id) && office !== 'consul') && !fastiLater(s, p, office, year) && !namesake(s, p, year, exiles)))
       .sort((a, b) => b.ambition * 2 + b.dignitas / 300 - (a.ambition * 2 + a.dignitas / 300));
   // nor any man too old for a young man's office (npcCandidates), while there are younger men to stand
   const anyNewMan = openToNew(s, office);

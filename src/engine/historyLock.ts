@@ -16,7 +16,7 @@ import { marchYear, pollYear } from './romanYear';
 
 /** A man of history in a game that keeps to it: famous, or a real consul or censor of the tables. The dice do not try,
  *  exile, censure or kill him, nor build him a temple; the player may still do what he likes to him. */
-export const realMan = (s: GameState, p: Person): boolean => fastiOnRails(s) && ofHistory(s, p);
+export const realMan = (s: GameState, p: Person): boolean => ofHistory(s, p) && fastiOnRails(s);
 /** Famous, met as a real consul or censor, or bearing the full name of a consul of these years: the game may yet find it is he. */
 const ofHistory = (s: GameState, p: Person): boolean => !!p.hist || isFastiMan(s, p.id)
   || (consulsNames().get(keyOf(p)) ?? []).some((y) => hasYear(s, y) && Math.abs(yearsBetween(s.year, y)) <= 30);

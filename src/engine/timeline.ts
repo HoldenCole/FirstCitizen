@@ -31,8 +31,20 @@ import { lastHeld, log, shortName, yearsBetween } from './util';
 
 /** The famous man of this key in the game, living or dead (a man of the player's own house counts too). */
 export function figure(s: GameState, key: string): Person | undefined {
-  for (const p of Object.values(s.people)) if (p.hist === key) return p;
-  return undefined;
+  if (asked && asked.has(key)) return asked.get(key);
+  let who: Person | undefined;
+  for (const p of Object.values(s.people)) if (p.hist === key) { who = p; break; }
+  asked?.set(key, who);
+  return who;
+}
+/** What has been looked up while a question is put to every man in the state (stillLife): nobody is born, dies or changes his
+ *  name in the middle of it. */
+let asked: Map<string, Person | undefined> | undefined;
+/** Put one question to many men, looking each famous man up once. `ask` must change nothing. */
+export function stillLife<T>(ask: () => T): T {
+  if (asked) return ask();
+  asked = new Map();
+  try { return ask(); } finally { asked = undefined; }
 }
 /** The game has seated this man at some time. */
 export const known = (s: GameState, key: string): boolean => !!figure(s, key);
