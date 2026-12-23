@@ -75,15 +75,17 @@ const SENT: { province: string; from: number; to: number; nomen: string; cognome
   { province: 'hispania_ulterior', from: -138, to: -136, nomen: 'Junius', cognomen: 'Brutus', consul: -138 },
 ];
 function sent(s: GameState, provId: string): Person | undefined {
+  // the consul who swore a treaty has his army until his year is out; the day at the enemy's gate comes after it
+  const barred = (id: string, x: { consul?: number }): boolean => noCommand(s, id) && !(x.consul === s.year && s.flags[`handedOver_${id}`] === s.year);
   const year = magYear(s); // a general holds his army until the magistrates' year turns (engine/romanYear.ts)
   for (const x of SENT) {
     if (x.province !== provId || year < x.from || year > x.to || (x.month !== undefined && year === x.from && s.month < x.month)) continue;
-    const p = Object.values(s.people).find((q) => q.alive && !q.exiled && q.id !== s.playerId && q.nomen === x.nomen && (x.cognomen === undefined || q.cognomen === x.cognomen) && q.offices.some((o) => (x.praetor !== undefined ? o.office === 'praetor' && o.year === x.praetor : o.office === 'consul' && o.year === x.consul)) && !noCommand(s, q.id));
+    const p = Object.values(s.people).find((q) => q.alive && !q.exiled && q.id !== s.playerId && q.nomen === x.nomen && (x.cognomen === undefined || q.cognomen === x.cognomen) && q.offices.some((o) => (x.praetor !== undefined ? o.office === 'praetor' && o.year === x.praetor : o.office === 'consul' && o.year === x.consul)) && !barred(q.id, x));
     if (p) return p;
     // another man sat in that consul's chair here, and the command went with it (engine/fastiPassed.ts)
     const lost = x.consul !== undefined ? passedIn(s, x.consul).find((y) => { const [, nomen, cog] = y.name.split('|'); return nomen === x.nomen && (x.cognomen === undefined || cog === x.cognomen); }) : undefined;
     const in_ = lost && s.people[lost.holder];
-    if (in_?.alive && !in_.exiled && in_.id !== s.playerId && !noCommand(s, in_.id)) return in_;
+    if (in_?.alive && !in_.exiled && in_.id !== s.playerId && !barred(in_.id, x)) return in_;
   }
   return undefined;
 }
