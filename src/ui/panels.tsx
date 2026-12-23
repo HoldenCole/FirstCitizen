@@ -12,7 +12,6 @@ import { imperialNames } from '../engine/factionNames';
 import { isFreedman } from '../engine/libertusState';
 import { ForumTalk, Contemporaries } from './forum';
 import { humbleRung } from '../engine/humiles';
-import { streetMan } from '../engine/ownClass';
 import { PROVINCES } from '../data/world';
 import { DECORATIONS } from '../data/histwars';
 import { promotionBlock, rankIn } from '../engine/soldier';
@@ -22,6 +21,7 @@ import { MOVED_ACTIONS } from '../engine/decisions';
 import { ImperialService, CourtPanel, FamePanel } from './imperial';
 import { Threads } from './threads';
 import { HonosCount } from './honos';
+import { TentBoard } from './papilio';
 import { Answer } from './answer';
 import { Hall, HallFace, RoundHim } from './hall';
 import { clientsWord, dignitasWord, giftWord, grainWord, healthWord, influenceWord, popularityWord, sideWord, stabilityWord, stressWord, unrestWord } from './standing';
@@ -223,6 +223,7 @@ export function Overview({ s }: { s: GameState }) {
       <Hall s={s} />
       <div class="ov-under"><div>
       <HonosCount s={s} />
+      <TentBoard s={s} />
       <div class="ov-head">
         <HallFace s={s} />
         <div class="ov-who">
@@ -238,7 +239,7 @@ export function Overview({ s }: { s: GameState }) {
         {vow && <div class="ov-want"><h3>What you want</h3><p class="ov-vow">{vow.head}</p><p class="small muted ov-vow-state">{vow.state}{vow.settle}</p></div>}
         <Next s={s} />
       </div>
-      <CursusRibbon s={s} />
+      {!p.soldier && <CursusRibbon s={s} />}
       <Fold id="stands" name="What you are good for, and how you stand" note={pc.health < 35 ? healthWord(pc.health) : p.stress > 70 ? stressWord(p.stress) : w.plebUnrest > 50 ? unrestWord(w.plebUnrest) : w.stability <= 33 ? stabilityWord(w.stability) : ''}><div class="ov-stands">
         <section>
           <h3>What you are good for</h3>
@@ -380,7 +381,7 @@ export function nextGoals(s: GameState): string[] {
   if (p.soldier) {
     const sol = p.soldier;
     const block = promotionBlock(s);
-    out.push(`You serve as ${rankIn(sol).name} in ${PROVINCES[sol.province]?.name}. ${sol.rank < 5 ? `Next rank: ${rankIn(sol, sol.rank + 1).name}${block ? ` (${block.replace(/\.$/, '')})` : ' (due soon)'}. ` : ''}Use The ${inCohort(s) ? 'Cohort' : 'Legion'} actions; when you fight, holding the line is always safe.`);
+    out.push(`You serve as ${rankIn(sol).name} in ${PROVINCES[sol.province]?.name}. ${sol.rank < 5 ? `Next rank: ${rankIn(sol, sol.rank + 1).name}${block ? ` (${block.replace(/\.$/, '')})` : ' (due soon)'}. ` : ''}Use The ${inCohort(s) ? 'Cohort' : 'Legion'} actions${p.soldier.tent ? '.' : '; when you fight, holding the line is always safe.'}`);
   }
   if (s.flags.peregrinus) out.push(p.soldier
     ? (p.soldier.unit === 'auxilia' ? 'You are not a Roman citizen. Six campaigns earn the citizenship, or twenty-five years; a centurion\'s staff earns it sooner, and a crown for valour may.' : 'You are not a Roman citizen. Four campaigns as a centurion earn it; a crown for valour may; so might a law, or a war.')
@@ -416,7 +417,7 @@ export function nextGoals(s: GameState): string[] {
   const street = libertusRung(s) ?? humbleRung(s);
   if (street) out.push(street);
   // nothing to stand for yet: say what the next rung is and when
-  else if (!caesar && !(p.soldier && streetMan(s)) && !p.candidacy && !elect && !pc.exiled && !out.some((x) => x.startsWith('You may declare') || x.startsWith('Next year you may'))) {
+  else if (!caesar && !p.soldier && !p.candidacy && !elect && !pc.exiled && !out.some((x) => x.startsWith('You may declare') || x.startsWith('Next year you may'))) {
     const step = nextOffice(s); // the Career page says the same office and the same year
     const n = step ? yearsBetween(s.year, step.year) : 0;
     if (step && n > 0) out.push(`Your next rung is ${OFFICES[step.office].name}: you may stand in ${yearLabel(step.year)}, ${n === 1 ? 'next year' : `${n} years from now`}.`);

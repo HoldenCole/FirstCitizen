@@ -7,7 +7,7 @@ import { levyText } from './togaDay';
 import type { GameState, Soldier, StatKey } from './types';
 export { comradeMid, enlist, makeComrade } from './soldierState';
 import { EVENTS, type EventDef } from './events';
-import { ACTIONS, masteredBlock, study } from './actions';
+import { ACTIONS, masteredBlock, learnPart, study } from './actions';
 import { HIST_BY_ID, SKIRMISH_SCENES, WALL_SCENES } from '../data/histwars';
 import { PROVINCES, isRomanIn } from '../data/world';
 import { comradeMid, enemyHere, keepMates, nickOf } from './soldierState';
@@ -20,6 +20,7 @@ import { christianStatus } from './faithState';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { addOpinion, addRelation, fmtMoney, log, newId, player, shortName, stat, yearLabel } from './util';
 import { absMonth } from './courts';
+import { tentMonthly } from './papilio'; // his seven, and the man in the next tent (R725)
 import { governorOf } from './provstate';
 import { playerDies } from './family';
 import { heirNote } from './heirNote';
@@ -27,7 +28,7 @@ import { tell, tellMore, told } from './told';
 import { BROKE_IN, CENTURY_IN, CENTURY_STOPPED, HELD, THROWN_BACK, MAN_DOWN, MAN_LOST, MAN_SAVED, SKIRMISHES } from '../data/toldTexts';
 import * as fx from './effects';
 import { noteJourney } from './iterVitae'; // the map of a life (R463): each camp the legion marches to
-import { talkOf, type Ordo } from './ordo';
+import { aimMet, talkOf, type Ordo } from './ordo';
 import { avengeIn, contuberniumMonthly, loseComrade } from './contubernium'; // the ones beside you (R529)
 import { cladesMonthly } from './clades'; // the great defeats lived from the line, and the end of his wars (R529)
 
@@ -145,7 +146,8 @@ export function soldierMonthly(s: GameState): void {
     s.flags.soldierIdle = -6;
     s.pending.push({ eventId: 'soldier_orders', ctx: { to: legionPosting(s, sol.province) } });
   }
-  if (!promotionBlock(s) && absMonth(s) - (s.flags.promoDeclined ?? -1e6) >= 12 && absMonth(s) - (s.flags.lastPromo ?? -1e6) >= 10 && !pending('soldier_promotion')) {
+  // where the tent is played the next rank is what he and the other man are after (engine/papilio.ts), unless that was lost once
+  if (!promotionBlock(s) && (!sol.tent || sol.tent.rankLost) && absMonth(s) - (s.flags.promoDeclined ?? -1e6) >= 12 && absMonth(s) - (s.flags.lastPromo ?? -1e6) >= 10 && !pending('soldier_promotion')) {
     s.pending.push({ eventId: 'soldier_promotion', ctx: {} });
   }
   if (s.month === 11) {
@@ -153,6 +155,7 @@ export function soldierMonthly(s: GameState): void {
     // asked once, and then every third year until his time is up: it used to be asked every December (R586)
     if ((sol.campaigns >= 6 || sol.rank === 5) && !pending('soldier_discharge') && !pending('cst_roll') && !decreeHolds(s) && s.year - (s.flags.cst_stay ?? -1e6) >= STAY_YEARS && !(fortAge(s) && sol.rank < 3 && served(s) >= FULL_TERM - 1)) s.pending.push({ eventId: 'soldier_discharge', ctx: {} });
   }
+  tentMonthly(s);
 }
 
 /** A man who has said that he will stay is not asked again for so many Decembers. He may still ask himself (legion_leave). */
@@ -381,13 +384,14 @@ export function doFight(s: GameState, c: Record<string, string | number>, kind: 
 /** A fight that was played, blow by blow, in the ranks (engine/ordo.ts, set up by engine/pugna.ts). What it is worth is measured in the
  *  same coin as the answers of the scene; `fell` is the comrade who died beside him. */
 export function fightPlayed(s: GameState, c: Record<string, string | number>, o: Ordo, fell?: string): string {
-  const sol = s.player.soldier!, renown0 = sol.renown, wounds0 = sol.wounds, talk = talkOf(o), h0 = s.player.houseHistory.length, ok = talk >= 12;
+  const sol = s.player.soldier!, renown0 = sol.renown, wounds0 = sol.wounds, talk = talkOf(o), h0 = s.player.houseHistory.length, ok = talk >= 12 && o.over !== 'driven';
   if (o.dead) {
     playerDies(s, o.last === 'gap' ? 'of wounds taken alone among the enemy' : o.last === 'standard' ? 'with the standard in his hands' : o.last === 'lead' ? 'leading his century into the breach' : 'of wounds taken in the front rank');
     return 'Your comrades carry you back on your shield.';
   }
   const bonus = talk >= 30 ? (sol.crack ? 1 : 0) + (sol.role === 'scouts' ? 1 : 0) : 0, guard = sol.role === 'guard' ? 2 : 0;
   const parts = [`${o.left0 ? 'You go back through the ranks.' : o.over === 'driven' ? 'The rank is driven back.' : o.over === 'broke' ? 'They break in front of you.' : 'The rank holds.'} ${noticed(s, sol, clamp(Math.round(1 + talk / 12), 0, 8) + bonus, clamp(Math.round(talk / 12), -3, 6) + (ok ? guard : 0))}`];
+  if (o.aim) parts.push(aimMet(o) ? 'What the centurion asked for is done.' : 'It is not what the centurion asked for.');
   if (ok) { const vow = o.kills ? avengeIn(s) : ''; if (vow) parts.push(`${vow}.`); }
   if (o.saved || o.covered > 1) { const was = sol.bond; sol.bond = clamp(sol.bond + (o.saved ? comradeBond(sol.bond) : 0) + (o.covered > 1 ? 2 : 0), 0, 100); if (sol.bond > was) parts.push(`bond with your tentmates +${Math.round(sol.bond - was)}`); }
   if (o.hurt) { const pc = player(s), was = pc.health; pc.health = clamp(was - o.hurt, Math.min(was, 12), 100); sol.wounds++; parts.push(`You are wounded (−${Math.round(was - pc.health)} Health)`, sol.wounds >= 3 ? fx.addTrait(s, 'scarred') : ''); }
@@ -402,7 +406,7 @@ export function fightPlayed(s: GameState, c: Record<string, string | number>, o:
     if (i < 3) s.player.houseHistory.splice(h0, 0, `${yearLabel(y)}: ${shortName(player(s))} ${wayOf(c, i)!.mark}.`);
     s.sflags.dies = [...(s.sflags.dies ?? '').split('|').filter(Boolean), `${c.hw}.${c.ch}:${i}:${Number(c.good) ? 1 : 0}:${sol.wounds > wounds0 ? 1 : 0}:${absMonth(s)}`].slice(-6).join('|');
   }
-  return fx.join(...parts, after(s, c, sol, ok, ok ? 2 : 1, !!fell));
+  return fx.join(...parts, after(s, c, sol, ok, ok ? 2 : 1, !!fell || !!sol.tent));
 }
 function counted(s: GameState, sol: Soldier, ok: boolean, renown0: number, wounds0: number): void {
   const season = sol.season;
@@ -415,7 +419,7 @@ function counted(s: GameState, sol: Soldier, ok: boolean, renown0: number, wound
 
 // —— a dated day, with choices of its own (data/dayChoices.ts, R555) ——
 /** The man beside him, by the name that the tent calls him. */
-const named = (s: GameState, t: string): string => t.replace(/\{N\}/g, nickOf(comrade(s))).replace(/(^|[.!?]"? )the (?=(?:Mule|Greek|Priest)\b)/g, '$1The ');
+const named = (s: GameState, t: string): string => t.replace(/\{N\}/g, nickOf(comrade(s))).replace(/(^|[.!?]"? )the (?=[A-Z])/g, '$1The ');
 const KINDS: FightKind[] = ['hold', 'forward', 'comrade'];
 /** What the day asks in this place, or nothing (a skirmish keeps the common three). */
 const wayOf = (c: Record<string, string | number>, i: number): DayWay | undefined => dayOf(c)?.[i];
@@ -530,6 +534,7 @@ const promotion: EventDef = {
       effect: (s) => {
         const sol = s.player.soldier!;
         sol.rank++;
+        delete sol.tent?.rankLost;
         s.flags.lastPromo = absMonth(s);
         sol.regard = clamp(sol.regard + 5, 0, 100);
         log(s, `Promoted ${rankIn(sol).name}.`, 'good');
@@ -720,6 +725,7 @@ ACTIONS.push(
     run: (s) => {
       const sol = s.player.soldier!;
       sol.bond = clamp(sol.bond + 6, 0, 100);
+      if (sol.tent) { for (const m of sol.tent.men) m.k = clamp(m.k + 3, 0, 100); return fx.join('Bond +6, every man\'s trust +3', fx.stress(s, -6), learnPart(s, s.month % 2 ? 'intrigue' : 'oratory', TENT_LEARN)); }
       const learn = chance(s, TENT_LEARN) ? ` ${comradeMid(pick(s, sol.comrades))} teaches you a trick or two. ${fx.improve(s, chance(s, 0.5) ? 'intrigue' : 'oratory')}.` : '';
       return `Bond +6. ${fx.stress(s, -6)}.${learn}`;
     },
@@ -773,6 +779,7 @@ ACTIONS.push(
       sol.renown += 1;
       sol.regard = clamp(sol.regard + 3, 0, 100);
       sol.bond = clamp(sol.bond + 2, 0, 100);
+      if (sol.tent) return fx.join('Renown +1, officers\' regard +3, bond +2', learnPart(s, 'martial', TRAIN_LEARN));
       return `Your men march straighter and throw harder. Renown +1, officers' regard +3, bond +2.${chance(s, TRAIN_LEARN) ? ` ${fx.improve(s, 'martial')}.` : ''}`;
     },
   },

@@ -9,7 +9,8 @@ import { EVENTS } from '../engine/events';
 import { rulerWords } from '../engine/rulerWords';
 import { stageView } from '../engine/stage';
 import { cap, foresee, FRESH, giveOrder, laneName, ordersFor, ordersLeft, seesPlan, tide, voiceAt, type Acies, type Beat, type FoeAct, type Order, type Style } from '../engine/acies';
-import { chanceOf, deathOf, deeds, hurtOf, type Deed, type Ordo } from '../engine/ordo';
+import { GIFT } from '../data/papilio';
+import { aimMet, chanceOf, deathOf, deeds, givesStep, hurtOf, type Deed, type Ordo } from '../engine/ordo';
 import { battleKind, beginPugna, deedPugna, endPugna, foregone, groundsNow, orderPugna, pugnaNow, pugnaOver, settlePugna, type Pugna, type PugnaEnd } from '../engine/pugna';
 import type { Ground } from '../data/warfare';
 import { Modal } from './common';
@@ -126,9 +127,12 @@ function Field({ s, g, done }: { s: GameState; g: Pugna; done: () => void }) {
 }
 
 const DEED: Record<Deed, (o: Ordo) => string> = {
-  shield: () => 'Shield up', left: (o) => `Cover ${o.left.name}`, right: (o) => `Cover ${o.right.name}`, foe0: () => 'Strike', foe1: () => 'Strike', foe2: () => 'Strike',
+  shield: () => 'Shield up', shove: () => 'Shove them back', left: (o) => `Cover ${o.left.name}`, right: (o) => `Cover ${o.right.name}`, foe0: () => 'Strike', foe1: () => 'Strike', foe2: () => 'Strike',
   gap: (o) => (o.wall ? 'Over the wall' : 'Into the gap'), standard: () => 'Take up the standard', drag: (o) => `Drag ${o.left.hp <= 0 ? o.left.name : o.right.name} out`, lead: () => 'Lead them in', back: () => 'Fall back',
 };
+const KIND = { plain: '', brute: 'the big one', feint: 'the sly one', wolf: 'the vulture' } as const;
+const KIND_TIP = { plain: undefined, brute: 'He takes two blows, and shields hardly stop him.', feint: 'When he opens his guard it may be a trick.', wolf: 'He goes for whoever is hurt, and is easier to hit while he does.' } as const;
+const AIM = { hold: 'give no ground', break: 'break them, or go two steps', home: 'no man of yours falls' } as const;
 function where(o: Ordo, d: Deed): [number, number] {
   const low = (q: { x: number; y: number; k: number }, dy = 0): [number, number] => [q.x, q.y - 40 * q.k + dy];
   switch (d) {
@@ -137,6 +141,7 @@ function where(o: Ordo, d: Deed): [number, number] {
     case 'gap': { const i = o.foes.findIndex((f) => f.hp <= 0), q = spot(o, i < 0 ? 1 : i); return low(q, 6); }
     case 'standard': return [STANDARD_AT.x + 10, STANDARD_AT.y - 164];
     case 'drag': return low(spot(o, o.left.hp <= 0 ? 'left' : 'right'), 20);
+    case 'shove': return [806, 598];
     case 'lead': return [800 + o.line * 16, 214];
     default: return [600, 598];
   }
@@ -159,11 +164,12 @@ function Rank({ s, g, done }: { s: GameState; g: Pugna; done: () => void }) {
   const art = <><div class="fg-back" style={{ '--far': `${farShift(o.tide + (o.turn - 1) * o.tide * 0.12)}px` }} dangerouslySetInnerHTML={{ __html: back }} /><div class="fg-front" key={o.turn + (o.over ? 9 : 0)} dangerouslySetInnerHTML={{ __html: rankFront(v, o, 'rk') }} /></>;
   const button = (d: Deed, k: number) => {
     const p = chanceOf(o, d), h = hurtOf(o, d), x = deathOf(o, d), foe = d.startsWith('foe'), i = Number(d[3]), open = foe && o.foes[i].look === 'open';
-    const name = foe ? `${tall ? ['Strike the far one', 'Strike the one before you', 'Strike the near one'][i] : 'Strike'}${open ? ': he is open' : ''}` : DEED[d](o);
+    const f = foe ? o.foes[i] : undefined, step = givesStep(o, d);
+    const name = f ? `Strike ${f.kind && f.kind !== 'plain' ? KIND[f.kind] : tall ? ['the far one', 'the one before you', 'the near one'][i] : ''}${open ? f.lure === 1 ? ': a trick' : f.lure ? ': open, or a trick' : ': he is open' : ''}` : DEED[d](o);
     return (
-      <button class={tall ? 'fg-verb' : `fg-deed at-${foe ? 'foe' : d}`} key={d} data-first={d === 'shield' ? true : undefined} style={tall ? undefined : place(...where(o, d), RANK.W, RANK.H)} onClick={() => act(d)}>
+      <button class={tall ? 'fg-verb' : `fg-deed at-${foe ? 'foe' : d}`} key={d} data-first={d === 'shield' ? true : undefined} style={tall ? undefined : place(...where(o, d), RANK.W, RANK.H)} data-tip={f?.kind && KIND_TIP[f.kind]} onClick={() => act(d)}>
         <span class="v"><kbd class="key">{k + 1}</kbd>{name}{p < 1 && <b> {pct(p)}</b>}</span>
-        {d !== 'back' && <span class="n">you are hit {pct(h)}{x >= 0.005 ? `, killed ${pct(x)}` : ''}</span>}
+        {d !== 'back' && <span class="n">{h < 0.005 ? 'nobody strikes at you' : `you are hit ${pct(h)}`}{x >= 0.005 ? `, killed ${pct(x)}` : ''}{step ? `; the line gives ${step >= 1 ? 'a step' : pct(step)}` : ''}</span>}
       </button>);
   };
   const health = Math.max(0, Math.round(o.health - o.hurt));
@@ -173,9 +179,11 @@ function Rank({ s, g, done }: { s: GameState; g: Pugna; done: () => void }) {
         {!tall && list.map((d, k) => button(d, k))}
       </Board>
       <div class="fg-foot">
-        <p class="fg-line" aria-live="polite">{o.says.length ? `${o.says.slice(-3).join('. ')}.` : o.turn > 1 ? 'Nobody is hit.' : 'The red marks show whom they are about to strike.'}</p>
+        <p class="fg-line" aria-live="polite">{o.says.length ? `${o.says.slice(-3).join('. ')}.` : o.turn > 1 ? 'Nobody is hit.' : 'The red marks show whom they are about to strike.'}{o.press && !o.over ? <b> They lean on the rank.</b> : null}</p>
         {tall && !o.over && <div class="fg-verbs" role="group" aria-label="What you can do">{list.map((d, k) => button(d, k))}</div>}
         <div class="fg-me">
+          {o.aim && <span>Wanted today <b class={o.over ? (aimMet(o) ? '' : 'bad') : ''}>{AIM[o.aim]}{o.over ? (aimMet(o) ? ': done' : ': not done') : ''}</b></span>}
+          {(['left', 'right'] as const).map((k) => o[k].gift && o[k].hp > 0 && <span key={k}>{cap(k)} <b>{o[k].name}</b> {GIFT[o[k].gift!].line}</span>)}
           <span>Health <b class={health < 35 ? 'bad' : ''}>{health}</b></span><span>Shield <b>{['gone', 'split', 'cracked', 'whole'][o.shield]}</b></span><span>Breath <b class={o.breath ? '' : 'bad'}>{['none', 'short', 'good', 'full'][o.breath]}</b></span>
           <span>The line <b>{o.line > 0 ? `${o.line} forward` : o.line < 0 ? `${-o.line} back` : 'where it stood'}</b></span>
         </div>
@@ -206,7 +214,7 @@ const WORD = { won: 'Victory', lost: 'Defeat', over: 'It is over' } as const;
 /** what came of it in one line, for a small fight that is not worth a window */
 export function inOneLine(e: PugnaEnd): string {
   const f = factsOf(e).map((x) => `${x.label}${x.value ? ` ${x.value}` : ''}`);
-  return `${e.won === 'won' ? 'Won' : e.won === 'lost' ? 'Lost' : 'Settled'}${f.length ? `: ${f.slice(0, 5).join(', ')}` : ''}.`;
+  return `${e.head ?? (e.won === 'won' ? 'Won' : e.won === 'lost' ? 'Lost' : 'Settled')}${f.length ? `: ${f.slice(0, 5).join(', ')}` : ''}.`;
 }
 export function FieldWindow({ s }: { s: GameState }) {
   const end = store.fieldEnd, pe = end ? undefined : s.pending[0], quick = !!pe && (foregone(s) || (store.prefs.battles === 'settle' && !store.sample && !pugnaNow(s)));
@@ -220,7 +228,7 @@ export function FieldWindow({ s }: { s: GameState }) {
   useEffect(() => { if (!end) return; const key = (e: KeyboardEvent) => { if (e.key === 'Enter' && !e.repeat && !(e.target as HTMLElement | null)?.closest?.('button') && document.querySelectorAll('.modal').length < 2) { e.preventDefault(); leave(); } }; document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key); }, [end]);
   if (quick || (!end && !pe)) return null;
   if (end) {
-    return <Modal size="stage"><div class={`${end.cls ?? 'fg'} fg-over`} ref={top} data-end={end.won}>{end.art && <div class="fg-last" aria-hidden="true" dangerouslySetInnerHTML={{ __html: end.art }} />}<h2>{WORD[end.won]}</h2><p class="fg-title">{titled(rulerWords(s, end.title))}</p><div class="fg-facts"><Facts facts={factsOf(end)} /></div><button class="btn primary" data-first onClick={leave}>{store.sample ? 'Back to the title' : 'Continue'}</button>{store.sample && <button class="btn" onClick={() => trySample(store.sample!)}>Once more</button>}</div></Modal>;
+    return <Modal size="stage"><div class={`${end.cls ?? 'fg'} fg-over`} ref={top} data-end={end.won}>{end.art && <div class="fg-last" aria-hidden="true" dangerouslySetInnerHTML={{ __html: end.art }} />}<h2>{end.head ?? WORD[end.won]}</h2><p class="fg-title">{titled(rulerWords(s, end.title))}</p><div class="fg-facts"><Facts facts={factsOf(end)} /></div><button class="btn primary" data-first onClick={leave}>{store.sample ? 'Back to the title' : 'Continue'}</button>{store.sample && <button class="btn" onClick={() => trySample(store.sample!)}>Once more</button>}</div></Modal>;
   }
   /** the field as it was left stays over what it cost */
   const done = () => { const art = [...(top.current?.querySelectorAll('.fg-svg, .fg-back svg, .fg-front svg') ?? [])].map((x) => x.outerHTML).join(''), cls = top.current?.className, e = endPugna(s); if (e) store.fieldEnd = { ...e, game: s, art, cls }; store.commit(); };

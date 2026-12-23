@@ -332,6 +332,10 @@ export interface Soldier {
   /** the war of his last spring muster, and the year of his first muster against it */
   warId?: string;
   warYear?: number;
+  /** every nickname the tent has had: none is given twice (soldierState.ts makeComrade) */
+  nicks?: string[];
+  /** the tent as it is played (engine/papilio.ts, R725) */
+  tent?: import('./papilioState').Tent;
 }
 
 export interface Law {

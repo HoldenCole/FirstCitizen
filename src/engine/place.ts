@@ -140,7 +140,7 @@ function lastJourney(s: GameState, what: Journey['what'], ok: (note: string) => 
 /** The name in a phrase of Caesar's road ("at Antioch", "in his camp at Carnuntum"), if it names a town. */
 const townIn = (phrase: string): string | undefined => /\bat ([A-Z][A-Za-z]+(?: [A-Z][A-Za-z]+)*)/.exec(phrase)?.[1];
 /** The man he serves under in the ranks: the general of a war in his province, else its governor. */
-function generalIn(s: GameState, prov: string): string | undefined {
+export function generalIn(s: GameState, prov: string): string | undefined {
   const w = s.world.wars.find((x) => x.province === prov && x.commanderId && x.commanderId !== s.playerId);
   const g = (w && s.people[w.commanderId!]) || governorOf(s, prov);
   return g?.alive ? shortName(g) : undefined;

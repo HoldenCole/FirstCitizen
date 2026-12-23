@@ -536,7 +536,7 @@ function afterOf(s: GameState, v: StageView, c: Ctx, end: StageClose | undefined
   if (v.kind === 'battle') {
     if (was.men > 0 && now.men > 0 && n > 0) out.push({ label: 'Men lost', value: `${n} in every hundred` });
     if (c.war && end !== 'over' && now.wars < was.wars && !warById(s, c.war)) out.push({ label: 'The war', value: end === 'won' ? 'over, and won' : 'over, and lost' });
-    const chief = v.us.slice(1).find((u) => u.role === 'in command'), who = chief && (s.people[chief.id] ? shortName(s.people[chief.id]) : chief.name);
+    const chief = v.us.slice(1).find((u) => u.role === 'in command' && !(s.player.soldier && (end === 'lost' || s.people[u.id]?.alive === false))), who = chief && (s.people[chief.id] ? shortName(s.people[chief.id]) : chief.name);
     const saw = who ? who : /^(?!0 ).*legions?$/.test(v.us[0]?.role ?? '') ? `your ${v.us[0].role}` : s.player.soldier ? 'your century' : 'the men with you';
     out.push({ label: 'Seen by', value: cap(saw) });
   } else if (v.kind === 'trial') out.push({ label: 'Seen by', value: v.look.set === 'hall' ? 'The council in the hall' : v.look.woman ? 'Those who stopped to listen' : v.unit === 'mind' ? 'The judge and his advisers' : 'The whole Forum' });

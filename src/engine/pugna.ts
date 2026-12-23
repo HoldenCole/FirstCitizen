@@ -18,7 +18,8 @@ import { comrade, comradeOdds, fightPlayed, forwardOdds, isWall, leadOdds, stanc
 import { dayFor, staffOdds, staffPlayed } from './provinces';
 import { nickOf } from './soldierState';
 import { isBattleChapter, stageView, type BattleGround, type FoeLook } from './stage';
-import { doDeed, newOrdo, talkOf, type Deed, type Ordo } from './ordo';
+import { inTheRank, tentFallen, tentHurt } from './papilio';
+import { aimMet, doDeed, newOrdo, talkOf, type Deed, type Ordo } from './ordo';
 import { alive, newAcies, takeTurn, tide, type Acies, type Land, type Order, type Setup, type Style } from './acies';
 import { GROUNDS, type Ground } from '../data/warfare';
 import { HIST_BY_ID } from '../data/histwars';
@@ -60,6 +61,8 @@ export function battleKind(s: GameState, pe: PendingEvent | undefined = s.pendin
 }
 /** months between two small fights that are played */
 const APART = 10;
+/** A man whose fights are all played has asked for them: two in a summer, not one (R725). */
+const APART_ASKED = 4;
 /** A fight that is not worth the playing: a small one soon after another, or a beaten people's last stand against an old hand. It is
  *  settled, and told in one line. */
 export function foregone(s: GameState, pe: PendingEvent | undefined = s.pending[0]): boolean {
@@ -67,7 +70,7 @@ export function foregone(s: GameState, pe: PendingEvent | undefined = s.pending[
   if (pe.eventId === 'battle_crisis') return !!pe.ctx.sure;
   const k = battleKind(s, pe);
   if (!k || k === 'legions' || (pe.ctx.hw && pe.ctx.ch) || (pe.eventId === 'staff_battle' && dayFor(s, pe.ctx))) return false;
-  return !pugnaNow(s) && absMonth(s) - (s.flags.pugnaAt ?? -1e9) < APART;
+  return !pugnaNow(s) && absMonth(s) - (s.flags.pugnaAt ?? -1e9) < (s.player.soldier?.tent && s.flags.fightDetail ? APART_ASKED : APART);
 }
 
 /** The battle on the field now, if it belongs to the scene that is asked. */
@@ -127,8 +130,8 @@ export function beginPugna(s: GameState, ground?: Ground): Pugna | undefined {
 function rankSetup(s: GameState, id: string, c: Ctx): Ordo {
   const sol = s.player.soldier, health = player(s).health, good = c.good !== undefined ? (Number(c.good) ? 0.6 : -0.6) : c.odds !== undefined ? Number(c.odds) / 50 - 1 : 0.1;
   if (id === 'staff_battle' || !sol) return newOrdo(s, { sword: fx.checkChance(s, 'martial', 8), pull: 0.5, lead: staffOdds(s, 9), health, tide: good, wall: !!c.walls, names: ['your centurion', 'your trumpeter'] });
-  const first = comrade(s), tent = [first, ...sol.comrades.filter((x) => x !== first)].map(nickOf);
-  return newOrdo(s, { sword: forwardOdds(s), pull: comradeOdds(s), ...(sol.rank >= 3 ? { lead: leadOdds(s) } : {}), health, tide: good, wall: isWall(c), names: tent });
+  const first = comrade(s), tent = [first, ...sol.comrades.filter((x) => x !== first)].map(nickOf), his = inTheRank(s);
+  return newOrdo(s, { eyes: stat(player(s), 'intrigue') >= 9, ...(his ? { gifts: his.gifts } : {}), sword: forwardOdds(s), pull: comradeOdds(s), ...(sol.rank >= 3 ? { lead: leadOdds(s) } : {}), health, tide: good, wall: isWall(c), names: his?.names ?? tent });
 }
 
 export const orderPugna = (s: GameState, orders: readonly Order[]): void => { const a = pugnaNow(s)?.a; if (a && !a.over) takeTurn(s, a, orders); };
@@ -136,7 +139,7 @@ export const deedPugna = (s: GameState, d: Deed): void => { const o = pugnaNow(s
 export const pugnaOver = (g: Pugna): boolean => !!(g.a?.over ?? g.o?.over);
 
 /** How a battle ended, for the window: the engine's own words and figures are in `text`. */
-export interface PugnaEnd { title: string; won: 'won' | 'lost' | 'over'; text: string; counts: Count[] }
+export interface PugnaEnd { title: string; /** what his own rank did, where he fought in one: whose the day was is another matter */ head?: string; won: 'won' | 'lost' | 'over'; text: string; counts: Count[] }
 /** One thing that is different after the day: `up` when it is good news. */
 export interface Count { label: string; value?: string; up?: boolean }
 type Books = { me: string; n: Record<string, number | undefined> };
@@ -168,11 +171,23 @@ export function endPugna(s: GameState): PugnaEnd | undefined {
   const war = String(pe.ctx.war ?? s.player.command?.war ?? ''), was = books(s, war), men = living(s), traits = s.people[s.playerId].traits.length;
   const won = o ? (o.dead || o.over === 'driven' ? 'lost' : talkOf(o) >= 12 ? 'won' : 'over') : a!.over!;
   const deed: EventOption = { label: 'Fought on the field.', effect: (st, c) => { delete st.pugna; return o ? endRank(st, pe.eventId, c, o) : g.kind === 'cohorts' ? endCohorts(st, a!) : endLegions(st, pe.eventId, c, g, a!); } };
-  const text = resolveEvent(s, deed);
+  const tent = s.player.soldier?.tent ? [...s.player.soldier.comrades] : [], text = resolveEvent(s, deed), after = s.player.soldier?.comrades;
   delete s.pugna;
-  return { title, won, text, counts: countUp(s, was, men, traits, war, text) };
+  const head = o && (o.dead ? 'You fall' : o.over === 'out' ? 'You went back' : o.over === 'driven' ? 'Driven back' : o.over === 'broke' ? 'They broke' : 'You held the line');
+  const counts = countUp(s, was, men, traits, war, text), cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+  // in the ranks: whose day it was, what was asked of him, and the men of the tent by name
+  if (o && !o.dead && pe.eventId !== 'staff_battle') counts.unshift(...(pe.ctx.good === undefined ? [] : [Number(pe.ctx.good) ? { label: 'The day is Rome\'s', up: true } : { label: 'The day is the enemy\'s', up: false }]), ...(o.aim ? [{ label: 'What the centurion asked for', value: aimMet(o) ? 'done' : 'not done', up: aimMet(o) }] : []));
+  if (after) for (const n of tent) if (!after.includes(n)) counts.push({ label: `${cap(nickOf(n))} is dead`, up: false }); else if (o?.hurtMen?.includes(nickOf(n))) counts.push({ label: `${cap(nickOf(n))} is with the surgeon`, up: false });
+  return { title, ...(head ? { head } : {}), won, text, counts };
 }
 function endRank(s: GameState, id: string, c: Ctx, o: Ordo): string {
+  if (id !== 'staff_battle' && s.player.soldier?.tent) {
+    // the men of the tent: who was hurt lies with the surgeon, and who was not reached does not come back
+    const [first, ...more] = o.gone.map((n) => s.player.soldier!.comrades.find((x) => nickOf(x) === n)).filter((x): x is string => !!x);
+    if (!o.dead) { tentHurt(s, o.hurtMen); tentFallen(s, more.map(nickOf)); }
+    const text = fightPlayed(s, c, o, o.dead ? undefined : first);
+    return more.length && !o.dead ? fx.join(text, `${more.map(nickOf).join(' and ')} too`) : text;
+  }
   if (id !== 'staff_battle') {
     const lost = o.gone.map((n) => s.player.soldier!.comrades.find((x) => nickOf(x) === n)).find(Boolean);
     return fightPlayed(s, c, o, lost && !o.dead && chance(s, 0.6) ? lost : undefined);

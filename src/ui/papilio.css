@@ -1,0 +1,39 @@
+/* the season of a man in the ranks (ui/papilio.tsx, R725) */
+.pp ~ .ov-head .ov-face { margin-top: 0; }
+.pp { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 14px 0 14px; margin: 4px 0 22px; max-width: 900px; }
+.pp h3, .pp h4, .pp p { margin: 0; } .pp h3 { font-size: 1.35rem; } .pp h4 { font-size: 1.05rem; margin-top: 10px; }
+.pp-head { text-align: center; } .pp-head p { margin-top: 3px; }
+.pp-road { position: relative; height: 118px; margin: 6px 26px 0; }
+.pp-ground { position: absolute; left: -26px; right: -26px; width: calc(100% + 52px); bottom: 6px; height: 34px; } .pp-ground path { fill: none; stroke: var(--ink-2); stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+.pp-marks i { position: absolute; bottom: 14px; width: 2px; height: 9px; background: var(--line); } .pp-marks .a { background: var(--rubric); height: 13px; } .pp-marks .z { background: var(--ink); height: 13px; }
+.pp-eagle { position: absolute; left: 50%; bottom: 20px; height: 88px; width: 57px; margin-left: -28px; } .pp-eagle path { fill: none; stroke: var(--rubric); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.pp-me, .pp-him { position: absolute; bottom: 26px; width: 54px; margin-left: -27px; padding: 0; background: none; border: 0; font: inherit; color: var(--ink); transition: left .6s; text-align: center; display: flex; flex-direction: column-reverse; align-items: center; }
+.pp-me b, .pp-him b { font-size: 1.15rem; line-height: 1.1; font-variant-numeric: lining-nums; } .pp-me b { color: var(--rubric); } .pp-him { cursor: pointer; }
+.pp-plan { text-align: center; } .pp-plan .on { color: var(--rubric); } .pp-plan .off { text-decoration: line-through; color: var(--ink-2); }
+.pp-men { position: relative; height: 122px; margin: 14px 0 0; }
+.pp-man { position: absolute; top: 0; width: calc(100% / 7); padding: 0 2px 4px; background: none; border: 0; border-bottom: 2px solid transparent; font: inherit; color: var(--ink); cursor: pointer; display: flex; flex-direction: column; align-items: center; transition: left .6s; }
+.pp-man:hover { border-bottom-color: var(--line); } .pp-man.on { border-bottom-color: var(--rubric); } .pp-man.hurt canvas { opacity: .45; }
+.pp-man > span { font-size: .95rem; line-height: 1.15; margin-top: 3px; white-space: nowrap; } .pp-man.s2 > span { color: var(--rubric); font-weight: 600; } .pp-man.s0 > span { font-weight: 600; } .pp-q .pp-man > span { color: var(--ink); font-weight: 400; }
+.pp-man small { font-size: .82rem; line-height: 1.1; color: var(--ink-2); min-height: 1.1em; } .pp-man .pp-goes { color: var(--rubric); font-style: italic; }
+.pp-trust, .pp-skills i { display: block; width: 52px; max-width: 90%; height: 4px; background: var(--line); margin: 2px 0; } .pp-trust u, .pp-skills u { display: block; height: 100%; background: var(--ink-2); transition: width .5s; }
+.pp-sides { display: flex; justify-content: space-between; font-size: .9rem; color: var(--ink-2); border-top: 1px solid var(--line); padding-top: 2px; }
+.pp-left { margin: 10px 0 0 !important; min-height: 1.5em; } .pp-news { list-style: none; margin: 4px 0 0; padding: 0; color: var(--ink-2); }
+.pp-sel { scroll-margin: 130px 0 64px; } .pp-beside { margin-top: 6px !important; } .pp-beside .linkish { margin-right: 14px; min-height: 32px; } .pp-beside .on { color: var(--rubric); font-weight: 600; }
+.pp-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 28px; }
+.pp-ways { display: flex; flex-direction: column; margin-top: 2px; }
+.pp-way { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; align-items: baseline; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); padding: 7px 2px; min-height: 44px; font: inherit; color: var(--ink); cursor: pointer; }
+.pp-way:hover:not(:disabled) b { color: var(--rubric); } .pp-way:disabled { cursor: default; color: var(--ink-2); } .pp-way b { font-weight: 600; } .pp-way:disabled b { font-weight: 400; }
+.pp-p { font-variant-numeric: lining-nums tabular-nums; } .pp-cost { grid-column: 1 / -1; font-size: .92rem; line-height: 1.3; color: var(--ink-2); } .pp-cost em { font-style: normal; }
+.pp-steps { height: 15px; margin-left: 8px; vertical-align: -2px; } .pp-steps path { fill: var(--rubric); } .pp-way:disabled .pp-steps path { fill: var(--ink-2); }
+.pp-skills { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 14px 0 0; } .pp-skills span { flex: 1 1 100px; } .pp-skills small { font-size: .88rem; color: var(--ink-2); white-space: nowrap; } .pp-skills i { width: 100%; max-width: none; } .pp-skills .r { background: var(--rubric); }
+.pp-march { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-top: 14px; }
+.pp-care button { background: none; border: 0; border-bottom: 2px solid transparent; font: inherit; color: var(--ink-2); cursor: pointer; padding: 4px 2px; margin-right: 14px; min-height: 36px; } .pp-care .on { color: var(--ink); border-bottom-color: var(--rubric); }
+.pp-end { display: flex; gap: 16px; align-items: center; } .pp-end[data-won] h3 { color: var(--rubric); }
+.pp-ask { margin-top: 10px !important; }
+.pp-prizes { display: flex; flex-direction: column; margin-top: 4px; } .pp-prize { text-align: left; background: none; border: 0; border-top: 1px solid var(--line); padding: 9px 2px; min-height: 44px; font: inherit; color: var(--ink); cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 12px; align-items: baseline; }
+.pp-prize b { font-size: 1.1rem; font-weight: 600; } .pp-prize:hover b { color: var(--rubric); } .pp-prize span { color: var(--ink-2); } .pp-prize.q b { font-weight: 400; }
+@media (max-width: 720px) {
+  .pp-cols { grid-template-columns: minmax(0, 1fr); } .pp-prize { grid-template-columns: 1fr; gap: 0; } .pp-men { height: 128px; } .pp-man { padding: 0 0 4px; } .pp-man > span { font-size: .78rem; white-space: normal; min-height: 2.3em; display: flex; align-items: center; } .pp-man small { font-size: .7rem; }
+  .pp-man canvas { width: 40px !important; height: 48px !important; } .pp-skills span { flex-basis: 28%; } .pp-march .btn { width: 100%; }
+}
+html[data-still] .pp * { transition: none; }
