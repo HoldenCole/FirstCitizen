@@ -3,7 +3,7 @@
 // the rampart. Drawn on the same sheet as the battles, 1600 by 620.
 import type { StageView } from '../engine/stage';
 import * as F from './stageFigures';
-import { hills, tower, wall } from './stageKit';
+import { Cast, hills, tower, wall } from './stageKit';
 import { put } from './pageArt';
 import { fire } from './placeMore';
 import { DEFS, cloud, drawn, fill, hatch, line, n, poly, rect, series } from './titleScene';
@@ -30,6 +30,7 @@ export function evePlate(v: StageView): string {
   o += put(F.warrior({ ...men[2], shield: 'none', arm: 'none', cloak: 'red', stride: 0.5 }), 500, 480, 1.24) + put(F.warrior({ ...men[2], shield: 'none', arm: 'none', helm: 'hair', cloak: 'toga2', stride: 0.4 }), 560, 484, 1.24, true);
   const sat = (x: number, y: number, k: number, c: string, flip: boolean, out: boolean): string => put(F.seated({ cloth: c, arm: out ? 'out' : 'down', head: 'hair', beard: l.year > 117 && l.year < 312 }), x, y, k, flip);
   o += fire(1140, 470, 1.2) + sat(1070, 476, 1.24, 'red', false, true) + sat(1212, 476, 1.24, 'toga2', true, false) + fire(330, 500, 1.3) + sat(252, 508, 1.36, 'toga2', false, true) + sat(408, 508, 1.36, 'red', true, true) + fire(930, 556, 1.6) + sat(836, 566, 1.6, 'red', false, true) + sat(1022, 566, 1.6, 'edge', true, true) + sat(1092, 572, 1.6, 'red', true, false);
-  o += put(F.warrior({ ...men[2], shield: 'none', arm: 'none', cloak: 'red', stride: 0.6 }), 690, 560, 1.66) + put(F.warrior({ ...men[0], arm: 'stand', stride: 0.3 }), 1330, 560, 1.5, true) + put(F.warrior({ ...men[0], arm: 'stand', stride: 0.3 }), 150, 580, 1.6);
-  return `<svg class="st-plate" data-set="eve" viewBox="0 0 1600 620" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">${DEFS}${o}</svg>`;
+  const c = new Cast('st', v.me);
+  o += c.mine('you', (own) => F.warrior({ ...men[2], helm: 'hair', shield: 'none', arm: 'none', cloak: 'red', stride: 0.6, ...own }), 690, 560, 1.66) + put(F.warrior({ ...men[0], arm: 'stand', stride: 0.3 }), 1330, 560, 1.5, true) + put(F.warrior({ ...men[0], arm: 'stand', stride: 0.3 }), 150, 580, 1.6);
+  return `<svg class="st-plate" data-set="eve" data-box="${c.subject().join(' ')}" viewBox="0 0 1600 620" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">${DEFS}${c.defs()}${o}</svg>`;
 }

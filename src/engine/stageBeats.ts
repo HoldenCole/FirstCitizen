@@ -9,7 +9,7 @@ import { EVENTS, type EventDef, type EventOption } from './events';
 import { HIST_BY_ID } from '../data/histwars';
 import * as fx from './effects';
 import { retell } from './retold';
-import { isBattleChapter, stageAsk, stageView } from './stage';
+import { holdAir, isBattleChapter, stageAsk, stageView } from './stage';
 import { VERSES } from './triumph';
 import { comrade, fightScene, isWall as wallScene } from './soldier';
 import { isChristian } from './religionState';
@@ -40,6 +40,10 @@ function leadsOf(s: GameState, pe: PendingEvent): string[] {
 
 /** Put the first steps before the scene that is about to be shown. Asking twice changes nothing. */
 export function openStages(s: GameState): void {
+  openLeads(s);
+  holdAir(s);
+}
+function openLeads(s: GameState): void {
   const pe = s.pending[0];
   if (!pe || pe.ctx.led || pe.ctx.main || !stageAsk(s, pe)) return;
   const leads = leadsOf(s, pe);

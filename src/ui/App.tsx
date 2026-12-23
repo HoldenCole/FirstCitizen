@@ -1,6 +1,4 @@
-import { deathTold, lifeTold } from '../engine/lastPage';
 import { Rail, nextFeast } from './rail';
-import { LifeStrip } from './lifeStrip';
 import { PageBand } from './pageBand';
 import { Continue, EventWindow, Outcome } from './eventWindow';
 import { sceneDate } from '../engine/sceneDate';
@@ -22,21 +20,19 @@ import { pledgeOf } from '../engine/bonds';
 import { focusAction } from '../engine/focus';
 import { endMonth } from '../engine/game';
 import { MonthTurn } from './monthTurn';
-import { highPoints } from '../engine/highPoints';
 import { cleanPending } from '../engine/events';
 import { monthsFor } from '../data/world';
 import { magistratesTurn } from '../engine/romanYear';
-import { auc, fmtMoney, player, yearLabel, influenceCap, dignitasFloor, popularityRest, age } from '../engine/util';
+import { auc, fmtMoney, player, yearLabel, influenceCap, dignitasFloor, popularityRest } from '../engine/util';
 import { Modal, Marked, useHeightVar } from './common';
 import { AskWindow, KeysWindow, SavesWindow } from './windows';
 import { LexiconPanel } from './lexicon';
-import { Actions, Annals, AnnalsView, Career, Chronicle, Estates, Overview } from './panels';
+import { Actions, AnnalsView, Career, Chronicle, Estates, Overview } from './panels';
 import { Senate } from './senate';
 import { Gods } from './gods';
 import { Family, Help, People, Republic } from './family';
-import { legacyScore } from '../engine/family';
+import { HouseEnd } from './houseEnd';
 import { onStage, StageWindow } from './stage';
-import { Procession } from './scenes';
 import { Decisions, newDecisions } from './decisions';
 import { TooltipLayer } from './floating';
 import { CheatMenu } from './cheats';
@@ -47,8 +43,6 @@ import { CharacterWindow } from './character';
 import { MapWindow } from './provinceMap';
 import { moodFor, play, setMood } from './sound';
 import { SoundToggle } from './soundToggle';
-import { legacyLines } from '../engine/legacyLines';
-import { abroadLegacy } from '../engine/famaExterna';
 import { rulesLine, rulesTip } from './rulesText';
 
 const NAMES: Record<Tab, string> = { overview: 'Overview', actions: 'Actions', decisions: 'Decisions', career: 'Career', senate: 'Senate', family: 'Family', estates: 'Estates', people: 'Houses', republic: 'Republic', world: 'World', gods: 'Gods', chronicle: 'Chronicle', annals: 'Annals', help: 'Guide' };
@@ -265,7 +259,7 @@ function GameScreen({ s }: { s: GameState }) {
           <Continue />
         </Modal>
       )}
-      {s.gameOver && !staged && <GameOver s={s} />}
+      {s.gameOver && !staged && <HouseEnd s={s} />}
       <MonthTurn />
       <Tutorial s={s} />
     </div>
@@ -291,37 +285,6 @@ function Res({ lbl, val, tip, bad, n, worse }: { lbl: string; val: string; tip: 
       <span class="val" style={bad ? { color: '#ff9b84' } : undefined}>{val}</span>
       {d ? <span class={`res-by ${(d > 0) !== !!worse ? 'up' : 'down'}`} key={`${n}`}>{d > 0 ? '+' : '−'}{fmtMoney(Math.abs(d))}</span> : null}
     </div>
-  );
-}
-
-function GameOver({ s }: { s: GameState }) {
-  const [annals, setAnnals] = useState(false), g = s.gameOver!, told = highPoints(s);
-  return (
-    <Modal>
-      <Procession s={s} />
-      <h2>{s.gameOver!.title ?? 'The End of a House'}</h2>
-      {s.people[s.playerId] && <LifeStrip s={s} dead={s.people[s.playerId]} last={age(s, s.people[s.playerId])} />}
-      {g.cause && !g.title && <div class="text last-told">{deathTold(s, g.cause).split('\n\n').map((p, i) => <p key={i}>{p}</p>)}</div>}
-      {s.people[s.playerId] && !s.people[s.playerId].alive && <div class="text last-told">{lifeTold(s).map((p, i) => <p key={i}>{p}</p>)}</div>}
-      <div class="text" style={{ whiteSpace: 'pre-line' }}>{g.cause && !g.title ? g.reason.replace(/^.*? died without an heir/, 'He left no heir') : g.reason}</div>
-      {s.sflags.epitaph ? <div class="text" style={{ textAlign: 'center', fontStyle: 'italic' }}>On the stone by the road: “{s.sflags.epitaph}”</div> : null}
-      {s.sflags.portrait ? <div class="text" style={{ textAlign: 'center', fontStyle: 'italic' }}>In the atrium his bust stands, {s.sflags.portrait}.</div> : null}
-      <div class="card">
-        <div><b>Legacy score: {legacyScore(s).toLocaleString()}</b></div>
-        {cheatsUsed(s) > 0 && <div class="small muted">Cheats were used in this game ({cheatsUsed(s)}).</div>}
-        <div class="small">Generations: {s.player.generation} · Triumphs: {s.player.triumphs} · Laws carried: {s.stats.lawsPassed} · Years played: {Math.round(s.stats.monthsPlayed / 12)}</div>
-        {legacyLines(s).length > 0 && <div class="small" style={{ marginTop: 6 }}><b>What he left</b><ul>{legacyLines(s).map((l, i) => <li key={i}>{l}</li>)}</ul></div>}
-        {abroadLegacy(s).length > 0 && <div class="small" style={{ marginTop: 6 }}><b>His name abroad</b><ul>{abroadLegacy(s).map((l, i) => <li key={i}>{l}</li>)}</ul></div>}
-        {told.length > 1 && <><div class="small" style={{ marginTop: 6 }}><b>What the house remembers</b></div>
-        <ul class="small">{told.map((h, i) => <li key={i}>{h}</li>)}</ul></>}
-      </div>
-      {annals ? <div class="annals-scroll" ref={(el) => { if (el && !el.dataset.met) { el.dataset.met = '1'; requestAnimationFrame(() => el.scrollIntoView({ block: 'start' })); } }}><Annals s={s} /></div> : null}
-      <div style={{ textAlign: 'center', display: 'flex', gap: 8, justifyContent: 'center' }}>
-        <button class="btn" onClick={() => setAnnals(!annals)}>{annals ? 'Close the annals' : 'Read the annals of the house'}</button>
-        <button class="btn primary" data-first onClick={() => { store.saveNow(); store.wantsNew = true; store.setGame(undefined); }}>Begin a new house</button>
-        <button class="btn" onClick={() => { store.saveNow(); store.wantsNew = false; store.setGame(undefined); }}>Title</button>
-      </div>
-    </Modal>
   );
 }
 

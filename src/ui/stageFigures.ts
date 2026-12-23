@@ -12,15 +12,46 @@ const limb = (pts: Pt[], w: number, c: string, ink = 1.6): string => {
 };
 const g = (body: string, t = ''): string => `<g${t ? ` transform="${t}"` : ''}>${body}</g>`;
 
-type Helm = 'monte' | 'imperial' | 'crested' | 'ridge' | 'hair' | 'long' | 'cap' | 'pointed' | 'felt' | 'bronze' | 'bare' | 'veil' | 'laurel' | 'covered' | 'diadem' | 'bald' | 'knot' | 'bashlyk' | 'spangen' | 'tiara';
+export type Helm = 'monte' | 'imperial' | 'crested' | 'ridge' | 'hair' | 'long' | 'cap' | 'pointed' | 'felt' | 'bronze' | 'bare' | 'veil' | 'laurel' | 'covered' | 'diadem' | 'bald' | 'knot' | 'bashlyk' | 'spangen' | 'tiara';
 type Shield = 'scutum' | 'tile' | 'round' | 'oval' | 'hexa' | 'small' | 'none';
 export interface Look {
   helm: Helm; shield: Shield; paint?: string; mark?: string;
   tunic?: string; coat?: 'mail' | 'scale' | 'plate' | 'none'; cloak?: string; trousers?: string; beard?: boolean; boots?: string;
+  own?: Own;
   arm?: 'sword' | 'spear' | 'pike' | 'throw' | 'falx' | 'axe' | 'stand' | 'none' | 'bow' | 'bowdown' | 'pikeup'; shieldNear?: boolean; plume?: string; stride?: number;
 }
 
-function head(k: Helm, beard: boolean, plume: string): string {
+/** The hair and beard of one man, as his portrait has them (ui/looks.ts HAIRS, BEARDS), cut from the side. */
+export interface Own { hair: string; beard: string }
+const NAPE = 'L -1 -86 Z';
+const OWN_HAIR: Record<string, () => string> = {
+  crop: () => drawn('M -5.2 -85 C -8 -92 -5.6 -100.4 1 -100.6 C 5.6 -100.6 7.4 -97.6 6.8 -95 C 3 -96.4 0.6 -93.6 -0.4 -90.6 L -1.2 -87 Z', 'hair', 1.1),
+  curls: () => drawn('M -5.4 -84 C -8.6 -84.6 -9.4 -88 -7.6 -89.8 C -10.4 -91.6 -9.6 -95.4 -7 -96 C -7.8 -99.6 -4.2 -102 -1.6 -100.8 C -0.4 -104 4 -103.8 4.8 -101 C 8 -101.8 10 -98 8 -95.6 C 6.4 -93.4 4 -95.2 2.6 -94 C 1 -93.4 1 -90.6 -0.6 -89.8 L -1 -86 Z', 'hair', 1.2) + line('M -5.6 -91 a 2 2 0 1 1 1.4 2.6 M -3.4 -97 a 2 2 0 1 1 2.6 1.4 M 3 -99 a 1.9 1.9 0 1 1 1.8 2.4', 0.9, 0.9, 'hairline'),
+  fringe: () => drawn(`M -5.8 -84 C -9.4 -92 -6 -101.4 1 -101.4 C 6.6 -101.4 9.4 -97 8.4 -92.6 L 6 -94 L 5 -92.4 L 3 -94.2 L 1.6 -92.4 C 0.6 -92 0 -90 -0.4 -88.6 ${NAPE}`, 'hair', 1.2) + line('M -5 -90 C -4 -96 0 -99 6.6 -95 M -3 -88.6 C -2 -93.4 1 -96.4 4 -94.6', 0.8, 0.9, 'hairline'),
+  locks: () => drawn('M -5 -80.5 C -11 -84 -11.4 -92 -8.6 -97 C -6.4 -102.6 -1 -104.4 3 -103.2 C 8 -103 10 -98 8 -94 C 5.6 -96.4 3.4 -95 2.2 -93 C 0.6 -91 0.8 -88 -0.8 -84.4 C -1.8 -82 -3 -80.4 -5 -80.5 Z', 'hair', 1.3) + line('M -8 -88 C -8.6 -94 -5 -99.4 0 -101 M -5.4 -84 C -6 -91 -3 -97 3.4 -99.4 M -3 -84 C -3 -89.6 -1 -94.6 3.4 -96.8', 0.9, 0.9, 'hairline'),
+  swept: () => drawn('M -5 -83 C -12 -85 -12.6 -93 -8.4 -98 C -4.6 -102.6 2.6 -103.4 7.2 -98.4 C 4.4 -98.6 2.4 -96.6 1 -94 C 0.2 -92 0 -90 -1 -86 Z', 'hair', 1.3) + line('M 5.4 -99.2 C 0 -100.2 -6 -96.6 -9.4 -90 M 2.4 -96.4 C -2.4 -96.4 -6 -92 -7.6 -86.4', 0.9, 0.9, 'hairline'),
+  long: () => drawn('M -5 -74 C -13 -77 -13.6 -90 -9.6 -97 C -6.6 -103 3 -105 7.4 -99.4 C 8.8 -97.4 8 -95 7 -94 C 3.6 -96 1.4 -93 0.4 -89 C 0 -83 -1.4 -77 -5 -74 Z', 'hair', 1.3) + line('M -10 -86 C -10.4 -93.6 -6 -99.4 1 -101 M -7 -79 C -8.4 -88 -4.6 -95.4 2.4 -98', 0.9, 0.9, 'hairline'),
+  receding: () => drawn('M -5 -84 C -9.2 -90 -8.4 -98.4 -3 -100.6 C -1.6 -101 -0.6 -99.6 -1.4 -98 C -2.6 -95.4 -1 -93.4 -0.6 -90.6 L -1.4 -86.4 Z', 'hair', 1.2) + line('M -6.6 -89 C -7 -93.6 -5 -97 -2.6 -98.4', 0.8, 0.9, 'hairline') + line('M 3.6 -97.4 h 2.2', 0.8, 0.6),
+  bald: () => drawn('M -4.6 -83.6 C -8.6 -86 -8.8 -91.4 -6.4 -94.4 C -4.6 -94.6 -3 -92.8 -1.4 -91.6 L -1.2 -86.6 Z', 'hair', 1.1) + line('M 0 -98.6 C 1.6 -99.4 3 -99.2 4.2 -98.2', 0.9, 0.7),
+  none: () => line('M -4.4 -90 C -5 -94 -3 -97 0 -98', 0.8, 0.4),
+};
+const OWN_BEARD: Record<string, () => string> = {
+  stubble: () => line('M 6 -84.4 h .1 M 4 -82.6 h .1 M 1.6 -82 h .1 M -1 -82.6 h .1 M 5.2 -86 h .1 M 2.8 -84.2 h .1 M 0.2 -84.4 h .1 M -2.4 -85 h .1', 1.5, 0.75, 'beard'),
+  short: () => drawn('M 7.2 -86.2 C 7.8 -82 5.4 -79.4 1.8 -79.8 C -1.6 -80.2 -3.6 -83 -3.8 -88 C -0.4 -84.4 3.6 -85 7.2 -86.2 Z', 'beard', 1),
+  full: () => drawn('M 7.4 -86.6 C 9 -80 6 -74.4 2 -74.8 C -2.6 -75.4 -4.6 -81.4 -4.2 -88.4 C -0.2 -84 4 -85 7.4 -86.6 Z', 'beard', 1.1) + line('M 4.6 -83 C 5 -80 4.4 -78 3.4 -76.6 M 1 -83 C 1 -80 0.6 -78 0 -77', 0.8, 0.9, 'hairline'),
+  long: () => drawn('M 7.4 -86.6 C 9.6 -79 9 -70 4.4 -66.4 C -1 -69 -5 -78.6 -4.2 -88.4 C -0.2 -84 4 -85 7.4 -86.6 Z', 'beard', 1.1) + line('M 4.8 -83 C 6 -77 5.6 -72 4.2 -68.6 M 1 -83 C 0.8 -77 1.6 -73 3 -70', 0.8, 0.9, 'hairline'),
+};
+const BARE = new Set<Helm>(['bare', 'hair', 'long', 'laurel', 'diadem', 'bald']);
+
+function head(k: Helm, beard: boolean, plume: string, own?: Own): string {
+  if (own) {
+    const chinOwn = OWN_BEARD[own.beard]?.() ?? '';
+    if (!BARE.has(k)) return head(k, false, plume) + chinOwn;
+    let o = limb([[0, -77], [0, -83]], 5.4, 'skin') + drawn('M -5 -92 C -5 -99 5 -100 6.5 -94 L 6.8 -91.5 L 9.2 -88.6 L 7 -87.6 L 7 -84 C 6 -81.6 2 -81 -1 -82 L -4 -86 Z', 'skin', 1.3) + line('M 4.3 -91 h 2', 1.1) + (OWN_HAIR[own.hair] ?? OWN_HAIR.crop)();
+    if (k === 'laurel') o += line('M -6 -92 C -3 -98 3 -99 8 -96', 2.6, 1, 'leaf') + line('M -5 -94 l -2 -3 M -1 -96.5 l -1 -3 M 3 -97.5 l 1 -3', 1.4, 1, 'leaf');
+    if (k === 'diadem') o += line('M -6.5 -93 C -3 -98 3 -99 8 -96', 2, 1, 'glint') + line('M -6 -92 l -6 7 M -6 -92 l -8 4', 1.4, 1, 'glint');
+    return o + chinOwn;
+  }
   const face = 'M -5 -92 C -5 -99 5 -100 6.5 -94 L 6.8 -91.5 L 9.2 -88.6 L 7 -87.6 L 7 -84 C 6 -81.6 2 -81 -1 -82 L -4 -86 Z';
   let o = limb([[0, -77], [0, -83]], 5.4, 'skin') + drawn(face, 'skin', 1.3);
   const eye = line('M 4.3 -91 h 2', 1.1);
@@ -104,7 +135,7 @@ export function warrior(o: Look): string {
   if (o.coat === 'mail') out += drawn(coat, 'stone', 1.4) + hatch(coat, 'h2', 1) + line('M -10 -49 H 9', 2.6, 1, 'near');
   if (o.coat === 'scale') { let sc = ''; for (let y = -74; y < -38; y += 5) sc += `M -10 ${y} q 2.5 4 5 0 q 2.5 4 5 0 q 2.5 4 5 0 q 2.5 4 4 0 `; out += drawn(coat, 'marble', 1.4) + line(sc, 0.9, 0.85); }
   if (o.coat === 'plate') out += drawn('M -8.5 -79 C -12.5 -70 -11.5 -58 -9.5 -48 H 8.5 C 11.5 -58 10.5 -71 6.5 -79 Z', 'marble', 1.4) + line('M -11 -69 C -4 -66 4 -66 10 -69 M -11 -63 C -4 -60 4 -60 10.6 -63 M -10.4 -57 C -4 -54 4 -54 10 -57 M -9.6 -51 C -4 -49 4 -49 9 -51', 1.1) + drawn('M -12 -72 C -11 -80 -3 -82 0 -78 L -2 -69 Z', 'marble', 1.2) + line('M -9 -48 H 8.5', 3, 1, 'near') + line('M -5 -46 L -7 -34 M 0 -46 V -33 M 5 -46 L 6 -34', 2.4, 1, 'near');
-  out += head(o.helm, !!o.beard, o.plume ?? 'red');
+  out += head(o.helm, !!o.beard, o.plume ?? 'red', o.own);
   if (near) out += shield(o.shield, paint, mark, 11, -50) + ''; else out += armFig;
   return out;
 }
@@ -241,7 +272,8 @@ export function elephant(): string {
 }
 
 // ——— people in the city ———
-type Drape = { cloth?: string; border?: boolean; head?: Helm; arm?: 'down' | 'up' | 'out' | 'fold' | 'carry' | 'pipe' | 'branch'; beard?: boolean };
+/** `own`: his own hair and beard; `stripe`: the broad stripe of a senator's tunic at the neck; `gold`: an emperor's border */
+export type Drape = { own?: Own; stripe?: boolean; gold?: boolean; cloth?: string; border?: boolean; head?: Helm; arm?: 'down' | 'up' | 'out' | 'fold' | 'carry' | 'pipe' | 'branch'; beard?: boolean };
 /** a man in a toga, or a cloak: standing */
 export function citizen(o: Drape = {}): string {
   const c = o.cloth ?? 'toga', dark = c === 'near' || c === 'hair' || c === 'edge';
@@ -250,7 +282,8 @@ export function citizen(o: Drape = {}): string {
   const body = 'M -8 -79 C -14 -72 -15 -58 -14 -42 C -14 -28 -13 -16 -12 -8 C -4 -5 6 -5 12 -8 C 12 -24 12 -44 10 -60 C 10 -70 9 -76 6 -79 Z';
   r += drawn(body, c, 1.6) + line('M -7 -76 C -2 -62 6 -54 10 -48 M -9 -72 C -6 -54 2 -42 10 -36 M -11 -64 C -10 -44 -4 -28 8 -20 M -12 -50 C -12 -34 -8 -18 -2 -8 M -13 -36 C -12 -24 -10 -14 -8 -8', 1, dark ? 0.9 : 0.75, dark ? 'edge' : 'ink');
   r += hatch('M -8 -79 C -14 -72 -15 -58 -14 -42 C -14 -28 -13 -16 -12 -8 L -5 -6 C -7 -26 -8 -50 -4 -78 Z', 'soft', 0.9);
-  if (o.border) r += line('M -2 -78 C 0 -64 6 -56 10.6 -52 M -12 -10 C -4 -7 6 -7 11.6 -10', 3, 1, 'red');
+  if (o.stripe && !o.border) r += drawn('M 1.6 -78.6 L 6 -79 C 8.4 -74 9.4 -68 9.8 -61 C 5 -66 2.4 -72 1.6 -78.6 Z', 'toga', 0.9) + line('M 5.6 -76.6 C 7.4 -72 8 -68.6 8.2 -64.6', 2.6, 1, 'red');
+  if (o.border || o.gold) r += line('M -2 -78 C 0 -64 6 -56 10.6 -52 M -12 -10 C -4 -7 6 -7 11.6 -10', 3, 1, o.gold ? 'gold' : 'red');
   const sleeve = (pts: Pt[]): string => limb(pts.slice(0, 2), 6.4, c) + limb(pts.slice(1), 4.4, 'skin');
   switch (o.arm) {
     case 'up': r += sleeve([[4, -73], [16, -80], [25, -95]]) + line('M 25 -96 l 2 -5 M 26 -96 l 5 -3', 2.6, 1, 'skin'); break;
@@ -261,7 +294,7 @@ export function citizen(o: Drape = {}): string {
     case 'fold': r += limb([[3, -72], [11, -60], [2, -55]], 5, c) + limb([[8, -58], [1, -54]], 4, 'skin'); break;
     default: r += limb([[4, -73], [10, -58], [9, -44]], 5.6, c) + limb([[9, -47], [9, -42]], 4.2, 'skin');
   }
-  return r + head(o.head ?? 'bare', !!o.beard, 'red');
+  return r + head(o.head ?? 'bare', !!o.beard, 'red', o.own);
 }
 /** a woman in a long gown and mantle */
 export function woman(o: Drape = {}): string {
@@ -275,9 +308,9 @@ export function seated(o: Drape = {}): string {
   const c = o.cloth ?? 'toga';
   let r = limb([[16, -14], [16, -3], [23, -1.6]], 4.4, 'skin') + limb([[10, -14], [10, -3], [17, -1.6]], 4.4, 'skin');
   r += drawn('M -9 -61 C -14 -52 -14 -40 -12 -28 C -4 -24 4 -24 8 -24 L 8 -10 C 13 -8 19 -8 22 -10 L 21 -32 C 18 -36 12 -38 8 -38 C 9 -48 8 -56 5 -61 Z', c, 1.6) + line('M -8 -58 C -4 -46 4 -40 12 -36 M -11 -50 C -8 -38 0 -32 10 -30 M -12 -40 C -8 -32 0 -28 8 -26 M 12 -34 L 12 -10 M 17 -34 L 17 -10', 1, 0.75) + hatch('M -9 -61 C -14 -52 -14 -40 -12 -28 L -4 -26 C -6 -36 -7 -50 -4 -60 Z', 'soft', 0.9);
-  if (o.border) r += line('M -2 -60 C 0 -48 6 -42 14 -38', 3, 1, 'red');
+  if (o.border || o.gold) r += line('M -2 -60 C 0 -48 6 -42 14 -38', 3, 1, o.gold ? 'gold' : 'red'); else if (o.stripe) r += line('M 2.6 -59 C 4.4 -55 5.4 -51 5.8 -47', 2.6, 1, 'red');
   r += o.arm === 'out' ? limb([[3, -55], [15, -54], [28, -60]], 5, c) + limb([[22, -57], [30, -61]], 4, 'skin') : limb([[3, -55], [9, -44], [17, -36]], 5, c) + limb([[13, -39], [18, -35]], 4, 'skin');
-  return r + g(head(o.head ?? 'bare', !!o.beard, 'red'), 'translate(0 18)');
+  return r + g(head(o.head ?? 'bare', !!o.beard, 'red', o.own), 'translate(0 18)');
 }
 /** a back seen from behind, for the near edge of a crowd */
 export function onlooker(seed: number): string {

@@ -117,6 +117,7 @@ function country(l: LookOf, r: () => number, c: Cast): string {
       const held = l.ground === 'rampart', defenders = held ? F.romansOf(l.age, l.year) : F.foesOf(l.foe, l.age, l.year, l.folk), land = o;
       o = '';
       let men = ''; for (let i = 0; i < 34; i++) men += c.put(`d${i % 3}`, () => F.warrior({ ...defenders[i % 3], stride: 0.4 }), 752 + i * 26 + (i % 2) * 4, 216 + (i % 3) * 2, 0.5, true);
+      if (held) men += himself(c, defenders[0], 'wait', true, 1090, 218, 0.72, true);
       o += `<g class="st-shut">${men}</g>`;
       o += wall(730, 322, 900, 124, dry ? 'toga2' : 'wall');
       for (const x of [716, 1010, 1290, 1540]) o += tower(x, 326, 84, 178, dry ? 'toga2' : 'wall');
@@ -139,18 +140,22 @@ function posed(m: F.Look, pose: Pose): F.Look {
   if (pose === 'run') return { ...m, arm: 'none', stride: 1.25 };
   return pose === 'wait' ? { ...m, stride: 0.45, arm: m.arm === 'pike' ? 'pikeup' : m.arm === 'bow' ? 'bowdown' : m.arm === 'falx' || m.arm === 'axe' ? 'none' : 'stand' } : m;
 }
-function ours(l: LookOf, c: Cast, pose: Pose): string {
+/** the player among them: in the front of the nearest rank, a horsehair crest and a red cloak if men are under him */
+const himself = (c: Cast, man: F.Look, pose: Pose, chief: boolean, x: number, y: number, k: number, flip = false): string =>
+  c.mine(`you${pose[0]}`, (own) => F.warrior({ ...posed(man, pose), ...(chief ? { cloak: 'red', helm: man.helm === 'ridge' ? 'ridge' as const : 'crested' as const, plume: 'red' } : {}), ...(pose === 'run' ? { shield: 'none' as const } : {}), ...own }), x, y, k, flip);
+function ours(l: LookOf, c: Cast, pose: Pose, chief = false): string {
   if (l.ground === 'rampart') return ''; // they stand on the wall
   const r = series(91), men = F.romansOf(l.age, l.year); let out = '';
   ROWS.forEach(([y, k, gap, many, off], ri) => {
     let a = '', st = '';
     if (pose === 'run') {
       for (let i = 0; i < Math.round(many * 0.55); i++) { const p = i % 3, x = -i * gap * 1.75 - 50 * k + (r() - 0.5) * gap, yy = y + (r() - 0.5) * 30 * k; a += c.put(`ur${p}`, () => F.g(F.warrior({ ...posed(men[p], 'run'), shield: p ? men[p].shield : 'none' }), 'rotate(7)'), x, yy, k, true); }
+      if (ri === 2) a += himself(c, men[0], pose, chief, -gap * 2.6, y + 8, k * 1.06, true);
       out += a; return;
     }
     for (let i = 0; i < many; i++) {
       const j = (r() - 0.5) * gap * (pose === 'wait' ? 0.12 : 0.3), yy = y + (r() - 0.5) * (pose === 'wait' ? 3 : 9) * k, p = i < 2 ? 0 : i < 6 ? (i % 2 ? 1 : 2) : (i + ri) % 3, x = -i * gap - 26 * k + j + off;
-      a = c.put(`u${pose[0]}${p}`, () => F.warrior(posed(men[p], pose)), x, yy, k) + a;
+      a = (ri === 2 && i === 1 ? himself(c, men[0], pose, chief, x, yy + 4, k * 1.06) : c.put(`u${pose[0]}${p}`, () => F.warrior(posed(men[p], pose)), x, yy, k)) + a;
       if (i === 3 || i === 11) st += i === 3 ? (ri === 1 && l.year >= -103 ? c.put('eagle', F.eagle, x - 8 * k, yy - 24 * k, k * 0.95) : c.put('std', F.standard, x - 8 * k, yy - 24 * k, k * 0.95)) : c.put('banner', () => (l.age === 'late' ? F.draco() : F.banner()), x - 8 * k, yy - 24 * k, k * 0.95);
     }
     out += st + a;
@@ -253,11 +258,11 @@ function air(l: LookOf, r: () => number): [cls: string, body: string][] {
 
 /** The sheets of a battle, one over another. */
 export function battlePlate(v: StageView, key: string): string {
-  const l = v.look, c = new Cast(key), r = series(l.ground.length * 131 + l.foe.length * 17 + 5);
+  const l = v.look, c = new Cast(key, v.me), chief = !/^(|.*(miles|soldier|legionary|recruit).*)$/i.test(v.us[0]?.role ?? ''), r = series(l.ground.length * 131 + l.foe.length * 17 + 5);
   const back = country(l, r, c), held = l.ground === 'rampart', walls = l.ground === 'walls' || held, sg = walls ? siege(l, c) : undefined, mid = between(l, c, r);
   const open = !walls && l.ground !== 'lake' && l.ground !== 'forest' && l.ground !== 'pass' && l.ground !== 'sea' && l.ground !== 'river';
   const theirCamp = open ? camp(1130, l.ground === 'desert' ? 290 : 284, 0.8, l.foe === 'romans') : '', ourCamp = open ? camp(330, 288, 0.8, true) : '';
-  const men: [string, string][] = [['st-theirs st-wait', theirs(l, c, 'wait')], ['st-theirs st-fight', theirs(l, c, 'fight')], ['st-theirs st-run', theirs(l, c, 'run')], ['st-ours st-wait', ours(l, c, 'wait')], ['st-ours st-fight', ours(l, c, 'fight')], ['st-ours st-run', ours(l, c, 'run')]];
+  const men: [string, string][] = [['st-theirs st-wait', theirs(l, c, 'wait')], ['st-theirs st-fight', theirs(l, c, 'fight')], ['st-theirs st-run', theirs(l, c, 'run')], ['st-ours st-wait', ours(l, c, 'wait', chief)], ['st-ours st-fight', ours(l, c, 'fight', chief)], ['st-ours st-run', ours(l, c, 'run', chief)]];
   const skyCls = ` st-sky-${l.sky ?? 'clear'}${l.sky === 'night' ? ' st-dark' : ''}`;
   const sheet = (cls: string, body: string): string => (body ? `<svg class="st-plate ${cls}${skyCls}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">${body}</svg>` : '');
   const moved = (body: string) => (body ? `<g class="st-shift">${body}</g>` : '');

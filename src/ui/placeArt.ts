@@ -4,7 +4,8 @@
 import * as F from './stageFigures';
 import { column } from './stageArt';
 import { hills, shine, tower, wall } from './stageKit';
-import { DEFS, drawn, fill, hatch, line, n, poly, rect, series, temple, tree } from './titleScene';
+import type { Weather } from '../engine/sceneAir';
+import { cloud, DEFS, drawn, fill, hatch, line, n, poly, rect, series, temple, tree } from './titleScene';
 import { H, W, flags, land, open, pagePlate, put, row, walkers, type PageScene, type PageView } from './pageArt';
 import { MORE } from './placeMore';
 import { cit, curtain, flame, grove, guard, lady, lamp, me, page, palm, plain, room, sits, sky, soil, tiers, windowAt } from './placeKit';
@@ -14,7 +15,7 @@ export type Land = 'italy' | 'north' | 'greek' | 'east';
 export type PlaceId = 'atrium' | 'porch' | 'garden' | 'study' | 'dinner' | 'sickroom' | 'nursery' | 'street' | 'forum' | 'court' | 'curia' | 'campus' | 'temple' | 'church' | 'baths' | 'circus' | 'arena' | 'theatre' | 'school'
   | 'palace' | 'hall' | 'farm' | 'road' | 'harbour' | 'ship' | 'town' | 'camp' | 'tent' | 'prison' | 'tomb'
   | 'morning' | 'loom' | 'library' | 'desk' | 'kitchen' | 'chamber' | 'summer' | 'doorstep' | 'tavern' | 'wedding' | 'rostra' | 'basilica' | 'steps' | 'comitium' | 'portico' | 'cloakroom' | 'runners' | 'docks' | 'yard' | 'highway' | 'watchfires' | 'field' | 'siege' | 'river';
-export interface PlaceView { place: PlaceId; land: Land; season: PageView['season']; night: boolean; home: PageView['home']; border: boolean; year: number; /** the same place again: seen from the other side, with other people in it (ui/placeTurn.ts) */ turn?: 0 | 1 }
+export interface PlaceView { place: PlaceId; land: Land; season: PageView['season']; night: boolean; home: PageView['home']; border: boolean; year: number; /** the same place again: seen from the other side, with other people in it (ui/placeTurn.ts) */ turn?: 0 | 1; /** the weather the words give the scene (engine/sceneAir.ts) */ air?: Weather }
 
 type Draw = (v: PlaceView) => string;
 // ————— the house —————
@@ -307,6 +308,16 @@ function moonlit(svg: string): string {
   return svg.replace(/<circle cx="([\d.]+)" cy="([\d.]+)" r="[\d.]+" fill="var\(--ts-sun\)"\/>/, (_, x, y) => `${line(st, 1.8, 0.8, 'glint')}<circle cx="${x}" cy="${Math.min(+y, 60)}" r="24" fill="var(--ts-glint)"/><circle cx="${+x + 11}" cy="${Math.min(+y, 60) - 6}" r="22" fill="var(--ts-low)"/>`).replace(/<path [^>]*stroke="var\(--ts-glow\)"[^>]*\/>/, '');
 }
 
+/** the same sky shut: no sun and no light at the edge of it, clouds from side to side, and what falls from them */
+function weathered(svg: string, air: Weather): string {
+  if (air === 'heat') return svg;
+  const r = series(405), at = /<circle cx="[\d.]+" cy="[\d.]+" r="[\d.]+" fill="var\(--ts-sun\)"\/>/;
+  let shut = ''; if (air !== 'fog') for (let i = 0; i < 9; i++) shut += cloud(-90 + i * 200 + r() * 40, 22 + (i % 3) * 13, 300, 21);
+  let d = ''; for (let i = 0; i < (air === 'snow' ? 260 : 300); i++) { const x = r() * (W + 40), y = r() * H; d += air === 'snow' ? `M ${n(x)} ${n(y)} h .1 ` : `M ${n(x)} ${n(y)} l ${n(-3 - r() * 2)} ${n(11 + r() * 9)} `; }
+  const fall = air === 'rain' ? line(d, 1.1, 0.5) : air === 'snow' ? line(d, 3, 0.95, 'snow') : '';
+  return svg.replace(at, shut).replace(/<path [^>]*stroke="var\(--ts-glow\)"[^>]*\/>/, '').replace(/^<svg /, `<svg class="st-sky-${air}" `).replace(/<\/svg>$/, `${fall}</svg>`);
+}
+
 /** the same place from its other side: the sheet turned over, with the light and the people where they were not before */
 function other(v: PlaceView): string {
   const key = `o${JSON.stringify(v)}`, had = made.get(key); if (had) return had;
@@ -319,7 +330,7 @@ const made = new Map<string, string>();
 export function placePlate(v: PlaceView): string {
   if (v.turn) return other(v);
   const strip = STRIP[v.place];
-  const out = v.night && !INDOORS.has(v.place);
+  const out = (v.night || !!v.air) && !INDOORS.has(v.place);
   if (strip && !out && !(v.place === 'atrium' && v.night)) return pagePlate(page({ ...v, year: Math.floor(v.year / 10) * 10 }, strip));
   const key = JSON.stringify(v); let got = made.get(key);
   if (!got) { if (made.size > 40) made.clear(); got = sheet(v); made.set(key, got); }
@@ -327,5 +338,7 @@ export function placePlate(v: PlaceView): string {
 }
 function sheet(v: PlaceView): string {
   const strip = STRIP[v.place], got = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">${DEFS}${(DRAW[v.place] ?? ((w: PlaceView) => bare(pagePlate(page(w, strip!)))))(v)}</svg>`;
-  return v.night && !INDOORS.has(v.place) ? moonlit(got) : got;
+  if (INDOORS.has(v.place)) return got;
+  const dark = v.night ? moonlit(got) : got;
+  return v.air ? weathered(dark, v.air) : dark;
 }

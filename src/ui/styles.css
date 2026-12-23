@@ -1587,9 +1587,9 @@ html[data-theme="dark"] .worldmap .map-sea { fill: #3f5650; }
 html[data-theme="dark"] { --ts-mist: #5d4a44; --ts-sand: #7a4a2c; --ts-snow: #cdbfae; }
 .st-dark { --ts-mist: #383440; --ts-sand: #4a3a30; --ts-snow: #b9b2a8; }
 /* under a grey sky the plate loses its red */
-.st-sky-fog, .st-sky-sleet, .st-sky-snow { --ts-low: #ddd8cb; --ts-cloud: #cbc5b8; --ts-far: #c4beb0; --ts-far2: #d0cabc; --ts-hill: #aca796; --ts-water: #c3c8c2; --ts-shade: #a9a492; --ts-marble: #f6f2e8; }
+.st-sky-fog, .st-sky-sleet, .st-sky-snow, .st-sky-rain, .st-sky-cloud { --ts-low: #ddd8cb; --ts-cloud: #cbc5b8; --ts-far: #c4beb0; --ts-far2: #d0cabc; --ts-hill: #aca796; --ts-water: #c3c8c2; --ts-shade: #a9a492; --ts-marble: #f6f2e8; }
 .st-sky-storm { --ts-low: #b9b3a4; --ts-smoke: #847d70; --ts-far: #a09a8a; --ts-hill: #9c927e; --ts-shade: #958b78; }
-html[data-theme="dark"] :is(.st-sky-fog, .st-sky-sleet, .st-sky-snow) { --ts-low: #3b3331; --ts-cloud: #29242a; --ts-far: #2c2627; --ts-far2: #332c2b; --ts-hill: #29231f; --ts-water: #2f3337; --ts-shade: #2c2522; --ts-marble: #7d6f63; }
+html[data-theme="dark"] :is(.st-sky-fog, .st-sky-sleet, .st-sky-snow, .st-sky-rain, .st-sky-cloud) { --ts-low: #3b3331; --ts-cloud: #29242a; --ts-far: #2c2627; --ts-far2: #332c2b; --ts-hill: #29231f; --ts-water: #2f3337; --ts-shade: #2c2522; --ts-marble: #7d6f63; }
 html[data-theme="dark"] .st-sky-storm { --ts-low: #2d2628; --ts-smoke: #1c181c; --ts-far: #221d1f; --ts-hill: #241f1b; --ts-shade: #26201d; }
 .st-art { position: relative; }
 .st-field { position: absolute; inset: 0; overflow: hidden; }
