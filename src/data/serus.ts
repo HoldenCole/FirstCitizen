@@ -5,12 +5,14 @@ import type { Beat, Pick } from '../engine/scenae';
 export interface Late {
   name: string; age: number; wife: string; child: string; childF: boolean; childAge: number; friend: string; steward: string;
   /** his rival: a man of about his own age, alive */
-  rival: string; senator: boolean; soldier: boolean; rich: boolean; pagan: boolean; emperor: boolean; year: number;
+  rival: string; /** the choice he made in another of these scenes (0 to 2), or -1 */
+  did: (id: string) => number; senator: boolean; soldier: boolean; rich: boolean; pagan: boolean; emperor: boolean; year: number;
 }
-export interface LateScene { id: string; title: string; image: string; /** where it is played: ui/places.ts reads it */ place: string; from: number; to?: number; ok?: (l: Late) => boolean; rival?: true; child?: true; beat: (l: Late) => Beat }
+export interface LateScene { id: string; title: string; image: string; /** where it is played: ui/places.ts reads it */ place: string; from: number; to?: number; ok?: (l: Late) => boolean; rival?: true; child?: true; /** it comes back to a man who has lived another of them, so many months after it */ after?: [id: string, months: number]; beat: (l: Late) => Beat }
 const o = (say: string, then: string, g: Pick['g']): Pick => ({ say, then, g });
 const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 
+/** the first of them (R594); the rest are data/anniSeri.ts */
 export const SERUS: LateScene[] = [
   { id: 'schoolfellow', title: 'You Sat Behind Me', image: '📜', place: 'street', from: 44, beat: () => ({
     text: 'A stout man with no hair has stopped in the middle of the road and is pointing at you. "Flaccus!" he shouts. You are not Flaccus. "You sat behind me! You put the lizard in his lunch!"\n\nYou did put the lizard in his lunch. It was you; Flaccus was beaten for it. And now you know the man, under all that: he is Rufus, who could run. He used to go past you as if you had been a tree. He is holding out both his arms.',
@@ -29,8 +31,8 @@ export const SERUS: LateScene[] = [
   { id: 'rivalbench', title: 'The Same Doctor', image: '🌿', place: 'sickroom', from: 47, rival: true, beat: (l) => ({
     text: `It is a doctor\'s front room, with a bench along one wall. He is a Greek and very dear, and he has a way of making everybody wait. You have been sitting there with your sleeve rolled up for some time before you see who the other one is.\n\nIt is ${l.rival}. You have fought him for twenty years. He has a cloth held to his jaw. Neither of you can leave without losing his place. He looks at your arm. You look at his jaw. Somewhere in the back a man screams, not very loud, and stops.`,
     opts: [
-      o('"After you," you say.', '"No, no," says he. "After you." It is the first thing that either of you has ever offered the other. You are both still there, being polite, when a woman comes in with a child and goes in front of the two of you.', { stress: -4, op: 8, said: 'let you go first at the doctor\'s' }),
-      o('Ask what he pays.', 'He tells you. You tell him. It is not the same. There is a short silence, and then you both get up, and it is quite like old times, only that this time you are on the same side.', { money: 40, stress: -3, op: 6, said: 'found out with you what the doctor was charging' }),
+      o('"After you," you say.', '"No, no," says he. "After you." It is the first thing that either of you has ever offered the other. You are both still there, being polite, when a woman comes in with a child and goes in front of the two of you.', { stress: -4, op: 8, said: 'let him go first at the doctor\'s' }),
+      o('Ask what he pays.', 'He tells you. You tell him. It is not the same. There is a short silence, and then you both get up, and it is quite like old times, only that this time you are on the same side.', { money: 40, stress: -3, op: 6, said: 'found out with him what the doctor was charging' }),
       o('Say nothing. Look at the wall.', 'There is a painting of a leg on it. You both study the leg. When he is called he gets up, and goes in, and you listen as hard as you can. He does not make a sound. So that when it is your turn you cannot either.', { stress: 3, dignitas: 1 }),
     ] }) },
   { id: 'book', title: 'It Says Here', image: '📖', place: 'library', from: 45, ok: (l) => l.senator, beat: () => ({
@@ -57,8 +59,8 @@ export const SERUS: LateScene[] = [
   { id: 'daughterinlaw', title: 'Where Do You Keep the Salt?', image: '🧂', place: 'kitchen', from: 44, child: true, ok: (l) => l.childAge >= 18, beat: (l) => ({
     text: `You came down for a drink of water, and ${l.child} is there, in the middle of the night, in your kitchen, eating cold beans with ${l.childF ? 'her' : 'his'} fingers. You had not known that ${l.childF ? 'she' : 'he'} did it too.\n\n${cap(l.childF ? 'she' : 'he')} moves along the bench. You eat beans. "Where do you keep the salt?" says ${l.child}; and you do not know. You have lived in this house all these years. The two of you go round with the lamp, opening jars.`,
     opts: [
-      o('Say the thing that you have been meaning to say.', `You say it to a jar. It is quiet for so long that you think you were not heard. "I know," says ${l.child}. "You talk in your sleep." And then: "Here it is."`, { stress: -8, op: 10, said: 'told me something, one night, with your head in a jar' }),
-      o('Talk about the beans.', 'They are good beans. You both say so. You talk about beans for an hour, and go up to bed, and each of you holds the lamp for the other.', { stress: -5, op: 5, said: 'sat up with me and talked about beans' }),
+      o('Say the thing that you have been meaning to say.', `You say it to a jar. It is quiet for so long that you think you were not heard. "I know," says ${l.child}. "You talk in your sleep." And then: "Here it is."`, { stress: -8, op: 10, said: `told ${l.childF ? 'her' : 'him'} something, one night, with your head in a jar` }),
+      o('Talk about the beans.', 'They are good beans. You both say so. You talk about beans for an hour, and go up to bed, and each of you holds the lamp for the other.', { stress: -5, op: 5, said: `sat up with ${l.childF ? 'her' : 'him'} and talked about beans` }),
       o(`Ask ${l.childF ? 'her' : 'him'} about the money.`, `There is a matter of some money. ${cap(l.childF ? 'she' : 'he')} puts down the beans. It is dealt with, it is all quite clear by the time that you have done; you can hear a door shut, upstairs, with great care.`, { money: 120, stress: 2, op: -6, said: 'asked for the money, at that hour of the night' }),
     ] }) },
   { id: 'tooth', title: 'The Last One on That Side', image: '🦷', place: 'baths', from: 47, beat: () => ({

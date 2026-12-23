@@ -141,7 +141,8 @@ import './propositum';
 import { vowScene } from './propositumState';
 import { heirScene } from './heres';
 import { backScene, raisingScene } from './educatio';
-import { lateScene } from './serus';
+import { lateScene, thinYear } from './serus';
+import { magnaHolds, magnaMonthly } from './magnaeProvinciae';
 import { plotScene } from './insidiae';
 import { provinceScene } from './annusProvinciae';
 import { noviciusMonthly, noviciusScene } from './novicius';
@@ -802,7 +803,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   const quiet = s.player.quietUntil !== undefined && absMonth(s) < s.player.quietUntil;
   // one of your own comes before a stranger, in a month with nothing else in it, and at most once in six (engine/sui.ts, engine/coniunx.ts);
   // a city where every month brings its caller must not keep them out: kept waiting, they come beside one other scene
-  const own = (s.pending.length === 0 || (s.pending.length === 1 && keptWaiting(s))) && !quiet ? (s.pending.length ? undefined : noviciusScene(s) ?? diesScene(s)) ?? backScene(s) ?? heirScene(s) ?? raisingScene(s) ?? vowScene(s) ?? plotScene(s) ?? provinceScene(s) ?? mediumScene(s) ?? lateScene(s) ?? arcScene(s) ?? nearScene(s) ?? magnusComes(s) ?? magnusMeets(s) ?? resMeets(s) ?? arcBegins(s) : undefined;
+  const own = (s.pending.length === 0 || (s.pending.length === 1 && keptWaiting(s))) && !quiet ? (s.pending.length ? undefined : noviciusScene(s) ?? diesScene(s)) ?? backScene(s) ?? heirScene(s) ?? raisingScene(s) ?? vowScene(s) ?? plotScene(s) ?? (magnaHolds(s) ? undefined : provinceScene(s)) ?? mediumScene(s) ?? lateScene(s) ?? arcScene(s) ?? nearScene(s) ?? magnusComes(s) ?? magnusMeets(s) ?? resMeets(s) ?? arcBegins(s) : undefined;
   if (own) s.pending.push(own);
   if (s.pending.length === 0 && !quiet && rand(s) < evChance) {
     const owed = owedScene(s); // a scene the month's work already brought takes its place (engine/casus.ts)
@@ -853,6 +854,8 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   heldScenesMonthly(s); // scenes set in Rome wait for a man who is away, and come when he is home (engine/homeScenes.ts)
   holdThroneNews(s); // who rules now is told by its scene first, and by the log after it (R556)
   feastInItsPlace(s);
+  magnaMonthly(s); // one person through the whole of a great post, and once more after it (R612): no dice
+  thinYear(s); // from forty-five on no quarter at home goes by with nothing in it (R612): no dice
   if (s.pending.length) s.flags.sceneMonth = s.stats.monthsPlayed;
   return report;
 }
