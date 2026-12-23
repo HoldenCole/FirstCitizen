@@ -117,7 +117,7 @@ const FIXED: Partial<Record<PlaceId, string>> = {
   cloakroom: 'balneae_fur',
   sickroom: 'last_days child_nurse mors_lectus mater_fever fever vicinus_boy_fever sec_fever kin_fever podagra tiro_t_sick child_fever post_governor_ill pater_aeger pater_lectus',
   nursery: 'educatio educatio_back birth senex_son',
-  portico: 'propos_ask child_tables abroad_visit_talk',
+  portico: 'propos_ask serus child_tables abroad_visit_talk',
   highway: 'hg_bed_rhine lib_sepulcrum street_bovillae',
 };
 const FIX = new Map(Object.entries(FIXED).flatMap(([p, ids]) => ids.split(' ').map((id): [string, PlaceId] => [id, p as PlaceId])));
@@ -125,6 +125,8 @@ const FIX = new Map(Object.entries(FIXED).flatMap(([p, ids]) => ids.split(' ').m
 /** a matter told in several scenes under one id: each has its own ground, known by its title (data/vitae.ts) */
 const BEAT: Record<string, PlaceId> = {
   'capt_life They Want a Song': 'camp', 'capt_life The Boy Looks the Other Way': 'watchfires',
+  // the later years (engine/serus.ts, R594)
+  'serus You Sat Behind Me': 'street', 'serus He Gets Up for You': 'portico', 'serus The Same Doctor': 'sickroom', 'serus It Says Here': 'library', 'serus What Is He Called?': 'forum', 'serus Better Than You': 'basilica', 'serus Where Do You Keep the Salt?': 'kitchen', 'serus The Last One on That Side': 'baths', 'serus Burn These': 'study', 'serus Where the Battle Was': 'field', 'serus The Last of Them': 'tomb', 'serus Your Father\'s Cough': 'chamber', 'serus He Has His Nose': 'doorstep', 'serus Who Will Eat Them?': 'garden',
   // the raising of the heir (engine/educatio.ts, R592)
   'educatio Something in the Corner': 'chamber', 'educatio The Honey Jar': 'yard', 'educatio Last but One': 'campus', 'educatio The Day You Said You Would': 'atrium', 'educatio A Question at Table': 'dinner', 'educatio Up on the Roof': 'watchfires',
   // the question of a life (engine/propositum.ts, R591)

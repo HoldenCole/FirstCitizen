@@ -1,4 +1,5 @@
 [
+{"id":"serus","sc":"gracchi","y":-100,"c":{"k":"seat"},"d":{"month":6},"me":{"birthYear":-155},"pl":[],"fam":[]},
 {"id":"capt_life","sc":"hannibal","y":-216,"c":{"k":"gate"},"d":{"month":1,"flags":{"captFrom":-2604},"sflags":{"capt":"hannibal","captId":"@me","captDid":"chain:step colt:word"}},"me":{"birthYear":-240},"pl":[],"fam":[]},
 {"id":"capt_door","sc":"hannibal","y":-212,"c":{},"d":{"month":1,"player":{"money":900},"sflags":{"captDid":"chain:step wall:him"}},"me":{"birthYear":-240},"pl":[],"fam":[]},
 {"id":"educatio","sc":"gracchi","y":-120,"c":{"k":"dark","pid":"x1"},"d":{"month":6},"me":{"birthYear":-152,"childrenIds":["x1"]},"pl":[{"id":"x1","familyId":"@fam","birthYear":-125,"praenomen":"Gaius"}],"fam":[]},
