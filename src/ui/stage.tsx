@@ -144,7 +144,7 @@ export function Words({ children, cls = 'st-text' }: { children: ComponentChildr
 const ENDS: Record<StageView['kind'], [string, string]> = { battle: ['The day is yours', 'The day is lost'], trial: ['The verdict is for you', 'The verdict is against you'], election: ['', ''], triumph: ['', ''], funeral: ['', ''], race: ['', ''], honour: ['', ''], throne: ['', ''], death: ['', ''] };
 
 /** An answer that ends on a number still ends its sentence. */
-const stop = (t: string) => (/[.!?…:;)"”’\]]\s*$/.test(t) ? t : `${t.trimEnd()}.`);
+const stop = (t: string) => (/(?:[.!?…:;)\]]|[^\w,]["”’])\s*$/.test(t) ? t : `${t.trimEnd()}.`);
 
 /** The faces beside yours while it is counted: the same two whether you win or lose, so that they give nothing away. */
 const facing = (s: GameState, t: Tally): StageView['them'] => {

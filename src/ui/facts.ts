@@ -180,9 +180,9 @@ export function readResult(text: string): Outcome {
       }
       facts.push(...got.flat());
       const left = bits.slice(0, k).map((b) => b.t).join(', ');
-      if (left) kept.push(left + (/[.!?…”"’:]$/.test(left) ? '' : s.sep === ';' && k === bits.length ? ';' : '.'));
+      if (left) kept.push(left + (/[.!?…:]$|[^\w,][”"’]$/.test(left) ? '' : s.sep === ';' && k === bits.length ? ';' : '.'));
     }
-    return kept.map((k, i) => (i && /[.!?”"]$/.test(kept[i - 1]) ? cap(k) : k)).join(' ').replace(/;$/, '.');
+    return kept.map((k, i) => (i && /[.!?…][”"’]?$/.test(kept[i - 1]) ? cap(k) : k)).join(' ').replace(/;$/, '.');
   });
   return { prose: paras.filter(Boolean).map(cap).join('\n\n'), facts: summed(facts) };
 }
