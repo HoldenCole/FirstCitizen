@@ -50,7 +50,7 @@ const ask: EventDef = {
       const his = k === hisWish(s);
       s.flags.vowRich = wish(s).rich ? 1 : 0; // what he meant by it is fixed on the day he says it
       s.sflags.vow = k; s.flags.vowAt = s.stats.monthsPlayed;
-      s.player.houseHistory.push(`${yearLabel(s.year)}: ${pc.praenomen} ${pc.nomen} was asked what he wanted, and answered: ${VOWS[k].want}${his ? ', as the man before him had' : ''}.`);
+      s.player.houseHistory.push(`${yearLabel(s.year)}: ${pc.praenomen} ${pc.nomen} was asked what he wanted. He said ${VOWS[k].want}${his ? ', as the man before him had' : ''}.`);
       log(s, `Asked what you want, you say: ${VOWS[k].head(wish(s))}`, 'info');
       return fx.join(his ? 'Nobody speaks for a time. "He would have laughed," you are told. "He would have gone out of the room, and laughed, and come in again and been very short with you"' : 'You had not known it until you said it. You hear it go out of your mouth, and there it is, and somebody else has heard it. Nobody laughs', fx.stress(s, -3));
     },

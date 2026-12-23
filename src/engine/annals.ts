@@ -103,29 +103,11 @@ function splitScene(t: string, loose: boolean): [string, string] | null {
   return loose && i > 0 ? [t.slice(0, i), t.slice(i + 2)] : null;
 }
 
-/** a title that somebody says to him ("What Will You Do With Me?", "You Sat Behind Me"): the annals give it as it was said */
-const spokenTitle = (t: string) => /\b(You|Your|Yours|Yourself)\b/i.test(t) && (/[?!]$/.test(t) || /\b(I|Me|My|We|Us|Our)\b/.test(t));
-/** "You" and its helping verb, in a title ("Home Before You Were Expected") */
-const TITLE_AUX: Record<string, string> = { Are: 'Was', Were: 'Was', Have: 'Had', Will: 'Would', Can: 'Could', Must: 'Had to', May: 'Might', Do: 'Did', Speak: 'Spoke', Know: 'Knew', Think: 'Thought' };
 /** a scene's title keeps its words, but not the player's "your" ("The Valerii Poach Your Clients" → "… His Clients") */
-function titleVoice(title: string): string {
-  if (/^["“]/.test(title)) return title;
-  if (spokenTitle(title)) return `“${title.replace(/["“”]/g, (m) => (m === '”' ? '’' : m === '“' ? '‘' : "'"))}”`;
-  return title.replace(/^You and (.+) Have It Out$/, 'He and $1 Had It Out')
-    .replace(/\b(Both|All|Two|Three) of You\b/g, '$1 of Them').replace(/\bYourself\b/g, 'Himself').replace(/\bYours\b/g, 'His').replace(/\bYour\b/g, 'His').replace(/\byour\b/g, 'his')
-    .replace(/\bYou (Alone|Still|Always|Never|Only) ([A-Z][a-z]+)\b/g, (m, a: string, v: string) => (TITLE_AUX[v] ? `He ${a} ${TITLE_AUX[v]}` : isVerb(v.toLowerCase()) ? `He ${a} ${capFirst(pastOf(v))}` : m))
-    // he is the subject: a verb follows him, and no preposition or verb governs him ("Someone Has Made You Laugh")
-    .replace(/(?<=^|\s)You ([A-Z][a-z]+)\b/g, (m, v: string, at: number, all: string) => {
-      const before = all.slice(0, at).match(/(\S+)\s$/)?.[1] ?? '';
-      if (TITLE_AUX[v]) return `He ${TITLE_AUX[v]}`;
-      const lv = v.toLowerCase(), subject = !before || /^(What|That|Which|Who|Whom|How|When|Where|Time|Before|After|Until|If|Man|Men|Day|Days|King|Said|Thought|And|But)\W?$/.test(before);
-      return (isPast(lv) || /^(Would|Could|Should|Might)$/.test(v)) && !/^(For|To|With|By|From|Of|About|On|At|Made|Name|Call)$/.test(before) ? `He ${v}` : subject && isVerb(lv) ? `He ${capFirst(pastOf(v))}` : m;
-    })
-    .replace(/\bYou$/, 'Him').replace(/(?<=\S )You\b/g, 'Him').replace(/^You\b/, 'He');
-}
+const titleVoice = (title: string) => title.replace(/^You Alone Must /, 'He Alone Had to ').replace(/\bYou (Still|Always|Never) ([A-Z][a-z]+)\b/g, (m, a: string, v: string) => (isVerb(v.toLowerCase()) ? `He ${a} ${capFirst(pastOf(v))}` : m)).replace(/\bYou (Will|Would|Can|Could|Must)\b/g, (_m, v: string) => `He ${v === 'Will' ? 'Would' : v === 'Can' ? 'Could' : v === 'Must' ? 'Had to' : v}`).replace(/^You and (.+) Have It Out$/, 'He and $1 Had It Out').replace(/^You ([A-Z][a-z]+)\b/, (m, v: string) => (isVerb(v.toLowerCase()) ? `He ${capFirst(pastOf(v))}` : m)).replace(/\bYours\b/g, 'His').replace(/\bYour\b/g, 'His').replace(/\byour\b/g, 'his').replace(/\bYou (Speak|Know|Think|Are|Have)\b/g, (_m, v: string) => `He ${({ Speak: 'Spoke', Know: 'Knew', Think: 'Thought', Are: 'Was', Have: 'Had' } as Record<string, string>)[v]}`).replace(/\bYou (?=([A-Z][a-z]+)\b)/g, (m, v: string, at: number, all: string) => (/\b(For|To|With|By|From|Of|About|On|At)\s$/.test(all.slice(0, at)) ? m : isPast(v.toLowerCase()) ? 'He ' : m)).replace(/\bYou$/, 'Him').replace(/(?<=\S )You\b/g, 'Him');
 
 /** the title and the choice told together: "Back to Rome: Marcus returned to Rome." ("Whose Army? Marcus …" after a question) */
-const scene = (title: string, did: string) => `${title}${/[?!]”?$/.test(title) ? ' ' : ': '}${did}`;
+const scene = (title: string, did: string) => `${title}${/[?!]$/.test(title) ? ' ' : ': '}${did}`;
 
 /**
  * A log line as an annal, told of the man named (the head of the house that year): a scene keeps its title and the
