@@ -21,6 +21,8 @@ export interface Pick {
   g?: Gain;
   /** a risk: the chance that it goes well, and what happens if it does not */
   p?: number; bad?: string; bg?: Gain;
+  /** what else is lost if it goes badly, as the hint says it; the scene's `then` does it */
+  alsoBad?: string;
   /** what is remembered of it by the thread (default: its place) */
   k?: string;
 }
@@ -34,7 +36,7 @@ const capital = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 export function hintFor(x: Pick, talk = true, who?: Person): string {
   const op = (g?: Gain) => (g?.op && !talk ? `${their(who)} opinion ${signed(g.op)}` : '');
   const all = (g?: Gain) => [gainWords(g), op(g)].filter(Boolean).join(', ');
-  if (x.p !== undefined) return `${Math.round(x.p * 100)}%: ${all(x.g) || 'it goes well'}; otherwise ${all(x.bg) || 'it does not'}`;
+  if (x.p !== undefined) return `${Math.round(x.p * 100)}%: ${all(x.g) || 'it goes well'}; otherwise ${[all(x.bg), x.alsoBad].filter(Boolean).join(', ') || 'it does not'}`;
   return capital(all(x.g) || 'Costs nothing');
 }
 export function give(s: GameState, g: Gain | undefined, who?: Person): string[] {
