@@ -43,6 +43,7 @@ import { dayInstead } from './cotidieState';
 import { courtDay } from './diesForensis';
 import { figureOf } from '../data/contemporaries';
 import { waits } from './primordiaState';
+import { hisHour } from './horaSua';
 
 type Ctx = Record<string, string | number>;
 
@@ -318,6 +319,8 @@ export function tiroPatronusMonthly(s: GameState): void {
     s.flags.tiroTasks = (s.flags.tiroTasks ?? 0) + 1;
     // the first errand is a day in court (engine/diesForensis.ts)
     if (courtDay(s, p)) return;
+    // the second is an hour that only he could give (engine/horaSua.ts)
+    if (s.flags.tiroTasks >= 2 && hisHour(s, p)) return;
     // a day at his side as this age had it, in the turn of an errand (data/dailyLife.ts)
     const day = dayInstead(s, 'mentor');
     if (day) { s.pending.push({ eventId: 'cotidie_magister', ctx: { pid: p.id, day } }); return; }

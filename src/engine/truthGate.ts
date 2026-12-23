@@ -18,6 +18,7 @@ export const MEETS: Record<string, readonly string[]> = {
   tiro_pick: ['m0', 'm1', 'm2'], tiro_commend: ['pid'], tiro_graduate: ['pid'], magnus_iudicium: ['pid'], magnus_repulsa: ['pid'],
   tiro_t_notes: ['pid'], tiro_t_letter: ['pid'], tiro_t_names: ['pid'], tiro_t_dinner: ['pid'], tiro_t_law: ['pid'], tiro_t_accounts: ['pid'], tiro_t_quarrel: ['pid'],
   cotidie_magister: ['pid'], tiro_t_reading: ['pid'], tiro_t_canvass: ['pid', 'cand'], tiro_t_office: ['pid'], tiro_t_sick: ['pid'], tiro_t_son: ['pid', 'son'],
+  hora_fabius: ['pid'], hora_cato_e: ['pid'], hora_aemilianus: ['pid'], hora_laelius: ['pid'], hora_scaevola: ['pid'], hora_nasica: ['pid'], hora_macedonicus: ['pid'], hora_scaurus: ['pid'], hora_crassus_o: ['pid'], hora_sulla: ['pid'], hora_cicero: ['pid'], hora_crassus: ['pid'], hora_cato: ['pid'], hora_pompey: ['pid'], hora_cremutius: ['pid'], hora_afer: ['pid'], hora_verginius: ['pid'], hora_frontinus: ['pid'], hora_spurinna: ['pid'], hora_pliny: ['pid'], hora_tacitus: ['pid'],
   prodigy_noticed: ['pid'], elder_pupil: ['pid'], protege_asks: ['pid', 'father'],
   // callers, dinners and the baths
   balneae_comitatus: ['pid'], balneae_sermo: ['pid', 'foe'], old_friend: ['fid'], youth_surety: ['pid'], youth_surety_repaid: ['pid'], youth_surety_grudge: ['pid'], friend_loan: ['pid'], friend_race: ['pid'],

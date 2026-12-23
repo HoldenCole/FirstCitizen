@@ -11,6 +11,28 @@ export interface Source {
 }
 
 export const SOURCES: Record<string, Source> = {
+  // ——— An hour that only this man could give (R606) ———
+  hora_fabius: { src: 'Livy 24.44; Plutarch, Fabius 24' },
+  hora_cato_e: { src: 'Plutarch, Cato the Elder 4–5; Cato, On Farming 2.7', note: 'The list is Cato\'s own advice; Philo is invented.' },
+  hora_aemilianus: { src: 'Plutarch, Sayings of Romans 199F', note: 'The Greek was Polybius; the clerk and the goat are invented.' },
+  hora_laelius: { src: 'Cicero, On the Orator 2.22', note: 'The shells are in Cicero; the letter about the drain is not.' },
+  hora_scaevola: { src: 'Quintilian 11.2.38; Cicero, On the Orator 1.217', note: 'He replayed a lost game in his head on the road; which Scaevola it was is not certain.' },
+  hora_nasica: { src: 'Valerius Maximus 7.5.2', note: 'It is told of his own canvass, and it cost him the vote.' },
+  hora_macedonicus: { src: 'Valerius Maximus 7.4.5; Plutarch, Sayings of Romans 202A', note: 'He said it on campaign in Spain; the mules are invented.' },
+  hora_scaurus: { src: 'Valerius Maximus 4.4.11; On Illustrious Men 72', note: 'The charcoal and the few slaves are history; the cupboard is not.' },
+  hora_crassus_o: { src: 'Macrobius, Saturnalia 3.15.3–5; Aelian, On Animals 8.4' },
+  hora_sulla: { src: 'Plutarch, Sulla 3 and Marius 10' },
+  hora_cicero: { src: 'Cicero, For Plancius 64–66' },
+  hora_crassus: { src: 'Plutarch, Crassus 2', note: 'He bought burning houses and those beside them; whether his builders stood waiting is a later guess.' },
+  hora_cato: { src: 'Seneca, On Anger 2.32 and On Firmness 14.3' },
+  hora_pompey: { src: 'Plutarch, Pompey 2 and Lucullus 40', note: 'Plutarch says that he would not send for the bird.' },
+  hora_cremutius: { src: 'Tacitus, Annals 4.34–35; Suetonius, Tiberius 61; Cassius Dio 57.24', note: 'He was tried in AD 25, and his book was burned; copies had been hidden.' },
+  hora_afer: { src: 'Pliny, Letters 2.14', note: 'Pliny had the story from Quintilian, who was there.' },
+  hora_verginius: { src: 'Pliny, Letters 6.10 and 9.19; Tacitus, Histories 2.51' },
+  hora_frontinus: { src: 'Frontinus, On Aqueducts 1.16, 2.65 and 2.115', note: 'The stolen pipes and the Pyramids are in his book; this garden is invented.' },
+  hora_spurinna: { src: 'Pliny, Letters 3.1' },
+  hora_pliny: { src: 'Pliny, Letters 1.6' },
+  hora_tacitus: { src: 'Pliny, Letters 9.23' },
   // ——— What only one age could open with (R585) ———
   aevi_medicus: { src: 'Pliny, Natural History 29.12–13', note: 'The Greek and his bad name are in Pliny; the carter is invented.' },
   aevi_medicus_2: { src: 'Pliny, Natural History 29.12–13' },
