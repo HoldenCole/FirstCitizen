@@ -9,8 +9,14 @@ import { player } from './util';
 
 /** The scenes a household can answer for its master. */
 export const HABIT_SCENES = new Set([
+  'christian_easter', 'fest_saturnalia', 'fest_lupercalia', 'fest_parentalia',
   'omen', 'ripa_toll', 'ripa_market', 'ripa_feast', 'ripa_grievance', 'imperial_vows', 'robigalia', 'compitalia', 'caristia', 'october_horse', 'fest_megalesia',
 ]);
+
+/** The feasts of the year (R711): once he has kept one, the next are a line in the day-book, so many times over, unless there
+ *  is something in it for him this year (a new grave at the Parentalia, games that he is giving). */
+const FEASTS: Record<string, number> = { christian_easter: 9, fest_saturnalia: 2, fest_lupercalia: 2, fest_parentalia: 2, fest_megalesia: 2, robigalia: 2, october_horse: 2 };
+const stirs = (s: GameState, pe: PendingEvent): boolean => !!pe.ctx.dead || (pe.eventId === 'fest_megalesia' && !!player(s).currentOffice);
 
 // one number a scene: the answer × 1000, the times running × 10 (to 99), and how often it has been dealt with since he was last asked
 const key = (id: string) => `hab_${id}`;
@@ -28,7 +34,9 @@ export function noteAnswer(s: GameState, id: string, opt: number): void {
 export function habitOf(s: GameState, pe: PendingEvent): number | undefined {
   if (!HABIT_SCENES.has(pe.eventId) || pe.ctx.chosen) return undefined;
   const h = read(s, pe.eventId), n = sceneNums(s, 'habits');
-  if (!h || h.run < n.run || h.told >= n.fold) return undefined;
+  const feast = FEASTS[pe.eventId] !== undefined && n.run < Infinity;
+  if (feast && stirs(s, pe)) return undefined;
+  if (!h || h.run < (feast ? 1 : n.run) || h.told >= (feast ? Math.max(n.fold, FEASTS[pe.eventId]) : n.fold)) return undefined;
   const o = EVENTS[pe.eventId]?.options[h.opt];
   return !o || o.hidden?.(s, pe.ctx) || o.blocked?.(s, pe.ctx) ? undefined : h.opt;
 }
@@ -46,7 +54,7 @@ export function runHabits(s: GameState): void {
     if (s.pending[0] === pe) s.pending.shift(); // no longer so: nobody need be asked
     write(s, pe.eventId, h.opt, h.run, h.told + 1);
     const line = [...s.log].reverse().find((l) => l.text.startsWith(`${title}: `));
-    if (line) line.text = `${title}, as you always answer it: ${line.text.slice(title.length + 2)}`;
+    if (line) line.text = `${title}, ${FEASTS[pe.eventId] !== undefined && h.run < 2 ? 'kept as you kept it last' : 'as you always answer it'}: ${line.text.slice(title.length + 2)}`;
   }
 }
 answered.push(noteAnswer);

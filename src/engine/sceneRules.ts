@@ -43,7 +43,7 @@ export const SCENE_NUMBERS: { [K in SceneKey]: Record<SceneLevel, SceneNums[K]> 
   /** a venture's news on the way: a voyage's chance, and the months between such news */
   ventures: { more: { chance: 0.5, gap: 0 }, normal: { chance: 0.25, gap: 6 }, less: { chance: 0.1, gap: 12 } },
   /** a rival candidate's moves: scenes in a campaign at most, and a month's chance */
-  rivals: { more: { scenes: 99, chance: 0.55 }, normal: { scenes: 2, chance: 0.35 }, less: { scenes: 1, chance: 0.2 } },
+  rivals: { more: { scenes: 99, chance: 0.55 }, normal: { scenes: 1, chance: 0.35 }, less: { scenes: 1, chance: 0.2 } },
   /** a small scene he has answered alike `run` times running is dealt with for him `fold` times before he is asked again (habits.ts) */
   habits: { more: { run: Infinity, fold: 0 }, normal: { run: 2, fold: 3 }, less: { run: 1, fold: 8 } },
 };

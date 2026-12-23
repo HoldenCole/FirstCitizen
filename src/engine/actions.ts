@@ -45,6 +45,8 @@ import { beginBattle } from './battle';
 import { tribuneDuty } from './tribunate';
 import { HITCH_CHANCE, maybeHitch } from './games';
 import { auditBailiff } from './householdState';
+import { kinWarning, salonShut } from './iraState';
+import { courtFoe, fiveDoors } from './visitState';
 import { lawAvailable, makeLawMotion, openDebate } from './senate';
 import { CALLINGS, VENTURES } from '../data/trades';
 import { callingBlocked, contractorDiscount, financeVenture, practiseBlocked, practiseCalling, takeCalling, ventureAvailable, ventureBlocked, routeNote, ventureOdds, ventureReturn } from './commerce';
@@ -420,7 +422,7 @@ export const ACTIONS: ActionDef[] = [
     id: 'spouse_salon', name: 'Your Wife’s Salon', category: 'social',
     desc: 'Roman matrons ran politics from their dining rooms. Your wife gathers the wives and mothers of senators — and hears everything.',
     visible: (s) => { const sp = player(s).spouseId ? s.people[player(s).spouseId!] : undefined; return !!sp && sp.alive; },
-    blocked: (s) => notInRome(s) ?? (s.flags.salonMonth === s.stats.monthsPlayed ? 'She hosts once a month.' : null),
+    blocked: (s) => notInRome(s) ?? (salonShut(s) ? 'She has a headache. She has had it since you laid a charge against one of hers.' : s.flags.salonMonth === s.stats.monthsPlayed ? 'She hosts once a month.' : null),
     gain: (s) => { const sp = s.people[player(s).spouseId ?? '']; return sp ? `Influence +${salonInfluence(sp)}, her opinion +2; ${Math.round(salonSecretChance(sp) * 100)}% she overhears a secret (evidence against your nemesis, or a faction's standing +3).` : ''; },
     run: (s) => {
       const sp = s.people[player(s).spouseId!];
@@ -471,12 +473,14 @@ export const ACTIONS: ActionDef[] = [
     blocked: notInRome,
     arg: {
       kind: 'person', label: 'Whom will you visit?',
-      options: (s) => Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && !p.exiled && !s.families[p.familyId].isPlayer && age(s, p) >= 18 && canCallOn(s, p) && (p.senator || s.families[p.familyId].headId === p.id))
-        .sort((a, b) => b.dignitas - a.dignitas).slice(0, 40)
-        .map((p) => ({ value: p.id, label: shortName(p), disabled: p.opinion >= 100 ? 'He thinks as well of you as a man can: another call would gain you nothing.' : undefined, detail: `${OFFICES[p.currentOffice ?? '']?.name ?? (p.senator ? 'Senator' : 'Head of house')} · age ${age(s, p)} · opinion ${p.opinion}` })),
+      lead: 5,
+      options: (s) => fiveDoors(s, Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && !p.exiled && !s.families[p.familyId].isPlayer && age(s, p) >= 18 && canCallOn(s, p) && (p.senator || s.families[p.familyId].headId === p.id))
+        .sort((a, b) => b.dignitas - a.dignitas).slice(0, 40))
+        .map(({ p, line }) => ({ value: p.id, label: shortName(p), disabled: courtFoe(s, p) ?? (p.opinion >= 100 ? 'He thinks as well of you as a man can: another call would gain you nothing.' : undefined), detail: `${line ? `${line} ` : ''}${OFFICES[p.currentOffice ?? '']?.name ?? (p.senator ? 'Senator' : 'Head of house')} · age ${age(s, p)} · opinion ${p.opinion}` })),
     },
     run: (s, pid) => {
-      const p = s.people[pid!];
+      const p = s.people[pid!], shut = courtFoe(s, p);
+      if (shut) return shut;
       const d = randInt(s, 4, 12) + Math.round(stat(player(s), 'oratory') / 4) + callBonus(s);
       const before = p.opinion;
       addOpinion(p, d);
@@ -534,7 +538,7 @@ export const ACTIONS: ActionDef[] = [
     blocked: (s) => notInRome(s) ?? (s.player.trial ? 'You are already involved in a trial.' : age(s, player(s)) < 20 ? 'You are too young: a man prosecutes from the age of 20.' : null),
     arg: {
       kind: 'person', label: 'Whom will you accuse?',
-      options: (s) => prosecutionTargets(s).map((p) => ({ value: p.id, label: shortName(p), disabled: neededWhy(s, p) ?? doubleJeopardy(s, p), detail: `Dignitas ${p.dignitas} · ${factionName(s, p.faction)} · evidence ${evidenceAgainst(s, p)}% · conviction ${Math.round(estimateConviction(s, p) * 100)}% unprepared${informerCount(s) >= 3 ? ` · your ${ordinal(informerCount(s) + 1)} prosecution in ten years: juries trust an informer less` : ''}${bonded(s, p.id) ? ' · YOU ARE BOUND TO HIM: prosecuting him breaks faith' : ''}` })),
+      options: (s) => prosecutionTargets(s).map((p) => ({ value: p.id, label: shortName(p), disabled: neededWhy(s, p) ?? doubleJeopardy(s, p), detail: `Dignitas ${p.dignitas} · ${factionName(s, p.faction)} · evidence ${evidenceAgainst(s, p)}% · conviction ${Math.round(estimateConviction(s, p) * 100)}% unprepared${informerCount(s) >= 3 ? ` · your ${ordinal(informerCount(s) + 1)} prosecution in ten years: juries trust an informer less` : ''}${bonded(s, p.id) ? ' · YOU ARE BOUND TO HIM: prosecuting him breaks faith' : ''}${kinWarning(s, p) ? ` · ${kinWarning(s, p)}` : ''}` })),
     },
     run: (s, pid) => {
       const p = s.people[pid!];

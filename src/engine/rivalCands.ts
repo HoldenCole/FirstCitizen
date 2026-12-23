@@ -12,12 +12,14 @@ import { ACTIONS } from './actions';
 import { projectRace, senateChooses } from './elections';
 import { absMonth, scheduleTrial, trialChance } from './courts';
 import { imperialNames } from './factionNames';
-import { caesar, caesarsHouse } from './rivalState';
+import { caesar, caesarsHouse, headOf } from './rivalState';
 import { figureOf } from '../data/contemporaries';
 import { officeship } from '../data/offices';
 import { chance, clamp, pick, rand } from './rng';
 import { addOpinion, fullName, gentes, log, player, seatsFor, shortName } from './util';
 import * as fx from './effects';
+import { HOUSE_BACKS, PALACE_BACKS, PURSES, PURSES_HOUSE, STORIES } from '../data/petitio';
+import { tellIndex, untold } from './told';
 import { sceneNums } from './sceneRules';
 import { neededWhy } from './historyLock';
 
@@ -100,12 +102,17 @@ export function rivalCandidatesMonthly(s: GameState): void {
     return;
   }
   const p = rivalCandidate(s);
-  // his moves come as scenes twice in a campaign at most, and in about a third of its months (R531)
+  // his moves come as scenes once in a campaign at most, and in about a third of its months (R531, R711)
   const set = sceneNums(s, 'rivals'); // the player's setting (engine/sceneRules.ts)
   if (!p || s.pending.length || c.rival.moves >= set.scenes || rand(s) > set.chance) return;
   c.rival.moves++;
   const kind = pick(s, c.rival.bribing || s.year >= AMBITUS_ENDS ? ['endorse', 'slander'] : ['endorse', 'bribe', 'slander']);
-  s.pending.push({ eventId: `rc_${kind}`, ctx: kind === 'endorse' ? endorsement(s, p, c.office) : { rival: p.id } });
+  const tellings = [...(kind === 'slander' ? STORIES : senateChooses(s) ? PURSES_HOUSE : PURSES).keys()], heard = `rc_${kind}${kind === 'bribe' && senateChooses(s) ? 'H' : ''}`;
+  // a man who has stood ten times has heard it all: the same purse is not opened at his door again (more of them, if he asks for them in the settings)
+  if (kind !== 'endorse' && set.scenes < 99 && !untold(s, heard, tellings).length) return;
+  // who brings the news of it is settled now, and never the same twice in a life (data/petitio.ts)
+  const line = kind === 'endorse' ? 0 : tellIndex(s, heard, tellings);
+  s.pending.push({ eventId: `rc_${kind}`, ctx: kind === 'endorse' ? endorsement(s, p, c.office) : { rival: p.id, v: line } });
 }
 
 /** The great houses that might back a rival under the Republic: never yours, his own, or Caesar's. */
@@ -138,23 +145,6 @@ function courtOf(s: GameState): Court {
   if (dictatorCaesar(s)) return { name: 'Caesar', of: "Caesar's", door: "Caesar's door", favour: "Caesar's house", at: "in Caesar's house", letters: "Caesar's letters", anteroom: "an anteroom in Caesar's house" };
   return { name, of: `${name}'s`, door: p ? "the First Citizen's door" : "his patron's door", favour: house, at: `in ${house}`, letters: "the First Citizen's letters", anteroom: `an anteroom in ${house}` };
 }
-type Opening = (n: string, h: string, v: string, again: boolean, w: Court) => string;
-/** How a great house lets the Forum know it backs him (h: "the Cornelii"); `again`: it backed him at a canvass before. */
-const HOUSE_OPENINGS: Opening[] = [
-  (n, h, v, again) => `${n} was seen walking down from the Palatine with the head of ${h}, arm in arm. By evening the whole Forum knows: ${again ? 'that house has come out for him again, as it did before, and' : 'that house and'} its clients will vote for him in ${v}.`,
-  (n, h, v, again) => `The head of ${h} spent the morning at the elbow of ${n} in the Forum, greeting voters by name and steering them to shake his hand.${again ? ' He did as much at an earlier canvass.' : ''} The clients of the house in ${v} will vote as their patron does.`,
-  (n, h, v, again) => `At the morning greeting in the atrium of ${h}, the clients were told whom to vote for, and the name was ${n}.${again ? ' The same name as before: that house does not change its friends.' : ''} Their votes in ${v} are his.`,
-  (n, h, v, again) => `${cap(h)} gave a dinner for the leading men of ${v}, and ${n} lay on the couch of honour beside the head of the house.${again ? ' He has lain there before.' : ''} No one needed the meaning explained.`,
-  (n, h, v, again) => `An old consular of ${h}, who has not spoken in public for years, had himself carried down to the Forum to stand beside ${n} and tell the crowd he had known the man's grandfather.${again ? ' The house backed him before, and means to see him through.' : ''} Its clients in ${v} took note.`,
-];
-/** Under a First Citizen the word that matters comes from him: Caesar's own, or a freedman of his, on the Palatine
- *  (w: courtOf, which names a First Citizen of another age or line, and his house, instead). */
-const PALATINE_OPENINGS: Opening[] = [
-  (n, _h, v, again, w) => `A freedman of ${w.of}, a man who keeps ${w.door} and is richer than most consulars, came to the morning greeting at the house of ${n} and stayed to be seen.${again ? ' He came at an earlier canvass too.' : ''} By noon ${v} know that ${w.favour} looks kindly on him.`,
-  (n, _h, v, again, w) => `Asked in passing about ${n}, ${w.name} said that he had served well and that he had known his father. Nothing more, and it was enough.${again ? ` It is not the first time ${w.name} has said it.` : ''} ${cap(v)} had heard it by evening.`,
-  (n, _h, v, again, w) => `${n} dined ${w.at} last night among ${w.of} friends, on the couch beside the freedman who answers ${w.letters}.${again ? ' Not for the first time.' : ''} ${cap(v)} are already making room for him.`,
-  (n, _h, v, again, w) => `A letter in ${w.of} name, commending ${n} to ${v} for his industry and his loyalty, has been read out in the Forum.${again ? ` ${cap(w.name)} has commended him once before.` : ''} No one who hopes for a province one day will vote against ${w.of} man.`,
-];
 /** The endorsement scene's details, settled when it is queued (the text rolls no dice): the house (or the Palatine),
  *  which opening (never the one this player saw last), the office, and whether that house has backed him before. */
 export function endorsement(s: GameState, p: Person, office: string): Record<string, string | number> {
@@ -171,7 +161,7 @@ export function endorsement(s: GameState, p: Person, office: string): Record<str
   }
   const again = fam && before.includes(fam) ? 1 : 0;
   if (fam && !again) s.sflags[`rcBack_${p.id}`] = [...before, fam].join(',');
-  const n = (imp ? PALATINE_OPENINGS : HOUSE_OPENINGS).length;
+  const n = (imp ? PALACE_BACKS : HOUSE_BACKS).length;
   const v = pick(s, [...Array(n).keys()].filter((i) => imp * 10 + i !== s.flags.rcEndorseLast));
   s.flags.rcEndorseLast = imp * 10 + v;
   return { rival: p.id, fam, v, imp, office, again };
@@ -182,10 +172,13 @@ const isImp = (s: GameState, c: Ctx) => (c.imp !== undefined ? Number(c.imp) ===
 const houseOf = (s: GameState, c: Ctx) => (c.fam !== undefined ? s.families[String(c.fam)] : (him(s, c) ? backers(s, him(s, c))[0] : undefined));
 const houseName = (s: GameState, c: Ctx) => { const f = houseOf(s, c); return f ? `the ${gentes(f.nomen)}` : 'a great house'; };
 function endorseText(s: GameState, c: Ctx): string {
-  const list = isImp(s, c) ? PALATINE_OPENINGS : HOUSE_OPENINGS;
-  const office = String(c.office ?? s.player.candidacy?.office ?? 'quaestor');
-  const v = isImp(s, c) && courtOf(s).favour === 'the court' ? 3 : (Number(c.v) || 0) % list.length;
-  return list[v](hisName(s, c), houseName(s, c), voters(s, office), Number(c.again) === 1, courtOf(s));
+  const office = String(c.office ?? s.player.candidacy?.office ?? 'quaestor'), n = hisName(s, c), v = voters(s, office), again = Number(c.again) === 1;
+  if (isImp(s, c)) {
+    const w = courtOf(s);
+    return PALACE_BACKS[w.favour === 'the court' ? 3 : (Number(c.v) || 0) % PALACE_BACKS.length]({ n, v, again, ...w });
+  }
+  const f = houseOf(s, c), e = f && headOf(s, f);
+  return HOUSE_BACKS[(Number(c.v) || 0) % HOUSE_BACKS.length]({ n, h: houseName(s, c), v, again, e: e ? shortName(e) : 'their old man' });
 }
 
 const him = (s: GameState, c: Record<string, string | number>) => s.people[String(c.rival)];
@@ -197,7 +190,7 @@ const EV: Record<string, EventDef> = {
   rc_endorse: {
     id: 'rc_endorse', image: '🤝', title: (s, c) => (!isImp(s, c) ? `${hisName(s, c)} Wins a Great Name` : courtOf(s).favour === 'the court' ? `${hisName(s, c)} Has a Friend at Court` : courtOf(s).favour === 'the Palatine' ? `${hisName(s, c)} Has a Friend on the Palatine` : dictatorCaesar(s) ? `${hisName(s, c)} Has Caesar's Ear` : `${hisName(s, c)} Has the First Citizen's Ear`),
     valid: live,
-    text: (s, c) => `${endorseText(s, c)} His campaign gains +4.`,
+    text: (s, c) => endorseText(s, c),
     options: [
       { label: 'Call on the house yourself.', labelFn: (s, c) => (!isImp(s, c) ? 'Call on the house yourself.' : courtOf(s).favour === 'the court' ? 'Write to the court yourself.' : courtOf(s).favour === 'the Palatine' ? 'Pay your own call on the Palatine.' : `Pay your own call on ${courtOf(s).name}.`),
         hint: () => `Influence −${COURT_COST}; 50% they split their votes (his gain halved)`, blocked: (s) => (s.player.influence < COURT_COST ? `Needs ${COURT_COST} influence.` : null),
@@ -205,23 +198,21 @@ const EV: Record<string, EventDef> = {
           const spent = fx.influence(s, -COURT_COST); const ok = rand(s) < 0.5; push(s, ok ? 2 : 4);
           const w = courtOf(s);
           const said = isImp(s, c)
-            ? w.favour === 'the court' ? (ok ? `The answer is back in three weeks: ${w.name} does not choose the magistrates for the voters. His gain is halved` : 'The answer is back in three weeks, and is two lines long, and thanks you for your good wishes. His gain stands')
-            : (ok ? `The freedman lets it be known that ${w.name} does not choose the magistrates for the voters. His gain is halved` : `You wait half a day in ${w.anteroom} and are sent away with compliments. His gain stands`)
-            : (ok ? `${cap(houseName(s, c))} agree to let their clients vote as they please. His gain is halved` : 'You are received politely and told nothing. His gain stands');
+            ? w.favour === 'the court' ? (ok ? `The answer is back in three weeks: ${w.name} does not choose the magistrates for the voters. You leave it lying where people can read it. His campaign +2` : 'The answer is back in three weeks, and is two lines long, and thanks you for your good wishes. His campaign +4')
+            : (ok ? `You see a clerk, and then a better clerk. "${w.name} does not choose the magistrates for the voters," says the better one, and has it repeated where it will be heard. His campaign +2` : `You wait half a day in ${w.anteroom}, beside a man who has been coming for a year and has brought his lunch. You are sent away with compliments. His campaign +4`)
+            : (ok ? `The old man hears you out. "I promised him my hand on his arm," he says. "I didn't promise him the kitchen boys." His people may vote as they please. His campaign +2` : 'They give you honey wine and a comfortable chair, and somebody asks about your mother. It is an hour before you are back in the street. You have been told nothing at all. His campaign +4');
           return fx.join(said, spent);
         } },
       { label: 'Let him have them.', labelFn: (s, c) => (!isImp(s, c) ? 'Let him have them.' : courtOf(s).name === 'Caesar' ? 'Let it go: one does not quarrel with the Palatine.' : `Let it go: one does not quarrel with ${courtOf(s).name}.`), hint: () => 'His campaign +4',
-        effect: (s, c) => { push(s, 4); return isImp(s, c) ? `${cap(courtOf(s).name)} has many friends. You will need to be one of them.` : 'There are other houses.'; } },
+        effect: (s, c) => { push(s, 4); return isImp(s, c) ? `${cap(courtOf(s).name)} has many friends. You send your rival a note to say how glad you are, and it takes you four attempts. His campaign +4` : 'You bow to them both as you go by, and they bow to you. There are other houses. His campaign +4'; } },
     ],
   },
   rc_bribe: {
     id: 'rc_bribe', image: '💰', title: (s, c) => `${hisName(s, c)}'s ${senateChooses(s) ? 'Purses' : 'Divisores'}`,
     valid: live,
-    text: (s, c) => (senateChooses(s)
-      ? `Your freedmen report that the agents of ${hisName(s, c)} are going from one senator's house to the next with purses: a dinner here, a "gift" there, a loan that nobody will be asked to repay. It is illegal. It also works: his campaign gains +6 if nothing is done.`
-      : `Your freedmen report that the agents of ${hisName(s, c)} are going tribe by tribe with purses: a dinner here, a "gift" there, money left with the divisores who deliver the votes. It is illegal. It also works: his campaign gains +6 if nothing is done.`),
+    text: (s, c) => { const list = senateChooses(s) ? PURSES_HOUSE : PURSES; return list[(Number(c.v) || 0) % list.length](hisName(s, c)); },
     options: [
-      { label: 'Prosecute him for bribery.', blocked: (s, c) => (s.player.trial ? 'You already have a case in the courts: it must be heard before you can lay another.' : neededWhy(s, him(s, c)) ?? null), hint: (s, c) => `The praetors try no candidate in the middle of his campaign: the trial comes the month after the vote, and his money keeps working until then (his campaign +6). ${him(s, c) ? `About ${pct(prosecuteOdds(s, him(s, c)))} to convict if you plead it yourself unprepared (more with preparation or an advocate). ` : ''}If he wins a seat and is convicted, he loses it to the next man in the poll, perhaps you; lose, and his house hates you`, effect: (s, c) => {
+      { label: 'Prosecute him for bribery.', blocked: (s, c) => (s.player.trial ? 'You already have a case in the courts: it must be heard before you can lay another.' : neededWhy(s, him(s, c)) ?? null), hint: (_s, c) => `His campaign +6 meanwhile; the trial comes the month after the vote${him(_s, c) ? `, about ${pct(prosecuteOdds(_s, him(_s, c)))} to convict if you plead it unprepared` : ''}; if he has won a seat he loses it to the next man; lose, and his house hates you`, effect: (s, c) => {
         push(s, 6);
         const r = s.player.candidacy?.rival;
         if (r) r.bribing = true;
@@ -233,35 +224,35 @@ const EV: Record<string, EventDef> = {
         return fx.join('You lay the charge before the praetor. He sets the trial for the month after the elections (Actions: Law to prepare). Until then his money keeps working: his campaign +6', broke);
       } },
       { label: 'Expose him in the Forum.', hint: (s) => `Oratory check, ${pct(fx.checkChance(s, 'oratory', EXPOSE_DIFF))}: his campaign −4 and popularity +3; failure: his campaign +6`, effect: (s) => {
-        if (fx.roll(s, fx.checkChance(s, 'oratory', EXPOSE_DIFF))) { push(s, -4); return fx.join(senateChooses(s) ? 'You name the agents in the Forum, one by one, and the houses where they were seen. The crowd hoots them all the way home' : 'You name the divisores from the Rostra, one by one. The crowd hoots his agents out of the Forum', fx.popularity(s, 3)); }
+        if (fx.roll(s, fx.checkChance(s, 'oratory', EXPOSE_DIFF))) { push(s, -4); return fx.join(senateChooses(s) ? 'You read out the names in the Forum, and the houses where they were seen, and at what hour. One of the men is there. He is hooted all the way home, with the bag under his arm' : 'You name them from the Rostra, one by one, and what each of them was paid. "I only got thirty!" shouts somebody at the back. They are hooted out of the Forum, and the man at the back is hooted out after them', fx.popularity(s, 3)); }
         push(s, 6);
-        return 'He has friends in the crowd, and they shout you down. His money keeps working.';
+        return '"And who paid for the beef?" you shout. "He did!" they shout back. "It was very good!" They have had it too, a good many of them. You cannot make yourself heard after that. His campaign +6';
       } },
       { label: 'Outspend him.', hint: () => '−6,000 denarii into your own largesse; his campaign +6 all the same', blocked: (s) => (s.player.money < 6000 ? 'Needs 6,000 denarii.' : null), effect: (s) => {
         push(s, 6);
         const c2 = s.player.candidacy;
         if (c2) c2.spent += 6000;
         s.player.bribeRisk += 8;
-        return fx.join('Two can play at dinners', fx.money(s, -6000), 'Bribery exposure +8');
+        return fx.join('You give them beef. You give them beef and a fish. Your cook asks for two more men, and by the third night they are coming to you from his tables with their napkins still on', fx.money(s, -6000), 'Bribery exposure +8');
       } },
     ],
   },
   rc_slander: {
     id: 'rc_slander', image: '🗣', title: (s, c) => `What ${hisName(s, c)} Is Saying`,
     valid: live,
-    text: (s, c) => `${hisName(s, c)} has a story about you, and he tells it well: ${stableLine(s, smears(s))}. It is going round the barbers' shops.`,
+    text: (s, c) => STORIES[(Number(c.v) || 0) % STORIES.length](hisName(s, c), stableLine(s, smears(s))),
     options: [
       { label: 'Answer him from the Rostra.', hint: (s) => `Oratory check, ${pct(fx.checkChance(s, 'oratory', ANSWER_DIFF))}: popularity +3 and his campaign −3; failure: popularity −4`, effect: (s) => {
-        if (fx.roll(s, fx.checkChance(s, 'oratory', ANSWER_DIFF))) { push(s, -3); return fx.join('You turn the story on him so neatly that the crowd repeats your joke instead of his', fx.popularity(s, 3)); }
-        return fx.join('Denying it only spreads it further', fx.popularity(s, -4));
+        if (fx.roll(s, fx.checkChance(s, 'oratory', ANSWER_DIFF))) { push(s, -3); return fx.join('You tell it yourself, from the Rostra, and better than he does. You put him into it, holding the horse. By dinner time it is your story that is going round, and he has been asked about the horse twice', fx.popularity(s, 3)); }
+        return fx.join('You say that there is no truth in it. "In what?" says somebody in front, who had not heard. He is told. You watch it go back through the crowd, row by row', fx.popularity(s, -4));
       } },
+      { label: 'Say nothing.', hint: () => 'Popularity −2', effect: (s) => fx.join('You say nothing. People look at you a moment longer than they used to, when you come in. "He didn\'t deny it," they say', fx.popularity(s, -2)) },
       { label: 'Let your record at the war answer him.', labelFn: (s) => (s.player.decorations?.length ? 'Come down to the Forum with your decorations on.' : 'Bring the men who stood in the line with you.'),
         hidden: (s) => !ranStory(s) || !warRecord(s), blocked: (s) => (!ranStory(s) ? 'That is not what he says of you.' : !warRecord(s) ? 'You have no record at the war to show.' : null),
         hint: (s) => `${pct(recordOdds(s))}: popularity +3 and his campaign −3; otherwise popularity −1`, effect: (s) => {
           if (fx.roll(s, recordOdds(s))) { push(s, -3); return fx.join(s.player.decorations?.length ? 'You do not say a word about it. People look at the silver, and then they look at him, and ask where his is' : 'Your old tent-mates sit in the barbers\' shops for three days, and tell it as it was. Somebody asks what he was doing that summer', fx.popularity(s, 3)); }
           return fx.join('People say that anybody can buy such things, and laugh, though not for long', fx.popularity(s, -1));
         } },
-      { label: 'Say nothing.', hint: () => 'Popularity −2', effect: (s) => fx.join('A dignified silence. Some take it for guilt', fx.popularity(s, -2)) },
     ],
   },
 };

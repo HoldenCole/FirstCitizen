@@ -22,7 +22,7 @@ const game = (scenario = 'catiline', seed = 3): GameState => {
   s.pending = []; s.player.money = 50_000; s.player.influence = 50; s.player.actionsLeft = 9;
   return s;
 };
-const ordinary = (s: GameState) => ACTIONS.find((a) => a.id === 'befriend')!.arg!.options(s).map((o) => s.people[o.value]).filter((p) => !p.hist);
+const ordinary = (s: GameState) => ACTIONS.find((a) => a.id === 'befriend')!.arg!.options(s).map((o) => s.people[o.value]).filter((p) => !p.hist).sort((a, b) => b.dignitas - a.dignitas); // the greatest first, as the list used to run (R711)
 const F: Facts = { he: 'X', his: 'Xii', mine: 'Vibii', office: 'praetor', war: 'the war', law: 'Lex', lawPassed: true, count: '3 to 2', deed: 'You did it.', deedYear: 'last year', next: 'consul', son: 'Gaius', daughter: 'Julia', wife: 'Livia', dead: 'His son Gaius', to: 'Gaius', myOffice: 'quaestor', money: '300' };
 
 describe('a call is a conversation', () => {

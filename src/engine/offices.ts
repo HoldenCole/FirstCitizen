@@ -1,5 +1,6 @@
 import { ritesUnpaid } from './riteLaw';
 import { exileNpc } from './courts';
+import { strike } from './iraState';
 // Duties of office: each magistracy has its own decisions, so holding office is something
 // you play rather than a rank you wear.
 import { arcAwaits } from './arcs';
@@ -394,6 +395,7 @@ const OFFICE_EVENTS: Record<string, EventDef> = {
     options: [
       { label: 'Convict him. Rome’s good name matters more.', hint: () => 'He is exiled; his house −25, his opinion −50; dignitas +8, Populares +4, popularity +3; allied discontent −3, corruption −2', effect: (s, c) => {
         const d = s.people[String(c.def)];
+        strike(s, d, 'exiled');
         exileNpc(s, d);
         addRelation(s, d.familyId, -25);
         addOpinion(d, -50);
@@ -404,6 +406,7 @@ const OFFICE_EVENTS: Record<string, EventDef> = {
       } },
       { label: 'Take the chest and steer the jury to acquit.', hint: (s, c) => `+${fmtMoney(Number(c.bribe))} denarii, dignitas −3; the house of the accused grateful (+15, his opinion +30, and he owes you a favour); bribery exposure +${15 + 10 * (s.flags.quaestioBribes ?? 0)}${s.flags.quaestioBribes ? `, extortion exposure +${10 * s.flags.quaestioBribes}` : ''} (each chest you take is talked of more): a charge will wait for you when your year ends`, effect: (s, c) => {
         const d = s.people[String(c.def)];
+        strike(s, d, 'raised');
         addRelation(s, d.familyId, 15);
         addOpinion(d, 30);
         // the provincials go home and tell everyone: every bought verdict is louder than the last

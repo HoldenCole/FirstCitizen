@@ -3,6 +3,7 @@
 // cause of it, a coffin of their own, a letter that would ruin them, and the day when it is ended or handed on.
 // A son took up his father's enmities, and was praised for it: the young Luculli prosecuted the man who had accused their
 // father (Plutarch, Lucullus 1; Cicero, On Duties 2.50).
+import { headOf } from './rivalState';
 import { waits } from './primordiaState';
 import { lisOf, lisRuns } from './lisState';
 import type { Family, GameState, Person } from './types';
@@ -107,7 +108,7 @@ Object.assign(EVENTS, Object.fromEntries(INIM.map((x) => [`inim_${x.id}`, told({
 EVENTS.inim_mater = told({ id: 'inim_mater', image: '🕯', title: () => 'What the Women Know', valid: (s) => home(s) && !!theirs(s) }, {
   who: (s) => motherNow(s), acts: 1,
   beat: (s) => {
-    const t = theirs(s), e = elder(s), y = youth(s), m = motherNow(s);
+    const f = foe(s), e = (f && headOf(s, f)) ?? elder(s), t = theirs(s), y = youth(s), m = motherNow(s); // the head is the man whom the Overview names (R711)
     if (!t || !e || !y) return undefined;
     const off = highestOffice(e), she = m ? 'your mother' : 'the old nurse', She = m ? 'Your mother' : 'The old nurse', him = `${fullName(e)}, who is ${age(s, e)}${off ? `, and has been ${OFFICES[off].name.toLowerCase()}` : ''}`;
     const young = y.id === e.id ? 'He has nobody to come after him yet, so he has time for you.' : `Then there is ${shortName(y)}, who is ${age(s, y)}. ${t.same ? 'Whatever you stand for, he will stand for, and in the same year if they can manage it.' : 'He does what he is told in that house, and has been told about you.'}`;

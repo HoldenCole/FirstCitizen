@@ -66,11 +66,6 @@ export const RETOLD: Record<string, Retold> = {
   officium_loan: atHome(one(/It is a bad year for ([^:]*): a ship lost, a harvest failed, a (?:son|friend)'s debts\. He would not ask a stranger\. He asks you,/,
     '$1 stays behind when the others have gone, and talks about the weather. Then he names his creditors, one after another, like a man reading a gravestone. He asks you,',
     '$1 is selling his horses, and has told people that he was tired of them. He tells you the truth, which costs him something. He asks you,')),
-  rc_bribe: atHome({ of: [/tribe by tribe with purses: a dinner here, a "gift" there, money left with the divisores who deliver the votes\./, /from one senator's house to the next with purses: a dinner here, a "gift" there, a loan that nobody will be asked to repay\./],
-    ways: [
-      ['round the taverns with purses. There are free dinners in two tribes and free seats for a third, and the divisores have been seen counting.', 'round the senators\' houses after dark with purses. One man has found the money for his daughter\'s dowry, and another for his roof.'],
-      ['about with purses again, and are no longer troubling to do it at night. The divisores who deliver the votes have put up their price.', 'about with purses again, and are no longer troubling to do it at night. A senator complains to you that he has not been asked.'],
-    ] }),
   convivium: atHome(one(/Nine guests on three couches, as is proper\.|Seven guests on the one curved couch, as is the fashion\./,
     'You have been twice round the couches yourself, moving the cushions and the names. Now the guests are washing their hands, and it is too late to move anybody.',
     'Somebody has brought a friend, and somebody has not come, and so the number is right.',

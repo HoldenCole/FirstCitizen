@@ -318,7 +318,9 @@ describe('H and N: the rival candidate\'s moves', () => {
     const texts = new Set(seen.map((c) => EVENTS.rc_endorse.text(s, c)));
     expect(new Set(seen.map((c) => c.v)).size).toBeGreaterThanOrEqual(4);
     expect(texts.size).toBeGreaterThanOrEqual(4);
-    for (const t of texts) { expect(t).toContain('His campaign gains +4.'); expect(t).toContain('the tribes'); }
+    for (const t of texts) expect(t).toContain('the tribes');
+    // the figure stands under the choice that costs it, and no longer in the scene (R711)
+    for (const c of seen) expect(EVENTS.rc_endorse.options[1].hint!(s, c)).toContain('+4');
     // a house that backed him before says so; the consulship is the centuries' to give
     const again = seen.find((c) => Number(c.again) === 1)!;
     expect(again).toBeTruthy();
@@ -340,7 +342,7 @@ describe('H and N: the rival candidate\'s moves', () => {
     expect(c.fam).toBe('palatine');
     const text = EVENTS.rc_endorse.text(s, c);
     expect(text).toMatch(/Caesar|Palatine/);
-    expect(text).toContain('His campaign gains +4.');
+    expect(EVENTS.rc_endorse.options[1].hint!(s, c)).toContain('+4'); // under the choice, not in the scene (R711)
     expect(text).not.toMatch(/clients of the house|atrium of the/);
     expect(EVENTS.rc_endorse.title(s, c)).toContain('Friend on the Palatine');
     expect(EVENTS.rc_endorse.options[0].labelFn!(s, c)).toContain('Palatine');

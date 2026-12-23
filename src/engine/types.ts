@@ -545,6 +545,8 @@ export interface Servant {
   since: number;
   /** a bailiff who keeps a share of the estates' income (hidden until Manage Your Affairs catches him) */
   thief?: boolean;
+  /** his age when he came, if it is known (engine/vernaState.ts works it out for the others) */
+  came?: number;
 }
 
 /** the player's last election, for the results board */

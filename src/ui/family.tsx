@@ -1,4 +1,5 @@
 import { coins, stateCoins } from './coins';
+import { ageOf } from '../engine/vernaState';
 import { onThrone } from '../engine/whoNow';
 import { marchYear, pollYear } from '../engine/romanYear';
 import { addYears } from '../engine/util';
@@ -574,7 +575,7 @@ function Household({ s }: { s: GameState }) {
         <table class="ladder-table"><tbody>
           {staff.map((x) => (
             <tr key={x.id}>
-              <td><b>{x.name}</b><div class="small muted">{x.freed ? 'freedman' : 'slave'}</div></td>
+              <td><b>{x.name}</b><div class="small muted">{x.freed ? 'freedman' : 'slave'}, {ageOf(s, x)}</div></td>
               <td>{ROLES[x.role].name}<div class="small muted latin">{ROLES[x.role].latin}</div></td>
               <td class="small">Skill {x.skill}/10 · loyalty {Math.round(x.loyalty)}</td>
               <td class="small">{ROLES[x.role].effect(x.skill)}</td>

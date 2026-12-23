@@ -7,6 +7,7 @@ import type { GameState, Person, PlayerState } from './types';
 /** His own, by flag. */
 export const HIS_FLAGS = [
   'heresMane', // (heresMane.ts, R710)
+  'caniAt', 'iraSalon', 'vernaNursed', // the family after fifty, and what his wife has against him (R711)
   'mos_kind', 'mos_hard', 'mos_frank', 'mos_close', 'mosAt', 'ubiAt',
   'magTrial', 'magLost', 'lacessitAt', 'campLost', 'followAt', 'spoilsDedicated', 'styleMonths', 'tiroGoneAt', 'stageEdge',
   // the courts and the Forum
@@ -53,6 +54,7 @@ export const HIS_FLAGS = [
 /** His own, by string flag. */
 export const HIS_SFLAGS = [
   'exqAnswer', 'heresRest', 'heresThought', 'heresWay', 'heresHome', 'heresWidow', // what he answered at the grave and on his first morning, and what was left him to finish (heresMane.ts, R710)
+  'caniWho', 'caniDid', 'iraAfter', 'iraSaid', 'iraWife', 'vernaNurse', // (R711)
   'lis', 'lisBride', // (lis.ts, R703)
   'exLeft', // what he took into exile, who came to his last dinner and who did not (exReditus.ts)
   'primaOf', 'primaDid', 'primaWho', 'primaWith', // his first polling day (primaComitia.ts)
@@ -68,7 +70,7 @@ export const HIS_SFLAGS = [
 /** Keys made of a prefix and an office, or (R537e) a list of texts he has read (told.ts); what he did in the great
  *  days (hgx_: engine/hingeDays.ts, R538b); and what age did to him (aet: oldAge.ts, R538d);
  *  the deaths still to be told him, and the men he followed (exi_: exitus.ts, R542). */
-export const HIS_PREFIXES = ['noOrders_', 'echo_', 'repulsa_', 'repulsaYear_', 'told_', 'hgx_', 'aet', 'exi_', 'ver_', 'campN_', 'sat_', 'hab_', 'thr_', 'puer_', 'vox_', 'ripaN_', 'cst_', 'pue_', 'mos_'];
+export const HIS_PREFIXES = ['ira_', 'noOrders_', 'echo_', 'repulsa_', 'repulsaYear_', 'told_', 'hgx_', 'aet', 'exi_', 'ver_', 'campN_', 'sat_', 'hab_', 'thr_', 'puer_', 'vox_', 'ripaN_', 'cst_', 'pue_', 'mos_'];
 /** String keys of a prefix and a person: what he promised or refused a man in talk (sermo.ts). */
 export const HIS_SPREFIXES = ['talk_', 'magnus_', 'res_', 'aet', 'exi_', 'thr_', 'puer_', 'vox_', 'pue_'];
 

@@ -1,3 +1,4 @@
+import { birthCtx } from './partus';
 import { lastLines, lastWords } from './vitaeState';
 import { passWish } from './propositumState';
 import { imperialNames } from './factionNames';
@@ -336,7 +337,7 @@ export function birthTick(s: GameState): void {
       s.pending.push(kinDeathScene(s, w, rel, { name: fullName(w), rel, note: `${male ? 'Her son' : 'Her daughter'}, ${fullName(kid)}, lives: the nurse holds the child up to ${mine ? 'you' : `${h.praenomen ?? 'his father'}`}.`, how: 'childbirth', kid: kid.id }));
     } else {
       log(s, `A ${male ? 'son' : 'daughter'} is born to ${parents}: ${fullName(kid)}.${mine && h.exiled ? ` ${w.nomen} had followed you into exile, and the child is born there.` : ''}`, 'family');
-      if (h.id === s.playerId) { s.pending.push({ eventId: 'birth', ctx: { childId: kid.id, male: male ? 1 : 0 } }); if (chance(s, 0.4)) s.pending.push({ eventId: 'birth_nurse', ctx: { childId: kid.id } }); }
+      if (h.id === s.playerId) { s.pending.push({ eventId: 'birth', ctx: birthCtx(s, kid) }); if (chance(s, 0.4)) s.pending.push({ eventId: 'birth_nurse', ctx: { childId: kid.id } }); }
     }
   }
 }

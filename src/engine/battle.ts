@@ -560,7 +560,12 @@ const EV: Record<string, EventDef> = {
     options: TACTIC_IDS.map((t) => ({
       label: `${TACTICS[t].name}: ${TACTICS[t].desc}`,
       labelFn: (s: GameState) => `${TACTICS[t].name}: ${tacticDesc(s, t)}`,
+      // what a general would weigh, in a line; every figure of it stands in `details` (R711)
       hint: (s: GameState) => {
+        const st = battleStakes(s, t), [wl, wh] = legionLosses(true, TACTICS[t].spread), [ll, lh] = legionLosses(false, TACTICS[t].spread);
+        return `${pct(battleOdds(s, t))} victory: dignitas +${st.glory}, each legion −${wl}–${wh} strength; otherwise defeat: dignitas −${st.shame}, each legion −${ll}–${lh} strength`;
+      },
+      details: (s: GameState) => {
         const st = battleStakes(s, t);
         const [wl, wh] = legionLosses(true, TACTICS[t].spread);
         const [ll, lh] = legionLosses(false, TACTICS[t].spread);
@@ -594,7 +599,8 @@ const EV: Record<string, EventDef> = {
       {
         label: 'Send in the reserve.',
         labelFn: (s) => reserveOf(s).label,
-        hint: (s) => {
+        hint: (s) => `Victory ${pct(crisisOdds(s, RESERVE_EDGE))}; every legion −${RESERVE.spent} strength, win or lose; if you win, fresh men for the pursuit`,
+        details: (s) => {
           const t = tacticOf(s), base = battleStakes(s, t), st = battleStakes(s, t, RESERVE);
           return `Victory ${pct(crisisOdds(s, RESERVE_EDGE))}; strength −${RESERVE.spent} in every legion, win or lose; if you win, fresh men for the pursuit: the war ${warGain(st.gain)} instead of ${warGain(base.gain)}${dropVs(s, st.broken, base.broken)}`;
         },
@@ -602,7 +608,8 @@ const EV: Record<string, EventDef> = {
       },
       {
         label: 'Take the standard and lead them in yourself.',
-        hint: (s) => { const p = crisisOdds(s, LEAD_EDGE); return `Victory ${pct(p)}; ${pct((1 - p) * LEAD_DEATH)} you are killed${heirNote(s)}; about ${pct(leadWound(p))} you are wounded (health −15), and the officer who saves you is owed as a father (gratia); unhurt, dignitas +${LEAD_GLORY}; win or lose, legion loyalty +${LEAD.loyalty} more: they saw you in the front rank`; },
+        hint: (s) => { const p = crisisOdds(s, LEAD_EDGE); return `Victory ${pct(p)}; ${pct((1 - p) * LEAD_DEATH)} you are killed${heirNote(s)}; about ${pct(leadWound(p))} you are wounded; unhurt, dignitas +${LEAD_GLORY}`; },
+        details: (s) => { const p = crisisOdds(s, LEAD_EDGE); return `Victory ${pct(p)}; ${pct((1 - p) * LEAD_DEATH)} you are killed${heirNote(s)}; about ${pct(leadWound(p))} you are wounded (health −15), and the officer who saves you is owed as a father (gratia); unhurt, dignitas +${LEAD_GLORY}; win or lose, legion loyalty +${LEAD.loyalty} more: they saw you in the front rank`; },
         effect: (s) => {
           const p = crisisOdds(s, LEAD_EDGE);
           const { won, text: out } = decide(s, LEAD_EDGE, 'You seize a standard and go forward on foot. The men cannot let their general die alone.', LEAD);
@@ -617,6 +624,12 @@ const EV: Record<string, EventDef> = {
         hidden: (s) => !flankLegate(s),
         blocked: (s) => (flankLegate(s) ? null : 'You have no legate to send.'),
         hint: (s) => {
+          const ok = crisisOdds(s, FLANK_EDGE), late = crisisOdds(s, FLANK_LATE);
+          return pct(ok) === pct(late)
+            ? `Victory ${pct(ok)} either way; ${pct(flankOdds(s))} he gets round in time, with captives to sell; if he is late, ${pct(FLANK_FALL)} he falls`
+            : `${pct(flankOdds(s))} he gets round in time: victory ${pct(ok)}, and captives to sell; otherwise victory ${pct(late)}, and ${pct(FLANK_FALL)} he falls`;
+        },
+        details: (s) => {
           const l = flankLegate(s);
           const ok = crisisOdds(s, FLANK_EDGE), late = crisisOdds(s, FLANK_LATE);
           const n = flankCaptives(s);
@@ -643,7 +656,8 @@ const EV: Record<string, EventDef> = {
       },
       {
         label: 'Hold, and trust the drill.',
-        hint: (s) => {
+        hint: (s) => `Victory ${pct(crisisOdds(s, drillEdge(s)))}; half the losses, either way; if you win, half the glory, and the enemy gets away`,
+        details: (s) => {
           const t = tacticOf(s), sp = TACTICS[t].spread, base = battleStakes(s, t), st = battleStakes(s, t, DRILL);
           const [a, b] = legionLosses(true, sp, DRILL), [c, d] = legionLosses(false, sp, DRILL);
           return `Your legions' experience decides it: victory ${pct(crisisOdds(s, drillEdge(s)))}; half the losses (each legion −${a}–${b} strength if you win, −${c}–${d} if you lose); if you win, the enemy gets away: the war ${warGain(st.gain)} instead of ${warGain(base.gain)}${dropVs(s, st.broken, base.broken)}, dignitas +${st.glory} instead of +${base.glory}`;

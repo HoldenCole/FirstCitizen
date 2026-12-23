@@ -10,6 +10,7 @@ import { currentHeir, killPerson, playerDies } from './family';
 import { heirNote } from './heirNote';
 import { beginCivilWar, strongmanCandidates, throneClaimant } from './era';
 import { absMonth } from './courts';
+import { strike } from './iraState';
 import * as fx from './effects';
 import { caesarAwayNow } from './presence';
 import { leavePrivateLife } from './palatium';
@@ -222,6 +223,7 @@ ACTIONS.push(
       s.sflags.commend_consul = p.id;
       s.flags.commendYear = s.year;
       addOpinion(p, 20);
+      strike(s, p, 'raised');
       addRelation(s, p.familyId, 10);
       s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) + 2, 0, 100);
       return `You let it be known that ${shortName(p)} would make a fine consul. (+20 in the election; his opinion +20, the ${gentes(s.families[p.familyId].nomen)} +10, Senate favour +2)`;

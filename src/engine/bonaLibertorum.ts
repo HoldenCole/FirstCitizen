@@ -21,6 +21,7 @@ export function bonaLibertorumMonthly(s: GameState): void {
   const x = pick(s, old);
   s.pending.push({ eventId: 'freedman_estate', ctx: { id: x.id, name: x.name, estate: estateOf(x), sons: randInt(s, 0, 3) } });
   s.player.household = household(s).filter((y) => y !== x);
+  s.sflags.vernaNext = [x.role, x.name, 'dead', absMonth(s) + 2, x.skill].join('|'); // somebody will ask for his place (engine/vernae.ts)
 }
 
 const N = (c: Record<string, unknown>) => String(c.name);

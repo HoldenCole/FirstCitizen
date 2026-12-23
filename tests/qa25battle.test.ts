@@ -45,7 +45,7 @@ function scene(s: GameState) {
   const pe = s.pending[0];
   const ev = EVENTS[pe.eventId];
   const opts = ev.options.filter((o) => !o.hidden?.(s, pe.ctx));
-  return { title: ev.title(s, pe.ctx), text: ev.text(s, pe.ctx), labels: opts.map((o) => optionLabel(s, o, pe.ctx)), hints: opts.map((o) => o.hint?.(s, pe.ctx) ?? '') };
+  return { title: ev.title(s, pe.ctx), text: ev.text(s, pe.ctx), labels: opts.map((o) => optionLabel(s, o, pe.ctx)), hints: opts.map((o) => o.details?.(s, pe.ctx) ?? o.hint?.(s, pe.ctx) ?? '') };
 }
 
 describe('the crisis of the day at the cap of the odds', () => {
