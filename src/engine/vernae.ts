@@ -15,7 +15,7 @@ import { told, type Beat, type Ctx } from './scenae';
 import { age, log, newId, player, yearLabel } from './util';
 import { ageOf, lastYear, yearsHere } from './vernaState';
 
-const GAP = 6, TIRED = 60;
+const GAP = 6, TIRED = 60, TIRED_GAP = 36;
 const now = (s: GameState): number => s.year * 12 + s.month;
 const by = (s: GameState, c: Ctx): Servant | undefined => household(s).find((x) => x.id === c.id);
 const mine = (s: GameState, x: Servant): boolean => !x.id.startsWith('foster_') && x.id !== arcOf(s, 'servus')?.w && x.id !== s.sflags.foster;
@@ -161,8 +161,9 @@ export function vernaScene(s: GameState): { eventId: string; ctx: Ctx } | undefi
   const list = household(s).filter((x) => mine(s, x));
   const dead = list.find((x) => ageOf(s, x) >= lastYear(x));
   if (dead) return go('verna_dies', { id: dead.id });
-  const old = list.find((x) => ageOf(s, x) >= TIRED && !s.flags[`vernaOld_${x.id}`]);
-  if (old) { s.flags[`vernaOld_${old.id}`] = 1; return go('verna_tired', { id: old.id, boy: freshName(s, `c${old.name}`) }); }
+  const lately = household(s).some((x) => (s.flags[`vernaOld_${x.id}`] ?? -99) > t - TIRED_GAP);
+  const old = lately ? undefined : list.find((x) => ageOf(s, x) >= TIRED && s.flags[`vernaOld_${x.id}`] === undefined);
+  if (old) { s.flags[`vernaOld_${old.id}`] = t; return go('verna_tired', { id: old.id, boy: freshName(s, `c${old.name}`) }); }
   const me = age(s, player(s)), n = (s.sflags.vernaNurse ?? '').split('|');
   if (n.length === 3 && now(s) - Number(n[2]) >= 84 + Math.floor(steady(s.seed, n[0], 'end') * 48)) { delete s.sflags.vernaNurse; return go('verna_nurse_last', { n: n[0], how: n[1] }); }
   if (me >= 31 + Math.floor(steady(s.seed, s.playerId, 'nurse') * 12) && me <= 46 && !s.flags.vernaNursed && s.sflags.nurseDead !== s.playerId && player(s).senator && hasSlaves(s)) { s.flags.vernaNursed = 1; return go('verna_nurse', { n: NURSES[Math.floor(steady(s.playerId, 'nurse') * NURSES.length)] }); }

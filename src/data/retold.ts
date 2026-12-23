@@ -161,6 +161,11 @@ export const RETOLD: Record<string, Retold> = {
     ['$1 has it. He will be $2 next year. He says that he always knew, and his hands shake so much that his mother\'s old slave has to unpin the toga for him.',
       '$1 has lost. It was not close. He thanks everybody by name, and shakes every hand, and goes into the back of the house. After a while something breaks there.'],
   ] },
+  birth: { of: [/The midwife washes the child and lays (him|her) on the floor before the household gods, where by old custom a father takes up the children he means to raise: (.+?), to be purified/], ways: [
+    ['It is quicker this time. The midwife is still rolling up her sleeves when it is over, and she lays $1 down at your feet before you have thought what to do with your face. You pick up $2, to be purified'],
+    ['You have been told to keep out of the way, and you have walked round the garden until the slaves stopped looking. Then there is a cry, and it is not your wife. They lay $1 on the floor before the household gods, very red. You take up $2, to be purified'],
+    ['The other women of the house know from the sound what is happening, and you do not, and nobody has time to tell you. At last the door opens. The child is put down on the floor, as the custom is, and you lift $1 before the nurse can say that you are holding $1 wrongly: $2, to be purified'],
+  ] },
   tribune_general: one(/As military tribune you may ask to serve in any army in the field\. The choice is political as much as military: a general who wins makes the careers of his officers, and his house will remember who stood beside him\./,
     'You are a military tribune again, and this time you know what to ask. Who feeds his men? Who listens? Who will be consul, or a consul\'s brother, when you need a consul? You may put your name down for any army that is in the field.',
     'The clerk has the list of the armies, and holds his pen over it. A tribune may ask for the general he likes. The last one taught you what a general\'s friendship is worth, and what it costs.'),

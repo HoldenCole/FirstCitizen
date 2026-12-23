@@ -33,6 +33,7 @@ describe('imperial court', () => {
       const first = s.playerId;
       for (let i = 0; i < 24 && !s.gameOver; i++) botMonth(s, 'careerist');
       if (s.playerId !== first) continue; // the old princeps died of natural causes: his son already rules
+      if (!Object.values(s.people).some((p) => p.alive && p.fatherId === first)) continue; // or his only son did, of a fever: there is nobody whose chance could be told (R711)
       expect(successionChance(s)).toBeGreaterThan(0);
       if (s.gameOver || s.princepsId !== s.playerId) continue;
       playerDies(s, 'in his sleep');

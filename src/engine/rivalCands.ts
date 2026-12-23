@@ -19,7 +19,7 @@ import { chance, clamp, pick, rand } from './rng';
 import { addOpinion, fullName, gentes, log, player, seatsFor, shortName } from './util';
 import * as fx from './effects';
 import { HOUSE_BACKS, PALACE_BACKS, PURSES, PURSES_HOUSE, STORIES } from '../data/petitio';
-import { tellIndex } from './told';
+import { tellIndex, untold } from './told';
 import { sceneNums } from './sceneRules';
 
 /** A line chosen for this month without drawing on the RNG: event text is rendered again and again. */
@@ -106,8 +106,11 @@ export function rivalCandidatesMonthly(s: GameState): void {
   if (!p || s.pending.length || c.rival.moves >= set.scenes || rand(s) > set.chance) return;
   c.rival.moves++;
   const kind = pick(s, c.rival.bribing || s.year >= AMBITUS_ENDS ? ['endorse', 'slander'] : ['endorse', 'bribe', 'slander']);
+  const tellings = [...(kind === 'slander' ? STORIES : senateChooses(s) ? PURSES_HOUSE : PURSES).keys()], heard = `rc_${kind}${kind === 'bribe' && senateChooses(s) ? 'H' : ''}`;
+  // a man who has stood ten times has heard it all: the same purse is not opened at his door again (more of them, if he asks for them in the settings)
+  if (kind !== 'endorse' && set.scenes < 99 && !untold(s, heard, tellings).length) return;
   // who brings the news of it is settled now, and never the same twice in a life (data/petitio.ts)
-  const line = kind === 'endorse' ? 0 : tellIndex(s, `rc_${kind}${kind === 'bribe' && senateChooses(s) ? 'H' : ''}`, [...(kind === 'slander' ? STORIES : senateChooses(s) ? PURSES_HOUSE : PURSES).keys()]);
+  const line = kind === 'endorse' ? 0 : tellIndex(s, heard, tellings);
   s.pending.push({ eventId: `rc_${kind}`, ctx: kind === 'endorse' ? endorsement(s, p, c.office) : { rival: p.id, v: line } });
 }
 
