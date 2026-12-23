@@ -262,6 +262,13 @@ function giveNow(s: GameState, p: Person): string {
   const w = wantOf(s, p)!, g = w.give!;
   return fx.join(g.run(s, p), g.cost ? fx.money(s, -g.cost) : '', g.influence ? fx.influence(s, -g.influence) : '', meet(s, p));
 }
+/** How each of them comes to you when it has been done. */
+const GIVEN: Record<Tie, (p: Person) => string> = {
+  wife: () => 'She comes in with the lamp when the slaves have gone, and does not put it down. For once she has not got her sentence ready.',
+  mother: () => 'She has told the cook, and the neighbour, and the neighbour\'s cook. To you she says that you look thin, and stays where she is, in the doorway.',
+  child: (p) => `There is a noise at your door, of somebody trying to make none. ${He(p)} has been told to go to bed twice, and has come to look at you first.`,
+  friend: () => 'He has walked over after dinner, without a slave, and stands about in your hall and reads the names under the masks.',
+};
 const until = (s: GameState): string => { const a = s.year * 12 + s.month + PROMISE; let y = Math.floor(a / 12); if (s.year < 0 && y >= 0) y += 1; return yearLabel(y); };
 function promise(s: GameState, p: Person): string {
   const m = innerOf(s, p);
@@ -390,6 +397,18 @@ const EV: Record<string, EventDef> = {
       { label: 'Tell her that you will remember it.', hint: () => 'Her opinion +3; nothing is promised', effect: (s, c) => { const w = P(s, c)!; tellIt(s, w); keepInMind(s, w, 'sat up and listened on the night of the wedding', 3); return '"People say that," she says. But she has told you now, and will know. Her opinion +3'; } },
       { label: 'Tell her what you hope for.', hint: () => 'Stress −4; her opinion +2', effect: (s, c) => { const w = P(s, c)!; tellIt(s, w); keepInMind(s, w, 'told her your hopes on the night of the wedding', 2); return fx.join(`You talk until the fire is low: ${player(s).senator ? 'the offices, and what your father never got, and the men who are in the way' : `the name you mean to make, and what ${wasSlave(s, player(s).fatherId ?? '') || !humbleBorn(s) ? 'your father never had' : 'your people never had'}`}. She asks two questions, and they are both good ones`, 'her opinion +2', fx.stress(s, -4)); } },
       { label: 'Give her the keys, and say that the household is hers.', hint: (s) => `Her opinion +4; dignitas +1: it is ${humbleBorn(s) ? 'how a good house is begun' : 'what your grandfather did'}`, effect: (s, c) => { const w = P(s, c)!; tellIt(s, w); keepInMind(s, w, 'put the keys into her hand on the first night', 4); return fx.join(KEYS[tellIndex(s, 'keys', [0, 1, 2])], 'her opinion +4', fx.dignitas(s, 1)); } },
+    ],
+  },
+  // the evening of the day on which it was done (R728)
+  near_given: {
+    id: 'near_given', image: '🕯', title: (s, c) => (P(s, c)?.gender === 'f' ? 'What She Had Asked For' : 'What He Had Asked For'),
+    valid: (s, c) => !!P(s, c)?.alive && calmTime(s),
+    text: (s, c) => { const p = P(s, c)!; return `${nameOf(p)} had wanted ${c.what}, and today you saw to it. ${GIVEN[c.k as Tie](p)}`; },
+    options: [
+      { label: 'Ask what was expected of you.', labelFn: (s, c) => `Ask ${P(s, c) ? him(P(s, c)!) : 'them'} what ${P(s, c) ? he(P(s, c)!) : 'they'} thought that you would say.`, hint: (s, c) => `${P(s, c) ? His(P(s, c)!) : 'Their'} opinion +2`,
+        effect: (s, c) => { const p = P(s, c)!; keepInMind(s, p, `asked ${him(p)} what ${he(p)} had expected of you`, 2); return `"That you would forget," ${he(p)} says. "I had all of it ready, what I should say to you when you had." ${He(p)} seems a little sorry to lose it (${his(p)} opinion +2)`; } },
+      { label: 'Say nothing, and make room on the bench.', hint: () => 'Stress −4', effect: (s, c) => { const p = P(s, c)!; return fx.join(`${He(p)} sits down. Nobody in the house asks you for anything until the lamp wants oil`, fx.stress(s, -4)); } },
+      { label: 'Say that you ought to have done it sooner.', hint: (s) => `Stress +1; ${s.people[s.playerId] ? 'it will be remembered: opinion +4' : ''}`, effect: (s, c) => { const p = P(s, c)!; keepInMind(s, p, `said that you ought to have done it sooner`, 4); return fx.join(`"Yes," ${he(p)} says. ${He(p)} does not say it unkindly, and does not take it back either (${his(p)} opinion +4)`, fx.stress(s, 1)); } },
     ],
   },
   near_asks: {
@@ -563,7 +582,7 @@ export const NEAR_ACTIONS: ActionDef[] = [
   { id: 'near_grant', name: 'Give What Was Asked of You', category: 'social', desc: 'One of yours has told you what is wished for. Do it.',
     visible: shown((s) => wishing(s).filter((p) => wantOf(s, p)!.give)), blocked: home,
     arg: { kind: 'person', label: 'Whose wish?', options: (s) => opts(s, wishing(s).filter((p) => wantOf(s, p)!.give), (p) => { const w = wantOf(s, p)!; return [`${w.give!.label(p)}`, price(w), `opinion +${MET + (mindOf(s, p).by !== undefined ? 4 : 0)}`].filter(Boolean).join('; '); }, (p) => canGive(s, wantOf(s, p)!) ?? undefined) },
-    run: (s, arg) => giveNow(s, s.people[String(arg)]) },
+    run: (s, arg) => { const p = s.people[String(arg)], w = wantOf(s, p)!, what = w.page(s, p), k = tieOf(s, p)!, out = giveNow(s, p); s.pending.push({ eventId: 'near_given', ctx: { pid: p.id, what, k } }); return out; } },
   { id: 'near_promise', name: 'Give Your Word to One of Yours', category: 'social', ap: 0, desc: `Promise what was asked. You have ${PROMISE / 12} years; a word not kept is a quarrel.`,
     visible: shown((s) => wishing(s).filter((p) => mindOf(s, p).by === undefined)), blocked: home,
     arg: { kind: 'person', label: 'To whom?', options: (s) => opts(s, wishing(s).filter((p) => mindOf(s, p).by === undefined), (p) => `${He(p)} wants ${wantOf(s, p)!.page(s, p)}. Opinion +6 now; −${-BROKEN} if it is not done by ${until(s)}`) },

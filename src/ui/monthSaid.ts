@@ -90,7 +90,7 @@ export function monthSaid(s: GameState, news: string[]): Said | undefined {
 
 /** The one thing to look forward to: his own days before the city's, and a feast before the market. */
 export function monthAhead(s: GameState): string | undefined {
-  const all = upcoming(s).filter((c) => c.months > 0 || /elections|trial/.test(c.text)), own = all.find((c) => /elections|trial/.test(c.text));
+  const all = upcoming(s).filter((c) => !c.when && (c.months > 0 || /elections|trial/.test(c.text))), own = all.find((c) => /elections|trial/.test(c.text));
   let next: { text: string; months: number } | undefined = own;
   for (let d = 0; !next && d < 12; d++) { const f = festivalOf(s.year, (s.month + d) % 12); if (f) next = { text: f, months: d }; }
   next ??= all[0]; if (!next) return undefined;

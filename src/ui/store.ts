@@ -134,7 +134,7 @@ export const noteTime = (text: string, secs: number): number => (secs > 0 ? secs
 export interface Question { title: string; text: string; yes: string; /** the yes destroys something for good */ grave?: boolean; /** it tells of another tab (tellOvertaken) */ tab?: true; no?: string; run: () => void; alt?: { label: string; run: () => void } }
 
 /** What an action came to, and the row it was taken from: its list, and its place there. */
-export interface Deed { id: string; title: string; text: string; list: string; at: number; mk: string; /** what it changed of the figures in the bar */ moved?: Figures }
+export interface Deed { id: string; /** the person it was done to */ who?: string; title: string; text: string; list: string; at: number; mk: string; /** what it changed of the figures in the bar */ moved?: Figures }
 /** the figures that stand in the bar at the head of the window */
 export type Figures = Partial<Record<'money' | 'dignitas' | 'influence' | 'popularity' | 'health' | 'stress', number>>;
 const figuresOf = (s: GameState): Figures => { const p = s.player, pc = s.people?.[s.playerId]; return !p || !pc ? {} : { money: p.money, dignitas: pc.dignitas, influence: p.influence, popularity: Math.round(p.popularity), health: Math.round(pc.health), stress: Math.round(p.stress) }; };

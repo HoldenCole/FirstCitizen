@@ -74,7 +74,7 @@ const openTo = (s: GameState): string[] => (declaring(s) && !s.player.soldier &&
 /** In a passing year the household keeps the small things from him, but from the sixth month chance may find him again. */
 const OPEN_FROM = 6;
 
-const keptBack = (s: GameState, p: GameState['pending'][number]): true => { keepBack(s, p); return true; };
+const keptBack = (s: GameState, p: GameState['pending'][number]): boolean => keepBack(s, p);
 /** Let up to `months` months pass on the focus. Stops at the first event that needs an answer. */
 export function passTime(s: GameState, months: number): PassSummary {
   const pc = player(s);
@@ -99,7 +99,7 @@ export function passTime(s: GameState, months: number): PassSummary {
     if (step.length) { held = [...step.filter((p) => !held.some((h) => h.eventId === p.eventId)), ...held.filter((h) => STEP.test(h.eventId) || !keptBack(s, h))]; s.pending = s.pending.filter((p) => !step.includes(p)); }
     if (s.pending.length && s.pending.every((p) => canWait(p.eventId))) {
       for (const p of s.pending) if (!held.some((h) => h.eventId === p.eventId)) {
-        if (held.length < most || (!few && NEVER_ALONE.test(p.eventId))) held.push(p); else if (few) keepBack(s, p); else sum.settled = (sum.settled ?? 0) + 1;
+        if (held.length < most || (!few && NEVER_ALONE.test(p.eventId))) held.push(p); else if (few) { if (!keepBack(s, p)) held.push(p); } else sum.settled = (sum.settled ?? 0) + 1;
       }
       s.pending = [];
     }

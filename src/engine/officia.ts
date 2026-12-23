@@ -21,7 +21,7 @@ import { tell } from './told';
 import { caduca, caducaHint } from './iusLiberorum';
 
 /** Months before a debt can be called in, the gap between calls, and the monthly chance once one is ripe. */
-export const RIPE = 12, GAP = 12, CALL = 0.05;
+export const LENT_FOR = 18, RIPE = 12, GAP = 12, CALL = 0.05;
 const him = (s: GameState, c: Record<string, unknown>) => s.people[String(c.pid)];
 /** What he asks: the sum he lent you, if this debt was a loan, else a share of your fortune. */
 const due = (s: GameState, c: Record<string, unknown>) => Number(c.sum) || loanAsk(s);
@@ -122,8 +122,10 @@ export function officiaMonthly(s: GameState): void {
     const y = Object.values(s.people).find((q) => q.alive && !q.exiled && q.gender === 'm' && q.familyId !== s.playerFamilyId && age(s, q) >= 17 && age(s, q) <= 24 && q.fatherId && s.people[q.fatherId]?.alive && !bondsWith(s, q.id).length && chance(s, 0.3));
     if (y) { s.flags.protegeAt = now; s.pending.push({ eventId: 'protege_asks', ctx: { pid: y.id, father: y.fatherId! } }); return; }
   }
-  if (now - (s.flags.officiaAt ?? -99) < GAP || !chance(s, CALL)) return;
-  const due = bonds(s).filter((b) => b.kind === 'gratia' && b.broken === undefined && now - b.since >= RIPE && s.people[b.pid]?.alive && !s.people[b.pid].exiled && b.pid !== s.princepsId).sort((a, b) => a.since - b.since)[0];
+  // money is asked for again within two years: nobody forgets that he lent it (R728)
+  const lent = bonds(s).find((b) => b.kind === 'gratia' && b.broken === undefined && b.sum && now - b.since >= LENT_FOR && b.pid !== s.princepsId && s.people[b.pid]?.alive && !s.people[b.pid].exiled);
+  if (now - (s.flags.officiaAt ?? -99) < GAP || (!lent && !chance(s, CALL))) return;
+  const due = lent ?? bonds(s).filter((b) => b.kind === 'gratia' && b.broken === undefined && now - b.since >= RIPE && s.people[b.pid]?.alive && !s.people[b.pid].exiled && b.pid !== s.princepsId).sort((a, b) => a.since - b.since)[0];
   if (!due) return;
   const p = s.people[due.pid];
   const m = s.senate.motion;
@@ -374,6 +376,28 @@ ACTIONS.push({
     addBond(s, 'gratia', p.id, `he lent you ${amt.toLocaleString()} denarii without interest`);
     const nb = bondsWith(s, p.id, 'gratia')[0]; if (nb) nb.sum = amt;
     const fam = s.families[p.familyId]; if (fam) fam.wealth = Math.max(0, fam.wealth - amt);
-    return fx.join(`${shortName(p)} sends the money by his freedman the same afternoon, without a contract`, fx.money(s, amt), 'you owe him (gratia)');
+    return fx.join(`${shortName(p)} sends the money by his freedman, without a contract. "Next year will do"`, fx.money(s, amt), 'you owe him (gratia)');
+  },
+});
+
+/** Paying before he is asked (R728): the money of a friend, or a great man's loan with its interest. */
+const lentBy = (s: GameState): { pid: string; sum: number; bond?: boolean }[] => [
+  ...bonds(s).filter((b) => b.kind === 'gratia' && b.broken === undefined && b.sum).map((b) => ({ pid: b.pid, sum: b.sum!, bond: true })),
+  ...(s.player.debts ?? []).map((d) => ({ pid: d.personId, sum: d.amount })),
+].filter((x) => s.people[x.pid]?.alive);
+ACTIONS.push({
+  id: 'repay_debt', name: 'Repay What You Borrowed', category: 'social',
+  desc: 'Send the money back before it is asked for. He will think the better of you, and you owe him nothing.',
+  visible: (s) => lentBy(s).length > 0,
+  blocked: (s) => (lentBy(s).some((x) => x.sum <= s.player.money) ? null : `You need ${Math.min(...lentBy(s).map((x) => x.sum)).toLocaleString('en-US')} denarii.`),
+  arg: { kind: 'route', label: 'Whom do you repay?', options: (s) => lentBy(s).map((x) => ({ value: `${x.pid}|${x.bond ? 'bond' : 'debt'}`, label: shortName(s.people[x.pid]), detail: `−${x.sum.toLocaleString('en-US')} denarii; his opinion +${x.bond ? 5 : 10}`, disabled: x.sum > s.player.money ? 'You do not have it.' : undefined })) },
+  run: (s, arg) => {
+    const [pid, kind] = String(arg).split('|'), x = lentBy(s).find((y) => y.pid === pid && !!y.bond === (kind === 'bond')), p = s.people[pid];
+    if (!x || !p || x.sum > s.player.money) return 'You do not have the money.';
+    const paid = fx.money(s, -x.sum);
+    if (x.bond) { const b = bonds(s).find((y) => y.pid === pid && y.kind === 'gratia' && y.sum === x.sum); if (b) s.player.bonds = bonds(s).filter((y) => y !== b); addOpinion(p, 5, 'You repaid him before he asked'); }
+    else { s.player.debts = s.player.debts!.filter((d) => d.personId !== pid); addOpinion(p, 10, 'You repaid him before the day'); }
+    const f = s.families[p.familyId]; if (f) f.wealth += x.sum;
+    return fx.join(`${shortName(p)} has the money counted, and sends you back the tablets`, paid, `his opinion +${x.bond ? 5 : 10}`);
   },
 });

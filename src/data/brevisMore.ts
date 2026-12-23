@@ -15,7 +15,7 @@ export const BREVIS_MORE: Record<string, Way[]> = {
     [/^They are all at your table, and they all talk at once\./, 'They all talk at once at your table. The will is false, but he has the farm. Your cousin wants you to send ten men. The advocate wants a charge of forgery. "And there are the witnesses," he says. "Poor men, all of them. Somebody has been good to them. Somebody might be good to them again."'],
   ],
   lis_test_5: [
-    [/^It is after midnight when they knock\.[\s\S]*?"I put the seal on,"/, 'A little man knocks after midnight, his arm in a cloth. "I put the seal on," he says. "I\'m the fifth one. I used the dead man\'s ring." Last night two men waited for him on his stairs. "I\'ll say it. I\'ll say it to anyone. But I\'m not going home."'],
+    [/^It is after midnight when they knock\.[\s\S]*?"I put the seal on,"[\s\S]*?They were not ((?:[A-Z]\S* )*[A-Z][\w-]*)'s own people/, 'A little man knocks after midnight, his arm in a cloth. "I put the seal on," he says. "I\'m the fifth one. I used the dead man\'s ring." Last night two men waited for him at his door: somebody in $1\'s house is getting frightened. "I\'ll say it. I\'ll say it to anyone. But I\'m not going home."'],
   ],
   lis_test_6: [
     [/^((?:[A-Z]\S* )*[A-Z][\w-]*) has asked you to meet him in the temple of Castor[\s\S]*?He names the sum: ([^.]+)\./, '$1 meets you in the temple of Castor, because nobody can shout there. He wants a stone on his brother\'s grave, to say that he was robbed, and by whom; and $2 for the rent that he owed. "And then I\'d have made a mistake about the will. Old men make mistakes."'],
@@ -27,13 +27,13 @@ export const BREVIS_MORE: Record<string, Way[]> = {
     [/He is ((?:[A-Z]\S* )*[A-Z][\w-]*), and your two houses/, 'A square red man with mud to the knees sees you in the cattle market. "You\'re his boy! By Hercules, you\'ve got his ears!" He is $1, and your houses have not spoken for twenty years. "From the big oak to the stone! Forty paces, it was! Now it\'s twenty-nine! Do trees walk, boy?"'],
   ],
   lis_limes_2: [
-    [/^The barn burned on the night after the harvest was in\./, 'The barn has burned, with the corn and both the oxen. The bailiff\'s little girl was asleep in it. A big man who smelled of onions carried her out, she says, and he was crying. He left her wrapped in his cloak. Everybody looks at you. The barn stood on the eleven paces.'],
+    [/^The barn burned on the night after the harvest was in\./, 'The barn has burned, with the corn and both the oxen. The bailiff\'s little girl was asleep in it. A big man who smelled of onions carried her out, she says, and he was crying. He left her wrapped in his cloak. The villages will want to know whose it is. The barn stood on the eleven paces.'],
   ],
   lis_limes_3: [
     [/The third is the old ploughman/, 'Three men moved the boundary stone. The old ploughman is the last of them. "Your father had the crowbar," he says. "He\'d had a bad year, and there was a spring on that side. I held the lamp." He looks at you. "You drank out of it. All summer long, when you were little."'],
   ],
   lis_limes_4: [
-    [/^The surveyor has come from Rome/, 'The surveyor has looked, and written, and told nobody what he has seen. "I shall say what is there," he tells you. "But I answer the question I am asked. One may ask me where the stone is. One may ask me where it was. What would you like to ask?"'],
+    [/^The surveyor has come from Rome[\s\S]*?((?:[A-Z]\S* )*[A-Z][\w-]*) has asked me something else/, 'The surveyor has walked the line, and told nobody what he has seen. "I answer the question I am asked," he tells you. "One may ask me where the stone is. One may ask me where it was. $1 has asked me something else, at the top of his voice. What would you like to ask?"'],
   ],
   lis_limes_5: [
     [/^He is waiting for you on the road, a big slow boy/, 'A big slow boy stops you on the road: your neighbour\'s youngest. It was he who burned the barn, not his father. "I didn\'t know she was in there," he says. "He\'s told everyone it was him. They could send me to the mines for it, couldn\'t they? But I can\'t sleep."'],
@@ -78,7 +78,7 @@ export const BREVIS_MORE: Record<string, Way[]> = {
     [/^((?:[A-Z]\S* )*[A-Z][\w-]*) is dead\. You hear it from the barber\./, '$1 is dead. His nephew puts down a box on your table, with everything in it that has to do with the quarrel, as one puts down something that has been leaking. "I never understood it," he says. "What does one do with it?"'],
   ],
   lis_vici: [
-    [/When it was known that ((?:[A-Z]\S* )*[A-Z][\w-]*) could be beaten/, 'Once $1 could be beaten, everybody came who had been waiting. What was in his house is standing in the street, and a crier sells it. He is there, looking at the ground. Then somebody sees you, and they make a way for you to the front.'],
+    [/When it was known that ((?:[A-Z]\S* )*[A-Z][\w-]*) could be beaten[\s\S]*?They have come to ([^,]+?)(?:, [\s\S]*?)?, and nobody wants to begin/, 'Once $1 could be beaten, everybody came who had been waiting. What was in his house is sold in the street, and they have come to $2. He is there, looking at the ground. Then somebody sees you, and they make a way for you to the front.'],
   ],
   lis_victus: [
     [/As for ((?:[A-Z]\S* )*[A-Z][\w-]*), he has gone up in the world\./, 'There is a small rest now after your name, when people say it. $1 is asked to dinners, and followed by men with petitions. Today you turn a corner, and there he is, with a dozen people behind him. The street is not wide. Everybody has stopped talking.'],
@@ -99,7 +99,7 @@ export const BREVIS_MORE: Record<string, Way[]> = {
     [/((?:[A-Z]\S* )*[A-Z][\w-]*) of the (\w+) (?:sends the masseur off|sits down on the bench)[\s\S]*?He offers an alliance (for the elections|in the Senate)[\s\S]*?(?:sits|in the steam,) ((?:[A-Z]\S* )*[A-Z][\w-]*) of the/, 'In the steam of the warm room $1 of the $2 speaks low. He offers an alliance $3: his friends\' votes for yours. "Not a word of this," he says. Across the room, close enough to be told, is $4, the enemy of his house.'],
   ],
   balneae_strepitus: [
-    [/you live inside its noise\./, 'There is a bath under your windows, and from noon until the lamps are lit you live inside its noise: the grunts of men with weights, the slap of the masseur\'s hand, and over it all the shriek of the hair-plucker, who is quiet only when he makes someone else shriek instead.'],
+    [/you live inside its noise\./, 'There is a bath under your windows, and all day you live inside its noise: men with weights, the slap of the masseur\'s hand, the shriek of the hair-plucker. The philosophers say that the noise is all outside you. There is room for a bath of your own at your farm in Latium.'],
   ],
   balneae_cenipeta: [
     [/^(?:There is one bath|You cannot shake off (\S+) at the baths)/, 'Selius is always at the baths before you. He fetches your ball out of the dust, and tells you that you wear your hair as Achilles did. He has not dined since the day before yesterday. He does not mention it. He asks what your cook is called.'],
@@ -119,7 +119,7 @@ export const BREVIS_MORE: Record<string, Way[]> = {
     [/for a season against ([^.]+)\./, 'The legion leaves its winter quarters to fight $1. The centurions are filling the posts. Where will you serve?'],
   ],
   pue_tut1: [
-    [/has laid out eleven tablets, in a row/, 'Your guardian has laid out eleven tablets on your father\'s table, and you stand on a box. "You are the owner. I am merely the voice. Without your hand my voice has no force. You press the ring here. And here. And there are nine more." The ring is too big for you.'],
+    [/((?:[A-Z]\S* )*[A-Z][\w-]*) has laid out eleven tablets, in a row/, 'Your guardian has laid out eleven tablets on your father\'s table, and you stand on a box. "You are the owner," says $1. "I am merely the voice. Without your hand my voice has no force. You press the ring here. And here. And there are nine more." The ring is too big for you.'],
   ],
   pue_pal4: [
     [/^There are strangers in (\w+)\'s yard/, 'Strangers are carrying the furniture out of $1\'s house, and one of them writes. $1 gets hold of you behind the gate, and pushes a cloth at you. "It\'s my mother\'s. The earrings, and a chain. It\'s all she\'s got. Put it in your house." The man who writes has turned round.'],
@@ -142,13 +142,13 @@ export const BREVIS_MORE: Record<string, Way[]> = {
     [/^You own a house of five floors, with sixty people/, 'You own a house of five floors, with sixty people in it. A woman from the fourth puts down a child\'s ball in the middle of her floor, and you both watch it roll to the corner by the street. "It was the middle of the wall last year," she says. Your agent says that it is only plaster.'],
   ],
   prim_verbum: [
-    [/^He is the first in the hall every morning/, 'The oldest of your clients once carried your grandfather\'s chair. "Priscus," your grandfather told him, at breakfast, forty years ago, "you shall lie next to me." He means in the family tomb. There is one place left, and your cousins had thought of it for an aunt. He would like to know.'],
+    [/^He is the first in the hall every morning/, 'The oldest of your clients once carried your grandfather\'s chair. "Priscus," your grandfather told him, at breakfast, forty years ago, "you shall lie next to me." There is one place left in the consul\'s tomb by the great road, and your cousins had thought of it for an aunt. He would like to know.'],
   ],
   hg_pons_corn: [
-    [/^October\. Constantine has taken Turin and Verona/, 'Constantine has taken Turin and Verona, and is on the Flaminian road. Maxentius stays behind his walls, and his men are pinning boats together beyond the Milvian Bridge. A clerk with two guardsmen goes down your street: every free man is to give three days\' work on the ditch, or the price of three days.'],
+    [/^October\. Constantine has taken Turin and Verona/, 'Constantine has taken Turin and Verona, and is on the Flaminian road. Maxentius stays behind his walls, and beyond the Milvian Bridge his men are making a bridge of boats, held by iron pins. A clerk with two guardsmen goes down your street: every free man is to give three days\' work on the ditch, or the price of three days.'],
   ],
   hg_pons_wall: [
-    [/^The same day\. He has gone out\./, 'Maxentius has gone out to fight, and you watch from the wall. Toward the ninth hour a brown cloud comes nearer, and then the bridge of boats opens in the middle. Below you men are beating on the Flaminian Gate to be let in. The officer has gone, and the men at the windlass look up at you.'],
+    [/^The same day\. He has gone out\./, 'Maxentius has gone out to fight, and you watch from the wall. A brown cloud comes nearer, and then the bridge of boats opens in the middle, and men are in the water. Below you men are beating on the Flaminian Gate to be let in. The officer has gone, and the men at the windlass look up at you.'],
   ],
   hg_tab_wax: [
     [/^The Field of Mars, an hour after dawn/, 'For the first time Rome votes in secret, on a slip of wood with wax on it. Your forty clients come along the gangway, each with his tablet flat against his chest. Nobody can make them show it, says the law. It does not say that nobody may stand here with his hand out.'],

@@ -1386,6 +1386,7 @@
 {"id":"lib_annus","sc":"nero","y":69,"c":{},"d":{"sflags":{"libPatron":"x2","background":"libertus"}},"me":{},"pl":[{"id":"x2"}],"fam":[]},
 {"id":"hum_nomen","sc":"nero","y":70,"c":{},"d":{},"me":{},"pl":[],"fam":[]},
 {"id":"lib_vocat","sc":"nero","y":71,"c":{"k":0,"mind":"gloriosus"},"d":{"sflags":{"libPatron":"x2","background":"libertus"}},"me":{},"pl":[{"id":"x2"}],"fam":[]},
+{"id":"near_given","sc":"nero","y":95,"c":{"pid":"x1","what":"the brown puppy at his grandfather's farm","k":"child"},"d":{},"me":{"childrenIds":["x1","x3","x4","x5","x6","x7","x8"]},"pl":[{"id":"x1","birthYear":88,"inner":{"to":"@me","since":150}}],"fam":[]},
 {"id":"near_asks","sc":"nero","y":95,"c":{"pid":"x1"},"d":{},"me":{"childrenIds":["x1","x3","x4","x5","x6","x7","x8"]},"pl":[{"id":"x1","birthYear":73,"inner":{"to":"@me","want":"dog","since":150,"matchAt":296}}],"fam":[]},
 {"id":"hum_gratia","sc":"nero","y":72,"c":{},"d":{},"me":{},"pl":[],"fam":[]},
 {"id":"post_service","sc":"nero","y":74,"c":{"id":"lictor","sit":7,"n":497},"d":{"player":{"post":{"id":"lictor"}}},"me":{},"pl":[],"fam":[]},

@@ -209,3 +209,6 @@ html:is([data-text="130"], [data-text="150"]) .res-by { top: 0; right: 0; backgr
 @media (max-width: 720px) { html:is([data-text="130"], [data-text="150"]) .date .place { display: none; } }
 /* a narrow desk shows less than half of the hall: a word cut at the edge says nothing, and those people are named below */
 @media (min-width: 721px) and (max-width: 900px) { .ov-hall text { font-size: 0; } }
+
+/* a letter that leans or opens with a quotation mark keeps its distance from the next word (R728) */
+.ev-letter .ev-text p.lede:not(.lede-n)::first-letter, .ev-text p.speech.lede:not(.lede-n)::first-letter, .modal .ev-text p.speech.lede:not(.lede-n)::first-letter { padding-right: 11px; }

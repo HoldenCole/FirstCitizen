@@ -26,7 +26,7 @@ export const NOT_NOW = `abroad_legatio_offer libera_legatio allied_envoys dinner
  vis_* comes_* publicani king_offer hospitium_offer hospitium_visit fest_* salutatio games_hitch`.split(/\s+/);
 
 /** What a man may still do in the worst of it, besides the four of its own. */
-export const STILL = `rest borrow call_loan call_favour call_in_favour post_duty post_resign free_servant near_letter near_talk near_counsel near_gift near_promise near_peace serve_church aid_christians
+export const STILL = `rest borrow repay_debt call_loan call_favour call_in_favour post_duty post_resign free_servant near_letter near_talk near_counsel near_gift near_promise near_peace serve_church aid_christians
  sacrifice exs_recall_letter lib_redime feud_terms feud_reconcile befriend attend_instruction study_philosophy lay_down_command write_memoirs seek_staff_post`.split(/\s+/);
 
 /** Why the Actions page is so short. */

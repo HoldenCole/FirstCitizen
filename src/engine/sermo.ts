@@ -13,6 +13,7 @@ import { voiceKey, voiceScenes, type Grant, type VoiceScene } from '../data/voic
 import { dayYear } from './cotidieState';
 import { newlyCrowned } from './timeline';
 import { newFirst, tell, tellIndex, untold } from './told';
+import { MATTERS_MORE } from '../data/talkMatters';
 import { REMARKS } from '../data/toldTexts';
 import { natureOf, tellingDeed, type Nature } from './natura';
 import { bonded } from './bonds';
@@ -57,6 +58,10 @@ export function matterOf(s: GameState, pid: string): Matter | undefined {
   const [key, at, sum] = raw.split('|');
   return MATTERS[key] ? { key, at: Number(at), sum: Number(sum) } : undefined;
 }
+/** The ways of saying it that nobody has used to him yet (R728): each speech is one man's in one life. */
+const waysOf = (key: string): (typeof MATTERS)[string][] => [MATTERS[key], ...(MATTERS_MORE[key] ?? [])];
+const waysLeft = (s: GameState, key: string): number[] => untold(s, `mat_${key}`, waysOf(key).map((_w, i) => i));
+const wayOf = (c: Ctx): (typeof MATTERS)[string] => waysOf(String(c.key))[Number(c.way ?? 0)] ?? MATTERS[String(c.key)];
 function setMatter(s: GameState, p: Person, key: string): void {
   s.sflags[matterKey(p.id)] = `${key}|${s.stats.monthsPlayed}|${loanSum(p)}`;
   const kept = Object.keys(s.sflags).filter((k) => k.startsWith('talk_'));
@@ -211,10 +216,10 @@ export function openTalk(s: GameState, pid: string, kind: 'call' | 'follow'): bo
   const last = Number(s.sflags.talkLast?.split('|')[1] ?? -99), who = s.sflags.talkLast?.split('|')[0];
   if (last === now || (who === pid && now - last < TALK_AGAIN[kind])) return false;
   const c: Ctx = { pid, kind, turn: 1 };
-  const m = matterOf(s, pid);
+  const kept = matterOf(s, pid), m = kept && waysLeft(s, kept.key).length ? kept : undefined; // said by every man who could say it: he lets it be
   const voices = newFirst(s, voiceKey(p), untold(s, voiceKey(p), voiceFits(s, p)));
   // a promise or a grudge waits for the next time when his own story has moved on (magnus.ts)
-  if (m && now - m.at >= 1 && !(mag && dueBeat(s, p) > 0)) { c.src = 'm'; c.i = 0; c.key = m.key; }
+  if (m && now - m.at >= 1 && !(mag && dueBeat(s, p) > 0)) { c.src = 'm'; c.i = 0; c.key = m.key; c.way = tellIndex(s, `mat_${m.key}`, waysLeft(s, m.key)); }
   else if (voices.length) { c.src = 'v'; c.i = tellIndex(s, voiceKey(p), voices); }
   else if (mag && !ownOf(s, pid)?.stage) {
     // one of the eight sorts of great man: his story, what he remembers of you, his ways; then the talk of the day
@@ -275,7 +280,7 @@ function openText(s: GameState, p: Person, c: Ctx): string {
     return o ? (st!.as && o[st!.as]) ?? o[mannerOf(s, p)] ?? o.all ?? '' : st?.open?.(wasOf(p, String(c.did ?? ''), age(s, p))) ?? '';
   }
   const f = factsOf(s, p);
-  if (c.src === 'm') return MATTERS[String(c.key)].open(f);
+  if (c.src === 'm') return wayOf(c).open(f);
   const o = TOPICS[Number(c.i)].open(f);
   return o[mannerOf(s, p)] ?? o.all ?? '';
 }
@@ -287,7 +292,7 @@ function answersOf(s: GameState, c: Ctx, turn: number): Answer[] {
   if (c.src === 'g') return magnusAnswers(s, p, c);
   const f = factsOf(s, p);
   if (turn === 2) return Number(c.ask) >= 0 ? of(askAt(Number(c.ask)).ans(f)) : [];
-  if (c.src === 'm') return of(MATTERS[String(c.key)].ans(f));
+  if (c.src === 'm') return of(wayOf(c).ans(f));
   const st = c.src === 'o' ? stageOf(String(c.key), Number(c.i)) : undefined;
   if (c.src === 'o' && !st?.topic) return of(st?.ans?.(wasOf(p, String(c.did ?? ''))) ?? []);
   return (st ? TOPICS.find((t) => t.id === st.topic)! : TOPICS[Number(c.i)]).ans(f).map(([tone, you, good, bad, give]) => {

@@ -29,11 +29,17 @@ export function marks(s: GameState): { best: Mark[]; worst: Mark[] } {
   const heavy = (a: Mark, b: Mark) => Math.abs(b.v) - Math.abs(a.v) || a.pid.localeCompare(b.pid);
   return { best: best.sort(heavy), worst: worst.sort(heavy) };
 }
+/** The last time that he stood up in public for you (1) or against you (−1); 0: he never has (R728). It goes before any
+ *  older thing: nobody stands for a man in March and against him in July over what was forgiven in March. */
+export const stood = (s: GameState, pid: string): 1 | -1 | 0 => { const x = (s.sflags.stoodBy ?? '').split('|').find((y) => y.slice(1) === pid); return !x ? 0 : x[0] === '+' ? 1 : -1; };
+export function noteStood(s: GameState, pid: string, side: 1 | -1): void {
+  s.sflags.stoodBy = [...(s.sflags.stoodBy ?? '').split('|').filter((y) => y && y.slice(1) !== pid), `${side > 0 ? '+' : '-'}${pid}`].slice(-24).join('|');
+}
 /** Does he hold it against him still? Not when he likes him well enough, is his sworn friend or lends to him, or remembers a
  *  better thing than the bad one. What was heavy takes more liking to outweigh. */
 export function stillWronged(s: GameState, m: Mark, all = marks(s)): boolean {
   const p = s.people[m.pid];
-  return !!p && p.opinion < Math.max(10, Math.abs(m.v) / 2) && !friendly(s, p.id) && !(s.player.debts ?? []).some((d) => d.personId === p.id) && !all.best.some((b) => b.pid === m.pid && b.v >= Math.abs(m.v));
+  return !!p && stood(s, p.id) !== 1 && p.opinion < Math.max(10, Math.abs(m.v) / 2) && !friendly(s, p.id) && !(s.player.debts ?? []).some((d) => d.personId === p.id) && !all.best.some((b) => b.pid === m.pid && b.v >= Math.abs(m.v));
 }
 const speakable = (t: string): boolean => /^you [a-z]/.test(t) && !/[|"]|\d{4,}/.test(t) && t.length < 110;
 

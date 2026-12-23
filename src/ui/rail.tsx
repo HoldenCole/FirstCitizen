@@ -4,7 +4,7 @@ import { useRef } from 'preact/hooks';
 import type { GameState, Person } from '../engine/types';
 import { age, player, shortName } from '../engine/util';
 import { aemulus } from '../engine/aemulus';
-import { upcoming, whenText } from '../engine/calendar';
+import { upcoming, whenComing } from '../engine/calendar';
 import { festivalOf } from '../engine/religionState';
 import { currentHeir } from '../engine/family';
 import { myDynast } from '../engine/dynastState';
@@ -80,7 +80,7 @@ export function Rail({ s }: { s: GameState }) {
       {ahead.length > 0 && (
         <section class="rail-part">
           <h3>Ahead</h3>
-          <dl class="rail-ahead">{ahead.map((c, i) => <div key={i}><dt>{c.text.charAt(0).toUpperCase() + c.text.slice(1)}</dt><dd>{whenText(c.months)}</dd></div>)}</dl>
+          <dl class="rail-ahead">{ahead.map((c, i) => <div key={i}><dt>{c.text.charAt(0).toUpperCase() + c.text.slice(1)}</dt><dd>{whenComing(c)}</dd></div>)}</dl>
         </section>
       )}
       <MonthLog s={s} />

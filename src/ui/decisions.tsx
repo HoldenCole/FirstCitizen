@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState } from 'preact/hooks';
 import { Intro } from './intros';
 import { Popover } from './floating';
 import type { GameState } from '../engine/types';
-import { store } from './store';
+import { Answer } from './answer';
+import { deedMonth, store } from './store';
 import { Picker, Section, oddsClass, pct } from './common';
 import { firstSentence } from './logFold';
 import { decisionBlocked, decisionDesc, decisionKind, decisionName, decisionReqs, gateFails, gateTags, otherLives, takeDecision, visibleDecisions, availableDecisions, type DecisionDef, type DecisionGroup } from '../engine/decisions';
@@ -27,7 +28,8 @@ export function newDecisions(s: GameState): number {
 
 function run(s: GameState, d: DecisionDef, arg?: string) {
   const text = takeDecision(s, d.id, arg);
-  store.report(decisionName(s, d), text);
+  // what came of it is read where it was decided (R728)
+  store.answerIn({ id: d.id, title: decisionName(s, d), text, list: `dec_${d.group}`, at: 0, ...(arg && s.people[arg] ? { who: arg } : {}) });
   store.commit();
 }
 
@@ -105,12 +107,14 @@ export function Decisions({ s }: { s: GameState }) {
       </Section>
       {GROUPS.map((g) => {
         const ds = list.filter((d) => d.group === g.id).sort((a, b) => Number(!!decisionBlocked(s, a)) - Number(!!decisionBlocked(s, b)) || a.name.localeCompare(b.name));
-        if (!ds.length) return null;
+        const did = store.deed?.list === `dec_${g.id}` && store.deed.mk === deedMonth(s) ? store.deed : undefined;
+        if (!ds.length && !did) return null;
         const row = (d: DecisionDef) => <DecisionRow key={d.id} s={s} d={d} active={sel?.d.id === d.id} onOpen={(el) => toggle(d, el)} />;
         const free = ds.filter((d) => !decisionBlocked(s, d)), later = ds.filter((d) => !free.includes(d));
         return (
           <div key={g.id} class="dgroup">
             <h3 data-tip={g.blurb}>{g.name} <span class="latin small">{g.latin}</span> </h3>
+            {did && <div class="act-done"><p class="act-was">{did.title}</p><Answer s={s} d={did} /></div>}
             {free.length > 0 && <div class="drows">{free.map(row)}</div>}
             {/* the great ones are always in sight, however far off: they are what a life is worked toward */}
             {later.length > 0 && (g.id === 'major' ? <div class="drows">{later.map(row)}</div> : (

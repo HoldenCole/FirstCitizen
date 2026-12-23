@@ -1,5 +1,5 @@
 import { stillDone } from './malaTempora';
-import { saysText } from './natura';
+import { greet } from './natura';
 import { bonded } from './bonds';
 import { tooYoung } from './heirAge';
 import { CHILD_ACTIONS, CHILD_MAX_AGE, CHILD_MIN_AGE, isWard, TOGA_AGE } from './childState';
@@ -506,7 +506,7 @@ export const ACTIONS: ActionDef[] = [
       addOpinion(p, d);
       addRelation(s, p.familyId, Math.round(d / 2));
       const real = p.opinion - before;
-      const line = saysText(s, p), said = line ? ` “${line}”` : ''; // his own voice (natura.ts)
+      const line = greet(s, p), said = line ? ` “${line}”` : ''; // his own voice (natura.ts)
       return real > 0 ? `You spend an afternoon with ${shortName(p)}.${said} He seems to like you better (+${real} opinion).` : `You spend an afternoon with ${shortName(p)}.${said} He could hardly think better of you than he does (opinion ${p.opinion}); his family warms a little.`;
     },
   },

@@ -102,7 +102,7 @@ export function keepOpen(ids: string[]): void { try { localStorage.setItem(OPEN_
  * office, a command, a camp or a boyhood is never held back: it comes with the post. */
 const FROM: Record<string, number> = {
   tirocinium: 0, study_rhetoric: 0, train_arms: 0, befriend: 0, patronage: 0, manage_estates: 0, rest: 0, banquet: 0, plead_case: 0, near_talk: 0, attend_course: 0, legion_drill: 0, prepare_case: 0, canvass: 0,
-  sacrifice: 2, study_philosophy: 2, enrol_course: 2, go_baths: 2, ask_favour: 2, contubernium: 2, near_gift: 2, receive_callers: 2,
+  sacrifice: 2, study_philosophy: 2, enrol_course: 2, go_baths: 2, ask_favour: 2, contubernium: 2, near_gift: 2, receive_callers: 2, repay_debt: 0,
   take_calling: 4, estate_orders: 4, go_races: 4, choose_ambition: 4, consult_haruspex: 4, buy_servant: 4, market_day: 4,
 };
 const LATE = 6;
