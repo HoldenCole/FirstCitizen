@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import '../src/engine/game';
 import { act, open } from '../src/engine/oratio';
+import { plead, strokes } from '../src/engine/causa';
 import { battleKind, beginPugna, foregone } from '../src/engine/pugna';
 import { before, lapWith } from '../src/engine/quadrigae';
 import { callNext, dayChance, strike } from '../src/engine/comitia';
@@ -15,6 +16,7 @@ describe('R721: a scene by itself, from the title', () => {
       if (x.id === 'poll') { const c = dayChance(s!); expect(c).toBeGreaterThan(0.15); expect(c).toBeLessThan(0.9); expect(strike(s!, 'word')).toBe(true); expect(callNext(s!)).toBe(true); continue; } // the election (R722)
       expect(s?.oratio?.k).toBe(x.id);
       expect(s!.oratio!.turn).toBeLessThanOrEqual(1);
+      if (x.id === 'court') { expect(plead(s!, strokes(s!, s!.oratio!)[0])).toBe(true); continue; } // proofs (R730)
       const m = open(s!, s!.oratio!)[0];
       expect(act(s!, m.k, m.at)).toBe(true);
     }

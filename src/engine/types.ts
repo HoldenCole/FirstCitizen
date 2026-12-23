@@ -848,6 +848,8 @@ export interface OrBench {
   heard: string;
   /** turns you still stand by it; the case has been proved to it, and what is proved stays so; an adviser who sits alone */
   hold?: number; proof?: 1; alone?: 1;
+  /** a bench of jurors: the kind of proof it goes by (engine/causa.ts) */
+  weighs?: ProofStuff;
   f?: Faction; man?: OrMan;
 }
 /** What the other man is about to do. */
@@ -860,7 +862,24 @@ export interface Oratio {
   next?: OrIntent; last: OrBeat[]; over?: 1;
   /** the advocate's oratory and who he is; the friend who spoke; the man nobody announced has been; how often the other man was shamed; money and influence spent */
   adv?: number; advocate?: string; friend?: string; sprung?: 1; shamed?: number; paid?: number; spent?: number;
+  /** a trial (engine/causa.ts, R730): his proofs and yours, what he is about to do, and what was last done */
+  mine?: Proof[]; his?: Proof[]; it?: ProofAct; said?: ProofBeat;
 }
+/** What a proof is made of: a man's oath, a piece of writing, or tears. A writing breaks an oath, an oath breaks tears, tears drown a writing. */
+export type ProofStuff = 'oath' | 'paper' | 'tears' | 'quiet';
+export type ProofKind = 'law' | 'plea' | 'neighbour' | 'witness' | 'accounts' | 'alibi' | 'letters' | 'friend' | 'family' | 'scars' | 'mask' | 'purse' | 'calls' | 'advocate' | 'his_oath' | 'his_paper' | 'his_tears' | 'sprung';
+export interface Proof {
+  k: ProofKind; of: ProofStuff;
+  /** men of fifty it is worth where it is weighed; the chance that it comes off */
+  f: number; p: number;
+  /** on the table, broken, or used up; absent while it is held back */
+  st?: 'laid' | 'broken' | 'spent';
+  /** what it gave to each bench, and the turn it was laid in; it is believed, and nothing breaks it; you know that he has it */
+  d?: number[]; at?: number; firm?: 1; seen?: 1; tale?: string;
+}
+/** One stroke of a trial: a proof laid, a proof that breaks another, questions, an objection, a turn spent listening. `c` is his own proof, `on` the other man's. */
+export interface ProofAct { do: 'lay' | 'answer' | 'question' | 'object' | 'listen'; c?: number; on?: number }
+export interface ProofBeat { me: ProofAct; ok: boolean; d: number[]; him?: ProofAct; hok?: boolean; hd?: number[]; stopped?: 1; /** proofs that are believed at last: the bench, and how far it moved */ sank?: [number, number][] }
 
 export interface GameState {
   /** the drivers of the Circus, what is known of them, and the race day that is open (engine/quadrigae.ts, R723) */

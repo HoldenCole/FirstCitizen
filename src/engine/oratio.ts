@@ -19,6 +19,7 @@ import { remember } from './rivalState';
 import { opponentFor } from './altercatio';
 import { notAsked } from './curiaDay';
 import { FACTIONS, motionStance, projectedVotes, seniority, speak, speechChance, type Argument } from './senate';
+import { deal, rest } from './causa';
 import { senateChooses } from './elections';
 import { addOpinion, addStanding, player, rankOf, shortName, stat, wearsPurple } from './util';
 import * as fx from './effects';
@@ -55,7 +56,7 @@ const theFoe = (s: GameState, o: Oratio): Person | undefined => s.people[o.foe];
 export const foeOf = theFoe;
 const oratory = (s: GameState, o: Oratio): number => Math.max(stat(player(s), 'oratory'), o.adv ?? 0);
 /** Whether you know the room: a man of affairs, or a reader of men, knows whom he is speaking to. */
-const knows = (s: GameState): boolean => stat(player(s), 'intrigue') >= 10 || stat(player(s), 'learning') >= 12;
+export const knows = (s: GameState): boolean => stat(player(s), 'intrigue') >= 10 || stat(player(s), 'learning') >= 12;
 const EARS = ['law', 'heart', 'wit'] as const;
 
 /** Whom you could know in the room: alive, in Rome, and on neither side's bench already. */
@@ -112,6 +113,7 @@ function begin(s: GameState, k: OrSetting, foe: string, of: number, benches: (o:
   const at = o.benches.map((b, i) => ({ b, i })).filter(({ b }) => !b.alone).sort((a, b) => Math.abs(a.b.x - 0.5) - Math.abs(b.b.x - 0.5)), men = faces(s, o);
   let set = 0;
   for (const { b } of at) { if (set >= put.n) break; const p = men.find((m) => !put.from || put.from(m, b)); if (p) { men.splice(men.indexOf(p), 1); b.man = mind(s, p); set++; } }
+  if (k === 'court') { deal(s, o); return (s.oratio = o); } // proofs, not words (engine/causa.ts)
   o.hand = hand(s, o);
   o.next = intend(s, o);
   return (s.oratio = o);
@@ -130,7 +132,7 @@ export function openCourt(s: GameState): Oratio | undefined {
     : kind === 'recoverers' ? ['first', 'second', 'third', 'fourth', 'fifth'].map((x) => ({ name: `The ${x} recoverer`, n: 1 }))
     : [{ name: 'His old friend', n: 1 }, { name: 'The lawyer', n: 1 }, { name: kind === 'prefect' ? 'The prefect' : 'The judge', n: 4 }, { name: 'The secretary', n: 1 }, { name: 'The youngest adviser', n: 1 }];
   const few = sizes[0].n === 1;
-  return begin(s, 'court', foe.id, 6, () => seat(s, sizes, mid, few ? 0.16 : 0.15).map((b) => (few && kind !== 'recoverers' ? { ...b, alone: 1 as const } : b)), { n: kind === 'recoverers' ? 2 : 3 });
+  return begin(s, 'court', foe.id, 6, () => seat(s, sizes, mid, few ? 0.16 : 0.15).map((b) => (few && kind !== 'recoverers' ? { ...b, alone: 1 as const } : b)), { n: 0 });
 }
 /** Why you cannot rise to this motion now; null when you can. */
 export const cannotRise = (s: GameState): string | null => {
@@ -318,6 +320,7 @@ function settleMan(s: GameState, o: Oratio, m: OrMan, ok: boolean): void {
 export function sitDown(s: GameState): void {
   const o = s.oratio;
   if (!o || o.over) return;
+  if (o.mine) { rest(s); return; }
   if (o.next && o.turn > 1) shift(o, blow(s, o));
   o.over = 1; delete o.next; o.last = [];
 }
@@ -416,10 +419,14 @@ export function settleCourt(s: GameState): Ended | undefined {
 export const bestArgument = (s: GameState, side: 'for' | 'against'): Argument => (['tradition', 'people', 'pragmatism'] as Argument[]).reduce((a, b) => (speechChance(s, b, side) > speechChance(s, a, side) ? b : a));
 export const settleCuria = (s: GameState, side: 'for' | 'against') => speak(s, side, bestArgument(s, side));
 
+/** From here on a contest is not worth a game: it is settled, and seen in one picture. */
+export const SAFE = 0.95;
+export const foregone = (s: GameState): boolean => !!s.player.trial && trialChance(s, 'self') >= SAFE;
+
 /** The scene in the queue that is played and not read, when the player wants it so (ui/oratio.tsx). */
 export const playable = (s: GameState): boolean => s.pending[0]?.eventId === 'trial_day' && !!s.player.trial && !!s.people[s.player.trial.playerRole === 'defendant' ? s.player.trial.prosecutorId : s.player.trial.defendantId]?.alive;
 /** The House may lose its motion, or a trial its accuser, while a saved play waits: then there is nothing to go on with. */
 export function stale(s: GameState): boolean {
   const o = s.oratio;
-  return !!o && (!theFoe(s, o)?.alive || (o.k === 'curia' ? s.senate.motion?.id !== o.mid : o.k === 'court' ? !playable(s) : !s.player.candidacy));
+  return !!o && (!theFoe(s, o)?.alive || (o.k === 'curia' ? s.senate.motion?.id !== o.mid : o.k === 'court' ? !playable(s) || !o.mine : !s.player.candidacy));
 }
