@@ -58,16 +58,16 @@ def shape(sex,age,g={},weight=.5,muscle=.5,af=0):
     e=sorted(EARS); hv=hv+(ref[e].mean(0)-hv[e].mean(0)); return ref+(hv-ref)*w[:,None]
 def bodymat(sex,age):
     S=lambda a:glob.glob(D+f'skins/{a}_caucasian_{sex}/*.png')[0]; a,b,k=('young','middleage',min(1,max(0,(age-22)/20))) if age<42 else ('middleage','old',min(1,(age-42)/22)); return skin(S(a),(1,.97,.94),S(b),k)
-def low(m,age):
+def low_chin(m,age):
     """a small child has hardly a neck: look for his chin close under the mouth, where the profile turns back"""
     if age<4:
         P_=sorted((x for x in m.W[np.unique(m.tri)] if abs(x[0])<.05 and x[1]<m.ear[1]-.3 and m.mouth[2]-.75<x[2]<m.mouth[2]-.1),key=lambda x:-x[2]); f=min(x[1] for x in P_); m.chin=next((q for q in P_ if q[1]>f+.12 and q[2]<m.mouth[2]-.2),P_[-1])
 def scene(hv,seed,sex,age,brow=1,size=(300,360)):
-    reset(*size,samples=28); s=bpy.context.scene; s.render.film_transparent=True; s.render.image_settings.color_mode='RGBA'; m=Man(hv,seed); low(m,age); hem=m.chin[2]-.16 if age<4 else -99   # a small child is only ever drawn from the chin up: his clothes begin there
+    reset(*size,samples=28); s=bpy.context.scene; s.render.film_transparent=True; s.render.image_settings.color_mode='RGBA'; m=Man(hv,seed); low_chin(m,age); hem=m.chin[2]-.16 if age<4 else -99   # a small child is only ever drawn from the chin up: his clothes begin there
     F_=[x for x in m.F if m.W[x[0],2].min()>hem]; m.body=mesh('b',hv,[x[0] for x in F_],BASE[1],[x[1] for x in F_],bodymat(sex,age),2); m.eyes=eyes(hv,'brown'); g=min(1,max(0,(age-45)/35)); m.fuzz=[]
     for q,c in((f'eyebrows/eyebrow{brow:03d}/eyebrow{brow:03d}',tuple(x*(1-g)+.33*g for x in (.035,.018,.01))),('eyelashes/eyelashes01/eyelashes01',(.02,.012,.008))):
         x,uv,F,Fu=fit(D+q+'.mhclo',hv); m.fuzz.append(mesh('e',x,F,uv,Fu,cut(D+q+'.png',c)))
-    ref=skull(sex,kid(age))[0]; r=Man(ref,1); low(r,age); m.ref=r; k=.84 if age<4 else .90 if age<13 else 1; stage((0,r.ear[1]-.3,r.top-1.55*k),3.85*k,TURN); return m
+    ref=skull(sex,kid(age))[0]; r=Man(ref,1); low_chin(r,age); m.ref=r; k=.84 if age<4 else .90 if age<13 else 1; stage((0,r.ear[1]-.3,r.top-1.55*k),3.85*k,TURN); return m
 def shot(f): bpy.context.scene.render.filepath=f; bpy.ops.render.render(write_still=True)
 def face(out,sx,l,k,a):
     sex='female' if sx=='f' else 'male'; age=AGES[sx][a]; g,wt,mu,brow=genes(sex,l,k)
@@ -92,8 +92,25 @@ def crown(m,col,grey):
         ph=T*11+s*2.094; o=q+nn*(.075*np.sin(2*ph))[:,None]+np.array([0,0,1.])*(.085*np.cos(ph))[:,None]
         for _ in range(420): a=r.random()*6.28; w=.062*math.sqrt(r.random()); P_.append(o+nn*w*math.cos(a)+np.array([0,0,1.])*w*math.sin(a)+r.normal(0,.004,(90,3)))
     two('plait',np.array(P_),.0045,col,grey,r)
+def lock(m,col,grey,c0,c1,size,turns,num=420,bow=.0):
+    """one corkscrew curl hanging from c0 to c1"""
+    r=m.r; T=np.linspace(0,1,46); c0,c1=np.array(c0,float),np.array(c1,float); c=c0+(c1-c0)*T[:,None]; c[:,0]+=np.sign(c0[0])*bow*np.sin(T*math.pi); P_=[]
+    for _ in range(num):
+        w=size*.55*math.sqrt(r.random()); a=r.random()*6.28; e=1-.18*r.random(); ph=T*turns*6.28; R=size*np.minimum(1,.35+T*3)*(1-.35*T)
+        P_.append(c*1.0+np.stack([np.cos(ph)*R+w*math.cos(a),np.sin(ph)*R+w*math.sin(a),np.full(46,w*.6*math.sin(a+1))],1)*(1 if e else 1)+r.normal(0,.003,(46,3)))
+    two('lock',np.array(P_),.0042,col,grey,r)
+def ringlets(m,col,grey):
+    """waved over the ears, small curls at the temples and two long ones on the neck, as Agrippina wore it"""
+    comb_back(m,col,grey,wave=.38,vol=.15,bun=(.24,.32,.05)); e=m.ear; z=m.eye[2]
+    for s in(1,-1):
+        for i,(y,dz,L) in enumerate(((-.36,.34,.34),(-.26,.20,.36),(-.14,.10,.34))): x=m.near(np.array([[s*.8,e[1]+y,z+dz]]),np.array([.07]))[0][0]; lock(m,col,grey,x,x+np.array([s*.05,-.03,-L]),.055,2.6,300)
+        for y,L in((.18,1.35),(.34,1.25)): x=np.array([s*.70,e[1]+y,e[2]-.02]); lock(m,col,grey,x,x+np.array([s*.06,-.28,-L-.3]),.066,6.5,460)
+def melon(m,col,grey): comb_back(m,col,grey,part=False,vol=.2,melon=6.5,bun=(.25,.4,.62))
+def low(m,col,grey): comb_back(m,col,grey,wave=.12,vol=.12,bun=(.30,.36,-.05),over=.11)
+def plain(m,col,grey): comb_back(m,col,grey,vol=.035,bun=(.17,.25,.40),n=20000)
+def topknot(m,col,grey): comb_back(m,col,grey,part=False,vol=.13,wave=.22,bun=(.25,.5,1.95),by=.42)
 HAIR=dict(m=dict(curls=lambda m,c,g:crop(m,c,g,0,.33,.42),fringe=lambda m,c,g:crop(m,c,g,0,.36,.06,30000,1.3),crop=lambda m,c,g:crop(m,c,g,0,.11,.04,30000),locks=lambda m,c,g:crop(m,c,g,0,.46,.8),swept=lambda m,c,g:crop(m,c,g,.12,.44,.14,28000,-.9),long=long_hair,receding=lambda m,c,g:crop(m,c,g,.5,.27,.2),bald=lambda m,c,g:crop(m,c,g,.88,.2,.12)),
- f=dict(knot=lambda m,c,g:comb_back(m,c,g,wave=.05),nodus=lambda m,c,g:comb_back(m,c,g,part=False,wave=.05,nodus=1.25),tower=lambda m,c,g:comb_back(m,c,g,part=False,tower=1),waves=lambda m,c,g:comb_back(m,c,g,wave=.42,vol=.16),crown=crown,loose=loose),
+ f=dict(knot=lambda m,c,g:comb_back(m,c,g,wave=.05),nodus=lambda m,c,g:comb_back(m,c,g,part=False,wave=.05,nodus=1.25),tower=lambda m,c,g:comb_back(m,c,g,part=False,tower=1),waves=lambda m,c,g:comb_back(m,c,g,wave=.42,vol=.16),crown=crown,loose=loose,ringlets=ringlets,melon=melon,low=low,plain=plain,topknot=topknot),
  i=dict(down=lambda m,c,g:crop(m,c,g,.1,.20,.10,15000),curls=lambda m,c,g:crop(m,c,g,.05,.24,.5,17000)),b=dict(short=lambda m,c,g:crop(m,c,g,0,.30,.12),curls=lambda m,c,g:crop(m,c,g,0,.32,.6)),g=dict(knot=lambda m,c,g:comb_back(m,c,g,wave=.1),loose=loose))
 BEARD=dict(stubble=dict(length=.05,curl=.05,n=17000),short=dict(length=.12,curl=.25,n=15000),full=dict(length=.27,curl=.6),long=dict(length=.55,curl=.45,n=17000))
 def laurel(m,col):
@@ -116,12 +133,35 @@ def drape(m,col,seed=2,edge=None):
 def cloak(m,col):
     b=m.chin; ny=m.ear[1]+.12; k=lambda p: math.hypot(p[0]/.9,(p[1]-ny)/.9)>1 and p[2]<b[2]-.4 and p[2]>m.top-6 and not(p[1]<ny+.1 and p[0]<.55 and p[2]<b[2]-.45+(p[0]-.0)*.2 and p[0]>-1.25)
     cloth('cloak',m,k,.22,folds((.9,.1,.3),5.4,.13,5),col,sub=4); import bpy as B; B.ops.mesh.primitive_uv_sphere_add(radius=.17,location=(-1.05,m.ear[1]-.42,b[2]-.62)); o=B.context.object; o.scale=(1,.4,1); M,bb,L=mat('pin'); bb.inputs['Base Color'].default_value=(*GOLD,1); bb.inputs['Metallic'].default_value=1; bb.inputs['Roughness'].default_value=.3; o.data.materials.append(M)
-def veil(m,col,edge=None):
-    """the fold drawn up over the back of the head, as at sacrifice"""
-    def k(p): a,y=m.uvw(p[None]); d=math.degrees(a[0]); return p[2]>m.chin[2]-1.2 and (y[0]>.92+.0*d if d<55 else y[0]>.92-(d-55)*.075) 
-    cloth('veil',m,k,.30,folds((.2,1,.1),5,.05,9),col,sub=3)
+def veil(m,col,seed=4):
+    """the palla drawn up over the back of the head: a hood of cloth hung from the crown and falling on the shoulders"""
+    U,V=120,46; zc=m.ear[2]+.15; R=.97; Rz=m.top+.17-zc; front=m.ear[1]-.42; pts=[]; r=np.random.default_rng(seed); p1,p2,p3=r.random(3)*6.28
+    for i in range(U+1):
+        t=i/U*2-1; f=max(0,abs(t)-.5)*2; sg=1 if t>0 else -1
+        for j in range(V+1):
+            v=j/V; s=math.sqrt(max(.0,1-(v*.985)**2.3)); y=front+v*1.75+.10*math.sin(t*math.pi)**2-.55*f**1.5*(1-v); w=.045*math.sin(v*21+.9*math.sin(t*3+p1)+p2)+.025*math.sin(v*43+t*2+p3); w*=.35+.65*min(1,v*6)+f*.5
+            if abs(t)<.5: a=t*math.pi; x=(R*s+w)*math.sin(a); z=zc+(Rz*s+w)*math.cos(a)
+            else: x=sg*(R*s+w+.95*f**1.8+.05*math.sin(f*5)); z=zc-f*2.35
+            pts.append((x,y,z))
+    me=bpy.data.meshes.new('veil'); n=V+1; me.from_pydata(pts,[],[(i*n+j,(i+1)*n+j,(i+1)*n+j+1,i*n+j+1) for i in range(U) for j in range(V)]); me.polygons.foreach_set('use_smooth',[True]*len(me.polygons)); o=bpy.data.objects.new('veil',me); bpy.context.collection.objects.link(o); q=o.modifiers.new('t','SOLIDIFY'); q.thickness=.045; q=o.modifiers.new('s','SUBSURF'); q.levels=q.render_levels=1
+    M,b,L=mat('veil'); b.inputs['Base Color'].default_value=(*col,1); b.inputs['Roughness'].default_value=.85; b.inputs['Sheen Weight'].default_value=.3; b.inputs['Specular IOR Level'].default_value=.15; me.materials.append(M); N=M.node_tree.nodes; w=N.new('ShaderNodeTexNoise'); w.inputs['Scale'].default_value=60; bp=N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value=.15; bp.inputs['Distance'].default_value=.02; L.new(w.outputs[0],bp.inputs['Height']); L.new(bp.outputs[0],b.inputs['Normal'])
+def jewel(m,stone,gold=GOLD,hoop=False,string=True):
+    """earrings, and a string at the neck"""
+    def stuff(n,c,metal,rough):
+        M,b,L=mat(n); b.inputs['Base Color'].default_value=(*c,1); b.inputs['Metallic'].default_value=metal; b.inputs['Roughness'].default_value=rough; return M
+    G=stuff('gold',gold,1,.28); S_=stuff('stone',stone[0],0,stone[1]); ops=bpy.ops.mesh; ear=m.W[sorted(EARS)]
+    def bead(c,r,M):
+        ops.primitive_uv_sphere_add(radius=r,location=tuple(map(float,c)),segments=20,ring_count=12); o=bpy.context.object; o.data.materials.append(M); o.data.polygons.foreach_set('use_smooth',[True]*len(o.data.polygons))
+    for s in(1,-1):
+        e=ear[ear[:,0]*s>0]; lobe=e[np.argmin(e[:,2])]+np.array([s*.03,-.03,.03]); bead(lobe,.028,G)
+        if hoop: ops.primitive_torus_add(location=tuple(map(float,lobe+[s*.01,0,-.12])),major_radius=.11,minor_radius=.017,rotation=(math.pi/2,0,s*.5)); o=bpy.context.object; o.data.materials.append(G); o.data.polygons.foreach_set('use_smooth',[True]*len(o.data.polygons))
+        else: bead(lobe+[0,0,-.075],.05,S_); bead(lobe+[0,0,-.175],.058,S_)
+    if string:
+        T=np.linspace(-1.75,1.75,34); c=np.array([[math.sin(t)*.62,m.ear[1]+.02-math.cos(t)*.62,m.chin[2]-.60-.13*math.cos(t)] for t in T]); q,_=m.near(c,np.full(34,.035))
+        for i,x in enumerate(q): bead(x,.046 if not hoop or i%4==0 else .026,S_ if not hoop or i%4==0 else G)
+JEWEL=dict(pearls=lambda m:jewel(m,((.82,.78,.70),.22)),gold=lambda m:jewel(m,((.03,.22,.12),.15),hoop=True),glass=lambda m:jewel(m,((.05,.16,.30),.2),string=False))
 CLOTHES=dict(m=dict(tunic=lambda m:dress(m,tunic=(.55,.55,.55)),toga=lambda m:dress(m,toga=(WHITE,None),tunic=(.70,.64,.52)),praetexta=lambda m:dress(m,toga=(WHITE,PURPLE),tunic=(.70,.64,.52)),picta=lambda m:dress(m,toga=(PURPLE,GOLD),tunic=(.17,.018,.06)),cloak=lambda m:cloak(m,(.55,.55,.55))),
- f=dict(stola=lambda m:dress(m,tunic=(.55,.55,.55)),palla=lambda m:drape(m,(.55,.55,.55))),b=dict(tunic=lambda m:dress(m,tunic=(.55,.55,.55)),praetexta=lambda m:dress(m,toga=(WHITE,PURPLE),tunic=(.70,.64,.52))),g=dict(stola=lambda m:dress(m,tunic=(.55,.55,.55))),i=dict(tunic=lambda m:smock(m,(.55,.55,.55))))
+ f=dict(stola=lambda m:dress(m,tunic=(.55,.55,.55)),palla=lambda m:drape(m,(.55,.55,.55)),mantle=lambda m:veil(m,(.55,.55,.55))),b=dict(tunic=lambda m:dress(m,tunic=(.55,.55,.55)),praetexta=lambda m:dress(m,toga=(WHITE,PURPLE),tunic=(.70,.64,.52))),g=dict(stola=lambda m:dress(m,tunic=(.55,.55,.55))),i=dict(tunic=lambda m:smock(m,(.55,.55,.55))))
 WHO=dict(m=('male',36),f=('female',30),b=('male',8),g=('female',8),i=('male',2))
 def layer(out,kind,who,name):
     """one part alone on clear glass, with the shadow it throws on the skin beneath it"""
@@ -129,6 +169,7 @@ def layer(out,kind,who,name):
     if kind=='hair': HAIR[who][name](m,GREY,0)
     elif kind=='beard': beard(m,GREY,0,**BEARD[name])
     elif kind=='clothes': CLOTHES[who][name](m)
+    elif kind=='jewel': JEWEL[name](m)
     elif kind=='wreath': laurel(m,dict(laurel=(.045,.10,.025),gold=(.75,.48,.10))[name])
     new=[o for o in bpy.data.objects if o not in before and o.type not in('LIGHT','CAMERA')]
     for o in new: o.visible_camera=False
@@ -149,6 +190,7 @@ def jobs():
     for who,h in CLOTHES.items():
         for n in h: yield ('clothes',who,n)
     for n in('laurel','gold'): yield ('wreath','m',n)
+    for n in JEWEL: yield ('jewel','f',n)
     for sx in 'mfi':
         for l in range(LINES):
             for k in range(MEN if sx=='m' else WOMEN if sx=='f' else 1):

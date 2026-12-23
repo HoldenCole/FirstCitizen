@@ -107,14 +107,15 @@ def make(out,sex='male',age=35,genes={},weight=.5,muscle=.5,seed=1,hair=None,fac
     if extra: extra(m)
     stage((0,m.ear[1]-.3,m.top-1.55),3.85,turn,bg); bpy.context.scene.render.filepath=out; bpy.ops.render.render(write_still=True); return m
 
-def comb_back(m,col,grey=0,part=True,wave=0,vol=.1,bun=(.28,.35,.55),n=24000,nodus=0,tower=0,back=2.0):
+def comb_back(m,col,grey=0,part=True,wave=0,vol=.1,bun=(.28,.35,.55),n=24000,nodus=0,tower=0,back=2.0,melon=0,over=0,by=1.02):
     """a matron's hair: parted, drawn round the skull to a knot; waved, rolled at the brow (nodus) or piled in curls (tower) as the age wore it"""
-    r=m.r; B=np.array([0,m.ear[1]+1.02,m.eye[2]+bun[2]-.75]); ax=np.array([0,m.ear[1]+.25,m.eye[2]+.35])
+    r=m.r; B=np.array([0,m.ear[1]+by,m.eye[2]+bun[2]-.75]); ax=np.array([0,m.ear[1]+.25,m.eye[2]+.35])
     def ok(p): a,y=m.uvw(p); return y>line(a,-.0)-.02+r.normal(0,.02,len(p))
     p,nn=m.roots(n,ok,EARS); sg=np.where(p[:,0]>=0,1,-1.); N=len(p); k=18; q=p.copy(); nr=nn; out=[p-nn*.02]; dist=np.linalg.norm(p-B,axis=1); lay=r.random(N); K=N//40; g=r.integers(0,N,K); fr=np.array([np.argmin(((p[g]-x)**2).sum(1)) for x in p]); ph=r.normal(0,.25,N)
+    rib=np.abs(np.cos(np.arctan2(p[:,0],-(p[:,1]-m.ear[1]-.3))*melon)) if melon else lay
     for i in range(1,k+1):
         t=i/k; to=B-q; side=np.stack([sg*(np.abs(q[:,0])<.75)*1.1*(1-t)*(q[:,1]<m.ear[1]+.35),np.zeros(N),-.35*(1-t)*np.ones(N)],1) if part else np.zeros((N,3)); d=tang(to/np.linalg.norm(to,axis=1)[:,None]+side,nr); d+=np.cross(nr,d)*(wave*np.sin(t*17+ph+q[:,2]*2))[:,None]
-        q=q+d*(np.linalg.norm(to,axis=1)/(k-i+1.0)*1.05)[:,None]; c=q[g][fr]; q=q+(c-q)*.12; q,nr=m.near(q,(.03+vol*lay)*min(1,.4+t*3)); out.append(q)
+        q=q+d*(np.linalg.norm(to,axis=1)/(k-i+1.0)*1.05)[:,None]; c=q[g][fr]; q=q+(c-q)*.12; cover=over*np.exp(-((q[:,1]-m.ear[1])/.42)**2-((q[:,2]-m.ear[2]-.12)/.5)**2)*(np.abs(q[:,0])>.5); q,nr=m.near(q,(.03+vol*(rib*(.35+.65*lay) if melon else lay)+cover*(.6+.4*lay))*min(1,.4+t*3)); out.append(q)
     two('hair',np.stack(out,1),.0042,col,grey,r)
     # the knot
     M=5000; u=r.random(M)*6.28; T=np.linspace(0,1,14); R0=bun[0]; tube=R0*.62*np.sqrt(r.random(M)); v0=r.random(M)*6.28; P_=[]

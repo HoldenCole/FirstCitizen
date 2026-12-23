@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { createNewGame } from '../src/engine/newgame';
 import { exportSave, importSave } from '../src/engine/game';
 import { hasArt } from '../src/ui/castArt';
-import { BEARDS, bloodOf, DRESSES, fashion, faceIndex, HAIRS, MEN, portray, setLook, SKINS, WOMEN } from '../src/ui/looks';
+import { BEARDS, bloodOf, DRESSES, fashion, faceIndex, HAIRS, JEWELS, MEN, portray, setLook, SKINS, WOMEN } from '../src/ui/looks';
 import { SCENARIOS } from '../src/data/scenarios';
 import type { GameState, Person } from '../src/engine/types';
 
 const game = (o = {}) => createNewGame({ praenomen: 'Marcus', nomen: 'Tullius', background: 'nobilis', seed: 535, ...o });
-const parts = (s: GameState, p: Person) => { const q = portray(s, p); return [q.face, q.hair && `hair_${q.hair}`, q.beard && `beard_${q.beard}`, q.wreath && `wreath_m_${q.wreath}`, ...q.dress.map((d) => `clothes_${d.part}`)].filter(Boolean) as string[]; };
+const parts = (s: GameState, p: Person) => { const q = portray(s, p); return [q.face, q.hair && `hair_${q.hair}`, q.beard && `beard_${q.beard}`, q.wreath && `wreath_m_${q.wreath}`, q.jewel && `jewel_f_${q.jewel}`, q.veil && 'clothes_f_mantle', ...q.dress.map((d) => `clothes_${d.part}`)].filter(Boolean) as string[]; };
 
 describe('R535: living faces the player can make', () => {
   it('has a rendered layer for every person of every start, at every age', () => {
@@ -21,7 +21,7 @@ describe('R535: living faces the player can make', () => {
     expect([...missing]).toEqual([]);
   });
   it('has a layer for everything the editor offers', () => {
-    const names = [...(['m', 'f', 'b', 'g'] as const).flatMap((w) => HAIRS[w].filter((x) => x[0] !== 'none').map((x) => `hair_${w}_${x[0]}`)), ...BEARDS.filter((x) => x[0] !== 'none').map((x) => `beard_m_${x[0]}`), ...DRESSES.f.map((x) => `clothes_f_${x[0]}`), ...DRESSES.m.map((x) => `clothes_m_${x[0]}`), 'clothes_m_praetexta', 'clothes_m_picta', 'clothes_b_tunic', 'clothes_b_praetexta', 'clothes_g_stola', 'wreath_m_laurel', 'wreath_m_gold'];
+    const names = [...(['m', 'f', 'b', 'g'] as const).flatMap((w) => HAIRS[w].filter((x) => x[0] !== 'none').map((x) => `hair_${w}_${x[0]}`)), ...BEARDS.filter((x) => x[0] !== 'none').map((x) => `beard_m_${x[0]}`), ...DRESSES.f.map((x) => `clothes_f_${x[0]}`), ...DRESSES.m.map((x) => `clothes_m_${x[0]}`), ...JEWELS.filter((x) => x[0] !== 'none').map((x) => `jewel_f_${x[0]}`), 'clothes_m_praetexta', 'clothes_m_picta', 'clothes_b_tunic', 'clothes_b_praetexta', 'clothes_g_stola', 'wreath_m_laurel', 'wreath_m_gold'];
     for (let l = 0; l < 12; l++) { for (let k = 0; k < MEN / 12; k++) for (const a of 'cyabde') names.push(`m_${l}_${k}_${a}`); for (let k = 0; k < WOMEN / 12; k++) for (const a of 'cyabe') names.push(`f_${l}_${k}_${a}`); }
     for (let l = 0; l < 12; l++) names.push(`i_${l}_0_t`);
     expect(names.filter((n) => !hasArt(n))).toEqual([]);
@@ -63,5 +63,20 @@ describe('R535: living faces the player can make', () => {
     const late = { ...s, year: 150 } as GameState;
     expect(fashion(late, { ...p, birthYear: 110 } as Person).beard).not.toBe('none');
     expect(portray(late, { ...p, birthYear: 110, look: { beard: 'none' } } as Person).beard).toBeUndefined();
+  });
+});
+
+describe('R602: women who can be told apart', () => {
+  it('gives the women of one start several ways of doing their hair, and jewels to some', () => {
+    for (const { id: scenario } of SCENARIOS) {
+      const s = game({ scenario }), women = Object.values(s.people).filter((p) => p.gender === 'f' && p.alive && s.year - p.birthYear >= 16);
+      const looks = women.map((p) => portray(s, p));
+      expect(new Set(looks.map((q) => q.hair)).size, scenario).toBeGreaterThanOrEqual(4);
+      expect(looks.some((q) => q.jewel) && looks.some((q) => !q.jewel), scenario).toBe(true);
+    }
+  });
+  it('keeps Octavia\'s roll at the brow for her own time', () => {
+    const s = game({ scenario: 'hannibal' });
+    for (const p of Object.values(s.people)) if (p.gender === 'f') expect(fashion(s, p).hair).not.toBe('nodus');
   });
 });

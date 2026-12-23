@@ -7,7 +7,7 @@ import type { Portrayed } from './looks';
 const URLS = import.meta.glob('./cast/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 export const hasArt = (name: string): boolean => `./cast/${name}.webp` in URLS;
 /** every layer is there: until then people are shown on coins and the face editor stays away */
-export const castReady = Object.keys(URLS).length >= 385;
+export const castReady = Object.keys(URLS).length >= 394;
 export const W = 300, H = 360, EYE = { x: 60, y: 114, w: 156, h: 88 };
 
 const images = new Map<string, Promise<HTMLImageElement | undefined>>();
@@ -55,7 +55,7 @@ export function compose(q: Portrayed, engraved = true): Promise<HTMLCanvasElemen
   return p;
 }
 async function draw(q: Portrayed, engraved: boolean): Promise<HTMLCanvasElement> {
-  const [face, older, beard, hair, wreath, ...dress] = await Promise.all([load(q.face), load(q.older?.face ?? ''), load(`beard_${q.beard}`), load(`hair_${q.hair}`), load(`wreath_m_${q.wreath}`), ...q.dress.map((d) => load(`clothes_${d.part}`))]);
+  const [face, older, beard, hair, wreath, jewel, veil, ...dress] = await Promise.all([load(q.face), load(q.older?.face ?? ''), load(`beard_${q.beard}`), load(`hair_${q.hair}`), load(`wreath_m_${q.wreath}`), load(`jewel_f_${q.jewel}`), load(q.veil ? 'clothes_f_mantle' : ''), ...q.dress.map((d) => load(`clothes_${d.part}`))]);
   const c = sheet(), x = c.getContext('2d', { willReadFrequently: engraved })!;
   if (face) { x.drawImage(tinted(face, q.skin), 0, 0); x.drawImage(eyesOf(face, q.eyes), EYE.x, EYE.y); }
   if (older && q.older) { x.globalAlpha = q.older.by; x.drawImage(tinted(older, q.skin), 0, 0); x.drawImage(eyesOf(older, q.eyes), EYE.x, EYE.y); x.globalAlpha = 1; }
@@ -63,6 +63,8 @@ async function draw(q: Portrayed, engraved: boolean): Promise<HTMLCanvasElement>
   if (beard) x.drawImage(tinted(beard, q.beardRgb, 0.07), 0, 0);
   if (hair) x.drawImage(tinted(hair, q.hairRgb, 0.07), 0, 0);
   if (wreath) x.drawImage(wreath, 0, 0);
+  if (jewel) x.drawImage(jewel, 0, 0);
+  if (veil && q.veil) x.drawImage(tinted(veil, q.veil), 0, 0);
   const cut = engraved && plate(x, q.face.startsWith('i_') ? 0.3 : q.face.endsWith('_c') ? 0.55 : q.female && q.face.endsWith('_y') ? 0.8 : 1); // a child's cheek takes few lines
   // the wall, lighter where the light falls; on a plate it is a pale wash on the paper, with a few ruled lines at the foot
   const w = cut ? q.wall.map((v, i) => Math.round(v * 0.62 + [226, 212, 184][i] * 0.38)) : q.wall;

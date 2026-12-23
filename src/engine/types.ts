@@ -16,7 +16,7 @@ export interface OpinionMod {
 
 /** What the player has chosen of a person's looks (ui/looks.ts); whatever is left out follows blood, age, rank and fashion.
  *  Drawing only: the engine never reads it, and his children inherit from it. */
-export interface Look { face?: number; skin?: number; eyes?: string; hair?: string; hue?: string; dyed?: boolean; beard?: string; dress?: string; cloth?: number; wrap?: number; wall?: number }
+export interface Look { face?: number; skin?: number; eyes?: string; hair?: string; hue?: string; dyed?: boolean; beard?: string; dress?: string; jewel?: string; cloth?: number; wrap?: number; wall?: number }
 
 export interface Person {
   id: string;

@@ -15,7 +15,7 @@ Use only the packs whose file name ends in `_cc0`; the `cc-by` ones need credit.
 `PORTRAIT_KIT=/path/to/kit kit/bv/bin/python sample.py 0 1 2 3 4 5` renders six samples, about 30 seconds each on two cores.
 
 - `head.py`: reads the mesh, applies age and genes, skin, eyes, light and backdrop
-- `roman.py`: hair, beards, tunic and toga, and `make()`, which draws one person
+- `roman.py`: hair, beards, tunic, toga and mantle, and `make()`, which draws one person
 - `cast.py OUT_DIR PART PARTS`: the whole cast in layers. Run it in several processes (PART 0..PARTS-1); it skips what is already made. About an hour and a half on four cores
 - `pack.py OUT_DIR ../../src/ui/cast`: packs the layers as webp for the game (about 3 MB)
 
