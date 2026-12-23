@@ -122,7 +122,7 @@ export interface Question { title: string; text: string; yes: string; /** the ye
 export interface Deed { id: string; title: string; text: string; list: string; at: number; mk: string; /** what it changed of the figures in the bar */ moved?: Figures }
 /** the figures that stand in the bar at the head of the window */
 export type Figures = Partial<Record<'money' | 'dignitas' | 'influence' | 'popularity' | 'health' | 'stress', number>>;
-const figuresOf = (s: GameState): Figures => { const p = s.player, pc = s.people[s.playerId]; return { money: p.money, dignitas: pc.dignitas, influence: p.influence, popularity: Math.round(p.popularity), health: Math.round(pc.health), stress: Math.round(p.stress) }; };
+const figuresOf = (s: GameState): Figures => { const p = s.player, pc = s.people?.[s.playerId]; return !p || !pc ? {} : { money: p.money, dignitas: pc.dignitas, influence: p.influence, popularity: Math.round(p.popularity), health: Math.round(pc.health), stress: Math.round(p.stress) }; };
 export const deedMonth = (s: GameState): string => `${s.seed}:${s.year * 12 + s.month}`;
 
 class Store {
@@ -301,7 +301,7 @@ class Store {
     if (!late) this.onResult?.(d.text);
     if (chronicle) log(s, `${d.title}: ${d.text}`, 'politics');
     const was = this.stood?.of === s ? this.stood.was : undefined, now = figuresOf(s), moved: Figures = {};
-    if (was) for (const k of Object.keys(now) as (keyof Figures)[]) if (now[k] !== was[k]) moved[k] = now[k]! - was[k]!;
+    if (was) for (const k of Object.keys(now) as (keyof Figures)[]) if (was[k] !== undefined && now[k] !== was[k]) moved[k] = now[k]! - was[k]!;
     this.deed = { ...d, mk: deedMonth(s), moved };
     this.answered = [...this.answered.filter((a) => a.mk === this.deed!.mk), this.deed];
   }
