@@ -9,6 +9,8 @@ import { useHeightVar } from './common';
 import { touch } from './pointing';
 import { Sign } from './signs';
 import { ACTIONS, actionName } from '../engine/actions';
+import { OFFICES } from '../data/offices';
+import { beganInOffice } from '../engine/honosState';
 
 const KEY = 'first-citizen-tutorial';
 
@@ -46,7 +48,7 @@ const clientsWord = (s: GameState): string => (s.player.clients > 1 ? `the ${s.p
 export const STEPS: Step[] = [
   {
     title: 'Welcome to Rome',
-    text: (s) => `You are ${player(s).praenomen} ${player(s).nomen}, ${boy(s) ? 'a boy' : 'a young Roman'} of a ${s.families[s.playerFamilyId].patrician ? 'patrician' : 'plebeian'} house. ${boy(s) ? 'For now you are a boy: the friends, skills and habits you make before you take the toga of manhood shape the man. Later you' : `${s.player.clients > 1 ? `There are ${s.player.clients} people in the hall who eat because of you${enemy(s) ? `, and across the city there are the ${enemy(s)}, who would like to see that end` : ''}. You will want to` : 'You will want to'}`} climb the ladder of offices, the cursus honorum, and leave your house greater than you found it. This short tour shows you how a month works. It takes about two minutes.`,
+    text: (s) => `You are ${player(s).praenomen} ${player(s).nomen}, ${boy(s) ? 'a boy' : player(s).currentOffice ? `${OFFICES[player(s).currentOffice!].name.toLowerCase()} this year,` : age(s, player(s)) >= 25 ? 'a man of thirty' : 'a young Roman'} of a ${s.families[s.playerFamilyId].patrician ? 'patrician' : 'plebeian'} house. ${boy(s) ? 'For now you are a boy: the friends, skills and habits you make before you take the toga of manhood shape the man. Later you' : `${s.player.clients > 1 ? `There are ${s.player.clients} people in the hall who eat because of you${enemy(s) ? `, and across the city there are the ${enemy(s)}, who would like to see that end` : ''}. You will want to` : 'You will want to'}`} climb the ladder of offices, the cursus honorum, and leave your house greater than you found it. ${beganInOffice(s) ? 'Your first fight is on this page: a count of votes, and three errands a month to win it. ' : ''}This short tour shows you how a month works. It takes about two minutes.`,
   },
   {
     title: 'Your standing',

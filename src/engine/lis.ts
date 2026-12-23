@@ -19,6 +19,7 @@ import { patronOf } from './libertusState';
 import { makePerson } from './newgame';
 import { marry } from './family';
 import { femaleName, PRAENOMINA_M } from '../data/names';
+import { beganInOffice } from './honosState';
 import { keepLis, lisOf, lisRuns, type LisState } from './lisState';
 import { clamp } from './rng';
 import { addOpinion, addRelation, age, fullName, gentes, log, player, propertyValue, shortName, yearLabel, yearsBetween } from './util';
@@ -73,7 +74,7 @@ function theirHouse(s: GameState): Family | undefined {
 /** At the start of the first month of the first life: which matter, and with whom. */
 export function lisBegin(s: GameState): void {
   const c = lisClass(s);
-  if (now(s) !== 0 || s.player.generation !== 1 || s.sflags.lis !== undefined || s.gameOver || !c || s.player.soldier || isWard(s) || age(s, player(s)) < 16) return;
+  if (now(s) !== 0 || s.player.generation !== 1 || s.sflags.lis !== undefined || beganInOffice(s) || s.gameOver || !c || s.player.soldier || isWard(s) || age(s, player(s)) < 16) return;
   const f = theirHouse(s);
   if (!f) return;
   // one that this player has not had in another game, while there is one

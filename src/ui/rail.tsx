@@ -10,6 +10,7 @@ import { currentHeir } from '../engine/family';
 import { myDynast } from '../engine/dynastState';
 import { patron } from '../engine/tiroPatronus';
 import { nemesisHead } from '../engine/houses';
+import { honosOf } from '../engine/honosState';
 import { Portrait } from './common';
 import { LogItem } from './logItem';
 import { sideItems } from './logFold';
@@ -31,7 +32,8 @@ export function circle(s: GameState, max = 5): Near[] {
   add(myDynast(s), 'your great man');
   add(s.player.friends?.map((id) => s.people[id]).find((p) => p?.alive), 'friend from boyhood');
   add(aemulus(s), 'rival');
-  add(nemesisHead(s), 'your enemy');
+  const mine = s.player.generation === 1 ? honosOf(s) : undefined; // in his first year in office, the man on the other side of the count
+  add(mine && mine.phase !== 'over' && s.people[mine.foe]?.alive ? s.people[mine.foe] : nemesisHead(s), 'your enemy');
   // a rival always has a place: he is why the rest matter
   if (out.length > max) { const foe = out.find((x) => x.tie === 'rival' || x.tie === 'your enemy'); return foe ? [...out.filter((x) => x !== foe).slice(0, max - 1), foe] : out.slice(0, max); }
   return out;

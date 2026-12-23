@@ -29,6 +29,7 @@ import {
 } from './util';
 import { forget } from './memo';
 import { holdElections, inaugurate, polled } from './elections';
+import { honosKeepsLot, honosMonthly, honosTurn } from './honos';
 import { leadershipMonthly, resolveMotion, scheduleMotion, updateSeats } from './senate';
 import { birthTick, educationTick, yearlyHealth } from './family';
 import { assignCommand, endCommand, monthlyWars, yearlyWars } from './military';
@@ -516,6 +517,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
 }
 
 function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): MonthReport {
+  honosTurn(s); // a man who began in office: his errands, and the enemy's, before the vote (R716)
   lisBegin(s); // the one long matter of his first two years, and who the enemy is (R703): no dice
   primordiaBegin(s); // what this life opens with, and what it keeps for later (R575)
   throneSeen(s);
@@ -658,6 +660,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   pontifexMonthly(s);
   creditorsMonthly(s);
   queue.sweep();
+  honosMonthly(s); // his first year in office goes on (R716): nothing in any other life
   lisMonthly(s); // its next scene, before the others are chosen (R703): no dice
   courtsEveMonthly(s);
   witnessMonthly(s); // the other side's witness, a month before your trial (only if the eve brought nothing)
@@ -1036,7 +1039,7 @@ function enterOffice(s: GameState): void {
       // consul in the year after his praetorship: he has a year's work at Rome, and no lot is drawn for him
       if (nowOffice) log(s, `One year of office is over and another begins: no province is drawn for you while you are ${OFFICES[nowOffice].name.toLowerCase()}.`, 'event');
       else if (why) log(s, `Your year is over, and no province is drawn for you. ${why}`, 'event');
-      else assignCommand(s, wasOffice);
+      else if (!honosKeepsLot(s)) assignCommand(s, wasOffice);
     }
   }
   if (nowOffice === 'quaestor') quaestorLots(s);

@@ -11,6 +11,9 @@ export interface Source {
 }
 
 export const SOURCES: Record<string, Source> = {
+  // ——— A life that begins in office (R716) ———
+  intro_honos: { src: 'Cicero, On the Laws 3.7–9', note: 'The offices and what they could do are history; the man against you is invented.' },
+  intro_centurio: { src: 'Tacitus, Annals 1.23', note: 'The stick of vine wood was the mark of a centurion, and he used it. Your eighty are invented.' },
   // ——— The great days of a life (R707) ———
   ex_home: { src: 'Cicero, To Atticus 4.1', note: 'He came home by the Capena Gate in 57 BC, with the steps of the temples full of people. Who meets you there is your own life.' },
   trial_turn: { src: 'Cicero, For Caelius 19–22; Quintilian 5.7.9–32', note: 'Witnesses came with a story about the man, not the charge, and were taken apart in public. This one is about your life.' },
