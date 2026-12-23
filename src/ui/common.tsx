@@ -116,6 +116,8 @@ export function Modal({ children, onClose, wide, size }: { children: ComponentCh
           // still too long, on a wide screen: the answers stand beside the telling
           if (over > room && innerWidth >= 1100) { el.classList.add('broad'); room = spare(); over = el.scrollHeight - el.clientHeight; if (over > room + 60) el.classList.remove('broad'); }
           if (source) { const bare = over; source.style.display = ''; over = el.scrollHeight - el.clientHeight; if (over > room) over = bare; }
+          // on a phone, where the telling must run on under the answers whatever is done, the picture still gives it two lines and more
+          if (band && over > room && innerWidth <= 720) el.style.setProperty('--band', `${Math.max(least + 14, 104)}px`);
           if (band && over > 0 && over <= room) el.style.setProperty('--band', `${band.offsetHeight - Math.ceil(over) - 1}px`);
         }
         const pin = opts.offsetHeight < innerHeight * 0.42 && el.scrollHeight - under > el.clientHeight + 4
