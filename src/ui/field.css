@@ -62,15 +62,20 @@ html[data-theme="dark"] .fg.fg-winter { --fg-ground: #50524e; --fg-far: #3a3d3c;
 html[data-still] .fg-blows { animation: none !important; opacity: 1; }
 
 /* ——— The siege (R732, ui/siegeGame.tsx) ——— */
-.fg { --fg-stone: #d8ccae; --fg-house: #e6d9ba; --fg-roof: #b9684a; --fg-beam: #9a7346; --fg-hide: #a98758; --fg-char: #4d4035; --fg-fire: #d9641f; --fg-gold: #f2c14e; --fg-walk: #efe6cb; }
+.fg { --fg-stone: #d8ccae; --fg-house: #e6d9ba; --fg-roof: #b9684a; --fg-beam: #9a7346; --fg-hide: #a98758; --fg-char: #4d4035; --fg-fire: #d9641f; --fg-gold: #f2c14e; --fg-walk: #efe6cb; --fg-swell: #91abac; --fg-shoal: #c3d0bd; }
 .fg.fg-winter { --fg-roof: #c9b9ae; } .fg.fg-dry { --fg-stone: #e6d3a4; --fg-house: #eedcb0; --fg-roof: #c98f62; }
-html[data-theme="dark"] .fg { --fg-stone: #7d7460; --fg-house: #6b6250; --fg-roof: #7c4331; --fg-beam: #7d5e3a; --fg-hide: #6e5636; --fg-char: #1d1712; --fg-fire: #e8702a; --fg-gold: #f0c25a; --fg-walk: #575040; }
+html[data-theme="dark"] .fg { --fg-stone: #7d7460; --fg-house: #6b6250; --fg-roof: #7c4331; --fg-beam: #7d5e3a; --fg-hide: #6e5636; --fg-char: #1d1712; --fg-fire: #e8702a; --fg-gold: #f0c25a; --fg-walk: #575040; --fg-swell: #2d4951; --fg-shoal: #4a6a66; }
 .fg-post::before { inset: auto 22% -2px; height: 4px; } .fg-tag em.sound { color: inherit; font-style: normal; } .fg-siege .fg-tag.up { text-shadow: 0 0 3px var(--fg-house), 0 0 3px var(--fg-house), 0 0 4px var(--fg-house), 0 0 6px var(--fg-house), 0 0 8px var(--fg-house); }
-.fg-siege .fg-me { flex: 1 0 100%; grid-column: 1 / -1; font-size: .98rem; } .fg-siege .fg-foot { grid-template-columns: minmax(0, 13rem) minmax(0, 1fr) auto; min-height: 150px; } .fg-siege .fg-tag { max-width: 17em; white-space: normal; width: max-content; }
+:is(.fg-siege, .fg-sea) .fg-me { flex: 1 0 100%; grid-column: 1 / -1; font-size: .98rem; } :is(.fg-siege, .fg-sea) .fg-foot { grid-template-columns: minmax(0, 13rem) minmax(0, 1fr) auto; min-height: 150px; } .fg-siege .fg-tag { max-width: 17em; white-space: normal; width: max-content; }
 .fg-turf { --fg-stone: #a9a068; --fg-shade: #8b8453; } html[data-theme="dark"] .fg-turf { --fg-stone: #57532f; --fg-shade: #45421f; }
 .fg-siege .fg-line small { font-size: .95rem; color: var(--ink-2); }
 .fg-fire { animation: fg-fire .7s ease-in-out infinite alternate; } @keyframes fg-fire { from { opacity: .8; } to { opacity: 1; } }
 .fg-ram { animation: fg-ram 1.6s ease-in infinite; } @keyframes fg-ram { 0%, 55%, 100% { transform: translateY(7px); } 72% { transform: translateY(-9px); } }
-@media (max-width: 1100px) { .fg-siege .fg-foot { grid-template-columns: minmax(0, 1fr) auto; } }
-@media (max-width: 720px) { .fg-siege .fg-foot { grid-template-columns: minmax(0, 1fr); } .fg-siege .fg-me { font-size: .86rem; gap: 0 12px; } .fg-siege .fg-tag { max-width: 9.5em; } }
+@media (max-width: 1100px) { :is(.fg-siege, .fg-sea) .fg-foot { grid-template-columns: minmax(0, 1fr) auto; } }
+@media (max-width: 720px) { :is(.fg-siege, .fg-sea) .fg-foot { grid-template-columns: minmax(0, 1fr); } :is(.fg-siege, .fg-sea) .fg-me { font-size: .86rem; gap: 0 12px; } .fg-siege .fg-tag { max-width: 9.5em; } }
 html[data-still] :is(.fg-fire, .fg-ram) { animation: none !important; }
+
+/* ——— The battle at sea (R732, ui/seaGame.tsx) ——— */
+.fg-sea .fg-board { background: var(--fg-water); } .fg-sea .fg-tag { text-shadow: 0 0 3px var(--fg-glint), 0 0 3px var(--fg-glint), 0 0 5px var(--fg-glint), 0 0 7px var(--fg-glint); } html[data-theme="dark"] .fg-sea .fg-tag { text-shadow: 0 0 3px var(--fg-water), 0 0 3px var(--fg-water), 0 0 5px var(--fg-water), 0 0 7px var(--fg-water); }
+.fg-wind { animation: fg-wind 3.2s linear infinite; } .fg-wind.theirs { animation-name: fg-wind2; } @keyframes fg-wind { from { transform: translateY(40px); opacity: 0; } 30%, 70% { opacity: .8; } to { transform: translateY(-40px); opacity: 0; } } @keyframes fg-wind2 { from { transform: translateY(-40px); opacity: 0; } 30%, 70% { opacity: .8; } to { transform: translateY(40px); opacity: 0; } }
+html[data-still] .fg-wind { animation: none !important; }

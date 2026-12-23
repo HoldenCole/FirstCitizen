@@ -1,7 +1,8 @@
 // R732: a siege, played from outside the wall and from within, in a life and by itself.
 import { describe, expect, it } from 'vitest';
 import * as O from '../src/engine/obsidio';
-import { beginPugna, battleKind, endPugna, movePugna, pugnaOver, settlePugna } from '../src/engine/pugna';
+import * as N from '../src/engine/navalia';
+import { beginPugna, battleKind, endPugna, groundsNow, movePugna, pugnaOver, settlePugna, signalPugna } from '../src/engine/pugna';
 import { sampleGame } from '../src/engine/samples';
 import { ACTIONS } from '../src/engine/actions';
 import { resolveEvent } from '../src/engine/events';
@@ -75,4 +76,58 @@ describe('a siege in a life', () => {
     expect(seen.size).toBe(2);
     const s = before(3); a.run(s); resolveEvent(s, 1); expect(s.pending.length).toBe(0); expect(s.player.command!.campaign!.siege!.progress).toBe(60);
   }, 60_000);
+});
+
+const FLEETS: N.Way[] = ['tall', 'raiders', 'rowers', 'romans'];
+const sea = (seed: number, way: N.Way, x: Partial<N.Setup> = {}) => { const s = { rng: seed }; return { s, n: N.newNavalia(s, { p: 0.5, way, eye: true, ...x }) }; };
+describe('the sea battle', () => {
+  it('wants nothing of a life but the dice, is the same twice, and ends', () => {
+    for (const way of FLEETS) for (let k = 1; k <= 6; k++) {
+      const play = () => { const { s, n } = sea(k * 977, way, { crow: k % 2 === 0 }); N.playOut(s, n, N.rashSignals); return JSON.stringify([s, n]); };
+      expect(play()).toBe(play());
+      const n = JSON.parse(play())[1] as N.Navalia;
+      expect(n.over).toMatch(/won|lost/); expect(n.turn).toBeLessThanOrEqual(n.of);
+      for (const b of [...n.mine, ...n.foe]) for (const v of [b.hull, b.men, b.oars]) expect(v).toBeGreaterThanOrEqual(0);
+    }
+  });
+  it('shows what they will do, and does it: the plan is made before the signals', () => {
+    const { s, n } = sea(5, 'rowers');
+    for (let k = 0; k < 3 && !n.over; k++) { expect(n.plan.length).toBeGreaterThan(0); for (const o of n.plan) expect(N.signalsFor(n, o.lane, 1).some((x) => N.same(x, o))).toBe(true); N.takeTurn(s, n, []); }
+  });
+  it('one who looks wins more than one who does not, and no single trick wins it', () => {
+    const share = (f: (s: N.Dice, n: N.Navalia) => N.Signal[], k: number) => { let won = 0; for (const way of FLEETS) for (let i = 0; i < k; i++) { const { s, n } = sea(i * 7919 + 13, way); if (N.playOut(s, n, f).over === 'won') won++; } return won / (k * 4); };
+    const wise = share((_s, n) => N.wiseSignals(n), 4), rash = share(N.rashSignals, 20);
+    expect(wise).toBeGreaterThan(0.7); expect(rash).toBeLessThan(0.3);
+    for (const act of ['ram', 'shear', 'board', 'fire', 'back', 'round'] as const) expect([act, share((_s, n) => { let l: N.Signal[] = []; for (const i of [2, 1, 3, 4, 0]) { const o = N.signalsFor(n, i).find((x) => x.act === act); if (o && l.length < 2) l = N.giveSignal(l, o); } return l; }, 20) < 0.6]).toEqual([act, true]);
+  });
+  it('a ram wants a side, fire wants the wind, oars are the ship, and big ships ground', () => {
+    const { n } = sea(9, 'tall', { shallows: true, wind: 'ours', mine: ['heavy', 'light', 'heavy', 'light', 'heavy'] }); n.plan = [{ lane: 1, act: 'round', to: 2 }, { lane: 3, act: 'back' }];
+    const hit = (o: N.Signal) => N.foresee(n, [], o);
+    expect(hit({ lane: 1, act: 'ram' }).foe).toBeGreaterThan(hit({ lane: 3, act: 'ram' }).foe * 3);
+    const fair = hit({ lane: 2, act: 'fire' }); n.wind = 'theirs'; const foul = hit({ lane: 2, act: 'fire' });
+    expect(fair.foe).toBeGreaterThan(foul.foe * 2); expect(foul.mine).toBeGreaterThan(fair.mine);
+    const whole = hit({ lane: 2, act: 'ram' }).foe; n.foe[2].oars = 20; expect(hit({ lane: 2, act: 'ram' }).foe).toBeGreaterThan(whole);
+    expect(hit({ lane: 0, act: 'back' }).mine).toBeGreaterThan(10); n.shallows = false; expect(hit({ lane: 0, act: 'back' }).mine).toBeLessThan(10);
+  });
+  it('the crow holds a ship that would have slipped the hooks, and grappled ships can only fight or cut loose', () => {
+    const at = (crow: boolean) => { const { s, n } = sea(3, 'raiders', { crow }); n.plan = [{ lane: 2, act: 'back' }]; N.takeTurn(s, n, [{ lane: 2, act: 'board' }]); return n; };
+    expect([at(false).locked[2], at(true).locked[2]]).toEqual([false, true]);
+    expect(N.signalsFor(at(true), 2).map((o) => o.act)).toEqual(['board', 'cut', 'reserve']);
+  });
+  it('a day that history lost is lost, however it is played', () => { for (let k = 1; k < 5; k++) { const { s, n } = sea(k * 31, 'rowers', { fate: 'lost', p: 0.9 }); expect(N.playOut(s, n, (_x, y) => N.wiseSignals(y)).over).toBe('lost'); } });
+  it('says it in twelve words', () => { for (const way of FLEETS) for (let k = 1; k < 12; k++) { const { s, n } = sea(k * 131, way, { crow: k % 3 === 0 }); while (!n.over) for (const t of N.takeTurn(s, n, N.rashSignals(s, n)).says) expect([t, t.split(' ').length <= 12]).toEqual([t, true]); } });
+  it('is what a general gets against pirates, and the prefect of the fleet, at the odds that he was shown', () => {
+    const s = sampleGame('sea', 11)!; s.pending = [{ eventId: 'classis_pugna', ctx: {} }]; s.player.post = { id: 'praef_classis', since: 0, until: 9e9, merit: 0 } as unknown as typeof s.player.post;
+    expect(battleKind(s)).toBe('sea'); const g = beginPugna(s)!; expect(g.n!.way).toBe('raiders');
+    for (let k = 0; k < 12 && !g.n!.over; k++) signalPugna(s, N.wiseSignals(g.n!));
+    const end = endPugna(s)!; expect(end.won).toBe(g.n!.over); expect(end.text).toMatch(/tow four|among the islands/); expect(s.pending.some((e) => e.eventId === 'classis_pugna')).toBe(false); expect(s.pugna).toBeUndefined();
+  });  it('a war with pirates is fought on the water, whole or settled', () => {
+    for (const quick of [false, true]) {
+      const s = sampleGame('acies', 5)!; const war = s.world.wars.find((w) => w.id === s.player.command!.war)!; war.name = 'Cilician pirates';
+      expect(battleKind(s)).toBe('sea'); expect(groundsNow(s)).toEqual([]);
+      if (quick) { expect(settlePugna(s)!.won).toMatch(/won|lost/); continue; }
+      const g = beginPugna(s)!; for (let k = 0; k < 12 && !g.n!.over; k++) signalPugna(s, N.wiseSignals(g.n!));
+      const end = endPugna(s)!; expect(end.won).toBe(g.n!.over); expect(end.text).toMatch(/open sea|nearest harbour/);
+    }
+  });
 });

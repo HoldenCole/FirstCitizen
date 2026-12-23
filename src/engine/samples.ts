@@ -15,12 +15,13 @@ import { inRomeNow } from './presence';
 import { giveCommand } from './military';
 import { age, player, seatsFor } from './util';
 
-export type SampleId = 'acies' | 'ranks' | 'siege' | 'wall' | 'curia' | 'court' | 'contio' | 'circus' | 'plot' | 'poll';
+export type SampleId = 'acies' | 'ranks' | 'siege' | 'wall' | 'sea' | 'curia' | 'court' | 'contio' | 'circus' | 'plot' | 'poll';
 export const SAMPLES: readonly { id: SampleId; name: string; say: string }[] = [
   { id: 'acies', name: 'The battle', say: 'command two legions against Hannibal' },
   { id: 'ranks', name: 'The front rank', say: 'one shield in the line, in Spain' },
   { id: 'siege', name: 'The siege', say: 'take Athens before your corn is gone' },
   { id: 'wall', name: 'The rampart', say: 'hold the lines at Alesia against all Gaul' },
+  { id: 'sea', name: 'The sea battle', say: 'your light ships against Antony\'s tall ones, at Actium' },
   { id: 'curia', name: 'The Senate', say: 'win three hundred men for the land law' },
   { id: 'court', name: 'The court', say: 'fifty jurors, and your name at stake' },
   { id: 'circus', name: 'The Circus', say: 'four teams, seven laps, and your money' },
@@ -79,6 +80,7 @@ export function sampleGame(id: SampleId, seed: number): GameState | undefined {
   if (id === 'acies' || id === 'ranks') return battle(id, seed);
   if (id === 'siege') return chapter('mithridates', 'athens', 'Mithridates of Pontus', -87, 'macedonia', seed);
   if (id === 'wall') return chapter('gaul', 'alesia', 'Vercingetorix and the Gauls', -52, 'gallia_transalpina', seed);
+  if (id === 'sea') { const s = createNewGame({ praenomen: 'Marcus', nomen: 'Volumnius', seed, scenario: 'gracchi', background: 'nobilis', startAge: 16 }); s.year = -31; s.month = 8; player(s).birthYear = -73; player(s).stats.martial = 5; s.pending = [{ eventId: 'classis_pugna', ctx: { day: 'actium' } }]; return s; }
   if (id === 'circus') return circus(seed);
   const s = createNewGame({ praenomen: 'Marcus', nomen: 'Volumnius', background: 'nobilis', seed, scenario: 'gracchi', startAge: 16 });
   const pc = player(s);
