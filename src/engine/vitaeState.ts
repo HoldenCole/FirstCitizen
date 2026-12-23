@@ -4,7 +4,7 @@
 import type { GameState } from './types';
 import { WANTS, type Voice } from '../data/vitae';
 import { vowAtDeath, vowEnd } from './propositumState';
-import { about, marks, saidBy, type Mark } from './forma';
+import { about, marks, saidBy, stillWronged, type Mark } from './forma';
 import { steady, wifeNow } from './intima';
 import type { Ctx } from './scenae';
 import { FIRST, LAST, OPENS, SECOND, WRONGED, WRONG_KIN, kindOf, type Speech } from '../data/exsequiae';
@@ -53,7 +53,7 @@ export const heard = (x: unknown): (Voice & { pid: string }) | undefined => { co
 const HEAVY = 12;
 /** What will be said of him, taken on the day he dies, while the memory of it is still his (family.ts playerDies). */
 export function lastWords(s: GameState, heirId?: string): Ctx {
-  const m = marks(s), best = m.best.filter((x) => x.pid !== heirId), worst = m.worst.filter((x) => x.pid !== heirId && Math.abs(x.v) >= HEAVY)[0];
+  const m = marks(s), best = m.best.filter((x) => x.pid !== heirId), worst = m.worst.filter((x) => x.pid !== heirId && Math.abs(x.v) >= HEAVY && stillWronged(s, x, m))[0];
   const two = best.filter((x) => x.pid !== worst?.pid);
   let a: Mark | undefined = two[0], b: Mark | undefined = two.find((x) => x.pid !== a?.pid && x.t !== a?.t);
   const wants = WANTS[s.sflags.wants ?? ''];

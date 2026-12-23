@@ -4,6 +4,7 @@ import { imperialNames } from './factionNames';
 import type { GameState, Person } from './types';
 import { EVENTS, grainWar, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { ACTIONS, notInRome, type ActionDef } from './actions';
+import { isChristian } from './religionState';
 import { chance, clamp, rand } from './rng';
 import { addOpinion, addRelation, age, hasHeld, log, player, isPrinceps, rankOf, shortName, stat, wearsPurple, yearLabel, alliedFamilies, gentes, vary } from './util';
 import { currentHeir, killPerson, playerDies } from './family';
@@ -301,9 +302,9 @@ const FRONTIER_OPEN: Opening[] = [
   { ok: (s) => s.year >= -12 && s.year < 260, text: () => `The Germans have crossed the Rhine in force: forts burned, a legion's camp under siege, settlers fleeing west. ${WATCHES}` },
   { ok: (s) => s.year >= 85 && s.year <= 106, text: () => 'The Dacians have come over the Danube again, and their king sends insolent letters. Moesia cries for help, and every senator watches what you do.' },
   { ok: (s) => s.year >= 167 && s.year <= 180, text: () => 'The Marcomanni and the Quadi have broken through the Danube frontier and are raiding into Italy itself, as far as Aquileia. Every senator watches what you do.' },
-  { ok: (s) => s.year >= 238, text: () => `The Goths have crossed the Danube on rafts and boats, burning the towns of Moesia and Thrace. ${WATCHES}` },
-  { ok: (s) => s.year >= 256, text: () => `The Franks and the Alamanni are over the Rhine, sacking the cities of Gaul. ${WATCHES}` },
-  { ok: (s) => s.year >= 43, text: () => 'The tribes of northern Britain have come down on the forts of the frontier, burning as they go. The governor writes for help, and every senator watches what you do.' },
+  { ok: (s) => s.year >= 238 && s.year < 376, text: () => `The Goths have crossed the Danube on rafts and boats, burning the towns of Moesia and Thrace. ${WATCHES}` },
+  { ok: (s) => s.year >= 256 && s.year < 407, text: () => `The Franks and the Alamanni are over the Rhine, sacking the cities of Gaul. ${WATCHES}` },
+  { ok: (s) => s.year >= 43 && s.year < 410, text: () => 'The tribes of northern Britain have come down on the forts of the frontier, burning as they go. The governor writes for help, and every senator watches what you do.' },
   { ok: (s) => s.year >= 40 && s.year <= 300, text: () => `Moorish raiders have come down out of the Atlas and are burning the estates of Mauretania. ${WATCHES}` },
   { ok: (s) => s.year < 10, text: () => `The Illyrian tribes have risen behind the frontier and cut the roads to the coast. ${WATCHES}` },
   { text: () => 'A rider comes in on a foaming horse: the frontier is broken. Tribes beyond the river have crossed in force, and the garrisons are falling back. Every senator watches what you do.' },
@@ -436,7 +437,7 @@ const COURT_EVENTS: Record<string, EventDef> = {
   imp_divine: {
     id: 'imp_divine', image: '🏛', title: () => 'Divine Honours',
     text: () => 'The cities of Asia send an embassy: they wish to build a temple to you, and to offer sacrifice to your name as to a god.',
-    weight: (s) => (isPrinceps(s) ? 1 : 0), once: true,
+    weight: (s) => (isPrinceps(s) && !isChristian(s) && s.year < 312 ? 1 : 0), once: true,
     options: [
       { label: 'Accept. Gods are not assassinated so easily.', hint: () => 'Dignitas +40; Senate favour −8', effect: (s) => { s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) - 8, 0, 100); return fx.join(fx.dignitas(s, 40), 'Senate favour −8.'); } },
       { label: 'Only together with the goddess Roma.', hint: () => 'Dignitas +20', effect: (s) => fx.dignitas(s, 20) },

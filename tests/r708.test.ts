@@ -18,7 +18,7 @@ import type { GameState } from '../src/engine/types';
 interface Run { s: GameState; days: string[]; texts: Record<string, string>; order: string[]; needed: Record<string, string | undefined>; gov?: string }
 /** From 63 BC to 23, a man who keeps his head down unless told otherwise. */
 function play(pick: Record<string, number>, o: { senator?: boolean; post?: boolean; until?: number } = {}): Run {
-  const s = createNewGame({ praenomen: 'Gaius', nomen: 'Rufius', background: 'nobilis', seed: 5, scenario: 'catiline' });
+  const s = createNewGame({ praenomen: 'Gaius', nomen: 'Rufius', background: 'nobilis', seed: 6, scenario: 'catiline' });
   const r: Run = { s, days: [], texts: {}, order: [], needed: {} };
   const seen = new Set<unknown>();
   for (let m = 0; m < 520 && s.year <= (o.until ?? -23); m++) {
@@ -93,7 +93,7 @@ describe('the men history still needs', () => {
     }
   });
   it('Caesar in 63 BC is out of reach, a man whose last deed is done is not, and a charge in an old save is struck out', () => {
-    const s = createNewGame({ praenomen: 'Gaius', nomen: 'Rufius', background: 'nobilis', seed: 5, scenario: 'catiline' });
+    const s = createNewGame({ praenomen: 'Gaius', nomen: 'Rufius', background: 'nobilis', seed: 6, scenario: 'catiline' });
     const c = figure(s, 'caesar')!;
     expect(neededByHistory(s, c)).toBe(true);
     scheduleTrial(s, { charge: 'ambitus', prosecutorId: s.playerId, defendantId: c.id, playerRole: 'prosecutor', strength: 50 });
@@ -105,7 +105,7 @@ describe('the men history still needs', () => {
 
 describe('scenes of one day', () => {
   it('the litter: he carried it, and the evening knows', () => {
-    const s = createNewGame({ praenomen: 'Gaius', nomen: 'Rufius', background: 'nobilis', seed: 5, scenario: 'catiline' });
+    const s = createNewGame({ praenomen: 'Gaius', nomen: 'Rufius', background: 'nobilis', seed: 6, scenario: 'catiline' });
     s.year = -44; s.month = 2;
     const c = figure(s, 'caesar')!; c.alive = false;
     const ctx = { to: s.playerId, pid: c.id, reg: 'loved' }, ev = EVENTS.ver_idus;

@@ -3,7 +3,7 @@ import { chargeable } from './courts';
 import { femaleName, gensOf, gentesFor } from '../data/names';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { makePerson } from './newgame';
-import { clericHouse, houseNameOk, oneManHouse, scholarHouse } from '../data/contemporaries';
+import { clericHouse, houseNameOk, loneSurname, oneManHouse, scholarHouse } from '../data/contemporaries';
 import { KEEP, fadeByNature } from './natura';
 import { age, fullName, log, nextOrdinal, player, rankOf, shortName, WED_AGE } from './util';
 
@@ -25,7 +25,7 @@ export function npcYearly(s: GameState): void {
         cognomen: ((c) => (c && !houseNameOk(fam.nomen, c, s.year) ? g?.cognomina.find((x) => houseNameOk(fam.nomen, x, s.year)) : c))(g && g.cognomina.length ? pick(s, g.cognomina) : fam.cognomen), praenomen: g?.praenomina ? pick(s, g.praenomina) : undefined,
         faction: chance(s, 0.75) ? fam.faction : pick(s, ['optimates', 'moderates', 'populares'] as const),
       });
-      if (scholarHouse(p)) delete p.cognomen;
+      if (scholarHouse(p) || loneSurname(p)) delete p.cognomen;
       p.opinion = fam.relation;
       if (!fam.headId || !s.people[fam.headId]?.alive) fam.headId = p.id;
     }

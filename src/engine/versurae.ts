@@ -208,6 +208,7 @@ export function versuraeMonthly(s: GameState): void {
     s.flags.ver_ash = 1;
     if (!s.log.some((l) => l.year === 79 && l.text.startsWith('Vesuvius erupts'))) log(s, 'Vesuvius erupts. Pompeii and Herculaneum vanish under ash and fire.', 'politics');
     const what = onTheBay(s);
+    if (what === 'friend') s.sflags.ashSoldier = oldSoldier(s)!.name;
     if (what) s.pending.push({ eventId: 'ver_vesuvius', ctx: { to: s.playerId, what, ...(what === 'friend' ? { name: oldSoldier(s)!.name } : {}) } });
   }
   for (const p of hisMen(s)) {

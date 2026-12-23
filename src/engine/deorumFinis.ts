@@ -10,17 +10,18 @@ import { EVENTS } from './events';
 import { merit, meritGain } from './faith';
 import { fastiOnRails } from './fasti';
 import { day } from './hingeDays';
+import { keepsOldGods } from './riteLaw';
 import { collegeOf, isChristian } from './religionState';
 import { told, type Ctx } from './scenae';
 import { log, player, sgn, shortName, yearLabel } from './util';
 
 const pct = (p: number): string => `${Math.round(p * 100)}%`;
 const past = (s: GameState, e: Ending): number => s.year * 12 + s.month - e.at[0] * 12 - e.at[1];
-export const endedNow = (s: GameState, id: string): Ending | undefined => { const e = ENDINGS.find((x) => x.id === id); return e && past(s, e) >= 0 ? e : undefined; };
+export const endedNow = (s: GameState, id: string): Ending | undefined => { const e = ENDINGS.find((x) => x.id === id); return e && past(s, e) >= 0 && (!keepsOldGods(s) || s.flags[`fin_${id}`] !== undefined) ? e : undefined; };
 
 /** Each thing at its month: a line for everybody, a scene for the man who still holds the priesthood, and no priest after. */
 export function deorumFinisMonthly(s: GameState): void {
-  if (s.year < 382 || s.gameOver) return;
+  if (s.year < 382 || s.gameOver || keepsOldGods(s)) return; // under an emperor of the old gods nothing of theirs is ended
   for (const e of ENDINGS) {
     const n = past(s, e);
     if (n < 0 || s.flags[`fin_${e.id}`] !== undefined) continue;

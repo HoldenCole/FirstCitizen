@@ -18,7 +18,7 @@ import { CONSUL_AGAIN_FREELY, CONSUL_ONCE, ELECTED_OFFICES, LISTED, LISTED_FROM,
 import { triumviriRule } from './triumviri';
 import { caesarLost, stillLife } from './timeline';
 import { OFFICE_ENDS } from '../data/imperium';
-import { clericHouse, oneManHouse, scholarHouse, fated, figureOf, houseNameOk, namesakeClash } from '../data/contemporaries';
+import { clericHouse, oneManHouse, loneSurname, scholarHouse, fated, figureOf, houseNameOk, namesakeClash } from '../data/contemporaries';
 import { fastiInaugurated, fastiOnRails, fastiMen, fastiSeat, isFastiMan, prepareFasti } from './fasti';
 import { censorSeat, censorsDue, censorsOf, chiefPriestOf, consulsOut, electionNews, emperorNames, namedLine, suffectOnRecord } from './historyLock';
 import { remember, rivalCanvass } from './rivalState';
@@ -426,7 +426,7 @@ function newManCandidate(s: GameState, office: string): Person {
     familyId: fam.id, gender: 'm', birthYear: addYears(s.year, -a), nomen: fam.nomen, cognomen: houseNameOk(fam.nomen, fam.cognomen, addYears(s.year, 1)) && houseNameOk(fam.nomen, fam.cognomen, addYears(s.year, -10)) ? fam.cognomen : undefined,
     faction: chance(s, 0.7) ? fam.faction : pick(s, ['optimates', 'moderates', 'populares'] as const),
   });
-  if (scholarHouse(p)) delete p.cognomen;
+  if (scholarHouse(p) || loneSurname(p)) delete p.cognomen;
   p.opinion = fam.relation;
   if (office !== 'military_tribune' && chance(s, 0.7)) {
     p.offices.push({ office: 'military_tribune', year: addYears(s.year, -randInt(s, 4, 9)) });

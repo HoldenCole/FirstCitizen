@@ -1,6 +1,7 @@
 // The shape of a life (R545): the strongest things a man did to other people, good and bad, read from the memory that the
 // house already keeps (engine/una.ts), and turned into something that one of them can say aloud. Read by the look back at
 // forty, by the fall and by the funeral (engine/vitae.ts). Pure: no dice, no state.
+import { friendly } from './bonds';
 import type { GameState, Person } from './types';
 import { sharedWith } from './una';
 import { DEED_WORDS } from './nature';
@@ -27,6 +28,12 @@ export function marks(s: GameState): { best: Mark[]; worst: Mark[] } {
   }
   const heavy = (a: Mark, b: Mark) => Math.abs(b.v) - Math.abs(a.v) || a.pid.localeCompare(b.pid);
   return { best: best.sort(heavy), worst: worst.sort(heavy) };
+}
+/** Does he hold it against him still? Not when he likes him well enough, is his sworn friend or lends to him, or remembers a
+ *  better thing than the bad one. What was heavy takes more liking to outweigh. */
+export function stillWronged(s: GameState, m: Mark, all = marks(s)): boolean {
+  const p = s.people[m.pid];
+  return !!p && p.opinion < Math.max(10, Math.abs(m.v) / 2) && !friendly(s, p.id) && !(s.player.debts ?? []).some((d) => d.personId === p.id) && !all.best.some((b) => b.pid === m.pid && b.v >= Math.abs(m.v));
 }
 const speakable = (t: string): boolean => /^you [a-z]/.test(t) && !/[|"]|\d{4,}/.test(t) && t.length < 110;
 

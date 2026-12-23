@@ -30,6 +30,7 @@ function across(s: GameState, prov: string): Pick<Gub, 'folk' | 'one' | 'far'> |
   return undefined;
 }
 const did = (s: GameState): Record<string, string> => Object.fromEntries((s.sflags.gubDid ?? '').split(' ').filter(Boolean).map((x) => x.split(':') as [string, string]));
+const seen = (s: GameState): string[] => (s.sflags.gubSeen ?? '').split(' ').filter(Boolean);
 const where = (s: GameState): string => `${s.playerId}:${s.player.command!.province}`;
 
 function known(s: GameState): Gub {
@@ -50,12 +51,17 @@ const last = (s: GameState): boolean => { const u = s.player.command!.untilYear;
 /** The next scene of his term, one at a time and months apart, when nothing else is asked of him. */
 export function gubernatorMonthly(s: GameState): void {
   if (!governsLate(s)) return;
-  if (s.sflags.gubAt !== where(s)) { s.sflags.gubAt = where(s); s.sflags.gubDid = ''; s.flags.gubNext = now(s) + FIRST; }
+  if (s.sflags.gubAt !== where(s)) {
+    // the people of one province do not follow him to the next, and nobody there is met twice: what he has had, he has had
+    if (s.sflags.gubAt?.startsWith(`${s.playerId}:`)) s.sflags.gubSeen = [...new Set([...seen(s), ...Object.keys(did(s))])].join(' ');
+    else delete s.sflags.gubSeen;
+    s.sflags.gubAt = where(s); s.sflags.gubDid = ''; s.flags.gubNext = now(s) + FIRST;
+  }
   // his man is shut up in Narbo, or on his way back from it, until the spring of 437
   const shut = s.player.command!.province === 'gallia_transalpina' && ((s.year === 436 && s.month >= 3) || (s.year === 437 && s.month < 3)) && fastiOnRails(s);
   if (s.pending.length || now(s) < (s.flags.gubNext ?? 0) || shut) return;
   const d = did(s), told = (id: string): boolean => d[id.slice(4)] !== undefined;
-  const next = last(s) ? (told('gub_book') && !told('gub_leave') ? 'gub_leave' : undefined) : GUB_ORDER.find((id) => id !== 'gub_leave' && !told(id) && fits(s, id));
+  const next = last(s) ? (told('gub_book') && !told('gub_leave') ? 'gub_leave' : undefined) : GUB_ORDER.find((id) => id !== 'gub_leave' && !told(id) && !seen(s).includes(id.slice(4)) && fits(s, id));
   if (!next) return;
   s.flags.gubNext = now(s) + GAP;
   s.pending.push({ eventId: next, ctx: {} });

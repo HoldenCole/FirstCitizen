@@ -67,6 +67,9 @@ const free = (s: GameState, id: string) => !!s.people[id]?.alive && !s.people[id
 /** a trial begun against an exile runs on without him: it has no homecoming to wait for */
 const holds = (s: GameState, pe: PendingEvent) => monthsKept(s, pe) !== undefined && !(pe.eventId.startsWith('trial_') && HOME_SCENES.get(pe.eventId) === GONE && s.people[s.playerId]?.exiled);
 
+/** He is away, and this one will wait until he is home. */
+export const keptForHome = (s: GameState, pe: PendingEvent): boolean => !s.player.inRome && holds(s, pe);
+
 /** Take the scenes he is too far away for out of the queue and keep them. A scene of a kind already kept replaces it. */
 export function holdHomeScenes(s: GameState): void {
   if (s.player.inRome || !s.pending.some((pe) => monthsKept(s, pe) !== undefined)) return;

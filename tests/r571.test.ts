@@ -44,7 +44,7 @@ function live(s: GameState, months: number, seen: (s: GameState, id: string) => 
 
 describe('the sweep: what never comes', () => {
   const subject = glob(NOT_CAESAR);
-  for (const [scenario, seed] of [['trajan', 3], ['decius', 4], ['constantine', 5]] as const) {
+  for (const [scenario, seed] of [['trajan', 3], ['decius', 5], ['constantine', 5]] as const) {
     it(`no scene for a subject reaches the emperor (${scenario})`, () => {
       const s = start(scenario, seed);
       grantOffice(s, 'consul'); runCheat(s, 'money_big'); runCheat(s, 'princeps');

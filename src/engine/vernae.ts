@@ -19,7 +19,7 @@ const GAP = 6, TIRED = 60, TIRED_GAP = 36;
 const now = (s: GameState): number => s.year * 12 + s.month;
 const by = (s: GameState, c: Ctx): Servant | undefined => household(s).find((x) => x.id === c.id);
 const mine = (s: GameState, x: Servant): boolean => !x.id.startsWith('foster_') && x.id !== arcOf(s, 'servus')?.w && x.id !== s.sflags.foster;
-const role = (r: ServantRole): string => ROLES[r].name.toLowerCase();
+const role = (r: ServantRole): string => ROLES[r].name.toLowerCase().replace('greek', 'Greek');
 const apprentice = (s: GameState, x: Servant): string | undefined => { const [id, n] = (s.sflags.vernaBoy ?? '').split('|'); return id === x.id ? n : undefined; };
 /** A name that nobody in the house has. */
 const freshName = (s: GameState, k: string): string => { const used = new Set(household(s).map((x) => x.name)), l = SERVANT_NAMES.filter((n) => !used.has(n)); return l[Math.floor(steady(k, s.year, 'name') * l.length)]; };

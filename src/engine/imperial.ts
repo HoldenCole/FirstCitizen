@@ -17,6 +17,7 @@ import { dictatorCaesar, rulerWords } from './rulerWords';
 import { imperialNames } from './factionNames';
 import { fieldBar, staffBar, tooOldFor } from './oldAgeState';
 import { isCitizen } from './citizenState';
+import { isCaptive } from './captiveState';
 import type { GameState, StatKey } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
@@ -285,11 +286,11 @@ export function imperialMonthly(s: GameState): void {
   const post = s.player.post;
   const pr = reigning(s);
   // a post lapses if no emperor rules any more, if you hold a command instead, or if you are the man who has risen
-  // against the emperor who gave it. In a war between two others for the throne its holder stays at his desk.
-  if (post && (!imperialNames(s) || s.player.command || (s.era === 'civil_war' && s.sflags.cwRebel === s.playerId))) {
+  // against the emperor who gave it. Caesar holds no post of his own, and nobody keeps one for a prisoner. In a war between two others for the throne its holder stays at his desk.
+  if (post && (!imperialNames(s) || s.player.command || s.princepsId === s.playerId || isCaptive(s) || (s.era === 'civil_war' && s.sflags.cwRebel === s.playerId))) {
     (s.player.postsHeld ??= []).push(post.id);
     delete s.player.post;
-    if (!postedAway(s) && !player(s).exiled) s.player.inRome = true;
+    if (!postedAway(s) && !player(s).exiled && !isCaptive(s)) s.player.inRome = true;
     log(s, `Your post as ${POST_BY_ID[post.id] ? postTitle(s, POST_BY_ID[post.id]).name : 'an imperial officer'} lapses.`, 'event');
     return;
   }

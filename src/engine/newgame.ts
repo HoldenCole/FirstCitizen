@@ -243,7 +243,8 @@ export function nameTheNameless(s: GameState): void {
 }
 
 /** No record says he held an office that was no longer filled (data/imperium.ts OFFICE_ENDS, R545d); his dice and his name are the same. */
-const wasFilled = (office: string, year: number): boolean => year <= (OFFICE_ENDS[office] ?? Infinity);
+/** The last pair of private men was named in 22 BC; the four censors after them were emperors, or colleagues of one. */
+const wasFilled = (office: string, year: number): boolean => !(office === 'censor' && year > -22) && year <= (OFFICE_ENDS[office] ?? Infinity);
 /** Simulates the past career of an NPC so the world starts populated with ex-magistrates. */
 function backfillCareer(s: GameState, p: Person, fam: Family): void {
   const ladder: [string, number, number][] = [
