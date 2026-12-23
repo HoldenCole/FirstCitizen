@@ -45,16 +45,17 @@ function eyesOf(face: HTMLImageElement, colour: string): HTMLCanvasElement {
 }
 
 const done = new Map<string, Promise<HTMLCanvasElement>>();
-export function compose(q: Portrayed, engraved = true): Promise<HTMLCanvasElement> {
-  const key = `${engraved ? 1 : 0}${JSON.stringify(q)}`;
+/** `bare` leaves the wall out, for a figure that stands before a drawn place */
+export function compose(q: Portrayed, engraved = true, bare = false): Promise<HTMLCanvasElement> {
+  const key = `${engraved ? 1 : 0}${bare ? 'b' : ''}${JSON.stringify(q)}`;
   let p = done.get(key);
   if (!p) {
     if (done.size > 90) done.delete(done.keys().next().value!);
-    done.set(key, p = draw(q, engraved));
+    done.set(key, p = draw(q, engraved, bare));
   }
   return p;
 }
-async function draw(q: Portrayed, engraved: boolean): Promise<HTMLCanvasElement> {
+async function draw(q: Portrayed, engraved: boolean, bare: boolean): Promise<HTMLCanvasElement> {
   const [face, older, beard, hair, wreath, jewel, veil, ...dress] = await Promise.all([load(q.face), load(q.older?.face ?? ''), load(`beard_${q.beard}`), load(`hair_${q.hair}`), load(`wreath_m_${q.wreath}`), load(`jewel_f_${q.jewel}`), load(q.veil ? 'clothes_f_mantle' : ''), ...q.dress.map((d) => load(`clothes_${d.part}`))]);
   const c = sheet(), x = c.getContext('2d', { willReadFrequently: engraved })!;
   if (face) { x.drawImage(tinted(face, q.skin), 0, 0); x.drawImage(eyesOf(face, q.eyes), EYE.x, EYE.y); }
@@ -66,6 +67,7 @@ async function draw(q: Portrayed, engraved: boolean): Promise<HTMLCanvasElement>
   if (jewel) x.drawImage(jewel, 0, 0);
   if (veil && q.veil) x.drawImage(tinted(veil, q.veil), 0, 0);
   const cut = engraved && plate(x, q.face.startsWith('i_') ? 0.3 : q.face.endsWith('_c') ? 0.55 : q.female && q.face.endsWith('_y') ? 0.8 : 1); // a child's cheek takes few lines
+  if (bare) return c;
   // the wall, lighter where the light falls; on a plate it is a pale wash on the paper, with a few ruled lines at the foot
   const w = cut ? q.wall.map((v, i) => Math.round(v * 0.62 + [226, 212, 184][i] * 0.38)) : q.wall;
   x.globalCompositeOperation = 'destination-over';

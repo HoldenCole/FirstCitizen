@@ -22,6 +22,7 @@ import { player } from '../src/engine/util';
 import { ARCHELAUS, NUP, WEDDINGS, houseInBond, nuptiaeRegumMonthly, suspectOf, weddingBar, weddingCost, weddingGift, weddingMonths, weddingTie } from '../src/engine/nuptiaeRegum';
 import { bondsShown, cardData } from '../src/ui/world';
 import { mapLayout } from '../src/ui/map';
+import { idesFell } from './idesFell';
 
 type Ctx = Record<string, string | number>;
 const BY_ID = Object.fromEntries(BONDS.map((b) => [b.id, b]));
@@ -390,7 +391,7 @@ describe('R474: the bride\'s road', () => {
 
   it('Glaphyra\'s train meets the governor of Syria in 17 BC, and states what an escort and the customs do', () => {
     const s = game('catiline');
-    setAt(s, -17);
+    setAt(idesFell(s), -17);
     govern(s, 'syria', -17);
     const c = firstScene(s, 'regum_pompa');
     expect(c).toMatchObject({ r: 'glaphyra', prov: 'syria', as: 'cmd' });

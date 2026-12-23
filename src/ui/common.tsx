@@ -43,12 +43,12 @@ export function Meter({ label, value, max = 100, color, tip, invert, shown }: { 
 }
 
 /** A person's face, mixed from the rendered layers (ui/looks.ts, ui/castArt.ts). Small ones are cut closer to the face. */
-export function Face({ p, s, w, close, style }: { p: Person; s: GameState; w: number; close?: boolean; style?: 'cast' | 'paint' | 'coin' }) {
+export function Face({ p, s, w, close, bare, style }: { p: Person; s: GameState; w: number; close?: boolean; /** without the wall behind him */ bare?: boolean; style?: 'cast' | 'paint' | 'coin' }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const spec = portray(s, p), engraved = (style ?? store.prefs.portraits) !== 'paint', key = JSON.stringify(spec);
   useEffect(() => {
     let on = true;
-    void compose(spec, engraved).then((img) => {
+    void compose(spec, engraved, bare).then((img) => {
       const c = ref.current;
       if (!on || !c) return;
       const k = Math.min(3, Math.max(1.5, window.devicePixelRatio || 1)), h = w * 1.2;
@@ -58,7 +58,7 @@ export function Face({ p, s, w, close, style }: { p: Person; s: GameState; w: nu
       if (close) x.drawImage(img, 45, 12, 215, 258, 0, 0, c.width, c.height); else x.drawImage(img, 0, 0, W - 3, H, 0, 0, c.width, c.height);
     });
     return () => { on = false; };
-  }, [key, w, close, engraved]);
+  }, [key, w, close, bare, engraved]);
   return <canvas ref={ref} style={{ width: `${w}px`, height: `${Math.round(w * 1.2)}px` }} aria-hidden="true" />;
 }
 
@@ -111,7 +111,7 @@ export function Modal({ children, onClose, wide, size }: { children: ComponentCh
           el.style.removeProperty('--band');
           el.classList.remove('tight', 'broad');
           if (source) source.style.display = 'none';
-          const least = el.querySelector('.ev-cast') ? 84 : 60; const spare = () => (band ? band.offsetHeight - least : 0); let room = spare(); let over = el.scrollHeight - el.clientHeight;
+          const least = el.querySelector('.ev-busts') ? 126 : el.querySelector('.ev-cast') ? 84 : 60; const spare = () => (band ? band.offsetHeight - least : 0); let room = spare(); let over = el.scrollHeight - el.clientHeight;
           if (over > room && over <= room + 34) { el.classList.add('tight'); over = el.scrollHeight - el.clientHeight; if (over > room) el.classList.remove('tight'); }
           // still too long, on a wide screen: the answers stand beside the telling
           if (over > room && innerWidth >= 1100) { el.classList.add('broad'); room = spare(); over = el.scrollHeight - el.clientHeight; if (over > room + 60) el.classList.remove('broad'); }

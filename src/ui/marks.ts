@@ -6,7 +6,7 @@ const BAD = /\b(stress|enmity|unrest|debts?|risk|suspicion|scandal|infamia|disgu
 /** what another feels for you, or his bond with you: it is your gain when it grows, whoever's it is */
 const FELT = /\b(opinion|regard|loyalty|bond|standing|goodwill|trust|friendship|affection|respect|memory|relation|house|kin)\b/i;
 /** the health of a man who is no enemy is the health of one of yours */
-const WELL = /\bhealth\b/i;
+const WELL = /\bhealth\b|\b(?:her|your|the man['’]s) chance\b/i;
 /** whose loss is your gain, said of the thing itself */
 const FOE = /\b(enem(y|ies)|rival)(['’]s)?\b/i;
 /** Is a change good news? One rule for every line that colours a figure: `what` is the clause the figure stands in. */

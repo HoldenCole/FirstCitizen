@@ -53,7 +53,7 @@ function verdict(s: GameState, c: Ctx, d: number): void {
 }
 const step = (label: string, stat: 'martial' | 'learning' | 'intrigue' | 'oratory', hard: number, name: string, up: number, down: number, to: (s: GameState, c: Ctx, d: number) => void, win: (s: GameState, c: Ctx) => string, lose: (s: GameState, c: Ctx) => string, stress = 0): EventOption => ({
   label, labelFn: (_s, c) => label.replace('WHO', K(c).who).replace('CLAIM', K(c).claim.split(' ')[1]),
-  hint: (s) => `${name} check ${pct(fx.checkChance(s, stat, hard))}: her chance +${up}%; otherwise −${down}%${stress ? `; stress +${stress}` : ''}`,
+  hint: (s) => `${name} check ${pct(fx.checkChance(s, stat, hard))}: her chance +${up}%; otherwise her chance −${down}%${stress ? `; stress +${stress}` : ''}`,
   effect: (s, c) => { const ok = fx.roll(s, fx.checkChance(s, stat, hard)); to(s, c, (ok ? up : -down) * 10); return fx.join(ok ? win(s, c) : lose(s, c), stress ? fx.stress(s, stress) : ''); },
 });
 const op = (s: GameState, c: Ctx, d: number, why: string): string => { const m = P(s, c); if (!m) return ''; addOpinion(m, d, why); return `${shortName(m)}'s opinion ${sgn(d)}`; };

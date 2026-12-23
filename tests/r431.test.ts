@@ -1,5 +1,6 @@
 // R431: the people who come back (engine/vicinus.ts, regii.ts, memoria.ts, hostage.ts; ui/world.tsx), built on the
 // record of the people your house knows abroad (engine/exteri.ts).
+import { idesFell } from './idesFell';
 import { describe, expect, it } from 'vitest';
 import '../src/engine/game';
 import { createNewGame } from '../src/engine/newgame';
@@ -252,7 +253,7 @@ describe('Round 431: the people who come back', () => {
 
   it('the king your house raised writes to the heir when the head of the house changes, once', () => {
     const s = createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background: 'nobilis', seed: 2, scenario: 'catiline' } as never);
-    s.year = -20; s.pending = [];
+    idesFell(s).year = -20; s.pending = [];
     const king = rulerNow(s, 'mauri');
     expect(king).toBe('Juba II');
     const old = s.playerId;

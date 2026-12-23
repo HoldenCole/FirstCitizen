@@ -552,7 +552,7 @@ const EV: Record<string, EventDef> = {
         const [wl, wh] = legionLosses(true, TACTICS[t].spread);
         const [ll, lh] = legionLosses(false, TACTICS[t].spread);
         const salute = saluteOpen(s, t) ? `; ${pct(SALUTE_ODDS)} the legions hail you Imperator (dignitas +${SALUTE_DIGNITAS})` : '';
-        return `Victory ${pct(battleOdds(s, t))} before the crisis of the day. Won: dignitas +${st.glory}, the war ${warGain(st.gain)}, ${strengthDrop(s, st.broken)}, each legion −${wl}–${wh} strength${salute}. Lost: dignitas −${st.shame}, the war −${st.loss[0]}–${st.loss[1]}, each legion −${ll}–${lh} strength, ${pct(ROUT_WOUND * TACTICS[t].spread)} you are wounded in the rout (health −${ROUT_HEALTH})`;
+        return `${pct(battleOdds(s, t))} victory, before the crisis of the day; dignitas +${st.glory}, the war ${warGain(st.gain)}, ${strengthDrop(s, st.broken)}, each legion −${wl}–${wh} strength${salute}; otherwise defeat; dignitas −${st.shame}, the war −${st.loss[0]}–${st.loss[1]}, each legion −${ll}–${lh} strength, ${pct(ROUT_WOUND * TACTICS[t].spread)} you are wounded in the rout (health −${ROUT_HEALTH})`;
       },
       effect: (s: GameState) => {
         bat(s)!.tactic = t;

@@ -1013,6 +1013,8 @@ input, select { border: 1px solid var(--rule); border-radius: 1px; background: v
 .world-year-item { border-radius: 0; background: transparent; }
 .tutorial { background: var(--paper-hi); border: 0; border-top: 3px solid var(--rubric); border-radius: 1px; }
 kbd.key { border-radius: 1px; }
+/* the number of a choice is a numeral in the margin, as in a printed book, and not a key on a board */
+.opt kbd.key { border: 0; padding: 0; min-width: 1.05em; margin-right: 11px; font: 400 1.06em/1 var(--head); font-variant-numeric: lining-nums; color: var(--rubric); opacity: 1; vertical-align: baseline; text-align: left; } .opt:disabled kbd.key { opacity: 0.35; }
 .who-link { text-decoration-color: color-mix(in srgb, var(--rubric) 45%, transparent); }
 .who-link:hover { color: var(--rubric); }
 .annals .annal-year, .app[data-era] .annals .annal-year { color: var(--rubric); font-weight: 400; }
@@ -1131,7 +1133,7 @@ html[data-theme="dark"] { --fac-pop: #e2806f; --fac-mod: #cdb878; --fac-opt: #8d
 /* the top bar: the date, the year's consuls, and one line of what is coming */
 .date .auc, .date .cos, .date .place, .next-fest { font-size: 0.82rem; }
 .next-fest { display: block; opacity: 1; font-variant: normal; letter-spacing: 0; color: var(--bar-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.end-btn kbd.key { color: inherit; opacity: 1; border-color: currentColor; }
+.end-btn kbd.key { color: inherit; opacity: 0.75; border: 0; padding: 0; font: italic 400 0.86em/1 var(--body, inherit); }
 .annal-auc { font-size: 0.8rem; }
 
 /* gains and losses on the dark ground of a note or a wax tablet */

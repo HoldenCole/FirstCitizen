@@ -7,12 +7,20 @@
 
 /* ——— an event on a wide screen: the place down the left side of the window, as tall as the window stands (ui/placeTall.ts) ——— */
 .ev-side { position: sticky; top: 0; z-index: 3; height: 0; width: var(--side); margin-left: calc(-1 * var(--side)); }
-.ev-tall { height: var(--box, 38rem); overflow: hidden; background: var(--ts-low); border-right: 1px solid var(--rule); }
-.ev-tall svg { display: block; width: 100%; height: 100%; }
-.modal.modal-event:has(> .ev-side), .modal.modal-event:has(> .ev-side):has(.opts):not(.modal-stage) { --side: 380px; padding-left: var(--side); max-width: calc(var(--side) + 54rem); min-height: min(620px, 84vh); }
+.ev-tall { position: relative; height: var(--box, 38rem); overflow: hidden; background: var(--ts-low); border-right: 1px solid var(--rule); }
+.ev-ground { height: 100%; } .ev-tall svg { display: block; width: 100%; height: 100%; }
+.modal.modal-event:has(> .ev-side), .modal.modal-event:has(> .ev-side):has(.opts):not(.modal-stage) { --side: 380px; padding-left: var(--side); max-width: calc(var(--side) + 54rem); min-height: min(384px, 84vh); }
+/* whoever speaks stands before the place, large, his name on a slip of paper at the foot */
+.ev-busts { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.ev-bust { position: absolute; bottom: 30px; right: -14px; line-height: 0; } .ev-bust.back { right: auto; left: -34px; bottom: 74px; } .ev-bust.back.b1 { left: 34%; bottom: 128px; }
+.ev-bust canvas { filter: sepia(0.42) saturate(0.86) brightness(1.16) contrast(1.04); } html[data-theme="dark"] .ev-bust canvas, .pl-night .ev-bust canvas { filter: sepia(0.36) saturate(0.86) brightness(0.98) contrast(1.04); }
+.ev-names { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 6px 12px 7px; background: var(--paper-hi); border-top: 1px solid var(--rule); line-height: 1.25; text-align: center; font-size: 0.98rem; color: var(--ink-2); }
+.ev-name { all: unset; cursor: pointer; color: var(--ink); font-weight: 600; } .ev-name:hover { color: var(--rubric); } .ev-name:focus-visible { outline: 2px solid var(--rubric); outline-offset: 2px; } .ev-names .good { color: var(--green); } .ev-names .bad { color: var(--rubric); }
+.ev-band { position: relative; } .ev-band .ev-bust { bottom: auto; top: 0; right: 10px; } .ev-band .ev-bust.back { left: auto; right: 132px; bottom: auto; top: 34px; } .ev-band .ev-bust.back.b1 { left: auto; right: 208px; bottom: auto; top: 44px; } .ev-band .ev-bust { height: 100%; overflow: hidden; } .ev-band .ev-bust canvas { height: 118% !important; width: auto !important; min-height: 92px; } .ev-band .ev-bust.back canvas { height: 92% !important; min-height: 74px; } .ev-band .ev-names { padding: 3px 12px 4px; font-size: 0.9rem; right: auto; max-width: 56%; text-align: left; border-right: 1px solid var(--rule); }
 .modal.modal-event.broad:has(> .ev-side), .modal.modal-event.broad:has(> .ev-side):has(.opts):not(.modal-stage) { --side: 300px; max-width: calc(var(--side) + 72rem); }
 @media (min-width: 1600px) {
-  .modal.modal-event:has(> .ev-side), .modal.modal-event:has(> .ev-side):has(.opts):not(.modal-stage) { --side: 480px; max-width: calc(var(--side) + 58rem); min-height: min(720px, 84vh); }
+  .modal.modal-event:has(> .ev-side), .modal.modal-event:has(> .ev-side):has(.opts):not(.modal-stage) { --side: 480px; max-width: calc(var(--side) + 60rem); min-height: min(500px, 84vh); }
+  .modal-event:has(> .ev-side) .ev-body { font-size: 1.22rem; } .modal-event:has(> .ev-side) .opt-say { font-size: 1.17rem; } .modal-event:has(> .ev-side) :is(.ch, .hint) { font-size: 1.04rem; } .modal-event:has(> .ev-side) .ev-titles h2 { font-size: 2.05rem; }
   .modal.modal-event.broad:has(> .ev-side), .modal.modal-event.broad:has(> .ev-side):has(.opts):not(.modal-stage) { --side: 440px; max-width: calc(var(--side) + 76rem); }
 }
 .ev-side ~ .ev-top .ev-titles { padding-top: 24px; }

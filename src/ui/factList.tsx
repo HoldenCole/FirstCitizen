@@ -22,7 +22,7 @@ export function grouped(facts: Fact[]): Group[] {
   const out: Group[] = [];
   for (const f of facts) {
     const g = f.value && !f.note && !f.odds && !/\d/.test(f.value) ? out.find((x) => x.f.value === f.value && x.f.cls === f.cls && !x.f.note && !x.f.odds) : undefined;
-    if (g) g.labels.push(f.label); else out.push({ labels: [f.label], f });
+    if (g) { if (!g.labels.some((l) => l.toLowerCase() === f.label.toLowerCase())) g.labels.push(f.label); } else out.push({ labels: [f.label], f });
   }
   return out;
 }

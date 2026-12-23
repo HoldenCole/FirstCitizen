@@ -8,7 +8,8 @@ import type { GameState } from '../engine/types';
 import { cleanPending, EVENTS, optionLabel, resolveEvent } from '../engine/events';
 import { eraFactionWords } from '../engine/factionNames';
 import { hintLine } from '../engine/effects';
-import { choiceLine } from './hintWords';
+import { ChoiceFacts } from './factList';
+import { readChoice } from './facts';
 import { shutLine } from './facts';
 import { rulerWords } from '../engine/rulerWords';
 import { digest, goesOn, stageAsk, stageEnd, stageView, type Outcome, type StageView } from '../engine/stage';
@@ -271,8 +272,8 @@ export function StageWindow({ s }: { s: GameState }) {
                   const why = o.blocked?.(s, pe.ctx);
                   return (
                     <button class="btn opt" disabled={!!why} key={`${pe.eventId}${i}`} onClick={() => choose(i)}>
-                      {n < 9 && <kbd class="key">{n + 1}</kbd>}{optionLabel(s, o, pe.ctx)}
-                      {(o.hint || why) && <span class="hint">{why ? shutLine(why, hintLine(o.hint?.(s, pe.ctx) ?? '')) : words(eraFactionWords(s, choiceLine(o.hint?.(s, pe.ctx) ?? '')))}</span>}
+                      <span class="opt-say">{n < 9 && <kbd class="key">{n + 1}</kbd>}<span>{optionLabel(s, o, pe.ctx)}</span></span>
+                      {why ? <span class="hint">{shutLine(why, hintLine(o.hint?.(s, pe.ctx) ?? ''))}</span> : o.hint ? <ChoiceFacts parts={readChoice(words(eraFactionWords(s, hintLine(o.hint(s, pe.ctx) ?? ''))), store.prefs.effects)} /> : null}
                     </button>
                   );
                 })}
