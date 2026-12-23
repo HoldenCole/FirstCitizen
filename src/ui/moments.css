@@ -106,7 +106,10 @@ html[data-still] :is(.rg-near > path, .tg-mote, .tg-beam, .tg-birds, .st-art > .
 /* large type on a small desk: the story gets the wide column, and the picture gives up some height */
 @media (min-width: 1100px) and (max-width: 1699px) {
   html:is([data-text="130"], [data-text="150"]) .st:not(.st-one) .st-foot { grid-template-columns: minmax(0, 13rem) minmax(0, 1.25fr) minmax(0, 1fr); gap: 0 1.6rem; padding-left: 26px; padding-right: 26px; }
-  html:is([data-text="130"], [data-text="150"]) .st .st-art { min-height: 45vh; }
+  html[data-text="130"] .st .st-art { min-height: 38vh; } html[data-text="150"] .st .st-art { min-height: 32vh; }
+  /* the names stand whole, one under the other: his own he knows */
+  html:is([data-text="130"], [data-text="150"]) .st-election .st-band { grid-template-columns: minmax(0, 1fr); }
+  html:is([data-text="130"], [data-text="150"]) .st-election:not(:has(.st-us .st-person + .st-person)) .st-us { display: none; }
   html:is([data-text="130"], [data-text="150"]) .st-election .st-side { flex-direction: column; gap: 6px; }
   html:is([data-text="130"], [data-text="150"]) .st-election .st-person { max-width: none; }
 }

@@ -15,6 +15,7 @@ export function person(h: Stagehand, k: WhoKind, [x, y, flip]: Spot, n = 0): str
   const z = h.at(y), put = (d: string, f = 1): string => h.set(d, x, y, z * f, flip), b = h.bearded;
   switch (k) {
     case 'woman': return put(F.woman({ cloth: ['red', 'toga2', 'edge'][n % 3], arm: n % 2 ? 'fold' : 'out', head: n % 2 ? 'veil' : 'hair' }) + h.look(), 0.95);
+    case 'vestal': return put(F.woman({ cloth: 'toga', arm: 'fold', head: 'veil' }) + h.look(), 0.95); // all in white
     case 'girl': return put(F.woman({ cloth: 'toga2', arm: 'fold', head: 'hair' }) + h.look(), 0.78);
     case 'crone': return put(F.woman({ cloth: 'edge', arm: 'out', head: 'veil' }) + staff(28) + h.look(), 0.88);
     case 'old': return put(F.citizen({ cloth: 'toga2', arm: 'out', head: 'bald', beard: b }) + staff(32) + h.look(0, b), 0.96);
@@ -45,6 +46,7 @@ export function object(h: Stagehand, k: ThingKind, [x, y, flip]: Spot): string {
   const p = (d: string, s: number): string => h.set(d, x, y, s, flip);
   switch (k) {
     case 'dog': return p(dog(), 1.7);
+    case 'puppy': return p(dog(), 1.05);
     case 'goose': return p(goose(), 1.7);
     case 'bird': return p(bird(), 1.7);
     case 'hen': return p(hen(), 1.8);

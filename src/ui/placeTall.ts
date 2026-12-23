@@ -265,9 +265,12 @@ const campus: Draw = (v) => {
   for (const [x, y, c, a, f] of [[148, 716, 'toga', 'fold', false], [214, 712, 'toga2', 'out', false], [284, 716, 'toga', 'fold', true], [210, 748, 'toga', 'fold', false], [130, 758, 'edge', 'fold', false], [308, 760, 'toga2', 'fold', true], [212, 800, 'toga2', 'fold', false], [336, 826, 'toga', 'fold', true]] as [number, number, string, 'fold', boolean][]) o += man({ cloth: c, arm: a }, x, y, f);
   return o + CUT + man({ cloth: 'toga', arm: 'out', head: 'bald' }, 244, 878, true) + you(v, 92, 882, 'up');
 };
-const ALTAR = (x: number, y: number, k: number): string => smoke(x, y - 60 * k, k * 1.3) + big(drawn('M -46 0 V -42 H -52 V -52 H 52 V -42 H 46 V 0 Z', 'marble', 1.7) + hatch(rect(16, -42, 30, 42), 'h2') + garland(-44, -36, 88, 9) + drawn('M -20 -52 C -30 -68 -14 -74 -14 -88 C -6 -82 -6 -74 -2 -70 C 2 -80 -2 -88 4 -98 C 8 -84 20 -76 16 -64 C 20 -66 22 -72 22 -76 C 28 -66 24 -56 18 -52 Z', 'sun', 1.2), x, y, k);
+/** the altars are cold from 391; the sheet knows only the ten years it is in */
+const cold = (v: PlaceView): boolean => v.year >= 390;
+const ALTAR = (x: number, y: number, k: number, lit = true): string => (lit ? smoke(x, y - 60 * k, k * 1.3) : '') + big(drawn('M -46 0 V -42 H -52 V -52 H 52 V -42 H 46 V 0 Z', 'marble', 1.7) + hatch(rect(16, -42, 30, 42), 'h2') + (lit ? garland(-44, -36, 88, 9) : '') + (lit ? drawn('M -20 -52 C -30 -68 -14 -74 -14 -88 C -6 -82 -6 -74 -2 -70 C 2 -80 -2 -88 4 -98 C 8 -84 20 -76 16 -64 C 20 -66 22 -72 22 -76 C 28 -66 24 -56 18 -52 Z', 'sun', 1.2) : ''), x, y, k);
 const templeAt: Draw = (v) => {
   let o = sky(v, 580) + F.g(row(-20, 420, 0, 81, 40, 46), 'translate(0 640)') + cypress([[22, 700, 6], [380, 700, 6.4]]) + temple(64, 712, 244, 330, 6, 60) + slabs(708);
+  if (cold(v)) return o + ALTAR(192, 830, 1.5, false) + CUT + you(v, 306, 880, 'fold', true);
   o += ALTAR(192, 830, 1.5) + man({ border: true, arm: 'out', head: 'veil' }, 96, 866) + (v.turn ? man({ cloth: 'toga2', arm: 'pipe' }, 36, 810) : big(F.ox(), 346, 808, 1.8, true));
   return o + CUT + you(v, 306, 880, 'fold', true);
 };
@@ -276,6 +279,7 @@ const steps: Draw = (v) => {
   o += drawn(rect(10, 226, 380, 36), 'marble', 1.7) + drawn(poly([-8, 226], [200, 96], [408, 226]), 'marble', 1.8) + drawn(poly([44, 216], [200, 122], [356, 216]), 'shade', 1.2) + hatch(poly([44, 216], [200, 122], [356, 216]), 'h2', 0.8);
   for (const x of [50, 118, 282, 350]) o += drawn(poly([x - 21, 276], [x + 21, 276], [x + 24, 642], [x - 24, 642]), 'marble', 1.7) + line([-13, -5, 4, 12].map((d) => `M ${x + d} 278 V 640`).join(' '), 1, 0.7) + hatch(poly([x + 5, 276], [x + 21, 276], [x + 24, 642], [x + 6, 642]), 'v') + drawn(rect(x - 28, 262, 56, 14), 'marble', 1.5) + drawn(rect(x - 30, 640, 60, 12), 'marble', 1.5);
   for (let i = 0; i < 7; i++) o += drawn(rect(16 - i * 9, 650 + i * 14, 368 + i * 18, 15), i % 2 ? 'wall' : 'marble', 1.3);
+  if (cold(v)) return o + CUT + man({ cloth: 'toga2', arm: 'fold' }, 262, 672, true, 1.2) + dame({ cloth: 'toga' }, 110, 876) + you(v, 318, 880, 'fold', true);
   o += man({ cloth: 'toga2', arm: 'fold' }, 262, 672, true, 1.2) + ALTAR(196, 852, 1.35) + man({ border: true, arm: 'out', head: 'covered', beard: bearded(v) }, 104, 876) + child(38, 868, 'toga', false, 'out');
   return o + CUT + (v.turn ? dame({ cloth: 'red' }, 256, 846, true) : '') + you(v, 318, 880, 'fold', true);
 };

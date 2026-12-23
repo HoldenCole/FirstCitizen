@@ -135,6 +135,7 @@ html[data-input="keys"] .act-row:focus-visible, html[data-input="pad"] .act-row:
 .modal.modal-picker { display: flex; flex-direction: column; overflow: hidden; }
 .modal-picker > .picker-top { flex: none; } .modal-picker > .picker-list { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; scrollbar-gutter: stable; }
 .modal-picker > .modal-more { display: none; }
+.picker-list.cols .btn.picker-rest-of, .picker-list .btn.picker-rest-of { display: block; text-align: left; }
 .modal-picker .picker-head { scrollbar-gutter: stable; overflow: hidden; }
 
 /* ——— a figure at the top says for a moment what it changed by ——— */
@@ -159,6 +160,8 @@ html[data-input="keys"] .act-row:focus-visible, html[data-input="pad"] .act-row:
 }
 @media (max-width: 720px) {
   .picker-head.faces, .picker-list.cols.faces .btn { grid-template-columns: 46px minmax(0, 1fr) repeat(var(--cols), 3.6rem); gap: 2px 8px; } .picker-list.cols.faces .picker-face { grid-row: auto; }
+  /* what is said of him runs under the figures too: beside them it had room for two words in a line */
+  .picker-list.cols:not(.many) .btn { align-items: start; } .picker-list.cols:not(.many) .picker-rest { width: calc(100% + var(--cols) * (3.6rem + 8px)); }
   .modal-picker .picker-list .btn { padding-left: 0; padding-right: 0; } .picker-list.cols .btn .picker-n { text-align: right; }
 }
 /* where the bar is full, the change stands for a moment in the place of the figure's name */

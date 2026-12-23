@@ -104,7 +104,7 @@ function Node({ s, n, w, face, heir, onMatch }: { s: GameState; n: TreeNode; w: 
   const you = p.id === s.playerId;
   const role = treeRole(s, p, n.mate);
   const office = n.wed ? undefined : bestOffice(p);
-  const ghost = p.id.startsWith(GHOST), when = ghost ? 'dead before this book begins' : p.alive ? `aged ${age(s, p)}` : lifeYears(p);
+  const ghost = p.id.startsWith(GHOST), when = ghost ? 'dead long ago' : p.alive ? `aged ${age(s, p)}` : lifeYears(p);
   if (ghost) return (
     <div class="stemma-node gone" style={{ left: `${n.x}px`, top: `${n.y}px`, width: `${w}px` }} role="img" aria-label={`${fullName(p)}, ${role}, ${when}`}>
       <span class="stemma-face" style={{ height: `${face}px` }} aria-hidden="true"><span class="portrait coin dead stemma-ghost">{p.praenomen.charAt(0)}</span></span>

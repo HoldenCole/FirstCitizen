@@ -23,7 +23,7 @@ import { teacherBonus } from './commerce';
 import { applyWill, dropWill, fertilityBoost, isEmancipated } from './decisionState';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { makePerson } from './newgame';
-import { addOpinion, addRelation, addYears, age, fullName, gentes, log, nextOrdinal, player, playerFamilyMembers, rankOf, shortName, STAT_KEYS, yearLabel, yearsBetween, diesHow, houseHasMasks, WED_AGE } from './util';
+import { addOpinion, addRelation, addYears, age, fullName, gentes, log, nextOrdinal, player, playerFamilyMembers, rankOf, shortName, STAT_KEYS, yearLabel, yearsBetween, diesHow, houseHasMasks, inRomeWords, WED_AGE } from './util';
 import { inheritDynast } from './dynastState';
 import { inheritFollowing } from './followingState';
 import { veiled } from './virgoState';
@@ -763,7 +763,7 @@ function deathScene(s: GameState, pc: Person, heir: Person, heirRel: string, cau
   const ctx: Record<string, string | number> = { deceased: fullName(pc), deadId: pc.id, short: shortName(pc), age: age(s, pc), cause, where: placedByCause(cause, deathPlace(s)) ? '' : deathPlace(s), heirName: shortName(heir), heirRel, heirId: heir.id };
   if (!slow) { const eve = eveOf(s, heir, heirRel, cause); Object.assign(ctx, eve); if (!eve.ev) ctx.o = houseTurn(s, 'subita', 4); return { eventId: 'mors_subita', ctx }; }
   // no two heads of a house are told their end in the same words (engine/domusMemoria.ts, R710)
-  ctx.o = houseLine(s, 'lectus', [0, 1, ...(houseHasMasks(s) && String(ctx.where).includes('Rome') ? [2] : []), 3, 4, 5, 6]); ctx.wv = houseTurn(s, 'will', 4);
+  ctx.o = houseLine(s, 'lectus', [0, 1, ...(houseHasMasks(s) && inRomeWords(ctx.where) ? [2] : []), 3, 4, 5, 6]); ctx.wv = houseTurn(s, 'will', 4);
   ctx.at = andList(bedside(s, heir, heirRel));
   ctx.warnedAt = s.flags.valetudoAt ?? '';
   ctx.warned = s.flags.valetudoSeen ? 1 : 0;

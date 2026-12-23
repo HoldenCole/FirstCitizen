@@ -28,9 +28,11 @@ export function dynastsNow(s: GameState): Person[] {
 export function dynastNow(s: GameState): Person | undefined { const d = dynastsNow(s); return d.length ? pick(s, d) : undefined; }
 /** The man you are attached to, while he lives and is in Rome's affairs. */
 export const myDynast = (s: GameState): Person | undefined => { const p = s.people[s.sflags.dynastOf ?? '']; return p?.alive && !p.exiled ? p : undefined; };
+/** What one man owes another, as people say it. */
+export const turns = (n: number): string => `${['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] ?? n} good turn${n === 1 ? '' : 's'}`;
 /** The ledger: above 0 he owes you, below 0 you owe him. */
 export const ledger = (s: GameState) => s.flags.dynastLedger ?? 0;
-export const moveLedger = (s: GameState, d: number) => { s.flags.dynastLedger = Math.max(-5, Math.min(5, ledger(s) + d)); const p = myDynast(s); return `${p ? shortName(p) : 'his'} ledger ${d >= 0 ? '+' : '−'}${Math.abs(d)} (now ${ledger(s) > 0 ? `he owes you ${ledger(s)}` : ledger(s) < 0 ? `you owe him ${-ledger(s)}` : 'even'})`; };
+export const moveLedger = (s: GameState, d: number) => { s.flags.dynastLedger = Math.max(-5, Math.min(5, ledger(s) + d)); const p = myDynast(s); return `${p ? shortName(p) : 'his'} ledger ${d >= 0 ? '+' : '−'}${Math.abs(d)} (now ${ledger(s) > 0 ? `he owes you ${turns(ledger(s))}` : ledger(s) < 0 ? `you owe him ${turns(-ledger(s))}` : 'even'})`; };
 
 /** The vote-tally line. */
 export function dynastPart(s: GameState): [string, number] | undefined {

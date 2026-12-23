@@ -51,6 +51,8 @@ export interface Person {
   /** Why he feels as he does: remembered reasons (label, points), fading each year. The rest is his house's feeling and older dealings. */
   opMods?: OpinionMod[];
   look?: Look;
+  /** the blood he was first drawn with (ui/looks.ts keepBlood): his face stays his, however his kin change */
+  blood?: number;
   /** The great things you did for him or against him, with the year, kept for life (engine/natura.ts); `to`: the head of your house who did it. */
   deeds?: { y: number; r: string; v: number; to: string }[];
   /** Highest office ever held (office id), used for rank. */

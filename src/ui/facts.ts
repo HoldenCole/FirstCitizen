@@ -53,6 +53,8 @@ const COUNTED = /\b(denarii|money|savings|treasury|share|dowry|loan|price|costs?
 /** One clause as a fact, if it is one. */
 export function factOf(raw: string, mode: Mode): Fact | undefined {
   const t = raw.replace(/[.,;]$/, '').trim(); let label = '', num = '', unit = '', note = '';
+  // what a mishap may cost at the most
+  const most = /^up to (?=[+−]\d)/i.test(t) ? factOf(t.slice(6), mode) : undefined; if (most) return most.label === 'Money' ? { ...most, value: `at most ${most.value}` } : undefined;
   const f = FIGURE_FIRST.exec(t), l = f ? null : LABEL_FIRST.exec(t);
   if (f) {
     num = f[1]; const rest = f[2] ?? '';

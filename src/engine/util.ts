@@ -389,6 +389,8 @@ export function gentes(nomen: string): string {
 
 /** An office held, and not one that is only spoken of: "Messenger to the Consuls", "struck from the Senate by the censors". */
 const MAGISTRATE = /\b(?:consul|praetor|aedile|censor)\b/i;
+/** The words of a place say that it is Rome, and not "away from Rome" (engine/place.ts: a man withdrawn into exile). */
+export const inRomeWords = (where: unknown): boolean => /\bRome\b/.test(String(where)) && !/\b(?:from|outside|near|out of) Rome\b/i.test(String(where));
 /** Has anyone of the player's house held a curule office (and so earned a wax mask in the atrium)? */
 export function houseHasMasks(s: GameState): boolean {
   // a freedman's house has no dead magistrate to make a mask of until his son is dead

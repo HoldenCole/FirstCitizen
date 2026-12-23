@@ -13,7 +13,7 @@ import type { GameState } from './types';
 import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { chance, pick, rand } from './rng';
 import * as fx from './effects';
-import { age, fmtMoney, houseHasMasks, player, shortName, yearLabel, diesHow } from './util';
+import { age, fmtMoney, houseHasMasks, inRomeWords, player, shortName, yearLabel, diesHow } from './util';
 import { isCaptive } from './captiveState';
 import { currentHeir, mortality, playerDies } from './family';
 import { household, SERVANT_NAMES } from './householdState';
@@ -242,7 +242,7 @@ const toYou = (x: unknown): string => String(x ?? '').replace(/\bhis own\b/g, 'y
 const LECTUS_OPEN: Opening[] = [
   { text: (_s, c) => `The end comes ${toYou(c.where)}, ${toYou(c.cause)}. You are ${c.age}.` },
   { text: (_s, c) => `The physicians have stopped arguing. You are ${c.age}, ${toYou(c.where)}, and you are dying, ${toYou(c.cause)}.` },
-  { ok: (s, c) => houseHasMasks(s) && String(c.where).includes('Rome'), text: (_s, c) => `They have moved your bed into the atrium, as the old custom is, so that you die among the masks of the house. You are ${c.age}, and you are dying ${toYou(c.cause)}.` },
+  { ok: (s, c) => houseHasMasks(s) && inRomeWords(c.where), text: (_s, c) => `They have moved your bed into the atrium, as the old custom is, so that you die among the masks of the house. You are ${c.age}, and you are dying ${toYou(c.cause)}.` },
   { text: (_s, c) => `Somebody has moved the lamp, so that it does not shine in your eyes, and somebody else has moved it back, so as to see you. You are ${c.age}. You are dying ${toYou(c.where)}, ${toYou(c.cause)}, and what you would really like is a pear.` },
   { text: (_s, c) => `You have asked what day it is, and they have told you, and you have forgotten it again. You are ${c.age}; that you know. You are dying ${toYou(c.where)}, ${toYou(c.cause)}, and everybody is being extremely polite.` },
   { text: (_s, c) => `It has gone on for so long that the others have had to eat, and one can smell it from here. Fish. You are ${c.age}, and you are dying ${toYou(c.where)}, ${toYou(c.cause)}, and for a moment you are quite hungry.` },
@@ -272,7 +272,7 @@ const LAMENT: [home: string, away: string][] = [
 
 /** The will, the witnesses, and the breath that is left. */
 const WILL: ((s: GameState, c: Ctx) => string)[] = [
-  (s, c) => `Your will lies sealed ${s.year > 391 ? 'in the city archive' : 'in the temple of Vesta'}, and the seven witnesses ${String(c.where).includes('Rome') ? 'are in the house' : 'are at hand'}. There is breath left for one thing more.`,
+  (s, c) => `Your will lies sealed ${s.year > 391 ? 'in the city archive' : 'in the temple of Vesta'}, and the seven witnesses ${inRomeWords(c.where) ? 'are in the house' : 'are at hand'}. There is breath left for one thing more.`,
   (_s, c) => `The seven witnesses have been given wine, and one of them has asked in a whisper how long it is likely to be. The will is sealed, and has been for years. ${c.heirName} is holding your foot, through the blanket, and does not seem to know it. You can say one thing more.`,
   () => 'The seven witnesses stand along the wall in the order of their age. The tallest has hit his head on the lamp. You have made the will, and put it away, and there is nothing in it that will surprise anybody. But there is one thing still that you could say, if you were quick.',
   (_s, c) => `They have read you the will, since the law likes it, and you have nodded where you ought to nod. Seven men have put their rings to it. ${c.heirName} has bent down, close to your mouth, and is waiting; so you had better say something.`,

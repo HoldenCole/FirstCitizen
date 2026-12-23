@@ -393,7 +393,7 @@ ACTIONS.push(
   {
     id: 'petition_religion', name: 'Move the Senate on the Christians', category: 'religion',
     desc: 'The Senate cannot make religious law under the Principate, but it can petition the Princeps, and a consul presiding can make the petition hard to refuse. Ask him to end the persecution and tolerate the Christians, or to enforce the old laws against them.',
-    visible: (s) => imperial(s) && player(s).senator && !!reigningPrinceps(s) && rel(s).christians >= 0.2,
+    visible: (s) => imperial(s) && player(s).senator && !!reigningPrinceps(s) && rel(s).christians >= 0.2 && christianStatus(s) < 4, // theirs is the religion of the state: there is nothing left to ask
     blocked: (s) => (absMonth(s) - (s.flags.religionPetitionAt ?? -1e6) < 24 ? 'You petitioned the Princeps less than two years ago.' : !s.player.inRome ? 'You must be in Rome.' : null),
     odds: (s) => petitionOdds(s, christianStatus(s) <= 1 ? 'tolerate' : 'persecute'),
     arg: {

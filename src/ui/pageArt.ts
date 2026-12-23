@@ -169,9 +169,10 @@ function sea(v: PageView): string {
   return o;
 }
 function altar(v: PageView): string {
+  const cold = v.year >= 390; // the last sacrifices: the sheet knows only the ten years it is in
   let o = open(150, v.season, 8) + tree(420, 178, 1.8) + tree(1190, 178, 1.9) + tree(1240, 182, 2.3) + tree(360, 182, 2.2) + temple(620, 178, 290, 150, 6, 130) + row(-20, 300, 178, 81, 34, 40) + row(1300, 1620, 178, 82, 34, 40) + flags(178);
-  o += line('M 548 190 C 534 160 566 140 548 112 C 536 92 560 76 550 50 M 560 190 C 552 166 578 146 566 122', 6, 0.5, 'smoke') + drawn('M 512 226 V 196 H 508 V 188 H 592 V 196 H 588 V 226 Z', 'marble', 1.6) + hatch(rect(556, 196, 32, 30), 'h2') + fill('M 550 188 c -14 -10 -4 -18 -2 -30 c 5 8 10 10 10 16 c 4 -4 4 -6 4 -8 c 6 10 2 18 -4 22 Z', 'sun');
-  return o + put(F.citizen({ border: true, arm: 'out', head: 'veil' }), 460, 230, 0.86) + put(F.citizen({ cloth: 'toga2', arm: 'pipe' }), 390, 228, 0.8) + put(F.ox(), 660, 230, 0.86, true) + put(F.warrior({ helm: 'bare', shield: 'none', tunic: 'toga2', arm: 'none', stride: 0.6 }), 712, 230, 0.8, true) + you({ ...v, lictors: 0 }, 790, 232, 0.82) + walkers([900, 960, 1020, 1090], 230, 0.76, 85);
+  o += (cold ? '' : line('M 548 190 C 534 160 566 140 548 112 C 536 92 560 76 550 50 M 560 190 C 552 166 578 146 566 122', 6, 0.5, 'smoke')) + drawn('M 512 226 V 196 H 508 V 188 H 592 V 196 H 588 V 226 Z', 'marble', 1.6) + hatch(rect(556, 196, 32, 30), 'h2') + (cold ? '' : fill('M 550 188 c -14 -10 -4 -18 -2 -30 c 5 8 10 10 10 16 c 4 -4 4 -6 4 -8 c 6 10 2 18 -4 22 Z', 'sun'));
+  return o + (cold ? '' : put(F.citizen({ border: true, arm: 'out', head: 'veil' }), 460, 230, 0.86) + put(F.citizen({ cloth: 'toga2', arm: 'pipe' }), 390, 228, 0.8) + put(F.ox(), 660, 230, 0.86, true) + put(F.warrior({ helm: 'bare', shield: 'none', tunic: 'toga2', arm: 'none', stride: 0.6 }), 712, 230, 0.8, true)) + you({ ...v, lictors: 0 }, 790, 232, 0.82) + walkers([900, 960, 1020, 1090], 230, 0.76, 85);
 }
 function tombs(v: PageView): string {
   const s = v.season; let o = open(140, s, 9) + wall(-20, 170, 300, 56) + tower(230, 172, 54, 88) + land(166, 'hill', 9, s);
