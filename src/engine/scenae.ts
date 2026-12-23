@@ -12,7 +12,7 @@ import * as fx from './effects';
 export type Ctx = Record<string, string | number>;
 /** What a choice does. `op` is what the person of the scene thinks of you for it, and `said` how they will remember it. */
 export interface Gain { op?: number; said?: string; money?: number; stress?: number; dignitas?: number; popularity?: number; influence?: number; clients?: number; health?: number; bond?: number; regard?: number;
-  /** what he will be called for it (engine/moresState.ts) */ bent?: Bent; /** …and a word that he sheds by it, so many times over */ unbent?: [Bent, number] }
+  /** what he will be called for it (engine/moresState.ts) */ bent?: Bent; /** …and a word that he sheds by it, so many times over */ unbent?: [Bent, number]; /** how Caesar's people judge his work in the post he holds (R612) */ merit?: number }
 export interface Beat {
   text: string;
   opts: Pick[];
@@ -28,8 +28,8 @@ export interface Pick {
   /** what is remembered of it by the thread (default: its place) */
   k?: string;
 }
-const ORDER = ['money', 'dignitas', 'popularity', 'influence', 'clients', 'health', 'stress', 'bond', 'regard'] as const;
-const NAME: Record<(typeof ORDER)[number], string> = { money: 'denarii', dignitas: 'dignitas', popularity: 'popularity', influence: 'influence', clients: 'clients', health: 'health', stress: 'stress', bond: 'bond with your tent', regard: 'officers\' regard' };
+const ORDER = ['money', 'dignitas', 'popularity', 'influence', 'clients', 'health', 'stress', 'bond', 'regard', 'merit'] as const;
+const NAME: Record<(typeof ORDER)[number], string> = { money: 'denarii', dignitas: 'dignitas', popularity: 'popularity', influence: 'influence', clients: 'clients', health: 'health', stress: 'stress', bond: 'bond with your tent', regard: 'officers\' regard', merit: 'merit in your post' };
 const signed = (n: number): string => `${n < 0 ? '−' : '+'}${Math.abs(n).toLocaleString('en-US')}`;
 const their = (p?: Person): string => (p?.gender === 'f' ? 'her' : 'his');
 const gainWords = (g: Gain | undefined): string => ORDER.filter((k) => g?.[k]).map((k) => (k === 'money' ? `${signed(g![k]!)} denarii` : `${NAME[k]} ${signed(g![k]!)}`)).join(', ');
@@ -47,7 +47,12 @@ export function give(s: GameState, g: Gain | undefined, who?: Person): string[] 
   for (const k of ORDER) {
     const n = g[k];
     if (!n) continue;
-    if (k === 'bond' || k === 'regard') {
+    if (k === 'merit') {
+      const post = s.player.post;
+      if (!post) continue;
+      post.merit = Math.max(0, Math.min(100, post.merit + n));
+      out.push(`${NAME.merit} ${signed(n)}`);
+    } else if (k === 'bond' || k === 'regard') {
       const sol = s.player.soldier;
       if (!sol) continue;
       sol[k] = Math.max(0, Math.min(100, sol[k] + n));

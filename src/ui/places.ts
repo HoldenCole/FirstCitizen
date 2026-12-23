@@ -3,6 +3,8 @@
 // the year, and where the save says the man is (engine/place.ts). What an event says of its place counts first; the man's
 // whereabouts decide what of it can be true (there is no Forum in Spain); and each kind of place has its own fallback.
 import type { GameState } from '../engine/types';
+import { ANNI_SERI } from '../data/anniSeri';
+import { MAGNAE } from '../data/magnaeProvinciae';
 import { airOf } from '../engine/sceneAir';
 import { inFort } from '../engine/castellumState';
 import { placeOf, scenePlace, type Place, type PlaceKind } from '../engine/place';
@@ -112,7 +114,7 @@ const FIXED: Partial<Record<PlaceId, string>> = {
   basilica: 'hora_afer intro_libertus magnus_iudicium will_contested centumviri_claque centumviri_attia trial_speech ftrial_speech civ_challenge senex_querela reditus_sale su_auction qp_old_governor proscription_sale office_day filius_rostra tiro_t_notes soror_fama',
   steps: 'ubi_laeca hora_aemilianus gg_stands echo_son isis_banned hostage_toga hg_tem_triumph calendar_reform consul_year october_horse decian_libellus great_sacrifice feriae gg_decree collega_start throne_day pythia_answer hg_sal_men trib_levy monument',
   field: 'moment_boy moment_track hg_pons_charge hg_cann_horse hw_begins hostage_turns purple_battle cw_battle staff_battle battle_deploy hwc_jugurtha_muthul hwc_lucullus_tigranocerta hwc_hannibal_cannae hwc_hannibal_zama hwc_carrhae_carrhae hwc_dacia_tapae hwc_sertorius_sucro comes_gladius spolia_challenge devotio standard_hurled capt_rout clades_cannae_1 clades_cannae_2 clades_arausio_2 clades_carrhae_2 clades_abritus_1 clades_abritus_2 soldier_battle soldier_fight moment_line moment_scouts cann_zama hg_pist_line hg_pist_field hg_pist_field2 hg_pist_after hg_tzi_field hg_bed_field hg_mar_kin stage_stand stage_shock hg_st_bones hg_fin_field hg_fin_phil2 burial_field hg_zam_lanes hg_zam_line hg_ale_outer hg_fin_fourth',
-  hall: 'annus_prov ripa_nile comes_census case_banker case_boundary case_citizen_killed case_king case_publicani case_citizenship ripa_hides ripa_centmarket post_egypt governor_arrival fin_levy fin_march fin_lend conventus_tour conventus_case conventus_appeal vicinus_market vicinus_ask vicinus_raid tumultus_latrones tumultus_index tumultus_incursio ripa_subsidy ripa_crafts ripa_maeatae pverdict_promise christians_accused mig_ask mig_refugium post_embassy ripa_trader ripa_bride',
+  hall: 'annus_prov ripa_nile comes_census case_banker case_boundary case_citizen_killed case_king case_publicani case_citizenship ripa_hides ripa_centmarket post_egypt governor_arrival fin_levy fin_march fin_lend conventus_tour conventus_case conventus_appeal vicinus_market vicinus_ask vicinus_raid tumultus_latrones tumultus_index tumultus_incursio ripa_subsidy ripa_crafts ripa_maeatae pverdict_promise christians_accused mig_ask mig_refugium post_embassy ripa_trader ripa_bride magna_post magna_after',
   prison: 'capt_life capt_peril_longinus pirates_caught jugurtha_prison capt_season board_execution hg_dec_prison hg_tri_wall hg_med_numantia hg_med_jerusalem',
   yard: 'hg_pun_ring hora_macedonicus hora_fabius coni_oath fundus_limen ripa_horse hg_st_chisel aevi_remus aevi_remus_2 aevi_thermae aevi_thermae_2 aevi_nasus aevi_nasus_2',
   comitium: 'gr_again legatio_libera pact_broken adulatio_freedman gr_hissed hortensia_levy hg_cat_clivus dictator_term_ends favour_called vis_prusias silanian damnatio officium_vote asian_rebate hg_fin_pyre',
@@ -130,6 +132,9 @@ const FIX = new Map(Object.entries(FIXED).flatMap(([p, ids]) => ids.split(' ').m
 
 /** a matter told in several scenes under one id: each has its own ground, known by its title (data/vitae.ts) */
 const BEAT: Record<string, PlaceId> = {
+  // the great posts (engine/magnaeProvinciae.ts) and the further scenes of the later years (R612): each scene names its own ground
+  ...Object.fromEntries(MAGNAE.flatMap((x) => [...x.scenes.map((y): [string, PlaceId] => [`magna_post ${y.title}`, y.place]), [`magna_after ${x.after.title}`, x.after.place] as [string, PlaceId]])),
+  ...Object.fromEntries(ANNI_SERI.map((x): [string, PlaceId] => [`serus ${x.title}`, x.place as PlaceId])),
   // a plot against a man who is nobody yet (engine/insidiae.ts, R597)
   'insidiae Something They Have Heard': 'forum', 'insidiae On the Wall by the Fountain': 'street', 'insidiae Say It to My Face': 'dinner', 'insidiae A Man Asking About You': 'street', 'insidiae Your Own Handwriting': 'desk', 'insidiae The Whole of It, Today': 'basilica',
   'insidiae Two Places at Once': 'camp', 'insidiae Under Your Blanket': 'mess', 'insidiae In Front of the Tent': 'camp',
@@ -199,7 +204,7 @@ const ERRAND: [RegExp, PlaceId][] = [[/finds you in the Forum and draws/, 'forum
 const saidIn = (e: Told): PlaceId | undefined => { const l = SAID[e.id] ?? (e.id.startsWith('tiro_t_') ? ERRAND : undefined); if (!l) return undefined; const t = strip(e.text).trim(); return l.find(([re]) => re.test(t))?.[1]; };
 /** told away from Rome of ground that a man in his state has not (HERE), and yet he stands on it: a prisoner marched
  *  through Rome, an inn by the road, the queen's palace at Alexandria */
-const THERE: ReadonlySet<string> = new Set(['annus_prov', 'capt_home', 'iter_caupona', 'comes_circus', 'comes_herodes', 'comes_indi', 'comes_stragulum', 'hg_cic_plancius', 'novicius_vibo', 'colq_alexandria', 'colq_osroes', 'colq_kings', 'edge_samos', 'vis_tricennalia', 'iter_viator', 'iter_latrones', 'iter_diploma', 'hg_fin_dinner', 'colq_persae', 'contub_home', 'hg_tib_ashes']);
+const THERE: ReadonlySet<string> = new Set(['annus_prov', 'magna_post', 'magna_after', 'capt_home', 'iter_caupona', 'comes_circus', 'comes_herodes', 'comes_indi', 'comes_stragulum', 'hg_cic_plancius', 'novicius_vibo', 'colq_alexandria', 'colq_osroes', 'colq_kings', 'edge_samos', 'vis_tricennalia', 'iter_viator', 'iter_latrones', 'iter_diploma', 'hg_fin_dinner', 'colq_persae', 'contub_home', 'hg_tib_ashes']);
 /** what is done on the Campus by others than voters goes on there after the elections have left it, and the Senate house is no picture of it */
 const NO_VOTE: ReadonlySet<string> = new Set(['prodigy_noticed']);
 const NIGHT = /\b(at night|by night|midnight|that night|first night|tonight|this night|in the night|after dark|in the dark|before dawn|before it is light|by lamplight|lamp-?light|the lamps|by torchlight|torches|the moon\b|moonlight|cannot sleep|you wake|(wet|dark|cold|clear|bright|black|bad|long|sleepless|winter|summer)('s)? night|dark already|you dream (that )?you)\b/i;

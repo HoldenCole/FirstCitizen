@@ -77,7 +77,7 @@ hn_cicero_exile sb_cinna inimAt inimN keepsakeN causaN capToldIn libKinEndAt lib
 `);
 export const KEPT_SFLAGS = list(`
 cosYear_* cosSeri
-memorySettled vowHis raised_* provSeen
+memorySettled vowHis raised_* provSeen magnaSeen
 hw_mithridates hwc_numantia_fall hwc_numantia_wall hwc_sertorius_perperna
 fastiOut_* toldPrinceps
 throneTold nurseDead libKin libKinId libPatron battleDeploySeen
