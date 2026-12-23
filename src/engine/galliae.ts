@@ -76,6 +76,9 @@ export function holderNow(s: GameState, r: MapRegion, year = s.year): string | u
   return apart(s, WITH[r.id] ?? r.id) === 'galliae' ? o : 'rome';
 }
 
+/** From 30 BC no senator set foot in Egypt without the emperor's leave (Tacitus, Annals 2.59): a knight governed it, until the
+ *  provinces were made over at the end of the third century. */
+export const senatorsShut = (s: GameState, prov: string): boolean => prov === 'aegyptus' && s.year < 284;
 const EASTERN = new Set(['asia', 'syria', 'cilicia', 'aegyptus', 'macedonia', 'moesia', 'dacia']);
 const MAXENTIAN = new Set(['italia', 'gallia_cisalpina', 'sicilia', 'sardinia', 'africa']);
 /** The emperors the game seats at Rome who never had the East in their gift. */

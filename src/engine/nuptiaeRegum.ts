@@ -28,7 +28,7 @@ import type { Exterus, GameState } from './types';
 import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from './events';
 import * as fx from './effects';
 import { clamp } from './rng';
-import { log, player, sgn, yearLabel, inHand } from './util';
+import { designateBar, log, player, sgn, yearLabel, inHand } from './util';
 import { atWarWithRome, foreignOf, foreignView, powersNow, rulerNow } from './foreignState';
 import { POWER_DEFS, atSeat, footingIn, rulerIn, seatIn } from '../data/powers';
 import { BONDS, type BondDef } from '../data/alliances';
@@ -229,7 +229,8 @@ export function weddingBar(s: GameState, c: Ctx): string | null {
   if (s.princepsId === s.playerId) return 'Caesar does not cross the sea for a king\'s wedding: he sends a gift.';
   if ((s.sflags.seasonAt && s.sflags.seasonWho === s.playerId) || s.sflags['nup:at']) return 'You are abroad already.';
   if (pc.currentOffice) return 'You hold an office: it keeps you in Rome until your year is out.';
-  if (Object.values(s.electedNext ?? {}).some((ids) => ids.includes(s.playerId))) return 'You are elected to office for next year: a magistrate-designate stays in Rome.';
+  const elect = designateBar(s);
+  if (elect) return elect;
   if (s.player.candidacy) return 'You are standing for office: a candidate is seen in the Forum, not at a king\'s feast.';
   if (serving(s)) return 'You are in Rome\'s service, and it keeps you where it sent you.';
   if (s.player.trial) return 'You have a case before the courts: it will not wait for you.';

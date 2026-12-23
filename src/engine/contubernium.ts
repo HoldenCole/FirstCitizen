@@ -284,7 +284,7 @@ function howDied(s: GameState, c: Ctx, p: Person | undefined): string {
     `A cut on the hand from a pruning hook, nothing at all, that went black in a week.`,
   ), seed);
   return seeded([
-    `Old age, the doctors say, as if that were an illness. ${cap(she)} grew smaller all winter, and went in ${her} sleep in the month of the Parentalia.`,
+    `Old age, the doctors say, as if that were an illness. ${cap(she)} grew smaller ${winter ? 'all winter' : 'every month'}, and went in ${her} sleep${m === 1 ? ' in the month of the Parentalia' : ''}.`,
     `A stroke at the baths. ${cap(she)} could not speak afterwards, only look${there ? ' at you' : ''}, for nine days.`,
     `The old cough, which ${she} always said was nothing, took ${himOf(rel)} in a week of cold rain.`,
     `${cap(she)} fell on the stair and broke the hip, and lay two months, and was not cross with anyone, which is how the house knew.`,

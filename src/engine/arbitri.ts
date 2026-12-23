@@ -28,7 +28,7 @@ import { caesarName, REGARD } from './convivaCaesar';
 import { isAmicus } from './amicusCaesaris';
 import { living } from './arcs';
 import { restKey } from './foreignWars';
-import { addOpinion, age, fmtMoney, log, player, rankOf, shortName, stat, yearLabel } from './util';
+import { addOpinion, age, designateBar, fmtMoney, log, player, rankOf, shortName, stat, yearLabel } from './util';
 import { clamp } from './rng';
 import * as fx from './effects';
 import { crossingHint } from './praedones';
@@ -281,6 +281,8 @@ function seatBlocked(s: GameState): string | null {
   const pc = player(s);
   if (s.player.candidacy) return 'You are standing for office this year, and a candidate does not leave Rome.';
   if (pc.currentOffice) return 'You hold office this year, and a magistrate does not leave Rome on the Senate\'s errands.';
+  const elect = designateBar(s);
+  if (elect) return elect;
   if (s.player.trial) return 'A case against you waits in the courts.';
   return null;
 }

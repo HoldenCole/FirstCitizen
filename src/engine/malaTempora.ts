@@ -2,7 +2,7 @@
 // do, and four things that belong to such a month alone. The dates and the words are data/malaTempora.ts. A leaf of state
 // here; the actions are engine/malaActiones.ts.
 import type { GameState } from './types';
-import { BAD, DUTY_AFTER, DUTY_IN, NOT_NOW, STILL, type Bad } from '../data/malaTempora';
+import { BAD, CINNA, DUTY_AFTER, DUTY_IN, NOT_NOW, STILL, type Bad } from '../data/malaTempora';
 import { fastiOnRails } from './fasti';
 import { age, player } from './util';
 
@@ -26,10 +26,11 @@ export const stillDone = (s: GameState, id: string): boolean => id.startsWith('m
 export function dutyThen(s: GameState): string | undefined {
   if (!s.player.inRome) return undefined;
   const w = worst(s);
-  if (w) return DUTY_IN[w.kind][s.month % DUTY_IN[w.kind].length];
+  if (w) { const l = w.id === 'cinna' ? CINNA.in : DUTY_IN[w.kind]; return l[s.month % l.length]; }
   if (!fastiOnRails(s)) return undefined;
   const t = now(s), b = BAD.find((x) => t > o(x.shut[1]) && t <= o(x.shut[1]) + 4);
-  return b && DUTY_AFTER[b.kind][s.month % DUTY_AFTER[b.kind].length];
+  const l = b && (b.id === 'cinna' ? CINNA.after : DUTY_AFTER[b.kind]);
+  return l && l[s.month % l.length];
 }
 /** Where the emperor's people were who read the reports: the Palatine, Milan from about 291, Ravenna from 402. */
 export const courtSeat = (s: GameState): string => (s.year < 291 ? 'the Palatine' : s.year < 402 ? 'the court' : 'Ravenna');

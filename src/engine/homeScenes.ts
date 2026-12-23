@@ -10,6 +10,7 @@
 // scene here if its text sets it in his house or in the city; leave it out if it can be true anywhere.
 import type { GameState, PendingEvent } from './types';
 import { isCaptive } from './captiveState';
+import { triumphWaits } from './triumphState';
 
 /** Not kept at all: whatever queued it will queue it again when he is home (a trial waits for him: turn.ts). */
 const GONE = -1;
@@ -20,7 +21,7 @@ const SEASON = 6;
 const LONG = 40;
 
 const HOME: Record<number, string[]> = {
-  [GONE]: ['trial_day', 'trial_speech', 'trial_verdict', 'fest_saturnalia', 'fest_megalesia', 'compitalia', 'october_horse'],
+  [GONE]: ['trial_day', 'trial_speech', 'trial_verdict', 'fest_saturnalia', 'fest_megalesia', 'fest_parentalia', 'fest_lupercalia', 'compitalia', 'october_horse'],
   // told of this month's business in Rome: stale by the time he is home from anywhere far
   [SOON]: ['magnus_iudicium', 'magnus_repulsa', 'bribe_offer', 'favour_called', 'trib_levy', 'jugurtha_commission', 'jury_duty', 'contio_called', 'theatre_verdict', 'sententia_first', 'rival_invective',
     'haruspices', 'mask_funeral', 'promise_ask', 'grain_riot', 'chariot_races', 'vestal_scandal', 'court_dinner', 'plague', 'fever', 'allied_envoys', 'philosopher',
@@ -40,10 +41,14 @@ const HOME: Record<number, string[]> = {
     'insula_cracks', 'fire_insula', 'library_offer', 'hospitium_offer', 'bailiff_caught', 'omens_questioned', 'calumnia', 'laud_return',
     'nuptiae_petitio', 'soror_sponsalia', 'soror_fama', 'daughter_heart', 'son_freedwoman', 'idom_son_rumour', 'elder_pupil', 'hospitium_visit', 'freedman_fortune', 'fama_name',
     'acq_back_client', 'acq_back_poet', 'acq_back_centurion', 'acq_back_informer',
-    'father_line', 'alimenta', 'episc_hearing', 'episc_asylum', 'episc_penance', 'episc_manumit', 'follis_census', 'treasure', 'profugus_filius'],
+    'father_line', 'alimenta', 'episc_hearing', 'episc_asylum', 'episc_penance', 'episc_manumit', 'follis_census', 'treasure', 'profugus_filius',
+    // boyhood at home: not to a boy at his books in Athens or at Rhodes (engine/childhood.ts)
+    'child_bully', 'child_fever', 'child_whisper', 'child_triumph', 'child_famous', 'child_friend_dinner', 'child_lost', 'child_dog', 'child_nurse', 'child_omen', 'child_stepfather', 'child_masks', 'child_tablet', 'child_prodigy'],
   // (the two trial scenes go when the trial does, by their own `valid`, and the trial waits for him: turn.ts)
   [LONG]: ['trial_friend', 'trial_terms', 'promise_due', 'faction_leader', 'sec_slave', 'christian_household', 'horoscope_found', 'mask_titulus', 'maiden_speech', 'senate_enrolled', 'horoscope_cast',
-    'hostage_toga', 'memoria_hostage_gift', 'heir_calls', 'father_match', 'father_debts', 'profugus_reditus', 'tutela_year', 'tutela_account', 'witness_returns', 'foster_freedom', 'foster_savings', 'foster_heir'],
+    'hostage_toga', 'memoria_hostage_gift', 'heir_calls', 'father_match', 'father_debts', 'profugus_reditus', 'tutela_year', 'tutela_account', 'witness_returns', 'foster_freedom', 'foster_savings', 'foster_heir',
+    // his own temple: he sits with the builders and lays his own hand on the doorpost (engine/templeVow.ts asks again if it lapses)
+    'temple_bids', 'temple_trouble', 'temple_dedication'],
 };
 /** Each scene set in his house or in the city, and the months it is kept for him. */
 export const HOME_SCENES: ReadonlyMap<string, number> = new Map(Object.entries(HOME).flatMap(([months, ids]) => ids.map((id) => [id, Number(months)] as [string, number])));
@@ -69,6 +74,7 @@ const holds = (s: GameState, pe: PendingEvent) => monthsKept(s, pe) !== undefine
 
 /** Take the scenes he is too far away for out of the queue and keep them. A scene of a kind already kept replaces it. */
 export function holdHomeScenes(s: GameState): void {
+  triumphWaits(s);
   if (s.player.inRome || !s.pending.some((pe) => monthsKept(s, pe) !== undefined)) return;
   for (const pe of s.pending) {
     const months = monthsKept(s, pe);

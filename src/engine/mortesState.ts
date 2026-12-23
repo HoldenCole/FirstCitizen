@@ -31,7 +31,7 @@ function meets(s: GameState, n: Need): boolean {
     case 'trade': return home && ((p.ventures?.length ?? 0) > 0 || p.calling?.id === 'mercator');
     case 'horse': return home && age(s, pc) < 60 && (!!pc.senator || !!s.flags.equestrian);
     case 'friend': { const f = bestFriend(s); return home && !!f && !f.exiled; }
-    case 'road': return !pc.exiled && !p.soldier && !p.command && !p.post && !isCaptive(s);
+    case 'road': return p.inRome && !pc.exiled && !p.soldier && !p.command && !p.post && !isCaptive(s);
     case 'chair': return !p.soldier && (!!p.post || !!p.command);
     case 'tent': return !!p.soldier || !!p.command;
     case 'exile': return !!pc.exiled && !isCaptive(s);

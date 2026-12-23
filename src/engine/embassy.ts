@@ -25,7 +25,7 @@ const pct = (p: number) => `${Math.round(p * 100)}%`;
 const sg = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
 const num = (n: number) => (n < 0 ? `−${-n}` : `${n}`);
 /** The old kings, for a year when no power's quarrel fits (and for scenes queued before the powers existed). */
-const KINGS = ['the king of Syria, whose army is three days from Alexandria', 'the king of Pontus, who has crossed into Cappadocia', 'the king of Numidia, who is besieging a city of Rome’s allies', 'the king of Armenia, who has taken a province of the Parthians and wants another'];
+const KINGS: [number, number, string][] = [[-202, -169, 'the king of Syria, whose army is three days from Alexandria'], [-112, -89, 'the king of Pontus, who has crossed into Cappadocia'], [-118, -106, 'the king of Numidia, who is besieging a city of Rome’s allies'], [-88, -70, 'the king of Armenia, who has taken a province of the Parthians and wants another']];
 /** The circle in the sand: your oratory and your fame against a king's pride. */
 export const circleOdds = (s: GameState) => Math.min(0.85, 0.3 + stat(player(s), 'oratory') * 0.025 + Math.min(0.25, player(s).dignitas / 2000));
 /** What the embassy does at the king's court: his people's attitude to Rome, and his regard for you. */
@@ -84,10 +84,11 @@ export function embassyMonthly(s: GameState): void {
   if (s.gameOver || pc.exiled || s.pending.length || !s.player.inRome || s.player.command || onThrone(s)) return; // kings send to Caesar, and Caesar sends other men
   if (!aetasQuiet(s) || age(s, pc) < 55 || !hasHeld(pc, 'consul')) return;
   if (s.stats.monthsPlayed - (s.flags.embassyAt ?? -99) < 60 || !chance(s, 0.02)) return;
+  const targets = embassyTargets(s), kings = KINGS.filter(([a, b]) => s.year >= a && s.year <= b).map((x) => x[2]);
+  if (!targets.length && !kings.length) return; // no king is on the march this year
   s.flags.embassyAt = s.stats.monthsPlayed;
-  const targets = embassyTargets(s);
   const t = targets.length ? pick(s, targets) : undefined;
-  const ctx: Ctx = t ? { pid: t.pid, ruler: rulerNow(s, t.pid)!, ...(t.foe ? { foe: t.foe } : {}) } : { king: pick(s, KINGS) };
+  const ctx: Ctx = t ? { pid: t.pid, ruler: rulerNow(s, t.pid)!, ...(t.foe ? { foe: t.foe } : {}) } : { king: pick(s, kings) };
   ctx.o = rollOpening(s, 'elder_embassy', OPEN, ctx);
   s.pending.push({ eventId: 'elder_embassy', ctx });
 }

@@ -118,7 +118,7 @@ export function loansMonthly(s: GameState, lines: string[]): number {
       lines.push(`${p ? shortName(p) : 'A debtor'} is dead; his heirs settle his debt to you at ${fmtMoney(back)} of ${fmtMoney(l.amount)}.`);
       continue;
     }
-    if (s.month === 0 && chance(s, defaultChance(s)) && !s.pending.some((e) => e.eventId === 'debtor_default')) s.pending.push({ eventId: 'debtor_default', ctx: { id: p.id } });
+    if (s.month === 0 && chance(s, defaultChance(s)) && !p.hist && !realMan(s, p) && !s.pending.some((e) => e.eventId === 'debtor_default')) s.pending.push({ eventId: 'debtor_default', ctx: { id: p.id } });
   }
   return income;
 }

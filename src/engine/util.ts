@@ -413,6 +413,9 @@ export const hasWife = (s: GameState): boolean => { const pc = s.people[s.player
 
 /** You hold the throne under the Principate: no one sues you, lends to you, or sells you a trade (engine/courts.ts,
  *  creditors.ts, commerce.ts), and a line that says "Caesar" did a thing means you. */
+/** Elected, and not yet in office: a magistrate-designate stays in Rome until his year begins. */
+export const designate = (s: GameState): boolean => Object.values(s.electedNext ?? {}).some((ids) => ids.includes(s.playerId));
+export const designateBar = (s: GameState): string | null => (designate(s) ? 'You are elected to office for next year: a magistrate-designate stays in Rome.' : null);
 export const isPrinceps = (s: GameState): boolean => imperialNames(s) && s.princepsId === s.playerId;
 /** The colleagues of the tetrarchy, Caesars and Augusti beside the man the game seats as Princeps, and the year from
  *  which each wore the purple (by data/contemporaries.ts key). */

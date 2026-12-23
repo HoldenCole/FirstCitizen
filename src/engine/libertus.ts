@@ -468,7 +468,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   lib_candida: {
-    id: 'lib_candida', image: '🗳', title: (s, c) => (Number(c.won) ? `${s.people[String(c.pid)]?.praenomen ?? 'Your Son'} Has a Chair of Office` : 'The White Toga'),
+    id: 'lib_candida', image: '🗳', title: (s, c) => (Number(c.won) ? `${s.people[String(c.pid)]?.praenomen ?? 'Your Son'} Has ${/consul|praetor|aedile/.test(String(c.office)) ? 'a Chair of Office' : 'an Office'}` : 'The White Toga'),
     valid: (s, c) => mine(s) && !!s.people[String(c.pid)]?.alive,
     text: (s, c) => { const k = s.people[String(c.pid)]; return Number(c.won)
       ? `${fullName(k)} is ${officeName(c)}. You have said it to the man who sells you fish. You have said it to a mule.\n\nThis morning he goes down to the Forum with his attendants, and people move aside for him, and you are among the people. In all your life you never heard of a law that let you stand where he is standing. You had only to stay alive, and be free, and have him.`

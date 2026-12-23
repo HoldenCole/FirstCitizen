@@ -43,7 +43,7 @@ export interface Aulicus {
   letter?: { to: string; t: string; from?: number; till?: number };
   /** what became of him, told to a house that knew him in the year `y` (the year after his last at court when absent):
    *  dead, fallen, gone from the court, or still in his place after the king's death */
-  end?: { how: 'dies' | 'falls' | 'leaves' | 'keeps'; t: string; y?: number };
+  end?: { how: 'dies' | 'falls' | 'leaves' | 'keeps'; t: string; y?: number; /** it came of Caesar's war at Alexandria: not told in a game that never had it */ caesar?: true };
 }
 
 /** A court with a cast: the power, the rulers it serves (by their names in the dated lists), the years it has three or
@@ -238,22 +238,22 @@ const POTHINUS: Aula = {
     { key: 'pothinus', name: 'Pothinus', power: 'ptolemies', role: 'minister', who: 'the eunuch who rules for the boy king Ptolemy', from: -51, to: -48, born: -90, till: -48, stance: -20, sway: 0.9, rival: ['ganymedes', 'arsinoe4'],
       wants: 'wants the boy king to rule alone, without his sister Cleopatra',
       letter: { to: 'rome', t: 'for the Senate, in the boy king\'s name, asking Rome to own him as sole king' },
-      end: { how: 'dies', y: -47, t: 'Pothinus, the eunuch who ruled for the boy king, has been put to death on Caesar\'s order' } },
+      end: { how: 'dies', y: -47, t: 'Pothinus, the eunuch who ruled for the boy king, has been put to death on Caesar\'s order', caesar: true } },
     // Achillas, the king's general, who with Septimius killed Pompey (Plutarch, Pompey 77–79; Caesar, Civil War 3.104),
     // killed on Arsinoe's order by Ganymedes (Alexandrian War 4)
     { key: 'achillas', name: 'Achillas', power: 'ptolemies', role: 'general', who: 'the captain of the king\'s army', from: -49, to: -48, born: -90, till: -48, stance: -30, sway: 0.6, rival: ['ganymedes'],
       wants: 'wants the army paid, and no Roman legions in Egypt',
-      end: { how: 'dies', y: -47, t: 'Achillas, the king\'s general, has been killed on Arsinoe\'s order, and her eunuch Ganymedes leads the army in his place' } },
+      end: { how: 'dies', y: -47, t: 'Achillas, the king\'s general, has been killed on Arsinoe\'s order, and her eunuch Ganymedes leads the army in his place', caesar: true } },
     // Theodotus of Chios, the boy king's teacher of rhetoric, who counselled the murder of Pompey and fled Egypt after
     // (Plutarch, Pompey 77, 80)
     { key: 'theodotus', name: 'Theodotus', power: 'ptolemies', role: 'tutor', who: 'of Chios, the rhetor who teaches the boy king', from: -50, to: -48, born: -95, till: -42, stance: -10, sway: 0.5,
       wants: 'wants to be the man the boy king listens to',
-      end: { how: 'leaves', y: -47, t: 'Theodotus of Chios, who counselled the murder of Pompey, has fled Egypt' } },
+      end: { how: 'leaves', y: -47, t: 'Theodotus of Chios, who counselled the murder of Pompey, has fled Egypt', caesar: true } },
     // Arsinoe IV, the king's younger sister, who fled to the army and was hailed queen, taken by Caesar and led in his
     // triumph at Rome (Alexandrian War 4, 33; Dio 43.19)
     { key: 'arsinoe4', name: 'Arsinoe', rec: 'Arsinoe, sister of Ptolemy XIII', power: 'ptolemies', role: 'sister', she: true, who: 'the king\'s younger sister', from: -50, to: -48, born: -68, till: -41, stance: -20, sway: 0.3, rival: ['pothinus'],
       wants: 'wants a crown of her own',
-      end: { how: 'leaves', y: -47, t: 'Princess Arsinoe fled the palace to the army and was hailed queen; when the war was lost Caesar took her, to walk in his triumph at Rome' } },
+      end: { how: 'leaves', y: -47, t: 'Princess Arsinoe fled the palace to the army and was hailed queen; when the war was lost Caesar took her, to walk in his triumph at Rome', caesar: true } },
     // Ganymedes, the eunuch who brought Arsinoe up (Alexandrian War 4)
     { key: 'ganymedes', name: 'Ganymedes', power: 'ptolemies', role: 'tutor', who: 'the eunuch who brought up the princess Arsinoe', from: -49, to: -48, born: -85, till: -47, stance: -40, sway: 0.4, rival: ['achillas', 'pothinus'],
       wants: 'wants the princess on a throne, and himself behind it' },

@@ -59,8 +59,12 @@ export function templeMonthly(s: GameState): void {
     s.flags.templeNatalis = s.year;
     log(s, `The birthday of your temple of ${s.sflags.templeDone ?? 'the god'}: the priests sacrifice in your house's name. ${fx.dignitas(s, 1)}`, 'good');
   }
-  if (!s.sflags.templeGod || s.pending.length) return;
-  const st = stage(s);
+  // the work waits for him: he sits with the builders, and lays his own hand on the doorpost
+  if (!s.sflags.templeGod || s.pending.length || !s.player.inRome) return;
+  const st = stage(s), put = (id: string) => !!s.held?.some((h) => h.eventId === id);
+  if (st === 2 && !s.sflags.templeBid && !put('temple_bids')) { s.pending.push({ eventId: 'temple_bids', ctx: {} }); return; } // put by while he was abroad, and lapsed
+  if (st === 2 && put('temple_bids')) return;
+  if (st === 4) { if (!put('temple_dedication')) s.pending.push({ eventId: 'temple_dedication', ctx: { omen: 0 } }); return; }
   if (st === 1 && since(s) >= 3) { next(s, 2); s.pending.push({ eventId: 'temple_bids', ctx: {} }); return; }
   if (st === 2 && since(s) >= 18) {
     next(s, 3);

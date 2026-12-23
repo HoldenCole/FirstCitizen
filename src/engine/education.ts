@@ -6,7 +6,7 @@ import type { GameState, Person, StatKey } from './types';
 import { idesCame } from './timeline';
 import { COURSES, type CourseDef } from '../data/schools';
 import { clamp } from './rng';
-import { age, fmtMoney, log, player, shortName, stat, STAT_NAMES } from './util';
+import { age, designateBar, fmtMoney, log, player, shortName, stat, STAT_NAMES } from './util';
 import { isWard } from './childState';
 import { onThrone } from './whoNow';
 import { TRAITS } from '../data/traits';
@@ -47,6 +47,7 @@ export function courseBlocked(s: GameState, id: string): string | null {
   if (c.to !== undefined && s.year > c.to) return `Nobody goes to ${c.abroad} for it now. The famous chairs of rhetoric are at Athens.`;
   if (c.school && diplomas(s).some((d) => COURSES[d]?.school)) return 'You already belong to a school of philosophy.';
   if (c.abroad && (pc.currentOffice || s.player.command || s.player.candidacy || s.player.staffPost)) return `Not while you hold office, a command or a candidacy: ${c.abroad} is far from the Forum.`;
+  if (c.abroad && designateBar(s)) return designateBar(s);
   if (c.abroad) return abroadBlocked(s, c);
   return null;
 }
@@ -111,6 +112,7 @@ export function attendBlocked(s: GameState): string | null {
   if (s.player.soldier) return 'You are serving in the ranks.';
   if (!c.abroad && (!s.player.inRome || player(s).exiled)) return 'Your teachers are in Rome.';
   if (c.abroad && (player(s).currentOffice || s.player.command || s.player.candidacy || s.player.staffPost)) return `Not while you hold office, a command or a candidacy: ${c.abroad} is far from the Forum.`;
+  if (c.abroad && designateBar(s)) return designateBar(s);
   // the lessons are given in the course's city, to a man who is there (R483)
   if (c.abroad && !studyingAt(s)) return `Your teachers are in ${c.abroad}, and you are ${placeOf(s).where}.`;
   return null;

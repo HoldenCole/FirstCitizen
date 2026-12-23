@@ -53,3 +53,6 @@ export function auditBailiff(s: GameState): void {
   if (!b?.thief || (s.flags.skimmed ?? 0) < 500) return;
   if (chance(s, 0.25 + stat(player(s), 'stewardship') * 0.03) && !s.pending.some((e) => e.eventId === 'bailiff_caught')) s.pending.push({ eventId: 'bailiff_caught', ctx: { id: b.id, sum: s.flags.skimmed ?? 0 } });
 }
+
+/** The names in use in the house: a freedman keeps his own at the end of his master's, and nobody else is given it. */
+export const namesTaken = (s: GameState): Set<string> => new Set((s.player.household ?? []).flatMap((x) => [x.name, x.name.split(' ').pop()!]));

@@ -11,7 +11,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { OFFICES, officeship } from '../data/offices';
-import { eligibility, seatPlayer, threeHold, winChance } from './elections';
+import { eligibility, holders, seatPlayer, threeHold, winChance } from './elections';
 import { figure, isAlive } from './timeline';
 import { pollYear, sincePolls, votedYear } from './romanYear';
 import { chance, clamp } from './rng';
@@ -30,8 +30,7 @@ export function threeMan(s: GameState, k: Who): Person | undefined {
 /** Does he still hold his third of the state? */
 export function holdsHisThird(s: GameState, k: Who): boolean {
   if (!threeHold(s)) return false;
-  if (k === 'lepidus') return s.year < -36 || (s.year === -36 && s.month < 8);
-  if (k === 'antony' && (s.year > -32 || (s.year === -32 && s.month >= 5))) return false;
+  if (!holders(s).includes(k)) return false;
   return !figure(s, k) || isAlive(s, k);
 }
 
@@ -152,7 +151,7 @@ function suffect(s: GameState): string {
 
 ACTIONS.push({
   id: 'tres_ask', name: 'Ask One of the Three for an Office', category: 'politics',
-  desc: 'Nobody votes. Antony, Lepidus and the young Caesar write the lists of magistrates between them, years ahead, and what one has promised another may forget. Each has his price, and to ask one of them is noticed by the others. The money is paid only if he says yes.',
+  desc: 'Nobody votes. The men who hold the state write the lists of magistrates between them, years ahead, and what one has promised another may forget. Each has his price, and to ask one of them is noticed by any other. The money is paid only if he says yes.',
   nameNow: (s) => (WHO.filter((k) => holdsHisThird(s, k)).length > 2 ? 'Ask One of the Three for an Office' : holdsHisThird(s, 'antony') ? 'Ask Antony or Caesar for an Office' : 'Ask Caesar for an Office'),
   visible: (s) => threeHold(s) && !player(s).exiled && s.princepsId !== s.playerId,
   blocked: (s) => (s.sflags.tresFrom ? `You have ${THREE_NAME[s.sflags.tresFrom as Who]}'s promise already.` : may(s).length ? null : 'You are not of an age or a standing to be given any office yet.'),

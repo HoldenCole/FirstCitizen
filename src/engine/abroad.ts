@@ -14,10 +14,11 @@ import { ritesBanned } from './riteLaw';
 import { CITY_SHUT } from '../data/citiesShut';
 import type { GameState, Person } from './types';
 import { idesCame } from './timeline';
+import { townShut } from './place';
 import { EVENTS, fitting, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, pick, rand } from './rng';
-import { addOpinion, addYears, age, log, netWorth, player, shortName, stat, yearLabel, yearsBetween, inHand } from './util';
+import { designateBar, addOpinion, addYears, age, log, netWorth, player, shortName, stat, yearLabel, yearsBetween, inHand } from './util';
 import { factionName, taxFarmers } from './factionNames';
 import * as fx from './effects';
 import { atWarWithRome, attitudeWord, foreignOf, foreignView, mightWord, powersNow, regardWord, rulerNow } from './foreignState';
@@ -30,7 +31,7 @@ import { isFreedman } from './libertusState';
 import { MISSION_FLAGS, abroadSuccession, clearMission, closeRefuge, exileStart, houseRefuges, refugeOpen, refugeTaken, takeRefuge, writeRefuges, type Refuge } from './abroadState';
 import { hostNames, hostTown } from './hospites';
 import { knowExterus, recordsNamed } from './exteri';
-import { confined, exileAt, freeToGo, postedAway, serving, settleExile } from './exsiliumState';
+import { confined, exileAt, freeToGo, inExileCamp, postedAway, serving, settleExile } from './exsiliumState';
 import { noteJourney } from './iterVitae';
 import { edgeNote, tongueEdge } from './linguae';
 import { kmFromRome, seatOfCommand } from './amiciExteri';
@@ -1043,7 +1044,7 @@ function stayAbroad(s: GameState, id: string): string {
   return fx.join(`You write to Rome that you will not come home. ${cap1(rulerMid(s, id))} ${vb(s, id, 'gives', 'give')} you ${rulerNow(s, id) ? 'an estate' : 'land'} near ${seatIn(d, s.year).name}, and you make a Roman's house of it`, fx.money(s, estateGift(s, id)), shift(s, id, 0, 10), fx.stress(s, -10), favour(s, !!emperor(s), -5));
 }
 /** The chapter's scenes hold while he lives in exile at that court, it stands, and it is not at war with Rome. */
-const atCourt = (s: GameState, c: Ctx) => !!player(s).exiled && s.sflags.refugeCourt === String(c.pid) && standsNow(s, String(c.pid)) && !atWarWithRome(s, String(c.pid));
+const atCourt = (s: GameState, c: Ctx) => !!player(s).exiled && !townShut(s, String(c.pid)) && s.sflags.refugeCourt === String(c.pid) && standsNow(s, String(c.pid)) && !atWarWithRome(s, String(c.pid));
 /** A ruler's request holds while the ruler who made it reigns. */
 const sameRuler = (s: GameState, c: Ctx) => atCourt(s, c) && !!c.k && rulerNow(s, String(c.pid)) === String(c.k);
 const imp = (s: GameState) => !!emperor(s);
@@ -1111,7 +1112,7 @@ function refugeLetter(s: GameState, c: Ctx): string {
   if (visitNow(s)) return `Your guest-friend ${f.friend} has heard that you are away from Rome for a season, and writes to ask you to spend it with him: ${house}, and the run of his country. A visit to a friend beyond the frontier is no crime, though men in Rome will remark on it.`;
   if (s.flags.withdrawn) return `Your guest-friend ${f.friend} has heard that you have left Rome until the storm there passes. His letter offers you ${house}, and the protection of a power Rome cannot reach for as long as you choose to stay away. Romans have gone to kings before, and Rome did not forget it.`;
   const at = exileAt(s);
-  return `Your guest-friend ${f.friend} has heard of your sentence. His letter finds you${at ? ` ${at}` : ''}, and offers you ${house}, and the protection of a power Rome cannot reach. Roman exiles have gone to kings before, and Rome did not forget it.`;
+  return `Your guest-friend ${f.friend} has heard ${inExileCamp(s) ? 'that you have left Rome' : 'of your sentence'}. His letter finds you${at ? ` ${at}` : ''}, and offers you ${house}, and the protection of a power Rome cannot reach. Roman exiles have gone to kings before, and Rome did not forget it.`;
 }
 
 // —— A season abroad of his own choosing (R465) ——
@@ -1208,7 +1209,7 @@ function seasonPid(s: GameState): string | undefined {
   return at === 'alexandria' && kingsAlexandria(s) ? 'ptolemies' : undefined;
 }
 /** The court's scenes hold for a guest there while it stands and is not at war with Rome. */
-const guestAt = (s: GameState, c: Ctx) => seasonOn(s) && !player(s).exiled && seasonPid(s) === String(c.pid) && standsNow(s, String(c.pid)) && !atWarWithRome(s, String(c.pid));
+const guestAt = (s: GameState, c: Ctx) => seasonOn(s) && !townShut(s, String(c.pid)) && !player(s).exiled && seasonPid(s) === String(c.pid) && standsNow(s, String(c.pid)) && !atWarWithRome(s, String(c.pid));
 // —— R492 hook (engine/aula.ts): the court he is at now, for its people's scenes ——
 /** The court he lives at this month, if any: a season as a guest there, an exile's refuge, or an embassy waiting on
  *  the king; `since` is the month he came (each stay is one visit). Pure. */
@@ -1258,6 +1259,7 @@ function destBar(s: GameState, t: Dest, place?: PlaceId): string | undefined {
     const leave = !!pr && ((!!s.flags.amicus && s.sflags.amicusOf === pr.id) || pr.opinion >= SEASON.egyptLeave);
     if (s.year >= -30 && pc.senator && !leave) return `Since Egypt became Caesar's, no senator may set foot in it without his leave (his opinion of you ${SEASON.egyptLeave} or better, or his friendship), and you do not have it.`;
   }
+  if (townShut(s, t.value.slice(6))) return 'Massilia has shut its gates, and Caesar\'s legate is building a ramp against its walls.';
   if (t.w.way !== 'road' && seaSeason(s.month) === 'closed') return 'The sea is shut from November to the end of March: no ship sails until April.';
   if (s.player.money < t.cost) return `You need ${den(t.cost)} for the journey, and you ${inHand(s)}.`;
   return undefined;
@@ -1306,7 +1308,8 @@ function seasonBar(s: GameState): string | null {
   const pc = player(s);
   if (seasonOn(s)) return 'You are abroad already.';
   if (pc.currentOffice) return 'You hold an office: it keeps you in Rome until your year is out.';
-  if (Object.values(s.electedNext ?? {}).some((ids) => ids.includes(s.playerId))) return 'You are elected to office for next year: a magistrate-designate stays in Rome.';
+  const elect = designateBar(s);
+  if (elect) return elect;
   if (s.player.candidacy) return 'You are standing for office: a candidate is seen in the Forum, not abroad.';
   if (serving(s)) return 'You are in Rome\'s service, and it keeps you where it sent you.';
   if (s.player.trial) return 'You have a case before the courts: it will not wait for you.';
@@ -1537,7 +1540,7 @@ function alexandriaSights(y: number): string[] {
   return [
     'Alexandria comes up out of the sea as your ship runs in: first the lighthouse on the Pharos, then the long mole that ties the island to the city, then streets laid out straight as a camp and wide enough for two chariots abreast.',
     y < -47 ? 'At the Museum the Ptolemies keep scholars at a common table, and the Library holds more books than all Italy.'
-      : y < 272 ? 'At the Museum the scholars still dine at a common table, though the fire of Caesar\'s war in the harbour burned books by the tens of thousands.'
+      : y < 272 ? 'At the Museum the scholars still dine at a common table, though a fire in the harbour once burned books by the tens of thousands.'
         : 'The Museum went down with the palace quarter in Aurelian\'s war, and its scholars teach where they can.',
     y < -89 ? 'Alexander lies in his tomb in the middle of the city, in a coffin of gold.'
       : y < -30 ? 'Alexander lies in his tomb in a coffin of glass: a king short of money melted down the gold one.'

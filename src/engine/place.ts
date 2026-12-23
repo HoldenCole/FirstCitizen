@@ -52,6 +52,7 @@ import { staffWord } from './station';
 import { tripPlace } from './mercatorState';
 import { isCitizen } from './citizenState';
 import { lisOf } from './lisState';
+import { caesarsWar } from './timeline';
 
 export type PlaceKind = 'rome' | 'home' | 'province' | 'camp' | 'staff' | 'post' | 'embassy' | 'season' | 'school' | 'court' | 'road' | 'wedding' | 'prisoner' | 'exile';
 /** A month of the calendar (no year 0); a date with no month is a whole year ("until the end of 136 BC"). */
@@ -87,6 +88,10 @@ const ROME_PIN: PlaceAt = { key: 'rome', name: 'Rome', lon: ROME_LONLAT[0], lat:
 const ITALY_PIN: PlaceAt = { key: 'italy', name: 'Italy', lon: 14.6, lat: 41.6 };
 /** The towns of a season abroad (engine/abroad.ts PLACES; the map's towns, engine/iterVitae.ts). */
 const SEASON_TOWNS: Record<string, string> = { alexandria: 'Alexandria', athens: 'Athens', rhodes: 'Rhodes', delphi: 'Delphi', troy: 'Ilium' };
+/** He lives in this town now, as an exile, a guest or an envoy: what happens there he sees, and nobody there writes to him. */
+export const livesAt = (s: GameState, town: string): boolean => { if (s.player.inRome) return false; const p = placeOf(s); return p.kind !== 'prisoner' && p.at === town; };
+/** Massilia was shut in by Caesar's legate Trebonius from April to September of 49 BC (Caesar, Civil War 1.34-36, 2.1-22). */
+export const townShut = (s: GameState, power: string): boolean => power === 'massilia' && s.year === -49 && s.month >= 3 && s.month <= 8 && caesarsWar(s);
 /** The backgrounds whose man lives at his own town, not Rome (engine/tieLetter.ts guestPlace). */
 const HOME_TOWN = new Set(['miles', 'provincial', 'socius']);
 

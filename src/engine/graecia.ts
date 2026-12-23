@@ -34,6 +34,7 @@ import { foreignOf } from './foreignState';
 import { living } from './arcs';
 import { addOpinion, houseHasMasks, log, player, playerFamilyMembers, rankOf } from './util';
 import { caesarsWar } from './timeline';
+import { livesAt } from './place';
 import { chance, clamp, pick } from './rng';
 import * as fx from './effects';
 import { held, houseDay, registerDays, type LetterDay } from './litteraeCuriae';
@@ -281,8 +282,8 @@ function rhodesLine(s: GameState): void {
 
 /** In the siege lines before Massilia: a soldier or an officer of the army in Transalpine Gaul. */
 const inLines = (s: GameState): boolean => s.player.soldier?.province === 'gallia_transalpina' || s.player.staffPost?.province === 'gallia_transalpina';
-/** An exile living at Massilia (engine/exsiliumState.ts). */
-const exileThere = (s: GameState): boolean => !!player(s)?.exiled && exileSeat(s)?.id === 'massilia';
+/** Living at Massilia: an exile (engine/exsiliumState.ts), or a guest for the season (engine/abroad.ts). */
+const exileThere = (s: GameState): boolean => (!!player(s)?.exiled && exileSeat(s)?.id === 'massilia') || livesAt(s, 'Massilia');
 function siege(s: GameState): void {
   if (s.year !== -49 || s.month < 3 || s.month > 8 || s.flags.grSiege !== undefined || s.pending.length > 2) return;
   if (!player(s)?.alive || !stands(s, 'massilia') || !living(s, 'caesar') || !caesarsWar(s)) return;

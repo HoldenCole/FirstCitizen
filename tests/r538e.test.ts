@@ -165,6 +165,7 @@ describe('the son', () => {
     const s = heir(); expect(isFreedman(s)).toBe(false); expect(isFreedSon(s)).toBe(true); expect(birthOf(s)).toBe('freedson');
     expect(eligibility(s, player(s), 'military_tribune').reasons).not.toContain(NO_OFFICE);
     expect(noEnlisting(s) ?? '').not.toMatch(/slave/);
+    s.stats.monthsPlayed += 3; // nobody talks of a wedding while the house is in black for his father (R715)
     expect(marriageCandidates(s, s.playerId).length).toBeGreaterThan(0);
     expect(houseHasMasks(s)).toBe(false);
     expect(libertusRung(s)).toBeUndefined();

@@ -9,12 +9,12 @@ import { enemyHere } from './soldierState';
 import { EVENTS, type EventDef, type EventOption } from './events';
 import { ACTIONS, notInRome } from './actions';
 import { chance, clamp, gauss, pick, rand, randInt, weightedPick } from './rng';
-import { addOpinion, addYears, age, hasHeld, log, newId, player, rankOf, sgn, shortName, stat, noteServed, namesApart, onTheMarch } from './util';
+import { addOpinion, addYears, age, designateBar, hasHeld, log, newId, player, rankOf, sgn, shortName, stat, noteServed, namesApart, onTheMarch } from './util';
 import { staffWord } from './station';
 import { PROVINCES, isRomanIn, joinedToItaly } from '../data/world';
 import { warFace } from '../data/warfare';
 import { giveCommand, legionWord, legionsFor, recordOf, underEmperors, unarmed } from './military';
-import { hisToGive, lateWest } from './galliae';
+import { hisToGive, lateWest, senatorsShut } from './galliae';
 import { capitalIn } from '../data/mapRegions';
 import { civilTitle } from '../data/imperium';
 import { SAT } from '../data/gubernator';
@@ -260,12 +260,13 @@ function careerOffers(s: GameState): void {
   // looks sooner and oftener, and sends his man to it (R513, on R500's hook)
   if (!busy && !fieldBar(s) && s.era === 'principate' && s.princepsId && s.princepsId !== s.playerId) {
     const pr = s.people[s.princepsId];
-    const urgent = unarmed(s) ? undefined : urgentWar(s);
+    const gives = (id: string) => hisToGive(s, id) && !senatorsShut(s, id); // the war in Egypt is its prefect's
+    const urgent = unarmed(s) ? undefined : urgentWar(s, gives);
     if (pr?.alive && pr.opinion > 25 && rankOf(s, pc) >= 3 && (s.flags.legateOfferYear ?? -999) < s.year - (urgent ? LEGATE_URGENT.gap : 3) && chance(s, urgent ? LEGATE_URGENT.chance : 0.03)) {
       s.flags.legateOfferYear = s.year;
-      const war = unarmed(s) ? undefined : urgent ?? s.world.wars[0];
-      const free = Object.values(PROVINCES).filter((p) => p.consular && isRomanIn(p, s.year) && hisToGive(s, p.id) && !p.theatre && !joinedToItaly(p.id, s.year));
-      const prov = war && hisToGive(s, war.province) ? war.province : free.length ? pick(s, free).id : undefined;
+      const war = unarmed(s) ? undefined : urgent ?? s.world.wars.find((w) => gives(w.province));
+      const free = Object.values(PROVINCES).filter((p) => p.consular && isRomanIn(p, s.year) && gives(p.id) && !p.theatre && !joinedToItaly(p.id, s.year));
+      const prov = war && gives(war.province) ? war.province : free.length ? pick(s, free).id : undefined;
       if (prov) s.pending.push({ eventId: 'imperial_legate_offer', ctx: { province: prov } });
     }
   }
@@ -281,8 +282,8 @@ function careerOffers(s: GameState): void {
 export const LEGATE_URGENT = { gap: 1, chance: 0.08 } as const;
 /** The war the Princeps most needs a general for: one of the record (engine/military.ts recordOf), of severity 2 or
  *  more, in a province a legate can govern, the gravest first. */
-export function urgentWar(s: GameState): War | undefined {
-  return s.world.wars.filter((w) => w.severity >= 2 && !!recordOf(s, w) && !!PROVINCES[w.province] && !PROVINCES[w.province].theatre)
+export function urgentWar(s: GameState, gives: (prov: string) => boolean = () => true): War | undefined {
+  return s.world.wars.filter((w) => gives(w.province) && w.severity >= 2 && !!recordOf(s, w) && !!PROVINCES[w.province] && !PROVINCES[w.province].theatre)
     .sort((a, b) => b.severity - a.severity)[0];
 }
 
@@ -649,7 +650,7 @@ ACTIONS.push(
     desc: 'Ask one of this year’s governors to take you with him as a legate. Learn war and government at a great man’s side — and share his glory, or his guilt.',
     visible: (s) => !s.player.command && !s.player.staffPost && !s.player.soldier && !player(s).currentOffice && !player(s).exiled && age(s, player(s)) >= 22 && s.era !== 'civil_war',
     // a governor chose his legates in Rome before he sailed: not from a king's court, a commission or an enemy's camp
-    blocked: (s) => notInRome(s) ?? staffBar(s) ?? (s.player.post ? 'You hold a post under the emperor: finish its term, or resign it, first.' : s.player.candidacy ? 'Not while you are standing for office.' : Object.keys(npcGovernors(s)).length === 0 ? 'No governors are going out this year.' : null),
+    blocked: (s) => notInRome(s) ?? staffBar(s) ?? designateBar(s) ?? (s.player.post ? 'You hold a post under the emperor: finish its term, or resign it, first.' : s.player.candidacy ? 'Not while you are standing for office.' : Object.keys(npcGovernors(s)).length === 0 ? 'No governors are going out this year.' : null),
     arg: {
       kind: 'person', label: 'Whose staff will you ask to join?',
       options: (s) => Object.entries(npcGovernors(s)).filter(([, g]) => !sullaOutlawed(s, g)).map(([prov, g]) => {

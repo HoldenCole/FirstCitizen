@@ -1,6 +1,6 @@
 // Decisions: big or rare choices with visible requirements, taken without spending an action.
 // Three groups: major (they change the state), personal and house, and regular (small and seasonal).
-import { threeHold } from './elections';
+import { holders, threeHold } from './elections';
 import type { Background, Era, GameState, Person } from './types';
 import { ACTIONS, type ActionArgSpec, type ActionDef } from './actions';
 import { clamp, rand } from './rng';
@@ -335,7 +335,7 @@ export const DECISIONS: DecisionDef[] = [
         req(`Dignitas ${pc.dignitas}/250`, pc.dignitas >= 250),
         req(`Two consulars who think well of you and are not your rivals (${ready ? `${partners.length}/2${partners.length ? `: ${partners.map(shortName).join(', ')}` : ''}` : 'looked for once you qualify'})`, partners.length >= 2),
         req('No pact already in force', !pactActive(s) && !s.sflags.pact),
-        ...(threeHold(s) ? [req('The state is not already in the hands of Antony, Lepidus and Caesar', false)] : []),
+        ...(threeHold(s) ? [req(`The state is not already in the hands of ${{ 1: 'Caesar', 2: 'Antony and Caesar', 3: 'Antony, Lepidus and Caesar' }[holders(s).length]}`, false)] : []),
       ];
     },
     run: (s) => {

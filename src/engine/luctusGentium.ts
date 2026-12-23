@@ -174,6 +174,8 @@ function caesarMinds(s: GameState, c: Ctx): boolean {
   return !!pr && pr.id !== s.playerId && Number(c.rank) < 7;
 }
 const young = (s: GameState): boolean => age(s, player(s)) < TOGA_AGE;
+/** Too small to stand through it, or to write his name. */
+const infant = (s: GameState): boolean => age(s, player(s)) < 7;
 
 const EV: Record<string, EventDef> = {
   luctus_gentium: {
@@ -187,7 +189,7 @@ const EV: Record<string, EventDef> = {
     },
     options: [
       { label: 'Receive their envoys at the tomb, before all Rome.',
-        labelFn: (s) => (young(s) ? 'Have your guardian receive their envoys at the tomb, with you at his side, before all Rome.' : 'Receive their envoys at the tomb, before all Rome.'),
+        labelFn: (s) => (infant(s) ? 'Have your guardian receive their envoys at the tomb, with you in your nurse\'s arms, before all Rome.' : young(s) ? 'Have your guardian receive their envoys at the tomb, with you at his side, before all Rome.' : 'Receive their envoys at the tomb, before all Rome.'),
         hint: (s, c) => {
           const m = mournOf(c ?? {});
           const ups = m.map(([id, v]) => `${POWER_DEFS[id]?.people ?? id} ${sgn(restoreOf(s, id, v))}`).join(', ');
@@ -219,7 +221,7 @@ const EV: Record<string, EventDef> = {
           });
           s.player.houseHistory.push(`${yearLabel(s.year)}: ${and(m.map(([id]) => POWER_DEFS[id].people))} mourned ${deadName(s, c)}.`);
           remember(s, String(c.dead), m.map(([id]) => id));
-          return fx.join(young(s) ? 'Your guardian writes to each in your name, and you put your own name at the foot in a boy\'s careful letters; the envoys go home with gifts and a letter apiece' : 'You write to each in your own hand, and the envoys go home with gifts and a letter apiece', ...parts);
+          return fx.join(infant(s) ? 'Your guardian writes to each in your name, and presses your ring into the wax; the envoys go home with gifts and a letter apiece' : young(s) ? 'Your guardian writes to each in your name, and you put your own name at the foot in a boy\'s careful letters; the envoys go home with gifts and a letter apiece' : 'You write to each in your own hand, and the envoys go home with gifts and a letter apiece', ...parts);
         } },
     ],
   },

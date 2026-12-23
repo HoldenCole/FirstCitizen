@@ -277,7 +277,7 @@ const PARENTALIA: Opening[] = [
       const d = named(s, c, 'dead');
       if (!d) return PARENTALIA[1].text(s, c);
       const years = (d.deathYear ?? s.year) - d.birthYear, grown = years >= 14;
-      return `The first Parentalia without ${shortName(d)}. ${years < 5 ? `Last year ${he(d)} was left at home with the nurse, being too small for the road` : `Not long ago ${he(d)} ${grown ? 'stood beside you at the family tomb with the wine' : 'carried the violets out to the tombs for you'}`}; this February the slaves set out a new lamp, a new jar of wine and a cake on a new altar, and the stonecutter's letters on ${his(d)} tomb are still sharp.`;
+      return `The first Parentalia without ${shortName(d)}. ${years < 5 ? `Last year ${he(d)} was left at home with the nurse, being too small for the road` : `Not long ago ${he(d)} ${d.exiled ? 'wrote to ask that somebody should pour the wine for him, since he could not come' : grown ? 'stood beside you at the family tomb with the wine' : 'carried the violets out to the tombs for you'}`}; this February the slaves set out a new lamp, a new jar of wine and a cake on a new altar, and the stonecutter's letters on ${his(d)} tomb are still sharp.`;
     } },
   // your mother keeps the list
   { ok: (s) => !!s.people[player(s).motherId ?? '']?.alive,

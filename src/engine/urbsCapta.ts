@@ -337,7 +337,7 @@ function spoliaPrecedent(s: GameState): string {
 }
 const dedicateLabel = (s: GameState) => (s.year >= 330 ? 'Send them to adorn the squares of Constantinople.' : 'Dedicate them in a temple in Rome, in the name of the Roman people.');
 /** under the emperors (era follows stability, so an AD year in crisis still counts: R530) */
-const imperial = (s: GameState) => s.era === 'principate' || s.year > -27;
+const imperial = (s: GameState) => s.era === 'principate' || (s.year > -27 && s.era !== 'republic');
 const court = (s: GameState) => (imperial(s) ? 'before the Senate' : s.year < -149 ? 'before the people, on a tribune\'s motion' : 'before the extortion court');
 /** "six years", or the figure past twelve; Years() begins a sentence. */
 const years = (c: Ctx) => { const n = Number(c.ago); return `${['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'][n] ?? n} year${n === 1 ? '' : 's'}`; };

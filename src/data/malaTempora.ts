@@ -86,3 +86,11 @@ export const TAKEN: Record<Exclude<Mala, 'lists'>, [string, string]> = {
 /** When it is over. */
 export const DUG = 'You dig up what you buried. The steward had counted eleven steps, and you had counted twelve, and both of you were wrong, but it is all there.';
 export const HOME_AGAIN = 'CHILD is home. You had sent away a small person who did as you said. This one has learned to whistle.';
+
+/** The soldiers of 87 BC were Marius' and Cinna's, and there was no emperor for them to be for. */
+export const CINNA = {
+  in: ['There are soldiers asleep on the tablets. They are quite civil. You step over them, and seal what has to be sealed, and leave the name of the consul blank until the evening', DUTY_IN.soldiers[1]],
+  after: ['You put back the name of the consul on eleven hundred papers', DUTY_AFTER.soldiers[1]],
+  find: ['You give a corporal of Marius\' a very good cloak, and he brings you a ham. He would like to know if you are for Marius. You say that you have always been for hams', FIND.soldiers[1]] as [string, string],
+  hide: [HIDE.soldiers[0].replace('is for the other emperor', 'is for Sulla'), HIDE.soldiers[1]] as [string, string],
+};

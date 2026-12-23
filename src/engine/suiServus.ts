@@ -5,7 +5,7 @@ import type { GameState, Servant } from './types';
 import { EVENTS } from './events';
 import { ARC_DEFS, arcOf, chose, finish, needs, onward, scenes } from './sui';
 import { hasAtrium } from './house';
-import { SERVANT_NAMES } from './householdState';
+import { SERVANT_NAMES, namesTaken } from './householdState';
 import { headOf, rivals } from './rivalState';
 import { clamp } from './rng';
 import { shortName } from './util';
@@ -33,7 +33,7 @@ ARC_DEFS.push({
   start: (s) => {
     const m = (s.player.household ?? []).filter((x) => !x.freed && !x.thief && ['dispensator', 'scriba', 'nomenclator', 'vilicus'].includes(x.role)).sort((a, b) => (a.role === 'dispensator' ? 0 : 1) - (b.role === 'dispensator' ? 0 : 1) || a.since - b.since)[0];
     if (m) return { w: m.id, ev: 'servus_chreste', n: m.name };
-    const taken = new Set((s.player.household ?? []).map((x) => x.name)), names = SERVANT_NAMES.filter((x) => !taken.has(x));
+    const taken = namesTaken(s), names = SERVANT_NAMES.filter((x) => !taken.has(x));
     return hasAtrium(s) && s.stats.monthsPlayed > 60 ? { w: 'steward', ev: 'servus_chreste', n: names[Math.floor(steady(s.seed, s.playerId, 'steward') * names.length)] } : undefined;
   },
   holds: (s, a) => a.w === 'steward' || a.did.some((x) => ['freed', 'heard', 'soldoff'].includes(x)) || (s.player.household ?? []).some((x) => x.id === a.w),

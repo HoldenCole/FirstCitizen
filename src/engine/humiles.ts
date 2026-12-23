@@ -28,7 +28,7 @@ import { giveName, noEnlisting } from './soldierState';
 import { callingBlocked, callingRank } from './commerce';
 import { CALLINGS } from '../data/trades';
 import { PROVINCES } from '../data/world';
-import { addOpinion, age, player, sgn, shortName } from './util';
+import { addOpinion, aOrAn, age, player, sgn, shortName } from './util';
 import * as fx from './effects';
 import { waits } from './primordiaState';
 
@@ -110,7 +110,7 @@ const bestPlace = (s: GameState): string | undefined => POSTS.filter((p) => p.tr
 const soldiered = (s: GameState): boolean => !!s.flags.veteran;
 /** Who sees what goes on at the fountain: a man new to Rome has no aunt there. */
 const gossip = (s: GameState): string => (newToRome(s) ? 'The woman who sells you bread' : 'Your aunt');
-const nameless = (s: GameState): string => (s.player.post ? `a ${POST_BY_ID[s.player.post.id].name.toLowerCase()}` : s.player.calling ? `a ${CALLINGS[s.player.calling.id].name.toLowerCase()}` : s.flags.veteran ? 'an old soldier' : 'nobody in particular');
+const nameless = (s: GameState): string => (s.player.post ? aOrAn(POST_BY_ID[s.player.post.id].name.toLowerCase()) : s.player.calling ? aOrAn(CALLINGS[s.player.calling.id].name.toLowerCase()) : s.flags.veteran ? 'an old soldier' : 'nobody in particular');
 
 const EV: Record<string, EventDef> = {
   hum_patronus: {
