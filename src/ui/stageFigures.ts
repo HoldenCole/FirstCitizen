@@ -253,6 +253,16 @@ export function horse(coat = 'edge', armoured = false): string {
   if (armoured) { let sc = ''; const d = 'M -44 -62 C -30 -72 -14 -68 0 -66 C 12 -66 20 -72 24 -82 L 40 -96 L 48 -86 C 44 -70 42 -56 40 -40 L 24 -34 H -40 Z'; for (let y = -84; y < -34; y += 6) for (let x = -42; x < 42; x += 6) if (y > -66 || x > 18) sc += `M ${x} ${y} q 3 4.5 6 0 `; o += drawn(d, 'stone', 1.5) + `<g>${line(sc, 0.8, 0.8)}</g>`; }
   return o;
 }
+/** a horse that stands, its head down a little: all four feet on the ground */
+export function standingHorse(coat = 'edge'): string {
+  const body = 'M -46 -58 C -44 -70 -30 -72 -14 -68 C 0 -66 12 -68 20 -72 L 35 -95 C 38 -101 45 -104 48 -102 L 51 -108 L 54 -100 C 59 -92 64 -83 67 -76 C 68 -71 64 -68 60 -70 L 50 -80 C 46 -74 42 -64 38 -56 C 36 -48 30 -42 22 -40 C 6 -36 -14 -38 -28 -40 C -40 -40 -47 -48 -46 -58 Z';
+  let o = limb([[-32, -46], [-37, -26], [-35, -4]], 6.4, coat) + limb([[32, -46], [34, -26], [33, -4]], 5.8, coat);
+  o += drawn('M -45 -62 C -56 -58 -58 -40 -54 -18 C -50 -30 -48 -42 -43 -50 Z', 'near', 1.2) + drawn(body, coat, 1.8);
+  o += limb([[-36, -44], [-43, -25], [-42, -3]], 7.4, coat) + limb([[26, -44], [26, -24], [25, -3]], 6.6, coat) + line('M -45 -1.5 h 7 M 22 -1.5 h 7 M -38 -2.5 h 6 M 30 -2.5 h 6', 3.4, 1, 'near');
+  o += hatch('M -46 -56 C -40 -46 -20 -44 0 -46 C 16 -46 30 -52 36 -60 C 34 -48 28 -42 22 -40 C 6 -36 -14 -38 -28 -40 C -40 -40 -47 -48 -46 -56 Z', 'h2', 1);
+  o += drawn('M 20 -72 C 22 -86 31 -99 46 -103 C 39 -94 35 -84 35 -74 C 30 -79 26 -76 20 -72 Z', 'near', 1) + line('M 58 -90 h 2', 2.2) + line('M 61 -77 L 40 -76 L 6 -71 M 53 -99 L 56 -80', 1.2);
+  return o;
+}
 /** a man on a horse; the horse is as tall at the shoulder as his chest */
 export function rider(o: Look, coat = 'edge', armoured = false): string {
   // the man from the hips up sits on the back; one leg hangs down the near side

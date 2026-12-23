@@ -10,6 +10,9 @@ import { put, row } from './pageArt';
 import { bedAt, cart, flats, INDOORS, lying, recline, tentAt, type PlaceId, type PlaceView } from './placeArt';
 import { asleep, basket, bearer, bench, bust, cypress, figure, fire, garland, helmet, jar, kid, leafy, sack, shieldAt, smoke, stoolAt, swordOn, table } from './placeMore';
 import { flame, lamp, palm, tiers, windowAt } from './placeKit';
+import { asHim, his, hisChin, hisDress, isHim } from './placeMe';
+import { weather } from './setPieces';
+import type { MeLook } from '../engine/stage';
 import type { ThingKind, Troupe } from './castWords';
 import { object, person, type Stagehand } from './troupe';
 
@@ -40,7 +43,9 @@ const soldier = (v: PlaceView, x: number, y: number, flip = false, k = at(y)): s
 const lictor = (x: number, y: number, flip = false, k = at(y)): string => set(F.lictor(), x, y, k, flip);
 const bearded = (v: PlaceView): boolean => v.year > 117 && v.year < 312;
 /** the man of the house */
-const you = (v: PlaceView, x: number, y: number, arm: 'down' | 'fold' | 'out' | 'up' = 'fold', flip = false, k = at(y)): string => man({ border: v.border, arm, beard: bearded(v) }, x, y, flip, k);
+const you = (v: PlaceView, x: number, y: number, arm: 'down' | 'fold' | 'out' | 'up' = 'fold', flip = false, k = at(y)): string => own({ border: v.border, arm, beard: bearded(v) }, x, y, flip, k);
+const own = (o: Man, x: number, y: number, flip = false, k = at(y)): string => his(set(F.citizen(hisDress(o ?? {})) + look(0, hisChin(!!o?.beard)), x, y, k, flip), x, y, k);
+const ownSit = (o: Man, x: number, y: number, flip = false, k = at(y)): string => his(set(F.seated(hisDress(o ?? {})) + look(18, hisChin(!!o?.beard)), x, y, k, flip), x + (flip ? -8 : 8) * k, y, k);
 const child = (x: number, y: number, c = 'toga2', flip = false, arm: 'down' | 'out' | 'up' = 'down', long = false): string => { const k = at(y); return near(kid(0, 0, 1, c, false, arm, long), k).replace(/^<g transform="[^"]*">/, `<g transform="translate(${n(x)} ${n(y)}) scale(${n(flip ? -k : k)} ${n(k)})">`); };
 /** a thing drawn by the wide plates' own makers, placed larger */
 const big = (d: string, x: number, y: number, k: number, flip = false): string => set(d, x, y, k, flip);
@@ -143,7 +148,7 @@ const garden: Draw = (v) => {
 const study: Draw = (v) => {
   let o = room() + books(-20, 390, 150, 5, 91) + books(270, 390, 150, 5, 17) + windowAt(162, 400, 78, 130, v);
   o += (v.night ? '' : fill('M 164 532 L 60 780 H 200 L 238 532 Z', 'glint', ' opacity=".25"')) + bust(366, 700, 1.6);
-  o += CUT + sit({ border: v.border, arm: 'out', beard: bearded(v) }, 108, 882, false, 2.9) + table(150, 890, 250, 122) + big(drawn('M 0 -30 C -4 -22 -2 -6 2 2 L 40 -2 C 36 -10 36 -24 40 -32 Z', 'toga', 1.5) + line('M 6 -22 H 34 M 5 -15 H 33 M 7 -8 H 34', 1, 0.8) + drawn('M 38 -34 a 4 4 0 0 1 8 0 V -2 a 4 4 0 0 1 -8 0 Z', 'toga2', 1.2) + fill('M 20 0 v 9 M 20 8 a 5 5 0 1 0 .1 0 Z', 'red'), 176, 728, 1.7) + drawn('M 330 768 v -32 h 34 v 32 Z', 'edge', 1.4) + line('M 348 740 L 384 672', 3) + (v.night ? line('M 172 768 V 700', 4) + drawn('M 156 700 h 34 l -6 10 h -22 Z', 'gold', 1.3) + flame(172, 700, 1.2) + shine(172, 684, 26, 60) : '');
+  o += CUT + ownSit({ border: v.border, arm: 'out', beard: bearded(v) }, 108, 882, false, 2.9) + table(150, 890, 250, 122) + big(drawn('M 0 -30 C -4 -22 -2 -6 2 2 L 40 -2 C 36 -10 36 -24 40 -32 Z', 'toga', 1.5) + line('M 6 -22 H 34 M 5 -15 H 33 M 7 -8 H 34', 1, 0.8) + drawn('M 38 -34 a 4 4 0 0 1 8 0 V -2 a 4 4 0 0 1 -8 0 Z', 'toga2', 1.2) + fill('M 20 0 v 9 M 20 8 a 5 5 0 1 0 .1 0 Z', 'red'), 176, 728, 1.7) + drawn('M 330 768 v -32 h 34 v 32 Z', 'edge', 1.4) + line('M 348 740 L 384 672', 3) + (v.night ? line('M 172 768 V 700', 4) + drawn('M 156 700 h 34 l -6 10 h -22 Z', 'gold', 1.3) + flame(172, 700, 1.2) + shine(172, 684, 26, 60) : '');
   return o;
 };
 const dinner: Draw = (v) => {
@@ -169,7 +174,7 @@ const morning: Draw = (v) => {
   let o = room('roof') + drawn(rect(250, 420, 130, 280), v.night ? 'hole' : 'low', 1.7) + (v.night ? '' : `<circle cx="330" cy="560" r="34" fill="var(--ts-sun)"/>` + drawn('M 250 700 V 620 H 276 V 598 H 302 V 626 H 330 V 612 H 352 V 634 H 380 V 700 Z', 'far', 1.2) + fill('M 252 700 L 120 900 H 330 L 380 700 Z', 'glint', ' opacity=".4"')) + drawn(rect(238, 404, 154, 17), 'marble', 1.5) + drawn('M 250 421 L 216 440 V 730 L 250 700 Z', 'roof', 1.7);
   o += masks([44, 112, 180], 420, v.home >= 2 || v.border) + pillar(6, 706, 34, 450);
   o += drawn(poly([-20, 790], [150, 790], [176, 818], [-20, 818]), 'marble', 1.6) + drawn(rect(-20, 818, 196, 12), 'marble', 1.4) + big(line('M -26 0 L -30 -72', 7) + line('M -26 0 L -30 -72', 3.8, 1, 'roof') + drawn(rect(-30, -34, 58, 8), 'red', 1.4) + line('M 24 -26 V 0', 6), 78, 812, 2);
-  o += sit({ border: v.border, arm: 'out', beard: bearded(v) }, 82, 806, false, 2.2);
+  o += ownSit({ border: v.border, arm: 'out', beard: bearded(v) }, 82, 806, false, 2.2);
   const who: [string, 'out' | 'fold' | 'up', boolean][] = v.turn ? [['edge', 'up', false], ['toga', 'fold', true]] : [['toga2', 'fold', false], ['toga', 'out', true]];
   return o + CUT + child(384, 806, 'toga2', true) + man({ cloth: who[0][0], arm: who[0][1] }, 324, 822, true) + man({ cloth: who[1][0], arm: who[1][1], head: who[1][2] ? 'bald' : 'bare', beard: bearded(v) }, 246, 880, true) + basket(160, 886, 2, 'gold') + (v.night ? light(24, 896, 260) : '');
 };
@@ -185,12 +190,12 @@ const library: Draw = (v) => {
   return o + CUT + big(drawn('M -18 0 V -32 C -18 -39 18 -39 18 -32 V 0 Z', 'roof', 1.5) + drawn('M -10 -34 v -12 h 6 v 12 M 0 -34 v -17 h 6 v 17 M 9 -34 v -10 h 5 v 10', 'toga', 1.2) + line('M -18 -22 C -6 -17 6 -17 18 -22', 1.4, 0.8, 'gold'), 222, 890, 1.7) + you(v, 316, 876, 'fold', true) + (v.night ? light(378, 800, 240) : '');
 };
 const desk: Draw = (v) => {
-  const r = series(38); let tab = ''; for (const y of [470, 540]) for (let x = 210; x < 384;) { const w = 9 + r() * 8, h = 34 + r() * 18; if (r() < 0.16) { x += 22; continue; } tab += `${rect(x, y - h, w, h)} `; x += w + 2; }
-  let o = room('edge') + windowAt(50, 400, 96, 116, v) + drawn(`${rect(200, 470, 190, 11)} ${rect(200, 540, 190, 11)}`, 'roof', 1.4) + drawn(tab, 'gold', 1.2);
+  const r = series(38); let tab = '', eye = ''; for (const y of [470, 540]) for (let j = 0; j < 3; j++) for (let x = 216 + j * 9; x < 380 - j * 9; x += 18) { if (r() < 0.12 + j * 0.2) continue; tab += `M ${n(x - 8)} ${y - 9 - j * 15} a 8 8 0 1 0 16 0 a 8 8 0 1 0 -16 0 Z `; eye += `M ${n(x)} ${y - 9 - j * 15} h .1 `; }
+  let o = room('edge') + windowAt(50, 400, 96, 116, v) + drawn(`${rect(200, 470, 190, 11)} ${rect(200, 540, 190, 11)}`, 'roof', 1.4) + drawn(tab, 'toga', 1.2) + line(eye, 4);
   // the chest, studded
   let stud = ''; for (const y of [-44, -28, -12]) for (const x of [-60, -20, 22, 60]) stud += `M ${x} ${y} h .1 `; o += big(drawn('M -75 0 V -60 H 75 V 0 Z', 'roof', 1.8) + drawn('M -83 -60 L -69 -80 H 69 L 83 -60 Z', 'roof', 1.7) + line('M -39 -80 V 0 M 39 -80 V 0', 7) + line('M -39 -78 V -2 M 39 -78 V -2', 4.6, 1, 'stone') + drawn(rect(-12, -66, 24, 26), 'gold', 1.4) + line('M 0 -56 v 7', 2.4) + line(stud, 5) + line(stud, 2.6, 1, 'stone'), 296, 770, 1.3);
   let coin = ''; for (const [x, c] of [[196, 6], [218, 9], [240, 4]] as Pt[]) for (let i = 0; i < c; i++) coin += `M ${x - 10} ${778 - i * 5} h 20 v -5 h -20 Z `;
-  o += man({ cloth: v.turn ? 'toga2' : 'edge', arm: 'out', head: v.turn ? 'bare' : 'bald', beard: true }, 330, 862, true) + tablet(244, 700, 1.4) + sit({ border: v.border, arm: 'out', beard: bearded(v) }, 82, 886, false, 2.5);
+  o += man({ cloth: v.turn ? 'toga2' : 'edge', arm: 'out', head: v.turn ? 'bare' : 'bald', beard: true }, 330, 862, true) + tablet(244, 700, 1.4) + ownSit({ border: v.border, arm: 'out', beard: bearded(v) }, 82, 886, false, 2.5);
   return o + CUT + table(120, 894, 240, 116) + drawn(coin, 'marble', 1) + drawn(poly([140, 778], [186, 778], [180, 768], [148, 768]), 'toga', 1.3) + big(sack(0, 0, 1), 284, 780, 1.1) + (v.night ? line('M 336 778 V 724', 4) + drawn('M 322 724 h 30 l -6 10 h -18 Z', 'gold', 1.3) + flame(336, 724, 1.1) + shine(336, 708, 24, 56) : big(sack(0, 0, 1, 'edge'), 330, 780, 0.9));
 };
 const kitchen: Draw = (v) => {
@@ -207,7 +212,7 @@ const chamber: Draw = (v) => {
   let o = room('red') + panel(24, 400, 108, 130, v.turn ? 'gold' : 'roof', dame({ cloth: 'toga', arm: v.turn ? 'up' : 'out' }, 78, 514, false, 0.9)) + panel(152, 400, 96, 130, v.turn ? 'gold' : 'roof', dame({ cloth: 'toga2', arm: v.turn ? 'out' : 'up' }, 200, 514, true, 0.9)) + windowAt(286, 404, 70, 96, v) + (v.night ? '' : fill('M 288 502 L 150 840 H 330 L 354 502 Z', 'glint', ' opacity=".28"'));
   o += light(26, 800, 230);
   o += big(line('M -132 0 V 14 M 132 0 V 14', 8) + drawn('M -140 0 V -100 C -140 -114 -114 -112 -112 -98 V -42 H 118 C 120 -62 140 -62 140 -46 V 0 Z', 'roof', 1.9) + line('M -132 -12 H 132', 2, 1, 'gold') + drawn('M -110 -40 C -114 -62 -88 -70 -62 -64 C -42 -60 -44 -44 -50 -38 Z', 'marble', 1.5) + drawn('M -62 -38 C -48 -54 2 -50 42 -50 C 92 -52 118 -50 120 -42 L 124 -16 C 98 -8 78 -20 48 -12 C 8 -4 -22 -20 -52 -10 Z', 'toga2', 1.7) + line('M -18 -48 C -14 -34 -20 -22 -16 -11 M 36 -50 C 44 -36 36 -22 40 -14 M 80 -51 C 88 -36 80 -24 84 -15', 1.1, 0.7), 190, 826, 1.42);
-  return o + CUT + sit({ cloth: 'toga', arm: 'down', beard: bearded(v) }, 176, 874, false, 2.45) + dame({ cloth: v.turn ? 'toga2' : 'red', head: 'hair', arm: 'out' }, 324, 880, true);
+  return o + CUT + ownSit({ cloth: 'toga', arm: 'down', beard: bearded(v) }, 176, 874, false, 2.45) + dame({ cloth: v.turn ? 'toga2' : 'red', head: 'hair', arm: 'out' }, 324, 880, true);
 };
 const summer: Draw = (v) => {
   let o = sky(v, 580, 1) + cypress([[36, 640, 5], [90, 642, 4], [368, 640, 5.4]]) + drawn(rect(-10, 600, 420, 90), 'wall', 1.6) + hatch(rect(-10, 600, 420, 90), 'h1', 0.6) + drawn(rect(-10, 590, 420, 12), 'marble', 1.4) + slabs(688) + pillar(40, 706, 30, 380) + pillar(360, 706, 30, 380);
@@ -246,13 +251,13 @@ const court: Draw = (v) => {
   let o = sky(v, 560) + capitol(120, 620, 0.9) + temple(-40, 690, 150, 230, 4, 40) + arcade(230, 690, 200, 4, 180) + slabs(690);
   o += block(106, 700, 188, 62) + seatOfPower(200, 694, 1.8) + sit({ border: true, arm: 'out', beard: bearded(v) }, 192, 696, false, 1.5) + lictor(130, 694, false, 1.25) + lictor(272, 694, true, 1.25);
   o += jurors(v, 800, 262, 4, 46, false, 1.45) + jurors(v, 800, 138, 4, 46, true, 1.45);
-  return o + CUT + man({ arm: 'up', beard: bearded(v) }, 104, 882) + man({ cloth: 'edge', arm: 'fold' }, 306, 880, true) + (v.turn ? child(238, 884, 'edge', true) : '');
+  return o + CUT + own({ arm: 'up', beard: bearded(v) }, 104, 882) + man({ cloth: 'edge', arm: 'fold' }, 306, 880, true) + (v.turn ? child(238, 884, 'edge', true) : '');
 };
 const curia: Draw = (v) => {
   let o = room('gold', 220) + drawn(rect(132, 460, 136, 240), 'gold', 1.8) + drawn(`${rect(144, 474, 52, 226)} ${rect(204, 474, 52, 226)}`, 'roof', 1.5) + drawn(poly([110, 460], [200, 408], [290, 460]), 'marble', 1.6); let st = ''; for (let y = 494; y < 690; y += 28) for (const x of [160, 180, 220, 240]) st += `M ${x} ${y} h .1 `; o += line(st, 5, 1, 'gold') + pillar(92, 704, 28, 330) + pillar(308, 704, 28, 330) + windowAt(24, 330, 40, 80, v) + windowAt(336, 330, 40, 80, v);
   // the benches rise on either hand
   for (const s of [-1, 1]) for (let j = 2; j >= 0; j--) { const x = (t: number): number => 200 + s * (74 + j * 40 + t * 150), y = (t: number): number => 734 - j * 34 + t * 120; o += drawn(poly([x(0), y(0)], [x(1), y(1)], [x(1), y(1) + 60], [x(0), y(0) + 34]), j % 2 ? 'marble' : 'wall', 1.4); for (let i = 0; i < 4; i++) { const t = i / 4 + 0.04; o += sit({ border: (i + j) % 3 !== 1, arm: i === 2 && j === 1 ? 'out' : 'down', head: (i + j) % 4 === 1 ? 'bald' : 'bare', beard: bearded(v) && i % 3 !== 0 }, x(t), y(t) + 22, s > 0, 1 + t * 0.75); } }
-  return o + CUT + man({ border: true, arm: 'up', beard: bearded(v) }, 180, 884) + man({ border: true, arm: 'fold', head: 'bald', beard: bearded(v) }, 262, 846, true);
+  return o + CUT + own({ border: true, arm: 'up', beard: bearded(v) }, 180, 884) + man({ border: true, arm: 'fold', head: 'bald', beard: bearded(v) }, 262, 846, true);
 };
 const campus: Draw = (v) => {
   let o = sky(v, 570, 1) + capitol(280, 630, 0.8) + soil(630, v, 'hill', 5) + water(640, 662, 5) + drawn(rect(104, 660, 220, 34), 'wall', 1.6) + hatch(rect(104, 660, 220, 34), 'brick', 0.6) + drawn(rect(96, 652, 236, 10), 'marble', 1.4) + sit({ border: true, arm: 'out' }, 206, 656, false, 1.05) + lictor(166, 654, false, 1) + lictor(250, 654, true, 1) + F.g(F.banner(), 'translate(310 656) scale(1.05)');
@@ -286,7 +291,7 @@ const baths: Draw = (v) => {
   // nobody goes in undressed here: they sit on the rim in their wraps, their feet in the water
   o += drawn('M 90 730 H 310 L 420 840 H -20 Z', 'marble', 1.8) + man({ cloth: 'marble', arm: 'fold' }, 180, 734, false, 1.35) + man({ cloth: 'toga2', arm: 'out', head: 'bald' }, 224, 734, true, 1.35) + sit({ cloth: 'marble', arm: 'out' }, 72, 786, false, 1.75) + sit({ cloth: 'toga2', arm: 'down', beard: true }, 330, 786, true, 1.75) + drawn('M 104 758 H 296 L 372 826 H 28 Z', 'water', 1.5) + line('M 130 776 q 20 -5 40 0 t 40 0 M 200 792 q 26 -5 52 0 t 52 0 M 80 806 q 26 -5 52 0 t 52 0', 1.2, 0.6);
   o += line('M 176 770 C 150 730 200 700 170 640 C 160 610 190 590 180 560 M 236 772 C 220 736 262 706 238 650 C 230 620 256 600 246 570', 8, 0.36, 'smoke');
-  return o + CUT + man({ cloth: 'marble', arm: 'down' }, 310, 882, true) + hand(74, 884, 'edge') + drawn('M 88 742 h 50 v 12 h -50 Z M 88 730 h 50 v 12 h -50 Z', 'toga', 1.4);
+  return o + CUT + own({ cloth: 'marble', arm: 'down' }, 310, 882, true) + hand(74, 884, 'edge') + drawn('M 88 742 h 50 v 12 h -50 Z M 88 730 h 50 v 12 h -50 Z', 'toga', 1.4);
 };
 const team = (x: number, y: number, k: number, coat: string, c: string): string => set(F.horse(coat), x + 104 * k, y - 10, k) + set(F.horse(coat), x + 86 * k, y, k) + set(line('M 6 -26 L 60 -40', 4) + drawn('M -26 -22 C -30 -44 -14 -50 14 -48 L 18 -22 Z', c, 1.7) + F.g(F.warrior({ helm: 'cap', shield: 'none', tunic: c, arm: 'none', stride: 0.3 }), 'translate(-4 -22) scale(.86)') + `<circle cx="-4" cy="-17" r="17" fill="none" stroke="var(--ts-ink)" stroke-width="5.4"/><circle cx="-4" cy="-17" r="17" fill="none" stroke="var(--ts-roof)" stroke-width="2.6"/>` + line('M -4 -34 V 0 M -21 -17 H 13', 1.8), x, y, k) + line(`M ${x + 14 * k} ${y - 74 * k} L ${x + 118 * k} ${y - 70 * k} M ${x + 14 * k} ${y - 70 * k} L ${x + 104 * k} ${y - 62 * k}`, 1.4);
 const circus: Draw = (v) => {
@@ -347,7 +352,7 @@ const basilica: Draw = (v) => {
   let o = fill(rect(-5, -5, 410, 910), 'shade') + hatch(rect(0, 0, 400, 900), 'h1', 0.6) + drawn(rect(98, 260, 204, 430), 'wall', 1.6) + drawn('M 98 260 L 200 190 L 302 260 Z', 'roof', 1.5) + drawn('M 150 640 V 480 a 50 46 0 0 1 100 0 V 640 Z', 'hole', 1.6) + figure(200, 600, 1.05) + drawn('M 116 380 V 330 a 20 18 0 0 1 40 0 V 380 Z M 244 380 V 330 a 20 18 0 0 1 40 0 V 380 Z', 'low', 1.4);
   for (const s of [-1, 1]) for (let i = 2; i >= 0; i--) { const t = (2 - i) / 2, x = 200 + s * (112 + t * 78), y = 694 + t * 46, h = 300 + t * 160; o += drawn(poly([x, y - h], [200 + s * 230, y - h - 70], [200 + s * 230, y - h - 40], [x, y - h + 18]), 'marble', 1.3) + pillar(x, y, 26 + t * 16, h); }
   o += slabs(690) + block(100, 702, 200, 48) + seatOfPower(200, 696, 1.8) + sit({ border: true, arm: 'out', beard: bearded(v) }, 192, 698, false, 1.5) + lictor(126, 696, false, 1.25) + lictor(276, 696, true, 1.25) + jurors(v, 806, 268, 4, 46, false, 1.45) + jurors(v, 806, 134, 4, 46, true, 1.45);
-  return o + CUT + man({ arm: 'up', cloth: 'toga', beard: bearded(v) }, 98, 882) + (v.turn ? dame({ cloth: 'edge' }, 312, 878, true) : man({ cloth: 'edge', arm: 'fold' }, 312, 880, true)) + man({ cloth: 'toga2', arm: 'out' }, 246, 836, true);
+  return o + CUT + own({ arm: 'up', cloth: 'toga', beard: bearded(v) }, 98, 882) + (v.turn ? dame({ cloth: 'edge' }, 312, 878, true) : man({ cloth: 'edge', arm: 'fold' }, 312, 880, true)) + man({ cloth: 'toga2', arm: 'out' }, 246, 836, true);
 };
 const comitium: Draw = (v) => {
   const s = (x: number, y: number, i: number, flip = false): string => man({ border: true, arm: (['fold', 'out', 'down', 'up'] as const)[(i + (v.turn ?? 0)) % 4], head: i % 4 === 1 ? 'bald' : 'bare', beard: bearded(v) && i % 3 !== 0 }, x, y, flip);
@@ -359,7 +364,7 @@ const cloakroom: Draw = (v) => {
   let o = fill(rect(-5, -5, 410, 910), 'shade') + hatch(rect(0, 0, 400, 900), 'h1', 0.6) + drawn('M -10 700 V 400 C 60 170 340 170 410 400 V 700 Z', 'marble', 1.8) + line('M 60 396 Q 110 260 170 212 M 340 396 Q 290 260 230 212 M 200 396 V 208', 1.5, 0.6) + drawn('M 158 392 a 42 42 0 1 1 84 0 Z', v.night ? 'hole' : 'low', 1.6);
   const r = series(v.turn ? 47 : 21); o += drawn(rect(-10, 398, 420, 10), 'marble', 1.4); for (let i = 0; i < 5; i++) { const x = 6 + i * 80; o += drawn(rect(x, 410, 66, 74), 'hole', 1.5); if (i === 2) { o += sitMask(x + 33, 474); continue; } const c = ['toga', 'red', 'toga2', 'gold', 'roof'][Math.floor(r() * 5)]; o += i % 2 ? drawn(`M ${x + 18} 410 q 15 9 30 0 l 6 64 q -21 10 -42 0 Z`, c, 1.4) + line(`M ${x + 28} 418 l -4 54 M ${x + 39} 418 l 3 56`, 1.1, 0.7) : drawn(`M ${x + 8} 484 v -20 q 25 -11 50 0 v 20 Z`, c, 1.4) + drawn(`M ${x + 14} 462 v -15 q 19 -9 38 0 v 15 q -19 -10 -38 0 Z`, 'toga2', 1.2); } o += drawn(rect(-10, 484, 420, 14), 'marble', 1.5);
   o += drawn('M 118 700 V 590 a 82 66 0 0 1 164 0 V 700 Z', 'hole', 1.7) + drawn('M 122 700 V 664 H 278 V 700 Z', 'water', 1.4) + line('M 140 676 q 18 -4 36 0 t 36 0 t 36 0 M 160 690 q 18 -4 36 0 t 36 0', 1.1, 0.6) + line('M 164 664 C 146 634 186 616 168 570 M 224 664 C 210 632 250 616 230 560', 7, 0.4, 'smoke') + slabs(698) + drawn(rect(-10, 730, 120, 14), 'marble', 1.6) + drawn(rect(-10, 744, 116, 34), 'marble', 1.5) + drawn(rect(290, 730, 120, 14), 'marble', 1.6) + drawn(rect(294, 744, 116, 34), 'marble', 1.5);
-  return o + CUT + sit({ cloth: 'marble', arm: 'down', head: 'bald' }, 52, 782, false, 1.75) + sit({ cloth: 'toga2', arm: 'out', beard: bearded(v) }, 348, 782, true, 1.75) + man({ cloth: 'marble', arm: v.turn ? 'up' : 'fold' }, 118, 882) + hand(300, 878, 'edge', true) + drawn('M 196 742 h 74 v 14 h -74 Z M 196 728 h 74 v 14 h -74 Z', 'toga', 1.4);
+  return o + CUT + sit({ cloth: 'marble', arm: 'down', head: 'bald' }, 52, 782, false, 1.75) + sit({ cloth: 'toga2', arm: 'out', beard: bearded(v) }, 348, 782, true, 1.75) + own({ cloth: 'marble', arm: v.turn ? 'up' : 'fold' }, 118, 882) + hand(300, 878, 'edge', true) + drawn('M 196 742 h 74 v 14 h -74 Z M 196 728 h 74 v 14 h -74 Z', 'toga', 1.4);
 };
 const sitMask = (x: number, y: number): string => jar(x - 14, y, 1.1) + jar(x + 14, y, 1);
 const runner = (x: number, y: number, c: string): string => set(F.warrior({ helm: 'hair', shield: 'none', tunic: 'toga2', arm: 'none', stride: 1.35, boots: 'skin' }) + drawn('M -8 -79 C -12 -68 -11 -56 -11 -46 L -14 -30 L -8 -34 L -3 -27 L 2 -33 L 8 -27 L 13 -32 L 9 -48 C 10 -56 9 -62 5 -68 Z', c, 1.4) + line('M -6 -70 l -2 6 M 0 -64 l -2 6 M -7 -54 l -2 6 M 2 -52 l -1 6 M -3 -44 l -2 6 M 6 -42 l 0 6', 1.2, 0.8) + F.limb([[4, -73], [15, -78], [21, -90]], 4.8, 'skin') + line('M 21 -92 C 32 -110 38 -90 50 -104 M 21 -92 C 30 -100 40 -84 48 -92', 2.6, 1, 'near') + line('M -5 -96 C 0 -99 5 -98 7 -96', 2.6, 1, 'leaf') + look(), x, y, at(y));
@@ -377,7 +382,7 @@ const palace: Draw = (v) => {
 const folkOf = (v: PlaceView): Man => (v.land === 'north' ? { cloth: 'leaf', head: 'long', beard: true } : v.land === 'east' ? { cloth: 'toga2', head: 'covered', beard: true } : { cloth: 'toga2', head: 'bare', beard: v.land === 'greek' });
 const hall: Draw = (v) => {
   let o = sky(v, 590, 1) + trees(v, [[24, 650, 1.8], [380, 650, 1.7]]) + drawn(rect(-10, 420, 420, 280), v.land === 'greek' ? 'hole' : 'wall', 1.6) + tiled(-10, 420, 420, 60); for (const x of [16, 100, 300, 384]) o += pillar(x, 704, 26, 270); o += slabs(700, v.land === 'east' ? 'sand' : 'stone');
-  o += drawn(poly([50, 500], [100, 440], [300, 440], [350, 500], [338, 536], [62, 536]), 'red', 1.8) + line('M 130 444 L 104 532 M 200 444 V 532 M 270 444 L 296 532', 1.2, 0.7) + line('M 66 536 V 740 M 334 536 V 740', 8) + line('M 66 536 V 740 M 334 536 V 740', 4.4, 1, 'gold') + block(84, 722, 232, 50) + seatOfPower(202, 716, 2) + sit({ border: v.border, arm: 'out', beard: bearded(v) }, 192, 718, false, 1.85) + lictor(112, 716, false, 1.45) + F.g(F.eagle(), 'translate(302 716) scale(1.35)') + lictor(276, 716, true, 1.4);
+  o += drawn(poly([50, 500], [100, 440], [300, 440], [350, 500], [338, 536], [62, 536]), 'red', 1.8) + line('M 130 444 L 104 532 M 200 444 V 532 M 270 444 L 296 532', 1.2, 0.7) + line('M 66 536 V 740 M 334 536 V 740', 8) + line('M 66 536 V 740 M 334 536 V 740', 4.4, 1, 'gold') + block(84, 722, 232, 50) + seatOfPower(202, 716, 2) + ownSit({ border: v.border, arm: 'out', beard: bearded(v) }, 192, 718, false, 1.85) + lictor(112, 716, false, 1.45) + F.g(F.eagle(), 'translate(302 716) scale(1.35)') + lictor(276, 716, true, 1.4);
   return o + CUT + soldier(v, 26, 826) + soldier(v, 380, 826, true) + dame({ cloth: 'edge' }, 338, 868, true) + man({ ...folkOf(v), cloth: 'edge', arm: 'fold' }, 78, 872) + man({ ...folkOf(v), arm: 'out' }, 136, 886) + man({ ...folkOf(v), arm: 'up' }, 268, 884, true);
 };
 const farm: Draw = (v) => {
@@ -435,7 +440,7 @@ const camp: Draw = (v) => {
   let o = sky(v, 580) + trees(v, [[14, 636, 2], [386, 640, 2.2]]) + soil(620, v, 'hill', 33) + stakes(664, 60, [172, 238]) + drawn(`${rect(110, 520, 64, 146)} ${rect(238, 520, 64, 146)}`, 'edge', 1.7) + hatch(`${rect(110, 520, 64, 146)} ${rect(238, 520, 64, 146)}`, 'v', 0.8) + drawn(rect(100, 506, 212, 20), 'roof', 1.6) + soldier(v, 142, 508, false, 0.62) + soldier(v, 270, 508, true, 0.62) + soil(662, v, 'hill', 8);
   o += big(tentAt(0, 0, 1), 330, 744, 1.8) + big(tentAt(0, 0, 1), 214, 722, 1.2) + big(drawn('M -96 0 V -46 L -70 -84 H 76 L 104 -46 V 0 Z', 'red', 1.7) + line('M -96 -46 H 104 M -40 -84 L -52 0 M 6 -84 L 6 0 M 50 -84 L 60 0', 1.2, 0.7) + drawn('M -16 0 L 6 -46 L 28 0 Z', 'hole', 1.3), 66, 760, 1.35) + F.g(F.eagle(), 'translate(182 786) scale(1.5)') + F.g(F.standard(), 'translate(218 780) scale(1.35)');
   o += fire(320, 846, 1.3, v.night) + smoke(320, 790, 1.6) + soldier(v, 380, 822, true);
-  return o + CUT + set(F.warrior({ ...ages(v)[0], shield: 'none', arm: 'none', helm: 'hair', stride: 0.5 }) + look(), 252, 862, at(862)) + (v.border ? man({ border: true, arm: 'out', beard: bearded(v) }, 120, 884) : set(F.warrior({ ...ages(v)[2], helm: 'crested', shield: 'none', arm: 'none', cloak: 'red', stride: 0.6 }), 120, 884, at(884)));
+  return o + CUT + set(F.warrior({ ...ages(v)[0], shield: 'none', arm: 'none', helm: 'hair', stride: 0.5 }) + look(), 252, 862, at(862)) + (v.border ? own({ border: true, arm: 'out', beard: bearded(v) }, 120, 884) : set(F.warrior({ ...ages(v)[2], helm: 'crested', shield: 'none', arm: 'none', cloak: 'red', stride: 0.6 }), 120, 884, at(884)));
 };
 const tent: Draw = (v) => {
   let o = fill(rect(-5, -5, 410, 910), 'shade') + hatch(rect(0, 0, 400, 900), 'h2', 0.7) + drawn('M -20 720 V 330 L 200 90 L 420 330 V 720 Z', 'toga2', 1.9) + line('M 200 90 L 100 720 M 200 90 L 300 720 M 200 90 L 20 380 M 200 90 L 380 380 M -10 400 C 90 420 130 410 160 420 M 240 420 C 280 410 330 420 410 400', 1.2, 0.6);
@@ -450,7 +455,7 @@ const prison: Draw = (v) => {
   o += drawn(rect(150, 380, 100, 72), v.night ? 'hole' : 'low', 1.7) + line('M 172 380 V 452 M 196 380 V 452 M 220 380 V 452 M 150 416 H 250', 5) + (v.night ? '' : fill('M 152 452 L 30 800 H 240 L 248 452 Z', 'glint', ' opacity=".22"')) + drawn('M 286 720 V 570 a 44 42 0 0 1 88 0 V 720 Z', 'door', 1.8) + line('M 304 720 V 540 M 330 720 V 530 M 356 720 V 540 M 288 620 H 372', 4, 0.9, 'edge') + slabs(718);
   let straw = ''; const r = series(5); for (let i = 0; i < 80; i++) straw += `M ${n(20 + r() * 220)} ${n(836 + r() * 50)} l ${n(28 - r() * 56)} ${n(6 - r() * 13)} `; o += soldier(v, 344, 812, true) + line(straw, 2.2, 0.9, 'gold') + line(straw, 0.8, 0.6);
   o += drawn(rect(40, 806, 116, 26), 'stone', 1.6) + sit({ cloth: 'edge', head: 'hair', beard: true }, 100, 872, false, 2.45) + line('M 142 780 C 176 826 210 790 224 700', 4.6) + line('M 142 780 C 176 826 210 790 224 700', 2, 1, 'stone') + drawn('M 224 684 a 11 11 0 1 0 .1 0 Z', 'edge', 1.6) + drawn('M 196 886 c -10 -13 -10 -36 0 -46 h 22 c 10 10 10 33 0 46 Z', 'roof', 1.4);
-  return o + CUT + man({ cloth: 'toga2', arm: 'fold' }, 272, 882, true) + (v.night ? light(384, 890, 220) : '');
+  return o + CUT + own({ cloth: 'toga2', arm: 'fold' }, 272, 882, true) + (v.night ? light(384, 890, 220) : '');
 };
 const tomb: Draw = (v) => {
   let o = sky(v, 580) + wall(-20, 650, 160, 70) + tower(110, 654, 62, 130) + soil(640, v, 'hill', 9) + drawn(poly([176, 648], [240, 648], [420, 905], [20, 905]), 'stone', 1.5) + line('M 158 690 H 268 M 128 740 H 300 M 88 800 H 342', 1, 0.45);
@@ -553,12 +558,12 @@ const TALK: ReadonlySet<PlaceId> = new Set<PlaceId>(['curia', 'court', 'basilica
 const fits = (v: PlaceView, k: ThingKind): boolean => (/^(letter|scroll|sword)$/.test(k) || (!TALK.has(v.place) && !(INDOORS.has(v.place) && /^(horse|mule|ox|cart|fire)$/.test(k))));
 export type Self = 'man' | 'boy' | 'soldier';
 /** who fills the picture: the people and things of the telling (ui/castWords.ts), or an empty place behind a large face */
-export interface Company { troupe?: Troupe; self?: Self; empty?: boolean; /** the sheet cut across the heads and hands, for the low picture of a phone */ low?: boolean }
-const self = (v: PlaceView, k: Self, x: number, y: number): string => (k === 'boy' ? near(kid(0, 0, 1, 'toga', false, 'down'), at(y)).replace(/^<g transform="[^"]*">/, `<g transform="translate(${x} ${y}) scale(${n(at(y))})">`) : k === 'soldier' ? set(F.warrior({ ...ages(v)[0], shield: 'none', arm: 'none', helm: 'hair', stride: 0.5 }) + look(), x, y, at(y)) : you(v, x, y, 'fold'));
+export interface Company { troupe?: Troupe; self?: Self; empty?: boolean; /** the sheet cut across the heads and hands, for the low picture of a phone */ low?: boolean; /** the player's own looks */ me?: MeLook }
+const self = (v: PlaceView, k: Self, x: number, y: number): string => (k === 'boy' ? his(near(kid(0, 0, 1, 'toga', false, 'down'), at(y)).replace(/^<g transform="[^"]*">/, `<g transform="translate(${x} ${y}) scale(${n(at(y))})">`), x, y, at(y) * 0.7) : k === 'soldier' ? his(set(F.warrior({ ...ages(v)[0], shield: 'none', arm: 'none', helm: isHim() ? 'bare' : 'hair', stride: 0.5, ...(isHim() ? { own: hisDress({}).own, beard: false } : {}) }) + look(0, hisChin(false)), x, y, at(y)), x, y, at(y)) : you(v, x, y, 'fold'));
 /** the low picture of a phone is cut below a man's shoulders: a child in it is lifted, or nothing is seen of him but his hair */
 const lifted = (low: boolean | undefined, d: string): string => (low ? `<g transform="translate(0 -52)">${d}</g>` : d);
 function company(v: PlaceView, c: Company): string {
-  const t = c.troupe!, h: Stagehand = { set, at, look, bearded: bearded(v), soldiers: ages(v), christian: v.year > 312 }, floor = !c.low ? 892 : /^(goose|hen|baby|basket|jar|sack|chest|dog|cart)$/.test(t.thing ?? '') ? 776 : 818, keeps = KEEPS.has(v.place);
+  const t = c.troupe!, h: Stagehand = { set, at, look, bearded: bearded(v) || !!t.beard, soldiers: ages(v), christian: v.year > 312 }, floor = !c.low ? 892 : /^(goose|hen|baby|basket|jar|sack|chest|dog|cart)$/.test(t.thing ?? '') ? 776 : 818, keeps = KEEPS.has(v.place);
   const folk = t.who.filter((k) => k !== 'crowd'), spots: [number, number, boolean][] = keeps ? [[214, 806, true], [128, 792, false]] : folk.length > 1 ? [[272, 880, true], [350, 812, true]] : [[284, 876, true]];
   const behind = t.who.includes('crowd') && !keeps ? [30, 92, 158, 226, 296, 362].map((x, i) => set(F.citizen({ cloth: ['toga2', 'edge', 'toga'][i % 3], arm: i % 2 ? 'fold' : 'down', head: i === 3 ? 'bald' : 'bare' }), x, 770 + (i % 2) * 10, 1.65, x > 200)).join('') : '';
   return behind + folk.map((k, i) => lifted(c.low && k === 'boy', person(h, k, spots[i], i))).reverse().join('') + (keeps ? '' : lifted(c.low && c.self === 'boy', self(v, c.self ?? 'man', 104, 886))) + (t.thing && fits(v, t.thing) ? object(h, t.thing, [keeps ? 330 : 196, floor, false]) : '');
@@ -568,10 +573,12 @@ const made = new Map<string, string>();
 export function tallPlate(v: PlaceView, c: Company = {}): string {
   const w = { ...v, year: Math.floor(v.year / 10) * 10 }, key = JSON.stringify([w, c]); let got = made.get(key); if (got) return got;
   if (made.size > 24) made.clear();
+  made.set(key, got = asHim(c.me, () => compose(v, w, c))); return got;
+}
+function compose(v: PlaceView, w: PlaceView, c: Company): string {
   const [place, ...folk] = TALL[v.place](w).split(CUT), told = !!c.troupe && (c.troupe.who.length > 0 || !!c.troupe.thing), keeps = KEEPS.has(v.place), own = folk.join('');
   const d = c.empty ? place + (keeps ? own : '') : !told ? place + own : keeps ? place + company(w, { ...c, troupe: { who: c.troupe!.who } }) + own + company(w, { ...c, troupe: { who: [], thing: c.troupe!.thing } }) : place + company(w, c);
-  got = `<svg viewBox="${c.low ? `0 612 ${TW} 212` : `0 0 ${TW} ${TH}`}" preserveAspectRatio="xMidY${c.low ? 'Min' : 'Max'} slice" aria-hidden="true" focusable="false">${DEFS}${v.turn && v.place !== 'school' ? `<g transform="translate(${TW} 0) scale(-1 1)">${d}</g>` : d}</svg>`;
-  made.set(key, got); return got;
+  return `<svg viewBox="${c.low ? `0 612 ${TW} 212` : `0 0 ${TW} ${TH}`}" preserveAspectRatio="xMidY${c.low ? 'Min' : 'Max'} slice" aria-hidden="true" focusable="false">${DEFS}${v.turn && v.place !== 'school' ? `<g transform="translate(${TW} 0) scale(-1 1)">${d}</g>` : d}${INDOORS.has(v.place) ? '' : weather(v.air)}</svg>`;
 }
 /** by night a place under the open sky takes the colours of the night */
 export const darkens = (v: PlaceView): boolean => v.night && !INDOORS.has(v.place);

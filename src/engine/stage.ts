@@ -86,6 +86,8 @@ export interface StageView {
   tide: number;
   /** a battle: how far the day has gone */
   moment?: Moment;
+  /** when it is over: how it ended, for the picture and the large word over it ('over': the fighting has stopped, and the telling gives nobody the day) */
+  end?: StageClose; /** what it cost, what was won by it, and who saw it */ after?: { label: string; value: string }[];
   /** an election being counted, or its end: the figures of the two crowds, and how many had come before (ui/momentArt.ts) */
   poll?: { phase: 'count' | 'won' | 'near' | 'rout'; mine: number; his: number; was: [number, number]; /** a first polling day: who stands beside him */ near?: StageNear; /** in the House: the share of the benches still sat on, while men get up and cross */ left?: number };
   /** what the tide is counted in, and how it stands in words */
@@ -106,6 +108,9 @@ export interface StageView {
 /** How the man of the game looks, for the figure that stands for him: filled in by the window (ui/stageMe.ts). Colours are
  *  three numbers from 0 to 255. */
 export interface MeLook { hair: string; beard: string; skin: number[]; hairRgb: number[]; beardRgb: number[]; /** what he may wear: a plain toga, a senator's stripe, the purple border of the great offices, an emperor's dress */ rank: 'plain' | 'stripe' | 'border' | 'picta'; /** not yet fourteen: drawn small */ child?: boolean; /** his wife's colours */ wife?: { skin: number[]; hairRgb: number[] } }
+
+/** 'done': a triumph, which nobody loses */
+export type StageClose = 'won' | 'lost' | 'over' | 'done';
 
 /** one of those at the bed: what he is to the dying man, so far as it can be drawn */
 export type BedFigure = 'wife' | 'son' | 'daughter' | 'boy' | 'girl' | 'physician' | 'freedman' | 'friend' | 'slave';
@@ -489,23 +494,51 @@ export function deedOf(kind: StageKind, label: string): { did?: Deed; pose?: Pos
     : /^(wait|hold|refuse|decline|keep|listen|stand)\b/i.test(label) ? 'fold' : /^(leave|go|walk|turn|kneel|bow|yield)\b/i.test(label) ? 'down' : undefined;
   return { ...(did ? { did } : {}), ...(pose ? { pose } : {}) };
 }
+/** What the picture shows when it is over, in a line. */
+export function overSays(v: StageView): string {
+  const walls = v.look.ground === 'walls', held = v.look.ground === 'rampart', sea = v.look.ground === 'sea';
+  if (v.kind === 'battle') return v.end === 'won' ? (walls ? 'The gate is open, and your men are on the wall' : held ? 'They have left their ladders and run' : sea ? 'They are running, and the beach is yours' : 'They are running, and their standards are in your hands')
+    : v.end === 'lost' ? (walls ? 'The wall has held, and your men are coming back from it' : held ? 'They are over the wall' : sea ? 'Your men are running for the ships' : 'Your men are running, and the enemy has the field') : 'The fighting has stopped, and they are looking for the wounded';
+  if (v.kind === 'trial') return v.look.woman ? (v.end === 'won' ? 'She walks out of the Forum on her own feet' : 'They are taking her away') : v.unit === 'mind' ? (v.end === 'won' ? 'It is said, and your friends have their arms in the air' : 'It is said, and you are standing by yourself') : v.end === 'won' ? 'The benches are empty, and the crowd has you on its shoulders' : 'The benches are empty, and so is the place beside you';
+  if (v.kind === 'triumph') return v.look.horse ? 'The crowd has its arms in the air' : 'The laurel is laid before Jupiter, and the city shouts';
+  return sayOf(v.kind, v.unit, v.tide, v.moment, walls);
+}
 /** The figures by which the window sees which way an answer went. */
 export function digest(s: GameState): Record<string, number> {
   const p = s.player, me = pc(s);
-  return { battles: s.stats.battlesWon, trials: s.stats.trialsWon, trial: p.trial ? 1 : 0, field: p.command?.battle ? 1 : 0, dig: me?.dignitas ?? 0, health: me?.health ?? 0, pop: p.popularity, renown: p.soldier?.renown ?? 0, cw: s.flags.cwProgress ?? 0, head: s.playerId === me?.id ? 1 : 0, loyal: p.command?.loyalty ?? 0 };
+  return { battles: s.stats.battlesWon, trials: s.stats.trialsWon, trial: p.trial ? 1 : 0, field: p.command?.battle ? 1 : 0, dig: me?.dignitas ?? 0, health: me?.health ?? 0, pop: p.popularity, renown: p.soldier?.renown ?? 0, cw: s.flags.cwProgress ?? 0, wars: s.world.wars.length, men: p.command?.roster?.length ? p.command.roster.reduce((a, l) => a + l.strength, 0) / p.command.roster.length : 0, head: s.playerId === me?.id ? 1 : 0, loyal: p.command?.loyalty ?? 0 };
 }
 export type Outcome = 'won' | 'lost' | undefined;
+/** a day of the histories, as this game has written it down */
+const dayWas = (s: GameState, id: string): Outcome => { const d = s.sflags[id]; return d === 'won' || d === 'lost' ? d : undefined; };
+/** the scenes of a rout, or of a town already taken, whatever is answered in them */
+const closeOf = (v: StageView, id: string, won: Outcome): StageClose | undefined => won ?? (v.kind === 'triumph' ? 'done' : v.kind !== 'battle' || v.look.set === 'eve' || v.moment === 'before' || v.moment === 'hidden' ? undefined : v.moment === 'lost' || id === 'capt_rout' ? 'lost' : v.moment === 'won' ? 'won' : 'over');
+/** The bill: the men, the war, and those who were there. */
+function afterOf(s: GameState, v: StageView, c: Ctx, end: StageClose | undefined, was: Record<string, number>, now: Record<string, number>): StageView['after'] {
+  if (!end) return undefined;
+  const out: { label: string; value: string }[] = [], n = Math.round(was.men - now.men);
+  if (v.kind === 'battle') {
+    if (was.men > 0 && now.men > 0 && n > 0) out.push({ label: 'Men lost', value: `${n} in every hundred` });
+    if (c.war && end !== 'over' && now.wars < was.wars && !warById(s, c.war)) out.push({ label: 'The war', value: end === 'won' ? 'over, and won' : 'over, and lost' });
+    const chief = v.us.slice(1).find((u) => u.role === 'in command'), who = chief && (s.people[chief.id] ? shortName(s.people[chief.id]) : chief.name);
+    const saw = who ? `${who}, who had the command` : /legions?$/.test(v.us[0]?.role ?? '') ? `your ${v.us[0].role}` : s.player.soldier ? 'your century' : 'the men with you';
+    out.push({ label: 'Seen by', value: cap(saw) });
+  } else if (v.kind === 'trial') out.push({ label: 'Seen by', value: v.look.set === 'hall' ? 'The council in the hall' : v.unit === 'mind' ? 'The judge, and those who stood round him' : 'The benches, and the whole Forum' });
+  else if (v.kind === 'triumph') out.push({ label: 'Seen by', value: 'The whole city' });
+  return out;
+}
 /** The scene as it stands after the last answer: the tide run out one way or the other, and how the day is to be called. */
 export function stageEnd(s: GameState, v: StageView, pe: PendingEvent, was: Record<string, number>, label = ''): { view: StageView; won: Outcome } {
   const now = digest(s), c = pe.ctx, main = String(c.main ?? pe.eventId);
   let won: Outcome, tide = v.tide;
   if (v.kind === 'battle') {
-    if (/^hwc_/.test(main)) won = now.loyal === was.loyal ? undefined : now.loyal > was.loyal ? 'won' : 'lost';
+    if (/^hwc_/.test(main)) won = dayWas(s, main) ?? (now.loyal === was.loyal ? undefined : now.loyal > was.loyal ? 'won' : 'lost'); // the last battle of a war ends the command with it, and no loyalty is left to read
     else if (main === 'battle' || main === 'battle_deploy' || main === 'battle_crisis' || main === 'battle_price') won = was.field && !now.field ? (now.battles > was.battles ? 'won' : 'lost') : undefined;
     else if (main === 'cw_battle') won = now.cw > was.cw ? 'won' : 'lost';
     else if (main === 'purple_battle') won = s.princepsId === s.playerId ? 'won' : 'lost';
     else if (c.good !== undefined && main !== 'capt_rout') won = Number(c.good) ? 'won' : 'lost';
     else if (/^(clades|capt|town)/.test(main)) won = undefined;
+    else if (c.hw && c.ch && dayWas(s, `hwc_${c.hw}_${c.ch}`)) won = dayWas(s, `hwc_${c.hw}_${c.ch}`);
     else if (s.player.soldier) won = now.health <= was.health - 6 ? undefined : now.renown - was.renown >= 2 ? 'won' : undefined;
     else won = now.health < was.health - 5 ? 'lost' : now.dig - was.dig >= 3 || now.loyal > was.loyal ? 'won' : undefined;
     tide = won === 'won' ? 0.9 : won === 'lost' ? 0.1 : v.tide;
@@ -516,9 +549,10 @@ export function stageEnd(s: GameState, v: StageView, pe: PendingEvent, was: Reco
   } else if (v.race) won = v.race.over ? (Number(c.won) ? 'won' : 'lost') : undefined;
   else if (v.kind !== 'election') tide = clamp(v.tide + (now.pop - was.pop) / 40, 0.06, 0.95);
   const moment: Moment | undefined = v.kind !== 'battle' ? undefined : won === 'won' ? 'won' : won === 'lost' ? 'lost' : v.look.set === 'eve' ? 'before' : v.moment === 'before' || v.moment === 'hidden' ? 'shock' : v.moment;
-  const view: StageView = { ...v, look: { ...v.look, ...deedOf(v.kind, label) }, tide, moment, groups: v.kind === 'trial' ? v.groups.map((g) => ({ ...g, yours: Math.round(g.n * tide) })) : v.groups };
+  const end = closeOf(v, main, won), shut: Moment | undefined = v.kind === 'battle' && (end === 'won' || end === 'lost') ? end : moment;
+  const view: StageView = { ...v, look: { ...v.look, ...deedOf(v.kind, label) }, tide: v.kind === 'battle' && end === 'won' ? 0.9 : v.kind === 'battle' && end === 'lost' ? 0.1 : tide, moment: shut, ...(end ? { end, after: afterOf(s, v, c, end, was, now) } : {}), groups: v.kind === 'trial' ? v.groups.map((g) => ({ ...g, yours: Math.round(g.n * tide) })) : v.groups };
   if (view.look.did === 'rostra' && view.us[0]) view.us = [{ ...view.us[0], role: 'on the Rostra' }, ...view.us.slice(1)];
-  view.says = v.race || (v.kind === 'election' && v.unit === 'none') ? v.says : v.kind === 'throne' || v.kind === 'honour' || v.kind === 'death' ? '' : sayOf(v.kind, v.unit, tide, moment, v.look.ground === 'walls');
+  view.says = v.race || (v.kind === 'election' && v.unit === 'none') ? v.says : v.kind === 'throne' || v.kind === 'honour' || v.kind === 'death' ? '' : end ? overSays(view) : sayOf(v.kind, v.unit, tide, moment, v.look.ground === 'walls');
   return { view, won };
 }
 /** Whether the scene now first in the queue carries on the one just answered. */

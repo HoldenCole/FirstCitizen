@@ -5,6 +5,7 @@ import type { GameState } from '../engine/game';
 import type { Person } from '../engine/types';
 import { ARCS } from '../engine/arcs';
 import { castOf } from '../engine/cast';
+import { presentIn } from '../engine/present';
 import { hintLine } from '../engine/effects';
 import { hintWords } from './hintWords';
 import { EVENTS, optionLabel, resolveEvent, talkGoesOn } from '../engine/events';
@@ -23,7 +24,11 @@ import { ChoiceFacts, Facts } from './factList';
 import { readChoice, readResult, shutLine } from './facts';
 import { lastBy, typing } from './keys';
 import { Lexed } from './lexicon';
-import { placePlate, type PlaceView } from './placeArt';
+import { INDOORS, placePlate, type PlaceView } from './placeArt';
+import { meOf } from './stageMe';
+import { subjectPlate, type Shape, type Subject } from './setPieces';
+import { DARK, DAYLIT, subjectOf } from './subjects';
+import type { MeLook } from '../engine/stage';
 import { darkens, tallPlate, type Self } from './placeTall';
 import { castWords, type Troupe } from './castWords';
 import { showNext } from './placeTurn';
@@ -33,7 +38,7 @@ import { store, type Shown } from './store';
 import { closeTutorial, tutorialActive } from './tutorial';
 
 /** The head of the window as it stood when the choice was made, kept for the telling of what came of it. */
-export interface EventScene { id: string; title: string; view: PlaceView; where: string; date: string; arc?: { name: string; stage: number; of: number }; /** what you did when this was last before you */ since?: string; /** who and what the words put in the picture (ui/castWords.ts), and who stands there for the player */ troupe: Troupe; self: Self; /** what each of the cast thought of you when it began */ stood?: Record<string, number>; cast: Person[]; letter: boolean; chose?: string }
+export interface EventScene { id: string; title: string; view: PlaceView; where: string; date: string; arc?: { name: string; stage: number; of: number }; /** what you did when this was last before you */ since?: string; /** who and what the words put in the picture (ui/castWords.ts), and who stands there for the player */ troupe: Troupe; self: Self; /** how he looks, and what the picture is of when it is not the place */ me?: MeLook; subject?: Subject; /** what each of the cast thought of you when it began */ stood?: Record<string, number>; cast: Person[]; letter: boolean; chose?: string }
 
 /** "Two years ago you chose “Go home by another street, and say nothing.”" The answer is given in its own words. */
 export const answerWords = (l: string): string => `“${l.trim().replace(/[“”"]/g, (_m, at: number, all: string) => ((all.slice(0, at).match(/[“”"]/g) ?? []).length % 2 ? '’' : '‘'))}”`;
@@ -50,9 +55,9 @@ function sceneNow(s: GameState): EventScene | undefined {
   const view = showNext(`${pe.eventId} ${title} ${y} ${m}`, sceneOf(s, tale), (p, v) => canStand(s, tale, p, v));
   // whoever the words name first is the one who speaks to you: his face is the large one
   const said = strip(`${title} ${tale.text}`), first = (p: Person): number => { const i = [shortName(p), p.praenomen, p.nomen].map((n) => (n ? said.indexOf(n) : -1)).filter((x) => x >= 0); return i.length ? Math.min(...i) : 1e6; };
-  const cast = castOf(s, pe.eventId, pe.ctx).sort((a, b) => first(a) - first(b));
+  const cast = presentIn(pe.eventId, tale.text, castOf(s, pe.eventId, pe.ctx).sort((a, b) => first(a) - first(b)), (p) => first(p) < 1e6, ev.image === '✉'), pc = s.people[s.playerId];
   return {
-    id: pe.eventId, title, view, cast, troupe: castWords(title, tale.text), self: selfOf(s), stood: Object.fromEntries(cast.map((p) => [p.id, p.opinion])), letter: ev.image === '✉',
+    id: pe.eventId, title, view, cast, troupe: castWords(title, tale.text), self: selfOf(s), ...(pc?.gender === 'm' ? { me: meOf(s, pc) } : {}), subject: subjectOf(tale, view.place), stood: Object.fromEntries(cast.map((p) => [p.id, p.opinion])), letter: ev.image === '✉',
     // an hour out of the histories (hg_) is told where it happened, a captive's days where he is held, an inn or a robber where the
     // road has got to, and the Senate's gold crown is carried to Constantinople: their own words say it
     where: /^(hg|pirates|iter)_|^vis_tricennalia$/.test(pe.eventId) ? '' : where, date: `${monthsFor(y)[m]}, ${yearLabel(y)}`,
@@ -81,19 +86,25 @@ function Names({ s, sc }: { s: GameState; sc: EventScene }) {
 }
 /** Portraits as faces go into the picture; as coins they stay beside the title. */
 const inPicture = (sc: EventScene): boolean => facesShown() && sc.cast.length > 0;
+/** What the picture is of: a scene made for this matter, or the thing it turns on, drawn close; a face stands before a place, not before a key. */
+const subjectIn = (sc: EventScene, big: boolean): Subject | undefined => (sc.subject && ('piece' in sc.subject || !big) ? sc.subject : undefined);
+const drawnSubject = (sc: EventScene, x: Subject, shape: Shape): string => subjectPlate({ ...sc.view, night: nightIn(sc, x) }, x, shape, INDOORS.has(sc.view.place));
+const nightIn = (sc: EventScene, x?: Subject): boolean => (x && 'piece' in x ? DARK.has(x.piece) || darkens(sc.view) && !DAYLIT.has(x.piece) : x ? sc.view.night : darkens(sc.view));
+/** the sheet takes the night's colours: a lamplit room keeps the day's */
+const nightClass = (sc: EventScene, x?: Subject): string => (nightIn(sc, x) && !(x && 'still' in x && INDOORS.has(sc.view.place) && !x.setting) ? 'pl-night' : '');
 function Side({ s, sc }: { s: GameState; sc: EventScene }) {
-  const big = inPicture(sc), art = useMemo(() => tallPlate(sc.view, { troupe: sc.troupe, self: sc.self, empty: big }), [sc, big]);
-  return <div class="ev-side"><div class={`ev-tall ${darkens(sc.view) ? 'pl-night' : ''}`} data-place={sc.view.place}><div class="ev-ground" aria-hidden="true" dangerouslySetInnerHTML={{ __html: art }} />{big && <><Busts s={s} sc={sc} w={innerWidth >= 1600 ? 400 : 330} /><Names s={s} sc={sc} /></>}</div></div>;
+  const big = inPicture(sc), x = subjectIn(sc, big), art = useMemo(() => (x ? drawnSubject(sc, x, 'tall') : tallPlate(sc.view, { troupe: sc.troupe, self: sc.self, me: sc.me, empty: big })), [sc, big]);
+  return <div class="ev-side"><div class={`ev-tall ${nightClass(sc, x)}`} data-place={sc.view.place}><div class="ev-ground" aria-hidden="true" dangerouslySetInnerHTML={{ __html: art }} />{big && <><Busts s={s} sc={sc} w={innerWidth >= 1600 ? 400 : 330} /><Names s={s} sc={sc} /></>}</div></div>;
 }
 
 /** The place across the head of the window, unless it stands at its side; whoever is there, and the title. */
 function Head({ s, sc, side }: { s: GameState; sc: EventScene; side: boolean }) {
-  const big = inPicture(sc), phone = innerWidth <= 720;
+  const big = inPicture(sc), phone = innerWidth <= 720, x = subjectIn(sc, big);
   // on a phone the same sheet is cut close about the people; the wide strip would show them the size of a thumbnail
-  const art = useMemo(() => (side ? '' : phone ? tallPlate(sc.view, { troupe: sc.troupe, self: sc.self, empty: big, low: true }) : placePlate(sc.view)), [sc, side, phone, big]), where = sc.where ? `${sc.where[0].toUpperCase()}${sc.where.slice(1)}. ` : '';
+  const art = useMemo(() => (side ? '' : x ? drawnSubject(sc, x, phone ? 'low' : 'wide') : phone ? tallPlate(sc.view, { troupe: sc.troupe, self: sc.self, me: sc.me, empty: big, low: true }) : placePlate(sc.view, sc.me)), [sc, side, phone, big]), where = sc.where ? `${sc.where[0].toUpperCase()}${sc.where.slice(1)}. ` : '';
   return (
     <div class={`ev-head ${sc.cast.length && !big ? `has-cast cast-${sc.cast.length}` : ''}`}>
-      {!side && <div class={`ev-band ${darkens(sc.view) ? 'pl-night' : ''}`} data-place={sc.view.place}><div class="ev-ground" aria-hidden="true" dangerouslySetInnerHTML={{ __html: art }} />{big && <><Busts s={s} sc={sc} w={phone ? 150 : 170} /><Names s={s} sc={sc} /></>}</div>}
+      {!side && <div class={`ev-band ${nightClass(sc, x)}`} data-place={sc.view.place}><div class="ev-ground" aria-hidden="true" dangerouslySetInnerHTML={{ __html: art }} />{big && <><Busts s={s} sc={sc} w={phone ? 150 : 170} /><Names s={s} sc={sc} /></>}</div>}
       {sc.cast.length > 0 && !big && <div class="ev-cast">{sc.cast.map((p) => <div class="cast-member" key={p.id}><Portrait p={p} s={s} /><div class="cast-name">{shortName(p)}<span>{age(s, p)}</span></div></div>)}</div>}
       <div class="ev-titles">
         {sc.arc && <div class="ev-arc">{sc.arc.name}<ol class="ev-steps" aria-label={`Stage ${sc.arc.stage} of ${sc.arc.of}`}>{Array.from({ length: sc.arc.of }, (_, i) => <li key={i} class={i + 1 < sc.arc!.stage ? 'past' : i + 1 === sc.arc!.stage ? 'now' : ''} />)}</ol></div>}

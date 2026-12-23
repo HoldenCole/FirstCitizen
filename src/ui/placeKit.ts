@@ -1,5 +1,6 @@
 // What the plates of the places (ui/placeArt.ts, ui/placeMore.ts) are drawn with: the people, the lamps, a room, a crowd on
 // benches, and the trees, the soil and the sky of each country. Pure strings; the irregularities come from a fixed series.
+import { his, hisDress } from './placeMe';
 import * as F from './stageFigures';
 import { fir, shine } from './stageKit';
 import { drawn, fill, hatch, line, n, rect, series, tree, type Pt } from './titleScene';
@@ -9,6 +10,8 @@ import type { PlaceView } from './placeArt';
 export const cit = (o: Parameters<typeof F.citizen>[0], x: number, y: number, k: number, flip = false): string => put(F.citizen(o), x, y, k, flip);
 export const lady = (o: Parameters<typeof F.woman>[0], x: number, y: number, k: number, flip = false): string => put(F.woman(o), x, y, k, flip);
 export const sits = (o: Parameters<typeof F.seated>[0], x: number, y: number, k: number, flip = false): string => put(F.seated(o), x, y, k, flip);
+/** he, on his chair or bench */
+export const heSits = (o: Parameters<typeof F.seated>[0], x: number, y: number, k: number): string => his(sits(hisDress(o ?? {}), x, y, k), x + 8 * k, y, k);
 /** a servant or a man of the people: bare head, a short tunic */
 export const plain = (x: number, y: number, k: number, tunic = 'edge', flip = false, trousers?: string): string => put(F.warrior({ helm: 'hair', shield: 'none', tunic, arm: 'none', stride: 0.6, trousers }), x, y, k, flip);
 /** A soldier of the year, spear upright. */

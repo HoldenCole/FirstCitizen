@@ -8,7 +8,7 @@ import { fir, hills, shine, tower, wall } from './stageKit';
 import { drawn, fill, hatch, house, line, n, poly, rect, series, temple, tree, type Pt } from './titleScene';
 import { H, W, flags, land, open, put, row, walkers } from './pageArt';
 import type { PlaceId, PlaceView } from './placeArt';
-import { cit, curtain, flame, grove, guard, lady, lamp, lying, me, plain, room, sits, sky, soil, tentAt, windowAt } from './placeKit';
+import { cit, curtain, flame, grove, guard, lady, lamp, lying, me, plain, room, heSits, sits, sky, soil, tentAt, windowAt } from './placeKit';
 
 type Draw = (v: PlaceView) => string;
 const ages = (v: PlaceView): F.Look[] => F.romansOf(v.year < -107 ? 'manipular' : v.year < 200 ? 'cohort' : 'late', v.year);
@@ -52,7 +52,7 @@ const morning: Draw = (v) => {
   for (const x of [560, 640, 720]) o += drawn(rect(x - 27, 26, 54, 68), 'roof', 1.5) + (v.home >= 2 || v.border ? drawn(rect(x - 20, 33, 40, 54), 'hole', 1.1) + drawn(`M ${x - 12} 52 C ${x - 12} 39 ${x + 12} 39 ${x + 12} 52 C ${x + 13} 68 ${x + 7} 81 ${x} 81 C ${x - 7} 81 ${x - 13} 68 ${x - 12} 52 Z`, 'toga2', 1.2) + line(`M ${x - 7} 57 h 5 M ${x + 2} 57 h 5 M ${x} 59 v 7 M ${x - 3} 72 h 6`, 1.2) : line(`M ${x} 26 V 94 M ${x - 6} 58 v 6 M ${x + 6} 58 v 6`, 1.6));
   o += drawn(poly([500, 196], [700, 196], [722, 212], [478, 212]), 'marble', 1.5) + drawn(rect(478, 212, 244, 8), 'marble', 1.3);
   o += line('M 556 202 L 550 126', 8) + line('M 556 202 L 550 126', 4.4, 1, 'roof') + drawn(rect(548, 166, 60, 9), 'red', 1.4) + line('M 604 176 V 202', 6);
-  o += sits({ border: v.border, arm: 'out', beard: bearded(v) }, 582, 206, 1.22) + plain(500, 224, 1, 'edge') + drawn(rect(518, 158, 17, 22), 'gold', 1.2);
+  o += heSits({ border: v.border, arm: 'out', beard: bearded(v) }, 582, 206, 1.22) + plain(500, 224, 1, 'edge') + drawn(rect(518, 158, 17, 22), 'gold', 1.2);
   const who = v.turn ? [['edge', 'up', false], ['toga', 'fold', true], ['toga2', 'down', false], ['roof', 'fold', false]] : [['toga', 'out', false], ['toga2', 'fold', false], ['toga', 'fold', true], ['toga2', 'down', false]];
   who.forEach(([c, arm, bald], i) => { o += cit({ cloth: c as string, arm: arm as 'up', head: bald ? 'bald' : 'bare', beard: bearded(v) && i % 2 === 0 }, 776 + i * 62, 232 - (i % 2) * 5, 1.1 - i * 0.035, true); });
   o += kid(1012, 234, 1, 'toga2', true) + cit({ cloth: 'toga2', arm: 'fold' }, 1052, 226, 0.94, true) + lady({ cloth: 'edge' }, 1108, 228, 0.92, true) + cit({ cloth: 'toga', arm: 'down' }, 1160, 214, 0.84, true);
@@ -93,13 +93,13 @@ const library: Draw = (v) => {
 const desk: Draw = (v) => {
   let o = room(4, 'edge', 180, 1420) + windowAt(520, 30, 120, 66, v);
   o += drawn(rect(860, 40, 290, 9), 'roof', 1.4) + drawn(rect(860, 92, 290, 9), 'roof', 1.4) + line('M 874 49 v 9 M 1136 49 v 9 M 874 101 v 9 M 1136 101 v 9', 3);
-  const r = series(38); let tab = ''; for (const y of [40, 92]) for (let x = 868; x < 1130;) { const w = 7 + r() * 6, h = 24 + r() * 14; if (r() < 0.16) { x += 18; continue; } tab += `${rect(x, y - h, w, h)} `; x += w + 2; } o += drawn(tab, 'gold', 1.1);
+  const r = series(38); let tab = '', eye = ''; for (const y of [40, 92]) for (let j = 0; j < 3; j++) for (let x = 872 + j * 7; x < 1140 - j * 7; x += 14) { if (r() < 0.12 + j * 0.2) continue; tab += `M ${x - 6} ${y - 7 - j * 11} a 6 6 0 1 0 12 0 a 6 6 0 1 0 -12 0 Z `; eye += `M ${x} ${y - 7 - j * 11} h .1 `; } o += drawn(tab, 'toga', 1.1) + line(eye, 3);
   // the chest, studded
   o += drawn('M 1010 226 V 166 H 1160 V 226 Z', 'roof', 1.8) + drawn('M 1002 166 L 1016 146 H 1154 L 1168 166 Z', 'roof', 1.7) + line('M 1046 146 V 226 M 1124 146 V 226', 8) + line('M 1046 148 V 224 M 1124 148 V 224', 4.6, 1, 'stone') + drawn(rect(1074, 160, 24, 26), 'gold', 1.4) + line('M 1086 170 v 7', 2.4); let stud = ''; for (const y of [176, 192, 208]) for (const x of [1024, 1064, 1106, 1144]) stud += `M ${x} ${y} h .1 `; o += line(stud, 5) + line(stud, 2.6, 1, 'stone');
   // the table with its board and its heaps of coin
   o += table(610, 236, 300, 54) + drawn(poly([660, 180], [780, 180], [772, 170], [672, 170]), 'toga', 1.3) + line('M 696 170 L 690 180 M 720 170 L 717 180 M 744 170 L 746 180', 1) + line('M 682 176 h .1 M 706 174 h .1 M 706 178 h .1 M 731 175 h .1 M 757 177 h .1', 4, 1, 'red');
   let coin = ''; for (const [x, c] of [[806, 6], [824, 9], [842, 4], [860, 7]] as Pt[]) for (let i = 0; i < c; i++) coin += `M ${x - 7} ${180 - i * 3.4} h 14 v -3.4 h -14 Z `; o += drawn(coin, 'marble', 0.9) + sack(886, 182, 0.72);
-  o += stoolAt(566, 236, 1.2) + sits({ border: v.border, arm: 'out', beard: bearded(v) }, 566, 236, 1.2);
+  o += stoolAt(566, 236, 1.2) + heSits({ border: v.border, arm: 'out', beard: bearded(v) }, 566, 236, 1.2);
   o += cit({ cloth: v.turn ? 'toga2' : 'edge', arm: 'out', head: v.turn ? 'bare' : 'bald', beard: true }, 952, 236, 1.16, true) + drawn(poly([904, 142], [922, 138], [926, 160], [908, 164]), 'gold', 1.3) + plain(460, 232, 1.04, 'toga2');
   return o + (v.night ? drawn('M 640 180 c -4 -9 18 -10 20 -3 l 8 -3 l -4 6 Z', 'roof', 1.2) + flame(668, 173, 0.7) + shine(668, 162, 13, 32) + lamp(410, 214, 104) : '') + sack(1190, 232, 1) + sack(1218, 236, 0.9, 'edge');
 };
