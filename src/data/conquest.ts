@@ -22,13 +22,13 @@ export interface Chief { name: string; gift: Gift; /** not before this year */ f
 export interface Start { at: string; /** he may begin here instead */ or?: string; chief: string; units: [Kind, number][] }
 export interface Side { name: string; /** short, for the map */ people: string; colour: string; dark: string; look: FoeLook; folk?: Folk; style: Style; general: Chief; chiefs: Chief[]; armies: Start[]; silver: number; ships: number;
   units: Partial<Record<Kind, string>>; /** one line on the page of choosing */ say: string }
-export interface War { id: WarId; name: string; year: number; /** the first season: 0 spring, 1 summer, 2 autumn, 3 winter */ season: number; of: number; frame: [number, number, number, number]; age: 'manipular' | 'cohort' | 'late'; sides: [Side, Side]; places: Record<string, Place>; roads: [string, string][]; lanes: [string, string][]; third: string;
+export interface War { id: WarId; name: string; year: number; /** the first season: 0 spring, 1 summer, 2 autumn, 3 winter */ season: number; of: number; frame: [number, number, number, number]; age: 'manipular' | 'cohort' | 'late'; sides: [Side, Side]; places: Record<string, Place>; roads: [string, string][]; lanes: [string, string][]; third: string; /** the side that has the harder war of it */ weaker: 0 | 1;
   /** country that nobody in this war holds: it stays bare on the map */ bare: [number, number][] }
 
 const c = (name: string, gift: Gift, from?: number): Chief => ({ name, gift, ...(from !== undefined ? { from } : {}) });
 
 const HANNIBAL: War = {
-  id: 'hannibal', name: 'Hannibal\'s war', year: -218, season: 2, of: 24, frame: [-7.6, 34.9, 19.2, 46.4], age: 'manipular', third: 'Syracuse and the Numidians',
+  id: 'hannibal', name: 'Hannibal\'s war', year: -218, season: 2, of: 24, frame: [-7.6, 35.2, 19.2, 46], age: 'manipular', weaker: 1, third: 'Syracuse and the Numidians',
   sides: [
     { name: 'Rome', people: 'Roman', colour: '#a3301f', dark: '#c4442f', look: 'romans', style: 'romans', silver: 6, ships: 3, general: c('Publius Scipio', 'foot'),
       chiefs: [c('Sempronius Longus', 'voice'), c('Marcellus', 'walls'), c('Fabius Maximus', 'store'), c('Claudius Nero', 'march'), c('Gnaeus Scipio', 'horse'), c('Livius Salinator', 'foot'), c('Gaius Laelius', 'horse', -210)],
@@ -64,7 +64,7 @@ const HANNIBAL: War = {
 };
 
 const GAUL: War = {
-  id: 'gaul', name: 'Caesar in Gaul', year: -58, season: 0, of: 24, frame: [-6.2, 42.2, 10.4, 51.4], age: 'cohort', third: 'the Aedui and the Remi',
+  id: 'gaul', name: 'Caesar in Gaul', year: -58, season: 0, of: 24, frame: [-5.2, 42.5, 9.4, 51], age: 'cohort', weaker: 1, third: 'the Aedui and the Remi',
   sides: [
     { name: 'Rome', people: 'Roman', colour: '#a3301f', dark: '#c4442f', look: 'romans', style: 'romans', silver: 6, ships: 1, general: c('Julius Caesar', 'march'),
       chiefs: [c('Labienus', 'horse'), c('Publius Crassus', 'horse'), c('Decimus Brutus', 'store', -56), c('Quintus Cicero', 'foot', -54), c('Gaius Trebonius', 'walls', -54), c('Gaius Fabius', 'foot', -54), c('Mark Antony', 'voice', -52)],
@@ -99,7 +99,7 @@ const GAUL: War = {
 };
 
 const PHARSALUS: War = {
-  id: 'pharsalus', name: 'Caesar and Pompey', year: -49, season: 0, of: 24, frame: [-6.8, 30.2, 38.2, 46.6], age: 'cohort', third: 'Egypt, Greece, Asia and Massilia',
+  id: 'pharsalus', name: 'Caesar and Pompey', year: -49, season: 0, of: 24, frame: [-6.8, 30.2, 38.2, 46.6], age: 'cohort', weaker: 0, third: 'Egypt, Greece, Asia and Massilia',
   sides: [
     { name: 'Caesar', people: 'Caesar\'s', colour: '#a3301f', dark: '#c4442f', look: 'romans', style: 'romans', silver: 8, ships: 2, general: c('Julius Caesar', 'march'),
       chiefs: [c('Gaius Curio', 'voice'), c('Mark Antony', 'horse'), c('Gaius Trebonius', 'walls'), c('Decimus Brutus', 'store'), c('Domitius Calvinus', 'foot'), c('Publius Sulla', 'foot', -48)],
@@ -134,7 +134,7 @@ const PHARSALUS: War = {
 };
 
 const MITHRIDATES: War = {
-  id: 'mithridates', name: 'Rome and Mithridates', year: -88, season: 1, of: 24, frame: [18.2, 34.6, 40.6, 44.2], age: 'manipular', third: 'Rhodes, Bithynia, Galatia, Cappadocia and Boeotia',
+  id: 'mithridates', name: 'Rome and Mithridates', year: -88, season: 1, of: 24, frame: [18.2, 34.6, 40.6, 44.2], age: 'manipular', weaker: 0, third: 'Rhodes, Bithynia, Galatia, Cappadocia and Boeotia',
   sides: [
     { name: 'Rome', people: 'Roman', colour: '#a3301f', dark: '#c4442f', look: 'romans', style: 'romans', silver: 8, ships: 2, general: c('Cornelius Sulla', 'walls'),
       chiefs: [c('Bruttius Sura', 'march'), c('Lucius Lucullus', 'store'), c('Licinius Murena', 'foot'), c('Lucius Hortensius', 'horse'), c('Servius Galba', 'foot'), c('Flavius Fimbria', 'voice', -86)],
@@ -168,7 +168,7 @@ const MITHRIDATES: War = {
 };
 
 const AURELIAN: War = {
-  id: 'aurelian', name: 'Aurelian\'s divided empire', year: 270, season: 2, of: 24, frame: [-1.6, 29.4, 40.4, 51.8], age: 'late', third: 'Gaul, the Rhine and Egypt',
+  id: 'aurelian', name: 'Aurelian\'s divided empire', year: 270, season: 2, of: 24, frame: [1.6, 30.2, 40.2, 50.7], age: 'late', weaker: 1, third: 'Gaul, the Rhine and Egypt',
   sides: [
     { name: 'Aurelian', people: 'Aurelian\'s', colour: '#a3301f', dark: '#c4442f', look: 'romans', style: 'romans', silver: 7, ships: 2, general: c('Aurelian', 'foot'),
       chiefs: [c('Probus', 'march'), c('Placidianus', 'walls'), c('Pompeianus the Frank', 'horse'), c('Marcellinus', 'store'), c('Mucapor', 'voice')],

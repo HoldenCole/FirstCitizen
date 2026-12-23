@@ -65,7 +65,7 @@ export function bodyArt(p: Plan, b: Body, i: number, foe: boolean, look: Pugna['
     if (!b.up || (m.q > cut && left < 1)) { if (m.w < (b.up ? 1.6 : 3.2)) lain += `M ${n(m.x + 4 * Math.cos(m.w))} ${n(m.y + dir * 5)} l ${n(5 * Math.cos(m.w))} ${n(3 * Math.sin(m.w))} `; continue; }
     if (b.horse) { shade += `M ${n(x - 2)} ${n(y + 5)} h 11 `; a += `M ${n(x)} ${n(y - 7)} c 5 1 5 13 0 15 c -5 -2 -5 -14 0 -15 Z M ${n(x - 1.5)} ${n(y + dir * 7)} l 1.5 ${n(dir * 6)} l 1.5 ${n(-dir * 6)} Z `; heads += `M ${n(x)} ${n(y)} h .1 `; } else {
       shade += `M ${n(x - 1)} ${n(y + 4.6)} h 7 `;
-      const s = foe && look.foe !== 'romans' ? `M ${n(x)} ${n(y + dir * 3.6 - 3.6)} c 4.4 0 4.4 7 0 7 c -4.4 0 -4.4 -7 0 -7 Z ` : `M ${n(x - 4)} ${n(y + dir * 3.8 - 2.9)} h 8 v 5.8 h -8 Z `;
+      const s = (foe ? look.foe : look.us ?? 'romans') !== 'romans' ? `M ${n(x)} ${n(y + dir * 3.6 - 3.6)} c 4.4 0 4.4 7 0 7 c -4.4 0 -4.4 -7 0 -7 Z ` : `M ${n(x - 4)} ${n(y + dir * 3.8 - 2.9)} h 8 v 5.8 h -8 Z `;
       if (m.w > 4.4) c += s; else a += s;
       heads += `M ${n(x)} ${n(y - dir * 1.8)} h .1 `;
     }
@@ -111,6 +111,8 @@ export function ourArt(p: Plan, a: Acies, orders: readonly Order[], from: number
     if (q.act === 'give') o += arrow(x, y + p.bh / 2 + 4, x, y + p.bh / 2 + 44, 'us', 8);
     if (q.act === 'wheel' && q.to !== undefined) o += arrow(x, top, p.cx(q.to, true) + (q.to > q.lane ? -1 : 1) * p.bw * 0.3, p.fy + p.bh / 2 + 10, 'us', 9, (q.to > q.lane ? -1 : 1) * 40);
     if (q.act === 'reserve') o += arrow(p.W / 2, p.ry - 30, x, y + p.bh / 2 + 8, 'us', 9);
+    if (q.act === 'volley') for (const k of [-0.36, -0.12, 0.12, 0.36]) o += path(`M ${n(x + p.bw * k)} ${n(top)} Q ${n(x + p.bw * k - 12)} ${n(p.fy)} ${n(p.cx(q.lane, true) + p.bw * k)} ${n(p.fy + p.bh / 2)}`, 'us', 2.6, 'fg-shot');
+    if (q.act === 'loose') for (const k of [-0.24, 0.24]) o += `<g transform="translate(0 ${n(2 * top - 16)}) scale(1 -1)">${beast(x + p.bw * k, top + 8)}</g>`;
     if (q.act === 'ride') o += arrow(from, p.ry - 24, x + p.bw * 0.2, y + p.bh / 2 + 8, 'us', 4, 24);
   }
   return o;

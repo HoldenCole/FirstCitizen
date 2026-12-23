@@ -39,7 +39,7 @@ export interface Pugna {
   kind: PugnaKind; a?: Acies; o?: Ordo;
   /** the young man on the left, and the legate with the horse on the right */
   young?: string; legate?: string;
-  ground?: string; look: { ground: BattleGround; foe: FoeLook; year: number; winter?: boolean; dry?: boolean };
+  ground?: string; look: { ground: BattleGround; foe: FoeLook; /** in Conquest the men on this side need not be Romans */ us?: FoeLook; year: number; winter?: boolean; dry?: boolean };
 }
 const OPEN_FIELD: ReadonlySet<string> = new Set(['plain', 'hills', 'river', 'forest', 'pass', 'lake', 'desert', 'marsh']);
 const chapterOf = (id: string): [string, string] | undefined => { const m = /^hwc_([^_]+)_(.+)$/.exec(id); return m ? [m[1], m[2]] : undefined; };

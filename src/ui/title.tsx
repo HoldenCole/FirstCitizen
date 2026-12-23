@@ -25,6 +25,8 @@ import { loadHeard, store, useStore } from './store';
 import { titleScene } from './titleScene';
 import { SAMPLES } from '../engine/samples';
 import { trySample } from './sample';
+import { ConquestPage } from './conquest';
+import { keptWar } from './conquestKeep';
 import { startTutorial, tutorialSeen } from './tutorial';
 import { placePlate, type Land, type PlaceId, type PlaceView } from './placeArt';
 import { tallPlate } from './placeTall';
@@ -36,13 +38,14 @@ export function TitleScreen() {
   const text = autosaveText();
   const saved = useMemo(() => loadFromStorage(), [text]);
   const damaged = useMemo(() => autosaveDamaged(), [text]);
-  const [mode, setMode] = useState<'menu' | 'new' | 'try'>(store.wantsNew ? 'new' : 'menu');
+  const [mode, setMode] = useState<'menu' | 'new' | 'try' | 'war'>(store.wantsNew ? 'new' : 'menu');
   const [win, setWin] = useState<'saves' | 'settings'>();
   const menu = useRef<HTMLElement>(null);
   useEffect(() => { store.wantsNew = false; }, []);
   useEffect(() => { if (mode !== 'new') menu.current?.querySelector('button')?.focus({ preventScroll: true }); }, [mode]);
   const life = saved && describeSave(saved);
   const [name] = useState(anyName);
+  if (mode === 'war') return <ConquestPage onBack={() => setMode('menu')} />;
   return (
     <div class={`title-scene ${mode === 'new' ? 'under' : ''}`}>
       <div class="ts" dangerouslySetInnerHTML={{ __html: titleScene() }} />
@@ -60,6 +63,7 @@ export function TitleScreen() {
             {!saved && damaged && <p class="title-note">The last game cannot be read. It is still in the autosave: starting another takes its place.</p>}
             {!saved && <button onClick={() => begin({ ...plainLife(name) })}><b>Begin at once</b><span>{`${name.praenomen} ${name.nomen}, thirty-two, tribune of the plebs. A vote to win in three months.`}</span></button>}
             <button onClick={() => setMode('new')}><b>New life</b><span>choose the age, the birth and the man</span></button>
+            <button onClick={() => setMode('war')}><b>Conquest</b><span>{keptWar()?.phase === 'mine' ? 'your war goes on' : 'a war by itself: march, fight, take the map'}</span></button>
             <button onClick={() => setMode('try')}><b>Try a scene</b><span>a battle, a trial or a debate, at once</span></button>
             <button onClick={() => setWin('saves')}><b>Saved games</b></button>
             <button onClick={() => setWin('settings')}><b>Settings</b></button>

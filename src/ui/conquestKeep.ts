@@ -1,0 +1,13 @@
+// Conquest on the shelf (R731): the war that is being fought, and what was won, each under a key of its own. A life's saves
+// are never touched from here.
+import { pack, unpack, laurelOf, type Laurel } from '../engine/conquest/save';
+import type { Conquest } from '../engine/conquest/state';
+
+const KEY = 'first-citizen-conquest-v1', WON = 'first-citizen-conquest-laurels';
+export function keptWar(): Conquest | undefined { try { const t = localStorage.getItem(KEY); return t ? unpack(t) : undefined; } catch { return undefined; } }
+export function keepWar(c: Conquest | undefined): void { try { if (c) localStorage.setItem(KEY, JSON.stringify(c)); else localStorage.removeItem(KEY); } catch { /* it lasts as long as the page is open */ } }
+export function laurels(): Laurel[] { try { const l = JSON.parse(localStorage.getItem(WON) ?? '[]') as Laurel[]; return Array.isArray(l) ? l : []; } catch { return []; } }
+export function crown(c: Conquest): void { if (c.won !== c.me) return; try { localStorage.setItem(WON, JSON.stringify([...laurels(), laurelOf(c)].slice(-60))); } catch { /* unremembered */ } }
+export function toFile(c: Conquest, name: string): void {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([pack(c)], { type: 'text/plain' })); a.download = `first-citizen conquest ${name}.txt`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+}
