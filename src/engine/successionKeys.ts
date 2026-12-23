@@ -44,11 +44,14 @@ export const HIS_FLAGS = [
   'dutyN',
   // the young man at the bad end of the field, and his father's letter (battlePrice.ts)
   'priceN', 'priceAt', 'priceNext',
+  // the one long matter of his first years (lis.ts, R703)
+  'lisC', 'lisP', 'lisEndAt', 'lisComit', 'lisFun', 'lisLib', 'lisAdf', 'lisEchoAt', 'lisVotes', 'lisVotesYear',
   // his public stands, quoted (quoted.ts)
   'quotedNext', 'quotedN', 'quotedOff',
 ];
 /** His own, by string flag. */
 export const HIS_SFLAGS = [
+  'lis', 'lisBride', // (lis.ts, R703)
   'fledWho', 'campCaesar', 'mosTold', 'ubiKey',
   'stageAir', 'insKind', 'insFoe', 'insDid', 'provStory', 'provDid', 'provAt', 'provWas', 'magna', 'magnaDid', 'magnaProv', 'magnaAt', 'magnaAft', 'lateSeen', 'lateDid', 'captDid', 'raiseSeen', 'vow', 'wants', 'graveWord', 'praetOffice', 'praetFree', 'tresFrom', 'tresOffice', 'tresGave', 'curiaClash', 'risingHeld', 'tl_rose_postumus', 'matchNo', 'libMind', 'decianPaper',
   'lastWonWar', 'pythia', 'pythiaRead', 'pythiaSnap', 'pythiaLast', 'councilLast',

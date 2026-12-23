@@ -29,6 +29,7 @@ import { betrothal } from '../engine/nuptiae';
 import { exteriOf, regardOf, regardWordOf } from '../engine/exteri';
 import { POWER_DEFS } from '../data/powers';
 import { wins as starWins } from '../engine/familia';
+import { lisLine } from '../engine/lis';
 
 type Group = 'owe' | 'owed' | 'due' | 'about';
 const FOLD = 6;
@@ -39,6 +40,7 @@ export function Threads({ s }: { s: GameState }) {
   const [open, setOpen] = useState(false);
   const now = s.stats.monthsPlayed;
   const items: { g?: Group; text: string; cls?: string; tip?: string; go?: Tab; pid?: string }[] = [];
+  { const l = lisLine(s); if (l) items.push({ g: 'due', cls: 'bad', ...l }); } // the one long matter of his first years (R703)
   const t = s.player.trial;
   if (t) items.push({g: 'due', go: 'career',  text: `A trial in ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][t.month]} ${yearLabel(t.year)}: you are the ${t.playerRole}.`, cls: 'bad' });
   if (s.flags.vowDebt) {

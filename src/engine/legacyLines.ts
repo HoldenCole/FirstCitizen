@@ -11,6 +11,7 @@ import { freedHouse } from './libertusState';
 import { kinLine } from './libertusKin';
 import { farmLine } from './promissa';
 import { orbisLine } from './parvusOrbis';
+import { lisLegacy } from './lis';
 
 export function legacyLines(s: GameState): string[] {
   const out: string[] = [];
@@ -31,6 +32,7 @@ export function legacyLines(s: GameState): string[] {
   const farm = farmLine(s); if (farm) out.push(farm); // the farm he left for the standards
   const orbis = orbisLine(s); // his years in exile, or in the country (R555)
   if (orbis) out.push(orbis);
+  const lis = lisLegacy(s); if (lis) out.push(lis); // the matter of his first years (R703)
   const names = (s.sflags.famaDone ?? '').split(',').filter((t) => t && player(s).traits.includes(t)).map((t) => TRAITS[t]?.name.toLowerCase()).filter(Boolean);
   if (names.length) out.push(`Rome called him ${names.join(', ')}.`);
   const fb = household(s).find((x) => x.id === s.sflags.foster);

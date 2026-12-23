@@ -184,7 +184,9 @@ describe('the promises of other first pages', () => {
   });
   it('the enemy comes in the course of a noble life', () => {
     const read = live(start('nobilis', 'gracchi', 11), 120, 5);
-    expect(read.filter((x) => x.id.startsWith('inim_')).length).toBeGreaterThan(1);
+    // his first years with them are one long matter now (engine/lis.ts, R703); if it ends in terms, the feud has ended with it
+    expect(read.filter((x) => /^(inim_|lis_)/.test(x.id)).length).toBeGreaterThan(1);
+    expect(read.some((x) => x.id.startsWith('inim_'))).toBe(true);
   });
   it('the farm that he left is there if he sent to it, and a vineyard if he did not', () => {
     const s = scene('fundus_limen');
