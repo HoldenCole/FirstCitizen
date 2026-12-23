@@ -2,7 +2,8 @@
 // Its progress lives in localStorage, not in the save, so it never touches the simulation.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { GameState } from '../engine/types';
-import { age, player } from '../engine/util';
+import { age, gentes, player } from '../engine/util';
+import { motherNow } from '../engine/intima';
 import { store, type Tab } from './store';
 import { useHeightVar } from './common';
 import { touch } from './pointing';
@@ -38,10 +39,14 @@ const firstChoice = (s: GameState): string => {
 };
 const narrow = () => typeof matchMedia !== 'undefined' && matchMedia('(max-width: 760px)').matches;
 
+/** Those his first morning was about (engine/togaDay.ts): the tour speaks of them, and not of "goals". */
+const enemy = (s: GameState): string | undefined => { const f = s.families[s.sflags.inheritedFoe ?? '']; return f && !f.isPlayer && f.relation < 0 ? gentes(f.nomen) : undefined; };
+const clientsWord = (s: GameState): string => (s.player.clients > 1 ? `the ${s.player.clients} clients in your hall` : 'those who depend on you');
+
 export const STEPS: Step[] = [
   {
     title: 'Welcome to Rome',
-    text: (s) => `You are ${player(s).praenomen} ${player(s).nomen}, ${boy(s) ? 'a boy' : 'a young Roman'} of a ${s.families[s.playerFamilyId].patrician ? 'patrician' : 'plebeian'} house. ${boy(s) ? 'For now you are a boy: the friends, skills and habits you make before you take the toga of manhood shape the man. Later you' : 'Your goal is to'} climb the ladder of offices, the cursus honorum, and leave your house greater than you found it. This short tour shows you how a month works. It takes about two minutes.`,
+    text: (s) => `You are ${player(s).praenomen} ${player(s).nomen}, ${boy(s) ? 'a boy' : 'a young Roman'} of a ${s.families[s.playerFamilyId].patrician ? 'patrician' : 'plebeian'} house. ${boy(s) ? 'For now you are a boy: the friends, skills and habits you make before you take the toga of manhood shape the man. Later you' : `${s.player.clients > 1 ? `There are ${s.player.clients} people in the hall who eat because of you${enemy(s) ? `, and across the city there are the ${enemy(s)}, who would like to see that end` : ''}. You will want to` : 'You will want to'}`} climb the ladder of offices, the cursus honorum, and leave your house greater than you found it. This short tour shows you how a month works. It takes about two minutes.`,
   },
   {
     title: 'Your standing',
@@ -69,12 +74,12 @@ export const STEPS: Step[] = [
   {
     title: 'Decisions',
     target: 'nav [data-tab="decisions"]',
-    text: (s) => `The Decisions tab holds bigger, one-off choices: a marriage, a philosophy, a vow, crossing the Rubicon. Each lists its requirements and its odds.${boy(s) ? ' Most open once you come of age.' : ''} ${tabIs('decisions')() ? 'This is the page: choose a line to see what it asks of you. Go on when you have looked round.' : 'Open it and have a look.'}`,
+    text: (s) => `The Decisions tab holds bigger, one-off choices: ${motherNow(s) && !boy(s) ? 'the marriage your mother is already thinking about' : 'a marriage'}, a philosophy, a vow, crossing the Rubicon. Each lists its requirements and its odds.${boy(s) ? ' Most open once you come of age.' : ''} ${tabIs('decisions')() ? 'This is the page: choose a line to see what it asks of you. Go on when you have looked round.' : 'Open it and have a look.'}`,
   },
   {
     title: 'Your career',
     target: 'nav [data-tab="career"]',
-    text: (s) => `The Career tab shows the ladder of offices with each one’s minimum age, and lets you stand for election.${boy(s) ? ' You are years too young yet, but it shows the road ahead.' : ' Elections come once a year, and a projected win chance is shown before you declare.'} ${tabIs('career')() ? 'Go on when you have looked round.' : 'Open it.'}`,
+    text: (s) => `The Career tab shows the ladder of offices with each one’s minimum age, and lets you stand for election.${boy(s) ? ' You are years too young yet, but it shows the road ahead.' : ` ${enemy(s) ? `The ${enemy(s)} will vote against you, and bring their friends; ${clientsWord(s)} will vote for you.` : `Here ${clientsWord(s)} count for you.`} Elections come once a year, and a projected win chance is shown before you declare.`} ${tabIs('career')() ? 'Go on when you have looked round.' : 'Open it.'}`,
   },
   {
     title: 'End the month',

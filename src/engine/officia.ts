@@ -65,11 +65,19 @@ export function deadBonds(s: GameState): void {
       } else {
         const small = Math.round(sum / 4 / 100) * 100;
         const fam = s.families[p.familyId]; if (fam) fam.wealth = Math.max(0, fam.wealth - small);
-        log(s, fx.join(`${shortName(p)}'s will is read: to his friend, a silver cup and his copy of Ennius.`, fx.money(s, small)), 'event');
+        log(s, fx.join(`${shortName(p)}'s will is read: to his friend, ${KEEPSAKES[nextKeepsake(s)]}.`, fx.money(s, small)), 'event');
       }
     }
   }
 }
+
+/** What a friend leaves to a friend: each once before any comes again. */
+const KEEPSAKES = [
+  'a silver cup, and his place by the fire at the baths', 'his copy of the Annals of Ennius, with his own remarks in it', 'the ring he sealed his letters with', 'a walking stick that you had always laughed at',
+  'the key of his garden, and the garden', 'his second-best cloak, "because he never brings one"', 'a dog, who is old, and knows you', 'a board and counters, with the last game still written down',
+  'all your letters to him, tied up by years', 'twelve jars of the wine that you had said was good', 'a small bronze Hercules, which had been his father\'s', 'a lamp, "for he reads too late as it is"',
+];
+const nextKeepsake = (s: GameState): number => { const n = s.flags.keepsakeN ?? s.seed % KEEPSAKES.length; s.flags.keepsakeN = n + 1; return n % KEEPSAKES.length; };
 
 /** The Parentalia's openings, so the February rites read differently from year to year (Ovid, Fasti 2.533–582: the
  *  tile and garlands, grain and salt, bread soaked in wine and violets; the temples shut and no weddings; the old woman's

@@ -259,7 +259,7 @@ const WHERE: Record<Tie, [string, (s: GameState, p: Person) => string][]> = {
     ['An Old Friend Asks', (s, p) => { const b = swornBond(s, p.id); const { years: y, own } = b ? bondYears(s, b) : { years: 0, own: true }; return `${!own && y > 1 ? `In ${y} years ${shortName(p)}'s house has asked nothing of yours` : `${shortName(p)} has asked nothing of you ${y > 1 ? `in ${y} years` : 'since you gave each other your hands'}`}. He goes twice round the garden before he starts.`; }],
   ],
 };
-const where = (s: GameState, p: Person): [string, string] => { const tie = tieOf(s, p) ?? 'friend'; const l = WHERE[tie]; const x = l[Math.floor(steady(p.id, mindOf(s, p).want ?? '', 'where') * l.length)]; return [x[0], x[1](s, p)]; };
+const where = (s: GameState, p: Person): [string, string] => { const tie = tieOf(s, p) ?? 'friend'; const l = WHERE[tie]; const x = l[Math.floor(steady(p.id, mindOf(s, p).want ?? '', 'where') * l.length)]; return [tie === 'child' && age(s, p) >= 14 ? (x === l[0] ? `Your ${p.gender === 'f' ? 'Daughter' : 'Son'} Asks How You Are` : `As Far as the Corner`) : x[0], x[1](s, p)]; };
 
 const FEUD_TEXT: Record<Tie, (s: GameState, p: Person, about: string) => string> = {
   wife: (_s, p, about) => `It begins with the salt. ${nameOf(p)} asks who moved it, and you say that nobody moved it, and by the end of the meal she has said what it is really about: ${about}. ${has(p, 'wrathful') ? 'She says it standing up.' : has(p, 'calm') ? 'She says it quite quietly, and has the year and the month.' : 'She says it to the wall behind you.'} "You remember every vote you ever lost," she says. "I thought that you might remember this."`,

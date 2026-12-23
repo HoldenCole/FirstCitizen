@@ -9,7 +9,9 @@ import { EVENTS, type EventDef } from './events';
 import { told, type Pick } from './scenae';
 import { absMonth } from './courts';
 import { isWard } from './childState';
-import { age, fullName, gentes, player, shortName, yearLabel } from './util';
+import { age, fullName, gentes, highestOffice, player, shortName, yearLabel } from './util';
+import { motherNow } from './intima';
+import { OFFICES } from '../data/offices';
 import { clamp } from './rng';
 import * as fx from './effects';
 
@@ -21,7 +23,7 @@ const youth = (s: GameState): Person | undefined => { const a = age(s, player(s)
 const elder = (s: GameState): Person | undefined => men(s).sort((x, y) => age(s, y) - age(s, x) || (x.id < y.id ? -1 : 1))[0];
 const did = (s: GameState, id: string): string => (s.sflags.inimDid ?? '').split('|').find((x) => x.startsWith(`${id}:`))?.slice(id.length + 1) ?? '';
 /** How much he has done to end it, less what he has done to keep it. */
-export const inimTally = (s: GameState): number => ['greeted:1', 'laughed:1', 'told:1', 'went:2', 'stood:1', 'returned:2', 'burned:1', 'stared:-1', 'swore:-1', 'used:-3', 'light:-2'].reduce((n, x) => { const [k, v] = x.split(':'); return n + ((s.sflags.inimDid ?? '').split('|').some((y) => y.endsWith(`:${k}`)) ? Number(v) : 0); }, 0);
+export const inimTally = (s: GameState): number => ['greeted:1', 'laughed:1', 'told:1', 'stops:1', 'went:2', 'stood:1', 'returned:2', 'burned:1', 'stared:-1', 'swore:-1', 'used:-3', 'light:-2'].reduce((n, x) => { const [k, v] = x.split(':'); return n + ((s.sflags.inimDid ?? '').split('|').some((y) => y.endsWith(`:${k}`)) ? Number(v) : 0); }, 0);
 
 interface T { G: string; y: string; e: string; same: boolean; peace: number; oratory: number; did: (id: string) => string; cause: string;
   /** his father has been buried, and none of them came */
@@ -99,8 +101,30 @@ Object.assign(EVENTS, Object.fromEntries(INIM.map((x) => [`inim_${x.id}`, told({
   },
 })])) satisfies Record<string, EventDef>);
 
+/** The month after the toga (R616): who they are, from the one person in the house who has watched them for twenty years. What
+ *  it was about she does not know: that is the old freedman's (inim_causa). */
+EVENTS.inim_mater = told({ id: 'inim_mater', image: '🕯', title: () => 'What the Women Know', valid: (s) => home(s) && !!theirs(s) }, {
+  who: (s) => motherNow(s), acts: 1,
+  beat: (s) => {
+    const t = theirs(s), e = elder(s), y = youth(s), m = motherNow(s);
+    if (!t || !e || !y) return undefined;
+    const off = highestOffice(e), she = m ? 'your mother' : 'the old nurse', She = m ? 'Your mother' : 'The old nurse', him = `${fullName(e)}, who is ${age(s, e)}${off ? `, and has been ${OFFICES[off].name.toLowerCase()}` : ''}`;
+    const young = y.id === e.id ? 'He has nobody to come after him yet, so he has time for you.' : `Then there is ${shortName(y)}, who is ${age(s, y)}. ${t.same ? 'Whatever you stand for, he will stand for, and in the same year if they can manage it.' : 'He does what he is told in that house, and has been told about you.'}`;
+    return {
+      text: `The house is quiet by the ninth hour. ${She} is folding your father's other toga, the one that he was not carried out in, and it is taking her a long time.\n\n"You had better know who they are," she says. The head of the ${t.G} is ${him}. He laughs in court, before the other man has finished. ${young}\n\n"They will not come with sticks," says ${she}. "It is not that. They will wait until there is something that you want." You ask her what it was about. She says that she had asked your father that every year, and that he used to go red, and look for his shoes.`,
+      opts: [
+        { say: 'Ask her what she would do.', then: `She stops folding. "I should send a dish of something," she says, "when they have a birth. Not to him. To her." She looks at you, to see if you are laughing. "Nobody has ever asked me," says ${she}. You find out afterwards that she knows the birthdays of all their children`, g: { ...(m ? { op: 8, said: 'You asked her what she would do' } : {}), influence: 2 }, k: 'asked' },
+        { say: 'Say that it stops with you.', then: `"He said that," she says. "In the garden. He was nineteen." She finishes the toga, and puts it at the bottom of the chest, and then she thinks again and puts it on the top`, g: { ...(m ? { op: 4, said: 'You said that the old feud would stop with you' } : {}), stress: -2 }, k: 'stops' },
+        { say: 'Learn them all by heart, and whom they owe.', then: `She has them by houses, like a woman counting linen: who married whom, and with how much, and who has never forgiven it. It goes on until the lamps are lit. You had thought that all this time she had been talking about weddings`, g: { influence: 5, stress: 3 }, k: 'names' },
+      ],
+    };
+  },
+  then: (s, _c, _i, p, out) => { s.sflags.inimDid = [s.sflags.inimDid, `mater:${p.k ?? ''}`].filter(Boolean).join('|'); return out; },
+});
+
 /** Wired into turn.ts: one scene every two years or so, in a quiet month. No dice. */
 export function inimicitiaeMonthly(s: GameState): void {
+  if (s.stats.monthsPlayed <= 3 && s.player.generation === 1 && !s.gameOver && s.sflags.inheritedFoe && !s.sflags.inimDid && s.sflags.background !== 'heir' && age(s, player(s)) <= 18 && home(s) && theirs(s) && !s.pending.some((p) => p.eventId === 'inim_mater')) s.pending.unshift({ eventId: 'inim_mater', ctx: {} });
   if (s.gameOver || s.pending.length || !s.sflags.inheritedFoe || s.sflags.inimEnd || !home(s) || !theirs(s)) return;
   const now = absMonth(s), n = s.flags.inimN ?? 0;
   s.flags.inimAt ??= now;

@@ -290,7 +290,7 @@ const SCENES: Scene[] = [
       return undefined;
     },
   },
-  { id: 'balneae_strepitus', ok: (s) => notCaesar(s) && !hasPrivateBath(s) && !!bathSite(s), ctx: (s) => ({ prop: bathSite(s)!.id }) },
+  { id: 'balneae_strepitus', ok: (s) => s.stats.monthsPlayed >= 36 && notCaesar(s) && !hasPrivateBath(s) && !!bathSite(s), ctx: (s) => ({ prop: bathSite(s)!.id }) },
   { id: 'balneae_comitatus', once: true, ok: (s) => notCaesar(s) && s.year >= 300 && ranked(s) && peers(s).length > 0, ctx: (s) => ({ pid: pick(s, peers(s).slice(0, 3)).id }) },
   { id: 'balneae_mixta', once: true, ok: (s) => notCaesar(s) && s.year >= 200 && isChristian(s) && christianStatus(s) >= 2, ctx: () => ({}) },
 ];

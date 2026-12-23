@@ -42,7 +42,19 @@ const CAUSAE: [string, string][] = [
   ['the guild of the flute-players', 'who were hired for a funeral that did not take place'],
   ['a drover named Caesius', 'whose oxen have eaten a garden, and enjoyed it'],
 ];
-const causa = (s: GameState): string[] => lineOf(s, 'causa', CAUSAE.map((x) => x.join('|'))).split('|');
+/** When the told cases have all been heard once, the courts go on: a name, and a matter, that have not met before. */
+const SUITORS = ['Statius, who sells rope', 'a barber named Philo', 'a potter named Cissus', 'the widow of a man named Rutilius', 'Gavius, a drover', 'a cook named Eros', 'a tile-maker named Orbius', 'Fadia, who keeps a cookshop', 'a dyer named Hilarus',
+  'a farmer from Nomentum named Turius', 'the sons of a man named Nigidius', 'a ferryman named Tubero', 'a wool-dealer named Scantius', 'Helvia, a nurse', 'a carpenter named Diphilus', 'an oil-seller named Maecius', 'a gravedigger named Vestorius'];
+const MATTERS = ['over a well that two houses use, and only one has paid for', 'about a dowry that was promised out loud and never sent', 'against a neighbour whose pigs have learned to open the gate', 'over a loan with no witness but the lender\'s brother',
+  'about a beam that came through the wrong ceiling', 'over a partnership that was made with a handshake and ended with a stick', 'over a cartload of figs that arrived as something else', 'about a drain, and where it goes', 'against a cousin who had the house keys "only for the summer"',
+  'over a slave whom two men say they bought', 'about eleven days\' wages', 'over a ladder that was lent, and a leg that was broken', 'about a wall that has moved', 'against a man who was paid to keep quiet, and did not', 'about a name left out of a will', 'over a boat with two owners and one hole', 'over a tombstone with the wrong man on it', 'against a tenant who has let the rooms to six others', 'about a light that a new wall has taken away'];
+const causa = (s: GameState): string[] => {
+  const all = LINES.causa?.[ageOfDay(s) ?? 'highRepublic' as never] ?? CAUSAE, n = s.flags.causaN ?? 0;
+  s.flags.causaN = n + 1;
+  if (n < all.length) return lineOf(s, 'causa', CAUSAE.map((x) => x.join('|'))).split('|');
+  const k = n - all.length + (s.seed % 97); // seventeen names and nineteen matters: no pair twice in three hundred cases
+  return [SUITORS[k % SUITORS.length], MATTERS[k % MATTERS.length]];
+};
 export const wonCase = (s: GameState): string => { const [who, what] = causa(s); return `You win the case for ${who}, ${what}.`; };
 export const lostCase = (s: GameState): string => { const [who, what] = causa(s); return `You speak for ${who}, ${what}. You lose the case.`; };
 

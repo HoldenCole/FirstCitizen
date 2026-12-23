@@ -38,7 +38,11 @@ export function influence(s: GameState, d: number): string {
   const cap = Math.max(before, influenceCap(s));
   s.player.influence = clamp(s.player.influence + d, 0, d > 0 ? cap : Infinity);
   const real = Math.round(s.player.influence - before);
-  if (d > 0 && real === 0) return `Influence is at its limit for your rank (${Math.round(cap)}: it rises with office and dignitas)`;
+  if (d > 0 && real === 0) { // the reason once a year; after that, that it is so
+    if (s.flags.capToldIn === s.year) return 'Influence +0 (at its limit)';
+    s.flags.capToldIn = s.year;
+    return `Influence is at its limit for your rank (${Math.round(cap)}: it rises with office and dignitas)`;
+  }
   return delta(real, d, 'Influence');
 }
 export function stress(s: GameState, d: number): string {
