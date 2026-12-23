@@ -577,15 +577,14 @@ export function createNewGame(opts: NewGameOptions): GameState {
   return s;
 }
 
-/** The reigning First Citizen at the start of an Empire game: a soldier-emperor from Spain, of a new house. */
 /** The careers the new game made up may not put a stranger's name to a year whose consuls the fasti give (a "consul of
- *  70 BC" beside Pompey and Crassus): under the Republic, where every consul of the year is known, he was never consul
- *  or censor. Under the emperors a year had suffects besides, whom no list gives in full. Rolls no dice. */
+ *  70 BC" beside Pompey and Crassus): under the Republic, where every consul of the year is known, he was never consul;
+ *  and every pair of censors is known, so no made-up man was one. Under the emperors a year had suffects besides, whom no list gives in full. Rolls no dice. */
 function clearFalseConsuls(s: GameState): void {
   if (s.year >= -27) return;
   for (const p of Object.values(s.people)) {
     if (p.hist || isFastiMan(s, p.id) || s.families[p.familyId]?.isPlayer) continue;
-    p.offices = p.offices.filter((o) => !((o.office === 'consul' || o.office === 'censor') && o.year < s.year && FASTI[o.year]));
+    p.offices = p.offices.filter((o) => !(o.year < s.year && (o.office === 'censor' || (o.office === 'consul' && FASTI[o.year]))));
   }
 }
 

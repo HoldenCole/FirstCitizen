@@ -141,6 +141,9 @@ export function Family({ s }: { s: GameState }) {
       {!pc.spouseId && age(s, pc) >= WED_AGE && (
         <div class="card hl"><div class="spread"><h3>Marriage</h3><button class="btn primary" disabled={!canAct} onClick={() => setMatchFor(pc.id)}>Seek a wife</button></div><div class="small">You are unmarried. A marriage brings a dowry, an alliance with another house, and heirs.</div></div>
       )}
+      {!pc.spouseId && age(s, pc) < WED_AGE && (
+        <p class="small muted">Nobody will talk to you about a wife yet. The houses begin to listen when you are {WED_AGE}, in {yearLabel(addYears(s.year, WED_AGE - age(s, pc)))}.</p>
+      )}
       </div>
       <Section title="The living" latin="Familia" />
       <div class="people-grid">
@@ -239,8 +242,10 @@ const MATCH_SORTS: Record<MatchSort, string> = { house: 'Greatest house', odds: 
 function suitors(s: GameState, offers: Match[], bride: boolean, his: number): { m: Match; why: string }[] {
   const out: { m: Match; why: string }[] = [];
   // a couple near in age first: the bride no older than he by more than two years
-  const near = offers.filter((m) => { const gap = (his - age(s, m.person)) * (bride ? 1 : -1); return gap >= -2 && gap <= 15; });
-  const all = near.length >= 3 ? near : offers;
+  // (fewer than three: whoever comes closest to that, so that a man of nineteen is not shown a widow of thirty-six)
+  const off = (m: Match) => { const gap = (his - age(s, m.person)) * (bride ? 1 : -1); return gap < -2 ? -2 - gap : Math.max(0, gap - 15); };
+  const near = offers.filter((m) => off(m) === 0);
+  const all = near.length >= 3 ? near : [...offers].sort((a, b) => off(a) - off(b)).slice(0, 3);
   const house = (m: Match) => s.families[m.houseId ?? m.person.familyId];
   const best = (why: string | ((m: Match) => string), score: (m: Match) => number, least = -Infinity, most = false) => {
     // the best of all may be on the list already for something else: then it is said of that one too, and of nobody else
