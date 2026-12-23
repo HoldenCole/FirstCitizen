@@ -3,7 +3,9 @@
 import { useEffect, useState } from 'preact/hooks';
 import { store } from './store';
 import type { GameState, LogEntry } from '../engine/types';
-import { WorldMap, houseYear, rulerLine, type MapFrame } from './map';
+import { WorldMap, houseYear, pinLine, rulerLine, type MapFrame } from './map';
+import { placeOf } from '../engine/place';
+import { prosperityWord, provState } from '../engine/provstate';
 import { newsKeys } from './newsKeys'; // which power a line or a battle speaks of (R515)
 import { bordersIn, civicPower, nameIn, noteOf, POWER_DEFS, rulerIn, seatIn, sketchIn, type PowerDef, type Stance } from '../data/powers';
 import { POWERS } from '../data/mapRegions';
@@ -188,6 +190,10 @@ export function defaultPower(s: GameState, list: PowerDef[]): string | undefined
 export const sinceWord = (title: string): string =>
   (/king|queen/i.test(title) ? 'reigning since' : /general/i.test(title) ? 'in command since' : /chief/i.test(title) ? 'leading them since' : 'in office since');
 
+/** Their mind to Rome in words. While they fight Rome there is one word for it, whatever they thought of us last year. */
+export const mindWord = (s: GameState, id: string, a: number): string => (fightsRome(s, id) ? 'enemies of Rome while the war lasts' : attitudeWord(a));
+export const fightsRome = (s: GameState, id: string): boolean => atWarWithRome(s, id) || footingNow(s, POWER_DEFS[id]) === 'war';
+
 function AttitudeBar({ a }: { a: number }) {
   const c = a >= 10 ? 'var(--green)' : a <= -10 ? 'var(--red-2)' : 'var(--gold)';
   const w = Math.max(1.5, Math.min(50, Math.abs(a) / 2));
@@ -295,7 +301,7 @@ function PowerCard({ s, def }: { s: GameState; def: PowerDef }) {
       </div>
       <div class="world-stats">
         <div class="world-stat"><span>Rome's footing</span><b class={war ? 'bad' : ''}>{war ? FOOTING.war : FOOTING[footing]}</b></div>
-        <div class="world-stat" data-tip="How they feel about Rome, from −100 (war to the knife) to +100 (friends and allies)."><span>Their mind to Rome</span><AttitudeBar a={f.attitude} /><b>{attitudeWord(f.attitude)} ({f.attitude > 0 ? '+' : f.attitude < 0 ? '−' : ''}{Math.abs(Math.round(f.attitude))})</b></div>
+        <div class="world-stat" data-tip="How they feel about Rome, from −100 (war to the knife) to +100 (friends and allies)."><span>Their mind to Rome</span>{fightsRome(s, def.id) ? <b class="bad">{mindWord(s, def.id, f.attitude)}</b> : <><AttitudeBar a={f.attitude} /><b>{attitudeWord(f.attitude)} ({f.attitude > 0 ? '+' : f.attitude < 0 ? '−' : ''}{Math.abs(Math.round(f.attitude))})</b></>}</div>
         <div class="world-stat" data-tip="Their strength in the field and at home, 0–100."><span>Strength</span><Bar value={f.might} /><b>{mightWord(f.might)} ({Math.round(f.might)})</b></div>
         <div class="world-stat" data-tip="What their court thinks of you, from −100 to +100: letters, gifts, embassies and old debts move it."><span>Their court and you</span><b>{regardWord(f.you)}{f.you !== undefined ? ` (${f.you > 0 ? '+' : f.you < 0 ? '−' : ''}${Math.abs(Math.round(f.you))})` : ''}{f.friend ? <> Your guest-friend there: {f.friend}{fateNote(s, def.id, f.friend)}.</> : null}{tie ? <span class="muted"> An old tie of your house, which came to you with its name.</span> : null}</b></div>
         <div class="world-stat"><span>War</span><b class={war || footing === 'war' ? 'bad' : ''}>{war ? `At war with Rome: ${warName ?? 'the legions are in the field'}` : footing === 'war' ? 'At war with Rome, beyond any province' : pax || 'At peace with Rome'}</b></div>
@@ -419,16 +425,50 @@ export function openCourtCard(id: string): void {
   store.setTab('world');
 }
 
+/** Where on the map he is, east or west. */
+const hereLon = (s: GameState): number => { const p = placeOf(s), prov = s.player.command?.province ?? p.prov; return p.pin?.lon ?? (prov ? PROVINCES[prov]?.lon : undefined) ?? 12.5; };
+
+/** The place where he is, or governs: what the page opens on. The province as its governor's desk has it, and who lives
+ *  beyond it; in Rome, the wars of the Roman people this year. */
+function HereCard({ s, list, onPick }: { s: GameState; list: PowerDef[]; onPick: (id: string) => void }) {
+  const at = placeOf(s), id = s.player.command?.province ?? at.prov, def = id ? PROVINCES[id] : undefined;
+  const own = def && !def.theatre && isRomanIn(def, s.year) ? def : undefined, ps = own ? provState(s, own.id) : undefined;
+  const wars = s.world.wars.filter((w) => !own || w.province === own.id);
+  const beside = own ? list.filter((d) => knownToRome(s, d.id) && romanBorders(s, d).includes(own.id)).slice(0, 4) : [];
+  const line = pinLine(s);
+  return (
+    <div class="card world-here">
+      <h3>{own ? provinceNameIn(own.id, s.year) : at.home ? 'Rome' : capFirst(at.at)}</h3>
+      <p class="small muted world-sub">{line}.</p>
+      {ps && <p class="small">{capFirst(prosperityWord(ps.prosperity))} (prosperity {Math.round(ps.prosperity)}); unrest {Math.round(ps.unrest)}; its regard for your house {ps.rep < 0 ? '−' : ''}{Math.abs(Math.round(ps.rep))}.</p>}
+      <p class="small">{wars.length ? <>Rome's {wars.length > 1 ? 'wars' : 'war'}{own ? ' here' : ''}: {wars.slice(0, 5).map((w, i) => <span key={w.id}>{i ? '; ' : ''}<b class="bad">{w.name}</b>{own ? '' : `, in ${provinceNameIn(w.province, s.year)}`}</span>)}.</> : own ? 'The province is at peace.' : 'The Roman people are at war with nobody this year.'}</p>
+      {beside.length > 0 && <p class="small">Beyond its border: {beside.map((d, i) => <span key={d.id}>{i ? ', ' : ''}<button class="linkish" onClick={() => onPick(d.id)}>{nameIn(d, s.year)}</button></span>)}.</p>}
+      {own && <p class="small"><button class="linkish" onClick={() => store.showMap({ kind: 'province', id: own.id })}>Open the map of the province</button></p>}
+    </div>
+  );
+}
+
 export function World({ s }: { s: GameState }) {
-  const [frame, setFrame] = useState<MapFrame>('known');
+  const [frame, setFrame] = useState<MapFrame>('wide');
   const [picked, setPicked] = useState<string | undefined>(takeCourt);
   useEffect(() => { const id = takeCourt(); if (id) setPicked(id); });
   // a people picked from a list lower down: its card comes into sight
-  const choose = (id: string) => { setPicked(id); requestAnimationFrame(() => document.querySelector('.world-card')?.scrollIntoView({ block: 'nearest' })); };
+  const choose = (id: string) => { pick(id); requestAnimationFrame(() => document.querySelector('.world-room')?.scrollIntoView({ block: 'nearest' })); };
   const list = peoples(s);
-  // only a power that stands this year opens a card (a click on an old name, or a pick kept from another year, does not)
-  const sel = picked && list.some((d) => d.id === picked) ? picked : defaultPower(s, list);
+  // only a power that stands this year opens a card (a click on an old name, or a pick kept from another year, does not);
+  // the page opens on the place where he is, or governs
+  const sel = picked && list.some((d) => d.id === picked) ? picked : undefined;
   const def = sel ? POWER_DEFS[sel] : undefined;
+  const [shut, setShut] = useState(false);
+  const pick = (id: string | undefined) => { setPicked(id); setShut(false); };
+  // the drawer lies over the half of the map where the land it tells of is not
+  const mid = frame === 'east' ? 36 : frame === 'known' ? 26 : 21, lon = def ? seatIn(def, s.year).lon : hereLon(s);
+  const drawer = shut ? null : (
+    <div class={`world-card world-drawer${lon > mid ? ' left' : ''}${def ? '' : ' low'}`} key={sel ?? 'here'}>
+      <button class="drawer-shut" onClick={() => (def ? setPicked(undefined) : setShut(true))}>{def ? 'Back' : 'Close'}</button>
+      {def ? <PowerCard s={s} def={def} /> : <HereCard s={s} list={list} onPick={pick} />}
+    </div>
+  );
   const ties = list.filter((d) => { const f = foreignView(s, d.id); return !!f && knownToRome(s, d.id) && ((f.you ?? -999) >= 20 || !!f.friend); });
   const hearsay = list.some((d) => !knownToRome(s, d.id));
   // the house's own lines first (its old tie, a peace of this year), then the year's news without the tie's first story
@@ -437,14 +477,13 @@ export function World({ s }: { s: GameState }) {
   return (
     <div class="world-tab">
       <Section title="The World" latin="Orbis Terrarum" right={<span class="world-frames">
-            <button class="map-view" aria-pressed={frame === 'known'} onClick={() => setFrame('known')}>The known world</button>
+            <button class="map-view" aria-pressed={frame === 'wide'} onClick={() => setFrame('wide')}>Rome and its neighbours</button>
+            <button class="map-view" aria-pressed={frame === 'known'} data-tip="As far as India and the land of the silk" onClick={() => setFrame('known')}>The known world</button>
             <button class="map-view" aria-pressed={frame === 'east'} data-tip="Anatolia, the Levant and Mesopotamia, drawn larger: the kingdoms between Rome and Parthia" onClick={() => setFrame('east')}>The East</button>
-            <button class="map-view" aria-pressed={frame === 'mediterranean'} onClick={() => setFrame('mediterranean')}>The Mediterranean</button>
+            {!def && shut && <button class="map-view" onClick={() => setShut(false)}>Where you are</button>}
           </span>} />
       <div class="world-room">
-        <WorldMap s={s} frame={frame} selected={sel} onSelect={setPicked} />
-        {/* the people picked on the map is read of beside it */}
-        <div class="world-card">{def ? <PowerCard s={s} def={def} /> : <p class="muted">No power beyond the frontier stands this year.</p>}</div>
+        <WorldMap s={s} frame={frame} selected={sel} onSelect={pick} drawer={drawer} />
         {(year.length > 0 || mine.length > 0) && (
           <div class="world-year" aria-label="Your house abroad, and the last twelve months beyond the frontier">
             {mine.map((h, i) => (
@@ -498,7 +537,7 @@ export function World({ s }: { s: GameState }) {
                   <button key={d.id} class={`world-row${d.id === sel ? ' on' : ''}`} onClick={() => choose(d.id)}>
                     <i class="world-chip" style={{ background: colourOf(d.id) }} />
                     <span class="world-row-name"><b>{nameIn(d, s.year)}</b>{isNeighbour(s, d) ? '' : <span class="muted small"> · far off</span>}<br /><span class="small muted">{rulerLine(s, d.id) ?? (civicPower(d) ? 'their council' : d.kind === 'tribes' || d.kind === 'league' ? 'their chiefs' : `a ${d.title} unknown to Rome`)}</span></span>
-                    <span class="small world-row-mind">{attitudeWord(f.attitude)}<br /><span class="muted">{mightWord(f.might)}</span></span>
+                    <span class={`small world-row-mind${fightsRome(s, d.id) ? ' bad' : ''}`}>{fightsRome(s, d.id) ? 'at war with Rome' : attitudeWord(f.attitude)}<br /><span class="muted">{mightWord(f.might)}</span></span>
                   </button>
                 );
               })}

@@ -77,8 +77,8 @@ export function App() {
 }
 
 /** The map, the tree and the chamber are the pages they stand on: no strip over them and nothing at their side. The chronicle
- *  and the annals would find their own lines again at the side. */
-const OWN_ROOM: ReadonlySet<Tab> = new Set<Tab>(['world', 'family', 'senate']), NO_RAIL: ReadonlySet<Tab> = new Set<Tab>([...OWN_ROOM, 'chronicle', 'annals']);
+ *  and the annals would find their own lines again at the side. His own page has the hall across all of it, and the column under it. */
+const OWN_ROOM: ReadonlySet<Tab> = new Set<Tab>(['world', 'family', 'senate']), NO_RAIL: ReadonlySet<Tab> = new Set<Tab>([...OWN_ROOM, 'overview', 'chronicle', 'annals']);
 
 /** What the controller's other buttons do: back, the tabs, the month's end, the menu. */
 function padAct(a: 'back' | 'end' | 'prev' | 'next' | 'menu') {

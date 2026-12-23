@@ -47,17 +47,18 @@ export function ChoiceFacts({ parts }: { parts: Part[] }) {
     <span class="ch">
       {parts.map((p, i) => {
         if ('facts' in p) return <Said facts={p.facts} key={i} />;
-        const { fork: k } = p, by = [k.by ? GIFTS[k.by]?.[2] ?? `your ${k.by.toLowerCase()}` : '', k.aside ?? ''].filter(Boolean).join(', ');
+        const { fork: k } = p, by = [k.by ? GIFTS[k.by]?.[2] ?? `your ${k.by.toLowerCase()}` : '', k.aside ?? ''].filter(Boolean).join(', ').replace(/\byour better of /, 'the better of your '), long = by.length > 34; // what the odds are made of: beside them, or under both sides when it takes a sentence
         const a = { odds: k.odds, facts: k.a, name: k.name, cls: k.good === 'a' ? 'well' : k.good === 'b' ? 'ill' : '' };
         const b = { odds: k.other, facts: k.b, name: k.otherName, cls: k.good === 'a' ? 'ill' : k.good === 'b' ? 'well' : '' };
         return (
           <span class="fk" key={i}>
             {(k.good === 'b' ? [b, a] : [a, b]).map((w, n) => (
               <span class={`fk-side ${w.cls}`} key={n}>
-                <span class="fk-h">{w.name}<b>{w.odds}</b>{by && n === 0 ? <i>{by}</i> : null}</span>
+                <span class="fk-h">{w.name}<b>{w.odds}</b>{by && !long && n === 0 ? <i>{by}</i> : null}</span>
                 <Said facts={w.facts} />
               </span>
             ))}
+            {long && <span class="fk-by">The odds: {by}.</span>}
           </span>
         );
       })}

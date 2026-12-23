@@ -17,14 +17,14 @@ import { MOVED_ACTIONS } from '../engine/decisions';
 import { ImperialService, CourtPanel, FamePanel } from './imperial';
 import { Threads } from './threads';
 import { Answer } from './answer';
-import { Hall, RoundHim } from './hall';
+import { Hall, HallFace, RoundHim } from './hall';
 import { clientsWord, dignitasWord, giftWord, grainWord, healthWord, influenceWord, popularityWord, sideWord, stabilityWord, stressWord, unrestWord } from './standing';
 import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID, ACHIEVEMENT_SEGMENTS, type AchievementDef } from '../engine/achievements';
 import { annalsForView, praenomenOf, type AnnalView } from '../engine/annals';
 import { proseText, yearProse } from '../engine/annalsProse';
 import { byDate, chronicleItems } from './logFold';
 import { LogItem } from './logItem';
-import { MonthLog } from './rail';
+import { MonthLog, Rail } from './rail';
 import { counsel, foundFeet, isNew, keepOpen, loadOpen, loadSeen, markSeen, showAll, waitFor } from './counsel';
 import { Intro } from './intros';
 import { Fragment, type ComponentChildren } from 'preact';
@@ -205,8 +205,10 @@ export function Overview({ s }: { s: GameState }) {
   const title = pc.currentOffice ? OFFICES[pc.currentOffice].name : cap(standingTitle(s, pc));
   return (
     <div>
+      <Hall s={s} />
+      <div class="ov-under"><div>
       <div class="ov-head">
-        <Hall s={s} />
+        <HallFace s={s} />
         <div class="ov-who">
           <h2>{fullName(pc)}</h2>
           <div class="ov-title">{title}</div>
@@ -271,6 +273,7 @@ export function Overview({ s }: { s: GameState }) {
         )}
       </div></Fold>
       <div class="card mobile-log"><MonthLog s={s} /></div>
+      </div><aside class="ov-side"><Rail s={s} /></aside></div>
     </div>
   );
 }
