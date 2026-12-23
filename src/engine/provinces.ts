@@ -363,7 +363,7 @@ interface Case { id: string; weight: (s: GameState) => number; variants: CaseVar
 export const CASE_COOLDOWN = 24;
 const repOf = (s: GameState, d: number) => { const c = cmdOf(s); if (!c) return ''; const ps = provState(s, c.province); ps.rep = clamp(ps.rep + d, -100, 100); return `province's regard ${sgn(d)}`; };
 const unrestOf = (s: GameState, d: number) => { const c = cmdOf(s); if (!c) return ''; const ps = provState(s, c.province); ps.unrest = clamp(ps.unrest + d, 0, 100); return `unrest ${sgn(d)}`; };
-const gripName = (s: GameState): string => (s.year < -47 ? 'publicani\'s grip' : `${taxFarmers(s)}' grip`);
+const gripName = (s: GameState): string => `${taxFarmers(s)}' grip`;
 const publOf = (s: GameState, d: number) => { const c = cmdOf(s); if (!c) return ''; const ps = provState(s, c.province); ps.publicani = clamp(ps.publicani + d, 0, 100); return `${gripName(s)} ${sgn(d)}`; };
 const paren = (...xs: string[]) => `(${xs.filter(Boolean).join(', ')})`;
 /** under the emperors a client king's quarrel goes to Caesar, not to the Fathers */

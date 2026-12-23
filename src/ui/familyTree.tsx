@@ -62,9 +62,9 @@ export function FamilyTree({ s, onMatch }: { s: GameState; onMatch: (p: Person) 
   // a small house opens whole, drawn a little smaller if that is what it takes
   useLayoutEffect(() => {
     const el = box.current; if (!el || zoom < 2) return;
-    const tall = Math.min(640, innerHeight * 0.72), fits = (k: number) => (t.h + pad * 2) * ZOOMS[k] <= tall && (t.w + pad * 2) * ZOOMS[k] <= el.clientWidth;
+    const tall = Math.max(420, innerHeight - 236), fits = (k: number) => (t.h + pad * 2) * ZOOMS[k] <= tall && (t.w + pad * 2) * ZOOMS[k] <= el.clientWidth;
     if (!fits(zoom) && fits(1)) setZoom(1);
-    else if (innerWidth >= 1900 && ZOOMS[3] && fits(3)) setZoom(3); // a wide window has room for larger faces and words
+    else if (innerWidth >= 1900 && (t.h + pad * 2) * ZOOMS[3] <= tall) setZoom(3); // a wide window has room for larger faces and words; a broad house is drawn along
   }, []);
   useLayoutEffect(centre, [s.playerId, folded, zoom, size]);
   // a mouse drags the page about; a finger scrolls it by itself

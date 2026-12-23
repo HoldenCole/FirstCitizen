@@ -1,6 +1,6 @@
 // A matter that comes to him: the place it comes to (ui/places.ts), the people in it, the telling, and the choices with what
 // each may bring. What came of the choice is told in the same window: the choices give way to it, and Continue goes on.
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { GameState } from '../engine/game';
 import type { Person } from '../engine/types';
 import { ARCS } from '../engine/arcs';
@@ -23,7 +23,8 @@ import { ChoiceFacts, Facts } from './factList';
 import { readChoice, readResult, shutLine } from './facts';
 import { lastBy, typing } from './keys';
 import { Lexed } from './lexicon';
-import { INDOORS, placePlate, type PlaceView } from './placeArt';
+import { placePlate, type PlaceView } from './placeArt';
+import { darkens, tallPlate } from './placeTall';
 import { showNext } from './placeTurn';
 import { canStand, sceneOf, type Told } from './places';
 import { kindFor, kindForEvent, play } from './sound';
@@ -54,12 +55,24 @@ function sceneNow(s: GameState): EventScene | undefined {
   };
 }
 
-/** The place across the head of the window, whoever is there standing before it, and the title under it. */
-function Head({ s, sc }: { s: GameState; sc: EventScene }) {
-  const art = useMemo(() => placePlate(sc.view), [sc]), where = sc.where ? `${sc.where[0].toUpperCase()}${sc.where.slice(1)}. ` : '';
+/** On a wide screen the place stands down the left side of the window, drawn for that shape (ui/placeTall.ts). */
+const ROOMY = '(min-width: 1000px) and (min-height: 520px)', roomy = (): MediaQueryList | undefined => (typeof matchMedia === 'undefined' ? undefined : matchMedia(ROOMY));
+function useRoomy(): boolean {
+  const [on, set] = useState(() => !!roomy()?.matches);
+  useEffect(() => { const m = roomy(), go = () => set(!!m?.matches); m?.addEventListener('change', go); return () => m?.removeEventListener('change', go); }, []);
+  return on;
+}
+function Side({ sc }: { sc: EventScene }) {
+  const art = useMemo(() => tallPlate(sc.view), [sc]);
+  return <div class="ev-side"><div class={`ev-tall ${darkens(sc.view) ? 'pl-night' : ''}`} data-place={sc.view.place} aria-hidden="true" dangerouslySetInnerHTML={{ __html: art }} /></div>;
+}
+
+/** The place across the head of the window, unless it stands at its side; whoever is there, and the title. */
+function Head({ s, sc, side }: { s: GameState; sc: EventScene; side: boolean }) {
+  const art = useMemo(() => (side ? '' : placePlate(sc.view)), [sc, side]), where = sc.where ? `${sc.where[0].toUpperCase()}${sc.where.slice(1)}. ` : '';
   return (
     <div class={`ev-head ${sc.cast.length ? `has-cast cast-${sc.cast.length}` : ''}`}>
-      <div class={`ev-band ${sc.view.night && !INDOORS.has(sc.view.place) ? 'pl-night' : ''}`} data-place={sc.view.place} aria-hidden="true" dangerouslySetInnerHTML={{ __html: art }} />
+      {!side && <div class={`ev-band ${darkens(sc.view) ? 'pl-night' : ''}`} data-place={sc.view.place} aria-hidden="true" dangerouslySetInnerHTML={{ __html: art }} />}
       {sc.cast.length > 0 && <div class="ev-cast">{sc.cast.map((p) => <div class="cast-member" key={p.id}><Portrait p={p} s={s} /><div class="cast-name">{shortName(p)}<span>{age(s, p)}</span></div></div>)}</div>}
       <div class="ev-titles">
         {sc.arc && <div class="ev-arc">{sc.arc.name}<ol class="ev-steps" aria-label={`Stage ${sc.arc.stage} of ${sc.arc.of}`}>{Array.from({ length: sc.arc.of }, (_, i) => <li key={i} class={i + 1 < sc.arc!.stage ? 'past' : i + 1 === sc.arc!.stage ? 'now' : ''} />)}</ol></div>}
@@ -99,6 +112,7 @@ export function SourceLine({ id }: { id: string }) {
 
 /** The window of the matter in hand, or, once it is answered, of what came of it (`told`). One window for both. */
 export function EventWindow({ s, told }: { s: GameState; told?: Shown }) {
+  const side = useRoomy();
   const pe = told ? undefined : s.pending[0], ev = pe && EVENTS[pe.eventId];
   const fresh = useMemo(() => (told ? undefined : sceneNow(s)), [pe, told]), sc = told?.scene ?? fresh;
   // an action that brought this matter to the door has its own result first
@@ -142,8 +156,9 @@ export function EventWindow({ s, told }: { s: GameState; told?: Shown }) {
   if (told) {
     return (
       <Modal size="event">
+        {side && <Side sc={sc} />}
         <div ref={top} class="ev-top">
-          <Head s={s} sc={sc} />
+          <Head s={s} sc={sc} side={side} />
           {sc.chose && <p class="ev-chose"><span>Your answer</span> {sc.chose}</p>}
           <div class="ev-body"><Outcome s={s} text={told.text} /></div>
           <SourceLine id={sc.id} />
@@ -152,10 +167,13 @@ export function EventWindow({ s, told }: { s: GameState; told?: Shown }) {
       </Modal>
     );
   }
+  // the tour says what there is to read: a choice may show nothing of what it brings
+  const saysMore = shown.some(({ o }) => o.blocked?.(s, pe!.ctx) || o.hint?.(s, pe!.ctx) || (store.prefs.effects === 'figures' && o.details?.(s, pe!.ctx)));
   const body = <EventText text={rulerWords(s, ev!.text(s, pe!.ctx))} year={s.year} dated={sc.date.split(', ').pop()} />;
   return (
     <Modal size="event">
-      <div ref={top} class="ev-top"><Head s={s} sc={sc} /></div>
+      {side && <Side sc={sc} />}
+      <div ref={top} class="ev-top"><Head s={s} sc={sc} side={side} /></div>
       {opened.current === pe && before.map((t) => <p class="ev-before" key={t.id}><b>{t.title}.</b> <Lexed text={t.text} year={s.year} seen={new Set()} marked /></p>)}
       <div class={`ev-body ${sc.letter ? 'ev-letter' : ''}`}>{body}</div>
       <div class="opts">
@@ -172,7 +190,7 @@ export function EventWindow({ s, told }: { s: GameState; told?: Shown }) {
         })}
       </div>
       <SourceLine id={sc.id} />
-      {tutorialActive() && <p class="tut-line small">The tour waits while you answer. Read what each choice may bring, then take one. <button class="linkish" onClick={closeTutorial}>Leave the tour</button></p>}
+      {tutorialActive() && <p class="tut-line small">{saysMore ? 'The tour waits while you answer. Read what each choice may bring, then take one.' : 'The tour waits while you answer. What these bring is known only once you have answered: take the one you would say.'} <button class="linkish" onClick={closeTutorial}>Leave the tour</button></p>}
     </Modal>
   );
 }

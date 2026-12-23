@@ -423,6 +423,8 @@ export function World({ s }: { s: GameState }) {
   const [frame, setFrame] = useState<MapFrame>('known');
   const [picked, setPicked] = useState<string | undefined>(takeCourt);
   useEffect(() => { const id = takeCourt(); if (id) setPicked(id); });
+  // a people picked from a list lower down: its card comes into sight
+  const choose = (id: string) => { setPicked(id); requestAnimationFrame(() => document.querySelector('.world-card')?.scrollIntoView({ block: 'nearest' })); };
   const list = peoples(s);
   // only a power that stands this year opens a card (a click on an old name, or a pick kept from another year, does not)
   const sel = picked && list.some((d) => d.id === picked) ? picked : defaultPower(s, list);
@@ -434,27 +436,25 @@ export function World({ s }: { s: GameState }) {
   const year = yearNews(s, list, 8).filter(({ l }) => !mine.some((h) => h.story?.(l))).slice(0, 6 - Math.min(2, mine.length));
   return (
     <div class="world-tab">
-      <Section title="The World" latin="Orbis Terrarum" />
-      <div class="card">
-        <div class="world-head">
-          <h3>{frame === 'known' ? 'The known world' : frame === 'east' ? 'The East' : 'The Mediterranean'}</h3>
-          <span class="world-frames">
+      <Section title="The World" latin="Orbis Terrarum" right={<span class="world-frames">
             <button class="map-view" aria-pressed={frame === 'known'} onClick={() => setFrame('known')}>The known world</button>
             <button class="map-view" aria-pressed={frame === 'east'} data-tip="Anatolia, the Levant and Mesopotamia, drawn larger: the kingdoms between Rome and Parthia" onClick={() => setFrame('east')}>The East</button>
             <button class="map-view" aria-pressed={frame === 'mediterranean'} onClick={() => setFrame('mediterranean')}>The Mediterranean</button>
-          </span>
-        </div>
+          </span>} />
+      <div class="world-room">
         <WorldMap s={s} frame={frame} selected={sel} onSelect={setPicked} />
+        {/* the people picked on the map is read of beside it */}
+        <div class="world-card">{def ? <PowerCard s={s} def={def} /> : <p class="muted">No power beyond the frontier stands this year.</p>}</div>
         {(year.length > 0 || mine.length > 0) && (
           <div class="world-year" aria-label="Your house abroad, and the last twelve months beyond the frontier">
             {mine.map((h, i) => (
-              <button key={'h' + i} class="world-year-item house" data-tip={h.tip} onClick={() => setPicked(h.def.id)}>
+              <button key={'h' + i} class="world-year-item house" data-tip={h.tip} onClick={() => choose(h.def.id)}>
                 <i class="world-chip" style={{ background: colourOf(h.def.id) }} />
                 <span class="small t"><b>Your house</b> · {h.text}</span>
               </button>
             ))}
             {year.map(({ def: d, l }, i) => (
-              <button key={i} class="world-year-item" data-tip={l.text} onClick={() => setPicked(d.id)}>
+              <button key={i} class="world-year-item" data-tip={l.text} onClick={() => choose(d.id)}>
                 <i class="world-chip" style={knownToRome(s, d.id) ? { background: colourOf(d.id) } : HEARSAY_CHIP} />
                 <span class="small t"><b>{monthsFor(l.year)[l.month]?.slice(0, 3)} {yearLabel(l.year)}</b> · {l.text}</span>
               </button>
@@ -463,7 +463,6 @@ export function World({ s }: { s: GameState }) {
         )}
       </div>
       <div class="world-grid">
-        <div>{def ? <PowerCard s={s} def={def} /> : <div class="card"><p class="muted">No power beyond the frontier stands this year.</p></div>}</div>
         <div>
           <div class="card">
             <h3>Your ties abroad</h3>
@@ -471,14 +470,16 @@ export function World({ s }: { s: GameState }) {
               const f = foreignView(s, d.id)!;
               return (
                 <div key={d.id} class="world-tie">
-                  <a class="clickable" onClick={() => setPicked(d.id)}><i class="world-chip" style={{ background: colourOf(d.id) }} /> <b>{nameIn(d, s.year)}</b></a>
+                  <a class="clickable" onClick={() => choose(d.id)}><i class="world-chip" style={{ background: colourOf(d.id) }} /> <b>{nameIn(d, s.year)}</b></a>
                   <span class="small"> · {regardWord(f.you)}{f.friend ? ` Your guest-friend: ${f.friend}${fateNote(s, d.id, f.friend)}.` : ''}{inheritedTie(s)?.power === d.id ? <span class="muted"> An old tie of your house, which came to you with its name.</span> : null}</span>
                   {f.friend && <LetterTime s={s} power={d.id} name={f.friend} she={(() => { const r = friendRecord(s, d.id); return !!r && isWoman(r); })()} />}
                 </div>
               );
             }) : <p class="small muted">No court abroad counts you a friend yet, and you have no guest-friend beyond the frontier.</p>}
           </div>
-          <KnownAbroad s={s} onPick={setPicked} />
+          <KnownAbroad s={s} onPick={choose} />
+        </div>
+        <div>
           <div class="card">
             <h3>The peoples beyond the frontier</h3>
             <p class="small muted">Rome's neighbours first{hearsay ? ', the peoples Rome knows only by hearsay last' : ''}. Click a people to read of them.</p>
@@ -487,14 +488,14 @@ export function World({ s }: { s: GameState }) {
                 const f = foreignView(s, d.id)!;
                 // R463: a people Rome has not dealt with is a name traders use, with no ruler, no mind to Rome and no strength
                 if (!knownToRome(s, d.id)) return (
-                  <button key={d.id} class={`world-row${d.id === sel ? ' on' : ''}`} onClick={() => setPicked(d.id)}>
+                  <button key={d.id} class={`world-row${d.id === sel ? ' on' : ''}`} onClick={() => choose(d.id)}>
                     <i class="world-chip" style={HEARSAY_CHIP} />
                     <span class="world-row-name"><i style={{ color: HEARSAY_INK }}>{capFirst(d.people)}</i><br /><span class="small muted">known in Rome only by hearsay</span></span>
                     <span class="small world-row-mind" />
                   </button>
                 );
                 return (
-                  <button key={d.id} class={`world-row${d.id === sel ? ' on' : ''}`} onClick={() => setPicked(d.id)}>
+                  <button key={d.id} class={`world-row${d.id === sel ? ' on' : ''}`} onClick={() => choose(d.id)}>
                     <i class="world-chip" style={{ background: colourOf(d.id) }} />
                     <span class="world-row-name"><b>{nameIn(d, s.year)}</b>{isNeighbour(s, d) ? '' : <span class="muted small"> · far off</span>}<br /><span class="small muted">{rulerLine(s, d.id) ?? (civicPower(d) ? 'their council' : d.kind === 'tribes' || d.kind === 'league' ? 'their chiefs' : `a ${d.title} unknown to Rome`)}</span></span>
                     <span class="small world-row-mind">{attitudeWord(f.attitude)}<br /><span class="muted">{mightWord(f.might)}</span></span>

@@ -381,4 +381,5 @@ const river: Draw = (v) => {
   return o + (v.border ? me(v, 880, 238, 1.16, 'out').replace(/scale\(([\d.]+) /, 'scale(-$1 ') : put(F.warrior({ ...ages(v)[2], shield: 'none', arm: 'none', cloak: 'red', stride: 0.5 }), 880, 238, 1.14, true)) + guard(960, 234, 1.08, v.year, true) + guard(500, 232, 1.06, v.year);
 };
 
+export { basket, bearer, bench, bust, cypress, figure, garland, jar, kid, leafy, sack, smoke, stoolAt, table };
 export const MORE: Partial<Record<PlaceId, Draw>> = { morning, loom, library, desk, kitchen, chamber, summer, doorstep, tavern, wedding, rostra, basilica, steps, comitium, portico, cloakroom, runners, docks, yard, highway, watchfires, field, siege, river };

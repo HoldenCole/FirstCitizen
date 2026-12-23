@@ -81,6 +81,10 @@ export function App() {
   );
 }
 
+/** The map, the tree and the chamber are the pages they stand on: no strip over them and nothing at their side. The chronicle
+ *  and the annals would find their own lines again at the side. */
+const OWN_ROOM: ReadonlySet<Tab> = new Set<Tab>(['world', 'family', 'senate']), NO_RAIL: ReadonlySet<Tab> = new Set<Tab>([...OWN_ROOM, 'chronicle', 'annals']);
+
 /** What the controller's other buttons do: back, the tabs, the month's end, the menu. */
 function padAct(a: 'back' | 'end' | 'prev' | 'next' | 'menu') {
   const press = (sel: string) => document.querySelector<HTMLElement>(sel)?.click();
@@ -219,7 +223,7 @@ function GameScreen({ s }: { s: GameState }) {
         <SoundToggle />
         <button class={`end-btn ${armed ? 'armed' : ''}`} onClick={doEnd} disabled={!!s.pending.length || !!s.gameOver}>{armed ? `${p.actionsLeft > 0 ? `${p.actionsLeft} action${p.actionsLeft > 1 ? 's' : ''} unused. ` : ''}End anyway?` : 'End Month'}<kbd class="key">{st.pad ? 'X' : 'Enter'}</kbd></button>
       </div>
-      <div class="body">
+      <div class={`body ${NO_RAIL.has(st.tab) ? 'no-rail' : ''}`}>
         <nav class="nav">
           {TAB_ORDER.map((id) => (
             <button class={`${st.tab === id ? 'active' : ''} ${TAB_GROUPS.some((g, i) => i > 0 && g[0] === id) ? 'nav-first' : ''}`} aria-current={st.tab === id ? 'page' : undefined} data-tab={id} data-key={tabKey(id)} onClick={() => st.setTab(id)} key={id}>
@@ -229,7 +233,7 @@ function GameScreen({ s }: { s: GameState }) {
           ))}
         </nav>
         <main class="main" tabIndex={-1}>
-          <PageBand s={s} tab={st.tab} />
+          {!OWN_ROOM.has(st.tab) && <PageBand s={s} tab={st.tab} />}
           {st.tab === 'overview' && <Overview s={s} />}
           {st.tab === 'actions' && <Actions s={s} />}
           {st.tab === 'decisions' && <Decisions s={s} />}
@@ -245,7 +249,7 @@ function GameScreen({ s }: { s: GameState }) {
           {st.tab === 'annals' && <AnnalsView s={s} />}
           {st.tab === 'help' && <Help s={s} />}
         </main>
-        <aside class="side"><Rail s={s} /></aside>
+        {!NO_RAIL.has(st.tab) && <aside class="side"><Rail s={s} /></aside>}
       </div>
       {/* the map stays open under events and results, so an order given from it keeps your place */}
       {!st.personId && st.mapView && !s.gameOver && <MapWindow s={s} v={st.mapView} />}

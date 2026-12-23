@@ -2,7 +2,7 @@
 // way round (a fall is good news). Only signed numbers are marked, so prose like "in 63 BC" is left alone.
 export interface Piece { t: string; cls?: 'up' | 'down' }
 const NUM = /([+−-]\d+(?:,\d{3})*(?:\.\d+)?(?:[kM]\b|%)?)/g;
-const BAD = /\b(stress|enmity|unrest|debts?|risk|suspicion|scandal|infamia|disgust|grievances?|heat|discontent|exposure|anger|envy|hatred|danger|interest owed|arrears|raids?)\b/i;
+const BAD = /\b(stress|enmity|unrest|debts?|risk|suspicion|scandal|infamia|disgust|grievances?|heat|discontent|exposure|anger|envy|hatred|danger|interest owed|arrears|raids?|(farmers|collectors)['’] grip)\b/i;
 /** what another feels for you, or his bond with you: it is your gain when it grows, whoever's it is */
 const FELT = /\b(opinion|regard|loyalty|bond|standing|goodwill|trust|friendship|affection|respect|memory|relation|house|kin)\b/i;
 /** the health of a man who is no enemy is the health of one of yours */

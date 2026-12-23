@@ -23,6 +23,7 @@ import { loadHeard, store } from './store';
 import { titleScene } from './titleScene';
 import { startTutorial, tutorialSeen } from './tutorial';
 import { placePlate, type Land, type PlaceId, type PlaceView } from './placeArt';
+import { tallPlate } from './placeTall';
 import { SavesWindow, overAutosave, saveDate } from './windows';
 
 const NATURES = [...BIRTH_TRAITS].sort((a, b) => Number(!TRAITS[a].opposite) - Number(!TRAITS[b].opposite));
@@ -98,6 +99,23 @@ function AgeScene({ id, year }: { id: string; year: number }) {
 
 /** the longest name the lists and cards have room for */
 const NAME_MAX = 18;
+/** Where each birth begins: the hall of the masks, the morning's callers, the estate in the country, the street, the quay,
+ *  the camp, the marching column, the frontier. Down the side of the page on a wide screen, across its head on a phone. */
+export const BIRTH_AT: Record<Background, Pick<PlaceView, 'place' | 'land' | 'season' | 'home' | 'border'> & Partial<PlaceView>> = {
+  heir: { place: 'curia', land: 'italy', season: 'winter', home: 3, border: true },
+  patrician: { place: 'atrium', land: 'italy', season: 'autumn', home: 2, border: false },
+  nobilis: { place: 'morning', land: 'italy', season: 'spring', home: 2, border: false },
+  novus: { place: 'farm', land: 'italy', season: 'summer', home: 1, border: false },
+  plebs: { place: 'street', land: 'italy', season: 'summer', home: 0, border: false },
+  libertus: { place: 'docks', land: 'italy', season: 'autumn', home: 0, border: false },
+  miles: { place: 'camp', land: 'italy', season: 'spring', home: 0, border: false },
+  socius: { place: 'field', land: 'italy', season: 'autumn', home: 0, border: false },
+  provincial: { place: 'river', land: 'north', season: 'winter', home: 0, border: false },
+};
+function BirthScene({ bg, year }: { bg: Background; year: number }) {
+  const v: PlaceView = { night: false, year, ...BIRTH_AT[bg] };
+  return <div class="birth-scene" data-birth={bg} aria-hidden="true"><div class="birth-tall" dangerouslySetInnerHTML={{ __html: tallPlate(v) }} /><div class="birth-wide" dangerouslySetInnerHTML={{ __html: placePlate(v) }} /></div>;
+}
 const PAGES = ['The age', 'The birth', 'The person', 'The life'] as const;
 const AGES: Record<number, string> = { 16: 'A man of sixteen', 13: 'A boy of thirteen', 10: 'A boy of ten', 7: 'A boy of seven', 3: 'A child of three', 22: 'Freed at twenty-two', 30: 'Freed at thirty' };
 const SEEN: Record<number, string> = { 3: 'three', 7: 'seven', 10: 'ten', 13: 'thirteen', 16: 'sixteen', 22: 'twenty-two', 30: 'thirty', 45: 'forty-five', 57: 'fifty-seven', 70: 'seventy' };
@@ -207,7 +225,8 @@ function NewGame({ first, onBack }: { first: Name; onBack: () => void }) {
                 </button>
               ))}
             </div>
-            <div class="ng-tell">
+            <div class="ng-tell ng-birth">
+              <BirthScene bg={bg} year={sc.year} />
               <h2>{b.name}</h2>
               <p>{backgroundDesc(bg, scen)}</p>
               <dl class="ng-facts"><div><dt>{dated('Denarii', sc.year)}</dt><dd>{fmtMoney(b.money)}</dd></div><div><dt>Ancestry</dt><dd>{b.prestige}</dd></div><div><dt>Clients</dt><dd>{b.clients}</dd></div></dl>
