@@ -213,8 +213,6 @@ tr.win td { background: var(--wash); }
 @keyframes pop { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* ——— Title screen ——— */
-.title-vignette { max-width: 440px; margin: -6px auto 16px; filter: drop-shadow(0 2px 4px rgba(60, 40, 10, 0.25)); }
-.title-vignette svg { display: block; width: 100%; height: auto; }
 input, select { font-family: var(--body); font-size: 1rem; padding: 6px 8px; border: 1px solid var(--gold); border-radius: 4px; background: var(--paper-hi); }
 
 /* ——— Senate ——— */
@@ -1211,7 +1209,7 @@ html[data-theme="dark"] .ts-lamps { animation: ts-lamp 6s ease-in-out infinite; 
 .ng-list button:hover { background: color-mix(in srgb, var(--rubric) 5%, transparent); }
 .ng-list .sel { border-left-color: var(--rubric); background: color-mix(in srgb, var(--rubric) 7%, transparent); }
 .ng-list .sel b { color: var(--rubric); }
-.ng-tell .title-vignette { margin: 0 0 18px; max-width: 420px; }
+.ng-tell .age-scene { height: 206px; margin: 0 0 20px; border-bottom: 1px solid var(--rule); overflow: hidden; } .ng-tell .age-scene svg { display: block; width: 100%; height: 100%; }
 .ng-tell h2, .ng-sum h2 { font-size: 2rem; margin-bottom: 0.2em; }
 .ng-tell p { max-width: 36em; margin: 0 0 14px; } .ng-tell .row + p { margin-top: 10px; }
 .ng-lead { font-style: italic; font-size: 1.15rem; }
@@ -1284,7 +1282,7 @@ body:has(.modal) .tutorial { display: none; } body:has(.modal) .toasts { width: 
   .title-menu button { padding-left: 1.1em; margin-left: -1.1em; min-height: 44px; } .title-menu button::before { left: 0 !important; }
   .ng-steps { gap: 0; justify-content: space-between; margin: 0 16px; padding: 10px 0; } .ng-steps button { font-size: 0.98rem; min-height: 40px; } .ng-steps i { display: none; }
   .ng-body { padding: 14px 16px 20px; } .ng-two, .ng-two.even { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .ng-tell .title-vignette { display: none; } .ng-tell h2, .ng-sum h2 { font-size: 1.6rem; } .ng-two:not(.even) .ng-tell { order: -1; min-height: 11.5rem; }
+  .ng-tell .age-scene { height: 104px; margin-bottom: 12px; } .ng-tell h2, .ng-sum h2 { font-size: 1.6rem; } .ng-two:not(.even) .ng-tell { order: -1; min-height: 11.5rem; }
   .ng-list button { min-height: 44px; } .ng-sum dl > div { grid-template-columns: minmax(0, 1fr) auto; } .ng-sum dd { grid-column: 1; } .ng-sum dl button { grid-row: 1; grid-column: 2; min-height: 32px; }
   .ng-foot { grid-template-columns: auto 1fr; padding: 10px 16px; } .ng-foot .ng-who { grid-column: 1 / -1; grid-row: 1; text-align: center; } .ng-foot .ng-who:empty { display: none; } .ng-foot .btn { min-height: 44px; } .ng-who .linkish { min-height: 32px; }
   .brand { min-width: 44px; min-height: 44px; justify-content: center; } .brand-name { display: none; }
@@ -1296,7 +1294,7 @@ body:has(.modal) .tutorial { display: none; } body:has(.modal) .toasts { width: 
   body:has(.modal) .toasts { width: auto; } .toast:nth-last-child(n+3), body:has(.modal) .toast:not(:last-child) { display: none; } /* a small screen has room for the newest */
   .picker-list button { display: flex; } .keys-table td:not(:first-child) { white-space: normal; }
 }
-@media (max-height: 820px) and (min-width: 721px) { .ng-tell .title-vignette { max-width: 300px; margin-bottom: 12px; } .ng-body { padding-top: 16px; } .ng-list button { padding: 7px 12px; } .title-words { top: 6vh; } }
+@media (max-height: 820px) and (min-width: 721px) { .ng-tell .age-scene { height: 190px; margin-bottom: 14px; } .ng-body { padding-top: 16px; } .ng-list button { padding: 7px 12px; } .title-words { top: 6vh; } }
 /* ═══════ end of R537a ═══════ */
 
 /* ═══════ R538a: the stage ═══════ */

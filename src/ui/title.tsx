@@ -22,7 +22,7 @@ import { SettingsWindow } from './settings';
 import { loadHeard, store } from './store';
 import { titleScene } from './titleScene';
 import { startTutorial, tutorialSeen } from './tutorial';
-import { vignetteFor } from './vignettes';
+import { placePlate, type Land, type PlaceId, type PlaceView } from './placeArt';
 import { SavesWindow, overAutosave, saveDate } from './windows';
 
 const NATURES = [...BIRTH_TRAITS].sort((a, b) => Number(!TRAITS[a].opposite) - Number(!TRAITS[b].opposite));
@@ -85,10 +85,15 @@ function asShown(year: number, a: number, look: Look, id: string): Look {
 }
 
 /** The emblem of each starting age, carved: Hannibal's war, the Gracchi's grain, the allies' shields, Catiline's dagger, the jar of ashes of AD 19, the contested crown of AD 68, Trajan's eagles, the altar of Decius' certificates, Diocletian's edict, and Constantine's labarum. */
-const SCEN_EMBLEM: Record<string, string> = { hannibal: '⚔', gracchi: '🌾', social: '🛡', catiline: '🗡', tiberius: '⚱', nero: '👑', trajan: '🦅', decius: '🔥', diocletian: '📜', constantine: '🦅' };
-function TitleVignette({ id, year }: { id: string; year: number }) {
-  const art = vignetteFor(SCEN_EMBLEM[id] ?? '🏛', year);
-  return art ? <div class="title-vignette" aria-hidden="true" dangerouslySetInnerHTML={{ __html: art }} /> : null;
+/** Each age in one picture: [place, country, season, by night]. */
+const AGE_SCENE: Record<string, [PlaceId, Land, PlaceView['season'], boolean]> = {
+  hannibal: ['watchfires', 'italy', 'winter', true], gracchi: ['rostra', 'italy', 'summer', false], social: ['siege', 'italy', 'autumn', false], catiline: ['curia', 'italy', 'winter', false],
+  tiberius: ['harbour', 'italy', 'winter', false], nero: ['street', 'italy', 'winter', true], trajan: ['river', 'north', 'spring', false], decius: ['temple', 'italy', 'winter', false],
+  diocletian: ['palace', 'east', 'winter', false], constantine: ['field', 'italy', 'autumn', false],
+};
+function AgeScene({ id, year }: { id: string; year: number }) {
+  const [place, land, season, night] = AGE_SCENE[id] ?? ['forum', 'italy', 'summer', false];
+  return <div class={`age-scene ${night ? 'pl-night' : ''}`} data-age={id} aria-hidden="true" dangerouslySetInnerHTML={{ __html: placePlate({ place, land, season, night, home: 2, border: true, year }) }} />;
 }
 
 /** the longest name the lists and cards have room for */
@@ -186,7 +191,7 @@ function NewGame({ first, onBack }: { first: Name; onBack: () => void }) {
               ))}
             </div>
             <div class="ng-tell">
-              <TitleVignette id={sc.id} year={sc.year} />
+              <AgeScene id={sc.id} year={sc.year} />
               <h2>{sc.name}</h2>
               <p class="ng-lead">{sc.tagline}</p>
               <p>{sc.intro}</p>
