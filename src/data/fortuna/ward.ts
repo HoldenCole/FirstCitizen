@@ -219,7 +219,7 @@ export const PUER: Fors[] = [
     ],
   },
   {
-    id: 'fo_puer_lost', p: 1.2, who: BOY, image: '👥', title: 'That Is Not Your Slave', place: 'street', when: boy(5, 11),
+    id: 'fo_puer_lost', p: 1.2, who: BOY, image: '👥', title: 'He Belongs to Nobody Here', place: 'street', when: boy(5, 11),
     text: () => 'You have held a hand all the way through the crowd. You look up. It is the wrong hand. Its owner is just as surprised as you are.',
     opts: [
       { say: 'Tell him your house and your street.', p: luck(0.8), good: (s) => J('He carries you home on his shoulders, through the whole city', nerves(s, -8), meet(s, 'client', 'the porter who carried you home', 2, vir(s, 'baiulus'))), bad: (s) => J('He knows what your house would pay. You bite him', wound(s, 3), nerves(s, 9)) },
