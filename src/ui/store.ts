@@ -262,7 +262,7 @@ class Store {
   }
   /** the page of the new month, while it is on the screen (ui/monthTurn.tsx) */
   turned?: MonthTurnPage;
-  turnPage(t: MonthTurnPage) { if (this.prefs.monthPage && (t.lines.length || t.under)) this.turned = t; }
+  turnPage(t: MonthTurnPage) { if (this.prefs.monthPage && (t.lines.length || t.under || t.behind?.length)) this.turned = t; }
   pageTurned(t: MonthTurnPage) { if (this.turned === t) { this.turned = undefined; this.emit(); } }
   /** the month's accounts, scratched on the steward's wax tablet */
   tablet(month: string, text: string, news: string[] = []) {

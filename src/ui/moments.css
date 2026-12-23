@@ -85,7 +85,11 @@
 .st-art > .st-plate[preserveAspectRatio^="xMidYMax"] { --st-focus: 0.95; }
 /* ——— the turn of the month (ui/monthTurn.tsx) ——— */
 .month-turn { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; background: var(--paper); cursor: pointer; animation: month-in 0.22s ease-out; }
+.month-turn-art { position: absolute; inset: 0 0 auto; height: min(30vh, 15rem); overflow: hidden; border-bottom: 1px solid var(--rule); }
+.month-turn-art svg { display: block; width: 100%; height: 100%; }
+.month-turn:has(.month-turn-art) .month-turn-page { margin-top: min(30vh, 15rem); }
 .month-turn-page { width: min(38rem, 86vw); text-align: center; }
+.month-turn-lines h3 { margin: 0 0 0.6rem; font-size: 1.05rem; }
 .month-turn-name { font-family: var(--head); font-size: clamp(3rem, 9vw, 5.6rem); line-height: 1; color: var(--red); }
 .month-turn-year { margin-top: 0.7rem; font-style: italic; color: var(--ink-soft); }
 .month-turn-year span { display: block; margin-top: 0.2rem; }

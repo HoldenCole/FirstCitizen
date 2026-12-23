@@ -143,6 +143,8 @@ export function tidy(text: string): string {
     .replace(/^\s*[,.;]\s*/, '')
     // a gain that found no room: "their regard for you +0 (now 100)" reads as unchanged
     .replace(/([A-Za-z)]) [+−]0(?![\d%.]*\d|%)/g, '$1 unchanged')
+    // and stress that could not fall any further is not worth a word after what was said
+    .replace(/([.,;!?”"]) ?Stress unchanged(?: \([^)]*\))?[.,;]?(?=\s|$)/g, (_m, end: string) => (/[,;]/.test(end) ? '.' : end))
     .replace(/[ \t]{2,}/g, ' ')
     .trim();
 }

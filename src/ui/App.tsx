@@ -16,7 +16,8 @@ import type { GameState } from '../engine/game';
 import { TitleScreen } from './title';
 import { enterWorksIt, lastBy, choicesInView, moveFocus, scrollPane, setBy, tabForKey, tabKey, toggleFull, topWindow, typing, TAB_GROUPS, TAB_ORDER } from './keys';
 import { watchPad } from './pad';
-import { accounts, monthNews } from './accounts';
+import { accounts, monthNews, worthTelling, yearBehind } from './accounts';
+import { seasonPlate } from './pageBand';
 import { pledgeOf } from '../engine/bonds';
 import { focusAction } from '../engine/focus';
 import { endMonth } from '../engine/game';
@@ -146,8 +147,8 @@ function GameScreen({ s }: { s: GameState }) {
     const rep = endMonth(s, st.vote === 'unset' ? pledgeOf(s)?.stance ?? 'abstain' : st.vote); // a promised vote is cast unless you choose otherwise
     st.vote = 'unset';
     play(s.gameOver ? 'death' : 'turn');
-    const news = s.gameOver ? [] : monthNews(s, told), page = st.prefs.monthPage;
-    if (!s.gameOver) st.turnPage({ month: monthsFor(s.year)[s.month], year: yearLabel(s.year), under: magistratesTurn(s) && consulship(s) ? cap(consulship(s)) : undefined, lines: news });
+    const news = s.gameOver ? [] : monthNews(s, told), worth = worthTelling(s, news), page = st.prefs.monthPage && worth;
+    if (!s.gameOver) st.turnPage({ month: monthsFor(s.year)[s.month], year: yearLabel(s.year), under: magistratesTurn(s) && consulship(s) ? cap(consulship(s)) : undefined, lines: worth ? news : [], behind: s.month === 0 ? yearBehind(s, news) : [], art: seasonPlate(s) });
     // on a small screen the note would lie over the page every month: the purse at the top says it, unless money was lost
     if (!s.gameOver && (innerWidth > 720 || rep.income < rep.upkeep)) st.tablet(`${monthsFor(s.year)[s.month]} ${yearLabel(s.year)}`, `${accounts(before, p.money, rep.income, rep.upkeep, focusName)}${focusName ? ' Your unused actions went to your focus.' : ''}`, page ? [] : news);
     st.commit();

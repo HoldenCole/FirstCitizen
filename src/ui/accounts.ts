@@ -1,4 +1,5 @@
 import type { GameState, LogEntry } from '../engine/types';
+import { weightOf } from '../engine/highPoints';
 import { fmtMoney } from '../engine/util';
 
 const signed = (n: number): string => `${n > 0 ? '+' : n < 0 ? '−' : ''}${fmtMoney(Math.abs(n))}`;
@@ -9,6 +10,19 @@ export function accounts(before: number, after: number, income: number, upkeep: 
   if (rest) parts.push(`${focus ? 'your focus and all else' : 'all else'} ${signed(rest)}`);
   return `${parts.join(', ')}: net ${signed(net)}.`;
 }
+
+/** The year just ended, as his house would tell it: at most three lines, the weightiest, in the order they came. Read on the
+ *  first of January; what this month's own news says already is left out. */
+export function yearBehind(s: GameState, news: string[]): string[] {
+  const y = s.year === 1 ? -1 : s.year - 1, seen = new Set(news);
+  // a line of the calendar or the Senate is not his year
+  const his = s.log.filter((l) => l.year === y && (l.kind === 'family' || l.kind === 'good' || l.kind === 'bad') && l.text.length <= 150 && !/ — |^The annals|^A new year|deaths this month|^Your (?:steward|accounts)|disrepair|Manage Your Affairs/.test(l.text));
+  return his.map((l, i) => ({ t: l.text, w: weightOf(l.text) + (l.kind === 'family' ? 25 : 0), i }))
+    .filter((x) => !seen.has(x.t) && !!seen.add(x.t))
+    .sort((a, b) => b.w - a.w || a.i - b.i).slice(0, 3).sort((a, b) => a.i - b.i).map((x) => x.t);
+}
+/** Whether the news of a month is worth stopping for: something in the house or against it, or more than one thing. */
+export const worthTelling = (s: GameState, news: string[]): boolean => news.length > 1 || s.log.slice(-60).some((l) => news.includes(l.text) && (l.kind === 'family' || l.kind === 'bad'));
 
 /** What the turn of the month brought that touches him: a rival's hand, a death in the house, a law carried, a war. At most three
  *  lines, the ones about his own house first; what has a window of its own is told there. */

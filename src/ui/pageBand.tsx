@@ -35,3 +35,10 @@ export function PageBand({ s, tab }: { s: GameState; tab: Tab }) {
   const v = pageView(s, tab);
   return v ? <div class="page-band" data-scene={v.scene} aria-hidden="true" dangerouslySetInnerHTML={{ __html: pagePlate(v) }} /> : null;
 }
+
+/** What the turn of a month shows: the place he is in, or the country and the city by the season. */
+const OF_MONTH: PageScene[] = ['senate', 'street', 'farm', 'city', 'house', 'farm', 'sea', 'city', 'farm', 'street', 'tombs', 'house'];
+export function seasonPlate(s: GameState): string {
+  const far = awayScene(s); if (far) return placePlate(far);
+  const v = pageView(s, 'overview'); return v ? pagePlate({ ...v, scene: OF_MONTH[s.month] }) : '';
+}
