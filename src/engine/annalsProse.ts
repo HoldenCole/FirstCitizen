@@ -20,11 +20,16 @@ export const leadRank = (l: string): number => { const i = LEADS.findIndex((re) 
 
 /** "The Tax-Farmers' Offer: Marcus accepted the share." The title, if what follows it is his deed. */
 function split(l: string, name: string): YearPart {
-  const m = name && new RegExp(`^(.{3,80}?)(?:: |(?<=[?!]) )(${name}\\b.*)$`).exec(l);
+  const m = name && new RegExp(`^(.{3,80}?)(?:: |(?<=[?!]”?) )(${name}\\b.*)$`).exec(l);
   return m ? { title: m[1], text: m[2] } : { text: l };
 }
 /** He has been named: he need not be named in every sentence. */
-const again = (t: string, name: string): string => (name && name !== 'He' ? t.replace(new RegExp(`^${name}['’](?:s)? `), 'His ').replace(new RegExp(`^${name}\\b(?!['’])`), 'He') : t);
+const again = (t: string, name: string): string => {
+  if (!name || name === 'He') return t;
+  // the name with whatever follows it of his own ("Marcus Tullius was asked", "Marcus Tullius Varro's son")
+  const whole = `^${name}(?: [A-Z][a-zà-ÿ]+)*`;
+  return t.replace(new RegExp(`${whole}['’](?:s)? `), 'His ').replace(new RegExp(`${whole}(?= [a-z])`), 'He').replace(new RegExp(`^${name}\\b(?!['’]| [A-Z])`), 'He');
+};
 
 /** The log's own headings, which a page does not need ("War: The War with Jugurtha began"), and an election told as one tells it. */
 const plainWords = (l: string): string => l.replace(/^(?:War|Prodigies): (?=\S)/, '')
@@ -48,7 +53,7 @@ export function yearProse(all: string[], who: string, praenomen: string): YearPr
   const first = split(plainWords(lines[at]), praenomen);
   return { ...(first.title ? { leadTitle: first.title } : {}), lead: first.text, rest };
 }
-export const proseText = (y: YearProse): string => [{ title: y.leadTitle, text: y.lead }, ...y.rest].map((p) => (p.title ? `${p.title}${/[?!]$/.test(p.title) ? '' : ':'} ${p.text}` : p.text)).join(' ');
+export const proseText = (y: YearProse): string => [{ title: y.leadTitle, text: y.lead }, ...y.rest].map((p) => (p.title ? `${p.title}${/[?!]”?$/.test(p.title) ? '' : ':'} ${p.text}` : p.text)).join(' ');
 
 /** How much a choice moved: the figures in its result, each measured against what is much of its kind (0 to 3). */
 export function weightOfResult(e: LogEntry): number {

@@ -55,6 +55,7 @@ const REGULAR = `
   suspect swallow talk tax thank threaten tip tolerate touch trace trade train transfer travel trust try turn uncover understate unite
   urge use veil visit vote vow wait walk wall want warn wash watch water wave weigh welcome wish wonder work worry worship wound yield
   acknowledge admire advise announce applaud award bargain bathe check clap commend confer counsel disband double dress endure feast fill fold halve hush lack erupt vanish
+  mend stage curb wipe fetch repeal inspect strip scratch comb harangue squeeze gild audit restrain tend garland cite seed offend sponsor revive tuck rub fund gain groan sharpen soften whisper quash sew skim lengthen forage strengthen pack kick boil sweeten wrestle mention unlock describe smell polish slam wipe tie nurse straighten nail lower rouse
   isolate load lock melt mock nod nudge pension quote rage raid roam recite release renew surprise treat volunteer
 `.trim().split(/\s+/);
 
@@ -63,7 +64,7 @@ const DOUBLE = new Set(['admit', 'commit', 'permit', 'submit', 'omit', 'acquit',
 
 const VERBS = new Set<string>([...Object.keys(IRREGULAR), ...REGULAR]);
 /** verbs that are as often nouns ("the votes", "his hand", "a fine"): verbs only where nothing else fits */
-const NOUNISH = new Set(['bargain', 'check', 'counsel', 'double', 'dress', 'feast', 'fill', 'fold', 'load', 'lock', 'panic', 'pension', 'quote', 'release', 'surprise', 'treat', 'award', 'lack', 'reign', 'back', 'bar', 'court', 'post', 'wall', 'bridge', 'shadow', 'fine', 'second', 'garrison', 'shore', 'lean', 'own', 'exile', 'honour', 'order', 'return', 'rule', 'play', 'love', 'vote', 'name', 'face', 'hand', 'step', 'work', 'land', 'water', 'man', 'seat', 'store', 'guard', 'force', 'block', 'cover', 'master', 'champion', 'host', 'sound', 'press', 'rent', 'cap', 'tip', 'pitch', 'guide', 'count', 'share', 'shout', 'trace', 'draw', 'ransom', 'wave', 'roll', 'lodge', 'fix', 'mount', 'search', 'contest', 'purge', 'drill', 'chase', 'joke', 'desert', 'bow', 'march', 'charge', 'report', 'promise', 'claim', 'demand', 'offer', 'reward', 'plan', 'act', 'appeal', 'pass', 'end', 'start', 'match', 'study', 'judge', 'arm', 'list', 'note', 'fear', 'hope', 'need', 'want', 'wish', 'last', 'mean', 'like', 'matter', 'light', 'present', 'object', 'question', 'signal', 'supply', 'support', 'change', 'display', 'escort', 'found', 'cast', 'spring', 'ring', 'string', 'wind', 'bear', 'deal', 'cost', 'set', 'cut', 'hit', 'fall', 'rise', 'run', 'ride', 'swim', 'show', 'stand', 'sack', 'wound', 'place', 'point', 'protest', 'rest', 'sail', 'trade', 'train', 'travel', 'visit', 'wonder', 'kiss', 'knock', 'jump', 'pull', 'touch', 'murder', 'tax', 'plot', 'drop', 'gamble', 'feed', 'lie', 'stay', 'turn', 'walk', 'talk', 'look', 'call', 'help', 'cross', 'free', 'close', 'open', 'spy', 'crown', 'curse', 'cure', 'dare', 'doubt', 'heal', 'kill', 'side', 'form', 'shield', 'scout', 'default', 'complete', 'head']);
+const NOUNISH = new Set(['stage', 'curb', 'comb', 'gain', 'fund', 'forage', 'pack', 'kick', 'seed', 'nurse', 'sponsor', 'strip', 'scratch', 'squeeze', 'groan', 'whisper', 'smell', 'polish', 'garland', 'mention', 'rub', 'tie', 'slam', 'nail', 'audit', 'boil', 'bargain', 'check', 'counsel', 'double', 'dress', 'feast', 'fill', 'fold', 'load', 'lock', 'panic', 'pension', 'quote', 'release', 'surprise', 'treat', 'award', 'lack', 'reign', 'back', 'bar', 'court', 'post', 'wall', 'bridge', 'shadow', 'fine', 'second', 'garrison', 'shore', 'lean', 'own', 'exile', 'honour', 'order', 'return', 'rule', 'play', 'love', 'vote', 'name', 'face', 'hand', 'step', 'work', 'land', 'water', 'man', 'seat', 'store', 'guard', 'force', 'block', 'cover', 'master', 'champion', 'host', 'sound', 'press', 'rent', 'cap', 'tip', 'pitch', 'guide', 'count', 'share', 'shout', 'trace', 'draw', 'ransom', 'wave', 'roll', 'lodge', 'fix', 'mount', 'search', 'contest', 'purge', 'drill', 'chase', 'joke', 'desert', 'bow', 'march', 'charge', 'report', 'promise', 'claim', 'demand', 'offer', 'reward', 'plan', 'act', 'appeal', 'pass', 'end', 'start', 'match', 'study', 'judge', 'arm', 'list', 'note', 'fear', 'hope', 'need', 'want', 'wish', 'last', 'mean', 'like', 'matter', 'light', 'present', 'object', 'question', 'signal', 'supply', 'support', 'change', 'display', 'escort', 'found', 'cast', 'spring', 'ring', 'string', 'wind', 'bear', 'deal', 'cost', 'set', 'cut', 'hit', 'fall', 'rise', 'run', 'ride', 'swim', 'show', 'stand', 'sack', 'wound', 'place', 'point', 'protest', 'rest', 'sail', 'trade', 'train', 'travel', 'visit', 'wonder', 'kiss', 'knock', 'jump', 'pull', 'touch', 'murder', 'tax', 'plot', 'drop', 'gamble', 'feed', 'lie', 'stay', 'turn', 'walk', 'talk', 'look', 'call', 'help', 'cross', 'free', 'close', 'open', 'spy', 'crown', 'curse', 'cure', 'dare', 'doubt', 'heal', 'kill', 'side', 'form', 'shield', 'scout', 'default', 'complete', 'head']);
 /** what a verb's object or complement may start with ("charm the company", "work them hard") */
 const OBJECT = new Set(['the', 'a', 'an', 'his', 'her', 'their', 'your', 'its', 'our', 'my', 'him', 'them', 'it', 'us', 'me', 'every', 'all', 'no', 'out', 'up', 'down', 'off', 'away', 'on', 'in', 'to', 'with', 'for', 'at', 'back', 'nothing', 'everything', 'some', 'more', 'what', 'whatever', 'each', 'both', 'this', 'that', 'these', 'those', 'one', 'two', 'three', 'home', 'yourself', 'himself', 'over', 'through', 'into', 'by', 'from']);
 /** a word after which the next is a noun, not a verb ("the votes", "his will", "a rise") */
@@ -90,7 +91,7 @@ function thirdOf(v: string): string {
   return `${v}s`;
 }
 /** every known verb's third person, back to its base ("goes" → "go") */
-const THIRD = new Map<string, string>([...VERBS].filter((v) => v !== 'be' && v !== 'have' && v !== 'do').map((v) => [thirdOf(v), v]));
+export const THIRD = new Map<string, string>([...VERBS].filter((v) => v !== 'be' && v !== 'have' && v !== 'do').map((v) => [thirdOf(v), v]));
 /** every simple past the rules can make: a word already in the past is left alone */
 const PASTS = new Set<string>([...VERBS].map(pastOf));
 
@@ -137,18 +138,18 @@ function drop(toks: Tok[], i: number): void {
 }
 
 /** "you" with the auxiliary after it, in the past ("you are" → "he was") */
-const AUX_AFTER_YOU: Record<string, string> = { are: 'was', were: 'was', have: 'had', had: 'had', will: 'would', would: 'would', can: 'could', cannot: 'could not', could: 'could', do: 'did', did: 'did', must: 'had to', may: 'might', might: 'might', should: 'should', shall: 'would' };
+const AUX_AFTER_YOU: Record<string, string> = { are: 'was', were: 'was', have: 'had', had: 'had', will: 'would', would: 'would', can: 'could', cannot: 'could not', could: 'could', do: 'did', did: 'did', must: 'had to', may: 'might', might: 'might', ought: 'ought', should: 'should', shall: 'would' };
 const YOU_CONTRACTED: Record<string, string> = { "you're": 'was', "you've": 'had', "you'll": 'would', "you'd": 'would' };
 /** the other auxiliaries in the present, and their past */
 const AUX: Record<string, string> = { is: 'was', are: 'were', "isn't": "wasn't", "aren't": "weren't", has: 'had', have: 'had', "hasn't": "hadn't", "haven't": "hadn't", does: 'did', "doesn't": "didn't", "won't": "wouldn't", cannot: 'could not', "can't": "couldn't" };
 /** words before which "have" is not the present ("to have", "would have") */
 const MODAL = new Set(['to', 'will', 'would', 'could', 'should', 'shall', 'might', 'must', 'may', 'can', 'not', 'cannot', 'never']);
 /** the news verbs a plural subject takes in the present ("the Gaetuli rise", "the censors name") */
-const NEWS = new Set(['vanish', 'surprise', 'raid', 'roam', 'land', 'wipe', 'tear', 'attack', 'overrun', 'seize', 'fence', 'rise', 'fall', 'set', 'name', 'elect', 'vote', 'choose', 'declare', 'march', 'flee', 'come', 'go', 'take', 'win', 'lose', 'refuse', 'agree', 'meet', 'gather', 'hail', 'recall', 'restore', 'offer', 'send', 'give', 'sail', 'fight', 'rebel', 'revolt', 'surrender', 'cheer', 'mourn', 'demand', 'find', 'make', 'hold', 'carry', 'pass', 'reject', 'accept', 'condemn', 'acquit', 'raise', 'break', 'burn', 'sack', 'besiege', 'defeat', 'crush', 'invade', 'cross', 'return', 'arrive', 'leave', 'enter', 'throw', 'strike', 'kill', 'murder', 'proclaim', 'salute', 'depose', 'swear', 'appoint', 'grant', 'pardon', 'banish', 'want', 'say', 'stand', 'walk', 'call', 'remember', 'forget', 'know', 'see', 'hear', 'ask', 'pay', 'owe', 'keep', 'bring', 'begin', 'end', 'speak', 'think', 'wait', 'stay', 'turn', 'die', 'marry', 'divorce', 'look', 'default', 'complete', 'abide', 'side', 'fail', 'obey', 'pour', 'tell', 'live']);
+const NEWS = new Set(['hang', 'collect', 'sue', 'vanish', 'surprise', 'raid', 'roam', 'land', 'wipe', 'tear', 'attack', 'overrun', 'seize', 'fence', 'rise', 'fall', 'set', 'name', 'elect', 'vote', 'choose', 'declare', 'march', 'flee', 'come', 'go', 'take', 'win', 'lose', 'refuse', 'agree', 'meet', 'gather', 'hail', 'recall', 'restore', 'offer', 'send', 'give', 'sail', 'fight', 'rebel', 'revolt', 'surrender', 'cheer', 'mourn', 'demand', 'find', 'make', 'hold', 'carry', 'pass', 'reject', 'accept', 'condemn', 'acquit', 'raise', 'break', 'burn', 'sack', 'besiege', 'defeat', 'crush', 'invade', 'cross', 'return', 'arrive', 'leave', 'enter', 'throw', 'strike', 'kill', 'murder', 'proclaim', 'salute', 'depose', 'swear', 'appoint', 'grant', 'pardon', 'banish', 'want', 'say', 'stand', 'walk', 'call', 'remember', 'forget', 'know', 'see', 'hear', 'ask', 'pay', 'owe', 'keep', 'bring', 'begin', 'end', 'speak', 'think', 'wait', 'stay', 'turn', 'die', 'marry', 'divorce', 'look', 'default', 'complete', 'abide', 'side', 'fail', 'obey', 'pour', 'tell', 'live']);
 /** plurals without an s ("the people make it law") */
 const PLURAL = /^(people|men|women|children|cattle|plebs)$/;
 /** verbs that take "of" ("think of", "dispose of"); any other word that has "of" after it in a list is a noun ("praise of his verses") */
-const TAKES_OF = new Set(['think', 'hear', 'speak', 'dispose', 'tell', 'learn', 'dream', 'beware', 'approve', 'complain', 'accuse', 'be', 'die', 'boast', 'repent']);
+const TAKES_OF = new Set(['talk', 'think', 'hear', 'speak', 'dispose', 'tell', 'learn', 'dream', 'beware', 'approve', 'complain', 'accuse', 'be', 'die', 'boast', 'repent']);
 
 /** "you" (and the verb after it) at token i: the subject or the object of its clause */
 /** adverbs that may stand between "you" and its verb ("you alone saved", "you always have") */
@@ -213,22 +214,23 @@ export function pastVoice(text: string, name: string, who = new Who(name)): stri
       const di = near(toks, i, 1), after = toks.slice(di + 1).map((x) => x.w).join('');
       if (/^(\.|$|,(?! (and )?buried)| and has )/.test(after) && !toks.slice(0, i).some((x) => /^that$/i.test(x.w) || /:/.test(x.w))) { drop(toks, i); toks[di].w = 'died'; done = true; at = i; continue; }
     }
-    if (opened && lw === 'what') { rel = true; continue; }
+    if (opened && !done && lw === 'what') { rel = true; continue; }
     if (/^(that|which|who|when|while|until|because|where|what)$/.test(lw)) { if (done) { done = false; inSub = true; } continue; } // a clause of its own ("storms took so many that your share pays nothing")
     if (rel && done && THIRD.has(lw) && /^(him|her|them|it|me)$/.test(prev)) { t.w = pastOf(THIRD.get(lw)!); rel = false; at = i; continue; }
     // the auxiliaries, wherever they stand
     if ((lw === 'has' || lw === 'have') && next === 'died') { drop(toks, i); done = true; at = i; continue; }
-    if (AUX[lw] && !(lw === 'have' && MODAL.has(prev))) { t.w = cased(AUX[lw]); done = true; at = i; continue; }
+    if (AUX[lw] && !(lw === 'have' && MODAL.has(prev))) { t.w = cased(AUX[lw]); done = true; at = i; opened = false; continue; }
     if (lw === 'do' && next === 'not' && !MODAL.has(prev)) { t.w = cased('did'); done = true; at = i; continue; }
     if ((lw === 'will' || lw === 'can' || lw === 'must') && (VERBS.has(next) || next === 'not' || next === 'never') && !NOUN_BEFORE.has(prev)) { t.w = cased(lw === 'will' ? 'would' : lw === 'can' ? 'could' : 'had to'); done = true; at = i; continue; }
     if (/^let$/.test(wordAt(toks, near(toks, pi, -1))) || (pi >= 0 && prev === 'let')) continue; // ("let the consuls see")
     // the clause's own verb, once (and a verb joined to it)
-    const reach = i - at <= 14 || (THIRD.has(lw) && (!NOUNISH.has(THIRD.get(lw)!) || OBJECT.has(next))); // a third person after "and" is a verb however far off the first one was
+    const reach = i - at <= (many ? 26 : 14) || (THIRD.has(lw) && (!NOUNISH.has(THIRD.get(lw)!) || OBJECT.has(next))); // a third person after "and" is a verb however far off the first one was
     const joined = (done && reach && /^(and|then)$/.test(prev)) || (done && THIRD.has(lw) && (!NOUNISH.has(THIRD.get(lw)!) || OBJECT.has(next)) && /,\s*$/.test(toks[i - 1]?.w ?? '')) || // "laid down the office, dismisses his lictors"
       (opened && /^(and|then|but)$/.test(prev));
     if (done && !joined) continue;
     // after "the", "his", "Marcus'", "the year's" comes a noun ("the year's keep", "Marcus' works")
     if (!joined && (NOUN_BEFORE.has(prev) || /['’]s?$/.test(prev))) continue;
+    if (/^(called|named)$/.test(lw) && /^[A-Z]/.test(toks[near(toks, i, 1)]?.w ?? '') && pi >= 0 && !/^(he|she|they|who)$/.test(prev)) continue; // "a Syrian called Barsimso comes"
     if (PASTS.has(lw) && !VERBS.has(lw) && !THIRD.has(lw)) { done = true; at = i; opened = false; continue; }
     const base = THIRD.get(lw);
     const subjectish = pi >= 0 && (/^[A-Z]/.test(toks[pi].w) || /^(he|she|it|who|which|that|they)$/.test(prev));
@@ -237,7 +239,7 @@ export function pastVoice(text: string, name: string, who = new Who(name)): stri
     // "Storms took enough": a word with a past after it is that verb's subject, a plural noun
     if (base && !joined && !subjectish && PASTS.has(next) && !VERBS.has(next)) continue;
     if (base) {
-      if (!NOUNISH.has(base) || joined || subjectish || next === 'due' || (!inSub && /^(with|in|to|at)$/.test(next) && pi >= 0) || (next === '' && /,\s*$/.test(toks[i - 1]?.w ?? ''))) { t.w = cased(base === 'lie' ? 'lay' : pastOf(base)); done = true; at = i; opened = false; }
+      if (!NOUNISH.has(base) || joined || subjectish || next === 'due' || (!inSub && /^(with|in|to|at|as|into|across|back|over|away)$/.test(next) && pi >= 0) || (next === '' && /,\s*$/.test(toks[i - 1]?.w ?? ''))) { t.w = cased(base === 'lie' ? 'lay' : pastOf(base)); done = true; at = i; opened = false; }
       continue;
     }
     if (joined && mine && VERBS.has(lw) && (!NOUNISH.has(lw) || OBJECT.has(next))) { t.w = pastOf(lw); done = true; at = i; opened = false; continue; }
@@ -245,6 +247,8 @@ export function pastVoice(text: string, name: string, who = new Who(name)): stri
     if (NEWS.has(lw) && pi >= 0 && (joined || subjectish || /(s|i|ae)$/.test(prev) || PLURAL.test(prev) || (!NOUNISH.has(lw) && !inSub && OBJECT.has(next)))) { t.w = cased(pastOf(lw)); done = true; at = i; opened = false; many = true; }
   }
   let out = toks.map((x) => x.w).join('');
+  // "sell before the market turns"
+  out = out.replace(/\b(before (?:the|his|her|their) [a-z]+) ([a-z]+s)\b(?=[.,;]|$)/g, (m, a: string, v: string) => (THIRD.has(v) ? `${a} ${pastOf(THIRD.get(v)!)}` : m));
   // a shouted rubric in the log ("WAR:", "VICTORY!") is a plain one in the annals
   out = out.replace(/^([A-Z]{3,})(?=[:!])/, (m) => cap(m.toLowerCase()));
   return cap(sh.back(out));
@@ -312,7 +316,7 @@ function imperativePast(clause: string, who: Who): string | null {
       // "Tell her to leave him and come home": the second verb hangs on the "to" of the first
       if (prev === 'and' && !/,\s*$/.test(toks[pi - 1]?.w ?? '') && toks.slice(vi, pi).some((x, k, xs) => x.w.toLowerCase() === 'to' && VERBS.has(xs[k + 2]?.w ?? '') && !xs.slice(k).some((y) => /[,;:—]/.test(y.w)))) continue;
       const nounish = NOUNISH.has(lw);
-      const takes = after >= 0 ? (OBJECT.has(nextW) || !LINK_STOP.has(nextW)) : commaAnd || colon;
+      const takes = after >= 0 ? (nextW === 'of' || OBJECT.has(nextW) || !LINK_STOP.has(nextW)) : commaAnd || colon;
       if ((!nounish || takes) && !(nextW === 'of' && !TAKES_OF.has(lw))) {
         t.w = pastIn(lw, nextW);
         if (colon) toks[i - 1].w = sep.replace(/[:—]\s*$/, (m) => `${m.startsWith('—') ? ' —' : ':'} ${who.he()} `).replace(/^\s+(?=—)/, ' ');
