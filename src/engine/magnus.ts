@@ -15,6 +15,8 @@ import { untold } from './told';
 import { fill, magniOf, magnusOf, memOf, memText, memToken, putRec, recOf, remember, speech } from './magnusState';
 import { addOpinion, age, shortName, stat, yearsBetween } from './util';
 import * as fx from './effects';
+import { MASTERS } from './masters';
+
 
 type Ctx = Record<string, string | number>;
 
@@ -55,6 +57,7 @@ export function foreseen(s: GameState, men: Person[]): (Magnus | undefined)[] {
     return best;
   });
 }
+MASTERS.seen = (s, men) => foreseen(s, men).map((m) => m?.seen ?? '');
 /** He is this from now on. Undefined for one who is not great, and when every sort is taken. */
 export function dealMagnus(s: GameState, p: Person, as?: Magnus): Magnus | undefined {
   let m = magnusOf(s, p.id);

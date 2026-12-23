@@ -1456,6 +1456,7 @@ html[data-theme="dark"] .stemma-node.gone .portrait { filter: grayscale(1) contr
 /* the target picker: names in one column, what is known in the other */
 .picker-tools { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 10px; }
 .picker-tools input { flex: 1 1 200px; }
+.picker-list.faces .picker-rest-of, .picker-list .picker-rest-of { display: block; width: 100%; padding: 12px 8px; color: var(--rubric); font-style: italic; }
 .picker-list { gap: 0; border-top: 1px solid var(--rule); }
 .picker-list .btn { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 13fr); gap: 2px 18px; align-items: baseline; border: 0; border-bottom: 1px solid var(--rule); padding: 8px 8px; line-height: 1.35; }
 .picker-name { overflow-wrap: break-word; } .picker-name .tag { margin-left: 8px; }

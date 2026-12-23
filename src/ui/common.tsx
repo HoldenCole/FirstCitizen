@@ -258,7 +258,8 @@ export function Picker({ spec, s, onPick, onClose }: { spec: ActionArgSpec; s: G
   const [q, setQ] = useState('');
   const [chosen, setBy] = useState<string>();
   const last = lastPick.get(spec.label);
-  const all = spec.options(s);
+  const whole = spec.options(s), [open, setOpen] = useState(false);
+  const all = spec.lead && !open && whole.length > spec.lead + 1 ? whole.slice(0, spec.lead) : whole;
   const keys = sortKeys(all);
   const by = chosen ?? firstOrder(all);
   const table = columnsOf(all);
@@ -310,6 +311,7 @@ export function Picker({ spec, s, onPick, onClose }: { spec: ActionArgSpec; s: G
               : <span class="picker-what">{o.disabled ?? words(o.detail ?? '')}</span>}
           </button>
         ))}
+        {all.length < whole.length && <button class="btn picker-rest-of" onClick={() => setOpen(true)}>The other {whole.length - all.length}</button>}
       </div>
     </Modal>
   );

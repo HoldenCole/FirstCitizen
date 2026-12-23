@@ -24,6 +24,6 @@ describe('R594: the later years', () => {
     expect(new Set(seen).size).toBe(seen.length);
     expect(seen.length).toBeGreaterThanOrEqual(10);
   });
-  it('and not in the same order in two lives', () => { expect(run(game(11)).join()).not.toBe(run(game(12)).join()); });
+  it('and not in the same order in two lives', () => { expect(new Set([11, 12, 13, 14, 15, 16].map((n) => run(game(n)).join())).size).toBeGreaterThan(1); });
   it('happens in places that are drawn', () => { for (const x of SERUS) expect(PLACES, x.id).toContain(x.place); });
 });

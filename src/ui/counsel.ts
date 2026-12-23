@@ -3,7 +3,7 @@
 import type { GameState } from '../engine/types';
 import { courtsCost, type ActionDef } from '../engine/actions';
 import { age, player, stat } from '../engine/util';
-import { patron } from '../engine/tiroPatronus';
+import { followedOf, patron } from '../engine/tiroPatronus';
 
 export interface Counsel { a: ActionDef; why: string }
 
@@ -31,7 +31,7 @@ export function counsel(s: GameState, open: ActionDef[], max = 8): Counsel[] {
   const office = open.find((x) => x.category === 'office' && !['serve_legions', 'propose_law', 'post_resign', 'quaestor_skim', 'post_skim'].includes(x.id));
   if (office) say(office.id, 65, 'The duty of your office, and it lasts one year');
   if (a < 24 && !pc.senator && !p.soldier) {
-    if (!patron(s)) say('tirocinium', 88, 'How every senator began: carrying another man’s papers');
+    if (!patron(s)) say('tirocinium', Object.keys(followedOf(s)).length ? 58 : 88, 'How every senator began: carrying another man’s papers');
     say('befriend', 44, 'Whoever knows your face at twenty votes for it at thirty');
   }
   // the card of Plead a Case warns a poor speaker off the courts (courtsCost): then the page sends him to school first

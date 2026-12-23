@@ -30,6 +30,7 @@ import { sideLine } from './magnusState';
 import { AT_HIS_SIDE, STAFF_AMBUSH, STAFF_ROBBERS } from '../data/toldTexts';
 import { armsBar, readBar, rostraBar } from './oldAgeState';
 import * as fx from './effects';
+import { MASTERS } from './masters';
 import { studentSeaLine } from './praedones';
 import { captiveBar } from './exsiliumState';
 import { eligibility, senateChooses } from './elections';
@@ -51,6 +52,8 @@ export interface ActionArgSpec {
   kind: 'person' | 'family' | 'law' | 'amount' | 'stat' | 'route';
   label: string;
   options: (s: GameState) => { value: string; label: string; detail?: string; disabled?: string }[];
+  /** how many stand in the list at first; the rest are behind one line */
+  lead?: number;
 }
 
 export interface ActionDef {
@@ -210,6 +213,19 @@ const TREASURY_FAILS = ['The scribes of the treasury have lost the key to the ch
 /** Called after the player lays a bill before the House (a hostile colleague may answer it: engine/collega.ts). */
 export const proposeHooks: ((s: GameState) => void)[] = [];
 
+/** Whom a young man might follow: the one he follows already, the best speaker, the one who likes him best, the greatest name,
+ *  and one of the other party. These five lead the list; the rest come after, the best speakers first. */
+function fiveMasters(s: GameState, men: Person[]): Person[] {
+  const out: Person[] = [], n = MASTERS.followed(s);
+  const add = (p?: Person) => { if (p && !out.includes(p)) out.push(p); };
+  const by = (f: (p: Person) => number) => [...men].sort((a, b) => f(b) - f(a)).find((p) => !out.includes(p));
+  add(men.filter((p) => n[p.id]).sort((a, b) => n[b.id] - n[a.id])[0]);
+  add(men.find((p) => p.id === s.sflags.tiroPatron));
+  add(by((p) => stat(p, 'oratory'))); add(by((p) => p.opinion)); add(by((p) => p.dignitas));
+  add(men.find((p) => !out.some((o) => o.faction === p.faction) && !out.includes(p)));
+  while (out.length < Math.min(5, men.length)) add(by((p) => stat(p, 'oratory')));
+  return [...out.slice(0, 5), ...men.filter((p) => !out.slice(0, 5).includes(p)).sort((a, b) => stat(b, 'oratory') - stat(a, 'oratory'))];
+}
 export const ACTIONS: ActionDef[] = [
   // ——— Self ———
   {
@@ -350,10 +366,10 @@ export const ACTIONS: ActionDef[] = [
     visible: (s) => age(s, player(s)) < 24 && !player(s).senator,
     blocked: (s) => notInRome(s) ?? (s.flags.followAt === s.year * 12 + s.month ? 'You have carried a great man’s papers this month already.' : null),
     arg: {
-      kind: 'person', label: 'Whose shadow will you be?',
-      options: (s) => Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && p.senator && !p.exiled && !s.families[p.familyId].isPlayer && !wearsPurple(s, p) && canCallOn(s, p) && p.offices.some((o) => o.office === 'consul' || o.office === 'praetor'))
-        .sort((a, b) => b.dignitas - a.dignitas).slice(0, 25).sort((a, b) => stat(b, 'oratory') - stat(a, 'oratory')) // the best speakers first: they are the ones to learn from
-        .map((p) => ({ value: p.id, label: shortName(p), detail: `Oratory ${stat(p, 'oratory')} · ${factionName(s, p.faction)} · opinion ${p.opinion} · ${tiroLearnChance(s, p) ? `${Math.round(tiroLearnChance(s, p) * 100)}% a month to learn oratory from him` : 'he speaks no better than you'}` })),
+      kind: 'person', label: 'Whose shadow will you be?', lead: 5,
+      options: (s) => fiveMasters(s, Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && p.senator && !p.exiled && !s.families[p.familyId].isPlayer && !wearsPurple(s, p) && canCallOn(s, p) && p.offices.some((o) => o.office === 'consul' || o.office === 'praetor'))
+        .sort((a, b) => b.dignitas - a.dignitas).slice(0, 25)) // a few men who differ, told by what they are like and not by a table
+        .map((p, i, l) => { const m = i < 5 ? MASTERS.seen(s, l.slice(0, 5))[i] : '', lc = tiroLearnChance(s, p); return { value: p.id, label: shortName(p), detail: `${m ? `${m}. ` : ''}${factionName(s, p.faction)}; ${p.opinion >= 25 ? 'he likes you' : p.opinion <= -10 ? 'he does not care for you' : 'he hardly knows you'}; ${lc ? `${Math.round(lc * 100)}% a month to learn oratory from him` : 'he speaks no better than you'}` }; }),
     },
     gain: () => 'His opinion +4 to +8, his house +3 and your standing with his faction +2 (until he thinks the world of you, at 60); dignitas +1 and influence +1 for the first four months a year; a chance to learn oratory if he speaks better than you (shown by each name).',
     run: (s, pid) => {

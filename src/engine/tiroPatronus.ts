@@ -18,6 +18,7 @@
 // endorses you: the candidacy's endorsements, which elections.ts already counts. At 24, a senator, or in office, he lets
 // you go with a letter of commendation. If he dies, you may speak at his funeral; if he is condemned, you stand by him or
 // step away. Diocletian's accession (AD 284) ends it: from then a career is made at the emperor's court and in his armies.
+import { MASTERS } from './masters';
 import { pollYear, toPolls } from './romanYear';
 import { isFreedman } from './libertusState';
 import type { GameState, Person, Faction } from './types';
@@ -141,6 +142,7 @@ export function followedOf(s: GameState): Record<string, number> {
   if (me !== s.playerId || !rest) return {};
   return Object.fromEntries(rest.split(',').map((x) => { const i = x.lastIndexOf(':'); return [x.slice(0, i), Number(x.slice(i + 1))]; }));
 }
+MASTERS.followed = followedOf;
 function followedMost(s: GameState, men: Person[]): Person | undefined {
   const n = followedOf(s);
   return men.filter((p) => n[p.id]).sort((a, b) => n[b.id] - n[a.id])[0];
