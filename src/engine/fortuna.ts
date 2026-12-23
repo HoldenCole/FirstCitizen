@@ -6,7 +6,7 @@
 // In every game the page opens (ui/store.ts beginFortuna); the engine alone, its tests and its bots play without it unless
 // they ask. Drawing throws none of the game's dice: it is read from the seed, the man and the month. An answer throws one.
 import type { GameState, PendingEvent } from './types';
-import { EVENTS, type EventOption } from './events';
+import { cleanPending, EVENTS, type EventOption } from './events';
 import { FILES, FORS, FORTUNA } from '../data/fortuna/index';
 import { ALL_MEN, den, inRome, lot, scale, type Ctx, type Fors, type ForsOpt, type Odds } from '../data/fortuna/types';
 import { isCaptive } from './captiveState';
@@ -20,16 +20,23 @@ type State = NonNullable<GameState['fortuna']>;
 /** the part of each file's sets that a life draws, the months between two that turn a life, and how many it may have */
 const SHARE = 1 / 3, GREAT_GAP = 60, GREATS = 2;
 /** The chance of a month by how long no window has opened: a month after one, two months, three. The fourth is certain. */
-const DRY = [0, 0.16, 0.42, 0.72, 1];
+const DRY = [0, 0.65, 0.9, 1, 1];
+/** and of its coming beside another window, once it has kept away for so many months */
+const BESIDE = 0.7, AWAY = 2;
+/** Every life leans to its own part of the common things, so that two are not alike: the others come seldom in it. */
+const LEANS = 0.35, SELDOM = 0.04;
 /** all the small chances that are open, added up: under this (in hundredths) the month's chance is less */
 const FULL = 14;
+
+/** days that suffer nothing beside them */
+const GREAT_DAY = /^(polling_|election_|hg_|clades_|staff_battle|succession|day_court|race_|cat_|gr_|honos|birth|nuptiae|exile)/;
 
 const setsOf = (l: Fors[]): string[] => [...new Set(l.map((f) => f.set).filter((x): x is string => !!x))];
 /** The sets of a new life: a third of each file's, first those that neither his father nor the player's earlier lives met. */
 function drawSets(s: GameState, old: ReadonlySet<string>): string[] {
   return Object.entries(FILES).flatMap(([file, l]) => {
     const all = setsOf(l), n = Math.min(all.length, Math.max(1, Math.round(all.length * SHARE)));
-    const at = (x: string): number => lot({ seed: s.seed, playerId: s.playerId, stats: { monthsPlayed: 0 } } as GameState, file, x) + (old.has(`set:${x}`) ? 2 : 0) + Math.min(1, (s.heard?.[`fs:${x}`] ?? 0) * 0.5);
+    const at = (x: string): number => ofLife(s, file, x) + (old.has(`set:${x}`) ? 2 : 0) + Math.min(1, (s.heard?.[`fs:${x}`] ?? 0) * 0.5);
     return all.sort((a, b) => at(a) - at(b)).slice(0, n);
   });
 }
@@ -50,6 +57,9 @@ function mine(s: GameState): State | undefined {
 /** May it happen to him today? */
 export function fits(s: GameState, f: Fors, role = whoNow(s).role): boolean { return (f.who ?? ALL_MEN).includes(role) && (!f.when || f.when(s)); }
 const heardBefore = (s: GameState, id: string): number => [1, 0.3, 0.15][Math.min(2, s.heard?.[`fo:${id}`] ?? 0)];
+/** a number of this life's own, the same in every month of it */
+const ofLife = (s: GameState, ...what: string[]): number => lot({ seed: s.seed, playerId: s.playerId, stats: { monthsPlayed: 0 } } as GameState, ...what);
+const leans = (s: GameState, id: string): boolean => ofLife(s, 'lean', id) < LEANS;
 /** Everything that could come this month, with its chance in hundredths. */
 export function openNow(s: GameState): [Fors, number][] {
   const st = mine(s); if (!st || isCaptive(s)) return [];
@@ -57,7 +67,7 @@ export function openNow(s: GameState): [Fors, number][] {
   const near = new Set(Object.keys(st.had).flatMap((id) => FORS[id]?.after ?? []));
   const great = (st.greats?.length ?? 0) < GREATS && !(st.greats ?? []).some((x) => m - x < GREAT_GAP) && m - st.from >= 12;
   return FORTUNA.filter((f) => f.p > 0 && (!f.set || sets.has(f.set)) && st.had[f.id] === undefined && (!f.great || great) && fits(s, f, role))
-    .map((f): [Fors, number] => [f, f.p * (near.has(f.id) ? 10 : 1) * heardBefore(s, f.id) * (old.has(f.id) ? 0.2 : 1)]);
+    .map((f): [Fors, number] => [f, f.p * (near.has(f.id) ? 10 : 1) * heardBefore(s, f.id) * (old.has(f.id) ? 0.2 : 1) * (f.set || leans(s, f.id) ? 1 : SELDOM)]);
 }
 
 /** It comes: a window, or a sight in the city. */
@@ -83,8 +93,9 @@ export function fortunaMonthly(s: GameState): void {
   if (!st || s.gameOver || !player(s).alive) return;
   const m = s.stats.monthsPlayed, passing = !!s.quies?.passing || s.player.quietUntil !== undefined;
   delete st.mark;
-  if (s.pending.length) { st.win = m; return; }
-  if (isCaptive(s)) return;
+  cleanPending(s); // what is no longer so is no window
+  if (s.pending.length) st.win = m;
+  if (isCaptive(s) || s.pending.length > 1 || (s.pending.length && (passing || m - (st.at ?? st.from) < AWAY || GREAT_DAY.test(s.pending[0].eventId)))) return;
   // what an earlier answer set going
   st.due = st.due?.filter((d) => FORS[d.id] && st.had[d.id] === undefined && m - d.at < 18 && peopleThere(s, d.c ?? {}));
   if (!st.due?.length) delete st.due;
@@ -94,8 +105,8 @@ export function fortunaMonthly(s: GameState): void {
     st.due = st.due!.filter((x) => x !== d); if (!st.due.length) delete st.due;
     come(s, st, f, c); return;
   }
-  const none = m - Math.max(st.win ?? st.from, st.at ?? st.from), own = m - (st.at ?? st.from);
-  const dry = Math.max(DRY[Math.min(4, none)], own >= 6 ? DRY[Math.min(4, none + 1)] : 0) * (none >= 4 ? 1 : ruleScale(s, 'chance')), throwIt = lot(s, 'fors');
+  const none = m - Math.max(st.win ?? st.from, st.at ?? st.from);
+  const dry = (none ? DRY[Math.min(4, none)] : BESIDE) * (none >= 4 ? 1 : ruleScale(s, 'chance')), throwIt = lot(s, 'fors');
   if (!passing && throwIt >= dry) return;
   let open = openNow(s); if (passing) open = open.filter(([f]) => f.great);
   const all = open.reduce((a, [, p]) => a + p, 0);

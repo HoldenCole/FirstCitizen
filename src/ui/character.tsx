@@ -17,6 +17,7 @@ import { FACTION_COLOR } from './curia';
 import { ChangeLook } from './lookEditor';
 import { Bar, Fold, Modal, Portrait, oddsClass, pct } from './common';
 import { TRAITS } from '../data/traits';
+import { keptThings } from '../engine/fortuna';
 import { rungsNow } from '../engine/elections';
 import { lifeDays, memories, whoIs } from './personLines';
 import { circle, warmth } from './rail';
@@ -134,12 +135,13 @@ function Kin({ s, p, shown = [] }: { s: GameState; p: Person; /** already on the
 
 /** His gifts: what he is good at, and the traits he was born with or has earned. */
 function Gifts({ p, s }: { p: Person; s?: GameState }) {
-  const called = s && p.id === s.playerId ? calledWords(s) : [];
+  const called = s && p.id === s.playerId ? calledWords(s) : [], left = s && p.id === s.playerId ? keptThings(s) : [];
   return (
     <>
       <dl class="who-stats">{STAT_KEYS.map((k) => <div key={k}><dt>{STAT_NAMES[k]}</dt><dd>{stat(p, k)}</dd></div>)}</dl>
       {p.traits.length > 0 && <p class="who-traits">{p.traits.map((t, i) => <span key={t}>{i ? ', ' : ''}<span class="tip" data-tip={TRAITS[t]?.desc}>{TRAITS[t]?.name ?? t}</span></span>)}</p>}
       {called.length > 0 && <p class="who-traits">You are called {called.map((x, i) => <span key={x.b}>{i ? ', ' : ''}<span class="tip" data-tip={BENT_TIP[x.b]}>{bentWord(x.b)}</span> ({x.n})</span>)}</p>}
+      {left.length > 0 && <p class="who-traits"><span class="tip" data-tip="What came to you by chance and stayed: a thing, a scar, a story, somebody who owes you something. Some of it comes back.">Chance has left you</span> {left.slice(-9).join(', ')}.</p>}
     </>
   );
 }

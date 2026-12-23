@@ -5,12 +5,14 @@ import { COMMON } from './common';
 import { DOMUS } from './domus';
 import { PECUNIA } from './pecunia';
 import { SENATOR } from './senator';
+import { URBS } from './urbs';
 
 export const FILES: Record<string, Fors[]> = {
   common: COMMON,
   senator: SENATOR,
   pecunia: PECUNIA,
   domus: DOMUS,
+  urbs: URBS,
 };
 export const FORTUNA: Fors[] = Object.values(FILES).flat();
 export const FORS: Record<string, Fors> = Object.fromEntries(FORTUNA.map((f) => [f.id, f]));

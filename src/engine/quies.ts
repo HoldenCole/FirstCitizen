@@ -32,7 +32,7 @@ export function weightOf(s: GameState, pe: PendingEvent): Weight {
 }
 
 /** The months between what came last and the next small thing, or the next step of a story; and the most in a year. */
-const REST = { small: 3, kept: 2 }, YEAR = { small: 6, kept: 8 };
+const REST = { small: 3, kept: 2 }, YEAR = { small: 6, kept: 8 }, WITH_CHANCE = { small: 4, kept: 7 }; // where chance has its own events (engine/fortuna.ts), the old small ones make room
 const KEEP = 3, KEEP_FOR = 9;
 /** The story a scene belongs to: the first word of its name, or the first two where one word covers many. */
 const storyOf = (id: string): string => id.split('_').slice(0, /^(hg|hwc|clades|aevi|prim|child|servus|uxor|novicius|comes)_/.test(id) ? 2 : 1).join('_');
@@ -140,7 +140,7 @@ export function keepPace(s: GameState): void {
   }
   let open = s.pending.some((p) => weightOf(s, p) === 'great');
   const last = q.at.length ? now - q.at[q.at.length - 1] : 99;
-  const room = (w: 'small' | 'kept'): boolean => !open && last >= REST[w] && q.at.length < YEAR[w];
+  const room = (w: 'small' | 'kept'): boolean => !open && last >= REST[w] && q.at.length < (s.fortuna ? WITH_CHANCE : YEAR)[w];
   for (const pe of s.pending.filter((p) => weightOf(s, p) === 'kept')) {
     if (wordsKnown(s, pe)) settle(s, pe);
     else if (passing ? !open && inStory(s, pe.eventId) : room('kept')) open = true;

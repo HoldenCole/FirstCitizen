@@ -29,7 +29,7 @@ const PLACES: { me: Bag; player?: Bag; d?: Bag; age?: number }[] = [
   { me: { senator: true }, d: { '@princeps': 1 } },
   { me: { senator: false }, age: 12 },
 ];
-const strings = (): string[] => [...new Set(['common', 'senator', 'pecunia', 'domus', 'soldier', 'poor', 'abroad', 'throne', 'ward', 'ages', 'manus'].flatMap((f) => { try { return [...readFileSync(new URL(`${f}.ts`, DATA), 'utf8').matchAll(/keep\(s, '((?:[^'\\]|\\.)*)'\)/g)].map((m) => m[1].replace(/\\'/g, '\'')); } catch { return []; } }))];
+const strings = (): string[] => [...new Set(['common', 'senator', 'pecunia', 'domus', 'urbs', 'soldier', 'poor', 'abroad', 'throne', 'ward', 'ages', 'manus'].flatMap((f) => { try { return [...readFileSync(new URL(`${f}.ts`, DATA), 'utf8').matchAll(/keep\(s, '((?:[^'\\]|\\.)*)'\)/g)].map((m) => m[1].replace(/\\'/g, '\'')); } catch { return []; } }))];
 const HADS = ['', '0+', '1+', '2+', '0-', '1-', '2-'];
 
 function holds(r: Recipe, f: Fors): Recipe['c'] | undefined {
@@ -42,7 +42,7 @@ function holds(r: Recipe, f: Fors): Recipe['c'] | undefined {
 }
 export function recipeFor(f: Fors, kept = strings()): Recipe | undefined {
   const near = FORTUNA.filter((x) => x.set === f.set && x !== f).map((x) => x.id);
-  for (const [sc, y] of YEARS) for (const pl of PLACES) for (const month of [2, 7, 11]) for (const h of HADS) for (const all of [true, false]) {
+  for (const [sc, y] of YEARS) for (const pl of PLACES) for (const month of [2, 7, 9, 11]) for (const h of HADS) for (const all of [true, false]) {
     if (!all && !h && month !== 2) continue;
     const princeps = !!pl.d?.['@princeps'];
     const make = (had: string[], keep: string[], who: Bag[], props: unknown[], m = month): Recipe => ({

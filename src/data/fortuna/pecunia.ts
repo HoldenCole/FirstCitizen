@@ -60,7 +60,7 @@ export const PECUNIA: Fors[] = [
     { id: 'fo_mi_offer', p: 1.1, image: '🏚', title: 'Six Floors for the Price of Three', place: 'street', when: (s) => !owns(s, 'insula'), after: ['fo_mi_crack', 'fo_mi_top', 'fo_mi_rent'],
       text: () => 'A man who will not look up at it wants to sell you a tenement, today. It leans a little. It is full, and it pays.',
       opts: [sure('Buy it.', (s) => { later(s, 'fo_mi_crack', 4); return j('He runs off, laughing', gainProperty(s, 'insula', 25)); }, costs(1600)),
-        risk('Put a nut on the floor.', check('stewardship', 6), (s, c) => { later(s, 'fo_mi_crack', 6); return j('It rolls. He halves the price, and you buy', coin(s, c, -800), gainProperty(s, 'insula', 25)); }, (s) => j('It rolls off, and hits a child', pop(s, -2)), { block: (s) => (s.player.money > 6000 ? null : 'You could not buy it at half the price.') })] },
+        risk('Put a nut on the floor.', check('stewardship', 6), (s, c) => { later(s, 'fo_mi_crack', 6); return j('It rolls. You buy at half the price', coin(s, c, -800), gainProperty(s, 'insula', 25)); }, (s) => j('It rolls off, and hits a child', pop(s, -2)), { block: (s) => (s.player.money > 6000 ? null : 'You could not buy it at half the price.') })] },
     { id: 'fo_mi_crack', p: 0.7, when: (s) => owns(s, 'insula'), image: '🧱', title: 'You Can Put a Hand in It', place: 'street',
       text: () => 'The crack runs from the cellar to the pigeons. The builder will not go in. Forty families have come down with their beds.',
       opts: [sure('Prop it, and rebuild that side.', (s) => j('They carry the beds up again, blessing you', repair(s, 40, 'The tenement'), pop(s, 4)), costs(500)),
