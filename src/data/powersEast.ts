@@ -653,7 +653,7 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     strength: [[-218, 40], [-25, 40], [100, 40], [300, 35]],
     // Across the Red Sea, far from Egypt: no border.
     borders: [],
-    gods: 'the moon god Almaqah, lord of the great temple outside Mariba (their own inscriptions), and the gods of the incense roads',
+    gods: 'the moon god Almaqah, lord of the great temple outside Mariba, and the gods of the incense roads',
     goods: ['frankincense, gathered by a few thousand families who keep themselves pure while they harvest it', 'myrrh', 'cinnamon and cassia, brought over the sea and sold with tall tales of where they grow'], // Pliny, Natural History 12.54; Pliny, Natural History 12.66; Pliny, Natural History 12.85–87
     army: 'tribesmen with slings, spears, swords and bows, who lost ten thousand dead to two Romans in their one battle with Gallus and let thirst and sickness beat him for them', // Strabo 16.4.24
     sketch: 'The incense lands at the far south of Arabia, where the Sabaeans grow rich on frankincense and myrrh and fill their houses with gold, silver and ivory.', // Strabo 16.4.19
@@ -723,7 +723,7 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     footing: [[260, 'ally'], [267, 'friend'], [270, 'hostile'], [272, 'war']],
     strength: [[260, 50], [263, 65], [267, 60], [271, 75], [272, 40], [273, 10]],
     borders: ['syria', 'aegyptus', 'cilicia'], warName: 'the Palmyrenes',
-    gods: 'Bel, lord of the great temple at the heart of the city, with the sun god Yarhibol, the moon god Aglibol and Baalshamin, lord of the heavens (their own inscriptions)',
+    gods: 'Bel, lord of the great temple at the heart of the city, with the sun god Yarhibol, the moon god Aglibol and Baalshamin, lord of the heavens',
     goods: ['silk, pepper and pearls carried in by their caravans from the Euphrates and the Gulf', 'perfumed oil and purple wool'],
     army: 'mailed horsemen on armoured horses and mounted archers; Aurelian beat them at Immae by having his cavalry give way until the heavy horse tired in the heat, then turning on them', // Zosimus 1.50
     sketch: 'An oasis city of caravan merchants between the Euphrates and the sea, rich on the trade between Rome and the East. When the Persians took Valerian prisoner, its lord Odaenathus held the East for Rome.', // Pliny, Natural History 5.88
