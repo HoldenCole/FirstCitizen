@@ -9,6 +9,7 @@ import { before, yearTold } from './annus';
 import { eligibility } from './elections';
 import { declaring } from './romanYear';
 import { ELECTED_OFFICES } from '../data/offices';
+import { EVENTS } from './events';
 
 /** What your household sees to without you while the months pass: small scenes of a day, with nothing in them that a man
  *  would stop his clock for. The great man he follows, a guest-friend at his table and those he loves are never among them
@@ -17,7 +18,7 @@ const HOUSE: [RegExp, string][] = [
   [/^(casus_|cotidie$|honorarium_gift$)/, 'the day\'s work'],
   [/^nundinae$/, 'market days'],
   [/^(salutatio|acq_meet_client|acq_back_client|tribules)$/, 'callers at the door'],
-  [/^(robigalia|october_horse|compitalia|caristia|imperial_vows)$/, 'the feasts of the calendar'],
+  [/^(robigalia|october_horse|compitalia|caristia|imperial_vows|fest_[a-z_]+)$/, 'the feasts of the calendar'],
   [/^balneae_(?!hadrian)/, 'the baths'],
   [/^(circus_colour|circus_star|scaena_star)$/, 'the shows'],
   [/^ripa_(market|feast)$/, 'the riverbank'],
@@ -25,7 +26,20 @@ const HOUSE: [RegExp, string][] = [
 ];
 export const houseSees = (id: string): string | undefined => HOUSE.find(([r]) => r.test(id))?.[1];
 
+/** What can wait until he looks up again (R704): a story of the house, a letter, a day with the great man, a talk. It is told
+ *  when the clock stops, not when it knocks. Anything with a date, a danger or a deadline is not here and stops the clock. */
+const WAITS = /^(tiro_(t_|pick$)|prim_|aevi_|inim_(mater|balneum)|tie_(letter|door|table|guest)$|youth_(love|case|surety)$|letter$|cotidie_magister$|orb_|propos_ask$|feud_dinner$|prodigy_noticed$|quoted$|acq_|hora_|familia_offer$|mores_|soror_|iter_viator$|sumptuary_lictor$|insula_cracks$|hospitium_(offer|visit)$|rival_terms$|decuma_offer$|near_asks$|canis_|praet_letter$|mater_name$|deus_hospitis$|defixio_offer$|day_told$|gr_again$|ripa_(stone|crafts|horse|ptolemy|interpreter)$|day_court_after$|kin_stands_result$|clients_adrift$|rival_funeral$|dr_|ubi_|adulescentia_)/;
+export const canWait = (id: string): boolean => WAITS.test(id);
+/** So many wait for him; what comes after them is settled by the house, as he asked. A first step on a road (a great man to
+ *  choose, a door that opens) is never settled without him. */
+const MAX_WAITING = 3;
+const NEVER_ALONE = /^(tiro_pick|tie_door|propos_ask|familia_offer|hospitium_offer)$/;
+
 export interface PassSummary {
+  /** how many scenes waited for him till the clock stopped */
+  waited?: number;
+  /** how many more the house settled without him */
+  settled?: number;
   months: number;
   /** what stopped the clock early, if anything (the event's id) */
   stoppedBy?: string;
@@ -65,6 +79,7 @@ export function passTime(s: GameState, months: number): PassSummary {
   const until = absMonth(s) + months, firstId = s.playerId, known = new Set([...openTo(s), ...player(s).offices.map((o) => o.office)]);
   let since = 0;
   const was = before(s), who: string[] = [];
+  let held: GameState['pending'] = [];
   for (let m = 0; m < months; m++) {
     if (since < OPEN_FROM) s.player.quietUntil = until; else delete s.player.quietUntil;
     since++;
@@ -73,11 +88,20 @@ export function passTime(s: GameState, months: number): PassSummary {
     if (s.gameOver || s.playerId !== firstId) break;
     s.pending = s.pending.filter((p) => { const what = houseSees(p.eventId); const g = what === 'callers at the door' ? s.people[String(p.ctx.pid ?? '')] : undefined; if (g?.alive && !who.includes(shortName(g))) who.push(shortName(g)); if (what) sum.seen[what] = (sum.seen[what] ?? 0) + 1; return !what; });
     sum.opened = openTo(s).find((o) => !known.has(o));
+    if (s.pending.length && s.pending.every((p) => canWait(p.eventId))) {
+      for (const p of s.pending) if (!held.some((h) => h.eventId === p.eventId)) {
+        if (held.length < MAX_WAITING || NEVER_ALONE.test(p.eventId)) held.push(p); else sum.settled = (sum.settled ?? 0) + 1;
+      }
+      s.pending = [];
+    }
     if (s.pending.length) { sum.stoppedBy = s.pending[0].eventId; break; }
     if (s.player.candidacy || s.player.trial) break;
     if (sum.opened) break;
   }
   delete s.player.quietUntil;
+  if (s.gameOver || s.playerId !== firstId) held = [];
+  held = held.filter((h) => EVENTS[h.eventId]?.valid?.(s, h.ctx) !== false && !s.pending.some((p) => p.eventId === h.eventId));
+  if (held.length) { s.pending = [...s.pending, ...held]; sum.waited = held.length; if (!sum.stoppedBy && sum.months < months) sum.stoppedBy = held[0].eventId; }
   const now = player(s);
   if (s.playerId === firstId) {
     sum.money = Math.round(s.player.money - start.money);

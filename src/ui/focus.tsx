@@ -26,7 +26,9 @@ function passAndReport(s: GameState, months: number) {
     `Denarii ${sum.money >= 0 ? '+' : '−'}${fmtMoney(Math.abs(sum.money))}, dignitas ${signed(sum.dignitas)}, popularity ${signed(sum.popularity)}, influence ${signed(sum.influence)}, clients ${signed(sum.clients)}.`,
     !sum.told && Object.keys(sum.seen).length ? `Your household saw to the small things: ${Object.entries(sum.seen).map(([k, n]) => (n > 1 ? `${k} (${n})` : k)).join(', ')}.` : '',
     sum.opened ? `You may stand for ${OFFICES[sum.opened].name} this year. Declare on the Career page.` : '',
-    s.gameOver || (sum.opened && !ev) ? '' : ev ? `The clock stops: ${title || 'something needs your answer'}.` : sum.months < months ? 'The clock stops: something needs your attention.' : '',
+    sum.waited ? (sum.waited === 1 ? 'One thing has waited for you.' : `${sum.waited === 2 ? 'Two' : sum.waited === 3 ? 'Three' : 'Some'} things have waited for you.`) : '',
+    sum.settled ? `Your household settled ${sum.settled === 1 ? 'one more matter' : `${sum.settled} more matters`} without you.` : '',
+    s.gameOver || (sum.opened && !ev) ? '' : ev && sum.waited && s.pending.length === sum.waited ? '' : ev ? `The clock stops: ${title || 'something needs your answer'}.` : sum.months < months ? 'The clock stops: something needs your attention.' : '',
   ].filter(Boolean);
   store.report('The time passes', lines.join('\n\n'));
   store.commit();
