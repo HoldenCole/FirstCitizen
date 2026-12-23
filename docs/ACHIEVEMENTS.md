@@ -68,7 +68,7 @@ The game's achievements. Each is defined once, in `src/engine/achievements.ts` (
 | `FC_FAMILIA_GLADIATORIA` | Familia Gladiatoria | Own a troupe of gladiators, or a gladiator school. |  | Money | check |
 | `FC_MASTER_TRADE` | Master of the Trade | Rise to the fifth and highest rank of your calling. |  | Money | check |
 | `FC_GREAT_GAMES` | Panem et Circenses | Stage the grandest games as aedile. |  | Religion and festivals | check |
-| `FC_SACERDOS` | Sacerdos | Win a seat in one of the four great colleges of priests: the pontiffs, the augurs, the Fifteen or the Epulones. |  | Religion and festivals | check |
+| `FC_SACERDOS` | Sacerdos | Win a seat in one of the four great colleges of priests: the pontiffs, the augurs, the keepers of the Sibylline Books or the Epulones. |  | Religion and festivals | check |
 | `FC_VESTAL` | Virgo Vestalis | Give a daughter of your house to Vesta as a Vestal Virgin. |  | Religion and festivals | check |
 | `FC_PONTIFEX` | Pontifex Maximus | Have a man of your house chosen Pontifex Maximus, chief priest of Rome. |  | Religion and festivals | check |
 | `FC_FIDES_SERVATA` | Fides Servata | Begin a Christian in the Decian or the Great Persecution, and keep the faith without ever lapsing until it ends. |  | Religion and festivals | check |

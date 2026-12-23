@@ -29,10 +29,11 @@ const isPrim = (id: string) => PRIMORDIA.some((t) => primId(t, 'o') === id || pr
 describe('what a life opens with', () => {
   it('two lives of a start share under a third of their scenes, and two of one birth under half', () => {
     const cross: number[] = [], same: number[] = [], elsewhere: number[] = [], all: { sc: string; b: string; met: Set<string> }[] = [];
-    // the plague years, the war and the quiet reign; the dated news of a start, and the scene of the birth itself, are every man's
+    // the plague years, the war and the quiet reign; the dated news of a start, and the scene of the birth itself, are every man's,
+    // and a recruit's fights are told anew each time under one name (R599)
     for (const sc of ['gracchi', 'tiberius', 'trajan']) {
       const here: { b: string; met: Set<string> }[] = [];
-      for (const b of SCENARIOS.find((x) => x.id === sc)!.backgrounds) for (const seed of [11, 512, 7001]) here.push({ b, met: new Set(live(make(sc, b, seed), OPENING).map((x) => x[0]).filter((x) => !x.startsWith('intro'))) });
+      for (const b of SCENARIOS.find((x) => x.id === sc)!.backgrounds) for (const seed of [11, 512, 7001]) here.push({ b, met: new Set(live(make(sc, b, seed), OPENING).map((x) => x[0]).filter((x) => !x.startsWith('intro') && x !== 'soldier_fight')) });
       const everywhere = new Set([...new Set(here.flatMap((x) => [...x.met]))].filter((id) => !isPrim(id) && here.filter((x) => x.met.has(id)).length > here.length / 2));
       for (const x of here) for (const id of everywhere) x.met.delete(id);
       expect([...everywhere].filter((id) => /^(fest_|tie_|tiro_|near_)/.test(id)), sc).toEqual([]);
