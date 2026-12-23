@@ -44,7 +44,8 @@ import { isFreedSon, shutToFreed } from './libertusState';
 import { inUse } from '../data/datedThings';
 import { setEdge, stageEdge } from './stageEdge';
 import type { StageAsk } from './stage';
-import { told } from './told';
+import { markHeard, newFirst, told } from './told';
+import { herElection } from './matresState';
 import { startRace } from './raceState';
 import { noteChoice } from './sui';
 import { AMBUSH, STAFF_AMBUSH, STAFF_ROBBERS } from '../data/toldTexts';
@@ -111,8 +112,10 @@ export const fitting = (list: Opening[], s: GameState, c: Ctx): number[] => list
 export function rollOpening(s: GameState, key: string, list: Opening[], c: Ctx): number {
   const fits = fitting(list, s, c);
   const last = s.flags[`open_${key}`];
-  const pool = fits.length > 1 ? fits.filter((i) => i !== last) : fits;
+  // those that this player has read in no life of his go first (told.ts); as many dice are thrown either way
+  const pool = newFirst(s, `open_${key}`, fits.length > 1 ? fits.filter((i) => i !== last) : fits);
   const v = pool.length ? pool[Math.floor(rand(s) * pool.length)] : 0;
+  markHeard(s, `open_${key}`, fits, v);
   s.flags[`open_${key}`] = v;
   return v;
 }
@@ -580,7 +583,8 @@ id: 'intro', image: '🏛', title: () => 'The Toga of Manhood',
     },
     options: [{ label: 'Give thanks to Jupiter Optimus Maximus.', labelFn: (s) => (isChristian(s) ? (christianStatus(s) >= 2 ? 'Give thanks to God, in church, before the whole city.' : 'Give thanks to God, quietly, among the brethren.') : ritesBanned(s) ? 'Give thanks for it at home, with the door shut.' : 'Give thanks to Jupiter Optimus Maximus.'), hint: () => 'Dignitas +2, stress −10',
       // the smoke on the Capitol (data/sentences.ts) is for the man who may light it
-      effect: (s) => fx.join(isChristian(s) ? (christianStatus(s) >= 2 ? 'You stand at the front, with a candle. The whole church looks at the back of your head' : 'There are nine of you in the upstairs room, and one of them has brought a cake. They pray for you by name, and then they pray for the men who lost') : ritesBanned(s) ? 'You say the old words in the dining room, not very loud. The doorkeeper stands outside and coughs when anybody comes' : '', fx.dignitas(s, 2), fx.stress(s, -10)) }],
+      effect: (s, c) => { const hers = herElection(s, String(c.office)); return fx.join(isChristian(s) ? (christianStatus(s) >= 2 ? 'You stand at the front, with a candle. The whole church looks at the back of your head' : 'There are nine of you in the upstairs room, and one of them has brought a cake. They pray for you by name, and then they pray for the men who lost') : ritesBanned(s) ? 'You say the old words in the dining room, not very loud. The doorkeeper stands outside and coughs when anybody comes' : '', fx.dignitas(s, 2), fx.stress(s, -10))
+        + (hers ? `\n\n${hers}` : ''); } }],
   },
   election_lost: {
     id: 'election_lost', image: '🗳', title: (s, c) => (emperorNames(s, String(c.office)) ? 'Another Man Is Named' : defeatOf(s, c) === 'near' ? 'Lost by a Few Votes' : 'Defeated at the Polls'),

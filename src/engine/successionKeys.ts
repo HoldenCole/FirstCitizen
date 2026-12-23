@@ -54,6 +54,7 @@ export const HIS_SFLAGS = [
   'lastWonWar', 'pythia', 'pythiaRead', 'pythiaSnap', 'pythiaLast', 'councilLast',
   'priceMan', 'priceHow', 'quotedDone', 'friendVotesWhy', 'ranAgainst', 'leaderOf', 'pact', 'amicusOf', 'boundMotion', 'boundTo', 'boundVote', 'tribuneWith', 'tribuneProv',
   'novicius', 'noviciusLegion', 'dies', 'diesAsked', 'orbisDid', 'orbisAt', 'orbisPuer', 'tutorFuit', 'tutorNomen', 'tutorHow', 'tutorDid', 'orbisCaesar', 'epistLecta', 'epistNova', 'libOwner',
+  'matres', // who his mother is, and what she remembers (matresState.ts, R702)
   'prim', 'primHold', 'aevi', 'aeviCaesar', // what his own life opened with, and what it kept for later (primordia.ts, R575)
   'soldierPatronFamily', 'funeralOf', 'proscribed', 'morbusCare', 'quaestorPost', 'prodigyPatron', 'lastWarProv', 'filiusAt', 'tiroMen', 'horaSua', 'talkLast', 'coniOf', 'coniMan', 'coniMade', 'amicusDead', 'postLeft',
 ];

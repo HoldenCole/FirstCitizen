@@ -22,6 +22,7 @@ import { addBond, bondsWith, dissolve } from './bonds';
 import { keepInMind, nameOf, steady } from './intima';
 import { factionName } from './factionNames';
 import { hasSlaves, inWords, seatOf } from './house';
+import { herDeath } from './matresState';
 import { comradeMid } from './soldierState';
 import { regardOf, sharedLines, type Regard } from './una';
 import { speech as magnusSpeech } from './magnusState';
@@ -374,7 +375,7 @@ const add = (id: string, story: (s: GameState, c: Ctx) => string, ...more: Event
   ev.text = (s, c) => para(was(s, c), story(s, c), alsoLine(c));
   ev.options.push(...more);
 };
-add('contub_kin', (s, c) => { const p = kinOf(s, c); return p ? kinStory(s, p, c.dn === undefined ? undefined : Number(c.dn)) : ''; },
+add('contub_kin', (s, c) => { const p = kinOf(s, c); return p ? para(kinStory(s, p, c.dn === undefined ? undefined : Number(c.dn)), herDeath(s, p.id)) : ''; },
   opt({ label: 'Keep the one thing that nobody else would want.', when: kinRegard('loved'), hint: () => 'Stress −4',
     effect: (s, c) => fx.join(`It is ${KEPT(P(s, c), age(s, P(s, c)), String(c.rel))}. You carry it about for some days, and then you find a place for it`, fx.stress(s, -4)) }),
   opt({ label: 'Ask the old slaves what was said of you.', when: (s, c) => kinRegard('neglected')(s, c) && hasSlaves(s), hint: () => 'Stress +3; the living of the house: opinion +3',
@@ -392,5 +393,5 @@ add('amicus_mortuus', (s, c) => {
 /** What one notices beside the bier of such a man (data/magni.ts); Flaminius had none. */
 const atBier = (s: GameState, p: Person): string | undefined => (regardOf(s, p) === 'wronged' || (p.nomen === 'Flaminius' && p.deathYear === -217) ? undefined : magnusSpeech(s, p, 'grave'));
 add('tiro_funeral', (s, c) => { const p = P(s, c); return p ? `${magnusSpeech(s, p, 'taught') ?? lesson(p)} ${sharedLines(s, p, 1)} ${atBier(s, p) ?? masterRegard(s, regardOf(s, p))}` : ''; });
-add('death_in_family', () => '');
+add('death_in_family', (s, c) => (c.rel === 'mother' ? herDeath(s, String(c.dead ?? '')) : ''));
 add('rival_funeral', () => '');
