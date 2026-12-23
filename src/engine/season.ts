@@ -20,6 +20,7 @@ import { absMonth } from './courts';
 import { governorOf, npcGovernors } from './provstate';
 import { comradeMid, decreeHolds, dischargeHint, doFight, endService, keptFromItaly, makeComrade, stanceKind, skirmishSay, skirmishText } from './soldier';
 import { noteJourney } from './iterVitae';
+import { midsummerOf } from './medioAestate';
 import { joinStaff } from './provinces';
 import * as fx from './effects';
 import { crossingHint } from './praedones';
@@ -108,9 +109,11 @@ function soldierSeason(s: GameState, sol: Soldier): void {
   if (war && s.month >= 3 && s.month <= 8 && absMonth(s) - sol.lastFight >= 2 && chance(s, role.fight)) scheduleFight(s, sol);
   // midsummer: your post brings a decision of its own
   if (war && s.month === 5 && chance(s, 0.8)) {
-    const id = `moment_${sol.role ?? 'line'}`;
-    // each of them is a thing that happens to a man once in a while, not every June
-    if (EVENTS[id] && !pending(s, id) && s.year - (sol.moments?.[id] ?? -9999) >= 6) {
+    // what comes to a man at his post, one he has not seen before if there is one: none of them twice within six years
+    const free = midsummerOf(sol.role ?? 'line').filter((id) => !pending(s, id) && s.year - (sol.moments?.[id] ?? -9999) >= 6);
+    const fresh = free.filter((id) => sol.moments?.[id] === undefined);
+    if (free.length) {
+      const id = pick(s, fresh.length ? fresh : free);
       (sol.moments ??= {})[id] = s.year;
       s.pending.push({ eventId: id, ctx: { war: war.id } });
     }

@@ -52,6 +52,8 @@ export function build(recipe: Recipe): GameState {
   const famous = new Set(r.pl.map((p) => p.hist).filter(Boolean));
   for (const p of Object.values(s.people)) if (famous.has(p.hist)) delete p.hist;
   for (const p of r.pl) s.people[String(p.id)] = { ...PERSON, stats: { ...STATS }, traits: [], childrenIds: [], offices: [], ...p } as unknown as Person;
+  // a scene of the years after the Ides belongs to a game in which the dictator died on them (engine/timeline.ts idesCame)
+  if (recipe.y > -44) for (const p of Object.values(s.people)) if (p.hist === 'caesar' && !r.pl.some((x) => x.id === p.id)) { p.alive = false; p.deathYear = -44; }
   s.people[s.playerId].childrenIds = [];
   lay(s.people[s.playerId] as unknown as Bag, r.me);
   lay(s as unknown as Bag, r.d);
