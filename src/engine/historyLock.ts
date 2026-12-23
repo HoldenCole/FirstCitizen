@@ -233,7 +233,7 @@ export const happens = (s: GameState, d: Pick<DatedDeath, 'battle' | 'after'>): 
   if (d.battle) return s.sflags[`hwc_${d.battle}`] !== 'won';
   if (d.after === 'caesars_war') return caesarsWar(s);
   if (d.after === 'ides') return !Object.values(s.people).some((p) => p.hist === 'caesar' && p.alive);
-  if (d.after === 'four_emperors') return s.flags.fourEmperors === 1;
+  if (d.after === 'four_emperors') return s.flags.fourEmperors === 1 || s.year < 68 || (s.year === 68 && s.month === 0 && !s.flags.fourEmperors); // (the year itself is engine/imperialBeats.ts's to decide)
   if (d.after === 'gaius_dead') return !Object.values(s.people).some((p) => p.hist === 'gaius_g' && p.alive);
   return true;
 };

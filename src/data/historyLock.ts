@@ -231,6 +231,8 @@ export const DEATHS: DatedDeath[] = [
   { name: 'Gaius|Claudius|Marcellus', of: -50, dies: -40, how: '' }, // Plutarch, Antony 31
   { name: 'Marcus|Aemilius|Lepidus', of: -46, dies: -13, how: ', chief priest still, at Circeii, where he had been sent to live out of the way' }, // Dio 54.27.2; Suetonius, Augustus 16.4
   // ——— the Empire ———
+  // the emperor: engine/imperialBeats.ts tells his end in January; this line keeps him alive until then in a game that met him as consul (R587)
+  { name: 'Servius|Sulpicius|Galba', of: 33, dies: 69, month: 1, how: ', cut down by the Praetorians in the Forum', after: 'four_emperors' }, // Tacitus, Histories 1.41
   { name: 'Titus|Vinius|Rufinus', of: 69, dies: 69, month: 0, how: ', cut down beside the temple of Caesar an hour after Galba', after: 'four_emperors' }, // Tacitus, Histories 1.42
   { name: 'Gaius|Oppius|Sabinus', of: 84, dies: 85, month: 5, how: ', killed with his army by the Dacians in Moesia', quiet: true }, // Suetonius, Domitian 6; Jordanes, Getica 76
   { name: 'Lucius|Valerius|Catullus Messallinus', of: 73, dies: 95, how: ', blind and feared to the last' }, // alive in 93 (Tacitus, Agricola 45), dead before Nerva's dinner of 97 (Pliny, Letters 4.22)

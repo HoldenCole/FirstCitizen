@@ -226,12 +226,12 @@ export function maybeRout(s: GameState): void {
   const lost = s.sflags.hwLost;
   if (!lost) return;
   delete s.sflags.hwLost;
-  const [war, hw, ch, seat] = lost.split('|');
+  const [war, hw, ch, seat, train] = lost.split('|');
   const p = ROUT_CHAPTERS[`${hw}.${ch}`];
   if (!p || (seat !== 'ranks' && seat !== 'staff') || captive(s) || !player(s)?.alive || player(s).exiled) return;
   if (hw === 'hannibal' && ch === 'cannae' && s.flags.cannaeArmy) return; // the Cannae arc's own field scene tells his day (engine/arcCannae.ts)
   if (s.pending.some((e) => e.eventId === 'capt_rout') || !chance(s, p)) return;
-  s.pending.push({ eventId: 'capt_rout', at: [s.year, s.month], ctx: { war, hw, ch, seat } });
+  s.pending.push({ eventId: 'capt_rout', at: [s.year, s.month], ctx: { war, hw, ch, seat, ...(train ? { train: 1 } : {}) } });
 }
 
 /** He is taken: his service ends, he is away from Rome, and the captor names his terms. */
@@ -395,7 +395,7 @@ ev.capt_rout = {
   text: (s, c) => {
     const key = `${c.hw}.${c.ch}`;
     const day = ROUT_LINES[key] ?? `The day is lost. The line has broken, and ${captorOwn(captorOf(String(c.hw)).who)} men are riding down the Romans who run.`;
-    const you = c.seat === 'staff' ? 'As one of the general\'s officers you are a prize worth a ransom, and the enemy knows a red cloak when he sees one.'
+    const you = c.train ? 'You hold no rank here. You rode with him as a friend, on a good horse, in a good cloak, and there is a price on a man like that; the enemy can see it from the other side of the field.' : c.seat === 'staff' ? 'As one of the general\'s officers you are a prize worth a ransom, and the enemy knows a red cloak when he sees one.'
       : (s.player.soldier?.rank ?? 0) >= 3 ? 'The men of your century who are still on their feet are looking to you.' : 'A few men of your tent are still with you.';
     return `${day}\n\n${you}`;
   },

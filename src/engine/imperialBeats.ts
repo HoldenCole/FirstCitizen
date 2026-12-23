@@ -7,11 +7,12 @@ import { endCivilWar } from './era';
 import { makePerson } from './newgame';
 
 const byHist = (s: GameState, key: string): Person | undefined => Object.values(s.people).find((p) => p.alive && p.hist === key);
-const byName = (s: GameState, nomen: string, cognomen: string): Person | undefined =>
-  Object.values(s.people).find((p) => p.alive && p.nomen === nomen && p.cognomen === cognomen && p.gender === 'm');
+/** Servius Sulpicius Galba, consul in 33 and an old man by 68: not a young cousin of the same house (R587). */
+export const oldGalba = (s: GameState): Person | undefined => Object.values(s.people)
+  .find((p) => p.alive && p.gender === 'm' && p.praenomen === 'Servius' && p.nomen === 'Sulpicius' && p.cognomen === 'Galba' && p.birthYear < 5 && p.id !== s.playerId);
 
 /** Keys whose deaths these beats tell; the ordinary death clock leaves them alone while the beats run. */
-export const FLAVIAN_SCRIPTED = new Set(['otho', 'vitellius', 'vespasian', 'titus', 'pliny_e']);
+export const FLAVIAN_SCRIPTED = new Set(['nero_f', 'otho', 'vitellius', 'vespasian', 'titus', 'pliny_e']);
 export const flavianScriptActive = (s: GameState): boolean => s.flags.fourEmperors === 1;
 
 function crown(s: GameState, p: Person): void {
@@ -26,9 +27,15 @@ const at = (s: GameState, year: number, month: number) => s.year > year || (s.ye
 
 /** Called each month after the famous men's deaths. */
 export function flavianBeats(s: GameState): void {
-  // only in a game that began under Nero (Otho is among the famous men), and only while history holds
-  if (s.flags.fourEmperors === undefined) {
-    s.flags.fourEmperors = s.year >= 68 && s.year <= 69 && byHist(s, 'otho') ? 1 : 0;
+  // in any game that comes to Nero's last year with history on its rails and the men it needs alive. (Until R587 the
+  // question was put once, in a game's first month, and every start before 68 was told no for good: such a game had an
+  // invented emperor after Nero. A game saved with that answer is asked again.)
+  if (s.year < 68) return;
+  if (s.flags.fourEmperors === undefined || (s.flags.fourEmperors === 0 && s.year === 68 && s.month < 5 && s.flags.feStep === undefined)) {
+    const nero = s.princepsId ? s.people[s.princepsId] : undefined;
+    s.flags.fourEmperors = s.year <= 69 && byHist(s, 'otho') && (s.sflags.scenario === 'nero' || (nero?.hist === 'nero_f' && oldGalba(s))) ? 1 : 0;
+    const g = oldGalba(s);
+    if (s.flags.fourEmperors === 1 && g && s.sflags.scenario !== 'nero') g.birthYear = -3; // 24 December 3 BC (Suetonius, Galba 4); the consul of 33 was made an older man
   }
   if (s.flags.fourEmperors !== 1) return;
   if (s.princepsId === s.playerId || s.sflags.cwRebel === s.playerId) { s.flags.fourEmperors = 2; return; } // you have changed history
@@ -38,7 +45,7 @@ export function flavianBeats(s: GameState): void {
     s.flags.feStep = 1;
     const atWar = s.era === 'civil_war';
     const nero = Object.values(s.people).find((p) => p.alive && (p.praenomen === 'Nero' || p.cognomen === 'Nero') && p.offices.some((o) => o.office === 'princeps'));
-    const galba = byName(s, 'Sulpicius', 'Galba');
+    const galba = oldGalba(s);
     log(s, `The Senate declares Nero a public enemy. He flees the city and dies by his own hand. ${galba ? `${shortName(galba)}, sixty-nine, hears of it in Spain, takes the name of Caesar and sets out for Rome.` : 'The legions will choose his successor.'} The line of Augustus is ended.`, 'politics');
     if (atWar) endCivilWar(s, true);
     if (nero?.alive) killPerson(s, nero, ', by his own hand in a freedman\'s villa outside the city, crying "What an artist dies in me!"');
@@ -49,7 +56,7 @@ export function flavianBeats(s: GameState): void {
   // 15 January 69: the Praetorians cut Galba down in the Forum and hail Otho.
   if (step === 1 && at(s, 69, 0)) {
     s.flags.feStep = 2;
-    const galba = byName(s, 'Sulpicius', 'Galba');
+    const galba = oldGalba(s);
     const otho = byHist(s, 'otho');
     if (galba) killPerson(s, galba, ', cut down by the Praetorians beside the Lacus Curtius in the Forum');
     if (otho) crown(s, otho);

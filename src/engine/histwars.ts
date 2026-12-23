@@ -54,6 +54,7 @@ import { actsAsHistory, isFree } from './timeline';
 import { handOver } from './provstate';
 import { killPerson } from './family';
 import { giveName, noEnlisting } from './soldierState';
+import { adest } from './adest';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const CAMPAIGN_MONTHS = new Set([2, 3, 4, 5, 6, 7, 8, 9]);
@@ -571,7 +572,10 @@ function fight(s: GameState, war: War, def: HistWarDef, ch: HistChapter, mine: b
   const good = p === undefined ? ch.history === 'won' : chance(s, p);
   applyChapter(s, war, ch, good, general, true);
   // a man of the army that lost the day may be caught in its rout: engine/captivitas.ts reads this the same month
-  if (!good && seat) s.sflags.hwLost = [war.id, def.id, ch.id, seat].join('|');
+  // (the emperor's friends run with his officers on the day that ends the war; from a day before it he brings them off with
+  // himself, as Decius did at Beroe. They had no hand in it, so its odds are history's; R587)
+  const train = field && !seat && !!ch.final && !player(s).exiled && adest(s, { prov: war.province }) === 'train';
+  if (!good && (seat || train)) s.sflags.hwLost = [war.id, def.id, ch.id, ...(seat ? [seat] : ['staff', 'train'])].join('|');
   const sol = s.player.soldier;
   if (field && sol && sol.province === war.province) {
     const ctx: Record<string, string | number> = { war: war.id, hw: def.id, ch: ch.id, good: good ? 1 : 0, ...led, ...(shown !== ch ? { again: 1 } : {}) };

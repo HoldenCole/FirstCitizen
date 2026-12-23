@@ -302,6 +302,7 @@ import './romaUltima'; // from Adrianople to the ships of Gaiseric, and the end 
 import './bellumSociale';
 import './traianusRomae';
 import './annusDecii';
+import './inMedio';
 import './tetrarchia';
 import './galbaeIter';
 import './bibulusConsul'; // eight days of history lived in scenes (R543b)

@@ -43,6 +43,21 @@ export const MINDS: PatronMind[] = ['avarus', 'gloriosus', 'senex'];
 export const patronOf = (s: GameState): Person | undefined => { const p = s.people[s.sflags.libPatron ?? '']; return p?.alive ? p : undefined; };
 export const mindOf = (s: GameState): PatronMind => (s.sflags.libMind as PatronMind) ?? 'avarus';
 
+/** A man freed the other day is known to nobody yet (R587): what is shut to him until his patron brings him, or until he has
+ *  made a name of his own. The courts, half a year; the emperor's morning reception, a year. Null when it is open. */
+export const BROUGHT = { court: { months: 6, opinion: 15, dignitas: 8 }, palace: { months: 12, opinion: 30, dignitas: 15 } } as const;
+export function notBroughtYet(s: GameState, where: keyof typeof BROUGHT): string | null {
+  if (!isFreedman(s)) return null;
+  const b = BROUGHT[where], p = patronOf(s), me = s.people[s.playerId];
+  if (s.stats.monthsPlayed >= b.months || (me?.dignitas ?? 0) >= b.dignitas || s.flags.equestrian || me?.senator) return null;
+  if (p && !p.exiled && p.opinion >= b.opinion) return null;
+  const by = p && !p.exiled ? `, unless your patron brings you first (his opinion ${b.opinion}; it is ${Math.round(p.opinion)})` : '';
+  const when = b.months - s.stats.monthsPlayed === 1 ? 'in a month' : `in ${b.months - s.stats.monthsPlayed} months`;
+  return where === 'court'
+    ? `Nobody gives his case to a man who was a slave the other day. You will be known in the Forum ${when}, or with dignitas ${b.dignitas}${by}.`
+    : `The doorkeepers of the palace have your name on no list. It will be there ${when}, or with dignitas ${b.dignitas}${by}.`;
+}
+
 const PATRON_COG = ['Varro', 'Bassus', 'Crispus', 'Macer', 'Celer', 'Naso', 'Rufus', 'Pansa', 'Gallus', 'Niger'];
 
 /** The house he was freed from: his patron, whose name he bears, and the patron's grown son. Called by the new game. */

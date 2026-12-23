@@ -13,6 +13,7 @@ import type { Faction, GameState, Person, StatKey } from './types';
 import { EVENTS, type EventDef, type EventOption } from './events';
 import { ARCS, living, takeSide } from './arcs';
 import { onCaesarsRoad } from './comitatus';
+import { adest, type Seat, type Spot } from './adest';
 import * as fx from './effects';
 import { heirNote } from './heirNote';
 import { playerDies } from './family';
@@ -86,10 +87,12 @@ export function give(s: GameState, g: Gain | undefined, befalls = false): string
 // —— an option ——
 export interface Choice {
   label: string;
+  /** the same choice in the words of the man who is there, where they differ by his place */
+  labelNow?: (s: GameState, c: Ctx) => string;
   say: Say;
   gain?: Gain;
   /** a check of a stat: `say` and `gain` are the success */
-  check?: { stat: StatKey; dc: number; say: Say; gain?: Gain };
+  check?: { stat: StatKey; dc: number; say: Say; gain?: Gain; /** what else the failure leaves him, for the hint */ note?: string };
   /** a plain chance p of the bad end; `say` and `gain` are the good one */
   risk?: { p: number; what: string; say: Say; gain?: Gain };
   /** a chance of his death */
@@ -123,13 +126,14 @@ export function optionOf(o: Choice): EventOption {
   };
   return {
     label: o.label,
+    ...(o.labelNow ? { labelFn: o.labelNow } : {}),
     ...(o.only ? { hidden: (s: GameState, c: Ctx) => o.only!(s, c) !== null } : {}),
     ...(o.only || o.need || cost ? { blocked: shut } : {}),
     hint: (s, c) => {
       const g = [gainHint(s, o.gain), o.also ? say(o.also.hint, s, c) : ''].filter(Boolean).join('; ');
       const parts: string[] = [];
       if (o.die) parts.push(`${pct(o.die.p)} you die${heirNote(s)}`);
-      if (o.check) parts.push(`${STAT_NAMES[o.check.stat]} check ${pct(fx.checkChance(s, o.check.stat, o.check.dc))}: ${g || 'it goes well'}; otherwise ${gainHint(s, o.check.gain, true) || 'nothing comes of it'}`);
+      if (o.check) parts.push(`${STAT_NAMES[o.check.stat]} check ${pct(fx.checkChance(s, o.check.stat, o.check.dc))}: ${g || 'it goes well'}; otherwise ${[gainHint(s, o.check.gain, true), o.check.note].filter(Boolean).join('; ') || 'nothing comes of it'}`);
       else if (o.risk) parts.push(`${pct(o.risk.p)} ${o.risk.what} (${gainHint(s, o.risk.gain, true) || 'nothing gained'}); otherwise ${g || 'nothing gained or lost'}`);
       else if (o.die) parts.push(`otherwise ${g || 'nothing gained or lost'}`);
       else parts.push(g || 'Nothing gained or lost');
@@ -172,6 +176,13 @@ export const senatorHere = (s: GameState): boolean => inCity(s) && !!player(s).s
 export const commonerHere = (s: GameState): boolean => inCity(s) && !player(s).senator;
 export const inRanks = (...prov: string[]) => (s: GameState): boolean => !!player(s)?.alive && !captive(s) && prov.includes(sol(s)?.province ?? '');
 export const onStaff = (...prov: string[]) => (s: GameState): boolean => grown(s) && !s.player.command && (prov.includes(s.player.staffPost?.province ?? '') || prov.includes(s.player.post?.province ?? ''));
+/** In the emperor's (or the general's) train as it passes through one of these provinces, and no post of his own there (R587). */
+export const inTrain = (...prov: string[]) => (s: GameState): boolean => grown(s) && adest(s, { prov }) === 'train';
+/** There in one of these ways (engine/adest.ts): a captive too, whom `grown` leaves out. */
+export const thereAs = (spot: Spot, ...as: Seat[]) => (s: GameState): boolean => {
+  const pc = player(s), x = adest(s, spot);
+  return !!pc?.alive && age(s, pc) >= 16 && s.princepsId !== s.playerId && !!x && as.includes(x);
+};
 export const withArmy = (...prov: string[]) => (s: GameState): boolean => inRanks(...prov)(s) || onStaff(...prov)(s);
 /** Of an age to carry arms, and with no office that keeps him. */
 export const fightingAge = (s: GameState): string | null => {

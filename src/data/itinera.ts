@@ -478,12 +478,12 @@ export const ITINERA: Iter[] = [
   // Cniva allied with Priscus, its commander; Abritus); Zosimus 1.23; Aurelius Victor 29.2–5; Ammianus 31.5.16–17
   {
     id: 'it_decius', caesar: ['decius'], young: true,
-    from: [250, 2], to: [251, 6], join: [250, 2], home: [251, 5],
+    from: [250, 2], to: [251, 6], join: [250, 2], home: [251, 6],
     provinces: ['moesia'], powers: ['goths'],
     route: [[250, 2, 'on the road to the Danube', 'moesia'], [250, 4, 'in his camp in Moesia, where Gallus holds the frontier', 'moesia'], [250, 10, 'in his camp in Moesia', 'moesia'],
       [251, 3, 'in his camp in the marshes near Abritus', 'moesia']],
     stops: [
-      { id: 'comes_oescus', year: 250, month: 5, at: 'in his camp in Moesia', province: 'moesia', power: 'goths' },
+      { id: 'comes_oescus', year: 250, month: 8, at: 'in his camp in Moesia', province: 'moesia', power: 'goths' },
       { id: 'comes_priscus', year: 250, month: 11, at: 'in his camp in Moesia', province: 'moesia', power: 'goths' },
     ],
     perils: { fever: 0.08, ambush: 0.14 }, title: 'Decius\' war with the Goths',

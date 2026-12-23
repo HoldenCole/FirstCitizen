@@ -102,6 +102,8 @@ export function historicalRuler(s: GameState, p: Person): boolean {
   if (f?.reign !== undefined && f.reign >= 375 && f.reign <= s.year && s.year <= (f.dies ?? f.reign)) return true; // the younger Valentinian, put back in 388
   // Caesar, master of Rome from his war to the Ides (49 to 44 BC): the throne he holds is the one history gave him (R541)
   if (p.hist === 'caesar' && s.year >= -49 && s.year <= -44) return true;
+  // Galba, in a game that met him as the consul of AD 33 (engine/imperialBeats.ts)
+  if (s.flags.fourEmperors === 1 && p.praenomen === 'Servius' && p.nomen === 'Sulpicius' && p.cognomen === 'Galba' && p.birthYear < 5) return true;
   return scenarioMan(s, p);
 }
 /** The man on the throne is not the man history put there (an off-script First Citizen, or the player). */

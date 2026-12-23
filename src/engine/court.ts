@@ -16,6 +16,7 @@ import { leavePrivateLife } from './palatium';
 import { afterTheDead, beginThrone, throneScenes, sceneryReady } from './throneRoad';
 import { boyScenes } from './puerState';
 import { isWard } from './childState';
+import { notBroughtYet } from './libertusState';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 
@@ -262,7 +263,7 @@ ACTIONS.push(
     nameNow: (s) => (courtAway(s) ? (s.year < -27 ? 'Write to the Master of Rome' : 'Write to the Emperor') : 'Attend the Princeps’ Morning Reception'),
     descNow: (s) => (courtAway(s) ? `${shortName(reigningPrinceps(s)!)} is not in Rome: he is ${courtAway(s)}. A letter with the couriers, short and well judged, keeps a man in his mind.` : 'Join the crowd of senators waiting at his door at dawn. Be seen; be remembered kindly.'),
     // Galba was hailed in Spain and recognised in June 68, but only reached Rome in October (engine/arcFourEmperors.ts)
-    blocked: (s) => notInRome(s) ?? (reigningPrinceps(s)?.cognomen === 'Galba' && s.year === 68 && s.month < 9 ? 'Galba is still on the road from Spain; he will not reach Rome before the autumn.' : null) ?? ((s.flags.salutatioMonth ?? -9) === s.stats.monthsPlayed ? 'Once a month.' : null),
+    blocked: (s) => notInRome(s) ?? (reigningPrinceps(s)?.cognomen === 'Galba' && s.year === 68 && s.month < 9 ? 'Galba is still on the road from Spain; he will not reach Rome before the autumn.' : null) ?? (courtAway(s) ? null : notBroughtYet(s, 'palace')) ?? ((s.flags.salutatioMonth ?? -9) === s.stats.monthsPlayed ? 'Once a month.' : null),
     odds: (s) => fx.checkChance(s, 'intrigue', 8),
     run: (s) => {
       const pr = reigningPrinceps(s)!;
