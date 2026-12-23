@@ -22,6 +22,8 @@ import { Portrait } from './common';
 import { SettingsWindow } from './settings';
 import { loadHeard, store, useStore } from './store';
 import { titleScene } from './titleScene';
+import { SAMPLES } from '../engine/samples';
+import { trySample } from './oratio';
 import { startTutorial, tutorialSeen } from './tutorial';
 import { placePlate, type Land, type PlaceId, type PlaceView } from './placeArt';
 import { tallPlate } from './placeTall';
@@ -33,11 +35,11 @@ export function TitleScreen() {
   const text = autosaveText();
   const saved = useMemo(() => loadFromStorage(), [text]);
   const damaged = useMemo(() => autosaveDamaged(), [text]);
-  const [mode, setMode] = useState<'menu' | 'new'>(store.wantsNew ? 'new' : 'menu');
+  const [mode, setMode] = useState<'menu' | 'new' | 'try'>(store.wantsNew ? 'new' : 'menu');
   const [win, setWin] = useState<'saves' | 'settings'>();
   const menu = useRef<HTMLElement>(null);
   useEffect(() => { store.wantsNew = false; }, []);
-  useEffect(() => { if (mode === 'menu') menu.current?.querySelector('button')?.focus({ preventScroll: true }); }, [mode]);
+  useEffect(() => { if (mode !== 'new') menu.current?.querySelector('button')?.focus({ preventScroll: true }); }, [mode]);
   const life = saved && describeSave(saved);
   const [name] = useState(anyName);
   return (
@@ -47,14 +49,20 @@ export function TitleScreen() {
         <div class="title-words">
           <h1><span>First</span> <span>Citizen</span></h1>
           <p class="title-hook">One family. Five centuries of Rome.</p>
-          <nav class="title-menu" aria-label="Title" ref={menu}>
+          {mode === 'try' ? (
+            <nav class="title-menu" aria-label="Try a scene" ref={menu}>
+              {SAMPLES.map((x) => <button key={x.id} onClick={() => trySample(x.id)}><b>{x.name}</b><span>{x.say}</span></button>)}
+              <button data-back onClick={() => setMode('menu')}><b>Back</b></button>
+            </nav>
+          ) : <nav class="title-menu" aria-label="Title" ref={menu}>
             {saved && life && <button onClick={() => store.setGame(loadFromStorage() ?? saved)}><b>Continue</b><span>{saved.gameOver ? `${life.name}. The house has ended: read what it left.` : `${life.name}, ${life.age}, ${life.rank}. ${saveDate(life)}`}</span></button>}
             {!saved && damaged && <p class="title-note">The last game cannot be read. It is still in the autosave: starting another takes its place.</p>}
             {!saved && <button onClick={() => begin({ ...plainLife(name) })}><b>Begin at once</b><span>{`${name.praenomen} ${name.nomen}, sixteen, of a consul's house, ${yearLabel(scenarioOf(DEFAULT_SCENARIO).year)}`}</span></button>}
             <button onClick={() => setMode('new')}><b>New life</b><span>choose the age, the birth and the man</span></button>
+            <button onClick={() => setMode('try')}><b>Try a scene</b><span>the Senate, the court or the Rostra, at once</span></button>
             <button onClick={() => setWin('saves')}><b>Saved games</b></button>
             <button onClick={() => setWin('settings')}><b>Settings</b></button>
-          </nav>
+          </nav>}
         </div>
       )}
       {win === 'saves' && <SavesWindow onClose={() => setWin(undefined)} />}

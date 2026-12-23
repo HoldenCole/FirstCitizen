@@ -1,5 +1,6 @@
 // The game of words on the screen (engine/oratio.ts, R718): the room with its benches, you and the man against you on the
 // floor, what you can do underneath and what he is about to do beside him. Pick a thing and a bench; the benches move.
+import { sampleGame, type SampleId } from '../engine/samples';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { GameState, Oratio, OrKind, Person } from '../engine/types';
 import { act, aimOf, barred, blow, close, foeOf, friend, look, menFor, moves, openCourt, playable, settleCourt, settleCuria, sitDown, stale, standing, supportNow, VOICE, share, type Ended } from '../engine/oratio';
@@ -35,6 +36,12 @@ export function onFloor(s: GameState): boolean {
   if (s.gameOver) return false;
   if (stale(s)) delete s.oratio;
   return !!s.oratio || playable(s);
+}
+
+/** From the title: one scene by itself, with a new opponent and new luck each time. */
+export function trySample(id: SampleId): void {
+  const g = sampleGame(id, Math.floor(Math.random() * 1e9));
+  if (g) store.setGame(g, id);
 }
 
 export function OratioWindow({ s }: { s: GameState }) {
@@ -253,7 +260,7 @@ const TITLE = { court: ['Acquitted', 'Condemned'], curia: ['They heard you', 'Th
 function Over({ s, end }: { s: GameState; end: OratioEnd }) {
   const { e, o, foe } = end, phone = usePhone(), room = useMemo(() => (o ? roomOf(o, end.year, phone) : undefined), [o, phone]);
   const read = readResult(e.text), first = opening(read.prose);
-  const go = () => { store.oratioEnd = undefined; store.emit(); };
+  const go = () => { store.oratioEnd = undefined; if (store.sample) store.setGame(undefined); else store.emit(); };
   useEffect(() => { document.querySelector('.modal-stage')?.scrollTo(0, 0); document.querySelector<HTMLElement>('.or-on')?.focus({ preventScroll: true }); }, []);
   const word = e.k !== 'court' ? TITLE[e.k][e.won ? 0 : 1] : e.won ? 'You win the case' : 'The case is lost';
   return (
@@ -266,7 +273,8 @@ function Over({ s, end }: { s: GameState; end: OratioEnd }) {
           {first && <p>{first}</p>}
           {read.facts.length > 0 && <Facts facts={read.facts} />}
           {e.after.length > 0 && <ul class="or-after">{e.after.map((x) => <li key={x}>{x}</li>)}</ul>}
-          <button type="button" class="btn primary or-on" data-first onClick={go}>Continue</button>
+          <button type="button" class="btn primary or-on" data-first onClick={go}>{store.sample ? 'Back to the title' : 'Continue'}</button>
+          {store.sample && <button type="button" class="btn" onClick={() => trySample(store.sample!)}>Once more</button>}
         </div>
       </div>
     </Modal>

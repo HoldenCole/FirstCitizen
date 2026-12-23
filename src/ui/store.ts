@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { GameState } from '../engine/game';
 import { forget } from '../engine/memo';
+import type { SampleId } from '../engine/samples';
 import { autosaveText, describeSave, loadFromStorage, saveToStorage } from '../engine/game';
 import { log, yearLabel } from '../engine/util';
 import { monthsFor } from '../data/world';
@@ -135,6 +136,8 @@ class Store {
   question?: Question;
   /** the title screen opens on the new life, not on its first page (the menu's "Begin another life") */
   wantsNew = false;
+  /** a scene tried from the title (engine/samples.ts): it is never written over the player's own game */
+  sample?: SampleId;
   /** a controller is in the player's hands: the buttons are named for it */
   pad = false;
   /** what the page in play does when a controller asks (App.tsx) */
@@ -185,7 +188,7 @@ class Store {
   /** Writes the autosave now (a pending one is folded in). */
   saveNow() {
     if (this.saveTimer !== undefined) { clearTimeout(this.saveTimer); this.saveTimer = undefined; }
-    if (!this.game) return;
+    if (!this.game || this.sample) return;
     if (this.overtaken()) { this.tellOvertaken(); return; }
     keepHeard(this.game.heard);
     const ok = saveToStorage(this.game);
@@ -201,7 +204,7 @@ class Store {
   private kept?: string;
   private toldOf?: string;
   overtaken(): boolean {
-    if (!this.game || this.kept === undefined) return false;
+    if (!this.game || this.sample || this.kept === undefined) return false;
     const now = autosaveText();
     return !!now && now !== this.kept;
   }
@@ -226,7 +229,8 @@ class Store {
       run: () => { const g = loadFromStorage(); if (g) this.setGame(g); },
     });
   }
-  setGame(g: GameState | undefined) {
+  setGame(g: GameState | undefined, sample?: SampleId) {
+    this.sample = g && sample;
     // a game is opened here by the player's own hand: from now on this tab keeps it
     this.kept = g ? autosaveText() : undefined;
     if (this.question?.tab) this.question = undefined;
