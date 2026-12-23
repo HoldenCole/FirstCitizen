@@ -862,5 +862,7 @@ export interface GameState {
   rivals?: Rival[];
   /** state of each province (created lazily) */
   provinces: Record<string, ProvinceState>;
+  /** the scenes he has answered that rest on an ancient writer, each once, for the page of notes (R705) */
+  noted?: { id: string; title: string; year: number; month: number }[];
   stats: { monthsPlayed: number; electionsWon: number; electionsLost: number; lawsPassed: number; battlesWon: number; trialsWon: number };
 }

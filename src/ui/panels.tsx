@@ -1,3 +1,4 @@
+import { noteOf, sourceOf } from '../data/sources';
 import { onThrone } from '../engine/whoNow';
 import { inExileCamp } from '../engine/exsiliumState';
 import { declareClosed, declareMonths, declaring, entryMonth, marchYear, pollMonth, pollYear, votedYear } from '../engine/romanYear';
@@ -985,7 +986,30 @@ export function AnnalsView({ s }: { s: GameState }) {
       <Section title="Annals of the House" latin="Annales" right={<button class="btn small" onClick={() => setOldest(!oldest)}>{oldest ? 'Newest year first' : 'Oldest year first'}</button>} />
       <Intro s={s} tab="annals" />
       <Annals s={s} newestFirst={!oldest} />
+      <WhatHappened s={s} />
     </div>
+  );
+}
+
+/** What really happened (R705): the scenes he has lived through that an ancient writer tells, with the writer, and where the
+ *  game goes its own way. Only what is behind him is here, so that it gives nothing away. */
+function WhatHappened({ s }: { s: GameState }) {
+  const [all, setAll] = useState(false);
+  const rows = [...(s.noted ?? [])].reverse();
+  if (!rows.length) return null;
+  const shown = all ? rows : rows.slice(0, 12);
+  return (
+    <>
+      <Section title="What Really Happened" latin="Fontes" />
+      <p class="small muted">The scenes you have lived through that come from an ancient writer, and what the game made up. What is still to come is not here.</p>
+      <dl class="card fontes">
+        {shown.map((n) => {
+          const x = sourceOf(n.id);
+          return x ? <Fragment key={n.id}><dt>{n.title}<span>{yearLabel(n.year)}</span></dt><dd>{x.src}.{noteOf(x) ? ` ${noteOf(x)}` : ''}</dd></Fragment> : null;
+        })}
+      </dl>
+      {rows.length > shown.length ? <button class="btn small" onClick={() => setAll(true)}>Show all {rows.length}</button> : null}
+    </>
   );
 }
 

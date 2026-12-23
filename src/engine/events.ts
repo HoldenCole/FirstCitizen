@@ -1,3 +1,4 @@
+import { sourceOf } from '../data/sources';
 import { christianStatus } from './faithState';
 import { homeRitesBanned, ritesBanned, ritesShut } from './riteLaw';
 import { regardNow, withUnsaid } from './unsaid';
@@ -1535,6 +1536,14 @@ export const talkGoesOn = (s: GameState, id: string): boolean => !!EVENTS[id]?.g
 
 /** Told of every answer given (engine/habits.ts). */
 export const answered: ((s: GameState, id: string, opt: number) => void)[] = [];
+/** So many scenes are kept for the page of notes: the oldest go first. */
+const NOTED = 240;
+/** A scene that a writer tells goes on the page of what really happened, once (R705). */
+function noteScene(s: GameState, id: string, title: string): void {
+  if (!sourceOf(id) || s.noted?.some((n) => n.id === id)) return;
+  s.noted = [...(s.noted ?? []), { id, title, year: s.year, month: s.month }].slice(-NOTED);
+}
+
 export function resolveEvent(s: GameState, optionIndex: number): string {
   const asked = s.pending[0];
   cleanPending(s);
@@ -1551,6 +1560,7 @@ export function resolveEvent(s: GameState, optionIndex: number): string {
   const at = sceneDate(s, pe), lines = s.log.length;
   s.pending.shift();
   const behind = s.pending[0], man = s.playerId;
+  noteScene(s, pe.eventId, title);
   answered.forEach((f) => f(s, pe.eventId, optionIndex));
   const regard = regardNow(s), note = noteChoice(s);
   const dress = wordsNow(s, pe.eventId); // the fort's words, or the cohort's, for a man who is in one (R586)

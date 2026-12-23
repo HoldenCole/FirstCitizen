@@ -626,6 +626,10 @@ kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-righ
 
 /* ——— The annals of the house: each year under its consuls, as on the pontiff's whitened board ——— */
 .annals { padding: 8px 20px 12px; }
+.fontes { margin: 0 0 10px; padding: 6px 20px 12px; }
+.fontes dt { font-weight: 600; max-width: 46rem; margin-top: 10px; display: flex; justify-content: space-between; gap: 16px; }
+.fontes dt span { font-weight: 400; color: var(--ink-soft); white-space: nowrap; }
+.fontes dd { margin: 1px 0 0; color: var(--ink-soft); max-width: 70ch; }
 .annals .annal { display: grid; grid-template-columns: minmax(96px, 7.4rem) 1fr; gap: 0 18px; padding: 12px 0 11px; border-bottom: 1px solid color-mix(in srgb, var(--gold) 45%, transparent); }
 .annals .annal:last-child { border-bottom: none; }
 .annals .annal-date { text-align: right; border-right: 2px solid var(--gold-2); padding: 1px 14px 0 0; }
