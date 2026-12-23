@@ -42,7 +42,6 @@ function drawSets(s: GameState, old: ReadonlySet<string>): string[] {
 }
 function begin(s: GameState, old: string[]): State {
   const sets = drawSets(s, new Set(old));
-  if (s.heard) for (const x of sets) s.heard[`fs:${x}`] = (s.heard[`fs:${x}`] ?? 0) + 1;
   return { man: s.playerId, from: s.stats.monthsPlayed, sets, had: {}, ...(old.length ? { old } : {}) };
 }
 /** From now on chance finds him: a new life, or an old save opened. */
@@ -73,6 +72,7 @@ export function openNow(s: GameState): [Fors, number][] {
 /** It comes: a window, or a sight in the city. */
 function come(s: GameState, st: State, f: Fors, c: Ctx): void {
   const m = s.stats.monthsPlayed;
+  if (s.heard && f.set && !Object.keys(st.had).some((id) => FORS[id]?.set === f.set)) s.heard[`fs:${f.set}`] = (s.heard[`fs:${f.set}`] ?? 0) + 1; // a set counts as told once something of it has come
   st.at = m; st.had[f.id] = '';
   if (f.great) (st.greats ??= []).push(m);
   if (s.heard) s.heard[`fo:${f.id}`] = (s.heard[`fo:${f.id}`] ?? 0) + 1;
