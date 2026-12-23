@@ -26,6 +26,7 @@ const strikeOdds = (s: GameState) => fx.checkChance(s, 'learning', 8);
 export function courtsEveMonthly(s: GameState): void {
   const t = s.player.trial;
   if (!t || t.eve || s.pending.some((e) => e.eventId.startsWith('trial_'))) return;
+  if (!s.player.inRome && !player(s).exiled) return; // out of court is still in Rome: he hears of nothing in his province (R701b)
   const ahead = t.year * 12 + t.month - absMonth(s);
   if (ahead < 1 || ahead > 3 || !opp(s) || !chance(s, 0.45)) return;
   t.eve = 1;

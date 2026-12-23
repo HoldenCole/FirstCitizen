@@ -142,7 +142,7 @@ export const ANNI_SERI: LateScene[] = [
       o('Laugh with the rest.', `You do it quite well. When they have gone you take a lamp and go and look behind the oil jars. It is a very small place. Somebody has scratched a horse on the plaster, down near the floor.`, { stress: 5, popularity: 1 }),
       o('Say that you were working, to feed them.', `"Yes," says ${l.child}. "I know, Father. It is only a story." ${cap(he(l))} begins to talk to the man on the other side. It was true. You had worked very hard. You go on explaining it to yourself all the way to bed.`, { stress: 3, dignitas: 1, op: -5, said: `told ${him(l)} at dinner that you had been feeding them` }),
     ] }) },
-  { id: 'nosons', title: 'Somebody Else\'s Boy', image: '🌳', place: 'garden', from: 47, ok: (l) => !l.child, beat: () => ({
+  { id: 'nosons', title: 'Somebody Else\'s Boy', image: '🌳', place: 'garden', from: 47, ok: (l) => !l.child && !l.parent, beat: () => ({
     text: 'There is a boy in your fruit tree. He is next door\'s, he is about seven, and he has got up and cannot get down. He is being very brave about it, with his mouth turned down at the corners.\n\n"Are you going to tell?" he says. You have nobody of your own to have fallen out of that tree. You had been standing there looking at it for quite another reason. He has your best pears down the front of his tunic.',
     opts: [
       o('Go up after him.', 'You had thought that it would be harder. You sit on the next branch for a while, getting your breath, and he gives you one of your own pears. He tells you what everything is that one can see from there. Then you are both stuck, and have to shout.', { health: -1, stress: -6 }),
@@ -236,7 +236,7 @@ export const ANNI_SERI: LateScene[] = [
       o('Pay him to come to the house after dark.', 'He falls asleep over it as often as you do. It costs more than the wine. After a year you can get through a page, slowly, like a man carrying something heavy upstairs, and nobody has ever known that you could not.', { money: -120, influence: 1, dignitas: 1 }),
       o('Say that you have made a mistake, and wanted the barber.', 'The barber is next door. You have to go in, since they are all looking. You sit there with your chin in a cloth and hear them through the wall, all together, from the beginning.', { money: -1, stress: 4 }),
     ] }) },
-  { id: 'smallhouse', title: 'It Used to Be Bigger', image: '🚪', place: 'doorstep', from: 50, beat: () => ({
+  { id: 'smallhouse', title: 'It Used to Be Bigger', image: '🚪', place: 'doorstep', from: 50, ok: (l) => !l.incomer, beat: () => ({
     text: 'You are in that part of the city on some other business, and there it is: the door. You were born behind it. You had thought it was green.\n\nA woman opens before you have made up your mind to knock. She has a child on each side of her. "If it is the rent," she says. You tell her that it is not. You tell her that you used to live here. She looks you up and down, to see what the trick is. Behind her there is the step, with the piece out of it. You did that. It was with an axe.',
     opts: [
       o('Ask if you may come in.', 'There are five of them in one room, and there were seven of you. She has hung the washing where the masks were, or the shelf, or whatever it was. You show the children which board lifts up. There is nothing under it but dust and a clay horse with no head. They let you hold it for a moment.', { stress: -4, popularity: 1 }),

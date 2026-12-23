@@ -173,9 +173,9 @@ export function kinWord(s: GameState, p: Person): string {
   const f = p.gender === 'f';
   if (p.spouseId === pc.id || pc.spouseId === p.id) return f ? 'your wife' : 'your husband';
   if (pc.childrenIds.includes(p.id)) return f ? 'your daughter' : 'your son';
-  if (p.id === pc.fatherId) return 'your father';
+  if (p.id === pc.fatherId || p.id === pc.adoptedBy) return 'your father';
   if (p.id === pc.motherId) return 'your mother';
-  if ((p.fatherId && p.fatherId === pc.fatherId) || (p.motherId && p.motherId === pc.motherId)) return f ? 'your sister' : 'your brother';
+  if ((pc.adoptedBy && (p.fatherId === pc.adoptedBy || p.adoptedBy === pc.adoptedBy)) || (p.fatherId && p.fatherId === pc.fatherId) || (p.motherId && p.motherId === pc.motherId)) return f ? 'your sister' : 'your brother';
   if ([pc.fatherId, pc.motherId].some((id) => id && (s.people[id]?.fatherId === p.id || s.people[id]?.motherId === p.id))) return f ? 'your grandmother' : 'your grandfather';
   if (pc.childrenIds.some((id) => s.people[id]?.childrenIds.includes(p.id))) return f ? 'your granddaughter' : 'your grandson';
   return f ? 'a kinswoman of your house' : 'a kinsman of your house';

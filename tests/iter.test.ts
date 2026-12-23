@@ -217,7 +217,7 @@ it('a vow made at sea falls due when he lands: paid, the tablet goes up; forgott
 it('a Christian calls on Christ and the saints, not Neptune, and pays his vow to the poor of the church', () => {
   const s = setup('constantine', 5);
   rel(s).cults = ['christ'];
-  const e = setOut(s, 'aegyptus', 9, 'iter_tempestas', 'post');
+  const e = setOut(s, 'aegyptus', 8, 'iter_tempestas', 'post');
   const pray = opt('iter_tempestas', 'Pray');
   expect(pray.labelFn!(s, e.ctx)).toBe('Pray to Christ and the saints, and vow an offering.');
   expect(EVENTS.iter_tempestas.text(s, e.ctx)).not.toContain('Neptune');

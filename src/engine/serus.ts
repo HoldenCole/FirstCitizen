@@ -13,6 +13,7 @@ import { isChristian } from './religionState';
 import { headOf, rivals } from './rivalState';
 import { inRomeNow } from './presence';
 import { told, type Ctx } from './scenae';
+import { bornInRome } from './place';
 import { age, player, shortName } from './util';
 
 export const LATE_FROM = 44;
@@ -28,7 +29,7 @@ function late(s: GameState, c?: Ctx): Late {
   const a = about(s), pc = player(s), p = c?.pid ? s.people[String(c.pid)] : undefined, k = p?.fatherId === pc.id ? p : child(s), r = p && p !== k ? p : foe(s);
   return {
     name: pc.praenomen, age: age(s, pc), wife: a.wife, child: k ? nameOf(k) : '', childF: k?.gender === 'f', childAge: k ? age(s, k) : 0, friend: a.friend, steward: a.steward, rival: r ? shortName(r) : '',
-    senator: !!pc.senator, soldier: pc.traits.includes('veteran') || pc.traits.includes('scarred'), rich: s.player.money > 50_000, pagan: !isChristian(s), emperor: isPrinceps(s), year: s.year,
+    parent: !!pc.childrenIds.length, incomer: !bornInRome(s), senator: !!pc.senator, soldier: pc.traits.includes('veteran') || pc.traits.includes('scarred'), rich: s.player.money > 50_000, pagan: !isChristian(s), emperor: isPrinceps(s), year: s.year,
     did: (id) => Number(did(s).find((x) => x[0] === id)?.[1] ?? -1),
   };
 }

@@ -139,12 +139,19 @@ function generalIn(s: GameState, prov: string): string | undefined {
   const g = (w && s.people[w.commanderId!]) || governorOf(s, prov);
   return g?.alive ? shortName(g) : undefined;
 }
+/** Caesar has given him a post in the city, now or once: he has a house there, and does not go back to the farm between
+ *  one office and the next (R701b: a Praetorian Prefect of thirty years' service was still "at home in Pannonia"). */
+const CITY_POSTS = new Set(['praef_classis', 'praef_annonae', 'praef_praetorio', 'praef_urbi', 'vicarius_urbis', 'curator_aquarum']);
+const livedInRome = (s: GameState): boolean => [...(s.player.postsHeld ?? []), s.player.post?.id ?? ''].some((id) => CITY_POSTS.has(id));
+/** He was born in Rome: not at a home town of his own (a provincial, an ally, a soldier's son), and not a slave there. */
+export const bornInRome = (s: GameState): boolean => s.player.generation > 1 || !(HOME_TOWN.has(s.sflags.background ?? '') || s.sflags.background === 'libertus');
 /** A man of a home-town background (a soldier's son, a provincial, an Italian ally) whose house is at his own town, not
  *  Rome, until the Senate, an office or a candidacy makes him a man of the city. A veteran who left the ranks a Roman
  *  went to Rome (engine/soldier.ts endService), and his heirs were born there. */
 export function homeTownMan(s: GameState): boolean {
   const pc = s.people[s.playerId] as Person | undefined;
   if ((s.flags.veteran && isCitizen(s)) || s.player.generation > 1) return false;
+  if (livedInRome(s)) return false;
   return HOME_TOWN.has(s.sflags.background ?? '') && !!pc && !pc.senator && !pc.currentOffice && !s.player.candidacy;
 }
 /** The course abroad he is enrolled in (data/schools.ts `abroad`), if any. */

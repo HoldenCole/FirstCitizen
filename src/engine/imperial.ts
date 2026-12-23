@@ -20,11 +20,12 @@ import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, pick, rand } from './rng';
 import { addOpinion, age, hasHeld, log, player, sgn, shortName, stat, STAT_NAMES } from './util';
-import { absMonth } from './courts';
+import { absMonth, underCharge } from './courts';
 import { legionWord, legionsFor, giveCommand } from './military';
 import { beginCivilWar } from './era';
 import { courtGift } from './court';
 import { hisToGive } from './galliae';
+import { OFFICES } from '../data/offices';
 import { PROVINCES, isRomanIn } from '../data/world';
 import { POST_SAID } from '../data/postSaid';
 import * as fx from './effects';
@@ -68,7 +69,7 @@ export const POSTS: PostDef[] = [
     needs: (s) => (s.year > 311 ? 'The governors of Italy see to the roads now.' : !hasHeld(player(s), 'quaestor') ? 'For former quaestors.' : tooOld(s)) },
   { id: 'leg_legionis', name: 'Legate of a Legion', latin: 'legatus legionis', track: 'senatorial', kind: 'military', years: 3, salary: 900, dignitas: 20, abroad: true, opinion: 15,
     desc: 'Command five thousand legionaries on the frontier, under the governor. A legion that loves its legate is the most dangerous thing in the Empire.',
-    needs: (s) => noSenatorCommands(s) ?? (!hasHeld(player(s), 'praetor') && !(hasHeld(player(s), 'quaestor') && age(s, player(s)) >= 30) ? 'For former praetors (or former quaestors over 30).' : tooWorn(s)) },
+    needs: (s) => noSenatorCommands(s) ?? tooWorn(s) ?? (hasHeld(player(s), 'consul') ? 'You have been consul: a consular governs a province, and has the legates under him.' : !hasHeld(player(s), 'praetor') && !(hasHeld(player(s), 'quaestor') && age(s, player(s)) >= 30) ? 'For former praetors (or former quaestors over 30).' : null) },
   { id: 'curator_aquarum', name: 'Curator of the Waters', latin: 'curator aquarum', track: 'senatorial', kind: 'city', years: 3, salary: 1000, dignitas: 25, abroad: false, opinion: 20,
     desc: 'Nine aqueducts, seven hundred slaves, and every rich man in Rome tapping the pipes illegally. A consular\'s post.',
     needs: (s) => (!hasHeld(player(s), 'consul') ? 'For former consuls.' : null) },
@@ -241,6 +242,26 @@ function endPost(s: GameState, why: 'term' | 'resign' | 'recalled'): string {
   return fx.join(...parts);
 }
 
+/** One man, one place (R701b). A post goes to another man when its holder takes a duty that he cannot do beside it: any
+ *  post, when he goes to an army, a governor's staff or the ranks; a post abroad, or one of a knight's or a street man's,
+ *  when he enters on a magistracy of the Roman people; and a senator's post at Rome only when the magistracy takes him
+ *  out of the city (a prefect of the City may be consul as well). Called when the magistrates take office, and each month. */
+export function yieldPost(s: GameState): boolean {
+  const post = s.player.post, def = post ? POST_BY_ID[post.id] : undefined;
+  if (!post || !def) return false;
+  const office = magistracy(s) ? OFFICES[player(s).currentOffice!].name : '';
+  const away = !!(s.player.staffPost || s.player.soldier);
+  if (!away && !(office && (def.abroad || def.track !== 'senatorial'))) return false;
+  (s.player.postsHeld ??= []).push(post.id);
+  delete s.player.post;
+  s.sflags.postLeft = post.id; s.flags.postLeftAt = absMonth(s);
+  // its scenes go with it, and so does the parting at the end of a term
+  s.pending = s.pending.filter((e) => !/^post_(?!offer$)/.test(e.eventId));
+  if (!postedAway(s) && !player(s).exiled) s.player.inRome = true;
+  log(s, `You hand over your post as ${postTitle(s, def).name}: ${away ? 'you serve elsewhere now' : `a man cannot do that and be ${office} of the Roman people`}.`, 'event');
+  return true;
+}
+
 // ————————————————— Monthly —————————————————
 
 export function imperialMonthly(s: GameState): void {
@@ -254,6 +275,7 @@ export function imperialMonthly(s: GameState): void {
     beginCivilWar(s, id, 'senate');
     return;
   }
+  yieldPost(s);
   const pc = player(s);
   const post = s.player.post;
   const pr = reigning(s);
@@ -279,11 +301,11 @@ export function imperialMonthly(s: GameState): void {
   if (!pr || busy(s) || s.gameOver) return;
   // the Princeps offers a post to a man he likes
   if (pr.opinion >= 0 && chance(s, 0.025 + Math.max(0, pr.opinion) / 2500)) {
-    const opts = eligiblePosts(s).filter((p) => pr.opinion >= p.opinion - 10).sort((a, b) => b.salary - a.salary);
+    const opts = eligiblePosts(s).filter((p) => pr.opinion >= p.opinion - 10 && !(p.abroad && underCharge(s))).sort((a, b) => b.salary - a.salary);
     if (opts.length && !s.pending.some((e) => e.eventId === 'post_offer')) s.pending.push({ eventId: 'post_offer', ctx: { id: opts[0].id } });
   }
   // January: the lot for the senatorial provinces
-  if (s.month === 0 && pc.senator && s.player.inRome && !pc.currentOffice) {
+  if (s.month === 0 && pc.senator && s.player.inRome && !pc.currentOffice && !underCharge(s)) {
     const lastPr = pc.offices.filter((o) => o.office === 'praetor').map((o) => o.year).pop();
     const lastCos = pc.offices.filter((o) => o.office === 'consul').map((o) => o.year).pop();
     const consular = lastCos !== undefined && s.year - lastCos >= 5;
@@ -974,7 +996,7 @@ const EV: Record<string, EventDef> = {
   },
   proconsul_lot: {
     id: 'proconsul_lot', image: '🗳', title: (_s, c) => `The Lot Falls on You: ${PROVINCES[String(c.province)]?.name}`,
-    valid: (s) => !busy(s) && !fieldBar(s),
+    valid: (s) => !busy(s) && !fieldBar(s) && !underCharge(s),
     text: (s, c) => `${s.year >= 284 ? 'There is still an urn, and it is still shaken. The names that go into it have come from the court in a letter, and this year the letter was short.' : 'In the Senate the urn is shaken and the names drawn for the senatorial provinces, as in the old Republic.'} ${PROVINCES[String(c.province)]?.name} falls to you, for one year, as proconsul with twelve lictors. ${Number(c.consular) ? 'It is one of the two great provinces kept for former consuls.' : 'A peaceful province: assizes, petitions, and the chance to get rich honestly or otherwise.'}`,
     options: [
       { label: 'Go out as proconsul.', hint: (s, c) => `Govern ${PROVINCES[String(c.province)]?.name} as proconsul for a year, with ${legionWord(legionsFor(s, String(c.province), 1))}; you leave Rome`, effect: (s, c) => giveCommand(s, Number(c.consular) ? 'consul' : 'praetor', String(c.province), { legions: 1, years: 1 }) },

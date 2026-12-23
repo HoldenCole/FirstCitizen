@@ -89,6 +89,7 @@ function due(s: GameState): { eventId: string; ctx: Ctx } | undefined {
 function aftermath(s: GameState): { eventId: string; ctx: Ctx } | undefined {
   if (!s.sflags.magnaAft || now(s) < (s.flags.magnaAftAt ?? 0) || !s.player.inRome || player(s).exiled || s.player.soldier) return undefined;
   const [k, p, ...did] = words(s.sflags.magnaAft);
+  if (seatOf(s)?.kind === k) return undefined; // it looks back on his time there: not while he still sits in the chair (R701b)
   return { eventId: 'magna_after', ctx: { k, p: p === '-' ? '' : p, d: did.join(' ') } };
 }
 

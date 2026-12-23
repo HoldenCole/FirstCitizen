@@ -100,7 +100,7 @@ export function monthlyWars(s: GameState): void {
   const cmd = s.player.command;
   const now = absMonth(s);
   for (const war of [...w.wars]) {
-    const playerHere = cmd && cmd.province === war.province;
+    const playerHere = cmd && fightsIt(s, war);
     const rec = recordOf(s, war);
     if (!playerHere) {
       const drift = (w.militaryStrength - war.enemyStrength) / 12 + gauss(s) * 7 + 1.5;
@@ -142,6 +142,13 @@ export function monthlyWars(s: GameState): void {
   if (underEmperors(s)) for (const roll of localRolls) roll(s);
 }
 
+/** The war is his to fight: he commands soldiers in its province. A governor without any has it fought round him by
+ *  another man, and neither wins it nor loses it (R701b). */
+export function fightsIt(s: GameState, war: War): boolean {
+  const cmd = s.player.command;
+  return !!cmd && cmd.province === war.province && (cmd.legions > 0 || cmd.war === war.id);
+}
+
 /** A war ends, won or lost: the treasury, the state and the commander feel it. `told`: its end has been told already
  *  (a war of the record, endRecordWar), so the plain line of its end is not written again. */
 export function endWar(s: GameState, war: War, won: boolean, told = false): void {
@@ -155,7 +162,7 @@ export function endWar(s: GameState, war: War, won: boolean, told = false): void
   if (won) {
     w.treasury += war.severity * 800_000;
     w.stability = clamp(w.stability + war.severity * 2, 0, 100);
-    if (cmd && cmd.province === war.province) {
+    if (cmd && fightsIt(s, war)) {
       log(s, `VICTORY: the war against ${war.name} in ${prov.name} is won under your command!`, 'good');
       s.flags.wonWarAsCommander = 1;
       if (rec) s.flags[`lrwon_${rec.id}`] = s.year;
@@ -180,7 +187,7 @@ export function endWar(s: GameState, war: War, won: boolean, told = false): void
     w.stability = clamp(w.stability - war.severity * 6, 0, 100);
     w.militaryStrength = clamp(w.militaryStrength - war.severity * 6, 0, 100);
     w.plebUnrest = clamp(w.plebUnrest + war.severity * 4, 0, 100);
-    const yours = !!cmd && cmd.province === war.province;
+    const yours = !!cmd && fightsIt(s, war);
     if (!told && (yours || !warOwner(s, war.id))) log(s, `DISASTER: Roman arms are defeated by ${war.name} in ${prov.name}.`, 'bad');
     if (yours) {
       cmd.war = undefined;

@@ -53,7 +53,7 @@ export const HIS_FLAGS = [
 export const HIS_SFLAGS = [
   'lis', 'lisBride', // (lis.ts, R703)
   'fledWho', 'campCaesar', 'mosTold', 'ubiKey',
-  'stageAir', 'insKind', 'insFoe', 'insDid', 'provStory', 'provDid', 'provAt', 'provWas', 'magna', 'magnaDid', 'magnaProv', 'magnaAt', 'magnaAft', 'lateSeen', 'lateDid', 'captDid', 'raiseSeen', 'vow', 'wants', 'graveWord', 'praetOffice', 'praetFree', 'tresFrom', 'tresOffice', 'tresGave', 'curiaClash', 'risingHeld', 'tl_rose_postumus', 'matchNo', 'libMind', 'decianPaper',
+  'stageAir', 'insKind', 'insFoe', 'insDid', 'provStory', 'provDid', 'provAt', 'provWas', 'magna', 'magnaDid', 'magnaProv', 'magnaAt', 'magnaAft', 'materThere', 'lateSeen', 'lateDid', 'captDid', 'raiseSeen', 'vow', 'wants', 'graveWord', 'praetOffice', 'praetFree', 'tresFrom', 'tresOffice', 'tresGave', 'curiaClash', 'risingHeld', 'tl_rose_postumus', 'matchNo', 'libMind', 'decianPaper',
   'lastWonWar', 'pythia', 'pythiaRead', 'pythiaSnap', 'pythiaLast', 'councilLast',
   'priceMan', 'priceHow', 'quotedDone', 'friendVotesWhy', 'ranAgainst', 'leaderOf', 'pact', 'amicusOf', 'boundMotion', 'boundTo', 'boundVote', 'tribuneWith', 'tribuneProv',
   'novicius', 'noviciusLegion', 'dies', 'diesAsked', 'orbisDid', 'orbisAt', 'orbisPuer', 'tutorFuit', 'tutorNomen', 'tutorHow', 'tutorDid', 'orbisCaesar', 'epistLecta', 'epistNova', 'libOwner',

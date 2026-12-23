@@ -346,8 +346,12 @@ function queueHospes(s: GameState, id: string): void {
   s.flags.abroadHospesYear = s.year; // at most one such offer a year, from any court
   // never a man the house knows already, under his own name or a longer label (R501: Estopeles, dead since 200 BC)
   const names = hostNames(s, id);
-  const fresh = names.filter((n) => !recordsNamed(s, id, n).length);
-  const c: Ctx = { pid: id, name: pick(s, fresh.length ? fresh : names) };
+  // (when every name is known, one is used again for another man only when nobody alive could have met the first: a guest
+  // your house had brought to Rome and housed wrote two years later as a stranger, R701b)
+  const unmet = names.filter((n) => !recordsNamed(s, id, n).length);
+  const fresh = unmet.length ? unmet : names.filter((n) => recordsNamed(s, id, n).every((x) => s.year - x.since > 90));
+  if (!fresh.length) return;
+  const c: Ctx = { pid: id, name: pick(s, fresh) };
   c.o = rollOpening(s, 'abroad_hospes', HOSPES_OPEN, c);
   s.pending.push({ eventId: 'abroad_hospes', ctx: c });
 }

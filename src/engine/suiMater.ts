@@ -33,6 +33,7 @@ ARC_DEFS.push({
   holds: (s, a) => !!s.people[a.w] && player(s).motherId === a.w && (a.st === 'mater_end' ? !s.people[a.w].alive && deadFor(s, s.people[a.w]) <= TOMB_LATEST : !!s.people[a.w].alive),
   turn: (s, a) => { // however far it had come, it ends at her grave
     if (s.people[a.w]?.alive || a.st === 'mater_end') return;
+    if (s.player.inRome) s.sflags.materThere = a.w; // he buried her himself, however long the scene waits for a free month
     a.st = a.did.length ? 'mater_end' : ''; a.at = s.stats.monthsPlayed + 1;
   },
 });
@@ -78,11 +79,11 @@ Object.assign(EVENTS, scenes(K, {
     image: '⚱', title: () => 'The Man at the Edge of the Crowd',
     text: (s) => {
       const known = chose(s, K, 'brother');
-      const m = M(s), n = m ? deadFor(s, m) : 0, late = n > 2;
-      const say = known ? (late ? 'He carried the bier when you were not there to, and nobody asked him by what right.' : 'He has carried the bier with you, on the other side, and nobody has asked him by what right.')
+      const m = M(s), n = m ? deadFor(s, m) : 0, there = !!m && s.sflags.materThere === m.id, late = n > 2 && !there;
+      const say = known ? (late ? 'He carried the bier when you were not there to, and nobody asked him by what right.' : (n > 1 ? 'He carried the bier with you, on the other side, and nobody asked him by what right.' : 'He has carried the bier with you, on the other side, and nobody has asked him by what right.'))
         : chose(s, K, 'lied') ? '"A bargeman told me that she was dead," he says. "I had been thinking of writing. I thought that perhaps she did not want to hear from me, since she never wrote." You look at the ground, and there is nothing written there either.'
           : chose(s, K, 'door', 'paid') ? 'He has put on a clean tunic, and has scrubbed his arms, and they are still blue.' : 'He does not come any nearer. He has the look of a man who has been told not to touch things.';
-      return `${late ? `You were not free on the ninth day. It is ${inWords(n)} months after the funeral that you go out to the tomb at last,` : 'On the ninth day after the funeral you go out to the tomb'} with the salt and the lentils and the wine. ${known ? 'Crescens is with you.' : 'There is a man standing on the other side of the road, on one leg.'} ${say}\n\nAmong your mother's things was a cloth, washed and folded, with a coin in the corner and his name on a scrap of wax. It is what was to have gone in the next basket.`;
+      return `${late ? `You were not free on the ninth day. It is ${inWords(n)} months after the funeral that you go out to the tomb at last,` : n > 1 ? `It is ${inWords(n)} month${n > 1 ? 's' : ''} since the funeral. You go out to the tomb again,` : 'On the ninth day after the funeral you go out to the tomb'} with the salt and the lentils and the wine. ${known ? 'Crescens is with you.' : 'There is a man standing on the other side of the road, on one leg.'} ${say}\n\nAmong your mother's things was a cloth, washed and folded, with a coin in the corner and his name on a scrap of wax. It is what was to have gone in the next basket.`;
     },
     options: [
       { label: 'Call him over, and pour the wine with him.', hint: () => 'Stress −5, popularity +2; dignitas −1: it is a public road, and your cousins are there', effect: (s) => { finish(s, K, 'kin'); return fx.join('He does it badly. So did your father. You divide the lentils, and he tells you what she used to say about you, all those years, over the basket', fx.stress(s, -5), fx.popularity(s, 2), fx.dignitas(s, -1)); } },

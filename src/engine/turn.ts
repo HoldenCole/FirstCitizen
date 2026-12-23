@@ -49,7 +49,7 @@ import { seasonMonthly } from './season';
 import { citizenshipMonthly } from './citizenship';
 import { allowance, allowanceLabel, heirMonthly } from './heir';
 import { religionMonthly } from './religion';
-import { imperialMonthly, postSalary } from './imperial';
+import { imperialMonthly, postSalary, yieldPost } from './imperial';
 import { contemporariesMonthly } from './contemporaries';
 import { republicBeats } from './republicBeats';
 import { arcsMonthly } from './arcs';
@@ -734,6 +734,10 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
     p.trial.waiting = 1;
     const next = absMonth(s) + 2;
     p.trial.year = Math.floor(next / 12); p.trial.month = next - p.trial.year * 12;
+  } else if (p.trial?.waiting && !away && !(defending && immuneFromTrial(s))) { // home again, or out of office: it is heard now
+    delete p.trial.waiting;
+    const due = absMonth(s) + 1;
+    p.trial.year = Math.floor(due / 12); p.trial.month = due - p.trial.year * 12;
   }
   if (p.trial?.playerRole === 'defendant' && isPrinceps(s)) p.trial = undefined; // a case begun against a private man lapses when he is Caesar
   if (p.trial && absMonth(s) >= p.trial.year * 12 + p.trial.month - 1 && !s.pending.some((e) => e.eventId === 'trial_day')) {
@@ -971,6 +975,7 @@ function enterOffice(s: GameState): void {
   inaugurate(s);
   consulsHeldBack(s); // 53 and 52 BC opened with nobody in the chairs
   const nowOffice = player(s).currentOffice;
+  yieldPost(s); // a post in Caesar's service is handed over before the new year's work begins
   if (wasOffice === 'praetor' || wasOffice === 'consul') {
     if (!s.player.command && !player(s).exiled) {
       const why = fieldBar(s);
@@ -1008,7 +1013,7 @@ function nameTheYear(s: GameState): void {
       if (chosen.id === s.playerId && !s.player.achievements.includes('princeps_senatus')) s.player.achievements.push('princeps_senatus');
     }
   }
-  log(s, `${marchYear(s.year) ? 'The Ides of March, and new consuls. The year is named' : 'A new year begins'}: ${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}${consulship(s) ? `, ${consulship(s)}` : ', with no consuls'}.`, s.magistrates.consul?.includes(s.playerId) ? 'good' : 'politics');
+  log(s, `${marchYear(s.year) ? 'The Ides of March, and new consuls. The year is named' : 'A new year begins'}: ${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}${consulship(s) ? `, ${consulship(s)}` : imperialNames(s) ? '' : ', with no consuls'}.`, s.magistrates.consul?.includes(s.playerId) ? 'good' : 'politics');
 }
 
 function newYear(s: GameState): void {

@@ -6,7 +6,7 @@ export interface Late {
   name: string; age: number; wife: string; child: string; childF: boolean; childAge: number; friend: string; steward: string;
   /** his rival: a man of about his own age, alive */
   rival: string; /** the choice he made in another of these scenes (0 to 2), or -1 */
-  did: (id: string) => number; senator: boolean; soldier: boolean; rich: boolean; pagan: boolean; emperor: boolean; year: number;
+  did: (id: string) => number; /** he has or had a child, of any age */ parent?: boolean; /** born somewhere else than Rome */ incomer?: boolean; senator: boolean; soldier: boolean; rich: boolean; pagan: boolean; emperor: boolean; year: number;
 }
 export interface LateScene { id: string; title: string; image: string; /** where it is played: ui/places.ts reads it */ place: string; from: number; to?: number; ok?: (l: Late) => boolean; rival?: true; child?: true; /** it comes back to a man who has lived another of them, so many months after it */ after?: [id: string, months: number]; beat: (l: Late) => Beat }
 const o = (say: string, then: string, g: Pick['g']): Pick => ({ say, then, g });

@@ -281,7 +281,7 @@ describe('choices that come back', () => {
 });
 
 it('in played lives the scenes come, a few a year at most, and nobody is flooded', () => {
-  for (const [sc, seed] of [['hannibal', 3], ['nero', 2]] as const) {
+  for (const [sc, seed] of [['hannibal', 3], ['nero', 4]] as const) {
     const s = createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background: 'nobilis', seed, scenario: sc });
     const at: number[] = [];
     const own = new Set([...SCENES.filter((id) => !['filius_proof', 'filius_table'].includes(id)), ...Object.keys(EVENTS).filter((x) => x.startsWith('echo_'))]);

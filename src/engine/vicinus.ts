@@ -743,19 +743,23 @@ function sonOfHis(s: GameState, c: Ctx): Exterus | undefined {
   const x = s.sflags.vicBoy ? s.exteri?.[s.sflags.vicBoy] : undefined;
   return x && x.at === 'house' && x.power === pid(c) && x.of === exterKey(pid(c), String(c.name)) ? x : undefined;
 }
+/** Whom else he greets there: your guest-friend among his people, unless that is his own father, who is at home (R701b). */
+const rememberTo = (s: GameState, c: Ctx): string => {
+  const f = s.foreign?.[pid(c)]?.friend;
+  return !f || f === String(c.name) ? '' : c.tie === 'son' && f === ofName(c) ? ', and takes your greeting home to his father' : ` and to ${f}`;
+};
 /** How he sees you off: to the last milestone, or (a late parting) out to the gate. */
 const seeOff = (c: Ctx): string => (Number(c.late) ? 'walks out with you to the gate' : 'rides with you to the last milestone');
 /** The parting in exile (R501): a visit to the town of your exile, a letter to your island, or a trader's word. */
 const exileBody = (s: GameState, c: Ctx): string => {
   const y = regard(s, c);
-  const f = s.foreign?.[pid(c)];
   const kid = sonOfHis(s, c);
   const boy = Number(c.hostage) ? ' The boy you took as a hostage went home to his people when your command ended.' : '';
   const son = kid ? ` His son ${kid.name} is still in your house in Rome, and he asks you to be a father to the boy until he is a man, exile or no exile.` : '';
   if (exileVisit(s, c)) {
     if (isHouseFriend(s, pid(c), String(c.name))) return `He stays a day and a night with you and embraces you at the parting, as old friends part: the half of the token your houses keep says the rest. Rome's sentence, he says, is Rome's business, not his.${boy}${son}`;
     if (tokenDue(s, c)) return `He stays a day and a night with you, and before he goes asks why your houses have never broken a token between them. He takes from his belt a little bronze token, two hands clasped, and holds it out to be broken between you: a man in exile, he says, has need of friends.${boy}${son}`;
-    return `He stays a day and a night with you, embraces you at the parting, and asks to be remembered to your house${f?.friend ? ` and to ${f.friend}` : ''}.${boy}${son}`;
+    return `He stays a day and a night with you, embraces you at the parting, and asks to be remembered to your house${rememberTo(s, c)}.${boy}${son}`;
   }
   if (y >= 0) {
     if (tokenDue(s, c)) return `He sends with it half of a little bronze token, two hands clasped, and asks you to keep it: when Rome lets you go home, his house and yours will know each other by it.${boy}${son}`;
@@ -777,7 +781,7 @@ const partBody = (s: GameState, c: Ctx): string => {
   if (c.tie && y >= 0) {
     if (isHouseFriend(s, pid(c), String(c.name))) return `${him}, ${tieWho(s, c)}, ${seeOff(c)} and embraces you at the parting, as old friends part: the half of the token your houses keep says the rest, and the next governor, he says, will have to earn what you were given.${boy}${son}`;
     if (tokenDue(s, c)) return `${him}, ${tieWho(s, c)}, ${seeOff(c)}, and at the parting asks why your houses have never broken a token between them. He takes from his belt a little bronze token, two hands clasped, and holds it out to be broken between you.${boy}${son}`;
-    return `${him}, ${tieWho(s, c)}, ${seeOff(c)} and embraces you at the parting, as old friends part, and asks to be remembered to your house${f?.friend ? ` and to ${f.friend}` : ''}.${boy}${son}`;
+    return `${him}, ${tieWho(s, c)}, ${seeOff(c)} and embraces you at the parting, as old friends part, and asks to be remembered to your house${rememberTo(s, c)}.${boy}${son}`;
   }
   if (y >= 0 && f?.friend === String(c.name)) return `${him}, your guest-friend, ${seeOff(c)} and embraces you at the parting: the next governor, he says, will have to earn what you were given.${boy}${son}`;
   if (y >= VIC_FRIEND && f?.friend) return `${him} ${seeOff(c)}, and asks to be remembered to your guest-friend among ${people(c)}, ${f.friend}.${boy}${son}`;

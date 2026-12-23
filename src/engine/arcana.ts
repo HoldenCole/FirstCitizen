@@ -25,13 +25,15 @@ function whoFor(s: GameState, a: Arcanum): string | undefined {
   const me = player(s), old = age(s, me), father = me.fatherId ? s.people[me.fatherId] : undefined;
   if ((a.from !== undefined && s.year < a.from) || (a.to !== undefined && s.year > a.to)) return undefined;
   if (isFreedman(s) || !hasAtrium(s) || meansOf(s) === 'poor' || old < 22 || old > 62 || (newToRome(s) && !ANYWHERE.has(a.id)) || (newHouse(s) && !NEW_HOUSE.has(a.id))) return undefined;
+  // these three turn on his father's face in his own: not for a son by adoption (R701b)
+  if (me.adoptedBy && (a.need === 'fatherless' || a.id === 'likeness')) return undefined;
   if (a.id === 'uncle' && !houseHasMasks(s)) return undefined; // his face hangs in the hall, in wax
   switch (a.need) {
     case 'fatherless': return father?.alive || !me.fatherId ? undefined : 'house';
     case 'wife': { const w = wifeNow(s); return w && age(s, w) >= 22 && age(s, w) <= 48 ? w.id : undefined; }
     case 'child': return smallChild(s)?.id;
     case 'slaves': return hasSlaves(s) ? 'house' : undefined;
-    case 'nurse': return hasSlaves(s) && old >= 28 ? 'house' : undefined;
+    case 'nurse': return hasSlaves(s) && old >= 28 && !(s.flags.fosterMet ?? 0) ? 'house' : undefined;
     default: return 'house';
   }
 }

@@ -153,6 +153,8 @@ const fmt = (n: number) => n.toLocaleString('en-US');
 const town = (c: Ctx) => String(c.town || 'the town');
 /** a barbarian hill-fort yields torques and cauldrons, not Greek marbles */
 const rough = (c: Ctx) => /hill-fort|fortified village|mountain|stronghold|fortress/.test(town(c));
+/** A town of the Jews keeps no images of its god: there is nothing there to crate (R701b). */
+export const godless = (name: string): boolean => /\bJew|Jerusalem|Judaea/.test(name);
 const provName = (c: Ctx) => PROVINCES[String(c.prov)]?.name ?? 'the province';
 const list = (...xs: string[]) => xs.filter(Boolean).join(', ');
 const kids = (s: GameState) => player(s).childrenIds.filter((id) => s.people[id]?.alive).length;
@@ -306,7 +308,7 @@ export function urbsCaptaMonthly(s: GameState): void {
   if (s.flags.urbsAt !== undefined && s.stats.monthsPlayed - s.flags.urbsAt < COOLDOWN) return;
   if (fell && chance(s, SPOLIA_CHANCE)) {
     s.flags.urbsAt = s.stats.monthsPlayed;
-    s.pending.push({ eventId: 'urbs_spolia', ctx: { town: fell, prov: cmd.province, how: 'siege' } });
+    if (!godless(fell)) s.pending.push({ eventId: 'urbs_spolia', ctx: { town: fell, prov: cmd.province, how: 'siege' } });
     return;
   }
   const v = recentVictory(s);
@@ -366,7 +368,7 @@ const EV: Record<string, EventDef> = {
           if (chance(s, heardOdds(s))) parts.push(heard(s));
           if (chance(s, CURSE_ODDS)) { remember(s, 'curse', c); parts.push('On the steps of the burning temple its priest calls down his gods and yours on you and your house.'); }
           chronicle(s, `gave ${town(c)} to his soldiers to sack`);
-          s.pending.unshift({ eventId: 'urbs_spolia', ctx: { town: town(c), prov: String(c.prov ?? ''), how: 'sack' } });
+          if (!godless(town(c))) s.pending.unshift({ eventId: 'urbs_spolia', ctx: { town: town(c), prov: String(c.prov ?? ''), how: 'sack' } });
           return fx.join(...parts);
         } },
       { label: 'Spare it, and take the sons of its leading men as hostages.',
@@ -397,7 +399,7 @@ const EV: Record<string, EventDef> = {
             remember(s, 'tomb', c);
           }
           chronicle(s, `wept over ${town(c)} as his soldiers went in`);
-          s.pending.unshift({ eventId: 'urbs_spolia', ctx: { town: town(c), prov: String(c.prov ?? ''), how: 'sack' } });
+          if (!godless(town(c))) s.pending.unshift({ eventId: 'urbs_spolia', ctx: { town: town(c), prov: String(c.prov ?? ''), how: 'sack' } });
           return fx.join(...parts);
         } },
     ],

@@ -19,11 +19,11 @@ for (const l of TENT_LIVES) ARC_DEFS.push({
   // the Mule is the first whom you get to know; then the man on the other side of you
   start: (s) => {
     const sol = s.player.soldier;
-    if (!sol || sol.bond < 15 || !arcOf(s, TENT)) return undefined;
+    if (!sol || sol.bond < 15 || sol.rank > 2 || !arcOf(s, TENT)) return undefined; // a centurion has a room of his own (R701b)
     const w = sol.comrades.find((n) => !taken(s).includes(n));
     return w ? { w, ev: 'contubernalis' } : undefined;
   },
-  holds: (s, a) => !!s.player.soldier?.comrades.includes(a.w) && !(l.id === 'boy' && a.did.length === l.scenes.length - 1 && s.player.soldier.rank >= 2), // he inspects the tin of a man below him
+  holds: (s, a) => !!s.player.soldier?.comrades.includes(a.w) && s.player.soldier.rank <= 2 && !(l.id === 'boy' && a.did.length === l.scenes.length - 1 && s.player.soldier.rank >= 2), // he inspects the tin of a man below him
 });
 // years later, a smell in a street: only when the man with the belt is dead (while he lives he comes himself: contubernales.ts)
 ARC_DEFS.push({
