@@ -58,3 +58,4 @@ html[data-still] :is(.curia-man, .curia-chief) { transition: none; } @media (pre
 .act-told { font-size: 1.05rem; line-height: 1.45; } .act-told p { margin: 0 0 0.4em; } .act-told .act-lead { font-size: 1.2rem; line-height: 1.35; } .act-told .fx { gap: 2px 34px; }
 .fly { position: fixed; z-index: 400; pointer-events: none; font: 600 1.05rem var(--body); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; text-shadow: 0 0 3px var(--paper), 0 0 3px var(--paper); } .fly.up { color: var(--good); } .fly.down { color: var(--bad); }
 @media (max-width: 720px) { .act-said { grid-template-columns: minmax(0, 1fr); padding-right: 0; } .act-pic { height: 104px; } }
+.ov-next .keep { white-space: nowrap; }

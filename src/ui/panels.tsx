@@ -162,7 +162,10 @@ export function goalLink(text: string): { at: number; words: string; tab: Tab } 
 }
 function Goal({ text }: { text: string }) {
   const l = goalLink(text);
-  return l ? <>{text.slice(0, l.at)}<button class="linkish" onClick={() => store.setTab(l.tab)}>{l.words}</button>{text.slice(l.at + l.words.length)}</> : <>{text}</>;
+  if (!l) return <>{text}</>;
+  // the bracket or stop beside the link stays with it at a line's end
+  const before = text.slice(0, l.at), after = text.slice(l.at + l.words.length), open = before.endsWith('(') ? '(' : '', shut = /^[).,;:]*/.exec(after)![0];
+  return <>{before.slice(0, before.length - open.length)}<span class="keep">{open}<button class="linkish" onClick={() => store.setTab(l.tab)}>{l.words}</button>{shut}</span>{after.slice(shut.length)}</>;
 }
 
 /** One line of how he stands: what it is called and what is said of it; the figure on pointing, or beside it where figures were asked for. */
