@@ -6,6 +6,7 @@ import type { ForeignPower, GameState, War } from './types';
 import { POWER_DEFS, footingIn, powerExists, rulerIn, strengthIn, type PowerDef, type Stance } from '../data/powers';
 import { HIST_BY_ID, type WarAlly } from '../data/histwars';
 import { peaceOver } from '../data/peaces';
+import { heirsHistory } from './timeline';
 
 /** The attitude each footing pulls a power towards, year by year (engine/foreign.ts drifts it there). */
 export const STANCE_TARGET: Record<Stance, number> = { ally: 60, client: 50, friend: 30, neutral: 0, wary: -20, hostile: -50, war: -80 };
@@ -47,8 +48,12 @@ export function rulerNow(s: GameState, id: string): string | undefined {
   const f = s.foreign?.[id];
   if (f?.ruler && (f.rulerUntil === undefined || s.year <= f.rulerUntil)) return f.ruler;
   const def = POWER_DEFS[id];
-  return def ? rulerIn(def, s.year)?.name : undefined;
+  const r = def && rulerIn(def, s.year);
+  return r && !(r.from >= -42 && r.from <= 14 && ROME_MADE.has(id) && !heirsHistory(s)) ? r.name : undefined;
 }
+/** Thrones that Antony, Octavian and Augustus filled (Herod, Amyntas, Archelaus, Tigranes). Where Caesar lost his war or
+ *  outlived the Ides none of those men gave them away, and the game names no king there rather than one of theirs. */
+const ROME_MADE = new Set(['judaea', 'galatians', 'cappadocia', 'armenia', 'mauri', 'commagene', 'bosporus']);
 
 /** The great wars of data/histwars.ts, by the power each is fought against (they carry their own names: "Hannibal of
  *  Carthage", "King Decebalus of Dacia"); the Cimbri and the Batavians' German allies count as the Germans. */
