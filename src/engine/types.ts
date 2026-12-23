@@ -597,7 +597,7 @@ export interface PlayerState {
   /** serving abroad on a governor's staff */
   staffPost?: StaffPost;
   /** an appointment from the Princeps (see engine/imperial.ts) */
-  post?: { id: string; since: number; until: number; merit: number; province?: string };
+  post?: { id: string; since: number; until: number; merit: number; province?: string; /** he has been told that his record is full */ praised?: boolean };
   postsHeld?: string[];
   /** months since last salutatio etc. */
   inRome: boolean;

@@ -994,7 +994,7 @@ export function AnnalsView({ s }: { s: GameState }) {
 
 /** What really happened (R705): the scenes he has lived through that an ancient writer tells, with the writer, and where the
  *  game goes its own way. Only what is behind him is here, so that it gives nothing away. */
-function WhatHappened({ s }: { s: GameState }) {
+export function WhatHappened({ s }: { s: GameState }) {
   const [all, setAll] = useState(false);
   const rows = [...(s.noted ?? [])].reverse();
   if (!rows.length) return null;
@@ -1002,7 +1002,7 @@ function WhatHappened({ s }: { s: GameState }) {
   return (
     <>
       <Section title="What Really Happened" latin="Fontes" />
-      <p class="small muted">The scenes you have lived through that come from an ancient writer, and what the game made up. What is still to come is not here.</p>
+      <p class="small muted">The scenes you have lived through that come from an ancient writer, and what the game made up. {s.gameOver ? '' : ' What is still to come is not here.'}</p>
       <dl class="card fontes">
         {shown.map((n) => {
           const x = sourceOf(n.id);

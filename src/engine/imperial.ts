@@ -1041,15 +1041,16 @@ ACTIONS.push(
   },
   {
     id: 'post_duty', name: 'Attend to Your Post', category: 'office',
-    descNow: (s) => (s.year < -27 ? 'Inspections, reports, judgements, and endless letters to Rome.' : 'Inspections, reports, judgements, the endless correspondence with the Palatine.') + ' Merit decides how you are remembered when the post ends.',
+    descNow: (s) => (s.year < -27 ? 'Inspections, reports, judgements, and endless letters to Rome.' : s.year >= 284 ? 'Inspections, reports, judgements, the endless correspondence with the court.' : 'Inspections, reports, judgements, the endless correspondence with the Palatine.') + ' Merit decides how you are remembered when the post ends.',
     desc: 'Inspections, reports, judgements, the endless correspondence with the Palatine. Merit decides how you are remembered when the post ends.',
     visible: (s) => !!s.player.post,
     run: (s) => {
       const def = POST_BY_ID[s.player.post!.id];
       const m = merit(s, 9 + Math.round(stat(player(s), def.kind === 'military' ? 'martial' : 'stewardship') / 3));
       // once your record is spotless, the work still earns you something: the Princeps hears of it
-      const pr = reigning(s);
-      const extra = m ? '' : pr ? (addOpinion(pr, 2), `Your record is already spotless; ${s.year < -27 ? 'the men about him notice' : 'the Palatine notices'} (${shortName(pr)}'s opinion +2)`) : fx.dignitas(s, 1);
+      const pr = reigning(s), first = !m && !s.player.post!.praised; // said once in a post, and after that only the figure
+      if (first) s.player.post!.praised = true;
+      const extra = m ? '' : pr ? (addOpinion(pr, 2), first ? `There is no more to be written on your sheet, and ${s.year < -27 ? 'the men about him have' : s.year >= 284 ? 'the court has' : 'the Palatine has'} noticed (${shortName(pr)}'s opinion +2)` : `${shortName(pr)}'s opinion +2`) : fx.dignitas(s, 1);
       return fx.join(dutyLine(s, DUTY[def.id] ?? DUTY[def.kind] ?? DUTY.city), m, extra, fx.stress(s, 3));
     },
   },

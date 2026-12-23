@@ -18,7 +18,7 @@ import { Modal } from './common';
 import { LifeStrip } from './lifeStrip';
 import { Procession } from './scenes';
 import { Plate, Words } from './stage';
-import { Annals, CopyText } from './panels';
+import { Annals, CopyText, WhatHappened } from './panels';
 import { store } from './store';
 
 /** What the picture of the empty hall is drawn from. */
@@ -30,10 +30,10 @@ export function endView(s: GameState): StageView {
 }
 
 export function HouseEnd({ s }: { s: GameState }) {
-  const [annals, setAnnals] = useState(false), g = s.gameOver!, told = highPoints(s), dead = s.people[s.playerId], plain = !!g.cause && !g.title;
+  const [page, setPage] = useState<'life' | 'annals' | 'true'>('life'), annals = page === 'annals', g = s.gameOver!, told = highPoints(s), dead = s.people[s.playerId], plain = !!g.cause && !g.title;
   const body = useRef<HTMLDivElement>(null);
   // the annals open above the button that asked for them, on a narrow page far above: go to where they begin
-  useEffect(() => { if (annals) body.current?.querySelector('.st-text')?.scrollIntoView({ block: 'start' }); }, [annals]);
+  useEffect(() => { if (page !== 'life') body.current?.querySelector('.st-text')?.scrollIntoView({ block: 'start' }); }, [page]);
   const left = legacyLines(s), abroad = abroadLegacy(s);
   return (
     <Modal size="stage">
@@ -52,8 +52,8 @@ export function HouseEnd({ s }: { s: GameState }) {
             </div>
           </div>
           <div class="st-body" ref={body}>
-            <Words key={annals ? 'annals' : 'life'}>
-              {annals ? <Annals s={s} /> : <>
+            <Words key={page}>
+              {annals ? <Annals s={s} /> : page === 'true' ? <WhatHappened s={s} /> : <>
                 {dead && <LifeStrip s={s} dead={dead} last={age(s, dead)} />}
                 {plain && deathTold(s, g.cause!).split('\n\n').map((p, i) => <p key={i}>{p}</p>)}
                 {dead && !dead.alive && lifeTold(s).map((p, i) => <p key={`l${i}`}>{p}</p>)}
@@ -67,7 +67,8 @@ export function HouseEnd({ s }: { s: GameState }) {
               <Procession s={s} />
               <div class="st-ways">
                 <button class="btn primary" data-first onClick={() => { store.saveNow(); store.wantsNew = true; store.setGame(undefined); }}>Begin a new house</button>
-                <button class="btn small" onClick={() => setAnnals(!annals)}>{annals ? 'Close the annals' : 'Read the annals of the house'}</button>
+                <button class="btn small" onClick={() => setPage(annals ? 'life' : 'annals')}>{annals ? 'Close the annals' : 'Read the annals of the house'}</button>
+                {s.noted?.length ? <button class="btn small" onClick={() => setPage(page === 'true' ? 'life' : 'true')}>{page === 'true' ? 'Back to his life' : 'What really happened'}</button> : null}
                 <button class="btn small" onClick={() => { store.saveNow(); store.wantsNew = false; store.setGame(undefined); }}>Title</button>
                 {dead && <CopyText text={() => lastPageText(s)} label="Copy this page as text" file="life.txt" />}
               </div>
