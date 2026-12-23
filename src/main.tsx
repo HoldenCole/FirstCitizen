@@ -17,6 +17,7 @@ import './ui/oratio.css';
 import './ui/honos.css';
 import './ui/field.css';
 import './ui/ring.css';
+import './ui/circus.css';
 import { applyLook, store } from './ui/store';
 import { watchInput } from './ui/keys';
 

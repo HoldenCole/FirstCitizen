@@ -5,6 +5,7 @@
 import type { GameState } from './types';
 import { ACTIONS, growthChance, notInRome } from './actions';
 import { chance, pick } from './rng';
+import { isWard } from './childState';
 import { startRace } from './raceState';
 import './race';
 import * as fx from './effects';
@@ -53,9 +54,9 @@ ACTIONS.push(
     },
   },
   {
-    id: 'go_races', name: 'A Day at the Races', category: 'social',
+    id: 'go_races', name: 'A Day at the Races', category: 'social', // a boy has it only while the races are played (quadrigae.ts)
     desc: 'A day of races in the Circus Maximus, the crowd roaring for its favourites. Back a team, and bet if you like. Once a month.',
-    visible: grownUp, blocked: (s) => notInRome(s) ?? once(s, 'raceMonth'),
+    visible: (s) => (isWard(s) ? !!s.plays : grownUp(s)), blocked: (s) => notInRome(s) ?? once(s, 'raceMonth'),
     arg: {
       kind: 'route', label: 'Back which team, with how much?',
       options: (s) => COLOURS.flatMap((c) => [0, ...BETS].map((b) => ({

@@ -1091,7 +1091,7 @@ id: 'intro', image: '🏛', title: () => 'The Toga of Manhood',
   },
   chariot_races: {
     id: 'chariot_races', image: '🏇', title: () => 'Day at the Circus',
-    weight: (s) => (s.player.inRome && circusGames(s) ? 5 : 0), cooldown: 8,
+    weight: (s) => (!s.plays && s.player.inRome && circusGames(s) ? 5 : 0), cooldown: 8,
     text: (s) => `The whole city is at the Circus Maximus for the ${circusGames(s) ?? 'games'}. ${colours(s)[2]} Your companions urge you to wager.`,
     options: [
       { label: 'Bet 1,000.', hint: () => '48%: +1,000 denarii; otherwise −1,000 denarii', labelFn: (s) => `Bet 1,000 denarii on the ${colours(s)[0]}.`, effect: (s) => { const who = `the ${colours(s)[0]}`; startRace(s, { ...fourTeams(s, who), who, p: 0.48, stake: 1000, gain: 1000 }); return 'The man with the tablets has your name down before you have finished saying it. The trumpet goes'; } },

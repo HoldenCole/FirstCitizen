@@ -4,15 +4,18 @@ import { scheduleTrial, trialChance } from './courts';
 import { openContio, openCourt, openCuria } from './oratio';
 import type { GameState } from './types';
 import { beginBattle } from './battle';
+import { setColour } from './circus';
+import { KNOWN, openCircus, stable } from './quadrigae';
 import { giveCommand } from './military';
 import { age, player } from './util';
 
-export type SampleId = 'acies' | 'ranks' | 'curia' | 'court' | 'contio';
+export type SampleId = 'acies' | 'ranks' | 'curia' | 'court' | 'contio' | 'circus';
 export const SAMPLES: readonly { id: SampleId; name: string; say: string }[] = [
   { id: 'acies', name: 'The battle', say: 'command two legions against Hannibal' },
   { id: 'ranks', name: 'The front rank', say: 'one shield in the line, in Spain' },
   { id: 'curia', name: 'The Senate', say: 'win three hundred men for the land law' },
   { id: 'court', name: 'The court', say: 'fifty jurors, and your name at stake' },
+  { id: 'circus', name: 'The Circus', say: 'four teams, seven laps, and your money' },
   { id: 'contio', name: 'The Rostra', say: 'ask the crowd for the praetorship' },
 ];
 
@@ -41,9 +44,20 @@ function battle(id: 'acies' | 'ranks', seed: number): GameState {
   return s;
 }
 
+/** A race under Nero, for a man of the Greens who has been there often enough to know half of the drivers. */
+function circus(seed: number): GameState {
+  const s = createNewGame({ praenomen: 'Marcus', nomen: 'Volumnius', background: 'nobilis', seed, scenario: 'nero' });
+  s.pending = []; s.player.money = 20000; s.month = 5; s.plays = 1;
+  setColour(s, 'green');
+  stable(s).men.forEach((d, i) => { if (i % 2) d.sure = KNOWN; });
+  openCircus(s);
+  return s;
+}
+
 /** The scene, already begun; undefined when no opponent could be found in this Rome. */
 export function sampleGame(id: SampleId, seed: number): GameState | undefined {
   if (id === 'acies' || id === 'ranks') return battle(id, seed);
+  if (id === 'circus') return circus(seed);
   const s = createNewGame({ praenomen: 'Marcus', nomen: 'Volumnius', background: 'nobilis', seed, scenario: 'gracchi', startAge: 16 });
   const pc = player(s);
   s.pending = [];

@@ -1,4 +1,6 @@
 import { openContio } from '../engine/oratio';
+import { settleTold } from '../engine/race';
+import { toCircus } from './circusGame';
 import { shutIn } from '../engine/malaTempora';
 import { WHY_SHORT } from '../data/malaTempora';
 import { sentences } from '../engine/brevis';
@@ -465,8 +467,10 @@ const lastMonth = (s: GameState) => done.filter((d) => d.mk === monthKey(s, 1));
 export function runAction(s: GameState, a: ActionDef, arg?: string, from?: { list: string; at: number }) {
   // a candidate's one great speech from the Rostra is given, bench by bench, unless he wants it settled (ui/oratio.tsx)
   if (a.id === 'speech_rostra' && store.prefs.games === 'play' && !actionBlocked(s, a) && openContio(s)) { s.player.actionsLeft -= a.ap ?? 1; store.commit(); return; }
+  if (a.id === 'go_races' && toCircus(s)) return; // the races are played (ui/circusGame.tsx)
   const before = s.player.actionsLeft;
-  const text = performAction(s, a.id, arg);
+  let text = performAction(s, a.id, arg);
+  if (a.id === 'go_races') text = [settleTold(s), text].filter(Boolean).join(' '); // ...or told out at once
   if (s.player.actionsLeft < before) { done.push({ mk: monthKey(s), id: a.id, arg }); if (done.length > 40) done.splice(0, done.length - 40); }
   // what you did opens a talk: the talk is the answer, and the line about the month stays in the log
   // a talk follows it: the scene comes first, and what the hour was worth is read when the talk is over
@@ -521,7 +525,7 @@ function ActionDetail({ s, a, onAct }: { s: GameState; a: ActionDef; onAct: () =
       <div class="decision-foot">
         {cost > 0 && <span class="tag gold">{coins(cost)} den.</span>}
         {odds !== undefined && !why && <span class={`tag ${oddsClass(odds)}`}>{pct(odds)} success</span>}
-        <button class="btn small primary" style={{ marginLeft: 'auto' }} disabled={!!why} onClick={onAct}>{a.arg ? `${a.arg.label.replace(/[?…:]+$/, '')}…` : 'Do it'}</button>
+        <button class="btn small primary" style={{ marginLeft: 'auto' }} disabled={!!why} onClick={onAct}>{a.arg && !(a.id === 'go_races' && s.plays) ? `${a.arg.label.replace(/[?…:]+$/, '')}…` : 'Do it'}</button>
       </div>
     </div>
   );
@@ -577,7 +581,7 @@ export function Actions({ s }: { s: GameState }) {
   const act = (a: ActionDef) => {
     const el = sel?.el; setSel(null);
     from.current = { list: el?.dataset.best ? 'best' : a.category, at: el ? Math.max(0, [...(el.closest('.act-list')?.querySelectorAll('.act-row') ?? [])].indexOf(el)) : 0 };
-    if (a.arg) setPicking(a); else runAction(s, a, undefined, from.current);
+    if (a.arg && !(a.id === 'go_races' && s.plays)) setPicking(a); else runAction(s, a, undefined, from.current);
   };
   const told = store.deed?.list === 'best' && store.deed.mk === deedMonth(s);
   const pick = (a: ActionDef) => (el: HTMLElement) => setSel(sel && sel.a.id === a.id && sel.el === el ? null : { a, el });

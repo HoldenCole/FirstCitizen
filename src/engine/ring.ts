@@ -135,10 +135,12 @@ export function everyDeed(s: GameState): Def[] {
 }
 const optionsOf = (s: GameState, spec: ActionArgSpec | undefined): ReturnType<ActionArgSpec['options']> => { if (!spec) return []; try { return spec.options(s); } catch { return []; } };
 
+/** played on the spot, with nothing to choose beforehand (quadrigae.ts) */
+const played = (s: GameState, a: ActionDef): boolean => a.id === 'go_races' && !!s.plays;
 function deedOf(s: GameState, x: Def): Deed {
   if (x.kind === 'act') {
     const a = x.a, why = actionBlocked(s, a), opts = why || !a.arg ? [] : optionsOf(s, a.arg);
-    return { kind: 'act', id: a.id, name: actionName(s, a), why: why ?? (a.arg && !opts.some((o) => !o.disabled) ? opts[0]?.disabled ?? 'Nothing to choose from now.' : null), cost: a.cost?.(s) ?? 0, influence: 0, ap: a.ap ?? 1, odds: why || a.arg ? undefined : a.odds?.(s), about: a.gain?.(s) ?? actionDesc(s, a), pick: !!a.arg, grave: GRAVE.has(a.id) };
+    return { kind: 'act', id: a.id, name: actionName(s, a), why: why ?? (a.arg && !opts.some((o) => !o.disabled) ? opts[0]?.disabled ?? 'Nothing to choose from now.' : null), cost: a.cost?.(s) ?? 0, influence: 0, ap: a.ap ?? 1, odds: why || a.arg ? undefined : a.odds?.(s), about: played(s, a) ? 'Seven laps, a few men you come to know, and your money. Once a month.' : a.gain?.(s) ?? actionDesc(s, a), pick: !!a.arg && !played(s, a), grave: GRAVE.has(a.id) };
   }
   const d = x.a, why = decisionBlocked(s, d), c = d.cost?.(s) ?? {}, odds = why ? undefined : d.odds?.(s);
   return { kind: 'dec', id: d.id, name: decisionName(s, d), why, cost: c.money ?? 0, influence: c.influence ?? 0, ap: 0, odds: odds !== undefined && odds >= 0 ? odds : undefined, about: decisionDesc(s, d), pick: !!d.arg, grave: d.group !== 'regular' || !!d.once };

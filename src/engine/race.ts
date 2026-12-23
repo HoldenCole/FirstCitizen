@@ -4,7 +4,7 @@
 // cut them (Dio 77.10); "shipwrecks" at the posts (Pliny, Natural History 7.186 for a Red's funeral); Ovid's place beside a
 // girl, with somebody's knees in her back (Amores 3.2); Pliny the Younger on men who love a rag of colour (Letters 9.6).
 import type { GameState } from './types';
-import { EVENTS, type EventOption } from './events';
+import { EVENTS, resolveEvent, type EventOption } from './events';
 import { BOOK, finish, nextLap, NEW_BET, raceLook, SALE, SHOUT } from './raceState';
 import * as fx from './effects';
 
@@ -100,3 +100,10 @@ EVENTS.race_end = {
       effect: (s, c) => (!Number(c.stake) ? 'You are hoarse, and there is sand in your shoes, and nobody has asked you for anything since noon' : Number(c.won) ? fx.join('He pays in small silver, on purpose, and you have to carry it home in your cloak', fx.money(s, Number(c.gain))) : fx.join('He says that it was very bad luck. He says it to everybody', fx.money(s, -Number(c.stake)))) },
   ],
 };
+
+/** For whoever wants no scenes of it: the race told out at once, with nothing more laid or sold. */
+export function settleTold(s: GameState): string {
+  let said = '';
+  for (let i = 0; i < 4 && /^race_/.test(s.pending[0]?.eventId ?? ''); i++) { const pe = s.pending[0], end = pe.eventId === 'race_end' ? `${String(pe.ctx.line).replace(/[.\s]+$/, '')}. ` : '', r = resolveEvent(s, 0); if (end) said = end + r; }
+  return said;
+}
