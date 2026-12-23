@@ -48,7 +48,7 @@ function mine(s: GameState): State | undefined {
 }
 
 /** May it happen to him today? */
-function fits(s: GameState, f: Fors, role = whoNow(s).role): boolean { return (f.who ?? ALL_MEN).includes(role) && (!f.when || f.when(s)); }
+export function fits(s: GameState, f: Fors, role = whoNow(s).role): boolean { return (f.who ?? ALL_MEN).includes(role) && (!f.when || f.when(s)); }
 const heardBefore = (s: GameState, id: string): number => [1, 0.3, 0.15][Math.min(2, s.heard?.[`fo:${id}`] ?? 0)];
 /** Everything that could come this month, with its chance in hundredths. */
 export function openNow(s: GameState): [Fors, number][] {
@@ -71,7 +71,7 @@ function come(s: GameState, st: State, f: Fors, c: Ctx): void {
   st.win = m;
   s.quies?.at.push(s.year * 12 + s.month); // the small old scenes rest after it, as after one of their own
 }
-const castFor = (s: GameState, f: Fors, more: Ctx = {}): Ctx | undefined => {
+export const castFor = (s: GameState, f: Fors, more: Ctx = {}): Ctx | undefined => {
   const c = f.cast ? f.cast(s) : {}; if (!c) return undefined;
   return { w: Math.round(scale(s) * 100) / 100, ...c, ...more };
 };

@@ -2,9 +2,15 @@
 // (engine/fortuna.ts), so that a soldier's sets and a senator's are both there whichever he becomes.
 import type { Fors } from './types';
 import { COMMON } from './common';
+import { DOMUS } from './domus';
+import { PECUNIA } from './pecunia';
+import { SENATOR } from './senator';
 
 export const FILES: Record<string, Fors[]> = {
   common: COMMON,
+  senator: SENATOR,
+  pecunia: PECUNIA,
+  domus: DOMUS,
 };
 export const FORTUNA: Fors[] = Object.values(FILES).flat();
 export const FORS: Record<string, Fors> = Object.fromEntries(FORTUNA.map((f) => [f.id, f]));

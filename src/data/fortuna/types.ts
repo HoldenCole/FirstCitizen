@@ -181,3 +181,26 @@ export function lose(s: GameState, thing: string): string { const f = mem(s); if
 /** what comes of it, after so many months: an event (with `p: 0`, or any other) that then comes for certain if its `when` holds.
  *  `c` goes on to it, with the people in it */
 export function later(s: GameState, id: string, inMonths: number, c?: Ctx): string { const f = mem(s); if (f) (f.due ??= []).push({ id, at: s.stats.monthsPlayed + inMonths, ...(c ? { c } : {}) }); return ''; }
+
+// ————— short words for the files of events —————
+/** an answer that is certain, and one that is a risk; `more` for cost and block */
+export function sure(say: ForsOpt['say'], good: ForsOpt['good'], more: Partial<ForsOpt> = {}): ForsOpt { return { say, good, ...more }; }
+export function risk(say: ForsOpt['say'], p: number | ForsOpt['p'], good: ForsOpt['good'], bad: NonNullable<ForsOpt['bad']>, more: Partial<ForsOpt> = {}): ForsOpt { return { say, p: typeof p === 'number' ? luck(p) : p, good, bad, ...more }; }
+export function costs(base: number): Partial<ForsOpt> { return { cost: (_s, c) => sum(c, base) }; }
+export function j(...parts: string[]): string { return fx.join(...parts); }
+export function pop(s: GameState, d: number): string { return fx.popularity(s, d); }
+export function dig(s: GameState, d: number): string { return fx.dignitas(s, d); }
+export function inf(s: GameState, d: number): string { return fx.influence(s, d); }
+export function str(s: GameState, d: number): string { return fx.stress(s, d); }
+export function hp(s: GameState, d: number): string { return fx.health(s, d); }
+export function cl(s: GameState, d: number): string { return fx.clients(s, d); }
+/** money that comes in or goes, in keeping with his fortune */
+export function coin(s: GameState, c: Ctx, base: number): string { return fx.money(s, base < 0 ? -sum(c, -base) : sum(c, base)); }
+export function skill(s: GameState, k: StatKey, d = 1): string { return fx.improve(s, k, d); }
+/** a set: its name, for whom it is, and its five to eight events */
+export function group(name: string, base: (s: GameState) => boolean, list: Omit<Fors, 'set'>[]): Fors[] { return list.map((f) => ({ ...f, set: name, when: (s) => base(s) && (!f.when || f.when(s)) })); }
+/** the same man all through a set, once `later` has carried him on; otherwise a great man of this kind */
+export function man(from = -100, to = 100): (s: GameState) => Ctx | undefined { return (s) => { const m = greatMan(s, from, to); return m && { who: m.id }; }; }
+/** he has fields of some kind */
+export function land(s: GameState): boolean { return !s.player.soldier && owns(s, 'farm', 'olive', 'vineyard', 'latifundium', 'villa'); }
+export function side(s: GameState, f: 'optimates' | 'populares' | 'moderates', d: number): string { return fx.standing(s, f, d); }
