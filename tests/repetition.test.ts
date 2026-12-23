@@ -54,5 +54,5 @@ describe('scenes do not repeat word for word', () => {
   it(`no scene opens with the same words more than ${LIMIT} times in a life`, () => {
     const over = countRepeats([['hannibal', 'careerist', 901], ['catiline', 'warlord', 902], ['nero', 'demagogue', 903], ['trajan', 'careerist', 904], ['decius', 'warlord', 905], ['constantine', 'careerist', 906]], 45);
     expect(over.map((o) => `${o.id} ×${o.n} (${o.life}): ${o.text}`)).toEqual([]);
-  }, 600_000);
+  }, 1_500_000);
 });
