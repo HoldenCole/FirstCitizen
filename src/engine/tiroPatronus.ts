@@ -119,14 +119,15 @@ function fresh(s: GameState, key: string, n: number, keep: number, ok: (i: numbe
 // ——— Who will take you ———
 
 /** Living consulars and praetorians in Rome (not out governing a province), who do not dislike you: the action's picker. */
-export function candidates(s: GameState): Person[] {
+/** `had`: those he was offered before and did not take. They are not offered again, but for the man he has followed since (R728). */
+export function candidates(s: GameState, had: readonly string[] = []): Person[] {
   const pc = player(s);
   const ok = Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && p.senator && !p.exiled && p.id !== s.playerId && !s.families[p.familyId]?.isPlayer
     && p.offices.some((o) => o.office === 'consul' || o.office === 'praetor') && p.id !== s.princepsId && p.id !== s.sflags.pretender && inRomeNow(s, p) && !stateEnemy(s, p)
     && age(s, p) < 78 && p.opinion > -10 && (s.families[p.familyId]?.relation ?? 0) > -20 && p.familyId !== s.sflags.nemesis);
   const score = (p: Person) => (p.faction === pc.faction ? 30 : 0) + (s.families[p.familyId]?.relation ?? 0) * 0.5 + p.opinion * 0.5
     + (hasHeld(p, 'consul') ? 10 : 0) + (s.families[p.familyId]?.alliance ? 15 : 0) + p.dignitas / 50 + (p.id === s.sflags.prodigyPatron ? 40 : 0);
-  const sorted = ok.sort((a, b) => score(b) - score(a) || (a.id < b.id ? -1 : 1));
+  const sorted = ok.filter((p) => !had.includes(p.id) || followedOf(s)[p.id]).sort((a, b) => score(b) - score(a) || (a.id < b.id ? -1 : 1));
   // the man you have followed most is offered first; a save from before the months were counted by name offers the one who
   // thinks best of you
   const mine = followedMost(s, sorted);
@@ -332,12 +333,10 @@ export function tiroPatronusMonthly(s: GameState): void {
   const a = age(s, pc);
   if (a < TIRO_MIN_AGE || !mayFollow(s)) return;
   if (waits(s, 'tiro') || (s.flags.tiroNext !== undefined && s.stats.monthsPlayed < s.flags.tiroNext)) return;
-  const men = candidates(s);
-  if (!men.length) return;
-  // the same three men are not offered twice: he can still ask one himself (R728)
-  const three = men.map((m) => m.id).sort().join();
-  if (s.sflags.tiroThree === three) return;
-  s.sflags.tiroThree = three;
+  // the same men are not offered twice: he can still ask one himself (R728)
+  const had = (s.sflags.tiroThree ?? '').split(',').filter(Boolean), men = candidates(s, had);
+  if (!men.some((m) => !had.includes(m.id))) return;
+  s.sflags.tiroThree = [...new Set([...had, ...men.map((m) => m.id)])].join();
   // the first opening says the toga is a few weeks old: only while it is (Round 530)
   const ctx: Ctx = { o: fresh(s, 'tiroPickOpen', 3, 1, (i) => i !== 0 || togaNew(s)), fol: followedMonths(s), folN: men[0] ? followedOf(s)[men[0].id] ?? 0 : 0 };
   men.forEach((m, i) => { ctx[`m${i}`] = m.id; });
@@ -485,7 +484,7 @@ const EV: Record<string, EventDef> = {
       return `${PICK_OPEN[oi === 0 && !togaNew(s) ? 2 : oi]}${lost}${dad}${fol}\n\n${men.length > 1 ? 'These would take you:' : 'One man would take you:'}\n${list}\n\nHe would set you a task each season, until you are ${GRADUATE_AGE}.`;
     },
     options: [pickOption(0), pickOption(1), pickOption(2),
-      { label: 'Thank them, and make your own way for now.', hint: () => `No patron; the offer comes again in ${ASK_AGAIN} months`, effect: (s) => { s.flags.tiroNext = s.stats.monthsPlayed + ASK_AGAIN; return 'You thank them all. The Forum is wide, and you will find your own way across it.'; } }],
+      { label: 'Thank them, and make your own way for now.', hint: () => `No patron; other men may offer in ${ASK_AGAIN} months`, effect: (s) => { s.flags.tiroNext = s.stats.monthsPlayed + ASK_AGAIN; return 'You thank them all. The Forum is wide, and you will find your own way across it.'; } }],
   },
 
   tiro_t_notes: task('tiro_t_notes', '📜', (s, c) => `${shortName(P(s, c))} in Court`, (s) => `He is pleading a case ${republic(s) ? (inUse('jury', s.year) ? 'in the Forum, before the praetor\'s tribunal and the benches of the jurors' : 'in the Forum, before the praetor\'s tribunal, with the crowd standing round') : s.year >= -46 ? 'in the Basilica Julia before the Hundred Men' : 'before the Hundred Men in the Forum, where a spear planted before the benches marks the court'}, and he wants you on the bench behind him with tablets and a stylus.`, [

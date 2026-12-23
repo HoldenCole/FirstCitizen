@@ -170,7 +170,7 @@ describe('many lives', () => {
     }
     try {
       const t0 = Date.now();
-      SCENARIOS.forEach((sc, i) => { if (Date.now() - t0 < 45_000) simulate((['careerist', 'random', 'demagogue'] as const)[i % 3], (['nobilis', 'patrician', 'plebs'] as const)[i % 3], 5370 + i, 12 * 12, sc.id); });
+      SCENARIOS.forEach((sc, i) => { if (Date.now() - t0 < 45_000 || told <= 50) simulate((['careerist', 'random', 'demagogue'] as const)[i % 3], (['nobilis', 'patrician', 'plebs'] as const)[i % 3], 5370 + i, 12 * 12, sc.id); });
     } finally { for (const u of undo) u(); }
     expect(wrong).toEqual([]);
     expect(told).toBeGreaterThan(50);

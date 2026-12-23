@@ -147,6 +147,7 @@ describe('those nearest to you', () => {
     expect(s.player.money).toBe(cash - WANTS.nurse.give!.cost!);
     expect(mindOf(s, w).had).toEqual(['nurse']);
     expect(nearLines(s, w)!.said.some((x) => x.text.includes('freed her old nurse'))).toBe(true);
+    s.pending = []; // the evening after the gift is a scene of its own
     m.want = 'villa'; m.told = 1;
     performAction(s, 'near_promise', w.id);
     const before = w.opinion;

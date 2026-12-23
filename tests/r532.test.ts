@@ -65,7 +65,7 @@ it('festivals at "only when I choose" never come as a scene on their own, not ev
 it('the night before the vote: every election, close races, or never', () => {
   const eve = (lv: 'more' | 'normal' | 'less', seen: boolean) => {
     const s = adult(41);
-    s.people[s.playerId].dignitas = 90; s.player.popularity = 50; s.player.clients = 60; // a man with a chance: a hopeless race is one line (R558)
+    s.people[s.playerId].dignitas = 20; s.player.popularity = 30; s.player.clients = 10; // a man with a chance, and no more than that: a hopeless race is one line (R558), a won one is slept through
     setSceneLevel(s, 'eve', lv);
     if (seen) s.flags.eveSeen = 1;
     s.player.candidacy = { office: 'quaestor', year: s.year, effort: 10, spent: 0, endorsements: [] };

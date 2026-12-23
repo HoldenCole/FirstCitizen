@@ -183,7 +183,7 @@ const DAY: Record<string, PlaceId> = Object.fromEntries((Object.entries({
   arena: ['Swords, While They Last', 'A Praetor Pays', 'The Noon Show', 'The Aedile\'s Leopards', 'Fewer Lions'],
   yard: ['The Man Who Went Home', 'The Town Will Have to Pay', 'The Rent in Arrears', 'Fifty Where There Were Five', 'Friends of the Emperor'],
   farm: ['The Order to Burn', 'The Surveyor\'s Rope', 'Heads and Yokes', 'What a Great Man Does All Day'],
-  desk: ['The Anteroom', 'Every Fifth Year, in Gold', 'One in Twenty', 'What Have You?', 'A Gift of Gold'],
+  desk: ['The Anteroom', 'Every Fifth Year, in Gold', 'One in Twenty', 'Before the Censor\'s Clerk', 'A Gift of Gold'],
   street: ['The Wall', 'A Man from the Aediles', 'Across the Way'],
   forum: ['Swords in the Forum', 'The Gold on the Table', 'Are You Willing?', 'Down to the Forum'],
   road: ['The Man at the Gate', 'A Speech for Whoever Is There'],

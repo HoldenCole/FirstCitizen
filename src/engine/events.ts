@@ -185,12 +185,18 @@ const OMEN_NO = ['People snigger.', 'Somebody at the back makes the noise of thu
 const OMEN_IDLE = ['Nothing happens. The neighbours find something else to talk about.', 'Nothing comes of it. In a week you have forgotten what it was, and so has everyone else.', 'You step round it, and the day goes on, and is a day like another.', 'You say that it is weather. It is weather the next day as well.'];
 const lostSeed = (s: GameState, c: Ctx) => `${c.office}|${s.year}|${c.place}|${s.stats.electionsLost}`;
 /** The openings of a defeat that this house has read, one bit each: none comes twice while another fits (R728). */
+/** open_lost: one bit for each opening read, and above them the last one, plus 1: once every one that fits has been read they begin again, and never with the last. */
+const LAST_AT = 20;
+const freshLost = (s: GameState, c: Ctx): [number[], number[]] => {
+  const read = s.flags.open_lost ?? 0, fits = LOST_OPEN.map((_o, i) => i).filter((i) => LOST_OPEN[i].ok?.(s, c) !== false), fresh = fits.filter((i) => !(read & (1 << i)));
+  return [fresh, fits.length > 1 ? fits.filter((i) => i + 1 !== read >> LAST_AT) : fits];
+};
 const lostOpening = (s: GameState, c: Ctx): number => {
-  const read = s.flags.open_lost ?? 0, fits = LOST_OPEN.map((_o, i) => i).filter((i) => LOST_OPEN[i].ok?.(s, c) !== false), fresh = fits.filter((i) => !(read & (1 << i))), pool = fresh.length ? fresh : fits;
+  const [fresh, again] = freshLost(s, c), pool = fresh.length ? fresh : again;
   return pool.length ? pool[hashOf(lostSeed(s, c)) % pool.length] : 0;
 };
 /** Record the defeat's opening as shown, so the next defeat opens differently. Every election_lost effect calls it first. */
-const markLost = (s: GameState, c: Ctx) => { s.flags.open_lost = (s.flags.open_lost ?? 0) | (1 << lostOpening(s, c)); };
+const markLost = (s: GameState, c: Ctx) => { const i = lostOpening(s, c), old = freshLost(s, c)[0].length ? (s.flags.open_lost ?? 0) & ((1 << LAST_AT) - 1) : 0; s.flags.open_lost = old | (1 << i) | ((i + 1) << LAST_AT); };
 
 // The trial's three beats. trial_day is queued by turn.ts, so its opening is a steady pick seeded by the trial and
 // recorded in nextBeat; the speech and the verdict are queued here, and roll their openings then. A civil suit is heard
