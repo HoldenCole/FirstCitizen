@@ -36,12 +36,12 @@ const needsOne = (k: HeirScene): boolean => k === 'foe' || k === 'sib';
 
 function told0(s: GameState, c: Ctx): HeirTold {
   const me = player(s), d = oldOne(s), p = s.people[String(c.pid ?? '')], k = String(c.k);
-  const son = !!d && (me.fatherId === d.id), old = son ? 'your father' : d ? shortName(d) : 'the old master';
+  const blood = !!d && me.fatherId === d.id, son = blood || (!!d && me.adoptedBy === d.id), old = son ? 'your father' : d ? shortName(d) : 'the old master';
   const [gp, how] = (s.sflags.graveWord ?? '').split('|');
   return {
     old, steward: String(c.st ?? about(s).steward),
     who: p ? (k === 'sib' ? nameOf(p) : shortName(p)) : '', f: p?.gender === 'f', tie: k === 'sib' ? (p?.gender === 'f' ? 'sister' : 'brother') : son ? 'son' : 'heir',
-    answered: gp && gp === c.pid ? how ?? '' : '', v: Number(c.v ?? 0),
+    answered: gp && gp === c.pid ? how ?? '' : '', v: Number(c.v ?? 0) % 3 || (blood ? 0 : 1), // his school tablets are kept only for a son who was a boy in this house
   };
 }
 Object.assign(EVENTS, {

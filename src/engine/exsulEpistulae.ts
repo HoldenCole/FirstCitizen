@@ -8,6 +8,7 @@ import { condemned, condemner, recallFriends } from './exsilium';
 import { exileTown } from './exsiliumState';
 import { imperialNames } from './factionNames';
 import { OFFICES } from '../data/offices';
+import { struckOnIdes } from './idesHand';
 import { age, fullName, player, shortName } from './util';
 import * as fx from './effects';
 
@@ -22,6 +23,8 @@ export function writerOf(s: GameState, w: Writer): Person | undefined {
   if (w === 'foe') return condemned(s) ? condemner(s) : undefined;
   return undefined;
 }
+/** The first of a child's letters is a lesson: set by a master, in Greek, for a boy or a girl still at home. */
+const SCHOOL_ENDS = 17;
 const read = (s: GameState): string[] => (s.sflags.epistLecta ?? '').split(',').filter(Boolean);
 const tokens = (s: GameState): string[] => (s.sflags.epistNova ?? '').split(',').filter(Boolean);
 const child = (p: Person): string => (p.gender === 'f' ? 'daughter' : 'son');
@@ -44,7 +47,8 @@ export function newsOf(s: GameState): [string, string][] {
   if (cs.length === 2) add(`c${s.year}`, `The consuls are ${fullName(cs[0])} and ${fullName(cs[1])}.`);
   const dead = Object.values(s.people).filter((p) => !p.alive && p.senator && p.familyId !== s.playerFamilyId && p.deathYear !== undefined && s.year - p.deathYear <= 1 && Math.abs(p.opinion) >= 15)
     .sort((a, b) => Math.abs(b.opinion) - Math.abs(a.opinion));
-  for (const p of dead) add(`d${p.id}`, `${shortName(p)} is dead${p.opinion >= 15 ? [', who used to ask after you', ', and had left word that you should be told', '. He had one of your books, and it has been sent back', '; there was a place kept for you behind the bier'][p.birthYear & 3] : [', who never forgave you', ', and it is said that he spoke of you at the end, and not well'][p.birthYear & 1]}.`);
+  // what he did himself, or saw, is no news to him, and nobody who writes to him pretends that it is (R570)
+  for (const p of dead) if (!(p.hist === 'caesar' && struckOnIdes(s)) && !(s.flags.exsExileAt !== undefined && p.deathYear! < Math.floor(s.flags.exsExileAt / 12))) add(`d${p.id}`, `${shortName(p)} is dead${p.opinion >= 15 ? [', who used to ask after you', ', and had left word that you should be told', '. He had one of your books, and it has been sent back', '; there was a place kept for you behind the bier'][p.birthYear & 3] : [', who never forgave you', ', and it is said that he spoke of you at the end, and not well'][p.birthYear & 1]}.`);
   return out;
 }
 const HEADS = ['Under the letter, on a sheet by itself, is the news.', 'There is news on the back.', 'The news is in the other hand, the clerk\'s.', 'At the end, very small, since there was no more room, comes the news.', 'Then there is the news.'];
@@ -62,7 +66,7 @@ const called = (w: Writer, p?: Person): string => (w === 'wife' ? `your wife, ${
 /** The next letter: who writes, which of his letters it is, and the news. No dice. */
 export function letterCtx(s: GameState): Ctx {
   const done = read(s), n = done.length;
-  const can = (w: Writer): number => (w !== 'steward' && !writerOf(s, w) ? -1 : LETTERS[w].findIndex((_x, i) => !done.includes(`${w}${i}`)));
+  const can = (w: Writer): number => (w !== 'steward' && !writerOf(s, w) ? -1 : LETTERS[w].findIndex((_x, i) => !done.includes(`${w}${i}`) && !(w === 'child' && i === 0 && age(s, writerOf(s, w)!) >= SCHOOL_ENDS)));
   const w = ORDER.map((_x, i) => ORDER[(n + i) % ORDER.length]).find((x) => can(x) >= 0) ?? ORDER.map((_x, i) => ORDER[(n + i) % ORDER.length]).find((x) => x === 'steward' || writerOf(s, x))!;
   const i = can(w), p = w === 'steward' ? undefined : writerOf(s, w), had = tokens(s), first = s.sflags.epistNova === undefined;
   // on the day he left he knew who was married to whom, and where there was war

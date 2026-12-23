@@ -81,6 +81,8 @@ export interface Captor {
 }
 
 export const CAPTORS: Record<string, Captor> = {
+  /** Hannibal's prisoners before Cannae (Livy 22.23: Fabius bought two hundred and forty-seven back in 217 BC out of a farm
+   *  of his own, since the Senate voted nothing). The refusal is of August 216 (whyOf). */
   hannibal: {
     who: 'Hannibal', power: 'carthage', camp: 'the Carthaginian camp', held: 'Cannae', ransom: 'forbidden', price: 300, escape: 10,
     why: 'The Senate has refused to buy back the men taken by Hannibal: a Roman soldier conquers or dies.',
@@ -252,16 +254,19 @@ export function takeCaptive(s: GameState, hw: string, seat: CaptSeat, ch?: strin
   s.sflags.captId = s.playerId;
   s.sflags.captWho = c.who;
   s.flags.captFrom = absMonth(s);
-  noteJourney(s, c.held ?? c.power ?? HIST_BY_ID[hw]?.province ?? '', 'captive', c.camp);
+  noteJourney(s, (preCannae(s) && c.held === 'Cannae' ? 'italia' : c.held) ?? c.power ?? HIST_BY_ID[hw]?.province ?? '', 'captive', c.camp);
   s.flags.captNext = absMonth(s) + CAPT.season;
   s.flags.captPrice = price;
   if (hw === 'hannibal' && ch === 'cannae') s.flags.captCannae = 1; // a man of Cannae: the decree waits for him at home (engine/cannenses.ts, R489)
   const battle = ch ? HIST_BY_ID[hw]?.chapters.find((x) => x.id === ch)?.title : undefined;
   log(s, `${fullName(pc)} is taken prisoner by ${c.who}${battle ? ` (${battle})` : ''}.`, 'bad');
   s.player.houseHistory.push(`${yearLabel(s.year)}: ${fullName(pc)} was taken prisoner by ${c.who}${battle ? ` after ${battle}` : ''}.`);
-  const terms = c.ransom === 'house' ? `${capFirst(c.who)} will sell you back to your house for ${den(price)}.` : c.why ?? '';
+  const terms = c.ransom === 'house' ? `${capFirst(c.who)} will sell you back to your house for ${den(price)}.` : whyOf(s, c) ?? '';
   return `You are taken, and led away to ${c.camp}. ${terms}`.trim();
 }
+/** Taken by Hannibal before Cannae, when the Senate had refused nobody yet, but had voted nothing either. */
+const preCannae = (s: GameState): boolean => absMonth(s) < -216 * 12 + 7;
+const whyOf = (s: GameState, c: Captor): string | undefined => (c === CAPTORS.hannibal && preCannae(s) ? 'Hannibal will let his Romans go for silver, and the Senate has voted none: the generals talk of changing man for man.' : c.why);
 const capFirst = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 
 // —— the months of a captivity ——
@@ -367,7 +372,7 @@ export function escapeOdds(s: GameState): number {
 const servedNote = (s: GameState): string => (s.flags.captServed ? `; at Rome, dignitas ${sgn(CAPT.servedHomeDig)} for the master you served` : '');
 function ransomBlock(s: GameState): string | null {
   const c = captorOf(s.sflags.capt);
-  if (c.ransom !== 'house' && s.flags.captSold === undefined) return c.why ?? 'No ransom is asked.';
+  if (c.ransom !== 'house' && s.flags.captSold === undefined) return whyOf(s, c) ?? 'No ransom is asked.';
   const price = s.flags.captPrice ?? 0;
   return s.player.money < price ? `Your house has ${den(Math.max(0, Math.round(s.player.money)))}; the price is ${den(price)}.` : null;
 }

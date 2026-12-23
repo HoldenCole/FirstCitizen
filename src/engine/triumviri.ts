@@ -12,6 +12,7 @@
 import type { GameState, Person } from './types';
 import { figure, isAlive, isFree, ruler } from './timeline';
 import { killPerson } from './family';
+import { inCampOf } from './exsiliumState';
 import { log } from './util';
 
 /** Caesar has fallen in the Ides: if he was First Citizen the state is no one's, and the triumvirs' years begin. */
@@ -48,8 +49,11 @@ const fall = (s: GameState, key: string, how: string): void => { const p = figur
 
 const BEATS: Beat[] = [
   { id: 'philippi', year: -42, month: 10, ok: (s) => isFree(s, 'brutus'),
-    text: () => 'News from Macedonia: in October Antony and the young Caesar fought Brutus and Cassius twice at Philippi. On the first day Brutus took Caesar\'s camp while Antony took Cassius\', and Cassius, who thought all was lost, had his own freedman kill him. Three weeks later Brutus fought again and was beaten, and fell on his sword. The army of the Liberators has gone over to the victors.',
-    after: (s) => fall(s, 'brutus', ', by his own hand after the second battle at Philippi') },
+    text: (s) => `${inCampOf(s, 'brutus') ? 'In' : 'News from Macedonia: in'} October Antony and the young Caesar fought Brutus and Cassius twice at Philippi. On the first day Brutus took Caesar's camp while Antony took Cassius', and Cassius, who thought all was lost, had his own freedman kill him. Three weeks later Brutus fought again and was beaten, and fell on his sword. The army of the Liberators has gone over to the victors.`,
+    after: (s) => {
+      fall(s, 'brutus', ', by his own hand after the second battle at Philippi');
+      if (inCampOf(s, 'brutus')) s.pending.push({ eventId: 'id_philippi', ctx: {} }); // he was there (engine/arcIdes.ts)
+    } },
   { id: 'breach', year: -32, month: 5,
     text: () => 'Antony has sent men to Rome to put his wife Octavia, Caesar\'s sister, out of his house, and she has gone with his children, weeping that she should be counted a cause of the war. He is in Greece with Cleopatra and a great army, and hundreds of senators have left Rome to join him.' },
   { id: 'war', year: -32, month: 9, ok: (s) => told(s, 'breach'),

@@ -3,7 +3,7 @@
 import { DAY_OF, tellDay } from './dayTell';
 import type { ArcState, GameState, Person } from './types';
 import { addYears, age, log, player, shortName, yearLabel } from './util';
-import { exileTerm, quitService } from './exsiliumState';
+import { exileTerm, postedAway, quitService, settleExile } from './exsiliumState';
 import { triumviriAwait } from './triumviri';
 
 export interface ArcStage {
@@ -62,10 +62,13 @@ function nextMonth(s: GameState): [number, number] {
 }
 const ord = (y: number, m: number) => y * 12 + m;
 
+/** In Rome, with no service that keeps him elsewhere. A post of Caesar's in the city itself does not: his lictor, the
+ *  water commissioner and the prefect of the watch are at home (R570). */
+export const homeNow = (s: GameState): boolean => s.player.inRome && !postedAway(s) && !player(s).exiled;
 /** An adult in Rome, free to act: the usual test for being there. */
 export function inTheCity(s: GameState): boolean {
   const pc = player(s);
-  return pc.alive && age(s, pc) >= 16 && s.player.inRome && !pc.exiled && !s.player.soldier && !s.player.staffPost && !s.player.command && !s.player.post;
+  return pc.alive && age(s, pc) >= 16 && homeNow(s);
 }
 
 /** Called each month before the calendar turns. */
@@ -97,7 +100,7 @@ export function arcsMonthly(s: GameState): void {
     }
     else {
       // a man kept from the scene may still be in Rome (ill, or in office): it is no news from Rome to him
-      const home = s.player.inRome && !s.player.staffPost && !s.player.soldier && !s.player.command && !s.player.post?.province && !player(s).exiled;
+      const home = homeNow(s);
       const told = DAY_OF[typeof stage.eventId === 'string' ? stage.eventId : stage.eventId(s)];
       if (told) tellDay(s, told); // a boy sees it, a man abroad reads of it from one who was there; the day-book has the bare news
       const line = home ? stage.absent(s).replace(/^News from Rome: ([a-z])?/, (_m, a?: string) => (a ?? '').toUpperCase()) : stage.absent(s);
@@ -186,8 +189,9 @@ export function reachable(s: GameState): boolean {
  *  candidate canvassed in person) and the office of a military tribune, which is served with the army; a magistrate
  *  of the city keeps his office, as Brutus and Cassius left Rome as praetors in 44 BC with the Senate's leave (Cicero,
  *  Philippics 2.31). The scenes that call this write their own lines, so what he gives up goes to the log, and is
- *  returned. A man already condemned stays condemned; the longer term holds. */
-export function withdraw(s: GameState, years: number): string {
+ *  returned. A man already condemned stays condemned; the longer term holds. `at`: where the scene says that he went (a
+ *  seat's id, or "town:<name>"); absent, he goes where he pleases. */
+export function withdraw(s: GameState, years: number, at?: string): string {
   const pc = player(s);
   const parts: string[] = [];
   if (pc.currentOffice === 'military_tribune') {
@@ -208,6 +212,7 @@ export function withdraw(s: GameState, years: number): string {
     s.flags.withdrawn = 1; // not condemned: the homecoming is a quiet one (events.ts exile_ends)
     delete s.sflags.exsAt; // he goes where he pleases: no place of sentence
     delete s.sflags.exsBy;
+    if (at) settleExile(s, at);
   }
   const line = parts.join(' ');
   if (line) log(s, line, 'info');

@@ -629,7 +629,7 @@ const begins: EventDef = {
   options: [
     // (a man with no part in it may always just read the news)
     { label: 'Wait for the news, like everyone else.', labelFn: (s, c) => (commands(s, c) ? 'Call the legates, and say nothing to Rome until there is something to say.' : inRanks(s, c) ? 'Sharpen your sword, and keep your thoughts to yourself.' : isPrinceps(s) ? 'Seal the generals\' orders, and wait for the couriers.' : 'Wait for the news, like everyone else.'),
-      hint: () => 'Nothing gained or lost', effect: () => 'You go home. The first letters from the army will be weeks on the road, and the first rumours a good deal quicker.' },
+      hint: () => 'Nothing gained or lost', effect: (s, c) => (inRanks(s, c) ? 'You put an edge on it that would split a hair, and then you sit and look at it. Nobody in the tent says very much' : s.player.soldier ? 'You go back to your tent. Everybody in the camp knows somebody in that army, or says so' : 'You go home. The first letters from the army will be weeks on the road, and the first rumours a good deal quicker.') },
     // its commander: his own purse for the men's boots
     { label: 'Buy the men boots and cloaks before they march.', hidden: (s, c) => !commands(s, c), blocked: (s, c) => (!commands(s, c) ? 'The war is not yours to fight.' : s.player.money < BEGIN.boots ? `You need ${BEGIN.boots.toLocaleString('en-US')} denarii.` : null),
       hint: () => `−${BEGIN.boots.toLocaleString('en-US')} denarii; loyalty +${BEGIN.bootsLoyalty}`,

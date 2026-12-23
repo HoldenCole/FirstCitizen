@@ -24,6 +24,7 @@ import { PROVINCES, isRomanIn, provinceNameIn } from '../data/world';
 import { courtWays, godsIn, goodsIn } from '../data/courtWays';
 import { governorOf } from './provstate';
 import { arcSoon } from './arcs';
+import { isFreedman } from './libertusState';
 import { MISSION_FLAGS, abroadSuccession, clearMission, closeRefuge, exileStart, houseRefuges, refugeOpen, refugeTaken, takeRefuge, writeRefuges, type Refuge } from './abroadState';
 import { hostNames, hostTown } from './hospites';
 import { knowExterus, recordsNamed } from './exteri';
@@ -319,7 +320,7 @@ ACTIONS.push({
     const r = reader(s, d.id);
     const to = rulerNow(s, d.id) ? `${rulerMid(s, d.id)} ${atSeat(seatIn(d, s.year).name)}`
       : f.friend ? `your guest-friend ${f.friend} ${atSeat(hostTown(d.id, f.friend, s.year))}, for ${chiefsOf(d)} to hear` : `${chiefsOf(d)}, by a trader going to ${seatIn(d, s.year).name}`;
-    const sent = token ? `in your own hand, and send what a ${youngMan(s)} of your house can: ${pick(s, TOKENS)}` : 'and send a gift worthy of the court';
+    const sent = token ? `in your own hand, and send what a ${youngMan(s)} of your house can: ${pick(s, isFreedman(s) ? TOKENS.filter((x) => !/grandfather/.test(x)) : TOKENS)}` : 'and send a gift worthy of the court';
     const head = fx.join(`You write to ${to}, ${sent}`, fx.money(s, -g), `their regard for you ${sg(f.you - before)} (now ${num(f.you)})`);
     return chance(s, p) ? fx.join(head, letterAnswer(s, d, g, token)) : fx.join(head, `No answer comes this season: ${r.who} ${r.plural ? 'keep' : 'keeps'} ${r.pos} own counsel (${pct(p)} chance of a reply)`);
   },

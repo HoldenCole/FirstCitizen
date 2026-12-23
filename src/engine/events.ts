@@ -421,7 +421,12 @@ function sonsOfFather(s: GameState): string {
   const sons = Object.values(s.people).filter((p) => p.gender === 'm' && p.fatherId === dad.id && p.birthYear <= at).length;
   return sons >= 2 ? 'Your father had two sons by your age.' : sons === 1 && pc.birthYear <= at ? 'Your father was a married man by your age, with you on his knee.' : 'Your father was a married man at your age.';
 }
-const mourners = (s: GameState, c: Ctx): void => atTheGrave(s, c, !!c.hostis || condemned(s, c));
+/** Killed by those who hold the city this month (the Senate's men in 133 and 121 BC, Marius' guard, the triumvirs' soldiers):
+ *  no house carried such a man through the Forum, and nobody asks his killer to speak for him (R570). */
+const slain = (c: Ctx): boolean => /beside (?:Tiberius|Gaius) Gracchus$|by Marius' guard|to the triumvirs' soldiers/.test(String(c.cause ?? ''));
+/** In the hills with the army of Italia, after he deserted to it (engine/citizenship.ts), and not in an exile's house. */
+const withItalia = (s: GameState): boolean => !!s.flags.italiaRebel && !!s.flags.withdrawn && s.year <= -88;
+const mourners = (s: GameState, c: Ctx): void => atTheGrave(s, c, !!c.hostis || slain(c) || condemned(s, c));
 const condemned = (s: GameState, c: Ctx): boolean => s.year < 313 && /^a martyr\b/.test(String(c.cause ?? ''));
 function eulogy(s: GameState, deadId: string, heir: Person, crowns = '', high = ''): string {
   const d = s.people[deadId];
@@ -547,7 +552,7 @@ export const EVENTS: Record<string, EventDef> = {
       const o = OFFICES[String(c.office)];
       // from AD 14 the Senate votes in the Curia (senateChooses): no tally of centuries or tribes
       if (emperorNames(s, String(c.office))) return `The letter from the court is read out in the Curia. The Senate does not vote on it: the emperors name the consuls, and of the ${c.of} names their friends had put before them this year yours was taken. The fathers shout their thanks a counted number of times, and your clients carry you home from the door.\n\nYou will take office ${nextEntryText(s)}. ${o.duties}`;
-      return `${senateChooses(s) ? 'The presiding consul reads out the Senate\'s vote' : `The returning officer reads out the tally of the ${o.assembly === 'centuriate' ? 'centuries' : 'tribes'}`}, and your name is among the victors — ${Number(c.place) === 1 ? 'at the head of the poll' : `placed ${c.place} of ${c.of}`}. ${senateChooses(s) ? 'Your clients, waiting outside the Curia, carry you home on their shoulders.' : 'Your clients carry you on their shoulders across the Forum.'}\n\nYou will take office ${nextEntryText(s)}. ${o.duties}${o.senator && !player(s).senator ? '\n\nThe quaestorship will also enrol you in the Senate of Rome — for life.' : ''}`;
+      return `${senateChooses(s) ? 'The presiding consul reads out the Senate\'s vote' : `The returning officer reads out the tally of the ${o.assembly === 'centuriate' ? 'centuries' : 'tribes'}`}, and your name is among the victors — ${Number(c.place) === 1 ? 'at the head of the poll' : `placed ${c.place} of ${c.of}`}. ${senateChooses(s) ? 'Your clients, waiting outside the Curia, carry you home on their shoulders.' : 'Your clients carry you on their shoulders across the Forum.'}\n\nYou will take office ${nextEntryText(s)}. ${o.duties}${o.senator && !player(s).senator ? `\n\n${o.id === 'quaestor' ? 'The quaestorship' : 'The office'} will also enrol you in the Senate of Rome, for life.` : ''}`;
     },
     options: [{ label: 'Give thanks to Jupiter Optimus Maximus.', labelFn: (s) => (isChristian(s) ? 'Give thanks to God, quietly, among the brethren.' : 'Give thanks to Jupiter Optimus Maximus.'), hint: () => 'Dignitas +2, stress −10', effect: (s) => fx.join(fx.dignitas(s, 2), fx.stress(s, -10)) }],
   },
@@ -573,6 +578,8 @@ export const EVENTS: Record<string, EventDef> = {
       const h = s.people[String(c.heirId)];
       // no public enemy was carried through the Forum
       if (c.hostis) return `${c.deceased} is dead at ${c.age}${c.cause ? `, ${c.cause}` : ''}. He died an enemy of the state. There is no procession and no speech from the Rostra; the household does what it can for him at night, outside the walls, and men who dined with him for years do not know the way to your door.${Number(c.fine) ? `\n\nThe treasury has taken a quarter of what he had: ${Number(c.fine).toLocaleString()} denarii.` : ''}\n\nYou are now ${fullName(h)}, aged ${age(s, h)}${headNow(s)}. ${houseHasMasks(s) ? 'The masks in the atrium watch you, and there will be no new one beside them.' : 'There are no masks in your atrium.'}`;
+      // nor a man killed by the party that holds the city
+      if (slain(c)) return `${c.deceased} is dead at ${c.age}, ${c.cause}. ${/Gracchus/.test(String(c.cause)) ? 'The bodies went into the Tiber that night, all of them, and nobody was allowed to look for his own. There is no procession and no speech from the Rostra. The household lights one lamp, with the shutters closed.' : 'The men who did it hold the city. There is no procession and no speech from the Rostra; the household does what it can for him at night, outside the walls, and the neighbours keep their lamps out until it has gone by.'}\n\nWhat had to be paid came to ${Number(c.funeral).toLocaleString()} denarii.\n\nYou are now ${fullName(h)}, aged ${age(s, h)}${headNow(s)}. ${houseHasMasks(s) ? 'The masks in the atrium watch you.' : 'There are no masks in your atrium yet.'}`;
       // nor was a Christian condemned by a magistrate: his brethren asked for the body
       if (condemned(s, c)) return `${c.deceased} is dead at ${c.age}, ${c.cause}. The law gave him no procession, no masks and no speech from the Rostra. His brethren asked for the body, and it is buried at night in their own ground, with psalms and very few lamps.\n\nWhat had to be paid came to ${Number(c.funeral).toLocaleString()} denarii.\n\nYou are now ${fullName(h)}, aged ${age(s, h)}${headNow(s)}.`;
       return `${c.deceased} is dead at ${c.age}${c.cause ? `, ${c.cause}` : ''}. The funeral procession winds through the Forum; ${houseHasMasks(s) ? 'actors wear the wax masks of the ancestors, and ' : ''}from the Rostra ${eulogy(s, String(c.deadId ?? ''), h, String(c.crowns ?? ''), String(c.high ?? ''))}\n\nThe funeral and legacies cost ${Number(c.funeral).toLocaleString()} denarii.\n\nYou are now ${fullName(h)}, aged ${age(s, h)}${headNow(s)}. ${houseHasMasks(s) ? 'The masks in the atrium watch you. Live up to them.' : 'There are no masks in your atrium yet. Earn the first.'}`;
@@ -580,15 +587,15 @@ export const EVENTS: Record<string, EventDef> = {
     options: [
       { label: 'Take up the burden of the house.', hint: () => 'A plain rite: stress +5', effect: (s, c) => { mourners(s, c); return fx.join(fx.stress(s, 5)); } },
       { label: 'Speak the laudatio yourself, from the Rostra.', hint: (s) => `Your oratory ${stat(player(s), 'oratory')}: a fine speech ${Math.round(laudChance(s) * 100)}% (dignitas +8, popularity +3); a poor one dignitas −2, stress +4`,
-        hidden: (s, c) => !!c.hostis || condemned(s, c),
-        blocked: (s, c) => (c.hostis ? 'No one speaks for a public enemy.' : age(s, player(s)) < 12 ? 'You are too young to speak in the Forum.' : null),
+        hidden: (s, c) => !!c.hostis || slain(c) || condemned(s, c),
+        blocked: (s, c) => (c.hostis ? 'No one speaks for a public enemy.' : slain(c) ? 'His killers hold the Forum.' : age(s, player(s)) < 12 ? 'You are too young to speak in the Forum.' : null),
         effect: (s, c) => { mourners(s, c); return rand(s) < laudChance(s) ? fx.join('The Forum falls silent, then weeps. Men say a new voice has been heard in Rome', fx.dignitas(s, 8), fx.popularity(s, 3)) : fx.join('Your voice breaks; the crowd drifts away before you finish', fx.dignitas(s, -2), fx.stress(s, 4)); } },
       { label: 'Ask a great man to give the laudatio.', labelFn: (s) => { const l = laudator(s); return l ? `Ask ${shortName(l)} to give the laudatio.` : 'Ask a great man to give the laudatio.'; },
         hint: () => 'Dignitas +10, house prestige +3, he takes an interest in you (opinion +15); it costs influence 5: you owe him',
-        hidden: (s, c) => !!c.hostis || condemned(s, c),
-        blocked: (s, c) => (c.hostis ? 'No one speaks for a public enemy.' : !laudator(s) ? 'No great man of Rome is friendly enough to speak for your house.' : null),
+        hidden: (s, c) => !!c.hostis || slain(c) || condemned(s, c),
+        blocked: (s, c) => (c.hostis ? 'No one speaks for a public enemy.' : slain(c) ? 'His killers hold the Forum.' : !laudator(s) ? 'No great man of Rome is friendly enough to speak for your house.' : null),
         effect: (s, c) => { mourners(s, c); const l = laudator(s)!; addOpinion(l, 15, `He spoke at your ${deadTie(s, c)}'s funeral`); s.families[s.playerFamilyId].prestige += 3; return fx.join(`${shortName(l)} speaks of the dead as of a friend, and of you as his hope`, fx.dignitas(s, 10), fx.influence(s, -5), 'house prestige +3'); } },
-      { label: 'Give funeral games at the tomb: gladiators for the dead.', hint: () => '−30,000 denarii; popularity +10, dignitas +4', hidden: (s, c) => !!c.hostis || condemned(s, c), blocked: (s, c) => (c.hostis ? 'No games are given for a public enemy.' : s.player.money < 30_000 ? 'You need 30,000 denarii.' : null),
+      { label: 'Give funeral games at the tomb: gladiators for the dead.', hint: () => '−30,000 denarii; popularity +10, dignitas +4', hidden: (s, c) => !!c.hostis || slain(c) || condemned(s, c), blocked: (s, c) => (c.hostis ? 'No games are given for a public enemy.' : slain(c) ? 'His killers hold the Forum.' : s.player.money < 30_000 ? 'You need 30,000 denarii.' : null),
         effect: (s, c) => { mourners(s, c); return fx.join('Three days of games in his memory. The crowd chants his name, and yours', fx.money(s, -30_000), fx.popularity(s, 10), fx.dignitas(s, 4)); } },
     ],
   },
@@ -665,7 +672,7 @@ export const EVENTS: Record<string, EventDef> = {
     ],
   },
   triumph_ornaments: {
-    id: 'triumph_ornaments', image: '🌿', title: () => 'The Triumphal Ornaments',
+    id: 'triumph_ornaments', image: '🌿', title: (s) => (s.year < -19 ? 'A Thanksgiving, and a Statue' : 'The Triumphal Ornaments'),
     // the triumphal ornaments in place of a triumph belong to the settled Principate (after 19 BC); before that, a
     // thanksgiving and a statue granted at the first man's nod
     text: (s) => (s.year < -19
@@ -1181,12 +1188,12 @@ export const EVENTS: Record<string, EventDef> = {
   exile_ends: {
     // a man who only withdrew to his estates (engine/arcs.ts withdraw) was never condemned: he simply comes home
     id: 'exile_ends', image: '🏛', title: (s) => (s.flags.withdrawn ? 'Back to Rome' : 'Recalled from Exile'),
-    text: (s) => (s.flags.withdrawn ? 'The storm has passed. You come back into the city by the gate you left it by, and your own doorkeeper looks at you twice before he opens; your enemies say you hid, your friends that you were wise.' : imperialNames(s) ? 'Caesar has pardoned you. A letter under the imperial seal grants you his indulgence: you may come home. Friends meet you on the Appian Way, and some who were never your friends.' : 'A friendly tribune has carried a law recalling you from exile. The whole of Italy seems to turn out to greet you on the Appian Way.'),
-    options: [{ label: 'Return to Rome.', effect: (s) => { const pc = player(s); pc.exiled = false; s.player.inRome = true; delete s.flags.exileUntil; const quiet = !!s.flags.withdrawn; delete s.flags.withdrawn; return quiet ? fx.join('You sleep in your own bed. By the next evening it is as if you had been away a week', fx.stress(s, -8)) : fx.join(fx.popularity(s, 8), fx.stress(s, -15)); } }],
+    text: (s) => (s.flags.withdrawn && withItalia(s) ? 'The war is over. Italia is a name on some silver coins, and everybody who fought for her is to be a citizen of the city he fought. You come down the road into Rome with a bundle on a stick, among a great many others from your part of the country, and nobody at the gate asks what you did.' : s.flags.withdrawn ? 'The storm has passed. You come back into the city by the gate you left it by, and your own doorkeeper looks at you twice before he opens; your enemies say you hid, your friends that you were wise.' : imperialNames(s) ? 'Caesar has pardoned you. A letter under the imperial seal grants you his indulgence: you may come home. Friends meet you on the Appian Way, and some who were never your friends.' : 'A friendly tribune has carried a law recalling you from exile. The whole of Italy seems to turn out to greet you on the Appian Way.'),
+    options: [{ label: 'Return to Rome.', effect: (s) => { const pc = player(s), camp = withItalia(s); pc.exiled = false; s.player.inRome = true; delete s.flags.exileUntil; const quiet = !!s.flags.withdrawn; delete s.flags.withdrawn; return quiet ? fx.join(camp ? 'You find a room, and a great many people on the stairs who talk as you do' : 'You sleep in your own bed. By the next evening it is as if you had been away a week', fx.stress(s, -8)) : fx.join(fx.popularity(s, 8), fx.stress(s, -15)); } }],
   },
   exile_letters: {
     id: 'exile_letters', image: '✉', title: () => 'Letters from Rome',
-    weight: (s) => (player(s).exiled ? 3 : 0), cooldown: 8,
+    weight: (s) => (player(s).exiled && !withItalia(s) ? 3 : 0), cooldown: 8,
     text: (s) => `A ship from Ostia brings a bundle of letters: who was elected, who was prosecuted, who dines with whom. ${s.flags.exileUntil !== undefined ? `Your exile has ${Math.max(0, s.flags.exileUntil - s.year)} year${s.flags.exileUntil - s.year === 1 ? '' : 's'} left to run.` : ''} Rome goes on without you.`,
     options: [
       { label: 'Write back to every friend you have.', hint: () => 'Influence +3, stress −4', effect: (s) => fx.join(fx.influence(s, 3), fx.stress(s, -4)) },
@@ -1224,7 +1231,7 @@ export const EVENTS: Record<string, EventDef> = {
   },
   senate_enrolled: {
     id: 'senate_enrolled', image: '🏛', title: () => 'Senator of Rome',
-    text: (s) => (s.year < -81 ? 'As a former quaestor you can expect the censors to enrol you in the Senate at the next review. In the meantime you may already attend and speak' : `As quaestor you take your seat in the Curia among the ${s.year < -45 ? 'six hundred' : 'senators'}`) + '. You are a senator now — the broad purple stripe on your tunic, a voice in the counsels of the Republic. Every month you may now attend the Senate, speak in debate and cast your vote.',
+    text: (s) => (s.year >= -81 && player(s).currentOffice !== 'quaestor' ? 'The clerk has had your name on his list since your quaestorship, and you have been away. Today for the first time you take your seat in the Curia' : s.year < -81 ? 'As a former quaestor you can expect the censors to enrol you in the Senate at the next review. In the meantime you may already attend and speak' : `As quaestor you take your seat in the Curia among the ${s.year < -45 ? 'six hundred' : 'senators'}`) + '. You are a senator now — the broad purple stripe on your tunic, a voice in the counsels of the Republic. Every month you may now attend the Senate, speak in debate and cast your vote.',
     options: [{ label: 'Take your seat.', effect: (s) => fx.dignitas(s, 5) }],
   },
   consul_year: {

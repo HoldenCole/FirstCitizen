@@ -41,7 +41,7 @@ hbSol hbThessalonica hb_* hb_valerian lrwon_* hb_abdication hb_constantineMarch 
 hierAeliaFounded historiaAt historiaOpen honorSeen horoscopeDue horoscopeSeen hortensiaAt hospesBond hospesExileAt hospesOffered hospesRefuge
 hospesShelter hospesVisitAt hospesVisits hostageCmd hostageDue hostageFrom hostageLoyal hostagePost hostageStage houseMemoirs hwYear hwm_* idomAt
 imperAt imperialWorks incubationAt ingratusYear inst:refuge inst:serial insulaAt intercalatedYear invCoalAt invFriendAt invHonAt invTaunt_1
-invectiveAt isisHit italiaRebel iterAt iterDue iterVow iterWasInRome iudexYear julianDead julianTemples juryAt kinClientsUntil kinRunYear kingNeedAt
+invectiveAt isisHit italiaRebel quotedTold iterAt iterDue iterVow iterWasInRome iudexYear julianDead julianTemples juryAt kinClientsUntil kinRunYear kingNeedAt
 kingOffered kingPaidYear kingSince kinloan_* lastCensorElection lastExpulsion lastLoyalty lastShame latusClavus laudAt lcAt lcWait_* lectioCount
 lectioYear legateActAt legateOfferYear legatioAt legionChristians legionLoyalty lessonAt letterAt letterN_* letterV libellus liberaAt libraryAt
 libraryPeak librarySoldAt libraryVols limesNobleDue loanBook loanInfluence loan_* lr_petra_held luctusAt luctusDied luctusFanum luctusVilla lustrumFor
@@ -90,7 +90,7 @@ balneaeMeno balneaeSeen balneaeV_* balneum brHospes brSpared_* capt captAt captI
 cladesWarRole cmCaesar cmIter cmWho cmd_* coEmperor collegaEnemy collegaId collegaSkyLaws collegaVoid commend_* commend_consul contubAshes
 contubAvenge contubGrudge contubGrudgeFor contubLetter contubOrphan contubWardsOf convivaOf courtFreedman courtStoic ctPetSeen cwFromPrincipate
 cwRebel cwSide decumaWho deditioWar dictator dirtOn divineAncestor dogName dosClaim dosHusband dosInstFam dosInstW dosSuit dosWife episcopusLast
-eugenius evocatioTown exEmperor familiaArm familiaFreed familiaLanista familiaStar fastiMan_* fasti_* fasti_driftWhy fbAlly_* fdoorLoan fenvHeard
+eugenius evocatioTown exEmperor familiaArm familiaFreed familiaHad familiaLanista familiaStar fastiMan_* fasti_* fasti_driftWhy fbAlly_* fdoorLoan fenvHeard
 fenvRef feudLast follisCrown follisSons fosterHeir_* fosterLife fosterManu_* fosterOf_* fosterSonName fosterWife friendWithdrew fw_* garrison
 grAchaios grAchaiosHome groomedHeir grudge_* heirElder heirFather heirInherited historiaLine historiaOf horoscopeOf hospes hospesAt hostage hostageGens
 hostageLord hostagePid hostageWas hostageWay hostageWhy hwLost hw_* hw_cimbri hw_gaul hw_jewish hw_social hwa_* hwa_hannibal_zama hwc_*

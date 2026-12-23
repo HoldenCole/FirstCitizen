@@ -17,7 +17,7 @@ import { clericHouse } from '../data/contemporaries';
 import { applauded, chanted, heckled, lostCase, noteRepeat, ownLine, tookClients, wonCase } from './casusState';
 import { rung } from './cotidieState';
 import {
-  addOpinion, addRelation, withCause, yearLabel, age, debtorSenators, fmtMoney, lawEnacted, log, player, rankOf, shortName, stat, STAT_NAMES, propertyValue, estateValue, strippedOf, gentes, vary, yearsBetween, wearsPurple, isPrinceps } from './util';
+  addOpinion, addRelation, withCause, yearLabel, age, debtorSenators, fmtMoney, lawEnacted, log, player, rankOf, shortName, stat, STAT_NAMES, propertyValue, estateValue, strippedOf, gentes, vary, yearsBetween, wearsPurple, isPrinceps, onTheMarch } from './util';
 import { houseManInRome, inRomeNow, stateEnemy } from './presence';
 import { monthsFor, PROPERTY_TYPES, PROVINCES } from '../data/world';
 import { pollMonth, pollYear } from './romanYear';
@@ -120,7 +120,8 @@ export function study(s: GameState, k: StatKey, flavour: [string, string], fails
   if (mastered(s, k, p)) return `${pick(s, MASTERY[k])} (You are a master: Training has nothing left to teach you.)`;
   if (rand(s) < p) return `${flavour[0]} ${fx.improve(s, k)}.`;
   const poor = k === 'stewardship' && !fails && !hasLand(s) && !onThrone(s) ? NO_LAND_FAILS : undefined; // no bailiff, no vineyard (R545e)
-  return `${pick(s, [flavour[1], ...(fails ?? poor ?? STUDY_FAILS[k])]).replace(/\.$/, '')} (no improvement this time)`;
+  const far = k === 'stewardship' && !s.player.inRome ? STUDY_FAILS[k].filter((t) => !/bailiff/.test(t)) : undefined; // the bailiff is in Italy
+  return `${pick(s, [flavour[1], ...(fails ?? poor ?? far ?? STUDY_FAILS[k])]).replace(/\.$/, '')} (no improvement this time)`;
 }
 
 /** What a master does with a month of practice. */
@@ -767,11 +768,11 @@ export const ACTIONS: ActionDef[] = [
   // ——— Command ———
   {
     id: 'govern', name: 'Govern Justly', category: 'command', desc: 'Hear petitions, curb the men who gather the taxes, build goodwill among the provincials.',
-    visible: (s) => !!s.player.command, run: (s) => governJustly(s),
+    visible: (s) => !!s.player.command && !onTheMarch(s), run: (s) => governJustly(s),
   },
   {
     id: 'extort', name: 'Squeeze the Province', category: 'command', desc: 'Every governor does it. Fill your strongbox — and risk prosecution for extortion on your return.',
-    visible: (s) => !!s.player.command, run: (s) => extort(s),
+    visible: (s) => !!s.player.command && !onTheMarch(s), run: (s) => extort(s),
   },
   {
     id: 'drill', name: 'Drill the Legions', category: 'command', desc: 'Train your men and pay a donative from your own purse. Raises their loyalty to you.',

@@ -3,6 +3,8 @@
 import { noteIdes } from './versuraeState';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
+import { CAMPS, inCampOf, settleExile, setExileTerm } from './exsiliumState';
+import { struckOnIdes } from './idesHand';
 import { ARCS, arcState, inTheCity, living, reachable, takeSide, whereAway, withdraw } from './arcs';
 import { applyWorldDeltas, hasWife, player } from './util';
 import { killPerson, playerDies } from './family';
@@ -40,6 +42,11 @@ export function caesarDictatorship(s: GameState): 'life' | 'term' | undefined {
 
 const MOB_HURT = 0.2;
 const PROSCRIBED_FOUND = 0.3;
+/** After Philippi: that Antony, who let many of them go, lets this one go home; how long the sea holds out against the
+ *  heirs of Caesar (the peace of Misenum, 39 BC, brought the proscribed home, but not the men of the Ides: Appian, Civil
+ *  Wars 5.72); and how long those stay away (the last of them was killed at Athens after Actium). */
+const PARDON = 0.75;
+const LISTS_OPEN = -40, MISENUM = -39, NO_AMNESTY = -29;
 
 function killCaesar(s: GameState): void {
   const c = living(s, 'caesar');
@@ -79,7 +86,11 @@ ARCS[ARC] = {
       after: killCaesar,
       absent: (s) => !heirsAct(s) ? '' : `News from Rome: after ${antony(s)}'s speech at Caesar's funeral the crowd burned the body in the Forum and went looking for the murderers with torches. ${brutus(s)} and Cassius have left the city. Caesar's heir, a boy of eighteen named Octavius, has landed in Italy.` },
     { year: -43, month: 11, eventId: (s) => (tally(s) < 0 ? 'id_proscribed' : 'id_spoils'), present: (s) => reachable(s) && tally(s) !== 0 && heirsAct(s),
-      absent: (s) => !heirsAct(s) ? '' : 'News from Rome: Antony, Lepidus and young Caesar have divided the world between them and posted lists in the Forum, as Sulla did.' + (living(s, 'cicero') ? ' Cicero is caught on the road at Formiae; his head and his right hand are nailed to the Rostra.' : ' The first names on them are Lepidus\' own brother and Antony\'s uncle.') },
+      // the law of Pedius had already condemned the men of the Ides, and the lists take in those who went with them:
+      // whoever left with Brutus stays with his army until the thing is settled (id_philippi)
+      after: (s) => { if (inCampOf(s, 'brutus') && heirsAct(s) && s.flags.exileUntil !== undefined) setExileTerm(s, Math.max(s.flags.exileUntil, LISTS_OPEN)); },
+      absent: (s) => !heirsAct(s) ? '' : 'News from Rome: Antony, Lepidus and young Caesar have divided the world between them and posted lists in the Forum, as Sulla did.' + (living(s, 'cicero') ? ' Cicero is caught on the road at Formiae; his head and his right hand are nailed to the Rostra.' : ' The first names on them are Lepidus\' own brother and Antony\'s uncle.')
+        + (inCampOf(s, 'brutus') ? ' Your own name is there too. Nobody who left with Brutus can go home now, unless Brutus wins.' : '') },
   ],
 };
 
@@ -109,7 +120,7 @@ const EV: Record<string, EventDef> = {
     valid: inTheCity,
     text: (s) => `The Senate voted an amnesty, and for three days it looked as if the Liberators had won. Then ${antony(s)} spoke at the funeral. He read the will: gardens across the Tiber to the people, three hundred sesterces to every citizen. He held up the bloody toga. The crowd burned the body in the Forum on a pyre of benches and went looking for the murderers with torches. They tore a poet called Cinna to pieces for having the wrong name.\n\n${brutus(s)} and Cassius have left the city. Your name is known.`,
     options: [
-      { label: 'Leave Rome with the Liberators.', hint: () => 'Two years away; +6 standing with the Optimates', effect: (s) => { withdraw(s, 2); return fx.join(`You ride out by night to ${brutus(s)}'s villa at Lanuvium`, fx.standing(s, 'optimates', 6), takeSide(s, ARC, -1, 'Left Rome with Brutus and Cassius')); } },
+      { label: 'Leave Rome with the Liberators.', hint: () => 'Two years away at the least, longer if Caesar\'s friends win; +6 standing with the Optimates', effect: (s) => { withdraw(s, 2, `town:${CAMPS.brutus}`); return fx.join(`You ride out by night to ${brutus(s)}'s villa at Lanuvium`, fx.standing(s, 'optimates', 6), takeSide(s, ARC, -1, 'Left Rome with Brutus and Cassius')); } },
       { label: 'Stay, and face the street.', hint: () => `${pct(MOB_HURT)} the mob catches you (health −25); dignitas +4`, effect: (s) => fx.join('You walk to the Forum with your clients around you', rand(s) < MOB_HURT ? fx.join('A stone opens your scalp before your freedmen drag you home', fx.health(s, -25)) : 'No one dares', fx.dignitas(s, 4), takeSide(s, ARC, 0, 'Stayed in Rome after the Ides and faced the mob')) },
       { label: `Make your peace with Antony.`, hint: () => 'Dignitas −8; +8 standing with the Populares', effect: (s) => fx.join(`${antony(s)} accepts your submission with a smile you do not like`, fx.dignitas(s, -8), fx.standing(s, 'populares', 8), takeSide(s, ARC, 2, 'Made his peace with Antony after the Ides')) },
     ],
@@ -129,12 +140,36 @@ const EV: Record<string, EventDef> = {
     valid: (s) => reachable(s) && tally(s) < 0,
     text: (s) => `Antony, Lepidus and the young Caesar have met on an island in a river near Bononia and divided the world. Their price was each other's enemies. The lists are up in the Forum, as in Sulla's day, with a reward for every head. ${living(s, 'cicero') ? 'Cicero is on them. So are you.' : 'You read down as far as your own name, and then there is no need to read further.'}`,
     options: [
-      { label: 'Sail to Brutus in Macedonia.', hint: () => 'Three years away; your house survives', effect: (s) => { withdraw(s, 3); return fx.join(`You reach ${brutus(s)}'s army in Asia by the spring, and march with it to Philippi in the autumn`, takeSide(s, ARC, -1, 'Fled the triumvirs\' lists to Brutus\' army')); } },
+      { label: 'Sail to Brutus in Macedonia.', hint: () => 'Three years away; your house survives', effect: (s) => { withdraw(s, 3, `town:${CAMPS.brutus}`); return fx.join(`You reach ${brutus(s)}'s army in Asia by the spring, and march with it to Philippi in the autumn`, takeSide(s, ARC, -1, 'Fled the triumvirs\' lists to Brutus\' army')); } },
       { label: 'Buy your name off the list.', hint: (s) => `Half your money (${Math.max(0, Math.round(s.player.money / 2)).toLocaleString()} denarii)`, blocked: (s) => (s.player.money < 20_000 ? 'You need at least 20,000 denarii to make it worth their while.' : null), effect: (s) => fx.join('Fulvia, Antony\'s wife, has a price for everything', fx.money(s, -Math.round(s.player.money / 2)), takeSide(s, ARC, 0, 'Bought his name off the triumvirs\' lists')) },
-      { label: 'Hide in Rome.', hint: (s) => `${pct(PROSCRIBED_FOUND)} you are found and killed${heirNote(s)}; otherwise you hide in a tomb until the lists close (stress +15)`, effect: (s) => {
+      { label: 'Hide in Rome.', blocked: (s) => (s.player.inRome ? null : 'You are not in Rome.'), hint: (s) => `${pct(PROSCRIBED_FOUND)} you are found and killed${heirNote(s)}; otherwise you hide in a tomb until the lists close (stress +15)`, effect: (s) => {
         if (rand(s) < PROSCRIBED_FOUND) { playerDies(s, 'betrayed by a slave to the triumvirs\' soldiers, and beheaded'); return ''; }
         return fx.join(`${hasWife(s) ? 'Your wife' : 'An old freedman of your house'} hides you in the roof of a tomb on the Appian Way until the lists are closed`, fx.stress(s, 15), takeSide(s, ARC, 0, 'Hid from the triumvirs\' lists'));
       } },
+    ],
+  },
+  id_philippi: {
+    id: 'id_philippi', image: '🌘', arc: tag(4), title: () => 'After Philippi',
+    valid: (s) => inCampOf(s, 'brutus'),
+    text: (s) => `${brutus(s)} had not wanted to fight again. His officers had, and he let them. By dark it was over, and he sat among some rocks with four or five friends, and gave each of them his hand, and asked one of them to hold the sword.\n\nWhat is left of the army is selling itself to Antony by the cohort. The stores are on Thasos, and there is a ship there for anybody who can pay. ${struckOnIdes(s) ? 'Antony has let a good many go home. He asks each of them first where he was on the Ides of March.' : 'Antony has let a good many go home. He says to them that he never had anything against Brutus.'}`,
+    options: [
+      { label: 'Give yourself up to Antony.', hint: () => `${pct(PARDON)} he lets you go home; otherwise his colleague wants you kept away five years more. Dignitas −6`,
+        blocked: (s) => (struckOnIdes(s) ? 'He spares other men, but not the men of the Ides.' : null),
+        effect: (s) => {
+          takeSide(s, ARC, 1, 'Surrendered to Antony after Philippi');
+          if (rand(s) < PARDON) { s.pending.push({ eventId: 'exile_ends', ctx: {} }); return fx.join('He is sitting on a pack-saddle, eating. He looks at you for some time. "Go home," he says, "and stay in it"', fx.dignitas(s, -6)); }
+          settleExile(s, 'athens');
+          setExileTerm(s, s.year + 5);
+          return fx.join('Antony would have done it. It is the young one who shakes his head: he has a list of his own, and he is ill, and in no mood. You may live, at Athens, and you may not come home for five years', fx.dignitas(s, -6));
+        } },
+      { label: 'Take the ship from Thasos.', hint: (s) => (struckOnIdes(s) ? 'No amnesty will ever name you: away for thirteen years; stress +8' : 'Away for three years, until the war at sea is settled; stress +4'),
+        effect: (s) => {
+          const his = struckOnIdes(s);
+          settleExile(s, 'athens');
+          setExileTerm(s, his ? NO_AMNESTY : MISENUM);
+          return fx.join(his ? 'It puts you ashore at the Piraeus. The Athenians had voted Brutus a bronze, beside the two who killed their own tyrant, and nobody has yet liked to ask what is to be done with it. You let your beard grow, and give another name' : 'It puts you ashore at the Piraeus. There are a good many of you there that winter, and you sit in the lectures, at the back, and none of you hears a word', fx.stress(s, his ? 8 : 4), takeSide(s, ARC, 0, 'Fled by sea after Philippi'));
+        } },
+      { label: 'Stay among the rocks, and do as he did.', hint: (s) => `You die by your own hand, as Brutus did${heirNote(s)}`, effect: (s) => { playerDies(s, 'by his own hand, on the night after Philippi'); return ''; } },
     ],
   },
   id_spoils: {
@@ -153,4 +188,4 @@ Object.assign(EVENTS, EV);
 // Rome as dictator or First Citizen, and no other man on a throne.
 gateEvents(EVENTS, ['id_lupercalia', 'id_ides'], { present: ['caesar'], test: (s) => !!caesarDictatorship(s) });
 // What follows is his heirs' story: none of it while another man holds the state, or without the men who divide it.
-gateEvents(EVENTS, ['id_flight', 'id_heirs', 'id_proscribed', 'id_spoils'], { test: heirsAct });
+gateEvents(EVENTS, ['id_flight', 'id_heirs', 'id_proscribed', 'id_spoils', 'id_philippi'], { test: heirsAct });

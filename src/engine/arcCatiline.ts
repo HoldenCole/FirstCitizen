@@ -62,7 +62,8 @@ ARCS[ARC] = {
       absent: (s) => seesCatiline(s) ? '' : 'On the third of December five of Catiline\'s friends are arrested in Rome, betrayed by their own letters to the Allobroges. On the Nones the Senate votes them death. They are strangled in the Tullianum that night, without trial.',
       absentStance: (s) => (inTheCity(s) ? undefined : `${whereAway(s)} when Catiline's men were strangled`) },
     { year: -62, month: 1, eventId: (s) => (tally(s) > 0 ? 'cat_friends' : 'cat_pater'),
-      present: (s) => reachable(s) && tally(s) !== 0,
+      // both scenes are the city's: a man on the service of Rome abroad cannot be charged until he comes home
+      present: (s) => inTheCity(s) && tally(s) !== 0,
       absent: (s) => atPistoria(s) ? '' : 'News from Etruria: at Pistoria, Catiline\'s army is destroyed. He is found far in front of his men among the enemy dead, still breathing, with the look on his face he had in life.',
       after: killCatiline },
   ],
@@ -71,7 +72,7 @@ ARCS[ARC] = {
 ARCS.catiline_echo = {
   id: 'catiline_echo', title: 'The Exile of Cicero',
   start: (s) => !!arcState(s, ARC) && (s.flags.catilineVote === 1 || tally(s) > 0) && !!living(s, 'clodius'),
-  stages: [{ year: -58, month: 2, eventId: (s) => (s.flags.catilineVote === 1 ? 'cat_clodius_enemy' : 'cat_clodius_friend'), present: reachable, absent: () => '' }],
+  stages: [{ year: -58, month: 2, eventId: (s) => (s.flags.catilineVote === 1 ? 'cat_clodius_enemy' : 'cat_clodius_friend'), present: inTheCity, absent: () => '' }],
 };
 
 const EV: Record<string, EventDef> = {
@@ -134,7 +135,7 @@ const EV: Record<string, EventDef> = {
     valid: reachable,
     text: (s) => `Five years after the Nones of December, the tribune Clodius has carried a law: whoever put a Roman citizen to death without trial is to be denied fire and water. Everyone knows whom it means. ${s.flags.hgx_cicExile ? 'Pompey will not see him, and the gangs throw mud at anyone who walks with him.' : 'Cicero has put on mourning and goes about the Forum begging; Clodius\' gangs pelt him with mud.'} Your speech for death was in the record, and Clodius has read it.`,
     options: [
-      { label: 'Go into exile with Cicero.', hint: () => 'A year away from Rome; your house is safe', effect: (s) => { withdraw(s, 1); return fx.join('You leave by night on the Appian Way. That evening Clodius\' men burn Cicero\'s house on the Palatine', takeSide(s, 'catiline_echo', -1, 'Went into exile with Cicero')); } },
+      { label: 'Go into exile with Cicero.', hint: () => 'A year away from Rome; your house is safe', effect: (s) => { withdraw(s, 1, 'thessalonica'); return fx.join('You leave by night on the Appian Way. That evening Clodius\' men burn Cicero\'s house on the Palatine', takeSide(s, 'catiline_echo', -1, 'Went into exile with Cicero')); } },
       { label: 'Stand your ground in the Forum.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', CLODIUS_DIFF))}: you face down the gangs (dignitas +6). Failure: Clodius' gangs beat you (health −20, dignitas −8)`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', CLODIUS_DIFF))
         ? fx.join('You face down the gangs on the Rostra steps; the law, you say, cannot reach back five years. Enough men agree to leave you alone', fx.dignitas(s, 6), takeSide(s, 'catiline_echo', -1, 'Faced down Clodius\' gangs in the Forum'))
         : fx.join('They catch you on the Sacred Way', fx.health(s, -20), fx.dignitas(s, -8), takeSide(s, 'catiline_echo', -1, 'Was beaten by Clodius\' gangs for the Nones of December'))) },

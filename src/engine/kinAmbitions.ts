@@ -192,7 +192,7 @@ const EV: Record<string, EventDef> = {
     ctx: (s) => { const fs = salonHouses(s); return fs.length ? { fam: pick(s, fs).id, kind: chance(s, 0.6) ? 'court' : 'quarrel' } : undefined; },
     valid: (s, c) => !!wife(s) && !!s.families[String(c.fam)],
     text: (s, c) => { const w = wife(s)!; const f = s.families[String(c.fam)]; return c.kind === 'court'
-      ? `${shortName(w)} did not ask you. Over three months of dinners she has made a friend of the mother of the ${gentes(f.nomen)}, and now the ${gentes(f.nomen)} expect something: your vote with theirs when the Senate next divides, and a word for their son. It was well done. It was also done in your name.`
+      ? `${shortName(w)} did not ask you. Over three months of dinners she has made a friend of the mother of the ${gentes(f.nomen)}, and now the ${gentes(f.nomen)} expect something: ${player(s).senator ? 'your vote with theirs when the Senate next divides' : 'your clients behind their man at the next elections'}, and a word for their son. It was well done. It was also done in your name.`
       : `${shortName(w)} has quarrelled with the wife of the head of the ${gentes(f.nomen)}, in front of half the matrons of the Palatine, over a seat at a dinner. It is the talk of the city. The ${gentes(f.nomen)} want an apology, from her or from you.`; },
     options: [
       { label: 'Stand by her.', labelFn: (_s, c) => (c.kind === 'court' ? 'Honour what she promised.' : 'Stand by her.'), hint: (_s, c) => (c.kind === 'court' ? 'Relation with the house +10, influence −4; her opinion +10' : 'Relation with the house −8; her opinion +15'),

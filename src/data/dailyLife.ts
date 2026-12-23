@@ -10,7 +10,7 @@ export type Place = 'callers' | 'mentor' | 'dinner' | 'market' | 'advocate' | 't
 export interface DayGain { money?: number; dignitas?: number; popularity?: number; clients?: number; influence?: number; stress?: number; health?: number; op?: number; house?: number }
 export interface DayReply { label: string; k?: StatKey; n?: number; d: DayGain; say: string; bad?: DayGain; sad?: string }
 /** PATRON is the great man followed, HOST the man who gives the dinner. */
-export interface DayScene { /** the only months (0 to 11) it can fall in, if the season matters */ months?: number[]; id: string; place: Place; from: number; to: number; title: string; text: string; replies: [DayReply, DayReply, DayReply] }
+export interface DayScene { /** the month of its first year in which it becomes true (0 to 11) */ since?: number; /** the only months (0 to 11) it can fall in, if the season matters */ months?: number[]; id: string; place: Place; from: number; to: number; title: string; text: string; replies: [DayReply, DayReply, DayReply] }
 
 export const day = (id: string, place: Place, from: number, to: number, title: string, text: string, ...replies: [DayReply, DayReply, DayReply]): DayScene => ({ id, place, from, to, title, text, replies });
 /** An answer with a sure result. */

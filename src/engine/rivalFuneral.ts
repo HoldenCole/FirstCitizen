@@ -10,6 +10,7 @@ import { isWard } from './childState';
 import { disgraced } from './exitusState';
 import { chance } from './rng';
 import { addOpinion, addRelation, freshlyDead, gentes, player, shortName } from './util';
+import { sharedWith } from './una';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -94,7 +95,7 @@ const EV: Record<string, EventDef> = {
       const f = s.families[String(c.fam)]; const dead = s.people[String(c.dead)]; const heir = s.people[String(c.heir)];
       const mem = (s.rivals ?? []).find((r) => r.famId === f.id)?.memory.slice(-1)[0];
       const what = mem ? grievanceText(s, mem) : ''; // "your father prosecuted X" when it was in his time
-      return `${shortName(dead)} is dead, and the ${gentes(f.nomen)} carry him to the Forum${ancestralMasks(s, dead) ? ' with the masks of his ancestors walking before him' : curule(dead) ? ', the first man of his house to earn the right to a mask' : ''}. ${/^your father\b/.test(what) ? 'Your house fought him for years' : 'You fought him for years'}${what ? `: ${lowerStart(what)}` : ''}. ${mourner(s, heir, dead)}, and looks for you in the crowd. What you do today, he will remember.`;
+      return `${shortName(dead)} is dead, and the ${gentes(f.nomen)} carry him to the Forum${ancestralMasks(s, dead) ? ' with the masks of his ancestors walking before him' : curule(dead) ? ', the first man of his house to earn the right to a mask' : ''}. ${/^your father\b/.test(what) ? 'Your house fought him for years' : sharedWith(s, dead).some((x) => x.v > 0 && /one of his men/.test(x.t)) ? 'You had not long made your peace with him' : 'You fought him for years'}${what ? `: ${lowerStart(what)}` : ''}. ${mourner(s, heir, dead)}, and looks for you in the crowd. What you do today, he will remember.`;
     },
     options: [
       { label: 'Mount the Rostra and praise the man you fought.', hint: (s) => `Oratory check ${pct(praiseOdds(s))}: their relation +25, the heir's opinion +20, dignitas +3; if it rings false, relation −5`,

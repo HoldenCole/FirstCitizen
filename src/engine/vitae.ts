@@ -14,6 +14,7 @@ import { isFreedman } from './libertusState';
 import { has, heard, nextAt, quoted, unpack } from './vitaeState';
 import { told, type Beat, type Ctx, type Pick } from './scenae';
 import { age, houseHasMasks, player, shortName, yearLabel } from './util';
+import { isCaptive } from './captiveState';
 
 /** A scene of several beats in one window: each answer opens the next, which begins with what came of it. */
 function chain(def: { id: string; image: string; title: (s: GameState, c: Ctx) => string; valid?: EventDef['valid'] }, t: {
@@ -72,6 +73,8 @@ const FELL: Record<string, string> = { bankrupt: 'was sold up in the Forum', not
 const ruinBeat = (s: GameState, c: Ctx): Beat | undefined => RUINS[String(c.k)]?.[Number(c.n ?? 0)]?.(told0(s, c));
 const ruined = (id: string): EventDef => chain({
   id, image: id === 'bankruptcy' ? '📉' : '🚪', title: (_s, c) => RUIN_TITLES[String(c.k)]?.[Number(c.n ?? 0)] ?? 'The Fall',
+  // the night fire after a lost war is his own army's: a prisoner has none
+  valid: (s, c) => !(String(c.k) === 'ranks' || String(c.k) === 'war') || !isCaptive(s),
 }, {
   beat: (s, c) => ruinBeat(s, c),
   who: (s, c) => (byId(s, c.b) ?? bestFriend(s)),

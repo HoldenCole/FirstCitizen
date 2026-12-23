@@ -101,14 +101,17 @@ function sullanBeats(s: GameState): void {
   if (s.flags.sb_colline && beat('abdicate', -79, 0)) log(s, `${shortName(sulla)} lays down the dictatorship, dismisses his lictors and walks home through the Forum, daring anyone to call him to account. No one does.`, 'politics');
 }
 
+/** He goes because his name is on Sulla's list, and the scenes of his exile know it (engine/parvusOrbis.ts). */
+const proscribed = (s: GameState): string => { s.sflags.proscribed = s.playerId; return ''; };
+
 const EV: Record<string, EventDef> = {
   sulla_proscription: {
     id: 'sulla_proscription', image: '📜', title: () => 'Your Name on the List',
     text: () => 'A friend comes at night, out of breath. Your name is on the new list posted in the Forum this morning: a Marian, he says, and a rich one. The reward for your head is two talents. Sulla\'s freedman Chrysogonus is buying the estates of the proscribed for nothing.',
     options: [
       { label: 'Buy your name off the list through Chrysogonus.', hint: (s) => `Half your money (${Math.max(0, Math.round(s.player.money / 2)).toLocaleString()} denarii), stress +10; you are safe`, blocked: (s) => (s.player.money < 20_000 ? 'You do not have enough to interest him.' : null), effect: (s) => fx.join('Chrysogonus takes the money and a farm besides. Your name is quietly struck off', fx.money(s, -Math.round(s.player.money / 2)), fx.stress(s, 10)) },
-      { label: 'Flee to Spain, to Sertorius.', hint: () => 'Exile for 4 years (a fine of 35% of your money, dignitas −40%, popularity −15, any office lost); your house survives', effect: (s) => exilePlayer(s, 4, { town: { name: 'the camp of Sertorius', what: 'the outlawed Marian who holds Spain against Sulla\'s men' } }) },
-      { label: 'Hide in Rome and trust your friends.', hint: () => '65%: you are hidden until the lists close (stress +20); otherwise exile for 4 years (a fine of 35% of your money, dignitas −40%, popularity −15, any office lost)', effect: (s) => (chance(s, 0.65) ? fx.join('A client hides you in a fuller\'s shop for three months. The lists close on the Kalends of June', fx.stress(s, 20)) : `You are betrayed and barely escape the city. ${exilePlayer(s, 4)}`) },
+      { label: 'Flee to Spain, to Sertorius.', hint: () => 'Exile for 4 years (a fine of 35% of your money, dignitas −40%, popularity −15, any office lost); your house survives', effect: (s) => proscribed(s) + exilePlayer(s, 4, { town: { name: 'the camp of Sertorius', what: 'the outlawed Marian who holds Spain against Sulla\'s men' } }) },
+      { label: 'Hide in Rome and trust your friends.', hint: () => '65%: you are hidden until the lists close (stress +20); otherwise exile for 4 years (a fine of 35% of your money, dignitas −40%, popularity −15, any office lost)', effect: (s) => (chance(s, 0.65) ? fx.join('A client hides you in a fuller\'s shop for three months. The lists close on the Kalends of June', fx.stress(s, 20)) : `You are betrayed and barely escape the city. ${proscribed(s)}${exilePlayer(s, 4)}`) },
     ],
   },
   catiline_debate: {

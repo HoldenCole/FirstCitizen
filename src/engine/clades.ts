@@ -440,7 +440,8 @@ EV.clades_war_end = {
   // told full window, with the same pictures as the days of the war (ui/momentArt.ts)
   stage: (s, c) => ({ kind: 'honour', set: Number(c.won) ? 'trophy' : 'retreat', title: `The war against ${String(c.name)}`, place: PROVINCES[String(c.prov ?? '')] ? provinceNameIn(String(c.prov), s.year) : 'In the field' }),
   title: (_s, c) => (Number(c.won) ? 'The War Is Won' : 'The War Is Lost'),
-  valid: (s) => !!player(s)?.alive,
+  // a man taken in the same month's rout does not march home with the army (R570)
+  valid: (s) => !!player(s)?.alive && !captive(s),
   text: (_s, c) => {
     const m = Number(c.months ?? 12), short = m < 10;
     const yrs = m <= 1 ? 'a month' : short ? `${m} months` : Number(c.years) === 1 ? 'a year' : `${Number(c.years)} years`;

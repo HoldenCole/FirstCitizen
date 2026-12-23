@@ -51,7 +51,7 @@ const EV: Record<string, EventDef> = {
           const d = s.people[String(c.did)];
           const broke = scheduleTrial(s, { charge: 'repetundae', prosecutorId: s.playerId, defendantId: d.id, playerRole: 'prosecutor', strength: randInt(s, 55, 75) });
           s.sflags.youthCaseOf = d.id;
-          addRelation(s, d.familyId, -15); remember(s, d.familyId, 'you prosecuted their father when you were a boy with no office', 'court');
+          addRelation(s, d.familyId, -15); remember(s, d.familyId, 'you prosecuted the head of their house, a boy with no office', 'court');
           return fx.join(`You lay the charge before the praetor. The envoys weep and kiss your hands. All Rome is talking about the boy who is taking on ${shortName(d)}.`, fx.dignitas(s, 3), `The ${s.families[d.familyId].nomen} −15.`, broke);
         } },
       { label: 'Send them to an older advocate, with a letter.', hint: () => 'Clients +2; influence +1', effect: (s) => fx.join('You write a warm letter for them to a consular who owes your father a favour.', fx.clients(s, 2), fx.influence(s, 1)) },

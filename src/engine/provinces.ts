@@ -9,7 +9,7 @@ import { enemyHere } from './soldierState';
 import { EVENTS, type EventDef, type EventOption } from './events';
 import { ACTIONS, notInRome } from './actions';
 import { chance, clamp, gauss, pick, rand, randInt, weightedPick } from './rng';
-import { addOpinion, addYears, age, hasHeld, log, newId, player, rankOf, sgn, shortName, stat, noteServed, namesApart } from './util';
+import { addOpinion, addYears, age, hasHeld, log, newId, player, rankOf, sgn, shortName, stat, noteServed, namesApart, onTheMarch } from './util';
 import { staffWord } from './station';
 import { PROVINCES, isRomanIn, joinedToItaly } from '../data/world';
 import { warFace } from '../data/warfare';
@@ -18,6 +18,7 @@ import { obeysRome } from './galliae';
 import { absMonth } from './courts';
 import { isPrinceps, reigningPrinceps } from './court';
 import { isWard } from './childState';
+import { isCaptive } from './captiveState';
 import { governorOf, heldByRising, inTheField, npcGovernors, provState, prosperityWord } from './provstate';
 import { ensureRoster, inWinterQuarters, isWinter, raiseRoster, syncLegions, campaignMonthly, winterSeason } from './campaign';
 import { POWER_DEFS, bordersIn, footingIn, rulerIn } from '../data/powers';
@@ -29,7 +30,7 @@ import { crossingHint } from './praedones';
 const upper = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 import { tellIndex, told } from './told';
 import { STAFF_FIELD, STAFF_SIEGE } from '../data/toldTexts';
-import { staffDay } from './staffDay';
+import { chiefOf, staffDay } from './staffDay';
 import { HIST_BY_ID } from '../data/histwars';
 import * as fx from './effects';
 import { fastiOnRails } from './fasti';
@@ -97,7 +98,7 @@ export function atWalls(s: GameState, war: War): boolean {
   return !!day?.wall && (day.year === undefined || day.year === s.year);
 }
 
-const dayLine = (s: GameState, k: 'turned' | 'thrown' | 'held' | 'long'): string | undefined => staffDay(s)?.[k].replace(/\bHE\b/g, (_m, at: number, all: string) => { const g = s.people[s.player.staffPost!.governorId]; return g ? shortName(g) : at === 0 || all[at - 2] === '.' ? 'The general' : 'the general'; });
+const dayLine = (s: GameState, k: 'turned' | 'thrown' | 'held' | 'long'): string | undefined => staffDay(s)?.[k].replace(/\bHE\b/g, (_m, at: number, all: string) => { const g = chiefOf(s, staffDay(s)!); return g ? shortName(g) : at === 0 || all[at - 2] === '.' ? 'The general' : 'the general'; });
 
 export function provincesMonthly(s: GameState): void {
   for (const def of Object.values(PROVINCES)) {
@@ -160,6 +161,13 @@ function handOverStaff(s: GameState): void {
   const rose = !!s.princepsId && sp.governorId === s.princepsId && s.princepsId !== s.playerId;
   const lost = !!old && old.id !== s.playerId && (!old.alive || !!old.exiled);
   if (!rose && !lost) return;
+  // after Carrhae his quaestor Cassius held Syria for two years, and Rome sent nobody (Dio 40.28-29); the dead man's staff goes home
+  if (lost && sp.province === 'syria' && old.nomen === 'Licinius' && s.year >= -53 && s.year <= -51) {
+    if (s.pending.length || isCaptive(s)) return;
+    log(s, `${shortName(old)} is dead, and his quaestor Gaius Cassius holds Syria with what is left of the army. A dead man's staff has nobody to serve.`, 'politics');
+    endStaffPost(s);
+    return;
+  }
   const could = (p: Person | undefined): boolean => !!p?.alive && !p.exiled && p.id !== old?.id && p.id !== s.playerId && p.gender === 'm';
   const free = (p: Person | undefined): p is Person => could(p) && !p!.currentOffice;
   // the consul of the year has the war for his province (M. Perperna took Asia over from the dead Crassus, 130 BC: Strabo 14.1.38)
@@ -186,6 +194,7 @@ function governingMonthly(s: GameState, cmd: Command): void {
   const ps = provState(s, cmd.province);
   const def = PROVINCES[cmd.province];
   cmd.months = (cmd.months ?? 0) + 1;
+  if (onTheMarch(s) && !s.sflags.purple) return; // he governs nothing on the road to Rome, and its war is engine/era.ts
   cmd.docket = (cmd.docket ?? 0) + (chance(s, 0.7) ? 1 : 0) + (chance(s, 0.3) ? 1 : 0);
   if (cmd.docket > 6) { ps.unrest = clamp(ps.unrest + 1, 0, 100); ps.rep = clamp(ps.rep - 1, -100, 100); }
   if (cmd.edict === 'publicani') {
@@ -515,7 +524,8 @@ export const CASES: Case[] = [
   },
   {
     // lines: custom kept, the payer recognised, the matter referred
-    id: 'king', weight: () => 1,
+    // only where a kingdom lies on the frontier: Sardinia and Sicily have the sea
+    id: 'king', weight: (s) => (s.player.command && powersNow(s).some((d) => (d.kind === 'kingdom' || d.kind === 'empire') && bordersIn(d, s.year).includes(s.player.command!.province)) ? 1 : 0),
     variants: [
       { title: 'Two Princes, One Throne', text: (c, s, x) => (kingCourtLive(s, x) ? kingTelling(s, x, 0, c) : 'Envoys of a neighbouring client kingdom arrive: the old king is dead, and his sons each ask Rome to recognise them. The younger has brought a great deal of gold.'),
         labels: ['Recognise the elder, as custom demands.', 'Recognise the one who pays.', 'Refer the matter to the Senate.'],
@@ -537,7 +547,7 @@ export const CASES: Case[] = [
 /** The case that comes before you at the assizes, if any: never one heard within CASE_COOLDOWN months. */
 function nextCase(s: GameState): Case | undefined {
   const fresh = CASES.filter((x) => { const t = s.flags[`case_${x.id}`]; return t === undefined || absMonth(s) - t >= CASE_COOLDOWN; });
-  return weightedPick(s, fresh, (x) => x.weight(s)) ?? fresh[0];
+  return weightedPick(s, fresh, (x) => x.weight(s)) ?? fresh.find((x) => x.weight(s) > 0);
 }
 
 /** A staff officer's check: his martial skill, and a little from the general's. */
@@ -598,7 +608,7 @@ ACTIONS.push(
   {
     id: 'hold_assizes', name: 'Hold the Assizes', category: 'command',
     desc: 'Go on circuit (the conventus) to the cities of your province: settle the small cases (up to three; unrest −1), and judge one that matters.',
-    visible: (s) => !!s.player.command && !s.player.command.campaign?.siege,
+    visible: (s) => !!s.player.command && !onTheMarch(s) && !s.player.command.campaign?.siege,
     blocked: (s) => ((s.player.command?.docket ?? 0) <= 0 ? 'No cases are waiting.' : null),
     run: (s) => {
       const cmd = s.player.command!;
@@ -620,7 +630,7 @@ ACTIONS.push(
   {
     id: 'provincial_works', name: 'Build in the Province', category: 'command',
     desc: 'Roads, aqueducts, harbours and forts raise the province for good — and carry your name.',
-    visible: (s) => !!s.player.command,
+    visible: (s) => !!s.player.command && !onTheMarch(s),
     arg: {
       kind: 'route', label: 'What will you build?',
       options: (s) => Object.entries(WORKS).map(([id, w]) => ({
@@ -1030,8 +1040,8 @@ const PROV_EVENTS: Record<string, EventDef> = {
       const g = s.people[sp.governorId];
       const war = s.world.wars.find((w) => w.province === sp.province)!;
       const put = (t: string) => { const x = t.replace(/\bHE\b/g, g ? shortName(g) : 'the general').replace(/\bWAR\b/g, war.name).replace(/\bMINE\b/g, sp.role === 'tribune' ? 'two cohorts of the left' : 'the whole left wing'); return x.replace(/(^|[.!?]["”]? |\n\n)([a-z])/g, (_m, a: string, b: string) => a + b.toUpperCase()); };
-      const day = staffDay(s);
-      if (day) return put(day.text);
+      const day = staffDay(s), chief = day && chiefOf(s, day);
+      if (day) return `${chief && g && chief.id !== g.id ? `${shortName(g)} has lent you to ${shortName(chief)} for the season. ` : ''}${put(day.text.replace(/\bHE\b/g, chief ? shortName(chief) : 'HE'))}`;
       if (c.walls) return put(told('', STAFF_SIEGE, 1 + Number(c.say ?? 0)));
       const kind = warFace(war.name);
       return `${put(told('', STAFF_FIELD, 1 + Number(c.say ?? 0)))} ${kind.deploy}\n\n${kind.crisis.split('.')[0]}, and it is happening in front of you.`;
@@ -1173,7 +1183,7 @@ for (const c of CASES) {
   PROV_EVENTS[`case_${c.id}`] = {
     id: `case_${c.id}`, image: '⚖', title: (s, ctx) => tell(s, ctx).title,
     text: (s, ctx) => tell(s, ctx).text(String(ctx.city ?? 'the chief city'), s, ctx ?? {}),
-    valid: (s) => !!cmdOf(s),
+    valid: (s) => !!cmdOf(s) && !onTheMarch(s),
     options: c.answers.map((a, i): EventOption => ({
       label: c.variants[0].labels[i], labelFn: (s, ctx) => toCaesar(s, tell(s, ctx).labels[i]),
       hint: (s, ctx) => a.hint(s, tell(s, ctx), ctx ?? {}), effect: (s, ctx) => a.effect(s, tell(s, ctx), ctx ?? {}),

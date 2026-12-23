@@ -153,7 +153,7 @@ describe('a scene is headed with the month it happens in', () => {
     let n = 0;
     for (const d of DAYS) {
       const ids = [...String(d.scenes).matchAll(/["'](hg_[a-z_]+)["']/g)].map((m) => m[1]);
-      expect(ids.length, d.id).toBeGreaterThan(0);
+      if (/^\(\) => \[\]$/.test(String(d.scenes))) { expect(d.after, d.id).toBeTruthy(); continue; } // a day told only in the log
       for (const id of ids) {
         const at = EVENTS[id].date ?? d.at;
         for (const m of named(say(s, id))) { n++; expect(MONTHS[m], `${id}: ${say(s, id).slice(0, 60)}`).toBe(MONTHS[at[1]]); }

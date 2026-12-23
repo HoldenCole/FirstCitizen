@@ -4,21 +4,23 @@ import { day, risk, sure, type DayScene } from './dailyLife';
 
 export const DAYS_MORE: DayScene[] = [
   // ————— the war with Hannibal —————
-  day('h2_mentor_volones', 'mentor', -216, -214, 'Are You Willing?',
+  // Livy 22.57.11: bought with the state's money after Cannae, which was fought in August 216
+  { ...day('h2_mentor_volones', 'mentor', -216, -214, 'Are You Willing?',
     'PATRON has been told to buy slaves for the legions, and you hold the tablets. They stand in a line in the cattle market, young men, with their owners beside them. Each is asked before witnesses if he is willing to serve. "I am willing," says a cook, and "I am willing," says a boy who minds geese. Then there is one who says nothing. His owner nudges him.',
     risk('Ask his owner to stand farther off, and ask him again.', 'intrigue', 6, { op: 6, popularity: 1 }, 'He is willing. He had wanted to be asked by somebody who would have taken a no. PATRON has all the owners stand by the wall after that', { op: 1, stress: 2 }, 'He is deaf. The whole line laughs, he too, when it has been explained to him'),
     sure('Write him down as willing.', { op: 1, stress: 2 }, 'The owner is paid with a promise. When you read the roll back in the evening you remember his face, and nobody else\'s'),
-    sure('Write him down as not willing, and go on.', { op: 3, dignitas: 1 }, 'The owner makes a scene. "It says on my orders: if they are willing," says PATRON. "It would be a pity to leave that out"')),
+    sure('Write him down as not willing, and go on.', { op: 3, dignitas: 1 }, 'The owner makes a scene. "It says on my orders: if they are willing," says PATRON. "It would be a pity to leave that out"')), since: 8 },
   day('h2_mentor_oath', 'mentor', -215, -204, 'The Gold on the Table',
     'The House has asked its own members to bring in their gold and silver first, so that the people will see it. PATRON has had his carried to the Forum on a kitchen table. You walk beside it. It looks like less in the daylight. His wife has put her bracelets in a cloth, and written on it what they weigh. At the corner a shoemaker comes out, bows, and lays a copper cup on top.',
     sure('Write the shoemaker down between two consulars.', { op: 5, popularity: 3 }, 'He can read his own name. He stands beside the list for the rest of the day, showing it to people'),
     risk('Tell the crowd what each thing is, and who gave it.', 'oratory', 7, { op: 5, influence: 2, popularity: 2 }, 'You are good at it. There are eleven more tables by the evening, and one of them has a bath on it', { op: -2, stress: 2 }, 'You tell them about the bracelets. She had wanted that kept to the cloth'),
     sure('Put in your own ring.', { op: 4, money: -60, dignitas: 1 }, 'PATRON sees you do it and says nothing. Your finger feels cold for a month')),
-  day('h2_callers_refugee', 'callers', -217, -205, 'The Woman from Nuceria',
+  // Livy 23.15: Nuceria was starved out and burnt in the months after Cannae
+  { ...day('h2_callers_refugee', 'callers', -216, -205, 'The Woman from Nuceria',
     'There is a woman at your door who is not of your people, nor of anybody\'s. Hannibal burned Nuceria, and she has walked from it. She does not ask for bread. She has a key with her as long as your hand, and she wants somebody of name to write down that there was a house, with a blue door, and that this is the key to it.',
     sure('Write it down, and seal it.', { stress: 1, popularity: 2, dignitas: 1 }, 'She has you put in the blue door. Next day there are nine people outside with keys'),
     risk('Find out from the others where her people are.', 'intrigue', 6, { clients: 3, popularity: 1 }, 'There is a brother-in-law, in a cellar by the river, with four children. They hang the key on the cellar wall', { stress: 2 }, 'You find out. She thanks you, and asks you to put that in the writing as well'),
-    sure('Give her bread and a place by the fire.', { money: -20, popularity: 1 }, 'She eats, and she tells the kitchen about the door. In the morning she has gone on to somebody who can write')),
+    sure('Give her bread and a place by the fire.', { money: -20, popularity: 1 }, 'She eats, and she tells the kitchen about the door. In the morning she has gone on to somebody who can write')), since: 9 },
   day('h2_callers_pedagogue', 'callers', -216, -203, 'A Blind Man for Sale',
     'An old schoolmaster has come to offer himself. All his boys have gone to the war, or to the farms where their fathers were. "I have the Twelve Tables by heart," he says, "and Livius Andronicus. I can weave, a little. I am not able to see, but there is no oil in the evenings in any case, so that I should be no worse than another." He holds his face up to where he thinks you are.',
     sure('Take him in to teach the street\'s children, for his dinner.', { money: -30, popularity: 3 }, 'They learn the Tables in the dark, all shouting. "If a man break another\'s bone," you hear, as you go to sleep'),

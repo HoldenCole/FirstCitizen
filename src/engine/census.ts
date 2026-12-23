@@ -50,6 +50,11 @@ function judge(s: GameState, risk: number, what: string): string {
   return `${what} The censor pauses, and writes a mark beside your name.`;
 }
 
+/** What he leaves off the list, and the paper that gives him away: something that he owns. */
+const leftOff = (s: GameState): [string, string] => {
+  const has = (t: string) => s.player.properties.some((p) => p.type === t);
+  return has('villa') ? ['the villa', 'the deed to your villa'] : has('insula') ? ['a tenement', 'the rent-roll of your tenement'] : s.player.properties.length ? ['a farm', 'the deed to the land that you left out'] : ['the money at the banker\'s', 'your banker\'s book'];
+};
 const EV: Record<string, EventDef> = {
   lustrum: {
     id: 'lustrum', image: '📜', title: () => 'Before the Censors',
@@ -61,8 +66,8 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Declare your fortune honestly, and answer plainly.', hint: (s) => `${pct(notaRisk(s))} the censor sets his mark against you: unless his colleague voids it, struck from the Senate until you are elected again (dignitas −12); otherwise dignitas +1`,
         effect: (s) => judge(s, notaRisk(s), 'You swear to your fortune, to the last field.') },
-      { label: 'Understate your fortune: leave the villa off the list.', hint: (s) => `The risk is halved (${pct(notaRisk(s) / 2)}), but ${pct(hideFound(s))} the lie is found: then the mark is certain. Passed over: dignitas +1`,
-        effect: (s) => (chance(s, hideFound(s)) ? judge(s, 1, 'A clerk produces the deed to your villa at Baiae.') : judge(s, notaRisk(s) / 2, 'Your declaration is modest, and believed.')) },
+      { label: 'Understate your fortune.', labelFn: (s) => `Understate your fortune: leave ${leftOff(s)[0]} off the list.`, hint: (s) => `The risk is halved (${pct(notaRisk(s) / 2)}), but ${pct(hideFound(s))} the lie is found: then the mark is certain. Passed over: dignitas +1`,
+        effect: (s) => (chance(s, hideFound(s)) ? judge(s, 1, `A clerk produces ${leftOff(s)[1]}.`) : judge(s, notaRisk(s) / 2, 'Your declaration is modest, and believed.')) },
       { label: 'Dine the censor first.', labelFn: () => `Dine the censor first (${DINNER.toLocaleString()} denarii), then declare.`, hint: (s) => `−${DINNER.toLocaleString()} denarii; his opinion +10; the risk falls by 10% or more (now ${pct(notaRisk(s))}); passed over: dignitas +1`,
         blocked: (s) => (s.player.money < DINNER ? `You need ${DINNER.toLocaleString()} denarii.` : null),
         effect: (s) => { const c = strict(s)!; addOpinion(c, 10, 'You dined him before the census'); s.flags.censorDined = s.year; const out = fx.money(s, -DINNER); return fx.join(out, judge(s, notaRisk(s), `${shortName(c)} is a guest at your table. The next morning he is a censor again.`)); } },
