@@ -119,7 +119,10 @@ export const noteTime = (text: string, secs: number): number => (secs > 0 ? secs
 export interface Question { title: string; text: string; yes: string; /** the yes destroys something for good */ grave?: boolean; /** it tells of another tab (tellOvertaken) */ tab?: true; no?: string; run: () => void; alt?: { label: string; run: () => void } }
 
 /** What an action came to, and the row it was taken from: its list, and its place there. */
-export interface Deed { id: string; title: string; text: string; list: string; at: number; mk: string }
+export interface Deed { id: string; title: string; text: string; list: string; at: number; mk: string; /** what it changed of the figures in the bar */ moved?: Figures }
+/** the figures that stand in the bar at the head of the window */
+export type Figures = Partial<Record<'money' | 'dignitas' | 'influence' | 'popularity' | 'health' | 'stress', number>>;
+const figuresOf = (s: GameState): Figures => { const p = s.player, pc = s.people[s.playerId]; return { money: p.money, dignitas: pc.dignitas, influence: p.influence, popularity: Math.round(p.popularity), health: Math.round(pc.health), stress: Math.round(p.stress) }; };
 export const deedMonth = (s: GameState): string => `${s.seed}:${s.year * 12 + s.month}`;
 
 class Store {
@@ -155,7 +158,10 @@ class Store {
     this.listeners.add(l);
     return () => this.listeners.delete(l);
   }
+  /** the figures as they were last shown */
+  private stood?: { of: GameState; was: Figures };
   emit() {
+    this.stood = this.game && { of: this.game, was: figuresOf(this.game) };
     for (const l of this.listeners) l();
   }
   /** Call after mutating the game: re-renders now and autosaves a moment later (a late-game save takes tens of
@@ -289,11 +295,20 @@ class Store {
   deed?: Deed;
   /** The answer to an action taken on its own page. Under its row, where a note would have come; a long one that is to open a
    *  window still does, and what brings a matter to the door is read at the head of the matter. `late`: a scene comes first. */
-  answerIn(d: Omit<Deed, 'mk'>, late = false) {
+  answerIn(d: Omit<Deed, 'mk'>, late = false, chronicle = false) {
     const s = this.game, note = this.prefs.results === 'note' && (late || !(this.prefs.longAsWindow && isLongResult(d.text)));
-    if (!s || !d.text || !note || (!late && s.pending.length)) { this.deed = undefined; if (late) this.after(d.title, d.text); else this.report(d.title, d.text); return; }
+    if (!s || !d.text || !note || (!late && s.pending.length)) { this.deed = undefined; if (late) this.after(d.title, d.text); else this.report(d.title, d.text, 'result', chronicle); return; }
     if (!late) this.onResult?.(d.text);
-    this.deed = { ...d, mk: deedMonth(s) };
+    if (chronicle) log(s, `${d.title}: ${d.text}`, 'politics');
+    const was = this.stood?.of === s ? this.stood.was : undefined, now = figuresOf(s), moved: Figures = {};
+    if (was) for (const k of Object.keys(now) as (keyof Figures)[]) if (now[k] !== was[k]) moved[k] = now[k]! - was[k]!;
+    this.deed = { ...d, mk: deedMonth(s), moved };
+    this.answered = [...this.answered.filter((a) => a.mk === this.deed!.mk), this.deed];
+  }
+  /** the answers of this month that were read where the thing was done: "Of late" does not say them again till the month is out */
+  answered: Deed[] = [];
+  readAlready(s: GameState, l: { year: number; month: number; text: string }): boolean {
+    return l.year === s.year && l.month === s.month && this.answered.some((a) => a.mk === deedMonth(s) && (l.text.endsWith(a.text) || a.text.includes(l.text)));
   }
   /** What an action was worth, kept for the corner until the scene it opened is over. */
   after(title: string, text: string) { if (text && this.prefs.results !== 'quiet') this.note(text, title); }

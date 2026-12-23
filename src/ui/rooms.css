@@ -37,7 +37,7 @@ html[data-still] :is(.curia-man, .curia-chief) { transition: none; } @media (pre
 @media (min-width: 1101px) { .ov-round { display: none; } }
 .ov-mind { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px 40px; margin: 0 0 20px; } .ov-mind h3 { margin-bottom: 6px; }
 .ov-want .ov-vow { font-size: 1.45rem; margin-bottom: 4px; } .ov-want .ov-vow-state { margin: 0; }
-.ov-next { margin: 0; } .ov-next p { margin: 0 0 5px; font-size: 1.1rem; line-height: 1.45; } .ov-next p .linkish { color: var(--rubric); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 3px; }
+.ov-next { margin: 0; } .ov-next p { margin: 0 0 5px; font-size: 1.1rem; line-height: 1.45; } .ov-next p .linkish { display: inline; color: var(--rubric); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 3px; }
 .ov-stands { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px 48px; margin: 10px 0 24px; } .ov-stands h3 { margin-bottom: 8px; } .ov-stands dl { margin: 0; }
 .ov-stands .ov-state { grid-column: 1 / -1; } .ov-state dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 40px; } .ov-state .said { grid-template-columns: 1fr; } .ov-state > p { margin: 8px 0 0; }
 .said { display: grid; grid-template-columns: minmax(0, 10.4rem) minmax(0, 1fr); gap: 0 14px; align-items: baseline; padding: 4px 0; } .said dt { font-family: var(--head); font-size: 0.98rem; color: var(--ink-2); } .said dt i { font-family: var(--body); font-size: 0.9rem; } .said dd { margin: 0; font-size: 1.06rem; line-height: 1.35; }
@@ -51,3 +51,10 @@ html[data-still] :is(.curia-man, .curia-chief) { transition: none; } @media (pre
   .ov-who { display: contents; } .ov-who > * { grid-column: 1 / -1; } .ov-who > h2 { grid-column: 2; grid-row: 2; font-size: 1.6rem; padding-top: 10px; } .ov-who > .ov-title { grid-column: 2; grid-row: 3; } .ov-face { grid-row: 2 / 4; margin-bottom: 10px; } .ov-head { grid-template-rows: auto auto 1fr; }
   .ov-round { line-height: 1.9; } .ov-stands { grid-template-columns: minmax(0, 1fr); } .ov-state dl { display: block; } .said, .ov-state .said { grid-template-columns: minmax(0, 7.4rem) minmax(0, 1fr); } .said dt i { display: none; }
 }
+
+/* ————— what came of it: the place, what happened, the figures on their way up ————— */
+.act-said { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 4px 22px; align-items: start; } .act-told:only-child { grid-column: 1 / -1; }
+.act-pic { height: 124px; overflow: hidden; background: var(--ts-low); } .act-pic svg { display: block; width: 100%; height: 100%; }
+.act-told { font-size: 1.05rem; line-height: 1.45; } .act-told p { margin: 0 0 0.4em; } .act-told .act-lead { font-size: 1.2rem; line-height: 1.35; } .act-told .fx { gap: 2px 34px; }
+.fly { position: fixed; z-index: 400; pointer-events: none; font: 600 1.05rem var(--body); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; text-shadow: 0 0 3px var(--paper), 0 0 3px var(--paper); } .fly.up { color: var(--good); } .fly.down { color: var(--bad); }
+@media (max-width: 720px) { .act-said { grid-template-columns: minmax(0, 1fr); padding-right: 0; } .act-pic { height: 104px; } }

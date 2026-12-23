@@ -93,7 +93,7 @@
 /* the answer to an action, under its own row */
 .act-done { border-bottom: 1px solid var(--rule); break-inside: avoid; } .act-done > .act-row { border-bottom: 0; } .act-done .act-name { color: var(--rubric); }
 .act-was { margin: 0; padding: 7px 0 0; font-weight: 600; color: var(--rubric); }
-.act-said { padding: 0 6px 12px 0; } .act-said .oc { margin: 0; font-size: 1.05rem; } .act-said .oc p { margin-bottom: 0.4em; } .act-said .oc-facts { border-top: 0; margin-top: 0; padding-top: 2px; }
+.act-said { padding: 2px 6px 14px 0; }
 html:not([data-still]) .act-said { animation: said-in 0.35s ease-out; } @keyframes said-in { from { opacity: 0; transform: translateY(-6px); } }
 .act-group > .act-more { display: block; margin-left: 23px; width: auto; border-bottom: 0; padding-bottom: 14px; margin-top: -10px; } @media (max-width: 720px) { .act-group > .act-more { margin-left: 0; } }
 /* the picture of a birth, on the page where it is chosen */

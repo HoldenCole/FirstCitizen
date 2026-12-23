@@ -15,6 +15,7 @@ import { ProvincePanel } from './province';
 import { MOVED_ACTIONS } from '../engine/decisions';
 import { ImperialService, CourtPanel, FamePanel } from './imperial';
 import { Threads } from './threads';
+import { Answer } from './answer';
 import { Hall, RoundHim } from './hall';
 import { clientsWord, dignitasWord, giftWord, grainWord, healthWord, influenceWord, popularityWord, sideWord, stabilityWord, stressWord, unrestWord } from './standing';
 import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID, ACHIEVEMENT_SEGMENTS, type AchievementDef } from '../engine/achievements';
@@ -25,11 +26,10 @@ import { MonthLog } from './rail';
 import { counsel, foundFeet, isNew, keepOpen, loadOpen, loadSeen, markSeen, showAll, waitFor } from './counsel';
 import { Intro } from './intros';
 import { Fragment, type ComponentChildren } from 'preact';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useCallback, useMemo, useRef, useState } from 'preact/hooks';
 import { Popover } from './floating';
 import type { GameState, Property } from '../engine/types';
 import { type Tab, deedMonth, store } from './store';
-import { Outcome } from './eventWindow';
 import { Sign, propertySign } from './signs';
 import { Fold, Bar, Picker, Section, Traits, oddsClass, pct } from './common';
 import { ACTIONS, actionBlocked, actionDesc, actionName, actionShown, performAction, declareCandidacy, withdrawCandidacy, buyProperty, canBuyProperty, sellProperty, repairProperty, repairCost, type ActionCategory, type ActionDef } from '../engine/actions';
@@ -195,7 +195,7 @@ export function Overview({ s }: { s: GameState }) {
   const vow = vowLine(s), empire = imperialNames(s), w = s.world, years = age(s, pc);
   const title = pc.currentOffice ? OFFICES[pc.currentOffice].name : cap(standingTitle(s, pc));
   return (
-    <div class="ov">
+    <div>
       <div class="ov-head">
         <Hall s={s} />
         <div class="ov-who">
@@ -238,7 +238,7 @@ export function Overview({ s }: { s: GameState }) {
             <Said name="Plebeian unrest" word={unrestWord(w.plebUnrest)} n={`${Math.round(w.plebUnrest)}`} ill={w.plebUnrest > 50} tip="How near the common people are to a riot." />
             <Said name="Grain supply" word={grainWord(w.grain)} n={`${Math.round(w.grain)}`} ill={w.grain <= 33} tip="What stands in the granaries of the city." />
           </dl>
-          <p class="small">The treasury holds <b>{fmtMoney(w.treasury)}</b> denarii. {w.wars.length ? <>Rome is fighting <b>{w.wars.length}</b> {w.wars.length === 1 ? 'war' : 'wars'}</> : 'Rome is at peace'}, and <b>{s.laws.length}</b> {s.laws.length === 1 ? 'law is' : 'laws are'} in force. <button class="curia-do" onClick={() => store.setTab('republic')}>{empire ? 'The state of the Empire' : 'The state of the Republic'}</button></p>
+          <p class="small">The treasury {w.treasury < 0 ? 'owes' : 'holds'} <b>{fmtMoney(Math.abs(w.treasury))}</b> denarii. {w.wars.length ? <>Rome is fighting <b>{w.wars.length}</b> {w.wars.length === 1 ? 'war' : 'wars'}</> : 'Rome is at peace'}, and <b>{s.laws.length}</b> {s.laws.length === 1 ? 'law is' : 'laws are'} in force. <button class="curia-do" onClick={() => store.setTab('republic')}>{empire ? 'The state of the Empire' : 'The state of the Republic'}</button></p>
         </section>
       </div>
       <div class="ov-pair">
@@ -510,20 +510,17 @@ function ActionRow({ s, a, why, fresh, best, sel, pick }: { s: GameState; a: Act
   );
 }
 
-/** the answer already brought into sight: coming back to the page does not move it again */
-let shownDeed: typeof store.deed;
 /** A list of rows with the answer to the last action in it: under its row, which keeps its place in the list; where the action is
  *  no longer open its name stands there alone. */
 function ActList({ s, list, rows, best, row }: { s: GameState; list: string; rows: ActionDef[]; best?: boolean; row: (a: ActionDef) => ComponentChildren }) {
-  const d = store.deed?.list === list && store.deed.mk === deedMonth(s) ? store.deed : undefined, at = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (d && d !== shownDeed) { shownDeed = d; at.current?.scrollIntoView({ block: 'nearest' }); } }, [d]);
+  const d = store.deed?.list === list && store.deed.mk === deedMonth(s) ? store.deed : undefined;
   const own = d && rows.find((a) => a.id === d.id), rest = own ? rows.filter((a) => a !== own) : rows, i = d ? Math.min(d.at, rest.length) : rest.length;
   return (
     <div class={`act-list ${best ? 'act-best' : ''}`}>
       {rest.slice(0, i).map(row)}
-      {d && <div class="act-done" key="done" ref={at}>
+      {d && <div class="act-done" key="done">
         {own ? row(own) : <p class="act-was">{d.title}</p>}
-        <div class="act-said" role="status"><Outcome s={s} text={d.text} /></div>
+        <Answer s={s} d={d} />
       </div>}
       {rest.slice(i).map(row)}
     </div>

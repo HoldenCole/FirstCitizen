@@ -120,7 +120,7 @@ export function SenateSeats({ s }: { s: GameState }) {
     <div class="curia">
       {/* the room keeps still on a sheet of its own, so that six hundred men can cross it without its being painted again */}
       <div class="curia-hall" style={{ aspectRatio: `${w} / ${Math.round(h.h)}` }}>
-      <svg class="curia-still" viewBox={`0 0 ${w} ${Math.round(h.h)}`} aria-hidden="true" dangerouslySetInnerHTML={{ __html: room }} />
+      <svg viewBox={`0 0 ${w} ${Math.round(h.h)}`} aria-hidden="true" dangerouslySetInnerHTML={{ __html: room }} />
       <svg class={`curia-room ${afoot ? 'afoot' : ''} ${phone ? 'narrow' : ''}`} viewBox={`0 0 ${w} ${Math.round(h.h)}`} role="img" aria-label={`${vote ? `The house divides: ${yes} aye, ${no} no. ` : ''}Senate: ${LEFT_TO_RIGHT.map((f) => `${factionName(s, f)} ${seats[f]}`).join(', ')}`}>
         <g dangerouslySetInnerHTML={{ __html: MEN }} />
         {!afoot && LEFT_TO_RIGHT.map((f, b) => seats[f] > 0 && <g key={f} data-tip={factionDesc(f)} style={{ fill: FACTION_COLOR[f] }} text-anchor="middle"><text x={heads[b]} y={26} class="curia-n">{seats[f]}</text><text x={heads[b]} y={48} class="curia-name">{factionName(s, f)}</text></g>)}
@@ -129,7 +129,7 @@ export function SenateSeats({ s }: { s: GameState }) {
           <text x={cx + gap * 2} y={42} class="curia-vote" style={{ fill: NO }}>No {votes[1]}</text>
           {dividing && <text x={cx} y={42} class="curia-name" text-anchor="middle">{last.passed ? 'Carried' : 'Rejected'}</text>}
         </>}
-        <g class="curia-men">
+        <g>
           {h.seats.map((q, i) => {
             const f = LEFT_TO_RIGHT[q.block], mk = marks[i], gone = absent.has(i), to = afoot ? place[i] : undefined, at = to ?? q;
             return (
