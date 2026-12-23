@@ -124,11 +124,18 @@ export const masteredBlock = (s: GameState, k: StatKey): string | null =>
 
 /** The same number of lines as STUDY_FAILS.stewardship, for a man with no land: the dice fall as they did. */
 const NO_LAND_FAILS = ['You count it, and count it again, and it is still what it was.', 'An old corn dealer explains to you how one buys before the harvest. You have nothing to buy with.', 'A month of small sums, and none the wiser.', 'The man at the money table has an answer for every question, and none of them adds up.', 'You keep a list of what you spend. It turns out that you spend it on lamp oil, for writing the list.'];
+/** Where the tent is played (R725) a skill fills by parts: the odds are the part of the next point, so that it comes as fast as by the dice. */
+export function learnPart(s: GameState, k: StatKey, by: number): string {
+  const l = s.player.soldier!.tent!.learn, n = (l[k] ?? 0) + by;
+  if (n >= 1) { l[k] = n - 1; return fx.improve(s, k); }
+  l[k] = n; return `${STAT_NAMES[k]} ${Math.round(n * 100)}% of the way to ${stat(player(s), k) + 1}`;
+}
 export function study(s: GameState, k: StatKey, flavour: [string, string], fails?: string[]): string {
   const p = growthChance(s, k);
   s.player.lastStudy[k] = s.stats.monthsPlayed;
   // a master has nothing left to learn here: say so, instead of failing him month after month
   if (mastered(s, k, p)) { const said = pick(s, MASTERY[k]); return `${tooYoung(s) ? BOY_MASTERY[k] : said} (You are a master: Training has nothing left to teach you.)`; }
+  if (s.player.soldier?.tent) return `${learnPart(s, k, p)}.`;
   if (rand(s) < p) return `${flavour[0]} ${fx.improve(s, k)}.`;
   const poor = k === 'stewardship' && !fails && !hasLand(s) && !onThrone(s) ? NO_LAND_FAILS : undefined; // no bailiff, no vineyard (R545e)
   const far = k === 'stewardship' && !s.player.inRome ? STUDY_FAILS[k].filter((t) => !/bailiff/.test(t)) : undefined; // the bailiff is in Italy
