@@ -6,7 +6,7 @@ import type { GameState } from '../engine/types';
 import { dirtW, holdName } from '../engine/indicia';
 import { DAY, HIS, LIKES, PLACE, SAID, UNIT, WAYS, type DayKind } from '../data/comitia';
 import { petitio, ROUND, type Petitio, type Way } from '../engine/comitiaState';
-import { askPact, blacken, blackenBar, blackenChance, callNext, canvassChance, closeDay, dayChance, dayDue, dayOf, dayStands, errand, field, foremost, goRound, halfOf, leavePetitio, openDay, openPetitio, pactBar, pactChance, partsOf, pursesRisk, rivalsNear, roomOf, runOut, seatsOn, settleDay, stands, strike, stroke, strokes, SURE, turned, unitsOf } from '../engine/comitia';
+import { heldIn, askPact, blacken, blackenBar, blackenChance, callNext, canvassChance, closeDay, dayChance, dayDue, dayOf, dayStands, errand, field, foremost, goRound, halfOf, leavePetitio, openDay, openPetitio, pactBar, pactChance, partsOf, pursesRisk, rivalsNear, roomOf, runOut, seatsOn, settleDay, stands, strike, stroke, strokes, SURE, turned, unitsOf } from '../engine/comitia';
 import { OFFICES } from '../data/offices';
 import { cleanPending, resolveEvent } from '../engine/events';
 import { toPolls } from '../engine/romanYear';
@@ -119,7 +119,7 @@ export function ComitiaWindow({ s }: { s: GameState }) {
 const bare = (name: string, phone: boolean): string => (phone ? name.replace(/^\S+\. /, '') : name);
 const pc100 = (x: number) => `${(x * 100).toFixed(2)}%`;
 /** a story-teller's order for the tablets: the strongest at the ends, you in the middle */
-function shownOf(s: GameState, g: Petitio, phone: boolean): number[] { const r = rivalsNear(s, g.day!, phone ? 4 : 7).filter((i) => i < g.day!.ids.length), m = Math.ceil(r.length / 2); return [...r.slice(0, m), 0, ...r.slice(m)]; }
+function shownOf(s: GameState, g: Petitio, phone: boolean): number[] { let r = rivalsNear(s, g.day!, phone ? 4 : 7).filter((i) => i < g.day!.ids.length); const mine = heldIn(s, g).filter((i) => !r.includes(i)).slice(0, 2); r = [...r.slice(0, r.length - mine.length), ...mine]; const m = Math.ceil(r.length / 2); return [...r.slice(0, m), 0, ...r.slice(m)]; }
 
 function Poll({ s, g }: { s: GameState; g: Petitio }) {
   const d = g.day!, phone = usePhone(), list = partsOf(g), room = roomOf(g), seats = seatsOn(s), half = halfOf(g), top = useRef<HTMLDivElement>(null);
@@ -168,7 +168,7 @@ function Poll({ s, g }: { s: GameState; g: Petitio }) {
           {(f) => <>
             {cands.map((i, q) => { const c = l?.aim === 'man' && i ? stroke(s, k!, i) : undefined, inn = d.in.includes(d.ids[i]) && !(step === 0 && d.last?.in.includes(d.ids[i]));
               return <button key={d.ids[i]} type="button" class={`cm-cand${i ? '' : ' me'}${inn ? ' in' : ''}${c ? (c.why ? ' no' : ' can') : ''}`} disabled={!c || !!c.why || busy} onClick={() => doIt(k!, i)} style={{ left: pc100((f.cands[q] - f.slot / 2) / f.w), width: pc100(f.slot / f.w), top: pc100((f.deck - (c ? 100 * f.k : 0)) / f.h), height: pc100(((c ? 100 * f.k : 0) + (phone ? 40 : 46)) / f.h) }}>
-                <span class="cm-name"><b>{i ? bare(names(i), phone) : 'You'}</b><span>{seen[i]}{inn ? ', in' : g.ally === d.ids[i] ? ', with you' : ''}</span>{c && <em>{c.why ?? `${pct(c.p)}${k === 'dirt' ? ` −${c.gain}` : ''}`}</em>}</span></button>; })}
+                <span class="cm-name"><b>{i ? bare(names(i), phone) : 'You'}</b><span>{seen[i]}{inn ? ', in' : g.ally === d.ids[i] ? ', with you' : ''}</span>{c && !(k === 'dirt' && c.why) && <em>{c.why ?? `${pct(c.p)}${k === 'dirt' ? ` −${c.gain}` : ''}`}</em>}</span></button>; })}
             {f.parts.map((p, i) => { const pos = d.order.indexOf(i), gone = pos < d.at, now = pos === d.at - 1, aim = l?.aim === 'part' ? stroke(s, k!, i) : undefined, his = !busy && d.next?.at === i ? d.next : undefined, was = d.v?.[i] ?? 0, n = list[i].n;
               return <button key={i} type="button" class={`cm-part${aim ? (aim.why ? ' no' : ' can') : ''}${gone ? ' gone' : ''}${i === next && !busy ? ' next' : ''}`} disabled={!aim || !!aim.why || busy} onClick={() => doIt(k!, i)} style={{ left: pc100((p.x - p.w / 2) / f.w), width: pc100(p.w / f.w), top: pc100((p.y - (phone ? 66 : 96)) / f.h), height: pc100((phone ? 146 : 232) / f.h), paddingTop: pc100((phone ? 70 : 104) / f.w) }}>
                 <span class="or-lab"><b>{list[i].name}</b>{gone && !(now && step === 0) ? <span class={`cm-was${was * 2 > n ? ' good' : ''}`}>{n === 1 ? (was ? 'named you' : 'not you') : `${was} of ${n}`}</span> : <span class="or-n">{n === 1 ? 'an omen' : gone ? 'voting' : lean(st[i], n)}</span>}

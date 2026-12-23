@@ -294,7 +294,9 @@ export function callNext(s: GameState): boolean {
 
 // ————— his three strokes —————
 export interface Stroke { k: DayKind; p: number; gain: number; money?: number; influence?: number; why?: string; aim: 'part' | 'man' | 'all' }
-export const strokes = (g: Petitio, s: GameState): DayKind[] => ['friends', 'silver', 'word', ...(seatsOn(s) > 1 ? ['pact' as const] : []), ...(roomOf(g) === 'people' ? ['omen' as const] : s.princepsId && s.princepsId !== s.playerId ? ['nod' as const] : []), ...(g.day?.ids.some((id, i) => i && dirtW(s, s.people[id])) ? ['dirt' as const] : [])];
+/** The men on the ballot on whom he holds something; history's own men are past harming. */
+export const heldIn = (s: GameState, g: Petitio): number[] => (g.day?.ids ?? []).flatMap((id, i) => (i && !g.day!.pri[i] && dirtW(s, s.people[id]) ? [i] : []));
+export const strokes = (g: Petitio, s: GameState): DayKind[] => ['friends', 'silver', 'word', ...(seatsOn(s) > 1 ? ['pact' as const] : []), ...(roomOf(g) === 'people' ? ['omen' as const] : s.princepsId && s.princepsId !== s.playerId ? ['nod' as const] : []), ...(heldIn(s, g).length ? ['dirt' as const] : [])];
 /** What a thing held on a man takes from him on the day, by its weight; when it is not believed the crowd turns on you. */
 export const DIRT_DAY = [0, 5, 7, 9], DIRT_BACK = 2;
 /** One thing he can do before the next call, with its chance and its price; `at` a part, or a man of the ballot. */
@@ -312,7 +314,7 @@ export function stroke(s: GameState, k: DayKind, at?: number): Stroke {
   }
   if (k === 'dirt') {
     const p = at ? s.people[d.ids[at]] : undefined, w = dirtW(s, p);
-    return { k, aim: 'man', p: p ? 0.6 + 0.1 * w : 0, gain: DIRT_DAY[w], why: none ?? (at === undefined ? undefined : !w ? 'You hold nothing on him.' : d.in.includes(p!.id) ? 'He is in already.' : undefined) };
+    return { k, aim: 'man', p: p ? 0.6 + 0.1 * w : 0, gain: DIRT_DAY[w], why: none ?? (at === undefined ? undefined : !w ? 'You hold nothing on him.' : d.pri[at] ? 'His voters will not hear it.' : d.in.includes(p!.id) ? 'He is in already.' : undefined) };
   }
   if (k === 'omen') return { k, aim: 'all', p: clamp(0.6 + (stat(pc, 'learning') - 8) * 0.015, 0.45, 0.8), gain: 0, influence: OMEN_COST, why: none ?? (d.used.omen ? 'It has thundered once.' : !d.at ? 'Nobody has voted yet.' : d.at > OMEN_CALLS ? 'Too many have voted.' : s.player.influence < OMEN_COST ? `You need ${OMEN_COST} influence.` : undefined) };
   const pr = s.people[s.princepsId ?? ''];

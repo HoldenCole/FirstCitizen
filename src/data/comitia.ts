@@ -32,7 +32,7 @@ export const DAY: Record<DayKind, { name: Record<'people' | 'house', string>; us
   word: { name: { people: 'A last word to the crowd', house: 'Get up and speak' }, use: 'to all: best when a vote has gone well' },
   pact: { name: { people: 'A pact with a rival', house: 'A pact with a rival' }, use: 'his men name you, yours name him' },
   omen: { name: { people: 'Have thunder heard', house: 'Have thunder heard' }, use: 'all is voted again' },
-  dirt: { name: { people: 'Bring out what you hold', house: 'Bring out what you hold' }, use: 'against one man: he sinks in every part to come' },
+  dirt: { name: { people: 'Show what you hold', house: 'Show what you hold' }, use: 'against one man: he sinks from here on' },
   nod: { name: { people: 'Ask the emperor for a word', house: 'Ask the emperor for a word' }, use: 'to all: he may, or may not' },
 };
 /** What a rival is about to do, and what came of it. */
