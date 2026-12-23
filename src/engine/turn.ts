@@ -1,4 +1,5 @@
 import { runHabits } from './habits';
+import { keepPace } from './quies';
 import { isPauper, whoNow } from './whoNow';
 import { resMeets } from './res';
 import { magnusComes, magnusMeets } from './magnus';
@@ -504,6 +505,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   forget();
   const purse = s.player.money;
   const report = playMonth(s, playerVote);
+  keepPace(s); // few windows, and nothing twice (engine/quies.ts, R717): only where the page asks for it
   runHabits(s); // what he always answers alike is answered for him (engine/habits.ts)
   // the steward's sums add up: the routine's gains and costs, and whatever else came in or went out as the month turned
   // (interest, instalments, a ship home), stand on one side or the other, so that income less upkeep is what the purse shows

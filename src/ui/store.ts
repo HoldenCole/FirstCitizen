@@ -6,6 +6,7 @@ import { autosaveText, describeSave, loadFromStorage, saveToStorage } from '../e
 import { log, yearLabel } from '../engine/util';
 import { monthsFor } from '../data/world';
 import { hasSteward } from '../engine/house';
+import { setQuiet } from '../engine/quies';
 import type { EventScene } from './eventWindow';
 import type { MonthTurnPage } from './monthTurn';
 
@@ -66,11 +67,15 @@ export interface Prefs {
   marks: boolean;
   /** debates and trials: played, or settled at once with the odds they always had */
   games: 'play' | 'quick';
+  /** a window opens with the whole of its telling; else with the heart of it, and the rest behind "More" (ui/telling.tsx) */
+  longTellings: boolean;
+  /** few windows open by themselves (engine/quies.ts); else they come as they come */
+  fewWindows: boolean;
   /** these settings were kept since events tell their outcome in their own window (asChosen) */
   told?: 1;
 }
 export const TEXT_SIZES = [100, 115, 130, 150] as const;
-export const DEFAULT_PREFS: Prefs = { results: 'note', events: 'window', told: 1, longAsWindow: true, noteSecs: 6, notePlace: 'bottom-right', notices: true, monthPage: true, sources: true, noteStack: 3, sound: true, volume: 0.6, theme: 'light', portraits: 'cast', textSize: 100, effects: 'words', still: false, marks: false, games: 'play' };
+export const DEFAULT_PREFS: Prefs = { results: 'note', events: 'window', told: 1, longAsWindow: true, noteSecs: 6, notePlace: 'bottom-right', notices: true, monthPage: true, sources: true, longTellings: false, fewWindows: true, noteStack: 3, sound: true, volume: 0.6, theme: 'light', portraits: 'cast', textSize: 100, effects: 'words', still: false, marks: false, games: 'play' };
 const PREFS_KEY = 'first-citizen-prefs-v1';
 const HEARD_KEY = 'first-citizen-heard-v1';
 /** What this player has been told in all his games (engine/told.ts): one number for each list, kept beside the saves, so
@@ -235,6 +240,7 @@ class Store {
     this.kept = g ? autosaveText() : undefined;
     if (this.question?.tab) this.question = undefined;
     if (g) { const h = loadHeard(); if (h) g.heard = h; } // a save opened again knows what was read in the games since
+    if (g) setQuiet(g, this.prefs.fewWindows);
     this.game = g; this.turned = undefined;
     this.gameNo++;
     this.tab = 'overview';
@@ -281,6 +287,7 @@ class Store {
     this.prefs = { ...this.prefs, ...p };
     try { localStorage.setItem(PREFS_KEY, JSON.stringify(this.prefs)); } catch { /* the setting lasts this session */ }
     applyLook(this.prefs);
+    if (this.game && p.fewWindows !== undefined) setQuiet(this.game, p.fewWindows);
     this.emit();
   }
   /** Show what came of something the player did, as the player has asked results to be shown. */

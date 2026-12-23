@@ -880,7 +880,10 @@ export interface GameState {
   pending: PendingEvent[];
   /** scenes set in Rome, kept for a man who is away until `until` (months played); `men`: those of its people who were
    *  alive and free when it was put by (engine/homeScenes.ts) */
-  held?: (PendingEvent & { until: number; men: string[] })[];
+  held?: (PendingEvent & { until: number; men: string[]; /** kept for a month with room in it (engine/quies.ts) */ quiet?: 1 })[];
+  /** few windows (engine/quies.ts): the man, the months in which one opened by itself this year, what he has read, and
+   *  whether he is letting time go by. Not there: the scenes come as they come */
+  quies?: { man: string; at: number[]; read: Record<string, { at: number; keys: string[] }>; passing?: 1; /** the year whose muster gave him his old post unasked */ post?: number };
   log: LogEntry[];
   flags: Record<string, number>;
   /** string-valued flags (ids, choices) */

@@ -112,7 +112,7 @@ export function Modal({ children, onClose, wide, size }: { children: ComponentCh
           if (over > room && innerWidth >= 1100) { el.classList.add('broad'); room = spare(); over = el.scrollHeight - el.clientHeight; if (over > room + 60) el.classList.remove('broad'); }
           if (source) { const bare = over; source.style.display = ''; over = el.scrollHeight - el.clientHeight; if (over > room) over = bare; }
           // on a phone, where the telling must run on under the answers whatever is done, the picture still gives it two lines and more
-          if (band && over > room && innerWidth <= 720) el.style.setProperty('--band', `${Math.max(least + 14, 104)}px`);
+          if (band && over > room && innerWidth <= 720) el.style.setProperty('--band', `${Math.max(least + 14, 148)}px`);
           if (band && over > 0 && over <= room) el.style.setProperty('--band', `${band.offsetHeight - Math.ceil(over) - 1}px`);
         }
         const pin = opts.offsetHeight < innerHeight * 0.42 && el.scrollHeight - under > el.clientHeight + 4
@@ -382,3 +382,6 @@ export function Fold({ id, name, note, children }: { id: string; name: string; n
     </details>
   );
 }
+
+/** What a page explains once and for all: folded away, for it is read once and seen every month. */
+export const About = ({ children }: { children: ComponentChildren }) => <details class="about small muted"><summary>About this</summary><p>{children}</p></details>;
