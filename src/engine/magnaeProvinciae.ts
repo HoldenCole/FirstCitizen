@@ -13,8 +13,8 @@ import { player } from './util';
 const now = (s: GameState): number => s.stats.monthsPlayed;
 /** Fewer months than this before the end of a term, and there is no time to begin. */
 const ROOM = 7;
-/** Between two scenes at the least and at the most. */
-const GAP = [2, 6] as const;
+/** Between two scenes at the least and at the most; a governor's come closer, for a story of his province follows them. */
+const GAP = [2, 6] as const, GOVERNS = 3;
 /** The person of the post is met again so many months after it, at home, if so many scenes were told. */
 export const AFTER_MONTHS = 9, TOLD_ENOUGH = 2;
 const POST_KIND: Record<string, MagnaKind> = {
@@ -39,8 +39,14 @@ const words = (x: unknown): string[] => String(x ?? '').split(' ').filter(Boolea
 const lived = (s: GameState, kind: MagnaKind): boolean => words(s.sflags.magnaSeen).includes(kind);
 const mayBegin = (s: GameState, at: Seat | undefined): boolean => !!at && !lived(s, at.kind) && at.left >= ROOM && !s.sflags.provStory;
 
-/** Is this story his now, or about to be? */
-export const magnaHolds = (s: GameState): boolean => { const at = seatOf(s); return !!at && (s.sflags.magnaAt === at.where ? !!s.sflags.magna : mayBegin(s, at)); };
+/** Is this story his now, or about to be? While only his leaving is still to come, a long term has room for another. */
+export const magnaHolds = (s: GameState): boolean => {
+  const at = seatOf(s);
+  if (!at) return false;
+  if (!s.sflags.magna || s.sflags.magnaAt !== at.where) return mayBegin(s, at);
+  const x = storyOf(s.sflags.magna);
+  return !(x.leaves && words(s.sflags.magnaDid).length === x.scenes.length - 1 && at.left > ROOM);
+};
 
 function magnaOf(s: GameState, kind: unknown, prov: string, did: string[]): Magna {
   const x = storyOf(kind), t = PROVINCE_TONGUES[prov], tongue = !t || (t.until !== undefined && s.year > t.until) ? 'latin' : t.t[0];
@@ -96,7 +102,7 @@ export function magnaMonthly(s: GameState): void {
   s.pending.push(e);
   if (e.eventId === 'magna_after') { delete s.sflags.magnaAft; delete s.flags.magnaAftAt; return; }
   const left = seatOf(s)!.left, more = storyOf(e.ctx.k).scenes.length - Number(e.ctx.n) - 1;
-  s.flags.magnaNext = now(s) + Math.max(GAP[0], Math.min(GAP[1], Math.floor((left - 1) / Math.max(1, more))));
+  s.flags.magnaNext = now(s) + Math.max(GAP[0], Math.min(s.player.command ? GOVERNS : GAP[1], Math.floor((left - 1) / Math.max(1, more))));
 }
 
 const sceneOf = (c: Ctx): MagnaScene => storyOf(c.k).scenes[Number(c.n) || 0] ?? storyOf(c.k).scenes[0];
