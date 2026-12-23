@@ -76,7 +76,7 @@ oldHeadSeal paterEpistAt paterEpistN paterGraece
 hn_cicero_exile sb_cinna inimAt inimN libKinEndAt libKinFree libKinPaid
 `);
 export const KEPT_SFLAGS = list(`
-vowHis raised_*
+vowHis raised_* provSeen
 fastiOut_* toldPrinceps
 throneTold nurseDead libKin libKinId libPatron battleDeploySeen
 suiTold resUsed magni heresOf
