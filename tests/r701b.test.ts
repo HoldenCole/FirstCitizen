@@ -25,6 +25,7 @@ import { regiiMonthly } from '../src/engine/regii';
 import { magnaMonthly } from '../src/engine/magnaeProvinciae';
 import { courtsEveMonthly } from '../src/engine/courtsEve';
 import { endMonth } from '../src/engine/turn';
+import { godless } from '../src/engine/urbsCapta';
 import { ANNI_SERI } from '../src/data/anniSeri';
 import type { Late } from '../src/data/serus';
 
@@ -232,6 +233,34 @@ describe('who he is', () => {
     const s = make(121, 'trajan');
     player(s).offices.push({ office: 'praetor', year: 110 }, { office: 'consul', year: 118 });
     expect(POST_BY_ID.leg_legionis.needs(s)).toContain('consul');
+  });
+});
+
+describe('small things', () => {
+  it('a centurion does not lie in the tent and listen to the boy\'s dogs', () => {
+    const s = make(72, 'nero'), d = ARC_DEFS.find((x) => x.key === 'tent_boy')!;
+    s.player.soldier = { rank: 1, bond: 40, comrades: ['Bigfoot', 'Dagovassus'], province: 'syria' } as never;
+    (s.player.arcs ??= {}).tent = { st: 'x', w: 'Bigfoot', at: 0, did: [] } as never;
+    expect(d.start(s)).toBeDefined();
+    Object.assign(s.player.soldier as object, { rank: 3 });
+    expect(d.start(s)).toBeUndefined();
+  });
+  it('a town of the Jews has no carved gods to carry off', () => {
+    expect(godless('a mountain stronghold held by the Jewish rebels')).toBe(true);
+    expect(godless('a fortified village of the Marcomanni')).toBe(false);
+  });
+  it('a stone that lists his offices lists his provinces and his second consulship', () => {
+    const s = make(160, 'trajan');
+    player(s).offices.push({ office: 'consul', year: 140 }, { office: 'consul', year: 155 });
+    s.player.journeys = [{ y: 145, m: 0, place: 'syria', what: 'command' }];
+    EVENTS.epitaph.options[0].effect(s, {});
+    expect(s.sflags.epitaph).toContain('governor of Syria');
+    expect(s.sflags.epitaph).toContain('consul twice');
+  });
+  it('a blind man does not chase a thief through the baths', () => {
+    const s = make(130, 'trajan'); expect(EVENTS.balneae_fur.options[0].blocked?.(s, {}) ?? null).toBeNull();
+    player(s).traits.push('blind');
+    expect(EVENTS.balneae_fur.options[0].blocked!(s, {})).toBeTruthy();
   });
 });
 

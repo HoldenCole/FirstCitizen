@@ -69,7 +69,7 @@ export const POSTS: PostDef[] = [
     needs: (s) => (s.year > 311 ? 'The governors of Italy see to the roads now.' : !hasHeld(player(s), 'quaestor') ? 'For former quaestors.' : tooOld(s)) },
   { id: 'leg_legionis', name: 'Legate of a Legion', latin: 'legatus legionis', track: 'senatorial', kind: 'military', years: 3, salary: 900, dignitas: 20, abroad: true, opinion: 15,
     desc: 'Command five thousand legionaries on the frontier, under the governor. A legion that loves its legate is the most dangerous thing in the Empire.',
-    needs: (s) => noSenatorCommands(s) ?? (hasHeld(player(s), 'consul') ? 'You have been consul: a consular governs a province, and has the legates under him.' : !hasHeld(player(s), 'praetor') && !(hasHeld(player(s), 'quaestor') && age(s, player(s)) >= 30) ? 'For former praetors (or former quaestors over 30).' : tooWorn(s)) },
+    needs: (s) => noSenatorCommands(s) ?? tooWorn(s) ?? (hasHeld(player(s), 'consul') ? 'You have been consul: a consular governs a province, and has the legates under him.' : !hasHeld(player(s), 'praetor') && !(hasHeld(player(s), 'quaestor') && age(s, player(s)) >= 30) ? 'For former praetors (or former quaestors over 30).' : null) },
   { id: 'curator_aquarum', name: 'Curator of the Waters', latin: 'curator aquarum', track: 'senatorial', kind: 'city', years: 3, salary: 1000, dignitas: 25, abroad: false, opinion: 20,
     desc: 'Nine aqueducts, seven hundred slaves, and every rich man in Rome tapping the pipes illegally. A consular\'s post.',
     needs: (s) => (!hasHeld(player(s), 'consul') ? 'For former consuls.' : null) },
