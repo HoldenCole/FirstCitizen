@@ -7,7 +7,9 @@ import { EVENTS, type EventDef } from './events';
 import { ageWords, ITERUM, ORBIS, UPHEAVALS, type Orbis, type UpheavalPick } from '../data/parvusOrbis';
 import { told } from './scenae';
 import { condemned } from './exsilium';
-import { exileSeat, exileTerm, exileTown } from './exsiliumState';
+import { exileSeat, exileTerm, exileTown, inExileCamp } from './exsiliumState';
+import { thereOnIdes, wentWithCicero } from './idesHand';
+import { heirsAct } from './triumviri';
 import { imperialNames } from './factionNames';
 import { atSeat } from '../data/powers';
 import { caesarsWar, figure, onThrone, ruler } from './timeline';
@@ -25,7 +27,7 @@ export const ORBIS_FIRST = 6, ORBIS_GAP = 8;
 export const ANULUS = { age: 50, months: 24, again: 60 } as const;
 
 const away = (s: GameState): boolean => !!player(s).exiled;
-const inOrbis = (s: GameState): boolean => (away(s) ? !s.flags.cannaeCaptive : !!s.flags.otium);
+const inOrbis = (s: GameState): boolean => (away(s) ? !s.flags.cannaeCaptive && !inExileCamp(s) : !!s.flags.otium);
 const placeKey = (s: GameState): string => (away(s) ? exileTown(s) ?? 'villa' : 'villa');
 const didOf = (s: GameState, id: string): string => (s.sflags.orbisDid ?? '').split('|').find((x) => x.startsWith(`${id}:`))?.slice(id.length + 1) ?? '';
 const note = (s: GameState, id: string, k: string): void => { s.sflags.orbisDid = [s.sflags.orbisDid, `${id}:${k}`].filter(Boolean).join('|'); };
@@ -57,6 +59,19 @@ Object.assign(EVENTS, Object.fromEntries(ORBIS.map((x) => [`orb_${x.id}`, told({
 })])) satisfies Record<string, EventDef>);
 
 // —— the great days ——
+/** The month of each great day. A man who went into exile after it had been at home for it, or had it by letter there: it
+ *  is no news to him now (R570). (The Rubicon is dated by the war of this game.) */
+const DAY: Record<string, [number, number]> = {
+  cannae: [-216, 7], zama: [-202, 9], tiberius: [-133, 7], gaius: [-121, 1], social: [-91, 10], vesperae: [-88, 3], sulla: [-88, 9], marius: [-87, 11],
+  tabulae: [-82, 11], cicero: [-58, 2], idus: [-44, 2], tresviri: [-43, 11], actium: [-30, 7],
+};
+const heardAtHome = (s: GameState, k: string): boolean => {
+  const from = s.flags.exsExileAt, d = k === 'caesar' ? absMonth(s) - (s.flags.cwMonths ?? 0) : DAY[k] ? DAY[k][0] * 12 + DAY[k][1] : undefined;
+  return from !== undefined && d !== undefined && from > d;
+};
+/** He fled Rome because his own name was on Sulla's list (engine/republicBeats.ts): no copy of it can surprise him. */
+const listed = (s: GameState): boolean => s.sflags.proscribed === s.playerId || s.sflags.exsAt === 'town:the camp of Sertorius';
+const cicero = (s: GameState) => figure(s, 'cicero');
 /** Has it happened, in this game, within the last months? */
 const CAME: Record<string, (s: GameState) => boolean> = {
   cannae: (s) => s.year === -216 && s.sflags.hwc_hannibal_cannae === 'lost',
@@ -67,17 +82,19 @@ const CAME: Record<string, (s: GameState) => boolean> = {
   vesperae: (s) => s.year === -88 && s.month >= 4 && s.world.wars.some((w) => w.hist === 'mithridates'),
   sulla: (s) => !!s.flags.sb_march && s.year >= -88 && s.year <= -87 && !s.flags.sb_cinna,
   marius: (s) => !!s.flags.sb_cinna && s.year >= -87 && s.year <= -86,
-  tabulae: (s) => !!s.flags.sb_colline && s.year >= -82 && s.year <= -81,
-  cicero: (s) => s.flags.hn_cicero_exile !== undefined && s.year === -58 && !!figure(s, 'cicero')?.alive,
-  caesar: (s) => s.year >= -49 && s.year <= -48 && caesarsWar(s),
-  idus: (s) => s.year === -44 && figure(s, 'caesar')?.deathYear === -44,
-  tresviri: (s) => s.sflags.triumviri !== undefined && s.year >= -43 && s.year <= -42,
+  tabulae: (s) => !!s.flags.sb_colline && s.year >= -82 && s.year <= -81 && !listed(s),
+  cicero: (s) => s.flags.hn_cicero_exile !== undefined && s.year === -58 && !!cicero(s)?.alive && !wentWithCicero(s),
+  // the crossing itself: news for as long as the war that it began is young, and none to a man who was in that war
+  caesar: (s) => s.year >= -49 && s.year <= -48 && s.era === 'civil_war' && caesarsWar(s),
+  idus: (s) => s.year === -44 && figure(s, 'caesar')?.deathYear === -44 && !thereOnIdes(s),
+  // they met in November 43 BC, and Cicero died on the seventh of December
+  tresviri: (s) => s.sflags.triumviri !== undefined && heirsAct(s) && absMonth(s) >= -43 * 12 + 11 && s.year <= -42 && (!cicero(s) || cicero(s)!.alive || cicero(s)!.deathYear === -43),
   actium: (s) => s.year >= -30 && s.year <= -28 && onThrone(s, 'octavian'),
 };
 const NEW_MEN = ['princeps', 'princeps2', 'princeps3', 'princeps4'];
 /** The great day that has just reached him, if one has. Marks a new Caesar as seen. */
 export function upheavalDue(s: GameState): string | undefined {
-  const id = Object.keys(CAME).find((k) => !didOf(s, k) && CAME[k](s));
+  const id = Object.keys(CAME).find((k) => !didOf(s, k) && !heardAtHome(s, k) && CAME[k](s));
   if (id) { if (id === 'actium' && s.princepsId) s.sflags.orbisCaesar = s.princepsId; return id; }
   if (!imperialNames(s)) return undefined;
   if (s.era === 'civil_war') return didOf(s, 'bellum') ? undefined : 'bellum';

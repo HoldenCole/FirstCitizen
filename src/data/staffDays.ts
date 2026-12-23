@@ -3,10 +3,11 @@
 // Livy 23.44-46 (Nola, 215), 24.14-16 (Beneventum, 214: the slaves who were promised freedom for a head), 24.46-47 (Arpi
 // by night in the rain, 213), 25.21 (Herdonea, 212), 26.5-6 (the lines of Capua, 211), 27.2 (Numistro, 210), 27.12-14
 // (Canusium, three days, 209), 27.26-27 (the hill near Venusia, 208), 27.43-49 (the Metaurus, 207).
-export interface StaffDay { title: string; text: string; turned: string; thrown: string; held: string; long: string }
+export interface StaffDay { /** the day is this man's (his key), whoever you serve */ under?: string; title: string; text: string; turned: string; thrown: string; held: string; long: string }
 /** HE is the general on whose staff you serve; MINE your command. */
 export const STAFF_DAYS: Record<number, StaffDay> = {
   [-215]: {
+    under: 'marcellus',
     title: 'Under the Walls of Nola',
     text: 'HE has let Hannibal come right up to Nola before he opens the gates, all three of them at once, and you go out by the middle one with MINE. It begins to rain. It rains so hard that nobody can see the end of his own spear, and both armies stand in it for an hour, like cattle, and then somebody starts.\n\nThey have spent a winter in Capua. You can smell it on them, HE says; he has been telling the men so all week. But these are the same Africans who were at Cannae, in the mail that they took off our dead, and in front of you they are not going back at all.',
     turned: 'You take them where the ground has gone soft. They cannot turn in our mail; it was made for other men. Twelve hundred Spanish and Numidian horse ride over to us that night, which has never happened before.',
@@ -47,6 +48,7 @@ export const STAFF_DAYS: Record<number, StaffDay> = {
     long: 'You do not see Hannibal. Everybody asks you afterwards if you saw him.',
   },
   [-210]: {
+    under: 'marcellus',
     title: 'All Day at Numistro',
     text: 'HE has come looking for Hannibal, which is not a thing that people do. He has camped on the flat, in plain sight of him, and led the army out first. They have been at it since nine in the morning, one legion against the Spaniards and the slingers, then the next legion against the Africans, and it is getting dark, and nobody has moved more than the length of a street.\n\nNow the elephants are coming up, and it is MINE they are coming at, with the sun behind them, very low, so that they have no colour at all.',
     turned: 'You tell the men to throw at the one in front, all of them, at the one, and it stops, and those behind walk into it. By then you cannot see your own hand. HE goes back in the morning to finish it. There is nobody there. Hannibal has gone in the night. "He has gone," the men say to each other, trying it out.',
@@ -55,6 +57,7 @@ export const STAFF_DAYS: Record<number, StaffDay> = {
     long: 'Both sides say that they would have won if there had been another hour in it.',
   },
   [-209]: {
+    under: 'marcellus',
     title: 'The Third Day at Canusium',
     text: 'Yesterday they ran. Last night HE had them out, all of them, and spoke to them until some of them were crying. He said that he saw Roman bodies in front of him and Roman arms, and not one Roman. Those who had lost their standards have barley today instead of wheat, and stand outside the rampart without belts. MINE were among them. You are to have them in the front.\n\nIt is the third day running. Hannibal, who has slept no more than you, is heard to say that this man cannot bear either good luck or bad. Then he sends in the elephants, and they are coming straight at the men who ate barley.',
     turned: 'A tribune called Decimius Flavus takes a standard and shouts for its company to come after it, and yours go too. Every one that has a spear in it turns, and does more harm going back than it did coming. They bring you a loaf that evening, the whole cohort, wheat. They have written on it.',
@@ -63,9 +66,10 @@ export const STAFF_DAYS: Record<number, StaffDay> = {
     long: 'It is won somewhere, by somebody. There are so many wounded that HE cannot follow, and Hannibal goes off south in the dark.',
   },
   [-208]: {
+    under: 'marcellus',
     title: 'The Hill With the Trees on It',
     text: 'There is a hill between the two camps, with trees on it, and nobody holds it. HE wants to look at it himself. He takes two hundred and twenty horsemen, most of them Etruscans, and both the consuls\' staffs, and the liver this morning had no head to it, and he goes anyway. He is over sixty. You are to bring MINE up after him.\n\nThe Numidians have been in the trees since yesterday. They had a man at the top, lying down, to give the word. When you come round the bend they are on the road above him and below him, and the Etruscans have gone.',
-    turned: 'You cannot get him back as he went up. You get him back. HE is quite angry about it. "I had very nearly seen what I wanted to see," he says, and then he sits down on the ground.',
+    turned: 'You cannot get him back as he went up. You get him back. HE is quite angry about it. "I had very nearly seen what I wanted to see," he says, and then he sits down on the ground. He says that he will come back and look again.',
     thrown: 'A spear goes in at the side, over the hip. It is a long way down that hill, and you have to do it on your own legs.',
     held: 'You hold the bend in the road until those who can still ride have come through it. You count them. It does not take long.',
     long: 'By the time that you have your men up the hill, it belongs to nobody again. There are the trees.',

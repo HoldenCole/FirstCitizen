@@ -49,7 +49,7 @@ const suits = (s: GameState, id: string): boolean => (!OF_AN_ACCESSION.has(id) |
 /** The days of this place that belong to the year and to the man, and have not been told in this life. */
 function left(s: GameState, p: Place): number[] {
   const y = dayYear(s);
-  return y === undefined ? [] : untold(s, `day_${p}`, daysAt(p).map((d, i) => (y >= d.from && y <= d.to && (!d.months || d.months.includes(s.month)) && suits(s, d.id) && !(OF_CANNAE.has(d.id) && s.sflags.hwc_hannibal_cannae === 'won') ? i : -1)).filter((i) => i >= 0));
+  return y === undefined ? [] : untold(s, `day_${p}`, daysAt(p).map((d, i) => (y >= d.from && y <= d.to && !(y === d.from && s.month < (d.since ?? 0)) && (!d.months || d.months.includes(s.month)) && suits(s, d.id) && !(OF_CANNAE.has(d.id) && s.sflags.hwc_hannibal_cannae === 'won') ? i : -1)).filter((i) => i >= 0));
 }
 export const hasDay = (s: GameState, p: Place): boolean => left(s, p).length > 0;
 

@@ -9,7 +9,9 @@ import { grantCitizenship, isCitizen } from './citizenState';
 import { comradeMid, keepMates } from './soldierState';
 import { clamp, rand } from './rng';
 import { absMonth } from './courts';
-import { addOpinion, log, player, shortName, stat } from './util';
+import { withdraw } from './arcs';
+import { CAMPS } from './exsiliumState';
+import { addOpinion, log, player, shortName, stat, yearLabel } from './util';
 import * as fx from './effects';
 
 export { isCitizen, grantCitizenship } from './citizenState';
@@ -44,6 +46,9 @@ export function citizenshipMonthly(s: GameState): void {
     if (sw && s.player.soldier && !held(s) && !s.sflags.alliedChoice && !pending(s, 'socius_rising')) s.pending.push({ eventId: 'socius_rising', ctx: {} });
   }
 }
+
+/** The last towns of Italia gave up in the course of 89 BC, and Samnium held out into the next year (Livy, Periochae 75-76). */
+const PEACE_IN_ITALY = -88;
 
 const EV: Record<string, EventDef> = {
   civitas_granted: {
@@ -89,15 +94,15 @@ const EV: Record<string, EventDef> = {
       },
       {
         label: 'Desert to Italia, and fight for your own people.',
-        hint: () => 'You leave the legion with nothing; health −15; clients +20; popularity +4; Populares +12, Optimates −20; you are a citizen when the war ends, as all Italy will be, but Rome remembers',
+        hint: (s) => `You leave the legion with nothing; away from Rome until ${yearLabel(Math.max(s.year + 1, PEACE_IN_ITALY))}; health −15; clients +20; popularity +4; Populares +12, Optimates −20; you are a citizen when the war ends, as all Italy will be, but Rome remembers`,
         effect: (s) => {
           s.sflags.alliedChoice = 'rebel';
           keepMates(s);
           delete s.player.soldier;
           delete s.flags.soldierIdle;
-          s.player.inRome = true;
           s.flags.italiaRebel = 1;
-          return fx.join('You slip away by night with two of your tentmates, and fight the rest of the war in the hills for Italia. When peace comes you settle in Rome among the new citizens, who remember who stood with them', fx.health(s, -15), fx.clients(s, 20), fx.standing(s, 'populares', 12), fx.standing(s, 'optimates', -20), fx.popularity(s, 4));
+          withdraw(s, Math.max(1, PEACE_IN_ITALY - s.year), `town:${CAMPS.italia}`); // he sees Rome again when there is peace (R570)
+          return fx.join('You slip away by night with two of your tentmates, and go up into the hills to fight for Italia. You will not see Rome before there is peace; the men from your father\'s town will remember who stood with them', fx.health(s, -15), fx.clients(s, 20), fx.standing(s, 'populares', 12), fx.standing(s, 'optimates', -20), fx.popularity(s, 4));
         },
       },
     ],

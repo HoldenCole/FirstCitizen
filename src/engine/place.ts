@@ -47,7 +47,7 @@ import { hostTown } from './hospites';
 import { SEAT_BY_ID, SERVICE_NAMES, exileTerm } from './exsiliumState';
 import { placeAt, type PlaceAt } from './iterVitae';
 import { governorOf } from './provstate';
-import { shortName, yearLabel } from './util';
+import { onTheMarch, shortName, yearLabel } from './util';
 import { staffWord } from './station';
 import { tripPlace } from './mercatorState';
 import { isCitizen } from './citizenState';
@@ -226,6 +226,7 @@ export function placeOf(s: GameState): Place {
     const name = provinceNameIn(cmd.province, y);
     const seat = capitalIn(cmd.province, y)?.[0];
     const war = !!cmd.war || !!PROVINCES[cmd.province]?.theatre;
+    if (onTheMarch(s) && cmd.province === 'italia') return { kind: 'province', at: name, where: 'in the field', home: false, pin: placeAt(cmd.province, y), prov: cmd.province, text: 'In the field against the Senate, with your legions' };
     return { kind: 'province', at: name, where: `in ${name}`, home: false, pin: placeAt(cmd.province, y), prov: cmd.province, until: cmd.untilYear !== undefined ? { year: cmd.untilYear } : undefined,
       text: war || !seat ? `In command in ${name}` : `Governing ${name} from ${seat}` };
   }

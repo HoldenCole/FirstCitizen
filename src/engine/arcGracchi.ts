@@ -5,7 +5,7 @@ import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ARCS, arcState, inTheCity, living, nameOf, takeSide, whereAway, withdraw } from './arcs';
-import { age, applyWorldDeltas, log, player } from './util';
+import { applyWorldDeltas, log, player } from './util';
 import { LAWS } from '../data/laws';
 import { killPerson, playerDies } from './family';
 import { heirNote } from './heirNote';
@@ -57,7 +57,7 @@ ARCS[ARC] = {
       // a man who is there sees it happen when he chooses (killTiberius in each option); otherwise it is news
       after: (s) => { if (!s.pending.some((e) => e.eventId === 'gr_capitol')) killTiberius(s); } },
     { year: -132, month: 2, eventId: (s) => (tallyOf(s) > 0 ? 'gr_trials' : 'gr_hissed'),
-      present: (s) => { const st = arcState(s, ARC); return !!st && tallyOf(s) !== 0 && player(s).alive && age(s, player(s)) >= 16 && !player(s).exiled; },
+      present: (s) => { const st = arcState(s, ARC); return !!st && tallyOf(s) !== 0 && inTheCity(s); },
       after: killTiberius,
       absent: () => 'The consul Popillius Laenas sits in judgement on the friends of Gracchus. Some are exiled; some are put to death. Nasica, hated in the streets, is sent on an embassy to Asia, from which he will not come back.' },
   ],

@@ -27,7 +27,7 @@ import { regardOf, sharedLines, type Regard } from './una';
 import { told } from './told';
 import { chance } from './rng';
 import * as fx from './effects';
-import { addOpinion, addRelation, age, player, shortName, stat, yearLabel } from './util';
+import { addOpinion, addRelation, age, player, shortName, stat, yearLabel, yearsBetween } from './util';
 
 export type Ctx = Record<string, string | number>;
 const P = (s: GameState, c: Ctx): Person => s.people[String(c.pid)];
@@ -88,10 +88,10 @@ export function exitusMonthly(s: GameState): void {
 function tentmate(s: GameState): void {
   const sol = s.player.soldier;
   if (sol) {
-    if (sol.comrades.length) { s.sflags.exi_tent = `${s.playerId}|${sol.bond >= 55 ? 1 : 0}|${sol.comrades[0]}`; delete s.flags.exi_tentAt; } else delete s.sflags.exi_tent;
+    if (sol.comrades.length) { s.sflags.exi_tent = `${s.playerId}|${sol.bond >= 55 ? 1 : 0}|${sol.comrades[0]}|${sol.enlistedYear}|${s.year}`; delete s.flags.exi_tentAt; } else delete s.sflags.exi_tent;
     return;
   }
-  const [me, warm, name] = (s.sflags.exi_tent ?? '').split('|');
+  const [me, warm, name, from, to] = (s.sflags.exi_tent ?? '').split('|');
   if (me !== s.playerId || !name) return;
   // from six to twenty years after, always the same for the same man
   s.flags.exi_tentAt ??= s.stats.monthsPlayed + 72 + Math.floor(steady(name, s.playerId, 'tent') * 168);
@@ -101,7 +101,7 @@ function tentmate(s: GameState): void {
   const kept = s.player.mates?.find((m) => m.n === name);
   if (kept?.gone) return; // he died with you beside him (engine/contubernales.ts): his belt does not come as news
   if (kept) kept.gone = true; // and a dead man writes no more letters
-  s.pending.push({ eventId: 'ex_contubernalis', ctx: { to: s.playerId, name, years, reg: Number(warm) ? 'loved' : 'neglected' } });
+  s.pending.push({ eventId: 'ex_contubernalis', ctx: { to: s.playerId, name, years, served: from && to ? yearsBetween(Number(from), Number(to)) : 0, reg: Number(warm) ? 'loved' : 'neglected' } });
 }
 
 // ——— the words they share ———
@@ -331,7 +331,7 @@ const contubernalis: EventDef = {
   text: (_s, c) => {
     const y = Number(c.years), n = String(c.name);
     const what = reg(c) === 'loved' ? 'He had told the boy that you would know what to do with it. He had told him a good many things about you, it turns out, and nearly all of them happened to somebody else in the tent.' : 'He had told the boy that you would very likely not remember him. "But he said to try," the boy says.';
-    return para(`There is a boy at your door with something wrapped in sacking. It is a soldier's belt, cleaned for the occasion. ${comradeMid(n)} is dead: ${steady(n, 'how') < 0.5 ? 'the old cough, at the turn of the year' : 'he went out to see to the goats in the snow, and sat down'}.`, `He had the place next to yours in the tent. It is ${inWords(Math.min(40, y))} year${y === 1 ? '' : 's'} since you carried your own shield. For all the years before that you knew the sound of his breathing better than any other sound in the world. ${what}`);
+    return para(`There is a boy at your door with something wrapped in sacking. It is a soldier's belt, cleaned for the occasion. ${comradeMid(n)} is dead: ${steady(n, 'how') < 0.5 ? 'the old cough, at the turn of the year' : 'he went out to see to the goats in the snow, and sat down'}.`, `He had the place next to yours in the tent. It is ${inWords(Math.min(40, y))} year${y === 1 ? '' : 's'} since you carried your own shield. ${Number(c.served) >= 2 ? 'For all the years before that' : 'While you did'} you knew the sound of his breathing better than any other sound in the world. ${what}`);
   },
   options: [
     opt({ label: 'Hang the belt in your own house, where it can be seen.', hint: () => 'Stress −3, Popularity +1', effect: (s) => fx.join('It looks like nothing at all on the wall. Every old soldier who comes to the house stops in front of it', fx.stress(s, -3), fx.popularity(s, 1)) }),

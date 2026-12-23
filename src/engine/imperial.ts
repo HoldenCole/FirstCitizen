@@ -11,7 +11,7 @@
 // 1877 ff.) and the seven cohorts of the watch (vigiles, from AD 6; Cassius Dio 55.26; Digest 1.15).
 // Each post pays a salary, has duties that build merit, and brings crises. Merit decides how the
 // Princeps remembers you when the post ends.
-import { dictatorCaesar } from './rulerWords';
+import { dictatorCaesar, rulerWords } from './rulerWords';
 import { imperialNames } from './factionNames';
 import { fieldBar, staffBar, tooOldFor } from './oldAgeState';
 import { isCitizen } from './citizenState';
@@ -984,7 +984,8 @@ Object.assign(EVENTS, EV);
 
 ACTIONS.push(
   {
-    id: 'petition_post', name: 'Petition the Princeps for a Post', category: 'politics',
+    id: 'petition_post', name: 'Petition the Princeps for a Post', category: 'politics', nameNow: (s) => rulerWords(s, 'Petition the Princeps for a Post'),
+    descNow: (s) => (s.year < -27 ? 'Send a petition (libellus) to the first man in Rome, with the right friends to put it in his hand. The odds depend on his opinion of you, your dignitas, and how great a post you ask for.' : 'Send a petition (libellus) to the Palatine, with the right friends to put it in his hand. The odds depend on his opinion of you, your dignitas, and how great a post you ask for.'),
     desc: 'Send a petition (libellus) to the Palatine, with the right friends to put it in his hand. The odds depend on his opinion of you, your dignitas, and how great a post you ask for.',
     visible: (s) => !!reigning(s) && !busy(s),
     blocked: (s) => (magistracy(s) ? 'Not in your year of office.' : s.player.influence < 10 ? 'You need 10 influence to get a petition read.' : absMonth(s) - (s.flags.petitionPostAt ?? -1e6) < 6 ? 'Your last petition is still on his desk.' : null),
@@ -1002,6 +1003,7 @@ ACTIONS.push(
   },
   {
     id: 'post_duty', name: 'Attend to Your Post', category: 'office',
+    descNow: (s) => (s.year < -27 ? 'Inspections, reports, judgements, and endless letters to Rome.' : 'Inspections, reports, judgements, the endless correspondence with the Palatine.') + ' Merit decides how you are remembered when the post ends.',
     desc: 'Inspections, reports, judgements, the endless correspondence with the Palatine. Merit decides how you are remembered when the post ends.',
     visible: (s) => !!s.player.post,
     run: (s) => {
@@ -1009,7 +1011,7 @@ ACTIONS.push(
       const m = merit(s, 9 + Math.round(stat(player(s), def.kind === 'military' ? 'martial' : 'stewardship') / 3));
       // once your record is spotless, the work still earns you something: the Princeps hears of it
       const pr = reigning(s);
-      const extra = m ? '' : pr ? (addOpinion(pr, 2), `Your record is already spotless; the Palatine notices (${shortName(pr)}'s opinion +2)`) : fx.dignitas(s, 1);
+      const extra = m ? '' : pr ? (addOpinion(pr, 2), `Your record is already spotless; ${s.year < -27 ? 'the men about him notice' : 'the Palatine notices'} (${shortName(pr)}'s opinion +2)`) : fx.dignitas(s, 1);
       return fx.join(dutyLine(s, DUTY[def.id] ?? DUTY[def.kind] ?? DUTY.city), m, extra, fx.stress(s, 3));
     },
   },

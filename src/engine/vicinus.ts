@@ -382,7 +382,7 @@ function parting(s: GameState): boolean {
   const c = goCtx(s, String(s.sflags.vicProv));
   c.hostage = s.flags.vicHostage ? 1 : 0;
   // condemned and sent away, the governor gets the late parting wherever his sentence put him (R501)
-  if (waited >= VIC_LATE || exile) { c.late = 1; c.ago = waited; }
+  if (waited >= VIC_LATE || exile || (waited >= 1 && s.player.inRome)) { c.late = 1; c.ago = waited; }
   c.o = rollVic(s, 'vic_part', PART_OPEN, c);
   // the hostage rides home with him (the parting says so): his record goes home now
   homeHostage(s, 'went home to his people at the parting');

@@ -21,8 +21,17 @@ import { RISINGS, figure, playerProvinces, risingWho, ruler } from './timeline';
 import { provinceNameIn } from '../data/world';
 import { age } from './util';
 import { caesarInRome } from './presence';
+import { sharedWith } from './una';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
+
+/** The edge of a province, as his legions go over it (R570). Only Cisalpine Gaul ended at the Rubicon: from the lands beyond
+ *  the Alps the road comes down into Italy, and from the rest it is a sea. '' is a man who was at Rome already. */
+const BY_ROAD = new Set(['gallia_transalpina', 'pannonia', 'hispania_citerior', 'hispania_ulterior']);
+const crossing = (from: string): string => (from === 'gallia_cisalpina' ? 'At dawn your legions wade across the little river that marks the edge of your province.'
+  : from === '' || from === 'italia' ? 'At dawn your legions turn round, and take the road to Rome. No army may come to the city under arms, and the first milestone where that begins to matter is an ordinary one, with a goat on it.'
+    : BY_ROAD.has(from) ? 'At dawn your legions break camp and take the road for the Alps. A governor may lead his army as far as the edge of his province. There is a stone there, by the road, and by noon the whole column has gone past it.'
+      : 'At dawn your legions go down to the ships. A governor may lead his army as far as the edge of his province, and the edge of yours is the beach. It takes until dark to get the mules aboard.');
 
 // ————— a civil war's first hour and its end, for the men it was not theirs to choose (Round 503; engine/civilwar.ts) —————
 // A soldier in the ranks is on his legion's side (legionSide): what he does in the first hour is only his own part in
@@ -250,7 +259,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
         effect: (s) => { if (s.player.soldier) return ranksHour(s, 'cheer'); const dl = dynastCivilWar(s, 'loyalist'); s.sflags.cwSide = 'loyalist'; addOpinion(s.people[s.sflags.cwRebel], -40); return fx.join(onThrone(s) ? 'The orders go out by night, on horses that are ridden to death. In the morning you go down to the camp yourself, so that they can see whom it is for' : 'You put your name to the decree with the others, in ink, where he will be able to read it', fx.standing(s, 'optimates', 10), fx.standing(s, 'populares', -5), dl); } },
       { label: `Join the march on Rome.`, hidden: (s) => onThrone(s), blocked: (s) => (s.player.soldier ? null : tooYoungWhy(s)), labelFn: (s) => (s.player.soldier ? 'Ask your centurion what it means for the men.' : 'Join the march on Rome.'),
         hint: (s) => (s.player.soldier ? `Your legion's side is yours: ${legionWords(s)}; officers' regard +${RANKS.askRegard}${dynastCivilHint(s, legionSide(s) ?? 'neutral')}` : `Optimates −12; populares +6; ${shortName(s.people[s.sflags.cwRebel])} +40${dynastCivilHint(s, 'rebel')}`),
-        effect: (s) => { if (s.player.soldier) return ranksHour(s, 'ask'); const dl = dynastCivilWar(s, 'rebel'); s.sflags.cwSide = 'rebel'; addOpinion(s.people[s.sflags.cwRebel], 40); return fx.join('You send a man to him by the back roads, with a letter and your ring. From that hour you cannot go home until he does', fx.standing(s, 'optimates', -12), fx.standing(s, 'populares', 6), dl); } },
+        effect: (s) => { if (s.player.soldier) return ranksHour(s, 'ask'); const dl = dynastCivilWar(s, 'rebel'); s.sflags.cwSide = 'rebel'; addOpinion(s.people[s.sflags.cwRebel], 40); return fx.join('You send a man to him by the back roads, with a letter and your ring. From that hour you are his man, and if he loses, his ruin is yours', fx.standing(s, 'optimates', -12), fx.standing(s, 'populares', 6), dl); } },
       { label: 'Retire to your villa and wait.', labelFn: (s) => (s.player.soldier ? 'Keep your head down, and go where your legion goes.' : onThrone(s) ? 'Stay on the Palatine, and let your generals fight it.' : !s.player.inRome ? 'Stay at your post, far from Italy, and wait.' : 'Retire to your villa and wait.'),
         hint: (s) => (s.player.soldier ? `Your legion's side is yours: ${legionWords(s)}; stress −${-RANKS.quietStress}${dynastCivilHint(s, legionSide(s) ?? 'neutral')}` : `Dignitas −5; stress −5${dynastCivilHint(s, 'neutral')}`),
         effect: (s) => { if (s.player.soldier) return ranksHour(s, 'quiet'); if (onThrone(s)) return fx.join('You read their letters by lamplight and move small pieces of wood about on a map. Nobody asks you to come', fx.dignitas(s, -5), fx.stress(s, -5)); const dl = dynastCivilWar(s, 'neutral'); s.sflags.cwSide = 'neutral'; return fx.join(s.player.inRome ? 'You have the shutters put up in the town house and go down to the country, where the news is always four days old' : 'You write to both sides, and take care that the letters say the same', fx.dignitas(s, -5), fx.stress(s, -5), dl); } },
@@ -258,8 +267,8 @@ const ERA_EVENTS: Record<string, EventDef> = {
   },
   rubicon: {
     id: 'rubicon', image: '🎲', title: (s) => (imperialNames(s) ? 'Ave Imperator' : 'Alea Iacta Est'),
-    text: (s) => (!imperialNames(s)
-      ? 'At dawn your legions wade across the little river that marks the edge of your province. Beyond it, under the law, you are a public enemy. The Senate will declare you hostis. Only victory can make this legal now.\n\nYou must defeat the armies of the Republic in the field. If you win, Rome is yours. If you lose, there is no coming back.'
+    text: (s, c) => (!imperialNames(s)
+      ? `${crossing(String(c.from ?? ''))} Beyond it, under the law, you are a public enemy. The Senate will declare you hostis. Only victory can make this legal now.\n\nYou must defeat the armies of the Republic in the field. If you win, Rome is yours. If you lose, there is no coming back.`
       // a usurper's words by his years: no emperor and no purple before Augustus' settlement, no shield before Julian's
       : `At dawn your legions break camp and take the road for Italy. They have ${s.year >= 360 ? 'raised you on a shield and hailed you emperor' : s.year >= -27 ? 'hailed you emperor and sworn the oath to you' : 'hailed you imperator and sworn to follow you'}; by the time the news reaches Rome the Senate will have declared you a public enemy, as it must while another man holds the city.\n\nYou must beat his armies in the field. If you win, ${s.year >= -27 ? 'the purple is yours' : 'Rome is yours'} and the Senate will discover that it always loved you. If you lose, there is no coming back.`),
     options: [{ label: 'Forward, to Rome.', hint: () => 'The civil war begins: the Optimates −40, popularity +5', effect: (s) => fx.join('The standards go forward, and no one looks back', fx.standing(s, 'optimates', -40), fx.popularity(s, 5)) }],
@@ -292,7 +301,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
           return exilePlayer(s, 10, { east: true, fled: true }); // he fled East: a Greek city there, or an Aegean island under the emperors
         }
         playerDies(s, 'cut down while fleeing', true);
-        return '';
+        return 'He had got as far as the harbour';
       } },
     ],
   },
@@ -425,7 +434,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
               : c.how === 'victory'
                 ? `Antony is dead, Cleopatra is dead, and the war is over. ${nm}, ${rec}, left Rome one of three masters of the world and is coming home the only one. The doors of Janus are to be shut, which no man living has seen, and the armies on both sides want only land and their discharge. The Senate meets to think of honours, and finds he has most of them already.`
               : `The throne has stood empty, and the Senate and the armies settle at last on ${nm}, ${rec}.`;
-      const op = p.opinion >= 30 ? 'He knows your name, and thinks well of you.' : p.opinion <= -30 ? 'He knows your name, and does not like it.' : 'He hardly knows your name yet.';
+      const op = p.opinion >= 30 ? 'He knows your name, and thinks well of you.' : p.opinion <= -30 ? 'He knows your name, and does not like it.' : s.sflags.dynastOf === p.id || sharedWith(s, p).length || player(s).offices.some((o) => o.office === 'consul') ? 'He knows very well who you are, and has said nothing about it.' : 'He hardly knows your name yet.';
       return `${first}\n\nHe is ${age(s, p)}. ${op} ${nearHim(s, c) ? pickTurn(s, SUCC_SAID.court) : pickTurn(s, SUCC_SAID.news)}`;
     },
     options: [

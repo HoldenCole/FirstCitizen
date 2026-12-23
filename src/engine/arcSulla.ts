@@ -4,6 +4,7 @@
 import './republicBeats';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
+import { CAMPS } from './exsiliumState';
 import { ARCS, arcState, inTheCity, living, reachable, takeSide, whereAway, withdraw } from './arcs';
 import { shortName } from './util';
 import { killPerson, playerDies } from './family';
@@ -103,7 +104,7 @@ const EV: Record<string, EventDef> = {
     valid: inPeace,
     text: (s) => `${marius(s)} is back from Africa, and Cinna is master of Rome while ${sulla(s)} fights in Greece. Marius walks the streets with a guard of freed slaves; a man he does not greet is cut down where he stands. The heads of consulars are nailed to the Rostra.\n\nEveryone knows which side you took last year.`,
     options: [
-      { label: 'Get out of Rome and join Sulla in Greece.', hint: () => 'Four years away; +10 standing with the Optimates; martial practice in his camp', effect: (s) => { withdraw(s, 4); return fx.join(`You reach ${sulla(s)}'s camp before Athens in the spring`, fx.standing(s, 'optimates', 10), fx.improve(s, 'martial'), takeSide(s, ARC, -1, 'Fled to Sulla\'s camp in Greece')); } },
+      { label: 'Get out of Rome and join Sulla in Greece.', hint: () => 'Four years away; +10 standing with the Optimates; martial practice in his camp', effect: (s) => { withdraw(s, 4, `town:${CAMPS.sulla}`); return fx.join(`You reach ${sulla(s)}'s camp before Athens in the spring`, fx.standing(s, 'optimates', 10), fx.improve(s, 'martial'), takeSide(s, ARC, -1, 'Fled to Sulla\'s camp in Greece')); } },
       { label: 'Hide with a client.', hint: (s) => `${pct(HIDE_FOUND)} they find you and kill you${heirNote(s)}; otherwise a month in a fuller's vats (stress +12)`, effect: (s) => {
         if (rand(s) < HIDE_FOUND) { playerDies(s, 'found in hiding by Marius\' guard and killed'); return ''; }
         return fx.join('A fuller hides you in his vats for a month, until Marius dies, raving, in his seventh consulship', fx.stress(s, 12), takeSide(s, ARC, 0, 'Hid from Marius\' guard until the old man died'));

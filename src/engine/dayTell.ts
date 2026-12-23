@@ -4,6 +4,7 @@ import type { GameState } from './types';
 import { age, player } from './util';
 import { pick } from './rng';
 import { isCaptive } from './captiveState';
+import { inRomeNow } from './presence';
 
 type Ctx = Record<string, string | number>;
 /** The stage a day belongs to, by the scene the grown man in Rome has of it. */
@@ -18,7 +19,7 @@ export function tellDay(s: GameState, key: string): boolean {
   const queue = (ctx: Ctx) => { s.flags[`told_${key}`] = 1; s.pending.push({ eventId: 'day_told', ctx: { day: key, ...ctx } }); return true; };
   if (years < 16) return years >= 7 && s.player.inRome && queue({ way: 'boy' });
   if (!away(s) || isCaptive(s)) return false;
-  const known = Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && !p.hist && !p.exiled && p.senator && p.id !== s.playerId && age(s, p) >= 30 && !p.currentOffice && p.opinion > -10).sort((a, b) => b.opinion - a.opinion).slice(0, 5);
+  const known = Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && !p.hist && !p.exiled && p.senator && p.id !== s.playerId && age(s, p) >= 30 && !p.currentOffice && p.opinion > -10 && inRomeNow(s, p)).sort((a, b) => b.opinion - a.opinion).slice(0, 5);
   return known.length > 0 && queue({ way: 'letter', w: pick(s, known).id });
 }
 /** The night of 6 July 83 BC, which is no stage of any arc. A grown man in Rome sees it too. */

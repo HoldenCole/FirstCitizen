@@ -229,7 +229,11 @@ export function firstCandidacy(s: GameState): boolean {
 
 export function tiroPatronusMonthly(s: GameState): void {
   const pc = player(s);
-  if (s.gameOver || s.pending.length || pc.exiled || !s.player.inRome || isWard(s)) return;
+  if (s.gameOver || pc.exiled || !s.player.inRome || isWard(s)) return;
+  // his patron's funeral does not wait for a quiet month: other scenes stood before it until he was told, half a year
+  // later, that the man had been carried out without him (R570)
+  const gone = s.sflags.tiroOf === s.playerId ? patron(s) : undefined;
+  if (s.pending.length && !(gone && !gone.alive && freshlyDead(s, gone))) return;
   // a new head of the house does not inherit his father's patron, or his father's apprenticeship
   if (s.sflags.tiroOf && s.sflags.tiroOf !== s.playerId) {
     for (const k of ['tiroPatron', 'tiroOf', 'tiroLost']) delete s.sflags[k];

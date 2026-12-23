@@ -145,7 +145,7 @@ export const SENTENCES: Record<string, string> = {
   'fest_lupercalia#0': 'You run the whole course in a strip of goatskin with blood drying on your forehead, and it is much colder than anybody had said. All along the Sacred Way there are hands held out to be struck. You are still laughing when you get back to the cave, and you could not tell anyone why',
   'fest_lupercalia#1': 'You have a good step, out of the wind, and somebody has brought hot wine. A man you know goes by, wearing very little, and pretends not to see you',
   'imperial_vows#0': 'Two white oxen, with gilded horns. The freedman with the tablet looks at them, then at you, and writes for rather a long time',
-  'imperial_vows#2': 'You are at your farm by the second of January, with a cold that can be heard from the road. Your name is read out, and there is a pause where you would have been',
+  'imperial_vows#2': 'By the second of January you are well out of the town, with a cold that can be heard from the road. Your name is read out, and there is a pause where you would have been',
   'deification#0': 'You vote him a god, with everybody else. A man swears that he saw him go up. It is voted that he did',
   'deification#2': 'You say what others remember. By the evening there are men on ladders all over the city, with chisels, and a rain of small white chips',
   'chickens#0': 'The men go back to their tents and take off what they had put on. The next morning she comes out and eats as if she had never seen grain before, and there is a cheer all down the line',

@@ -127,7 +127,7 @@ function lend(s: GameState, p: Person, withFavour: boolean): string {
   if (withFavour) s.player.favours.push({ personId: p.id, dir: 'due', year: s.year, reason: 'a loan you made him on easy terms' });
   addOpinion(p, withFavour ? 4 : 12, 'You lent him money when he needed it');
   log(s, `You lend ${shortName(p)} ${fmtMoney(amt)} denarii.`, 'info');
-  return fx.join(fx.money(s, -amt), `${shortName(p)} is in your debt: he will vote with you in the Senate, and pays 6% a year`, withFavour ? 'and he owes you a favour besides' : `his opinion +12`);
+  return fx.join(fx.money(s, -amt), `${shortName(p)} is in your debt: ${player(s).senator ? 'he will vote with you in the Senate' : 'he will speak for your affairs in the Senate'}, and pays 6% a year`, withFavour ? 'and he owes you a favour besides' : `his opinion +12`);
 }
 
 /** Call in a loan: he pays (and hates you a little), or he cannot and is ruined. */

@@ -77,6 +77,9 @@ export function nemesis(s: GameState): Family | undefined {
   return id ? s.families[id] : undefined;
 }
 
+/** The house of the man who took him down to the Forum: whatever lies between the families, he is at its door every morning. */
+const patronHouse = (s: GameState): string | undefined => (s.sflags.tiroOf === s.playerId ? s.people[s.sflags.tiroPatron ?? '']?.familyId : undefined);
+
 export function feudMonthly(s: GameState): void {
   if (imperialNames(s) && s.princepsId === s.playerId) return;
   const cur = nemesis(s);
@@ -106,7 +109,7 @@ export function feudMonthly(s: GameState): void {
   }
   // a new feud when a house's hatred passes the point of no return
   const worst = Object.values(s.families)
-    .filter((f) => !f.isPlayer && f.relation < -30 && headHere(s, f.id))
+    .filter((f) => !f.isPlayer && f.relation < -30 && f.id !== patronHouse(s) && f.id !== s.sflags.soldierPatronFamily && headHere(s, f.id))
     .sort((a, b) => a.relation - b.relation)[0];
   if (worst && chance(s, 0.3)) {
     s.sflags.nemesis = worst.id;

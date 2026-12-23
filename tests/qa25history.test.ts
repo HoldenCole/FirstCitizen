@@ -100,7 +100,7 @@ describe('a civil war under the emperors is a war for the throne', () => {
     beginCivilWar(r, r.playerId, 'senate');
     expect(lastLog(r)).toMatch(/^ALEA IACTA EST/);
     expect(EVENTS.rubicon.title(r, {})).toBe('Alea Iacta Est');
-    expect(EVENTS.rubicon.text(r, {})).toContain('little river');
+    expect(EVENTS.rubicon.text(r, { from: 'gallia_cisalpina' })).toContain('little river'); // only Cisalpine Gaul ends at it (R570)
   });
 
   it('a march on a First Citizen of the Republic\'s last years is in the words of its day: no emperor, no purple', () => {

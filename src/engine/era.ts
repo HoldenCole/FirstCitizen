@@ -9,6 +9,7 @@ import { chance, clamp, gauss, rand } from './rng';
 import { addStanding, age, fullName, log, player, rankOf, shortName, stat, yearLabel } from './util';
 import { killPerson, highestTitle, playerDies } from './family';
 import { senateSize } from './senate';
+import { provinceNameIn } from '../data/world';
 import { purpleMonthly, settlePurple, PURPLE_FROM } from './purple';
 import { triumviriMonthly, triumviriRule } from './triumviri';
 import { fastiOnRails } from './fasti';
@@ -103,7 +104,8 @@ export function beginCivilWar(s: GameState, rebelId: string, _against: 'senate')
     log(s, imperial
       ? `AVE IMPERATOR. Your legions hail you ${emperor ? 'emperor' : 'imperator'}, and you march on Rome ${from(holder && holder.id !== s.playerId ? shortName(holder) : 'the man who holds it')}. Civil war has begun.`
       : 'ALEA IACTA EST. You lead your legions across the sacred boundary. Civil war has begun.', 'war');
-    s.pending.push({ eventId: 'rubicon', ctx: {} });
+    const left = imperial ? undefined : takeTheField(s); // first: it clears the province's scenes from the queue
+    s.pending.push({ eventId: 'rubicon', ctx: left === undefined ? {} : { from: left } });
   } else {
     s.sflags.cwSide = 'undecided';
     // he marches against you: there is no side for you to choose, and the war decides your throne (R545e)
@@ -117,6 +119,21 @@ export function beginCivilWar(s: GameState, rebelId: string, _against: 'senate')
       : `CIVIL WAR: ${shortName(rebel)} marches on Rome with his legions!`, 'war');
     s.pending.push(here ? { eventId: 'tl_rising', ctx: { kind: 'cw', rebel: rebelId, prov: here } } : { eventId: 'civil_war', ctx: { rebel: rebelId } });
   }
+}
+
+/** The Republic's rebel leaves his province with his legions, and the war is where he is: Italy first (R570). What he was
+ *  doing there, its war, its courts and what waited on his answer, is another man's. Returns the province he left. */
+function takeTheField(s: GameState): string {
+  const cmd = s.player.command;
+  if (!cmd) return '';
+  const from = cmd.province;
+  if (from !== 'italia') log(s, `You leave ${provinceNameIn(from, s.year)} behind you, its courts${cmd.war ? ' and its war' : ''} with it.`, 'war');
+  s.pending = s.pending.filter((e) => e.ctx?.province !== from && !/^(case_|conventus_|prov_|governor_|vicinus|vic_|fin_)/.test(e.eventId));
+  cmd.province = 'italia';
+  cmd.docket = 0;
+  delete cmd.war; delete cmd.campaign; delete cmd.edict;
+  delete s.sflags.siegeTowns; delete s.flags.statueTerm; delete s.flags.wonWarAsCommander;
+  return from;
 }
 
 /** The strength of your army if you march on Rome. */
@@ -175,6 +192,8 @@ function civilWarMonthly(s: GameState): void {
   if (s.sflags.purple) return; // your bid for the purple is fought army by army, not by this slow arithmetic (engine/purple.ts)
   const side = s.sflags.cwSide;
   const rebelLed = s.sflags.cwRebel === s.playerId;
+  // (a save from before R570 has him governing his province still)
+  if (rebelLed && s.sflags.cwFromPrincipate !== '1' && s.player.command && s.player.command.province !== 'italia') takeTheField(s);
   // a war you lead against Rome is fought against everything she can raise (republicLevy)
   let drift = (rebelStrength(s) - loyalistStrength(s) - (rebelLed ? republicLevy(rebelStrength(s)) : 0)) / 5 + gauss(s) * 10;
   // a man in the ranks stands where his legion stands (R503, engine/civilwar.ts legionSide): his side does not move the war
@@ -225,6 +244,9 @@ export function endCivilWar(s: GameState, rebelWon: boolean): void {
     s.world.plebUnrest = clamp(s.world.plebUnrest - 20, 0, 100);
     s.world.popularPower = 50;
     if (rebelId === s.playerId) {
+      // he is home, and the master of every legion: he governs no province of his own (as engine/purple.ts has it)
+      delete s.player.command;
+      if (!pc.exiled) s.player.inRome = true;
       beginThrone(s, 'republic', {});
       s.pending.push(...throneScenes('republic'));
       if (!s.player.achievements.includes('princeps')) s.player.achievements.push('princeps');

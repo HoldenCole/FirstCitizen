@@ -29,6 +29,8 @@ export function rulerWords(s: Pick<GameState, 'era' | 'year' | 'princepsId' | 'p
   return dated(caesarWords(s, 'player' in s ? asSeated(s as GameState, houseWords(s as GameState, text)) : text), s.year);
 }
 function caesarWords(s: Pick<GameState, 'era' | 'year' | 'princepsId' | 'people'>, text: string): string {
+  // the dictator Caesar never bore the name of Princeps: what is said of the Princeps is said of him by his own (R570)
+  if (text && dictatorCaesar(s)) return text.replace(/\b(?:[Tt]he )?(?:new )?Princeps\b(?! Senatus)(['’]s?(?![a-z]))?/g, (_m, poss: string | undefined) => `Caesar${poss ? `${poss[0]}s` : ''}`);
   if (!text || !text.includes('Caesar') || !beforeCaesar(s)) return text;
   // a man's own name keeps it ("C. Julius Caesar", "Sex. Caesar")
   return text.replace(/\bnew Caesar\b/g, 'new Princeps')

@@ -71,7 +71,8 @@ const OFFER_CHANCE = 0.01;
 
 const LANISTAE = ['Aulus Numisius Hilarus of Capua', 'Gnaeus Pupius Celer of Capua', 'Titus Vettius Niger of Capua', 'Marcus Ampliatus of Capua', 'Publius Caesius Felix of Ravenna', 'Quintus Satrius Rufus of Praeneste'];
 /** Real armatures: Samnites and Gauls in the Republic; Thracians, murmillones and net-men under the emperors. */
-const STARS_REPUBLIC: [string, string][] = [['Aeserninus', 'Samnite'], ['Pacius', 'Samnite'], ['Herius', 'Samnite'], ['Segovax', 'Gaul'], ['Viducus', 'Gaul'], ['Atepomarus', 'Gaul']];
+const STARS_REPUBLIC: [string, string][] = [['Aeserninus', 'Samnite'], ['Pacius', 'Samnite'], ['Herius', 'Samnite'], ['Segovax', 'Gaul'], ['Viducus', 'Gaul'], ['Atepomarus', 'Gaul'],
+  ['Statius', 'Samnite'], ['Minatus', 'Samnite'], ['Novius', 'Samnite'], ['Ovius', 'Samnite'], ['Trebius', 'Samnite'], ['Cavarillus', 'Gaul'], ['Litaviccus', 'Gaul'], ['Epasnactus', 'Gaul'], ['Drappes', 'Gaul']];
 const STARS_EMPIRE: [string, string][] = [['Celadus', 'Thracian'], ['Hermes', 'Thracian'], ['Petraites', 'Thracian'], ['Priscus', 'murmillo'], ['Astyanax', 'murmillo'], ['Crescens', 'retiarius'], ['Calendio', 'retiarius']];
 const ARMS: Record<string, string> = {
   Samnite: 'a Samnite, with the tall shield, the crested helmet and a greave on his left leg',
@@ -132,7 +133,12 @@ const home = (s: GameState) => (hasTroupe(s) ? `${lanista(s)}'s school at ${town
 const from = (s: GameState) => (hasTroupe(s) ? town(s) : 'your school');
 const star = (s: GameState) => s.sflags.familiaStar ?? 'your best man';
 const starFull = (s: GameState) => (s.sflags.familiaStar ? `${s.sflags.familiaStar} the ${s.sflags.familiaArm ?? 'gladiator'}` : 'your best man');
-const starsFor = (s: GameState) => (empire(s) ? STARS_EMPIRE : STARS_REPUBLIC).filter(([n]) => n !== s.sflags.familiaFreed && n !== s.sflags.familiaStar);
+/** The men the house has not had yet: one who fell, or was sold or freed, does not come again (R570). */
+const starsFor = (s: GameState) => {
+  const all = (empire(s) ? STARS_EMPIRE : STARS_REPUBLIC).filter(([n]) => n !== s.sflags.familiaFreed && n !== s.sflags.familiaStar), had = (s.sflags.familiaHad ?? '').split(',');
+  const fresh = all.filter(([n]) => !had.includes(n));
+  return fresh.length ? fresh : all;
+};
 const placesFor = (s: GameState) => (empire(s) ? PLACES_EMPIRE : PLACES_REPUBLIC).filter((p) => !shut(s, p));
 const what = (s: GameState) => (hasTroupe(s) ? 'troupe' : 'school');
 const lossHint = (s: GameState, n: number) => (hasTroupe(s) ? `troupe −${n}` : `school condition −${n * SCHOOL_LOSS}`);
@@ -159,6 +165,7 @@ function endTroupe(s: GameState): void {
   s.flags.familiaOfferAt = s.stats.monthsPlayed;
 }
 function clearStar(s: GameState): void {
+  if (s.sflags.familiaStar) s.sflags.familiaHad = [s.sflags.familiaHad, s.sflags.familiaStar].filter(Boolean).join(',');
   delete s.sflags.familiaStar; delete s.sflags.familiaArm; delete s.flags.familiaWins; delete s.flags.familiaNext; delete s.flags.familiaRudisSaid;
 }
 /** The men's condition: a troupe's own, or the school property's (which its income follows). */

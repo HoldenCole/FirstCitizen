@@ -435,3 +435,8 @@ const byForce = new RegExp(`^(?:${BY_FORCE})\\b`);
 export const diesHow = (cause: string, past = false): string => `${byForce.test(cause) ? (past ? 'was' : 'is') : past ? 'died' : 'dies'} ${cause}`;
 /** the line of the log in which the head of the house dies: [name, how, age] (written by family.ts, read by the annals) */
 export const HEAD_DIES = new RegExp(`^(.+?) (?:dies|is(?= (?:${BY_FORCE})\\b)) (.+), aged (\\d+)\\.$`);
+
+/** Leading his legions against Rome in a civil war of his own (engine/era.ts): he has crossed the boundary of his province,
+ *  and is nobody's governor until it is over. No assizes, no petitions, no roads built, no friend's letter about the
+ *  seats in the Senate (R570). */
+export const onTheMarch = (s: GameState): boolean => s.era === 'civil_war' && s.sflags.cwRebel === s.playerId && !!s.player.command;
