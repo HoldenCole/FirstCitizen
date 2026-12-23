@@ -144,11 +144,10 @@ const men2 = (s: GameState) => Object.values(s.people).filter((p) => p.alive && 
 describe('R728: brides for a young man', () => {
   it('offers him women of eighteen to twenty-four, the youngest houses first, in every age', () => {
     for (const scenario of ['hannibal', 'gracchi', 'catiline', 'tiberius', 'trajan', 'constantine']) for (const seed of [3, 11]) {
-      const s = createNewGame({ praenomen: 'Marcus', nomen: 'Valerius', background: 'nobilis', scenario, seed, startAge: 19 }), rng = s.rng, me = s.people[s.playerId];
-      s.month = 5; delete me.spouseId; delete me.betrothedTo;
+      const s = createNewGame({ praenomen: 'Marcus', nomen: 'Valerius', background: 'nobilis', scenario, seed }), rng = s.rng, me = s.people[s.playerId];
+      s.month = 5; me.birthYear -= 20 - age(s, me); expect(age(s, me)).toBeGreaterThanOrEqual(18); delete me.spouseId; delete me.betrothedTo;
       bringBrides(s); expect(s.rng).toBe(rng);
       const l = marriageCandidates(s, s.playerId), young = l.filter((m) => age(s, m.person) <= 24);
-      if (!l.length) continue; // his father is hardly buried
       expect(young.length, `${scenario} ${seed}`).toBeGreaterThanOrEqual(3);
       expect(l.slice(0, young.length).every((m) => age(s, m.person) >= 18 && age(s, m.person) <= 24)).toBe(true);
       const n = Object.keys(s.people).length; bringBrides(s); expect(Object.keys(s.people).length).toBe(n); // no crowd of them
