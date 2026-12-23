@@ -13,6 +13,7 @@ import { clamp } from './rng';
 import { age, player, yearLabel, yearsBetween } from './util';
 import { PROVINCES } from '../data/world';
 import * as fx from './effects';
+import { waits } from './primordiaState';
 
 const T = 'tent', R = 'mates';
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
@@ -35,7 +36,7 @@ function part(s: GameState): void {
 
 ARC_DEFS.push({
   key: T, place: 'camp',
-  start: (s) => { const sol = s.player.soldier; return sol && (sol.comrades?.length ?? 0) > 1 && sol.bond >= 15 ? { w: sol.comrades[1], ev: 'tent_saving' } : undefined; },
+  start: (s) => { const sol = s.player.soldier; return sol && (sol.comrades?.length ?? 0) > 1 && sol.bond >= 15 && !waits(s, 'mule') ? { w: sol.comrades[1], ev: 'tent_saving' } : undefined; },
   // once he has gone home there is still a letter to come (tentLives.ts)
   holds: (s, a) => !!s.player.soldier && (a.did.length > 2 && a.did[2] !== 'mended' ? !!s.player.mates?.some((m) => m.n === a.w && !m.gone) : !!s.player.soldier.comrades?.includes(a.w)),
 });

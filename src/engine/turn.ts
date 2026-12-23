@@ -351,6 +351,7 @@ import { owedScene } from './casusState';
 import { amiciAfricaeMonthly } from './amiciAfricae';
 import { institorMonthly } from './institor';
 import { mercatorMonthly } from './mercator';
+import { primordiaBegin, primordiaMonthly } from './primordia';
 
 export interface MonthReport {
   income: number;
@@ -486,6 +487,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
 }
 
 function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): MonthReport {
+  primordiaBegin(s); // what this life opens with, and what it keeps for later (R575)
   throneSeen(s);
   const purse = s.player.money;
   runFocus(s);
@@ -776,6 +778,8 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   // —— Equestrian enrolment ——
   if (isFreedman(s)) { /* no fortune makes a knight of a man born a slave: his own scene says so (engine/libertus.ts) */ }
   else if (!s.flags.equestrian && !player(s).senator && netWorth(s) >= 100_000) s.pending.push({ eventId: 'equestrian_status', ctx: {} });
+
+  primordiaMonthly(s); // a scene of his own birth's, or what came of it (R575)
 
   // —— The feasts with a day of their own ——
   // asked for once the calendar has turned, so each is seen (and logged) in its own month

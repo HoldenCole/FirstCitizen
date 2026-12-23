@@ -181,7 +181,7 @@ const EV: Record<string, EventDef> = {
   },
   vox_fav_1: {
     id: 'vox_fav_1', image: '🎭', title: () => 'Someone Has Made You Laugh', valid: reigning,
-    text: (s) => `The man who reads aloud at your dinners is called ${favourite(s)}. He was born in the slaves' wing and has a crooked nose. Tonight, in the middle of the Punic War, without changing his voice, he read out four lines that Livy never wrote, about ${two(s, 'fav1')[0]}'s wig.\n\nNobody else noticed. It is a long time since you laughed until you had to put down the cup, and forty people are smiling at you, and would like to know what at.`,
+    text: (s) => `The man who reads aloud at your dinners is called ${favourite(s)}. He was born in the slaves' wing and has a crooked nose. Tonight, in the middle of the Punic War, without changing his voice, he read out four lines that Naevius never wrote, about ${two(s, 'fav1')[0]}'s wig.\n\nNobody else noticed. It is a long time since you laughed until you had to put down the cup, and forty people are smiling at you, and would like to know what at.`,
     options: [
       sure('Send for him afterwards, to go on.', { str: -10 }, 'He goes on until the lamps are out. He does you, too, quite early on. He had looked at you first, to see whether he might, and it was the look, more than anything, that you liked', { then: set('fav1', 'near') }),
       sure('Give him his freedom, and a ring.', { str: -6, sen: -2, money: -2_000 }, 'He looks at the ring for a long time. "What do I do now," he says, "with the funny ones?" You tell him to keep them for you; and he does, and nobody else is told that there were any', { then: set('fav1', 'freed') }),

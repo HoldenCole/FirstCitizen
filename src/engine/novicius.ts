@@ -12,11 +12,14 @@ import { legionOf } from './noviciusState';
 import { noteJourney } from './iterVitae';
 import { isCaptive } from './captiveState';
 import * as fx from './effects';
+import { putOff, waits } from './primordiaState';
 
 const cap = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 const now = (s: GameState) => s.stats.monthsPlayed;
 /** The months of a soldier's life that still count as his first. */
 export const FIRST_YEAR = 15;
+/** What was put off at the start of his life may still come to a man this long in the ranks. */
+const SECOND_YEAR = 42;
 const chosen = (s: GameState): [string, string][] => (s.sflags.novicius ?? '').split('|').filter(Boolean).map((x) => x.split(':') as [string, string]);
 const played = (s: GameState, id: string): boolean => chosen(s).some(([k]) => k === id);
 const didOf = (s: GameState, id: string): string => chosen(s).find(([k]) => k === id)?.[1] ?? '';
@@ -69,11 +72,14 @@ export function noviciusMonthly(s: GameState): void {
 /** The scene of this month, if his first year still has one for it. */
 export function noviciusScene(s: GameState): { eventId: string; ctx: Ctx } | undefined {
   const sol = s.player.soldier;
-  if (!sol || s.flags.noviciusAt === undefined || isCaptive(s) || sol.rank > 1 || now(s) - s.flags.noviciusAt >= FIRST_YEAR) return undefined;
+  if (!sol || s.flags.noviciusAt === undefined || isCaptive(s) || sol.rank > 1 || now(s) - s.flags.noviciusAt >= (['theft', 'river'].some((k) => putOff(s, k) && !played(s, k)) ? SECOND_YEAR : FIRST_YEAR)) return undefined;
   const ev = (d: TiroScene | undefined) => (d && !played(s, d.id) ? { eventId: `novicius_${d.id}`, ctx: {} } : undefined);
   const l = legionOf(s);
   if (l && s.year === -218) { const own = ev(TIRO_218[l][s.month]); if (own) return own; }
   if (l && s.year === -217 && s.month <= 1 && /hannibal\.trebia:\d:0/.test(s.sflags.dies ?? '')) { const own = ev(PLACENTIA); if (own) return own; }
   const since = now(s) - s.flags.noviciusAt;
-  return ev(TIRO.find((d) => !played(s, d.id) && d.id !== 'cudgels' && (!d.months || d.months.includes(s.month)) && (d.id !== 'novus' || since >= 10)));
+  const fit = TIRO.filter((d) => !played(s, d.id) && d.id !== 'cudgels' && (!d.months || d.months.includes(s.month)) && (d.id !== 'novus' || since >= 10) && (d.id !== 'rounds' || played(s, 'theft') || !putOff(s, 'theft')));
+  // each recruit has drawn some of these, and the rest keep (engine/primordia.ts, R575); the levy of 218 BC, which has a scene
+  // for every month until the Trebia, goes on to those when it has no other
+  return ev(fit.find((d) => !waits(s, d.id) && (since < FIRST_YEAR || putOff(s, d.id) || d.id === 'rounds')) ?? (l && s.year === -218 ? fit[0] : undefined));
 }

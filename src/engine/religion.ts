@@ -72,6 +72,7 @@ import { humbleBorn, ofStanding } from './station';
 import { festGap, festOff } from './sceneRules';
 import { inUse } from '../data/datedThings';
 import { prodigyOf } from './curiaDay';
+import { waits } from './primordiaState';
 
 const pending = (s: GameState, id: string) => s.pending.some((e) => e.eventId === id);
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -387,7 +388,7 @@ function februaryRites(s: GameState, quiet: boolean): void {
     ]), 1);
     return;
   }
-  if (!quiet && !festOff(s) && riteDue(s, key, festGap(s, RITE_GAP[key]), !!dead)) {
+  if (!quiet && !festOff(s) && (dead || !waits(s, 'februa')) && riteDue(s, key, festGap(s, RITE_GAP[key]), !!dead)) {
     queueRite(s, key, `fest_${key}`, key === 'parentalia' ? PARENTALIA : LUPERCALIA, dead ? { dead: dead.id } : {});
     if (dead) s.sflags.riteMourned = dead.id;
     return;
@@ -408,7 +409,7 @@ function februaryRites(s: GameState, quiet: boolean): void {
 }
 
 function saturnalia(s: GameState, quiet: boolean): void {
-  if (!quiet && !festOff(s) && riteDue(s, 'saturnalia', festGap(s, RITE_GAP.saturnalia))) { queueRite(s, 'saturnalia', 'fest_saturnalia', SATURNALIA); return; }
+  if (!quiet && !festOff(s) && !waits(s, 'saturnalia') && riteDue(s, 'saturnalia', festGap(s, RITE_GAP.saturnalia))) { queueRite(s, 'saturnalia', 'fest_saturnalia', SATURNALIA); return; }
   riteLog(s, 'saturnalia', riteLine(s, 'saturnalia', [
     hasSlaves(s) ? 'The Saturnalia: a week of dice, felt caps and candles. You wait on your slaves at dinner, as the custom is, and the steward beats you at dice, for nuts.' : 'The Saturnalia: a week of dice, felt caps and candles. You have no slaves to wait on, so you wait on the neighbours\' children, who are much harder to please.',
     inUse('io_saturnalia', s.year) ? 'The Saturnalia: the city shouts "Io Saturnalia!" for a week, your friends\' candles come in, and yours go out.' : null,
@@ -418,7 +419,7 @@ function saturnalia(s: GameState, quiet: boolean): void {
 }
 
 function megalesia(s: GameState, quiet: boolean): void {
-  if (!quiet && !festOff(s) && riteDue(s, 'megalesia', festGap(s, RITE_GAP.megalesia), gamesGiver(s))) { queueRite(s, 'megalesia', 'fest_megalesia', MEGALESIA); return; }
+  if (!quiet && !festOff(s) && (gamesGiver(s) || !waits(s, 'megalesia')) && riteDue(s, 'megalesia', festGap(s, RITE_GAP.megalesia), gamesGiver(s))) { queueRite(s, 'megalesia', 'fest_megalesia', MEGALESIA); return; }
   riteLog(s, 'megalesia', riteLine(s, 'megalesia', [
     early(s, 'The Megalesia: the Great Mother\'s priests dance through the streets to drums and cymbals, and there are plays before her temple on the Palatine.'),
     early(s, 'The Megalesia: a week of plays below the Palatine, and the first families dining one another in turn.'),
@@ -498,7 +499,7 @@ function imperialVows(s: GameState): void {
   const hunted = isChristian(s) && christianStatus(s) < 2;
   const stake = (!!s.sflags.riteEmp && s.sflags.riteEmp !== pr.id) || consulElect(s) || (hunted && yrs >= VOWS_GAP_HUNTED)
     || (yrs >= VOWS_NEWS_GAP && (!!wonLately(s) || treasonLately(s)));
-  if (riteDue(s, 'vows', RITE_GAP.vows, stake)) {
+  if ((stake || !waits(s, 'vows')) && riteDue(s, 'vows', RITE_GAP.vows, stake)) {
     queueRite(s, 'vows', 'imperial_vows', VOWS, { emp: pr.id });
     s.sflags.riteEmp = pr.id;
     return;

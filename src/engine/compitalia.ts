@@ -16,6 +16,7 @@ import { ofStanding } from './station';
 import { churchAge, queueRite, riteDue, riteLine, riteLog, riteOpening, riteYears, standing, type Opening } from './religionState';
 import * as fx from './effects';
 import { festGap, festOff } from './sceneRules';
+import { waits } from './primordiaState';
 
 export const GAMES = 300;
 export const CLUB = 1000;
@@ -89,7 +90,7 @@ export function compitaliaMonthly(s: GameState): void {
   const pc = player(s);
   if (s.month !== 0 || s.flags.compitaliaYear === s.year || s.gameOver || pc.exiled || !s.player.inRome || isWard(s) || age(s, pc) < 20) return;
   if (imperialNames(s) && s.princepsId === s.playerId) return; // the street shrines are not the emperor's business
-  const scene = !festOff(s) && riteDue(s, 'compitalia', festGap(s, COMPITALIA_GAP), compitaliaAtStake(s));
+  const scene = !festOff(s) && (compitaliaAtStake(s) || !waits(s, 'compitalia')) && riteDue(s, 'compitalia', festGap(s, COMPITALIA_GAP), compitaliaAtStake(s));
   s.flags.compitaliaYear = s.year;
   // the feast is in January and does not wait for February: beside one other scene it is still a scene, in a fuller month a line
   if (scene && s.pending.length < 2) { queueRite(s, 'compitalia', 'compitalia', OPENINGS); return; }

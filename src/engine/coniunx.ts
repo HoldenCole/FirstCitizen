@@ -24,6 +24,7 @@ import { ACTIONS, type ActionDef } from './actions';
 import { bondYears } from './bonds';
 import { houseHasMasks, addOpinion, addRelation, age, gentes, hasHeld, log, player, shortName, stat, STAT_NAMES, yearLabel, ownTriumphs } from './util';
 import * as fx from './effects';
+import { waits } from './primordiaState';
 
 type Ctx = Record<string, string | number>;
 const now = (s: GameState) => s.stats.monthsPlayed;
@@ -325,7 +326,7 @@ export function nearScene(s: GameState): { eventId: string; ctx: Ctx } | undefin
   let out: { eventId: string; ctx: Ctx } | undefined;
   if (q) out = { eventId: 'near_quarrel', ctx: { pid: q.id } };
   else if (k) { const m = best(s, k); innerOf(s, k).matchAt = now(s) - (m ? 0 : MATCH_EVERY - 12); if (m) out = { eventId: 'nubilis', ctx: { pid: k.id, to: m.person.id } }; }
-  if (!out && a) out = { eventId: 'near_asks', ctx: { pid: a.id } };
+  if (!out && a && !waits(s, 'near')) out = { eventId: 'near_asks', ctx: { pid: a.id } };
   if (out) s.flags.nearAt = now(s);
   return out;
 }
