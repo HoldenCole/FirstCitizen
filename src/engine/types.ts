@@ -178,6 +178,8 @@ export interface Candidacy {
   endorsements: string[]; // familyIds
   /** the named man running against you (engine/rivalCands.ts) */
   rival?: RivalCandidate;
+  /** the man who stood against him on the Rostra: the board and the day go on showing him (engine/comitia.ts) */
+  face?: string;
   /** votes the prerogative century's omen moved when canvassing could move no more (engine/electionEve.ts) */
   omen?: number;
   /** his one great speech from the Rostra has been made (engine/oratio.ts) */

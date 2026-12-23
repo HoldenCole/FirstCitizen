@@ -23,6 +23,7 @@ import { deal, rest } from './causa';
 import { callVote, gather } from './curiaFloor';
 import { assemble, stepDown } from './turba';
 import { senateChooses } from './elections';
+import { pickRival, rivalCandidate } from './rivalCands';
 import { addOpinion, addStanding, player, rankOf, shortName, stat, wearsPurple } from './util';
 import * as fx from './effects';
 
@@ -133,9 +134,10 @@ export function openCuria(s: GameState, side: 'for' | 'against'): Oratio | undef
 export const cannotCall = (s: GameState): string | null => (!s.player.candidacy ? 'You are not standing for anything.' : senateChooses(s) ? 'The Senate chooses now, not the people.' : !s.player.inRome ? 'You are not in Rome.' : s.player.candidacy.contio ? 'You have had your day on the Rostra.' : player(s).traits.includes('short_breath') ? 'You could not be heard from the Rostra.' : null);
 export function openContio(s: GameState): Oratio | undefined {
   if (cannotCall(s)) return undefined;
-  const r = s.player.candidacy!.rival, foe = (r && !r.withdrawn && s.people[r.id]?.alive ? s.people[r.id] : undefined) ?? faces(s, { foe: '' }).find((p) => p.opinion < 20) ?? faces(s, { foe: '' })[0];
+  // the man against you is one who stands for the same place, and he stays that man to the polls
+  const against = rivalCandidate(s) ?? pickRival(s), foe = (against?.alive ? against : undefined) ?? faces(s, { foe: '' }).find((p) => p.opinion < 20) ?? faces(s, { foe: '' })[0];
   if (!foe) return undefined;
-  s.player.candidacy!.contio = 1;
+  s.player.candidacy!.contio = 1; if (foe === against) s.player.candidacy!.face = foe.id;
   return begin(s, 'contio', foe.id, 5, () => seat(s, CROWD.map((name) => ({ name, n: 12 })), clamp(0.35 + s.player.popularity / 300, 0.35, 0.65), 0.16));
 }
 

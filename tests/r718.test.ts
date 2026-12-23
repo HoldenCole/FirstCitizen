@@ -6,6 +6,9 @@ import '../src/engine/game';
 import { createNewGame } from '../src/engine/newgame';
 import { cannotCall, canvassOf, close, openContio, REACH, share, sitDown, stale } from '../src/engine/oratio';
 import { assemble, carried, COLD, heatAfter, hisCrowd, HOT, lookCrowd, riotAt, sayings, sumOf, THEMES, unheard, utter } from '../src/engine/turba';
+import { foremost, rivalsNear } from '../src/engine/comitia';
+import { petitio } from '../src/engine/comitiaState';
+import { sampleGame } from '../src/engine/samples';
 import { benchName, benchSaid } from '../src/engine/oratioNames';
 import * as W from '../src/data/turbaWords';
 import { SETTLE } from '../src/data/oratioWords';
@@ -88,6 +91,18 @@ describe('the days it can be done', () => {
     expect(openContio(s)).toBeUndefined(); const e = man('trajan', 1); e.player.candidacy = { office: 'quaestor', year: e.year, effort: 0, spent: 0, endorsements: [] }; expect(openContio(e)).toBeUndefined();
   });
   it('twice alike, and a speech of the old kind is dropped', () => { const s = stand(5); openContio(s); const twin = JSON.parse(JSON.stringify(s)) as GameState; expect(cryOut(s, anyCry, 3)).toEqual(cryOut(twin, anyCry, 3)); const old = stand(5); openContio(old); expect(stale(old)).toBe(false); delete old.oratio!.crowd; expect(stale(old)).toBe(true); expect(typeof assemble).toBe('function'); });
+});
+
+describe('the man against you', () => {
+  it('stands for the same place, and is still on the board on polling day', () => {
+    let seen = 0;
+    for (let i = 1; i <= 6; i++) {
+      const s = sampleGame('poll', i)!; delete s.player.candidacy!.contio; delete s.player.candidacy!.rival; const o = openContio(s); if (!o) continue;
+      const g = petitio(s)!, d = g.day!; expect(s.player.candidacy!.face).toBe(o.foe); expect(d.ids).toContain(o.foe); expect(foremost(s).map((r) => r.id)).toContain(o.foe);
+      delete s.oratio; for (const n of [3, 4, 7]) expect(rivalsNear(s, d, n)).toContain(d.ids.indexOf(o.foe)); seen++;
+    }
+    expect(seen).toBeGreaterThan(3);
+  });
 });
 
 describe('few words', () => {
