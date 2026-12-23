@@ -38,6 +38,7 @@ import { HouseEnd } from './houseEnd';
 import { onStage, StageWindow } from './stage';
 import { onFloor, OratioWindow } from './oratio';
 import { FieldWindow, onField } from './fieldGame';
+import { atCircus, CircusWindow } from './circusGame';
 import { Decisions, newDecisions } from './decisions';
 import { TooltipLayer } from './floating';
 import { CheatMenu } from './cheats';
@@ -133,11 +134,13 @@ function GameScreen({ s }: { s: GameState }) {
   const pc = player(s);
   const [menu, setMenu] = useState(false);
   cleanPending(s);
-  const spoken = onFloor(s); // a trial or a debate that is played (ui/oratio.tsx)
-  const staged = !spoken && onStage(s); // a big moment takes the whole window (ui/stage.tsx)
-  const field = !staged && !spoken && onField(s); // ...and a battle is played there (ui/fieldGame.tsx)
+  if (st.prefs.games === 'play') s.plays = 1; else delete s.plays; // the windows that told the games of the city give way (engine/circus.ts)
+  const races = atCircus(s); // a day at the Circus (ui/circusGame.tsx)
+  const spoken = !races && onFloor(s); // a trial or a debate that is played (ui/oratio.tsx)
+  const staged = !races && !spoken && onStage(s); // a big moment takes the whole window (ui/stage.tsx)
+  const field = !races && !staged && !spoken && onField(s); // ...and a battle is played there (ui/fieldGame.tsx)
   const told = !!st.lastResult && !(staged && st.stageSaid) && !s.gameOver;
-  const pending = staged || spoken || field ? undefined : s.pending[0];
+  const pending = races || staged || spoken || field ? undefined : s.pending[0];
   // on a phone the row of pages runs off the screen: it follows the page, however that was opened
   useEffect(() => { if (innerWidth < 721) document.querySelector<HTMLElement>('.nav .active')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }, [st.tab]);
   // with actions left, the first click asks (on the button itself) and the second ends the month
@@ -257,11 +260,12 @@ function GameScreen({ s }: { s: GameState }) {
       <RingLayer s={s} />
       {!st.personId && st.mapView && !s.gameOver && <MapWindow s={s} v={st.mapView} />}
       {/* what came of the last answer is read before the next question is put */}
+      {races && !told && <CircusWindow s={s} key={`${s.circus!.day!.y}-${s.circus!.day!.m}`} />}
       {spoken && !told && <OratioWindow s={s} />}
       {staged && !told && <StageWindow s={s} />}
       {field && !told && <FieldWindow s={s} />}
       {(told ? st.lastResult?.scene : pending) && !s.gameOver && <EventWindow s={s} told={told ? st.lastResult : undefined} />}
-      {!pending && !staged && !spoken && !field && !told && st.personId && !s.gameOver && <CharacterWindow s={s} id={st.personId} />}
+      {!pending && !races && !staged && !spoken && !field && !told && st.personId && !s.gameOver && <CharacterWindow s={s} id={st.personId} />}
       {menu && <GameMenu s={s} onClose={() => setMenu(false)} />}
       {told && st.lastResult && !st.lastResult.scene && (
         <Modal onClose={() => st.readResult()}>

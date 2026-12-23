@@ -393,7 +393,7 @@ class Store {
   }
   /** Notes wait while something needs an answer or a result is being read, and their time runs only once they are seen. */
   get notesWait(): boolean {
-    return !!this.question || !!this.turned || !!this.game && (!!this.lastResult || !!this.stageSaid?.ended || !!this.fieldEnd || !!this.oratioEnd || !!this.game.oratio || !!this.game.gameOver || this.game.pending.length > 0);
+    return !!this.question || !!this.turned || !!this.game && (!!this.lastResult || !!this.stageSaid?.ended || !!this.fieldEnd || !!this.oratioEnd || !!this.game.oratio || !!this.game.circus?.day || !!this.game.gameOver || this.game.pending.length > 0);
   }
   dismiss(id: number) {
     if (!this.toasts.some((t) => t.id === id)) return;

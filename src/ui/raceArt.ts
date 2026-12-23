@@ -27,13 +27,15 @@ const COATS = [['roof', 'edge', 'near', 'roof'], ['near', 'roof', 'edge', 'near'
 const cloth = (year: number): string[] => [year >= 0 ? 'leaf' : 'gold', year >= 0 ? 'water' : 'roof', 'red', 'toga'];
 
 /** Four horses abreast, a light car, and a man leaning back on the reins. */
-function team(i: number, year: number): string {
-  let o = ''; const c = cloth(year)[i];
+const team = (i: number, year: number): string => chariot(cloth(year)[i], i);
+/** the same for the race that is played (ui/circusArt.ts): any cloth, any of the four sets of coats, and what is hung on him */
+export function chariot(c: string, coats: number, more = ''): string {
+  let o = ''; const i = coats % COATS.length;
   for (let h = 3; h >= 0; h--) o += at(84 + h * 15, -h * 7, racer(COATS[i][h], h), `rh rh${h}`);
   o += at(0, 0, line('M 24 -34 L 92 -46', 4) + drawn('M -30 -24 L -34 -46 C -18 -52 8 -52 24 -58 C 30 -58 32 -42 28 -24 Z', c, 1.8) + line('M -28 -30 C -8 -26 12 -26 26 -30', 1.3)
     + at(-6, -26, F.warrior({ helm: 'cap', shield: 'none', tunic: c, arm: 'none', stride: 0.5 }), 'rd', 0.92)
     + line('M 14 -74 C 50 -76 90 -72 150 -76 M 14 -70 C 50 -70 90 -64 134 -68', 1.6)
-    + at(-6, -17, `<circle r="17" fill="none" stroke="var(--ts-ink)" stroke-width="6"/><circle r="17" fill="none" stroke="var(--ts-roof)" stroke-width="3"/>${line('M 0 -16 V 16 M -16 0 H 16 M -11 -11 L 11 11 M 11 -11 L -11 11', 2)}`, 'rw'), 'rc');
+    + at(-6, -17, `<circle r="17" fill="none" stroke="var(--ts-ink)" stroke-width="6"/><circle r="17" fill="none" stroke="var(--ts-roof)" stroke-width="3"/>${line('M 0 -16 V 16 M -16 0 H 16 M -11 -11 L 11 11 M 11 -11 L -11 11', 2)}`, 'rw') + more, 'rc');
   return o;
 }
 const puff = (): string => `<g class="rp">${line('M -44 -4 c -16 -14 -34 -8 -40 2 M -58 -16 c -14 -10 -30 -4 -34 6 M -86 -2 c -14 -12 -30 -6 -36 4', 3.4, 0.55, 'smoke')}</g>`;

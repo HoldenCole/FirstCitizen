@@ -13,6 +13,7 @@ import { chance } from './rng';
 import { rivals } from './rivalState';
 import { pollMonth } from './romanYear';
 import { addOpinion, age, log, player, rankOf, shortName, wearsPurple, withCause } from './util';
+import { circusNews } from './quadrigae';
 import type { CitySpot, Spot } from './ring';
 
 /** A number from 0 to 1 that stays the same all month, for this world and this question. */
@@ -146,6 +147,7 @@ export function cityNews(s: GameState): News[] {
   if (pc.currentOffice === 'military_tribune' && !s.player.soldier) add('campus', 8, 'Your legion waits for you', 'crowd');
   if (o) add(o.spot, 8, o.line(s), o.sign);
   if (m && pc.senator && !m.playerSpoke) add('curia', 7, 'The House is sitting on a motion', 'crowd');
+  const race = circusNews(s); if (race) add('circus', 6, race, 'crowd');
   if (s.world.plebUnrest >= 60) add('rostra', 5, 'The people are angry', 'crowd');
   if (s.world.grain <= 25) add('market', 5, 'There is no bread to be had', 'crowd');
   return out.sort((a, b) => b.weight - a.weight);

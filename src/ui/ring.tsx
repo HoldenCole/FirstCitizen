@@ -55,7 +55,7 @@ function risings(s: GameState): Deed[] {
 interface Told { b: Brief; good?: boolean; feeling: number; moved: Figures; title: string; text: string; n: number }
 
 export function RingLayer({ s }: { s: GameState }) {
-  const r = store.ring, shut = !r || s.pending.length > 0 || !!s.oratio || !!s.gameOver || !!store.personId || !!store.mapView || !!store.lastResult;
+  const r = store.ring, shut = !r || s.pending.length > 0 || !!s.oratio || !!s.circus?.day || !!s.gameOver || !!store.personId || !!store.mapView || !!store.lastResult;
   useEffect(() => { if (shut && store.ring) store.ring = undefined; });
   return shut || !r ? null : <Ring s={s} key={`${r.who ?? r.spot}|${r.x}|${r.y}`} />;
 }
@@ -76,7 +76,7 @@ function Ring({ s }: { s: GameState }) {
     if (d.id === 'rise_for' || d.id === 'rise_against') { const side = d.id === 'rise_for' ? 'for' : 'against'; if (openCuria(s, side)) { s.player.actionsLeft--; store.vote = side; } close(); store.commit(); return; }
     if (d.kind === 'act') { const a = ACTIONS.find((x) => x.id === d.id)!; runAction(s, a, arg, { list: 'ring', at: 0 }); }
     else { text = d.kind === 'dec' ? takeDecision(s, d.id, arg) : takeOwn(s, d, arg); if (!s.pending.length || d.kind !== 'dec') store.answerIn({ id: d.id, title, text, list: 'ring', at: 0 }); else store.after(title, text); store.commit(); }
-    if (s.oratio) { close(); return; } // he is on the Rostra now
+    if (s.oratio || s.circus?.day) { close(); return; } // he is on the Rostra now
     const got = store.deed; title = got?.title ?? title; text = got?.text ?? text;
     if (!got || !text || s.pending.length) { close(); return; } // a scene came of it: the scene is the answer
     const b = brief(text), feeling = him?.alive ? Math.round(him.opinion - was) : 0, good = wentWell(b, feeling);

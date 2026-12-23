@@ -124,6 +124,7 @@ export const ACTION_ROLES = {
   EVERYONE: 'citizen pauper soldier exile caesar ward',
   GROWN: 'citizen pauper soldier exile caesar',
   CIVIL: 'citizen pauper exile caesar',
+  BENCHES: 'citizen pauper exile caesar ward', // everybody but the camp: a boy sat in the upper rows
   PRIVATE: 'citizen pauper soldier exile',
   TOWN: 'citizen pauper exile',
   CAMP: 'soldier',
@@ -141,6 +142,7 @@ export const ACTION_BANDS: Record<keyof typeof ACTION_ROLES, string> = {
     aid_christians religious_edict state_cult pilgrimage near_talk near_counsel near_gift near_grant near_promise near_peace
     sell_partes go_baths sell_familia dictator_edict buy_servant free_servant bellum_indicere amicitia_renew near_letter
     choose_ambition`,
+  BENCHES: `go_races`,
   EVERYONE: `enrol_course attend_course rest`,
   PRIVATE: `take_calling practise_calling contubernium prepare_case canvass largitio endorsement lend_senators serve_legions audit_treasury
     grain_supply hold_court rouse_plebs purple_bid cross_rubicon fund_cause rally_cause feud_reconcile feud_terms feud_dirt
@@ -152,7 +154,7 @@ export const ACTION_BANDS: Record<keyof typeof ACTION_ROLES, string> = {
     lib_magister lib_sevir enlist_ranks institor_send mercator_go ride_frontier court_provincials write_to_rome treat_rival`,
   TOWN: `finance_venture tirocinium befriend patronage speech_rostra plead_case prosecute private_games court_salutatio
     mala_bread mala_hide mala_bury mala_child church_defensor plead_church`,
-  CIVIL: `banquet endow_building household_style go_races found_titulus`,
+  CIVIL: `banquet endow_building household_style found_titulus`,
   CAESAR: `donative flatter_senate imperial_grain proscribe appoint_prefect appoint_guard_captain groom_heir commend_candidate imperial_forum
     imperial_tour`,
   CAMP: `legion_drill legion_tentmates legion_letters legion_dice legion_volunteer legion_train legion_leave`,

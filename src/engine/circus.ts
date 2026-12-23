@@ -179,7 +179,7 @@ const CAESARS: { hist: string; colour: Colour | 'purple'; from: number; to: numb
 const histOf = (p: Person) => p.hist ?? (p.praenomen === 'Nero' && p.nomen === 'Claudius' ? 'nero_f' : undefined);
 /** the emperor in the imperial box, if he is not you (a player who reigns is not asked about his own colour or bowed to) */
 const caesarOf = (s: GameState): Person | undefined => { const pr = reigningPrinceps(s); return pr && pr.id !== s.playerId ? pr : undefined; };
-function caesarNow(s: GameState) {
+export function caesarNow(s: GameState) {
   const pr = caesarOf(s);
   return pr && caesarInRome(s, pr) ? CAESARS.find((c) => c.hist === histOf(pr) && s.year >= c.from && s.year <= c.to) : undefined;
 }
@@ -202,6 +202,7 @@ interface Made { eventId: string; ctx: Ctx }
 export function circusMonthly(s: GameState): void {
   const pc = player(s);
   if (s.gameOver || !pc?.alive || pc.exiled || s.year < COLOURS_FROM) return;
+  if (s.plays) { inPlay(s); return; }
   const st = star(s);
   // the driver's career runs on whether or not you are in Rome
   if (st) {
@@ -268,11 +269,19 @@ export function circusMonthly(s: GameState): void {
   s.pending.push(sc.make());
 }
 
-function endStar(s: GameState): void {
+/** While the races are played (quadrigae.ts, R723) the colour, the driver, his fall, the crowd and Caesar's colour are all met
+ *  in the Circus itself. Only what happens elsewhere still comes to his door: the masters of the companies, and the bishop. */
+function inPlay(s: GameState): void {
+  if (s.pending.length || !atLeisure(s) || age(s, player(s)) < 16 || s.stats.monthsPlayed - (s.flags.circusAt ?? -999) < GAP || !chance(s, MONTHLY)) return;
+  if (presiding(s) && s.flags.circusMastersYr !== s.year) { s.flags.circusMastersYr = s.year; s.flags.circusAt = s.stats.monthsPlayed; s.pending.push({ eventId: 'circus_masters', ctx: {} }); }
+  else if (team(s) && isChristian(s) && s.year >= 200 && !s.flags.circusBishop) { s.flags.circusBishop = s.year; s.flags.circusAt = s.stats.monthsPlayed; s.pending.push({ eventId: 'circus_bishop', ctx: {} }); }
+}
+
+export function endStar(s: GameState): void {
   delete s.sflags.circusStar;
   for (const k of ['circusStarAge', 'circusStarWins', 'circusStarSince', 'circusStarPatron', 'circusFallAt', 'circusCursed']) delete s.flags[k];
 }
-function setColour(s: GameState, c: Colour | 'none'): void { s.sflags.circusColour = c; s.sflags.circusOf = s.playerId; }
+export function setColour(s: GameState, c: Colour | 'none'): void { s.sflags.circusColour = c; s.sflags.circusOf = s.playerId; }
 
 // ————— the choice of a colour —————
 function chooseText(s: GameState): string {

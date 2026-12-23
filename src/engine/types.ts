@@ -848,6 +848,10 @@ export interface Oratio {
 }
 
 export interface GameState {
+  /** the drivers of the Circus, what is known of them, and the race day that is open (engine/quadrigae.ts, R723) */
+  circus?: import('./quadrigae').Stable;
+  /** the player plays the games of the city himself: the windows that told them give way (set by the screen from his settings) */
+  plays?: 1;
   /** a debate, a trial or a speech being played (engine/oratio.ts) */
   oratio?: Oratio;
   /** the battle that is being played on the field, between one turn and the next (engine/pugna.ts) */
