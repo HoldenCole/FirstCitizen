@@ -532,9 +532,10 @@ export const annexedNow = (s: GameState, id: string): boolean => ANNEXED.some((a
 
 /** The powers that send envoys: those that border a Roman province, and Rome's allies and clients, at peace with Rome,
  *  once Rome has met them (data/firstContact.ts): no embassy comes from a people Rome has had no dealings with, nor from
- *  a kingdom just made a province (annexedNow). */
+ *  a kingdom just made a province (annexedNow). None is recorded from beyond the wall in Britain after Severus' sons made
+ *  their peace there in AD 211 (Dio 78.1), and none could have followed Valerian to Antioch. */
 export function envoyPowers(s: GameState): PowerDef[] {
-  return powersNow(s).filter((d) => metRome(s, d.id) && !inArms(s, d) && !annexedNow(s, d.id) && (romanNeighbours(s, d).length > 0 || ['ally', 'client'].includes(footingIn(d, s.year))));
+  return powersNow(s).filter((d) => metRome(s, d.id) && !(d.id === 'caledonians' && s.year > 211) && !inArms(s, d) && !annexedNow(s, d.id) && (romanNeighbours(s, d).length > 0 || ['ally', 'client'].includes(footingIn(d, s.year))));
 }
 /** At war with Rome: in a war of the game's, or in the years the dated footing makes war though no war of the game's names
  *  them. No Caledonian embassy waited on Caesar in AD 80 and 81, while Agricola was marching into their country

@@ -321,6 +321,7 @@ import './tiberiana'; // Rome under Tiberius, AD 20 to 37 (R563)
 import './tabella'; // the first ballot, 139 BC (R582)
 import './statio'; // the great news, lived at the post (R586)
 import './finisRei'; // the end of the Republic, 49 to 42 BC, by side and by place (R584)
+import './actiumDies'; // Actium from either side, January 27 BC inside the House and out of it, and the summer of the ring (R708)
 import './hingeStage'; // which of them are played full screen
 import './daciaRomae'; // the end of the Dacian war seen from Rome: the king's head on the stairs, the games of 123 days
 import './amiciAfricae'; // Rome's first friends in Africa: Syphax's centurions in 213 BC, grain from Egypt in 210 BC (R473)

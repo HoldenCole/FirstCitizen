@@ -8,7 +8,7 @@ import { fileLines, fileUnder, sceneDate } from './sceneDate';
 import { nextEntryText } from './romanYear';
 import { benchWords, courtKind, oneJudge } from './bench';
 import { eligibility, senateChooses } from './elections';
-import { emperorNames } from './historyLock';
+import { emperorNames, neededWhy } from './historyLock';
 import { retell } from './retold';
 import { defeatOf } from './tally';
 import { HOME_SCENES, holdHomeScenes, releaseHomeScenes, tooFarFor } from './homeScenes';
@@ -604,7 +604,7 @@ id: 'intro', image: '🏛', title: () => 'The Toga of Manhood',
         effect: (s, c) => { markLost(s, c); const w = s.people[String(c.winner)]; addOpinion(w, 15, 'He came to congratulate me after I beat him'); if (chance(s, 0.35)) { addBond(s, 'amicitia', w.id, 'he came to your door the day after you beat him'); return `${shortName(w)} embraces you on his own threshold. "Next year," he says, "my clients will walk for you." (his opinion +15; sworn friends)`; } return `${shortName(w)} receives you graciously, and is a little ashamed of the money he spent (his opinion +15)`; } },
       { label: 'Prosecute him for electoral bribery.', labelFn: (s, c) => (s.people[String(c.winner)] ? `Prosecute ${shortName(s.people[String(c.winner)])} for bribery.` : 'Prosecute the winner for bribery.'),
         hint: (s, c) => `A trial next month (de ambitu); a conviction may unseat him. His house becomes your enemy whatever the verdict (−15)${bonded(s, String(c.winner)) ? '. He is bound to you: prosecuting him breaks faith' : ''}`,
-        blocked: (s, c) => (!s.people[String(c.winner)]?.alive ? 'There is no one to accuse' : s.player.trial ? 'You already have a case in the courts' : null), hidden: (s, c) => !s.people[String(c.winner)]?.alive,
+        blocked: (s, c) => (!s.people[String(c.winner)]?.alive ? 'There is no one to accuse' : s.player.trial ? 'You already have a case in the courts' : neededWhy(s, s.people[String(c.winner)]) ?? null), hidden: (s, c) => !s.people[String(c.winner)]?.alive,
         effect: (s, c) => { markLost(s, c); const w = s.people[String(c.winner)]; const broke = scheduleTrial(s, { charge: 'ambitus', prosecutorId: s.playerId, defendantId: w.id, playerRole: 'prosecutor', strength: randInt(s, 35, 70) }); addRelation(s, w.familyId, -15); remember(s, w.familyId, 'you dragged their man into the bribery court after he beat you', 'court'); return fx.join('You lay the charge before the praetor. Everyone in the Forum knows why (his house −15)', broke); } },
     ],
   },

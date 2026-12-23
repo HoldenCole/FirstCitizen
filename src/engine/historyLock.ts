@@ -15,7 +15,7 @@ import { caesarsWar, idesCame } from './timeline';
 import { marchYear, pollYear } from './romanYear';
 
 /** A man of history in a game that keeps to it: famous, or a real consul or censor of the tables. The dice do not try,
- *  exile, censure or kill him, nor build him a temple; the player may still do what he likes to him. */
+ *  exile, censure or kill him, nor build him a temple; the player may, once his last dated deed is done (neededByHistory). */
 export const realMan = (s: GameState, p: Person): boolean => ofHistory(s, p) && fastiOnRails(s);
 /** Famous, met as a real consul or censor, or bearing the full name of a consul of these years: the game may yet find it is he. */
 const ofHistory = (s: GameState, p: Person): boolean => !!p.hist || isFastiMan(s, p.id)
@@ -257,7 +257,37 @@ export function lockedMortality(s: GameState, p: Person): number | undefined {
   if (d && s.year <= d.dies && happens(s, d)) return 0;
   return lastSeen(s, p) >= s.year ? 0 : undefined;
 }
+// ————— the men history still needs (R708) —————
+
+/** The last deed of a famous man whose entry gives no told death, no throne and no office for it. */
+const LAST_DEED: Record<string, number> = {
+  agrippa: -12, maecenas: -8, // his right hand to the day he died, and the man who kept the city for him: Dio 54.28, 55.7
+  antony: -30, pompey: -48, cicero_y: -43, bibulus: -48, brutus: -42, // the wars, and the lists
+  numidicus: -100, // it is Saturninus who drives him out: Appian, Civil Wars 1.31
+  vespasian: 79, titus: 81, mucianus: 71, verginius: 97, tacitus: 97, constantine_y: 337, hosius: 325, eusebius: 325,
+};
+/** The last year in which history has something for this man to do: his offices and his throne, a death that is told, the
+ *  lists of consuls and censors, the dated deaths; and for a few, the table above. */
+function lastDeed(s: GameState, p: Person): number {
+  const f = figureOf(p), d = f ? undefined : deathOf(s, p);
+  return Math.max(lastSeen(s, p), ...(f?.fate ?? []).map(([, y]) => y), f?.reign ?? -9999, (f && LAST_DEED[f.key]) ?? -9999,
+    f?.death !== undefined && f.dies !== undefined ? f.dies : -9999, d && happens(s, d) ? d.dies : -9999);
+}
+/** While the game keeps to history, no act of the player's convicts, banishes or kills a man before his last dated deed. */
+export const neededByHistory = (s: GameState, p: Person | undefined): boolean => !!p && p.alive && p.id !== s.playerId && !s.families[p.familyId]?.isPlayer && realMan(s, p) && lastDeed(s, p) >= s.year;
+const RIGHT_HANDS = new Set(['agrippa', 'maecenas']);
+/** Why no court will hear a charge against him, for a disabled choice. */
+export function neededWhy(s: GameState, p: Person | undefined): string | undefined {
+  if (!p || !neededByHistory(s, p)) return undefined;
+  if (p.hist && RIGHT_HANDS.has(p.hist) && s.year >= -43) return 'He is Caesar\'s right hand: no praetor will write the name down. Rome still has need of him';
+  const next = CENSORS[addYears(s.year, 1)]?.some((e) => read(e).key === keyOf(p)) || fastiIn(s, addYears(s.year, 1))?.includes(keyOf(p));
+  if (next) return 'He is to hold the highest office next year, and no praetor will take his name before it';
+  if (s.year >= 284) return 'The court has work for him, and no judge will take his name. His day is still to come';
+  if (imperialNames(s)) return 'Caesar has work for him, and no praetor will take his name. His day is still to come';
+  return 'Half the Senate has its hopes in him, and no praetor will take his name. His day is still to come';
+}
 // ————— laws and colonies —————
+
 
 /** May the dice (a consul's bill, an enemy's repeal) move this law? On the rails only a law of a kind passed many times. */
 export const diceMayMove = (s: GameState, id: string): boolean => !fastiOnRails(s)

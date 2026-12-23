@@ -720,7 +720,7 @@ HIST_WARS.push(
       },
       {
         id: 'cannae', title: 'Cannae', at: 2, year: -216, month: 7, history: 'lost', odds: 0.25, swing: [20, -40],
-        news: ['At Cannae, {gov} refuses to fight on Hannibal\'s chosen ground, and the greatest army Rome ever raised survives.', 'At Cannae, eighty thousand Romans are surrounded and destroyed in an afternoon. A consul, eighty senators and a fifth of the men of military age are dead. Rome will never forget this day.'],
+        news: ['At Cannae, {gov} refuses to fight on Hannibal\'s chosen ground, and the greatest army Rome ever raised survives.', 'At Cannae, an army of eighty thousand is surrounded in an afternoon. Some forty-eight thousand are dead on the field, a consul and eighty senators among them, and thousands more are prisoners. Rome will never forget this day.'],
         scene: 'The biggest army Rome has ever sent out, deep in a hot plain. The enemy centre bends back before you; you push on, and the wings close.',
         world: [{ stability: 3 }, { stability: -12, militaryStrength: -15, plebUnrest: 8, treasury: -1_000_000 }],
         orders: 'You command the greatest army Rome has ever raised, eight legions and as many allies, on an open plain by Cannae. Hannibal\'s centre is thin and bulges toward you. It looks like an invitation.',
@@ -825,7 +825,7 @@ HIST_WARS.push(
       },
       {
         id: 'samnium', title: 'The Last Samnites', at: 3, gate: 70, history: 'won', odds: 0.7, swing: [100, -10], final: true,
-        news: ['The last Samnite strongholds fall. Italy is one nation of Roman citizens, at a terrible price.', 'The Samnites fight on in their mountains.'],
+        news: ['The Samnite strongholds in the mountains fall, one after another. Only Nola still keeps its gates shut, with a Roman army in front of it. Italy is one nation of Roman citizens, at a terrible price.', 'The Samnites fight on in their mountains.'],
         scene: 'Mountain villages in Samnium, where the oldest enemies of Rome fight to the last man.',
         world: [{ stability: 3 }, { stability: -2 }],
         orders: 'Only the Samnites still fight, from the mountains where their ancestors sent a Roman army under the yoke at the Caudine Forks.',

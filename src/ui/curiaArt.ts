@@ -143,5 +143,7 @@ export function roomPlate(h: House, year: number): string {
 }
 /** a consul in his ivory chair, facing the middle of the floor */
 export const inChair = (own?: F.Own): string => line('M -13 -24 C -6 -14 8 -8 13 0 M 11 -24 C 4 -14 -8 -8 -13 0 M -15 -26 H 14', 5.4) + line('M -13 -24 C -6 -14 8 -8 13 0 M 11 -24 C 4 -14 -8 -8 -13 0 M -15 -26 H 14', 2.8, 1, 'marble') + F.seated({ border: true, arm: 'down', own });
+/** the same chair with nobody in it */
+export const emptyChair = (): string => line('M -13 -24 C -6 -14 8 -8 13 0 M 11 -24 C 4 -14 -8 -8 -13 0 M -15 -26 H 14', 5.4) + line('M -13 -24 C -6 -14 8 -8 13 0 M 11 -24 C 4 -14 -8 -8 -13 0 M -15 -26 H 14', 2.8, 1, 'marble');
 /** the man who leads a side, on his feet before it */
 export const leading = (own?: F.Own, border = true, arm: 'out' | 'fold' = 'fold'): string => F.citizen({ border, stripe: !border, arm, own });

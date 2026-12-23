@@ -27,6 +27,7 @@ import { addOpinion, addRelation, player, shortName, stat, yearLabel } from './u
 import { staffWord } from './station';
 import { monthsFor, PROVINCES } from '../data/world';
 import * as fx from './effects';
+import { neededByHistory } from './historyLock';
 
 type Ctx = Record<string, string | number>;
 
@@ -97,7 +98,7 @@ export function hibernaMonthly(s: GameState): void {
     const war = cmd.war ? s.world.wars.find((w) => w.id === cmd.war) : undefined;
     if (!war || NO_SIEGE.test(war.name) || cmd.battle || !inWinterQuarters(s, cmd)) return;
     const legions = (cmd.roster ?? []).filter((l) => !l.auxilia && l.strength >= 20);
-    const legates = staff(s);
+    const legates = staff(s).filter((p) => !neededByHistory(s, p));
     if ((cmd.roster?.length ?? 0) < 2 || !legions.length || !legates.length || !chance(s, 0.07)) return;
     s.flags.hibernaAt = s.stats.monthsPlayed;
     s.pending.push({ eventId: 'hiberna_siege', ctx: { lid: pick(s, legates).id, leg: pick(s, legions).id, war: war.id } });

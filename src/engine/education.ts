@@ -44,6 +44,7 @@ export function courseBlocked(s: GameState, id: string): string | null {
   const missing = c.needs.filter((n) => !studied(s, n));
   if (c.anyOf ? missing.length === c.needs.length && c.needs.length > 0 : missing.length) return `First: ${missing.map((n) => COURSES[n].name).join(', ')}.`;
   if (c.abroad && c.from !== undefined && s.year < c.from) return `Not yet: young Romans first go to ${c.abroad} to study about ${c.from < 0 ? `${-c.from} BC` : `AD ${c.from}`}.`;
+  if (c.to !== undefined && s.year > c.to) return `Nobody goes to ${c.abroad} for it now. The famous chairs of rhetoric are at Athens.`;
   if (c.school && diplomas(s).some((d) => COURSES[d]?.school)) return 'You already belong to a school of philosophy.';
   if (c.abroad && (pc.currentOffice || s.player.command || s.player.candidacy || s.player.staffPost)) return `Not while you hold office, a command or a candidacy: ${c.abroad} is far from the Forum.`;
   if (c.abroad) return abroadBlocked(s, c);
@@ -238,6 +239,7 @@ export function childCourseBlocked(s: GameState, p: Person, id: string): string 
   const missing = c.needs.filter((n) => !done.includes(n));
   if (missing.length) return `First: ${missing.map((n) => COURSES[n].name).join(', ')}.`;
   if (c.abroad && c.from !== undefined && s.year < c.from) return `Not yet: young Romans first go to ${c.abroad} to study about ${c.from < 0 ? `${-c.from} BC` : `AD ${c.from}`}.`;
+  if (c.to !== undefined && s.year > c.to) return `Nobody goes to ${c.abroad} for it now. The famous chairs of rhetoric are at Athens.`;
   if (c.school && done.some((d) => COURSES[d]?.school)) return 'Already of a school of philosophy.';
   return null;
 }

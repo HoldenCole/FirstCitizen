@@ -50,6 +50,12 @@ const SENT: { province: string; from: number; to: number; nomen: string; cognome
   { province: 'sicilia', from: -213, to: -211, nomen: 'Claudius', cognomen: 'Marcellus', consul: -214 },
   { province: 'asia', from: -87, to: -84, nomen: 'Cornelius', cognomen: 'Sulla', consul: -88 },
   { province: 'italia', from: -72, to: -71, month: 8, nomen: 'Licinius', cognomen: 'Crassus', praetor: -73 },
+  // Gabinius in Syria (Dio 39.55-59; Josephus, Jewish Antiquities 14.82-104), Piso in Macedonia (Cicero, Against Piso),
+  // Spinther and then Appius Claudius in Cilicia (Cicero, Letters to Friends 1 and 3)
+  { province: 'syria', from: -57, to: -55, nomen: 'Gabinius', consul: -58 },
+  { province: 'macedonia', from: -57, to: -56, nomen: 'Calpurnius', cognomen: 'Piso Caesoninus', consul: -58 },
+  { province: 'cilicia', from: -56, to: -54, nomen: 'Cornelius', cognomen: 'Lentulus Spinther', consul: -57 },
+  { province: 'cilicia', from: -53, to: -52, nomen: 'Claudius', cognomen: 'Pulcher', consul: -54 },
   { province: 'syria', from: -54, to: -53, nomen: 'Licinius', cognomen: 'Crassus', consul: -55 },
   { province: 'cilicia', from: -51, to: -50, nomen: 'Tullius', cognomen: 'Cicero', consul: -63 },
   { province: 'syria', from: -51, to: -50, nomen: 'Calpurnius', cognomen: 'Bibulus', consul: -59 },

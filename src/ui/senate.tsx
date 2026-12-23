@@ -17,6 +17,7 @@ import { yearConsuls } from '../engine/fasti';
 import { OFFICES } from '../data/offices';
 import { quaestorAge, threeHold } from '../engine/elections';
 import { Magistrates, SenateSeats } from './curia';
+import { awayFromRome } from '../engine/presence';
 import { People } from './people';
 import { SEND_ROUND, askedLine, headsHere, inHouse, notAsked, powerLine, remitOf, sendRound, tooFew } from '../engine/curiaDay';
 import { libertusRung } from '../engine/libertus';
@@ -64,12 +65,12 @@ export function Senate({ s }: { s: GameState }) {
             const l = factionLeader(s, f);
             return <div key={f} data-tip="To lead a bloc you need rank 3+ (praetorian), standing 60+ with the faction, and a stronger claim (dignitas, rank, standing) than its senior man. A leader's vote swings about 12% of the bloc, adds +3 at elections and 2 influence a month.">
               {l && <Portrait p={l} s={s} tiny />}
-              <div>{l ? (l.id === s.playerId ? <b class="good">You</b> : <Who s={s} p={l} />) : 'Nobody'}<span class="small muted">{l?.id === s.playerId ? 'lead' : 'leads'} the {factionName(s, f)}</span></div>
+              <div>{l ? (l.id === s.playerId ? <b class="good">You</b> : <Who s={s} p={l} />) : 'Nobody'}<span class="small muted">{l?.id === s.playerId ? 'lead' : 'leads'} the {factionName(s, f)}{l && l.id !== s.playerId && awayFromRome(s, l) ? `, but is ${awayFromRome(s, l)}` : ''}</span></div>
             </div>;
           })}
         </div>
         <div class="small muted" style={{ marginTop: 2 }}>
-          Princeps Senatus: {s.senate.princepsSenatus && s.people[s.senate.princepsSenatus]?.alive ? shortName(s.people[s.senate.princepsSenatus]) : '—'} · {(() => { const y = yearConsuls(s); return y.suffects.length ? `The year is ${y.named}. In the chair at Rome as ${y.suffects.length === 1 ? 'suffect' : 'suffects'}: ${y.suffects.map(shortName).join(', ')}` : `Presiding ${(s.magistrates.consul ?? []).length === 1 ? 'consul' : 'consuls'}: ${(s.magistrates.consul ?? []).map((id) => shortName(s.people[id])).join(', ') || '—'}`; })()}
+          Princeps Senatus: {s.senate.princepsSenatus && s.people[s.senate.princepsSenatus]?.alive ? shortName(s.people[s.senate.princepsSenatus]) : '—'} · {(() => { const y = yearConsuls(s); return y.suffects.length ? `The year is ${y.named}. In the chair at Rome as ${y.suffects.length === 1 ? 'suffect' : 'suffects'}: ${y.suffects.map(shortName).join(', ')}` : (() => { const all = (s.magistrates.consul ?? []).map((id) => s.people[id]), off = all.filter((p) => p.id !== s.playerId && awayFromRome(s, p)); return off.length && off.length === all.length ? `No consul presides: ${off.map((p) => `${shortName(p)} is ${awayFromRome(s, p)}`).join(', and ')}` : `Presiding ${all.length === 1 ? 'consul' : 'consuls'}: ${all.map((p) => shortName(p) + (off.includes(p) ? ` (${awayFromRome(s, p)})` : '')).join(', ') || '—'}`; })(); })()}
         </div>
       </div>
       {m ? (
