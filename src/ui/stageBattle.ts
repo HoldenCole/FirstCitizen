@@ -6,10 +6,11 @@
 // styles.css shows the sheets that belong to it. Before the shock nobody has fallen and nothing flies.
 import { cloud, DEFS, drawn, fill, hatch, house, line, n, poly, rect, series, tree } from './titleScene';
 import * as F from './stageFigures';
+import { afterBattle } from './stageAfter';
 import type { StageView } from '../engine/stage';
 import { Cast, dust, fir, ground, H, hills, sky, tower, W, wall } from './stageKit';
 
-type LookOf = StageView['look'];
+export type LookOf = StageView['look'];
 /** Where the lines meet for a tide of 0..1. */
 export const frontAt = (tide: number): number => 800 + (Math.max(0.05, Math.min(0.95, tide)) - 0.5) * 420;
 
@@ -24,17 +25,17 @@ function reeds(x0: number, x1: number, y: number, k: number, count: number, r: (
 }
 const ripples = (x0: number, x1: number, y0: number, y1: number, many: number, r: () => number): string => { let d = ''; for (let i = 0; i < many; i++) { const t = r(), y = y0 + t * (y1 - y0), len = 18 + t * 40 + r() * 40; d += `M ${n(x0 + r() * (x1 - x0))} ${n(y)} q ${n(len / 4)} ${n(-3 - t * 3)} ${n(len / 2)} 0 t ${n(len / 2)} 0 `; } return line(d, 1, 0.6); };
 /** a camp far off: tents behind a bank with stakes */
-function camp(x: number, y: number, k: number, roman: boolean): string {
+export function camp(x: number, y: number, k: number, roman: boolean): string {
   let o = ''; for (let i = 0; i < 6; i++) { const tx = x + i * 30 * k + (i % 2) * 6 * k, ty = y - (i % 2) * 7 * k; o += drawn(poly([tx, ty], [tx + 15 * k, ty - 24 * k], [tx + 30 * k, ty]), roman ? 'toga' : 'roof', 1.2) + hatch(poly([tx + 15 * k, ty - 24 * k], [tx + 30 * k, ty], [tx + 18 * k, ty]), 'h2'); }
   let st = ''; for (let i = 0; i <= 32; i++) st += `M ${n(x - 12 * k + i * 6.6 * k)} ${n(y + 9 * k)} l ${n((i % 3) - 1)} ${n(-13 * k)} `;
   return o + drawn(`M ${n(x - 20 * k)} ${n(y + 12 * k)} C ${n(x + 20 * k)} ${n(y + 2 * k)} ${n(x + 170 * k)} ${n(y + 2 * k)} ${n(x + 208 * k)} ${n(y + 12 * k)} Z`, 'hill', 1.1) + line(st, 1.8);
 }
 /** a camp or a town on fire: flames, and smoke that leans with the wind */
-const blaze = (x: number, y: number, k: number): string => F.g(line('M 0 -30 C -18 -66 24 -96 4 -140 C -14 -176 30 -206 14 -250', 24, 0.5, 'smoke') + line('M 34 -24 C 22 -60 58 -84 42 -128 C 32 -160 62 -182 56 -220', 16, 0.45, 'smoke') + line('M -6 -40 C -20 -72 16 -100 -2 -142 M 10 -44 C 0 -78 34 -104 16 -150 M 40 -36 C 30 -66 62 -90 48 -132', 1.3, 0.6)
+export const blaze = (x: number, y: number, k: number): string => F.g(line('M 0 -30 C -18 -66 24 -96 4 -140 C -14 -176 30 -206 14 -250', 24, 0.5, 'smoke') + line('M 34 -24 C 22 -60 58 -84 42 -128 C 32 -160 62 -182 56 -220', 16, 0.45, 'smoke') + line('M -6 -40 C -20 -72 16 -100 -2 -142 M 10 -44 C 0 -78 34 -104 16 -150 M 40 -36 C 30 -66 62 -90 48 -132', 1.3, 0.6)
   + drawn('M -34 0 C -44 -22 -24 -30 -28 -50 C -12 -40 -10 -28 -4 -18 C 0 -34 -4 -46 8 -62 C 12 -44 26 -36 24 -20 C 32 -28 32 -38 32 -46 C 46 -30 50 -14 44 0 Z', 'sun', 1.3) + fill('M -14 0 C -20 -14 -6 -20 -6 -30 C 4 -22 14 -14 12 0 Z M 24 0 C 22 -10 30 -14 30 -20 C 36 -12 38 -6 36 0 Z', 'lamp'), `translate(${x} ${y}) scale(${k})`);
 
 /** The country behind the armies. */
-function country(l: LookOf, r: () => number, c: Cast): string {
+export function country(l: LookOf, r: () => number, c: Cast): string {
   const night = l.sky === 'night', grey = l.sky === 'fog' || l.sky === 'sleet' || l.sky === 'snow' || l.sky === 'storm', dry = !!l.dry || l.ground === 'desert';
   const white = l.sky === 'snow' || l.sky === 'sleet';
   const sun: [number, number, number] | undefined = grey ? undefined : night ? [1080, 176, 24] : l.sky === 'dusk' ? [1040, 236, 58] : dry ? [1100, 178, 54] : undefined; // a red sun is for the end of a day, and for hot countries
@@ -138,11 +139,11 @@ function country(l: LookOf, r: () => number, c: Cast): string {
   return o;
 }
 
-type Pose = 'wait' | 'fight' | 'run';
+export type Pose = 'wait' | 'fight' | 'run';
 /** one rank after another, three deep into the picture: [feet, size, gap, how many, first step] */
 const ROWS: [number, number, number, number, number][] = [[346, 0.56, 25, 30, 26], [414, 0.86, 37, 24, 8], [512, 1.34, 58, 17, -14]];
 /** how a man of the line stands while he waits, and how he runs */
-function posed(m: F.Look, pose: Pose): F.Look {
+export function posed(m: F.Look, pose: Pose): F.Look {
   if (pose === 'run') return { ...m, arm: 'none', stride: 1.25 };
   return pose === 'wait' ? { ...m, stride: 0.45, arm: m.arm === 'pike' ? 'pikeup' : m.arm === 'bow' ? 'bowdown' : m.arm === 'falx' || m.arm === 'axe' ? 'none' : 'stand' } : m;
 }
@@ -169,7 +170,7 @@ function ours(l: LookOf, c: Cast, pose: Pose, chief = false): string {
   return out;
 }
 /** what the enemy carries over his ranks */
-function sign(l: LookOf): string {
+export function sign(l: LookOf): string {
   switch (l.foe) {
     case 'romans': return F.banner('near');
     case 'dacians': case 'mailed': return F.draco();
@@ -264,6 +265,7 @@ function air(l: LookOf, r: () => number): [cls: string, body: string][] {
 
 /** The sheets of a battle, one over another. */
 export function battlePlate(v: StageView, key: string): string {
+  const after = v.end ? afterBattle(v, key) : undefined; if (after) return after; // when it is over the sheets of the fight give way to the field after it
   const l = v.look, c = new Cast(key, v.me), chief = !/^(|.*(miles|soldier|legionary|recruit).*)$/i.test(v.us[0]?.role ?? ''), r = series(l.ground.length * 131 + l.foe.length * 17 + 5);
   const back = country(l, r, c), held = l.ground === 'rampart', walls = l.ground === 'walls' || held, sg = walls ? siege(l, c) : undefined, mid = between(l, c, r);
   const open = !walls && l.ground !== 'lake' && l.ground !== 'forest' && l.ground !== 'pass' && l.ground !== 'sea' && l.ground !== 'river';

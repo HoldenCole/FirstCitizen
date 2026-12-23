@@ -1,6 +1,8 @@
 // The places where the ordinary events of a life happen (ui/places.ts says which event goes where): low wide plates in the
 // hand of the page strips (ui/pageArt.ts), drawn from the same figures and buildings; some of them are those strips
 // themselves. Everything follows the year, the season, the country and the hour. Pure functions, no chance in them.
+import type { MeLook } from '../engine/stage';
+import { asHim } from './placeMe';
 import * as F from './stageFigures';
 import { column } from './stageArt';
 import { hills, shine, tower, wall } from './stageKit';
@@ -8,7 +10,7 @@ import type { Weather } from '../engine/sceneAir';
 import { cloud, DEFS, drawn, fill, hatch, line, n, poly, rect, series, temple, tree } from './titleScene';
 import { H, W, flags, land, open, pagePlate, put, row, walkers, type PageScene, type PageView } from './pageArt';
 import { MORE } from './placeMore';
-import { cit, curtain, flame, grove, guard, lady, lamp, lying, me, page, palm, plain, room, sits, sky, soil, tentAt, tiers, windowAt } from './placeKit';
+import { cit, curtain, flame, grove, guard, lady, lamp, lying, me, page, palm, plain, room, heSits, sits, sky, soil, tentAt, tiers, windowAt } from './placeKit';
 
 /** the country a place lies in: it decides the trees, the hills and the houses */
 export type Land = 'italy' | 'north' | 'greek' | 'east';
@@ -49,7 +51,7 @@ const study: Draw = (v) => {
   // the letter, half unrolled, its seal broken
   o += drawn('M 760 178 C 762 166 770 164 780 168 L 850 166 C 860 164 866 170 864 178 Z', 'toga', 1.4) + line('M 782 171 H 846 M 780 175 H 838', 1.1, 0.8) + fill('M 868 172 a 6 6 0 1 0 .1 0 Z', 'red') + drawn('M 900 178 v -13 h 15 v 13 Z', 'edge', 1.2) + line('M 908 165 L 924 138', 2) + drawn('M 716 178 v -8 h 34 v 8 Z', 'edge', 1.2);
   o += (v.night ? lamp(1000, 212, 98) : '') + plain(1060, 232, 0.9, 'toga2', true);
-  return o + sits({ border: v.border, arm: 'out', beard: v.year > 117 && v.year < 312 }, 650, 236, 1.06);
+  return o + heSits({ border: v.border, arm: 'out', beard: v.year > 117 && v.year < 312 }, 650, 236, 1.06);
 };
 /** a diner on his couch */
 const recline = (x: number, y: number, k: number, c: string, flip = false, w = false): string => put(
@@ -201,7 +203,7 @@ const hall: Draw = (v) => {
   let o = sky(110, v, 5) + (v.land === 'greek' ? drawn(rect(120, 66, 1360, 112), 'hole', 1.4) + drawn(rect(108, 52, 1384, 16), 'marble', 1.5) : drawn(rect(120, 40, 1360, 138), 'wall', 1.6) + drawn(poly([104, 40], [140, 14], [1460, 14], [1496, 40]), 'roof', 1.5) + hatch(poly([104, 40], [140, 14], [1460, 14], [1496, 40]), 'tile') + fill(rect(120, 118, 1360, 60), 'roof', ' opacity=".45"'));
   for (let x = 160; x < 1470; x += 116) o += column(x, 178, 18, v.land === 'greek' ? 110 : 134); o += (v.land === 'east' ? fill(rect(0, 178, W, 70), 'sand') + line('M 0 178 H 1600 M 160 214 q 80 -4 160 0 M 1160 224 q 80 -4 160 0', 1.2, 0.6) : flags(178));
   o += drawn(poly([600, 62], [660, 36], [940, 36], [1000, 62], [986, 84], [614, 84]), 'red', 1.7) + line('M 680 38 L 650 82 M 760 38 L 748 84 M 840 38 L 850 84 M 920 38 L 950 82', 1.1, 0.7) + line('M 616 84 V 204 M 984 84 V 204', 6) + line('M 616 84 V 204 M 984 84 V 204', 2.6, 1, 'gold');
-  o += drawn(rect(620, 196, 360, 24), 'marble', 1.6) + hatch(rect(620, 196, 360, 24), 'h1', 0.7) + line('M 786 194 L 806 178 M 806 194 L 786 178', 5) + line('M 786 194 L 806 178 M 806 194 L 786 178', 2.4, 1, 'marble') + sits({ border: v.border, arm: 'out', beard: v.year > 117 && v.year < 312 }, 794, 196, 0.94);
+  o += drawn(rect(620, 196, 360, 24), 'marble', 1.6) + hatch(rect(620, 196, 360, 24), 'h1', 0.7) + line('M 786 194 L 806 178 M 806 194 L 786 178', 5) + line('M 786 194 L 806 178 M 806 194 L 786 178', 2.4, 1, 'marble') + heSits({ border: v.border, arm: 'out', beard: v.year > 117 && v.year < 312 }, 794, 196, 0.94);
   o += put(F.lictor(), 690, 196, 0.76) + put(F.lictor(), 900, 196, 0.76, true) + F.g(F.eagle(), 'translate(950 196) scale(.72)') + drawn(rect(836, 170, 50, 6), 'roof', 1.2) + line('M 842 176 V 196 M 880 176 V 196', 3.4) + drawn('M 848 170 c 0 -8 4 -9 6 -9 h 14 c 4 0 6 4 6 9 Z', 'toga', 1.1);
   const folk = v.land === 'north' ? { cloth: 'leaf', head: 'long' as const, beard: true } : v.land === 'east' ? { cloth: 'toga2', head: 'covered' as const, beard: true } : { cloth: 'toga2', head: 'bare' as const, beard: v.land === 'greek' };
   return o + guard(540, 226, 0.88, v.year) + guard(1064, 226, 0.88, v.year, true) + cit({ ...folk, arm: 'out' }, 660, 240, 0.98) + cit({ ...folk, cloth: 'edge', arm: 'fold' }, 600, 240, 0.94) + cit({ ...folk, arm: 'up' }, 940, 240, 0.96, true) + lady({ cloth: 'edge' }, 1000, 240, 0.92, true);
@@ -316,20 +318,21 @@ function weathered(svg: string, air: Weather): string {
 }
 
 /** the same place from its other side: the sheet turned over, with the light and the people where they were not before */
-function other(v: PlaceView): string {
-  const key = `o${JSON.stringify(v)}`, had = made.get(key); if (had) return had;
-  const own = DRAW[v.place] && !STRIP[v.place], svg = own ? sheet(v) : placePlate({ ...v, turn: 0 });
+function other(v: PlaceView, m = ''): string {
+  const key = `o${m}${JSON.stringify(v)}`, had = made.get(key); if (had) return had;
+  const own = DRAW[v.place] && !STRIP[v.place], svg = own ? sheet(v) : plateOf({ ...v, turn: 0 }, m);
   const got = svg.replace(/^(<svg[^>]*>)([\s\S]*)<\/svg>$/, (_, a, b) => `${a}<g transform="translate(${W} 0) scale(-1 1)">${b}</g></svg>`);
   made.set(key, got); return got;
 }
 const made = new Map<string, string>();
-/** The plate of a place, kept once drawn. */
-export function placePlate(v: PlaceView): string {
-  if (v.turn) return other(v);
+/** The plate of a place, kept once drawn; `me` gives the man of the house the player's own looks (ui/placeMe.ts). */
+export const placePlate = (v: PlaceView, me?: MeLook): string => asHim(me, () => plateOf(v, me ? JSON.stringify(me) : ''));
+function plateOf(v: PlaceView, m: string): string {
+  if (v.turn) return other(v, m);
   const strip = STRIP[v.place];
   const out = (v.night || !!v.air) && !INDOORS.has(v.place);
   if (strip && !out && !(v.place === 'atrium' && v.night)) return pagePlate(page({ ...v, year: Math.floor(v.year / 10) * 10 }, strip));
-  const key = JSON.stringify(v); let got = made.get(key);
+  const key = m + JSON.stringify(v); let got = made.get(key);
   if (!got) { if (made.size > 40) made.clear(); got = sheet(v); made.set(key, got); }
   return got;
 }

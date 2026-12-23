@@ -1,6 +1,7 @@
 // The strip of engraving over each page: the same hand as the title plate and the stage (their figures, buildings and
 // colours), a low wide view of the place the page is about. It follows the game: the season on the hills, the house the
 // man has reached, his border and lictors, soldiers on the road in a war. Pure functions, no chance in them.
+import { his, hisDress, isHim } from './placeMe';
 import * as F from './stageFigures';
 import { column } from './stageArt';
 import { fir, hills, shine, sky as openSky, tower, wall } from './stageKit';
@@ -57,7 +58,7 @@ export function march(x: number, y: number, k: number, year: number): string {
 }
 /** the man of the house in the picture, with those who walk before him */
 export const you = (v: PageView, x: number, y: number, k: number, arm: 'down' | 'fold' | 'out' | 'up' = 'fold'): string =>
-  Array.from({ length: v.lictors }, (_, i) => put(F.lictor(), x + 46 * k * (v.lictors - i) + 18 * k, y + (i % 2) * 5, k * 0.98)).join('') + put(F.citizen({ border: v.border, arm, beard: v.year > 117 && v.year < 312 }), x, y, k);
+  Array.from({ length: v.lictors }, (_, i) => put(F.lictor(), x + 46 * k * (v.lictors - i) + 18 * k, y + (i % 2) * 5, k * 0.98)).join('') + his(put(F.citizen(hisDress({ border: v.border, arm, beard: v.year > 117 && v.year < 312 })), x, y, k), x, y, k);
 
 // ————— the places —————
 function home(v: PageView): string {
@@ -194,7 +195,7 @@ const DRAW: Record<PageScene, (v: PageView) => string> = { house: home, street, 
 const made = new Map<string, string>();
 /** The strip as an <svg>, kept once drawn: the same view is asked for at every change of the page. */
 export function pagePlate(v: PageView): string {
-  const key = JSON.stringify(v); let got = made.get(key);
-  if (!got) { if (made.size > 40) made.clear(); got = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">${DEFS}${DRAW[v.scene](v)}</svg>`; made.set(key, got); }
+  const key = JSON.stringify(v); let got = isHim() ? undefined : made.get(key);
+  if (!got) { if (made.size > 40) made.clear(); got = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">${DEFS}${DRAW[v.scene](v)}</svg>`; if (!isHim()) made.set(key, got); }
   return got;
 }

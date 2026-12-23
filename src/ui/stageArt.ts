@@ -64,6 +64,10 @@ function trialForum(v: StageView, c: Cast): string {
   // they are counted from the left, so that the line between the two is seen at once
   const few = (v.groups[0]?.n ?? 50) <= 10, yours = v.groups[0]?.yours ?? 25, last = v.step === v.of; let at = 0;
   const juror = (id: number, won: boolean): string => F.seated({ arm: won ? 'out' : 'down', cloth: won ? 'toga' : id % 2 ? 'edge' : 'hill', beard: v.look.year > 117 && id % 2 === 0, head: id === 3 ? 'bald' : 'bare' }) + (won && last && v.look.year >= -149 ? drawn('M 25 -82 h 14 v 20 h -14 Z', 'gold', 1.6) + line('M 28 -76 h 8 M 28 -71 h 8 M 28 -66 h 5', 1.2) : '');
+  if (v.end) { // the verdict is out: the benches are left as they stood
+    for (const dir of [1, -1]) for (let row = 0; row < (civil || few ? 1 : 3); row++) { const y = 418 + row * 40, k = 0.86 + row * 0.12, wide = (few ? 5 : civil ? 6 : [8, 8, 9][row]) * (29 + row * 3.4) + 16, from = dir > 0 ? 536 - row * 26 - wide : 1064 + row * 26; o += drawn(rect(from, y - 26 * k, wide, 9), 'roof', 1.3) + line(`M ${n(from + 8)} ${n(y - 18 * k)} V ${n(y)} M ${n(from + wide - 8)} ${n(y - 18 * k)} V ${n(y)}`, 4); }
+    return o + verdict(v, c);
+  }
   const bench = (dir: number): void => {
     const rows = civil || few ? 1 : 3, n0 = few ? [5] : civil ? [6] : [8, 8, 9];
     const seats: [number, number, number, number, number][] = [];
@@ -91,6 +95,32 @@ function trialForum(v: StageView, c: Cast): string {
     + c.must('foe', () => F.citizen({ arm: 'out', cloth: accused || client ? 'toga' : 'edge' }), 936, 540, 1.46, true) + c.put('clerk', () => F.citizen({ arm: 'fold' }), 1004, 546, 1.4, true);
   return o + crowdFront(c, 640, 1.5, 66, -20, 560) + crowdFront(c, 640, 1.5, 66, 1060, 1640, 9) + crowdFront(c, 672, 1.4, 62, 750, 1060, 4);
 }
+/** The people in front of the platform when it has been said: his friends round him and the other side going, or the other
+ *  way about. A great court lifts the man it lets go; before one judge there are only two or three to be glad. */
+function verdict(v: StageView, c: Cast): string {
+  const won = v.end === 'won', great = v.unit !== 'mind', woman = v.look.woman, accused = v.us[0]?.role === 'the accused';
+  let o = '';
+  const glad = (x0: number, x1: number, gap: number, y: number, k: number, seed: number, mid: number): string => { const r = series(seed); let d = ''; for (let x = x0; x < x1; x += gap * (0.85 + r() * 0.3)) { const id = Math.floor(r() * 5); d += c.put(`gl${id}`, () => (id === 4 ? F.woman({ cloth: 'toga2', arm: 'up' }) : F.citizen({ arm: id === 2 ? 'out' : 'up', cloth: ['toga', 'toga2', 'toga', 'edge'][id], head: id === 3 ? 'bald' : 'bare' })), x, y + r() * 12, k * (0.95 + r() * 0.1), x > mid); } return d; };
+  if (woman) {
+    if (won) o += glad(420, 640, 54, 524, 1.2, 4, 700) + glad(860, 1000, 54, 520, 1.2, 5, 700) + c.must('she', () => F.woman({ cloth: 'roof', head: 'long', arm: 'up' }), 760, 562, 1.6) + c.put('speaks', () => F.citizen({ arm: 'out', cloth: 'toga', border: true }), 850, 574, 1.56, true) + c.put('claims', () => F.citizen({ arm: 'down', cloth: 'toga2' }), 1130, 548, 1.42) + c.put('steward', () => F.citizen({ arm: 'carry', cloth: 'edge' }), 1200, 552, 1.38);
+    else o += c.put('claims', () => F.citizen({ arm: 'out', cloth: 'toga2' }), 1010, 560, 1.5) + c.must('she', () => F.woman({ cloth: 'roof', head: 'long' }), 930, 556, 1.46) + c.put('steward', () => F.warrior({ helm: 'hair', shield: 'none', tunic: 'edge', arm: 'none', stride: 0.5 }) + F.limb([[4, -72], [15, -68], [27, -66]], 5, 'skin'), 878, 552, 1.42) + c.put('speaks', () => F.citizen({ arm: 'down', cloth: 'toga', border: true }), 620, 552, 1.48);
+    return o + c.mine('box', (own, d) => F.citizen({ arm: won ? 'up' : 'fold', ...d, ...own }), won ? 676 : 700, 580, 1.62) + crowdFront(c, 652, 1.5, 70, -20, 460) + crowdFront(c, 652, 1.5, 70, 1180, 1640, 9);
+  }
+  if (won) {
+    o += c.put('foe', () => F.citizen({ arm: 'fold', cloth: accused ? 'toga' : 'edge' }), 1150, 530, 1.34) + c.put('clerk', () => F.citizen({ arm: 'carry', cloth: 'toga2' }), 1210, 536, 1.3);
+    o += glad(great ? 330 : 560, great ? 1060 : 660, great ? 50 : 70, 506, 1.14, 5, 800) + (great ? glad(400, 1030, 66, 548, 1.34, 8, 800) : glad(900, 1000, 70, 530, 1.3, 9, 800));
+    if (great) {
+      for (const d of [-46, 40]) o += c.put('bearup', () => F.citizen({ arm: 'up', cloth: 'toga2' }), 780 + d * 1.1, 566, 1.5, d > 0);
+      o += c.mine('hero', (own, d) => F.seated({ arm: 'out', ...(accused ? { cloth: 'edge' } : { cloth: 'toga', ...d }), ...own }), 772, 466, 1.68, false, [780, 590, 2.6]); c.box(680, 340, 890, 592);
+      for (const d of [-38, 38]) o += c.put('bearfront', () => F.citizen({ arm: 'carry', cloth: 'toga' }), 780 + d * 1.55, 588, 1.56, d > 0);
+    } else o += c.mine('youwon', (own, d) => F.citizen({ arm: 'up', ...(accused ? { cloth: 'edge' } : { cloth: 'toga', ...d }), ...own }), 740, 580, 1.64) + c.put('friend', () => F.citizen({ arm: 'out', cloth: 'toga2' }), 826, 582, 1.6, true);
+    return o + crowdFront(c, 652, 1.5, 70, -20, 560) + crowdFront(c, 652, 1.5, 70, 1010, 1640, 9);
+  }
+  // it has gone against him: the noise is round the other man
+  o += glad(1000, great ? 1420 : 1300, great ? 52 : 90, 500, 1.1, 5, 1210) + c.must('foe', () => F.citizen({ arm: 'up', cloth: accused ? 'toga' : 'edge' }), 1130, 552, 1.5) + glad(1190, 1360, 64, 550, 1.36, 8, 1000) + c.put('shake', () => F.citizen({ arm: 'out', cloth: 'toga2' }), 1064, 556, 1.46);
+  if (accused && great) o += c.put('kin', () => F.woman({ cloth: 'edge', head: 'veil' }), 560, 562, 1.5) + c.put('lic', F.lictor, 836, 540, 1.36, true);
+  return o + c.mine('youlost', (own, d) => F.citizen({ arm: 'down', ...(accused ? { cloth: 'edge' } : { cloth: 'toga', ...d }), ...own }), 680, 580, 1.66, true) + crowdFront(c, 652, 1.5, 70, -20, 400) + crowdFront(c, 652, 1.5, 70, 1150, 1640, 9);
+}
 /** the emperor's audience hall: an apse, a coffered half dome, columns, guards */
 function hall(v: StageView, c: Cast): string {
   let o = fill(rect(0, 0, W, H), 'shade') + hatch(rect(0, 0, W, H), 'h2', 0.7);
@@ -108,6 +138,10 @@ function hall(v: StageView, c: Cast): string {
   const men = F.romansOf('late', v.look.year)[0];
   for (const [x, f] of [[534, 0], [606, 0], [994, 1], [1066, 1], [300, 0], [1300, 1]]) o += c.put('guard', () => F.warrior({ ...men, arm: 'stand', stride: 0.4, plume: 'red' }), x, x === 300 || x === 1300 ? 500 : 452, x === 300 || x === 1300 ? 1.4 : 1.16, !!f);
   for (const x of [468, 1132]) o += line(`M ${x} 500 V 372 M ${x - 16} 502 L ${x} 488 L ${x + 16} 502 M ${x - 24} 376 H ${x + 24}`, 5) + line(`M ${x} 500 V 372 M ${x - 24} 376 H ${x + 24}`, 2.2, 1, 'gold') + [-22, 0, 22].map((d) => fill(`M ${x + d} 372 c -6 -8 -2 -14 0 -22 c 4 8 8 14 0 22 Z`, 'sun')).join('');
+  if (v.end) { const won = v.end === 'won', dress = v.us[0].role === 'the accused' ? { cloth: 'edge' } : { cloth: 'toga' };
+    // the voice from the chair has spoken: one of them is let go with his friends, the other stands between two of the Guard
+    const two = (x: number): string => c.put('guard', () => F.warrior({ ...men, arm: 'stand', stride: 0.4, plume: 'red' }), x - 62, 556, 1.5) + c.put('guard', () => '', x + 62, 556, 1.5, true);
+    return o + (won ? c.put('gl0', () => F.citizen({ arm: 'up', cloth: 'toga2', beard: true }), 590, 556, 1.48) + c.put('gl1', () => F.citizen({ arm: 'out', cloth: 'toga' }), 790, 560, 1.5, true) + two(1030) : two(680)) + c.must('foe', () => F.citizen({ arm: won ? 'down' : 'up' }), 1030, 566, 1.6, !won) + (won ? '' : c.put('cl', () => F.citizen({ arm: 'up', cloth: 'toga2' }), 1110, 566, 1.54, true)) + c.mine('you', (own, d) => F.citizen({ arm: won ? 'up' : 'down', beard: true, ...dress, ...(v.us[0].role === 'the accused' ? {} : d), ...own }), 680, 578, 1.64); }
   return o + c.mine('you', (own, d) => F.citizen({ arm: v.step === 1 ? 'fold' : 'up', beard: true, ...(v.us[0].role === 'the accused' ? { cloth: 'edge' } : { cloth: 'toga', ...d }), ...own }), 690, 566, 1.6) + c.must('foe', () => F.citizen({ arm: 'out' }), 930, 566, 1.6, true) + c.put('cl', () => F.citizen({ arm: 'fold', cloth: 'toga2' }), 1010, 570, 1.55, true);
 }
 
@@ -178,6 +212,7 @@ function night(v: StageView, c: Cast): string {
 
 // ————— triumph —————
 function triumph(v: StageView, c: Cast): string {
+  if (v.end && !v.look.horse) return laurel(v, c);
   const r = series(19), l = v.look, gate = v.step === 1 && !l.horse, end = v.step === v.of && !l.horse;
   let o = sky(300, [560, 120, 52]) + cloud(240, 70, 280, 22) + cloud(900, 88, 300, 22);
   const hill = end ? 'M 700 330 C 740 190 800 140 900 126 L 1500 120 C 1560 130 1590 200 1600 330 Z' : 'M 900 312 C 930 210 1000 180 1070 170 L 1380 168 C 1440 176 1480 230 1500 312 Z';
@@ -194,14 +229,42 @@ function triumph(v: StageView, c: Cast): string {
   const march = F.romansOf(l.age, l.year);
   for (let i = 0; i < 9; i++) p += c.put(`m${i % 2}`, () => F.warrior({ ...march[i % 2], arm: 'none', stride: 0.8, helm: 'laurel', shield: 'none' }) + line('M 10 -52 C 18 -76 18 -92 20 -108', 1.8) + line('M 17 -80 l 6 -4 M 18 -88 l -6 -4 M 19 -96 l 6 -4 M 20 -104 l -5 -4', 3, 1, 'leaf'), 470 - i * 50, y + (i % 2) * 14, 1.16);
   if (l.horse) p += c.mine('ride', (own, d) => F.horse('toga') + F.g(F.citizen({ cloth: 'toga', head: 'laurel', arm: 'up', ...d, border: true, ...own }), 'translate(-6 -30) scale(.86)') + F.limb([[2, -52], [16, -40], [12, -20]], 7, 'toga'), 750, y + 4, 1.36) + c.put('pipe', () => F.citizen({ arm: 'pipe', head: 'laurel' }), 890, y + 6, 1.24) + c.put('pipe', () => F.citizen({ arm: 'pipe', head: 'laurel' }), 950, y - 6, 1.2);
-  else p += c.put('horses', F.chariot, 700, y - 4, 1.06) + c.put('slave', () => F.warrior({ helm: 'hair', shield: 'none', tunic: 'toga2', arm: 'none', stride: 0.3 }) + F.limb([[4, -72], [15, -86], [24, -106]], 4.6, 'skin') + line('M 14 -112 C 20 -122 34 -122 40 -112', 4.4) + line('M 14 -112 C 20 -122 34 -122 40 -112', 2.2, 1, 'gold'), 646, y - 26, 1.12) + c.mine('vir', (own) => F.citizen({ cloth: 'red', gold: true, head: 'laurel', arm: 'branch', ...own }).replace(/--ts-skin/g, '--ts-sun'), 686, y - 30, 1.22, false, [672, y + 8, 1.9]) + c.put('car', F.car, 676, y + 4, 1.3);
-  const cx = l.horse ? 1050 : 962;
+  else {
+    // at the gate the team is held by the bridle and the chariot is empty; at the foot of the hill it has stopped
+    const still = gate || (end && v.of > 1), team = still ? (): string => [3, 2, 1, 0].map((i) => g(F.standingHorse('toga'), `translate(${n(96 + i * 15)} ${n(-i * 7)}) scale(1.02)`)).join('') : F.chariot;
+    p += c.put(still ? 'team' : 'horses', team, 700, y - 4, 1.06) + (still ? c.put('groom', () => F.warrior({ helm: 'hair', shield: 'none', tunic: 'edge', arm: 'none', stride: 0.4 }) + F.limb([[4, -72], [14, -74], [22, -78]], 4.6, 'skin'), 912, y + 10, 1.14, true) : '');
+    const slave = (x: number, sy: number): string => c.put('slave', () => F.warrior({ helm: 'hair', shield: 'none', tunic: 'toga2', arm: 'none', stride: 0.3 }) + F.limb([[4, -72], [15, -86], [24, -106]], 4.6, 'skin') + line('M 14 -112 C 20 -122 34 -122 40 -112', 4.4) + line('M 14 -112 C 20 -122 34 -122 40 -112', 2.2, 1, 'gold'), x, sy, 1.12);
+    const victor = (x: number, vy: number, k: number, mark: [number, number, number]): string => c.mine('vir', (own) => F.citizen({ cloth: 'red', gold: true, head: 'laurel', arm: 'branch', ...own }).replace(/--ts-skin/g, '--ts-sun'), x, vy, k, false, mark);
+    p += slave(646, y - 26) + (gate ? '' : victor(686, y - 30, 1.22, [672, y + 8, 1.9])) + c.put('car', F.car, 676, y + 4, 1.3);
+    if (gate) p += drawn(`${rect(566, y + 14, 44, 12)} ${rect(580, y + 2, 32, 12)}`, 'marble', 1.4) + victor(560, y + 34, 1.5, [560, y + 34, 1.5]);
+  }
+  const cx = l.horse ? 1050 : gate ? 1010 : 962;
   for (let i = 5; i >= (l.did === 'spared' ? 1 : 0); i--) p += c.put(i ? `cp${i % 3}` : 'king', () => F.captive(l.foe, i, i === 0, l.folk), cx + (l.horse ? 0 : 0) + (5 - i) * 50 - 10, y + (i % 2) * 16, i ? 1.16 : 1.26);
   const sx = cx + 340;
   p += c.put('sp', () => F.spoils(l.foe), sx, y - 8, 1.16); for (const d of [-44, 40]) p += c.put('port', () => F.warrior({ helm: 'laurel', shield: 'none', tunic: 'toga', arm: 'none', stride: 0.8 }) + F.limb([[4, -72], [10, -80], [6, -88]], 4.6, 'skin'), sx + d * 1.1, y, 1.12);
   if (l.elephants) p += c.put('ele', F.elephant, sx + 190, y + 6, 1.1); else p += c.put('ox', F.ox, sx + 150, y + 4, 1.2) + c.put('ox', F.ox, sx + 270, y + 10, 1.2);
   let petals = ''; for (let i = 0; i < 70; i++) petals += `M ${n(380 + r() * 840)} ${n(330 + r() * 210)} l ${n(3 + r() * 3)} ${n(2 - r() * 4)} `;
-  return `${o}<g class="st-march">${p}</g>${line(petals, 3, 0.9, 'red')}${crowdFront(c, 652, 1.55, 70, -20, W, 6)}`;
+  return `${o}<g class="st-march">${p}</g>${line(gate ? '' : petals, 3, 0.9, 'red')}${crowdFront(c, 652, 1.55, 70, -20, W, 6)}`;
+}
+
+/** The top of the Capitol, at the end of the day: the doors of Jupiter stand open, and he lays the laurel in the god's lap. The
+ *  beaten king is there if he was spared, unbound; if he was not, he is not. */
+function laurel(v: StageView, c: Cast): string {
+  const l = v.look, men = F.romansOf(l.age, l.year);
+  let o = sky(330, [250, 130, 54]) + cloud(420, 74, 280, 22) + cloud(1240, 84, 240, 18) + hills(334, 34, 9, 'far', 0.3);
+  const r = series(27); for (let x = -10; x < W;) { const w = 30 + r() * 26, b = house(x, 350 + r() * 8, w, 26 + r() * 34, r); o += b.still + fill(b.lamp || 'M 0 0', 'hole'); x += w * 1.25; }
+  o += drawn(`M 0 372 C 200 346 330 340 430 342 H 1190 C 1320 340 1450 350 ${W} 376 V ${H} H 0 Z`, 'hill', 1.3) + temple(500, 356, 600, 340, 6, 40);
+  // the god in his doorway, gold and ivory, with the bolt in his hand
+  o += drawn(rect(722, 176, 156, 184), 'hole', 1.8) + drawn(rect(712, 166, 176, 12), 'marble', 1.5) + g(drawn(rect(-26, -40, 60, 40), 'gold', 1.6) + F.seated({ cloth: 'gold', arm: 'out', beard: true, head: 'laurel' }).replace(/--ts-(skin|hair)\)/g, '--ts-marble)') + line('M 30 -61 l -8 -12 l 9 3 l -6 -14', 2.6, 1, 'sun'), 'translate(792 358) scale(1.62)');
+  o += [0, 1, 2, 3].map((i) => drawn(rect(470 - i * 16, 354 + i * 14, 660 + i * 32, 15), 'marble', 1.4)).join('') + paving(412);
+  for (const [x0, x1, seed] of [[10, 460, 3], [1140, 1590, 4]] as const) { const q = series(seed); for (let x = x0; x < x1; x += 34 + q() * 12) { const id = Math.floor(q() * 5); o += c.put(`gl${id}`, () => (id === 4 ? F.woman({ cloth: 'toga2', arm: 'up' }) : F.citizen({ arm: id === 2 ? 'branch' : 'up', cloth: ['toga', 'toga2', 'toga', 'edge'][id], head: id === 3 ? 'bald' : 'bare' })), x, 440 + q() * 14, 0.96, x > 800); } }
+  for (let i = 0; i < 7; i++) o += c.put(`sm${i % 2}`, () => F.warrior({ ...men[i % 2], arm: 'none', stride: 0.4, helm: 'laurel', shield: 'none' }) + F.limb([[4, -73], [15, -84], [20, -101]], 5, 'skin') + line('M 20 -102 C 23 -112 22 -120 25 -128', 1.8) + line('M 22 -108 l 6 -4 M 22 -112 l -5 -5 M 23 -118 l 6 -4 M 24 -122 l -4 -5', 3, 1, 'leaf'), 60 + i * 66, 522 + (i % 2) * 14, 1.3);
+  const white = F.ox().replace(/--ts-toga2/g, '--ts-toga');
+  o += c.put('ox', () => white, 1230, 540, 1.7, true) + c.put('ox', () => '', 1370, 552, 1.74, true) + c.put('popa', () => F.warrior({ helm: 'laurel', shield: 'none', tunic: 'toga2', arm: 'none', stride: 0.4 }) + line('M 10 -60 L 34 -104', 4.4) + drawn('M 26 -116 L 44 -106 L 38 -94 L 20 -104 Z', 'stone', 1.6), 1128, 554, 1.4, true);
+  if (l.did === 'spared') o += c.put('free', () => F.warrior({ ...F.foesOf(l.foe, l.age, l.year, l.folk)[0], shield: 'none', arm: 'none', coat: 'none', helm: 'diadem', tunic: 'red', cloak: 'leaf', beard: true, stride: 0.4 }), 990, 568, 1.5, true);
+  let petals = ''; for (let i = 0; i < 60; i++) petals += `M ${n(380 + r() * 840)} ${n(390 + r() * 190)} l ${n(3 + r() * 3)} ${n(2 - r() * 4)} `;
+  c.box(700, 160, 900, 590);
+  return `${o}${c.mine('laurel', (own) => F.citizen({ cloth: 'red', gold: true, head: 'laurel', arm: 'up', ...own }).replace(/--ts-skin/g, '--ts-sun') + line('M 25 -100 C 14 -110 20 -126 31 -127 C 43 -126 46 -112 36 -102', 4.4, 1, 'leaf'), 800, 586, 1.7)}${line(petals, 3, 0.9, 'red')}${crowdFront(c, 656, 1.5, 70, -20, 620, 6)}${crowdFront(c, 656, 1.5, 70, 1010, W, 8)}`;
 }
 
 // ————— funeral —————
@@ -300,7 +363,7 @@ export function stagePlate(v: StageView, key = 'st'): string {
   return `<svg class="st-plate${dark ? ' st-dark' : ''}${air && air !== 'heat' ? ` st-sky-${air}` : ''}" data-box="${c.subject().join(' ')}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">${DEFS}${c.defs()}${g(body + falling(air))}</svg>`;
 }
 /** what a plate shows besides the tide: while it stays the same, the window keeps its picture and only moves the lines */
-export const plateKey = (v: StageView): string => (v.race ? JSON.stringify(['race', v.look.year, v.race.names, v.race.mine]) : JSON.stringify([v.kind, v.look, v.kind === 'battle' ? 0 : v.step === 1 ? 1 : v.step === v.of ? 3 : 2, v.us.map((u) => u.role), v.me, v.unit, v.poll, v.kind === 'trial' && v.unit === 'votes' ? v.groups[0]?.yours : 0]));
+export const plateKey = (v: StageView): string => (v.race ? JSON.stringify(['race', v.look.year, v.race.names, v.race.mine]) : JSON.stringify([v.kind, v.look, v.kind === 'battle' ? 0 : v.step === 1 ? 1 : v.step === v.of ? 3 : 2, v.us.map((u) => u.role), v.me, v.unit, v.poll, v.kind === 'trial' && v.unit === 'votes' && !v.end ? v.groups[0]?.yours : 0, v.end ?? 0]));
 
 // a page's heading picture is built from the same column (ui/pageArt.ts)
 export { column };

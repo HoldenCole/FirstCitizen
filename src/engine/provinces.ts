@@ -1278,7 +1278,7 @@ function endSiege(s: GameState, sack: boolean): string {
   s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(player(s))} took ${town}.`);
   if (sack) {
     cmd.loyalty = clamp(cmd.loyalty + 10, 0, 100);
-    return fx.join(`${upper(town)} is sacked.`, fx.money(s, Math.round(PROVINCES[cmd.province].wealth * 6)), fx.dignitas(s, 8), '(loyalty +10, war +30)');
+    return fx.join(`${upper(town)} is sacked.`, fx.money(s, Math.round(PROVINCES[cmd.province].wealth * 6)), fx.dignitas(s, 8), 'legion loyalty +10', 'the war +30');
   }
   return fx.join(`${upper(town)} is spared, and other towns open their gates.`, fx.dignitas(s, 18), fx.standing(s, 'optimates', 2), '(war +40)');
 }

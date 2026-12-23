@@ -51,6 +51,7 @@ import { onTheMarch, shortName, yearLabel } from './util';
 import { staffWord } from './station';
 import { tripPlace } from './mercatorState';
 import { isCitizen } from './citizenState';
+import { lisOf } from './lisState';
 
 export type PlaceKind = 'rome' | 'home' | 'province' | 'camp' | 'staff' | 'post' | 'embassy' | 'season' | 'school' | 'court' | 'road' | 'wedding' | 'prisoner' | 'exile';
 /** A month of the calendar (no year 0); a date with no month is a whole year ("until the end of 136 BC"). */
@@ -176,7 +177,8 @@ const studyText = (c: CourseDef): string => `studying ${/^The Masters/.test(c.na
  *  still in Rome (R547). */
 export function scenePlace(s: GameState, id: string | undefined, ctx: Record<string, unknown> = {}): Place {
   if (id === 'ver_damno' || (id === 'ruina' && ctx.k === 'exile')) return romeItself();
-  const here = placeOf(s), told = id ? toldAt(id, ctx, s.year) : undefined;
+  const farm = id && /^lis_(test_2|limes_[2-4])$/.test(id) ? lisOf(s)?.town : undefined; // his father's farm, outside a town of Latium
+  const here = placeOf(s), told = farm ? { where: `at ${farm}`, at: farm } as ToldAt : id ? toldAt(id, ctx, s.year) : undefined;
   if (!told) return here;
   const pin = told.pin ? placeAt(told.pin, s.year) : undefined;
   return { ...here, kind: here.home ? 'road' : here.kind, home: false, at: told.at ?? here.at, where: told.where, pin: pin ?? here.pin };
