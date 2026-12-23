@@ -74,6 +74,7 @@ import './memoirs';
 import './invective';
 import './juror';
 import './senateVoice';
+import './discessio';
 import './wifeArc';
 import './vows';
 import './aemulus';

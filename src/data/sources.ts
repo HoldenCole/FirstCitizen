@@ -12,6 +12,7 @@ export interface Source {
 
 export const SOURCES: Record<string, Source> = {
   // ——— Later rounds ———
+  discessio: { src: 'Pliny, Letters 8.14.19–20; Festus 174 and 314 L' },
   hg_tab_aloud: { src: 'Cicero, On the Laws 3.33–39; Livy, Summaries 54 (Oxyrhynchus)' },
   hg_tab_wax: { src: 'Cicero, On the Laws 3.38–39', note: 'Cicero would let a man show his tablet to anybody whom he respects.' },
   hg_tab_narrow: { src: 'Cicero, On the Laws 3.38; Plutarch, Marius 4' },

@@ -70,7 +70,7 @@ toga_* toleration tomb_* tourYear treatYear tribDutyAt tribalLaws tribeFavor tri
 trophy_* trustAt tstHush_* tstHush_tst_gabinia tumultusAt tumultusDue tutelaOffered tutelaYear urbsAt urbsHH urbsSeen usuraOfferAt usuraYear
 ventureMomentAt vespasianTribune vestalAskedAt vestalTried_* vetLegions veteraniAngry veteraniAsks veteraniAt veteraniColonyN veteraniColonyYear
 veteraniDue veteraniEnd veteraniFarmerDue veteraniGreatAt veteraniGreatCol veteraniLeg veteraniLoy veteraniLoyal veteraniMon veteraniN
-veteraniPatronDue veteraniPoach veteraniVoteYear veteransAngry veteransLast vicBoyKept vicBoyStage virgoAt visAuletesLoan visWait_* voiceAt vowDebt
+veteraniPatronDue veteraniPoach veteraniVoteYear veteransAngry veteransLast vicBoyKept vicBoyStage virgoAt visAuletesLoan visWait_* voiceAt divisionAt vowDebt
 vowDelays vowDueAt wallsSeen waterYear wed_* bore_* wifeEvAt wifeLeaveAt willSceneAt witnessAt xenCos xenKidGifts xenKids xenTri youthCaseSeen youthSonSeen
 oldHeadSeal paterEpistAt paterEpistN paterGraece
 hn_cicero_exile sb_cinna inimAt inimN libKinEndAt libKinFree libKinPaid

@@ -60,7 +60,7 @@ export const NOT_CAESAR = `
   laud_return ftrial_* iudex jury_duty famous_case case_*
   debt_due debt_gate bankruptcy sold_small usura_ask officium_loan officium_vote officium_son venture_moment merc_* merchant_venture
   election_won election_lost senate_eve polling_* election_eve suff_* rc_* canvass_escort quaestor_lots province_lots praetor_trial
-  aedile_* games_hitch qp_* collega_* altercatio curia_lacessit filibuster_* sententia_first pedarius_walk maiden_speech contio_called
+  aedile_* games_hitch qp_* collega_* altercatio curia_lacessit filibuster_* sententia_first pedarius_walk discessio maiden_speech contio_called
   tribune_* trib_* extraordinary_offer imperial_legate_offer command_assigned proconsul_lot suffect_offer post_* staff_* tumultus_*
   ripa_* limes_* governor_arrival prov_* conventus_* comes_* tiro_* contub_* infra_* equestrian_status senate_enrolled nota_given
   feud_* rival_terms rival_plan_done rival_letters aemulus_* pact_* boni_combine senate_recall echo_clerk echo_tribe echo_paper echo_kept
@@ -96,7 +96,7 @@ export const NOT_CAPTIVE = `
   protege_asks patron_petition client_in_trouble centumviri_* honorarium_* youth_* captatio_offer captatores hospitium_* abroad_* iter_*
   tiro_* treasure robigalia fest_* feriae compitalia october_horse caristia parentalia_friends mother_marriage canis_puppy canis_thief
   reditus_sale reditus_strike domus_auction library_* poet_* slave_unrest steward_theft water_theft bailiff_caught domus_pontiffs
-  rival_invective rival_smear rival_terms feud_* rc_bribe altercatio curia_lacessit filibuster_* pedarius_walk maiden_speech contio_called
+  rival_invective rival_smear rival_terms feud_* rc_bribe altercatio curia_lacessit filibuster_* pedarius_walk discessio maiden_speech contio_called
   grain_famine grain_riot fire_insula earthquake insula_cracks street_* familia_offer circus_star scaena_star horoscope_cast defixio_offer
   sea_loan usura_ask officium_* merchant_venture merc_* venture_moment praet_* tres_*
 `;

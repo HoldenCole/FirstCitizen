@@ -222,7 +222,7 @@ export function stageView(s: GameState, pe: PendingEvent): StageView | undefined
   if (kind === 'election' && id !== 'election_won' && id !== 'election_lost') v.says = v.unit === 'none' ? '' : EVE[fifth(v.tide)];
   if (v.race) v.says = standing(c, v.race.over);
   // the scene is seen when the month has turned; it is headed with the month in which it happened
-  const on = (kind === 'battle' ? dayOf(c, id) : kind === 'election' ? voteOf(s, id) : undefined) ?? s;
+  const on = (kind === 'battle' ? dayOf(c, id) : id === 'discessio' ? { year: Number(c.yr), month: Number(c.mo) } : kind === 'election' ? voteOf(s, id) : undefined) ?? s;
   v.place = `${v.place}, ${monthsFor(on.year)[on.month] ?? MONTHS[on.month]} ${yearLabel(on.year)}`;
   return v;
 }
@@ -310,6 +310,7 @@ function trialView(s: GameState, c: Ctx, id: string, v: StageView): void {
 }
 
 function electionView(s: GameState, c: Ctx, id: string, v: StageView): void {
+  if (id === 'discessio') { v.unit = 'none'; v.look.set = 'curia'; v.place = 'The Senate house'; return; } // no man is elected: a motion is voted on (engine/discessio.ts)
   if (/^hg_tab_/.test(id)) { v.unit = 'none'; v.look.set = 'campus'; v.place = 'The Campus Martius'; return; } // other men stand: he only votes (engine/tabella.ts)
   const night = s.player.lastElection, done = id === 'election_won' || id === 'election_lost';
   const office = String(c.office ?? s.player.candidacy?.office ?? night?.office ?? 'quaestor'), curia = senateChooses(s);

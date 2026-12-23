@@ -867,6 +867,8 @@ export function filibuster(s: GameState): { ok: boolean; text: string } {
   return { ok, text: 'The presiding magistrate cuts you off. The house is irritated by the attempt, and support for the motion hardens.' };
 }
 
+/** Set by engine/discessio.ts, which needs the table of events and may not be imported here. */
+export const DIVISION: { seen?: (s: GameState, m: Motion, vote: 'for' | 'against' | 'abstain', yes: number, no: number, carried: boolean) => void } = {};
 /** The vote at the end of the month. Returns whether it passed. */
 export function resolveMotion(s: GameState, playerVote: 'for' | 'against' | 'abstain' = 'abstain'): boolean {
   const m = s.senate.motion;
@@ -937,6 +939,7 @@ export function resolveMotion(s: GameState, playerVote: 'for' | 'against' | 'abs
   }
 
   settleBoundVote(s, m, playerVote);
+  DIVISION.seen?.(s, m, playerVote, yes, no, passed); // the end of a debate you had a part in is watched (engine/discessio.ts)
   // Votes on a man's fate are remembered by his house
   const targetId = m.params?.target ?? m.params?.general;
   if (m.kind === 'decree' && typeof targetId === 'string' && targetId !== s.playerId && playerVote !== 'abstain' && s.people[targetId]) {
