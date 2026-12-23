@@ -198,6 +198,7 @@ describe('R527: the Senate does not vote on what history has already made law', 
 describe('R527: a woman bears her father\'s name and is given by his house', () => {
   it('a widow is offered by the house of her birth, not her late husband\'s', () => {
     const s = createNewGame({ praenomen: 'Marcus', nomen: 'Plautius', background: 'nobilis', seed: 41, scenario: 'social' });
+    s.people[s.playerId].birthYear = s.year - 24; // nobody marries before eighteen (R701a)
     // make every wife of another house a widow of marriageable age
     for (const w of Object.values(s.people)) {
       const fam = s.families[w.familyId];

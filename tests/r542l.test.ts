@@ -19,7 +19,7 @@ it('passes time with no routine chosen, and stops when a first office opens', ()
 
 it('a house that said no is not asked again for half a year', () => {
   for (let seed = 1; seed < 40; seed++) {
-    const s = game(seed), m = marriageCandidates(s, s.playerId).sort((a, b) => a.acceptChance - b.acceptChance)[0];
+    const s = game(seed); s.people[s.playerId].birthYear = s.year - 24; const m = marriageCandidates(s, s.playerId).sort((a, b) => a.acceptChance - b.acceptChance)[0];
     if (!m || proposeMarriage(s, s.playerId, m.person.id).ok) continue;
     const rng = s.rng;
     expect(proposeMarriage(s, s.playerId, m.person.id).ok).toBe(false);
