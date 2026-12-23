@@ -19,7 +19,8 @@ import { Answer } from './answer';
 import { Hall, RoundHim } from './hall';
 import { clientsWord, dignitasWord, giftWord, grainWord, healthWord, influenceWord, popularityWord, sideWord, stabilityWord, stressWord, unrestWord } from './standing';
 import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID, ACHIEVEMENT_SEGMENTS, type AchievementDef } from '../engine/achievements';
-import { annalsForView, type AnnalView } from '../engine/annals';
+import { annalsForView, praenomenOf, type AnnalView } from '../engine/annals';
+import { proseText, yearProse } from '../engine/annalsProse';
 import { byDate, chronicleItems } from './logFold';
 import { LogItem } from './logItem';
 import { MonthLog } from './rail';
@@ -915,7 +916,7 @@ export function annalsText(s: GameState): string {
     const gen = i > 0 && newHead(years[i - 1], a) ? `— The house passes from ${years[i - 1].who} to ${a.who} —\n\n` : '';
     const title = `${yearLabel(a.year)} (${aucLabel(a.year)})${a.open ? ', the year so far' : ''}`;
     const who = a.who ? `${a.who}${a.age > 0 ? `, aged ${a.age}` : ''}` : '';
-    return `${gen}${[title, a.consuls, who].filter(Boolean).join('\n')}\n${a.lines.map((l) => `  · ${l}`).join('\n')}`;
+    return `${gen}${[title, a.consuls, who].filter(Boolean).join('\n')}\n${proseText(yearProse(a.lines, a.who, praenomenOf(a.who)))}`;
   }).join('\n\n');
   return dated(`${head}\n\n${body}\n`, s.year); // as the page itself is turned (ui/datedWords.ts)
 }
@@ -932,6 +933,14 @@ export function CopyText({ text: write, label, file }: { text: () => string; lab
   return <div class="annals-share"><button class="btn small" onClick={copy}>{label}</button>{done ? <span class="small muted"> {done}</span> : null}</div>;
 }
 
+/** a year as it would be told: what it is remembered for, and then the rest of it (engine/annalsProse.ts) */
+function YearWords({ a }: { a: AnnalView }) {
+  const y = yearProse(a.lines, a.who, praenomenOf(a.who));
+  return <>
+    {y.lead && <p class="annal-lead">{y.lead}</p>}
+    {y.rest.length > 0 && <p class="annal-rest">{y.rest.map((r, i) => <Fragment key={i}>{i ? ' ' : ''}{r.title && <><i>{r.title}</i>{/[?!]$/.test(r.title) ? ' ' : ': '}</>}{r.text}</Fragment>)}</p>}
+  </>;
+}
 /** the annals of the house, year by year (engine/annals.ts): each year under its consuls, a rule where a new head takes over */
 export function Annals({ s, newestFirst = false }: { s: GameState; newestFirst?: boolean }) {
   const years = annalsForView(s);
@@ -955,7 +964,7 @@ export function Annals({ s, newestFirst = false }: { s: GameState; newestFirst?:
               <div class="annal-body">
                 {a.consuls ? <div class="annal-consuls">{a.consuls}</div> : null}
                 {a.who || a.open ? <div class="annal-who">{a.who}{a.age > 0 ? `, ${a.age}` : ''}{a.open ? <span class="annal-open">{a.who ? ' · ' : ''}the year so far</span> : null}</div> : null}
-                <ul>{a.lines.map((l, k) => <li key={k}>{l}</li>)}</ul>
+                <YearWords a={a} />
               </div>
             </article>
           </Fragment>

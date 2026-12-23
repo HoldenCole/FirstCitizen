@@ -15,6 +15,7 @@ import { AFTER_CONSULS, FASTI } from '../data/fasti';
 import { OFFICES } from '../data/offices';
 import { PRAENOMEN_ABBR } from '../data/names';
 
+import { weightOfResult } from './annalsProse';
 export type { AnnalYear };
 
 /** the most lines one year keeps (beside its heading) */
@@ -242,7 +243,7 @@ export function digestYear(s: GameState, year: number): string[] {
     // the first words of a fight tell nothing without the rest of it ("The third wagon loses a wheel …")
     if (home && e.kind !== 'family' && e.kind !== 'event' && !new RegExp(`\\b(${name}|he|his|him|himself|house|${s.families[s.playerFamilyId]?.nomen ?? name})\\b`).test(line)) return;
     if (e.kind !== 'family' && home && !WANTED.test(e.text) && old.has(sortOf(line))) return;
-    const it: Item = { t: line, i, w: w + (home ? 2 : 0) + wanted(e.text), home, scene: e.kind === 'event' };
+    const it: Item = { t: line, i, w: w + (home ? 2 : 0) + wanted(e.text) + (e.kind === 'event' ? weightOfResult(e) : 0), home, scene: e.kind === 'event' };
     if (e.kind === 'family' && KIN_DIES.test(e.text)) unmourned.push(it);
     items.push(it);
   });
@@ -362,7 +363,7 @@ export function seedAnnals(s: GameState): AnnalYear[] {
 export type AnnalView = AnnalYear & { consuls: string; open?: boolean };
 
 /** the full first name behind a short one ("M. Valerius" → "Marcus"), for annals written before they spoke of him by name */
-function praenomenOf(who: string): string {
+export function praenomenOf(who: string): string {
   const abbr = who.split(' ')[0];
   return Object.entries(PRAENOMEN_ABBR).find(([, a]) => a === abbr)?.[0] ?? (abbr.endsWith('.') ? 'He' : abbr || 'He');
 }
