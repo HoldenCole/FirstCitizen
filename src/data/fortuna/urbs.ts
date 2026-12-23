@@ -1,5 +1,5 @@
 // The sets of the street (R726): for any grown man at his own hearth, rich or poor. Each life draws four.
-import { freeborn, been, check, chose, cl, coin, costs, den, dig, edge, group, home, hp, inf, inRome, j, keep, kept, later, lose, man, me, likes, nm, pop, risk, skill, str, sum, sure, who, winter, years, young, yrs, type Fors } from './types';
+import { freeborn, manor, been, check, chose, cl, coin, costs, den, dig, edge, group, home, hp, inf, inRome, j, keep, kept, later, lose, man, me, likes, nm, pop, risk, skill, str, sum, sure, who, winter, years, young, yrs, type Fors } from './types';
 import type { GameState } from '../../engine/types';
 
 const here = (s: GameState): boolean => home(s) && !s.player.soldier;
@@ -52,7 +52,7 @@ export const URBS: Fors[] = [
         risk('Ask what he has found.', check('intrigue', 6), (s) => j('Letters. You buy one, and sleep badly', inf(s, 8), str(s, 3)), (s) => j('A smell', str(s, 1)))] },
   ]),
   // ————— the bad poet —————
-  ...group('ur_poet', (s) => here(s) && years(s, -240), [
+  ...group('ur_poet', (s) => here(s) && manor(s) && years(s, -240), [
     { id: 'fo_up_door', p: 1, image: '📖', title: 'He Has Written You an Epic', place: 'morning', after: ['fo_up_read', 'fo_up_moves', 'fo_up_good'],
       text: () => 'Twelve books. You are in all of them. In the first you kill a boar, in the second you are the boar. He would like to begin now.',
       opts: [risk('Hear one book.', 0.4, (s) => { keep(s, 'a poet of your own'); return j('There is one good line, and it is about you', dig(s, 4)); }, (s) => { keep(s, 'a poet of your own'); return j('It is the longest of the twelve', str(s, 7)); }),
@@ -172,7 +172,7 @@ export const URBS: Fors[] = [
         risk('Ask the army clerks about him.', check('stewardship', 6), (s) => { keep(s, 'a centurion who owes you a mother'); return j('A centurion now. You bring them together', dig(s, 4), inf(s, 4)); }, (s) => j('They have four hundred of that name', str(s, 3)))] },
   ]),
   // ————— a plant, a tree, a thing that grows —————
-  ...group('ur_garden', here, [
+  ...group('ur_garden', (s) => here(s) && manor(s), [
     { id: 'fo_ug_seed', p: 1, when: (s) => s.month >= 1 && s.month <= 9, image: '🌱', title: 'Do Not Water It After Dark', place: 'garden', after: ['fo_ug_grown', 'fo_ug_smell'],
       text: () => 'A sailor sells you a seed as big as a fist. He does not know what it is. He will only say what one must not do with it.',
       opts: [sure('Plant it by the wall.', (s) => { keep(s, 'something growing by the wall'); later(s, 'fo_ug_grown', 5); return j('In three days it is up to your knee', str(s, -1)); }, costs(10)),
@@ -202,7 +202,7 @@ export const URBS: Fors[] = [
       opts: [sure('Put the money in the jar.', (s) => { keep(s, 'a third of a jar of silver'); return j('It is walled up behind the oven', str(s, -4)); }, costs(150)),
         sure('Hold the jar for the other two.', (s) => { keep(s, 'the keeping of a jar'); return j('They will not leave you alone now', inf(s, 3)); })] },
     { id: 'fo_uw_first', p: 0.7, when: (s) => kept(s, 'a third of a jar of silver'), image: '🍽', title: 'A Dish of Your Own', place: 'kitchen',
-      text: () => 'Your cook has an idea for the bet: a dormouse, inside a duck, inside a pig, with your name on it in pastry. It must be served to forty.',
+      text: () => 'A cook has an idea for the bet: a dormouse, inside a duck, inside a pig, with your name on it in pastry. It must be served to forty.',
       opts: [risk('Serve it.', 0.5, (s, c) => { lose(s, 'a third of a jar of silver'); return j('By winter it is on every table. You break the jar', coin(s, c, 700), pop(s, 4)); }, (s) => j('The dormouse was alive', pop(s, 3), dig(s, -3)), costs(110)),
         risk('Serve them bread and oil instead.', check('oratory', 6), (s) => j('It is called after you, for a joke, and stays', dig(s, 4), pop(s, 3)), (s) => j('They are hungry, and say so', dig(s, -2)))] },
     { id: 'fo_uw_second', p: 0.7, image: '🖌', title: 'A Street Without a Name', place: 'street', when: (s) => inRome(s),

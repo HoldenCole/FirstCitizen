@@ -5,6 +5,7 @@ import type { GameState, Person, StatKey } from '../../engine/types';
 import type { CitySpot } from '../../engine/ring';
 import * as fx from '../../engine/effects';
 import { whoNow } from '../../engine/whoNow';
+import { hasAtrium } from '../../engine/house';
 import { homeTownMan, placeOf } from '../../engine/place';
 import { clamp } from '../../engine/rng';
 import { addOpinion, addRelation, age, isPrinceps, netWorth, player, playerFamilyMembers, shortName, stat, wearsPurple } from '../../engine/util';
@@ -81,6 +82,8 @@ export function trait(s: GameState, ...t: string[]): boolean { return t.some((x)
 export function inRome(s: GameState): boolean { return s.player.inRome && placeOf(s).kind === 'rome'; }
 /** at his own hearth, in Rome or in his town */
 export function home(s: GameState): boolean { return placeOf(s).home && !s.player.soldier && !player(s).exiled; }
+/** at home, in a house of his own with a hall, a garden and people who keep it: not in one room, nor two */
+export function manor(s: GameState): boolean { return home(s) && hasAtrium(s); }
 /** serving or governing away from Italy */
 export function abroad(s: GameState): boolean { return !placeOf(s).home; }
 export function years(s: GameState, from: number, to = 9999): boolean { return s.year >= from && s.year <= to; }

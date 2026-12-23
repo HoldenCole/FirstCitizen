@@ -1,6 +1,6 @@
 // The sets of money (R726): the ship, the partner, the tenement, the land, the lender, the false seal, the steward. For any man
 // with something to lose, in the Senate or out of it. Each life draws three.
-import { freeborn, been, check, chose, cl, coin, costs, den, dig, edge, gainProperty, group, has$, home, hp, inf, inRome, j, keep, kept, knight, land, later, likes, lose, loseProperty, man, nm, owe, owns, pop, repair, risk, skill, str, sum, sure, who, years, young, type Ctx, type Fors } from './types';
+import { freeborn, manor, been, check, chose, cl, coin, costs, den, dig, edge, gainProperty, group, has$, home, hp, inf, inRome, j, keep, kept, knight, land, later, likes, lose, loseProperty, man, nm, owe, owns, pop, repair, risk, skill, str, sum, sure, who, years, young, type Ctx, type Fors } from './types';
 import type { GameState } from '../../engine/types';
 
 const means = (s: GameState): boolean => home(s) && !s.player.soldier && has$(s, 300);
@@ -133,7 +133,7 @@ export const PECUNIA: Fors[] = [
         risk('Buy the debts, at a third.', check('stewardship', 7), (s, c) => j('Most of them pay you', coin(s, c, 900), pop(s, -4)), (s, c) => j('Most of them have moved', coin(s, c, 60)), costs(300))] },
   ]),
   // ————— the false seal —————
-  ...group('mo_seal', means, [
+  ...group('mo_seal', (s) => means(s) && manor(s), [
     { id: 'fo_mf_house', p: 1, image: '📜', title: 'You Have Sold Your House', place: 'doorstep', after: ['fo_mf_shop', 'fo_mf_again'],
       text: () => 'A family of nine, with beds. They have a deed, your seal on it, and a receipt for the money. The grandmother is already inside.',
       opts: [risk('Find the notary.', check('intrigue', 7), (s, c) => { later(s, 'fo_mf_shop', 2); return j('He names a man who cuts seals', coin(s, c, 80)); }, (s) => j('The notary died in spring', str(s, 6))),
@@ -157,7 +157,7 @@ export const PECUNIA: Fors[] = [
         sure('Give him a room.', (s) => { keep(s, 'a banker in the attic'); return j('He mends your accounts for his supper', skill(s, 'stewardship')); }, costs(30))] },
   ]),
   // ————— the clever steward —————
-  ...group('mo_steward', (s) => means(s) && has$(s, 1500), [
+  ...group('mo_steward', (s) => means(s) && manor(s) && has$(s, 1500), [
     { id: 'fo_mt_boy', p: 1, image: '🧮', title: 'The Boy Has Found a Mistake', place: 'desk', after: ['fo_mt_plan', 'fo_mt_rich'],
       text: (_s, c) => `He sweeps the floor, and he can add upside down. Your steward has lost ${den(sum(c, 200))}, he says, and always on the ninth.`,
       opts: [sure('Give the boy the keys.', (s, c) => { keep(s, 'a slave boy who can count'); later(s, 'fo_mt_plan', 5); return j('He sleeps with them under his cheek', coin(s, c, 200)); }),
