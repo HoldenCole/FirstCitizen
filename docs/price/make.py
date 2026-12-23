@@ -17,5 +17,6 @@ slim = [{'n': r['build'], 'p': [r[b]['pay'] for b in B], 'g': r['same_buyers_gav
 page = open(D + '/page.html').read(); a, z = mean(R[0], 'pay'), mean(R[-1], 'pay')
 page = page.replace('/*DATA*/', json.dumps(slim)).replace('{{FIRST}}', usd(a)).replace('{{LAST}}', usd(z)).replace('{{TREND}}', usd(trend[-1])).replace('{{WAS}}', usd(R[-1]['same_buyers_gave_it'])).replace('{{BEFORE}}', R[-1]['before']).replace('{{LASTNAME}}', R[-1]['build']).replace('{{FIRSTNAME}}', R[0]['build'])
 page = page.replace('{{CHANGE}}', gain(R[-1]))
+page = page.replace('{{UP}}', gain(R[-1]).replace('+', '')).replace('{{B20}}', f"{mean(R[-1], 'buy_at_20'):.0f}%")
 page = page.replace('{{B10}}', f"{mean(R[-1], 'buy_at_10'):.0f}%").replace('{{A10}}', f"{mean(R[0], 'buy_at_10'):.0f}%").replace('{{RF}}', f"{mean(R[-1], 'refund'):.0f}%").replace('{{RA}}', f"{mean(R[0], 'refund'):.0f}%")
 open(D + '/index.html', 'w').write(page); print('\n'.join(rows))

@@ -8,6 +8,8 @@ Keep going without asking, for at least twelve cycles. One cycle:
 4. **Three passes of fixing and improving** on what the ratings say, worst first.
 5. Full suite, sim after gameplay changes, release, one push. Then a brand new cycle.
 
+**The target (the user, 23 December 2026):** the game will probably be listed at $20 next year. Aim for a value above $50 to buyers, with a high share who would buy at $20 and a low refund rate. At cycle 7: trend $23.50, price named $18.67, 34% would buy at $19.99, 9% would ask for a refund. Working marks for the last two, set by the lead: 70% or more, and 5% or less.
+
 Balance tuning stays on hold. Keep pushes few (each can send an email). It is an RPG, not a strategy game.
 
 The user has approved keeping `main` current: after each finished cycle push the same commit to `main` too.
