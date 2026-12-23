@@ -189,8 +189,8 @@ describe('the turning points', () => {
     X(s).opinion = 0;
     expect(owesEither(s)).toBe('');
     s.sflags.dynastOf = 'x1'; s.flags.dynastLedger = -2;
-    expect(owesEither(s)).toContain('you owe him 2');
-    expect(EVENTS.civil_war.text(s, {})).toContain('you owe him 2');
+    expect(owesEither(s)).toContain('you owe him two good turns');
+    expect(EVENTS.civil_war.text(s, {})).toContain('you owe him two good turns');
   });
 });
 
