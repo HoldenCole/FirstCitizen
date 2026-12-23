@@ -68,7 +68,7 @@ function lose(s: GameState): string {
 const EV: Record<string, EventDef> = {
   pm_race: {
     id: 'pm_race', image: '🏛', title: () => 'The Chief Priesthood Is Vacant',
-    valid: (s) => !s.magistrates.pontifex_maximus?.some((id) => s.people[id]?.alive), // the tribes may have chosen in the meantime
+    valid: (s) => !s.magistrates.pontifex_maximus?.some((id) => s.people[id]?.alive) && !!player(s).senator && !player(s).exiled && s.player.inRome, // the tribes may have chosen in the meantime
     text: (s) => {
       const rv = pmRivals(s);
       return `The Pontifex Maximus is dead. The chief priesthood of Rome, held for life, goes to whoever the tribes choose. ${rv.length ? `${rv.map((p) => `${shortName(p)} (dignitas ${p.dignitas})`).join(' and ')} have already declared.` : ''} Your own chance as things stand: ${pct(pmChance(s, false))}. If you stake everything on it, buying every tribe that can be bought: ${pct(pmChance(s, true))}.`;

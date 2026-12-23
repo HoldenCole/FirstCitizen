@@ -5,6 +5,7 @@ import type { ArcState, GameState, Person } from './types';
 import { addYears, age, log, player, shortName, yearLabel } from './util';
 import { exileTerm, postedAway, quitService, settleExile } from './exsiliumState';
 import { triumviriAwait } from './triumviri';
+import { onIdesRoad } from './timeline';
 
 export interface ArcStage {
   /** the year and month the scene is seen */
@@ -64,7 +65,7 @@ const ord = (y: number, m: number) => y * 12 + m;
 
 /** In Rome, with no service that keeps him elsewhere. A post of Caesar's in the city itself does not: his lictor, the
  *  water commissioner and the prefect of the watch are at home (R570). */
-export const homeNow = (s: GameState): boolean => s.player.inRome && !postedAway(s) && !player(s).exiled;
+export const homeNow = (s: GameState): boolean => s.player.inRome && !postedAway(s) && !player(s).exiled && !onIdesRoad(s);
 /** An adult in Rome, free to act: the usual test for being there. */
 export function inTheCity(s: GameState): boolean {
   const pc = player(s);

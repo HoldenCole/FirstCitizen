@@ -59,7 +59,7 @@ const patron = (s: GameState): string => s.sflags.humPatronus ?? 'the man on the
 const short = (name: string): string => name.split(' ').slice(-1)[0];
 /** A freedman of the household carries the name of the emperor who freed him, so he is a reign or two older than his master. */
 export function householdName(s: GameState): string {
-  const nomen = s.year < 41 ? 'Tiberius Julius' : s.year < 80 ? 'Tiberius Claudius' : s.year < 138 ? 'Titus Flavius' : s.year < 180 ? 'Publius Aelius' : 'Marcus Aurelius';
+  const nomen = s.year < 14 ? 'Gaius Julius' : s.year < 41 ? 'Tiberius Julius' : s.year < 80 ? 'Tiberius Claudius' : s.year < 138 ? 'Titus Flavius' : s.year < 180 ? 'Publius Aelius' : 'Marcus Aurelius';
   const name = pick(['Epaphroditus', 'Onesimus', 'Narcissus', 'Abascantus', 'Callistus'].filter((x) => x !== 'Epaphroditus' || s.year > 100), seed(s));
   // Claudius' own secretaries are not to be met again: another common name of the household stands for theirs
   return `${nomen} ${nomen === 'Tiberius Claudius' ? ({ Narcissus: 'Hermes', Callistus: 'Felicio' } as Record<string, string>)[name] ?? name : name}`;
@@ -209,7 +209,7 @@ const EV: Record<string, EventDef> = {
     text: () => { return `Caesar takes your arm and walks you the length of the colonnade, out of hearing. The whole reception watches you go.\n\n"Every man in that room has asked me for something," he says. "You come, and you say good morning, and you go home to that street of yours. I have begun to wonder what is wrong with you. Ask."`; },
     options: [
       { label: 'Ask for the gold ring.', blocked: (s) => (s.flags.equestrian || player(s).senator ? 'You have it already.' : !isCitizen(s) ? 'For Roman citizens.' : null), hint: () => `You are a knight of Rome, though you have not a knight's fortune: dignitas ${sgn(HUM.ringDig)}, and a knight's posts are open to you; his opinion ${sgn(HUM.ringCaesar)}`,
-        effect: (s) => { s.flags.equestrian = 1; return fx.join('He looks at your hand for a moment, as if to see whether it would fit. "They will hate it," he says, nodding at the room, and he seems to like the thought. The ring is sent the next day. You wear it to the bakery', fx.dignitas(s, HUM.ringDig), caesar(s, HUM.ringCaesar, 'He gave you the gold ring')); } },
+        effect: (s) => { s.flags.equestrian = 1; return fx.join('He looks at your hand for a moment, as if to see whether it would fit. "They will hate it," he says, nodding at the room, and he does not smile. You have asked for the one thing that he had hoped you would not. The ring is sent the next day. You wear it to the bakery', fx.dignitas(s, HUM.ringDig), caesar(s, HUM.ringCaesar, 'He gave you the gold ring')); } },
       { label: 'Ask for the best place a man like you can have.', hidden: (s) => !!s.player.post || !bestPlace(s), blocked: (s) => (s.player.post ? 'You have a place already.' : bestPlace(s) ? null : 'There is no place open to you.'), hint: (s) => { const id = bestPlace(s); return id ? `${placeHint(id)}; his opinion ${sgn(HUM.purseCaesar)}` : 'No place is open to you'; },
         effect: (s) => fx.join('"Is that all?" he says, and tells a secretary, and the secretary tells another man, who finds that the place fell empty this morning', takePost(s, bestPlace(s)!), caesar(s, HUM.purseCaesar, 'He gave you a place')) },
       { label: 'Ask for money.', hint: () => `+${n0(HUM.purse)} denarii; his opinion ${sgn(HUM.purseCaesar)}`,

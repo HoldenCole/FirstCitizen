@@ -66,8 +66,9 @@ const DAY: Record<string, [number, number]> = {
   tabulae: [-82, 11], cicero: [-58, 2], idus: [-44, 2], tresviri: [-43, 11], actium: [-30, 7],
 };
 const heardAtHome = (s: GameState, k: string): boolean => {
-  const from = s.flags.exsExileAt, d = k === 'caesar' ? absMonth(s) - (s.flags.cwMonths ?? 0) : DAY[k] ? DAY[k][0] * 12 + DAY[k][1] : undefined;
-  return from !== undefined && d !== undefined && from > d;
+  // an army's camp hears the great days as they come: what fell while he was in one is no news to him afterwards (R601)
+  const from = Math.max(s.flags.exsExileAt ?? -1e9, s.flags.orbisCamp ?? -1e9), d = k === 'caesar' ? absMonth(s) - (s.flags.cwMonths ?? 0) : DAY[k] ? DAY[k][0] * 12 + DAY[k][1] : undefined;
+  return d !== undefined && from > d;
 };
 /** He fled Rome because his own name was on Sulla's list (engine/republicBeats.ts): no copy of it can surprise him. */
 const listed = (s: GameState): boolean => s.sflags.proscribed === s.playerId || s.sflags.exsAt === 'town:the camp of Sertorius';
@@ -193,6 +194,7 @@ const endFather = (s: GameState, out: string): string => { clearOldHead(s); retu
 /** Wired into turn.ts after exsiliumMonthly. No dice. */
 export function orbisMonthly(s: GameState): void {
   const pc = player(s);
+  if (!s.gameOver && inExileCamp(s)) s.flags.orbisCamp = absMonth(s);
   if (s.gameOver || !pc.alive || s.pending.length) return;
   const now = absMonth(s), old = oldHead(s);
   if (old?.exiled && now - (s.flags.paterEpistAt ?? now) >= 20 && (s.flags.paterEpistN ?? 0) < FATHER.length) {

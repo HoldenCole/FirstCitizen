@@ -11,16 +11,19 @@ import { isWard } from './childState';
 import { newToRome } from './house';
 import { isFreedman } from './libertusState';
 import { byWar } from './throneRoad';
-import { age, player, yearLabel } from './util';
+import { inRomeNow, stateEnemy } from './presence';
+import { age, player, wearsPurple, yearLabel } from './util';
 
 const now = (s: GameState): number => s.stats.monthsPlayed;
 const pack = (m: Mark | undefined): string => (m ? `${m.pid}|${m.name}|${m.f ? 'f' : 'm'}|${m.t}` : '');
 export interface Packed { pid: string; name: string; f: boolean; t: string }
 export const unpack = (x: unknown): Packed | undefined => { const [pid, name, f, t] = String(x ?? '').split('|'); return t ? { pid, name, f: f === 'f', t } : undefined; };
 
+/** He can be met in the street this month: alive, in Rome, and not the man who rules it (R601). */
+const aboutTown = (s: GameState, id: string): boolean => { const p = s.people[id]; return !p || (inRomeNow(s, p) && !wearsPurple(s, p) && !stateEnemy(s, p)); };
 /** Those who come into it from outside his own house: the one he did most for, and the one he did most against. */
 export function pair(s: GameState): Ctx {
-  const m = marks(s), wife = wifeNow(s)?.id, near = (x: Mark) => x.pid !== wife && !player(s).childrenIds.includes(x.pid) && x.pid !== player(s).motherId;
+  const m = marks(s), wife = wifeNow(s)?.id, near = (x: Mark) => aboutTown(s, x.pid) && x.pid !== wife && !player(s).childrenIds.includes(x.pid) && x.pid !== player(s).motherId;
   const best = m.best.find(near), worst = m.worst.find((x) => near(x) && x.pid !== best?.pid);
   return { ...(best ? { b: pack(best) } : {}), ...(worst ? { w: pack(worst) } : {}) };
 }

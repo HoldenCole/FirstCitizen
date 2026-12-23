@@ -9,7 +9,8 @@ import { termLeft } from './romanYear';
 import { isCitizen } from './citizenState';
 import { factionName } from './factionNames';
 import type { GameState, Person, Soldier } from './types';
-import { enemyHere } from './soldierState';
+import { enemyHere, leaveCamp } from './soldierState';
+import { sullaOutlawed } from './sullaAway';
 import { EVENTS, type EventDef } from './events';
 import { PROVINCES } from '../data/world';
 import { chance, clamp, pick, shuffle } from './rng';
@@ -262,7 +263,7 @@ function spoils(s: GameState): number {
 // ——— winter: offers that can make a career ———
 function otherWarGeneral(s: GameState, sol: Soldier): { gen: Person; province: string } | undefined {
   const govs = npcGovernors(s);
-  const options = shuffle(s, s.world.wars.filter((w) => w.province !== sol.province && govs[w.province]?.alive && !(w.hist === 'social' && keptFromItaly(s))));
+  const options = shuffle(s, s.world.wars.filter((w) => w.province !== sol.province && govs[w.province]?.alive && !sullaOutlawed(s, govs[w.province]) && !(w.hist === 'social' && keptFromItaly(s))));
   const great = options.find((w) => w.hist) ?? options[0];
   return great ? { gen: govs[great.province], province: great.province } : undefined;
 }
@@ -303,6 +304,7 @@ const offers: Record<string, EventDef> = {
     options: [
       { labelFn: (s, c) => `Follow ${shortName(s.people[String(c.gen)])} to ${provName(String(c.province))}.`, label: 'Follow him.', hint: () => 'He becomes your general and patron (his opinion +10); officers\' regard at least 50; bond −15 for the century you leave; your tentmates come with you', effect: (s, c) => {
         const sol = s.player.soldier!; const g = s.people[String(c.gen)];
+        leaveCamp(s);
         sol.province = String(c.province); sol.patronId = g.id; sol.regard = Math.max(sol.regard, 50); sol.bond = clamp(sol.bond - 15, 0, 100);
         noteJourney(s, sol.province, 'ranks'); // the map of a life (engine/iterVitae.ts), as a legion's own march is
         // the men you chose at the levy stay the men in your tent: only a scene parts you (engine/contubernales.ts)
@@ -320,7 +322,7 @@ const offers: Record<string, EventDef> = {
     // a cohort of the auxilia, or a wing of the allies, for a man who is not a citizen: no legion would have him
     text: (s) => `The ${isCitizen(s) ? 'legion' : s.player.soldier?.unit === 'ala' ? 'wing of the allies' : 'cohort'} with the most battle honours in the army is short of men. Its centurions want proven soldiers. Its men fight more and are noticed more, but nobody there knows your name yet.`,
     options: [
-      { label: 'Transfer.', hint: () => '+1 renown in every fight from now on; officers\' regard falls to 35', effect: (s) => { const sol = s.player.soldier!; sol.crack = true; sol.regard = Math.min(sol.regard, 35); return 'You join the veterans. Renown +1 a fight; you must win your officers\' regard again.'; } },
+      { label: 'Transfer.', hint: () => '+1 renown in every fight from now on; officers\' regard falls to 35', effect: (s) => { const sol = s.player.soldier!; leaveCamp(s); sol.crack = true; sol.regard = Math.min(sol.regard, 35); return 'You join the veterans. Renown +1 a fight; you must win your officers\' regard again.'; } },
       { label: 'Stay where you are known.', hint: () => 'Nothing', effect: () => 'You stay.' },
     ],
   },
@@ -370,7 +372,7 @@ function tribuneSeason(s: GameState): void {
 /** Up to three armies in the field for a military tribune to choose between, or null if there is no war. */
 export function tribuneChoiceCtx(s: GameState): Record<string, string | number> | null {
   const govs = npcGovernors(s);
-  const wars = s.world.wars.filter((w) => govs[w.province]?.alive && !govs[w.province].exiled);
+  const wars = s.world.wars.filter((w) => govs[w.province]?.alive && !govs[w.province].exiled && !sullaOutlawed(s, govs[w.province]));
   if (!wars.length) return null;
   const picks = shuffle(s, [...wars]).slice(0, 3);
   const ctx: Record<string, string | number> = {};

@@ -14,6 +14,7 @@ import { fastiMen } from './fasti';
 import { pollYear } from './romanYear';
 import { addOpinion, addRelation, addYears, lawEnacted, log, newId, player, shortName, stat, addStanding, kinSenators, yearLabel, yearsBetween, wearsPurple, isPrinceps } from './util';
 import { npcGovernors } from './provstate';
+import { inRomeNow, stateEnemy } from './presence';
 import { OFFICES } from '../data/offices';
 import { followers } from './followingState';
 import { SEAT_BY_ID, drawSeat, exileAt, exileTerm, quitService, setExileTerm, settleExile } from './exsiliumState';
@@ -342,7 +343,8 @@ export function sentenceWords(s: GameState, years: number): string {
 export function benches(s: GameState): { forYou: Person[]; against: Person[] } {
   const t = s.player.trial;
   if (!t || t.playerRole !== 'defendant') return { forYou: [], against: [] };
-  const ok = (p: Person | undefined): p is Person => !!p?.alive && !p.exiled && p.id !== t.prosecutorId && p.gender === 'm';
+  const ok = (p: Person | undefined): p is Person => !!p?.alive && !p.exiled && p.id !== t.prosecutorId && p.gender === 'm'
+    && !wearsPurple(s, p) && inRomeNow(s, p) && !stateEnemy(s, p); // men who can be sitting there this month (R601)
   const bs = s.player.bonds ?? [];
   const forYou = [...new Set([...bs.filter((b) => b.broken === undefined && b.kind !== 'gratia' && b.kind !== 'fides').map((b) => b.pid), ...followers(s).map((p) => p.id)])].map((id) => s.people[id]).filter(ok).filter((p) => !kinOfFoe(s, p)).filter((p) => p.opinion >= 0); // your following comes too (engine/following.ts)
   const against = [...new Set(bs.filter((b) => b.broken !== undefined).map((b) => b.pid))].map((id) => s.people[id]).filter(ok).filter((p) => p.opinion < 0 && !forYou.includes(p));

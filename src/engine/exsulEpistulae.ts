@@ -6,6 +6,7 @@ import { EVENTS, type EventDef } from './events';
 import { LAST_LETTERS, LETTERS, REPLIES, STUDY, type LetterT, type Writer } from '../data/exsulEpistulae';
 import { condemned, condemner, recallFriends } from './exsilium';
 import { exileTown } from './exsiliumState';
+import { absMonth } from './courts';
 import { imperialNames } from './factionNames';
 import { OFFICES } from '../data/offices';
 import { struckOnIdes } from './idesHand';
@@ -66,7 +67,7 @@ const called = (w: Writer, p?: Person): string => (w === 'wife' ? `your wife, ${
 /** The next letter: who writes, which of his letters it is, and the news. No dice. */
 export function letterCtx(s: GameState): Ctx {
   const done = read(s), n = done.length;
-  const can = (w: Writer): number => (w !== 'steward' && !writerOf(s, w) ? -1 : LETTERS[w].findIndex((_x, i) => !done.includes(`${w}${i}`) && !(w === 'child' && i === 0 && age(s, writerOf(s, w)!) >= SCHOOL_ENDS)));
+  const can = (w: Writer): number => (w !== 'steward' && !writerOf(s, w) ? -1 : LETTERS[w].findIndex((_x, i) => !done.includes(`${w}${i}`) && !(w === 'friend' && i === 0 && absMonth(s) - (s.flags.exsExileAt ?? -1e6) < 24) && !(w === 'child' && i === 0 && age(s, writerOf(s, w)!) >= SCHOOL_ENDS)));
   const w = ORDER.map((_x, i) => ORDER[(n + i) % ORDER.length]).find((x) => can(x) >= 0) ?? ORDER.map((_x, i) => ORDER[(n + i) % ORDER.length]).find((x) => x === 'steward' || writerOf(s, x))!;
   const i = can(w), p = w === 'steward' ? undefined : writerOf(s, w), had = tokens(s), first = s.sflags.epistNova === undefined;
   // on the day he left he knew who was married to whom, and where there was war

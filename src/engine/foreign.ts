@@ -34,7 +34,7 @@ import { exteriOf, exterus, isHouseFriend, knowExterus, plainName, recordsNamed 
 import { paxHolds } from './paxSenatus';
 import { bornOf, diesOf } from './senectus';
 import { awayInYear, caesarAway as onTheRoad } from '../data/itinera';
-import { actsAsHistory, caesarsWar, ruler } from './timeline';
+import { actsAsHistory, caesarsWar, heirsHistory, ruler } from './timeline';
 import { fastiOnRails } from './fasti';
 import { accessionRegard } from './regisMors'; // what a new reign does to the court's regard for your house (R462)
 import { caesarAbroad as roadWhere, onCaesarsRoad } from './comitatus';
@@ -420,6 +420,7 @@ function worldNews(s: GameState): void {
     const ok = (held ? !s.foreign?.[def.id]?.gone : stands(s, def))
       && (!n.needs || (Object.values(s.people).some((p) => p.alive && p.hist === n.needs) && actsAsHistory(s, n.needs)))
       && !(n.caesarsWar && !caesarsWar(s))
+      && !(n.heirs && !heirsHistory(s))
       && reignsNow(s, n) // news of a reigning man's fate (Valerian at Edessa) only while he reigns
       && !(n.notPrinceps && s.princepsId === s.playerId)
       // a line in which Caesar acts needs a Caesar: none while the Republic stands, nor before Augustus' settlement (R526)

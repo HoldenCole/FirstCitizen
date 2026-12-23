@@ -181,6 +181,15 @@ export function idesCame(s: GameState): boolean {
 }
 /** Caesar marched, and was beaten (engine/era.ts endCivilWar): the Republic has its own history from then on. */
 export const caesarLost = (s: GameState): boolean => s.flags.hg_salva !== undefined;
+/** The years after the Ides are history's in this game: Caesar won his war (or has not fought it yet), and from April of
+ *  44 BC on he was murdered on the day. Where he lost it, or lived, there is no war of his heirs, no Antony in the East,
+ *  no Octavian with his name and no Augustus, and nothing dated that rests on them is told (R601). */
+export const heirsHistory = (s: GameState): boolean => !caesarLost(s) && (s.year < -44 || (s.year === -44 && s.month < 3) || idesCame(s));
+/** He held a post abroad that was Caesar's to give, and has started for home (engine/triumviri.ts idesFallen): until he is
+ *  there the days after the Ides reach him on the road, as news (R601). */
+export const onIdesRoad = (s: GameState): boolean => s.flags.idesRoad !== undefined && s.year * 12 + s.month < s.flags.idesRoad;
+/** Men whose deeds after the Ides are history's only as Caesar's heirs. */
+const HEIRS = new Set(['antony', 'octavian', 'agrippa']);
 /** Men whose told deaths belong to a war or a proscription that this game may never have had. */
 const DEATH_NEEDS: Record<string, (s: GameState) => boolean> = {
   pompey: caesarsWar, pompey_m: caesarsWar, cato: caesarsWar,
@@ -201,6 +210,7 @@ export function toldDeathHolds(s: GameState, p: Person): boolean {
  *  contradicts it), or he is alive and free; and, in the Republic's years, no man holds Rome off history's course but
  *  he (a consul's deeds do not happen while Princeps Pompey rules). Pure. */
 export function actsAsHistory(s: GameState, key: string): boolean {
+  if (HEIRS.has(key) && !heirsHistory(s)) return false;
   if (!known(s, key)) return true;
   if (!isFree(s, key)) return false;
   if (s.year < -27) { const r = offScriptRuler(s); if (r && r.hist !== key) return false; }

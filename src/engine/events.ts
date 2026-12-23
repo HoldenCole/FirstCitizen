@@ -347,6 +347,7 @@ const ASSASSIN_OPEN: Opening[] = [
 ];
 /** a captive of the enemy (engine/captivitas.ts captive, read here without importing it) */
 const heldCaptive = (s: GameState) => !!s.sflags.capt && s.sflags.captId === s.playerId;
+const inExileTown = (s: GameState) => !!player(s).exiled && !inExileCamp(s);
 const abroadFree = (s: GameState) => !s.player.inRome && !player(s).exiled && !s.player.soldier && !heldCaptive(s);
 const OMEN_OPEN: Opening[] = [
   // at home in Rome
@@ -370,15 +371,18 @@ const OMEN_OPEN: Opening[] = [
   { ok: (s) => !s.player.inRome && !player(s).exiled && !!s.player.soldier && !heldCaptive(s), text: () => 'An eagle circles the camp three times and settles on the rampart above your tent. The whole cohort saw it, and by evening every man in the legion is looking at you.' },
   { ok: (s) => !s.player.inRome && !player(s).exiled && !!s.player.soldier && !heldCaptive(s), text: () => 'Lightning splits the post your century\'s standard leans on, and leaves the standard untouched. The men will talk of nothing else for a week.' },
   { ok: (s) => heldCaptive(s), text: () => 'In the yard where you are held, an eagle drops a hare at your feet. Your guards step back from you and make signs against the evil eye.' },
+  // in an army's camp, with his name on a list in Rome
+  { ok: inExileCamp, text: () => 'Lightning splits a tent-pole two tents from yours, and leaves the man who was asleep under it asleep. By noon there is nobody in the camp who has not been to look at him.' },
+  { ok: inExileCamp, text: () => 'An eagle settles on the rampart of the camp above your tent, and sits there all day, looking towards Italy.' },
   // in exile
-  { ok: (s) => !!player(s).exiled, text: () => 'Lightning strikes the roof of the house you rent in exile. Your few slaves are sure the gods are speaking to you.' },
-  { ok: (s) => !!player(s).exiled, text: () => 'An eagle settles on the roof of your house in exile and sits there all day, looking towards Italy.' },
-  { ok: (s) => !!player(s).exiled, text: () => 'A swarm of bees settles on the lintel of your door in exile. The townsfolk come to stare.' },
-  { ok: (s) => !!player(s).exiled, text: () => 'The well in your yard has turned as red as wine, overnight. It is clear again by noon. The slave who drew the bucket says that it was warm.' },
-  { ok: (s) => !!player(s).exiled, text: () => 'A mule has given birth at the inn. There are people walking in from the villages to see it, and they all want to know from you what it means at Rome when that happens.' },
-  { ok: (s) => !!player(s).exiled, text: () => 'You find a snake asleep in the toga that you had not taken out of the chest since you came. It is in the folds, where the arm goes. It is in no hurry.' },
-  { ok: (s) => !!player(s).exiled, text: () => 'There was a ring round the sun at midday, and two smaller suns in the ring. It was as quiet as a house where somebody is ill. The dogs lay down.' },
-  { ok: (s) => !!player(s).exiled, text: () => 'Your household gods have fallen on their faces in the night, all three of them, towards the door. Nothing else on the shelf has moved, not even the salt.' },
+  { ok: inExileTown, text: () => 'Lightning strikes the roof of the house you rent in exile. Your few slaves are sure the gods are speaking to you.' },
+  { ok: inExileTown, text: () => 'An eagle settles on the roof of your house in exile and sits there all day, looking towards Italy.' },
+  { ok: inExileTown, text: () => 'A swarm of bees settles on the lintel of your door in exile. The townsfolk come to stare.' },
+  { ok: inExileTown, text: () => 'The well in your yard has turned as red as wine, overnight. It is clear again by noon. The slave who drew the bucket says that it was warm.' },
+  { ok: inExileTown, text: () => 'A mule has given birth at the inn. There are people walking in from the villages to see it, and they all want to know from you what it means at Rome when that happens.' },
+  { ok: inExileTown, text: () => 'You find a snake asleep in the toga that you had not taken out of the chest since you came. It is in the folds, where the arm goes. It is in no hurry.' },
+  { ok: inExileTown, text: () => 'There was a ring round the sun at midday, and two smaller suns in the ring. It was as quiet as a house where somebody is ill. The dogs lay down.' },
+  { ok: inExileTown, text: () => 'Your household gods have fallen on their faces in the night, all three of them, towards the door. Nothing else on the shelf has moved, not even the salt.' },
 ];
 
 /** Where a letter from home finds the head of the house (as household.ts says of a son's coming of age). */
@@ -482,7 +486,7 @@ function playerHouseHadConsul(s: GameState): boolean {
 /** the merchant's cargo, by the age: wine for free Gaul in the Republic, eastern luxuries under the emperors */
 function cargo(s: GameState): { what: string; wreck: string } {
   return vary(s, [
-    s.year < -50 ? { what: 'a cargo of Campanian wine for Gaul, where a single amphora buys a slave', wreck: 'off Corsica' } : { what: 'a cargo of Gallic pottery and Baetican oil for the legions on the Rhine', wreck: 'in the Bay of Biscay' },
+    s.year < -12 ? { what: 'a cargo of Campanian wine for Gaul, where a single amphora buys a slave', wreck: 'off Corsica' } : { what: 'a cargo of Gallic pottery and Baetican oil for the legions on the Rhine', wreck: 'in the Bay of Biscay' },
     { what: 'a hold of Alexandrian linen and papyrus for the shops of Puteoli', wreck: 'in the straits off Sicily' },
     { what: 'jars of Spanish fish sauce from Gades, which the dinner tables of Rome cannot get enough of', wreck: 'off the Balearic islands' },
     s.year >= 1 ? { what: 'pepper and silk, bought from the Indian ships at a Red Sea port and carried across the desert to the Nile', wreck: 'in a storm off Crete' } : { what: 'Chian wine and Coan silk from the Aegean islands', wreck: 'off Cape Malea' },

@@ -1,5 +1,6 @@
 import { beginThrone, throneScenes } from './throneRoad';
 import { isWard } from './childState';
+import { isCitizen } from './citizenState';
 import { figureOf } from '../data/contemporaries';
 import { ACCESSION_NOTICE, CALLED_CAESAR, CALLED_JULIAN } from '../data/imperium';
 import { noAugustus } from './annus337';
@@ -11,9 +12,10 @@ import { killPerson, highestTitle, playerDies } from './family';
 import { senateSize } from './senate';
 import { provinceNameIn } from '../data/world';
 import { purpleMonthly, settlePurple, PURPLE_FROM } from './purple';
+import { consulsAfresh } from './elections';
 import { triumviriMonthly, triumviriRule } from './triumviri';
 import { fastiOnRails } from './fasti';
-import { figure, historicalRuler, isFree, offScriptRuler, risingHere, timelineMonthly } from './timeline';
+import { caesarLost, figure, historicalRuler, isFree, offScriptRuler, risingHere, timelineMonthly } from './timeline';
 
 export const ERA_NAMES: Record<GameState['era'], string> = {
   republic: 'The Republic',
@@ -34,7 +36,8 @@ export function checkEra(s: GameState): void {
   if (s.era === 'republic' && w.stability < 33) {
     s.era = 'crisis';
     log(s, 'THE REPUBLIC IS IN CRISIS. Order is breaking down; ambitious men begin to look to their legions.', 'bad');
-    s.pending.push({ eventId: 'crisis_begins', ctx: {} });
+    // it asks a citizen where he stands: a man in exile, and one whom Rome has not made its own, read of it (R601)
+    if (!player(s).exiled && isCitizen(s)) s.pending.push({ eventId: 'crisis_begins', ctx: {} });
   } else if (s.era === 'crisis' && triumviriRule(s)) {
     // Caesar's heirs hold the state between them until Alexandria: no concord, and no other man's march
   } else if (s.era === 'crisis' && w.stability > 52) {
@@ -310,7 +313,7 @@ export function endCivilWar(s: GameState, rebelWon: boolean): void {
     if (rebelId === s.playerId) {
       s.pending.push({ eventId: 'rubicon_lost', ctx: {} });
     } else {
-      log(s, `The rebellion of ${shortName(rebel)} is crushed. His head is displayed on the Rostra.`, 'war');
+      log(s, `The rebellion of ${shortName(rebel)} is crushed. ${rebel.hist === 'caesar' ? 'His legions have laid down their arms, and he is dead.' : 'His head is displayed on the Rostra.'}`, 'war');
       if (rebel.hist === 'caesar') {
         // the Republic goes on without him, and from here its history is its own: free elections, and none of what his
         // murder, his heir and the Three would have brought (R584). What becomes of his men is engine/finisRei.ts.
@@ -318,7 +321,8 @@ export function endCivilWar(s: GameState, rebelWon: boolean): void {
         s.flags.fasti_drift = 1;
         s.sflags.fasti_driftWhy = `${s.year}: Caesar lost his war`;
       }
-      killPerson(s, rebel, ', executed after defeat in civil war');
+      killPerson(s, rebel, rebel.hist === 'caesar' ? ', beaten in the field, where he would not be taken' : ', executed after defeat in civil war');
+      if (rebel.hist === 'caesar') consulsAfresh(s);
       s.pending.push({ eventId: 'republic_saved', ctx: { won: playerWon ? 1 : 0, side } });
     }
   }
@@ -326,6 +330,7 @@ export function endCivilWar(s: GameState, rebelWon: boolean): void {
 
 /** The man history made Princeps about now (data/interludes.ts): the throne goes to him if he is alive and free. */
 function historicalHeir(s: GameState): Person | undefined {
+  if (caesarLost(s)) return undefined; // the line of the emperors begins with the heir of a Caesar who won
   return Object.values(s.people)
     .filter((p) => {
       const r = figureOf(p)?.reign;

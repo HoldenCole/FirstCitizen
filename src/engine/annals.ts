@@ -39,7 +39,7 @@ const NOISE = [
   /['’]s? answer comes (from|back)|answers your (?:letter|gift)|sends back .+ with (?:his|her) answer|^Your letter reaches|young man of your following|weeks before the news reaches the Senate|writes from .+ in haste:/,
   // rivals' plans, the bloc and the household's style: the day-book's matters
   /has finished what he started/, /^You promised .+, and the time has gone by/, /^Another man now leads/, /^Your household: /, /^Your opinions on the law are sought/, /\bcan get by in\b/, /^You are in debt/,
-  /^The censors elected for /, /^The vote for the /, /^The year bears the names of its consuls/, /consuls for next year/, /summer ends with no consuls elected/, /is held over: \d+ senators/, /votes .+ all the powers held by/, /^PRODIGIES\b|^Prodigies: /, /^Elected .+! You give thanks/, /: You wait for the news, like everyone else|: Wait for the news/, /opinion of you (rises|falls)/,
+  /^The censors elected for /, /^The vote for the /, /^The year bears the names of its consuls/, /consuls for next year/, /with no consuls elected/, /is held over: \d+ senators/, /votes .+ all the powers held by/, /^PRODIGIES\b|^Prodigies: /, /^Elected .+! You give thanks/, /: You wait for the news, like everyone else|: Wait for the news/, /opinion of you (rises|falls)/,
   // the Senate's housekeeping, and other men's troubles in the courts
   /is named dictator .*(?:hold|elections)/, /^The chief priest (?:has died|dies|died|is dead)/, /^The censors name (?!you).*Princeps Senatus/, /^(?!You).* chooses exile rather than face the courts/, /\blay(?:s|ing)? (?:the office down|down the office)/, /is consul for the rest of the year/,
   // the night before an election (its result is the line that counts)

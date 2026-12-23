@@ -466,10 +466,10 @@ export const DATED_NEWS: ({ id: string; year: number; month: number; kind: 'war'
  *  hears in place of two names. Keyed by the consuls' year. */
 export const NO_NAMES: Record<number, string> = {
   [-215]: 'L. Postumius Albinus is dead in Gaul with his legions before he could take office. Ti. Sempronius Gracchus will be consul from the Ides of March, and the people must vote again for his colleague.', // Livy 23.24-25, 23.31
-  [-86]: 'The summer ends with no consuls elected. Cinna is out of Rome raising an army against the men who drove him out, and no one can hold a vote.', // Appian, Civil Wars 1.65-66, 1.75
-  [-55]: 'The summer ends with no consuls elected. The tribunes forbid every day named for the vote, and Pompey and Crassus wait for the winter.', // Dio 39.27-31
-  [-53]: 'The summer ends with no consuls elected. Every candidate is accused of buying votes, and the elections are put off again.', // Cicero, To Atticus 4.17; Dio 40.17, 40.45
-  [-52]: 'The summer ends with no consuls elected. Milo and Clodius fight in the streets, and no one can hold a vote.', // Asconius 30-31 C; Dio 40.46
+  [-86]: 'The day for the elections has gone by with no consuls elected. Cinna is out of Rome raising an army against the men who drove him out, and no one can hold a vote.', // Appian, Civil Wars 1.65-66, 1.75
+  [-55]: 'The day for the elections has gone by with no consuls elected. The tribunes forbid every day named for the vote, and Pompey and Crassus wait for the winter.', // Dio 39.27-31
+  [-53]: 'The day for the elections has gone by with no consuls elected. Every candidate is accused of buying votes, and the elections are put off again.', // Cicero, To Atticus 4.17; Dio 40.17, 40.45
+  [-52]: 'The day for the elections has gone by with no consuls elected. Milo and Clodius fight in the streets, and no one can hold a vote.', // Asconius 30-31 C; Dio 40.46
   70: 'Vitellius has written down consuls for years ahead. With the legions of the East sworn to Vespasian, no one in Rome learns the names by heart.', // Suetonius, Vitellius 11
   97: 'The consuls for next year are not named yet. Domitian means to announce them himself.',
   98: 'Nerva will open next year as consul for the fourth time. He has not said who will sit beside him.',

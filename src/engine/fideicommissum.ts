@@ -31,7 +31,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Hand it all to his daughter, as you promised.', hint: () => 'Dignitas +6: men will say you are another Peducaeus',
         effect: (s) => fx.join('You go to the girl\'s mother the day the will is read, and give her the keys. The story goes round the Forum by the evening.', fx.dignitas(s, 6)) },
       { label: 'Give her half, and keep half for the trouble.', hint: () => `+${KEEP_HALF.toLocaleString()}; ${pct(KNOWN)} the bargain becomes known (dignitas −4)`,
-        effect: (s) => fx.join('You explain to the widow that the law is complicated, and that half is generous.', fx.money(s, KEEP_HALF), chance(s, KNOWN) ? fx.join('The widow tells everyone exactly how generous', fx.dignitas(s, -4)) : '') },
+        effect: (s) => fx.join('You explain to the girl\'s mother that the law is complicated, and that half is generous.', fx.money(s, KEEP_HALF), chance(s, KNOWN) ? fx.join('She tells everyone exactly how generous', fx.dignitas(s, -4)) : '') },
       { label: 'Keep it all: the law says it is yours.', hint: () => `+${ESTATE.toLocaleString()}; dignitas −10, popularity −3: men will say you are another Fadius Gallus`,
         effect: (s) => fx.join('You keep the estate. Nobody can touch you for it, and nobody will dine with you for a year.', fx.money(s, ESTATE), fx.dignitas(s, -10), fx.popularity(s, -3)) },
     ],

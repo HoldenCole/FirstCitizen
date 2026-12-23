@@ -26,6 +26,18 @@ const POMPEY: Absence[] = [
   a(-49, 0, -48, 11, 'in the East, at war with Caesar', { duty: true, foe: false }),
 ];
 
+/** The men who crossed the sea with Pompey in January and March of 49 BC and are known here by their names alone. The
+ *  consuls of the year sailed from Brundisium; Domitius Ahenobarbus held Corfinium, then Massilia, and fell at Pharsalus;
+ *  Scipio brought the legions of Syria, and after Pharsalus had the command in Africa (Caesar, Civil War 1.6-38, 3.4,
+ *  3.31-38, 3.83, 3.99-104; African War 96). Only while that war is this game's (engine/presence.ts). */
+export const WITH_POMPEY: Record<string, Absence> = {
+  'Quintus|Caecilius|Metellus Pius Scipio': a(-49, 0, -46, 3, 'with the armies against Caesar', DUTY),
+  'Lucius|Domitius|Ahenobarbus': a(-49, 0, -48, 7, 'with the armies against Caesar', DUTY),
+  'Lucius|Cornelius|Lentulus Crus': a(-49, 1, -48, 8, 'with Pompey in Greece', DUTY),
+  'Gaius|Claudius|Marcellus': a(-49, 1, -48, 7, 'with Pompey in Greece', DUTY),
+  'Publius|Cornelius|Lentulus Spinther': a(-49, 0, -48, 9, 'with Pompey in Greece', DUTY),
+};
+
 export const WHEREABOUTS: Record<string, Absence[]> = {
   // the war with Hannibal
   scipio_p: [a(-218, 5, -211, 11, 'in Spain with the legions', DUTY)],

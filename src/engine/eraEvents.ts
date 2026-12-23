@@ -85,7 +85,7 @@ function princepsLine(s: GameState, c: Record<string, unknown>): string {
     return won ? `You chose the winning side. He has friends of higher rank to reward, and ${beneathWhy(s)} is thanked, and no more.`
       : `You stood against him. But his anger is for men of rank, and ${beneathWhy(s)} is beneath it.`;
   }
-  return won ? 'You chose the winning side, and he does not forget his friends.' : against ? 'You fought against him. He has offered clemency — this time.' : 'You sat out the war. He is coolly polite.';
+  return won ? 'You chose the winning side, and he does not forget his friends.' : against ? 'You stood against him. He has offered clemency, this time.' : 'You sat out the war. He is coolly polite.';
 }
 /** How the Senate takes your part in the war it won (republic_saved). */
 function savedLine(s: GameState, c: Record<string, unknown>): string {
@@ -233,8 +233,8 @@ const ERA_EVENTS: Record<string, EventDef> = {
     id: 'crisis_begins', image: '🌩', title: () => 'The Republic in Crisis',
     text: () => 'Riots in the Forum. Tribunes murdered on the Capitol. Generals who will not lay down their commands. Old men in the Senate say the Republic has not been so close to ruin since Hannibal stood at the gates.\n\nIn times like these, men with legions behind them begin to wonder what the laws are worth. (Stability below 33: civil war becomes possible. Commanders with loyal legions may march on Rome.)',
     options: [
-      { label: 'Stand for the laws and the Senate.', hint: () => 'Optimates +6; dignitas +3', effect: (s) => fx.join(fx.standing(s, 'optimates', 6), fx.dignitas(s, 3)) },
-      { label: 'The people must be heard — reform or ruin.', hint: () => 'Populares +6; popularity +4', effect: (s) => fx.join(fx.standing(s, 'populares', 6), fx.popularity(s, 4)) },
+      { label: 'Stand for the laws and the Senate.', hint: () => 'Optimates +6; dignitas +3', effect: (s) => fx.join(player(s).senator && s.player.inRome ? '' : s.player.inRome ? 'You say so to whoever is in the shop. The man beside you has a stick under his cloak, and nods' : 'You say so aloud, a long way from the Forum. Nobody there has a better plan', fx.standing(s, 'optimates', 6), fx.dignitas(s, 3)) },
+      { label: 'The people must be heard — reform or ruin.', hint: () => 'Populares +6; popularity +4', effect: (s) => fx.join(s.player.inRome ? '' : 'You say so aloud, a long way from the Forum, and it goes home in other men\'s letters', fx.standing(s, 'populares', 6), fx.popularity(s, 4)) },
       { label: 'Watch. Wait. Prepare.', hint: () => 'Influence +6', effect: (s) => fx.influence(s, 6) },
     ],
   },
@@ -260,7 +260,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
       { label: `Join the march on Rome.`, hidden: (s) => onThrone(s), blocked: (s) => (s.player.soldier ? null : tooYoungWhy(s)), labelFn: (s) => (s.player.soldier ? 'Ask your centurion what it means for the men.' : 'Join the march on Rome.'),
         hint: (s) => (s.player.soldier ? `Your legion's side is yours: ${legionWords(s)}; officers' regard +${RANKS.askRegard}${dynastCivilHint(s, legionSide(s) ?? 'neutral')}` : `Optimates −12; populares +6; ${shortName(s.people[s.sflags.cwRebel])} +40${dynastCivilHint(s, 'rebel')}`),
         effect: (s) => { if (s.player.soldier) return ranksHour(s, 'ask'); const dl = dynastCivilWar(s, 'rebel'); s.sflags.cwSide = 'rebel'; addOpinion(s.people[s.sflags.cwRebel], 40); return fx.join('You send a man to him by the back roads, with a letter and your ring. From that hour you are his man, and if he loses, his ruin is yours', fx.standing(s, 'optimates', -12), fx.standing(s, 'populares', 6), dl); } },
-      { label: 'Retire to your villa and wait.', labelFn: (s) => (s.player.soldier ? 'Keep your head down, and go where your legion goes.' : onThrone(s) ? 'Stay on the Palatine, and let your generals fight it.' : !s.player.inRome ? 'Stay at your post, far from Italy, and wait.' : 'Retire to your villa and wait.'),
+      { label: 'Retire to your villa and wait.', labelFn: (s) => (s.player.soldier ? 'Keep your head down, and go where your legion goes.' : onThrone(s) ? 'Stay on the Palatine, and let your generals fight it.' : !s.player.inRome ? (player(s).exiled ? 'Stay where you are, and wait.' : 'Stay at your post, far from Italy, and wait.') : 'Retire to your villa and wait.'),
         hint: (s) => (s.player.soldier ? `Your legion's side is yours: ${legionWords(s)}; stress −${-RANKS.quietStress}${dynastCivilHint(s, legionSide(s) ?? 'neutral')}` : `Dignitas −5; stress −5${dynastCivilHint(s, 'neutral')}`),
         effect: (s) => { if (s.player.soldier) return ranksHour(s, 'quiet'); if (onThrone(s)) return fx.join('You read their letters by lamplight and move small pieces of wood about on a map. Nobody asks you to come', fx.dignitas(s, -5), fx.stress(s, -5)); const dl = dynastCivilWar(s, 'neutral'); s.sflags.cwSide = 'neutral'; return fx.join(s.player.inRome ? 'You have the shutters put up in the town house and go down to the country, where the news is always four days old' : 'You write to both sides, and take care that the letters say the same', fx.dignitas(s, -5), fx.stress(s, -5), dl); } },
     ],

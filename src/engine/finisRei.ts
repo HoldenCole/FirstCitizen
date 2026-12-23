@@ -361,7 +361,7 @@ day({ id: 'fin_field', at: [-48, 7], late: 5, ready: decided,
       return;
     }
     const mine = ['hg_sal_dinner', 'hg_fin_field', 'hg_fin_dinner'].find((id) => s.pending.some((e) => e.eventId === id))!;
-    holdOutcome(s, [s.year, s.month], mine, /master of Rome|is crushed|executed after defeat|flight from Pharsalus/);
+    holdOutcome(s, [s.year, s.month], mine, /master of Rome|is crushed|executed after defeat|would not be taken|nobody was elected in Caesar's camp|flight from Pharsalus/);
     if (mine === 'hg_fin_dinner') goHome(s, 2);
     // what Caesar does with a man of Pompey's is told on the field: the scene of a man who waited in Rome to hear it is not his
     if (mine === 'hg_fin_field') s.pending = s.pending.filter((e) => e.eventId !== 'npc_princeps');
@@ -378,7 +378,9 @@ day({ id: 'fin_pyre', at: [-44, 3], ready: triumviriRule, scenes: (s) => (inRome
 day({ id: 'fin_coin', at: [-44, 4], ready: triumviriRule, scenes: (s) => (posted(s) ? ['hg_fin_coin'] : []) });
 day({ id: 'fin_name', at: [-42, 1], ready: triumviriRule, scenes: (s) => (inRome(s) || posted(s) ? ['hg_fin_name'] : []) });
 day({ id: 'fin_phil1', at: [-42, 9], ready: triumviriRule, scenes: (s) => (withBrutus(s) ? ['hg_fin_phil1'] : []) });
-day({ id: 'fin_phil2', at: [-42, 10], ready: (s) => s.flags.trv_philippi !== undefined, scenes: (s) => (withBrutus(s) && [0, 2, 3].includes(marked(s, 'ampend')) ? ['hg_fin_phil2'] : []), before: () => 'id_philippi' });
+day({ id: 'fin_phil2', at: [-42, 10], ready: (s) => s.flags.trv_philippi !== undefined, scenes: (s) => (withBrutus(s) && [0, 2, 3].includes(marked(s, 'ampend')) ? ['hg_fin_phil2'] : []), before: () => 'id_philippi',
+  // the end of the day is told when it has been fought: the line, and the news of Brutus' death (R601)
+  after: (s, seen) => { if (seen) for (const m of [[-42, 9], [-42, 10]] as [number, number][]) holdOutcome(s, m, 'hg_fin_phil2', /fought Brutus and Cassius twice at Philippi|second battle at Philippi/); } });
 day({ id: 'fin_end', at: [-42, 11], ready: (s) => s.flags.trv_philippi !== undefined, scenes: (s) => (posted(s) ? ['hg_fin_draft'] : inRome(s) && marked(s, 'ampend') && marked(s, 'ampend') < 6 ? ['hg_fin_stone'] : []) });
 // the Republic without him
 day({ id: 'sal_men', at: [-48, 10], late: 6, ready: caesarLost, scenes: (s) => (inRome(s) ? ['hg_sal_men'] : []),

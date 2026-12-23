@@ -65,7 +65,7 @@ export function tresviriLine(s: GameState): string | undefined {
 }
 
 const NEWS: { id: string; year: number; month: number; text: string }[] = [
-  { id: 'ventidius', year: -43, month: 11, text: 'Publius Ventidius is consul for what is left of the year. He was led through Rome as a child among the prisoners in a triumph, and afterwards hired out mules. He was praetor until the day before.' },
+  { id: 'ventidius', year: -43, month: 11, text: 'The new consul Publius Ventidius was led through Rome as a child among the prisoners in a triumph, and afterwards hired out mules. He was praetor until the day before.' },
   { id: 'balbus', year: -40, month: 11, text: 'The Three have turned the consuls out with a few days of the year to run, and put in two others. One of them is Lucius Cornelius Balbus, who was born at Gades. No man born outside Italy was ever consul before.' },
   { id: 'ahead', year: -39, month: 5, text: 'Antony and Caesar have written down the consuls for eight years to come. There are to be several pairs to a year. Some of the men on the list have asked to have it in writing.' },
   { id: 'sixtyseven', year: -38, month: 10, text: 'There have been sixty-seven praetors this year, one after another. A boy was chosen quaestor too, and put on the toga of manhood the day after.' },

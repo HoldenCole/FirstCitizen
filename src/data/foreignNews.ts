@@ -30,6 +30,9 @@ export interface ForeignNews {
   notPrinceps?: boolean;
   /** the line belongs to Caesar's civil war: not heard in a game where he never marched (engine/timeline.ts caesarsWar) */
   caesarsWar?: boolean;
+  /** the line rests on Caesar's murder and his heirs (Antony's East, Augustus' Rome): not heard where he lost his war or
+   *  outlived the Ides (engine/timeline.ts heirsHistory) */
+  heirs?: true;
   /** a man of the game (his `hist` key) who must hold the throne for the line to be true (Valerian taken at Edessa) */
   reigns?: string;
   /** the great war's beat the line follows (data/histwars.ts): while that war burns and the beat has not come, the line
@@ -143,36 +146,36 @@ export const FOREIGN_NEWS: ForeignNews[] = [
   // Philippi and led the Parthians over the Euphrates with Pacorus while Antony was in Egypt; Decidius Saxa, Antony's
   // legate in Syria, was beaten, lost Apamea and Antioch, and was killed in Cilicia; Labienus overran Cilicia and Asia
   // (Dio 48.24.4–26.5; Plutarch, Antony 30.1–2; Velleius 2.78.1; Livy, Periochae 127; Florus 2.19.4)
-  { id: 'pacorus_syria', year: -40, month: 2, power: 'parthia', kind: 'war', party: 'rome', attitude: -15, might: 5, notIn: 'syria',
+  { id: 'pacorus_syria', heirs: true, year: -40, month: 2, power: 'parthia', kind: 'war', party: 'rome', attitude: -15, might: 5, notIn: 'syria',
     text: 'News from the East: the Parthians have crossed the Euphrates in force under Pacorus, the king\'s son, and with them Quintus Labienus, a Roman whom Brutus and Cassius sent to ask the Parthian king for help and who stayed at his court after Philippi. Decidius Saxa, the governor of Syria, has been beaten and killed, Antioch and Apamea are in their hands, and Labienus has crossed the Taurus into Asia.' },
   // Pacorus' men take Jerusalem for Antigonus, son of Aristobulus II; Hyrcanus II is carried off and maimed so that he
   // can never be high priest, Phasael dies, and Herod escapes by night and leaves his family at Masada, in the summer of
   // 40 BC (Josephus, Antiquities 14.330–369; Jewish War 1.248–273; Dio 48.26.2). Herod's crowning at Rome that winter is
   // engine/romeVisitors.ts vis_herod.
-  { id: 'antigonus_jerusalem', year: -40, month: 6, power: 'judaea', kind: 'war', party: 'rome', attitude: -10,
+  { id: 'antigonus_jerusalem', heirs: true, year: -40, month: 6, power: 'judaea', kind: 'war', party: 'rome', attitude: -10,
     text: 'The Parthians have taken Jerusalem and made Antigonus, the son of Aristobulus, king and high priest of the Jews. They carried off old Hyrcanus a prisoner, and Antigonus cut off his ears, for a man with a blemish may not be high priest. Herod\'s brother Phasael is dead; Herod himself got away by night and has left his family in the fortress of Masada.' },
   // Canidius Crassus, whom Antony had left in Armenia, beat King Pharnabazus of the Iberians, then marched with him into
   // Albania and beat the Albanians and their king Zober and won them over, before Antony's Parthian march of 36 BC (Dio
   // 49.24.1; Plutarch, Antony 34). Antony must be alive for his general to be his.
-  { id: 'zober', year: -36, month: 3, power: 'albania', kind: 'war', party: 'rome', also: ['caucasus'], needs: 'antony',
+  { id: 'zober', heirs: true, year: -36, month: 3, power: 'albania', kind: 'war', party: 'rome', also: ['caucasus'], needs: 'antony',
     text: 'Antony\'s general Canidius has beaten King Pharnabazus of the Iberians of the Caucasus and made him march at his side into Albania, where he has beaten the Albanians and their king, Zober, and won them over to Rome.' },
   // Dio 53.26.3; Strabo 12.6.3
-  { id: 'amyntas', year: -25, power: 'galatians', kind: 'politics', ends: true, notPrinceps: true,
+  { id: 'amyntas', heirs: true, year: -25, power: 'galatians', kind: 'politics', ends: true, notPrinceps: true,
     text: 'King Amyntas of Galatia has been killed fighting the hill tribes of the Taurus, and his kingdom has not gone to his sons: Galatia is a Roman province now.' },
   // Strabo 17.1.54
-  { id: 'kandake_syene', year: -25, power: 'kush', kind: 'war', party: 'rome', attitude: -20,
+  { id: 'kandake_syene', heirs: true, year: -25, power: 'kush', kind: 'war', party: 'rome', attitude: -20,
     text: 'The Kushites of Meroë, led by their one-eyed queen, the Kandake, have fallen on Syene and Elephantine at the edge of Egypt, enslaved the people and thrown down the statues of Caesar.' },
   // Strabo 17.1.54
-  { id: 'kandake_samos', year: -21, power: 'kush', kind: 'politics', attitude: 20, notPrinceps: true,
+  { id: 'kandake_samos', heirs: true, year: -21, power: 'kush', kind: 'politics', attitude: 20, notPrinceps: true,
     text: 'Envoys of the Kandake of Kush, sent to Caesar at Samos, have been granted all they asked, and the tribute laid on their country is remitted.' },
   // Dio 54.9.8–10; Strabo 15.1.73
-  { id: 'india_samos', year: -20, power: 'india', kind: 'politics', attitude: 10, notPrinceps: true,
+  { id: 'india_samos', heirs: true, year: -20, power: 'india', kind: 'politics', attitude: 10, notPrinceps: true,
     text: 'An embassy from a king of India has reached Caesar at Samos, bringing tigers, the first the Romans have seen, and a boy born without arms who draws a bow with his feet. One of the envoys, a holy man, has burned himself alive at Athens.' },
   // Res Gestae 31: the kings of the Albanians, the Iberians and the Medes sought Augustus' friendship by envoys. He gives
   // no year. The game sets the embassy in 20 BC, while Augustus was in the East to settle Armenia and to take back the
   // standards from Parthia, and received the Indian king's envoys at Samos (Dio 54.7–9; india_samos above): the kings
   // beyond Armenia had most cause to seek him then, with a Roman army on their border.
-  { id: 'albania_augustus', year: -20, month: 9, power: 'albania', kind: 'politics', attitude: 10, also: ['caucasus'], notPrinceps: true,
+  { id: 'albania_augustus', heirs: true, year: -20, month: 9, power: 'albania', kind: 'politics', attitude: 10, also: ['caucasus'], notPrinceps: true,
     text: 'Envoys of the king of the Albanians, from beyond the Caucasus by the Caspian Sea, have come to Caesar to ask for the friendship of the Roman people, and envoys of the king of the Iberians of the Caucasus with them.' },
   // Strabo 16.1.28; Res Gestae 32; Tacitus, Annals 2.1
   { id: 'phraates_sons', year: -10, power: 'parthia', kind: 'politics', attitude: 5,

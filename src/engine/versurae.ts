@@ -17,6 +17,7 @@ import { struckOnIdes } from './idesHand';
 import { hisMen, tieTo } from './versuraeState';
 import { regardOf, sharedLines, type Regard } from './una';
 import { seatOf } from './house';
+import { onIdesRoad } from './timeline';
 import { chance } from './rng';
 import * as fx from './effects';
 import { addOpinion, addRelation, log, player, shortName } from './util';
@@ -24,7 +25,7 @@ import { addOpinion, addRelation, log, player, shortName } from './util';
 const P = (s: GameState, c: Ctx): Person | undefined => s.people[String(c.pid ?? '')];
 const reg = (c: Ctx): Regard => String(c.reg) as Regard;
 const pct = (x: number) => `${Math.round(x * 100)}%`;
-const inCity = (s: GameState) => s.player.inRome && !player(s).exiled;
+const inCity = (s: GameState) => s.player.inRome && !player(s).exiled && !onIdesRoad(s);
 const free = (s: GameState, k: string) => Object.values(s.people).some((p) => p.alive && !p.exiled && p.hist === k);
 const mine = (s: GameState, c: Ctx) => c.to === s.playerId && player(s).alive;
 const poor = (n: number) => (s: GameState) => (s.player.money < n ? `You need ${n.toLocaleString('en-US')} denarii.` : null);
@@ -207,11 +208,12 @@ export function versuraeMonthly(s: GameState): void {
   }
   for (const p of hisMen(s)) {
     const key = `ver_ex_${p.id}`;
-    if (!p.exiled) { delete s.flags[key]; continue; }
+    if (!p.exiled) { delete s.flags[key]; delete s.flags[`ver_told_${p.id}`]; continue; }
     if (s.flags[key] !== undefined) continue;
     s.flags[key] = s.year;
     // the man he is following now has his own scene in Rome (tiroPatronus.ts tiro_exile), and the man he condemned himself had it at the trial
     if ((s.sflags.tiroPatron === p.id && inCity(s)) || (p.opMods ?? []).some((m) => /^You had him condemned/.test(m.r)) || s.pending.some((e) => e.eventId === 'ver_ruina' || (e.eventId === 'tiro_exile' && e.ctx.pid === p.id))) continue;
+    s.flags[`ver_told_${p.id}`] = s.year; // his pupil has had the day: engine/tiroPatronus.ts does not tell it again (R601)
     s.pending.push({ eventId: 'ver_ruina', ctx: { to: s.playerId, pid: p.id, tie: tieTo(s, p) ?? 'magister', reg: regardOf(s, p) } });
     if (s.sflags.dynastOf === p.id) { delete s.sflags.dynastOf; delete s.flags.dynastLedger; }
   }

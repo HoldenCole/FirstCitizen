@@ -29,6 +29,8 @@ function grant(s: GameState, why: string, kind: string): void {
 
 export function citizenshipMonthly(s: GameState): void {
   if (isCitizen(s)) return;
+  // a man who fought for Italia, and has not come home, is on no roll: he has it by the peace that lets him back (R601)
+  if (s.flags.italiaRebel && player(s).exiled) return;
   const origin = s.sflags.origin;
   const decs = s.player.decorations ?? [];
   // each crown for valour is a chance that the general will ask for the citizenship for you

@@ -34,6 +34,8 @@ export interface FirstContact {
   /** the quarrel of data/rivalries.ts whose war the meeting's own line answers (Rome's envoys sent to make peace between
    *  the kings): in its year no plea about that war is heard or answered beside it (engine/foreignWars.ts answered) */
   answers?: string;
+  /** the meeting is Antony's or Augustus' doing: not told where Caesar lost his war or outlived the Ides (engine/timeline.ts heirsHistory) */
+  heirs?: true;
 }
 
 /** The first year a game can start in (data/scenarios.ts, Hannibal at the Gates): older meetings carry no line. */
@@ -224,14 +226,14 @@ export const FIRST_CONTACT: Record<string, FirstContact> = {
   },
   arabia_felix: {
     rumour: 'the Arabs of the incense country',
-    year: -26,
+    year: -26, heirs: true,
     how: 'The prefect of Egypt, Aelius Gallus, is building ships on the Arabian Gulf to carry an army to Arabia Felix, the incense country of the Sabaeans, to win its kings as friends or conquer them.',
     source: 'Strabo 16.4.22–23; Res Gestae 26.5; Dio 53.29.3–8',
   },
   kush: {
     rumour: 'the Aethiopians beyond Egypt',
     // the stele is dated 16 April 29 BC; Petronius' war with the Candace followed in 25–21 BC (Strabo 17.1.54)
-    year: -29, month: 3,
+    year: -29, month: 3, heirs: true,
     how: 'At Philae, by the First Cataract, the prefect of Egypt has heard envoys of the Aethiopians of Meroë, and boasts on a stone he has set up there that he has taken their king under the protection of the Roman people.',
     source: 'the Philae stele of Cornelius Gallus (ILS 8995; OGIS 654)',
   },
@@ -244,7 +246,7 @@ export const FIRST_CONTACT: Record<string, FirstContact> = {
   palmyra: {
     rumour: 'the merchants of Palmyra',
     // before the power's own years: Palmyra stands as a power from AD 260 (data/powersEast.ts)
-    year: -41,
+    year: -41, heirs: true,
     how: 'Roman horsemen sent from Syria have ridden on Palmyra, a town of rich merchants in the desert between Rome and Parthia; its people carried their goods across the Euphrates and left the horsemen an empty town.',
     source: 'Appian, Civil Wars 5.9',
   },
@@ -257,7 +259,7 @@ export const FIRST_CONTACT: Record<string, FirstContact> = {
   india: {
     rumour: 'the Indians',
     // the embassy that reached Caesar at Samos in 20 BC is data/foreignNews.ts india_samos
-    year: -25,
+    year: -25, heirs: true,
     how: 'Envoys from a king of India have reached Tarraco in Spain to seek the friendship of the Roman people. No Roman general has seen an embassy from India before.',
     source: 'Orosius 6.21.19; Res Gestae 31.1 ("never seen before with any Roman general"); Suetonius, Augustus 21.3',
   },

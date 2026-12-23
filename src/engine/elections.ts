@@ -15,6 +15,7 @@ import type { Faction, GameState, Person } from './types';
 import { factionName, imperialNames } from './factionNames';
 import { CONSUL_AGAIN_FREELY, CONSUL_ONCE, ELECTED_OFFICES, LISTED, LISTED_FROM, OFFICES, ladderFor, officeship, type LadderAge } from '../data/offices';
 import { triumviriRule } from './triumviri';
+import { caesarLost } from './timeline';
 import { OFFICE_ENDS } from '../data/imperium';
 import { clericHouse, oneManHouse, scholarHouse, fated, figureOf, houseNameOk, namesakeClash } from '../data/contemporaries';
 import { fastiInaugurated, fastiOnRails, fastiMen, fastiSeat, isFastiMan, prepareFasti } from './fasti';
@@ -26,9 +27,12 @@ import { heirsElder } from './childState';
 import { relationLabel } from './family';
 import { addOpinion, addYears, hasHeld, lastHeld, log, player, seatsFor, shortName, stat, yearsBetween, lawEnacted, addRelation, alliedFamilies, debtorSenators } from './util';
 
+/** An office of a famous man's career, which he has where his history holds: after Caesar's defeat the men of the fasti
+ *  stand like any others (R601). */
+const hisFate = (s: GameState, p: Person, office: string, year: number): boolean => !caesarLost(s) && fated(p, office, year);
 /** History gave him this office in the year after `year`'s elections: a famous man's career (data/contemporaries.ts), or a
  *  consulship of the fasti while history runs on its rails (engine/fasti.ts). */
-const histSeat = (s: GameState, p: Person, office: string, year: number): boolean => fated(p, office, year) || fastiSeat(s, p.id, office, year) || censorSeat(s, p.id, office, year);
+const histSeat = (s: GameState, p: Person, office: string, year: number): boolean => hisFate(s, p, office, year) || fastiSeat(s, p.id, office, year) || censorSeat(s, p.id, office, year);
 /** A man the game made who bears a famous man's name in his generation does not hold office under it (R527). */
 const namesake = (s: GameState, p: Person, year: number): boolean => !!namesakeClash(p, addYears(year, 1), isFastiMan(s, p.id), s.sflags.scenario)
   || inExile(s, p);
@@ -330,7 +334,7 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     if (rp) parts.push(['His campaign against you', rp]);
     const rc = rivalCanvass(s, p, office);
     if (rc) parts.push([`Two years of canvassing by his house, against you`, rc]);
-    if (fated(p, office, pollYear(s))) parts.push([`${figureOf(p)!.cognomen ?? p.nomen}'s fame: his name is on every lip`, 15]);
+    if (hisFate(s, p, office, pollYear(s))) parts.push([`${figureOf(p)!.cognomen ?? p.nomen}'s fame: his name is on every lip`, 15]);
   }
   // Under the principate the Princeps' word outweighs the assembly's.
   if (imperialNames(s) && s.princepsId && s.princepsId !== p.id && office !== 'military_tribune') {
@@ -713,6 +717,24 @@ export function seatPlayer(s: GameState, office: string): boolean {
   if (seats.length && i >= seats.length) return false;
   if (seats.length) seats[i] = s.playerId; else seats.push(s.playerId);
   return true;
+}
+
+/** Caesar has lost his war (engine/era.ts endCivilWar): the consuls who were to follow him were his officers, named from
+ *  his camp (Calenus and Vatinius for 47 BC), and the centuries are called again without them (R601). The player keeps a
+ *  seat that he has won. */
+export function consulsAfresh(s: GameState): void {
+  const was = s.electedNext.consul;
+  const his = new Set((s.sflags[`fasti_${addYears(s.year, 1)}`] ?? '').split(','));
+  if (!was?.some((id) => id !== s.playerId && his.has(id))) return;
+  const keep = was.filter((id) => id === s.playerId || !his.has(id));
+  const taken = new Set(Object.values(s.electedNext).flat());
+  for (const r of runElection(s, 'consul', s.year, false).ranking) {
+    if (keep.length >= was.length) break;
+    if (r.id !== s.playerId && !his.has(r.id) && !taken.has(r.id) && !collegeBarred(s, 'consul', s.year, r.id, keep)) keep.push(r.id);
+  }
+  s.electedNext.consul = keep;
+  const gone = was.filter((id) => !keep.includes(id)).map((id) => shortName(s.people[id])), fresh = keep.filter((id) => !was.includes(id)).map((id) => shortName(s.people[id]));
+  log(s, `The Senate holds that nobody was elected in Caesar's camp: ${gone.join(' and ')} will not be ${gone.length > 1 ? 'consuls' : 'consul'} next year.${fresh.length ? ` The centuries have voted again, for ${fresh.join(' and ')}.` : ''}`, 'politics');
 }
 
 /** Office-holders change: on the first of January, or before 153 BC on the Ides of March (engine/romanYear.ts). */

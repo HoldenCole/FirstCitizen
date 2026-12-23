@@ -794,8 +794,8 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => !!manOf(s, c),
     text: (s, c) => { const m = manOf(s, c); return m ? letterText(s, c, `"${newsLine(s, m, c)}"`) : 'A letter from your man abroad.'; },
     options: [
-      { label: 'Write back with the news of Rome.', hint: () => `His regard +${WRITE_BACK}.`,
-        effect: (s, c) => { const m = manOf(s, c); return m ? fx.join('You write him three pages of Rome: the Forum, the prices, who is up and who is down.', regard(s, m, WRITE_BACK)) : ''; } },
+      { label: 'Write back with the news of Rome.', labelFn: (s) => (s.player.inRome ? 'Write back with the news of Rome.' : 'Write back with what news you have.'), hint: () => `His regard +${WRITE_BACK}.`,
+        effect: (s, c) => { const m = manOf(s, c); return m ? fx.join(s.player.inRome ? 'You write him three pages of Rome: the Forum, the prices, who is up and who is down.' : 'You write him a page: where you are, what corn costs there, and what has come from Rome, which is old.', regard(s, m, WRITE_BACK)) : ''; } },
       { label: 'Send a gift for his household gods.', hint: () => `−${den(GIFT)}. His regard +${GIFT_REGARD}.`,
         effect: (s, c) => { const m = manOf(s, c); return m ? fx.join(fx.money(s, -GIFT), `A purse and a silver lamp for his household shrine go out with the next ${dry(m.city) ? 'caravan' : 'ship'}.`, regard(s, m, GIFT_REGARD)) : ''; } },
     ],
