@@ -20,6 +20,7 @@ import { HOST_LISTS, hostNames, hostTown, plainOf } from './hospites';
 import { exterKey, exterus, knowExterus, plainName, recordsNamed } from './exteri';
 import { failingHeir } from './regisMors';
 import { homeTownMan, placeOf, rulerTitle } from './place';
+import { putOff, waits } from './primordiaState';
 
 type Ctx = Record<string, string | number>;
 const sg = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
@@ -104,10 +105,11 @@ export function tieLetterMonthly(s: GameState): void {
   const t = inheritedTie(s);
   const pc = player(s);
   if (!t || !pc?.alive || age(s, pc) < 16) return;
+  if (waits(s, 'tie')) return; // this life opens with other things, and the friend writes in a later year (R575)
   const m = s.stats.monthsPlayed;
   if (s.flags.tieLetterFrom === undefined) {
     // a grown man met long after the start is an old save: the friend's first letter is long past
-    if (m > TIE_LETTER_BY && age(s, pc) > 16) { s.flags.tieLetterDone = 1; return; }
+    if (m > TIE_LETTER_BY && age(s, pc) > 16 && !putOff(s, 'tie')) { s.flags.tieLetterDone = 1; return; }
     s.flags.tieLetterFrom = m <= TIE_LETTER_BY ? 0 : m;
   }
   const k = m - s.flags.tieLetterFrom;

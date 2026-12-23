@@ -38,6 +38,7 @@ import { OFFICES } from '../data/offices';
 import { inUse } from '../data/datedThings';
 import { dayInstead } from './cotidieState';
 import { figureOf } from '../data/contemporaries';
+import { waits } from './primordiaState';
 
 type Ctx = Record<string, string | number>;
 
@@ -305,7 +306,7 @@ export function tiroPatronusMonthly(s: GameState): void {
   // the offer: 16 to 23, a citizen in Rome and his own master, not yet in the Senate
   const a = age(s, pc);
   if (s.year >= TIRO_END || a < TIRO_MIN_AGE || a > TIRO_MAX_AGE || pc.senator || pc.offices.length || isFreedman(s) || s.flags.peregrinus || s.player.soldier || s.player.command || s.player.staffPost) return;
-  if (s.flags.tiroNext !== undefined && s.stats.monthsPlayed < s.flags.tiroNext) return;
+  if (waits(s, 'tiro') || (s.flags.tiroNext !== undefined && s.stats.monthsPlayed < s.flags.tiroNext)) return;
   const men = candidates(s);
   if (!men.length) return;
   // the first opening says the toga is a few weeks old: only while it is (Round 530)

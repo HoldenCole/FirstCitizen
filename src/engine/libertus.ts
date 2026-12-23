@@ -25,6 +25,7 @@ import { OFFICES } from '../data/offices';
 import { addOpinion, age, fullName, log, netWorth, player, sgn, shortName, yearLabel } from './util';
 import { freedHouse, isFreedman, isFreedSon, isLatin, mindOf, NO_OFFICE, patronOf, urbanTribe } from './libertusState';
 import * as fx from './effects';
+import { waits } from './primordiaState';
 
 type Ctx = Record<string, string | number>;
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -166,7 +167,7 @@ export function libertusMonthly(s: GameState): void {
     const n = s.flags.libHeirs = (s.flags.libHeirs ?? 0) + 1;
     return push('lib_heres', { dead, heir: next ? 1 : 0, n });
   }
-  for (const [id, at] of FIRST_YEAR) if (!seen(s, id) && m >= at) {
+  for (const [id, at] of FIRST_YEAR) if (!seen(s, id) && m >= at && !waits(s, id)) {
     if (id === 'lib_pretium' && !stillSlave(s)) { s.flags[id] = now; continue; }
     if (['lib_iusiurandum', 'lib_iuvenis', 'lib_annus', 'lib_cena', 'lib_negotium', 'lib_pretium'].includes(id) && !patronOf(s)) { s.flags[id] = now; continue; }
     return push(id);
