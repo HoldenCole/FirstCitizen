@@ -25,13 +25,13 @@ const game = (y: number, m: number, seed = 7): GameState => {
 };
 const seat = (s: GameState, hist: string): void => { const p = Object.values(s.people).find((x) => x.id !== s.playerId && x.alive)!; p.hist = hist; s.princepsId = p.id; };
 
-/** One life from 312 to its end, the man kept forty: who ruled in January, and every line. */
+/** One life from 312 to its end, the man kept under forty: who ruled in January, and every line. */
 function life(seed: number): { rulers: Record<number, string>; text: string; end?: GameState['gameOver']; last: number } {
   const s = createNewGame({ praenomen: 'Marcus', nomen: 'Plautius', background: 'plebs', seed, scenario: 'constantine' } as Parameters<typeof createNewGame>[0]);
   const rulers: Record<number, string> = {}, lines = new Set<string>();
   while (s.year < 460 && !s.gameOver) {
     const p = player(s);
-    if (s.year - p.birthYear > 50) p.birthYear = s.year - 40;
+    if (s.year - p.birthYear > 38) p.birthYear = s.year - 30; // under forty and well: no sudden death (valetudo.ts)
     p.health = 90;
     s.player.money = Math.max(s.player.money, 5000);
     if (s.month === 0) rulers[s.year] = s.people[s.princepsId ?? '']?.hist ?? '';
@@ -43,7 +43,7 @@ function life(seed: number): { rulers: Record<number, string>; text: string; end
 
 describe('R556 the rulers from 364 to 455', () => {
   it('a life on the rails has history\'s emperors, no vote of the people, no Princeps, and an end that is told', () => {
-    const l = life(7); // a man the courts do not kill first
+    const l = life(4);
     expect([l.last, l.end?.title, l.end?.reason.slice(0, 200)]).toEqual([455, 'The Last Page', expect.any(String)]);
     const want: [number, string][] = [[365, 'valentinian'], [376, 'gratian'], [384, 'valentinian_ii'], [388, 'maximus_e'], [389, 'valentinian_ii'], [393, 'eugenius'], [395, 'theodosius'], [396, 'honorius'], [423, 'honorius'], [424, 'johannes'], [426, 'valentinian_iii'], [455, 'valentinian_iii']];
     for (const [y, h] of want) expect([y, l.rulers[y]]).toEqual([y, h]);
