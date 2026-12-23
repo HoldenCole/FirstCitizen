@@ -1,6 +1,7 @@
 // Conquest: a war, turn by turn (R731). You march, you meet or take what is there, you buy; then he does the same by the same
 // rules (foe.ts), a step at a time, so that each can be seen and what falls on you can be fought. The whole of it is here and
 // in proelium.ts: no screen, no clock, and one seeded die.
+import { tide } from '../acies';
 import { rand, shuffle, clamp } from '../rng';
 import { warOf, type Chief, type Kind, type WarId } from '../../data/conquest';
 import { bleed, chanceFor, COST, costOfField, rollDay, setField, usable, type Cost } from './proelium';
@@ -209,7 +210,7 @@ export function yieldGround(c: Conquest): void {
 export function openFight(c: Conquest): void {
   const f = c.fight; if (!f || f.a || f.x) return;
   spend(c, f);
-  const m = f.kind === 'field' ? undefined : MODULES[f.kind]; if (m) f.x = m.begin(dice(c), c, f); else f.a = setField(c, f);
+  const m = f.kind === 'field' ? undefined : MODULES[f.kind]; if (m) f.x = m.begin(dice(c), c, f); else { f.a = setField(c, f); f.t0 = tide(f.a); }
 }
 function spend(c: Conquest, f: Fight): void { if (f.used.length) c.strat[c.me] = undefined; if (f.hisUsed.length) c.strat[other(c.me)] = undefined; }
 /** The end of a battle that was played. */
@@ -220,10 +221,18 @@ export function closeFight(c: Conquest): Result | undefined {
   return won && m ? (({ mine, foe }) => finish(c, won === 'won', mine, foe))(m.cost(f.x)) : undefined;
 }
 /** ...and of one that was left to the staff: from where it stands now, if it was begun. */
-export function settleFight(c: Conquest, p = c.fight?.p ?? 0.5): Result | undefined {
+const logit = (p: number): number => Math.log(clamp(p, 0.02, 0.98) / (1 - clamp(p, 0.02, 0.98)));
+/** What the staff would say now, with the battle half fought: less and less by what was thought before it, more and more by who still stands. */
+export function chanceNow(c: Conquest): number {
+  const f = c.fight; if (!f) return 0.5;
+  if (!f.a) { const t = f.x && f.kind !== 'field' ? MODULES[f.kind]?.tide?.(f.x) : undefined; return t ?? f.p; }
+  const d = (f.a.turn - 1) / f.a.of; return clamp(1 / (1 + Math.exp(-(logit(f.p) * (1 - d) + (logit(tide(f.a)) - logit(f.t0 ?? 0.5) * (1 - d)) * (2 + 6 * d)))), 0.02, 0.98);
+}
+export function settleFight(c: Conquest, p = chanceNow(c)): Result | undefined {
   const f = c.fight; if (!f) return undefined;
   if (!f.a && !f.x) spend(c, f);
-  const r = rollDay(c, p); return finish(c, r.won, r.mine, r.foe);
+  const r = rollDay(c, p), had = f.a ? costOfField(f.a) : undefined, more = (x: Cost, y?: Cost): Cost => (y ? { mid: Math.max(x.mid, y.mid), wing: Math.max(x.wing, y.wing) } : x);
+  return finish(c, r.won, more(r.mine, had?.mine), more(r.foe, had?.foe));
 }
 export interface Result { won: boolean; at: string; kind: FightKind; /** bands lost on either side, and the men that are left to each out of what they had */ bands: number; hisBands: number; men: number; his: number; silver: number; /** the place changed hands */ taken?: boolean; destroyed?: 'mine' | 'his'; fell?: string }
 const menOf = (a: Army | undefined): number => a?.units.reduce((n, u) => n + u.men, 0) ?? 0;

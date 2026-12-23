@@ -6,7 +6,8 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { takeTurn } from '../engine/acies';
 import { doDeed } from '../engine/ordo';
 import { canGoDown, comeUp, foeOf, garrisonMen, goDown, usable } from '../engine/conquest/proelium';
-import { canYield, closeFight, openFight, playStrat, refuge, settleFight, yieldGround, type Result } from '../engine/conquest/rules';
+import { MODULES } from '../engine/conquest/seam';
+import { canYield, chanceNow, closeFight, openFight, playStrat, refuge, settleFight, yieldGround, type Result } from '../engine/conquest/rules';
 import { dice, other, placeOf, sideOf, war, wintry, type Conquest, type Fight as FightState, type Unit } from '../engine/conquest/state';
 import type { StageView } from '../engine/stage';
 import type { Pugna } from '../engine/pugna';
@@ -57,7 +58,7 @@ export function Fight({ c, f, commit, close }: { c: Conquest; f: FightState; com
       <div class={`fg fg-on-${look.ground} ${look.winter ? 'fg-winter' : ''} ${look.dry ? 'fg-dry' : ''}`}>
         <div class="fg-head"><h2>{titleOf(c, f)}</h2><span class="fg-place">{names.myName} against {names.hisName.replace(/^The /, 'the ')}</span>
           {turn && <span class="fg-turns" aria-label={`Turn ${turn.turn} of ${turn.of}`}>{Array.from({ length: turn.of }, (_, i) => <i class={i + 1 < turn.turn ? 'past' : i + 1 === turn.turn ? 'on' : ''} key={i} />)}<span>{turn.over ? '' : turn.turn === turn.of ? 'last turn' : `turn ${turn.turn} of ${turn.of}`}</span></span>}
-          {step === 'field' && !f.a?.over && <button class="linkish fg-quick" onClick={settle}>Settle it, {pct(f.p)}</button>}
+          {step === 'field' && !f.a?.over && !(f.x && f.kind !== 'field' && MODULES[f.kind]?.over(f.x)) && <button class="linkish fg-quick" onClick={settle}>Settle it, {pct(chanceNow(c))}</button>}
         </div>
         {step === 'eve' && <div class="cq-eve">
           <Lines c={c} wall={f.kind === 'siege' ? (f.attack ? 'his' : 'mine') : undefined} mine={names.mineUnits} his={names.hisUnits} own={f.foe !== undefined || !f.attack ? 1 : 0} />
