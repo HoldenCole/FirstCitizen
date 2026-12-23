@@ -7,6 +7,7 @@ import { chance } from './rng';
 import { addOpinion, addRelation, age, gentes, playerFamilyMembers, shortName, player } from './util';
 import { grievanceText, headOf, planVerb, rivals } from './rivalState';
 import { isWard } from './childState';
+import { inRomeNow } from './presence';
 import { marry } from './family';
 import * as fx from './effects';
 import { veiled } from './virgoState';
@@ -47,6 +48,10 @@ export function grievance(s: GameState, r: Rival): string | undefined {
   return i > 0 ? `He has not forgotten ${m.slice(0, i)}, when ${what}.` : `He has not forgotten that ${what}.`;
 }
 
+/** The head of that house is in Rome, where his plan is laid and his freedmen go to and fro: not Metellus Scipio when he
+ *  is with Pompey's army (R601). */
+const deals = (s: GameState, famId: string): boolean => inRomeNow(s, headOf(s, s.families[famId]));
+
 /** Monthly: a rival halfway through his plan may send terms, once per plan. */
 export function rivalDealsMonthly(s: GameState): void {
   // no house sends terms to a boy under a guardian (rivals.ts holds their plans until he takes the toga)
@@ -55,6 +60,7 @@ export function rivalDealsMonthly(s: GameState): void {
     const key = `terms_${r.famId}`;
     if ((s.flags[`termsTaken_${r.famId}`] ?? -99) > s.year - 5) continue;
     if (r.progress >= 45 && r.progress <= 85 && s.flags[key] !== r.since) {
+      if (!deals(s, r.famId)) continue; // his terms wait until he is home
       s.flags[key] = r.since;
       if (!chance(s, 0.4)) continue; // not every man sends terms: most plans run to the end in silence
       s.pending.push({ eventId: 'rival_terms', ctx: { fam: r.famId } });
@@ -91,7 +97,7 @@ const termsOf = (s: GameState, famId: string, head: Person) => { const t = tempe
 const EV: Record<string, EventDef> = {
   rival_terms: {
     id: 'rival_terms', image: '📨', title: (s, c) => `Terms from the ${gentes(s.families[String(c.fam)].nomen)}`,
-    valid: (s, c) => !!rivalOf(s, String(c.fam)),
+    valid: (s, c) => !!rivalOf(s, String(c.fam)) && deals(s, String(c.fam)),
     text: (s, c) => {
       const r = rivalOf(s, String(c.fam))!;
       const head = headOf(s, s.families[r.famId])!;

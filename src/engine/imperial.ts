@@ -185,6 +185,8 @@ export function postOdds(s: GameState, def: PostDef): number {
 
 /** In his year of office at Rome: he has work, and Caesar gives him no other. */
 const magistracy = (s: GameState): boolean => ['quaestor', 'aedile', 'tribune_plebs', 'praetor', 'consul', 'censor'].includes(player(s).currentOffice ?? '');
+/** Elected, and not yet in office. */
+const designate = (s: GameState): boolean => Object.values(s.electedNext ?? {}).some((ids) => ids.includes(s.playerId));
 /** He handed this post over to a successor inside the last year. */
 const HANDED = 12;
 const handedOver = (s: GameState, id: string): boolean => s.sflags.postLeft === id && absMonth(s) - (s.flags.postLeftAt ?? -1e6) < HANDED;
@@ -192,7 +194,7 @@ const handedOver = (s: GameState, id: string): boolean => s.sflags.postLeft === 
 const SENIOR = new Set(['procurator', 'praef_classis', 'praef_annonae', 'praef_aegypti', 'praef_praetorio', 'leg_legionis', 'curator_aquarum', 'praef_urbi']);
 export function eligiblePosts(s: GameState): PostDef[] {
   const a = age(s, player(s));
-  if (a < 18 || magistracy(s)) return []; // no boy is made an officer of Caesar's, whatever his father held; nor a man in his year of office
+  if (a < 18 || magistracy(s) || designate(s)) return []; // no boy is made an officer of Caesar's, whatever his father held; nor a man in his year of office
   return POSTS.filter((p) => !p.needs(s) && !handedOver(s, p.id) && (a >= 30 || !SENIOR.has(p.id)));
 }
 
@@ -334,7 +336,7 @@ export interface Situation { id: string; title: string; posts?: string[]; where?
 const at = <T,>(xs: readonly T[], i: unknown): T => xs[Math.abs(Math.trunc(Number(i) || 0)) % xs.length];
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 /** the emperor's household: the Palatine, until the tetrarchs moved the court about the Empire */
-const court = (s: GameState) => (s.year >= 284 ? 'the court' : 'the Palatine');
+const court = (s: GameState) => (s.year >= 284 ? 'the court' : s.year >= -27 ? 'the Palatine' : reigning(s)?.hist === 'caesar' ? 'the dictator\'s house' : 'the first man\'s house');
 const fill = (s: GameState, x: string) => x.replace(/\{court\}/g, court(s));
 const prName = (s: GameState) => { const pr = reigning(s); return pr ? shortName(pr) : 'the Princeps'; };
 
@@ -453,7 +455,7 @@ const FISCAL: Situation[] = [
       { label: 'Spread the debt over five years.', d: { merit: 4, clients: 3, stress: 2 } },
     ] },
   { id: 'freedman', title: 'A Freedman of the Household',
-    text: (_s, c) => `${at(FREEDMEN, Number(c.n) >> 2)}, a freedman of the Princeps' household, asks you to overlook certain irregularities on an imperial estate he manages. He mentions, in passing, how often he sees his master.`,
+    text: (s, c) => `${at(FREEDMEN, Number(c.n) >> 2)}, a freedman of ${s.year < -27 ? `${prName(s)}'s` : 'the Princeps\''} household, asks you to overlook certain irregularities on ${s.year < -27 ? 'one of his master\'s estates, which' : 'an imperial estate'} he manages. He mentions, in passing, how often he sees his master.`,
     answers: [
       { label: 'Write it all down and send it to Rome.', d: { merit: 10, influence: -4 }, note: 'the freedmen of the household have long memories' },
       bribe('Overlook it, for a consideration.', 6000, 5, 0.2),
@@ -988,7 +990,7 @@ ACTIONS.push(
     descNow: (s) => (s.year < -27 ? 'Send a petition (libellus) to the first man in Rome, with the right friends to put it in his hand. The odds depend on his opinion of you, your dignitas, and how great a post you ask for.' : 'Send a petition (libellus) to the Palatine, with the right friends to put it in his hand. The odds depend on his opinion of you, your dignitas, and how great a post you ask for.'),
     desc: 'Send a petition (libellus) to the Palatine, with the right friends to put it in his hand. The odds depend on his opinion of you, your dignitas, and how great a post you ask for.',
     visible: (s) => !!reigning(s) && !busy(s),
-    blocked: (s) => (magistracy(s) ? 'Not in your year of office.' : s.player.influence < 10 ? 'You need 10 influence to get a petition read.' : absMonth(s) - (s.flags.petitionPostAt ?? -1e6) < 6 ? 'Your last petition is still on his desk.' : null),
+    blocked: (s) => (magistracy(s) ? 'Not in your year of office.' : designate(s) ? 'You are elected to office for next year: a magistrate-designate stays in Rome.' : s.player.influence < 10 ? 'You need 10 influence to get a petition read.' : absMonth(s) - (s.flags.petitionPostAt ?? -1e6) < 6 ? 'Your last petition is still on his desk.' : null),
     arg: { kind: 'route', label: 'Which post?', options: (s) => POSTS.filter((p) => p.track === careerTrack(s)).map((p) => ({ value: p.id, label: `${postTitle(s, p).name} (${postTitle(s, p).latin})`, detail: `${p.desc} ${p.years} years, ${p.salary.toLocaleString()}/month${postAt(s, p).replace(/^ in/, ', in')}${postSea(s, p)}. Odds ${Math.round(postOdds(s, p) * 100)}%.`, disabled: p.needs(s) ?? (handedOver(s, p.id) ? 'You have just handed it over to another man.' : undefined) })) },
     // with no post chosen yet (the odds tag on the action), the best odds among the posts open to you
     odds: (s, arg) => (arg ? (POST_BY_ID[arg] ? postOdds(s, POST_BY_ID[arg]) : 0) : Math.max(0, ...POSTS.filter((p) => p.track === careerTrack(s) && !p.needs(s) && !handedOver(s, p.id)).map((p) => postOdds(s, p)))),

@@ -1043,7 +1043,7 @@ HIST_WARS.push(
         id: 'desert', title: 'Into the Desert', at: 0, year: -54, history: 'lost', odds: 0.4, swing: [10, -10],
         news: ['{gov} follows the river and keeps his army supplied.', 'An Arab guide leads the army of {gov} away from the river into the open desert.'],
         // the first campaign, of 54 BC (Plutarch, Crassus 17; Dio 40.12-13): the guide and the desert are the next spring's
-        npcNews: ['{gov} crosses the Euphrates, takes the towns on the far bank and keeps his army supplied from the river.', '{gov} crosses the Euphrates, leaves garrisons in a few Greek towns, and goes back to Syria for the winter to weigh the treasures of its temples. The Parthians have until spring to make ready.'],
+        npcNews: ['{gov} crosses the Euphrates, takes the towns on the far bank and keeps his army supplied from the river.', '{gov} crosses the Euphrates, leaves garrisons in a few Greek towns, and goes back to Syria to weigh the treasures of its temples. The Parthians have until the next spring to make ready.'],
         npcGeneral: 'Crassus',
         scene: 'Sand, heat and no water, and on the horizon, always, the horsemen.',
         orders: 'An Arab chieftain offers to guide you across the desert by the short road to the Parthian heartland. Your quaestor advises keeping to the river.',

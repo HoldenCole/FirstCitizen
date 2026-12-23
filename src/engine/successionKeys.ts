@@ -26,7 +26,7 @@ export const HIS_FLAGS = [
   'gal_out', 'gal_home', 'an_wrote',
   // his first year with the legion, and the battles that come back to him (novicius.ts, dies.ts); his exile's neighbours
   // and letters (parvusOrbis.ts, exsulEpistulae.ts, R555)
-  'noviciusAt', 'diesAt', 'orbisFrom', 'orbisLast', 'anulusAt', 'epistStudia', 'epistRogatio', 'tutorTook', 'tutorFuitAt', 'fundusAt',
+  'noviciusAt', 'diesAt', 'orbisFrom', 'orbisLast', 'orbisCamp', 'idesRoad', 'anulusAt', 'epistStudia', 'epistRogatio', 'tutorTook', 'tutorFuitAt', 'fundusAt',
   // his body
   'morbus', 'morbusFeeYear', 'lostActions',
   // his last long absence from his wife (family.ts birthTick)

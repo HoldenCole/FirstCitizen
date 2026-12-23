@@ -13,6 +13,7 @@ import type { Faction, GameState, Person, StatKey } from './types';
 import { EVENTS, type EventDef, type EventOption } from './events';
 import { ARCS, living, takeSide } from './arcs';
 import { onCaesarsRoad } from './comitatus';
+import { onIdesRoad } from './timeline';
 import { adest, type Seat, type Spot } from './adest';
 import * as fx from './effects';
 import { heirNote } from './heirNote';
@@ -171,7 +172,7 @@ export function scene(d: Scene): void {
 // —— who is there to see it ——
 const grown = (s: GameState, from = 16) => { const pc = player(s); return !!pc?.alive && !pc.exiled && age(s, pc) >= from && !captive(s) && s.princepsId !== s.playerId; };
 /** A grown man in the city, free to walk in it. */
-export const inCity = (s: GameState): boolean => grown(s) && s.player.inRome && !sol(s) && !s.player.staffPost && !s.player.command && !onCaesarsRoad(s);
+export const inCity = (s: GameState): boolean => grown(s) && s.player.inRome && !onIdesRoad(s) && !sol(s) && !s.player.staffPost && !s.player.command && !onCaesarsRoad(s);
 export const senatorHere = (s: GameState): boolean => inCity(s) && !!player(s).senator;
 export const commonerHere = (s: GameState): boolean => inCity(s) && !player(s).senator;
 export const inRanks = (...prov: string[]) => (s: GameState): boolean => !!player(s)?.alive && !captive(s) && prov.includes(sol(s)?.province ?? '');

@@ -272,6 +272,7 @@ export function tiroPatronusMonthly(s: GameState): void {
       return;
     }
     if (p.exiled) {
+      if (s.flags[`ver_told_${p.id}`] !== undefined) { clearPatron(s, shortName(p)); return; } // told already, while he was abroad (engine/versurae.ts ver_ruina)
       s.pending.push({ eventId: 'tiro_exile', ctx: { pid: p.id, o: fresh(s, 'tiroExOpen', 3, 1), foe: foesOf(s, p.faction) } });
       clearPatron(s, shortName(p));
       return;

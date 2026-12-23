@@ -27,9 +27,10 @@ import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, pick, weightedPick } from './rng';
 import * as fx from './effects';
-import { addOpinion, addRelation, age, fmtMoney, gentes, log, player, sgn, shortName } from './util';
+import { addOpinion, addRelation, age, fmtMoney, gentes, hasHeld, log, player, sgn, shortName, wearsPurple } from './util';
 import { isWard } from './childState';
 import { addBond } from './bonds';
+import { inRomeNow, stateEnemy } from './presence';
 import { scheduleTrial, canBeTried } from './courts';
 import { enemyOf } from './rivalState';
 
@@ -154,7 +155,9 @@ const streetKind = (s: GameState) => (s.sflags.gangLead ? 'war' : s.year >= -57 
 
 /** A man who likes you and is of an age to stand for office: he asks to borrow your men for his games. */
 export function candidateFriend(s: GameState): Person | undefined {
-  return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.opinion >= 15 && age(s, p) >= 30 && age(s, p) <= 60)
+  return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.opinion >= 15 && age(s, p) >= 30 && age(s, p) <= 60
+    // he comes to the door himself, and has an office still to stand for (R601)
+    && !hasHeld(p, 'consul') && !p.currentOffice && !wearsPurple(s, p) && inRomeNow(s, p) && !stateEnemy(s, p))
     .sort((a, b) => b.opinion - a.opinion)[0];
 }
 
@@ -337,7 +340,7 @@ const caesarText = (s: GameState) => `Gaius Julius Caesar, curule aedile, is giv
 function lendText(s: GameState, c: Ctx): string {
   const f = friendOf(s, c);
   const law = s.year >= -63
-    ? ' But Cicero\'s law of 63 BC forbids a man to give gladiators within two years of standing for office, unless a dead man\'s will has fixed the day. His father died last spring, and his father\'s will, he says, could be read as asking for games.'
+    ? ' But Cicero\'s law of 63 BC forbids a man to give gladiators within two years of standing for office, unless a dead man\'s will has fixed the day. An uncle of his died last spring, and the will, he says, could be read as asking for games.'
     : ' There is no law against it: half the Senate got there with a show.';
   return `${f ? shortName(f) : 'A friend'} is standing for office next summer and wants to give the people a show before the vote. He has come to ask if he may borrow your men from ${home(s)}.${law}`;
 }

@@ -107,7 +107,7 @@ export function civilWarMonthly(s: GameState): void {
     const staff = (s.player.command?.staff ?? []).map((id) => s.people[id]).filter((p): p is Person => !!p?.alive && p.opinion < 20);
     const losing = (s.flags.cwProgress ?? 0) * mySign(s) < -20;
     if (staff.length && losing && chance(s, 0.5)) s.pending.push({ eventId: 'cw_legate_wavers', ctx: { pid: pick(s, staff).id } });
-    else s.pending.push({ eventId: 'cw_defector', ctx: { say: tellIndex(s, 'cwDefector', offersTo(s)) } });
+    else if (!player(s).exiled) s.pending.push({ eventId: 'cw_defector', ctx: { say: tellIndex(s, 'cwDefector', offersTo(s)) } });
   } else if (chance(s, 0.05)) {
     // a town on your line of march needs an army of yours on the march (consultant review 28)
     const town = pick(s, cwTowns(s.year));
@@ -125,7 +125,7 @@ const CW_EVENTS: Record<string, EventDef> = {
   cw_defector: {
     id: 'cw_defector', image: '🤝', title: () => 'A Legion for Sale',
     text: (s, c) => told('', DEFECTORS, 1 + (offersTo(s).includes(Number(c.say ?? 0)) ? Number(c.say ?? 0) : 0)), // an army given up since the offer was queued
-    valid: (s) => s.era === 'civil_war' && !s.player.soldier && !tooYoung(s), // no legate sells his legion to a man in the ranks (Round 503), or to a boy (R528)
+    valid: (s) => s.era === 'civil_war' && !s.player.soldier && !player(s).exiled && !tooYoung(s), // no legate sells his legion to a man in the ranks (Round 503), or to a boy (R528)
     options: [
       { label: 'Pay him.', hint: () => '−120,000 · war +12', blocked: (s) => (s.player.money < 120_000 ? 'Not enough money' : null), effect: (s) => fx.join(fx.money(s, -120_000), s.player.command ? 'The legion marches into your camp with its eagle.' : 'The money goes out under a load of oil jars. Before the month is over the legion has changed its standards, and the men who lead your side have been told whom to thank.', push(s, 12)) },
       { label: 'Promise him everything after the victory.', hint: (s) => `Intrigue check ${pct(fx.checkChance(s, 'intrigue', 8))}: he believes you (war +8); otherwise the legion stays where it is`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'intrigue', 8)) ? fx.join('He believes you.', push(s, 8)) : 'He wanted gold, not promises. The legion stays where it is.') },

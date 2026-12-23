@@ -15,6 +15,8 @@ import { killPerson } from './family';
 import { inCampOf } from './exsiliumState';
 import { log } from './util';
 
+/** Months that a man at a post abroad is on his way home, from the end of February 44 BC. */
+const ROAD_HOME = 3;
 /** Caesar has fallen in the Ides: if he was First Citizen the state is no one's, and the triumvirs' years begin. */
 export function idesFallen(s: GameState, caesarId: string): void {
   if (s.princepsId === caesarId) {
@@ -25,8 +27,8 @@ export function idesFallen(s: GameState, caesarId: string): void {
     if (s.player.post) {
       const abroad = !!s.player.post.province;
       delete s.player.post;
-      if (abroad && !s.people[s.playerId]?.exiled) s.player.inRome = true;
-      log(s, `Your post was Caesar's to give, and it ends with him${abroad ? '. You come home to Rome' : ''}.`, 'info');
+      if (abroad && !s.people[s.playerId]?.exiled) { s.player.inRome = true; s.flags.idesRoad = s.year * 12 + s.month + ROAD_HOME; }
+      log(s, `Your post was Caesar's to give, and it ends with him${abroad ? '. You start for home' : ''}.`, 'info');
     }
   }
   s.sflags.triumviri = '1';

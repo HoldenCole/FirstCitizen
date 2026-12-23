@@ -12,6 +12,20 @@ import { peopledName, peopleTheMess } from './castellumState';
  *  in the last days of that autumn: nobody fights him in Italy before November. */
 export const enemyHere = (s: GameState, w: War): boolean => !(w.hist === 'hannibal' && w.province === 'italia' && (s.year < -218 || (s.year === -218 && s.month < 10)));
 
+/** Those of the camp's first stories (data/primordiaCastra.ts, data/aeviCastra.ts) whose second part is with the men of the
+ *  same camp: the Roman at the next fire, the centurion with the burial money, the old man up the valley. The others follow
+ *  a man wherever he is sent: a letter, or Gavius on his mule. */
+const NEIGHBOURS = new Set(['gladius', 'vacatio', 'interpres', 'equus', 'ager', 'horreum', 'lingua',
+  'elephas', 'sexennis', 'furnus', 'mel', 'altera', 'imagines', 'tuba', 'aes', 'quattuor', 'capita']);
+/** He goes from his legion to another, with the men of his tent: what had begun with the rest of that camp goes on without
+ *  him (R601). The rows are engine/primordia.ts's: "id:step:due:did", with step "r" for a second part that is waiting. */
+export function leaveCamp(s: GameState): void {
+  for (const row of ['prim', 'aevi']) {
+    const all = (s.sflags[row] ?? '').split('|').filter(Boolean), left = all.filter((x) => { const [id, step] = x.split(':'); return step !== 'r' || !NEIGHBOURS.has(id); });
+    if (left.length) s.sflags[row] = left.join('|'); else delete s.sflags[row];
+  }
+}
+
 const COMRADE_NOMINA = ['Vibius', 'Petronius', 'Allienus', 'Titurius', 'Vettius', 'Herennius', 'Pupius', 'Trebonius', 'Lucilius', 'Seius', 'Afranius', 'Numisius', 'Ofonius', 'Pacuvius'];
 const NICKNAMES = ['the Mule', 'Sparrow', 'Bald', 'the Greek', 'Squint', 'Bigfoot', 'the Priest', 'Lucky', 'Sour Wine', 'Old Shield'];
 

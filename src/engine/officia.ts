@@ -145,10 +145,12 @@ export const ROME_LETTERS: ((s: GameState, name: string) => string)[] = [
   (_s, n) => `${n} has called at your house in Rome, he writes. Your steward keeps it well, but the morning crowd at your door has thinned, and men who used to wait there have found other doors. "A house needs a master, or a friend who stands in for him."`,
   (_s, n) => `${n} writes from his villa in the hills: the city is hot and empty and the House is in recess, but in the autumn certain men mean to raise your name in the Senate while you cannot answer. "Use me. That is what friends are for."`,
 ];
+/** "the city is hot and empty and the House is in recess": a letter of the late summer */
+const HOT_LETTER = 6;
 /** the next letter: never one of the last two (key_1 is the latest) */
 function freshLetter(s: GameState): number {
   const recent = [s.flags.romeLetter_1, s.flags.romeLetter_2].filter((x) => x !== undefined);
-  const left = ROME_LETTERS.map((_, i) => i).filter((i) => !recent.includes(i));
+  const left = ROME_LETTERS.map((_, i) => i).filter((i) => !recent.includes(i) && (i !== HOT_LETTER || (s.month >= 6 && s.month <= 8)));
   const v = left[Math.floor(rand(s) * left.length)];
   if (s.flags.romeLetter_1 !== undefined) s.flags.romeLetter_2 = s.flags.romeLetter_1;
   s.flags.romeLetter_1 = v;

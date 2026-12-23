@@ -52,8 +52,9 @@ export function regardOf(s: GameState, p: Person): Regard {
 
 const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 /** The things between you as sentences, in order of years: at most `n`; for a wrong, the wrong is always one of them. */
+// of two things of one year the good one comes first: he became his man, and then took the other side (R601)
 export function sharedLines(s: GameState, p: Person, n = 2, but = ''): string {
   const all = sharedWith(s, p).filter((x) => x.t !== but); // `but`: what the scene has said already
   const pick = regardOf(s, p) === 'wronged' ? [...all.filter((x) => x.v < 0).slice(0, 1), ...all.filter((x) => x.v > 0).slice(0, n - 1)] : [...all.filter((x) => x.v > 0), ...all.filter((x) => x.v < 0)].slice(0, n);
-  return pick.sort((a, b) => (a.y ?? -9999) - (b.y ?? -9999)).map((x) => `${x.y !== undefined ? `In ${yearLabel(x.y)} ${x.t}` : cap(x.t)}.`).join(' ');
+  return pick.sort((a, b) => (a.y ?? -9999) - (b.y ?? -9999) || b.v - a.v).map((x) => `${x.y !== undefined ? `In ${yearLabel(x.y)} ${x.t}` : cap(x.t)}.`).join(' ');
 }

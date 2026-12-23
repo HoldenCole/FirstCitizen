@@ -16,6 +16,7 @@ import { warFace } from '../data/warfare';
 import { giveCommand, legionWord, legionsFor, recordOf, underEmperors, unarmed } from './military';
 import { hisToGive } from './galliae';
 import { absMonth } from './courts';
+import { sullaOutlawed } from './sullaAway';
 import { isPrinceps, reigningPrinceps } from './court';
 import { isWard } from './childState';
 import { isCaptive } from './captiveState';
@@ -575,7 +576,7 @@ ACTIONS.push(
     blocked: (s) => notInRome(s) ?? staffBar(s) ?? (s.player.post ? 'You hold a post under the emperor: finish its term, or resign it, first.' : s.player.candidacy ? 'Not while you are standing for office.' : Object.keys(npcGovernors(s)).length === 0 ? 'No governors are going out this year.' : null),
     arg: {
       kind: 'person', label: 'Whose staff will you ask to join?',
-      options: (s) => Object.entries(npcGovernors(s)).map(([prov, g]) => {
+      options: (s) => Object.entries(npcGovernors(s)).filter(([, g]) => !sullaOutlawed(s, g)).map(([prov, g]) => {
         const war = s.world.wars.find((w) => w.province === prov);
         // the raiders at sea that year, if the way to his province crosses their waters (engine/praedones.ts, R502)
         const sea = crossingHint(s, prov, 'the crossing').replace(/^; /, ' · ');
@@ -583,7 +584,7 @@ ACTIONS.push(
       }),
     },
     // with no governor chosen yet, the best chance among this year's governors
-    odds: (s, gid) => (gid && s.people[gid] ? staffChance(s, s.people[gid]) : Math.max(0, ...Object.values(npcGovernors(s)).map((g) => staffChance(s, g)))),
+    odds: (s, gid) => (gid && s.people[gid] ? staffChance(s, s.people[gid]) : Math.max(0, ...Object.values(npcGovernors(s)).filter((g) => !sullaOutlawed(s, g)).map((g) => staffChance(s, g)))),
     run: (s, gid) => {
       const prov = Object.entries(npcGovernors(s)).find(([, g]) => g.id === gid)?.[0];
       const g = s.people[gid!];

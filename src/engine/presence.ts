@@ -10,9 +10,9 @@
 // The scenes themselves are listed in engine/truthGate.ts. Pure: no dice, and no event-registering imports.
 import type { GameState, Person } from './types';
 import { ITINERA, awayInYear, caesarAwayAt, ymIndex } from '../data/itinera';
-import { ROMAN_VISITS, WHEREABOUTS, type Absence } from '../data/whereabouts';
+import { ROMAN_VISITS, WHEREABOUTS, WITH_POMPEY, type Absence } from '../data/whereabouts';
 import { inTheField, npcGovernors } from './provstate';
-import { caesarLost, hasFled, idesCame, offScript, offScriptRuler } from './timeline';
+import { caesarLost, caesarsWar, hasFled, idesCame, offScript, offScriptRuler } from './timeline';
 import { age, byFamily, wearsPurple } from './util';
 
 /** From this year the emperors kept their courts at Nicomedia, Treveri, Milan or Constantinople, and came to Rome only
@@ -86,6 +86,10 @@ export function awayFromRome(s: GameState, p: Person): string | undefined {
     const t = ymIndex(s.year, s.month);
     const lead = offScript(s, key) === undefined && !(p.currentOffice && CITY_OFFICES.has(p.currentOffice)) ? ITINERA.find((it) => it.lead?.hist.includes(key) && t >= ymIndex(...it.from) && t < ymIndex(...it.to)) : undefined;
     if (lead) return 'with his army';
+  }
+  if (!key && s.year >= -49 && s.year <= -46 && caesarsWar(s)) {
+    const row = WITH_POMPEY[`${p.praenomen}|${p.nomen}|${p.cognomen ?? ''}`], t = ymIndex(s.year, s.month);
+    if (row && t >= ymIndex(...row.from) && t <= ymIndex(...row.to) && s.year - p.birthYear >= 35 && p.senator) return row.at; // not a young man of the name
   }
   if (inTheField(s, p.id)) return Object.values(npcGovernors(s)).some((g) => g.id === p.id) ? 'governing a province' : 'in the field';
   return undefined;

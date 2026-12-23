@@ -8,6 +8,7 @@ import type { GameState } from './types';
 import { FIRST_CONTACT, contactMonth, type FirstContact } from '../data/firstContact';
 import { FOREIGN_NEWS } from '../data/foreignNews';
 import { newsMonth } from './foreign';
+import { heirsHistory } from './timeline';
 import { log } from './util';
 
 /** Whether the great war's chapter a meeting follows has come: 'due' once it is won (or if the war never began), 'wait'
@@ -38,7 +39,7 @@ export function firstContactMonthly(s: GameState): void {
     const ch = chapterState(s, c.after);
     if (ch === 'wait') continue;
     s.flags[`fc_${id}`] = s.year;
-    if (ch === 'never' || !namesHold(s, c.how)) continue; // the war went another way: the meeting is not told
+    if (ch === 'never' || (c.heirs && !heirsHistory(s)) || !namesHold(s, c.how)) continue; // the war went another way: the meeting is not told
     log(s, c.how, 'world');
   }
 }
