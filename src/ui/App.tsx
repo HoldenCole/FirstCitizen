@@ -227,7 +227,7 @@ function GameScreen({ s }: { s: GameState }) {
           ))}
         </nav>
         <main class="main" tabIndex={-1}>
-          {!OWN_ROOM.has(st.tab) && <PageBand s={s} tab={st.tab} />}
+          {!OWN_ROOM.has(st.tab) && st.tab !== 'overview' && <PageBand s={s} tab={st.tab} />}
           {st.tab === 'overview' && <Overview s={s} />}
           {st.tab === 'actions' && <Actions s={s} />}
           {st.tab === 'decisions' && <Decisions s={s} />}

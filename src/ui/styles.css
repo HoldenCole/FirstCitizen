@@ -1400,18 +1400,11 @@ html[data-theme="dark"] { --ts-gold: #a8752f; --ts-lampline: #d9793f; }
 .meter { grid-template-columns: minmax(120px, 170px) 1fr minmax(40px, auto); }
 
 /* the Overview: the man himself first, with what lies before him */
-.ov-head { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.35fr); gap: 14px 34px; align-items: start; margin: 0 0 20px; }
-.ov-face .portrait.coin.big { width: 176px; height: 176px; }
-.ov-face .portrait.coin.big svg { width: 100%; height: 100%; }
 .ov-who { min-width: 0; line-height: 1.55; }
-.ov-who h2 { font-size: 2.1rem; line-height: 1.12; margin: 0 0 6px; overflow-wrap: break-word; }
 .ov-title { font-size: 1.15rem; color: var(--rubric); }
 .ov-who .traits { margin-top: 8px; gap: 2px 12px; }
-.ov-next { margin: 4px 0 0; }
-.ov-next li { margin-bottom: 5px; }
 .ov-vow { font-size: 1.32rem; line-height: 1.3; font-style: italic; margin: 0 0 4px; text-wrap: balance; }
 .ov-vow-state { margin: 0 0 14px; }
-.ov-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 38px; }
 .ov-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 38px; align-items: start; }
 .ov-pair > :only-child { grid-column: 1 / -1; }
 
@@ -1501,20 +1494,14 @@ html[data-theme="dark"] .worldmap .map-sea { fill: #3f5650; }
 .dcount { margin-left: 10px; padding-left: 10px; border-left: 1px solid var(--rule); font-family: var(--body); font-style: normal; }
 
 @media (max-width: 1620px) {
-  .ov-head { grid-template-columns: auto minmax(0, 1fr); }
-  .ov-next { grid-column: 1 / -1; }
-  .ov-cols, .estate-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .estate-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .career-top { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); }
-  .ov-state, .estate-ships { grid-column: 1 / -1; }
+  .estate-ships { grid-column: 1 / -1; }
   .ov-pair { grid-template-columns: minmax(0, 1fr); }
 }
 @media (min-width: 1101px) and (max-width: 1440px) { .body { grid-template-columns: 180px 1fr 290px; } .main { padding: 24px 30px 44px; } }
 @media (max-width: 720px) {
-  .ov-head { gap: 10px 16px; }
-  .ov-face .portrait.coin.big { width: 104px; height: 104px; }
-  .ov-face .portrait.face.big canvas { width: 104px !important; height: auto !important; }
-  .ov-who h2 { font-size: 1.45rem; }
-  .ov-cols, .estate-top, .career-top { grid-template-columns: minmax(0, 1fr); }
+  .estate-top, .career-top { grid-template-columns: minmax(0, 1fr); }
   .meter { grid-template-columns: 128px 1fr auto; }
   .stemma-box { max-height: 62vh; }
   .stemma-do .btn { min-width: 44px; }
@@ -1676,8 +1663,6 @@ html[data-theme="dark"] .pm-frame, html[data-theme="dark"] .pm-legend svg { filt
 .nav button.nav-first::after { content: ''; position: absolute; left: 18px; right: 22px; top: -7px; border-top: 1px solid var(--rule); }
 @media (max-width: 720px) { .nav button.nav-first { margin-top: 0; } .nav button.nav-first::after { left: 0; right: auto; top: 22%; bottom: 22%; border-top: 0; border-left: 1px solid var(--rule); } }
 .tut-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: nowrap; } .tut-foot > * { white-space: nowrap; }
-.bar.tilt { position: relative; } .bar.tilt span { position: absolute; top: 0; bottom: 0; }
-.bar.tilt::after { content: ''; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--ink-2); }
 .stand-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
 .btn.grave { background: transparent; color: var(--red-2); border: 1px solid var(--red-2); } .btn.grave:hover { background: var(--red-2); color: #fff; }
 html[data-still] *, html[data-still] *::before, html[data-still] *::after { animation-duration: 0.01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; }
