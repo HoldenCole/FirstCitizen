@@ -15,14 +15,17 @@
 /* the first morning (ui/togaArt.ts): the dust hangs in the light, the light comes and goes, the pigeons cross the opening */
 .tg-mote { animation: tg-hang 17s ease-in-out infinite alternate; opacity: 0.9; } .tg-mote1 { animation-duration: 23s; animation-direction: alternate-reverse; } .tg-mote2 { animation-duration: 29s; opacity: 0.6; }
 .tg-beam { animation: tg-sun 11s ease-in-out infinite alternate; } .tg-birds { animation: tg-fly 19s linear infinite; }
+/* the pyre of 44 BC (ui/rogusArt.ts): the near flames lean and stretch, each in its own time */
+.rg-near > path { transform-box: fill-box; transform-origin: 50% 100%; animation: rg-lick 1.9s ease-in-out infinite alternate; } .rg-near > path:nth-child(3n) { animation-duration: 2.7s; } .rg-near > path:nth-child(3n + 1) { animation-duration: 2.3s; animation-direction: alternate-reverse; }
+@keyframes rg-lick { from { transform: scaleY(0.88) skewX(-3deg); } to { transform: scaleY(1.1) skewX(4deg); } }
 @keyframes tg-hang { from { transform: translate(-14px, 22px); } to { transform: translate(18px, -34px); } }
 @keyframes tg-sun { from { opacity: 0.2; } to { opacity: 0.42; } }
 @keyframes tg-fly { 0% { transform: translate(-40px, 60px); opacity: 0; } 8% { opacity: 1; } 46% { opacity: 1; } 54%, 100% { transform: translate(260px, -70px); opacity: 0; } }
 /* a great day opens a little closer to its people, and the picture settles */
 .st-honour .st-art > .st-plate, .st-throne .st-art > .st-plate, .st-funeral .st-art > .st-plate { animation: st-settle 9s cubic-bezier(.2, .6, .2, 1) backwards; transform-origin: calc(var(--st-x, 0.5) * 100%) 70%; }
 @keyframes st-settle { from { transform: scale(1.07); } to { transform: none; } }
-html[data-still] :is(.tg-mote, .tg-beam, .tg-birds, .st-art > .st-plate) { animation: none !important; }
-@media (prefers-reduced-motion: reduce) { .tg-mote, .tg-beam, .tg-birds, .st-art > .st-plate { animation: none !important; } }
+html[data-still] :is(.rg-near > path, .tg-mote, .tg-beam, .tg-birds, .st-art > .st-plate) { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .rg-near > path, .tg-mote, .tg-beam, .tg-birds, .st-art > .st-plate { animation: none !important; } }
 
 /* people for a gauge */
 .st-people { max-width: 24rem; }

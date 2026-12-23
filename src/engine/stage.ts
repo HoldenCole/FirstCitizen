@@ -44,7 +44,7 @@ export type StageKind = 'race' | 'battle' | 'trial' | 'election' | 'triumph' | '
 export type FoeLook = 'tribes' | 'dacians' | 'riders' | 'mailed' | 'pikes' | 'punic' | 'romans' | 'hillmen' | 'slaves';
 export type BattleGround = Ground | 'walls' | 'pass' | 'lake' | 'desert' | 'marsh' | 'sea' | 'rampart';
 /** where a trial is held: a court of the Forum, the emperor's audience hall, the Senate house */
-export type StageSet = 'forum' | 'hall' | 'curia' | 'campus' | 'night' | 'house' | 'road' | 'capitol' | 'treasury' | 'parade' | 'gate' | 'trophy' | 'retreat' | 'wedding' | 'toga' | 'garret' | 'eve'
+export type StageSet = 'forum' | 'hall' | 'curia' | 'campus' | 'night' | 'house' | 'road' | 'capitol' | 'treasury' | 'parade' | 'gate' | 'trophy' | 'retreat' | 'wedding' | 'toga' | 'garret' | 'rogus' | 'eve'
   // the way to the throne (R554): the field at night, a camp by day, the line at which the city begins, a room of the palace, the beaten man, the Guard, the council's table
   | 'field' | 'camp' | 'city' | 'chamber' | 'fallen' | 'guards' | 'council'
   // his own end (R588): the bed, and the house to which the news of a sudden death is brought

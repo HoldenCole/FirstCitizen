@@ -23,7 +23,8 @@ const STAGED: Record<string, StageAsk> = {
   hg_cap_hill: B({ title: 'The Capitol', place: 'Rome', ground: 'walls', foe: 'romans', against: 'The cohorts of Vitellius', tide: 0.15, moment: 'lost' }),
   hg_fin_field: B({ title: 'Pharsalus', place: 'Thessaly', ground: 'plain', foe: 'romans', against: 'Caesar\'s legions', tide: 0.2, moment: 'lost' }),
   hg_fin_phil1: B({ title: 'Philippi', place: 'Macedonia', ground: 'plain', sky: 'dust', foe: 'romans', against: 'The legions of the Three', tide: 0.6 }),
-  hg_fin_phil2: B({ title: 'Philippi', place: 'Macedonia', ground: 'plain', sky: 'night', foe: 'romans', against: 'The legions of the Three', tide: 0.1, moment: 'lost' }),
+  hg_fin_phil2: { kind: 'honour', set: 'field', title: 'Philippi', place: 'Macedonia' }, // after dark, among the dead (R600)
+  hg_fin_pyre: { kind: 'honour', set: 'rogus' },
   hg_tab_wax: { kind: 'election', step: 1, of: 2, title: 'The First Ballot', set: 'campus' },
   hg_tab_count: { kind: 'election', step: 2, of: 2, title: 'The First Ballot', set: 'campus' },
   hg_soc_varius: { kind: 'trial', step: 1, of: 1, title: 'The Court of Varius', set: 'forum', tide: 0.35 },

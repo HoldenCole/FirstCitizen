@@ -4,6 +4,7 @@
 import { cloud, drawn, fill, hatch, house, line, n, poly, rect, series, temple, tree } from './titleScene';
 import * as F from './stageFigures';
 import { Cast, fir, ground, H, hills, shine, sky, tower, W, wall } from './stageKit';
+import { rogus } from './rogusArt';
 import { togaHall, togaRoom } from './togaArt';
 import { thronePlate } from './throneArt';
 import { column, crowdFront, curia, forum, paving, pens } from './stageArt';
@@ -242,5 +243,5 @@ export function momentPlate(v: StageView, c: Cast): string | undefined {
   if (v.kind === 'throne') return thronePlate(v, c);
   if (v.kind !== 'honour') return undefined;
   const set = v.look.set;
-  return set === 'toga' ? togaHall(v, c) : set === 'garret' ? togaRoom(v, c) : set === 'wedding' ? wedding(v, c) : set === 'capitol' ? capitol(v, c) : set === 'treasury' ? treasury(v, c) : set === 'parade' || set === 'gate' ? parade(v, c) : set === 'trophy' || set === 'retreat' ? warEnd(v, c) : set === 'forum' ? tribunal(v, c) : undefined;
+  return set === 'rogus' ? rogus(v, c) : set === 'field' ? thronePlate(v, c) : set === 'toga' ? togaHall(v, c) : set === 'garret' ? togaRoom(v, c) : set === 'wedding' ? wedding(v, c) : set === 'capitol' ? capitol(v, c) : set === 'treasury' ? treasury(v, c) : set === 'parade' || set === 'gate' ? parade(v, c) : set === 'trophy' || set === 'retreat' ? warEnd(v, c) : set === 'forum' ? tribunal(v, c) : undefined;
 }
