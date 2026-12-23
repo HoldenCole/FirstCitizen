@@ -146,7 +146,7 @@ const docket = (s: GameState) => s.player.command?.docket ?? 0;
 const seatHeard = (s: GameState) => Math.ceil(docket(s) / 2);
 const cases = (n: number) => (n ? `${n} case${n === 1 ? '' : 's'}` : 'no cases');
 const fname = (s: GameState, f: Faction) =>
-  (imperialNames(s) ? { optimates: 'Traditionalists', populares: 'Courtiers', moderates: 'Backbenchers' } : { optimates: 'Optimates', populares: 'Populares', moderates: 'Backbenchers' })[f];
+  (imperialNames(s) ? { optimates: 'Traditionalists', populares: 'Courtiers', moderates: 'Silent Benches' } : { optimates: 'Optimates', populares: 'Populares', moderates: 'Silent Benches' })[f];
 const tithe = (c: Ctx) => c.kind === 'tithe';
 /** From Diocletian no company farms anything here: it is the guilds that come to law, for the sons who will not do what their
  *  fathers did (Theodosian Code 13.5 on the shipmasters, 14.3 on the bakers; the boy and his ship are invented). R613 */

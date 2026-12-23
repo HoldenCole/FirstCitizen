@@ -198,13 +198,13 @@ const HOUSE_EVENTS: Record<string, EventDef> = {
     id: 'feud_bill', image: '📜', valid: (s, c) => alive(s, c) && s.senate.motion?.proposerId === s.playerId, title: (s, c) => `The ${famName(s, c)} Oppose Your Bill`,
     text: (s, c) => `${headName(s, c)} is going from house to house the night before the debate, telling senators your bill is a trick. Some of them believe him.`,
     options: [
-      { label: 'Answer him in the Curia tomorrow.', hint: (s) => `${STAT_NAMES.oratory} check ${pct(fx.checkChance(s, 'oratory', 10))}: Backbench support for your bill +4%; otherwise Backbenchers −7% and Optimates −4%`, effect: (s) => {
+      { label: 'Answer him in the Curia tomorrow.', hint: (s) => `${STAT_NAMES.oratory} check ${pct(fx.checkChance(s, 'oratory', 10))}: Silent Benches’ support for your bill +4%; otherwise Silent Benches −7% and Optimates −4%`, effect: (s) => {
         const m = s.senate.motion!;
-        if (fx.roll(s, fx.checkChance(s, 'oratory', 10))) { m.support.moderates = clamp(m.support.moderates + 0.04, 0, 1); return 'You turn his whispers against him. The Backbenchers warm to your bill.'; }
+        if (fx.roll(s, fx.checkChance(s, 'oratory', 10))) { m.support.moderates = clamp(m.support.moderates + 0.04, 0, 1); return 'You turn his whispers against him. The Silent Benches warm to your bill.'; }
         m.support.moderates = clamp(m.support.moderates - 0.07, 0, 1); m.support.optimates = clamp(m.support.optimates - 0.04, 0, 1);
         return 'He has done his work well. Support for your bill falls.';
       } },
-      { label: 'Let it go.', hint: () => 'Backbench support for your bill −7%', effect: (s) => { const m = s.senate.motion!; m.support.moderates = clamp(m.support.moderates - 0.07, 0, 1); return 'Support for your bill falls among the Backbenchers.'; } },
+      { label: 'Let it go.', hint: () => 'Silent Benches’ support for your bill −7%', effect: (s) => { const m = s.senate.motion!; m.support.moderates = clamp(m.support.moderates - 0.07, 0, 1); return 'Support for your bill falls among the Silent Benches.'; } },
     ],
   },
   feud_clients: {

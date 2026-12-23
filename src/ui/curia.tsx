@@ -20,7 +20,7 @@ const AYE = 'var(--good)', NO = 'var(--rubric)';
 export function factionDesc(f: Faction): string {
   return {
     optimates: 'The "best men": defenders of senatorial authority, tradition and property.',
-    moderates: 'The pragmatic middle: equestrian interests, order, and the treasury.',
+    moderates: 'The men at the back who never speak, and vote by walking across: order, trade and the treasury.',
     populares: 'Those who work through the people and the tribunes: land, grain, citizenship, reform.',
   }[f];
 }

@@ -326,7 +326,7 @@ describe('R448: the embassies that sue for peace', () => {
     s = fresh();
     const sc = Object.values(s.people).find((p) => p.alive && p.hist === 'africanus')!;
     expect(sc).toBeDefined();
-    expect(EVENTS.pax_bellona.options[1].hint!(s, {})).toMatch(new RegExp(`Influence \\+${LEGATI.metInf}; standing with the Backbenchers \\+${LEGATI.metMod}; .*Scipio's opinion of you \\+${LEGATI.metScipio}`));
+    expect(EVENTS.pax_bellona.options[1].hint!(s, {})).toMatch(new RegExp(`Influence \\+${LEGATI.metInf}; standing with the Silent Benches \\+${LEGATI.metMod}; .*Scipio's opinion of you \\+${LEGATI.metScipio}`));
     const op = sc.opinion, mod = s.player.standing.moderates;
     pick(s, 'pax_bellona', 1);
     expect(sc.opinion - op).toBe(LEGATI.metScipio);
@@ -467,7 +467,7 @@ describe('R448: the embassies that sue for peace', () => {
       t.world.wars = [];
       legatiMonthly(t);
       const pr = checkChance(t, 'oratory', LEGATI.fetDiff);
-      expect(EVENTS.pax_isthmia.options[2].hint!(t, {})).toBe(`Oratory check ${Math.round(pr * 100)}%: Dignitas +${LEGATI.fetDig}, standing with the Backbenchers +${LEGATI.fetMod}; otherwise Stress +${LEGATI.fetFailStress}`);
+      expect(EVENTS.pax_isthmia.options[2].hint!(t, {})).toBe(`Oratory check ${Math.round(pr * 100)}%: Dignitas +${LEGATI.fetDig}, standing with the Silent Benches +${LEGATI.fetMod}; otherwise Stress +${LEGATI.fetFailStress}`);
       t.player.stress = 10;
       const dg = player(t).dignitas, md = t.player.standing.moderates;
       forceRoll(t, win, pr);

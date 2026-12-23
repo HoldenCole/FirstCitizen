@@ -104,7 +104,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Speak for the grain law.', hint: () => '+6 standing with the Populares, popularity +5, −4 with the Optimates', effect: (s) => fx.join('The crowd outside the Curia cheers your name', fx.standing(s, 'populares', 6), fx.popularity(s, 5), fx.standing(s, 'optimates', -4), takeSide(s, ARC, 1, 'Spoke for Gaius Gracchus\' grain law')) },
       { label: 'Speak against it: the treasury cannot bear it.', hint: () => '+6 standing with the Optimates, popularity −4', effect: (s) => fx.join('You read the treasury\'s accounts aloud. The Senate applauds; the street does not', fx.standing(s, 'optimates', 6), fx.popularity(s, -4), takeSide(s, ARC, -1, 'Spoke against Gaius Gracchus\' grain law')) },
       { label: `Buy a share in an Asian tax company.`, blocked: (s) => (s.player.money < ASIA_STAKE ? `You need ${ASIA_STAKE.toLocaleString()} denarii.` : null),
-        hint: () => `−${ASIA_STAKE.toLocaleString()} denarii now; ${Math.round(ASIA_ODDS * 100)}% it returns ${ASIA_RETURN.toLocaleString()} within the year. The knights will count you a friend (+3 standing with the Backbenchers)`,
+        hint: () => `−${ASIA_STAKE.toLocaleString()} denarii now; ${Math.round(ASIA_ODDS * 100)}% it returns ${ASIA_RETURN.toLocaleString()} within the year. The knights will count you a friend (+3 standing with the Silent Benches)`,
         effect: (s) => { s.flags.asiaStake = 1; return fx.join('Your name goes on the company\'s tablets beside the knights\'', fx.money(s, -ASIA_STAKE), fx.standing(s, 'moderates', 3)); } },
     ],
   },

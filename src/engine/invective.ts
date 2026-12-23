@@ -91,7 +91,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Read out the letters you hold against him.', hint: () => 'Certain: his dignitas −15 and his house\'s plan against you is ruined (to 0). The letters are spent',
         hidden: (s, c) => s.sflags.dirtOn !== c.fam, blocked: (s, c) => (s.sflags.dirtOn === c.fam ? null : 'You hold nothing against him.'),
         effect: (s, c) => { const p = him(s, c)!; const r = rival(s, c); p.dignitas = Math.max(0, p.dignitas - 15); if (r) r.progress = 0; delete s.sflags.dirtOn; return fx.join(`You do not answer. You read, in a level voice, a letter in ${shortName(p)}'s own hand. He leaves the Curia before you finish`, `${shortName(p)}'s dignitas −15`, r ? 'their plan ruined' : ''); } },
-      { label: 'Keep a dignified silence.', hint: () => 'Dignitas −1; the backbenchers admire your restraint (+4)',
+      { label: 'Keep a dignified silence.', hint: () => 'Dignitas −1; the Silent Benches admire your restraint (+4)',
         effect: (s, c) => fx.join(`You let him talk himself out, and then ask the consul to return to ${at(DEBATES, c.d)[1]}`, fx.dignitas(s, -1), fx.standing(s, 'moderates', 4)) },
       { label: 'Walk out, and take the quarrel to the Forum.', hint: () => 'Popularity +3; Optimates −4',
         effect: (s) => fx.join('You walk out in the middle of his speech, and give your answer from the Rostra to a crowd that likes it better', fx.popularity(s, 3), fx.standing(s, 'optimates', -4)) },

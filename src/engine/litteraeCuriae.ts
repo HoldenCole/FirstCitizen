@@ -172,7 +172,7 @@ const cap = (t: string) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
 const half = (n: number): number => (n === 0 ? 0 : Math.sign(n) * Math.max(1, Math.round(Math.abs(n) / 2)));
 const manOf = (s: GameState, keys: string[]): Person | undefined => keys.map((k) => living(s, k)).find((p): p is Person => !!p);
 const stands = (s: GameState, id: string): boolean => !!POWER_DEFS[id] && powerExists(POWER_DEFS[id], s.year) && !s.foreign?.[id]?.gone;
-const FACTION: Record<Faction, string> = { optimates: 'Optimates', populares: 'Populares', moderates: 'Backbenchers' };
+const FACTION: Record<Faction, string> = { optimates: 'Optimates', populares: 'Populares', moderates: 'Silent Benches' };
 /** A letter's risk: the odds of Caesar's worse anger at a letter against him are half those of a speech in his face. */
 export const letterRisk = (p: number): number => Math.round(p * 50) / 100;
 

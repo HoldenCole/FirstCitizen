@@ -3,11 +3,11 @@ import { dated, inUse } from '../data/datedThings';
 
 // A leaf module (types and the dated words): elections.ts and events.ts need the bloc names, and importing senate.ts from them
 // would close an import cycle that breaks module loading.
-export const FACTION_NAMES: Record<Faction, string> = { optimates: 'Optimates', moderates: 'Backbenchers', populares: 'Populares' };
+export const FACTION_NAMES: Record<Faction, string> = { optimates: 'Optimates', moderates: 'Silent Benches', populares: 'Populares' };
 /** Under the emperors the old names fall out of use: the old senatorial houses against the emperor's men. */
-export const IMPERIAL_FACTION_NAMES: Record<Faction, string> = { optimates: 'Traditionalists', moderates: 'Backbenchers', populares: 'Courtiers' };
+export const IMPERIAL_FACTION_NAMES: Record<Faction, string> = { optimates: 'Traditionalists', moderates: 'Silent Benches', populares: 'Courtiers' };
 /** Before the Gracchi nobody speaks of Optimates and Populares: the nobles of the great houses, and the people's men. */
-export const EARLY_FACTION_NAMES: Record<Faction, string> = { optimates: 'Nobles', moderates: 'Backbenchers', populares: 'People\'s men' };
+export const EARLY_FACTION_NAMES: Record<Faction, string> = { optimates: 'Nobles', moderates: 'Silent Benches', populares: 'People\'s men' };
 type Era = { era: string; year?: number; sflags?: Record<string, string> };
 /** the imperial names hold under the emperors, and through a civil war fought for the throne (AD 69, 193, 312), not only for the Republic */
 /** The men who gather what a province owes. Companies of tax-farmers held the great contracts until Caesar took the direct

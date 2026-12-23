@@ -153,7 +153,7 @@ ACTIONS.push(
     arg: {
       kind: 'route', label: 'Your edict on debts',
       options: (s) => [
-        { value: 'creditors', label: 'Strict: contracts are sacred, debtors pay in full', detail: 'Optimates and Backbenchers +; Populares −; grateful lenders send gifts' },
+        { value: 'creditors', label: 'Strict: contracts are sacred, debtors pay in full', detail: 'Optimates and Silent Benches +; Populares −; grateful lenders send gifts' },
         { value: 'debtors', label: 'Merciful: interest capped, no seizure of the debtor’s person', detail: 'Populares and the plebs +; Optimates −; unrest falls' },
         { value: 'equity', label: 'Equitable: judge each case on its merits', detail: `Learning check, ${Math.round(edictEquityOdds(s) * 100)}%: dignitas +8 and influence +4 for a reputation for justice; otherwise dignitas −2 for dithering` },
       ],
@@ -250,8 +250,8 @@ ACTIONS.push(
     arg: {
       kind: 'route', label: 'Terms for the publicani',
       options: () => [
-        { value: 'strict', label: 'Strict terms: the state takes its full share', detail: 'Treasury +2,000,000; the equites and Backbenchers resent you' },
-        { value: 'generous', label: 'Generous terms, and a quiet share for yourself', detail: '+60,000 denarii; Backbenchers +8; corruption rises; prosecution risk' },
+        { value: 'strict', label: 'Strict terms: the state takes its full share', detail: 'Treasury +2,000,000; the equites and Silent Benches resent you' },
+        { value: 'generous', label: 'Generous terms, and a quiet share for yourself', detail: '+60,000 denarii; Silent Benches +8; corruption rises; prosecution risk' },
       ],
     },
     run: (s, c) => {

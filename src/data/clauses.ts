@@ -41,7 +41,7 @@ export const CLAUSES: Record<string, ClauseDef> = {
     desc: 'Contracts and exemptions for the knights and the tax companies.',
     applies: () => true,
     stance: { moderates: 0.14, populares: -0.04 },
-    effectsText: 'Backbenchers warm to it. If it passes: treasury −500,000, corruption +2.',
+    effectsText: 'Silent Benches warm to it. If it passes: treasury −500,000, corruption +2.',
     onEnact: (s) => {
       s.world.treasury -= 500_000;
       s.world.corruption = Math.min(100, s.world.corruption + 2);

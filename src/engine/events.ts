@@ -958,7 +958,7 @@ id: 'intro', image: '🏛', title: () => 'The Toga of Manhood',
     text: () => 'A company of equestrian publicani offers you a "share" in their Asian tax contract — on the understanding that you will speak for their interests in the Senate.',
     options: [
       { label: 'Accept the share.', hint: () => '+15,000 denarii; corruption', effect: (s) => { s.world.corruption = clamp(s.world.corruption + 2, 0, 100); s.flags.publicaniFriend = 1; return fx.join(fx.money(s, 15000), fx.standing(s, 'moderates', 4), fx.standing(s, 'optimates', -2)); } },
-      { label: 'Refuse — a senator does not trade.', hint: () => 'Dignitas +3; Optimates +3, Backbenchers −3', effect: (s) => fx.join(fx.dignitas(s, 3), fx.standing(s, 'optimates', 3), fx.standing(s, 'moderates', -3)) },
+      { label: 'Refuse — a senator does not trade.', hint: () => 'Dignitas +3; Optimates +3, Silent Benches −3', effect: (s) => fx.join(fx.dignitas(s, 3), fx.standing(s, 'optimates', 3), fx.standing(s, 'moderates', -3)) },
     ],
   },
   dinner_invitation: {

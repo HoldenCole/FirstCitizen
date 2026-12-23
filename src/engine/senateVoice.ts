@@ -127,7 +127,7 @@ const EV: Record<string, EventDef> = {
       {
         labelFn: (s, c) => `Cross to ${shortName(s.people[String(c.forId)])}`,
         label: 'Cross to the man who spoke for it',
-        hint: () => 'His opinion +10; his bloc’s standing +2; the backbenchers near you follow (his bloc +2 points for)',
+        hint: () => 'His opinion +10; his bloc’s standing +2; the silent men near you follow (his bloc +2 points for)',
         blocked: (s, c) => (s.people[String(c.forId)]?.alive ? null : 'No one spoke for it'),
         hidden: (s, c) => !s.people[String(c.forId)]?.alive,
         effect: (s, c) => walk(s, s.people[String(c.forId)], 'for'),
@@ -135,7 +135,7 @@ const EV: Record<string, EventDef> = {
       {
         labelFn: (s, c) => `Cross to ${shortName(s.people[String(c.againstId)])}`,
         label: 'Cross to the man who spoke against it',
-        hint: () => 'His opinion +10; his bloc’s standing +2; the backbenchers near you follow (his bloc +2 points against)',
+        hint: () => 'His opinion +10; his bloc’s standing +2; the silent men near you follow (his bloc +2 points against)',
         blocked: (s, c) => (s.people[String(c.againstId)]?.alive ? null : 'No one spoke against it'),
         hidden: (s, c) => !s.people[String(c.againstId)]?.alive,
         effect: (s, c) => walk(s, s.people[String(c.againstId)], 'against'),
