@@ -17,6 +17,11 @@ import { greet, natureOf, saysText } from '../src/engine/natura';
 import { marks, noteStood, stillWronged } from '../src/engine/forma';
 import { comers } from '../src/engine/primaComitia';
 import { createNewGame } from '../src/engine/newgame';
+import { bringBrides } from '../src/engine/sponsae';
+import { marriageCandidates } from '../src/engine/family';
+import { ACTIONS } from '../src/engine/actions';
+import { DECISIONS } from '../src/engine/decisions';
+import { age } from '../src/engine/util';
 import type { GameState } from '../src/engine/types';
 import { build, type Recipe } from './fixtures/eventStates';
 
@@ -128,5 +133,34 @@ describe('R728: one voice, one memory', () => {
     noteStood(s, foe.id, 1);
     expect(stillWronged(s, m!)).toBe(false);
     const c = comers(s); expect(c?.con.id).not.toBe(foe.id);
+  });
+});
+
+const men2 = (s: GameState) => Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && p.senator && p.familyId !== s.playerFamilyId && !p.exiled)[0];
+describe('R728: brides for a young man', () => {
+  it('offers him women of eighteen to twenty-four, the youngest houses first, in every age', () => {
+    for (const scenario of ['hannibal', 'gracchi', 'catiline', 'tiberius', 'trajan', 'constantine']) for (const seed of [3, 11]) {
+      const s = createNewGame({ praenomen: 'Marcus', nomen: 'Valerius', background: 'nobilis', scenario, seed, startAge: 19 }), rng = s.rng, me = s.people[s.playerId];
+      s.month = 5; delete me.spouseId; delete me.betrothedTo;
+      bringBrides(s); expect(s.rng).toBe(rng);
+      const l = marriageCandidates(s, s.playerId), young = l.filter((m) => age(s, m.person) <= 24);
+      if (!l.length) continue; // his father is hardly buried
+      expect(young.length, `${scenario} ${seed}`).toBeGreaterThanOrEqual(3);
+      expect(l.slice(0, young.length).every((m) => age(s, m.person) >= 18 && age(s, m.person) <= 24)).toBe(true);
+      const n = Object.keys(s.people).length; bringBrides(s); expect(Object.keys(s.people).length).toBe(n); // no crowd of them
+    }
+  });
+  it('shows what he did where he did it, and the evening of a wish granted', () => {
+    const src = (f: string) => readFileSync(new URL(`../src/ui/${f}`, import.meta.url), 'utf8');
+    expect(src('panels.tsx')).toMatch(/dataset\.list \?\? a\.category/); expect(src('panels.tsx')).toMatch(/found\.length \|\| foundTold/);
+    expect(src('decisions.tsx')).toMatch(/store\.answerIn/); expect(src('answer.tsx')).toMatch(/<Face p=\{who\}/);
+    const s = createNewGame({ praenomen: 'Marcus', nomen: 'Valerius', background: 'nobilis', scenario: 'catiline', seed: 7 });
+    const give = ACTIONS.find((x) => x.id === 'near_grant')!, friend = men2(s); s.pending = []; s.player.money = 9000; s.player.influence = 50; s.player.inRome = true;
+    s.player.bonds = [{ kind: 'amicitia', pid: friend.id, since: s.year, why: 'he stood by you' } as unknown as NonNullable<GameState['player']['bonds']>[number]];
+    friend.inner = { to: s.playerId, want: 'cup', told: 1, since: 0 } as typeof friend.inner;
+    const out = give.run(s, friend.id); expect(out).toMatch(/opinion \+\d/);
+    const pe = s.pending.at(-1)!; expect(pe.eventId).toBe('near_given'); expect(EVENTS.near_given.text(s, pe.ctx)).toContain('silver cup');
+    const d = DECISIONS.find((x) => x.id === 'apprentice_advocate')!;
+    const named = d.run(s); expect(named).toMatch(/[A-Z][a-z]*\. [A-Z][a-z]+/); expect(named).toMatch(/his opinion \+\d/);
   });
 });

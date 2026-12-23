@@ -475,7 +475,7 @@ export function runAction(s: GameState, a: ActionDef, arg?: string, from?: { lis
   // what you did opens a talk: the talk is the answer, and the line about the month stays in the log
   // a talk follows it: the scene comes first, and what the hour was worth is read when the talk is over
   const late = s.pending.some((e) => EVENTS[e.eventId]?.goesOn), title = actionName(s, a);
-  if (from) store.answerIn({ id: a.id, title, text, ...from }, late); else if (late) store.after(title, text); else store.report(title, text);
+  if (from) store.answerIn({ id: a.id, title, text, ...(arg && s.people[arg] ? { who: arg } : {}), ...from }, late); else if (late) store.after(title, text); else store.report(title, text);
   store.commit();
 }
 
@@ -550,7 +550,7 @@ function ActList({ s, list, rows, best, row }: { s: GameState; list: string; row
   const d = store.deed?.list === list && store.deed.mk === deedMonth(s) ? store.deed : undefined;
   const own = d && rows.find((a) => a.id === d.id), rest = own ? rows.filter((a) => a !== own) : rows, i = d ? Math.min(d.at, rest.length) : rest.length;
   return (
-    <div class={`act-list ${best ? 'act-best' : ''}`}>
+    <div class={`act-list ${best ? 'act-best' : ''}`} data-list={list}>
       {rest.slice(0, i).map(row)}
       {d && <div class="act-done" key="done">
         {own ? row(own) : <p class="act-was">{d.title}</p>}
@@ -580,10 +580,10 @@ export function Actions({ s }: { s: GameState }) {
   const best = !spent && !s.pending.length ? counsel(s, visible.filter((a) => !uiBlocked(s, a))) : [];
   const act = (a: ActionDef) => {
     const el = sel?.el; setSel(null);
-    from.current = { list: el?.dataset.best ? 'best' : a.category, at: el ? Math.max(0, [...(el.closest('.act-list')?.querySelectorAll('.act-row') ?? [])].indexOf(el)) : 0 };
+    from.current = { list: el?.closest<HTMLElement>('.act-list')?.dataset.list ?? a.category, at: el ? Math.max(0, [...(el.closest('.act-list')?.querySelectorAll('.act-row') ?? [])].indexOf(el)) : 0 };
     if (a.arg && !(a.id === 'go_races' && s.plays)) setPicking(a); else runAction(s, a, undefined, from.current);
   };
-  const told = store.deed?.list === 'best' && store.deed.mk === deedMonth(s);
+  const told = store.deed?.list === 'best' && store.deed.mk === deedMonth(s), foundTold = store.deed?.list === 'found' && store.deed.mk === deedMonth(s);
   const pick = (a: ActionDef) => (el: HTMLElement) => setSel(sel && sel.a.id === a.id && sel.el === el ? null : { a, el });
   const fold = (id: string) => { const next = opened.includes(id) ? opened.filter((x) => x !== id) : [...opened, id]; setOpened(next); keepOpen(next); setSel(null); };
   // up and down go through the list and its headings, whatever stands between them
@@ -611,7 +611,7 @@ export function Actions({ s }: { s: GameState }) {
       </Section>
       {s.player.soldier && <p class="small muted">In the ranks only camp life is open to you.</p>}
       <input class="act-find" type="search" value={find} placeholder="Search by name" aria-label="Search the actions" onInput={(e) => { setFind(e.currentTarget.value); setSel(null); }} />
-      {sought ? <div class="act-all">{found.length ? <ActList s={s} list="found" rows={found} row={(a) => <ActionRow key={a.id} s={s} a={a} fresh={false} sel={sel?.a.id === a.id} pick={pick(a)} />} /> : <p class="act-none">Nothing by that name.</p>}</div> : <div class="act-all">
+      {sought ? <div class="act-all">{found.length || foundTold ? <ActList s={s} list="found" rows={found} row={(a) => <ActionRow key={a.id} s={s} a={a} fresh={false} sel={sel?.a.id === a.id} pick={pick(a)} />} /> : <p class="act-none">Nothing by that name.</p>}</div> : <div class="act-all">
         {CATS.filter((c) => !s.player.soldier || c.id === 'camp').map((c) => {
           const all = visible.filter((a) => a.category === c.id);
           if (!all.length || (!ready && all.every((a) => uiBlocked(s, a)) && !spent && !s.pending.length)) return null;

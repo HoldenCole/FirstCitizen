@@ -138,14 +138,14 @@ function lineKey(l: string): string { let h = 7; for (const ch of l) h = (h * 31
 const greeted = (s: GameState): Greeting[] => (s.sflags.greeted ?? '').split('|').filter(Boolean).map((x) => { const [k, pid, at] = x.split(','); return { k, pid, at: Number(at) }; });
 /** He has greeted you in these words: they are his from now on. */
 export function greet(s: GameState, p: Person): string | undefined {
-  const line = saysText(s, p); if (!line) return undefined;
+  const line = saysText(s, p, true); if (!line) return undefined;
   const k = lineKey(line), rest = greeted(s).filter((g) => g.k !== k);
   s.sflags.greeted = [...rest, { k, pid: p.id, at: s.stats.monthsPlayed }].slice(-GREETED_MAX).map((g) => `${g.k},${g.pid},${g.at}`).join('|');
   return line;
 }
 /** What he says when he sees you: by his nature and how he feels. The line stays the same through a year. Rolls no dice.
  *  Nothing for the player's own house, whose voices are their own (familyVoices.ts), a child, an exile or Caesar. */
-export function saysText(s: GameState, p: Person): string | undefined {
+export function saysText(s: GameState, p: Person, fresh = false): string | undefined {
   if (!p.alive || p.exiled || p.id === s.princepsId || p.familyId === s.playerFamilyId || p.id === s.people[s.playerId]?.spouseId || s.year - p.birthYear < 16) return undefined;
   const n = natureOf(p), her = s.people[s.playerId]?.gender === 'f';
   // a lady does not stand for office or in the line
@@ -155,6 +155,7 @@ export function saysText(s: GameState, p: Person): string | undefined {
   const pool = own.length ? own : RISEN, lines = his ? [his, ...pool] : pool;
   // nobody says what another man has said to you, nor the same thing twice in two years (R728)
   const heard = greeted(s), now = s.stats.monthsPlayed, mine = heard.filter((g) => g.pid === p.id);
+  const just = fresh ? undefined : lines.find((l) => mine.some((g) => g.k === lineKey(l) && g.at === now)); if (just) return just; // his page has what he said this month
   const free = lines.filter((l) => { const g = heard.find((x) => x.k === lineKey(l)); return !g || (g.pid === p.id && now - g.at >= AGAIN); });
   const list = free.length ? free : lines.filter((l) => !mine.some((g) => g.k === lineKey(l) && now - g.at < AGAIN));
   if (his && free.includes(his)) return his;

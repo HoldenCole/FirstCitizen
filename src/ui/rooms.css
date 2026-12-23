@@ -63,7 +63,8 @@ html[data-still] :is(.curia-man, .curia-chief) { transition: none; } @media (pre
 /* ————— what came of it: the place, what happened, the figures on their way up ————— */
 .act-said { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 4px 22px; align-items: start; } .act-told:only-child { grid-column: 1 / -1; }
 .act-pic { height: 124px; overflow: hidden; background: var(--ts-low); } .act-pic svg { display: block; width: 100%; height: 100%; }
+.act-face { justify-self: center; text-align: center; } .act-face b { display: block; font-weight: 500; line-height: 1.2; margin-top: 2px; }
 .act-told { font-size: 1.05rem; line-height: 1.45; } .act-told p { margin: 0 0 0.4em; } .act-told .act-lead { font-size: 1.2rem; line-height: 1.35; } .act-told .fx { gap: 2px 34px; }
 .fly { position: fixed; z-index: 400; pointer-events: none; font: 600 1.05rem var(--body); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; text-shadow: 0 0 3px var(--paper), 0 0 3px var(--paper); } .fly.up { color: var(--good); } .fly.down { color: var(--bad); }
-@media (max-width: 720px) { .act-said { grid-template-columns: minmax(0, 1fr); padding-right: 0; } .act-pic { height: 104px; } }
+@media (max-width: 720px) { .act-said { grid-template-columns: minmax(0, 1fr); padding-right: 0; } .act-pic { height: 104px; } .act-face { justify-self: start; } }
 .ov-next .keep { white-space: nowrap; }
