@@ -8,7 +8,7 @@ describe('the month report colours each line by what it says', () => {
     expect(reportTone('Your household: splendid. Your dinners are the talk of Rome. Dignitas +4, popularity +2.')).toBe('good');
   });
   it('a loss is bad news', () => {
-    expect(reportTone('A borrower at your bank defaults: −2,000 denarii.')).toBe('bad');
+    expect(reportTone('A borrower cannot repay your bank: −2,000 denarii.')).toBe('bad');
     expect(reportTone('You are in debt (5,000 denarii). Moneylenders charge 1% a month (50 this month), and men whisper about your credit.')).toBe('bad');
     expect(reportTone('Disaster strikes your farm: fire. Condition now 40%.')).toBe('bad');
   });
