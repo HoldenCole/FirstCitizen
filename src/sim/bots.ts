@@ -101,8 +101,8 @@ function handleEvents(s: GameState, persona: Persona): void {
     if (pe.eventId === 'offer_follow' || pe.eventId === 'offer_crack') choice = persona === 'warlord' || persona === 'careerist' ? 0 : 1;
     if (pe.eventId === 'season_end') choice = persona === 'merchant' ? 0 : persona === 'careerist' ? 2 : 0;
     if (pe.eventId === 'soldier_promotion') choice = 0;
-    if (pe.eventId === 'soldier_discharge') { const sol = s.player.soldier; choice = sol && (sol.rank >= 5 || age(s, player(s)) >= (sol.rank >= 4 ? 31 : 27)) ? 0 : 1; }
-    if (pe.eventId === 'soldier_discharge' && s.flags.peregrinus) { const sol = s.player.soldier; const earned = sol && ((sol.rank >= 3 && (sol.unit === 'auxilia' || sol.campaigns >= 4)) || (sol.unit === 'auxilia' && sol.campaigns >= 6)); choice = earned || age(s, player(s)) >= 36 ? 0 : 1; }
+    if (pe.eventId === 'soldier_discharge') choice = wouldLeave(s) ? 0 : 1;
+    if (pe.eventId === 'cst_roll') choice = 0;
     if (pe.eventId === 'socius_rising') choice = 0;
     // a soldier whose cohort is chosen for the lot swears he held his place: the plea's odds of death are always the smaller
     if (pe.eventId === 'decimatio_lot' && persona !== 'random' && allowed.some((a) => a.i === 1)) choice = 1;
@@ -159,6 +159,15 @@ function senateTurn(s: GameState, persona: Persona): 'for' | 'against' | 'abstai
   }
   if (m.proposerId === s.playerId && s.player.influence >= LOBBY_COST + 5) lobby(s, 'moderates', 'for');
   return stance;
+}
+
+/** A soldier who would take his discharge now: old enough for the Forum, or, for a man who is no citizen, sure of the citizenship. */
+function wouldLeave(s: GameState): boolean {
+  const sol = s.player.soldier;
+  if (!sol) return false;
+  const years = age(s, player(s));
+  if (!s.flags.peregrinus) return sol.rank >= 5 || years >= (sol.rank >= 4 ? 31 : 27);
+  return (sol.rank >= 3 && (sol.unit === 'auxilia' || sol.campaigns >= 4)) || (sol.unit === 'auxilia' && sol.campaigns >= 6) || years >= 36;
 }
 
 export function botMonth(s: GameState, persona: Persona): void {
@@ -267,6 +276,8 @@ function planFor(s: GameState, persona: Persona): string[] {
   }
   if (p.soldier) {
     const sol = p.soldier;
+    // the offer comes only every third December (R586): a man who has said no to it asks for himself when his mind is made up
+    if (s.flags.cst_stay !== undefined && sol.campaigns >= 6 && wouldLeave(s)) base.push('legion_leave');
     if (pc.stats.learning < 4) base.push('legion_letters');
     if (age(s, pc) >= (s.flags.peregrinus ? 36 : 30) && sol.rank < 4) base.push('legion_leave');
     if (pc.health >= 60 && persona !== 'merchant') base.push('legion_volunteer');

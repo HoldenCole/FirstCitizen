@@ -5,6 +5,7 @@ import { age, player } from './util';
 import { pick } from './rng';
 import { isCaptive } from './captiveState';
 import { inRomeNow } from './presence';
+import { LIVED_AT_POST } from './statioState';
 
 type Ctx = Record<string, string | number>;
 /** The stage a day belongs to, by the scene the grown man in Rome has of it. */
@@ -18,7 +19,7 @@ export function tellDay(s: GameState, key: string): boolean {
   if (key.startsWith('su_') && !Object.values(s.people).some((p) => p.hist === 'sulla' && p.alive)) return false; // another Rome, in which there is no Sulla to tell of
   const queue = (ctx: Ctx) => { s.flags[`told_${key}`] = 1; s.pending.push({ eventId: 'day_told', ctx: { day: key, ...ctx } }); return true; };
   if (years < 16) return years >= 7 && s.player.inRome && queue({ way: 'boy' });
-  if (!away(s) || isCaptive(s)) return false;
+  if (!away(s) || isCaptive(s) || LIVED_AT_POST[key]?.(s)) return false; // he has a scene of it where he stands (engine/statio.ts, R586)
   const known = Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && !p.hist && !p.exiled && p.senator && p.id !== s.playerId && age(s, p) >= 30 && !p.currentOffice && p.opinion > -10 && inRomeNow(s, p)).sort((a, b) => b.opinion - a.opinion).slice(0, 5);
   return known.length > 0 && queue({ way: 'letter', w: pick(s, known).id });
 }

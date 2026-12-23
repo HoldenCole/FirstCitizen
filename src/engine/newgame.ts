@@ -9,6 +9,7 @@ import { chance, clamp, gauss, pick, randInt, rand, shuffle } from './rng';
 import { fullName, log, newId, orderDaughters, STAT_KEYS } from './util';
 import { fillMagistratesForYear } from './elections';
 import { enlist } from './soldierState';
+import { peopleTheMess } from './castellumState';
 import { initReligion } from './religionState';
 import { HIST_WARS } from '../data/histwars';
 import { OFFICES } from '../data/offices';
@@ -538,6 +539,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
       s.flags.peregrinus = 1;
       s.sflags.origin = opts.background;
       sol.unit = opts.background === 'socius' ? 'ala' : 'auxilia';
+      peopleTheMess(s); // the men of a cohort of the provinces have the names of their peoples (R586); no dice
     }
     // the levy's army, where the start names one: it stays where it is for its months (Pompey's legions in Syria, 63 BC)
     const army = where === sc.levy ? sc.levyWith : undefined;

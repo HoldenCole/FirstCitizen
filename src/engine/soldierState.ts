@@ -6,6 +6,7 @@ import { noteJourney } from './iterVitae';
 import { age, log, player } from './util';
 import { isFreedman, NO_LEGION } from './libertusState';
 import { PROVINCES } from '../data/world';
+import { peopledName, peopleTheMess } from './castellumState';
 
 /** The enemy of this war stands in its province. Hannibal's war is on from the start of 218 BC, and he came down from the Alps
  *  in the last days of that autumn: nobody fights him in Italy before November. */
@@ -20,7 +21,8 @@ export function makeComrade(s: GameState): string {
   const free = NICKNAMES.filter((n) => !taken.some((c) => c.endsWith(`called ${n}`)));
   const own = s.people[s.playerId]?.nomen;
   const nomina = COMRADE_NOMINA.filter((n) => n !== own);
-  return `${pick(s, PRAENOMINA_M)} ${pick(s, nomina)}, called ${pick(s, free.length ? free : NICKNAMES)}`;
+  const name = `${pick(s, PRAENOMINA_M)} ${pick(s, nomina)}, called ${pick(s, free.length ? free : NICKNAMES)}`;
+  return s.player.soldier?.unit === 'auxilia' ? peopledName(s, name, taken) : name;
 }
 
 /** A tentmate named in the middle of a sentence: his nickname is set off by a comma on each side
@@ -72,7 +74,7 @@ export function noEnlisting(s: GameState): string | null {
 export function giveName(s: GameState, province: string): string {
   if (s.player.calling) delete s.player.calling;
   const sol = enlist(s, province);
-  if (s.flags.peregrinus) sol.unit = 'auxilia';
+  if (s.flags.peregrinus) { sol.unit = 'auxilia'; peopleTheMess(s); }
   const at = PROVINCES[province]?.name ?? province;
   log(s, `You swear the soldier's oath and march for ${at}.`, 'event');
   return `You swear the soldier's oath, ${s.year >= 14 ? 'take your three gold pieces for the road, and march' : 'and march'} for ${at} with forty others. Your tentmates are ${sol.comrades.join('; ')}.`;
