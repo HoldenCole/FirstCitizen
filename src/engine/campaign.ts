@@ -85,9 +85,9 @@ export function rosterAfterBattle(s: GameState, cmd: Command, won: boolean, spre
   }
   if (won && severity >= 2) {
     const unnamed = roster.filter((l) => !l.auxilia && !LEGION_TITLES.some((t) => l.name.endsWith(t)));
-    if (unnamed.length && chance(s, 0.5)) {
+    if (unnamed.length && LEGION_TITLES.some((t) => !roster.some((x) => x.name.endsWith(t))) && chance(s, 0.5)) {
       const l = pick(s, unnamed);
-      l.name = `${l.name} ${pick(s, LEGION_TITLES)}`;
+      l.name = `${l.name} ${pick(s, LEGION_TITLES.filter((t) => !roster.some((x) => x.name.endsWith(t))))}`;
       out.push(`For its valour the ${l.name.split(' ').slice(0, 2).join(' ')} takes the title ${l.name.split(' ').slice(2).join(' ')}.`);
     }
   }

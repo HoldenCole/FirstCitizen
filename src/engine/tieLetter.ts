@@ -275,7 +275,8 @@ export function youngNames(s: GameState, pid: string, friend: string): string[] 
 function youngName(s: GameState, pid: string, friend: string): string {
   const all = youngNames(s, pid, friend);
   const fresh = all.filter((n) => !recordsNamed(s, pid, n).length);
-  const list = fresh.length ? fresh : all.length ? all : ['Dionysius', 'Apollonius', 'Menippus'].filter((n) => nameKey(n) !== nameKey(friend));
+  const list = fresh.length ? fresh : all;
+  if (!list.length) return `${friend} the Younger`;
   return list[randInt(s, 0, list.length - 1)];
 }
 /** ", Dazas," for a named young man (an old save's pending answer has none). */

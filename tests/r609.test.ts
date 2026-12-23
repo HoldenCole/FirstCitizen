@@ -53,7 +53,7 @@ describe('a boyhood', () => {
     expect(new Set(pue).size).toBe(pue.length);
   }, 60000);
   it('of a soldier\'s son who heads his house has his field and his stair, and no hall', () => {
-    const s = boy('plebs'); s.sflags.background = 'miles'; s.player.generation = 2; s.player.money = 200; s.player.properties = [];
+    const s = boy('plebs', 'gracchi', 3); s.sflags.background = 'miles'; s.player.generation = 2; s.player.money = 200; s.player.properties = [];
     delete s.sflags.pue_who;
     const told = live(s), ids = told.map((x) => x.id);
     expect(ids).toContain('pue_soil1');

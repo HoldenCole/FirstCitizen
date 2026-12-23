@@ -8,7 +8,7 @@ import { houseLine, houseTurn } from './domusMemoria';
 import { hasAtrium } from './house';
 import { household } from './householdState';
 import { bestFriend, nameOf, wifeNow } from './intima';
-import { about, marks } from './forma';
+import { about, marks, stillWronged } from './forma';
 import { isWard } from './childState';
 import { isCaptive } from './captiveState';
 import { placeOf } from './place';
@@ -17,9 +17,13 @@ import { age, player, shortName } from './util';
 type Ctx = Record<string, string | number>;
 const LAND = ['farm', 'olive', 'vineyard', 'villa', 'latifundium'];
 const HUMBLE = ['plebs', 'libertus', 'freedman', 'conscript'];
+/** The posts held abroad (engine/imperial.ts POSTS, which this file may not load): with an army, and without one. */
+export const CAMP_POSTS = new Set(['trib_lat', 'leg_legionis', 'praef_coh', 'trib_ang', 'praef_alae']), CIVIL_POSTS = new Set(['procurator', 'praef_aegypti']);
 /** What is true of his life on the day that he dies. */
 function meets(s: GameState, n: Need): boolean {
-  const pc = player(s), p = s.player, home = placeOf(s).home && p.inRome && !pc.exiled && !p.soldier && !p.command && !p.post;
+  const pc = player(s), p = s.player, home = placeOf(s).home && p.inRome && !pc.exiled && !p.soldier && !p.command;
+  // a post at Rome is held from his own house; one abroad has a tribunal of its own, or a camp
+  const abroad = !!p.post && !p.inRome && (CAMP_POSTS.has(p.post.id) || CIVIL_POSTS.has(p.post.id)), camp = abroad && CAMP_POSTS.has(p.post!.id);
   switch (n) {
     case 'home': return home;
     case 'senator': return home && !!pc.senator;
@@ -31,9 +35,9 @@ function meets(s: GameState, n: Need): boolean {
     case 'trade': return home && ((p.ventures?.length ?? 0) > 0 || p.calling?.id === 'mercator');
     case 'horse': return home && age(s, pc) < 60 && (!!pc.senator || !!s.flags.equestrian);
     case 'friend': { const f = bestFriend(s); return home && !!f && !f.exiled; }
-    case 'road': return p.inRome && !pc.exiled && !p.soldier && !p.command && !p.post && !isCaptive(s);
-    case 'chair': return !p.soldier && (!!p.post || !!p.command);
-    case 'tent': return !!p.soldier || !!p.command;
+    case 'road': return p.inRome && !pc.exiled && !p.soldier && !p.command && !abroad && !isCaptive(s);
+    case 'chair': return !p.soldier && ((abroad && !camp) || !!p.command);
+    case 'tent': return !!p.soldier || camp || (p.command?.legions ?? 0) > 0;
     case 'exile': return !!pc.exiled && !isCaptive(s);
     case 'work': return home && !pc.senator && HUMBLE.includes(s.sflags.background ?? '') && s.player.generation <= 2;
   }
@@ -57,7 +61,7 @@ export function eveOf(s: GameState, heir: Person, heirRel: string, cause: string
   const pc = player(s), d = DEATH_OF.get(cause), manner = d ? undefined : mannerOf(cause);
   if ((!d && !manner) || age(s, pc) < 17 || isWard(s) || isCaptive(s)) return {};
   const wife = wifeNow(s), friend = bestFriend(s), a = about(s), home = !!d && d.id !== 'road' && !['chair', 'tent', 'exile'].includes(d.need);
-  const worst = marks(s).worst.map((x) => s.people[x.pid]).find((p) => !!p?.alive && !p.exiled && p.gender === 'm' && p.familyId !== s.playerFamilyId), foe = worst;
+  const m = marks(s), worst = m.worst.filter((x) => stillWronged(s, x, m)).map((x) => s.people[x.pid]).find((p) => !!p?.alive && !p.exiled && p.gender === 'm' && p.familyId !== s.playerFamilyId), foe = worst;
   const slave = household(s).filter((x) => !x.freed).sort((x, y) => y.loyalty - x.loyalty)[0];
   const camp = manner === 'battle' || d?.id === 'tent', rich = s.player.money;
   const can: Record<RestKey, boolean> = {

@@ -10,6 +10,7 @@ export interface Late {
   /** what these scenes may not get wrong about him: once a slave; no house with a hall, no office, no knight; up a tenement
    *  stair; lost his father as a boy; his father living; any child living; years married to the wife he has (-1: no wife);
    *  ever married; reads Greek; his learning; the house he was born in is another man's now; his stone is cut */
+  /** he came into the house a grown man, by adoption */ taken?: boolean; /** there were no slaves in the house he was a boy in */ bare?: boolean;
   freed?: boolean; plain?: boolean; tenement?: boolean; orphan?: boolean; dad?: boolean; kids?: boolean; wedYears?: number; wed?: boolean; greek?: boolean; learning?: number; moved?: boolean; carved?: boolean;
 }
 export interface LateScene { id: string; title: string; image: string; /** where it is played: ui/places.ts reads it */ place: string; from: number; to?: number; /** the months it can be told in, January being 0, where its words name a season */ months?: number[]; ok?: (l: Late) => boolean; rival?: true; child?: true; /** it comes back to a man who has lived another of them, so many months after it */ after?: [id: string, months: number]; beat: (l: Late) => Beat }

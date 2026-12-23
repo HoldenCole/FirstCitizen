@@ -23,6 +23,7 @@ function cradle(s: GameState, k: Person, w: Person, far = 'far from home', stand
     W: nameOf(w), K: fullName(k), k: nameOf(k), boy, he: boy ? 'he' : 'she', him: boy ? 'him' : 'her', his: boy ? 'his' : 'her', day: boy ? 'ninth' : 'eighth',
     sib: sib && { name: nameOf(sib), age: age(s, sib), she: sib.gender === 'f' }, n: alive.length, sisters: alive.filter((x) => x.gender === 'f').length, brothers: alive.filter((x) => x.gender === 'm').length,
     years: age(s, w), lost: dead && nameOf(dead), weak: w.health < 45 || k.health < 45 || steady(k.id, 'hard birth') < 0.12, far, stand,
+    held: player(s).childrenIds.some((id) => id !== k.id && !!s.people[id] && s.people[id].adoptedBy !== s.playerId),
   };
 }
 const fits = (s: GameState, c: Cradle): number[] => {

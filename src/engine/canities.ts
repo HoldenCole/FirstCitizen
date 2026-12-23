@@ -16,7 +16,8 @@ import * as fx from './effects';
 export const CANI_FROM = 50, CANI_GAP = 8;
 const kin = (s: GameState, p: Person): Kin => ({ n: nameOf(p), a: age(s, p), f: p.gender === 'f' });
 const alive = (s: GameState, ids: string[]): Person[] => ids.map((id) => s.people[id]).filter((p): p is Person => !!p?.alive && !p.exiled);
-const did = (s: GameState) => (id: string): string => (s.sflags.caniDid ?? '').split('|').find((x) => x.startsWith(`${id}:`))?.slice(id.length + 1) ?? '';
+/** What he chose in a scene with this person: a second wife does not remember the first one's. An old save has no name in it. */
+const did = (s: GameState, pid: string) => (id: string): string => (s.sflags.caniDid ?? '').split('|').map((x) => x.split(':')).find((x) => x[0] === id && (!x[2] || x[2] === pid))?.[1] ?? '';
 const grown = (s: GameState, sex: 'm' | 'f') => childrenNow(s).filter((k) => k.gender === sex && age(s, k) >= 18 && !k.exiled);
 const small = (s: GameState): Person[] => childrenNow(s).flatMap((k) => alive(s, k.childrenIds));
 
@@ -40,7 +41,7 @@ function oldOf(s: GameState, p: Person, q?: Person): Old {
     me: age(s, me), p: kin(s, p), W: W && kin(s, W), q: q && kin(s, q), dead: lost && nameOf(lost),
     years: wed === undefined ? (W ? Math.max(0, age(s, W) - 20) : 0) : Math.floor((s.year * 12 + s.month - wed) / 12),
     senator: !!me.senator, war: !!s.flags.veteran || !!s.flags.sawBattle || (s.player.decorations?.length ?? 0) > 0 || (s.player.soldier?.campaigns ?? 0) > 0,
-    slaves: hasSlaves(s), did: did(s), odds: (k, d) => fx.checkChance(s, k, d),
+    slaves: hasSlaves(s), did: did(s, p.id), odds: (k, d) => fx.checkChance(s, k, d),
   };
 }
 const holds = (s: GameState, x: OldScene, p: Person, q?: Person): boolean => (x.from ?? CANI_FROM) <= age(s, player(s)) && (x.ok?.(oldOf(s, p, q)) ?? true) && (x.id !== 'nine' || !!q);
@@ -69,5 +70,5 @@ function beatOf(s: GameState, x: OldScene, c: Ctx): Beat | undefined {
 }
 for (const x of CANITIES) EVENTS[`cani_${x.id}`] = told({ id: `cani_${x.id}`, image: x.image, title: () => x.title, valid: (s, c) => !!P(s, c) && s.player.inRome && !player(s).exiled }, {
   beat: (s, c) => beatOf(s, x, c), who: P,
-  then: (s, _c, i, k) => { s.sflags.caniDid = [s.sflags.caniDid, `${x.id}:${k.k ?? i}`].filter(Boolean).join('|'); },
+  then: (s, c, i, k) => { s.sflags.caniDid = [s.sflags.caniDid, `${x.id}:${k.k ?? i}:${c.pid}`].filter(Boolean).join('|'); },
 });

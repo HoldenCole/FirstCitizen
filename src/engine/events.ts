@@ -12,7 +12,7 @@ import { eligibility, senateChooses } from './elections';
 import { emperorNames, neededWhy } from './historyLock';
 import { retell } from './retold';
 import { defeatOf } from './tally';
-import { HOME_SCENES, holdHomeScenes, releaseHomeScenes, tooFarFor } from './homeScenes';
+import { HOME_SCENES, holdHomeScenes, keptForHome, releaseHomeScenes, tooFarFor } from './homeScenes';
 import type { Faction, GameState, PendingEvent, Person, StatKey } from './types';
 import { eraFactionWords, factionName, imperialNames } from './factionNames';
 import { rulerWords } from './rulerWords';
@@ -1518,6 +1518,37 @@ export function cleanPending(s: GameState): void {
   holdHomeScenes(s);
   setEdge(s, s.pending[0]);
   retell(s, s.pending[0], s.pending[0] && EVENTS[s.pending[0].eventId]);
+}
+/** Would he be shown this scene as things stand? The rule of cleanPending, asked of one scene without touching the queue. A
+ *  scene with another to put in its place counts as one he is shown. */
+export function wouldShow(s: GameState, pe: PendingEvent, who = whoNow(s)): boolean {
+  const ev = EVENTS[pe.eventId];
+  if (!ev || (who.role === 'caesar' && UNDER_CAESAR.has(pe.eventId)) || !forHim(s, pe.eventId, who) || keptForHome(s, pe)) return false;
+  if (ev.valid && !ev.valid(s, pe.ctx)) return !!ev.orElse;
+  return truthHolds(s, pe);
+}
+/** While a month is worked, a scene that he will never be shown must not hold up the queue: most hooks give way when anything
+ *  is waiting, and one scene asked for every month and dropped every month would silence them all for a whole reign or
+ *  captivity. `sweep` puts such scenes by, and `back` returns them at the end for cleanPending to judge as it always has
+ *  (their news told, a scene of Rome kept for his homecoming). */
+export function setAside(s: GameState): { sweep: () => void; back: () => void } {
+  const man = s.playerId;
+  let aside: PendingEvent[] = [];
+  return {
+    sweep: () => {
+      if (!s.pending.length) return;
+      const who = whoNow(s), out = s.pending.filter((pe) => !wouldShow(s, pe, who));
+      if (!out.length) return;
+      aside.push(...out);
+      s.pending = s.pending.filter((pe) => !out.includes(pe));
+    },
+    back: () => {
+      const was = aside; aside = [];
+      if (s.playerId !== man) { for (const pe of was) if (pe.then) fileLines(s, pe.then); return; } // the dead man's, not his heir's
+      const key = (pe: PendingEvent) => `${pe.eventId}|${JSON.stringify(pe.ctx)}`, there = new Set(s.pending.map(key));
+      s.pending.unshift(...was.filter((pe) => !there.has(key(pe)) && !!there.add(key(pe))));
+    },
+  };
 }
 /** Bring back a scene that waited for him, once he is home. */
 export function heldScenesMonthly(s: GameState): void {

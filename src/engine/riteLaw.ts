@@ -4,19 +4,24 @@
 // Theodosius' word was law at Rome again after Eugenius fell (394), and nobody after him gave the temples back. A leaf.
 import type { GameState } from './types';
 
+type When = Pick<GameState, 'year' | 'month'>;
+/** The laws were Christian emperors'. While the man of the house reigns himself and keeps the old gods, nobody makes them
+ *  for him, and they do not hold. */
+export const keepsOldGods = (s: When): boolean => { const g = s as Partial<GameState>; return !!g.princepsId && g.princepsId === g.playerId && !g.religion?.cults.includes('christ'); };
+
 /** No victims, no temples, no reading of entrails: from March 391, when the news of February's law is known. */
-export const ritesBanned = (s: Pick<GameState, 'year' | 'month'>): boolean => s.year > 391 || (s.year === 391 && s.month >= 2);
+export const ritesBanned = (s: When): boolean => (s.year > 391 || (s.year === 391 && s.month >= 2)) && !keepsOldGods(s);
 /** Nor any rite at home, to the household gods or the dead: from November 392. */
-export const homeRitesBanned = (s: Pick<GameState, 'year' | 'month'>): boolean => s.year > 392 || (s.year === 392 && s.month >= 10);
+export const homeRitesBanned = (s: When): boolean => (s.year > 392 || (s.year === 392 && s.month >= 10)) && !keepsOldGods(s);
 export const RITES_SHUT = 'The emperors\' law of 391 forbids it: no man may kill a victim or enter a temple.';
 export const HOME_SHUT = 'The emperors\' law of 392 forbids it, even at home.';
 /** Why a rite may not be kept in public now; null when it may. */
-export const ritesShut = (s: Pick<GameState, 'year' | 'month'>): string | null => (ritesBanned(s) ? RITES_SHUT : null);
-export const homeRitesShut = (s: Pick<GameState, 'year' | 'month'>): string | null => (homeRitesBanned(s) ? HOME_SHUT : null);
+export const ritesShut = (s: When): string | null => (ritesBanned(s) ? RITES_SHUT : null);
+export const homeRitesShut = (s: When): string | null => (homeRitesBanned(s) ? HOME_SHUT : null);
 
 /** Gratian stopped the state's money for the old rites in 382 (Symmachus, Relatio 3; Ambrose, Letters 17-18): the treasury
  *  pays for no expiation after it, though a man may still sacrifice at his own charge until the law of 391. */
-export const ritesUnpaid = (s: Pick<GameState, 'year' | 'month'>): boolean => s.year > 382 || (s.year === 382 && s.month >= 10);
+export const ritesUnpaid = (s: When): boolean => (s.year > 382 || (s.year === 382 && s.month >= 10)) && !keepsOldGods(s);
 
 const ids = (t: string) => new Set(t.split(/\s+/).filter(Boolean));
 /** The scenes that are a public rite of the old gods, or turn on one: none comes once the law is known. */

@@ -622,12 +622,18 @@ for (const [id, a] of Object.entries(LATE_ANSWERS)) {
 /** The tellings a kind of case still has in this year that no man of the house has judged. */
 const heard = (s: GameState): string[] => (s.sflags.casesHeard ?? '').split(' ');
 const unheard = (s: GameState, x: Case): number[] => { const h = heard(s); return x.variants.map((_, i) => i).filter((i) => inTime(x.variants[i], s.year) && !h.includes(`${x.id}:${i}`)); };
+/** The cases that this man has judged himself. */
+const own = (s: GameState): string[] => { const [who, list] = (s.sflags.casesMine ?? '').split('|'); return who === s.playerId ? (list ?? '').split(' ') : []; };
+const rehear = (s: GameState, x: Case, mine = own(s)): number[] => x.variants.map((_, i) => i).filter((i) => inTime(x.variants[i], s.year) && !mine.includes(`${x.id}:${i}`));
 /** The case that comes before you at the assizes, if any: never one heard within CASE_COOLDOWN months. */
 function nextCase(s: GameState): Case | undefined {
   const fresh = CASES.filter((x) => { const t = s.flags[`case_${x.id}`]; return t === undefined || absMonth(s) - t >= CASE_COOLDOWN; });
   // the people in a case have names: while there are others to hear, nobody comes twice before this house (R701b)
-  const news = fresh.filter((x) => unheard(s, x).length);
-  return weightedPick(s, news, (x) => x.weight(s)) ?? weightedPick(s, fresh, (x) => x.weight(s)) ?? fresh.find((x) => x.weight(s) > 0);
+  const news = fresh.filter((x) => x.weight(s) > 0 && unheard(s, x).length), any = CASES.some((x) => x.weight(s) > 0 && unheard(s, x).length);
+  if (!news.length && any) return undefined; // the others wait their turn, and nobody comes back in their place
+  // when all of them have been before this house, a man still hears none that he has judged himself
+  const mine = own(s), again = fresh.filter((x) => rehear(s, x, mine).length);
+  return weightedPick(s, news, (x) => x.weight(s)) ?? weightedPick(s, again, (x) => x.weight(s)) ?? again.find((x) => x.weight(s) > 0);
 }
 
 /** A staff officer's check: his martial skill, and a little from the general's. */
@@ -707,7 +713,8 @@ ACTIONS.push(
       if (!c) return `${done} Nothing on this circuit needs more than a morning.`;
       s.flags[`case_${c.id}`] = absMonth(s);
       const news = unheard(s, c);
-      const v = freshVariant(s, `case_${c.id}_v`, c.variants.length, c.variants.length > 4 ? 3 : 2, (i) => (news.length ? news.includes(i) : inTime(c.variants[i], s.year)));
+      const v = freshVariant(s, `case_${c.id}_v`, c.variants.length, c.variants.length > 4 ? 3 : 2, (i) => (news.length ? news : rehear(s, c)).includes(i));
+      s.sflags.casesMine = `${s.playerId}|${[...own(s), `${c.id}:${v}`].join(' ').trim()}`;
       if (news.length) s.sflags.casesHeard = `${s.sflags.casesHeard ?? ''} ${c.id}:${v}`.trim();
       // the client king's quarrel names the real kingdom beside the province, when there is one
       s.pending.push({ eventId: `case_${c.id}`, ctx: { city: city(s, cmd.province), v, ...(c.id === 'king' ? kingNeighbour(s, cmd.province) : {}) } });
@@ -1187,7 +1194,7 @@ const PROV_EVENTS: Record<string, EventDef> = {
   },
   imperial_legate_offer: {
     id: 'imperial_legate_offer', image: '🦅', title: (s) => (s.year < 284 ? 'Legate of the Princeps' : 'The Emperor Has a Province for You'),
-    text: (s, c) => { const war = s.world.wars.find((w) => w.province === String(c.province)); return `${s.princepsId ? shortName(s.people[s.princepsId]) : 'The Princeps'} names you ${unarmed(s) ? 'to' : 'his legate, pro praetore, to'} ${joinedToItaly(String(c.province), s.year) ? 'take command of the legions in northern Italy' : `govern ${provName(String(c.province))}${unarmed(s) ? '' : ' and its legions'}`} in his name, for as long as he pleases.${unarmed(s) ? ' The soldiers there answer to a man of their own, who was never in the Senate and does not expect to be asked to dinner.' : ''}${lateWest(s, String(c.province)) ? ` You would go as ${civilTitle(String(c.province), s.year)}. The last man asked twice to be let go.` : ''}${war && !unarmed(s) ? ` There is war there against ${war.name}, and he wants it finished.` : ''}`; },
+    text: (s, c) => { const war = s.world.wars.find((w) => w.province === String(c.province)), bare = !unarmed(s) && !legionsFor(s, String(c.province), 3); return `${s.princepsId ? shortName(s.people[s.princepsId]) : 'The Princeps'} names you ${unarmed(s) || bare ? 'to' : 'his legate, pro praetore, to'} ${joinedToItaly(String(c.province), s.year) ? 'take command of the legions in northern Italy' : `govern ${provName(String(c.province))}${unarmed(s) || bare ? '' : ' and its legions'}`} in his name, for as long as he pleases.${bare ? ' There are no legions in it that would be yours.' : ''}${unarmed(s) ? ' The soldiers there answer to a man of their own, who was never in the Senate and does not expect to be asked to dinner.' : ''}${lateWest(s, String(c.province)) ? ` You would go as ${civilTitle(String(c.province), s.year)}. The last man asked twice to be let go.` : ''}${war && !unarmed(s) ? (bare ? ` There is war there against ${war.name}, and another man has the soldiers and the finishing of it.` : ` There is war there against ${war.name}, and he wants it finished.`) : ''}`; },
     valid: (s) => !s.player.command && s.era === 'principate' && !fieldBar(s) && !underCharge(s),
     options: [
       { label: 'Accept with gratitude.', hint: (s, c) => `${joinedToItaly(String(c.province), s.year) ? 'Command in northern Italy' : `Govern ${provName(String(c.province))}`} with ${legionWord(legionsFor(s, String(c.province), 3))} for two years; the Princeps' opinion +5`, effect: (s, c) => { if (s.princepsId) addOpinion(s.people[s.princepsId], 5); return giveCommand(s, 'consul', String(c.province), { legions: legionsFor(s, String(c.province), 3), years: 2, imperial: true }); } },

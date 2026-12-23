@@ -31,7 +31,7 @@ import { holdElections, inaugurate, polled } from './elections';
 import { leadershipMonthly, resolveMotion, scheduleMotion, updateSeats } from './senate';
 import { birthTick, educationTick, yearlyHealth } from './family';
 import { assignCommand, endCommand, monthlyWars, yearlyWars } from './military';
-import { EVENTS, heldScenesMonthly, pickRandomEvent } from './events';
+import { EVENTS, heldScenesMonthly, pickRandomEvent, setAside } from './events';
 import { runFocus } from './focus';
 import { immuneFromTrial, absMonth, dropDeadTrial } from './courts';
 import { upkeepPerMonth } from './actions';
@@ -600,6 +600,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
     }
   }
 
+  const queue = setAside(s); // a scene that he will never be shown does not silence the hooks after it (engine/events.ts)
   // —— Wars ——
   monthlyWars(s);
   patresMonthly(s); // the Republican House decides about Philip, Rhodes, Athens, Carthage and Galba, 200–149 BC (R425)
@@ -633,6 +634,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   daysMonthly(s); // the night the Capitol burned, 83 BC (engine/dayTold.ts)
   quotedMonthly(s); // somebody quotes a public stand he once took (engine/quoted.ts)
   priceMonthly(s); // a father writes about the day his boy was spent, or was not (engine/battlePrice.ts)
+  queue.sweep();
   acquaintancesMonthly(s);
   kinAmbitionsMonthly(s);
   flavianBeats(s);
@@ -646,18 +648,21 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   greatnessMonthly(s);
   rivalDealsMonthly(s);
   religionPoliticsMonthly(s);
+  queue.sweep();
   electionEveMonthly(s);
   salutatioMonthly(s);
   elderMonthly(s);
   familyVoicesMonthly(s);
   pontifexMonthly(s);
   creditorsMonthly(s);
+  queue.sweep();
   lisMonthly(s); // its next scene, before the others are chosen (R703): no dice
   courtsEveMonthly(s);
   witnessMonthly(s); // the other side's witness, a month before your trial (only if the eve brought nothing)
   // The story hooks below each give way when an event is already waiting, so whichever runs first wins the month.
   // Rotate their order each month so no module's place in this list is a hidden priority (each still does its upkeep).
   const story = [favoursMonthly, civitasMonthly, kingsMonthly, regiiMonthly, protectorMonthly, vicinusMonthly, finitimiMonthly, limesMonthly, ripaMonthly, rivalFuneralMonthly, wifeMonthly, censusMonthly, legatesMonthly, boyhoodMonthly, lettersMonthly, invectiveMonthly, jurorMonthly, wifeArcMonthly, vowsMonthly, aemulusMonthly, hostageMonthly, captatioMonthly, embassyMonthly, friendRaceMonthly, officiaMonthly, amicusMonthly, secretaryMonthly, templeMonthly, invidiaMonthly, youthCaseMonthly, horoscopeMonthly, silanianMonthly, adulteryMonthly, dreamsMonthly, domusMonthly, morbusMonthly, poetMonthly, usuraMonthly, streetWarMonthly, youngHeirMonthly, defendEnemyMonthly, imaginesMonthly, divinatioMonthly, oldFriendMonthly, handsMonthly, creditCrisisMonthly, theatreMonthly, escortMonthly, lastCaseMonthly, spoliaMonthly, wallsMonthly, rivalLettersMonthly, feriaeMonthly, epitaphMonthly, praevaricatioMonthly, magnaMaterMonthly, insulaMonthly, deditioMonthly, legatioMonthly, theatreVerdictMonthly, fideicommissumMonthly, devotioMonthly, monumentMonthly, tabulaeNovaeMonthly, patronCityMonthly, sodalitasMonthly, testamentumMonthly, eclipseMonthly, earthquakeMonthly, blackBanquetMonthly, firstBeardMonthly, standardMonthly, caecusMonthly, floodMonthly, secularGamesMonthly, sumptuaryMonthly, waterTheftMonthly, alimentaMonthly, consiliumMonthly, iudexMonthly, portraitMonthly, sacramentumMonthly, maidenSpeechMonthly, tutorWillMonthly, haruspicesMonthly, proscriptionSaleMonthly, damnatioMonthly, antoninePlagueMonthly, hospitiumMonthly, tutelaMonthly, ingratusMonthly, laudReturnMonthly, operaeMonthly, tribusMonthly, libraryMonthly, morningCrowdMonthly, dynastMonthly, followingMonthly, muneraMonthly, rivalPoachMonthly, collactaneusMonthly, avusMonthly, otiumScenesMonthly, bonaLibertorumMonthly, followerTrialMonthly, contioMonthly, defixioMonthly, famaMonthly, podagraMonthly, canisMonthly, partesMonthly, edictsMonthly, amphitheatrumMonthly, britanniaMonthly, seianusMonthly, supremiMonthly, burialMonthly, iuventusMonthly, hibernaMonthly, apotheosisMonthly, constantinopolisMonthly, centumviriMonthly, nuptiaeMonthly, senatusMunusMonthly, aedilitasMonthly, urbsCaptaMonthly, suffragiumMonthly, maiestasMonthly, reditusMonthly, senexNuptiaeMonthly, iterMonthly, adulatioMonthly, sororMonthly, follisMonthly, episcopusMonthly, provinciaVerdictMonthly, virgoSacraMonthly, persecutorMonthly, balneaeMonthly, scaenaMonthly, familiaMonthly, iudiciumDomesticumMonthly, expositioMonthly, adoptioRogataMonthly, luctusMonthly, sterilitasMonthly, circusMonthly, veteraniMonthly, decumaHerculisMonthly, infraCensumMonthly, decimatioMonthly, historicusMonthly, convivaCaesarMonthly, tiroPatronusMonthly, quaestorPaterMonthly, honorariumMonthly, sellaVacuaMonthly, hortensiaMonthly];
+  queue.sweep();
   praeturaMonthly(s); // from AD 320: the offices the Senate lays on him, each in its year (no dice before)
   tresviriMonthly(s); // 43 to 30 BC: what one of the Three has promised him (no dice outside those years)
   promisesMonthly(s); // promises follow the candidacy and the vote, not the rotation
@@ -671,53 +676,71 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   triumphMonthly(s); // a delayed triumph is due, whatever else the month holds
   valetudoMonthly(s); // a threshold of health or stress newly crossed: someone speaks, with the numbers (R528)
   const start = s.stats.monthsPlayed % story.length;
-  for (let i = 0; i < story.length; i++) story[(start + i) % story.length](s);
+  for (let i = 0; i < story.length; i++) { queue.sweep(); story[(start + i) % story.length](s); }
+  queue.sweep();
   aetasMonthly(s); // from fifty-eight: what age takes, what the world gives an old man for it, and a son who waits (engine/oldAge.ts); no dice before
   libertusMonthly(s); // the freedman's own year, his patron and his son: does nothing for any other birth
   humilesMonthly(s); // the man of the street under the emperors: after the rotation, so that no other hook's turn is moved
   pythiaMonthly(s); // the line from Delphi comes true, one way or the other
+  queue.sweep();
   throneMonthly(s); // what he did on the way to the throne comes back to him (engine/acclamatio.ts, R554): no dice
+  queue.sweep();
   puerMonthly(s); // the boy on the throne, his regent and his grown years (engine/puerAugustus.ts, R554): no dice in the choosing
+  queue.sweep();
   voxMonthly(s); // petitions that follow an earlier answer, and the favourite (engine/voxPrincipis.ts, R554): no dice
+  queue.sweep();
   imperatorMonthly(s); // on the throne there is no market day: the cases only Caesar is brought
+  queue.sweep();
   nundinaeMonthly(s); // market day comes round on its own beat, after the story scenes: it waits a month if one came
   deorumFinisMonthly(s); // the old religion of the state ends, one thing at a time (engine/deorumFinis.ts, R709)
+  queue.sweep();
   christianMonthly(s);
   faithMonthly(s);
+  queue.sweep();
   decisionsMonthly(s);
   moreDecisionsMonthly(s);
+  queue.sweep();
   provincesMonthly(s);
   auxiliaRegumMonthly(s); // the kings' men go home when the war or the command ends, or desert when their king goes over (R513)
+  queue.sweep();
   conventusMonthly(s); // the governor's assizes, hard cases and appeals to Caesar
 
   // —— World drift ——
   worldMonthly(s);
+  queue.sweep();
   tieLetterMonthly(s); // the house's friend abroad writes in the first months of a life (a dated scene)
   peregrinatioMonthly(s); // a course at Rhodes or Athens: pirates on the crossing, a foreign noble on the bench (R453)
   senectusMonthly(s); // the guest-friend abroad grows old and dies, and his heir writes (R454)
+  queue.sweep();
   regisMorsMonthly(s); // the king is dying: the guest-friend at his court writes ahead of the succession (R462)
   xeniaMonthly(s); // gifts from the friends abroad for a consulship, a triumph, a wedding, a child (R455)
   deusMonthly(s); // a friend abroad sends his people's god, at a sickbed or years into the friendship (R456)
   puerRegiusMonthly(s); // the king's son a boy of the house knew comes into his kingdom, and remembers (R424)
   memoriaMonthly(s); // the debts abroad come back: the king you raised writes, the hostage sends word, friends write to the heir (every month: it keeps the head of the house)
   luctusGentiumMonthly(s); // two to six months after a head of the house dies, the courts that loved him answer his funeral (R516)
+  queue.sweep();
   abroadMonthly(s); // your own ties abroad first: a guest-friend's letter comes before the Senate hears the news
   aulaMonthly(s); // the people of the court he is staying at, and their ends in their years (R492)
+  queue.sweep();
   exsiliumMonthly(s); // an exile's place kept true, and the scene of the island or the town he was sent to (R449)
   orbisMonthly(s); // his neighbours there, and the great days as they reach him; a retired man's too (R555)
   promissaMonthly(s); // the farm that the recruit left, and the guardian of a ward (R555)
   inimicitiaeMonthly(s); // the enemy whom his father left him (R555)
+  queue.sweep();
   amiciExteriMonthly(s); // the people your house knows abroad answer its letters (R438)
   linguaeMonthly(s); // a month among another people, or with one of them under your roof, counts towards their tongue (R472)
   comitatusMonthly(s); // Caesar's companions on his journeys abroad (R460)
+  queue.sweep();
   foreignMonthly(s); // the powers beyond the frontier: successions, drift, raids, envoys, the world's news
   firstContactMonthly(s); // the first meetings with peoples beyond the frontier, told in their year (R418)
   migrantesMonthly(s); // the wandering peoples: envoys asking land of a governor or the House, allies fleeing ahead of them (R475)
   belliReditusMonthly(s); // the war you voted reaches your guest-friend, your hostages and the boy you raised (R419)
   profugiMonthly(s); // the refugee in your house, his son and his people; the widow of the friend who died for Rome (R501)
   foreignWarsMonthly(s); // and their wars with each other, after January's drift
+  queue.sweep();
   visitorsMonthly(s); // and the kings and envoys who come to Rome in their years (Prusias, Caratacus, Tiridates)
   nuptiaeRegumMonthly(s); // and the courts' royal weddings, once foreignWarsMonthly has brought the year's bonds into force (R474)
+  queue.sweep();
   curiaMonthly(s); // and the House hears the nations under the emperors (Commagene, Arabia, the Euphrates, Dacia, the Goths)
   colloquiaMonthly(s); // and Caesar, or his legate, meets a king on the frontier with his companions (R433)
   druidaeMonthly(s); // and the druids: the Aeduan in the Senate, the egg at Caesar's tribunal, Mona (R435)
@@ -725,10 +748,12 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   extremaMonthly(s); // and the edges of the world: Samos 21 BC, Thule AD 84, the Ocean AD 116, Philae AD 298 (R445)
   legatiRegumMonthly(s); // and Rome's legates between kings at war: Libyssa 183 BC, Pharnaces 182 BC, Petra AD 37 (R452)
   arbitriMonthly(s); // and Rome as judge between kings at peace with it: their envoys at the door, the hearing, the ruling (R464)
+  queue.sweep();
   regesMonthly(s); // and the princes Rome kept go out to their thrones or come back kings (R439)
   bellumDacicumMonthly(s); // and Trajan's Dacian wars for a young man who serves in them, AD 101–106 (R473)
   daciaRomaeMonthly(s); // and their end as Rome saw it: the king's head, and the games of 123 days
   amiciAfricaeMonthly(s); // and Rome's first friends in Africa: Syphax's centurions, 213 BC; grain from Egypt, 210 BC (R473)
+  queue.sweep();
   institorMonthly(s); // and your freedman abroad: his accounts, his letters, the dated days of his city (R477)
   mercatorMonthly(s); // and the merchant away with his own cargo: the market, the son, the customs, the homecoming, the letter (R493)
 
@@ -759,6 +784,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   }
 
   // —— Births ——
+  queue.sweep();
   birthTick(s);
   namingDay(s); // the question some fathers ask before a child is named: with the news of the birth
 
@@ -813,6 +839,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   if (isFreedman(s)) { /* no fortune makes a knight of a man born a slave: his own scene says so (engine/libertus.ts) */ }
   else if (!s.flags.equestrian && !player(s).senator && netWorth(s) >= 100_000) s.pending.push({ eventId: 'equestrian_status', ctx: {} });
 
+  queue.sweep();
   ubiMonthly(s); // somebody asks him where he had been (R620)
   moresMonthly(s); // what he has come to be called, when it comes back to him (R618)
   primordiaMonthly(s); // a scene of his own birth's, or what came of it (R575)
@@ -825,6 +852,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   robigaliaMonthly(s); // 25 April
   octoberHorseMonthly(s); // 15 October
 
+  queue.sweep();
   // —— Random event ——
   // a month after one that brought a scene is mostly left quiet, so the months between scenes are felt (R531)
   const afterScene = s.flags.sceneMonth === s.stats.monthsPlayed - 1;
@@ -842,6 +870,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   }
 
   // —— Era checks (crisis, civil war, principate) ——
+  queue.sweep();
   feudMonthly(s);
   courtMonthly(s);
   coniuratioMonthly(s); // the plot he has joined goes on by its own clock (R545e)
@@ -850,6 +879,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   leadershipMonthly(s);
   checkEra(s);
   castraMonthly(s); // twenty-five years in a fort: a scene now and then, and the last roll call (engine/vitaCastrensis.ts, R586); no dice
+  queue.sweep();
   forumStatueMonthly(s); // the one honour left to a private man (R613)
   hingeDaysMonthly(s); // the great days lived scene by scene, set round the arcs' own (engine/hingeDays.ts, R538b)
   westMonthly(s); // Britain and Africa, let go (engine/romaUltima.ts, R556)
@@ -860,6 +890,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   senateVoiceMonthly(s);
   lacessitMonthly(s); // one man goes for you across the floor (R543)
   filibusterMonthly(s); // talking out the day: after the month's motion is scheduled
+  queue.sweep();
   // a fresh motion brings the men who want it to fail (the random roll above comes before the Senate's business is set)
   if (s.senate.motion && !s.pending.length && rand(s) < 0.06) {
     const b = EVENTS.bribe_offer;
@@ -879,17 +910,22 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   // some lines were already logged where they happened (ventures, schooling): don't repeat them a month later
   const logged = new Set(s.log.slice(-80).map((e) => e.text));
   for (const l of report.lines) if (!logged.has(l)) log(s, l, reportTone(l));
+  queue.sweep();
   versuraeMonthly(s); // one of his men has fallen, or the mountain has burst (engine/versurae.ts, R542)
   exitusMonthly(s); // the deaths of the month: the nearest is a scene, the far ones are named in it, the rest come after (engine/exitus.ts, R542)
+  queue.sweep();
   heldScenesMonthly(s); // scenes set in Rome wait for a man who is away, and come when he is home (engine/homeScenes.ts)
   holdThroneNews(s); // who rules now is told by its scene first, and by the log after it (R556)
   feastInItsPlace(s);
+  queue.sweep();
   gubernatorMonthly(s); // the governor of what is left of the West (engine/gubernator.ts, R709): no dice
   magnaMonthly(s); // one person through the whole of a great post, and once more after it (R612): no dice
   lisYields(s); // …and it gives way to a great day in the same month
   thinYear(s); // from forty-five on no quarter at home goes by with nothing in it (R612): no dice
   malaMonthly(s); // the months of a siege, a sack or the lists (engine/malaActiones.ts, R709)
+  queue.sweep();
   if (s.pending.length) s.flags.sceneMonth = s.stats.monthsPlayed;
+  queue.back();
   return report;
 }
 

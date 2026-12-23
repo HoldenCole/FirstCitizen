@@ -5,6 +5,7 @@
 // death history recorded; it comes with high odds, not certainty.
 import type { Faction, GameState, Person } from '../engine/types';
 import { addYears } from '../engine/util';
+import { EARLY_IMPERIAL_GENTES, GENTES, LATE_GENTES } from './names';
 import { INTERLUDES, INTERLUDE_FIGURES } from './interludes';
 
 export type Career = [office: string, year: number][];
@@ -323,6 +324,12 @@ export const oneManHouse = (f: { nomen: string; cognomen?: string } | undefined)
  *  biographer. A cousin is plain Publius Suetonius, and they have no sons (Pliny, Letters 10.94, on Suetonius' childless marriage). */
 const SCHOLARS = new Set(['Suetonius|Tranquillus', 'Domitius|Ulpianus']);
 export const scholarHouse = (f: { nomen: string; cognomen?: string } | undefined): boolean => !!f && SCHOLARS.has(`${f.nomen}|${f.cognomen ?? ''}`);
+/** A surname that came into the game with one famous man, and belongs to no house of its gens (Aelius Seianus, Cremutius
+ *  Cordus): a cousin of the game's making is plain Aelius. */
+const HOUSE_NAMES = new Set([...GENTES, ...EARLY_IMPERIAL_GENTES, ...LATE_GENTES].flatMap((g) => g.cognomina.map((c) => `${g.nomen}|${c}`)));
+const BEARERS = new Map<string, Set<string>>();
+for (const f of Object.values(INDEX)) if (f.cognomen) { const k = `${f.nomen}|${f.cognomen}`; BEARERS.set(k, (BEARERS.get(k) ?? new Set()).add(`${f.praenomen}${f.born}`)); }
+export const loneSurname = (f: { nomen: string; cognomen?: string }): boolean => { const k = `${f.nomen}|${f.cognomen ?? ''}`; return !HOUSE_NAMES.has(k) && BEARERS.get(k)?.size === 1; };
 /** The scenario (and so the year) a figure's bio was written for: the first list he appears in. */
 const BIO_SCENARIO: Record<string, string> = {};
 for (const [sc, list] of [...Object.entries(CONTEMPORARIES), ...Object.entries(INTERLUDE_FIGURES)]) for (const f of list) BIO_SCENARIO[f.key] ??= sc;

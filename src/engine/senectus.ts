@@ -201,7 +201,7 @@ function heirOf(s: GameState, pid: string, x: Exterus): { name: string; known: b
   const kin = Object.values(s.exteri ?? {}).find((y) => y.power === pid && y.of === key && y.at !== 'dead' && y.at !== 'gone' && !reigns(s, y));
   if (kin) return { name: kin.name, known: true };
   const fresh = youngNames(s, pid, x.name).filter((n) => !exterus(s, pid, n));
-  const list = fresh.length ? fresh : ['Dionysius', 'Apollonius', 'Menippus'].filter((n) => n !== x.name && !exterus(s, pid, n));
+  const list = fresh; // with every name of his people used, he is called after the old man: a Greek name is not for a German
   return { name: list.length ? list[randInt(s, 0, list.length - 1)] : `${x.name} the Younger`, known: false };
 }
 

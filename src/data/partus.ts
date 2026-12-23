@@ -11,7 +11,7 @@ export interface Cradle {
   sib?: { name: string; age: number; she: boolean };
   /** the children alive before this one, and who they were */
   n: number; sisters: number; brothers: number;
-  years: number; lost?: string; weak: boolean;
+  years: number; lost?: string; weak: boolean; /** he has had a child before, by her or by another */ held: boolean;
   /** where he is when he is not there, and who took the child up in his place */
   far: string; stand: string;
 }
@@ -22,7 +22,7 @@ const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 
 
 export const BIRTHS: Birth[] = [
   // ——— the first
-  { at: 'home', first: 1, ok: (c) => !c.n && !c.lost, text: ({ W, K, he, him }) => `It is over before it is light. The midwife comes out with her sleeves wet, and says that you may go in.\n\n${W} is sitting up. She is grey, and she has the look of somebody who has come home from a war. "There ${he} is," she says. "I have counted the fingers." The midwife puts ${K} down on a cloth on the floor in front of you, as it has always been done. It is for you to pick ${him} up. You have never held one.\n\n"The head!" says ${W}. "Mind the head!"` },
+  { at: 'home', first: 1, ok: (c) => !c.n && !c.lost, text: ({ W, K, he, him, held }) => `It is over before it is light. The midwife comes out with her sleeves wet, and says that you may go in.\n\n${W} is sitting up. She is grey, and she has the look of somebody who has come home from a war. "There ${he} is," she says. "I have counted the fingers." The midwife puts ${K} down on a cloth on the floor in front of you, as it has always been done. It is for you to pick ${him} up. ${held ? 'You have held one before, and you find that you have forgotten how.' : 'You have never held one.'}\n\n"The head!" says ${W}. "Mind the head!"` },
   { at: 'home', first: 1, ok: (c) => !c.n && !c.lost, text: ({ W, K, he, his }) => `"Never again," says ${W}. "Do you hear me? You can do the next one." She has bitten through the strap they gave her. She is very angry with you, and with her mother, who had told her that it was like a bad tooth.\n\nThen the midwife lays ${K} on the floor between you and stands back. The child has one fist up beside ${his} ear, and is frowning. ${W} looks. "Oh," she says. "${H(he)} is cross too."` },
   // ——— a girl after girls: she is waiting to see what he will do
   { at: 'home', first: 1, ok: (c) => !c.boy && c.sisters > 0 && !c.brothers, text: ({ W, K, n }) => `Nobody comes out to tell you, and that is how you know. You go in. The midwife is folding something that has been folded already.\n\n"It is another girl," says ${W}, to the wall. The child is on the floor on her cloth, where a father has to bend down if he means to. ${K}: that is what she will be, if you do. There ${n === 1 ? 'is one like her' : `are ${n} like her`} asleep in the next room. ${W} has stopped breathing, to listen for whether you will move.` },

@@ -15,8 +15,8 @@ export const BAD: Bad[] = [
   { id: 'vitellius', kind: 'soldiers', dark: [[69, 6], [70, 0]], shut: [[69, 11], [69, 11]] },
   { id: 'pupienus', kind: 'soldiers', dark: [[238, 3], [238, 6]], shut: [[238, 4], [238, 5]] },
   { id: 'alaric', kind: 'siege', dark: [[408, 9], [409, 9]], shut: [[408, 10], [408, 11]] },
-  { id: 'attalus', kind: 'siege', dark: [[409, 10], [410, 5]], shut: [[409, 10], [409, 11]] },
-  { id: 'capta', kind: 'sack', dark: [[410, 6], [411, 1]], shut: [[410, 6], [410, 8]] },
+  { id: 'attalus', kind: 'siege', dark: [[409, 10], [410, 6]], shut: [[409, 10], [409, 11]] },
+  { id: 'capta', kind: 'sack', dark: [[410, 7], [411, 1]], shut: [[410, 7], [410, 8]] },
   { id: 'gaiseric', kind: 'sack', dark: [[455, 2], [455, 10]], shut: [[455, 5], [455, 6]] },
 ];
 

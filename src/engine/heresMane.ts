@@ -51,7 +51,7 @@ function manner(s: GameState, c: Ctx): Mane {
   const me = player(s), d = s.people[s.sflags.heresOf ?? ''], son = !!d && (me.fatherId === d.id || me.adoptedBy === d.id), old = son ? 'your father' : d ? shortName(d) : 'the old master';
   const p = s.people[String(c.pid ?? '')], his = hisWish(s), st = String(c.st ?? about(s).steward);
   return {
-    me: me.praenomen, full: fullName(me), age: age(s, me), year: s.year, old, Old: old.charAt(0).toUpperCase() + old.slice(1), son, adopted: !!d && me.adoptedBy === d.id, steward: st, callers: s.player.clients >= 12 ? inWords(Math.min(80, s.player.clients)) : 'a dozen',
+    me: me.praenomen, full: fullName(me), age: age(s, me), year: s.year, old, Old: old.charAt(0).toUpperCase() + old.slice(1), son, raised: !!d && me.fatherId === d.id && !me.adoptedBy, adopted: !!d && me.adoptedBy === d.id, steward: st, callers: s.player.clients >= 12 ? inWords(Math.min(80, s.player.clients)) : 'a dozen',
     rel: String(c.rel ?? 'steward') as AskRel, name: p ? nameOf(p) : st, f: p?.gender === 'f', his: his ? VOWS[his].want : '',
   };
 }

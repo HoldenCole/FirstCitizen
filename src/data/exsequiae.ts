@@ -36,6 +36,7 @@ export const firstWords = (g: Grave): string => (g.first ?? true ? `${g.quiet ? 
 export interface Speech {
   kind?: DeedKind;
   /** it can be said by a lantern, among six people */ q?: 1;
+  /** not said by one who lived in his house */ out?: 1;
   /** only of a man, or only of a woman, who speaks */ f?: boolean;
   beat: (g: Grave) => Beat;
 }
@@ -343,7 +344,7 @@ export const WRONGED: Speech[] = [
     }),
   },
   {
-    q: 1, beat: (g) => ({
+    q: 1, out: 1, beat: (g) => ({
       text: `When all of them have done, ${g.w!.name} is still there. ${H(g.w!)} has not said anything, and has not wept, and is not going home. "I should like to see it closed," ${h(g.w!)} says, when somebody asks. It is said without any heat. "${cap(g.w!.said)}. I used to lie awake and hear him on the stairs. He was never on my stairs in his life. I should like to see it closed, and to hear that it is, and then I shall go to bed."`,
       opts: answers(
         ['Say that you know what he did; and take the speaker close, to see.', `You go up to it together. ${g.w!.name} puts out a hand and knocks, twice, on the ${g.pyre ? 'jar' : 'slab'}, as one knocks to find out whether a cask is full. "Yes," ${h(g.w!)} says. ${H(g.w!)} holds on to your arm on the way back`],
@@ -367,7 +368,7 @@ export const WRONGED: Speech[] = [
 ];
 const byLetter = WRONGED.length - 1;
 /** A speech which only one who is really there can give (kin stand in the row). */
-export const WRONG_KIN = WRONGED.map((_x, i) => i).filter((i) => i !== byLetter);
+export const WRONG_KIN = WRONGED.map((_x, i) => i).filter((i) => i !== byLetter && !WRONGED[i].out);
 
 /** What the steward knows of what he wanted, in a few words, whatever the evening. */
 const WINDOW: ((who: string) => string)[] = [

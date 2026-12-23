@@ -54,7 +54,7 @@ export function constantinopolisMonthly(s: GameState): void {
   } }
   if (!ok(s)) return;
   const pc = player(s);
-  if (s.year === 330 && s.month >= 4 && !s.flags.novaRoma && pc.senator && emperor(s, 'constantine')) {
+  if (s.year === 330 && s.month >= 4 && !s.flags.novaRoma && pc.senator && s.player.inRome && emperor(s, 'constantine')) {
     s.flags.novaRoma = 1;
     s.pending.push({ eventId: 'nova_roma', ctx: {} });
     return;

@@ -42,13 +42,14 @@ function lifeOf(s: GameState): Partial<Late> {
     greek: speaks(s, 'greek'), learning: stat(pc, 'learning'),
     // born poor at Rome, and in a house with a hall now: a noble lives where he was born, and a townsman was born elsewhere
     moved: !freed && kind === 'atrium' && !houseHasMasks(s) && (s.player.generation ?? 1) <= 1 && !['miles', 'socius', 'provincial', 'libertus', 'nobilis', 'patrician'].includes(s.sflags.background ?? ''),
+    bare: (s.player.generation ?? 1) <= 1 && ['plebs', 'miles', 'libertus'].includes(s.sflags.background ?? ''),
     carved: !!s.sflags.epitaph,
   };
 }
 function late(s: GameState, c?: Ctx): Late {
   const a = about(s), pc = player(s), p = c?.pid ? s.people[String(c.pid)] : undefined, k = p?.fatherId === pc.id ? p : child(s), r = p && p !== k ? p : foe(s);
   return {
-    name: pc.praenomen, age: age(s, pc), wife: a.wife, child: k ? nameOf(k) : '', childF: k?.gender === 'f', childAge: k ? age(s, k) : 0, friend: a.friend, steward: a.steward, rival: r ? shortName(r) : '',
+    name: pc.praenomen, age: age(s, pc), wife: a.wife, child: k ? nameOf(k) : '', childF: k?.gender === 'f', childAge: k ? age(s, k) : 0, taken: k?.adoptedBy === pc.id && k.fatherId !== pc.id, friend: a.friend, steward: a.steward, rival: r ? shortName(r) : '',
     parent: !!pc.childrenIds.length, incomer: !bornInRome(s), senator: !!pc.senator, soldier: pc.traits.includes('veteran') || pc.traits.includes('scarred'), rich: s.player.money > 50_000, pagan: !isChristian(s), emperor: isPrinceps(s), year: s.year, ...lifeOf(s),
     did: (id) => Number(did(s).find((x) => x[0] === id)?.[1] ?? -1),
   };
