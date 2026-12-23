@@ -34,7 +34,7 @@ import { ACTIONS, actionBlocked, actionDesc, actionName, actionShown, performAct
 import { EVENTS } from '../engine/events';
 import { STAT_KEYS, STAT_NAMES, STAT_LATIN, addYears, age, auc, fmtMoney, fullName, player, rankOf, stat, netWorth, hasHeld, estateValue, strippedOf, seatsFor, yearLabel, signed, gentes } from '../engine/util';
 import { yearConsuls } from '../engine/fasti';
-import { ELECTED_OFFICES, OFFICES, RANKS } from '../data/offices';
+import { ELECTED_OFFICES, FOREIGN_RANK, OFFICES, RANKS, type RankDef } from '../data/offices';
 import { monthsFor, PROPERTY_TYPES } from '../data/world';
 import { CALLINGS, CALLING_XP, VENTURES } from '../data/trades';
 import { callingPay, callingRank, rankPhrase, commodityOf, cropOf, improveBlocked, improveCost, improveProperty, labourOf, marketCauses, marketLine, MAX_LEVEL, MAX_VENTURES, practising, propertyUpkeep, ventureLeft, ventureReturn, SAILING_CLOSED } from '../engine/commerce';
@@ -76,9 +76,12 @@ function foeLine(foe: { currentOffice?: string }, top: { office: string; year: n
   if (top && cur === top.office) return `${name(cur)} now`;
   return `${top ? `${name(top.office)} ${yearLabel(top.year)}` : 'no office yet'}${cur ? `, ${name(cur)} now` : ''}`;
 }
+/** The ladder of rank, with the first rung in the words that fit him: a man who is no citizen is no private citizen (R611). */
+export const ranksOf = (s: GameState): RankDef[] => (s.flags.peregrinus ? [FOREIGN_RANK[s.sflags.origin === 'socius' ? 'socius' : 'provincial'], ...RANKS.slice(1)] : RANKS);
 /** The next office of the ladder he has not held and the first year he may stand for it; undefined when nothing is left. */
 export function nextOffice(s: GameState): { office: string; year: number } | undefined {
   const pc = player(s);
+  if (s.flags.peregrinus || isFreedman(s)) return undefined; // no rung of Rome's is his: the citizenship comes first
   if (pc.offices.some((o) => o.office === 'princeps') || s.princepsId === s.playerId) return undefined;
   const CURSUS = rungsNow(s);
   if (threeHold(s)) return undefined; // the Three promise an office, and the year with it (engine/tresviri.ts)
@@ -183,7 +186,7 @@ export function Overview({ s }: { s: GameState }) {
         <div class="ov-who">
           <h2>{fullName(pc)}</h2>
           <div class="ov-title">{pc.currentOffice ? OFFICES[pc.currentOffice].name : cap(standingTitle(s, pc))}</div>
-          <div>{RANKS[r].name}{RANKS[r].latin !== RANKS[r].name && <> <span class="latin">{RANKS[r].latin}</span></>}</div>
+          <div>{ranksOf(s)[r].name}{ranksOf(s)[r].latin !== ranksOf(s)[r].name && <> <span class="latin">{ranksOf(s)[r].latin}</span></>}</div>
           <div>Aged {age(s, pc)}, {fam.patrician ? 'patrician' : 'plebeian'}, of the {gentes(fam.nomen)}</div>
           {p.generation === 1 && s.sflags.background === 'nobilis' && !pc.offices.length && <div>Grandson of a consul</div>}
           <div class="muted">Generation {p.generation} of the house. Heir: {heir ? <Who s={s} p={heir} /> : 'none yet'}</div>
@@ -382,7 +385,7 @@ export function nextGoals(s: GameState): string[] {
   if (pc.senator && s.senate.motion && p.inRome) out.push(`The Senate is debating "${s.senate.motion.title}". Speak and vote on the Senate page.`);
   if (!pc.spouseId && a >= 18 && !isFreedman(s)) out.push('You are unmarried. A good marriage brings a dowry, an alliance and heirs (Family page).');
   if (pc.spouseId && !pc.childrenIds.some((id) => s.people[id]?.alive && s.people[id].gender === 'm') && a > 30) out.push('You have no living son. Without an heir your house will die with you — ' + (isFreedman(s) ? 'the law gives your patron a part of what you leave, too.' : 'consider adoption.'));
-  if (p.soldier) { /* the legion is your school */ } else if (isFreedman(s) || caesar) { /* his ladder is libertusRung; Caesar's has no more rungs */ } else if (a < 20 && !patron(s) && !Object.keys(followedOf(s)).length) out.push(`A young man learns from an old one: Follow a Great Man${a >= 17 ? ', or Join a General’s Staff,' : ''} is under Actions, in Society.`);
+  if (p.soldier) { /* the legion is your school */ } else if (isFreedman(s) || caesar || s.flags.peregrinus) { /* his ladder is libertusRung; Caesar's has no more rungs */ } else if (a < 20 && !patron(s) && !Object.keys(followedOf(s)).length) out.push(`A young man learns from an old one: Follow a Great Man${a >= 17 ? ', or Join a General’s Staff,' : ''} is under Actions, in Society.`);
   else if (a < quaestorAge(s) && !caesar && !street && !hasHeld(pc, 'quaestor') && !placeLine) out.push(`Build your name for the quaestorship${eligibility(s, pc, 'quaestor', s.year).ok || eligibility(s, pc, 'quaestor', s.year + 1).ok ? '' : ` at ${quaestorAge(s)}`}: plead cases (oratory, clients), study, ${hasHeld(pc, 'military_tribune') ? 'and keep your patrons close' : imperialTribunes(s) ? 'and ask for a tribune\'s commission among the imperial posts (Career)' : 'and stand for military tribune (Career)'}.`);
   // a house ends without grandchildren: name the eldest son (25) or daughter (20) nobody has married off
   const single = p.soldier || pc.exiled ? undefined : pc.childrenIds.map((id) => s.people[id]).filter((k) => k?.alive && !k.exiled && !k.spouseId && k.familyId === pc.familyId && age(s, k) >= (k.gender === 'm' ? 25 : 20) && k.vestal === undefined && !k.betrothedTo)
@@ -614,6 +617,7 @@ export function Career({ s }: { s: GameState }) {
   const top = Math.max(-1, ...[...pc.offices.map((o) => o.office), pc.currentOffice ?? ''].map((o) => OFFICES[o]?.rank ?? -1));
   const back = mayStand.filter((o) => (OFFICES[o].rank ?? 0) < top), onward = mayStand.filter((o) => !back.includes(o));
   const nextLine = throne ? 'You stand above the ladder: other men ask you for these offices.'
+    : s.flags.peregrinus ? 'Only a Roman citizen may stand for these.'
     : pc.exiled ? 'Exiles may not stand for office.'
     : s.player.command ? 'You cannot canvass while governing a province.'
     : praeturaLine(s) ?? tresviriLine(s) ? `${praeturaLine(s) ?? tresviriLine(s)}`
@@ -647,7 +651,7 @@ export function Career({ s }: { s: GameState }) {
         <div class="card">
           <h3>Social Rank</h3>
           <div class="ladder">
-            {RANKS.map((r0) => rung(s, 'rank', r0)).map((rk, i) => (
+            {ranksOf(s).map((r0) => rung(s, 'rank', r0)).map((rk, i) => (
               <div class={`rung ${i < r ? 'done' : ''} ${i === r ? 'current' : ''}`} key={rk.id} data-tip={`${rk.desc}\nRequirement: ${rk.requirement}`}>
                 <span class="ico">{i < r ? '✓' : i === r ? '★' : '·'}</span>
                 <span>{rk.name} <span class="latin small">{rk.latin}</span></span>

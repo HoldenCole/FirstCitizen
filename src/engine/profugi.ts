@@ -29,6 +29,7 @@ import { atWarWithRome, foreignOf, foreignView, powersNow, rulerNow } from './fo
 import { bareName, exterKey, fateExterus, fateOf, knowExterus, moveRegard as moveOwn, recordsNamed } from './exteri';
 import { hostTown, plainHosts } from './hospites';
 import { bornOf } from './senectus';
+import { hasAtrium } from './house';
 import { POWER_DEFS, rulerIn } from '../data/powers';
 
 type Ctx = Record<string, string | number>;
@@ -314,7 +315,7 @@ const EV: Record<string, EventDef> = {
         effect: (s, c) => {
           const b = rec(s, c.sk);
           if (b) knowExterus(s, b.power, b.name, b.role, { note: TAUGHT });
-          return fx.join(`${sonOf(c)} sits with your tutors over Homer and the Twelve Tables, and the grammarian says he has the quickest ear in the house`, fx.money(s, -PROFUGI.teachCost), own(s, b, PROFUGI.teachRegard, sonOf(c)));
+          return fx.join(hasAtrium(s) ? `${sonOf(c)} sits with your tutors over Homer and the Twelve Tables, and the grammarian says he has the quickest ear in the house` : `${sonOf(c)} goes every morning to the man who teaches letters under the awning at the corner. He comes back in the first week with a black eye, and in the second with a friend`, fx.money(s, -PROFUGI.teachCost), own(s, b, PROFUGI.teachRegard, sonOf(c)));
         } },
       { label: 'Leave his upbringing to his own people.',
         labelFn: (s, c) => (fatherHere(s, c) ? `Leave ${sonOf(c)}'s upbringing to his father.` : `Leave ${sonOf(c)} to the slaves who came with him.`),

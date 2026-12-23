@@ -73,7 +73,7 @@ veteraniDue veteraniEnd veteraniFarmerDue veteraniGreatAt veteraniGreatCol veter
 veteraniPatronDue veteraniPoach veteraniVoteYear veteransAngry veteransLast vicBoyKept vicBoyStage virgoAt visAuletesLoan visWait_* voiceAt divisionAt vowDebt
 vowDelays vowDueAt wallsSeen waterYear wed_* bore_* wifeEvAt wifeLeaveAt willSceneAt witnessAt xenCos xenKidGifts xenKids xenTri youthCaseSeen youthSonSeen
 oldHeadSeal paterEpistAt paterEpistN paterGraece
-hn_cicero_exile sb_cinna inimAt inimN keepsakeN causaN capToldIn libKinEndAt libKinFree libKinPaid
+hn_cicero_exile sb_cinna inimAt inimN causaN capToldIn libKinEndAt libKinFree libKinPaid
 `);
 export const KEPT_SFLAGS = list(`
 cosYear_* cosSeri

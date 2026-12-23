@@ -19,8 +19,8 @@ const PERSON = { praenomen: 'Lucius', nomen: 'Vibius', gender: 'm', alive: true,
 const STATS = { oratory: 8, martial: 8, intrigue: 8, stewardship: 8, learning: 8 };
 
 const cache: Record<string, string> = {};
-function base(sc: string, year: number): GameState {
-  const s = JSON.parse(cache[sc] ??= JSON.stringify(createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background: 'nobilis', seed: 5, scenario: sc } as Parameters<typeof createNewGame>[0]))) as GameState;
+function base(sc: string, year: number, background: string): GameState {
+  const s = JSON.parse(cache[`${sc} ${background}`] ??= JSON.stringify(createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background, seed: 5, scenario: sc } as Parameters<typeof createNewGame>[0]))) as GameState;
   const d = yearsBetween(s.year, year);
   for (const p of Object.values(s.people)) {
     p.birthYear = addYears(p.birthYear, d);
@@ -39,8 +39,9 @@ function lay(o: Bag, over: Bag): void {
   }
 }
 
-export function build(recipe: Recipe): GameState {
-  const s = base(recipe.sc, recipe.y);
+/** `background`: the birth of the man it is laid over (tests/r611.test.ts lays each scene over all of them). */
+export function build(recipe: Recipe, background = 'nobilis'): GameState {
+  const s = base(recipe.sc, recipe.y, background);
   const nomen: Record<string, string> = Object.fromEntries(Object.values(s.families).map((f) => [f.nomen, f.id]));
   // "@me" and "@fam" are the man and his house; "@f:Cornelius" is a house of the new game, by its name,
   // and "@w:hannibal" a war of it, whatever number it has been given

@@ -8,6 +8,7 @@
 // camp or a provincial's town instead of Rome, is named and recorded (engine/exteri.ts) and comes back within two
 // years with thanks, among his people's envoys (Strabo 17.1.54) or with his keep repaid; or the court's news with a
 // warning, a commission to buy in Rome, a trader commended, a gift, an invitation.
+import { newToRome } from './house';
 import type { GameState } from './types';
 import { EVENTS, openingText, rollOpening, type EventDef, type EventOption, type Opening } from './events';
 import { clamp, randInt, weightedPick } from './rng';
@@ -609,7 +610,7 @@ const EV: Record<string, EventDef> = {
         effect: (s, c) => { const g = tieGift(s); awaitReply(s, 1, g); return fx.join(`You send your answer with a gift chosen for the man, and he will know the house still keeps faith`, fx.money(s, -g), moveRegard(s, c, TIE_GIFT_REGARD)); } },
       { label: 'Write back warmly, in your own hand.',
         hint: (s, c) => `Free. Their regard for you ${sg(TIE_WARM_REGARD)} (${num(youNow(s, c))} → ${num(after(s, c, TIE_WARM_REGARD))})`,
-        effect: (s, c) => { awaitReply(s, 2); return fx.join(`You write back at length, in your own hand, of your father, your house and your hopes, and seal it with the family ring`, moveRegard(s, c, TIE_WARM_REGARD)); } },
+        effect: (s, c) => { awaitReply(s, 2); return fx.join(`You write back at length, in your own hand, ${newToRome(s) ? 'of the road, the city and your hopes, and seal it with a drop of candle wax and your thumb' : 'of your father, your house and your hopes, and seal it with the family ring'}`, moveRegard(s, c, TIE_WARM_REGARD)); } },
       { label: 'Answer, and ask him how things stand at his court.',
         hint: (s, c) => `Free. Their regard for you ${sg(TIE_ASK_REGARD)} (${num(youNow(s, c))} → ${num(after(s, c, TIE_ASK_REGARD))}); his answer tells you the court's temper towards Rome, its strength and the ruler's health`,
         effect: (s, c) => {

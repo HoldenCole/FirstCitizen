@@ -108,7 +108,7 @@ export const BACKGROUNDS: Record<Background, { name: string; desc: string; money
     money: 100, prestige: 0, patrician: false, stats: { martial: 5, intrigue: 1 }, faction: 'moderates', clients: 0, popularity: 1, equestrian: false, properties: [],
   },
   libertus: {
-    name: 'Freedman', desc: 'Libertus. You were born a slave, and this morning you are free. You take your master\'s two names and keep your own for a third; he is your patron now, and has a claim on you for life. No office, no Senate, no legion, and no great house will marry you. But a freedman can grow rich, and a son born to him from today is freeborn: Horace\'s father was a freedman. (Hard, and the ladder is your son\'s)',
+    name: 'Freedman', desc: 'Libertus. You were born a slave, and this morning you are free. You take your master\'s two names and keep your own for a third; he is your patron now, and has a claim on you for life. No magistracy, no Senate, no legion, and no great house will marry you. But a freedman can grow rich, and a son born to him from today is freeborn: Horace\'s father was a freedman. (Hard, and the ladder is your son\'s)',
     money: 500, prestige: 0, patrician: false, stats: { stewardship: 4, intrigue: 3 }, faction: 'moderates', clients: 0, popularity: 4, equestrian: false, properties: [],
   },
   plebs: {

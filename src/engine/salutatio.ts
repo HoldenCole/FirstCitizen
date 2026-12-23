@@ -37,6 +37,8 @@ const affordable = (s: GameState, c: { money?: number; influence?: number }) => 
 /** How full your atrium is at dawn. */
 export function atriumCrowd(s: GameState): string {
   const n = s.player.clients;
+  if (n < 1) return 'There is a man at your door at dawn';
+  if (n < 2) return 'One client waits in your atrium at dawn';
   return n < 15 ? 'A handful of clients wait in your atrium at dawn' : n < 60 ? 'Your atrium is busy at dawn, a few dozen togas' : n < 200 ? 'Your atrium is crowded at dawn; the line runs out into the street' : 'At dawn the crowd before your house blocks the street; your nomenclator whispers names as fast as he can';
 }
 
@@ -84,8 +86,8 @@ const EV: Record<string, EventDef> = {
     id: 'salutatio', image: '🌅', title: () => 'The Morning Salutatio',
     text: (s, c) => {
       const a = String(c.acq) ? list(s).find((x) => x.id === String(c.acq)) : undefined;
-      const who = a ? `${a.name}, ${howOf(s, a)}, is here again` : `${/^[aeiou]/.test(String(c.trade)) ? 'An' : 'A'} ${c.trade} named ${c.name} pushes to the front`;
-      return `${atriumCrowd(s)} (${s.player.clients} clients). ${who}. He asks for ${told(ASKS[c.ask as Ask].ask, ASK_WORDS[c.ask as Ask], c.say)}.`;
+      const who = a ? `${a.name}, ${howOf(s, a)}, is here again` : `${/^[aeiou]/.test(String(c.trade)) ? 'An' : 'A'} ${c.trade} named ${c.name} ${s.player.clients < 2 ? 'has got up early to be first' : 'pushes to the front'}`;
+      return `${atriumCrowd(s)} (${s.player.clients < 1 ? 'no client yet' : s.player.clients === 1 ? 'your one client' : `${s.player.clients} clients`}). ${who}. He asks for ${told(ASKS[c.ask as Ask].ask, ASK_WORDS[c.ask as Ask], c.say)}.`;
     },
     options: [
       { label: 'Grant it. A patron looks after his own.', hint: (s, c) => `${costText(ASKS[c.ask as Ask].cost(s))}. He becomes yours by name; clients +1`,

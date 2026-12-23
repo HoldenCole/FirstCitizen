@@ -236,6 +236,11 @@ const site = (s: GameState, c: Ctx) => s.player.properties.find((p) => p.id === 
 const grand = (s: GameState, c: Ctx) => GRAND.includes(site(s, c)?.type ?? '');
 export const bathCost = (s: GameState, c: Ctx) => (grand(s, c) ? BATH_GRAND : BATH_PLAIN);
 export const bathDignitas = (s: GameState, c: Ctx) => (grand(s, c) ? 2 : 1);
+/** Not in the first years of a life: they have scenes of their own (R611). */
+const NOISE_FROM = 36;
+/** The din as Seneca heard it, from Nero's day; before that, a small bath of the old kind, and the people in it. */
+const din = (s: GameState): string => (s.year >= 54 ? 'The grunts of the weightlifters, or of men pretending to lift; the slap of the masseur\'s hand on shoulders, flat or cupped; a ball-player counting his catches out loud; a brawler; a thief caught in the changing room; a man who loves the sound of his own voice in the bath; the great splash of someone jumping into the pool; and over it all the thin shriek of the hair-plucker, who is never quiet except when he is plucking an armpit and making someone else shriek instead. Under the windows the drink-seller, the sausage-man and the pastry-cook each cry their wares to their own tune.'
+  : 'First there is the stoker, with his shovel, and his cough. Then the bath-man, who shouts up the street that it is hot, whether it is or not. After him come two old men who have a quarrel about a boundary, and have it every day, in the hot room, because of the echo. There is a boy who has been told not to jump in. There is somebody who sings, and has one song. The women have the mornings, and they are worse, says your cook, for they stop when they hear a window open.');
 export const hasPrivateBath = (s: GameState) => !!s.sflags.balneum && s.player.properties.some((p) => p.id === s.sflags.balneum);
 const placeOf = (s: GameState, c: Ctx) => PLACE[site(s, c)?.type ?? ''] ?? 'your house';
 function offer(s: GameState, c: Ctx): string {
@@ -290,7 +295,7 @@ const SCENES: Scene[] = [
       return undefined;
     },
   },
-  { id: 'balneae_strepitus', ok: (s) => s.stats.monthsPlayed >= 36 && notCaesar(s) && !hasPrivateBath(s) && !!bathSite(s), ctx: (s) => ({ prop: bathSite(s)!.id }) },
+  { id: 'balneae_strepitus', ok: (s) => notCaesar(s) && !hasPrivateBath(s) && !!bathSite(s) && s.stats.monthsPlayed >= NOISE_FROM, ctx: (s) => ({ prop: bathSite(s)!.id }) },
   { id: 'balneae_comitatus', once: true, ok: (s) => notCaesar(s) && s.year >= 300 && ranked(s) && peers(s).length > 0, ctx: (s) => ({ pid: pick(s, peers(s).slice(0, 3)).id }) },
   { id: 'balneae_mixta', once: true, ok: (s) => notCaesar(s) && s.year >= 200 && isChristian(s) && christianStatus(s) >= 2, ctx: () => ({}) },
 ];
@@ -482,7 +487,7 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => !!site(s, c) && !hasPrivateBath(s),
     text: (s, c) => {
       const home = site(s, c)?.type === 'domus' ? 'A bath has opened against the back wall of your house, and from noon until the lamps are lit you live inside its noise.' : wellBorn(s) || houseHasMasks(s) ? `A bath has opened in the next street, under the windows of your house in ${cityOf(s)},` + ' and from noon until the lamps are lit you live inside its noise.' : `Your lodgings in ${cityOf(s)} are over a bath, and from noon until the lamps are lit you live inside its noise.`;
-      return `${home} The grunts of the weightlifters, or of men pretending to lift; the slap of the masseur's hand on shoulders, flat or cupped; a ball-player counting his catches out loud; a brawler; a thief caught in the changing room; a man who loves the sound of his own voice in the bath; the great splash of someone jumping into the pool; and over it all the thin shriek of the hair-plucker, who is never quiet except when he is plucking an armpit and making someone else shriek instead. Under the windows the drink-seller, the sausage-man and the pastry-cook each cry their wares to their own tune.\n\nYour steward has the answer every man of means has now: ${offer(s, c)}. ${philosopher(s)}`;
+      return `${home} ${din(s)}\n\nYour steward has ${s.year >= 54 ? 'the answer every man of means has now' : 'an answer, and has had a builder in to look'}: ${offer(s, c)}. ${philosopher(s)}`;
     },
     options: [
       { label: 'Build a bath of your own.', labelFn: (s, c) => `Build a bath of your own at ${placeOf(s, c)}.`,
@@ -499,7 +504,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Take the philosopher\'s lesson, and keep the noise out of your head.', hint: (s) => `Stress −2; ${pct(lessonOdds(s))} learning +1 (as a month's study would)`,
         effect: (s) => {
           const learnt = chance(s, lessonOdds(s));
-          return fx.join(`You make yourself read through the din, and by the month's end you hear the hair-plucker no more than the sea${s.year >= 63 ? '. Seneca, you remember, moved out in the end' : ''}`, fx.stress(s, -2), learnt ? fx.improve(s, 'learning') : '');
+          return fx.join(`You make yourself read through the din, and by the month's end you hear ${s.year >= 54 ? 'the hair-plucker' : 'the stoker'} no more than the sea${s.year >= 63 ? '. Seneca, you remember, moved out in the end' : ''}`, fx.stress(s, -2), learnt ? fx.improve(s, 'learning') : '');
         } },
     ],
   },

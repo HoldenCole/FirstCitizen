@@ -30,7 +30,9 @@ export function rivalFuneralMonthly(s: GameState): void {
     if (!was || !head || was === head.id || s.people[was]?.alive) continue;
     // a boy does not answer for his father's quarrels at the pyre (the new head is noted all the same)
     // a man who died proscribed, executed or in exile has no public funeral (Cicero's head was on the Rostra)
-    if (s.player.inRome && !s.pending.length && !isWard(s) && freshlyDead(s, s.people[was]) && !deniedFuneral(s, s.people[was])) s.pending.push({ eventId: 'rival_funeral', ctx: { fam: r.famId, dead: was, heir: head.id } });
+    // one man, one funeral: the man all Rome set beside you, or your sworn friend, has been buried as that already
+    if (s.sflags.funeralOf === was || s.sflags.amicusDead === was) return;
+    if (s.player.inRome && !s.pending.length && !isWard(s) && freshlyDead(s, s.people[was]) && !deniedFuneral(s, s.people[was])) { s.sflags.funeralOf = was; s.pending.push({ eventId: 'rival_funeral', ctx: { fam: r.famId, dead: was, heir: head.id } }); }
     return;
   }
 }

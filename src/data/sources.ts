@@ -764,7 +764,7 @@ export const SOURCES: Record<string, Source> = {
   circus_bishop: { src: 'Tertullian, On the Shows 4 and 7' },
   balneae_fur: { src: 'Digest 47.17' },
   balneae_comitatus: { src: 'Ammianus 28.4.9' },
-  balneae_strepitus: { src: 'Seneca, Letters 56' },
+  balneae_strepitus: { src: 'Seneca, Letters 56', note: 'The noises are Seneca\'s, who wrote under Nero. In a life before his day they are the game\'s own.' },
   balneae_mixta: { src: 'Historia Augusta, Hadrian 18' },
   balneae_hadrian: { src: 'Historia Augusta, Hadrian 17' },
   balneae_hadrian_crowd: { src: 'Historia Augusta, Hadrian 17' },

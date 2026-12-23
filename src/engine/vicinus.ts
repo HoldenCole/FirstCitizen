@@ -117,7 +117,8 @@ const provN = (s: GameState, c: Ctx): string => provinceNameIn(String(c.prov), s
 /** The river that is the frontier, where it is one in that year; else none. */
 function river(s: GameState, c: Ctx): string | undefined {
   const id = pid(c), prov = String(c.prov);
-  if (id === 'germans' && s.year >= -51) return 'the Rhine';
+  if (id === 'germans' && prov.startsWith('gallia') && s.year >= -51) return 'the Rhine';
+  if (id === 'germans' && ['pannonia', 'dacia', 'moesia'].includes(prov) && s.year >= 9) return 'the Danube'; // the Marcomanni and the Quadi look over at Carnuntum and Aquincum
   if (id === 'parthia' && prov === 'syria' && s.year >= -64) return 'the Euphrates';
   if (['dacians', 'sarmatians', 'goths'].includes(id) && ['pannonia', 'dacia', 'moesia'].includes(prov) && s.year >= 9) return 'the Danube';
   return undefined;

@@ -10,16 +10,22 @@ import { childrenNow, nameOf, wifeNow } from './intima';
 import { hasAtrium, hasSlaves, meansOf, newToRome } from './house';
 import { isFreedman } from './libertusState';
 import { told } from './scenae';
-import { age, player } from './util';
+import { humbleBorn } from './station';
+import { age, houseHasMasks, player } from './util';
 
 const PRE = 'arc_';
 /** Those that a man new to the city, with his kin in another town, may have all the same. */
 const ANYWHERE = new Set(['dice', 'runaway']);
+/** Of the rest, those that ask for no old steward, no books going back to a grandfather, and no family tomb with rooms in it:
+ *  for a house that was one room up a stair a generation ago (R611). */
+const NEW_HOUSE = new Set([...ANYWHERE, 'flowers']);
+const newHouse = (s: GameState): boolean => humbleBorn(s) && s.player.generation <= 2;
 const smallChild = (s: GameState): Person | undefined => childrenNow(s).filter((p) => age(s, p) >= 6 && age(s, p) <= 10).sort((a, b) => a.birthYear - b.birthYear)[0];
 function whoFor(s: GameState, a: Arcanum): string | undefined {
   const me = player(s), old = age(s, me), father = me.fatherId ? s.people[me.fatherId] : undefined;
   if ((a.from !== undefined && s.year < a.from) || (a.to !== undefined && s.year > a.to)) return undefined;
-  if (isFreedman(s) || !hasAtrium(s) || meansOf(s) === 'poor' || old < 22 || old > 62 || (newToRome(s) && !ANYWHERE.has(a.id))) return undefined;
+  if (isFreedman(s) || !hasAtrium(s) || meansOf(s) === 'poor' || old < 22 || old > 62 || (newToRome(s) && !ANYWHERE.has(a.id)) || (newHouse(s) && !NEW_HOUSE.has(a.id))) return undefined;
+  if (a.id === 'uncle' && !houseHasMasks(s)) return undefined; // his face hangs in the hall, in wax
   switch (a.need) {
     case 'fatherless': return father?.alive || !me.fatherId ? undefined : 'house';
     case 'wife': { const w = wifeNow(s); return w && age(s, w) >= 22 && age(s, w) <= 48 ? w.id : undefined; }

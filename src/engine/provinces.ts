@@ -295,7 +295,7 @@ export function provincesYearly(s: GameState): void {
   if (isPrinceps(s) || isWard(s) || player(s).exiled || !s.player.inRome) return;
   const now = absMonth(s);
   if (now - (s.flags.embassyAt ?? -1e9) < EMBASSY_GAP) return;
-  const due = patronProvinces(s).filter((id) => !yoursToRule(s, id) && now - (s.flags[`embassyAt_${id}`] ?? -1e9) >= PROVINCE_EMBASSY_GAP);
+  const due = patronProvinces(s).filter((id) => !yoursToRule(s, id) && !s.pending.some((e) => e.eventId === 'province_patron' && e.ctx.province === id) && now - (s.flags[`embassyAt_${id}`] ?? -1e9) >= PROVINCE_EMBASSY_GAP);
   if (!due.length || !chance(s, EMBASSY_CHANCE)) return;
   const province = pick(s, due);
   s.flags.embassyAt = now;

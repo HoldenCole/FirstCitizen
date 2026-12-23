@@ -12,6 +12,7 @@ import { rel } from './religionState';
 import { senateChooses } from './elections';
 import { inTheField } from './provstate';
 import * as fx from './effects';
+import { tell } from './told';
 import { caduca, caducaHint } from './iusLiberorum';
 
 /** Months before a debt can be called in, the gap between calls, and the monthly chance once one is ripe. */
@@ -28,6 +29,9 @@ const sonsOf = (s: GameState, p: Person): Person[] => Object.values(s.people).fi
 const hasSon = (s: GameState, p: Person): boolean => sonsOf(s, p).some((q) => age(s, q) >= 16);
 const sonOf = (s: GameState, p: Person) => sonsOf(s, p).find((q) => age(s, q) >= 15 && age(s, q) <= 25);
 /** Which way a man wants the pending motion to go: with his proposer, else with his bloc. */
+/** What a friend leaves in his will, a different thing each time (told.ts). */
+const LEGACY = ['a silver cup and his copy of Ennius', 'a ring, and the dice that you always said were loaded', 'a walking-stick, "since he will be needing one"', 'a small table of citrus wood, with the mark on it where you put down the lamp', 'two jars from the year that you met, both of them full', 'a Greek cloak that he never dared to wear'];
+
 export function wantsVote(s: GameState, p: Person): 'for' | 'against' {
   const m = s.senate.motion;
   if (!m || m.proposerId === p.id) return 'for';
@@ -65,19 +69,12 @@ export function deadBonds(s: GameState): void {
       } else {
         const small = Math.round(sum / 4 / 100) * 100;
         const fam = s.families[p.familyId]; if (fam) fam.wealth = Math.max(0, fam.wealth - small);
-        log(s, fx.join(`${shortName(p)}'s will is read: to his friend, ${KEEPSAKES[nextKeepsake(s)]}.`, fx.money(s, small)), 'event');
+        log(s, fx.join(`${shortName(p)}'s will is read: to his friend, ${tell(s, 'legacy', LEGACY)}.`, fx.money(s, small)), 'event');
       }
     }
   }
 }
 
-/** What a friend leaves to a friend: each once before any comes again. */
-const KEEPSAKES = [
-  'a silver cup, and his place by the fire at the baths', 'his copy of the Annals of Ennius, with his own remarks in it', 'the ring he sealed his letters with', 'a walking stick that you had always laughed at',
-  'the key of his garden, and the garden', 'his second-best cloak, "because he never brings one"', 'a dog, who is old, and knows you', 'a board and counters, with the last game still written down',
-  'all your letters to him, tied up by years', 'twelve jars of the wine that you had said was good', 'a small bronze Hercules, which had been his father\'s', 'a lamp, "for he reads too late as it is"',
-];
-const nextKeepsake = (s: GameState): number => { const n = s.flags.keepsakeN ?? s.seed % KEEPSAKES.length; s.flags.keepsakeN = n + 1; return n % KEEPSAKES.length; };
 
 /** The Parentalia's openings, so the February rites read differently from year to year (Ovid, Fasti 2.533–582: the
  *  tile and garlands, grain and salt, bread soaked in wine and violets; the temples shut and no weddings; the old woman's

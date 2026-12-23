@@ -41,7 +41,7 @@ const inCity = (s: GameState) => s.player.inRome && !player(s).exiled;
 
 // ——— one death at a time ———
 const NEAR: Record<string, number> = {
-  pater_lectus: 92, amicus_mortuus: 80, tiro_funeral: 70, ex_magister: 69, ex_alumnus: 66, ex_patronus: 62, contub_patron: 60, ex_uxor: 58, ex_inimicus: 50, rival_funeral: 49, ex_creditor: 45, ex_debitor: 40, ex_contubernalis: 35, death_in_family: 20,
+  pater_lectus: 92, amicus_mortuus: 80, tiro_funeral: 70, ex_magister: 69, ex_alumnus: 66, ex_patronus: 62, contub_patron: 60, ex_uxor: 58, aemulus_dies: 51, ex_inimicus: 50, rival_funeral: 49, ex_creditor: 45, ex_debitor: 40, ex_contubernalis: 35, death_in_family: 20,
 };
 const KIN: Record<string, number> = { wife: 100, son: 96, daughter: 96, father: 91, mother: 91, brother: 86, sister: 86 };
 /** How near the dead of this scene stood to him; 0 for a scene that is no death. */

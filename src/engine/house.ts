@@ -74,6 +74,8 @@ const lacks = (s: GameState): Set<Lack> => {
 /** His people were not of Rome: a provincial or an Italian ally, the first of his house to live there, or a man born a
  *  slave. Nobody in the city knew his father. */
 export const newToRome = (s: GameState): boolean => s.player.generation <= 1 && ['provincial', 'ally', 'conscript', 'freedman'].includes(birthOf(s));
+/** His children are in the village, with their mother: a schoolmaster under a tree is what there is. */
+export const villageSchool = (s: GameState): boolean => newToRome(s) && !!s.player.soldier;
 /** Lines that give him a father or a grandfather at Rome, for the man who had none there; and lines that have his father
  *  or his mother speak, when they are dead. */
 function kinWords(s: GameState, text: string): string {

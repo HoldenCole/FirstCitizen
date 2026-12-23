@@ -27,7 +27,8 @@ const keep = (s: GameState, id: string, what: string): void => { s.sflags.novici
 
 function toldTo(s: GameState): TiroTold {
   const sol = s.player.soldier, n = nickOf(sol?.comrades[0] ?? comrade(s)), o = nickOf(sol?.comrades[1] ?? sol?.comrades[0] ?? comrade(s));
-  return { n, N: cap(n), o, O: cap(o), did: (k) => didOf(s, k), odds: (stat, dc) => fx.checkChance(s, stat, dc), year: s.year, men: sol?.unit === 'auxilia' || sol?.unit === 'ala' ? 'the cohort' : 'the legion' };
+  const dry = /\bthe Batavian\b/.test(sol?.comrades[0] ?? '') ? o : n;
+  return { n, N: cap(n), o, O: cap(o), dry, did: (k) => didOf(s, k), odds: (stat, dc) => fx.checkChance(s, stat, dc), year: s.year, men: sol?.unit === 'auxilia' || sol?.unit === 'ala' ? 'the cohort' : 'the legion' };
 }
 const DATED: TiroScene[] = [...Object.values(TIRO_218.semp), ...Object.values(TIRO_218.atil), PLACENTIA];
 export const TIRO_SCENES: TiroScene[] = [...TIRO, ...DATED];

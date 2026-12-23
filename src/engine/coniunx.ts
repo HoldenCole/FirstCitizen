@@ -9,7 +9,8 @@
 import { exileBar } from './exsiliumState';
 import { humbleBorn } from './station';
 import { houseOfBirth } from './gensName';
-import { isFreedman } from './libertusState';
+import { isFreedman, wasSlave } from './libertusState';
+import { hasSlaves } from './house';
 import { tellIndex } from './told';
 import type { GameState, Inner, Person, StatKey } from './types';
 import { EVENTS, type EventDef } from './events';
@@ -41,7 +42,7 @@ const has = (p: Person, ...t: string[]) => t.some((x) => p.traits.includes(x));
 /** her father's house: she keeps its name */
 const birthHouse = (s: GameState, w: Person) => houseOfBirth(s, w);
 /** A girl from the neighbours: no house on the lists, and a man of the street for a husband. She came with no nurse and no litter. */
-const street = (s: GameState, w: Person): boolean => humbleBorn(s) && !player(s).senator && !birthHouse(s, w);
+const street = (s: GameState, w: Person): boolean => wasSlave(s, w.id) || (humbleBorn(s) && !player(s).senator && !birthHouse(s, w));
 const brotherOf = (s: GameState, w: Person): Person | undefined => { const h = birthHouse(s, w); return h && Object.values(s.people).find((p) => p.alive && p.gender === 'm' && p.familyId === h.id && !p.exiled && Math.abs(p.birthYear - w.birthYear) <= 20 && ((!!w.fatherId && p.fatherId === w.fatherId) || p.id === h.headId)); };
 const learn = (p: Person, k: StatKey) => { p.stats[k] = Math.min(20, p.stats[k] + 1); return `${his(p)} ${STAT_NAMES[k].toLowerCase()} +1`; };
 
@@ -82,7 +83,7 @@ export const WANTS: Record<string, Want> = {
   villa: { tie: 'wife', fits: (s) => !ownsVilla(s), page: () => 'a house by the sea, away from the callers',
     asks: (s) => `"${hallWords(s)} before it is light. I know their coughs. I want a house by the sea with a door that nobody knocks on. I do not say this year."`,
     done: ownsVilla, met: 'bought a house by the sea', about: 'the house by the sea' },
-  brother: { tie: 'wife', fits: (s, p) => wedFor(s, p) >= 12 && !!brotherOf(s, p), page: (s, p) => `a good word from you for ${brotherOf(s, p) ? shortName(brotherOf(s, p)!) : 'her brother'}`,
+  brother: { tie: 'wife', fits: (s, p) => !wasSlave(s, p.id) && wedFor(s, p) >= 12 && !!brotherOf(s, p), page: (s, p) => `a good word from you for ${brotherOf(s, p) ? shortName(brotherOf(s, p)!) : 'her brother'}`,
     asks: (s, p) => `"You have dined with my brother eleven times and never once asked him what he hopes for. ${brotherOf(s, p) ? shortName(brotherOf(s, p)!) : 'He'} will not ask you himself. So I am asking. A word from you in the right house would do it."`,
     give: { label: () => 'Speak for her brother', influence: 4, run: (s, p) => { const b = brotherOf(s, p); if (!b) return ''; b.dignitas += 8; keepInMind(s, b, 'spoke for him when his sister asked', 12); addRelation(s, b.familyId, 6); return `${shortName(b)}: dignitas +8, his opinion +12, his house +6`; } }, met: 'put in a word for her brother', about: 'her brother' },
   nurse: { tie: 'wife', fits: (s, p) => !street(s, p), page: () => 'freedom for the old nurse who came with her',
@@ -94,13 +95,13 @@ export const WANTS: Record<string, Want> = {
   home: { tie: 'wife', fits: (s, p) => wedFor(s, p) >= 24 && (player(s).offices.length > 0 || !!s.player.candidacy), page: () => 'one year of you at home, holding no command and standing for nothing',
     asks: () => '"I counted. In all the time we have been married you have eaten here, with nobody else at the table, nineteen times. I want a year. No province, no canvass, no friends from the Senate who are just passing. One. I will not ask again."',
     done: (s, p) => (mindOf(s, p).home ?? 0) >= HOME_MONTHS, met: 'gave her a whole year', about: 'the year you never gave her' },
-  consul: { tie: 'wife', fits: (s, p) => has(p, 'ambitious') && player(s).senator && !hasHeld(player(s), 'consul'), page: () => 'to be the wife of a consul',
+  consul: { tie: 'wife', fits: (s, p) => !wasSlave(s, p.id) && has(p, 'ambitious') && player(s).senator && !hasHeld(player(s), 'consul'), page: () => 'to be the wife of a consul',
     asks: () => '"Do you know what my mother said, when she had seen you? She said: he will be somebody\'s friend all his life. I want to walk past her door behind twelve lictors. You need not tell me that it is unworthy. I know it is."',
     done: (s) => hasHeld(player(s), 'consul'), met: 'became consul, as she had always said that you would', about: 'the twelve lictors' },
-  match: { tie: 'wife', fits: (s) => childrenNow(s).some((k) => f(k) && !k.spouseId && age(s, k) >= 9 && age(s, k) < 16), page: () => 'a say in whom her daughter marries',
+  match: { tie: 'wife', fits: (s, p) => !wasSlave(s, p.id) && childrenNow(s).some((k) => f(k) && !k.spouseId && age(s, k) >= 9 && age(s, k) < 16), page: () => 'a say in whom her daughter marries',
     asks: () => '"I was told at the Kalends, and married by the Ides. I do not complain of it. But when it is our girl, I want to be asked before the man is, and not after."',
     give: { label: () => 'Give her your word on it', run: () => 'You give her your hand on it, as you would to a man' }, met: 'gave her a say in her daughter\'s marriage', about: 'her daughter\'s marriage, settled over her head' },
-  mother: { tie: 'wife', fits: (s, p) => !!birthHouse(s, p) && age(s, p) < 45, page: () => 'her widowed mother under your roof',
+  mother: { tie: 'wife', fits: (s, p) => !wasSlave(s, p.id) && !!birthHouse(s, p) && age(s, p) < 45, page: () => 'her widowed mother under your roof',
     asks: () => '"My mother is alone in that house with a cook who robs her. I would like to bring her here. You will say that she talks. She does talk."',
     give: { label: () => 'Send the litter for her mother', cost: 300, run: (s) => fx.join('Her mother arrives with nine chests and an opinion of your cook', fx.stress(s, 2)) }, met: 'took her mother in', about: 'her mother, who died alone' },
   // ——— a child, by its years ———
@@ -240,14 +241,14 @@ function promise(s: GameState, p: Person): string {
   addOpinion(p, 6, 'You gave your word');
   return `${He(p)} looks at you to see whether you mean it (${his(p)} opinion +6). You have until ${until(s)}`;
 }
-const WHERE: Record<Tie, [string, (s: GameState, p: Person) => string][]> = {
+const WHERE: Record<Tie, [string | ((s: GameState, p: Person) => string), (s: GameState, p: Person) => string][]> = {
   wife: [
-    ['A Word Before the Lamps Go Out', (_s, p) => `${nameOf(p)} has sent the slaves to bed. That is never by accident.`],
+    ['A Word Before the Lamps Go Out', (s, p) => `${hasSlaves(s) ? `${nameOf(p)} has sent the slaves to bed.` : `${nameOf(p)} has put the fire out early.`} That is never by accident.`],
     ['Your Wife Puts Down Her Wool', (_s, p) => `${nameOf(p)} puts the wool down in her lap, which she never does while she is talking of the household.`],
     ['Something She Has Been Meaning to Say', (_s, p) => `You are half out of the door when ${nameOf(p)} says that it will keep. You have been married long enough to come back and sit down.`],
   ],
   child: [
-    ['A Small Petitioner', (s, p) => (age(s, p) < 14 ? `${nameOf(p)} is waiting at the end of the line of clients, behind a fuller and a dealer in mules, and has the speech by heart.` : `${nameOf(p)} finds you alone, and asks first how you are, which is how you know.`)],
+    [(s, p) => (age(s, p) < 14 ? 'A Small Petitioner' : `${nameOf(p)} Has a Question`), (s, p) => (age(s, p) < 14 ? `${nameOf(p)} is waiting at the end of the line of clients, behind a fuller and a dealer in mules, and has the speech by heart.` : `${nameOf(p)} finds you alone, and asks first how you are, which is how you know.`)],
     ['Your Child Asks', (s, p) => (age(s, p) < 14 ? `${nameOf(p)} has been sitting on the step outside your study since the second hour, very quietly, so that it can be heard.` : `${nameOf(p)} walks with you as far as the corner, and then as far as the next one.`)],
   ],
   mother: [
@@ -259,7 +260,7 @@ const WHERE: Record<Tie, [string, (s: GameState, p: Person) => string][]> = {
     ['An Old Friend Asks', (s, p) => { const b = swornBond(s, p.id); const { years: y, own } = b ? bondYears(s, b) : { years: 0, own: true }; return `${!own && y > 1 ? `In ${y} years ${shortName(p)}'s house has asked nothing of yours` : `${shortName(p)} has asked nothing of you ${y > 1 ? `in ${y} years` : 'since you gave each other your hands'}`}. He goes twice round the garden before he starts.`; }],
   ],
 };
-const where = (s: GameState, p: Person): [string, string] => { const tie = tieOf(s, p) ?? 'friend'; const l = WHERE[tie]; const x = l[Math.floor(steady(p.id, mindOf(s, p).want ?? '', 'where') * l.length)]; return [tie === 'child' && age(s, p) >= 14 ? (x === l[0] ? `Your ${p.gender === 'f' ? 'Daughter' : 'Son'} Asks How You Are` : `As Far as the Corner`) : x[0], x[1](s, p)]; };
+const where = (s: GameState, p: Person): [string, string] => { const tie = tieOf(s, p) ?? 'friend'; const l = WHERE[tie]; const x = l[Math.floor(steady(p.id, mindOf(s, p).want ?? '', 'where') * l.length)]; return [typeof x[0] === 'string' ? x[0] : x[0](s, p), x[1](s, p)]; };
 
 const FEUD_TEXT: Record<Tie, (s: GameState, p: Person, about: string) => string> = {
   wife: (_s, p, about) => `It begins with the salt. ${nameOf(p)} asks who moved it, and you say that nobody moved it, and by the end of the meal she has said what it is really about: ${about}. ${has(p, 'wrathful') ? 'She says it standing up.' : has(p, 'calm') ? 'She says it quite quietly, and has the year and the month.' : 'She says it to the wall behind you.'} "You remember every vote you ever lost," she says. "I thought that you might remember this."`,
@@ -356,8 +357,8 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Give her your word that she shall have it.', hint: (s) => `Her opinion +6. You have ${PROMISE / 12} years, until ${until(s)}; a word not kept costs ${-BROKEN} of her opinion, and a quarrel`, effect: (s, c) => { const w = P(s, c)!; tellIt(s, w); return promise(s, w); } },
       { label: 'Tell her that you will remember it.', hint: () => 'Her opinion +3; nothing is promised', effect: (s, c) => { const w = P(s, c)!; tellIt(s, w); keepInMind(s, w, 'sat up and listened on the night of the wedding', 3); return '"People say that," she says. But she has told you now, and will know. Her opinion +3'; } },
-      { label: 'Tell her what you hope for.', hint: () => 'Stress −4; her opinion +2', effect: (s, c) => { const w = P(s, c)!; tellIt(s, w); keepInMind(s, w, 'told her your hopes on the night of the wedding', 2); return fx.join(`You talk until the fire is low: ${player(s).senator ? 'the offices, and what your father never got, and the men who are in the way' : 'the name you mean to make, and what your father never had'}. She asks two questions, and they are both good ones`, 'her opinion +2', fx.stress(s, -4)); } },
-      { label: 'Give her the keys, and say that the household is hers.', hint: () => 'Her opinion +4; dignitas +1: it is what your grandfather did', effect: (s, c) => { const w = P(s, c)!; tellIt(s, w); keepInMind(s, w, 'put the keys into her hand on the first night', 4); return fx.join('She weighs them, and asks which one is the wine', 'her opinion +4', fx.dignitas(s, 1)); } },
+      { label: 'Tell her what you hope for.', hint: () => 'Stress −4; her opinion +2', effect: (s, c) => { const w = P(s, c)!; tellIt(s, w); keepInMind(s, w, 'told her your hopes on the night of the wedding', 2); return fx.join(`You talk until the fire is low: ${player(s).senator ? 'the offices, and what your father never got, and the men who are in the way' : `the name you mean to make, and what ${wasSlave(s, player(s).fatherId ?? '') || !humbleBorn(s) ? 'your father never had' : 'your people never had'}`}. She asks two questions, and they are both good ones`, 'her opinion +2', fx.stress(s, -4)); } },
+      { label: 'Give her the keys, and say that the household is hers.', hint: (s) => `Her opinion +4; dignitas +1: it is ${humbleBorn(s) ? 'how a good house is begun' : 'what your grandfather did'}`, effect: (s, c) => { const w = P(s, c)!; tellIt(s, w); keepInMind(s, w, 'put the keys into her hand on the first night', 4); return fx.join('She weighs them, and asks which one is the wine', 'her opinion +4', fx.dignitas(s, 1)); } },
     ],
   },
   near_asks: {
