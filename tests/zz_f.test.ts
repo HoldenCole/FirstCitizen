@@ -1,0 +1,6 @@
+import { it, vi } from 'vitest'; import { readFileSync, writeFileSync } from 'node:fs'; import { readChoice } from '../src/ui/facts';
+vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => undefined });
+it('x', () => { const O: string[] = [], caps = new Map<string, number>(), hs = JSON.parse(readFileSync('/tmp/claude-0/s/086646976551/scratchpad/p8u_notes/hints.json', 'utf8'));
+for (const { id, l, h } of hs) for (const p of readChoice(h, 'words', l)) { const g = 'fork' in p ? [p.fork.a, p.fork.b] : [p.facts]; for (const fs of g) fs.forEach((f, i) => { if (/^[+−\d]/.test(f.label)) O.push(`LONE ${id} ${f.label} ## ${h}`); if (i) { const w = f.label.split(' ').slice(0, 2).join(' '); if (/^[A-Z]/.test(w)) caps.set(w, (caps.get(w) ?? 0) + 1); } });
+ if ('fork' in p) { const k = p.fork; O.push(`${/^It goes/.test(k.name) ? 'GEN' : 'ok '} ${k.name} / ${k.otherName}   [${id}] ${k.a.map((f) => f.label).join('; ').slice(0, 60)} // ${k.b.map((f) => f.label).join('; ').slice(0, 60)}`); } }
+const u = [...new Set(O.map((x) => x))].sort(); writeFileSync('/tmp/claude-0/s/086646976551/scratchpad/p8u_notes/forks.txt', u.join('\n') + '\nCAPS ' + [...caps].sort((a, b) => b[1] - a[1]).map((x) => x.join(':')).join(' | ')); });

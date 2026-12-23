@@ -16,10 +16,13 @@ export function accounts(before: number, after: number, income: number, upkeep: 
 export function yearBehind(s: GameState, news: string[]): string[] {
   const y = s.year === 1 ? -1 : s.year - 1, seen = new Set(news);
   // a line of the calendar or the Senate is not his year
-  const his = s.log.filter((l) => l.year === y && (l.kind === 'family' || l.kind === 'good' || l.kind === 'bad') && l.text.length <= 150 && !/ — |^The annals|^A new year|deaths this month|^Your (?:steward|accounts)|disrepair|Manage Your Affairs/.test(l.text));
-  return his.map((l, i) => ({ t: l.text, w: weightOf(l.text) + (l.kind === 'family' ? 25 : 0), i }))
+  const his = s.log.filter((l) => l.year === y && (l.kind === 'family' || l.kind === 'good' || l.kind === 'bad') && l.text.length <= 150 && !/ — |^The annals|^A new year|deaths this month|^Your (?:steward|accounts)|disrepair|Manage Your Affairs|company's year|the year's accounts|exceed what you can manage/.test(l.text));
+  // where the year did little to his house, the one great thing it did to Rome
+  const rome = s.log.filter((l) => l.year === y && l.kind === 'war' && l.text.length <= 150 && !/ — |^You |^The .* begins$/.test(l.text)).map((l) => l.text).sort((a, b) => weightOf(b) - weightOf(a))[0];
+  const own = his.map((l, i) => ({ t: l.text, w: weightOf(l.text) + (l.kind === 'family' ? 25 : 0), i }))
     .filter((x) => !seen.has(x.t) && !!seen.add(x.t))
     .sort((a, b) => b.w - a.w || a.i - b.i).slice(0, 3).sort((a, b) => a.i - b.i).map((x) => x.t);
+  return rome && own.length < 2 && !seen.has(rome) ? [...own, rome] : own;
 }
 /** Whether the news of a month is worth stopping for: something in the house or against it, or more than one thing. */
 export const worthTelling = (s: GameState, news: string[]): boolean => news.length > 1 || s.log.slice(-60).some((l) => news.includes(l.text) && (l.kind === 'family' || l.kind === 'bad'));

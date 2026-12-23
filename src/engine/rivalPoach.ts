@@ -40,7 +40,7 @@ const EV: Record<string, EventDef> = {
       { label: `Match the offer (${MATCH.toLocaleString('en-US')} denarii).`, hint: (s, c) => `−${MATCH.toLocaleString('en-US')} denarii; ${shortName(F(s, c))} stays and +10`,
         blocked: (s) => (s.player.money < MATCH ? `You need ${MATCH.toLocaleString('en-US')} denarii` : null),
         effect: (s, c) => { const f = F(s, c); addOpinion(f, 10, 'He paid to keep me'); return fx.join(fx.money(s, -MATCH), `${shortName(f)} stays (+10)`); } },
-      { label: 'Remind him of the oath he gave you.', hint: (s, c) => `${Math.round(loyaltyOdds(F(s, c)) * 100)}%: he stays and +5, dignitas +1; otherwise he goes over to ${shortName(R(s, c))} (−10)`,
+      { label: 'Remind him of the oath he gave you.', hint: (s, c) => `${Math.round(loyaltyOdds(F(s, c)) * 100)}%: he stays: his opinion +5, dignitas +1; otherwise he goes over to ${shortName(R(s, c))} (−10)`,
         effect: (s, c) => {
           const f = F(s, c);
           if (chance(s, loyaltyOdds(f))) { addOpinion(f, 5, 'He reminded me what I owe him'); return fx.join(`${shortName(f)} colours and swears again before witnesses`, `${shortName(f)} +5`, fx.dignitas(s, 1)); }

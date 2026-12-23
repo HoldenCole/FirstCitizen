@@ -112,16 +112,23 @@ html[data-still] :is(.rg-near > path, .tg-mote, .tg-beam, .tg-birds, .st-art > .
 }
 /* ——— the turn of the month (ui/monthTurn.tsx) ——— */
 .month-turn { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; background: var(--paper); cursor: pointer; animation: month-in 0.22s ease-out; }
-.month-turn-art { position: absolute; inset: 0 0 auto; height: min(30vh, 15rem); overflow: hidden; border-bottom: 1px solid var(--rule); }
+.month-turn-art { position: absolute; inset: 0 0 auto; height: 47vh; overflow: hidden; }
 .month-turn-art svg { display: block; width: 100%; height: 100%; }
-.month-turn:has(.month-turn-art) .month-turn-page { margin-top: min(30vh, 15rem); }
-.month-turn-page { width: min(38rem, 86vw); text-align: center; }
+.month-turn:has(.month-turn-art) { place-items: start center; overflow-y: auto; }
+.month-turn:has(.month-turn-art) .month-turn-page { margin: calc(47vh + 1.1rem) 0 1.5rem; }
+.month-turn-page { width: min(42rem, 88vw); text-align: center; }
 .month-turn-lines h3 { margin: 0 0 0.6rem; font-size: 1.05rem; }
-.month-turn-name { font-family: var(--head); font-size: clamp(3rem, 9vw, 5.6rem); line-height: 1; color: var(--red); }
-.month-turn-year { margin-top: 0.7rem; font-style: italic; color: var(--ink-soft); }
+.month-turn-name { font-family: var(--head); font-size: clamp(2.6rem, 6vw, 4rem); line-height: 1; color: var(--red); }
+.month-turn-year { margin-top: 0.35rem; font-style: italic; color: var(--ink-soft); }
 .month-turn-year span { display: block; margin-top: 0.2rem; }
-.month-turn-lines { margin-top: 1.7rem; padding-top: 1.3rem; border-top: 1px solid var(--rule); text-align: left; font-size: 1.08rem; line-height: 1.5; }
-.month-turn-lines p { margin: 0 0 0.6rem; }
+.month-turn-lines { margin-top: 1rem; padding-top: 0.9rem; border-top: 1px solid var(--rule); text-align: left; font-size: 1.08rem; line-height: 1.5; }
+.month-turn-lines p { margin: 0 0 0.45rem; }
+.month-turn-great { font-size: 1.35rem; line-height: 1.35; }
+.month-turn-said { display: flex; gap: 0.8rem; align-items: center; margin: 0.8rem 0 0; text-align: left; }
+.month-turn-said blockquote { margin: 0; font-style: italic; font-size: 1.08rem; line-height: 1.4; }
+.month-turn-said cite { display: block; margin-top: 0.1rem; font-style: normal; font-size: 0.88rem; color: var(--ink-soft); }
+.month-turn-ahead { margin: 0.9rem 0 0; padding-top: 0.7rem; border-top: 1px solid var(--rule); text-align: left; }
+.month-turn-ahead span { color: var(--ink-soft); font-style: italic; margin-right: 0.5em; }
 @keyframes month-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .month-turn { animation: none; } }
 /* the way to the throne tells a good deal at each step: on a laptop the picture gives it room (R565) */
@@ -167,3 +174,11 @@ html[data-theme="dark"] .race .rt b { color: var(--ink); text-shadow: 0 0 2px #1
 .st-ways { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
 .st-end .st-does h3 { margin: 12px 0 4px; font-size: 1.05rem; } .st-end .st-does ul { margin: 0; padding-left: 1.2em; font-size: 0.95rem; line-height: 1.45; }
 .st-end .st-does :is(.vignette, .procession) { margin-top: 16px; } .st-end .st-band { grid-template-columns: minmax(0, 1fr); } .st-end .annals { border: 0; padding: 0; margin: 0; background: none; }
+
+/* End Month asks once in its own place: the two faces lie on one another, and what is unused is said under the bar */
+.topbar { position: relative; }
+.end-faces { display: inline-grid; justify-items: center; }
+.end-faces > span { grid-area: 1 / 1; white-space: nowrap; }
+.end-faces > [aria-hidden="true"] { visibility: hidden; }
+.end-ask { position: absolute; bottom: 1px; right: 22px; font-size: 0.8rem; line-height: 1.3; color: var(--bar-ink); font-style: italic; }
+@media (max-width: 720px) { .end-ask { top: 100%; bottom: auto; right: 0; z-index: 30; padding: 0.25rem 12px; background: var(--bar); } }

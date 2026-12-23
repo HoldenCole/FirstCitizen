@@ -167,7 +167,7 @@ const EV: Record<string, EventDef> = {
           return fx.join(`${W(c)} remembers an urgent matter at Brundisium, and takes ship the week before the trial`, cost, `bribery exposure +${BUY_EXPOSURE}`, edge(s, BUY_WIN));
         } },
       { label: 'Send men to his door at night.',
-        hint: (s) => `${pct(scareOdds(s))}, better with more clients: he forgets what he saw (your chance ${signed(SCARE_WIN)}); otherwise he shows the court his bruises (${signed(SCARE_LOSE)}, popularity −3)`,
+        hint: (s) => `${pct(scareOdds(s))}, better with more clients: he forgets what he saw (your chance ${signed(SCARE_WIN)}); otherwise he shows the court his bruises (your chance ${signed(SCARE_LOSE)}, popularity −3)`,
         effect: (s, c) => (chance(s, scareOdds(s))
           ? fx.join(`Your men say very little, and stand very close. In court ${W(c)} remembers nothing clearly`, edge(s, SCARE_WIN))
           : fx.join(`${W(c)} comes to court with his arm in a sling and tells the jury who sent the men`, edge(s, SCARE_LOSE), fx.popularity(s, -3))) },

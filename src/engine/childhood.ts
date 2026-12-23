@@ -556,13 +556,13 @@ const CHILD_EVENTS: Record<string, EventDef> = {
       },
       {
         label: 'Make him repay half, quietly.',
-        hint: (s) => `+${fmtMoney(Math.round((s.flags.guardianFound ?? 0) / 2))}; he stays a friend of the house (his house +5). Your boyhood friends' houses +5`,
+        hint: (s) => `${(s.flags.guardianFound ?? 0) > 1 ? `+${fmtMoney(Math.round((s.flags.guardianFound ?? 0) / 2))} denarii; ` : ''}he stays a friend of the house (his house +5). Your boyhood friends' houses +5`,
         blocked: (s) => (!(s.flags.guardianFound ?? 0) ? 'You have no proof of anything.' : !guardianOf(s)?.alive ? 'He is dead.' : null),
         effect: (s) => settle(s, 'half'),
       },
       {
         label: 'Demand to see the accounts.',
-        hint: (s) => `${pct(accountsOdds(s))} to find anything he took (he repays 60% to avoid court; his house −5); otherwise his house −5, or −10 if he was honest. Your boyhood friends' houses +5`,
+        hint: (s) => `${pct(accountsOdds(s))} you find what he took (he repays 60% to avoid court; his house −5); otherwise his house −5, or −10 if he was honest. Your boyhood friends' houses +5`,
         blocked: (s) => ((s.flags.guardianFound ?? 0) ? 'You already know.' : !guardianOf(s)?.alive ? 'He is dead.' : null),
         effect: (s) => settle(s, 'audit'),
       },

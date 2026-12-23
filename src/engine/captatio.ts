@@ -122,7 +122,7 @@ ACTIONS.push({
     kind: 'route', label: 'How?',
     options: (s) => [
       { value: 'visit', label: 'Call on him with a gift', detail: `−${visitCost(s).toLocaleString()} denarii; your chance of the legacy +${pct(visitGain(s))} (now ${pct(odds(s))}, at most ${pct(MAX_ODDS)}; each visit counts for less)`, disabled: s.player.money < visitCost(s) ? `You need ${visitCost(s).toLocaleString()} denarii.` : undefined },
-      { value: 'slander', label: 'Tell him what the other hunters say about him', detail: `Intrigue check ${pct(slanderOdds(s))}: +10%, and the rival house learns who spoke (relation −10). If he sees through it: −5%`, disabled: s.sflags.captatioRival ? undefined : 'No rival house is hunting him.' },
+      { value: 'slander', label: 'Tell him what the other hunters say about him', detail: `Intrigue check ${pct(slanderOdds(s))}: your chance in his will +10%, and the rival house learns who spoke (relation −10). If he sees through it: your chance in his will −5%`, disabled: s.sflags.captatioRival ? undefined : 'No rival house is hunting him.' },
     ],
   },
   odds: (s, arg) => (arg === 'visit' ? 1 : slanderOdds(s)),
