@@ -576,9 +576,21 @@ export function Career({ s }: { s: GameState }) {
   return (
     <div>
       <Section title="The Course of Honours" latin="Cursus Honorum" />
+      <div class="card career-next">
+        <h3>Elections — {monthsFor(s.year)[pollMonth(s)]} {yearLabel(marchYear(addYears(pollYear(s), 1)) ? addYears(pollYear(s), 1) : s.year)}</h3>
+        {cand ? (
+          <ElectionRace s={s} office={cand.office} />
+        ) : (
+          <>
+            <p>{nextLine}</p>
+            {emperorNames(s, 'consul') && !throne && <p class="small muted">{NAMED_NOTE}</p>}
+            {onward.length > 0 && <div class="stand-row">{onward.map((o) => <button class="btn small primary" key={o} onClick={() => stand(o)}>Stand for {OFFICES[o].name}{o === 'censor' ? '' : `, ${pct(winChance(s, o))}`}</button>)}</div>}
+            {back.length > 0 && <p class="small muted">Behind you, but still open: {back.map((o, i) => <span key={o}>{i ? ', ' : ''}<button class="linkish" onClick={() => stand(o)}>{OFFICES[o].name}, {pct(winChance(s, o))}</button></span>)}.</p>}
+          </>
+        )}
+      </div>
       <ImperialService s={s} />
       <CourtPanel s={s} />
-      <FamePanel s={s} />
       {s.player.board && BOARD_BY_ID[s.player.board.id] && (
         <div class="card">
           <h3>{BOARD_BY_ID[s.player.board.id].name} <span class="latin">{BOARD_BY_ID[s.player.board.id].latin}</span></h3>
@@ -599,19 +611,6 @@ export function Career({ s }: { s: GameState }) {
         </div>
         <div>
         <div class="card">
-          <h3>Elections — {monthsFor(s.year)[pollMonth(s)]} {yearLabel(marchYear(addYears(pollYear(s), 1)) ? addYears(pollYear(s), 1) : s.year)}</h3>
-          {cand ? (
-            <ElectionRace s={s} office={cand.office} />
-          ) : (
-            <>
-              <p class="small">{nextLine}</p>
-              {emperorNames(s, 'consul') && !throne && <p class="small muted">{NAMED_NOTE}</p>}
-              {onward.length > 0 && <div class="stand-row">{onward.map((o) => <button class="btn small primary" key={o} onClick={() => stand(o)}>Stand for {OFFICES[o].name}{o === 'censor' ? '' : `, ${pct(winChance(s, o))}`}</button>)}</div>}
-              {back.length > 0 && <p class="small muted">Behind you, but still open: {back.map((o, i) => <span key={o}>{i ? ', ' : ''}<button class="linkish" onClick={() => stand(o)}>{OFFICES[o].name}, {pct(winChance(s, o))}</button></span>)}.</p>}
-            </>
-          )}
-        </div>
-        <div class="card">
           <h3>Current Magistrates of Rome</h3>
           <table class="magistrates">
             <tbody>
@@ -623,6 +622,7 @@ export function Career({ s }: { s: GameState }) {
         </div>
         </div>
       </div>
+      <FamePanel s={s} />
       <div class="card">
         <h3>Offices</h3>
         <table class="offices">
