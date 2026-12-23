@@ -248,5 +248,14 @@ export function hingeDaysMonthly(s: GameState): void {
     d.after?.(s, ids.length > 0);
   }
 }
+/** These scenes stand for the fight in the ranks: it is not fought again after them, and what it kept back of the news waits for
+ *  the last of them. */
+export function inPlaceOfFight(s: GameState, hw: string, ch: string, last: string): void {
+  const fight = (e: GameState['pending'][number]) => (e.eventId === 'soldier_battle' || e.eventId === 'soldier_fight') && e.ctx.hw === hw && e.ctx.ch === ch;
+  const kept = s.pending.filter(fight).flatMap((e) => e.then ?? []);
+  s.pending = s.pending.filter((e) => !fight(e));
+  const pe = s.pending.find((e) => e.eventId === last);
+  if (kept.length && pe) pe.then = [...(pe.then ?? []), ...kept];
+}
 /** A line in the record of the months, when the day has been lived. */
 export const noteDay = (s: GameState, line: string): string => { log(s, line, 'politics'); return ''; };

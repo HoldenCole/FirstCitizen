@@ -12,6 +12,7 @@ import { nameDictatorOnTheDay } from './dictator';
 import { killPerson } from './family';
 import { lostChair } from './fastiPassed';
 import { heldElsewhere } from './presence';
+import { consulsLateMonthly } from './consulesSeri';
 import { asItWent, censorsOf, chiefPriestOf, deathOf, happens, lookUp, read, seat, toldAs } from './historyLock';
 
 /** An empty consulship of the Republic, filled as history filled it. */
@@ -100,6 +101,7 @@ function comeForward(s: GameState): void {
 export function historyDaysMonthly(s: GameState): void {
   if (s.gameOver) return;
   comeForward(s);
+  consulsLateMonthly(s); // the men of 53 and 52 BC, in the months they took office (R610)
   if (!fastiOnRails(s)) return;
   const republic = s.era === 'republic' || s.era === 'crisis' || (s.era === 'principate' && s.year < -27); // Caesar's years too
   deaths(s);

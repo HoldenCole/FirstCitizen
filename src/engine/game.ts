@@ -302,6 +302,8 @@ import './romaUltima'; // from Adrianople to the ships of Gaiseric, and the end 
 import './bellumSociale';
 import './traianusRomae';
 import './annusDecii';
+import './ducisLatere'; // Zama and Alesia at the general's side (R610)
+import './annosBelli'; // from Tarentum to Hannibal's recall, 212 to 203 BC (R610)
 import './inMedio';
 import './tetrarchia';
 import './galbaeIter';

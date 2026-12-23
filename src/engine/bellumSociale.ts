@@ -21,7 +21,8 @@
 //   Orosius 5.18.26. Strabo's triumph on 25 December 89.
 import type { GameState } from './types';
 import { figure, republicStands } from './timeline';
-import { chain, commonerHere, day, inCity, scene, senatorHere, withArmy } from './hingeDays';
+import { LIVED } from './lived';
+import { chain, commonerHere, day, inCity, inPlaceOfFight, scene, senatorHere, withArmy } from './hingeDays';
 import { living } from './arcs';
 import { player } from './util';
 
@@ -108,7 +109,9 @@ day({ id: 'soc_varius', at: [-90, 3], ready: warOn, scenes: (s) => (inCity(s) ? 
 // the battle is fought at the end of June (data/histwars.ts consul_dead), and these come when it has gone as it went: a man
 // in that army who helped to win it has his own fight instead. In the ranks the scene stands for the fight.
 day({ id: 'soc_bier', at: [-90, 6], late: 2, ready: fell, scenes: (s) => (inCity(s) ? ['hg_soc_bier'] : italy(s) ? ['hg_mar_tolenus'] : []), tells: /Tolenus|Rutilius/,
-  after: (s, seen) => { if (seen) s.pending = s.pending.filter((e) => !((e.eventId === 'soldier_battle' || e.eventId === 'soldier_fight') && e.ctx.hw === 'social' && e.ctx.ch === 'consul_dead')); } });
+  after: (s, seen) => { if (seen) inPlaceOfFight(s, 'social', 'consul_dead', 'hg_mar_tolenus'); } });
 day({ id: 'mar_kin', at: [-90, 8], ready: warOn, scenes: (s) => (italy(s) ? ['hg_mar_kin'] : []) });
 day({ id: 'mar_asculum', at: [-89, 10], ready: rep, scenes: (s) => (italy(s) ? ['hg_mar_asculum'] : []),
   news: () => 'Asculum, where the war with the allies began, has opened its gates to Pompeius Strabo. The head men were beheaded and the rest turned out on the road. None of the money from the sale has reached the treasury.' });
+// the day on the Tolenus is told by hg_mar_tolenus (engine/lived.ts)
+LIVED['social.consul_dead'] = { who: (s) => italy(s) && s.year === -90 && !!living(s, 'marius') };

@@ -24,6 +24,10 @@ const STAGED: Record<string, StageAsk> = {
   hg_fin_field: B({ title: 'Pharsalus', place: 'Thessaly', ground: 'plain', foe: 'romans', against: 'Caesar\'s legions', tide: 0.2, moment: 'lost' }),
   hg_fin_phil1: B({ title: 'Philippi', place: 'Macedonia', ground: 'plain', sky: 'dust', foe: 'romans', against: 'The legions of the Three', tide: 0.6 }),
   hg_fin_phil2: { kind: 'honour', set: 'field', title: 'Philippi', place: 'Macedonia' }, // after dark, among the dead (R600)
+  hg_fin_fourth: B({ title: 'Pharsalus', place: 'Thessaly', ground: 'plain', foe: 'romans', against: 'Pompey\'s horse', tide: 0.45, moment: 'before' }),
+  hg_zam_lanes: B({ title: 'Zama', place: 'Africa', ground: 'plain', sky: 'dust', foe: 'punic', against: 'Hannibal\'s elephants', tide: 0.45 }),
+  hg_zam_line: B({ title: 'Zama', place: 'Africa', ground: 'plain', sky: 'dust', foe: 'punic', against: 'The old soldiers of Italy', tide: 0.6 }),
+  hg_ale_outer: B({ title: 'Alesia', place: 'Gaul', ground: 'walls', foe: 'tribes', against: 'The army of all Gaul', tide: 0.35 }),
   hg_fin_pyre: { kind: 'honour', set: 'rogus' },
   hg_tab_wax: { kind: 'election', step: 1, of: 2, title: 'The First Ballot', set: 'campus' },
   hg_tab_count: { kind: 'election', step: 2, of: 2, title: 'The First Ballot', set: 'campus' },

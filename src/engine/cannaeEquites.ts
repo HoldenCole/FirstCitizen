@@ -16,7 +16,8 @@
 import type { GameState } from './types';
 import { living } from './arcs';
 import { chain, day, scene } from './hingeDays';
-import { player } from './util';
+import { LIVED } from './lived';
+import { log, player } from './util';
 
 chain('cannae', 'The Road to Cannae', 'hg_cann_quarrel');
 const rides = (s: GameState): boolean => s.flags.cannaeArmy === 1 && player(s).alive && !player(s).exiled;
@@ -60,6 +61,13 @@ scene({
   ],
 });
 
+/** An officer already on a staff in Italy goes with the eight legions: every general who was there that summer did. */
+const onStaffThere = (s: GameState): boolean => s.player.staffPost?.province === 'italia' && !s.player.command && s.flags.cannaeArmy !== 1 && player(s).alive && !player(s).exiled;
+/** The great days of 217 and 216 are running in this life, and the field is still to come in them (engine/arcCannae.ts). */
+const told = (s: GameState): boolean => { const a = s.arcs?.cannae; return !!a && !a.done; };
+day({ id: 'cann_staff', at: [-216, 6], late: 1, ready: (s) => warOn(s) && told(s) && onStaffThere(s) && !s.sflags.hwc_hannibal_cannae, scenes: () => [],
+  after: (s) => { s.flags.cannaeArmy = 1; log(s, 'Your general has joined the consuls in Apulia with every man he has, and you with him. There are eight legions on the road, and as many allies.', 'war'); } });
+LIVED['hannibal.cannae'] = { who: (s) => s.flags.cannaeArmy === 1 && told(s), both: true };
 day({ id: 'cann_quarrel', at: [-216, 6], ready: warOn, scenes: (s) => (rides(s) && !s.sflags.hwc_hannibal_cannae && living(s, 'paullus') && living(s, 'varro') ? ['hg_cann_quarrel'] : []) });
 day({ id: 'cann_water', at: [-216, 7], ready: warOn, scenes: (s) => (rides(s) && !s.sflags.hwc_hannibal_cannae && living(s, 'paullus') ? ['hg_cann_water'] : []) });
 // the field itself comes the month the news of it would (engine/arcCannae.ts)

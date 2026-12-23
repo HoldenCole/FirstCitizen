@@ -32,6 +32,7 @@ const upper = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 import { tellIndex, told } from './told';
 import { STAFF_FIELD, STAFF_SIEGE } from '../data/toldTexts';
 import { chiefOf, staffDay } from './staffDay';
+import { NOT_FOUGHT } from './lived';
 import { HIST_BY_ID } from '../data/histwars';
 import * as fx from './effects';
 import { fastiOnRails } from './fasti';
@@ -100,7 +101,20 @@ export function atWalls(s: GameState, war: War): boolean {
   return !!day?.wall && (day.year === undefined || day.year === s.year);
 }
 
-const dayLine = (s: GameState, k: 'turned' | 'thrown' | 'held' | 'long'): string | undefined => staffDay(s)?.[k].replace(/\bHE\b/g, (_m, at: number, all: string) => { const g = chiefOf(s, staffDay(s)!); return g ? shortName(g) : at === 0 || all[at - 2] === '.' ? 'The general' : 'the general'; });
+/** The day of data/staffDays.ts that this battle is: not where this game's day went against history's (the Metaurus lost). */
+const dayFor = (s: GameState, c: Record<string, string | number> = {}) => (c.fought && Number(c.good) === 0 ? undefined : staffDay(s));
+const dayLine = (s: GameState, k: 'turned' | 'thrown' | 'held' | 'long', c: Record<string, string | number>): string | undefined => dayFor(s, c)?.[k].replace(/\bHE\b/g, (_m, at: number, all: string) => { const g = chiefOf(s, staffDay(s)!); return g ? shortName(g) : at === 0 || all[at - 2] === '.' ? 'The general' : 'the general'; });
+
+/** The great war's own battle of this year has still to be fought: the officer's battle is that one (engine/histwars.ts fight, R610). */
+function dayToCome(s: GameState, war: War): boolean {
+  const ch = war.hist && s.player.command?.war !== war.id ? HIST_BY_ID[war.hist]?.chapters[war.chapter ?? 0] : undefined;
+  return !!ch && ch.year === s.year && !NOT_FOUGHT.has(`${war.hist}.${ch.id}`);
+}
+/** An officer's battle, put before him: his piece of the line, or of the works. */
+export function staffBattle(s: GameState, war: War, ctx: Record<string, string | number>, at?: [number, number]): void {
+  const walls = !!ctx.walls;
+  s.pending.push({ eventId: 'staff_battle', ...(at ? { at } : {}), ctx: { ...ctx, war: war.id, say: tellIndex(s, walls ? 'staffSiege' : 'staffField', (walls ? STAFF_SIEGE : STAFF_FIELD).map((_l, i) => i)) } });
+}
 
 export function provincesMonthly(s: GameState): void {
   for (const def of Object.values(PROVINCES)) {
@@ -132,8 +146,10 @@ export function provincesMonthly(s: GameState): void {
     const war = s.world.wars.find((w) => w.province === sp.province);
     // in the campaigning season a staff officer sees battle: a fair chance a month, and at least once a summer
     const season = s.month >= 3 && s.month <= 8;
-    const due = season && s.flags.staffBattleYear !== s.year && (chance(s, 0.2) || s.month === 8);
-    if (war && sp.role !== 'quaestor' && due && enemyHere(s, war) && !warRests(s, sp.province)) { s.flags.staffBattleYear = s.year; const walls = atWalls(s, war); s.pending.push({ eventId: 'staff_battle', ctx: { walls: walls ? 1 : 0, say: tellIndex(s, walls ? 'staffSiege' : 'staffField', (walls ? STAFF_SIEGE : STAFF_FIELD).map((_l, i) => i)) } }); }
+    const own = war && staffDay(s)?.month; // a battle with a date is fought on it, or not at all
+    const roll = season && s.flags.staffBattleYear !== s.year && (chance(s, 0.2) || s.month === 8);
+    const due = own === undefined ? roll : s.flags.staffBattleYear !== s.year && s.month === own;
+    if (war && sp.role !== 'quaestor' && due && enemyHere(s, war) && !warRests(s, sp.province) && !dayToCome(s, war)) { s.flags.staffBattleYear = s.year; staffBattle(s, war, { walls: atWalls(s, war) ? 1 : 0 }, own === undefined ? undefined : [s.year, s.month]); }
     else if (!s.flags.staffExtortionAsked && s.year - (s.flags.staffExtortionYear ?? -9999) >= EXTORTION_GAP && chance(s, 0.08)) {
       s.flags.staffExtortionAsked = 1;
       // only a man of that character strips a province: the governor if he is one, else a colleague who is, else no one
@@ -1036,32 +1052,32 @@ const PROV_EVENTS: Record<string, EventDef> = {
   // the battle as a tribune or legate sees it: your piece of the line, against this enemy's way of war
   staff_battle: {
     id: 'staff_battle', image: '⚔',
-    title: (s) => staffDay(s)?.title ?? (s.player.staffPost?.role === 'tribune' ? 'Your Cohorts in the Line' : 'You Command a Wing'),
-    valid: (s) => !!s.player.staffPost && s.world.wars.some((w) => w.province === s.player.staffPost!.province),
+    title: (s, c) => dayFor(s, c)?.title ?? (s.player.staffPost?.role === 'tribune' ? 'Your Cohorts in the Line' : 'You Command a Wing'),
+    valid: (s, c) => !!s.player.staffPost && (!!c.fought || s.world.wars.some((w) => w.province === s.player.staffPost!.province)),
     text: (s, c) => {
       const sp = s.player.staffPost!;
       const g = s.people[sp.governorId];
-      const war = s.world.wars.find((w) => w.province === sp.province)!;
+      const war = s.world.wars.find((w) => w.province === sp.province) ?? { name: String(c.wn ?? 'the enemy') };
       const put = (t: string) => { const x = t.replace(/\bHE\b/g, g ? shortName(g) : 'the general').replace(/\bWAR\b/g, war.name).replace(/\bMINE\b/g, sp.role === 'tribune' ? 'two cohorts of the left' : 'the whole left wing'); return x.replace(/(^|[.!?]["”]? |\n\n)([a-z])/g, (_m, a: string, b: string) => a + b.toUpperCase()); };
-      const day = staffDay(s), chief = day && chiefOf(s, day);
+      const day = dayFor(s, c), chief = day && chiefOf(s, day);
       if (day) return `${chief && g && chief.id !== g.id ? `${shortName(g)} has lent you to ${shortName(chief)} for the season. ` : ''}${put(day.text.replace(/\bHE\b/g, chief ? shortName(chief) : 'HE'))}`;
       if (c.walls) return put(told('', STAFF_SIEGE, 1 + Number(c.say ?? 0)));
       const kind = warFace(war.name);
       return `${put(told('', STAFF_FIELD, 1 + Number(c.say ?? 0)))} ${kind.deploy}\n\n${kind.crisis.split('.')[0]}, and it is happening in front of you.`;
     },
     options: [
-      { label: 'Counter-attack before it spreads.', labelFn: (s) => staffDay(s)?.go ?? 'Counter-attack before it spreads.', hint: (s) => `Martial check ${pct(staffOdds(s, 9))}: the day turns on you (dignitas +15, martial +1, the veteran trait, the war +6, the general's opinion +10); otherwise you are carried from the field (health −12, dignitas +3)`, effect: (s) => {
+      { label: 'Counter-attack before it spreads.', labelFn: (s, c) => dayFor(s, c)?.go ?? 'Counter-attack before it spreads.', hint: (s) => `Martial check ${pct(staffOdds(s, 9))}: the day turns on you (dignitas +15, martial +1, the veteran trait, the war +6, the general's opinion +10); otherwise you are carried from the field (health −12, dignitas +3)`, effect: (s, c) => {
         const g = s.people[s.player.staffPost!.governorId];
         const war = s.world.wars.find((w) => w.province === s.player.staffPost!.province);
-        if (fx.roll(s, staffOdds(s, 9))) { if (g) addOpinion(g, 10, 'You turned the battle for him'); if (war) war.progress += 6; return fx.join(dayLine(s, 'turned') ?? 'Your counter-attack catches them in the flank, and the line steadies, then goes forward.', fx.dignitas(s, 15), fx.improve(s, 'martial'), fx.addTrait(s, 'veteran'), '(the war +6)'); }
-        return fx.join(dayLine(s, 'thrown') ?? 'The counter-attack is thrown back; you are carried from the field.', fx.health(s, -12), fx.dignitas(s, 3));
+        if (fx.roll(s, staffOdds(s, 9))) { if (g) addOpinion(g, 10, 'You turned the battle for him'); if (war) war.progress += 6; return fx.join(dayLine(s, 'turned', c) ?? 'Your counter-attack catches them in the flank, and the line steadies, then goes forward.', fx.dignitas(s, 15), fx.improve(s, 'martial'), fx.addTrait(s, 'veteran'), '(the war +6)'); }
+        return fx.join(dayLine(s, 'thrown', c) ?? 'The counter-attack is thrown back; you are carried from the field.', fx.health(s, -12), fx.dignitas(s, 3));
       } },
-      { label: 'Close up and hold, as ordered.', labelFn: (s) => staffDay(s)?.hold ?? 'Close up and hold, as ordered.', hint: (s) => `Steady: ${pct(staffOdds(s, 6))} your men hold and he notices (dignitas +6, his opinion +4); otherwise a hard day, no more (dignitas +2, stress +4)`, effect: (s) => {
+      { label: 'Close up and hold, as ordered.', labelFn: (s, c) => dayFor(s, c)?.hold ?? 'Close up and hold, as ordered.', hint: (s) => `Steady: ${pct(staffOdds(s, 6))} your men hold and he notices (dignitas +6, his opinion +4); otherwise a hard day, no more (dignitas +2, stress +4)`, effect: (s, c) => {
         const g = s.people[s.player.staffPost!.governorId];
-        if (fx.roll(s, staffOdds(s, 6))) { if (g) addOpinion(g, 4, 'Your line held'); return fx.join(dayLine(s, 'held') ?? 'Your cohorts hold where others give way. The general marks it.', fx.dignitas(s, 6)); }
-        return fx.join(dayLine(s, 'long') ?? 'A long, bloody day of holding; nobody will remember it but you.', fx.dignitas(s, 2), fx.stress(s, 4));
+        if (fx.roll(s, staffOdds(s, 6))) { if (g) addOpinion(g, 4, 'Your line held'); return fx.join(dayLine(s, 'held', c) ?? 'Your cohorts hold where others give way. The general marks it.', fx.dignitas(s, 6)); }
+        return fx.join(dayLine(s, 'long', c) ?? 'A long, bloody day of holding; nobody will remember it but you.', fx.dignitas(s, 2), fx.stress(s, 4));
       } },
-      { label: 'Send to the general for orders, and wait.', labelFn: (s) => staffDay(s)?.wait ?? 'Send to the general for orders, and wait.', hint: () => 'Safe: dignitas +1; he may think you timid (his opinion −3)', effect: (s) => { const g = s.people[s.player.staffPost!.governorId]; if (g) addOpinion(g, -3, 'You waited for orders'); return fx.join('By the time the orders come, the crisis has passed without you.', fx.dignitas(s, 1)); } },
+      { label: 'Send to the general for orders, and wait.', labelFn: (s, c) => dayFor(s, c)?.wait ?? 'Send to the general for orders, and wait.', hint: () => 'Safe: dignitas +1; he may think you timid (his opinion −3)', effect: (s) => { const g = s.people[s.player.staffPost!.governorId]; if (g) addOpinion(g, -3, 'You waited for orders'); return fx.join('By the time the orders come, the crisis has passed without you.', fx.dignitas(s, 1)); } },
     ],
   },
   staff_extortion: {

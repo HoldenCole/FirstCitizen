@@ -55,6 +55,8 @@ import { handOver } from './provstate';
 import { killPerson } from './family';
 import { giveName, noEnlisting } from './soldierState';
 import { adest } from './adest';
+import { LIVED, NOT_FOUGHT, type Lived } from './lived';
+import { staffBattle } from './provinces';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const CAMPAIGN_MONTHS = new Set([2, 3, 4, 5, 6, 7, 8, 9]);
@@ -413,13 +415,15 @@ function endByDate(s: GameState, war: War, def: HistWarDef, end: WarEnd, mine: b
   war.chapter = i;
   const again = asFought(s, def.id, fin) !== fin ? 1 : 0;
   const led = ledBy(s, war, def, fin); // read before the day, which may kill him
+  const own = mine || again || end.won !== (fin.history === 'won') ? undefined : LIVED[`${def.id}.${fin.id}`];
+  const lived = !!own?.who(s);
   applyChapter(s, war, fin, end.won, mine ? shortName(player(s)) : npcGeneral(s, war, def, fin), !mine);
   if (s.world.wars.includes(war)) endWar(s, war, end.won); // a war whose last chapter is not marked final still ends
   const sol = s.player.soldier;
   if (!mine && sol && sol.province === war.province) {
     s.pending.push({ eventId: 'soldier_fight', at: [s.year, s.month], ctx: { war: war.id, hw: def.id, ch: fin.id, good: end.won ? 1 : 0, ...led, ...(again ? { again } : {}) } });
     holdDay(s, asFought(s, def.id, fin).title, war.name);
-  }
+  } else if (!mine && !(lived && ownScenes(s, own!, fin.title, war, end.won))) staffDayOf(s, war, def, fin, asFought(s, def.id, fin).title, end.won, !lived);
 }
 
 /** The day a scene shows and the man who held the command on it, for the soldier who fought there (stageField.ts generalOf). */
@@ -431,9 +435,26 @@ function ledBy(s: GameState, war: War, def: HistWarDef, ch: HistChapter): Led {
 const plain = (t: string): string => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** What the month's log says of a day he stood in, the war's end it brought included, waits until he has fought it (R542:
  *  a war was read of as won, and its battle fought the month after). */
-function holdDay(s: GameState, title: string, war: string, peace?: string): void {
+function holdDay(s: GameState, title: string, war: string, peace?: string, scene = 'soldier_fight'): void {
   const ends = `The war against ${plain(war)} |DISASTER: Roman arms are defeated by ${plain(war)} `;
-  holdOutcome(s, [s.year, s.month], 'soldier_fight', new RegExp(`^(${plain(title)}: |${ends}${peace ? `|PEACE: ${plain(peace)}` : ''})`));
+  holdOutcome(s, [s.year, s.month], scene, new RegExp(`^(${plain(title)}: |${ends}${peace ? `|PEACE: ${plain(peace)}` : ''})`));
+}
+
+/** The scenes a day has of its own (engine/lived.ts), and its result behind the last of them (R610). */
+function ownScenes(s: GameState, own: Lived, title: string, war: War, good: boolean, odds?: string): boolean {
+  const ids = own.scenes?.(s, good) ?? [];
+  for (const eventId of ids) s.pending.push({ eventId, at: [s.year, s.month], ctx: { man: s.playerId, ...(odds ? { odds } : {}) } });
+  if (ids.length) { s.flags.staffBattleYear = s.year; holdDay(s, title, war.name, undefined, ids[ids.length - 1]); }
+  return ids.length > 0;
+}
+/** The officer's battle of this year is this one, in its own month (R610): before, he read of it in June and fought it in the autumn. */
+function staffDayOf(s: GameState, war: War, def: HistWarDef, ch: HistChapter, title: string, good: boolean, scene: boolean): void {
+  const sp = s.player.staffPost;
+  if (!sp || sp.province !== war.province || sp.role === 'quaestor' || NOT_FOUGHT.has(`${def.id}.${ch.id}`)) return;
+  s.flags.staffBattleYear = s.year;
+  if (!scene) return;
+  staffBattle(s, war, { fought: 1, wn: war.name, hw: def.id, ch: ch.id, good: good ? 1 : 0, walls: ch.wall ? 1 : 0 }, [s.year, s.month]);
+  holdDay(s, title, war.name, undefined, 'staff_battle');
 }
 
 /** The war's peace has come (data/histwars.ts `truce`): its month or any after it, before the January the war breaks out
@@ -568,21 +589,26 @@ function fight(s: GameState, war: War, def: HistWarDef, ch: HistChapter, mine: b
   const boss = s.people[s.player.staffPost?.governorId ?? ''];
   const chief = boss?.alive && s.player.staffPost?.province === war.province ? shortName(boss) : undefined;
   const shown = asFought(s, def.id, ch); // the second battle, if the first was lost (R524)
-  if (hand && p !== undefined) log(s, handLine(shown, general, hand, p, why, chief, !!boss && namesMan(general, boss)), 'war');
   const good = p === undefined ? ch.history === 'won' : chance(s, p);
+  // a day with scenes of its own for the man who is there is told by them alone (engine/lived.ts, R610)
+  const own = shown === ch ? LIVED[`${def.id}.${ch.id}`] : undefined;
+  const lived = !!own?.who(s) && (!!own.both || good === (ch.history === 'won'));
+  if (!lived && hand && p !== undefined) log(s, handLine(shown, general, hand, p, why, chief, !!boss && namesMan(general, boss)), 'war');
   applyChapter(s, war, ch, good, general, true);
   // a man of the army that lost the day may be caught in its rout: engine/captivitas.ts reads this the same month
   // (the emperor's friends run with his officers on the day that ends the war; from a day before it he brings them off with
   // himself, as Decius did at Beroe. They had no hand in it, so its odds are history's; R587)
   const train = field && !seat && !!ch.final && !player(s).exiled && adest(s, { prov: war.province }) === 'train';
-  if (!good && (seat || train)) s.sflags.hwLost = [war.id, def.id, ch.id, ...(seat ? [seat] : ['staff', 'train'])].join('|');
+  if (!good && (seat || train) && !(lived && own!.scenes)) s.sflags.hwLost = [war.id, def.id, ch.id, ...(seat ? [seat] : ['staff', 'train'])].join('|');
+  const odds = p === undefined ? undefined : `${pct(p)}${why ? ` (${why})` : ''}`;
+  const shownOwn = lived && ownScenes(s, own!, shown.title, war, good, odds);
   const sol = s.player.soldier;
   if (field && sol && sol.province === war.province) {
     const ctx: Record<string, string | number> = { war: war.id, hw: def.id, ch: ch.id, good: good ? 1 : 0, ...led, ...(shown !== ch ? { again: 1 } : {}) };
     if (p !== undefined) { ctx.odds = Math.round(p * 100); ctx.why = why; } // the soldier's scene says them (engine/soldier.ts)
     s.pending.push({ eventId: 'soldier_fight', at: [s.year, s.month], ctx }); // headed with the month of the battle (engine/sceneDate.ts)
     holdDay(s, shown.title, war.name); // he fights it before he reads how it went
-  }
+  } else if (seat === 'staff' && !shownOwn) staffDayOf(s, war, def, ch, shown.title, good, !lived);
 }
 
 /** What a man can do on the day a great war begins (the hints read these). */

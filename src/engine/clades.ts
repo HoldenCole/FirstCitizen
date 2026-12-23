@@ -107,13 +107,7 @@ const money = (s: GameState, n: number) => fx.money(s, -Math.min(Math.max(0, Mat
 // —— taking the day over ——
 /** Run each month from soldierMonthly (after histwars and captivitas have queued the day): a lost dated chapter the
  *  soldier stands in becomes its set piece; any other named battle gets the battle head; Teutoburg comes on its date. */
-/** The news of the day goes round when the day is over, not before the man in the line has lived it: its line waits a month. */
-function holdNews(s: GameState, d: CladesDef): void {
-  const title = CLADES_TITLES[d.key] ?? '';
-  let i = s.log.length - 1;
-  while (i >= 0 && !(s.log[i].year === s.year && s.log[i].month === s.month && s.log[i].kind === 'bad' && s.log[i].text.startsWith(`${title}: `))) i--;
-  if (title && i >= 0) s.sflags.cladesNews = s.log.splice(i, 1)[0].text;
-}
+/** The news of a day kept back by an older save. */
 function tellNews(s: GameState): void {
   if (!s.sflags.cladesNews || s.pending.some((e) => e.eventId.startsWith('clades_'))) return;
   log(s, s.sflags.cladesNews, 'bad');
@@ -138,10 +132,12 @@ export function cladesMonthly(s: GameState): void {
     if (d && ok) {
       s.flags[`clades_${key}`] = 1;
       s.flags.campLost = s.year; // engine/season.ts: nothing to share out this autumn
-      holdNews(s, d);
-      s.pending[i] = { eventId: d.first, ctx: { war: String(p.ctx.war ?? ''), hw: String(p.ctx.hw), ch: String(p.ctx.ch), ...Object.fromEntries(['day', 'gen', 'genId'].filter((k) => p.ctx[k] !== undefined).map((k) => [k, p.ctx[k]])) } };
+      const day = CLADES_TITLES[d.key];
+      if (day) s.log = s.log.filter((l) => !(l.year === s.year && l.month === s.month && l.text.startsWith(`${day}. You `))); // his own scenes tell him where he stands
+      // the date of the day and the news of how it went go with him from scene to scene (engine/events.ts resolveEvent, R610)
+      s.pending[i] = { ...p, eventId: d.first, ctx: { war: String(p.ctx.war ?? ''), hw: String(p.ctx.hw), ch: String(p.ctx.ch), ...Object.fromEntries(['day', 'gen', 'genId'].filter((k) => p.ctx[k] !== undefined).map((k) => [k, p.ctx[k]])) } };
       s.pending = s.pending.filter((e) => !(e.eventId === 'capt_rout' && e.ctx.hw === p.ctx.hw && e.ctx.ch === p.ctx.ch));
-    } else s.pending[i] = { eventId: 'soldier_battle', ctx: p.ctx }; // a named day: the same fight, as a scene
+    } else s.pending[i] = { ...p, eventId: 'soldier_battle' }; // a named day: the same fight, as a scene
   }
   // Teutoburg, September AD 9, for a man of the Rhine army
   const v = CLADES.varus;

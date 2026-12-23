@@ -655,8 +655,9 @@ export const HIST_WARS: HistWarDef[] = [
         ],
       },
       {
-        id: 'alesia', title: 'Alesia', at: 6, year: -52, gate: 70, history: 'won', odds: 0.6, swing: [100, -15], wall: true, final: true,
+        id: 'alesia', title: 'Alesia', at: 6, year: -52, month: 8, gate: 70, history: 'won', odds: 0.6, swing: [100, -15], wall: true, final: true,
         news: ['At Alesia, {gov} besieges the Gallic king inside a double ring of walls and breaks the relieving army outside. The king rides out and lays his arms at the general\'s feet. Gaul is Roman.', 'The relieving army breaks the lines at Alesia; Gaul is still free.'],
+        npcNews: ['At Alesia, Caesar has shut Vercingetorix up inside a double ring of walls and broken the great army that came to save him. The king of the Arverni has ridden out and laid his arms at Caesar\'s feet. Gaul is Roman.', 'The army of all Gaul has broken Caesar\'s lines at Alesia, and Vercingetorix has come out to meet it. Gaul is still free.'],
         scene: 'Two walls, one facing in and one facing out. A quarter of a million Gauls coming to break them.',
         world: [{ stability: 4, treasury: 2_000_000 }, { stability: -3 }],
         orders: 'The Gallic king is shut up in Alesia, and the whole of Gaul is marching to relieve him.',
@@ -1187,7 +1188,7 @@ HIST_WARS.push(
     chapters: [
       {
         id: 'beroe', title: 'Surprise at Beroe', at: 0, year: 250, month: 6, history: 'lost', odds: 0.4, swing: [10, -18],
-        news: ['{gov} beats off a Gothic night attack at Beroe and keeps the army together.', 'Cniva falls on the Roman camp at Beroe at night. The army scatters into the mountains, and Philippopolis is left to stand its siege without help.'],
+        news: ['{gov} beats off a Gothic attack at Beroe and keeps the army together.', 'Cniva falls like a thunderbolt on the Roman camp at Beroe, where the horses are being rested. The army scatters into the mountains, and Philippopolis is left to stand its siege without help.'],
         npcGeneral: 'Decius',
         scene: 'A camp in the Thracian hills, the horses unsaddled, and then, out of the dark, shouting in a language no one knows.',
         world: [{}, { stability: -4, militaryStrength: -5 }],
