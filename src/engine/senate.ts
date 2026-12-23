@@ -914,7 +914,8 @@ export function resolveMotion(s: GameState, playerVote: 'for' | 'against' | 'abs
     const plebs = motionPlebs(m);
     const proposer = s.people[m.proposerId];
     const popBonus = proposer?.id === s.playerId ? (s.player.popularity - 40) / 200 : 0;
-    const assemblyChance = clamp(0.55 + plebs * 0.4 + popBonus, 0.03, 0.97);
+    // (the tribes a man in his first office has gone round and counted: engine/honos.ts, R716)
+    const counted = m.params?.canvass, assemblyChance = counted !== undefined && m.route === 'tribal' ? Number(counted) / 100 : clamp(0.55 + plebs * 0.4 + popBonus, 0.03, 0.97);
     if (m.route === 'tribal' && !imperialNames(s)) { // the Plebeian Council no longer meets under the emperors (nor in a war for the throne)
       // tribune carries it straight to the plebeian council, bypassing the senate
       passed = chance(s, assemblyChance);

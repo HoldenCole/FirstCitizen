@@ -61,7 +61,7 @@ export function expectationsYearly(s: GameState): void {
   const pc = player(s);
   if (pc.exiled || imperialNames(s) || s.princepsId === s.playerId || s.sflags.throneClaim === s.playerId) return; // no mask reproaches a man who is, or claims to be, emperor
   const e = houseExpectation(s);
-  if (!e || e.met) return;
+  if (!e || e.met || (e.office === 'quaestor' && pc.offices.length)) return; // a tribune who was never quaestor has done his house honour
   const a = age(s, pc);
   const key = `shame_${e.office}`;
   if (a > e.byAge && (s.flags.lastShame ?? -9999) <= s.year - 3 && (s.flags[key] ?? 0) < 2) {

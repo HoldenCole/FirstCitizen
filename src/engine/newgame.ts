@@ -27,6 +27,7 @@ import { seedForeign } from './foreignState';
 import { inheritTie } from './tieAbroad';
 import { newTongues } from './linguae';
 import { freedAge, makePatron, SERVILE } from './libertusState';
+import { IN_OFFICE, makeCenturion, officeStart, seatOfficer } from './inOffice';
 
 export const SAVE_VERSION = 18;
 
@@ -42,7 +43,8 @@ export interface NewGameOptions {
   scenario?: string;
   /** the faith you were raised in (the Empire only): chosen, or left to the odds of your birth */
   faith?: 'pagan' | 'christian' | 'fate';
-  /** begin as a boy (3 to 13) under a guardian, rather than at sixteen (engine/childhood.ts); Roman houses only */
+  /** begin as a boy (3 to 13) under a guardian, rather than at sixteen (engine/childhood.ts); Roman houses only; or at
+   *  IN_OFFICE (30), a man already in office (engine/inOffice.ts), where the birth and the year allow it */
   startAge?: number;
   /** the face made on the new-game screen (ui/lookEditor.tsx); none: left to blood and fashion */
   look?: Look;
@@ -400,7 +402,9 @@ export function createNewGame(opts: NewGameOptions): GameState {
   s.playerFamilyId = fam.id;
   if (bg.prestige < 25) s.sflags.startedNovus = '1';
   const freed = opts.background === 'libertus';
-  const startAge = freed ? freedAge(sc.era === 'principate', opts.startAge) : opts.startAge && opts.startAge < 16 && CHILD_START_OK(opts.background) ? Math.max(3, opts.startAge) : 16;
+  // a man in office at about thirty (R716): the dice of the other starts stay as they were
+  const office = !freed && opts.startAge === IN_OFFICE ? officeStart(sc.year, opts.background) : undefined, older = office ? office.age - 16 : 0;
+  const startAge = office ? office.age : freed ? freedAge(sc.era === 'principate', opts.startAge) : opts.startAge && opts.startAge < 16 && CHILD_START_OK(opts.background) ? Math.max(3, opts.startAge) : 16;
   const stats = randomStats(s, 3, 2);
   for (const [k, v] of Object.entries(bg.stats)) stats[k as keyof Stats] += v as number;
   // a boy has his gifts but not yet his learning: the rest he earns in the schoolroom and the street
@@ -445,16 +449,16 @@ export function createNewGame(opts: NewGameOptions): GameState {
   } else {
     // Widowed mother and maybe siblings
     const motherGens = pick(s, gentesFor(s.year));
-    const mother = makePerson(s, { familyId: fam.id, gender: 'f', birthYear: s.year - randInt(s, 34, 42), nomen: femaleName(motherGens.nomen), opinion: 80 });
+    const mother = makePerson(s, { familyId: fam.id, gender: 'f', birthYear: s.year - randInt(s, 34, 42) - older, nomen: femaleName(motherGens.nomen), opinion: 80 });
     mother.childrenIds.push(pc.id);
     pc.motherId = mother.id;
-    if (opts.background === 'heir') makeFather(s, fam, pc, mother, bg.faction);
+    if (opts.background === 'heir') makeFather(s, fam, pc, mother, bg.faction, older);
     const sibs = randInt(s, 0, 2);
     const sisters: Person[] = [];
     for (let i = 0; i < sibs; i++) {
       const male = chance(s, 0.5);
       const sib = makePerson(s, {
-        familyId: fam.id, gender: male ? 'm' : 'f', birthYear: s.year - (startAge < 16 ? randInt(s, 1, startAge + 3) : randInt(s, 8, 14)), nomen: male ? opts.nomen : femaleName(opts.nomen),
+        familyId: fam.id, gender: male ? 'm' : 'f', birthYear: s.year - (startAge < 16 ? randInt(s, 1, startAge + 3) : randInt(s, 8, 14) + older), nomen: male ? opts.nomen : femaleName(opts.nomen),
         cognomen: male ? opts.cognomen : undefined, motherId: mother.id, opinion: 60,
         praenomen: male ? pick(s, PRAENOMINA_M.filter((n) => n !== pc.praenomen && !mother.childrenIds.some((id) => s.people[id]?.praenomen === n))) : undefined,
       });
@@ -547,13 +551,20 @@ export function createNewGame(opts: NewGameOptions): GameState {
     // the levy's army, where the start names one: it stays where it is for its months (Pompey's legions in Syria, 63 BC)
     const army = where === sc.levy ? sc.levyWith : undefined;
     if (where === sc.levy && sc.levyStays) s.flags.soldierIdle = 4 - sc.levyStays;
-    log(s, `${pc.praenomen} ${pc.nomen} swears the soldier's oath and marches for ${PROVINCES[where].name}${army ? ` to join ${army}` : ''}.`, 'event');
+    if (!office) log(s, `${pc.praenomen} ${pc.nomen} swears the soldier's oath and marches for ${PROVINCES[where].name}${army ? ` to join ${army}` : ''}.`, 'event');
+    if (office) { makeCenturion(s); s.pending.push({ eventId: 'intro_centurio', ctx: {} }); return s; }
     s.pending.push({ eventId: 'intro_miles', ctx: {} });
     return s;
   }
   if (freed) {
     log(s, `${fullName(pc)} is freed: until this morning he was ${pc.cognomen}, a slave of ${fullName(s.people[s.sflags.libPatron])}.`, 'event');
     s.pending.push({ eventId: 'intro_libertus', ctx: {} });
+    for (const p of Object.values(s.people)) if (p.id !== s.playerId) matchHunger(p);
+    return s;
+  }
+  if (office) {
+    seatOfficer(s, office, makePerson);
+    s.pending.push({ eventId: 'intro_honos', ctx: {} });
     for (const p of Object.values(s.people)) if (p.id !== s.playerId) matchHunger(p);
     return s;
   }
@@ -642,9 +653,9 @@ function crownPrinceps(s: GameState, id: string): void {
 }
 
 /** The heir's living father: a man at the top of his career, with the house's fortune in his hands. */
-function makeFather(s: GameState, fam: Family, pc: Person, mother: Person, faction: Faction): void {
+function makeFather(s: GameState, fam: Family, pc: Person, mother: Person, faction: Faction, older = 0): void {
   const f = makePerson(s, {
-    familyId: fam.id, gender: 'm', birthYear: s.year - randInt(s, 44, 50), nomen: fam.nomen, cognomen: fam.cognomen, faction,
+    familyId: fam.id, gender: 'm', birthYear: s.year - randInt(s, 44, 50) - older, nomen: fam.nomen, cognomen: fam.cognomen, faction,
     stats: { oratory: randInt(s, 9, 13), martial: randInt(s, 6, 12), intrigue: randInt(s, 6, 11), stewardship: randInt(s, 5, 10), learning: randInt(s, 5, 10) },
     health: randInt(s, 60, 80), ambition: 0.9, opinion: 25,
   });

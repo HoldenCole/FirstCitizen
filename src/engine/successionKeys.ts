@@ -48,6 +48,7 @@ export const HIS_FLAGS = [
   'priceN', 'priceAt', 'priceNext',
   // the one long matter of his first years (lis.ts, R703)
   'lisC', 'lisP', 'lisEndAt', 'lisComit', 'lisFun', 'lisLib', 'lisAdf', 'lisEchoAt', 'lisVotes', 'lisVotesYear',
+  'honosVotes', 'honosVotesYear', 'honosEcho', 'honosLot', // (honos.ts, R716)
   // his public stands, quoted (quoted.ts)
   'quotedNext', 'quotedN', 'quotedOff',
 ];
@@ -55,6 +56,7 @@ export const HIS_FLAGS = [
 export const HIS_SFLAGS = [
   'exqAnswer', 'heresRest', 'heresThought', 'heresWay', 'heresHome', 'heresWidow', // what he answered at the grave and on his first morning, and what was left him to finish (heresMane.ts, R710)
   'caniWho', 'caniDid', 'iraAfter', 'iraSaid', 'iraWife', 'vernaNurse', // (R711)
+  'honos', // his first year, begun in office (honosState.ts, R716)
   'lis', 'lisBride', // (lis.ts, R703)
   'exLeft', // what he took into exile, who came to his last dinner and who did not (exReditus.ts)
   'primaOf', 'primaDid', 'primaWho', 'primaWith', // his first polling day (primaComitia.ts)

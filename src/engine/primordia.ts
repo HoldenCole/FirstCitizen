@@ -10,6 +10,7 @@
 //
 // What is drawn depends on the birth, the year and the seed of the game, and not on its dice: nothing here calls rand but the
 // odds of a choice. What the player's earlier games opened with (GameState.heard, kept by the page) goes to the end of the row.
+import { beganInOffice } from './honosState';
 import type { Background, GameState, Person } from './types';
 import { scenarioOf } from '../data/scenarios';
 import { DOMI, type PrimPart, type PrimT, type PrimThread } from '../data/primordia';
@@ -219,6 +220,12 @@ answered.push((s, id, opt) => {
 /** When the first month of the first life is played: what it opens with, and what it keeps for later. */
 export function primordiaBegin(s: GameState): void {
   if (now(s) !== 0 || s.player.generation !== 1 || s.sflags.primHold !== undefined || s.gameOver) return;
+  // a man who begins at thirty is no recruit and has no first year of a boy's: his own year fills these months (R716)
+  if (beganInOffice(s) || (s.player.soldier && s.player.soldier.enlistedYear !== s.year)) {
+    const rest = (keys: readonly string[], from: number): string[] => keys.map((k, i) => `${k}:${k === 'tiro' ? NEVER : from + i * 5}`);
+    s.sflags.primHold = [...rest(COMMON, HELD), ...TIRO_YEAR.map((k) => `${k}:${NEVER}`), ...rest(TOSSED.map(([k]) => k), HELD + 3), ...rest(Object.keys(OF_THE_START), HELD + 1)].join('|');
+    return;
+  }
   putOffTheRest(s);
   drawThreads(s);
   drawAevi(s);

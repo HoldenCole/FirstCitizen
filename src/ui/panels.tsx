@@ -19,6 +19,7 @@ import { ProvincePanel } from './province';
 import { MOVED_ACTIONS } from '../engine/decisions';
 import { ImperialService, CourtPanel, FamePanel } from './imperial';
 import { Threads } from './threads';
+import { HonosCount } from './honos';
 import { Answer } from './answer';
 import { Hall, HallFace, RoundHim } from './hall';
 import { clientsWord, dignitasWord, giftWord, grainWord, healthWord, influenceWord, popularityWord, sideWord, stabilityWord, stressWord, unrestWord } from './standing';
@@ -211,6 +212,7 @@ export function Overview({ s }: { s: GameState }) {
     <div>
       <Hall s={s} />
       <div class="ov-under"><div>
+      <HonosCount s={s} />
       <div class="ov-head">
         <HallFace s={s} />
         <div class="ov-who">

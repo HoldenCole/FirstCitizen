@@ -273,6 +273,7 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     if (c && s.flags.beneficiumVotesYear === c.year && s.flags.beneficiumVotes) parts.push(['Men who owed you canvass for you', s.flags.beneficiumVotes]);
     if (c && s.flags.dreamVotesYear === c.year && s.flags.dreamVotes) parts.push(['A dream you chose to believe', s.flags.dreamVotes]);
     if (c && s.flags.morbusVotesYear === c.year && s.flags.morbusVotes) parts.push(['The falling sickness on the Campus', s.flags.morbusVotes]);
+    if (c && s.flags.honosVotesYear === c.year && s.flags.honosVotes) parts.push(['Your year in office, remembered', s.flags.honosVotes]); // (engine/honos.ts, R716)
     if (c && s.flags.promiseVotesYear === c.year && s.flags.promiseVotes) parts.push(['Promises on the canvass', s.flags.promiseVotes]);
     if (c && s.flags.handVotesYear === c.year && s.flags.handVotes) parts.push(['The farmer\'s hands', s.flags.handVotes]);
     if (c && s.flags.dayVotesYear === c.year && s.flags.dayVotes) parts.push(['Those who came to the Campus on the day', s.flags.dayVotes]);
