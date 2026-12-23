@@ -178,7 +178,7 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     strength: [[-218, 35], [-183, 40], [-149, 35], [-110, 35], [-90, 20], [-74, 20]],
     borders: ['asia'],
     gods: 'the Greek gods of its cities, with the old gods of the Thracians, from whom the Bithynians came over the Bosporus', // Herodotus 7.75
-    goods: ['timber and pitch for shipbuilding', 'tall slaves sold as litter-bearers (Catullus 10)', 'horses'],
+    goods: ['timber and pitch for shipbuilding', 'tall slaves sold as litter-bearers', 'horses'],
     army: 'Thracian-style infantry with javelins and light shields, horsemen, hired Galatians, and a fleet on the Propontis; Hannibal won a sea fight for Prusias by throwing jars full of snakes onto the Pergamene ships', // Nepos, Hannibal 10–11
     sketch: 'A kingdom of Thracian stock on the Asian shore of the Bosporus, all forest, harbours and hill villages, ruled from Nicomedia by kings who build cities and name them after themselves.',
     lore: [
@@ -724,7 +724,7 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     strength: [[260, 50], [263, 65], [267, 60], [271, 75], [272, 40], [273, 10]],
     borders: ['syria', 'aegyptus', 'cilicia'], warName: 'the Palmyrenes',
     gods: 'Bel, lord of the great temple at the heart of the city, with the sun god Yarhibol, the moon god Aglibol and Baalshamin, lord of the heavens (their own inscriptions)',
-    goods: ['silk, pepper and pearls carried in by their caravans from the Euphrates and the Gulf', 'perfumed oil and purple wool, taxed under the city\'s own tariff law (the Palmyrene tariff inscription, AD 137)'],
+    goods: ['silk, pepper and pearls carried in by their caravans from the Euphrates and the Gulf', 'perfumed oil and purple wool'],
     army: 'mailed horsemen on armoured horses and mounted archers; Aurelian beat them at Immae by having his cavalry give way until the heavy horse tired in the heat, then turning on them', // Zosimus 1.50
     sketch: 'An oasis city of caravan merchants between the Euphrates and the sea, rich on the trade between Rome and the East. When the Persians took Valerian prisoner, its lord Odaenathus held the East for Rome.', // Pliny, Natural History 5.88
     lore: [
@@ -769,7 +769,8 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     // Divi Saporis), as Parthia never touched it (data/powers.ts)
     borders: ['syria'], warName: 'the Persians',
     gods: 'Ohrmazd the Wise Lord and the sacred fires of the magi, whom the house of Sasan made the masters of law and worship throughout the realm', // Agathias 2.26
-    goods: ['silk passed west from the Seres, sold to Rome only at Nisibis after the peace of 298 (Peter the Patrician, fragment 14)', 'pearls from the Gulf', 'pepper and spices from India'],
+    // after the peace of 298 it was sold to Rome only at Nisibis (Peter the Patrician, fragment 14)
+    goods: ['silk passed west from the Seres and sold at Nisibis', 'pearls from the Gulf', 'pepper and spices from India'],
     army: 'mailed horsemen sheathed in iron plates from head to foot, horse archers, and elephants whose look and smell terrify the legions', // Ammianus 25.1.12–14
     sketch: 'The kings of the house of Sasan threw down the Arsacids and claim everything the Persian kings of old once ruled, as far as the Aegean.', // Herodian 6.2.2
     lore: [

@@ -6,7 +6,7 @@ import type { GameState, Person } from './types';
 import { MONTHS_EN } from '../data/world';
 import { OFFICES } from '../data/offices';
 import { isFreedman } from './libertusState';
-import { lifeDeeds } from './highPoints';
+import { highPoints, lifeDeeds } from './highPoints';
 import { household } from './householdState';
 import { inWords } from './house';
 import { ageWords } from '../data/parvusOrbis';
@@ -95,4 +95,21 @@ export function lifeTold(s: GameState): string[] {
   const open = unfinished(s).filter((x) => /[“"][^”"]{6,90}[”"]/.test(x.last.l)).pop();
   if (open) out.push(`One matter he left open. In ${yearLabel(open.last.y)} he had said, “${/[“"]([^”"]+)[”"]/.exec(open.last.l)![1]}” ${open.w?.alive ? `${shortName(open.w)} is the only one left who knows what he meant.` : 'Nobody is left who knows what he meant.'}`);
   return out;
+}
+
+/** The page as plain text, to copy and send to somebody: his names and his years, how he died, his life, the days worth telling and
+ *  the words on the stone. No score, and nothing of the game's own words. */
+export function lastPageText(s: GameState): string {
+  const pc = player(s), g = s.gameOver, name = fullName(pc);
+  const years = `${yearLabel(pc.birthYear)} to ${yearLabel(pc.deathYear ?? s.year)}`;
+  const days = highPoints(s, 8);
+  const parts = [
+    `${name.toUpperCase()}\n${years}`,
+    ...(g?.cause && !g.title ? [deathTold(s, g.cause)] : [`${g?.title ? `${g.title}. ` : ''}${g?.reason ?? ''}`.trim()]),
+    ...(pc.alive ? [] : lifeTold(s)),
+    ...(days.length > 1 ? [`What the house remembers:\n${days.map((d) => `  ${d}`).join('\n')}`] : []),
+    ...(s.sflags.epitaph ? [`On the stone by the road: “${s.sflags.epitaph}”`] : []),
+    'From First Citizen, a life in Rome',
+  ];
+  return `${parts.filter(Boolean).join('\n\n')}\n`;
 }

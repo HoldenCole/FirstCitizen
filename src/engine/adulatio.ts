@@ -82,7 +82,7 @@ const isTiberius = (p?: Person) => p?.hist === 'tiberius_c';
 const onCapri = (s: GameState) => s.year >= 27 && s.year <= 37;
 const NAMES: Record<string, string> = {
   tiberius_c: 'Tiberius', caligula: 'Gaius', claudius_e: 'Claudius', nero_f: 'Nero', vespasian: 'Vespasian', titus: 'Titus', domitian: 'Domitian', nerva: 'Nerva',
-  trajan_f: 'Trajan', hadrian: 'Hadrian', antoninus: 'Antoninus', marcus: 'Marcus', commodus: 'Commodus', pertinax: 'Pertinax', severus: 'Severus', severus_a: 'Alexander',
+  trajan_f: 'Trajan', hadrian: 'Hadrian', antoninus: 'Antoninus', marcus: 'Marcus', commodus: 'Commodus', pertinax: 'Pertinax', severus: 'Severus', severus_a: 'Alexander', gordian: 'Gordian', philip_e: 'Philip', elagabal: 'Antoninus',
 };
 const nameOf = (p?: Person): string => (!p ? 'Caesar' : NAMES[p.hist ?? ''] ?? (isNero(p) ? 'Nero' : 'Caesar'));
 /** "Claudius'", "Nero's". */

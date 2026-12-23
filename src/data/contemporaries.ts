@@ -217,7 +217,7 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
       bio: 'A knight and scholar, Pliny\'s protégé, who collects gossip about the Caesars and has no wish for a career in arms.', dies: 122, house: { patrician: false, prestige: 5, wealth: 150_000 } },
   ],
   decius: [
-    { key: 'decius', ruler: true, praenomen: 'Gaius', nomen: 'Messius', cognomen: 'Decius', born: 201, faction: 'optimates', stats: [9, 12, 7, 10, 9], traits: ['pious', 'stoic'],
+    { key: 'decius', ruler: true, reign: 249, praenomen: 'Gaius', nomen: 'Messius', cognomen: 'Decius', born: 201, faction: 'optimates', stats: [9, 12, 7, 10, 9], traits: ['pious', 'stoic'],
       bio: 'The Princeps, a senator from Pannonia who wants the old gods back.', dies: 251, deathMonth: 5, diesIn: 'goths_abritus', death: 'killed with his son in a Gothic ambush in the marshes at Abritus, the first emperor to die fighting a foreign enemy' },
     { key: 'etruscus', praenomen: 'Quintus', nomen: 'Herennius', cognomen: 'Etruscus', born: 227, faction: 'optimates', stats: [8, 10, 6, 7, 7], traits: ['brave'],
       bio: 'Decius\' elder son, made Caesar and sent ahead to the Danube.', dies: 251, deathMonth: 5, diesIn: 'goths_abritus', death: 'killed by a Gothic arrow at Abritus, before his father\'s eyes', house: { patrician: false, prestige: 40, wealth: 500_000 } },

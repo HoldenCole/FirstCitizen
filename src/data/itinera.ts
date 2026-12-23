@@ -614,6 +614,10 @@ export const CAESAR_YEARS: Record<string, [number, number, string][]> = {
   marcus: [[170, 174, 'in his camp on the Danube'], [175, 175, 'in the East'], [179, 180, 'in his camp on the Danube']],
   severus: [[198, 198, 'in Mesopotamia'], [199, 200, 'in Egypt'], [201, 201, 'at Antioch'], [208, 211, 'at Eboracum in Britain']],
   caracalla: [[213, 213, 'on the upper Rhine'], [214, 214, 'at Nicomedia'], [215, 215, 'at Antioch'], [216, 217, 'at Edessa']],
+  macrinus: [[217, 218, 'at Antioch']], // he never came to Rome as emperor (Dio 79)
+  elagabal: [[218, 218, 'on the road from Syria']],
+  gordian: [[242, 242, 'on the road to the East'], [243, 244, 'with the army beyond the Euphrates']],
+  philip_e: [[244, 244, 'on the road from the East'], [245, 246, 'on the Danube']],
   severus_a: [[231, 232, 'at Antioch'], [234, 235, 'at Moguntiacum on the Rhine']],
   maximinus: [[235, 235, 'in his camp on the Rhine'], [236, 238, 'at Sirmium']],
   decius: [[250, 251, 'in his camp in Moesia']],

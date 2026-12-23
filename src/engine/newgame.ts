@@ -694,7 +694,8 @@ function seatContemporaries(s: GameState, scenario: string, later = false): numb
   for (const f of figuresFor(scenario)) {
     const a = s.year - f.born;
     // a list is seated once, so a boy whom history will make Princeps comes with it (Nero at twelve, Commodus at thirteen)
-    if (f.ruler || (a < 14 && !(later && f.reign !== undefined && (a >= 8 || f.reign <= s.year + 1))) || (f.dies !== undefined && f.dies < s.year)) continue;
+    // (Decius, the emperor of his own start, is a senator like another in a house that began before it: R587)
+    if ((f.ruler && !(later && f.reign !== undefined)) || (a < 14 && !(later && f.reign !== undefined && (a >= 8 || f.reign <= s.year + 1))) || (f.dies !== undefined && f.dies < s.year)) continue;
     if (later && sameManSeated(s, f)) continue;
     n++;
     seatFigure(s, f, later || !!START_BIOS[scenario]?.[f.key]); // (a man of an earlier list comes with the career he has had since)

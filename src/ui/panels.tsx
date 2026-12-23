@@ -869,15 +869,16 @@ export function annalsText(s: GameState): string {
   return `${head}\n\n${body}\n`;
 }
 
-function CopyAnnals({ s }: { s: GameState }) {
+/** A button that puts a page's plain text on the clipboard, or in a file where there is no clipboard. */
+export function CopyText({ text: write, label, file }: { text: () => string; label: string; file: string }) {
   const [done, setDone] = useState('');
   const copy = () => {
-    const text = annalsText(s);
-    const save = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = 'annals.txt'; a.click(); setDone('Saved as annals.txt'); };
+    const text = write();
+    const save = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = file; a.click(); setDone(`Saved as ${file}`); };
     if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => setDone('Copied: paste it anywhere'), save);
     else save();
   };
-  return <div class="annals-share"><button class="btn small" onClick={copy}>Copy the annals as text</button>{done ? <span class="small muted"> {done}</span> : null}</div>;
+  return <div class="annals-share"><button class="btn small" onClick={copy}>{label}</button>{done ? <span class="small muted"> {done}</span> : null}</div>;
 }
 
 /** the annals of the house, year by year (engine/annals.ts): each year under its consuls, a rule where a new head takes over */
@@ -887,7 +888,7 @@ export function Annals({ s, newestFirst = false }: { s: GameState; newestFirst?:
   const shown = newestFirst ? [...years].reverse() : years;
   return (
     <div class="card annals">
-      <CopyAnnals s={s} />
+      <CopyText text={() => annalsText(s)} label="Copy the annals as text" file="annals.txt" />
       {shown.map((a, i) => {
         // between two heads of the house, the rule names the one whose years come next in reading order
         const prev = shown[i - 1];

@@ -40,7 +40,7 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 export const DEIFIED: Record<string, string> = {
   octavian: 'Augustus', claudius_e: 'Claudius', vespasian: 'Vespasian', titus: 'Titus', nerva: 'Nerva', trajan_f: 'Trajan',
   hadrian: 'Hadrian', antoninus: 'Antoninus', marcus: 'Marcus Aurelius', pertinax: 'Pertinax', severus: 'Septimius Severus',
-  caracalla: 'Caracalla', decius: 'Decius', gallienus: 'Gallienus', claudius_g: 'Claudius Gothicus', aurelian: 'Aurelian',
+  caracalla: 'Caracalla', gordian: 'Gordian', decius: 'Decius', gallienus: 'Gallienus', claudius_g: 'Claudius Gothicus', aurelian: 'Aurelian',
   probus: 'Probus', constantius: 'Constantius', galerius: 'Galerius', diocletian: 'Diocletian',
 };
 

@@ -24,7 +24,9 @@ export const INTERLUDES: Record<string, Interlude> = {
   i_150: { year: 150 },
   i_175: { year: 175 },
   i_205: { year: 205 },
+  i_216: { year: 216 },
   i_223: { year: 223 },
+  i_237: { year: 237 },
   i_252: { year: 252 },
   i_268: { year: 268 },
   i_335: { year: 335 },
@@ -128,11 +130,27 @@ export const INTERLUDE_FIGURES: Record<string, Figure[]> = {
     { key: 'dio', praenomen: 'Lucius', nomen: 'Cassius', cognomen: 'Dio', born: 155, faction: 'optimates', stats: [14, 6, 9, 12, 18], traits: ['honest'],
       bio: 'A senator from Nicaea, who has dreamed that the gods want him to write the history of Rome. He has started.', held: [['praetor', 195]], fate: [['consul', 229]], dies: 235, house: { patrician: false, prestige: 15, wealth: 600_000 } },
   ],
+  // Between Caracalla and Alexander (R587; Dio 79-80; Herodian 4.12-5.8): the prefect Macrinus, hailed on 11 April 217 and
+  // killed in the summer of 218, and the boy priest of Emesa, hailed as Caracalla's son in May 218, killed on 11 March 222.
+  i_216: [
+    { key: 'macrinus', praenomen: 'Marcus', nomen: 'Opellius', cognomen: 'Macrinus', born: 164, faction: 'moderates', stats: [10, 7, 13, 13, 13], traits: ['craven', 'shrewd'],
+      bio: 'A Moor of no family from Caesarea, a lawyer, and one of the emperor\'s two prefects of the guard. He wears an earring, as they do at home. A seer in Africa has said something about him that he would rather had not been said.', reign: 217, dies: 218, deathMonth: 5, death: 'caught at Chalcedon in the dress of a courier, and killed on the road back, after his soldiers had gone over to a boy of fourteen', house: { patrician: false, prestige: 5, wealth: 400_000 } },
+    { key: 'elagabal', praenomen: 'Sextus', nomen: 'Varius', cognomen: 'Avitus', born: 204, faction: 'populares', stats: [6, 3, 6, 3, 6], traits: ['epicurean', 'pious'],
+      bio: 'A boy of a priestly house at Emesa in Syria, cousin to the emperor through his mother. He dances before the black stone of the sun, in a long robe, and the soldiers of the camp near by come to watch.', reign: 218, dies: 222, deathMonth: 2, death: 'killed in the camp of the guard with his mother, who would not let go of him, and thrown into the Tiber', house: { patrician: false, prestige: 20, wealth: 1_000_000 } },
+  ],
   i_223: [
     { key: 'severus_a', praenomen: 'Marcus', nomen: 'Aurelius', cognomen: 'Severus Alexander', born: 208, faction: 'moderates', stats: [10, 7, 7, 11, 12], traits: ['honest', 'craven'],
       bio: 'A gentle boy from Syria, ruled by his mother Julia Mamaea.', reign: 222, dies: 235, deathMonth: 2, death: 'murdered with his mother in their tent at Moguntiacum by soldiers who wanted a fighter' },
     { key: 'maximinus', praenomen: 'Gaius', nomen: 'Julius', cognomen: 'Verus Maximinus', born: 173, faction: 'populares', stats: [3, 18, 6, 7, 2], traits: ['brave', 'wrathful', 'veteran'],
       bio: 'A Thracian peasant\'s son of gigantic size, risen from the ranks; they say he can pull a loaded cart by himself.', reign: 235, dies: 238, death: 'murdered by his own soldiers outside Aquileia, which he could not take', house: { patrician: false, prestige: 0, wealth: 40_000 } },
+  ],
+  // From the year of the six emperors to Decius (R587; Herodian 7-8; Zosimus 1.17-22; Eutropius 9.2-4; Zonaras 12.18-19). The
+  // two Gordians of Africa lasted three weeks, Pupienus and Balbinus ninety-nine days: the accession tells them.
+  i_237: [
+    { key: 'gordian', praenomen: 'Marcus', nomen: 'Antonius', cognomen: 'Gordianus', born: 225, faction: 'moderates', stats: [8, 7, 6, 8, 11], traits: ['honest'],
+      bio: 'A boy of twelve, grandson of the old proconsul of Africa, who owns the house with the ships\' beaks on it that was Pompey\'s.', reign: 238, dies: 244, deathMonth: 1, death: 'at nineteen, by the Euphrates, on campaign against the Persians: of a wound, or by his own prefect, according to who tells it', house: { patrician: false, prestige: 60, wealth: 3_000_000 } },
+    { key: 'philip_e', praenomen: 'Marcus', nomen: 'Julius', cognomen: 'Philippus', born: 204, faction: 'moderates', stats: [9, 13, 13, 12, 8], traits: ['shrewd', 'ambitious'],
+      bio: 'An officer from the black stone country beyond Damascus, whom the Greeks call the Arab. He and his brother have risen together, and each speaks well of the other.', reign: 244, dies: 249, deathMonth: 8, death: 'beaten by Decius near Verona, and killed there by his own men', house: { patrician: false, prestige: 5, wealth: 150_000 } },
   ],
   // Zosimus 1.28-29; Eutropius 9.5-6; Aurelius Victor, Caesars 31: governor in Moesia, he beat the Goths, was hailed by his
   // men and marched on Gallus in the summer of 253; three months later his own soldiers killed him by Spoletium.

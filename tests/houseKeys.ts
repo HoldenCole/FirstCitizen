@@ -9,7 +9,7 @@ talkShown heresAt heresN battlesBefore
 freed_* libAt libPlot libTomb
 fastiOutLast gal_* gal_clientAt gal_houseAt gal_letterAt fc_galliae fn_palmyra_falls tl_rising_postumus an_bier an_kin
 day_*
-hg_*
+hg_* hg_dec_beroe hg_dec_news hg_dec_philippopolis
 hl_col_* hl_law_* hl_war_* tl_war_caesar
 casN_* casV_* casAt_* casusAt casusOwed acqV_* defixioGone dacCaput dacLudi hum_* hum_patronus hum_sponsa hum_libertus hum_incendium hum_debitum dac_rex humAt humMan humDebt
 iterLeft ctIssueAt ctIssueN fenvYours handedOver_* rcm_jugurtha_numantia reserveTold sb_colline sb_march staffScheme timesAccused trv_* trv_philippi
@@ -76,6 +76,7 @@ oldHeadSeal paterEpistAt paterEpistN paterGraece
 hn_cicero_exile sb_cinna inimAt inimN libKinEndAt libKinFree libKinPaid
 `);
 export const KEPT_SFLAGS = list(`
+hw_mithridates hwc_numantia_fall hwc_numantia_wall hwc_sertorius_perperna
 fastiOut_* toldPrinceps
 throneTold nurseDead libKin libKinId libPatron battleDeploySeen
 suiTold resUsed magni heresOf

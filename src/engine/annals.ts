@@ -8,7 +8,7 @@
 // heading is kept as the year's first line ("In the consulship of …"), so the saved shape of the annals is unchanged.
 import type { AnnalYear, GameState, LogEntry } from './types';
 import { age, diesHow, HEAD_DIES, shortName, yearLabel } from './util';
-import { choiceVoice, isVerb, pastVoice, Who } from './annalVoice';
+import { choiceVoice, isPast, isVerb, pastOf, pastVoice, Who } from './annalVoice';
 import { indiction } from './fasti';
 import { AFTER_CONSULS, FASTI } from '../data/fasti';
 import { OFFICES } from '../data/offices';
@@ -34,10 +34,18 @@ const NOISE = [
   /^Your reputation as .+ grows: you are now .+\(rank [1-4] of 5\)/,
   // the end of a term (its start is the milestone), the bills that died, the new men of the Forum, the ground of a battle
   /^Your (term|year) as .+ (ends|is over)/, /lapsed without a vote/, /^The men who hated the bill/, /^A new generation comes forward/, /: the Ground: /,
+  // the answers a man gives every year without being asked (engine/habits.ts), the accounts and the vows, and the letters of guest-friends
+  /, as you always answer it: /, /\bsends the year's accounts\b|\byear's accounts from\b|^Accounts from /, /^Vows\b/,
+  /['’]s? answer comes (from|back)|answers your (?:letter|gift)|sends back .+ with (?:his|her) answer|^Your letter reaches|young man of your following|weeks before the news reaches the Senate|writes from .+ in haste:/,
+  // rivals' plans, the bloc and the household's style: the day-book's matters
+  /has finished what he started/, /^You promised .+, and the time has gone by/, /^Another man now leads/, /^Your household: /, /^Your opinions on the law are sought/, /\bcan get by in\b/, /^You are in debt/,
+  /^The censors elected for /, /^The vote for the /, /^The year bears the names of its consuls/, /consuls for next year/, /summer ends with no consuls elected/, /is held over: \d+ senators/, /votes .+ all the powers held by/, /^PRODIGIES\b|^Prodigies: /, /^Elected .+! You give thanks/, /: You wait for the news, like everyone else|: Wait for the news/, /opinion of you (rises|falls)/,
+  // the Senate's housekeeping, and other men's troubles in the courts
+  /is named dictator .*(?:hold|elections)/, /^The chief priest (?:has died|dies|died|is dead)/, /^The censors name (?!you).*Princeps Senatus/, /^(?!You).* chooses exile rather than face the courts/, /\blay(?:s|ing)? (?:the office down|down the office)/, /is consul for the rest of the year/,
   // the night before an election (its result is the line that counts)
   /^Tomorrow the |chooses next year's .+ tomorrow|^On the eve of the /,
   // the scenes of every year: market days, the morning callers, the festivals, the night before a vote, the yearly vows
-  /^(Market day|Polling Day|The Morning Salutatio|The morning escort|The Night Before the Vote|The Lupercalia|The Compitalia|The Megalesia|The October Horse|The Saturnalia|The Parentalia|The Floralia|The Robigalia|The Caristia|An Omen|A man of the [A-Z]\w+|Honour of the house|Vows for the Emperor's Safety|Vows for the Safety of [A-Z][\w ]+|The Accounts|Mare Clausum):/,
+  /^(Market day|Polling Day|The Morning Salutatio|The morning escort|The Night Before the Vote|The Lupercalia|The Compitalia|The Megalesia|The October Horse|The Saturnalia|The Parentalia|The Floralia|The Robigalia|The Caristia|An Omen|A man of the [A-Z]\w+|Honour of the house|Vows for the Emperor's Safety|Vows for the Safety of [A-Z][\w ]+|The Accounts|Mare Clausum|Market Day[^:]*|Market-Day Wash|Spring Muster|A Son Is Born|A Daughter Is Born|The End of (Your|His) Term[^:]*|The (Danube|Rhine) Freezes|The Lot of the Quaestors|The freedmen's days|The freedman's days|An Invitation Across the (River|Border)):/,
 ];
 /** the most of the year's scenes (your choices) a year keeps beside its milestones */
 const SCENE_LINES = 2;
@@ -54,6 +62,21 @@ function firstSentence(t: string): string {
     if (m.index + 1 >= 20) return t.slice(0, m.index + 1);
   }
   return t;
+}
+
+/** The game's notices give the numbers and the placings; the annals give the thing itself. */
+function plain(t: string): string {
+  return t
+    .replace(/^Victory! The tribes have spoken: you are elected (.+?)(?: \([^)]*\))?\.$/i, 'You are elected $1.')
+    .replace(/^Defeat\. You placed? \d+ of \d+ in the race for the (.+?)\.$/, 'You stand for the $1 and lose.')
+    .replace(/^Victory! The Senate has chosen you: you are elected (.+?)\.$/i, 'You are elected $1.')
+    .replace(/ is freed: until this morning .*$/, ' is freed.')
+    .replace(/ — a grave threat to the Republic[!.]$/, '.')
+    .replace(/^Elected (.+?)!.*$/, 'You are elected $1.')
+    .replace(/^Wedding: (.+?) and ([^,.]+)(,[^.]*)?\.$/, '$1 married $2$3.')
+    .replace(/\s*\([^()]*(?:[+−-]\d|\d+ of \d|opinion|attitude|\bodds\b|\d%)[^()]*\)/g, '') // "(attitude −50, hostile)", "(rank 5 of 5)"
+    .replace(/(?::|,)? [+−]\d[^.;]*(?=[.;]|$)/g, '') // ": +944 denarii"
+    .replace(/, now(?=\.$)/, '');
 }
 
 const capFirst = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -79,7 +102,7 @@ function splitScene(t: string, loose: boolean): [string, string] | null {
 }
 
 /** a scene's title keeps its words, but not the player's "your" ("The Valerii Poach Your Clients" → "… His Clients") */
-const titleVoice = (title: string) => title.replace(/^You and (.+) Have It Out$/, 'He and $1 Had It Out').replace(/\bYour\b/g, 'His').replace(/\byour\b/g, 'his').replace(/\bYou (Speak|Know|Think|Are|Have)\b/g, (_m, v: string) => `He ${({ Speak: 'Spoke', Know: 'Knew', Think: 'Thought', Are: 'Was', Have: 'Had' } as Record<string, string>)[v]}`).replace(/(?<=\S )You\b/g, 'Him');
+const titleVoice = (title: string) => title.replace(/^You Alone Must /, 'He Alone Had to ').replace(/\bYou (Still|Always|Never) ([A-Z][a-z]+)\b/g, (m, a: string, v: string) => (isVerb(v.toLowerCase()) ? `He ${a} ${capFirst(pastOf(v))}` : m)).replace(/\bYou (Will|Would|Can|Could|Must)\b/g, (_m, v: string) => `He ${v === 'Will' ? 'Would' : v === 'Can' ? 'Could' : v === 'Must' ? 'Had to' : v}`).replace(/^You and (.+) Have It Out$/, 'He and $1 Had It Out').replace(/^You ([A-Z][a-z]+)\b/, (m, v: string) => (isVerb(v.toLowerCase()) ? `He ${capFirst(pastOf(v))}` : m)).replace(/\bYours\b/g, 'His').replace(/\bYour\b/g, 'His').replace(/\byour\b/g, 'his').replace(/\bYou (Speak|Know|Think|Are|Have)\b/g, (_m, v: string) => `He ${({ Speak: 'Spoke', Know: 'Knew', Think: 'Thought', Are: 'Was', Have: 'Had' } as Record<string, string>)[v]}`).replace(/\bYou (?=([A-Z][a-z]+)\b)/g, (m, v: string, at: number, all: string) => (/\b(For|To|With|By|From|Of|About|On|At)\s$/.test(all.slice(0, at)) ? m : isPast(v.toLowerCase()) ? 'He ' : m)).replace(/\bYou$/, 'Him').replace(/(?<=\S )You\b/g, 'Him');
 
 /** the title and the choice told together: "Back to Rome: Marcus returned to Rome." ("Whose Army? Marcus …" after a question) */
 const scene = (title: string, did: string) => `${title}${/[?!]$/.test(title) ? ' ' : ': '}${did}`;
@@ -91,10 +114,13 @@ const scene = (title: string, did: string) => `${title}${/[?!]$/.test(title) ? '
  */
 export function annalLine(e: LogEntry, name = 'He'): string {
   let t = e.text.trim().replace(/\bdied(?=(of|in|at|from|by)\b)/g, 'died ');
-  t = e.kind === 'event' ? t.split(' — ')[0].trim() : firstSentence(t);
+  t = e.kind === 'event' ? t.split(' — ')[0].trim() : firstSentence(/^(Defeat\.|Victory!|Elected )/i.test(t) ? t.replace(/^(Defeat\. [^.]+\.|Victory! The tribes[^.]+\.).*$/i, '$1') : t);
+  t = plain(t);
+  // a long notice is cut where it draws breath
+  if (t.length > 170) t = t.replace(/^(.{50,170})[;:] .*$/, '$1');
   if (t.length > 220) t = t.slice(0, 217).replace(/\s+\S*$/, '') + '…';
   const who = new Who(name);
-  const parts = splitScene(t, e.kind === 'event');
+  const parts = / (?:is|are|was|were) [a-z]+$/.test(t.split(': ')[0]) ? null : splitScene(t, e.kind === 'event'); // ("Apollonius is freed: until this morning he was a slave" has no title)
   if (parts) {
     // the title is the scene's own words; the choice speaks of him
     const [title, label] = parts;
@@ -111,7 +137,7 @@ function milestones(s: GameState, year: number): string[] {
   const pre = `${yearLabel(year)}: `;
   return s.player.houseHistory.filter((h) => h.startsWith(pre)).map((h) => {
     let t = h.slice(pre.length);
-    t = t.replace(OFFICE_TAKEN, '$1 took office as $2.');
+    t = t.replace(OFFICE_TAKEN, '$1 took office as $2.').replace(/^(\S+) (away |in exile|in the ranks|a boy )/, '$1 was $2');
     t = t.replace(/^death of (.+?), (.+), aged (\d+)\.$/, '$1, $2, died aged $3.');
     return capFirst(t);
   });
@@ -119,7 +145,7 @@ function milestones(s: GameState, year: number): string[] {
 
 /** is this line about the house (you, your people, your name) or only the world's news? */
 function aboutHouse(s: GameState, e: LogEntry): boolean {
-  if (e.kind === 'event' || e.kind === 'family') return true;
+  if (e.kind === 'family' || (e.kind === 'event' && splitScene(e.text, true))) return true;
   if (/\b(you|your|yours|yourself)\b/i.test(e.text)) return true;
   const fam = s.families[s.playerFamilyId];
   return !!fam && new RegExp(`\\b${fam.nomen}\\b`).test(e.text);
@@ -164,11 +190,27 @@ function voices(s: GameState, year: number): { at: (i: number) => string; names:
   return { at: (i) => (i < at ? dead : now), names, died };
 }
 
+/** What a grandson asks for first: who was born, who died, who was married; where he stood on the great days; what he won and what
+ *  it cost him. And what he does not ask for: suits, slanders, the houses that did not like us, the repairs. */
+const WANTED = /\b(born|dies|died|married|divorced?|adopted?|wounds?|wounded|captive|prisoner|exile|exiled|triumph|ovation|crown|consul|censor|emperor|Princeps|dictator|proscri\w+|you were there|You were on the staff|stood in the line|freed|citizen)\b/;
+const PASSED_OVER = /^You (lay charges|win the civil suit|win your prosecution|join the staff|finish your studies)|prosecution of|set themselves against you|civil suit|^A grateful client|^Disaster strikes your|^Your reputation as|have begun to speak of you|has begun to speak of you|^You served .+ in a good year|chooses exile rather|^You are home from|^Peace: |^News from Rome/;
+const wanted = (t: string): number => (PASSED_OVER.test(t) ? -2 : WANTED.test(t) ? 2 : 0);
+/** a line's own sort, without its names and its numbers: a scene by its title */
+const sortOf = (t: string): string => { const i = t.indexOf(': '); return (i > 0 && i < 60 ? t.slice(0, i) : t).replace(/\b(?:[A-Z][a-z']*\.? )*[A-Z][a-z']*'?\b/g, (m, at: number) => (at ? 'N' : m)).replace(/\d[\d,.]*/g, '0'); };
+/** how long the annals remember that they have told a thing of that sort */
+const AGAIN = 12;
+
 type Item = { t: string; i: number; w: number; home: boolean; scene: boolean };
 
 export function digestYear(s: GameState, year: number): string[] {
   const v = voices(s, year);
-  const out = milestones(s, year).slice(0, ANNAL_LINES);
+  const before = (s.annals ?? []).filter((a) => a.year < year && a.year >= year - AGAIN);
+  const old = new Set(before.flatMap((a) => a.lines.map(sortOf)));
+  const lastYear = before.filter((a) => a.year >= year - 2).flatMap((a) => a.lines).join(' ');
+  const all = milestones(s, year);
+  // coming home from a year's service, and taking up a small office the tribes gave him last year, are in the line before
+  const told0 = all.filter((l) => { const o = l.match(/ took office as (Military Tribune|Quaestor|Aedile)\.$/)?.[1]; return !/ returned from (service|governing)/.test(l) && !(o && lastYear.includes(`elected ${o}`)); });
+  const out = told0.slice(0, ANNAL_LINES);
   // the head of the house's death: the chronicle's line, with the cause from the log, and the heir's first act joined on
   const deathAt = v.died ? out.findIndex((l) => l.startsWith(`${v.died!.name}, `) && / died aged \d+\.$/.test(l)) : -1;
   if (deathAt >= 0) out[deathAt] = out[deathAt].replace(/ died aged (\d+)\.$/, ` ${diesHow(v.died!.cause, true)}, aged $1.`);
@@ -192,7 +234,14 @@ export function digestYear(s: GameState, year: number): string[] {
       dead.w += w;
       return;
     }
-    const it: Item = { t: annalLine(e, name), i, w: w + (aboutHouse(s, e) ? 2 : 0), home: aboutHouse(s, e), scene: e.kind === 'event' };
+    const home = aboutHouse(s, e);
+    // the world's small things (a wagon's wheel, a farm with a full barn) are not the house's; nor what it has told lately
+    if (!home && !/^(politics|war)$/.test(e.kind)) return;
+    const line = annalLine(e, name);
+    // the first words of a fight tell nothing without the rest of it ("The third wagon loses a wheel …")
+    if (home && e.kind !== 'family' && e.kind !== 'event' && !new RegExp(`\\b(${name}|he|his|him|himself|house|${s.families[s.playerFamilyId]?.nomen ?? name})\\b`).test(line)) return;
+    if (e.kind !== 'family' && home && !WANTED.test(e.text) && old.has(sortOf(line))) return;
+    const it: Item = { t: line, i, w: w + (home ? 2 : 0) + wanted(e.text), home, scene: e.kind === 'event' };
     if (e.kind === 'family' && KIN_DIES.test(e.text)) unmourned.push(it);
     items.push(it);
   });
@@ -206,13 +255,19 @@ export function digestYear(s: GameState, year: number): string[] {
     for (const r of ranked) {
       if (best.length >= room) break;
       if (!r.home && world >= WORLD_LINES) continue;
-      if (r.scene && scenes >= SCENE_LINES) continue;
+      if (r.scene && (scenes >= SCENE_LINES || best.some((b) => b.scene && sortOf(b.t) === sortOf(r.t)))) continue;
       if (!r.home) world++;
       if (r.scene) scenes++;
       best.push(r);
     }
+    // a thin year is filled up to three lines with whatever else there was
+    for (const r of ranked) {
+      if (out.length + best.length >= 3) break;
+      if (!best.includes(r) && !best.some((b) => sortOf(b.t) === sortOf(r.t))) best.push(r);
+    }
     out.push(...best.sort((a, b) => a.i - b.i).map((b) => b.t));
   }
+  for (const l of all) if (out.length < 3 && !out.includes(l) && !told0.includes(l)) out.push(l);
   return out;
 }
 

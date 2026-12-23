@@ -1,4 +1,4 @@
-import { deathTold, lifeTold } from '../engine/lastPage';
+import { deathTold, lastPageText, lifeTold } from '../engine/lastPage';
 import { Rail, nextFeast } from './rail';
 import { LifeStrip } from './lifeStrip';
 import { PageBand } from './pageBand';
@@ -30,7 +30,7 @@ import { auc, fmtMoney, player, yearLabel, influenceCap, dignitasFloor, populari
 import { Modal, Marked, useHeightVar } from './common';
 import { AskWindow, KeysWindow, SavesWindow } from './windows';
 import { LexiconPanel } from './lexicon';
-import { Actions, Annals, AnnalsView, Career, Chronicle, Estates, Overview } from './panels';
+import { Actions, Annals, AnnalsView, Career, Chronicle, CopyText, Estates, Overview } from './panels';
 import { Senate } from './senate';
 import { Gods } from './gods';
 import { Family, Help, People, Republic } from './family';
@@ -312,6 +312,7 @@ function GameOver({ s }: { s: GameState }) {
         <ul class="small">{told.map((h, i) => <li key={i}>{h}</li>)}</ul></>}
       </div>
       {annals ? <div class="annals-scroll" ref={(el) => { if (el && !el.dataset.met) { el.dataset.met = '1'; requestAnimationFrame(() => el.scrollIntoView({ block: 'start' })); } }}><Annals s={s} /></div> : null}
+      {s.people[s.playerId] && <div style={{ textAlign: 'center' }}><CopyText text={() => lastPageText(s)} label="Copy this page as text" file="life.txt" /></div>}
       <div style={{ textAlign: 'center', display: 'flex', gap: 8, justifyContent: 'center' }}>
         <button class="btn" onClick={() => setAnnals(!annals)}>{annals ? 'Close the annals' : 'Read the annals of the house'}</button>
         <button class="btn primary" data-first onClick={() => { store.saveNow(); store.wantsNew = true; store.setGame(undefined); }}>Begin a new house</button>

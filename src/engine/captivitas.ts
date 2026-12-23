@@ -260,7 +260,8 @@ export function takeCaptive(s: GameState, hw: string, seat: CaptSeat, ch?: strin
   if (hw === 'hannibal' && ch === 'cannae') s.flags.captCannae = 1; // a man of Cannae: the decree waits for him at home (engine/cannenses.ts, R489)
   const battle = ch ? HIST_BY_ID[hw]?.chapters.find((x) => x.id === ch)?.title : undefined;
   log(s, `${fullName(pc)} is taken prisoner by ${c.who}${battle ? ` (${battle})` : ''}.`, 'bad');
-  s.player.houseHistory.push(`${yearLabel(s.year)}: ${fullName(pc)} was taken prisoner by ${c.who}${battle ? ` after ${battle}` : ''}.`);
+  const at = /^[A-Z][a-z]+$/.test(battle ?? '') ? battle : battle?.match(/ (?:at|of) ([A-Z][a-z]+)$/)?.[1]; // the place, if the day's name has one ("A Consul Falls" has none)
+  s.player.houseHistory.push(`${yearLabel(s.year)}: ${fullName(pc)} was taken prisoner by ${c.who}${at ? ` at ${at}` : ''}.`);
   const terms = c.ransom === 'house' ? `${capFirst(c.who)} will sell you back to your house for ${den(price)}.` : whyOf(s, c) ?? '';
   return `You are taken, and led away to ${c.camp}. ${terms}`.trim();
 }

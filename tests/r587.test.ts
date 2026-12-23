@@ -1,10 +1,16 @@
 // Round 587: the player inside the event he travelled to; annals a grandson would read; where he is and who he is.
 import { describe, expect, it } from 'vitest';
 import { endMonth } from '../src/engine/game';
-import { createNewGame } from '../src/engine/newgame';
+import { createNewGame, seatLaterFigures } from '../src/engine/newgame';
 import { EVENTS, resolveEvent } from '../src/engine/events';
 import { hingeDaysMonthly } from '../src/engine/hingeDays';
 import { adest } from '../src/engine/adest';
+import { annalLine, annalsYearly, digestYear } from '../src/engine/annals';
+import { choiceVoice } from '../src/engine/annalVoice';
+import { CHILD_FAILS } from '../src/engine/childhood';
+import { lastPageText } from '../src/engine/lastPage';
+import { notBroughtYet } from '../src/engine/libertusState';
+import { fullName, player, shortName } from '../src/engine/util';
 import type { GameState } from '../src/engine/types';
 
 type Seen = [id: string, year: number, month: number, text: string];
@@ -106,5 +112,96 @@ describe('the prisoner and the traveller', () => {
     const a = visit('trajan', [215, 11], 'alexandria');
     const c = Object.values(a.people).find((p) => p.id === a.princepsId)!; c.hist = 'caracalla';
     expect(shows(a)).toEqual(['hg_med_alexandria']);
+  });
+});
+
+describe('where he is and who he is', () => {
+  it('a house begun in AD 19 comes to the Year of Four Emperors', () => {
+    const s = game('tiberius', 3);
+    // he is met as the consul of 33
+    s.year = 31; for (let i = 0; i < 28; i++) { s.pending = []; player(s).health = 100; endMonth(s); }
+    s.year = 68; s.month = 3; s.pending = [];
+    player(s).birthYear = 40;
+    for (const p of Object.values(s.people)) if (p.hist === 'nero_f' || p.hist === 'otho') p.alive = true;
+    s.flags.fourEmperors = 0; delete s.flags.feStep; // as a save of the old kind has it: asked, and answered, in AD 19
+    seatLaterFigures(s);
+    const nero = Object.values(s.people).find((p) => p.hist === 'nero_f')!;
+    s.people[s.princepsId!].currentOffice = undefined;
+    s.princepsId = nero.id; nero.currentOffice = 'princeps'; nero.offices.push({ office: 'princeps', year: 54 });
+    const seen: string[] = [];
+    let last = s.princepsId;
+    while (!s.gameOver && s.year < 71) {
+      s.pending = []; player(s).health = 100;
+      endMonth(s);
+      if (s.princepsId !== last) { last = s.princepsId; seen.push(shortName(s.people[last!]).split(' ').pop()!); }
+    }
+    expect(seen).toEqual(['Galba', 'Otho', 'Vitellius', 'Vespasianus']);
+  }, 60000);
+  it('the third century has every one of its emperors, and no invented one', () => {
+    const s = game('trajan', 2);
+    s.year = 213; s.pending = []; player(s).birthYear = 188;
+    const seen: string[] = [];
+    let last = s.princepsId;
+    while (!s.gameOver && s.year < 251) {
+      s.pending = []; const p = player(s); p.health = 100; if (s.year - p.birthYear > 45) p.birthYear = s.year - 25;
+      endMonth(s);
+      if (s.princepsId !== last) { last = s.princepsId; seen.push(s.people[last!].hist ?? '?'); }
+    }
+    expect(seen).toEqual(['caracalla', 'macrinus', 'elagabal', 'severus_a', 'maximinus', 'gordian', 'philip_e', 'decius']);
+  }, 100000);
+  it('a man freed this month is not received by Caesar, nor given a case; his patron or a year may bring him', () => {
+    const s = createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background: 'libertus', seed: 4, scenario: 'tiberius' });
+    s.stats.monthsPlayed = 0; player(s).dignitas = 0; for (const p of Object.values(s.people)) p.opinion = 0;
+    expect(notBroughtYet(s, 'palace')).toMatch(/doorkeepers/);
+    expect(notBroughtYet(s, 'court')).toMatch(/slave the other day/);
+    s.stats.monthsPlayed = 13;
+    expect(notBroughtYet(s, 'palace')).toBeNull();
+    expect(notBroughtYet(game('tiberius'), 'palace')).toBeNull(); // a freeborn man was never asked
+  });
+  it('a boy fails at what he tried', () => {
+    for (const [place, lines] of Object.entries(CHILD_FAILS)) for (const l of lines) if (place !== 'forum') expect(l, place).not.toMatch(/races|wrong side|orator/);
+    expect(CHILD_FAILS.salutation.join(' ')).not.toMatch(/shouting/);
+  });
+});
+
+describe('annals a grandson would read', () => {
+  const line = (text: string, kind = 'event') => annalLine({ year: 48, month: 1, kind, text } as never, 'Marcus');
+  it('the broken lines are whole', () => {
+    expect(line('His Mother: Free the old slaves, as the will asks. — They weep.')).toBe('His Mother: Marcus freed the old slaves, as the will asked.');
+    expect(line('What You Owed Him: Write to his son, and tell him what you owed. — He writes.')).toBe('What He Owed Him: Marcus wrote to his son, and told him what he owed.');
+    expect(line("A bad season: storms took enough of the company's fifty ships that your share pays nothing.", 'bad')).toBe("A bad season: storms took enough of the company's fifty ships that Marcus' share paid nothing.");
+    expect(choiceVoice('Let me be a boy a little longer.', 'Marcus')).toBe('Marcus asked to be a boy a little longer.');
+    expect(choiceVoice('Tell her to leave him and come home.', 'Marcus')).toBe('Marcus told her to leave him and come home.');
+    expect(choiceVoice('Keep the house: there is too much to do.', 'Marcus')).toBe('Marcus kept the house.');
+    expect(choiceVoice('"He is not for sale." And give no reason.', 'Marcus')).toBe('“He is not for sale,” said Marcus, and gave no reason.');
+    expect(line('DEFEAT. You placed 5 of 7 in the race for the consulship.'.replace('DEFEAT', 'Defeat'), 'bad')).toBe('Marcus stood for the consulship and lost.');
+    expect(line('A grateful client remembers you in his will: +944 denarii.', 'good')).toBe('A grateful client remembered Marcus in his will.');
+  });
+  it('accounts, vows and the answers of every year are left out, and a thing is told once', () => {
+    const s = game('tiberius'), y = s.year;
+    const put = (kind: string, text: string) => s.log.push({ year: s.year, month: 2, kind, text } as never);
+    s.log = [];
+    put('good', "Heracleides sends the year's accounts from Delos: +5,197 denarii.");
+    put('event', "Vows for the Emperor's Safety, as you always answer it: Attend, as everyone does. — You stand in the rain.");
+    put('event', 'An Invitation Across the River, as you always answer it: Cross over with a small escort, and go. — You go.');
+    put('family', 'A son is born to your house: Decimus Tullius.');
+    put('event', 'Brigands: Give them what they ask. — They take it.');
+    expect(digestYear(s, y).filter((l) => /accounts|Vows|Invitation|always/.test(l))).toEqual([]);
+    expect(digestYear(s, y).join(' ')).toMatch(/A son was born to the house.*Brigands/);
+    annalsYearly(s);
+    s.year = y + 1; s.log = [];
+    for (const n of ['One', 'Two', 'Three']) put('event', `A Tale of ${n}: Sit down. — You sit.`);
+    put('event', 'Brigands: Give them what they ask. — They take it.');
+    expect(digestYear(s, s.year).join(' ')).not.toMatch(/Brigands/);
+  });
+  it('the last page is plain text to send to somebody', () => {
+    const s = game('tiberius'), pc = player(s);
+    pc.alive = false; pc.deathYear = s.year; pc.diedMonth = 4;
+    s.gameOver = { reason: 'He left no heir.', score: 1234, cause: 'of a fever' };
+    s.sflags.epitaph = 'He paid what he owed.';
+    const t = lastPageText(s);
+    expect(t).toMatch(new RegExp(`^${fullName(pc).toUpperCase()}\n`));
+    expect(t).toMatch(/of a fever/); expect(t).toMatch(/He paid what he owed/);
+    expect(t).not.toMatch(/1234|undefined|<|score/i);
   });
 });

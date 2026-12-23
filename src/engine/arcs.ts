@@ -119,7 +119,7 @@ function recordStance(s: GameState, st: ArcState, stance: string, side = 0): voi
   const line = `${stance}, ${yearLabel(s.year)}`;
   st.sides = [...st.stances.map((_, i) => st.sides?.[i] ?? 0), side];
   st.stances.push(line);
-  s.player.houseHistory.push(`${yearLabel(s.year)}: ${player(s).praenomen} ${stance.charAt(0).toLowerCase()}${stance.slice(1)}.`);
+  s.player.houseHistory.push(`${yearLabel(s.year)}: ${player(s).praenomen} ${/^(Away|In|A boy)\b/.test(stance) ? 'was ' : ''}${stance.charAt(0).toLowerCase()}${stance.slice(1)}.`);
 }
 
 /** Take a side in an arc: d below 0 is the Senate's side, above 0 the reformers'. Returns '' (for fx.join). */
