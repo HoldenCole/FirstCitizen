@@ -1,7 +1,6 @@
-import { EVENTS, resolveEvent } from '../src/engine/events';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '../src/engine/newgame';
-import { EVENTS } from '../src/engine/events';
+import { EVENTS, resolveEvent } from '../src/engine/events';
 import '../src/engine/game';
 import { houseSees, passTime } from '../src/engine/passtime';
 import { FOCI } from '../src/engine/focus';
