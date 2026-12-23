@@ -919,8 +919,10 @@ export function resolveMotion(s: GameState, playerVote: 'for' | 'against' | 'abs
     if (m.route === 'tribal' && !imperialNames(s)) { // the Plebeian Council no longer meets under the emperors (nor in a war for the throne)
       // tribune carries it straight to the plebeian council, bypassing the senate
       passed = chance(s, assemblyChance);
+      const called = m.params?.tribes; // he stood there and heard them called (engine/honos.ts, R724)
+      if (called !== undefined) passed = Number(called) >= 18;
       // the tribes' count agrees with the outcome: 18 of 35 is a majority
-      const t = clamp(Math.round(35 * assemblyChance), passed ? 18 : 1, passed ? 35 : 17);
+      const t = called !== undefined ? Number(called) : clamp(Math.round(35 * assemblyChance), passed ? 18 : 1, passed ? 35 : 17);
       [yes, no] = [t, 35 - t];
       assemblyNote = ' in the Plebeian Council';
     } else if (passed && !imperialNames(s) && !chance(s, assemblyChance + 0.15)) { // the emperors' senatus consulta need no assembly

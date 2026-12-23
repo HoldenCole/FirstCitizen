@@ -590,6 +590,9 @@ export interface PlayerState {
   /** a personal goal (engine/ambitions.ts) */
   ambition?: import('./ambitions').AmbitionState;
   ambitionsDone?: string[];
+  /** the contest he has set himself, and what became of the last (engine/certamen.ts, R724) */
+  certamen?: import('./certamenState').Certamen;
+  certPast?: import('./certamenState').CertPast;
   /** a standing focus (engine/focus.ts): unused actions go to it at the month's end */
   focus?: string;
   /** passing quiet months: no random events until this absolute month */

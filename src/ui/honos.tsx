@@ -3,8 +3,8 @@
 // of them a month. Whom the enemy means to see is shown beforehand. After the vote the same place holds the lawsuit.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { GameState } from '../engine/types';
-import { honosOf, type HonosState } from '../engine/honosState';
-import { billName, dayChance, errandsAtFoe, errandsFor, honosAuto, MOST, partsOf, runErrand, suitChance, tally, type Errand } from '../engine/honos';
+import { honosMine, honosOf, type HonosState } from '../engine/honosState';
+import { billName, dayChance, errandsAtFoe, errandsFor, honosAuto, MOST, partsOf, runErrand, suitChance, suitRuns, tally, type Errand } from '../engine/honos';
 import { player, shortName } from '../engine/util';
 import { Face, facesShown } from './common';
 import { store } from './store';
@@ -25,15 +25,21 @@ function Standing({ h, name }: { h: HonosState; name: string }) {
 }
 
 export function HonosCount({ s }: { s: GameState }) {
-  const [at, setAt] = useState(-1), ways = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState(-1), [open1, setOpen1] = useState(false), ways = useRef<HTMLDivElement>(null);
   // on a phone what can be done there lies under the edge of the screen
   useEffect(() => { if (at >= 0) ways.current?.scrollIntoView({ block: 'nearest', behavior: document.documentElement.dataset.still !== undefined ? 'auto' : 'smooth' }); }, [at]);
   const h = honosOf(s), foe = h && s.people[h.foe];
-  if (!h || !foe || h.phase === 'over' || s.player.generation !== 1 || (h.phase === 'count' && !h.bill)) return null;
+  if (!h || !foe || h.phase === 'over' || !honosMine(s, h) || (h.phase === 'court' && !suitRuns(s, h)) || (h.phase === 'count' && !h.bill)) return null;
   const f = shortName(foe), me = player(s), faces = facesShown();
   const done = (go: () => void) => { go(); store.commit(); };
   const left = `${['No errands', 'One errand', 'Two errands', 'Three errands'][h.left]} left this month`;
   const months = Math.max(0, h.day - s.stats.monthsPlayed);
+  // the wait for the judge is one line, and another contest may be fought beside it (R724)
+  if (h.phase !== 'count' && !open1) return (
+    <section class="hc hc-shut" aria-label="The lawsuit">
+      <button class="hc-line" aria-expanded={false} onClick={() => setOpen1(true)}>{faces && <Face p={foe} s={s} w={32} close />}<b>{h.phase === 'court' ? `${f} is suing you` : `${f} means to go to law with you`}</b><span>{pct(suitChance(s, h))} before a judge today</span><i>{h.left ? 'One errand left' : 'Done for this month'}</i></button>
+    </section>
+  );
   if (h.phase !== 'count') return (
     <section class="hc" aria-label="The lawsuit">
       <div class="hc-head"><div class="hc-me">{faces && <Face p={me} s={s} w={52} close />}</div>
@@ -44,11 +50,12 @@ export function HonosCount({ s }: { s: GameState }) {
       <p class="hc-left">{left}.</p>
       <Ways list={errandsAtFoe(s, h)} run={(e) => done(() => runErrand(s, e.way))} />
       <p class="hc-last" aria-live="polite">{h.last}</p>
+      <button class="linkish" onClick={() => setOpen1(false)}>Put it away</button>
     </section>
   );
   const list = partsOf(h), mine = tally(h, 1), his = tally(h, -1), open = tally(h, 0), sel = at >= 0 ? list[at] : undefined;
   return (
-    <section class="hc" aria-label="The count">
+    <section class="hc hc-run" aria-label="The count">
       <div class="hc-head"><div class="hc-me">{faces && <Face p={me} s={s} w={52} close />}<b>{mine}</b></div>
         <div class="hc-what"><h3>{billName(h).replace(/^the /, 'The ')}</h3>
           <div class="hc-tally" aria-hidden="true"><u class="a" style={{ flexGrow: mine }} /><u class="o" style={{ flexGrow: open }} /><u class="z" style={{ flexGrow: his }} /><em /></div>

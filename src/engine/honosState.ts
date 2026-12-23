@@ -25,10 +25,19 @@ export interface HonosState {
   won?: 1 | 0; step: number; due: number; cases: number; end: '' | 'vici' | 'victus' | 'pax'; mark: string;
   /** the last errand, for the line under the count */
   last: string; lastAt?: number; ok?: 1 | 0;
+  /** what the day won or cost him, till the month is over */
+  got?: string; gotAt?: number;
+  /** a law of a later year of office (R724): the vote is the end of it, and no lawsuit follows. 2: he had begun in office, and
+   *  `was` is what was said of that at the end. `who`: whose it is, where he is not the first of his house */
+  later?: 1 | 2; was?: string; who?: string;
+  /** the vote has been put off once, till he has seen it (honos_vote) */
+  called?: 1;
 }
 export function honosOf(s: GameState): HonosState | undefined {
   try { return s.sflags.honos?.startsWith('{') ? JSON.parse(s.sflags.honos) as HonosState : undefined; } catch { return undefined; }
 }
 export const keepHonos = (s: GameState, h: HonosState): void => { s.sflags.honos = JSON.stringify(h); };
 /** He began in office, at about thirty. */
-export const beganInOffice = (s: GameState): boolean => s.sflags.honos !== undefined && s.player.generation === 1;
+export const beganInOffice = (s: GameState): boolean => s.sflags.honos !== undefined && s.player.generation === 1 && honosOf(s)?.later !== 1;
+/** It is his own, and not his father's. */
+export const honosMine = (s: GameState, h: HonosState): boolean => (h.who ? h.who === s.playerId : s.player.generation === 1);

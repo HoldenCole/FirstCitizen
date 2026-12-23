@@ -18,6 +18,7 @@ import { holdCount } from '../engine/electionEve';
 import { battleKind, foregone } from '../engine/pugna';
 import { openMoments } from '../engine/moments';
 import { divisionTally } from '../engine/discessio';
+import { lawTally } from '../engine/honos';
 import { fearedWord, counted, tallyOf, type Tally } from '../engine/tally';
 import { shortName } from '../engine/util';
 import { Modal, Portrait } from './common';
@@ -166,8 +167,9 @@ const facing = (s: GameState, t: Tally): StageView['them'] => {
 function countView(s: GameState, v: StageView, t: Tally, k: number): StageView {
   const c = counted(t, k), b = counted(t, Math.max(0, k - 1)), over = k >= t.beats.length;
   const men = (x: number) => (t.need ? Math.min(SIDE + 5, Math.ceil((SIDE * x) / t.need)) : 0);
-  const says = !t.need ? '' : t.unit === 'floor' ? (k ? `${c.yours} with you, ${c.his} against you${over ? '' : `, and ${t.beats.slice(k).reduce((a, x) => a + x.n, 0)} still to move`}.` : `There are ${t.beats.reduce((a, x) => a + x.n, 0)} men in the House.`) : over ? `You have ${c.yours} of ${c.n} ${t.unit}. ${t.need} were needed.` : k ? `You have ${c.yours}, and need ${t.need}.` : `${t.need} ${t.unit} are needed.`;
-  return { ...v, unit: 'none', groups: [], says, them: over || t.unit === 'floor' ? v.them : facing(s, t), ...(t.need || over ? { poll: { phase: over && t.unit !== 'floor' ? t.end : 'count' as const, mine: men(c.yours), his: men(c.his), was: [men(b.yours), men(b.his)] as [number, number], ...(t.unit === 'floor' ? { left: t.beats.slice(k).reduce((a, x) => a + x.n, 0) / Math.max(1, t.beats.reduce((a, x) => a + x.n, 0)) } : {}) } } : {}) };
+  const hangs = !!t.law && over && c.yours < t.need && c.his < t.need;
+  const says = !t.need ? '' : t.law ? (over ? (hangs ? `${c.yours} tribes for you, ${c.his} for him, and one still to come.` : `${c.yours} tribes for you, ${c.his} for him.`) : k ? `${c.yours} for you, ${c.his} for him. ${t.need} carry it.` : `${t.need} of the thirty-five carry it.`) : t.unit === 'floor' ? (k ? `${c.yours} with you, ${c.his} against you${over ? '' : `, and ${t.beats.slice(k).reduce((a, x) => a + x.n, 0)} still to move`}.` : `There are ${t.beats.reduce((a, x) => a + x.n, 0)} men in the House.`) : over ? `You have ${c.yours} of ${c.n} ${t.unit}. ${t.need} were needed.` : k ? `You have ${c.yours}, and need ${t.need}.` : `${t.need} ${t.unit} are needed.`;
+  return { ...v, unit: 'none', groups: [], says, them: over || t.unit === 'floor' || t.law ? v.them : facing(s, t), ...(t.need || over ? { poll: { phase: over && t.unit !== 'floor' && !hangs ? t.end : 'count' as const, mine: men(c.yours), his: men(c.his), was: [men(b.yours), men(b.his)] as [number, number], ...(t.unit === 'floor' ? { left: t.beats.slice(k).reduce((a, x) => a + x.n, 0) / Math.max(1, t.beats.reduce((a, x) => a + x.n, 0)) } : {}) } } : {}) };
 }
 const WAITING: Record<Tally['unit'], string> = {
   tribes: 'The last men are over the bridges, and the baskets go up to the platform. The herald will cry the thirty-five tribes in the order of the lot, and any man who has eighteen of them is elected.',
@@ -183,7 +185,7 @@ function Count({ s, t, k }: { s: GameState; t: Tally; k: number }) {
   const c = counted(t, k), rival = t.rival ? s.people[t.rival] : undefined, feared = fearedWord(s, t);
   return (<>
     <table class="st-count">
-      <thead><tr><th scope="col">{t.unit === 'votes' || t.unit === 'floor' ? 'The House' : cap(t.unit)}</th><th scope="col">{t.unit === 'floor' ? 'With you' : 'You'}</th><th scope="col">{rival ? <>{shortName(rival)}<i class="st-who">the man nearest you</i></> : t.unit === 'floor' ? 'Against you' : 'Others'}</th></tr></thead>
+      <thead><tr><th scope="col">{t.unit === 'votes' || t.unit === 'floor' ? 'The House' : cap(t.unit)}</th><th scope="col">{t.unit === 'floor' ? 'With you' : 'You'}</th><th scope="col">{rival ? <>{shortName(rival)}{!t.law && <i class="st-who">the man nearest you</i>}</> : t.unit === 'floor' ? 'Against you' : 'Others'}</th></tr></thead>
       <tbody>{t.beats.slice(0, k).map((b, i) => <tr key={i} class={i === k - 1 ? 'new' : ''}><th scope="row">{b.name}</th><td>{b.yours} of {b.n}</td><td>{b.his}</td></tr>)}</tbody>
       <tfoot><tr><th scope="row">{k < t.beats.length ? 'So far' : t.unit === 'floor' ? 'The whole House' : 'Where the counting stopped'}</th><td>{c.yours} of {c.n}</td><td>{c.his}</td></tr></tfoot>
     </table>
@@ -197,7 +199,7 @@ export function StageWindow({ s }: { s: GameState }) {
   const pe = over ? undefined : s.pending[0], ev = pe && EVENTS[pe.eventId];
   // an election is counted before it is told: how many groups have been heard, for this result and no other
   const [heard, setHeard] = useState<{ of: unknown; k: number }>({ of: undefined, k: 0 });
-  const tally = useMemo(() => (pe ? divisionTally(pe.eventId, pe.ctx) ?? tallyOf(s, pe.eventId, pe.ctx) : undefined), [pe]);
+  const tally = useMemo(() => (pe ? divisionTally(pe.eventId, pe.ctx) ?? lawTally(s, pe.eventId, pe.ctx) ?? tallyOf(s, pe.eventId, pe.ctx) : undefined), [pe]);
   const k = tally ? (heard.of === pe ? heard.k : 0) : 0, counting = !!tally && k < tally.beats.length;
   const seen0 = pe ? stageView(s, pe) : undefined, seen = seen0 && withMe(s, seen0), now = seen && tally ? countView(s, seen, tally, k) : seen;
   const v = over?.view ?? now;
@@ -217,7 +219,9 @@ export function StageWindow({ s }: { s: GameState }) {
     const next = s.pending[0] && !s.gameOver ? stageView(s, s.pending[0]) : undefined;
     const on = goesOn(now, next);
     // when results are asked to be quiet, a scene that is over simply closes
-    store.stageSaid = !on && (!text || store.prefs.events === 'quiet') ? undefined : { game: s, id: pe.eventId, view: on ? now : now.poll ? { ...end.view, says: now.says } : end.view, won: end.won, title, text, ended: !on };
+    // a law that hung on the last tribe: it has voted now (engine/honos.ts)
+    if (tally?.law && now.poll) { const n = counted(tally, tally.beats.length); if (n.yours < tally.need && n.his < tally.need) { const ok = pe.ctx.end === 'yes'; now.says = `${n.yours + (ok ? 1 : 0)} tribes for you, ${n.his + (ok ? 0 : 1)} for him.`; now.poll = { ...now.poll, phase: ok ? 'won' : 'near' }; end.view.poll = now.poll; } }
+    store.stageSaid = !on && (!text || store.prefs.events === 'quiet') ? undefined : { game: s, id: pe.eventId, view: on ? now : now.poll ? { ...end.view, says: now.says } : end.view, won: tally?.law ? (pe.ctx.end === 'yes' ? 'won' : 'lost') : end.won, title: tally?.law ? words(ev.title(s, pe.ctx)) : title, text, ended: !on };
     store.commit();
   };
   const leave = () => { store.stageSaid = undefined; store.emit(); };
@@ -245,7 +249,7 @@ export function StageWindow({ s }: { s: GameState }) {
     return () => document.removeEventListener('keydown', key);
   }, [at, counting]);
   if (!v) return null;
-  const head = over ? '' : counting ? (tally!.unit === 'floor' ? 'The House Divides' : tally!.need ? 'The Count' : 'A Letter from the Court') : ev && pe ? words(ev.title(s, pe.ctx)) : '';
+  const head = over ? '' : counting ? (tally!.law ? 'The Tribes Are Called' : tally!.unit === 'floor' ? 'The House Divides' : tally!.need ? 'The Count' : 'A Letter from the Court') : ev && pe ? words(ev.title(s, pe.ctx)) : '';
   const verdict = over ? closeWord(v) : '';
   return (
     <Modal size="stage">
@@ -268,7 +272,7 @@ export function StageWindow({ s }: { s: GameState }) {
           <Words key={`${at === pe ? 'q' : 'a'}${pe?.eventId}${k}`}>
             {before && !k && <div class={`st-said ${before.won ?? ''}`}><Lexed text={stop(before.text)} year={s.year} marked /></div>}
             {over ? <div class={`st-said ${over.won ?? ''}`}>{verdict && verdict !== over.title && <h3>{over.title}</h3>}{v.end || v.kind === 'election' ? <Bill s={s} v={v} text={over.text} /> : <Lexed text={stop(over.text)} year={s.year} marked />}</div>
-              : counting ? <div class="st-beat" aria-live="polite"><p>{k && tally!.beats[k - 1].text ? tally!.beats[k - 1].text : WAITING[tally!.unit]}</p></div>
+              : counting ? <div class="st-beat" aria-live="polite"><p>{k && tally!.beats[k - 1].text ? tally!.beats[k - 1].text : tally!.law ? 'The baskets are on the platform. The herald draws the first lot.' : WAITING[tally!.unit]}</p></div>
               : ev && pe && <Telling s={s} pe={pe} full={words(ev.text(s, pe.ctx))} />}
             {pe && !over && pe.eventId === 'succession' && s.people[String(pe.ctx.deadId)] && <LifeStrip s={s} dead={s.people[String(pe.ctx.deadId)]} last={Number(pe.ctx.age)} heir={s.people[s.playerId]} />}
             {tally && counting && <Count s={s} t={tally} k={k} />}

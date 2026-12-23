@@ -38,7 +38,7 @@ function askTitle(s: GameState, again: boolean): string {
 export function swear(s: GameState, k: VowKey): boolean {
   const pc = player(s), his = k === hisWish(s);
   s.flags.vowRich = wish(s).rich ? 1 : 0; // what he meant by it is fixed on the day he says it
-  s.sflags.vow = k; s.flags.vowAt = s.stats.monthsPlayed;
+  s.sflags.vow = k; s.flags.vowAt = s.stats.monthsPlayed; delete s.flags.vowSteps;
   s.player.houseHistory.push(`${yearLabel(s.year)}: ${pc.praenomen} ${pc.nomen} was asked what he wanted. He said ${VOWS[k].want}${his ? ', as the man before him had' : ''}.`);
   log(s, `Asked what you want, you say: ${VOWS[k].head(wish(s))}`, 'info');
   return his;

@@ -15,7 +15,7 @@ type Ctx = Record<string, string | number>;
 /** How it ended: won, lost by a little, or lost by a great deal. */
 export type PollEnd = 'won' | 'near' | 'rout';
 export interface Beat { /** what is counted now */ name: string; n: number; /** those that wrote your name, and those that wrote his */ yours: number; his: number; /** what you see and hear */ text: string }
-export interface Tally { unit: 'tribes' | 'centuries' | 'votes' | 'names' | 'floor'; need: number; beats: Beat[]; end: PollEnd; /** the man nearest you, on the other side of the line */ rival?: string }
+export interface Tally { unit: 'tribes' | 'centuries' | 'votes' | 'names' | 'floor'; need: number; beats: Beat[]; end: PollEnd; /** a law, and not a man (engine/honos.ts): for and against */ law?: 1; /** the man nearest you, on the other side of the line */ rival?: string }
 
 /** how far from the line a man may be and still say that he nearly had it, in the points of candidateScore */
 const NEAR = 7;

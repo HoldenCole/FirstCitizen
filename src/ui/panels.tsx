@@ -21,6 +21,7 @@ import { ProvincePanel } from './province';
 import { MOVED_ACTIONS } from '../engine/decisions';
 import { ImperialService, CourtPanel, FamePanel } from './imperial';
 import { Threads } from './threads';
+import { Certamen, Wish } from './certamen';
 import { HonosCount } from './honos';
 import { Answer } from './answer';
 import { Hall, HallFace, RoundHim } from './hall';
@@ -223,6 +224,7 @@ export function Overview({ s }: { s: GameState }) {
       <Hall s={s} />
       <div class="ov-under"><div>
       <HonosCount s={s} />
+      <Certamen s={s} />
       <div class="ov-head">
         <HallFace s={s} />
         <div class="ov-who">
@@ -235,7 +237,7 @@ export function Overview({ s }: { s: GameState }) {
         </div>
       </div>
       <div class="ov-mind">
-        {vow && <div class="ov-want"><h3>What you want</h3><p class="ov-vow">{vow.head}</p><p class="small muted ov-vow-state">{vow.state}{vow.settle}</p></div>}
+        {vow && <div class="ov-want"><h3>What you want</h3><p class="ov-vow">{vow.head}</p><Wish s={s} /><p class="small muted ov-vow-state">{vow.state}{vow.settle}</p></div>}
         <Next s={s} />
       </div>
       <CursusRibbon s={s} />
