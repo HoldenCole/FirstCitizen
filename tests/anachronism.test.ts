@@ -38,7 +38,7 @@ const ANACHRONISMS: Rule[] = [
   ['church', /\bchurch(es)?\b/i, before(60)],
   ['pope', /\bpope\b/i, before(250)],
   ['monks', /\bmonks?\b|\bmonaster(y|ies)\b/i, before(270)],
-  ['Tetrarchs', /\bTetrarch/i, before(293)],
+  ['Tetrarchs', /\bTetrarch|\btetrarch(s|y)\b/, before(293)], // (one tetrarch, small letter: Herod Antipas of Galilee)
   ['diocese', /\bdioceses?\b/i, before(297)],
   ['Mithras', /\bMithra(s|eum)\b/, before(70)],
   ['Sol Invictus', /\bSol Invictus\b|\bUnconquered Sun\b/, before(218)],
