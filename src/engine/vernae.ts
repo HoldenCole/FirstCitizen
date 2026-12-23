@@ -20,11 +20,14 @@ const now = (s: GameState): number => s.year * 12 + s.month;
 const by = (s: GameState, c: Ctx): Servant | undefined => household(s).find((x) => x.id === c.id);
 const mine = (s: GameState, x: Servant): boolean => !x.id.startsWith('foster_') && x.id !== arcOf(s, 'servus')?.w && x.id !== s.sflags.foster;
 const role = (r: ServantRole): string => ROLES[r].name.toLowerCase();
-const apprentice = (s: GameState, x: Servant): string | undefined => { const [id, n] = (s.sflags.vernaBoy ?? '').split('|'); return id === x.id ? n : undefined; };
+/** The boys in training, each with the old servant whose place he is to have: `id|name;id|name`. */
+const boys = (s: GameState): string[][] => (s.sflags.vernaBoy ?? '').split(';').filter(Boolean).map((x) => x.split('|'));
+const keepBoys = (s: GameState, l: string[][]): void => { if (l.length) s.sflags.vernaBoy = l.map((x) => x.join('|')).join(';'); else delete s.sflags.vernaBoy; };
+const apprentice = (s: GameState, x: Servant): string | undefined => boys(s).find(([id]) => id === x.id)?.[1];
 /** A name that nobody in the house has. */
-const freshName = (s: GameState, k: string): string => { const used = new Set(household(s).map((x) => x.name)), l = SERVANT_NAMES.filter((n) => !used.has(n)); return l[Math.floor(steady(k, s.year, 'name') * l.length)]; };
+const freshName = (s: GameState, k: string): string => { const used = new Set([...household(s).map((x) => x.name), ...boys(s).map(([, n]) => n)]), l = SERVANT_NAMES.filter((n) => !used.has(n)); return l[Math.floor(steady(k, s.year, 'name') * l.length)]; };
 const others = (s: GameState, not: string, d: number): void => { for (const y of household(s)) if (y.id !== not) y.loyalty = Math.max(0, Math.min(100, y.loyalty + d)); };
-const gone = (s: GameState, x: Servant): void => { s.player.household = household(s).filter((y) => y !== x); };
+const gone = (s: GameState, x: Servant): void => { keepBoys(s, boys(s).filter(([id]) => id !== x.id)); s.player.household = household(s).filter((y) => y !== x); };
 function hire(s: GameState, r: ServantRole, name: string, skill: number, loyalty: number, came: number, freed = false): Servant {
   const x: Servant = { id: newId(s, 'sv'), name, role: r, skill, loyalty, freed, since: now(s), came };
   (s.player.household ??= []).push(x);
@@ -60,7 +63,7 @@ EVENTS.verna_tired = told({ id: 'verna_tired', image: '🗝', title: (s, c) => `
   beat: tired, most: 4, acts: 1,
   then: (s, c, _i, k) => {
     const x = by(s, c)!;
-    if (k.k === 'boy') { s.sflags.vernaBoy = `${x.id}|${c.boy}`; x.loyalty = Math.min(100, x.loyalty + 4); }
+    if (k.k === 'boy') { keepBoys(s, [...boys(s).filter(([id]) => id !== x.id), [x.id, String(c.boy)]]); x.loyalty = Math.min(100, x.loyalty + 4); }
     if (k.k === 'rest') { gone(s, x); others(s, x.id, 6); log(s, `${x.name}, your ${role(x.role)}, has given up his keys, and sits in the garden.`, 'family'); leaves(s, x, 'rest'); }
     if (k.k === 'free') { x.freed = true; x.loyalty = Math.min(100, x.loyalty + 25); others(s, x.id, 4); log(s, `You free ${x.name}, your ${role(x.role)}, after ${yearsHere(s, x)} years.`, 'family'); }
     if (k.k === 'sold') { gone(s, x); others(s, x.id, -10); leaves(s, x, 'sold'); }
@@ -96,7 +99,6 @@ EVENTS.verna_dies = told({ id: 'verna_dies', image: '⚱', title: (s, c) => { co
     if (k.k === 'tomb') s.player.houseHistory.push(`${yearLabel(s.year)}: ${x.name}, ${role(x.role)} of the house for ${yearsHere(s, x)} years, was laid in the family tomb.`);
     if (boy) {
       const y = hire(s, x.role, boy, Math.max(3, x.skill - 1), 78, 19);
-      delete s.sflags.vernaBoy;
       log(s, `${boy} has ${x.name}'s place, and his keys. He is nineteen, and your ${role(x.role)}.`, 'family');
       return `${out} ${boy} is your ${role(x.role)} now (skill ${y.skill}, loyalty 78).`;
     }

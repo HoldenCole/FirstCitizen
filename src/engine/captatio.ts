@@ -82,7 +82,7 @@ const EV: Record<string, EventDef> = {
     id: 'captatio_will', image: '⚱️', title: () => 'The Will Is Read',
     text: (_s, c) => `${String(c.old)} is dead, and his will is opened before the witnesses who sealed it. The atrium is full of men in mourning who did not know him two years ago.`,
     options: [
-      { label: 'Listen for your name.', hint: (s, c) => `${pct(Number(c.odds ?? 0.3))} you are the heir (+${caduca(s, Number(c.sum)).kept.toLocaleString()} denarii${caducaHint(s)}); otherwise a token of 1,000 and the Forum laughs at a hunter who came away with a spoon (dignitas −2)`,
+      { label: 'Listen for your name.', hint: (s, c) => `${pct(Number(c.odds ?? 0.3))} you are the heir (+${caduca(s, Number(c.sum)).kept.toLocaleString()} denarii${caducaHint(s)}); otherwise a token of 1,000 denarii and the Forum laughs at a hunter who came away with a spoon (dignitas −2)`,
         effect: (s, c) => {
           const rf = c.rival ? s.families[String(c.rival)] : undefined;
           if (chance(s, Number(c.odds ?? 0.3))) {

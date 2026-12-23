@@ -56,18 +56,18 @@ const EV: Record<string, EventDef> = {
     id: 'epitaph', image: '🪦', title: () => 'Words for the Stone',
     text: (s) => `A stonecutter comes up from the road outside the gate, where the tombs stand, with wax tablets of drafts. Your tomb is built; the marble is waiting; he needs to know what it should say to the men who walk past it after you are gone.\n\nThe Scipios listed their offices. Old soldiers list their wars. ${career(s).length ? `Yours would read: ${career(s).join(', ')}.` : 'You have no offices to list.'}`,
     options: [
-      { label: 'Your offices, one after another, as the Scipios did.', hint: () => `−${STONE.toLocaleString()}; dignitas +3; the words go into your house's history`,
+      { label: 'Your offices, one after another, as the Scipios did.', hint: () => `−${STONE.toLocaleString()} denarii; dignitas +3; the words go into your house's history`,
         blocked: (s) => (!career(s).length ? 'You held no office to list' : null),
         effect: (s) => fx.join('He cuts it plain and deep, office after office, so that a man on the road can read your life in the time it takes to pass.', carve(s, `${player(s).praenomen}: ${career(s).join(', ')}.`), fx.dignitas(s, 3)) },
-      { label: '"Most men agree he was the best of good men."', hint: (s) => `−${STONE.toLocaleString()}; if Rome thinks so too (dignitas ${BOAST_AT}+, you have ${Math.round(player(s).dignitas)}) dignitas +6; if not, the city laughs (popularity −3)`,
+      { label: '"Most men agree he was the best of good men."', hint: (s) => `−${STONE.toLocaleString()} denarii; if Rome thinks so too (dignitas ${BOAST_AT}+, you have ${Math.round(player(s).dignitas)}) dignitas +6; if not, the city laughs (popularity −3)`,
         effect: (s) => {
           const ok = player(s).dignitas >= BOAST_AT;
           return fx.join(ok ? 'People stop to read it, and nod.' : 'Someone has scratched "by whom?" under it before the mortar is dry.', carve(s, 'Most men agree he was the best of good men.'), ok ? fx.dignitas(s, 6) : fx.popularity(s, -3));
         } },
-      { label: '"I was not; I was; I am not; I do not care."', hint: () => `−${STONE.toLocaleString()}; stress −8: the Epicurean shrug`,
+      { label: '"I was not; I was; I am not; I do not care."', hint: () => `−${STONE.toLocaleString()} denarii; stress −8: the Epicurean shrug`,
         hidden: (s) => isChristian(s), blocked: (s) => (isChristian(s) ? 'A Christian expects to rise again' : null),
         effect: (s) => fx.join('The stonecutter has cut it before, many times. You find you sleep better.', carve(s, 'I was not; I was; I am not; I do not care.'), fx.stress(s, -8)) },
-      { label: 'Only your name, the sign of Christ, and "in peace".', hint: () => `−${STONE.toLocaleString()}; stress −8`,
+      { label: 'Only your name, the sign of Christ, and "in peace".', hint: () => `−${STONE.toLocaleString()} denarii; stress −8`,
         hidden: (s) => !isChristian(s), blocked: (s) => (!isChristian(s) ? 'Only a Christian would ask for the chi-rho' : null),
         effect: (s) => fx.join('He cuts the two letters crossed, and the two words. It is the shortest job he has had all year.', carve(s, `${player(s).praenomen}, in peace. ☧`), fx.stress(s, -8)) },
     ],

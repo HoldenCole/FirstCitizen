@@ -593,9 +593,9 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
     } else {
       const interest = Math.round(-p.money * 0.01);
       // said once a quarter, not every month
-      if (s.month % 3 === 0) report.lines.push(debtor === 'caesar' ? `The privy purse is overdrawn (${fmtMoney(-p.money)} denarii). The bankers charge Caesar 1% a month like anyone else (${fmtMoney(interest)} this month), and do not whisper about it where you can hear.`
-        : debtor === 'ward' ? `Your guardian has let the estate fall into debt (${fmtMoney(-p.money)} denarii). It costs 1% a month (${fmtMoney(interest)} this month). He does not speak of it at dinner.`
-          : `You are in debt (${fmtMoney(-p.money)} denarii). Moneylenders charge 1% a month (${fmtMoney(interest)} this month), and men whisper about your credit.${report.upkeep > report.income ? ` The debt grows by itself: your house takes in ${fmtMoney(report.income)} a month and costs ${fmtMoney(report.upkeep)}.` : ''}`);
+      if (s.month % 3 === 0) report.lines.push(debtor === 'caesar' ? `The privy purse is overdrawn (${fmtMoney(-p.money)} denarii). The bankers charge Caesar 1% a month like anyone else (${fmtMoney(interest)} denarii this month), and do not whisper about it where you can hear.`
+        : debtor === 'ward' ? `Your guardian has let the estate fall into debt (${fmtMoney(-p.money)} denarii). It costs 1% a month (${fmtMoney(interest)} denarii this month). He does not speak of it at dinner.`
+          : `You are in debt (${fmtMoney(-p.money)} denarii). Moneylenders charge 1% a month (${fmtMoney(interest)} denarii this month), and men whisper about your credit.${report.upkeep > report.income ? ` The debt grows by itself: your house takes in ${fmtMoney(report.income)} denarii a month and costs ${fmtMoney(report.upkeep)} denarii.` : ''}`);
       p.money -= interest;
     }
   }

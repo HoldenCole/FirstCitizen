@@ -1,6 +1,7 @@
 // Pure helpers for decisions (engine/decisions.ts): safe to import from elections, family and actions.
 import type { GameState, Person, StatKey } from './types';
 import { OFFICES } from '../data/offices';
+import { shortName } from './util';
 
 const am = (s: GameState) => s.year * 12 + s.month;
 
@@ -78,10 +79,11 @@ export function applyWill(s: GameState, deceasedId: string, estateBefore: number
     const f = s.people[id];
     if (!f?.alive) continue;
     const sum = Math.min(Number(amt) || 0, Math.max(0, s.player.money));
+    if (!sum) { lines.push(`He left something to ${shortName(f)}, his friend, and there is nothing left to pay it with.`); continue; }
     s.player.money -= sum;
     const fam = s.families[f.familyId];
     if (fam) fam.relation = Math.max(-100, Math.min(100, (fam.relation ?? 0) + 10));
-    lines.push(`By his will, ${sum.toLocaleString()} denarii go to ${f.praenomen} ${f.nomen}, his friend. His house remembers it (+10).`);
+    lines.push(`By his will, ${sum.toLocaleString()} denarii go to ${shortName(f)}, his friend. His house remembers it (+10).`);
   }
   for (const id of (s.sflags.willDisinherit ?? '').split(',').filter(Boolean)) {
     const son = s.people[id];

@@ -84,7 +84,7 @@ ACTIONS.push(
         { v: 30_000, l: 'Respectable: chariot races and a few beast hunts' },
         { v: 120_000, l: 'Splendid: panthers from Africa, Greek actors, a week of races' },
         { v: 400_000, l: 'Unforgettable: gladiators by the hundred, the Forum roofed with awnings' },
-      ].map((o) => ({ value: String(o.v), label: `${o.l} — ${fmtMoney(o.v)}`, disabled: s.player.money < o.v ? 'Not enough money' : undefined })),
+      ].map((o) => ({ value: String(o.v), label: `${o.l} — ${fmtMoney(o.v)} denarii`, disabled: s.player.money < o.v ? 'Not enough money' : undefined })),
     },
     run: (s, amt) => {
       const v = Number(amt);
@@ -106,7 +106,7 @@ ACTIONS.push(
       s.world.plebUnrest = clamp(s.world.plebUnrest - 1.5, 0, 100);
       const fines = randInt(s, 2, 8) * 1000;
       s.world.treasury += fines * 10;
-      return `The city is a little cleaner and the fines fill the treasury (+${fmtMoney(fines * 10)}). ${fx.join(fx.dignitas(s, 2), fx.popularity(s, 2), fx.stress(s, 3))}`;
+      return `The city is a little cleaner and the fines fill the treasury (+${fmtMoney(fines * 10)} denarii). ${fx.join(fx.dignitas(s, 2), fx.popularity(s, 2), fx.stress(s, 3))}`;
     },
   },
   // ——— Quaestor ———

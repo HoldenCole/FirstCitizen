@@ -82,8 +82,8 @@ const KIN_EVENTS: Record<string, EventDef> = {
     valid: alive,
     text: (s, c) => `${kinName(s, who(s, c)).replace(/^./, (x) => x.toUpperCase())} comes to you privately. ${vary(s, who(s, c).fatherId === s.playerId ? SON_TROUBLES : LOAN_TROUBLES, Number(String(c.pid).replace(/\D/g, '')) || 0)} He needs ${fmtMoney(loanSize(s))} denarii, and he would rather ask family than a banker.`,
     options: [
-      { label: 'Give it to him: what is family for?', hint: (s) => `−${fmtMoney(loanSize(s))}; his opinion +20`, effect: (s, c) => { const amt = loanSize(s); addOpinion(who(s, c), 20, 'You gave him money when he needed it'); return fx.join(fx.money(s, -amt), `${shortName(who(s, c))} will not forget it (opinion +20)`); } },
-      { label: 'Lend it, to be repaid next year with interest.', hint: (s) => `−${fmtMoney(loanSize(s))} now; 80% he repays 110% in January; his opinion +8`, effect: (s, c) => { const p = who(s, c); const amt = loanSize(s); s.flags[`kinloan_${p.id}`] = amt; s.player.favours.push({ personId: p.id, dir: 'due', year: s.year, reason: 'a loan from you' }); addOpinion(p, 8, 'You lent him money when he needed it'); return fx.join(fx.money(s, -amt), `a note in your ledger: due in January (opinion +8)`); } },
+      { label: 'Give it to him: what is family for?', hint: (s) => `−${fmtMoney(loanSize(s))} denarii; his opinion +20`, effect: (s, c) => { const amt = loanSize(s); addOpinion(who(s, c), 20, 'You gave him money when he needed it'); return fx.join(fx.money(s, -amt), `${shortName(who(s, c))} will not forget it (opinion +20)`); } },
+      { label: 'Lend it, to be repaid next year with interest.', hint: (s) => `−${fmtMoney(loanSize(s))} denarii now; 80% he repays 110% in January; his opinion +8`, effect: (s, c) => { const p = who(s, c); const amt = loanSize(s); s.flags[`kinloan_${p.id}`] = amt; s.player.favours.push({ personId: p.id, dir: 'due', year: s.year, reason: 'a loan from you' }); addOpinion(p, 8, 'You lent him money when he needed it'); return fx.join(fx.money(s, -amt), `a note in your ledger: due in January (opinion +8)`); } },
       { label: 'Refuse. You are not a bank.', hint: () => 'His opinion −15', effect: (s, c) => { addOpinion(who(s, c), -15, 'You refused him money'); return `He leaves without another word (opinion −15).`; } },
     ],
   },
@@ -105,7 +105,7 @@ const KIN_EVENTS: Record<string, EventDef> = {
     valid: alive,
     text: (s, c) => `Your son ${shortName(who(s, c))} is ${age(s, who(s, c))} and tired of waiting. Other men's sons are military tribunes, on a general's staff, hailed in the Forum. He wants a command, or at least the road to one, and he wants you to pay for it.`,
     options: [
-      { label: 'Buy him a place on a general\'s staff.', hint: (s) => `−${fmtMoney(sonCost(s))}; his martial +2, dignitas +15, opinion +20; 10% he is wounded (his health −20)`, blocked: (s) => (s.player.money < sonCost(s) ? 'Not enough money' : null), effect: (s, c) => { const p = who(s, c); const cost = sonCost(s); p.stats.martial = Math.min(25, p.stats.martial + 2); p.dignitas += 15; addOpinion(p, 20, 'You gave him his chance'); const hurt = chance(s, 0.1); if (hurt) p.health = Math.max(5, p.health - 20); return fx.join(fx.money(s, -cost), `${shortName(p)} rides off to the legions (martial +2, dignitas +15, opinion +20)`, hurt ? 'He comes back with a scar and a limp (health −20)' : ''); } },
+      { label: 'Buy him a place on a general\'s staff.', hint: (s) => `−${fmtMoney(sonCost(s))} denarii; his martial +2, dignitas +15, opinion +20; 10% he is wounded (his health −20)`, blocked: (s) => (s.player.money < sonCost(s) ? 'Not enough money' : null), effect: (s, c) => { const p = who(s, c); const cost = sonCost(s); p.stats.martial = Math.min(25, p.stats.martial + 2); p.dignitas += 15; addOpinion(p, 20, 'You gave him his chance'); const hurt = chance(s, 0.1); if (hurt) p.health = Math.max(5, p.health - 20); return fx.join(fx.money(s, -cost), `${shortName(p)} rides off to the legions (martial +2, dignitas +15, opinion +20)`, hurt ? 'He comes back with a scar and a limp (health −20)' : ''); } },
       { label: '"The Forum first. Learn the law, then the sword."', hint: () => 'His oratory +1; his opinion −10', effect: (s, c) => { const p = who(s, c); p.stats.oratory = Math.min(25, p.stats.oratory + 1); addOpinion(p, -10, 'You held him back'); return `He sulks, and learns (oratory +1, opinion −10).`; } },
       { label: 'Forbid it. He will go when you say.', hint: () => 'His opinion −25; dignitas +1', effect: (s, c) => { addOpinion(who(s, c), -25, 'You forbade him a command'); return fx.join(`The door slams (opinion −25)`, fx.dignitas(s, 1)); } },
     ],
@@ -152,7 +152,7 @@ const KIN_EVENTS: Record<string, EventDef> = {
     valid: alive,
     text: (s, c) => `Word reaches you that ${kinName(s, who(s, c))} is telling every dinner table in Rome what ${who(s, c).gender === 'f' ? 'she' : 'he'} thinks of you. Coming from your own ${who(s, c).familyId === s.people[player(s).spouseId ?? '']?.bornIn ? 'wife\'s family' : 'kin'}, it is believed.`,
     options: [
-      { label: 'Send him a generous gift.', hint: (s) => `−${fmtMoney(giftCost(s))}; his opinion +25`, blocked: (s) => (s.player.money < giftCost(s) ? 'Not enough money' : null), effect: (s, c) => { addOpinion(who(s, c), 25, 'A gift to make peace'); return fx.join(fx.money(s, -giftCost(s)), `Silver cups, and a warm letter. He goes quiet (opinion +25)`); } },
+      { label: 'Send him a generous gift.', hint: (s) => `−${fmtMoney(giftCost(s))} denarii; his opinion +25`, blocked: (s) => (s.player.money < giftCost(s) ? 'Not enough money' : null), effect: (s, c) => { addOpinion(who(s, c), 25, 'A gift to make peace'); return fx.join(fx.money(s, -giftCost(s)), `Silver cups, and a warm letter. He goes quiet (opinion +25)`); } },
       { label: 'Confront him.', hint: (s) => `Intrigue check ${pct(fx.checkChance(s, 'intrigue', 6))}: he backs down (his dignitas −5); or dignitas −3 and his opinion −10`, effect: (s, c) => { const p = who(s, c); if (fx.roll(s, fx.checkChance(s, 'intrigue', 6))) { p.dignitas = Math.max(0, p.dignitas - 5); return `You remind him of a few things about his own past. He stops talking.`; } addOpinion(p, -10, 'You confronted him'); return fx.join('He tells the story of the confrontation too', fx.dignitas(s, -3)); } },
       { label: 'Ignore it.', hint: () => 'Dignitas −2', effect: (s) => fx.join('Let him talk', fx.dignitas(s, -2)) },
     ],
@@ -186,7 +186,7 @@ const KIN_DECISIONS: DecisionDef[] = [
       kind: 'person', label: 'Whom will you ask?',
       options: (s) => kinsfolk(s, { minAge: 20, men: true }).filter((p) => !p.exiled).sort((a, b) => b.opinion - a.opinion).slice(0, 20).map((p) => ({
         value: p.id, label: `${shortName(p)} · your ${kinTie(s, p)}`,
-        detail: `opinion ${p.opinion > 0 ? '+' : p.opinion < 0 ? '−' : ''}${Math.abs(p.opinion)} · ${pct(callOdds(s, p.id))} he helps · ${p.senator ? `a senator: money or votes` : `money (up to ${fmtMoney(callGift(s, p))})`}`,
+        detail: `opinion ${p.opinion > 0 ? '+' : p.opinion < 0 ? '−' : ''}${Math.abs(p.opinion)} · ${pct(callOdds(s, p.id))} he helps · ${p.senator ? `a senator: money or votes` : `money (up to ${fmtMoney(callGift(s, p))} denarii)`}`,
       })),
     },
     odds: callOdds,

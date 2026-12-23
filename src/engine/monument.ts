@@ -31,7 +31,7 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => !!s.people[String(c.rid)]?.alive,
     text: (s, c) => { const r = s.people[String(c.rid)]; return `A client king who owes ${shortName(r)} everything has paid for a group of gilded statues on the Capitol, beside the temple of Jupiter: ${shortName(r)} in armour, receiving a defeated enemy in chains. Your friends say the deed in bronze was half yours, or more than half, and that every Roman who climbs to the temple will now see it as all his.\n\nThe Forum is waiting to see what you do. So is he.`; },
     options: [
-      { label: 'Raise a finer monument of your own beside it.', hint: () => `−${OWN.toLocaleString()}; dignitas +6; his opinion −10`, blocked: (s) => (s.player.money < OWN ? 'Not enough money' : null),
+      { label: 'Raise a finer monument of your own beside it.', hint: () => `−${OWN.toLocaleString()} denarii; dignitas +6; his opinion −10`, blocked: (s) => (s.player.money < OWN ? 'Not enough money' : null),
         effect: (s, c) => { const r = s.people[String(c.rid)]; addOpinion(r, -10, 'you set up a monument against his'); return fx.join('Your bronze goes up within the year, a head taller than his, and the guides on the Capitol now tell both stories.', fx.money(s, -OWN), fx.dignitas(s, 6), `${shortName(r)}'s opinion −10`); } },
       { label: 'Move in the Senate that it be taken down.', hint: (s) => `Oratory check ${pct(removeChance(s))}: removed (his dignitas −15, opinion −25); if not, you look jealous (dignitas −3)`,
         effect: (s, c) => {

@@ -23,7 +23,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Let the mother nurse the child herself.', hint: () => 'The child\'s health +10; the mother\'s health −5',
         blocked: (s, c) => (!mother(s, c)?.alive ? 'The child\'s mother is dead' : null), hidden: (s, c) => !mother(s, c)?.alive,
         effect: (s, c) => { const k = kid(s, c); const m = mother(s, c); k.health = Math.min(100, k.health + 10); m.health = Math.max(1, m.health - 5); return `${shortName(m)} keeps the child with her day and night. Her friends think it very old-fashioned. (${shortName(k)}'s health +10; ${shortName(m)}'s health −5)`; } },
-      { label: 'Hire a well-spoken Greek nurse.', hint: () => `−${GREEK.toLocaleString()}; the child's oratory +1 (the first words are good ones)`,
+      { label: 'Hire a well-spoken Greek nurse.', hint: () => `−${GREEK.toLocaleString()} denarii; the child's oratory +1 (the first words are good ones)`,
         blocked: (s) => (s.player.money < GREEK ? 'Not enough money' : null),
         effect: (s, c) => { const k = kid(s, c); k.stats.oratory = Math.min(25, k.stats.oratory + 1); return fx.join(`A freedwoman from Athens, with a voice like an actress, sings ${shortName(k)} to sleep in Greek.`, fx.money(s, -GREEK), `${shortName(k)}'s oratory +1`); } },
       { label: 'Give the child to a slave woman of the house.', blocked: (s) => (hasSlaves(s) ? null : 'There is no slave in your house.'), hint: () => 'No cost; the nurse\'s own child grows up as a foster-brother, loyal for life (the child\'s intrigue +1)',

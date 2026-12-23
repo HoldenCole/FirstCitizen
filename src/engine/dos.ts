@@ -144,7 +144,7 @@ function payInstalment(s: GameState): void {
   const h = house(s, s.sflags.dosInstFam ?? '');
   const to = h ? `the ${gentes(h.nomen)}` : herName(s, s.sflags.dosInstW ?? '');
   const ord = left === 1 ? 'last' : left === 2 ? 'second' : 'first';
-  log(s, `The ${ord} instalment of ${herName(s, s.sflags.dosInstW ?? '')}'s dowry falls due: ${fmtMoney(p)} denarii go to ${to}${left > 1 ? ` (${fmtMoney(owed - p)} still to come)` : '. The dowry is repaid in full'}.${short ? ' Your strongbox could not cover it, and your steward borrowed the rest.' : ''}`, 'family');
+  log(s, `The ${ord} instalment of ${herName(s, s.sflags.dosInstW ?? '')}'s dowry falls due: ${fmtMoney(p)} denarii go to ${to}${left > 1 ? ` (${fmtMoney(owed - p)} denarii still to come)` : '. The dowry is repaid in full'}.${short ? ' Your strongbox could not cover it, and your steward borrowed the rest.' : ''}`, 'family');
   if (left > 1) { s.flags.dosInstLeft = left - 1; s.flags.dosInstOwed = owed - p; s.flags.dosInstNext = (s.flags.dosInstNext ?? now(s)) + 12; return; }
   delete s.flags.dosInstLeft; delete s.flags.dosInstOwed; delete s.flags.dosInstNext; delete s.sflags.dosInstFam; delete s.sflags.dosInstW;
 }
@@ -273,7 +273,7 @@ export function dosMonthly(s: GameState): void {
       const keep = keepOf(s);
       scheduleInstalments(s, c.sum - keep, c.fam, c.wid);
       clearClaim(s);
-      log(s, `${shortName(by)} asks for ${by.id === c.wid ? 'her' : `${herName(s, c.wid)}'s`} dowry${by.id === c.wid ? ' back' : ''}. Your guardian ${keep ? `keeps back the ${fmtMoney(keep)} the law allows and ` : ''}agrees to repay ${fmtMoney(c.sum - keep)} denarii in three yearly instalments.`, 'family');
+      log(s, `${shortName(by)} asks for ${by.id === c.wid ? 'her' : `${herName(s, c.wid)}'s`} dowry${by.id === c.wid ? ' back' : ''}. Your guardian ${keep ? `keeps back the ${fmtMoney(keep)} denarii the law allows and ` : ''}agrees to repay ${fmtMoney(c.sum - keep)} denarii in three yearly instalments.`, 'family');
       return;
     }
     s.pending.push({ eventId: 'dos_claim', ctx: { wid: c.wid } });
@@ -326,7 +326,7 @@ function claimText(s: GameState): string {
   // a woman with no father living sues in her own name; and what the verdict (or the law) leaves with you is said here,
   // so the claim agrees with what you were told when the marriage ended
   const whose = c.by === c.wid ? 'her' : `${her}'s`;
-  const owed = keepOf(s) > 0 ? ` So ${fmtMoney(keepOf(s))} of it may stay with you, and ${fmtMoney(c.sum - keepOf(s))} must go back.` : '';
+  const owed = keepOf(s) > 0 ? ` So ${fmtMoney(keepOf(s))} denarii of it may stay with you, and ${fmtMoney(c.sum - keepOf(s))} denarii must go back.` : '';
   return `${by} asks for ${whose} dowry, ${sum} denarii when it was paid: the marriage is over, and a dowry outlives the marriage it was given for. ${fault}${mores}${owed} ${instal}${s.year >= -45 ? ' Cicero spent years paying back Terentia\'s.' : ''}`;
 }
 
@@ -375,7 +375,7 @@ const EV: Record<string, EventDef> = {
         hint: (s) => {
           const k = keepOf(s); const rest = sumOf(s) - k;
           if (!k) return 'You would keep 0 denarii: the law allows nothing to be kept back here';
-          return semi(`You keep ${fmtMoney(k)} denarii (${keptWhy(s)})`, `the other ${fmtMoney(rest)} as ${seqText(s, rest)}, the first in 12 months`, houseText(s, fam(s), HOUSE_KEPT), `${byName(s)}'s opinion ${sg(BY_KEPT)}`, `${pct(contestOdds(s))} ${he(claimant(s))} contests it before an arbiter (${fmtMoney(k)} at stake)`);
+          return semi(`You keep ${fmtMoney(k)} denarii (${keptWhy(s)})`, `the other ${fmtMoney(rest)} denarii as ${seqText(s, rest)}, the first in 12 months`, houseText(s, fam(s), HOUSE_KEPT), `${byName(s)}'s opinion ${sg(BY_KEPT)}`, `${pct(contestOdds(s))} ${he(claimant(s))} contests it before an arbiter (${fmtMoney(k)} denarii at stake)`);
         },
         blocked: keepBlocked,
         effect: (s) => {
@@ -390,10 +390,10 @@ const EV: Record<string, EventDef> = {
           if (sued) setSuit(s, 'retained', c, keep);
           clearClaim(s);
           const face = c.kind === 'death' ? `${shortName(by)} hears his grandchildren reckoned in coin, and his face closes.` : `${shortName(by)} hears the law read out like a charge, and does not forget it.`;
-          return fx.join(`Your advocate reads the law aloud: ${why}.`, face, cap(semi(`you keep ${fmtMoney(keep)} denarii, and pay the rest as ${seq}`, h ? `the ${gentes(h.nomen)} ${sg(HOUSE_KEPT)}` : '', `${his(by)} opinion ${sg(BY_KEPT)}`)) + '.', sued ? `${cap(he(by))} goes to the praetor for an arbiter (${fmtMoney(keep)} at stake).` : `${cap(he(by))} lets it lie.`);
+          return fx.join(`Your advocate reads the law aloud: ${why}.`, face, cap(semi(`you keep ${fmtMoney(keep)} denarii, and pay the rest as ${seq}`, h ? `the ${gentes(h.nomen)} ${sg(HOUSE_KEPT)}` : '', `${his(by)} opinion ${sg(BY_KEPT)}`)) + '.', sued ? `${cap(he(by))} goes to the praetor for an arbiter (${fmtMoney(keep)} denarii at stake).` : `${cap(he(by))} lets it lie.`);
         } },
       { label: 'Refuse. The money stays in your house.',
-        hint: (s) => { const ht = houseText(s, fam(s), HOUSE_REFUSED); return semi(`The ${fmtMoney(sumOf(s))} stays with you for now`, ht ? `${ht}, and your alliance with them ends` : '', `${byName(s)}'s opinion ${sg(BY_REFUSED)}`, bondHint(s, claimOf(s)?.wid ?? ''), `${he(claimant(s))} takes you before an arbiter within 3–6 months (${fmtMoney(sumOf(s))} at stake)`); },
+        hint: (s) => { const ht = houseText(s, fam(s), HOUSE_REFUSED); return semi(`The ${fmtMoney(sumOf(s))} denarii stay with you for now`, ht ? `${ht}, and your alliance with them ends` : '', `${byName(s)}'s opinion ${sg(BY_REFUSED)}`, bondHint(s, claimOf(s)?.wid ?? ''), `${he(claimant(s))} takes you before an arbiter within 3–6 months (${fmtMoney(sumOf(s))} denarii at stake)`); },
         blocked: (s) => (suitOf(s) ? 'You are already before an arbiter over a dowry.' : null),
         effect: (s) => {
           const c = claimOf(s)!; const by = s.people[c.by]; const h = house(s, c.fam); const w = s.people[c.wid];

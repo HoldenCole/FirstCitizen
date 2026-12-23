@@ -237,7 +237,7 @@ function roadChoices(s: GameState): { value: string; label: string; detail?: str
     const pirates = r.sea ? seaRaidLine(s, r.sea) : '';
     return {
       value: r.id,
-      label: `${r.name}: stake ${fmtMoney(v.stake)}, about ${r.months} months away, ${pct(tripOdds(s, r))} the cargo comes home with you, worth ~${fmtMoney(tripReturn(s, r))}`,
+      label: `${r.name}: stake ${fmtMoney(v.stake)} denarii, about ${r.months} months away, ${pct(tripOdds(s, r))} the cargo comes home with you, worth ~${fmtMoney(tripReturn(s, r))} denarii`,
       detail: `${cap1(r.way)}.${known ? ` Your partner there is ${shortPartner(known)}.` : ''}${pirates}`,
       disabled: roadBar(s, r) ?? undefined,
     };

@@ -194,7 +194,7 @@ const EV: Record<string, EventDef> = {
           return fx.join(`You hold court in ${seatOf(s, String(c.province))} and hear ${cases(n)}; the men from the hill towns could not afford the journey`, local(regard(s, -4), unrest(s, 2)));
         } },
       { label: 'Let it be known that verdicts can be bought.',
-        hint: (s) => `+${fmtMoney(verdictTake(s))} denarii, written on your record as extortion (+${fmtMoney(verdictTake(s))}, which a prosecutor can use); every case is settled; the province's regard −6; ${pct(verdictExposure(s))} the losers' complaints reach Rome (repetundae risk +${EXPOSED_RISK})`,
+        hint: (s) => `+${fmtMoney(verdictTake(s))} denarii, written on your record as extortion (+${fmtMoney(verdictTake(s))} denarii, which a prosecutor can use); every case is settled; the province's regard −6; ${pct(verdictExposure(s))} the losers' complaints reach Rome (repetundae risk +${EXPOSED_RISK})`,
         effect: (s) => {
           const take = verdictTake(s);
           const cmd = s.player.command;
@@ -202,7 +202,7 @@ const EV: Record<string, EventDef> = {
           const exposed = fx.roll(s, verdictExposure(s));
           if (exposed) s.player.repetundaeRisk += EXPOSED_RISK;
           const after = exposed ? `The losers club together and send an embassy to Rome with their documents: repetundae risk +${EXPOSED_RISK}` : 'The losers grumble, but nobody sails for Rome this year';
-          return fx.join('Your freedman keeps a price list. Heirs are disinherited and debts forgiven by the highest bidder, and every case is settled quickly', fx.money(s, take), `extortion on your record +${fmtMoney(take)}`, `${local(regard(s, -6))}.`, after);
+          return fx.join('Your freedman keeps a price list. Heirs are disinherited and debts forgiven by the highest bidder, and every case is settled quickly', fx.money(s, take), `extortion on your record +${fmtMoney(take)} denarii`, `${local(regard(s, -6))}.`, after);
         } },
     ],
   },

@@ -95,7 +95,7 @@ scene('egen_lamp', '🕯', 'No Oil', low,
   ]);
 
 scene('egen_creditor', '🛁', 'A Man in the Hot Room', owing,
-  (s) => `The banker's man bathes at the same hour as you. He never speaks of it. He sits down on the bench beside you with nothing on, like everyone, and says that it is hot; and then he says a number, as another man might mention the weather. Today the number was ${Math.max(1, Math.round(-s.player.money)).toLocaleString('en-US')}.\n\nSeven men heard it. One of them has moved along the bench.`,
+  (s) => `The banker's man bathes at the same hour as you. He never speaks of it. He sits down on the bench beside you with nothing on, like everyone, and says that it is hot; and then he says a number, as another man might mention the weather. Today the number was ${Math.max(1, Math.round(-s.player.money)).toLocaleString('en-US')} denarii.\n\nSeven men heard it. One of them has moved along the bench.`,
   [
     { label: '"You shall have it. And a towel, you are dripping."', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 8))}: popularity +2, stress −2; otherwise dignitas −3`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 8))
       ? fx.join('They laugh, and he laughs with them. It is harder to say a number to a man who has handed you a towel. He says it again next week, but lower', fx.popularity(s, 2), fx.stress(s, -2))

@@ -47,7 +47,7 @@ const EV: Record<string, EventDef> = {
         effect: (s, c) => { const a = s.people[String(c.aid)]; addOpinion(a, 15, 'you voted for his free embassy'); return fx.join('The motion goes through, as these motions do.', `${shortName(a)}'s opinion +15`, squeeze(s, String(c.prov), UNREST - 3)); } },
       { label: 'Speak against free embassies altogether.', hint: () => 'His opinion −20; dignitas +3: the best men agree, even those who use them',
         effect: (s, c) => { const a = s.people[String(c.aid)]; addOpinion(a, -20, 'you spoke against his free embassy'); return fx.join('You ask the Senate what the provincials are to think of a Roman legate who comes with a debt-collector\'s tablets. The motion fails, for this year.', `${shortName(a)}'s opinion −20`, fx.dignitas(s, 3)); } },
-      { label: 'Ask for a free embassy of your own.', blocked: (s) => (player(s).currentOffice ? 'A magistrate in office cannot leave on a free embassy' : null), hint: () => `+${TAKE.toLocaleString()} from old debts collected; dignitas −2; bribery exposure +5; unrest +${UNREST}`,
+      { label: 'Ask for a free embassy of your own.', blocked: (s) => (player(s).currentOffice ? 'A magistrate in office cannot leave on a free embassy' : null), hint: () => `+${TAKE.toLocaleString()} denarii from old debts collected; dignitas −2; bribery exposure +5; unrest +${UNREST}`,
         effect: (s, c) => { s.player.bribeRisk += 5; return fx.join('You travel out with six lictors and a list. The cities pay, smiling, and write to Rome about it afterwards.', fx.money(s, TAKE), fx.dignitas(s, -2), 'bribery exposure +5', squeeze(s, String(c.prov), UNREST)); } },
     ],
   },

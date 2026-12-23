@@ -66,8 +66,8 @@ export function bedside(s: GameState, heir: Person, heirRel: string): string[] {
   const out: string[] = [];
   const wife = pc.spouseId ? s.people[pc.spouseId] : undefined;
   if (wife?.alive) out.push(`his wife ${shortName(wife)}`);
-  out.push(`his ${heirRel} ${shortName(heir)}, ${age(s, heir)}`);
-  const kids = pc.childrenIds.map((id) => s.people[id]).filter((c): c is Person => !!c?.alive && c.id !== heir.id).slice(0, 2);
+  if (!heir.exiled) out.push(`his ${heirRel} ${shortName(heir)}, ${age(s, heir)}`); // a banished son is not in Rome
+  const kids = pc.childrenIds.map((id) => s.people[id]).filter((c): c is Person => !!c?.alive && !c.exiled && c.id !== heir.id).slice(0, 2);
   if (kids.length) out.push(kids.map((k) => `${k.gender === 'f' ? 'his daughter' : 'his son'} ${shortName(k)}`).join(' and '));
   const doc = household(s).filter((x) => x.role === 'medicus').sort((a, b) => b.skill - a.skill)[0];
   if (doc) out.push(`${doc.name} the physician`);
@@ -75,6 +75,7 @@ export function bedside(s: GameState, heir: Person, heirRel: string): string[] {
   if (freed) out.push(`${freed.name}, his freedman`);
   const friendBond = bonds(s).find((b) => b.kind === 'amicitia' && b.broken === undefined && s.people[b.pid]?.alive);
   if (friendBond) out.push(`his friend ${shortName(s.people[friendBond.pid])}`);
+  if (!out.length) out.push('nobody of his own blood');
   return out;
 }
 

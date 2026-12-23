@@ -95,7 +95,7 @@ function speeches(s: GameState, c: Ctx, quiet: boolean): Ctx {
 }
 /** After the rites (events.ts succession): those who are left at the grave. A child too small to answer is taken home. */
 export function atTheGrave(s: GameState, c: Ctx, quiet: boolean): void {
-  if (!c.gst || age(s, player(s)) < 7) return;
+  if (!c.gst || age(s, player(s)) < 7 || player(s).exiled) return; // an exile was not at the grave
   const n = ORDER.find((k) => has(c, k))!;
   const keep = Object.fromEntries(Object.entries(c).filter(([k]) => /^g(a|b|w|s|k|m|wants|vow|st)$/.test(k)));
   const boy = !!s.people[String(c.deadId)] && age(s, s.people[String(c.deadId)]) < 16;

@@ -275,7 +275,7 @@ function keepTick(s: GameState): void {
     const kids = childrenOf(s, w);
     if (paid < amount) {
       addOpinion(w, -KEEP_SHORT, 'Kept short');
-      log(s, `You cannot find the whole year's keep of your ${relationLabel(s, w)} ${shortName(w)}: ${fmtMoney(paid)} of ${fmtMoney(amount)} denarii, and her household goes short. Her opinion of you −${KEEP_SHORT}.`, 'family');
+      log(s, `You cannot find the whole year's keep of your ${relationLabel(s, w)} ${shortName(w)}: ${fmtMoney(paid)} denarii of ${fmtMoney(amount)} denarii, and her household goes short. Her opinion of you −${KEEP_SHORT}.`, 'family');
       continue;
     }
     for (const k of kids) addOpinion(k, KEEP_KIDS_YEARLY, 'Raised in your house');

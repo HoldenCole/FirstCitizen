@@ -292,7 +292,7 @@ const EV: Record<string, EventDef> = {
         labelFn: (s, c) => `Raise ${him(K(s, c)?.gender === 'f')}: hold the naming day.`,
         hint: (s, c) => {
           const k = K(s, c); const f = k?.gender === 'f';
-          return semi(`${k ? shortName(k) : 'The child'} is named and raised as a child of the house${f ? `, with a dowry to be found for her (a twentieth of your money, at least 1,000: ${fmtMoney(dowryOf(s))} denarii today)` : ''}`,
+          return semi(`${k ? shortName(k) : 'The child'} is named and raised as a child of the house${f ? `, with a dowry to be found for her (a twentieth of your money, at least 1,000 denarii: ${fmtMoney(dowryOf(s))} denarii today)` : ''}`,
             motherHint(motherOf(s, k), RAISE.mother), `stress ${sgn(RAISE.stress)}`);
         },
         effect: (s, c) => {
@@ -368,7 +368,7 @@ const EV: Record<string, EventDef> = {
         labelFn: (s, c) => { const f = Rk(s, c)?.sex === 'f'; return `Acknowledge ${him(f)}: buy ${his(f)} freedom, and bring ${him(f)} home.`; },
         hint: (s, c) => {
           const r = Rk(s, c); const f = r?.sex === 'f';
-          return semi(`−${fmtMoney(ransom(s))} denarii`, `${he(f)} joins your house as your ${r ? kinWord(s, r) : 'kin'}${r ? `, ${keptAge(s, r)}` : ''}${f ? ', and will need a dowry to marry (a twentieth of your money, at least 1,000)' : ', and stands in your line of heirs by his age'}`,
+          return semi(`−${fmtMoney(ransom(s))} denarii`, `${he(f)} joins your house as your ${r ? kinWord(s, r) : 'kin'}${r ? `, ${keptAge(s, r)}` : ''}${f ? ', and will need a dowry to marry (a twentieth of your money, at least 1,000 denarii)' : ', and stands in your line of heirs by his age'}`,
             `${his(f)} opinion of you starts at ${ACK.opinion}`, motherHint(keptMother(s, r), ACK.mother), `stress ${sgn(ACK.stress)}`, isChristian(s) ? `standing in the Church ${sgn(churchGain(s, ACK.merit))}` : '');
         },
         blocked: (s) => (s.player.money < ransom(s) ? `You need ${fmtMoney(ransom(s))} denarii.` : null),
@@ -388,7 +388,7 @@ const EV: Record<string, EventDef> = {
         labelFn: (s, c) => { const f = Rk(s, c)?.sex === 'f'; return `Buy ${his(f)} freedom and give ${him(f)} a purse, but not your name.`; },
         hint: (s, c) => {
           const r = Rk(s, c); const f = r?.sex === 'f';
-          return semi(`−${fmtMoney(ransom(s) + PAYOFF.purse)} denarii (${fmtMoney(ransom(s))} for ${his(f)} freedom, ${fmtMoney(PAYOFF.purse)} for ${him(f)})`, `${he(f)} goes free, with no claim on your house`, motherHint(keptMother(s, r), PAYOFF.mother), `stress ${sgn(PAYOFF.stress)}`);
+          return semi(`−${fmtMoney(ransom(s) + PAYOFF.purse)} denarii (${fmtMoney(ransom(s))} denarii for ${his(f)} freedom, ${fmtMoney(PAYOFF.purse)} denarii for ${him(f)})`, `${he(f)} goes free, with no claim on your house`, motherHint(keptMother(s, r), PAYOFF.mother), `stress ${sgn(PAYOFF.stress)}`);
         },
         blocked: (s) => (s.player.money < ransom(s) + PAYOFF.purse ? `You need ${fmtMoney(ransom(s) + PAYOFF.purse)} denarii.` : null),
         effect: (s, c) => {

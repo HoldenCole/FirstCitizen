@@ -65,10 +65,10 @@ const EV: Record<string, EventDef> = {
     id: 'usura_ask', image: '💰', title: () => 'Envoys Who Need Money',
     text: (s, c) => `Envoys from ${c.city} have come to Rome to borrow. Their taxes are due to ${taxmen(s)}, their treasury is empty, and they need ${Number(c.sum).toLocaleString()} denarii by the spring. A senator may not lend to provincials in his own name, but two businessmen of your acquaintance would lend it for you, at four per cent a month, and nobody need ever know whose money it is. Or you could lend openly, at the legal twelve per cent a year.`,
     options: [
-      { label: 'Lend through your front men, at 48%.', hint: (_s, c) => `−${Number(c.sum).toLocaleString()} now; in three years ${Math.round(Number(c.sum) * (1 + HIGH * 3)).toLocaleString()} back. But each year ${pct(DEFAULT)} they cannot pay (about ${pct(1 - (1 - DEFAULT) ** 3)} that it happens at least once in three years), and then you must choose how to collect`,
+      { label: 'Lend through your front men, at 48%.', hint: (_s, c) => `−${Number(c.sum).toLocaleString()} denarii now; in three years ${Math.round(Number(c.sum) * (1 + HIGH * 3)).toLocaleString()} denarii back. But each year ${pct(DEFAULT)} they cannot pay (about ${pct(1 - (1 - DEFAULT) ** 3)} that it happens at least once in three years), and then you must choose how to collect`,
         blocked: (s, c) => (s.player.money < Number(c.sum) ? 'Not enough money' : null),
         effect: (s, c) => { s.sflags.usura = JSON.stringify({ city: c.city, sum: Number(c.sum), rate: HIGH, y: s.year }); return fx.join(fx.money(s, -Number(c.sum)), 'The contract is drawn in the names of two men nobody has heard of. The envoys sign it without reading the rate twice.'); } },
-      { label: 'Lend openly, at the legal 12%.', hint: (_s, c) => `−${Number(c.sum).toLocaleString()} now; ${Math.round(Number(c.sum) * (1 + LEGAL * 3)).toLocaleString()} back in three years, safely; clients +2`,
+      { label: 'Lend openly, at the legal 12%.', hint: (_s, c) => `−${Number(c.sum).toLocaleString()} denarii now; ${Math.round(Number(c.sum) * (1 + LEGAL * 3)).toLocaleString()} denarii back in three years, safely; clients +2`,
         blocked: (s, c) => (s.player.money < Number(c.sum) ? 'Not enough money' : null),
         effect: (s, c) => { s.sflags.usura = JSON.stringify({ city: c.city, sum: Number(c.sum), rate: LEGAL, y: s.year }); return fx.join(fx.money(s, -Number(c.sum)), `${capital(String(c.city))} will remember who lent at an honest rate.`, fx.clients(s, 2)); } },
       { label: 'Send them to someone else.', hint: () => 'Nothing', effect: () => 'They go on down the street, to a house with fewer scruples.' },
@@ -79,7 +79,7 @@ const EV: Record<string, EventDef> = {
     text: (s) => { const l = loan(s)!; return `Letters from ${l.city}: the harvest failed, ${royal(l.city) ? 'his treasury is a room with a chair in it, and the king begs for time. He owes' : `${taxmen(s)} took everything, and the council begs for time. They owe`} your front men ${owedOn(l, s).toLocaleString()} denarii. Your agent there writes that the governor's prefect has a troop of cavalry doing nothing, and would lend it to a friend.`; },
     valid: (s) => !!loan(s),
     options: [
-      { label: 'Send the cavalry to collect.', hint: (s) => `+${owedOn(loan(s)!, s).toLocaleString()}; but ${pct(SCANDAL)} the story reaches Rome, and, if you have an enemy and no trial pending, you are prosecuted for extortion as the money's real owner`,
+      { label: 'Send the cavalry to collect.', hint: (s) => `+${owedOn(loan(s)!, s).toLocaleString()} denarii; but ${pct(SCANDAL)} the story reaches Rome, and, if you have an enemy and no trial pending, you are prosecuted for extortion as the money's real owner`,
         effect: (s) => {
           const l = loan(s)!; const due = owedOn(l, s); delete s.sflags.usura;
           const out = fx.join(royal(l.city) ? 'The troopers quarter themselves in the palace until the money is found. It is found in the temples.' : 'The troopers shut the council in their chamber until the money is found. Some of the old men do not come out.', fx.money(s, due));
@@ -87,9 +87,9 @@ const EV: Record<string, EventDef> = {
           if (chance(s, SCANDAL) && foe && canBeTried(s)) { scheduleTrial(s, { charge: 'repetundae', prosecutorId: foe.id, defendantId: s.playerId, playerRole: 'defendant', strength: 60 }); return fx.join(out, `Envoys from ${l.city} come to Rome in mourning. Your enemy takes up their case: you will stand trial for extortion ${trialWhen(s)}.`); }
           return fx.join(out, 'Nobody in Rome asks whose cavalry it was.');
         } },
-      { label: 'Accept the legal twelve per cent.', hint: (s) => `+${owedOn(loan(s)!, s, LEGAL).toLocaleString()} (the principal and lawful interest); dignitas +2`,
+      { label: 'Accept the legal twelve per cent.', hint: (s) => `+${owedOn(loan(s)!, s, LEGAL).toLocaleString()} denarii (the principal and lawful interest); dignitas +2`,
         effect: (s) => { const l = loan(s)!; const due = owedOn(l, s, LEGAL); delete s.sflags.usura; return fx.join(`You take what the law allows. ${capital(l.city)} pays it gladly, and sends a statue.`, fx.money(s, due), fx.dignitas(s, 2)); } },
-      { label: 'Forgive the debt.', hint: (s) => `You lose the ${loan(s)!.sum.toLocaleString()}; dignitas +4, clients +4 (${royal(loan(s)!.city) ? 'a king' : 'a city'} in your clientela)`,
+      { label: 'Forgive the debt.', hint: (s) => `You lose the ${loan(s)!.sum.toLocaleString()} denarii; dignitas +4, clients +4 (${royal(loan(s)!.city) ? 'a king' : 'a city'} in your clientela)`,
         effect: (s) => { const l = loan(s)!; delete s.sflags.usura; return fx.join(royal(l.city) ? `${capital(l.city)} writes that you are his friend, and has your statue put up in his own hall.` : `${capital(l.city)} votes you its patron and puts up your statue in its marketplace.`, fx.dignitas(s, 4), fx.clients(s, 4)); } },
     ],
   },

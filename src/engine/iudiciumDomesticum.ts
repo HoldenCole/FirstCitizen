@@ -289,7 +289,7 @@ export function dowryTerms(s: GameState, w: Person, mores: Mores): { sum: number
 }
 function divorceHint(s: GameState, w: Person, mores: Mores): string {
   const d = dowryTerms(s, w, mores);
-  return `you divorce her${herHouse(s, w) ? ' (her house −35)' : ''}, and her people claim back ${fmtMoney(d.sum - d.keep)} denarii of her ${fmtMoney(d.sum)} dowry: the law lets you keep ${fmtMoney(d.keep)} for ${d.kids ? 'the children and ' : ''}her fault`;
+  return `you divorce her${herHouse(s, w) ? ' (her house −35)' : ''}, and her people claim back ${fmtMoney(d.sum - d.keep)} denarii of her ${fmtMoney(d.sum)} denarii dowry: the law lets you keep ${fmtMoney(d.keep)} denarii for ${d.kids ? 'the children and ' : ''}her fault`;
 }
 /** The council found the fault hers, so the bond with her father's house ends without a breach on your side; the dowry
  *  is left to engine/dos.ts to claim, or repaid at once if another claim is already in hand. */
@@ -303,8 +303,8 @@ function putAway(s: GameState, w: Person, mores: Mores): string {
   divorce(s, s.playerId, 'returned');
   const ended = `The marriage is dissolved${fam ? ': her house −35' : ''}`;
   return oweDowry(s, w, { fault: true, mores })
-    ? fx.join(ended, `her people will claim back ${fmtMoney(owed)} denarii of her dowry, and you keep ${fmtMoney(d.keep)}`)
-    : fx.join(ended, `you repay ${fmtMoney(owed)} denarii of her dowry at once, and keep ${fmtMoney(d.keep)}`, fx.money(s, -owed));
+    ? fx.join(ended, `her people will claim back ${fmtMoney(owed)} denarii of her dowry, and you keep ${fmtMoney(d.keep)} denarii`)
+    : fx.join(ended, `you repay ${fmtMoney(owed)} denarii of her dowry at once, and keep ${fmtMoney(d.keep)} denarii`, fx.money(s, -owed));
 }
 
 // —— words ——

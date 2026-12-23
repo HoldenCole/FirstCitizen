@@ -370,6 +370,7 @@ import { layNature } from './nature'; // last: it is laid over every event regis
 import { layCastellum } from './castellum'; // and the words of the fort over the scenes of the camp, under the emperors (R586)
 import { layVeil } from './veil';
 import { layLastAnswer } from './lastAnswer'; // and after everything that shuts an answer
+import { ownExile } from './family';
 import { postedAway } from './exsiliumState';
 import { compressToBase64, decodeExport, decodeSave, encodeSave } from './saveCodec';
 
@@ -461,9 +462,16 @@ export function migrate(raw: unknown): GameState {
   if (s.version < 16) s.player.journeys ??= seedJourneys(s);
   // before round 536 a man born BC could be left without a praenomen, and Pompey and Cicero were seated twice
   nameTheNameless(s);
+  // before R715d a man whose first name nobody has recorded was given one at every load: it is taken back
+  for (const p of Object.values(s.people)) if (p.hist && p.praenomen && figureOf(p)?.praenomen === '') p.praenomen = '';
   // v4: historical wars and the soldier's path add only optional fields (War.hist, player.soldier, player.decorations)
   // repair: an heir who inherited his dead father's absence from Rome (fixed in round 21) comes home
   const pc = s.people[s.playerId];
+  // before R715d an heir who was in exile when he became head of the house had no term that could end; a dead man stayed
+  // the heir named in the will; and a man who took the throne went on standing for his old office
+  if (pc?.alive && pc.exiled && s.flags.exileUntil === undefined) ownExile(s, pc);
+  if (s.player.heirId && !s.people[s.player.heirId]?.alive) delete s.player.heirId;
+  if (s.princepsId === s.playerId) s.player.candidacy = undefined;
   // a course abroad keeps him in its city (engine/education.ts, R483): an old save's course, from before it took a man
   // out of Rome, takes him there while nothing else holds him; the course goes on where it stood
   if (s.player.schooling && !s.sflags.studyAt && placeOf(s).kind === 'school') { s.sflags.studyAt = s.player.schooling.course; s.player.inRome = false; }

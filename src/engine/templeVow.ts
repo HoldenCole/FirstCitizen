@@ -44,8 +44,8 @@ ACTIONS.push({
   desc: 'A consular’s great work: vow a temple to a god, and spend years and a fortune building it. Your name goes over the door.',
   visible: (s) => age(s, player(s)) >= 40 && (held(s, 'praetor') || held(s, 'consul')),
   // under the Principate the temples of Rome are Caesar's to build: a private man needs his leave
-  blocked: (s) => notInRome(s) ?? (caesarSaysNo(s) ? `Under Caesar, temples in Rome are his to raise. He would have to give you leave (his opinion of you is ${reigningPrinceps(s)!.opinion}; 50 needed).` : null) ?? (s.sflags.templeGod ? `You are already building the temple of ${god(s)}.` : s.player.money < VOW_COST + 30_000 ? `The vow and the site cost ${fmtMoney(VOW_COST)}, and the cheapest builder ${fmtMoney(30_000)} more.` : null),
-  arg: { kind: 'route', label: 'To which god?', options: () => GODS.map((g) => ({ value: g, label: g, detail: `${fmtMoney(VOW_COST)} now for the site and the vow; the building costs 30,000–150,000 more`, disabled: undefined })) },
+  blocked: (s) => notInRome(s) ?? (caesarSaysNo(s) ? `Under Caesar, temples in Rome are his to raise. He would have to give you leave (his opinion of you is ${reigningPrinceps(s)!.opinion}; 50 needed).` : null) ?? (s.sflags.templeGod ? `You are already building the temple of ${god(s)}.` : s.player.money < VOW_COST + 30_000 ? `The vow and the site cost ${fmtMoney(VOW_COST)} denarii, and the cheapest builder ${fmtMoney(30_000)} denarii more.` : null),
+  arg: { kind: 'route', label: 'To which god?', options: () => GODS.map((g) => ({ value: g, label: g, detail: `${fmtMoney(VOW_COST)} denarii now for the site and the vow; the building costs 30,000–150,000 more`, disabled: undefined })) },
   run: (s, g) => {
     s.sflags.templeGod = String(g); next(s, 1);
     return fx.join(fx.money(s, -VOW_COST), `Before the pontiffs you vow a temple to ${g}, and buy a site on the slope of the Capitol. Contractors will come to bid.`, fx.dignitas(s, 3));

@@ -419,6 +419,7 @@ export function killPerson(s: GameState, p: Person, cause = '', quiet = false): 
   // every seat he held, including a life priesthood hidden under a yearly magistracy (Nasica was consul and Pontifex Maximus)
   for (const [o, ids] of Object.entries(s.magistrates)) if (ids.includes(p.id)) s.magistrates[o] = ids.filter((x) => x !== p.id);
   delete p.currentOffice;
+  if (s.player.heirId === p.id) delete s.player.heirId; // the will names a living man
   const fam = s.families[p.familyId];
   const leads = fam.headId === p.id && !fam.isPlayer;
   // his son leads after him; a boy only when the house has no grown man left
@@ -570,9 +571,9 @@ export function playerDies(s: GameState, cause: string, hostis = false): void {
     const sp = s.people[pc.spouseId];
     if (sp) sp.spouseId = undefined;
   }
+  // every seat he held, a life priesthood beside his office too, as for any man (killPerson)
+  for (const [o, ids] of Object.entries(s.magistrates)) if (ids.includes(pc.id)) s.magistrates[o] = ids.filter((x) => x !== pc.id);
   if (pc.currentOffice) {
-    const ids = s.magistrates[pc.currentOffice];
-    if (ids) s.magistrates[pc.currentOffice] = ids.filter((x) => x !== pc.id);
     delete pc.currentOffice; // read above for his rank and his scene
   }
   if (s.senate.princepsSenatus === pc.id) delete s.senate.princepsSenatus;
@@ -610,6 +611,12 @@ const KEEPS = { dead: { influence: 0.4, popularity: 0.5, clients: 0.7, standing:
 /** With the seal kept back, the old man's letters still go out in his own name. */
 export const SEAL_KEPT = 0.75;
 
+/** The term of an exile who now speaks for the house, on the record that the courts, the petitions and the turn all read. */
+export function ownExile(s: GameState, p: Person): void {
+  s.flags.exileUntil = p.exiledUntil ?? addYears(s.year, 1);
+  delete p.exiledUntil;
+}
+
 /** The house passes from one man to the next: at a death (`death`), or while the old man lives (handHouse below). */
 function passHouse(s: GameState, pc: Person, heir: Person, deadRank: number, death?: { estateBefore: number; funeral: number }): { crowns: string; after: Record<string, number> } {
   const keep = death ? KEEPS.dead : KEEPS.living;
@@ -634,7 +641,8 @@ function passHouse(s: GameState, pc: Person, heir: Person, deadRank: number, dea
   delete s.player.soldier;
   delete s.player.post;
   delete s.player.staffPost;
-  if (!heir.exiled) delete s.flags.exileUntil;
+  // an heir who is himself in exile has his own term, not the dead man's: his January comes by it (turn.ts, R715d)
+  if (heir.exiled) ownExile(s, heir); else delete s.flags.exileUntil;
   s.player.inRome = !heir.exiled;
   // the father's place of exile, his condemner and his letters from exile die with him (engine/exsilium.ts, R449)
   for (const k of ['exsAt', 'exsBy']) delete s.sflags[k];

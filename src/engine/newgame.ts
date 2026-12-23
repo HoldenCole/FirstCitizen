@@ -235,7 +235,7 @@ export function nameTheNameless(s: GameState): void {
   const name = (x: Person) => `${x.praenomen}|${x.nomen}|${x.cognomen ?? ''}`;
   const people = Object.values(s.people);
   for (const p of people) {
-    if (p.gender !== 'm' || p.praenomen || s.sflags[`fastiMan_${p.id}`]) continue; // no source gives a late consul's (data/fasti.ts)
+    if (p.gender !== 'm' || p.praenomen || p.hist || s.sflags[`fastiMan_${p.id}`]) continue; // no source gives a late consul's (data/fasti.ts)
     const taken = new Set([...people.filter((x) => x.alive && x.praenomen).map(name), ...famousNames(s.sflags.scenario)]);
     const free = PRAENOMINA_M.filter((x) => !taken.has(`${x}|${p.nomen}|${p.cognomen ?? ''}`));
     p.praenomen = evenly(free.length ? free : PRAENOMINA_M, p.birthYear + p.nomen.length);

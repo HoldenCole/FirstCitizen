@@ -23,7 +23,7 @@ import { PROVINCES } from '../data/world';
 import { isChristian, rel } from './religionState';
 import { pietas, pax } from './religion';
 import { churchRank } from './christianEmpire';
-import { PATRONS, STATUS_NAMES, christianStatus, patron, patronsFor, readmit, readmitHint, regionalShare, setStatus, shareText, type ChristianStatus } from './faithState';
+import { PATRONS, STATUS_NAMES, STATUS_SAID, christianStatus, patron, patronsFor, readmit, readmitHint, regionalShare, setStatus, shareText, type ChristianStatus } from './faithState';
 import * as fx from './effects';
 
 const pending = (s: GameState, id: string) => s.pending.some((e) => e.eventId === id);
@@ -91,6 +91,8 @@ export function faithMonthly(s: GameState): void {
   // history the emperor does not write: Aurelian's Unconquered Sun; Theodosius' Church of the Empire
   if (s.princepsId !== s.playerId) {
     if (s.year >= 274 && s.year < 290 && !s.flags.hbSol && (r.stateCult ?? 'gods') === 'gods') { s.flags.hbSol = 1; r.stateCult = 'sol'; log(s, 'The Princeps dedicates a vast temple to Sol Invictus, the Unconquered Sun, and makes him the high god of the Empire, with a college of pontiffs of his own.', 'politics'); }
+    // neither Constantine alone in power nor those after him left the churches outside the law, whatever a senator had once talked one of them into (R715d)
+    if (s.year >= 325 && christianStatus(s) < 3 && christianRuler(s) && reigningPrinceps(s)?.hist) { setStatus(s, s.flags.hbThessalonica ? 4 : 3); log(s, `${shortName(reigningPrinceps(s)!)} gives the churches back what the law had taken from them.`, 'politics'); }
     if (s.year >= 380 && christianStatus(s) === 3 && !s.flags.hbThessalonica) { s.flags.hbThessalonica = 1; setStatus(s, 4); log(s, 'By the edict of Thessalonica, all peoples of the Empire are to hold the faith of the bishops of Rome and Alexandria. The Christian religion is the religion of the Roman state.', 'politics'); }
   }
 
@@ -316,14 +318,18 @@ export function policyShock(s: GameState, from: ChristianStatus, to: ChristianSt
   return fx.join(...parts);
 }
 
-function petitionOdds(s: GameState, toward: 'tolerate' | 'persecute'): number {
+/** The emperor who reigns is a Christian himself: Constantine, and every one after him but Julian. */
+const christianRuler = (s: GameState): boolean => { const pr = reigningPrinceps(s); return !!pr && pr.id !== s.playerId && (pr.hist === 'constantine' || christianStatus(s) >= 3 || (s.year >= 324 && !!pr.hist && pr.hist !== 'licinius')) && pr.hist !== 'julian'; };
+
+export function petitionOdds(s: GameState, toward: 'tolerate' | 'persecute'): number {
   const pr = reigningPrinceps(s);
   if (!pr) return 0;
+  if (toward === 'persecute' && christianRuler(s)) return 0; // he will not outlaw his own faith
   const pc = player(s);
   const share = rel(s).christians;
   let p = 0.04 + pr.opinion / 300 + stat(pc, 'oratory') * 0.012 + s.player.influence / 2500 + (pc.currentOffice === 'consul' ? 0.15 : 0) + (rankOf(s, pc) >= 4 ? 0.05 : 0);
   if (toward === 'tolerate') p += share / 80 + (pr.traits.includes('pious') ? -0.1 : 0) + (pr.traits.includes('generous') || pr.traits.includes('scholarly') || pr.traits.includes('epicurean') ? 0.06 : 0) + (pr.hist === 'constantine' ? 0.4 : 0);
-  else p += (pr.traits.includes('pious') ? 0.15 : 0) + (pr.traits.includes('wrathful') ? 0.08 : 0) - share / 100 + (rel(s).pax < 40 ? 0.1 : 0) + (pr.hist === 'constantine' ? -0.5 : 0);
+  else p += (pr.traits.includes('pious') ? 0.15 : 0) + (pr.traits.includes('wrathful') ? 0.08 : 0) - share / 100 + (rel(s).pax < 40 ? 0.1 : 0);
   return clamp(p, 0.02, 0.8);
 }
 
@@ -401,7 +407,7 @@ ACTIONS.push(
         const st = christianStatus(s);
         return [
           { value: 'tolerate', label: st === 0 ? 'An end to the persecution' : 'Toleration: let them worship openly', detail: `${pct(petitionOdds(s, 'tolerate'))} chance. ${player(s).currentOffice === 'consul' ? 'As consul presiding, your motion carries great weight. ' : ''}If he refuses, his opinion −8.`, disabled: st >= 2 ? 'They are already tolerated.' : undefined },
-          { value: 'persecute', label: st >= 2 ? 'Revoke their toleration' : 'Enforce the laws: an edict against them', detail: `${pct(petitionOdds(s, 'persecute'))} chance. If he refuses, his opinion −6. The Christians will hate you.`, disabled: st === 0 ? 'They are already persecuted.' : isChristian(s) ? 'You could not.' : undefined },
+          { value: 'persecute', label: st >= 2 ? 'Revoke their toleration' : 'Enforce the laws: an edict against them', detail: `${pct(petitionOdds(s, 'persecute'))} chance. If he refuses, his opinion −6. The Christians will hate you.`, disabled: st === 0 ? 'They are already persecuted.' : christianRuler(s) ? 'The Princeps is a Christian himself.' : isChristian(s) ? 'You could not.' : undefined },
         ];
       },
     },
@@ -415,7 +421,7 @@ ACTIONS.push(
         addOpinion(pr, -8); return fx.join(`${shortName(pr)} refuses, coldly`, 'His opinion −8', favour(s, 8));
       }
       const p = petitionOdds(s, 'persecute');
-      if (rand(s) < p) { setStatus(s, st >= 2 ? 1 : 0); delete s.flags.libellus; s.flags.persecutor = 1; log(s, st >= 2 ? 'The Princeps withdraws the Christians\' right to worship.' : 'The Princeps issues an edict against the Christians: every man is to sacrifice.', 'politics'); return fx.join(`${shortName(pr)} agrees`, favour(s, -40), pietas(s, 5), fx.standing(s, 'optimates', 4)); }
+      if (rand(s) < p) { setStatus(s, st >= 2 ? 1 : 0); delete s.flags.libellus; log(s, st >= 2 ? 'The Princeps withdraws the Christians\' right to worship.' : 'The Princeps issues an edict against the Christians: every man is to sacrifice.', 'politics'); return fx.join(`${shortName(pr)} agrees`, favour(s, -40), pietas(s, 5), fx.standing(s, 'optimates', 4)); }
       addOpinion(pr, -6); return fx.join(`${shortName(pr)} will not hear of it`, 'His opinion −6', favour(s, -10));
     },
   },
@@ -442,9 +448,9 @@ ACTIONS.push(
       s.flags.edictAt = absMonth(s);
       setStatus(s, to);
       if (to === 0) { delete s.flags.libellus; s.flags.persecutor = 1; }
-      s.player.houseHistory.push(`${yl(s)}: the Princeps ${shortName(player(s))} decreed that the Christians be ${STATUS_NAMES[to].toLowerCase()}.`);
-      log(s, `EDICT: the Christians are now ${STATUS_NAMES[to].toLowerCase()}.`, 'politics');
-      return fx.join(`The edict is posted in every city of the Empire: the Christians are now ${STATUS_NAMES[to].toLowerCase()}`, policyShock(s, from, to));
+      s.player.houseHistory.push(`${yl(s)}: the Princeps ${shortName(player(s))} decreed that the Christians be ${STATUS_SAID[to]}.`);
+      log(s, `EDICT: the Christians are now ${to < from && to >= 2 ? 'only ' : ''}${STATUS_SAID[to]}.`, 'politics');
+      return fx.join(`The edict is posted in every city of the Empire: the Christians are now ${to < from && to >= 2 ? 'only ' : ''}${STATUS_SAID[to]}`, policyShock(s, from, to));
     },
   },
   {

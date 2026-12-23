@@ -43,7 +43,7 @@ it('the toll-men speak for their road and age, and each answer does what its hin
   // pay: a tenth of the stake, +10% to come home
   const pay = opt(s, 'Pay what they ask.');
   expect(pay.hidden!(s, ctx)).toBe(false);
-  expect(pay.hint!(s, ctx)).toBe(`−2,000; +10% to come home`);
+  expect(pay.hint!(s, ctx)).toBe(`−2,000 denarii; +10% to come home`);
   const m = s.player.money;
   pay.effect(s, ctx);
   expect(m - s.player.money).toBe(VENTURES.wine_gaul.stake * TOLLS.pay);

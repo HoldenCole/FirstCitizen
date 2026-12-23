@@ -61,7 +61,7 @@ ACTIONS.push(
       options: (s) => COLOURS.flatMap((c) => [0, ...BETS].map((b) => ({
         value: `${c.value}:${b}`,
         label: `${upper(teamName(s, c))}${b ? `, ${b.toLocaleString('en-US')} denarii` : ', no bet'}`,
-        detail: `${Math.round(c.odds * 100)}% they win the big race${b ? ` (+${Math.round(b * (c.pays - 1)).toLocaleString('en-US')}; otherwise −${b.toLocaleString('en-US')})` : ''}${c.crowd && b && crowdColour(s) ? `; the crowd's colour: popularity +${c.crowd}` : ''}; stress −3`,
+        detail: `${Math.round(c.odds * 100)}% they win the big race${b ? ` (+${Math.round(b * (c.pays - 1)).toLocaleString('en-US')} denarii; otherwise −${b.toLocaleString('en-US')} denarii)` : ''}${c.crowd && b && crowdColour(s) ? `; the crowd's colour: popularity +${c.crowd}` : ''}; stress −3`,
         disabled: b > s.player.money ? `You need ${b.toLocaleString('en-US')} denarii` : undefined,
       }))),
     },

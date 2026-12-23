@@ -315,7 +315,7 @@ describe('provinciaVerdict', () => {
     expect(r.cash).toBe(40_000);
     expect(r.sold.length).toBe(2);
     expect(r.unpaid).toBe(owed - 40_000 - r.worth);
-    expect(vote.hint!(s, council(123_500))).toContain(`they take all you have, 40,000 from your strongbox and`);
+    expect(vote.hint!(s, council(123_500))).toContain(`they take all you have, 40,000 denarii from your strongbox and`);
     expect(vote.hint!(s, council(123_500))).toContain(`write off the other ${den(r.unpaid)}`);
     expect(vote.hint!(s, council(123_500))).toContain(`dignitas −${HEARING_DIGNITAS + r.dignitas}`);
     const { t, out } = until(s, (x) => vote.effect(x, council(123_500)), (o) => /find against you/.test(o));
@@ -332,13 +332,13 @@ describe('provinciaVerdict', () => {
     const r = repaymentOf(s, owed);
     expect(r.sold.map((p) => p.type)).toEqual(['farm']);
     const vote = EVENTS.pverdict_council.options[3];
-    expect(vote.hint!(s, council(0))).toContain('1,000 from your strongbox and the sale of your farmstead');
+    expect(vote.hint!(s, council(0))).toContain('1,000 denarii from your strongbox and the sale of your farmstead');
     const { t } = until(s, (x) => vote.effect(x, council(0)), (o) => /find against you/.test(o));
     expect(t.player.money).toBe(1000 - owed + r.worth);
     expect(t.player.properties.map((p) => p.type)).toEqual(['vineyard']);
     // the gift's cost is gone before the vote, and the hint reckons without it
     s.player.money = giftCost('asia') + 1000;
-    expect(EVENTS.pverdict_council.options[0].hint!(s, council(0))).toContain('1,000 from your strongbox and the sale of your farmstead');
+    expect(EVENTS.pverdict_council.options[0].hint!(s, council(0))).toContain('1,000 denarii from your strongbox and the sale of your farmstead');
   });
 
   it('a fallen motion says what it took off your extortion risk, and nothing when there was none', () => {

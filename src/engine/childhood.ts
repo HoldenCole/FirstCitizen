@@ -550,7 +550,7 @@ const CHILD_EVENTS: Record<string, EventDef> = {
     options: [
       {
         label: 'Sue your guardian for what he took (the action on guardianship).',
-        hint: (s) => `${pct(suitOdds(s))} to recover ${fmtMoney(s.flags.guardianFound ?? 0)} and disgrace him (his dignitas −40, his house −25; dignitas +5, popularity +3); if you lose, up to −2,000 in costs, stress +10 and his house −20. Your boyhood friends' houses +5`,
+        hint: (s) => `${pct(suitOdds(s))} to recover ${fmtMoney(s.flags.guardianFound ?? 0)} denarii and disgrace him (his dignitas −40, his house −25; dignitas +5, popularity +3); if you lose, up to −2,000 denarii in costs, stress +10 and his house −20. Your boyhood friends' houses +5`,
         blocked: (s) => (!(s.flags.guardianFound ?? 0) ? 'You have no proof of anything.' : !guardianOf(s)?.alive ? 'He is dead.' : null),
         effect: (s) => settle(s, 'sue'),
       },
@@ -600,7 +600,7 @@ function settle(s: GameState, how: 'sue' | 'half' | 'audit' | 'thank'): string {
     } else if (how === 'audit') {
       if (skim > 0 && rand(s) < accountsOdds(s)) {
         addRelation(s, g.familyId, -5);
-        out = fx.join(`Your freedmen go through the ledgers and find ${fmtMoney(skim)} missing. ${shortName(g)} repays 60% rather than face a court`, fx.money(s, Math.round(skim * 0.6)));
+        out = fx.join(`Your freedmen go through the ledgers and find ${fmtMoney(skim)} denarii missing. ${shortName(g)} repays 60% rather than face a court`, fx.money(s, Math.round(skim * 0.6)));
       } else {
         addRelation(s, g.familyId, skim > 0 ? -5 : -10);
         out = skim > 0 ? 'The ledgers are a fog. Whatever he took stays taken, and he knows you suspected him' : `Every denarius is accounted for, and ${shortName(g)} is hurt that you asked (his house −10)`;

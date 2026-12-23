@@ -541,6 +541,8 @@ const laudChance = (s: GameState) => clamp(0.35 + stat(player(s), 'oratory') * 0
 /** What the dead man was to the heir: "father", "brother", "uncle". */
 const deadTie = (s: GameState, c: Record<string, unknown>): string => { const d = s.people[String(c.deadId ?? '')]; const r = d ? relationLabel(s, d) : ''; return r && !r.includes('(') ? r : 'kinsman'; };
 /** The heir is head of the house, unless the old man whose heir he is still lives. */
+/** The new head of the house is himself in exile, and was not at the funeral. */
+const banished = (s: GameState, c: Record<string, string | number>): boolean => { const h = s.people[String(c.heirId)]; return !!h?.exiled && h.id === s.playerId; };
 const headNow = (s: GameState): string => { const e = heirsElder(s); return e ? `, and the heir now. ${shortName(e)}, your ${relationLabel(s, e)}, is still head of the house` : ', head of the house'; };
 const laudator = (s: GameState): Person | undefined => Object.values(s.people)
   .filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.opinion >= 0 && !wearsPurple(s, p) && p.offices.some((o) => o.office === 'consul'))
@@ -626,13 +628,15 @@ id: 'intro', image: '🏛', title: () => 'The Toga of Manhood',
       if (slain(c)) return `${c.deceased} is dead at ${c.age}, ${c.cause}. ${/Gracchus/.test(String(c.cause)) ? 'The bodies went into the Tiber that night, all of them, and nobody was allowed to look for his own. There is no procession and no speech from the Rostra. The household lights one lamp, with the shutters closed.' : 'The men who did it hold the city. There is no procession and no speech from the Rostra; the household does what it can for him at night, outside the walls, and the neighbours keep their lamps out until it has gone by.'}\n\nWhat had to be paid came to ${Number(c.funeral).toLocaleString()} denarii.\n\nYou are now ${fullName(h)}, aged ${age(s, h)}${headNow(s)}. ${houseHasMasks(s) ? 'The masks in the atrium watch you.' : 'There are no masks in your atrium yet.'}`;
       // nor was a Christian condemned by a magistrate: his brethren asked for the body
       if (condemned(s, c)) return `${c.deceased} is dead at ${c.age}, ${c.cause}. The law gave him no procession, no masks and no speech from the Rostra. His brethren asked for the body, and it is buried at night in their own ground, with psalms and very few lamps.\n\nWhat had to be paid came to ${Number(c.funeral).toLocaleString()} denarii.\n\nYou are now ${fullName(h)}, aged ${age(s, h)}${headNow(s)}.`;
+      // his heir is serving out a sentence of his own, and may not come (R715d)
+      if (banished(s, c)) return `${c.deceased} is dead at ${c.age}${c.cause ? `, ${c.cause}` : ''}. You have it from a letter. They have buried him by the time that it comes; another man of the family walked in front, and nobody at the Rostra said your name.\n\nThe funeral and legacies cost ${Number(c.funeral).toLocaleString()} denarii.\n\nYou are now ${fullName(h)}, aged ${age(s, h)}${headNow(s)}, and still in exile${s.flags.exileUntil !== undefined ? ` until ${yearLabel(s.flags.exileUntil)}` : ''}.`;
       return `${c.deceased} is dead at ${c.age}${c.cause ? `, ${c.cause}` : ''}. The funeral procession winds through the Forum; ${houseHasMasks(s) ? 'actors wear the wax masks of the ancestors, and ' : ''}from the Rostra ${eulogy(s, String(c.deadId ?? ''), h, String(c.crowns ?? ''), String(c.high ?? ''))}\n\nThe funeral and legacies cost ${Number(c.funeral).toLocaleString()} denarii.\n\nYou are now ${fullName(h)}, aged ${age(s, h)}${headNow(s)}. ${houseHasMasks(s) ? 'The masks in the atrium watch you. Live up to them.' : 'There are no masks in your atrium yet. Earn the first.'}`;
     },
     options: [
       { label: 'Take up the burden of the house.', hint: () => 'A plain rite: stress +5', effect: (s, c) => { mourners(s, c); return fx.join(fx.stress(s, 5)); } },
       { label: 'Speak the laudatio yourself, from the Rostra.', hint: (s) => `Your oratory ${stat(player(s), 'oratory')}: a fine speech ${Math.round(laudChance(s) * 100)}% (dignitas +8, popularity +3); a poor one dignitas −2, stress +4`,
-        hidden: (s, c) => !!c.hostis || slain(c) || condemned(s, c),
-        blocked: (s, c) => (c.hostis ? 'No one speaks for a public enemy.' : slain(c) ? 'His killers hold the Forum.' : age(s, player(s)) < 12 ? 'You are too young to speak in the Forum.' : null),
+        hidden: (s, c) => !!c.hostis || slain(c) || condemned(s, c) || banished(s, c),
+        blocked: (s, c) => (banished(s, c) ? 'You may not come to Rome.' : c.hostis ? 'No one speaks for a public enemy.' : slain(c) ? 'His killers hold the Forum.' : age(s, player(s)) < 12 ? 'You are too young to speak in the Forum.' : null),
         effect: (s, c) => { mourners(s, c); return rand(s) < laudChance(s) ? fx.join('The Forum falls silent, then weeps. Men say a new voice has been heard in Rome', fx.dignitas(s, 8), fx.popularity(s, 3)) : fx.join('Your voice breaks; the crowd drifts away before you finish', fx.dignitas(s, -2), fx.stress(s, 4)); } },
       { label: 'Ask a great man to give the laudatio.', labelFn: (s) => { const l = laudator(s); return l ? `Ask ${shortName(l)} to give the laudatio.` : 'Ask a great man to give the laudatio.'; },
         hint: () => 'Dignitas +10, house prestige +3, he takes an interest in you (opinion +15); it costs influence 5: you owe him',
@@ -1090,7 +1094,7 @@ id: 'intro', image: '🏛', title: () => 'The Toga of Manhood',
     weight: (s) => (s.player.inRome && circusGames(s) ? 5 : 0), cooldown: 8,
     text: (s) => `The whole city is at the Circus Maximus for the ${circusGames(s) ?? 'games'}. ${colours(s)[2]} Your companions urge you to wager.`,
     options: [
-      { label: 'Bet 1,000.', hint: () => '48%: +1,000; otherwise −1,000', labelFn: (s) => `Bet 1,000 on the ${colours(s)[0]}.`, effect: (s) => { const who = `the ${colours(s)[0]}`; startRace(s, { ...fourTeams(s, who), who, p: 0.48, stake: 1000, gain: 1000 }); return 'The man with the tablets has your name down before you have finished saying it. The trumpet goes'; } },
+      { label: 'Bet 1,000.', hint: () => '48%: +1,000 denarii; otherwise −1,000 denarii', labelFn: (s) => `Bet 1,000 denarii on the ${colours(s)[0]}.`, effect: (s) => { const who = `the ${colours(s)[0]}`; startRace(s, { ...fourTeams(s, who), who, p: 0.48, stake: 1000, gain: 1000 }); return 'The man with the tablets has your name down before you have finished saying it. The trumpet goes'; } },
       { label: 'Cheer with the crowd and be seen.', hint: () => 'Popularity +2; stress −5', effect: (s) => fx.join(fx.popularity(s, 2), fx.stress(s, -5)) },
     ],
   },

@@ -89,8 +89,8 @@ const EV: Record<string, EventDef> = {
     },
     options: [
       {
-        label: 'Obey your father.', hint: (_s, c) => `Marriage now; dowry ${Number(c.dowry).toLocaleString()}; alliance with her house; your father's opinion +15`,
-        effect: (s, c) => { const f = fatherOf(s)!; const b = s.people[String(c.pid)]; const home = matchHouse(s, b); if (home.moves) b.familyId = home.fam.id; const house = gentes(home.fam.nomen); const bride = shortName(b); marry(s, player(s), b, Number(c.dowry)); addOpinion(f, 15); return fx.join(`You marry ${bride}`, `Dowry +${Number(c.dowry).toLocaleString()}`, `Alliance with the ${house}`, 'Your father\'s opinion +15'); },
+        label: 'Obey your father.', hint: (_s, c) => `Marriage now; dowry ${Number(c.dowry).toLocaleString()} denarii; alliance with her house; your father's opinion +15`,
+        effect: (s, c) => { const f = fatherOf(s)!; const b = s.people[String(c.pid)]; const home = matchHouse(s, b); if (home.moves) b.familyId = home.fam.id; const house = gentes(home.fam.nomen); const bride = shortName(b); marry(s, player(s), b, Number(c.dowry)); addOpinion(f, 15); return fx.join(`You marry ${bride}`, `Dowry +${Number(c.dowry).toLocaleString()} denarii`, `Alliance with the ${house}`, 'Your father\'s opinion +15'); },
       },
       {
         label: 'Refuse. You will choose your own wife.', hint: () => 'Your father\'s opinion −25 (your allowance shrinks); her house: relation −10; stress +8',

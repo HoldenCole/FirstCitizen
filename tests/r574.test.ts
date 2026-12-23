@@ -30,7 +30,7 @@ it('every way through pays what the hints said', () => {
       const hint = o.hint!(s, pe.ctx), was = s.player.money, sell = /on the day/.exec(hint);
       if (sell) sold += Number(pe.ctx.stake);
       resolveEvent(s, k);
-      if (sell) { const d = Number(/([+−])([\d,]+) on the day/.exec(hint)![2].replace(/,/g, '')) * (hint.includes('−') ? -1 : 1); expect(s.player.money - was).toBe(d); expect(Number(s.pending[0].ctx.stake)).toBe(0); }
+      if (sell) { const d = Number(/([+−])([\d,]+) denarii on the day/.exec(hint)![2].replace(/,/g, '')) * (hint.includes('−') ? -1 : 1); expect(s.player.money - was).toBe(d); expect(Number(s.pending[0].ctx.stake)).toBe(0); }
       // yours stands in the picture where the words put it, and a wreck is last
       const v = stageView(s, s.pending[0])!;
       expect([...v.race!.order].sort().join('')).toBe('0123');
