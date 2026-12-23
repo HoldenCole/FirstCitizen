@@ -55,7 +55,7 @@ describe('historical beats name history\'s commanders', () => {
     expect(seen).toBeGreaterThan(0);
   });
 
-  it('Vetera is never said to have held when history is told; it falls under Munius Lupus', () => {
+  it('Vetera is never said to have held when history is told; it falls under Munius Lupercus', () => {
     const ch = HIST_BY_ID.batavi.chapters.find((c) => c.id === 'vetera')!;
     for (const good of [true, false]) {
       const s = fresh();
@@ -65,7 +65,7 @@ describe('historical beats name history\'s commanders', () => {
       expect(news).not.toContain('Verginius');
       expect(news).toMatch(/surrenders|falls/);
     }
-    expect(ch.npcNews![0]).toContain('Munius Lupus');
+    expect(ch.npcNews![0]).toContain('Munius Lupercus');
   });
 });
 

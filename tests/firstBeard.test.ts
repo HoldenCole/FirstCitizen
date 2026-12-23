@@ -8,7 +8,7 @@ it("a son's first beard is shaved once, between 21 and 24", () => {
   const s = createNewGame({ praenomen: 'Gaius', nomen: 'Octavius', background: 'nobilis', seed: 95, scenario: 'social' });
   s.pending = []; s.player.inRome = true; s.player.money = 10000;
   const son = Object.values(s.people).find((p) => p.id !== s.playerId && p.gender === 'm')!;
-  son.alive = true; son.exiled = false; son.fatherId = s.playerId; son.birthYear = s.year - 22;
+  son.alive = true; son.exiled = false; son.fatherId = s.playerId; son.birthYear = s.year - 22; son.spouseId = undefined; son.childrenIds = []; // a bachelor: a husband has long been shaved
   for (let k = 0; k < 1000 && !s.pending.length; k++) firstBeardMonthly(s);
   expect(s.pending[0]?.eventId).toBe('first_beard');
   const ctx = s.pending[0].ctx; s.pending = [];

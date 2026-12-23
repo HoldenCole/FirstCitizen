@@ -8,7 +8,7 @@ import type { GameState, Person, PlayerState } from './types';
 export const HIS_FLAGS = [
   'magTrial', 'magLost', 'lacessitAt', 'campLost', 'followAt', 'spoilsDedicated', 'styleMonths', 'tiroGoneAt', 'stageEdge',
   // the courts and the Forum
-  'insAt', 'insOver', 'provNext', 'lateAt', 'captLife', 'captDoorAt', 'raiseAt', 'raiseBack', 'vowFrom', 'vowAsked', 'vowRich', 'vowAt', 'vowTry', 'vowLast', 'vowKept', 'vowLet', 'vowDone',
+  'caesarWarm', 'insAt', 'insOver', 'provNext', 'lateAt', 'captLife', 'captDoorAt', 'raiseAt', 'raiseBack', 'vowFrom', 'vowAsked', 'vowRich', 'vowAt', 'vowTry', 'vowLast', 'vowKept', 'vowLet', 'vowDone',
   'nearAt', 'medium', 'resAt', 'natureSaid', 'natureGrief', 'pythiaAt', 'pythiaYear', 'juryBribes', 'delatorNamed', 'casesWon', 'acqCases', 'vis', 'deposedTribune', 'backlashHeat', 'quaestioBribes', 'falseOmens', 'skiesAt',
   // the polls: his defeats aside (repulsa_, below), what he won for one year's vote and what barred him from it
   'dreamVotes', 'dreamVotesYear', 'favourVotes', 'favourVotesYear', 'friendVotes', 'friendVotesYear', 'beneficiumVotes', 'beneficiumVotesYear',
@@ -48,6 +48,7 @@ export const HIS_FLAGS = [
 ];
 /** His own, by string flag. */
 export const HIS_SFLAGS = [
+  'fledWho', 'campCaesar',
   'stageAir', 'insKind', 'insFoe', 'insDid', 'provStory', 'provDid', 'provAt', 'provWas', 'lateSeen', 'captDid', 'raiseSeen', 'vow', 'wants', 'graveWord', 'praetOffice', 'praetFree', 'tresFrom', 'tresOffice', 'tresGave', 'curiaClash', 'risingHeld', 'tl_rose_postumus', 'matchNo', 'libMind', 'decianPaper',
   'lastWonWar', 'pythia', 'pythiaRead', 'pythiaSnap', 'pythiaLast', 'councilLast',
   'priceMan', 'priceHow', 'quotedDone', 'friendVotesWhy', 'ranAgainst', 'leaderOf', 'pact', 'amicusOf', 'boundMotion', 'boundTo', 'boundVote', 'tribuneWith', 'tribuneProv',
@@ -58,7 +59,7 @@ export const HIS_SFLAGS = [
 /** Keys made of a prefix and an office, or (R537e) a list of texts he has read (told.ts); what he did in the great
  *  days (hgx_: engine/hingeDays.ts, R538b); and what age did to him (aet: oldAge.ts, R538d);
  *  the deaths still to be told him, and the men he followed (exi_: exitus.ts, R542). */
-export const HIS_PREFIXES = ['echo_', 'repulsa_', 'repulsaYear_', 'told_', 'hgx_', 'aet', 'exi_', 'ver_', 'campN_', 'sat_', 'hab_', 'thr_', 'puer_', 'vox_', 'ripaN_', 'cst_'];
+export const HIS_PREFIXES = ['noOrders_', 'echo_', 'repulsa_', 'repulsaYear_', 'told_', 'hgx_', 'aet', 'exi_', 'ver_', 'campN_', 'sat_', 'hab_', 'thr_', 'puer_', 'vox_', 'ripaN_', 'cst_'];
 /** String keys of a prefix and a person: what he promised or refused a man in talk (sermo.ts). */
 export const HIS_SPREFIXES = ['talk_', 'magnus_', 'res_', 'aet', 'exi_', 'thr_', 'puer_', 'vox_'];
 
