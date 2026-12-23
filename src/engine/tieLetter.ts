@@ -21,6 +21,7 @@ import { exterKey, exterus, knowExterus, plainName, recordsNamed } from './exter
 import { failingHeir } from './regisMors';
 import { homeTownMan, placeOf, rulerTitle } from './place';
 import { putOff, waits } from './primordiaState';
+import { askedAbroad, PROMISE, promiseToCome } from './abroad';
 
 type Ctx = Record<string, string | number>;
 const sg = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
@@ -698,16 +699,16 @@ const EV: Record<string, EventDef> = {
         effect: (s, c) => fx.join('You give it on to a man whose favour you need, and he remembers who gave it', backFx(s, c), fx.influence(s, TIE_ASK.passInf)) }),
       // an invitation
       only('invite', { label: 'Promise to come when your duties allow.',
-        hint: (s, c) => `Free${backHint(c)}. ${cap(regardHint(s, c, TIE_ASK.promiseRegard))}`,
-        effect: (s, c) => fx.join('You promise to come when you can. He has heard Romans promise before', backFx(s, c), moveRegard(s, c, TIE_ASK.promiseRegard)) }),
+        hint: (s, c) => `Free${backHint(c)}. ${cap(regardHint(s, c, TIE_ASK.promiseRegard))}${askedAbroad(s, pidOf(c), PROMISE.fare) ? `. His offer stands for ${PROMISE.months} months: under Actions, A Season Abroad costs you ${den(PROMISE.fare)} if you go to him` : ''}`,
+        effect: (s, c) => (promiseToCome(s, pidOf(c)), fx.join('You promise to come when you can. He has heard Romans promise before', backFx(s, c), moveRegard(s, c, TIE_ASK.promiseRegard))) }),
       only('invite', { label: 'Send a freedman with gifts in your place.',
         hint: (s, c) => `Costs ${den(TIE_ASK.envoyCost)}${backHint(c)}. ${cap(regardHint(s, c, TIE_ASK.envoyRegard))}`,
         blocked: (s, c) => (s.player.money + giftBack(c) < TIE_ASK.envoyCost ? `You need ${den(TIE_ASK.envoyCost)}.` : null),
         effect: (s, c) => fx.join('Your freedman goes in your place with gifts and your greeting, and is feasted as if he were you', backFx(s, c), fx.money(s, -TIE_ASK.envoyCost), moveRegard(s, c, TIE_ASK.envoyRegard)) }),
       only('invite', { label: 'Go to him for a season.',
-        hint: (s, c) => `Costs ${den(TIE_ASK.visitCost)}${backHint(c)}. ${cap(regardHint(s, c, TIE_ASK.visitRegard))}, ${TIE_ASK.visitStress} Stress, ${TIE_ASK.visitInf} Influence (a season out of sight)`.replace(/-(\d)/g, '−$1'),
-        blocked: (s, c) => (away(s) ? 'You cannot leave your post this year.' : !placeOf(s).home ? `You are ${placeOf(s).where}, far from home: go to him when you are back.` : s.player.money + giftBack(c) < TIE_ASK.visitCost ? `You need ${den(TIE_ASK.visitCost)}.` : null),
-        effect: (s, c) => fx.join('You go to him for the season, and are feasted, hunted and shown to every man of weight in his country', backFx(s, c), fx.money(s, -TIE_ASK.visitCost), moveRegard(s, c, TIE_ASK.visitRegard), fx.stress(s, TIE_ASK.visitStress), fx.influence(s, TIE_ASK.visitInf)) }),
+        hint: (s, c) => { const j = askedAbroad(s, pidOf(c), TIE_ASK.visitCost); return `Costs ${den(TIE_ASK.visitCost)}${backHint(c)}: he pays the rest. ${j ? `You will be away ${j.months} months. ${j.way} ` : ''}${cap(regardHint(s, c, TIE_ASK.visitRegard))}, ${TIE_ASK.visitStress} Stress, ${TIE_ASK.visitInf} Influence (a season out of sight)`.replace(/-(\d)/g, '−$1'); },
+        blocked: (s, c) => (away(s) ? 'You cannot leave your post this year.' : !placeOf(s).home ? `You are ${placeOf(s).where}, far from home: go to him when you are back.` : s.player.money + giftBack(c) < TIE_ASK.visitCost ? `You need ${den(TIE_ASK.visitCost)}.` : askedAbroad(s, pidOf(c), TIE_ASK.visitCost)?.bar ?? null),
+        effect: (s, c) => fx.join(backFx(s, c), askedAbroad(s, pidOf(c), TIE_ASK.visitCost)?.go() ?? fx.join('You go to him for the season, and are feasted, hunted and shown to every man of weight in his country', fx.money(s, -TIE_ASK.visitCost)), moveRegard(s, c, TIE_ASK.visitRegard), fx.stress(s, TIE_ASK.visitStress), fx.influence(s, TIE_ASK.visitInf)) }),
     ],
   },
   tie_table: {

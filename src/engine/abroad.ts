@@ -1256,6 +1256,9 @@ function destBar(s: GameState, t: Dest, place?: PlaceId): string | undefined {
 }
 /** Where he can go this season: each guest-friend's court not at war with Rome (the Ptolemies' is Alexandria), then the
  *  places, each with why it is shut, if it is. */
+export const PROMISE = { fare: 400, months: 30, regard: 4 } as const;
+export const promisedTo = (s: GameState, pid: string): boolean => s.sflags.cometo === pid && s.sflags.cometoBy === s.playerId && now(s) - (s.flags.cometoAt ?? -1e9) < PROMISE.months;
+export function promiseToCome(s: GameState, pid: string): void { s.sflags.cometo = pid; s.sflags.cometoBy = s.playerId; s.flags.cometoAt = now(s); }
 function seasonDests(s: GameState): Dest[] {
   const out: Dest[] = [];
   for (const d of powersNow(s)) {
@@ -1266,6 +1269,8 @@ function seasonDests(s: GameState): Dest[] {
     const t: Dest = { value: `court:${d.id}`, goal: `to stay with your guest-friend ${f.friend} ${atSeat(town)}`, label: `Your guest-friend ${f.friend} ${atSeat(town)}`,
       months: courtMonths(d.id), cost: courtCost(d.id), w: courtWay(s, d.id),
       line: `${f.friend} keeps a house ${atSeat(town)} among ${d.people}${r ? `, and can bring you to ${courtOf(s, d.id)}` : ''}.` };
+    // a promise to come, given to a man who offered to pay for it, holds for two years and a half (R603)
+    if (promisedTo(s, d.id)) { t.cost = Math.min(t.cost, PROMISE.fare); t.line = `You promised ${f.friend} to come, and he still means to pay for all but your fare. ${t.line}`; }
     t.bar = destBar(s, t);
     out.push(t);
   }
@@ -1307,10 +1312,10 @@ function seasonBar(s: GameState): string | null {
   return list.some((t) => !t.bar) ? null : list[0]?.bar ?? 'There is nowhere you can go this season.';
 }
 /** He sets out: the season in hand, away from Rome, the cost paid. */
-function setOut(s: GameState, arg?: string): string {
+function setOut(s: GameState, arg?: string, asked?: Dest): string {
   const bar = seasonBar(s);
   if (bar) return bar;
-  const t = seasonDests(s).find((x) => x.value === arg);
+  const t = asked ?? seasonDests(s).find((x) => x.value === arg);
   if (!t) return 'That journey is not open to you now.';
   if (t.bar) return t.bar;
   s.sflags.seasonAt = t.value;
@@ -1318,6 +1323,8 @@ function setOut(s: GameState, arg?: string): string {
   s.flags.seasonFrom = now(s);
   s.flags.seasonMonths = t.months;
   s.flags.seasonDone = 0;
+  const kept = t.value.startsWith('court:') && promisedTo(s, t.value.slice(6)) ? t.value.slice(6) : undefined;
+  if (kept) { delete s.sflags.cometo; delete s.sflags.cometoBy; delete s.flags.cometoAt; }
   s.player.inRome = false;
   const place = placeOf(s);
   if (place) markSeen(s, place);
@@ -1326,7 +1333,21 @@ function setOut(s: GameState, arg?: string): string {
   if (place) noteJourney(s, SEASON_TOWN[place], 'season', PLACES[place].name);
   else if (court) noteJourney(s, court, 'season', rulerNow(s, court) ? `the court of ${rulerMid(s, court)}` : `the court of ${POWER_DEFS[court]?.people ?? 'a king'}`);
   const how = t.w.way === 'sea' ? ` by sea from ${t.w.ports[0]}` : t.w.way === 'road' ? ` by ${ROAD_NAME[t.w.road]}` : `, down ${ROAD_NAME[t.w.road]} to ${t.w.ports[0]} and across the sea`;
-  return fx.join(`You set out ${t.goal}${how}, with your slaves, your baggage and letters to men who will receive you. You will be away ${t.months} months: no Forum, no morning crowd at your door and no say in Rome's affairs until you are home`, fx.money(s, -t.cost));
+  return fx.join(`You set out ${t.goal}${how}, with your slaves, your baggage and letters to men who will receive you. You will be away ${t.months} months: no Forum, no morning crowd at your door and no say in Rome's affairs until you are home`, fx.money(s, -t.cost), kept ? keptWord(s, kept) : '');
+}
+function keptWord(s: GameState, pid: string): string {
+  const f = foreignOf(s, pid), was = f.you ?? 0;
+  f.you = Math.min(100, was + PROMISE.regard);
+  return `you kept your promise, and he had not counted on it (their regard for you +${f.you - was})`;
+}
+/** A guest-friend beyond the frontier has asked him to come (engine/tieLetter.ts): the same season as above, by the same
+ *  road or sea and with the same evenings, but his host pays all of it except `fare`. Undefined where he keeps no house. */
+export function askedAbroad(s: GameState, pid: string, fare: number): { bar: string | null; months: number; way: string; go: () => string } | undefined {
+  const t0 = seasonDests(s).find((x) => x.value === (pid === 'ptolemies' ? 'alexandria' : `court:${pid}`));
+  if (!t0) return undefined;
+  const t: Dest = { ...t0, cost: fare };
+  t.bar = destBar(s, t, pid === 'ptolemies' ? 'alexandria' : undefined);
+  return { bar: seasonBar(s) ?? t.bar ?? null, months: t.months, way: wayLine(s, t.w), go: () => setOut(s, undefined, t) };
 }
 
 ACTIONS.push({

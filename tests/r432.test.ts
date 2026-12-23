@@ -201,7 +201,7 @@ it('one commended to a client writes a cooler letter; one turned away does not w
 it('every answer of every kind shows three options, each doing what its hint says', () => {
   const sets: Record<string, string> = { guest: 'old_guest', news: 'old_news', buy: 'old_buy', trader: 'trade_trader', gift: 'soldier_horses', invite: 'kin_invite' };
   for (const [set, ask] of Object.entries(sets)) {
-    const s = START('gracchi', 'patrician');
+    const s = START('gracchi', 'patrician'); if (set === 'invite') s.month = 5; // the sea is open
     const base = answerIn(s, 0);
     const c: Ctx = { ...base, set, ask, young: 'Numenius' };
     const pid = String(c.pid); const back = Number(c.gift);

@@ -59,7 +59,7 @@ refugeDone refugeExileAt refugeFrom refugeGap refugeHome refugeNext refugeRecall
 regiusDebts regiusFrom regiusStage relicsAt religionPetitionAt repealed_* repealed_lex_agraria ripaAt ripaLast ripaRaid ripaStart ripaTick ripaTrade
 riteHome_* rt_* seatedYear riteL_* riteLaterAt_* riteLaterAt_lupercalia riteV_* riteW_* rite_* rivalBloc_* rivalConsul_* rivalLettersAt rivalOpposed rmDone_* robigoAt robigoLine
 romeFriendAt romeLetter_1 romeLetter_2 rrLoan_* rrLoan_antiochus rulingAt salonMonth salutatioAt salutatioMonth salutatioSeen sawMartyrs sb_* scaenaAt
-scaenaBanSeen scaenaLaberius scaenaSon_* sceneMonth scuYear seaLoanAt seaLoanDue seaLoanSingle seaStorm seasonBack seasonDone seasonFrom seasonMonths
+scaenaBanSeen scaenaLaberius scaenaSon_* sceneMonth scuYear seaLoanAt seaLoanDue seaLoanSingle seaStorm seasonBack cometoAt seasonDone seasonFrom seasonMonths
 seated_* secAsked secAt secFever secFreed secLoyal secOffered secSince secWill secularSeen sejFall sejOffer sellaAt sellaDied sellaDiedAt
 senateEnrolled senateEveLast senateEveLineLast senateFavour senexAt seq_dinner_invitation seq_poet shockUntil_* shock_* sibylAt silanianSeen skimmed
 sodalSeen sonDebtBarred_* sonDebtK_1 sonDebtK_2 sonDebtN_* sorKeepAt_* sorKeep_* sororAt spoilsDedicated staffBattleYear staffSkirmish standardYear
@@ -106,7 +106,7 @@ mig:said:dardani mourned nemesis newCapital novaRoma nup:at nup:p:* nup:q:* nup:
 origin patronOf peace_* peregDone poetFriend praedo praedoBy praedoSpot praedoX praevId prefect pretender profugi protCmd puerRegius purple
 purpleFallen purpleFoe pxZamaBy rcBack_* reditusReign refugeAt regiiDone regius regiusFate regiusGone retiredPrinceps ripaChiefs ripaDone ripaHist
 ripaKey ripaLine ripaWho riteEmp riteLater_* riteLater_lupercalia riteMourned riteWho_* rivalDynastFam rivalDynastOf rmBy_* rmOwed_* rmSide_* rmWon_*
-rrDid_* rrDid_antiochus scaenaAsked scenario scene_ scene_* seasonAt seasonBackBy seasonSeen seasonWho secMaster secretary sellaDiedName
+rrDid_* rrDid_antiochus scaenaAsked scenario scene_ scene_* seasonAt seasonBackBy cometo cometoBy seasonSeen seasonWho secMaster secretary sellaDiedName
 senate_imperio senexClause senexConc senexOf senexSon senexWife siegeTowns sordesTrial sororKept soror_* startedNovus sterilWife templeBid templeDone
 templeGod throneClaim tieAbroad tieGuest tieGuestWhere tiroLost tiroOf tiroPatron tl_fled_* tl_init tl_off_* tl_rose_* tl_side tl_since tl_throne
 tl_throneAt tl_throneOn tribDutyLast triumphPetitionId tumNames tumultusLast urbsCh usura veteraniBy veteraniColony veteraniColonyBy
