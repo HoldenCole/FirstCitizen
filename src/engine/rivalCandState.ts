@@ -10,6 +10,7 @@ export function rivalPush(s: GameState, p: Person): number {
 
 /** Has he stood down? */
 export function rivalWithdrawn(s: GameState, id: string): boolean {
+  if (s.machinae?.out?.[id] === s.year) return true; // your plot made him stand down (machinae.ts)
   const c = s.player.candidacy;
   if (c && s.sflags.friendWithdrew === id && s.flags.friendWithdrewYear === c.year) return true; // a sworn friend stood aside (friendRace.ts)
   const r = c?.rival;

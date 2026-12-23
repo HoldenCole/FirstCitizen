@@ -2,6 +2,7 @@
 // long he keeps a grudge or a kindness, how he speaks to you, and what he wants next. Nothing new is rolled: his nature
 // is read from his traits (a man with no telling trait has a fixed nature of his own, from his id), and his memories are
 // the reasons already kept with his opinion (util.ts opMods), the great ones written down with their year before they fade.
+import { hourOf } from './horaMagni';
 import { TONGUES } from '../data/tongues';
 import type { GameState, OpinionMod, Person } from './types';
 import { OFFICES } from '../data/offices';
@@ -135,6 +136,8 @@ export const bandOf = (p: Person): Band => (p.opinion >= 25 ? 'friend' : p.opini
  *  Nothing for the player's own house, whose voices are their own (familyVoices.ts), a child, an exile or Caesar. */
 export function saysText(s: GameState, p: Person): string | undefined {
   if (!p.alive || p.exiled || p.id === s.princepsId || p.familyId === s.playerFamilyId || p.id === s.people[s.playerId]?.spouseId || s.year - p.birthYear < 16) return undefined;
+  const hour = hourOf(s, p); // what is new with him comes before what he is always like (R729)
+  if (hour) return hour;
   const his = magnusSays(s, p, { friend: 0, plain: 1, foe: 2 }[bandOf(p)] as 0 | 1 | 2); // a great man whom you followed has words of his own (R576)
   if (his) return his;
   const n = natureOf(p);

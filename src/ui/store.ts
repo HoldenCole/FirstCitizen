@@ -171,6 +171,8 @@ class Store {
   marks: Record<string, { good: boolean; mk: string }> = {};
   /** The person whose character window is open. */
   personId?: string;
+  /** the window of his own plot stands open (ui/plotGame.tsx) */
+  plot = false;
   /** The zoomed-in map that is open. */
   mapView?: MapView;
   vote: 'for' | 'against' | 'abstain' | 'unset' = 'unset'; // unset: no choice made (a promised vote is then cast)
@@ -393,7 +395,7 @@ class Store {
   }
   /** Notes wait while something needs an answer or a result is being read, and their time runs only once they are seen. */
   get notesWait(): boolean {
-    return !!this.question || !!this.turned || !!this.game && (!!this.lastResult || !!this.stageSaid?.ended || !!this.fieldEnd || !!this.oratioEnd || !!this.game.oratio || !!this.game.circus?.day || !!this.game.gameOver || this.game.pending.length > 0);
+    return !!this.question || !!this.turned || !!this.game && (!!this.lastResult || !!this.stageSaid?.ended || !!this.fieldEnd || !!this.oratioEnd || !!this.game.oratio || !!this.game.circus?.day || this.plot || !!this.game.gameOver || this.game.pending.length > 0);
   }
   dismiss(id: number) {
     if (!this.toasts.some((t) => t.id === id)) return;

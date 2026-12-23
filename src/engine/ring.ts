@@ -4,6 +4,7 @@
 // of its own is small: a greeting in the street, a match, a child's schooling, the choice of an heir (family.ts does the
 // work), and what the city has this month and not the next (engine/occasio.ts).
 // Pure: reading it throws no dice.
+import { doorOf, goIn } from './ianuae';
 import type { GameState, Person, StatKey } from './types';
 import { ACTIONS, actionBlocked, actionDesc, actionName, actionShown, type ActionArgSpec, type ActionDef } from './actions';
 import { DECISIONS, decisionBlocked, decisionDesc, decisionKind, decisionName, decisionVisible, MOVED_ACTIONS, type DecisionDef } from './decisions';
@@ -19,6 +20,9 @@ import { isVestal } from './householdState';
 import { gladHand, occasionAt, occasionOdds, takeOccasion, canGreet, greetOdds, type Occasion } from './occasio';
 import { ownClassMatches } from './ownClass';
 import { placeOf } from './place';
+import { aimsFor, beginPlot, canPlot, plotBar, plotNow, plotName, type Aim } from './machinae';
+import { canDig, dig, digBar, missed, sources, useBar, useHold, usesOf, type Source, type Use } from './indagatio';
+import { capital, dirtW, holdName } from './indicia';
 import { rivals } from './rivalState';
 import { patron } from './tiroPatronus';
 import { age, fullName, houseHasMasks, isPrinceps, log, player, shortName, STAT_KEYS, STAT_NAMES, WED_AGE } from './util';
@@ -183,7 +187,7 @@ function forHim(s: GameState, p: Person): string[] {
   if (p.id === currentHeir(s)?.id) out.push('groom_heir', 'hand_over');
   if (p.id === s.princepsId) out.push('court_salutatio', 'petition_post', 'latus_clavus', 'strenae');
   if (p.id === s.player.staffPost?.governorId) out.push('staff_duty');
-  if (p.id === nemesisHead(s)?.id) out.push('feud_reconcile', 'feud_terms', 'feud_dirt');
+  if (p.id === nemesisHead(s)?.id) out.push('feud_reconcile', 'feud_terms');
   const riv = rivals(s).find((r) => r.famId === p.familyId);
   if (riv && s.families[p.familyId]?.headId === p.id) out.push('treat_rival');
   return out;
@@ -207,6 +211,15 @@ const ofHouse = (s: GameState, p: Person): boolean => p.familyId === s.playerFam
 function ownDeeds(s: GameState, p: Person): Deed[] {
   const out: Deed[] = [], a = age(s, p), own = (id: string, name: string, x: Partial<Deed>): void => { out.push({ ...none, kind: 'own', id, name, why: null, about: '', of: p.id, ...x }); };
   if (canGreet(s, p)) own('greet', 'Greet him by name', { odds: greetOdds(s, p), about: 'His opinion +3. One man a month, and it costs no action.', why: s.pending.length ? busy(s, 0) : null, arg: p.id });
+  if (!ofHouse(s, p) && !isWard(s)) {
+    for (const o of doorOf(s, p.id)) own('door', o.door.name, { ap: 1, arg: o.door.id, about: `${o.door.news}. ${o.left === 1 ? 'The last month for it' : `${o.left} months left`}.`, why: o.why ?? busy(s, 1) }); // (ianuae.ts)
+    // his own plot, and what he holds against him (machinae.ts, indicia.ts, R729)
+    const here = !player(s).exiled && !isFar(s), on = plotNow(s);
+    if (on?.who === p.id) own('plot_go', plotName(s, on), { about: 'Your plot, as it stands.', arg: p.id, why: s.pending.length ? busy(s, 0) : null });
+    else if (canPlot(s, p)) own('plot', 'Work on him', { pick: true, about: 'A plot of your own: four months, one deed a month.', why: plotBar(s, p) ?? (s.pending.length ? busy(s, 0) : null) });
+    if (here && dirtW(s, p)) own('use', `Use ${holdName(s, p)}`, { ap: 1, pick: true, about: `You hold ${holdName(s, p)}.`, why: useBar(s) ?? busy(s, 1) });
+    if (here && canDig(s, p) && dirtW(s, p) < 3) own('dig', dirtW(s, p) ? 'Dig deeper' : 'Dig for what he hides', { ap: 1, pick: true, about: missed(s, p) ? 'You know now where to look.' : 'A word, then a witness, then the thing itself.', why: digBar(s, p) ?? busy(s, 1) });
+  }
   if (!ofHouse(s, p) || isWard(s)) return out;
   if (canMarry(s, p) && !p.betrothedTo) { const bar = matchBar(s, p.id); own('match', p.id === s.playerId ? 'Seek a wife' : 'Arrange a marriage', { ap: 1, pick: true, why: busy(s, 1) ?? bar, about: 'An alliance with another house.' }); }
   if (p.id === s.playerId) return out;
@@ -229,7 +242,7 @@ export function deedsFor(s: GameState, id: string, house: House = myHouse(s)): D
     const name = x.kind === 'act' ? nearName(x.a.id, p) ?? base.name : base.name;
     out.push({ ...base, name: hits[0].value === p.familyId ? `${name}: his house` : name, why: shut ?? (free.length ? null : hits[0].disabled ?? null), odds: one && !shut ? chanceOf(x, s, hits[0].value) : undefined, about: one ? hits[0].detail || base.about : base.about, of: p.id, ...(one ? { arg: hits[0].value, pick: false } : { pick: true }) });
   }
-  const first = cold ? COLD : WARM, at = (d: Deed): number => { if (d.kind === 'own') return d.id === 'greet' ? (cold ? 3.5 : 5.5) : 4.5; const i = first.indexOf(d.id); return i < 0 ? 40 : i; };
+  const first = cold ? COLD : WARM, at = (d: Deed): number => { if (d.kind === 'own') return d.id === 'greet' ? (cold ? 3.5 : 5.5) : d.id === 'door' ? -2 : d.id === 'plot_go' ? -1 : d.id === 'use' ? 0.5 : d.id === 'plot' ? (cold ? 0.6 : 5.6) : d.id === 'dig' ? (cold ? 0.7 : 7.5) : 4.5; const i = first.indexOf(d.id); return i < 0 ? 40 : i; };
   return out.map((d, i) => ({ d, i })).sort((a, b) => Number(!!a.d.why) - Number(!!b.d.why) || at(a.d) - at(b.d) || a.i - b.i).map((y) => y.d);
 }
 const chanceOf = (x: Def, s: GameState, arg: string): number | undefined => { const o = x.a.odds?.(s, arg); return o !== undefined && o >= 0 ? o : undefined; };
@@ -244,6 +257,9 @@ export function choicesOf(s: GameState, d: Deed): Choice[] {
 }
 function ownChoices(s: GameState, d: Deed): Choice[] {
   const p = s.people[d.of ?? '']; if (!p) return [];
+  if (d.id === 'plot') return aimsFor(s, p).map((a): Choice => ({ value: a.aim, label: a.name, detail: a.gain, why: null }));
+  if (d.id === 'dig') return sources(s, p).map((x): Choice => ({ value: x.k, label: x.name, detail: x.say, why: s.player.money < x.cost ? 'Not enough money' : null, odds: x.odds, cost: x.cost }));
+  if (d.id === 'use') return usesOf(s, p).map((x): Choice => ({ value: x.k, label: x.name, detail: x.say, why: null, odds: x.odds }));
   if (d.id === 'match') return [...ownClassMatches(s, p.id), ...marriageCandidates(s, p.id)].map((m): Choice => ({ value: m.person.id, who: m.person.id, label: `${fullName(m.person)}, ${age(s, m.person)}`, detail: [m.station ?? '', p.gender === 'm' && m.dowry ? `Dowry ${m.dowry.toLocaleString('en-US')}` : ''].filter(Boolean).join('. '), odds: m.acceptChance, why: refusedLately(s, m.person.id) }))
     .sort((a, b) => Number(!!a.why) - Number(!!b.why) || worth(s, b) - worth(s, a));
   if (d.id === 'teach') return [...STAT_KEYS.map((k): Choice => ({ value: k, label: STAT_NAMES[k], detail: p.education === k ? 'As now' : '', why: null })), { value: '', label: 'A bit of everything', detail: '', why: null }];
@@ -261,6 +277,10 @@ export function takeOwn(s: GameState, d: Deed, arg = d.arg): string {
   if (d.id === 'occasion') return takeOccasion(s);
   if (!p?.alive) return '';
   if (d.id === 'greet') return canGreet(s, p) ? gladHand(s, p) : '';
+  if (d.id === 'door') return arg ? goIn(s, arg) : '';
+  if (d.id === 'plot') return arg ? beginPlot(s, p, arg as Aim) : '';
+  if (d.id === 'use') { if (!arg || busy(s, 1)) return busy(s, 1) ?? ''; const t = useHold(s, p, arg as Use); log(s, t, 'politics'); return t; }
+  if (d.id === 'dig') { if (!arg || busy(s, 1) || digBar(s, p)) return busy(s, 1) ?? digBar(s, p) ?? ''; s.player.actionsLeft--; const t = dig(s, p, arg as Source); log(s, t, 'politics'); return capital(t); }
   if (d.id === 'match') {
     if (s.player.actionsLeft < 1 || s.pending.length || !arg) return busy(s, 1) ?? '';
     s.player.actionsLeft--;

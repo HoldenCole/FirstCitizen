@@ -1,6 +1,7 @@
 // The page of a person, opened by any name or portrait. A man's own: who he is, what he wants, what he has lived through, his
 // people. Another's: what you can do with him (the actions and decisions aimed at a person, gathered in one place), then what
 // is between you, each memory once.
+import { dirtW, holdName } from '../engine/indicia';
 import { BENT_TIP, bentWord, calledWords } from '../engine/moresState';
 import { vowLine } from '../engine/propositumState';
 import { keepsText, likeText, saysText, wantText } from '../engine/natura';
@@ -109,6 +110,7 @@ function Between({ s, p }: { s: GameState; p: Person }) {
     <section class="who-part">
       <h3>Between the two of you</h3>
       {says && <p class="says">“{says}”</p>}
+      {dirtW(s, p) > 0 && <p>You hold {holdName(s, p)}.</p>}
       {near?.lines.map((l, i) => <p key={i}>{l}</p>)}
       {list.length > 0 ? <ul class="who-mem">{list.map((m, i) => <li key={i} class={m.v === undefined ? 'past' : ''}><i>{m.y !== undefined ? yearLabel(m.y) : ''}</i><span>{m.t}{m.to && m.to !== s.playerId && s.people[m.to] ? `, when ${shortName(s.people[m.to])} was the head of your house` : ''}</span><b class={(m.v ?? 0) >= 0 ? 'good' : 'bad'}>{m.v === undefined ? '' : signed(m.v)}</b></li>)}</ul>
         : <p class="muted">{she ? 'She' : 'He'} has no particular feeling about you.</p>}

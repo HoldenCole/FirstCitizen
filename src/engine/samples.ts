@@ -6,16 +6,21 @@ import type { GameState } from './types';
 import { beginBattle } from './battle';
 import { setColour } from './circus';
 import { KNOWN, openCircus, stable } from './quadrigae';
+import { addBond } from './bonds';
+import { hold } from './indicia';
+import { beginPlot } from './machinae';
+import { inRomeNow } from './presence';
 import { giveCommand } from './military';
 import { age, player } from './util';
 
-export type SampleId = 'acies' | 'ranks' | 'curia' | 'court' | 'contio' | 'circus';
+export type SampleId = 'acies' | 'ranks' | 'curia' | 'court' | 'contio' | 'circus' | 'plot';
 export const SAMPLES: readonly { id: SampleId; name: string; say: string }[] = [
   { id: 'acies', name: 'The battle', say: 'command two legions against Hannibal' },
   { id: 'ranks', name: 'The front rank', say: 'one shield in the line, in Spain' },
   { id: 'curia', name: 'The Senate', say: 'win three hundred men for the land law' },
   { id: 'court', name: 'The court', say: 'fifty jurors, and your name at stake' },
   { id: 'circus', name: 'The Circus', say: 'four teams, seven laps, and your money' },
+  { id: 'plot', name: 'A plot of yours', say: 'four months to ruin a man, or be found out' },
   { id: 'contio', name: 'The Rostra', say: 'ask the crowd for the praetorship' },
 ];
 
@@ -68,6 +73,12 @@ export function sampleGame(id: SampleId, seed: number): GameState | undefined {
   s.stats.monthsPlayed = 60;
   const foe = Object.values(s.people).find((p) => p.alive && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId);
   if (!foe) return undefined;
+  if (id === 'plot') {
+    foe.opinion = -40; pc.traits = ['deceitful']; hold(s, foe, 2);
+    const f = Object.values(s.people).find((p) => p.alive && p.senator && p.gender === 'm' && p.familyId !== foe.familyId && p.familyId !== s.playerFamilyId && inRomeNow(s, p));
+    if (f) { f.opinion = 50; addBond(s, 'amicitia', f.id, 'the year you served together'); }
+    return beginPlot(s, foe, 'ruin') ? s : undefined;
+  }
   if (id === 'court') {
     scheduleTrial(s, { charge: 'repetundae', prosecutorId: foe.id, defendantId: s.playerId, playerRole: 'defendant', strength: 0.5 });
     const t = s.player.trial!;

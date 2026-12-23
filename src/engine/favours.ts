@@ -9,6 +9,7 @@ import type { GameState } from './types';
 import { ACTIONS } from './actions';
 import { EVENTS, type EventDef } from './events';
 import { howOf, list, stillAbout, type Acquaintance } from './acquaintances';
+import { holdHouse } from './indicia';
 import { chance, pick } from './rng';
 import { gentes, log, player } from './util';
 import { senateChooses } from './elections';
@@ -35,7 +36,7 @@ const ASKS: Record<Acquaintance['kind'], Ask> = {
       return `${a.name} brings forty old soldiers to the Campus to vote for you (+3 at the election)`;
     } },
   informer: { label: 'find something on your rival', detail: () => 'Letters against the head of a rival house, to read at a trial', ok: (s) => (rivals(s).length ? null : 'You have no rival house.'),
-    grant: (s, a) => { const r = pick(s, rivals(s)); s.sflags.dirtOn = r.famId; return `${a.name} brings you letters that would ruin a man ${s.families[r.famId] ? `of the ${gentes(s.families[r.famId].nomen)}` : 'of a rival house'}, if you accuse him`; } },
+    grant: (s, a) => { const r = pick(s, rivals(s)); holdHouse(s, r.famId); return `${a.name} brings you letters that would ruin a man ${s.families[r.famId] ? `of the ${gentes(s.families[r.famId].nomen)}` : 'of a rival house'}, if you accuse him`; } },
 };
 
 ACTIONS.push({

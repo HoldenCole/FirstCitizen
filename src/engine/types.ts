@@ -848,6 +848,9 @@ export interface Oratio {
 }
 
 export interface GameState {
+  /** what you hold against whom (engine/indicia.ts), and the plot you have begun (engine/machinae.ts, R729) */
+  indicia?: import('./indicia').Indicia;
+  machinae?: import('./machinae').Machinae;
   /** the drivers of the Circus, what is known of them, and the race day that is open (engine/quadrigae.ts, R723) */
   circus?: import('./quadrigae').Stable;
   /** the player plays the games of the city himself: the windows that told them give way (set by the screen from his settings) */

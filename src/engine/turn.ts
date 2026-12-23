@@ -121,6 +121,9 @@ import { familyVoicesMonthly } from './familyVoices';
 import { pontifexMonthly } from './pontifex';
 import { creditorsMonthly } from './creditors';
 import { courtsEveMonthly } from './courtsEve';
+import { indiciaMonthly } from './indicia';
+import { machinaeMonthly } from './machinae';
+import { ianuaeMonthly } from './ianuae';
 import { favoursMonthly } from './favours';
 import { kingsMonthly } from './kings';
 import { regiiMonthly } from './regii';
@@ -878,6 +881,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   queue.sweep();
   feudMonthly(s);
   courtMonthly(s);
+  indiciaMonthly(s); machinaeMonthly(s); ianuaeMonthly(s); // what he holds against others, and his own plot (R729)
   coniuratioMonthly(s); // the plot he has joined goes on by its own clock (R545e)
   courtiersMonthly(s);
   checkAchievements(s);

@@ -14,7 +14,8 @@ import type { GameState, Person, StatKey } from './types';
 import { OFFICES } from '../data/offices';
 import { LAST_BILL, LAWS, lawOfAge, repealable } from '../data/laws';
 import { eraFactionWords, factionName, imperialNames } from './factionNames';
-import { remember } from './rivalState';
+import { headHere, headOf, remember } from './rivalState';
+import { dirtW, holdHouse } from './indicia';
 import { notBroughtYet } from './libertusState';
 import { chance, clamp, rand, randInt, pick } from './rng';
 import { clericHouse } from '../data/contemporaries';
@@ -442,8 +443,8 @@ export const ACTIONS: ActionDef[] = [
       const inf = salonInfluence(sp);
       const lines = [`${shortName(sp)} hosts the wives of the great. ${fx.influence(s, inf)}`];
       if (rand(s) < salonSecretChance(sp)) {
-        if (s.sflags.nemesis && s.sflags.dirtOn !== s.sflags.nemesis) {
-          s.sflags.dirtOn = s.sflags.nemesis;
+        if (s.sflags.nemesis && dirtW(s, headHere(s, s.sflags.nemesis) ?? headOf(s, s.families[s.sflags.nemesis])) < 3) {
+          holdHouse(s, s.sflags.nemesis);
           lines.push(`Over the honey cakes she learns where the ${gentes(s.families[s.sflags.nemesis].nomen)} hide their money. You now have evidence against them.`);
         } else {
           const f = (['optimates', 'moderates', 'populares'] as const)[randInt(s, 0, 2)];

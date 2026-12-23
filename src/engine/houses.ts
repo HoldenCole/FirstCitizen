@@ -1,5 +1,7 @@
 // The great houses as actors: ancestral expectations on the player's house, and feuds with
 // rival houses that scheme against the player month by month.
+import { dirtW, holdHouse } from './indicia';
+import { dig, digBar, missed } from './indagatio';
 import { isFreedman } from './libertusState';
 import type { Family, GameState, Person } from './types';
 import { headHere, headOf } from './rivalState';
@@ -148,6 +150,8 @@ export function makePeace(s: GameState, famId: string): void {
   if (s.sflags.nemesis === famId) { delete s.sflags.nemesis; s.flags.feudPeace = 1; log(s, `The feud with the ${gentes(f.nomen)} is laid to rest.`, 'good'); }
 }
 
+/** Whom the digging is about: the head of the house, if he is in Rome. */
+const digMan = (s: GameState): Person | undefined => { const f = nemesis(s); return f && (headHere(s, f.id) ?? headOf(s, f)); };
 export function dirtChance(s: GameState): number {
   return clamp(0.2 + stat(player(s), 'intrigue') * 0.035, 0.05, 0.9);
 }
@@ -223,7 +227,7 @@ const HOUSE_EVENTS: Record<string, EventDef> = {
     text: (s, c) => `Your steward has caught a household slave copying your letters. Under questioning he admits the ${famName(s, c)} paid him.`,
     options: [
       { label: 'Feed him false letters and send him back.', hint: (s) => `${STAT_NAMES.intrigue} check ${pct(fx.checkChance(s, 'intrigue', 10))}: evidence for a prosecution of their head, influence +4; otherwise he runs with your secrets (bribery and extortion exposure +10 each)`, effect: (s, c) => {
-        if (fx.roll(s, fx.checkChance(s, 'intrigue', 10))) { s.sflags.dirtOn = String(c.fam); return `They swallow every word. And his report back tells you a great deal about THEM: you have evidence for a prosecution. ${fx.influence(s, 4)}`; }
+        if (fx.roll(s, fx.checkChance(s, 'intrigue', 10))) { holdHouse(s, String(c.fam)); return `They swallow every word. And his report back tells you a great deal about THEM: you have evidence for a prosecution. ${fx.influence(s, 4)}`; }
         s.player.bribeRisk += 10; s.player.repetundaeRisk += 10;
         return 'He sees through it, and runs. Your enemies now know your secrets (prosecution risk up).';
       } },
@@ -321,21 +325,10 @@ ACTIONS.push(
   },
   {
     id: 'feud_dirt', name: 'Dig for Dirt', category: 'law',
-    desc: 'Set your informants on the rival house: bribed freedmen, old account books, angry provincials. Evidence makes a prosecution of one of them far likelier to succeed.',
+    desc: 'Set your informants on the head of the rival house. What they find is yours to hold, and grows: a word, a witness, the thing itself. Use it in court, in the Senate, or on him.',
     visible: (s) => !!nemesis(s),
-    blocked: (s) => (s.sflags.dirtOn === s.sflags.nemesis ? 'You already have evidence against them.' : null),
-    odds: (s) => dirtChance(s),
-    run: (s) => {
-      const f = nemesis(s)!;
-      if (rand(s) < dirtChance(s)) {
-        s.sflags.dirtOn = f.id;
-        return `Your informants come back with a ledger of bribes taken. Prosecute any of the ${gentes(f.nomen)} ${age(s, player(s)) < 20 ? 'when you are 20 and may bring a charge' : 'now'} and the court will listen.`;
-      }
-      if (chance(s, 0.3)) {
-        addRelation(s, f.id, -8);
-        return `Your man is caught bribing their steward. The ${gentes(f.nomen)} are enraged. (Relation −8)`;
-      }
-      return 'Nothing useful this month.';
-    },
+    blocked: (s) => { const h = digMan(s); return !h ? 'Their head is not in Rome.' : dirtW(s, h) >= 3 ? 'You already have evidence against them.' : digBar(s, h); },
+    odds: (s) => { const h = digMan(s); return h && missed(s, h) ? 1 : dirtChance(s); },
+    run: (s) => { const h = digMan(s); return h ? dig(s, h, 'slaves', missed(s, h) ? 1 : dirtChance(s)) : ''; },
   },
 );
