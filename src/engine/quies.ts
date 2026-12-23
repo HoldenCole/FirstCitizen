@@ -9,10 +9,10 @@ import { EVENTS, optionLabel, reading, resolveEvent } from './events';
 import { stageAsk } from './stage';
 import { absMonth } from './courts';
 import { rulerWords } from './rulerWords';
-import { log, player } from './util';
+import { player } from './util';
 import { ROLES as SEASON_ROLES } from './season';
 import { homeMonths } from './homeScenes';
-import { heartOf, knownShare, sentenceKeys, SHORT, wordCount } from './brevis';
+import { heartOf, knownShare, sentenceKeys, sentences, SHORT, wordCount } from './brevis';
 import { BREVIS } from '../data/brevis';
 import { BREVIS_MORE } from '../data/brevisMore';
 import { BREVIS_TERTIA } from '../data/brevisTertia';
@@ -34,7 +34,7 @@ export function weightOf(s: GameState, pe: PendingEvent): Weight {
 
 /** The months between what came last and the next small thing, or the next step of a story; and the most in a year. */
 const REST = { small: 3, kept: 2 }, YEAR = { small: 6, kept: 8 };
-const KEEP = 3, KEEP_FOR = 9;
+const KEEP = 6, KEEP_FOR = 14;
 /** The story a scene belongs to: the first word of its name, or the first two where one word covers many. */
 const storyOf = (id: string): string => id.split('_').slice(0, /^(hg|hwc|clades|aevi|prim|child|servus|uxor|novicius|comes)_/.test(id) ? 2 : 1).join('_');
 
@@ -78,32 +78,82 @@ export function usualAnswer(s: GameState, pe: PendingEvent): number | undefined 
   return at.sort((a, b) => b.v - a.v || a.i - b.i)[0]?.i;
 }
 
+/** More money than this is his to spend or to refuse. */
+export const TRIFLE = 60;
+/** The house itself: its masks, its land, its dead and its blood. */
+const OF_THE_HOUSE = /\b(?:masks?|ancest\w+|forefathers?|grandfathers?|great-uncle|dowry|heirs?|inherit\w*|your (?:father|mother|wife|husband|son|daughter|brother|sister|child|children|boy|girl|farm|land|fields?|estate|vineyard|nurse|friend|patron|guest-friend)(?:'s|s)?)\b/i;
+/** The people who are his: his blood and hers, his household, whoever is his friend or his enemy. */
+function hisOwn(s: GameState, id: string): boolean {
+  const p = s.people[id], me = player(s);
+  return !!p && id !== s.playerId && (p.familyId === s.playerFamilyId || p.id === me.spouseId || p.id === me.betrothedTo || me.childrenIds.includes(id) || Math.abs(p.opinion) >= 25 || !!s.player.bonds?.some((b) => b.pid === id) || !!s.player.friends?.includes(id));
+}
+const judged = new WeakMap<PendingEvent, { at: number; his: boolean }>();
+/** Is it his alone to answer (R728)? It has a sequel, or costs or brings more than a trifle, or touches his family, his
+ *  masks, his land or somebody who is his. Every open answer is tried on a copy of the game, and what it changed is looked at. */
+export function hisToAnswer(s: GameState, pe: PendingEvent): boolean {
+  const at = s.stats.monthsPlayed, had = judged.get(pe); if (had?.at === at) return had.his;
+  const his = tried(s, pe); judged.set(pe, { at, his }); return his;
+}
+function tried(s: GameState, pe: PendingEvent): boolean {
+  const ev = EVENTS[pe.eventId]; if (!ev) return false;
+  if (ev.options.filter((o) => !o.hidden?.(s, pe.ctx)).length < 2) return false; // news: there is nothing to choose
+  if (/^pestilence$/.test(pe.eventId) || Object.values(pe.ctx).some((v) => typeof v === 'string' && hisOwn(s, v))) return true;
+  const open = ev.options.map((o, i) => ({ o, i })).filter(({ o }) => !o.hidden?.(s, pe.ctx) && !o.blocked?.(s, pe.ctx));
+  if (open.length > 1 && OF_THE_HOUSE.test(`${ev.title(s, pe.ctx)} ${ev.text(s, pe.ctx)} ${open.map(({ o }) => optionLabel(s, o, pe.ctx)).join(' ')}`)) return true;
+  const plain = JSON.stringify({ ...s, pending: [pe], quies: undefined, log: [], annals: undefined, noted: s.noted?.slice(-20) });
+  // what is still to come of it, and what is his, as one line of text
+  const his = (g: GameState): string => { const p = g.player; return JSON.stringify([g.held?.length ?? 0, g.arcs, p.arcs, p.echoes, p.properties, p.trial, p.debts, p.loans, p.bonds, p.household?.length, p.friends, p.ambition, p.candidacy, p.post, p.staffPost, p.ventures?.length]); };
+  const was = his(JSON.parse(plain) as GameState);
+  return open.some(({ i }) => {
+    const g = JSON.parse(plain) as GameState;
+    try { resolveEvent(g, i); } catch { return true; }
+    const a = s.player, b = g.player;
+    return g.gameOver !== s.gameOver || g.pending.length > 0 || his(g) !== was || Math.abs(b.money - a.money) > TRIFLE || Math.abs(b.clients - a.clients) > 5
+      || Object.keys(g.people).length !== Object.keys(s.people).length || Object.values(g.people).some((p) => { const q = s.people[p.id]; return p.alive !== q.alive || p.spouseId !== q.spouseId || Math.abs(p.opinion - q.opinion) >= 1 && hisOwn(s, p.id); });
+  });
+}
+
 const FIGURE = /(?:dignitas|popularity|influence|clients|stress|health|pietas|merit in your post|his opinion|her opinion)\s*[+−]\d+|[+−][\d,]+ (?:denarii|quadrigati|solidi)/gi;
-/** One line for the log: what it was, and what changed. */
-const lineOf = (title: string, out: string, abroad = false): string => { const f = [...new Set([...out.matchAll(FIGURE)].map((m) => m[0]))].slice(0, 3); return `${title}: ${abroad ? 'you had it from others' : 'your household saw to it'}${f.length ? ` (${f.join(', ')})` : ''}.`; };
+/** The answer that was given, in a few words of its own: its first sentence, or as much of it as one breath holds. */
+function givenAs(label: string): string {
+  const one = (sentences(label)[0] ?? label).replace(/["“”.]/g, '').trim(), parts = one.split(/[,:;] /);
+  let out = parts[0]; for (const p of parts.slice(1)) { if (wordCount(`${out} ${p}`) > 11) break; out += `, ${p}`; }
+  const w = out.split(' '); return (w.length > 12 ? w.slice(0, 12).join(' ') + '…' : out).replace(/[,;:]$/, '');
+}
+/** One line for the log: what it was, what the household chose for him, and what changed (R728). */
+const lineOf = (title: string, chose: string, out: string, abroad = false): string => { const f = [...new Set([...out.matchAll(FIGURE)].map((m) => m[0]))].slice(0, 3); return `${title}: ${abroad ? 'you had it from others' : 'your household saw to it'}${chose ? `. ${chose.charAt(0).toUpperCase()}${chose.slice(1)}` : ''}${f.length ? ` (${f.join(', ')})` : ''}.`; };
 
 /** It takes its usual course, without a window. Something that can only be answered at a price is let go. */
 export function settle(s: GameState, pe: PendingEvent, as?: number): void {
   const i = s.pending.indexOf(pe); if (i >= 0) s.pending.splice(i, 1);
   const ev = EVENTS[pe.eventId], stands = !!ev && (!ev.valid || ev.valid(s, pe.ctx)), opt = stands ? as ?? usualAnswer(s, pe) : undefined;
-  if (opt === undefined) { if (stands && weightOf(s, pe) === 'kept') log(s, `${rulerWords(s, ev.title(s, pe.ctx))}: you gave no answer, and it was let go.`); return; }
+  if (opt === undefined) return;
   const title = rulerWords(s, ev.title(s, pe.ctx)), others = s.pending, lines = s.log.length, seen = s.quies;
+  const chose = ev.options.length > 1 ? givenAs(rulerWords(s, optionLabel(s, ev.options[opt], pe.ctx))) : '';
   s.pending = [pe];
   delete s.quies; // nobody reads it
   const out = resolveEvent(s, opt);
   if (seen) s.quies = seen;
   // the line that the answer wrote says in full what he never saw: one short line stands for it
   const l = s.log.slice(lines).find((x) => x.text.startsWith(`${title}: `));
-  if (l) { l.text = lineOf(title, out, !!ev.arc); if (!l.text.includes('(') && !ev.arc) s.log = s.log.filter((x) => x !== l); }
+  if (l) { l.text = lineOf(title, chose, out, !!ev.arc); if (!chose && !l.text.includes('(') && !ev.arc) s.log = s.log.filter((x) => x !== l); }
   s.pending = [...others, ...s.pending.filter((p) => p !== pe && weightOf(s, p) !== 'small')];
 }
-/** It waits for a month with room in it. */
-export function keepBack(s: GameState, pe: PendingEvent): void {
-  s.pending = s.pending.filter((p) => p !== pe);
+/** It does not come up: nothing is given, sold or promised in his name, so there is nothing to tell. */
+function letGo(s: GameState, pe: PendingEvent): void { const i = s.pending.indexOf(pe); if (i >= 0) s.pending.splice(i, 1); }
+/** It waits for a month with room in it. False: as many wait already as he can keep in his head, and he must be asked. */
+export function keepBack(s: GameState, pe: PendingEvent): boolean {
   const mine = (s.held ?? []).filter((h) => h.quiet);
-  if (mine.some((h) => h.eventId === pe.eventId)) return;
-  if (mine.length >= KEEP) { s.pending.push(pe); settle(s, pe); return; }
+  if (mine.length >= KEEP && !mine.some((h) => h.eventId === pe.eventId)) {
+    // a story takes the place of a small thing that waits: that one is not answered by anybody
+    const small = weightOf(s, pe) === 'kept' ? mine.find((h) => weightOf(s, h) === 'small') : undefined;
+    if (!small) { if (hisToAnswer(s, pe)) return false; settle(s, pe); return true; }
+    s.held = s.held!.filter((h) => h !== small);
+  }
+  s.pending = s.pending.filter((p) => p !== pe);
+  if (mine.some((h) => h.eventId === pe.eventId)) return true;
   s.held = [...(s.held ?? []), { ...pe, quiet: 1, until: s.stats.monthsPlayed + KEEP_FOR, men: Object.values(pe.ctx).filter((v): v is string => typeof v === 'string' && !!s.people[v]?.alive) }];
+  return true;
 }
 
 /** Days that come round and ask the same thing in the same words: once he has read them they go as they went. The post he
@@ -143,16 +193,19 @@ export function keepPace(s: GameState): void {
   const last = q.at.length ? now - q.at[q.at.length - 1] : 99;
   const room = (w: 'small' | 'kept'): boolean => !open && last >= REST[w] && q.at.length < YEAR[w];
   for (const pe of s.pending.filter((p) => weightOf(s, p) === 'kept')) {
-    if (wordsKnown(s, pe)) settle(s, pe);
+    if (wordsKnown(s, pe) && !hisToAnswer(s, pe)) settle(s, pe);
     else if (passing ? !open && inStory(s, pe.eventId) : room('kept')) open = true;
-    else keepBack(s, pe);
+    else if (!keepBack(s, pe)) open = true;
   }
   for (const pe of s.pending.filter((p) => weightOf(s, p) === 'small')) {
-    const had = read(s)[pe.eventId];
-    if (!passing && room('small') && !(had && now - had.at < 24) && !wordsKnown(s, pe)) open = true;
-    else settle(s, pe);
+    const had = read(s)[pe.eventId], again = !!had && (now - had.at < 24 || wordsKnown(s, pe));
+    if (!passing && room('small') && !again) open = true;
+    else if (!hisToAnswer(s, pe)) settle(s, pe);
+    else if (again) letGo(s, pe); // he has been asked it before, in these words: it is not asked again, and nobody answers for him
+    else if (!passing && !open && last >= 3) open = true;
+    else if (!keepBack(s, pe)) letGo(s, pe);
   }
-  if (!open && !passing && room('kept')) release(s);
+  if (!open && !passing && room('kept') && last > REST.kept) release(s);
   if (s.pending.length) q.at.push(now);
 }
 /** A quiet month: the oldest of what was kept comes now, if it still stands. */

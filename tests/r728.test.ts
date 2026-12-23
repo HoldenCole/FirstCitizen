@@ -5,12 +5,13 @@ import { describe, expect, it } from 'vitest';
 import '../src/engine/game';
 import { EVENTS, optionLabel } from '../src/engine/events';
 import { rulerWords } from '../src/engine/rulerWords';
-import { byHand, setQuiet, shortText } from '../src/engine/quies';
+import { byHand, hisToAnswer, keepPace, setQuiet, shortText, TRIFLE } from '../src/engine/quies';
 import { heartOf, lacks, wordCount } from '../src/engine/brevis';
 import { VOICES } from '../src/data/voices';
 import { VOICES_NAMED } from '../src/data/voicesMore';
 import { MATTERS as MATTERS_KEPT, TOPICS, type Facts } from '../src/data/talk';
 import { COMITIA, type PostT } from '../src/data/lisPost';
+import type { GameState } from '../src/engine/types';
 import { build, type Recipe } from './fixtures/eventStates';
 
 const RECIPES = JSON.parse(readFileSync(new URL('./fixtures/allEvents.json', import.meta.url), 'utf8')) as Recipe[];
@@ -53,4 +54,31 @@ describe('the short telling and its answers', () => {
     const c = VOICES.find((v) => /What do they say in the Forum\?/.test(v.open))!;
     expect(heartOf(c.open, c.one.map((x) => x[0]))).toContain('What do they say in the Forum?');
   });
+});
+
+describe('R728: the household answers only for trifles', () => {
+  const all = RECIPES.filter((r) => EVENTS[r.id]);
+  const mine = (s: GameState) => { const p = s.player; return { money: p.money, clients: p.clients, homes: JSON.stringify(p.properties), owe: JSON.stringify([p.debts, p.loans, p.trial, p.bonds]), kin: Object.values(s.people).filter((x) => x.familyId === s.playerFamilyId).map((x) => `${x.id}${x.alive}${x.spouseId}`).join() }; };
+  /** a full house of waiting things, a window last month: the hardest month to be asked in */
+  const pressed = (r: Recipe, passing: boolean): GameState => {
+    const s = build(r); setQuiet(s, true); const now = s.year * 12 + s.month;
+    s.quies!.at = [now - 1]; if (passing) s.quies!.passing = 1;
+    s.held = Array.from({ length: 6 }, (_x, i) => ({ eventId: `filler_${i}`, ctx: {}, quiet: 1 as const, until: s.stats.monthsPlayed + 9, men: [] }));
+    return s;
+  };
+  it('never sells, pays, promises or gives a person of his for him, in any event', () => {
+    const bad: string[] = []; let settled = 0;
+    for (const r of all) for (const passing of [false, true]) {
+      const s = pressed(r, passing), pe = s.pending[0], title = rulerWords(s, EVENTS[r.id].title(s, pe.ctx)), lines = s.log.length;
+      if (EVENTS[r.id].arc || EVENTS[r.id].options.filter((o) => !o.hidden?.(s, pe.ctx)).length < 2) continue; // the days of others, and news
+      const his = hisToAnswer(s, pe), was = mine(s);
+      keepPace(s);
+      const is = mine(s), told = s.log.slice(lines).some((l) => l.text.startsWith(`${title}: `));
+      if (told) settled++;
+      if (Math.abs(is.money - was.money) > TRIFLE || Math.abs(is.clients - was.clients) > 5 || is.homes !== was.homes || is.owe !== was.owe || is.kin !== was.kin || (his && told)) bad.push(r.id);
+      if (told && !/saw to it\. \S/.test(s.log.slice(lines).find((l) => l.text.startsWith(`${title}: `))!.text)) bad.push(`${r.id}: choice not told`);
+    }
+    expect(bad).toEqual([]);
+    expect(settled).toBeGreaterThan(20);
+  }, 90_000);
 });

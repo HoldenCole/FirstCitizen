@@ -183,9 +183,13 @@ const OMEN_YES = ['The people agree: the gods mark you for greatness.', 'By even
 const OMEN_NO = ['People snigger.', 'Somebody at the back makes the noise of thunder with his lips.', '"Jupiter might have sent a letter," says a man with a basket, and he gets the laugh that you had wanted for the god.', 'They hear you out politely, and look at the sky, and then at you.'];
 const OMEN_IDLE = ['Nothing happens. The neighbours find something else to talk about.', 'Nothing comes of it. In a week you have forgotten what it was, and so has everyone else.', 'You step round it, and the day goes on, and is a day like another.', 'You say that it is weather. It is weather the next day as well.'];
 const lostSeed = (s: GameState, c: Ctx) => `${c.office}|${s.year}|${c.place}|${s.stats.electionsLost}`;
-const lostOpening = (s: GameState, c: Ctx) => steadyOpening(LOST_OPEN, s, c, 'lost', lostSeed(s, c));
+/** The openings of a defeat that this house has read, one bit each: none comes twice while another fits (R728). */
+const lostOpening = (s: GameState, c: Ctx): number => {
+  const read = s.flags.open_lost ?? 0, fits = LOST_OPEN.map((_o, i) => i).filter((i) => LOST_OPEN[i].ok?.(s, c) !== false), fresh = fits.filter((i) => !(read & (1 << i))), pool = fresh.length ? fresh : fits;
+  return pool.length ? pool[hashOf(lostSeed(s, c)) % pool.length] : 0;
+};
 /** Record the defeat's opening as shown, so the next defeat opens differently. Every election_lost effect calls it first. */
-const markLost = (s: GameState, c: Ctx) => { s.flags.open_lost = lostOpening(s, c); };
+const markLost = (s: GameState, c: Ctx) => { s.flags.open_lost = (s.flags.open_lost ?? 0) | (1 << lostOpening(s, c)); };
 
 // The trial's three beats. trial_day is queued by turn.ts, so its opening is a steady pick seeded by the trial and
 // recorded in nextBeat; the speech and the verdict are queued here, and roll their openings then. A civil suit is heard
