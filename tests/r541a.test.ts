@@ -52,7 +52,8 @@ describe('a game no one plays keeps to the record', () => {
           const years = [...DATED_LAWS.filter((d) => d.id === l.id && d.act === 'law').map((d) => d.year), ...(BEATS[l.id] ?? [])];
           say(FREE_LAWS.has(l.id) || l.id === 'lex_de_imperio' || years.includes(l.enactedYear), `${l.id} enacted in ${l.enactedYear}`);
         }
-        if (s.month !== entryMonth(s.year) + 1) continue; // the month after they enter office: April before 153 BC, February after
+        // the month after they enter office: April before 153 BC, February after; in 53 and 52 BC they came in July and August (R610)
+        if (s.month !== (({ [-53]: 7, [-52]: 8 } as Record<number, number>)[s.year] ?? entryMonth(s.year) + 1)) continue;
         // the consuls of the year, as the city names it
         const list = FASTI[s.year];
         const men = list.map((e) => readFasti(e).man).filter((x) => !!x).map((x) => `${x!.praenomen}|${x!.nomen}|${x!.cognomen ?? ''}`);

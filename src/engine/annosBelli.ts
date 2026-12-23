@@ -19,7 +19,7 @@ import { day, chain, inCity, scene } from './hingeDays';
 import { marked } from './hingeMarks';
 import { isFree } from './timeline';
 import type { GameState } from './types';
-import { player } from './util';
+import { log, player } from './util';
 
 /** The war of history: Cannae lost, and Hannibal still in Italy. */
 const warOn = (s: GameState): boolean => s.world.wars.some((w) => w.hist === 'hannibal') && s.sflags.hwc_hannibal_cannae === 'lost' && s.sflags.hwc_hannibal_zama === undefined && !s.flags.italiaRebel;
@@ -104,7 +104,7 @@ day({ id: 'pun_gone', at: [-203, 9], ready: warOn, scenes: (s) => (inCity(s) ? [
 
 // ————— the news of those years, wherever he is —————
 const word = (id: string, at: [number, number], text: string, ready: (s: GameState) => boolean = () => true): void =>
-  day({ id: `pun_n_${id}`, at, late: 2, ready: (s) => warOn(s) && ready(s), scenes: () => [], news: () => text });
+  day({ id: `pun_n_${id}`, at, late: 2, ready: (s) => warOn(s) && ready(s), scenes: () => [], after: (s) => log(s, text, 'war') });
 word('tarentum', [-212, 3], 'Tarentum has gone over to Hannibal. Young men of the town, whose friends had been thrown from the Rock at Rome, let him in at two gates by night. The Roman garrison still holds the citadel, over the harbour.');
 word('scipios', [-211, 8], 'Gnaeus Scipio has been killed in Spain on the twenty-ninth day after his brother Publius, when his Spanish allies took Punic money and went home. A Roman knight, Lucius Marcius, has gathered what is left of the two armies behind the Ebro.', (s) => dead(s, 'scipio_p'));
 word('gates', [-211, 5], 'Hannibal, to draw the legions away from Capua, has marched on Rome itself, camped by the Anio and ridden up to the Colline Gate. The legions stayed at Capua. After a few days he marched off again, to the far end of Italy.');
