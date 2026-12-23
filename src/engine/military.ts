@@ -688,7 +688,7 @@ export function fightBattle(s: GameState, tactic: Tactic, extra = 0, conduct: Co
   if (conduct.spent) for (const l of legions) l.strength = clamp(l.strength - conduct.spent, 0, 100);
   const losses = () => {
     const n = Math.round(legions.reduce((a, l, i) => a + before[i] - l.strength, 0) / legions.length);
-    return n > 0 ? ` Your legions lose ${n} men in a hundred on average (strength −${n}).` : '';
+    return n > 0 ? ` Your legions lose ${n} ${n === 1 ? 'man' : 'men'} in a hundred on average (strength −${n}).` : '';
   };
   // where it was fought, for the province map: the further the war has gone your way, the deeper into their country
   const ps = provState(s, war.province);

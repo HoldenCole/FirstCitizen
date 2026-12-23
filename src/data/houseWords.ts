@@ -6,12 +6,18 @@ import type { Swap } from './datedThings';
 export type Lack = 'atrium' | 'rooms' | 'steward' | 'slaves' | 'freedman' | 'secretary' | 'cook' | 'litter' | 'land' | 'clients';
 
 /** Any word here in a text sends it through the lists below (one quick test for every line the game shows). */
-export const HOUSE_NAMED = /\b(?:atrium|peristyle|stewards?|door-?keeper|porter|nomenclator|litter|secretary|bailiff|slaves?|freedm[ae]n|clients|cook|estates|stair|third floor|your (?:hall|villa|garden)|courtyard|stables?)\b/;
+export const HOUSE_NAMED = /\b(?:[Aa]trium|peristyle|stewards?|door-?keeper|porter|nomenclator|litter|secretary|bailiff|slaves?|freedm[ae]n|clients|cook|estates|stair|third floor|your (?:hall|villa|garden|porch|library)|courtyard|stables?|study|the (?:hall|garden|porch)|masks|mosaic|seven days)\b/;
 
 /** A quick test for the lines below. */
-export const FATHER_NAMED = /\b[Yy]our (?:grand)?(?:father|mother|brother)\b/;
+export const FATHER_NAMED = /\b[Yy]our (?:(?:grand)?(?:father|mother|brother)|family's friends|family is worth|aunt)\b/;
 /** Lines that give a man a father or a grandfather at Rome, told of one whose people never saw the city. */
 export const NO_FOREBEARS: Swap[] = [
+  [/\ba little wine for the Lares, as your father did\b/g, 'a little wine for the Lares, as you were first shown how to'],
+  [/\bYou are standing where your father stood, at the end of the gangway\b/g, 'You are standing at the end of the gangway, which nobody of your name has done before'],
+  [/\bHe has your father's hands\b/g, 'He has your hands'],
+  [/\bIt is gold, and it was your father's\b/g, 'It is gold, and it is the only gold you ever had'],
+  [/\byour grandfather threw away his shield, and bought another on the way home\b/g, 'you were caught once with another man\'s purse, and paid him to say nothing'],
+  [/\bIt was a present from your aunt\b/g, 'It cost you a month'],
   [/a case for it from your grandfather's time\b/g, 'a case for it from the last war'],
   [/\byour father had two years of it back, and showed people the coins\b/g, 'the baker had two years of it back once, and showed people the coins'],
   [/\band your grandfather ate with them\b/g, 'and the old owner ate with them'],
@@ -23,6 +29,12 @@ export const NO_FOREBEARS: Swap[] = [
   [/\bwhat your grandfather would have said\b/g, 'what a farmer would have said'],
   [/\ba consular who owes your father a favour\b/g, 'a consular who owes you a favour'],
   [/\byour grandfather, a mule, and an election\b/g, 'your village, a mule, and an election'],
+  [/\bYour grandfather could have told you what they looked like\. It was Sulla's time, and he had never got over it\./g, "The woman who sells you oil can tell you what they looked like. It was Sulla's time, and she lost a husband to one."],
+  [/\btrust your family's friends among the fathers\b/g, 'trust that nobody will come so far for one man'],
+  [/\bAn old friend of your father's has a word with the consul, and your name\b/g, 'The tribune you served under has a word with the consul, and your name'],
+  [/\bYour father's friends cannot help you\b/g, 'Nobody speaks for you'],
+  [/\bas his letters to your father always were\b/g, 'as his letters always are'],
+  [/\bA man of your family is worth that\b/g, 'You look like a man who has friends'],
   [/\bYour father said a Roman's word is his whole estate\b/g, "They say a Roman's word is his whole estate"],
   [/\bYour father used to say that a man\b/g, 'There is a saying that a man'],
 ];
@@ -64,6 +76,28 @@ export const HOUSE_SWAPS: { lack: Lack; swaps: Swap[] }[] = [
     [/\b(waits?|waiting|waited|stands?|standing) (among the clients |with [\w ]{1,30} )?in your atrium\b/g, '$1 $2in your front room'],
     [/\bin your atrium\b/g, 'in your front room'], [/\binto your atrium\b/g, 'into your front room'], [/\bto your atrium\b/g, 'to your door'], [/\bfrom your atrium\b/g, 'from your window'],
     ...yours('atrium', 'your front room'),
+    // the room where a great man keeps his papers (R611): another man has a table, or the end of one
+    [/\bnever sits in your study\. She says that it smells of ink\. Today she looks round for the chair\./g, 'never sits while you are at your accounts. She finds something to scrub. Today she dries her hands and looks round for the stool.'],
+    [/\bRetire to your study, away from the noise\b/g, 'Go up on the roof with a book, away from the noise'],
+    [/\bThe accounts come to your study in three chests\b/g, 'The accounts come to your door in three chests, and there is hardly room left to stand'],
+    [/\bsits in your study in its own chests and ledgers\b/g, 'sits beside your bed in its own chests and ledgers'],
+    [/\boutside your study\b/g, 'outside your door'], [/\b(comes|come|came) to your study\b/g, '$1 to your door'], [/\binto your study\b/g, 'into your room'], [/\bfinds you in the study\b/g, 'finds you by the door'],
+    [/\bthe hinge of the study\b/g, 'the hinge of the door'], ...yours('study', 'your room'),
+    [/\bA Dealer in the Atrium\b/g, 'A Dealer at the Door'],
+    [/\bwaits in the atrium: /g, 'waits on the step: '], [/\bwait for you in the atrium\b/g, 'wait for you in the street'],
+    [/\bstands at the back of the atrium while\b/g, 'stands at the back of the room while'], [/\bHe stands in the atrium with his stylus case\b/g, 'He stands inside the door with his stylus case'],
+    [/\bunshaven, and waits in the atrium\b/g, 'unshaven, and waits below in the street'], [/\bYou embrace him in the atrium, where the clients can see\b/g, 'You embrace him in the street, where everybody can see'],
+    [/\byou sit with him in the peristyle\b/g, 'you sit with him on the bench by the door'], [/\bThe will is read in the atrium before\b/g, 'The will is read by the hearth before'],
+    [/\bThe hall is very well swept\b/g, 'Nobody has to be asked to move up on the stair'],
+    [/\bthe atrium is full, and three parties\b/g, 'the street is full, and three parties'], [/\bThe tables run out of the atrium into the street\b/g, 'The tables run the whole length of the street'],
+    [/\bThe consuls' man is still standing in the hall, and has seen it\b/g, 'The consuls\' man is still standing in the doorway, and has seen it'],
+    [/\bstand about in the hall in good cloaks\b/g, 'stand about before your door in good cloaks'],
+    [/\bThere (are|were) forty people in the hall\b/g, 'There $1 people waiting at the door'], [/\bThere is nobody in the hall who does not know\b/g, 'There is nobody in the street who does not know'],
+    [/\bcoming over the garden wall with a sack\b/g, 'coming in over the roof with a sack'],
+    [/\bYou can hear it from the garden, like the sea\b/g, 'You can hear it from your window, like the sea'], [/\bYou sit in the garden with your feet up\b/g, 'You sit on the step with your feet up'],
+    [/\bIt is sick on the mosaic within the hour\b/g, 'It is sick on your sandals within the hour'],
+    [/\bA Fight in the Courtyard\b/g, 'A Fight in the Yard'], [/\bhave fought in the courtyard\b/g, 'have fought in the yard'],
+    [/\bSend him away: the masks of the ancestors are enough\b/g, 'Send him away: people know what you look like'],
     [/\bmoved your bed into the atrium\b/g, 'moved your bed to the door'],
     [/\bmasks in the atrium\b/g, 'masks in the great houses'],
     [/\bthe roof of the atrium has been mended\b/g, 'the roof has been mended'],

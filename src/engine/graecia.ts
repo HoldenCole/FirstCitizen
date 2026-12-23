@@ -32,7 +32,7 @@ import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from '.
 import { POWER_DEFS, powerExists } from '../data/powers';
 import { foreignOf } from './foreignState';
 import { living } from './arcs';
-import { addOpinion, log, player, playerFamilyMembers, rankOf } from './util';
+import { addOpinion, houseHasMasks, log, player, playerFamilyMembers, rankOf } from './util';
 import { caesarsWar } from './timeline';
 import { chance, clamp, pick } from './rng';
 import * as fx from './effects';
@@ -409,7 +409,7 @@ const EV: Record<string, EventDef> = {
     text: (_s, c) => `${String(c.n)} has been in your house a year, and he has not wasted it: he has your Latin, your steward's accounts, the names of every senator who dines with you, and a great many questions. Tonight, over the wine, he asks the one he has been saving. A Greek city, he says, is ruled by one man, or by the few, or by the many, and each in time goes bad. Rome has consuls like kings, a Senate like a council of the best men, and a people that votes like a democracy. Which of them rules? And how did a city of farmers on the Tiber come to be master of the world in his own lifetime?`,
     options: [
       { label: 'Open your house\'s records to him, and talk it through all winter.', hint: () => `Learning +${G.talkLearn}; ${mem(G.talkMem)}; ${worth()}`,
-        effect: (s) => fx.join('You give him the tablets of your house, the lists of its magistrates and your father\'s notes on the war with Hannibal, and argue with him over the brazier until spring. He writes it all down', fx.improve(s, 'learning', G.talkLearn), memory(s, G.talkMem)) },
+        effect: (s) => fx.join(houseHasMasks(s) ? 'You give him the tablets of your house, the lists of its magistrates and your father\'s notes on the war with Hannibal, and argue with him over the brazier until spring. He writes it all down' : 'You have no tablets of your house to give him. You take him to an old centurion of your street who was at Zama, and to a clerk of the Treasury who drinks, and you argue with him over the brazier until spring. He writes it all down', fx.improve(s, 'learning', G.talkLearn), memory(s, G.talkMem)) },
       { label: 'Tell him the business of the Republic is not for a Greek\'s notebook.', hint: () => `Standing with the Optimates +${G.curtOpt}; ${mem(G.curtMem)}; ${worth()}`,
         effect: (s) => fx.join('He bows, and asks no more questions at your table. He asks them at other men\'s', fx.standing(s, 'optimates', G.curtOpt), memory(s, G.curtMem)) },
     ],

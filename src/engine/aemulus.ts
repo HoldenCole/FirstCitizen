@@ -38,7 +38,9 @@ export function aemulusMonthly(s: GameState): void {
     delete s.sflags.aemulus;
     s.flags.aemulusGone = s.year;
     if (dead && !dead.alive && s.sflags.amicusDead === dead.id) return; // he was your sworn friend too, and has been buried as one (coniunx.ts amicus_mortuus)
-    if (dead && !dead.alive && !pc.exiled && s.player.inRome) { s.pending.push({ eventId: 'aemulus_dies', ctx: { pid: dead.id } }); return; }
+    // the feud of the two houses has brought him to the pyre already (rivalFuneral.ts): one man, one funeral
+    if (dead && !dead.alive && s.sflags.funeralOf === dead.id) return;
+    if (dead && !dead.alive && !pc.exiled && s.player.inRome) { s.sflags.funeralOf = dead.id; s.pending.push({ eventId: 'aemulus_dies', ctx: { pid: dead.id } }); return; }
     if (dead && !dead.alive) { log(s, `Word reaches you abroad: ${shortName(dead)} is dead, and buried before you could have come. Rome will speak of you alone now.`, 'politics'); return; }
     if (dead && reigns(s, dead)) { log(s, `${shortName(dead)} is emperor. For years Rome spoke of the two of you in one breath; nobody will do it again, and you are careful to have forgotten it first.`, 'politics'); return; }
     if (dead) log(s, `${shortName(dead)} is gone from Rome. For years Rome spoke of the two of you in one breath; now it speaks of you alone, and the city feels smaller.`, 'politics');

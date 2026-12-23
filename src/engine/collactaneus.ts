@@ -11,6 +11,7 @@
 // (Digest 38.2), so an old foster-brother comes to the son of the house; Cato told a farmer to sell an old slave as he
 // sold a worn-out ox (On Agriculture 2.7).
 import { imperialNames } from './factionNames';
+import { hasAtrium } from './house';
 import type { GameState, Servant } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick } from './rng';
@@ -75,7 +76,7 @@ function ownThread(s: GameState): void {
 export function collactaneusMonthly(s: GameState): void {
   const pc = player(s); const a = age(s, pc);
   if (s.gameOver || s.pending.length || pc.exiled) return;
-  if (!s.flags.fosterMet && a >= 5 && a <= 9 && !['plebs', 'libertus'].includes(s.sflags.background) && chance(s, 0.04)) {
+  if (!s.flags.fosterMet && a >= 5 && a <= 9 && !['plebs', 'libertus'].includes(s.sflags.background) && hasAtrium(s) && chance(s, 0.04)) {
     s.flags.fosterMet = 1; s.sflags.fosterName = pick(s, NAMES);
     s.pending.push({ eventId: 'foster_brother', ctx: {} });
     return;

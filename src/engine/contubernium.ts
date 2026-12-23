@@ -23,6 +23,7 @@ import { chance, clamp, pick, randInt } from './rng';
 import * as fx from './effects';
 import { addOpinion, addRelation, age, fullName, log, player, playerFamilyMembers, shortName, stat, yearLabel } from './util';
 import { isCaptive } from './captiveState';
+import { hasAtrium, newToRome } from './house';
 import { absMonth } from './courts';
 import { dowryOfWife, dowrySettled } from './dowryState';
 import { comradeMid, makeComrade } from './soldierState';
@@ -263,6 +264,13 @@ function howDied(s: GameState, c: Ctx, p: Person | undefined): string {
   const m = (s.month + 11) % 12;
   const summer = m >= 5 && m <= 8, autumn = m >= 8 && m <= 10, winter = m >= 10 || m <= 2;
   const now = (...xs: (string | false)[]) => xs.filter((x): x is string => !!x);
+  const small = !hasAtrium(s), village = newToRome(s) && !s.player.inRome;
+  if (a < 16 && small) return seeded(now(
+    summer && `It was the summer fever. ${cap(she)} was playing ${village ? 'by the well' : 'on the stairs'} on the Kalends and was burning by the Nones, and the woman who knows about herbs came twice, and then would take no money.`,
+    winter && `A cold that went to the chest. ${cap(she)} had been running about in the rain, and nobody thought anything of it until the breathing changed.`,
+    `It began as a sore throat. On the third day ${she} could not swallow, and on the fifth ${she} could not breathe.`,
+    village ? `A fall from the roof of the barn, where the children are told never to climb. ${cap(she)} lived through the night.` : `A fall from the fourth-floor landing, where there has been no rail since the spring. ${cap(she)} lived through the night.`,
+  ), seed);
   if (a < 16) return seeded(now(
     summer && `It was the summer fever, the one that comes up from the river in the dog days. ${cap(she)} was playing in the peristyle on the Kalends and was burning by the Nones, and nothing the doctor did made any difference.`,
     winter && `A cold that went to the chest. ${cap(she)} had been running about the garden in the rain, and nobody thought anything of it until the breathing changed.`,
@@ -292,6 +300,15 @@ function kept(s: GameState, c: Ctx): string {
   return a < 15 ? 'the girl who stole figs and blamed the dog, and would not go to sleep without her doll' : p?.spouseId || p?.childrenIds.length ? 'the girl who stole figs, the bride who laughed at the wrong moment' : 'the girl who stole figs, and grew up to manage the whole house';
 }
 
+/** The last night at home where there is no atrium to lie in: a farm in the hills, or a room up a stair. */
+function homeRite(s: GameState, there: boolean, rel: string): string {
+  const him = himOf(rel);
+  if (newToRome(s) && !there) return `They put ${him} in the front room with the door open, and the neighbours came in from the fields as they were. In the morning six of them carried ${him} up to where your people lie.`;
+  if (newToRome(s)) return `There is nobody of your people in the city to send for. The woman from across the landing washes ${him} with you, and sits with you until it is light.`;
+  return there ? `You wash ${him} yourselves, with water from the fountain. ${cap(sheOf(rel))} lies on the bed for a night, with a lamp, and people come up the stairs one at a time, because of the stairs. The men of the burial club carry ${him} out before it is light.`
+    : `${cap(sheOf(rel))} lay on the bed for a night, with a lamp, and people came up the stairs one at a time, because of the stairs. The men of the burial club carried ${him} out before it was light.`;
+}
+
 /** Dead in exile: nobody of the house was at the bedside, and the body does not lie in the atrium. */
 const inExile = (p: Person | undefined): boolean => !!p?.exiled;
 function present(s: GameState): boolean { return s.player.inRome && !s.player.soldier && !s.player.command; }
@@ -316,9 +333,9 @@ const KIN_EV: EventDef = {
     if (c.house && present(s)) return `${name}, your ${rel}, is dead.\n\n${howDied(s, c, p)}\n\nIt was in ${c.house}'s house, and a boy came running from there. By the time you had found your shoes it was over. ${cap(sheOf(rel))} lies in ${c.house}'s atrium with ${himOf(rel) === 'him' ? 'his' : 'her'} feet to the door, among another family's lamps, and they make room for you at the head.`;
     const held = isCaptive(s), there = present(s) && !held;
     const where = there
-      ? `You catch the last breath with a kiss, as the next of kin must, close the eyes, and call ${himOf(rel)} by name three times. The house takes up the cry.`
+      ? `You catch the last breath with a kiss, as the next of kin must, close the eyes, and call ${himOf(rel)} by name three times. ${hasAtrium(s) ? 'The house takes' : 'The women on the stairs take'} up the cry.`
       : held ? `The news is a month old when a guard lets it in to you${s.sflags.captWho ? `, a prisoner of ${s.sflags.captWho}` : ''}. Someone else closed the eyes.` : `The letter finds you ${s.player.soldier ? 'in camp' : 'far from Rome'}, a month late. Someone else closed the eyes.`;
-    const rite = !there ? (burns(s) ? 'The body lay seven days in the atrium with its feet to the door, and the cypress branch hung outside.' : 'The body lay in the atrium with its feet to the door, and the house was quiet.') : burns(s) ? 'The body lies seven days in the atrium with its feet to the door, and the cypress branch hangs outside.' : 'The body lies in the atrium with its feet to the door, and the house is quiet.';
+    const rite = !hasAtrium(s) ? homeRite(s, there, rel) : !there ? (burns(s) ? 'The body lay seven days in the atrium with its feet to the door, and the cypress branch hung outside.' : 'The body lay in the atrium with its feet to the door, and the house was quiet.') : burns(s) ? 'The body lies seven days in the atrium with its feet to the door, and the cypress branch hangs outside.' : 'The body lies in the atrium with its feet to the door, and the house is quiet.';
     const kid = c.kid ? s.people[String(c.kid)] : undefined;
     const after = c.how === 'childbirth' && kid ? ` The child lives: ${fullName(kid)}.` : '';
     return `${name}, your ${rel}, is dead.\n\n${howDied(s, c, p)}${after}\n\n${where} ${rite}`;

@@ -17,6 +17,7 @@ import { TRAITS } from '../data/traits';
 import { EVENTS, openingIndex, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { DECISIONS } from './decisions';
 import { chance, clamp, pick, rand } from './rng';
+import { newToRome } from './house';
 import { addOpinion, addRelation, age, fmtMoney, player, rankOf, shortName, stat, STAT_NAMES } from './util';
 import { currentHeir, HAND_AGE, HAND_HEIR_AGE, handBar, handHouse, SEAL_KEPT } from './family';
 import { household } from './householdState';
@@ -384,7 +385,7 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Hear them both, and judge it.', hint: (s) => `Learning and stewardship ${pct(vicusOdds(s))}: clients +5, popularity +3; otherwise popularity −2`,
         effect: (s) => (fx.roll(s, vicusOdds(s)) ? fx.join('You ask each of them one question, and make them answer it in front of the other. It is over by noon. They carry the chair back in', fx.clients(s, 5), fx.popularity(s, 3)) : fx.join('You find for the one who shouts less. By evening it is known why he shouted less', fx.popularity(s, -2))) },
-      { label: 'Tell them about the time your father was asked the same thing.', labelFn: (s) => `Tell them about the time your ${isFreedman(s) ? 'old master' : 'father'} was asked the same thing.`, hint: () => 'Popularity +1, stress −3; nothing is settled', effect: (s) => fx.join('It is a long story with a dog in it. By the end they have forgotten what they came for, or have at any rate gone home', fx.popularity(s, 1), fx.stress(s, -3)) },
+      { label: 'Tell them about the time your father was asked the same thing.', labelFn: (s) => `Tell them about the time your ${isFreedman(s) ? 'old master' : 'father'} was asked the same thing${newToRome(s) && !isFreedman(s) ? ', in the village' : ''}.`, hint: () => 'Popularity +1, stress −3; nothing is settled', effect: (s) => fx.join('It is a long story with a dog in it. By the end they have forgotten what they came for, or have at any rate gone home', fx.popularity(s, 1), fx.stress(s, -3)) },
       { label: 'Shut the door.', hint: () => 'Stress −1', effect: (s) => fx.join('You shut the door. They have still got your chair', fx.stress(s, -1)) },
     ],
   },

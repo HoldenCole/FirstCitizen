@@ -192,6 +192,11 @@ export interface RankDef {
   requirement: string;
 }
 
+/** The foot of the ladder for a man who is no citizen: an Italian of the allied towns before 90 BC, a man of the provinces. */
+export const FOREIGN_RANK: Record<'socius' | 'provincial', RankDef> = {
+  socius: { id: 'socius', name: 'Italian Ally', latin: 'Socius', desc: 'A free man of an allied town of Italy, with its own magistrates and its own laws. You march with Rome and do not vote there.', requirement: 'Born in an allied town. The way up is the Roman citizenship.' },
+  provincial: { id: 'peregrinus', name: 'Provincial', latin: 'Peregrinus', desc: 'A free man of the provinces, under the law of your own people. You may serve Rome, and may not vote there or hold her offices.', requirement: 'Born free, and not a Roman. The way up is the Roman citizenship.' },
+};
 export const RANKS: RankDef[] = [
   { id: 'plebs', name: 'Private Citizen', latin: 'Privatus', desc: 'A Roman citizen who has held no office and sits in no order: patrician or plebeian, rich or poor, you are a private man until the People elect you.', requirement: 'Born a Roman citizen.' },
   { id: 'eques', name: 'Equestrian', latin: 'Eques', desc: 'A man of the census class of knights, wealthy enough to serve on horseback.', requirement: 'Property worth 100,000 denarii, or born to the order.' },

@@ -132,12 +132,20 @@ export const DATED: DatedThing[] = [
     before: [[/\bDice are legal for a week\b/g, 'Dice are legal for the day'], [/\ba week of dice\b/g, 'a day of dice'], [/"Io Saturnalia!" for a week\b/g, '"Io Saturnalia!" until dark'], [/\bgives the orders for a week\b/g, 'gives the orders for a day']] },
   { id: 'misrule', kind: 'rite', from: 54, re: /\b(?:king|queen) of misrule\b/, source: 'Tacitus, Annals 13.15: the lot at Nero\'s Saturnalia' },
   since('bacchus_hunt', 'rite', -185, 'The Senate fears the cult. In 186 BC it was hunted down; thousands died.', 'Oaths sworn at night, and nobody will say to whom. The old men of the Senate do not like it.', 'Livy 39.8-19'),
+  // the forty days are first named in the fifth canon of Nicaea; in Dionysius' day some fasted two days before Easter and some six
+  { id: 'lent', kind: 'rite', from: 325, re: /\bfast of Lent\b|, the Alleluia sung again,|\b(?:Through|Since) Lent\b/, source: 'Council of Nicaea, canon 5; Dionysius of Alexandria, To Basilides 1',
+    before: [[/\bAfter the fast of Lent and the vigil\b/g, 'After two days without food, and a night without sleep'], [/, the Alleluia sung again,/g, ', a psalm that everybody knows,'], [/\bThrough Lent you stand\b/g, 'Week after week you stand'], [/\bSince Lent you have\b/g, 'These last days you have']] },
+  { id: 'cross', kind: 'law', to: 324, re: /\bcrucif(?:y|ies|ied)\b(?! under)|\bThe crosses stand along\b/, source: 'Constantine ended it (Aurelius Victor 41.4; Sozomen 1.8), in what year is not known: some time after he ruled alone; the fork took its place',
+    after: [[/\bcrucified\b(?! under)/g, 'hanged on the fork'], [/\bcrucify\b/g, 'hang'], [/\bcrucifies\b/g, 'hangs'], [/\bThe crosses stand along\b/g, 'The gallows stand along']] },
+  { id: 'isis_rome', kind: 'rite', from: -100, re: /\bthe worshippers of Isis\b/, source: 'the college of her priests at Rome claimed to go back to Sulla (Apuleius, Metamorphoses 11.30)',
+    before: [[/\bthe worshippers of Isis\b/g, 'the men who carry the corn sacks']] },
   { id: 'mass', kind: 'rite', from: 385, re: /\bMass\b(?! of people)/, source: 'Ambrose, Letters 20.4 is the first to use missa of the service',
     before: [[/\b(the|The) (whole )?Mass\b/g, '$1 $2Eucharist'], [/\b(say|sing|celebrate)(s?) Mass\b/g, 'celebrate$2 the Eucharist'], [/\bMass\b/g, 'the Eucharist']] },
 
   // ——— offices: what they were under the Republic, under the emperors, and when only the name was left ———
   until('tribunes_elected', 'title', -28, 'A junior officer of the legions, elected by the tribes.', 'A junior officer of the legions, with a commission from the emperor.', 'Suetonius, Augustus 38; Statius, Silvae 5.1.94-98'),
   until('quaestor_republic', 'title', -28, 'Financial officer of the Republic.', 'Financial officer of the Senate and the people.', 'Tacitus, Annals 13.29'),
+  until('senator_republic', 'title', -28, 'a voice in the counsels of the Republic', 'a place on the benches, and a voice when the consul comes to your name', 'Pliny, Letters 8.14; Tacitus, Annals 13.49'),
   until('quaestor_games', 'title', 319, 'Financial officer of the Senate and the people.', 'A young senator\'s first burden: he pays for the games in December.', 'the calendar of AD 354; Theodosian Code 6.4.1'),
   until('tribune_veto', 'title', 14, 'Sacrosanct protector of the plebs. May veto any act of a magistrate or the Senate and carry laws straight to the Plebeian Council.', 'Sacrosanct protector of the plebs, in name. The veto is still his, and he uses it with care: the emperor holds a tribune\'s power himself.', 'Tacitus, Annals 1.2, 3.56; Pliny, Letters 1.23'),
   until('tribune_name', 'title', 250, 'Sacrosanct protector of the plebs, in name. The veto is still his, and he uses it with care: the emperor holds a tribune\'s power himself.', 'A title from the old days. The plebs no longer look to it for anything; it is a step in a senator\'s life.', 'Pliny, Letters 1.23 asks already whether it is an empty name'),

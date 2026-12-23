@@ -14,6 +14,7 @@ import * as fx from './effects';
 import { noteJourney } from './iterVitae';
 import { CITY_SHUT } from '../data/citiesShut';
 import { schoolTongue } from './linguae';
+import { villageSchool } from './house';
 import { courseAbroad, exileMayStudy, placeOf, studyingAt } from './place';
 
 export const diplomas = (s: GameState): string[] => s.player.diplomas ?? [];
@@ -246,6 +247,7 @@ export function childNext(s: GameState, p: Person): string | undefined {
   const plan = p.schoolPlan ?? 'auto';
   if (plan === 'none') return undefined;
   if (plan !== 'auto' && COURSES[plan] && !childCourseBlocked(s, p, plan)) return plan;
+  if (villageSchool(s)) return childCourseBlocked(s, p, 'letters') ? undefined : 'letters';
   return ['letters', 'grammar', 'rhetoric'].find((id) => !childCourseBlocked(s, p, id));
 }
 

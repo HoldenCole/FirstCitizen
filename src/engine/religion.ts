@@ -306,16 +306,19 @@ const PARENTALIA: Opening[] = [
  *  10.96); in Africa the first were tried in 180 (Tertullian, To Scapula 3; the martyrs of Scillium). */
 const PLINY_YEAR = 112, AFRICA_TRIED = 180;
 const killed = (s: GameState) => !ritesBanned(s);
+/** Augustus gave the run to young men of the knights' order (the knights who set it on their tombs are all of the Empire); before him the Luperci were
+ *  young men of good houses, and Antony ran as consul (Valerius Maximus 2.2.9; Plutarch, Caesar 61). */
+const runners = (s: GameState): string => (s.year >= -27 ? 'young men of the knights\' order' : 'young men of good houses');
 const LUPERCALIA: Opening[] = [
-  { ok: killed, text: () => 'The fifteenth of February. At the cave below the Palatine where the she-wolf nursed the twins, goats and a dog are sacrificed, and young men of the knights\' order, naked but for goatskins, run round the hill striking everyone they meet with strips of hide. Women hold out their hands: a blow brings children. You have been asked to run.' },
-  { ok: killed, text: () => 'At the Lupercal two young men of the knights\' order are led to the altar, and the priest touches their foreheads with the bloody knife; others wipe the blood away with wool dipped in milk, and the two must laugh, as the rite demands. Then the goats are skinned, the hides cut into thongs, and the runners strip. One of the two at the altar is a friend of yours, and he wants you among the runners.' },
+  { ok: killed, text: (s) => `The fifteenth of February. At the cave below the Palatine where the she-wolf nursed the twins, goats and a dog are sacrificed, and ${runners(s)}, naked but for goatskins, run round the hill striking everyone they meet with strips of hide. Women hold out their hands: a blow brings children. You have been asked to run.` },
+  { ok: killed, text: (s) => `At the Lupercal two ${runners(s)} are led to the altar, and the priest touches their foreheads with the bloody knife; others wipe the blood away with wool dipped in milk, and the two must laugh, as the rite demands. Then the goats are skinned, the hides cut into thongs, and the runners strip. One of the two at the altar is a friend of yours, and he wants you among the runners.` },
   { text: () => 'Rain on the Lupercalia. The runners come round the Palatine muddy to the knees, slipping on the stones of the Sacred Way, and the crowd roars every time one goes down; the women hold out their hands for the goatskin thongs all the same, since a blow brings children. The Luperci are a man short this year, and they have asked you.' },
   // a wife, and no children yet
   { ok: (s) => killed(s) && !!wifeOf(s) && !player(s).childrenIds.some((id) => s.people[id]?.alive), stake: true, ctx: (s) => ({ wife: wifeOf(s)?.id ?? '' }),
     text: (s, c) => { const w = named(s, c, 'wife'); return `${w ? shortName(w) : 'Your wife'} has asked you to run this year. There are no children yet, and on the fifteenth she means to stand on the Sacred Way with the other young wives and hold out her hands to the runners' goatskin thongs, as Roman wives have done since Romulus. She would rather the thong were yours. The goats are already dead at the Lupercal.`; } },
   // a candidate
   { ok: standing, stake: true,
-    text: () => 'You are standing for office this year, and there is no better place in Rome to be seen than the Lupercalia: half the city lines the route round the Palatine, and the runners, naked but for goatskins and laughing, are young men of the knights\' order and the great houses. Your friends say you should run. Your rivals\' friends say a candidate should keep his clothes on.' },
+    text: (s) => `You are standing for office this year, and there is no better place in Rome to be seen than the Lupercalia: half the city lines the route round the Palatine, and the runners, naked but for goatskins and laughing, are ${s.year >= -27 ? 'young men of the knights\' order' : 'the sons of the great houses'}. Your friends say you should run. Your rivals' friends say a candidate should keep his clothes on.` },
   // as Augustus restored it
   { ok: (s) => imperialNames(s) && s.year >= -27 && !churchAge(s),
     text: () => 'The Lupercalia, as Augustus restored it: no beardless boys among the runners, only young men of the equestrian order, so that running round the Palatine in a goatskin is something of an honour now. The crowd is the same as ever, though, and so are the women holding out their hands for the thongs, and so is the February cold. You have been asked to run.' },

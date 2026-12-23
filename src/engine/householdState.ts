@@ -3,6 +3,7 @@
 import type { GameState, Person, Servant, ServantRole } from './types';
 import { age, player, stat } from './util';
 import { chance } from './rng';
+import { villageSchool } from './house';
 
 export interface RoleDef { name: string; latin: string; desc: string; price: number; effect: (skill: number) => string }
 
@@ -38,6 +39,7 @@ export const servantUpkeep = (s: GameState) => household(s).reduce((a, x) => a +
 export function schoolStage(s: GameState, p: Person): string | undefined {
   const a = age(s, p);
   if (a < 7 || a > 17) return undefined;
+  if (villageSchool(s)) return a < 12 ? 'with the schoolmaster, who comes when the roads are dry' : p.gender === 'm' ? 'in the fields, with the men' : 'at the loom, with her mother';
   if (a < 12) return 'with the litterator, learning letters and sums';
   if (a < 15) return 'with the grammaticus, reading Homer and Ennius';
   return p.gender === 'm' ? 'with the rhetor, declaiming' : 'at home, with books and the loom';

@@ -23,12 +23,16 @@
 // - After the Trebia the beaten army lay shut up in Placentia, and all that it ate came up the Po in boats (Livy 21.57).
 import type { Beat } from '../engine/scenae';
 
+const cap = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
+
 export interface TiroTold {
   n: string; N: string; o: string; O: string;
   /** what he chose in an earlier scene of the year */
   did: (scene: string) => string;
   odds: (stat: 'martial' | 'intrigue' | 'oratory' | 'stewardship', dc: number) => number;
   year: number;
+  /** the one of the two who comes from no river: a Batavian swam the Rhine in his armour (Tacitus, Annals 2.8; Agricola 18) */
+  dry?: string;
   men: string; // "the legion", "the cohort"
 }
 export interface TiroScene {
@@ -93,10 +97,10 @@ export const TIRO: TiroScene[] = [
     };
   } },
   { id: 'river', title: 'In Up to the Chin', image: '🌊', months: [3, 4, 5, 6, 7, 8, 9], beat: (t) => ({
-    text: `Whoever cannot swim is to learn it, and whoever can is to do it in his mail. It is a brown river, and it is going somewhere. The centurion explains that rivers do not have bridges in them where there is an enemy, and that he himself, when he was young, had swum the Po holding his teeth.\n\n${t.N} is standing at the edge with his arms round himself. He comes from the hills. He has never been in more water than there is in a bucket, he tells you, without moving his lips.`,
+    text: `Whoever cannot swim is to learn it, and whoever can is to do it in his mail. It is a brown river, and it is going somewhere. The centurion explains that rivers do not have bridges in them where there is an enemy, and that he himself, when he was young, had swum the Po holding his teeth.\n\n${cap(t.dry ?? t.n)} is standing at the edge with his arms round himself.${t.dry && t.dry !== t.n ? ` ${t.N} is half-way over already, on his back, talking.` : ''} He comes from the hills. He has never been in more water than there is in a bucket, he tells you, without moving his lips.`,
     opts: [
       { say: 'Go in first, in your mail, and get to the other side.', p: t.odds('martial', 6), then: 'You get there. You are lower in the water than you like, and for part of the way you believe that you are walking. On the far bank there is a cow, which had not expected anybody', g: { regard: 5, bond: 1 }, bad: 'You get to the middle. They fish you out with a hurdle, and stand you on your head, and a good deal of the river comes out', bg: { health: -7, regard: 1 }, k: 'crossed' },
-      { say: `Teach ${t.n}, in the shallows, with your hand under his belly.`, then: 'It takes nine evenings. He swallows as much as he swims. On the ninth you take away the hand, and do not tell him, and he goes on for the length of a cart; and then he sees where your hand is, and sinks', g: { bond: 8, stress: -2 }, k: 'taught' },
+      { say: `Teach ${t.dry ?? t.n}, in the shallows, with your hand under his belly.`, then: 'It takes nine evenings. He swallows as much as he swims. On the ninth you take away the hand, and do not tell him, and he goes on for the length of a cart; and then he sees where your hand is, and sinks', g: { bond: 8, stress: -2 }, k: 'taught' },
       { say: 'Say that you have a cough.', then: 'You have a very good cough. You sit on the bank with the clothes, and see how it is done. It looks quite easy from there. You think about it afterwards, whenever you come to a bridge', g: { stress: -3, regard: -3 }, k: 'cough' },
     ] }) },
   { id: 'corn', title: 'The Hand-Mill', image: '🌾', beat: (t) => ({

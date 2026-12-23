@@ -440,7 +440,7 @@ export function economy(s: GameState): MonthReport {
     pr.condition = clamp(pr.condition - (over > 0 ? 2.5 : 1) * rand(s), 0, 100);
     // a warning as it slips into disrepair (income falls with condition): repair with Manage Your Affairs
     if (was >= 40 && pr.condition < 40) lines.push(`Your ${t.name.toLowerCase()} is falling into disrepair (${Math.round(pr.condition)}%): its income falls with it. Manage Your Affairs repairs every property.`);
-    if (rand(s) < propertyRisk(pr)) {
+    if (rand(s) < propertyRisk(pr) && pr.condition > 0) { // what has fallen down already cannot burn
       pr.condition = clamp(pr.condition - randInt(s, 25, 60), 0, 100);
       lines.push(`Disaster strikes your ${t.name.toLowerCase()}: ${DISASTERS[pr.type] ?? 'calamity'}. Condition now ${Math.round(pr.condition)}%.${pr.guarded ? '' : ' (A guard against it can be set under Actions: Run Your Estates.)'}`);
     }

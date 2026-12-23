@@ -154,6 +154,11 @@ export function recordHomecoming(s: GameState, cmd: Command): void {
   const name = PROVINCES[cmd.province]?.name ?? cmd.province;
   if (ps.rep >= 45 && !ps.patron) {
     ps.patron = true;
+    // one honour, one scene: if their envoys were on the road with a tablet (patronCity.ts), this is what they bring
+    if (s.pending.some((e) => e.eventId === 'patron_city' && e.ctx.prov === cmd.province)) {
+      s.pending = s.pending.filter((e) => e.eventId !== 'patron_city' || e.ctx.prov !== cmd.province);
+      s.sflags.patronOf ??= cmd.province;
+    }
     s.pending.push({ eventId: 'province_patron', ctx: { province: cmd.province } });
   } else if (ps.rep <= -30) {
     s.player.repetundaeRisk += Math.round(-ps.rep / 2);
