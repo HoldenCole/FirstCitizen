@@ -29,8 +29,9 @@ import {
 } from './util';
 import { forget } from './memo';
 import { holdElections, inaugurate, polled } from './elections';
-import { honosKeepsLot, honosMonthly, honosTurn } from './honos';
 import { petitioMonthly } from './comitia';
+import { honosCalls, honosKeepsLot, honosMonthly, honosTurn, honosVotes } from './honos';
+import { certamenTurn } from './certamen';
 import { leadershipMonthly, resolveMotion, scheduleMotion, updateSeats } from './senate';
 import { birthTick, educationTick, yearlyHealth } from './family';
 import { assignCommand, endCommand, monthlyWars, yearlyWars } from './military';
@@ -520,6 +521,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
 function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): MonthReport {
   honosTurn(s); // a man who began in office: his errands, and the enemy's, before the vote (R716)
   petitioMonthly(s); // the canvass he plays: his rivals make their rounds (R722)
+  certamenTurn(s); // the contest he has set himself: the other man's move (R724); nothing for a man who has chosen none
   lisBegin(s); // the one long matter of his first two years, and who the enemy is (R703): no dice
   primordiaBegin(s); // what this life opens with, and what it keeps for later (R575)
   throneSeen(s);
@@ -534,8 +536,8 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   if (s.month === 0) { pruneDead(s); seatLaterFigures(s); }
 
   // —— Senate vote ——
-  if (s.senate.motion) {
-    const vote = s.flags.mustVoteAgainst ? 'against' : playerVote;
+  if (s.senate.motion && !honosCalls(s)) {
+    const vote = s.flags.mustVoteAgainst ? 'against' : playerVote === 'abstain' && honosVotes(s) ? 'for' : playerVote;
     delete s.flags.mustVoteAgainst;
     const canVote = pc.senator && p.inRome && !pc.exiled;
     resolveMotion(s, canVote ? vote : 'abstain');

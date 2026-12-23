@@ -59,6 +59,26 @@ export function stands(s: GameState, key: VowKey): 0 | 1 | 2 {
     case 'child': return half((grown ? 1 : 0) + ((w.rich ? pc.dignitas >= 100 : netWorth(s) >= 20_000) ? 1 : 0), 2, 1);
   }
 }
+const part = (n: number, all: number): number => Math.max(0, Math.min(1, n / all));
+/** How full it is, in tenths, for his page: what he has of it, and up to three for the contests he has won towards it (R724). The
+ *  tenth is only his when he has it. */
+export function vowMarks(s: GameState): number {
+  const k = vowOf(s);
+  if (!k) return 0;
+  if (s.flags.vowDone || stands(s, k) === 2) return 10;
+  const pc = player(s), p = s.player, w = wish(s), kids = pc.childrenIds.map((c) => s.people[c]).filter((c) => c?.alive);
+  const rung = ['consul', 'praetor', 'aedile', 'tribune', 'quaestor'].findIndex((o) => pc.offices.some((x) => x.office === o)), step = rung < 0 ? (pc.senator ? 0.2 : 0) : [1, 0.8, 0.6, 0.5, 0.35][rung];
+  const wife = s.people[pc.spouseId ?? ''], boy = Math.max(0, ...kids.map((c) => age(s, c))), money = Math.max(0, netWorth(s));
+  const has: Record<VowKey, () => number> = {
+    mask: () => step, first: () => part(step, 0.8),
+    land: () => (w.rich ? part(p.properties.filter((x) => LAND.includes(x.type)).length, 4) : part(p.money, 30_000)),
+    own: () => (part(s.flags.casesWon ?? 0, 15) + (p.works?.length ? 1 : 0) + (ownTriumphs(s) + honours(s) > 0 ? 1 : 0) + (s.flags[`memoir_${s.playerId}`] ? 1 : 0)) / 2,
+    home: () => ((wife?.alive ? 0.4 + part(wife.opinion, 40) * 0.6 : 0) + (kids.length ? 0.3 + part(boy, 4) * 0.4 : 0)) / 2,
+    safe: () => part(money, w.rich ? 400_000 : 50_000), named: () => Math.max(part(p.popularity, 60), part(p.clients, 150)),
+    bronze: () => (s.flags.latinus ? 0.5 : 0), cap: () => (part(boy, 16) + part(money, 50_000)) / 2, child: () => (part(boy, 16) + (w.rich ? part(pc.dignitas, 100) : part(money, 20_000))) / 2,
+  };
+  return Math.min(9, Math.round(has[k]() * 8) + (s.flags.vowSteps ?? 0));
+}
 export const vowOf = (s: GameState): VowKey | undefined => (s.sflags.vow && s.sflags.vow in VOWS ? s.sflags.vow as VowKey : undefined);
 /** What the last head of the house wanted and did not have, if this one may still say it for him. */
 export const hisWish = (s: GameState): VowKey | undefined => (s.player.generation > 1 && s.sflags.vowHis && s.sflags.vowHis in VOWS ? s.sflags.vowHis as VowKey : undefined);
@@ -81,7 +101,7 @@ export function vowScene(s: GameState): { eventId: string; ctx: Record<string, s
   if (!free(s)) return undefined;
   const k = vowOf(s);
   if (!k) {
-    if (s.flags.vowFrom === undefined) s.flags.vowFrom = now(s) + (s.player.generation > 1 ? 7 : now(s) < ASK_AT ? ASK_AT - now(s) : 0);
+    if (s.flags.vowFrom === undefined) s.flags.vowFrom = now(s) + (s.quies ? Math.max(0, 1 - now(s)) : s.player.generation > 1 ? 7 : now(s) < ASK_AT ? ASK_AT - now(s) : 0); // a man who is played says it on his own page, or is asked when his first month is over (R724)
     if (now(s) < s.flags.vowFrom || !(s.player.inRome || camp(s)) || age(s, player(s)) > 60 || offered(s).length < 2) return undefined;
     s.flags.vowFrom = now(s) + AGAIN;
     if (s.flags.vowAsked !== undefined && s.flags.vowAsked >= 2) return undefined;
@@ -102,6 +122,10 @@ export function vowAtDeath(s: GameState): string {
   const k = vowOf(s);
   return k ? `${k}|${s.flags.vowDone ? 2 : stands(s, k)}|${s.flags.vowKept ?? 0}|${s.flags.vowLet ?? 0}` : '';
 }
+/** It can be said on his own page: he has said nothing yet, and there is a choice. */
+export const askable = (s: GameState): boolean => !vowOf(s) && !s.flags.vowAsked && free(s) && !s.player.soldier && offered(s).length >= 2;
+/** He does not know yet: he is asked once more, in some years. */
+export function notYet(s: GameState): void { s.flags.vowAsked = 1; s.flags.vowFrom = now(s) + AGAIN; }
 export interface VowEnd { want: string; score: 0 | 1 | 2; line: string; way: string }
 export function vowEnd(x: unknown): VowEnd | undefined {
   const [k, sc, kept, let0] = String(x ?? '').split('|');

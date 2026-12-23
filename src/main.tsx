@@ -16,6 +16,7 @@ import './ui/rooms.css';
 import './ui/oratio.css';
 import './ui/comitia.css';
 import './ui/honos.css';
+import './ui/certamen.css';
 import './ui/field.css';
 import './ui/ring.css';
 import './ui/circus.css';

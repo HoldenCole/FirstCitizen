@@ -897,6 +897,8 @@ export function actionBlocked(s: GameState, a: ActionDef): string | null {
   return a.blocked?.(s) ?? null;
 }
 
+/** Filled by engine/certamen.ts, which reads this table and so cannot be read by it. */
+export const CONTEST: { deed?: (s: GameState, id: string) => string } = {};
 export function performAction(s: GameState, id: string, arg?: string): string {
   forget();
   const a = ACTIONS.find((x) => x.id === id);
@@ -912,8 +914,9 @@ export function performAction(s: GameState, id: string, arg?: string): string {
   s.player.actionsLeft -= a.ap ?? 1;
   const text = eraFactionWords(s, fx.tidy(withCause(actionName(s, a), () => a.run(s, arg))));
   log(s, `${actionName(s, a)}: ${text}`, 'info');
+  const moved = CONTEST.deed?.(s, id); if (moved) log(s, moved, 'info'); // what he does in the city moves the contest he has set himself (engine/certamen.ts)
   noteRepeat(s, id); // the second time in a month, one of them may have a face (engine/casus.ts)
-  return text;
+  return moved ? `${text} ${moved}` : text;
 }
 
 /** Free (no action point) declaration of candidacy */

@@ -1,0 +1,47 @@
+/* the contest of the season on his own page (ui/certamen.tsx, R724) */
+.ce { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 12px 0 10px; margin: 4px 0 18px; }
+.ce :is(h3, p) { margin: 0; } .ce h3 { font-size: 1.25rem; }
+.ce-list { display: flex; flex-direction: column; margin: 6px 0 2px; }
+.ce-offer { display: block; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); padding: 8px 2px; font: inherit; color: var(--ink); cursor: pointer; min-height: 44px; }
+.ce-offer b { display: block; font-size: 1.12rem; } .ce-offer:hover b { color: var(--rubric); } .ce-offer span { color: var(--ink-2); font-size: 1rem; }
+.ce-offer i { display: block; font-size: .95rem; } .ce-with { display: flex; gap: 14px; align-items: center; } .ce-of { min-width: 0; } .ce-of > b { color: var(--ink); }
+.ce-end { display: flex; gap: 12px; align-items: center; margin: 0 0 12px; padding: 4px 0 4px 12px; border-left: 3px solid var(--line); } .ce-end.won { border-color: var(--good); } .ce-end.lost { border-color: var(--rubric); }
+.ce-end p { font-size: 1.05rem; line-height: 1.4; }
+.ce-marks { display: block; width: 200px; height: 18px; margin: 4px 0 2px; } .ce-marks path { fill: none; stroke: var(--ink-2); stroke-width: 1; } .ce-marks .on { fill: var(--rubric); stroke: var(--rubric); }
+.ce-head { display: flex; align-items: center; gap: 14px; } .ce-what { flex: 1; min-width: 0; text-align: center; } .ce-what p { color: var(--ink-2); }
+.ce-foe { background: none; border: 0; padding: 0; cursor: pointer; }
+.ce-two { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 4px 26px; margin-top: 8px; align-items: start; }
+.ce-art { display: block; width: 100%; height: auto; overflow: visible; }
+.ce-art .st { fill: var(--ts-marble); stroke: var(--ink); stroke-width: 1.4; } .ce-art .ln { fill: none; stroke: var(--ink); stroke-width: 1; } .ce-art .ln2 { fill: none; stroke: var(--ink); stroke-width: 3; } .ce-art .cr { fill: none; stroke: var(--rubric); stroke-width: 2.4; } .ce-art .dk { fill: var(--ts-door); } .ce-art .op { fill: #e8c98c; }
+.ce-art text { font-family: var(--body); fill: var(--ink); text-anchor: middle; }
+.ce-cols, .ce-stalls, .ce-doors3 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 4px; } .ce-stalls { grid-template-columns: repeat(4, minmax(0, 1fr)); } .ce-doors3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ce-cols button, .ce-stalls button, .ce-doors3 button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 0 2px 4px; font: inherit; color: var(--ink); cursor: pointer; text-align: center; min-width: 0; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; }
+.ce-board button:hover:not(:disabled) { border-bottom-color: var(--line); } .ce-board button.on { border-bottom-color: var(--rubric); } .ce-board button.on span { color: var(--rubric); } .ce-board button:disabled { cursor: default; color: var(--ink-2); }
+.ce-board button span { display: block; line-height: 1.15; } .ce-board button small { display: block; font-size: .85rem; color: var(--ink-2); min-height: 1.2em; } .ce-board small.hot { color: var(--rubric); font-weight: 600; }
+.ce-cols .ce-art { max-height: 170px; } .ce-roof { margin-bottom: 2px; } .ce-roof g { transition: transform .5s; }
+.ce-stalls .ce-art { max-height: 170px; } .ce-doors3 .ce-art { max-height: 190px; }
+.ce-stalls .no { fill: none; stroke: var(--line); } .ce-stalls .md { fill: var(--ink-2); } .ce-stalls .hi { fill: var(--rubric); } .ce-stalls .lo { fill: var(--good); } .ce-stalls .jar { fill: var(--ts-roof); stroke: var(--ink); stroke-width: 1.2; } .ce-stalls text { font-size: 30px; }
+.ce-loads { display: block; width: 100%; height: 12px; } .ce-loads .me { fill: var(--rubric); } .ce-loads .him { fill: var(--ink); }
+.ce-stair-art .ft { fill: var(--ink); opacity: .55; }
+.ce-scales-art text { font-size: 19px; font-weight: 600; } .ce-art .k0 :is(circle, path) { fill: var(--ts-gold); } .ce-art .k1 path { fill: var(--ts-toga); } .ce-art .k2 path { fill: var(--ts-red); } .ce-art :is(.k0, .k1, .k2) :is(circle, path) { stroke: var(--ink); stroke-width: 1.3; } .ce-scales-art .k0 text, .ce-scales-art .k1 text { fill: #1d1512; } .ce-scales-art .k2 text { fill: #fbf3e4; }
+.ce-art .nx :is(circle, path) { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-dasharray: 4 3; }
+.ce-key { color: var(--ink-2); font-size: .95rem; } .ce-keyart { display: inline-block; width: 15px; height: 15px; vertical-align: -2px; margin-left: 10px; }
+.ce-crowd-art .mn { fill: var(--rubric); } .ce-crowd-art .hs { fill: var(--ink); } .ce-crowd-art .tn { fill: var(--ts-toga); stroke: #1d1512; stroke-width: .5; } .ce-crowd-art .nt { fill: #1c1a26; } .ce-crowd-art .lp { fill: #f0b45a; } .ce-crowd-art .hs2 { fill: #3a3448; } .ce-crowd-art .dr2 { fill: #1c1a26; }
+.ce-doors3 .gl { fill: none; stroke: var(--ink); stroke-width: 1.3; } .ce-doors3 .sd { fill: #6d93a3; } .ce-doors3 .dr { stroke: #6d93a3; stroke-width: 2.4; } .ce-doors3 .wx { fill: var(--rubric); } .ce-doors3 .nw { fill: none; stroke: var(--ink-2); stroke-dasharray: 2 2; }
+.ce-count { font-size: 1rem; line-height: 1.35; margin-top: 4px !important; } .ce-plan { font-size: 1.05rem; line-height: 1.35; color: var(--rubric); }
+.ce-ways { margin-top: 4px; } .ce-side h4 { margin: 4px 0 0; font-size: 1.1rem; } .ce-way { display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); padding: 5px 2px; min-height: 44px; font: inherit; color: var(--ink); cursor: pointer; }
+.ce-way b { font-weight: 600; } .ce-way:hover:not(:disabled) b { color: var(--rubric); } .ce-way:disabled { color: var(--ink-2); cursor: default; } .ce-does { grid-column: 1 / -1; font-size: .93rem; line-height: 1.25; color: var(--ink-2); } .ce-p { font-variant-numeric: lining-nums tabular-nums; }
+.ce-last { min-height: 1.4em; font-style: italic; border-top: 1px solid var(--line); padding-top: 5px; } .ce-last.ok { color: var(--good); } .ce-last.no { color: var(--rubric); }
+.ce-foot { font-size: .95rem; color: var(--ink-2); margin-top: 6px !important; } .ce-foot .linkish { margin-right: 14px; min-height: 28px; }
+.hc-shut { padding: 0; } .hc-line { display: flex; width: 100%; gap: 14px; align-items: center; background: none; border: 0; padding: 6px 2px; min-height: 44px; font: inherit; color: var(--ink); cursor: pointer; text-align: left; } .hc-line:hover b { color: var(--rubric); } .hc-line i { margin-left: auto; color: var(--ink-2); }
+/* while something is being fought out the hall is a strip, so that the board and all that can be done on it stand on one screen */
+.ov-top:has(+ .ov-under :is(.ce-run, .hc-run)) .ov-hall { aspect-ratio: auto; height: 104px; min-height: 0; max-height: none; } .ov-top:has(+ .ov-under :is(.ce-run, .hc-run)) .ov-hall svg { height: auto; min-height: 100%; transform: translateY(-65%); }
+.ov-top:has(+ .ov-under .ce-list) .ov-hall { aspect-ratio: auto; height: 236px; min-height: 0; } .ov-top:has(+ .ov-under .ce-list) .ov-hall svg { height: auto; min-height: 100%; transform: translateY(-37%); }
+.ce ~ .ov-head .ov-face { margin-top: 0; }
+/* the count of a law, and what can be done there, on one screen as well */
+@media (min-width: 721px) { .hc-run { padding: 6px 0; } .hc-run .hc-parts { margin: 8px 0 4px; } .hc-run .hc-part { min-height: 68px; padding: 3px 2px; } .hc-run .hc-sel { margin: 2px 0 4px; } .hc-run .hc-sel :is(h4, p) { display: inline; margin-right: 10px; } .hc-run .hc-way { min-height: 34px; padding: 5px 2px; } .hc-run .hc-power { margin: 4px 0; } .hc-run .hc-foot { display: flex; align-items: center; gap: 24px; } .hc-run .hc-foot .linkish { margin: 0; white-space: nowrap; } }
+@media (max-width: 720px) {
+  .ce-two { grid-template-columns: minmax(0, 1fr); } .hc-line { flex-wrap: wrap; gap: 2px 10px; } .hc-line i { margin-left: 0; } .ce-foot .linkish { display: block; margin: 0; min-height: 44px; }
+  .ov-top:has(+ .ov-under :is(.ce-run, .hc-run)) .ov-hall { height: 72px; }
+}
+html[data-still] .ce * { transition: none; }

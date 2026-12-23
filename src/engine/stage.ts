@@ -380,6 +380,7 @@ export const DAY_CROWD: { of?: (s: GameState, id: string, c: Ctx) => { mine: num
 export interface StageNear { pro?: 'm' | 'f'; con?: 'here' | 'sits'; great?: boolean }
 function electionView(s: GameState, c: Ctx, id: string, v: StageView): void {
   if (id === 'discessio') { v.unit = 'none'; v.look.set = 'curia'; v.place = 'The Senate house'; return; } // no man is elected: a motion is voted on (engine/discessio.ts)
+  if (id === 'honos_vote') { v.unit = 'none'; v.look.set = 'campus'; v.place = 'The Forum'; return; } // a law of his own (engine/honos.ts)
   if (/^hg_tab_/.test(id)) { v.unit = 'none'; v.look.set = 'campus'; v.place = 'The Campus Martius'; return; } // other men stand: he only votes (engine/tabella.ts)
   const night = s.player.lastElection, done = id === 'election_won' || id === 'election_lost';
   const office = String(c.office ?? s.player.candidacy?.office ?? night?.office ?? 'quaestor'), curia = senateChooses(s);

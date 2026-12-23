@@ -14,7 +14,7 @@ export const HIS_FLAGS = [
   'mos_kind', 'mos_hard', 'mos_frank', 'mos_close', 'mosAt', 'ubiAt',
   'magTrial', 'magLost', 'lacessitAt', 'campLost', 'followAt', 'spoilsDedicated', 'styleMonths', 'tiroGoneAt', 'stageEdge',
   // the courts and the Forum
-  'caesarWarm', 'insAt', 'insOver', 'provNext', 'gubNext', 'malaBread', 'malaHide', 'malaTry', 'malaLoot', 'defensor', 'defensorAt', 'pleadAt', 'pleadN', 'gubSat', 'magnaNext', 'magnaAftAt', 'scenesN', 'scenesYear', 'lateAt', 'captLife', 'captDoorAt', 'raiseAt', 'raiseBack', 'vowFrom', 'vowAsked', 'vowRich', 'vowAt', 'vowTry', 'vowLast', 'vowKept', 'vowLet', 'vowDone',
+  'caesarWarm', 'insAt', 'insOver', 'provNext', 'gubNext', 'malaBread', 'malaHide', 'malaTry', 'malaLoot', 'defensor', 'defensorAt', 'pleadAt', 'pleadN', 'gubSat', 'magnaNext', 'magnaAftAt', 'scenesN', 'scenesYear', 'lateAt', 'captLife', 'captDoorAt', 'raiseAt', 'raiseBack', 'vowFrom', 'vowAsked', 'vowRich', 'vowAt', 'vowTry', 'vowLast', 'vowKept', 'vowLet', 'vowDone', 'vowSteps',
   'nearAt', 'medium', 'resAt', 'natureSaid', 'natureGrief', 'pythiaAt', 'pythiaYear', 'juryBribes', 'delatorNamed', 'casesWon', 'acqCases', 'vis', 'deposedTribune', 'backlashHeat', 'quaestioBribes', 'falseOmens', 'skiesAt',
   // the polls: his defeats aside (repulsa_, below), what he won for one year's vote and what barred him from it
   'dreamVotes', 'dreamVotesYear', 'favourVotes', 'favourVotesYear', 'friendVotes', 'friendVotesYear', 'beneficiumVotes', 'beneficiumVotesYear',
@@ -83,7 +83,7 @@ export const HIS_SPREFIXES = ['talk_', 'magnus_', 'res_', 'aet', 'exi_', 'thr_',
 /** Every field of PlayerState, and whose it is: 'his' is cleared for the heir, 'house' passes to him (whole or in part), and
  *  'system' is settled by the code named. The compiler refuses a new field until it is given a side. */
 export const PLAYER_FIELDS: Record<keyof PlayerState, 'his' | 'house' | 'system'> = {
-  repetundaeRisk: 'his', bribeRisk: 'his', prosecutions: 'his', board: 'his', ambition: 'his', focus: 'his', quietUntil: 'his', lastStudy: 'his', lastElection: 'his',
+  repetundaeRisk: 'his', bribeRisk: 'his', prosecutions: 'his', board: 'his', ambition: 'his', certamen: 'his', certPast: 'his', focus: 'his', quietUntil: 'his', lastStudy: 'his', lastElection: 'his',
   candidacy: 'his', command: 'his', staffPost: 'his', post: 'his', postsHeld: 'his', trial: 'his', soldier: 'his', calling: 'his', decorations: 'his', friends: 'his', heirId: 'his', arcs: 'his', echoes: 'his', mates: 'his',
   works: 'house', money: 'house', influence: 'house', popularity: 'house', clients: 'house', standing: 'house', stress: 'house', properties: 'house', houseHistory: 'house', generation: 'house', gloryTotal: 'house',
   achievements: 'house', ambitionsDone: 'house', favours: 'house', triumphs: 'house', decisionsOpen: 'house', decisionsSeen: 'house', household: 'house', ventures: 'house', loans: 'house', debts: 'house',
@@ -107,7 +107,7 @@ export function dropPersonal(s: GameState, deadId: string, heir: Person): void {
   p.repetundaeRisk = 0;
   p.bribeRisk = 0;
   p.lastStudy = {};
-  delete p.prosecutions; delete p.board; delete p.ambition; delete p.focus; delete p.quietUntil; delete p.lastElection; delete p.arcs; delete p.echoes; delete p.mates;
+  delete p.prosecutions; delete p.board; delete p.ambition; delete p.certamen; delete p.certPast; delete p.focus; delete p.quietUntil; delete p.lastElection; delete p.arcs; delete p.echoes; delete p.mates;
   // the kinsman he backed is still standing, unless he is the new head of the house
   if (p.kinRun?.pid === heir.id) delete p.kinRun;
 }
