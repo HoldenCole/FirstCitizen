@@ -262,7 +262,7 @@ export function StageWindow({ s }: { s: GameState }) {
         <div class="st-body">
           <Words key={`${at === pe ? 'q' : 'a'}${pe?.eventId}${k}`}>
             {before && !k && <div class={`st-said ${before.won ?? ''}`}><Lexed text={stop(before.text)} year={s.year} marked /></div>}
-            {over ? <div class={`st-said ${over.won ?? ''}`}>{verdict && verdict !== over.title && <h3>{over.title}</h3>}{v.end ? <Bill s={s} v={v} text={over.text} /> : <Lexed text={stop(over.text)} year={s.year} marked />}</div>
+            {over ? <div class={`st-said ${over.won ?? ''}`}>{verdict && verdict !== over.title && <h3>{over.title}</h3>}{v.end || v.kind === 'election' ? <Bill s={s} v={v} text={over.text} /> : <Lexed text={stop(over.text)} year={s.year} marked />}</div>
               : counting ? <div class="st-beat" aria-live="polite"><p>{k && tally!.beats[k - 1].text ? tally!.beats[k - 1].text : WAITING[tally!.unit]}</p></div>
               : ev && pe && <EventText text={words(ev.text(s, pe.ctx))} year={s.year} />}
             {pe && !over && pe.eventId === 'succession' && s.people[String(pe.ctx.deadId)] && <LifeStrip s={s} dead={s.people[String(pe.ctx.deadId)]} last={Number(pe.ctx.age)} heir={s.people[s.playerId]} />}
