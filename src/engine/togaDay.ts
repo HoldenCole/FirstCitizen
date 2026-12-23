@@ -36,25 +36,34 @@ const PRESENT: Record<string, { it: string; man: string; kept: string }> = {
   constantine: { it: 'It is a horse\'s head, on a stick, with a bridle.', man: 'the stick', kept: 'You take the horse, and thank him for it. The bridle has real silver on the bit. The stick is stood in the corner, by the door, where the big dogs are' },
 };
 const present = (s: GameState) => PRESENT[s.sflags.scenario ?? ''] ?? PRESENT.gracchi;
-/** The first words of the day: how one gets into the thing. */
-const DRESSED: Record<string, string> = { hannibal: 'b', nero: 'b', decius: 'b', diocletian: 'b', social: 'c', trajan: 'c', constantine: 'c' };
+/** The first words of the day: how one gets into the thing. Each age has its own. */
+/** `who` is the woman who dresses him; `busy` is what she is doing, and what she still has in her hands when she speaks. */
+const DRESSING: Record<string, { first: (who: string) => string; busy: string }> = {
+  hannibal: { first: (who) => `The toga is your father's, and it is as heavy as a wet sheep. ${who} wove it. It takes two to put it on you, and she is one of them, and she will not be hurried.`, busy: 'pulling the last fold straight' },
+  gracchi: { first: (who) => `The toga is your father's. It has been taken up by the width of a hand, and ${who} is still at the hem, on her knees, with the needle.`, busy: 'biting off the thread' },
+  social: { first: (who) => `Your boy's toga is on a nail by the hearth, with the purple edge that you will not wear again until they give you a chair to go with it. The white one is your father's. ${who} has chalked it twice, and there is chalk on everything.`, busy: 'wiping the chalk off her hands' },
+  catiline: { first: (who) => `There is a wine stain on your father's toga, and it has been folded so that nobody will see it. Only ${who} knows where it is. You are not to lift your left arm.`, busy: 'looking at your left arm' },
+  tiberius: { first: (who) => `Nobody wears a toga any more if he can help it, except to be looked at. This one is your father's. There are eighteen feet of it, and ${who} has gone round you with it twice, and has some over.`, busy: 'from somewhere behind you' },
+  nero: { first: (who) => `Your father's toga came back from the fuller this morning, and it smells of the fuller. ${who} has hung a bag of lavender inside it, where it will not show. You can feel it when you breathe.`, busy: 'sniffing at your shoulder' },
+  trajan: { first: (who) => `The slave who folds the togas began last night, with boards and tongs, as he always did for your father. He has made all the folds the wrong way round for you, since your father was left-handed, and ${who} is putting it right with her thumbs.`, busy: 'with her thumbs in the folds' },
+  decius: { first: (who) => `Your father wore this toga four times in a year, and moths have been at it for the rest. ${who} has found the last of the holes, and is standing so that the hall cannot see her put her finger through it.`, busy: 'with her finger in the hole' },
+  diocletian: { first: (who) => `Men go about in cloaks now, and trousers, like the soldiers. You are to have a toga, for one morning, because your father did. Nobody in the house was sure which way it goes, and ${who} has had to remember it, end by end.`, busy: 'standing back to see if that is right' },
+  constantine: { first: (who) => `The toga is your father's, folded flat across the chest like a board, as it is done now. He was bigger in the chest. ${who} has put a napkin in, and says that nobody will know if you keep your chin up.`, busy: 'patting the napkin flat' },
+};
 const foe = (s: GameState): string | undefined => { const f = s.sflags.inheritedFoe && s.families[s.sflags.inheritedFoe]; return f ? gentes(f.nomen) : undefined; };
 /** One room up the stairs: no hall, no clients, and no man who sends silver. */
 const poor = (s: GameState): boolean => s.player.clients < 1;
 
 export function togaText(s: GameState): string {
   const pc = player(s), m = motherNow(s), n = s.player.clients, name = s.families[s.playerFamilyId].prestige, them = foe(s), money = s.player.money.toLocaleString('en-US');
-  const pins = m ? 'and your mother has the last pin in her mouth' : 'and the old nurse has the last pin in her mouth';
-  const way = DRESSED[s.sflags.scenario ?? ''], first = way === 'b' ? `It takes two people to put on a toga. This one is your father's, ${pins}.`
-    : way === 'c' ? `What a boy wears is on a nail by the hearth. The toga is your father's, ${pins}.`
-    : `The toga is your father's. It has been taken up by the width of a hand, ${pins}.`;
+  const way = DRESSING[s.sflags.scenario ?? ''] ?? DRESSING.gracchi, first = way.first(m ? 'your mother' : 'the old nurse').replace(/(^|[.!?] )([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase());
   const open = `${first} You are ${pc.praenomen} ${pc.nomen}, you are sixteen, and since he died you are the head of the house.`;
   const talk = TALK[s.sflags.scenario ?? ''] ?? 'about the price of corn';
   if (poor(s)) return `${open}\n\nThe house is one room, up four flights. He left ${money} denarii, in a jar, and a name that is known as far as the fountain. The neighbours have come up to see you in it. They are talking ${talk}.\n\n${them ? `Nobody has come from the ${them}, who hated him for twenty years. You had not expected it; but you had listened for it.\n\n` : ''}Then they stop, and look at you. "Well, say something," says the baker. "What's it to be?"`;
   const left = `He left you ${money} denarii, ${inWords(n)} clients, and a name that is ${name > 40 ? 'honoured' : name > 10 ? 'known' : 'not known to anybody'} in Rome. The ${inWords(n)} are in the hall, to see what you look like. They are talking ${talk}.`;
   const last = them
     ? `The ${them} hated your father for twenty years. This morning they have sent a present. ${present(s).it} The man who brought it has been told to wait, and to bring back whatever you say.\n\nIt is quite quiet in the hall.`
-    : 'Nobody has sat in your father\'s chair since. Nobody mentions it, and all of them are looking at it.\n\n"They will want you to say something," says ' + (m ? 'your mother' : 'the old woman') + ', round the pin.';
+    : 'Nobody has sat in your father\'s chair since. Nobody mentions it, and all of them are looking at it.\n\n"They will want you to say something," says ' + (m ? 'your mother' : 'the old woman') + `, ${way.busy}.`;
   return `${open}\n\n${left}\n\n${last}`;
 }
 
