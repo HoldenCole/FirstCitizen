@@ -84,6 +84,13 @@ export function holdHomeScenes(s: GameState): void {
 export function releaseHomeScenes(s: GameState, stands: (pe: PendingEvent) => boolean): void {
   if (!s.held) return;
   s.held = s.held.filter((h) => h.until >= s.stats.monthsPlayed && h.men.every((id) => free(s, id)));
+  // his first seat in the House comes before anything he says in it, however full the month (R701b)
+  const seat = s.player.inRome ? s.held.find((h) => h.eventId === 'senate_enrolled') : undefined;
+  if (seat) {
+    const { until: _until, men: _men, ...pe } = seat;
+    s.held = s.held.filter((h) => h !== seat);
+    if (stands(pe)) s.pending.unshift(pe);
+  }
   if (s.player.inRome && !s.pending.length) {
     while (s.held.length && !s.pending.length) {
       const { until: _until, men: _men, ...pe } = s.held.shift()!;

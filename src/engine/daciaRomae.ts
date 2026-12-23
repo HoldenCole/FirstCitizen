@@ -41,7 +41,8 @@ const served = (s: GameState): boolean => ['dac_tapae', 'dac_pons', 'dac_rex'].s
 
 export function daciaRomaeMonthly(s: GameState): void {
   if (s.year < 106 || s.year > 107 || s.pending.length || !free(s) || !trajan(s) || !wonIt(s)) return;
-  if (s.flags.dacCaput === undefined && s.year === 106 && !seatOf(s)) {
+  // no news of Dacia for a man who is in it
+  if (s.flags.dacCaput === undefined && s.year === 106 && !seatOf(s) && ![s.player.command?.province, s.player.staffPost?.province, s.player.post?.province, s.player.soldier?.province].includes('dacia')) {
     // a man in the war was there when the king died; anyone else hears of it now
     s.flags.dacCaput = s.year;
     if (s.flags.dac_rex === undefined) s.pending.push({ eventId: 'dac_caput', ctx: { at: s.player.inRome ? (player(s).senator ? 'house' : 'street') : 'away' } });

@@ -27,6 +27,7 @@ import { advocateChance, advocateCost, benchLine, bribeCost, CALLED_ON, CHARGES,
 import { isChristian } from './religionState';
 import { forHim, mayMeet, whoNow } from './whoNow';
 import { heirsElder, isWard } from './childState';
+import { tooYoung } from './heirAge';
 import { relationLabel } from './family';
 import { wordsNow } from './castellumWords';
 import { saidOf } from './saidOf';
@@ -353,8 +354,8 @@ const OMEN_OPEN: Opening[] = [
   // at home in Rome
   { ok: (s) => atHome(s), text: () => 'Lightning strikes the roof of your house during the night. By morning the whole street is whispering.' },
   { ok: (s) => atHome(s), text: (s) => `A swarm of bees settles on ${houseHasMasks(s) ? 'the statue of your ancestor in the atrium' : 'the lintel of your door'}. The household slaves will not go near it.` },
-  { ok: (s) => atHome(s) && !inNewRome(s), text: () => 'A cow, they say, spoke in the cattle market this morning, and it spoke your name. The whole Forum has heard by noon.' },
-  { ok: (s) => atHome(s) && !inNewRome(s), text: () => 'An eagle drops a hare at your feet on the Capitol steps. Half the crowd saw it.' },
+  { ok: (s) => atHome(s) && !inNewRome(s) && !tooYoung(s), text: () => 'A cow, they say, spoke in the cattle market this morning, and it spoke your name. The whole Forum has heard by noon.' },
+  { ok: (s) => atHome(s) && !inNewRome(s) && !tooYoung(s), text: () => 'An eagle drops a hare at your feet on the Capitol steps. Half the crowd saw it.' },
   { ok: (s) => atHome(s) && s.year < 100 && !isChristian(s), text: () => 'The sacred chickens of your household shrine refuse their grain three days running. Your steward is frightened.' },
   { ok: (s) => atHome(s), text: () => 'Two snakes are found coiled together in your bedchamber. Your steward wants to kill them; the women of the house will not let him.' },
   { ok: (s) => atHome(s) && houseHasMasks(s), text: () => 'In the night one of the wax masks of your ancestors falls from its cupboard in the atrium and cracks across the face.' },
@@ -877,7 +878,7 @@ id: 'intro', image: '🏛', title: () => 'The Toga of Manhood',
     text: (s, c) => `${openingText(OMEN_OPEN, s, c)} What does it mean?`,
     options: [
       { label: 'Consult the haruspices and sacrifice.', hint: (s) => `−400 denarii; stress ${player(s).traits.includes('pious') ? '−10' : '−4 (−10 for a pious man)'}; popularity +1`, blocked: (s) => (isCaptive(s) ? 'You are a prisoner: nobody will bring you a priest and a sheep.' : isChristian(s) ? 'A Christian does not sacrifice.' : ritesShut(s)), effect: (s) => fx.join(vary(s, OMEN_LIVER, 1), fx.money(s, -400), player(s).traits.includes('pious') ? fx.stress(s, -10) : fx.stress(s, -4), fx.popularity(s, 1)) },
-      { label: 'Declare it a sign of Jupiter’s favour!', blocked: (s) => (isCaptive(s) ? 'There is nobody here to tell but your guards.' : isChristian(s) ? 'A Christian does not speak for Jupiter.' : ritesBanned(s) ? 'Nobody says that name in the Forum now.' : null), hint: (s) => `${odds(s, 'oratory', 8)}: popularity +5, dignitas +2; otherwise people snigger (popularity −2)`, effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 8)) ? `${vary(s, OMEN_YES, 2)} ${fx.join(fx.popularity(s, 5), fx.dignitas(s, 2))}` : `${vary(s, OMEN_NO, 3)} ${fx.popularity(s, -2)}` },
+      { label: 'Declare it a sign of Jupiter’s favour!', hidden: tooYoung, blocked: (s) => (tooYoung(s) ? 'Nobody takes a sign from a boy.' : isCaptive(s) ? 'There is nobody here to tell but your guards.' : isChristian(s) ? 'A Christian does not speak for Jupiter.' : ritesBanned(s) ? 'Nobody says that name in the Forum now.' : null), hint: (s) => `${odds(s, 'oratory', 8)}: popularity +5, dignitas +2; otherwise people snigger (popularity −2)`, effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 8)) ? `${vary(s, OMEN_YES, 2)} ${fx.join(fx.popularity(s, 5), fx.dignitas(s, 2))}` : `${vary(s, OMEN_NO, 3)} ${fx.popularity(s, -2)}` },
       { label: 'It is weather. Ignore it.', hint: (s) => (player(s).traits.includes('pious') ? 'You are pious: stress +10' : 'Nothing happens (only a pious man would fret: stress +10)'), effect: (s) => (player(s).traits.includes('pious') ? fx.stress(s, 10) : vary(s, OMEN_IDLE, 4)) },
     ],
   },

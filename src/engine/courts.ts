@@ -16,7 +16,7 @@ import { addOpinion, addRelation, addYears, lawEnacted, log, newId, player, shor
 import { npcGovernors } from './provstate';
 import { inRomeNow, stateEnemy } from './presence';
 import { OFFICES } from '../data/offices';
-import { followers } from './followingState';
+import { dropFollower, followers } from './followingState';
 import { SEAT_BY_ID, drawSeat, exileAt, exileTerm, quitService, setExileTerm, settleExile } from './exsiliumState';
 import { atSeat } from '../data/powers';
 
@@ -52,6 +52,10 @@ export function immuneFromTrial(s: GameState): boolean {
   const o = player(s).currentOffice;
   return (!!o && IMMUNE_OFFICES.includes(o)) || !!s.player.command;
 }
+
+/** He stands accused at Rome and has not been heard: no urn and no letter of Caesar's sends him out to a province before he
+ *  has answered (R701b). A charge that waited for one governor's return once waited sixteen years, through four provinces. */
+export const underCharge = (s: GameState): boolean => s.player.trial?.playerRole === 'defendant' && !immuneFromTrial(s);
 
 /** When a charge laid against you now is heard, as turn.ts keeps it: a magistrate lays down his office first, a governor
  *  comes home, and a man away on service comes back to answer. Every scene that brings a charge says it with these. */
@@ -109,6 +113,9 @@ export function scheduleTrial(s: GameState, t: Omit<Trial, 'id' | 'month' | 'yea
   if (isPrinceps(s) && t.defendantId === s.playerId) return ''; // no praetor calls Caesar before him
   const next = s.month === 11 ? { month: 0, year: addYears(s.year, 1) } : { month: s.month + 1, year: s.year };
   s.player.trial = { ...t, id: newId(s, 't'), ...next, prepared: 0, ...(t.charge === 'civil' && !t.claim ? { claim: civilClaim(s) } : {}) };
+  // whoever lays a charge against you, or answers yours, no longer walks to the House at your shoulder (R701b)
+  const him = s.people[t.playerRole === 'defendant' ? t.prosecutorId : t.defendantId];
+  if (him) dropFollower(s, him);
   if (t.playerRole === 'prosecutor') (s.player.prosecutions ??= []).push(s.year);
   // engine/bonds.ts logs it; the line goes into the scene's result as well
   return t.playerRole === 'prosecutor' ? breach(s, t.defendantId, 'you prosecuted him') : '';

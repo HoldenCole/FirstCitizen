@@ -5,8 +5,9 @@
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
-import { age, player } from './util';
+import { age, hasHeld, player } from './util';
 import { OFFICES } from '../data/offices';
+import { PROVINCES } from '../data/world';
 import { isChristian } from './religionState';
 import * as fx from './effects';
 import { POST_BY_ID, postTitle } from './imperial';
@@ -22,7 +23,10 @@ export const postsOf = (s: GameState): string[] => {
   const ids = [...(s.player.postsHeld ?? []), ...(s.player.post ? [s.player.post.id] : [])];
   return [...new Set(ids)].filter((id) => POST_BY_ID[id]).map((id) => officeInLine(postTitle(s, POST_BY_ID[id]).name));
 };
-const career = (s: GameState): string[] => [...postsOf(s), ...cursus(s)];
+/** The provinces he governed, each named once (the map of his life, engine/iterVitae.ts, keeps them). */
+const governed = (s: GameState): string[] => [...new Set((s.player.journeys ?? []).filter((j) => j.what === 'command' && PROVINCES[j.place]).map((j) => PROVINCES[j.place].name))].map((n) => `governor of ${n}`);
+const TIMES = ['', '', ' twice', ' three times', ' four times', ' five times'];
+const career = (s: GameState): string[] => { const n = new Set(player(s).offices.filter((o) => o.office === 'consul').map((o) => o.year)).size; return [...postsOf(s), ...cursus(s).flatMap((x) => (x === 'consul' ? [...governed(s), `consul${TIMES[n] ?? ` ${n} times`}`] : [x])), ...(hasHeld(player(s), 'consul') ? [] : governed(s))]; };
 /** The offices he held, highest last, each named once. */
 export const cursus = (s: GameState): string[] => {
   const seen = new Set<string>(); const out: string[] = [];

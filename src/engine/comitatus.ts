@@ -376,7 +376,7 @@ function stopsAhead(s: GameState, it: Iter): IterStop[] {
 function free(s: GameState): boolean {
   const pc = player(s), p = s.player;
   if (p.soldier || p.candidacy || p.trial || s.sflags.abroadMission || s.sflags[K.iter]) return false;
-  return onPost(s) || (p.inRome && !pc.currentOffice && !(p.board && p.board.until > s.year * 12 + s.month));
+  return onPost(s) || (p.inRome && !pc.currentOffice && !Object.values(s.electedNext).some((x) => x.includes(s.playerId)) && !(p.board && p.board.until > s.year * 12 + s.month));
 }
 /** A general takes a man of 25 or more and some standing whom he regards well (opinion 20 or more) or who is attached to
  *  him (dynastState.ts dynastOf): from Rome a senator, from a post a man serving in a province on the road. */

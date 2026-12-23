@@ -374,7 +374,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   near_quarrel: {
-    id: 'near_quarrel', image: '🎭', title: (s, c) => (P(s, c) ? `You and ${nameOf(P(s, c)!)} Have It Out` : 'A Quarrel at Home'),
+    id: 'near_quarrel', image: '🎭', title: (s, c) => (P(s, c) ? `You and ${tieOf(s, P(s, c)!) === 'mother' ? 'Your Mother' : nameOf(P(s, c)!)} Have It Out` : 'A Quarrel at Home'),
     valid: (s, c) => { const p = P(s, c); return !!p?.alive && !!tieOf(s, p) && !!mindOf(s, p).feud; },
     text: (s, c) => { const p = P(s, c)!; return FEUD_TEXT[tieOf(s, p)!](s, p, mindOf(s, p).feud!.about); },
     options: [

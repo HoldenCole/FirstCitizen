@@ -64,8 +64,9 @@ type Dir = 'out' | 'home';
 
 /** Months between two crossing scenes. */
 export const COOLDOWN = 12;
-/** Months an outward crossing waits for a month with nothing else happening. */
-export const DUE = 2;
+/** Months an outward crossing waits. None: the month after he leaves he is in his province already, holding its courts, and
+ *  cannot be on the quay at Ostia (R701b). It shares its month with one other matter instead. */
+export const DUE = 0;
 /** A winter sea or a road brings a scene one crossing in two (a storm out of winter comes at the season's odds). */
 export const SCENE_CHANCE = 0.5;
 export const WAIT_STRESS = 6;
@@ -241,8 +242,9 @@ export function iterMonthly(s: GameState): void {
   if (s.gameOver) return;
   crossingsMonthly(s); // every crossing's raiders (engine/praedones.ts, R502): watched every month, thrown in a free one
   watch(s);
-  if (s.pending.length || player(s).exiled) return;
-  if (s.flags.iterVow) { s.pending.push({ eventId: 'iter_votum', ctx: {} }); return; } // you pay when you land
+  const out = s.flags.iterDue !== undefined && s.pending.length === 1 && !s.pending[0].eventId.startsWith('iter_');
+  if ((s.pending.length && !out) || player(s).exiled) return;
+  if (s.flags.iterVow && !s.pending.length) { s.pending.push({ eventId: 'iter_votum', ctx: {} }); return; } // you pay when you land
   const cool = s.flags.iterAt !== undefined && s.stats.monthsPlayed - s.flags.iterAt < COOLDOWN;
   const home = homeward(s);
   if (home) { if (!cool) journey(s, 'home', home, s.player.command ? 'command' : 'staff'); return; }
@@ -254,7 +256,7 @@ export function iterMonthly(s: GameState): void {
 }
 
 function journey(s: GameState, dir: Dir, prov: string, what: string): void {
-  const season = seaSeason(s.month);
+  const season = seaSeason((s.month + 1) % 12); // it is read next month, and that is the month he sails in
   const long = LONG.has(prov);
   const ctx: Ctx = { who: s.playerId, dir, prov, what, season, long: long ? 1 : 0, port: portOf(s, prov, dir) };
   if (!byRoad(s, prov)) {

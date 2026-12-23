@@ -37,6 +37,7 @@ import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from '.
 import { chance, clamp, randInt } from './rng';
 import { age, log, player, shortName, stat, yearLabel } from './util';
 import * as fx from './effects';
+import { fightsIt } from './military';
 import { foreignOf, foreignView, powersNow, rulerNow, warPower } from './foreignState';
 import { peaceOf } from './foreign';
 import { rulerMid } from './abroad';
@@ -272,7 +273,7 @@ export function outOdds(s: GameState, c: Ctx): number {
 /** A letter to the general: the odds it is heeded. */
 export const spareOdds = (s: GameState): number => clamp(SPARE.base + player(s).dignitas / SPARE.perDignitas, SPARE.min, SPARE.max);
 /** You command in the province of the war: sparing his estates is your own order. */
-const commanding = (s: GameState, c: Ctx) => { const w = warById(s, c.wid); return !!w && s.player.command?.province === w.province; };
+const commanding = (s: GameState, c: Ctx) => { const w = warById(s, c.wid); return !!w && fightsIt(s, w); };
 const outLoss = (c: Ctx) => (mineOf(c) ? OUT.regardMine : OUT.regard);
 const leaveLoss = (c: Ctx) => (mineOf(c) ? LEAVE.regardMine : LEAVE.regard);
 const peaceNote = `when the peace comes, if he is still your guest-friend, their regard for you ${sg(SPARE.peaceRegard)}`;
@@ -457,7 +458,7 @@ const EV: Record<string, EventDef> = {
   },
   belli_dux: {
     id: 'belli_dux', image: '⚔️', title: (_s, c) => `${String(c.name)} Across the Lines`,
-    valid: (s, c) => { const w = warById(s, c.wid); return alive(s) && !!w && s.player.command?.province === w.province && (s.sflags.brDux ?? '').startsWith(`${String(c.wid)}|`); },
+    valid: (s, c) => { const w = warById(s, c.wid); return alive(s) && !!w && fightsIt(s, w) && (s.sflags.brDux ?? '').startsWith(`${String(c.wid)}|`); },
     text: (s, c) => `${openingText(DUX_OPEN, s, c)} Your sentries can see his fires at night, and every man in the camp knows whose house raised him.${c.raised === 'son' ? ' He called you father once.' : c.raised === 'guard' ? ' He grew up behind a guarded door in your house, and has not forgotten the guard.' : ''}`,
     options: [
       { label: 'Send for him under truce, and talk.',

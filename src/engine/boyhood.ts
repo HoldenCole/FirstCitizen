@@ -50,7 +50,7 @@ export function boyhoodMonthly(s: GameState): void {
 
 const fr = (s: GameState, c: Record<string, unknown>) => s.people[String(c.fid)];
 const valid = (s: GameState, c: Record<string, unknown>) => !!fr(s, c)?.alive;
-const opening = (s: GameState, c: Record<string, unknown>) => `${shortName(fr(s, c))} has not been to your house in years. He is grey at the temples now, as you are, but when he smiles you remember ${String(c.memory)}.`;
+const opening = (s: GameState, c: Record<string, unknown>) => `${shortName(fr(s, c))} has not been to your house in years. ${age(s, player(s)) >= 45 ? 'He is grey at the temples now, as you are' : 'He has lost flesh, and he looks older than you do'}, but when he smiles you remember ${String(c.memory)}.`;
 
 const EV: Record<string, EventDef> = {
   oath_ruin: {

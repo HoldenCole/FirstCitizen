@@ -148,6 +148,7 @@ export function luctusGentiumMonthly(s: GameState): void {
   const k = s.stats.monthsPlayed - Number(at);
   if (!(k >= LUCTUS.from)) return;
   if (s.pending.length && k < LUCTUS.last) return;
+  if (!s.player.inRome || player(s).exiled) { if (k < LUCTUS.last * 3) return; delete s.sflags.luctusGentium; return; } // they come to the tomb, and to the heir who stands at it: they wait a year or so for him to come home (R701b)
   delete s.sflags.luctusGentium;
   if (!player(s).alive) return;
   const felt = parse(list ?? '').filter(([id]) => answers(s, id));

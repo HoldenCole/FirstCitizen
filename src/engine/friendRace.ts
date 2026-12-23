@@ -7,6 +7,7 @@ import { chance } from './rng';
 import { addOpinion, shortName } from './util';
 import { addBond, bonds } from './bonds';
 import { projectRace } from './elections';
+import { inRomeNow } from './presence';
 import { imperialNames } from './factionNames';
 import { OFFICES } from '../data/offices';
 import * as fx from './effects';
@@ -17,11 +18,11 @@ const askOdds = (s: GameState) => fx.checkChance(s, 'oratory', 9);
 
 export function friendRaceMonthly(s: GameState): void {
   const c = s.player.candidacy;
-  if (!c || s.gameOver || s.pending.length || s.flags.friendRaceFor === c.year) return;
+  if (!c || !s.player.inRome || s.gameOver || s.pending.length || s.flags.friendRaceFor === c.year) return;
   const amici = bonds(s).filter((b) => b.kind === 'amicitia' && b.broken === undefined).map((b) => s.people[b.pid]).filter((p): p is Person => !!p?.alive);
   if (!amici.length) return;
   const racing = new Set(projectRace(s, c.office).filter((r) => !r.isPlayer).map((r) => r.id));
-  const f = amici.find((p) => racing.has(p.id));
+  const f = amici.find((p) => racing.has(p.id) && inRomeNow(s, p));
   if (!f) return;
   s.flags.friendRaceFor = c.year;
   s.pending.push({ eventId: 'friend_race', ctx: { pid: f.id, office: c.office } });

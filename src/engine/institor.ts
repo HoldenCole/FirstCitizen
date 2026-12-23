@@ -302,7 +302,16 @@ const OFFER_AFTER: Record<OfferHow, (c: Ctx) => string> = {
 };
 
 // —— his letters ——
-const titleOf = (s: GameState, c: Ctx): string => { const m = manOf(s, c); return m ? [`A letter from ${m.city.name}`, `${m.short} writes from ${m.city.name}`][rolled(c, 'ti', 2, m.id)] : 'A letter from abroad'; };
+/** You are in his province yourself, as its governor or in a post there: he does not write to you, he comes (R701b). */
+const hisProvince = (s: GameState, m: Man): boolean => !player(s).exiled && !!landProvince(s, m.city) && (s.player.command?.province ?? s.player.staffPost?.province ?? s.player.post?.province) === landProvince(s, m.city);
+/** The prison there is yours to open: you govern the province. */
+const yourPrison = (s: GameState, m: Man): boolean => hisProvince(s, m) && (!!s.player.command || s.player.post?.id === 'praef_aegypti');
+const COMES: ((m: Man) => string)[] = [
+  (m) => `${m.short} has not written. He has come himself, since you are in his own province now, with a clean cloak on and a basket of dried figs that he says is nothing.`,
+  (m) => `Your freedman ${m.short} is at the door. His patron is in the province, he has told everybody ${quay(m.city)} at ${m.city.name}, and it would look strange if he sent a letter.`,
+  (m) => `${m.short} comes over from ${m.city.name}. For years you have known him by his handwriting. He has got stout, and he has brought the accounts under his arm.`,
+];
+const titleOf = (s: GameState, c: Ctx): string => { const m = manOf(s, c); return m && hisProvince(s, m) ? `${m.short} Comes in Person` : m ? [`A letter from ${m.city.name}`, `${m.short} writes from ${m.city.name}`][rolled(c, 'ti', 2, m.id)] : 'A letter from abroad'; };
 
 /** How a letter of his begins: chosen when it is queued (rollOpening), so the same words are not read twice running. */
 const OPEN: Opening[] = [
@@ -452,6 +461,7 @@ const CLOSE = ['He commends himself to your house.', 'He sends his duty to your 
 /** A letter's whole text: its opening, what it says, and his farewell. */
 const letterText = (s: GameState, c: Ctx, body: string): string => {
   const m = manOf(s, c);
+  if (m && hisProvince(s, m)) return `${COMES[rolled(c, 'cl', COMES.length, m.id + s.month)](m)} ${body.replace('A dull letter, I am afraid.', 'I have nothing to tell you, I am afraid.').replace('with this letter', 'with me').replace('patron," he writes', 'patron," he says')} He stays to dinner, at the bottom of the table, and is gone in the morning.`;
   return m ? `${openingText(OPEN, s, c)} ${body} ${CLOSE[rolled(c, 'cl', CLOSE.length, m.id + s.month)]}` : body;
 };
 
@@ -794,10 +804,10 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => !!manOf(s, c),
     text: (s, c) => { const m = manOf(s, c); return m ? letterText(s, c, `"${newsLine(s, m, c)}"`) : 'A letter from your man abroad.'; },
     options: [
-      { label: 'Write back with the news of Rome.', labelFn: (s) => (s.player.inRome ? 'Write back with the news of Rome.' : 'Write back with what news you have.'), hint: () => `His regard +${WRITE_BACK}.`,
-        effect: (s, c) => { const m = manOf(s, c); return m ? fx.join(s.player.inRome ? 'You write him three pages of Rome: the Forum, the prices, who is up and who is down.' : 'You write him a page: where you are, what corn costs there, and what has come from Rome, which is old.', regard(s, m, WRITE_BACK)) : ''; } },
+      { label: 'Write back with the news of Rome.', labelFn: (s, c) => { const m = manOf(s, c); return m && hisProvince(s, m) ? 'Sit down with him, and tell him the news of Rome.' : s.player.inRome ? 'Write back with the news of Rome.' : 'Write back with what news you have.'; }, hint: () => `His regard +${WRITE_BACK}.`,
+        effect: (s, c) => { const m = manOf(s, c); return m ? fx.join(hisProvince(s, m) ? 'You talk until the lamp wants oil. He asks after streets that you had forgotten, and wants to know what a loaf costs in each.' : s.player.inRome ? 'You write him three pages of Rome: the Forum, the prices, who is up and who is down.' : 'You write him a page: where you are, what corn costs there, and what has come from Rome, which is old.', regard(s, m, WRITE_BACK)) : ''; } },
       { label: 'Send a gift for his household gods.', hint: () => `−${den(GIFT)}. His regard +${GIFT_REGARD}.`,
-        effect: (s, c) => { const m = manOf(s, c); return m ? fx.join(fx.money(s, -GIFT), `A purse and a silver lamp for his household shrine go out with the next ${dry(m.city) ? 'caravan' : 'ship'}.`, regard(s, m, GIFT_REGARD)) : ''; } },
+        effect: (s, c) => { const m = manOf(s, c); return m ? fx.join(fx.money(s, -GIFT), hisProvince(s, m) ? 'You give him a purse and a silver lamp for his household shrine. He carries the lamp himself.' : `A purse and a silver lamp for his household shrine go out with the next ${dry(m.city) ? 'caravan' : 'ship'}.`, regard(s, m, GIFT_REGARD)) : ''; } },
     ],
   },
   inst_chance: {
@@ -863,20 +873,21 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => {
       const m = manOf(s, c);
       const lord = m ? lordOf(s, m.city) : undefined;
-      const jail = lord?.kingly || lord?.roman ? `the ${lord.crown} prison` : 'the town prison';
+      const jail = m && yourPrison(s, m) ? 'your own prison' : lord?.kingly || lord?.roman ? `the ${lord.crown} prison` : 'the town prison';
       return letterText(s, c, `Then trouble. ${String(c.who || 'An Italian trader')}, an Italian trader there, has been thrown into ${jail} ${String(c.why || 'for a debt')}, and the Italians of the town have asked ${m?.short ?? 'him'} to ask you.`);
     },
     options: [
       { label: 'Pay what it takes to get him out.', hint: (_s, c) => `−${den(Number(c.cost) || 1500)}. He is freed: Clients +1, and the Italians there remember it. His regard +3.`,
         blocked: (s, c) => (s.player.money < (Number(c.cost) || 1500) ? `You cannot raise ${den(Number(c.cost) || 1500)}.` : null),
         effect: (s, c) => { const m = manOf(s, c); if (!m) return ''; s.sflags[ik(m.n, 'fellow')] = 'paid'; s.sflags[ik(m.n, 'who')] = String(c.who || 'the Italian'); return fx.join(fx.money(s, -(Number(c.cost) || 1500)), `${String(c.who || 'The Italian')} walks out into the sun and goes straight to the tavern.`, fx.clients(s, 1), regard(s, m, 3)); } },
-      { label: 'Write on his behalf.', labelFn: (s, c) => { const m = manOf(s, c); const lord = m ? lordOf(s, m.city) : undefined; return lord?.kingly ? `Write to ${lord.who} on his behalf.` : lord?.roman ? 'Write to the governor on his behalf.' : 'Write to the town\'s magistrates on his behalf.'; },
-        hint: (s, c) => (onThrone(s) ? 'He is freed (Clients +1): it is your name on the letter' : `${pct(Number(c.p) || 0.4)}: he is freed (Clients +1); else he stays where he is, and your letter is wasted credit (Influence −2).`),
+      { label: 'Write on his behalf.', labelFn: (s, c) => { const m = manOf(s, c); const lord = m ? lordOf(s, m.city) : undefined; return m && yourPrison(s, m) ? 'Have him brought before you, and let him go.' : lord?.kingly ? `Write to ${lord.who} on his behalf.` : lord?.roman ? 'Write to the governor on his behalf.' : 'Write to the town\'s magistrates on his behalf.'; },
+        hint: (s, c) => (manOf(s, c) && yourPrison(s, manOf(s, c)!) ? 'He is freed (Clients +1): it is your prison' : onThrone(s) ? 'He is freed (Clients +1): it is your name on the letter' : `${pct(Number(c.p) || 0.4)}: he is freed (Clients +1); else he stays where he is, and your letter is wasted credit (Influence −2).`),
         effect: (s, c) => {
           const m = manOf(s, c);
           if (!m) return '';
           s.sflags[ik(m.n, 'who')] = String(c.who || 'the Italian');
           if (onThrone(s)) { s.sflags[ik(m.n, 'fellow')] = 'freed'; return fx.join(`Two lines, and your seal. It is read standing up. By noon he is out, washed, and in a borrowed cloak, being asked by the best people in ${m.city.name} whether he has been comfortable. He sold you some rope once, it turns out. He hardly remembers it himself.`, fx.clients(s, 1)); }
+          if (yourPrison(s, m)) { s.sflags[ik(m.n, 'fellow')] = 'freed'; return fx.join('He is brought up blinking. You ask the jailer who sent him down there, and it was you, last month, in a list. You sign another list.', fx.clients(s, 1)); }
           if (rand(s) < (Number(c.p) || 0.4)) { s.sflags[ik(m.n, 'fellow')] = 'freed'; return fx.join('Your letter is read, and the prison door opens.', fx.clients(s, 1)); }
           s.sflags[ik(m.n, 'fellow')] = 'failed';
           return fx.join('Your letter is read and filed. He stays where he is.', fx.influence(s, -2));

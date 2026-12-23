@@ -19,7 +19,7 @@ import { caesarInRome } from './presence';
 import { isChristian } from './religionState';
 import { magistratesTurn } from './romanYear';
 import type { StageAsk } from './stage';
-import { fmtMoney, player, shortName } from './util';
+import { age, fmtMoney, player, shortName } from './util';
 
 type Ctx = Record<string, string | number>;
 const pc = (s: GameState): Person => player(s);
@@ -53,8 +53,8 @@ export function inherited(s: GameState): string {
 }
 /** Those of his own who are there to see it. */
 export const kinThere = (s: GameState): { wife?: Person; mother?: Person; children: Person[] } => ({ wife: wifeNow(s), mother: motherNow(s), children: childrenNow(s).slice(0, 3) });
-function family(s: GameState, again: boolean): string {
-  const k = kinThere(s), kids = k.children.map((c) => c.praenomen || shortName(c)), small = k.children.some((c) => s.year - c.birthYear < 9);
+function family(s: GameState, last?: number): string {
+  const k = kinThere(s), again = !!k.wife && last !== undefined && stoodThere(s, k.wife, last), kids = k.children.map((c) => c.praenomen || shortName(c)), small = k.children.some((c) => s.year - c.birthYear < 9);
   const with_ = kids.length ? ` with ${list(kids)}` : '';
   if (k.wife) {
     return again ? `${shortName(k.wife)} is on the steps${with_}, in the place where she stood the last time. She lifts one hand, not very high.`
@@ -64,12 +64,23 @@ function family(s: GameState, again: boolean): string {
   if (kids.length) return `${list(kids)} ${kids.length > 1 ? 'have' : 'has'} a place on the steps, and somebody's cloak to sit on.`;
   return 'You look for a face of your own on the steps, out of habit. Your doorkeeper is there. He has shaved.';
 }
+/** The first of January of a consul who is not in Rome: he governs a province, or serves in one, and is consul there (R701b). */
+function consulAway(s: GameState): string {
+  const before = housesBefore(s, 'consul'), n = timesIn(s, 'consul'), year = consulship(s);
+  const noble = n > 1 ? 'You have done this before, and that time you could hear the crowd.' : before ? 'Your mask will hang in the atrium beside those of your fathers.' : 'No man of your house has been consul before you. From today your house is noble, and will be when you are dead.';
+  return [`You are consul, and you are not there. At Rome your colleague goes up the hill to the Capitol without you. You hear of it ${s.month === 0 ? 'by letter, before the winter is over' : 'by letter'}.`,
+    'So you take the oath here, in front of your staff, with a clerk holding the words up for you to read. Everybody who can be spared has been told to stand outside and cheer. They do it well. Then it is the third hour, and there are people waiting with petitions, and none of them has come about that.',
+    `${year.startsWith('your') ? `All the same the clerks are writing the year as ${year}. ` : ''}${noble}`].join('\n\n');
+}
+/** She was his wife already on that day, in that year. */
+const stoodThere = (s: GameState, w: Person, year: number): boolean => { const wed = s.flags[`wed_${w.id}`]; return wed === undefined ? age(s, w) - (s.year - year) >= 18 : wed <= year * 12; };
 /** The consul's first day. */
 function consulText(s: GameState): string {
+  if (!s.player.inRome) return consulAway(s);
   const n = timesIn(s, 'consul'), before = housesBefore(s, 'consul'), noble = n > 1 ? '' : before ? 'Your mask will hang in the atrium beside those of your fathers.' : 'No man of your house has been consul before you. From today your house is noble, and will be when you are dead.';
   const year = consulship(s), names = year.startsWith('your') ? `The clerks are already writing the year as ${year}.` : '';
   // R613: from Diocletian the consul gives his name to the year and games to the people, and the prefect calls the House
-  const last = imperialNames(s) && s.year > 283 ? 'The prefect of the City will preside over the Senate, as he always does. You are asked for games in January, and for a toga with gold on it to sit through them in. Nothing else in the world will be required of you.'
+  const last = imperialNames(s) && s.year > 283 ? `${s.player.post?.id === 'praef_urbi' ? 'You will preside over the Senate, as you always do, since you are prefect of the City as well.' : 'The prefect of the City will preside over the Senate, as he always does.'} You are asked for games in January, and for a toga with gold on it to sit through them in. Nothing else in the world will be required of you.`
     : 'You preside over the Senate: each month you may set its agenda with "Propose a Law". Next year you will govern a great province.';
   let open: string;
   if (noOx(s)) {
@@ -82,7 +93,7 @@ function consulText(s: GameState): string {
   } else {
     open = 'Twelve lictors go up the hill in front of you, one behind another, with the rods on their shoulders. People have been on the steps of the Capitol since it was dark. The ox is white, with gilded horns. It stops half way to look at the view, and the whole Roman state stands still behind it and waits.';
   }
-  return [open, family(s, n > 1), `${names} ${inherited(s)}`.trim(), `${noble} ${last}`.trim()].join('\n\n');
+  return [open, family(s, n > 1 ? pc(s).offices.filter((o) => o.office === 'consul' && o.year < s.year).map((o) => o.year).pop() : undefined), `${names} ${inherited(s)}`.trim(), `${noble} ${last}`.trim()].join('\n\n');
 }
 
 const DAYS: Record<string, { title: string; first: (s: GameState) => string; again: (s: GameState) => string }> = {
@@ -142,13 +153,13 @@ Object.assign(EVENTS, EV);
 Object.assign(EVENTS.consul_year, {
   title: (s: GameState) => { const n = timesIn(s, 'consul'); return n > 1 ? `Consul for the ${['', '', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth'][n] ?? `${n}th`} Time` : 'Consul of Rome'; },
   text: consulText,
-  stage: (s: GameState): StageAsk => ({ kind: 'honour', set: 'capitol', rite: noOx(s) ? 'christian' : 'noble', title: 'The first day', place: noOx(s) ? 'Rome' : 'The Capitol' }),
+  stage: (s: GameState): StageAsk => (!s.player.inRome ? { kind: 'honour', set: 'toga', title: 'The first day' } : { kind: 'honour', set: 'capitol', rite: noOx(s) ? 'christian' : 'noble', title: 'The first day', place: noOx(s) ? 'Rome' : 'The Capitol' }),
 } satisfies Partial<EventDef>);
-EVENTS.consul_year.options[0].labelFn = (s) => (noOx(s) ? 'Take your seat in the Senate.' : 'Take the auspices on the Capitol.');
+EVENTS.consul_year.options[0].labelFn = (s) => (!s.player.inRome ? 'Take the oath where you are.' : noOx(s) ? 'Take your seat in the Senate.' : 'Take the auspices on the Capitol.');
 {
   // no ox and no sky to watch: the first day ends in the House, not on the hill (data/sentences.ts has the other)
   const first = EVENTS.consul_year.options[0].effect;
-  EVENTS.consul_year.options[0].effect = (s, c) => fx.join(noOx(s) ? 'The fathers stand up when you come in, and go on standing until you remember that it is you they are waiting for' : '', first(s, c));
+  EVENTS.consul_year.options[0].effect = (s, c) => fx.join(!s.player.inRome ? 'Your own clerks are the first to call you consul, and they do it rather too often' : noOx(s) ? 'The fathers stand up when you come in, and go on standing until you remember that it is you they are waiting for' : '', first(s, c));
 }
 EVENTS.consul_year.options[0].hint = () => 'Popularity +5, stress +5; the standing of your house +10';
 const enrolled = EVENTS.senate_enrolled.text;

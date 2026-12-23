@@ -12,6 +12,7 @@ import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, rand } from './rng';
 import { onRomanSoil } from './place';
+import { streetMan } from './ownClass';
 import { addOpinion, age, log, player, shortName, stat } from './util';
 import { absMonth } from './courts';
 import { reigningPrinceps } from './court';
@@ -87,6 +88,10 @@ function drownMaxentius(s: GameState): void {
   for (const p of Object.values(s.people)) if (p.alive && p.hist === 'maxentius') killPerson(s, p, ', drowned in the Tiber at the Milvian Bridge');
 }
 
+/** The commissioners call him to the altar in his turn: a grown man on Roman ground, where an edict runs. Not a boy, whose
+ *  father answers for him, nor a prisoner beyond the frontier (R701b). */
+const mustSacrifice = (s: GameState): boolean => age(s, player(s)) >= 14 && onRomanSoil(s);
+
 export function christianMonthly(s: GameState): void {
   if (s.year < 200 || s.gameOver) return;
   const pc = player(s);
@@ -131,17 +136,17 @@ export function christianMonthly(s: GameState): void {
   if (s.era !== 'principate' && s.era !== 'civil_war') return;
 
   // the Decian commission comes to your town
-  if (s.flags.persecution && princepsHist(s) === 'decius' && !s.flags.libellus && s.month >= 1 && s.month <= 8 && chance(s, 0.3) && !pc.exiled) {
+  if (s.flags.persecution && princepsHist(s) === 'decius' && !s.flags.libellus && s.month >= 1 && s.month <= 8 && chance(s, 0.3) && !pc.exiled && mustSacrifice(s)) {
     s.flags.libellus = 1;
     s.pending.push({ eventId: 'decian_libellus', ctx: {} });
   }
   // the fourth edict: everyone sacrifices (where it is still enforced: edictHere)
-  if (edictHere(s, 'fourth') && !s.flags.libellus && chance(s, 0.15) && !pc.exiled) {
+  if (edictHere(s, 'fourth') && !s.flags.libellus && chance(s, 0.15) && !pc.exiled && mustSacrifice(s)) {
     s.flags.libellus = 1;
     s.pending.push({ eventId: 'great_sacrifice', ctx: {} });
   }
   // the first edict of 303: the scriptures and the church's plate
-  if (edictHere(s, 'first') && churchRank(s) >= 1 && !s.flags.traditorAsked && chance(s, 0.12)) {
+  if (edictHere(s, 'first') && churchRank(s) >= 1 && !s.flags.traditorAsked && chance(s, 0.12) && onRomanSoil(s)) {
     s.flags.traditorAsked = 1;
     s.pending.push({ eventId: 'traditor', ctx: {} });
   }
@@ -281,7 +286,7 @@ function sacrificeEvent(id: string, title: string, intro: string | ((s: GameStat
   /** whose certificate lies in the box at home (annusDecii.ts hg_dec_news) */
   const paper = (s: GameState): void => { if (papers) s.sflags.decianPaper = s.playerId; };
   return {
-    id, image: '🔥', title: () => title,
+    id, image: '🔥', title: () => title, valid: mustSacrifice,
     text: (s) => `${typeof intro === 'string' ? intro : intro(s)}${isChristian(s) ? '\n\nYou are a Christian. To sacrifice is to deny Christ. The bishops are clear: those who do have lapsed, and may be refused communion for years, perhaps forever.' : ''}`,
     options: [
       {
@@ -350,7 +355,7 @@ const CE_EVENTS: Record<string, EventDef> = {
       return `${now >= ABDICATION ? 'In the West the persecution ended when Diocletian laid down the purple; here in the East, Galerius and his Caesar Maximinus enforce it still. ' : ''}The last and harshest of the edicts: every man, woman and child in the Empire is to sacrifice, by name, or die. ${tail}`;
     }, 0.25, 6000, false),
     // the commission comes only where the edict is still enforced: gone if it lapsed there (or he moved) while it waited
-    valid: (s) => edictHere(s, 'fourth') && onRomanSoil(s),
+    valid: (s) => edictHere(s, 'fourth') && mustSacrifice(s),
   },
   traditor: {
     id: 'traditor', image: '📜', title: () => 'Hand Over the Scriptures',
@@ -402,8 +407,8 @@ const CE_EVENTS: Record<string, EventDef> = {
     id: 'milvian_vision', image: '☧', title: () => 'In This Sign',
     text: (s) => `Constantine's army is a few miles up the Via Flaminia from Rome. In his camp they say the emperor saw a sign in the sky at noon, a cross of light with the words "in this sign, conquer", and then dreamed of Christ, who told him to put the sign on his soldiers' shields. They say that he means to have the letters chi and rho on every shield in the army before he fights.\n\nIn Rome, ${shortName(s.people[s.princepsId ?? ''] ?? player(s))} has had the Milvian Bridge cut and a bridge of boats built beside it. His accession day falls on the twenty-eighth of the month. Before then, it is given out, he will ask the Sibylline Books whether to stay behind the walls or go out.`,
     options: [
-      { label: 'Urge Maxentius to stay behind the walls.', hint: (s) => `Only if you are not with Constantine. Oratory check ${pct(fx.checkChance(s, 'oratory', 10))}: he sees to the walls and the corn (the war swings 15 toward Maxentius); otherwise he means to go out and fight (20 toward Constantine)`, blocked: (s) => (s.sflags.cwSide === 'rebel' ? 'You are in Constantine\'s camp.' : !s.player.inRome ? 'You are not in Rome, and it will be settled before a letter could reach him.' : null), effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 10)) ? fx.join('Maxentius listens, for now', cw(s, -15)) : fx.join('He hears you out, and says that he will do what the Books tell him to do', cw(s, 20))) },
-      { label: 'Paint the sign on your own men\'s shields.', hint: () => 'Only with Constantine. The war swings 15 his way; Constantine\'s opinion +8; you have heard the name of Christ', blocked: (s) => (s.sflags.cwSide !== 'rebel' ? 'You are not with Constantine.' : !s.player.inRome && !s.player.soldier ? 'You are for Constantine, and your men are not in his camp.' : null), effect: (s) => { s.flags.heardGospel = 1; const c = s.people[s.sflags.cwRebel]; if (c) addOpinion(c, 8); return fx.join('Your men paint the strange letters and ask you what they mean', cw(s, 15), 'Constantine\'s opinion +8'); } },
+      { label: 'Urge Maxentius to stay behind the walls.', hint: (s) => `Only if you are not with Constantine. Oratory check ${pct(fx.checkChance(s, 'oratory', 10))}: he sees to the walls and the corn (the war swings 15 toward Maxentius); otherwise he means to go out and fight (20 toward Constantine)`, blocked: (s) => (s.sflags.cwSide === 'rebel' ? 'You are in Constantine\'s camp.' : !s.player.inRome ? 'You are not in Rome, and it will be settled before a letter could reach him.' : streetMan(s) ? 'He does not ask men of your station what he should do.' : null), effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 10)) ? fx.join('Maxentius listens, for now', cw(s, -15)) : fx.join('He hears you out, and says that he will do what the Books tell him to do', cw(s, 20))) },
+      { label: 'Paint the sign on your own men\'s shields.', hint: () => 'Only with Constantine. The war swings 15 his way; Constantine\'s opinion +8; you have heard the name of Christ', blocked: (s) => (s.sflags.cwSide !== 'rebel' ? 'You are not with Constantine.' : !s.player.inRome && !s.player.soldier ? 'You are for Constantine, and your men are not in his camp.' : streetMan(s) && !s.player.soldier ? 'You have no men of your own.' : null), effect: (s) => { s.flags.heardGospel = 1; const c = s.people[s.sflags.cwRebel]; if (c) addOpinion(c, 8); return fx.join('Your men paint the strange letters and ask you what they mean', cw(s, 15), 'Constantine\'s opinion +8'); } },
       { label: 'Watch, and wait for the battle.', hint: () => 'Nobody holds Maxentius back: he means to go out and fight (the war swings 18 toward Constantine)', effect: (s) => fx.join('Nobody tells him to stay. The word from the Palatine is that the bridge of boats is to be ready for the guard on his accession day', cw(s, 18)) },
     ],
   },

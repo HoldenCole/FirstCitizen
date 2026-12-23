@@ -348,6 +348,8 @@ export function balneaeMonthly(s: GameState): void {
   s.pending.push(next.ev);
 }
 
+/** Too blind or too old to run after a thief on wet marble (R701b). */
+const slow = (s: GameState): string | null => (player(s).traits.includes('blind') ? 'You cannot see him.' : age(s, player(s)) >= 70 ? 'You are too old to run on wet marble.' : null);
 const EV: Record<string, EventDef> = {
   balneae_cenipeta: {
     id: 'balneae_cenipeta', image: '🍽', title: () => 'The Dinner-hunter',
@@ -399,7 +401,7 @@ const EV: Record<string, EventDef> = {
     id: 'balneae_fur', image: '🧺', title: () => 'Stop, Thief!',
     text: (s, c) => FUR_OPENINGS[(Number(c.v) || 0) % FUR_OPENINGS.length](s, c),
     options: [
-      { label: 'After him, through the exercise yard!', hint: (s, c) => `Martial check ${pct(chaseOdds(s))}: you bring him down and get it back (popularity +2); otherwise you go flat on the oiled marble and he is gone (−${loot(c).value} denarii to replace it; stress +3, popularity −1)`,
+      { label: 'After him, through the exercise yard!', hidden: (s) => !!slow(s), blocked: slow, hint: (s, c) => `Martial check ${pct(chaseOdds(s))}: you bring him down and get it back (popularity +2); otherwise you go flat on the oiled marble and he is gone (−${loot(c).value} denarii to replace it; stress +3, popularity −1)`,
         effect: (s, c) => (chance(s, chaseOdds(s))
           ? fx.join('You catch him by the cold plunge and sit on him until the attendants come with a rope, to the applause of half the bath', fx.popularity(s, 2))
           : fx.join('Three strides on the oiled marble and you are flat on your back, to the delight of the whole yard. He is over the wall and gone', fx.money(s, -loot(c).value), fx.stress(s, 3), fx.popularity(s, -1))) },

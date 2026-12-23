@@ -29,7 +29,7 @@
 import type { GameState } from './types';
 import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { chance, clamp } from './rng';
-import { isPrinceps, log, player, playerFamilyMembers, rankOf } from './util';
+import { age, isPrinceps, log, player, playerFamilyMembers, rankOf } from './util';
 import { caesarsWar } from './timeline';
 import { foreignOf, powersNow, rulerNow } from './foreignState';
 import { POWER_DEFS } from '../data/powers';
@@ -180,8 +180,9 @@ const inHouse = (s: GameState) => { const pc = player(s); return !!pc?.alive && 
 const caesarRules = (s: GameState) => s.year >= -27 && !!s.princepsId && s.princepsId !== s.playerId && !!s.people[s.princepsId]?.alive;
 /** "the Senate" or "Caesar": who lodged him with you (Caesar before 27 BC is the dictator, then Octavian). */
 const lodger = (_s: GameState, d: RegiusDef) => (d.by === 'caesar' ? 'Caesar' : 'the Senate');
-/** A son of your house within five years of the prince's age, alive. */
-const sonNear = (s: GameState, d: RegiusDef) => playerFamilyMembers(s).find((p) => p.gender === 'm' && p.id !== s.playerId && Math.abs(p.birthYear - d.born) <= 5);
+/** A son of yours within five years of the prince's age, alive and still a boy or little more: a man of thirty does not
+ *  come home late with a torn tunic (R701b). And you are at home to see it. */
+const sonNear = (s: GameState, d: RegiusDef) => (!s.player.inRome ? undefined : playerFamilyMembers(s).find((p) => p.gender === 'm' && player(s).childrenIds.includes(p.id) && age(s, p) >= 8 && age(s, p) <= 20 && s.year - d.born <= 22 && Math.abs(p.birthYear - d.born) <= 5));
 const bond = (s: GameState) => s.flags.regiusBond ?? 0;
 const memory = (s: GameState, d: number) => { s.flags.regiusBond = bond(s) + d; return `his memory of your house ${sg(d)} (now ${num(bond(s))})`; };
 const court = (d: RegiusDef) => POWER_DEFS[d.power]?.people ?? d.power;

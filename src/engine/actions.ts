@@ -1,5 +1,6 @@
 import { saysText } from './natura';
 import { bonded } from './bonds';
+import { tooYoung } from './heirAge';
 import { CHILD_ACTIONS, CHILD_MAX_AGE, CHILD_MIN_AGE, isWard, TOGA_AGE } from './childState';
 import { notYours, onThrone } from './whoNow';
 import { riteBar } from './riteLaw';
@@ -123,13 +124,18 @@ export function study(s: GameState, k: StatKey, flavour: [string, string], fails
   const p = growthChance(s, k);
   s.player.lastStudy[k] = s.stats.monthsPlayed;
   // a master has nothing left to learn here: say so, instead of failing him month after month
-  if (mastered(s, k, p)) return `${pick(s, MASTERY[k])} (You are a master: Training has nothing left to teach you.)`;
+  if (mastered(s, k, p)) { const said = pick(s, MASTERY[k]); return `${tooYoung(s) ? BOY_MASTERY[k] : said} (You are a master: Training has nothing left to teach you.)`; }
   if (rand(s) < p) return `${flavour[0]} ${fx.improve(s, k)}.`;
   const poor = k === 'stewardship' && !fails && !hasLand(s) && !onThrone(s) ? NO_LAND_FAILS : undefined; // no bailiff, no vineyard (R545e)
   const far = k === 'stewardship' && !s.player.inRome ? STUDY_FAILS[k].filter((t) => !/bailiff/.test(t)) : undefined; // the bailiff is in Italy
   return `${pick(s, [flavour[1], ...(fails ?? poor ?? far ?? STUDY_FAILS[k])]).replace(/\.$/, '')} (no improvement this time)`;
 }
 
+/** And a boy who has got so far before his toga: nobody gathers to hear him, and he has no informants (R701b). */
+const BOY_MASTERY: Record<StatKey, string> = {
+  oratory: 'You say the whole of it without the tablet, and your teacher forgets to correct you.', martial: 'You beat the boys who are two years older, and they stop asking you to play.',
+  intrigue: 'You know what everybody in the kitchen thinks of everybody else.', stewardship: 'You find a mistake in the steward\'s sum. He gives you a fig, and asks you not to do it again.', learning: 'You correct your tutor\'s Greek, gently.',
+};
 /** What a master does with a month of practice. */
 const MASTERY: Record<StatKey, string[]> = {
   oratory: ['The young men gather to hear you declaim, and take notes.', 'You speak for an hour without a note, and nobody looks away.'],
