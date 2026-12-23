@@ -65,7 +65,7 @@ describe('the conscript', () => {
   it('has a scene of his own in every month of his first campaign, and none twice', () => {
     for (const seed of [9, 4]) {
       const read = live(start('miles', 'hannibal', seed), 13, seed);
-      const own = read.filter((x) => /^(novicius_|soldier_battle)/.test(x.id));
+      const own = read.filter((x) => /^(novicius_|soldier_battle|aevi_)/.test(x.id)); // the elephant of his own start is one of them (R585)
       for (let m = 4; m <= 11; m++) expect(own.some((x) => x.y === -218 && x.m === m), `seed ${seed}, month ${m + 1}`).toBe(true);
       const t = own.map((x) => x.text);
       expect(new Set(t).size).toBe(t.length);
