@@ -43,7 +43,7 @@ function life(seed: number): { rulers: Record<number, string>; text: string; end
 
 describe('R556 the rulers from 364 to 455', () => {
   it('a life on the rails has history\'s emperors, no vote of the people, no Princeps, and an end that is told', () => {
-    const l = life(4); // a man the courts do not kill first
+    const l = life(7); // a man the courts do not kill first
     expect([l.last, l.end?.title, l.end?.reason.slice(0, 200)]).toEqual([455, 'The Last Page', expect.any(String)]);
     const want: [number, string][] = [[365, 'valentinian'], [376, 'gratian'], [384, 'valentinian_ii'], [388, 'maximus_e'], [389, 'valentinian_ii'], [393, 'eugenius'], [395, 'theodosius'], [396, 'honorius'], [423, 'honorius'], [424, 'johannes'], [426, 'valentinian_iii'], [455, 'valentinian_iii']];
     for (const [y, h] of want) expect([y, l.rulers[y]]).toEqual([y, h]);
