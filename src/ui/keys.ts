@@ -117,9 +117,17 @@ export function giveBack(from: HTMLElement | null, shut?: HTMLElement | null): v
   (under ?? document.querySelector<HTMLElement>('.main'))?.focus({ preventScroll: true });
 }
 
+/** Where the hand is: the point last pressed, or the control that holds the focus. The ring of deeds opens there (ui/ring.tsx). */
+let pressed: { x: number; y: number } | undefined;
+export function handAt(): { x: number; y: number } | undefined {
+  if (typeof document === 'undefined') return undefined;
+  if (by === 'pointer' && pressed) return pressed;
+  const r = document.activeElement && document.activeElement !== document.body ? document.activeElement.getBoundingClientRect() : undefined;
+  return r?.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : pressed;
+}
 /** Listens for how the player works and where he was. Started once, from main.tsx. */
 export function watchInput(): void {
-  document.addEventListener('pointerdown', () => setBy('pointer'), true);
+  document.addEventListener('pointerdown', (e) => { setBy('pointer'); pressed = { x: e.clientX, y: e.clientY }; }, true);
   document.addEventListener('keydown', (e) => { if (['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) setBy('keys'); }, true);
   document.addEventListener('focusin', (e) => { const x = e.target as HTMLElement; if (x.closest('.main, .nav, .topbar, .title-menu, .ng')) trail = x; });
 }

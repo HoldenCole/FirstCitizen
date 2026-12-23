@@ -5,8 +5,8 @@ import { BENT_TIP, bentWord, calledWords } from '../engine/moresState';
 import { vowLine } from '../engine/propositumState';
 import { keepsText, likeText, saysText, wantText } from '../engine/natura';
 import type { GameState, Person } from '../engine/types';
-import { ACTIONS, actionBlocked, actionName, actionShown, type ActionDef } from '../engine/actions';
-import { DECISIONS, decisionBlocked, decisionName, decisionVisible, takeDecision, type DecisionDef } from '../engine/decisions';
+import { deedsFor } from '../engine/ring';
+import { handAt } from './keys';
 import { factionName } from '../engine/senate';
 import { OFFICES } from '../data/offices';
 import { age, fullName, gentes, player, rankOf, shortName, signed, stat, STAT_KEYS, STAT_NAMES, yearLabel } from '../engine/util';
@@ -27,8 +27,8 @@ import { acquaintanceLines } from '../engine/acquaintances';
 import { mateLines } from '../engine/contubernales';
 import { learningLines, tongueLines, tongueRule } from '../engine/linguae';
 import { store } from './store';
-import { nextOffice, runAction } from './panels';
-import { nearLines, nearName } from '../engine/coniunx';
+import { nextOffice } from './panels';
+import { nearLines } from '../engine/coniunx';
 
 /** A clickable name that opens the character window. */
 export function Who({ s, p, short = true, you = false }: { s: GameState; p: Person; short?: boolean; you?: boolean }) {
@@ -64,31 +64,9 @@ function context(s: GameState, p: Person): string[] {
   return out;
 }
 
-/** The actions and decisions that can be aimed at this man (or his house). */
-function interactions(s: GameState, p: Person): { name: string; why: string | null; odds?: number; run: () => void }[] {
-  const out: { name: string; why: string | null; odds?: number; run: () => void }[] = [];
-  const optionFor = (spec: ActionDef['arg']) => {
-    if (!spec) return undefined;
-    const target = spec.kind === 'person' ? p.id : spec.kind === 'family' ? p.familyId : undefined;
-    if (!target) return undefined;
-    try { return spec.options(s).find((o) => o.value === target); } catch { return undefined; }
-  };
-  for (const a of ACTIONS) {
-    if (!actionShown(s, a) || !a.arg) continue;
-    const o = optionFor(a.arg);
-    if (!o) continue;
-    const why = actionBlocked(s, a) ?? o.disabled ?? null;
-    out.push({ name: a.arg.kind === 'family' ? `${actionName(s, a)} (his house)` : nearName(a.id, p) ?? actionName(s, a), why, odds: a.odds?.(s, o.value), run: () => { store.closePerson(); runAction(s, a, o.value); } });
-  }
-  for (const d of DECISIONS as DecisionDef[]) {
-    if (!d.arg || !decisionVisible(s, d)) continue;
-    const o = optionFor(d.arg);
-    if (!o) continue;
-    const why = decisionBlocked(s, d) ?? o.disabled ?? null;
-    out.push({ name: `${decisionName(s, d)} (decision)`, why, odds: d.odds?.(s, o.value), run: () => { store.closePerson(); store.report(decisionName(s, d), takeDecision(s, d.id, o.value)); store.commit(); } });
-  }
-  return out;
-}
+/** What can be done with this man, from the one list of it (engine/ring.ts); taken here, it is answered round him. */
+const interactions = (s: GameState, p: Person): { name: string; why: string | null; odds?: number; run: () => void }[] =>
+  deedsFor(s, p.id).map((d) => ({ name: d.name, why: d.why, odds: d.odds, run: () => { const at = handAt(); store.closePerson(); store.openRing({ who: p.id, start: d }, at); } }));
 
 /** The offices of a life as a ladder: what he has held is inked, with its years; he stands on the highest of them. */
 function OfficeLadder({ s, p }: { s: GameState; p: Person }) {

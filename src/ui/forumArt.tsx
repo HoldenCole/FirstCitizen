@@ -51,10 +51,11 @@ function draw(kind: ForumKind, x: number, w: number, b: number): string {
   }
   return '';
 }
+/** One building as a string, for a plate that is made whole (ui/cityArt.ts). */
+export const buildingArt = (kind: ForumKind, x: number, w: number, base: number, m: Stuff): string => { const d = draw(kind, x, w, base); return m === 'tufa' ? d.replace(/--ts-marble/g, '--ts-toga2') : m === 'mine' ? d.replace(/--ts-(marble|wall|toga2)/g, '--ts-gold') : d; };
 /** One building, standing on `base`. Before the marble the city is of brown tufa; what his own house built is of gold. */
 export function ForumBuilding({ kind, x, w, base, m }: { kind: ForumKind; x: number; w: number; base: number; m: Stuff }) {
-  const d = draw(kind, x, w, base), art = m === 'tufa' ? d.replace(/--ts-marble/g, '--ts-toga2') : m === 'mine' ? d.replace(/--ts-(marble|wall|toga2)/g, '--ts-gold') : d;
-  return <g dangerouslySetInnerHTML={{ __html: art }} />;
+  return <g dangerouslySetInnerHTML={{ __html: buildingArt(kind, x, w, base, m) }} />;
 }
 
 /** How far the city has grown, from a few roofs under the kings to the crowded hills of the emperors. */
@@ -62,7 +63,7 @@ export const cityGrowth = (year: number): number => Math.max(0.12, Math.min(1, (
 const hillY = (x: number): number => PLATE.hill + 10 + 24 * Math.sin(x / 236 + 0.7) + 10 * Math.sin(x / 82);
 
 /** The houses on the hills behind, more and taller as the centuries pass. */
-function city(year: number, from: number, to: number): string {
+export function city(year: number, from: number, to: number): string {
   const g = cityGrowth(year); let out = '';
   for (let k = from; k < to; k++) {
     const r = series(71 + k * 13), many = Math.round(27 * g) + 4;
@@ -74,13 +75,13 @@ function city(year: number, from: number, to: number): string {
   return out;
 }
 /** the hills, the sky over them, and the first of the houses */
-function ground(year: number): string {
+export function ground(year: number): string {
   const { w: W, h: H, base: B } = PLATE; let ridge = `M -10 ${n(hillY(0))}`; for (let x = 0; x <= W + 10; x += 20) ridge += ` L ${x} ${n(hillY(x))}`;
   const r = series(9); let sky = ''; for (let y = 74; y < 190; y += 13) for (let x = r() * 60; x < W;) { const l = 90 + r() * 260; sky += `M ${n(x)} ${y} h ${n(l)} `; x += l + 20 + r() * 90; }
   const hill = `${ridge} V ${B} H -10 Z`;
   return fill(rect(0, 0, W, H), 'low') + '<circle cx="1180" cy="124" r="36" fill="var(--ts-sun)"/>' + line(sky, 1, 0.25) + drawn(hill, 'hill', 1.3) + hatch(hill, 'h1', 0.6) + city(year, 0, 1);
 }
-function paving(): string {
+export function paving(): string {
   const { w: W, h: H, base: B } = PLATE;
   return drawn(rect(-10, B, W + 20, H - B + 10), 'stone', 1.5) + line(times(27, (i) => { const t = (i - 13) / 13; return `M ${n(W / 2 + t * 790)} ${B} L ${n(W / 2 + t * 1300)} ${H}`; }) + ` M 0 ${B + 16} H ${W} M 0 ${B + 42} H ${W} M 0 ${B + 74} H ${W}`, 0.9, 0.4);
 }

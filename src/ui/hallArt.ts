@@ -9,8 +9,8 @@ import type { Season } from './pageArt';
 
 export const HW = 1600, HH = 330;
 const G = 226; // where the wall meets the floor
-export interface Guest { id: string; tie: string; draw: string; tint: Record<string, string>; /** his size: a child is smaller */ k: number; foe?: boolean; me?: boolean; /** his name, said when he is pointed at */ name?: string }
-export interface HallView { kind: 'tenement' | 'rooms' | 'atrium' | 'palace'; big: boolean; masks: boolean; trophy: boolean; lictors: number; season: Season; year: number; books: boolean; cradle: boolean; /** how many decisions wait, and how many actions he has left */ waiting?: number; actions?: number }
+export interface Guest { /** how he took what was done to him this month */ mark?: 'good' | 'bad'; id: string; tie: string; draw: string; tint: Record<string, string>; /** his size: a child is smaller */ k: number; foe?: boolean; me?: boolean; /** his name, said when he is pointed at */ name?: string }
+export interface HallView { kind: 'tenement' | 'rooms' | 'atrium' | 'palace'; big: boolean; masks: boolean; trophy: boolean; lictors: number; season: Season; year: number; books: boolean; cradle: boolean; /** how many decisions wait, and how many actions he has left */ waiting?: number; actions?: number; /** men at his door in the morning */ callers?: boolean }
 /** What of the drawing is seen: the middle of the room, from under the roof to the front of the floor. */
 export const HALL_VIEW = { x: 150, y: -90, w: 1300, h: 420 };
 
@@ -70,46 +70,53 @@ function great(v: HallView): string {
   if (v.trophy) o += F.g(F.spoils('tribes'), 'translate(1260 226) scale(1.05)');
   if (pal) o += drawn(rect(430, 196, 60, 34), 'marble', 1.6) + F.g(F.citizen({ cloth: 'gold', arm: 'up' }), 'translate(460 197) scale(1.1)');
   if (v.books) o += books(556, 292);
+  // the couch for guests, with its cushions, and the small table before it
+  o += line('M 288 268 V 298 M 392 268 V 298', 6) + drawn(rect(282, 254, 116, 16), 'roof', 1.6) + drawn('M 286 254 C 290 238 384 238 394 254 Z', 'red', 1.5) + drawn('M 284 254 C 280 230 300 226 308 236 C 314 244 312 254 308 254 Z', 'toga2', 1.4) + line('M 330 304 L 336 284 M 372 304 L 366 284', 3.4) + drawn(rect(324, 278, 54, 6), 'marble', 1.3) + drawn('M 334 278 c 0 -10 14 -10 14 0 Z M 356 278 v -12 h 8 v 12 Z', 'gold', 1.1);
   return o + (v.cradle ? cradleAt(1050, 306) : '');
 }
 
 /** The things in the room that are doors to a page: what is shown when one is pointed at, the shape that takes the hand, and
  *  where its word stands. */
-export interface HallDoor { go: 'actions' | 'decisions' | 'career' | 'family' | 'estates' | 'world' | 'gods'; word: string; d: string; x: number; y: number }
+export interface HallDoor { go: 'actions' | 'decisions' | 'career' | 'family' | 'estates' | 'world' | 'gods' | 'people' | 'door'; word: string; d: string; x: number; y: number }
 export function hallDoors(v: HallView): HallDoor[] {
   const [a, b] = DOOR, count = (k: number | undefined, one: string, more: string): string => (k ? `, ${k} ${k === 1 ? one : more}` : '');
   const actions = `The street: Actions${count(v.actions, 'left', 'left')}`, decisions = (it: string): string => `${it}: Decisions${count(v.waiting, 'waits', 'wait')}`;
+  const men: HallDoor[] = v.callers ? [{ go: 'door', word: 'The morning callers', d: rect(1168, 196, 78, 112), x: 1206, y: 188 }] : [];
   const out: HallDoor = { go: 'actions', word: actions, d: `${rect(a - 38, 44, 38, G - 26)} ${rect(a, 44, b - a + 6, 62)}`, x: (a + b) / 2 - 16, y: 38 };
   if (v.kind === 'tenement' || v.kind === 'rooms') return [
     v.kind === 'rooms' ? { go: 'decisions', word: decisions('The table'), d: rect(554, 150, 122, 114), x: 612, y: 144 } : { go: 'decisions', word: decisions('The tablets'), d: rect(452, 200, 72, 70), x: 556, y: 180 },
     { go: 'world', word: 'The window: the World', d: rect(780, 42, 136, 74), x: 848, y: 36 },
     { go: 'estates', word: 'The shelf: Estates', d: rect(946, 60, 108, 42), x: 1000, y: 54 },
     ...(v.kind === 'rooms' ? [{ go: 'gods' as const, word: 'The shrine: Gods', d: rect(940, 106, 80, 82), x: 980, y: 100 }] : []),
-    out,
+    out, ...men,
   ];
   return [
     ...(v.masks ? [{ go: 'family' as const, word: 'The masks of the dead: Family', d: v.big ? rect(432, 66, 176, 74) : rect(472, 66, 116, 74), x: v.big ? 520 : 530, y: 58 }] : []),
     ...(v.books ? [{ go: 'career' as const, word: 'The books: Career', d: rect(528, 232, 56, 62), x: 556, y: 314 }] : []),
     { go: 'decisions', word: decisions('The study'), d: rect(660, 22, 280, 190), x: 800, y: 64 },
     { go: 'gods', word: 'The shrine: Gods', d: rect(956, 72, 90, 112), x: 1006, y: 64 },
-    out,
+    { go: 'people', word: 'The couches: a dinner', d: rect(276, 218, 124, 84), x: 338, y: 212 },
+    out, ...men,
     { go: 'estates', word: 'The strongbox: Estates', d: rect(1244, 228, 92, 60), x: 1290, y: 308 },
   ];
 }
 const doorway = (d: HallDoor): string => `<g class="hall-door" data-go="${d.go}" tabindex="0" role="button" aria-label="${d.word}"><path d="${d.d}" class="hall-hit"/><text x="${n(d.x)}" y="${n(d.y)}" text-anchor="middle" aria-hidden="true">${d.word}</text></g>`;
 
+/** how he took it: a small wreath, or a jagged line */
+export const tookIt = (m: 'good' | 'bad', x: number, y: number): string => (m === 'good' ? drawn(`M ${n(x - 9)} ${n(y)} c 2 9 16 9 18 0 c 2 6 -2 13 -9 13 c -7 0 -11 -7 -9 -13 Z`, 'gold', 1.2) : line(`M ${n(x - 10)} ${n(y)} l 6 6 l 5 -8 l 5 8 l 6 -6`, 3, 1, 'red'));
 /** Where they stand: his wife at his side, the rest as they come, and those who wish him ill outside. */
 const PLACES: [number, number][] = [[712, 300], [900, 302], [984, 298], [618, 298], [1050, 300]];
 const at = (g: Guest, x: number, y: number, k: number, flip: boolean): string => {
   const css = Object.entries(g.tint).map(([a, b]) => `${a}:${b}`).join(';'), kk = k * g.k;
-  return `<g data-who="${g.id}" class="hall-who" tabindex="0" role="button" aria-label="${g.me ? 'You' : `${g.name ? `${g.name}, ` : ''}${g.tie}`}"><g transform="translate(${n(x)} ${n(y)}) scale(${n(flip ? -kk * 100 : kk * 100)}e-2 ${n(kk * 100)}e-2)" style="${css}">${g.draw}</g>${g.me ? `<path d="M ${n(x - 29 * k)} ${n(y + 2)} C ${n(x - 10 * k)} ${n(y + 7)} ${n(x + 14 * k)} ${n(y + 7)} ${n(x + 31 * k)} ${n(y + 1)}" class="hall-line"/>` : g.foe ? '' : `<text x="${n(x)}" y="${n(y + 22)}" text-anchor="middle" class="hall-tie">${g.tie}</text>`}${g.name && !g.me ? `<text x="${n(x)}" y="${n(g.foe ? y - 118 * kk : y + 22)}" text-anchor="middle" class="hall-name">${g.name}, ${g.tie}</text>` : ''}</g>`;
+  return `<g data-who="${g.id}" class="hall-who" tabindex="0" role="button" aria-label="${g.me ? 'You' : `${g.name ? `${g.name}, ` : ''}${g.tie}`}"><g transform="translate(${n(x)} ${n(y)}) scale(${n(flip ? -kk * 100 : kk * 100)}e-2 ${n(kk * 100)}e-2)" style="${css}">${g.draw}</g>${g.me ? `<path d="M ${n(x - 29 * k)} ${n(y + 2)} C ${n(x - 10 * k)} ${n(y + 7)} ${n(x + 14 * k)} ${n(y + 7)} ${n(x + 31 * k)} ${n(y + 1)}" class="hall-line"/>` : g.foe ? '' : `<text x="${n(x)}" y="${n(y + 22)}" text-anchor="middle" class="hall-tie">${g.tie}</text>`}${g.name && !g.me ? `<text x="${n(x)}" y="${n(g.foe ? y - 118 * kk : y + 22)}" text-anchor="middle" class="hall-name">${g.name}, ${g.tie}</text>` : ''}${g.mark ? tookIt(g.mark, x, y - 108 * kk) : ''}</g>`;
 };
 /** The whole strip. `turn` is what is kept of it on a narrow window: the middle, in any case. */
 export function hallPlate(v: HallView, guests: Guest[]): string {
   const foes = guests.filter((g) => g.foe).slice(0, 2), own = guests.filter((g) => !g.foe && !g.me).slice(0, PLACES.length), me = guests.find((g) => g.me);
   const out = foes.map((g, i) => at(g, foes.length > 1 ? 1116 + i * 48 : 1140, G + 4, 1.02, true)).join('');
-  const rods = Array.from({ length: Math.min(2, v.lictors) }, (_, i) => F.g(F.lictor(), `translate(${1232 + i * 60} ${290 + i * 6}) scale(-1.08 1.08)`)).join('');
+  const wait = v.callers ? F.g(F.onlooker(5), 'translate(1190 300) scale(1.1)') + F.g(F.warrior({ helm: 'hair', shield: 'none', tunic: 'edge', arm: 'none', stride: 0.2 }), 'translate(1222 302) scale(-.98 .98)') : '';
+  const rods = Array.from({ length: Math.min(2, v.lictors) }, (_, i) => F.g(F.lictor(), `translate(${(v.callers ? 1262 : 1232) + i * 60} ${290 + i * 6}) scale(-1.08 1.08)`)).join('');
   const room = (v.kind === 'atrium' || v.kind === 'palace' ? great(v) : poor(v, v.kind === 'rooms')).replace('{door}', out);
   const clips = `<clipPath id="ha-door">${`<path d="${rect(DOOR[0], 56, DOOR[1] - DOOR[0], G - 50)}"/>`}</clipPath><clipPath id="ha-back"><path d="${rect(669, 35, 262, G - 35)}"/></clipPath>`;
-  return `<svg viewBox="${HALL_VIEW.x} ${HALL_VIEW.y} ${HALL_VIEW.w} ${HALL_VIEW.h}" preserveAspectRatio="xMidYMax slice" role="group" aria-label="Your hall">${DEFS}${clips}${room}${foes.length ? `<text x="${(DOOR[0] + DOOR[1]) / 2}" y="${G + 27}" text-anchor="middle">${foes.map((g) => g.tie).join(' and ')}</text>` : ''}${rods}${hallDoors(v).map(doorway).join('')}${own.map((g, i) => at(g, ...PLACES[i], 1.12, PLACES[i][0] > 800)).join('')}${me ? at(me, 804, 304, 1.2, false) : ''}</svg>`;
+  return `<svg viewBox="${HALL_VIEW.x} ${HALL_VIEW.y} ${HALL_VIEW.w} ${HALL_VIEW.h}" preserveAspectRatio="xMidYMax slice" role="group" aria-label="Your hall">${DEFS}${clips}${room}${foes.length ? `<text x="${(DOOR[0] + DOOR[1]) / 2}" y="${G + 27}" text-anchor="middle">${foes.map((g) => g.tie).join(' and ')}</text>` : ''}${rods}${wait}${hallDoors(v).map(doorway).join('')}${own.map((g, i) => at(g, ...PLACES[i], 1.12, PLACES[i][0] > 800)).join('')}${me ? at(me, 804, 304, 1.2, false) : ''}</svg>`;
 }

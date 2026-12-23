@@ -7,6 +7,8 @@ import { monthsFor } from '../data/world';
 import { hasSteward } from '../engine/house';
 import type { EventScene } from './eventWindow';
 import type { MonthTurnPage } from './monthTurn';
+import type { Deed as Doing, Spot } from '../engine/ring';
+import { handAt, topWindow } from './keys';
 
 type Listener = () => void;
 
@@ -146,6 +148,10 @@ class Store {
   waiting: Shown[] = [];
   /** what the last answer on the stage came to (ui/stage.tsx) */
   stageSaid?: import('./stage').StageSaid;
+  /** The ring of deeds that is open (ui/ring.tsx): round a person or a place, and where on the screen. */
+  ring?: { who?: string; spot?: Spot; x: number; y: number; /** pressed already, on the page of the person */ start?: Doing };
+  /** how those he dealt with this month took it: a mark stands over them till it is out */
+  marks: Record<string, { good: boolean; mk: string }> = {};
   /** The person whose character window is open. */
   personId?: string;
   /** The zoomed-in map that is open. */
@@ -231,6 +237,7 @@ class Store {
     this.gameNo++;
     this.tab = 'overview';
     this.mapView = undefined;
+    this.ring = undefined; this.marks = {};
     this.personId = undefined;
     this.lastResult = undefined; this.waiting = [];
     this.stageSaid = undefined;
@@ -246,10 +253,21 @@ class Store {
     this.question = undefined;
     this.emit();
   }
+  /** A name or a face was pressed: what can be done with him stands round him at once. The dead, and names inside a window,
+   *  open the page of the person. */
   showPerson(id: string) {
+    const hand = handAt(), p = this.game?.people[id];
+    if (!hand || !p?.alive || this.personId || this.mapView || topWindow() || this.game!.pending.length) { this.showPage(id); return; }
+    this.openRing({ who: id }, hand);
+  }
+  /** The whole page of a person: who he is, and all that lies between you. */
+  showPage(id: string) {
+    this.ring = undefined;
     this.personId = id;
     this.emit();
   }
+  openRing(of: { who?: string; spot?: Spot; start?: Doing }, at = handAt() ?? { x: 0, y: 0 }) { this.ring = { ...of, ...at }; this.emit(); }
+  closeRing() { if (this.ring) { this.ring = undefined; this.emit(); } }
   closePerson() {
     this.personId = undefined;
     this.emit();
@@ -264,7 +282,7 @@ class Store {
   }
   setTab(t: Tab) {
     if (t !== this.tab && !this.notesWait && typeof innerWidth === 'number' && innerWidth <= 720) this.toasts = []; // on a phone a note covers the page: another page puts it away
-    this.tab = t;
+    this.tab = t; this.ring = undefined;
     this.emit();
     document.querySelector('.main')?.scrollTo(0, 0);
   }
@@ -298,7 +316,7 @@ class Store {
   /** The answer to an action taken on its own page. Under its row, where a note would have come; a long one that is to open a
    *  window still does, and what brings a matter to the door is read at the head of the matter. `late`: a scene comes first. */
   answerIn(d: Omit<Deed, 'mk'>, late = false, chronicle = false) {
-    const s = this.game, note = this.prefs.results === 'note' && (late || !(this.prefs.longAsWindow && isLongResult(d.text)));
+    const s = this.game, note = d.list === 'ring' || this.prefs.results === 'note' && (late || !(this.prefs.longAsWindow && isLongResult(d.text)));
     if (!s || !d.text || !note || (!late && s.pending.length)) { this.deed = undefined; if (late) this.after(d.title, d.text); else this.report(d.title, d.text, 'result', chronicle); return; }
     if (!late) this.onResult?.(d.text);
     if (chronicle) log(s, `${d.title}: ${d.text}`, 'politics');

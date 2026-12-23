@@ -29,7 +29,7 @@ import { Sign } from './signs';
 import { imperialNames } from '../engine/factionNames';
 import { PageGuide } from './intros';
 import { kinsfolk } from '../engine/kinState';
-import { veiled } from '../engine/virgoState';
+import { canMarry } from '../engine/ring';
 import { type Match, kinTie, adopt, adoptionCandidates, currentHeir, divorce, heirCandidates, marriageCandidates, matchBar, refusedLately, proposeMarriage, relationLabel } from '../engine/family';
 import { STAT_KEYS, STAT_NAMES, age, fullName, minus, player, playerFamilyMembers, shortName, stat, yearLabel, signed, gentes, opinionTip, WED_AGE } from '../engine/util';
 import { factionName } from '../engine/senate';
@@ -173,12 +173,6 @@ export function Family({ s }: { s: GameState }) {
       )}
     </div>
   );
-}
-
-function canMarry(s: GameState, p: Person): boolean {
-  const pc = player(s);
-  if (p.id === pc.motherId || p.id === pc.fatherId) return false;
-  return p.alive && !p.spouseId && !isVestal(s, p) && !veiled(s, p) && age(s, p) >= WED_AGE && age(s, p) < 50;
 }
 
 /** While his father lives a Roman is a son in his father's power, whatever offices he holds. */
