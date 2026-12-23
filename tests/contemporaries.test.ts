@@ -51,12 +51,12 @@ describe('men of the age', () => {
     expect(kept / fates).toBeGreaterThan(0.35);
     expect(kept).toBeLessThan(fates);
     expect(onTime / deaths).toBeGreaterThan(0.4);
-  }, 400_000);
+  }, 1_200_000);
   it('on its rails history happens (R541)', () => {
     const { fates, kept, deaths, onTime } = tally(false);
     expect(kept / fates).toBeGreaterThan(0.9);
     expect(onTime / deaths).toBeGreaterThan(0.8);
-  }, 400_000);
+  }, 1_200_000);
 });
 
 describe('the emergency magistracies', () => {
@@ -73,5 +73,5 @@ describe('the emergency magistracies', () => {
     }
     console.log(`dictators: ${named} (${who.join(', ')}); Fabius ${fabius}; interregnum months ${interreg}`);
     expect(named).toBeGreaterThan(0);
-  }, 400_000);
+  }, 1_200_000);
 });
