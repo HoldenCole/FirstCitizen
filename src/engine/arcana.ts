@@ -47,7 +47,7 @@ for (const a of ARCANA) {
 }
 
 const of = (c: Ctx): Arcanum | undefined => ARCANA.find((a) => PRE + a.id === String(c.k));
-const toldTo = (s: GameState, c: Ctx): ArcanumTold => { const p = s.people[String(c.pid ?? '')]; return { name: p ? nameOf(p) : '', did: arcOf(s, String(c.k))?.did ?? [], he: p?.gender === 'f' ? 'she' : 'he', orphan: s.people[player(s).fatherId ?? '']?.alive === false }; };
+const toldTo = (s: GameState, c: Ctx): ArcanumTold => { const p = s.people[String(c.pid ?? '')]; return { name: p ? nameOf(p) : '', did: arcOf(s, String(c.k))?.did ?? [], he: p?.gender === 'f' ? 'she' : 'he', orphan: s.people[player(s).fatherId ?? '']?.alive === false, grave: s.year >= 250 }; };
 
 Object.assign(EVENTS, {
   arcanum: told({

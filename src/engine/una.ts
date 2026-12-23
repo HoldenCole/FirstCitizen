@@ -5,7 +5,7 @@
 import type { GameState, Person } from './types';
 import { mindOf } from './intima';
 import { bonds } from './bonds';
-import { player, shortName, yearLabel } from './util';
+import { player, shortName, yearLabel, yearsBetween } from './util';
 
 /** One thing: "you spoke for him in court", with its year if the state has kept one, and its weight (minus: against him). */
 export interface Shared { t: string; v: number; y?: number }
@@ -22,12 +22,20 @@ export function turned(r: string, p: Person): string {
 const PLURAL: Record<string, string> = { quaestor: 'quaestors', tribune_plebs: 'tribunes of the plebs', aedile: 'aediles', praetor: 'praetors', consul: 'consuls', censor: 'censors' };
 const ONE: Record<string, string> = { quaestor: 'quaestor', tribune_plebs: 'tribune of the plebs', aedile: 'aedile', praetor: 'praetor', consul: 'consul', censor: 'censor' };
 
+/** He took this man on himself (engine/elder.ts): the flag belongs to the house, and nobody teaches the Forum before fifty. */
+export const ownPupil = (s: GameState, p: Person): boolean => { const y = s.flags[`pupil_${p.id}`]; return y !== undefined && yearsBetween(player(s).birthYear, y) >= 48; };
+
 /** What there is between you, the heaviest first. */
 export function sharedWith(s: GameState, p: Person): Shared[] {
   const me = player(s), out: Shared[] = [];
-  const add = (x: Shared): void => { if (!out.some((o) => o.t === x.t)) out.push(x); };
+  // told once, and in the fuller words: "you gave your word" and "you gave your word and did not keep it" are one thing
+  const add = (x: Shared): void => {
+    if (out.some((o) => o.t === x.t || o.t.startsWith(`${x.t} `))) return;
+    const i = out.findIndex((o) => x.t.startsWith(`${o.t} `));
+    if (i >= 0) out[i] = { ...x, y: x.y ?? out[i].y }; else out.push(x);
+  };
   for (const d of p.deeds ?? []) if (d.to === s.playerId && /^you /i.test(d.r)) add({ t: turned(d.r, p), v: d.v, y: d.y });
-  for (const x of mindOf(s, p).said ?? []) add({ t: `you ${x.t}`, v: x.v, y: x.y });
+  for (const x of mindOf(s, p).said ?? []) add({ t: turned(`you ${x.t}`, p), v: x.v, y: x.y }); // in the same words as the opinion he keeps of it, so that it is told once
   for (const m of p.opMods ?? []) if (/^you /i.test(m.r) && Math.abs(m.v) >= 4) add({ t: turned(m.r, p), v: Math.round(m.v) });
   for (const o of p.offices) for (const m of me.offices) {
     if (o.year !== m.year || !ONE[o.office] || !ONE[m.office]) continue;
@@ -36,7 +44,7 @@ export function sharedWith(s: GameState, p: Person): Shared[] {
   const line = `You stand in the line under ${shortName(p)}.`;
   for (const l of s.log) if (l.text.includes(line)) add({ t: `you stood in the line under him: ${l.text.slice(0, l.text.indexOf('. ')).replace(/^The /, 'the ')}`, v: 11, y: l.year });
   for (const b of bonds(s)) if (b.pid === p.id && /^you /i.test(b.why)) add({ t: turned(b.why, p), v: b.broken === undefined ? 13 : -13 });
-  if (s.flags[`pupil_${p.id}`] !== undefined && !out.some((x) => /taught/.test(x.t))) add({ t: 'you took him on, and taught him the Forum', v: 15, y: s.flags[`pupil_${p.id}`] });
+  if (ownPupil(s, p) && !out.some((x) => /taught/.test(x.t))) add({ t: 'you took him on, and taught him the Forum', v: 15, y: s.flags[`pupil_${p.id}`] });
   return out.sort((a, b) => Math.abs(b.v) - Math.abs(a.v) || (a.y ?? 9999) - (b.y ?? 9999));
 }
 

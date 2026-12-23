@@ -9,6 +9,7 @@ import type { Beat, Tally } from './tally';
 import { WATCH, END, type End } from '../data/discessioTexts';
 import { addOpinion, addStanding, player, shortName } from './util';
 import { DIVISION } from './senate';
+import { inRomeNow } from './presence';
 import { tellIndex } from './told';
 import { clamp } from './rng';
 import * as fx from './effects';
@@ -19,9 +20,11 @@ const REST = 14;
 /** Fewer than this many men in a hundred between the two sides is a near thing. */
 const NEAR = 0.1;
 
+/** He was on the floor: alive, in Rome that day, and not the emperor, whose hand is not taken on the way out. */
+const across = (s: GameState, p: Person | undefined): boolean => inRomeNow(s, p) && p!.id !== s.princepsId;
 const first = (s: GameState, m: Motion, side: 'for' | 'against'): Person | undefined => {
   const ids = [...(m.debate ?? []).filter((d) => d.stance === side).map((d) => d.speakerId), ...(side === 'for' ? [m.proposerId] : [])];
-  return ids.filter((id) => id !== s.playerId).map((id) => s.people[id]).find((p) => p?.alive);
+  return ids.filter((id) => id !== s.playerId).map((id) => s.people[id]).find((p) => across(s, p));
 };
 /** A vote has been taken in which the player stood on one side (engine/senate.ts#resolveMotion). */
 export function divisionSeen(s: GameState, m: Motion, vote: 'for' | 'against' | 'abstain', yes: number, no: number, carried: boolean): void {
@@ -54,7 +57,7 @@ export function divisionTally(eventId: string, c: Ctx): Tally | undefined {
   return { unit: 'floor', need: Math.floor(all / 2) + 1, beats, end: won ? 'won' : String(c.end).endsWith('Near') ? 'near' : 'rout' };
 }
 
-const man = (s: GameState, id: unknown): Person | undefined => { const p = s.people[String(id ?? '')]; return p?.alive ? p : undefined; };
+const man = (s: GameState, id: unknown): Person | undefined => { const p = s.people[String(id ?? '')]; return across(s, p) ? p : undefined; };
 const won = (c: Ctx): boolean => String(c.end).startsWith('won');
 const EV: EventDef = {
   id: 'discessio', image: '🏛',

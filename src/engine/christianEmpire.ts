@@ -16,6 +16,7 @@ import { addOpinion, age, log, player, shortName, stat } from './util';
 import { absMonth } from './courts';
 import { reigningPrinceps } from './court';
 import { beginCivilWar, endCivilWar } from './era';
+import { campCaesarMonthly } from './civilwar';
 import { killPerson, playerDies } from './family';
 import { isChristian, rel } from './religionState';
 import { christianStatus, setStatus } from './faithState';
@@ -107,9 +108,10 @@ export function christianMonthly(s: GameState): void {
   if (!s.flags.deciusCensor && s.year === 251 && princepsHist(s) === 'decius' && !youRule) {
     s.flags.deciusCensor = 1;
     const val = Object.values(s.people).find((p) => p.alive && p.hist === 'valerian');
-    if (val && pc.senator && !pc.exiled) s.pending.push({ eventId: 'decius_censor', ctx: { pid: val.id } });
+    if (val && pc.senator && !pc.exiled && s.player.inRome) s.pending.push({ eventId: 'decius_censor', ctx: { pid: val.id } });
     else if (val) log(s, `Decius asks the Senate to choose a censor, the first in generations. The fathers shout one name: ${shortName(val)}. He thanks them and declines: the censorship, he says, belongs to the emperor.`, 'politics');
   }
+  campCaesarMonthly(s);
   // Constantine's veterans of the Rhine are the best army in the Empire
   if (s.era === 'civil_war' && s.people[s.sflags.cwRebel]?.hist === 'constantine') s.flags.cwProgress = (s.flags.cwProgress ?? 0) + 8;
   // the Milvian Bridge: the sign before the battle
@@ -144,7 +146,7 @@ export function christianMonthly(s: GameState): void {
     s.pending.push({ eventId: 'traditor', ctx: {} });
   }
   // the lapsed ask to come back once the storm has passed
-  if (s.flags.lapsed && !s.flags.persecution && !isChristian(s) && !s.flags.lapsedAsked && chance(s, 0.05)) {
+  if (s.flags.lapsed && !s.flags.persecution && !isChristian(s) && !s.flags.lapsedAsked && s.player.inRome && chance(s, 0.05)) {
     s.flags.lapsedAsked = 1;
     s.pending.push({ eventId: 'lapsed_return', ctx: {} });
   }
@@ -152,7 +154,8 @@ export function christianMonthly(s: GameState): void {
   if (!isChristian(s)) return;
   const rank = churchRank(s);
   // the Church notices the faithful: ordination
-  if (rank < 4 && (s.flags.churchMerit ?? 0) >= CHURCH_MERIT[rank + 1] && age(s, pc) >= CHURCH_AGE[rank + 1] && !pending(s, 'ordination') && !pending(s, 'bishop_election') && chance(s, rank === 3 ? 0.04 : 0.12)) {
+  // (his own church, so he is at home; and a man who has said that he is not worthy is not asked again)
+  if (rank < 4 && s.player.inRome && !s.flags[`noOrders_${s.playerId}`] && (s.flags.churchMerit ?? 0) >= CHURCH_MERIT[rank + 1] && age(s, pc) >= CHURCH_AGE[rank + 1] && !pending(s, 'ordination') && !pending(s, 'bishop_election') && chance(s, rank === 3 ? 0.04 : 0.12)) {
     s.pending.push({ eventId: rank === 3 ? 'bishop_election' : 'ordination', ctx: { rank: rank + 1 } });
   }
   // clergy are the first to be arrested
@@ -164,7 +167,11 @@ export function christianMonthly(s: GameState): void {
   }
   // a Christian emperor remembers his own
   const pr = reigningPrinceps(s);
-  if (pr && christianEmperor(s)) addOpinion(pr, 0.3 + rank * 0.1);
+  if (pr && christianEmperor(s)) { // a little every month, added when it comes to a whole point
+    const warm = (s.flags.caesarWarm ?? 0) + 3 + rank, n = Math.floor(warm / 10); // in tenths
+    s.flags.caesarWarm = warm - n * 10;
+    if (n) addOpinion(pr, n);
+  }
   // the councils
   if (christianEmperor(s) && s.year >= 314 && s.year <= 316 && !s.flags.donatists && (rank >= 3 || pc.senator) && chance(s, 0.05)) {
     s.flags.donatists = 1;
@@ -370,7 +377,7 @@ const CE_EVENTS: Record<string, EventDef> = {
     text: (s, c) => `The bishop and the congregation have chosen you to be ${RANK_DESC[Number(c.rank)]}. ${player(s).senator ? 'For a man of your rank this is a strange honour, and there will be talk.' : 'It is no small thing.'}`,
     options: [
       { label: 'Accept.', hint: (s, c) => `Clients +${5 * Number(c.rank)}, stress −5; you join the clergy${s.flags.persecution ? '; clergy are the first to be arrested' : ''}`, effect: (s, c) => { s.flags.churchRank = Number(c.rank); s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} was ordained ${CHURCH_RANKS[Number(c.rank)].toLowerCase()}.`); return fx.join(`You are ordained ${CHURCH_RANKS[Number(c.rank)].toLowerCase()} with the laying on of hands`, fx.clients(s, 5 * Number(c.rank)), fx.stress(s, -5)); } },
-      { label: 'Decline: you are not worthy.', hint: () => 'Standing in the Church −10', effect: (s) => merit(s, -10) },
+      { label: 'Decline: you are not worthy.', hint: () => 'Standing in the Church −10', effect: (s) => { s.flags[`noOrders_${s.playerId}`] = 1; return merit(s, -10); } },
     ],
   },
   bishop_election: {

@@ -30,7 +30,7 @@ import { noteJourney } from './iterVitae';
 import { provinceNameIn } from '../data/world';
 import { isChristian } from './religionState';
 import { legacyScore } from './family';
-import { fullName, log, player } from './util';
+import { fullName, log, player, rankOf } from './util';
 
 const on = (s: GameState): boolean => fastiOnRails(s) && s.era === 'principate' && s.princepsId !== s.playerId;
 const rules = (key: string) => (s: GameState): boolean => on(s) && s.people[s.princepsId ?? '']?.hist === key;
@@ -71,9 +71,11 @@ scene({
     { label: 'Ask the official where it is going.', say: 'He looks at his paper. It does not say', gain: { up: 'learning' } },
   ],
 });
+/** He lives on a floor of somebody's block, and not in a house of his own. */
+const flat = (s: GameState): boolean => !player(s).senator && rankOf(s, player(s)) < 1;
 scene({
   id: 'hg_alt_out_of_rome', key: 'alt', n: [2, 3], image: '📜', title: 'All Foreigners', who: inCity,
-  text: 'There is no corn. The fleet from Africa brought half, and the old people say that nothing has grown since the Vestals lost their stipend. The prefect has done what prefects do. A notice is up at the Porticus Minucia: all foreigners are to be out of Rome by tomorrow night.\n\nYour neighbour across the landing is a Syrian. He has taught grammar in this street for thirty years, and has corrected everyone\'s Latin in it. He has come over to ask you what the word means exactly, whether it means birth or residence. He knows what it means. Behind him his wife is trying to decide between two pots.\n\nThree thousand dancing girls are staying. It is thought that the city could not do without them.',
+  text: (s) => `There is no corn. The fleet from Africa brought half, and the old people say that nothing has grown since the Vestals lost their stipend. The prefect has done what prefects do. A notice is up at the Porticus Minucia: all foreigners are to be out of Rome by tomorrow night.\n\nYour neighbour across the ${flat(s) ? 'landing' : 'street'} is a Syrian. He has taught grammar in this street for thirty years, and has corrected everyone\'s Latin in it. He has come over to ask you what the word means exactly, whether it means birth or residence. He knows what it means. Behind him his wife is trying to decide between two pots.\n\nThree thousand dancing girls are staying. It is thought that the city could not do without them.`,
   choices: [
     { label: 'Swear before the clerk that he was born in the Subura.', risk: { p: 0.3, what: 'the clerk has a list', say: 'The clerk has a list, and he is on it, and now so are you. The fine is not large. They leave by the Appian Gate at noon, with one pot', gain: { money: -200, stress: 5, dig: 1 } }, say: 'The clerk looks at him, and asks him to say something. He says eleven lines of the fourth Georgic. The clerk had him for a master, it turns out', gain: { dig: 2, clients: 2, stress: 3 }, record: 'swore a Syrian schoolmaster a Roman in the year of the hunger.' },
     { label: 'Give them bread and money for the road.', say: 'He writes to you in the spring from a farm near Nola. There is not one mistake in it', gain: { money: -120, clients: 1, stress: 2 } },
@@ -161,10 +163,10 @@ day({ id: 'frig_vesta', at: [394, 11], ready: rules('theodosius'), scenes: (s) =
 chain('ala', 'Alaric Before the Walls', 'hg_ala_ration');
 scene({
   id: 'hg_ala_ration', key: 'ala', n: [1, 3], image: '🌾', title: 'A Third', who: inCity,
-  text: (s) => `They came down the Flaminian road in October without hurrying, and sat down at every gate, and on the river. Nobody could believe it was Alaric. At first it was put about that it was some survivor of Stilicho\'s, for no one could think that the Goth himself would come here.\n\nThe bread was halved, and when nothing came from Ravenna it was cut to a third. The Tiber is shut. Laeta, who was the wife of the emperor Gratian, and lives here on a pension from the treasury, has thrown her kitchens open, and there are people at her gate who used to be asked there to dinner. ${player(s).senator ? 'The House has put Serena to death, Stilicho\'s widow, in case she was thinking of opening a gate. It did not lift the siege.' : 'The cemeteries are outside the walls. The dead are inside, therefore, in the porches, and one goes round.'}\n\nThe two old sisters on the floor above you have not been down since Tuesday.`,
+  text: (s) => `They came down the Flaminian road in October without hurrying, and sat down at every gate, and on the river. Nobody could believe it was Alaric. At first it was put about that it was some survivor of Stilicho\'s, for no one could think that the Goth himself would come here.\n\nThe bread was halved, and when nothing came from Ravenna it was cut to a third. The Tiber is shut. Laeta, who was the wife of the emperor Gratian, and lives here on a pension from the treasury, has thrown her kitchens open, and there are people at her gate who used to be asked there to dinner. ${player(s).senator ? 'The House has put Serena to death, Stilicho\'s widow, in case she was thinking of opening a gate. It did not lift the siege.' : 'The cemeteries are outside the walls. The dead are inside, therefore, in the porches, and one goes round.'}\n\nThe two old sisters ${flat(s) ? 'on the floor above you' : 'who rent the rooms over your stable'} have not been down since Tuesday.`,
   choices: [
-    { label: 'Take them your bread.', say: 'They have been keeping theirs for you. They thought that you looked thin. There is some confusion on the landing', gain: { health: -4, stress: -2, clients: 1, dig: 1 } },
-    { label: 'Go and stand at Laeta\'s gate for them.', say: 'It takes six hours. The man in front of you has a gold ring, and turns it round so that it cannot be seen. You get a jug of soup up four flights and lose very little', gain: { health: -2, stress: 3, pop: 2 } },
+    { label: 'Take them your bread.', say: 'They have been keeping theirs for you. They thought that you looked thin. There is some confusion on the stairs', gain: { health: -4, stress: -2, clients: 1, dig: 1 } },
+    { label: 'Go and stand at Laeta\'s gate for them.', say: 'It takes six hours. The man in front of you has a gold ring, and turns it round so that it cannot be seen. You get a jug of soup home under your cloak and lose very little', gain: { health: -2, stress: 3, pop: 2 } },
     { label: 'Buy flour from a man who knows a man.', say: 'It is mostly flour. The price is a ring, or what a ring used to cost', gain: { money: -400, stress: -3, health: 2 } },
   ],
 });
@@ -276,10 +278,10 @@ chain('liber', 'The Book of the House', 'hg_liber_august');
 const alive = (s: GameState): boolean => on(s) && !!player(s)?.alive;
 scene({
   id: 'hg_liber_august', key: 'liber', n: [1, 2], image: '📜', title: 'The Next Page', who: alive,
-  text: 'You keep a book, as your father did: who was born, who held what, what was paid for the roof. It has been open on the table at the same page since the news. Nobody has known what to put.\n\nThere are pages left. The emperor is alive, at Ravenna. There are consuls, and rents, and somebody will have to be asked about the drains. It could go on from here, and people will. But if a man were looking for the place to stop, and to sand the ink, and give the book to somebody to keep, he would not find a better one.',
+  text: (s) => `You keep a book, as your father did: who was born, who held what, what was paid for the roof. ${s.player.inRome ? 'It has been open on the table at the same page since the news.' : 'You had this year\'s sheets sent after you, and they have been open at the same page since the news.'} Nobody has known what to put.\n\nThere are pages left. The emperor is alive, at Ravenna. There are consuls, and rents, and somebody will have to be asked about the drains. It could go on from here, and people will. But if a man were looking for the place to stop, and to sand the ink, and give the book to somebody to keep, he would not find a better one.`,
   choices: [
     { label: 'Turn the page, and write September.', say: 'You write September. It looks like any other month' },
-    { label: 'Ask the household what should be put for August.', say: 'The cook says bread, and what it cost. The doorkeeper gives the names of the two who did not come back. You put down both, and turn the page', gain: { stress: -2 } },
+    { label: 'Ask the household what should be put for August.', say: (s) => (s.player.inRome ? 'The cook says bread, and what it cost. The doorkeeper gives the names of the two who did not come back. You put down both, and turn the page' : 'There are three of them with you here. One says bread, and what it is said to cost now at home. One has had a letter, and gives two names. You put down both, and turn the page'), gain: { stress: -2 } },
     { label: 'Close the book here.', say: '', also: { hint: 'The game ends here, with your house\'s story told to this day', act: (s) => close(s, 'The City Is Taken', `${houseOf(s)} wrote nothing after August 410. The book went into a chest with the wax faces of his family, and he lived on, as people did, and swept his step.\n\nThe man at Bethlehem finished his letter. In Africa a bishop who had been asked how God could allow it began a book of his own, about two cities, and it took him thirteen years. In Rome they put the roof back on what could be roofed. Seven years later a poet, going home to Gaul, stopped the boat at the river mouth, because he thought that he could still hear them cheering in the Circus.`) } },
   ],
 });
@@ -293,4 +295,4 @@ scene({
   ],
 });
 day({ id: 'liber_410', at: [410, 9], ready: alive, scenes: () => ['hg_liber_august'] });
-day({ id: 'liber_455', at: [455, 6], late: 11, ready: alive, scenes: () => ['hg_liber_last'] });
+day({ id: 'liber_455', at: [455, 6], late: 11, ready: (s) => alive(s) && (s.player.inRome || s.year > 455 || s.month >= 10) /* he is waited for, but not for ever */, scenes: () => ['hg_liber_last'] });

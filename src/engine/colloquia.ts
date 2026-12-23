@@ -233,6 +233,8 @@ export function withCaesar(s: GameState, provinces: readonly string[], postAge: 
   const pr = reigningPrinceps(s);
   if (!pr || !(pr.opinion >= COLQ.favour || isAmicus(s))) return false;
   if (onPost) return near;
+  // a magistrate keeps the city for his year, and a man in the whitened toga keeps the Campus
+  if (pc.currentOffice || p.candidacy) return false;
   return rankOf(s, pc) >= 2;
 }
 

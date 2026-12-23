@@ -9,10 +9,12 @@ import { chance, clamp, pick } from './rng';
 import { addOpinion, addRelation, age, player, shortName } from './util';
 import { exileNpc } from './courts';
 import { reigningPrinceps } from './court';
+import { inRomeNow } from './presence';
 import * as fx from './effects';
 
 const caesar = (s: GameState) => (s.era === 'principate' && s.princepsId !== s.playerId ? reigningPrinceps(s) : undefined);
 const daughters = (s: GameState): Person[] => Object.values(s.people).filter((p) => p.fatherId === s.playerId && p.alive && !p.exiled && p.gender === 'f' && age(s, p) >= 16 && !!p.spouseId);
+const husbandHere = (s: GameState, d: Person): boolean => { const h = s.people[d.spouseId ?? '']; return !!h?.alive && h.id !== s.princepsId && inRomeNow(s, h); };
 const accuser = (s: GameState): Person | undefined => enemyOf(s);
 export const defendChance = (s: GameState) => clamp(fx.checkChance(s, 'oratory', 10), 0.1, 0.85);
 export const pleaChance = (s: GameState) => clamp(0.2 + (caesar(s)?.opinion ?? 0) / 100 + (s.flags.amicus ? 0.15 : 0), 0.05, 0.85);
@@ -20,10 +22,13 @@ const wifeOf = (s: GameState): Person | undefined => { const w = s.people[player
 
 export function adulteryMonthly(s: GameState): void {
   if (s.gameOver || s.flags.adulterySeen || s.era !== 'principate' || s.year < -18 || !caesar(s) || player(s).exiled || s.pending.length || !chance(s, 0.004)) return;
-  const ds = daughters(s); const acc = accuser(s);
-  if (!ds.length || !acc) return;
+  // Constantine left the charge to the husband and the near kin (25 April 326: Codex Theodosianus 9.7.2)
+  const own = s.year >= 326;
+  const ds = daughters(s).filter((d) => !own || husbandHere(s, d)); const acc = own ? undefined : accuser(s);
+  if (!ds.length || (!own && !acc)) return;
   s.flags.adulterySeen = 1;
-  s.pending.push({ eventId: 'lex_julia', ctx: { did: pick(s, ds).id, aid: acc.id } });
+  const d = pick(s, ds);
+  s.pending.push({ eventId: 'lex_julia', ctx: { did: d.id, aid: acc?.id ?? d.spouseId! } });
 }
 
 const relegate = (s: GameState, d: Person): string => { exileNpc(s, d, 10); return `${shortName(d)} is relegated to an island for ten years, and loses half her dowry.`; };
@@ -31,7 +36,7 @@ const relegate = (s: GameState, d: Person): string => { exileNpc(s, d, 10); retu
 const EV: Record<string, EventDef> = {
   lex_julia: {
     id: 'lex_julia', image: '🏝', title: (s, c) => `${shortName(s.people[String(c.did)])} Is Accused`,
-    text: (s, c) => { const d = s.people[String(c.did)]; const a = s.people[String(c.aid)]; return `${shortName(a)} has laid a charge under Augustus's law: your daughter ${shortName(d)}, he says, has taken a lover, a young knight who sings at dinner parties. Her husband has not divorced her, which makes him liable as her pander, and his family is already talking of divorce to save itself. If she is convicted she goes to an island, and ${shortName(a)} takes a share of what she loses. Whether it is true, you do not know. ${shortName(d)} swears it is not.`; },
+    text: (s, c) => { const d = s.people[String(c.did)]; const a = s.people[String(c.aid)]; if (a && a.id === d.spouseId) return `${shortName(a)} has laid the charge himself. Your daughter ${shortName(d)}, his wife, has taken a lover, he says, a young man of the bureaux who sings at dinner parties. By Constantine's law no stranger may bring this charge any more, only the husband and the nearest kin; so nobody can say that it is done for the reward. If she is convicted she goes to an island. Whether it is true, you do not know; she says that it is not, and that he wants to be rid of her and keep the dowry.`; return `${shortName(a)} has laid a charge under Augustus's law: your daughter ${shortName(d)}, he says, has taken a lover, a young knight who sings at dinner parties. Her husband has not divorced her, which makes him liable as her pander, and his family is already talking of divorce to save itself. If she is convicted she goes to an island, and ${shortName(a)} takes a share of what she loses. Whether it is true, you do not know. ${shortName(d)} swears it is not.`; },
     valid: (s, c) => !!s.people[String(c.did)]?.alive && !s.people[String(c.did)].exiled && !!s.people[String(c.aid)]?.alive,
     options: [
       { label: 'Defend her yourself in the court.', hint: (s) => `Oratory check ${Math.round(defendChance(s) * 100)}%: acquitted (dignitas +4), and her accuser disgraced (his dignitas −15); otherwise she is relegated and you are mocked (dignitas −8)`,

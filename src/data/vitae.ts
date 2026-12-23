@@ -84,6 +84,7 @@ export const MEDIUM: ((t: Told0) => Beat)[] = [
 // —— the fall ——
 export const RUIN_TITLES: Record<string, string[]> = {
   bankrupt: ['Bankrupt', 'The Empty Rooms', 'Who Came'],
+  soldAway: ['Bankrupt'],
   nota: ['The Shoes', 'A Day for the Senate', 'Who Came'],
   exile: ['What to Take', 'The Last Dinner', 'The Gate'],
   war: ['The Count', 'The Door'],
@@ -107,6 +108,15 @@ const AUCTION = (t: Told0): Beat => ({
     { say: 'Stand there and see it out.', then: 'You stand there until the last lot, which is a sieve. A few people begin not to look at you. That, from them, is a good deal', g: { stress: 20 }, k: 'stood' },
     { say: 'Go home, and sit in the garden.', then: 'You sit on the ground, since the bench is lot forty. You can hear the crowd from here, when the wind is right. You learn what the big dish fetched before the auctioneer\'s clerk does', g: { stress: 20 }, k: 'home' },
     { say: 'Walk up to the creditors, and give them good morning.', then: 'They give you good morning back. One of them takes off his ring, looks at it, and puts it on again. It has not occurred to any of them until now that you would have a face', g: { stress: 20 }, k: 'faced' },
+  ],
+});
+/** The same day, for a man who was not at Rome: in exile, at a post, with the legions. */
+const SOLD_AWAY = (t: Told0): Beat => ({
+  text: `It is a letter from ${t.steward}, and it has been a long time on the road. He has numbered the sheets.\n\nThey did it in the Forum, from the second hour, by lots. The farms went first. The beds went, and the lamps, and the big dish with the crack turned to the back. He had stood there until the end, he writes, since he thought that somebody should. The last lot was a sieve. He has put down what each thing fetched, in two columns, and who had it.${t.senator ? '\n\nA man without the senatorial census cannot sit in the Senate. The clerk had brought the roll with him, to save himself a journey, and drew a line through your name with a ruler. You will have to win office again to return.' : ''}`,
+  opts: [
+    { say: 'Read the two columns through to the end.', then: 'You had not known that there were so many lamps. By the second sheet you are walking through the rooms, one after another, and picking the things up. It takes until dark', g: { stress: 20 }, k: 'read' },
+    { say: 'Put the letter away, and go out.', then: 'You walk as far as there is anywhere to walk. Nobody here knows of it yet. You find that you are being very careful of your cloak', g: { stress: 20 }, k: 'out' },
+    { say: `Write to ${t.steward}, and ask what he is living on.`, then: 'The answer takes as long as the letter did. "I had three offers," he writes. "I have told them that I am suited"', g: { stress: 20 }, k: 'wrote' },
   ],
 });
 const EMPTY = (t: Told0): Beat => ({
@@ -209,7 +219,7 @@ const FATHER = (): Beat => ({
 });
 /** The beats of each fall, in order. */
 export const RUINS: Record<string, ((t: Told0) => Beat)[]> = {
-  bankrupt: [AUCTION, EMPTY, WHO], nota: [SHOES, SITTING, STILL], exile: [PACKING, DINNER, GATE], war: [COUNT, DOOR], ranks: [BUNDLES, FATHER],
+  bankrupt: [AUCTION, EMPTY, WHO], soldAway: [SOLD_AWAY], nota: [SHOES, SITTING, STILL], exile: [PACKING, DINNER, GATE], war: [COUNT, DOOR], ranks: [BUNDLES, FATHER],
 };
 
 // —— the grave ——

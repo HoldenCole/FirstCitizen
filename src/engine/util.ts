@@ -252,7 +252,7 @@ export function withCause<T>(why: string, f: () => T): T {
 /** Change a person's opinion of the player, remembering why (the explicit reason, or what is happening now). */
 export function addOpinion(p: Person, d: number, why?: string): void {
   const before = p.opinion;
-  p.opinion = clamp(p.opinion + d, -100, 100);
+  p.opinion = clamp(Math.round(p.opinion + d), -100, 100); // whole numbers: it is shown everywhere as it stands
   const got = p.opinion - before;
   const r = why ?? cause;
   if (got && r) noteOpinion(p, r, got);
@@ -380,13 +380,15 @@ export function gentes(nomen: string): string {
   return nomen.split(' ').map((w) => (w.endsWith('ius') ? w.slice(0, -3) + 'ii' : w.endsWith('us') ? w.slice(0, -2) + 'i' : w.endsWith('a') ? w + 'e' : w.endsWith('o') ? w + 'nes' : w)).join(' ');
 }
 
+/** An office held, and not one that is only spoken of: "Messenger to the Consuls", "struck from the Senate by the censors". */
+const MAGISTRATE = /\b(?:consul|praetor|aedile|censor)\b/i;
 /** Has anyone of the player's house held a curule office (and so earned a wax mask in the atrium)? */
 export function houseHasMasks(s: GameState): boolean {
   // a freedman's house has no dead magistrate to make a mask of until his son is dead
   if (s.sflags.background === 'libertus' && (s.player.generation ?? 1) <= 2) return false;
   const curule = ['aedile', 'praetor', 'consul', 'censor', 'dictator'];
   return s.families[s.playerFamilyId].patrician || s.families[s.playerFamilyId].prestige >= 25 || Object.values(s.people).some((p) => p.familyId === s.playerFamilyId && p.offices.some((o) => curule.includes(o.office)))
-    || !!s.player.houseHistory.some((h) => /consul|praetor|aedile|censor/i.test(h));
+    || !!s.player.houseHistory.some((h) => MAGISTRATE.test(h));
 }
 
 /** One of several wordings, chosen by the date (not the RNG, so a text can be shown twice and read the same). */

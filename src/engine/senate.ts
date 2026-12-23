@@ -19,6 +19,7 @@ import { POWER_DEFS, powerExists } from '../data/powers';
 import { metRome } from '../data/firstContact';
 import { atWarWithRome, foreignOf } from './foreignState';
 import { opponentFor, styleFor } from './altercatio';
+import { inRomeNow } from './presence';
 import { enactMatter, headsHere, inHouse, inOrder, lineFor, nextMatter, sayOpinion, seatHouse, sideOf, tooFew, dayMatter, dayVoices, graveMonth } from './curiaDay';
 import { chance, clamp, gauss, pick, rand } from './rng';
 import {
@@ -388,7 +389,7 @@ export function openDebate(s: GameState, m: Motion): void {
   if (proposer && proposer.id !== s.playerId) speakers.push(proposer);
   for (const k of known) if (!speakers.includes(k.p)) speakers.push(k.p);
   const seniors = Object.values(s.people)
-    .filter((p) => p.alive && p.senator && !p.exiled && p.id !== s.playerId && p.id !== m.proposerId && p.gender === 'm' && !speakers.includes(p) && !(known.length && (p.id === s.princepsId || p.hist === 'caesar')))
+    .filter((p) => p.alive && p.senator && !p.exiled && p.id !== s.playerId && p.id !== m.proposerId && p.gender === 'm' && !speakers.includes(p) && !(known.length && (p.id === s.princepsId || p.hist === 'caesar')) && inRomeNow(s, p))
     .sort((a, b) => seniority(s, b) - seniority(s, a))
     .slice(0, 8);
   // three of the most senior men rise to give their sententiae

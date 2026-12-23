@@ -19,6 +19,7 @@ import { chance, clamp } from './rng';
 import { addOpinion, addYears, log, player, rankOf, shortName, stat, yearLabel, yearsBetween } from './util';
 import * as fx from './effects';
 import { imperialNames } from './factionNames';
+import { inRomeNow } from './presence';
 import { exileStart, refugeTaken } from './abroadState';
 import { hostInItaly } from './hospitium';
 import { POSTS } from './imperial';
@@ -75,7 +76,7 @@ const waitFor = (s: GameState, flag: string): number => { const at = s.flags[fla
  *  themselves; the warmest first, at most six. */
 export function recallFriends(s: GameState): Person[] {
   return Object.values(s.people)
-    .filter((p) => p.alive && p.gender === 'm' && p.senator && !p.exiled && p.id !== s.playerId && p.opinion >= 10)
+    .filter((p) => p.alive && p.gender === 'm' && p.senator && !p.exiled && p.id !== s.playerId && p.id !== s.princepsId && p.opinion >= 10 && inRomeNow(s, p))
     .sort((a, b) => b.opinion - a.opinion || rankOf(s, b) - rankOf(s, a) || (a.id < b.id ? -1 : 1))
     .slice(0, 6);
 }

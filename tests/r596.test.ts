@@ -8,12 +8,12 @@ import { placeFor } from '../src/ui/places';
 import type { GameState } from '../src/engine/types';
 
 const game = (seed = 5): GameState => { const s = createNewGame({ seed, scenario: 'gracchi', background: 'nobilis', praenomen: 'Marcus', nomen: 'Vibius' } as never); s.pending = []; s.year = -120; s.people[s.playerId].birthYear = -162; s.player.money = 20_000; return s; };
-const governs = (s: GameState, province: string) => { s.player.command = { province, legions: 1, loyalty: 60, untilYear: -118, extorted: 0 }; };
+const governs = (s: GameState, province: string) => { s.player.command = { province, legions: 1, loyalty: 60, untilYear: -120, extorted: 0 }; };
 /** lives the months there; the titles, in order */
 function months(s: GameState, n: number, pick = 0): string[] {
   const out: string[] = [];
   for (let i = 0; i < n; i++) {
-    s.stats.monthsPlayed++; s.pending = [];
+    s.stats.monthsPlayed++; s.pending = []; s.month = Math.min(11, i);
     const e = provinceScene(s);
     if (!e) continue;
     s.pending.push(e); out.push(`${e.ctx.k}/${EVENTS.annus_prov.title(s, e.ctx)}`); resolveEvent(s, pick);

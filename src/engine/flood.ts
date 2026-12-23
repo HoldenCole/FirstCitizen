@@ -35,7 +35,7 @@ const soak = (s: GameState, d: number) => {
 const EV: Record<string, EventDef> = {
   tiber_flood: {
     id: 'tiber_flood', image: '🌊', title: () => 'The Tiber Rises',
-    text: (s, c) => { const r = target(s, c); const n = low(s).length; return `Three days of rain in the hills, and the river comes over the wharves in the night. By morning boats are rowing across the Forum Boarium and the Velabrum is a brown lake with roofs in it. The tenements of the low ground are cracking as the water eats their footings.${n === 1 ? ' One of your buildings stands in it.' : n ? ` ${n} of your buildings stand in it.` : ''}\n\nIn the Curia, which is dry, the talk is already of which god is angry, and why.${r ? ` More than one senator has looked meaningfully at ${shortName(r)}.` : ''}`; },
+    text: (s, c) => { const r = target(s, c); const n = low(s).length; return `Three days of rain in the hills, and the river comes over the wharves in the night. By morning boats are rowing across the Forum Boarium and the Velabrum is a brown lake with roofs in it. The tenements of the low ground are cracking as the water eats their footings.${n === 1 ? ' One of your buildings stands in it.' : n ? ` ${n} of your buildings stand in it.` : ''}\n\nIn the Curia, which is dry, the talk is already of ${s.year >= 392 ? 'whose sins have done it' : 'which god is angry, and why'}.${r ? ` More than one senator has looked meaningfully at ${shortName(r)}.` : ''}`; },
     options: [
       { label: `Hire every boat on the river for the drowned quarters (${BOATS}).`, hint: (s) => `−${BOATS}; popularity +6, the populares +4${low(s).length ? `; your own buildings soak meanwhile (condition −${SOAK})` : ''}`,
         blocked: (s) => (s.player.money < BOATS ? `You need ${BOATS} denarii.` : null),

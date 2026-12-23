@@ -94,7 +94,7 @@ export const WEST_POWERS: Record<string, PowerDef> = {
       // Ravenna (Tacitus, Annals 2.62–63)
       { name: 'Maroboduus', from: -9, to: 19, died: 37, note: 'king of the Marcomanni, who led them into Boiohaemum and drilled 70,000 foot almost in the Roman manner; driven out in AD 19, he lived out eighteen years at Ravenna (Velleius 2.109; Tacitus, Annals 2.62–63)' },
       // Varus' three legions, AD 9 (Velleius 2.117–119); killed by his kin AD 21 after twelve years of power (Tacitus, Annals 2.88)
-      { name: 'Arminius', from: 9, to: 21, note: 'the Cheruscan who had served Rome with his tribesmen and destroyed Varus and three legions in AD 9; killed by his own kin in AD 21, "beyond doubt the liberator of Germany" (Velleius 2.118; Tacitus, Annals 2.88)' },
+      { name: 'Arminius', from: 9, to: 19, note: 'the Cheruscan who had served Rome with his tribesmen and destroyed Varus and three legions in AD 9; killed by his own kin about AD 19, "beyond doubt the liberator of Germany" (Velleius 2.118; Tacitus, Annals 2.88)' },
       // set over the Suebi beyond the Danube by Drusus in AD 19 (Tacitus, Annals 2.63); driven out after thirty years by
       // his sister's sons Vangio and Sido, AD 50 (Annals 12.29–30)
       { name: 'Vannius', from: 22, to: 50, livedOn: true, note: 'king of the Suebi beyond the Danube, set over them by Drusus, who grew rich on plunder and tolls and was driven out after thirty years by his own sister\'s sons (Tacitus, Annals 2.63, 12.29–30)' },
@@ -543,6 +543,8 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     id: 'goths', name: 'the Goths', people: 'the Goths', kind: 'tribes', title: 'king', from: 238,
     // the plains north of the lower Danube, where the Tervingi lived (Ammianus 31.3)
     capital: { name: 'the lands beyond the Danube', lon: 27.5, lat: 46.8 },
+    // across the river in 376; given land in Moesia by the treaty of 382 (Consularia Constantinopolitana)
+    seats: [[238, 'the lands beyond the Danube', 27.5, 46.8], [376, 'the country south of the Danube', 25.6, 43.4]],
     rulers: [
       // when Philip stopped their yearly payment, he crossed the Danube and laid Moesia waste (Jordanes, Getica 89–90)
       { name: 'Ostrogotha', from: 248, to: 249, note: 'the king who, Jordanes says, crossed the Danube and laid Moesia waste when the emperor Philip stopped the Goths\' yearly payment (Jordanes, Getica 89–90)' },

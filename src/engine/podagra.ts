@@ -16,7 +16,7 @@ export const ABSTAIN_MONTHS = 12;
 export function podagraMonthly(s: GameState): void {
   const pc = player(s);
   if (s.gameOver || pc.exiled) return;
-  if (s.flags.gout === 2 && chance(s, FLARE)) log(s, fx.join('Your foot swells in the night; you are carried to the Forum in a litter', fx.health(s, -3), fx.stress(s, 2)), 'bad');
+  if (s.flags.gout === 2 && chance(s, FLARE)) log(s, fx.join(`Your foot swells in the night; ${s.player.inRome ? 'you are carried to the Forum in a litter' : 'you do your day\'s work with it up on a stool'}`, fx.health(s, -3), fx.stress(s, 2)), 'bad');
   if (s.flags.goutUntil !== undefined && s.stats.monthsPlayed >= s.flags.goutUntil) {
     delete s.flags.goutUntil; s.flags.gout = 3; fx.removeTrait(s, 'gouty');
     log(s, 'A year of water and barley bread: the swelling has gone down, and your physician is insufferable about it.', 'good');

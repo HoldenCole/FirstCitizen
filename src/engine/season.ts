@@ -8,7 +8,8 @@
 import { termLeft } from './romanYear';
 import { isCitizen } from './citizenState';
 import { factionName } from './factionNames';
-import type { GameState, Person, Soldier } from './types';
+import type { GameState, Person, Soldier, War } from './types';
+import { recordOf } from './military';
 import { enemyHere } from './soldierState';
 import { EVENTS, type EventDef } from './events';
 import { PROVINCES } from '../data/world';
@@ -123,6 +124,13 @@ function soldierSeason(s: GameState, sol: Soldier): void {
 }
 
 // ——— spring muster ———
+/** Who leads them this spring. A war of the record or of the books has its own general, named where he was the only one;
+ *  beside him the game's own governor would be an invention. */
+function whoCommands(s: GameState, war: War | undefined, gov: Person | undefined): string {
+  if (!war || (!war.hist && !recordOf(s, war))) return gov ? ` ${shortName(gov)} commands.` : '';
+  const his = recordOf(s, war)?.commander;
+  return his && !/,| and | then /.test(his) ? ` ${his} commands.` : '';
+}
 const muster: EventDef = {
   id: 'season_muster', image: '🦅', title: () => 'Spring Muster',
   valid: (s) => !!s.player.soldier,
@@ -130,7 +138,7 @@ const muster: EventDef = {
     const sol = s.player.soldier!;
     const war = warHere(s, sol);
     const gov = governorOf(s, sol.province);
-    return `The legion breaks winter quarters in ${provName(sol.province)}${war ? ` for ${sol.warYear !== undefined && sol.warId === war.id && sol.warYear < s.year ? 'another season' : 'a season'} against ${war.name}` : ''}.${gov ? ` ${shortName(gov)} commands.` : ''} The centurions are filling the posts for the season: where will you serve?\n\nYour post decides how often you fight, what you are known for, and what decisions come your way. Small fights will be fought ${s.flags.fightDetail ? 'one by one (detailed fights are on)' : `by your stance (${sol.stance ?? 'steady'}); change it, or switch on detailed fights, in the legion panel`}.`;
+    return `The legion breaks winter quarters in ${provName(sol.province)}${war ? ` for ${sol.warYear !== undefined && sol.warId === war.id && sol.warYear < s.year ? 'another season' : 'a season'} against ${war.name}` : ''}.${whoCommands(s, war, gov)} The centurions are filling the posts for the season: where will you serve?\n\nYour post decides how often you fight, what you are known for, and what decisions come your way. Small fights will be fought ${s.flags.fightDetail ? 'one by one (detailed fights are on)' : `by your stance (${sol.stance ?? 'steady'}); change it, or switch on detailed fights, in the legion panel`}.`;
   },
   options: ROLE_IDS.map((id) => ({
     label: `${ROLES[id].name}.`,
@@ -234,7 +242,7 @@ const seasonEnd: EventDef = {
     const fights = (se?.fights ?? 0) + (se?.crossing ? 1 : 0), won = (se?.won ?? 0) + (se?.crossing === 1 ? 1 : 0);
     const got = se ? (se.from !== undefined ? sol.renown - se.from : se.renown) : 0;
     const days = se?.days ? ` ${se.days === 1 ? 'One great battle was' : `${se.days} great battles were`} Rome's, and you were in ${se.days === 1 ? 'it' : 'them'}.` : '';
-    const tally = se && fights ? `This season you fought ${fights} time${fights === 1 ? '' : 's'} (your own part ${fights === 1 ? (won ? 'went well' : 'went badly') : won === 0 ? 'went badly each time' : won === fights ? 'went well each time' : `went well ${won === 1 ? 'once' : won === 2 ? 'twice' : `${won} times`}`}), took ${se.wounds} wound${se.wounds === 1 ? '' : 's'} and ${got < 0 ? `lost ${-got}` : `gained ${got}`} renown.${days}` : 'A quiet season: marching, digging and waiting.';
+    const tally = se && fights ? `This season you fought ${fights === 1 ? 'once' : fights === 2 ? 'twice' : `${fights} times`} (your own part ${fights === 1 ? (won ? 'went well' : 'went badly') : won === 0 ? 'went badly each time' : won === fights ? 'went well each time' : `went well ${won === 1 ? 'once' : won === 2 ? 'twice' : `${won} times`}`}), took ${se.wounds} wound${se.wounds === 1 ? '' : 's'} and ${got < 0 ? `lost ${-got}` : `gained ${got}`} renown.${days}` : 'A quiet season: marching, digging and waiting.';
     return `The leaves are turning and the legion goes into winter quarters. ${tally}${war ? ` The war against ${war.name} stands at ${Math.round(war.progress)}.` : ' The war here is over.'}\n\nThe spoils of the season are being shared out.`;
   },
   options: [

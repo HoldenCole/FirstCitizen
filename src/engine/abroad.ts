@@ -40,6 +40,7 @@ import { pietas } from './religion';
 import { isChristian } from './religionState';
 import { asHistory } from '../data/histwars';
 import { youngMan } from './station';
+import { caesarInRome } from './presence';
 
 // the succession lives in a module with no events, for engine/family.ts; the tests read it from here
 export { abroadSuccession };
@@ -122,7 +123,10 @@ const theTitle = (s: GameState, id: string) => (rulerNow(s, id) ? `the ${titleOf
 /** The court a noble belongs to: "the court of King Jugurtha of Numidia", or the people itself. */
 const courtOf = (s: GameState, id: string) => (rulerNow(s, id) ? (POWER_DEFS[id]?.kind === 'tribes' ? `the hall of ${rulerMid(s, id)}` : `the court of ${rulerMid(s, id)}`) : POWER_DEFS[id]?.people ?? id);
 /** The powers with a ruler now, who can read a letter and receive an embassy. */
-const courts = (s: GameState): PowerDef[] => powersNow(s).filter((d) => !!rulerNow(s, d.id));
+/** From 376 the Goths of these pages are inside the Empire, on the march or on the land the treaty of 382 gave them
+ *  (Ammianus 31.4; Consularia Constantinopolitana): there is no court beyond the Danube to send a man to. */
+const noCourt = (s: GameState, id: string): boolean => id === 'goths' && s.year >= 376;
+const courts = (s: GameState): PowerDef[] => powersNow(s).filter((d) => !!rulerNow(s, d.id) && !noCourt(s, d.id));
 const standsNow = (s: GameState, id: string) => powersNow(s).some((d) => d.id === id);
 /** "hostile towards Rome", "allies of Rome": the attitude word as the end of a sentence about a people. */
 const towards = (a: number) => { const w = attitudeWord(a); return /Rom/.test(w) ? w : `${w} towards Rome`; };
@@ -395,7 +399,7 @@ const OFFER_OPEN: Opening[] = [
   { ok: (_s, c) => !c.imp, text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `"Who here knows ${d.people}?" asks the presiding consul, and an old senator who owes you a favour says your name. Before the light goes, the House has voted three envoys to ${rulerMid(s, d.id)}, with you among them.`; } },
   { ok: (_s, c) => !!c.imp, text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `Caesar is sending a mission to ${rulerMid(s, d.id)} ${atSeat(seatIn(d, s.year).name)}, and the word comes from the Palace: he wants you among the companions who go with his envoy.`; } },
   { ok: (_s, c) => !!c.imp, text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `A freedman of Caesar's household brings a note in Caesar's own hand. ${cap1(courtOf(s, d.id))} needs watching, and Caesar's envoy needs men of rank about him. You are to be one of his companions.`; } },
-  { ok: (_s, c) => !!c.imp, text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `At the morning greeting Caesar draws you aside. Envoys are going to ${rulerMid(s, d.id)}, and he wants a man at their side whose report he can trust. "Go with them, and tell me what you see."`; } },
+  { ok: (s, c) => { const pr = s.people[s.princepsId ?? '']; return !!c.imp && !!pr && caesarInRome(s, pr); }, text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `At the morning greeting Caesar draws you aside. Envoys are going to ${rulerMid(s, d.id)}, and he wants a man at their side whose report he can trust. "Go with them, and tell me what you see."`; } },
 ];
 
 /** The sort of court an audience is held at: a king's or queen's, a people's chiefs, or a city's council (a city with a

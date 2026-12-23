@@ -32,8 +32,8 @@ export function elderMonthly(s: GameState): void {
   const houses = Object.values(s.families).filter((f) => !f.isPlayer && !clericHouse(f) && f.headId && s.people[f.headId]?.alive);
   const youth = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.familyId !== s.playerFamilyId && age(s, p) >= 16 && age(s, p) <= 19 && s.flags[`pupilAsked_${p.id}`] === undefined);
   if (youth.length && chance(s, 0.5)) { s.pending.push({ eventId: 'elder_pupil', ctx: { pid: pick(s, youth).id } }); return; }
-  if (houses.length >= 2 && s.stats.monthsPlayed - (s.flags.told_arbiterAt ?? -1e6) >= ARBITER_REST) {
-    const a = pick(s, houses); const b = pick(s, houses.filter((x) => x.id !== a.id));
+  if (new Set(houses.map((x) => x.nomen)).size >= 2 && s.stats.monthsPlayed - (s.flags.told_arbiterAt ?? -1e6) >= ARBITER_REST) {
+    const a = pick(s, houses); const b = pick(s, houses.filter((x) => x.nomen !== a.nomen));
     s.pending.push({ eventId: 'elder_arbiter', ctx: { a: a.id, b: b.id, what: QUARRELS[tellIndex(s, 'arbiter', QUARRELS.map((_, i) => i))] } });
     s.flags.told_arbiterAt = s.stats.monthsPlayed;
   }

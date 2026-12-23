@@ -482,7 +482,7 @@ function playerHouseHadConsul(s: GameState): boolean {
 /** the merchant's cargo, by the age: wine for free Gaul in the Republic, eastern luxuries under the emperors */
 function cargo(s: GameState): { what: string; wreck: string } {
   return vary(s, [
-    s.year < -50 ? { what: 'a cargo of Campanian wine for Gaul, where a single amphora buys a slave', wreck: 'off Corsica' } : { what: 'a cargo of Gallic pottery and Baetican oil for the legions on the Rhine', wreck: 'in the Bay of Biscay' },
+    s.year < -50 ? { what: 'a cargo of Campanian wine for Gaul, where a single amphora buys a slave', wreck: 'off Corsica' } : s.year >= 407 ? { what: 'a cargo of African oil and red dishes for the shops of Rome', wreck: 'off Sardinia' } : { what: 'a cargo of Gallic pottery and Baetican oil for the legions on the Rhine', wreck: 'in the Bay of Biscay' },
     { what: 'a hold of Alexandrian linen and papyrus for the shops of Puteoli', wreck: 'in the straits off Sicily' },
     { what: 'jars of Spanish fish sauce from Gades, which the dinner tables of Rome cannot get enough of', wreck: 'off the Balearic islands' },
     s.year >= 1 ? { what: 'pepper and silk, bought from the Indian ships at a Red Sea port and carried across the desert to the Nile', wreck: 'in a storm off Crete' } : { what: 'Chian wine and Coan silk from the Aegean islands', wreck: 'off Cape Malea' },
@@ -1039,7 +1039,7 @@ id: 'intro', image: '🏛', title: () => 'The Toga of Manhood',
   },
   rhodes: {
     id: 'rhodes', image: '🏛', title: () => 'The Schools of Rhodes',
-    weight: (s) => { const a = age(s, player(s)); return a >= 18 && a <= 32 && !player(s).senator && s.year >= COURSES.rhodes.from! && s.year <= 100 ? 1.5 : 0; }, once: true, // its masters of speaking are those of the late Republic and the first emperors (data/schools.ts)
+    weight: (s) => { const a = age(s, player(s)); return a >= 18 && a <= 32 && s.player.inRome && !s.player.diplomas?.includes('rhodes') && !player(s).senator && s.year >= COURSES.rhodes.from! && s.year <= 100 ? 1.5 : 0; }, once: true, // its masters of speaking are those of the late Republic and the first emperors (data/schools.ts)
     text: () => 'The greatest teachers of rhetoric live on Rhodes. A season there would transform your oratory — but it will cost money and time away from Rome.',
     options: [
       { label: 'Sail for Rhodes.', hint: () => '−5,000 denarii, no actions next month; +2 to +3 Oratory, +1 Learning, stress −15', blocked: (s) => (s.player.money < 5000 ? 'Not enough money' : null), effect: (s) => { s.flags.lostActions = 3; return fx.join(fx.money(s, -5000), 'You will be at sea all next month', fx.improve(s, 'oratory', randInt(s, 2, 3)), fx.improve(s, 'learning'), fx.stress(s, -15)); } },

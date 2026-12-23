@@ -15,7 +15,7 @@ import { TACTICS, type Tactic } from './military';
 import { dynastCivilHint, dynastCivilWar } from './dynastState';
 import { imperialNames } from './factionNames';
 import { heirNote, hostisNote } from './heirNote';
-import { SPARED, beneathNotice, beneathWhy, legionSide } from './civilwar';
+import { SPARED, beneathNotice, beneathWhy, campCaesar, legionSide } from './civilwar';
 import { STOOD_THIRD, THIRD_CENTURY } from '../data/imperium';
 import { RISINGS, figure, playerProvinces, risingWho, ruler } from './timeline';
 import { provinceNameIn } from '../data/world';
@@ -45,12 +45,14 @@ function legionLine(s: GameState): string | undefined {
   const rebel = shortName(s.people[s.sflags.cwRebel]);
   if (side === 'rebel') return `Your legion has chosen already: it is ${rebel}'s, and it marches with him. A man in the ranks goes where its eagle goes.`;
   if (side === 'loyalist') return 'Your legion is in Italy, and stands with those who hold Rome. A man in the ranks goes where its eagle goes.';
+  const own = campCaesar(s);
+  if (own) return `Your legion is far from all this, and has its own emperor. It has sworn to ${own}, who watches the two of them from the ${own === 'Licinius' ? 'Danube' : 'East'} and has not moved.`;
   return 'Your legion is far from all this. Its commander waits to see which way the news runs, and when it comes the legion will swear to the winner, and you will swear with it.';
 }
 /** The side a soldier's legion takes, for a hint: "you march with Galba". */
 function legionWords(s: GameState): string {
   const side = legionSide(s);
-  return side === 'rebel' ? `you march with ${shortName(s.people[s.sflags.cwRebel])}` : side === 'loyalist' ? 'you stand with those who hold Rome' : 'you wait with your legion, and swear to the winner';
+  return side === 'rebel' ? `you march with ${shortName(s.people[s.sflags.cwRebel])}` : side === 'loyalist' ? 'you stand with those who hold Rome' : campCaesar(s) ? `you keep your oath to ${campCaesar(s)}` : 'you wait with your legion, and swear to the winner';
 }
 /** A soldier's own part in the first hour: his legion's side, and a small thing of his own. */
 const RANKS = { cheerBond: 3, askRegard: 2, quietStress: -3 } as const;
@@ -60,7 +62,7 @@ function ranksHour(s: GameState, part: 'cheer' | 'ask' | 'quiet'): string {
   s.sflags.cwSide = side;
   const sol = s.player.soldier!;
   const rebel = shortName(s.people[s.sflags.cwRebel]);
-  const mine = side === 'rebel' ? `Your legion is ${rebel}'s, and so are you.` : side === 'loyalist' ? 'Your legion stands with those who hold Rome, and so do you.' : 'Your legion waits on the news, and so do you.';
+  const mine = side === 'rebel' ? `Your legion is ${rebel}'s, and so are you.` : side === 'loyalist' ? 'Your legion stands with those who hold Rome, and so do you.' : campCaesar(s) ? `Your legion is ${campCaesar(s)}'s, and so are you, and this is not ${campCaesar(s)}'s war.` : 'Your legion waits on the news, and so do you.';
   if (part === 'cheer') {
     sol.bond = clamp(sol.bond + RANKS.cheerBond, 0, 100);
     return fx.join(`${mine} You shout with the rest of the century until your throat is raw`, `Bond +${RANKS.cheerBond}`, dl);
@@ -79,7 +81,7 @@ function princepsLine(s: GameState, c: Record<string, unknown>): string {
   if (s.player.soldier) {
     return won ? 'Your legion marched with him, and you marched with it. He thanks the legions; a man in the ranks is not one of the friends he remembers by name.'
       : against ? 'Your legion stood against him, and you stood with it. He does not punish the men in the ranks for their legion\'s oath: the legion swears to him now, and you swear with it.'
-        : 'Your legion swore to him when the news came, and you swore with it.';
+        : campCaesar(s) ? `He is master of the West. Here your legion keeps its oath to ${campCaesar(s)}, and you keep it with the rest.` : 'Your legion swore to him when the news came, and you swore with it.';
   }
   if (beneathNotice(s) && (won || against)) {
     return won ? `You chose the winning side. He has friends of higher rank to reward, and ${beneathWhy(s)} is thanked, and no more.`

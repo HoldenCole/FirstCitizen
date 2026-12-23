@@ -18,6 +18,7 @@ import { isFreedman } from './libertusState';
 import { fateOf, foeOf, howOf, byWar, takeUp, THRONE_SCENES, throneStage } from './throneRoad';
 import { risk, sure, type Ctx } from './weigh';
 import { age, player, shortName } from './util';
+import { reignYears } from './purple';
 
 const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen', 'Twenty', 'Twenty-one', 'Twenty-two', 'Twenty-three', 'Twenty-four', 'Twenty-five', 'Twenty-six', 'Twenty-seven', 'Twenty-eight', 'Twenty-nine', 'Thirty'];
 const legions = (s: GameState): string => { const n = Math.max(1, Math.round(s.flags.thr_legions ?? 3)); return `${COUNT[n] ?? n} legion${n === 1 ? '' : 's'}`; };
@@ -185,17 +186,10 @@ const manner = (p: Person, a: number): string => {
 takeUp(EVENTS, 'purple_fallen', () => { Object.assign(EVENTS.purple_fallen, {
   stage: (s, c) => ({ ...throneStage('fallen', 'The palace')(s, c), them: [s.sflags.thr_foe ?? s.sflags.purpleFallen ?? ''] }),
   text: (s: GameState) => {
-    const f = foeNow(s) ?? s.people[s.sflags.purpleFallen ?? ''], reign = f ? reigned(s, f) : 0;
+    const f = foeNow(s) ?? s.people[s.sflags.purpleFallen ?? ''], reign = f ? reignYears(s, f) : 0;
     return `They have found ${f ? shortName(f) : 'the fallen emperor'}${reign >= 1 ? `, who reigned ${reign} year${reign === 1 ? '' : 's'}` : ''}. He was in the porter's lodge of the palace with a bed pushed against the door. He has somebody else's cloak on, and a belt under it with gold sewn in, which clinks. The soldiers stand him in the middle of the floor, and step back, so that you can see him.\n\n${f ? manner(f, age(s, f)) : ''}\n\nThey are all waiting for your word, and he is waiting with them.`;
   },
 } satisfies Partial<EventDef>); });
-/** Whole years since he put it on. */
-function reigned(s: GameState, f: Person): number {
-  const l = f.offices.filter((o) => o.office === 'princeps').map((o) => o.year);
-  if (!l.length) return 0;
-  const y = Math.min(...l);
-  return Math.max(0, s.year - y - (y < 0 && s.year > 0 ? 1 : 0));
-}
 const END: Record<number, [string, string]> = {
   0: ['hand', 'He asks for a pen as well. Through the door they hear him walking about, and later a chair being put back where it belongs'],
   1: ['soldiers', 'It is soon over. It does not take as long as you had been told'],
@@ -297,7 +291,7 @@ const LATER: Record<string, EventDef> = {
   },
   throne_day: {
     id: 'throne_day', image: '🔥', title: () => 'It Is a Year', valid: onThrone,
-    text: (s) => `It is a year since you took the throne, and the Senate has put the day in the calendar, between a market and the feast of a goddess whom nobody can place. ${s.year < 324 ? 'There is an ox with gilded horns.' : 'There are candles.'} Every legion has sent six men.\n\n${byWar(s)
+    text: (s) => `It is ${s.stats.monthsPlayed - (s.flags.thr_month ?? s.stats.monthsPlayed) > 13 ? 'more than a year' : 'a year'} since you took the throne, and the Senate has put the day in the calendar, between a market and the feast of a goddess whom nobody can place. ${s.year < 324 ? 'There is an ox with gilded horns.' : 'There are candles.'} Every legion has sent six men.\n\n${byWar(s)
       ? s.sflags.thr_field === 'one' ? `So has the one that was beaten${s.sflags.thr_at ? ` at ${field(s)}` : ''}. They have brought a turf from the mound, in wet sacking. Both lots are under it, they say, and it has come up very green.`
         : s.sflags.thr_field === 'ours' ? 'So has the one that was beaten. They stand at the end of the line. When the toast comes they drink it, and turn their cups over, all six, and set them down. Somebody asks them about the country there. "There are a great many crows," one of them says.'
           : 'So has the one that was beaten. One of the six is lame, and keeps on looking at you, and at last says something to the man beside him. "He says you are the one who had the water," the man tells you.'

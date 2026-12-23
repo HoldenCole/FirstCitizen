@@ -24,7 +24,7 @@ const HOME: Record<number, string[]> = {
   [SOON]: ['magnus_iudicium', 'magnus_repulsa', 'bribe_offer', 'favour_called', 'trib_levy', 'jugurtha_commission', 'jury_duty', 'contio_called', 'theatre_verdict', 'sententia_first', 'rival_invective',
     'haruspices', 'mask_funeral', 'promise_ask', 'grain_riot', 'chariot_races', 'vestal_scandal', 'court_dinner', 'plague', 'fever', 'allied_envoys', 'philosopher',
     'dynast_ask', 'pact_offer', 'consilium', 'ac_salutatio', 'ac_test', 'black_banquet', 'circus_caesar_dine', 'circus_caesar_ask', 'convivium', 'praevaricatio', 'trial_witness', 'balneae_sermo', 'balneae_comitatus', 'prodigy_noticed',
-    'feud_rumour', 'wife_rumour', 'aemulus_glory', 'monument', 'domus_auction', 'rc_endorse', 'rc_bribe', 'rc_slander', 'youth_surety', 'street_start'],
+    'mother_marriage', 'feud_rumour', 'wife_rumour', 'aemulus_glory', 'monument', 'domus_auction', 'rc_endorse', 'rc_bribe', 'rc_slander', 'youth_surety', 'street_start'],
   [SEASON]: ['rival_terms', 'king_offer', 'assassination_plot', 'poet_verses', 'poet', 'street_gang', 'dinner_invitation', 'cotidie', 'cotidie_magister', 'client_in_trouble', 'rival_smear',
     'kin_loan', 'kin_trial', 'kin_feud', 'kin_son_command', 'loan_request', 'friend_loan', 'merchant_venture',
     'feud_clients', 'feud_informer', 'feud_dinner', 'feud_rumour', 'infra_accounts', 'infra_nobilis', 'favour_asked', 'officium_son', 'protege_asks', 'acq_meet_client',
@@ -47,6 +47,11 @@ const HOME: Record<number, string[]> = {
 /** Each scene set in his house or in the city, and the months it is kept for him. */
 export const HOME_SCENES: ReadonlyMap<string, number> = new Map(Object.entries(HOME).flatMap(([months, ids]) => ids.map((id) => [id, Number(months)] as [string, number])));
 
+/** The months a waiting scene is kept, undefined when it can be lived where he is. Of the falls (engine/vitae.ts) the old
+ *  woman on his step after a lost war, and the senator's shoes sent back, are set at his house in Rome. */
+export const homeMonths = (pe: PendingEvent): number | undefined => HOME_SCENES.get(pe.eventId)
+  ?? (pe.eventId === 'ruina' && ((pe.ctx.k === 'war' && Number(pe.ctx.n ?? 0) > 0) || pe.ctx.k === 'nota') ? LONG : undefined);
+
 /** Is this scene one he is too far away for now? */
 export const tooFarFor = (s: GameState, id: string): boolean => !s.player.inRome && HOME_SCENES.has(id);
 
@@ -54,17 +59,17 @@ const people = (s: GameState, pe: PendingEvent) => Object.values(pe.ctx).filter(
 const free = (s: GameState, id: string) => !!s.people[id]?.alive && !s.people[id].exiled;
 
 /** a trial begun against an exile runs on without him: it has no homecoming to wait for */
-const holds = (s: GameState, id: string) => HOME_SCENES.has(id) && !(id.startsWith('trial_') && HOME_SCENES.get(id) === GONE && s.people[s.playerId]?.exiled);
+const holds = (s: GameState, pe: PendingEvent) => homeMonths(pe) !== undefined && !(pe.eventId.startsWith('trial_') && HOME_SCENES.get(pe.eventId) === GONE && s.people[s.playerId]?.exiled);
 
 /** Take the scenes he is too far away for out of the queue and keep them. A scene of a kind already kept replaces it. */
 export function holdHomeScenes(s: GameState): void {
-  if (s.player.inRome || !s.pending.some((pe) => HOME_SCENES.has(pe.eventId))) return;
+  if (s.player.inRome || !s.pending.some((pe) => homeMonths(pe) !== undefined)) return;
   for (const pe of s.pending) {
-    const months = HOME_SCENES.get(pe.eventId);
-    if (months === undefined || !holds(s, pe.eventId)) continue;
+    const months = homeMonths(pe);
+    if (months === undefined || !holds(s, pe)) continue;
     s.held = [...(s.held ?? []).filter((h) => h.eventId !== pe.eventId), { ...pe, until: s.stats.monthsPlayed + months, men: people(s, pe).filter((id) => free(s, id)) }];
   }
-  s.pending = s.pending.filter((pe) => !holds(s, pe.eventId));
+  s.pending = s.pending.filter((pe) => !holds(s, pe));
 }
 
 /** Once a month: drop what has waited too long, and, if he is in Rome with nothing else to answer, bring one scene back.

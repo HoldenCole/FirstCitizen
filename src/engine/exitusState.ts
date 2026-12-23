@@ -7,7 +7,7 @@ import { isWard } from './childState';
 import { stateEnemy } from './presence';
 import { rivals } from './rivalState';
 import { tellMore } from './told';
-import { regardOf } from './una';
+import { ownPupil, regardOf } from './una';
 import { age, player, shortName } from './util';
 
 type Ctx = Record<string, string | number>;
@@ -32,7 +32,7 @@ export function monthsBehind(s: GameState, id: string): number {
 export const disgraced = (told: string): boolean => /proscri|execut|condemn|strangl|Tullianum|Gemonian|nailed|sentence|orders?\b|centurion sent|into the Tiber|clubbed to death/i.test(told);
 /** A man he followed as a youth: the patron who took him to the Forum, or one whose heels he kept for half a year. */
 export const wasMaster = (s: GameState, p: Person): boolean => s.sflags.tiroPatron === p.id || listOf(s, 'exi_mag').includes(p.id) || (monthsBehind(s, p.id)) >= 6;
-export const wasPupil = (s: GameState, p: Person): boolean => s.flags[`pupil_${p.id}`] !== undefined || bondsWith(s, p.id).some((b) => b.why.startsWith('you brought him forward'));
+export const wasPupil = (s: GameState, p: Person): boolean => ownPupil(s, p) || bondsWith(s, p.id).some((b) => b.why.startsWith('you brought him forward'));
 /** An enemy of his own: the head of a house that is his rival, or a man who hated him for something he had done. */
 const wasEnemy = (s: GameState, p: Person, led: boolean): boolean => (led && rivals(s).some((r) => r.famId === p.familyId)) || (p.opinion <= -50 && (p.deeds ?? []).some((d) => d.to === s.playerId && d.v <= -15));
 

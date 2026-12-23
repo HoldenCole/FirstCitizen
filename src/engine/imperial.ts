@@ -270,11 +270,11 @@ export function imperialMonthly(s: GameState): void {
     if (opts.length && !s.pending.some((e) => e.eventId === 'post_offer')) s.pending.push({ eventId: 'post_offer', ctx: { id: opts[0].id } });
   }
   // January: the lot for the senatorial provinces
-  if (s.month === 0 && pc.senator && s.player.inRome) {
+  if (s.month === 0 && pc.senator && s.player.inRome && !pc.currentOffice) {
     const lastPr = pc.offices.filter((o) => o.office === 'praetor').map((o) => o.year).pop();
     const lastCos = pc.offices.filter((o) => o.office === 'consul').map((o) => o.year).pop();
     const consular = lastCos !== undefined && s.year - lastCos >= 5;
-    const praetorian = lastPr !== undefined && s.year - lastPr >= 3;
+    const praetorian = lastCos === undefined && lastPr !== undefined && s.year - lastPr >= 3;
     if ((consular || praetorian) && !fieldBar(s) && chance(s, 0.3)) {
       const pool = (consular ? ['asia', 'africa'] : ['macedonia', 'hispania_ulterior', 'gallia_transalpina', 'sicilia', 'cilicia']).filter((p) => PROVINCES[p] && isRomanIn(PROVINCES[p], s.year) && hisToGive(s, p));
       if (pool.length) s.pending.push({ eventId: 'proconsul_lot', ctx: { province: pick(s, pool), consular: consular ? 1 : 0 } });
@@ -488,7 +488,7 @@ const FISCAL: Situation[] = [
       { label: 'Shame him in the Senate.', k: 'oratory', win: { merit: 8, dignitas: 4 }, lose: { influence: -3, stress: 5 } },
     ] },
   { id: 'councillors', title: 'The Empty Chairs', posts: ['corrector', 'consularis_campaniae'],
-    text: (s, c) => `The council of ${townOf(s, c)} is short of its number again. Six men who should be answerable for the town's taxes have gone: one to the army, two to the Church, one into an office at court, and two, it is thought, to a cousin's farm. The rest beg you to bring them back, or to take their share off the list.`,
+    text: (s, c) => `The council of ${townOf(s, c)} is short of its number again. Six men who should be answerable for the town's taxes have gone: one to the army, two ${s.year >= 313 ? 'to the Church' : 'to sea'}, one into an office at court, and two, it is thought, to a cousin's farm. The rest beg you to bring them back, or to take their share off the list.`,
     answers: [
       { label: 'Have them fetched back, and put their names up in the forum.', d: { merit: 8, popularity: -2 } },
       { label: 'Take the share of the missing off the list.', d: { merit: -4, clients: 6 } },
@@ -561,7 +561,7 @@ const MILITARY: Situation[] = [
       { label: 'Tell the governor it cannot be done this year.', d: { merit: -5 } },
     ] },
   { id: 'pirates', title: 'Pirates', posts: ['praef_classis'],
-    text: (_s, c) => `Pirates out of ${at(['the Illyrian islands', 'the coves of Cilicia', 'the Balearic harbours', 'the coast of Mauretania'], c.n)} have taken two grain ships off ${at(['Brundisium', 'Puteoli', 'Sicily', 'Ostia'], Number(c.n) >> 2)}.`,
+    text: (s, c) => `Pirates out of ${at(['the Illyrian islands', s.year < 200 ? 'the coves of Cilicia' : 'the islands off Dalmatia', 'the Balearic harbours', 'the coast of Mauretania'], c.n)} have taken two grain ships off ${at(['Brundisium', 'Puteoli', 'Sicily', 'Ostia'], Number(c.n) >> 2)}.`,
     answers: [
       { label: 'Sail against them yourself.', k: 'martial', win: { merit: 15, dignitas: 5 }, lose: { merit: -5, health: -10 } },
       { label: 'Convoy the grain ships until the autumn.', d: { merit: 6, grain: 2, stress: 4 } },

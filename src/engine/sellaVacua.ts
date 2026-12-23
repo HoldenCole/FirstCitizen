@@ -98,12 +98,14 @@ const prName = (s: GameState, c: Ctx) => { const p = s.people[String(c.pid)]; re
 function motionFor(s: GameState, pr: Person): string {
   const h = histKey(pr);
   const y = s.year;
-  if (h === 'tiberius_c' && y === 33) return 'agrippina33';
-  if (h === 'caligula' && y === 38) return 'drusilla';
+  // each from the month in which the thing happened, not from the January before it
+  const m = s.month;
+  if (h === 'tiberius_c' && y === 33 && m >= 9) return 'agrippina33';
+  if (h === 'caligula' && y === 38 && m >= 5) return 'drusilla';
   if (h === 'claudius_e' && y === 52) return 'pallas';
-  if (h === 'nero_f' && (y === 59 || y === 60)) return 'agrippina59';
-  if (h === 'nero_f' && (y === 62 || y === 63)) return 'octavia';
-  if (h === 'nero_f' && y === 65) return 'piso';
+  if (h === 'nero_f' && ((y === 59 && m >= 2) || y === 60)) return 'agrippina59';
+  if (h === 'nero_f' && ((y === 62 && m >= 5) || y === 63)) return 'octavia';
+  if (h === 'nero_f' && y === 65 && m >= 3) return 'piso';
   return pick(s, ['thanks', 'favourite']);
 }
 const MOTION: Record<string, (s: GameState, c: Ctx) => string> = {

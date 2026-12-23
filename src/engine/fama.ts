@@ -49,7 +49,7 @@ const wear = (t: string) => `You gain the trait ${TRAITS[t].name}${bonus(t) ? ` 
 
 const EV: Record<string, EventDef> = {
   fama_name: {
-    id: 'fama_name', image: '🗣', title: (_s, c) => `Rome Calls You ${TRAITS[T(c)].name.toLowerCase()}`,
+    id: 'fama_name', image: '🗣', title: (_s, c) => `Rome Calls You ${TRAITS[T(c)].name}`,
     text: (s, c) => `${isChristian(s) && N(c).christian ? N(c).christian : N(c).talk}. You hear it from your barber, ${wedded(s) ? 'from your wife, ' : 'from your steward, '}from a boy singing it in the street. A name like this, once it sticks, follows a Roman to his tomb.`,
     options: [
       { label: 'Let the name stand.', hint: (_s, c) => wear(T(c)), effect: (s, c) => fx.join('You let them talk', fx.addTrait(s, T(c))) },

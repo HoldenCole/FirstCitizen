@@ -37,6 +37,7 @@ import { chance, pick, randInt } from './rng';
 import * as fx from './effects';
 import { addOpinion, fmtMoney, fullName, log, netWorth, nextOrdinal, player, rankOf, sgn, shortName, yearLabel, yearsBetween, houseHasMasks } from './util';
 import { isWard } from './childState';
+import { homeRitesBanned } from './riteLaw';
 import { isChristian } from './religionState';
 import { christianStatus } from './faithState';
 import { favour, merit } from './faith';
@@ -246,6 +247,7 @@ export function expositioMonthly(s: GameState): void {
     const id = due.slice(AT.length);
     const r = kept(s, id);
     if (!r) { delete s.flags[due]; return; }
+    if (!s.player.inRome) return; // they come to his house, and his house is in Rome: they come when he is there
     s.pending.push({ eventId: r.kind === 'x' ? 'expositio_reditus' : r.kind === 'a' ? 'expositio_alumnus' : 'expositio_memoria', ctx: { id } });
     return;
   }
@@ -296,7 +298,7 @@ const EV: Record<string, EventDef> = {
         effect: (s, c) => {
           const k = K(s, c)!; const f = k.gender === 'f'; const m = motherOf(s, k);
           if (m) addOpinion(m, RAISE.mother, 'You raised our child');
-          return fx.join(`On the ${f ? 'eighth' : 'ninth'} day the household gathers at the hearth. The child is washed and named ${fullName(k)}, and ${amulet(s, f)} is hung round ${his(f)} neck${m ? `, and ${shortName(m)} holds ${him(f)} up to the household gods` : ''}`,
+          return fx.join(`On the ${f ? 'eighth' : 'ninth'} day the household gathers at the hearth. The child is washed and named ${fullName(k)}, and ${amulet(s, f)} is hung round ${his(f)} neck${m ? `, and ${shortName(m)} holds ${him(f)} up ${homeRitesBanned(s) || isChristian(s) ? 'for all of them to see' : 'to the household gods'}` : ''}`,
             motherHint(m, RAISE.mother), fx.stress(s, RAISE.stress));
         } },
       { label: 'Give the child to a childless freedman to raise.',

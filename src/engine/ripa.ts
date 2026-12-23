@@ -889,6 +889,7 @@ export function ripaMonthly(s: GameState): void {
   if (s.sflags.ripaWho && s.sflags.ripaWho !== s.playerId) { heirLine(s); clearPost(s); }
   const post = ripaPost(s);
   if (!post) { if (s.sflags.ripaKey) clearPost(s); return; }
+  if (s.sflags.purple) return; // he is marching on Rome: the river, and the letters to Caesar about it, wait
   if (s.sflags.ripaKey !== `${post.kind}|${post.prov}` || (s.flags.ripaLast ?? -1e9) < am - 1) startPost(s, post, am);
   s.flags.ripaLast = am;
   seasonTick(s, post, am);

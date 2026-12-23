@@ -14,6 +14,7 @@ import { told, type Ctx } from './scenae';
 import { nickOf } from './soldierState';
 import { addOpinion, age, player, shortName } from './util';
 import * as fx from './effects';
+import { isFreedman } from './libertusState';
 
 const START = 4, GAP = 3, SHUT = 12;
 const now = (s: GameState): number => s.stats.monthsPlayed;
@@ -32,7 +33,7 @@ function plot(s: GameState): Plot {
   return {
     foe: foe ? shortName(foe) : 'a man you hardly know', tale: TALES[s.sflags.background] ?? TALES.nobilis, name: pc.praenomen, steward: a.steward, mother: a.mother || 'Your nurse', friend: s.player.soldier ? nickOf(s.player.soldier.comrades[0] ?? 'Cotta') : a.friend || a.steward,
     odds: Math.min(0.92, 0.18 + hand * 0.16 + Math.max(0, (pc.stats.oratory ?? 5) - 5) * 0.02), sum: Math.max(300, Math.round(Math.min(s.player.money * 0.25, 12_000) / 50) * 50),
-    find: Math.min(0.85, fx.checkChance(s, 'intrigue', 6)), did: (n) => l[n] ?? '', door: shut(s), rome: 'Rome',
+    find: Math.min(0.85, fx.checkChance(s, 'intrigue', 6)), did: (n) => l[n] ?? '', door: shut(s), rome: 'Rome', freed: isFreedman(s),
   };
 }
 const kindFor = (s: GameState): PlotId | undefined => {

@@ -1,4 +1,4 @@
-import { homeRitesBanned, ritesBanned, ritesShut } from './riteLaw';
+import { homeRitesBanned, ritesBanned, ritesShut, ritesUnpaid } from './riteLaw';
 import { dictatorCaesar } from './rulerWords';
 import { hasSlaves } from './house';
 import { imperialNames } from './factionNames';
@@ -130,7 +130,7 @@ export function religionMonthly(s: GameState): void {
   }
 
   // prodigies: read out, and paid for, until the sacrifices were forbidden
-  if (!ritesBanned(s) && absMonth(s) - r.prodigyAt >= 4 && chance(s, 0.035 + (r.pax < 40 ? 0.03 : 0))) {
+  if (!ritesUnpaid(s) && absMonth(s) - r.prodigyAt >= 4 && chance(s, 0.035 + (r.pax < 40 ? 0.03 : 0))) {
     r.prodigyAt = absMonth(s);
     const text = prodigyOf(s); // the prodigy of its year, or one of the common kinds (engine/curiaDay.ts, data/prodigia.ts)
     if (pc.senator && s.player.inRome && !pending(s, 'prodigy')) s.pending.push({ eventId: 'prodigy', ctx: { text } });
@@ -167,9 +167,10 @@ export function religionMonthly(s: GameState): void {
       if (dead && !dead.alive && dead.id !== s.playerId && s.princepsId === s.playerId) {
         // the man you had thrown in the river is no god, on anybody's motion (Round 571)
         if (s.sflags.thr_foe === dead.id && s.sflags.thr_fate === 'river') log(s, `Nobody in the Senate moves that ${shortName(dead)} be made a god, and nobody moves that he be cursed. They look at you, and go on to the corn.`, 'politics');
-        else if (s.year < LAST_VOTE && !isChristian(s) && dead.familyId !== s.playerFamilyId && !pending(s, 'deification_mine')) s.pending.push({ eventId: 'deification_mine', ctx: { pid: dead.id } }); }
+        else if (s.year < LAST_VOTE && !isChristian(s) && dead.familyId !== s.playerFamilyId && !pending(s, 'deification_mine') && s.sflags.memorySettled !== dead.id) s.pending.push({ eventId: 'deification_mine', ctx: { pid: dead.id } }); }
       else if (dead && !dead.alive && dead.id !== s.playerId && !pending(s, 'deification')) {
         if (m?.fate === 'none') { if (m.text) log(s, m.text, 'politics'); } // history put no vote: what was done instead (data/consecratio.ts)
+        else if (m?.fate !== 'told' && pc.senator && !s.player.inRome && (m || s.year < LAST_VOTE)) log(s, `The Senate sits on the memory of ${shortName(dead)}, and you are not there. A letter will tell you how it was settled.`, 'politics');
         else if (m?.fate !== 'told' && pc.senator && (m || s.year < LAST_VOTE)) s.pending.push({ eventId: 'deification', ctx: { pid: dead.id } });
       }
     }
@@ -183,7 +184,7 @@ export function religionMonthly(s: GameState): void {
     const east = cmd && ['asia', 'syria', 'cilicia', 'aegyptus', 'macedonia', 'africa'].includes(cmd.province);
     // once the Church is tolerated (311) no governor hears charges of being a Christian, and no informer denounces one
     const hunted = christianStatus(s) < 2;
-    if (hunted && east && chance(s, 0.02 + r.christians / 200) && !s.flags.plinyAt && !pending(s, 'christians_accused')) { s.flags.plinyAt = s.year; s.pending.push({ eventId: 'christians_accused', ctx: { province: cmd.province } }); }
+    if (hunted && east && s.year >= (cmd.province === 'africa' ? AFRICA_TRIED : PLINY_YEAR) && chance(s, 0.02 + r.christians / 200) && !s.flags.plinyAt && !pending(s, 'christians_accused')) { s.flags.plinyAt = s.year; s.pending.push({ eventId: 'christians_accused', ctx: { province: cmd.province } }); }
     if (!isChristian(s) && !s.flags.christianHouse && chance(s, 0.002 + r.christians / 3000)) { s.flags.christianHouse = 1; s.pending.push({ eventId: 'christian_household', ctx: {} }); }
     if (hunted && isChristian(s) && chance(s, 0.006 * (s.flags.persecution ? 4 : 1) * (rankOf(s, pc) >= 3 ? 2 : 1)) && !pending(s, 'christian_denounced')) s.pending.push({ eventId: 'christian_denounced', ctx: {} });
   }
@@ -301,6 +302,9 @@ const PARENTALIA: Opening[] = [
 ];
 
 /** The run outlived the sacrifice: Pope Gelasius was still writing against it in the 490s. After the law no goat is killed for it in a scene. */
+/** Pliny in Pontus, about AD 112, is the first governor known to have asked what is to be done with Christians (Letters
+ *  10.96); in Africa the first were tried in 180 (Tertullian, To Scapula 3; the martyrs of Scillium). */
+const PLINY_YEAR = 112, AFRICA_TRIED = 180;
 const killed = (s: GameState) => !ritesBanned(s);
 const LUPERCALIA: Opening[] = [
   { ok: killed, text: () => 'The fifteenth of February. At the cave below the Palatine where the she-wolf nursed the twins, goats and a dog are sacrificed, and young men of the knights\' order, naked but for goatskins, run round the hill striking everyone they meet with strips of hide. Women hold out their hands: a blow brings children. You have been asked to run.' },

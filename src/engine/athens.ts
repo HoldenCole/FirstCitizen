@@ -29,6 +29,7 @@ export function athensMonthly(s: GameState): void {
   if (!s.sflags.athensSon) return;
   const p = son(s);
   if (!p || p.id === s.playerId || player(s).exiled) { end(s); return; }
+  if (s.sflags.studyAt === 'athens') return; // the father is in Athens himself, and can look in at the door
   if (s.gameOver || s.pending.length || s.stats.monthsPlayed < (s.flags.athensNext ?? 0)) return;
   const n = s.flags.athensLetters ?? 0;
   if (n >= LETTERS) {
