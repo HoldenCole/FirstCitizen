@@ -413,7 +413,7 @@ describe('virgoSacra and follis', () => {
     s.year = 352; delete s.flags.follisPaid; s.player.money = 0;
     follisMonthly(s);
     expect(s.player.money).toBe(0);
-    expect(s.log.at(-1)?.text).toContain('0 denarii');
+    expect(s.log.at(-1)?.text).toContain('0 nummi');
   });
 });
 

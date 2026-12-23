@@ -244,7 +244,7 @@ function NewGame({ first, onBack }: { first: Name; onBack: () => void }) {
           <div class="ng-person">
             {castReady ? <LookEditor {...sitter(sc.year, lookAge || ageNow, look, sitterId)} head={naming} name={whole} change={(x) => setLookState((l) => { const p = { look: l } as Person; setLook(p, x); return p.look ?? {}; })}
               seen={{ ages: [...new Set([ageNow, 30, 45, 57, 70])], at: lookAge || ageNow, words: (a) => (a === ageNow ? `${SEEN[a]}, as you begin` : SEEN[a]), pick: (a) => setLookAge(a === ageNow ? 0 : a) }} /> : naming}
-            {castReady && <p class="small muted">Your children will take after you. You can change your appearance at any time during the game, from your own card.</p>}
+            {castReady && <p class="small muted">You play a man of the house, and after him his heir: the offices of Rome were closed to women. The women of his life have their own scenes, wants and memories. Your children will take after you. You can change your appearance at any time during the game, from your own card.</p>}
             <div>
               <h3>Your nature <span class="small muted">up to two, or leave it to fate</span></h3>
               {/* a temper stands beside its opposite: only one of the two can be yours; those without one come last */}
