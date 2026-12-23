@@ -312,7 +312,7 @@ export function callingMonthly(s: GameState, lines: string[]): number {
   if (c.id === 'argentarius' && chance(s, 0.03)) {
     const loss = Math.round(c.pay[rank] * (1 + rand(s) * 2));
     pay -= loss;
-    lines.push(`A borrower at your bank defaults: −${fmtMoney(loss)} denarii.`);
+    lines.push(`A borrower cannot repay your bank: −${fmtMoney(loss)} denarii.`);
   }
   if (c.id === 'publicanus' && s.month === 0) s.world.corruption = clamp(s.world.corruption + 0.5, 0, 100);
   return Math.round(pay);
