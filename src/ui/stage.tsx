@@ -17,6 +17,7 @@ import { openMoments } from '../engine/moments';
 import { counted, tallyOf, type Tally } from '../engine/tally';
 import { shortName } from '../engine/util';
 import { EventText, Modal, Portrait } from './common';
+import { SourceLine } from './eventWindow';
 import { LifeStrip } from './lifeStrip';
 import { People } from './people';
 import { firstChoice, lastBy, typing } from './keys';
@@ -32,7 +33,7 @@ import { store } from './store';
 import { closeTutorial, tutorialActive } from './tutorial';
 
 /** What the last answer came to: kept on the stage until it is read, or told over the next step's text. */
-export interface StageSaid { game: GameState; view: StageView; won: Outcome; title: string; text: string; ended: boolean }
+export interface StageSaid { game: GameState; /** the event that was answered */ id: string; view: StageView; won: Outcome; title: string; text: string; ended: boolean }
 
 /** Whether the stage is up: a staged scene is next, or the end of one is still to be read. */
 export function onStage(s: GameState): boolean {
@@ -184,7 +185,7 @@ export function StageWindow({ s }: { s: GameState }) {
     const next = s.pending[0] && !s.gameOver ? stageView(s, s.pending[0]) : undefined;
     const on = goesOn(now, next);
     // when results are asked to be quiet, a scene that is over simply closes
-    store.stageSaid = !on && (!text || store.prefs.events === 'quiet') ? undefined : { game: s, view: on ? now : now.poll ? { ...end.view, says: now.says } : end.view, won: end.won, title, text, ended: !on };
+    store.stageSaid = !on && (!text || store.prefs.events === 'quiet') ? undefined : { game: s, id: pe.eventId, view: on ? now : now.poll ? { ...end.view, says: now.says } : end.view, won: end.won, title, text, ended: !on };
     store.commit();
   };
   const leave = () => { store.stageSaid = undefined; store.emit(); };
@@ -258,6 +259,7 @@ export function StageWindow({ s }: { s: GameState }) {
                 })}
               </div>
             )}
+            {!counting && <SourceLine id={(over ? over.id : pe?.eventId) ?? ''} />}
             {!over && tutorialActive() && <p class="tut-line small">The tour waits while you answer. <button class="linkish" onClick={closeTutorial}>Leave the tour</button></p>}
           </div>
         </div>

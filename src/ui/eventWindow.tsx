@@ -15,6 +15,7 @@ import { rulerWords } from '../engine/rulerWords';
 import { sceneDate } from '../engine/sceneDate';
 import { talkMark } from '../engine/sermo';
 import { age, shortName, yearLabel } from '../engine/util';
+import { sourceOf } from '../data/sources';
 import { monthsFor } from '../data/world';
 import { EventText, Modal, Portrait } from './common';
 import { lastChosen, longAgo, type Chosen } from '../engine/sui';
@@ -89,6 +90,12 @@ export function Outcome({ s, text }: { s: GameState; text: string }) {
 }
 export const Continue = () => <div class="oc-foot" data-result><button class="btn primary" data-first onClick={() => store.readResult()}>Continue</button></div>;
 
+/** Where the scene comes from, in one line, for a reader who has not turned the notes off. */
+export function SourceLine({ id }: { id: string }) {
+  const at = store.prefs.sources ? sourceOf(id) : undefined;
+  return at ? <p class="ev-source">{at.src}.{at.note ? ` ${at.note}` : ''}</p> : null;
+}
+
 /** The window of the matter in hand, or, once it is answered, of what came of it (`told`). One window for both. */
 export function EventWindow({ s, told }: { s: GameState; told?: Shown }) {
   const pe = told ? undefined : s.pending[0], ev = pe && EVENTS[pe.eventId];
@@ -138,6 +145,7 @@ export function EventWindow({ s, told }: { s: GameState; told?: Shown }) {
           <Head s={s} sc={sc} />
           {sc.chose && <p class="ev-chose"><span>Your answer</span> {sc.chose}</p>}
           <div class="ev-body"><Outcome s={s} text={told.text} /></div>
+          <SourceLine id={sc.id} />
         </div>
         <Continue />
       </Modal>
@@ -162,6 +170,7 @@ export function EventWindow({ s, told }: { s: GameState; told?: Shown }) {
           );
         })}
       </div>
+      <SourceLine id={sc.id} />
       {tutorialActive() && <p class="tut-line small">The tour waits while you answer. Read what each choice may bring, then take one. <button class="linkish" onClick={closeTutorial}>Leave the tour</button></p>}
     </Modal>
   );

@@ -98,6 +98,8 @@ export function Modal({ children, onClose, wide, size }: { children: ComponentCh
     if (!el) return;
     const look = (e?: unknown) => {
       const opts = el.querySelector<HTMLElement>(':scope > .opts');
+      // the note on the source stands under the answers: it is no reason to move them, and may lie below the fold
+      const source = opts && el.querySelector<HTMLElement>(':scope > .ev-source'), under = source ? source.offsetHeight + 16 : 0;
       // measured with the choices let go: pinned they take less room, and the window would shake between the two
       if (opts && !(e instanceof Event)) {
         const at = el.scrollTop;
@@ -107,19 +109,21 @@ export function Modal({ children, onClose, wide, size }: { children: ComponentCh
         if (band) {
           el.style.removeProperty('--band');
           el.classList.remove('tight', 'broad');
+          if (source) source.style.display = 'none';
           const least = el.querySelector('.ev-cast') ? 84 : 60; let room = band.offsetHeight - least; let over = el.scrollHeight - el.clientHeight;
           if (over > room && over <= room + 34) { el.classList.add('tight'); over = el.scrollHeight - el.clientHeight; if (over > room) el.classList.remove('tight'); }
           // still too long, on a wide screen: the answers stand beside the telling
           if (over > room && innerWidth >= 1100) { el.classList.add('broad'); room = band.offsetHeight - least; over = el.scrollHeight - el.clientHeight; if (over > room + 60) el.classList.remove('broad'); }
+          if (source) { const bare = over; source.style.display = ''; over = el.scrollHeight - el.clientHeight; if (over > room) over = bare; }
           if (over > 0 && over <= room) el.style.setProperty('--band', `${band.offsetHeight - Math.ceil(over) - 1}px`);
         }
-        const pin = opts.offsetHeight < innerHeight * 0.42 && el.scrollHeight > el.clientHeight + 4
+        const pin = opts.offsetHeight < innerHeight * 0.42 && el.scrollHeight - under > el.clientHeight + 4
           // and only where enough of the telling is left to read above them, under the picture of the place
           && el.clientHeight - opts.offsetHeight - (el.querySelector<HTMLElement>('.ev-head')?.offsetHeight ?? 0) > 150;
         opts.classList.toggle('pinned', pin);
         if (el.scrollTop !== at) el.scrollTop = at;
       }
-      const left = el.scrollHeight - el.clientHeight - el.scrollTop;
+      const left = el.scrollHeight - el.clientHeight - el.scrollTop - under;
       const pinned = !!opts?.classList.contains('pinned');
       opts?.classList.toggle('cut', pinned && left > 8); // the text runs on under the choices: they say so
       setMore(!pinned && left > 40);

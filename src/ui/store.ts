@@ -41,6 +41,8 @@ export interface Prefs {
   notices: boolean;
   /** the page that names the new month and what it brought */
   monthPage: boolean;
+  /** the line under a scene that names the ancient writer it comes from */
+  sources: boolean;
   /** how many notes may stand at once */
   noteStack: number;
   /** short synthesized sounds */
@@ -63,7 +65,7 @@ export interface Prefs {
   told?: 1;
 }
 export const TEXT_SIZES = [100, 115, 130, 150] as const;
-export const DEFAULT_PREFS: Prefs = { results: 'note', events: 'window', told: 1, longAsWindow: true, noteSecs: 6, notePlace: 'bottom-right', notices: true, monthPage: true, noteStack: 3, sound: true, volume: 0.6, theme: 'light', portraits: 'cast', textSize: 100, effects: 'words', still: false, marks: false };
+export const DEFAULT_PREFS: Prefs = { results: 'note', events: 'window', told: 1, longAsWindow: true, noteSecs: 6, notePlace: 'bottom-right', notices: true, monthPage: true, sources: true, noteStack: 3, sound: true, volume: 0.6, theme: 'light', portraits: 'cast', textSize: 100, effects: 'words', still: false, marks: false };
 const PREFS_KEY = 'first-citizen-prefs-v1';
 const HEARD_KEY = 'first-citizen-heard-v1';
 /** What this player has been told in all his games (engine/told.ts): one number for each list, kept beside the saves, so

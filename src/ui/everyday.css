@@ -173,6 +173,9 @@ html:is([data-text="130"], [data-text="150"]) .res-by { top: 0; right: 0; backgr
   .modal-event.broad .fk { display: block; } .modal-event.broad .fk-side { display: block; border: 0; padding: 1px 0 0; margin: 0; } .modal-event.broad .fk-side > * { display: inline; margin: 0; } .modal-event.broad .fk-h { margin-right: 0.5em; } .modal-event.broad .fk-h > * { margin-left: 0.4em; }
   .modal-event.broad > .opts { grid-column: 2; margin-left: 18px; margin-top: 8px; }
 }
+/* where a scene comes from: a quiet line under the answers, or under what came of them */
+.ev-source { margin: 0 var(--pad) 16px; font-size: 0.88rem; line-height: 1.35; color: var(--ink-2); }
+.ev-top > .ev-source { margin: 14px var(--pad) 0; } .st-does > .ev-source { margin: 14px 0 0; }
 /* parts of the first page kept shut until wanted */
 .ov-fold { border-top: 1px solid var(--rule); }
 .ov-fold > summary { display: flex; align-items: baseline; gap: 16px; padding: 12px 0; cursor: pointer; list-style: none; }
