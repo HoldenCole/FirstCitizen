@@ -47,8 +47,8 @@ export function City({ s }: { s: GameState }) {
   const far = awayScene(s), here = !far, news = useMemo(() => (here ? cityNews(s) : []), [s.stats.monthsPlayed, s.player.actionsLeft, s.player.candidacy, s.player.trial, here]);
   const html = useMemo(() => {
     if (!here) return '';
-    const live = liveSpots(s), who = whoIsWhere(s), new_ = new Map(news.map((x) => [x.spot, x]));
-    const marks = citySpots(s).filter((x) => live.has(x) || new_.has(x) || who[x]).map((spot): CityMark => { const p = who[spot], x = new_.get(spot); return { spot, name: spotName(s, spot), news: x?.line, sign: x?.sign, quiet: !openHere(s, spot), who: p && drawnAs(s, p) }; });
+    const who = whoIsWhere(s), new_ = new Map(news.map((x) => [x.spot, x]));
+    const marks = citySpots(s).map((spot): CityMark => { const p = who[spot], x = new_.get(spot); return { spot, name: spotName(s, spot), news: x?.line, sign: x?.sign, quiet: !openHere(s, spot), who: p && drawnAs(s, p) }; });
     return cityPlate({ year: s.year, marble: s.year >= MARBLE, land: forumIn(s.year), marks });
   }, [here, s.playerId, store.gameNo, s.stats.monthsPlayed, s.player.actionsLeft, news, JSON.stringify(store.marks)]), box = useMiddle(here);
   if (far) return <div class="ct"><Afield s={s} far={far} /></div>;

@@ -100,6 +100,7 @@ describe('the answer is a line, not a page', () => {
   it('of a dozen words at most, with the figures beside it', () => {
     const b = brief('Marcus Tullius Diodotus. He sails with the first wind after the winter storms, and writes to you from every harbour on the way. Money −25,000 denarii.');
     expect(b.line).toBe('He sails with the first wind after the winter storms.'); expect(b.facts.length).toBe(1);
+    expect(brief('You vow an offering for M. Tullius Nepos. Health +10.').line).toBe('You vow an offering for M. Tullius Nepos.'); // the dot of a first name ends nothing
     const long = brief('You speak for an hour to people who had come for something else entirely, and at the end of it they are still there, which nobody had expected. Popularity +5.');
     expect(words(long.line)).toBeLessThanOrEqual(12); expect(long.more).toBe(true);
   });

@@ -10,14 +10,14 @@ export function shortened(t: string, most = MOST): string {
   const one = t.trim();
   if (wordsIn(one) <= most) return one;
   let got = '';
-  for (const m of one.matchAll(/[,;:](?= )|\.(?= )/g)) { const part = one.slice(0, m.index); if (wordsIn(part) > most) break; if (wordsIn(part) >= 3) got = part; }
+  for (const m of one.matchAll(/[,;:](?= )|(?<=[a-z]{4})\.(?= )/g)) { const part = one.slice(0, m.index); if (wordsIn(part) > most) break; if (wordsIn(part) >= 3) got = part; }
   if (!got) return '';
   const open = (got.match(/[“"]/g)?.length ?? 0) - (got.match(/”/g)?.length ?? 0); // a speech cut short is no speech
   return open % 2 ? '' : `${got}.`;
 }
 export interface Brief { line: string; facts: Fact[]; /** there is more to read than is shown */ more: boolean }
 export function brief(text: string): Brief {
-  const o = readResult(text), part = o.prose.split('\n\n')[0] ?? '', lead = firstSentence(part), cut = (x: string): string => shortened(x).replace(/([.!?]) (?:\S+ )?\S+\.$/, '$1');
+  const o = readResult(text), part = o.prose.split('\n\n')[0] ?? '', lead = firstSentence(part), cut = (x: string): string => shortened(x).replace(/([a-z]{4}[.!?]) (?:\S+ )?\S+\.$/, '$1');
   // a bare name says nothing: then the sentence after it is the answer
   const one = cut(lead), next = one && wordsIn(one) <= 3 && part.startsWith(one) ? cut(firstSentence(part.slice(one.length).trim())) : '', line = next || one;
   return { line, facts: o.facts.slice(0, 4), more: wordsIn(o.prose) > wordsIn(line) + 2 || o.facts.length > 4 };
