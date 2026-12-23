@@ -10,7 +10,7 @@ export const HIS_FLAGS = [
   'mos_kind', 'mos_hard', 'mos_frank', 'mos_close', 'mosAt', 'ubiAt',
   'magTrial', 'magLost', 'lacessitAt', 'campLost', 'followAt', 'spoilsDedicated', 'styleMonths', 'tiroGoneAt', 'stageEdge',
   // the courts and the Forum
-  'caesarWarm', 'insAt', 'insOver', 'provNext', 'magnaNext', 'magnaAftAt', 'scenesN', 'scenesYear', 'lateAt', 'captLife', 'captDoorAt', 'raiseAt', 'raiseBack', 'vowFrom', 'vowAsked', 'vowRich', 'vowAt', 'vowTry', 'vowLast', 'vowKept', 'vowLet', 'vowDone',
+  'caesarWarm', 'insAt', 'insOver', 'provNext', 'gubNext', 'malaBread', 'malaHide', 'malaTry', 'malaLoot', 'defensor', 'defensorAt', 'pleadAt', 'pleadN', 'gubSat', 'magnaNext', 'magnaAftAt', 'scenesN', 'scenesYear', 'lateAt', 'captLife', 'captDoorAt', 'raiseAt', 'raiseBack', 'vowFrom', 'vowAsked', 'vowRich', 'vowAt', 'vowTry', 'vowLast', 'vowKept', 'vowLet', 'vowDone',
   'nearAt', 'medium', 'resAt', 'natureSaid', 'natureGrief', 'pythiaAt', 'pythiaYear', 'juryBribes', 'delatorNamed', 'casesWon', 'acqCases', 'vis', 'deposedTribune', 'backlashHeat', 'quaestioBribes', 'falseOmens', 'skiesAt',
   // the polls: his defeats aside (repulsa_, below), what he won for one year's vote and what barred him from it
   'dreamVotes', 'dreamVotesYear', 'favourVotes', 'favourVotesYear', 'friendVotes', 'friendVotesYear', 'beneficiumVotes', 'beneficiumVotesYear',
@@ -57,7 +57,7 @@ export const HIS_SFLAGS = [
   'exLeft', // what he took into exile, who came to his last dinner and who did not (exReditus.ts)
   'primaOf', 'primaDid', 'primaWho', 'primaWith', // his first polling day (primaComitia.ts)
   'fledWho', 'campCaesar', 'mosTold', 'ubiKey',
-  'stageAir', 'insKind', 'insFoe', 'insDid', 'provStory', 'provDid', 'provAt', 'provWas', 'magna', 'magnaDid', 'magnaProv', 'magnaAt', 'magnaAft', 'lateSeen', 'materNupta', 'rcSpoken', 'lateDid', 'captDid', 'raiseSeen', 'vow', 'wants', 'graveWord', 'praetOffice', 'praetFree', 'tresFrom', 'tresOffice', 'tresGave', 'curiaClash', 'risingHeld', 'tl_rose_postumus', 'matchNo', 'libMind', 'decianPaper',
+  'stageAir', 'insKind', 'insFoe', 'insDid', 'gubAt', 'gubDid', 'provStory', 'provDid', 'provAt', 'provWas', 'magna', 'magnaDid', 'magnaProv', 'magnaAt', 'magnaAft', 'lateSeen', 'materNupta', 'rcSpoken', 'lateDid', 'captDid', 'raiseSeen', 'vow', 'wants', 'graveWord', 'praetOffice', 'praetFree', 'tresFrom', 'tresOffice', 'tresGave', 'curiaClash', 'risingHeld', 'tl_rose_postumus', 'matchNo', 'libMind', 'decianPaper',
   'lastWonWar', 'pythia', 'pythiaRead', 'pythiaSnap', 'pythiaLast', 'councilLast',
   'priceMan', 'priceHow', 'quotedDone', 'friendVotesWhy', 'ranAgainst', 'leaderOf', 'pact', 'amicusOf', 'boundMotion', 'boundTo', 'boundVote', 'tribuneWith', 'tribuneProv',
   'novicius', 'noviciusLegion', 'dies', 'diesAsked', 'orbisDid', 'orbisAt', 'orbisPuer', 'tutorFuit', 'tutorNomen', 'tutorHow', 'tutorDid', 'orbisCaesar', 'epistLecta', 'epistNova', 'libOwner',

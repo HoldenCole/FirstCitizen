@@ -5,6 +5,7 @@
 // thing is named outside its years. A leaf module: no imports, so anything may use it.
 
 /** Words to put in place of others. The regular expressions are global. */
+import { coinWords } from './coinage';
 export type Swap = [RegExp, string];
 export interface DatedThing {
   id: string;
@@ -250,7 +251,7 @@ function outOf(year: number): { re: RegExp; swaps: Swap[] }[] {
 /** A text as it is said in this year: the coin, the party and the court by the names they had then. */
 export function dated(text: string, year: number): string {
   if (!text) return text;
-  let out = text;
+  let out = coinWords(text, year); // the sums first: gold from 371, and the state's on its own scale (data/coinage.ts, R709)
   for (const { re, swaps } of outOf(year)) if (re.test(out)) for (const [from, to] of swaps) out = out.replace(from, to);
   return out;
 }

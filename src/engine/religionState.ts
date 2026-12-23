@@ -1,6 +1,6 @@
 // Religion state and pure helpers (no event imports, so military, elections and turn can use them).
 import { pollYear } from './romanYear';
-import { PATRONS, christianStatus, patronBattle } from './faithState';
+import { PATRONS, christianStatus, patron, patronBattle } from './faithState';
 import type { GameState, Person, Religion, War } from './types';
 import { absMonth } from './courts';
 import { chance, pick } from './rng';
@@ -36,12 +36,18 @@ export const CULTS: Record<string, CultDef> = {
 export const FESTIVALS: Record<number, string> = {
   1: 'Lupercalia and Parentalia', 3: 'Megalesia (the Great Mother)', 4: 'Floralia', 8: 'Ludi Romani', 9: 'October Horse', 10: 'Ludi Plebeii', 11: 'Saturnalia',
 };
+/** What the year still had in it once the temples were shut: the Lupercalia ran until 494 (Gelasius, Against Andromachus), the games of
+ *  September and November are in Polemius Silvius' calendar of 448, and the rest are the martyrs' (Depositio Martyrum) and Easter. */
+const FEASTS_LATE: Record<number, string> = {
+  0: 'The new consuls\' games', 1: 'Lupercalia', 3: 'Easter', 5: 'Peter and Paul', 7: 'Laurence', 8: 'Roman Games, without the gods', 10: 'The games of the candidates', 11: 'Christmas',
+};
 /** The first April of the Great Mother's games: her stone reached Rome in the course of 204 BC. */
 export const MEGALESIA_FROM = -203;
 /** The festival of a month in a given year: the Great Mother's from 203 BC, the Floralia were yearly from 173, the Plebeian Games from about 220. */
 export function festivalOf(year: number, month: number): string | undefined {
   if (month === 3 && year < MEGALESIA_FROM) return undefined;
   if (month === 4 && year < -173) return undefined;
+  if (year > 391 || (year === 391 && month >= 2)) return FEASTS_LATE[month]; // the temples are shut (engine/riteLaw.ts, R709)
   if (month === 9 && year >= 390) return undefined; // as in engine/festa.ts and engine/calendar.ts
   if (month === 10 && year < -220) return undefined;
   return FESTIVALS[month];
@@ -235,7 +241,7 @@ export function electionReligion(s: GameState): [string, number][] {
   const pv = r.pietas < 20 ? -2 : r.pietas >= 50 ? Math.min(4, 1 + Math.floor((r.pietas - 50) / 15)) : 0;
   if (pv) out.push([pv > 0 ? 'Your reputation for piety' : 'Whispers that you neglect the gods', pv]);
   if (r.omen && r.omen.year === s.year) out.push([r.omen.good ? 'The haruspices read favourable omens' : 'The haruspices found the omens dark', r.omen.good ? 3 : -3]);
-  if (r.patron === 'jupiter') out.push(['Jupiter, your patron', 2]);
+  if (patron(s) === 'jupiter') out.push(['Jupiter, your patron', 2]);
   // when the Christians are many and the law lets them be seen, they vote for their friends
   const st = christianStatus(s), fav = r.favour ?? 0;
   if (r.christians >= 5 && st >= 2) {

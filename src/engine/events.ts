@@ -1,3 +1,4 @@
+import { notNow } from './malaTempora';
 import { sourceOf } from '../data/sources';
 import { christianStatus } from './faithState';
 import { homeRitesBanned, ritesBanned, ritesShut } from './riteLaw';
@@ -1442,7 +1443,7 @@ export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | u
   const eligible = Object.values(EVENTS).filter((e) => {
     if (!e.weight) return false;
     // who may meet it: Caesar, a ward, a soldier in camp, an exile and a man in debt have scenes of their own (data/ranks.ts)
-    if (!mayMeet(s, e.id, who)) return false;
+    if (!mayMeet(s, e.id, who) || notNow(s, e.id)) return false;
     if (tooFarFor(s, e.id) || shutToFreed(s, e.id)) return false;
     const last = s.flags[`ev_${e.id}`];
     if (last !== undefined) {

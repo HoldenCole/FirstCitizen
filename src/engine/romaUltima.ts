@@ -31,6 +31,8 @@ import { provinceNameIn } from '../data/world';
 import { isChristian } from './religionState';
 import { legacyScore } from './family';
 import { fullName, log, player, rankOf } from './util';
+import { LOST_WEST, WEST_PROVS, westHolder } from './galliae';
+import { HELD, heldAt } from '../data/occidens';
 
 const on = (s: GameState): boolean => fastiOnRails(s) && s.era === 'principate' && s.princepsId !== s.playerId;
 const rules = (key: string) => (s: GameState): boolean => on(s) && s.people[s.princepsId ?? '']?.hist === key;
@@ -261,12 +263,20 @@ const letGo = (prov: string, sol: string) => (s: GameState): void => {
   if (p.staffPost?.province === prov) { delete p.staffPost; p.inRome = true; log(s, 'You are home from a province that Rome no longer has.', 'info'); }
   if (p.post?.province === prov) { delete p.post; p.inRome = true; log(s, 'You are home from a province that Rome no longer has.', 'info'); }
 };
-/** Britain from November 410, Africa from November 439; once in a game, and only on history's rails. */
+/** Where a soldier goes when his province is let go, or handed back to someone else's care. */
+const NEXT: Record<string, string> = { britannia: 'gallia_transalpina', africa: 'gallia_cisalpina', pannonia: 'gallia_cisalpina', hispania_ulterior: 'hispania_citerior' };
+/** The table of the West (data/occidens.ts), read once a month and only on history's rails: Britain from November 410, Baetica more
+ *  than once, Pannonia from 434, Africa from the autumn of 439. */
 export function westMonthly(s: GameState): void {
-  if (s.gameOver || !on(s)) return;
-  const past = (y: number, m: number): boolean => s.year * 12 + s.month >= y * 12 + m;
-  if (past(410, 10) && s.flags.westLost_britannia === undefined) letGo('britannia', 'gallia_transalpina')(s);
-  if (past(439, 10) && s.flags.westLost_africa === undefined) letGo('africa', 'gallia_cisalpina')(s);
+  if (s.gameOver || s.year < 376 || !on(s)) return;
+  const t = s.year * 12 + s.month;
+  s.flags.westAt = t;
+  for (const p of WEST_PROVS) {
+    const h = westHolder(s, p), gone = s.flags[`westOut_${p}`] !== undefined;
+    if (h !== undefined && !gone) { s.flags[`westOut_${p}`] = s.year; letGo(p, NEXT[p] ?? 'gallia_cisalpina')(s); if (!LOST_WEST.includes(p)) delete s.flags[`westLost_${p}`]; }
+    else if (h === undefined && gone) delete s.flags[`westOut_${p}`];
+  }
+  for (const h of HELD) if (h.by && heldAt(h.region, t) === h.by) s.flags[`fc_${h.by}`] ??= s.year; // Rome knows them (data/firstContact.ts knownToRome)
 }
 
 // ————— the end of the book —————

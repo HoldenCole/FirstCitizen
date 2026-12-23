@@ -1,3 +1,6 @@
+import { shutIn } from '../engine/malaTempora';
+import { WHY_SHORT } from '../data/malaTempora';
+import { coins, stateCoins } from './coins';
 import { noteOf, sourceOf } from '../data/sources';
 import { onThrone } from '../engine/whoNow';
 import { inExileCamp } from '../engine/exsiliumState';
@@ -36,7 +39,7 @@ import { Sign, propertySign } from './signs';
 import { Fold, Bar, Picker, Section, Traits, oddsClass, pct } from './common';
 import { ACTIONS, actionBlocked, actionDesc, actionName, actionShown, performAction, declareCandidacy, withdrawCandidacy, buyProperty, canBuyProperty, sellProperty, repairProperty, repairCost, type ActionCategory, type ActionDef } from '../engine/actions';
 import { EVENTS } from '../engine/events';
-import { STAT_KEYS, STAT_NAMES, STAT_LATIN, addYears, age, auc, fmtMoney, fullName, player, rankOf, stat, netWorth, hasHeld, estateValue, strippedOf, seatsFor, yearLabel, signed, gentes } from '../engine/util';
+import { STAT_KEYS, STAT_NAMES, STAT_LATIN, addYears, age, auc, fullName, player, rankOf, stat, netWorth, hasHeld, estateValue, strippedOf, seatsFor, yearLabel, signed, gentes } from '../engine/util';
 import { staffWord } from '../engine/station';
 import { yearConsuls } from '../engine/fasti';
 import { ELECTED_OFFICES, FOREIGN_RANK, OFFICES, RANKS, type RankDef } from '../data/offices';
@@ -68,6 +71,7 @@ import { FocusBar } from './focus';
 import { followedOf, patron } from '../engine/tiroPatronus';
 import { BOARD_BY_ID } from '../engine/boards';
 import { dated } from '../data/datedThings';
+import { westTroubles } from '../engine/galliae';
 import { vowLine } from '../engine/propositumState';
 import { MAX_FRIENDS } from '../engine/childhood';
 
@@ -249,7 +253,7 @@ export function Overview({ s }: { s: GameState }) {
             <Said name="Plebeian unrest" word={unrestWord(w.plebUnrest)} n={`${Math.round(w.plebUnrest)}`} ill={w.plebUnrest > 50} tip="How near the common people are to a riot." />
             <Said name="Grain supply" word={grainWord(w.grain)} n={`${Math.round(w.grain)}`} ill={w.grain <= 33} tip="What stands in the granaries of the city." />
           </dl>
-          <p class="small">The treasury {w.treasury < 0 ? 'owes' : 'holds'} <b>{fmtMoney(Math.abs(w.treasury))}</b> denarii. {w.wars.length ? <>Rome is fighting <b>{w.wars.length}</b> {w.wars.length === 1 ? 'war' : 'wars'}</> : 'Rome is at peace'}, and <b>{s.laws.length}</b> {s.laws.length === 1 ? 'law is' : 'laws are'} in force. <button class="curia-do" onClick={() => store.setTab('republic')}>{empire ? 'The state of the Empire' : 'The state of the Republic'}</button></p>
+          <p class="small">The treasury {w.treasury < 0 ? 'owes' : 'holds'} <b>{stateCoins(Math.abs(w.treasury))}</b> denarii. {w.wars.length ? <>Rome is fighting <b>{w.wars.length}</b> {w.wars.length === 1 ? 'war' : 'wars'}</> : westTroubles(s).length ? westTroubles(s).map((x) => x.line.replace(/\.$/, '')).join('. ') : 'Rome is at peace'}{westTroubles(s).length && !w.wars.length ? '. In force:' : ', and'} <b>{s.laws.length}</b> {s.laws.length === 1 ? 'law' : 'laws'}{westTroubles(s).length && !w.wars.length ? '.' : s.laws.length === 1 ? ' is in force.' : ' are in force.'} <button class="curia-do" onClick={() => store.setTab('republic')}>{empire ? 'The state of the Empire' : 'The state of the Republic'}</button></p>
         </section>
       </div>
       <div class="ov-pair">
@@ -501,7 +505,7 @@ function ActionDetail({ s, a, onAct }: { s: GameState; a: ActionDef; onAct: () =
       {a.gain && <p class="small muted">{a.gain(s)}</p>}
       {why && <p class="small bad">✗ {why}</p>}
       <div class="decision-foot">
-        {cost > 0 && <span class="tag gold">{fmtMoney(cost)} den.</span>}
+        {cost > 0 && <span class="tag gold">{coins(cost)} den.</span>}
         {odds !== undefined && !why && <span class={`tag ${oddsClass(odds)}`}>{pct(odds)} success</span>}
         <button class="btn small primary" style={{ marginLeft: 'auto' }} disabled={!!why} onClick={onAct}>{a.arg ? `${a.arg.label.replace(/[?…:]+$/, '')}…` : 'Do it'}</button>
       </div>
@@ -516,7 +520,7 @@ function ActionRow({ s, a, why, fresh, best, sel, pick }: { s: GameState; a: Act
     <button class={`act-row ${shut ? 'locked' : 'open'} ${sel ? 'active' : ''}`} data-id={a.id} data-best={best ? '1' : undefined} aria-expanded={sel} onClick={(e) => pick(e.currentTarget as HTMLElement)}>
       <span class="act-name">{actionName(s, a)}{fresh && <i class="act-new">new</i>}</span>
       {why && <span class="act-why">{why}</span>}
-      <span class="act-cost">{cost > 0 ? <>{fmtMoney(cost)}<i> den.</i></> : ''}</span>
+      <span class="act-cost">{cost > 0 ? <>{coins(cost)}<i> den.</i></> : ''}</span>
       <span class={`act-odds ${odds === undefined ? '' : oddsClass(odds)}`}>{odds === undefined ? '' : pct(odds)}</span>
     </button>
   );
@@ -572,6 +576,7 @@ export function Actions({ s }: { s: GameState }) {
     <div class="acts" onKeyDown={step}>
       <Section title="This Month" latin="Negotia" right={<span class="small">{!s.player.soldier && <RepeatButton s={s} />} Actions left: <b>{s.player.actionsLeft}</b></span>}>
         <Intro s={s} tab="actions" />
+        {shutIn(s) && <p class="act-none">{WHY_SHORT[shutIn(s)!.kind]}</p>}
         {(best.length > 0 || told) && <ActList s={s} list="best" best rows={best.map((b) => b.a)} row={(a) => <ActionRow key={a.id} s={s} a={a} why={best.find((b) => b.a === a)?.why} best fresh={isNew(seen, a.id, month)} sel={sel?.a.id === a.id && !!sel.el.dataset.best} pick={pick(a)} />} />}
         {!best.length && <p class="act-none">{spent ? 'Your actions for this month are spent. End the month to go on.' : s.pending.length ? 'Something waits for your answer first.' : 'Nothing presses this month. Everything you can do is below.'}</p>}
       </Section>
@@ -748,7 +753,7 @@ function ElectionRace({ s, office }: { s: GameState; office: string }) {
         <div><b>Standing for {OFFICES[office].name}</b> · {seats} seat{seats > 1 ? 's' : ''}</div>
         <span class={`tag ${oddsClass(wc)}`}>Win chance ≈ {pct(wc)}</span>
       </div>
-      <div class="small muted">Canvassing {cand.effort} · Largesse {fmtMoney(cand.spent)} · Endorsements {cand.endorsements.length}</div>
+      <div class="small muted">Canvassing {cand.effort} · Largesse {coins(cand.spent)} · Endorsements {cand.endorsements.length}</div>
       <table style={{ marginTop: 6 }}>
         <tbody>
           {sc.parts.filter(([, v]) => Math.abs(v) >= 3).map(([k, v]) => <tr key={k}><td class="small">{k}</td><td class="small" style={{ textAlign: 'right' }}>{signed(v)}</td></tr>)}
@@ -788,7 +793,7 @@ export function estateList(s: GameState): { pr: Property; name: string }[] {
 export function askSale(s: GameState, pr: Property, name = PROPERTY_TYPES[pr.type].name) {
   store.ask({
     title: `Sell the ${name.replace(/^./, (c) => c.toLowerCase())}?`,
-    text: `It fetches ${estateValue(pr).toLocaleString()} denarii as it stands${strippedOf(pr) ? ', priced without its slaves' : ''}. Its income goes with it (about ${fmtMoney(expectedIncome(s, pr))} a month).`,
+    text: `It fetches ${estateValue(pr).toLocaleString()} denarii as it stands${strippedOf(pr) ? ', priced without its slaves' : ''}. Its income goes with it (about ${coins(expectedIncome(s, pr))} a month).`,
     yes: 'Sell it', run: () => { store.toast(sellProperty(s, pr.id)); store.commit(); },
   });
 }
@@ -812,17 +817,17 @@ export function Estates({ s }: { s: GameState }) {
         <div class="card">
           <h3>Finances</h3>
           <table><tbody>
-            <tr><td>Cash</td><td style={{ textAlign: 'right' }}><b>{fmtMoney(p.money)}</b> den.</td></tr>
-            <tr><td>Net worth</td><td style={{ textAlign: 'right' }}>{fmtMoney(netWorth(s))} den.</td></tr>
-            <tr><td data-tip={fc.income.map(([k, v]) => `${k}: +${fmtMoney(v)}`).join('\n') || 'Nothing'}>Expected income / month</td><td style={{ textAlign: 'right' }} class="good">+{fmtMoney(income)}</td></tr>
-            {fc.income.map(([k, v]) => <tr key={k} class="small muted"><td style={{ paddingLeft: 14 }}>{k}</td><td style={{ textAlign: 'right' }}>+{fmtMoney(v)}</td></tr>)}
-            <tr><td data-tip="Your household, slaves, toga, dinners — a man of rank must live like one (Actions: Set Your Household). Includes your children's teachers.">Upkeep / month</td><td style={{ textAlign: 'right' }} class="bad">−{fmtMoney(upkeep)}</td></tr>
-            {fc.upkeep.map(([k, v]) => <tr key={k} class="small muted"><td style={{ paddingLeft: 14 }}>{k}</td><td style={{ textAlign: 'right' }}>−{fmtMoney(v)}</td></tr>)}
-            <tr><td><b>Net / month</b></td><td style={{ textAlign: 'right' }} class={fc.net >= 0 ? 'good' : 'bad'}><b>{fc.net >= 0 ? '+' : '−'}{fmtMoney(Math.abs(fc.net))}</b></td></tr>
+            <tr><td>Cash</td><td style={{ textAlign: 'right' }}><b>{coins(p.money)}</b> den.</td></tr>
+            <tr><td>Net worth</td><td style={{ textAlign: 'right' }}>{coins(netWorth(s))} den.</td></tr>
+            <tr><td data-tip={fc.income.map(([k, v]) => `${k}: +${coins(v)}`).join('\n') || 'Nothing'}>Expected income / month</td><td style={{ textAlign: 'right' }} class="good">+{coins(income)}</td></tr>
+            {fc.income.map(([k, v]) => <tr key={k} class="small muted"><td style={{ paddingLeft: 14 }}>{k}</td><td style={{ textAlign: 'right' }}>+{coins(v)}</td></tr>)}
+            <tr><td data-tip="Your household, slaves, toga, dinners — a man of rank must live like one (Actions: Set Your Household). Includes your children's teachers.">Upkeep / month</td><td style={{ textAlign: 'right' }} class="bad">−{coins(upkeep)}</td></tr>
+            {fc.upkeep.map(([k, v]) => <tr key={k} class="small muted"><td style={{ paddingLeft: 14 }}>{k}</td><td style={{ textAlign: 'right' }}>−{coins(v)}</td></tr>)}
+            <tr><td><b>Net / month</b></td><td style={{ textAlign: 'right' }} class={fc.net >= 0 ? 'good' : 'bad'}><b>{fc.net >= 0 ? '+' : '−'}{coins(Math.abs(fc.net))}</b></td></tr>
           </tbody></table>
           <p class="small muted">You can manage <b>{cap}</b> properties well (2 + Stewardship/3, plus your spouse's help). Beyond that, income suffers and buildings decay.</p>
           {(p.debts ?? []).length ? <div style={{ marginTop: 6 }}><b class="small">What you owe</b>
-            <table class="small"><tbody>{(p.debts ?? []).map((d) => { const m = d.due - absMonth(s); return <tr key={d.personId}><td>{s.people[d.personId] ? shortName(s.people[d.personId]) : '—'}</td><td style={{ textAlign: 'right' }}>{fmtMoney(d.amount)}</td><td class={m <= 6 ? 'bad' : 'muted'} style={{ textAlign: 'right' }}>{m <= 0 ? 'due now' : `due in ${m} months`}</td></tr>; })}</tbody></table>
+            <table class="small"><tbody>{(p.debts ?? []).map((d) => { const m = d.due - absMonth(s); return <tr key={d.personId}><td>{s.people[d.personId] ? shortName(s.people[d.personId]) : '—'}</td><td style={{ textAlign: 'right' }}>{coins(d.amount)}</td><td class={m <= 6 ? 'bad' : 'muted'} style={{ textAlign: 'right' }}>{m <= 0 ? 'due now' : `due in ${m} months`}</td></tr>; })}</tbody></table>
             <p class="small muted">When a debt falls due its creditor wants money, your votes for his kin, or more time at a price. A creditor owed 100,000 or more may stop you at the gate when you leave for a province.</p></div> : null}
         </div>
         <div class="card">
@@ -834,7 +839,7 @@ export function Estates({ s }: { s: GameState }) {
               <p><b>{cdef.name}</b> <span class="muted">({cdef.latin})</span> — {cdef.ranks[crank]}, rank {crank + 1} of 5</p>
               <Bar value={crank >= 4 ? 100 : ((cl.xp - CALLING_XP[crank]) / (CALLING_XP[crank + 1] - CALLING_XP[crank])) * 100} />
               <p class="small muted">{crank < 4 ? `${Math.floor(cl.xp)}/${CALLING_XP[crank + 1]} experience to become ${rankPhrase(cdef.ranks[crank + 1])}.` : 'The top of your trade.'} {cdef.perk}</p>
-              <p class="small">{mode === 'self' ? `You practise it yourself: ~${fmtMoney(callingPay(s))}/month.` : mode === 'agent' ? `A freedman runs it for you at 40%: ~${fmtMoney(callingPay(s))}/month, and you gain no experience.` : 'Nobody can do this work for you: while you are away it pays nothing.'}</p>
+              <p class="small">{mode === 'self' ? `You practise it yourself: ~${coins(callingPay(s))}/month.` : mode === 'agent' ? `A freedman runs it for you at 40%: ~${coins(callingPay(s))}/month, and you gain no experience.` : 'Nobody can do this work for you: while you are away it pays nothing.'}</p>
             </div>
           )}
         </div>
@@ -843,7 +848,7 @@ export function Estates({ s }: { s: GameState }) {
           {!p.ventures?.length && <p class="small muted">No cargoes at sea. Finance one under Actions: Trade &amp; Business (ships sail April to October).</p>}
           <table><tbody>
             {(p.ventures ?? []).map((v, i) => (
-              <tr key={i}><td><b>{VENTURES[v.kind].name}</b><div class="small muted">staked {fmtMoney(v.stake)} · {Math.round(v.odds * 100)}% to return ~{fmtMoney(ventureReturn(s, v.kind, v.stake))}</div></td><td class="small" style={{ textAlign: 'right' }}>{ventureLeft(s, v.due) ? `${ventureLeft(s, v.due)} mo` : VENTURES[v.kind].sea && SAILING_CLOSED.has(s.month) ? <span data-tip="The sea is closed from November to March: the cargo waits in port until April.">in port till April</span> : 'due'}</td></tr>
+              <tr key={i}><td><b>{VENTURES[v.kind].name}</b><div class="small muted">staked {coins(v.stake)} · {Math.round(v.odds * 100)}% to return ~{coins(ventureReturn(s, v.kind, v.stake))}</div></td><td class="small" style={{ textAlign: 'right' }}>{ventureLeft(s, v.due) ? `${ventureLeft(s, v.due)} mo` : VENTURES[v.kind].sea && SAILING_CLOSED.has(s.month) ? <span data-tip="The sea is closed from November to March: the cargo waits in port until April.">in port till April</span> : 'due'}</td></tr>
             ))}
           </tbody></table>
           <p class="small">{priceTalk(dayYear(s) ?? s.year)}</p>
@@ -853,7 +858,7 @@ export function Estates({ s }: { s: GameState }) {
       <div class="card">
         <div class="spread"><h3>Your Properties ({p.properties.length}/{cap})</h3>{p.properties.length > 0 && <button class="btn small" onClick={() => store.showMap({ kind: 'estates' })}>See them on the map</button>}</div>
         {p.properties.length === 0 && <p class="muted small">You own no property.</p>}
-        {p.properties.length > 0 && <p class="small muted">Together they should bring in +{fmtMoney(sums.income)} a month and cost −{fmtMoney(sums.upkeep)}: <span class={sums.net >= 0 ? 'good' : 'bad'}>{sums.net >= 0 ? '+' : '−'}{fmtMoney(Math.abs(sums.net))}</span> net.</p>}
+        {p.properties.length > 0 && <p class="small muted">Together they should bring in +{coins(sums.income)} a month and cost −{coins(sums.upkeep)}: <span class={sums.net >= 0 ? 'good' : 'bad'}>{sums.net >= 0 ? '+' : '−'}{coins(Math.abs(sums.net))}</span> net.</p>}
         <div class="props">
           {estateList(s).map(({ pr, name }) => {
             const t = PROPERTY_TYPES[pr.type];
@@ -863,14 +868,14 @@ export function Estates({ s }: { s: GameState }) {
                 <Sign name={propertySign(pr.type)} size={22} />
                 <div class="prop-what">
                   <b>{name}</b>{pr.level ? <span class="tag gold" data-tip="Improvements: each adds a third to its income">improved{pr.level > 1 ? ` ×${pr.level}` : ''}</span> : null}
-                  <div class="small muted">about {fmtMoney(expectedIncome(s, pr))} a month · upkeep {propertyUpkeep(pr)}{commodityOf(pr) ? ` · ${t.inverse ? 'buys' : 'sells'} ${commodityOf(pr)}` : cropOf(pr) === 'pasture' ? ' · pasture' : ''}{labourOf(pr) ? ` · ${labourOf(pr)}` : ''}{pr.guarded ? ' · guarded' : ''}{pr.replantedUntil !== undefined && absMonth(s) < pr.replantedUntil ? ` · new crop coming in (${pr.replantedUntil - absMonth(s)} mo)` : ''}</div>
+                  <div class="small muted">about {coins(expectedIncome(s, pr))} a month · upkeep {coins(propertyUpkeep(pr))}{commodityOf(pr) ? ` · ${t.inverse ? 'buys' : 'sells'} ${commodityOf(pr)}` : cropOf(pr) === 'pasture' ? ' · pasture' : ''}{labourOf(pr) ? ` · ${labourOf(pr)}` : ''}{pr.guarded ? ' · guarded' : ''}{pr.replantedUntil !== undefined && absMonth(s) < pr.replantedUntil ? ` · new crop coming in (${pr.replantedUntil - absMonth(s)} mo)` : ''}</div>
                 </div>
                 <div class="prop-cond" data-tip="Its condition. In disrepair it earns less, and is worth less.">
                   <Bar value={pr.condition} color={pr.condition > 50 ? 'var(--green)' : 'var(--red-2)'} /><span class="small">{Math.round(pr.condition)}%</span>
                 </div>
                 <div class="prop-do">
-                  {pr.condition < 95 && <button class="btn small" disabled={s.player.money < repairCost(pr.type, pr.condition)} data-tip={s.player.money < repairCost(pr.type, pr.condition) ? `You have ${fmtMoney(s.player.money)}.` : undefined} onClick={() => { store.toast(repairProperty(s, pr.id)); store.commit(); }}>Repair {fmtMoney(repairCost(pr.type, pr.condition))}</button>}
-                  {t.income > 0 && (pr.level ?? 0) < MAX_LEVEL && <button class="btn small" disabled={!!no} data-tip={no ?? 'Each improvement adds a third of the base income.'} onClick={() => { store.toast(improveProperty(s, pr.id)); store.commit(); }}>Improve {fmtMoney(improveCost(pr))}</button>}
+                  {pr.condition < 95 && <button class="btn small" disabled={s.player.money < repairCost(pr.type, pr.condition)} data-tip={s.player.money < repairCost(pr.type, pr.condition) ? `You have ${coins(s.player.money)}.` : undefined} onClick={() => { store.toast(repairProperty(s, pr.id)); store.commit(); }}>Repair {coins(repairCost(pr.type, pr.condition))}</button>}
+                  {t.income > 0 && (pr.level ?? 0) < MAX_LEVEL && <button class="btn small" disabled={!!no} data-tip={no ?? 'Each improvement adds a third of the base income.'} onClick={() => { store.toast(improveProperty(s, pr.id)); store.commit(); }}>Improve {coins(improveCost(pr))}</button>}
                   <button class="btn small" onClick={() => askSale(s, pr, name)}>Sell</button>
                 </div>
               </div>
@@ -890,12 +895,12 @@ export function Estates({ s }: { s: GameState }) {
                   <b>{t.name}</b>
                   <div class="small muted">{t.desc}</div>
                 </div>
-                <div class="small">{t.income > 0 ? <>about <span class="good">+{fmtMoney(t.income)}</span> a month, upkeep {t.upkeep}</> : <>upkeep {t.upkeep}</>}{t.dignitas > 0 && <>, dignitas +{t.dignitas}</>}{t.risk >= 0.01 && <span class="bad">, risky</span>}{why && <div class="muted">{why}</div>}</div>
+                <div class="small">{t.income > 0 ? <>about <span class="good">+{coins(t.income)}</span> a month, upkeep {coins(t.upkeep)}</> : <>upkeep {coins(t.upkeep)}</>}{t.dignitas > 0 && <>, dignitas +{t.dignitas}</>}{t.risk >= 0.01 && <span class="bad">, risky</span>}{why && <div class="muted">{why}</div>}</div>
                 <div class="prop-do">
-                  <button class="btn small" disabled={!!why} data-tip={why} aria-label={`Buy: ${t.name}, ${fmtMoney(t.cost)} denarii`} onClick={() => {
+                  <button class="btn small" disabled={!!why} data-tip={why} aria-label={`Buy: ${t.name}, ${coins(t.cost)} denarii`} onClick={() => {
                     if (t.cost >= Math.max(10_000, p.money * 0.2) && arm !== t.id) { setArm(t.id); setTimeout(() => setArm((a) => (a === t.id ? null : a)), 4000); return; }
                     setArm(null); store.toast(buyProperty(s, t.id)); store.commit();
-                  }}>{arm === t.id ? 'Click again to buy' : `Buy ${fmtMoney(t.cost)}`}</button>
+                  }}>{arm === t.id ? 'Click again to buy' : `Buy ${coins(t.cost)}`}</button>
                 </div>
               </div>
             );

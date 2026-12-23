@@ -19,7 +19,7 @@ const num = (t: string): number => Number(t.replace(/,/g, ''));
 
 const N = '(\\d+(?:,\\d{3})*)(?![\\dk]|,\\d{3}|\\.\\d)';
 /** figures that stay: money, odds, and anything counted in units of its own */
-const UNIT = '(?!–|-\\d|/\\d|\\s*(?:%|points?\\b|denarii\\b|a month\\b|a year\\b|a season\\b|each\\b|for (?:\\d|each|every)|to\\b|per\\b|now\\b|more\\b|months?\\b|years?\\b|men\\b|strength\\b|at (?:every|the|elections)\\b|in elections\\b))';
+const UNIT = '(?!–|-\\d|/\\d|\\s*(?:%|points?\\b|(?:denarii|nummi|solidi|solidus)\\b|a month\\b|a year\\b|a season\\b|each\\b|for (?:\\d|each|every)|to\\b|per\\b|now\\b|more\\b|months?\\b|years?\\b|men\\b|strength\\b|at (?:every|the|elections)\\b|in elections\\b))';
 const AFTER = new RegExp(`([A-Za-z’'éë]+(?:\\s\\([A-Z][a-z]+\\))?) ([+−])${N}${UNIT}(?: \\(−?\\d+ → −?\\d+\\))?`, 'g');
 const NOUN = 'dignitas|popularity|influence|stress|health|loyalty|opinion|clients|standing|regard|martial|oratory|learning|intrigue|stewardship|pietas|piety|house prestige|prestige|bond';
 const BEFORE = new RegExp(`(?<![A-Za-z’'] )([+−])${N} (${NOUN})\\b((?: with the [A-Z][a-z]+(?:['’]s [a-z]+)?)?)(?! [+−])`, 'gi');

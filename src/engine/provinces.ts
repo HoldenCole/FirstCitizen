@@ -14,7 +14,11 @@ import { staffWord } from './station';
 import { PROVINCES, isRomanIn, joinedToItaly } from '../data/world';
 import { warFace } from '../data/warfare';
 import { giveCommand, legionWord, legionsFor, recordOf, underEmperors, unarmed } from './military';
-import { hisToGive } from './galliae';
+import { hisToGive, lateWest } from './galliae';
+import { capitalIn } from '../data/mapRegions';
+import { civilTitle } from '../data/imperium';
+import { SAT } from '../data/gubernator';
+import { ARELATE_FROM, townOpen } from '../data/occidens';
 import { absMonth, underCharge } from './courts';
 import { sullaOutlawed } from './sullaAway';
 import { isPrinceps, reigningPrinceps } from './court';
@@ -73,15 +77,15 @@ export const CITIES: Record<string, string[]> = {
   macedonia: ['Thessalonica', 'Pella', 'Dyrrachium', 'Amphipolis'],
   africa: ['Utica', 'Hadrumetum', 'Thapsus'],
   asia: ['Pergamum', 'Ephesus', 'Smyrna', 'Miletus'],
-  gallia_transalpina: ['Narbo', 'Massilia', 'Nemausus', 'Tolosa'],
+  gallia_transalpina: ['Narbo', 'Massilia', 'Nemausus', 'Tolosa', 'Arelate'],
   cilicia: ['Tarsus', 'Soli', 'Mopsuestia'],
 };
 /** Cities a scene may name in the province this year (R485): Syracuse kept its own kings and its own treaty until
  *  Marcellus took it in 211 BC (Livy 25.31), Massilia was a free ally outside the governor's writ until Caesar took it in
  *  49 BC (Caesar, Civil War 2.22), and Narbo was founded in 118 BC (Velleius 1.15.5). */
-const CITY_FROM: Record<string, number> = { Syracuse: -211, Massilia: -49, Narbo: -118 };
+const CITY_FROM: Record<string, number> = { Syracuse: -211, Massilia: -49, Narbo: -118, Arelate: ARELATE_FROM };
 export const citiesIn = (prov: string, year: number): string[] | undefined => {
-  const l = CITIES[prov]?.filter((c) => year >= (CITY_FROM[c] ?? -Infinity));
+  const l = CITIES[prov]?.filter((c) => year >= (CITY_FROM[c] ?? -Infinity) && townOpen(c, year));
   return l && l.length ? l : undefined;
 };
 /** Cities of the later provinces, for this module's scenes only (conventus.ts and provinciaVerdict.ts keep their own). */
@@ -227,7 +231,8 @@ function governingMonthly(s: GameState, cmd: Command): void {
     s.player.standing.moderates = clamp(s.player.standing.moderates - 0.15, -100, 100);
   }
   campaignMonthly(s, cmd);
-  if (s.era !== 'civil_war' && !s.pending.some((e) => e.eventId.startsWith('prov_')) && chance(s, 0.07)) {
+  // in the West after 407 the dinners with silver and the good harvests are over: engine/gubernator.ts tells what there is (R709)
+  if (!lateWest(s, cmd.province) && s.era !== 'civil_war' && !s.pending.some((e) => e.eventId.startsWith('prov_')) && chance(s, 0.07)) {
     // under the emperors the brigands on the roads are engine/tumultus.ts's local incident (R500), not told twice here
     const opts = underEmperors(s) ? ['prov_notable'] : ['prov_notable', 'prov_bandits'];
     if (ps.prosperity < 40) opts.push('prov_famine');
@@ -682,6 +687,7 @@ ACTIONS.push(
   {
     id: 'hold_assizes', name: 'Hold the Assizes', category: 'command',
     desc: 'Go on circuit (the conventus) to the cities of your province: settle the small cases (up to three; unrest −1), and judge one that matters.',
+    descNow: (s) => (s.player.command && lateWest(s, s.player.command.province) ? 'Sit in judgement in the town where you live, for those who can pay to be let in and those who have the patience to wait: settle up to three cases (unrest −1).' : 'Go on circuit (the conventus) to the cities of your province: settle the small cases (up to three; unrest −1), and judge one that matters.'),
     visible: (s) => !!s.player.command && !onTheMarch(s) && !s.player.command.campaign?.siege,
     blocked: (s) => ((s.player.command?.docket ?? 0) <= 0 ? 'No cases are waiting.' : null),
     run: (s) => {
@@ -691,6 +697,10 @@ ACTIONS.push(
       const ps = provState(s, cmd.province);
       ps.unrest = clamp(ps.unrest - 1, 0, 100);
       const done = `You hold court in the cities of ${provName(cmd.province)} and settle ${settled} case${settled === 1 ? '' : 's'}. (Unrest −1)`;
+      if (lateWest(s, cmd.province)) {
+        s.flags.gubSat = ((s.flags.gubSat ?? -1) + 1) % SAT.length;
+        return `You sit in judgement in ${(capitalIn(cmd.province, s.year) ?? [city(s, cmd.province)])[0]}, and settle ${settled} case${settled === 1 ? '' : 's'}. ${SAT[s.flags.gubSat]} (Unrest −1)`;
+      }
       // the same kind of matter does not come before you twice in two years, nor in the same telling twice running
       const c = nextCase(s);
       if (!c) return `${done} Nothing on this circuit needs more than a morning.`;
@@ -1175,8 +1185,8 @@ const PROV_EVENTS: Record<string, EventDef> = {
     ],
   },
   imperial_legate_offer: {
-    id: 'imperial_legate_offer', image: '🦅', title: () => 'Legate of the Princeps',
-    text: (s, c) => { const war = s.world.wars.find((w) => w.province === String(c.province)); return `${s.princepsId ? shortName(s.people[s.princepsId]) : 'The Princeps'} names you ${unarmed(s) ? 'to' : 'his legate, pro praetore, to'} ${joinedToItaly(String(c.province), s.year) ? 'take command of the legions in northern Italy' : `govern ${provName(String(c.province))}${unarmed(s) ? '' : ' and its legions'}`} in his name, for as long as he pleases.${unarmed(s) ? ' The soldiers there answer to a man of their own, who was never in the Senate and does not expect to be asked to dinner.' : ''}${war && !unarmed(s) ? ` There is war there against ${war.name}, and he wants it finished.` : ''}`; },
+    id: 'imperial_legate_offer', image: '🦅', title: (s) => (s.year < 284 ? 'Legate of the Princeps' : 'The Emperor Has a Province for You'),
+    text: (s, c) => { const war = s.world.wars.find((w) => w.province === String(c.province)); return `${s.princepsId ? shortName(s.people[s.princepsId]) : 'The Princeps'} names you ${unarmed(s) ? 'to' : 'his legate, pro praetore, to'} ${joinedToItaly(String(c.province), s.year) ? 'take command of the legions in northern Italy' : `govern ${provName(String(c.province))}${unarmed(s) ? '' : ' and its legions'}`} in his name, for as long as he pleases.${unarmed(s) ? ' The soldiers there answer to a man of their own, who was never in the Senate and does not expect to be asked to dinner.' : ''}${lateWest(s, String(c.province)) ? ` You would go as ${civilTitle(String(c.province), s.year)}. The last man asked twice to be let go.` : ''}${war && !unarmed(s) ? ` There is war there against ${war.name}, and he wants it finished.` : ''}`; },
     valid: (s) => !s.player.command && s.era === 'principate' && !fieldBar(s) && !underCharge(s),
     options: [
       { label: 'Accept with gratitude.', hint: (s, c) => `${joinedToItaly(String(c.province), s.year) ? 'Command in northern Italy' : `Govern ${provName(String(c.province))}`} with ${legionWord(legionsFor(s, String(c.province), 3))} for two years; the Princeps' opinion +5`, effect: (s, c) => { if (s.princepsId) addOpinion(s.people[s.princepsId], 5); return giveCommand(s, 'consul', String(c.province), { legions: legionsFor(s, String(c.province), 3), years: 2, imperial: true }); } },

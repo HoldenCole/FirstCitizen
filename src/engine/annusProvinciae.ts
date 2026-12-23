@@ -2,6 +2,7 @@
 // command or of an officer's year on the staff. The words are data/anniProvinciae.ts. A house does not live the same one twice
 // until it has lived them all.
 import type { GameState } from './types';
+import { lateWest } from './galliae';
 import { EVENTS } from './events';
 import { NAMES, PROV_STORIES, type Prov, type ProvStory } from '../data/anniProvinciae';
 import { PROVINCES, provinceNameIn } from '../data/world';
@@ -40,7 +41,7 @@ function prov(s: GameState): Prov {
 /** Which of them could be lived here. */
 export function mayLive(s: GameState): ProvStory[] {
   const p = post(s);
-  if (!p || p.province === 'italia') return [];
+  if (!p || p.province === 'italia' || lateWest(s, p.province)) return []; // the West after 407 has its own (engine/gubernator.ts)
   const chief = s.people[p.chief], t = tongue(s, p.province);
   return PROV_STORIES.filter((x) => x.for === p.seat && (!x.role || s.player.staffPost?.role === x.role)
     && (!x.strange || (t !== 'latin' && t !== 'greek' && s.year - PROVINCES[p.province].from > 14))

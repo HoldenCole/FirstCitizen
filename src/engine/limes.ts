@@ -40,6 +40,7 @@
 // sflags.limesNobleWho and flags.limesNobleDue (the year), which outlive the man who met him.
 import { imperialNames } from './factionNames';
 import type { GameState } from './types';
+import { lateWest } from './galliae';
 import { EVENTS, type EventDef } from './events';
 import { POWER_DEFS, bordersIn, footingIn } from '../data/powers';
 import { atWarWithRome, foreignOf, foreignView, powersNow, rulerNow, warPower } from './foreignState';
@@ -233,6 +234,7 @@ export function limesMonthly(s: GameState): void {
   const pc = player(s);
   if (!pc.alive || pc.exiled || s.pending.length) return;
   const prov = limesProv(s);
+  if (prov && lateWest(s, prov)) return; // no market days on the Rhine after 407 (R709)
   if (!prov) return;
   const t = now(s);
   if (s.flags.limesAt !== undefined && t - s.flags.limesAt < LIMES_GAP) return;

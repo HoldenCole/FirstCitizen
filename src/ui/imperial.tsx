@@ -1,3 +1,4 @@
+import { coins } from './coins';
 import type { GameState } from '../engine/types';
 import { Meter } from './common';
 import { POSTS, POST_BY_ID, postTitle, careerTrack, postOdds } from '../engine/imperial';
@@ -25,7 +26,7 @@ export function ImperialService({ s }: { s: GameState }) {
       {post && def ? (
         <div>
           <div><b>{postTitle(s, def).name}</b> <span class="muted small">({postTitle(s, def).latin}){post.province ? ` · ${PROVINCES[post.province]?.name}` : ''}</span></div>
-          <div class="small">Salary {def.salary.toLocaleString()} a month · {leftOf(post.until - absMonth(s))} left</div>
+          <div class="small">Salary {coins(def.salary)} a month · {leftOf(post.until - absMonth(s))} left</div>
           <Meter label="Merit" value={post.merit} tip="Built by attending to your post and handling its crises well; it fades a little each month. When the post ends, merit sets the Princeps' opinion of you. Below 15 he may recall you." />
         </div>
       ) : <p class="small muted">{track === 'humble' ? 'No place. One may be offered you; or petition for one (Actions: Politics).' : 'No post. The Princeps may offer one; or petition him (Actions: Politics).'}</p>}
@@ -33,7 +34,7 @@ export function ImperialService({ s }: { s: GameState }) {
         {POSTS.filter((p) => p.track === track).map((p) => {
           const why = p.needs(s);
           const status = post?.id === p.id ? 'now' : held.includes(p.id) ? 'held' : why ? 'locked' : 'open';
-          return <tr key={p.id} class={status}><td><b>{postTitle(s, p).name}</b><div class="muted">{postTitle(s, p).latin}</div></td><td>{status === 'now' ? 'serving' : status === 'held' ? 'held ✓' : why ? <span class="muted">{why}</span> : <span class="good">eligible · odds {Math.round(postOdds(s, p) * 100)}%</span>}</td><td>{p.salary.toLocaleString()}/mo</td></tr>;
+          return <tr key={p.id} class={status}><td><b>{postTitle(s, p).name}</b><div class="muted">{postTitle(s, p).latin}</div></td><td>{status === 'now' ? 'serving' : status === 'held' ? 'held ✓' : why ? <span class="muted">{why}</span> : <span class="good">eligible · odds {Math.round(postOdds(s, p) * 100)}%</span>}</td><td>{coins(p.salary)}/mo</td></tr>;
         })}
       </tbody></table>
     </div>

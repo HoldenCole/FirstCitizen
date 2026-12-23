@@ -11,6 +11,7 @@
 // 1877 ff.) and the seven cohorts of the watch (vigiles, from AD 6; Cassius Dio 55.26; Digest 1.15).
 // Each post pays a salary, has duties that build merit, and brings crises. Merit decides how the
 // Princeps remembers you when the post ends.
+import { courtSeat, dutyThen } from './malaTempora';
 import { dictatorCaesar, rulerWords } from './rulerWords';
 import { imperialNames } from './factionNames';
 import { fieldBar, staffBar, tooOldFor } from './oldAgeState';
@@ -1020,6 +1021,7 @@ Object.assign(EVENTS, EV);
 
 // ————————————————— Actions —————————————————
 
+/** What is said of a man at his post who has nothing more to prove. */
 ACTIONS.push(
   {
     id: 'petition_post', name: 'Petition the Princeps for a Post', category: 'politics', nameNow: (s) => rulerWords(s, 'Petition the Princeps for a Post'),
@@ -1048,10 +1050,10 @@ ACTIONS.push(
       const def = POST_BY_ID[s.player.post!.id];
       const m = merit(s, 9 + Math.round(stat(player(s), def.kind === 'military' ? 'martial' : 'stewardship') / 3));
       // once your record is spotless, the work still earns you something: the Princeps hears of it
-      const pr = reigning(s), first = !m && !s.player.post!.praised; // said once in a post, and after that only the figure
+      const pr = reigning(s), then = dutyThen(s), first = !m && !then && !s.player.post!.praised; // said once in a post, and after that only the figure; in a siege or a sack, and in the months after it, nobody speaks of records (R709)
       if (first) s.player.post!.praised = true;
-      const extra = m ? '' : pr ? (addOpinion(pr, 2), first ? `There is no more to be written on your sheet, and ${s.year < -27 ? 'the men about him have' : s.year >= 284 ? 'the court has' : 'the Palatine has'} noticed (${shortName(pr)}'s opinion +2)` : `${shortName(pr)}'s opinion +2`) : fx.dignitas(s, 1);
-      return fx.join(dutyLine(s, DUTY[def.id] ?? DUTY[def.kind] ?? DUTY.city), m, extra, fx.stress(s, 3));
+      const extra = m ? '' : pr ? (addOpinion(pr, 2), first ? `There is no more to be written on your sheet, and ${s.year < -27 ? 'the men about him have' : `${courtSeat(s)} has`} noticed (${shortName(pr)}'s opinion +2)` : `${shortName(pr)}'s opinion +2`) : fx.dignitas(s, 1);
+      return fx.join(then ?? dutyLine(s, DUTY[def.id] ?? DUTY[def.kind] ?? DUTY.city), m, extra, fx.stress(s, 3));
     },
   },
   {

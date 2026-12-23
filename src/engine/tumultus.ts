@@ -28,7 +28,7 @@
 // for a quiet month), sflags.tumultusLast (the last kind, to vary them).
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
-import { obeysRome } from './galliae';
+import { obeysRome, lateWest } from './galliae';
 import { PROVINCES, isRomanIn, provinceNameIn } from '../data/world';
 import { onLocalRoll, underEmperors } from './military';
 import { provState } from './provstate';
@@ -158,7 +158,7 @@ export function tumultusMonthly(s: GameState): void {
   if (s.gameOver || !s.people[s.playerId]) return;
   const pc = player(s);
   const spot = spotOf(s);
-  if (!pc.alive || pc.exiled || !spot) { delete s.flags.tumultusDue; return; }
+  if (!pc.alive || pc.exiled || !spot || (s.player.command && lateWest(s, spot.prov))) { delete s.flags.tumultusDue; return; }
   const t = s.stats.monthsPlayed;
   if (s.flags.tumultusAt !== undefined && t - s.flags.tumultusAt < TUMULTUS_GAP) return;
   const odds = tumultusOdds(s, spot.prov);

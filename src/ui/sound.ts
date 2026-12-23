@@ -1307,7 +1307,7 @@ export function toneOf(text: string): 'good' | 'bad' | 'neutral' {
     if (what === 'Stress') { if (up) bad++; else good++; } else if (up) good++;
     else if (what !== 'Influence') bad++;
   }
-  return bad > good ? 'bad' : good > 0 || /\+[\d,]+ (?:denarii|quadrigati|nummi)/.test(text) ? 'good' : 'neutral';
+  return bad > good ? 'bad' : good > 0 || /\+[\d,.½kM]+ (?:denarii|quadrigati|nummi|solidi|solidus)/.test(text) ? 'good' : 'neutral';
 }
 
 /** The cue for what came of an action or a choice, from the words and numbers of the result. */
@@ -1321,7 +1321,7 @@ export function kindFor(text: string): SoundKind {
   if (/\bacquitted\b/i.test(text)) return 'good';
   const tone = toneOf(text);
   if (tone === 'bad') return 'bad';
-  if (/\+[\d,]+ (?:denarii|quadrigati|nummi)|(?:denarii|quadrigati|nummi) \+/i.test(text)) return 'coin';
+  if (/\+[\d,.½kM]+ (?:denarii|quadrigati|nummi|solidi|solidus)|(?:denarii|quadrigati|nummi|solidi|solidus) \+/i.test(text)) return 'coin';
   return tone === 'good' ? 'good' : 'note';
 }
 
@@ -1331,7 +1331,7 @@ export function cueFor(text: string): Cue {
   // failure first: "you were not elected" and "your legions are routed" must not sound a fanfare
   if (/\b(not elected|condemned|defeated|routed|you lose|you lost|you fail|vetoed|relegated)\b/i.test(text)) return 'fail';
   if (/\b(triumph|elected|victory|acquitted|you win|you won)\b/i.test(text)) return 'horn';
-  if (/\+[\d,]+ (?:denarii|quadrigati|nummi)|(?:denarii|quadrigati|nummi) \+/i.test(text)) return 'coin';
+  if (/\+[\d,.½kM]+ (?:denarii|quadrigati|nummi|solidi|solidus)|(?:denarii|quadrigati|nummi|solidi|solidus) \+/i.test(text)) return 'coin';
   return 'choose';
 }
 

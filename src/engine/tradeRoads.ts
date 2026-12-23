@@ -5,6 +5,7 @@
 import { TRADE_ROADS, type TradeRoad } from '../data/tradeRoads';
 import { POWER_DEFS, powerExists } from '../data/powers';
 import type { GameState } from './types';
+import { tradeLost } from './galliae';
 import { atWarWithRome, attitudeWord, foreignView } from './foreignState';
 import { SAILING_CLOSED, piratesOnRoad } from './commerce';
 
@@ -40,6 +41,8 @@ export function roadView(s: GameState, r: TradeRoad): RoadView {
   const people = (id: string) => POWER_DEFS[id].people;
   const war = peoples.find((id) => atWarWithRome(s, id));
   if (war) return { ...base, state: 'war', why: `${people(war)} are at war with Rome`, peoples };
+  const gone = tradeLost(s, r.id); // the West from 407 (engine/galliae.ts)
+  if (gone) return { ...base, state: 'war', why: gone, peoples };
   if (r.sea && SAILING_CLOSED.has(s.month)) return { ...base, state: 'winter', why: 'no ship sails from November to March', peoples };
   const tempers = peoples.map((id) => ({ id, f: foreignView(s, id) })).filter((x) => !!x.f);
   const told = tempers.map(({ id, f }) => `${people(id)} are ${attitudeWord(f!.attitude)}${f!.friend ? `, and your guest-friend ${f!.friend} lives among them` : ''}`);

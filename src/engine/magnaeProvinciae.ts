@@ -2,6 +2,7 @@
 // year or so after it. One story at a time, spread over the months he has; a house does not live the same one twice. While
 // it runs, or is about to, the shorter stories of a year in a province (engine/annusProvinciae.ts) wait.
 import type { GameState } from './types';
+import { lateWest } from './galliae';
 import { EVENTS } from './events';
 import { MAGNAE, type Magna, type MagnaKind, type MagnaScene, type MagnaStory } from '../data/magnaeProvinciae';
 import { PROVINCES, provinceNameIn } from '../data/world';
@@ -26,7 +27,7 @@ export function seatOf(s: GameState): Seat | undefined {
   const c = s.player.command, p = s.player.post;
   if (s.gameOver || player(s).exiled || s.sflags.purple || (s.era === 'civil_war' && s.sflags.cwRebel === s.playerId)) return undefined;
   if (c) {
-    if (c.war || c.province === 'italia' || !PROVINCES[c.province]) return undefined;
+    if (c.war || c.province === 'italia' || !PROVINCES[c.province] || lateWest(s, c.province)) return undefined; // R709
     const years = c.untilYear - s.year - (s.year < 0 && c.untilYear > 0 ? 1 : 0);
     return { kind: !imperialNames(s) ? 'gov' : c.legions > 0 ? 'leg' : 'pro', prov: c.province, where: `${s.playerId}:${c.province}`, left: years * 12 + 12 - s.month };
   }

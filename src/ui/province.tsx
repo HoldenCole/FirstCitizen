@@ -98,6 +98,12 @@ export function BeyondRiverCard({ s }: { s: GameState }) {
   );
 }
 
+/** What he said on his first day, when there are no publicani and no knights to mind it. */
+const EDICTS_LATE: Record<string, string> = {
+  publicani: 'The office keeps its fees, and you have your part (gifts monthly; the province suffers)',
+  provincials: 'The door stands open (the province\'s regard grows)',
+  balanced: 'As it was under the last man',
+};
 const EDICTS: Record<string, string> = {
   publicani: 'Friendly to the men who gather its taxes (gifts monthly; the province suffers)',
   provincials: 'Protects the provincials (their regard grows; the knights are cool)',
@@ -142,7 +148,7 @@ export function ProvincePanel({ s }: { s: GameState }) {
           <Meter label="Regard for your house" value={(ps.rep + 100) / 2} shown={signed(Math.round(ps.rep))} tip={`From −100 to +100 (now ${Math.round(ps.rep)}). At +45 when you leave, the province makes you its patron; at −30 its envoys follow you to Rome to accuse you.`} />
         </div>
         <div class="small">
-          <div><b>Edict:</b> {cmd.edict ? EDICTS[cmd.edict] : '—'}</div>
+          <div><b>Edict:</b> {cmd.edict ? (s.year < 284 ? EDICTS : EDICTS_LATE)[cmd.edict] : '—'}</div>
           <div><b>Cases waiting:</b> <span class={(cmd.docket ?? 0) > 6 ? 'bad' : ''}>{cmd.docket ?? 0}</span>{(cmd.docket ?? 0) > 6 ? ' — justice delayed angers the province' : ''}</div>
           <div><b>Legates:</b> {staff.length ? staff.map((p) => `${shortName(p!)} (martial ${p!.stats.martial})`).join(', ') : 'none'}</div>
           <div><b>Works:</b> {ps.works.length ? ps.works.map((w) => `${w.name} (${yearLabel(w.year)})`).join(', ') : 'none yet'}</div>

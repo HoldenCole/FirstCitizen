@@ -1,9 +1,13 @@
+import { coins } from './coins';
 import type { GameState } from '../engine/game';
 import { Meter, Section } from './common';
 import { store } from './store';
 import { monthsFor } from '../data/world';
 import { COLLEGES, CULTS, festivalOf, battleReligion, collegeOf, collegeTitle, electionReligion, isChristian, paxLabel, rel } from '../engine/religionState';
 import { player, shortName } from '../engine/util';
+import { homeRitesBanned, ritesBanned } from '../engine/riteLaw';
+import { endedNow, layPlaces } from '../engine/deorumFinis';
+import { LAY_PLACES, endingOf } from '../data/deorumFinis';
 import { PATRONS, STATUS_NAMES, christianStatus, policyStability, regionalShare, shareAbout, shareText, statusDesc } from '../engine/faithState';
 import { CHURCH_AGE, CHURCH_MERIT, CHURCH_RANKS, bishopOdds, christianEmperor, churchRank } from '../engine/christianEmpire';
 
@@ -32,7 +36,7 @@ export function Gods({ s }: { s: GameState }) {
           {r.omen && r.omen.year === s.year && <div class="small">This year's omens: {r.omen.good ? 'favourable' : 'dark'}</div>}
           <p class="small"><b>Priesthood:</b> {college ? `${collegeTitle(s.year, college).member}. ${COLLEGES[college].power}` : isChristian(s) ? 'none: a Christian cannot hold one' : pc.senator ? 'none yet (Actions: The Gods, Seek a Priesthood, needs 60 dignitas)' : 'none (senators only)'}</p>
           <p class="small"><b>Mysteries:</b> {r.cults.length ? r.cults.map((c) => CULTS[c]?.name ?? c).join(', ') : 'none'}</p>
-          {r.vow && <p class="small"><b>Vow:</b> a temple to {r.vow.god}, {r.vow.cost.toLocaleString()} denarii{r.vow.won ? ' (due: the war is won)' : ', if this war is won'}</p>}
+          {r.vow && <p class="small"><b>Vow:</b> a temple to {r.vow.god}, {coins(r.vow.cost)} denarii{r.vow.won ? ' (due: the war is won)' : ', if this war is won'}</p>}
           {br.parts.length > 0 && <p class="small"><b>In battle:</b> {br.parts.map(([l, v]) => `${l} ${v > 0 ? '+' : ''}${Math.round(v * 100)}%`).join('; ')}</p>}
         </div>
       </div>
@@ -45,9 +49,24 @@ export function Gods({ s }: { s: GameState }) {
       </div>
       <div class="card">
         <h3>The priestly colleges</h3>
-        <table class="small"><tbody>{Object.entries(COLLEGES).map(([id, c]) => <tr key={id}><td><b>{c.name}</b>{college === id ? ' (you)' : ''}</td><td>{c.power}</td></tr>)}</tbody></table>
+        {endedNow(s, 'robe') && <p class="small muted">{endingOf('robe').why} {endingOf('games').why}</p>}
+        <table class="small"><tbody>{Object.entries(COLLEGES).map(([id, c]) => { const gone = endedNow(s, id); return <tr key={id} class={gone ? 'muted' : ''}><td><b>{c.name}</b>{college === id ? ' (you)' : ''}</td><td>{gone ? gone.why : c.power}</td></tr>; })}</tbody></table>
         <button class="btn small" onClick={() => store.setTab('actions')}>Religious actions</button>
       </div>
+      {ritesBanned(s) && <LayPlaces s={s} />}
+    </div>
+  );
+}
+
+/** What came in the place of the priesthoods for a man who is not a priest (R709). */
+function LayPlaces({ s }: { s: GameState }) {
+  const mine = layPlaces(s);
+  return (
+    <div class="card">
+      <h3>What a layman may be <span class="small muted">in the Church</span></h3>
+      <table class="small"><tbody>{LAY_PLACES.filter((x) => s.year >= x.from).map((x) => <tr key={x.name}><td><b>{x.name}</b></td><td>{x.power}</td></tr>)}</tbody></table>
+      {mine.map((x) => <p class="small" key={x}>{x}</p>)}
+      {!isChristian(s) && <p class="small muted">These are for the baptised.</p>}
     </div>
   );
 }
@@ -84,7 +103,7 @@ function FaithAndState({ s }: { s: GameState }) {
   const prov = s.player.command?.province;
   const fav = Math.round(r.favour ?? 0);
   const youRule = s.princepsId === s.playerId;
-  const cult = { gods: 'Jupiter and the gods of the Capitol', isis: 'Isis, Queen of Heaven', sol: 'Sol Invictus, the Unconquered Sun', christ: 'Christ' }[r.stateCult ?? 'gods'];
+  const cult = { gods: 'Jupiter and the gods of the Capitol', isis: 'Isis, Queen of Heaven', sol: 'Sol Invictus, the Unconquered Sun', christ: 'Christ' }[ritesBanned(s) ? 'christ' : r.stateCult ?? 'gods'];
   const ladder = STATUS_NAMES.map((n, i) => <span key={n} class={`tag ${i === st ? 'gold' : ''}`}>{n}</span>);
   return (
     <div class="card">
@@ -103,7 +122,9 @@ function PatronCard({ s }: { s: GameState }) {
   return (
     <div class="card">
       <h3>Your Patron <span class="small muted">{isChristian(s) ? 'Sanctus patronus' : 'Deus patronus'}</span></h3>
-      {p ? <p class="small"><b>{p.name}.</b> {p.desc} <b>Effect:</b> {p.effect}.</p>
+      {p && !p.christian && homeRitesBanned(s) ? <p class="small">{p.name} was the patron of your house. {endingOf('patron').why} He does nothing for you now.{isChristian(s) ? '' : ' Only the baptised have patrons after that, and theirs are saints.'}</p>
+        : p ? <p class="small"><b>{p.name}.</b> {p.desc} <b>Effect:</b> {p.effect}.</p>
+        : !isChristian(s) && ritesBanned(s) ? <p class="small muted">Your house has no patron god, and the law of 391 lets it choose none.</p>
         : <p class="small muted">Your house has no patron {isChristian(s) ? 'saint' : 'god'}. Choose one (Decisions: Choose a Patron) for a lasting benefit: Mars in battle, Mercury in trade, Jupiter at elections{isChristian(s) ? '; or for a Christian, Peter, Paul, the Blessed Virgin, Laurence, Sebastian or Agnes' : ''}.</p>}
     </div>
   );

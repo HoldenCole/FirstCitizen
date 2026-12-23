@@ -2,6 +2,7 @@
 // people: the envoys brought a bronze tablet (tabula patronatus) recording that they took him and his descendants as
 // patron, and he them as clients. The Marcelli were patrons of Sicily for two centuries after Marcellus took Syracuse
 // (Cicero, Verrines 2.2.122). The city came to him with its quarrels and petitions, and stood by him in court.
+import { obeysRome } from './galliae';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
@@ -23,7 +24,7 @@ export function offerPatronage(s: GameState, province: string, extorted: number)
 
 export function patronCityMonthly(s: GameState): void {
   const pc = player(s);
-  if (!s.sflags.patronOf || pc.exiled || !s.player.inRome || s.gameOver || s.pending.length) return;
+  if (!s.sflags.patronOf || pc.exiled || !s.player.inRome || s.gameOver || s.pending.length || !obeysRome(s, s.sflags.patronOf)) return; // nobody comes over from a land that is lost (R709)
   if (s.stats.monthsPlayed - (s.flags.patronAskAt ?? s.stats.monthsPlayed) < 60) { s.flags.patronAskAt ??= s.stats.monthsPlayed; return; }
   if (!chance(s, 0.05)) return;
   s.flags.patronAskAt = s.stats.monthsPlayed;

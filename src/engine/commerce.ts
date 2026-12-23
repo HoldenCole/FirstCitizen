@@ -4,6 +4,7 @@ import { exileBar } from './exsiliumState';
 import { lineOf } from './casusState';
 import { estateBonus, juristMin, studied } from './education';
 import type { GameState, Property } from './types';
+import { tradeLost } from './galliae';
 import { CALLINGS, CALLING_XP, VENTURES, MARKET_NAMES, type Commodity } from '../data/trades';
 import { PROPERTY_TYPES } from '../data/world';
 import { chance, clamp, gauss, pick, rand } from './rng';
@@ -372,7 +373,7 @@ export const SAILING_CLOSED = new Set([10, 11, 0, 1, 2]); // mare clausum: Novem
 
 export function ventureAvailable(s: GameState, kind: string): boolean {
   const v = VENTURES[kind];
-  return (v.from === undefined || s.year >= v.from) && (v.until === undefined || s.year <= v.until) && (!v.war || s.world.wars.length > 0);
+  return (v.from === undefined || s.year >= v.from) && (v.until === undefined || s.year <= v.until) && (!v.war || s.world.wars.length > 0) && !tradeLost(s, kind);
 }
 
 export function ventureBlocked(s: GameState, kind: string): string | null {

@@ -1,8 +1,8 @@
+import { coins } from './coins';
 import type { GameState, LogEntry } from '../engine/types';
 import { weightOf } from '../engine/highPoints';
-import { fmtMoney } from '../engine/util';
 
-const signed = (n: number): string => `${n > 0 ? '+' : n < 0 ? '−' : ''}${fmtMoney(Math.abs(n))}`;
+const signed = (n: number): string => `${n > 0 ? '+' : n < 0 ? '−' : ''}${coins(Math.abs(n))}`;
 /** The month's accounts in one line whose sums add up: what came in, what the house cost, whatever else moved the purse, and the net. */
 export function accounts(before: number, after: number, income: number, upkeep: number, focus?: string): string {
   const net = Math.round(after - before), rest = net - (Math.round(income) - Math.round(upkeep));

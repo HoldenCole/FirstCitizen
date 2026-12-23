@@ -19,7 +19,7 @@ import { foeName } from './foeName';
 import { ruleScale } from './rules';
 import { foreignOf, powersNow, warOwner, warTemper } from './foreignState';
 import { endure } from './paxSenatus';
-import { apart } from './galliae';
+import { apart, lateWest } from './galliae';
 import { noteJourney } from './iterVitae';
 import { LIMES_RECORD, RECORD_BY_ID, recordEnd, recordStart, recordStrength, type AnnalWar, type Teller } from '../data/limesRecord';
 import { FOREIGN_NEWS } from '../data/foreignNews';
@@ -541,13 +541,14 @@ export function giveCommand(s: GameState, rank: 'praetor' | 'consul', provId: st
   provState(s, provId).governed.push(s.year);
   const title = commandTitle(s, rank, provId, opts);
   noteJourney(s, provId, 'command', title); // the map of a life (engine/iterVitae.ts, R463)
-  const name = PROVINCES[provId].name;
-  const aloneThere = legions ? '' : fought ? ` The war with ${foeName(fought.name)} is another man's: the soldiers have their own commander.` : unarmed(s) ? ' You have lictors, clerks and a guard for the road. The soldiers answer to officers of their own.' : ' There is no army there: you have lictors, a staff, and a few hundred men to guard the roads.';
+  const name = s.year < 407 ? PROVINCES[provId].name : provinceNameIn(provId, s.year);
+  const aloneThere = legions ? '' : fought ? ` The war with ${foeName(fought.name)} is another man's: the soldiers have their own commander.` : unarmed(s) ? ` You have ${s.year < 407 ? 'lictors, clerks' : 'clerks'} and a guard for the road. The soldiers answer to officers of their own.` : ' There is no army there: you have lictors, a staff, and a few hundred men to guard the roads.';
   const soldier = title === 'dux' || title.startsWith('comes');
   log(s, `You go out as ${title} ${soldier ? `to command the troops in ${name}` : `to govern ${name}`}.`, 'war');
-  if (!s.pending.some((e) => e.eventId === 'governor_arrival' && e.ctx.province === provId)) s.pending.push({ eventId: 'governor_arrival', ctx: { province: provId } });
+  const arrival = !legions && lateWest(s, provId) ? 'gub_arrival' : 'governor_arrival'; // the West after 407 (engine/gubernator.ts)
+  if (!s.pending.some((e) => e.eventId === arrival && e.ctx.province === provId)) s.pending.push({ eventId: arrival, ctx: { province: provId } });
   const aide = s.year >= 284 ? 'officer' : 'legate';
-  return `You set out for ${name} as ${title} with ${legionWord(legions)}${staff.length ? `, taking ${namesApart(s, staff).join(' and ')} as your ${aide}${staff.length > 1 ? 's' : ''}` : ''}.${war ? ` War with ${foeName(war.name)} awaits.` : `${aloneThere}${fought ? '' : ' The province is quiet: there is money to be made, honestly or otherwise.'}`} While abroad you cannot attend the Senate or canvass in Rome.`;
+  return `You set out for ${name} as ${title} with ${legionWord(legions)}${staff.length ? `, taking ${namesApart(s, staff).join(' and ')} as your ${aide}${staff.length > 1 ? 's' : ''}` : ''}.${war ? ` War with ${foeName(war.name)} awaits.` : `${aloneThere}${fought ? '' : lateWest(s, provId) ? ' There is not much left of the province. What there is has been waiting for somebody.' : ' The province is quiet: there is money to be made, honestly or otherwise.'}`} While abroad you cannot attend the Senate or canvass in Rome.`;
 }
 
 export function endCommand(s: GameState): void {

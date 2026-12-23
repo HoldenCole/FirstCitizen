@@ -8,6 +8,7 @@ import { knownToRome } from '../data/firstContact';
 import { atWarWithRome, foreignView } from '../engine/foreignState';
 import { footingNow } from '../engine/paxSenatus';
 import { foreignWarSummary } from '../engine/foreignWars';
+import { westTroubles } from '../engine/galliae';
 
 export type Temper = 'war' | 'sworn' | 'hostile' | 'wary' | 'cool' | 'friendly' | 'friends' | 'allies';
 /** From war to alliance: the order of the legend and of the summary line. */
@@ -88,7 +89,8 @@ const andList = (xs: string[]): string => (xs.length < 2 ? xs.join('') : `${xs.s
  *  (R463), so it is not counted either. */
 export function warsSummary(s: GameState): string {
   const rome = [...new Set(s.world.wars.map((w) => w.name))];
-  const head = rome.length ? `Rome is at war with ${andList(rome)}.` : 'The provinces are at peace.';
+  const west = westTroubles(s);
+  const head = [rome.length ? `Rome is at war with ${andList(rome)}.` : '', ...west.map((x) => x.line), !west.length && s.flags.westAt !== undefined && s.year >= 411 ? 'Nobody is fighting Rome this month. What was lost in the West is still lost.' : ''].filter(Boolean).join(' ') || 'The provinces are at peace.';
   const known = (s.foreignWars ?? []).filter((w) => knownToRome(s, w.by) && knownToRome(s, w.on));
   const lines = known.slice(0, 3).map((w) => foreignWarSummary(w, s));
   const more = known.length > 3 ? `${known.length - 3} more ${known.length - 3 === 1 ? 'war is' : 'wars are'} fought beyond the frontier.` : '';

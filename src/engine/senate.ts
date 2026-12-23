@@ -1,3 +1,4 @@
+import { ritesUnpaid } from './riteLaw';
 import { noteTriumph } from './versuraeState';
 import { bonded, boundSenators, breach, keepPledge } from './bonds';
 import { figureOf } from '../data/contemporaries';
@@ -296,7 +297,9 @@ function routineBusiness(s: GameState, presiding: Person): void {
   options.push([AGENDA, () => {
     const b = nextMatter(s);
     if (b) return makeDecreeMotion(s, b.id, presiding, b.params, b.title);
-    if (grave || lately('Votive Games')) return undefined;
+    if (grave || lately('Votive Games') || lately('Games for the Emperors')) return undefined;
+    // the treasury paid for nothing vowed to the gods after 382 (R709)
+    if (ritesUnpaid(s)) return makeDecreeMotion(s, 'games', presiding, { god: 'the emperors\' health', effects: 'Treasury −300,000; plebeian unrest −4.' }, 'Games for the Emperors\' Health');
     const god = pick(s, GODS);
     return makeDecreeMotion(s, 'games', presiding, { god, effects: 'Treasury −300,000; plebeian unrest −4.' }, `Votive Games for ${god}`);
   }]);

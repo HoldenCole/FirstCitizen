@@ -1,3 +1,4 @@
+import { coins, stateCoins } from './coins';
 import { onThrone } from '../engine/whoNow';
 import { marchYear, pollYear } from '../engine/romanYear';
 import { addYears } from '../engine/util';
@@ -29,7 +30,7 @@ import { PageGuide } from './intros';
 import { kinsfolk } from '../engine/kinState';
 import { veiled } from '../engine/virgoState';
 import { type Match, kinTie, adopt, adoptionCandidates, currentHeir, divorce, heirCandidates, marriageCandidates, matchBar, refusedLately, proposeMarriage, relationLabel } from '../engine/family';
-import { STAT_KEYS, STAT_NAMES, age, fmtMoney, fullName, minus, player, playerFamilyMembers, shortName, stat, yearLabel, signed, gentes, opinionTip, WED_AGE } from '../engine/util';
+import { STAT_KEYS, STAT_NAMES, age, fullName, minus, player, playerFamilyMembers, shortName, stat, yearLabel, signed, gentes, opinionTip, WED_AGE } from '../engine/util';
 import { factionName } from '../engine/senate';
 import { OFFICES } from '../data/offices';
 import { stabilityParts, stabilityTarget } from '../engine/turn';
@@ -40,6 +41,7 @@ import { tresviriLine } from '../engine/tresviri';
 import { lawAvailable } from '../engine/senate';
 import { PROVINCES } from '../data/world';
 import { ERA_NAMES } from '../engine/era';
+import { westTroubles } from '../engine/galliae';
 import { shownRuler } from '../engine/throneNews';
 import { heirAuctoritas, isPrinceps, prefect, reigningPrinceps, successionChance } from '../engine/court';
 
@@ -76,7 +78,7 @@ function Boyhood({ s }: { s: GameState }) {
         <div>Guardian (tutor): {g?.alive ? <><b><Who s={s} p={g} /></b>, {age(s, g)} · <span data-tip={opinionTip(g)}>opinion {signed(g.opinion)}</span></> : <span class="muted">to be named by the praetor</span>}</div>
         <div class="small muted">He manages the estate: you cannot buy, sell or improve property, stand for office or act in public until you take the toga of manhood{toGo > 0 ? `, ${toGo} year${toGo > 1 ? 's' : ''} from now (the Liberalia, in March)` : ' this March'}.</div>
         {isProdigy(s) ? <div class="small good">Your teachers call you a prodigy: you may ask to take the toga early, at 14 or 15 (Decisions).</div> : <div class="small muted">A prodigy (Grammar done, learning or oratory 9+) may come of age at 14 or 15.</div>}
-        <div class="small">{s.flags.guardianFound ? <span class="bad">You can prove he has taken {fmtMoney(s.flags.guardianFound)} denarii.</span> : 'You can prove nothing against him. Once you can read, look into the accounts.'}</div>
+        <div class="small">{s.flags.guardianFound ? <span class="bad">You can prove he has taken {coins(s.flags.guardianFound)} denarii.</span> : 'You can prove nothing against him. Once you can read, look into the accounts.'}</div>
       </>}
       <div class="small" style={{ marginTop: 4 }} data-tip="Boys you befriend now (Boyhood: Play with Other Boys) canvass for you when you stand for office, up to +4.">
         Friends ({friends.length}/{MAX_FRIENDS}): {friends.length ? friends.map((f, i) => <span key={f.id}>{i ? ', ' : ''}<Who s={s} p={f} /> ({age(s, f)})</span>) : <span class="muted">none yet</span>}
@@ -192,7 +194,7 @@ function PersonCard({ s, p, me, onMatch }: { s: GameState; p: Person; me?: boole
           <div><b><Who s={s} p={p} short={false} /></b> · {a}</div>
           {isVestal(s, p) && <span class="tag gold" data-tip="A Vestal Virgin keeps the sacred fire for thirty years and cannot marry. She can intercede for you (Actions: Society).">Vestal Virgin</span>}
           {!me && schoolStage(s, p) && !p.studying && !p.diplomas?.length && <div class="small muted">Schooling: {schoolStage(s, p)}</div>}
-          {!me && (p.diplomas?.length || p.studying) ? <div class="small muted" data-tip="Each child climbs the ladder of learning at the house's expense: letters from 7, grammar from 11, rhetoric for sons from 14, then a specialisation you choose.">Learning: {childDiplomas(p).map((d) => COURSES[d]?.name).filter(Boolean).join(', ') || 'none yet'}{p.studying ? ` · studying ${COURSES[p.studying.course].name} (${Math.floor(p.studying.months)}/${COURSES[p.studying.course].months}, ${fmtMoney(COURSES[p.studying.course].fee)}/mo)` : ''}</div> : null}
+          {!me && (p.diplomas?.length || p.studying) ? <div class="small muted" data-tip="Each child climbs the ladder of learning at the house's expense: letters from 7, grammar from 11, rhetoric for sons from 14, then a specialisation you choose.">Learning: {childDiplomas(p).map((d) => COURSES[d]?.name).filter(Boolean).join(', ') || 'none yet'}{p.studying ? ` · studying ${COURSES[p.studying.course].name} (${Math.floor(p.studying.months)}/${COURSES[p.studying.course].months}, ${coins(COURSES[p.studying.course].fee)}/mo)` : ''}</div> : null}
           {me && <div class="small muted" data-tip="The ladder of learning: Actions: Self & Household, Enrol in a Course.">Learning: {(s.player.diplomas ?? []).map((d) => COURSES[d]?.name).filter(Boolean).join(', ') || 'none — you cannot read'}{s.player.schooling ? ` · studying ${COURSES[s.player.schooling.course].name} (${s.player.schooling.months}/${COURSES[s.player.schooling.course].months})` : ''}{s.player.calling ? ` · ${CALLINGS[s.player.calling.id].ranks[callingRank(s.player.calling.xp)]}` : ''}</div>}
           <div class="small muted">{me ? (fatherLives(s) ? 'You, heir of the house' : 'You, head of the house') : `${relationLabel(s, p)}${p.id === player(s).fatherId ? ', head of the house' : ''}`}{p.spouseId && s.people[p.spouseId] ? ` · married to ${fullName(s.people[p.spouseId])}` : ''}</div>
           <Traits p={p} />
@@ -216,7 +218,7 @@ function PersonCard({ s, p, me, onMatch }: { s: GameState; p: Person; me?: boole
             <option value="none">No more schooling (save the fees)</option>
             {Object.values(COURSES).filter((c) => c.tier >= 3 && !childDiplomas(p).includes(c.id) && !(p.gender === 'f')).map((c) => {
               const why = childCourseBlocked(s, p, c.id);
-              return <option value={c.id} key={c.id}>{c.name}{c.abroad ? ` (in ${c.abroad})` : ''} — {fmtMoney(c.fee)}/mo{why && !/^(From the age|First:)/.test(why) ? ` · ${why}` : why ? ' · later' : ''}</option>;
+              return <option value={c.id} key={c.id}>{c.name}{c.abroad ? ` (in ${c.abroad})` : ''} — {coins(c.fee)}/mo{why && !/^(From the age|First:)/.test(why) ? ` · ${why}` : why ? ' · later' : ''}</option>;
             })}
           </select>
         </div>
@@ -272,7 +274,7 @@ function MatchModal({ s, forId, onClose, spend }: { s: GameState; forId: string;
   return (
     <Modal onClose={onClose} wide>
       <h2>A Match for {fullName(who)}</h2>
-      <p class="small">Marriage is politics. An alliance makes the other house friendly (+30 relation) and binds it to yours: its <b>senators vote with you</b>, its clients <b>canvass for you</b> at elections, its men <b>sit on your juries</b>, and it endorses you far more readily. A clever wife also runs a political salon. Proposing costs 1 action.{who.gender === 'f' ? ` Her dowry is yours to pay: about ${fmtMoney(Math.round(Math.max(1000, s.player.money * 0.05)))} denarii.` : ''}</p>
+      <p class="small">Marriage is politics. An alliance makes the other house friendly (+30 relation) and binds it to yours: its <b>senators vote with you</b>, its clients <b>canvass for you</b> at elections, its men <b>sit on your juries</b>, and it endorses you far more readily. A clever wife also runs a political salon. Proposing costs 1 action.{who.gender === 'f' ? ` Her dowry is yours to pay: about ${coins(Math.round(Math.max(1000, s.player.money * 0.05)))} denarii.` : ''}</p>
       {(all || matches.length <= 6) && matches.length > 1 && <div class="list-tools"><label>In order of <select value={sort} onChange={(e) => setSort((e.target as HTMLSelectElement).value as MatchSort)}>{sorts.map((k) => <option value={k} key={k}>{MATCH_SORTS[k]}</option>)}</select></label></div>}
       {matches.length === 0 && <p class="muted">{matchBar(s, forId) ?? (wasSlave(s, forId) ? noMatch(s) : 'No house has anyone of the right age to give just now. Look again next year.')}</p>}
       <div class="matches">
@@ -291,7 +293,7 @@ function MatchModal({ s, forId, onClose, spend }: { s: GameState; forId: string;
                 <Traits p={p} />
               </div>
               <dl class="match-terms">
-                {who.gender === 'm' && <div><dt>Dowry</dt><dd>{fmtMoney(m.dowry)}</dd></div>}
+                {who.gender === 'm' && <div><dt>Dowry</dt><dd>{coins(m.dowry)}</dd></div>}
                 <div data-tip={m.why}><dt>Chance of a yes</dt><dd class={oddsClass(m.acceptChance)}>{pct(m.acceptChance)}</dd></div>
               </dl>
               <button class="btn primary" disabled={s.player.actionsLeft < 1 || !!no} aria-label={`Propose ${fullName(p)}`} title={no ?? (s.player.actionsLeft < 1 ? 'You have no actions left this month.' : undefined)} onClick={() => {
@@ -351,7 +353,7 @@ export function People({ s }: { s: GameState }) {
                 <td><span class="house-cell">{(() => { const h = s.people[f.headId ?? '']; return h?.alive ? <Portrait p={h} s={s} tiny /> : null; })()}<span><b>{f.nomen}</b> {f.cognomen ?? ''} {f.patrician && <span class="tag purple">patrician</span>} {f.alliance && <span class="tag gold">allied</span>}</span></span></td>
                 <td class="small">{factionName(s, f.faction)}</td>
                 <td data-lbl="Prestige">{Math.round(f.prestige)}</td>
-                <td data-lbl="Wealth">{fmtMoney(f.wealth)}</td>
+                <td data-lbl="Wealth">{coins(f.wealth)}</td>
                 <td data-lbl="Relation" class={f.relation >= 20 ? 'good' : f.relation <= -20 ? 'bad' : ''}>{signed(f.relation)}</td>
                 <td><button class="btn small" onClick={() => setSel(sel === f.id ? null : f.id)}>{sel === f.id ? 'Hide' : 'Members'}</button></td>
               </tr>
@@ -403,7 +405,7 @@ export function Republic({ s }: { s: GameState }) {
           <Meter label="Slave unrest" value={w.slaveUnrest} invert />
           <Meter label="Grain supply" value={w.grain} />
           <Meter label="Military strength" value={w.militaryStrength} />
-          <div class="meter sum"><span>Treasury</span><b>{fmtMoney(w.treasury)}</b></div>
+          <div class="meter sum"><span>Treasury</span><b>{stateCoins(w.treasury)}</b></div>
           {s.era === 'principate' && s.princepsId === s.playerId && (
             <>
               <Meter label="Legions' loyalty" value={s.flags.legionLoyalty ?? 60} />
@@ -422,7 +424,8 @@ export function Republic({ s }: { s: GameState }) {
       {s.era === 'principate' && <CourtCard s={s} />}
       <div class="card">
         <h3>Wars</h3>
-        {w.wars.length === 0 ? <p class="muted small">Rome is at peace — for now.</p> : (
+        {westTroubles(s).map((x) => <p class="small" key={x.line}>{x.line}</p>)}
+        {w.wars.length === 0 ? (westTroubles(s).length ? null : <p class="muted small">Rome is at peace — for now.</p>) : (
           <table><thead><tr><th>Enemy</th><th>Province</th><th>Severity</th><th>Progress</th><th>Commander</th></tr></thead><tbody>
             {w.wars.map((x) => <tr key={x.id}><td>{x.name}{x.hist ? <div class="small muted">{warStory(x, s)}</div> : null}</td><td>{PROVINCES[x.province]?.name}</td><td class="signs" title={['', 'A small war', 'A serious war', 'A great war'][x.severity] ?? 'A great war'}>{Array.from({ length: x.severity }, (_, i) => <Sign name="swords" key={i} />)}</td><td class={x.progress >= 0 ? 'good' : 'bad'}>{Math.round(x.progress)}</td><td>{s.player.command?.war === x.id ? <b>You</b> : 'a Roman governor'}</td></tr>)}
           </tbody></table>
