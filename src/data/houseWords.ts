@@ -48,6 +48,10 @@ export const KIN_DEAD: Record<'father' | 'mother' | 'brother', Swap[]> = {
   mother: [
     [/\bYour mother has let you know that\b/g, 'Your old nurse has let you know that'],
     [/\bYour mother has asked the bishop\b/g, 'Your old nurse has asked the bishop'],
+    [/\bYour mother has been writing letters\b/g, 'Your guardian has been writing letters'],
+    [/\bYour mother has talked of nothing else\b/g, 'Your guardian has talked of nothing else'],
+    [/\bYour mother has the list\. She keeps it in her head\b/g, 'Your old nurse has the list. She keeps it in her head'],
+    [/\bYour mother has told the neighbours\b/g, 'Your people have told the neighbours'],
   ],
   brother: [[/\bthat your brother's cloak wants mending\b/g, 'that your winter cloak wants mending']],
 };
