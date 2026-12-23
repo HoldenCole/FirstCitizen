@@ -11,6 +11,76 @@ export interface Source {
 }
 
 export const SOURCES: Record<string, Source> = {
+  // ——— What only one age could open with (R585) ———
+  aevi_medicus: { src: 'Pliny, Natural History 29.12–13', note: 'The Greek and his bad name are in Pliny; the carter is invented.' },
+  aevi_medicus_2: { src: 'Pliny, Natural History 29.12–13' },
+  aevi_vilicus: { src: 'Livy 21.17', note: 'The levy of 218 BC is in Livy; the bailiff is invented.' },
+  aevi_remus: { src: 'Polybius 1.21', note: 'Rowers had been taught on dry benches so in the first war; Numerius is invented.' },
+  aevi_aqua: { src: 'Frontinus, On Aqueducts 1.7', note: 'The water and the quarrel over the Books are history; Vibenna is not.' },
+  aevi_aqua_2: { src: 'Frontinus, On Aqueducts 2.75–76', note: 'He tells of such private pipes in a later age.' },
+  aevi_corinthus: { src: 'Velleius 1.13; Polybius 39.2', note: 'The clause in the contract is in Velleius; the bronze boy is invented.' },
+  aevi_aratrum: { src: 'Appian, Civil Wars 1.7; Plutarch, Tiberius Gracchus 8' },
+  aevi_octava: { src: 'Pliny, Natural History 33.46', note: 'He says that Drusus put in an eighth of bronze; the money-changer is invented.' },
+  aevi_obses: { src: 'Livy, Summaries 71; Appian, Civil Wars 1.38' },
+  aevi_obses_2: { src: 'Appian, Civil Wars 1.38', note: 'A Roman agent did see such a boy led through; this one is invented.' },
+  aevi_peregrinus: { src: 'Cicero, On Duties 3.47; Asconius 67C' },
+  aevi_creta: { src: 'Sallust, Catiline 21; Cicero, On Duties 2.84' },
+  aevi_pexus: { src: 'Cicero, Against Catiline 2.22–23', note: 'The combed young men are Cicero\'s; Lamia and his trunk are invented.' },
+  aevi_gladiator_2: { src: 'Sallust, Catiline 30' },
+  aevi_osculum: { src: 'Suetonius, Tiberius 34; Pliny, Natural History 26.2–3' },
+  aevi_hortus: { src: 'Tacitus, Annals 1.73', note: 'The man who was tried was called Falanius; this garden is invented.' },
+  aevi_sabbata: { src: 'Tacitus, Annals 2.85; Josephus, Antiquities 18.81–84' },
+  aevi_sabbata_2: { src: 'Tacitus, Annals 2.85; Suetonius, Tiberius 36' },
+  aevi_harena: { src: 'Suetonius, Nero 45' },
+  aevi_plausor: { src: 'Suetonius, Nero 20 and 23; Tacitus, Annals 14.15 and 16.5' },
+  aevi_pensio: { src: 'Suetonius, Nero 44' },
+  aevi_scalptor: { src: 'Suetonius, Domitian 23; Pliny, Panegyric 52', note: 'The Senate had the name cut out; Zosimus is invented.' },
+  aevi_delator_2: { src: 'Pliny, Panegyric 34–35' },
+  aevi_punctum: { src: 'Frontinus, On Aqueducts 2.115', note: 'The punctures under the paving are in his own book; Bassus is invented.' },
+  aevi_milesimus: { src: 'Historia Augusta, Gordians 33; Eutropius 9.3', note: 'The list of beasts may be made up; the lioness is.' },
+  aevi_milesimus_2: { src: 'Eusebius, Church History 6.41', note: 'He tells of such a mob at Alexandria; the lioness is invented.' },
+  aevi_coquus: { src: 'Papyri of AD 250, Wilcken, Chrestomathie 124–125', note: 'The words and the scars are from papers that survive.' },
+  aevi_numeria: { src: 'Cyprian, Letters 21', note: 'A woman turned back at the Three Fates so; this Numeria and her loom are invented.' },
+  aevi_numeria_2: { src: 'Cyprian, Letters 21 and 55' },
+  aevi_thermae: { src: 'The dedication of the baths, ILS 646', note: 'It says that the houses were bought up; Rufio is invented.' },
+  aevi_purpura: { src: 'Eutropius 9.26; Aurelius Victor 39' },
+  aevi_codices: { src: 'Augustine, Summary of the Conference with the Donatists 3.25; Optatus, Appendix 1' },
+  aevi_scholaris_2: { src: 'Zosimus 2.17; Aurelius Victor 40' },
+  aevi_amita: { src: 'Eusebius, Church History 8.17 and 9.9', note: 'The churches could own again; the aunt and her letter are invented.' },
+  aevi_nasus_2: { src: 'Heads of Maxentius cut again as Constantine, 312–315', note: 'Several survive.' },
+  aevi_elephas: { src: 'Polybius 1.39–40' },
+  aevi_sexennis: { src: 'Appian, Iberian Wars 78' },
+  aevi_furnus_2: { src: 'Appian, Civil Wars 1.39' },
+  aevi_mel: { src: 'Strabo 12.3.18; Pliny, Natural History 21.77', note: 'Three of Pompey\'s companies died so; Cassius is invented.' },
+  aevi_altera: { src: 'Tacitus, Annals 1.23', note: 'The centurion and his name are in Tacitus; Sabidius is invented.' },
+  aevi_imagines: { src: 'Tacitus, Histories 1.41 and 1.55' },
+  aevi_tuba: { src: 'Cassius Dio 67.7 and 68.9' },
+  aevi_capita: { src: 'The bronze tablet of Brigetio, FIRA I 93' },
+  aevi_poenulus: { src: 'Plautus, The Little Carthaginian, prologue and act 5', note: 'His Hanno came on the stage about thirty years later; this one is invented.' },
+  aevi_rasor: { src: 'Pliny, Natural History 7.211', note: 'Scipio\'s daily shave is in Pliny; Licinus and his father are invented.' },
+  aevi_bocchus: { src: 'Plutarch, Sulla 6', note: 'The gilded figures are history; Tubero and the clay one are not.' },
+  aevi_cerasus: { src: 'Pliny, Natural History 15.102', note: 'The cherry came with Lucullus; Naevia is invented.' },
+  aevi_vitrum: { src: 'Petronius 51; Pliny, Natural History 36.195; Cassius Dio 57.21', note: 'Pliny himself says that the tale is oftener told than sure.' },
+  aevi_vitrum_2: { src: 'Petronius 51; Pliny, Natural History 36.195; Cassius Dio 57.21' },
+  aevi_stagnum: { src: 'Suetonius, Nero 31; Martial, On the Shows 2' },
+  aevi_epigramma: { src: 'Martial 2.23 and 10.33', note: 'He will not tell who his Postumus is; Afer is invented.' },
+  aevi_aurelii: { src: 'Papyrus Giessen 40; Cassius Dio 78.9' },
+  aevi_lucerna_2: { src: 'Lactantius, Deaths of the Persecutors 44; Eusebius, Life of Constantine 1.31', note: 'The sign on the shields is history; Annia and her lamps are invented.' },
+  aevi_manes: { src: 'Augustine, Confessions 3.10; Collation of the Laws 15.3' },
+  // ——— Scenes that keep close to a writer (R585) ———
+  balneae_cenipeta: { src: 'Martial 12.82 and 2.14', note: 'Menogenes, the ball and the towel are Martial\'s, nearly line for line.' },
+  balneae_veteranus: { src: 'Historia Augusta, Hadrian 17', note: 'It is told of a veteran and the emperor Hadrian, and may be invented.' },
+  novicius_theft: { src: 'Polybius 6.33 and 6.37', note: 'The oath and the cudgel are in Polybius; the salt is invented.' },
+  novicius_rounds: { src: 'Polybius 6.35–37', note: 'The rider, the wooden tablet and the penalty are his.' },
+  novicius_vacatio: { src: 'Tacitus, Annals 1.17; Tacitus, Histories 1.46' },
+  prim_pondus: { src: 'Juvenal 10.100–102; Persius 1.129–130' },
+  prim_indicium: { src: 'Petronius 97; Digest 11.4' },
+  prim_imago: { src: 'Pliny, Natural History 35.8; Livy 8.40' },
+  lib_cena: { src: 'Pliny, Letters 2.6; Juvenal 5', note: 'The guest is invented; the two kinds of wine are not.' },
+  captatores: { src: 'Pliny, Letters 2.20; Horace, Satires 2.5' },
+  suff_tabella: { src: 'Pliny, Letters 4.25' },
+  suff_canvass: { src: 'Pliny, Letters 2.9' },
+  suff_tertia: { src: 'Pliny, Letters 6.19' },
   // ——— Later rounds ———
   discessio: { src: 'Pliny, Letters 8.14.19–20; Festus 174 and 314 L' },
   hg_tab_aloud: { src: 'Cicero, On the Laws 3.33–39; Livy, Summaries 54 (Oxyrhynchus)' },
@@ -631,7 +701,7 @@ export const SOURCES: Record<string, Source> = {
   circus_cheer: { src: 'Cicero, To Atticus 2.19.3' },
   circus_bishop: { src: 'Tertullian, On the Shows 4 and 7' },
   balneae_fur: { src: 'Digest 47.17' },
-  balneae_comitatus: { src: 'Martial 12.82' },
+  balneae_comitatus: { src: 'Ammianus 28.4.9' },
   balneae_strepitus: { src: 'Seneca, Letters 56' },
   balneae_mixta: { src: 'Historia Augusta, Hadrian 18' },
   balneae_hadrian: { src: 'Historia Augusta, Hadrian 17' },
@@ -643,6 +713,11 @@ export const SOURCES: Record<string, Source> = {
 
 /** The families, the longest start first. */
 const FAMILIES = Object.keys(SOURCES).filter((k) => k.endsWith('*')).map((k) => k.slice(0, -1)).sort((a, b) => b.length - a.length);
+
+/** The Historia Augusta: what a reader ought to know of it, said wherever it is cited, unless the note there says so itself. */
+export const HA_WARNING = 'The Historia Augusta is a late book, and often invents.';
+/** The note that is printed after a citation. */
+export const noteOf = (x: Source): string => [x.note, /Historia Augusta/.test(x.src) && !/may be (made up|invented)/.test(x.note ?? '') ? HA_WARNING : ''].filter(Boolean).join(' ');
 
 /** The source of a scene: its own, else that of the nearest family it belongs to. */
 export function sourceOf(id: string): Source | undefined {

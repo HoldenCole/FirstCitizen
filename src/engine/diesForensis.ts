@@ -6,6 +6,7 @@
 // won the freedom of a woman of Arretium); under the emperors a magistrate did. On equal votes the free side won. The three
 // women, their claimant and their witnesses are invented.
 // The day is shown on the stage as a trial (engine/stage.ts). What you did there comes back a year or so later.
+import { putOff, waits } from './primordiaState';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventOption } from './events';
 import * as fx from './effects';
@@ -37,7 +38,9 @@ export const PRICE = 600, LATER = 900;
 
 /** The first errand of all, once in the life of a house; the shape of the month's dice is left alone. */
 export function courtDay(s: GameState, patron: Person): boolean {
-  if (s.flags.dayCourt || patron.exiled || (s.flags.tiroTasks ?? 0) !== 1) return false;
+  const n = s.flags.tiroTasks ?? 0;
+  // where the start has kept it for later (R585), it is a later errand
+  if (s.flags.dayCourt || patron.exiled || n < 1 || (n > 1 && !putOff(s, 'court')) || waits(s, 'court')) return false;
   s.flags.dayCourt = 1;
   s.pending.push({ eventId: 'day_court', ctx: { pid: patron.id, k: Math.floor(steady(s.seed, s.playerId, 'court') * CASES.length), p: START } });
   return true;

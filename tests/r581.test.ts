@@ -19,7 +19,7 @@ describe('the first page of a life (R581)', () => {
         expect(text).not.toMatch(/undefined|NaN|\.\./);
         expect(text.split(/\s+/).length, `${sc.id} ${background}`).toBeLessThan(195);
         expect(text).toContain(TALK[sc.id]);
-        if (/rattle/.test(text)) foes++; else if (/chair/.test(text)) chairs++;
+        if (/they have sent a present/.test(text)) foes++; else if (/chair/.test(text)) chairs++;
         for (const i of [0, 1, 2]) { const g = make(); expect(String(resolveEvent(g, i))).toMatch(/[a-z]{3}.*\+/s); }
       }
     }

@@ -52,7 +52,7 @@ export const HIS_SFLAGS = [
   'lastWonWar', 'pythia', 'pythiaRead', 'pythiaSnap', 'pythiaLast', 'councilLast',
   'priceMan', 'priceHow', 'quotedDone', 'friendVotesWhy', 'ranAgainst', 'leaderOf', 'pact', 'amicusOf', 'boundMotion', 'boundTo', 'boundVote', 'tribuneWith', 'tribuneProv',
   'novicius', 'noviciusLegion', 'dies', 'diesAsked', 'orbisDid', 'orbisAt', 'orbisPuer', 'tutorFuit', 'tutorNomen', 'tutorHow', 'tutorDid', 'orbisCaesar', 'epistLecta', 'epistNova', 'libOwner',
-  'prim', 'primHold', // what his own life opened with, and what it kept for later (primordia.ts, R575)
+  'prim', 'primHold', 'aevi', 'aeviCaesar', // what his own life opened with, and what it kept for later (primordia.ts, R575)
   'soldierPatronFamily', 'proscribed', 'morbusCare', 'quaestorPost', 'prodigyPatron', 'lastWarProv', 'filiusAt', 'tiroMen', 'talkLast', 'coniOf', 'coniMan', 'coniMade', 'amicusDead', 'postLeft',
 ];
 /** Keys made of a prefix and an office, or (R537e) a list of texts he has read (told.ts); what he did in the great

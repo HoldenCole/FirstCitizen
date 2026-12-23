@@ -8,6 +8,7 @@
 // even gifts (Letters 5.13), and welcomed the praetor's edict that revived the rule (Letters 5.9). By the late
 // empire advocates were paid professionals with fees allowed, so the offers stop at AD 284.
 // Scene 1: after a case won, the grateful client offers a gift. Scene 2: years later, an accuser comes for the gifts.
+import { waits } from './primordiaState';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick, randInt } from './rng';
@@ -80,7 +81,7 @@ export function honorariumMonthly(s: GameState): void {
   const p = player(s);
   if (age(s, p) < MIN_AGE || stat(p, 'oratory') < MIN_ORATORY || s.princepsId === s.playerId) return;
   if (s.flags.honorAt !== undefined && now - s.flags.honorAt < COOLDOWN) return;
-  if (!chance(s, OFFER_CHANCE)) return;
+  if (waits(s, 'honorarium') || !chance(s, OFFER_CHANCE)) return;
   s.flags.honorAt = now;
   // from AD 47 the gift is always more than the lawful fee, or there would be nothing to hide
   const amt = randInt(s, s.year >= CAP_YEAR ? 30 : 15, 40) * 100 * (1 + 0.5 * Math.min(4, rankOf(s, p)));

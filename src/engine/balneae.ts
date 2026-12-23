@@ -29,6 +29,7 @@
 //   Alexandria (Paedagogus 3.5), the council of Laodicea (canon 30), Jerome (Letters 107.11).
 // The afternoon itself is the go_baths action (leisure.ts); this module is what can happen there, and a man who spends
 // his afternoons at the baths meets it more often.
+import { waits } from './primordiaState';
 import { figure, heldThrone } from './timeline';
 import { isFreedman } from './libertusState';
 import type { GameState, PendingEvent, Person, Property } from './types';
@@ -312,7 +313,7 @@ function chooseOpening(s: GameState, id: string, ways: number): number {
 
 function nextScene(s: GameState): { scene: Scene; ev: PendingEvent } | undefined {
   const last = s.sflags.balneaeLast;
-  const open = (list: Scene[]) => list.filter((sc) => sc.id !== last && !(sc.once && marked(s, sc.id)) && !resting(s, sc.id) && sc.ok(s));
+  const open = (list: Scene[]) => list.filter((sc) => sc.id !== last && !(sc.once && marked(s, sc.id)) && !resting(s, sc.id) && !waits(s, sc.id) && sc.ok(s));
   const due = open(FOLLOW_UPS)[0];
   const choices = due ? [] : open(SCENES);
   const scene = due ?? (choices.length ? pick(s, choices) : undefined);
@@ -345,7 +346,8 @@ export function balneaeMonthly(s: GameState): void {
 const EV: Record<string, EventDef> = {
   balneae_cenipeta: {
     id: 'balneae_cenipeta', image: '🍽', title: () => 'The Dinner-hunter',
-    text: (s, c) => `You cannot shake off ${N(s, c)} at the baths. Whichever one you choose, he is there before you. In the exercise yard he snatches at your ball with either hand, so that he can tell you he caught it for you; he fishes the slack ball out of the dust and brings it back, though he has bathed already and has his slippers on. He calls your towel whiter than snow, though it is dirtier than a baby's bib. While you comb ${age(s, player(s)) >= 40 ? 'the few hairs you have left' : 'your hair'}, he tells you that you have arranged the locks of Achilles. He fetches you a cup of the cloudy stuff from the bottom of the jar, and wipes the sweat off your forehead with his own hand. He praises everything and admires everything, and the whole hot room knows what he is waiting for: the word "Come!", and a dinner.`,
+    // the great baths, where one could choose, are Agrippa's and after (R585): before them it was one dark vault to a quarter
+    text: (s, c) => s.year < -20 ? `There is one bath in your part of ${cityOf(s)}: two rooms, a boiler and a window that a cat could not get through. ${N(s, c)} is always in it. He has no slave with him and no towel. He holds the door for you; he tells the others to move up. When you throw a ball in the yard it is he who runs for it, and he is not a young man. He has admired your sandals, and the way that you sneeze. Whatever you say, he looks round at the bench, to be sure that they have heard it. He has not dined, one understands, since the day before yesterday. He does not mention it. He asks what your cook is called.` : `You cannot shake off ${N(s, c)} at the baths. Whichever one you choose, he is there before you. In the exercise yard he snatches at your ball with either hand, so that he can tell you he caught it for you; he fishes the slack ball out of the dust and brings it back, though he has bathed already and has his slippers on. He calls your towel whiter than snow, though it is dirtier than a baby's bib. While you comb ${age(s, player(s)) >= 40 ? 'the few hairs you have left' : 'your hair'}, he tells you that you have arranged the locks of Achilles. He fetches you a cup of the cloudy stuff from the bottom of the jar, and wipes the sweat off your forehead with his own hand. He praises everything and admires everything, and the whole hot room knows what he is waiting for: the word "Come!", and a dinner.`,
     options: [
       { label: 'Give in: "Come to dinner, then."', hint: () => `−${DINNER} denarii (he eats like three men); he becomes your ears in the baths, and in a year or so he brings you something worth hearing`,
         blocked: (s) => (s.player.money < DINNER ? `You need ${DINNER} denarii` : null),

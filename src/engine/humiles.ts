@@ -89,7 +89,7 @@ export function humilesMonthly(s: GameState): void {
   // a freedman has a patron already
   if (s.flags.hum_patronus === undefined && !isFreedman(s) && !waits(s, 'hum_patronus')) { s.sflags.humPatronus = pick(PATRONS, seed(s)); return push('hum_patronus'); }
   if (s.flags.hum_sponsa === undefined && !waits(s, 'hum_sponsa') && a >= 18 && a <= 50) { const m = ownClassMatches(s, s.playerId)[0]; if (m) return push('hum_sponsa', { bride: m.person.id }); }
-  if (s.flags.hum_libertus === undefined && a <= 55) { s.sflags.humLibertus = householdName(s); return push('hum_libertus'); }
+  if (s.flags.hum_libertus === undefined && a <= 55 && !waits(s, 'hum_libertus')) { s.sflags.humLibertus = householdName(s); return push('hum_libertus'); }
   if (s.flags.hum_incendium === undefined && s.flags.humMan && now - s.flags.hum_patronus >= 24) return push('hum_incendium');
   if (s.flags.hum_debitum === undefined && s.flags.humDebt && now - s.flags.hum_libertus >= 18) return push('hum_debitum');
 }
