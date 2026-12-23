@@ -282,6 +282,20 @@ const PUER: ActionDef[] = [
 ];
 ACTIONS.push(...PUER);
 
+/** The emperor's young son whom nobody asked (engine/court.ts courtMonthly). He was told of it in one line of the day-book.
+ *  After Britannicus, kept in his room while another was carried to the camp (Tacitus, Annals 12.68-69). */
+const he = (s: GameState, c: Record<string, string | number>): Person => s.people[String(c.rival)];
+EVENTS.throne_passed = {
+  id: 'throne_passed', image: '👑', title: () => 'Nobody Has Asked You',
+  valid: (s, c) => !!he(s, c)?.alive && s.princepsId === String(c.rival),
+  text: (s, c) => `They have kept you in your room since the morning. Your tutor says that it is because of the crowd. He has read you the same page of Homer three times, and has not noticed.\n\nThen there is shouting from the direction of the Guard's camp, and it goes on for a long time, and it is a name, and it is not yours. The door opens in the end. ${shortName(he(s, c))} has come himself, which nobody had expected, with his cloak still on. He looks at you as a man looks at a dog that he has been told is friendly. "Well," he says. "What are we to do about you?"`,
+  options: [
+    { label: 'Kneel, and be the first in the palace to call him Caesar.', hint: () => 'His opinion +15; dignitas −4', effect: (s, c) => { addOpinion(he(s, c), 15, 'You knelt to him first'); return fx.join('He is so much relieved that he laughs. He picks you up off the floor himself and calls you his son, and tells them to bring you something to eat. You notice that the man who brings it tastes it first, and that he had not been told to', '(his opinion +15)', fx.dignitas(s, -4)); } },
+    { label: 'Tell him that he is wearing your house\'s ring.', hint: () => 'Dignitas +6; his opinion −15; stress +5', effect: (s, c) => { addOpinion(he(s, c), -15, 'You asked for the ring back'); return fx.join('Nobody in the doorway breathes. He turns it round on his finger once or twice. "So I am," he says, and goes on wearing it. By the evening all Rome has heard of it, and somebody has moved your bed to a room without a window', '(his opinion −15)', fx.dignitas(s, 6), fx.stress(s, 5)); } },
+    { label: 'Ask if you may finish the page.', hint: () => 'His opinion +5; stress −3', effect: (s, c) => { addOpinion(he(s, c), 5, 'You asked for nothing'); return fx.join('He thinks about it for longer than it deserves. "Yes," he says. "I should do that." The door is left open, after that, and there is a soldier in it. Your tutor finds the place. Achilles is still in his tent', '(his opinion +5)', fx.stress(s, -3)); } },
+  ],
+};
+
 /** The line for the page: how things stand with him. */
 export const puerGoals = (s: GameState): string[] => {
   const n = SCENES[s.flags.puer_n ?? 0], out: string[] = [];

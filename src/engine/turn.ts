@@ -544,9 +544,9 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
       p.properties = p.properties.filter((x) => x !== pr);
       p.money += val;
       const what = `${PROPERTY_TYPES[pr.type].name.toLowerCase()} for ${val.toLocaleString()} denarii`;
-      const lost = Math.min(5, pc.dignitas), told = `−${Math.round(lost)}`;
-      report.lines.push(debtor === 'caesar' ? `The privy purse is empty and there are the soldiers to pay: you put your ${what} under the hammer. Nobody bids against the man who buys it (dignitas ${told}).`
-        : debtor === 'ward' ? `The creditors are at your guardian's door. He sells your ${what}, and tells you after (dignitas ${told}).` : `Your creditors force the sale of your ${what} (dignitas ${told}).`);
+      const lost = Math.min(5, pc.dignitas), told = Math.round(lost) > 0 ? ` (dignitas −${Math.round(lost)})` : '';
+      report.lines.push(debtor === 'caesar' ? `The privy purse is empty and there are the soldiers to pay: you put your ${what} under the hammer. Nobody bids against the man who buys it${told}.`
+        : debtor === 'ward' ? `The creditors are at your guardian's door. He sells your ${what}, and tells you after${told}.` : `Your creditors force the sale of your ${what}${told}.`);
       pc.dignitas -= lost;
     } else if (p.money < -20_000 - rankOf(s, pc) * 20_000) {
       // Bankruptcy: creditors seize what they can; a bankrupt cannot remain a senator.

@@ -74,7 +74,7 @@ export function courtMonthly(s: GameState): void {
     delete s.sflags.groomedHeir;
     // the dead man's last hour and his funeral come first: only then is it told who reigns (R554)
     const rival = rand(s) < p ? undefined : throneClaimant(s, false); // the man history made emperor about now if he lives, else the first general of the day (era.ts)
-    if (rival && isWard(s)) npcTakesPurple(s, rival, `${shortName(rival)} is acclaimed Princeps. Nobody asked the boy ${shortName(pc)}, and nobody hurt him.`); // no child leads a war for it
+    if (rival && isWard(s)) { npcTakesPurple(s, rival, `${shortName(rival)} is acclaimed Princeps. Nobody asked the boy ${shortName(pc)}, and nobody hurt him.`); if (s.princepsId === rival.id) afterTheDead(s, [{ eventId: 'throne_passed', ctx: { rival: rival.id } }]); } // no child leads a war for it
     else if (rival) afterTheDead(s, [{ eventId: 'purple_contested', ctx: { rival: rival.id, p: Math.round(p * 100), dead: pr.id } }]);
     else { claimPurple(s); inherits(s, pr, Math.round(p * 100)); }
     return;
