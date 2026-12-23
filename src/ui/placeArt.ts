@@ -292,6 +292,7 @@ const prison: Draw = (v) => {
   return o + guard(1010, 236, 0.98, v.year, true) + cit({ cloth: 'toga2', arm: 'fold' }, 930, 238, 0.96, true);
 };
 
+export { bedAt, cart, flats, lying, recline, tentAt };
 /** The plates that are the page strips themselves. */
 const STRIP: Partial<Record<PlaceId, PageScene>> = { porch: 'house', forum: 'city', curia: 'senate', temple: 'altar', farm: 'farm', harbour: 'sea', tomb: 'tombs', atrium: 'hearth' };
 const DRAW: Partial<Record<PlaceId, Draw>> = { atrium, garden, study, dinner, sickroom, nursery, street, court, campus, baths, circus, arena, theatre, school, church, palace, hall, road, ship, town, camp, tent, prison, ...MORE };

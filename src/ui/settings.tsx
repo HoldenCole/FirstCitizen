@@ -115,7 +115,7 @@ export function SettingsWindow({ onClose }: { onClose: () => void }) {
       </div>
       <table class="set-table"><tbody>
           <tr>
-            <th>Actions, decisions and the Senate<div class="small muted">Training, pleading a case, a speech, a betrothal…</div></th>
+            <th>Actions, decisions and the Senate<div class="small muted">Training, pleading a case, a speech, a betrothal… What you do on the page of actions is answered there, under its own line, where a note is asked for.</div></th>
             <td><Seg value={p.results} opts={MODES} onPick={(v) => set({ results: v })} /></td>
           </tr>
           <tr>

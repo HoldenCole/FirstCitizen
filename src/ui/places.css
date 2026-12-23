@@ -4,3 +4,102 @@
 .forum-view .fa-place:hover > g, .forum-view .fa-place:focus > g { filter: brightness(1.1) saturate(1.25); }
 .forum-view .fa-place:hover > rect:last-child, .forum-view .fa-place:focus > rect:last-child { stroke: var(--rubric); stroke-width: 2; }
 .forum-view .forum-art .fa-name { font-size: 20px; letter-spacing: 3px; stroke: var(--ts-stone); stroke-width: 7px; }
+
+/* ——— an event on a wide screen: the place down the left side of the window, as tall as the window stands (ui/placeTall.ts) ——— */
+.ev-side { position: sticky; top: 0; z-index: 3; height: 0; width: var(--side); margin-left: calc(-1 * var(--side)); }
+.ev-tall { height: var(--box, 38rem); overflow: hidden; background: var(--ts-low); border-right: 1px solid var(--rule); }
+.ev-tall svg { display: block; width: 100%; height: 100%; }
+.modal.modal-event:has(> .ev-side), .modal.modal-event:has(> .ev-side):has(.opts):not(.modal-stage) { --side: 380px; padding-left: var(--side); max-width: calc(var(--side) + 54rem); min-height: min(620px, 84vh); }
+.modal.modal-event.broad:has(> .ev-side), .modal.modal-event.broad:has(> .ev-side):has(.opts):not(.modal-stage) { --side: 300px; max-width: calc(var(--side) + 72rem); }
+@media (min-width: 1600px) {
+  .modal.modal-event:has(> .ev-side), .modal.modal-event:has(> .ev-side):has(.opts):not(.modal-stage) { --side: 480px; max-width: calc(var(--side) + 58rem); min-height: min(720px, 84vh); }
+  .modal.modal-event.broad:has(> .ev-side), .modal.modal-event.broad:has(> .ev-side):has(.opts):not(.modal-stage) { --side: 440px; max-width: calc(var(--side) + 76rem); }
+}
+.ev-side ~ .ev-top .ev-titles { padding-top: 24px; }
+.ev-side ~ .ev-top .ev-cast { top: 24px; }
+.ev-side ~ .ev-top .has-cast .ev-titles { min-height: 148px; }
+/* on a phone it stays across the head, tall enough to be looked at */
+@media (max-width: 720px) { .ev-band { height: var(--band, 172px); } .ev-cast { top: calc(var(--band, 172px) - 58px); } }
+.ev-side ~ .oc-foot { text-align: left; padding: 14px 0 20px; }
+
+/* ——— the page of a person (ui/character.tsx): the portrait and what goes under it on the left, the telling on the right ——— */
+.modal.modal-who { max-width: 62rem; width: 100%; padding: 26px 34px 28px; }
+.who-page { display: grid; grid-template-columns: 240px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 40px; align-items: start; } .who-side { grid-row: 1 / 3; }
+.who-side > .portrait { cursor: default; margin-bottom: 10px; }
+.modal .who-head h2 { text-align: left; font-size: 1.75rem; line-height: 1.12; margin: 0 40px 6px 0; padding: 0; }
+.who-main p, .who-head p { margin: 0 0 7px; max-width: 44rem; } .who-page .who-is { font-size: 1.09rem; line-height: 1.45; }
+.who-op b { font-family: var(--head); font-size: 1.7rem; font-weight: 400; margin-right: 8px; font-variant-numeric: lining-nums; }
+.who-part { border-top: 1px solid var(--rule); padding-top: 11px; margin-top: 14px; }
+.who-part h3, .who-do h3 { font-size: 1.15rem; margin: 0 0 6px; }
+.who-mem, .who-days { list-style: none; margin: 0 0 9px; padding: 0; line-height: 1.4; }
+.who-mem li, .who-days li { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr) auto; column-gap: 10px; padding: 3px 0; align-items: baseline; }
+.who-mem i, .who-days i { color: var(--ink-2); font-variant-numeric: lining-nums; } .who-mem b { font-variant-numeric: lining-nums tabular-nums; }
+.who-mem .past { color: var(--ink-2); font-style: italic; } .who-days .crisis i { color: var(--rubric); }
+.who-near { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0 20px; margin-bottom: 8px; }
+.who-kin { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 14px; margin: 0; } .who-kin dt { color: var(--ink-2); font-style: italic; } .who-kin dd { margin: 0; }
+.who-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0 30px; margin: 0 0 8px; } .who-stats div { display: flex; justify-content: space-between; border-bottom: 1px dotted var(--rule); padding: 3px 0; } .who-stats dt { margin: 0; } .who-stats dd { margin: 0; font-weight: 600; font-variant-numeric: lining-nums; }
+.who-traits { font-style: italic; }
+.who-main .ov-fold { margin-top: 12px; }
+.who-do { margin-top: 12px; } .who-do p { margin: 0 0 4px; }
+.who-act { all: unset; box-sizing: border-box; display: flex; justify-content: space-between; gap: 10px; align-items: baseline; width: 100%; padding: 8px 0; border-bottom: 1px solid var(--rule); cursor: pointer; line-height: 1.3; color: var(--lapis); }
+.who-act:hover { color: var(--rubric); } .who-act b { font-variant-numeric: lining-nums; }
+.who-shut { margin-top: 8px; font-size: 0.92rem; } .who-shut summary { cursor: pointer; color: var(--ink-2); font-style: italic; padding: 4px 0; } .who-shut p { margin: 4px 0 8px; } .who-shut p span { display: block; color: var(--ink-2); font-style: italic; }
+.who-ladder { position: relative; margin-top: 14px; } .who-ladder svg { position: absolute; left: 0; top: 0; } .who-ladder ul { list-style: none; margin: 0; padding: 0; }
+.who-ladder li { position: absolute; left: 96px; right: 0; line-height: 1.2; height: 40px; display: flex; flex-direction: column; justify-content: center; color: var(--ink-2); font-size: 0.95rem; } .who-ladder .held { color: var(--ink); font-weight: 600; } .who-ladder li span { font-weight: 400; font-style: italic; color: var(--ink-2); font-size: 0.88rem; }
+@media (max-width: 720px) {
+  .modal.modal-who { padding: 16px 16px 22px; } .who-page { display: flex; flex-direction: column; align-items: stretch; } .who-head { order: -1; }
+  .modal .who-head h2 { font-size: 1.45rem; } .who-side { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 14px; justify-items: start; align-items: start; } .who-side > .portrait { width: max-content; } .who-side > .who-do { grid-column: 1 / -1; width: 100%; }
+  .who-side > .who-ladder { grid-column: 1 / -1; width: 100%; }
+  .who-side .portrait.face.big canvas { width: 136px !important; height: 163px !important; }
+}
+
+/* ——— pages that are one large thing: the map, the tree, the chamber have the middle of the window to themselves ——— */
+@media (min-width: 1101px) { .body.no-rail { grid-template-columns: 200px 1fr; } }
+@media (min-width: 1101px) and (max-width: 1440px) { .body.no-rail { grid-template-columns: 180px 1fr; } }
+.no-rail .page-band { max-width: none; width: auto; aspect-ratio: auto; height: min(18.5vh, 200px); }
+.world-room { margin-bottom: 14px; }
+@media (min-width: 1000px) {
+  /* the whole map, as tall as the window lets it be, and beside it the people picked on it */
+  .world-room { --map-h: max(380px, calc(100vh - 262px)); display: grid; grid-template-columns: min(calc(var(--map-h) * 1.297), 72%) minmax(0, 1fr); column-gap: 30px; align-items: start; }
+  .worldmap:not(.full) .map-frame:not(.near) > svg, .worldmap:not(.full) .map-frame:not(.near) > svg.known { max-height: var(--map-h); }
+  .world-room > .world-card { max-height: calc(100vh - 176px); overflow-y: auto; } .world-card > .card { border-top: 0; padding-top: 0; }
+  .world-room > .world-year { grid-column: 1 / -1; }
+  .world-grid > div:first-child { position: static; max-height: none; overflow: visible; }
+}
+.world-room .world-year-item .t { display: inline; overflow: visible; } .world-room .world-year-item, .world-room .world-year-item.house { border: 0; background: none; padding: 4px 0; } .world-room .world-year { gap: 4px 28px; }
+.stemma-box { height: max(420px, calc(100vh - 236px)); max-height: none; display: grid; place-content: safe center; }
+@media (max-width: 720px) { .stemma-box { height: 62vh; } }
+/* the chamber, as large as the window leaves it; with a motion before the House, the motion beside it */
+.house-seats { border-top: 0; padding-top: 0; } .house-seats .curia > svg { max-width: min(100%, calc((100vh - 330px) * 1.81)); min-width: min(100%, 560px); }
+@media (min-width: 1200px) {
+  .house.has-motion { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); column-gap: 36px; align-items: start; }
+  .house.has-motion > .house-seats { position: sticky; top: 0; }
+}
+@media (max-width: 1199px) { .house { display: flex; flex-direction: column; } .house.has-motion > .house-seats { order: 2; } }
+/* what an action asks is one line, its reason under it at the left; the price and the odds stand at the right only where there are any */
+@container (max-width: 43rem) {
+  .act-row, .act-group .act-row { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .act-row .act-name { grid-column: 1; grid-row: 1; text-wrap: wrap; } .act-row:not(:has(.act-cost > i, .act-odds:not(:empty))) .act-name { grid-column: 1 / -1; }
+  .act-row .act-why, .act-row:not(:has(.act-cost > i)) .act-why { grid-column: 1 / -1; grid-row: 2; justify-self: start; text-align: left; }
+  .act-row .act-odds:empty { display: none; } .act-row:has(.act-odds:empty) .act-cost { grid-column: 2 / -1; }
+}
+/* the answer to an action, under its own row */
+.act-done { border-bottom: 1px solid var(--rule); break-inside: avoid; } .act-done > .act-row { border-bottom: 0; } .act-done .act-name { color: var(--rubric); }
+.act-was { margin: 0; padding: 7px 0 0; font-weight: 600; color: var(--rubric); }
+.act-said { padding: 0 6px 12px 0; } .act-said .oc { margin: 0; font-size: 1.05rem; } .act-said .oc p { margin-bottom: 0.4em; } .act-said .oc-facts { border-top: 0; margin-top: 0; padding-top: 2px; }
+html:not([data-still]) .act-said { animation: said-in 0.35s ease-out; } @keyframes said-in { from { opacity: 0; transform: translateY(-6px); } }
+.act-group > .act-more { display: block; margin-left: 23px; width: auto; border-bottom: 0; padding-bottom: 14px; margin-top: -10px; } @media (max-width: 720px) { .act-group > .act-more { margin-left: 0; } }
+/* the picture of a birth, on the page where it is chosen */
+.birth-tall { display: none; } .birth-wide { height: 104px; margin-bottom: 12px; border-bottom: 1px solid var(--rule); overflow: hidden; } .birth-scene svg { display: block; width: 100%; height: 100%; }
+@media (min-width: 1000px) {
+  .ng-birth { position: relative; padding-right: 268px; min-height: min(560px, calc(100vh - 250px)); }
+  .birth-scene { position: absolute; inset: 0 0 0 auto; width: 236px; } .birth-tall { display: block; height: 100%; overflow: hidden; } .birth-wide { display: none; }
+}
+/* the names beside the faces of a full scene: two lines at the most, and what he is on a line of its own */
+.st-name { text-wrap: balance; } .st-name span { white-space: nowrap; }
+@media (min-width: 721px) { .st-person { width: auto; max-width: 9.4rem; } .st:not(.st-election) .st-person { max-width: 100%; } }
+/* in an election the chief rival stands alone against you, and both have their names; the board has the rest */
+@media (min-width: 721px) {
+  .st-election .st-us .st-name { display: block; } .st-election .st-them .st-person:nth-child(n+2) { display: none; }
+  .st-election .st-side { gap: 8px; } .st-election .st-person { max-width: 11rem; }
+}

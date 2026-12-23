@@ -1091,13 +1091,13 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
     document.addEventListener('keydown', key, true);
     return () => document.removeEventListener('keydown', key, true);
   }, [full]);
-  // in the page, Closer opens a frame that scrolls. In the window the map fills the width; the wheel brings it nearer
-  // or shows the whole of it, about the place pointed at, and a drag moves it
+  // in the page, Closer opens a frame that scrolls. In the window the whole map stands; the wheel brings it nearer
+  // and back, about the place pointed at, and a drag moves it
   useEffect(() => {
     const f = frameBox.current, svg = f?.querySelector<SVGSVGElement>(':scope > svg'); if (!f || !svg) return;
     if (!full) { if (near) { f.scrollLeft = (f.scrollWidth - f.clientWidth) * 0.42; f.scrollTop = (f.scrollHeight - f.clientHeight) * 0.45; } return; }
     const box = svg.viewBox.baseVal, shape = box.height / box.width, whole = Math.min(1, f.clientHeight / (f.clientWidth * shape));
-    let k = window.innerWidth < 721 ? 0 : near ? 1.8 : 1;
+    let k = window.innerWidth < 721 ? 0 : near ? 1.8 : whole; // it opens on the whole of it, Egypt and all
     if (!k) { // on a phone the finger does the rest
       svg.style.minWidth = '0'; svg.style.height = 'auto'; svg.style.width = near ? `${Math.round(Math.max(1400, f.clientHeight / shape))}px` : '100%';
       if (near) { f.scrollLeft = (f.scrollWidth - f.clientWidth) * 0.42; f.scrollTop = (f.scrollHeight - f.clientHeight) * 0.4; }

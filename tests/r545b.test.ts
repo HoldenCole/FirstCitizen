@@ -181,6 +181,7 @@ describe('the head of the page, the tour and the large capital', () => {
   });
   it('stands before every long opening, whatever its first word', () => {
     const more = ' man you have not seen for ten years stands in your doorway with a boy at his side, and neither of them says anything at all.';
-    for (const w of ['A', 'M. Tullius, a', '“Consul,” the', '313 men and one', 'The']) expect(opensLarge(w + more)).toBe(true);
+    for (const w of ['A', '“Consul,” the', '313 men and one', 'The']) expect(opensLarge(w + more)).toBe(true);
+    expect(opensLarge('M. Tullius, a' + more)).toBe(false); // since R589: no capital stands over a first name cut short
   });
 });

@@ -55,7 +55,7 @@ export function Face({ p, s, w, close, style }: { p: Person; s: GameState; w: nu
       c.width = Math.round(w * k); c.height = Math.round(h * k);
       const x = c.getContext('2d')!;
       x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
-      if (close) x.drawImage(img, 45, 12, 215, 258, 0, 0, c.width, c.height); else x.drawImage(img, 0, 0, W, H, 0, 0, c.width, c.height);
+      if (close) x.drawImage(img, 45, 12, 215, 258, 0, 0, c.width, c.height); else x.drawImage(img, 0, 0, W - 3, H, 0, 0, c.width, c.height);
     });
     return () => { on = false; };
   }, [key, w, close, engraved]);
@@ -67,14 +67,14 @@ export function Face({ p, s, w, close, style }: { p: Person; s: GameState; w: nu
 /** Whether people are shown as painted faces now, or as coins. */
 export const facesShown = (): boolean => castReady && store.prefs.portraits !== 'coin';
 
-export function Portrait({ p, s, big, tiny, style }: { p: Person; s: GameState; big?: boolean; tiny?: boolean; style?: 'cast' | 'paint' | 'coin' }) {
+export function Portrait({ p, s, big, tiny, wide, style }: { p: Person; s: GameState; big?: boolean; tiny?: boolean; /** a large one's width, where it is to be larger still */ wide?: number; style?: 'cast' | 'paint' | 'coin' }) {
   const size = `${big ? 'big' : tiny ? 'tiny' : ''} ${p.gender === 'f' ? 'f' : ''} ${p.alive ? '' : 'dead'}`;
   const open = { title: `${fullName(p)}, ${age(s, p)}: click for details`, onClick: (e: Event) => { e.stopPropagation(); store.showPerson(p.id); },
     // the large one stands alone, with no name beside it that opens the same page
     ...(big ? { role: 'button' as const, tabIndex: 0, onKeyDown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); store.showPerson(p.id); } } } : {}) };
   const sp = coinSpec(s, p);
   if (!castReady || (style ?? store.prefs.portraits) === 'coin') return <div class={`portrait coin clickable ${size}`} {...open} dangerouslySetInnerHTML={{ __html: coinSvg(sp, big ? 132 : 56) }} />;
-  return <div class={`portrait face ${sp.metal} clickable ${size}`} {...open}><Face p={p} s={s} w={big ? 150 : tiny ? 44 : 76} close={!big} style={style} /></div>;
+  return <div class={`portrait face ${sp.metal} clickable ${size}`} {...open}><Face p={p} s={s} w={big ? wide ?? 150 : tiny ? 44 : 76} close={!big} style={style} /></div>;
 }
 
 export function Traits({ p }: { p: Person }) {
@@ -89,7 +89,7 @@ export function Traits({ p }: { p: Person }) {
   );
 }
 
-export function Modal({ children, onClose, wide, size }: { children: ComponentChildren; onClose?: () => void; wide?: boolean; size?: 'map' | 'stage' | 'event' | 'picker' }) {
+export function Modal({ children, onClose, wide, size }: { children: ComponentChildren; onClose?: () => void; wide?: boolean; size?: 'map' | 'stage' | 'event' | 'picker' | 'who' }) {
   const box = useRef<HTMLDivElement>(null);
   // a long window says that it goes on, and lets go of its choices when they would fill it (styles.css .opts)
   const [more, setMore] = useState(false);
@@ -97,6 +97,7 @@ export function Modal({ children, onClose, wide, size }: { children: ComponentCh
     const el = box.current;
     if (!el) return;
     const look = (e?: unknown) => {
+      el.style.setProperty('--box', `${el.clientHeight}px`); // how tall the picture at the side of an event stands
       const opts = el.querySelector<HTMLElement>(':scope > .opts');
       // the note on the source stands under the answers: it is no reason to move them, and may lie below the fold
       const source = opts && el.querySelector<HTMLElement>(':scope > .ev-source'), under = source ? source.offsetHeight + 16 : 0;
@@ -105,21 +106,21 @@ export function Modal({ children, onClose, wide, size }: { children: ComponentCh
         const at = el.scrollTop;
         opts.classList.remove('pinned');
         // a picture gives up some of its height before the text loses a line, where that is enough
-        const band = el.querySelector<HTMLElement>('.ev-band');
-        if (band) {
+        const band = el.querySelector<HTMLElement>('.ev-band'), tall = !band && el.querySelector<HTMLElement>(':scope > .ev-side');
+        if (band || tall) {
           el.style.removeProperty('--band');
           el.classList.remove('tight', 'broad');
           if (source) source.style.display = 'none';
-          const least = el.querySelector('.ev-cast') ? 84 : 60; let room = band.offsetHeight - least; let over = el.scrollHeight - el.clientHeight;
+          const least = el.querySelector('.ev-cast') ? 84 : 60; const spare = () => (band ? band.offsetHeight - least : 0); let room = spare(); let over = el.scrollHeight - el.clientHeight;
           if (over > room && over <= room + 34) { el.classList.add('tight'); over = el.scrollHeight - el.clientHeight; if (over > room) el.classList.remove('tight'); }
           // still too long, on a wide screen: the answers stand beside the telling
-          if (over > room && innerWidth >= 1100) { el.classList.add('broad'); room = band.offsetHeight - least; over = el.scrollHeight - el.clientHeight; if (over > room + 60) el.classList.remove('broad'); }
+          if (over > room && innerWidth >= 1100) { el.classList.add('broad'); room = spare(); over = el.scrollHeight - el.clientHeight; if (over > room + 60) el.classList.remove('broad'); }
           if (source) { const bare = over; source.style.display = ''; over = el.scrollHeight - el.clientHeight; if (over > room) over = bare; }
-          if (over > 0 && over <= room) el.style.setProperty('--band', `${band.offsetHeight - Math.ceil(over) - 1}px`);
+          if (band && over > 0 && over <= room) el.style.setProperty('--band', `${band.offsetHeight - Math.ceil(over) - 1}px`);
         }
         const pin = opts.offsetHeight < innerHeight * 0.42 && el.scrollHeight - under > el.clientHeight + 4
           // and only where enough of the telling is left to read above them, under the picture of the place
-          && el.clientHeight - opts.offsetHeight - (el.querySelector<HTMLElement>('.ev-head')?.offsetHeight ?? 0) > 150;
+          && el.clientHeight - opts.offsetHeight - (el.querySelector<HTMLElement>('.ev-head')?.offsetHeight ?? 0) > (tall ? 90 : 150);
         opts.classList.toggle('pinned', pin);
         if (el.scrollTop !== at) el.scrollTop = at;
       }
@@ -344,10 +345,11 @@ export function Marked({ text }: { text: string }) {
 /** An event's text as paragraphs: the first opens with a drop capital; a paragraph that is all speech is set apart. */
 /** a date at the head of a scene ("63 BC. You are sixteen…"): set above the text, so the drop capital falls on a word */
 const DATELINE = /^(\d+ BC|AD \d+)\.\s+/;
-/** Every scene with lines enough to stand beside it opens with a large capital, whatever its first word is ("A", "M. Tullius",
- *  a quotation, a number): it stands two lines high, so a text of a line or two has none. */
-export const opensLarge = (p: string): boolean => p.length >= 110;
-const FIRST_NUMBER = /^(?:\d[\d,]*|[A-Z][a-z]{0,2}\.(?= [A-Z]))/; // "313", or a first name cut short: "P. Cornelius"
+/** Every scene with lines enough to stand beside it opens with a large capital, whatever its first word is ("A",
+ *  a quotation, a number) but a first name cut short: it stands two lines high, so a text of a line or two has none. */
+export const opensLarge = (p: string): boolean => p.length >= 110 && !CUT_SHORT.test(p);
+const FIRST_NUMBER = /^\d[\d,]*/; // "313"
+const CUT_SHORT = /^[A-Z][a-z]{0,2}['’]?\. ?[A-Z]/; // a first name cut short, "M. Porcius", "M'. Aquillius": no capital can stand over it
 
 /** An event's text in paragraphs; with the year, its Roman words are glossed (ui/lexicon.tsx), each once per scene. */
 /** `dated`: the date already stands over the text, so the text need not open with it. */
@@ -360,7 +362,7 @@ export function EventText({ text, year, dated }: { text: string; year?: number; 
     <div class="text ev-text">
       {date && date[1] !== dated ? <div class="ev-dateline">{date[1]}</div> : null}
       {paras.map((p, i) => <p key={i} class={`${i === 0 && opensLarge(p) ? (FIRST_NUMBER.test(p) ? 'lede lede-n' : 'lede') : ''} ${/^["“]/.test(p) && /["”]$/.test(p) ? 'speech' : ''}`}>{(() => {
-        const num = i === 0 && opensLarge(p) ? FIRST_NUMBER.exec(p)?.[0] : undefined, rest = num ? p.slice(num.length) : p; // a figure or a "P." is one large sign, not its first character
+        const num = i === 0 && opensLarge(p) ? FIRST_NUMBER.exec(p)?.[0] : undefined, rest = num ? p.slice(num.length) : p; // a figure is one large sign, not its first character
         return <>{num && <span class="lede-num">{num}</span>}{year === undefined ? rest : <Lexed text={rest} year={year} seen={seen} />}</>;
       })()}</p>)}
     </div>

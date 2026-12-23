@@ -117,6 +117,10 @@ export const noteTime = (text: string, secs: number): number => (secs > 0 ? secs
 /** A question put in the game's own window (ui/windows.tsx). */
 export interface Question { title: string; text: string; yes: string; /** the yes destroys something for good */ grave?: boolean; no?: string; run: () => void; alt?: { label: string; run: () => void } }
 
+/** What an action came to, and the row it was taken from: its list, and its place there. */
+export interface Deed { id: string; title: string; text: string; list: string; at: number; mk: string }
+export const deedMonth = (s: GameState): string => `${s.seed}:${s.year * 12 + s.month}`;
+
 class Store {
   game?: GameState;
   /** counts the games opened, so that a new one starts with every window of the old one shut */
@@ -242,6 +246,17 @@ class Store {
       return;
     }
     this.note(text, title);
+  }
+  /** What the last thing done on the page of actions came to: it is read in that action's own row till the month ends
+   *  (ui/panels.tsx). Not saved: the log has it. */
+  deed?: Deed;
+  /** The answer to an action taken on its own page. Under its row, where a note would have come; a long one that is to open a
+   *  window still does, and what brings a matter to the door is read at the head of the matter. `late`: a scene comes first. */
+  answerIn(d: Omit<Deed, 'mk'>, late = false) {
+    const s = this.game, note = this.prefs.results === 'note' && (late || !(this.prefs.longAsWindow && isLongResult(d.text)));
+    if (!s || !d.text || !note || (!late && s.pending.length)) { this.deed = undefined; if (late) this.after(d.title, d.text); else this.report(d.title, d.text); return; }
+    if (!late) this.onResult?.(d.text);
+    this.deed = { ...d, mk: deedMonth(s) };
   }
   /** What an action was worth, kept for the corner until the scene it opened is over. */
   after(title: string, text: string) { if (text && this.prefs.results !== 'quiet') this.note(text, title); }

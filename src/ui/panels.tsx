@@ -20,11 +20,12 @@ import { LogItem } from './logItem';
 import { MonthLog } from './rail';
 import { counsel, foundFeet, isNew, keepOpen, loadOpen, loadSeen, markSeen, showAll, waitFor } from './counsel';
 import { Intro } from './intros';
-import { Fragment } from 'preact';
-import { useCallback, useMemo, useState } from 'preact/hooks';
+import { Fragment, type ComponentChildren } from 'preact';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Popover } from './floating';
 import type { GameState, Property } from '../engine/types';
-import { type Tab, store } from './store';
+import { type Tab, deedMonth, store } from './store';
+import { Outcome } from './eventWindow';
 import { Sign, propertySign } from './signs';
 import { Fold, Bar, Tilt, Meter, Picker, Portrait, Section, Traits, oddsClass, pct } from './common';
 import { ACTIONS, actionBlocked, actionDesc, actionName, actionShown, performAction, declareCandidacy, withdrawCandidacy, buyProperty, canBuyProperty, sellProperty, repairProperty, repairCost, type ActionCategory, type ActionDef } from '../engine/actions';
@@ -410,13 +411,15 @@ const done: { mk: string; id: string; arg?: string }[] = [];
 const monthKey = (s: GameState, back = 0) => { const m = s.year * 12 + s.month - back; return `${s.seed}:${m}`; };
 const lastMonth = (s: GameState) => done.filter((d) => d.mk === monthKey(s, 1));
 
-export function runAction(s: GameState, a: ActionDef, arg?: string) {
+/** `from`: the row it was taken from, on the page of actions; the answer is then read there. */
+export function runAction(s: GameState, a: ActionDef, arg?: string, from?: { list: string; at: number }) {
   const before = s.player.actionsLeft;
   const text = performAction(s, a.id, arg);
   if (s.player.actionsLeft < before) { done.push({ mk: monthKey(s), id: a.id, arg }); if (done.length > 40) done.splice(0, done.length - 40); }
   // what you did opens a talk: the talk is the answer, and the line about the month stays in the log
   // a talk follows it: the scene comes first, and what the hour was worth is read when the talk is over
-  if (s.pending.some((e) => EVENTS[e.eventId]?.goesOn)) store.after(actionName(s, a), text); else store.report(actionName(s, a), text);
+  const late = s.pending.some((e) => EVENTS[e.eventId]?.goesOn), title = actionName(s, a);
+  if (from) store.answerIn({ id: a.id, title, text, ...from }, late); else if (late) store.after(title, text); else store.report(title, text);
   store.commit();
 }
 
@@ -433,7 +436,7 @@ function repeatLastMonth(s: GameState) {
     if (s.player.actionsLeft < before) done.push({ mk: monthKey(s), id: a.id, arg: d.arg });
     parts.push(`${actionName(s, a)}: ${text}`);
   }
-  store.report('Last month again', parts.join('\n\n') || 'Nothing from last month can be done again now.');
+  store.answerIn({ id: '', title: 'Last month again', text: parts.join('\n\n') || 'Nothing from last month can be done again now.', list: 'best', at: 0 });
   store.commit();
 }
 
@@ -485,11 +488,31 @@ function ActionRow({ s, a, why, fresh, best, sel, pick }: { s: GameState; a: Act
   );
 }
 
+/** the answer already brought into sight: coming back to the page does not move it again */
+let shownDeed: typeof store.deed;
+/** A list of rows with the answer to the last action in it: under its row, which keeps its place in the list; where the action is
+ *  no longer open its name stands there alone. */
+function ActList({ s, list, rows, best, row }: { s: GameState; list: string; rows: ActionDef[]; best?: boolean; row: (a: ActionDef) => ComponentChildren }) {
+  const d = store.deed?.list === list && store.deed.mk === deedMonth(s) ? store.deed : undefined, at = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (d && d !== shownDeed) { shownDeed = d; at.current?.scrollIntoView({ block: 'nearest' }); } }, [d]);
+  const own = d && rows.find((a) => a.id === d.id), rest = own ? rows.filter((a) => a !== own) : rows, i = d ? Math.min(d.at, rest.length) : rest.length;
+  return (
+    <div class={`act-list ${best ? 'act-best' : ''}`}>
+      {rest.slice(0, i).map(row)}
+      {d && <div class="act-done" key="done" ref={at}>
+        {own ? row(own) : <p class="act-was">{d.title}</p>}
+        <div class="act-said" role="status"><Outcome s={s} text={d.text} /></div>
+      </div>}
+      {rest.slice(i).map(row)}
+    </div>
+  );
+}
+
 export function Actions({ s }: { s: GameState }) {
   const [picking, setPicking] = useState<ActionDef | null>(null);
   const [openLocked, setOpenLocked] = useState<Record<string, boolean>>({});
   const [opened, setOpened] = useState(loadOpen);
-  const [sel, setSel] = useState<{ a: ActionDef; el: HTMLElement } | null>(null);
+  const [sel, setSel] = useState<{ a: ActionDef; el: HTMLElement } | null>(null), from = useRef({ list: 'best', at: 0 });
   const close = useCallback(() => setSel(null), []);
   const ready = foundFeet(s), month = s.stats.monthsPlayed;
   const every = ACTIONS.filter((a) => !MOVED_ACTIONS.has(a.id) && actionShown(s, a));
@@ -498,7 +521,12 @@ export function Actions({ s }: { s: GameState }) {
   const seen = useMemo(() => markSeen(loadSeen(), ids.split(','), month), [ids, month]);
   const spent = s.player.actionsLeft <= 0;
   const best = !spent && !s.pending.length ? counsel(s, visible.filter((a) => !uiBlocked(s, a))) : [];
-  const act = (a: ActionDef) => { setSel(null); if (a.arg) setPicking(a); else runAction(s, a); };
+  const act = (a: ActionDef) => {
+    const el = sel?.el; setSel(null);
+    from.current = { list: el?.dataset.best ? 'best' : a.category, at: el ? Math.max(0, [...(el.closest('.act-list')?.querySelectorAll('.act-row') ?? [])].indexOf(el)) : 0 };
+    if (a.arg) setPicking(a); else runAction(s, a, undefined, from.current);
+  };
+  const told = store.deed?.list === 'best' && store.deed.mk === deedMonth(s);
   const pick = (a: ActionDef) => (el: HTMLElement) => setSel(sel && sel.a.id === a.id && sel.el === el ? null : { a, el });
   const fold = (id: string) => { const next = opened.includes(id) ? opened.filter((x) => x !== id) : [...opened, id]; setOpened(next); keepOpen(next); setSel(null); };
   // up and down go through the list and its headings, whatever stands between them
@@ -513,8 +541,8 @@ export function Actions({ s }: { s: GameState }) {
     <div class="acts" onKeyDown={step}>
       <Section title="This Month" latin="Negotia" right={<span class="small">{!s.player.soldier && <RepeatButton s={s} />} Actions left: <b>{s.player.actionsLeft}</b></span>}>
         <Intro s={s} tab="actions" />
-        {best.length > 0 ? <div class="act-list act-best">{best.map(({ a, why }) => <ActionRow key={a.id} s={s} a={a} why={why} best fresh={isNew(seen, a.id, month)} sel={sel?.a.id === a.id && !!sel.el.dataset.best} pick={pick(a)} />)}</div>
-          : <p class="act-none">{spent ? 'Your actions for this month are spent. End the month to go on.' : s.pending.length ? 'Something waits for your answer first.' : 'Nothing presses this month. Everything you can do is below.'}</p>}
+        {(best.length > 0 || told) && <ActList s={s} list="best" best rows={best.map((b) => b.a)} row={(a) => <ActionRow key={a.id} s={s} a={a} why={best.find((b) => b.a === a)?.why} best fresh={isNew(seen, a.id, month)} sel={sel?.a.id === a.id && !!sel.el.dataset.best} pick={pick(a)} />} />}
+        {!best.length && <p class="act-none">{spent ? 'Your actions for this month are spent. End the month to go on.' : s.pending.length ? 'Something waits for your answer first.' : 'Nothing presses this month. Everything you can do is below.'}</p>}
       </Section>
       <FocusBar s={s} />
       <ProvincePanel s={s} />
@@ -533,10 +561,10 @@ export function Actions({ s }: { s: GameState }) {
                 <span class="act-count">{news > 0 && <b>{news} new, </b>}{open.length ? `${open.length} open` : 'none open now'}</span>
               </button>
               {on && (
-                <div class="act-list">
-                  {(openLocked[c.id] ? [...open, ...shut] : open).map((a) => <ActionRow key={a.id} s={s} a={a} fresh={isNew(seen, a.id, month)} sel={sel?.a.id === a.id && !sel.el.dataset.best} pick={pick(a)} />)}
+                <>
+                  <ActList s={s} list={c.id} rows={openLocked[c.id] ? [...open, ...shut] : open} row={(a) => <ActionRow key={a.id} s={s} a={a} fresh={isNew(seen, a.id, month)} sel={sel?.a.id === a.id && !sel.el.dataset.best} pick={pick(a)} />} />
                   {shut.length > 0 && <button class="act-row act-more" aria-expanded={!!openLocked[c.id]} onClick={() => setOpenLocked({ ...openLocked, [c.id]: !openLocked[c.id] })}><span class="act-name">{openLocked[c.id] ? 'Hide what is not open now' : `${shut.length} not open now`}</span></button>}
-                </div>
+                </>
               )}
             </section>
           );
@@ -549,7 +577,7 @@ export function Actions({ s }: { s: GameState }) {
         </Popover>
       )}
       {picking && picking.arg && (
-        <Picker spec={picking.arg} s={s} onClose={() => setPicking(null)} onPick={(v) => { const a = picking; setPicking(null); runAction(s, a, v); }} />
+        <Picker spec={picking.arg} s={s} onClose={() => setPicking(null)} onPick={(v) => { const a = picking; setPicking(null); runAction(s, a, v, from.current); }} />
       )}
     </div>
   );
@@ -586,7 +614,7 @@ export function Career({ s }: { s: GameState }) {
   return (
     <div>
       <Section title="The Course of Honours" latin="Cursus Honorum" />
-      <div class="card career-next">
+      <div class="card">
         <h3>Elections — {monthsFor(s.year)[pollMonth(s)]} {yearLabel(marchYear(addYears(pollYear(s), 1)) ? addYears(pollYear(s), 1) : s.year)}</h3>
         {cand ? (
           <ElectionRace s={s} office={cand.office} />

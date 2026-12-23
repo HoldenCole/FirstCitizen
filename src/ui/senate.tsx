@@ -42,6 +42,24 @@ export function Senate({ s }: { s: GameState }) {
       )}
       {pc.senator && !s.player.inRome && <div class="card"><p>You are away from Rome and cannot attend the Senate.</p></div>}
 
+      <div class={`house ${m ? 'has-motion' : ''}`}>
+      {/* the chamber is the page; what is to be decided stands beside it, and before it on a narrow screen */}
+      <div class="card house-seats">
+        <div class="spread"><h3>{m ? 'How it stands' : 'No motion is before the House this month'}</h3><span class="small muted">{total} senators</span></div>
+        <SenateSeats s={s} />
+        <div class="bloc-heads">
+          {FACTIONS.map((f) => {
+            const l = factionLeader(s, f);
+            return <div key={f} data-tip="To lead a bloc you need rank 3+ (praetorian), standing 60+ with the faction, and a stronger claim (dignitas, rank, standing) than its senior man. A leader's vote swings about 12% of the bloc, adds +3 at elections and 2 influence a month.">
+              {l && <Portrait p={l} s={s} tiny />}
+              <div>{l ? (l.id === s.playerId ? <b class="good">You</b> : <Who s={s} p={l} />) : 'Nobody'}<span class="small muted">{l?.id === s.playerId ? 'lead' : 'leads'} the {factionName(s, f)}</span></div>
+            </div>;
+          })}
+        </div>
+        <div class="small muted" style={{ marginTop: 2 }}>
+          Princeps Senatus: {s.senate.princepsSenatus && s.people[s.senate.princepsSenatus]?.alive ? shortName(s.people[s.senate.princepsSenatus]) : '—'} · {(() => { const y = yearConsuls(s); return y.suffects.length ? `The year is ${y.named}. In the chair at Rome as ${y.suffects.length === 1 ? 'suffect' : 'suffects'}: ${y.suffects.map(shortName).join(', ')}` : `Presiding ${(s.magistrates.consul ?? []).length === 1 ? 'consul' : 'consuls'}: ${(s.magistrates.consul ?? []).map((id) => shortName(s.people[id])).join(', ') || '—'}`; })()}
+        </div>
+      </div>
       {m ? (
         <div class="card hl">
           <div class="spread">
@@ -208,25 +226,9 @@ export function Senate({ s }: { s: GameState }) {
           ) : null}
         </div>
       ) : (
-        <div class="card"><p class="muted">No motion is before the House this month.{pc.currentOffice && OFFICES[pc.currentOffice]?.canPropose ? ' As a magistrate you may propose one (Actions: Propose a Law).' : ''}</p></div>
+        pc.currentOffice && OFFICES[pc.currentOffice]?.canPropose ? <p class="muted">As a magistrate you may propose one (Actions: Propose a Law).</p> : null
       )}
 
-      {/* who sits there comes after what is to be decided */}
-      <div class="card">
-        <div class="spread"><h3>Composition of the House</h3><span class="small muted">{total} senators</span></div>
-        <SenateSeats s={s} />
-        <div class="bloc-heads">
-          {FACTIONS.map((f) => {
-            const l = factionLeader(s, f);
-            return <div key={f} data-tip="To lead a bloc you need rank 3+ (praetorian), standing 60+ with the faction, and a stronger claim (dignitas, rank, standing) than its senior man. A leader's vote swings about 12% of the bloc, adds +3 at elections and 2 influence a month.">
-              {l && <Portrait p={l} s={s} tiny />}
-              <div>{l ? (l.id === s.playerId ? <b class="good">You</b> : <Who s={s} p={l} />) : 'Nobody'}<span class="small muted">{l?.id === s.playerId ? 'lead' : 'leads'} the {factionName(s, f)}</span></div>
-            </div>;
-          })}
-        </div>
-        <div class="small muted" style={{ marginTop: 2 }}>
-          Princeps Senatus: {s.senate.princepsSenatus && s.people[s.senate.princepsSenatus]?.alive ? shortName(s.people[s.senate.princepsSenatus]) : '—'} · {(() => { const y = yearConsuls(s); return y.suffects.length ? `The year is ${y.named}. In the chair at Rome as ${y.suffects.length === 1 ? 'suffect' : 'suffects'}: ${y.suffects.map(shortName).join(', ')}` : `Presiding ${(s.magistrates.consul ?? []).length === 1 ? 'consul' : 'consuls'}: ${(s.magistrates.consul ?? []).map((id) => shortName(s.people[id])).join(', ') || '—'}`; })()}
-        </div>
       </div>
       <div class="remit">
         <p><i>The House still decides.</i> {remit.still}</p>

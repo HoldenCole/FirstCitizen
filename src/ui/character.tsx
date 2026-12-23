@@ -1,28 +1,32 @@
-// The character window: click any name or portrait to see the person, his family, his opinion of you and why,
-// and everything you can do with him (the person-targeted actions and decisions, gathered in one place).
-import { deedsOf, keepsText, likeText, saysText, wantText } from '../engine/natura';
-import { allStances } from '../engine/arcs';
+// The page of a person, opened by any name or portrait. A man's own: who he is, what he wants, what he has lived through, his
+// people. Another's: what you can do with him (the actions and decisions aimed at a person, gathered in one place), then what
+// is between you, each memory once.
+import { keepsText, likeText, saysText, wantText } from '../engine/natura';
 import type { GameState, Person } from '../engine/types';
 import { ACTIONS, actionBlocked, actionName, actionShown, type ActionDef } from '../engine/actions';
 import { DECISIONS, decisionBlocked, decisionName, decisionVisible, takeDecision, type DecisionDef } from '../engine/decisions';
-import { standingTitle, kinTie } from '../engine/family';
 import { factionName } from '../engine/senate';
 import { OFFICES } from '../data/offices';
-import { age, fullName, gentes, opinionBreakdown, player, shortName, signed, stat, STAT_KEYS, STAT_NAMES } from '../engine/util';
+import { age, fullName, gentes, player, rankOf, shortName, signed, stat, STAT_KEYS, STAT_NAMES, yearLabel } from '../engine/util';
 import { friendsOf, guardianOf } from '../engine/childState';
 import { BOND_NAME, cleanWhy } from '../engine/bonds';
 import { rivals } from '../engine/rivalState';
 import { FACTION_COLOR } from './curia';
 import { ChangeLook } from './lookEditor';
-import { Bar, Modal, Portrait, Traits, oddsClass, pct } from './common';
+import { Bar, Fold, Modal, Portrait, oddsClass, pct } from './common';
+import { TRAITS } from '../data/traits';
+import { rungsNow } from '../engine/elections';
+import { lifeDays, memories, whoIs } from './personLines';
+import { circle, warmth } from './rail';
+import { citizen } from './stageFigures';
+import { DEFS } from './titleScene';
 import { AMBITION_BY_ID, ambitionProgress } from '../engine/ambitions';
 import { acquaintanceLines } from '../engine/acquaintances';
 import { mateLines } from '../engine/contubernales';
 import { learningLines, tongueLines, tongueRule } from '../engine/linguae';
 import { store } from './store';
-import { runAction } from './panels';
-import { NearCard } from './nearCard';
-import { nearName } from '../engine/coniunx';
+import { nextOffice, runAction } from './panels';
+import { nearLines, nearName } from '../engine/coniunx';
 
 /** A clickable name that opens the character window. */
 export function Who({ s, p, short = true, you = false }: { s: GameState; p: Person; short?: boolean; you?: boolean }) {
@@ -84,153 +88,171 @@ function interactions(s: GameState, p: Person): { name: string; why: string | nu
   return out;
 }
 
-export function CharacterWindow({ s, id }: { s: GameState; id: string }) {
-  const p = s.people[id];
-  if (!p) return null;
-  const me = p.id === s.playerId;
-  const fam = s.families[p.familyId];
-  const kids = p.childrenIds.map((c) => s.people[c]).filter(Boolean);
-  const sibs = Object.values(s.people).filter((x) => x.id !== p.id && ((p.fatherId && x.fatherId === p.fatherId) || (p.motherId && x.motherId === p.motherId)));
-  const offices = [...new Set(p.offices.map((o) => o.office))].map((o) => OFFICES[o]?.name ?? o);
-  const breakdown = me ? [] : opinionBreakdown(p);
-  const ctx = me ? [] : context(s, p);
-  const acts = me ? [] : interactions(s, p);
-  const he = p.gender === 'f' ? 'she' : 'he';
-  const want = me ? undefined : wantText(s, p);
-  const deeds = me ? [] : deedsOf(p);
-  const close = () => store.closePerson();
+/** The offices of a life as a ladder: what he has held is inked, with its years; he stands on the highest of them. */
+function OfficeLadder({ s, p }: { s: GameState; p: Person }) {
+  const had = (o: string) => p.offices.filter((x) => x.office === o).map((x) => x.year), now = p.currentOffice;
+  const extra = [...new Set([...p.offices.map((x) => x.office), ...(now ? [now] : [])])].filter((o) => OFFICES[o]);
+  const all = [...new Set([...extra, ...(p.id === s.playerId ? rungsNow(s) : [])])].sort((a, b) => (OFFICES[a].rank ?? 0) - (OFFICES[b].rank ?? 0));
+  if (!all.length) return null;
+  const on = (o: string) => o === now || had(o).length > 0, top = all.reduce((t, o, i) => (on(o) ? i : t), -1);
+  // he may stand higher than the last rung: there is room for him
+  const gap = 40, h = all.length * gap + 16 + Math.max(0, 28 - (all.length - 1 - top) * gap), y = (i: number) => h - 26 - i * gap, next = p.id === s.playerId ? nextOffice(s) : undefined;
+  const rail = (x: number) => `<path d="M ${x} ${h - 4} V ${y(all.length - 1) - 22}" stroke="var(--ts-ink)" stroke-width="7" stroke-linecap="round"/><path d="M ${x} ${h - 5} V ${y(all.length - 1) - 21}" stroke="var(--ts-roof)" stroke-width="4.4" stroke-linecap="round"/>`;
+  const rungs = all.map((o, i) => (on(o) ? `<path d="M 14 ${y(i)} H 70" stroke="var(--ts-ink)" stroke-width="7"/><path d="M 14 ${y(i)} H 70" stroke="var(--ts-gold)" stroke-width="4.2"/>` : `<path d="M 16 ${y(i)} H 68" stroke="var(--ts-ink)" stroke-width="1.4" stroke-dasharray="4 4" opacity=".6"/>`)).join('');
+  const him = `<g transform="translate(42 ${top < 0 ? h - 3 : y(top) - 3}) scale(.6)">${citizen({ border: rankOf(s, p) > 2, arm: 'fold', beard: s.year > 117 && s.year < 312 })}</g>`;
   return (
-    <Modal onClose={close} wide>
-      <div class="row" style={{ gap: 14, alignItems: 'flex-start', flexWrap: 'wrap', paddingRight: 40 }}>
-        <Portrait p={p} s={s} big />
-        <div style={{ flex: '1 1 220px' }}>
-          <h2 style={{ margin: 0, textAlign: 'left' }}>{fullName(p)}</h2>
-          <div class="small muted">
-            {p.alive ? `${age(s, p)} years old` : `died ${p.deathYear !== undefined ? (p.deathYear < 0 ? `${-p.deathYear} BC` : `AD ${p.deathYear}`) : ''}`}
-            {fam ? ` · House of the ${gentes(fam.nomen)}${fam.patrician ? ' (patrician)' : ''}${fam.headId === p.id ? ', its head' : ''}` : ''}
-            {p.gender === 'm' ? <> · <span style={{ color: FACTION_COLOR[p.faction] }}>{factionName(s, p.faction)}</span></> : null}
-            {p.exiled ? ' · in exile' : ''}
-          </div>
-          <div class="small">{me ? 'You' : kinTie(s, p) ? `Your ${kinTie(s, p)}` : ''}{p.currentOffice ? `${me || kinTie(s, p) ? ' · ' : ''}${p.currentOffice === 'princeps' ? 'Princeps' : `${OFFICES[p.currentOffice]?.name ?? p.currentOffice} this year`}` : p.gender === 'm' && offices.length ? `${me || kinTie(s, p) ? ' · ' : ''}${standingTitle(s, p)}` : ''}</div>
-          <Traits p={p} />
-          <div style={{ marginTop: 8 }}><ChangeLook s={s} p={p} /></div>
-          {!me && p.alive && saysText(s, p) && <p class="says">“{saysText(s, p)}”</p>}
-        </div>
-        {!me && p.alive && (
-          <div style={{ textAlign: 'center', minWidth: 90, marginRight: 44 }}>
-            <div class="small muted">Opinion of you</div>
-            <div style={{ fontSize: '1.8rem', fontFamily: 'var(--head)' }} class={p.opinion >= 25 ? 'good' : p.opinion <= -25 ? 'bad' : ''}>{signed(p.opinion)}</div>
-          </div>
-        )}
-      </div>
-
-      <div class="small row" style={{ marginTop: 8, gap: 12 }}>{STAT_KEYS.map((k) => <span key={k}>{STAT_NAMES[k]} <b>{stat(p, k)}</b></span>)}</div>
-      {offices.length > 0 && <div class="small muted" style={{ marginTop: 4 }}>Offices held: {offices.join(', ')}</div>}
-
-      <div class="grid2" style={{ marginTop: 10 }}>
-        <NearCard s={s} p={p} />
-        {!me && (
-          <div class="card">
-            <h3>Why {he} feels as {he} does</h3>
-            {breakdown.length ? (
-              <table class="small" style={{ width: '100%' }}>
-                <tbody>
-                  {breakdown.map((m) => <tr key={m.r}><td>{m.r}</td><td style={{ textAlign: 'right' }} class={m.v > 0 ? 'good' : 'bad'}>{signed(m.v)}</td></tr>)}
-                </tbody>
-              </table>
-            ) : <div class="small muted">{he === 'he' ? 'He' : 'She'} has no particular feeling about you.</div>}
-            {ctx.length > 0 && <div class="small muted" style={{ marginTop: 6 }}>{ctx.join(' · ')}</div>}
-            <div class="small muted" style={{ marginTop: 4 }}>{keepsText(p)}</div>
-          </div>
-        )}
-        {!me && (
-          <div class="card">
-            <h3>The {p.gender === 'm' ? 'man' : 'woman'}</h3>
-            <div class="small">{likeText(p)}{want ? ` ${want}` : ''}</div>
-            {deeds.length > 0 && (
-              <>
-                <div class="small muted" style={{ marginTop: 8 }}>{he === 'he' ? 'He' : 'She'} will not forget:</div>
-                <ul class="stances">{deeds.map((d) => <li key={d.r}><span class="muted">{d.y < 0 ? `${-d.y} BC` : `AD ${d.y}`}</span> {d.to !== s.playerId && s.people[d.to] ? `(${shortName(s.people[d.to])}) ` : ''}{d.r}. <span class={d.v > 0 ? 'good' : 'bad'}>{signed(d.v)}</span></li>)}</ul>
-              </>
-            )}
-          </div>
-        )}
-        {me && <AmbitionCard s={s} />}
-        {me && (
-          <div class="card">
-            <h3>Tongues <span class="latin">linguae</span></h3>
-            <ul class="stances">{tongueLines(s).map((x, i) => <li key={i}>{x}.</li>)}</ul>
-            {learningLines(s).length > 0 && <div class="small muted" style={{ marginTop: 4 }}>{learningLines(s).map((x, i) => <div key={i}>{x}.</div>)}</div>}
-            <div class="small muted" style={{ marginTop: 4 }}>{tongueRule()}</div>
-          </div>
-        )}
-        {me && (
-          <div class="card">
-            <h3>Men you have known <span class="latin">noti</span></h3>
-            {mateLines(s).length + acquaintanceLines(s).length ? (
-              <ul class="stances">{[...mateLines(s), ...acquaintanceLines(s)].slice(0, 12).map((x, i) => <li key={i}>{x}.</li>)}</ul>
-            ) : <div class="small muted">Small men you help or turn away (a client whose case you won, a poet, an old soldier, an informer) are remembered here, and come back years later.</div>}
-          </div>
-        )}
-        {me && (
-          <div class="card">
-            <h3>Where you stood <span class="latin">in the crises of your age</span></h3>
-            {allStances(s).length ? (
-              <ul class="stances">{allStances(s).map((x, i) => <li key={i}>{x}.</li>)}</ul>
-            ) : <div class="small muted">No crisis of the age has tested you yet. When one comes, what you did is written here, and men remember it.</div>}
-          </div>
-        )}
-        <div class="card">
-          <h3>Family</h3>
-          <div class="small" style={{ display: 'grid', gap: 2 }}>
-            {p.fatherId && s.people[p.fatherId] && <div>Father: <PersonLink s={s} id={p.fatherId} /></div>}
-            {p.motherId && s.people[p.motherId] && <div>Mother: <PersonLink s={s} id={p.motherId} /></div>}
-            {p.spouseId && s.people[p.spouseId] && <div>{p.gender === 'm' ? 'Wife' : 'Husband'}: <PersonLink s={s} id={p.spouseId} /></div>}
-            {p.betrothedTo && s.people[p.betrothedTo] && <div>Betrothed: <PersonLink s={s} id={p.betrothedTo} /></div>}
-            {sibs.length > 0 && <div>{sibs.length > 1 ? 'Brothers and sisters' : sibs[0].gender === 'm' ? 'Brother' : 'Sister'}: {sibs.map((x, i) => <span key={x.id}>{i ? ', ' : ''}<PersonLink s={s} id={x.id} /></span>)}</div>}
-            {kids.length > 0 && <div>Children: {kids.map((x, i) => <span key={x.id}>{i ? ', ' : ''}<PersonLink s={s} id={x.id} /></span>)}</div>}
-            {!p.fatherId && !p.motherId && !p.spouseId && !kids.length && !sibs.length && <div class="muted">No close family known.</div>}
-          </div>
-        </div>
-      </div>
-
-      {!me && p.alive && (
-        <div class="card" style={{ marginTop: 10 }}>
-          <h3>What you can do <span class="small muted">({s.player.actionsLeft} action{s.player.actionsLeft === 1 ? '' : 's'} left this month)</span></h3>
-          {acts.length ? (
-            <div class="grid2">
-              {acts.map((x) => (
-                <button class="btn" key={x.name} disabled={!!x.why} data-tip={x.why ?? undefined} onClick={x.run} style={{ justifyContent: 'space-between', display: 'flex', width: '100%', minWidth: 0, gap: 8, whiteSpace: 'normal', textAlign: 'left' }}>
-                  <span>{x.name}</span>
-                  {x.odds !== undefined && <span class={`tag ${oddsClass(x.odds)}`}>{pct(x.odds)}</span>}
-                </button>
-              ))}
-            </div>
-          ) : <div class="small muted">{p.gender === 'f' ? 'Nothing you can do with her now. What concerns the women of your house is on the Family page.' : 'Nothing you can do with him now. Pay a call, a banquet or a favour in the Senate open when he is someone you can reach.'}</div>}
-          {acts.some((x) => x.why) && <div class="small muted" style={{ marginTop: 4 }}>Greyed out: hover or tap for the reason.</div>}
-        </div>
-      )}
-    </Modal>
+    <div class="who-ladder" style={{ height: `${h}px` }}>
+      <svg viewBox={`0 0 84 ${h}`} width="84" height={h} aria-hidden="true" dangerouslySetInnerHTML={{ __html: DEFS + rail(14) + rail(70) + rungs + (p.gender === 'm' ? him : '') }} />
+      <ul>{all.map((o, i) => <li key={o} class={on(o) ? 'held' : ''} style={{ top: `${y(i) - 20}px` }}>{OFFICES[o].name}<span>{o === now ? 'this year' : had(o).length ? had(o).slice(-2).map(yearLabel).join(', ') : next?.office === o ? `from ${yearLabel(next.year)}` : ''}</span></li>)}</ul>
+    </div>
   );
 }
 
-function AmbitionCard({ s }: { s: GameState }) {
+/** What he can do with this person, under the portrait: what is open, and behind one line what is not and why. */
+function WhatYouCanDo({ s, p }: { s: GameState; p: Person }) {
+  const acts = interactions(s, p), open = acts.filter((x) => !x.why), shut = acts.filter((x) => x.why), left = s.player.actionsLeft;
+  return (
+    <section class="who-do">
+      <h3>What you can do</h3>
+      <p class="small muted">{left ? `${left} action${left === 1 ? '' : 's'} left this month` : 'No actions left this month'}</p>
+      {open.map((x) => <button class="who-act" key={x.name} onClick={x.run}><span>{x.name}</span>{x.odds !== undefined && <b class={oddsClass(x.odds)}>{pct(x.odds)}</b>}</button>)}
+      {!acts.length && <p class="small muted">{p.gender === 'f' ? 'Nothing you can do with her now. What concerns the women of your house is on the Family page.' : 'Nothing you can do with him now. Pay a call, a banquet or a favour in the Senate open when he is someone you can reach.'}</p>}
+      {shut.length > 0 && <details class="who-shut" open={!open.length}><summary>{shut.length} not open now</summary>{shut.map((x) => <p key={x.name}>{x.name}<span>{x.why}</span></p>)}</details>}
+    </section>
+  );
+}
+
+/** What lies between you: each memory once, with its year; the figures add up to the opinion at the head. */
+function Between({ s, p }: { s: GameState; p: Person }) {
+  const she = p.gender === 'f', near = nearLines(s, p), list = memories(s, p), ctx = context(s, p), says = p.alive ? saysText(s, p) : undefined;
+  return (
+    <section class="who-part">
+      <h3>Between the two of you</h3>
+      {says && <p class="says">“{says}”</p>}
+      {near?.lines.map((l, i) => <p key={i}>{l}</p>)}
+      {list.length > 0 ? <ul class="who-mem">{list.map((m, i) => <li key={i} class={m.v === undefined ? 'past' : ''}><i>{m.y !== undefined ? yearLabel(m.y) : ''}</i><span>{m.t}{m.to && m.to !== s.playerId && s.people[m.to] ? `, when ${shortName(s.people[m.to])} was the head of your house` : ''}</span><b class={(m.v ?? 0) >= 0 ? 'good' : 'bad'}>{m.v === undefined ? '' : signed(m.v)}</b></li>)}</ul>
+        : <p class="muted">{she ? 'She' : 'He'} has no particular feeling about you.</p>}
+      {ctx.length > 0 && <p class="small muted">{ctx.join('. ')}.</p>}
+      <p class="small muted">{keepsText(p)}{list.some((m) => m.v === undefined) ? ' What has no figure is remembered, and no longer weighs.' : ''}</p>
+    </section>
+  );
+}
+
+function Kin({ s, p, shown = [] }: { s: GameState; p: Person; /** already on the page */ shown?: string[] }) {
+  const kids = p.childrenIds.map((c) => s.people[c]).filter(Boolean);
+  const sibs = Object.values(s.people).filter((x) => x.id !== p.id && ((p.fatherId && x.fatherId === p.fatherId) || (p.motherId && x.motherId === p.motherId)));
+  const row = (label: string, ids: (string | undefined)[]) => { const xs = ids.filter((x): x is string => !!x && !!s.people[x] && !shown.includes(x)); return xs.length ? <><dt>{label}</dt><dd>{xs.map((x, i) => <span key={x}>{i ? ', ' : ''}<PersonLink s={s} id={x} /></span>)}</dd></> : null; };
+  const none = !p.fatherId && !p.motherId && !p.spouseId && !kids.length && !sibs.length;
+  return (
+    <dl class="who-kin">
+      {row('Father', [p.fatherId])}{row('Mother', [p.motherId])}{row(p.gender === 'm' ? 'Wife' : 'Husband', [p.spouseId])}{row('Betrothed', [p.betrothedTo])}
+      {row(sibs.length > 1 ? 'Brothers and sisters' : sibs[0]?.gender === 'm' ? 'Brother' : 'Sister', sibs.map((x) => x.id))}{row(kids.length > 1 ? 'Children' : 'Child', kids.map((x) => x.id))}
+      {none && <dd class="muted">No close family known.</dd>}
+    </dl>
+  );
+}
+
+/** His gifts: what he is good at, and the traits he was born with or has earned. */
+function Gifts({ p }: { p: Person }) {
+  return (
+    <>
+      <dl class="who-stats">{STAT_KEYS.map((k) => <div key={k}><dt>{STAT_NAMES[k]}</dt><dd>{stat(p, k)}</dd></div>)}</dl>
+      {p.traits.length > 0 && <p class="who-traits">{p.traits.map((t, i) => <span key={t}>{i ? ', ' : ''}<span class="tip" data-tip={TRAITS[t]?.desc}>{TRAITS[t]?.name ?? t}</span></span>)}</p>}
+    </>
+  );
+}
+
+export function CharacterWindow({ s, id }: { s: GameState; id: string }) {
+  const p = s.people[id];
+  if (!p) return null;
+  return <Modal onClose={() => store.closePerson()} size="who">{p.id === s.playerId ? <Himself s={s} p={p} /> : <Another s={s} p={p} />}</Modal>;
+}
+
+/** A man's own page: who he is, what he wants, what he has lived through, his people; then his gifts; his languages last. */
+function Himself({ s, p }: { s: GameState; p: Person }) {
+  const days = lifeDays(s), near = circle(s, 8), known = [...mateLines(s), ...acquaintanceLines(s)].slice(0, 12);
+  return (
+    <div class="who-page">
+      <div class="who-side">
+        <Portrait p={p} s={s} big wide={232} />
+        <ChangeLook s={s} p={p} />
+        <OfficeLadder s={s} p={p} />
+      </div>
+      <div class="who-head">
+        <h2>{fullName(p)}</h2>
+        <p class="who-is">{whoIs(s, p)}</p>
+      </div>
+      <div class="who-main">
+        <Wish s={s} />
+        <section class="who-part">
+          <h3>What you have lived through</h3>
+          {days.length ? <ul class="who-days">{days.map((d, i) => <li key={i} class={d.crisis ? 'crisis' : ''}><i>{yearLabel(d.y)}</i><span>{d.t}</span></li>)}</ul>
+            : <p class="muted">Nothing yet that anyone will tell of. When a crisis of the age comes, what you did is written here, and men remember it.</p>}
+        </section>
+        <section class="who-part">
+          <h3>Your people</h3>
+          {near.length > 0 && <ul class="rail-near who-near">{near.map(({ p: x, tie }) => <li key={x.id}><Portrait p={x} s={s} tiny /><button class="linkish" onClick={() => store.showPerson(x.id)}>{shortName(x)}</button><span class="small muted">{tie}{age(s, x) >= 7 ? `; ${warmth(x.opinion)}` : ''}</span></li>)}</ul>}
+          <Kin s={s} p={p} shown={near.map((x) => x.p.id)} />
+        </section>
+        <section class="who-part"><h3>Your gifts</h3><Gifts p={p} /></section>
+        <Fold id="who-known" name="Men you have known" note={known.length ? `${known.length} who may come back` : 'none yet'}>
+          {known.length ? <ul class="stances">{known.map((x, i) => <li key={i}>{x}.</li>)}</ul> : <p class="small muted">Small men you help or turn away (a client whose case you won, a poet, an old soldier, an informer) are remembered here, and come back years later.</p>}
+        </Fold>
+        <Fold id="who-tongues" name="Languages" note="what you speak, and how a language is learned">
+          <ul class="stances">{[...tongueLines(s), ...learningLines(s)].map((x, i) => <li key={i}>{x}.</li>)}</ul>
+          <p class="small muted">{tongueRule()}</p>
+        </Fold>
+      </div>
+    </div>
+  );
+}
+
+/** Anyone else's: what you can do with him first, then what is between you, then the man. */
+function Another({ s, p }: { s: GameState; p: Person }) {
+  const want = wantText(s, p), posts = [...new Set(p.offices.map((o) => o.office))].map((o) => `${OFFICES[o]?.name ?? o}, ${p.offices.filter((x) => x.office === o).slice(-2).map((x) => yearLabel(x.year)).join(' and ')}`);
+  return (
+    <div class="who-page">
+      <div class="who-side">
+        <Portrait p={p} s={s} big wide={232} />
+        <ChangeLook s={s} p={p} />
+        {p.alive && <WhatYouCanDo s={s} p={p} />}
+      </div>
+      <div class="who-head">
+        <h2>{fullName(p)}</h2>
+        <p class="who-is">{whoIs(s, p)}{p.gender === 'm' && p.familyId !== s.playerFamilyId ? <> Of the <span style={{ color: FACTION_COLOR[p.faction] }}>{factionName(s, p.faction)}</span>.</> : null}</p>
+        {p.alive && <p class="who-op"><b class={p.opinion >= 25 ? 'good' : p.opinion <= -25 ? 'bad' : ''}>{signed(p.opinion)}</b> {p.gender === 'f' ? 'Her' : 'His'} opinion of you: {warmth(p.opinion)}.</p>}
+      </div>
+      <div class="who-main">
+        <Between s={s} p={p} />
+        <section class="who-part">
+          <h3>The {p.gender === 'm' ? 'man' : 'woman'}</h3>
+          <p>{likeText(p)}{want ? ` ${want}` : ''}</p>
+          <Gifts p={p} />
+          {posts.length > 0 && <p class="small muted">{posts.join('; ')}.</p>}
+        </section>
+        <section class="who-part"><h3>{p.gender === 'm' ? 'His' : 'Her'} family</h3><Kin s={s} p={p} /></section>
+      </div>
+    </div>
+  );
+}
+
+function Wish({ s }: { s: GameState }) {
   const a = s.player.ambition;
   const def = a ? AMBITION_BY_ID[a.id] : undefined;
   const done = (s.player.ambitionsDone ?? []).map((id) => AMBITION_BY_ID[id]?.name).filter(Boolean);
   const prog = a ? ambitionProgress(s, a) : 0;
   const house = a?.target ? s.families[a.target] : undefined;
   return (
-    <div class="card">
-      <h3>Ambition <span class="latin">quod petis</span></h3>
+    <section class="who-part">
+      <h3>What you want</h3>
       {a && def ? (
-        <div class="small">
-          <div><b>{def.name}</b>{house ? `: the ${gentes(house.nomen)}` : ''}. {def.desc}</div>
+        <>
+          <p><b>{def.name}</b>{house ? `: the ${gentes(house.nomen)}` : ''}. {def.desc}</p>
           <div style={{ margin: '6px 0 2px' }}><Bar value={prog} max={def.goal} /></div>
-          <div class="muted">{prog.toLocaleString()} of {def.goal.toLocaleString()} {def.unit}. A small reward at each third of the way; at the end: {def.rewardText}.</div>
-        </div>
-      ) : <div class="small muted">No ambition yet. Choose one with "Set Your Heart on Something" (Self &amp; Household actions): it costs no action.</div>}
-      {done.length > 0 && <div class="small" style={{ marginTop: 6 }}>Achieved: {done.join(', ')}.</div>}
-    </div>
+          <p class="small muted">{prog.toLocaleString()} of {def.goal.toLocaleString()} {def.unit}. A small reward at each third of the way; at the end: {def.rewardText}.</p>
+        </>
+      ) : <p class="muted">No ambition yet. Choose one with “Set Your Heart on Something” (Self &amp; Household actions): it costs no action.</p>}
+      {done.length > 0 && <p class="small">Achieved: {done.join(', ')}.</p>}
+    </section>
   );
 }
