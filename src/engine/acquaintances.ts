@@ -1,6 +1,7 @@
 // Recurring named people. Small men you meet along the way (a client whose case you won, a poet you
 // paid, a centurion you drank with, an informer) are kept by name, and come back years later with a
 // favour, a request or a betrayal. They are light records, not full persons, so saves stay small.
+import { onThrone } from './whoNow';
 import { waits } from './primordiaState';
 import { fathersTime, isWard } from './childState';
 import { kinTie } from './family';
@@ -77,7 +78,9 @@ export function meet(s: GameState, kind: AcqKind, how: string, owed: number, nam
 /** Called each month: now and then a meeting worth remembering; and old acquaintances come back when due. */
 export function acquaintancesMonthly(s: GameState): void {
   const pc = player(s);
-  if (s.gameOver || !pc.alive || s.pending.length) return;
+  // nobody walks in on Caesar: these scenes are not told of a man on the throne (data/ranks.ts), and one put in the
+  // month's list only to be dropped again would hold up every scene of the reign that waits for an empty list
+  if (s.gameOver || !pc.alive || s.pending.length || onThrone(s)) return;
   const now = absMonth(s);
   // one comes back
   const back = waiting(s).find((a) => a.due <= now);
