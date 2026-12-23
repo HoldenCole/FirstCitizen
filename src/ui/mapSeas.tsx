@@ -6,9 +6,10 @@
 // year and the odds that a crossing of those waters falls to them (engine/praedones.ts seaRaidOdds, which rolls it).
 // The data and its sources are in data/raiderSeas.ts. The layout is pure, so the tests can check it.
 import type { GameState } from '../engine/types';
+import { idesCame } from '../engine/timeline';
 import { project } from '../data/mapPath';
 import { SEAS } from '../data/mapRegions';
-import { RAIDER_BY_ID, RAIDER_MARKS, RAIDER_SEAS, RAIDERS, raidLines, raidShown, type RaiderMark, type RaiderSea } from '../data/raiderSeas';
+import { RAIDER_BY_ID, RAIDER_MARKS, RAIDER_SEAS, RAIDERS, raidHappens, raidLines, raidShown, type RaiderMark, type RaiderSea } from '../data/raiderSeas';
 import { seaRaidOdds, takenAtSea, takenBy } from '../engine/praedones';
 import { SHIP_D } from './mapGeom';
 import type { Box } from './map';
@@ -39,8 +40,8 @@ export function seaNameBoxes(known: boolean, z: number): Box[] {
 }
 
 /** The seas the raiders hunt in the state's year and month, and their marks. Pure. */
-export const seasNow = (s: GameState): RaiderSea[] => RAIDER_SEAS.filter((x) => raidShown(x, s.year, s.month));
-export const raidMarksNow = (s: GameState): RaiderMark[] => RAIDER_MARKS.filter((x) => raidShown(x, s.year, s.month));
+export const seasNow = (s: GameState): RaiderSea[] => RAIDER_SEAS.filter((x) => raidShown(x, s.year, s.month) && raidHappens(x, idesCame(s)));
+export const raidMarksNow = (s: GameState): RaiderMark[] => RAIDER_MARKS.filter((x) => raidShown(x, s.year, s.month) && raidHappens(x, idesCame(s)));
 
 /** Where the map draws the raiders' seas and marks: each sea's outline and its name (where its name stands clear of every
  *  name already written, the seas' own names included, trying each of its places in turn), each mark on its town or the nearest free spot (`place`, ui/map.tsx placeHouse), with the

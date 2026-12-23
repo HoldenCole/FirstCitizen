@@ -81,7 +81,7 @@ describe('R536: names (24, 29, 43)', () => {
     o.hist = 'octavian'; o.birthYear = -63;
     at(s, -50); contemporariesMonthly(s);
     expect(o.styled).toBeUndefined();
-    c.alive = false;
+    c.alive = false; c.deathYear = -44;
     at(s, -43); contemporariesMonthly(s);
     expect(shortName(o)).toBe('Caesar Octavianus');
     s.princepsId = o.id; s.era = 'principate'; at(s, -27, 0); contemporariesMonthly(s);

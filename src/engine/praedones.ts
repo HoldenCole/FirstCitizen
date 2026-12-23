@@ -37,6 +37,7 @@
 // - The raiders of the other centuries, their years, waters and odds: data/raiderSeas.ts RAIDERS, which the world map
 //   draws (ui/mapSeas.tsx), so the map and the dice agree.
 import type { GameState } from './types';
+import { idesCame } from './timeline';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp } from './rng';
 import * as fx from './effects';
@@ -45,7 +46,7 @@ import { provinceNameIn } from '../data/world';
 import { noteJourney, placeAt } from './iterVitae';
 import { placeOf, type Place } from './place';
 import { onTrip, tripRoad } from './mercatorState';
-import { RAIDERS, RAIDER_BY_ID, raidShown, type Raider } from '../data/raiderSeas';
+import { RAIDERS, RAIDER_BY_ID, raidHappens, raidShown, type Raider } from '../data/raiderSeas';
 
 type Ctx = Record<string, string | number>;
 type Dir = 'out' | 'home';
@@ -92,7 +93,7 @@ export const seaLeg = (region: string): number => (BY_LAND.has(region) ? 0 : EIT
 /** The raiders that hunt this region's waters now: the worst of the eras that stand (data/raiderSeas.ts RAIDERS). */
 export function raiderOn(s: GameState, region: string): Raider | undefined {
   let best: Raider | undefined;
-  for (const r of RAIDERS) if (raidShown(r, s.year, s.month) && r.regions.includes(region) && (!best || r.p > best.p)) best = r;
+  for (const r of RAIDERS) if (raidShown(r, s.year, s.month) && raidHappens(r, idesCame(s)) && r.regions.includes(region) && (!best || r.p > best.p)) best = r;
   return best;
 }
 /** The chance a crossing to or from this sea falls to raiders this year (0 outside their years). */
@@ -213,7 +214,7 @@ SHIPS.goths_asia = SHIPS.goths;
 SHIPS.saxons_late = SHIPS.saxons;
 /** The raiders of a scene: its own, or for an old save's scene those of its year. */
 function raiderOf(s: GameState, c: Ctx, scene: Raider['scene']): Raider | undefined {
-  return RAIDER_BY_ID[String(c.raider ?? '')] ?? RAIDERS.find((r) => r.scene === scene && raidShown(r, s.year, s.month));
+  return RAIDER_BY_ID[String(c.raider ?? '')] ?? RAIDERS.find((r) => r.scene === scene && raidShown(r, s.year, s.month) && raidHappens(r, idesCame(s)));
 }
 const shipsOf = (s: GameState, c: Ctx, scene: Raider['scene']): string => SHIPS[raiderOf(s, c, scene)?.id ?? ''] ?? (scene === 'raiders' ? SHIPS.goths : SHIPS.pirates);
 /** What took a man along his province's coast, or his post's. */

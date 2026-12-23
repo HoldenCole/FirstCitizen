@@ -12,7 +12,7 @@ import type { GameState, Person } from './types';
 import { ITINERA, awayInYear, caesarAwayAt, ymIndex } from '../data/itinera';
 import { ROMAN_VISITS, WHEREABOUTS, type Absence } from '../data/whereabouts';
 import { inTheField, npcGovernors } from './provstate';
-import { hasFled, offScript, offScriptRuler } from './timeline';
+import { caesarLost, hasFled, idesCame, offScript, offScriptRuler } from './timeline';
 import { age, byFamily, wearsPurple } from './util';
 
 /** From this year the emperors kept their courts at Nicomedia, Treveri, Milan or Constantinople, and came to Rome only
@@ -36,6 +36,8 @@ export const visitsRome = (year: number, month: number, key: string | undefined)
 /** The row of data/whereabouts.ts he is on this month, as far as this game has kept to history with him. */
 function rowOf(s: GameState, p: Person, key: string): Absence | undefined {
   if (offScript(s, key) !== undefined) return undefined;
+  // what took them abroad in these years was Caesar, and then his murder: not in a game where he lost his war (R584)
+  if ((key === 'brutus' || key === 'antony' || key === 'octavian') && s.year >= -46 && s.year <= -30 && (caesarLost(s) || (s.year > -44 && !idesCame(s)))) return undefined;
   const t = ymIndex(s.year, s.month);
   const row = WHEREABOUTS[key]?.find((r) => within(t, r.from, r.to));
   if (!row) return undefined;

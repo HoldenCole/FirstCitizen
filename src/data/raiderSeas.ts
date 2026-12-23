@@ -328,6 +328,8 @@ const at = (y: number, m: number): number => y * 12 + m;
 /** The sea or mark stands in this year and month. Pure. */
 export const raidShown = (x: { from: number; fromMonth?: number; to: number; toMonth?: number }, year: number, month: number): boolean =>
   at(year, month) >= at(x.from, x.fromMonth ?? 0) && at(year, month) <= at(x.to, x.toMonth ?? 11);
+/** Sextus Pompeius holds Sicily because the Three have his name on their lists: with no Ides and no Three he does not. */
+export const raidHappens = (x: { id: string }, ides: boolean): boolean => ides || (x.id !== 'sextus' && x.id !== 'messana');
 /** Its lines whose time has come, in order. Pure. */
 export const raidLines = (lines: RaidLine[], year: number, month: number): string[] =>
   lines.filter((l) => at(year, month) >= at(l.from, l.fromMonth ?? 0)).map((l) => l.text);

@@ -13,6 +13,7 @@
 import { ritesBanned } from './riteLaw';
 import { CITY_SHUT } from '../data/citiesShut';
 import type { GameState, Person } from './types';
+import { idesCame } from './timeline';
 import { EVENTS, fitting, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, pick, rand } from './rng';
@@ -1241,7 +1242,7 @@ function placeLine(s: GameState, id: PlaceId): string {
 /** Why he cannot go there now, or undefined. */
 function destBar(s: GameState, t: Dest, place?: PlaceId): string | undefined {
   const pc = player(s);
-  const shut = place ? PLACES[place].shut?.(s.year) : undefined;
+  const shut = place ? (s.year === -42 && !idesCame(s) ? undefined : PLACES[place].shut?.(s.year)) : undefined; // no Cassius, no sack of Rhodes
   if (shut) return shut;
   if (place === 'alexandria') {
     if (s.year < -30 && atWarWithRome(s, 'ptolemies')) return 'Rome is at war with the Egyptians: no Roman goes to Alexandria now.';
@@ -1593,7 +1594,7 @@ const placeId = (c: Ctx): PlaceId => (String(c.place) in PLACES ? String(c.place
 function placeSights(s: GameState, c: Ctx): string {
   const p = placeId(c);
   const again = Number(c.n) >= 2 ? `You are back ${PLACES[p].at}, and see it with older eyes.` : '';
-  return [again, ...SIGHTS[p](s.year)].filter(Boolean).join(' ');
+  return [again, ...SIGHTS[p](s.year)].filter((x) => x && (!x.includes('Caesar\'s murder') || idesCame(s))).join(' ');
 }
 /** Each place's own outing: up the Nile, initiation at Eleusis, a question to the god at Delphi, a sacrifice to Athena of
  *  Ilium, a declamation before the rhetors of Rhodes. */

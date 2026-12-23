@@ -44,6 +44,7 @@ import { chance, clamp, pick, randInt } from './rng';
 import * as fx from './effects';
 import { addOpinion, adjustWorld, currentOfficeHolders, fmtMoney, log, player, sgn, shortName, stat, vary, yearLabel, yearsBetween } from './util';
 import { isWard } from './childState';
+import { caesarLost, idesCame } from './timeline';
 import { isPrinceps, reigningPrinceps } from './court';
 import { isGreat, pactPartners } from './greatness';
 import { living } from './arcs';
@@ -211,7 +212,7 @@ export function ruler(s: GameState): Person | undefined {
   if (d?.alive && d.id !== s.playerId) return d;
   const dict = currentOfficeHolders(s, 'dictator').find((p) => p.alive && p.id !== s.playerId);
   if (dict) return dict;
-  if (s.year >= -43 && s.year <= -28) return living(s, 'octavian');
+  if (s.year >= -43 && s.year <= -28 && idesCame(s)) return living(s, 'octavian');
   return undefined;
 }
 /** Augustus from 27 BC; before that Caesar's heir is "the young Caesar". */
@@ -483,6 +484,7 @@ function landLine(s: GameState): string {
   if (y <= -61) return 'Cicero talked Rullus\' land bill to death in 63, and Pompey\'s men, home from the East with him, are waiting for land of their own.';
   if (y === -60) return 'The tribune Flavius\' bill for Pompey\'s veterans has died this year: the consul Metellus Celer opposed it so hard that Flavius had him thrown in prison, and Celer had the wall knocked through so that the Senate could meet him in his cell. If Pompey cannot get land for his men, who can?'; // Cassius Dio 37.50
   if (y <= -50) return `${y === -59 ? 'This year' : 'In 59 BC'} Caesar carried the land law for Pompey's veterans in his consulship over his colleague Bibulus, who had a basket of dung emptied over his head in the Forum and went home to watch the sky for the rest of the year. It can be done, by a consul with soldiers in the Forum.`; // Plutarch, Pompey 48; Suetonius, Julius 20
+  if (caesarLost(s) || (y > -44 && y < -27 && !idesCame(s))) return 'Caesar\'s old soldiers have never had the land that he promised them, and there is a man in every market town who will tell you so.';
   if (y <= -45) return `Caesar settles his own veterans in colonies scattered among the old farms, so that no owner is turned out${y >= -47 ? ', and when the Tenth mutinied for its discharge he called them "citizens" instead of "comrades", and they begged to be taken back' : ''}.`; // Suetonius, Julius 38; Julius 70
   if (y <= -43) return 'Since the Ides of March every army belongs to whoever pays it best, and every general knows it.';
   if (y === -42) return 'The triumvirs have promised their legions eighteen of the richest towns of Italy, land, houses and all.'; // Appian, Civil Wars 4.3
@@ -730,7 +732,7 @@ const EV: Record<string, EventDef> = {
     title: () => 'The Colony Takes Up Its Arms',
     text: (s) => {
       const y = s.year;
-      const echo = y >= -43 && y <= -30
+      const echo = y >= -43 && y <= -30 && idesCame(s)
         ? ' The young Caesar raised a private army out of his father\'s veterans at Casilinum and Calatia, at five hundred denarii a man.' // Cicero, Letters to Atticus 16.8
         : y >= -49
           ? ' Pompey boasted that he had only to stamp his foot anywhere in Italy for legions to spring from the ground. Yours are already there.' // Plutarch, Pompey 57

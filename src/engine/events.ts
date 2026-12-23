@@ -21,6 +21,7 @@ import { remember } from './rivalState';
 import {
   addOpinion, addRelation, withCause, age, fullName, lawEnacted, log, ownTriumphs, player, playerFamilyMembers, rankOf, sgn, shortName, stat, STAT_NAMES, yearLabel, gentes, hasWife, houseHasMasks, vary, wearsPurple, isPrinceps } from './util';
 import * as fx from './effects';
+import { inExileCamp } from './exsiliumState';
 import { said, togaText } from './togaDay';
 import { advocateChance, advocateCost, benchLine, bribeCost, CALLED_ON, CHARGES, deciders, findAdvocate, isInformer, PATRONS_EDGE, resolveTrial, scheduleTrial, trialStakes, trialChance, trialPushWasted, absMonth } from './courts';
 import { isChristian } from './religionState';
@@ -1203,7 +1204,7 @@ id: 'intro', image: '🏛', title: () => 'The Toga of Manhood',
   },
   exile_letters: {
     id: 'exile_letters', image: '✉', title: () => 'Letters from Rome',
-    weight: (s) => (player(s).exiled && !withItalia(s) ? 3 : 0), cooldown: 8,
+    weight: (s) => (player(s).exiled && !withItalia(s) && !inExileCamp(s) ? 3 : 0), cooldown: 8,
     text: (s) => `A ship from Ostia brings a bundle of letters: who was elected, who was prosecuted, who dines with whom. ${s.flags.exileUntil !== undefined ? `Your exile has ${Math.max(0, s.flags.exileUntil - s.year)} year${s.flags.exileUntil - s.year === 1 ? '' : 's'} left to run.` : ''} Rome goes on without you.`,
     options: [
       { label: 'Write back to every friend you have.', hint: () => 'Influence +3, stress −4', effect: (s) => fx.join(fx.influence(s, 3), fx.stress(s, -4)) },

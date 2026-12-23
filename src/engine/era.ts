@@ -211,10 +211,14 @@ function civilWarMonthly(s: GameState): void {
   if (rebelLed && s.month === 10) log(s, `Winter quarters. The war stands at ${minus(Math.round(s.flags.cwProgress ?? 0))} of 100 (${cwTheatre(s.flags.cwProgress ?? 0)}).`, 'war');
   s.flags.cwMonths = (s.flags.cwMonths ?? 0) + 1;
   // nor does the arithmetic of this war beat him where history did not, unless you took the field against him
-  const his = side !== 'loyalist' && s.people[s.sflags.cwRebel]?.hist === 'caesar' && s.sflags.cwFromPrincipate !== '1' && fastiOnRails(s);
+  const caesars = s.people[s.sflags.cwRebel]?.hist === 'caesar' && s.sflags.cwFromPrincipate !== '1' && fastiOnRails(s);
+  const his = side !== 'loyalist' && caesars;
   if (his) s.flags.cwProgress = Math.max(-90, s.flags.cwProgress ?? 0);
   const prog = s.flags.cwProgress ?? 0;
-  if (prog >= 100) endCivilWar(s, true);
+  // Caesar's war is decided where history had it decided, at Pharsalus in August 48 BC, and not by the arithmetic before
+  // it: whoever has the better of the war that month has the day (R584; the scenes are engine/finisRei.ts)
+  if (caesars) { if (s.year > -48 || (s.year === -48 && s.month >= 7)) endCivilWar(s, prog > 0 || his); }
+  else if (prog >= 100) endCivilWar(s, true);
   else if (prog <= -100) endCivilWar(s, false);
   // a war of attrition: after three years whoever holds the advantage takes the field
   else if (s.flags.cwMonths >= 36) endCivilWar(s, prog > 0 || his);
@@ -307,6 +311,13 @@ export function endCivilWar(s: GameState, rebelWon: boolean): void {
       s.pending.push({ eventId: 'rubicon_lost', ctx: {} });
     } else {
       log(s, `The rebellion of ${shortName(rebel)} is crushed. His head is displayed on the Rostra.`, 'war');
+      if (rebel.hist === 'caesar') {
+        // the Republic goes on without him, and from here its history is its own: free elections, and none of what his
+        // murder, his heir and the Three would have brought (R584). What becomes of his men is engine/finisRei.ts.
+        s.flags.hg_salva = s.year * 12 + s.month;
+        s.flags.fasti_drift = 1;
+        s.sflags.fasti_driftWhy = `${s.year}: Caesar lost his war`;
+      }
       killPerson(s, rebel, ', executed after defeat in civil war');
       s.pending.push({ eventId: 'republic_saved', ctx: { won: playerWon ? 1 : 0, side } });
     }
