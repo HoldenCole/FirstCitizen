@@ -79,11 +79,11 @@ describe('a race', () => {
       expect([...l.order].sort()).toEqual([0, 1, 2, 3]);
       if (c.won) { expect(l.order[0]).toBe(1); continue; }
       expect(l.order[0]).not.toBe(1);
-      if (/crash/.test(line)) { expect(l.out).toBe(1); expect(standing(c, true)).toBe('Yours did not finish'); seen.add('out'); }
+      expect(l.out).not.toBe(1); expect(line).not.toMatch(/crash/);
       if (/in second/.test(line)) { expect(l.order[1]).toBe(1); seen.add('second'); }
       if (/a long way behind/.test(line)) { expect(standing(c, true)).toContain('last'); seen.add('last'); }
     }
-    expect(seen.size).toBe(3);
+    expect(seen.size).toBe(2);
   });
 });
 
