@@ -5,12 +5,14 @@ import { isWard } from './childState';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, pick } from './rng';
+import { remembered } from './amiciPueri';
 import { addOpinion, addRelation, age, log, player, shortName } from './util';
 import { isGreat } from './greatness';
 import { andList } from './valetudoState';
 import * as fx from './effects';
 import { addBond, bondsWith, breach, dissolve } from './bonds';
 
+/** For a friend of a game saved before each had a way of his own (engine/amiciPueri.ts). */
 const MEMORIES = [
   'the fig you stole together from the priest\'s garden, and the oath you swore on it',
   'the day you both fell in the Tiber and pulled each other out',
@@ -43,7 +45,7 @@ export function boyhoodMonthly(s: GameState): void {
   s.flags[`oath_${f.id}`] = 1;
   s.flags.oathAt = s.stats.monthsPlayed;
   const kind = isGreat(s) ? 'truth' : s.player.command && !(s.player.command.staff ?? []).includes(f.id) ? 'staff' : 'ruin';
-  s.pending.push({ eventId: `oath_${kind}`, ctx: { fid: f.id, memory: pick(s, MEMORIES) } });
+  s.pending.push({ eventId: `oath_${kind}`, ctx: { fid: f.id, memory: remembered(s, f.id) ?? pick(s, MEMORIES) } });
 }
 
 const fr = (s: GameState, c: Record<string, unknown>) => s.people[String(c.fid)];

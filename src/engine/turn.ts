@@ -151,6 +151,7 @@ import { pythiaMonthly } from './pythia';
 import { censusMonthly } from './census';
 import { legatesMonthly } from './legates';
 import { boyhoodMonthly } from './boyhood';
+import { pueritiaMonthly } from './pueritia';
 import { lettersMonthly } from './letters';
 import { invectiveMonthly } from './invective';
 import { jurorMonthly } from './juror';
@@ -787,6 +788,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   else if (!s.flags.equestrian && !player(s).senator && netWorth(s) >= 100_000) s.pending.push({ eventId: 'equestrian_status', ctx: {} });
 
   primordiaMonthly(s); // a scene of his own birth's, or what came of it (R575)
+  pueritiaMonthly(s); // a boy's year brought up to its scenes, and what comes back of them to the man (R609): no dice
 
   // —— The feasts with a day of their own ——
   // asked for once the calendar has turned, so each is seen (and logged) in its own month

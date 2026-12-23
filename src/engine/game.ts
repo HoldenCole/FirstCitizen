@@ -266,6 +266,7 @@ import './christianEmpire';
 import './faith';
 import './decisions';
 import './childhood';
+import './pueritia';
 import './kin';
 import './religionPolitics'; // after religion.ts: it wraps watch_skies and adds to the prodigy event
 import './decisionsMore';

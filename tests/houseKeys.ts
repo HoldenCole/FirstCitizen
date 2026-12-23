@@ -5,7 +5,7 @@
 const list = (t: string) => t.trim().split(/\s+/);
 export const KEPT_FLAGS = list(`
 westLost_* westLost_britannia westLost_africa succN reditusBack_* hg_tra_departure hg_salva
-talkShown heresAt heresN battlesBefore
+schoolScene_s* boyRead boyReadNot boyFamous boyPrize boyWays boyTables wardFeud talkShown heresAt heresN battlesBefore
 freed_* libAt libPlot libTomb
 fastiOutLast gal_* gal_clientAt gal_houseAt gal_letterAt fc_galliae fn_palmyra_falls tl_rising_postumus an_bier an_kin
 day_*
@@ -78,7 +78,7 @@ hn_cicero_exile sb_cinna inimAt inimN libKinEndAt libKinFree libKinPaid
 export const KEPT_SFLAGS = list(`
 memorySettled vowHis raised_* provSeen
 hw_mithridates hwc_numantia_fall hwc_numantia_wall hwc_sertorius_perperna
-fastiOut_* toldPrinceps
+fastiOut_* toldPrinceps pueritiaTold
 throneTold nurseDead libKin libKinId libPatron battleDeploySeen
 suiTold resUsed magni heresOf
 paterRel paterWhere orbisSeen fundusDid fundusEnd inimDid inimEnd libKinDid libKinEnd libKinLeft libKinName
