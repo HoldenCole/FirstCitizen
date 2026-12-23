@@ -6,7 +6,7 @@ import type { GameState, Person } from './types';
 import { ACTIONS } from './actions';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick, randInt } from './rng';
-import { factionName } from './factionNames';
+import { factionName, imperialNames } from './factionNames';
 import { graveMonth } from './curiaDay';
 import { JURIES_FROM, lateCourt } from './bench';
 import { addOpinion, addRelation, addStanding, fmtMoney, log, player, rankOf, shortName, gentes, wearsPurple } from './util';
@@ -148,7 +148,8 @@ ACTIONS.push(
   {
     id: 'praetor_edict', name: 'Issue the Praetor’s Edict', category: 'office',
     desc: 'Each praetor publishes the rules by which he will judge. Debt is the great question: whom will your edict protect?',
-    visible: (s) => holds(s, 'praetor'), blocked: (s) => inRome(s) ?? onceAYear(s, 'edict'),
+    // Hadrian had Salvius Julianus write the edict down once for all, and no praetor after him wrote his own (R613: about AD 131)
+    visible: (s) => holds(s, 'praetor') && !(imperialNames(s) && s.year > 131), blocked: (s) => inRome(s) ?? onceAYear(s, 'edict'),
     arg: {
       kind: 'route', label: 'Your edict on debts',
       options: (s) => [
@@ -188,7 +189,8 @@ ACTIONS.push(
   {
     id: 'consul_agenda', name: 'Set the Senate’s Agenda', category: 'office',
     desc: 'The presiding consul decides what the Senate debates. Put a decree before the House.',
-    visible: (s) => holds(s, 'consul'), blocked: (s) => inRome(s) ?? (s.senate.motion ? 'A motion is already before the House this month.' : null),
+    // from Diocletian the prefect of the City calls the House, and it votes on no state affairs (engine/senate.ts)
+    visible: (s) => holds(s, 'consul') && !(imperialNames(s) && s.year > 283), blocked: (s) => inRome(s) ?? (s.senate.motion ? 'A motion is already before the House this month.' : null),
     arg: {
       kind: 'law', label: 'Which decree will you put to the House?',
       options: (s) => CONSUL_DECREES.map((d) => ({ value: d.id, label: d.title(s), detail: String(d.params(s).effects), disabled: d.ok(s) ? undefined : 'Circumstances do not call for it.' })),
@@ -206,7 +208,8 @@ ACTIONS.push(
   {
     id: 'consul_levy', name: 'Hold a Levy', category: 'office',
     desc: 'Summon the citizens of military age to the Capitol and enrol new legions. Necessary in war, hated in peace.',
-    visible: (s) => holds(s, 'consul'), blocked: (s) => inRome(s) ?? onceAYear(s, 'levy'),
+    // the legions are Caesar's under the emperors: no consul raises them (Dio 53.17)
+    visible: (s) => holds(s, 'consul') && !imperialNames(s), blocked: (s) => inRome(s) ?? onceAYear(s, 'levy'),
     run: (s) => {
       markYear(s, 'levy');
       s.world.militaryStrength = clamp(s.world.militaryStrength + 8, 0, 100);

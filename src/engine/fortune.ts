@@ -299,6 +299,8 @@ const SEAS: Record<string, { port: string; coast: string; pirates: string }> = {
   oil_spain: { port: 'Tarraco', coast: 'the Spanish coast', pirates: 'the Balearic Isles' },
   tin_britain: { port: 'Gades', coast: 'the Pillars of Hercules', pirates: 'the Balearic Isles' },
   grain_egypt: { port: 'Rhodes', coast: 'the coast of Lycia', pirates: 'Crete' },
+  oil_africa: { port: 'Carales', coast: 'the Sardinian coast', pirates: 'the islands off Lilybaeum' },
+  grain_africa: { port: 'Lilybaeum', coast: 'the coast of Sicily', pirates: 'the islands off Lilybaeum' },
   east_luxuries: { port: 'Berenice', coast: 'the Arabian shore', pirates: 'Crete' },
   grain_euxine: { port: 'Sinope', coast: 'the coast of Pontus', pirates: 'the straits' },
 };

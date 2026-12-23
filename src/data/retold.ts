@@ -218,7 +218,7 @@ export const RETOLD: Record<string, Retold> = {
     'It is the second time, and the auctioneer remembers you. He sells your farms, your tables, and the bed you were born in, and he does the voices. The crowd has brought its lunch. Your creditors have kept one another\'s places under the awning.',
     'They come at first light, so that you will be at home. By noon there are pale squares on the walls where things used to hang, and your name is being shouted in the Forum, with a price after each thing that was yours.'),
   // what a man's father had in his day too, word for word: the heir's offices are told in other words (R545)
-  senate_enrolled: one(/You are a senator now — the broad purple stripe on your tunic, a voice in the counsels of the Republic\./,
+  senate_enrolled: one(/You are a senator now — the broad purple stripe on your tunic, (?:a voice in the counsels of the Republic|a bench among the great houses, and a turn[^.]*|a bench among the richest men in the world[^.]*\. The emperor makes the laws[^.]*\. The House is asked[^.]*)\./,
     'You are a senator now. The doorkeeper has the name already, and does not ask you to spell it. There is a place at the end of a bench, worn to the shape of somebody, and they move their knees to let you by.'),
   equestrian_status: one(/The census confirms your fortune exceeds 100,000 denarii\.|Your fortune exceeds 100,000 denarii, the knights' census, and the emperor's list has your name\./,
     'The clerk adds it up twice, and both times it comes to more than 100,000 denarii. He finds a man of your name on one of the old lists, and is as much pleased as if he had mislaid him.'),

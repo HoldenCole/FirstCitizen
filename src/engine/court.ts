@@ -467,13 +467,14 @@ const COURT_EVENTS: Record<string, EventDef> = {
       { label: 'Plead illness and stay home.', hint: () => 'His opinion −10', effect: (s) => { const p = reigningPrinceps(s)!; addOpinion(p, -10); return `His opinion −10, now ${p.opinion}.`; } },
     ],
   },
+  // R613: he offers what the Career page would let the man take, and no more (engine/imperial.ts friendPost), or a place at his table
   court_post: {
     id: 'court_post', image: '🏛', title: (s) => `A Friend of ${reigningPrinceps(s)?.nomen === 'Iulius' || reigningPrinceps(s)?.nomen === 'Julius' || s.year >= -27 ? 'Caesar' : 'the Princeps'}`,
-    text: (s) => `${courtAway(s) ? `A letter comes from ${shortName(reigningPrinceps(s)!)}, ${courtAway(s)}: he` : shortName(reigningPrinceps(s)!)} offers you a place among his council of friends and the prefecture of the City.`,
+    text: (s) => `${courtAway(s) ? `A letter comes from ${shortName(reigningPrinceps(s)!)}, ${courtAway(s)}: he` : shortName(reigningPrinceps(s)!)} offers you a place among his council of friends${bestFor(s) ? `, and a post to go with it: ${courtGift.name(s, bestFor(s)!)}.` : `. There is no post in it. ${s.year >= 284 ? 'You will be asked to stand in a hall with the others, and may be asked what you think.' : 'You will be sent for when he wants to hear what somebody thinks, and it may be about a treaty, and it may be about a fish.'}`}`,
     weight: (s) => { const p = reigningPrinceps(s); return p && p.opinion > 35 && !s.flags.amicus && rankOf(s, player(s)) >= 3 && s.player.inRome && !s.player.command ? 3 : 0; }, cooldown: 36,
     valid: (s) => !!reigningPrinceps(s) && s.player.inRome && !s.player.command,
     options: [
-      { label: 'Accept with gratitude.', hint: (s) => `Dignitas +30, influence +15; +5 in elections while he reigns; ${imperialNames(s) ? 'old senators' : 'old republicans'} sneer (${imperialNames(s) ? 'Traditionalists' : 'Optimates'} −5)`, effect: (s) => { s.flags.amicus = 1; s.sflags.amicusOf = s.princepsId!; return fx.join(fx.dignitas(s, 30), fx.influence(s, 15), fx.standing(s, 'optimates', -5)); } },
+      { label: 'Accept with gratitude.', hint: (s) => `Dignitas +30, influence +15; ${bestFor(s) ? `${courtGift.hint(s, bestFor(s)!)}; ` : ''}+5 in elections while he reigns; ${imperialNames(s) ? 'old senators' : 'old republicans'} sneer (${imperialNames(s) ? 'Traditionalists' : 'Optimates'} −5)`, effect: (s) => { s.flags.amicus = 1; s.sflags.amicusOf = s.princepsId!; const post = bestFor(s); return fx.join(fx.dignitas(s, 30), fx.influence(s, 15), fx.standing(s, 'optimates', -5), post ? courtGift.take(s, post) : ''); } },
       { label: 'Decline: you serve the Republic.', labelFn: (s) => (imperialNames(s) ? 'Decline: you serve the Senate, not the palace.' : 'Decline: you serve the Republic.'), hint: (s) => `His opinion −10; ${imperialNames(s) ? 'Traditionalists' : 'Optimates'} +8, dignitas +10`, effect: (s) => { addOpinion(reigningPrinceps(s)!, -10); return fx.join(fx.standing(s, 'optimates', 8), fx.dignitas(s, 10)); } },
     ],
   },
@@ -488,6 +489,10 @@ const COURT_EVENTS: Record<string, EventDef> = {
     ],
   },
 };
+
+/** The post that goes with Caesar's friendship, asked of the career itself (engine/imperial.ts fills this in: it reads the throne from here). */
+export const courtGift: { best: (s: GameState) => string | undefined; name: (s: GameState, id: string) => string; hint: (s: GameState, id: string) => string; take: (s: GameState, id: string) => string } = { best: () => undefined, name: () => '', hint: () => '', take: () => '' };
+const bestFor = (s: GameState): string | undefined => courtGift.best(s);
 
 export function plotChance(s: GameState): number {
   const allies = alliedFamilies(s).length;

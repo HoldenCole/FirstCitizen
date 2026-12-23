@@ -21,7 +21,7 @@ import { lifeDays, memories, whoIs } from './personLines';
 import { circle, warmth } from './rail';
 import { citizen } from './stageFigures';
 import { DEFS } from './titleScene';
-import { AMBITION_BY_ID, ambitionProgress } from '../engine/ambitions';
+import { AMBITION_BY_ID, ambitionProgress, ambitionWords } from '../engine/ambitions';
 import { acquaintanceLines } from '../engine/acquaintances';
 import { mateLines } from '../engine/contubernales';
 import { learningLines, tongueLines, tongueRule } from '../engine/linguae';
@@ -240,7 +240,7 @@ function Another({ s, p }: { s: GameState; p: Person }) {
 function Wish({ s }: { s: GameState }) {
   const a = s.player.ambition, vow = vowLine(s);
   const def = a ? AMBITION_BY_ID[a.id] : undefined;
-  const done = (s.player.ambitionsDone ?? []).map((id) => AMBITION_BY_ID[id]?.name).filter(Boolean);
+  const done = (s.player.ambitionsDone ?? []).map((id) => AMBITION_BY_ID[id]).filter(Boolean).map((d) => ambitionWords(s, d).name);
   const prog = a ? ambitionProgress(s, a) : 0;
   const house = a?.target ? s.families[a.target] : undefined;
   return (
@@ -249,9 +249,9 @@ function Wish({ s }: { s: GameState }) {
       {vow && <><p class="ov-vow">{vow.head}</p><p class="small muted ov-vow-state">{vow.state}{vow.settle}</p></>}
       {a && def ? (
         <>
-          <p><b>{def.name}</b>{house ? `: the ${gentes(house.nomen)}` : ''}. {def.desc}</p>
+          <p><b>{ambitionWords(s, def).name}</b>{house ? `: the ${gentes(house.nomen)}` : ''}. {ambitionWords(s, def).desc}</p>
           <div style={{ margin: '6px 0 2px' }}><Bar value={prog} max={def.goal} /></div>
-          <p class="small muted">{prog.toLocaleString()} of {def.goal.toLocaleString()} {def.unit}. A small reward at each third of the way; at the end: {def.rewardText}.</p>
+          <p class="small muted">{prog.toLocaleString()} of {def.goal.toLocaleString()} {ambitionWords(s, def).unit}. A small reward at each third of the way; at the end: {def.rewardText}.</p>
         </>
       ) : <p class="muted">No ambition yet. Choose one with “Set Your Heart on Something” (Self &amp; Household actions): it costs no action.</p>}
       {done.length > 0 && <p class="small">Achieved: {done.join(', ')}.</p>}

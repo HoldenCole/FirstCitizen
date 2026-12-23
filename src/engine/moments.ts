@@ -68,7 +68,9 @@ function family(s: GameState, again: boolean): string {
 function consulText(s: GameState): string {
   const n = timesIn(s, 'consul'), before = housesBefore(s, 'consul'), noble = n > 1 ? '' : before ? 'Your mask will hang in the atrium beside those of your fathers.' : 'No man of your house has been consul before you. From today your house is noble, and will be when you are dead.';
   const year = consulship(s), names = year.startsWith('your') ? `The clerks are already writing the year as ${year}.` : '';
-  const last = 'You preside over the Senate: each month you may set its agenda with "Propose a Law". Next year you will govern a great province.';
+  // R613: from Diocletian the consul gives his name to the year and games to the people, and the prefect calls the House
+  const last = imperialNames(s) && s.year > 283 ? 'The prefect of the City will preside over the Senate, as he always does. You are asked for games in January, and for a toga with gold on it to sit through them in. Nothing else in the world will be required of you.'
+    : 'You preside over the Senate: each month you may set its agenda with "Propose a Law". Next year you will govern a great province.';
   let open: string;
   if (noOx(s)) {
     open = n > 1 ? 'You know the way by now: the chair, the shouting, the small coins thrown, the boys on their knees between the horses. The first act of a consul is to set a slave free. This one has had his speech ready since yesterday, and cannot say a word of it.'

@@ -11,7 +11,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { proposeHooks } from './actions';
 import { makeLawMotion } from './senate';
-import { LAWS } from '../data/laws';
+import { LAWS, repealable } from '../data/laws';
 import { chance } from './rng';
 import { addOpinion, log, player, shortName } from './util';
 import { rivals } from './rivalState';
@@ -41,7 +41,7 @@ export function collegaMonthly(s: GameState): void {
   // the year after: the man who watched the skies moves, one law at a time, that your laws are void
   const marked = (s.sflags.collegaVoid ?? '').split(',').filter(Boolean); const enemy = s.people[s.sflags.collegaEnemy ?? ''];
   if (marked.length && !s.sflags.collegaId) {
-    const live = marked.filter((id) => s.laws.some((x) => x.id === id));
+    const live = marked.filter((id) => s.laws.some((x) => x.id === id) && repealable(id, s.year, imperialNames(s)));
     if (!enemy?.alive || !live.length || s.year > (s.flags.collegaVoidYear ?? s.year) + 1) { clearVoid(s); return; }
     if (!s.senate.motion && enemy.senator && chance(s, 0.25)) {
       const v = live[0];

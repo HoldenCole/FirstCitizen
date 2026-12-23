@@ -348,6 +348,7 @@ import { comitatusMonthly } from './comitatus';
 import { bellumDacicumMonthly } from './bellumDacicum';
 import { daciaRomaeMonthly } from './daciaRomae';
 import { hingeDaysMonthly } from './hingeDays';
+import { forumStatueMonthly } from './aetasSera';
 import { westMonthly } from './romaUltima';
 import { holdThroneNews, throneSeen } from './throneNews';
 import { filiusMonthly } from './bellumFilii';
@@ -820,6 +821,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   leadershipMonthly(s);
   checkEra(s);
   castraMonthly(s); // twenty-five years in a fort: a scene now and then, and the last roll call (engine/vitaCastrensis.ts, R586); no dice
+  forumStatueMonthly(s); // the one honour left to a private man (R613)
   hingeDaysMonthly(s); // the great days lived scene by scene, set round the arcs' own (engine/hingeDays.ts, R538b)
   westMonthly(s); // Britain and Africa, let go (engine/romaUltima.ts, R556)
   civilWarMonthly(s);

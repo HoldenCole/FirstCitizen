@@ -5,7 +5,8 @@ import { clericHouse } from '../data/contemporaries';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { isWard } from './childState';
-import { age, gentes, log, netWorth, ownTriumphs, player, stat, yearLabel } from './util';
+import { honourAge } from './honourAge';
+import { age, gentes, honours, log, netWorth, ownTriumphs, player, stat, yearLabel } from './util';
 import * as fx from './effects';
 import { leastAge } from './elections';
 /** The first age at which a man of the player's birth may be consul, by law or by custom. */
@@ -29,6 +30,8 @@ export interface AmbitionDef {
   desc: string;
   /** a line for this man in particular, after `desc` */
   note?: (s: GameState) => string;
+  /** the same wish in the words of his own time, where the times differ (R613) */
+  words?: (s: GameState) => { name: string; desc: string; unit: string };
   goal: number;
   /** the measure now (absolute); progress is measure − base where `counted`, else the measure itself */
   measure: (s: GameState, a: AmbitionState) => number;
@@ -44,6 +47,13 @@ export interface AmbitionDef {
 
 const held = (s: GameState, o: string) => player(s).offices.some((x) => x.office === o);
 
+const TRIUMPH_WORDS = {
+  triumph: { name: 'A Triumph', desc: 'Ride through Rome in a general\'s triumph.', unit: 'triumphs' },
+  ornaments: { name: 'The Triumphal Ornaments', desc: 'Win a war for Caesar, and be given what a general has now in place of a triumph: the embroidered toga, the laurel, and a bronze statue in the Forum.', unit: 'honours' },
+  statue: { name: 'A Statue in Trajan\'s Forum', desc: 'Stand among the great men in the Forum of Trajan, by the emperor\'s leave: for a war won, or, now that senators have no armies, for the consulship or the prefecture of the City.', unit: 'statues' },
+} as const;
+/** What he calls it. */
+export const ambitionWords = (s: GameState, def: AmbitionDef): { name: string; desc: string; unit: string } => def.words?.(s) ?? def;
 export const AMBITIONS: AmbitionDef[] = [
   { id: 'advocate', name: 'Prince of the Bar', desc: 'Win fifteen cases in the courts.', goal: 15, counted: true, unit: 'cases won',
     measure: (s) => s.flags.casesWon ?? 0,
@@ -74,7 +84,10 @@ export const AMBITIONS: AmbitionDef[] = [
     rewardText: 'Dignitas +20, influence +10',
     reward: (s) => fx.join(fx.dignitas(s, 20), fx.influence(s, 10)) },
   { id: 'triumph', name: 'A Triumph', desc: 'Ride through Rome in a general\'s triumph.', goal: 1, counted: true, unit: 'triumphs',
-    measure: (s) => ownTriumphs(s),
+    // Balbus in 19 BC was the last private man to ride; the ornaments ended under Hadrian (engine/events.ts triumph_ornaments)
+    words: (s) => TRIUMPH_WORDS[honourAge(s)],
+    measure: (s) => ownTriumphs(s) + honours(s),
+    closed: (s) => (honourAge(s) === 'statue' && s.year >= 262 && !player(s).senator ? 'Only men of the Senate are set up there.' : null),
     rewardText: 'Dignitas +10, popularity +5',
     reward: (s) => fx.join(fx.dignitas(s, 10), fx.popularity(s, 5)) },
   { id: 'scholar', name: 'A Learned Man', desc: 'Raise your Learning to 15.', goal: 15, unit: 'Learning',
@@ -113,8 +126,8 @@ export function chooseAmbition(s: GameState, id: string, target?: string): strin
   a.marks = Math.max(0, Math.min(2, Math.floor((ambitionProgress(s, a) / def.goal) * 3)));
   s.player.ambition = a;
   const house = target ? s.families[target] : undefined;
-  log(s, `You set your heart on it: ${def.name}${house ? ` (the ${gentes(house.nomen)})` : ''}. ${def.desc}`, 'info');
-  return `Your ambition: ${def.name}${house ? `, the ${gentes(house.nomen)}` : ''}. Reward: ${def.rewardText}.`;
+  log(s, `You set your heart on it: ${ambitionWords(s, def).name}${house ? ` (the ${gentes(house.nomen)})` : ''}. ${ambitionWords(s, def).desc}`, 'info');
+  return `Your ambition: ${ambitionWords(s, def).name}${house ? `, the ${gentes(house.nomen)}` : ''}. Reward: ${def.rewardText}.`;
 }
 
 /** Called each month: milestones, success and failure. */
@@ -129,31 +142,31 @@ export function ambitionsMonthly(s: GameState): void {
     return;
   }
   if (def.failed?.(s, a)) {
-    log(s, `Your ambition has slipped away: ${def.name}. ${fx.stress(s, 8)}.`, 'bad');
+    log(s, `Your ambition has slipped away: ${ambitionWords(s, def).name}. ${fx.stress(s, 8)}.`, 'bad');
     delete s.player.ambition;
     return;
   }
   const thirds = Math.floor((prog / def.goal) * 3);
   if (thirds > a.marks && thirds < 3) {
     a.marks = thirds;
-    log(s, `${def.name}: ${thirds === 1 ? 'a third' : 'two thirds'} of the way. ${fx.join(fx.dignitas(s, 2), fx.stress(s, -3))}.`, 'good');
+    log(s, `${ambitionWords(s, def).name}: ${thirds === 1 ? 'a third' : 'two thirds'} of the way. ${fx.join(fx.dignitas(s, 2), fx.stress(s, -3))}.`, 'good');
   }
 }
 
 const done: EventDef = {
   id: 'ambition_done', image: '🏆',
-  title: (_s, c) => AMBITION_BY_ID[String(c.id)]?.name ?? 'Ambition',
+  title: (s, c) => { const def = AMBITION_BY_ID[String(c.id)]; return def ? ambitionWords(s, def).name : 'Ambition'; },
   valid: (s, c) => s.player.ambition?.id === String(c.id),
   text: (s, c) => {
     const def = AMBITION_BY_ID[String(c.id)];
     const house = c.target ? s.families[String(c.target)] : undefined;
-    return `What you set out to do ${s.player.ambition ? `in ${yearLabel(s.player.ambition.since)}` : ''} is done: ${def.desc.charAt(0).toLowerCase()}${def.desc.slice(1)}${house ? ` The ${gentes(house.nomen)} count you a friend.` : ''}\n\nMen notice a man who does what he says he will. Choose another ambition when you are ready.`;
+    return `What you set out to do ${s.player.ambition ? `in ${yearLabel(s.player.ambition.since)}` : ''} is done: ${ambitionWords(s, def).desc.charAt(0).toLowerCase()}${ambitionWords(s, def).desc.slice(1)}${house ? ` The ${gentes(house.nomen)} count you a friend.` : ''}\n\nMen notice a man who does what he says he will. Choose another ambition when you are ready.`;
   },
   options: [{ label: 'Well done.', hint: (_s, c) => AMBITION_BY_ID[String(c.id)]?.rewardText ?? '', effect: (s, c) => {
     const def = AMBITION_BY_ID[String(c.id)];
     const a = s.player.ambition!;
     const pc = player(s);
-    s.player.houseHistory.push(`${yearLabel(s.year)}: ${pc.praenomen} ${pc.nomen} achieved an ambition: ${def.name}.`);
+    s.player.houseHistory.push(`${yearLabel(s.year)}: ${pc.praenomen} ${pc.nomen} achieved an ambition: ${ambitionWords(s, def).name}.`);
     (s.player.ambitionsDone ??= []).push(def.id);
     const text = def.reward(s, a);
     delete s.player.ambition;
@@ -170,7 +183,7 @@ ACTIONS.push({
     const a = s.player.ambition;
     if (!a) return 'You have no ambition yet.';
     const def = AMBITION_BY_ID[a.id];
-    return `Now: ${def.name}, ${ambitionProgress(s, a).toLocaleString()} of ${def.goal.toLocaleString()} ${def.unit}. Choosing anew abandons it.`;
+    return `Now: ${ambitionWords(s, def).name}, ${ambitionProgress(s, a).toLocaleString()} of ${def.goal.toLocaleString()} ${ambitionWords(s, def).unit}. Choosing anew abandons it.`;
   },
   arg: {
     kind: 'family', label: 'Which ambition?',
@@ -185,7 +198,7 @@ ACTIONS.push({
         const twin = (f: string) => fams.filter((g) => s.families[g].nomen === s.families[f].nomen).length > 1;
         return fams.map((f) => ({ value: `friend:${f}`, label: `${def.name}: the ${gentes(s.families[f].nomen)}${twin(f) && s.families[f].cognomen ? ` (the ${s.families[f].cognomen} branch)` : ''}`, detail: `Relation now ${s.families[f].relation}. Reward: ${def.rewardText}.` }));
       }
-      return [{ value: def.id, label: def.name, detail: `${def.desc}${def.note ? ` ${def.note(s)}` : ''} Reward: ${def.rewardText}.`, disabled: why ?? undefined }];
+      return [{ value: def.id, label: ambitionWords(s, def).name, detail: `${ambitionWords(s, def).desc}${def.note ? ` ${def.note(s)}` : ''} Reward: ${def.rewardText}.`, disabled: why ?? undefined }];
     }),
   },
   run: (s, arg) => {

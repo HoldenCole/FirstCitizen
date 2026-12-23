@@ -19,7 +19,7 @@ import { chance, clamp, pick, rand, randInt, weightedPick } from './rng';
 import { addBond, bonded, bonds } from './bonds';
 import { remember } from './rivalState';
 import {
-  addOpinion, addRelation, withCause, age, fullName, lawEnacted, log, ownTriumphs, player, playerFamilyMembers, rankOf, sgn, shortName, stat, STAT_NAMES, yearLabel, gentes, hasWife, houseHasMasks, vary, wearsPurple, isPrinceps } from './util';
+  addHonour, addOpinion, addRelation, withCause, age, fullName, lawEnacted, log, ownTriumphs, player, playerFamilyMembers, rankOf, sgn, shortName, stat, STAT_NAMES, yearLabel, gentes, hasWife, houseHasMasks, vary, wearsPurple, isPrinceps } from './util';
 import * as fx from './effects';
 import { inExileCamp, isCaptive } from './exsiliumState';
 import { said, togaText } from './togaDay';
@@ -483,6 +483,10 @@ const CLIENT_TROUBLE: [string, string, string][] = [
 ];
 
 /** Has any earlier man of the player's house (or its long ancestry, for an old noble house) been consul? */
+/** What a seat in the House is, by the age (R613): the Republic's counsels, Caesar's audience, and at last a city's council. */
+const seatWords = (s: GameState): [string, string] => ['a voice in the counsels of the Republic.', s.year < -27 ? 'a voice in the counsels of the Republic.'
+  : s.year < 284 ? 'a bench among the great houses, and a turn to be asked what you think, somewhere after the men who know what Caesar thinks.'
+    : `a bench among the richest men in the world${s.year >= 330 ? ', though there is a second Senate now, on the Bosporus, with newer cushions' : ''}. The emperor makes the laws, and sends them here to be read out. The House is asked about games, drains, statues, and gold.`];
 function playerHouseHadConsul(s: GameState): boolean {
   // the birth he chose says that his grandfather was consul: the mask is there from the first day
   if (s.families[s.playerFamilyId].prestige >= 50 || s.sflags.background === 'nobilis') return true;
@@ -703,6 +707,7 @@ id: 'intro', image: '🏛', title: () => 'The Toga of Manhood',
       : `Your war is won, but the triumph belongs to the Princeps now: the victory was won under his auspices. Instead the Senate, at his suggestion, votes you the triumphal ornaments: the embroidered toga and the laurel, and a bronze statue ${s.year >= -2 ? 'in the Forum of Augustus' : 'in the Forum'} among the great generals of the past.\n\nIt is the highest honour a man outside the imperial house can hope for.`),
     options: [{
       label: 'Thank the Princeps for his generosity.', labelFn: (s) => (s.year < -27 ? 'Thank the first man in Rome for his generosity.' : 'Thank the Princeps for his generosity.'), hint: (s) => `Dignitas +25, popularity +6; house prestige +4${s.princepsId ? '; the Princeps\' opinion +3' : ''}`, effect: (s) => {
+        addHonour(s);
         s.families[s.playerFamilyId].prestige += 4;
         s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(player(s))} ${s.year < -19 ? 'was voted a thanksgiving and a statue in the Forum for his war' : s.year >= ORNAMENTS_END ? 'was voted a statue in Trajan\'s Forum for his war' : 'received the triumphal ornaments'}.`);
         const pr = s.princepsId ? s.people[s.princepsId] : undefined;
@@ -711,6 +716,7 @@ id: 'intro', image: '🏛', title: () => 'The Toga of Manhood',
       },
     }, {
       label: 'Accept them coldly: a triumph was your due.', hint: (s) => `Dignitas +25, Optimates +3${s.princepsId ? '; the Princeps\' opinion −8' : ''}`, effect: (s) => {
+        addHonour(s);
         const pr = s.princepsId ? s.people[s.princepsId] : undefined;
         if (pr) addOpinion(pr, -8);
         return fx.join(fx.dignitas(s, 25), fx.standing(s, 'optimates', 3), pr ? 'The Princeps\' opinion −8' : '');
@@ -1254,7 +1260,7 @@ id: 'intro', image: '🏛', title: () => 'The Toga of Manhood',
   },
   senate_enrolled: {
     id: 'senate_enrolled', image: '🏛', title: () => 'Senator of Rome',
-    text: (s) => (s.year >= -81 && player(s).currentOffice !== 'quaestor' ? 'The clerk has had your name on his list since your quaestorship, and you have been away. Today for the first time you take your seat in the Curia' : s.year < -81 ? 'As a former quaestor you can expect the censors to enrol you in the Senate at the next review. In the meantime you may already attend and speak' : `As quaestor you take your seat in the Curia among the ${s.year < -45 ? 'six hundred' : 'senators'}`) + '. You are a senator now — the broad purple stripe on your tunic, a voice in the counsels of the Republic. Every month you may now attend the Senate, speak in debate and cast your vote.',
+    text: (s) => ((s.year >= -81 && player(s).currentOffice !== 'quaestor' ? 'The clerk has had your name on his list since your quaestorship, and you have been away. Today for the first time you take your seat in the Curia' : s.year < -81 ? 'As a former quaestor you can expect the censors to enrol you in the Senate at the next review. In the meantime you may already attend and speak' : `As quaestor you take your seat in the Curia among the ${s.year < -45 ? 'six hundred' : 'senators'}`) + '. You are a senator now — the broad purple stripe on your tunic, a voice in the counsels of the Republic. Every month you may now attend the Senate, speak in debate and cast your vote.').replace(...seatWords(s)),
     options: [{ label: 'Take your seat.', effect: (s) => fx.dignitas(s, 5) }],
   },
   consul_year: {

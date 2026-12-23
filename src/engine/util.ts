@@ -95,6 +95,9 @@ export function highestOffice(p: Person): string | undefined {
 }
 
 /** This man's own triumphs (s.player.triumphs counts the whole house's: a boy heir has ridden in none of them). */
+/** The honours a man is given in place of a triumph: the thanksgiving, the triumphal ornaments, the statue in Trajan's Forum (R613). */
+export const honours = (s: GameState): number => s.flags[`honours_${s.playerId}`] ?? 0;
+export const addHonour = (s: GameState): void => { s.flags[`honours_${s.playerId}`] = honours(s) + 1; };
 export function ownTriumphs(s: GameState, p: Person = player(s)): number {
   const kept = s.flags[`triumphs_${p.id}`];
   if (kept !== undefined) return kept;

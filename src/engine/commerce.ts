@@ -502,6 +502,7 @@ function lostAtSea(s: GameState, kind: string): string[] {
 const HOME_BAD: Record<string, string[]> = {
   land: ['never came back from the forests', 'was ambushed in the passes', 'was seized by a chieftain who wanted it more than he wanted your friendship'],
   army_supply: ['the quartermasters refuse to pay: the legion has moved on', 'the general\'s accounts are seized, and your bills with them'],
+  cloaks_gaul: ['the cloaks were taken at the pass by the quartermaster of a legion, who gave your man a receipt', 'the moth was in the bales before they left Tornacum, and there are more holes than hoods', 'the drover sold the cloaks at Mediolanum, and the mules after them, and has not written'],
   asia_taxes: ['the province cannot pay', 'the company\'s collectors are driven out of the cities'],
 };
 

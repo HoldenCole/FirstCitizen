@@ -3,8 +3,15 @@ import type { Era, Faction, World } from '../engine/types';
 /** An era law outside its age is not offered at all (no Lex Julia in 218 BC). */
 /** Bills of the Republic's politics that make no sense once an emperor rules (from AD 14 the assemblies no longer legislate). */
 const REPUBLICAN_ONLY = new Set(['lex_agraria', 'lex_gabinia', 'novae_tabulae', 'lex_tribunicia_limit', 'lex_tabellaria', 'lex_judiciaria_senatus', 'lex_aurelia', 'lex_cornelia_magistratibus', 'lex_coloniae', 'lex_ambitus', 'lex_publicani', 'lex_frumentaria_gratis', 'lex_manumissio', 'lex_vectigalia', 'lex_sumptuaria']);
+/** The last year a senator could still move each of the others under the emperors (R613): the allies were citizens and the
+ *  provinces asked Caesar from the start; the grain, the water and the roads of Rome were his prefects' business well before
+ *  Severus, and are left to the House no longer than that. From Diocletian (284) the House passes no laws at all. */
+const EMPIRE_LAST: Record<string, number> = { lex_civitate: 48 /* Claudius' speech for the Gauls */, lex_frumentaria: 200, lex_repetundae: 211, lex_aqua: 211, lex_viae: 211 };
+export const LAST_BILL = 283;
+/** The last year anyone moves to repeal an old law of the Republic: after Severus only Caesar changes the law. */
+const LAST_REPEAL = 211;
 export function lawOfAge(l: LawDef, year: number, era: Era): boolean {
-  if (era === 'principate' && REPUBLICAN_ONLY.has(l.id)) return false;
+  if (era === 'principate' && (REPUBLICAN_ONLY.has(l.id) || year > Math.min(LAST_BILL, EMPIRE_LAST[l.id] ?? LAST_BILL))) return false;
   if (l.years && (year < l.years[0] || year > l.years[1])) return false;
   if (l.from !== undefined && year < l.from) return false;
   if (l.eras && !l.eras.includes(era)) return false;
@@ -291,6 +298,8 @@ export const stillNamed = (id: string, year: number, emperors: boolean): boolean
   const n = NAMED_TO[id];
   return !n || year <= n.to || (!n.always && !emperors);
 };
+/** May a man still move that this law be repealed? Only one that is still spoken of, and only while the House makes law. */
+export const repealable = (id: string, year: number, emperors: boolean): boolean => !emperors || (year <= LAST_REPEAL && stillNamed(id, year, true));
 /** Laws older than the game's start that everyone under the emperors lives by, and no one in the game carried. */
 export const OLD_LAWS: { from: number; name: string; short: string; year: number; text: string }[] = [
   { from: 14, name: 'Lex Julia de Adulteriis', short: 'Adultery', year: -18, text: 'A husband who keeps an unfaithful wife can be charged as her pimp' }, // Digest 48.5
