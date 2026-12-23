@@ -10,19 +10,22 @@ import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick } from './rng';
 import { addOpinion, addRelation, player, shortName, stat } from './util';
 import * as fx from './effects';
+import { neededByHistory } from './historyLock';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const staff = (s: GameState): Person[] => (s.player.command?.staff ?? []).map((id) => s.people[id]).filter((p): p is Person => !!p?.alive);
+/** Those who may be cut off and killed: not the men history still needs (engine/historyLock.ts). */
+const free = (s: GameState): Person[] => staff(s).filter((p) => !neededByHistory(s, p));
 export const sallyOdds = (p: Person) => Math.min(0.85, 0.35 + stat(p, 'martial') * 0.04);
 const TARGETS = ['a hill fort the enemy had left half-manned', 'a column of their wagons at a ford', 'their camp at dawn, while they slept', 'a village that was feeding their army'];
 
 export function legatesMonthly(s: GameState): void {
   const cmd = s.player.command;
-  if (s.gameOver || !cmd || !cmd.war || player(s).exiled || s.pending.length || !staff(s).length) return;
+  if (s.gameOver || !cmd || !cmd.war || player(s).exiled || s.pending.length || !free(s).length) return;
   if (s.month >= 10 || s.month <= 1) return; // the legions are in winter quarters
   if (s.stats.monthsPlayed - (s.flags.legateActAt ?? -99) < 18 || !chance(s, 0.04)) return;
   s.flags.legateActAt = s.stats.monthsPlayed;
-  const l = pick(s, staff(s));
+  const l = pick(s, free(s));
   // a quarter of the time he is not winning or losing but cut off, and it is your choice whether he comes back
   if (chance(s, 0.25)) { s.pending.push({ eventId: 'legate_trapped', ctx: { lid: l.id, target: pick(s, TARGETS) } }); return; }
   const won = chance(s, sallyOdds(l));

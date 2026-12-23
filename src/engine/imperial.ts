@@ -12,6 +12,7 @@
 // Each post pays a salary, has duties that build merit, and brings crises. Merit decides how the
 // Princeps remembers you when the post ends.
 import { courtSeat, dutyThen } from './malaTempora';
+import { broadStriped } from './station';
 import { dictatorCaesar, rulerWords } from './rulerWords';
 import { imperialNames } from './factionNames';
 import { fieldBar, staffBar, tooOldFor } from './oldAgeState';
@@ -63,7 +64,7 @@ const minAge = (s: GameState, a: number) => (age(s, player(s)) >= a ? null : `Yo
 export const POSTS: PostDef[] = [
   { id: 'trib_lat', name: 'Broad-Stripe Tribune', latin: 'tribunus laticlavius', track: 'senatorial', kind: 'military', years: 2, salary: 150, dignitas: 6, abroad: true, opinion: -10,
     desc: 'Second in command of a legion at nineteen: a post for the sons of senatorial houses, and for a knight\'s son to whom Caesar grants the broad stripe. The first step of a senator\'s career.',
-    needs: (s) => noSenatorCommands(s) ?? (senator(s) ? 'Too senior.' : age(s, player(s)) > 26 ? 'For young men only (under 27).' : minAge(s, 18) ?? (s.families[s.playerFamilyId].prestige < 25 && !s.flags.equestrian ? 'Only sons of senatorial or equestrian houses.' : held(s, 'trib_lat') ? 'Already held.' : null)) },
+    needs: (s) => noSenatorCommands(s) ?? (senator(s) ? 'Too senior.' : age(s, player(s)) > 26 ? 'For young men only (under 27).' : knight(s) && !broadStriped(s) ? 'A knight needs Caesar\'s grant of the broad stripe first. Your posts begin with a cohort.' : minAge(s, 18) ?? (s.families[s.playerFamilyId].prestige < 25 && !s.flags.equestrian ? 'Only sons of senatorial or equestrian houses.' : held(s, 'trib_lat') ? 'Already held.' : null)) },
   { id: 'curator_viarum', name: 'Curator of a Great Road', latin: 'curator viae', track: 'senatorial', kind: 'fiscal', years: 2, salary: 400, dignitas: 10, abroad: false, opinion: 0,
     desc: 'Keep the Via Appia or the Flaminia in repair: contracts, milestones and the gratitude of every town along it.',
     // the governors of Italy's regions took over the roads with the rest (R613)
@@ -90,7 +91,7 @@ export const POSTS: PostDef[] = [
     needs: (s) => (!hasHeld(player(s), 'consul') ? 'For former consuls.' : minAge(s, 45)) },
   { id: 'praef_coh', name: 'Prefect of a Cohort', latin: 'praefectus cohortis', track: 'equestrian', kind: 'military', years: 2, salary: 300, dignitas: 6, abroad: true, opinion: -10,
     desc: 'The first of the three officer posts of a knight: five hundred auxiliaries on the frontier.',
-    needs: (s) => (!knight(s) ? 'For knights (equites) of equestrian families, not senators or their sons.' : minAge(s, 20) ?? (held(s, 'praef_coh') ? 'Already held.' : tooWorn(s))) },
+    needs: (s) => (!knight(s) ? 'For knights (equites) of equestrian families, not senators or their sons.' : held(s, 'trib_lat') ? 'You have worn the broad stripe: a senator\'s road goes on to the quaestorship, and not back to a cohort.' : minAge(s, 20) ?? (held(s, 'praef_coh') ? 'Already held.' : tooWorn(s))) },
   { id: 'trib_ang', name: 'Narrow-Stripe Tribune', latin: 'tribunus angusticlavius', track: 'equestrian', kind: 'military', years: 2, salary: 400, dignitas: 8, abroad: true, opinion: -5,
     desc: 'The second officer post: a staff tribune of a legion, with the cohorts in your charge.',
     needs: (s) => (!knight(s) ? 'For knights.' : isFreedman(s) ? 'You were born a slave: the ring opens the auxiliaries to you, and not the legions.' : !held(s, 'praef_coh') ? 'After the prefecture of a cohort.' : held(s, 'trib_ang') ? 'Already held.' : tooWorn(s)) },

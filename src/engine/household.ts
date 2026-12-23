@@ -224,14 +224,14 @@ const EV: Record<string, EventDef> = {
       { label: 'Send him to a general\'s staff, to learn war as his tent-companion.', labelFn: (s) => { const m = mentor(s, 'martial'); return m ? `Send him to ${shortName(m)}'s staff, to learn war as his tent-companion (contubernium).` : 'Send him to a general\'s staff, to learn war as his tent-companion.'; },
         hint: (s) => `Martial +2, stewardship +1${mentor(s, 'martial') ? `; you owe ${shortName(mentor(s, 'martial')!)} (gratia)` : ''}`,
         effect: (s, c) => { const k = kin(s, c); k.stats.martial += 2; k.stats.stewardship += 1; const m = mentor(s, 'martial'); const owe = placed(s, m, k); return fx.join(`${k.praenomen} rides with ${m ? shortName(m) : 'the general'} and comes home brown and hard. Martial +2, stewardship +1`, owe); } },
-      { label: 'Send him to study in Athens and Rhodes.', hint: (s) => `Learning +2, oratory +2. Costs 6,000${s.player.money < 6000 ? ' (you cannot afford it)' : ''}`, blocked: (s) => (s.player.money < 6000 ? 'You cannot afford it.' : null),
+      { label: 'Send him to study in Athens and Rhodes.', labelFn: (s) => (s.year > 200 ? 'Send him to study in Athens.' : 'Send him to study in Athens and Rhodes.'), hint: (s) => `Learning +2, oratory +2. Costs 6,000${s.player.money < 6000 ? ' (you cannot afford it)' : ''}`, blocked: (s) => (s.player.money < 6000 ? 'You cannot afford it.' : null),
         effect: (s, c) => {
           const k = kin(s, c); k.stats.learning += 2; k.stats.oratory += 2;
           // a young man who has done his rhetoric comes home a graduate of the Rhodian school (engine/education.ts)
-          const rhodian = (k.diplomas ?? []).includes('rhetoric') && !(k.diplomas ?? []).includes('rhodes');
+          const rhodian = s.year <= 200 && (k.diplomas ?? []).includes('rhetoric') && !(k.diplomas ?? []).includes('rhodes');
           if (rhodian) { k.diplomas!.push('rhodes'); if (k.studying?.course === 'rhodes') delete k.studying; }
           startAthens(s, k); // letters home follow (engine/athens.ts)
-          return fx.join(fx.money(s, -6000), `${k.praenomen} sails for Athens, to hear the philosophers of the Academy and declaim before the old masters of Rhodes. Learning +2, oratory +2${rhodian ? '; he has finished the Masters of Rhodes' : ''}. He promises to write`);
+          return fx.join(fx.money(s, -6000), `${k.praenomen} sails for Athens, to hear the philosophers and declaim before the ${s.year > 200 ? 'professors there' : 'old masters of Rhodes'}. Learning +2, oratory +2${rhodian ? '; he has finished the Masters of Rhodes' : ''}. He promises to write`);
         } },
     ],
   },

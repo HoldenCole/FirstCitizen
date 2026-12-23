@@ -19,6 +19,7 @@ import { chance, clamp, pick, rand } from './rng';
 import { addOpinion, fullName, gentes, log, player, seatsFor, shortName } from './util';
 import * as fx from './effects';
 import { sceneNums } from './sceneRules';
+import { neededWhy } from './historyLock';
 
 /** A line chosen for this month without drawing on the RNG: event text is rendered again and again. */
 const stableLine = <T,>(s: { stats: { monthsPlayed: number } }, xs: T[]): T => xs[s.stats.monthsPlayed % xs.length];
@@ -220,7 +221,7 @@ const EV: Record<string, EventDef> = {
       ? `Your freedmen report that the agents of ${hisName(s, c)} are going from one senator's house to the next with purses: a dinner here, a "gift" there, a loan that nobody will be asked to repay. It is illegal. It also works: his campaign gains +6 if nothing is done.`
       : `Your freedmen report that the agents of ${hisName(s, c)} are going tribe by tribe with purses: a dinner here, a "gift" there, money left with the divisores who deliver the votes. It is illegal. It also works: his campaign gains +6 if nothing is done.`),
     options: [
-      { label: 'Prosecute him for bribery.', blocked: (s) => (s.player.trial ? 'You already have a case in the courts: it must be heard before you can lay another.' : null), hint: (s, c) => `The praetors try no candidate in the middle of his campaign: the trial comes the month after the vote, and his money keeps working until then (his campaign +6). ${him(s, c) ? `About ${pct(prosecuteOdds(s, him(s, c)))} to convict if you plead it yourself unprepared (more with preparation or an advocate). ` : ''}If he wins a seat and is convicted, he loses it to the next man in the poll, perhaps you; lose, and his house hates you`, effect: (s, c) => {
+      { label: 'Prosecute him for bribery.', blocked: (s, c) => (s.player.trial ? 'You already have a case in the courts: it must be heard before you can lay another.' : neededWhy(s, him(s, c)) ?? null), hint: (s, c) => `The praetors try no candidate in the middle of his campaign: the trial comes the month after the vote, and his money keeps working until then (his campaign +6). ${him(s, c) ? `About ${pct(prosecuteOdds(s, him(s, c)))} to convict if you plead it yourself unprepared (more with preparation or an advocate). ` : ''}If he wins a seat and is convicted, he loses it to the next man in the poll, perhaps you; lose, and his house hates you`, effect: (s, c) => {
         push(s, 6);
         const r = s.player.candidacy?.rival;
         if (r) r.bribing = true;

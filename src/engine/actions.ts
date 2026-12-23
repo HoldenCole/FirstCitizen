@@ -38,7 +38,7 @@ import { MASTERS } from './masters';
 import { studentSeaLine } from './praedones';
 import { captiveBar, exileBar, inExileCamp } from './exsiliumState';
 import { eligibility, senateChooses } from './elections';
-import { emperorNames } from './historyLock';
+import { emperorNames, neededWhy } from './historyLock';
 import { chargeFor, doubleJeopardy, estimateConviction, evidenceAgainst, informerCount, prosecutionTargets, scheduleTrial } from './courts';
 import { battleOdds, drillLegions, extort, governJustly } from './military';
 import { beginBattle } from './battle';
@@ -534,7 +534,7 @@ export const ACTIONS: ActionDef[] = [
     blocked: (s) => notInRome(s) ?? (s.player.trial ? 'You are already involved in a trial.' : age(s, player(s)) < 20 ? 'You are too young: a man prosecutes from the age of 20.' : null),
     arg: {
       kind: 'person', label: 'Whom will you accuse?',
-      options: (s) => prosecutionTargets(s).map((p) => ({ value: p.id, label: shortName(p), disabled: doubleJeopardy(s, p), detail: `Dignitas ${p.dignitas} · ${factionName(s, p.faction)} · evidence ${evidenceAgainst(s, p)}% · conviction ${Math.round(estimateConviction(s, p) * 100)}% unprepared${informerCount(s) >= 3 ? ` · your ${ordinal(informerCount(s) + 1)} prosecution in ten years: juries trust an informer less` : ''}${bonded(s, p.id) ? ' · YOU ARE BOUND TO HIM: prosecuting him breaks faith' : ''}` })),
+      options: (s) => prosecutionTargets(s).map((p) => ({ value: p.id, label: shortName(p), disabled: neededWhy(s, p) ?? doubleJeopardy(s, p), detail: `Dignitas ${p.dignitas} · ${factionName(s, p.faction)} · evidence ${evidenceAgainst(s, p)}% · conviction ${Math.round(estimateConviction(s, p) * 100)}% unprepared${informerCount(s) >= 3 ? ` · your ${ordinal(informerCount(s) + 1)} prosecution in ten years: juries trust an informer less` : ''}${bonded(s, p.id) ? ' · YOU ARE BOUND TO HIM: prosecuting him breaks faith' : ''}` })),
     },
     run: (s, pid) => {
       const p = s.people[pid!];

@@ -19,6 +19,7 @@ import { OFFICES } from '../data/offices';
 import { dropFollower, followers } from './followingState';
 import { SEAT_BY_ID, drawSeat, exileAt, exileTerm, quitService, setExileTerm, settleExile } from './exsiliumState';
 import { atSeat } from '../data/powers';
+import { neededByHistory } from './historyLock';
 
 export const CHARGES: Record<string, { name: string; latin: string; desc: string }> = {
   repetundae: { name: 'Extortion', latin: 'de repetundis', desc: 'Plundering the provincials while governor.' },
@@ -129,8 +130,15 @@ const otherParty = (s: GameState, t: Trial): Person | undefined => s.people[t.pl
  *  when a man dies (engine/family.ts killPerson) and at the month's end (engine/turn.ts). True if a case was dropped. */
 export function dropDeadTrial(s: GameState): boolean {
   const t = s.player.trial;
-  if (!t || otherParty(s, t)?.alive) return false;
+  if (!t) return false;
   const p = otherParty(s, t);
+  if (t.playerRole === 'prosecutor' && neededByHistory(s, p)) { // a charge laid in an older save
+    s.player.trial = undefined;
+    s.pending = s.pending.filter((e) => !TRIAL_SCENES.has(e.eventId));
+    log(s, `The praetor strikes your case against ${shortName(p!)} from the list. He gives no reason, and advises you not to ask for one.`, 'info');
+    return true;
+  }
+  if (p?.alive) return false;
   const name = p ? shortName(p) : 'The other party';
   s.player.trial = undefined;
   s.pending = s.pending.filter((e) => !TRIAL_SCENES.has(e.eventId));

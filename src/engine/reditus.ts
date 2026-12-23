@@ -21,6 +21,7 @@ import { caesarsWar } from './timeline';
 import { CHARGES, estimateConviction, evidenceAgainst, immuneFromTrial, isInformer, scheduleTrial, trialIs, trialWhen, trialChance } from './courts';
 import { remember } from './rivalState';
 import { PROPERTY_TYPES } from '../data/world';
+import { neededWhy } from './historyLock';
 
 type Ctx = Record<string, string | number>;
 export type ReturnKind = 'lex' | 'venia' | 'princeps';
@@ -304,7 +305,7 @@ const EV: Record<string, EventDef> = {
           return fx.join(`You hold out your hand. ${shortName(p)} rides past as if you were a milestone, and the whole road sees it`, fx.dignitas(s, PEACE.snub), struck ? 'He has not come home to forget.' : 'He seems content to let you be.');
         } },
       { label: 'Charge him again.', hint: (s, c) => `Popularity ${sgn(AGAIN.pop)} (the city does not love a man who hounds the recalled), his house ${sgn(AGAIN.house)} and remembers it. Trial next month for ${chargeName(c.charge)} on thinner evidence (${againStrength(s, P(s, c))}/100): ${pct(againOdds(s, P(s, c)))} the jury convicts if you plead it yourself, unprepared, and he goes back into exile. It counts toward an informer's name`,
-        blocked: (s, c) => (s.player.trial ? 'You already have a case before the courts.' : c.kind === 'princeps' && c.nova ? 'The new Caesar has forbidden charges of treason and is putting the accusers on trial: no court will hear you.' : null),
+        blocked: (s, c) => (s.player.trial ? 'You already have a case before the courts.' : c.kind === 'princeps' && c.nova ? 'The new Caesar has forbidden charges of treason and is putting the accusers on trial: no court will hear you.' : neededWhy(s, P(s, c)) ?? null),
         effect: (s, c) => {
           const p = P(s, c);
           const str = againStrength(s, p);

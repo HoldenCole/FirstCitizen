@@ -14,6 +14,15 @@ import { heirNote } from './heirNote';
 import * as fx from './effects';
 import { gateEvents } from './timeline';
 import { heirsAct, idesFallen } from './triumviri';
+import { marked } from './hingeMarks';
+
+/** What he did beside the pyre (engine/finisRei.ts hg_fin_pyre), told again when the month's other matter comes to him. */
+const PYRE: Record<number, string> = {
+  1: 'You told a small man to go home and to give nobody his name, and he gave it at the first corner.',
+  2: 'Your own stool is somewhere in the ashes.',
+  3: 'You spent it with your back against a baker\'s door.',
+  4: 'You stayed until there was nobody left but old soldiers and foreigners.',
+};
 
 const ARC = 'ides';
 const OF = 4;
@@ -118,7 +127,7 @@ const EV: Record<string, EventDef> = {
   id_flight: {
     id: 'id_flight', image: '🔥', arc: tag(3), title: () => 'The Funeral and After',
     valid: inTheCity,
-    text: (s) => `The Senate voted an amnesty, and for three days it looked as if the Liberators had won. Then ${antony(s)} spoke at the funeral. He read the will: gardens across the Tiber to the people, three hundred sesterces to every citizen. He held up the bloody toga. The crowd burned the body in the Forum on a pyre of benches and went looking for the murderers with torches. They tore a poet called Cinna to pieces for having the wrong name.\n\n${brutus(s)} and Cassius have left the city. Your name is known.`,
+    text: (s) => `The Senate voted an amnesty, and for three days it looked as if the Liberators had won. Then ${antony(s)} spoke at the funeral. ${marked(s, 'pyre') ? `You were there. ${PYRE[marked(s, 'pyre')]} Afterwards they took torches from the pyre and went looking for the murderers, and got as far as the doors` : 'He read the will: gardens across the Tiber to the people, three hundred sesterces to every citizen. He held up the bloody toga. The crowd burned the body in the Forum on a pyre of benches and went looking for the murderers with torches. They tore a poet called Cinna to pieces for having the wrong name'}.\n\n${brutus(s)} and Cassius have left the city. Your name is known.`,
     options: [
       { label: 'Leave Rome with the Liberators.', hint: () => 'Two years away at the least, longer if Caesar\'s friends win; +6 standing with the Optimates', effect: (s) => { withdraw(s, 2, `town:${CAMPS.brutus}`); return fx.join(`You ride out by night to ${brutus(s)}'s villa at Lanuvium`, fx.standing(s, 'optimates', 6), takeSide(s, ARC, -1, 'Left Rome with Brutus and Cassius')); } },
       { label: 'Stay, and face the street.', hint: () => `${pct(MOB_HURT)} the mob catches you (health −25); dignitas +4`, effect: (s) => fx.join('You walk to the Forum with your clients around you', rand(s) < MOB_HURT ? fx.join('A stone opens your scalp before your freedmen drag you home', fx.health(s, -25)) : 'No one dares', fx.dignitas(s, 4), takeSide(s, ARC, 0, 'Stayed in Rome after the Ides and faced the mob')) },
@@ -128,7 +137,7 @@ const EV: Record<string, EventDef> = {
   id_heirs: {
     id: 'id_heirs', image: '📜', arc: tag(3), title: () => 'Caesar\'s Heirs',
     valid: inTheCity,
-    text: (s) => `${antony(s)} spoke at Caesar's funeral and turned the city in an afternoon: the will, the bloody toga, the body burned in the Forum. ${brutus(s)} and Cassius have left Rome. Now ${antony(s)} holds Caesar's papers and keeps finding laws in them that Caesar somehow never mentioned.\n\nAnd a boy of eighteen has landed in Italy calling himself Gaius Julius Caesar: the dead man's great-nephew, and in his will, his son.`,
+    text: (s) => `${marked(s, 'pyre') ? `The Forum still smells of it. ${PYRE[marked(s, 'pyre')]} It took ${antony(s)} one afternoon to turn the city` : `${antony(s)} spoke at Caesar's funeral and turned the city in an afternoon: the will, the bloody toga, the body burned in the Forum`}. ${brutus(s)} and Cassius have left Rome. Now ${antony(s)} holds Caesar's papers and keeps finding laws in them that Caesar somehow never mentioned.\n\nAnd a boy of eighteen has landed in Italy calling himself Gaius Julius Caesar: the dead man's great-nephew, and in his will, his son.`,
     options: [
       { label: `Attach yourself to Antony.`, hint: () => '+8 standing with the Populares, +6,000 denarii from "Caesar\'s papers"', effect: (s) => fx.join(`${antony(s)} finds your name in Caesar's papers, with a sum beside it`, fx.standing(s, 'populares', 8), fx.money(s, 6000), takeSide(s, ARC, 2, 'Joined Antony after the Ides')) },
       { label: 'Go to meet the boy Caesar.', hint: () => 'Influence +4; a gamble on an eighteen-year-old', effect: (s) => fx.join('He is pale, quiet, and asks very good questions. He has his great-uncle\'s name, and the veterans are already coming to him for it', fx.influence(s, 4), takeSide(s, ARC, 1, 'Went to meet the young Caesar Octavianus')) },

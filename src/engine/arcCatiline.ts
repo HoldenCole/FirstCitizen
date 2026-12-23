@@ -12,6 +12,7 @@ import { rand } from './rng';
 import * as fx from './effects';
 import { gateEvents } from './timeline';
 import { atPistoria, seesCatiline } from './catilineDays';
+import { marked } from './hingeMarks';
 
 const ARC = 'catiline';
 const OF = 5;
@@ -108,7 +109,7 @@ const EV: Record<string, EventDef> = {
   cat_friends: {
     id: 'cat_friends', image: '⚖', arc: tag(5), title: () => 'The Friends of Catiline',
     valid: (s) => reachable(s) && tally(s) > 0,
-    text: (s) => `${cat(s)} is dead at Pistoria, and his head has been sent to Rome. Now the courts are busy under the law on violence. An informer named Vettius is selling lists of names to anyone who will pay, and yours, he says, is on one of them.${pupilOf(s, 'catiline') ? ' Nobody will find it hard to believe. All Rome saw you at his heels when you were young.' : followed(s)}`,
+    text: (s) => `${marked(s, 'pist') ? `You saw ${cat(s)} dead at Pistoria. His head has got to Rome before you` : `${cat(s)} is dead at Pistoria, and his head has been sent to Rome`}. Now the courts are busy under the law on violence. An informer named Vettius is selling lists of names to anyone who will pay, and yours, he says, is on one of them.${pupilOf(s, 'catiline') ? ' Nobody will find it hard to believe. All Rome saw you at his heels when you were young.' : followed(s)}`,
     options: [
       { label: 'Leave Rome for a year.', hint: () => 'A year away; dignitas −4', effect: (s) => { withdraw(s, 1); return fx.join('You find you have pressing business at your estates', fx.dignitas(s, -4), takeSide(s, ARC, 0, 'Left Rome when the friends of Catiline were tried')); } },
       { label: 'Face the court.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', TRIAL_DIFF))}: acquitted (dignitas +5). Failure: exile for three years (a fine of 35% of your money, dignitas −40%, popularity −15, any office lost)`, effect: (s) => {
@@ -124,7 +125,7 @@ const EV: Record<string, EventDef> = {
   cat_pater: {
     id: 'cat_pater', image: '🏛', arc: tag(5), title: () => 'Father of His Country',
     valid: (s) => reachable(s) && tally(s) < 0,
-    text: (s) => `Catiline is dead at Pistoria. ${cic(s)} has been hailed in the Senate as father of his country, the first civilian ever so called, and he tells everyone so. He remembers his friends of the dark autumn, and so does the Senate. So, in the alleys of the Subura, do the friends of the men strangled in the Tullianum.`,
+    text: (s) => `${marked(s, 'pist') ? 'You are asked about Pistoria at every corner, and nobody waits for the end of it.' : 'Catiline is dead at Pistoria.'} ${cic(s)} has been hailed in the Senate as father of his country, the first civilian ever so called, and he tells everyone so. He remembers his friends of the dark autumn, and so does the Senate. So, in the alleys of the Subura, do the friends of the men strangled in the Tullianum.`,
     options: [
       { label: 'Share in the glory.', hint: () => 'Dignitas +6, influence +4, popularity −4', effect: (s) => fx.join('Your name is spoken with the consul\'s at dinners all over the Palatine', fx.dignitas(s, 6), fx.influence(s, 4), fx.popularity(s, -4)) },
       { label: 'Say little about it.', hint: () => 'Dignitas +2', effect: (s) => fx.join('You let the consul have the glory. It will be safer to have less of it', fx.dignitas(s, 2)) },
@@ -145,7 +146,7 @@ const EV: Record<string, EventDef> = {
   cat_clodius_friend: {
     id: 'cat_clodius_friend', image: '🔥', arc: { id: 'catiline_echo', stage: 1, of: 1 }, title: () => 'The Law of Clodius',
     valid: reachable,
-    text: () => `Five years after the Nones of December, the tribune Clodius has carried a law against any man who put a citizen to death without trial, and Cicero has fled Rome. Clodius' street captains remember who stood with Catiline. They come to your door with an offer: the gangs of the Subura could use a friend in your class.`,
+    text: (s) => `Five years after the Nones of December, the tribune Clodius has carried a law against any man who put a citizen to death without trial, and ${s.flags.hgx_cicExile ? 'you have seen what it did to Cicero' : 'Cicero has fled Rome'}. Clodius' street captains remember who stood with Catiline. They come to your door with an offer: the gangs of the Subura could use a friend in your class.`,
     options: [
       { label: 'Take Clodius\' friendship.', hint: () => 'Popularity +8, clients +10, +6 standing with the Populares; −8 with the Optimates', effect: (s) => fx.join('Your litter is never stopped in the Subura again', fx.popularity(s, 8), fx.clients(s, 10), fx.standing(s, 'populares', 6), fx.standing(s, 'optimates', -8), takeSide(s, 'catiline_echo', 1, 'Took the friendship of Clodius\' gangs')) },
       { label: 'Keep your distance.', hint: () => 'No change', effect: () => 'You send them away with a jar of wine and nothing else.' },

@@ -13,6 +13,7 @@ import type { GameState, Person } from './types';
 import { applyWorldDeltas, lawEnacted, log, player, shortName } from './util';
 import { LAWS } from '../data/laws';
 import { nameDictatorOnTheDay } from './dictator';
+import { holdOutcome } from './sceneDate';
 
 const man = (s: GameState, key: string): Person | undefined => Object.values(s.people).find((p) => p.hist === key && p.alive && !p.exiled && p.id !== s.playerId);
 const once = (s: GameState, k: string): boolean => { if (s.flags[`day_${k}`]) return false; s.flags[`day_${k}`] = 1; return true; };
@@ -21,7 +22,10 @@ export function onTheDayMonthly(s: GameState): void {
   if (s.gameOver || (s.era !== 'republic' && s.era !== 'crisis')) return;
   if (s.year === -217 && s.sflags.hwc_hannibal_trasimene === 'lost' && !s.sflags.dictator) {
     const f = man(s, 'fabius');
-    if (f && once(s, 'fabius')) nameDictatorOnTheDay(s, f);
+    if (f && once(s, 'fabius')) {
+      nameDictatorOnTheDay(s, f);
+      holdOutcome(s, [s.year, s.month], 'han_trasimene', /is named dictator for six months/); // not before the crowd has been asked (R708)
+    }
   }
   if (s.year === -136 && s.month >= 5) {
     const m = Object.values(s.people).find((p) => p.alive && p.nomen === 'Hostilius' && p.cognomen === 'Mancinus' && s.flags[`handedOver_${p.id}`] !== undefined);

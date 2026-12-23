@@ -3,6 +3,7 @@
 // and at the end, perhaps, the letter that renounces your friendship (renuntiatio amicitiae). Men answered that letter
 // by pleading, by vanishing to their villas, or by opening their veins before the verdict so that the estate passed
 // whole to their sons. A dead man's goods could not be confiscated.
+import { neededByHistory } from './historyLock';
 import { caesarInRome } from './presence';
 import type { GameState, Person } from './types';
 import { enemyOf } from './rivalState';
@@ -25,7 +26,7 @@ const drop = (s: GameState) => { delete s.flags.amicus; delete s.sflags.amicusOf
 
 /** Who might inform against you: a senator outside your house who dislikes you. */
 function delatorOf(s: GameState): Person | undefined {
-  return enemyOf(s, (p) => p.id !== s.princepsId);
+  return enemyOf(s, (p) => p.id !== s.princepsId && !neededByHistory(s, p));
 }
 /** You kept silent through the honours of this Caesar (adulatio.ts): silence under one emperor is nothing to the next. */
 export const silentThroughHonours = (s: GameState): boolean => s.sflags.adulatioSilentBy === s.playerId && !!caesar(s) && s.sflags.adulatioSilentUnder === caesar(s)!.id;

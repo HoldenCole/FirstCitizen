@@ -11,6 +11,7 @@ import { scheduleTrial } from './courts';
 import { remember } from './rivalState';
 import * as fx from './effects';
 import { acquittedOn } from './courts';
+import { neededByHistory } from './historyLock';
 
 /** Provincials look for a young accuser at Rome from the first standing court, of 149 BC (Cicero, Brutus 106), to the trials
  *  before the Senate that Pliny knew (Letters 2.11, 3.9); the governors of the late empire answer to the prefects. */
@@ -18,7 +19,7 @@ const CASES_FROM = -149, CASES_TO = 200;
 const PEOPLES = [{ who: 'the Macedonians', from: -146 }, { who: 'the Sicilians', from: -227 }, { who: 'the cities of Asia', from: -126 }, { who: 'the Sardinians', from: -227 }, { who: 'the Achaeans', from: -27 }, { who: 'the people of Cilicia', from: -100 }];
 /** A consular or praetorian outside your house: the kind of man provincials accuse. */
 function accused(s: GameState): Person | undefined {
-  const pool = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.dignitas >= 150 && !wearsPurple(s, p) && !p.currentOffice && acquittedOn(s, p, 'repetundae') === undefined && !bonded(s, p.id)); // never a man you are bound to
+  const pool = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.dignitas >= 150 && !wearsPurple(s, p) && !neededByHistory(s, p) && !p.currentOffice && acquittedOn(s, p, 'repetundae') === undefined && !bonded(s, p.id)); // never a man you are bound to
   return pool.length ? pick(s, pool) : undefined;
 }
 const sonOf = (s: GameState, id: string): Person | undefined => Object.values(s.people).filter((q) => q.fatherId === id && q.alive && q.gender === 'm' && q.familyId !== s.playerFamilyId && q.senator && age(s, q) >= 25).sort((a, b) => a.birthYear - b.birthYear)[0];

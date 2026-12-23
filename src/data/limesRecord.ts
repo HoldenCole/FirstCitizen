@@ -688,9 +688,9 @@ export const LIMES_RECORD: AnnalWar[] = [
     news: 'The Isaurians come down from their mountains, angry that some of their people were thrown to the beasts at Iconium, and lay siege to Seleucia.',
     end: 'Relieved by troops sent from the east, Seleucia holds, and the Isaurians go back to their mountains.' },
   // Julian in Gaul: forty-five cities lost; Argentoratum and Chnodomar taken (Ammianus 15.8, 16.12; Julian, Letter to the
-  // Athenians 278d–280).
-  { id: 'alamanni355', name: 'the Alamanni', province: 'gallia_transalpina', from: 355, month: 5, to: 357, leader: 'King Chnodomar', commander: 'the Caesar Julian', severity: 2, prince: true, outcome: 'won',
-    news: 'The Franks and the Alamanni have taken forty-five cities of Gaul, and the young Caesar Julian is sent to win them back.',
+  // Athenians 278d–280). He was made Caesar on 6 November 355 and left Milan on 1 December (Ammianus 15.8.17-18).
+  { id: 'alamanni355', name: 'the Alamanni', province: 'gallia_transalpina', from: 355, month: 11, to: 357, leader: 'King Chnodomar', commander: 'the Caesar Julian', severity: 2, prince: true, outcome: 'won',
+    news: 'The Franks and the Alamanni have taken forty-five cities of Gaul, and Julian, who has been a Caesar for a month, leaves Milan with three hundred and sixty men to win them back.',
     end: 'Julian beats King Chnodomar and the Alamanni at Argentoratum, and Chnodomar is taken alive.' },
   // Julian and the Salian Franks and the Chamavi (Ammianus 17.8).
   { id: 'franks358', name: 'the Franks', province: 'gallia_transalpina', from: 358, month: 4, to: 358, commander: 'the Caesar Julian', severity: 1, prince: true, outcome: 'won',

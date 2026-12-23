@@ -12,6 +12,7 @@ import { heirNote } from './heirNote';
 import { rand } from './rng';
 import * as fx from './effects';
 import { gateEvents } from './timeline';
+import { neededByHistory } from './historyLock';
 
 const ARC = 'sulla';
 const OF = 4;
@@ -36,7 +37,7 @@ function hatedHead(s: GameState): Person | undefined {
     .filter((f) => !f.isPlayer && f.relation <= -30)
     .sort((a, b) => a.relation - b.relation)
     .map((f) => (f.headId ? s.people[f.headId] : undefined))
-    .find((p) => p?.alive && !p.hist && p.gender === 'm');
+    .find((p) => p?.alive && !p.hist && p.gender === 'm' && !neededByHistory(s, p));
 }
 
 /** In this game old Marius has raised a civil war of his own: no tribune gives him Sulla's command in the Forum meanwhile,

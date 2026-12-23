@@ -28,6 +28,8 @@ export interface CourseDef {
   abroad?: string;
   /** study abroad: the year young Romans first went there to learn (R458); none goes before it */
   from?: number;
+  /** the last year in which the sources still have young Romans going there for it */
+  to?: number;
   /** one of the four schools of Athens: a man belongs to only one */
   school?: boolean;
 }
@@ -78,9 +80,10 @@ export const COURSES: Record<string, CourseDef> = {
   // until Cato had them sent home (Plutarch, Cato the Elder 22). Romans went to Athens to study from the next generation:
   // Albucius as a young man (Cicero, Brutus 131), Lucius Crassus as quaestor about 109 BC (On the Orator 1.45). The first
   // Romans known at Rhodes came later still: Marcus Antonius on his way to Cilicia in 102 BC (On the Orator 1.82), then
-  // Cicero in 78 BC and Caesar in 75 BC (Brutus 316; Suetonius, Julius 4).
+  // Cicero in 78 BC and Caesar in 75 BC (Brutus 316; Suetonius, Julius 4). By the third century the chairs of rhetoric that
+  // drew students were at Athens (Philostratus, Lives of the Sophists; Eunapius), and nobody is heard of going to Rhodes.
   rhodes: {
-    id: 'rhodes', name: 'The Masters of Rhodes', latin: 'Schola Rhodia', tier: 3, needs: ['rhetoric'], months: 6, fee: 300, abroad: 'Rhodes', from: -120,
+    id: 'rhodes', name: 'The Masters of Rhodes', latin: 'Schola Rhodia', tier: 3, needs: ['rhetoric'], months: 6, fee: 300, abroad: 'Rhodes', from: -120, to: 200,
     desc: 'The finest teachers of oratory alive, between the florid Asian style and the plain Attic. In time Cicero and Caesar would both study here.',
     gains: { oratory: 1 }, perk: 'Your trials go 5% better, and speeches 3% likelier to persuade.',
   },

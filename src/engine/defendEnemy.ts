@@ -9,6 +9,7 @@ import { exileNpc } from './courts';
 import { chance } from './rng';
 import { addOpinion, age, player, shortName } from './util';
 import * as fx from './effects';
+import { neededByHistory } from './historyLock';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const breachText = () => `his opinion −${Math.abs(BREACH.opinion)}, his house −${Math.abs(BREACH.house)}, dignitas −${Math.abs(BREACH.dignitas)}, your other bound friends −${Math.abs(BREACH.others)}`;
@@ -19,7 +20,7 @@ export const NOTICE = 0.4;
 function pair(s: GameState): [Person, Person] | undefined {
   const creditor = bonds(s).filter((b) => b.kind === 'gratia' && b.broken === undefined).map((b) => s.people[b.pid]).find((p) => p?.alive && !p.exiled && p.senator && p.dignitas >= 150);
   if (!creditor) return undefined;
-  const enemy = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.familyId !== creditor.familyId && p.opinion <= -30)
+  const enemy = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.familyId !== creditor.familyId && p.opinion <= -30 && !neededByHistory(s, p))
     .sort((a, b) => a.opinion - b.opinion)[0];
   return enemy ? [creditor, enemy] : undefined;
 }

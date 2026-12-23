@@ -9,6 +9,7 @@ import { addOpinion, player, shortName } from './util';
 import { dropFollower, followers } from './followingState';
 import { enemyOf, remember } from './rivalState';
 import { exileNpc } from './courts';
+import { neededByHistory } from './historyLock';
 
 export const BUY_OFF = 6000;
 export const buyOffOdds = 0.5;
@@ -19,7 +20,7 @@ export const characterOdds = (s: GameState) => Math.min(0.85, 0.35 + player(s).d
 export function followerTrialMonthly(s: GameState): void {
   if (s.gameOver || s.pending.length || player(s).exiled || !s.player.inRome) return;
   if (s.flags.ftrialAt !== undefined && s.stats.monthsPlayed - s.flags.ftrialAt < 48) return;
-  const fs = followers(s);
+  const fs = followers(s).filter((p) => !neededByHistory(s, p));
   if (!fs.length || !chance(s, 0.008)) return;
   const f = pick(s, fs);
   const a = enemyOf(s, (p) => p.id !== f.id && p.familyId !== f.familyId);

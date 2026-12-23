@@ -7,6 +7,7 @@ import { chance, clamp } from './rng';
 import * as fx from './effects';
 import { exileNpc } from './courts';
 import { addOpinion, player, shortName } from './util';
+import { neededByHistory } from './historyLock';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 export const ACQUIT = 0.55;
@@ -15,6 +16,7 @@ const praiser = (s: GameState): Person | undefined => { const p = s.people[s.sfl
 export function laudReturnMonthly(s: GameState): void {
   if (!s.sflags.laudBy) return;
   if (!praiser(s)) { delete s.sflags.laudBy; return; }
+  if (neededByHistory(s, praiser(s))) return; // no jury may send him away yet
   const pc = player(s);
   if (s.year - (s.flags.laudAt ?? s.year) < 3 || pc.exiled || !s.player.inRome || s.player.trial || s.gameOver || s.pending.length || !chance(s, 0.01)) return;
   s.pending.push({ eventId: 'laud_return', ctx: { pid: s.sflags.laudBy } });

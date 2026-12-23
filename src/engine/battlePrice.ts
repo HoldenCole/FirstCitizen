@@ -13,6 +13,7 @@ import { PROVINCES } from '../data/world';
 import type { Ground } from '../data/warfare';
 import { heirNote } from './heirNote';
 import * as fx from './effects';
+import { neededByHistory } from './historyLock';
 
 type Ctx = Record<string, string | number>;
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -35,7 +36,7 @@ function elder(s: GameState, p: Person): Person | undefined {
 const hisFather = (s: GameState, c: Ctx): boolean => s.people[String(c.p)]?.fatherId === c.e;
 /** The young man at the bad end of the field: one of your staff, or a tribune of twenty-odd whose father you know. */
 function youngMan(s: GameState): Person | undefined {
-  const ok = (p?: Person): p is Person => !!p?.alive && p.gender === 'm' && !p.hist && p.id !== s.playerId && !p.exiled && !p.currentOffice && age(s, p) >= 18 && age(s, p) <= 34 && p.id !== s.sflags.priceMan && !!elder(s, p);
+  const ok = (p?: Person): p is Person => !!p?.alive && p.gender === 'm' && !p.hist && p.id !== s.playerId && !p.exiled && !p.currentOffice && age(s, p) >= 18 && age(s, p) <= 34 && p.id !== s.sflags.priceMan && !!elder(s, p) && !neededByHistory(s, p);
   const staff = (s.player.command?.staff ?? []).map((id) => s.people[id]).filter(ok);
   if (staff.length && chance(s, 0.6)) return pick(s, staff);
   const young = Object.values(s.people).filter((p) => ok(p) && p.familyId !== s.playerFamilyId && !p.senator);

@@ -8,7 +8,9 @@ import { factionLeader, factionName, projectedVotes } from '../engine/senate';
 import { inHouse } from '../engine/curiaDay';
 import { debtorSenators, kinSenators, player, rankOf, shortName } from '../engine/util';
 import { yearConsuls } from '../engine/fasti';
-import { MEN, drawingOf, houseFor, inChair, keyMan, leading, perMan, roomPlate, sidesFor, type Spot } from './curiaArt';
+import { awayFromRome, inRomeNow } from '../engine/presence';
+import { caesarsWar } from '../engine/timeline';
+import { MEN, drawingOf, emptyChair, houseFor, inChair, keyMan, leading, perMan, roomPlate, sidesFor, type Spot } from './curiaArt';
 import { colours } from './stageKit';
 import { meOf } from './stageMe';
 import { store } from './store';
@@ -100,8 +102,9 @@ export function SenateSeats({ s }: { s: GameState }) {
     const men = h.seats.map((_, i) => i).filter((i) => !absent.has(i)), ayes = men.filter((i) => aye.has(i)), noes = men.filter((i) => !aye.has(i)), [a, b] = sidesFor(ayes.length, noes.length, h);
     ayes.forEach((i, k) => { place[i] = a[k]; }); noes.forEach((i, k) => { place[i] = b[k]; });
   }
-  const onFloor = (p: Person): boolean => p.id !== s.playerId || s.player.inRome; // nobody stands on the floor while he is in his province
-  const consuls = (s.magistrates.consul ?? []).map((id) => s.people[id]).filter((p) => p && onFloor(p)).slice(0, 2);
+  const onFloor = (p: Person): boolean => (p.id === s.playerId ? s.player.inRome : inRomeNow(s, p)); // nobody stands on the floor while he is in his province, or with Pompey (R708)
+  const consuls = (s.magistrates.consul ?? []).map((id) => s.people[id]).filter((p) => !!p).slice(0, 2);
+  const gone = consuls.filter((p) => !onFloor(p)), exiles = caesarsWar(s) && (s.year === -49 && s.month >= 1 || s.year === -48 && s.month <= 7);
   const cx = w / 2, phone = w < 700, gap = phone ? 34 : 50, near = h.floor + 88;
   /** he goes where he has said he goes, or else where most of his own do */
   const says = (p: Person, f: Faction): boolean => { const d = vote ? m!.debate?.find((x) => x.speakerId === p.id && !x.hedge) : undefined; return p.id === m?.proposerId ? true : d ? d.stance === 'for' : (share?.[f] ?? 0) >= 0.5; };
@@ -144,7 +147,7 @@ export function SenateSeats({ s }: { s: GameState }) {
         </g>
         {isSenator && marks.map((mk, i) => { const q = mk === 'you' ? (afoot ? place[i] : undefined) ?? h.seats[i] : undefined; return q ? <text key={i} class="curia-you" text-anchor="middle" style={{ transform: `translate(${q.x.toFixed(1)}px, ${(q.y - (afoot ? 110 : 86) * q.k).toFixed(1)}px)` }}>You</text> : null; })}
         {/* the presiding consuls, in their ivory chairs on the floor */}
-        {consuls.map((c, i) => <Figure key={c.id} s={s} p={c} draw={(o) => inChair(o)} x={cx + (consuls.length > 1 ? (i ? gap : -gap) : 0)} y={near} k={phone ? 0.86 : 1} flip={i > 0} name={(c.cognomen ?? c.nomen).split(' ').pop()!} />)}
+        {consuls.map((c, i) => (gone.includes(c) ? <g key={c.id} style={{ transform: `translate(${cx + (consuls.length > 1 ? (i ? gap : -gap) : 0)}px, ${near}px)` }}><title>{`The chair of ${shortName(c)}, consul, is empty`}</title><g dangerouslySetInnerHTML={{ __html: emptyChair() }} /></g> : <Figure key={c.id} s={s} p={c} draw={(o) => inChair(o)} x={cx + (consuls.length > 1 ? (i ? gap : -gap) : 0)} y={near} k={phone ? 0.86 : 1} flip={i > 0} name={(c.cognomen ?? c.nomen).split(' ').pop()!} />))}
         {chiefs.map(({ f, p }) => { const q = spots.get(p.id)!; return <Figure key={p.id} s={s} p={p} draw={(o) => leading(o, rankOf(s, p) >= 3, p.id === m?.proposerId ? 'out' : 'fold')} x={q.x} y={q.y} k={q.k} flip={q.x > cx} title={`${shortName(p)} leads the ${factionName(s, f)}`} mark={FACTION_COLOR[f]} />; })}
       </svg>
       </div>
@@ -155,6 +158,8 @@ export function SenateSeats({ s }: { s: GameState }) {
         {kin.length > 0 && <span><Man cls="m-kin" />Kinsmen {kin.length}</span>}
         {debtors > 0 && <span><Man cls="m-debtor" />Your debtors {debtors}</span>}
         {total - here > 0 && <span class="muted">{total - here} not here</span>}
+        {gone.length > 0 && <span class="muted">{gone.map((p) => `${shortName(p)}, consul, is ${awayFromRome(s, p)}`).join('; ')}</span>}
+        {exiles && <span class="muted">The count is of the roll: some two hundred of these are with Pompey</span>}
         {per > 1 && <span class="muted">One man drawn for every {['', '', 'two', 'three', 'four', 'five'][per] ?? per}</span>}
         {vote && <b class={yes > no ? 'good' : 'bad'}>Projected: {yes} aye, {no} no</b>}
         {m && !m.vetoed && <button class="curia-do" onClick={() => setShowVote(!showVote)}>{showVote ? 'See them on their benches' : 'See how they would divide'}</button>}
@@ -251,7 +256,7 @@ export function Magistrates({ s }: { s: GameState }) {
                 {holders.map((p) => {
                   const you = p.id === s.playerId;
                   return (
-                    <div class={`chair ${you ? 'you' : ''}`} key={p.id} title={`${shortName(p)} — ${factionName(s, p.faction)}`}>
+                    <div class={`chair ${you ? 'you' : ''}`} key={p.id} title={`${shortName(p)} — ${factionName(s, p.faction)}${!you && awayFromRome(s, p) ? `, ${awayFromRome(s, p)}` : ''}`}>
                       {c.seat === 'curule' ? <CuruleChair you={you} size={c.office === 'consul' ? 40 : 28} /> : <Bench you={you} />}
                       <span class="who" style={{ borderColor: FACTION_COLOR[p.faction] }}>{you ? 'You' : <Who s={s} p={p} />}</span>
                     </div>

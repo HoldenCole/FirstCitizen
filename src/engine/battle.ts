@@ -22,6 +22,7 @@ import { foeOf, foeName } from './foeName';
 export { foeOf } from './foeName';
 import { field, queuePrice } from './battlePrice';
 import * as fx from './effects';
+import { neededByHistory } from './historyLock';
 
 type Ctx = Record<string, string | number>;
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -620,7 +621,7 @@ const EV: Record<string, EventDef> = {
           const ok = crisisOdds(s, FLANK_EDGE), late = crisisOdds(s, FLANK_LATE);
           const n = flankCaptives(s);
           const gain = `${num(n)} captives sold to the dealers (+${fmtMoney(n * CAPTIVE_PRICE)} denarii)`;
-          const fall = `${pct(FLANK_FALL)} he falls with his horsemen${l?.familyId === s.playerFamilyId ? ' (your own kinsman)' : ''}`;
+          const fall = neededByHistory(s, l) ? 'he comes up when it is over' : `${pct(FLANK_FALL)} he falls with his horsemen${l?.familyId === s.playerFamilyId ? ' (your own kinsman)' : ''}`;
           return pct(ok) === pct(late)
             ? `Victory ${pct(ok)} either way. ${pct(flankOdds(s))} he gets round in time: if you win, the enemy is caught between you, ${gain}; if he is late, ${fall}`
             : `${pct(flankOdds(s))} he gets round in time: victory ${pct(ok)}, and if you win, ${gain}; otherwise victory ${pct(late)}, and ${fall}`;
@@ -635,7 +636,7 @@ const EV: Record<string, EventDef> = {
             return r.won ? fx.join(r.text, `Caught between you, ${num(n)} of them throw down their arms, and the dealers who follow the army pay ${CAPTIVE_PRICE} denarii a head (${fx.money(s, n * CAPTIVE_PRICE)})`) : r.text;
           }
           const r = decide(s, FLANK_LATE, `${shortName(l)} loses his way in the broken ground, and comes up too late.`);
-          if (!chance(s, FLANK_FALL)) return r.text;
+          if (!chance(s, FLANK_FALL) || neededByHistory(s, l)) return r.text;
           killPerson(s, l, ', killed leading the flank march');
           return fx.join(r.text, `${shortName(l)} does not come back: he fell with his horsemen on the far side of the field.`);
         },

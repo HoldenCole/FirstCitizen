@@ -21,6 +21,7 @@ import { enterPalace } from './palatium';
 import { chance, clamp, pick, rand } from './rng';
 import { addOpinion, addRelation, age, hasHeld, log, player, rankOf, sgn, shortName } from './util';
 import * as fx from './effects';
+import { neededByHistory } from './historyLock';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 /** Months the others will wait, all told, while the player or the prince is away from Rome. */
@@ -132,7 +133,7 @@ const EV: Record<string, EventDef> = {
         delete s.flags.coniCall;
         addOpinion(pr, 40);
         // a man within his reach, and never himself: he is still cool to you, even now (before, he could be put to death for the plot against him)
-        const victims = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.id !== pr.id && p.familyId !== pr.familyId && p.familyId !== s.playerFamilyId && p.opinion < 0);
+        const victims = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.id !== pr.id && p.familyId !== pr.familyId && p.familyId !== s.playerFamilyId && p.opinion < 0 && !neededByHistory(s, p));
         const v = victims.length ? pick(s, victims) : undefined;
         if (v) { killPerson(s, v, ', executed for conspiracy'); addRelation(s, v.familyId, -40); }
         return fx.join('You are in the palace before your hair is dry. He listens to the whole of it, and asks you to begin again from the beginning, while somebody writes', fx.dignitas(s, 20), fx.standing(s, 'optimates', -10), v ? `${shortName(v)} dies; his house will never forgive you.` : '');

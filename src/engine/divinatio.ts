@@ -10,6 +10,7 @@ import { chance } from './rng';
 import { addOpinion, age, player, shortName, wearsPurple } from './util';
 import * as fx from './effects';
 import { markAcquitted } from './courts';
+import { neededByHistory } from './historyLock';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 export const hearingChance = (s: GameState) => fx.checkChance(s, 'oratory', 10);
@@ -17,7 +18,7 @@ export const hearingChance = (s: GameState) => fx.checkChance(s, 'oratory', 10);
 /** A governor home from his province (a former praetor or consul who is no friend of yours) and a friend of his to stand as his "prosecutor". */
 export function pair(s: GameState): [Person, Person] | undefined {
   const men = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.id !== s.playerId && !wearsPurple(s, p));
-  const gov = men.filter((p) => !p.hist && p.opinion < 10 && p.offices.some((o) => (o.office === 'praetor' || o.office === 'consul') && s.year - o.year >= 1 && s.year - o.year <= 6)).sort((a, b) => b.dignitas - a.dignitas)[0];
+  const gov = men.filter((p) => !p.hist && !neededByHistory(s, p) && p.opinion < 10 && p.offices.some((o) => (o.office === 'praetor' || o.office === 'consul') && s.year - o.year >= 1 && s.year - o.year <= 6)).sort((a, b) => b.dignitas - a.dignitas)[0];
   if (!gov) return undefined;
   const friend = men.find((p) => p.id !== gov.id && p.familyId === gov.familyId) ?? men.find((p) => p.id !== gov.id && p.faction === gov.faction);
   return friend ? [gov, friend] : undefined;

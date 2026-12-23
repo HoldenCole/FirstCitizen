@@ -121,7 +121,7 @@ export const postedAway = (s: GameState): boolean => !!(s.player.command || s.pl
 export { isCaptive };
 /** The camps of the civil wars to which a man fled from Rome of his own will (engine/arcs.ts withdraw), kept as the town of
  *  his exile. He lives under canvas with an army there: no house, no neighbours, and no course of lectures (R570). */
-export const CAMPS = { pompey: 'the camp of Pompey', caesar: 'the camp of Caesar', brutus: 'the camp of Brutus', sulla: 'the camp of Sulla', italia: 'the hills of Samnium' } as const;
+export const CAMPS = { pompey: 'the camp of Pompey', caesar: 'the camp of Caesar', brutus: 'the camp of Brutus', antony: 'the camp of Antony', sulla: 'the camp of Sulla', italia: 'the hills of Samnium' } as const;
 export const inCampOf = (s: GameState, who: keyof typeof CAMPS): boolean => !!player(s)?.exiled && !s.sflags.refugeCourt && s.sflags.exsAt === `town:${CAMPS[who]}`;
 /** With Cato at Utica, from Pharsalus to the spring of 46 BC: an army's town, not an exile's (engine/finisRei.ts, R584). */
 export const inAfrica = (s: GameState): boolean => !!player(s)?.exiled && !s.sflags.refugeCourt && s.sflags.exsAt === 'town:Utica' && s.flags.hgx_africa !== undefined;
