@@ -193,7 +193,7 @@ export function SettingsWindow({ onClose }: { onClose: () => void }) {
 function SceneSettings() {
   const st = useStore();
   const g = st.game!;
-  const pace = rulesOf(g).pace;
+  const pace = rulesOf(g).pace, luck = rulesOf(g).chance ?? 'normal';
   const setPace = (v: RuleLevel) => { g.rules = { ...(g.rules ?? DEFAULT_RULES), pace: v }; store.commit(); };
   return (
     <>
@@ -204,6 +204,10 @@ function SceneSettings() {
           <tr>
             <th>Chance scenes<div class="small muted">{RULE_TEXT.pace.desc(pace)}</div></th>
             <td><Seg value={pace} opts={[{ v: 'low' as RuleLevel, label: 'Fewer' }, { v: 'normal' as RuleLevel, label: 'Normal' }, { v: 'high' as RuleLevel, label: 'More' }]} onPick={setPace} /></td>
+          </tr>
+          <tr>
+            <th>Chance<div class="small muted">{RULE_TEXT.chance.desc(luck)}</div></th>
+            <td><Seg value={luck} opts={[{ v: 'low' as RuleLevel, label: 'Few' }, { v: 'normal' as RuleLevel, label: 'Usual' }, { v: 'high' as RuleLevel, label: 'Many' }]} onPick={(v) => { g.rules = { ...(g.rules ?? DEFAULT_RULES), chance: v }; store.commit(); }} /></td>
           </tr>
           {SCENE_KEYS.map((k) => {
             const row = SCENE_TEXT[k];

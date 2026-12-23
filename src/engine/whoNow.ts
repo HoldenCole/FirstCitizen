@@ -72,6 +72,7 @@ export const mayMeet = (s: GameState, id: string, w: WhoNow = whoNow(s)): boolea
 export function forHim(s: GameState, id: string, w: WhoNow = whoNow(s)): boolean {
   if (riteEnded(s, id)) return false; // the old rites are over (engine/riteLaw.ts)
   if (isCaptive(s) && notCaptive(id)) return false;
+  if (id.startsWith('fo_')) return true; // its own `valid` asks who he is (engine/fortuna.ts)
   const band = RANDOM_BANDS[id];
   if (boyOnIt(w)) return forBoy(id);
   if (w.role === 'caesar') return band ? inBand(w, band) : !notCaesar(id);

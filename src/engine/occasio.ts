@@ -5,6 +5,7 @@ import type { GameState, Person } from './types';
 import { ACTIONS, actionShown } from './actions';
 import { isWard } from './childState';
 import * as fx from './effects';
+import { markNow } from './fortuna';
 import { nemesisHead } from './houses';
 import { steady } from './intima';
 import { placeOf } from './place';
@@ -144,6 +145,7 @@ export function cityNews(s: GameState): News[] {
   if (t) add('courts', 9, 'Your trial is coming', 'crowd');
   if (cand) { const left = (pollMonth(s) - s.month + 12) % 12; add('campus', 9, left ? `The vote is in ${left === 1 ? 'a month' : `${left} months`}` : 'They vote this month', 'crowd'); }
   if (pc.currentOffice === 'military_tribune' && !s.player.soldier) add('campus', 8, 'Your legion waits for you', 'crowd');
+  const f = markNow(s); if (f) add(f.spot as Spot, 8.5, f.line, 'crowd'); // what chance has put in his way (engine/fortuna.ts)
   if (o) add(o.spot, 8, o.line(s), o.sign);
   if (m && pc.senator && !m.playerSpoke) add('curia', 7, 'The House is sitting on a motion', 'crowd');
   if (s.world.plebUnrest >= 60) add('rostra', 5, 'The people are angry', 'crowd');

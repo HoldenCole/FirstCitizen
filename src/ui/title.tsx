@@ -324,7 +324,7 @@ function NewGame({ first, onBack }: { first: Name; onBack: () => void }) {
                           <button class={`btn small ${rules[k] === lv ? 'primary' : ''}`} key={lv} aria-pressed={rules[k] === lv} data-tip={RULE_TEXT[k].desc(lv)} onClick={() => setRules((r) => ({ ...r, [k]: lv }))}>{RULE_TEXT[k].label[lv]}</button>
                         ))}
                       </div>
-                      <div class="small muted rule-desc">{RULE_TEXT[k].desc(rules[k])}</div>
+                      <div class="small muted rule-desc">{RULE_TEXT[k].desc(rules[k] ?? 'normal')}</div>
                     </div>
                   </div>
                 ))}
