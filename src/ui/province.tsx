@@ -6,7 +6,7 @@ import { Sign } from './signs';
 import { PROVINCES } from '../data/world';
 import { provState, prosperityWord } from '../engine/provstate';
 import { armyModifier, avgStrength, avgVeterans, inWinterQuarters, isWinter } from '../engine/campaign';
-import { shortName, signed, yearLabel } from '../engine/util';
+import { minus, shortName, signed, yearLabel } from '../engine/util';
 import { CAMPAIGNS_FOR, promotionBlock, RENOWN_FOR, SOLDIER_RANKS } from '../engine/soldier';
 import { asFought, currentChapter } from '../engine/histwars';
 import { ROLES, setFightDetail, setStance } from '../engine/season';
@@ -112,7 +112,7 @@ export function ProvincePanel({ s }: { s: GameState }) {
       <>
       <div class="card hl">
         <h3>{sp.role === 'quaestor' ? 'Quaestor' : sp.role === 'tribune' ? 'Military tribune' : 'Legate'} in {PROVINCES[sp.province]?.name}</h3>
-        <p class="small">You serve {g ? <b>{shortName(g)}</b> : sp.province === 'italia' ? 'the general' : 'the governor'}{sp.province === 'italia' ? ', who commands the army here' : ''} (his opinion of you: {g?.opinion ?? '—'}) until {termEnd(sp.untilYear)}. {sp.province === 'italia' ? 'The country' : 'The province'} is {prosperityWord(ps.prosperity)}; {s.world.wars.some((w) => w.province === sp.province) ? <span class="bad">it is at war</span> : 'it is at peace'}.</p>
+        <p class="small">You serve {g ? <b>{shortName(g)}</b> : sp.province === 'italia' ? 'the general' : 'the governor'}{sp.province === 'italia' ? ', who commands the army here' : ''} (his opinion of you: {g ? minus(g.opinion) : '—'}) until {termEnd(sp.untilYear)}. {sp.province === 'italia' ? 'The country' : 'The province'} is {prosperityWord(ps.prosperity)}; {s.world.wars.some((w) => w.province === sp.province) ? <span class="bad">it is at war</span> : 'it is at peace'}.</p>
         <p class="small muted">Serve {sp.province === 'italia' ? 'your general' : 'the governor'} to learn and earn his friendship; ride the frontier for glory; court the {sp.province === 'italia' ? 'towns, and they may one day call your house their patron' : 'provincials, and the province may one day call your house its patron'}; write to Rome so the city does not forget you. You cannot attend the Senate or stand for office while abroad.</p>
       </div>
       <BeyondRiverCard s={s} />

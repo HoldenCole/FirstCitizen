@@ -740,6 +740,8 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
     if (s.year === -1) {
       for (const x of [...(p.ventures ?? []), ...(p.debts ?? [])]) x.due += 12;
       for (const x of [p.board, p.post]) if (x) { x.since += 12; x.until += 12; }
+      for (const k of ['fertilityUntil', 'poetUntil', 'vowUntil', 'pactUntil', 'dictatorUntil', 'harvestUntil', 'contubOrphanUntil', 'contubWardsUntil', 'caesarLoanDue', 'captNext', 'quotedNext'] as const) if (s.flags[k] !== undefined) s.flags[k] += 12;
+      for (const h of s.player.properties) if (h.replantedUntil !== undefined) h.replantedUntil += 12;
     }
     s.year = addYears(s.year, 1);
     newYear(s);

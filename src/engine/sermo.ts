@@ -430,9 +430,17 @@ export function takeGain(s: GameState, g: TableGain, guest: Person, other: Perso
   if (g.guest) addOpinion(guest, g.guest, 'Your dinner');
   if (g.house) addRelation(s, other.familyId, g.house);
   if (g.money) fx.money(s, g.money);
-  if (g.influence) fx.influence(s, g.influence);
-  if (g.dignitas) fx.dignitas(s, g.dignitas);
-  if (g.popularity) fx.popularity(s, g.popularity);
-  if (g.stress) fx.stress(s, g.stress);
-  return gainText(g);
+  // what really moved: a value at its limit gives nothing, and is not said to
+  const got: TableGain = { ...g }, pc = player(s);
+  const move = (k: 'influence' | 'dignitas' | 'popularity' | 'stress', read: () => number, act: (s: GameState, d: number) => string) => {
+    if (!g[k]) return;
+    const was = read(); act(s, g[k]!);
+    const real = Math.round(read() - was);
+    if (real) got[k] = real; else delete got[k];
+  };
+  move('influence', () => s.player.influence, fx.influence);
+  move('dignitas', () => pc.dignitas, fx.dignitas);
+  move('popularity', () => s.player.popularity, fx.popularity);
+  move('stress', () => s.player.stress, fx.stress);
+  return Object.keys(got).length ? gainText(got) : '';
 }

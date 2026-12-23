@@ -64,7 +64,7 @@ export function steady(...parts: (string | number)[]): number {
   h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; h = Math.imul(h, 3266489917); h ^= h >>> 16;
   return (h >>> 0) / 4294967296;
 }
-export const nameOf = (p: Person): string => (p.gender === 'f' || !p.nomen ? p.nomen || shortName(p) : p.praenomen);
+export const nameOf = (p: Person): string => (p.gender === 'f' || !p.nomen ? p.nomen || shortName(p) : p.praenomen || shortName(p));
 
 // ——— a friend's death ———
 /** Called when a man dies (engine/family.ts killPerson): a sworn friend is a scene, and never a line among others. */

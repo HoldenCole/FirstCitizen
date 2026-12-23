@@ -23,7 +23,8 @@ import * as fx from './effects';
 import { advocateChance, advocateCost, benchLine, bribeCost, CALLED_ON, CHARGES, deciders, findAdvocate, isInformer, PATRONS_EDGE, resolveTrial, scheduleTrial, trialStakes, trialChance, trialPushWasted, absMonth } from './courts';
 import { isChristian } from './religionState';
 import { forHim, mayMeet, whoNow } from './whoNow';
-import { isWard } from './childState';
+import { heirsElder, isWard } from './childState';
+import { relationLabel } from './family';
 import { saidOf } from './saidOf';
 import { DECORATIONS } from '../data/histwars';
 import { PROVINCES, provinceNameIn } from '../data/world';
@@ -490,6 +491,10 @@ const circusGames = (s: GameState): string | null => { const g = CIRCUS_GAMES[s.
 /** The laudatio's odds: oratory, and the dead man's fame to speak of. */
 const laudChance = (s: GameState) => clamp(0.35 + stat(player(s), 'oratory') * 0.04 + stageEdge(s), 0.1, 0.9);
 /** The greatest living consular outside your house who thinks well enough of it to speak at its funeral. */
+/** What the dead man was to the heir: "father", "brother", "uncle". */
+const deadTie = (s: GameState, c: Record<string, unknown>): string => { const d = s.people[String(c.deadId ?? '')]; const r = d ? relationLabel(s, d) : ''; return r && !r.includes('(') ? r : 'kinsman'; };
+/** The heir is head of the house, unless the old man whose heir he is still lives. */
+const headNow = (s: GameState): string => { const e = heirsElder(s); return e ? `, and the heir now. ${shortName(e)}, your ${relationLabel(s, e)}, is still head of the house` : ', head of the house'; };
 const laudator = (s: GameState): Person | undefined => Object.values(s.people)
   .filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.opinion >= 0 && !wearsPurple(s, p) && p.offices.some((o) => o.office === 'consul'))
   .sort((a, b) => b.dignitas - a.dignitas)[0];
@@ -567,10 +572,10 @@ export const EVENTS: Record<string, EventDef> = {
     text: (s, c) => {
       const h = s.people[String(c.heirId)];
       // no public enemy was carried through the Forum
-      if (c.hostis) return `${c.deceased} is dead at ${c.age}${c.cause ? `, ${c.cause}` : ''}. He died an enemy of the state. There is no procession and no speech from the Rostra; the household does what it can for him at night, outside the walls, and men who dined with him for years do not know the way to your door.${Number(c.fine) ? `\n\nThe treasury has taken a quarter of what he had: ${Number(c.fine).toLocaleString()} denarii.` : ''}\n\nYou are now ${fullName(h)}, aged ${age(s, h)}, head of the house. ${houseHasMasks(s) ? 'The masks in the atrium watch you, and there will be no new one beside them.' : 'There are no masks in your atrium.'}`;
+      if (c.hostis) return `${c.deceased} is dead at ${c.age}${c.cause ? `, ${c.cause}` : ''}. He died an enemy of the state. There is no procession and no speech from the Rostra; the household does what it can for him at night, outside the walls, and men who dined with him for years do not know the way to your door.${Number(c.fine) ? `\n\nThe treasury has taken a quarter of what he had: ${Number(c.fine).toLocaleString()} denarii.` : ''}\n\nYou are now ${fullName(h)}, aged ${age(s, h)}${headNow(s)}. ${houseHasMasks(s) ? 'The masks in the atrium watch you, and there will be no new one beside them.' : 'There are no masks in your atrium.'}`;
       // nor was a Christian condemned by a magistrate: his brethren asked for the body
-      if (condemned(s, c)) return `${c.deceased} is dead at ${c.age}, ${c.cause}. The law gave him no procession, no masks and no speech from the Rostra. His brethren asked for the body, and it is buried at night in their own ground, with psalms and very few lamps.\n\nWhat had to be paid came to ${Number(c.funeral).toLocaleString()} denarii.\n\nYou are now ${fullName(h)}, aged ${age(s, h)}, head of the house.`;
-      return `${c.deceased} is dead at ${c.age}${c.cause ? `, ${c.cause}` : ''}. The funeral procession winds through the Forum; ${houseHasMasks(s) ? 'actors wear the wax masks of the ancestors, and ' : ''}from the Rostra ${eulogy(s, String(c.deadId ?? ''), h, String(c.crowns ?? ''), String(c.high ?? ''))}\n\nThe funeral and legacies cost ${Number(c.funeral).toLocaleString()} denarii.\n\nYou are now ${fullName(h)}, aged ${age(s, h)}, head of the house. ${houseHasMasks(s) ? 'The masks in the atrium watch you. Live up to them.' : 'There are no masks in your atrium yet. Earn the first.'}`;
+      if (condemned(s, c)) return `${c.deceased} is dead at ${c.age}, ${c.cause}. The law gave him no procession, no masks and no speech from the Rostra. His brethren asked for the body, and it is buried at night in their own ground, with psalms and very few lamps.\n\nWhat had to be paid came to ${Number(c.funeral).toLocaleString()} denarii.\n\nYou are now ${fullName(h)}, aged ${age(s, h)}${headNow(s)}.`;
+      return `${c.deceased} is dead at ${c.age}${c.cause ? `, ${c.cause}` : ''}. The funeral procession winds through the Forum; ${houseHasMasks(s) ? 'actors wear the wax masks of the ancestors, and ' : ''}from the Rostra ${eulogy(s, String(c.deadId ?? ''), h, String(c.crowns ?? ''), String(c.high ?? ''))}\n\nThe funeral and legacies cost ${Number(c.funeral).toLocaleString()} denarii.\n\nYou are now ${fullName(h)}, aged ${age(s, h)}${headNow(s)}. ${houseHasMasks(s) ? 'The masks in the atrium watch you. Live up to them.' : 'There are no masks in your atrium yet. Earn the first.'}`;
     },
     options: [
       { label: 'Take up the burden of the house.', hint: () => 'A plain rite: stress +5', effect: (s, c) => { mourners(s, c); return fx.join(fx.stress(s, 5)); } },
@@ -582,7 +587,7 @@ export const EVENTS: Record<string, EventDef> = {
         hint: () => 'Dignitas +10, house prestige +3, he takes an interest in you (opinion +15); it costs influence 5: you owe him',
         hidden: (s, c) => !!c.hostis || condemned(s, c),
         blocked: (s, c) => (c.hostis ? 'No one speaks for a public enemy.' : !laudator(s) ? 'No great man of Rome is friendly enough to speak for your house.' : null),
-        effect: (s, c) => { mourners(s, c); const l = laudator(s)!; addOpinion(l, 15, 'He spoke at your father\'s funeral'); s.families[s.playerFamilyId].prestige += 3; return fx.join(`${shortName(l)} speaks of the dead as of a friend, and of you as his hope`, fx.dignitas(s, 10), fx.influence(s, -5), 'house prestige +3'); } },
+        effect: (s, c) => { mourners(s, c); const l = laudator(s)!; addOpinion(l, 15, `He spoke at your ${deadTie(s, c)}'s funeral`); s.families[s.playerFamilyId].prestige += 3; return fx.join(`${shortName(l)} speaks of the dead as of a friend, and of you as his hope`, fx.dignitas(s, 10), fx.influence(s, -5), 'house prestige +3'); } },
       { label: 'Give funeral games at the tomb: gladiators for the dead.', hint: () => '−30,000 denarii; popularity +10, dignitas +4', hidden: (s, c) => !!c.hostis || condemned(s, c), blocked: (s, c) => (c.hostis ? 'No games are given for a public enemy.' : s.player.money < 30_000 ? 'You need 30,000 denarii.' : null),
         effect: (s, c) => { mourners(s, c); return fx.join('Three days of games in his memory. The crowd chants his name, and yours', fx.money(s, -30_000), fx.popularity(s, 10), fx.dignitas(s, 4)); } },
     ],
@@ -913,7 +918,7 @@ export const EVENTS: Record<string, EventDef> = {
   },
   publicani: {
     id: 'publicani', image: '💰', title: () => 'The Tax-Farmers’ Offer',
-    weight: (s) => (rankOf(s, player(s)) >= 2 && s.year >= -123 && s.year <= -48 ? 2 : 0), cooldown: 24,
+    weight: (s) => (rankOf(s, player(s)) >= 2 && s.year >= -123 && s.year <= -48 && s.player.inRome && !s.player.command && s.era !== 'civil_war' ? 2 : 0), cooldown: 24,
     text: () => 'A company of equestrian publicani offers you a "share" in their Asian tax contract — on the understanding that you will speak for their interests in the Senate.',
     options: [
       { label: 'Accept the share.', hint: () => '+15,000 denarii; corruption', effect: (s) => { s.world.corruption = clamp(s.world.corruption + 2, 0, 100); s.flags.publicaniFriend = 1; return fx.join(fx.money(s, 15000), fx.standing(s, 'moderates', 4), fx.standing(s, 'optimates', -2)); } },

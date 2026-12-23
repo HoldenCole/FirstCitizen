@@ -53,6 +53,7 @@ describe('ventures and debts', () => {
     const r = RECIPES.find((x) => x.id === 'debt_due')!, s = build(r), c = s.pending[0].ctx;
     const o = EVENTS.debt_due.options.find((x) => /in votes/.test(x.label))!;
     delete s.flags[Object.keys(s.flags).find((k) => k.startsWith('rivalConsul_')) ?? ''];
+    s.player.debts!.find((x) => x.personId === c.pid)!.amount = 68_000; // a debt that votes can pay
     expect(o.blocked!(s, c)).toBeNull();
     s.flags.rivalConsul_someone = s.year;
     expect(o.blocked!(s, c)).toMatch(/promised/);

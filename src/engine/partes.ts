@@ -41,7 +41,7 @@ export function partesMonthly(s: GameState): void {
     else if (!companiesOpen(s)) { const back = partes(s); delete s.flags.partes; log(s, fx.join('The great tax companies are wound up; your front man returns your stake', fx.money(s, back)), 'event'); }
     else { const r = randInt(s, DIVIDEND.min, DIVIDEND.max); const d = Math.round(partes(s) * r / 100); log(s, d ? fx.join(`Your company's year (${r >= 0 ? '+' : '−'}${Math.abs(r)}%)`, fx.money(s, d)) : 'Your company breaks even this year: no dividend, and no loss.', d > 0 ? 'good' : d < 0 ? 'bad' : 'info'); }
   }
-  if (s.pending.length || !companiesOpen(s) || age(s, pc) < 25) return;
+  if (s.pending.length || !companiesOpen(s) || age(s, pc) < 25 || !s.player.inRome || s.era === 'civil_war') return; // it is done on the steps of a temple in the Forum
   if (s.flags.partesAt !== undefined && s.stats.monthsPlayed - s.flags.partesAt < 60) return;
   if (!partes(s) && pc.senator && s.player.money >= LOTS[0] && chance(s, 0.01)) { s.flags.partesAt = s.stats.monthsPlayed; s.pending.push({ eventId: 'partes_offer', ctx: {} }); return; }
   if (partes(s) && pc.senator && chance(s, 0.01)) { s.flags.partesAt = s.stats.monthsPlayed; s.pending.push({ eventId: 'partes_ask', ctx: {} }); }

@@ -63,7 +63,7 @@ export const HITCH_CHANCE = { ludi: 0.6, munus: 0.4 } as const;
 /** Roll whether the games you just paid for go wrong, and how. Ludi (state festivals) can suffer a ritual flaw. */
 export function maybeHitch(s: GameState, kind: 'ludi' | 'munus', paid: number): void {
   if (s.pending.some((e) => e.eventId === 'games_hitch') || !chance(s, HITCH_CHANCE[kind])) return;
-  const hitch: Hitch = pick(s, kind === 'ludi' ? ['flaw', 'panthers'] : ['panthers', 'crowd']);
+  const hitch: Hitch = pick(s, kind === 'ludi' ? ['flaw', 'panthers'] : s.year > 404 ? ['panthers'] : ['panthers', 'crowd']);
   s.pending.push({ eventId: 'games_hitch', ctx: { hitch, kind, cost: paid } });
 }
 

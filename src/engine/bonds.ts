@@ -88,8 +88,18 @@ export function dissolve(s: GameState, pid: string, kind?: BondKind): void {
 
 /** At the heir's succession: friendships become the house's, debts pass to the son, broken faith is remembered, fides lapses.
  *  The reason is told of your father now ("how your father saved him from ruin"), built once by inheritWhy. */
-export function inheritBonds(s: GameState): void {
-  s.player.bonds = bonds(s).filter((b) => b.kind !== 'fides' && s.people[b.pid]?.alive).map((b) => ({ ...b, why: inheritWhy(b.why, 'yours') }));
+export function inheritBonds(s: GameState, tie?: string): void {
+  s.player.bonds = bonds(s).filter((b) => b.kind !== 'fides' && s.people[b.pid]?.alive).map((b) => ({ ...b, why: tie ? kinWhy(b.why, tie) : inheritWhy(b.why, 'yours') }));
+}
+/** The dead man was no father of yours, but a brother, an uncle, a cousin: "you" is he, and your father stays your father. */
+function kinWhy(why: string, tie: string): string {
+  const brother = tie === 'brother' || tie === 'half-brother';
+  return cleanWhy(why).replace(/\b(your (?:great-)*(?:grand)?father|you were|you are|you have|yourself|yours|your|you)\b/gi, (w) => {
+    const k = w.toLowerCase();
+    if (/father$/.test(k)) return brother ? w : cap1(`your ${tie}'s ${k.slice(5)}`, w);
+    const to = k === 'you were' ? `your ${tie} was` : k === 'you are' ? `your ${tie} is` : k === 'you have' ? `your ${tie} has` : k === 'yourself' ? 'in person' : k === 'you' ? `your ${tie}` : `your ${tie}'s`;
+    return cap1(to, w);
+  });
 }
 
 // ——— an inherited bond's reason, in plain words ———

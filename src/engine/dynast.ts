@@ -25,7 +25,7 @@ const CALLS = [
 
 export function dynastMonthly(s: GameState): void {
   const pc = player(s);
-  if (s.gameOver || s.pending.length || pc.exiled || age(s, pc) < Math.max(TOGA_AGE, 22) || imperialNames(s) || s.princepsId === s.playerId) return;
+  if (s.gameOver || s.pending.length || pc.exiled || age(s, pc) < Math.max(TOGA_AGE, 22) || imperialNames(s) || s.princepsId === s.playerId || (s.era === 'civil_war' && s.sflags.cwRebel === s.playerId)) return;
   const mine = s.people[s.sflags.dynastOf ?? ''];
   if (mine && !myDynast(s)) { log(s, `${shortName(mine)} is gone, and with him the account you kept.`, 'event'); delete s.sflags.dynastOf; delete s.flags.dynastLedger; return; }
   // a rival house goes to a great man of its own

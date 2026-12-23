@@ -111,6 +111,7 @@ const EV: Record<string, EventDef> = {
         hidden: (s) => !isChristian(s), blocked: (s) => (!isChristian(s) ? 'There is no priest of Christ to ask' : null),
         effect: (s) => fx.join('The priest walks the field boundaries with a cross and holy water, and your tenants follow him singing.', rust(s, 1 - RITE_SAVES, 'A dry wind comes down from the hills. The rust stops where it is.')) },
       { label: 'Burn the sick fields before it spreads.', hint: (s) => `Money −${burnCost(s).toLocaleString()} for certain: a third of what the rust would take`,
+        blocked: (s) => (s.player.money < burnCost(s) ? 'You could not pay the tenants for it.' : null),
         effect: (s) => fx.join('The smoke from your fields can be seen from the road for two days. The rest of the crop is clean.', fx.money(s, -burnCost(s))) },
       { label: 'Leave it to the weather.', hint: (s) => `${pct(LEAVE_SPREADS)} it spreads: money −${rustLoss(s).toLocaleString()}`,
         effect: (s) => rust(s, LEAVE_SPREADS, 'The weather turns dry on its own. You were lucky, and your bailiff tells you so.') },

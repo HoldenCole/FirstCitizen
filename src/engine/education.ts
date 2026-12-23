@@ -233,6 +233,7 @@ export function childCourseBlocked(s: GameState, p: Person, id: string): string 
   if (p.vestal !== undefined) return 'She serves Vesta.';
   const missing = c.needs.filter((n) => !done.includes(n));
   if (missing.length) return `First: ${missing.map((n) => COURSES[n].name).join(', ')}.`;
+  if (c.abroad && c.from !== undefined && s.year < c.from) return `Not yet: young Romans first go to ${c.abroad} to study about ${c.from < 0 ? `${-c.from} BC` : `AD ${c.from}`}.`;
   if (c.school && done.some((d) => COURSES[d]?.school)) return 'Already of a school of philosophy.';
   return null;
 }

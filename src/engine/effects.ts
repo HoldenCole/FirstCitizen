@@ -13,7 +13,7 @@ import { addStanding, fmtMoney, influenceCap, player, sgn, STAT_NAMES, stat } fr
 
 export function money(s: GameState, d: number): string {
   s.player.money += Math.round(d);
-  return `${d >= 0 ? '+' : ''}${fmtMoney(d)} denarii`;
+  return `${d >= 0 ? '+' : ''}${fmtMoney(d)} ${Math.abs(Math.round(d)) === 1 ? 'denarius' : 'denarii'}`;
 }
 export function popularity(s: GameState, d: number): string {
   const before = s.player.popularity;
@@ -60,7 +60,8 @@ export function health(s: GameState, d: number): string {
 export function clients(s: GameState, d: number): string {
   const before = s.player.clients;
   s.player.clients = Math.max(0, s.player.clients + d);
-  return delta(Math.round(s.player.clients - before), d, 'Clients');
+  const real = Math.round(s.player.clients - before);
+  return delta(real, d, Math.abs(real) === 1 ? 'Client' : 'Clients');
 }
 export function standing(s: GameState, f: Faction, d: number): string {
   addStanding(s, f, d);

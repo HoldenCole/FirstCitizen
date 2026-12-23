@@ -57,7 +57,7 @@ export function householdMonthly(s: GameState): void {
   const w = wife(s);
   if (w && s.player.inRome && chance(s, 0.02) && now - (s.flags.matronAt ?? -1e6) > 30) {
     s.flags.matronAt = now;
-    s.pending.push({ eventId: pick(s, ['matrons_intelligence', 'matrons_appeal']), ctx: { id: w.id } });
+    s.pending.push({ eventId: pick(s, ['matrons_intelligence', s.year > 312 || isChristian(s) ? 'matrons_intelligence' : 'matrons_appeal']), ctx: { id: w.id } });
   }
   // a boy who inherited the house comes of age himself, with his guardians and his father's friends around him
   const me = player(s);

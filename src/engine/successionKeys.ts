@@ -17,7 +17,7 @@ export const HIS_FLAGS = [
   'praetYear', 'praetHid', 'praetGames', 'tresYear',
   // his seats, commands and honours
   'boardHeld', 'boardTried', 'warAskedYear', 'triumphWaitUntil', 'triumphDelayed', 'wonWarAsCommander', 'statueTerm', 'magnusRefused', 'invHonN',
-  'wasHostis', 'boniUntil', 'boniTried', 'recallTried', 'pactOffered', 'pactStrain', 'amicus', 'staffExtortionAsked', 'staffExtortionYear', 'mustVoteAgainst',
+  'wasHostis', 'boniUntil', 'boniTried', 'recallTried', 'pactOffered', 'pactStrain', 'amicus', 'staffExtortionAsked', 'staffExtortionYear', 'mustVoteAgainst', 'debtVotes',
   'skimAt', 'skimYear', 'skimN', 'skimSeen', 'purgeAt',
   // his years under the standards
   'veteran', 'sawBattle', 'promoDeclined', 'lastPromo', 'soldierWarYear', 'soldierIdle', 'cannSuppAsked', 'cannaeArmy', 'cannaeCaptive', 'cannHome',
@@ -48,7 +48,7 @@ export const HIS_FLAGS = [
 /** His own, by string flag. */
 export const HIS_SFLAGS = [
   'wants', 'graveWord', 'praetOffice', 'praetFree', 'tresFrom', 'tresOffice', 'tresGave', 'curiaClash', 'risingHeld', 'tl_rose_postumus', 'matchNo', 'libMind', 'decianPaper',
-  'pythia', 'pythiaRead', 'pythiaSnap', 'pythiaLast', 'councilLast',
+  'lastWonWar', 'pythia', 'pythiaRead', 'pythiaSnap', 'pythiaLast', 'councilLast',
   'priceMan', 'priceHow', 'quotedDone', 'friendVotesWhy', 'ranAgainst', 'leaderOf', 'pact', 'amicusOf', 'boundMotion', 'boundTo', 'boundVote', 'tribuneWith', 'tribuneProv',
   'novicius', 'noviciusLegion', 'dies', 'diesAsked', 'orbisDid', 'orbisAt', 'orbisPuer', 'tutorFuit', 'tutorNomen', 'tutorHow', 'tutorDid', 'orbisCaesar', 'epistLecta', 'epistNova', 'libOwner',
   'soldierPatronFamily', 'morbusCare', 'quaestorPost', 'prodigyPatron', 'lastWarProv', 'filiusAt', 'tiroMen', 'talkLast', 'coniOf', 'coniMan', 'coniMade', 'amicusDead', 'postLeft',

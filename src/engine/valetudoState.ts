@@ -70,7 +70,7 @@ export function bedside(s: GameState, heir: Person, heirRel: string): string[] {
   if (kids.length) out.push(kids.map((k) => `${k.gender === 'f' ? 'his daughter' : 'his son'} ${shortName(k)}`).join(' and '));
   const doc = household(s).filter((x) => x.role === 'medicus').sort((a, b) => b.skill - a.skill)[0];
   if (doc) out.push(`${doc.name} the physician`);
-  const freed = household(s).find((x) => x.freed && x.role !== 'medicus');
+  const freed = household(s).find((x) => x.freed && x.role !== 'medicus' && x.name !== doc?.name);
   if (freed) out.push(`${freed.name}, his freedman`);
   const friendBond = bonds(s).find((b) => b.kind === 'amicitia' && b.broken === undefined && s.people[b.pid]?.alive);
   if (friendBond) out.push(`his friend ${shortName(s.people[friendBond.pid])}`);

@@ -113,7 +113,7 @@ const EV: Record<string, EventDef> = {
   },
   vox_town_3: {
     id: 'vox_town_3', image: '🏺', title: () => 'The Piece of the Theatre', valid: (s) => reigning(s) && !!was(s, 'town2'),
-    text: (s) => (was(s, 'town') === 'no' && was(s, 'town2') === 'cool' ? `There is a man in Asia who says that he is an emperor whom everyone had thought dead. He plays the lyre, and has a following, and the largest part of it is from ${town(s)}. The governor cannot think why.`
+    text: (s) => (was(s, 'town') === 'no' && was(s, 'town2') === 'cool' ? `There is a man in Asia who says that he is ${s.year < 15 ? 'you, and that the man in Rome has only your nose' : 'an emperor whom everyone had thought dead'}. He plays the lyre, and has a following, and the largest part of it is from ${town(s)}. The governor cannot think why.`
       : `They are playing a comedy tonight in the theatre at ${town(s)}, and your governor writes that you are in it. You are an old man who says "two and a half!" whenever he is asked for anything. The whole town laughed until it cried. He has the names of the actors, and awaits your instructions.`),
     options: [
       sure((s) => (was(s, 'town') === 'no' && was(s, 'town2') === 'cool' ? 'Let off the tax now, all of it, and publish it there.' : 'Ask for the text.'), (s) => (was(s, 'town') === 'no' && was(s, 'town2') === 'cool' ? { tre: -150_000, stab: 3 } : { str: -6, pop: 3 }), (s) => (was(s, 'town') === 'no' && was(s, 'town2') === 'cool' ? 'They go home in the course of a week. The emperor is found by himself in a barn, tuning his lyre. It has cost you rather more than five years would have' : 'It is really very funny. You have it read to you twice, and say "two and a half!" to your barber, who drops the razor')),

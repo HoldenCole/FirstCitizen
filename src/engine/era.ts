@@ -6,7 +6,7 @@ import { noAugustus } from './annus337';
 import { lateHeir, lateInterregnum, lateUsurper } from './lateThrone';
 import type { GameState, Person } from './types';
 import { chance, clamp, gauss, rand } from './rng';
-import { addStanding, age, fullName, log, player, rankOf, shortName, stat, yearLabel } from './util';
+import { addStanding, age, fullName, log, minus, player, rankOf, shortName, stat, yearLabel } from './util';
 import { killPerson, highestTitle, playerDies } from './family';
 import { senateSize } from './senate';
 import { purpleMonthly, settlePurple, PURPLE_FROM } from './purple';
@@ -189,7 +189,7 @@ function civilWarMonthly(s: GameState): void {
   // armies fight in the campaigning season (March to October) and go into winter quarters
   const season = s.month >= 2 && s.month <= 9;
   if (rebelLed && season && !s.pending.some((e) => e.eventId === 'cw_battle') && chance(s, 0.45)) s.pending.push({ eventId: 'cw_battle', ctx: {} });
-  if (rebelLed && s.month === 10) log(s, `Winter quarters. The war stands at ${Math.round(s.flags.cwProgress ?? 0)} of 100 (${cwTheatre(s.flags.cwProgress ?? 0)}).`, 'war');
+  if (rebelLed && s.month === 10) log(s, `Winter quarters. The war stands at ${minus(Math.round(s.flags.cwProgress ?? 0))} of 100 (${cwTheatre(s.flags.cwProgress ?? 0)}).`, 'war');
   s.flags.cwMonths = (s.flags.cwMonths ?? 0) + 1;
   // nor does the arithmetic of this war beat him where history did not, unless you took the field against him
   const his = side !== 'loyalist' && s.people[s.sflags.cwRebel]?.hist === 'caesar' && s.sflags.cwFromPrincipate !== '1' && fastiOnRails(s);

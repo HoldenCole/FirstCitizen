@@ -14,6 +14,7 @@ import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from '.
 import { ACTIONS } from './actions';
 import * as fx from './effects';
 import { chance, clamp, pick, rand, randInt, weightedPick } from './rng';
+import { relationLabel } from './family';
 import { adjustWorld, age, fmtMoney, log, player, stat, yearLabel } from './util';
 import { CLADES, CLADES_BY_ID, EMPORIA, EMPORIUM_BY_ID, FREEDMAN_NAMES, ITALIAN_NAMES, SON_NAMES, WIFE_NAMES, type Clades, type Emporium } from '../data/emporia';
 import { INST, SLOTS, allMen, cityOpen, freeSlot, ik, landPower, landProvince, liveMen, manIn, maxMen, pastMen, recordPast, shortOf, yieldIn, type Man, type ManFate } from './institorState';
@@ -331,7 +332,7 @@ const OPEN: Opening[] = [
     text: (s, c) => { const m = manOf(s, c)!; return `${m.short} writes from ${m.city.name}, free again since the peace. They gave the Italians back their warehouses, he says: empty.`; } },
   { text: (s, c) => { const m = manOf(s, c); return m ? `The courier from ${m.city.name} brings a fat packet: the bills of lading of ${gapWord(Math.max(1, Number(c.gap) || 4))}, and a letter from ${m.short} folded inside them.` : 'A letter comes from your man abroad.'; } },
   { ok: (s, c) => !!manOf(s, c) && Number(c.heir) === 1,
-    text: (s, c) => { const m = manOf(s, c)!; return `${m.short} writes from ${m.city.name} to the son as he wrote to the father: "I served your father, and I will serve you as long as the gods let me."`; } },
+    text: (s, c) => { const m = manOf(s, c)!; const old = String(c.tie ?? 'father'); return `${m.short} writes from ${m.city.name} ${old === 'father' ? 'to the son as he wrote to the father' : `to you as he wrote to your ${old}`}: "I served your ${old}, and I will serve you as long as the gods let me."`; } },
   { ok: (s, c) => { const m = manOf(s, c); return !!m && !dry(m.city) && (s.month === 9 || s.month === 10); },
     text: (s, c) => { const m = manOf(s, c)!; return `The last ship before the winter brings a letter from ${m.short} at ${m.city.name}, written in a hurry on the quay, in his ${ordinal(yearsThere(s, m) + 1)} year there.`; } },
   { ok: (s, c) => { const m = manOf(s, c); return !!m && !dry(m.city) && (s.month === 3 || s.month === 4); },
@@ -476,7 +477,7 @@ export function queueLetter(s: GameState, m: Man, kind?: LetterKind): void {
   const e = m.city;
   const fl = (x: string) => s.flags[ik(m.n, x)];
   const c: Ctx = { n: m.n, id: m.id, gap: Math.max(1, now(s) - (fl('letter') ?? m.since)), ti: randInt(s, 0, 59), q: randInt(s, 0, 59), g: randInt(s, 0, 59), cl: randInt(s, 0, 59) };
-  if (m.pat && m.pat !== s.playerId) { c.heir = 1; s.sflags[ik(m.n, 'pat')] = s.playerId; }
+  if (m.pat && m.pat !== s.playerId) { c.heir = 1; { const d = s.people[m.pat], r = d ? relationLabel(s, d) : ''; if (r && !r.includes('(')) c.tie = r; } s.sflags[ik(m.n, 'pat')] = s.playerId; }
   if (k === 'news') {
     const item = weightedPick(s, newsItems(s, m), (x) => x.w);
     if (item) {

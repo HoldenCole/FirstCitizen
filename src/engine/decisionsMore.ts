@@ -3,7 +3,7 @@ import { pythiaSpeaks } from './pythia';
 import type { GameState, Person } from './types';
 import { DECISIONS, type DecisionDef, type Req } from './decisions';
 import { clamp, rand } from './rng';
-import { addOpinion, addRelation, age, gentes, log, player, playerFamilyMembers, shortName, stat, wearsPurple } from './util';
+import { addOpinion, addRelation, age, gentes, log, minus, player, playerFamilyMembers, shortName, stat, wearsPurple } from './util';
 import { absMonth } from './courts';
 import { unitWord } from './soldier';
 import { broadStriped } from './station';
@@ -173,7 +173,7 @@ const MORE: DecisionDef[] = [
       kind: 'person', label: 'Which man?', options: (s) => Object.values(s.people)
         .filter((p) => p.alive && p.senator && p.gender === 'm' && !p.exiled && p.familyId !== s.playerFamilyId && !wearsPurple(s, p) && s.families[p.familyId].prestige < 25 && age(s, p) < 50)
         .sort((a, b) => b.dignitas - a.dignitas).slice(0, 8)
-        .map((p) => ({ value: p.id, label: shortName(p), detail: `Aged ${age(s, p)}, dignitas ${p.dignitas}. His opinion of you: ${p.opinion}.` })),
+        .map((p) => ({ value: p.id, label: shortName(p), detail: `Aged ${age(s, p)}, dignitas ${p.dignitas}. His opinion of you: ${minus(p.opinion)}.` })),
     },
     run: (s, arg) => { const p = s.people[arg!]; addOpinion(p, 30); addRelation(s, p.familyId, 20); p.ambition = Math.max(p.ambition, 0.8); p.dignitas += 15; s.player.clients += 5; return fx.join(`${shortName(p)} is your man now. His opinion +30, his house +20; he will stand for higher office`, '+5 clients'); },
   },
@@ -303,7 +303,7 @@ const MORE: DecisionDef[] = [
     cost: () => ({ money: 40_000 }),
     reqs: (s) => [req(`A young man of a house not hostile to yours (${adoptionCandidates(s, -30).length} available)`, adoptionCandidates(s, -30).length > 0)],
     arg: { kind: 'person', label: 'Whom?', options: (s) => adoptionCandidates(s, -30).map((p) => ({ value: p.id, label: shortName(p), detail: `Aged ${age(s, p)}, of the ${gentes(p.nomen)}.` })) },
-    run: (s, arg) => { const p = s.people[arg!]; const fam = p.familyId; const out = adopt(s, arg!); addRelation(s, fam, 10); return fx.join(out, 'His father\'s house is paid and content (+10); dignitas −3: the Forum calls it a purchase', fx.dignitas(s, -3)); },
+    run: (s, arg) => { const p = s.people[arg!]; const fam = p.familyId; const out = adopt(s, arg!); addRelation(s, fam, 10); return fx.join(out, 'His father\'s house is paid and content (+10). The Forum calls it a purchase', fx.dignitas(s, -3)); },
   },
   {
     id: 'juno_lucina', name: 'Pray to Juno Lucina for a Child', group: 'regular', cooldown: 24,

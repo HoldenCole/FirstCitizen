@@ -102,10 +102,12 @@ export function richMatch(s: GameState): { groom: Person; bride: Person; dowry: 
 }
 const matchWho = (s: GameState, m: { groom: Person; bride: Person }) => (m.groom.id === s.playerId ? `the widow ${shortName(m.bride)}` : `${shortName(m.bride)} for your son ${shortName(m.groom)}`);
 
+/** What he has, in words that still make sense when he owes more than he owns. */
+const worth = (s: GameState): string => { const f = fortuneOf(s); return f < 0 ? `less than nothing: you owe ${dn(-f)} denarii more than you own` : `${dn(f)} denarii`; };
 const ACC_OPEN = [
-  (s: GameState) => `Your steward brings the year's accounts to the study, and does not sit down. He has added it twice: money in the strongbox, the land and the houses at what they would fetch, the cargoes at sea. It comes to ${dn(fortuneOf(s))} denarii.`,
-  (s: GameState) => `A friend lets slip at dinner that men are counting other men's fortunes this year. The next morning your steward has the tablets ready: all you have, money, land, houses and ships, is worth ${dn(fortuneOf(s))} denarii.`,
-  (s: GameState) => `The steward has been putting off this talk for a month. Rents are late, the slaves eat, the house on the hill must be kept as a senator's house is kept. Everything you own, counted as the census counts it, is ${dn(fortuneOf(s))} denarii.`,
+  (s: GameState) => `Your steward brings the year's accounts to the study, and does not sit down. He has added it twice: money in the strongbox, the land and the houses at what they would fetch, the cargoes at sea. It comes to ${worth(s)}.`,
+  (s: GameState) => `A friend lets slip at dinner that men are counting other men's fortunes this year. The next morning your steward has the tablets ready: all you have, money, land, houses and ships, is worth ${worth(s)}.`,
+  (s: GameState) => `The steward has been putting off this talk for a month. Rents are late, the slaves eat, the house on the hill must be kept as a senator's house is kept. Everything you own, counted as the census counts it, is ${worth(s)}.`,
 ];
 const accText = (s: GameState, c: Ctx) => {
   const g = censusGap(s), lead = (ACC_OPEN[O(c)] ?? ACC_OPEN[0])(s);
@@ -297,7 +299,7 @@ const EV: Record<string, EventDef> = {
   infra_lectio: {
     id: 'infra_lectio', image: '📜', title: () => 'The roll of the Senate',
     valid: (s) => player(s).senator && censors(s).length > 0 && (censusGap(s) > 0 || deepInDebt(s)),
-    text: (s, c) => `${LECTIO_OPEN[O(c)] ?? LECTIO_OPEN[0]} A senator's house must keep ${censusName(s)}; you hold ${dn(fortuneOf(s))}.${s.year > -70 ? ' In 70 BC the censors struck C. Antonius from the roll, among other reasons because his debts had put his estates out of his own hands.' : ' Censors have struck men from the roll before for living past what they had.'}\n\nWhat counts against you: ${strikeReasons(s).map(([w, n]) => `${w} (+${Math.round(n * 100)}%)`).join('; ')}. The chance of the censors' mark: ${pct(strikeRisk(s))}.`,
+    text: (s, c) => `${LECTIO_OPEN[O(c)] ?? LECTIO_OPEN[0]} A senator's house must keep ${censusName(s)}; you hold ${worth(s)}.${s.year > -70 ? ' In 70 BC the censors struck C. Antonius from the roll, among other reasons because his debts had put his estates out of his own hands.' : ' Censors have struck men from the roll before for living past what they had.'}\n\nWhat counts against you: ${strikeReasons(s).map(([w, n]) => `${w} (+${Math.round(n * 100)}%)`).join('; ')}. The chance of the censors' mark: ${pct(strikeRisk(s))}.`,
     options: [
       { label: 'Borrow the difference before your name is read.', labelFn: (s) => { const l = lender(s); return l ? `Borrow the difference from ${shortName(l)} before your name is read.` : 'Borrow the difference before your name is read.'; },
         hint: (s) => `${loanHint(s, loanSum(s))}; then ${pct(riskAfterLoan(s))} ${strikeText}`, blocked: loanBlock,

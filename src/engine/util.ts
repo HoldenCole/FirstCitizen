@@ -333,6 +333,8 @@ export function signed(n: number): string {
   return r > 0 ? `+${r}` : r < 0 ? `−${-r}` : '0';
 }
 /** "+3" / "−3" / "+0", with a true minus sign to match money ("−300 denarii"). */
+/** A number as print has it: a true minus sign, no plus. */
+export const minus = (n: number): string => (n < 0 ? `−${-n}` : `${n}`);
 export function sgn(n: number): string {
   return n < 0 ? `−${-n}` : `+${n}`;
 }

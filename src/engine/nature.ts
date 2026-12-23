@@ -104,7 +104,7 @@ export function oneStressHint(hint: string, x: { trait: string; stress: number }
   const a = own[0], had = Number(a[3]) * (a[2] === '+' ? 1 : -1), sum = had + x.stress, i = a.index!;
   const left = (hint.slice(0, i) + (i ? hint.slice(i + a[0].length) : hint.slice(a[0].length).replace(/^[;,.]\s*/, ''))).trim();
   const kind = x.stress > 0 ? 'against' : 'in';
-  return [left, `${sum ? `stress ${sum > 0 ? '+' : '−'}${Math.abs(sum)}` : 'stress unchanged'}, ${Math.sign(had) === Math.sign(x.stress) ? 'more' : 'less'} because it is ${kind} your nature (${traitName(x.trait)})`].filter(Boolean).join('; ');
+  return [left, `${sum ? `stress ${sum > 0 ? '+' : '−'}${Math.abs(sum)}` : 'stress unchanged'}, ${Math.sign(had) === Math.sign(x.stress) ? 'more ' : had > 0 ? 'less ' : ''}because it is ${kind} your nature (${traitName(x.trait)})`].filter(Boolean).join('; ');
 }
 
 /** The trait at work on an option, for the mark beside it: which, and whether for you, against you, a door shut or one opened. */
@@ -213,7 +213,11 @@ export function layNature(): void {
       const x = at(s, id, i);
       const scene = x ? EVENTS[id].text(s, c) : '';
       const home = hearth(s, id, i); // felt by those who are there now: the choice may take one of them away
-      const [out, felt] = oneStress(effect(s, c), x ? fx.stress(s, x.stress) : '');
+      // the hint gives one sum: what ease the choice had no room to give a calm man comes off what his nature costs him
+      const own = x && hint ? [...String(typeof hint === 'function' ? hint(s, c) : hint).matchAll(/(?:^|[;,] )stress −(\d+)(?=[;,.]|$)/gi)] : [];
+      const before = s.player.stress, did = effect(s, c);
+      const spare = x && x.stress > 0 && own.length === 1 && s.player.stress === 0 ? Math.max(0, Number(own[0][1]) - before) : 0;
+      const [out, felt] = oneStress(did, x && x.stress !== spare ? fx.stress(s, x.stress - spare) : '');
       return fx.join(out, x ? words(s, id, i, act, x.stress, scene, out) : '', felt, home);
     }, effect);
   }

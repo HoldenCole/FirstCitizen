@@ -29,7 +29,7 @@ import { PageGuide } from './intros';
 import { kinsfolk } from '../engine/kinState';
 import { veiled } from '../engine/virgoState';
 import { type Match, kinTie, adopt, adoptionCandidates, currentHeir, divorce, heirCandidates, marriageCandidates, matchBar, refusedLately, proposeMarriage, relationLabel } from '../engine/family';
-import { STAT_KEYS, STAT_NAMES, age, fmtMoney, fullName, player, playerFamilyMembers, shortName, stat, yearLabel, signed, gentes, opinionTip } from '../engine/util';
+import { STAT_KEYS, STAT_NAMES, age, fmtMoney, fullName, minus, player, playerFamilyMembers, shortName, stat, yearLabel, signed, gentes, opinionTip } from '../engine/util';
 import { factionName } from '../engine/senate';
 import { OFFICES } from '../data/offices';
 import { stabilityParts, stabilityTarget } from '../engine/turn';
@@ -553,7 +553,7 @@ function CourtCard({ s }: { s: GameState }) {
   return (
     <div class="card">
       <h3>The Imperial Court <span class="small muted">· Aula Caesaris</span></h3>
-      <p class="small"><b>{shortName(pr)}</b> rules as Princeps, aged {age(s, pr)}. His opinion of you: <b class={pr.opinion >= 0 ? 'good' : 'bad'}>{pr.opinion}</b>
+      <p class="small"><b>{shortName(pr)}</b> rules as Princeps, aged {age(s, pr)}. His opinion of you: <b class={pr.opinion >= 0 ? 'good' : 'bad'}>{minus(pr.opinion)}</b>
         {' '}(worth {signed(Math.max(-15, Math.min(12, Math.round(pr.opinion / 5))))} in every election){s.flags.amicus && s.sflags.amicusOf === pr.id ? ' · you are among his friends (+5)' : ''}.</p>
       <p class="small muted">Attend his morning reception to win his favour. Fall too far from it and his agents will watch you — and others who hate him may come to you.</p>
     </div>

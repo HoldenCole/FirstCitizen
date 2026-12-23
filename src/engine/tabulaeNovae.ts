@@ -33,7 +33,7 @@ function cancel(s: GameState): string {
   const [a, b] = wipeDebts(s);
   s.world.plebUnrest = clamp(s.world.plebUnrest - 22, 0, 100);
   s.world.stability = clamp(s.world.stability - 12, 0, 100);
-  s.laws.push({ id: 'novae_tabulae', enactedYear: s.year, proposerId: s.playerId });
+  s.laws.push({ id: 'novae_tabulae', enactedYear: s.year, proposerId: '' }); // another man's bill: you only spoke to it
   return `The bill passes: every debt in Rome is cancelled${a ? `, and ${a.toLocaleString()} owed to you is gone` : ''}${b ? `, and so is the ${b.toLocaleString()} you owed` : ''}; the plebs' unrest −22, stability −12`;
 }
 

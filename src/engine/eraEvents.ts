@@ -6,7 +6,7 @@ import type { GameState, Person } from './types';
 import { tooYoungWhy } from './heirAge';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, rand } from './rng';
-import { player, shortName, stat, addOpinion, gentes } from './util';
+import { minus, player, shortName, stat, addOpinion, gentes } from './util';
 import * as fx from './effects';
 import { exilePlayer, sentenceWords } from './courts';
 import { playerDies } from './family';
@@ -267,7 +267,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
   cw_battle: {
     valid: (s) => s.era === 'civil_war',
     id: 'cw_battle', image: '⚔', title: () => 'Battle of the Civil War',
-    text: (s) => `The campaign is in ${cwTheatre(s.flags.cwProgress ?? 0)}. The loyalist army blocks your road. Your legions (loyalty ${s.player.command?.loyalty ?? '—'}) face Romans in Roman armour. War progress: ${Math.round(s.flags.cwProgress ?? 0)} (100 = victory).`,
+    text: (s) => `The campaign is in ${cwTheatre(s.flags.cwProgress ?? 0)}. The loyalist army blocks your road. Your legions (loyalty ${s.player.command?.loyalty ?? '—'}) face Romans in Roman armour. War progress: ${minus(Math.round(s.flags.cwProgress ?? 0))} (100 = victory).`,
     options: (['aggressive', 'steady', 'cautious'] as Tactic[]).map((t) => ({
       label: `${TACTICS[t].name} — ${TACTICS[t].desc}`,
       hint: (s: GameState) => `Victory chance this battle: ${pct(cwBattleOdds(s, t))} (the whole war at these odds ≈ ${pct(civilWarOdds(civilBattleOdds(s, TACTICS[t].bonus, TACTICS[t].spread), TACTICS[t].spread))}): war +${Math.round(20 * TACTICS[t].spread)}, legion loyalty +2; if beaten, war −${Math.round(18 * TACTICS[t].spread)}, loyalty −8`,

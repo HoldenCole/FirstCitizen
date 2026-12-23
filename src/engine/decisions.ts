@@ -222,10 +222,10 @@ function agnomenOptions(s: GameState): { value: string; label: string; detail: s
   const won = s.sflags.lastWonWar;
   const geo = won ? AGNOMEN_BY_PROVINCE[won] : undefined;
   return [
-    { value: geo ?? 'geo', label: geo ?? 'A name from a conquered land', detail: geo ? `For your victory in ${PROVINCES[won!]?.name ?? won}, as Scipio was named Africanus.` : 'Win a war in command, and celebrate a triumph.', disabled: !geo ? 'Win a war in command first.' : s.player.triumphs < 1 ? 'You need a triumph for it.' : undefined },
+    { value: geo ?? 'geo', label: geo ?? 'A name from a conquered land', detail: geo ? `For your victory in ${PROVINCES[won!]?.name ?? won}, as Scipio was named Africanus.` : 'Win a war in command, and celebrate a triumph.', disabled: !geo ? 'Win a war in command first.' : ownTriumphs(s) < 1 ? 'You need a triumph for it.' : undefined },
     { value: 'Magnus', label: 'Magnus, the Great', detail: 'As Pompey was hailed by Sulla\'s troops.', disabled: ownTriumphs(s) < 2 || pc.dignitas < 400 ? 'Two triumphs and dignitas 400.' : undefined },
     { value: 'Pius', label: 'Pius, the Dutiful', detail: 'For duty to the gods and to your father.', disabled: rel(s).pietas < 70 ? 'Piety 70.' : undefined },
-    { value: 'Felix', label: 'Felix, the Fortunate', detail: 'As Sulla named himself: the gods\' favourite.', disabled: s.stats.battlesWon < 6 ? 'Six battles won.' : undefined },
+    { value: 'Felix', label: 'Felix, the Fortunate', detail: 'As Sulla named himself: the gods\' favourite.', disabled: s.stats.battlesWon - (s.flags.battlesBefore ?? 0) < 6 ? 'Six battles won.' : undefined },
     { value: 'Sapiens', label: 'Sapiens, the Wise', detail: 'As Laelius was called, the friend of Scipio.', disabled: stat(pc, 'learning') < 8 ? 'Learning 8.' : undefined },
   ];
 }
@@ -868,7 +868,7 @@ export function decisionReqs(s: GameState, d: DecisionDef): Req[] {
   const done = s.player.decisions ?? {};
   if (d.once === 'life' && done[lifeKey(s, d.id)] !== undefined) out.push(req('Once in a lifetime: already done', false));
   if (d.once === 'house' && done[d.id] !== undefined) out.push(req('Once for the house: already done', false));
-  if (d.cooldown && done[d.id] !== undefined && absMonth(s) - done[d.id] < d.cooldown) out.push(req(`Again in ${d.cooldown - (absMonth(s) - done[d.id])} months`, false));
+  if (d.cooldown && done[d.id] !== undefined && absMonth(s) - done[d.id] < d.cooldown) { const left = d.cooldown - (absMonth(s) - done[d.id]); out.push(req(`Again in ${left} month${left === 1 ? '' : 's'}`, false)); }
   return out;
 }
 

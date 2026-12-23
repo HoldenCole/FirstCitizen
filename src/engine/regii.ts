@@ -349,7 +349,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Take him in as a son of the house: your table, your tutors, your sons.', hint: (_s, c) => { const d = defOf(c.id); return `−${den(KEEP_COST)}; dignitas +3, for the honour; ${mem(1)}${d ? `; ${worth(d)}` : ''}`; },
         blocked: (s) => (s.player.money < KEEP_COST ? `You need ${den(KEEP_COST)}.` : null),
         effect: (s, c) => { s.sflags.regius = String(c.id); s.flags.regiusFrom = s.year; s.flags.regiusBond = 0; lodged(s, String(c.id)); return fx.join(`${defOf(c.id)!.name} eats at your table that night, and asks the name of every god in your shrine`, fx.money(s, -KEEP_COST), fx.dignitas(s, 3), memory(s, 1)); } },
-      { label: 'House him as you are asked, correctly and no more.', hint: (_s, c) => { const d = defOf(c.id); return `Dignitas +3, for the honour; his memory of your house +0${d ? `; ${worth(d)}` : ''}`; },
+      { label: 'House him as you are asked, correctly and no more.', hint: (_s, c) => { const d = defOf(c.id); return `Dignitas +3, for the honour${d ? `; ${worth(d)}` : ''}`; },
         effect: (s, c) => { s.sflags.regius = String(c.id); s.flags.regiusFrom = s.year; s.flags.regiusBond = 0; lodged(s, String(c.id)); return fx.join(`${defOf(c.id)!.name} is given rooms off the second courtyard, and a slave to see he wants for nothing`, fx.dignitas(s, 3)); } },
     ],
   },
@@ -375,7 +375,7 @@ const EV: Record<string, EventDef> = {
           return fx.join(`You speak for keeping him, and the House keeps him. ${d.name} knows which way his host spoke`, fx.standing(s, 'optimates', 2), memory(s, -ASK_MEMORY));
         } },
       { label: 'Say nothing: a host has no vote on his guest.',
-        hint: (_s, c) => { const d = defOf(c.id); return `The House ${d?.ask?.granted ? 'lets him go' : 'keeps him'} whatever is said. Nothing else changes: his memory of your house +0${d ? `; ${worth(d)}` : ''}`; },
+        hint: (_s, c) => { const d = defOf(c.id); return `The House ${d?.ask?.granted ? 'lets him go' : 'keeps him'} whatever is said. Nothing else changes${d ? `; ${worth(d)}` : ''}`; },
         effect: (s, c) => {
           const d = defOf(c.id)!;
           if (d.ask!.granted) { leave(s, d); return `You keep your seat and your counsel, and the House votes to send ${d.name} home`; }

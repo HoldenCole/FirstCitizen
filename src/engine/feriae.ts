@@ -33,7 +33,7 @@ export const prefectSon = (s: GameState): Person | undefined =>
 const atHome = (s: GameState): boolean => player(s).currentOffice === 'consul' && s.player.inRome && !s.player.command && !player(s).exiled;
 
 export function feriaeMonthly(s: GameState): void {
-  if (!atHome(s) || s.month < 2 || s.month > 4 || s.flags.feriaeYear === s.year || s.gameOver || s.pending.length) return;
+  if (!atHome(s) || s.year > 391 || isChristian(s) || s.month < 2 || s.month > 4 || s.flags.feriaeYear === s.year || s.gameOver || s.pending.length) return;
   s.flags.feriaeYear = s.year;
   s.pending.push({ eventId: 'feriae', ctx: {} });
 }

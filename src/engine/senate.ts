@@ -1004,7 +1004,7 @@ export function enactMotion(s: GameState, m: Motion): void {
     const l = LAWS[m.lawId];
     s.laws = s.laws.filter((x) => x.id !== m.lawId);
     // partially reverse
-    applyWorldDeltas(s, l.onEnact, -0.6);
+    applyWorldDeltas(s, { ...l.onEnact, treasury: 0 }, -0.6); // the money is spent
     if (byPlayer) {
       pc.dignitas += 8;
       lawBacklash(s, l.id, true);

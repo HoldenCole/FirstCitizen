@@ -106,7 +106,7 @@ const STOCKED = 'the centurion whose farm you stocked';
 type Ctx = Record<string, string | number>;
 /** "An armourer", "A fuller", to open a sentence. */
 const who = (s: GameState, c: Ctx) => list(s).find((a) => a.id === String(c.acq));
-const since = (s: GameState, a: Acquaintance) => `whom you met ${a.met === s.year ? 'this year' : `in ${yearLabel(a.met)}`}`;
+const since = (s: GameState, a: Acquaintance) => `whom ${a.by && a.by !== s.playerId ? 'he' : 'you'} met ${a.met === s.year ? 'this year' : `in ${yearLabel(a.met)}`}`;
 /** You sent him away, or he owes you nothing: he does not come back out of gratitude. */
 const slighted = (s: GameState, c: Ctx): boolean => (who(s, c)?.owed ?? 1) <= 0;
 const close = (s: GameState, c: Record<string, string | number>, what: string) => { const a = who(s, c); if (a) a.after = what; };
