@@ -1186,11 +1186,12 @@ html[data-theme="dark"] .ts-lamps { animation: ts-lamp 6s ease-in-out infinite; 
 .title-menu button span { display: block; font-size: 1rem; line-height: 1.35; color: var(--ink); opacity: 0.82; }
 .title-menu button:hover b, .title-menu button:focus b { color: var(--rubric); }
 .title-menu button:focus { outline: none; }
+@media (max-width: 760px) { .title-menu button:hover::before, .title-menu button:focus::before { content: none; } } /* the mark has no margin to stand in */
 .title-menu button:focus-visible b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
 .title-menu button:hover::before, .title-menu button:focus::before { content: '¶'; position: absolute; left: 0; top: 0.42em; font-size: 1.3rem; color: var(--rubric); }
 
 /* the new life: a sheet of four pages laid over the plate */
-.ng { position: absolute; inset: 0; margin: auto; width: min(1180px, 100%); height: min(860px, 100%); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--paper-hi); border-top: 3px solid var(--rubric); }
+.ng { position: absolute; inset: 0; margin: auto; width: min(1180px, 100%); height: min(max(860px, 84vh), 100%); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--paper-hi); border-top: 3px solid var(--rubric); }
 .ng:focus { outline: none; }
 .ng-steps { list-style: none; display: flex; gap: 34px; margin: 0 44px; padding: 20px 0 14px; border-bottom: 1px solid var(--rule); }
 .ng-steps button { background: none; border: 0; padding: 0; cursor: pointer; font-family: var(--head); font-size: 1.15rem; color: var(--ink-2); white-space: nowrap; }
@@ -1841,7 +1842,7 @@ html:is([data-text="130"], [data-text="150"]) .st-side > * { min-width: 6.2em; }
 .toast .mk-up, .toast .good { color: var(--good); } .toast .mk-down, .toast .bad { color: var(--rubric); }
 
 /* the row of what the map shows keeps to one line where it can */
-@media (min-width: 721px) and (max-width: 1500px) { .map-head .map-views { gap: 2px 12px; } .map-head .map-zoom { gap: 2px 12px; } .map-view { font-size: 0.9rem; } }
+@media (min-width: 721px) and (max-width: 1500px) { .map-head { flex-wrap: wrap; } .map-head .map-views { flex: 0 1 auto; gap: 2px 13px; } .map-head .map-zoom { gap: 2px 12px; } .map-view { font-size: 0.9rem; } }
 /* the title row of a window leaves room for its close button */
 .modal-shut + :is(.section-title, .spread), .modal-shut + * > :is(.section-title, .spread):first-child { padding-right: 46px; }
 /* white on the dark theme's light red could not be read */
@@ -1853,3 +1854,10 @@ html[data-theme="dark"] .end-btn:not(.armed) { background: #a83e2b; }
 /* while a motion is debated on a phone, a note lies at the head of the page and not over the answers */
 @media (max-width: 720px) { body:has(.debate) :is(.toasts, .toasts.at-top-right, .toasts.at-bottom-left, .toasts.at-top-center) { top: 120px; bottom: auto; } }
 @media (min-width: 721px) and (max-width: 1500px) { html:is([data-text="130"], [data-text="150"]) .title-menu button span { display: block; max-width: 14rem; } }
+
+/* cycle 5, the small ones: an answer without a price gives its room to the reason; the open year has no stub on a phone;
+   the tour's card leaves a phone's page in sight */
+.act-row:not(:has(.act-cost > i)) .act-why { grid-column: 2 / span 2; }
+@media (max-width: 760px) { .annals .annal.open .annal-date { border-right: 0; } .tutorial { max-height: 46vh; overflow-y: auto; } .tut-focus { scroll-margin-bottom: 44vh; } }
+@media (min-width: 1100px) { .world-grid > div:first-child { position: sticky; top: 12px; max-height: calc(100vh - 120px); overflow-y: auto; } }
+.act-cost:empty { display: none; }

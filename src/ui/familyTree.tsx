@@ -64,6 +64,7 @@ export function FamilyTree({ s, onMatch }: { s: GameState; onMatch: (p: Person) 
     const el = box.current; if (!el || zoom < 2) return;
     const tall = Math.min(640, innerHeight * 0.72), fits = (k: number) => (t.h + pad * 2) * ZOOMS[k] <= tall && (t.w + pad * 2) * ZOOMS[k] <= el.clientWidth;
     if (!fits(zoom) && fits(1)) setZoom(1);
+    else if (innerWidth >= 1900 && ZOOMS[3] && fits(3)) setZoom(3); // a wide window has room for larger faces and words
   }, []);
   useLayoutEffect(centre, [s.playerId, folded, zoom, size]);
   // a mouse drags the page about; a finger scrolls it by itself

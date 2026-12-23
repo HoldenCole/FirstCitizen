@@ -50,7 +50,7 @@ const listed = (xs: string[]): string => (xs.length < 2 ? xs.join('') : `${xs.sl
 export const tradersGoods = (def: PowerDef): string[] => def.goods.map((g) => g.replace(/\s*\([^)]*\d[^)]*\)/g, '').trim()).filter(Boolean);
 /** A chip for a people known in Rome only by hearsay: hollow and dashed, as the map draws them without borders. */
 const HEARSAY_CHIP = { background: 'transparent', border: '1px dashed #a09080' };
-const HEARSAY_INK = '#857868';
+const HEARSAY_INK = 'var(--ink-2)';
 
 /** What the World tab's card tells of a power this year (R463). Once Rome knows them (data/firstContact.ts knownToRome:
  *  met, or the meeting told): their ruler, their mind to Rome, their strength, their wars and their bonds. Before, only

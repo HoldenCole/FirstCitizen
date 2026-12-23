@@ -8,7 +8,7 @@ export interface TreeNode { key: string; p: Person; x: number; y: number; row: n
 export interface TreeLine { kind: 'wed' | 'child'; d: string; of: string[] }
 export interface Tree { nodes: TreeNode[]; lines: TreeLine[]; w: number; h: number; rows: number }
 export interface TreeSize { /** a node's width, */ w: number; /** the height of its picture and of the words under it */ face: number; text: number; /** between husband and wife, between brothers, between generations */ pair: number; gap: number; drop: number }
-export const TREE_SIZE: TreeSize = { w: 104, face: 62, text: 74, pair: 24, gap: 18, drop: 40 };
+export const TREE_SIZE: TreeSize = { w: 104, face: 62, text: 82, pair: 24, gap: 18, drop: 40 };
 
 const by = (a: Person, b: Person) => a.birthYear - b.birthYear || a.birthMonth - b.birthMonth || a.id.localeCompare(b.id);
 
