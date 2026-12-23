@@ -1,12 +1,12 @@
 // The sets of house and family (R726): the neighbour, the wolf, the gambler, the will, the wife, the boy, the girl, the house
 // itself and whoever turns up in it. For any man with a hearth. Each life draws three or four.
 import {
-  freeborn, age, been, check, chose, cl, coin, costs, den, dig, edge, fn, foe, group, has$, home, hp, inf, inRome, j, keep, kept, kids, kin, later, likes, lose, man, me, nm, one, pagan, pop, risk, shortName, skill, str, sum, sure, trait, who, wife, winter, years, young, yrs,
+  freeborn, manor, age, been, check, chose, cl, coin, costs, den, dig, edge, fn, foe, group, has$, hp, inf, inRome, j, keep, kept, kids, kin, later, likes, lose, man, me, nm, one, pagan, pop, risk, shortName, skill, str, sum, sure, trait, who, wife, winter, years, young, yrs,
   type Ctx, type Fors,
 } from './types';
 import type { GameState } from '../../engine/types';
 
-const house = (s: GameState): boolean => home(s) && !s.player.soldier;
+const house = (s: GameState): boolean => manor(s) && !s.player.soldier;
 const him = (c: Ctx): Ctx => ({ who: String(c.who) });
 const spouse = (s: GameState): Ctx | undefined => { const w = wife(s); return w && { who: w.id }; };
 const son = (from: number, to: number) => (s: GameState): Ctx | undefined => { const k = kids(s, from, to, 'm')[0]; return k && { who: k.id }; };
@@ -39,7 +39,7 @@ export const DOMUS: Fors[] = [
         risk('Offer half, and look bored.', check('stewardship', 7), (s) => { keep(s, 'your neighbour\'s garden'); return j('He throws in the organ', dig(s, 6), str(s, -4)); }, (s) => j('You learn a great deal about fulling', str(s, 9), dig(s, -2)), costs(325))] },
   ]),
   // ————— the year of the wolf —————
-  ...group('do_wolf', (s) => home(s) && !s.player.soldier, [
+  ...group('do_wolf', house, [
     { id: 'fo_dw_forum', p: 1, image: '🐺', title: 'A Wolf in the Forum', place: 'comitium', after: ['fo_dw_door', 'fo_dw_boy', 'fo_dw_man'],
       text: () => 'Grey, thin, in no hurry. It trots down the middle at noon, stops, and drinks from the fountain. Nobody has moved. It looks at you.',
       opts: [risk('Take a step towards it.', check('martial', 6), (s) => { keep(s, 'the look of the wolf'); return j('It lowers its head first', dig(s, 5), pop(s, 5)); }, (s) => j('It takes one too', hp(s, -10), pop(s, 2))),
