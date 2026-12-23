@@ -1458,6 +1458,8 @@ export function earlierLives(s: GameState, id: string): number {
   const n = (s.heard?.[`ev:${id}`] ?? 0) - (s.flags[`evn_${id}`] ? 1 : 0);
   return n <= 0 ? 1 : n === 1 ? 0.35 : 0.2;
 }
+/** The old scenes that came round and round: where chance has its own events, each comes once in a life, and seldom (R726). */
+const GIVEN_WAY: ReadonlySet<string> = new Set(['omen', 'philosopher', 'fever', 'poet', 'dinner_invitation', 'veterans', 'cotidie']);
 export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | undefined {
   const now = absMonth(s), who = whoNow(s);
   const eligible = Object.values(EVENTS).filter((e) => {
@@ -1465,6 +1467,7 @@ export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | u
     // who may meet it: Caesar, a ward, a soldier in camp, an exile and a man in debt have scenes of their own (data/ranks.ts)
     if (!mayMeet(s, e.id, who) || notNow(s, e.id)) return false;
     if (tooFarFor(s, e.id) || shutToFreed(s, e.id)) return false;
+    if (s.fortuna?.had[e.id] !== undefined) return false; // once in a life, and seldom: chance has other things for him (engine/fortuna.ts)
     const last = s.flags[`ev_${e.id}`];
     if (last !== undefined) {
       if (e.once) return false;
@@ -1473,7 +1476,7 @@ export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | u
     return e.weight(s) > 0;
   });
   // an event seen often comes round less often (the count fades by 15% each year)
-  const ev = weightedPick(s, eligible, (e) => e.weight!(s) * Math.max(0.06, Math.pow(0.55, s.flags[`evn_${e.id}`] ?? 0)) * earlierLives(s, e.id));
+  const ev = weightedPick(s, eligible, (e) => e.weight!(s) * (s.fortuna && GIVEN_WAY.has(e.id) ? 0.2 : 1) * Math.max(0.06, Math.pow(0.55, s.flags[`evn_${e.id}`] ?? 0)) * earlierLives(s, e.id));
   if (!ev) return;
   // the everyday scenes are few: one that he has had in other lives as well is let go more often than not told again
   const known = earlierLives(s, ev.id);
@@ -1505,6 +1508,7 @@ export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | u
   if (ev.id === 'dinner_invitation' || ev.id === 'poet') nextVariant(s, ev.id);
   if (s.heard && !s.flags[`evn_${ev.id}`]) s.heard[`ev:${ev.id}`] = (s.heard[`ev:${ev.id}`] ?? 0) + 1;
   s.flags[`ev_${ev.id}`] = now;
+  if (s.fortuna && GIVEN_WAY.has(ev.id)) s.fortuna.had[ev.id] = '';
   s.flags[`evn_${ev.id}`] = (s.flags[`evn_${ev.id}`] ?? 0) + 1;
   return { eventId: ev.id, ctx };
 }

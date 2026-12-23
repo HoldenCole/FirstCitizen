@@ -6,6 +6,7 @@ import '../engine/game';
 import type { GameState } from '../engine/types';
 import { createNewGame } from '../engine/newgame';
 import { endMonth } from '../engine/turn';
+import { takeMark } from '../engine/fortuna';
 import { isWard } from '../engine/childState';
 import { playmates } from '../engine/childhood';
 import { ACTIONS, actionBlocked, actionShown, buyProperty, canBuyProperty, declareCandidacy, performAction } from '../engine/actions';
@@ -177,6 +178,7 @@ function wouldLeave(s: GameState): boolean {
 
 export function botMonth(s: GameState, persona: Persona): void {
   handleEvents(s, persona);
+  if (takeMark(s)) handleEvents(s, persona); // a bot goes to see everything
   if (s.gameOver) return;
   const pc = player(s);
   const a = age(s, pc);
