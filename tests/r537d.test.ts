@@ -32,7 +32,9 @@ describe('words by their year', () => {
     expect(dated('−2,000 denarii', -211)).toBe('−2,000 denarii');
     expect(dated('−2,000 denarii', 293)).toBe('−2,000 denarii');
     expect(dated('You need 500 denarii.', 294)).toBe('You need 500 nummi.');
-    expect(dated('a schoolmaster fifty denarii a month', 303)).toContain('fifty denarii');
+    // the sums of the Edict on Prices are in denarii of account; what a man has in his purse that year is nummi
+    expect(dated('a schoolmaster fifty denarii of account a month', 303)).toContain('fifty denarii of account');
+    expect(dated('he owes you fifty denarii', 303)).toContain('fifty nummi');
     const s = game('hannibal');
     log(s, 'You pay 500 denarii.');
     expect(s.log[s.log.length - 1].text).toBe('You pay 500 quadrigati.');
