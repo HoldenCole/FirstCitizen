@@ -935,10 +935,10 @@ export function CopyText({ text: write, label, file }: { text: () => string; lab
 
 /** a year as it would be told: what it is remembered for, and then the rest of it (engine/annalsProse.ts) */
 function YearWords({ a }: { a: AnnalView }) {
-  const y = yearProse(a.lines, a.who, praenomenOf(a.who));
+  const y = yearProse(a.lines, a.who, praenomenOf(a.who)), title = (t?: string) => t && <><i>{t}</i>{/[?!]$/.test(t) ? ' ' : ': '}</>;
   return <>
-    {y.lead && <p class="annal-lead">{y.lead}</p>}
-    {y.rest.length > 0 && <p class="annal-rest">{y.rest.map((r, i) => <Fragment key={i}>{i ? ' ' : ''}{r.title && <><i>{r.title}</i>{/[?!]$/.test(r.title) ? ' ' : ': '}</>}{r.text}</Fragment>)}</p>}
+    {y.lead && <p class="annal-lead">{title(y.leadTitle)}{y.lead}</p>}
+    {y.rest.length > 0 && <p class="annal-rest">{y.rest.map((r, i) => <Fragment key={i}>{i ? ' ' : ''}{title(r.title)}{r.text}</Fragment>)}</p>}
   </>;
 }
 /** the annals of the house, year by year (engine/annals.ts): each year under its consuls, a rule where a new head takes over */

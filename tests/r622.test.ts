@@ -8,10 +8,11 @@ describe('R622: a year as it would be told', () => {
     expect(y.lead).toMatch(/elected Praetor/); expect(y.rest).toHaveLength(4);
     expect(y.rest[1]).toEqual({ title: 'The Tax-Farmers’ Offer', text: 'he accepted the share.' });
     expect(y.rest[2].text).toBe('He finished his studies: The Masters of Rhodes.'); expect(y.rest[3].text).toBe('His prosecution of L. Calpurnius failed.');
-    expect(proseText(y)).toMatch(/^Victory!.* The Tax-Farmers’ Offer: he accepted the share\. He finished/);
+    expect(proseText(y)).toMatch(/^Marcus was elected.* The Tax-Farmers’ Offer: he accepted the share\. He finished/);
   });
   it('keeps the name where he has not been named yet, and stands an empty year', () => {
-    expect(yearProse(['War: The War with Jugurtha began in Africa.', 'Opimia died.', 'A Dog: Marcus fed it.'], 'M. Tullius', 'Marcus')).toEqual({ lead: 'Opimia died.', rest: [{ text: 'War: The War with Jugurtha began in Africa.' }, { title: 'A Dog', text: 'Marcus fed it.' }] });
+    expect(yearProse(['War: The War with Jugurtha began in Africa.', 'Opimia died.', 'A Dog: Marcus fed it.'], 'M. Tullius', 'Marcus')).toEqual({ lead: 'Opimia died.', rest: [{ text: 'The War with Jugurtha began in Africa.' }, { title: 'A Dog', text: 'Marcus fed it.' }] });
+    expect(yearProse(['The War: Marcus waited for the news, like everyone else.', 'Defeat. Marcus placed 5 of 7 in the race for the consulship.'], 'M. Tullius', 'Marcus')).toEqual({ lead: 'Marcus stood for the consulship and lost, placed 5 of 7.', rest: [] });
     expect(yearProse([], '', 'He')).toEqual({ lead: '', rest: [] });
   });
   it('weighs a choice by what it moved', () => {

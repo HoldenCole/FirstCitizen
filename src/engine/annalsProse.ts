@@ -4,7 +4,7 @@
 import type { LogEntry } from './types';
 
 export interface YearPart { title?: string; text: string }
-export interface YearProse { lead: string; rest: YearPart[] }
+export interface YearProse { leadTitle?: string; lead: string; rest: YearPart[] }
 
 /** What a year is remembered for, the greatest first. */
 const LEADS: RegExp[] = [
@@ -26,20 +26,29 @@ function split(l: string, name: string): YearPart {
 /** He has been named: he need not be named in every sentence. */
 const again = (t: string, name: string): string => (name && name !== 'He' ? t.replace(new RegExp(`^${name}['’](?:s)? `), 'His ').replace(new RegExp(`^${name}\\b(?!['’])`), 'He') : t);
 
-export function yearProse(lines: string[], who: string, praenomen: string): YearProse {
+/** The log's own headings, which a page does not need ("War: The War with Jugurtha began"), and an election told as one tells it. */
+const plainWords = (l: string): string => l.replace(/^(?:War|Prodigies): (?=\S)/, '')
+  .replace(/^Defeat\. (.+?) placed (\d+) of (\d+) in the race for (.+?)\.$/, '$1 stood for $4 and lost, placed $2 of $3.')
+  .replace(/^Victory! The (?:centuries|tribes) (?:had|have) spoken: /, '');
+/** Waiting for the news with everybody else is not a thing that a man did. */
+const IDLE = /\bwaited for the news, like everyone else\.$/;
+
+export function yearProse(all: string[], who: string, praenomen: string): YearProse {
+  const busy = all.filter((l) => !IDLE.test(l)), lines = busy.length ? busy : all;
   if (!lines.length) return { lead: '', rest: [] };
   let at = 0;
   lines.forEach((l, i) => { if (leadRank(l) > leadRank(lines[at])) at = i; });
   const named = !!who && (lines[at].includes(who) || lines[at].includes(praenomen));
   let known = named;
   const rest = lines.filter((_l, i) => i !== at).map((l) => {
-    const p = split(l, praenomen), t = known ? again(p.text, praenomen) : p.text;
+    const p = split(plainWords(l), praenomen), t = known ? again(p.text, praenomen) : p.text;
     if (p.text.includes(praenomen)) known = true;
     return p.title ? { title: p.title, text: t.charAt(0).toLowerCase() === 'h' && t !== p.text ? t.charAt(0).toLowerCase() + t.slice(1) : t } : { text: t };
   });
-  return { lead: lines[at], rest };
+  const first = split(plainWords(lines[at]), praenomen);
+  return { ...(first.title ? { leadTitle: first.title } : {}), lead: first.text, rest };
 }
-export const proseText = (y: YearProse): string => [y.lead, ...y.rest.map((p) => (p.title ? `${p.title}${/[?!]$/.test(p.title) ? '' : ':'} ${p.text}` : p.text))].join(' ');
+export const proseText = (y: YearProse): string => [{ title: y.leadTitle, text: y.lead }, ...y.rest].map((p) => (p.title ? `${p.title}${/[?!]$/.test(p.title) ? '' : ':'} ${p.text}` : p.text)).join(' ');
 
 /** How much a choice moved: the figures in its result, each measured against what is much of its kind (0 to 3). */
 export function weightOfResult(e: LogEntry): number {

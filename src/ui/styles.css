@@ -636,7 +636,7 @@ kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-righ
 .annals .annal-open { font-style: italic; font-variant: normal; letter-spacing: 0; }
 .annals .annal.open .annal-date { border-right-style: dashed; }
 .annals .annal-lead { margin: 2px 0 3px; font-size: 1.1rem; line-height: 1.4; }
-.annals .annal-rest { margin: 0; font-size: 0.98rem; line-height: 1.55; color: var(--ink-2, var(--ink-soft)); max-width: 68ch; }
+.annals .annal-rest { margin: 0; font-size: 0.98rem; line-height: 1.55; color: var(--ink-2, var(--ink-soft)); max-width: 82ch; }
 .annals .annal-gen { display: flex; align-items: center; gap: 12px; margin: 16px 0 2px; font-family: var(--head); font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); }
 .annals .annal-gen::before, .annals .annal-gen::after { content: ''; flex: 1; border-top: 3px double var(--gold-2); }
 .annals-scroll { max-height: 360px; overflow-y: auto; text-align: left; margin: 0 0 10px; }
