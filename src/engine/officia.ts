@@ -28,10 +28,10 @@ const sonsOf = (s: GameState, p: Person): Person[] => Object.values(s.people).fi
 /** A son old enough to run up debts of his own. */
 const hasSon = (s: GameState, p: Person): boolean => sonsOf(s, p).some((q) => age(s, q) >= 16);
 const sonOf = (s: GameState, p: Person) => sonsOf(s, p).find((q) => age(s, q) >= 15 && age(s, q) <= 25);
-/** Which way a man wants the pending motion to go: with his proposer, else with his bloc. */
 /** What a friend leaves in his will, a different thing each time (told.ts). */
 const LEGACY = ['a silver cup and his copy of Ennius', 'a ring, and the dice that you always said were loaded', 'a walking-stick, "since he will be needing one"', 'a small table of citrus wood, with the mark on it where you put down the lamp', 'two jars from the year that you met, both of them full', 'a Greek cloak that he never dared to wear'];
 
+/** Which way a man wants the pending motion to go: with his proposer, else with his bloc. */
 export function wantsVote(s: GameState, p: Person): 'for' | 'against' {
   const m = s.senate.motion;
   if (!m || m.proposerId === p.id) return 'for';

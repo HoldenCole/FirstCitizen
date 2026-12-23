@@ -24,12 +24,6 @@ export function Bar({ value, max = 100, color = 'var(--gold)' }: { value: number
   );
 }
 
-/** A standing that runs both ways from nothing: the bar grows right for goodwill and left for ill will. */
-export function Tilt({ value, span = 100 }: { value: number; span?: number }) {
-  const w = Math.min(50, (Math.abs(value) / span) * 50);
-  return <div class="bar tilt"><span style={{ width: `${w}%`, left: value < 0 ? `${50 - w}%` : '50%', background: value < 0 ? 'var(--red-2)' : 'var(--green)' }} /></div>;
-}
-
 export function Meter({ label, value, max = 100, color, tip, invert, shown }: { label: string; value: number; max?: number; color?: string; tip?: string; invert?: boolean; shown?: string }) {
   const v = Math.round(value);
   const c = color ?? (invert ? (v > 66 ? 'var(--red-2)' : v > 40 ? 'var(--gold)' : 'var(--green)') : v > 60 ? 'var(--green)' : v > 33 ? 'var(--gold)' : 'var(--red-2)');

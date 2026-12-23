@@ -136,7 +136,7 @@ html[data-input="keys"] .act-row:focus-visible, html[data-input="pad"] .act-row:
 
 /* ——— a figure at the top says for a moment what it changed by ——— */
 .res-item { position: relative; }
-.res-by { position: absolute; left: 0; top: 100%; font-size: 0.84rem; line-height: 1; font-weight: 600; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; animation: res-by 5s ease both; pointer-events: none; }
+.res-by { position: absolute; left: 0; top: 100%; font-size: 0.84rem; line-height: 1; font-weight: 600; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; animation: res-by 5s ease var(--res-wait, 0s) both; pointer-events: none; }
 .res-by.up { color: #b5d69c; } .res-by.down { color: #f3a08e; }
 @keyframes res-by { 0% { opacity: 0; transform: translateY(-9px); } 8%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 

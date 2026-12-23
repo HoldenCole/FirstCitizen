@@ -1,0 +1,60 @@
+/* The Senate house (ui/curia.tsx), a man's own page (ui/overview.tsx) and the answer to an action (ui/answer.tsx). */
+.curia-hall { position: relative; width: 100%; max-height: calc(100vh - 250px); margin: 0 auto; }
+.curia .curia-hall > svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; display: block; will-change: transform; }
+@media (max-width: 1199px), (max-height: 640px) { .curia-hall { max-height: none; } }
+.curia-room text { font-family: var(--body); }
+.curia-n { font-family: var(--head) !important; font-size: 27px; font-variant-numeric: lining-nums; }
+.curia-name { font-size: 20px; fill: inherit; } .curia-chief .curia-name, .afoot > .curia-name { fill: var(--ink); }
+.curia-chief .curia-name { paint-order: stroke; stroke: var(--ts-stone); stroke-width: 4px; stroke-linejoin: round; }
+.curia-vote { font-family: var(--head) !important; font-size: 32px; font-variant-numeric: lining-nums; }
+.curia-man { transition: transform 1.7s cubic-bezier(.45,.05,.4,1), opacity .4s; }
+.curia-man, .curia-chief { transform-box: view-box; transform-origin: 0 0; }
+.curia-chief { cursor: pointer; transition: transform 1.7s cubic-bezier(.45,.05,.4,1); }
+.curia-line-me { fill: none; stroke: var(--rubric); stroke-width: 5; stroke-linecap: round; } .curia-line-own { fill: none; stroke-width: 3; stroke-linecap: round; opacity: .8; }
+.m-you { --sn-cloth: var(--ts-glint); } .m-kin { --sn-cloth: #b79bb0; } .m-debtor { --sn-cloth: #d9b45a; }
+html[data-theme="dark"] .m-you { --sn-cloth: #ecdcb8; } html[data-theme="dark"] .m-kin { --sn-cloth: #86637d; } html[data-theme="dark"] .m-debtor { --sn-cloth: #b08a3a; }
+html[data-still] :is(.curia-man, .curia-chief) { transition: none; } @media (prefers-reduced-motion: reduce) { .curia-man, .curia-chief { transition: none; } }
+.curia .curia-legend svg.curia-key { display: inline-block; width: 0.8rem; height: 1.7rem; margin: 0 5px 0 0; vertical-align: -8px; color: var(--ink-2); } .curia-key.no { margin: 0 0 0 5px !important; } .curia-key.aye { color: var(--good) !important; } .curia-key.no { color: var(--rubric) !important; }
+.curia-do { font: inherit; background: none; border: 0; padding: 4px 0; color: var(--rubric); cursor: pointer; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 4px; } .curia-do:hover, .curia-do:focus-visible { text-decoration-color: currentColor; }
+@media (max-width: 720px) { .curia-do { min-height: 40px; } }
+.curia-you { font-size: 19px; font-weight: 600; fill: var(--rubric); paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; transform-box: view-box; transform-origin: 0 0; transition: transform 1.7s cubic-bezier(.45,.05,.4,1); } html[data-still] .curia-you { transition: none; }
+/* the three who lead, under their own benches */
+.house-seats .bloc-heads { display: grid; grid-template-columns: repeat(3, minmax(0, auto)); justify-content: space-evenly; gap: 10px 20px; }
+.house.has-motion .bloc-heads > div { flex-direction: column; align-items: flex-start; gap: 5px; line-height: 1.3; }
+@media (max-width: 720px) { .house-seats .bloc-heads { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .house-seats .bloc-heads > div { flex-direction: column; align-items: center; text-align: center; gap: 5px; line-height: 1.25; } }
+.curia-room.narrow :is(.curia-name, .curia-you) { font-size: 22px; }
+
+/* ————— a man's own page ————— */
+.ov-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 32px; align-items: start; margin: 0 0 20px; }
+.ov-hall { grid-column: 1 / -1; height: clamp(170px, 32vh, 330px); margin: -28px -40px 0; overflow: hidden; background: var(--ts-low); border-bottom: 1px solid var(--rule); }
+.ov-hall svg { display: block; width: 100%; height: 100%; }
+.ov-hall text { font-family: var(--body); font-size: 20px; font-style: italic; fill: var(--ink); paint-order: stroke; stroke: var(--ts-stone); stroke-width: 4px; stroke-linejoin: round; }
+.hall-line { fill: none; stroke: var(--rubric); stroke-width: 4; stroke-linecap: round; } .hall-who { cursor: pointer; }
+.ov-face { margin-top: -128px; position: relative; } .ov-face .portrait { box-shadow: 0 0 0 5px var(--paper); }
+.ov-face .portrait.coin.big, .ov-face .portrait.coin.big svg { width: 228px; height: 228px; } .ov-face .portrait.coin.big { box-shadow: none; }
+.ov-who { padding-top: 14px; } .ov-who h2 { font-size: 2.4rem; margin-bottom: 2px; }
+.ov-round { margin: 8px 0 0; line-height: 1.5; } .as-name { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--rubric) 45%, transparent); text-underline-offset: 3px; } .as-name:hover { color: var(--rubric); }
+@media (min-width: 1101px) { .ov-round { display: none; } }
+.ov-mind { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px 40px; margin: 0 0 20px; } .ov-mind h3 { margin-bottom: 6px; }
+.ov-want .ov-vow { font-size: 1.45rem; margin-bottom: 4px; } .ov-want .ov-vow-state { margin: 0; }
+.ov-next { margin: 0; } .ov-next p { margin: 0 0 5px; font-size: 1.1rem; line-height: 1.45; } .ov-next p .linkish { display: inline; color: var(--rubric); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 3px; }
+.ov-stands { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px 48px; margin: 10px 0 24px; } .ov-stands h3 { margin-bottom: 8px; } .ov-stands dl { margin: 0; }
+.ov-stands .ov-state { grid-column: 1 / -1; } .ov-state dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 40px; } .ov-state .said { grid-template-columns: 1fr; } .ov-state > p { margin: 8px 0 0; }
+.said { display: grid; grid-template-columns: minmax(0, 10.4rem) minmax(0, 1fr); gap: 0 14px; align-items: baseline; padding: 4px 0; } .said dt { font-family: var(--head); font-size: 0.98rem; color: var(--ink-2); } .said dt i { font-family: var(--body); font-size: 0.9rem; } .said dd { margin: 0; font-size: 1.06rem; line-height: 1.35; }
+.said.ill dd { color: var(--rubric); } .said dd b { margin-left: 0.6em; color: var(--ink-2); font-weight: 600; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+@media (min-width: 1700px) { .ov-stands { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ov-stands .ov-state { grid-column: auto; } .ov-state dl { display: block; } .ov-state .said { grid-template-columns: minmax(0, 9rem) minmax(0, 1fr); } .ov-mind:has(.ov-want) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); } }
+@media (min-width: 1101px) and (max-width: 1440px) { .ov-hall { margin: -24px -30px 0; } }
+@media (max-width: 1100px) { .ov-hall { margin: -22px -24px 0; } }
+@media (max-width: 720px) {
+  .ov-head { gap: 0 14px; } .ov-hall { height: 172px; margin: -14px -14px 0; } .ov-hall text { font-size: 0; }
+  .ov-face { margin-top: -34px; } .ov-face .portrait.face.big canvas { width: 118px !important; height: 142px !important; } .ov-face .portrait.coin.big, .ov-face .portrait.coin.big svg { width: 118px; height: 118px; }
+  .ov-who { display: contents; } .ov-who > * { grid-column: 1 / -1; } .ov-who > h2 { grid-column: 2; grid-row: 2; font-size: 1.6rem; padding-top: 10px; } .ov-who > .ov-title { grid-column: 2; grid-row: 3; } .ov-face { grid-row: 2 / 4; margin-bottom: 10px; } .ov-head { grid-template-rows: auto auto 1fr; }
+  .ov-round { line-height: 1.9; } .ov-stands { grid-template-columns: minmax(0, 1fr); } .ov-state dl { display: block; } .said, .ov-state .said { grid-template-columns: minmax(0, 7.4rem) minmax(0, 1fr); } .said dt i { display: none; }
+}
+
+/* ————— what came of it: the place, what happened, the figures on their way up ————— */
+.act-said { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 4px 22px; align-items: start; } .act-told:only-child { grid-column: 1 / -1; }
+.act-pic { height: 124px; overflow: hidden; background: var(--ts-low); } .act-pic svg { display: block; width: 100%; height: 100%; }
+.act-told { font-size: 1.05rem; line-height: 1.45; } .act-told p { margin: 0 0 0.4em; } .act-told .act-lead { font-size: 1.2rem; line-height: 1.35; } .act-told .fx { gap: 2px 34px; }
+.fly { position: fixed; z-index: 400; pointer-events: none; font: 600 1.05rem var(--body); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; text-shadow: 0 0 3px var(--paper), 0 0 3px var(--paper); } .fly.up { color: var(--good); } .fly.down { color: var(--bad); }
+@media (max-width: 720px) { .act-said { grid-template-columns: minmax(0, 1fr); padding-right: 0; } .act-pic { height: 104px; } }

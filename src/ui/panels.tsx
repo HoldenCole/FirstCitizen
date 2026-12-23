@@ -15,6 +15,9 @@ import { ProvincePanel } from './province';
 import { MOVED_ACTIONS } from '../engine/decisions';
 import { ImperialService, CourtPanel, FamePanel } from './imperial';
 import { Threads } from './threads';
+import { Answer } from './answer';
+import { Hall, RoundHim } from './hall';
+import { clientsWord, dignitasWord, giftWord, grainWord, healthWord, influenceWord, popularityWord, sideWord, stabilityWord, stressWord, unrestWord } from './standing';
 import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID, ACHIEVEMENT_SEGMENTS, type AchievementDef } from '../engine/achievements';
 import { annalsForView, type AnnalView } from '../engine/annals';
 import { byDate, chronicleItems } from './logFold';
@@ -23,13 +26,12 @@ import { MonthLog } from './rail';
 import { counsel, foundFeet, isNew, keepOpen, loadOpen, loadSeen, markSeen, showAll, waitFor } from './counsel';
 import { Intro } from './intros';
 import { Fragment, type ComponentChildren } from 'preact';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useCallback, useMemo, useRef, useState } from 'preact/hooks';
 import { Popover } from './floating';
 import type { GameState, Property } from '../engine/types';
 import { type Tab, deedMonth, store } from './store';
-import { Outcome } from './eventWindow';
 import { Sign, propertySign } from './signs';
-import { Fold, Bar, Tilt, Meter, Picker, Portrait, Section, Traits, oddsClass, pct } from './common';
+import { Fold, Bar, Picker, Section, Traits, oddsClass, pct } from './common';
 import { ACTIONS, actionBlocked, actionDesc, actionName, actionShown, performAction, declareCandidacy, withdrawCandidacy, buyProperty, canBuyProperty, sellProperty, repairProperty, repairCost, type ActionCategory, type ActionDef } from '../engine/actions';
 import { EVENTS } from '../engine/events';
 import { STAT_KEYS, STAT_NAMES, STAT_LATIN, addYears, age, auc, fmtMoney, fullName, player, rankOf, stat, netWorth, hasHeld, estateValue, strippedOf, seatsFor, yearLabel, signed, gentes } from '../engine/util';
@@ -162,73 +164,85 @@ function Goal({ text }: { text: string }) {
   return l ? <>{text.slice(0, l.at)}<button class="linkish" onClick={() => store.setTab(l.tab)}>{l.words}</button>{text.slice(l.at + l.words.length)}</> : <>{text}</>;
 }
 
+/** One line of how he stands: what it is called and what is said of it; the figure on pointing, or beside it where figures were asked for. */
+function Said({ name, latin, word, n, tip, ill, link }: { name: string; latin?: string; word: string; n: string; tip: string; ill?: boolean; link?: () => void }) {
+  return (
+    <div class={`said ${ill ? 'ill' : ''}`} data-tip={`${name}: ${n}. ${tip}`}>
+      <dt>{name}{latin && <i> {latin}</i>}</dt>
+      <dd>{link ? <button class="as-name" onClick={link}>{word}</button> : word}{store.prefs.effects === 'figures' ? <b>{n}</b> : <span class="sr-only"> ({n})</span>}</dd>
+    </div>
+  );
+}
+
+/** What is most pressing, in a few plain lines; the rest a click away. */
+const SHOWN_GOALS = 3;
+function Next({ s }: { s: GameState }) {
+  const goals = nextGoals(s), [all, setAll] = useState(false), more = goals.length - SHOWN_GOALS;
+  return (
+    <div class="ov-next">
+      <h3>What next?</h3>
+      {goals.slice(0, all ? undefined : SHOWN_GOALS).map((g, i) => <p key={i}><Goal text={g} /></p>)}
+      {more > 0 && <button class="curia-do" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Only what presses' : more === 1 ? 'And one thing more' : `And ${['', '', 'two', 'three', 'four', 'five'][more] ?? more} things more`}</button>}
+    </div>
+  );
+}
+
+/** The man's own page: his hall and those who stand round him in it, his face, who he is, what he wants, what is next, what
+ *  he is good for and how he stands. */
 export function Overview({ s }: { s: GameState }) {
   const pc = player(s);
   const p = s.player;
   const fam = s.families[s.playerFamilyId];
   const r = rankOf(s, pc);
-  const goals = nextGoals(s);
   const heir = currentHeir(s);
-  const vow = vowLine(s);
-  const goalsCard = (
-    <div class="card hl ov-next">
-      {vow && <><h3>What you want</h3><p class="ov-vow">{vow.head}</p><p class="small muted ov-vow-state">{vow.state}{vow.settle}</p></>}
-      <h3>What next?</h3>
-      <ul style={{ margin: 0, paddingLeft: 18 }}>
-        {goals.map((g, i) => <li key={i}><Goal text={g} /></li>)}
-      </ul>
-    </div>
-  );
+  const vow = vowLine(s), empire = imperialNames(s), w = s.world, years = age(s, pc);
+  const title = pc.currentOffice ? OFFICES[pc.currentOffice].name : cap(standingTitle(s, pc));
   return (
     <div>
       <div class="ov-head">
-        <div class="ov-face"><Portrait p={pc} s={s} big /></div>
+        <Hall s={s} />
         <div class="ov-who">
           <h2>{fullName(pc)}</h2>
-          <div class="ov-title">{pc.currentOffice ? OFFICES[pc.currentOffice].name : cap(standingTitle(s, pc))}</div>
-          <div>{ranksOf(s)[r].name}{ranksOf(s)[r].latin !== ranksOf(s)[r].name && <> <span class="latin">{ranksOf(s)[r].latin}</span></>}</div>
-          <div>Aged {age(s, pc)}, {fam.patrician ? 'patrician' : 'plebeian'}, of the {gentes(fam.nomen)}</div>
-          {p.generation === 1 && s.sflags.background === 'nobilis' && !pc.offices.length && <div>Grandson of a consul</div>}
-          <div class="muted">Generation {p.generation} of the house. Heir: {heir ? <Who s={s} p={heir} /> : 'none yet'}</div>
+          <div class="ov-title">{title}</div>
+          <div>{ranksOf(s)[r].name}{ranksOf(s)[r].latin !== ranksOf(s)[r].name && <> <span class="latin">{ranksOf(s)[r].latin}</span></>}, aged {years}, {fam.patrician ? 'patrician' : 'plebeian'}, of the {gentes(fam.nomen)}</div>
+          <div class="muted">{p.generation === 1 && s.sflags.background === 'nobilis' && !pc.offices.length ? 'Grandson of a consul. ' : ''}Generation {p.generation} of the house. Heir: {heir ? <Who s={s} p={heir} /> : 'none yet'}</div>
           <Traits p={pc} />
+          <RoundHim s={s} />
         </div>
-        {goalsCard}
       </div>
-        <CursusRibbon s={s} />
-        <div class="ov-cols">
-          <div class="card">
-            <h3>Gifts and health</h3>
-            <div>
-              {STAT_KEYS.map((k) => (
-                <div class="meter" key={k} data-tip={statTip(k)}>
-                  <span>{STAT_NAMES[k]} <span class="latin small">{STAT_LATIN[k]}</span></span>
-                  <Bar value={stat(pc, k)} max={25} color="var(--purple)" />
-                  <b>{stat(pc, k)}</b>
-                </div>
-              ))}
-              <Meter label="Health" value={pc.health} tip={`Low health weakens you and can kill you. Rest restores it.${age(s, pc) >= 60 ? ` At ${age(s, pc)} it cannot rise above ${healthCeiling(s)}: the limit falls every year, and with each lasting infirmity.` : ''}`} />
-              <Meter label="Stress" value={p.stress} invert tip="Too much stress harms health, causes vices and costs actions. Rest, philosophy, banquets reduce it." />
-            </div>
-          </div>
-          <div class="card">
-            <h3>Standing</h3>
-            <div class="meter" data-tip="Your accumulated prestige. Wins elections and debates. Fades slowly above what your offices guarantee."><span>Dignitas</span><Bar value={Math.log10(1 + pc.dignitas)} max={3.2} /><b>{pc.dignitas}</b></div>
-            <Meter label="Popularity" value={p.popularity} tip="The favour of the common people. Decays toward a baseline." />
-            <div class="meter" data-tip="Political capital: spent on lobbying, laws and favours. Earned from office, clients, rank. A full bar is the most a man of your rank can hold."><span>Influence</span><Bar value={p.influence} max={influenceCap(s)} /><b>{p.influence}</b></div>
-            <div class="meter" data-tip="Clients greet you each morning, vote as you ask and give you influence."><span>Clients</span><Bar value={Math.sqrt(p.clients)} max={20} /><b>{p.clients}</b></div>
-            <h3 style={{ marginTop: 10 }}>Factions</h3>
-            {(['optimates', 'moderates', 'populares'] as const).map((f) => (
-              <div class="meter" key={f}><span>{factionName(s, f)}</span><Tilt value={p.standing[f]} /><b>{signed(p.standing[f])}</b></div>
-            ))}
-          </div>
-        <div class="card ov-state">
+      <div class="ov-mind">
+        {vow && <div class="ov-want"><h3>What you want</h3><p class="ov-vow">{vow.head}</p><p class="small muted ov-vow-state">{vow.state}{vow.settle}</p></div>}
+        <Next s={s} />
+      </div>
+      <CursusRibbon s={s} />
+      <div class="ov-stands">
+        <section>
+          <h3>What you are good for</h3>
+          <dl>
+            {STAT_KEYS.map((k) => <Said key={k} name={STAT_NAMES[k]} latin={STAT_LATIN[k]} word={giftWord(k, stat(pc, k))} n={`${stat(pc, k)}`} tip={statTip(k)} />)}
+            <Said name="Health" word={healthWord(pc.health)} n={`${Math.round(pc.health)}`} ill={pc.health < 35} tip={`Low health weakens you and can kill you. Rest restores it.${years >= 60 ? ` At ${years} it cannot rise above ${healthCeiling(s)}: the limit falls every year, and with each lasting infirmity.` : ''}`} />
+            <Said name="Stress" word={stressWord(p.stress)} n={`${Math.round(p.stress)}`} ill={p.stress > 70} tip="Too much stress harms health, causes vices and costs actions. Rest, philosophy, banquets reduce it." />
+          </dl>
+        </section>
+        <section>
+          <h3>How you stand</h3>
+          <dl>
+            <Said name="Dignitas" word={dignitasWord(pc.dignitas)} n={`${pc.dignitas}`} tip="Your accumulated prestige. Wins elections and debates. Fades slowly above what your offices guarantee." />
+            <Said name="Popularity" word={popularityWord(p.popularity)} n={`${Math.round(p.popularity)}`} tip="The favour of the common people. Decays toward a baseline." />
+            <Said name="Influence" word={influenceWord(p.influence, influenceCap(s))} n={`${p.influence} of ${influenceCap(s)}`} tip="Political capital: spent on lobbying, laws and favours. Earned from office, clients, rank. The second figure is the most a man of your rank can hold." />
+            <Said name="Clients" word={clientsWord(p.clients)} n={`${p.clients}`} tip="Clients greet you each morning, vote as you ask and give you influence." />
+            {(['optimates', 'moderates', 'populares'] as const).map((f) => <Said key={f} name={factionName(s, f)} word={sideWord(p.standing[f])} n={signed(p.standing[f])} ill={p.standing[f] <= -25} tip="How this side of the Senate looks on you, from −100 to +100." />)}
+          </dl>
+        </section>
+        <section class="ov-state">
           <h3>{ERA_NAMES[s.era]}</h3>
-          <Meter label="Stability" value={s.world.stability} tip={`Trending toward ${Math.round(stabilityTarget(s))}. ${imperialNames(s) ? 'A restless empire loosens Caesar\'s hold on the throne, and the legions look for an emperor of their own.' : 'Below 33 the Republic enters crisis; civil war becomes possible.'}`} />
-          <Meter label="Plebeian unrest" value={s.world.plebUnrest} invert />
-          <Meter label="Grain supply" value={s.world.grain} />
-          <div class="small">Treasury: <b>{fmtMoney(s.world.treasury)}</b> denarii · Wars: <b>{s.world.wars.length}</b> · Laws in force: <b>{s.laws.length}</b></div>
-          <button class="btn small" style={{ marginTop: 6 }} onClick={() => store.setTab('republic')}>{imperialNames(s) ? 'State of the Empire' : 'State of the Republic'}</button>
-        </div>
+          <dl>
+            <Said name="Stability" word={stabilityWord(w.stability)} n={`${Math.round(w.stability)}`} ill={w.stability <= 33} tip={`Trending toward ${Math.round(stabilityTarget(s))}. ${empire ? 'A restless empire loosens Caesar\'s hold on the throne, and the legions look for an emperor of their own.' : 'Below 33 the Republic enters crisis; civil war becomes possible.'}`} />
+            <Said name="Plebeian unrest" word={unrestWord(w.plebUnrest)} n={`${Math.round(w.plebUnrest)}`} ill={w.plebUnrest > 50} tip="How near the common people are to a riot." />
+            <Said name="Grain supply" word={grainWord(w.grain)} n={`${Math.round(w.grain)}`} ill={w.grain <= 33} tip="What stands in the granaries of the city." />
+          </dl>
+          <p class="small">The treasury {w.treasury < 0 ? 'owes' : 'holds'} <b>{fmtMoney(Math.abs(w.treasury))}</b> denarii. {w.wars.length ? <>Rome is fighting <b>{w.wars.length}</b> {w.wars.length === 1 ? 'war' : 'wars'}</> : 'Rome is at peace'}, and <b>{s.laws.length}</b> {s.laws.length === 1 ? 'law is' : 'laws are'} in force. <button class="curia-do" onClick={() => store.setTab('republic')}>{empire ? 'The state of the Empire' : 'The state of the Republic'}</button></p>
+        </section>
       </div>
       <div class="ov-pair">
         <Threads s={s} />
@@ -499,20 +513,17 @@ function ActionRow({ s, a, why, fresh, best, sel, pick }: { s: GameState; a: Act
   );
 }
 
-/** the answer already brought into sight: coming back to the page does not move it again */
-let shownDeed: typeof store.deed;
 /** A list of rows with the answer to the last action in it: under its row, which keeps its place in the list; where the action is
  *  no longer open its name stands there alone. */
 function ActList({ s, list, rows, best, row }: { s: GameState; list: string; rows: ActionDef[]; best?: boolean; row: (a: ActionDef) => ComponentChildren }) {
-  const d = store.deed?.list === list && store.deed.mk === deedMonth(s) ? store.deed : undefined, at = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (d && d !== shownDeed) { shownDeed = d; at.current?.scrollIntoView({ block: 'nearest' }); } }, [d]);
+  const d = store.deed?.list === list && store.deed.mk === deedMonth(s) ? store.deed : undefined;
   const own = d && rows.find((a) => a.id === d.id), rest = own ? rows.filter((a) => a !== own) : rows, i = d ? Math.min(d.at, rest.length) : rest.length;
   return (
     <div class={`act-list ${best ? 'act-best' : ''}`}>
       {rest.slice(0, i).map(row)}
-      {d && <div class="act-done" key="done" ref={at}>
+      {d && <div class="act-done" key="done">
         {own ? row(own) : <p class="act-was">{d.title}</p>}
-        <div class="act-said" role="status"><Outcome s={s} text={d.text} /></div>
+        <Answer s={s} d={d} />
       </div>}
       {rest.slice(i).map(row)}
     </div>

@@ -85,7 +85,7 @@
 .stemma-box { height: max(420px, calc(100vh - 236px)); max-height: none; display: grid; place-content: safe center; }
 @media (max-width: 720px) { .stemma-box { height: 62vh; } }
 /* the chamber, as large as the window leaves it; with a motion before the House, the motion beside it */
-.house-seats { border-top: 0; padding-top: 0; } .house-seats .curia > svg { max-width: min(100%, calc((100vh - 330px) * 1.81)); min-width: min(100%, 560px); }
+.house-seats { border-top: 0; padding-top: 0; }
 @media (min-width: 1200px) {
   .house.has-motion { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); column-gap: 36px; align-items: start; }
   .house.has-motion > .house-seats { position: sticky; top: 0; }
@@ -101,7 +101,7 @@
 /* the answer to an action, under its own row */
 .act-done { border-bottom: 1px solid var(--rule); break-inside: avoid; } .act-done > .act-row { border-bottom: 0; } .act-done .act-name { color: var(--rubric); }
 .act-was { margin: 0; padding: 7px 0 0; font-weight: 600; color: var(--rubric); }
-.act-said { padding: 0 6px 12px 0; } .act-said .oc { margin: 0; font-size: 1.05rem; } .act-said .oc p { margin-bottom: 0.4em; } .act-said .oc-facts { border-top: 0; margin-top: 0; padding-top: 2px; }
+.act-said { padding: 2px 6px 14px 0; }
 html:not([data-still]) .act-said { animation: said-in 0.35s ease-out; } @keyframes said-in { from { opacity: 0; transform: translateY(-6px); } }
 .act-group > .act-more { display: block; margin-left: 23px; width: auto; border-bottom: 0; padding-bottom: 14px; margin-top: -10px; } @media (max-width: 720px) { .act-group > .act-more { margin-left: 0; } }
 /* the picture of a birth, on the page where it is chosen */

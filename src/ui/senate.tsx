@@ -3,7 +3,8 @@ import { eraFactionWords } from '../engine/factionNames';
 import { useState } from 'preact/hooks';
 import { Who } from './character';
 import type { Faction, GameState } from '../engine/types';
-import { store } from './store';
+import { Answer } from './answer';
+import { deedMonth, store } from './store';
 import { Portrait, Section, oddsClass, pct } from './common';
 import {
   ARGUMENTS, FACTIONS, factionName, LOBBY_COST, amendMotion, factionLeader, playerLeads, whipVotes, bargain, motionPlebs, bargainChance, bargainPartners, bargainVotes, canVeto, filibuster, filibusterChance, lobby, motionStance, projectedVotes, speak, speechChance, veto, type Argument,
@@ -24,7 +25,11 @@ function stanceWord(v: number): string {
   return v > 0.6 ? 'strongly for' : v > 0.2 ? 'for' : v > -0.2 ? 'divided' : v > -0.6 ? 'against' : 'strongly against';
 }
 
+/** What you do in the House is answered under the benches, and goes into the day-book. */
+const say = (id: string, title: string, text: string): void => store.answerIn({ id, title, text, list: 'senate', at: 0 }, false, true);
+
 export function Senate({ s }: { s: GameState }) {
+  const told = store.deed?.list === 'senate' && store.deed.mk === deedMonth(s) ? store.deed : undefined;
   const favours = s.player.favours.filter((f) => s.people[f.personId]?.alive); // a debt of honour dies with the man
   const pc = player(s);
   const m = s.senate.motion;
@@ -48,7 +53,7 @@ export function Senate({ s }: { s: GameState }) {
         <div class="spread"><h3>{m ? 'How it stands' : 'No motion is before the House this month'}</h3><span class="small muted">{total} senators</span></div>
         <SenateSeats s={s} />
         <div class="bloc-heads">
-          {FACTIONS.map((f) => {
+          {(['populares', 'moderates', 'optimates'] as const).map((f) => {
             const l = factionLeader(s, f);
             return <div key={f} data-tip="To lead a bloc you need rank 3+ (praetorian), standing 60+ with the faction, and a stronger claim (dignitas, rank, standing) than its senior man. A leader's vote swings about 12% of the bloc, adds +3 at elections and 2 influence a month.">
               {l && <Portrait p={l} s={s} tiny />}
@@ -105,6 +110,7 @@ export function Senate({ s }: { s: GameState }) {
           )}
           {m.lawId && <p class="small"><b>Effects:</b> {m.kind === 'repeal' ? 'Reverses: ' : ''}{LAWS[m.lawId].effectsText}</p>}
           <MotionSupport s={s} />
+          {told && <div class="act-done"><p class="act-was">{told.title}</p><Answer s={s} d={told} /></div>}
           {m.debate && m.debate.length > 0 && (
             <div class="debate">
               <h3 style={{ marginTop: 12 }}>The debate</h3>
@@ -141,7 +147,7 @@ export function Senate({ s }: { s: GameState }) {
                     <button class="btn action" disabled={!!blocked} key={a} onClick={() => {
                       s.player.actionsLeft--;
                       const r = speak(s, stance, a);
-                      store.report(`Your speech: ${ARGUMENTS[a].name}`, `${r.text} Shift in support: ${FACTIONS.map((f) => `${factionName(s, f)} ${r.shift[f] >= 0 ? '+' : ''}${headsHere(s, m, r.shift[f] * seats[f])}`).join(', ')} senators.`, 'result', true);
+                      say('speech', `Your speech: ${ARGUMENTS[a].name}`, `${r.text} Shift in support: ${FACTIONS.map((f) => `${factionName(s, f)} ${r.shift[f] >= 0 ? '+' : ''}${headsHere(s, m, r.shift[f] * seats[f])}`).join(', ')} senators.`);
                       store.vote = stance;
                       store.commit();
                     }}>
@@ -175,7 +181,7 @@ export function Senate({ s }: { s: GameState }) {
                         <button class="btn action" key={p.id} disabled={!!blocked} onClick={() => {
                           const r = bargain(s, p.id, stance);
                           store.vote = stance;
-                          store.report(`A bargain with ${shortName(p)}`, r, 'result', true);
+                          say('befriend', `A bargain with ${shortName(p)}`, r);
                           store.commit();
                         }}>
                           <span class="name">{shortName(p)}</span>
@@ -193,7 +199,7 @@ export function Senate({ s }: { s: GameState }) {
                   <button class="btn small" disabled={s.player.actionsLeft < 1 || !!m.vetoed || m.route === 'tribal' || !!notAsked(s, m)} onClick={() => {
                     s.player.actionsLeft--;
                     const r = filibuster(s);
-                    store.report(r.ok ? 'Filibuster!' : 'Filibuster fails', r.text, 'result', true);
+                    say('speech', r.ok ? 'Filibuster!' : 'Filibuster fails', r.text);
                     store.commit();
                   }} data-tip="Talk until sunset so no vote can be taken. Success depends on oratory and seniority.">
                     Filibuster · {pct(filibusterChance(s))} · 1 action
@@ -202,7 +208,7 @@ export function Senate({ s }: { s: GameState }) {
                 {canVeto(s) && (
                   <button class="btn small primary" disabled={!!m.vetoed} onClick={() => {
                     const t = veto(s);
-                    store.report('Intercessio', t, 'result', true);
+                    say('speech', 'Intercessio', t);
                     store.commit();
                   }} data-tip="As tribune of the plebs you may veto any motion. The faction that wanted it will be furious.">
                     VETO

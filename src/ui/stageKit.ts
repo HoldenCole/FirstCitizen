@@ -15,6 +15,9 @@ const flesh = (tint: readonly number[]): string => mixed(FLESH.map((x, i) => (x 
 /** ink lines in the hair: lighter than dark hair, darker than fair */
 const strand = (c: readonly number[]): string => mixed(c.map((x) => (c[0] + c[1] + c[2] > 330 ? x * 0.62 : Math.min(255, x * 1.55 + 26))));
 
+/** The colours of one man's own skin and hair, for a figure drawn outside a plate (ui/curia.tsx). */
+export const colours = (m: Pick<MeLook, 'skin' | 'hairRgb' | 'beardRgb'>): Record<string, string> => ({ '--ts-skin': flesh(m.skin), '--ts-hair': mixed(m.hairRgb), '--ts-hairline': strand(m.hairRgb), '--ts-beard': mixed(m.beardRgb) });
+
 /** The cast of one plate: each figure defined once, then placed. The player, and whoever else the scene is about, are put
  *  in with `mine` and `key`, which remember where they stand, so that the window can keep them in view (`box`). */
 export class Cast {
