@@ -129,7 +129,7 @@ export function backgroundDesc(k: Background, scenario?: string): string {
     case 'provincial':
       return sc.year < 212 ? base : 'A Thracian, Gaul or Spaniard who has signed on for twenty-five years in a cohort on the frontier. You are a Roman citizen, like everybody else, and it has not made the soup any thicker. But men who began as you have begun are generals now, and one or two of them have been emperors. (Very hard)';
     case 'libertus':
-      return `${base.replace(' (Hard, and the ladder is your son\'s)', '')} Freed at thirty, with the proper form, you are a citizen. Freed younger, among friends, you are only a Latin: you make no will, and all you have goes to your patron when you die, unless you win the citizenship first. (Hard, and the ladder is your son\'s)`;
+      return `${base.replace(' (Hard, and the ladder is your son\'s)', '').replace('No magistracy, no Senate, no legion, and', 'No magistracy, no Senate, no legion, unless Caesar himself should one day give you the gold ring; and')} Freed at thirty, with the proper form, you are a citizen. Freed younger, among friends, you are only a Latin: you make no will, and all you have goes to your patron when you die, unless you win the citizenship first. (Hard, and the ladder is your son\'s)`;
     case 'nobilis':
       return late
         ? 'Your grandfather was consul. Your house is rich, respected and well-connected: one of the great senatorial clans of Rome, whose sons govern provinces and hold the old offices while soldiers make the emperors.'
