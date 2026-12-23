@@ -1,3 +1,4 @@
+import { cannotRise, openCuria } from '../engine/oratio';
 import { bonded, boundSenators, pledgeOf } from '../engine/bonds';
 import { eraFactionWords } from '../engine/factionNames';
 import { useState } from 'preact/hooks';
@@ -147,6 +148,12 @@ export function Senate({ s }: { s: GameState }) {
                 <button class={`btn small ${stance === 'against' ? 'primary' : ''}`} onClick={() => setStance('against')}>Against</button>
                 <span class="small muted">Rank {rankOf(s, pc)}. Senior men are asked sooner, and carry more weight.</span>
               </div>
+              {store.prefs.games === 'play' && (() => {
+                const why = cannotRise(s) ?? (s.player.actionsLeft < 1 ? 'No actions left this month.' : s.pending.length ? 'Resolve the pending event first.' : null);
+                return <p class="row"><button class="btn primary" disabled={!!why} onClick={() => { if (!openCuria(s, stance)) return; s.player.actionsLeft--; store.vote = stance; store.commit(); }}>{stance === 'for' ? 'Rise and speak for it' : 'Rise and speak against it'}</button><span class="small muted">{why ?? '1 action'}</span></p>;
+              })()}
+              <details open={store.prefs.games !== 'play'}>
+                <summary class="small">Settle it quickly, with one argument</summary>
               <div class="grid2">
                 {(Object.keys(ARGUMENTS) as Argument[]).map((a) => {
                   const ch = speechChance(s, a, stance);
@@ -168,6 +175,7 @@ export function Senate({ s }: { s: GameState }) {
                   );
                 })}
               </div>
+              </details>
               <h3 style={{ marginTop: 12 }}>Work the benches</h3>
               <div class="row">
                 {FACTIONS.map((f) => (

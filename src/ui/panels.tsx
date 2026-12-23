@@ -1,3 +1,4 @@
+import { openContio } from '../engine/oratio';
 import { shutIn } from '../engine/malaTempora';
 import { WHY_SHORT } from '../data/malaTempora';
 import { coins, stateCoins } from './coins';
@@ -451,6 +452,8 @@ const lastMonth = (s: GameState) => done.filter((d) => d.mk === monthKey(s, 1));
 
 /** `from`: the row it was taken from, on the page of actions; the answer is then read there. */
 export function runAction(s: GameState, a: ActionDef, arg?: string, from?: { list: string; at: number }) {
+  // a candidate's one great speech from the Rostra is given, bench by bench, unless he wants it settled (ui/oratio.tsx)
+  if (a.id === 'speech_rostra' && store.prefs.games === 'play' && !actionBlocked(s, a) && openContio(s)) { s.player.actionsLeft -= a.ap ?? 1; store.commit(); return; }
   const before = s.player.actionsLeft;
   const text = performAction(s, a.id, arg);
   if (s.player.actionsLeft < before) { done.push({ mk: monthKey(s), id: a.id, arg }); if (done.length > 40) done.splice(0, done.length - 40); }

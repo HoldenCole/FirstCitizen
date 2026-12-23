@@ -13,6 +13,7 @@ import './ui/moments.css';
 import './ui/looks.css';
 import './ui/places.css';
 import './ui/rooms.css';
+import './ui/oratio.css';
 import { applyLook, store } from './ui/store';
 import { watchInput } from './ui/keys';
 
