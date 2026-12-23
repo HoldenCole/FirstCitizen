@@ -139,7 +139,7 @@ export function SettingsWindow({ onClose }: { onClose: () => void }) {
             <td><Seg value={p.events} opts={MODES} onPick={(v) => set({ events: v })} /></td>
           </tr>
           <tr>
-            <th>Trials, debates, speeches, elections and races<div class="small muted">Played by you, or settled at once with the odds they always had.</div></th>
+            <th>Trials, debates, speeches, elections, races and plots<div class="small muted">Played by you, or settled at once with the odds they always had.</div></th>
             <td><Seg value={p.games} opts={[{ v: 'play', label: 'Play them' }, { v: 'quick', label: 'Settle them' }]} onPick={(v) => set({ games: v })} /></td>
           </tr>
           <tr>

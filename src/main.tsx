@@ -21,6 +21,7 @@ import './ui/papilio.css';
 import './ui/field.css';
 import './ui/ring.css';
 import './ui/circus.css';
+import './ui/plot.css';
 import { applyLook, store } from './ui/store';
 import { watchInput } from './ui/keys';
 

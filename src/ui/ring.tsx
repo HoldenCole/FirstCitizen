@@ -15,10 +15,12 @@ import { coins } from './coins';
 import { Face, Portrait, facesShown, oddsClass, pct } from './common';
 import { figureLine } from './facts';
 import { lastBy, moveFocus, topWindow } from './keys';
+import { plotNow, putAway, settlePlot } from '../engine/machinae';
 import { runAction } from './panels';
 import { placePlate, type PlaceId } from './placeArt';
 import { pageView } from './pageBand';
 import { awayScene } from './places';
+import { play } from './sound';
 import { circle, warmth } from './rail';
 import { spotName } from './spotNames';
 import { deedMonth, store, type Figures, type Tab } from './store';
@@ -35,7 +37,11 @@ const PLATE: Partial<Record<Spot, PlaceId>> = { curia: 'curia', courts: 'court',
 const picked = (t: string): string => t.replace(/[+−-]\d[^.;]*[.;]?/g, '').trim();
 function plateOf(s: GameState, spot: Spot): string {
   const far = awayScene(s); if (far) return placePlate(far);
-  const v = pageView(s, 'overview')!, place = PLATE[spot] ?? 'atrium';
+  return plateIn(s, PLATE[spot] ?? 'atrium');
+}
+/** A place of the city as it stands this month. */
+export function plateIn(s: GameState, place: PlaceId): string {
+  const v = pageView(s, 'overview')!;
   return placePlate({ place: place === 'temple' && s.year >= 392 ? 'church' : place, land: 'italy', season: v.season, night: false, home: v.home, border: v.border, year: v.year });
 }
 /** The small line under a deed: what it takes, and how likely it is. */
@@ -74,7 +80,15 @@ function Ring({ s }: { s: GameState }) {
     const him = p ?? (arg ? s.people[arg] : undefined), was = him?.opinion ?? 0; let title = d.name, text = '';
     setArmed(undefined); setHint('');
     if (d.id === 'rise_for' || d.id === 'rise_against') { const side = d.id === 'rise_for' ? 'for' : 'against'; if (openCuria(s, side)) { s.player.actionsLeft--; store.vote = side; } close(); store.commit(); return; }
-    if (d.kind === 'act') { const a = ACTIONS.find((x) => x.id === d.id)!; runAction(s, a, arg, { list: 'ring', at: 0 }); }
+    if (d.id === 'door') { takeOwn(s, d, arg); close(); store.commit(); return; } // the room behind it is a scene (engine/ianuae.ts)
+    // his own plot has a window of its own; who does not play the games has it settled for him at once
+    if (d.id === 'plot' || d.id === 'plot_go') {
+      if (d.id === 'plot' && arg === 'ruin') { takeOwn(s, d, arg); close(); store.setTab('overview'); store.commit(); return; } // his board is on his own page (certamen.ts)
+      if (d.id === 'plot') { title = takeOwn(s, d, arg); if (!plotNow(s)) { close(); return; } play('choose'); }
+      if (store.prefs.games === 'play') { close(); store.plot = true; store.commit(); return; }
+      if (!settlePlot(s)) { close(); store.commit(); return; }
+      const e = plotNow(s)!.end!; putAway(s); store.answerIn({ id: d.id, title: d.name, text: `${e.line} ${e.text}.`, list: 'ring', at: 0 }); store.commit(); text = ' ';
+    } else if (d.kind === 'act') { const a = ACTIONS.find((x) => x.id === d.id)!; runAction(s, a, arg, { list: 'ring', at: 0 }); }
     else { text = d.kind === 'dec' ? takeDecision(s, d.id, arg) : takeOwn(s, d, arg); if (!s.pending.length || d.kind !== 'dec') store.answerIn({ id: d.id, title, text, list: 'ring', at: 0 }); else store.after(title, text); store.commit(); }
     if (s.oratio || s.circus?.day) { close(); return; } // he is on the Rostra now
     const got = store.deed; title = got?.title ?? title; text = got?.text ?? text;

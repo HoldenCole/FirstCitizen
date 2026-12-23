@@ -25,13 +25,14 @@ export const WAYS: Record<Way, Record<'people' | 'house', string>> = {
   hand: { people: 'Go and shake hands', house: 'Call on them' }, purse: { people: 'Send silver', house: 'Send presents' }, favour: { people: 'Ask their patron', house: 'Call in a favour' },
 };
 
-export type DayKind = 'friends' | 'silver' | 'word' | 'pact' | 'omen' | 'nod';
+export type DayKind = 'friends' | 'silver' | 'word' | 'pact' | 'omen' | 'nod' | 'dirt';
 export const DAY: Record<DayKind, { name: Record<'people' | 'house', string>; use: string }> = {
   friends: { name: { people: 'Send your friends', house: 'Send your friends' }, use: 'to one part: stops a rival there too' },
   silver: { name: { people: 'Silver at the bridge', house: 'A purse, passed along' }, use: 'to one part: strong, and may be seen' },
   word: { name: { people: 'A last word to the crowd', house: 'Get up and speak' }, use: 'to all: best when a vote has gone well' },
   pact: { name: { people: 'A pact with a rival', house: 'A pact with a rival' }, use: 'his men name you, yours name him' },
   omen: { name: { people: 'Have thunder heard', house: 'Have thunder heard' }, use: 'all is voted again' },
+  dirt: { name: { people: 'Show what you hold', house: 'Show what you hold' }, use: 'against one man: he sinks from here on' },
   nod: { name: { people: 'Ask the emperor for a word', house: 'Ask the emperor for a word' }, use: 'to all: he may, or may not' },
 };
 /** What a rival is about to do, and what came of it. */
@@ -46,5 +47,6 @@ export const SAID: Record<DayKind, [string, string]> = {
   word: ['They cheer you', 'Half of them did not hear, and the others laugh'],
   pact: ['shakes your hand on it', 'would rather win without you'],
   omen: ['The augur has heard it. Everybody goes home, and comes back', 'Nobody else has heard it. They know who asked him'],
+  dirt: ['has gone the colour of his toga', 'laughs, and the front rows laugh with him'],
   nod: ['A secretary reads out two lines from the emperor', 'A secretary comes back, and says that the emperor is asleep'],
 };

@@ -4,5 +4,5 @@ import { store } from './store';
 
 export function trySample(id: SampleId): void {
   const g = sampleGame(id, Math.floor(Math.random() * 1e9));
-  if (g) store.setGame(g, id);
+  if (g) { store.setGame(g, id); if (id === 'plot') { store.plot = true; store.emit(); } }
 }

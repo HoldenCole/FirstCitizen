@@ -6,6 +6,7 @@
 // them: a court's benches are the chance turned into men (seat), and the men are turned back into the chance (standing).
 // No play can carry the room as a whole more than REACH from where it began, so a near thing can be turned and a hopeless
 // one cannot. Pure: no window, no words longer than a label. The words are in data/oratioWords.ts.
+import { dirtW, spendHold } from './indicia';
 import type { Faction, GameState, Oratio, OrBench, OrIntent, OrKind, OrMan, OrSetting, Person } from './types';
 import { chance, clamp, pick, rand, shuffle } from './rng';
 import { bonded, bondsWith, addBond, dissolve } from './bonds';
@@ -66,7 +67,7 @@ function faces(s: GameState, o: { foe: string }, fits: (p: Person) => boolean = 
 /** The one way this man can be won. */
 export function wayOf(s: GameState, p: Person): OrMan['way'] {
   if (s.player.favours.some((f) => f.personId === p.id && f.dir === 'due') || bondsWith(s, p.id, 'beneficium').length) return 'debt';
-  if (s.sflags.dirtOn === p.familyId || p.traits.some((t) => t === 'greedy' || t === 'deceitful' || t === 'craven')) return 'fear';
+  if (dirtW(s, p) || p.traits.some((t) => t === 'greedy' || t === 'deceitful' || t === 'craven')) return 'fear';
   if (p.traits.some((t) => t === 'honest' || t === 'scholarly' || t === 'stoic')) return 'point';
   if (rankOf(s, p) > rankOf(s, player(s)) || p.traits.includes('wrathful')) return 'proud';
   return 'price';
@@ -95,7 +96,7 @@ function hand(s: GameState, o: Oratio): OrKind[] {
 }
 const moving = (s: GameState): boolean => player(s).childrenIds.some((id) => s.people[id]?.alive) || !!s.player.decorations?.length || player(s).traits.includes('scarred');
 /** Letters that would hurt the man on the other side (courts.ts: an informer's dirt, a witness turned). */
-export const letters = (s: GameState, o: Oratio): boolean => { const p = theFoe(s, o); return !!p && (s.sflags.dirtOn === p.familyId || s.sflags.witnessAgainst === p.id); };
+export const letters = (s: GameState, o: Oratio): boolean => { const p = theFoe(s, o); return !!p && (dirtW(s, p) > 0 || s.sflags.witnessAgainst === p.id); };
 /** A friend who is in the room and can speak. */
 export function friend(s: GameState, o: Oratio): Person | undefined {
   const on = o.benches.map((b) => b.man?.id);
@@ -253,7 +254,7 @@ export function look(s: GameState, o: Oratio, k: OrKind, at?: number): Look {
     case 'man': {
       const m = b!.man!, p = s.people[m.id];
       if (!m.seen) return { p: 1, win: one(0.04), lose: zero, voice };
-      return { p: m.way === 'fear' ? clamp(skill(sly) + (s.sflags.dirtOn === p?.familyId ? 0.25 : 0), 0.15, 0.95) : m.way === 'proud' ? clamp(0.75 + (p?.opinion ?? 0) / 200, 0.4, 0.95) : 1, win: one(MAN * Math.max(0.35, room(b!))), lose: one(m.way === 'fear' ? -0.12 : 0), voice, ...(m.way === 'proud' ? { dignitas: -2 } : {}) };
+      return { p: m.way === 'fear' ? clamp(skill(sly) + (dirtW(s, p) ? 0.1 + 0.05 * dirtW(s, p) : 0), 0.15, 0.95) : m.way === 'proud' ? clamp(0.75 + (p?.opinion ?? 0) / 200, 0.4, 0.95) : 1, win: one(MAN * Math.max(0.35, room(b!))), lose: one(m.way === 'fear' ? -0.12 : 0), voice, ...(m.way === 'proud' ? { dignitas: -2 } : {}) };
     }
     case 'stake': return { p: clamp(0.34 + (say - 8) * 0.03 + (share(o) - 0.5) * 0.6 - loud, 0.12, 0.75), win: damp(o, o.benches.map((q) => STAKE * Math.max(0.4, room(q)))), lose: damp(o, zero.map(() => -STAKE)), voice };
     case 'witness': return { p: Math.min(0.9, 0.4 + (s.player.trial?.prepared ?? 0) * 0.17), win: one(WORD * 1.1 * Math.max(0.4, b ? room(b) : 1)), lose: one(-0.06), voice };
@@ -262,7 +263,7 @@ export function look(s: GameState, o: Oratio, k: OrKind, at?: number): Look {
     case 'calls': return { p: 1, win: one(CALLS * (b ? room(b) : 1)), lose: zero, voice, influence: -CALLS_COST };
     case 'purse': return { p: 1, win: one(SILVER * (b ? room(b) : 1)), lose: zero, voice, money: -bribeCost(s) };
     case 'advocate': return { p: 1, win: zero, lose: zero, voice, money: -advocateCost(s) };
-    case 'letters': return { p: 1, win: damp(o, o.benches.map((q) => 0.07 * room(q))), lose: zero, stops: true, voice };
+    case 'letters': return { p: 1, win: damp(o, o.benches.map((q) => 0.07 * (dirtW(s, theFoe(s, o)) ? 0.4 + 0.2 * dirtW(s, theFoe(s, o)) : 1) * room(q))), lose: zero, stops: true, voice };
     default: return { p: 0, win: zero, lose: zero, voice };
   }
 }
@@ -296,7 +297,7 @@ export function act(s: GameState, k: OrKind, at?: number): boolean {
   if (k === 'friend') { const f = friend(s, o)!; o.friend = f.id; if (!bonded(s, f.id, 'gratia')) addBond(s, 'gratia', f.id, 'he got up and spoke for you when you asked him'); }
   if (k === 'purse') { s.player.bribeRisk += 20 + 10 * (s.flags.juryBribes ?? 0); s.flags.juryBribes = (s.flags.juryBribes ?? 0) + 1; }
   if (k === 'advocate') { const a = findAdvocate(s)!; o.adv = stat(a, 'oratory'); o.advocate = a.id; o.voice = Math.min(o.full, o.voice + 2); addOpinion(a, 3, 'You retained him'); }
-  if (k === 'letters') { const f = theFoe(s, o)!; if (s.sflags.dirtOn === f.familyId) delete s.sflags.dirtOn; if (s.sflags.witnessAgainst === f.id) delete s.sflags.witnessAgainst; }
+  if (k === 'letters') { const f = theFoe(s, o)!; spendHold(s, f); if (s.sflags.witnessAgainst === f.id) delete s.sflags.witnessAgainst; }
   const stopped = !!l.stops && ok, his = stopped ? o.benches.map(() => 0) : shift(o, blow(s, o, it, l.soften && ok ? l.soften : 1));
   o.last = [{ k, ...(at === undefined ? {} : { at }), ok, d: mine, ...(sounded ? { read: 1 as const } : {}), ...(it ? { his: { ...it, d: 0 }, hd: his } : {}), ...(stopped ? { stopped: 1 as const } : {}) }];
   for (const q of o.benches) { if (q.hold) { q.hold--; if (!q.hold) delete q.hold; } }
@@ -312,7 +313,7 @@ function settleMan(s: GameState, o: Oratio, m: OrMan, ok: boolean): void {
   if (m.way === 'debt') { const f = s.player.favours.find((x) => x.personId === p.id && x.dir === 'due'); if (f) s.player.favours = s.player.favours.filter((x) => x !== f); else dissolve(s, p.id, 'beneficium'); addOpinion(p, 5, 'He repaid what he owed you'); }
   else if (m.way === 'price') { s.player.favours.push({ personId: p.id, dir: 'owed', year: s.year, reason: `he stood by you ${matter}` }); addOpinion(p, 4, 'You promised him a service'); }
   else if (m.way === 'proud') addOpinion(p, ok ? 6 : 1, 'You gave way to him before everybody');
-  else if (m.way === 'fear') { addOpinion(p, ok ? -15 : -10, ok ? 'You let him see what you knew' : 'You tried to frighten him'); if (s.sflags.dirtOn === p.familyId) delete s.sflags.dirtOn; }
+  else if (m.way === 'fear') { addOpinion(p, ok ? -15 : -10, ok ? 'You let him see what you knew' : 'You tried to frighten him'); spendHold(s, p); }
 }
 /** You have said enough: the rest of the day is his, one stroke of it, and then they vote. */
 export function sitDown(s: GameState): void {

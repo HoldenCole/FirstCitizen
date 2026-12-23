@@ -20,6 +20,8 @@ import { collegeOf, collegeTitle } from './religionState';
 import { marriageCandidates, marry, marryOwnClass, matchBar, type Match } from './family';
 import { ownClassMatches, streetMan } from './ownClass';
 import { nemesisHead } from './houses';
+import { dirtW, holdName, spendHold } from './indicia';
+import { plotNow } from './machinae';
 import { headOf } from './rivalState';
 import { aemulus } from './aemulus';
 import { lisOf } from './lisState';
@@ -128,7 +130,7 @@ export function offers(s: GameState): Offer[] {
   return out;
 }
 /** Something else is being fought out on the page already: the count of a law, or an election that is played (R722). */
-export const busy = (s: GameState): boolean => { const h = honosOf(s); return (!!h && h.phase === 'count' && !honosFree(s)) || !!(s.player.candidacy as { play?: unknown } | undefined)?.play; };
+export const busy = (s: GameState): boolean => { const h = honosOf(s); return !!plotNow(s) || (!!h && h.phase === 'count' && !honosFree(s)) || !!(s.player.candidacy as { play?: unknown } | undefined)?.play; };
 
 // ——— the boards as they are laid out ———
 function lay(s: GameState, o: Offer): Board {
@@ -173,8 +175,28 @@ const gift = (s: GameState, k: StatKey, base: number, per = 0.028): number => cl
 export const watchOdds = (s: GameState, c: Certamen, n: number): number => clamp(0.02 + n * 0.16 - stat(player(s), CERTAMINA[c.key].stat ?? 'oratory') * 0.006, 0.03, 0.8);
 export const nextVoices = (n: number): number => 2 + n;
 
+/** What he holds on the man against him (engine/indicia.ts, R729): the heaviest stroke there is, and good for once. */
+function heldStroke(s: GameState, i: number): Stroke[] {
+  const c = certamenOf(s)!, b = c.b, p = c.foeP ? undefined : certFoe(s, c), w = dirtW(s, p);
+  if (!p || !w || b.t === 'market' || b.t === 'doors' || (b.t === 'props' && i < 0)) return [];
+  const does = b.t === 'props' ? `${['one crack', 'two cracks', 'three cracks'][w - 1]}` : b.t === 'stair' ? `he goes back ${w === 1 ? 'one step' : `${w} steps`}` : b.t === 'scales' ? (w === 1 ? 'his heaviest stone goes' : `his ${w} heaviest stones go`) : `${2 * w} of his voices go`;
+  const none = b.t === 'props' ? !b.hp[i] : b.t === 'stair' ? b.him <= 0 : b.t === 'scales' ? !b.his.length : b.his <= 0;
+  return [{ id: 'held', name: `Bring out ${holdName(s, p)}`, p: 1, does: `${does}; it is spent`, why: b.t === 'crowd' && b.night ? 'Bring them home first.' : none ? 'It would change nothing here.' : s.player.actionsLeft <= 0 ? 'No actions left this month.' : undefined }];
+}
+/** Whether this man can be ruined now, from his own card; and why not. */
+export function ruinBar(s: GameState, p: Person): string | null {
+  return certamenOf(s) ? 'You are fighting for something already: one thing at a time.' : plotNow(s) ? 'You have one plot on foot already.' : busy(s) ? (s.player.candidacy ? 'You are standing for office: finish that first.' : 'Your law is on the count: finish that first.') : !mayStrive(s) || !great(s) ? 'You are not in a place to ruin anybody.' : p.hist ? 'Too many people need him where he is.' : age(s, p) < 22 || age(s, p) > 72 ? 'He is of no age to be fought.' : null;
+}
+/** The contest of the season, chosen from the card of the man himself. */
+export function ruinHim(s: GameState, p: Person): string {
+  if (ruinBar(s, p)) return '';
+  begin(s, { key: 'ruin', foe: p.id, about: '', until: now(s) + CERTAMINA.ruin.months - 1, serves: false, score: 0 });
+  return `${certTitle(s, certamenOf(s)!)}: the board is on your own page`;
+}
+
 /** What can be done, at one part of the board (`i`) or anywhere (`i` −1). */
-export function strokes(s: GameState, i = -1): Stroke[] {
+export const strokes = (s: GameState, i = -1): Stroke[] => (certamenOf(s) ? [...heldStroke(s, i), ...ways(s, i)] : []);
+function ways(s: GameState, i = -1): Stroke[] {
   const c = certamenOf(s);
   if (!c) return [];
   const b = c.b, d = CERTAMINA[c.key], k = d.stat ?? 'oratory', none = s.player.actionsLeft <= 0 ? 'No actions left this month.' : undefined;
@@ -252,7 +274,14 @@ export function strike(s: GameState, id: string, i = -1): boolean {
   if (!x.free) s.player.actionsLeft--;
   const ok = x.p >= 1 || rand(s) < x.p, b = c.b, f = shortName(certFoe(s, c)!);
   c.ok = ok ? 1 : 0; c.last = ''; delete c.his; delete s.player.certPast;
-  if (b.t === 'props') {
+  if (id === 'held') {
+    const p = certFoe(s, c)!, w = dirtW(s, p), n = holdName(s, p); spendHold(s, p);
+    if (b.t === 'props') crack(s, c, b, i, w);
+    else if (b.t === 'stair') { b.him = Math.max(0, b.him - w); c.last = `${f} goes back down to hear about ${n}.`; }
+    else if (b.t === 'scales') { for (let k = 0; k < w && b.his.length; k++) b.his.splice(b.his.reduce((a, y, j) => (weigh(b, [y]) > weigh(b, [b.his[a]]) ? j : a), 0), 1); c.last = `The father has heard about ${n}.`; }
+    else if (b.t === 'crowd') { b.his = Math.max(0, b.his - 2 * w); c.last = `The street has heard about ${n}.`; }
+    addOpinion(p, -10, 'You brought it out against him');
+  } else if (b.t === 'props') {
     if (id === 'buy') { fx.money(s, -bought(s, b)); b.paid = (b.paid ?? 0) + 1; b.paidAt = now(s); }
     if (id === 'cover') { b.cover = 1; c.last = 'You are on your guard.'; }
     else if (id === 'hold') { if (ok) b.hold = 1; c.last = ok ? 'The mason has gone home.' : 'The mason goes on with his work.'; }

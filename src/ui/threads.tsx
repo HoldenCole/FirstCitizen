@@ -1,3 +1,6 @@
+import { held, holdName } from '../engine/indicia';
+import { doorsNow } from '../engine/ianuae';
+import { plotLine } from '../engine/machinae';
 import { useState } from 'preact/hooks';
 import type { GameState } from '../engine/types';
 import { RIPE } from '../engine/officia';
@@ -39,8 +42,11 @@ const pct = (p: number) => `${Math.round(p * 100)}%`;
 export function Threads({ s }: { s: GameState }) {
   const [open, setOpen] = useState(false);
   const now = s.stats.monthsPlayed;
-  const items: { g?: Group; text: string; cls?: string; tip?: string; go?: Tab; pid?: string }[] = [];
+  const items: { g?: Group; text: string; cls?: string; tip?: string; go?: Tab; pid?: string; run?: () => void }[] = [];
   { const l = lisLine(s); if (l) items.push({ g: 'due', cls: 'bad', ...l }); } // the one long matter of his first years (R703)
+  { const x = plotLine(s); if (x) items.push({ g: 'due', cls: x.warn ? 'bad' : undefined, text: x.text, tip: 'Your own plot. One deed a month; strike when you dare.', run: () => { store.plot = true; store.emit(); } }); } // (engine/machinae.ts, R729)
+  for (const o of doorsNow(s)) items.push({ g: 'due', pid: o.man.id, text: `${o.door.news}: ${o.left === 1 ? 'the last month' : `${o.left} months`}.`, tip: o.why ?? 'Press his name and go to him.' }); // (engine/ianuae.ts)
+  for (const h of held(s)) items.push({ g: 'owed', pid: h.who, text: `You hold ${holdName(s, s.people[h.who])}: ${shortName(s.people[h.who])}.`, tip: 'Use it on him, in court or in the Senate. It is spent once.' });
   const t = s.player.trial;
   if (t) items.push({g: 'due', go: 'career',  text: `A trial in ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][t.month]} ${yearLabel(t.year)}: you are the ${t.playerRole}.`, cls: 'bad' });
   if (s.flags.vowDebt) {
@@ -92,7 +98,7 @@ export function Threads({ s }: { s: GameState }) {
   const broken = bonds.filter((b) => b.broken !== undefined);
   for (const w of promised(s)) items.push({ g: 'owe', go: 'career', text: `Sworn on the canvass. ${w}.`, tip: 'If you win the office, they come to collect. If you lose, the promise dies with the candidacy.' });
   const open_ = unfinished(s), of = (k: string) => live.filter((b) => b.kind === k);
-  const line = (x: (typeof items)[number], i: number) => <li key={i} class={x.cls} data-tip={x.tip}>{x.go || x.pid ? <button class="as-text" onClick={x.pid ? () => store.showPerson(x.pid!) : () => store.setTab(x.go!)}>{x.text}</button> : x.text}</li>;
+  const line = (x: (typeof items)[number], i: number) => <li key={i} class={x.cls} data-tip={x.tip}>{x.go || x.pid || x.run ? <button class="as-text" onClick={x.run ? x.run : x.pid ? () => store.showPerson(x.pid!) : () => store.setTab(x.go!)}>{x.text}</button> : x.text}</li>;
   // the pressing ones first
   const group = (g: Group) => { const l = items.filter((x) => (x.g ?? 'about') === g); return [...l.filter((x) => x.cls === 'bad'), ...l.filter((x) => x.cls !== 'bad')]; };
   const about = group('about'), shown = open ? about : about.slice(0, FOLD);

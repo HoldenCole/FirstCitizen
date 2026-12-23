@@ -1,3 +1,4 @@
+import { doorsNow } from '../engine/ianuae';
 import { openContio } from '../engine/oratio';
 import { settleTold } from '../engine/race';
 import { toCircus } from './circusGame';
@@ -206,6 +207,7 @@ function Next({ s }: { s: GameState }) {
   return (
     <div class="ov-next">
       <h3>What next?</h3>
+      {doorsNow(s).slice(0, 2).map((o) => <p key={o.door.id}>{o.door.news}. <button class="as-text" onClick={() => store.showPerson(o.man.id)}>{o.why ? `Win over ${shortName(o.man)}` : o.door.name}</button> ({o.left === 1 ? 'the last month' : `${o.left} months`}).</p>)}
       {goals.slice(0, all ? undefined : SHOWN_GOALS).map((g, i) => <p key={i} data-tip={!long && goalShort(g) !== g ? g : undefined}><Goal text={long ? g : goalShort(g)} /></p>)}
       {more > 0 && <button class="curia-do" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Only what presses' : more === 1 ? 'And one thing more' : `And ${['', '', 'two', 'three', 'four', 'five'][more] ?? more} things more`}</button>}
     </div>

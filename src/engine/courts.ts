@@ -1,4 +1,5 @@
 import { hasAtrium, hasLand } from './house';
+import { dirtW } from './indicia';
 import { falls } from './vitaeState';
 import { noteVerdict } from './versuraeState';
 import { strike } from './iraState';
@@ -558,7 +559,7 @@ export function evidenceAgainst(s: GameState, p: Person): number {
   if (p.traits.includes('greedy')) e += 15;
   if (p.traits.includes('honest')) e -= 20;
   if (p.traits.includes('deceitful')) e += 5;
-  if (s.sflags.dirtOn === p.familyId) e += 30;
+  e += 10 * dirtW(s, p); // what he holds against him (indicia.ts)
   if (s.sflags.witnessAgainst === p.id) e += 25;
   return clamp(Math.round(e), 5, 95);
 }

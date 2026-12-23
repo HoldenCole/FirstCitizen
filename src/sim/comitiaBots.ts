@@ -24,6 +24,7 @@ export function worth(s: GameState, x: Do): number {
     case 'silver': return x.l.p * part(x.at!, x.l.gain) + (1 - x.l.p) * part(x.at!, -x.l.gain);
     case 'word': return x.l.p * all(4) + (1 - x.l.p) * all(-2);
     case 'pact': return x.l.p * all(3);
+    case 'dirt': return x.l.p * all(1.5);
     case 'nod': return x.l.p * all(6);
     default: { const n = list.reduce((a, p) => a + p.n, 0), behind = d.last ? n * 0.012 * (list[d.last.at].n / 2 - d.last.got[0]) / Math.max(1, list[d.last.at].n / 2) * 6 : 0; return x.l.p * behind; }
   }

@@ -11,6 +11,7 @@ import { askable, hisWish, notYet, offered, vowMarks, vowOf, wish } from '../eng
 import { swear } from '../engine/propositum';
 import { honosOf } from '../engine/honosState';
 import { billName } from '../engine/honos';
+import { doneNow, plotName, plotNow } from '../engine/machinae';
 import { player, shortName } from '../engine/util';
 import { Face, facesShown } from './common';
 import { crowd, door, mended, roof, scales, stair, stall, weight } from './certamenArt';
@@ -30,6 +31,11 @@ function FaceOf({ s, p, w }: { s: GameState; p?: Person; w: number }) { return p
 export function Certamen({ s }: { s: GameState }) {
   const c = certamenOf(s), now = s.stats.monthsPlayed;
   if (c) return <Running s={s} c={c} />;
+  const plot = plotNow(s);
+  if (plot && !plot.end) return (
+    <section class="ce" aria-label="Your own plot"><h3>{plotName(s, plot)}</h3><p>Your grip on him is {plot.grip}%. {doneNow(s, plot) ? 'This month\'s deed is done.' : 'This month\'s deed is not done.'}</p>
+      <button class="btn small" onClick={() => { store.plot = true; store.emit(); }}>{doneNow(s, plot) ? 'See how it stands' : 'Go on with it'}</button></section>
+  );
   if (!mayStrive(s) || busy(s)) return null;
   const past = s.player.certPast, h = honosOf(s), law = h?.got && h.gotAt === now ? h : undefined, foe = s.people[h?.foe ?? ''];
   if (askable(s)) { const w = wish(s), his = hisWish(s); return (

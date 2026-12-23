@@ -30,14 +30,14 @@ button.pt-man { cursor: pointer; } button.pt-man:hover b, .pt-man.on b { color: 
 :is(.cm-part, .cm-cand):focus-visible { outline: 2px solid var(--rubric); outline-offset: -2px; }
 .modal .cm-call { min-width: 12rem; }
 .cm-odds { font-family: var(--head); font-size: 1.3rem; line-height: 1.25; color: var(--rubric); font-variant-numeric: lining-nums; white-space: nowrap; }
-.modal .cm-does { grid-template-columns: repeat(5, minmax(0, 1fr)); } .modal .cm-does.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.modal .cm-does { grid-template-columns: repeat(5, minmax(0, 1fr)); } .modal .cm-does.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .modal .cm-does.n6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .cm .or-foot { min-height: 158px; } .cm .or-voice { flex-wrap: wrap; }
 @media (max-width: 720px) {
   .pt .pt-line { justify-content: space-between; } .pt-man { padding: 0 2px 4px; } .pt-man b { font-size: .92rem; } .pt-man small { font-size: .78rem; } .pt-man.last { margin-right: 12px; } .pt-man.last::after { right: -7px; } .pt-man canvas { max-width: 100%; height: auto; } .pt .hc-way { grid-template-columns: 1fr auto; }
   .cm .cm-hall { position: relative; top: 0; } .cm-tally { font-size: 0.9rem; }
   .cm-part .or-lab, .cm-name { font-size: 0.74rem; padding: 0 2px 1px; } .cm-part .or-lab b, .cm-name b { font-size: 0.78rem; line-height: 1.05; } .cm-hit { font-size: 0.72rem; }
   .cm-does .or-do:not(:disabled) .or-use { display: none; } .cm-tally > span:first-child { font-size: 0.86rem; }
-  .modal .cm-does, .modal .cm-does.n4 { grid-template-columns: 1fr 1fr; }
+  .modal .cm-does, .modal .cm-does:is(.n4, .n6) { grid-template-columns: 1fr 1fr; }
 }
 html[data-still] :is(.cm-band, .cm-fill) { transition: none; }
 @media (prefers-reduced-motion: reduce) { .cm-band, .cm-fill { transition: none; } }

@@ -39,6 +39,7 @@ import { onStage, StageWindow } from './stage';
 import { onFloor, OratioWindow } from './oratio';
 import { atPoll, ComitiaWindow, usePetitio } from './comitia';
 import { FieldWindow, onField } from './fieldGame';
+import { atPlot, PlotWindow } from './plotGame';
 import { atCircus, CircusWindow } from './circusGame';
 import { Decisions, newDecisions } from './decisions';
 import { TooltipLayer } from './floating';
@@ -142,6 +143,7 @@ function GameScreen({ s }: { s: GameState }) {
   const spoken = talk || voted;
   const staged = !races && !spoken && onStage(s); // a big moment takes the whole window (ui/stage.tsx)
   const field = !races && !staged && !spoken && onField(s); // ...and a battle is played there (ui/fieldGame.tsx)
+  const plot = !races && !spoken && !staged && !field && !st.lastResult && atPlot(s); // his own plot (ui/plotGame.tsx)
   const told = !!st.lastResult && !(staged && st.stageSaid) && !s.gameOver;
   const pending = races || staged || spoken || field ? undefined : s.pending[0];
   // on a phone the row of pages runs off the screen: it follows the page, however that was opened
@@ -266,12 +268,13 @@ function GameScreen({ s }: { s: GameState }) {
       {!st.personId && st.mapView && !s.gameOver && <MapWindow s={s} v={st.mapView} />}
       {/* what came of the last answer is read before the next question is put */}
       {races && !told && <CircusWindow s={s} key={`${s.circus!.day!.y}-${s.circus!.day!.m}`} />}
+      {plot && <PlotWindow s={s} key={`${s.machinae!.now!.who}-${s.machinae!.now!.at}`} />}
       {talk && !told && <OratioWindow s={s} />}
       {voted && !told && <ComitiaWindow s={s} />}
       {staged && !told && <StageWindow s={s} />}
       {field && !told && <FieldWindow s={s} />}
       {(told ? st.lastResult?.scene : pending) && !s.gameOver && <EventWindow s={s} told={told ? st.lastResult : undefined} />}
-      {!pending && !races && !staged && !spoken && !field && !told && st.personId && !s.gameOver && <CharacterWindow s={s} id={st.personId} />}
+      {!pending && !races && !staged && !spoken && !field && !plot && !told && st.personId && !s.gameOver && <CharacterWindow s={s} id={st.personId} />}
       {menu && <GameMenu s={s} onClose={() => setMenu(false)} />}
       {told && st.lastResult && !st.lastResult.scene && (
         <Modal onClose={() => st.readResult()}>

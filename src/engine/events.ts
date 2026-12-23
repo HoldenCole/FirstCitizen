@@ -1,4 +1,5 @@
 import { notNow } from './malaTempora';
+import { dirtW, spendHold } from './indicia';
 import { sourceOf } from '../data/sources';
 import { christianStatus } from './faithState';
 import { homeRitesBanned, ritesBanned, ritesShut } from './riteLaw';
@@ -820,7 +821,7 @@ id: 'intro', image: '🏛', title: () => 'The Toga of Manhood',
         effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 9)) ? nextBeat(s, CROSS_WON, inCourt(s, 'cross', true)) : nextBeat(s, CROSS_LOST, inCourt(s, 'cross', false)) },
       { label: 'Read out the letters.', hint: () => 'Certain: your chance +12%. The evidence you were sold is spent',
         hidden: (s) => !lettersFor(s), blocked: (s) => (lettersFor(s) ? null : 'You have no letters against him.'),
-        effect: (s) => { const t = s.player.trial!; if (s.sflags.dirtOn === s.people[t.defendantId]?.familyId) delete s.sflags.dirtOn; if (s.sflags.witnessAgainst === t.defendantId) delete s.sflags.witnessAgainst; return nextBeat(s, 0.12, 'You read the letters aloud, slowly, with the dates. His advocate gets up, and asks to see the seal, and looks at it, and sits down again. He has moved his stool a little way off from his client'); } },
+        effect: (s) => { const t = s.player.trial!; { const d = s.people[t.defendantId]; if (d) spendHold(s, d); } if (s.sflags.witnessAgainst === t.defendantId) delete s.sflags.witnessAgainst; return nextBeat(s, 0.12, 'You read the letters aloud, slowly, with the dates. His advocate gets up, and asks to see the seal, and looks at it, and sits down again. He has moved his stool a little way off from his client'); } },
       { label: 'Stand your family and your scars before the jury.', labelFn: (s) => `Stand your family and your scars before ${deciders(s)}.`, hint: () => 'Certain: your chance +5%. Romans pity a man with children or wounds',
         hidden: (s) => !pityFor(s), blocked: (s) => (pityFor(s) ? null : 'You have no children or wounds to show.'),
         effect: (s) => nextBeat(s, 0.05, player(s).childrenIds.length ? `Your children stand by you in mourning grey, and ${oneJudge(s) ? 'one of the judge\'s advisers' : benchWords(s, 'a juror')} wipes his eyes.` : 'You pull aside your tunic and show the scars you took for Rome.') },
@@ -1575,7 +1576,7 @@ export function optionLabel(s: GameState, o: EventOption, ctx: Ctx): string {
 // ————— the beats of a trial (trial_day, trial_speech, trial_verdict) —————
 const witnessOdds = (s: GameState) => Math.min(0.9, 0.4 + (s.player.trial?.prepared ?? 0) * 0.17);
 /** letters bought against the man you accuse (an informer's dirt, a witness turned) */
-const lettersFor = (s: GameState) => { const t = s.player.trial; if (!t || t.playerRole !== 'prosecutor') return false; return s.sflags.dirtOn === s.people[t.defendantId]?.familyId || s.sflags.witnessAgainst === t.defendantId; };
+const lettersFor = (s: GameState) => { const t = s.player.trial; if (!t || t.playerRole !== 'prosecutor') return false; return dirtW(s, s.people[t.defendantId]) > 0 || s.sflags.witnessAgainst === t.defendantId; };
 const pityFor = (s: GameState) => s.player.trial?.playerRole === 'defendant' && (player(s).childrenIds.some((id) => s.people[id]?.alive) || (s.player.decorations?.length ?? 0) > 0 || player(s).traits.includes('scarred'));
 const CROSS_WON = 0.1, CROSS_LOST = -0.07;
 function moveEdge(s: GameState, d: number): string {

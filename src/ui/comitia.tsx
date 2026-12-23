@@ -3,9 +3,10 @@
 // parts are called one after another, go up over the bridges, and the points rise on the tablets.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { GameState } from '../engine/types';
+import { dirtW, holdName } from '../engine/indicia';
 import { DAY, HIS, LIKES, PLACE, SAID, UNIT, WAYS, type DayKind } from '../data/comitia';
 import { petitio, ROUND, type Petitio, type Way } from '../engine/comitiaState';
-import { askPact, blacken, blackenBar, blackenChance, callNext, canvassChance, closeDay, dayChance, dayDue, dayOf, dayStands, errand, field, foremost, goRound, halfOf, leavePetitio, openDay, openPetitio, pactBar, pactChance, partsOf, pursesRisk, rivalsNear, roomOf, runOut, seatsOn, settleDay, stands, strike, stroke, strokes, SURE, turned, unitsOf } from '../engine/comitia';
+import { heldIn, askPact, blacken, blackenBar, blackenChance, callNext, canvassChance, closeDay, dayChance, dayDue, dayOf, dayStands, errand, field, foremost, goRound, halfOf, leavePetitio, openDay, openPetitio, pactBar, pactChance, partsOf, pursesRisk, rivalsNear, roomOf, runOut, seatsOn, settleDay, stands, strike, stroke, strokes, SURE, turned, unitsOf } from '../engine/comitia';
 import { OFFICES } from '../data/offices';
 import { cleanPending, resolveEvent } from '../engine/events';
 import { toPolls } from '../engine/romanYear';
@@ -64,7 +65,7 @@ export function PetitioBoard({ s }: { s: GameState }) {
         return r.me ? <div key={r.id} class={`pt-man me${last ? ' last' : ''}`}>{face}{under}</div> : <button key={r.id} type="button" class={`pt-man${last ? ' last' : ''}${who === r.id ? ' on' : ''}`} aria-pressed={who === r.id} onClick={() => { setWho(who === r.id ? '' : r.id); setAt(-1); }}>{face}{under}</button>; })}</div>
       {man && <div class="hc-sel" ref={ways}><div class="hc-ways">
         <button type="button" class="hc-way" disabled={!!pactBar(s, who) || left <= 0} onClick={() => done(askPact(s, who))}><b>Join your votes to his</b><span class="hc-p">{pactBar(s, who) ? '' : pct(pactChance(s, who))}</span><span class="hc-cost">{pactBar(s, who) ?? 'an action; his men name you too, and yours him'}</span></button>
-        <button type="button" class="hc-way" disabled={!!blackenBar(s, who) || left <= 0} onClick={() => done(blacken(s, who))}><b>Tell a story about him</b><span class="hc-p">{blackenBar(s, who) ? '' : pct(blackenChance(s))}</span><span class="hc-cost">{blackenBar(s, who) ?? 'an action; he sinks everywhere, or you lose 3 popularity'}</span></button>
+        <button type="button" class="hc-way" disabled={!!blackenBar(s, who) || left <= 0} onClick={() => done(blacken(s, who))}><b>{dirtW(s, man) ? `Tell them of ${holdName(s, man)}` : 'Tell a story about him'}</b><span class="hc-p">{blackenBar(s, who) ? '' : pct(blackenChance(s, who))}</span><span class="hc-cost">{blackenBar(s, who) ?? (dirtW(s, man) ? 'an action; he sinks twice as far, and it is spent' : 'an action; he sinks everywhere, or you lose 3 popularity')}</span></button>
         <button type="button" class="linkish" onClick={() => store.showPerson(who)}>Who is he?</button></div></div>}
       <div class="hc-parts">{list.map((p, i) => {
         const x = st[i], marks = g.marks.filter((m) => m.at === i && !g.went.includes(i)).map((m) => bare(shortName(s.people[m.id]), true)), been = g.went.includes(i), first = g.asm === 'centuries' && !i;
@@ -118,7 +119,7 @@ export function ComitiaWindow({ s }: { s: GameState }) {
 const bare = (name: string, phone: boolean): string => (phone ? name.replace(/^\S+\. /, '') : name);
 const pc100 = (x: number) => `${(x * 100).toFixed(2)}%`;
 /** a story-teller's order for the tablets: the strongest at the ends, you in the middle */
-function shownOf(s: GameState, g: Petitio, phone: boolean): number[] { const r = rivalsNear(s, g.day!, phone ? 4 : 7).filter((i) => i < g.day!.ids.length), m = Math.ceil(r.length / 2); return [...r.slice(0, m), 0, ...r.slice(m)]; }
+function shownOf(s: GameState, g: Petitio, phone: boolean): number[] { let r = rivalsNear(s, g.day!, phone ? 4 : 7).filter((i) => i < g.day!.ids.length); const mine = heldIn(s, g).filter((i) => !r.includes(i)).slice(0, 2); r = [...r.slice(0, r.length - mine.length), ...mine]; const m = Math.ceil(r.length / 2); return [...r.slice(0, m), 0, ...r.slice(m)]; }
 
 function Poll({ s, g }: { s: GameState; g: Petitio }) {
   const d = g.day!, phone = usePhone(), list = partsOf(g), room = roomOf(g), seats = seatsOn(s), half = halfOf(g), top = useRef<HTMLDivElement>(null);
@@ -155,7 +156,7 @@ function Poll({ s, g }: { s: GameState; g: Petitio }) {
 
   const h = d.last?.his, part = (i: number) => low(list[i].name);
   const tell = busy && step === 0 && d.last ? <span>{list[d.last.at].name} {room === 'people' ? (list[d.last.at].n === 1 ? 'goes up over the bridge' : 'go up over the bridges') : 'give their votes'}.</span>
-    : said ? <span class={said.ok ? 'good' : 'bad'}>{said.who ? `${shortName(s.people[said.who])} ${SAID.pact[said.ok ? 0 : 1]}` : SAID[said.k][said.ok ? 0 : 1]}.</span>
+    : said ? <span class={said.ok ? 'good' : 'bad'}>{said.who ? `${shortName(s.people[said.who])} ${SAID[said.k][said.ok ? 0 : 1]}` : SAID[said.k][said.ok ? 0 : 1]}.</span>
       : d.last ? <><span>{d.last.sway ? firstSaid(g, d.last.got, names) : `${list[d.last.at].name}: ${d.last.got[0]} of ${list[d.last.at].n} for you.`}</span> {h && <span class={d.last.stopped ? 'good' : 'bad'}>{d.last.stopped ? `Your friends kept ${names(h.who)} out.` : `${names(h.who)} ${HIS[h.k].did}.`}</span>} {d.last.in.length > 0 && <b>{d.last.in.length > 3 ? `${cap(num(d.last.in.length))} men are in.` : `${cap(d.last.in.map((id) => names(d.ids.indexOf(id))).join(' and '))} ${d.last.in.length > 1 || d.last.in[0] === s.playerId ? 'are' : 'is'} in.`}</b>}</>
         : <span>{room === 'people' ? 'They are called one part after another.' : 'They are asked one after another.'} Half of the {UNIT[g.asm]} and a man is in.</span>;
   const foe = d.next && s.people[d.ids[d.next.who]], hidden = d.in.filter((id) => !cands.some((i) => d.ids[i] === id)).length;
@@ -165,9 +166,9 @@ function Poll({ s, g }: { s: GameState; g: Petitio }) {
         <div class="or-tally cm-tally"><span>{PLACE[g.asm]}. For {OFFICES[s.player.candidacy!.office].name.toLowerCase()}: {num(seats)} {seats > 1 ? 'places' : 'place'}</span><span>{d.in.length} filled{hidden && d.in.length ? `, ${hidden} by ${hidden > 1 ? 'men' : 'a man'} not shown` : ''}. Half is {half} of {unitsOf(g)}</span></div>
         <Ground s={s} g={g} phone={phone} cands={cands} seen={seen} step={step} arm={busy && step === 0}>
           {(f) => <>
-            {cands.map((i, q) => { const c = k === 'pact' && i ? stroke(s, 'pact', i) : undefined, inn = d.in.includes(d.ids[i]) && !(step === 0 && d.last?.in.includes(d.ids[i]));
-              return <button key={d.ids[i]} type="button" class={`cm-cand${i ? '' : ' me'}${inn ? ' in' : ''}${c ? (c.why ? ' no' : ' can') : ''}`} disabled={!c || !!c.why || busy} onClick={() => doIt('pact', i)} style={{ left: pc100((f.cands[q] - f.slot / 2) / f.w), width: pc100(f.slot / f.w), top: pc100((f.deck - (c ? 100 * f.k : 0)) / f.h), height: pc100(((c ? 100 * f.k : 0) + (phone ? 40 : 46)) / f.h) }}>
-                <span class="cm-name"><b>{i ? bare(names(i), phone) : 'You'}</b><span>{seen[i]}{inn ? ', in' : g.ally === d.ids[i] ? ', with you' : ''}</span>{c && <em>{c.why ?? pct(c.p)}</em>}</span></button>; })}
+            {cands.map((i, q) => { const c = l?.aim === 'man' && i ? stroke(s, k!, i) : undefined, inn = d.in.includes(d.ids[i]) && !(step === 0 && d.last?.in.includes(d.ids[i]));
+              return <button key={d.ids[i]} type="button" class={`cm-cand${i ? '' : ' me'}${inn ? ' in' : ''}${c ? (c.why ? ' no' : ' can') : ''}`} disabled={!c || !!c.why || busy} onClick={() => doIt(k!, i)} style={{ left: pc100((f.cands[q] - f.slot / 2) / f.w), width: pc100(f.slot / f.w), top: pc100((f.deck - (c ? 100 * f.k : 0)) / f.h), height: pc100(((c ? 100 * f.k : 0) + (phone ? 40 : 46)) / f.h) }}>
+                <span class="cm-name"><b>{i ? bare(names(i), phone) : 'You'}</b><span>{seen[i]}{inn ? ', in' : g.ally === d.ids[i] ? ', with you' : ''}</span>{c && !(k === 'dirt' && c.why) && <em>{c.why ?? `${pct(c.p)}${k === 'dirt' ? ` −${c.gain}` : ''}`}</em>}</span></button>; })}
             {f.parts.map((p, i) => { const pos = d.order.indexOf(i), gone = pos < d.at, now = pos === d.at - 1, aim = l?.aim === 'part' ? stroke(s, k!, i) : undefined, his = !busy && d.next?.at === i ? d.next : undefined, was = d.v?.[i] ?? 0, n = list[i].n;
               return <button key={i} type="button" class={`cm-part${aim ? (aim.why ? ' no' : ' can') : ''}${gone ? ' gone' : ''}${i === next && !busy ? ' next' : ''}`} disabled={!aim || !!aim.why || busy} onClick={() => doIt(k!, i)} style={{ left: pc100((p.x - p.w / 2) / f.w), width: pc100(p.w / f.w), top: pc100((p.y - (phone ? 66 : 96)) / f.h), height: pc100((phone ? 146 : 232) / f.h), paddingTop: pc100((phone ? 70 : 104) / f.w) }}>
                 <span class="or-lab"><b>{list[i].name}</b>{gone && !(now && step === 0) ? <span class={`cm-was${was * 2 > n ? ' good' : ''}`}>{n === 1 ? (was ? 'named you' : 'not you') : `${was} of ${n}`}</span> : <span class="or-n">{n === 1 ? 'an omen' : gone ? 'voting' : lean(st[i], n)}</span>}
@@ -207,6 +208,7 @@ function promise(k: DayKind, l: ReturnType<typeof stroke>): string {
     case 'friends': return 'To which part?';
     case 'silver': return `To which part? About ${den(l.money!)}. If it is seen: dignitas −4.`;
     case 'pact': return 'With which man? Above, on the platform.';
+    case 'dirt': return 'Against which man? If they laugh: −2 for you. It is spent.';
     case 'word': return `${pct(l.p)}: +${l.gain} in every part to come; else −${l.gain / 2}.`;
     case 'omen': return `${pct(l.p)}: all is voted again; else dignitas −5. ${l.influence} influence.`;
     case 'nod': return `${pct(l.p)}: +${l.gain} with every man to come. ${l.influence} influence.`;

@@ -19,6 +19,7 @@ import { prepareFasti } from './fasti';
 import { OFFICES } from '../data/offices';
 import { pollYear, toPolls } from './romanYear';
 import { chance, clamp, rand, shuffle } from './rng';
+import { dirtW, spendHold } from './indicia';
 import { addOpinion, addYears, lawEnacted, player, seatsFor, shortName, stat } from './util';
 import * as fx from './effects';
 
@@ -144,16 +145,18 @@ export function askPact(s: GameState, id: string): boolean {
   g.ok = ok ? 1 : 0; g.last = ok ? `${shortName(p)} joins you: his men name you, and yours him.` : `${shortName(p)} will stand alone.`;
   return true;
 }
-export const blackenChance = (s: GameState): number => fx.checkChance(s, 'intrigue', 8);
+/** With something held on him by name it is no story: it is believed, and counts double (engine/indicia.ts, R729). */
+export const blackenChance = (s: GameState, id?: string): number => (id && dirtW(s, s.people[id]) ? 1 : fx.checkChance(s, 'intrigue', 8));
 export const blackenBar = (s: GameState, id: string): string | undefined => (petitio(s)!.ally === id ? 'He stands with you.' : (petitio(s)!.down[id] ?? 0) >= 2 ? 'Nobody listens to more.' : undefined);
 /** A story about a rival: if it is believed he sinks everywhere, and if not it is remembered who told it. */
 export function blacken(s: GameState, id: string): boolean {
   const g = petitio(s), p = s.people[id];
   if (!g || !p || barredNow(s) || blackenBar(s, id)) return false;
   s.player.actionsLeft--;
-  const ok = rand(s) < blackenChance(s);
+  const held = dirtW(s, p) > 0, ok = held || rand(s) < blackenChance(s);
+  if (held) spendHold(s, p);
   addOpinion(p, -10, 'You told stories about him');
-  if (ok) g.down[id] = (g.down[id] ?? 0) + 1; else fx.popularity(s, -3);
+  if (ok) g.down[id] = held ? 2 : (g.down[id] ?? 0) + 1; else fx.popularity(s, -3);
   g.ok = ok ? 1 : 0; g.last = ok ? `All Rome tells it of ${shortName(p)}.` : 'They know who began it. Popularity −3.';
   return true;
 }
@@ -291,7 +294,11 @@ export function callNext(s: GameState): boolean {
 
 // ————— his three strokes —————
 export interface Stroke { k: DayKind; p: number; gain: number; money?: number; influence?: number; why?: string; aim: 'part' | 'man' | 'all' }
-export const strokes = (g: Petitio, s: GameState): DayKind[] => ['friends', 'silver', 'word', ...(seatsOn(s) > 1 ? ['pact' as const] : []), ...(roomOf(g) === 'people' ? ['omen' as const] : s.princepsId && s.princepsId !== s.playerId ? ['nod' as const] : [])];
+/** The men on the ballot on whom he holds something; history's own men are past harming. */
+export const heldIn = (s: GameState, g: Petitio): number[] => (g.day?.ids ?? []).flatMap((id, i) => (i && !g.day!.pri[i] && dirtW(s, s.people[id]) ? [i] : []));
+export const strokes = (g: Petitio, s: GameState): DayKind[] => ['friends', 'silver', 'word', ...(seatsOn(s) > 1 ? ['pact' as const] : []), ...(roomOf(g) === 'people' ? ['omen' as const] : s.princepsId && s.princepsId !== s.playerId ? ['nod' as const] : []), ...(heldIn(s, g).length ? ['dirt' as const] : [])];
+/** What a thing held on a man takes from him on the day, by its weight; when it is not believed the crowd turns on you. */
+export const DIRT_DAY = [0, 5, 7, 9], DIRT_BACK = 2;
 /** One thing he can do before the next call, with its chance and its price; `at` a part, or a man of the ballot. */
 export function stroke(s: GameState, k: DayKind, at?: number): Stroke {
   const g = petitio(s)!, d = g.day!, pc = pcOf(s), none = d.over ? 'It is over.' : d.in.includes(s.playerId) ? 'You are in.' : d.left <= 0 ? 'You have done what you could.' : undefined;
@@ -304,6 +311,10 @@ export function stroke(s: GameState, k: DayKind, at?: number): Stroke {
     // a man who is nearly in needs nobody; one who falls behind is glad of a friend
     const ch = p ? clamp(0.45 + p.opinion / 140 + (stat(pc, 'intrigue') - 8) * 0.02 - (his / Math.max(1, halfOf(g))) * 0.35 + (d.at ? (d.n[0] >= his ? 0.12 : -0.05) : 0), 0.05, 0.9) : 0;
     return { k, aim: 'man', p: ch, gain: PACT_DAY, why: none ?? (g.ally ? 'You have joined one already.' : at === undefined ? undefined : !p || !at ? 'Not he.' : d.in.includes(p.id) ? 'He is in, and needs nobody.' : d.tried.includes(p.id) ? 'He has said no.' : undefined) };
+  }
+  if (k === 'dirt') {
+    const p = at ? s.people[d.ids[at]] : undefined, w = dirtW(s, p);
+    return { k, aim: 'man', p: p ? 0.6 + 0.1 * w : 0, gain: DIRT_DAY[w], why: none ?? (at === undefined ? undefined : !w ? 'You hold nothing on him.' : d.pri[at] ? 'His voters will not hear it.' : d.in.includes(p!.id) ? 'He is in already.' : undefined) };
   }
   if (k === 'omen') return { k, aim: 'all', p: clamp(0.6 + (stat(pc, 'learning') - 8) * 0.015, 0.45, 0.8), gain: 0, influence: OMEN_COST, why: none ?? (d.used.omen ? 'It has thundered once.' : !d.at ? 'Nobody has voted yet.' : d.at > OMEN_CALLS ? 'Too many have voted.' : s.player.influence < OMEN_COST ? `You need ${OMEN_COST} influence.` : undefined) };
   const pr = s.people[s.princepsId ?? ''];
@@ -326,6 +337,7 @@ export function strike(s: GameState, k: DayKind, at?: number): boolean {
   else if (k === 'word') d.d[0] += ok ? WORD : -WORD / 2;
   else if (k === 'nod') { if (ok) d.d[0] += NOD; }
   else if (k === 'pact') { const p = s.people[d.ids[at!]]; if (ok) { g.ally = p.id; d.d[0] += PACT_DAY; d.d[at!] += PACT_DAY; addOpinion(p, 8, 'You stood for office together'); if (d.next?.who === at) delete d.next; } else d.tried.push(p.id); }
+  else if (k === 'dirt') { const p = s.people[d.ids[at!]]; spendHold(s, p); addOpinion(p, -15, 'You brought it out on the day of the vote'); if (ok) d.d[at!] -= l.gain; else d.d[0] -= DIRT_BACK; }
   else if (ok) { s.flags.falseOmens = (s.flags.falseOmens ?? 0) + 1; Object.assign(d, { order: orderOf(s, g), at: 0, d: d.d.map(() => 0), n: d.n.map(() => 0), in: [], x: {}, v: {}, tale: [] }); delete d.next; delete d.last; }
   else { pc.dignitas = Math.max(0, pc.dignitas - 5); d.d[0] -= 1; }
   return true;
