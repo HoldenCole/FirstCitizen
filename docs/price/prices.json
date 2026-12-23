@@ -294,5 +294,42 @@
    "dear": 25,
    "too_dear": 31
   }
+ },
+ {
+  "build": "Cycle 6",
+  "note": "Moved by the steps the yardstick (Cycle 5) moved; raw average $18.67 against $15.50",
+  "casual": {
+   "pay": 14,
+   "buy_at_10": 59,
+   "buy_at_15": 34,
+   "buy_at_20": 16,
+   "refund": 21,
+   "too_cheap": 4,
+   "bargain": 8,
+   "dear": 15,
+   "too_dear": 20
+  },
+  "history": {
+   "pay": 22,
+   "buy_at_10": 93,
+   "buy_at_15": 76,
+   "buy_at_20": 51,
+   "refund": 5,
+   "too_cheap": 7,
+   "bargain": 14,
+   "dear": 26,
+   "too_dear": 34
+  },
+  "rpg": {
+   "pay": 25.5,
+   "buy_at_10": 96,
+   "buy_at_15": 87,
+   "buy_at_20": 71,
+   "refund": 4,
+   "too_cheap": 7,
+   "bargain": 17,
+   "dear": 29,
+   "too_dear": 36
+  }
  }
 ]

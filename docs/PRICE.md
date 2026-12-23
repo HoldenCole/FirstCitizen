@@ -21,6 +21,7 @@ The builds carry letters in a random order, and the raters are not told which is
 | Cycle 3 | $9.50 | $18.00 | $16.00 | **$14.50** | 69% | 43% | 21% | 17% |
 | Cycle 4 | $10.00 | $19.00 | $17.00 | **$15.33** | 72% | 47% | 23% | 16% |
 | Cycle 5 | $11.00 | $22.00 | $19.00 | **$17.33** | 76% | 52% | 31% | 13% |
+| Cycle 6 | $14.00 | $25.50 | $22.00 | **$20.50** | 83% | 66% | 46% | 10% |
 <!-- end -->
 
 ## Prices to measure against
@@ -29,13 +30,13 @@ US list prices, looked up on 23 December 2026: Citizen of Rome: Dynasty Ascendan
 
 Cycle 5 was tested beside cycle 4 again as a yardstick. This time the three gave cycle 4 $8, $21 and $18 (before: $10, $19 and $17), so their cycle 5 figures of $9, $24 and $20 (average $17.67) are moved by the same steps to $11, $22 and $19 (average $17.33) to stay on one scale. The version they played was cycle 5 after its bug fixes and before most of its improvements; those show in the next run.
 
-## What would raise it most (second run, on the cycle 5 version)
+Cycle 6 was tested beside cycles 5 and 4. The three gave cycle 6 $17, $20 and $19 (average $18.67), cycle 5 $14, $16.50 and $16 (average $15.50) and cycle 4 $12, $14 and $13 (average $13.00). Moved by the same steps as the yardstick, cycle 6 stands at $14, $25.50 and $22 (average $20.50) on the chart's scale. The gain, about $3.17, is the figure to trust; what one of them would pay on the day is the $18.67.
 
-The dollar figures are not asked for one by one any more; this is what each buyer named first.
+## What would raise it most (third run, on the cycle 6 version)
 
-- Casual: movement and sound in the first minute; half the text in the first hour, with the rest behind "more"; a big illustrated scene in the first five minutes; the detailed battles switched on from the start.
-- RPG player: real danger in the first two years, from a rival whose plan costs you something; journeys as three or four scenes; a wife, brothers and children with wishes of their own; the face, the date and what you did when an old choice comes back.
-- History reader: no scene that repeats from one life to the next; for each famous man scenes of his own and his true likeness; a note under every scene on what is attested and what is invented; friendships abroad that differ from people to people.
+- Casual: a real win and a real danger in the first half hour, that can be lost to the enemy house; full-window scenes for elections, deaths, trials and exile; livelier faces; fewer pages in the first year.
+- RPG player: family scenes that never repeat from one life to the next and fit the class of the house; one long story with an end inside the first two hours, with the enemy as a person one meets; choices that come back at the first election; time that passes when asked.
+- History reader: a picture of its own for each famous scene; sieges, trials and elections of several decisions that change on screen; a "what really happened" page after the great scenes; a learned proof-reading.
 
 ## Limits
 
