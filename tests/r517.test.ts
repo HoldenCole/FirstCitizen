@@ -72,9 +72,9 @@ describe('R517: his name abroad', () => {
     expect(s.player.houseHistory.at(-1)).toMatch(/: the Parthians and the Armenians mourned /);
   });
   it('the last screen shows it under "His name abroad"', () => {
-    const src = readFileSync('src/ui/App.tsx', 'utf8');
+    const src = readFileSync('src/ui/houseEnd.tsx', 'utf8'); // the last page has its own file since R588
     expect(src).toContain("import { abroadLegacy } from '../engine/famaExterna';");
-    expect(src).toMatch(/<b>His name abroad<\/b>/);
+    expect(src).toMatch(/<h3>His name abroad<\/h3>/);
   });
   it('a house that never met the world has no lines', () => {
     const s = bare();

@@ -93,6 +93,8 @@ export function moveFocus(dir: Dir): void {
 }
 function scroller(from: Element | null, box: HTMLElement): HTMLElement | undefined {
   for (let x = from; x && x !== document.body; x = x.parentElement) if (x instanceof HTMLElement && x.scrollHeight > x.clientHeight + 8 && /auto|scroll/.test(getComputedStyle(x).overflowY)) return x;
+  // the words of a full-screen scene scroll in a column of their own (ui/stage.tsx Words)
+  for (const words of box.querySelectorAll<HTMLElement>('.st-text, .st-does')) if (words.scrollHeight > words.clientHeight + 8 && /auto|scroll/.test(getComputedStyle(words).overflowY)) return words;
   return box === document.body ? document.querySelector<HTMLElement>('.ng-body, .main') ?? undefined : box;
 }
 /** scroll the page under the focus by a part of its height */

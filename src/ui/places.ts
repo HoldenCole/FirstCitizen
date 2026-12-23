@@ -3,10 +3,12 @@
 // the year, and where the save says the man is (engine/place.ts). What an event says of its place counts first; the man's
 // whereabouts decide what of it can be true (there is no Forum in Spain); and each kind of place has its own fallback.
 import type { GameState } from '../engine/types';
+import { airOf } from '../engine/sceneAir';
 import { placeOf, scenePlace, type Place, type PlaceKind } from '../engine/place';
 import { hasHeld, isPrinceps, player, rankOf } from '../engine/util';
 import type { PageView, Season } from './pageArt';
 import type { Land, PlaceId, PlaceView } from './placeArt';
+import { INDOORS } from './placeArt';
 import { SIGNS } from './vignettes';
 
 export const SEASONS: Season[] = ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'];
@@ -291,8 +293,10 @@ export function canStand(s: GameState, e: Told, p: PlaceId, v: PlaceView): boole
 }
 /** What stands at the head of an event: the place, its country, its season and its hour. */
 export function sceneOf(s: GameState, e: Told): PlaceView {
-  const pe = s.pending[0], at = scenePlace(s, e.id, pe?.eventId === e.id ? pe.ctx : {}), place = placeFor(s, e, at);
-  return view(s, place, landOf(at), NIGHT.test(e.title) || NIGHT.test(strip(e.text).slice(0, BY_DAY.has(place) ? 80 : 220)));
+  const pe = s.pending[0], at = scenePlace(s, e.id, pe?.eventId === e.id ? pe.ctx : {}), said = airOf(e.id, e.text);
+  const first = placeFor(s, e, at), place: PlaceId = said.room === 'basilica' && first === 'court' ? 'basilica' : first;
+  const v = view(s, place, landOf(at), NIGHT.test(e.title) || NIGHT.test(strip(e.text).slice(0, BY_DAY.has(place) ? 80 : 220)));
+  return said.weather && !INDOORS.has(place) ? { ...v, air: said.weather } : v;
 }
 /** Where he is, for the head of the page while he is away from his house: none at Rome, where each page has its own strip. */
 export function awayScene(s: GameState): PlaceView | undefined {

@@ -12,7 +12,7 @@ const soldier = (v: StageView, o: Partial<F.Look> = {}) => (): string => F.warri
 const small = (v: StageView): boolean => !!v.look.boy;
 /** Himself: a man in a cloak or a toga, or the boy, who comes up to other men's belts. */
 const you = (v: StageView, c: Cast, x: number, y: number, k: number, o: { cloak?: boolean; arm?: 'fold' | 'down' | 'out' | 'up'; flip?: boolean } = {}): string =>
-  c.put(`you${o.arm ?? 'fold'}`, () => F.citizen({ cloth: o.cloak ? 'red' : 'toga', border: !o.cloak, arm: o.arm ?? 'fold' }), x, y, small(v) ? k * 0.66 : k, o.flip);
+  c.mine(`you${o.arm ?? 'fold'}`, (own, d) => F.citizen({ cloth: o.cloak ? 'red' : 'toga', border: !o.cloak, arm: o.arm ?? 'fold', ...(o.cloak ? {} : d), ...own }), x, y, small(v) ? k * 0.66 : k, o.flip);
 const fire = (x: number, y: number, k: number): string => shine(x, y - 16 * k, 20 * k, 52 * k) + line(`M ${n(x - 18 * k)} ${n(y)} L ${n(x + 16 * k)} ${n(y - 7 * k)} M ${n(x + 18 * k)} ${n(y)} L ${n(x - 16 * k)} ${n(y - 7 * k)}`, 4 * k)
   + drawn(`M ${n(x - 11 * k)} ${n(y - 4 * k)} C ${n(x - 18 * k)} ${n(y - 20 * k)} ${n(x - 4 * k)} ${n(y - 24 * k)} ${n(x - 3 * k)} ${n(y - 40 * k)} C ${n(x + 6 * k)} ${n(y - 30 * k)} ${n(x + 5 * k)} ${n(y - 24 * k)} ${n(x + 10 * k)} ${n(y - 28 * k)} C ${n(x + 18 * k)} ${n(y - 14 * k)} ${n(x + 14 * k)} ${n(y - 6 * k)} ${n(x + 9 * k)} ${n(y - 3 * k)} Z`, 'lamp', 1.1);
 const lampStand = (x: number, y: number, h = 150): string => shine(x, y - h - 12, 20, 58) + line(`M ${x} ${y} V ${y - h} M ${x - 15} ${y + 2} L ${x} ${y - 12} L ${x + 15} ${y + 2} M ${x - 12} ${y - h} H ${x + 12}`, 5) + line(`M ${x} ${y} V ${y - h}`, 2.2, 1, 'gold') + drawn(`M ${x} ${y - h - 4} c -9 -10 -2 -17 0 -26 c 2 9 9 16 0 26 Z`, 'lamp', 1);
@@ -45,7 +45,7 @@ function camp(v: StageView, c: Cast): string {
   o += drawn(rect(742, 498, 128, 12), 'roof', 1.6) + line('M 752 510 L 852 574 M 860 510 L 760 574', 5) + line('M 752 510 L 852 574 M 860 510 L 760 574', 2, 1, 'roof') + drawn('M 758 498 C 758 484 794 484 794 498 Z', 'sand', 1.3) + drawn('M 812 498 L 818 482 H 852 L 858 498 Z', 'marble', 1.3) + (alone ? `<circle cx="835" cy="481" r="7" fill="none" stroke="var(--ts-gold)" stroke-width="3.4"/>` : '');
   if (!alone && !letters) for (let i = 0; i < 6; i++) o += c.put(`sen${i % 3}`, () => F.citizen({ border: true, arm: (['down', 'fold', 'down'] as const)[i % 3], head: i % 3 === 1 ? 'bald' : 'bare', beard: v.look.year > 117 && i % 3 === 0 }), 992 + i * 46, 556 + (i % 2) * 22, 1.32, true);
   return o + you(v, c, 690, 592, 1.62, { cloak: true }) + (alone ? c.put('trib', () => F.warrior({ ...men(v), helm: 'hair', shield: 'none', arm: 'none', cloak: 'toga2', stride: 0.3 }), 918, 588, 1.52, true)
-    : c.put('spk', () => F.citizen({ border: !letters, cloth: letters ? 'edge' : 'toga', arm: 'carry', head: 'bald' }), 918, 588, 1.52, true));
+    : c.must('spk', () => F.citizen({ border: !letters, cloth: letters ? 'edge' : 'toga', arm: 'carry', head: 'bald' }), 918, 588, 1.52, true));
 }
 
 /** The gate: a stall of oil on the line, the consuls under the arch, the legions behind. */
@@ -95,7 +95,7 @@ function beatenMan(v: StageView, c: Cast): string {
   let o = room(c) + doorway(716, 168) + lampStand(400, 480, 140) + lampStand(1200, 480, 140);
   for (const [x, f] of [[420, false], [512, false], [606, false], [994, true], [1088, true], [1180, true]] as [number, boolean][]) o += c.put('gd', soldier(v), x, 486 + (x % 3) * 8, 1.32, f);
   const k = v.look.children === -1 ? 1.1 : 1.5;
-  o += drawn('M 690 536 C 740 520 860 520 910 536 C 860 552 740 552 690 536 Z', 'shade', 0.6) + c.put('foe', () => F.citizen({ cloth: 'edge', arm: 'down' }), 800, 540, k, true);
+  o += drawn('M 690 536 C 740 520 860 520 910 536 C 860 552 740 552 690 536 Z', 'shade', 0.6) + c.must('foe', () => F.citizen({ cloth: 'edge', arm: 'down' }), 800, 540, k, true);
   if (k < 1.5) o += c.put('dog', () => limbDog(), 858, 542, 1.1);
   return o + you(v, c, 610, 604, 1.72, { cloak: true }) + c.put('cen', () => F.warrior({ ...men(v), helm: 'hair', shield: 'none', arm: 'none', cloak: 'red', stride: 0.2 }), 1010, 604, 1.6, true) + crowdFront(c, 660, 1.4, 90, 1180, W, 9) + crowdFront(c, 660, 1.4, 90, -20, 440, 5);
 }
@@ -116,13 +116,13 @@ function guards(v: StageView, c: Cast): string {
 function council(v: StageView, c: Cast): string {
   let o = room(c) + lampStand(420, 480, 140) + lampStand(1180, 480, 140) + drawn('M 716 452 V 196 C 716 160 884 160 884 196 V 452 Z', 'red', 1.8) + drawn('M 730 440 V 204 C 730 178 870 178 870 204 V 440 Z', 'gold', 1.4) + hatch('M 730 440 V 204 C 730 178 870 178 870 204 V 440 Z', 'v', 0.6);
   const paper = v.look.act === 'puer_signa'; // there he sits in it himself, and signs
-  o += c.put('sat', () => F.seated({ cloth: 'toga', border: true }), 792, 470, paper ? 1.04 : 1.46);
+  o += paper ? c.mine('sat', (own, d) => F.seated({ cloth: 'toga', border: true, ...d, ...own }), 792, 470, 1.04, false, [800, 562, 1.4]) : c.must('sat', () => F.seated({ cloth: 'toga', border: true }), 792, 470, 1.46);
   o += drawn(poly([480, 486], [1120, 486], [1190, 540], [410, 540]), 'roof', 1.8) + drawn(rect(410, 540, 780, 16), 'edge', 1.6) + line('M 440 556 V 604 M 1160 556 V 604', 9) + drawn(`${poly([600, 500], [664, 496], [672, 516], [604, 520])} ${poly([930, 500], [990, 506], [982, 524], [922, 516])}`, 'marble', 1.3) + (paper ? drawn(poly([772, 498], [832, 498], [838, 526], [770, 526]), 'marble', 1.3) + line('M 784 507 H 822 M 784 516 H 806', 1.4) : `<circle cx="800" cy="512" r="13" fill="none" stroke="var(--ts-gold)" stroke-width="4"/>` + line('M 813 512 H 846 M 834 512 v 9 M 843 512 v 9', 4, 1, 'gold'));
   for (const [x, f, i] of [[520, false, 0], [604, false, 1], [992, true, 2], [1076, true, 0]] as [number, boolean, number][]) o += c.put(`old${i}`, () => F.citizen({ border: true, arm: (['fold', 'down', 'fold'] as const)[i], head: i === 1 ? 'bare' : 'bald', beard: v.look.year > 117 && i === 2 }), x, 480, 1.24, f);
   return o + (paper ? '' : you(v, c, 690, 612, 1.7, { arm: 'down' })) + c.put('reg', () => (v.look.woman ? F.woman({ arm: 'fold' }) : F.citizen({ border: true, arm: 'fold' })), 940, 610, 1.6, true);
 }
 /** The boy in the Senate: a chair, and a box under his feet. */
-const boySits = (v: StageView, c: Cast): string => curia(v, c, 'full') + drawn('M 742 560 V 420 C 742 396 858 396 858 420 V 560 H 842 V 510 H 758 V 560 Z', 'gold', 1.8) + c.put('boyseat', () => F.seated({ border: true }), 792, 548, 1.24) + drawn(rect(796, 546, 56, 34), 'roof', 1.6) + line('M 796 558 H 852 M 822 550 v 10', 1.6);
+const boySits = (v: StageView, c: Cast): string => curia(v, c, 'full') + drawn('M 742 560 V 420 C 742 396 858 396 858 420 V 560 H 842 V 510 H 758 V 560 Z', 'gold', 1.8) + c.mine('boyseat', (own, d) => F.seated({ border: true, ...d, ...own }), 792, 548, 1.24, false, [820, 584, 1.4]) + drawn(rect(796, 546, 56, 34), 'roof', 1.6) + line('M 796 558 H 852 M 822 550 v 10', 1.6);
 
 export function thronePlate(v: StageView, c: Cast): string {
   switch (v.look.set) {

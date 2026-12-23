@@ -33,19 +33,24 @@ import { isWall, rankTitle } from './soldier';
 import { courtKind, JURIES_FROM } from './bench';
 import { clamp } from './rng';
 import { staffDay } from './staffDay';
+import { airOf, keepAir, keptAir, type Weather } from './sceneAir';
 import { raceLook, standing, type RaceLook } from './raceState';
 import { dayOf, fieldOf, folkOf, generalOf, hotLand, type Folk, type Moment, type Sky } from './stageField';
-import { houseHasMasks, player, shortName, yearLabel } from './util';
+import { fullName, houseHasMasks, player, shortName, yearLabel } from './util';
 
 type Ctx = Record<string, string | number>;
-export type StageKind = 'race' | 'battle' | 'trial' | 'election' | 'triumph' | 'funeral' | 'honour' | 'throne';
+export type StageKind = 'race' | 'battle' | 'trial' | 'election' | 'triumph' | 'funeral' | 'honour' | 'throne' | 'death';
 /** who the enemy is, to look at */
 export type FoeLook = 'tribes' | 'dacians' | 'riders' | 'mailed' | 'pikes' | 'punic' | 'romans' | 'hillmen' | 'slaves';
 export type BattleGround = Ground | 'walls' | 'pass' | 'lake' | 'desert' | 'marsh' | 'sea' | 'rampart';
 /** where a trial is held: a court of the Forum, the emperor's audience hall, the Senate house */
 export type StageSet = 'forum' | 'hall' | 'curia' | 'campus' | 'night' | 'house' | 'road' | 'capitol' | 'treasury' | 'parade' | 'gate' | 'trophy' | 'retreat' | 'wedding' | 'eve'
   // the way to the throne (R554): the field at night, a camp by day, the line at which the city begins, a room of the palace, the beaten man, the Guard, the council's table
-  | 'field' | 'camp' | 'city' | 'chamber' | 'fallen' | 'guards' | 'council';
+  | 'field' | 'camp' | 'city' | 'chamber' | 'fallen' | 'guards' | 'council'
+  // his own end (R588): the bed, and the house to which the news of a sudden death is brought
+  | 'bed' | 'news'
+  // the hall of a house with no one left (ui/houseEnd.tsx)
+  | 'end';
 
 /** What an event may ask for. */
 export interface StageAsk {
@@ -80,11 +85,24 @@ export interface StageView {
   poll?: { phase: 'count' | 'won' | 'near' | 'rout'; mine: number; his: number; was: [number, number] };
   /** what the tide is counted in, and how it stands in words */
   unit: 'line' | 'votes' | 'mind' | 'crowd' | 'none'; groups: TideGroup[]; says: string;
+  /** the player as he looks (ui/stageMe.ts) */
+  me?: MeLook;
   /** a race: who runs where, and which is yours (engine/raceState.ts) */
   race?: RaceLook;
   look: { ground: BattleGround; foe: FoeLook; age: Age; set: StageSet; rite: 'noble' | 'plain' | 'christian'; winter: boolean; elephants: boolean; horse: boolean; woman: boolean; burns: boolean; year: number; sky?: Sky; folk?: Folk; dry?: boolean;
-    /** those of his own who stand by, on the day he enters office */ wife?: boolean; mother?: boolean; children?: number; /** he is a boy still (engine/puerAugustus.ts) */ boy?: boolean; /** the scene, where one place serves several (ui/throneArt.ts) */ act?: string; /** an office: whose day it is */ office?: string };
+    /** those of his own who stand by, on the day he enters office */ wife?: boolean; mother?: boolean; children?: number; /** he is a boy still (engine/puerAugustus.ts) */ boy?: boolean; /** the scene, where one place serves several (ui/throneArt.ts) */ act?: string; /** an office: whose day it is */ office?: string;
+    /** what the words say of the sky, and a court that has gone under a roof (engine/sceneAir.ts) */ air?: Weather; room?: 'basilica';
+    /** after dark, in a room */ night?: boolean;
+    /** how many heads the house had, for the faces on its wall */ heads?: number;
+    /** who stands at the bed of the dying head of the house, as the text names them */ at?: BedFigure[] };
 }
+
+/** How the man of the game looks, for the figure that stands for him: filled in by the window (ui/stageMe.ts). Colours are
+ *  three numbers from 0 to 255. */
+export interface MeLook { hair: string; beard: string; skin: number[]; hairRgb: number[]; beardRgb: number[]; /** what he may wear: a plain toga, a senator's stripe, the purple border of the great offices, an emperor's dress */ rank: 'plain' | 'stripe' | 'border' | 'picta'; /** not yet fourteen: drawn small */ child?: boolean; /** his wife's colours */ wife?: { skin: number[]; hairRgb: number[] } }
+
+/** one of those at the bed: what he is to the dying man, so far as it can be drawn */
+export type BedFigure = 'wife' | 'son' | 'daughter' | 'boy' | 'girl' | 'physician' | 'freedman' | 'friend' | 'slave';
 
 const warById = (s: GameState, id: unknown) => s.world.wars.find((w) => w.id === String(id ?? ''));
 const warIn = (s: GameState, prov?: string) => s.world.wars.find((w) => w.province === prov);
@@ -113,7 +131,7 @@ const STEPS: Record<string, [StageKind, number, number]> = {
   election_eve: ['election', 1, 3], senate_eve: ['election', 1, 2], polling_day: ['election', 2, 3], polling_baskets: ['election', 2, 3],
   election_won: ['election', 3, 3], election_lost: ['election', 3, 3],
   triumph: ['triumph', 3, 3], ovation: ['triumph', 1, 1],
-  death_in_family: ['funeral', 2, 2], succession: ['funeral', 2, 2], rival_funeral: ['funeral', 2, 2], tiro_funeral: ['funeral', 2, 2], mask_funeral: ['funeral', 1, 1], child_eulogy: ['funeral', 1, 1],
+  death_in_family: ['funeral', 2, 2], succession: ['funeral', 2, 2], rival_funeral: ['funeral', 2, 2], tiro_funeral: ['funeral', 2, 2], mors_lectus: ['death', 1, 1], mors_subita: ['death', 1, 1], mask_funeral: ['funeral', 1, 1], child_eulogy: ['funeral', 1, 1],
 };
 /** Chapters of the great wars that are not a day of battle: a treaty, a mutiny, a trial of discipline. They keep their window. */
 const NO_BATTLE = new Set(['discipline', 'gold', 'bocchus', 'respite', 'vespers', 'dardanus', 'mutiny', 'delay', 'asculum', 'citizenship', 'decimation', 'fawn', 'perperna', 'bridge', 'armenia']);
@@ -202,6 +220,7 @@ export function stageView(s: GameState, pe: PendingEvent): StageView | undefined
   else if (kind === 'trial') trialView(s, c, main, v);
   else if (kind === 'election') electionView(s, c, main, v);
   else if (kind === 'triumph') triumphView(s, main, v);
+  else if (kind === 'death') deathView(s, c, id, v);
   else if (kind === 'race') { v.unit = 'none'; v.race = raceLook(c, id); }
   else if (kind === 'honour' || kind === 'throne') { honourView(s, c, v, kind === 'throne', ask); if (kind === 'throne') v.look.act = id; }
   else funeralView(s, c, main, v, id === 'stage_atrium' || id === 'stage_heir');
@@ -217,14 +236,33 @@ export function stageView(s: GameState, pe: PendingEvent): StageView | undefined
   if (ask.folk) v.look.folk = ask.folk;
   if (ask.elephants !== undefined) v.look.elephants = ask.elephants;
   if (kind === 'battle') v.moment = ask.moment ?? momentOf(id, v);
+  if (!NO_AIR.has(kind)) {
+    // the picture obeys the words: rain is rain in both, and a court driven indoors is drawn indoors
+    const said = textOf(s, pe), air = v.step > 1 && !said.weather ? { ...keptAir(s, kind), ...said } : said;
+    if (air.weather) v.look.air = air.weather;
+    if (air.room) v.look.room = air.room;
+  }
+  if (BY_LAMP.has(id)) v.look.night = true;
   v.tide = clamp(v.tide, 0.04, 0.96);
-  v.says = kind === 'honour' || kind === 'throne' ? '' : v.look.set === 'house' && kind === 'funeral' ? WAKE[fifth(v.tide)] : sayOf(kind, v.unit, v.tide, v.moment, v.look.ground === 'walls');
+  v.says = kind === 'honour' || kind === 'throne' || kind === 'death' ? '' : v.look.set === 'house' && kind === 'funeral' ? WAKE[fifth(v.tide)] : sayOf(kind, v.unit, v.tide, v.moment, v.look.ground === 'walls');
   if (kind === 'election' && id !== 'election_won' && id !== 'election_lost') v.says = v.unit === 'none' ? '' : EVE[fifth(v.tide)];
   if (v.race) v.says = standing(c, v.race.over);
   // the scene is seen when the month has turned; it is headed with the month in which it happened
   const on = (kind === 'battle' ? dayOf(c, id) : id === 'discessio' ? { year: Number(c.yr), month: Number(c.mo) } : kind === 'election' ? voteOf(s, id) : undefined) ?? s;
   v.place = `${v.place}, ${monthsFor(on.year)[on.month] ?? MONTHS[on.month]} ${yearLabel(on.year)}`;
   return v;
+}
+
+/** A battle has its sky from the histories (engine/stageField.ts), a race and a death none that is seen. */
+const NO_AIR: ReadonlySet<StageKind> = new Set<StageKind>(['battle', 'race', 'death']);
+/** What the words of a scene say of its weather. A scene whose words cannot be told yet says nothing. */
+function textOf(s: GameState, pe: PendingEvent): ReturnType<typeof airOf> {
+  try { const ev = EVENTS[pe.eventId]; return airOf(pe.eventId, `${ev.title(s, pe.ctx)}. ${ev.text(s, pe.ctx)}`); } catch { return {}; }
+}
+/** Kept for the steps that follow (engine/stageBeats.ts openStages). */
+export function holdAir(s: GameState): void {
+  const pe = s.pending[0], ask = stageAsk(s, pe);
+  if (pe && ask && !NO_AIR.has(ask.kind)) keepAir(s, ask.kind, stageView(s, pe)?.step ?? 1, textOf(s, pe));
 }
 
 /** The poll was held in the month before its result is told. */
@@ -240,6 +278,10 @@ function momentOf(id: string, v: StageView): Moment {
   return id === 'stage_shock' || (/^clades_/.test(id) && v.step === 1) || (v.of > 1 && v.step < v.of) || /ambush|skirmish/.test(id) ? 'shock' : 'press';
 }
 
+/** ...and the last act of two great defeats is told after dark, though the day was dust and sun. */
+/** The scenes in a room that their words set after dark: only the lamps light them. */
+const BY_LAMP = new Set(['stage_heir', 'purple_passes', 'palat_night', 'puer_night']);
+const NIGHTS = new Set(['clades_cannae_3', 'clades_carrhae_3']);
 function battleView(s: GameState, c: Ctx, id: string, v: StageView, ask: StageAsk): void {
   const war = warOfScene(s, c), cmd = s.player.command, edge = Number(c.edge ?? 0) / 100;
   const hist = HIST_BY_ID[String(c.hw ?? war?.hist ?? '')];
@@ -267,7 +309,8 @@ function battleView(s: GameState, c: Ctx, id: string, v: StageView, ask: StageAs
   v.look.elephants = !!field?.elephants || (!!cmd?.battle && (/beasts|elephants/.test(String(c.v ?? '')) || (id === 'battle_crisis' && /^pikes_beasts/.test(s.sflags.battleDeploySeen ?? ''))));
   v.look.folk = field?.folk ?? (/^clades_varus/.test(id) ? 'germans' : folkOf(name));
   v.look.dry = field?.dry ?? (hot || undefined);
-  v.look.sky = field?.sky ?? (v.look.ground === 'desert' ? 'dust' : v.look.winter && !hot && v.look.ground !== 'walls' && v.look.ground !== 'rampart' && !/^hispania|^sardinia|^sicilia|^italia$/.test(prov ?? '') ? 'snow' : 'clear');
+  // (a day of the histories is seen where it was fought, and not under the sky of the man's own province)
+  v.look.sky = NIGHTS.has(id) ? 'night' : field?.sky ?? (/^hg_/.test(id) ? 'clear' : v.look.ground === 'desert' ? 'dust' : v.look.winter && !hot && v.look.ground !== 'walls' && v.look.ground !== 'rampart' && !/^hispania|^sardinia|^sicilia|^italia$/.test(prov ?? '') ? 'snow' : 'clear');
   const arc = EVENTS[id]?.arc;
   if (/^clades_/.test(id)) v.tide = [0.42, 0.26, 0.14][(arc?.stage ?? 1) - 1] ?? 0.2;
   else if (id === 'capt_rout') v.tide = 0.1;
@@ -315,8 +358,10 @@ function electionView(s: GameState, c: Ctx, id: string, v: StageView): void {
   const night = s.player.lastElection, done = id === 'election_won' || id === 'election_lost';
   const office = String(c.office ?? s.player.candidacy?.office ?? night?.office ?? 'quaestor'), curia = senateChooses(s);
   v.unit = 'votes';
-  v.look.set = curia ? 'curia' : id === 'election_eve' ? 'night' : 'campus';
-  v.place = curia ? 'The Senate house' : id === 'election_eve' ? 'Rome' : 'The Campus Martius';
+  // the night before either vote is a street in the dark; no wall asks a senator for his vote, so there is no notice on it then
+  v.look.set = id === 'election_eve' || id === 'senate_eve' ? 'night' : curia ? 'curia' : 'campus';
+  if (id === 'senate_eve') v.look.act = 'consulars';
+  v.place = v.look.set === 'night' ? 'Rome' : curia ? 'The Senate house' : 'The Campus Martius';
   v.title = `For ${OFFICES[office]?.name ?? 'office'}`;
   if (curia && !done) v.of = 2;
   if (curia && done) { v.step = 2; v.of = 2; }
@@ -384,6 +429,28 @@ function funeralView(s: GameState, c: Ctx, id: string, v: StageView, home: boole
   else v.against = String(c.name ?? c.deceased ?? 'The dead');
   if (alive(s, c.heir)) v.us.push({ id: String(c.heir), role: 'the heir' });
 }
+/** His own end. Another man is head of the house by now: the scene is the dead man's still, and shows him and not the heir. */
+function deathView(s: GameState, c: Ctx, id: string, v: StageView): void {
+  const dead: Person | undefined = s.people[String(c.deadId ?? '')] ?? Object.values(s.people).filter((p) => !p.alive && fullName(p) === String(c.deceased)).sort((a, b) => (b.deathYear ?? -9999) - (a.deathYear ?? -9999))[0], bed = id === 'mors_lectus';
+  v.unit = 'none'; v.of = 1; v.step = 1; v.title = '';
+  v.us = dead ? [{ id: dead.id, role: bed ? '' : `died at ${c.age}` }] : [];
+  if (alive(s, c.heirId)) v.them = [{ id: String(c.heirId), role: 'the heir' }];
+  v.look.set = bed ? 'bed' : 'news';
+  v.look.rite = isChristian(s) ? 'christian' : houseHasMasks(s) && /Rome/.test(String(c.where)) ? 'noble' : 'plain';
+  if (bed) v.look.at = atBed(s, String(c.at ?? ''), !!c.slaveName);
+  const where = String(c.where ?? '');
+  v.look.act = /camp/.test(where) ? 'camp' : bed && !/in his house in Rome/.test(where) ? 'away' : undefined; // the masks of his fathers hang at Rome
+  v.place = !bed ? 'The house' : /in his house in Rome/.test(where) ? 'Your house in Rome' : cap(where.replace(/^in (?=[A-Z])/, '').replace(/^in camp/, 'the camp').replace(/^in exile/, 'exile') || 'Rome');
+}
+/** Those whom the text names at the bed, in its order. */
+function atBed(s: GameState, at: string, slave: boolean): BedFigure[] {
+  const out: BedFigure[] = [], young = (name: string) => Object.values(s.people).some((p) => p.alive && shortName(p) === name && s.year - p.birthYear < 14);
+  for (const m of at.matchAll(/(?:his|her) (wife|[a-z -]*?(?:daughter|niece|sister|mother|son|nephew|brother|cousin|uncle|father|heir|friend)[a-z -]*?) ([A-Z][^,]*?)(?:, (\d+))?(?=,| and |$)|(the physician)|(his freedman)/g)) {
+    if (m[4]) out.push('physician'); else if (m[5]) out.push('freedman');
+    else { const f = /daughter|niece|sister|mother/.test(m[1]); out.push(m[1] === 'wife' ? 'wife' : m[1] === 'friend' ? 'friend' : (m[3] ? Number(m[3]) < 14 : young(m[2])) ? (f ? 'girl' : 'boy') : f ? 'daughter' : 'son'); }
+  }
+  return slave ? [...out, 'slave'] : out;
+}
 /** the kinsman a mourning names (death_in_family carries his name, not his id) */
 function named(s: GameState, name: string): Person | undefined {
   return name ? Object.values(s.people).find((p) => !p.alive && p.deathYear !== undefined && Math.abs(p.deathYear - s.year) <= 1 && (shortName(p) === name || p.praenomen === name)) : undefined;
@@ -418,7 +485,7 @@ export function stageEnd(s: GameState, v: StageView, pe: PendingEvent, was: Reco
   else if (v.kind !== 'election') tide = clamp(v.tide + (now.pop - was.pop) / 40, 0.06, 0.95);
   const moment: Moment | undefined = v.kind !== 'battle' ? undefined : won === 'won' ? 'won' : won === 'lost' ? 'lost' : v.look.set === 'eve' ? 'before' : v.moment === 'before' || v.moment === 'hidden' ? 'shock' : v.moment;
   const view: StageView = { ...v, tide, moment, groups: v.kind === 'trial' ? v.groups.map((g) => ({ ...g, yours: Math.round(g.n * tide) })) : v.groups };
-  view.says = v.race || (v.kind === 'election' && v.unit === 'none') ? v.says : v.kind === 'throne' || v.kind === 'honour' ? '' : sayOf(v.kind, v.unit, tide, moment, v.look.ground === 'walls');
+  view.says = v.race || (v.kind === 'election' && v.unit === 'none') ? v.says : v.kind === 'throne' || v.kind === 'honour' || v.kind === 'death' ? '' : sayOf(v.kind, v.unit, tide, moment, v.look.ground === 'walls');
   return { view, won };
 }
 /** Whether the scene now first in the queue carries on the one just answered. */

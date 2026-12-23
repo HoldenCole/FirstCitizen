@@ -30,10 +30,13 @@ function sides(v: StageView, c: Cast): string {
   for (let i = 0; i < p.his; i++) put(i, true, p.was[1]);
   return out.sort((a, b) => a[0] - b[0]).map((x) => x[1]).join('');
 }
-const you = (c: Cast, x: number, y: number, k: number, arm: 'up' | 'fold' | 'down' = 'fold', flip = false): string => c.put(`you${arm}`, () => F.citizen({ arm, cloth: 'toga' }), x, y, k, flip);
+const you = (c: Cast, x: number, y: number, k: number, arm: 'up' | 'fold' | 'down' = 'fold', flip = false): string => c.mine(`you${arm}`, (own, d) => F.citizen({ arm, cloth: 'toga', ...d, ...own }), x, y, k, flip);
+/** a commander in his red cloak: he, on the day of a parade or a peace */
+const general = (c: Cast, man: F.Look, x: number, y: number, k: number, stride: number, flip = false): string => c.mine('you', (own) => F.warrior({ ...man, helm: 'hair', shield: 'none', arm: 'none', coat: 'scale', cloak: 'red', stride, ...own }), x, y, k, flip);
 
 /** The count, on the Campus or on the floor of the House. */
 function count(v: StageView, c: Cast): string {
+  c.box(500, 340, 1100, 600);
   if (v.look.set === 'curia') return `${curia(v, c, true)}${sides(v, c)}${you(c, 800, 606, 1.6)}`;
   return `${pens(c, 3)}${sides(v, c)}${you(c, 800, 612, 1.62)}`;
 }
@@ -41,7 +44,9 @@ function count(v: StageView, c: Cast): string {
 function shoulders(c: Cast, x: number, y: number, k: number, who: string): string {
   let o = '';
   for (const d of [-46, 40]) o += c.put('bearup', () => F.citizen({ arm: 'up', cloth: 'toga2' }), x + d * k * 0.7, y - 12 * k, k * 0.96, d > 0);
-  o += c.put(who, () => F.seated({ arm: 'out', cloth: 'toga' }), x - 6 * k, y - 78 * k, k * 1.08);
+  // he sits high: the line under him is under those who carry him
+  o += who === 'hero' ? c.mine('hero', (own, d) => F.seated({ arm: 'out', cloth: 'toga', ...d, ...own }), x - 6 * k, y - 78 * k, k * 1.08, false, [x, y + 2, k * 2]) : c.must(who, () => F.seated({ arm: 'out', cloth: 'toga' }), x - 6 * k, y - 78 * k, k * 1.08);
+  c.box(x - 70 * k, y - 60 * k, x + 70 * k, y + 6 * k);
   for (const d of [-38, 38]) o += c.put('bearfront', () => F.citizen({ arm: 'carry', cloth: 'toga' }), x + d * k, y, k, d > 0);
   return o;
 }
@@ -85,7 +90,7 @@ function capitol(v: StageView, c: Cast): string {
   } else {
     o += c.put('slave', () => F.warrior({ helm: 'hair', shield: 'none', tunic: 'edge', arm: 'none', stride: 0.3, beard: true }), 890, 560, 1.4, true) + drawn('M 862 418 C 866 396 890 396 896 418 Z', 'marble', 1.5);
   }
-  o += c.put('you', () => F.citizen({ arm: 'out', border: true, cloth: 'toga' }), 760, 566, 1.72);
+  o += c.mine('you', (own, d) => F.citizen({ arm: 'out', border: true, cloth: 'toga', ...d, ...own }), 760, 566, 1.72); if (ox) c.box(828, 300, 1090, 570);
   o += c.put('col', () => F.citizen({ arm: 'fold', border: true }), 680, 556, 1.56);
   return o + kin(v, c, 1202, 576, 1.4) + crowdFront(c, 660, 1.5, 72, -20, 600, 5) + crowdFront(c, 660, 1.5, 72, 1110, W, 12);
 }
@@ -93,7 +98,7 @@ function capitol(v: StageView, c: Cast): string {
 function kin(v: StageView, c: Cast, x: number, y: number, k: number): string {
   const l = v.look; let o = '';
   if (l.mother) o += c.put('mother', () => F.woman({ cloth: 'edge', head: 'veil' }), x + 62, y - 6, k * 0.94, true);
-  if (l.wife) o += c.put('wife', () => F.woman({ cloth: 'roof', head: 'long' }), x, y, k, true);
+  if (l.wife) o += c.wife('wife', () => F.woman({ cloth: 'roof', head: 'long' }), x, y, k, true);
   for (let i = 0; i < (l.children ?? 0); i++) o += c.put(`kid${i}`, () => F.warrior({ helm: 'hair', shield: 'none', tunic: i % 2 ? 'toga2' : 'toga', arm: 'none', stride: 0.4 }), x - 46 - i * 34, y + 10, k * (0.74 - i * 0.09), true);
   return o;
 }
@@ -105,7 +110,8 @@ function tribunal(v: StageView, c: Cast): string {
   for (let i = 0; i < 60; i++) { const x = 20 + i * 27 + r() * 10, id = i % 5; o += c.put(`s${id}`, () => (id === 3 ? F.woman({ cloth: 'toga2' }) : F.citizen({ cloth: ['toga', 'edge', 'toga2', '', 'hill'][id] })), x, 322 + r() * 12, 0.62, x > 800); }
   if (!bench) o += drawn(poly([590, 446], [614, 388], [986, 388], [1010, 446]), 'wall', 1.5) + drawn(rect(590, 446, 420, 54), 'marble', 1.8) + hatch(rect(590, 446, 420, 54), 'h1', 0.7) + line('M 590 456 H 1010 M 590 490 H 1010', 1.2, 0.7);
   const y = bench ? 520 : 440;
-  o += (bench ? drawn(rect(752, y - 44, 92, 11), 'roof', 1.6) + line(`M 764 ${y - 33} V ${y} M 832 ${y - 33} V ${y}`, 6) : line(`M 776 ${y} L 816 ${y - 40} M 816 ${y} L 776 ${y - 40}`, 7) + line(`M 776 ${y} L 816 ${y - 40} M 816 ${y} L 776 ${y - 40}`, 3.4, 1, 'marble')) + c.put('you', () => F.seated({ border: !bench, arm: 'out', cloth: 'toga' }), 792, y, 1.5);
+  o += (bench ? drawn(rect(752, y - 44, 92, 11), 'roof', 1.6) + line(`M 764 ${y - 33} V ${y} M 832 ${y - 33} V ${y}`, 6) : line(`M 776 ${y} L 816 ${y - 40} M 816 ${y} L 776 ${y - 40}`, 7) + line(`M 776 ${y} L 816 ${y - 40} M 816 ${y} L 776 ${y - 40}`, 3.4, 1, 'marble')) + c.mine('you', (own, d) => F.seated({ arm: 'out', cloth: 'toga', ...d, ...(bench ? {} : { border: true }), ...own }), 792, y, 1.5);
+  c.box(384, 336, 980, 596);
   if (rods) o += c.put('lic', F.lictor, 660, 446, 1.2) + c.put('lic', F.lictor, 940, 446, 1.2, true);
   // the edict on its white board, and a man who can read
   if (!bench) {
@@ -129,7 +135,7 @@ function treasury(v: StageView, c: Cast): string {
   o += c.put('clerk', () => F.seated({ arm: 'out', cloth: 'edge', head: 'bald' }), 1010, 540, 1.46, true) + drawn(rect(896, 478, 90, 10), 'roof', 1.6) + line('M 908 488 V 552 M 974 488 V 552', 5) + drawn('M 902 478 v -11 h 30 v 11 Z M 936 478 v -17 h 26 v 17 Z', 'marble', 1.4);
   const chest = (x: number, y: number, k: number): string => F.g(drawn(rect(-48, -44, 96, 44), 'roof', 1.8) + drawn('M -50 -44 C -48 -66 48 -66 50 -44 Z', 'roof', 1.8) + line('M -28 -60 V 0 M 28 -60 V 0', 4, 1, 'gold') + drawn(rect(-7, -44, 14, 15), 'gold', 1.4), `translate(${x} ${y}) scale(${k})`);
   o += chest(420, 520, 1.1) + chest(330, 566, 1.3) + chest(1180, 546, 1.2);
-  o += c.put('you', () => F.citizen({ arm: 'fold', cloth: 'toga', border: true }), 700, 572, 1.7);
+  o += c.mine('you', (own, d) => F.citizen({ arm: 'fold', cloth: 'toga', border: true, ...d, ...own }), 700, 572, 1.7); c.box(560, 200, 1040, 572);
   o += c.put('chief', () => F.citizen({ arm: 'out', cloth: 'toga2', beard: true, head: 'bald' }) + line('M 33 -72 V -54 M 33 -54 h 7 M 33 -60 h 6', 5) + line('M 33 -72 V -54 M 33 -54 h 7 M 33 -60 h 6 M 33 -72 a 3.6 3.6 0 1 0 .1 0', 2.8, 1, 'gold'), 822, 570, 1.6, true);
   o += c.put('cl2', () => F.citizen({ arm: 'carry', cloth: 'edge' }) + drawn(rect(4, -100, 26, 14), 'marble', 1.4), 560, 556, 1.5) + c.put('cl3', () => F.citizen({ arm: 'fold', cloth: 'hill' }), 1096, 552, 1.44, true);
   return o + kin(v, c, 1270, 592, 1.36);
@@ -154,8 +160,9 @@ function parade(v: StageView, c: Cast): string {
     if (v.look.office === '') o += line('M 716 520 V 380', 5) + drawn('M 698 330 h 36 v 48 h -36 Z', 'gold', 1.8) + drawn('M 706 366 C 704 346 710 338 716 338 C 724 338 728 348 725 366 Z', 'skin', 1.4) + drawn('M 706 347 C 706 335 726 335 726 347 C 720 342 712 342 706 347 Z', 'leaf', 1.2) + c.put('img', () => F.warrior({ ...men[0], shield: 'none', arm: 'none', stride: 0.3 }), 708, 524, 1.22);
     o += c.put('cent', () => F.warrior({ ...men[0], helm: l.age === 'late' ? 'ridge' : 'crested', plume: 'red', shield: 'none', arm: 'stand', stride: 0.4, cloak: 'edge' }), 900, 560, 1.5, true);
   }
-  o += town ? c.put('you', () => F.citizen({ arm: 'out', border: true, cloth: 'toga' }), 720, 586, 1.66) + c.put('scr', () => F.citizen({ arm: 'out', cloth: 'edge' }) + drawn(rect(22, -86, 9, 26), 'marble', 1.3), 630, 580, 1.5)
-    : c.put('you', () => F.warrior({ ...men[0], helm: 'hair', shield: 'none', arm: 'none', coat: 'scale', cloak: 'red', stride: 0.5 }), 780, 590, 1.66);
+  c.box(560, 330, 1120, 590);
+  o += town ? c.mine('you', (own, d) => F.citizen({ arm: 'out', border: true, cloth: 'toga', ...d, ...own }), 720, 586, 1.66) + c.put('scr', () => F.citizen({ arm: 'out', cloth: 'edge' }) + drawn(rect(22, -86, 9, 26), 'marble', 1.3), 630, 580, 1.5)
+    : general(c, men[0], 780, 590, 1.66, 0.5);
   return o + (town ? crowdFront(c, 664, 1.5, 76, -20, 420, 3) + crowdFront(c, 664, 1.5, 76, 1240, W, 9) : '');
 }
 /** The war is won: their envoys come in under an oak hung with arms; or it is lost, and the army goes home past the graves. */
@@ -177,7 +184,8 @@ function warEnd(v: StageView, c: Cast): string {
     const env = (i: number): string => F.warrior({ ...foes[i % foes.length], shield: 'none', arm: 'none', stride: 0.5, helm: 'hair', beard: true, coat: 'none' }) + F.limb([[4, -72], [15, -78], [21, -92]], 4.4, 'skin') + line('M 21 -92 C 24 -104 22 -112 26 -122', 1.8) + line('M 23 -100 l 6 -4 M 23 -104 l -5 -5 M 24 -110 l 6 -4 M 24 -114 l -4 -5 M 25 -119 l 4 -4', 3, 1, 'leaf');
     for (let i = 0; i < 5; i++) o += c.put(`en${i % 3}`, () => env(i % 3), 1010 + i * 68, 560 + (i % 2) * 14, 1.46, true);
     for (let i = 0; i < 7; i++) o += c.put(`ew${i % 2}`, () => F.woman({ cloth: i % 2 ? 'edge' : 'hill', head: 'long' }), 1090 + i * 66, 470 + (i % 3) * 8, 1.06, true);
-    return o + c.put('you', () => F.warrior({ ...men[0], helm: 'hair', shield: 'none', arm: 'none', coat: 'scale', cloak: 'red', stride: 0.3 }), 720, 588, 1.7) + c.put('leg', () => F.warrior({ ...men[0], helm: l.age === 'late' ? 'ridge' : 'crested', plume: 'red', shield: 'none', arm: 'stand', stride: 0.3 }), 640, 580, 1.54);
+    c.box(690, 215, 1120, 590);
+    return o + general(c, men[0], 720, 588, 1.7, 0.3) + c.put('leg', () => F.warrior({ ...men[0], helm: l.age === 'late' ? 'ridge' : 'crested', plume: 'red', shield: 'none', arm: 'stand', stride: 0.3 }), 640, 580, 1.54);
   }
   // graves with a helmet on a stake, and a column going away to the left, no standard upright
   o += blazeFar();
@@ -185,7 +193,8 @@ function warEnd(v: StageView, c: Cast): string {
   for (let i = 0; i < 12; i++) o += c.put(`g${i % 3}`, () => F.warrior({ ...men[i % 3 % men.length], arm: 'none', shield: i % 3 ? 'none' : men[0].shield, helm: i % 3 === 1 ? 'hair' : men[0].helm, stride: 0.6, cloak: i % 3 === 2 ? 'edge' : undefined }), 40 + i * 56, 448 + (i % 2) * 8, 1.02, true);
   o += c.put('horse', () => F.horse('edge'), 470, 566, 1.46, true) + c.put('hurt', () => F.warrior({ ...men[0], helm: 'hair', shield: 'none', arm: 'none', stride: 0.5, cloak: 'edge' }) + line('M 12 -58 L 26 -2', 4, 1, 'roof'), 860, 574, 1.5, true) + c.put('help', () => F.warrior({ ...men[0], helm: 'hair', shield: 'none', arm: 'none', stride: 0.7 }), 910, 566, 1.46, true);
   o += F.g(F.eagle(), 'translate(330 560) rotate(-16) scale(1.35)') + c.put('sig', () => F.warrior({ ...men[0], shield: 'none', arm: 'none', stride: 0.6, helm: 'hair', cloak: 'edge' }), 330, 560, 1.42, true);
-  return o + c.put('you', () => F.warrior({ ...men[0], helm: 'hair', shield: 'none', arm: 'none', coat: 'scale', cloak: 'red', stride: 0.5 }), 640, 592, 1.68, true);
+  c.box(440, 380, 1040, 596);
+  return o + general(c, men[0], 640, 592, 1.68, 0.5, true);
 }
 /** smoke over the hills, a long way off */
 const blazeFar = (): string => line('M 1180 318 C 1150 270 1214 244 1184 196 C 1166 160 1220 140 1206 96 M 1194 318 C 1222 274 1176 250 1212 206 C 1238 172 1204 146 1236 108 M 1330 322 C 1306 286 1352 262 1330 224 C 1316 196 1356 180 1346 146 M 1342 322 C 1362 290 1330 268 1358 232', 3, 0.8, 'smoke');
@@ -215,10 +224,10 @@ function wedding(v: StageView, c: Cast): string {
   const boy = (x: number, y: number, k: number, i: number): string => c.put(`b${i % 2}`, () => F.warrior({ helm: 'hair', shield: 'none', tunic: i % 2 ? 'toga2' : 'toga', arm: 'none', stride: 0.6 }), x, y, k) + line(`M ${n(x + 12 * k)} ${n(y - 58 * k)} L ${n(x + 22 * k)} ${n(y - 116 * k)}`, 5) + line(`M ${n(x + 12 * k)} ${n(y - 58 * k)} L ${n(x + 22 * k)} ${n(y - 116 * k)}`, 2.8, 1, 'roof') + fl(x + 22 * k, y - 114 * k, 0.95 * k);
   o += boy(456, 548, 1.18, 0) + c.put('mum', () => F.woman({ cloth: 'edge', head: 'veil', arm: 'out' }), 540, 566, 1.5) + boy(604, 572, 1.2, 1);
   // the veil falls to her knees over the white gown, and a boy leads her on either side
-  o += c.put('bride', () => F.woman({ cloth: 'marble', head: 'long', arm: 'out' }) + drawn('M -4 -104 C 5 -106 10 -99 9 -92 C 5 -96 1 -94 0 -88 C 0 -80 4 -76 3 -68 C 2 -56 6 -44 5 -30 C -4 -26 -14 -26 -19 -31 C -16 -48 -14 -62 -12 -76 C -12 -90 -12 -101 -4 -104 Z', 'sun', 1.5) + line('M -6 -98 C -10 -82 -11 -58 -14 -36 M -1 -88 C -4 -70 -4 -50 -5 -31', 1, 0.7) + line('M -4 -101 C 2 -103 7 -100 9 -95', 3, 1, 'leaf'), 706, 590, 1.72);
+  o += c.must('bride', () => F.woman({ cloth: 'marble', head: 'long', arm: 'out' }) + drawn('M -4 -104 C 5 -106 10 -99 9 -92 C 5 -96 1 -94 0 -88 C 0 -80 4 -76 3 -68 C 2 -56 6 -44 5 -30 C -4 -26 -14 -26 -19 -31 C -16 -48 -14 -62 -12 -76 C -12 -90 -12 -101 -4 -104 Z', 'sun', 1.5) + line('M -6 -98 C -10 -82 -11 -58 -14 -36 M -1 -88 C -4 -70 -4 -50 -5 -31', 1, 0.7) + line('M -4 -101 C 2 -103 7 -100 9 -95', 3, 1, 'leaf'), 706, 590, 1.72);
   o += boy(782, 596, 1.24, 1) + c.put('pipe', () => F.citizen({ arm: 'pipe', cloth: 'toga2' }), 860, 566, 1.46) + boy(916, 556, 1.14, 0);
   // he stands on the step, with a brand in one hand and a bowl at his feet
-  o += c.put('you', () => F.citizen({ arm: 'out', cloth: 'toga', border: noble }), 1120, 492, 1.66, true) + line('M 1068 374 L 1060 330', 5) + line('M 1068 374 L 1060 330', 2.8, 1, 'roof') + fl(1060, 332, 1.1);
+  o += c.mine('you', (own, d) => F.citizen({ arm: 'out', cloth: 'toga', border: noble, ...d, ...own }), 1120, 492, 1.66, true) + line('M 1068 374 L 1060 330', 5) + line('M 1068 374 L 1060 330', 2.8, 1, 'roof') + fl(1060, 332, 1.1);
   o += drawn('M 1032 478 C 1034 500 1070 500 1072 478 Z', 'gold', 1.6) + fill('M 1036 478 H 1068 L 1064 483 H 1040 Z', 'far');
   if (v.look.mother) o += c.put('mother', () => F.woman({ cloth: 'hill', head: 'veil' }), 1196, 480, 1.5, true);
   o += c.put('fr', () => F.citizen({ arm: 'up', cloth: 'edge' }), 1290, 566, 1.5, true) + c.put('fr2', () => F.citizen({ arm: 'up', cloth: 'toga' }), 1360, 578, 1.54, true) + c.put('fr3', () => F.woman({ cloth: 'toga2', arm: 'up' }), 1436, 572, 1.5, true) + c.put('fr', () => F.citizen({ arm: 'up', cloth: 'edge' }), 1512, 580, 1.54, true) + c.put('fr2', () => F.citizen({ arm: 'up', cloth: 'toga' }), 1590, 570, 1.5, true);

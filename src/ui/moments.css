@@ -1,10 +1,15 @@
 /* ═══════ R545a: the great days. The picture is as large as the words allow and keeps its subject whole; the words stand
    under it in three columns: who and where, what is happening, what you may do. ═══════ */
 
-/* the picture: a sheet of 1600 by 620 that always covers its frame; what must be cut is cut where the scene can spare it
-   (--st-focus: 0 keeps the sky, 1 the foreground) */
+/* the picture: a sheet of 1600 by 620 that always covers its frame. What cannot be shown is cut away evenly round the
+   middle of what the scene is about (--st-x, --st-y: ui/stage.tsx middleOf), and never past the edge of the sheet */
 .st-art { container-type: size; }
-.st-art > .st-plate, .st-art > .st-field { --st-w: max(100cqw, 258.07cqh); position: absolute; inset: auto; width: var(--st-w); height: calc(var(--st-w) * 0.3875); left: calc((100cqw - var(--st-w)) / 2); top: calc((100cqh - var(--st-w) * 0.3875) * var(--st-focus, 0.5)); }
+.st-art > .st-plate, .st-art > .st-field { --st-w: max(100cqw, 258.07cqh); position: absolute; inset: auto; width: var(--st-w); height: calc(var(--st-w) * 0.3875); left: clamp(100cqw - var(--st-w), 50cqw - var(--st-x, 0.5) * var(--st-w), 0px); top: clamp(100cqh - var(--st-w) * 0.3875, 50cqh - var(--st-y, 0.5) * var(--st-w) * 0.3875, 0px); }
+/* the player: a red line under his feet, the same in every scene, and a thin light round him that parts him from the crowd */
+:root { --me-mark: #b3311d; --me-halo: #fdf6e6; } html[data-theme="dark"] { --me-k: 64%; --me-mark: #e0573a; --me-halo: #c79b6a; } .st-dark { --me-k: 74%; --me-mark: #e0573a; --me-halo: #d8b27e; }
+.st-mark-me { fill: var(--me-mark); stroke: none; }
+.st-me > use { filter: drop-shadow(0 0 1.2px var(--me-halo)) drop-shadow(0 0 1.2px var(--me-halo)); }
+.st-mine .st-name { text-decoration: underline 2px var(--me-mark); text-underline-offset: 4px; } .st-mine .st-name span { text-decoration: none; display: inline-block; width: 100%; }
 .st-field > .st-plate { width: 100%; height: 100%; }
 
 /* people for a gauge */
@@ -42,9 +47,11 @@
 @media (min-width: 1100px) {
   .st { height: 100%; min-height: 0; }
   .modal.modal-stage:has(.st) { display: flex; flex-direction: column; }
-  .st { flex: 1 0 100%; min-height: 100%; height: auto; }
-  .st-art { flex: 1 1 auto; min-height: 48vh; max-height: none; }
-  .st-foot { flex: none; display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr) minmax(0, 1.28fr); gap: 0 2.4rem; align-items: start; width: 100%; max-width: 112rem; margin: 0 auto; padding: 14px 40px 18px; box-sizing: border-box; }
+  /* the window does not scroll here: nearly half of it is the picture's, whatever there is to read, and a long text scrolls
+     in its own column under it (R588) */
+  .st { flex: 1 1 100%; min-height: 0; height: 100%; }
+  .st-art { flex: 1 1 auto; min-height: max(46vh, min(58vh, 23vw)); max-height: none; }
+  .st-foot { flex: 0 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr) minmax(0, 1.28fr); gap: 0 2.4rem; align-items: start; width: 100%; max-width: 112rem; margin: 0 auto; padding: 14px 40px 18px; box-sizing: border-box; }
   .st-band { display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: 10px 14px; padding: 0; margin: 0; border: 0; width: auto; max-width: none; }
   .st-mid { grid-column: 1 / -1; grid-row: 1; text-align: left; }
   .modal .st-mid h2 { font-size: 1.62rem; line-height: 1.1; margin: 1px 0 5px; text-align: left; }
@@ -52,6 +59,9 @@
   .st-tide { margin: 0; } .st-tide-mind { max-width: 10rem; }
   .st-says { margin: 2px 0 0; }
   .st-body { display: contents; }
+  .st-foot > .st-band, .st-text, .st-does { max-height: 100%; min-height: 0; box-sizing: border-box; overflow-y: auto; scrollbar-width: thin; } .st-does { padding-right: 4px; }
+  .st-text:focus-visible { outline: 2px solid var(--rubric); outline-offset: 2px; }
+  .st-more { position: sticky; bottom: -1px; padding: 1.1em 0 1px; font-size: 0.86rem; line-height: 1.3; font-style: italic; text-align: right; color: var(--rubric); background: linear-gradient(transparent, var(--paper-hi) 62%); pointer-events: none; }
   .st-text { font-size: 1.05rem; line-height: 1.5; }
   .st-text .ev-text p { margin: 0 0 0.6em; }
   .st-side { gap: 10px; }
@@ -61,28 +71,27 @@
   html:is([data-text="130"], [data-text="150"]) .st-side > * { min-width: 0; }
   .st-person .portrait, .st-figure { flex: none; margin: 0; } .st-person .portrait.face canvas { width: 40px !important; height: 48px !important; } .st-figure { width: 40px; height: 48px; }
   .st-name { overflow-wrap: normal; font-size: 0.8rem; line-height: 1.18; margin: 0; } .st-name span { font-size: 0.76rem; }
+  .st-election .st-side { flex: 1 1 auto; } .st-election .st-us { flex: none; } .st-election .st-band { grid-template-columns: auto minmax(0, 1fr); } .st-election .st-them { flex-direction: row; } .st-death .st-side { justify-self: start; }
   .st-election .st-us .st-name, .st-election.st-one .st-side { display: none; }
   .st-honour:not(:has(.st-them .st-person)) .st-side { display: none; }
   .modal .st .opt { padding-top: 6px; padding-bottom: 6px; }
   /* a scene with one answer has it under its title, and its words in two columns */
-  .st-one .st-foot { grid-template-columns: minmax(0, 21rem) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 10px 3rem; }
-  .st-one .st-text { grid-column: 2; grid-row: 1 / span 2; columns: 2; column-gap: 2.6rem; } .st-one .st-text p { orphans: 2; widows: 2; }
+  .st-one .st-foot { grid-template-columns: minmax(0, 21rem) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 10px 3rem; }
+  .st-one .st-text { grid-column: 2; grid-row: 1 / span 2; } .st-one .st-text .st-words { columns: 2; column-gap: 2.6rem; } .st-one .st-text p { orphans: 2; widows: 2; }
   .st-one .st-text :is(.board, .st-said) { break-inside: avoid; }
   .st-one .st-does { grid-column: 1; grid-row: 2; }
 }
 @media (min-width: 1700px) and (min-height: 950px) { .st-foot { grid-template-columns: minmax(0, 25rem) minmax(0, 1fr) minmax(0, 1.2fr); gap: 0 3.4rem; padding: 22px 56px 30px; } .st-text { font-size: 1.16rem; } .modal .st-mid h2 { font-size: 2.05rem; } .st-person { max-width: 11rem; } .st-person .portrait.face canvas { width: 60px !important; height: 72px !important; } .st-figure { width: 60px; height: 72px; } .st-name { font-size: 0.9rem; } }
-@media (max-width: 1099px) and (min-width: 721px) { .st-art { flex: 0 0 auto; height: min(38.75vw, 50vh); max-height: none; } .st-honour .st-band { grid-template-columns: 1fr; } .st-honour:not(:has(.st-them .st-person)) .st-side { display: none; } }
-@media (max-width: 720px) { .st-honour:not(:has(.st-them .st-person)) .st-side { display: none; } .st-art { height: 33vh; min-height: 200px; } .st-text .st-count { font-size: 0.92rem; } }
+@media (max-width: 1099px) and (min-width: 721px) { .st-art { flex: 0 0 auto; height: max(45vh, min(38.75vw, 50vh)); max-height: none; } .st-honour .st-band { grid-template-columns: 1fr; } .st-honour:not(:has(.st-them .st-person)) .st-side { display: none; } }
+@media (max-width: 720px) { .st-honour:not(:has(.st-them .st-person)) .st-side { display: none; } .st-art { height: min(45vh, max(74vw, 100vw * var(--st-tall, 0))); min-height: 220px; } .st-text .st-count { font-size: 0.92rem; } }
 @media (prefers-reduced-motion: reduce) { .st-new { animation: none; } }
 /* large type on a small desk: the story gets the wide column, and the picture gives up some height */
 @media (min-width: 1100px) and (max-width: 1699px) {
   html:is([data-text="130"], [data-text="150"]) .st:not(.st-one) .st-foot { grid-template-columns: minmax(0, 13rem) minmax(0, 1.25fr) minmax(0, 1fr); gap: 0 1.6rem; padding-left: 26px; padding-right: 26px; }
-  html:is([data-text="130"], [data-text="150"]) .st:not(.st-one) .st-art { min-height: 38vh; max-height: 42vh; }
+  html:is([data-text="130"], [data-text="150"]) .st .st-art { min-height: 45vh; }
   html:is([data-text="130"], [data-text="150"]) .st-election .st-side { flex-direction: column; gap: 6px; }
   html:is([data-text="130"], [data-text="150"]) .st-election .st-person { max-width: none; }
 }
-/* where the scene stands on the ground, the sky is what can be spared */
-.st-art > .st-plate[preserveAspectRatio^="xMidYMax"] { --st-focus: 0.95; }
 /* ——— the turn of the month (ui/monthTurn.tsx) ——— */
 .month-turn { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; background: var(--paper); cursor: pointer; animation: month-in 0.22s ease-out; }
 .month-turn-art { position: absolute; inset: 0 0 auto; height: min(30vh, 15rem); overflow: hidden; border-bottom: 1px solid var(--rule); }
@@ -99,7 +108,6 @@
 @media (prefers-reduced-motion: reduce) { .month-turn { animation: none; } }
 /* the way to the throne tells a good deal at each step: on a laptop the picture gives it room (R565) */
 @media (min-width: 1100px) and (max-height: 949px) {
-  html:not([data-text="130"], [data-text="150"]) .st .st-art { min-height: 30vh; }
   html:not([data-text="130"], [data-text="150"]) .st-throne:not(.st-one) .st-foot { grid-template-columns: minmax(0, 14rem) minmax(0, 1.4fr) minmax(0, 1.15fr); gap: 0 2rem; }
   html:not([data-text="130"], [data-text="150"]) .st-throne .st-side { grid-column: 1 / -1; }
   html:not([data-text="130"], [data-text="150"]) .st-throne .st-steps { gap: 7px; }
@@ -135,3 +143,8 @@ html[data-theme="dark"] .race .rt b { color: var(--ink); text-shadow: 0 0 2px #1
 .st-art[data-out="0"] .rt0, .st-art[data-out="1"] .rt1, .st-art[data-out="2"] .rt2, .st-art[data-out="3"] .rt3 { transition-duration: 2.6s; transition-timing-function: ease-in; }
 .st-race .st-side { display: none; } .st-race .st-band { grid-template-columns: 1fr; }
 @media (prefers-reduced-motion: reduce) { .race, .race * { animation: none !important; transition: none !important; } }
+
+/* the last page of a house (ui/houseEnd.tsx) */
+.st-ways { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.st-end .st-does h3 { margin: 12px 0 4px; font-size: 1.05rem; } .st-end .st-does ul { margin: 0; padding-left: 1.2em; font-size: 0.95rem; line-height: 1.45; }
+.st-end .st-does :is(.vignette, .procession) { margin-top: 16px; } .st-end .st-band { grid-template-columns: minmax(0, 1fr); } .st-end .annals { border: 0; padding: 0; margin: 0; background: none; }

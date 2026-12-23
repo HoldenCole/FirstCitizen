@@ -3,6 +3,7 @@
 // comes of an answer is told in the same place, and the next step of the same affair follows without the scene closing.
 // Which events come here, and how an event asks for it: engine/stage.ts.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
 import type { GameState } from '../engine/types';
 import { cleanPending, EVENTS, optionLabel, resolveEvent } from '../engine/events';
 import { eraFactionWords } from '../engine/factionNames';
@@ -30,6 +31,7 @@ import { plateKey, stagePlate } from './stageArt';
 import { frontAt } from './stageBattle';
 import { captive, foesOf, romansOf, warrior } from './stageFigures';
 import { raceArt, raceVars } from './raceArt';
+import { withMe } from './stageMe';
 import { store } from './store';
 import { closeTutorial, tutorialActive } from './tutorial';
 
@@ -67,7 +69,7 @@ function Side({ s, v, them }: { s: GameState; v: StageView; them?: boolean }) {
     <div class={`st-side ${them ? 'st-them' : 'st-us'}`}>
       {figure && <div class="st-person"><Figure v={v} /><div class="st-name">{v.against}</div></div>}
       {them && !list.length && !figure && v.against && <div class="st-person"><div class="st-name">{v.against}{v.kind === 'funeral' && <span>the dead</span>}</div></div>}
-      {list.map((x) => <div class="st-person" key={x.id || x.name}>{s.people[x.id] ? <Portrait p={s.people[x.id]} s={s} /> : <General v={v} />}<div class="st-name">{s.people[x.id] ? shortName(s.people[x.id]) : x.name}{x.role && <span>{x.role}</span>}</div></div>)}
+      {list.map((x) => <div class={`st-person ${v.me && !them && x === list[0] ? 'st-mine' : ''}`} key={x.id || x.name}>{s.people[x.id] ? <Portrait p={s.people[x.id]} s={s} /> : <General v={v} />}<div class="st-name">{s.people[x.id] ? shortName(s.people[x.id]) : x.name}{x.role && <span>{x.role}</span>}</div></div>)}
     </div>
   );
 }
@@ -109,21 +111,36 @@ function Tide({ v }: { v: StageView }) {
   );
 }
 
-/** Where a picture may be cut when the window is too low for all of it: 0 keeps its sky, 1 its foreground. */
-const FOCUS: Partial<Record<StageView['look']['set'], number>> = { forum: 0.18, campus: 0.45, curia: 0.6, night: 0.85, hall: 0.75, house: 0.8, road: 0.6, capitol: 0.15, treasury: 0.6, parade: 0.5, gate: 0.5, trophy: 0.5, retreat: 0.8, wedding: 0.5, field: 0.8, camp: 0.75, city: 0.75, chamber: 0.85, fallen: 0.85, guards: 0.65, council: 0.8 };
-const focusOf = (v: StageView): number => (v.kind === 'battle' ? 0.55 : v.kind === 'triumph' ? 0.12 : v.poll ? (v.poll.phase === 'count' ? 0.55 : v.look.set === 'curia' ? 0.18 : 0.3) : FOCUS[v.look.set] ?? 0.5);
-function Plate({ v }: { v: StageView }) {
+/** The part of the picture that must be seen, as the plate itself says it (ui/stageArt.ts data-box): its middle, across and
+ *  down, and how high the picture may be for its width before that part is too wide for it (a phone), by which the window lays the sheet when it cannot show all of it (moments.css). A battle keeps its lines. */
+const middleOf = (art: string): [number, number, number] => { const m = /data-box="(\d+) (\d+) (\d+) (\d+)"/.exec(art); return m ? [(+m[1] + +m[3]) / 3200, (+m[2] + +m[4]) / 1240, 620 / (+m[3] - +m[1] + 24)] : [0.5, 0.57, 0]; };
+export function Plate({ v }: { v: StageView }) {
   const box = useRef<HTMLDivElement>(null), key = plateKey(v);
   // the picture is drawn once for a scene; after that only the lines of battle move, and the day goes on (styles.css data-moment)
   const art = useMemo(() => (v.race ? raceArt(v) : stagePlate(v)), [key]);
   // the teams change places while they run (moments.css)
   useLayoutEffect(() => { if (v.race && box.current) raceVars(box.current, v.race); });
-  useLayoutEffect(() => { box.current?.style.setProperty('--st-front', `${Math.round(v.look.ground === 'rampart' ? (v.moment === 'before' ? 880 : v.moment === 'won' ? 900 : 800) : v.look.ground === 'walls' ? (v.moment === 'won' ? 860 : v.moment === 'lost' ? 620 : v.moment === 'before' ? 640 : 730) : frontAt(v.tide))}px`); box.current?.style.setProperty('--st-focus', `${focusOf(v)}`); }, [v.tide, v.moment, key]);
+  useLayoutEffect(() => { box.current?.style.setProperty('--st-front', `${Math.round(v.look.ground === 'rampart' ? (v.moment === 'before' ? 880 : v.moment === 'won' ? 900 : 800) : v.look.ground === 'walls' ? (v.moment === 'won' ? 860 : v.moment === 'lost' ? 620 : v.moment === 'before' ? 640 : 730) : frontAt(v.tide))}px`); const [x, y, tall] = middleOf(art); box.current?.style.setProperty('--st-x', x.toFixed(3)); box.current?.style.setProperty('--st-y', y.toFixed(3)); box.current?.style.setProperty('--st-tall', tall.toFixed(3)); }, [v.tide, v.moment, key]);
   const label = v.kind === 'battle' ? `${v.says}. ${figureOf(v)}` : v.poll?.phase === 'count' ? (v.look.set === 'curia' ? 'Two crowds on the floor of the House, those on your side and the others' : 'Two crowds on the field, those who have voted for you and the others') : undefined;
   return <div class="st-art" data-moment={v.moment ?? 'press'} ref={box} role={label ? 'img' : undefined} aria-label={label} dangerouslySetInnerHTML={{ __html: art }} />;
 }
 
-const ENDS: Record<StageView['kind'], [string, string]> = { battle: ['The day is yours', 'The day is lost'], trial: ['The verdict is for you', 'The verdict is against you'], election: ['', ''], triumph: ['', ''], funeral: ['', ''], race: ['', ''], honour: ['', ''], throne: ['', ''] };
+/** The words of a scene, or the answers to it, in a column that scrolls by itself: the picture above never gives up its height to them. A line at
+ *  its foot says when there is more. */
+export function Words({ children, cls = 'st-text' }: { children: ComponentChildren; cls?: 'st-text' | 'st-does' }) {
+  const box = useRef<HTMLDivElement>(null), [more, setMore] = useState(false), [long, setLong] = useState(false);
+  useEffect(() => {
+    const el = box.current; if (!el) return;
+    const see = () => { setLong(el.scrollHeight > el.clientHeight + 4); setMore(el.scrollHeight - el.scrollTop > el.clientHeight + 14); };
+    see(); el.addEventListener('scroll', see, { passive: true });
+    if (typeof ResizeObserver === 'undefined') return () => el.removeEventListener('scroll', see);
+    const ro = new ResizeObserver(see); ro.observe(el); if (el.firstElementChild) ro.observe(el.firstElementChild);
+    return () => { ro.disconnect(); el.removeEventListener('scroll', see); };
+  }, []);
+  return <div class={cls} ref={box} tabIndex={long && cls === 'st-text' ? 0 : undefined}><div class="st-words">{children}</div>{more && <div class="st-more" aria-hidden="true">more below</div>}</div>;
+}
+
+const ENDS: Record<StageView['kind'], [string, string]> = { battle: ['The day is yours', 'The day is lost'], trial: ['The verdict is for you', 'The verdict is against you'], election: ['', ''], triumph: ['', ''], funeral: ['', ''], race: ['', ''], honour: ['', ''], throne: ['', ''], death: ['', ''] };
 
 /** An answer that ends on a number still ends its sentence. */
 const stop = (t: string) => (/[.!?…:;)"”’\]]\s*$/.test(t) ? t : `${t.trimEnd()}.`);
@@ -169,7 +186,7 @@ export function StageWindow({ s }: { s: GameState }) {
   const [heard, setHeard] = useState<{ of: unknown; k: number }>({ of: undefined, k: 0 });
   const tally = useMemo(() => (pe ? divisionTally(pe.eventId, pe.ctx) ?? tallyOf(s, pe.eventId, pe.ctx) : undefined), [pe]);
   const k = tally ? (heard.of === pe ? heard.k : 0) : 0, counting = !!tally && k < tally.beats.length;
-  const seen = pe ? stageView(s, pe) : undefined, now = seen && tally ? countView(s, seen, tally, k) : seen;
+  const seen0 = pe ? stageView(s, pe) : undefined, seen = seen0 && withMe(s, seen0), now = seen && tally ? countView(s, seen, tally, k) : seen;
   const v = over?.view ?? now;
   const before = !over && said && now && said.view.kind === now.kind ? said : undefined;
   const words = (t: string) => rulerWords(s, t);
@@ -235,7 +252,7 @@ export function StageWindow({ s }: { s: GameState }) {
           <Side s={s} v={v} them />
         </div>
         <div class="st-body">
-          <div class="st-text">
+          <Words key={`${at === pe ? 'q' : 'a'}${pe?.eventId}${k}`}>
             {before && !k && <div class={`st-said ${before.won ?? ''}`}><Lexed text={stop(before.text)} year={s.year} marked /></div>}
             {over ? <div class={`st-said ${over.won ?? ''}`}>{verdict && <h3>{over.title}</h3>}<Lexed text={stop(over.text)} year={s.year} marked /></div>
               : counting ? <div class="st-beat" aria-live="polite"><p>{k && tally!.beats[k - 1].text ? tally!.beats[k - 1].text : WAITING[tally!.unit]}</p></div>
@@ -244,8 +261,8 @@ export function StageWindow({ s }: { s: GameState }) {
             {tally && counting && <Count s={s} t={tally} k={k} />}
             {tally && !counting && tally.need > 0 && <details class="board"><summary>{tally.unit === 'floor' ? 'How the benches went' : `How the ${tally.unit} went`}</summary><Count s={s} t={tally} k={k} /></details>}
             {pe && !counting && (pe.eventId === 'election_won' || pe.eventId === 'election_lost') && s.player.lastElection?.office === pe.ctx.office && <ElectionBoard s={s} />}
-          </div>
-          <div class="st-does">
+          </Words>
+          <Words cls="st-does" key={`d${at === pe ? 'q' : 'a'}${pe?.eventId}${k}`}>
             {over ? <button class="btn primary st-on" data-first onClick={leave}>Continue</button> : pe && (
               <div class="opts">
                 {counting && <button class="btn opt" data-first onClick={() => hear(k + 1)}><kbd class="key">1</kbd>{HEAR[tally!.unit][k ? 1 : 0]}</button>}
@@ -263,7 +280,7 @@ export function StageWindow({ s }: { s: GameState }) {
             )}
             {!counting && <SourceLine id={(over ? over.id : pe?.eventId) ?? ''} />}
             {!over && tutorialActive() && <p class="tut-line small">The tour waits while you answer. <button class="linkish" onClick={closeTutorial}>Leave the tour</button></p>}
-          </div>
+          </Words>
         </div>
         </div>
       </div>
