@@ -19,6 +19,7 @@ function setup(role: 'defendant' | 'prosecutor', charge = 'repetundae'): GameSta
   scheduleTrial(s, role === 'defendant'
     ? { charge, prosecutorId: opp.id, defendantId: s.playerId, playerRole: 'defendant', strength: 55 }
     : { charge, prosecutorId: s.playerId, defendantId: opp.id, playerRole: 'prosecutor', strength: 55 });
+  s.pending = []; // the accused may be a kinsman of his wife, who speaks of it first (engine/domusIra.ts)
   return s;
 }
 function fire(s: GameState) {
