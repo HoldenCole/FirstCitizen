@@ -312,6 +312,7 @@ import './syracusae';
 import './arcusConstantini';
 import './antiochiaCapta';
 import './tiberiana'; // Rome under Tiberius, AD 20 to 37 (R563)
+import './tabella'; // the first ballot, 139 BC (R582)
 import './hingeStage'; // which of them are played full screen
 import './daciaRomae'; // the end of the Dacian war seen from Rome: the king's head on the stairs, the games of 123 days
 import './amiciAfricae'; // Rome's first friends in Africa: Syphax's centurions in 213 BC, grain from Egypt in 210 BC (R473)

@@ -219,7 +219,7 @@ export function stageView(s: GameState, pe: PendingEvent): StageView | undefined
   if (kind === 'battle') v.moment = ask.moment ?? momentOf(id, v);
   v.tide = clamp(v.tide, 0.04, 0.96);
   v.says = kind === 'honour' || kind === 'throne' ? '' : v.look.set === 'house' && kind === 'funeral' ? WAKE[fifth(v.tide)] : sayOf(kind, v.unit, v.tide, v.moment, v.look.ground === 'walls');
-  if (kind === 'election' && id !== 'election_won' && id !== 'election_lost') v.says = EVE[fifth(v.tide)];
+  if (kind === 'election' && id !== 'election_won' && id !== 'election_lost') v.says = v.unit === 'none' ? '' : EVE[fifth(v.tide)];
   if (v.race) v.says = standing(c, v.race.over);
   // the scene is seen when the month has turned; it is headed with the month in which it happened
   const on = (kind === 'battle' ? dayOf(c, id) : kind === 'election' ? voteOf(s, id) : undefined) ?? s;
@@ -310,6 +310,7 @@ function trialView(s: GameState, c: Ctx, id: string, v: StageView): void {
 }
 
 function electionView(s: GameState, c: Ctx, id: string, v: StageView): void {
+  if (/^hg_tab_/.test(id)) { v.unit = 'none'; v.look.set = 'campus'; v.place = 'The Campus Martius'; return; } // other men stand: he only votes (engine/tabella.ts)
   const night = s.player.lastElection, done = id === 'election_won' || id === 'election_lost';
   const office = String(c.office ?? s.player.candidacy?.office ?? night?.office ?? 'quaestor'), curia = senateChooses(s);
   v.unit = 'votes';
@@ -416,7 +417,7 @@ export function stageEnd(s: GameState, v: StageView, pe: PendingEvent, was: Reco
   else if (v.kind !== 'election') tide = clamp(v.tide + (now.pop - was.pop) / 40, 0.06, 0.95);
   const moment: Moment | undefined = v.kind !== 'battle' ? undefined : won === 'won' ? 'won' : won === 'lost' ? 'lost' : v.look.set === 'eve' ? 'before' : v.moment === 'before' || v.moment === 'hidden' ? 'shock' : v.moment;
   const view: StageView = { ...v, tide, moment, groups: v.kind === 'trial' ? v.groups.map((g) => ({ ...g, yours: Math.round(g.n * tide) })) : v.groups };
-  view.says = v.race ? v.says : v.kind === 'throne' || v.kind === 'honour' ? '' : sayOf(v.kind, v.unit, tide, moment, v.look.ground === 'walls');
+  view.says = v.race || (v.kind === 'election' && v.unit === 'none') ? v.says : v.kind === 'throne' || v.kind === 'honour' ? '' : sayOf(v.kind, v.unit, tide, moment, v.look.ground === 'walls');
   return { view, won };
 }
 /** Whether the scene now first in the queue carries on the one just answered. */
