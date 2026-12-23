@@ -29,7 +29,7 @@ export function MonthTurn() {
       <div class="month-turn-page">
         <div class="month-turn-name">{t.month}</div>
         <div class="month-turn-year">{t.year}{t.under ? <span>{t.under}</span> : null}</div>
-        {great && <div class="month-turn-lines month-turn-year-behind"><h3>The year behind you</h3><p class="month-turn-great"><Marked text={great} /></p>{t.behind!.filter((l) => l !== great).map((l, i) => <p key={i}><Marked text={l} /></p>)}</div>}
+        {great && <div class="month-turn-lines"><h3>The year behind you</h3><p class="month-turn-great"><Marked text={great} /></p>{t.behind!.filter((l) => l !== great).map((l, i) => <p key={i}><Marked text={l} /></p>)}</div>}
         {t.lines.length > 0 && <div class="month-turn-lines">{t.lines.map((l, i) => <p key={i}><Marked text={l} /></p>)}</div>}
         {t.said && <figure class="month-turn-said">{t.said.who && store.game ? <Portrait p={t.said.who} s={store.game} tiny /> : null}<blockquote>“{t.said.words}”<cite>{t.said.name}</cite></blockquote></figure>}
         {t.ahead && <p class="month-turn-ahead"><span>Ahead</span> {t.ahead}</p>}

@@ -46,12 +46,12 @@ export function Hall({ s }: { s: GameState }) {
       [guest(s, pc, '', true), ...near.map(({ p, tie }) => guest(s, p, tie))].filter((g): g is Guest => !!g));
   }, [key, far && JSON.stringify(far)]);
   return (
-    <>
+    <div class="ov-top">
       <div class={`ov-hall ${far && far.night && !INDOORS.has(far.place) ? 'pl-night' : ''}`} data-scene={far ? `away-${far.place}` : 'hall'} dangerouslySetInnerHTML={{ __html: html }}
         onClick={(e) => enter(e.target as Element)}
         onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && enterWorksIt(true, lastBy()) && enter(e.target as Element)) { e.preventDefault(); e.stopPropagation(); } }} />
       {far && <button class="ov-out linkish" onClick={() => store.setTab('world')}>The country round you: the World</button>}
-    </>
+    </div>
   );
 }
 /** His face, large, before the hall. */

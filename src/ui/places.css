@@ -152,7 +152,7 @@ html:not([data-still]) .act-said { animation: said-in 0.35s ease-out; } @keyfram
 }
 @media (min-width: 1000px) {
   /* with large letters the drawer would hide half the world: the facts stand under the map */
-  html:is([data-text="130"], [data-text="150"]) .world-room { --map-h: max(340px, calc(100vh - 326px)); }
+  html:is([data-text="130"], [data-text="150"]) .world-stage:has(> .map-frame.whole) { width: 100%; }
   html:is([data-text="130"], [data-text="150"]) .world-stage > .world-card.low { position: static; width: auto; max-height: none; border: 0; padding: 10px 0; }
   html:is([data-text="130"], [data-text="150"]) .world-stage > .world-card:not(.low) { width: 46%; }
 }
@@ -160,3 +160,5 @@ html:not([data-still]) .act-said { animation: said-in 0.35s ease-out; } @keyfram
   .world-tab .map-zoom { flex-wrap: nowrap; overflow-x: auto; margin-left: 0; max-width: 100%; } .world-tab .map-zoom .map-view { white-space: nowrap; }
   .world-drawer { padding: 12px 0 4px; }
 }
+.worldmap.full .world-stage { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; width: 100% !important; }
+@media (max-width: 999px) { .worldmap.full .world-drawer { flex: none; max-height: 40vh; overflow-y: auto; } }

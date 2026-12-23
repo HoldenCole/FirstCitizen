@@ -1561,3 +1561,10 @@ export const SIGNS: Record<string, PlaceId> = {
   '🐎': 'road', '🚪': 'porch', '🧺': 'porch', '🎭': 'theatre', '🍷': 'dinner', '🍽': 'dinner', '💍': 'garden', '🕊': 'temple', '🙏': 'temple', '⚡': 'temple', '👁': 'temple', '🌩': 'temple', '🏆': 'forum', '⚓': 'harbour', '⛵': 'ship', '🌊': 'ship', '👦': 'atrium', '👶': 'nursery', '🍼': 'nursery', '🤒': 'sickroom', '🛏': 'sickroom', '🩺': 'sickroom', '🏟': 'arena',
   '🏇': 'circus', '🐘': 'circus', '⛪': 'church', '✝': 'church', '☧': 'church', '🎓': 'school', '🏠': 'atrium', '🪑': 'curia', '🗝': 'atrium', '👛': 'study', '🎁': 'atrium', '🤫': 'garden', '🏝': 'town', '🎲': 'dinner', '👴': 'atrium',
 };
+
+/** a small picture for each temper a man may be born with, from the carved panels of the events */
+const NATURE_SIGN: Record<string, string> = {
+  ambitious: '🪑', content: '🕯', honest: '🤝', deceitful: '🎭', brave: '⚔', craven: '🚪', diligent: '🌾', lazy: '🍷', pious: '🔥', cynical: '🐔', greedy: '💰', generous: '🧺',
+  wrathful: '⚡', calm: '🕊', charismatic: '🗣', scholarly: '📜', shrewd: '🧾', robust: '🐎', sickly: '🐍',
+};
+export const natureVignette = (id: string, year: number): string | null => vignetteFor(NATURE_SIGN[id] ?? '', year);

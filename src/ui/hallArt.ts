@@ -51,7 +51,7 @@ function poor(v: HallView, rented: boolean): string {
   o += street(v) + '{door}' + frame('roof') + floorOf(300, 1300, rented ? 'stone' : 'edge', rented) + (rented ? '' : hatch(`M 300 ${G} H 1300 L 1700 ${HH + 4} H -100 Z`, 'h1', 0.6));
   // a shelf with a few pots, the bed, and coals in a pan
   o += line('M 950 96 H 1050', 6) + line('M 950 96 H 1050', 3, 1, 'roof') + drawn('M 962 92 c -6 -6 -5 -18 2 -22 h 10 c 7 4 8 16 2 22 Z M 996 92 v -16 h 18 v 16 Z M 1028 92 c -5 -7 -4 -20 3 -26 h 6 c 7 6 8 19 3 26 Z', 'edge', 1.2);
-  o += rented ? shrine(980, 128, 0.66) + drawn(rect(560, 214, 110, 10), 'roof', 1.5) + line('M 572 224 V 262 M 658 224 V 262', 5) + books(612, 214) : line('M 540 214 V 262 M 690 214 V 262', 6) + drawn(rect(530, 206, 172, 12), 'roof', 1.5) + drawn('M 536 206 C 540 192 580 190 600 198 C 640 192 690 196 700 206 Z', 'toga2', 1.4) + line('M 440 232 V 268 M 500 232 V 268', 5) + drawn(rect(430, 222, 80, 10), 'roof', 1.5) + drawn('M 446 222 l 5 -13 h 26 l -4 13 Z', 'toga2', 1.3) + line('M 484 221 l 14 -9', 2.6);
+  o += rented ? shrine(980, 128, 0.66) + drawn(rect(560, 214, 110, 10), 'roof', 1.5) + line('M 572 224 V 262 M 658 224 V 262', 5) + books(612, 214) : line('M 540 214 V 262 M 690 214 V 262', 6) + drawn(rect(530, 206, 172, 12), 'roof', 1.5) + drawn('M 536 206 C 540 192 580 190 600 198 C 640 192 690 196 700 206 Z', 'toga2', 1.4) + line('M 462 232 V 268 M 514 232 V 268', 5) + drawn(rect(454, 222, 68, 10), 'roof', 1.5) + drawn('M 468 222 l 5 -13 h 24 l -4 13 Z', 'toga2', 1.3) + line('M 500 221 l 14 -9', 2.6);
   if (v.season === 'winter' || v.season === 'autumn') o += drawn('M 996 268 h 60 l -10 14 h -40 Z', 'gold', 1.5) + line('M 1006 282 L 1000 300 M 1046 282 L 1052 300', 4) + flame(1016, 268) + flame(1034, 268);
   return o + (v.cradle ? cradleAt(620, 300) : '');
 }
@@ -81,17 +81,17 @@ export function hallDoors(v: HallView): HallDoor[] {
   const actions = `The street: Actions${count(v.actions, 'left', 'left')}`, decisions = (it: string): string => `${it}: Decisions${count(v.waiting, 'waits', 'wait')}`;
   const out: HallDoor = { go: 'actions', word: actions, d: `${rect(a - 38, 44, 38, G - 26)} ${rect(a, 44, b - a + 6, 62)}`, x: (a + b) / 2 - 16, y: 38 };
   if (v.kind === 'tenement' || v.kind === 'rooms') return [
-    v.kind === 'rooms' ? { go: 'decisions', word: decisions('The table'), d: rect(554, 150, 122, 114), x: 612, y: 144 } : { go: 'decisions', word: decisions('The tablets'), d: rect(424, 200, 92, 70), x: 470, y: 192 },
+    v.kind === 'rooms' ? { go: 'decisions', word: decisions('The table'), d: rect(554, 150, 122, 114), x: 612, y: 144 } : { go: 'decisions', word: decisions('The tablets'), d: rect(452, 200, 72, 70), x: 556, y: 180 },
     { go: 'world', word: 'The window: the World', d: rect(780, 42, 136, 74), x: 848, y: 36 },
     { go: 'estates', word: 'The shelf: Estates', d: rect(946, 60, 108, 42), x: 1000, y: 54 },
-    ...(v.kind === 'rooms' ? [{ go: 'gods' as const, word: 'The shrine: Gods', d: rect(940, 106, 80, 82), x: 980, y: 204 }] : []),
+    ...(v.kind === 'rooms' ? [{ go: 'gods' as const, word: 'The shrine: Gods', d: rect(940, 106, 80, 82), x: 980, y: 100 }] : []),
     out,
   ];
   return [
     ...(v.masks ? [{ go: 'family' as const, word: 'The masks of the dead: Family', d: v.big ? rect(432, 66, 176, 74) : rect(472, 66, 116, 74), x: v.big ? 520 : 530, y: 58 }] : []),
     ...(v.books ? [{ go: 'career' as const, word: 'The books: Career', d: rect(528, 232, 56, 62), x: 556, y: 314 }] : []),
     { go: 'decisions', word: decisions('The study'), d: rect(660, 22, 280, 190), x: 800, y: 64 },
-    { go: 'gods', word: 'The shrine: Gods', d: rect(956, 72, 108, 112), x: 1010, y: 204 },
+    { go: 'gods', word: 'The shrine: Gods', d: rect(956, 72, 90, 112), x: 1006, y: 64 },
     out,
     { go: 'estates', word: 'The strongbox: Estates', d: rect(1244, 228, 92, 60), x: 1290, y: 308 },
   ];

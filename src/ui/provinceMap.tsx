@@ -589,7 +589,7 @@ export function courtLines(s: GameState, id: string): TipBody['lines'] {
   const lines: TipBody['lines'] = [
     ['Ruled by', rulerLine(s, id) ?? (d.kind === 'tribes' || d.kind === 'league' ? 'their chiefs: no one man this year' : `no ${d.title} this year`)],
     ['With Rome', war ? 'at war' : FOOTING_SHORT[st], war || st === 'hostile' || st === 'war' ? 'bad' : st === 'ally' || st === 'client' || st === 'friend' ? 'good' : undefined],
-    ['Their mood towards Rome', `${attitudeWord(att)} (${sgnNum(att)})`, att <= -30 ? 'bad' : att >= 35 ? 'good' : undefined],
+    ['Their mood towards Rome', war || st === 'war' ? 'enemies of Rome while the war lasts' : `${attitudeWord(att)} (${sgnNum(att)})`, war || st === 'war' || att <= -30 ? 'bad' : att >= 35 ? 'good' : undefined],
     ['Their regard for you', you === undefined ? 'they do not know your name' : `${regardWordOf(you)} (${sgnNum(you)})`, you !== undefined && you <= -20 ? 'bad' : you !== undefined && you >= 40 ? 'good' : undefined],
     ['Your guest-friend there', f.friend ? `${f.friend}, ${atSeat(hostTown(id, f.friend, s.year))}` : 'none'],
   ];

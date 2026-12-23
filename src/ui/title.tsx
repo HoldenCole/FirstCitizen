@@ -1,4 +1,4 @@
-import { vignetteFor } from './vignettes';
+import { natureVignette } from './vignettes';
 import { FREED_AGES, freedAge, SERVILE } from '../engine/libertusState';
 import { dated } from '../data/datedThings';
 // The title screen, and the making of a new life in four pages: the age, the birth, the person, and what it comes to.
@@ -27,7 +27,7 @@ import { placePlate, type Land, type PlaceId, type PlaceView } from './placeArt'
 import { tallPlate } from './placeTall';
 import { SavesWindow, overAutosave, saveDate } from './windows';
 
-const NATURES = [...BIRTH_TRAITS].sort((a, b) => Number(!TRAITS[a].opposite) - Number(!TRAITS[b].opposite));
+export const NATURES = [...BIRTH_TRAITS].sort((a, b) => Number(!TRAITS[a].opposite) - Number(!TRAITS[b].opposite));
 export function TitleScreen() {
   useStore(); // another tab may play on while the title stands here (ui/store.ts)
   const text = autosaveText();
@@ -119,12 +119,7 @@ function BirthScene({ bg, year }: { bg: Background; year: number }) {
   const v: PlaceView = { night: false, year, ...BIRTH_AT[bg] };
   return <div class="birth-scene" data-birth={bg} aria-hidden="true"><div class="birth-tall" dangerouslySetInnerHTML={{ __html: tallPlate(v) }} /><div class="birth-wide" dangerouslySetInnerHTML={{ __html: placePlate(v) }} /></div>;
 }
-/** a small picture for each temper, from the carved panels of the events: its middle, without the ornament at the ends */
-const NATURE_SIGN: Record<string, string> = {
-  ambitious: '🪑', content: '🕯', honest: '🤝', deceitful: '🎭', brave: '⚔', craven: '🚪', diligent: '🌾', lazy: '🍷', pious: '🔥', cynical: '🐔', greedy: '💰', generous: '🧺',
-  wrathful: '⚡', calm: '🕊', charismatic: '🗣', scholarly: '📜', shrewd: '🧾', robust: '🐎', sickly: '🐍',
-};
-export const naturePlate = (id: string, year: number): string => (vignetteFor(NATURE_SIGN[id] ?? '', year) ?? '').replace('viewBox="0 0 320 110"', 'viewBox="56 4 208 102"');
+export const naturePlate = (id: string, year: number): string => (natureVignette(id, year) ?? '').replace('viewBox="0 0 320 110"', 'viewBox="56 4 208 102"');
 const PAGES = ['The age', 'The birth', 'The person', 'The nature', 'The life'] as const;
 const AGES: Record<number, string> = { 16: 'A man of sixteen', 13: 'A boy of thirteen', 10: 'A boy of ten', 7: 'A boy of seven', 3: 'A child of three', 22: 'Freed at twenty-two', 30: 'Freed at thirty' };
 const SEEN: Record<number, string> = { 3: 'three', 7: 'seven', 10: 'ten', 13: 'thirteen', 16: 'sixteen', 22: 'twenty-two', 30: 'thirty', 45: 'forty-five', 57: 'fifty-seven', 70: 'seventy' };
