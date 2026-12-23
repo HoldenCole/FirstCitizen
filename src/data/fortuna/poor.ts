@@ -227,7 +227,7 @@ const HUMBLE: Fors[] = [
   },
   {
     id: 'fo_catena_block', set: 'catena', p: 0.9, image: '⛓', title: 'Number Eleven', place: 'steps', when: freed,
-    text: (s) => `The dealers have forty on the platform with chalk on their feet. Number eleven has your father's hands. He says that his name is ${servus(s, 'frater')}. That was your brother's.`,
+    text: (s) => `The dealers have forty on the platform with chalk on their feet. Number eleven has your own hands, exactly. He says that his name is ${servus(s, 'frater')}. That was your brother's.`,
     opts: [
       { say: 'Buy him, whatever he costs.', cost: 350, good: (s) => J('He does not let go of your sleeve', nerves(s, -14), folk(s, 1), roomFor(s, 'vilicus') ? joins(s, 'vilicus', servus(s, 'frater'), 5, 100, true) : '') },
       { say: 'Say that he has the falling sickness.', p: check('oratory', 9), good: (s) => J('Nobody bids. You get him for ninety', coin(s, -90), nerves(s, -12), folk(s, 1)), bad: (s) => J('A mine buys him, because it does not matter there', nerves(s, 18)) },

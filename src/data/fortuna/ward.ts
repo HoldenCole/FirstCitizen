@@ -2,7 +2,7 @@
 // nothing here is for grown men, and nobody is wooed. Boys played at nuts, at ball, at judges and at kings ("you shall be king
 // if you do right": Horace, Epistles 1.1.59), drove goats and dogs in little carts, and wore a bulla until they took the toga;
 // a master beat time with the rod. An oath sworn as a boy may be asked for when he is a man.
-import { been, check, keep, kept, later, lose, luck, type Fors } from './types';
+import { been, check, freeborn, keep, kept, later, lose, luck, type Fors } from './types';
 import { J, atHome, body, boy, coin, dig, folk, guardian, meet, nerves, pal, servus, skill, vir, wound } from './manus';
 
 const BOY = ['ward'] as const;
@@ -151,7 +151,7 @@ export const PUER: Fors[] = [
     ],
   },
   {
-    id: 'fo_clavis_man', set: 'clavis', p: 0, image: '🌑', title: 'The Ninth Name', place: 'study', when: (s) => atHome(s) && kept(s, 'a list with one name left'),
+    id: 'fo_clavis_man', set: 'clavis', p: 0, image: '🌑', title: 'The Ninth Name', place: 'study', when: (s) => atHome(s) && freeborn(s) && kept(s, 'a list with one name left'),
     text: () => 'A very old man is shown in, blind. "I am the ninth," he says. "Your grandfather let me live. I have never known why. Do you?"',
     opts: [
       { say: 'Read him the letters.', good: (s) => J('He loved the same girl, it turns out. He laughs', dig(s, 3), nerves(s, -9), lose(s, 'a list with one name left')) },
