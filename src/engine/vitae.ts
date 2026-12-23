@@ -3,6 +3,7 @@
 // and the one he did most for at the door. And at his grave those people say what he did to them, and his heir answers for
 // him; what was said goes into the chronicle of the house, and so onto the last screen. The words are data/vitae.ts, the
 // memory is engine/forma.ts.
+import { exileStage, noteLeft } from './exReditus';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { GRAVE, GRAVE_TITLES, MEDIUM, RUIN_TITLES, RUINS, WANTS, type Grave, type Told0 } from '../data/vitae';
@@ -23,6 +24,8 @@ function chain(def: { id: string; image: string; title: (s: GameState, c: Ctx) =
   more: (s: GameState, c: Ctx, x: Pick) => string | number | undefined; picked?: (s: GameState, c: Ctx, x: Pick) => void; most?: number;
   /** a scene already waiting that belongs between this beat and the next */
   between?: (s: GameState, c: Ctx) => string | undefined;
+  /** it is played on the stage */
+  wide?: (c: Ctx) => boolean;
 }): EventDef {
   return told({ ...def, goesOn: true }, {
     beat: (s, c) => { const b = t.beat(s, c); return b && { ...b, text: `${c.o ? `${c.o}\n\n` : ''}${b.text}` }; },
@@ -35,11 +38,13 @@ function chain(def: { id: string; image: string; title: (s: GameState, c: Ctx) =
       const mid = t.between?.(s, c), at = mid ? s.pending.findIndex((e) => e.eventId === mid) : -1;
       if (at >= 0) {
         const [pe] = s.pending.splice(at, 1);
-        s.pending.unshift(pe, { eventId: def.id, ctx: { ...c, n, did, turn: 2, o: '' } });
+        s.pending.unshift(pe, { eventId: def.id, ctx: { ...c, n, did, turn: 2, o: '', of: 4 } });
         return out;
       }
-      s.pending.unshift({ eventId: def.id, ctx: { ...c, n, did, turn: 2, o: out } });
-      return '';
+      // the great window says itself what came of the last answer (ui/stage.tsx)
+      const wide = !!t.wide?.(c);
+      s.pending.unshift({ eventId: def.id, ctx: { ...c, n, did, turn: 2, o: wide ? '' : out } });
+      return wide ? out : '';
     },
   });
 }
@@ -72,7 +77,7 @@ Object.assign(EVENTS, {
 /** What the house writes down of it. */
 const FELL: Record<string, string> = { bankrupt: 'was sold up in the Forum', soldAway: 'was sold up in the Forum, far from Rome himself', nota: 'went home in brown shoes', exile: 'left Rome by the gate, before it was light' };
 const ruinBeat = (s: GameState, c: Ctx): Beat | undefined => RUINS[String(c.k)]?.[Number(c.n ?? 0)]?.(told0(s, c));
-const ruined = (id: string): EventDef => chain({
+const ruined = (id: string): EventDef => ({ ...(id === 'ruina' ? { stage: exileStage } : {}), ...chain({
   id, image: id === 'bankruptcy' ? '📉' : '🚪', title: (_s, c) => RUIN_TITLES[String(c.k)]?.[Number(c.n ?? 0)] ?? 'The Fall',
   // the night fire after a lost war is his own army's: a prisoner has none
   valid: (s, c) => !(String(c.k) === 'ranks' || String(c.k) === 'war') || !isCaptive(s),
@@ -80,15 +85,17 @@ const ruined = (id: string): EventDef => chain({
   beat: (s, c) => ruinBeat(s, c),
   who: (s, c) => (byId(s, c.b) ?? bestFriend(s)),
   more: (_s, c) => (Number(c.n ?? 0) + 1 < (RUINS[String(c.k)]?.length ?? 0) ? Number(c.n ?? 0) + 1 : undefined),
+  wide: (c) => id === 'ruina' && c.k === 'exile',
   // a condemned man's last night (engine/versurae.ts) comes after the last dinner and before the gate (R547)
   between: (_s, c) => (String(c.k) === 'exile' && Number(c.n ?? 0) === (RUINS.exile?.length ?? 0) - 2 ? 'ver_damno' : undefined),
-  picked: (s, c) => {
+  picked: (s, c, x) => {
+    if (c.k === 'exile') noteLeft(s, c, x.k ?? '');
     const k = String(c.k), last = (RUINS[k]?.length ?? 0) - 1;
     if (Number(c.n ?? 0) !== last || !FELL[k]) return;
     const b = unpack(c.b), f = b?.name ?? (bestFriend(s) ? shortName(bestFriend(s)!) : '');
     s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(player(s))} ${FELL[k]}${f && k !== 'soldAway' ? `. ${f} came with a basket` : ''}.`);
   },
-});
+}) });
 const plain = ruined('ruina'), sold = ruined('bankruptcy');
 /** The creditors' sale says itself which fall it is; saves from before this had only its first scene. */
 const soldCtx = (c: Ctx): Ctx => ({ k: 'bankrupt', ...c });

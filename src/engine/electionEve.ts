@@ -96,7 +96,7 @@ const HOPELESS: ((o: string) => string)[] = [
   (o) => `The vote for the ${o}. You walk down to the Campus because a candidate must, and stand where the shade is.`,
   (o) => `Polling day. Nobody has told you to your face that the ${o} is out of your reach this year; they have all been very kind.`,
 ];
-const DAY = new Set(['election_eve', 'senate_eve', 'polling_day', 'polling_baskets']);
+const DAY = new Set(['election_eve', 'senate_eve', 'polling_day', 'prima_linea', 'prima_funis', 'prima_extrema', 'polling_baskets']);
 /** The last thing a candidate can do on the day has been done: the votes are counted at once, and what they came to is the
  *  next scene. Only the window calls this (ui/stage.tsx), as with the first steps of a scene (stageBeats.ts); played by a
  *  bot, or by a man who was away, the vote is held when the month ends, as it always was. True if it was held. */
@@ -331,7 +331,7 @@ const EV: Record<string, EventDef> = {
       return `Dawn on the Campus Martius. The urn is shaken, and the lot falls on ${first} to vote first. ${s.flags.prerogFor ? 'They vote for you' : 'They vote against you'}. The crowd murmurs that the gods have spoken, and the others usually follow the first. Your chance now: ${pct(withDay(s, 0))}.`;
     },
     options: [
-      { label: 'Let the voting run its course.', hint: (s) => `Your chance stays at ${pct(withDay(s, 0))}`, effect: (s) => { applyOmen(s); return 'You stand by the voting bridge and wait for the count'; } },
+      { label: 'Let the voting run its course.', hint: (s) => `Your chance stays at ${pct(withDay(s, 0))}`, effect: (s) => { applyOmen(s); return s.pending.some((p) => p.eventId === 'prima_linea') ? 'You let the lot be, and go down to the ropes to shake hands' : 'You stand by the voting bridge and wait for the count'; } },
       { label: 'Greet every century by name as it crosses the bridge.',
         // the centuries vote for consuls and praetors; the lesser offices are voted by tribes
         labelFn: (s) => (OFFICES[s.player.candidacy?.office ?? '']?.assembly === 'centuriate' ? 'Greet every century by name as it crosses the bridge.' : 'Greet the men of every tribe by name as they cross the bridge.'),

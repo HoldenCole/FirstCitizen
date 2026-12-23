@@ -47,6 +47,8 @@ export type BattleGround = Ground | 'walls' | 'pass' | 'lake' | 'desert' | 'mars
 export type StageSet = 'forum' | 'hall' | 'curia' | 'campus' | 'night' | 'house' | 'road' | 'capitol' | 'treasury' | 'parade' | 'gate' | 'trophy' | 'retreat' | 'wedding' | 'toga' | 'garret' | 'rogus' | 'eve'
   // the way to the throne (R554): the field at night, a camp by day, the line at which the city begins, a room of the palace, the beaten man, the Guard, the council's table
   | 'field' | 'camp' | 'city' | 'chamber' | 'fallen' | 'guards' | 'council'
+  // an exile (R707): the hall being emptied, the dinner laid for nine, the gate he goes out by, and the day he comes back to it
+  | 'packing' | 'lastdinner' | 'gateout' | 'gatein'
   // his own end (R588): the bed, and the house to which the news of a sudden death is brought
   | 'bed' | 'news'
   // the hall of a house with no one left (ui/houseEnd.tsx)
@@ -85,7 +87,7 @@ export interface StageView {
   /** a battle: how far the day has gone */
   moment?: Moment;
   /** an election being counted, or its end: the figures of the two crowds, and how many had come before (ui/momentArt.ts) */
-  poll?: { phase: 'count' | 'won' | 'near' | 'rout'; mine: number; his: number; was: [number, number]; /** in the House: the share of the benches still sat on, while men get up and cross */ left?: number };
+  poll?: { phase: 'count' | 'won' | 'near' | 'rout'; mine: number; his: number; was: [number, number]; /** a first polling day: who stands beside him */ near?: StageNear; /** in the House: the share of the benches still sat on, while men get up and cross */ left?: number };
   /** what the tide is counted in, and how it stands in words */
   unit: 'line' | 'votes' | 'mind' | 'crowd' | 'none'; groups: TideGroup[]; says: string;
   /** the player as he looks (ui/stageMe.ts) */
@@ -131,8 +133,9 @@ const STEPS: Record<string, [StageKind, number, number]> = {
   soldier_fight: ['battle', 2, 2], soldier_battle: ['battle', 3, 3], staff_battle: ['battle', 2, 2], ambush: ['battle', 2, 2],
   tribune_skirmish: ['battle', 2, 2], post_ambush: ['battle', 2, 2], cw_battle: ['battle', 2, 2], purple_battle: ['battle', 2, 2],
   capt_rout: ['battle', 1, 1], town_falls: ['battle', 1, 1],
-  trial_day: ['trial', 1, 3], trial_speech: ['trial', 2, 3], trial_verdict: ['trial', 3, 3], ftrial_charge: ['trial', 1, 2], ftrial_speech: ['trial', 2, 2],
+  trial_day: ['trial', 1, 3], trial_speech: ['trial', 2, 3], trial_verdict: ['trial', 3, 3], trial_turn: ['trial', 2, 4], ftrial_charge: ['trial', 1, 2], ftrial_speech: ['trial', 2, 2],
   election_eve: ['election', 1, 3], senate_eve: ['election', 1, 2], polling_day: ['election', 2, 3], polling_baskets: ['election', 2, 3],
+  prima_linea: ['election', 3, 6], prima_funis: ['election', 4, 6], prima_extrema: ['election', 5, 6],
   election_won: ['election', 3, 3], election_lost: ['election', 3, 3],
   triumph: ['triumph', 3, 3], ovation: ['triumph', 1, 1],
   death_in_family: ['funeral', 2, 2], succession: ['funeral', 2, 2], rival_funeral: ['funeral', 2, 2], tiro_funeral: ['funeral', 2, 2], mors_lectus: ['death', 1, 1], mors_subita: ['death', 1, 1], mask_funeral: ['funeral', 1, 1], child_eulogy: ['funeral', 1, 1],
@@ -248,8 +251,10 @@ export function stageView(s: GameState, pe: PendingEvent): StageView | undefined
   }
   if (BY_LAMP.has(id)) v.look.night = true;
   v.tide = clamp(v.tide, 0.04, 0.96);
-  v.says = kind === 'honour' || kind === 'throne' || kind === 'death' ? '' : v.look.set === 'house' && kind === 'funeral' ? WAKE[fifth(v.tide)] : sayOf(kind, v.unit, v.tide, v.moment, v.look.ground === 'walls');
-  if (kind === 'election' && id !== 'election_won' && id !== 'election_lost') v.says = v.unit === 'none' ? '' : EVE[fifth(v.tide)];
+  if (!v.poll) v.says = kind === 'honour' || kind === 'throne' || kind === 'death' ? '' : v.look.set === 'house' && kind === 'funeral' ? WAKE[fifth(v.tide)] : sayOf(kind, v.unit, v.tide, v.moment, v.look.ground === 'walls');
+  if (kind === 'election' && !v.poll && id !== 'election_won' && id !== 'election_lost') v.says = v.unit === 'none' ? '' : EVE[fifth(v.tide)];
+  const was = kind === 'trial' && v.unit === 'votes' ? s.player.trial?.was : undefined, seen = was === undefined ? 0 : Math.round(v.groups[0].n * was);
+  if (was !== undefined && seen !== v.groups[0].yours) v.says += `; it was ${seen} before that`;
   if (v.race) v.says = standing(c, v.race.over);
   // the scene is seen when the month has turned; it is headed with the month in which it happened
   const on = (kind === 'battle' ? dayOf(c, id) : id === 'discessio' ? { year: Number(c.yr), month: Number(c.mo) } : kind === 'election' ? voteOf(s, id) : undefined) ?? s;
@@ -349,6 +354,9 @@ function trialView(s: GameState, c: Ctx, id: string, v: StageView): void {
     if (alive(s, opp)) v.them.push({ id: opp, role: mine ? 'the accuser' : 'the accused' });
     v.unit = ['judge', 'prefect', 'recoverers'].includes(courtKind(s)) ? 'mind' : 'votes';
     v.tide = trialChance(s, 'self');
+    // the day of a trial with a witness nobody announced has four hours (engine/trialTurn.ts)
+    if (t.charge !== 'civil' && (t.turn || c.main || c.led || id === 'trial_day')) { v.of = 4; v.step = c.main ? 2 : id === 'trial_verdict' ? 4 : id === 'trial_speech' ? 3 : v.step; }
+    if (c.main && alive(s, c.w)) v.them.unshift({ id: String(c.w), role: 'the witness' });
     v.title ||= CHARGES[t.charge]?.name ?? '';
     v.look.set = t.charge !== 'civil' && juriesGone(s) ? 'hall' : 'forum';
   }
@@ -357,6 +365,11 @@ function trialView(s: GameState, c: Ctx, id: string, v: StageView): void {
   else if (v.unit === 'votes') v.groups = [{ name: 'The jurors', n: 50, yours: Math.round(50 * v.tide) }];
 }
 
+/** The hours of a man's first polling day (engine/primaComitia.ts fills it in): the two crowds in front of the ropes, and
+ *  who has come for him and against him. */
+export const DAY_CROWD: { of?: (s: GameState, id: string, c: Ctx) => { mine: number; his: number; was: [number, number]; says: string; us: { id: string; role: string }[]; them: { id: string; role: string }[]; near: StageNear } | undefined } = {};
+/** the man who came for him and the one who speaks against him, as they are drawn beside him */
+export interface StageNear { pro?: 'm' | 'f'; con?: 'here' | 'sits'; great?: boolean }
 function electionView(s: GameState, c: Ctx, id: string, v: StageView): void {
   if (id === 'discessio') { v.unit = 'none'; v.look.set = 'curia'; v.place = 'The Senate house'; return; } // no man is elected: a motion is voted on (engine/discessio.ts)
   if (/^hg_tab_/.test(id)) { v.unit = 'none'; v.look.set = 'campus'; v.place = 'The Campus Martius'; return; } // other men stand: he only votes (engine/tabella.ts)
@@ -370,6 +383,8 @@ function electionView(s: GameState, c: Ctx, id: string, v: StageView): void {
   v.title = `For ${OFFICES[office]?.name ?? 'office'}`;
   if (curia && !done) v.of = 2;
   if (curia && done) { v.step = 2; v.of = 2; }
+  // the names are read at the end of a first polling day, however many hours it had (engine/primaComitia.ts)
+  if (done && night && s.sflags.primaOf === s.playerId && s.flags.dayVotesYear === night.year && s.flags.primaSteps) v.step = v.of = s.flags.primaSteps;
   let rivals: { id: string; role: string }[];
   if (done && night) {
     v.tide = id === 'election_won' ? (Number(c.place) === 1 ? 0.86 : 0.72) : clamp(0.42 - 0.05 * (Number(c.place) - night.seats), 0.12, 0.4);
@@ -383,12 +398,14 @@ function electionView(s: GameState, c: Ctx, id: string, v: StageView): void {
   }
   v.them = rivals.filter((r) => alive(s, r.id));
   v.groups = voters(s, office, v.tide);
+  const day = DAY_CROWD.of?.(s, id, c);
+  if (day) { v.unit = 'none'; v.groups = []; v.says = day.says; v.us.push(...day.us); v.them = day.them; v.poll = { phase: 'count', mine: day.mine, his: day.his, was: day.was, near: day.near }; }
 }
 
 /** A day of his own: nothing is weighed, and those who belong to him are there. */
 function honourView(s: GameState, c: Ctx, v: StageView, road = false, ask?: StageAsk): void {
   v.unit = 'none';
-  if (!road) { v.of = 1; v.step = 1; } // the way to the throne has its steps (engine/throneRoad.ts)
+  if (!road && !ask?.of) { v.of = 1; v.step = 1; } // the way to the throne has its steps (engine/throneRoad.ts)
   const wife = wifeNow(s), mother = motherNow(s);
   v.look.wife = !!wife; v.look.mother = !!mother; v.look.children = Math.min(3, childrenNow(s).length);
   if (road) {
@@ -398,6 +415,7 @@ function honourView(s: GameState, c: Ctx, v: StageView, road = false, ask?: Stag
     if (p) { v.look.woman = p.gender === 'f'; v.look.children = s.year - p.birthYear < 16 ? -1 : 0; }
   }
   if (!road) v.look.office = String(c.office ?? '');
+  if (ask?.set === 'packing') v.look.rite = houseHasMasks(s) ? 'noble' : 'plain';
   if (ask?.set === 'toga') { v.look.rite = houseHasMasks(s) ? 'noble' : 'plain'; if (s.sflags.inheritedFoe && s.families[s.sflags.inheritedFoe]) v.look.act = 'gift'; }
   if (c.prov) v.look.dry = hotLand(String(c.prov)) || undefined;
   if (c.name) { v.look.foe = foeLook(String(c.name)); v.look.folk = folkOf(String(c.name)); }

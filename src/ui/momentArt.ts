@@ -4,6 +4,7 @@
 import { cloud, drawn, fill, hatch, house, line, n, poly, rect, series, temple, tree } from './titleScene';
 import * as F from './stageFigures';
 import { Cast, fir, ground, H, hills, shine, sky, tower, W, wall } from './stageKit';
+import { exileGate, lastDinner, packing } from './exilArt';
 import { rogus } from './rogusArt';
 import { togaHall, togaRoom } from './togaArt';
 import { thronePlate } from './throneArt';
@@ -36,11 +37,23 @@ const you = (c: Cast, x: number, y: number, k: number, arm: 'up' | 'fold' | 'dow
 /** a commander in his red cloak: he, on the day of a parade or a peace */
 const general = (c: Cast, man: F.Look, x: number, y: number, k: number, stride: number, flip = false): string => c.mine('you', (own) => F.warrior({ ...man, helm: 'hair', shield: 'none', arm: 'none', coat: 'scale', cloak: 'red', stride, ...own }), x, y, k, flip);
 
+/** A first polling day (engine/primaComitia.ts): the one who came for him at his elbow, the one who speaks against him with
+ *  his arm out, or sitting in the grass when he has stopped; the great man at noon with his hand on his shoulder. */
+function dayFolk(v: StageView, c: Cast): string {
+  const d = v.poll!.near!; let o = '';
+  c.box(600, 420, 1080, 640);
+  if (d.great) o += c.put('great', () => F.citizen({ arm: 'out', cloth: 'toga', border: true, head: 'bald' }), 900, 604, 1.7, true);
+  if (d.pro) o += c.put('pro', () => (d.pro === 'f' ? F.citizen({ arm: 'carry', cloth: 'toga2', head: 'bald' }) : F.citizen({ arm: 'out', cloth: 'toga2' })), 706, 606, 1.62);
+  if (d.con === 'here') o += c.put('con', () => F.citizen({ arm: 'out', cloth: 'hill' }), 1010, 612, 1.62, true);
+  if (d.con === 'sits') o += c.put('consat', () => F.seated({ arm: 'fold', cloth: 'hill' }), 1010, 620, 1.4, true);
+  return `${o}${you(c, 800, 612, 1.66, 'down')}`;
+}
+
 /** The count, on the Campus or on the floor of the House. */
 function count(v: StageView, c: Cast): string {
   c.box(500, 340, 1100, 600);
   if (v.look.set === 'curia') return `${curia(v, c, v.poll!.left ?? 1)}${sides(v, c)}${you(c, 800, 606, 1.6)}`;
-  return `${pens(c, 3)}${sides(v, c)}${you(c, 800, 612, 1.62)}`;
+  return `${pens(c, 3)}${sides(v, c)}${v.poll!.near ? dayFolk(v, c) : you(c, 800, 612, 1.62)}`;
 }
 /** A man on the shoulders of four, and everybody's arms up. */
 function shoulders(c: Cast, x: number, y: number, k: number, who: string): string {
@@ -243,5 +256,5 @@ export function momentPlate(v: StageView, c: Cast): string | undefined {
   if (v.kind === 'throne') return thronePlate(v, c);
   if (v.kind !== 'honour') return undefined;
   const set = v.look.set;
-  return set === 'rogus' ? rogus(v, c) : set === 'field' ? thronePlate(v, c) : set === 'toga' ? togaHall(v, c) : set === 'garret' ? togaRoom(v, c) : set === 'wedding' ? wedding(v, c) : set === 'capitol' ? capitol(v, c) : set === 'treasury' ? treasury(v, c) : set === 'parade' || set === 'gate' ? parade(v, c) : set === 'trophy' || set === 'retreat' ? warEnd(v, c) : set === 'forum' ? tribunal(v, c) : undefined;
+  return set === 'packing' ? packing(v, c) : set === 'lastdinner' ? lastDinner(v, c) : set === 'gateout' || set === 'gatein' ? exileGate(v, c) : set === 'rogus' ? rogus(v, c) : set === 'field' ? thronePlate(v, c) : set === 'toga' ? togaHall(v, c) : set === 'garret' ? togaRoom(v, c) : set === 'wedding' ? wedding(v, c) : set === 'capitol' ? capitol(v, c) : set === 'treasury' ? treasury(v, c) : set === 'parade' || set === 'gate' ? parade(v, c) : set === 'trophy' || set === 'retreat' ? warEnd(v, c) : set === 'forum' ? tribunal(v, c) : undefined;
 }

@@ -62,13 +62,16 @@ const absolvo: EventDef = {
       effect: (s) => fx.join('You sleep for eleven hours. When you wake you begin to prepare your defence, and then you remember', fx.stress(s, -6)) }),
   ],
 };
+/** somebody was at the last dinner, with a basket (exReditus.ts) */
+const dined = (s: GameState): boolean => { const [y, b] = (s.sflags.exLeft ?? '').split('|'); return Number(y) === s.year && !!b; };
 const damno: EventDef = {
+  stage: (s, c) => (s.pending.some((p) => p.eventId === 'ruina') ? { kind: 'honour', set: 'lastdinner', step: 3, of: 4, title: 'Exile', place: 'Rome', us: friends(s, c).slice(0, 2).map((p) => p.id) } : undefined),
   id: 'ver_damno', image: '🌘', title: () => 'The Last Night', valid: (s, c) => mine(s, c) && player(s).exiled === true,
   text: (s, c) => {
     const f = friends(s, c), w = wifeOf(s), o = P(s, c);
     return para(
       'You have until morning. The law is civil about it: nobody lays a hand on you, and at every door where you used to be let in somebody is sorry that his master is not at home.',
-      `${f.length ? `${names(f)} came at dusk, on foot, and stayed until the lamps were filled again.` : 'Nobody has come. You keep hearing steps in the street, and they go by.'} ${o ? `At the house of ${shortName(o)} there is music.` : 'In the wineshops they are already telling it wrong.'}`,
+      `${f.length ? `${names(f)} came at dusk, on foot, and stayed until the lamps were filled again.` : `Nobody ${dined(s) ? 'else ' : ''}has come. You keep hearing steps in the street, and they go by.`} ${o ? `At the house of ${shortName(o)} there is music.` : 'In the wineshops they are already telling it wrong.'}`,
       `${w ? `${w.nomen} has packed for you, and has put in the winter cloak without a word about it, so that you know how long she thinks it will be.` : 'Your people have packed for you, and have put in the winter cloak.'} There are a few hours left, and enough lamp oil for one more thing.`);
   },
   options: [
