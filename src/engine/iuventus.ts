@@ -35,7 +35,7 @@ const COMMON = ['Eucharis', 'Thymele', 'Glycera', 'Chelidonium', 'Lycoris'];
 // Hispala Faecenia did on the Aventine (Livy 39.9), under a name of the kind the comedies give.
 const COMEDY = ['Philaenium', 'Phronesium', 'Glycerium', 'Selenium', 'Erotium'];
 const MIMES_FROM = -173;
-const namesIn = (year: number): string[] => girlNames(year) ?? (year >= -60 && year <= -30 ? FAMOUS : year < MIMES_FROM ? COMEDY : COMMON.filter((n) => (n !== 'Thymele' || year >= 81) && (n !== 'Lycoris' || year > -30)));
+const namesIn = (year: number): string[] => girlNames(year) ?? (year >= -60 && year <= -30 ? FAMOUS.filter((n) => n !== 'Cytheris' || year >= -50) : year < MIMES_FROM ? COMEDY : COMMON.filter((n) => (n !== 'Thymele' || year >= 81) && (n !== 'Lycoris' || year > -30)));
 const mimes = (s: GameState) => s.year >= MIMES_FROM;
 
 /** The actress comes back into your life five to ten years after the summer you loved her (months). */

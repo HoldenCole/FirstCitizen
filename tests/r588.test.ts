@@ -51,9 +51,10 @@ describe('the picture obeys the words (R588)', () => {
     expect(wet).not.toMatch(/<circle[^>]*fill="var\(--ts-sun\)"/);
   });
   it('does the same over the ordinary windows, and not under a roof', () => {
-    const v = { place: 'forum' as const, land: 'italy' as const, season: 'winter' as const, night: false, home: 'domus' as never, border: false, year: -60 };
-    const wet = placePlate({ ...v, air: 'rain' }), dry = placePlate(v);
+    const v = { place: (['road', 'ship', 'camp', 'field', 'garden', 'temple'] as const).find((place) => /--ts-sun/.test(placePlate({ place, land: 'italy', season: 'summer', night: false, home: 'domus' as never, border: false, year: -60 })))!, land: 'italy' as const, season: 'winter' as const, night: false, home: 'domus' as never, border: false, year: -60 };
+    const wet = placePlate({ ...v, season: 'summer', air: 'rain' }), dry = placePlate({ ...v, season: 'summer' }), cold = placePlate(v);
     expect(dry).toMatch(/<circle[^>]*fill="var\(--ts-sun\)"/); expect(wet).not.toMatch(/<circle[^>]*fill="var\(--ts-sun\)"/); expect(wet).toContain('st-sky-rain');
+    expect(cold).not.toMatch(/<circle[^>]*fill="var\(--ts-sun\)"/); // no red sun over a winter street (R616)
     const s = build(recipe('hg_cap_dagger')), e = EVENTS.hg_cap_dagger, c = s.pending[0].ctx;
     expect(sceneOf(s, { id: 'hg_cap_dagger', title: e.title(s, c), text: e.text(s, c) }).air).toBe('rain');
   });

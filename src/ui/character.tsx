@@ -1,6 +1,7 @@
 // The page of a person, opened by any name or portrait. A man's own: who he is, what he wants, what he has lived through, his
 // people. Another's: what you can do with him (the actions and decisions aimed at a person, gathered in one place), then what
 // is between you, each memory once.
+import { BENT_TIP, bentWord, calledWords } from '../engine/moresState';
 import { vowLine } from '../engine/propositumState';
 import { keepsText, likeText, saysText, wantText } from '../engine/natura';
 import type { GameState, Person } from '../engine/types';
@@ -154,11 +155,13 @@ function Kin({ s, p, shown = [] }: { s: GameState; p: Person; /** already on the
 }
 
 /** His gifts: what he is good at, and the traits he was born with or has earned. */
-function Gifts({ p }: { p: Person }) {
+function Gifts({ p, s }: { p: Person; s?: GameState }) {
+  const called = s && p.id === s.playerId ? calledWords(s) : [];
   return (
     <>
       <dl class="who-stats">{STAT_KEYS.map((k) => <div key={k}><dt>{STAT_NAMES[k]}</dt><dd>{stat(p, k)}</dd></div>)}</dl>
       {p.traits.length > 0 && <p class="who-traits">{p.traits.map((t, i) => <span key={t}>{i ? ', ' : ''}<span class="tip" data-tip={TRAITS[t]?.desc}>{TRAITS[t]?.name ?? t}</span></span>)}</p>}
+      {called.length > 0 && <p class="who-traits">You are called {called.map((x, i) => <span key={x.b}>{i ? ', ' : ''}<span class="tip" data-tip={BENT_TIP[x.b]}>{bentWord(x.b)}</span> ({x.n})</span>)}</p>}
     </>
   );
 }
@@ -195,7 +198,7 @@ function Himself({ s, p }: { s: GameState; p: Person }) {
           {near.length > 0 && <ul class="rail-near who-near">{near.map(({ p: x, tie }) => <li key={x.id}><Portrait p={x} s={s} tiny /><button class="linkish" onClick={() => store.showPerson(x.id)}>{shortName(x)}</button><span class="small muted">{tie}{age(s, x) >= 7 ? `; ${warmth(x.opinion)}` : ''}</span></li>)}</ul>}
           <Kin s={s} p={p} shown={near.map((x) => x.p.id)} />
         </section>
-        <section class="who-part"><h3>Your gifts</h3><Gifts p={p} /></section>
+        <section class="who-part"><h3>Your gifts</h3><Gifts p={p} s={s} /></section>
         <Fold id="who-known" name="Men you have known" note={known.length ? `${known.length} who may come back` : 'none yet'}>
           {known.length ? <ul class="stances">{known.map((x, i) => <li key={i}>{x}.</li>)}</ul> : <p class="small muted">Small men you help or turn away (a client whose case you won, a poet, an old soldier, an informer) are remembered here, and come back years later.</p>}
         </Fold>
@@ -228,7 +231,7 @@ function Another({ s, p }: { s: GameState; p: Person }) {
         <section class="who-part">
           <h3>The {p.gender === 'm' ? 'man' : 'woman'}</h3>
           <p>{likeText(p)}{want ? ` ${want}` : ''}</p>
-          <Gifts p={p} />
+          <Gifts p={p} s={s} />
           {posts.length > 0 && <p class="small muted">{posts.join('; ')}.</p>}
         </section>
         <section class="who-part"><h3>{p.gender === 'm' ? 'His' : 'Her'} family</h3><Kin s={s} p={p} /></section>

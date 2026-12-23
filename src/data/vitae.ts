@@ -45,7 +45,7 @@ export const MEDIUM: ((t: Told0) => Beat)[] = [
       text: `${cap(t.bestT)}. You did not think much of it on the day. You remember what you had for dinner better. But ${t.best} has never let it go: you are told of it by people whom you hardly know, and it has got larger on the way.\n\nYou have made speeches that you worked on for a month, and no one could say now what they were about.`,
       opts: [
         { say: `Go and see ${t.best}, for no reason.`, then: `${t.bestF ? 'She' : 'He'} thinks that somebody has died. When it turns out that nobody has, there is wine, and you are both a little shy, and you stay until the lamps`, g: { op: 4, stress: -4 }, k: 'went' },
-        { say: 'Be glad of it, and say nothing.', then: 'You are glad of it as far as the corner of the street, and then somebody wants something', g: { stress: -3 }, k: 'glad' },
+        { say: 'Be glad of it, and say nothing.', then: 'You are glad of it as far as the corner of the street, and then somebody wants something', g: { stress: -3, bent: 'close' }, k: 'glad' },
         { say: 'Ask yourself why there are not more of them.', then: 'You begin to count, on your fingers. You have a hand left over', g: { stress: 1 }, k: 'counted' },
       ],
     };
@@ -60,8 +60,8 @@ export const MEDIUM: ((t: Told0) => Beat)[] = [
     return {
       text: `By noon you have been short with two clients and a carpenter. ${t.wife ? `${t.wife} comes in and moves a lamp that did not need it. "Is it the hair," she says, "or is it the step?"` : t.mother ? `${t.mother} comes in and looks at you as she did when you were six and said that you had not broken anything. "Your father was the same at your age," she says. "He bought a horse."` : `${t.steward} puts his head in, and takes it out again. You hear him telling somebody, in the passage, that it is the age, and that his last master bought a horse.`}`,
       opts: [
-        { say: 'Laugh.', then: 'It comes out rusty, but it is a laugh. The carpenter is given his money, and a cup of wine that he had not expected', g: { stress: -4 }, k: 'laughed' },
-        { say: 'Say that it is the accounts.', then: '"Of course it is," you are told. It is so kindly said that you would rather have been hit', g: { stress: 1 }, k: 'lied' },
+        { say: 'Laugh.', then: 'It comes out rusty, but it is a laugh. The carpenter is given his money, and a cup of wine that he had not expected', g: { stress: -4, bent: 'kind' }, k: 'laughed' },
+        { say: 'Say that it is the accounts.', then: '"Of course it is," you are told. It is so kindly said that you would rather have been hit', g: { stress: 1, bent: 'close' }, k: 'lied' },
         { say: 'Ask what the horse cost.', then: 'It cost four thousand, and it bit. He kept it until it died', g: { stress: -3 }, k: 'horse' },
       ],
     };
@@ -116,7 +116,7 @@ const SOLD_AWAY = (t: Told0): Beat => ({
   opts: [
     { say: 'Read the two columns through to the end.', then: 'You had not known that there were so many lamps. By the second sheet you are walking through the rooms, one after another, and picking the things up. It takes until dark', g: { stress: 20 }, k: 'read' },
     { say: 'Put the letter away, and go out.', then: 'You walk as far as there is anywhere to walk. Nobody here knows of it yet. You find that you are being very careful of your cloak', g: { stress: 20 }, k: 'out' },
-    { say: `Write to ${t.steward}, and ask what he is living on.`, then: 'The answer takes as long as the letter did. "I had three offers," he writes. "I have told them that I am suited"', g: { stress: 20 }, k: 'wrote' },
+    { say: `Write to ${t.steward}, and ask what he is living on.`, then: 'The answer takes as long as the letter did. "I had three offers," he writes. "I have told them that I am suited"', g: { stress: 20, bent: 'kind' }, k: 'wrote' },
   ],
 });
 const EMPTY = (t: Told0): Beat => ({
@@ -124,8 +124,8 @@ const EMPTY = (t: Told0): Beat => ({
   opts: some(
     { say: 'Open the door, and stand in it.', then: 'You stand in it. Nobody says a word, on your side of the street or on the other. In the end it is not you who goes away', g: { stress: -2 }, k: 'door' },
     { say: 'Close the shutters.', then: 'They were not in the sale. They were nailed on. You sit behind them, in the stripes of light, and count what is left: eleven things, if you count the nails', g: { stress: 1 }, k: 'shut' },
-    t.wife ? { say: `Tell ${t.wife} that you are sorry.`, then: '"I know," she says. "I saw the accounts in March. I was waiting for you to tell me." She moves over on the pail. It is a very small pail', g: { stress: -4 }, k: 'sorry' }
-      : { say: `Tell ${t.steward} that he may go, if he has a better place.`, then: '"I had three," he says. "I have told them no." He takes the broom out of your hand, for you seem to have been holding it', g: { stress: -4 }, k: 'sorry' },
+    t.wife ? { say: `Tell ${t.wife} that you are sorry.`, then: '"I know," she says. "I saw the accounts in March. I was waiting for you to tell me." She moves over on the pail. It is a very small pail', g: { stress: -4, bent: 'frank' }, k: 'sorry' }
+      : { say: `Tell ${t.steward} that he may go, if he has a better place.`, then: '"I had three," he says. "I have told them no." He takes the broom out of your hand, for you seem to have been holding it', g: { stress: -4, bent: 'kind' }, k: 'sorry' },
   ),
 });
 const WHO = (t: Told0): Beat => ({
@@ -133,7 +133,7 @@ const WHO = (t: Told0): Beat => ({
   opts: some(
     { say: 'Ask them in. There is nowhere to sit.', then: 'So you all sit on the floor, with your backs to the wall and the basket in the middle. After a time somebody says something about the big dish, and it starts at one end of the row and goes along it, and you laugh until your ribs hurt', g: { stress: -5, ...(helper(t) ? { op: 3 } : {}) }, k: 'in' },
     { say: 'Take it, and say that you will pay for it.', then: '"No doubt," you are told. You write it down. It is the first line of the new accounts: one basket, and what was in it', g: { stress: -2, dignitas: 1 }, k: 'pay' },
-    { say: 'Say that you have all that you need.', then: 'You are left alone with the whole of it. In the morning the basket is on the step, and something has had the best of it in the night', g: { stress: 3 }, k: 'proud' },
+    { say: 'Say that you have all that you need.', then: 'You are left alone with the whole of it. In the morning the basket is on the step, and something has had the best of it in the night', g: { stress: 3, bent: 'close' }, k: 'proud' },
   ),
 });
 const STILL = (t: Told0): Beat => ({
@@ -141,7 +141,7 @@ const STILL = (t: Told0): Beat => ({
   opts: [
     { say: 'Ask them in to breakfast.', then: 'You eat what was in the basket, all of it, at the wrong time of day. Nobody mentions the censors until the figs, and then it is to say that one of them dyes his hair', g: { stress: -5, ...(helper(t) ? { op: 3 } : {}) }, k: 'in' },
     { say: 'Say that you mean to stand again.', then: '"I thought you would," you are told. "I have told my brother-in-law so already." That is one vote. You did not think, a week ago, that you would ever be so glad of one', g: { stress: -2, dignitas: 1 }, k: 'stand' },
-    { say: 'Say that it is no great matter.', then: 'You say it very well. You see it believed, and the basket put down, and a person who had come to be some use to you going away down the hill', g: { stress: 3 }, k: 'proud' },
+    { say: 'Say that it is no great matter.', then: 'You say it very well. You see it believed, and the basket put down, and a person who had come to be some use to you going away down the hill', g: { stress: 3, bent: 'close' }, k: 'proud' },
   ],
 });
 const SHOES = (t: Told0): Beat => ({
@@ -149,7 +149,7 @@ const SHOES = (t: Told0): Beat => ({
   opts: [
     { say: 'Take the brown.', then: 'They are perfectly good shoes. You had forgotten how quiet they are. You go the length of the Sacred Way, and nobody turns round', g: { stress: 2 }, k: 'brown' },
     { say: 'Have the red ones oiled and put away.', then: '"For how long?" he says. You tell him to use the good oil. He writes it down as an answer', g: { stress: -1 }, k: 'oil' },
-    { say: 'Give the red ones to him.', then: 'He looks at them for a long time. "I have the wrong feet," he says. He sells them to an actor, and you see them once more, on a tyrant, in the third act', g: { stress: 1 }, k: 'gave' },
+    { say: 'Give the red ones to him.', then: 'He looks at them for a long time. "I have the wrong feet," he says. He sells them to an actor, and you see them once more, on a tyrant, in the third act', g: { stress: 1, bent: 'kind' }, k: 'gave' },
   ],
 });
 const SITTING = (t: Told0): Beat => ({
@@ -172,7 +172,7 @@ const PACKING = (t: Told0): Beat => ({
 const DINNER = (t: Told0): Beat => ({
   text: `You had it laid for nine. It is the custom, before a journey, and you would not have it said that you did not. At the tenth hour there were some notes: a cold, a sick aunt, two colds. By the eleventh there is a great deal of fish.\n\n${gloats(t)}\n\nThen there is a knock after all. ${comes(t)}`,
   opts: [
-    { say: 'Eat it. All of it. Send for the porter and the cook.', then: 'They come in very stiffly and lie down on the couches with their shoes on. By the third cup the cook has told you what she thinks of your fish-kettle, your cousin, and the court', g: { stress: -5 }, k: 'ate' },
+    { say: 'Eat it. All of it. Send for the porter and the cook.', then: 'They come in very stiffly and lie down on the couches with their shoes on. By the third cup the cook has told you what she thinks of your fish-kettle, your cousin, and the court', g: { stress: -5, bent: 'kind' }, k: 'ate' },
     { say: 'Ask what they are saying in the Forum.', then: 'You are told, a little at a time. It is not so bad as you thought. They have got on to somebody else', g: { stress: 1 }, k: 'asked' },
     { say: 'Send a dish across the street.', then: 'It goes over on the good silver, with a napkin. Nobody over there knows what to do with it. In the morning the plate is on your step, wiped, and there is not a crumb', g: { stress: -2, dignitas: 1 }, k: 'dish' },
   ],
@@ -180,9 +180,9 @@ const DINNER = (t: Told0): Beat => ({
 const GATE = (t: Told0): Beat => ({
   text: `It is hardly light. The cart has gone ahead. At the gate the drain drips on everybody who goes out, as it always has, and the guard asks you your name, and then is sorry.\n\n${t.wife ? `${t.wife} has walked with you so far. Somebody has to keep the house, and answer letters, and be seen; that is how it is done. "I shall write on the Kalends," she says. "You will answer what I ask you, and not what I do not ask."` : t.mother ? `${t.mother} has walked with you so far. She has given you a cloak that was your father's, and has told you twice that it is for the wet.` : `${t.steward} has walked with you so far. He goes through the keys, one after another, and says what each of them is for, as if you had never lived there.`}${t.child ? `\n\n${t.child} wants to know how many days it is.` : ''}`,
   opts: some(
-    { say: t.child ? 'Tell the truth about how long.' : 'Say that you do not know if you will come back.', then: t.child ? `There is a silence while it is worked out on fingers. "I shall be old," ${t.childF ? 'she' : 'he'} says. ${t.childF ? 'She' : 'He'} shakes hands with you, as ${t.childF ? 'she' : 'he'} has seen men do` : '"No," you are told. "But you will want to know about the roof, so I shall write to you about the roof"', g: { stress: 3 }, k: 'truth' },
-    { say: 'Say that it is not long, and go quickly.', then: 'You go quickly. At the first milestone you look round, and you can still see them, quite small, and somebody has been lifted up to see better', g: { stress: 4 }, k: 'quick' },
-    { say: 'Do not say anything about it. Talk about the roof.', then: 'So you talk about the roof, all of you, with great energy, until the driver coughs. It will need new tiles on the north side. You are past the tombs before you have to stop', g: { stress: 1 }, k: 'roof' },
+    { say: t.child ? 'Tell the truth about how long.' : 'Say that you do not know if you will come back.', then: t.child ? `There is a silence while it is worked out on fingers. "I shall be old," ${t.childF ? 'she' : 'he'} says. ${t.childF ? 'She' : 'He'} shakes hands with you, as ${t.childF ? 'she' : 'he'} has seen men do` : '"No," you are told. "But you will want to know about the roof, so I shall write to you about the roof"', g: { stress: 3, bent: 'frank' }, k: 'truth' },
+    { say: 'Say that it is not long, and go quickly.', then: 'You go quickly. At the first milestone you look round, and you can still see them, quite small, and somebody has been lifted up to see better', g: { stress: 4, bent: 'close' }, k: 'quick' },
+    { say: 'Do not say anything about it. Talk about the roof.', then: 'So you talk about the roof, all of you, with great energy, until the driver coughs. It will need new tiles on the north side. You are past the tombs before you have to stop', g: { stress: 1, bent: 'close' }, k: 'roof' },
   ),
 });
 const COUNT = (t: Told0): Beat => ({
@@ -190,30 +190,30 @@ const COUNT = (t: Told0): Beat => ({
   opts: [
     { say: 'Read them. All of them.', then: 'It is morning before you have done. There are eleven called Felix. The centurion has stood there the whole night, and he takes back the last tablet and salutes you, which he had not done the evening before', g: { stress: 6, dignitas: 1 }, k: 'read' },
     { say: 'Ask for the number.', then: 'He tells you the number. It is quite a short word', g: { stress: 4 }, k: 'number' },
-    { say: `Ask him what he would have done against ${t.name || 'them'}.`, then: '"Gone round by the ford," he says at once; and then, because he is not a cruel man: "It is easy to say it now." You had been told about the ford. You had written it down', g: { stress: 5 }, k: 'ford' },
+    { say: `Ask him what he would have done against ${t.name || 'them'}.`, then: '"Gone round by the ford," he says at once; and then, because he is not a cruel man: "It is easy to say it now." You had been told about the ford. You had written it down', g: { stress: 5, bent: 'hard' }, k: 'ford' },
   ],
 });
 const DOOR = (t: Told0): Beat => ({
   text: `You are at Rome, on the business of explaining it. Somebody has been sitting on your step since before it was light, an old woman from the hills, with her shoes in her lap to save them. She stands up when she sees the stripe.\n\n"I had two with you," she says. She tells you what they were called. "They say that you have it all written down." ${t.did === 'read' ? 'You know the names. The second of them came near the end, when the lamp was going.' : 'You have it written down. You have not looked.'} ${t.steward} has taken hold of your elbow, to help you past her.`,
   opts: [
     { say: 'Sit down on the step beside her.', then: 'She does not weep. She asks what they were given to eat. You tell her about the bread, and the beans, and she nods; it is the first thing about it that she has been able to see', g: { stress: 3, popularity: 1 }, k: 'sat' },
-    { say: 'Tell her that they died well.', then: '"Did they?" she says. "They never did anything well. They were terrible boys." She puts on her shoes. She thanks you, and that is what you hear, afterwards, in the Senate, while you are on your feet', g: { stress: 6 }, k: 'well' },
+    { say: 'Tell her that they died well.', then: '"Did they?" she says. "They never did anything well. They were terrible boys." She puts on her shoes. She thanks you, and that is what you hear, afterwards, in the Senate, while you are on your feet', g: { stress: 6, bent: 'kind' }, k: 'well' },
     { say: 'Have her given their pay, and something over.', then: 'She counts out what was theirs, and gives you back the rest. "That was not in it," she says', g: { money: -200, stress: 4 }, k: 'pay' },
   ],
 });
 const BUNDLES = (): Beat => ({
   text: 'There are more bundles than men. They have been put in a row on the grass, each with its tag, and somebody who can read has to go along it and say what is to be sent home. That is you, this morning. Most of them are the same: a razor, a spoon, a second pair of socks, dice.\n\nIn one there is a child\'s shoe. In one there is a list of all the men in the century who owe him money, and you are on it, for six asses.',
   opts: [
-    { say: 'Put the six asses in, and tie it up again.', then: 'It is the only debt from this war that anybody is going to pay', g: { stress: 2 }, k: 'paid' },
+    { say: 'Put the six asses in, and tie it up again.', then: 'It is the only debt from this war that anybody is going to pay', g: { stress: 2, bent: 'kind' }, k: 'paid' },
     { say: 'Take the loaded dice out, before they go to anybody\'s mother.', then: 'There are nine pairs. You throw them in the river, all together. They come up sixes, no doubt', g: { stress: -1 }, k: 'dice' },
-    { say: 'Ask for somebody else to do the rest.', then: '"There is nobody else," says the clerk. It is not a reproach. He is telling you the strength of the century', g: { stress: 5 }, k: 'else' },
+    { say: 'Ask for somebody else to do the rest.', then: '"There is nobody else," says the clerk. It is not a reproach. He is telling you the strength of the century', g: { stress: 5, bent: 'close' }, k: 'else' },
   ],
 });
 const FATHER = (): Beat => ({
   text: 'An old man has come up the road with a mule. He has been eleven days, and he has his son\'s letters inside his shirt, and he has asked for the century by its number all the way along the line. He finds your fire. He is very polite. He looks round it from one face to the next, and you see him come to the end, and begin again.\n\nThen he says that he has brought cheeses, and it would be foolish to take them back.',
   opts: [
-    { say: 'Tell him how it was.', then: 'You tell him as it was: that it was quick, or quite quick, and that it was for nothing. "He would have liked the mule," says the old man. "He never saw her. I got her in the spring"', g: { stress: 3 }, k: 'told' },
-    { say: 'Tell him something that the boy did that made you all laugh.', then: 'It is about a goose and a tribune\'s bath. You are half through it before you see that the others have moved in to listen. The old man laughs till he has to hold on to the mule', g: { stress: -4 }, k: 'goose' },
+    { say: 'Tell him how it was.', then: 'You tell him as it was: that it was quick, or quite quick, and that it was for nothing. "He would have liked the mule," says the old man. "He never saw her. I got her in the spring"', g: { stress: 3, bent: 'frank' }, k: 'told' },
+    { say: 'Tell him something that the boy did that made you all laugh.', then: 'It is about a goose and a tribune\'s bath. You are half through it before you see that the others have moved in to listen. The old man laughs till he has to hold on to the mule', g: { stress: -4, bent: 'kind' }, k: 'goose' },
     { say: 'Eat the cheese.', then: 'It is a good cheese. You all say so, one after another, right round the fire. He sits up very straight, and he watches every mouthful', g: { stress: -1 }, k: 'cheese' },
   ],
 });
@@ -274,7 +274,7 @@ export const GRAVE: Record<string, (g: Grave) => Beat> = {
     text: `There is a man here whom nobody knows. He is about sixty, and stands as they do who have been taught to stand, and he has a tattoo on the back of his hand: the number of a legion.${g.field?.at ? ` It was at ${g.field.at},` : ' It was on the day'} when ${g.dead} took the empire, and it was not one of his. It was one of the others.\n\n${g.field?.did === 'one' ? '"He burnt us all together," the man says. "Us and his. My brother is in there with some fellow from the Seventh. I have often wondered how they get on."' : g.field?.did === 'lamp' ? '"He gave me water," the man says. "He did not know which side I was. I knew which side he was. I thought about it, and I drank it."' : '"He left us lying," the man says. "His own he took up by name, and I lay there and heard them called. I had been lying there for a day when a farmer came for my boots." He has not raised his voice. "I wanted to see it done to him," he says. "And it is a very good fire. I have nothing against it."'}`.replace('a very good fire', g.pyre ? 'a very good fire' : 'a very good tomb').replace('burnt us all', g.pyre ? 'burnt us all' : 'put us all in'),
     opts: [
       { say: 'Ask him his brother\'s name, or his own, and have it said aloud.', then: 'He has to say it twice, because of the wind. Then it is called out, once, by the same man who called out all the titles, and in the same voice. It is a very short name', g: { stress: -2, popularity: 2 }, k: 'named' },
-      { say: 'Give him a place at the dinner.', then: 'He eats like a soldier, with one arm round the plate. The old men of the other side have found him by the second cup, and are showing him with bread and salt cellars where they had stood', g: { stress: -3 }, k: 'dinner' },
+      { say: 'Give him a place at the dinner.', then: 'He eats like a soldier, with one arm round the plate. The old men of the other side have found him by the second cup, and are showing him with bread and salt cellars where they had stood', g: { stress: -3, bent: 'kind' }, k: 'dinner' },
       { say: 'Thank him for coming.', then: '"It was on my way," he says. It cannot have been on anyone\'s way. He looks a little longer, and then turns about, as they are taught to, on the heel', g: { dignitas: 1 }, k: 'thanked' },
     ],
   }),

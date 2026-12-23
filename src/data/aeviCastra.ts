@@ -44,7 +44,7 @@ export const RANKS_AEVI: AevumThread[] = [
       opts: [
         { say: 'Make it nine to a tent.', then: 'It cannot be done. One has to turn over by word of command. The centurion counts you every evening, and it comes to eight, since he has decided to stop there. Rubrius cuts another line in the peg. He says that he does not mind the stone', g: { bond: 7, health: -1 }, k: 'nine' },
         { say: 'Give him the place, and ask for another.', then: 'They put you with the slingers. You learn a good deal of bad language, in Balearic. When you come by, in the evenings, there is a cup standing on the stone, and nobody can tell you whose it is; it is only that it is always there', g: { regard: 3, bond: 2, stress: 2 }, k: 'gave' },
-        { say: 'Say that it leaks on the left.', then: '"It always did," he says. They send him to the second legion. You see him once more, a long way off, with a mule. He is walking in front of it, and it is he that has the rope', g: { stress: 6 }, k: 'left' },
+        { say: 'Say that it leaks on the left.', then: '"It always did," he says. They send him to the second legion. You see him once more, a long way off, with a mule. He is walking in front of it, and it is he that has the rope', g: { stress: 6, bent: 'frank' }, k: 'left' },
       ] }) } },
   { id: 'furnus', start: 'social', births: RANKS,
     first: { title: 'Half an Oven', image: '🍞', beat: (t) => ({
@@ -119,7 +119,7 @@ export const RANKS_AEVI: AevumThread[] = [
       opts: [
         { say: 'Take him to the tribune, and stand beside him.', p: t.odds('oratory', 6), then: 'It is a drawing, of every gate that they have over there. He had built three of them. The tribune looks at it until the lamp wants oil. "This man has been on detached service," he says to the clerk. He is given his old rations, and a trumpet. He comes in late', g: { regard: 5, bond: 2 }, bad: 'It is a drawing of gates. They keep the drawing. It is done in the morning, behind the stables; and there is nobody in the second cohort who can be got to blow for it', bg: { regard: 1, stress: 9 }, k: 'tribune' },
         { say: 'Give him your bread and your cloak, and look at the other bank.', then: 'You hear how he eats. Then you hear the reeds, going inland. There is an innkeeper on the road to Italy, some years later, who will not let you pay; and the drawing had been left lying on your shield, rolled up, with the bread crumbs', g: { regard: 3, stress: 4, health: -1 }, k: 'cloak' },
-        { say: 'Send him back.', then: 'He nods. It is a long way, with the stream. It is never blown again. Everybody at the post finds, for quite a time, that he has eaten too early, or too late', g: { stress: 8 }, k: 'sent' },
+        { say: 'Send him back.', then: 'He nods. It is a long way, with the stream. It is never blown again. Everybody at the post finds, for quite a time, that he has eaten too early, or too late', g: { stress: 8, bent: 'hard' }, k: 'sent' },
       ] }) } },
   { id: 'aes', start: 'decius', births: RANKS,
     first: { title: 'What the Money Is Made Of', image: '🪙', beat: (t) => ({

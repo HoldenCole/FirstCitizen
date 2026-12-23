@@ -2,6 +2,7 @@
 // of the house's secrets, the look back at forty, the fall, the funeral, the first years of an heir, the men of the tent
 // and the first talks are written in it (src/data/arcana.ts and the rest); this file turns a beat into an event's options.
 // Nothing is rolled unless the choice says so, and then the hint gives the odds.
+import { bend, bentWord, unbend, type Bent } from './moresState';
 import type { GameState, Person } from './types';
 import type { EventDef, EventOption } from './events';
 import { keepInMind } from './intima';
@@ -10,7 +11,8 @@ import * as fx from './effects';
 
 export type Ctx = Record<string, string | number>;
 /** What a choice does. `op` is what the person of the scene thinks of you for it, and `said` how they will remember it. */
-export interface Gain { op?: number; said?: string; money?: number; stress?: number; dignitas?: number; popularity?: number; influence?: number; clients?: number; health?: number; bond?: number; regard?: number }
+export interface Gain { op?: number; said?: string; money?: number; stress?: number; dignitas?: number; popularity?: number; influence?: number; clients?: number; health?: number; bond?: number; regard?: number;
+  /** what he will be called for it (engine/moresState.ts) */ bent?: Bent; /** …and a word that he sheds by it, so many times over */ unbent?: [Bent, number] }
 export interface Beat {
   text: string;
   opts: Pick[];
@@ -35,7 +37,7 @@ const capital = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 
 export function hintFor(x: Pick, talk = true, who?: Person): string {
   const op = (g?: Gain) => (g?.op && !talk ? `${their(who)} opinion ${signed(g.op)}` : '');
-  const all = (g?: Gain) => [gainWords(g), op(g)].filter(Boolean).join(', ');
+  const all = (g?: Gain) => [gainWords(g), op(g), g?.bent ? `you are thought ${bentWord(g.bent)}` : '', g?.unbent ? `you are thought less ${bentWord(g.unbent[0])}` : ''].filter(Boolean).join(', ');
   if (x.p !== undefined) return `${Math.round(x.p * 100)}%: ${all(x.g) || 'it goes well'}; otherwise ${[all(x.bg), x.alsoBad].filter(Boolean).join(', ') || 'it does not'}`;
   return capital(all(x.g) || 'Costs nothing');
 }
@@ -56,6 +58,8 @@ export function give(s: GameState, g: Gain | undefined, who?: Person): string[] 
     if (g.said) keepInMind(s, who, g.said, g.op); else addOpinion(who, g.op, 'What you said, and how');
     out.push(`${their(who)} opinion ${signed(g.op)}`);
   }
+  if (g.unbent) { unbend(s, ...g.unbent); out.push(`you are thought less ${bentWord(g.unbent[0])}`); }
+  if (g.bent) { bend(s, g.bent); out.push(`you are thought ${bentWord(g.bent)}`); }
   return out.filter(Boolean);
 }
 /** With a full stop at the end, inside the inverted commas if it ends in them. */

@@ -2,6 +2,7 @@
 // When nobody comes after him, his death is told, who heard of it, and then his life in a few sentences: whose son he was,
 // what he held, what he did, who loved him and who did not, and what he left unfinished. Read from what the game already
 // keeps, when the page is opened. Pure: no dice, no log, nothing written.
+import { bentWord, calledWords } from './moresState';
 import type { GameState, Person } from './types';
 import { MONTHS_EN } from '../data/world';
 import { dated } from '../data/datedThings';
@@ -95,7 +96,7 @@ export function lifeTold(s: GameState): string[] {
   const did = [offices ? `He was ${offices}.` : served ? '' : a < 25 ? 'He was too young to have held anything.' : 'He never held an office, and there were years when he minded.', ...(served ? [`He ${offices ? 'had been' : 'was'} ${served}${offices ? ' as well' : ''}.`] : []), ...(deeds.length ? [`${cap(list(deeds.slice(0, 3)))}.`] : [])];
   out.push([born, ...did].filter(Boolean).join(' '));
   // his own house, and the words men had for him
-  const wife = s.people[pc.spouseId ?? ''], kids = pc.childrenIds.map((c) => s.people[c]).filter((c): c is Person => !!c), words = pc.traits.filter((t) => TRAITS[t] && LIKE.test(TRAITS[t].name)).slice(0, 3).map((t) => TRAITS[t].name.toLowerCase());
+  const wife = s.people[pc.spouseId ?? ''], kids = pc.childrenIds.map((c) => s.people[c]).filter((c): c is Person => !!c), words = [...calledWords(s).filter((x) => x.n >= 4).slice(0, 1).map((x) => bentWord(x.b)), ...pc.traits.filter((t) => TRAITS[t] && LIKE.test(TRAITS[t].name)).map((t) => TRAITS[t].name.toLowerCase())].slice(0, 3);
   const home = [
     wife ? `He was married to ${shortName(wife)}${kids.length ? `, and had ${kids.length === 1 ? `one child, ${kids[0].praenomen || shortName(kids[0])}` : `${inWords(kids.length)} children`}` : ', and they had no children'}.` : a < 22 ? '' : 'He was not married when he died.',
     words.length ? `Ask people what he was like, and they used the same ${words.length > 1 ? 'words' : 'word'}: ${list(words)}.` : '',

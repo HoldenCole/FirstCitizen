@@ -321,6 +321,8 @@ import { aulaMonthly } from './aula';
 import { exsiliumMonthly } from './exsilium';
 import { orbisMonthly } from './parvusOrbis';
 import { inimicitiaeMonthly } from './inimicitiae';
+import { moresMonthly } from './mores';
+import { ubiMonthly } from './ubiEras';
 import { promissaMonthly } from './promissa';
 import { tieLetterMonthly } from './tieLetter';
 import { peregrinatioMonthly } from './peregrinatio';
@@ -786,6 +788,8 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   if (isFreedman(s)) { /* no fortune makes a knight of a man born a slave: his own scene says so (engine/libertus.ts) */ }
   else if (!s.flags.equestrian && !player(s).senator && netWorth(s) >= 100_000) s.pending.push({ eventId: 'equestrian_status', ctx: {} });
 
+  ubiMonthly(s); // somebody asks him where he had been (R620)
+  moresMonthly(s); // what he has come to be called, when it comes back to him (R618)
   primordiaMonthly(s); // a scene of his own birth's, or what came of it (R575)
 
   // —— The feasts with a day of their own ——

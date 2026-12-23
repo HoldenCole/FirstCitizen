@@ -34,13 +34,13 @@ export const HEIR_SCENES: Record<HeirScene, (t: HeirTold) => Beat> = {
     opts: [
       { say: 'Read it again from the beginning.', then: 'The lamp goes down while you do it. You had wanted to ask him something for years, and you find that you have forgotten what it was, and that it has been answered', g: { stress: -6 }, k: 'read' },
       { say: 'Put it back, and lock it. Then remember that there is no key.', then: `You push it to with your knee, as he must have done. It sticks at the same place. The mark of his knee is there on the wood, lower down than yours`, g: { stress: -2 }, k: 'back' },
-      { say: `Show it to ${t.steward}.`, then: `He looks at it for some time. "Oh yes," he says. "He used to have that out when it rained." He has known the whole time what was in there. He had thought that you ought to find the knife for yourself`, g: { stress: -4 }, k: 'steward' },
+      { say: `Show it to ${t.steward}.`, then: `He looks at it for some time. "Oh yes," he says. "He used to have that out when it rained." He has known the whole time what was in there. He had thought that you ought to find the knife for yourself`, g: { stress: -4, bent: 'frank' }, k: 'steward' },
     ],
   }),
   knew: (t) => ({
     text: `${t.steward} served ${t.old} for as long as you have been alive, and he has been waiting beside the desk while you seal a letter. "He used to do it with the other hand," he says.\n\nIt is not the first time. You take the callers in the wrong order. You go down on the wrong side of the street. You have the wine too soon. He does not mean it unkindly; he is not even thinking of you. He looks at you, now and then, as one looks at a chair in which somebody else used to sit. This morning there are two clients in the room, and they have both heard it, and they are studying the ceiling.`,
     opts: [
-      { say: '"Tell me how he did it, then. All of it."', then: `He tells you. It takes until noon. Some of it is wisdom, and a great deal of it is only a bad shoulder. "I never thought of that," says ${t.steward}, when you ask him about the shoulder. He sits down, in front of you, for the first time in his life`, g: { stress: -4 }, k: 'told' },
+      { say: '"Tell me how he did it, then. All of it."', then: `He tells you. It takes until noon. Some of it is wisdom, and a great deal of it is only a bad shoulder. "I never thought of that," says ${t.steward}, when you ask him about the shoulder. He sits down, in front of you, for the first time in his life`, g: { stress: -4, bent: 'kind' }, k: 'told' },
       { say: '"He is dead. This is how I do it."', then: 'Nobody has said it in this house until now, not in that word. He goes quite white. Then he turns the wax round to your side of the desk, a hand\'s breadth, and it stays there', g: { stress: 2, dignitas: 1 }, k: 'dead' },
       { say: 'Do it with the other hand.', then: 'It comes out crooked. The clients say that it is very handsome. For the rest of the day you go about the house doing everything with the other hand, and by evening you do not know whose it is', g: { stress: 4 }, k: 'other' },
     ],

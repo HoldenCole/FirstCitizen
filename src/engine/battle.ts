@@ -85,13 +85,25 @@ export function offerGrounds(s: GameState): string[] {
   return shuffle(s, [...GROUND_IDS]).slice(0, advance >= 50 ? 3 : 2);
 }
 
+/** a chance (in the hundred) that is as good as the day itself */
+const SURE_DAY = 90;
 /** Begin a battle: called by the Seek Battle action. */
 export function beginBattle(s: GameState): void {
   const cmd = s.player.command!;
   cmd.battle = { grounds: offerGrounds(s) };
   // after the first battles of a war, ground that cannot change the odds is not asked about again (R565): the day begins at the
   // deployment, and its first words name the ground
-  const b = bat(s), later = (s.player.command?.campaign?.wins ?? 0) >= 2;
+  const b = bat(s), wins = s.player.command?.campaign?.wins ?? 0, later = wins >= 2;
+  // an old hand against a beaten people is asked one thing, not four (R619): the ground and the line are as they always are,
+  // and the day begins at the hour when it has to be paid for
+  if (b && (wins >= 3 || s.stats.battlesWon >= 4)) {
+    const all = sameOdds(b.grounds.flatMap((g) => TACTIC_IDS.map((t) => battleOdds(s, t, g as Ground))));
+    if (all && parseInt(all, 10) >= SURE_DAY) {
+      b.ground = b.grounds[0]; b.tactic = 'steady';
+      if (!queuePrice(s)) s.pending.push({ eventId: 'battle_crisis', ctx: { v: tell(s, CRISES, 'battleCrisisSeen')?.key ?? '', o: officerFor(s), sure: 1 } });
+      return;
+    }
+  }
   if (b && later && b.grounds.length > 1 && sameOdds(b.grounds.map((g) => bestTactic(s, g as Ground)[1]))) {
     b.ground = b.grounds[0];
     s.pending.push({ eventId: 'battle_deploy', ctx: { v: tell(s, DEPLOYS, 'battleDeploySeen')?.key ?? '' } });
@@ -574,7 +586,8 @@ const EV: Record<string, EventDef> = {
       const verdict = !same ? '' : parseInt(same, 10) >= 50
         ? `\n\nThe day is yours whatever you do (${same} on every choice): the question is what it costs.`
         : `\n\nThe day is lost whatever you do (${same} on every choice): the question is what you save from it.`;
-      return `${t ? t.text(names(s, c)) : units(s, foeFace(s).crisis)}\n\nYour chance now: ${pct(crisisOdds(s, 0))}.${verdict}`;
+      const known = c.sure ? `Nobody asks you any more where to stand. It is ${units(s, GROUNDS[bat(s)!.ground as Ground].desc.toLowerCase().replace(/\.$/, ''))}, and the line goes out as it has gone out each time, and holds.\n\n` : '';
+      return `${known}${t ? t.text(names(s, c)) : units(s, foeFace(s).crisis)}\n\nYour chance now: ${pct(crisisOdds(s, 0))}.${verdict}`;
     },
     options: [
       {

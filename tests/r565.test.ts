@@ -23,6 +23,12 @@ describe('R565: ground that cannot change the odds is not asked about over and o
     expect(pe.eventId).toBe('battle_deploy'); expect(s.player.command!.battle!.ground).toBeTruthy();
     expect(EVENTS.battle_deploy.valid!(s, pe.ctx)).toBe(true); expect(EVENTS.battle_deploy.text(s, pe.ctx)).not.toMatch(/undefined/);
   });
+  it('asks an old hand one thing on a day that is his already, and leaves nothing out that he is owed (R619)', () => {
+    const s = camp(3, 20, 5), pe = s.pending[0];
+    expect(s.pending.length).toBe(1); expect(['battle_price', 'battle_crisis']).toContain(pe.eventId);
+    expect(EVENTS[pe.eventId].valid!(s, pe.ctx)).toBe(true); expect(EVENTS[pe.eventId].text(s, pe.ctx)).not.toMatch(/undefined|\.\./);
+    expect(camp(3, 6, 70).pending[0].eventId).toBe('battle');
+  });
   it('still asks where the ground matters', () => expect(camp(2, 6, 70).pending[0].eventId).toBe('battle'));
 });
 describe('R565: the law of 391', () => {
