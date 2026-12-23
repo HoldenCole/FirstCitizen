@@ -110,7 +110,7 @@ function Field({ s, g, done }: { s: GameState; g: Pugna; done: () => void }) {
           <span class="fg-tag"><i class="fg-heart"><i style={{ width: `${b.nerve}%` }} /></i><b>{names[i]}</b>{myWord(a, i) && <em> {myWord(a, i)}</em>}{b.who && !tall && <small>{b.who}</small>}</span></button>)}
       </Board>
       <div class="fg-foot">
-        <p class="fg-line" aria-live="polite">{a.over ? says.length ? `${says.slice(-2).join('. ')}.` : 'It grows dark, and both sides leave the field.' : first ? a.fate === 'lost' ? 'This day cannot be won. Bring your men off alive.' : WAY[a.style] : says.length ? `${says.slice(0, 2).join('. ')}.` : a.turn < 3 ? `${standing(a)} ${WAY[a.style]}` : standing(a)}</p>
+        <p class="fg-line" aria-live="polite">{a.over ? says.length ? `${says.slice(-2).join('. ')}.` : a.how === 'broke' ? a.over === 'won' ? 'They have no heart left, and give up the field.' : 'Your men have no heart left, and give up the field.' : 'It grows dark, and both sides leave the field.' : first ? a.fate === 'lost' ? 'This day cannot be won. Bring your men off alive.' : WAY[a.style] : says.length ? `${says.slice(0, 2).join('. ')}.` : a.turn < 3 ? `${standing(a)} ${WAY[a.style]}` : standing(a)}</p>
         <div class="fg-verbs" role="group" aria-label={`Orders for ${laneName(a, pick)}`}>
           {!a.over && <b class="fg-whom">{cap(laneName(a, pick))}</b>}
           {!a.over && can.map((o, k) => { const c = costOf(a, given, o), on = given.some((x) => same(x, o)); return <button class={`fg-verb ${on ? 'on' : ''}`} key={`${o.act}${o.to ?? ''}`} aria-pressed={on} onClick={() => give(o)}><span class="v"><kbd class="key">{k + 1}</kbd>{verbOf(a, o)}</span><span class="n">{c.them}, <i>{c.you}</i></span></button>; })}

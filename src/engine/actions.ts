@@ -226,6 +226,18 @@ const TREASURY_FAILS = ['The scribes of the treasury have lost the key to the ch
 /** Called after the player lays a bill before the House (a hostile colleague may answer it: engine/collega.ts). */
 export const proposeHooks: ((s: GameState) => void)[] = [];
 
+/** What the Forum does when a tribune denounces the few. */
+const ROUSED = [
+  'The crowd roars against the "few".',
+  'You name three men and their fishponds. The Forum laughs, and it is not a kind laugh.',
+  'They carry you home on their shoulders, by the longest way.',
+  'You ask who has eaten meat this month. Nobody answers, and then everybody does.',
+  'A senator\'s litter turns back at the corner of the Forum when they hear you.',
+  'You hold up a loaf and tell them what it cost. They know. They shout it back at you.',
+  'An old soldier is lifted up beside you, and says it better than you did.',
+  'By evening your words are on the walls of the Subura, spelled four ways.',
+];
+
 /** Whom a young man might follow: the one he follows already, the best speaker, the one who likes him best, the greatest name,
  *  and one of the other party. These five lead the list; the rest come after, the best speakers first. */
 function fiveMasters(s: GameState, men: Person[]): Person[] {
@@ -795,7 +807,7 @@ export const ACTIONS: ActionDef[] = [
     run: (s) => {
       s.world.popularPower = clamp(s.world.popularPower + 1, 0, 100);
       s.world.plebUnrest = clamp(s.world.plebUnrest + 1, 0, 100);
-      return `The crowd roars against the "few". ${fx.popularity(s, 7)}, ${fx.standing(s, 'populares', 4)}, ${fx.standing(s, 'optimates', -4)}.`;
+      return `${tell(s, 'rouse_plebs', ROUSED)} ${fx.popularity(s, 7)}, ${fx.standing(s, 'populares', 4)}, ${fx.standing(s, 'optimates', -4)}.`;
     },
   },
   // ——— Command ———

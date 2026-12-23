@@ -1,5 +1,6 @@
 // A matter that comes to him: the place it comes to (ui/places.ts), the people in it, the telling, and the choices with what
 // each may bring. What came of the choice is told in the same window: the choices give way to it, and Continue goes on.
+import { sentences } from '../engine/brevis';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { GameState } from '../engine/game';
 import type { Person } from '../engine/types';
@@ -153,6 +154,9 @@ export function SourceLine({ id }: { id: string }) {
   return at ? <p class="ev-source">{at.src}.{note ? ` ${note}` : ''}</p> : null;
 }
 
+/** What the action before it said, less what the matter itself says again, and nothing at all if only a word of course is left. */
+const newOf = (was: string, now: string): string => { const l = sentences(was).filter((x) => !now.includes(x.trim().replace(/[.!?]+$/, '').slice(0, 40))); return l.some((x) => /\d/.test(x)) || l.join(' ').split(' ').length > 14 ? l.join(' ') : ''; };
+
 /** The window of the matter in hand, or, once it is answered, of what came of it (`told`). One window for both. */
 export function EventWindow({ s, told }: { s: GameState; told?: Shown }) {
   const side = useRoomy();
@@ -217,7 +221,7 @@ export function EventWindow({ s, told }: { s: GameState; told?: Shown }) {
     <Modal size="event">
       {side && <Side s={s} sc={sc} />}
       <div ref={top} class="ev-top"><Head s={s} sc={sc} side={side} /></div>
-      {opened.current === pe && before.map((t) => <p class="ev-before" key={t.id}><b>{t.title}.</b> <Lexed text={t.text} year={s.year} seen={new Set()} marked /></p>)}
+      {opened.current === pe && before.map((t) => ({ ...t, text: newOf(t.text, ev?.text(s, pe!.ctx) ?? '') })).filter((t) => t.text).map((t) => <p class="ev-before" key={t.id}><b>{t.title}.</b> <Lexed text={t.text} year={s.year} seen={new Set()} marked /></p>)}
       <div class={`ev-body ${sc.letter ? 'ev-letter' : ''}`}>{body}</div>
       <div class="opts">
         {shown.map(({ o, i }, n) => {

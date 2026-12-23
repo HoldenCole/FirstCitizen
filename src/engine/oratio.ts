@@ -371,7 +371,7 @@ function closeCuria(s: GameState, o: Oratio): Ended {
   if (!m || m.id !== o.mid) return { k: 'curia', won: false, text: '', yours: 0, all: 0, after: [] };
   const dir = o.side === 'for' ? 1 : -1, d = share(o) - o.benches.reduce((a, b) => a + b.n * b.x0, 0) / heads(o), st = motionStance(m);
   m.support = supportNow(o, m.support);
-  m.playerSpoke = true; m.playerStance = o.side;
+  m.playerSpoke = true; m.playerStance = o.side; s.flags.maidenDone = 1; // he has been heard: no "first sentence" after this
   // what a speech was worth before (senate.ts speak), by how the House took the whole of it
   const how = d >= 0.07 ? 'triumph' : d >= 0.02 ? 'success' : d > -0.03 ? 'mixed' : 'failure';
   for (const f of FACTIONS) addStanding(s, f, Math.round(dir * st[f] * (how === 'triumph' ? 6 : 4)));

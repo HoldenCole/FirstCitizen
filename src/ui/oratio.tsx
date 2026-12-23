@@ -142,7 +142,7 @@ function Floor({ s, o }: { s: GameState; o: Oratio }) {
                 style={{ left: pc100((q.x - q.w / 2) / room.w), width: pc100(q.w / room.w), top: pc100((q.y - q.h) / room.h), height: pc100((q.h + (phone ? 84 : 108)) / room.h), paddingTop: pc100((q.h + 8) / room.w) }}>
                 <span class="or-lab">
                   <b>{q.one && m ? shortName(m) : benchName(s, b)}</b>
-                  <span class="or-n">{q.one ? leaning(shown[i].x) : `${menFor(shown[i])} of ${b.n}`}{b.seen && <i>, {EAR[b.ear][o.k]}</i>}</span>
+                  <span class="or-n">{q.one ? leaning(shown[i].x) : `${menFor(shown[i])} of ${b.n}`}{b.seen && <i>, {q.one ? EAR[b.ear][o.k].replace(/^want/, 'wants') : EAR[b.ear][o.k]}</i>}</span>
                   {m && b.man && (!q.one || b.man.seen || b.man.st !== 'open') && <span class={`or-m ${b.man.st}`}>{q.one ? 'He' : shortName(m)}{b.man.st === 'won' ? ' is yours' : b.man.st === 'lost' ? ' is lost' : b.man.seen ? ` ${WAY[b.man.way]}` : ''}</span>}
                   {see ? <span class="or-see">{see.p < 1 ? pct(see.p) : 'sure'} <em>{gain(b.n, see.win[i], q.one)}</em>{kind === 'man' && b.man?.seen && COST[b.man.way] ? <small> {COST[b.man.way]}</small> : null}</span> : no ? <span class="or-why">{no}</span> : null}
                   {!busy && hit < -0.004 && <span class="or-hit">{gain(b.n, hit, q.one)}</span>}

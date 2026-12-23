@@ -155,7 +155,7 @@ function GameScreen({ s }: { s: GameState }) {
     const news = s.gameOver ? [] : monthNews(s, told), worth = worthTelling(s, news), page = st.prefs.monthPage && worth;
     if (!s.gameOver) st.turnPage({ month: monthsFor(s.year)[s.month], year: yearLabel(s.year), under: magistratesTurn(s) && consulship(s) ? cap(consulship(s)) : undefined, lines: worth ? news.map(toldLine) : [], behind: s.month === 0 ? yearBehind(s, news).map(toldLine) : [], art: seasonPlate(s), said: monthSaid(s, worth ? news : []), ahead: monthAhead(s) });
     // on a small screen the note would lie over the page every month: the purse at the top says it, unless money was lost
-    if (!s.gameOver && (innerWidth > 720 || rep.income < rep.upkeep)) st.tablet(`${monthsFor(s.year)[s.month]} ${yearLabel(s.year)}`, `${accounts(before, p.money, rep.income, rep.upkeep, focusName)}${focusName ? ' Your unused actions went to your focus.' : ''}`, page ? [] : news);
+    if (!s.gameOver && (rep.income < rep.upkeep || (innerWidth > 720 && !page && news.length > 0))) st.tablet(`${monthsFor(s.year)[s.month]} ${yearLabel(s.year)}`, `${accounts(before, p.money, rep.income, rep.upkeep, focusName)}${focusName ? ' Your unused actions went to your focus.' : ''}`, page ? [] : news);
     st.commit();
   };
   // Enter ends the month (twice with actions left, as the button does) when no window is open

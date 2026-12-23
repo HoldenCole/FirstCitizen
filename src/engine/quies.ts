@@ -93,7 +93,7 @@ export function settle(s: GameState, pe: PendingEvent, as?: number): void {
   if (seen) s.quies = seen;
   // the line that the answer wrote says in full what he never saw: one short line stands for it
   const l = s.log.slice(lines).find((x) => x.text.startsWith(`${title}: `));
-  if (l) l.text = lineOf(title, out, !!ev.arc);
+  if (l) { l.text = lineOf(title, out, !!ev.arc); if (!l.text.includes('(') && !ev.arc) s.log = s.log.filter((x) => x !== l); }
   s.pending = [...others, ...s.pending.filter((p) => p !== pe && weightOf(s, p) !== 'small')];
 }
 /** It waits for a month with room in it. */

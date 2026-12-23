@@ -56,7 +56,7 @@ const DONE_AT: [HomeSpot | CitySpot, string][] = [
   ['courts', 'plead_case prosecute prepare_case hold_court praetor_quaestio praetor_edict board_freedom sordes voluntary_exile apprentice_advocate tirocinium_fori child_forum'],
   ['rostra', 'speech_rostra rouse_plebs seek_command_people rally_cause fund_cause donative lib_magister transitio agnomen statue recitatio'],
   ['market', 'market_day finance_venture take_calling practise_calling buy_servant lend_senators sell_partes sell_familia publicani petition_citizenship lib_redime mala_bread'],
-  ['campus', 'canvass largitio train_arms contubernium consul_levy enlist_ranks keep_october child_campus transvectio child_troy'],
+  ['campus', 'serve_legions canvass largitio train_arms contubernium consul_levy enlist_ranks keep_october child_campus transvectio child_troy'],
   ['baths', 'go_baths cultivate_informants baiae'],
   ['circus', 'go_races private_games aedile_games keep_megalesia puer_games funeral_games'],
   ['subura', 'board_watch board_streets aedile_works keep_compitalia child_mischief puer_out mala_hide mistress'],
