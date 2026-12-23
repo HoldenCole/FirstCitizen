@@ -9,7 +9,6 @@ import { useHeightVar } from './common';
 import { touch } from './pointing';
 import { Sign } from './signs';
 import { ACTIONS, actionName } from '../engine/actions';
-import { OFFICES } from '../data/offices';
 import { beganInOffice } from '../engine/honosState';
 
 const KEY = 'first-citizen-tutorial';
@@ -39,7 +38,6 @@ const firstChoice = (s: GameState): string => {
   if (!a) return 'A good first choice is highlighted.';
   return `A good first choice is highlighted: ${actionName(s, a)}.${id === 'child_play' ? ' The friends you make now stand by you in the Senate.' : ''}`;
 };
-const narrow = () => typeof matchMedia !== 'undefined' && matchMedia('(max-width: 760px)').matches;
 
 /** Those his first morning was about (engine/togaDay.ts): the tour speaks of them, and not of "goals". */
 const enemy = (s: GameState): string | undefined => { const f = s.families[s.sflags.inheritedFoe ?? '']; return f && !f.isPlayer && f.relation < 0 ? gentes(f.nomen) : undefined; };
@@ -48,57 +46,57 @@ const clientsWord = (s: GameState): string => (s.player.clients > 1 ? `the ${s.p
 export const STEPS: Step[] = [
   {
     title: 'Welcome to Rome',
-    text: (s) => `You are ${player(s).praenomen} ${player(s).nomen}, ${boy(s) ? 'a boy' : player(s).currentOffice ? `${OFFICES[player(s).currentOffice!].name.toLowerCase()} this year,` : age(s, player(s)) >= 25 ? 'a man of thirty' : 'a young Roman'} of a ${s.families[s.playerFamilyId].patrician ? 'patrician' : 'plebeian'} house. ${boy(s) ? 'For now you are a boy: the friends, skills and habits you make before you take the toga of manhood shape the man. Later you' : `${s.player.clients > 1 ? `There are ${s.player.clients} people in the hall who eat because of you${enemy(s) ? `, and across the city there are the ${enemy(s)}, who would like to see that end` : ''}. You will want to` : 'You will want to'}`} climb the ladder of offices, the cursus honorum, and leave your house greater than you found it. ${beganInOffice(s) ? 'Your first fight is on this page: a count of votes, and three errands a month to win it. ' : ''}This short tour shows you how a month works. It takes about two minutes.`,
+    text: (s) => `You are ${player(s).praenomen} ${player(s).nomen}. ${boy(s) ? 'The friends and habits you make as a boy shape the man.' : `${s.player.clients} people in the hall eat because of you${enemy(s) ? `, and the ${enemy(s)} would like to see that end` : ''}.`} ${beganInOffice(s) ? 'Your first fight is on this page: click a group of voters, and choose how to win it.' : 'Climb to the consulship, and leave your house greater than you found it.'}`,
   },
   {
     title: 'Your standing',
     target: '.topbar .res',
-    text: () => `Along the top: your money, Dignitas (your prestige among the elite), Influence (favours you can spend), Popularity (the plebs’ goodwill), Health and Stress. ${touch() ? 'Tap' : 'Hover over'} any of them for an explanation. Money matters most early on: elections, games and a career all cost denarii.`,
+    text: () => `Money, and what Rome thinks of you. ${touch() ? 'Tap' : 'Hover over'} any of them to see what it does.`,
   },
   {
     title: 'What next?',
     target: '.ov-next',
-    text: () => 'These lines always suggest your next sensible step, based on your age, rank and the calendar. When in doubt, follow them.',
+    text: () => 'Not sure what to do? Your next sensible step always stands here.',
   },
   {
     title: 'Open the Actions tab',
     target: 'nav [data-tab="actions"]',
-    text: () => 'Each month you have three actions: the dots beside End Month. Open the Actions tab to spend them.',
+    text: () => 'You can do three things a month. Open Actions.',
     done: tabIs('actions'),
   },
   {
     title: 'Take an action',
     target: FIRST,
     base: spent,
-    text: (s) => `${touch() ? 'Tap' : 'Click'} a row to see what it does, what it costs and its odds, then press its button. What matters now stands first, with the reason. ${firstChoice(s)}`,
+    text: (s) => `${touch() ? 'Tap' : 'Click'} a row to see its cost and its odds, then press its button. ${firstChoice(s)}`,
     done: (s, base) => spent(s) !== base,
   },
   {
     title: 'Decisions',
     target: 'nav [data-tab="decisions"]',
-    text: (s) => `The Decisions tab holds bigger, one-off choices: ${motherNow(s) && !boy(s) && !s.people[s.playerId].spouseId ? 'the marriage your mother is already thinking about' : 'a marriage'}, a philosophy, a vow, crossing the Rubicon. Each lists its requirements and its odds.${boy(s) ? ' Most open once you come of age.' : ''} ${tabIs('decisions')() ? 'This is the page: choose a line to see what it asks of you. Go on when you have looked round.' : 'Open it and have a look.'}`,
+    text: (s) => `The big steps: ${motherNow(s) && !boy(s) && !s.people[s.playerId].spouseId ? 'the marriage your mother is already thinking about' : 'a marriage'}, a vow, crossing the Rubicon.${boy(s) ? ' Most open once you come of age.' : ''}`,
   },
   {
     title: 'Your career',
     target: 'nav [data-tab="career"]',
-    text: (s) => `The Career tab shows the ladder of offices with each one’s minimum age, and lets you stand for election.${boy(s) ? ' You are years too young yet, but it shows the road ahead.' : ` ${enemy(s) ? `The ${enemy(s)} will vote against you, and bring their friends; ${clientsWord(s)} will vote for you.` : `Here ${clientsWord(s)} count for you.`} Elections come once a year, and a projected win chance is shown before you declare.`} ${tabIs('career')() ? 'Go on when you have looked round.' : 'Open it.'}`,
+    text: (s) => `The ladder of offices. You stand for election here, once a year.${boy(s) ? ' You are too young yet.' : ` ${enemy(s) ? `The ${enemy(s)} will vote against you; ${clientsWord(s)} will vote for you.` : `Here ${clientsWord(s)} count for you.`}`}`,
   },
   {
     title: 'End the month',
     target: '.end-btn',
     base: (s) => s.stats.monthsPlayed,
-    text: () => 'When you are done, press End Month. Income and upkeep are settled, the Senate votes, and the world moves on. An action you leave unused goes to your standing focus, if you set one, and is otherwise lost.',
+    text: () => 'Done? End the month, and the world moves on.',
     done: (s, base) => s.stats.monthsPlayed > base,
   },
   {
     title: 'Events and the Chronicle',
     target: 'nav [data-tab="chronicle"]',
-    text: () => `Events arrive as cards that need an answer. Every risky option shows its chance of success, so read the hints. What happened is kept in the Chronicle${narrow() ? '' : ' and, for the latest months, in the column at the side'}; each year's turning points go into the Annals of the house for good.`,
+    text: () => 'When something needs an answer, a window opens. Risky choices show their odds. The Chronicle keeps what happened.',
   },
   {
     title: 'Ready',
     target: '.brand',
-    text: () => 'That is all you need. The menu at the top left (Escape opens it too) holds the guide, this tour, your saved games, the settings and the cheats. Live long, marry well, and may your house be remembered. Good luck.',
+    text: () => 'That is all. The guide, your saved games and the settings are in the menu here. Good luck.',
   },
 ];
 

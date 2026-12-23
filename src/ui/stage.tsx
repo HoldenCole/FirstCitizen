@@ -15,6 +15,7 @@ import { rulerWords } from '../engine/rulerWords';
 import { closeWord, digest, goesOn, stageAsk, stageEnd, stageView, type Outcome, type StageView } from '../engine/stage';
 import { openStages } from '../engine/stageBeats';
 import { holdCount } from '../engine/electionEve';
+import { battleKind, foregone } from '../engine/pugna';
 import { openMoments } from '../engine/moments';
 import { divisionTally } from '../engine/discessio';
 import { fearedWord, counted, tallyOf, type Tally } from '../engine/tally';
@@ -45,7 +46,9 @@ export interface StageSaid { game: GameState; /** the event that was answered */
 export function onStage(s: GameState): boolean {
   if (store.stageSaid && store.stageSaid.game !== s) store.stageSaid = undefined;
   if (store.stageSaid?.ended) return true;
+  if (store.fieldEnd?.game === s) return false; // the end of a battle is read first (ui/fieldGame.tsx)
   openMoments(s);
+  if (battleKind(s) || foregone(s)) { store.stageSaid = undefined; return false; } // a battle is played, and has no scenes before it
   if (!s.gameOver && stageAsk(s, s.pending[0])) { openStages(s); return true; }
   store.stageSaid = undefined;
   return false;
@@ -208,7 +211,7 @@ export function StageWindow({ s }: { s: GameState }) {
     const text = hush(pe.eventId, title, resolveEvent(s, i));
     holdCount(s, pe.eventId);
     cleanPending(s);
-    if (stageAsk(s, s.pending[0])) openStages(s);
+    if (stageAsk(s, s.pending[0]) && !battleKind(s) && !foregone(s)) openStages(s);
     play(kindFor(text));
     const end = stageEnd(s, now, pe, was, label);
     const next = s.pending[0] && !s.gameOver ? stageView(s, s.pending[0]) : undefined;

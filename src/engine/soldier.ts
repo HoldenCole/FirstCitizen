@@ -27,6 +27,7 @@ import { tell, tellMore, told } from './told';
 import { BROKE_IN, CENTURY_IN, CENTURY_STOPPED, HELD, THROWN_BACK, MAN_DOWN, MAN_LOST, MAN_SAVED, SKIRMISHES } from '../data/toldTexts';
 import * as fx from './effects';
 import { noteJourney } from './iterVitae'; // the map of a life (R463): each camp the legion marches to
+import { talkOf, type Ordo } from './ordo';
 import { avengeIn, contuberniumMonthly, loseComrade } from './contubernium'; // the ones beside you (R529)
 import { cladesMonthly } from './clades'; // the great defeats lived from the line, and the end of his wars (R529)
 
@@ -277,22 +278,22 @@ export function isWall(c: Record<string, string | number>): boolean {
   return WALL_SCENES.has(Number(c.scene ?? -1));
 }
 
-function forwardOdds(s: GameState): number {
+export function forwardOdds(s: GameState): number {
   const sol = s.player.soldier!;
   return fx.checkChance(s, 'martial', 7 + sol.rank);
 }
-function leadOdds(s: GameState): number {
+export function leadOdds(s: GameState): number {
   return clamp(fx.checkChance(s, 'martial', 9) + (s.player.soldier?.bond ?? 0) / 500, 0.05, 0.95);
 }
 
-function after(s: GameState, c: Record<string, string | number>, sol: Soldier, ok: boolean, push: number): string {
+function after(s: GameState, c: Record<string, string | number>, sol: Soldier, ok: boolean, push: number, mourned = false): string {
   sol.lastFight = absMonth(s);
   const war = s.world.wars.find((w) => w.id === c.war);
   if (war && ok) war.progress = Math.min(war.hist ? 90 : 100, war.progress + push);
   const lines: string[] = [];
   if (Number(c.good) && sol.season?.year === s.year) sol.season.days = (sol.season.days ?? 0) + 1;
   if (c.good !== undefined) lines.push(Number(c.good) ? 'The day is Rome\'s.' : 'The day goes badly for Roman arms.');
-  if (c.good !== undefined && !Number(c.good) && sol.comrades.length > 1 && chance(s, 0.25)) {
+  if (c.good !== undefined && !Number(c.good) && !mourned && sol.comrades.length > 1 && chance(s, 0.25)) {
     const dead = loseComrade(s, 'battle'); // his death is a scene of its own (engine/contubernium.ts, R529)
     lines.push(`${comradeMid(dead)} does not come back from the field.`);
     sol.bond = clamp(sol.bond - 5, 0, 100);
@@ -307,7 +308,7 @@ export type FightKind = 'hold' | 'forward' | 'comrade' | 'lead';
 /** Going back for a fallen man: harder than holding the line, and it takes you out of it. */
 /** the chance the man you failed to drag out of the press was one of your tentmates */
 export const TENTMATE_FALLEN = 0.3;
-const comradeOdds = (s: GameState) => fx.checkChance(s, 'martial', 8);
+export const comradeOdds = (s: GameState) => fx.checkChance(s, 'martial', 8);
 const comradeBond = (bond: number) => Math.max(3, 10 - Math.floor(bond / 10));
 
 export function doFight(s: GameState, c: Record<string, string | number>, kind: FightKind, way?: DayWay, seen?: { ok: boolean }): string {
@@ -376,6 +377,32 @@ export function doFight(s: GameState, c: Record<string, string | number>, kind: 
   counted(s, sol, ok, renown0, wounds0);
   if (seen) seen.ok = ok;
   return fx.join(...parts, after(s, c, sol, ok, push));
+}
+/** A fight that was played, blow by blow, in the ranks (engine/ordo.ts, set up by engine/pugna.ts). What it is worth is measured in the
+ *  same coin as the answers of the scene; `fell` is the comrade who died beside him. */
+export function fightPlayed(s: GameState, c: Record<string, string | number>, o: Ordo, fell?: string): string {
+  const sol = s.player.soldier!, renown0 = sol.renown, wounds0 = sol.wounds, talk = talkOf(o), h0 = s.player.houseHistory.length, ok = talk >= 12;
+  if (o.dead) {
+    playerDies(s, o.last === 'gap' ? 'of wounds taken alone among the enemy' : o.last === 'standard' ? 'with the standard in his hands' : o.last === 'lead' ? 'leading his century into the breach' : 'of wounds taken in the front rank');
+    return 'Your comrades carry you back on your shield.';
+  }
+  const bonus = talk >= 30 ? (sol.crack ? 1 : 0) + (sol.role === 'scouts' ? 1 : 0) : 0, guard = sol.role === 'guard' ? 2 : 0;
+  const parts = [`${o.left0 ? 'You go back through the ranks.' : o.over === 'driven' ? 'The rank is driven back.' : o.over === 'broke' ? 'They break in front of you.' : 'The rank holds.'} ${noticed(s, sol, clamp(Math.round(1 + talk / 12), 0, 8) + bonus, clamp(Math.round(talk / 12), -3, 6) + (ok ? guard : 0))}`];
+  if (ok) { const vow = o.kills ? avengeIn(s) : ''; if (vow) parts.push(`${vow}.`); }
+  if (o.saved || o.covered > 1) { const was = sol.bond; sol.bond = clamp(sol.bond + (o.saved ? comradeBond(sol.bond) : 0) + (o.covered > 1 ? 2 : 0), 0, 100); if (sol.bond > was) parts.push(`bond with your tentmates +${Math.round(sol.bond - was)}`); }
+  if (o.hurt) { const pc = player(s), was = pc.health; pc.health = clamp(was - o.hurt, Math.min(was, 12), 100); sol.wounds++; parts.push(`You are wounded (−${Math.round(was - pc.health)} Health)`, sol.wounds >= 3 ? fx.addTrait(s, 'scarred') : ''); }
+  if (talk >= 40 && chance(s, 0.3)) parts.push(fx.improve(s, 'martial'));
+  if (o.took && chance(s, sol.role === 'engineers' ? 0.55 : 0.45)) parts.push(fx.decorate(s, 'muralis', 'for being first over an enemy wall'));
+  else if (o.saved && chance(s, (s.player.decorations ?? []).includes('civica') ? 0.03 : 0.12)) parts.push(fx.decorate(s, 'civica', 'for saving a citizen\'s life in battle'));
+  else if (talk >= 45 && chance(s, 0.2)) parts.push(fx.decorate(s, sol.rank >= 3 ? 'phalerae' : 'armillae', 'for valour in the line'));
+  if (fell) { const d = comradeMid(loseComrade(s, 'battle', fell)); parts.push(`${d.charAt(0).toUpperCase()}${d.slice(1)} is dead`); };
+  counted(s, sol, ok, renown0, wounds0);
+  if (dayOf(c)) { // a dated day is remembered of him, by what he did in it
+    const i = !ok ? 3 : o.saved ? 2 : o.went || o.led || o.standard === 'mine' ? 1 : 0, y = HIST_BY_ID[String(c.hw)]?.chapters.find((x) => x.id === c.ch)?.year ?? s.year;
+    if (i < 3) s.player.houseHistory.splice(h0, 0, `${yearLabel(y)}: ${shortName(player(s))} ${wayOf(c, i)!.mark}.`);
+    s.sflags.dies = [...(s.sflags.dies ?? '').split('|').filter(Boolean), `${c.hw}.${c.ch}:${i}:${Number(c.good) ? 1 : 0}:${sol.wounds > wounds0 ? 1 : 0}:${absMonth(s)}`].slice(-6).join('|');
+  }
+  return fx.join(...parts, after(s, c, sol, ok, ok ? 2 : 1, !!fell));
 }
 function counted(s: GameState, sol: Soldier, ok: boolean, renown0: number, wounds0: number): void {
   const season = sol.season;

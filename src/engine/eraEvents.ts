@@ -107,7 +107,14 @@ function savedLine(s: GameState, c: Record<string, unknown>): string {
 }
 
 CIVIL.war = (s) => ({ odds: s.player.command ? cwBattleOdds(s, 'steady') : undefined });
-const cwBattleOdds = (s: GameState, t: Tactic): number => clamp(civilBattleOdds(s, TACTICS[t].bonus, TACTICS[t].spread) + stageEdge(s), 0.05, 0.95);
+/** What a battle of the civil war comes to. */
+export function cwFought(s: GameState, t: Tactic, won: boolean, loyalty = 0): string {
+  const swing = Math.round((won ? 20 : -18) * TACTICS[t].spread);
+  s.flags.cwProgress = (s.flags.cwProgress ?? 0) + swing;
+  if (s.player.command) s.player.command.loyalty = clamp(s.player.command.loyalty + (won ? 2 : -8) + loyalty, 0, 100);
+  return won ? `The enemy breaks. Their survivors come over to you in droves. (War +${swing})` : `A bloody check. Your men fall back. (War ${swing})`;
+}
+export const cwBattleOdds = (s: GameState, t: Tactic): number => clamp(civilBattleOdds(s, TACTICS[t].bonus, TACTICS[t].spread) + stageEdge(s), 0.05, 0.95);
 
 // ————— a new First Citizen, and a rising in your own province (R526) —————
 
@@ -287,11 +294,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
       label: `${TACTICS[t].name} — ${TACTICS[t].desc}`,
       hint: (s: GameState) => `Victory chance this battle: ${pct(cwBattleOdds(s, t))} (the whole war at these odds ≈ ${pct(civilWarOdds(civilBattleOdds(s, TACTICS[t].bonus, TACTICS[t].spread), TACTICS[t].spread))}): war +${Math.round(20 * TACTICS[t].spread)}, legion loyalty +2; if beaten, war −${Math.round(18 * TACTICS[t].spread)}, loyalty −8`,
       effect: (s: GameState) => {
-        const won = rand(s) < cwBattleOdds(s, t);
-        const swing = Math.round((won ? 20 : -18) * TACTICS[t].spread);
-        s.flags.cwProgress = (s.flags.cwProgress ?? 0) + swing;
-        if (s.player.command) s.player.command.loyalty = clamp(s.player.command.loyalty + (won ? 2 : -8), 0, 100);
-        return won ? `The enemy breaks. Their survivors come over to you in droves. (War +${swing})` : `A bloody check. Your men fall back. (War ${swing})`;
+        return cwFought(s, t, rand(s) < cwBattleOdds(s, t));
       },
     })),
   },

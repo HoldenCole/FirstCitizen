@@ -7,6 +7,7 @@ import type { GameState, Person, PlayerState } from './types';
 /** His own, by flag. */
 export const HIS_FLAGS = [
   'heresMane', // (heresMane.ts, R710)
+  'pugnaAt', // when he last fought on the field (pugna.ts, R719)
   'caniAt', 'iraSalon', 'vernaNursed', // the family after fifty, and what his wife has against him (R711)
   'mos_kind', 'mos_hard', 'mos_frank', 'mos_close', 'mosAt', 'ubiAt',
   'magTrial', 'magLost', 'lacessitAt', 'campLost', 'followAt', 'spoilsDedicated', 'styleMonths', 'tiroGoneAt', 'stageEdge',

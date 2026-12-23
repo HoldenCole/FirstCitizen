@@ -1605,14 +1605,16 @@ function noteScene(s: GameState, id: string, title: string): void {
   s.noted = [...(s.noted ?? []), { id, title, year: s.year, month: s.month }].slice(-NOTED);
 }
 
-export function resolveEvent(s: GameState, optionIndex: number): string {
+/** The answer given: one of the event's own, by its number, or one that was played instead of chosen (engine/pugna.ts, R719). */
+export function resolveEvent(s: GameState, answer: number | EventOption): string {
   forget();
   const asked = s.pending[0];
   cleanPending(s);
   const pe = s.pending[0];
   if (!pe || pe !== asked) return ''; // what he was asked is no longer so: his answer is not given to the scene behind it
   const ev = EVENTS[pe.eventId];
-  const opt = ev.options[optionIndex];
+  const optionIndex = typeof answer === 'number' ? answer : -1;
+  const opt = typeof answer === 'number' ? ev.options[answer] : answer;
   if (!opt) return '';
   const why = opt.blocked?.(s, pe.ctx);
   if (why) return why;

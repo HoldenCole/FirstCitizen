@@ -3,17 +3,47 @@ import { createNewGame } from './newgame';
 import { scheduleTrial, trialChance } from './courts';
 import { openContio, openCourt, openCuria } from './oratio';
 import type { GameState } from './types';
-import { player } from './util';
+import { beginBattle } from './battle';
+import { giveCommand } from './military';
+import { age, player } from './util';
 
-export type SampleId = 'curia' | 'court' | 'contio';
+export type SampleId = 'acies' | 'ranks' | 'curia' | 'court' | 'contio';
 export const SAMPLES: readonly { id: SampleId; name: string; say: string }[] = [
+  { id: 'acies', name: 'The battle', say: 'command two legions against Hannibal' },
+  { id: 'ranks', name: 'The front rank', say: 'one shield in the line, in Spain' },
   { id: 'curia', name: 'The Senate', say: 'win three hundred men for the land law' },
   { id: 'court', name: 'The court', say: 'fifty jurors, and your name at stake' },
   { id: 'contio', name: 'The Rostra', say: 'ask the crowd for the praetorship' },
 ];
 
+/** A battle, from the general's horse or from the front rank. */
+function battle(id: 'acies' | 'ranks', seed: number): GameState {
+  const common = { praenomen: 'Marcus', nomen: 'Volumnius', seed, scenario: 'gracchi' };
+  if (id === 'ranks') {
+    const s = createNewGame({ ...common, background: 'miles', startAge: 19 });
+    s.world.wars = [{ id: 'sample', name: 'the Celtiberians', province: s.player.soldier!.province, enemyStrength: 50, progress: 10, severity: 2, startedYear: s.year }];
+    s.pending = [{ eventId: 'soldier_fight', ctx: { war: 'sample', scene: 5, say: 0 } }];
+    return s;
+  }
+  const s = createNewGame({ ...common, scenario: 'hannibal', background: 'nobilis', startAge: 16 }), pc = player(s);
+  pc.birthYear = s.year - 40;
+  pc.stats.martial = 12;
+  pc.offices.push({ office: 'praetor', year: s.year - 3 });
+  s.world.wars = [{ id: 'sample', name: 'Hannibal of Carthage', province: 'gallia_cisalpina', enemyStrength: 60, startedYear: s.year, progress: 0, severity: 2 }];
+  giveCommand(s, 'consul', 'gallia_cisalpina', { years: 3 });
+  s.pending = [];
+  const cmd = s.player.command!;
+  cmd.war = 'sample';
+  cmd.campaign!.advance = 60;
+  cmd.loyalty = 55;
+  cmd.staff = Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && p.id !== s.playerId && age(s, p) >= 25 && age(s, p) < 60).slice(0, 2).map((p) => p.id);
+  beginBattle(s);
+  return s;
+}
+
 /** The scene, already begun; undefined when no opponent could be found in this Rome. */
 export function sampleGame(id: SampleId, seed: number): GameState | undefined {
+  if (id === 'acies' || id === 'ranks') return battle(id, seed);
   const s = createNewGame({ praenomen: 'Marcus', nomen: 'Volumnius', background: 'nobilis', seed, scenario: 'gracchi', startAge: 16 });
   const pc = player(s);
   s.pending = [];

@@ -599,6 +599,8 @@ export interface Conduct {
   gloryMult?: number;
   /** legion loyalty beyond the usual, win or lose */
   loyalty?: number;
+  /** the day was played out on the field, and this is how it ended (engine/pugna.ts): nothing is left to roll */
+  won?: boolean;
 }
 
 /** war progress a victory wins and a defeat loses, before the tactic's spread (fightBattle) */
@@ -688,7 +690,7 @@ export function fightBattle(s: GameState, tactic: Tactic, extra = 0, conduct: Co
   const war = s.world.wars.find((w) => w.id === cmd.war)!;
   const p = battleOdds(s, tactic, undefined, extra);
   delete cmd.battle;
-  const won = rand(s) < p;
+  const won = conduct.won ?? rand(s) < p;
   const t = TACTICS[tactic];
   const st = battleStakes(s, tactic, conduct);
   const pc = player(s);

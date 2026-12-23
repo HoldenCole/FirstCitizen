@@ -1,6 +1,6 @@
 // The game of words on the screen (engine/oratio.ts, R718): the room with its benches, you and the man against you on the
 // floor, what you can do underneath and what he is about to do beside him. Pick a thing and a bench; the benches move.
-import { sampleGame, type SampleId } from '../engine/samples';
+import { trySample } from './sample';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { GameState, Oratio, OrKind, Person } from '../engine/types';
 import { act, aimOf, barred, blow, close, foeOf, friend, look, menFor, moves, openCourt, playable, settleCourt, settleCuria, sitDown, stale, standing, supportNow, VOICE, share, type Ended } from '../engine/oratio';
@@ -36,12 +36,6 @@ export function onFloor(s: GameState): boolean {
   if (s.gameOver) return false;
   if (stale(s)) delete s.oratio;
   return !!s.oratio || playable(s);
-}
-
-/** From the title: one scene by itself, with a new opponent and new luck each time. */
-export function trySample(id: SampleId): void {
-  const g = sampleGame(id, Math.floor(Math.random() * 1e9));
-  if (g) store.setGame(g, id);
 }
 
 export function OratioWindow({ s }: { s: GameState }) {

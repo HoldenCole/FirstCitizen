@@ -850,6 +850,8 @@ export interface Oratio {
 export interface GameState {
   /** a debate, a trial or a speech being played (engine/oratio.ts) */
   oratio?: Oratio;
+  /** the battle that is being played on the field, between one turn and the next (engine/pugna.ts) */
+  pugna?: import('./pugna').Pugna;
   version: number;
   seed: number;
   rng: number;
