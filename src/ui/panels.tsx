@@ -1,4 +1,5 @@
 import { onThrone } from '../engine/whoNow';
+import { inExileCamp } from '../engine/exsiliumState';
 import { declareClosed, declareMonths, declaring, entryMonth, marchYear, pollMonth, pollYear, votedYear } from '../engine/romanYear';
 import { libertusRung } from '../engine/libertus';
 import { imperialNames } from '../engine/factionNames';
@@ -343,7 +344,8 @@ export function nextGoals(s: GameState): string[] {
     ? (p.soldier.unit === 'auxilia' ? 'You are not a Roman citizen. Six campaigns earn the citizenship, or twenty-five years; a centurion\'s staff earns it sooner, and a crown for valour may.' : 'You are not a Roman citizen. Four campaigns as a centurion earn it; a crown for valour may; so might a law, or a war.')
     : 'You are not a Roman citizen, so you cannot stand for office. Petition for the citizenship (Actions, Self) with a great patron behind you.');
   if (p.staffPost) out.push(`You serve abroad as ${p.staffPost.role === 'tribune' ? 'military tribune' : p.staffPost.role} in ${PROVINCES[p.staffPost.province]?.name}. Serve the governor, ride the frontier, court the provincials, write home; you return in ${monthsFor(s.year)[entryMonth(addYears(p.staffPost.untilYear, 1))]}.`);
-  if (pc.exiled) out.push(s.flags.refugeStay
+  if (inExileCamp(s)) out.push(`You left Rome for the war of your own will${s.flags.exileUntil !== undefined ? `, and will not be home before ${yearLabel(s.flags.exileUntil)} unless it is decided sooner` : ''}: no office, no Senate, no Forum until then. The Decisions tab has what a man may still settle from a camp.`);
+  else if (pc.exiled) out.push(s.flags.refugeStay
     ? 'You have refused the recall and live out your life abroad: no office, no Senate, no Forum. Your house goes on, and a change of heart is still in the Decisions tab.'
     : `You are in exile${s.flags.exileUntil !== undefined ? ` until ${yearLabel(s.flags.exileUntil)} at the earliest` : ''}: no office, no Senate, no Forum. Friends in Rome can work for your recall; the Decisions tab has what an exile may still do.`);
   const caesar = onThrone(s); // nothing here is advice for a man with an election before him

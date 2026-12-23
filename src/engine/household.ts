@@ -242,6 +242,8 @@ const ROLE_IDS = Object.keys(ROLES) as ServantRole[];
 /** How many bailiffs turn out to be thieves (found out only when the accounts are checked). */
 const THIEF_CHANCE = 0.3;
 
+/** The twentieth paid when a slave is freed. */
+const freeTax = (x: Servant): number => Math.round(ROLES[x.role].price * 0.05);
 ACTIONS.push(
   {
     id: 'buy_servant', name: 'Buy a Skilled Slave', category: 'self',
@@ -263,7 +265,7 @@ ACTIONS.push(
     id: 'free_servant', name: 'Free a Slave (manumissio)', category: 'self',
     desc: 'Free a loyal slave before the praetor. He takes your name, stays in your service as a freedman, owes you lifelong duty, and his sons will be citizens.',
     visible: (s) => household(s).some((x) => !x.freed),
-    arg: { kind: 'route', label: 'Whom?', options: (s) => household(s).filter((x) => !x.freed).map((x) => ({ value: x.id, label: `${x.name}, ${ROLES[x.role].name.toLowerCase()}`, detail: `Skill ${x.skill}, loyalty ${Math.round(x.loyalty)}. Costs a 5% tax on his value.` })) },
+    arg: { kind: 'route', label: 'Whom?', options: (s) => household(s).filter((x) => !x.freed).map((x) => ({ value: x.id, label: `${x.name}, ${ROLES[x.role].name.toLowerCase()}`, detail: `Skill ${x.skill}, loyalty ${Math.round(x.loyalty)}. The tax on freedom, a twentieth of his value: −${freeTax(x)} denarii.`, disabled: s.player.money < freeTax(x) ? `You need ${freeTax(x)} denarii.` : undefined })) },
     run: (s, arg) => {
       const x = household(s).find((y) => y.id === arg)!;
       const pc = player(s);
@@ -272,7 +274,7 @@ ACTIONS.push(
       const old = x.name;
       x.name = `${pc.praenomen} ${pc.nomen} ${old}`;
       for (const y of household(s)) if (!y.freed) y.loyalty = clamp(y.loyalty + 5, 0, 100);
-      return fx.join(`${old} is free: ${x.name}, your freedman. Loyalty +30; the other slaves take heart (+5)`, fx.money(s, -Math.round(ROLES[x.role].price * 0.05)), fx.clients(s, 4));
+      return fx.join(`${old} is free: ${x.name}, your freedman. Loyalty +30; the other slaves take heart (+5)`, fx.money(s, -freeTax(x)), fx.clients(s, 4));
     },
   },
   {

@@ -330,7 +330,7 @@ export function tiroPatronusMonthly(s: GameState): void {
   }
   // the offer: 16 to 23, a citizen in Rome and his own master, not yet in the Senate
   const a = age(s, pc);
-  if (s.year >= TIRO_END || a < TIRO_MIN_AGE || a > TIRO_MAX_AGE || pc.senator || pc.offices.length || isFreedman(s) || s.flags.peregrinus || s.player.soldier || s.player.command || s.player.staffPost) return;
+  if (a < TIRO_MIN_AGE || !mayFollow(s)) return;
   if (waits(s, 'tiro') || (s.flags.tiroNext !== undefined && s.stats.monthsPlayed < s.flags.tiroNext)) return;
   const men = candidates(s);
   if (!men.length) return;
@@ -339,6 +339,12 @@ export function tiroPatronusMonthly(s: GameState): void {
   men.forEach((m, i) => { ctx[`m${i}`] = m.id; });
   s.sflags.tiroOf = s.playerId;
   s.pending.push({ eventId: 'tiro_pick', ctx });
+}
+
+/** A young man whom a great man may still take: not in the Senate, a born citizen, his own master, and in the Rome of the orators. */
+export function mayFollow(s: GameState): boolean {
+  const pc = player(s);
+  return s.year < TIRO_END && age(s, pc) <= TIRO_MAX_AGE && !pc.senator && !pc.offices.length && !isFreedman(s) && !s.flags.peregrinus && !s.player.soldier && !s.player.command && !s.player.staffPost;
 }
 
 /** His enemies: the other side; a moderate's are the bloc that holds more seats in the Senate. */
@@ -461,6 +467,7 @@ const pickOption = (i: number): EventOption => ({
 const EV: Record<string, EventDef> = {
   tiro_pick: {
     id: 'tiro_pick', image: '🏛', title: () => 'A Great Man\'s Shadow',
+    valid: (s) => mayFollow(s) && s.player.inRome && !player(s).exiled, // nobody walks to the Forum behind a man from Massilia
     text: (s, c) => {
       const men = [0, 1, 2].map((i) => slot(s, c, i)).filter((p): p is Person => !!p);
       const father = s.sflags.heirFather ? s.people[s.sflags.heirFather] : undefined;

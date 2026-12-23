@@ -6,6 +6,7 @@
 // The scenes of a wish, a quarrel and a child's marriage take the place of the month's chance scene (nearScene), and are
 // never on top of one. The wedding: the flame-coloured veil, the parted hair, "Talassio", the threshold, fire and water,
 // "where you are Gaius, I am Gaia" (Plutarch, Roman Questions 1, 29-31, 86-87; Catullus 61; Festus 55L).
+import { exileBar } from './exsiliumState';
 import { humbleBorn } from './station';
 import { houseOfBirth } from './gensName';
 import { isFreedman } from './libertusState';
@@ -493,7 +494,7 @@ const talkLine = (s: GameState, p: Person): string => {
   const list = TALK[kind].map((x) => x(s, p));
   return list[tellIndex(s, `talk_${kind}`, list.map((x, i) => (x ? i : -1)).filter((i) => i >= 0))] ?? '';
 };
-const home = (s: GameState): string | null => (player(s).exiled ? 'You are in exile.' : !s.player.inRome ? 'You are far from home.' : null);
+const home = (s: GameState): string | null => (player(s).exiled ? exileBar(s) : !s.player.inRome ? 'You are far from home.' : null);
 const shown = (list: (s: GameState) => Person[]) => (s: GameState): boolean => !isWard(s) && !s.player.soldier && list(s).length > 0;
 const wishing = (s: GameState) => everyone(s).filter((p) => !p.exiled && mindOf(s, p).told && wantOf(s, p));
 const estranged = (s: GameState) => everyone(s).filter((p) => mindOf(s, p).feud);

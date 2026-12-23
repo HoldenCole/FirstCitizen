@@ -10,7 +10,7 @@ import { player } from './util';
 const did = (s: GameState, k: LifeKey): string => new RegExp(`(?:^| )${k}:(\\w+)`).exec(s.sflags.captDid ?? '')?.[1] ?? '';
 const held = (s: GameState): Held => {
   const a = about(s);
-  return { name: player(s).praenomen, who: s.sflags.captWho ?? 'the enemy', staff: s.sflags.captSeat === 'staff', pansa: did(s, 'chain'), colt: did(s, 'colt'), wall: did(s, 'wall'), sick: did(s, 'sick'), wife: a.wife, steward: a.steward, escape: Math.min(0.7, EXTRA.odds(s) + 0.1) };
+  return { name: player(s).praenomen, who: s.sflags.captWho ?? 'the enemy', staff: s.sflags.captSeat === 'staff', pansa: did(s, 'chain'), colt: did(s, 'colt'), wall: did(s, 'wall'), sick: did(s, 'sick'), wife: a.wife, steward: a.steward, far: s.sflags.capt === 'carrhae' || s.sflags.capt === 'parthia2', escape: Math.min(0.7, EXTRA.odds(s) + 0.1) };
 };
 /** Given by captivitas.ts: his odds of an escape there, and the road home (this file must not import that one). */
 export const EXTRA: { odds: (s: GameState) => number; home: (s: GameState) => string } = { odds: () => 0.3, home: () => '' };

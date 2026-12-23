@@ -33,7 +33,7 @@ import { armsBar, readBar, rostraBar } from './oldAgeState';
 import * as fx from './effects';
 import { MASTERS } from './masters';
 import { studentSeaLine } from './praedones';
-import { captiveBar } from './exsiliumState';
+import { captiveBar, exileBar, inExileCamp } from './exsiliumState';
 import { eligibility, senateChooses } from './elections';
 import { emperorNames } from './historyLock';
 import { chargeFor, doubleJeopardy, estimateConviction, evidenceAgainst, informerCount, prosecutionTargets, scheduleTrial } from './courts';
@@ -152,7 +152,7 @@ const STUDY_FAILS: Record<StatKey, string[]> = {
  *  man serving abroad (a command, a staff, the ranks, an imperial post); wherever he can for an exile. */
 export function armsGround(s: GameState): { flavour: [string, string]; fails?: string[] } {
   if (s.player.inRome && !player(s).exiled) return { flavour: ['On the Campus Martius you ride, run and swim the Tiber in armour: you are harder and quicker than last month.', 'A sprained wrist slows your progress.'] };
-  if (!player(s).exiled && (s.player.command || s.player.staffPost || s.player.soldier || s.player.post)) return {
+  if (inExileCamp(s) || (!player(s).exiled && (s.player.command || s.player.staffPost || s.player.soldier || s.player.post))) return {
     flavour: ['You drill with the legionaries on the parade ground outside the camp: you are harder and quicker than last month.', 'A sprained wrist slows your progress.'],
     fails: ['A wrenched shoulder keeps you off the drill-field for half the month.', 'Rain turns the parade ground to mud; you mostly fall in it.', 'The centurion who spars with you is better than you and enjoys showing it.'],
   };
@@ -169,7 +169,7 @@ const lawEra = (s: GameState) => (imperialNames(s) ? 'principate' : s.era);
 const canCallOn = (s: GameState, p: Person): boolean => inRomeNow(s, p) && !stateEnemy(s, p) && p.id !== s.princepsId;
 
 export const notInRome = (s: GameState): string | null => {
-  if (player(s).exiled) return 'You are in exile.';
+  if (player(s).exiled) return exileBar(s);
   if (!s.player.inRome) return 'You are away from Rome.';
   return null;
 };
@@ -306,7 +306,7 @@ export const ACTIONS: ActionDef[] = [
   },
   {
     id: 'take_calling', name: 'Take Up a Calling', category: 'trade', desc: 'A trade or profession to practise month by month: the courts, the law, the Treasury\'s books, a school, a ship, a bank, the state\'s contracts.',
-    blocked: (s) => (isPrinceps(s) ? 'You are Princeps: Caesar follows no trade.' : player(s).exiled ? 'You are in exile.' : s.player.soldier ? 'You are serving in the ranks.' : null),
+    blocked: (s) => (isPrinceps(s) ? 'You are Princeps: Caesar follows no trade.' : player(s).exiled ? exileBar(s) : s.player.soldier ? 'You are serving in the ranks.' : null),
     arg: {
       kind: 'route', label: 'Which calling?',
       options: (s) => {
@@ -853,7 +853,7 @@ export function actionBlocked(s: GameState, a: ActionDef): string | null {
   // from Tomis (Ex Ponto 2.9). Their own bars say which letters such a man cannot send (R450). The letter with a gift to
   // a king (abroad.ts abroad_letter) goes too, to the kings on a governor's frontier and an exile's hosts' neighbours (R465).
   const abroadLetter = a.id.startsWith('ext_') || a.id === 'abroad_letter';
-  if (player(s).exiled && !abroadLetter && !['self'].includes(a.category)) return 'You are in exile.';
+  if (player(s).exiled && !abroadLetter && !['self'].includes(a.category)) return exileBar(s);
   // A prisoner's months are his captor's: the choices of a captivity (escape, word home, the captor's service) come in
   // its own scenes (engine/captivitas.ts), and nothing on this list is his to do (R480).
   if (s.sflags.capt && s.sflags.captId === s.playerId) return `You are a prisoner of ${s.sflags.captWho ?? 'the enemy'}, held in ${s.sflags.captAt ?? 'his camp'}.`;
@@ -946,7 +946,7 @@ export function canBuyProperty(s: GameState, type: string): string | null {
   if (s.player.money < t.cost) return `Costs ${t.cost.toLocaleString()} denarii.`;
   if (t.requiresRank && rankOf(s, player(s)) < t.requiresRank) return 'Requires equestrian rank.';
   if (t.max && s.player.properties.filter((p) => p.type === type).length >= t.max) return `You may own at most ${t.max}.`;
-  if (player(s).exiled) return 'You are in exile.';
+  if (player(s).exiled) return exileBar(s);
   return captiveBar(s);
 }
 

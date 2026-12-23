@@ -267,13 +267,15 @@ EV.clades_arausio_2 = beat('clades_arausio_2', 'arausio', 2, 'The Day Before the
       effect: (s, c) => { if (fx.roll(s, fx.checkChance(s, 'intrigue', ARAU.hideDc))) { loseComrade(s, 'battle', undefined, 'on the river bank at Arausio'); next(s, c, 'clades_arausio_3'); return fx.join('You lie under a cart of tent-leather and listen to it all', fx.stress(s, ARAU.hideStress)); } return fx.join('A boy of the Cimbri finds you, and shouts for the men', takeCaptive(s, 'cimbri', 'ranks', 'arausio')); } },
   ]);
 const cap1 = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
-const arausioEnd = (s: GameState, c: Ctx): string => { remember(s, 'lived through Arausio.'); return c.sent ? '' : money(s, ARAU.purse); };
+const arausioEnd = (s: GameState, c: Ctx): string => { remember(s, 'lived through Arausio.'); return c.sent || s.player.money <= 0 ? '' : `your savings went into the river with the camp: ${money(s, ARAU.purse)}`; };
+/** What of his savings was lost with the camp, for the hints. */
+const arausioLoss = (s: GameState, c: Ctx): string => { const n = Math.min(Math.max(0, Math.round(s.player.money)), ARAU.purse); return c.sent || !n ? '' : `; −${n} denarii, your savings, lost with the camp whatever you do`; };
 EV.clades_arausio_3 = beat('clades_arausio_3', 'arausio', 3, 'What the Cimbri Did with the Spoil',
   () => 'From the reeds you watch them. They do not loot the camps. They tear the clothes to rags, hack the breastplates apart, throw the gold and silver into the Rhône, and drive the horses into the river to drown. The prisoners they hang from the trees along the bank. All of it was vowed to their gods.\n\nWhen the news reaches Rome, the city closes its gates. The people say only one man can save it, and he is in Africa.',
   [
-    { label: 'Walk to the new army and sign on again.', hint: () => `Officers' regard +${ARAU.marchRegard}; stress +${ARAU.marchStress}`, effect: (s, c) => fx.join('They are glad of any man who stood at Arausio and will stand again', regard(s, ARAU.marchRegard), fx.stress(s, ARAU.marchStress), arausioEnd(s, c)) },
-    { label: 'Make a vow at the first altar for the men of your tent.', hint: () => `Stress ${ARAU.vowStress}`, effect: (s, c) => fx.join('You name them all to the god, one by one', fx.stress(s, ARAU.vowStress), arausioEnd(s, c)) },
-    { label: 'Tell everyone who will listen what the proconsul did.', hint: () => `Popularity +${ARAU.truthPop}; standing with the Populares +${ARAU.truthStand}; officers' regard ${ARAU.truthRegard}`, effect: (s, c) => fx.join('The tribunes of the plebs will want to hear it. So do the wine shops', fx.popularity(s, ARAU.truthPop), fx.standing(s, 'populares', ARAU.truthStand), regard(s, ARAU.truthRegard), arausioEnd(s, c)) },
+    { label: 'Walk to the new army and sign on again.', hint: (s, c) => `Officers' regard +${ARAU.marchRegard}; stress +${ARAU.marchStress}${arausioLoss(s, c)}`, effect: (s, c) => fx.join('They are glad of any man who stood at Arausio and will stand again', regard(s, ARAU.marchRegard), fx.stress(s, ARAU.marchStress), arausioEnd(s, c)) },
+    { label: 'Make a vow at the first altar for the men of your tent.', hint: (s, c) => `Stress ${ARAU.vowStress}${arausioLoss(s, c)}`, effect: (s, c) => fx.join('You name them all to the god, one by one', fx.stress(s, ARAU.vowStress), arausioEnd(s, c)) },
+    { label: 'Tell everyone who will listen what the proconsul did.', hint: (s, c) => `Popularity +${ARAU.truthPop}; standing with the Populares +${ARAU.truthStand}; officers' regard ${ARAU.truthRegard}${arausioLoss(s, c)}`, effect: (s, c) => fx.join('The tribunes of the plebs will want to hear it. So do the wine shops', fx.popularity(s, ARAU.truthPop), fx.standing(s, 'populares', ARAU.truthStand), regard(s, ARAU.truthRegard), arausioEnd(s, c)) },
   ]);
 
 // ═══ Carrhae, 53 BC ═══

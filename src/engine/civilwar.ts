@@ -33,6 +33,13 @@ const DEFECTORS = [
 const IN_CAMP = new Set([3, 4, 5]);
 const offersTo = (s: GameState): number[] => DEFECTORS.map((_l, i) => i).filter((i) => !!s.player.command || !IN_CAMP.has(i));
 
+/** What a legion costs, and the months between two of them for sale. */
+const LEGION_PRICE = 120_000, SALE_GAP = 12;
+/** Who is asked to buy a legion: a man with an army of his own, the man on the throne, or a senator at large who has the
+ *  money and can pay for his side. Not a volunteer in another man's camp, with nine hundred denarii (cycle 6). */
+export const soldTo = (s: GameState): boolean => (s.player.command?.legions ?? 0) > 0 || s.princepsId === s.playerId
+  || (player(s).senator && !player(s).exiled && s.player.money >= LEGION_PRICE);
+
 export function cwTowns(year: number): string[] {
   if (year < -70) return ['Praeneste', 'Norba', 'Capua', 'Volaterrae', 'Aesernia'];
   if (year < -45) return ['Ariminum', 'Corfinium', 'Brundisium', 'Arretium', 'Auximum', 'Iguvium'];
@@ -138,7 +145,10 @@ export function civilWarMonthly(s: GameState): void {
     const staff = (s.player.command?.staff ?? []).map((id) => s.people[id]).filter((p): p is Person => !!p?.alive && p.opinion < 20);
     const losing = (s.flags.cwProgress ?? 0) * mySign(s) < -20;
     if (staff.length && losing && chance(s, 0.5)) s.pending.push({ eventId: 'cw_legate_wavers', ctx: { pid: pick(s, staff).id } });
-    else if (!player(s).exiled) s.pending.push({ eventId: 'cw_defector', ctx: { say: tellIndex(s, 'cwDefector', offersTo(s)) } });
+    else if (!player(s).exiled && soldTo(s) && s.stats.monthsPlayed - (s.flags.cwSoldAt ?? -SALE_GAP) >= SALE_GAP) {
+      s.flags.cwSoldAt = s.stats.monthsPlayed;
+      s.pending.push({ eventId: 'cw_defector', ctx: { say: tellIndex(s, 'cwDefector', offersTo(s)) } });
+    }
   } else if (chance(s, 0.05)) {
     // a town on your line of march needs an army of yours on the march (consultant review 28)
     const town = pick(s, cwTowns(s.year));
@@ -146,9 +156,11 @@ export function civilWarMonthly(s: GameState): void {
   }
 }
 
+/** The man you fought for: he did not fight against you, whatever he thinks of you. */
+const yourChief = (s: GameState, p: Person): boolean => p.id === s.princepsId || (s.sflags.cwSide === 'rebel' && p.id === s.sflags.cwRebel);
 /** The senators who fought against the winner. */
 function vanquished(s: GameState): Person[] {
-  return Object.values(s.people).filter((p) => p.alive && p.senator && p.id !== s.playerId && p.familyId !== s.playerFamilyId && p.opinion < 0)
+  return Object.values(s.people).filter((p) => p.alive && p.senator && p.id !== s.playerId && !yourChief(s, p) && p.familyId !== s.playerFamilyId && p.opinion < 0)
     .sort((a, b) => a.opinion - b.opinion).slice(0, 6);
 }
 
@@ -158,7 +170,7 @@ const CW_EVENTS: Record<string, EventDef> = {
     text: (s, c) => told('', DEFECTORS, 1 + (offersTo(s).includes(Number(c.say ?? 0)) ? Number(c.say ?? 0) : 0)), // an army given up since the offer was queued
     valid: (s) => s.era === 'civil_war' && !s.player.soldier && !player(s).exiled && !tooYoung(s), // no legate sells his legion to a man in the ranks (Round 503), or to a boy (R528)
     options: [
-      { label: 'Pay him.', hint: () => '−120,000 · war +12', blocked: (s) => (s.player.money < 120_000 ? 'Not enough money' : null), effect: (s) => fx.join(fx.money(s, -120_000), s.player.command ? 'The legion marches into your camp with its eagle.' : 'The money goes out under a load of oil jars. Before the month is over the legion has changed its standards, and the men who lead your side have been told whom to thank.', push(s, 12)) },
+      { label: 'Pay him.', hint: () => '−120,000 · war +12', blocked: (s) => (s.player.money < LEGION_PRICE ? 'Not enough money' : null), effect: (s) => fx.join(fx.money(s, -LEGION_PRICE), s.player.command ? 'The legion marches into your camp with its eagle.' : 'The money goes out under a load of oil jars. Before the month is over the legion has changed its standards, and the men who lead your side have been told whom to thank.', push(s, 12)) },
       { label: 'Promise him everything after the victory.', hint: (s) => `Intrigue check ${pct(fx.checkChance(s, 'intrigue', 8))}: he believes you (war +8); otherwise the legion stays where it is`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'intrigue', 8)) ? fx.join('He believes you.', push(s, 8)) : 'He wanted gold, not promises. The legion stays where it is.') },
       { label: 'Refuse: a man who betrays once will betray twice.', hint: () => 'Dignitas +3', effect: (s) => fx.dignitas(s, 3) },
     ],

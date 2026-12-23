@@ -1,5 +1,6 @@
 // Trade, professions and markets: callings practised month by month, ventures financed and waited on,
 // the prices of grain, wine and oil, and improvements to property. Data in data/trades.ts.
+import { exileBar } from './exsiliumState';
 import { lineOf } from './casusState';
 import { estateBonus, juristMin, studied } from './education';
 import type { GameState, Property } from './types';
@@ -216,7 +217,7 @@ export function callingBlocked(s: GameState, id: string): string | null {
   const c = CALLINGS[id];
   const pc = player(s);
   if (s.player.calling?.id === id) return 'This is already your calling.';
-  if (pc.exiled) return 'You are in exile.';
+  if (pc.exiled) return exileBar(s);
   if (isPrinceps(s)) return 'You are Princeps: the world is your calling.';
   if (s.player.soldier) return 'You are serving in the ranks.';
   if (pc.senator && !c.senatorial) return 'Senators are barred from trade (or think themselves above it).';
@@ -353,7 +354,7 @@ export function practiseBlocked(s: GameState): string | null {
   const cl = s.player.calling;
   if (!cl) return 'You have no calling.';
   const c = CALLINGS[cl.id];
-  if (player(s).exiled) return 'You are in exile.';
+  if (player(s).exiled) return exileBar(s);
   if (isPrinceps(s)) return 'You are Princeps: a freedman runs it for you.';
   if (!s.player.inRome || s.player.soldier) return 'You are away from Rome.';
   if (player(s).senator && !c.senatorial) return 'A senator cannot be seen at it: a freedman runs it for you.';

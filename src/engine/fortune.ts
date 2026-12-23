@@ -2,6 +2,7 @@
 // senators who then vote with their creditor (and can be ruined by a called loan), the yearly glory of great
 // works in Rome, running the estates (labour, crops, guards, a bailiff who may steal), and the moments that
 // make money a story: a venture in trouble halfway home, a famine with grain in your barns.
+import { exileBar } from './exsiliumState';
 import type { GameState, Person, Property, Venture } from './types';
 import { ACTIONS, styleCost, type Style } from './actions';
 import { EVENTS, type EventDef } from './events';
@@ -229,7 +230,7 @@ ACTIONS.push(
     id: 'lend_to_senator', name: 'Lend to a Senator', category: 'politics',
     desc: 'A named man, a named sum. A debtor votes with his creditor; he pays 6% a year; and if you call the loan in when he cannot pay, he is ruined.',
     visible: (s) => rankOf(s, player(s)) >= 1 || loans(s).length > 0,
-    blocked: (s) => (!s.player.inRome ? 'You are away from Rome.' : player(s).exiled ? 'You are in exile.' : null),
+    blocked: (s) => (!s.player.inRome ? 'You are away from Rome.' : player(s).exiled ? exileBar(s) : null),
     arg: {
       kind: 'person', label: 'To whom?',
       options: (s) => borrowers(s).map((p) => {

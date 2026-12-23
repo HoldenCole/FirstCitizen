@@ -516,7 +516,7 @@ const elder = (s: GameState, h: Person): boolean => age(s, player(s)) - age(s, h
 function heirOf(s: GameState): Person | undefined { const p = patronOf(s); return p?.childrenIds.map((id) => s.people[id]).find((x) => x?.alive && x.gender === 'm' && !x.exiled); }
 /** The second patron he has buried, or a later one. */
 const again = (c: Ctx): boolean => Number(c.n ?? 1) > 1;
-const settle = (s: GameState): string => (s.flags.libSocius ? `; his share, −${LIB.loanBack} denarii` : '') + (s.flags.libPromise === 1 ? (keeps(s) ? '; he keeps his promise' : '; he breaks his promise') : '');
+const settle = (s: GameState): string => (s.flags.libSocius ? `; his share, −${LIB.loanBack} denarii${s.player.money < LIB.loanBack ? ' (you have not got it all: the rest is a debt)' : ''}` : '') + (s.flags.libPromise === 1 ? (keeps(s) ? '; he keeps his promise' : '; he breaks his promise') : '');
 /** What the year's turn settles: his share of the trade, and whether he keeps his word. */
 function year1(s: GameState): string {
   const out: string[] = [];

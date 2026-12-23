@@ -21,7 +21,7 @@ import { remember } from './rivalState';
 import {
   addOpinion, addRelation, withCause, age, fullName, lawEnacted, log, ownTriumphs, player, playerFamilyMembers, rankOf, sgn, shortName, stat, STAT_NAMES, yearLabel, gentes, hasWife, houseHasMasks, vary, wearsPurple, isPrinceps } from './util';
 import * as fx from './effects';
-import { inExileCamp } from './exsiliumState';
+import { inExileCamp, isCaptive } from './exsiliumState';
 import { said, togaText } from './togaDay';
 import { advocateChance, advocateCost, benchLine, bribeCost, CALLED_ON, CHARGES, deciders, findAdvocate, isInformer, PATRONS_EDGE, resolveTrial, scheduleTrial, trialStakes, trialChance, trialPushWasted, absMonth } from './courts';
 import { isChristian } from './religionState';
@@ -383,10 +383,17 @@ const OMEN_OPEN: Opening[] = [
   { ok: inExileTown, text: () => 'You find a snake asleep in the toga that you had not taken out of the chest since you came. It is in the folds, where the arm goes. It is in no hurry.' },
   { ok: inExileTown, text: () => 'There was a ring round the sun at midday, and two smaller suns in the ring. It was as quiet as a house where somebody is ill. The dogs lay down.' },
   { ok: inExileTown, text: () => 'Your household gods have fallen on their faces in the night, all three of them, towards the door. Nothing else on the shelf has moved, not even the salt.' },
+  // with an army in a civil war, of his own will (engine/exsiliumState.ts CAMPS): under canvas, and not condemned
+  { ok: (s) => inExileCamp(s), text: () => 'A swarm of bees settles on the pole of the tent where you sleep. The men who share it with you have gone to sleep somewhere else.' },
+  { ok: (s) => inExileCamp(s), text: () => 'In the last watch a light like a torch goes over the camp from one end to the other, without a sound, and goes out above the enemy. Everyone who saw it has a different idea of whose it was.' },
+  { ok: (s) => inExileCamp(s), text: () => 'The standards had to be pulled out of the ground this morning by two men, though it had not rained. You were standing by. By noon it is said that it was your hand on the staff.' },
+  { ok: (s) => inExileCamp(s), text: () => 'An eagle drops a hare between the tents, and it lands at your feet. The whole line saw it, and now the whole line is looking at you.' },
 ];
 
+/** In exile, and not gone to an army of his own will. */
 /** Where a letter from home finds the head of the house (as household.ts says of a son's coming of age). */
 function farFromHome(s: GameState): string {
+  if (inExileCamp(s)) return 'with the army';
   if (player(s).exiled) return 'in exile';
   const prov = s.player.command?.province ?? s.player.staffPost?.province ?? s.player.post?.province;
   return prov ? `in ${PROVINCES[prov]?.name ?? prov}` : 'far from Rome';
@@ -864,8 +871,8 @@ id: 'intro', image: '🏛', title: () => 'The Toga of Manhood',
     // where you are decides what can be seen: no Capitol steps in exile, no ancestors' masks in a tent
     text: (s, c) => `${openingText(OMEN_OPEN, s, c)} What does it mean?`,
     options: [
-      { label: 'Consult the haruspices and sacrifice.', hint: (s) => `−400 denarii; stress ${player(s).traits.includes('pious') ? '−10' : '−4 (−10 for a pious man)'}; popularity +1`, blocked: (s) => (isChristian(s) ? 'A Christian does not sacrifice.' : ritesShut(s)), effect: (s) => fx.join(vary(s, OMEN_LIVER, 1), fx.money(s, -400), player(s).traits.includes('pious') ? fx.stress(s, -10) : fx.stress(s, -4), fx.popularity(s, 1)) },
-      { label: 'Declare it a sign of Jupiter’s favour!', blocked: (s) => (isChristian(s) ? 'A Christian does not speak for Jupiter.' : ritesBanned(s) ? 'Nobody says that name in the Forum now.' : null), hint: (s) => `${odds(s, 'oratory', 8)}: popularity +5, dignitas +2; otherwise people snigger (popularity −2)`, effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 8)) ? `${vary(s, OMEN_YES, 2)} ${fx.join(fx.popularity(s, 5), fx.dignitas(s, 2))}` : `${vary(s, OMEN_NO, 3)} ${fx.popularity(s, -2)}` },
+      { label: 'Consult the haruspices and sacrifice.', hint: (s) => `−400 denarii; stress ${player(s).traits.includes('pious') ? '−10' : '−4 (−10 for a pious man)'}; popularity +1`, blocked: (s) => (isCaptive(s) ? 'You are a prisoner: nobody will bring you a priest and a sheep.' : isChristian(s) ? 'A Christian does not sacrifice.' : ritesShut(s)), effect: (s) => fx.join(vary(s, OMEN_LIVER, 1), fx.money(s, -400), player(s).traits.includes('pious') ? fx.stress(s, -10) : fx.stress(s, -4), fx.popularity(s, 1)) },
+      { label: 'Declare it a sign of Jupiter’s favour!', blocked: (s) => (isCaptive(s) ? 'There is nobody here to tell but your guards.' : isChristian(s) ? 'A Christian does not speak for Jupiter.' : ritesBanned(s) ? 'Nobody says that name in the Forum now.' : null), hint: (s) => `${odds(s, 'oratory', 8)}: popularity +5, dignitas +2; otherwise people snigger (popularity −2)`, effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 8)) ? `${vary(s, OMEN_YES, 2)} ${fx.join(fx.popularity(s, 5), fx.dignitas(s, 2))}` : `${vary(s, OMEN_NO, 3)} ${fx.popularity(s, -2)}` },
       { label: 'It is weather. Ignore it.', hint: (s) => (player(s).traits.includes('pious') ? 'You are pious: stress +10' : 'Nothing happens (only a pious man would fret: stress +10)'), effect: (s) => (player(s).traits.includes('pious') ? fx.stress(s, 10) : vary(s, OMEN_IDLE, 4)) },
     ],
   },

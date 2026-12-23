@@ -43,6 +43,7 @@ import { isCitizen } from './citizenState';
 import { exteriOf, moveRegard, noteExterus, regardOf } from './exteri';
 import { HIST_BY_ID } from '../data/histwars';
 import { EXTRA, captiveDoor, leavesChain, lifeScene } from './captivi'; // the man at the other end of the chain (R593)
+import { spanWords } from './linguae';
 import { noteJourney } from './iterVitae'; // the map of a life (R463): where he was held
 
 export type CaptSeat = 'ranks' | 'staff';
@@ -210,8 +211,7 @@ const heldMonths = (s: GameState): number => absMonth(s) - (s.flags.captFrom ?? 
 function heldFor(s: GameState): string {
   const m = heldMonths(s);
   if (m < 12) return m <= 1 ? 'a month' : `${m} months`;
-  const y = Math.floor(m / 12), half = m % 12 >= 6;
-  return y === 1 ? (half ? 'a year and a half' : 'a year') : `${y}${half ? ' and a half' : ''} years`;
+  return spanWords(m);
 }
 const seasonOf = (m: number): string => (m >= 2 && m <= 4 ? 'Spring' : m >= 5 && m <= 7 ? 'Summer' : m >= 8 && m <= 10 ? 'Autumn' : 'Winter');
 

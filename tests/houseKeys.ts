@@ -25,7 +25,7 @@ cladesVarusNews cladesWarFrom cladesWarProg cladesWarWon clades_* clades_varus c
 collegaSkyN collegaSkyYear collegaVoidYear collegaYear colonies commendYear compitaliaWait compitaliaYear consiliumYear contioAt contractsLet
 contubAshesAt contubFeverAt contubFlogAt contubLetterAt contubOrphanUntil contubWardsUntil conventusAppealAt conventusCaseAt conventusTourV
 conventusTourYear convivaAt convivaCrystal convivaOpen cp_* cp_freedman cp_heir cp_prefect cp_stoic cp_wife creditCrisisSeen crowdAt crown_*
-crownsWeighed ctMoveAt ctPetAt cultAt cvAt cwCooldown cwMonths cwProgress dacAt_* dacAt_dac_rex dacTrib* dacTribServed damnatioYear debtFled_* decimAt
+crownsWeighed ctMoveAt ctPetAt cultAt cvAt cwCooldown cwMonths cwProgress cwSoldAt dacAt_* dacAt_dac_rex dacTrib* dacTribServed damnatioYear debtFled_* decimAt
 decimSeen deciusCensor decumaChargeOp defendEnemyAt defiedSenate defixioAt delatores deusAt dictatorAt dictatorEdict dictatorUntil dispensation_*
 divinatioAt divineBelieved divorced_* dogAt dogBorn dogLife dogThief domusBurned domusOfferAt donatists dosClaimAt dosClaimFault dosClaimKids
 dosClaimSum dosInstLeft dosInstNext dosInstOwed dosStake dosSuitAt dosSum dos_* dreamAt drownedChickens drownedLiver dynastAt edge_thule_held edict212

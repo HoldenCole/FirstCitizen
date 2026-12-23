@@ -1,6 +1,7 @@
 // The education ladder (data/schools.ts): enrol in a course, attend it month by month, and keep what it
 // teaches for good. The effects of finished courses are read by the systems they touch (speeches, trials,
 // battles, estates, health, the priestly colleges) through the small helpers at the bottom.
+import { exileBar } from './exsiliumState';
 import type { GameState, Person, StatKey } from './types';
 import { idesCame } from './timeline';
 import { COURSES, type CourseDef } from '../data/schools';
@@ -33,7 +34,7 @@ export function courseBlocked(s: GameState, id: string): string | null {
   const pc = player(s);
   if (studied(s, id)) return 'Already finished.';
   if (s.player.schooling?.course === id) return 'You are studying it now.';
-  if (pc.exiled && !c.abroad) return 'You are in exile.';
+  if (pc.exiled && !c.abroad) return exileBar(s);
   // a course at home is taught in Rome: a man at his studies abroad comes home first (R483)
   if (!c.abroad && placeOf(s).kind === 'school') return `You are at your studies ${placeOf(s).where}: come home first.`;
   if (s.player.soldier) return 'You are serving in the ranks.';

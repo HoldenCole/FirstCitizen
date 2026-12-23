@@ -1,4 +1,5 @@
 import { marchYear, pollYear, toPolls } from './romanYear';
+import { exileBar } from './exsiliumState';
 import { isFreedman, isFreedSon, NO_OFFICE } from './libertusState';
 import { electionReligion } from './religionState';
 import { LAST_AGE } from './oldAgeState';
@@ -115,7 +116,7 @@ export function eligibility(s: GameState, p: Person, office: string, electionYea
   const termYear = addYears(electionYear, 1);
   if (p.id === s.playerId && isFreedman(s)) return { ok: false, reasons: [NO_OFFICE] };
   if (!p.alive || p.gender !== 'm') reasons.push('Only living Roman men may stand.');
-  if (p.exiled) reasons.push('You are in exile.');
+  if (p.exiled) reasons.push(exileBar(s));
   if (p.offices.some((o) => o.office === 'princeps')) reasons.push('A man who has worn the purple stands for no lesser office.');
   if (p.id === s.playerId && s.player.staffPost) reasons.push('You are serving abroad on a governor\'s staff.');
   if (p.id === s.playerId && s.player.soldier) reasons.push('You are serving in the ranks of the legions.');
