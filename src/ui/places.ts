@@ -204,7 +204,7 @@ const THERE: ReadonlySet<string> = new Set(['annus_prov', 'capt_home', 'iter_cau
 const NO_VOTE: ReadonlySet<string> = new Set(['prodigy_noticed']);
 const NIGHT = /\b(at night|by night|midnight|that night|first night|tonight|this night|in the night|after dark|in the dark|before dawn|before it is light|by lamplight|lamp-?light|the lamps|by torchlight|torches|the moon\b|moonlight|cannot sleep|you wake|(wet|dark|cold|clear|bright|black|bad|long|sleepless|winter|summer)('s)? night|dark already|you dream (that )?you)\b/i;
 /** scenes of the night whose words do not say so */
-const BY_NIGHT: ReadonlySet<string> = new Set(['serus Your Father\'s Cough']);
+const BY_NIGHT: ReadonlySet<string> = new Set(['serus Your Father\'s Cough', 'mores_hard_2 Home Before You Were Expected', 'mores_close_2 What Do You Think of Them?']);
 /** told by day of what was done, or is done, by night: the words name the night and the scene is not in it */
 const BY_LIGHT: ReadonlySet<string> = new Set(('insula_cracks aevi_aqua_2 balneae_strepitus idom_woman_charged christian_household trial_witness ripa_raid tumultus_incursio limes_raid grain_famine foster_death podagra julian_dead aedile_brigade earthquake tiber_flood '
   + 'hg_cat_letters gr_capitol hg_cann_quarrel aet_vicus hg_cic_house lib_porta lib_tacet lib_negotium novicius_placentia dies_redit orb_ludus orb_cicero orb_caesar prim_municipes prim_arcula_2 slave_runs slave_unrest').split(' '));

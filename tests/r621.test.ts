@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import '../src/engine/game';
 import { figureByKey } from '../src/data/contemporaries';
+import { allSpeech } from '../src/ui/common';
 import { MAGNI } from '../src/data/magni';
 import { SEEN_MORE, SEEN_OF } from '../src/data/magniSeen';
 import { HIS_HOUR } from '../src/data/horaSua';
@@ -15,4 +16,10 @@ describe('R621: no two great men are seen the same way', () => {
     expect(seenOf({ birthYear: -115, hist: 'crassus' } as never, m)).toMatch(/greets every man/);
   });
   it('lets Cicero tell of Puteoli once', () => expect(JSON.stringify(HIS_HOUR.cicero)).not.toMatch(/Puteoli/));
+});
+describe('R621: a paragraph set apart as speech', () => {
+  it('is speech from end to end', () => {
+    expect(allSpeech('"Come in," he says. "They are all asleep, and the dog knows you."')).toBe(true);
+    expect(allSpeech('"Come in," he says. He has a tablet, and he has written in it already, and goes on writing while he looks for the lamp. "Sit."')).toBe(false);
+  });
 });

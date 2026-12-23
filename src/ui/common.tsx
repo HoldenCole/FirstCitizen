@@ -346,6 +346,8 @@ export function Marked({ text }: { text: string }) {
   return <>{markup(text).map((p, i) => (p.cls ? <b key={i} class={`mk-${p.cls}`}>{p.t}</b> : p.t))}</>;
 }
 
+/** Is the paragraph speech from end to end? One that opens and closes with it, and tells a story in between, is not. */
+export const allSpeech = (p: string): boolean => /^["“]/.test(p) && /["”]$/.test(p) && p.replace(/["“][^"”]*["”]/g, '').trim().length < p.length / 5;
 /** An event's text as paragraphs: the first opens with a drop capital; a paragraph that is all speech is set apart. */
 /** a date at the head of a scene ("63 BC. You are sixteen…"): set above the text, so the drop capital falls on a word */
 const DATELINE = /^(\d+ BC|AD \d+)\.\s+/;
@@ -365,7 +367,7 @@ export function EventText({ text, year, dated }: { text: string; year?: number; 
   return (
     <div class="text ev-text">
       {date && date[1] !== dated ? <div class="ev-dateline">{date[1]}</div> : null}
-      {paras.map((p, i) => <p key={i} class={`${i === 0 && opensLarge(p) ? (FIRST_NUMBER.test(p) ? 'lede lede-n' : 'lede') : ''} ${/^["“]/.test(p) && /["”]$/.test(p) ? 'speech' : ''}`}>{(() => {
+      {paras.map((p, i) => <p key={i} class={`${i === 0 && opensLarge(p) ? (FIRST_NUMBER.test(p) ? 'lede lede-n' : 'lede') : ''} ${allSpeech(p) ? 'speech' : ''}`}>{(() => {
         const num = i === 0 && opensLarge(p) ? FIRST_NUMBER.exec(p)?.[0] : undefined, rest = num ? p.slice(num.length) : p; // a figure is one large sign, not its first character
         return <>{num && <span class="lede-num">{num}</span>}{year === undefined ? rest : <Lexed text={rest} year={year} seen={seen} />}</>;
       })()}</p>)}
