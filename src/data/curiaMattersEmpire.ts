@@ -3,9 +3,12 @@
 // made private law by its decrees and regulated games, guilds, markets and houses pulled down for profit; on armies,
 // money, corn and most of the world it could thank Caesar, or ask him. From the third century it is told more than it
 // is asked. `power` says which, and the page shows it.
+import type { GameState } from '../engine/types';
 import { M, type Matter } from './curiaMatters';
 
 // ————— Augustus to AD 192 —————
+/** Who rules Rome, by his name in data/contemporaries.ts: a matter that is about one emperor waits for him. */
+const ruler = (s: GameState): string | undefined => { const h = s.princepsId ? s.people[s.princepsId]?.hist : undefined; return h?.replace(/_y$/, ''); };
 export const EARLY_EMPIRE: Matter[] = [
   M('c_lots', [[-27, 192]], 'Draw the lots for Asia and Africa', 'Two provinces are left that a consular may still win from a jar: Asia and Africa. The names of the senior men are ready. Caesar\'s own provinces are not in the jar.',
     [0.55, 0.5, 0.2], { stability: 1 },
@@ -226,7 +229,7 @@ export const LATE_EMPIRE: Matter[] = [
     [0.45, 0.65, 0.5], { corruption: -2 },
     ['I was a ward. I came of age and inherited a view.', 'Let the praetor see the reason before he sees the buyer.', 'This is the kind of law that we used to make ourselves. I am glad that somebody still does.'],
     ['Land must be sold to pay the dead man\'s debts, and the interest will not wait for the praetor.', 'There are honest guardians. This makes it dangerous to be one.', 'He has given us three pages on wards, and one line on the war.'],
-    ['I have two wards of my own. Their affairs are in perfect order, or will be.'], { power: 'form' }),
+    ['I have two wards of my own. Their affairs are in perfect order, or will be.'], { power: 'form', months: [5, 6, 7, 8, 9, 10, 11] }),
   M('d_gifts', [[206, 206]], 'Let gifts between husband and wife stand', 'Antoninus and his father propose that when a man has given his wife something, which the law forbids, and dies without having taken it back, she shall keep it.',
     [0.2, 0.65, 0.45], { stability: 1 },
     ['He gave it to her, and never changed his mind, and he had thirty years to do it in. Let her keep the earrings.', 'The old rule was meant to stop love being sold. This does not sell it.', 'The heir snatches what the dead man gave. I have seen it done, at the funeral.'],
@@ -303,7 +306,7 @@ export const LATE_EMPIRE: Matter[] = [
     [0.2, 0.35, 0.4], { corruption: -1 },
     ['Somebody had to say that an egg has a price. I had not expected it to be the emperor.', 'It curses the greedy very finely in the preface. Let us be seen to agree.', 'The soldier spends his whole pay on one purchase. It is for him that this was written.'],
     ['It will all be off the stalls by tomorrow. You cannot buy at a lawful price what is under the counter.', 'It is death to sell too dear. It is not yet a crime to have nothing to sell.', 'I see that a lawyer costs a thousand and a sow\'s womb twenty-four. I make no comment.'],
-    ['I stopped listening at the vegetables.'], { power: 'form', draw: -1 }),
+    ['I stopped listening at the vegetables.'], { power: 'form', draw: -1, months: [10, 11] }),
   M('d_twenty', [[303, 303]], 'Receive Diocletian in Rome', 'After nineteen years upon the throne he is coming to Rome, to keep his twentieth, and his colleague with him. There will be a triumph, with pictures of a Persian king\'s family. The House must decide where to stand.',
     [0.45, 0.65, 0.55], { treasury: -200_000, stability: 1 },
     ['He has never seen us. Let the ones with teeth stand at the front.', 'Two emperors on one car, thirteen elephants, and the wives of the Persian king, painted. We ought to be equal to that.', 'Ask him nothing, unless he smiles.'],
@@ -313,7 +316,7 @@ export const LATE_EMPIRE: Matter[] = [
     [-0.3, 0.25, 0.4], { treasury: 300_000 },
     ['It is a gift, Fathers, and there are Praetorians outside to help us to carry it.', 'He keeps the capital in Rome, and it is the first time in a man\'s life that anybody has. It was bound to have a price.', 'Fix it by the estate, and let nobody plead poverty in that cloak.'],
     ['I gave in the spring. I was thanked, and put on the list for the autumn.', 'When Caesars lived in Milan, they robbed us by letter. It was slower.', 'He is building a hall that would hold all of us, and our tombs. I believe we have paid for the apse.'],
-    ['I shall give what my neighbour gives. I am watching him.'], { power: 'form', draw: 1 }),
+    ['I shall give what my neighbour gives. I am watching him.'], { power: 'form', draw: 1, when: (s) => ruler(s) === 'maxentius' }),
 ];
 
 // ————— after AD 312 —————
@@ -321,7 +324,7 @@ export const CHRISTIAN_SENATE: Matter[] = [
   M('e_arch', [[312, 315]], 'Vote Constantine an arch and the first name', 'He has come in by the Flaminian Way with Maxentius\' head upon a spear. It is moved that his name stand first among the emperors, and that there be an arch by the amphitheatre.',
     [0.6, 0.75, 0.6], { stability: 1 },
     ['An arch, and let it say that he was moved by a divinity. It need not say which.', 'There are fine carvings on Trajan\'s monuments that nobody looks at. They would do very well.', 'He did not kill as many of us as he might have. Vote him the arch.'],
-    [], ['I was always against the other one. I should like that to be minuted.', 'I second it, and I notice that the inscription has been left a little vague. I approve of vague.'], { power: 'form', mute: true, draw: 1 }),
+    [], ['I was always against the other one. I should like that to be minuted.', 'I second it, and I notice that the inscription has been left a little vague. I approve of vague.'], { power: 'form', mute: true, draw: 1, when: (s) => ruler(s) === 'constantine' && s.year * 12 + s.month >= 312 * 12 + 10 }),
   M('e_praetors', [[312, 420]], 'Name the men who shall be praetors', 'It is one of the things the House still does. The quaestors and praetors are named years before their time, so that they may start to save. What they must do in office is to give games.',
     [0.3, 0.45, 0.35], { plebUnrest: -3 },
     ['He is seven years old, and his father has eleven estates. He will do very well as praetor.', 'Name them early, and name them in public, so that no one can discover on the day that he is a deacon.', 'It is the last magistracy that the people can see. Let the horses be good ones.'],

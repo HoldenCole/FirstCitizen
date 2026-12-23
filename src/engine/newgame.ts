@@ -208,6 +208,11 @@ export function makePerson(s: GameState, opts: Partial<Person> & { familyId: str
     // and, for a man whose praenomen was drawn at random, every famous man of any age (Nero or a famous man being seated is named on purpose)
     const taken = new Set([...Object.values(s.people).filter((x) => x.alive && x.gender === 'm').map(key), ...(opts.praenomen === undefined ? famousNames(s.sflags.scenario) : [])]);
     for (let i = 0; i < 6 && taken.has(key(p)); i++) p.praenomen = pick(s, PRAENOMINA_M);
+    // six throws can all land on a living cousin's name: take one nobody of the house bears, without a die, while there is one
+    if (opts.praenomen === undefined && taken.has(key(p))) {
+      const free = PRAENOMINA_M.filter((x) => !taken.has(`${x}|${nomenKey(p.nomen)}|${p.cognomen ?? ''}`));
+      if (free.length) p.praenomen = evenly(free, p.birthYear + p.nomen.length);
+    }
     // a crowded house can run out of free names: a living cousin's name will do, a famous man's will not (R527)
     if (opts.praenomen === undefined && famousNames(s.sflags.scenario).has(key(p))) {
       const free = PRAENOMINA_M.filter((x) => !famousNames(s.sflags.scenario).has(`${x}|${nomenKey(p.nomen)}|${p.cognomen ?? ''}`));

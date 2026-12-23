@@ -138,7 +138,7 @@ const provName = (prov: string) => PROVINCES[prov]?.name ?? 'the province';
 const councilOf = (prov: string) => (GREEK.has(prov) ? `the koinon of ${provName(prov)}` : `the council of ${provName(prov)}`);
 const MORE_CITIES: Record<string, string[]> = {
   syria: ['Antioch', 'Apamea', 'Laodicea'], pannonia: ['Carnuntum', 'Savaria', 'Siscia'],
-  britannia: ['Camulodunum', 'Londinium', 'Verulamium'], dacia: ['Sarmizegetusa', 'Apulum', 'Napoca'],
+  britannia: ['Camulodunum', 'Londinium', 'Verulamium'], dacia: ['Sarmizegetusa', 'Apulum', 'Napoca'], moesia: ['Tomi', 'Odessus', 'Naissus'],
 };
 const citiesOf = (prov: string, year: number) => citiesIn(prov, year) ?? MORE_CITIES[prov] ?? ['the chief city'];
 /** A governed province: not a theatre of war, and not Egypt, which had no council and no senator for its governor. */

@@ -2,6 +2,7 @@
 // great house's endorsement (under the emperors, a word from the Palatine), buys votes, spreads stories; you
 // answer each move, can prosecute him for bribery, or treat with him to stand down. His campaign shows in the
 // race as his own line.
+import { caesarInRome } from './presence';
 import { dictatorCaesar } from './rulerWords';
 import { pollYear, toPolls } from './romanYear';
 import { isFreedSon } from './libertusState';
@@ -125,6 +126,8 @@ function courtOf(s: GameState): Court {
   const p = caesar(s);
   const f = p ? figureOf(p) : undefined;
   const caesarean = s.year >= -27 && (!p || s.year >= 69 || /\b(Caesar|Iulius|Julius)\b/.test(fullName(p)) || f?.reign !== undefined || !!f?.ruler);
+  // a court that travels: his word comes to Rome by letter (engine/presence.ts)
+  if (caesarean && p && !caesarInRome(s, p)) return { name: 'Caesar', of: "Caesar's", door: "the emperor's door", favour: 'the court', at: 'at the court', letters: "the emperor's letters", anteroom: 'an anteroom of the court' };
   if (caesarean) return { name: 'Caesar', of: "Caesar's", door: "the emperor's door", favour: 'the Palatine', at: 'on the Palatine', letters: "the emperor's letters", anteroom: 'an anteroom on the Palatine' };
   const name = p ? shortName(p) : 'the First Citizen';
   const house = p && s.families[p.familyId] ? `the house of the ${gentes(s.families[p.familyId].nomen)}` : "the First Citizen's house";
@@ -174,7 +177,8 @@ const houseName = (s: GameState, c: Ctx) => { const f = houseOf(s, c); return f 
 function endorseText(s: GameState, c: Ctx): string {
   const list = isImp(s, c) ? PALATINE_OPENINGS : HOUSE_OPENINGS;
   const office = String(c.office ?? s.player.candidacy?.office ?? 'quaestor');
-  return list[(Number(c.v) || 0) % list.length](hisName(s, c), houseName(s, c), voters(s, office), Number(c.again) === 1, courtOf(s));
+  const v = isImp(s, c) && courtOf(s).favour === 'the court' ? 3 : (Number(c.v) || 0) % list.length;
+  return list[v](hisName(s, c), houseName(s, c), voters(s, office), Number(c.again) === 1, courtOf(s));
 }
 
 const him = (s: GameState, c: Record<string, string | number>) => s.people[String(c.rival)];
@@ -184,17 +188,18 @@ const push = (s: GameState, d: number) => { const r = s.player.candidacy?.rival;
 
 const EV: Record<string, EventDef> = {
   rc_endorse: {
-    id: 'rc_endorse', image: '🤝', title: (s, c) => (!isImp(s, c) ? `${hisName(s, c)} Wins a Great Name` : courtOf(s).favour === 'the Palatine' ? `${hisName(s, c)} Has a Friend on the Palatine` : dictatorCaesar(s) ? `${hisName(s, c)} Has Caesar's Ear` : `${hisName(s, c)} Has the First Citizen's Ear`),
+    id: 'rc_endorse', image: '🤝', title: (s, c) => (!isImp(s, c) ? `${hisName(s, c)} Wins a Great Name` : courtOf(s).favour === 'the court' ? `${hisName(s, c)} Has a Friend at Court` : courtOf(s).favour === 'the Palatine' ? `${hisName(s, c)} Has a Friend on the Palatine` : dictatorCaesar(s) ? `${hisName(s, c)} Has Caesar's Ear` : `${hisName(s, c)} Has the First Citizen's Ear`),
     valid: live,
     text: (s, c) => `${endorseText(s, c)} His campaign gains +4.`,
     options: [
-      { label: 'Call on the house yourself.', labelFn: (s, c) => (!isImp(s, c) ? 'Call on the house yourself.' : courtOf(s).favour === 'the Palatine' ? 'Pay your own call on the Palatine.' : `Pay your own call on ${courtOf(s).name}.`),
+      { label: 'Call on the house yourself.', labelFn: (s, c) => (!isImp(s, c) ? 'Call on the house yourself.' : courtOf(s).favour === 'the court' ? 'Write to the court yourself.' : courtOf(s).favour === 'the Palatine' ? 'Pay your own call on the Palatine.' : `Pay your own call on ${courtOf(s).name}.`),
         hint: () => `Influence −${COURT_COST}; 50% they split their votes (his gain halved)`, blocked: (s) => (s.player.influence < COURT_COST ? `Needs ${COURT_COST} influence.` : null),
         effect: (s, c) => {
           const spent = fx.influence(s, -COURT_COST); const ok = rand(s) < 0.5; push(s, ok ? 2 : 4);
           const w = courtOf(s);
           const said = isImp(s, c)
-            ? (ok ? `The freedman lets it be known that ${w.name} does not choose the magistrates for the voters. His gain is halved` : `You wait half a day in ${w.anteroom} and are sent away with compliments. His gain stands`)
+            ? w.favour === 'the court' ? (ok ? `The answer is back in three weeks: ${w.name} does not choose the magistrates for the voters. His gain is halved` : 'The answer is back in three weeks, and is two lines long, and thanks you for your good wishes. His gain stands')
+            : (ok ? `The freedman lets it be known that ${w.name} does not choose the magistrates for the voters. His gain is halved` : `You wait half a day in ${w.anteroom} and are sent away with compliments. His gain stands`)
             : (ok ? `${cap(houseName(s, c))} agree to let their clients vote as they please. His gain is halved` : 'You are received politely and told nothing. His gain stands');
           return fx.join(said, spent);
         } },

@@ -370,7 +370,7 @@ function imperiumConferred(s: GameState): void {
     s.laws.push({ id: 'lex_de_imperio', enactedYear: s.year, proposerId: '' });
     if (!first) applyWorldDeltas(s, LAWS.lex_de_imperio.onEnact);
   }
-  if (!first) log(s, powersLine(shortName(pr), s.year), 'politics');
+  if (!first && s.sflags.toldPrinceps !== pr.id) log(s, powersLine(shortName(pr), s.year), 'politics');
 }
 
 // ————— The debate: named senators speak in order of seniority —————

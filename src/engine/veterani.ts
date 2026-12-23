@@ -66,7 +66,9 @@ export const ACTIUM_YEAR = -31;
 /** Service fixed at sixteen years, with money instead of land at the end of it (Cassius Dio 54.25). */
 export const TERMS_YEAR = -13;
 /** Twenty years for a legionary (Cassius Dio 55.23). */
-export const TWENTY_FROM = 5;
+export /** From Vespasian on the terms of Augustus and the mutinies of AD 14 are old stories. */
+const LATER = 70;
+const TWENTY_FROM = 5;
 /** The military treasury (Res Gestae 17; Cassius Dio 55.24-25). */
 export const AERARIUM_YEAR = 6;
 /** The mutinies of AD 14 are behind us (Tacitus, Annals 1.17, 1.37, 1.52). */
@@ -623,13 +625,21 @@ const EV: Record<string, EventDef> = {
     title: () => 'Marsh and Mountain',
     text: (s) => {
       const y = s.year, name = caesarName(s);
-      const years = y >= TWENTY_FROM
+      const years = y >= LATER
+        ? `${y < 284 ? 'The term is twenty-five years, and men past it' : 'Men whose term is done'} are still kept with the standards until the war is over`
+        : y >= TWENTY_FROM
         ? 'Their service was raised to twenty years in AD 5, and men past their twenty are still kept on under a veteran\'s banner until the war is over' // Cassius Dio 55.23
         : `Their service was fixed at sixteen years ${y === TERMS_YEAR ? 'this year' : 'in 13 BC'}, with money instead of land at the end of it, and men past their sixteen are still kept on under a veteran's banner until the war is over`; // Cassius Dio 54.25
-      const land = y >= MUTINY_AFTER
+      const land = y >= LATER
+        ? ', and when one of them is offered a farm at the end it is ground that nobody else would work'
+        : y >= MUTINY_AFTER
         ? ', and those who live through it are given, as the soldier Percennius told the Pannonian legions in AD 14, "the bogs of marshes and the waste of mountains" for farms' // Tacitus, Annals 1.17
         : ', and the land the discharged are given is bog and bare hillside far from anywhere';
-      const pay = y >= AERARIUM_YEAR
+      const pay = y >= 235
+        ? ' What they are owed on the day they go comes late, in coin that buys less every year than it did the year before.'
+        : y >= LATER
+        ? ' The military treasury, fed by a tax of one in twenty on inheritances, owes each of them his discharge bounty, and pays late.'
+        : y >= AERARIUM_YEAR
         ? ` The military treasury, set up in AD 6${reigningPrinceps(s)?.hist === 'octavian' ? ' with 170 million sesterces of Augustus\' own' : ''} and fed by a tax of one in twenty on inheritances, owes each of them his discharge bounty${y < 212 ? ' of 3,000 denarii' : ''}, and pays late.` // Res Gestae 17; Cassius Dio 55.25; 55.23
         : ` Their bounty comes out of ${poss(name)} own purse, when it comes.`;
       return `Some months after you laid down your command in ${provName(s.sflags.veteraniFrom)}, a letter comes from the winter camp of ${troop(s)}, written for the men by a centurion who remembers your hand. ${years}${land}.${pay} They ask you, who led them, to say a word for them where words are heard.`;
@@ -642,7 +652,7 @@ const EV: Record<string, EventDef> = {
         effect: (s, c) => {
           const n = legs(c), ok = chance(s, veteraniOdds(s, 'speak')), pr = reigningPrinceps(s), name = caesarName(s);
           endCause(s);
-          if (ok) return fx.join(`${name} hears you out, and the men past their term are let go with their bounty${s.year >= AERARIUM_YEAR ? ' from the military treasury' : ''}. The centurion writes again, to thank you`, fx.clients(s, SPEAK_CLIENTS * n), fx.dignitas(s, SPEAK_DIGNITAS));
+          if (ok) return fx.join(`${name} hears you out, and the men past their term are let go with their bounty${s.year >= AERARIUM_YEAR && s.year < 235 ? ' from the military treasury' : ''}. The centurion writes again, to thank you`, fx.clients(s, SPEAK_CLIENTS * n), fx.dignitas(s, SPEAK_DIGNITAS));
           if (pr) addOpinion(pr, SPEAK_FAIL_OPINION, 'you spoke for the soldiers');
           return fx.join(`${name} listens without a word, and you are not asked to dine on the Palatine for some time. Legates who speak for the soldiers, it is said, are courting them`, pr ? opinionText(name, SPEAK_FAIL_OPINION) : '');
         },
@@ -656,10 +666,10 @@ const EV: Record<string, EventDef> = {
           const n = legs(c), heard = chance(s, HEARD), pr = reigningPrinceps(s), name = caesarName(s);
           endCause(s);
           const out = [fx.money(s, -payCost(n)), fx.clients(s, PAY_CLIENTS * n)];
-          const line = `You send a sum to the camp by a freedman, with no name on it, and the men drink to you anyway${s.year >= MUTINY_AFTER ? ', as the Rhine legions drank to Germanicus when he paid their legacies out of his own and his friends\' travelling purses' : ''}`; // Tacitus, Annals 1.37
+          const line = `You send a sum to the camp by a freedman, with no name on it, and the men drink to you anyway${s.year >= MUTINY_AFTER && s.year < LATER ? ', as the Rhine legions drank to Germanicus when he paid their legacies out of his own and his friends\' travelling purses' : ''}`; // Tacitus, Annals 1.37
           if (heard && pr) {
             addOpinion(pr, HEARD_OPINION, 'you bought the soldiers\' favour');
-            return fx.join(line, ...out, `${name} hears of it.${s.year >= MUTINY_AFTER ? ' Tiberius held it against Germanicus that he had bought the soldiers\' favour with money and quick discharges.' : ' A legate the soldiers love is a legate to watch.'}`, opinionText(name, HEARD_OPINION)); // Tacitus, Annals 1.52
+            return fx.join(line, ...out, `${name} hears of it.${s.year >= MUTINY_AFTER && s.year < LATER ? ' Tiberius held it against Germanicus that he had bought the soldiers\' favour with money and quick discharges.' : ' A legate the soldiers love is a legate to watch.'}`, opinionText(name, HEARD_OPINION)); // Tacitus, Annals 1.52
           }
           return fx.join(line, ...out);
         },

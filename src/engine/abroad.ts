@@ -10,13 +10,14 @@
 // The world's own movements (successions, raids, envoys heard in the Senate) are engine/foreign.ts; the old
 // consular's circle in the sand is engine/embassy.ts, a great man's client king engine/kings.ts, a chief's son raised
 // in your house engine/hostage.ts, and guest-friendship with Italian houses engine/hospitium.ts.
+import { ritesBanned } from './riteLaw';
 import { CITY_SHUT } from '../data/citiesShut';
 import type { GameState, Person } from './types';
 import { EVENTS, fitting, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, pick, rand } from './rng';
 import { addOpinion, addYears, age, log, netWorth, player, shortName, stat, yearLabel, yearsBetween } from './util';
-import { factionName } from './factionNames';
+import { factionName, taxFarmers } from './factionNames';
 import * as fx from './effects';
 import { atWarWithRome, attitudeWord, foreignOf, foreignView, mightWord, powersNow, regardWord, rulerNow } from './foreignState';
 import { POWER_DEFS, atSeat, bordersIn, civicPower, footingIn, rulerIn, seatIn, toSeat, type PowerDef } from '../data/powers';
@@ -735,7 +736,7 @@ function opinionOf(p: Who, d: number, why: string): string {
  *  a court that is not yet Rome's friend, the Senate's title of friend of the Roman people (Caesar, Gallic War 1.35,
  *  1.43). */
 const MATTERS: { ok?: (s: GameState, id: string) => boolean; t: (s: GameState, id: string, prov: string) => string }[] = [
-  { t: (s, id, prov) => `Roman tax-farmers working the frontier of ${prov} have been driving cattle off land ${he(s, id)} says is ${his(s, id)}` },
+  { t: (s, id, prov) => `Roman ${taxFarmers(s)} working the frontier of ${prov} have been driving cattle off land ${he(s, id)} says is ${his(s, id)}` },
   { t: (s, id) => `A Roman moneylender holds ${his(s, id)} revenues in pledge for an old loan, and has asked the governor for soldiers to collect them` },
   { t: (s, id) => `Raiders from the Roman side of the frontier have been driving off ${his(s, id)} herds, and ${his(s, id)} young men want leave to follow them across` },
   { t: (s, id, prov) => `One of ${his(s, id)} nobles has fled across the frontier with silver from ${his(s, id)} treasury, and lives in ${prov} under the governor's protection` },
@@ -1597,7 +1598,7 @@ function placeSights(s: GameState, c: Ctx): string {
  *  Ilium, a declamation before the rhetors of Rhodes. */
 interface Outing { label: (s: GameState) => string; fee: number; why: (s: GameState) => string | null; hint: (s: GameState) => string; run: (s: GameState) => string }
 /** The old gods' rites, for a man who keeps them, while their temples stand. */
-const ritesBar = (what: string) => (s: GameState): string | null => (s.year >= TEMPLES_SHUT ? `${what} are ended by the emperor's law.` : isChristian(s) ? `You are a Christian: ${what.charAt(0).toLowerCase()}${what.slice(1)} are not for you.` : null);
+const ritesBar = (what: string) => (s: GameState): string | null => (ritesBanned(s) ? `${what} are ended by the emperor's law.` : isChristian(s) ? `You are a Christian: ${what.charAt(0).toLowerCase()}${what.slice(1)} are not for you.` : null);
 /** The Rhodian rhetors' verdict on a Roman's declamation: oratory. */
 export const rhodesOdds = (s: GameState): number => fx.checkChance(s, 'oratory', SEASON.rhodesDiff);
 /** Up the Nile: Memphis and the Pyramids, Thebes; the colossus of Memnon, cracked in the earthquake of 27 BC, sang at

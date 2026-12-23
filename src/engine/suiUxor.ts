@@ -1,6 +1,7 @@
 // Your wife (review, change 4): the clay field she is left, and what she makes of it. A Roman wife whose father was dead
 // owned what was left to her, and women's names stand on Roman tiles and bricks. Whether you let her have it decides what
 // is stamped on the roof over your head.
+import { humbleBorn } from './station';
 import type { GameState } from './types';
 import { EVENTS } from './events';
 import { ARC_DEFS, chose, finish, needs, onward, scenes, whose } from './sui';
@@ -27,7 +28,7 @@ ARC_DEFS.push({
 Object.assign(EVENTS, scenes(K, {
   uxor_clay: {
     image: '🏺', title: () => 'The Clay Field',
-    text: (s) => `An uncle of ${wife(s)}'s has died and left her, of all things, a clay pit. It is a day up the Tiber, with a kiln, a leaking barge and nine men, and it makes roof tiles. Everyone who calls to say how sorry he is goes on to say what it might fetch.\n\n${wife(s)} went up to see it, with one maid, and told you afterwards. She has clay to the elbow, and it is not quite off yet. "They fire them too fast," she says. "Anyone can see it. They come out like biscuit. The foreman told me that ladies feel the heat." She has the look that she had when she first corrected your Greek.`,
+    text: (s) => `An uncle of ${wife(s)}'s has died and left her, of all things, a clay pit. It is a day up the Tiber, with a kiln, a leaking barge and nine men, and it makes roof tiles. Everyone who calls to say how sorry he is goes on to say what it might fetch.\n\n${wife(s)} went up to see it, with one maid, and told you afterwards. She has clay to the elbow, and it is not quite off yet. "They fire them too fast," she says. "Anyone can see it. They come out like biscuit. The foreman told me that ladies feel the heat." She has the look that she had when she first corrected your ${humbleBorn(s) ? 'sums' : 'Greek'}.`,
     options: [
       { label: 'Say that it is hers, and ask her what she means to do with it.', hint: () => 'Her opinion +10; what she does there will be done under her own name, and people will know it', effect: (s) => { onward(s, K, 'free', 'uxor_enemy', 20); return fx.join('It takes her until the lamps are out to tell you, and she has it all in order, down to the barge', mind(s, 'gave her a free hand with the clay field', 10)); } },
       { label: 'Let her keep it, and have her show you the accounts every quarter.', hint: () => 'Her opinion −3; +300 denarii now, as the head of the house takes his part', effect: (s) => { onward(s, K, 'watched', 'uxor_enemy', 20); return fx.join('She brings them on the day, ruled in red, with your part set out in a column by itself. The column is headed "He"', mind(s, 'asked to see her accounts every quarter', -3), fx.money(s, 300)); } },

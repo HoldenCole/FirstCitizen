@@ -235,4 +235,18 @@ function stand(s: GameState, held: boolean, lead: string): string {
     fx.dignitas(s, 4), fx.health(s, -15), fx.stress(s, 8), paren(`${Gn(s)}'s opinion +5`));
 }
 
+/** The scenes are told of Gaul. In a province of river, rock and sand there are no woods, no thatch and no turf (R571). */
+const BARE = new Set(['aegyptus', 'africa', 'syria']);
+const DRY: [RegExp, string][] = [
+  [/At dawn the woods are full of men/g, 'At dawn the low ground all round you is full of men'], [/in a wooded defile/g, 'where the road goes down between two ridges'],
+  [/melt into the forests/g, 'are gone into the empty country'], [/strip the thatch from the huts/g, 'strip the reed roofs from the huts'],
+  [/a single row of turf/g, 'a single row of mud brick'], [/pull up grass from the ground/g, 'pull up what grass there is from the ground'],
+];
+for (const d of Object.values(EV)) {
+  const land = (s: GameState, c: Ctx): string => String(warOf(s, c)?.province ?? s.player.staffPost?.province ?? s.player.command?.province ?? '');
+  const say = (where: string, t: string): string => (BARE.has(where) ? DRY.reduce((x, [a, b]) => x.replace(a, b), t) : t);
+  const text = d.text;
+  d.text = (s, c) => say(land(s, c as Ctx), text(s, c));
+  for (const o of d.options) { const did = o.effect; o.effect = (s, c) => { const where = land(s, c as Ctx), out = did(s, c); return typeof out === 'string' ? say(where, out) : out; }; }
+}
 Object.assign(EVENTS, EV);

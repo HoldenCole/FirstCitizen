@@ -30,6 +30,7 @@
 // scene), circusNoStar (the year he sent a driver away), circusLastName, circusMastersYr, circusChantYr, circusBishop, and
 // circusCaesar_<emperor key> once a reign. Every key but the last two is cleared at succession in family.ts (an heir
 // is not asked about his colour twice by one emperor, and the driver names keep turning over).
+import { ritesBanned } from './riteLaw';
 import { imperialNames } from './factionNames';
 import { caesarInRome } from './presence';
 import type { GameState, Person } from './types';
@@ -303,10 +304,10 @@ function starText(s: GameState, c: Ctx): string {
 }
 
 // ————— the curse at the gates —————
-const charmLabel = (s: GameState) => (s.year >= 391
+const charmLabel = (s: GameState) => (ritesBanned(s)
   ? 'Pay a holy man to pray over the horses and bless the stables.'
   : 'Pay a haruspex to undo it: a sacrifice, and a counter-charm buried at the turning post.');
-const charmFaith = (s: GameState) => (s.year >= 391 ? `${meritGain(s, CHARM_MERIT) ? `; standing in the Church ${sgn(meritGain(s, CHARM_MERIT))}` : ''}` : `; pietas ${sgn(CHARM_PIETAS)}`);
+const charmFaith = (s: GameState) => (ritesBanned(s) ? `${meritGain(s, CHARM_MERIT) ? `; standing in the Church ${sgn(meritGain(s, CHARM_MERIT))}` : ''}` : `; pietas ${sgn(CHARM_PIETAS)}`);
 /** in the month after the curse, the roll that says whether he falls within the year */
 function scheduleFall(s: GameState, p: number): boolean {
   if (!chance(s, p)) return false;
@@ -384,9 +385,9 @@ const DEFS: Record<string, EventDef> = {
         hint: (s) => `−${fmt(CHARM_COST)} denarii${charmFaith(s)}; his chance of a fall this year ${pct(FALL_CHARMED)}`,
         blocked: (s) => (s.player.money < CHARM_COST ? `You need ${fmt(CHARM_COST)} denarii` : null),
         effect: (s, c) => {
-          const faith = s.year >= 391 ? merit(s, CHARM_MERIT) : pietas(s, CHARM_PIETAS);
+          const faith = ritesBanned(s) ? merit(s, CHARM_MERIT) : pietas(s, CHARM_PIETAS);
           scheduleFall(s, FALL_CHARMED);
-          return fx.join(s.year >= 391 ? `The holy man prays over the horses and sprinkles the stalls, and ${NAME_OF(c)} sleeps that night` : `A black lamb is killed at the turning post, and a tablet of your own goes into the ground beside it, binding the binder. ${NAME_OF(c)} sleeps that night`, fx.money(s, -CHARM_COST), faith);
+          return fx.join(ritesBanned(s) ? `The holy man prays over the horses and sprinkles the stalls, and ${NAME_OF(c)} sleeps that night` : `A black lamb is killed at the turning post, and a tablet of your own goes into the ground beside it, binding the binder. ${NAME_OF(c)} sleeps that night`, fx.money(s, -CHARM_COST), faith);
         } },
       { label: 'Find the man who buried it.',
         hint: (s) => `Intrigue check ${pct(fx.checkChance(s, 'intrigue', HUNT_DIFF))}: you find him, and the men of your colour cheer you (popularity ${sgn(HUNT_POP)}; his chance of a fall this year ${pct(FALL_FOUND)}); otherwise stress ${sgn(HUNT_STRESS)} and his chance of a fall ${pct(FALL_LOST)}`,

@@ -237,6 +237,7 @@ export function practising(s: GameState): 'self' | 'agent' | 'idle' {
   const away = !s.player.inRome || player(s).exiled || !!s.player.soldier;
   // a merchant away with his own cargo is at his trade, not away from it (engine/mercator.ts, R493)
   if (away) return c.personal ? 'idle' : c.id === 'negotiator' && onTrip(s) ? 'self' : 'agent';
+  if (isPrinceps(s)) return c.personal ? 'idle' : 'agent'; // Caesar pleads no cases and keeps no shop
   if (player(s).senator && !c.senatorial) return 'agent';
   return 'self';
 }

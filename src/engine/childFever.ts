@@ -1,6 +1,7 @@
 // A child's fever. Private religion, the kind a Roman father practised when he was afraid: a Greek physician, a
 // night on Tiber Island in the temple of Aesculapius waiting for a healing dream, a vow to the god, or a search of the
 // house for the curse tablet someone must have hidden there (as Germanicus's friends found under his floor).
+import { ritesShut } from './riteLaw';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, pick } from './rng';
@@ -42,10 +43,10 @@ const EV: Record<string, EventDef> = {
         blocked: (s) => (s.player.money < PHYSICIAN ? 'You cannot pay a physician.' : null),
         effect: (s, c) => outcome(s, c, 0.75, 'The Greek takes his fee and his credit', fx.money(s, -PHYSICIAN)) },
       { label: 'Carry the child to Tiber Island and sleep in the god’s temple.', labelFn: (s) => (isChristian(s) ? 'Keep vigil all night at the shrine of the martyrs.' : 'Carry the child to Tiber Island and sleep in the god’s temple.'),
-        hint: (s) => `Free; ${pct(dreamOdds(s))} the child lives, better the more pious you are; otherwise the child dies (stress +12); pietas +3`,
+        blocked: (s) => (isChristian(s) ? null : ritesShut(s)), hint: (s) => `Free; ${pct(dreamOdds(s))} the child lives, better the more pious you are; otherwise the child dies (stress +12); pietas +3`,
         effect: (s, c) => outcome(s, c, dreamOdds(s), isChristian(s) ? 'The bishop says it was the martyrs' : 'In the night you dreamed of a serpent, and the priests nod', pietas(s, 3)) },
       { label: 'Vow a gift to the god if the child lives.', labelFn: (s) => (isChristian(s) ? 'Vow a gift to the church if the child lives.' : 'Vow a silver offering to Aesculapius if the child lives.'),
-        hint: () => `${pct(0.65)} the child lives; if so, you owe ${VOW.toLocaleString()} denarii within a year (pietas +5 when you pay; a broken vow is remembered); otherwise the child dies (stress +12)`,
+        blocked: (s) => (isChristian(s) ? null : ritesShut(s)), hint: () => `${pct(0.65)} the child lives; if so, you owe ${VOW.toLocaleString()} denarii within a year (pietas +5 when you pay; a broken vow is remembered); otherwise the child dies (stress +12)`,
         effect: (s, c) => {
           const out = outcome(s, c, 0.65, 'The god has done his part');
           if (!kid(s, c).alive) return out;

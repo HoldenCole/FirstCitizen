@@ -6,6 +6,7 @@
 // The scenes of a wish, a quarrel and a child's marriage take the place of the month's chance scene (nearScene), and are
 // never on top of one. The wedding: the flame-coloured veil, the parted hair, "Talassio", the threshold, fire and water,
 // "where you are Gaius, I am Gaia" (Plutarch, Roman Questions 1, 29-31, 86-87; Catullus 61; Festus 55L).
+import { humbleBorn } from './station';
 import { houseOfBirth } from './gensName';
 import { isFreedman } from './libertusState';
 import { tellIndex } from './told';
@@ -37,6 +38,8 @@ const His = (p: Person) => (f(p) ? 'Her' : 'His');
 const has = (p: Person, ...t: string[]) => t.some((x) => p.traits.includes(x));
 /** her father's house: she keeps its name */
 const birthHouse = (s: GameState, w: Person) => houseOfBirth(s, w);
+/** A girl from the neighbours: no house on the lists, and a man of the street for a husband. She came with no nurse and no litter. */
+const street = (s: GameState, w: Person): boolean => humbleBorn(s) && !player(s).senator && !birthHouse(s, w);
 const brotherOf = (s: GameState, w: Person): Person | undefined => { const h = birthHouse(s, w); return h && Object.values(s.people).find((p) => p.alive && p.gender === 'm' && p.familyId === h.id && !p.exiled && Math.abs(p.birthYear - w.birthYear) <= 20 && ((!!w.fatherId && p.fatherId === w.fatherId) || p.id === h.headId)); };
 const learn = (p: Person, k: StatKey) => { p.stats[k] = Math.min(20, p.stats[k] + 1); return `${his(p)} ${STAT_NAMES[k].toLowerCase()} +1`; };
 
@@ -71,7 +74,7 @@ const hallWords = (s: GameState): string => {
 };
 export const WANTS: Record<string, Want> = {
   // ——— a wife ———
-  letters: { tie: 'wife', fits: (_s, p) => stat(p, 'learning') < 14, page: () => 'a Greek tutor, and the books she was not given as a girl',
+  letters: { tie: 'wife', fits: (s, p) => stat(p, 'learning') < 14 && !street(s, p), page: () => 'a Greek tutor, and the books she was not given as a girl',
     asks: () => '"My brothers had a Greek for six years. I had a spindle, and sat near the door. I heard about half of Homer that way. I should like to hear the other half."',
     give: { label: (p) => `Buy ${his(p)} the tutor and the books`, cost: 1200, run: (_s, p) => learn(p, 'learning') }, met: 'gave her the books she was never given', about: 'the tutor she never had' },
   villa: { tie: 'wife', fits: (s) => !ownsVilla(s), page: () => 'a house by the sea, away from the callers',
@@ -80,11 +83,11 @@ export const WANTS: Record<string, Want> = {
   brother: { tie: 'wife', fits: (s, p) => wedFor(s, p) >= 12 && !!brotherOf(s, p), page: (s, p) => `a good word from you for ${brotherOf(s, p) ? shortName(brotherOf(s, p)!) : 'her brother'}`,
     asks: (s, p) => `"You have dined with my brother eleven times and never once asked him what he hopes for. ${brotherOf(s, p) ? shortName(brotherOf(s, p)!) : 'He'} will not ask you himself. So I am asking. A word from you in the right house would do it."`,
     give: { label: () => 'Speak for her brother', influence: 4, run: (s, p) => { const b = brotherOf(s, p); if (!b) return ''; b.dignitas += 8; keepInMind(s, b, 'spoke for him when his sister asked', 12); addRelation(s, b.familyId, 6); return `${shortName(b)}: dignitas +8, his opinion +12, his house +6`; } }, met: 'put in a word for her brother', about: 'her brother' },
-  nurse: { tie: 'wife', fits: () => true, page: () => 'freedom for the old nurse who came with her',
+  nurse: { tie: 'wife', fits: (s, p) => !street(s, p), page: () => 'freedom for the old nurse who came with her',
     asks: () => '"The old woman who came with me at the wedding carried me before I could walk. She has started to put money by, to buy herself. She is seventy. I would like you to be quicker than she is."',
     give: { label: () => 'Free the old nurse, and pension her', cost: 500, run: () => 'The old woman puts on the cap, and goes on doing exactly what she did before' }, met: 'freed her old nurse', about: 'the old nurse, who died a slave' },
   shrine: { tie: 'wife', fits: (s) => !isChristian(s) || s.year >= 313, page: (s) => (isChristian(s) ? 'a lamp and oil for the church, for ever, in her own name' : 'a shrine mended, with her own name on the stone'),
-    asks: (s) => (isChristian(s) ? '"The church where I was baptised is dark after the ninth hour. I want to give it oil. Every year, and after I am dead. And I want it said who gave it, which the bishop tells me is vanity."' : '"There is a shrine by the spring, under the hill where I was born, with half a roof. I want to mend it. I want it to say on the stone that I did it, and not whose wife I was. Well. Both."'),
+    asks: (s, p) => (isChristian(s) ? '"The church where I was baptised is dark after the ninth hour. I want to give it oil. Every year, and after I am dead. And I want it said who gave it, which the bishop tells me is vanity."' : street(s, p) ? '"There is a shrine by the fountain, at the corner where I was born, with half a roof. I want to mend it. I want it to say on the stone that I did it, and not whose wife I was. Well. Both."' : '"There is a shrine by the spring, under the hill where I was born, with half a roof. I want to mend it. I want it to say on the stone that I did it, and not whose wife I was. Well. Both."'),
     give: { label: () => 'Pay for it, and let the stone carry her name', cost: 2000, run: (s) => { const r = rel(s); r.pietas = Math.min(100, r.pietas + 2); return 'pietas +2'; } }, met: 'let her put her own name on a stone', about: 'the stone with her name on it' },
   home: { tie: 'wife', fits: (s, p) => wedFor(s, p) >= 24 && (player(s).offices.length > 0 || !!s.player.candidacy), page: () => 'one year of you at home, holding no command and standing for nothing',
     asks: () => '"I counted. In all the time we have been married you have eaten here, with nobody else at the table, nineteen times. I want a year. No province, no canvass, no friends from the Senate who are just passing. One. I will not ask again."',
@@ -337,16 +340,16 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => { const w = P(s, c)!;
       return grownBride(s, w)
         ? `By custom you should not see her until tomorrow. But there is a closed litter in the lane, and ${shortName(w)} gets out of it by herself, puts back her cloak, and pays the bearers to wait. "I know," she says. "It is not usual. I have done this the usual way once, and I first saw him through a veil."\n\n${nameOf(w)} is ${age(s, w)}. She has run a house before this one, and is looking at your hall as if she were counting the lamps. "Your people and mine have talked for two months about a dowry," she says, "and in all that time nobody has told either of us anything of use. I have until the bearers get bored. Is there something you wish to ask me, or something you wish to say?"`
-        : `By custom you should not see her until tomorrow. But ${shortName(w)}'s old nurse is at your door, with a cloak over her head, and in the lane behind her there is a closed litter. "She wants to speak to you," the nurse says, "before it is done, and not after. I told her that it is not usual."\n\n${nameOf(w)} is ${age(s, w)}. She has bitten the skin beside one thumb, and is holding that hand inside the other. ${age(s, w) < 17 ? 'She has plainly got it by heart, and says it to the foot of your lamp-stand. "You have asked my family a great many questions about me," she says. "How I spin, and whether I have had the fever. I should like to be asked one."' : '"I will be short," she says. "You have asked my family a great many questions about me. I should like to be asked one."'}`; },
+        : `By custom you should not see her until tomorrow. But ${street(s, w) ? `${shortName(w)}'s aunt is at your door, with a cloak over her head, and in the lane behind her there is somebody under another cloak. "She wants to speak to you," the aunt says` : `${shortName(w)}'s old nurse is at your door, with a cloak over her head, and in the lane behind her there is a closed litter. "She wants to speak to you," the nurse says`}, "before it is done, and not after. I told her that it is not usual."\n\n${nameOf(w)} is ${age(s, w)}. She has bitten the skin beside one thumb, and is holding that hand inside the other. ${age(s, w) < 17 ? 'She has plainly got it by heart, and says it to the foot of your lamp-stand. "You have asked my family a great many questions about me," she says. "How I spin, and whether I have had the fever. I should like to be asked one."' : '"I will be short," she says. "You have asked my family a great many questions about me. I should like to be asked one."'}`; },
     options: [
       { label: 'Ask her whether she wishes for this marriage.', hint: () => 'Her opinion +8; you will know what she thinks', effect: (s, c) => { const w = P(s, c)!; keepInMind(s, w, 'asked her what she wished before the wedding', 8); s.pending.push({ eventId: 'nuptiae_meae', ctx: { pid: w.id } }); const x = brideMind(s, w); return fx.join(grownBride(s, w) ? BRIDE_GROWN[x === 'glad' ? 'glad' : 'duty'] : BRIDE[x], 'Her opinion +8'); } },
       { label: 'Tell her what she is marrying: your debts, your temper, your hopes.', hint: () => 'Her opinion +5; stress −3', effect: (s, c) => { const w = P(s, c)!; const pc = player(s); keepInMind(s, w, 'told her the truth about yourself before the wedding', 5); s.pending.push({ eventId: 'nuptiae_meae', ctx: { pid: w.id } }); return fx.join(`You tell her that ${has(pc, 'wrathful') ? 'you shout, and are sorry afterwards' : has(pc, 'lazy') ? 'you do not get up early' : has(pc, 'greedy') ? 'you count the spoons' : has(pc, 'ambitious') ? 'you want everything, and will be out a great deal' : 'you snore, and mean well'}. ${saysToFault(s, w)}`, 'her opinion +5', fx.stress(s, -3)); } },
-      { label: 'Tell her that these things are settled between the houses.', hint: (s, c) => `Her opinion −8${P(s, c) && birthHouse(s, P(s, c)!) ? '; her father\'s house +3, when it hears' : ''}`, effect: (s, c) => { const w = P(s, c)!; keepInMind(s, w, 'told her that it was settled between the houses', -8); const h = birthHouse(s, w); if (h) addRelation(s, h.id, 3); s.pending.push({ eventId: 'nuptiae_meae', ctx: { pid: w.id } }); return `${grownBride(s, w) ? '"So they are," she says. "Well, it was a long way to come to be told that." She has not looked at the lamps again.' : '"Yes," she says. "I had heard that it was."'} The litter goes back down the lane. Her opinion −8${h ? ', her house +3' : ''}`; } },
+      { label: 'Tell her that these things are settled between the houses.', hint: (s, c) => `Her opinion −8${P(s, c) && birthHouse(s, P(s, c)!) ? '; her father\'s house +3, when it hears' : ''}`, effect: (s, c) => { const w = P(s, c)!; keepInMind(s, w, 'told her that it was settled between the houses', -8); const h = birthHouse(s, w); if (h) addRelation(s, h.id, 3); s.pending.push({ eventId: 'nuptiae_meae', ctx: { pid: w.id } }); return `${grownBride(s, w) ? '"So they are," she says. "Well, it was a long way to come to be told that." She has not looked at the lamps again.' : '"Yes," she says. "I had heard that it was."'} ${!grownBride(s, w) && street(s, w) ? 'The two cloaks go' : 'The litter goes'} back down the lane. Her opinion −8${h ? ', her house +3' : ''}`; } },
     ],
   },
   nuptiae_meae: {
     id: 'nuptiae_meae', image: '💍', stage: (s, c) => ({ them: [String(c.pid)], kind: 'honour', set: 'wedding', rite: isChristian(s) && s.year >= 313 ? 'christian' : player(s).senator || s.flags.equestrian || houseHasMasks(s) ? 'noble' : 'plain', title: 'The wedding', place: s.player.inRome ? 'Rome' : 'Your house' }), title: (s, c) => (P(s, c) ? `You Marry ${shortName(P(s, c)!)}` : 'Your Wedding'), valid: wed,
-    text: (s, c) => { const w = P(s, c)!; const xian = isChristian(s) && s.year >= 313; const want = wantOf(s, w) ?? WANTS[nextWant(s, w, 'wife') ?? 'nurse'];
+    text: (s, c) => { const w = P(s, c)!; const xian = isChristian(s) && s.year >= 313; const want = wantOf(s, w) ?? WANTS[nextWant(s, w, 'wife') ?? (street(s, w) ? 'shrine' : 'nurse')];
       return `${xian ? 'The priest has said his prayer over the two of you, and her aunts, who do not hold with only a prayer, have done the rest as it was always done.' : 'The omens were taken before it was light, and were good, as they are at weddings.'} She wore the veil the colour of flame. Her mother held on to her, as the custom is, and you pulled her away, as the custom is. The boys shouted "Talassio" all the way home, and sang things about you that were mostly true. They lifted her over your threshold, and you gave her fire and water. "Where you are Gaius," she said, "I am Gaia." She had been practising it.\n\nNow the guests have gone, and the two of you sit by the hearth like people waiting for a ship. You ask her what she hopes for. ${want.asks(s, w)}`; },
     options: [
       { label: 'Give her your word that she shall have it.', hint: (s) => `Her opinion +6. You have ${PROMISE / 12} years, until ${until(s)}; a word not kept costs ${-BROKEN} of her opinion, and a quarrel`, effect: (s, c) => { const w = P(s, c)!; tellIt(s, w); return promise(s, w); } },
@@ -408,7 +411,7 @@ const EV: Record<string, EventDef> = {
 Object.assign(EVENTS, EV);
 function tellIt(s: GameState, p: Person): void {
   const m = innerOf(s, p);
-  if (!m.want) { const id = nextWant(s, p, tieOf(s, p) ?? 'wife') ?? 'nurse'; m.want = id; m.since = now(s); }
+  if (!m.want) { const id = nextWant(s, p, tieOf(s, p) ?? 'wife') ?? (street(s, p) ? 'shrine' : 'nurse'); m.want = id; m.since = now(s); }
   m.told = 1;
 }
 

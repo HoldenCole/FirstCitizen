@@ -4,8 +4,9 @@
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, pick, randInt } from './rng';
-import { shortName } from './util';
+import { log, shortName } from './util';
 import { isChristian } from './religionState';
+import { ritesBanned } from './riteLaw';
 import { pietas } from './religion';
 import * as fx from './effects';
 
@@ -32,6 +33,12 @@ const CHURCH_SIGNS = ['The lamp that burns all night by the family\'s prayers go
 export function vowsMonthly(s: GameState): void {
   if (s.gameOver || s.pending.length) return;
   const now = s.stats.monthsPlayed;
+  if (ritesBanned(s) && !churchVow(s) && (debt(s) || (s.flags.prodigyOwed && s.sflags.vowUnpaid !== 'church'))) {
+    // the temples are shut by law (engine/riteLaw.ts): nobody is left to be paid, and nobody to say what is owed
+    if (debt(s)) log(s, `You owed ${debt(s).toLocaleString()} denarii to ${god(s)} for a vow. The temple is shut by the emperors' law, and there is nobody to take the money.`, 'event');
+    clear(s); delete s.flags.prodigyOwed; delete s.flags.prodigyAt; delete s.sflags.vowFor;
+    return;
+  }
   if (debt(s) && now >= (s.flags.vowDueAt ?? 1e9)) {
     s.flags.vowDueAt = 1e9; // asked; JSON has no Infinity
     s.pending.push({ eventId: 'vow_falls_due', ctx: {} });
@@ -39,7 +46,7 @@ export function vowsMonthly(s: GameState): void {
   }
   // the oath by Jupiter Lapis: a defendant may be challenged to swear his cause is just
   const t = s.player.trial;
-  if (t && t.playerRole === 'defendant' && !t.oath && !t.eve && !isChristian(s) && chance(s, 0.3)) {
+  if (t && t.playerRole === 'defendant' && !t.oath && !t.eve && !isChristian(s) && !ritesBanned(s) && chance(s, 0.3)) {
     t.oath = 1;
     s.pending.push({ eventId: 'oath_lapis', ctx: {} });
     return;

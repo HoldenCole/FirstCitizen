@@ -105,7 +105,7 @@ const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 
 const PLACES = ['a fuller\'s house on the Aventine', 'a grain merchant\'s household at Ostia', 'a wool-dealer\'s house in the Subura', 'a farm in the Sabine hills', 'the house of a slave-dealer by the Saepta'];
 const SLAVE_F = ['Threpte', 'Fortunata', 'Kopria', 'Eutychia', 'Tyche'];
 const SLAVE_M = ['Threptus', 'Fortunatus', 'Kopreus', 'Eutychus', 'Inventus'];
-const FREEDWOMEN = ['Iucunda', 'Helpis', 'Chreste', 'Prima', 'Hilara', 'Tyche'];
+const FREEDWOMEN = ['Iucunda', 'Helpis', 'Thallusa', 'Prima', 'Hilara', 'Tyche'];
 const ALUMNA = ['Fortunata', 'Felicula', 'Hilara', 'Prima', 'Restituta'];
 const ALUMNUS = ['Felix', 'Hilarus', 'Fortunatus', 'Successus', 'Faustus'];
 

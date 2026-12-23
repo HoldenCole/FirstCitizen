@@ -657,6 +657,8 @@ export function caesarAwayAt(year: number, month: number, hist: string | undefin
   if (!hist) return undefined;
   const road = caesarAway(year, month, hist);
   if (road) return road;
+  // Constantine and Licinius at Milan, February 313; Constantine was back at Treveri by the end of May (Lactantius, Deaths of the Persecutors 45, 48)
+  if (hist.startsWith('constantine') && year === 313 && month >= 1 && month <= 3) return 'at Milan';
   const touches = ITINERA.some((it) => !it.within && it.caesar.includes(hist) && ymIndex(...it.from) <= ymIndex(year, 11) && ymIndex(year, 0) < ymIndex(...it.to));
   return touches ? undefined : awayInYear(year, hist);
 }

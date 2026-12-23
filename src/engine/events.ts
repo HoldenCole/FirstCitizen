@@ -1,3 +1,5 @@
+import { christianStatus } from './faithState';
+import { homeRitesBanned, ritesBanned, ritesShut } from './riteLaw';
 import { regardNow, withUnsaid } from './unsaid';
 import { atTheGrave } from './vitaeState';
 import { COURSES } from '../data/schools';
@@ -387,6 +389,8 @@ function introServeLabel(s: GameState): string {
   return wellBorn(s) ? `I will serve ${what}, as my ancestors did.` : `I will serve ${what}, and make a name my fathers never had.`;
 }
 
+/** Where the child is laid down: a Christian house has no household gods, and after 392 no house may be seen with them. */
+const lararium = (s: GameState) => (isChristian(s) || homeRitesBanned(s) ? '' : ' before the household gods');
 /** Who lifts a newborn from the floor before the household gods when the father is away. */
 function standInFor(s: GameState, kid?: Person): string {
   const pc = player(s);
@@ -521,6 +525,8 @@ const SLAVE_UNREST = [
   'Your overseer writes that the herdsmen on the estate, who go armed against wolves, have begun robbing travellers on the road, and the field slaves are slipping away to join them.',
 ] as const;
 
+/** From Antoninus Pius on, a general's reward is a statue. */
+const ORNAMENTS_END = 138;
 export const EVENTS: Record<string, EventDef> = {
   // ————————————————— System / scripted —————————————————
   intro: {
@@ -544,13 +550,15 @@ export const EVENTS: Record<string, EventDef> = {
       if (emperorNames(s, String(c.office))) return `The letter from the court is read out in the Curia. The Senate does not vote on it: the emperors name the consuls, and of the ${c.of} names their friends had put before them this year yours was taken. The fathers shout their thanks a counted number of times, and your clients carry you home from the door.\n\nYou will take office ${nextEntryText(s)}. ${o.duties}`;
       return `${senateChooses(s) ? 'The presiding consul reads out the Senate\'s vote' : `The returning officer reads out the tally of the ${o.assembly === 'centuriate' ? 'centuries' : 'tribes'}`}, and your name is among the victors — ${Number(c.place) === 1 ? 'at the head of the poll' : `placed ${c.place} of ${c.of}`}. ${senateChooses(s) ? 'Your clients, waiting outside the Curia, carry you home on their shoulders.' : 'Your clients carry you on their shoulders across the Forum.'}\n\nYou will take office ${nextEntryText(s)}. ${o.duties}${o.senator && !player(s).senator ? '\n\nThe quaestorship will also enrol you in the Senate of Rome — for life.' : ''}`;
     },
-    options: [{ label: 'Give thanks to Jupiter Optimus Maximus.', labelFn: (s) => (isChristian(s) ? 'Give thanks to God, quietly, among the brethren.' : 'Give thanks to Jupiter Optimus Maximus.'), hint: () => 'Dignitas +2, stress −10', effect: (s) => fx.join(fx.dignitas(s, 2), fx.stress(s, -10)) }],
+    options: [{ label: 'Give thanks to Jupiter Optimus Maximus.', labelFn: (s) => (isChristian(s) ? (christianStatus(s) >= 2 ? 'Give thanks to God, in church, before the whole city.' : 'Give thanks to God, quietly, among the brethren.') : ritesBanned(s) ? 'Give thanks for it at home, with the door shut.' : 'Give thanks to Jupiter Optimus Maximus.'), hint: () => 'Dignitas +2, stress −10',
+      // the smoke on the Capitol (data/sentences.ts) is for the man who may light it
+      effect: (s) => fx.join(isChristian(s) ? (christianStatus(s) >= 2 ? 'You stand at the front, with a candle. The whole church looks at the back of your head' : 'There are nine of you in the upstairs room, and one of them has brought a cake. They pray for you by name, and then they pray for the men who lost') : ritesBanned(s) ? 'You say the old words in the dining room, not very loud. The doorkeeper stands outside and coughs when anybody comes' : '', fx.dignitas(s, 2), fx.stress(s, -10)) }],
   },
   election_lost: {
     id: 'election_lost', image: '🗳', title: (s, c) => (emperorNames(s, String(c.office)) ? 'Another Man Is Named' : defeatOf(s, c) === 'near' ? 'Lost by a Few Votes' : 'Defeated at the Polls'),
     text: (s, c) => emperorNames(s, String(c.office)) ? NOT_NAMED[Math.max(0, repulsae(s, c) - 1) % NOT_NAMED.length](`${nth(Number(c.place))} of the ${c.of}`) : LOST_OPEN[lostOpening(s, c)].text(s, c),
     options: [
-      { label: 'Accept it with dignity.', hint: () => 'Dignitas +1; stress +5', effect: (s, c) => { markLost(s, c); return fx.join(fx.dignitas(s, 1), fx.stress(s, 5)); } },
+      { label: 'Accept it with dignity.', hint: () => 'Dignitas +1; stress +5', effect: (s, c) => { markLost(s, c); return fx.join(s.people[String(c.winner)]?.alive ? '' : 'You thank the men who came with you, one at a time, and send them home before you go home yourself', fx.dignitas(s, 1), fx.stress(s, 5)); } },
       { label: 'Blame bribery by your rivals, loudly.', hint: () => 'Popularity +2; optimates −3; stress +2', effect: (s, c) => { markLost(s, c); return fx.join(fx.popularity(s, 2), fx.standing(s, 'optimates', -3), fx.stress(s, 2)); } },
       { label: 'Call at the winner\'s house, and congratulate him.', labelFn: (s, c) => (s.people[String(c.winner)] ? `Call on ${shortName(s.people[String(c.winner)])}, who took the last seat, and congratulate him.` : 'Call at the winner\'s house, and congratulate him.'),
         hint: () => 'His opinion +15; 35% he offers his friendship (amicitia), and a man who beat you once may canvass for you next time',
@@ -610,15 +618,15 @@ export const EVENTS: Record<string, EventDef> = {
       const kid = s.people[String(c.childId)];
       const him = Number(c.male) ? 'him' : 'her';
       const open = atHome(s) || inNewRome(s)
-        ? `The midwife washes the child and lays ${him} on the floor before the household gods, where by old custom a father takes up the children he means to raise: ${fullName(kid)}, to be purified and named on the ${Number(c.male) ? 'ninth' : 'eighth'} day.`
+        ? `The midwife washes the child and lays ${him} on the floor${lararium(s)}, where by old custom a father takes up the children he means to raise: ${fullName(kid)}, to be purified and named on the ${Number(c.male) ? 'ninth' : 'eighth'} day.`
         : player(s).exiled
         // she followed him into exile (the day-book says the same: engine/family.ts birthTick)
         ? `The child is born here, ${farFromHome(s)}, for your wife followed you into exile. There is no altar of your own to lay ${him} before: the midwife puts ${him} down on a blanket, on a hired floor, and you take up ${fullName(kid)} in your arms as your father did with you. The naming day comes and goes with four guests.`
-        : `A letter from home finds you ${farFromHome(s)}. The midwife laid the child on the floor before the household gods, where by old custom a father takes up the children he means to raise, and ${standInFor(s, kid)} lifted ${him} up in your place: ${fullName(kid)}, purified and named on the ${Number(c.male) ? 'ninth' : 'eighth'} day while you were away.`;
+        : `A letter from home finds you ${farFromHome(s)}. The midwife laid the child on the floor${lararium(s)}, where by old custom a father takes up the children he means to raise, and ${standInFor(s, kid)} lifted ${him} up in your place: ${fullName(kid)}, purified and named on the ${Number(c.male) ? 'ninth' : 'eighth'} day while you were away.`;
       return `${open}${Number(c.male) ? '\n\nA son: an heir to carry the name of the house.' : '\n\nA daughter: one day, a marriage alliance with a great house.'}`;
     },
     options: [
-      { label: 'Hold a feast for the clients.', labelFn: (s) => (atHome(s) || inNewRome(s) ? 'Hold a feast for the clients.' : 'Write home: hold a feast for the clients in your name.'), hint: () => '−1,000 denarii; clients +3, stress −5', effect: (s) => fx.join(fx.money(s, -1000), fx.clients(s, 3), fx.stress(s, -5)) },
+      { label: 'Hold a feast for the clients.', labelFn: (s) => (atHome(s) || inNewRome(s) ? 'Hold a feast for the clients.' : 'Write home: hold a feast for the clients in your name.'), hint: () => '−1,000 denarii; clients +3, stress −5', effect: (s) => fx.join(atHome(s) || inNewRome(s) ? '' : 'Your steward writes that they ate everything, and drank to you in a corner of the garden, facing roughly the way that you had gone', fx.money(s, -1000), fx.clients(s, 3), fx.stress(s, -5)) },
       { label: 'A quiet family celebration.', labelFn: (s) => (atHome(s) || inNewRome(s) ? 'A quiet family celebration.' : 'Drink to the child with the men around you, and write home.'), hint: () => 'Stress −3', effect: (s) => fx.join(atHome(s) || inNewRome(s) ? 'The lamps are left burning late, and the whole household comes in, one after another, to look' : 'They drink to the child, and then to you, and your letter goes home with the next rider', fx.stress(s, -3)) },
     ],
   },
@@ -660,16 +668,18 @@ export const EVENTS: Record<string, EventDef> = {
     ],
   },
   triumph_ornaments: {
-    id: 'triumph_ornaments', image: '🌿', title: () => 'The Triumphal Ornaments',
+    id: 'triumph_ornaments', image: '🌿', title: (s) => (s.year >= ORNAMENTS_END ? 'A Statue for Your War' : 'The Triumphal Ornaments'),
+    // The last man known to have been voted the ornaments is Julius Severus, for Judaea under Hadrian (ILS 1056); under
+    // Marcus the great generals had statues in Trajan's Forum (ILS 1098).
     // the triumphal ornaments in place of a triumph belong to the settled Principate (after 19 BC); before that, a
     // thanksgiving and a statue granted at the first man's nod
-    text: (s) => (s.year < -19
+    text: (s) => (s.year >= ORNAMENTS_END ? `Your war is won, and the victory is the emperor's: it was won under his auspices, and his titles will be longer by a word. For you ${s.year >= 282 ? 'he allows' : 'the Senate, at his suggestion, votes'} a statue in the Forum of Trajan, among the great generals of the past.\n\nThe triumphal ornaments are not given any more. It is the highest honour a man outside the imperial house can hope for.` : s.year < -19
       ? 'Your war is won, but the triumph is not to be yours: the first man in Rome has let it be known that no one outside his house will ride in the chariot now. Instead the Senate, at his nod, decrees a public thanksgiving to the gods in your name and a bronze statue in the Forum among the great generals of the past.\n\nIt is the highest honour a man outside his house can hope for.'
       : `Your war is won, but the triumph belongs to the Princeps now: the victory was won under his auspices. Instead the Senate, at his suggestion, votes you the triumphal ornaments: the embroidered toga and the laurel, and a bronze statue ${s.year >= -2 ? 'in the Forum of Augustus' : 'in the Forum'} among the great generals of the past.\n\nIt is the highest honour a man outside the imperial house can hope for.`),
     options: [{
       label: 'Thank the Princeps for his generosity.', labelFn: (s) => (s.year < -27 ? 'Thank the first man in Rome for his generosity.' : 'Thank the Princeps for his generosity.'), hint: (s) => `Dignitas +25, popularity +6; house prestige +4${s.princepsId ? '; the Princeps\' opinion +3' : ''}`, effect: (s) => {
         s.families[s.playerFamilyId].prestige += 4;
-        s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(player(s))} ${s.year < -19 ? 'was voted a thanksgiving and a statue in the Forum for his war' : 'received the triumphal ornaments'}.`);
+        s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(player(s))} ${s.year < -19 ? 'was voted a thanksgiving and a statue in the Forum for his war' : s.year >= ORNAMENTS_END ? 'was voted a statue in Trajan\'s Forum for his war' : 'received the triumphal ornaments'}.`);
         const pr = s.princepsId ? s.people[s.princepsId] : undefined;
         if (pr) addOpinion(pr, 3);
         return fx.join(fx.dignitas(s, 25), fx.popularity(s, 6), pr ? 'The Princeps\' opinion +3' : '');
@@ -835,8 +845,8 @@ export const EVENTS: Record<string, EventDef> = {
     // where you are decides what can be seen: no Capitol steps in exile, no ancestors' masks in a tent
     text: (s, c) => `${openingText(OMEN_OPEN, s, c)} What does it mean?`,
     options: [
-      { label: 'Consult the haruspices and sacrifice.', hint: (s) => `−400 denarii; stress ${player(s).traits.includes('pious') ? '−10' : '−4 (−10 for a pious man)'}; popularity +1`, blocked: (s) => (isChristian(s) ? 'A Christian does not sacrifice.' : null), effect: (s) => fx.join(vary(s, OMEN_LIVER, 1), fx.money(s, -400), player(s).traits.includes('pious') ? fx.stress(s, -10) : fx.stress(s, -4), fx.popularity(s, 1)) },
-      { label: 'Declare it a sign of Jupiter’s favour!', blocked: (s) => (isChristian(s) ? 'A Christian does not speak for Jupiter.' : null), hint: (s) => `${odds(s, 'oratory', 8)}: popularity +5, dignitas +2; otherwise people snigger (popularity −2)`, effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 8)) ? `${vary(s, OMEN_YES, 2)} ${fx.join(fx.popularity(s, 5), fx.dignitas(s, 2))}` : `${vary(s, OMEN_NO, 3)} ${fx.popularity(s, -2)}` },
+      { label: 'Consult the haruspices and sacrifice.', hint: (s) => `−400 denarii; stress ${player(s).traits.includes('pious') ? '−10' : '−4 (−10 for a pious man)'}; popularity +1`, blocked: (s) => (isChristian(s) ? 'A Christian does not sacrifice.' : ritesShut(s)), effect: (s) => fx.join(vary(s, OMEN_LIVER, 1), fx.money(s, -400), player(s).traits.includes('pious') ? fx.stress(s, -10) : fx.stress(s, -4), fx.popularity(s, 1)) },
+      { label: 'Declare it a sign of Jupiter’s favour!', blocked: (s) => (isChristian(s) ? 'A Christian does not speak for Jupiter.' : ritesBanned(s) ? 'Nobody says that name in the Forum now.' : null), hint: (s) => `${odds(s, 'oratory', 8)}: popularity +5, dignitas +2; otherwise people snigger (popularity −2)`, effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 8)) ? `${vary(s, OMEN_YES, 2)} ${fx.join(fx.popularity(s, 5), fx.dignitas(s, 2))}` : `${vary(s, OMEN_NO, 3)} ${fx.popularity(s, -2)}` },
       { label: 'It is weather. Ignore it.', hint: (s) => (player(s).traits.includes('pious') ? 'You are pious: stress +10' : 'Nothing happens (only a pious man would fret: stress +10)'), effect: (s) => (player(s).traits.includes('pious') ? fx.stress(s, 10) : vary(s, OMEN_IDLE, 4)) },
     ],
   },
@@ -1046,7 +1056,7 @@ export const EVENTS: Record<string, EventDef> = {
     text: (s) => `A tenant ploughing your farm strikes a buried jar full of old silver coins, hidden, perhaps, ${s.year <= -201 ? 'when Pyrrhus was in Italy' : s.year < 70 ? 'during Hannibal’s war' : 'in one of the civil wars'} by a man who did not live to dig it up.`,
     options: [
       { label: 'Keep it all.', hint: () => '+6,000 denarii', effect: (s) => fx.money(s, 6000) },
-      { label: 'Dedicate a tenth to the gods.', hint: (s) => `+5,400 denarii; popularity +2${player(s).traits.includes('pious') ? '; stress −8 (pious)' : ''}`, effect: (s) => fx.join(fx.money(s, 5400), fx.popularity(s, 2), player(s).traits.includes('pious') ? fx.stress(s, -8) : '') },
+      { label: 'Dedicate a tenth to the gods.', labelFn: (s) => (isChristian(s) || ritesBanned(s) ? 'Give a tenth to the poor.' : 'Dedicate a tenth to the gods.'), hint: (s) => `+5,400 denarii; popularity +2${player(s).traits.includes('pious') ? '; stress −8 (pious)' : ''}`, effect: (s) => fx.join(fx.money(s, 5400), fx.popularity(s, 2), player(s).traits.includes('pious') ? fx.stress(s, -8) : '') },
     ],
   },
   slave_unrest: {
@@ -1103,7 +1113,7 @@ export const EVENTS: Record<string, EventDef> = {
         hidden: (s, c) => plagueRole(s, c) !== 'officer', blocked: (s, c) => (plagueRole(s, c) !== 'officer' ? 'You have men of your own to answer for.' : null),
         hint: (s, c) => plagueHint(s, c, 'tend'), effect: (s, c) => plagueDo(s, c, 'tend', 'You sit with the sick in the hospital tents, write their last letters home, and see the dead decently burned. The men notice who came.') },
       { label: 'Sacrifice to Apollo the Healer.', labelFn: (s, c) => { const k = pestilenceOf(s, String(c.prov)); return k === 'antonine' ? `Write the oracle's verse over the ${c.role === 'army' ? 'camp gate' : 'gates'}: "Phoebus the unshorn keeps off the cloud of plague."` : k === 'cyprian' ? 'Sacrifice to Apollo Salutaris, Apollo the Saviour, whose name is on the new coins.' : 'Sacrifice to Apollo the Healer.'; },
-        blocked: (s) => (isChristian(s) ? 'A Christian does not sacrifice.' : s.player.money < PLAGUE_SACRIFICE ? `You need ${PLAGUE_SACRIFICE.toLocaleString()} denarii.` : null),
+        blocked: (s) => (isChristian(s) ? 'A Christian does not sacrifice.' : ritesBanned(s) ? ritesShut(s) : s.player.money < PLAGUE_SACRIFICE ? `You need ${PLAGUE_SACRIFICE.toLocaleString()} denarii.` : null),
         hint: (s, c) => plagueHint(s, c, 'apollo'), effect: (s, c) => plagueDo(s, c, 'apollo', 'The victims are led to the altar with gilded horns, and the smoke goes up straight. The sick go on dying, but no one can say the gods were not asked.') },
       { label: 'Keep to your quarters until it passes.',
         hint: (s, c) => plagueHint(s, c, 'quarters'), effect: (s, c) => plagueDo(s, c, 'quarters', 'You shut yourself in with sulphur burning in every room and see no one who has not been seen in daylight. Outside, it runs its course.') },

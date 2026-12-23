@@ -23,7 +23,7 @@ import { addOpinion, age, hasHeld, log, player, sgn, shortName, stat, STAT_NAMES
 import { absMonth } from './courts';
 import { legionWord, legionsFor, giveCommand } from './military';
 import { beginCivilWar } from './era';
-import { obeysRome } from './galliae';
+import { hisToGive } from './galliae';
 import { PROVINCES, isRomanIn } from '../data/world';
 import { POST_SAID } from '../data/postSaid';
 import * as fx from './effects';
@@ -155,7 +155,7 @@ export function frontierOf(s: GameState, senatorial = false): string {
   // R491: the Rhine armies too (the game's Gaul holds the Rhine frontier), where the peoples across it come to a post
   const rhine = s.year >= -12 ? ['gallia_transalpina'] : [];
   const list = great.length ? great.map((w) => w.province) : wars.length ? wars.map((w) => w.province)
-    : ['pannonia', 'moesia', 'britannia', 'syria', 'hispania_citerior', 'dacia', ...rhine].filter((p) => PROVINCES[p] && isRomanIn(PROVINCES[p], s.year) && obeysRome(s, p));
+    : ['pannonia', 'moesia', 'britannia', 'syria', 'hispania_citerior', 'dacia', ...rhine].filter((p) => PROVINCES[p] && isRomanIn(PROVINCES[p], s.year) && hisToGive(s, p));
   const n = list.length;
   return list[((absMonth(s) % n) + n) % n];
 }
@@ -276,7 +276,7 @@ export function imperialMonthly(s: GameState): void {
     const consular = lastCos !== undefined && s.year - lastCos >= 5;
     const praetorian = lastPr !== undefined && s.year - lastPr >= 3;
     if ((consular || praetorian) && !fieldBar(s) && chance(s, 0.3)) {
-      const pool = (consular ? ['asia', 'africa'] : ['macedonia', 'hispania_ulterior', 'gallia_transalpina', 'sicilia', 'cilicia']).filter((p) => PROVINCES[p] && isRomanIn(PROVINCES[p], s.year) && obeysRome(s, p));
+      const pool = (consular ? ['asia', 'africa'] : ['macedonia', 'hispania_ulterior', 'gallia_transalpina', 'sicilia', 'cilicia']).filter((p) => PROVINCES[p] && isRomanIn(PROVINCES[p], s.year) && hisToGive(s, p));
       if (pool.length) s.pending.push({ eventId: 'proconsul_lot', ctx: { province: pick(s, pool), consular: consular ? 1 : 0 } });
     }
   }

@@ -36,7 +36,7 @@ import { EVENTS, type EventDef } from './events';
 import { growthChance } from './actions';
 import { chance, clamp, pick } from './rng';
 import * as fx from './effects';
-import { addOpinion, addRelation, age, gentes, houseHasMasks, player, rankOf, shortName, vary } from './util';
+import { addOpinion, addRelation, age, gentes, houseHasMasks, player, rankOf, shortName, vary, wearsPurple } from './util';
 import { PROVINCES } from '../data/world';
 import { asHistory } from '../data/histwars';
 import { isPrinceps, reigningPrinceps } from './court';
@@ -187,11 +187,11 @@ export const VET_OPENINGS: ((s: GameState, c: Ctx) => string)[] = [
 export const leakOdds = (s: GameState) => 1 - fx.checkChance(s, 'intrigue', 8);
 /** senators of other houses who might take you aside: not hostile, not already bound to you either way */
 function confidants(s: GameState): Person[] {
-  return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.id !== s.princepsId && age(s, p) >= 25 && p.opinion >= -20 && !bonded(s, p.id, 'gratia') && !bonded(s, p.id, 'beneficium'));
+  return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && !wearsPurple(s, p) && inRomeNow(s, p) && age(s, p) >= 25 && p.opinion >= -20 && !bonded(s, p.id, 'gratia') && !bonded(s, p.id, 'beneficium'));
 }
 /** his enemy in the room: the first man of the other side, from a third house */
 function foeOf(s: GameState, him: Person): Person | undefined {
-  return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.familyId !== him.familyId && p.id !== s.princepsId && age(s, p) >= 25 && p.faction !== him.faction)
+  return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.familyId !== him.familyId && !wearsPurple(s, p) && inRomeNow(s, p) && age(s, p) >= 25 && p.faction !== him.faction)
     .sort((a, b) => b.dignitas - a.dignitas || (a.id < b.id ? -1 : 1))[0];
 }
 const H = (s: GameState, c: Ctx): Person | undefined => s.people[String(c.pid)];
@@ -251,7 +251,7 @@ const philosopher = (s: GameState) => (s.year >= 66 ? 'Seneca, who once lodged o
 export const RETINUE = 4_000;
 /** the great men of other houses, the richest first */
 function peers(s: GameState): Person[] {
-  return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.id !== s.princepsId && age(s, p) >= 25)
+  return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && !wearsPurple(s, p) && inRomeNow(s, p) && age(s, p) >= 25)
     .sort((a, b) => (s.families[b.familyId]?.wealth ?? 0) - (s.families[a.familyId]?.wealth ?? 0) || (a.id < b.id ? -1 : 1));
 }
 /** standing in the Church as merit() will grant it (Saint Peter's clients earn a quarter more) */

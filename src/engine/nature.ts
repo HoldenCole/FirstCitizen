@@ -3,6 +3,7 @@
 // it gives a little back; a few are beyond a man of that temper; some are open to him alone; and the scene is told to him in
 // a line of its own. The tables are data/natureRules.ts; the acts also tell your wife, your grown child and your sworn
 // friend what to think of the great choices of your life (engine/intima.ts).
+import { ritesShut } from './riteLaw';
 import type { GameState, Person } from './types';
 import { TRAITS } from '../data/traits';
 import { ACTS, BARS, COLOUR, STANCE, type Act } from '../data/natureRules';
@@ -122,7 +123,7 @@ export function traitMark(s: GameState, id: string, i: number): TraitMark | unde
 }
 
 // ——— choices open to one temper only: always last in the list, so that every older choice keeps its number ———
-interface Extra { id: string; traits: string[]; label: string; hint: (s: GameState, c: Ctx) => string; effect: (s: GameState, c: Ctx) => string; cost?: number }
+interface Extra { id: string; traits: string[]; label: string; hint: (s: GameState, c: Ctx) => string; effect: (s: GameState, c: Ctx) => string; cost?: number; bar?: (s: GameState) => string | null }
 const person = (s: GameState, id: unknown): Person | undefined => s.people[String(id)];
 export const EXTRAS: Extra[] = [
   { id: 'bribe_offer', traits: ['honest'], label: 'Carry the purse into the Curia, and ask whose it is.', hint: () => 'Dignitas +4, popularity +2; influence −3: some of those present have purses of their own',
@@ -141,7 +142,7 @@ export const EXTRAS: Extra[] = [
     effect: (s) => fx.roll(s, fx.checkChance(s, 'learning', 8)) ? fx.join('They listen to the whole of it, and go home less afraid', fx.dignitas(s, 3), fx.stress(s, -3)) : fx.join('"A Greek," someone says, as if that explained it', fx.popularity(s, -3)) },
   { id: 'fire_insula', traits: ['brave'], label: 'Go up the stairs yourself.', hint: (s) => `Martial check ${pct(fx.checkChance(s, 'martial', 7))}: you bring people down alive (popularity +9, dignitas +3); otherwise the stairs go first (health −15, popularity +4). The block burns to a shell either way (condition 5)`,
     effect: (s) => { const pr = s.player.properties.filter((p) => p.type === 'insula').sort((a, b) => b.condition - a.condition)[0]; if (pr) pr.condition = Math.min(pr.condition, 5); return fx.roll(s, fx.checkChance(s, 'martial', 7)) ? fx.join('You come down with a child under each arm and your hair alight, and the street carries you home', fx.popularity(s, 9), fx.dignitas(s, 3)) : fx.join('The third flight goes from under you. They dig you out, and say afterwards that at least you went', fx.health(s, -15), fx.popularity(s, 4)); } },
-  { id: 'plague', traits: ['pious'], label: 'Walk barefoot with the god\'s image through the sick quarter.', hint: () => 'Popularity +5; stress −6; 20%: you catch it (health −30)',
+  { id: 'plague', traits: ['pious'], label: 'Walk barefoot with the god\'s image through the sick quarter.', bar: (s) => (isChristian(s) ? 'You are a Christian.' : ritesShut(s)), hint: () => 'Popularity +5; stress −6; 20%: you catch it (health −30)',
     effect: (s) => fx.join('They put their hands out from the doorways to touch it', fx.popularity(s, 5), fx.stress(s, -6), fx.roll(s, 0.2) ? fx.health(s, -30) : '') },
   { id: 'matrons_appeal', traits: ['generous'], label: 'Give twice what they ask.', cost: 6000, hint: () => 'Costs 6,000; popularity +5, dignitas +1, your wife\'s opinion +16',
     effect: (s) => { const w = wifeNow(s); if (w) keepInMind(s, w, 'gave twice what the matrons asked', 16); return fx.join('The committee does not know where to look. She does', fx.money(s, -6000), fx.popularity(s, 5), fx.dignitas(s, 1), w ? 'her opinion +16' : ''); } },
@@ -226,7 +227,7 @@ export function layNature(): void {
     EVENTS[x.id].options.push({
       label: x.label, hint: x.hint, effect: x.effect,
       hidden: (s) => !mine(s),
-      blocked: (s) => (!mine(s) ? 'It is not in your nature' : x.cost && s.player.money < x.cost ? `You need ${x.cost.toLocaleString()} denarii` : null),
+      blocked: (s) => (!mine(s) ? 'It is not in your nature' : x.bar?.(s) ? x.bar(s) : x.cost && s.player.money < x.cost ? `You need ${x.cost.toLocaleString()} denarii` : null),
     });
   }
   for (const [id, lines] of Object.entries(COLOUR)) {

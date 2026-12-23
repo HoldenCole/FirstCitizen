@@ -1,6 +1,6 @@
 import { overWord } from './pointing';
 import { yearLabel } from '../engine/util';
-import { imperialNames } from '../engine/factionNames';
+import { imperialNames, taxFarmers } from '../engine/factionNames';
 import { provinceKind } from '../engine/imperial';
 import { warStory } from './province';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -1714,7 +1714,7 @@ function RegionInfo({ s, r, known, regard, past, temper, gone }: { s: GameState;
       <b>{provinceNameIn(h.id, s.year)}</b> · {h.theatre ? 'the heart of Rome' : `Roman since ${yearLabel(h.from)}`} · governed from {capitalIn(h.id, s.year)?.[0] ?? '—'} · {imperialNames(s) ? (provinceKind(s, h.id) === 'senatorial' ? 'senatorial province (proconsul by lot)' : 'imperial province (the Princeps\' legate)') : h.consular ? 'consular command' : 'praetorian command'}
       {war ? <> · <span class="bad">at war with {war.name}</span> (severity {war.severity}, progress {minus(Math.min(100, Math.round(war.progress)))}/100){war.hist ? <div>{warStory(war, s)}</div> : null}</> : <span class="muted"> · at peace</span>}
       {cmd?.province === h.id && <> · <b>your command</b> ({cmd.legions ? `${cmd.legions} ${cmd.legions === 1 ? 'legion' : 'legions'}, loyalty ${Math.round(cmd.loyalty)}` : 'no legions'})</>}
-      {!h.theatre && <div>{prosperityWord(ps.prosperity)} (prosperity {Math.round(ps.prosperity)}) · unrest {Math.round(ps.unrest)} · tax-farmers {Math.round(ps.publicani)} · regard for your house {Math.round(ps.rep)}{ps.patron ? ' · ★ you are its patron' : ''}</div>}
+      {!h.theatre && <div>{prosperityWord(ps.prosperity)} (prosperity {Math.round(ps.prosperity)}) · unrest {Math.round(ps.unrest)} · {taxFarmers(s)} {Math.round(ps.publicani)} · regard for your house {Math.round(ps.rep)}{ps.patron ? ' · ★ you are its patron' : ''}</div>}
       {regard ? <DeedsLine s={s} id={h.id} /> : <>
         {ps.works.length > 0 && <div>Works: {ps.works.map((w) => w.name).join(', ')}</div>}
         {(ps.governed.length > 0 || (ps.battles?.length ?? 0) > 0) && <div>{ps.governed.length > 0 ? `Your house governed it in ${yearsText(ps.governed)}.` : ''}{(ps.battles?.length ?? 0) > 0 ? ` Your battles here: ${ps.battles!.map((b) => `${b.won ? 'won' : 'lost'} against ${b.enemy}, ${yearLabel(b.year)}`).join('; ')}.` : ''}</div>}
