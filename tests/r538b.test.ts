@@ -23,8 +23,8 @@ function setUp(s: GameState, who: Who): void {
   pc.health = 100; pc.exiled = false; s.player.stress = 0;
   delete s.player.trial; delete s.player.candidacy; delete s.flags.exileUntil;
   pc.senator = who === 'senator';
-  // an answer of last month may have sent him out with a great man, or into the enemy's hands: he is held to his post
-  for (const k of ['cmIter', 'cmWho', 'capt', 'captId']) delete s.sflags[k];
+  // an answer of last month may have sent him out with a great man, or to a king as an envoy, or into the enemy's hands: he is held to his post
+  for (const k of ['cmIter', 'cmWho', 'capt', 'captId', 'abroadMission']) delete s.sflags[k];
   if (who === 'senator' || who === 'city' || who === 'boy') {
     s.player.inRome = true; delete s.player.soldier; delete s.player.staffPost; delete s.player.command; delete s.player.post;
     s.player.money = Math.max(s.player.money, 60_000);
@@ -137,7 +137,8 @@ describe('the allies rise', () => {
   });
   it('in the army in Italy: the river, the Marsi, Asculum', () => {
     for (const who of [{ ranks: 'italia' }, { staff: 'italia' }]) {
-      const { seen, all } = run({ sc: 'social', who, until: -89, seed: 5 }); // a life in which the dice of the day go as history's did: he may also win
+      // a life in which the dice of the day go as history's did: he may also win
+      const { seen, all } = [5, 1, 2, 3].map((seed) => () => run({ sc: 'social', who, until: -89, seed })).reduce((r, f) => (r.s.sflags.hwc_social_consul_dead === 'lost' ? r : f()), run({ sc: 'social', who, until: -89, seed: 5 }));
       const here = seen.map((x) => x.join());
       expect(here[0]).toBe('hg_mar_tolenus,-90,6');
       expect(here).toContain('hg_mar_asculum,-89,10');

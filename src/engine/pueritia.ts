@@ -139,13 +139,13 @@ function holds(s: GameState, d: Day): boolean {
 /** Threads that mean nothing without their first scene; a boy who begins later may still have it at twelve. */
 const FIRST: Partial<Record<Day['th'], [number, number]>> = { foe: [6, 12], pal: [6, 12], shop: [6, 12], greek: [6, 10] };
 const GAP = 7;
-function open(s: GameState): Day[] {
+function open(s: GameState, early = 0): Day[] {
   const a = age(s, player(s)), did = dids(s), told = new Set([...did.map((x) => x.id), ...toldBefore(s)]), have = new Set(did.map((x) => x.id));
   return PUERITIA.filter((d) => {
     if (told.has(d.id) || !holds(s, d) || (d.months && !d.months.includes(s.month))) return false;
     const row = d.th === 'day' ? [] : PUERITIA.filter((x) => x.th === d.th && (!x.home || (x.home === 'hall') === hallOf(s)));
     const need = FIRST[d.th], start = row[0] === d && !!need;
-    if (a < d.ages[0] || a > (start ? need![1] : d.ages[1])) return false;
+    if (a < d.ages[0] - (d.th === 'day' && d.ages[0] <= 12 ? early : 0) || a > (start ? need![1] : d.ages[1])) return false;
     if (d.id === 'greek1' && studied(s, 'letters')) return false;
     if (d.th === 'day') return true;
     if (need && !start && !have.has(row[0].id)) return false;
@@ -160,7 +160,8 @@ function open(s: GameState): Day[] {
 function next(s: GameState): Day | undefined {
   const a = age(s, player(s)), last = dids(s).sort((x, y) => y.at - x.at)[0], lastTh = last && byId.get(last.id)?.th;
   const at = (d: Day): number => (d.ages[1] - a) * 0.8 + lot(s, d.id) * 2 + (d.th !== 'day' && d.th === lastTh ? 3 : 0) + Math.min(2, s.heard?.[`ev:pue_${d.id}`] ?? 0) - (d.months ? 1.5 : 0);
-  return open(s).sort((x, y) => at(x) - at(y))[0];
+  const days = open(s); // a year with nothing left of its own borrows a day of the next one
+  return (days.length ? days : open(s, 1)).sort((x, y) => at(x) - at(y))[0];
 }
 /** Scenes of any kind in a year of his life, from six on. */
 export const A_YEAR = 6.5;

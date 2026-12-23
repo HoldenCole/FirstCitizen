@@ -86,7 +86,7 @@ export const FUNUS: PostScene = { image: '⚱', title: 'The Last of That', beat:
     ] };
 } };
 
-export const LIBERI: PostScene = { image: '👦', title: 'Were You Frightened?', beat: (t) => ({
+export const LIBERI: PostScene = { image: '👦', title: 'The Children Ask', beat: (t) => ({
   text: `${t.child} has heard it from somebody. It is always from somebody. ${t.cHe} comes in when you are busy and stands on one leg until you look up.\n\n"Is it true about ${t.was}?"\n\nYou were not much more than a child yourself. ${t.end === 'vici' ? `You won it, and ${t.f} was sold up in the street, and it was in all the talk of the town for a winter.` : t.end === 'victus' ? `You lost it, before a great many people, and you can still tell which stone you were looking at.` : `You made it up between you in the end, you and ${t.f}, and it cost you something, and you have never been quite sure which of you was the more surprised.`} "Were you frightened?" ${t.child} asks. ${t.cHe} has put the other foot down.`,
   opts: [
     { say: `Say yes, and tell it as it was, with what ${t.pa} did.`, then: `It takes until bedtime. ${t.cHe} does not interrupt once. "So ${t.he} was right, a bit," says ${t.child} at last. "The bad one." You say that ${t.he} was, a bit. In the night you hear ${t.chim} telling it to somebody through the wall, and ${t.cHe.toLowerCase()} has not left that out`, g: { op: 14, said: 'You told me the truth about the old quarrel', stress: -3 }, k: 'true' },
