@@ -57,7 +57,7 @@ export function divisionTally(eventId: string, c: Ctx): Tally | undefined {
 const man = (s: GameState, id: unknown): Person | undefined => { const p = s.people[String(id ?? '')]; return p?.alive ? p : undefined; };
 const won = (c: Ctx): boolean => String(c.end).startsWith('won');
 const EV: EventDef = {
-  id: 'discessio', image: '🏛', weight: () => 0,
+  id: 'discessio', image: '🏛',
   stage: (s, c) => ({ kind: 'election', step: 1, of: 1, title: String(c.t), us: man(s, c.pid) ? [String(c.pid)] : [], them: man(s, c.oid) ? [String(c.oid)] : [] }),
   title: (_s, c) => (won(c) ? (c.v === 'for' ? 'The Motion Is Carried' : 'The Motion Falls') : c.v === 'for' ? 'The Motion Falls' : 'The Motion Is Carried'),
   text: (_s, c) => `${END[c.end as End][Number(c.k)] ?? END[c.end as End][0]}${c.people ? ' But a law needs the people as well, and the people, when it is read to them, will not have it.' : ''}`,

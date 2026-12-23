@@ -546,6 +546,7 @@ export const EVENTS: Record<string, EventDef> = {
   // ————————————————— System / scripted —————————————————
   intro: {
 id: 'intro', image: '🏛', title: () => 'The Toga of Manhood',
+    stage: (s) => ({ kind: 'honour', set: s.player.clients < 1 ? 'garret' : 'toga' }),
     text: togaText,
     options: [
       { label: 'I will serve the Republic, as my ancestors did.', labelFn: (s) => introServeLabel(s), hint: () => 'Optimates +5; dignitas +2', effect: (s) => said(s, 0, fx.standing(s, 'optimates', 5), fx.dignitas(s, 2)) },

@@ -89,7 +89,7 @@ export function fortWords(id: string, t: string): string {
 export const cohortWords = (t: string): string => COHORT.reduce((a, [re, to]) => a.replace(re, to), t);
 /** The words for a scene that this man has before him now. Asked before an answer takes effect, since that may take him out of the ranks. */
 export function wordsNow(s: GameState, id: string): ((t: string) => string) | undefined {
-  if (!s.player.soldier) return undefined;
+  if (!s.player?.soldier) return undefined;
   const age = fortAge(s), fort = inFort(s) && !FIELD.test(id), cohort = inCohort(s) && !/^(?:hg_|hwc_|clades_(?!war_end))/.test(id);
   if (!age && !cohort) return undefined;
   return (t) => {

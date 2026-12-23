@@ -10,16 +10,16 @@ import { gentes, player, yearLabel } from './util';
 
 /** What they are talking about, that January: one matter, as a man in a hall would put it. */
 export const TALK: Record<string, string> = {
-  hannibal: 'about a young man called Hannibal, who has taken a town in Spain that was Rome\'s friend. Somebody says that he means to come to Italy, on foot, with elephants, and they have all had a good laugh about it',
-  gracchi: 'about land. Carthage has been ash for six years, and the money is still coming in from it; and a good many of the men who went and burned it came home to find that a rich neighbour had their farm',
-  social: 'about the Italians, who have fought in every Roman war for longer than anyone can remember, and would now like a vote. The tribune Drusus says that they shall have it. Nobody here would care to be Drusus',
-  catiline: 'about debt, which most of them are in; and about a patrician called Catiline, who might do away with it; and about the new consul, Cicero, who comes from Arpinum, and has mentioned it',
-  tiberius: 'about Germanicus, the emperor\'s nephew, whom everybody loves. They are not talking about the emperor. When a man comes in whom they do not know, they talk about the price of oil',
-  nero: 'about nothing much. It is the way that they are talking about nothing. There is a governor in Gaul who is writing letters to other governors, and the emperor is in Greece, singing, or on his way home from it',
-  trajan: 'about the new emperor. His name is Trajan, he was born in Spain, he is a soldier, and he has not yet come to Rome to be looked at. They have made up their minds to like him',
-  decius: 'about the emperor\'s order. Everybody is to sacrifice to the gods, before witnesses, and to be given a paper that says so. They all think it very sensible, except for two at the back, who are looking at the floor',
+  hannibal: 'about a young man called Hannibal, who means to come to Italy on foot, with elephants. They have all had a good laugh about it',
+  gracchi: 'about land. Carthage has been ash for six years; and many of the men who went and burned it came home to find that a rich neighbour had their farm',
+  social: 'about the Italians, who have fought in every Roman war for longer than anyone can remember, and would now like a vote',
+  catiline: 'about debt, which most of them are in, and about a patrician called Catiline, who might do away with it',
+  tiberius: 'about the emperor\'s nephew, whom everybody loves. When a man comes in whom they do not know, they talk about the price of oil',
+  nero: 'about nothing much. It is the way that they are talking about nothing. The emperor is in Greece, singing',
+  trajan: 'about the new emperor. His name is Trajan, he is a soldier, and he has not yet come to Rome to be looked at. They have made up their minds to like him',
+  decius: 'about the emperor\'s order. Everybody is to sacrifice to the gods, and be given a paper that says so. They all think it very sensible, except for two at the back, who are looking at the floor',
   diocletian: 'about the Christians, who have been put out of the army. There is more to come, they say, before the spring. One of them has remembered something that he has to do at home',
-  constantine: 'about Constantine, who is said to be coming over the Alps with an army, and about Maxentius, who holds Rome and says that there is nothing to worry about. They speak of both of them with the greatest respect',
+  constantine: 'about Constantine, who is said to be coming over the Alps with an army, and about Maxentius, who holds Rome. They speak of both of them with the greatest respect',
 };
 /** What the house's enemy has sent to mark the day (R585: it was a child's rattle in every century). `it` is what the thing
  *  is, `man` what the man who brought it is known by, `kept` what becomes of it if it is taken. */
@@ -48,13 +48,13 @@ export function togaText(s: GameState): string {
   const way = DRESSED[s.sflags.scenario ?? ''], first = way === 'b' ? `It takes two people to put on a toga. This one is your father's, ${pins}.`
     : way === 'c' ? `What a boy wears is on a nail by the hearth. The toga is your father's, ${pins}.`
     : `The toga is your father's. It has been taken up by the width of a hand, ${pins}.`;
-  const open = `${yearLabel(s.year)}. ${first} You are ${pc.praenomen} ${pc.nomen}, you are sixteen, and since he died you are the head of the house.`;
+  const open = `${first} You are ${pc.praenomen} ${pc.nomen}, you are sixteen, and since he died you are the head of the house.`;
   const talk = TALK[s.sflags.scenario ?? ''] ?? 'about the price of corn';
   if (poor(s)) return `${open}\n\nThe house is one room, up four flights. He left ${money} denarii, in a jar, and a name that is known as far as the fountain. The neighbours have come up to see you in it. They are talking ${talk}.\n\n${them ? `Nobody has come from the ${them}, who hated him for twenty years. You had not expected it; but you had listened for it.\n\n` : ''}Then they stop, and look at you. "Well, say something," says the baker. "What's it to be?"`;
-  const left = `What he left you is written on one tablet: ${money} denarii, ${inWords(n)} clients, and a name that is ${name > 40 ? 'honoured' : name > 10 ? 'known' : 'not known to anybody'} in Rome. The ${inWords(n)} are in the hall at this moment, to see what you look like. They are talking ${talk}.`;
+  const left = `He left you ${money} denarii, ${inWords(n)} clients, and a name that is ${name > 40 ? 'honoured' : name > 10 ? 'known' : 'not known to anybody'} in Rome. The ${inWords(n)} are in the hall, to see what you look like. They are talking ${talk}.`;
   const last = them
-    ? `The ${them} hated your father for twenty years, and none of them came to the funeral. This morning they have sent a present. ${present(s).it} The man who brought it has been told to wait, and to bring back whatever you say.\n\nIt is quite quiet in the hall.`
-    : 'Your father\'s chair is at the end of the hall. Nobody has sat in it since. Nobody mentions it, and all of them are looking at it.\n\n"They will want you to say something," says ' + (m ? 'your mother' : 'the old woman') + ', round the pin.';
+    ? `The ${them} hated your father for twenty years. This morning they have sent a present. ${present(s).it} The man who brought it has been told to wait, and to bring back whatever you say.\n\nIt is quite quiet in the hall.`
+    : 'Nobody has sat in your father\'s chair since. Nobody mentions it, and all of them are looking at it.\n\n"They will want you to say something," says ' + (m ? 'your mother' : 'the old woman') + ', round the pin.';
   return `${open}\n\n${left}\n\n${last}`;
 }
 

@@ -9,8 +9,20 @@
 :root { --me-mark: #b3311d; --me-halo: #fdf6e6; } html[data-theme="dark"] { --me-k: 64%; --me-mark: #e0573a; --me-halo: #c79b6a; } .st-dark { --me-k: 74%; --me-mark: #e0573a; --me-halo: #d8b27e; }
 .st-mark-me { fill: var(--me-mark); stroke: none; }
 .st-me > use { filter: drop-shadow(0 0 1.2px var(--me-halo)) drop-shadow(0 0 1.2px var(--me-halo)); }
-.st-mine .st-name { text-decoration: underline 2px var(--me-mark); text-underline-offset: 4px; } .st-mine .st-name span { text-decoration: none; display: inline-block; width: 100%; }
+.st-mine .st-name { white-space: nowrap; text-decoration: underline 2px var(--me-mark); text-underline-offset: 4px; } .st-mine .st-name span { text-decoration: none; display: inline-block; width: 100%; }
 .st-field > .st-plate { width: 100%; height: 100%; }
+
+/* the first morning (ui/togaArt.ts): the dust hangs in the light, the light comes and goes, the pigeons cross the opening */
+.tg-mote { animation: tg-hang 17s ease-in-out infinite alternate; opacity: 0.9; } .tg-mote1 { animation-duration: 23s; animation-direction: alternate-reverse; } .tg-mote2 { animation-duration: 29s; opacity: 0.6; }
+.tg-beam { animation: tg-sun 11s ease-in-out infinite alternate; } .tg-birds { animation: tg-fly 19s linear infinite; }
+@keyframes tg-hang { from { transform: translate(-14px, 22px); } to { transform: translate(18px, -34px); } }
+@keyframes tg-sun { from { opacity: 0.2; } to { opacity: 0.42; } }
+@keyframes tg-fly { 0% { transform: translate(-40px, 60px); opacity: 0; } 8% { opacity: 1; } 46% { opacity: 1; } 54%, 100% { transform: translate(260px, -70px); opacity: 0; } }
+/* a great day opens a little closer to its people, and the picture settles */
+.st-honour .st-art > .st-plate, .st-throne .st-art > .st-plate, .st-funeral .st-art > .st-plate { animation: st-settle 9s cubic-bezier(.2, .6, .2, 1) backwards; transform-origin: calc(var(--st-x, 0.5) * 100%) 70%; }
+@keyframes st-settle { from { transform: scale(1.07); } to { transform: none; } }
+html[data-still] :is(.tg-mote, .tg-beam, .tg-birds, .st-art > .st-plate) { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .tg-mote, .tg-beam, .tg-birds, .st-art > .st-plate { animation: none !important; } }
 
 /* people for a gauge */
 .st-people { max-width: 24rem; }
@@ -73,7 +85,8 @@
   .st-name { overflow-wrap: normal; font-size: 0.8rem; line-height: 1.18; margin: 0; } .st-name span { font-size: 0.76rem; }
   .st-election .st-side { flex: 1 1 auto; } .st-election .st-us { flex: none; } .st-election .st-band { grid-template-columns: auto minmax(0, 1fr); } .st-election .st-them { flex-direction: row; } .st-death .st-side { justify-self: start; }
   .st-election .st-us .st-name, .st-election.st-one .st-side { display: none; }
-  .st-honour:not(:has(.st-them .st-person)) .st-side { display: none; }
+  /* on his own day he stands alone beside the title, and the words have the room that nobody else needs */
+  .st-honour:not(:has(.st-them .st-person)) .st-them { display: none; } html:not([data-text="130"], [data-text="150"]) .st-honour:not(.st-one):not(:has(.st-them .st-person)) .st-foot { grid-template-columns: minmax(0, 15rem) minmax(0, 1.35fr) minmax(0, 1.1fr); gap: 0 2.2rem; }
   .modal .st .opt { padding-top: 6px; padding-bottom: 6px; }
   /* a scene with one answer has it under its title, and its words in two columns */
   .st-one .st-foot { grid-template-columns: minmax(0, 21rem) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 10px 3rem; }

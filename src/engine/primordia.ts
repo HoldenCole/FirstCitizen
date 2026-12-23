@@ -198,7 +198,7 @@ const here = (s: GameState, t: PrimThread): boolean => !s.gameOver && !player(s)
 
 for (const t of ALL) for (const step of ['o', 'r'] as const) {
   const part: PrimPart = step === 'o' ? t.first : t.then, id = primId(t, step), row = rowOf(t), a = t as Partial<AevumThread>;
-  EVENTS[id] = told({ id, image: part.image, title: () => part.title, valid: (s) => here(s, t) && strands(s, row).some((x) => x.id === t.id && x.step === step) }, {
+  EVENTS[id] = told({ id, image: part.image, title: () => part.title, valid: (s) => here(s, t) && (row === 'aevi' || t.births.includes(s.sflags.background as Background)) && strands(s, row).some((x) => x.id === t.id && x.step === step) }, {
     acts: 1,
     who: (s) => who(s, t.who),
     beat: (s) => part.beat(toldTo(s, step === 'o' ? '' : strands(s, row).find((x) => x.id === t.id)?.did ?? '')),
