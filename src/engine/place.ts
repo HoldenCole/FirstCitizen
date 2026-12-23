@@ -44,7 +44,7 @@ import { ITINERA, ymIndex } from '../data/itinera';
 import { hearingOf } from '../data/arbitria';
 import { rulerNow } from './foreignState';
 import { hostTown } from './hospites';
-import { SEAT_BY_ID, SERVICE_NAMES, exileTerm } from './exsiliumState';
+import { SEAT_BY_ID, SERVICE_NAMES, campLine, exileTerm, inExileCamp } from './exsiliumState';
 import { placeAt, type PlaceAt } from './iterVitae';
 import { governorOf } from './provstate';
 import { onTheMarch, shortName, yearLabel } from './util';
@@ -272,7 +272,7 @@ export function placeOf(s: GameState): Place {
     const studies = c && exileMayStudy(s, c) ? c : undefined;
     if (town) {
       const island = !!seat?.island;
-      return { kind: 'exile', at: town, where: island ? `on ${town}` : atSeat(town), home: false, pin: placeAt(town, y), since, until, course: studies?.id, text: island ? `Relegated to ${town}` : `In exile ${atSeat(town)}` };
+      return { kind: 'exile', at: town, where: island ? `on ${town}` : atSeat(town), home: false, pin: placeAt(town, y), since, until, course: studies?.id, text: inExileCamp(s) ? campLine(s) : island ? `Relegated to ${town}` : `In exile ${atSeat(town)}` };
     }
     // withdrawn where he pleased: at his course abroad if he studies, else no place the save keeps
     if (studies) return { kind: 'exile', at: studies.abroad!, where: atSeat(studies.abroad!), home: false, pin: placeAt(studies.abroad!, y), since, until, course: studies.id, text: `Away from Rome, ${studyText(studies)} ${atSeat(studies.abroad!)}` };

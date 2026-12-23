@@ -75,7 +75,7 @@ export const NOT_CAESAR = `
   damnatio edict_caracalla edict_prices amphitheatrum lustrum inv_* silanian lex_julia credit_crisis legatio_libera monument
   tutela_named ingratus library_sale partes_* brit_offer dos_suit dos_claim reditus_strike reditus_home urbs_accusers urbs_bronzes
   senex_bride pverdict_* decuma_charge veterani_poached familia_hire familia_lend familia_streets circus_masters circus_cheer circus_hiss
-  sea_loan aet_vicus aet_pons aet_primus aet_corpus echo_villa echo_thanks pm_race province_patron oath_lapis
+  sea_loan aet_vicus aet_pons aet_primus aet_corpus echo_villa echo_thanks pm_race province_patron oath_lapis heres_novus
 `;
 
 /** Scenes that begin an affair only a man with something in hand can be asked into: they do not come to a man with an empty
@@ -98,7 +98,7 @@ export const NOT_CAPTIVE = `
   reditus_sale reditus_strike domus_auction library_* poet_* slave_unrest steward_theft water_theft bailiff_caught domus_pontiffs
   rival_invective rival_smear rival_terms feud_* rc_bribe altercatio curia_lacessit filibuster_* pedarius_walk discessio maiden_speech contio_called
   grain_famine grain_riot fire_insula earthquake insula_cracks street_* familia_offer circus_star scaena_star horoscope_cast defixio_offer
-  sea_loan usura_ask officium_* merchant_venture merc_* venture_moment praet_* tres_*
+  sea_loan usura_ask officium_* merchant_venture merc_* venture_moment praet_* tres_* insidiae imperial_vows
 `;
 
 /** The queued scenes a boy under a guardian may meet. All else is his guardian's business and does not come to him. */

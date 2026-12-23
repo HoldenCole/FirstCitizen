@@ -9,6 +9,7 @@
 // must be answered in its month: a warning of his health, a death, a succession, a great man's march on Rome. Put a new
 // scene here if its text sets it in his house or in the city; leave it out if it can be true anywhere.
 import type { GameState, PendingEvent } from './types';
+import { isCaptive } from './captiveState';
 
 /** Not kept at all: whatever queued it will queue it again when he is home (a trial waits for him: turn.ts). */
 const GONE = -1;
@@ -50,17 +51,22 @@ export const HOME_SCENES: ReadonlyMap<string, number> = new Map(Object.entries(H
 /** Is this scene one he is too far away for now? */
 export const tooFarFor = (s: GameState, id: string): boolean => !s.player.inRome && HOME_SCENES.has(id);
 
+/** Letters and strangers from beyond the frontier: they find a free man anywhere, on campaign or in exile, but not a prisoner
+ *  of war. They come once, so they are kept until he is out (cycle 6). */
+const LETTERS = /^(?:tie_\w+|ext_\w+_answer|belli_hospes|vidua_litterae)$/;
+const monthsKept = (s: GameState, id: string): number | undefined => HOME_SCENES.get(id) ?? (LETTERS.test(id) && isCaptive(s) ? 60 : undefined);
+
 const people = (s: GameState, pe: PendingEvent) => Object.values(pe.ctx).filter((v): v is string => typeof v === 'string' && !!s.people[v]);
 const free = (s: GameState, id: string) => !!s.people[id]?.alive && !s.people[id].exiled;
 
 /** a trial begun against an exile runs on without him: it has no homecoming to wait for */
-const holds = (s: GameState, id: string) => HOME_SCENES.has(id) && !(id.startsWith('trial_') && HOME_SCENES.get(id) === GONE && s.people[s.playerId]?.exiled);
+const holds = (s: GameState, id: string) => monthsKept(s, id) !== undefined && !(id.startsWith('trial_') && HOME_SCENES.get(id) === GONE && s.people[s.playerId]?.exiled);
 
 /** Take the scenes he is too far away for out of the queue and keep them. A scene of a kind already kept replaces it. */
 export function holdHomeScenes(s: GameState): void {
-  if (s.player.inRome || !s.pending.some((pe) => HOME_SCENES.has(pe.eventId))) return;
+  if (s.player.inRome || !s.pending.some((pe) => monthsKept(s, pe.eventId) !== undefined)) return;
   for (const pe of s.pending) {
-    const months = HOME_SCENES.get(pe.eventId);
+    const months = monthsKept(s, pe.eventId);
     if (months === undefined || !holds(s, pe.eventId)) continue;
     s.held = [...(s.held ?? []).filter((h) => h.eventId !== pe.eventId), { ...pe, until: s.stats.monthsPlayed + months, men: people(s, pe).filter((id) => free(s, id)) }];
   }

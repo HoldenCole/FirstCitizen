@@ -207,6 +207,11 @@ const issueOf = (c: Record<string, unknown>) => ISSUES.find((x) => x.id === c.is
 const petitionOf = (c: Record<string, unknown>) => PETITIONS[c.role as CourtRole]?.find((p) => p.id === c.kind);
 const pname = (s: GameState, c: Record<string, unknown>) => courtierName(s, c.role as CourtRole);
 
+/** What a thing costs the privy purse, read off its own hint, so that the two cannot differ. */
+const priceIn = (hint = ''): number => Number(/−([\d,]+) denarii/.exec(hint)?.[1].replace(/,/g, '') ?? 0);
+/** Why it cannot be done: the purse has not got the money (next month the palace would be sold for it). */
+const short = (s: GameState, hint?: string): string | null => (s.player.money < priceIn(hint) ? `You need ${priceIn(hint).toLocaleString('en-US')} denarii in the privy purse.` : null);
+
 const EV: Record<string, EventDef> = {
   ct_consilium: {
     id: 'ct_consilium', image: '🏛', title: (_s, c) => `Council: ${issueOf(c)?.title ?? 'A Matter of State'}`,
@@ -219,9 +224,9 @@ ${courtierName(s, x.b)} (${ROLE_NAME[x.b].toLowerCase()}) urges you to ${x.caseB
 
 Whoever you overrule will remember it.`; },
     options: [
-      { label: 'Side with the first.', labelFn: (s, c) => `Side with ${courtierName(s, issueOf(c)!.a)}.`, hint: (_s, c) => { const x = issueOf(c)!; return `${x.hintA}. ${ROLE_NAME[x.a]}'s power +10; ${ROLE_NAME[x.b]}'s power −10 and opinion −8`; },
+      { label: 'Side with the first.', labelFn: (s, c) => `Side with ${courtierName(s, issueOf(c)!.a)}.`, blocked: (s, c) => short(s, issueOf(c)?.hintA), hint: (_s, c) => { const x = issueOf(c)!; return `${x.hintA}. ${ROLE_NAME[x.a]}'s power +10; ${ROLE_NAME[x.b]}'s power −10 and opinion −8`; },
         effect: (s, c) => { const x = issueOf(c)!; addPower(s, x.a, 10); addPower(s, x.b, -10); const q = courtier(s, x.b); if (q) addOpinion(q, -8, 'You overruled him in council'); return fx.join(x.doA(s), `${courtierName(s, x.a)}'s power +10`, `${courtierName(s, x.b)}'s power −10`); } },
-      { label: 'Side with the second.', labelFn: (s, c) => `Side with ${courtierName(s, issueOf(c)!.b)}.`, hint: (_s, c) => { const x = issueOf(c)!; return `${x.hintB}. ${ROLE_NAME[x.b]}'s power +10; ${ROLE_NAME[x.a]}'s power −10 and opinion −8`; },
+      { label: 'Side with the second.', labelFn: (s, c) => `Side with ${courtierName(s, issueOf(c)!.b)}.`, blocked: (s, c) => short(s, issueOf(c)?.hintB), hint: (_s, c) => { const x = issueOf(c)!; return `${x.hintB}. ${ROLE_NAME[x.b]}'s power +10; ${ROLE_NAME[x.a]}'s power −10 and opinion −8`; },
         effect: (s, c) => { const x = issueOf(c)!; addPower(s, x.b, 10); addPower(s, x.a, -10); const q = courtier(s, x.a); if (q) addOpinion(q, -8, 'You overruled him in council'); return fx.join(x.doB(s), `${courtierName(s, x.b)}'s power +10`, `${courtierName(s, x.a)}'s power −10`); } },
       { label: 'Decide nothing, and let the matter take its course.', hint: () => 'No one gains power; both think you weak (opinion −4); dignitas −2; the matter festers (popularity −2)',
         effect: (s, c) => { const x = issueOf(c)!; for (const r of [x.a, x.b]) { const q = courtier(s, r); if (q) addOpinion(q, -4); } return fx.join('The council breaks up without a decision. The matter decides itself, badly', fx.dignitas(s, -2), fx.popularity(s, -2)); } },
@@ -235,7 +240,7 @@ Whoever you overrule will remember it.`; },
       return `${pname(s, c)} (${ROLE_NAME[r].toLowerCase()}, power ${Math.round(power(s, r))}) asks ${petitionOf(c)?.ask ?? 'a favour'}.\n\nAt court nothing is given that is not taken from someone: ${courtierName(s, rv)} (${ROLE_NAME[rv].toLowerCase()}, power ${Math.round(power(s, rv))}) will see it as a defeat.`;
     },
     options: [
-      { label: 'Grant it.', hint: (s, c) => `${petitionOf(c)?.grantHint ?? ''}. Their power +15; ${ROLE_NAME[RIVAL_OF[c.role as CourtRole]]}'s power −10${power(s, c.role as CourtRole) >= 65 ? '. Past 80 power a courtier makes moves of his own' : ''}`,
+      { label: 'Grant it.', blocked: (s, c) => short(s, petitionOf(c)?.grantHint), hint: (s, c) => `${petitionOf(c)?.grantHint ?? ''}. Their power +15; ${ROLE_NAME[RIVAL_OF[c.role as CourtRole]]}'s power −10${power(s, c.role as CourtRole) >= 65 ? '. Past 80 power a courtier makes moves of his own' : ''}`,
         effect: (s, c) => {
           const r = c.role as CourtRole; const rv = RIVAL_OF[r];
           addPower(s, r, 15); addPower(s, rv, -10);

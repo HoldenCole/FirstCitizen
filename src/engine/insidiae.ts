@@ -12,6 +12,7 @@ import { inRomeNow } from './presence';
 import { waits } from './primordiaState';
 import { told, type Ctx } from './scenae';
 import { nickOf } from './soldierState';
+import { mayFollow } from './tiroPatronus';
 import { addOpinion, age, player, shortName } from './util';
 import * as fx from './effects';
 
@@ -26,7 +27,7 @@ export function plotter(s: GameState): Person | undefined {
   return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.gender === 'm' && !p.hist && !isFastiMan(s, p.id) && p.id !== s.princepsId && p.familyId !== s.playerFamilyId && s.families[p.familyId]
     && age(s, p) >= 17 && Math.abs(age(s, p) - mine) <= 9 && p.opinion < 25 && inRomeNow(s, p)).sort((a, b) => a.opinion - b.opinion || a.birthYear - b.birthYear)[0];
 }
-const shut = (s: GameState): string => (s.player.soldier ? '' : patronOf(s) ? 'your patron\'s opinion −12' : age(s, player(s)) <= 23 ? 'no great man offers to take you for a year' : '');
+const shut = (s: GameState): string => (s.player.soldier ? '' : patronOf(s) ? 'your patron\'s opinion −12' : mayFollow(s) ? 'no great man offers to take you for a year' : '');
 function plot(s: GameState): Plot {
   const a = about(s), pc = player(s), l = did(s), hand = l.reduce((n, k) => n + (WORTH[k] ?? 0), 0), foe = s.people[s.sflags[FOE] ?? ''];
   return {
@@ -63,7 +64,7 @@ export function plotScene(s: GameState): { eventId: string; ctx: Ctx } | undefin
 const kind = (s: GameState): PlotId => (s.sflags[ID] as PlotId) || 'fama';
 Object.assign(EVENTS, {
   insidiae: told({
-    id: 'insidiae', image: '🗡', title: (s, c) => PLOT_TITLES[kind(s)][Number(c.n) || 0], valid: (s) => !!s.sflags[ID],
+    id: 'insidiae', image: '🗡', title: (s, c) => PLOT_TITLES[kind(s)][Number(c.n) || 0], valid: (s) => !!s.sflags[ID] && !isCaptive(s) && !player(s).exiled && (kind(s) === 'castra' ? !!s.player.soldier : s.player.inRome && !s.player.soldier),
   }, {
     beat: (s, c) => { const b = PLOTS[kind(s)](plot(s))[Number(c.n) || 0], d = shut(s); if (Number(c.n) === 2 && d) b.opts[0].alsoBad = d; return b; },
     acts: 1,

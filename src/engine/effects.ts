@@ -115,6 +115,8 @@ export function join(...parts: string[]): string {
 }
 
 /** A military decoration: dignitas, a line in the house chronicle, and a bonus in every election. */
+/** The grass crown in a hint, with what it is worth to him: the first, or one more. */
+export const crownHint = (s: GameState): string => ((s.player.decorations ?? []).includes('graminea') ? `the grass crown again (dignitas +${Math.round(DECORATIONS.graminea.dignitas / 3)})` : `the grass crown (dignitas +${DECORATIONS.graminea.dignitas})`);
 export function decorate(s: GameState, id: string, why: string): string {
   const d = DECORATIONS[id];
   const list = (s.player.decorations ??= []);

@@ -27,6 +27,7 @@ import { regardOf, sharedLines, type Regard } from './una';
 import { speech as magnusSpeech } from './magnusState';
 import { told } from './told';
 import { chance } from './rng';
+import { inExileCamp } from './exsiliumState';
 import * as fx from './effects';
 import { addOpinion, addRelation, age, player, shortName, stat, yearLabel, yearsBetween } from './util';
 
@@ -108,6 +109,7 @@ function tentmate(s: GameState): void {
 // ——— the words they share ———
 function news(s: GameState, c: Ctx): string {
   const p = P(s, c), dead = `${shortName(p)} is dead${String(c.cause ?? '')}`;
+  if (inExileCamp(s)) return `It comes up to the camp with the grain carts, a month old: ${dead}.`;
   if (player(s).exiled) return `People write to you less than they did, but somebody has written this: ${dead}.`;
   switch (seatOf(s)) {
     case 'camp': return `It comes up to the camp with the grain carts, a month old: ${dead}.`;

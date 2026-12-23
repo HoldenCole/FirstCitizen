@@ -68,8 +68,11 @@ const pct = (p: number): string => `${Math.round(p * 100)}%`;
 /** An answer that does what it says. */
 export const sure = (l: Words, w: Weight | ((s: GameState, c: Ctx) => Weight), text: Words, m?: More): EventOption => {
   const of = (s: GameState, c: Ctx): Weight => (typeof w === 'function' ? w(s, c) : w);
+  // a gift out of a purse that has not got it (cycle 6)
+  const pays = typeof w === 'function' || (w.money ?? 0) < 0;
+  const poor = (s: GameState, c: Ctx): string | null => { const n = -(of(s, c).money ?? 0); return n > 0 && s.player.money < n ? `You need ${n.toLocaleString('en-US')} denarii.` : null; };
   return {
-    ...label(l), hidden: m?.hidden, blocked: m?.blocked,
+    ...label(l), hidden: m?.hidden, blocked: pays ? (s, c) => m?.blocked?.(s, c) ?? poor(s, c) : m?.blocked,
     hint: (s, c) => { const x = felt(of(s, c), m, s, c), n = m?.note && read(m.note, s, c), h = hintOf(x, his(m, s, c)); return n ? (Object.keys(x).length ? `${h}; ${n}` : n.charAt(0).toUpperCase() + n.slice(1)) : h; },
     effect: (s, c) => {
       const x = of(s, c), t = stop(read(text, s, c)), who = his(m, s, c), p = about(m, s, c);

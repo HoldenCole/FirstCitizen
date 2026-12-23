@@ -8,7 +8,7 @@ import { addOpinion, addRelation, withCause, age, gentes, hasHeld, houseHasMasks
 import { eraFactionWords, imperialNames } from './factionNames';
 import { inUse } from '../data/datedThings';
 import { absMonth, exilePlayer } from './courts';
-import { captiveBar, quitService } from './exsiliumState';
+import { captiveBar, exileBar, quitService } from './exsiliumState';
 import { reigningPrinceps } from './court';
 import { currentHeir, divorce, heirCandidates, lastHeirInPower, playerDies } from './family';
 import { rivals } from './rivalState';
@@ -628,7 +628,7 @@ export const DECISIONS: DecisionDef[] = [
   },
   {
     id: 'divorce', name: 'Divorce Your Wife', group: 'personal',
-    desc: 'A Roman marriage ends when either side says so. The dowry goes back, and so does the alliance with her family; and if the marriage bound you to the head of her house, you break faith with him, who was bound to you by the marriage (his opinion −25, his house −15, dignitas −4, your other friends −5).',
+    desc: 'A Roman marriage ends when either side says so. The dowry goes back (what you have not got of it is a debt), and so does the alliance with her family; and if the marriage bound you to the head of her house, you break faith with him, who was bound to you by the marriage (his opinion −25, his house −15, dignitas −4, your other friends −5).',
     gate: { family: ['married'] },
     run: (s) => divorce(s, s.playerId),
   },
@@ -882,7 +882,7 @@ export function decisionBlocked(s: GameState, d: DecisionDef): string | null {
   if (s.pending.length) return 'Resolve the pending event first.';
   if (s.gameOver) return 'The game is over.';
   if (captiveBar(s) && !CAPTIVE_OK.has(d.id)) return captiveBar(s);
-  if (player(s).exiled && !EXILE_OK.has(d.id) && !d.gate?.paths?.includes('exile')) return 'You are in exile.';
+  if (player(s).exiled && !EXILE_OK.has(d.id) && !d.gate?.paths?.includes('exile')) return exileBar(s);
   const bad = decisionReqs(s, d).find((r) => !r.ok);
   return bad ? bad.label : null;
 }

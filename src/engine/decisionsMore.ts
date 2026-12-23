@@ -1,4 +1,5 @@
 // Decisions gated by who you are: your career path, rank, family and faith (see Gate in engine/decisions.ts).
+import { inExileCamp } from './exsiliumState';
 import { ritesBanned } from './riteLaw';
 import { pythiaSpeaks } from './pythia';
 import type { GameState, Person } from './types';
@@ -365,7 +366,7 @@ const MORE: DecisionDef[] = [
   // ————————————————— Exiles —————————————————
   {
     id: 'beg_recall', name: 'Write to Rome Begging Your Recall', group: 'regular', cooldown: 12,
-    gate: { paths: ['exile'] },
+    gate: { paths: ['exile'] }, shown: (s) => !inExileCamp(s), // he went to the war himself: there is no sentence to beg off
     desc: 'Letters to every friend you have left, to your wife, and to every great man who owes you a favour. A recall needs friends and luck.',
     cost: () => ({ influence: 5 }),
     odds: (s) => clamp(0.1 + s.player.influence / 200 + playerFamilyMembers(s).filter((p) => p.senator).length * 0.05 + Math.max(0, s.player.popularity) / 300, 0.05, 0.6),
@@ -377,7 +378,7 @@ const MORE: DecisionDef[] = [
   },
   {
     id: 'teach_in_exile', name: 'Teach Rhetoric in Exile', group: 'regular', cooldown: 6,
-    gate: { paths: ['exile'] },
+    gate: { paths: ['exile'] }, shown: (s) => !inExileCamp(s), // an army in the field has no portico
     desc: 'The young men of the town where you live in exile will pay to learn oratory from a real Roman senator, even a condemned one.',
     run: (s) => fx.join('Pupils fill your portico', fx.money(s, 1500), rand(s) < 0.4 ? fx.improve(s, 'oratory') : '', fx.stress(s, -4)),
   },

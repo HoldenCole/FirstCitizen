@@ -84,7 +84,6 @@ const legateHouse = (s: GameState, c: Ctx, d: number) => { const l = L(s, c); if
 const chronicle = (s: GameState, line: string) => { s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(player(s))} ${line}.`); };
 /** The army's and the legate's numbers, in one bracket after the story (the stat fragments go before it). */
 const paren = (...parts: string[]) => { const x = parts.filter(Boolean); return x.length ? `(${x.join(', ')})` : ''; };
-const crownHint = (s: GameState) => ((s.player.decorations ?? []).includes('graminea') ? 'the grass crown again (dignitas +10)' : 'the grass crown (dignitas +30)');
 /** Atuatuca and Cicero's camp were the winter of 54 BC: a man can only remember them after it. */
 const after54 = (s: GameState) => s.year > -54;
 
@@ -130,7 +129,7 @@ const EV: Record<string, EventDef> = {
     },
     options: [
       { label: 'March at once, with whatever men are to hand.',
-        hint: (s) => `You lead the relief yourself with ${cohortsAtHand(s)} cohorts. Next, the battle on the road: a small camp and a show of fear (martial check ${pct(ruseOdds(s))}; ${crownHint(s)} if it works), or a straight attack (${pct(chargeOdds(s))}, from your legions' experience)`,
+        hint: (s) => `You lead the relief yourself with ${cohortsAtHand(s)} cohorts. Next, the battle on the road: a small camp and a show of fear (martial check ${pct(ruseOdds(s))}; ${fx.crownHint(s)} if it works), or a straight attack (${pct(chargeOdds(s))}, from your legions' experience)`,
         effect: (s, c) => { s.pending.push({ eventId: 'hiberna_march', ctx: c }); return `You give the orders by lamplight. The ${cohortsAtHand(s)} cohorts nearest your camp will march at dawn, and the rest of the army will follow as fast as it can gather`; } },
       { label: 'Send word that he must hold, and gather the whole army first.',
         hint: (s, c) => `${pct(holdOdds(s, c))} he holds, from his martial skill and his legion's experience: relieved without a battle (${Ln(s, c)}'s opinion +15, his house +10, dignitas +5, his legion's experience +10, the war +8). Otherwise the camp falls: ${Ln(s, c)} dies, his legion's strength −50 (no fewer than 5 left), dignitas −10, the legions' loyalty −8${kin(s, c) ? ', stress +10 (he is your kinsman)' : ''}`,
@@ -164,7 +163,7 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => `You march at dawn with ${cohortsAtHand(s)} cohorts, perhaps ${fmt(cohortsAtHand(s) * 350)} men, and send a horseman ahead with a letter for ${Ln(s, c)} tied to the thong of a spear, written in Greek letters so the enemy cannot read it: hold, help is coming.\n\nOn the second day you see the smoke of their fires. They have left the siege and are coming to meet you, ${host(s, c)} against your handful, and a valley with a stream in it lies between.`,
     options: [
       { label: 'Pitch a small camp, make it smaller still, and look afraid.',
-        hint: (s, c) => `Martial check ${pct(ruseOdds(s))}: they come up to your rampart and you sally from every gate. ${upper(crownHint(s))}, the legions' loyalty +8, the war +12, his legion's experience +10, ${Ln(s, c)}'s opinion +25 and his house +10, and he owes you his life (beneficium). Otherwise they will not cross and you must force the stream: every legion's strength −10, health −10, the war +4, ${Ln(s, c)}'s opinion +10`,
+        hint: (s, c) => `Martial check ${pct(ruseOdds(s))}: they come up to your rampart and you sally from every gate. ${upper(fx.crownHint(s))}, the legions' loyalty +8, the war +12, his legion's experience +10, ${Ln(s, c)}'s opinion +25 and his house +10, and he owes you his life (beneficium). Otherwise they will not cross and you must force the stream: every legion's strength −10, health −10, the war +4, ${Ln(s, c)}'s opinion +10`,
         effect: (s, c) => {
           const l = L(s, c);
           if (fx.roll(s, ruseOdds(s))) {

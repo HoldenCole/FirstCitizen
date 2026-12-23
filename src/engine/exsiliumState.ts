@@ -126,6 +126,10 @@ export const inCampOf = (s: GameState, who: keyof typeof CAMPS): boolean => !!pl
 /** With Cato at Utica, from Pharsalus to the spring of 46 BC: an army's town, not an exile's (engine/finisRei.ts, R584). */
 export const inAfrica = (s: GameState): boolean => !!player(s)?.exiled && !s.sflags.refugeCourt && s.sflags.exsAt === 'town:Utica' && s.flags.hgx_africa !== undefined;
 export const inExileCamp = (s: GameState): boolean => (Object.keys(CAMPS) as (keyof typeof CAMPS)[]).some((k) => inCampOf(s, k)) || inAfrica(s);
+/** Where such a man is, in the line under the date: he went to the war, and nobody condemned him to it. */
+export const campLine = (s: GameState): string => (inCampOf(s, 'italia') ? `With the army of Italia, in ${CAMPS.italia}` : inAfrica(s) ? 'With Cato and the army at Utica' : `With the army, in ${exileTown(s) ?? 'the camp'}`);
+/** Why a man banished, or gone to a war, cannot do a thing that is done in Rome. */
+export const exileBar = (s: GameState): string => (inExileCamp(s) ? 'You are away with the army.' : 'You are in exile.');
 /** Why nothing that wants the man himself, his seal or his money can be done while he is a prisoner; null when he is not. */
 export const captiveBar = (s: GameState): string | null => (isCaptive(s) ? `You are a prisoner of ${s.sflags.captWho ?? 'the enemy'}: nothing at home can be done in your name.` : null);
 /** In exile and free to go where a guest-friend asks him: serving no one, not held on an island, and not a prisoner in

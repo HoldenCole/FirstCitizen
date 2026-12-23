@@ -11,6 +11,7 @@ import { hasAtrium } from './house';
 import { isFreedman } from './libertusState';
 import { told, type Ctx } from './scenae';
 import { age, player, shortName } from './util';
+import { onThrone } from './whoNow';
 
 /** The months of his headship when each may come, and the last in which any may. */
 export const HEIR_FROM = [2, 6, 11, 16] as const;
@@ -47,7 +48,7 @@ function told0(s: GameState, c: Ctx): HeirTold {
 Object.assign(EVENTS, {
   heres_novus: told({
     id: 'heres_novus', image: '🗝', title: (_s, c) => HEIR_TITLES[String(c.k) as HeirScene] ?? 'The House Is Yours',
-    valid: (s, c) => !needsOne(String(c.k) as HeirScene) || !!s.people[String(c.pid ?? '')]?.alive,
+    valid: (s, c) => !onThrone(s) && (!needsOne(String(c.k) as HeirScene) || !!s.people[String(c.pid ?? '')]?.alive),
   }, {
     beat: (s, c) => HEIR_SCENES[String(c.k) as HeirScene]?.(told0(s, c)),
     who: (s, c) => s.people[String(c.pid ?? '')], most: 4,
@@ -57,7 +58,7 @@ Object.assign(EVENTS, {
 /** The next of them, when its month has come. A scene without its person is passed over. */
 export function heirScene(s: GameState): { eventId: string; ctx: Ctx } | undefined {
   const at = s.flags.heresAt;
-  if (at === undefined || !s.player.inRome || player(s).exiled || s.player.soldier || isWard(s) || age(s, player(s)) < 16 || isFreedman(s) || !hasAtrium(s) || s.gameOver) return undefined;
+  if (at === undefined || !s.player.inRome || player(s).exiled || s.player.soldier || isWard(s) || age(s, player(s)) < 16 || isFreedman(s) || onThrone(s) || !hasAtrium(s) || s.gameOver) return undefined;
   const m = now(s) - at;
   for (let n = s.flags.heresN ?? 0; n < HEIR_ORDER.length; n++) {
     if (m > HEIR_UNTIL) { delete s.flags.heresAt; return undefined; }

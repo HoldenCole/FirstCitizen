@@ -3,7 +3,7 @@
 import { DAY_OF, tellDay } from './dayTell';
 import type { ArcState, GameState, Person } from './types';
 import { addYears, age, log, player, shortName, yearLabel } from './util';
-import { exileTerm, postedAway, quitService, settleExile } from './exsiliumState';
+import { exileTerm, inExileCamp, postedAway, quitService, settleExile } from './exsiliumState';
 import { triumviriAwait } from './triumviri';
 
 export interface ArcStage {
@@ -174,6 +174,7 @@ export function whereAway(s: GameState): string {
   if (age(s, pc) < 16) return 'A boy';
   if (s.player.soldier) return 'In the ranks, far from Rome';
   if (s.player.staffPost || s.player.command) return 'Away in the provinces';
+  if (inExileCamp(s)) return 'Away with the army';
   if (pc.exiled) return 'In exile';
   return 'Away from Rome';
 }

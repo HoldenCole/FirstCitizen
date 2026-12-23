@@ -694,7 +694,7 @@ for (const def of HIST_WARS) {
         hint: (s: GameState) => {
           const o = cur(s).choices[oi];
           const sw = (n: number) => (n ? `, war ${n >= 0 ? '+' : '−'}${Math.abs(n)}` : '');
-          const crown = ch.swing[1] <= -20 ? ', the grass crown' : '';
+          const crown = ch.swing[1] <= -20 ? `, ${fx.crownHint(s)}` : '';
           const win = ch.final ? `the war is won, dignitas +10${crown}` : `dignitas +4${sw(ch.swing[0])}${crown}`;
           const money = o.money ? `${o.money > 0 ? '+' : '−'}${Math.abs(o.money).toLocaleString('en-US')} denarii either way; ` : '';
           const lose = endsLost ? `, the war is lost (dignitas −${WAR_LOST_DIGNITAS} more)` : sw(ch.swing[1]);
