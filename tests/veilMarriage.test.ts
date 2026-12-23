@@ -8,7 +8,7 @@ it('a daughter who has taken the veil cannot be married off from the family scre
   const s = createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background: 'nobilis', seed: 7, scenario: 'constantine' });
   s.pending = [];
   const pc = s.people[s.playerId];
-  const girl = makePerson(s, { familyId: s.playerFamilyId, gender: 'f', birthYear: s.year - 17, nomen: pc.nomen, fatherId: pc.id });
+  const girl = makePerson(s, { familyId: s.playerFamilyId, gender: 'f', birthYear: s.year - 20, nomen: pc.nomen, fatherId: pc.id });
   pc.childrenIds.push(girl.id);
   const match = marriageCandidates(s, girl.id)[0];
   s.flags[vowKey(girl.id)] = VEILED;

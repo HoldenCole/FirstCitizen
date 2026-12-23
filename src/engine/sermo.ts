@@ -18,7 +18,7 @@ import { bonded } from './bonds';
 import { wifeOf } from './wife';
 import { hasAtrium, hasFreedmen, hasSteward } from './house';
 import { SERVANT_NAMES, servant } from './householdState';
-import { addOpinion, addRelation, age, fmtMoney, gentes, player, shortName, yearsBetween } from './util';
+import { addOpinion, addRelation, age, fmtMoney, gentes, player, shortName, yearsBetween, WED_AGE } from './util';
 import * as fx from './effects';
 import { natureHint, stanceOfTone, type TraitMark } from './nature';
 import { againstOdds, comeAfter } from './echo';
@@ -81,7 +81,7 @@ const called = (p?: Person): string => (p ? (p.gender === 'f' ? p.nomen : p.prae
 export function factsOf(s: GameState, p: Person): Facts & { deedGood?: boolean } {
   const kids = p.childrenIds.map((id) => s.people[id]).filter((c): c is Person => !!c?.alive);
   const son = kids.find((c) => c.gender === 'm' && age(s, c) >= 9 && age(s, c) <= 18);
-  const daughter = kids.find((c) => c.gender === 'f' && age(s, c) >= 13 && age(s, c) <= 22 && !c.spouseId && !c.betrothedTo);
+  const daughter = kids.find((c) => c.gender === 'f' && age(s, c) >= WED_AGE && age(s, c) <= 22 && !c.spouseId && !c.betrothedTo);
   const w = p.spouseId ? s.people[p.spouseId] : undefined;
   const lost = Object.values(s.people).find((q) => !q.alive && q.deathYear === s.year && q.id !== s.playerId && KIN.some(([is]) => is(q, p)));
   const war = [...s.world.wars].sort((a, b) => b.severity - a.severity)[0];

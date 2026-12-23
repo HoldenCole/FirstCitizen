@@ -83,9 +83,9 @@ export function matchBar(s: GameState, forId: string): string | null {
   const who = s.people[forId];
   const lost = Object.values(s.people).find((p) => !p.alive && p.spouseId === forId && p.deathYear !== undefined && yearsBetween(p.deathYear, s.year) * 12 + s.month - (p.diedMonth ?? 0) < MOURNED);
   if (who && lost && !who.spouseId) return `${shortName(lost)} is hardly buried. Nobody will talk about a wedding with ${forId === s.playerId ? 'you' : shortName(who)} for another month or two.`;
-  if (who && age(s, who) < WED_AGE) return `${forId === s.playerId ? 'You are' : `${shortName(who)} is`} too young to marry.`;
   // his own wedding wants him there: the groom leads her home from her father's door
   if (forId === s.playerId && !who?.exiled && !s.player.inRome) return s.player.soldier ? 'You are with the legion. A wedding must wait until you are home.' : 'You are away from Rome. A wedding must wait until you are home.';
+  if (who && !who.exiled && age(s, who) < WED_AGE) return `${forId === s.playerId ? 'You are' : `${shortName(who)} is`} too young to marry.`;
   return who?.exiled ? `${forId === s.playerId ? 'You are' : `${shortName(who)} is`} in exile: no house gives its daughter to a man under sentence.` : null;
 }
 

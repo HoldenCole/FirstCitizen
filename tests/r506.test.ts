@@ -105,7 +105,7 @@ describe('R506: a funeral and a wedding of their age', () => {
     pc.birthYear = s.year - 48;
     s.pending = []; s.player.money = 200_000; s.player.inRome = true;
     for (const p of Object.values(s.people)) if (p.familyId === s.playerFamilyId && p.gender === 'f' && p.id !== pc.spouseId) p.alive = false;
-    const d = makePerson(s, { familyId: s.playerFamilyId, gender: 'f', birthYear: s.year - 16, birthMonth: 0, nomen: 'Claudia', fatherId: pc.id, motherId: pc.spouseId });
+    const d = makePerson(s, { familyId: s.playerFamilyId, gender: 'f', birthYear: s.year - 20, birthMonth: 0, nomen: 'Claudia', fatherId: pc.id, motherId: pc.spouseId });
     pc.childrenIds.push(d.id);
     if (!rel(s).cults.includes('christ')) rel(s).cults.push('christ');
     for (let i = 0; i < 3000 && !s.pending.length; i++) { delete s.flags.nuptAt; nuptiaeMonthly(s); }

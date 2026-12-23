@@ -33,7 +33,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick, randInt } from './rng';
 import * as fx from './effects';
-import { addOpinion, age, fmtMoney, fullName, gentes, log, player, playerFamilyMembers, rankOf, sgn, shortName, yearLabel } from './util';
+import { addOpinion, age, fmtMoney, fullName, gentes, log, player, playerFamilyMembers, rankOf, sgn, shortName, yearLabel, WED_AGE } from './util';
 import { relationLabel } from './family';
 import { betrothal, suitorsFor } from './nuptiae';
 import { isWard } from './childState';
@@ -52,7 +52,7 @@ type Ctx = Parameters<EventDef['text']>[1];
 export const FROM = 340;
 export const UNTIL = 430;
 /** Her age: old enough to be promised in marriage, young enough to be a girl her house still gives away. */
-export const MIN_AGE = 12;
+export const MIN_AGE = WED_AGE;
 export const MAX_AGE = 25;
 /** The youngest head of the house these scenes come to, for a girl whose father is dead. */
 export const HEAD_AGE = 18;
@@ -77,7 +77,7 @@ export const MINOR_EDGE = 0.1;
 export const CHURCH_COURT = [0, 0, 0, 0.1, 0.2] as const;
 /** engine/nuptiae.ts sends a suitor only to a house with this much (a dowry is owed), and only for a girl this old. */
 const NUPT_MONEY = 3000;
-const NUPT_AGE = 13;
+const NUPT_AGE = WED_AGE;
 
 // how her vow went (flags.virgo_<her id>)
 
