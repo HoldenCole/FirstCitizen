@@ -10,7 +10,7 @@ schoolScene_s* boyRead boyReadNot boyFamous boyPrize boyWays boyTables wardFeud 
 freed_* libAt libPlot libTomb
 fastiOutLast gal_* gal_clientAt gal_houseAt gal_letterAt fc_galliae fn_palmyra_falls tl_rising_postumus an_bier an_kin
 day_*
-hg_* hg_dec_beroe hg_dec_news hg_dec_philippopolis
+hg_* door_* hg_dec_beroe hg_dec_news hg_dec_philippopolis
 hl_col_* hl_law_* hl_war_* tl_war_caesar
 casN_* casV_* casAt_* casusAt casusOwed acqV_* defixioGone dacCaput dacLudi hum_* hum_patronus hum_sponsa hum_libertus hum_incendium hum_debitum dac_rex humAt humMan humDebt
 iterLeft ctIssueAt ctIssueN fenvYours handedOver_* rcm_jugurtha_numantia reserveTold sb_colline sb_march staffScheme timesAccused trv_* trv_philippi trv_actium trv_alexandria trv_war
