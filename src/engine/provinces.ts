@@ -107,13 +107,21 @@ export function atWalls(s: GameState, war: War): boolean {
 }
 
 /** The day of data/staffDays.ts that this battle is: not where this game's day went against history's (the Metaurus lost). */
-const dayFor = (s: GameState, c: Record<string, string | number> = {}) => (c.fought && Number(c.good) === 0 ? undefined : staffDay(s));
+export const dayFor = (s: GameState, c: Record<string, string | number> = {}) => (c.fought && Number(c.good) === 0 ? undefined : staffDay(s));
 const dayLine = (s: GameState, k: 'turned' | 'thrown' | 'held' | 'long', c: Record<string, string | number>): string | undefined => dayFor(s, c)?.[k].replace(/\bHE\b/g, (_m, at: number, all: string) => { const g = chiefOf(s, staffDay(s)!); return g ? shortName(g) : at === 0 || all[at - 2] === '.' ? 'The general' : 'the general'; });
 
 /** The great war's own battle of this year has still to be fought: the officer's battle is that one (engine/histwars.ts fight, R610). */
 function dayToCome(s: GameState, war: War): boolean {
   const ch = war.hist && s.player.command?.war !== war.id ? HIST_BY_ID[war.hist]?.chapters[war.chapter ?? 0] : undefined;
   return !!ch && ch.year === s.year && !NOT_FOUGHT.has(`${war.hist}.${ch.id}`);
+}
+/** An officer's battle that was played on the field (engine/pugna.ts): the same rewards that the scene's answers give. */
+export function staffPlayed(s: GameState, how: 'turned' | 'held' | 'long' | 'thrown', hurt: number): string {
+  const sp = s.player.staffPost!, g = s.people[sp.governorId], war = s.world.wars.find((w) => w.province === sp.province);
+  const wound = hurt > 0 ? fx.health(s, -hurt) : '';
+  if (how === 'turned') { if (g) addOpinion(g, 10, 'You turned the battle for him'); if (war) war.progress += 6; return fx.join('Your counter-attack catches them in the flank, and the line goes forward.', fx.dignitas(s, 15), fx.improve(s, 'martial'), fx.addTrait(s, 'veteran'), '(the war +6)', wound); }
+  if (how === 'held') { if (g) addOpinion(g, 4, 'Your line held'); return fx.join('Your cohorts hold where others give way. The general marks it.', fx.dignitas(s, 6), wound); }
+  return how === 'long' ? fx.join('A long, bloody day of holding.', fx.dignitas(s, 2), fx.stress(s, 4), wound) : fx.join('Your part of the line is thrown back.', fx.dignitas(s, 1), fx.stress(s, 6), wound);
 }
 /** An officer's battle, put before him: his piece of the line, or of the works. */
 export function staffBattle(s: GameState, war: War, ctx: Record<string, string | number>, at?: [number, number]): void {
@@ -630,7 +638,7 @@ function nextCase(s: GameState): Case | undefined {
 }
 
 /** A staff officer's check: his martial skill, and a little from the general's. */
-function staffOdds(s: GameState, difficulty: number): number {
+export function staffOdds(s: GameState, difficulty: number): number {
   const g = s.player.staffPost ? s.people[s.player.staffPost.governorId] : undefined;
   return clamp(fx.checkChance(s, 'martial', difficulty) + (g ? (stat(g, 'martial') - 8) * 0.01 : 0), 0.05, 0.95);
 }

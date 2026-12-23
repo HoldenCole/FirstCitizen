@@ -298,6 +298,13 @@ function standDown(s: GameState): void {
   s.flags.wasHostis = 1;
   s.player.command = undefined;
 }
+/** The battle for the throne, won or lost. */
+export function purpleFought(s: GameState, won: boolean): string {
+  const at = road(s).at;
+  if (!won) return lose(s, `Your line breaks at ${at}. By evening your legions are surrendering by cohorts to ${foeName(s)}'s generals.`);
+  takeThrone(s, 'battle');
+  return `At nightfall his line breaks at ${at}. His legions throw down their standards and hail you emperor. ${THRONE_GAIN}`;
+}
 function lose(s: GameState, why: string): string {
   standDown(s);
   log(s, why, 'war');
@@ -797,12 +804,7 @@ const PURPLE_EVENTS: Record<string, EventDef> = {
       labelFn: (s: GameState) => `${TACTICS[t].name}: ${tacticDesc(s, t)}`,
       hint: (s: GameState) => `Victory ${pct(battleOdds(s, t))}: the throne is yours (${THRONE_HINT}); if beaten, your army breaks and your life is in the emperor's hands`,
       effect: (s: GameState) => {
-        const at = road(s).at;
-        if (rand(s) < battleOdds(s, t)) {
-          takeThrone(s, 'battle');
-          return `At nightfall his line breaks at ${at}. His legions throw down their standards and hail you emperor. ${THRONE_GAIN}`;
-        }
-        return lose(s, `Your line breaks at ${at}. By evening your legions are surrendering by cohorts to ${foeName(s)}'s generals.`);
+        return purpleFought(s, rand(s) < battleOdds(s, t));
       },
     })),
   },

@@ -1,0 +1,247 @@
+// Between a life and a battle that is played (R719): which scene of battle is a game, how the field is set from the man's
+// army, his gifts and his friends, and what the end of the play does to his life. The games are engine/acies.ts (the general,
+// and an officer with his cohorts) and engine/ordo.ts (a man in the ranks); the screen is ui/fieldGame.tsx. What a day gives
+// and takes is still said by the modules that always said it (battle.ts, histwars.ts, soldier.ts, provinces.ts, eraEvents.ts, purple.ts).
+//
+// The rails: a day that history lost is lost as often as it was before there was a game, and that is settled before the first
+// order (Acies.fate): then only the men are his to save. In the ranks the day was decided when the scene was queued.
+// Nothing here runs unless the window asks for it: bots and old saves answer the scenes as they always have.
+import type { GameState, PendingEvent, Person } from './types';
+import { cleanPending, EVENTS, resolveEvent, type EventOption } from './events';
+import { battleOdds, type Conduct, type Tactic } from './military';
+import { bestGroundIndex, bestTactic, bestTacticIndex, CAPTIVE_PRICE, decide, FLANK_FALL, flankCaptives, flankLegate, LEAD, LEAD_DEATH, LEAD_GLORY, RESERVE } from './battle';
+import { priceDone, priceMan } from './battlePrice';
+import { chapterBest, chapterPlayed } from './histwars';
+import { cwBattleOdds, cwFought } from './eraEvents';
+import { purpleFought } from './purple';
+import { comrade, comradeOdds, fightPlayed, forwardOdds, isWall, leadOdds, stanceKind } from './soldier';
+import { dayFor, staffOdds, staffPlayed } from './provinces';
+import { nickOf } from './soldierState';
+import { isBattleChapter, stageView, type BattleGround, type FoeLook } from './stage';
+import { doDeed, newOrdo, talkOf, type Deed, type Ordo } from './ordo';
+import { alive, newAcies, takeTurn, tide, type Acies, type Land, type Order, type Setup, type Style } from './acies';
+import { GROUNDS, type Ground } from '../data/warfare';
+import { HIST_BY_ID } from '../data/histwars';
+import { neededByHistory } from './historyLock';
+import { killPerson, playerDies } from './family';
+import { absMonth } from './courts';
+import { player, shortName, stat } from './util';
+import { TRAITS } from '../data/traits';
+import { chance, clamp, rand, randInt } from './rng';
+import * as fx from './effects';
+
+type Ctx = Record<string, string | number>;
+export type PugnaKind = 'legions' | 'cohorts' | 'ranks';
+export interface Pugna {
+  /** the scene it stands for, so that it is never carried into another */
+  ev: string; on: number; war?: string;
+  kind: PugnaKind; a?: Acies; o?: Ordo;
+  /** the young man on the left, and the legate with the horse on the right */
+  young?: string; legate?: string;
+  ground?: string; look: { ground: BattleGround; foe: FoeLook; year: number; winter?: boolean; dry?: boolean };
+}
+const OPEN_FIELD: ReadonlySet<string> = new Set(['plain', 'hills', 'river', 'forest', 'pass', 'lake', 'desert', 'marsh']);
+const chapterOf = (id: string): [string, string] | undefined => { const m = /^hwc_([^_]+)_(.+)$/.exec(id); return m ? [m[1], m[2]] : undefined; };
+
+/** Which game the scene is, if it is one. */
+export function battleKind(s: GameState, pe: PendingEvent | undefined = s.pending[0]): PugnaKind | undefined {
+  if (!pe || s.gameOver) return undefined;
+  const id = pe.eventId, p = s.player;
+  if (id === 'battle' || id === 'battle_deploy') return p.command?.battle ? 'legions' : undefined;
+  if (id === 'cw_battle' || id === 'purple_battle') return p.command ? 'legions' : undefined;
+  if (isBattleChapter(id)) {
+    const at = chapterOf(id);
+    if (!at || !p.command || chapterBest(s, at[0], at[1]).p <= 0) return undefined;
+    return OPEN_FIELD.has(stageView(s, pe)?.look.ground ?? '') ? 'legions' : undefined; // walls and ships keep their scene
+  }
+  if (id === 'soldier_fight' || id === 'soldier_battle') return p.soldier ? 'ranks' : undefined;
+  if (id === 'staff_battle') return !p.staffPost ? undefined : pe.ctx.walls ? 'ranks' : 'cohorts';
+  return undefined;
+}
+/** months between two small fights that are played */
+const APART = 10;
+/** A fight that is not worth the playing: a small one soon after another, or a beaten people's last stand against an old hand. It is
+ *  settled, and told in one line. */
+export function foregone(s: GameState, pe: PendingEvent | undefined = s.pending[0]): boolean {
+  if (!pe) return false;
+  if (pe.eventId === 'battle_crisis') return !!pe.ctx.sure;
+  const k = battleKind(s, pe);
+  if (!k || k === 'legions' || (pe.ctx.hw && pe.ctx.ch) || (pe.eventId === 'staff_battle' && dayFor(s, pe.ctx))) return false;
+  return !pugnaNow(s) && absMonth(s) - (s.flags.pugnaAt ?? -1e9) < APART;
+}
+
+/** The battle on the field now, if it belongs to the scene that is asked. */
+export function pugnaNow(s: GameState): Pugna | undefined {
+  const g = s.pugna, pe = s.pending[0];
+  return g && pe && g.ev === pe.eventId && g.on === absMonth(s) && g.war === (pe.ctx.war === undefined ? undefined : String(pe.ctx.war)) ? g : undefined;
+}
+/** The places he may choose between, and his chance on each: only before a battle of his own choosing. */
+export function groundsNow(s: GameState): { id: Ground; name: string; p: number }[] {
+  const b = s.player.command?.battle;
+  if (s.pending[0]?.eventId !== 'battle' || !b || pugnaNow(s)) return [];
+  return b.grounds.map((g) => ({ id: g as Ground, name: GROUNDS[g as Ground].name, p: bestTactic(s, g as Ground)[1] }));
+}
+
+const STYLE: Record<FoeLook, Style> = { tribes: 'host', dacians: 'host', riders: 'riders', mailed: 'mailed', pikes: 'pikes', punic: 'punic', romans: 'romans', hillmen: 'hillmen', slaves: 'slaves' };
+const PLAY: Partial<Record<BattleGround, Setup['ground']>> = { plain: 'plain', desert: 'plain', hills: 'hills', pass: 'hills', river: 'river', marsh: 'river', forest: 'forest', lake: 'hills' };
+const LANDS: Partial<Record<BattleGround, Land[]>> = { lake: ['ford', 'ford', 'open', 'rise', 'crag'], pass: ['crag', 'open', 'open', 'open', 'rise'] };
+/** No day is so sure that it plays itself. */
+const SUREST = 0.88;
+
+/** Sets the field, or the rank, for the scene that is asked. */
+export function beginPugna(s: GameState, ground?: Ground): Pugna | undefined {
+  cleanPending(s);
+  const have = pugnaNow(s);
+  if (have) return have;
+  const pe = s.pending[0], kind = battleKind(s, pe);
+  if (!pe || !kind) return undefined;
+  const c = pe.ctx, pc = player(s), id = pe.eventId, b = s.player.command?.battle;
+  if (id === 'battle' && b) b.ground = ground && b.grounds.includes(ground) ? ground : b.grounds[bestGroundIndex(s)];
+  const look = stageView(s, pe)?.look, g: BattleGround = (b?.ground as Ground | undefined) ?? look?.ground ?? 'plain', foe = look?.foe ?? 'tribes', sky = look?.sky;
+  const out: Pugna = { ev: id, on: absMonth(s), ...(c.war !== undefined ? { war: String(c.war) } : {}), kind, look: { ground: g, foe, year: s.year, ...(look?.winter ? { winter: true } : {}), ...(look?.dry ? { dry: true } : {}) }, ...(b?.ground ? { ground: b.ground } : {}) };
+  if (kind === 'ranks') out.o = rankSetup(s, id, c);
+  else {
+    const weather = { ...(sky === 'sleet' || sky === 'storm' ? { wet: true } : {}), ...(sky === 'snow' || look?.dry || look?.winter ? { hard: true } : {}), ...(sky === 'fog' || sky === 'dust' || sky === 'night' ? { blind: true } : {}) };
+    const lands = LANDS[g], base = { style: STYLE[foe], ground: PLAY[g] ?? 'plain', eye: Math.max(stat(pc, 'martial'), stat(pc, 'intrigue')) >= 12, voice: clamp(5 + stat(pc, 'oratory') * 0.6, 6, 17), ...weather, ...(look?.elephants ? { beasts: true } : {}) };
+    if (kind === 'cohorts') out.a = newAcies(s, { ...base, p: staffOdds(s, 8), small: true });
+    else {
+      const legate = flankLegate(s), young = id === 'battle' || id === 'battle_deploy' ? priceMan(s) : undefined, at = chapterOf(id);
+      let p = 0.5, fate: 'lost' | undefined;
+      if (at) {
+        p = chapterBest(s, at[0], at[1]).p;
+        // what history lost stays lost as often as it did when it was a roll, and he is told so
+        if (HIST_BY_ID[at[0]].chapters.find((x) => x.id === at[1])?.history === 'lost') { if (rand(s) >= p) fate = 'lost'; else p = 0.75; }
+      } else if (id === 'cw_battle') p = cwBattleOdds(s, 'steady');
+      else if (id === 'purple_battle') p = Math.max(...(['aggressive', 'steady', 'cautious'] as Tactic[]).map((t) => battleOdds(s, t)));
+      else p = bestTactic(s, b?.ground as Ground | undefined)[1];
+      const lead = (x: Person | undefined) => (x ? shortName(x) : undefined);
+      if (young && young.id !== legate?.id) out.young = young.id;
+      if (legate) out.legate = legate.id;
+      out.a = newAcies(s, { ...base, p: Math.min(SUREST, p), ...(lands ? { lands } : {}), ...(fate ? { fate } : {}), horse: legate ? clamp(0.9 + stat(legate, 'martial') * 0.014, 0.9, 1.2) : 1, who: [undefined, out.young ? lead(young) : undefined, undefined, undefined, lead(legate)] });
+    }
+  }
+  s.pugna = out;
+  s.flags.pugnaAt = absMonth(s);
+  return out;
+}
+function rankSetup(s: GameState, id: string, c: Ctx): Ordo {
+  const sol = s.player.soldier, health = player(s).health, good = c.good !== undefined ? (Number(c.good) ? 0.6 : -0.6) : c.odds !== undefined ? Number(c.odds) / 50 - 1 : 0.1;
+  if (id === 'staff_battle' || !sol) return newOrdo(s, { sword: fx.checkChance(s, 'martial', 8), pull: 0.5, lead: staffOdds(s, 9), health, tide: good, wall: !!c.walls, names: ['your centurion', 'your trumpeter'] });
+  const first = comrade(s), tent = [first, ...sol.comrades.filter((x) => x !== first)].map(nickOf);
+  return newOrdo(s, { sword: forwardOdds(s), pull: comradeOdds(s), ...(sol.rank >= 3 ? { lead: leadOdds(s) } : {}), health, tide: good, wall: isWall(c), names: tent });
+}
+
+export const orderPugna = (s: GameState, orders: readonly Order[]): void => { const a = pugnaNow(s)?.a; if (a && !a.over) takeTurn(s, a, orders); };
+export const deedPugna = (s: GameState, d: Deed): void => { const o = pugnaNow(s)?.o; if (o && !o.over) doDeed(s, o, d); };
+export const pugnaOver = (g: Pugna): boolean => !!(g.a?.over ?? g.o?.over);
+
+/** How a battle ended, for the window: the engine's own words and figures are in `text`. */
+export interface PugnaEnd { title: string; won: 'won' | 'lost' | 'over'; text: string; counts: Count[] }
+/** One thing that is different after the day: `up` when it is good news. */
+export interface Count { label: string; value?: string; up?: boolean }
+type Books = { me: string; n: Record<string, number | undefined> };
+const books = (s: GameState, war?: string): Books => { const pc = s.people[s.playerId], w = s.world.wars.find((x) => x.id === war), so = s.player.soldier, cmd = s.player.command; return { me: s.playerId, n: { Denarii: s.player.money, Dignitas: pc.dignitas, Popularity: s.player.popularity, Health: pc.health, Stress: s.player.stress, Renown: so?.renown, 'Officers\' regard': so?.regard, Tentmates: so?.bond, 'Legion loyalty': cmd?.loyalty, 'The war': w?.progress, 'The enemy\'s strength': w?.enemyStrength } }; };
+const WORSE = new Set(['Stress', 'The enemy\'s strength']);
+/** What the day did, counted from the books themselves, with the few things that have a name: men, eagles, titles. */
+function countUp(s: GameState, before: Books, alive: Set<string>, traits: number, war: string | undefined, text: string): Count[] {
+  const now = books(s, war).n, out: Count[] = [];
+  if (s.playerId !== before.me || !s.people[before.me]?.alive) return [{ label: `${shortName(s.people[before.me])} is dead`, up: false }]; // the rest is the heir's business
+  const was = before.n;
+  for (const [label, n] of Object.entries(now)) { const d = n === undefined || was[label] === undefined ? 0 : Math.round(n - was[label]!); if (d) out.push({ label, value: `${d > 0 ? '+' : '−'}${Math.abs(d).toLocaleString('en-US')}`, up: d > 0 !== WORSE.has(label) }); }
+  if (was['The war'] !== undefined && now['The war'] === undefined) out.push({ label: 'The war is over', up: true });
+  const men = /lose (\d+) men in a hundred/.exec(text), eagle = /eagle of (.+?) is lost/.exec(text), titled = /valour the (.+?) takes the title (\w+)/.exec(text), back = /([A-Z][\w.]* (?:[A-Z]\w+ ?)+)(?:is alive|walks back)/.exec(text);
+  if (men) out.push({ label: 'Your legions lose', value: `${men[1]} in 100`, up: false });
+  if (/hail you "Imperator!"/.test(text)) out.push({ label: 'The legions hail you Imperator', up: true });
+  if (titled) out.push({ label: `The ${titled[1]} is now called ${titled[2]}`, up: true });
+  if (eagle) out.push({ label: `The eagle of ${eagle[1]} is lost`, up: false });
+  for (const id of alive) if (!s.people[id]?.alive && id !== s.playerId) out.push({ label: `${shortName(s.people[id])} is dead`, up: false });
+  if (back) out.push({ label: `${back[1].trim()} comes back alive`, up: true });
+  for (const x of s.people[s.playerId].traits.slice(traits)) if (TRAITS[x] && x !== 'imperator') out.push({ label: `You are now: ${TRAITS[x].name}` });
+  return out;
+}
+const living = (s: GameState): Set<string> => new Set(Object.values(s.people).filter((p) => p.alive).map((p) => p.id));
+/** The end of the play, written into his life. */
+export function endPugna(s: GameState): PugnaEnd | undefined {
+  const g = pugnaNow(s), pe = s.pending[0];
+  if (!g || !pugnaOver(g)) return undefined;
+  const title = EVENTS[pe.eventId].title(s, pe.ctx), o = g.o, a = g.a;
+  const war = String(pe.ctx.war ?? s.player.command?.war ?? ''), was = books(s, war), men = living(s), traits = s.people[s.playerId].traits.length;
+  const won = o ? (o.dead || o.over === 'driven' ? 'lost' : talkOf(o) >= 12 ? 'won' : 'over') : a!.over!;
+  const deed: EventOption = { label: 'Fought on the field.', effect: (st, c) => { delete st.pugna; return o ? endRank(st, pe.eventId, c, o) : g.kind === 'cohorts' ? endCohorts(st, a!) : endLegions(st, pe.eventId, c, g, a!); } };
+  const text = resolveEvent(s, deed);
+  delete s.pugna;
+  return { title, won, text, counts: countUp(s, was, men, traits, war, text) };
+}
+function endRank(s: GameState, id: string, c: Ctx, o: Ordo): string {
+  if (id !== 'staff_battle') {
+    const lost = o.gone.map((n) => s.player.soldier!.comrades.find((x) => nickOf(x) === n)).find(Boolean);
+    return fightPlayed(s, c, o, lost && !o.dead && chance(s, 0.6) ? lost : undefined);
+  }
+  if (o.dead) { playerDies(s, 'in the assault on an enemy wall'); return 'Your men carry you back on a shield.'; }
+  const t = talkOf(o);
+  return staffPlayed(s, t >= 34 ? 'turned' : t >= 8 ? 'held' : t >= -10 ? 'long' : 'thrown', o.hurt);
+}
+function endCohorts(s: GameState, a: Acies): string {
+  const how = a.over === 'won' ? (a.how === 'broke' || tide(a) > 0.62 ? 'turned' : 'held') : a.how === 'broke' ? 'thrown' : 'long';
+  return staffPlayed(s, how, a.hits ? randInt(s, 6, 12) : 0);
+}
+/** How he fought, in the words of the tactics: what is won and lost by a day goes by it. */
+export function tacticPlayed(a: Acies): Tactic {
+  const go = a.done.press + a.done.wheel, stay = a.done.hold + a.done.give;
+  return go > stay * 1.4 ? 'aggressive' : stay > go * 1.4 ? 'cautious' : 'steady';
+}
+function endLegions(s: GameState, id: string, c: Ctx, g: Pugna, a: Acies): string {
+  const won = a.over === 'won', t = tacticPlayed(a), up = alive(a.mine), saved = !won && up >= 3, parts: string[] = [];
+  const at = chapterOf(id), seen = a.rode ? LEAD.loyalty! : 0;
+  if (at) {
+    parts.push(chapterPlayed(s, c, at[0], at[1], chapterBest(s, at[0], at[1]).oi, won));
+    if (saved) parts.push('You bring the greater part of them off the field', fx.dignitas(s, 4));
+    const cmd = s.player.command;
+    if (cmd && (seen || saved)) { const n = seen + (saved ? 4 : 0); cmd.loyalty = clamp(cmd.loyalty + n, 0, 100); parts.push(`the legions' loyalty +${n}`); }
+  } else if (id === 'cw_battle') parts.push(cwFought(s, t, won, seen));
+  else if (id === 'purple_battle') parts.push(purpleFought(s, won));
+  else {
+    const spent = 1 - a.mine.reduce((n, b) => n + (b.up ? Math.min(100, b.str) : 30), 0) / (a.mine.length * 100);
+    const conduct: Conduct = { won, lossMult: clamp(0.4 + spent * 2, 0.5, 1.5), loyalty: seen, ...(a.reserve ? {} : { spent: RESERVE.spent, pursuit: RESERVE.pursuit }) };
+    const b = s.player.command!.battle!, n = flankCaptives(s);
+    b.tactic = t;
+    parts.push(decide(s, 0, '', conduct).text);
+    // a wing that has got behind them takes men alive
+    if (won && a.wheeled >= 2 && a.foe.filter((x) => !x.up).length >= 3) parts.push(`${n.toLocaleString('en-US')} of them are taken alive and sold (${fx.money(s, n * CAPTIVE_PRICE)})`);
+  }
+  const legate = g.legate ? s.people[g.legate] : undefined, young = g.young ? s.people[g.young] : undefined;
+  if (legate?.alive && !a.mine[4].up && !neededByHistory(s, legate) && chance(s, FLANK_FALL)) { killPerson(s, legate, ', killed with the horse on the right of the line'); parts.push(`${shortName(legate)} fell with his horsemen`); }
+  if (young?.alive) {
+    const by = a.seen.includes(1);
+    if (!a.mine[1].up) parts.push(priceDone(s, young.id, by && chance(s, 0.75) ? 'saved' : chance(s, 0.6) ? 'fell' : 'back'));
+    else if (by) parts.push(priceDone(s, young.id, 'saved'));
+  }
+  if (a.hits) {
+    if (chance(s, (won ? 0.04 : LEAD_DEATH) * a.hits)) { playerDies(s, 'of a wound taken at the head of his legions'); return fx.join(...parts, 'You do not live through the night'); }
+    parts.push('You are wounded', fx.health(s, -randInt(s, 8, 15)), fx.addTrait(s, 'scarred'));
+  } else if (a.rode && won) parts.push(fx.dignitas(s, LEAD_GLORY));
+  return fx.join(...parts);
+}
+
+/** The answer he would give without the field: the scenes are rolled as they were before there was a game. */
+export function plainAnswer(s: GameState, pe: PendingEvent): number {
+  const id = pe.eventId, ev = EVENTS[id], at = chapterOf(id);
+  const can = (i: number) => !!ev.options[i] && !ev.options[i].hidden?.(s, pe.ctx) && !ev.options[i].blocked?.(s, pe.ctx);
+  const want = id === 'battle' ? bestGroundIndex(s) : id === 'battle_deploy' ? bestTacticIndex(s) : at ? chapterBest(s, at[0], at[1]).oi
+    : id === 'soldier_fight' || id === 'soldier_battle' ? ({ hold: 0, forward: 1, comrade: 2, lead: 3 } as const)[stanceKind(s)]
+      : id === 'staff_battle' || id === 'cw_battle' ? 1 : id === 'purple_battle' ? (['aggressive', 'steady', 'cautious'] as Tactic[]).map((t, i) => [battleOdds(s, t), i]).sort((x, y) => y[0] - x[0])[0][1] : 0;
+  return can(want) ? want : Math.max(0, ev.options.findIndex((_o, i) => can(i)));
+}
+/** "Settle it quickly": the whole battle at once, by the old dice. */
+export function settlePugna(s: GameState): PugnaEnd | undefined {
+  cleanPending(s);
+  const pe = s.pending[0];
+  if (!pe) return undefined;
+  delete s.pugna;
+  const title = EVENTS[pe.eventId].title(s, pe.ctx), before = { won: s.stats.battlesWon, cw: s.flags.cwProgress ?? 0, chapter: '' }, at = chapterOf(pe.eventId);
+  const war = String(pe.ctx.war ?? s.player.command?.war ?? ''), was = books(s, war), men = living(s), traits = s.people[s.playerId].traits.length;
+  let text = resolveEvent(s, plainAnswer(s, pe)), all = text;
+  for (let k = 0; k < 4 && !s.gameOver && /^battle(_deploy|_crisis|_price)?$/.test(pe.eventId) && /^battle_(deploy|crisis|price)$/.test(s.pending[0]?.eventId ?? ''); k++) { text = resolveEvent(s, plainAnswer(s, s.pending[0])); all += ` ${text}`; }
+  const won = /^battle/.test(pe.eventId) ? s.stats.battlesWon > before.won : pe.eventId === 'cw_battle' ? (s.flags.cwProgress ?? 0) > before.cw : pe.eventId === 'purple_battle' ? s.princepsId === s.playerId : at ? s.sflags[`hwc_${at[0]}_${at[1]}`] === 'won' : undefined;
+  return { title, won: won === undefined ? 'over' : won ? 'won' : 'lost', text, counts: countUp(s, was, men, traits, war, all) };
+}

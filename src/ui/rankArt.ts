@@ -1,0 +1,69 @@
+// The battle from the ground (R719): the man in his rank with a comrade on either side, three of the enemy in front of them,
+// and the great battle behind, which goes its own way. The country is the stage's own (ui/stageBattle.ts), the men are the
+// stage's figures. ui/fieldGame.tsx lays what can be done over it.
+import type { Ordo } from '../engine/ordo';
+import type { StageView } from '../engine/stage';
+import * as F from './stageFigures';
+import { country, frontAt, posed } from './stageBattle';
+import { Cast } from './stageKit';
+import { DEFS, fill, line, n, series } from './titleScene';
+
+export const RANK = { W: 1600, H: 620, core: [545, 176, 510, 444] as [number, number, number, number] };
+/** where they stand: the left-hand man is the one further off */
+const ROW = [{ y: 416, k: 1.02, us: 722, them: 872 }, { y: 506, k: 1.28, us: 704, them: 894 }, { y: 606, k: 1.56, us: 682, them: 922 }];
+export const spot = (o: Ordo, what: 'left' | 'me' | 'right' | number): { x: number; y: number; k: number } => {
+  const r = typeof what === 'number' ? ROW[what] : ROW[what === 'left' ? 0 : what === 'me' ? 1 : 2];
+  return { x: (typeof what === 'number' ? r.them : r.us) + o.line * 16, y: r.y, k: r.k };
+};
+export const STANDARD_AT = { x: 610, y: 470 };
+
+/** The country and the two armies far off: drawn once, and the armies move when the day does. */
+export function rankBack(v: StageView, key: string): string {
+  const l = v.look, c = new Cast(`${key}b`, v.me), r = series(41), land = country(l, r, c), us = F.romansOf(l.age, l.year), them = F.foesOf(l.foe, l.age, l.year, l.folk);
+  const file = (foe: boolean): string => { let o = ''; for (const [y, k, gap] of [[318, 0.36, 17], [338, 0.44, 21]] as const) for (let i = 25; i >= 0; i--) { const m = foe ? them : us, p = i % Math.min(3, m.length), x = (foe ? 1 : -1) * (12 + i * gap); if (!foe && i % 9 === 4) o += c.put('std', F.standard, x, y - 10, k); o += c.put(`${foe ? 'f' : 'u'}${p}`, () => F.warrior(i > 6 ? posed(m[p], 'wait') : m[p]), x, y + (r() - 0.5) * 5, k, foe); } return o; };
+  const walls = l.ground === 'walls' || l.ground === 'rampart' || l.ground === 'sea';
+  const armies = walls ? '' : `<g class="fg-far">${file(false)}${file(true)}</g>`;
+  return `<svg class="st-plate" viewBox="0 0 1600 620" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">${DEFS}${c.defs()}${land}${armies}</svg>`;
+}
+export const farShift = (tide: number): number => frontAt(0.5 + tide * 0.32);
+
+const lean = (x: number, y: number, a: number, body: string): string => (a ? `<g transform="rotate(${a} ${n(x)} ${n(y)})">${body}</g>` : body);
+/** The six men, as they stand now. */
+export function rankFront(v: StageView, o: Ordo, key: string): string {
+  const l = v.look, c = new Cast(`${key}f`, v.me), us = F.romansOf(l.age, l.year), them = F.foesOf(l.foe, l.age, l.year, l.folk), chief = o.lead !== undefined, foot = them.filter((x) => x.arm !== 'pike');
+  const cast = foot.length ? foot : them;
+  let out = '';
+  const mate = (k: 'left' | 'right'): string => {
+    const p = spot(o, k), m = o[k], i = k === 'left' ? 1 : 2, hit = o.blows.some((b) => b.on === k && b.hit);
+    if (m.hp <= 0) return c.put('usdown', () => F.fallen(us[0].tunic ?? 'red', us[0].shield, 'red'), p.x - 10, p.y, p.k, true);
+    return lean(p.x, p.y, m.hp === 1 ? -9 : 0, `<g${hit ? ' class="fg-hit"' : ''}>${c.put(`u${i}${m.hp}`, () => F.warrior({ ...us[i % us.length], arm: m.hp === 1 ? 'none' : 'sword' }), p.x, p.y, p.k)}</g>`);
+  };
+  const foe = (i: number): string => {
+    const f = o.foes[i], p = spot(o, i), look = cast[i % cast.length], hit = o.blows.some((b) => b.on === i && b.hit);
+    if (f.hp <= 0) return c.put(`fdown${i}`, () => F.fallen(look.tunic ?? 'toga2', look.shield, look.paint), p.x + 22, p.y, p.k);
+    const pose = f.look === 'raise' ? { ...look, arm: look.arm === 'spear' || look.arm === 'throw' ? 'throw' as const : 'sword' as const, stride: 1.3 } : f.look === 'open' ? { ...look, shield: 'none' as const, arm: 'none' as const, stride: 0.7 } : { ...look, stride: 0.6 };
+    return lean(p.x, p.y, f.look === 'raise' ? -7 : f.look === 'open' ? 10 : 0, `<g${hit ? ' class="fg-hit"' : ''}>${c.put(`f${i}${f.look}`, () => F.warrior(pose), p.x, p.y, p.k, true)}${f.hp === 1 ? line(`M ${n(p.x - 6 * p.k)} ${n(p.y - 62 * p.k)} l ${n(5 * p.k)} ${n(16 * p.k)}`, 3.4 * p.k, 1, 'red') : ''}</g>`);
+  };
+  const me = (): string => {
+    const p = spot(o, 'me'), look: F.Look = { ...us[0], ...(chief ? { cloak: 'red', helm: us[0].helm === 'ridge' ? 'ridge' : 'crested', plume: 'red' } : {}), ...(o.shield <= 0 ? { shield: 'none' as const } : {}) };
+    const body = `${o.standard === 'mine' ? c.put('std', F.standard, p.x - 16 * p.k, p.y - 10, p.k * 0.86) : ''}${c.mine(`rank${o.shield > 0 ? 1 : 0}`, (own) => F.warrior({ ...look, ...own }), p.x, p.y, p.k)}`;
+    return lean(p.x, p.y, o.over === 'dead' ? -70 : 0, `<g${o.blows.some((b) => b.on === 'me' && b.hit) ? ' class="fg-hit"' : ''}>${body}</g>`);
+  };
+  if (o.standard === 'up') out += c.put('std', F.standard, STANDARD_AT.x, STANDARD_AT.y, 1.1) + c.put('bearer', () => F.warrior({ ...us[0], arm: 'none', stride: 0.4 }), STANDARD_AT.x + 6, STANDARD_AT.y, 1.1);
+  if (o.standard === 'down') out += `<g transform="rotate(74 ${STANDARD_AT.x} ${STANDARD_AT.y})">${c.put('std', F.standard, STANDARD_AT.x, STANDARD_AT.y, 1.1)}</g>` + c.put('usdown', () => F.fallen(us[0].tunic ?? 'red', us[0].shield, 'red'), STANDARD_AT.x - 26, STANDARD_AT.y + 6, 1.05);
+  // the second rank, close behind, and paler: nothing is asked of them
+  out += '<g opacity=".5">';
+  for (const [x, y, k, i] of [[560, 420, 1, 1], [530, 512, 1.24, 2], [492, 612, 1.5, 0]] as const) out += c.put(`w${i}`, () => F.warrior(posed(us[i % us.length], 'wait')), x + o.line * 14, y, k);
+  for (const [x, y, k, i] of [[1016, 420, 1, 1], [1056, 512, 1.24, 2], [1104, 612, 1.5, 0]] as const) out += c.put(`g${i}`, () => F.warrior(posed(cast[(i + 1) % cast.length], 'wait')), x + o.line * 14 + (o.gap ? 34 : 0), y, k, true);
+  out += '</g>';
+  // far to near, so that each stands before the one behind him
+  out += foe(0) + mate('left') + foe(1) + me() + foe(2) + mate('right');
+  // whom they have their arms up for
+  o.foes.forEach((f, i) => {
+    if (f.look !== 'raise' || !f.at || f.hp <= 0 || o.over) return;
+    const a = spot(o, i), b = spot(o, f.at), x0 = a.x - 26 * a.k, y0 = a.y - 100 * a.k, x1 = b.x + 24 * b.k, y1 = b.y - 78 * b.k, mx = (x0 + x1) / 2, my = Math.min(y0, y1) - 26, dx = x1 - mx, dy = y1 - my, q = Math.hypot(dx, dy) || 1, u = dx / q, w = dy / q;
+    const shaft = `M ${n(x0)} ${n(y0)} Q ${n(mx)} ${n(my)} ${n(x1 - u * 12)} ${n(y1 - w * 12)}`, head = `M ${n(x1)} ${n(y1)} L ${n(x1 - u * 20 - w * 11)} ${n(y1 - w * 20 + u * 11)} L ${n(x1 - u * 20 + w * 11)} ${n(y1 - w * 20 - u * 11)} Z`;
+    out += line(shaft, 9, 0.9, 'marble') + line(shaft, 5, 1, 'red') + fill(head, 'red', ' stroke="var(--ts-marble)" stroke-width="2"');
+  });
+  return `<svg class="st-plate" viewBox="0 0 1600 620" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">${c.defs()}${out}</svg>`;
+}

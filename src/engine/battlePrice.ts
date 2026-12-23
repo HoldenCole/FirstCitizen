@@ -42,6 +42,20 @@ function youngMan(s: GameState): Person | undefined {
   const young = Object.values(s.people).filter((p) => ok(p) && p.familyId !== s.playerFamilyId && !p.senator);
   return young.length ? pick(s, young) : staff[0];
 }
+/** The young man who is given the left of the line on a day that is played (engine/pugna.ts), and what became of him there: the
+ *  same man, the same interval between two of them, and the same letter afterwards. */
+export function priceMan(s: GameState): Person | undefined { return absMonth(s) < (s.flags.priceNext ?? -1e9) ? undefined : youngMan(s); }
+export function priceDone(s: GameState, id: string, how: 'fell' | 'saved' | 'back'): string {
+  const p = his(s, id), e = p && elder(s, p);
+  if (!p || !e) return '';
+  const c: Ctx = { p: p.id, e: e.id }, name = shortName(p);
+  s.flags.priceNext = absMonth(s) + 9; s.sflags.priceMan = p.id;
+  if (how === 'fell') { falls(s, c, ', killed holding the left of the line'); return `${name} is dead`; }
+  after(s, c, how);
+  if (how === 'back') { addOpinion(p, -15, 'You left him in the ring'); return `${name} came off without your help. (His opinion −15)`; }
+  addOpinion(p, 30, 'You did not leave him there'); addRelation(s, p.familyId, 10);
+  return `${name} is alive. (His opinion +30; his house +10)`;
+}
 /** At the crisis of a day already won: the scene of its price, if there is a man to pay it. True if it was queued. */
 export function queuePrice(s: GameState): boolean {
   if (absMonth(s) < (s.flags.priceNext ?? -1e9) || !chance(s, 0.7)) return false; // never two days running

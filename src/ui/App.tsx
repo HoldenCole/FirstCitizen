@@ -35,6 +35,7 @@ import { Gods } from './gods';
 import { Family, Help, People, Republic } from './family';
 import { HouseEnd } from './houseEnd';
 import { onStage, StageWindow } from './stage';
+import { FieldWindow, onField } from './fieldGame';
 import { Decisions, newDecisions } from './decisions';
 import { TooltipLayer } from './floating';
 import { CheatMenu } from './cheats';
@@ -131,8 +132,9 @@ function GameScreen({ s }: { s: GameState }) {
   const [menu, setMenu] = useState(false);
   cleanPending(s);
   const staged = onStage(s); // a big moment takes the whole window (ui/stage.tsx)
+  const field = !staged && onField(s); // ...and a battle is played there (ui/fieldGame.tsx)
   const told = !!st.lastResult && !(staged && st.stageSaid) && !s.gameOver;
-  const pending = staged ? undefined : s.pending[0];
+  const pending = staged || field ? undefined : s.pending[0];
   // on a phone the row of pages runs off the screen: it follows the page, however that was opened
   useEffect(() => { if (innerWidth < 721) document.querySelector<HTMLElement>('.nav .active')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }, [st.tab]);
   // with actions left, the first click asks (on the button itself) and the second ends the month
@@ -252,8 +254,9 @@ function GameScreen({ s }: { s: GameState }) {
       {!st.personId && st.mapView && !s.gameOver && <MapWindow s={s} v={st.mapView} />}
       {/* what came of the last answer is read before the next question is put */}
       {staged && !told && <StageWindow s={s} />}
+      {field && !told && <FieldWindow s={s} />}
       {(told ? st.lastResult?.scene : pending) && !s.gameOver && <EventWindow s={s} told={told ? st.lastResult : undefined} />}
-      {!pending && !staged && !told && st.personId && !s.gameOver && <CharacterWindow s={s} id={st.personId} />}
+      {!pending && !staged && !field && !told && st.personId && !s.gameOver && <CharacterWindow s={s} id={st.personId} />}
       {menu && <GameMenu s={s} onClose={() => setMenu(false)} />}
       {told && st.lastResult && !st.lastResult.scene && (
         <Modal onClose={() => st.readResult()}>
@@ -262,7 +265,7 @@ function GameScreen({ s }: { s: GameState }) {
           <Continue />
         </Modal>
       )}
-      {s.gameOver && !staged && <HouseEnd s={s} />}
+      {s.gameOver && !staged && !field && <HouseEnd s={s} />}
       <MonthTurn />
       <Tutorial s={s} />
     </div>

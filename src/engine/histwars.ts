@@ -702,6 +702,38 @@ const chapterEvents: Record<string, EventDef> = {};
 const chapterCheck = (s: GameState, hw: string, ch: string, k: Parameters<typeof fx.checkChance>[1], diff: number): number =>
   clamp(fx.checkChance(s, k, diff) + counselShift(s, hw, ch), 0.05, 0.95);
 
+/** What a chapter's day comes to for the man who commanded in it, won or lost by the answer `oi`. */
+export function chapterPlayed(s: GameState, c: Record<string, string | number>, hw: string, chId: string, oi: number, good: boolean): string {
+  const ch = HIST_BY_ID[hw].chapters.find((x) => x.id === chId)!, endsLost = !!ch.final && lostInHistory(hw);
+  const war = s.world.wars.find((x) => x.id === c.war)!;
+  const shown = asFought(s, hw, ch), o = shown.choices[oi];
+  const parts: string[] = [good ? o.good : o.bad];
+  if (o.money) parts.push(fx.money(s, o.money));
+  if (o.money && o.stat === 'intrigue' && !good) s.player.bribeRisk += 20;
+  parts.push(fx.dignitas(s, good ? (ch.final ? 10 : 4) : -4));
+  if (good && ch.swing[1] <= -20) parts.push(fx.decorate(s, 'graminea', `when the army he led was saved from disaster (${shown.title})`));
+  const before = player(s).dignitas, w0 = war.progress;
+  applyChapter(s, war, ch, good, shortName(player(s)));
+  const dw = Math.round(war.progress - w0);
+  if (!ch.final && dw) parts.push(`war progress ${sgn(dw)}`);
+  if (endsLost && !good) {
+    const fell = Math.round(before - player(s).dignitas);
+    parts.push(fell > 0 ? `The war is lost with the battle: ${sgn(-fell)} Dignitas` : 'The war is lost with the battle');
+  }
+  const cmd = s.player.command;
+  if (cmd) {
+    const l0 = cmd.loyalty;
+    cmd.loyalty = clamp(l0 + (good ? 4 : -4), 0, 100);
+    if (Math.round(cmd.loyalty - l0)) parts.push(`the legions' loyalty ${sgn(Math.round(cmd.loyalty - l0))}`);
+  }
+  return fx.join(...parts);
+}
+/** The answer with the best chance, and the chance (the one played for when the day is fought on the field). A bribe is no way to fight. */
+export function chapterBest(s: GameState, hw: string, chId: string): { oi: number; p: number } {
+  const ch = HIST_BY_ID[hw].chapters.find((x) => x.id === chId)!;
+  return asFought(s, hw, ch).choices.map((o, oi) => ({ oi, p: o.money ? -1 : chapterCheck(s, hw, chId, o.stat, o.diff) })).sort((a, b) => b.p - a.p)[0];
+}
+
 for (const def of HIST_WARS) {
   for (const ch of def.chapters) {
     const id = `hwc_${def.id}_${ch.id}`;
@@ -728,31 +760,7 @@ for (const def of HIST_WARS) {
           const from = counsel ? ` (${counsel > 0 ? '+' : '−'}${Math.abs(Math.round(counsel * 100))}% from a king's counsel)` : '';
           return `${money}${STAT_NAMES[o.stat]} check ${pct(chapterCheck(s, def.id, ch.id, o.stat, o.diff))}${from}: ${win}, loyalty +4; otherwise dignitas −4${lose}, loyalty −4${o.money && o.stat === 'intrigue' ? ', bribery risk +20' : ''}`;
         },
-        effect: (s: GameState, c) => {
-          const war = s.world.wars.find((x) => x.id === c.war)!;
-          const shown = cur(s), o = shown.choices[oi];
-          const good = fx.roll(s, chapterCheck(s, def.id, ch.id, o.stat, o.diff));
-          const parts: string[] = [good ? o.good : o.bad];
-          if (o.money) parts.push(fx.money(s, o.money));
-          if (o.money && o.stat === 'intrigue' && !good) s.player.bribeRisk += 20;
-          parts.push(fx.dignitas(s, good ? (ch.final ? 10 : 4) : -4));
-          if (good && ch.swing[1] <= -20) parts.push(fx.decorate(s, 'graminea', `when the army he led was saved from disaster (${shown.title})`));
-          const before = player(s).dignitas, w0 = war.progress;
-          applyChapter(s, war, ch, good, shortName(player(s)));
-          const dw = Math.round(war.progress - w0);
-          if (!ch.final && dw) parts.push(`war progress ${sgn(dw)}`);
-          if (endsLost && !good) {
-            const fell = Math.round(before - player(s).dignitas);
-            parts.push(fell > 0 ? `The war is lost with the battle: ${sgn(-fell)} Dignitas` : 'The war is lost with the battle');
-          }
-          const cmd = s.player.command;
-          if (cmd) {
-            const l0 = cmd.loyalty;
-            cmd.loyalty = clamp(l0 + (good ? 4 : -4), 0, 100);
-            if (Math.round(cmd.loyalty - l0)) parts.push(`the legions' loyalty ${sgn(Math.round(cmd.loyalty - l0))}`);
-          }
-          return fx.join(...parts);
-        },
+        effect: (s: GameState, c) => { const o = cur(s).choices[oi]; return chapterPlayed(s, c, def.id, ch.id, oi, fx.roll(s, chapterCheck(s, def.id, ch.id, o.stat, o.diff))); },
       })),
     };
   }

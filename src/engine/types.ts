@@ -815,6 +815,8 @@ export interface ForeignWar {
 }
 
 export interface GameState {
+  /** the battle that is being played on the field, between one turn and the next (engine/pugna.ts) */
+  pugna?: import('./pugna').Pugna;
   version: number;
   seed: number;
   rng: number;

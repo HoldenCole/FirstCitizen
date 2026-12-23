@@ -130,11 +130,11 @@ function groundOpening(o: number, foe: string, prov: string, legions: number, lo
   }
 }
 
-const bestTactic = (s: GameState, g?: Ground): [Tactic, number] =>
+export const bestTactic = (s: GameState, g?: Ground): [Tactic, number] =>
   TACTIC_IDS.map((t) => [t, battleOdds(s, t, g)] as [Tactic, number]).reduce((a, b) => (b[1] > a[1] ? b : a));
 
 /** The legate who could take the flank march: your best soldier on the staff. */
-function flankLegate(s: GameState) {
+export function flankLegate(s: GameState) {
   const all = (s.player.command?.staff ?? []).map((id) => s.people[id]).filter((p) => p?.alive);
   // a legate promised the chance to redeem himself (engine/legates.ts) takes the flank
   return all.find((p) => p!.id === s.sflags.legateRedeem) ?? all.sort((a, b) => stat(b!, 'martial') - stat(a!, 'martial'))[0];
@@ -171,7 +171,7 @@ export const FLANK_CAPTIVES = 2_000;
 /** denarii a head at the camp gate: the glut price of urbsCapta.ts PRICE (not imported: that module's imports reach back to the
  *  actions, which load this one) */
 export const CAPTIVE_PRICE = 4;
-const flankCaptives = (s: GameState) => FLANK_CAPTIVES * (warOf(s)?.severity ?? 1);
+export const flankCaptives = (s: GameState) => FLANK_CAPTIVES * (warOf(s)?.severity ?? 1);
 /** The line holds and does not pursue: half the dead, but the beaten enemy gets away, and half the glory with him. */
 export const DRILL: Conduct = { lossMult: 0.5, pursuit: -6, gloryMult: 0.5 };
 
@@ -405,7 +405,7 @@ function officerFor(s: GameState): string {
 }
 
 /** The verdict of the field, with a line for how it ended. */
-function decide(s: GameState, extra: number, line: string, conduct: Conduct = {}): { won: boolean; text: string } {
+export function decide(s: GameState, extra: number, line: string, conduct: Conduct = {}): { won: boolean; text: string } {
   const b = bat(s)!;
   const n = names(s, {});
   const r = fightBattle(s, b.tactic as Tactic, extra, conduct);

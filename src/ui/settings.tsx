@@ -107,6 +107,14 @@ export function SettingsWindow({ onClose }: { onClose: () => void }) {
           </tr>
       </tbody></table>
 
+      <h3>Battles</h3>
+      <table class="set-table"><tbody>
+          <tr>
+            <th>A battle you are in<div class="small muted">Play it on the field, or leave it to the dice.</div></th>
+            <td><Seg value={p.battles} opts={[{ v: 'play', label: 'Play it' }, { v: 'settle', label: 'Settle it at once' }]} onPick={(v) => set({ battles: v })} /></td>
+          </tr>
+      </tbody></table>
+
       <h3>What you are told, and how</h3>
       <div class="set-presets">
         {PRESETS.map((x) => (

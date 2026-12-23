@@ -1,0 +1,239 @@
+// The battle as it is played (R719): the general's field from a height, or the rank from the ground. The rules are the
+// engine's (acies.ts, ordo.ts); this draws them, shows what the enemy is about to do and what each order is likely to cost,
+// and takes the answers. Everything that can be done is a button: mouse, touch, keys and controller work the same ones.
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
+import type { GameState } from '../engine/types';
+import { EVENTS } from '../engine/events';
+import { rulerWords } from '../engine/rulerWords';
+import { stageView } from '../engine/stage';
+import { cap, foresee, FRESH, giveOrder, laneName, ordersFor, ordersLeft, seesPlan, tide, voiceAt, type Acies, type Beat, type FoeAct, type Order, type Style } from '../engine/acies';
+import { chanceOf, deathOf, deeds, hurtOf, type Deed, type Ordo } from '../engine/ordo';
+import { battleKind, beginPugna, deedPugna, endPugna, foregone, groundsNow, orderPugna, pugnaNow, pugnaOver, settlePugna, type Pugna, type PugnaEnd } from '../engine/pugna';
+import type { Ground } from '../data/warfare';
+import { Modal } from './common';
+import { Facts } from './factList';
+import type { Fact } from './facts';
+import { blowArt, bodyArt, generalArt, landArt, ourArt, planOf, theirArt } from './fieldArt';
+import { farShift, RANK, rankBack, rankFront, spot, STANDARD_AT } from './rankArt';
+import { typing } from './keys';
+import { play } from './sound';
+import { store } from './store';
+import { withMe } from './stageMe';
+
+/** A battle that is over, until it is read. */
+export interface FieldEnd extends PugnaEnd { game: GameState; art?: string; cls?: string }
+/** Whether the window belongs to a battle: one to be played, one that settles itself, or the end of one. */
+export function onField(s: GameState): boolean {
+  if (store.fieldEnd && store.fieldEnd.game !== s) store.fieldEnd = undefined;
+  if (store.fieldEnd) return true;
+  return !s.gameOver && (!!battleKind(s) || foregone(s));
+}
+
+const pct = (p: number): string => `${Math.round(p * 100)}%`;
+/** The sheet, laid so that what matters on it fills the window; the buttons over it are placed in its own measure. */
+function Board({ w, h, core, art, children, label }: { w: number; h: number; core: [number, number, number, number]; art: ComponentChildren; children: ComponentChildren; label: string }) {
+  const box = useRef<HTMLDivElement>(null), [at, setAt] = useState({ k: 0, x: 0, y: 0 });
+  useLayoutEffect(() => {
+    const el = box.current; if (!el) return;
+    const lay = () => { const k = Math.min(el.clientWidth / core[2], el.clientHeight / core[3]), fit = (view: number, full: number, mid: number) => (full <= view ? (view - full) / 2 : Math.min(0, Math.max(view - full, view / 2 - mid))); setAt({ k, x: fit(el.clientWidth, w * k, (core[0] + core[2] / 2) * k), y: fit(el.clientHeight, h * k, (core[1] + core[3] / 2) * k) }); };
+    lay();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(lay); ro.observe(el); return () => ro.disconnect();
+  }, [w, h, core.join()]);
+  return <div class="fg-board" ref={box} role="group" aria-label={label}><div class="fg-sheet" style={{ width: `${w * at.k}px`, height: `${h * at.k}px`, left: `${at.x}px`, top: `${at.y}px`, '--k': String(at.k) }}>{at.k > 0 && <>{art}{children}</>}</div></div>;
+}
+const place = (x: number, y: number, W: number, H: number) => ({ left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%` });
+const useTall = (): boolean => { const q = '(max-aspect-ratio: 1/1)', [t, set] = useState(() => matchMedia(q).matches); useEffect(() => { const m = matchMedia(q), f = () => set(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []); return t; };
+
+const FOE_DOES: Record<FoeAct, string> = { stand: '', press: 'coming on', charge: 'charging', feign: 'drawing back', shoot: 'shooting', flank: 'riding round', rest: 'drawing back', beasts: 'elephants', close: 'closing in' };
+const foeWord = (a: Acies, i: number): string => (!a.foe[i].up ? '' : !seesPlan(a, i) ? 'dust' : a.eye && a.plan[i].act === 'feign' ? 'a trick' : a.eye && a.plan[i].act === 'rest' ? 'out of breath' : FOE_DOES[a.plan[i].act]);
+const WAY: Record<Style, string> = {
+  punic: 'They want you to press the middle.', host: 'They charge with all they have, and tire.', riders: 'They will not close until you are tired.', mailed: 'They shoot. Every third turn the lances come.',
+  pikes: 'Take the pikes in the side, or on broken ground.', hillmen: 'They run, and hope that you will follow.', romans: 'They fight as you do.', slaves: 'They charge, and they do not run.',
+};
+const SHORT5 = ['Horse', 'Left', 'Middle', 'Right', 'Horse'], SHORT3 = ['Left', 'Middle', 'Right'];
+const myWord = (a: Acies, i: number): string => { const b = a.mine[i]; return !b.up ? 'broken' : b.nerve < 32 ? 'wavering' : b.tired > 62 ? 'spent' : b.tired > 36 ? 'tiring' : ''; };
+const verbOf = (a: Acies, o: Order): string => o.act === 'hold' ? 'Hold' : o.act === 'press' ? 'Press' : o.act === 'give' ? 'Give ground' : o.act === 'wheel' ? (o.to! < o.lane ? 'Wheel left' : 'Wheel right') : o.act === 'reserve' ? (a.mine[o.lane].up ? 'Send the reserve' : 'Fill the hole') : 'Ride there yourself';
+/** how it stands, when nothing has broken */
+const standing = (a: Acies): string => { const t = tide(a); return t > 0.6 ? 'You have the better of it.' : t > 0.53 ? 'You are a little ahead.' : t >= 0.47 ? 'It is even.' : t >= 0.4 ? 'They are a little ahead.' : 'They have the better of it.'; };
+const same = (x: Order, y: Order): boolean => x.lane === y.lane && x.act === y.act && x.to === y.to;
+
+function costOf(a: Acies, given: Order[], o: Order): { them: string; you: string } {
+  const x = foresee(a, given, o);
+  if (o.act === 'reserve') return { them: `+${FRESH.str} men, +${FRESH.nerve} heart`, you: 'once a day' };
+  if (o.act === 'ride') return { them: `heart +${Math.round(voiceAt(a, o.lane))}`, you: `you are hit ${pct(x.danger)}` };
+  return { them: `they −${x.foe}`, you: `you −${x.mine}` };
+}
+
+function Field({ s, g, done }: { s: GameState; g: Pugna; done: () => void }) {
+  const a = g.a!, tall = useTall(), p = useMemo(() => planOf(a.mine.length, tall), [a.mine.length, tall]);
+  const [pick, setPick] = useState(Math.floor(a.mine.length / 2)), [given, setGiven] = useState<Order[]>([]), [beat, setBeat] = useState<{ b: Beat; n: number } | undefined>(undefined);
+  const land = useMemo(() => landArt(p, a.land, g.look), [p, g]);
+  const left = ordersLeft(a, given), can = ordersFor(a, pick), sees = (i: number) => seesPlan(a, i), home = p.W / 2 + (tall ? 120 : 170);
+  const give = (o: Order) => { if (a.over) return; setGiven(given.some((x) => same(x, o)) ? given.filter((x) => !same(x, o)) : giveOrder(a, given, o)); play('click'); };
+  const sound = () => { if (a.over) { done(); return; } orderPugna(s, given); setGiven([]); setBeat({ b: a.last!, n: a.turn + (a.over ? 1 : 0) }); play(a.over ? (a.over === 'won' ? 'victory' : 'defeat') : 'battle'); store.commit(); };
+  const act = useRef({ give, sound, can, pick }); act.current = { give, sound, can, pick };
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (typing(e) || e.repeat || document.querySelectorAll('.modal').length > 1) return;
+      const c = act.current;
+      if (/^[1-9]$/.test(e.key) && c.can[Number(e.key) - 1]) { e.preventDefault(); c.give(c.can[Number(e.key) - 1]); } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); const to = Math.max(0, Math.min(a.mine.length - 1, c.pick + (e.key === 'ArrowLeft' ? -1 : 1))); setPick(to); box.current?.querySelector<HTMLElement>(`[data-lane="${to}"]`)?.focus({ preventScroll: true }); } else if (e.key === 'Enter' && !(e.target as HTMLElement | null)?.closest?.('button')) { e.preventDefault(); c.sound(); }
+    };
+    document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key);
+  }, [a]);
+  const box = useRef<HTMLDivElement>(null);
+  const y = (i: number, foe: boolean) => (foe ? p.fy + a.foe[i].pos * p.step : p.my - a.mine[i].pos * p.step);
+  /** a click on one of theirs is an order to the body that is chosen */
+  const at = (i: number) => { const o = i === pick ? can.find((x) => x.act === 'press') : can.find((x) => x.act === 'wheel' && x.to === i) ?? ordersFor(a, i).find((x) => x.act === 'press'); if (o) { setPick(o.lane); give(o); } };
+  const art = (
+    <svg class="fg-svg" viewBox={`0 0 ${p.W} ${p.H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+      <g dangerouslySetInnerHTML={{ __html: land }} />
+      {a.foeReserve && <g transform={`translate(${p.W / 2} ${p.sy}) scale(.8)`} dangerouslySetInnerHTML={{ __html: bodyArt(p, { str: 90, nerve: 100, tired: 0, pos: 0, up: true, q: 1 }, 7, true, g.look, true) }} />}
+      {a.reserve && <g transform={`translate(${p.W / 2} ${p.ry})`} dangerouslySetInnerHTML={{ __html: bodyArt(p, { str: 100, nerve: 100, tired: 0, pos: 0, up: true, q: 1 }, 8, false, g.look, true) }} />}
+      {a.foe.map((b, i) => <g class="fg-body" key={`f${i}`} style={{ transform: `translate(${p.cx(i, true)}px, ${y(i, true)}px)` }} dangerouslySetInnerHTML={{ __html: bodyArt(p, b, i, true, g.look) }} />)}
+      {a.mine.map((b, i) => <g class="fg-body" key={`m${i}`} style={{ transform: `translate(${p.cx(i)}px, ${y(i, false)}px)` }} dangerouslySetInnerHTML={{ __html: bodyArt(p, b, i, false, g.look) }} />)}
+      <g dangerouslySetInnerHTML={{ __html: a.over ? '' : theirArt(p, a, sees) + ourArt(p, a, given, home) }} />
+      <g class="fg-body" style={{ transform: a.lead >= 0 ? `translate(${p.cx(a.lead) + p.bw * 0.3}px, ${y(a.lead, false) + p.bh / 2 + 6}px)` : `translate(${home}px, ${p.ry}px)` }} dangerouslySetInnerHTML={{ __html: generalArt() }} />
+      {beat && <g class="fg-blows" key={beat.n} dangerouslySetInnerHTML={{ __html: beat.b.mine.map((k, i) => blowArt(p.cx(i), y(i, false) + 8, k, false)).join('') + beat.b.foe.map((k, i) => blowArt(p.cx(i, true), y(i, true) + 8, k, true)).join('') }} />}
+    </svg>
+  );
+  const says = beat?.b.says ?? [], first = !beat, names = a.mine.length === 3 ? SHORT3 : SHORT5;
+  const hit = (i: number, foe: boolean) => ({ ...place(p.cx(i, foe), y(i, foe), p.W, p.H), width: `${(p.bw / p.W) * 100}%`, height: `${(p.bh / p.H) * 100}%` });
+  return (
+    <div class="fg-play" ref={box}>
+      <Board w={p.W} h={p.H} core={p.core} art={art} label="The field">
+        {a.foe.map((b, i) => <button class="fg-at" key={`f${i}`} style={hit(i, true)} disabled={!b.up || !!a.over} onClick={() => at(i)} aria-label={`Theirs, against ${laneName(a, i)}: ${foeWord(a, i) || 'standing'}. Heart ${Math.round(b.nerve)}`}>
+          <span class="fg-tag up">{b.up ? <><i class="fg-heart"><i style={{ width: `${b.nerve}%` }} /></i><b class="does">{foeWord(a, i)}</b></> : <b>broken</b>}</span></button>)}
+        {a.mine.map((b, i) => <button class={`fg-at ours ${pick === i ? 'on' : ''}`} key={`m${i}`} data-lane={i} data-first={pick === i ? true : undefined} style={hit(i, false)} disabled={!!a.over} aria-pressed={pick === i} onClick={() => setPick(i)} aria-label={`${cap(laneName(a, i))}${b.who ? `, under ${b.who}` : ''}: heart ${Math.round(b.nerve)}, ${myWord(a, i) || 'steady'}`}>
+          <span class="fg-tag"><i class="fg-heart"><i style={{ width: `${b.nerve}%` }} /></i><b>{names[i]}</b>{myWord(a, i) && <em> {myWord(a, i)}</em>}{b.who && !tall && <small>{b.who}</small>}</span></button>)}
+      </Board>
+      <div class="fg-foot">
+        <p class="fg-line" aria-live="polite">{a.over ? says.length ? `${says.slice(-2).join('. ')}.` : 'It grows dark, and both sides leave the field.' : first ? a.fate === 'lost' ? 'This day cannot be won. Bring your men off alive.' : WAY[a.style] : says.length ? `${says.slice(0, 2).join('. ')}.` : a.turn < 3 ? `${standing(a)} ${WAY[a.style]}` : standing(a)}</p>
+        <div class="fg-verbs" role="group" aria-label={`Orders for ${laneName(a, pick)}`}>
+          {!a.over && <b class="fg-whom">{cap(laneName(a, pick))}</b>}
+          {!a.over && can.map((o, k) => { const c = costOf(a, given, o), on = given.some((x) => same(x, o)); return <button class={`fg-verb ${on ? 'on' : ''}`} key={`${o.act}${o.to ?? ''}`} aria-pressed={on} onClick={() => give(o)}><span class="v"><kbd class="key">{k + 1}</kbd>{verbOf(a, o)}</span><span class="n">{c.them}, <i>{c.you}</i></span></button>; })}
+          {!a.over && !can.length && <span class="muted">Nobody is left there, and there is no reserve.</span>}
+        </div>
+        <div class="fg-go">
+          <button class="btn primary fg-trumpet" onClick={sound}>{a.over ? 'See what it cost' : 'Sound the trumpet'}</button>
+          {!a.over && <span class="fg-left">{left > 0 ? `${left} order${left > 1 ? 's' : ''} left` : 'No orders left'}</span>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const DEED: Record<Deed, (o: Ordo) => string> = {
+  shield: () => 'Shield up', left: (o) => `Cover ${o.left.name}`, right: (o) => `Cover ${o.right.name}`, foe0: () => 'Strike', foe1: () => 'Strike', foe2: () => 'Strike',
+  gap: (o) => (o.wall ? 'Over the wall' : 'Into the gap'), standard: () => 'Take up the standard', drag: (o) => `Drag ${o.left.hp <= 0 ? o.left.name : o.right.name} out`, lead: () => 'Lead them in', back: () => 'Fall back',
+};
+function where(o: Ordo, d: Deed): [number, number] {
+  const low = (q: { x: number; y: number; k: number }, dy = 0): [number, number] => [q.x, q.y - 40 * q.k + dy];
+  switch (d) {
+    case 'left': case 'right': case 'shield': { const q = spot(o, d === 'shield' ? 'me' : d); return [q.x - 48 * q.k, q.y - 46 * q.k]; }
+    case 'foe0': case 'foe1': case 'foe2': { const q = spot(o, Number(d[3])); return [q.x + 50 * q.k, q.y - 46 * q.k]; }
+    case 'gap': { const i = o.foes.findIndex((f) => f.hp <= 0), q = spot(o, i < 0 ? 1 : i); return low(q, 6); }
+    case 'standard': return [STANDARD_AT.x + 10, STANDARD_AT.y - 164];
+    case 'drag': return low(spot(o, o.left.hp <= 0 ? 'left' : 'right'), 20);
+    case 'lead': return [800 + o.line * 16, 214];
+    default: return [600, 598];
+  }
+}
+function Rank({ s, g, done }: { s: GameState; g: Pugna; done: () => void }) {
+  const o = g.o!, v0 = stageView(s, s.pending[0]), v = v0 && withMe(s, v0), [, turn] = useState(0), tall = useTall(); // on a narrow screen what can be done stands under the picture
+  const back = useMemo(() => (v ? rankBack(v, 'rk') : ''), [g]);
+  const list = o.over ? [] : deeds(o);
+  const act = (d: Deed) => { if (o.over) return; deedPugna(s, d); play(o.over ? (o.over === 'dead' ? 'death' : 'battle') : o.blows.some((b) => b.on === 'me' && b.hit) ? 'bad' : 'click'); turn((n) => n + 1); store.commit(); };
+  const ref = useRef({ act, list, done }); ref.current = { act, list, done };
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (typing(e) || e.repeat || document.querySelectorAll('.modal').length > 1) return;
+      const c = ref.current, d = /^[1-9]$/.test(e.key) ? c.list[Number(e.key) - 1] : undefined;
+      if (d) { e.preventDefault(); c.act(d); } else if (e.key === 'Enter' && o.over && !(e.target as HTMLElement | null)?.closest?.('button')) { e.preventDefault(); c.done(); }
+    };
+    document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key);
+  }, [o]);
+  if (!v) return null;
+  const art = <><div class="fg-back" style={{ '--far': `${farShift(o.tide + (o.turn - 1) * o.tide * 0.12)}px` }} dangerouslySetInnerHTML={{ __html: back }} /><div class="fg-front" key={o.turn + (o.over ? 9 : 0)} dangerouslySetInnerHTML={{ __html: rankFront(v, o, 'rk') }} /></>;
+  const button = (d: Deed, k: number) => {
+    const p = chanceOf(o, d), h = hurtOf(o, d), x = deathOf(o, d), foe = d.startsWith('foe'), i = Number(d[3]), open = foe && o.foes[i].look === 'open';
+    const name = foe ? `${tall ? ['Strike the far one', 'Strike the one before you', 'Strike the near one'][i] : 'Strike'}${open ? ': he is open' : ''}` : DEED[d](o);
+    return (
+      <button class={tall ? 'fg-verb' : `fg-deed at-${foe ? 'foe' : d}`} key={d} data-first={d === 'shield' ? true : undefined} style={tall ? undefined : place(...where(o, d), RANK.W, RANK.H)} onClick={() => act(d)}>
+        <span class="v"><kbd class="key">{k + 1}</kbd>{name}{p < 1 && <b> {pct(p)}</b>}</span>
+        {d !== 'back' && <span class="n">you are hit {pct(h)}{x >= 0.005 ? `, killed ${pct(x)}` : ''}</span>}
+      </button>);
+  };
+  const health = Math.max(0, Math.round(o.health - o.hurt));
+  return (
+    <div class="fg-play fg-rank">
+      <Board w={RANK.W} h={RANK.H} core={RANK.core} art={art} label="Your place in the line">
+        {!tall && list.map((d, k) => button(d, k))}
+      </Board>
+      <div class="fg-foot">
+        <p class="fg-line" aria-live="polite">{o.says.length ? `${o.says.slice(-3).join('. ')}.` : o.turn > 1 ? 'Nobody is hit.' : 'The red marks show whom they are about to strike.'}</p>
+        {tall && !o.over && <div class="fg-verbs" role="group" aria-label="What you can do">{list.map((d, k) => button(d, k))}</div>}
+        <div class="fg-me">
+          <span>Health <b class={health < 35 ? 'bad' : ''}>{health}</b></span><span>Shield <b>{['gone', 'split', 'cracked', 'whole'][o.shield]}</b></span><span>Breath <b class={o.breath ? '' : 'bad'}>{['none', 'short', 'good', 'full'][o.breath]}</b></span>
+          <span>The line <b>{o.line > 0 ? `${o.line} forward` : o.line < 0 ? `${-o.line} back` : 'where it stood'}</b></span>
+        </div>
+        <div class="fg-go">{o.over ? <button class="btn primary fg-trumpet" data-first onClick={done}>See what came of it</button> : null}</div>
+      </div>
+    </div>
+  );
+}
+
+/** The choice of ground: the same field, empty. */
+function Grounds({ s, pick }: { s: GameState; pick: (g?: Ground) => void }) {
+  const list = groundsNow(s), p = planOf(5, false), view = stageView(s, s.pending[0])?.look;
+  const LAND = { plain: ['open', 'open', 'open', 'open', 'open'], hills: ['open', 'rise', 'open', 'crag', 'open'], river: ['ford', 'ford', 'ford', 'ford', 'wood'], forest: ['wood', 'wood', 'open', 'wood', 'wood'] } as const;
+  useEffect(() => { const key = (e: KeyboardEvent) => { const g = /^[1-9]$/.test(e.key) && !typing(e) && document.querySelectorAll('.modal').length < 2 ? list[Number(e.key) - 1] : undefined; if (g) { e.preventDefault(); pick(g.id); } }; document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key); }, []);
+  return (
+    <div class="fg-grounds"><p class="fg-line">Where will you meet them?</p><div class="fg-lands">
+      {list.map((g, i) => <button class="fg-land" key={g.id} data-first={i === 0 ? true : undefined} onClick={() => pick(g.id)}>
+        <svg viewBox={`${p.core[0]} 60 ${p.core[2]} 560`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: landArt(p, LAND[g.id], { ground: g.id, foe: view?.foe ?? 'tribes', year: s.year }) }} />
+        <span class="v"><kbd class="key">{i + 1}</kbd>{g.name}</span><span class="n">your chance {pct(g.p)}</span></button>)}
+    </div></div>
+  );
+}
+
+/** the scene of the ground is only the beginning of the battle now */
+const titled = (t: string): string => t.replace(/: (?:the Ground|the Deployment|the Line)$/i, '');
+const factsOf = (e: PugnaEnd): Fact[] => e.counts.map((c) => ({ label: c.label, value: c.value, cls: c.up === undefined ? undefined : c.up ? 'up' as const : 'down' as const }));
+const WORD = { won: 'Victory', lost: 'Defeat', over: 'It is over' } as const;
+/** what came of it in one line, for a small fight that is not worth a window */
+export function inOneLine(e: PugnaEnd): string {
+  const f = factsOf(e).map((x) => `${x.label}${x.value ? ` ${x.value}` : ''}`);
+  return `${e.won === 'won' ? 'Won' : e.won === 'lost' ? 'Lost' : 'Settled'}${f.length ? `: ${f.slice(0, 5).join(', ')}` : ''}.`;
+}
+export function FieldWindow({ s }: { s: GameState }) {
+  const end = store.fieldEnd, pe = end ? undefined : s.pending[0], quick = !!pe && (foregone(s) || (store.prefs.battles === 'settle' && !pugnaNow(s)));
+  const settle = (line: boolean) => { const e = settlePugna(s); if (e) { if (line) store.afterwards(rulerWords(s, e.title), inOneLine(e)); else { store.fieldEnd = { ...e, game: s }; play(e.won === 'lost' ? 'defeat' : 'victory'); } } store.commit(); };
+  useEffect(() => { if (quick) settle(foregone(s)); }, [pe]);
+  const ask = pe && !quick && groundsNow(s).length > 1, g = pe && !quick && !ask ? beginPugna(s) : undefined;
+  useEffect(() => { if (pe && !quick) play('battle'); }, [pe]);
+  const top = useRef<HTMLDivElement>(null);
+  useEffect(() => { top.current?.closest<HTMLElement>('.modal')?.focus({ preventScroll: true }); }, [pe, !!end]);
+  const leave = () => { store.fieldEnd = undefined; store.emit(); };
+  useEffect(() => { if (!end) return; const key = (e: KeyboardEvent) => { if (e.key === 'Enter' && !e.repeat && !(e.target as HTMLElement | null)?.closest?.('button') && document.querySelectorAll('.modal').length < 2) { e.preventDefault(); leave(); } }; document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key); }, [end]);
+  if (quick || (!end && !pe)) return null;
+  if (end) {
+    return <Modal size="stage"><div class={`${end.cls ?? 'fg'} fg-over`} ref={top} data-end={end.won}>{end.art && <div class="fg-last" aria-hidden="true" dangerouslySetInnerHTML={{ __html: end.art }} />}<h2>{WORD[end.won]}</h2><p class="fg-title">{titled(rulerWords(s, end.title))}</p><div class="fg-facts"><Facts facts={factsOf(end)} /></div><button class="btn primary" data-first onClick={leave}>Continue</button></div></Modal>;
+  }
+  /** the field as it was left stays over what it cost */
+  const done = () => { const art = [...(top.current?.querySelectorAll('.fg-svg, .fg-back svg, .fg-front svg') ?? [])].map((x) => x.outerHTML).join(''), cls = top.current?.className, e = endPugna(s); if (e) store.fieldEnd = { ...e, game: s, art, cls }; store.commit(); };
+  const a = g?.a, o = g?.o, turn = a ?? o, look = stageView(s, pe!);
+  return (
+    <Modal size="stage">
+      <div class={`fg fg-on-${g?.look.ground ?? 'plain'} foe-${look?.look.foe ?? 'tribes'} ${look?.look.winter ? 'fg-winter' : ''} ${look?.look.dry || look?.look.ground === 'desert' ? 'fg-dry' : ''}`} ref={top}>
+        <div class="fg-head">
+          <h2>{titled(rulerWords(s, EVENTS[pe!.eventId].title(s, pe!.ctx)))}</h2><span class="fg-place">{look?.place}</span>
+          {turn && <span class="fg-turns" aria-label={`Turn ${turn.turn} of ${turn.of}`}>{Array.from({ length: turn.of }, (_, i) => <i class={i + 1 < turn.turn ? 'past' : i + 1 === turn.turn ? 'on' : ''} key={i} />)}<span>{g && pugnaOver(g) ? '' : turn.turn === turn.of ? 'last turn' : `turn ${turn.turn} of ${turn.of}`}</span></span>}
+          {!(g && pugnaOver(g)) && <button class="linkish fg-quick" onClick={() => settle(false)}>Settle it quickly</button>}
+        </div>
+        {ask ? <Grounds s={s} pick={(q) => { beginPugna(s, q); store.commit(); }} /> : g?.a ? <Field s={s} g={g} done={done} /> : g?.o ? <Rank s={s} g={g} done={done} /> : null}
+      </div>
+    </Modal>
+  );
+}
