@@ -26,6 +26,7 @@ import { knowExterus, moveRegard, noteExterus, plainName, regardOf } from './ext
 import { WEDDINGS, weddingGift, weddingTie } from './nuptiaeRegum';
 import { chance, clamp } from './rng';
 import { log, player } from './util';
+import { caesarLost, caesarsWar } from './timeline';
 import * as fx from './effects';
 
 type Ctx = Record<string, string | number>;
@@ -229,7 +230,8 @@ function tellEnds(s: GameState): void {
     if (st.met[court.id] === undefined || !x) continue;
     st.heard[m.key] = s.year;
     if (x.at === 'dead' || x.at === 'gone') continue;
-    const how = m.end.how;
+    // the ends that Caesar made at Alexandria, in a game where he never came there
+    const other = !!m.end.caesar && (caesarLost(s) || !caesarsWar(s)), how = other ? 'leaves' : m.end.how;
     let extra = '';
     if (how !== 'keeps') {
       x.at = how === 'dies' ? 'dead' : 'gone';
@@ -238,7 +240,7 @@ function tellEnds(s: GameState): void {
       if (st.backs[m.power] === m.key) { delete st.backs[m.power]; extra += ` Your house has lost the ${m.she ? 'woman' : 'man'} it backed there.`; }
     }
     noteExterus(s, x, how === 'dies' ? 'died as the news from court told it' : how === 'keeps' ? 'kept a place when the king died' : 'left the court, as the news from it told', { regard: false });
-    log(s, `News from ${court.at}: ${m.end.t}.${extra}`, 'world');
+    log(s, `News from ${court.at}: ${other ? `${m.name}, ${m.who}, is not seen at court any more, and nobody there will say why` : m.end.t}.${extra}`, 'world');
   }
 }
 

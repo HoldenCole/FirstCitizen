@@ -36,6 +36,8 @@
 // father who is dead writes no letters: the boy raised in your house is sent for by his kinsmen, and the father's
 // name is his own (bareName), not the label a scene in Rome gave him. The go-between's name is never one the house
 // knows under another label (recordsNamed).
+import { condemned } from './exsilium';
+import { inExileCamp } from './exsiliumState';
 import { imperialNames } from './factionNames';
 import type { Exterus, GameState } from './types';
 import { lateWest } from './galliae';
@@ -710,8 +712,8 @@ const PART_OPEN: Opening[] = [
   // a late parting from a man who will not come: the body says he sends a boy instead
   { ok: (s, c) => !exiled(s) && !!Number(c.late) && !cameLate(s, c), text: (s, c) => `Your command in ${provN(s, c)} ended ${agoText(c)} ago, and there was never an hour for leave-taking.` },
   // R501: the governor condemned and sent away: the late parting, where his sentence put him
-  { ok: (s, c) => exileVisit(s, c), text: (s, c) => `${String(c.name)} of ${town(s, c)} has come a long road to find you ${exileWhere(s)}. Your command in ${provN(s, c)} ended${agoClause(c)}, and there was never an hour for leave-taking; he would not let Rome's sentence stand in the way of one.` },
-  { ok: (s, c) => exiled(s) && !exileVisit(s, c) && regard(s, c) >= 0, text: (s, c) => `A letter finds you ${exileWhere(s)}, carried by traders of his people: ${String(c.name)} of ${town(s, c)} has heard of your sentence. Your command in ${provN(s, c)} ended${agoClause(c)}, and there was never an hour for leave-taking.` },
+  { ok: (s, c) => exileVisit(s, c), text: (s, c) => `${String(c.name)} of ${town(s, c)} has come a long road to find you ${exileWhere(s)}. Your command in ${provN(s, c)} ended${agoClause(c)}, and there was never an hour for leave-taking; he would not let ${condemned(s) && !inExileCamp(s) ? "Rome's sentence" : 'the length of it'} stand in the way of one.` },
+  { ok: (s, c) => exiled(s) && !exileVisit(s, c) && regard(s, c) >= 0, text: (s, c) => `A letter finds you ${exileWhere(s)}, carried by traders of his people: ${String(c.name)} of ${town(s, c)} has heard ${condemned(s) && !inExileCamp(s) ? 'of your sentence' : 'that you have left Rome'}. Your command in ${provN(s, c)} ended${agoClause(c)}, and there was never an hour for leave-taking.` },
   { ok: (s, c) => exiled(s) && regard(s, c) < 0, text: (s, c) => `Your command in ${provN(s, c)} ended${agoClause(c)}, and there was never an hour for leave-taking. Word of ${String(c.name)} of ${town(s, c)} finds you ${exileWhere(s)}, by a trader's mouth.` },
 ];
 const OPENS: Record<Beat, Opening[]> = { market: MARKET_OPEN, raid: RAID_OPEN, ask: ASK_OPEN };

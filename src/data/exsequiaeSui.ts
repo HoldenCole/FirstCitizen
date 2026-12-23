@@ -197,7 +197,7 @@ export const SUI: Record<KinRel, KinSpeech[]> = {
     },
     {
       when: 'deed', beat: (t) => ({
-        text: `His brother has let everybody else go before him. He has made a small heap of gravel with his foot, and flattened it, and made it again. "${cap(t.deed)}," says ${t.name}. "He told me not to tell our mother. Well, she is dead now." He looks sideways at you to see how you are taking it. "One does not thank a brother," he says. "It is not done. You hit him on the arm. I was going to hit him on the arm at the vintage."`,
+        text: `His brother has let everybody else go before him. He has made a small heap of gravel with his foot, and flattened it, and made it again. "${cap(t.deed)}," says ${t.name}. "He told me never to tell our mother, and I never have." He looks sideways at you to see how you are taking it. "One does not thank a brother," he says. "It is not done. You hit him on the arm. I was going to hit him on the arm at the vintage."`,
         opts: [
           { say: 'Hold out your arm.', then: 'He looks at it. Then he hits it. It goes blue, and yellow, and you are sorry when it fades', g: { op: 9, stress: -3, health: -1 }, k: 'arm' },
           { say: 'Say that he knew quite well.', then: '"Of course he knew," says your uncle angrily. "That is not what I said. I said that I did not do it"', g: { op: 4, stress: 1 }, k: 'knew' },

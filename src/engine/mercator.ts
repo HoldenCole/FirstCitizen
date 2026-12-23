@@ -17,7 +17,7 @@ import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import * as fx from './effects';
 import { clamp, pick, rand, randInt } from './rng';
-import { age, fmtMoney, log, player } from './util';
+import { designateBar, age, fmtMoney, log, player } from './util';
 import { MERCHANT_ROADS, VENTURES, type MerchantRoad } from '../data/trades';
 import { MAX_VENTURES, SAILING_CLOSED, ventureOdds, ventureReturn } from './commerce';
 import { exterKey, exterus, knowExterus, moveRegard, noteExterus, recordsNamed, regardOf, regardWordOf } from './exteri';
@@ -252,7 +252,8 @@ function goBar(s: GameState): string | null {
   if (pc.exiled) return 'You are in exile: no market will deal with a banished man on his own account.';
   if (onTrip(s)) return 'You are on the road with your cargo already.';
   if (pc.currentOffice) return 'You hold an office: it keeps you in Rome until your year is out.';
-  if (Object.values(s.electedNext ?? {}).some((ids) => ids.includes(s.playerId))) return 'You are elected to office for next year: a magistrate-designate stays in Rome.';
+  const elect = designateBar(s);
+  if (elect) return elect;
   if (s.player.candidacy) return 'You are standing for office: a candidate is seen in the Forum, not in a market abroad.';
   if (serving(s)) return 'You are in Rome\'s service, and it keeps you where it sent you.';
   if (s.player.trial) return 'You have a case before the courts: it will not wait for you.';

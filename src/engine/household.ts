@@ -8,7 +8,7 @@ import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, pick, randInt } from './rng';
 import { addOpinion, addRelation, aOrAn, age, fullName, log, newId, player, playerFamilyMembers, shortName, stat, yearLabel, gentes } from './util';
-import { ROLES, SERVANT_NAMES, household, isVestal, servant } from './householdState';
+import { ROLES, SERVANT_NAMES, household, namesTaken, isVestal, servant } from './householdState';
 import { absMonth } from './courts';
 import { nemesis } from './houses';
 import { pax, pietas } from './religion';
@@ -253,7 +253,7 @@ ACTIONS.push(
     arg: { kind: 'route', label: 'Which skill?', options: (s) => ROLE_IDS.map((r) => ({ value: r, label: `${ROLES[r].name} (${ROLES[r].latin}) — about ${ROLES[r].price.toLocaleString()}`, detail: `${ROLES[r].desc} ${ROLES[r].effect(6)} at skill 6. Skill 3–9 when bought.${r === 'vilicus' ? ` ${Math.round(THIEF_CHANCE * 100)}% he is a thief, which you learn only when the accounts are checked.` : ''}`, disabled: s.player.money < ROLES[r].price ? 'You cannot afford it.' : servant(s, r) ? 'You have one already.' : undefined })) },
     run: (s, arg) => {
       const role = arg as ServantRole;
-      const used = new Set(household(s).map((x) => x.name));
+      const used = namesTaken(s);
       const x: Servant = { id: newId(s, 'sv'), name: pick(s, SERVANT_NAMES.filter((n) => !used.has(n))), role, skill: randInt(s, 3, 9), loyalty: 50, freed: false, since: absMonth(s) };
       // a bailiff may be honest or a thief, and nobody knows which until the accounts are checked (engine/fortune.ts)
       if (role === 'vilicus' && chance(s, THIEF_CHANCE)) x.thief = true;

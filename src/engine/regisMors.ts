@@ -410,7 +410,7 @@ const youNow = (s: GameState, c: Ctx) => foreignView(s, pidOf(c))?.you ?? 0;
 /** The ruler's title as the list gives it ("king", "queen", "King of Kings", "high priest"). */
 function titleOf(power: string, name: string): string {
   const def = POWER_DEFS[power];
-  const r = def?.rulers.find((x) => x.name === name);
+  const r = def?.rulers.filter((x) => x.name === name).pop(); // a regent who became king is on the list twice: he died a king
   const t = r?.title ?? def?.title ?? 'king';
   return r?.queen ? t.replace(/king/g, 'queen').replace(/King/g, 'Queen') : t;
 }

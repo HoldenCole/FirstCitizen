@@ -82,11 +82,15 @@ export function bloodKin(a: Person, b: Person): boolean {
 const MOURNED = 3;
 /** Why no match can be made for this one now, whoever is asked: a prisoner arranges nothing, and no father gives his
  *  daughter to a man under sentence, nor to one who is not there to lead her home. Nobody marries before eighteen. An exile still settles his children's matches by letter. */
+/** No wedding torches in February, for the dead, nor in May (Ovid, Fasti 2.557-62, 5.487-90), while Rome keeps the old days. */
+export const noWeddings = (s: GameState): boolean => (s.month === 1 || s.month === 4) && s.year < 380;
 export function matchBar(s: GameState, forId: string): string | null {
   if (captiveBar(s)) return captiveBar(s);
   const who = s.people[forId];
   const lost = Object.values(s.people).find((p) => !p.alive && p.spouseId === forId && p.deathYear !== undefined && yearsBetween(p.deathYear, s.year) * 12 + s.month - (p.diedMonth ?? 0) < MOURNED);
   if (who && lost && !who.spouseId) return `${shortName(lost)} is hardly buried. Nobody will talk about a wedding with ${forId === s.playerId ? 'you' : shortName(who)} for another month or two.`;
+  if (s.flags.heresAt !== undefined && s.stats.monthsPlayed - s.flags.heresAt < 2) return 'The house is in black for the man who was its head. Nobody will talk about a wedding for another month or two.';
+  if (noWeddings(s)) return s.month === 1 ? 'February belongs to the dead, and nobody marries in it. Ask again in March.' : 'It is unlucky to marry in May. Ask again in June.';
   // his own wedding wants him there: the groom leads her home from her father's door
   if (forId === s.playerId && !who?.exiled && !s.player.inRome) return s.player.soldier ? 'You are with the legion. A wedding must wait until you are home.' : 'You are away from Rome. A wedding must wait until you are home.';
   if (who && !who.exiled && age(s, who) < WED_AGE) return `${forId === s.playerId ? 'You are' : `${shortName(who)} is`} too young to marry.`;

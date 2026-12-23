@@ -32,10 +32,12 @@ export function spoliaMonthly(s: GameState): void {
   s.pending.push({ eventId: 'spolia_challenge', ctx: { foe: war.name } });
 }
 
+/** The hundreds of years of Rome, counted from 753 BC. */
+const HUNDREDS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const EV: Record<string, EventDef> = {
   spolia_challenge: {
     id: 'spolia_challenge', image: '⚔', title: () => 'The King Rides Out',
-    text: (_s, c) => `Before the lines close, ${c.foe ? kingOf(String(c.foe)) : 'the enemy king'} rides out alone between the armies, in gilded armour, and calls for the Roman general by name. It is the old way of war, older than legions: his warriors fall silent to watch, and so do your men.\n\nIf you kill him with your own hand you may strip his armour and dedicate it to Jupiter Feretrius: the spolia opima, won by three men in seven hundred years.`,
+    text: (s, c) => `Before the lines close, ${c.foe ? kingOf(String(c.foe)) : 'the enemy king'} rides out alone between the armies, in gilded armour, and calls for the Roman general by name. It is the old way of war, older than legions: his warriors fall silent to watch, and so do your men.\n\nIf you kill him with your own hand you may strip his armour and dedicate it to Jupiter Feretrius: the spolia opima, won by three men in ${HUNDREDS[Math.round((s.year + 753) / 100)]} hundred years.`,
     valid: (s) => !!s.player.command,
     options: [
       { label: 'Ride out and meet him.', hint: (s) => `Martial check ${pct(duelChance(s))}: you kill him (the army's loyalty +15, and you may claim the spolia opima); otherwise you are badly wounded (health −30, loyalty −10)`,

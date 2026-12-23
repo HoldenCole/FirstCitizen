@@ -15,6 +15,7 @@
 // at the court of Nicomedes of Bithynia (Suetonius, Julius 2); and a letter to Rome's enemies taken on the road was read
 // in the House, as Lentulus' letter to Catiline, seized with the Allobroges at the Mulvian bridge, was read in 63 BC
 // (Sallust, Catiline 44–47). Wire amiciExteriMonthly into turn.ts after abroadMonthly.
+import { livesAt } from './place';
 import type { Exterus, ExterusAsk, ExterusLetter, GameState, Person } from './types';
 import { EVENTS, openingText, rollOpening, type EventDef, type EventOption, type Opening } from './events';
 import { ACTIONS, type ActionDef } from './actions';
@@ -317,6 +318,7 @@ export function barOf(s: GameState, x: Exterus, k: ExterusAsk): string | undefin
   if (war && player(s)?.exiled) return `You are in exile, and ${peopleOf(x)} are at war with Rome: a banished Roman who writes to Rome's enemies, openly or in secret, gives his enemies at home the proof of treason they want.`;
   if (k !== 'secret' && war) return `${cap(peopleOf(x))} are at war with Rome: ${p.he} cannot answer a Roman's letter now, except in secret.`;
   if (k === 'secret' && !war) return `${cap(peopleOf(x))} are at peace with Rome: write to ${p.him} openly.`;
+  if (livesAt(s, townOf(s, x))) return `${p.He} lives ${atPlace(townOf(s, x))}, and so do you: there is nothing to write that you cannot say to ${p.him}.`;
   if (x.wait) return `Your last letter to ${p.him} is still on the road (${p.his} answer ${dueText(s, x)}).`;
   if (k === 'commend') {
     if (!sonToSend(s) && s.player.clients < AMICUS_YOUTH) return 'No son of your house is of an age to go, and you have too few clients for a young man of good family to go under your name.';
@@ -761,7 +763,7 @@ export function warNewsOf(s: GameState, x: Exterus): string {
 // —— the scenes ——
 const live = (s: GameState, c: Ctx): boolean => { const x = recOf(s, c.key); return !!x && x.at !== 'dead' && x.at !== 'gone' && stands(s, x.power) && !!player(s)?.alive; };
 const nameOf = (s: GameState, c: Ctx): string => recOf(s, c.key)?.name ?? 'Your friend abroad';
-const townC = (s: GameState, c: Ctx): string => { const x = recOf(s, c.key); return x ? townOf(s, x) : 'that country'; };
+const townC = (s: GameState, c: Ctx): string => { const x = recOf(s, c.key); return !x ? 'that country' : livesAt(s, townOf(s, x)) ? 'his house across the town' : townOf(s, x); };
 const peopleC = (s: GameState, c: Ctx): string => { const x = recOf(s, c.key); return x ? peopleOf(x) : 'that people'; };
 const proC = (s: GameState, c: Ctx): Pro => pro(recOf(s, c.key));
 const regC = (s: GameState, c: Ctx): number => { const x = recOf(s, c.key); return x ? regardOf(s, x) : 0; };

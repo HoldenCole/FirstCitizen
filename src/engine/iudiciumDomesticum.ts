@@ -30,6 +30,8 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef, type EventOption } from './events';
 import { chance, clamp, pick } from './rng';
 import * as fx from './effects';
+import { isFreedman } from './libertusState';
+import { ofStanding } from './station';
 import { addOpinion, age, fmtMoney, fullName, lawEnacted, player, playerFamilyMembers, shortName, yearLabel, WED_AGE } from './util';
 import { isWard } from './childState';
 import { isEmancipated } from './decisionState';
@@ -493,7 +495,7 @@ const valid = (s: GameState, c: Ctx) => inPower(s, P(s, c));
 function summon(): EventOption[] {
   return [
     { label: 'Call the great men of the Senate to your house.', hint: (s, c) => `Influence −${SENATE_COST}; ${councilHint(s, c, 'senate')}`,
-      blocked: (s) => (s.player.influence < SENATE_COST ? `You need ${SENATE_COST} influence` : null),
+      blocked: (s) => (isFreedman(s) ? 'The great men of the Senate do not sit in the house of a man who was a slave.' : !ofStanding(s) ? 'The great men of the Senate do not come to a house like yours.' : s.player.influence < SENATE_COST ? `You need ${SENATE_COST} influence` : null),
       effect: convene('senate') },
     { label: 'Call only your kinsmen and the friends of the house.', hint: (s, c) => `Free; ${councilHint(s, c, 'kin')}`, effect: convene('kin') },
     { label: 'Ask Caesar to sit on your council.',

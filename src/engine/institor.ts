@@ -8,6 +8,7 @@
 // city's king goes to war with Rome he is held, or must run. He grows old; at his death his son may carry on.
 // State and its readers: engine/institorState.ts (keys under 'inst:'). Wire: the side-effect import in engine/game.ts,
 // institorMonthly in engine/turn.ts after the world's news; the action and the scenes register here.
+import { livesAt } from './place';
 import { onThrone } from './whoNow';
 import type { GameState } from './types';
 import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from './events';
@@ -303,7 +304,8 @@ const OFFER_AFTER: Record<OfferHow, (c: Ctx) => string> = {
 
 // —— his letters ——
 /** You are in his province yourself, as its governor or in a post there: he does not write to you, he comes (R701b). */
-const hisProvince = (s: GameState, m: Man): boolean => !player(s).exiled && !!landProvince(s, m.city) && (s.player.command?.province ?? s.player.staffPost?.province ?? s.player.post?.province) === landProvince(s, m.city);
+const hisTown = (s: GameState, m: Man): boolean => livesAt(s, m.city.name);
+const hisProvince = (s: GameState, m: Man): boolean => hisTown(s, m) || !player(s).exiled && !!landProvince(s, m.city) && (s.player.command?.province ?? s.player.staffPost?.province ?? s.player.post?.province) === landProvince(s, m.city);
 /** The prison there is yours to open: you govern the province. */
 const yourPrison = (s: GameState, m: Man): boolean => hisProvince(s, m) && (!!s.player.command || s.player.post?.id === 'praef_aegypti');
 const COMES: ((m: Man) => string)[] = [
@@ -311,6 +313,8 @@ const COMES: ((m: Man) => string)[] = [
   (m) => `Your freedman ${m.short} is at the door. His patron is in the province, he has told everybody ${quay(m.city)} at ${m.city.name}, and it would look strange if he sent a letter.`,
   (m) => `${m.short} comes over from ${m.city.name}. For years you have known him by his handwriting. He has got stout, and he has brought the accounts under his arm.`,
 ];
+/** From across the town, to a man who has come to live in it. */
+const COMES_ACROSS = (m: Man): string => `${m.short} has his warehouse at the other end of ${m.city.name}, and no need to write to you now. He comes himself, on foot, with the accounts under his arm.`;
 const titleOf = (s: GameState, c: Ctx): string => { const m = manOf(s, c); return m && hisProvince(s, m) ? `${m.short} Comes in Person` : m ? [`A letter from ${m.city.name}`, `${m.short} writes from ${m.city.name}`][rolled(c, 'ti', 2, m.id)] : 'A letter from abroad'; };
 
 /** How a letter of his begins: chosen when it is queued (rollOpening), so the same words are not read twice running. */
@@ -461,7 +465,7 @@ const CLOSE = ['He commends himself to your house.', 'He sends his duty to your 
 /** A letter's whole text: its opening, what it says, and his farewell. */
 const letterText = (s: GameState, c: Ctx, body: string): string => {
   const m = manOf(s, c);
-  if (m && hisProvince(s, m)) return `${COMES[rolled(c, 'cl', COMES.length, m.id + s.month)](m)} ${body.replace('A dull letter, I am afraid.', 'I have nothing to tell you, I am afraid.').replace('with this letter', 'with me').replace('patron," he writes', 'patron," he says')} He stays to dinner, at the bottom of the table, and is gone in the morning.`;
+  if (m && hisProvince(s, m)) return `${hisTown(s, m) ? COMES_ACROSS(m) : COMES[rolled(c, 'cl', COMES.length, m.id + s.month)](m)} ${body.replace('A dull letter, I am afraid.', 'I have nothing to tell you, I am afraid.').replace('with this letter', 'with me').replace('patron," he writes', 'patron," he says')} He stays to dinner, at the bottom of the table, and is gone in the morning.`;
   return m ? `${openingText(OPEN, s, c)} ${body} ${CLOSE[rolled(c, 'cl', CLOSE.length, m.id + s.month)]}` : body;
 };
 

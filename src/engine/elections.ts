@@ -72,6 +72,15 @@ export const gone = (office: string, termYear: number): boolean => OFFICE_ENDS[o
 /** Antony, Lepidus and the young Caesar hold the state by law (the lex Titia, 27 November 43 BC: Appian, Civil Wars 4.7), and
  *  no office is voted on: engine/tresviri.ts. Only while history runs on its rails. */
 export const threeHold = (s: GameState): boolean => (s.year > -43 || (s.year === -43 && s.month >= 11)) && s.year <= -30 && fastiOnRails(s) && triumviriRule(s);
+/** Who hold it this month, by name: Lepidus was put out in September of 36 (Appian 5.126; Dio 49.12), and Antony was
+ *  deprived of everything when war was declared, in the summer of 32 (Dio 50.4). */
+export const holders = (s: GameState): ('antony' | 'lepidus' | 'octavian')[] => (s.year < -36 || (s.year === -36 && s.month < 8) ? ['antony', 'lepidus', 'octavian'] : s.year < -32 || (s.year === -32 && s.month < 5) ? ['antony', 'octavian'] : ['octavian']);
+/** Their names, and how they are asked. */
+export const holdersWords = (s: GameState): { short: string; long: string; ask: string } => ([
+  { short: 'Caesar has', long: 'the young Caesar gives them out', ask: 'Ask him' },
+  { short: 'Antony and Caesar have', long: 'Antony and the young Caesar give them out', ask: 'Ask one of them' },
+  { short: 'The Three have', long: 'Antony, Lepidus and the young Caesar give them out', ask: 'Ask one of them' },
+][holders(s).length - 1]);
 /** The ladder of offices as it stands today for a term (data/offices.ts LADDER): of a year to come, by the rules of now. */
 export function ladder(s: GameState, termYear = addYears(pollYear(s), 1)): LadderAge {
   return ladderFor(Math.min(termYear, addYears(pollYear(s), 1)), threeHold(s), imperialNames(s));
@@ -140,7 +149,7 @@ export function eligibility(s: GameState, p: Person, office: string, electionYea
   const rules = ladder(s, termYear);
   const minAge = leastAge(s, p, office, termYear) - (exempt ? 8 : 0);
   if (ageInYear(p, termYear) < minAge) reasons.push(`Minimum age ${minAge}${isPatrician(s, p) && office !== 'military_tribune' && (rules.patricianYears || (rules.consulByBirth && office === 'consul')) ? ' (patrician)' : ''}.`);
-  if (p.id === s.playerId && threeHold(s) && office !== 'military_tribune' && office !== 'censor') reasons.push('No office is voted on now: Antony, Lepidus and the young Caesar give them out. Ask one of them.');
+  if (p.id === s.playerId && threeHold(s) && office !== 'military_tribune' && office !== 'censor') reasons.push(`No office is voted on now: ${holdersWords(s).long}. ${holdersWords(s).ask}.`);
   if (p.id === s.playerId && listed(s, office, termYear)) reasons.push('No one stands for this office now: the Senate lists the men who must hold it, and what they must spend.');
   // the young men's offices: the consul who takes the names need not take an old man's
   if (p.id === s.playerId && YOUNG_OFFICES.includes(office) && ageInYear(p, termYear) > LAST_AGE) reasons.push(`A young man's office: the consul takes no name for it from a man past ${LAST_AGE}.`);

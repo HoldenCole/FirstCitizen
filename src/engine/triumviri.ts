@@ -11,6 +11,7 @@
 //   flags.trv_<id>    the year the line was told
 import type { GameState, Person } from './types';
 import { figure, isAlive, isFree, ruler } from './timeline';
+import { livesAt } from './place';
 import { killPerson } from './family';
 import { inCampOf } from './exsiliumState';
 import { log } from './util';
@@ -49,6 +50,8 @@ interface Beat { id: string; year: number; month: number; ok?: (s: GameState) =>
 const told = (s: GameState, id: string): boolean => s.flags[`trv_${id}`] !== undefined;
 const fall = (s: GameState, key: string, how: string): void => { const p = figure(s, key); if (p?.alive) killPerson(s, p, how); };
 
+/** Living in Cleopatra's city while it is hers, and on the day it falls. */
+const inAlexandria = (s: GameState): boolean => livesAt(s, 'Alexandria');
 const BEATS: Beat[] = [
   { id: 'philippi', year: -42, month: 10, ok: (s) => isFree(s, 'brutus'),
     text: (s) => `${inCampOf(s, 'brutus') ? 'In' : 'News from Macedonia: in'} October Antony and the young Caesar fought Brutus and Cassius twice at Philippi. On the first day Brutus took Caesar's camp while Antony took Cassius', and Cassius, who thought all was lost, had his own freedman kill him. Three weeks later Brutus fought again and was beaten, and fell on his sword. The army of the Liberators has gone over to the victors.`,
@@ -59,11 +62,13 @@ const BEATS: Beat[] = [
   { id: 'breach', year: -32, month: 5,
     text: () => 'Antony has sent men to Rome to put his wife Octavia, Caesar\'s sister, out of his house, and she has gone with his children, weeping that she should be counted a cause of the war. He is in Greece with Cleopatra and a great army, and hundreds of senators have left Rome to join him.' },
   { id: 'war', year: -32, month: 9, ok: (s) => told(s, 'breach'),
-    text: () => 'Caesar has taken Antony\'s will out of the keeping of the Vestals and read it to the Senate. If he dies in Rome his body is to go to Cleopatra in Egypt. The Senate has stripped him of his powers and declared war, on Cleopatra alone: Caesar spoke the old words himself before the temple of Bellona. No one has said the word civil.' },
+    text: (s) => 'Caesar has taken Antony\'s will out of the keeping of the Vestals and read it to the Senate. If he dies in Rome his body is to go to Cleopatra in Egypt. The Senate has stripped him of his powers and declared war, on Cleopatra alone: Caesar spoke the old words himself before the temple of Bellona. No one has said the word civil.'
+      + (inAlexandria(s) ? ' You read it at Alexandria, in the enemy\'s own city, and that evening the porter asks which side you are on.' : '') },
   { id: 'actium', year: -31, month: 8, ok: (s) => told(s, 'war'),
-    text: (s) => `News from Greece: on the second of September ${isFree(s, 'agrippa') ? 'Agrippa fought Antony\'s fleet for Caesar' : 'Caesar\'s fleet fought Antony\'s'} off the cape of Actium. In the middle of the battle Cleopatra's sixty ships hoisted sail and ran for Egypt, and Antony left his men fighting and went after her. His fleet was beaten by evening. His army on the shore waited seven days for him to come back, and then went over to Caesar.` },
+    text: (s) => `${inAlexandria(s) ? 'Cleopatra\'s ships came into the harbour with garlands on the prows, as if they had won, and by the next morning the whole city knew what had happened:' : 'News from Greece:'} on the second of September ${isFree(s, 'agrippa') ? 'Agrippa fought Antony\'s fleet for Caesar' : 'Caesar\'s fleet fought Antony\'s'} off the cape of Actium. In the middle of the battle Cleopatra's sixty ships hoisted sail and ran for Egypt, and Antony left his men fighting and went after her. His fleet was beaten by evening. His army on the shore waited seven days for him to come back, and then went over to Caesar.` },
   { id: 'alexandria', year: -30, month: 7, ok: (s) => told(s, 'actium'),
-    text: () => 'News from Egypt: on the first of August Caesar took Alexandria. Antony\'s ships and horsemen had gone over to him that morning. Antony was told that Cleopatra was dead, fell on his sword, and was carried to her to die. She was taken alive, and some days later was found dead on a golden couch in her royal robes, by the bite of an asp, men say. The kings of Egypt are no more, and the country is Rome\'s.',
+    text: (s) => (inAlexandria(s) ? 'You were there. On the first of August Caesar\'s army came in by the Canopic Gate, and you stood in the street with everybody else. Antony' : 'News from Egypt: on the first of August Caesar took Alexandria. Antony')
+      + '\'s ships and horsemen had gone over to him that morning. Antony was told that Cleopatra was dead, fell on his sword, and was carried to her to die. She was taken alive, and some days later was found dead on a golden couch in her royal robes, by the bite of an asp, men say. The kings of Egypt are no more, and the country is Rome\'s.',
     after: (s) => {
       fall(s, 'antony', ', by his own hand at Alexandria');
       const egypt = s.foreign?.ptolemies;

@@ -17,6 +17,7 @@ import { imperialNames } from './factionNames';
 import { heirNote, hostisNote } from './heirNote';
 import { SPARED, beneathNotice, beneathWhy, campCaesar, legionSide } from './civilwar';
 import { STOOD_THIRD, THIRD_CENTURY } from '../data/imperium';
+import { livesAt } from './place';
 import { RISINGS, figure, playerProvinces, risingWho, ruler } from './timeline';
 import { provinceNameIn } from '../data/world';
 import { age, rankOf } from './util';
@@ -112,6 +113,8 @@ const cwBattleOdds = (s: GameState, t: Tactic): number => clamp(civilBattleOdds(
 
 /** He can be called on: both of them are in Rome, and he is not still on the road home from the war that made him. */
 const nearHim = (s: GameState, c: Record<string, unknown>): boolean => { const p = s.people[String(c.pid)]; return s.player.inRome && !tooYoung(s) && c.how !== 'victory' && !!p && caesarInRome(s, p); };
+/** He lived in Alexandria on the day that Caesar walked into it, beside Areius (Dio 51.16; Plutarch, Antony 80). */
+const sawItFall = (s: GameState): boolean => s.year === -30 && livesAt(s, 'Alexandria');
 /** What is said of a new reign, near him and far from him: each in its turn, so that no life hears one twice running. */
 const SUCC_SAID = {
   court: ['The courtiers are already rearranging themselves around him.', 'The masons have been told to leave room on the bases for another name.', 'By evening the shops by the Forum have his portrait, or somebody\'s.', 'Men who had not been seen for years are out in clean togas, all going the same way.'],
@@ -438,7 +441,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
                 ? `Antony is dead, Cleopatra is dead, and the war is over. ${nm}, ${rec}, left Rome one of three masters of the world and is coming home the only one. The doors of Janus are to be shut, which no man living has seen, and the armies on both sides want only land and their discharge. The Senate meets to think of honours, and finds he has most of them already.`
               : `The throne has stood empty, and the Senate and the armies settle at last on ${nm}, ${rec}.`;
       const op = p.opinion >= 30 ? 'He knows your name, and thinks well of you.' : p.opinion <= -30 ? 'He knows your name, and does not like it.' : s.sflags.dynastOf === p.id || sharedWith(s, p).length || rankOf(s, player(s)) >= 2 || s.player.post?.id.startsWith('praef') ? 'He knows very well who you are, and has said nothing about it.' : 'He hardly knows your name yet.';
-      return `${first}\n\nHe is ${age(s, p)}. ${op} ${tooYoung(s) ? 'Nobody expects a boy at the palace. Your guardian has put on his good toga, and swears for the whole house, with you standing next to him.' : nearHim(s, c) ? pickTurn(s, SUCC_SAID.court) : pickTurn(s, SUCC_SAID.news)}`;
+      return `${first}\n\nHe is ${age(s, p)}. ${op} ${tooYoung(s) ? 'Nobody expects a boy at the palace. Your guardian has put on his good toga, and swears for the whole house, with you standing next to him.' : nearHim(s, c) ? pickTurn(s, SUCC_SAID.court) : sawItFall(s) ? 'You have seen him: he came through the streets on foot, with a Greek philosopher at his elbow and one hand on the man\'s arm, so that the town should see that it had nothing to fear.' : pickTurn(s, SUCC_SAID.news)}`;
     },
     options: [
       { label: 'Pay your respects at once.', hidden: tooYoung, blocked: (s) => (tooYoung(s) ? 'You are a boy: your guardian speaks for the house.' : null), labelFn: (s, c) => (nearHim(s, c) ? 'Pay your respects at once.' : 'Swear to him the same day, and write to say so.'), hint: () => `His opinion of you +${SUCC.respect}`, effect: (s, c) => { const p = s.people[String(c.pid)]; addOpinion(p, SUCC.respect, 'You paid your respects when he came to the throne'); return fx.join(inTurn(s, c, 'respect'), `${poss(shortName(p))} opinion of you +${SUCC.respect}`); } },

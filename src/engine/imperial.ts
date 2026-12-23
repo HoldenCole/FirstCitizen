@@ -21,12 +21,12 @@ import type { GameState, StatKey } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, pick, rand } from './rng';
-import { addOpinion, age, hasHeld, log, player, sgn, shortName, stat, STAT_NAMES } from './util';
+import { designate, addOpinion, age, hasHeld, log, player, sgn, shortName, stat, STAT_NAMES } from './util';
 import { absMonth, underCharge } from './courts';
 import { legionWord, legionsFor, giveCommand } from './military';
 import { beginCivilWar } from './era';
 import { courtGift } from './court';
-import { hisToGive } from './galliae';
+import { senatorsShut, hisToGive } from './galliae';
 import { OFFICES } from '../data/offices';
 import { PROVINCES, isRomanIn } from '../data/world';
 import { POST_SAID } from '../data/postSaid';
@@ -159,7 +159,7 @@ const busy = (s: GameState) => !!(s.player.post || s.player.command || s.player.
  *  the dice (R509), so that the offer and the petition can name the province, and the sea it lies across, before he
  *  takes the post (engine/praedones.ts crossingHint). Pure. */
 export function frontierOf(s: GameState, senatorial = false): string {
-  const wars = s.world.wars.filter((w) => PROVINCES[w.province] && !PROVINCES[w.province].theatre && hisToGive(s, w.province) && !(senatorial && w.province === 'aegyptus')); // no senator may set foot in Egypt
+  const wars = s.world.wars.filter((w) => PROVINCES[w.province] && !PROVINCES[w.province].theatre && hisToGive(s, w.province) && !(senatorial && senatorsShut(s, w.province)));
   const great = wars.filter((w) => !!w.hist);
   // R491: the Rhine armies too (the game's Gaul holds the Rhine frontier), where the peoples across it come to a post
   const rhine = s.year >= -12 ? ['gallia_transalpina'] : [];
@@ -196,8 +196,6 @@ export function postOdds(s: GameState, def: PostDef): number {
 
 /** In his year of office at Rome: he has work, and Caesar gives him no other. */
 const magistracy = (s: GameState): boolean => ['quaestor', 'aedile', 'tribune_plebs', 'praetor', 'consul', 'censor'].includes(player(s).currentOffice ?? '');
-/** Elected, and not yet in office. */
-const designate = (s: GameState): boolean => Object.values(s.electedNext ?? {}).some((ids) => ids.includes(s.playerId));
 /** He handed this post over to a successor inside the last year. */
 const HANDED = 12;
 const handedOver = (s: GameState, id: string): boolean => s.sflags.postLeft === id && absMonth(s) - (s.flags.postLeftAt ?? -1e6) < HANDED;

@@ -7,6 +7,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { pick } from './rng';
 import { addOpinion, log, ownTriumphs, player, shortName, yearLabel } from './util';
+import { inRomeNow } from './presence';
 import { addBond, bonds } from './bonds';
 import * as fx from './effects';
 import { stageTriumph } from './triumphState';
@@ -56,7 +57,10 @@ function triumphed(s: GameState): string {
 
 const EV: Record<string, EventDef> = {
   triumph_veto: {
-    id: 'triumph_veto', image: '✋', title: () => 'A Tribune Says No', valid: (s) => !player(s).exiled,
+    id: 'triumph_veto', image: '✋', title: () => 'A Tribune Says No',
+    // a tribune dead or gone from Rome vetoes nothing: the day comes without him
+    valid: (s, c) => !player(s).exiled && (!s.people[String(c.tid)] || inRomeNow(s, s.people[String(c.tid)])),
+    orElse: (s) => (player(s).exiled ? undefined : { eventId: 'triumph', ctx: { verse: Math.abs(s.year) % VERSES.length } }),
     text: (s, c) => { const t = s.people[String(c.tid)]; if (!t?.alive) return 'The tribune who swore to veto your triumph is dead, and none of his colleagues will take up his quarrel. The law passes the people without a voice raised against it.'; return `The Senate voted your triumph, but the law that lets you keep your command inside the city on the day must pass the people, and ${t ? shortName(t) : 'a tribune'} has said he will veto it. Your legions are camped on the Campus Martius, waiting to march. They are not patient men.`; },
     // if the tribune dies while this waits, the veto dies with him: the triumph is never lost for that
     options: [
@@ -77,7 +81,7 @@ const EV: Record<string, EventDef> = {
     text: (_s, c) => c.led ? 'At the foot of the Capitol the procession halts, and for the first time since dawn it is quiet enough to hear the horses. By custom, the captive leader is now led aside to the prison below, and strangled, before you climb to sacrifice to Jupiter.\n\nHe is looking at you. Everyone else is looking at you too.' : `You ride through the city in a four-horse chariot, face painted red like Jupiter's, crowned with laurel. Before you march the spoils, painted pictures of your battles, and the captives in chains, with their leader at their head. Behind you the legions sing the verses a triumph allows them: "${VERSES[Number(c.verse) || 0]}" A slave holds the golden crown above your head and whispers: "Remember you are mortal."\n\nAt the foot of the Capitol the procession halts. By custom, the captive leader is now led aside to the prison below, and strangled, before you climb to sacrifice to Jupiter.`,
     options: [
       { label: 'Let custom take its course.', hint: () => 'Triumph (dignitas +40, popularity +20, stress −20); Optimates +2', effect: (s) => fx.join('The executioner comes up the steps and nods. You climb to the temple.', triumphed(s), fx.standing(s, 'optimates', 2)) },
-      { label: 'Spare him, and let him live in comfort at Alba.', hint: () => 'Triumph (dignitas +40, popularity +20, stress −20); dignitas +5 more for clemency; popularity −2 (the crowd wanted blood)', effect: (s) => fx.join('Like Aemilius Paullus with Perseus, you send him to live out his days in a house at Alba.', triumphed(s), fx.dignitas(s, 5), fx.popularity(s, -2)) },
+      { label: 'Spare him, and let him live in comfort at Alba.', hint: () => 'Triumph (dignitas +40, popularity +20, stress −20); dignitas +5 more for clemency; popularity −2 (the crowd wanted blood)', effect: (s) => fx.join(`${s.year > -167 ? 'Like Aemilius Paullus with Perseus, you' : 'You'} send him to live out his days in a house at Alba.`, triumphed(s), fx.dignitas(s, 5), fx.popularity(s, -2)) },
       { label: 'Send him home to rule his people, bound to you as a client.', hint: () => 'Triumph (dignitas +40, popularity +20, stress −20); influence +5; Optimates −3 (an enemy of Rome set free)', effect: (s) => fx.join('He swears by his own gods and by yours to be the friend of the Roman people, and of you.', triumphed(s), fx.influence(s, 5), fx.standing(s, 'optimates', -3)) },
     ],
   },

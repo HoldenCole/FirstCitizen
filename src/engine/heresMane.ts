@@ -34,7 +34,7 @@ export function askers(s: GameState): Partial<Record<AskRel, Person>> {
   const me = player(s), d = s.people[s.sflags.heresOf ?? ''], here = (p?: Person): p is Person => !!p?.alive && !p.exiled;
   const mum = s.people[me.motherId ?? ''], son = !!d && (me.fatherId === d.id || me.adoptedBy === d.id);
   const free = (p: Person) => !p.spouseId || !s.people[p.spouseId]?.alive || p.spouseId === d?.id;
-  const step = d && son ? Object.values(s.people).find((p) => here(p) && p.gender === 'f' && p.id !== me.motherId && p.id === s.sflags.heresWidow && free(p)) : undefined;
+  const step = d && me.fatherId === d.id ? Object.values(s.people).find((p) => here(p) && p.gender === 'f' && p.id !== me.motherId && p.id === s.sflags.heresWidow && free(p)) : undefined;
   const sib = (d?.childrenIds ?? []).map((id) => s.people[id]).filter((p) => here(p) && p.id !== me.id && age(s, p) >= 15).sort((a, b) => a.birthYear - b.birthYear)[0];
   return {
     ...(d && here(mum) && mum.id === s.sflags.heresWidow && free(mum) ? { mater: mum } : {}), ...(step ? { noverca: step } : {}), ...(son && sib ? { sib } : {}),
@@ -51,7 +51,7 @@ function manner(s: GameState, c: Ctx): Mane {
   const me = player(s), d = s.people[s.sflags.heresOf ?? ''], son = !!d && (me.fatherId === d.id || me.adoptedBy === d.id), old = son ? 'your father' : d ? shortName(d) : 'the old master';
   const p = s.people[String(c.pid ?? '')], his = hisWish(s), st = String(c.st ?? about(s).steward);
   return {
-    me: me.praenomen, full: fullName(me), age: age(s, me), year: s.year, old, Old: old.charAt(0).toUpperCase() + old.slice(1), son, steward: st, callers: s.player.clients >= 12 ? inWords(Math.min(80, s.player.clients)) : 'a dozen',
+    me: me.praenomen, full: fullName(me), age: age(s, me), year: s.year, old, Old: old.charAt(0).toUpperCase() + old.slice(1), son, adopted: !!d && me.adoptedBy === d.id, steward: st, callers: s.player.clients >= 12 ? inWords(Math.min(80, s.player.clients)) : 'a dozen',
     rel: String(c.rel ?? 'steward') as AskRel, name: p ? nameOf(p) : st, f: p?.gender === 'f', his: his ? VOWS[his].want : '',
   };
 }

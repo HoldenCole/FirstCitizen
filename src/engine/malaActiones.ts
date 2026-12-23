@@ -1,7 +1,7 @@
 // What a man could still do in the worst months (R709): find bread, hide somebody, bury the plate, get a child out. The words
 // are data/malaTempora.ts; when it is such a month is engine/malaTempora.ts.
 import type { GameState, Person } from './types';
-import { BAD, BURY, DUG, FIND, HIDE, HOME_AGAIN, SEND, TAKEN } from '../data/malaTempora';
+import { BAD, BURY, CINNA, DUG, FIND, HIDE, HOME_AGAIN, SEND, TAKEN } from '../data/malaTempora';
 import { ACTIONS, type ActionDef } from './actions';
 import * as fx from './effects';
 import { notNow, shutIn } from './malaTempora';
@@ -33,8 +33,8 @@ ACTIONS.push(
     odds: (s) => fx.checkChance(s, 'stewardship', 5),
     gain: () => `Health +${MALA.bread.health}, stress ${sgn(MALA.bread.stress)}; if there is none, stress +${MALA.bread.fail} and the money stays in your purse.`,
     run: (s) => {
-      const k = shutIn(s)!.kind; s.flags.malaBread = s.stats.monthsPlayed;
-      return fx.roll(s, fx.checkChance(s, 'stewardship', 5)) ? fx.join(FIND[k][0], fx.money(s, -MALA.bread.cost), fx.health(s, MALA.bread.health), fx.stress(s, MALA.bread.stress)) : fx.join(FIND[k][1], fx.stress(s, MALA.bread.fail));
+      const b = shutIn(s)!, find = b.id === 'cinna' ? CINNA.find : FIND[b.kind]; s.flags.malaBread = s.stats.monthsPlayed;
+      return fx.roll(s, fx.checkChance(s, 'stewardship', 5)) ? fx.join(find[0], fx.money(s, -MALA.bread.cost), fx.health(s, MALA.bread.health), fx.stress(s, MALA.bread.stress)) : fx.join(find[1], fx.stress(s, MALA.bread.fail));
     },
   }),
   four({
@@ -43,8 +43,8 @@ ACTIONS.push(
     odds: (s) => fx.checkChance(s, 'intrigue', HIDE_AT[shutIn(s)?.kind ?? 'siege']),
     gain: (s) => `One of ${hunted(s)?.name}. ${pct(fx.checkChance(s, 'intrigue', HIDE_AT[shutIn(s)?.kind ?? 'siege']))}: he lives, and his house's regard for yours +${MALA.hide.rel}, dignitas +${MALA.hide.dig}. If he is found: up to ${MALA.hide.fine.toLocaleString('en-US')} denarii, stress +${MALA.hide.fail}, and his house still knows that you tried (regard +${MALA.hide.rel / 2}).`,
     run: (s) => {
-      const k = shutIn(s)!.kind, h = hunted(s)!; s.flags.malaHide = s.stats.monthsPlayed;
-      const ok = fx.roll(s, fx.checkChance(s, 'intrigue', HIDE_AT[k])), t = HIDE[k][ok ? 0 : 1].replaceAll('HOUSE', h.name), d = ok ? MALA.hide.rel : MALA.hide.rel / 2;
+      const k = shutIn(s)!.kind, hide = shutIn(s)!.id === 'cinna' ? CINNA.hide : HIDE[k], h = hunted(s)!; s.flags.malaHide = s.stats.monthsPlayed;
+      const ok = fx.roll(s, fx.checkChance(s, 'intrigue', HIDE_AT[k])), t = hide[ok ? 0 : 1].replaceAll('HOUSE', h.name), d = ok ? MALA.hide.rel : MALA.hide.rel / 2;
       addRelation(s, h.id, d);
       const rel = `Regard of ${h.name} +${d}`;
       return ok ? fx.join(t, rel, fx.dignitas(s, MALA.hide.dig)) : fx.join(t, fx.money(s, -Math.min(MALA.hide.fine, Math.max(0, Math.round(s.player.money)))), fx.stress(s, MALA.hide.fail), rel);

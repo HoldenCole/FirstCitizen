@@ -995,7 +995,9 @@ function enterOffice(s: GameState): void {
   if (wasOffice === 'praetor' || wasOffice === 'consul') {
     if (!s.player.command && !player(s).exiled) {
       const why = fieldBar(s);
-      if (why) log(s, `Your year is over, and no province is drawn for you. ${why}`, 'event');
+      // consul in the year after his praetorship: he has a year's work at Rome, and no lot is drawn for him
+      if (nowOffice) log(s, `One year of office is over and another begins: no province is drawn for you while you are ${OFFICES[nowOffice].name.toLowerCase()}.`, 'event');
+      else if (why) log(s, `Your year is over, and no province is drawn for you. ${why}`, 'event');
       else assignCommand(s, wasOffice);
     }
   }

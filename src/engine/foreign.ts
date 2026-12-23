@@ -806,7 +806,7 @@ const OPENINGS: Record<EnvoyKind, Opening[]> = {
   offer: [
     { ok: (s, c) => owesRome(s, c), text: (s, c) => `${cap(envoysOf(s, c))} come with an offer no one in the House expected: ${master(s, c)} will pay at once, in one sum, all that is still owed to Rome under the treaty, and be done with the yearly payments.` },
     { text: (s, c) => `${cap(envoysOf(s, c))} have come to offer grain for the legions, as much as the Senate needs, carried at their own cost to wherever Rome's armies are: ${master(s, c)} wants the fathers to know that the treaty is kept, and kept gladly.` },
-    { text: (s, c) => `${cap(envoysOf(s, c))} come with an offer of help in Rome's wars: soldiers, money, grain, whatever the Senate asks, as a friend bound by treaty should. The older senators remember when ${master(s, c)} was Rome's enemy, and wonder aloud what the gift is meant to buy.` },
+    { text: (s, c) => `${cap(envoysOf(s, c))} come with an offer of help in Rome's wars: soldiers, money, grain, whatever the Senate asks, as a friend bound by treaty should. The older senators remember a time when that country was Rome's enemy, and wonder aloud what the gift is meant to buy.` },
     { ok: (s, c) => !!rulerNow(s, String(c.power)) && !(defOf(c) && civicPower(defOf(c)!)), text: (s, c) => `${cap(envoysOf(s, c))} bring an offer in place of a quarrel: princes of ${master(s, c)}'s own house, to be raised in Rome as pledges of the peace, as kings of their country have sent their sons before.` },
   ],
   demand: [

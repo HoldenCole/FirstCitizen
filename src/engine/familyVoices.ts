@@ -8,10 +8,11 @@ import { addOpinion, age, gentes, player, playerFamilyMembers, shortName, WED_AG
 import { lastHeirInPower, marriageCandidates, marry } from './family';
 import { dowryOf } from './rivalDeals';
 import * as fx from './effects';
+import { isEmancipated } from './decisionState';
 import { veiled } from './virgoState';
 
 const daughters = (s: GameState) => playerFamilyMembers(s).filter((p) => p.alive && p.fatherId === s.playerId && p.gender === 'f' && !p.spouseId && !p.betrothedTo && p.vestal === undefined && !veiled(s, p) && age(s, p) >= WED_AGE && age(s, p) <= 26);
-const sons = (s: GameState) => playerFamilyMembers(s).filter((p) => p.alive && p.fatherId === s.playerId && p.gender === 'm' && p.id !== s.playerId && !p.spouseId && age(s, p) >= 19 && age(s, p) <= 32);
+const sons = (s: GameState) => playerFamilyMembers(s).filter((p) => p.alive && p.fatherId === s.playerId && p.gender === 'm' && p.id !== s.playerId && !p.spouseId && !isEmancipated(s, p.id) && !s.flags[`loved_${p.id}`] && age(s, p) >= 19 && age(s, p) <= 32);
 
 /** The two men for her: the greatest house that would have her, and the least (the one she chose). */
 export function suitors(s: GameState, d: Person): [Person, Person] | undefined {
@@ -28,7 +29,7 @@ export function familyVoicesMonthly(s: GameState): void {
   const d = ds.length ? pick(s, ds) : undefined;
   const pair = d ? suitors(s, d) : undefined;
   if (d && pair) { s.flags.voiceAt = s.year; s.pending.push({ eventId: 'daughter_heart', ctx: { d: d.id, great: pair[0].id, love: pair[1].id } }); return; }
-  if (ss.length) { s.flags.voiceAt = s.year; s.pending.push({ eventId: 'son_freedwoman', ctx: { pid: pick(s, ss).id } }); }
+  if (ss.length) { const p = pick(s, ss); s.flags.voiceAt = s.year; s.flags[`loved_${p.id}`] = s.year; s.pending.push({ eventId: 'son_freedwoman', ctx: { pid: p.id } }); } // the actress comes once to each son
 }
 
 const EV: Record<string, EventDef> = {
@@ -49,7 +50,7 @@ const EV: Record<string, EventDef> = {
   },
   son_freedwoman: {
     id: 'son_freedwoman', image: '🎭', title: (s, c) => `${shortName(s.people[String(c.pid)])} Is in Love`,
-    valid: (s, c) => !!s.people[String(c.pid)]?.alive && !s.people[String(c.pid)].spouseId,
+    valid: (s, c) => !!s.people[String(c.pid)]?.alive && !s.people[String(c.pid)].spouseId && !isEmancipated(s, String(c.pid)), // a son set free asks no leave
     text: (s, c) => { const p = s.people[String(c.pid)]; return `${shortName(p)}, ${age(s, p)}, wants to marry a freedwoman: a former actress from the Greek quarter, clever and beautiful. A senator's son may not lawfully marry an actress, and every rival you have will make songs about it.`; },
     options: [
       { label: 'Forbid it. He will marry as his house requires.', hint: () => 'His opinion −30', effect: (s, c) => { const p = s.people[String(c.pid)]; addOpinion(p, -30, 'You forbade the woman he loved'); return `${shortName(p)} obeys, and does not speak to you for a month.`; } },

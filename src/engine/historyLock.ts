@@ -3,7 +3,7 @@
 // consul died, which laws were carried and by whom, and where the Republic fought (data/historyLock.ts). The player's own
 // acts are free: what he wins, proposes, repeals or prevents stands, and nothing here undoes it.
 // What the tables date to a month comes in it from engine/historyDays.ts; this file only answers what they say.
-import { threeHold } from './elections';
+import { holdersWords, threeHold } from './elections';
 import type { GameState, Person, War } from './types';
 import { addYears, shortName, yearsBetween } from './util';
 import { FASTI, fastiIn, hasYear, readFasti } from '../data/fasti';
@@ -182,10 +182,10 @@ export function electionNews(s: GameState, office: 'consul' | 'censor', winners:
   const opens = office === 'consul' && free && winners.includes(shortName(s.people[s.playerId])) && !consulsNamed(s.year) ? openingPrinces(s, next) ?? [] : [];
   if (opens.length === 1 && winners.length > 1) {
     const mine = shortName(s.people[s.playerId]), other = winners.find((n) => n !== mine);
-    return `The consuls elected for next year: ${names.join(' and ')}. ${opens[0]} means to open the year himself, with ${mine} beside him, and ${other} is to have the chair when he lays it down.`;
+    return `The consuls elected for next year: ${names.join(' and ')}. ${opens[0]} means to open the year himself, with ${mine} beside him, and ${other} stands back for him.`;
   }
   if (office === 'consul' && imperialNames(s) && consulsNamed(s.year)) return `${namers(s.year)} named the consuls for next year: ${names.join(' and ')}.`;
-  if (office === 'consul' && threeHold(s)) return `The Three have named the consuls for next year: ${names.join(' and ')}. Nobody was asked to vote.`;
+  if (office === 'consul' && threeHold(s)) return `${holdersWords(s).short} named the consuls for next year: ${names.join(' and ')}. Nobody was asked to vote.`;
   return `The ${office === 'consul' ? 'consuls' : 'censors'} elected for ${marchYear(next) ? 'the year that begins on the Ides of March' : 'next year'}: ${names.join(' and ')}.`;
 }
 

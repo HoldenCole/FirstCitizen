@@ -6,6 +6,7 @@
 // The scenes of a wish, a quarrel and a child's marriage take the place of the month's chance scene (nearScene), and are
 // never on top of one. The wedding: the flame-coloured veil, the parted hair, "Talassio", the threshold, fire and water,
 // "where you are Gaius, I am Gaia" (Plutarch, Roman Questions 1, 29-31, 86-87; Catullus 61; Festus 55L).
+import { isEmancipated } from './decisionState';
 import { wantWords } from './funus';
 import { exileBar } from './exsiliumState';
 import { humbleBorn } from './station';
@@ -18,7 +19,7 @@ import { GIRL_DAYS, GROWN_DAYS, KEYS } from '../data/vota';
 import type { GameState, Inner, Person, StatKey } from './types';
 import { EVENTS, type EventDef } from './events';
 import { bestFriend, childrenNow, friendsNow, innerOf, keepInMind, mindOf, motherNow, motherWidowed, nameOf, saidLines, steady, swornBond, tieOf, wifeNow, type Tie } from './intima';
-import { marriageCandidates, proposeMarriage, type Match } from './family';
+import { marriageCandidates, noWeddings, proposeMarriage, type Match } from './family';
 import { isChristian } from './religionState';
 import { veiled } from './virgoState';
 import { isWard } from './childState';
@@ -343,7 +344,7 @@ const unwed = (s: GameState, k: Person): string => { const l = UNWED[onThrone(s)
 const HER_WORD = ['I have seen worse. You have seen worse.', 'The mother is dull, but one does not marry the mother.', 'We have said no to better, and I still know their names.', 'I am too old to go on looking at other people\'s curtains.', 'I should take it, if I were asked. I am not asking to be asked.'] as const;
 const best = (s: GameState, k: Person): Match | undefined => marriageCandidates(s, k.id).filter((m) => m.acceptChance >= 0.3 && Math.abs(age(s, m.person) - age(s, k)) <= 15 && (f(k) || age(s, m.person) <= OLDEST_BRIDE))
   .sort((a, b) => b.acceptChance * (1 + stat(b.person, 'learning') / 40) - a.acceptChance * (1 + stat(a.person, 'learning') / 40))[0];
-export const ofAge = (s: GameState, k: Person): boolean => !k.spouseId && !k.betrothedTo && k.vestal === undefined && !k.exiled && k.familyId === s.playerFamilyId && !k.studying && !veiled(s, k)
+export const ofAge = (s: GameState, k: Person): boolean => !k.spouseId && !k.betrothedTo && k.vestal === undefined && !k.exiled && !isEmancipated(s, k.id) && k.familyId === s.playerFamilyId && !k.studying && !veiled(s, k)
   && (f(k) ? age(s, k) >= WED_AGE && age(s, k) <= 32 : age(s, k) >= 20 && age(s, k) <= 40);
 /** The child whose match is to be put before you: once in four years for each. */
 const dueToWed = (s: GameState): Person | undefined => childrenNow(s).filter((x) => ofAge(s, x) && now(s) - (mindOf(s, x).matchAt ?? -99) >= MATCH_EVERY).sort((a, b) => a.birthYear - b.birthYear)[0];
@@ -356,7 +357,7 @@ export function nearScene(s: GameState): { eventId: string; ctx: Ctx } | undefin
   const q = quarrellers(s)[0], a = askers(s)[0], k = dueToWed(s);
   let out: { eventId: string; ctx: Ctx } | undefined;
   if (q) out = { eventId: 'near_quarrel', ctx: { pid: q.id } };
-  else if (k) { const m = best(s, k); innerOf(s, k).matchAt = now(s) - (m ? 0 : MATCH_EVERY - 12); if (m) out = { eventId: 'nubilis', ctx: { pid: k.id, to: m.person.id } }; }
+  else if (k && !noWeddings(s)) { const m = best(s, k); innerOf(s, k).matchAt = now(s) - (m ? 0 : MATCH_EVERY - 12); if (m) out = { eventId: 'nubilis', ctx: { pid: k.id, to: m.person.id } }; }
   if (!out && a && !waits(s, 'near') && !lisAtHome(s)) { const m = innerOf(s, a); out = { eventId: 'near_asks', ctx: m.asked === undefined ? { pid: a.id } : { pid: a.id, last: m.asked } }; m.asked = now(s); }
   if (out) s.flags.nearAt = now(s);
   return out;
@@ -371,7 +372,7 @@ const EV: Record<string, EventDef> = {
     id: 'sponsa_loquitur', image: '🕯', title: () => 'The Day Before the Wedding', valid: wed,
     text: (s, c) => { const w = P(s, c)!;
       return grownBride(s, w)
-        ? `By custom you should not see her until tomorrow. But there is a closed litter in the lane, and ${shortName(w)} gets out of it by herself, puts back her cloak, and pays the bearers to wait. "I know," she says. "It is not usual. I have done this the usual way once, and I first saw him through a veil."\n\n${nameOf(w)} is ${age(s, w)}. She has run a house before this one, and is looking at your hall as if she were counting the lamps. "Your people and mine have talked for two months about a dowry," she says, "and in all that time nobody has told either of us anything of use. I have until the bearers get bored. Is there something you wish to ask me, or something you wish to say?"`
+        ? `By custom you should not see her until tomorrow. But there is a closed litter in the lane, and ${shortName(w)} gets out of it by herself, puts back her cloak, and pays the bearers to wait. "I know," she says. "It is not usual. I have done this the usual way once, and I first saw him through a veil."\n\n${nameOf(w)} is ${age(s, w)}. She has run a house before this one, and is looking at your hall as if she were counting the lamps. "Your people and mine have talked of nothing but a dowry," she says, "and in all that time nobody has told either of us anything of use. I have until the bearers get bored. Is there something you wish to ask me, or something you wish to say?"`
         : `By custom you should not see her until tomorrow. But ${street(s, w) ? `${shortName(w)}'s aunt is at your door, with a cloak over her head, and in the lane behind her there is somebody under another cloak. "She wants to speak to you," the aunt says` : `${shortName(w)}'s old nurse is at your door, with a cloak over her head, and in the lane behind her there is a closed litter. "She wants to speak to you," the nurse says`}, "before it is done, and not after. I told her that it is not usual."\n\n${nameOf(w)} is ${age(s, w)}. She has bitten the skin beside one thumb, and is holding that hand inside the other. ${age(s, w) < 17 ? 'She has plainly got it by heart, and says it to the foot of your lamp-stand. "You have asked my family a great many questions about me," she says. "How I spin, and whether I have had the fever. I should like to be asked one."' : '"I will be short," she says. "You have asked my family a great many questions about me. I should like to be asked one."'}`; },
     options: [
       { label: 'Ask her whether she wishes for this marriage.', hint: () => 'Her opinion +8; you will know what she thinks', effect: (s, c) => { const w = P(s, c)!; keepInMind(s, w, 'asked her what she wished before the wedding', 8); s.pending.push({ eventId: 'nuptiae_meae', ctx: { pid: w.id, v: tellIndex(s, grownBride(s, w) ? 'vowsG' : 'vows', [0, 1, 2]), ...herWedding(s) } }); const x = brideMind(s, w); return fx.join(grownBride(s, w) ? BRIDE_GROWN[x === 'glad' ? 'glad' : 'duty'] : BRIDE[x], 'Her opinion +8'); } },

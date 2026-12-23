@@ -6,7 +6,7 @@
 // people and their words are invented. No dice but those a choice shows.
 import type { GameState, Servant, ServantRole } from './types';
 import { EVENTS } from './events';
-import { ROLES, SERVANT_NAMES, household } from './householdState';
+import { ROLES, SERVANT_NAMES, household, namesTaken } from './householdState';
 import { steady } from './intima';
 import { arcOf } from './sui';
 import { isWard } from './childState';
@@ -22,7 +22,7 @@ const mine = (s: GameState, x: Servant): boolean => !x.id.startsWith('foster_') 
 const role = (r: ServantRole): string => ROLES[r].name.toLowerCase();
 const apprentice = (s: GameState, x: Servant): string | undefined => { const [id, n] = (s.sflags.vernaBoy ?? '').split('|'); return id === x.id ? n : undefined; };
 /** A name that nobody in the house has. */
-const freshName = (s: GameState, k: string): string => { const used = new Set(household(s).map((x) => x.name)), l = SERVANT_NAMES.filter((n) => !used.has(n)); return l[Math.floor(steady(k, s.year, 'name') * l.length)]; };
+const freshName = (s: GameState, k: string): string => { const used = namesTaken(s), l = SERVANT_NAMES.filter((n) => !used.has(n)); return l[Math.floor(steady(k, s.year, 'name') * l.length)]; };
 const others = (s: GameState, not: string, d: number): void => { for (const y of household(s)) if (y.id !== not) y.loyalty = Math.max(0, Math.min(100, y.loyalty + d)); };
 const gone = (s: GameState, x: Servant): void => { s.player.household = household(s).filter((y) => y !== x); };
 function hire(s: GameState, r: ServantRole, name: string, skill: number, loyalty: number, came: number, freed = false): Servant {
@@ -40,11 +40,13 @@ const SLIP: Record<ServantRole, (n: string) => string> = {
   nomenclator: (n) => `"Quintus Tillius," ${n} says in your ear, outside the Basilica, "two sons, and the mother has the dropsy." You ask the man how his mother is. He stares at you. She died nine years ago; and he is not Quintus Tillius. Your name-caller stands with his mouth a little open. "It was there," he says. "It was there when I started the sentence."`,
   paedagogus: (n) => `The children are very quiet, and so you look in. ${n} is asleep, with his chin on Homer. They have put a wreath of parsley on him. "He does it every day," says the smallest. "We don't mind. We just go on without him." Your tutor opens one eye. "Line four hundred," he says, "and you left out the ships."`,
 };
+/** A tutor in a house where nobody is young enough to be taught. */
+const noPupils = (s: GameState, x: Servant): boolean => x.role === 'paedagogus' && !Object.values(s.people).some((p) => p.alive && p.familyId === s.playerFamilyId && age(s, p) >= 5 && age(s, p) < 17);
 function tired(s: GameState, c: Ctx): Beat | undefined {
   const x = by(s, c);
   if (!x) return undefined;
   const n = x.name, y = yearsHere(s, x), price = Math.round(ROLES[x.role].price * 0.06), boy = String(c.boy);
-  return { text: `${SLIP[x.role](n)}\n\nHe is ${ageOf(s, x)}. He has been here ${y > 1 ? `${y} years` : 'a year'}${x.freed ? ', and he has your name' : ''}.`, opts: [
+  return { text: `${noPupils(s, x) ? `${n} is asleep over Homer, with nobody in front of him. There has been no child in the room for years, and he has gone on setting the lines. He opens one eye. "Line four hundred," he says.` : SLIP[x.role](n)}\n\nHe is ${ageOf(s, x)}. He has been here ${y > 1 ? `${y} years` : 'a year'}${x.freed ? ', and he has your name' : ''}.`, opts: [
     { say: `Give him a boy to train: ${boy}, the baker's son, who asks questions.`, k: 'boy', also: `${n} teaches him, and the place will be his`,
       then: `"What is he for?" says ${n}. He is to carry things, you say. They both know what he is for. The boy wants to know why the lamp is on that side, and who the man was with the ear, and what happens if one spills it. "Does he stop?" says ${n}. But he has moved up on the bench`, g: { money: -300 } },
     ...(x.freed ? [{ say: 'Give him a room on the garden side, and nothing to do.', k: 'rest', also: 'you lose his work; the others think the better of you (loyalty +6)',
@@ -81,7 +83,7 @@ function dies(s: GameState, c: Ctx): Beat | undefined {
   const x = by(s, c);
   if (!x) return undefined;
   const n = x.name, r = role(x.role), boy = apprentice(s, x), y = yearsHere(s, x), kept = 200 + x.skill * 90;
-  return { text: `${LAST[x.role](n)}\n\nHe was ${ageOf(s, x)}, and had been in the house ${y} years. ${boy ? `${boy}, whom he had been teaching, has put on a clean tunic. He has ${n}'s keys, and he is holding them so that they should not make a noise.` : `Somebody has put a coin in his mouth. It is not a very good coin, and you suspect the porter.`}`, opts: [
+  return { text: `${noPupils(s, x) ? `The tutor is dead. Old ${n} was found at his desk in the schoolroom, where nobody has been taught for years, with two hundred lines marked for the morning.` : LAST[x.role](n)}\n\nHe was ${ageOf(s, x)}, and had been in the house ${y} years. ${boy ? `${boy}, whom he had been teaching, has put on a clean tunic. He has ${n}'s keys, and he is holding them so that they should not make a noise.` : `Somebody has put a coin in his mouth. It is not a very good coin, and you suspect the porter.`}`, opts: [
     { say: 'Put him in the family tomb, on the lower shelf.', k: 'tomb', also: `the others +8 loyalty`, then: `There is some talk about it. An aunt of yours says that she had been hoping for that shelf. The whole household walks behind him, and the ${x.role === 'vilicus' ? 'oxen have been left in the stall' : 'supper is late'}, and it is the only time that you have ever seen all of them out of doors together`, g: { money: -700, dignitas: 1 } },
     { say: 'Let his burial club see to it.', k: 'club', then: `He had paid in every month, and never told you. They come for him in the evening: a fuller, two porters, a man who sells hot chickpeas. They have a banner. They are not sorry to have a ${r} out of a good house, and they do it very well, and afterwards they argue over the wine about what is left in the box` },
     { say: 'Find out what he had put by, and keep it.', k: 'purse', also: 'the others −8 loyalty', then: `It was in an old shoe, behind the third brick. He had been saving it for a stone. It would have had his name on it, and yours. You knew nothing about the stone. The one who tells you is the cook, and he tells you some days later, while he is taking away the plates`, g: { money: kept } },
