@@ -18,7 +18,7 @@ export type Land = 'open' | 'rise' | 'crag' | 'wood' | 'ford';
 export type Style = 'punic' | 'host' | 'riders' | 'mailed' | 'pikes' | 'hillmen' | 'romans' | 'slaves';
 
 export interface Body { str: number; nerve: number; tired: number; /** steps forward (or back) from where it stood at dawn */ pos: number; up: boolean; q: number; horse?: boolean; /** who leads it, if he has a name */ who?: string }
-export interface Order { lane: number; act: Act | 'reserve' | 'ride'; /** wheel: the body it falls on */ to?: number }
+export interface Order { lane: number; act: Act | 'reserve' | 'ride' | 'volley' | 'loose'; /** wheel: the body it falls on */ to?: number }
 export interface FoePlan { act: FoeAct; /** the horse ride round this body of ours */ to?: number }
 /** What a turn did, for the picture and its one line. */
 export interface Beat { mine: number[]; foe: number[]; says: string[] }
@@ -40,6 +40,10 @@ export interface Acies {
   fate?: 'lost';
   /** an officer's few cohorts */
   small?: boolean;
+  /** Conquest (R731): the men who shoot, on either side, the elephants in hand, and a second reserve */
+  volleys?: number; tusks?: number; shots?: number; spare?: boolean;
+  /** he has been down in the line this turn: it took him one of his orders */
+  busy?: boolean;
   done: Record<Act, number>;
   rode: number; wheeled: number;
   /** the bodies that have had him among them: his coming does it once */
@@ -53,6 +57,10 @@ export const alive = (l: readonly Body[]): number => l.filter((b) => b.up).lengt
 /** How hard a body can strike now. */
 const power = (b: Body): number => b.q * (0.45 + 0.55 * b.str / STR0) * (0.5 + 0.5 * b.nerve / 100) * (1 - 0.5 * b.tired / 100);
 const HURT = 17, HURT_SMALL = 22;
+/** A volley: what it does to the men it falls on, and what is left of their rush. Elephants: what they do, and how often they turn on their own. */
+export const VOLLEY = { hurt: 8, rush: 0.62 }, TUSKS = { hurt: 24, own: 15 };
+export const turnsBack = (a: Acies, lane: number): number => (['shoot', 'feign'].includes(a.plan[lane]?.act ?? '') ? 0.45 : a.land[lane] === 'wood' || a.land[lane] === 'crag' ? 0.35 : 0.18);
+const isAct = (o: Order): boolean => o.act in MINE;
 
 const MINE: Record<Act, { atk: number; vul: number; tire: number }> = {
   stand: { atk: 0.72, vul: 0.95, tire: 4 }, hold: { atk: 0.42, vul: 0.66, tire: -5 }, press: { atk: 1.25, vul: 1.12, tire: 14 },
@@ -81,10 +89,10 @@ export const seesPlan = (a: Acies, i: number): boolean => !a.blind || (a.lead >=
 /** What a turn would do to each body. With `die` it is the turn itself; without, what is to be expected of it. `knows`: the
  *  tricks are taken for what they are (without it, for what they look like). */
 export interface Blow { mine: number[]; foe: number[]; tiredMine: number[]; tiredFoe: number[]; posMine: number[]; posFoe: number[]; drawn: number[]; wheels: number[]; danger: number }
-export function clash(a: Acies, orders: readonly Order[], knows: boolean, die: () => number = () => 1): Blow {
+export function clash(a: Acies, orders: readonly Order[], knows: boolean, die: () => number = () => 1, tusks?: boolean): Blow {
   const blow = a.small ? HURT_SMALL : HURT, n = a.mine.length, zero = () => Array<number>(n).fill(0);
   const out: Blow = { mine: zero(), foe: zero(), tiredMine: zero(), tiredFoe: zero(), posMine: zero(), posFoe: zero(), drawn: [], wheels: [], danger: 0 };
-  const act = a.mine.map((_b, i): Order => orders.find((o) => o.lane === i && o.act !== 'reserve' && o.act !== 'ride') ?? { lane: i, act: 'stand' });
+  const act = a.mine.map((_b, i): Order => orders.find((o) => o.lane === i && isAct(o)) ?? { lane: i, act: 'stand' });
   const here = orders.find((o) => o.act === 'ride')?.lane ?? a.lead;
   for (let i = 0; i < n; i++) {
     const o = a.mine[i], e = a.foe[i], my = act[i].act as Act;
@@ -115,6 +123,7 @@ export function clash(a: Acies, orders: readonly Order[], knows: boolean, die: (
         else if (my === 'press') { takes += 10; hits += 9; }
         else takes += my === 'hold' ? 17 : 15;
       }
+      if (orders.some((q) => q.act === 'volley' && q.lane === i)) { hits += VOLLEY.hurt * (a.wet ? 0.5 : 1) * (l === 'wood' ? 0.5 : 1) * (his === 'charge' || his === 'press' || his === 'flank' || his === 'rest' ? 1.3 : 1); takes *= VOLLEY.rush; }
       if (my === 'give' && his !== 'charge' && his !== 'beasts') takes += 2 + 2 * Math.max(0, -o.pos); // a line walked back loses heart, and the more the longer
       out.mine[i] += takes * die(); out.foe[i] += hits * die();
       out.tiredMine[i] += m.tire + (a.hard && my !== 'hold' ? 3 : 0); out.tiredFoe[i] += f.tire;
@@ -153,6 +162,7 @@ export function clash(a: Acies, orders: readonly Order[], knows: boolean, die: (
   side(a.foe, a.mine, out.foe, (j) => act[j].act === 'give' || act[j].act === 'hold' && a.foe[j].up);
   // the jaws shut on a body that has followed too far
   a.plan.forEach((p, i) => { if (p.act !== 'close' || !a.foe[i].up || p.to === undefined || !a.mine[p.to]?.up) return; out.mine[p.to] += (a.mine[p.to].pos >= 1 && act[p.to].act !== 'give' ? 15 : 4) * die() * power(a.foe[i]); });
+  for (const o of orders) if (o.act === 'loose' && a.foe[o.lane]?.up) { const p = turnsBack(a, o.lane), hit = TUSKS.hurt * (a.foe[o.lane].horse ? 1.35 : 1); if (tusks === undefined) { out.foe[o.lane] += hit * (1 - p); out.mine[o.lane] += TUSKS.own * p; } else if (tusks) out.foe[o.lane] += hit * die(); else out.mine[o.lane] += TUSKS.own * die(); }
   if (here >= 0 && a.mine[here]?.up) out.danger = clamp(0.03 + out.mine[here] / 160 + (act[here].act === 'press' ? 0.03 : 0), 0.03, 0.25);
   if (a.fate === 'lost') out.foe = out.foe.map((x) => x * 0.72);
   return out;
@@ -169,13 +179,15 @@ export function ordersFor(a: Acies, lane: number): Order[] {
     if (a.lead !== lane) out.push({ lane, act: 'ride' });
   }
   if (a.reserve) out.push({ lane, act: 'reserve' });
+  if (a.volleys && b.up && a.foe[lane].up) out.push({ lane, act: 'volley' });
+  if (a.tusks && b.up && a.foe[lane].up) out.push({ lane, act: 'loose' });
   return out;
 }
 /** How many orders he can give this turn. */
-export const ordersLeft = (a: Acies, given: readonly Order[]): number => (a.small ? 1 : a.lead >= 0 ? 1 : 2) - given.length;
+export const ordersLeft = (a: Acies, given: readonly Order[]): number => (a.small ? 1 : a.lead >= 0 ? 1 : 2) - (a.busy ? 1 : 0) - given.length;
 /** Adds an order to those given, in the place of another to the same body; the oldest is dropped when there are too many. */
 export function giveOrder(a: Acies, given: readonly Order[], o: Order): Order[] {
-  const kind = (x: Order) => (x.act === 'ride' ? 'ride' : x.act === 'reserve' ? 'reserve' : `b${x.lane}`);
+  const kind = (x: Order) => (x.act === 'ride' ? 'ride' : x.act === 'reserve' || x.act === 'volley' || x.act === 'loose' ? x.act : `b${x.lane}`);
   const rest = given.filter((x) => kind(x) !== kind(o));
   while (rest.length && ordersLeft(a, [...rest, o]) < 0) rest.shift();
   return [...rest, o];
@@ -276,6 +288,7 @@ export function planFoe(s: GameState, a: Acies): void {
       hit(rand(s) < 0.55 ? 2 : 1, 'press'); ride(0.45);
       { const f = foot.filter((i) => a.foe[i].tired > 20 && plan[i].act === 'stand'); if (f.length && rand(s) < 0.75) set(f[0], 'rest'); }
   }
+  if (a.shots && foot.length) { const l = foot.filter((i) => plan[i].act === 'stand' && a.mine[i].up); if (l.length) { a.shots--; set(pickBy(s, l, weak), 'shoot'); } }
   if (a.beasts && a.turn === 1) { set(pickBy(s, foot, (i) => 3 - Math.abs(i - mid)), 'beasts'); }
   // the second line goes where it is wanted, and is seen on its way
   if (a.foeReserve && a.second === undefined && (a.turn >= 3 || a.foe.some((b) => !b.up || b.nerve < 38))) {
@@ -301,10 +314,14 @@ export const voiceAt = (a: Acies, lane: number): number => (a.seen.includes(lane
 export function takeTurn(s: GameState, a: Acies, orders: readonly Order[]): Beat {
   const says: string[] = [];
   const send = orders.find((o) => o.act === 'reserve'), ride = orders.find((o) => o.act === 'ride');
-  if (send && a.reserve) { const was = a.mine[send.lane].up; join(a.mine[send.lane]); a.reserve = false; says.push(was ? `The reserve comes up behind ${laneName(a, send.lane)}` : `The reserve fills the hole at ${laneName(a, send.lane)}`); }
+  if (send && a.reserve) { const was = a.mine[send.lane].up; join(a.mine[send.lane]); if (a.spare) a.spare = false; else a.reserve = false; says.push(was ? `The reserve comes up behind ${laneName(a, send.lane)}` : `The reserve fills the hole at ${laneName(a, send.lane)}`); }
   if (ride) { if (a.lead !== ride.lane) { const b = a.mine[ride.lane]; b.nerve = Math.min(100, b.nerve + voiceAt(a, ride.lane)); a.seen.push(ride.lane); a.rode++; } a.lead = ride.lane; }
   for (const o of orders) if (o.act in a.done) a.done[o.act as Act]++;
-  const x = clash(a, orders, true, () => 0.7 + rand(s) * 0.6);
+  const shot = orders.find((o) => o.act === 'volley'), loose = orders.find((o) => o.act === 'loose'), tusks = loose ? rand(s) >= turnsBack(a, loose.lane) : undefined;
+  const x = clash(a, orders, true, () => 0.7 + rand(s) * 0.6, tusks);
+  if (shot && a.volleys) { a.volleys--; says.push(`The air is full, over ${laneName(a, shot.lane)}`); }
+  if (loose && a.tusks) { a.tusks--; says.push(tusks ? `The elephants go in, at ${laneName(a, loose.lane)}` : 'The elephants turn, and run through your own men'); }
+  delete a.busy;
   a.wheeled += x.wheels.length;
   const tick = (l: Body[], hurt: number[], tired: number[], pos: number[], foe: boolean) => l.map((b, i) => {
     if (!b.up) return false;
@@ -356,7 +373,7 @@ export function worth(a: Acies, orders: readonly Order[]): number {
   const x = clash(b, orders, true);
   const left = (l: Body[], hurt: number[], tired: number[]) => l.reduce((n, m, i) => { if (!m.up) return n; const v = m.nerve - hurt[i], st = m.str - hurt[i] * 0.5; return v <= 0 || st <= 20 ? n - 34 : n + Math.sqrt(v) * 8 + st * 0.2 - Math.max(0, m.tired + tired[i]) * 0.26; }, 0);
   const deep = b.mine.reduce((n, m, i) => n + (m.up && m.pos + x.posMine[i] >= 1 && (a.style === 'punic' || a.style === 'hillmen') ? 6 : 0) + (m.pos + x.posMine[i] <= -2 ? 5 : 0), 0);
-  return left(b.mine, x.mine, x.tiredMine) - left(b.foe, x.foe, x.tiredFoe) - deep - (send ? (a.turn <= 2 ? 22 : 12) * (a.of - a.turn) / a.of + 4 : 0) - x.danger * (a.small ? 30 : 60) - (ride ? 2 : 0);
+  return left(b.mine, x.mine, x.tiredMine) - left(b.foe, x.foe, x.tiredFoe) - deep - (send ? ((a.turn <= 2 ? 22 : 12) * (a.of - a.turn) / a.of + 4) * (a.spare ? 0.5 : 1) : 0) - (orders.some((o) => o.act === 'volley') ? 7 : 0) - (orders.some((o) => o.act === 'loose') ? 9 : 0) - x.danger * (a.small ? 30 : 60) - (ride ? 2 : 0);
 }
 /** One who looks at what the enemy is about to do. */
 export function wiseOrders(a: Acies): Order[] {
@@ -372,8 +389,8 @@ export function foresee(a: Acies, given: readonly Order[], o: Order): { mine: nu
   for (const x of all) if (x.act === 'reserve') join(b.mine[x.lane]);
   const ride = all.find((x) => x.act === 'ride'); if (ride) b.lead = ride.lane;
   // his own body and the one before it, and whatever the order changes on the rest of the line
-  const x = clash(b, all, a.eye), was = clash(b, all.filter((q) => q.lane !== o.lane || q.act === 'reserve' || q.act === 'ride'), a.eye);
-  const count = (now: number[], then: number[]) => Math.max(0, Math.round(now.reduce((n, v, i) => n + (i === o.lane ? v : v - then[i]), 0)));
+  const x = clash(b, all, a.eye), was = clash(b, all.filter((q) => q.lane !== o.lane || q.act === 'reserve' || q.act === 'ride' || (isAct(q) !== isAct(o)) || (!isAct(o) && q.act !== o.act)), a.eye);
+  const count = (now: number[], then: number[]) => Math.max(0, Math.round(now.reduce((n, v, i) => n + (i === o.lane && isAct(o) ? v : v - then[i]), 0)));
   return { mine: count(x.mine, was.mine), foe: count(x.foe, was.foe), danger: x.danger };
 }
 /** The whole day, by somebody's orders. */

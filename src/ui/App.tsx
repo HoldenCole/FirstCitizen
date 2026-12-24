@@ -96,9 +96,9 @@ function padAct(a: 'back' | 'end' | 'prev' | 'next' | 'menu') {
     if (shut) { if (!(shut === topWindow() && !shut.querySelector('.modal-close'))) escape(); return; }
     if (!store.game) { press('[data-back]'); return; }
     document.querySelector<HTMLElement>('.nav .active')?.focus();
-  } else if (a === 'menu') { if (topWindow()?.querySelector('.menu-list')) escape(); else store.onMenu?.(); }
+  } else if (a === 'menu') { if (topWindow()?.querySelector('.menu-list')) escape(); else if (!store.game && !store.onMenu) press('[data-back]'); else store.onMenu?.(); }
   else if (shut) return;
-  else if (!store.game) { if (a === 'prev') press('[data-back]'); if (a === 'next') press('.ng-next'); }
+  else if (!store.game) { if (a === 'prev') press('[data-back]'); if (a === 'next') press('.ng-next'); if (a === 'end') store.onEnd?.(); }
   else if (a === 'end') store.onEnd?.();
   else { store.setTab(tabForKey(a === 'next' ? ']' : '[', store.tab)!); requestAnimationFrame(() => { const n = document.querySelector<HTMLElement>('.nav .active'); n?.focus({ preventScroll: true }); n?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }); }
 }

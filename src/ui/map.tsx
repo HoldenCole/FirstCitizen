@@ -88,7 +88,7 @@ const PATHS = new Map(landPaths(REGIONS.map((r) => r.poly.map(([lo, la]) => proj
 /** each region's bounds in map units, to tell which lands a frame shows */
 const BOUNDS = new Map(REGIONS.map((r) => { const pts = r.poly.map(([lo, la]) => project(lo, la)); const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]); return [r.id, [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]]; }));
 /** The mountain ranges as small ridge marks along each crest (two staggered rows for the broad ones), one path for all. */
-const RELIEF_D = RANGES.map((g) => {
+export const RELIEF_D = RANGES.map((g) => {
   const pts = g.crest.map(([lo, la]) => project(lo, la));
   const rows = g.rows ?? 1;
   let out = '';

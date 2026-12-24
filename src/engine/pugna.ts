@@ -44,7 +44,7 @@ export interface Pugna {
   kind: PugnaKind; a?: Acies; o?: Ordo; /** a siege (engine/obsidio.ts) */ b?: Obsidio; /** a battle at sea (engine/navalia.ts) */ n?: Sea.Navalia;
   /** the young man on the left, and the legate with the horse on the right */
   young?: string; legate?: string;
-  ground?: string; look: { ground: BattleGround; foe: FoeLook; year: number; winter?: boolean; dry?: boolean };
+  ground?: string; look: { ground: BattleGround; foe: FoeLook; /** in Conquest the men on this side need not be Romans */ us?: FoeLook; year: number; winter?: boolean; dry?: boolean };
 }
 const OPEN_FIELD: ReadonlySet<string> = new Set(['plain', 'hills', 'river', 'forest', 'pass', 'lake', 'desert', 'marsh']);
 const chapterOf = (id: string): [string, string] | undefined => { const m = /^hwc_([^_]+)_(.+)$/.exec(id); return m ? [m[1], m[2]] : undefined; };
@@ -145,8 +145,8 @@ function chapterFate(s: GameState, hw: string, ch: string): { p: number; fate?: 
   return rand(s) >= p ? { p, fate: 'lost' } : { p: 0.75 };
 }
 /** how a people holds its town, and how it goes at another's */
-const HOLDS: Record<FoeLook, Way> = { tribes: 'bold', dacians: 'bold', riders: 'stubborn', mailed: 'stubborn', pikes: 'cunning', punic: 'cunning', romans: 'stubborn', hillmen: 'bold', slaves: 'many' };
-const COMES: Record<FoeLook, Way> = { tribes: 'host', dacians: 'host', riders: 'host', mailed: 'punic', pikes: 'punic', punic: 'punic', romans: 'romans', hillmen: 'host', slaves: 'host' };
+export const HOLDS: Record<FoeLook, Way> = { tribes: 'bold', dacians: 'bold', riders: 'stubborn', mailed: 'stubborn', pikes: 'cunning', punic: 'cunning', romans: 'stubborn', hillmen: 'bold', slaves: 'many' };
+export const COMES: Record<FoeLook, Way> = { tribes: 'host', dacians: 'host', riders: 'host', mailed: 'punic', pikes: 'punic', punic: 'punic', romans: 'romans', hillmen: 'host', slaves: 'host' };
 const ROCKS = /servile_(tauromenium|enna)|jewish_masada|dacia_sarmizegetusa|numantia_(wall|fall)/, HARBOURS = /mithridates_athens|lucullus_chalcedon/;
 function siegeSetup(s: GameState, id: string, g: BattleGround, foe: FoeLook): SiegeSetup {
   const pc = player(s), at = chapterOf(id), inside = g === 'rampart', day = at ? chapterFate(s, at[0], at[1]) : { p: stormOdds(s) };
