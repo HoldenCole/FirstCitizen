@@ -7,7 +7,7 @@ import { end, fightsOn, masters, say } from './rules';
 import { armiesOf, armyAt, CAP, dice, held, near, other, placeOf, seasonNo, sideOf, steps, war, wintry, type Army, type Conquest, type Unit, type Who } from './state';
 
 /** What a rule keeps in mind: bridges that stand, places that have given their men, turns without a victory, who was asked this turn, what has come already. */
-export interface Kept { bridges?: string[]; been?: string[]; quiet?: number; asked?: [number, number]; came?: number; /** Hannibal's war: the towns of Italy that have left Rome, and the city in arms */ left?: string[]; armed?: true }
+export interface Kept { bridges?: string[]; been?: string[]; quiet?: number; asked?: [number, number]; came?: number; /** Hannibal's war: the towns of Italy that have left Rome, and the city in arms */ left?: string[]; armed?: true; /** a place that gives nothing more: Syracuse without Archimedes */ dead?: string }
 /** Something that can be done in this war only, by an army, towards a place. */
 export interface Deed { id: 'bridge' | 'bribe'; to: string; name: string; say: string; why?: string }
 export interface Twist {
@@ -26,6 +26,8 @@ export interface Twist {
   cut?: (c: Conquest, side: Who) => boolean; feeds?: (c: Conquest, side: Who, at: string) => boolean; forage?: (c: Conquest, side: Who) => boolean;
   /** what the walls of a place add to walls like any other's, in the sum of a storm (proelium.ts); a gate that was bought does not open these */
   wall?: (c: Conquest, at: string) => number;
+  /** what a place gives, where a man stands behind it (R752): said in place of the common line */
+  gives?: (c: Conquest, at: string) => string | undefined;
   /** a side that can fall back on any open country, whoever holds it */
   wild?: (c: Conquest, side: Who) => boolean;
   silver?: (c: Conquest, side: Who) => number;
@@ -91,6 +93,8 @@ export const ARMED = 10;
 function over(c: Conquest, side: Who, at: string): void { const t = c.towns[at]; t.owner = side; t.garr = Math.max(1, Math.min(2, t.garr)); if (masters(c, side) && !fightsOn(c, other(side))) end(c, side, 'map'); }
 const free = (c: Conquest, k: string): boolean => !!c.towns[k] && !armyAt(c, k);
 
+const SYRACUSE = 'syracusae', lives = (c: Conquest, at: string): boolean => at === SYRACUSE && c.own?.dead !== at;
+
 export const TWISTS: Partial<Record<WarId, Twist>> = {
   hannibal: {
     say: 'Hannibal lives off Italy. Each of his victories there turns a town.',
@@ -108,7 +112,10 @@ export const TWISTS: Partial<Record<WarId, Twist>> = {
     },
     // Romans in Africa: the city arms itself, once. It was never taken in this war, and to sit before it calls Hannibal home
     wake: (c, side) => { if (side !== 1 || c.own?.armed || !holds(c, 1, 'carthago') || armyAt(c, 'carthago')?.side !== 0) return; kept(c).armed = true; c.towns.carthago.garr = Math.max(c.towns.carthago.garr, ARMED); say(c, { at: 'carthago', by: 1, kind: 'hold', text: 'Carthage arms its citizens, and mans every wall', good: c.me === 1 }); },
-    wall: (c, at) => (at === 'carthago' && c.own?.armed && holds(c, 1, at) ? 0.3 : at === 'roma' && holds(c, 0, at) ? 0.24 : 0),
+    wall: (c, at) => (at === 'carthago' && c.own?.armed && holds(c, 1, at) ? 0.3 : at === 'roma' && holds(c, 0, at) ? 0.24 : lives(c, at) ? 0.16 : 0),
+    // Archimedes (R752): his engines guard Syracuse against everybody; who is given the town has him, and whoever takes it by force finds him dead, as Marcellus did
+    gives: (c, at) => (at !== SYRACUSE ? undefined : !lives(c, at) ? 'Archimedes is dead, and nobody can build as he did.' : holds(c, c.me, at) ? 'Archimedes builds for you: you storm walls on the day you come.' : 'Archimedes guards these walls. Win the town over, and he builds for you. Take it by force, and he dies.'),
+    took: (c, side, at) => { if (!lives(c, at)) return; kept(c).dead = at; say(c, { at, by: side, kind: 'word', text: 'A soldier kills Archimedes over his drawings, against orders', good: side !== c.me }); },
     // he saw the gates of Rome once, and rode away; and she found new legions after every defeat
     begin: (c) => { if (c.towns.roma) c.towns.roma.garr = 7; }, silver: (c, side) => (side === 0 && holds(c, 0, 'roma') ? 3 : 0),
     prey: (_c, side, e) => (side === 1 && inItaly(e.at) ? 3 : 0),

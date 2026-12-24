@@ -10,6 +10,7 @@ import * as Siege from '../src/engine/obsidio';
 import { deeds, doDeed, wiseDeed } from '../src/engine/ordo';
 import { adviser, weighField, weighSea, weighSiege } from '../src/engine/conquest/advice';
 import { doorOf, startFor } from '../src/engine/conquest/door';
+import { answerWell } from '../src/engine/conquest/ask';
 import { act, foretell, handOver, hisStep, spendWell } from '../src/engine/conquest/foe';
 import { fightHelp, mapHelp, seaFacts, siegeFacts } from '../src/engine/conquest/facts';
 import { isFirst, NEXT, showsNext, urge } from '../src/engine/conquest/first';
@@ -64,6 +65,7 @@ function newcomer(seed: number, taught: Set<string>, lines: Set<string>): Conque
       if (taught.has('foot') && canLevy(c, a)) { buy(c, 0, { what: 'fill' }, a); buy(c, 0, { what: 'band', kind: 'foot' }, a); }
       if (canStorm(c, a) && (oddsAt(c, a, a.at) ?? 0) > 0.5) { storm(c, a); settle(c); } else if (a.steps > 0 && c.towns[a.at].owner === 0 && a.at !== seat && on) go(on.to); else over = true;
     }
+    answerWell(c); // what his officer has learnt waits for a word of his (R752)
     if (c.phase === 'mine') his(c, settle);
   }
   return c;
@@ -166,7 +168,7 @@ describe('why this number', () => {
     const one = (w: Why | undefined, p: number | undefined) => { if (!w || p === undefined) return; n++; expect(w.p).toBeCloseTo(p, 6); expect(sums(w) / 100).toBeCloseTo(p, 6); for (const r of w.l) { what.add(r.what); expect(Number.isFinite(r.pts)).toBe(true); } };
     const see = (c: Conquest) => {
       for (const a of c.armies) for (const k of near(c, a.at)) { const w = whyAt(c, a, k.to), p = oddsAt(c, a, k.to); expect(!w).toBe(p === undefined); one(w, p === undefined ? p : a.side === c.me ? p : 1 - p); }
-      for (const q of c.plan) one(whyPlan(c, q), q.feint ? undefined : whyPlan(c, q)?.p); const w = whyWoo(c, c.me), p = wooChance(c, c.me); expect(w.p).toBe(p); if (p > 0.11 && p < 0.89) expect(sums(w) / 100).toBeCloseTo(p, 6);
+      for (const q of c.plan) one(whyPlan(c, q), q.feint ? undefined : whyPlan(c, q)?.p); const w = whyWoo(c, c.me), p = wooChance(c, c.me); expect(w.p).toBe(p); expect(sums(w) / 100).toBeCloseTo(p, 6);
       for (const a of armiesOf(c, c.me)) for (const k of ['foot', 'horse'] as const) { const x = whyBuy(c, a, { what: 'band', kind: k }); if (x) { one(x.from, x.from.p); one(x.to, x.to.p); expect(x.to.p).toBeGreaterThan(x.from.p); } }
     };
     for (const w of [FIRST, ...WARS]) war(w.id, 0, 23, see, (c) => { one(whyFight(c, c.fight!), c.fight!.p); settle(c); });

@@ -8,6 +8,7 @@ import { doDeed, lineOf, unseen } from '../engine/conquest/mind';
 import { canDig, canForce, canJoin, canRaid, canSplit, canWatch, hides, POOR, raidGain, sally } from '../engine/conquest/orders';
 import { canGo, oddsAt, say, seaChance, type Result } from '../engine/conquest/rules';
 import { stormOn, tollOf } from '../engine/conquest/seasons';
+import { TWISTS } from '../engine/conquest/twists';
 import { chanceFor } from '../engine/conquest/proelium';
 import { reachOf } from '../engine/conquest/read';
 import { comes } from '../engine/conquest/sight';
@@ -25,8 +26,8 @@ export const GIVES: Record<Boon, string> = {
   arms: 'Workshops: filling the ranks costs half.', corn: 'Corn country: your armies eat a step farther, and in winter.', engineers: 'Engineers: you storm walls on the day you come.', recruits: 'Many young men: a band for nothing, spring and autumn.',
 };
 export function Gives({ c, at }: { c: Conquest; at: string }) {
-  const g = placeOf(c, at).gives, poor = (c.towns[at].poor ?? 0) - c.turn;
-  return <>{g && <p class="cq-gives"><svg viewBox="-14 -25 28 28" aria-hidden="true" dangerouslySetInnerHTML={{ __html: BOON_ART[g] }} />{GIVES[g]}</p>}{poor > 0 && <p>It pays nothing for {poor} more {poor === 1 ? 'turn' : 'turns'}.</p>}</>;
+  const g = placeOf(c, at).gives, his = TWISTS[c.war]?.gives?.(c, at), poor = (c.towns[at].poor ?? 0) - c.turn;
+  return <>{g && <p class="cq-gives"><svg viewBox="-14 -25 28 28" aria-hidden="true" dangerouslySetInnerHTML={{ __html: BOON_ART[g] }} />{his ?? GIVES[g]}</p>}{poor > 0 && <p>It pays nothing for {poor} more {poor === 1 ? 'turn' : 'turns'}.</p>}</>;
 }
 /** What is known of the man who stands there. */
 export const Manner = ({ a }: { a: Army }) => <> {lineOf(a)}.</>;

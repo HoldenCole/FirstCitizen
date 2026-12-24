@@ -76,7 +76,8 @@ export function whyWoo(c: Conquest, side: Who = c.me): Why {
   const p = wooChance(c, side), l: Reason[] = [], put = (what: Cause, pts: number, more: Partial<Reason> = {}) => { if (Math.abs(pts) > 0.01) l.push({ what, pts, ...more }); };
   const mine = worthOf(c, side), his = worthOf(c, other(side)), won = side === c.me ? c.tally.won - c.tally.lost : c.tally.lost - c.tally.won;
   put('lands', (mine - his) * 1.2, { mine, his }); put('fame', won * 4, { mine: c.tally.won, his: c.tally.lost }); put('wrong', -c.ill[side] * 25);
-  return { p, from: 40, l };
+  // nobody is ever sure of a town, and it is never quite in vain: at either end what speaks for and against is worth that much less, and still adds up (R752)
+  const sum = l.reduce((n, r) => n + r.pts, 0), k = Math.abs(sum) < 1e-9 ? 1 : (p * 100 - 40) / sum; return { p, from: 40, l: Math.abs(k - 1) < 1e-6 ? l : l.map((r) => ({ ...r, pts: r.pts * k })) };
 }
 /** What weighs most, for a line of advice: the heaviest thing that speaks against you, or for you. */
 export const heaviest = (w: Why, against: boolean): Reason | undefined => w.l.filter((r) => (against ? r.pts <= -2 : r.pts >= 2))[0];

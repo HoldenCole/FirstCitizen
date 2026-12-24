@@ -85,14 +85,18 @@ export function whyNot(c: Conquest, side: Who, b: Buy, a?: Army): string | undef
   if (b.what === 'army' && armiesOf(c, side).length >= MOST_ARMIES) return 'Four armies are the most';
   if (b.what === 'army' && !musters(c, side).includes(b.at)) return 'Not there';
   if (b.what === 'ships' && c.ships[side] >= MOST_SHIPS) return 'The docks are full';
-  if (b.what === 'ships' && built(c, side) >= YARDS) return 'The yards build two in a turn';
+  if (b.what === 'ships' && built(c, side) >= (mending(c, side) ? 1 : YARDS)) return mending(c, side) ? 'The yards mend what came back: one in a turn' : 'The yards build two in a turn';
   if (b.what === 'ships' && !held(c, side).some((k) => placeOf(c, k).port)) return 'You have no port';
-  if (b.what === 'strat' && c.strat[side]) return 'One at a time';
+  if (b.what === 'strat' && c.strat[side]) return 'One at a time: use the one you have';
   if (b.what === 'walls' && (c.towns[b.at].owner !== side || placeOf(c, b.at).rank === 'open' || c.towns[b.at].garr >= FULL[placeOf(c, b.at).rank] || armyAt(c, b.at, other(side)))) return 'The walls are full';
   return priceOf(c, b, a, side) > c.silver[side] ? 'Not enough silver' : undefined;
 }
 /** What the yards of a side can build in one turn: a fleet that was beaten is not whole again by spring (R745). */
 export const YARDS = 2;
+/** ...and for two turns after a battle that was lost at sea it builds one: whoever had won the sea found the whole of the other fleet before him again on the next morning, and nothing came of it (R752) */
+export const MENDS = 2;
+const mending = (c: Conquest, side: Who): boolean => { const n = c.sunk?.[side] ?? 0; return n > 0 && c.turn - n <= MENDS; };
+export function beatenAtSea(c: Conquest, side: Who): void { const n: [number, number] = c.sunk ?? [0, 0]; n[side] = c.turn; c.sunk = n; }
 const built = (c: Conquest, side: Who): number => (c.yards?.turn === c.turn ? c.yards.n[side] : 0);
 export function buy(c: Conquest, side: Who, b: Buy, a?: Army): boolean {
   if (whyNot(c, side, b, a)) return false;
@@ -299,6 +303,16 @@ export function cutBack(c: Conquest): void {
   say(c, { at: a.at, by: other(c.me), kind: 'battle', text: `${a.chief.name} cuts his way back to ${placeOf(c, a.at).name}`, good: false });
 }
 
+/** The sea is won, and who waits on the shore is too many: the ships are still there, and nobody has to go up the beach. The day is gone (R752).
+ *  Whoever had won at sea at 92 in a hundred stood before an army at 8, and there was no way back. Out of an ambush there is only the way that costs men. */
+export const canSail = (c: Conquest): boolean => !!c.fight?.ashore && !c.fight.a && !c.fight.x;
+export function sailHome(c: Conquest): void {
+  const f = c.fight; if (!f || !canSail(c)) return;
+  const a = c.armies.find((x) => x.id === f.mine)!, he = c.armies.find((x) => x.id === f.foe); delete c.fight; a.steps = 0;
+  if (he?.back && !armyAt(c, he.back)) he.at = he.back; if (he) delete he.back;
+  say(c, { at: a.at, by: c.me, kind: 'landing', text: `${a.chief.name} sails back to ${placeOf(c, a.at).name}` });
+}
+
 /** The game that this battle is played as: the field, or the module for it. */
 export function openFight(c: Conquest): void {
   const f = c.fight; if (!f || f.a || f.x) return;
@@ -354,9 +368,9 @@ function finish(c: Conquest, won: boolean, mineCost: Cost, foeCost: Cost): Resul
   const m0 = me ? menOf(me) : t.garr * 85, h0 = foe ? menOf(foe) : (f.garr ?? 0) * 85, r: Result = { won, at: f.at, kind: f.kind, bands: 0, hisBands: 0, men: 0, his: 0, silver: 0, ...(me ? { mine: me.id } : {}), ...(foe ? { foe: foe.id } : {}), ...(f.night ? { night: true as const } : {}) };
   if (f.kind === 'sea') {
     const [a, k] = f.attack ? [me!, won] : [foe!, !won], loser = k ? other(a.side) : a.side;
-    r.sunk = Math.min(2, c.ships[loser]); c.ships[loser] -= r.sunk; if (won) c.tally.won++; else c.tally.lost++;
+    r.sunk = Math.min(2, c.ships[loser]); c.ships[loser] -= r.sunk; beatenAtSea(c, loser); if (won) c.tally.won++; else c.tally.lost++;
     if (!k) { bleed(a, { mid: 0.45, wing: 0.45 }, true); say(c, { at: f.at, by: a.side, kind: 'landing', text: `${a.chief.name} is beaten back to his ships`, good: a.side !== c.me }); drop(c, a); a.steps = 0; }
-    else { const drowned = f.x ? clamp((f.attack ? mineCost : foeCost).mid * 0.35, 0.03, 0.2) : 0.12; bleed(a, { mid: drowned, wing: drowned }, false); if (a.units.length) { arrive(c, a, f.at); if (a.camped && !c.fight && (c.strat[a.side] === 'gate' || giver(c, a.side, 'engineers'))) delete a.struck; /* the gate that was paid for opens tonight to men who come off the ships too (R752) */ } else drop(c, a); }
+    else { const drowned = f.x ? clamp((f.attack ? mineCost : foeCost).mid * 0.35, 0.03, 0.2) : 0.12; bleed(a, { mid: drowned, wing: drowned }, false); if (a.units.length) { arrive(c, a, f.at); const g = c.fight as Fight | undefined; if (g && g.attack && !g.lair) g.ashore = true; if (a.camped && !c.fight && (c.strat[a.side] === 'gate' || giver(c, a.side, 'engineers'))) delete a.struck; /* the gate that was paid for opens tonight to men who come off the ships too (R752) */ } else drop(c, a); }
     r.men = m0 ? menOf(me) / m0 : 1; r.his = h0 ? menOf(foe) / h0 : 1; duxAfter(c, f, r, me, foe); if (c.phase !== 'over') armiesGone(c); return r;
   }
   // he against people of neither side: it is no battle of yours, whoever has the better of it
@@ -421,7 +435,7 @@ export function fightsOn(c: Conquest, side: Who, bare = false): boolean {
   const units = (['foot', 'foot', 'foot', 'foot', s.units.horse ? 'horse' : 'foot', s.units.guard ? 'guard' : 'foot'] as const).slice(0, n ? 4 : 6).map((k) => band(k));
   c.armies.push({ id: c.next++, side, at, units, chief: { name: x?.name ?? s.minor ?? 'A legate', ...(x ? { gift: x.gift } : {}), health: 100, ...(old ? { general: true as const } : {}) }, steps: 0 }); if (x && !old) c.hired.push(x.name);
   if (c.towns[at].owner !== side) { c.towns[at].owner = side; c.towns[at].garr = 0; } did(c, side, 'levy');
-  say(c, { at, by: side, kind: 'join', text: `${old ? `${g.name} got away. ` : ''}${s.name} ${/^The /.test(s.name) ? 'call' : 'calls'} up every man: ${units.length} bands at ${placeOf(c, at).name}`, good: side === c.me });
+  say(c, { at, by: side, kind: 'join', text: `${old ? `${g.name.split(' ').pop()} got away and calls` : `${s.name} ${/^The /.test(s.name) ? 'call' : 'calls'}`} up every man: ${units.length} bands at ${placeOf(c, at).name}`, good: side === c.me });
   return true;
 }
 export function end(c: Conquest, w: Who, how: Conquest['how']): void { if (c.phase === 'over') return; delete c.asks; c.phase = 'over'; c.won = w; c.how = how; c.queue = []; c.plan = []; c.tally.turns = c.turn; if (!c.two) c.due = true; }

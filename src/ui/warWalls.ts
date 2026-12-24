@@ -11,7 +11,7 @@ const ink = (d: string, c: string, w = 1.5): string => `<path d="${d}" fill="var
 const GREEK = /^(Syracus|Tarent|Massil|Athen|Corinth|Byzant|Pergam|Rhod|Ephes|Thessalon|Dyrrach|Sinop|Amasei|Nicomed|Alexandr|Delph|Chaeron|Antioch|Tyan|Cyzic|Chalced|Pharsal|Brundis|Ancyr)/, PUNIC = /^(Carthag|New Carthag|Gades|Lilybae|Utica|Carales|Cirta|Zama)/, EAST = /^(Palmyr|Emes|Bostr|Hatra|Ctesiph|Mazac)/, GAUL = /^(Taurin|Gergov|Alesia|Bibract|Avaric|Cenab|Lutet|Vesont|Genav|Duroc|Samarob|The Nerv|The Venet|Burdigal|Tolos|Vienna)/, ROME = /^(Rom|Placent|Capua|Arret|Cannae|Ravenn|Mediolan|Aquilei|Sirmi|Serdic|Narbo|Lugdun|Trever)/, HILL = /^(Sagunt|Ilerd|Cordub|Numant)/;
 /** Who built the walls of a place: by its name where the name is known, else by the people who hold it. */
 export function wallKind(q: { name?: string; look?: string }): WallKind {
-  const t = q.name ?? '';
+  const t = q.name ?? ''; if (isMount(t)) return 'turf';
   if (GREEK.test(t)) return 'greek'; if (PUNIC.test(t)) return 'punic'; if (EAST.test(t)) return 'east'; if (HILL.test(t)) return 'hill'; if (GAUL.test(t)) return 'gallic'; if (ROME.test(t)) return 'roman';
   return q.look === 'tribes' ? 'gallic' : q.look === 'dacians' ? 'dacian' : q.look === 'punic' || q.look === 'riders' ? 'punic' : q.look === 'pikes' ? 'greek' : q.look === 'mailed' ? 'east' : q.look === 'hillmen' ? 'hill' : 'roman';
 }
@@ -76,6 +76,7 @@ export function temple(x: number, y: number, w: number, cols = 6, c = 'white', r
 }
 /** The town behind its wall: `y` is where the wall's top hides it, `x0` to `x1` its width. */
 export function town(k: WallKind, x0: number, x1: number, y: number, seed: number, name = '', /** houses alone, and no height with a temple on it */ bare = false, year = 0): string {
+  if (isMount(name)) { const w = (x1 - x0) * 0.66; return mount((x0 + x1) / 2, y + 26, w, y > 0 ? Math.min(w * 0.4, y * 0.62) : w * 0.4); }
   const r = series(seed), W = x1 - x0, mid = (x0 + x1) / 2; let o = '';
   // the height in the middle of it, and what stands there
   if (k !== 'turf' && !bare) o += area(`M${n(x0 - 40)} ${n(y + 8)}C${n(x0 + W * 0.2)} ${n(y - 26)} ${n(x0 + W * 0.34)} ${n(y - 74)} ${n(mid + W * 0.08)} ${n(y - 78)}S${n(x1 - W * 0.12)} ${n(y - 28)} ${n(x1 + 40)} ${n(y + 8)}Z`, k === 'east' ? 'house' : 'rise') + path(`M${n(x0 - 40)} ${n(y + 8)}C${n(x0 + W * 0.2)} ${n(y - 26)} ${n(x0 + W * 0.34)} ${n(y - 74)} ${n(mid + W * 0.08)} ${n(y - 78)}S${n(x1 - W * 0.12)} ${n(y - 28)} ${n(x1 + 40)} ${n(y + 8)}`, 'line', 1.2);
@@ -97,7 +98,17 @@ export function town(k: WallKind, x0: number, x1: number, y: number, seed: numbe
 /** water on arches: the Marcia was the first to come so, in 144 BC */
 const aqueduct = (x0: number, x1: number, y: number): string => { let d = `M${n(x0)} ${n(y)}V${n(y - 44)}H${n(x1)}V${n(y)}`; for (let x = x1 - 5; x > x0 + 30; x -= 26) d += `H${n(x)}V${n(y - 22)}a9 9 0 0 0 -18 0V${n(y)}`; return ink(`${d}Z`, 'stone', 1.3) + path(`M${n(x0)} ${n(y - 37)}H${n(x1)}`, 'line', 1); };
 /** A town far off, on the horizon of a battle: its foot at 0,0. */
-export const farTown = (k: WallKind, name: string, scale = 0.42, year = 0): string => { const w = 210, h = 46; let o = town(k, -w, w, -h + 6, name.length * 7 + 3, name, false, year); o += stretch(k, 0, w + 14, 2, h, 5) + gate(k, 0, 2, h); for (const x of [-w - 10, -w * 0.4, w * 0.4, w + 10]) o += tower(k, x, 4, h, 17); return `<g transform="scale(${scale})">${o}</g>`; };
+export const isMount = (name = ''): boolean => /^Vesuvius/.test(name);
+/** Vesuvius, before anybody knew what it was (R752): one broad mountain with a flat top, burnt rock under it, cliffs, and woods and wild vines on its skirts. Its foot at x, y. It was drawn as a town with a wall. */
+export function mount(x: number, y: number, w: number, h: number): string {
+  const r = series(79), P = (a: number, b: number) => `${n(x + a * w)} ${n(y - b * h)}`;
+  let o = ink(`M${P(-1, 0)}C${P(-0.62, 0.1)} ${P(-0.4, 0.42)} ${P(-0.2, 0.9)}L${P(-0.13, 1)}L${P(-0.05, 0.95)}L${P(0.06, 0.99)}L${P(0.16, 0.92)}C${P(0.36, 0.48)} ${P(0.6, 0.12)} ${P(1, 0)}Z`, 'rise', 1.6);
+  o += area(`M${P(0.06, 0.99)}L${P(0.16, 0.92)}C${P(0.36, 0.48)} ${P(0.6, 0.12)} ${P(1, 0)}H${n(x + w * 0.18)}Q${P(0.2, 0.5)} ${P(0.06, 0.99)}Z`, 'fold', 0.75) + ink(`M${P(-0.2, 0.9)}L${P(-0.13, 1)}L${P(-0.05, 0.95)}L${P(0.06, 0.99)}L${P(0.16, 0.92)}L${P(0.2, 0.82)}L${P(0.11, 0.74)}L${P(0.05, 0.8)}L${P(-0.03, 0.68)}L${P(-0.09, 0.79)}L${P(-0.16, 0.7)}L${P(-0.24, 0.8)}Z`, 'rock', 1.2);
+  let d = ''; for (const a of [-0.17, -0.1, -0.02, 0.05, 0.13]) d += `M${P(a, 0.72)}Q${P(a * 1.5, 0.5)} ${P(a * 2.3, 0.3)}`; o += path(d, 'shade', 1.2);
+  for (let i = 0; i < 46; i++) { const a = r() * 1.7 - 0.85, top = 0.52 * (1 - Math.abs(a)) ** 1.7; o += tree(x + a * w, y - (0.02 + top * r()) * h, 0.2 + r() * 0.12, 'round'); }
+  return o;
+}
+export const farTown = (k: WallKind, name: string, scale = 0.42, year = 0): string => { if (isMount(name)) return mount(0, 6, 360 * (scale / 0.42), 150 * (scale / 0.42)); const w = 210, h = 46; let o = town(k, -w, w, -h + 6, name.length * 7 + 3, name, false, year); o += stretch(k, 0, w + 14, 2, h, 5) + gate(k, 0, 2, h); for (const x of [-w - 10, -w * 0.4, w * 0.4, w + 10]) o += tower(k, x, 4, h, 17); return `<g transform="scale(${scale})">${o}</g>`; };
 /** fire over roofs, and smoke that leans with the wind (ui/war.css .ww-smoke) */
 export function burning(x: number, y: number, k: number, i = 0): string {
   const puff = (a: number, b: number, q: number) => `M${n(a - q)} ${n(b)}a${n(q)} ${n(q * 0.8)} 0 1 1 ${n(q * 1.1)} ${n(-q * 0.7)}a${n(q * 0.8)} ${n(q * 0.8)} 0 1 1 ${n(q)} ${n(q * 0.9)}q${n(-q)} ${n(q * 0.7)} ${n(-q * 2.1)} ${n(-q * 0.2)}z`;

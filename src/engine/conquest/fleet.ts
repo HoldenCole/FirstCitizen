@@ -3,7 +3,7 @@
 import { rand } from '../rng';
 import { giver } from './boons';
 import { MODULES } from './seam';
-import { settleFight, seaChance } from './rules';
+import { beatenAtSea, settleFight, seaChance } from './rules';
 import { dice, did, held, near, other, placeOf, sideOf, wintry, type Conquest, type Fight, type News, type Who } from './state';
 import type { Result } from './rules';
 
@@ -40,7 +40,7 @@ function plunder(c: Conquest, side: Who, at: string, say: Say): number {
 }
 /** The end of a battle of fleets. */
 export function fleetOver(c: Conquest, f: Fight, won: boolean, say: Say): Result {
-  const he = other(c.me), loser = won ? he : c.me, came = f.attack ? c.me : he, sunk = Math.min(2, c.ships[loser]); c.ships[loser] -= sunk;
+  const he = other(c.me), loser = won ? he : c.me, came = f.attack ? c.me : he, sunk = Math.min(2, c.ships[loser]); c.ships[loser] -= sunk; beatenAtSea(c, loser);
   if (won) c.tally.won++; else c.tally.lost++;
   say(c, { at: f.at, by: won ? c.me : he, kind: 'battle', text: `${won ? 'You win' : 'You lose'} at sea off ${placeOf(c, f.at).name}`, good: won });
   const silver = loser !== came && c.phase !== 'over' ? plunder(c, came, f.at, say) : 0;

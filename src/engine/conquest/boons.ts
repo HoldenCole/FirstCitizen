@@ -7,7 +7,7 @@ import { seasonAt, seasonNo, type Conquest, type Who } from './state';
 /** Which place of a side gives this now. */
 export function giver(c: Conquest, side: Who, g: Boon): string | undefined {
   const p = warOf(c.war).places;
-  for (const k in p) if (p[k].gives === g && c.towns[k].owner === side && (c.towns[k].poor ?? 0) <= c.turn && !c.armies.some((a) => a.at === k && a.side !== side)) return k;
+  for (const k in p) if (p[k].gives === g && c.own?.dead !== k && c.towns[k].owner === side && (c.towns[k].poor ?? 0) <= c.turn && !c.armies.some((a) => a.at === k && a.side !== side)) return k;
   return undefined;
 }
 export const MINED = 3;

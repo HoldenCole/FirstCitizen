@@ -34,7 +34,7 @@ export function signsArt(c: Conquest, size: number): string {
   if (c.shut && c.shut.until > c.turn) o += at(mid(c.shut.a, c.shut.b), 1, shape('M-14 4V-4C-10 -8 -6 -8 -4 -4L-7 4ZM14 4V-4C10 -8 6 -8 4 -4L7 4Z', 'wall', 1.7) + ink('M-3 -1l3 4l3 -5', 1.4));
   for (const [k, p] of Object.entries(w.places)) {
     const [x, y] = s.at[k], right = p.tag === 'l'; if ((c.towns[k].poor ?? 0) > c.turn) o += at([x + size * 4, y - size * 20], 0.8, SMOKE);
-    if (p.gives) o += at([x + size * (right ? 33 : -33), y + size * 3], 0.92, `<g stroke="var(--cq-paper)" stroke-opacity=".001"><circle cx="0" cy="-10" r="15" fill="var(--cq-sign)" fill-opacity=".78" stroke="none"/></g>${BOON_ART[p.gives]}`);
+    if (p.gives && c.own?.dead !== k) o += at([x + size * (right ? 33 : -33), y + size * 3], 0.92, `<g stroke="var(--cq-paper)" stroke-opacity=".001"><circle cx="0" cy="-10" r="15" fill="var(--cq-sign)" fill-opacity=".78" stroke="none"/></g>${BOON_ART[p.gives]}`);
   }
   // the road that an army of yours watches
   for (const a of c.armies) if (a.watch && a.side === c.me) o += `<path d="${roadD(w, a.at, a.watch)}" fill="none" stroke="var(--cq-mine)" stroke-width="${n(s.u * 0.5)}" stroke-dasharray="${n(s.u * 0.2)} ${n(s.u * 0.8)}" stroke-linecap="round"/>${at(mid(a.at, a.watch), 1, EYE)}`;
@@ -44,4 +44,4 @@ export function signsArt(c: Conquest, size: number): string {
 export const signRoom = (p: { tag?: string; gives?: Boon }, x: number, y: number, z: number): { sign?: { x: number; y: number; w: number; h: number } } => (p.gives ? { sign: { x: x + z * (p.tag === 'l' ? 33 : -33) - z * 12, y: y - z * 18, w: z * 24, h: z * 24 } } : {});
 /** What an army has done with itself: the stakes of its camp. The army's own units; it faces right. */
 export const campArt = (dug: boolean): string => (dug ? STAKES : '');
-export const boonAt = (c: Conquest, k: string): Boon | undefined => placeOf(c, k).gives;
+export const boonAt = (c: Conquest, k: string): Boon | undefined => (c.own?.dead === k ? undefined : placeOf(c, k).gives);

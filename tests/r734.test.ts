@@ -4,9 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { AGES, WARS, warOf, warsOf, type WarId } from '../src/data/conquest';
 import { outOfYear } from '../src/data/datedThings';
 import { LAND_PATH, project } from '../src/data/mapPath';
+import { giver } from '../src/engine/conquest/boons';
 import { act, foretell, handOver, hisStep, spendWell } from '../src/engine/conquest/foe';
 import '../src/engine/conquest/modules';
-import { ashore, canGo, canStorm, march, newConquest, nightMarch, oddsAt, oneMore, openFight, refuge, seaChance, seatOf, settleFight, storm, take, watched } from '../src/engine/conquest/rules';
+import { ashore, buy, canGo, canSail, canStorm, march, newConquest, nightMarch, oddsAt, oneMore, openFight, refuge, sailHome, seaChance, seatOf, settleFight, storm, take, watched } from '../src/engine/conquest/rules';
 import { pack, unpack } from '../src/engine/conquest/save';
 import { armiesOf, armyAt, eats, income, near, seasonAt, yearAt, type Army, type Conquest, type Unit, type Who } from '../src/engine/conquest/state';
 import { ARMED, bribeChance, BRIBE, BRIDGE, bridged, crossingAt, doOwn, ownDeeds, TWISTS } from '../src/engine/conquest/twists';
@@ -153,5 +154,22 @@ describe('a landing, and an army that has fought (R752)', () => {
   it('who has bought a gate and won at sea storms on the same day', () => {
     const c = clean('sicily'), a = put(c, 0, 'lipara', 6); c.ships = [6, 4]; const to = near(c, 'lipara').find((n) => n.sea && watched(c, 0, n.to) && warOf('sicily').places[n.to].rank !== 'open')!.to; c.towns[to].owner = 1; c.towns[to].garr = 3; c.strat[0] = 'gate';
     expect(march(c, a, to)).toBe(true); expect(c.fight!.kind).toBe('sea'); settleFight(c, 1); expect(a.at).toBe(to); expect(canStorm(c, a)).toBe(true); expect(storm(c, a)).toBe(true); expect(c.fight!.used).toContain('gate');
+  });
+});
+
+describe('Archimedes, the way home, and a beaten fleet (R752)', () => {
+  it('Archimedes guards Syracuse, builds for whoever is given it, and dies when it is taken', () => {
+    const c = clean('hannibal'), gives = (): string => TWISTS.hannibal!.gives!(c, 'syracusae')!; expect(gives()).toMatch(/guards these walls/); expect(TWISTS.hannibal!.gives!(c, 'roma')).toBeUndefined();
+    const a = put(c, 0, 'syracusae', 7), p = oddsAt(c, a, 'syracusae')!; c.own = { ...c.own, dead: 'syracusae' }; expect(oddsAt(c, a, 'syracusae')!).toBeGreaterThan(p); delete c.own.dead;
+    c.towns.syracusae.owner = 0; expect(giver(c, 0, 'engineers')).toBe('syracusae'); expect(gives()).toMatch(/builds for you/); c.towns.syracusae.owner = 2;
+    c.towns.syracusae.garr = 0; take(c, 0, 'syracusae'); expect(c.own!.dead).toBe('syracusae'); expect(giver(c, 0, 'engineers')).toBeUndefined(); expect(gives()).toMatch(/dead/); expect(c.news.some((n) => /kills Archimedes/.test(n.text))).toBe(true); expect(unpack(pack(c))!.own!.dead).toBe('syracusae');
+  });
+  it('who has won the sea and finds an army on the shore may sail home, and has lost his day and nothing else', () => {
+    const c = clean('sicily'), a = put(c, 0, 'lipara', 6); c.ships = [6, 7]; const to = near(c, 'lipara').find((n) => n.sea && watched(c, 0, n.to))!.to; c.towns[to].owner = 1; c.towns[to].garr = 0; const h = put(c, 1, to, 9);
+    march(c, a, to); expect(c.fight!.kind).toBe('sea'); expect(canSail(c)).toBe(false); settleFight(c, 1); expect(c.fight).toMatchObject({ kind: 'field', at: to }); expect(canSail(c)).toBe(true); const men = a.units.reduce((n, u) => n + u.men, 0);
+    sailHome(c); expect(c.fight).toBeUndefined(); expect(a.at).toBe('lipara'); expect(a.steps).toBe(0); expect(h.at).toBe(to); expect(a.units.reduce((n, u) => n + u.men, 0)).toBe(men);
+    // the yards of the beaten side build one squadron in a turn for two turns, and two again after that
+    const many = (side: 0 | 1): number => { let n = 0; c.silver[side] = 40; c.towns[Object.keys(c.towns).find((k) => warOf(c.war).places[k].port && k !== to)!].owner = side; while (n < 5 && buy(c, side, { what: 'ships' })) n++; return n; };
+    c.ships = [1, 1]; expect(many(1)).toBe(1); c.turn += 3; expect(many(1)).toBe(2);
   });
 });
