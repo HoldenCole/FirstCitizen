@@ -5,8 +5,11 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { BREACH, cornFor, foresee, giveMove, isReady, movesFor, movesLeft, postName, readyIn, ringFull, same, seesMine, tide, treatOdds, watched, yieldOdds, type InAct, type Move, type Obsidio, type OutAct, type Way, type Work } from '../engine/obsidio';
 import type { Pugna } from '../engine/pugna';
 import { Board, place, useTall } from './fieldGame';
-import { blowArt, planOf } from './fieldArt';
-import { armyArt, groundOf, isCamp, movesArt, ringArt, smokeArt, towersArt, townArt, wallArt, workArt } from './siegeArt';
+import { planOf } from './fieldArt';
+import { groundOf, isCamp } from './siegeArt';
+import type { Horizon } from './warField';
+import { useShow } from './warPlay';
+import { layOf, siegeBefore, SiegePicture, type SiegeBefore } from './warSiege';
 import { typing } from './keys';
 import { play } from './sound';
 
@@ -55,13 +58,13 @@ export const endLine = (o: Obsidio): string => {
 };
 
 /** One siege. `turn` carries the orders out (engine/obsidio.ts takeTurn) and saves; `done` is what comes after it. */
-export function Siege({ o, look, turn, done }: { o: Obsidio; look: Pugna['look']; turn: (moves: Move[]) => void; done: () => void }) {
+export function Siege({ o, look, turn, done, name, far }: { o: Obsidio; look: Pugna['look']; turn: (moves: Move[]) => void; done: () => void; /** the town's name, by which its walls are known */ name?: string; far?: Horizon }) {
   const tall = useTall(), out = o.side === 'out', p = useMemo(() => planOf(3, tall), [tall]), g = useMemo(() => groundOf(p, tall), [p]);
   const [pick, setPick] = useState(1), [given, setGiven] = useState<Move[]>([]), [beat, setBeat] = useState(0), camp = isCamp(o, look), box = useRef<HTMLDivElement>(null);
-  const back = useMemo(() => townArt(g, o, look), [g, o.site]), b = beat ? o.last : undefined;
+  const b = beat ? o.last : undefined, show = useShow<SiegeBefore>(), L = layOf(g, out);
   const can = movesFor(o, pick), left = movesLeft(given);
   const give = (m: Move) => { if (o.over) return; setGiven(given.some((x) => same(x, m)) ? given.filter((x) => !same(x, m)) : giveMove(given, m)); play('click'); };
-  const sound = () => { if (o.over) { done(); return; } turn(given); setGiven([]); setBeat(beat + 1); play(o.over ? (o.over === 'won' ? 'victory' : 'defeat') : 'battle'); };
+  const sound = () => { if (show.skip()) return; if (o.over) { done(); return; } const was = siegeBefore(o, given); turn(given); setGiven([]); setBeat(beat + 1); show.begin(was); play(o.over ? (o.over === 'won' ? 'victory' : 'defeat') : 'battle'); };
   const act = useRef({ give, sound, can, pick }); act.current = { give, sound, can, pick };
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -76,25 +79,17 @@ export function Siege({ o, look, turn, done }: { o: Obsidio; look: Pugna['look']
   const wall = (i: number): string => { const x = o.posts[i], q = i === 1 ? x.wall / 0.7 : x.wall; return x.wall <= BREACH ? 'open' : q > 85 ? 'whole' : q > 55 ? 'cracked' : 'crumbling'; };
   const work = (i: number): string => { const w = o.posts[i].work; if (!w || !seesMine(o, i)) return ''; return `${WORK[w.kind]}${isReady(o, i) ? ' at the wall' : `, ${turns(readyIn(o, w.kind) - w.done)}`}${w.hp < 70 ? ', charred' : ''}${watched(o, i) ? ', on the watch' : ''}`; };
   const names = camp ? ['Left', 'Gate', 'Right'] : ['Left wall', 'Gate', 'Right wall'], mw = (g.half * 1.8 / p.W) * 100;
-  const art = (
-    <svg class="fg-svg" viewBox={`0 0 ${p.W} ${p.H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-      <g dangerouslySetInnerHTML={{ __html: back + ringArt(g, o) }} />
-      <g class={camp ? 'fg-turf' : undefined} dangerouslySetInnerHTML={{ __html: [0, 1, 2].map((i) => wallArt(g, o, i)).join('') + towersArt(g) + smokeArt(g, o) }} />
-      <g dangerouslySetInnerHTML={{ __html: o.over ? '' : movesArt(g, o, o.plan.filter((m) => m.act !== 'mine' || o.eye || out), 'foe') + movesArt(g, o, given, 'us') }} />
-      {[0, 1, 2].map((i) => <g key={`w${i}`} dangerouslySetInnerHTML={{ __html: workArt(g, o, i) }} />)}
-      {[0, 1, 2].map((i) => <g key={`a${i}`} transform={`translate(${p.cx(i)} ${g.camp})`} dangerouslySetInnerHTML={{ __html: armyArt(g, o, i, look) }} />)}
-      {b && <g class="fg-blows" key={beat} dangerouslySetInnerHTML={{ __html: b.posts.map((k, i) => blowArt(p.cx(i), g.wy - g.h * 0.4, k, out)).join('') + blowArt(p.cx(1), g.camp - 30, b.army, !out) }} />}
-    </svg>
-  );
+  const men = (k: number) => <i class="fg-heart" style={out ? undefined : { '--b': 'var(--fg-us)' }}><i style={{ width: `${Math.min(100, k)}%`, background: out ? 'var(--fg-foe)' : 'var(--fg-us)' }} /></i>;
+  const art = <SiegePicture g={g} o={o} look={look} given={given} show={show} beat={beat} name={name} far={far} />;
   const says = b?.says ?? [], line = o.over ? `${says.filter((x) => !/thrown back/.test(x)).slice(-1).map((x) => `${x}. `).join('')}${endLine(o)}` : !beat && o.turn === 1 ? o.fate === 'lost' ? out ? 'This town cannot be taken now. Bring your men off.' : 'This place cannot be held. Save the men.' : WAY[o.way] : says.length ? `${says.slice(0, 2).join('. ')}.` : standing(o);
   return (
     <div class="fg-play fg-siege" ref={box}>
-      <Board w={p.W} h={p.H} core={[p.core[0] - 10, g.wy - g.h - (tall ? 130 : 128), p.core[2] + 20, g.camp + (tall ? 150 : 130) - (g.wy - g.h - 128)]} art={art} label="The town">
-        {o.posts.map((x, i) => { const y = g.wy - g.h / 2; return (
-          <button class={`fg-at ours fg-post ${pick === i ? 'on' : ''}`} key={i} data-lane={i} data-first={pick === i ? true : undefined} disabled={!!o.over} aria-pressed={pick === i} onClick={() => setPick(i)} style={{ ...place(p.cx(i), (y + g.camp) / 2, p.W, p.H), width: `${mw}%`, height: `${((g.camp - y + g.h + 40) / p.H) * 100}%` }}
+      <Board w={p.W} h={p.H} core={L.core} art={art} label="The town">
+        {o.posts.map((x, i) => { const y = out ? g.wy - g.h / 2 : L.S - g.wy + g.h / 2; return (
+          <button class={`fg-at ours fg-post ${pick === i ? 'on' : ''}`} key={i} data-lane={i} data-first={pick === i ? true : undefined} disabled={!!o.over} aria-pressed={pick === i} onClick={() => setPick(i)} style={{ ...place(p.cx(i), (y + L.camp) / 2, p.W, p.H), width: `${mw}%`, height: `${((Math.abs(L.camp - y) + g.h + 40) / p.H) * 100}%` }}
             aria-label={`${cap(postName(i))}: the wall ${wall(i)}, men ${Math.round(x.men)}${work(i) ? `, a ${work(i)}` : ''}${theirs(i) ? `. They are ${theirs(i)}` : ''}`}>
-            <span class="fg-tag up"><i class="fg-heart" style={out ? undefined : { '--b': 'var(--fg-us)' }}><i style={{ width: `${Math.min(100, x.men)}%`, background: out ? 'var(--fg-foe)' : 'var(--fg-us)' }} /></i>{theirs(i) && <b class="does">{theirs(i)}</b>}</span>
-            <span class="fg-tag"><b>{names[i]}</b> <em class={x.wall <= BREACH || wall(i) === 'crumbling' ? '' : 'sound'}>{wall(i)}</em>{work(i) && <small>{work(i)}</small>}</span>
+            <span class="fg-tag up">{out && men(x.men)}{theirs(i) && <b class="does">{theirs(i)}</b>}</span>
+            <span class="fg-tag">{!out && men(x.men)}<b>{names[i]}</b> <em class={x.wall <= BREACH || wall(i) === 'crumbling' ? '' : 'sound'}>{wall(i)}</em>{work(i) && <small>{work(i)}</small>}</span>
           </button>); })}
       </Board>
       <div class="fg-foot">
