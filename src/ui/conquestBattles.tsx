@@ -3,7 +3,7 @@
 // (ui/fieldGame.tsx, siegeGame.tsx, seaGame.tsx); and what it came to beside what it was. The rules are engine/conquest/pugnae.ts.
 import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { BATTLES, battleOf, type Battle, type BattleId, type Host } from '../data/conquest/battles';
-import { accountOf, bestOf, canGoDown, chanceOf, comeUp, fieldTurn, goDown, hostOf, MOON, newGreat, oddsOf, other, overOf, packGreat, partOf, recordOf, seaTurn, settleGreat, tellings, unpackGreat, wallTurn, type Great, type Medal, type Record1 } from '../engine/conquest/pugnae';
+import { accountOf, bestOf, canGoDown, chanceOf, comeUp, count, fieldTurn, goDown, hostOf, MOON, newGreat, oddsOf, other, overOf, packGreat, partOf, recordOf, seaTurn, settleGreat, tellings, unpackGreat, wallTurn, type Great, type Medal, type Record1 } from '../engine/conquest/pugnae';
 import type { Level, Who } from '../engine/conquest/state';
 import { doDeed } from '../engine/ordo';
 import type { Pugna } from '../engine/pugna';
@@ -55,6 +55,8 @@ const colours = (x: Battle, me: Who): Record<string, string> => { const a = x.ho
 export const lookFor = (x: Battle, me: Who): Pugna['look'] => ({ ground: x.kind === 'siege' ? (x.id === 'alesia' ? 'rampart' : 'walls') : x.kind === 'sea' ? 'sea' : x.ground, foe: x.hosts[other(me)].look, us: x.hosts[me].look, year: x.year, ...(x.winter ? { winter: true } : {}), ...(x.dry ? { dry: true } : {}) }) as Pugna['look'];
 const viewOf = (x: Battle, me: Who): StageView => { const l = lookFor(x, me), h = x.hosts[me]; return { kind: 'battle', step: 2, of: 3, title: '', place: '', us: [], them: [], against: '', tide: 0.5, unit: 'line', groups: [], says: '', look: { ground: l.ground, foe: l.foe, us: h.look, ...(h.folk ? { usFolk: h.folk } : {}), age: x.age, set: 'forum', rite: 'plain', winter: false, elephants: false, horse: true, woman: false, burns: false, year: x.year, ...(l.dry ? { dry: true } : {}) } } as StageView; };
 
+/** Whoever leads it: at Cremona nobody did. */
+const leads = (h: Host): string => (/^nobody/.test(h.chief) ? `${h.name} without a commander` : h.chief);
 /** Cremona is fought by night: in the dark, and then by the moon. */
 const dark = (g: Great): string => (g.id !== 'cremona' ? '' : g.a!.turn < MOON ? 'pb-night' : 'pb-night pb-moon');
 /** The day as it lay in the morning, seen from above: the same ground, men and ships that the battle has. */
@@ -124,7 +126,7 @@ function Fallen({ x, me, mine, foe }: { x: Battle; me: Who; mine?: number; foe?:
   const all = [mine, foe, ...([me, other(me)] as Who[]).map((k) => x.hosts[k].lost)].filter((v): v is number => !!v), top = Math.max(...all, 1), one = [1, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find((u) => top / u <= 60) ?? 5000;
   const row = (now: number | undefined, side: Who) => { const then = x.hosts[side].lost; if (!now || !then) return null; const a = Math.max(1, Math.round(then / one)), b = Math.max(1, Math.round(now / one)), k = Math.max(a, b); return <svg class={`pb-fell ${side === me ? 'ours' : ''}`} viewBox={`0 0 ${k * 10 + 2} 15`} style={{ width: `${(k * 10 + 2) * 0.92}px` }} role="img" aria-label={`${x.hosts[side].name}: ${then} then, ${now} now`}>{Array.from({ length: k }, (_, i) => <path key={i} class={`${i < b ? 'now' : ''} ${i < a ? 'then' : ''}`} d={`M${i * 10 + 2} 2h7v7a3.5 4.5 0 0 1 -7 0Z`} />)}</svg>; };
   const l = [row(mine, me), row(foe, other(me))].filter(Boolean); if (!l.length) return null;
-  return <div class="pb-fallen">{l}<small>One shield for {one === 1 ? 'one' : one}: outlined as it was, filled as it is now</small></div>;
+  return <div class="pb-fallen">{l}<small>One shield for {one === 1 ? 'one' : count(one)}: outlined as it was, filled as it is now</small></div>;
 }
 
 // —— one battle ——
@@ -152,7 +154,7 @@ function Great1({ g, leave, again }: { g: Great; leave: () => void; again: (side
   return (
     <div class="cq cq-fight pb-fight" style={colours(x, g.me)} ref={top}>
       <div class={cls}>
-        <div class="fg-head"><h2>{x.name}</h2><span class="fg-place">{us.chief} against {them.chief.replace(/^nobody in command$/, them.name)}</span>
+        <div class="fg-head"><h2>{x.name}</h2><span class="fg-place">{leads(us)} against {leads(them)}</span>
           <span class="fg-turns" aria-label={`Turn ${turn.turn} of ${turn.of}`}>{Array.from({ length: turn.of }, (_, i) => <i class={i + 1 < turn.turn ? 'past' : i + 1 === turn.turn ? 'on' : ''} key={i} />)}<span>{turn.over ? '' : turn.turn === turn.of ? 'last turn' : `turn ${turn.turn} of ${turn.of}`}</span></span>
           {step === 'field' && !at.over && <button class="linkish fg-quick" onClick={settle}>Settle it, {pct(chanceOf(g))}</button>}
           {step === 'field' && !at.over && <button class="linkish fg-quick" data-back onClick={leave}>Leave it</button>}
