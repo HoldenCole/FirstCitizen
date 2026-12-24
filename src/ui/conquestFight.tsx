@@ -17,7 +17,7 @@ import type { Fact } from './facts';
 import { chiefArt, manArt } from './conquestArt';
 import { colours, GIFTS, ON, pct, surname, TRICKS, Verb } from './conquestKit';
 import { Evening } from './conquestEvening';
-import { clueOf, Lineup } from './conquestLineup';
+import { Lineup } from './conquestLineup';
 import { Field, Rank } from './fieldGame';
 import { sally } from '../engine/conquest/orders';
 import { honourFacts } from './conquestDeeds';
@@ -98,7 +98,7 @@ export function Fight({ c, f, commit, close, menu, life }: { /** it belongs to a
           </div><Muster2 c={c} side={other(c.me)} name={names.hisName} units={names.hisUnits} cls="his" /></div>
         </div>}
         {step === 'line' && <Lineup c={c} f={f} look={look} commit={redraw} fight={() => { openFight(c); play('battle'); redraw(); }} settle={settle} back={() => setLining(false)} />}
-        {step === 'field' && (X ? <X c={c} f={f} commit={redraw} done={finish} down={down} /> : f.a && <Field key="field" a={f.a} look={look} way={f.his && clueOf(c, f, f.his)} far={horizon} bands={bands} send={(o) => { takeTurn(dice(c), f.a!, o); redraw(); }} done={finish} downs={2 - (f.downs ?? 0)} down={[0, 1, 2, 3, 4].some((i) => canJoin(c, f, i)) ? down : undefined} />)}
+        {step === 'field' && (X ? <X c={c} f={f} commit={redraw} done={finish} down={down} /> : f.a && <Field key="field" a={f.a} look={look} him={names.him && surname(names.him.name)} far={horizon} bands={bands} send={(o) => { takeTurn(dice(c), f.a!, o); redraw(); }} done={finish} downs={2 - (f.downs ?? 0)} down={[0, 1, 2, 3, 4].some((i) => canJoin(c, f, i)) ? down : undefined} />)}
         {step === 'rank' && f.o && <Rank key={`rank${f.o.war?.told === 1 && f.o.turn === 1 ? 'n' : ''}`} o={f.o} v={view} send={(d) => { doDeed(dice(c), f.o!, d); amid(c, f); redraw(); }} done={() => { leaveRank(c, f); redraw(); }} stay={canStay(c, f) ? () => { stay(c, f); play('battle'); redraw(); } : undefined} day={f.a && f.lane !== undefined ? [cap(laneName(f.a, f.lane)), f.a.mine[f.lane].nerve, f.a.foe[f.lane].nerve] : undefined} />}
       </div>
     </div>

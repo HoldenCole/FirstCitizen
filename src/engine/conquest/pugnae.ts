@@ -112,10 +112,11 @@ Field.OWN.metaurus1 = {
 
 // —— Zama ——
 Field.OWN.zama0 = {
-  clash(a, l, out, die) { if (!own(l)) return; for (const i of FOOT) if (a.plan[i]?.act === 'beasts' && up(a.foe, i)) out.mine[i] = 5 * die(); if (up(a.foe, 0)) out.foe[0] += 5 * die(); },
-  orders: (a, i, l) => (up(a.mine, i) && a.plan.some((p, j) => p.act === 'beasts' && up(a.foe, j)) ? [order(i), ...l] : l),
+  clash(a, l, out, die) { if (!own(l)) return; for (const i of FOOT) if (a.plan[i]?.act === 'beasts' && up(a.foe, i)) out.mine[i] = 5 * die(); else if (MOVES.includes(a.plan[i]?.act)) out.mine[i] *= 1.18; if (!a.plan.some((q) => q.act === 'beasts')) return; if (up(a.foe, 0)) out.foe[0] += 5 * die(); },
+  // the lanes may be opened for as long as he has elephants: whether they come is his secret, and open lanes are thin against swords
+  orders: (a, i, l) => (up(a.mine, i) && a.beasts ? [order(i), ...l] : l),
   plan(s, a) { if (!asThen(a)) return; if (a.turn === 1) for (const i of FOOT) plan(a, i, 'beasts'); if (a.turn === 2) { const q = FOOT.filter((i) => up(a.foe, i)); if (q.length) plan(a, q[Math.floor(rand(s) * q.length)], 'beasts'); } },
-  after(_s, a, l, says) { if (own(l)) says.unshift(a.turn === 1 ? 'The elephants run down the lanes, and some turn on their own horse' : 'The last elephants run through'); },
+  after(_s, a, l, says) { if (asThen(a) && a.turn === 1) a.beasts = true; if (own(l) && a.plan.some((q) => q.act === 'beasts')) says.unshift(a.turn === 1 ? 'The elephants run down the lanes, and some turn on their own horse' : 'The last elephants run through'); },
 };
 /** elephants go through men who stand with lanes between them, and over men who are on the move */
 export const crushes = (a: Acies, i: number): boolean => MOVES.includes(a.plan[i]?.act);
@@ -387,7 +388,7 @@ Wall.OWN.syracusae0 = {
   },
   plan(s, o) {
     if (o.turn === k(o, 'feast')) { put(o, 'aim', -1); for (const p of o.posts) p.men = Math.round(p.men * 0.5); return; }
-    const w = nearest(o); put(o, 'aim', w >= 0 && rand(s) < 0.65 ? w : Math.floor(rand(s) * 3));
+    const w = nearest(o); put(o, 'aimed', o.turn > 1 ? k(o, 'aim') : -1); put(o, 'aim', w >= 0 && rand(s) < 0.65 ? w : Math.floor(rand(s) * 3));
   },
   after(_s, o, _m, b) { if (o.turn === k(o, 'feast') && !o.over) { for (const p of o.posts) p.men = Math.round(p.men / 0.64); b.says.push('The feast is over, and the wall is manned again'); } if (o.turn === k(o, 'feast') - 1) b.says.push('Tonight they keep the feast of Artemis, and drink'); },
 };

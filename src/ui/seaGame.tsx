@@ -3,7 +3,7 @@
 // Conquest can do the same with a battle of its own.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { FRESH, giveSignal, laneName, same, signalsFor, signalsLeft, tide, type Navalia, type ShipAct, type Signal, type Squad, type Way, type Wind } from '../engine/navalia';
-import { Board, covered, givesWord, Notes, place, pressed, useTall, type OwnWords } from './fieldGame';
+import { Board, covered, givesWord, Notes, ownLast, place, pressed, useTall, type OwnWords } from './fieldGame';
 import { seaY } from './seaArt';
 import { moves, useShow } from './warPlay';
 import { useHeard, type WarCue } from './warSound';
@@ -22,13 +22,13 @@ const stateOf = (n: Navalia, i: number, b: Squad): string => !b.up ? (b.taken ? 
 /** What it is good for, and what is certain about it: the rest hangs on what they do. */
 function costOf(n: Navalia, o: Signal): string {
   switch (o.act) {
-    case 'ram': return 'good against ships that turn or lie still';
-    case 'shear': return 'good against slow ships, bad against a ram';
-    case 'board': return n.locked[o.lane] ? `your ${Math.round(n.mine[o.lane].men)} men against their ${Math.round(n.foe[o.lane].men)}` : n.crow ? 'the bridge holds whoever does not back' : 'good against few men, or broken oars';
+    case 'ram': return 'good if they turn or lie still';
+    case 'shear': return 'good if slow, bad against a ram';
+    case 'board': return n.locked[o.lane] ? `your ${Math.round(n.mine[o.lane].men)} men against their ${Math.round(n.foe[o.lane].men)}` : n.crow ? 'the bridge holds whoever does not back' : 'good if few men, or broken oars';
     case 'fire': return n.wind === 'theirs' ? 'it blows back on you' : `${n.wind === 'ours' ? 'the wind carries it' : 'no wind to carry it'}, ${n.pots} left`;
     case 'back': return n.shallows && o.lane === 0 && n.mine[0].kind === 'heavy' ? 'good against a ram, but on to the rocks' : 'good against a ram';
-    case 'round': return 'good if those there are busy, your own front open';
-    case 'scout': return 'see them plainly for two turns, one signal';
+    case 'round': return 'good if they are busy, front open';
+    case 'scout': return 'their signs plain for two turns';
     case 'cut': return 'the hooks are off, and they shoot after you';
     case 'reserve': return `+${FRESH.hull} hulls, +${FRESH.men} men, once`;
     default: return '';
@@ -42,7 +42,7 @@ export const seaEndLine = (n: Navalia): string => n.how === 'dusk' ? (n.over ===
 export function Sea({ n, turn, done, down, coast, own, him }: { /** the name of the man on the other side */ him?: string; /** Conquest: the general goes over himself, where he can */ down?: (lane: number) => (() => void) | undefined; n: Navalia; turn: (signals: Signal[]) => void; done: () => void; /** the shore it is fought off */ coast?: Coast; own?: OwnWords }) {
   const tall = useTall(), p = useMemo(() => seaPlan(tall), [tall]);
   const [pick, setPick] = useState(2), [given, setGiven] = useState<Signal[]>([]), [beat, setBeat] = useState(0), box = useRef<HTMLDivElement>(null);
-  const show = useShow<SeaBefore>(), did = (...acts: Signal['act'][]) => !!show.was && [...show.was.orders, ...show.was.plan].some((o) => acts.includes(o.act)), b = beat ? n.last : undefined, can = signalsFor(n, pick), left = signalsLeft(given), names = own?.names ?? (n.shallows ? SHORT : LANDLESS);
+  const show = useShow<SeaBefore>(), did = (...acts: Signal['act'][]) => !!show.was && [...show.was.orders, ...show.was.plan].some((o) => acts.includes(o.act)), b = beat ? n.last : undefined, can = ownLast(signalsFor(n, pick)), left = signalsLeft(given), names = own?.names ?? (n.shallows ? SHORT : LANDLESS);
   useHeard(show, { close: () => ['oars'], fight: () => [did('ram', 'round', 'shear') ? 'ram' : 'shoot', ...(did('board') || show.was?.locked.some(Boolean) ? ['clash'] : []), ...(did('fire') ? ['fire'] : [])] as WarCue[] }, coast?.us ?? 'romans', n.over);
   const give = (o: Signal) => { if (n.over) return; setGiven(given.some((x) => same(x, o)) ? given.filter((x) => !same(x, o)) : giveSignal(given, o)); play('click'); };
   const sound = () => { if (show.skip()) return; if (n.over) { done(); return; } const was = seaBefore(n, given); turn(given); show.begin(was); setGiven([]); setBeat(beat + 1); if (!moves()) play(n.over ? (n.over === 'won' ? 'victory' : 'defeat') : 'battle'); };
@@ -76,7 +76,7 @@ export function Sea({ n, turn, done, down, coast, own, him }: { /** the name of 
         <div class="fg-verbs" role="group" aria-label={`Signals for ${laneName(n, pick)}`}>
           <div class="fg-me"><span>Wind <b>{WIND[n.wind]}</b>{!n.over && n.next !== n.wind && <>, next turn <b>{WIND[n.next]}</b></>}</span><span>{names[pick]}: {q(n.mine[pick])}</span><span>Theirs: {q(n.foe[pick])}</span></div>
           {own?.note && !n.over && <Notes own={own} />}
-          {!n.over && !open && sawSea(n, pick) && <span class="fg-whom"><small>{sawSea(n, pick)}</small></span>}
+          {!n.over && !open && sawSea(n, pick) && <b class="fg-whom">{cap(laneName(n, pick))}<small> {sawSea(n, pick)}</small></b>}
           {!n.over && can.map((o, k) => { const on = given.some((x) => same(x, o)); return <button class={`fg-verb ${on ? 'on' : ''} ${o.act === 'own' ? 'fg-own' : ''}`} key={`${o.act}${o.to ?? ''}`} aria-pressed={on} onClick={() => give(o)}><span class="v"><kbd class="key">{k + 1}</kbd>{own?.verb?.(o.act, o.lane) ?? verbOf(n, o)}</span><span class="n">{own?.cost?.(o.act, o.lane) ?? costOf(n, o)}</span></button>; })}
           {!n.over && down?.(pick) && <button class="fg-verb" onClick={down(pick)}><span class="v">Over the side yourself</span><span class="n">fight there, <i>and be hurt</i></span></button>}
           {!n.over && !can.length && <span class="muted">Nobody is left there, and there is no second line.</span>}

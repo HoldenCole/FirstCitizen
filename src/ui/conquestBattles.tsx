@@ -60,6 +60,7 @@ const viewOf = (x: Battle, me: Who): StageView => { const l = lookFor(x, me), h 
 
 /** Whoever leads it: at Cremona nobody did. */
 const leads = (h: Host, first = false): string => (/^nobody/.test(h.chief) ? `${first ? 'The' : 'the'} men of ${h.name}` : h.chief);
+const nameIn = (h: Host): string | undefined => (/^nobody/.test(h.chief) ? undefined : h.chief);
 /** Cremona is fought by night: in the dark, and then by the moon. */
 const dark = (g: Great): string => (g.id !== 'cremona' ? '' : g.a!.turn < MOON ? 'pb-night' : 'pb-night pb-moon');
 /** the shore they fought off: Mylae had its town, at Actium there was only the headland */
@@ -88,13 +89,13 @@ export const battlesLine = (): string => { const l = records().length; return l 
 
 export function Battles({ first, onBack, leave }: { first?: BattleId; onBack: () => void; leave: () => void }) {
   const [g, setG] = useState<Great | undefined>(), old = keptBattle(), won = records();
-  const [id, setId] = useState<BattleId>(first ?? old?.id ?? 'zama'), [me, setMe] = useState<Who>(first ? battleOf(first)!.winner : old?.me ?? battleOf('zama')!.winner), [level, setLevel] = useState<Level>('even'), [open, setOpen] = useState(!!first);
+  const [shown, setShown] = useState(false), [id, setId] = useState<BattleId>(first ?? old?.id ?? 'zama'), [me, setMe] = useState<Who>(first ? battleOf(first)!.winner : old?.me ?? battleOf('zama')!.winner), [level, setLevel] = useState<Level>('even'), [open, setOpen] = useState(!!first);
   const x = battleOf(id)!, sample = useMemo(() => newGreat(id, me, 'even', 7), [id, me]), top = useRef<HTMLDivElement>(null);
   useEffect(() => { if (!g) { const el = top.current?.querySelector<HTMLElement>('.sel'); el?.scrollIntoView({ block: 'nearest' }); el?.focus({ preventScroll: true }); } }, [g]);
   useEffect(() => { if (g) return; const key = (e: KeyboardEvent) => { if (e.defaultPrevented || document.querySelector('.modal') || typing(e)) return; if (e.key === 'Escape') { e.preventDefault(); if (open && matchMedia('(max-width: 720px)').matches) setOpen(false); else onBack(); } else if (e.key.startsWith('Arrow')) { e.preventDefault(); moveFocus(e.key.slice(5).toLowerCase() as 'up'); } }; document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key); }, [g, open]);
   const begin = (which: BattleId, side: Who, how: Level) => { const q = newGreat(which, side, how, luck()); keep(q); play('battle'); setId(which); setMe(side); setG(q); };
   if (g) return <Great1 key={g.seed} g={g} leave={() => { setOpen(true); setG(undefined); }} again={(side) => begin(g.id, side, g.level)} />;
-  const take = (y: Battle) => { setId(y.id); setMe(y.winner); setOpen(true); top.current?.querySelector('.pb-tell')?.scrollTo?.({ top: 0 }); };
+  const take = (y: Battle) => { setShown(false); setId(y.id); setMe(y.winner); setOpen(true); top.current?.querySelector('.pb-tell')?.scrollTo?.({ top: 0 }); };
   return (
     <div class="cq cq-choose pb" style={colours(x, me)} ref={top} data-open={open ? 'yes' : undefined}>
       <div class="cq-top"><h1>Great battles</h1><span class="cq-say">One day by itself, from either side.</span>{open && <button class="linkish pb-all" onClick={() => setOpen(false)}>All battles</button>}<button class="linkish pb-war" data-back onClick={onBack}>A whole war</button><button class="linkish pb-out" onClick={leave}>Back to the title</button></div>
@@ -113,6 +114,7 @@ export function Battles({ first, onBack, leave }: { first?: BattleId; onBack: ()
                 <span><b>{h.name}</b><i>{h.chief}: {h.men}</i><span class="pb-say">{h.say}</span><small>{r ? <><Wreath m={r.medal} /> {MEDAL[r.medal]}, {LEVELS[r.level][0].toLowerCase()}</> : <>{x.winner === k ? 'It won. ' : 'It lost. '}The staff give you {pct(oddsOf(x, k, level))}</>}</small></span>
               </button>); })}
           </div>
+          <div class="pb-did"><button class="linkish" aria-expanded={shown} onClick={() => { setShown(!shown); play('click'); }}>What was done then</button>{shown && <p>{x.hosts[me].did} {x.hosts[other(me)].did}</p>}</div>
           <div class="cq-begin">
             <div class="cq-levels" role="group" aria-label="The enemy">{(['easy', 'even', 'hard'] as Level[]).map((l) => <button key={l} class={level === l ? 'on' : ''} aria-pressed={level === l} onClick={() => setLevel(l)}><b>{HOW[l][0]}</b><span>{HOW[l][1]}</span></button>)}</div>
             <button class="btn primary cq-go" onClick={() => begin(id, me, level)}>Fight it</button>
@@ -148,7 +150,7 @@ function Great1({ g, leave, again }: { g: Great; leave: () => void; again: (side
       {end.art && <div class="fg-last" aria-hidden="true" dangerouslySetInnerHTML={{ __html: end.art }} />}
       <h2>{a.medal && <Wreath m={a.medal} big />}{a.won ? 'Victory' : 'Defeat'}</h2>
       <p class="fg-title">{a.medal ? `${x.name}, ${MEDAL[a.medal]}` : turned ? `${x.name}: lost, as it was then` : `${x.name}: ${us.chief} won it then`}</p>
-      <div class="pb-told">{lines.map((l) => <p key={l}>{l}</p>)}<Fallen x={x} me={g.me} mine={a.menMine} foe={a.menFoe} /><p class="pb-then">{a.won === (g.me === x.winner) ? x.then : <><b>As it was in {yearLabel(x.year)}:</b> {x.then}</>}</p></div>
+      <div class="pb-told">{lines.map((l) => <p key={l}>{l}</p>)}<p><b>What was done then:</b> {them.did} {us.did}{partOf(g).mark?.hist !== undefined && (partOf(g).mark!.hist ? ' This time they did the same.' : ' This time they did something else.')}</p><Fallen x={x} me={g.me} mine={a.menMine} foe={a.menFoe} /><p class="pb-then">{a.won === (g.me === x.winner) ? x.then : <><b>As it was in {yearLabel(x.year)}:</b> {x.then}</>}</p></div>
       <div class="pb-next"><button class="btn primary" data-first onClick={() => again(other(g.me))}>Fight it again from the other side</button><button class="btn" onClick={() => again(g.me)}>Once more</button><button class="linkish" data-back onClick={leave}>All battles</button></div>
     </div></div>;
   }
@@ -161,9 +163,9 @@ function Great1({ g, leave, again }: { g: Great; leave: () => void; again: (side
           {step === 'field' && !at.over && <button class="linkish fg-quick" onClick={settle}>Settle it, {pct(chanceOf(g))}</button>}
           {step === 'field' && !at.over && <button class="linkish fg-quick" data-back onClick={leave}>Leave it</button>}
         </div>
-        {step === 'field' && g.a && <Field key="field" a={g.a} look={look} own={own} send={(o) => { fieldTurn(g, o); redraw(); }} done={finish} down={canGoDown(g) ? (lane) => { if (goDown(g, lane)) { play('battle'); redraw(); } } : undefined} />}
-        {step === 'field' && g.b && <Siege o={g.b} look={look} name={x.name} own={own} turn={(l) => { wallTurn(g, l); redraw(); }} done={finish} />}
-        {step === 'field' && g.n && <Sea n={g.n} coast={coastOf(x, g.me)} own={own} turn={(l) => { seaTurn(g, l); redraw(); }} done={finish} />}
+        {step === 'field' && g.a && <Field key="field" a={g.a} look={look} own={own} him={nameIn(them)} send={(o) => { fieldTurn(g, o); redraw(); }} done={finish} down={canGoDown(g) ? (lane) => { if (goDown(g, lane)) { play('battle'); redraw(); } } : undefined} />}
+        {step === 'field' && g.b && <Siege o={g.b} look={look} name={x.name} own={own} him={nameIn(them)} turn={(l) => { wallTurn(g, l); redraw(); }} done={finish} />}
+        {step === 'field' && g.n && <Sea n={g.n} coast={coastOf(x, g.me)} own={own} him={nameIn(them)} turn={(l) => { seaTurn(g, l); redraw(); }} done={finish} />}
         {step === 'rank' && g.o && <Rank key="rank" o={g.o} v={view} send={(d) => { doDeed(dice, g.o!, d); redraw(); }} done={() => { comeUp(g); redraw(); }} />}
       </div>
     </div>

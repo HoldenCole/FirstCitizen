@@ -73,10 +73,10 @@ const same = (x: Order, y: Order): boolean => x.lane === y.lane && x.act === y.a
 
 /** What it is good for, and what it costs you for certain: what it will do to him hangs on what he does. */
 function costOf(a: Acies, given: Order[], o: Order): { them: string; you: string } {
-  const said = orderField(a, o); if (said) return { them: said[0], you: said[1] };
+  const said = orderField(o); if (said) return { them: said[0], you: said[1] };
   if (o.act === 'reserve') return { them: `+${FRESH.str} men, +${FRESH.nerve} heart`, you: a.turn >= a.of ? 'now or never' : 'once a day' };
-  if (o.act === 'ride') return { them: `heart +${Math.round(voiceAt(a, o.lane))}`, you: `hit ${pct(foresee({ ...a, plan: a.plan.map(() => ({ act: 'press' as const })) }, given, o).danger)} or less, and one order a turn` };
-  if (o.act === 'volley') return { them: 'good against men who come on', you: `${a.volleys} left` };
+  if (o.act === 'ride') return { them: `heart +${Math.round(voiceAt(a, o.lane))}`, you: `hit ${pct(foresee({ ...a, plan: a.plan.map(() => ({ act: 'press' as const })) }, given, o).danger)} or less` };
+  if (o.act === 'volley') return { them: 'good if they come on', you: `${a.volleys} left` };
   if (o.act === 'loose') return { them: `they −${TUSKS.hurt}`, you: `they turn on you ${pct(turnsBack(a, o.lane))}` };
   return { them: '', you: '' };
 }
@@ -91,6 +91,8 @@ export function pressed(i: number, pick: number, given: number, choose: (i: numb
  *  line and its last, its order, what theirs are seen to do, and what is drawn under the men and over them. A life gives none of it. */
 export interface OwnWords { names?: string[]; /** the body that is chosen first, because its order is there */ at?: number; line?: string; end?: string; /** a siege where nobody starves and nobody digs a ring: the corn and the days are not told */ bare?: boolean; /** why nothing can be told to a body, though it stands there */ none?: (i: number) => string | undefined; /** two bodies that cannot meet: nobody goes down there */ apart?: (i: number) => boolean; verb?: (act: string, lane: number) => string | undefined; cost?: (act: string, lane: number) => string | undefined; does?: (lane: number) => string | undefined; state?: (lane: number) => string | undefined; note?: () => [string, string][]; under?: (p: Plan) => string; over?: (p: Plan, given: readonly { act: string; lane?: number; at?: number }[]) => string }
 /** what a battle of its own counts, beside the orders */
+/** What only this battle has stands behind the orders that every battle has: no order is put first as the right one. */
+export const ownLast = <T extends { act: string }>(l: T[]): T[] => [...l.filter((o) => o.act !== 'own'), ...l.filter((o) => o.act === 'own')];
 export const Notes = ({ own }: { own: OwnWords }) => { const l = own.note?.() ?? []; return l.length ? <div class="fg-me fg-notes">{l.map(([a, b]) => <span key={a}>{a} <b>{b}</b></span>)}</div> : null; };
 /** The field, for a life and for Conquest: `send` carries the orders out. `down`: he may leave his horse for the front rank, once (ui/conquestFight.tsx). */
 /** Another window lies over the battle: in a life the battle is in one itself, in Conquest it is not. */
@@ -100,7 +102,7 @@ export function Field({ a, look, send, done, down, far, bands, downs, own, him, 
   const [pick, setPick] = useState(own?.at ?? Math.floor(a.mine.length / 2)), [given, setGiven] = useState<Order[]>([]), [beat, setBeat] = useState<{ b: Beat; n: number } | undefined>(undefined);
   const show = useShow<Before>();
   useHeard(show, { close: () => ['march', 'call'], fight: () => (show.was?.plan.some((q) => q.act === 'shoot') || show.was?.orders.some((o) => o.act === 'volley') ? ['shoot', 'clash'] : ['clash']) }, look.us ?? 'romans', a.over);
-  const left = ordersLeft(a, given), can = ordersFor(a, pick), sees = (i: number) => seesPlan(a, i), home = p.W / 2 + (tall ? 120 : 170);
+  const left = ordersLeft(a, given), can = ownLast(ordersFor(a, pick)), sees = (i: number) => seesPlan(a, i), home = p.W / 2 + (tall ? 120 : 170);
   const give = (o: Order) => { if (a.over) return; setGiven(given.some((x) => same(x, o)) ? given.filter((x) => !same(x, o)) : giveOrder(a, given, o)); play('click'); };
   const sound = () => { if (show.skip()) return; if (a.over) { done(); return; } const was = before(a, given); send(given); setGiven([]); setBeat({ b: a.last!, n: a.turn + (a.over ? 1 : 0) }); show.begin(was); if (!moves()) play(a.over ? (a.over === 'won' ? 'victory' : 'defeat') : 'battle'); };
   const act = useRef({ give, sound, can, pick }); act.current = { give, sound, can, pick };

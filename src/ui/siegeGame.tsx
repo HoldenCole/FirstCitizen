@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { BREACH, cornFor, giveMove, isReady, movesFor, movesLeft, nameOf, readyIn, ringFull, same, seesMine, tide, treatOdds, watched, yieldOdds, type InAct, type Move, type Obsidio, type OutAct, type Way, type Work } from '../engine/obsidio';
 import type { Pugna } from '../engine/pugna';
-import { Board, covered, givesWord, Notes, place, pressed, useTall, type OwnWords } from './fieldGame';
+import { Board, covered, givesWord, Notes, ownLast, place, pressed, useTall, type OwnWords } from './fieldGame';
 import { planOf } from './fieldArt';
 import { groundOf, isCamp } from './siegeArt';
 import type { Horizon } from './warField';
@@ -68,7 +68,7 @@ export function Siege({ o, look, turn, done, down, name, far, own, him }: { /** 
   const b = beat ? o.last : undefined, show = useShow<SiegeBefore>(), L = layOf(g, out);
   const did = (...acts: Move['act'][]) => !!show.was && [...show.was.given, ...show.was.o.plan].some((m) => acts.includes(m.act)), fell = () => !!show.was && o.posts.some((x, i) => x.wall < BREACH && show.was!.o.posts[i].wall >= BREACH);
   useHeard(show, { close: () => (did('storm', 'sally') ? ['march', 'call'] : ['march']), fight: () => [...(did('storm', 'sally') ? ['clash'] : did('shoot') ? ['shoot'] : []), ...(did('ram') ? ['ram'] : []), ...(did('fire') ? ['fire'] : [])] as WarCue[], bleed: () => (fell() ? ['wall'] : []) }, look.us ?? 'romans', o.over);
-  const can = movesFor(o, pick), left = movesLeft(given);
+  const can = ownLast(movesFor(o, pick)), left = movesLeft(given);
   const give = (m: Move) => { if (o.over) return; setGiven(given.some((x) => same(x, m)) ? given.filter((x) => !same(x, m)) : giveMove(given, m)); play('click'); };
   const sound = () => { if (show.skip()) return; if (o.over) { done(); return; } const was = siegeBefore(o, given); turn(given); setGiven([]); setBeat(beat + 1); show.begin(was); if (!moves()) play(o.over ? (o.over === 'won' ? 'victory' : 'defeat') : 'battle'); };
   const act = useRef({ give, sound, can, pick }); act.current = { give, sound, can, pick };

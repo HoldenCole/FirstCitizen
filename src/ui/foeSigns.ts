@@ -1,7 +1,7 @@
 // What can be seen of the other side, in words and in lines (R743): how a body of his stands, whether it is fresh, tired or shaken,
 // what it did last turn, and the sign that engine/mens.ts, mensMuri.ts and mensMaris.ts have given it. Never what it will do: a sign
 // fits two or three things. His next move is drawn only for those who ask for it in the settings, and in the war that teaches.
-import { breathOf, laneName, type Acies, type FoeAct, type Order } from '../engine/acies';
+import { breathOf, type Acies, type FoeAct, type Order } from '../engine/acies';
 import { near, type Mind, type Sign as FieldSign } from '../engine/mens';
 import type { Sign as SeaSign } from '../engine/mensMaris';
 import type { Sign as WallSign } from '../engine/mensMuri';
@@ -31,14 +31,14 @@ const twice = (l: string[]): string => { const [x, y] = l.slice(-2); return !x ?
 export function sawField(a: Acies, i: number): string { const m = a.mind; if (!m || !a.foe[i].up) return ''; if (m.dust === i) return 'There is dust behind them.'; return twice(m.hist.map((h) => DID[h[i] as FoeAct] ?? 'stood')); }
 export const sureField = (a: Acies, i: number): boolean => near(a, i);
 /** What an order is good against, and what it costs you whatever he does. */
-export function orderField(a: Acies, o: Order): [string, string] | undefined {
+export function orderField(o: Order): [string, string] | undefined {
   const b = breathOf(o.act), wind = b > 0 ? `breath −${b}` : `breath +${-b}`;
   switch (o.act) {
-    case 'hold': return ['good against men who come on', wind];
-    case 'press': return ['good against men who wait', wind];
-    case 'give': return ['good against a charge', 'a step of ground'];
-    case 'wheel': return [`good if those against ${laneName(a, o.to!)} come on`, `your own front open, ${wind}`];
-    case 'scout': return ['see them plainly for three turns', 'an order'];
+    case 'hold': return ['good if they come on', wind];
+    case 'press': return ['good if they wait', wind];
+    case 'give': return ['good against a charge', 'a step back'];
+    case 'wheel': return ['good if they come on there', `front open, ${wind}`];
+    case 'scout': return ['their signs plain', 'for three turns'];
     default: return undefined;
   }
 }
