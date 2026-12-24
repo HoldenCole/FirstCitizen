@@ -18,7 +18,7 @@ export const quartered = (c: Conquest, a: Army, f = fed(c, a.side)): boolean => 
 
 /** What a side finds of the season when its turn begins, before its armies are given their steps. */
 export function dawn(c: Conquest, side: Who, say: (c: Conquest, n: News) => void): void {
-  const f = fed(c, side), me = side === c.me, spring = c.turn > 1 && wintry(c, c.turn - 1), s = seasonAt(c);
+  const f = fed(c, side), me = side === c.me, spring = c.turn > 1 && wintry(c, c.turn - 1) && !wintry(c), s = seasonAt(c);
   for (const a of armiesOf(c, side)) {
     if (spring && !a.marched && quartered(c, a, f)) for (const u of a.units) u.men = Math.min(100, u.men + REST);
     if (spring && !quartered(c, a, f) && !has(a, 'store') && !placeOf(c, a.at).dry && !cornAt(c, side)) { thin(a, 0.08); say(c, { at: a.at, by: side, kind: 'snow', text: `${a.chief.name} has wintered in the open`, good: !me }); }

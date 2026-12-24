@@ -309,7 +309,7 @@ function finish(c: Conquest, won: boolean, mineCost: Cost, foeCost: Cost): Resul
 }
 function flee(c: Conquest, a: Army, not?: string): void {
   const to = refuge(c, a, not) ?? refuge(c, a); delete a.dug;
-  if (to) { a.from = a.at; a.at = to; a.steps = 0; } else { a.units = []; say(c, { at: a.at, by: a.side, kind: 'battle', text: `${a.chief.name} has nowhere to go, and his army lays down its arms`, good: a.side !== c.me }); }
+  if (to) { a.from = a.at; a.at = to; a.steps = 0; } else { a.units = []; say(c, { at: a.at, by: a.side, kind: 'battle', text: `${a.chief.name} has nowhere to go: his army surrenders`, good: a.side !== c.me }); }
 }
 /** An army without men is off the map. */
 function drop(c: Conquest, a: Army): void { if (!a.units.length) c.armies = c.armies.filter((x) => x !== a); }

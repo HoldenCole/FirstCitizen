@@ -5,7 +5,7 @@ import { asked, answer, defOf, LESSONS } from '../engine/conquest/ask';
 import { shutRoad } from '../engine/conquest/boons';
 import { riskAt, sail, sailTo, SEARAID } from '../engine/conquest/fleet';
 import { doDeed, lineOf, unseen } from '../engine/conquest/mind';
-import { canDig, canForce, canJoin, canRaid, canSplit, canWatch, hides, POOR, raidGain } from '../engine/conquest/orders';
+import { canDig, canForce, canJoin, canRaid, canSplit, canWatch, hides, POOR, raidGain, sally } from '../engine/conquest/orders';
 import { chanceFor } from '../engine/conquest/proelium';
 import { canGo, say, seaChance, type Result } from '../engine/conquest/rules';
 import { COLD, stormOn, tollOf } from '../engine/conquest/seasons';
@@ -33,7 +33,7 @@ export const Manner = ({ a }: { a: Army }) => <> {lineOf(a)}.</>;
 export function lairSay(c: Conquest, a: Army, to: string): string | undefined {
   if (armyAt(c, to) || !near(c, a.at).some((n) => n.to === to)) return undefined;
   const e = maybe(c, to); if (!e) return undefined;
-  const t = c.towns[to], he = other(c.me); return `${surname(e.chief.name)} may lie in wait there. If he does: ${pct(chanceFor(c, a, e, t.owner === he ? Math.min(2, t.garr) : 0, to, 'field', [], hides(c, e, to) ? ['ambush'] : []))}.`;
+  const t = c.towns[to], he = other(c.me); return `${surname(e.chief.name)} may lie in wait there. If he does: ${pct(chanceFor(c, a, e, t.owner === he ? Math.min(2, t.garr) : 0, to, 'field', [], hides(c, e, to) ? ['ambush'] : [], sally(c, c.me, to)))}.`;
 }
 /** The army that is out of sight, and could be there. */
 export const maybe = (c: Conquest, to: string): Army | undefined => unseen(c, c.me).find((e) => (c.level === 'easy' ? e.watch === to : near(c, e.at).some((n) => n.to === to && !n.sea)));

@@ -72,7 +72,7 @@ export const paysAt = (c: Conquest, k: string, side: Who, turn = c.turn): boolea
 /** What comes in with a turn: half of what the places are worth, the mines, and in autumn the harvest. */
 export const income = (c: Conquest, side: Who, turn = c.turn): number => { const l = held(c, side).filter((k) => paysAt(c, k, side, turn)); return Math.max(1, 3 + Math.floor(l.reduce((n, k) => n + placeOf(c, k).worth, 0) / 2) + mined(c, side) + harvest(c, l, turn) - upkeep(c, side)); };
 /** Men who are not at home must be paid: a silver for every two bands beyond those that the war began with, ten at the least. */
-export const keptAt = (c: Conquest, side: Who): number => Math.max(10, sideOf(c, side).armies.reduce((n, a) => n + a.units.reduce((m, u) => m + u[1], 0), 0));
+export const keptAt = (c: Conquest, side: Who): number => Math.max(10, sideOf(c, side).armies.length - 1 + sideOf(c, side).armies.reduce((n, a) => n + a.units.reduce((m, u) => m + u[1], 0), 0));
 export const bandsOf = (c: Conquest, side: Who): number => armiesOf(c, side).reduce((n, a) => n + a.units.length, 0);
 export const upkeep = (c: Conquest, side: Who): number => Math.floor(Math.max(0, bandsOf(c, side) - keptAt(c, side)) / 2);
 /** A man with a bad wound gives orders from his bed: what he is good at is not there until he is up. */
