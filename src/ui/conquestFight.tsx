@@ -36,7 +36,7 @@ import { remember } from './warStory';
 import { DuxBeside, DuxEve, duxFace, DuxStands } from './conquestDux';
 import { inFight } from '../engine/conquest/duxWar';
 import { farTown, wallKind } from './warWalls';
-import { bandName, VET } from './conquestKit';
+import { bandName, heed, VET } from './conquestKit';
 import { play } from './sound';
 import { cue } from './warSound';
 import { plays, playsWar } from './playing';
@@ -54,7 +54,7 @@ const bandsOf = (n: number): string => `${n} ${n === 1 ? 'band' : 'bands'}`;
 const titleOf = (c: Conquest, f: FightState): string => `${f.kind === 'siege' ? 'The walls of' : f.kind === 'sea' ? 'The sea off' : ''} ${placeOf(c, f.at).name}`.trim();
 
 export function Fight({ c, f, commit, close, menu, life }: { /** it belongs to a life, whose own column of the settings it goes by (R742) */ life?: boolean; /** the war's own menu, over the battle */ menu?: () => void; c: Conquest; f: FightState; commit: () => void; close: (say?: string) => void }) {
-  const [, tick] = useReducer((n: number) => n + 1, 0), [end, setEnd] = useState<Result & { /** what is to be learnt from it (engine/conquest/advice.ts) */ say?: string }>(), [lining, setLining] = useState(false), [evening, setEve] = useState<string>(), top = useRef<HTMLDivElement>(null), view = useMemo(() => viewOf(c, f), [f]), look = useMemo(() => lookOf(c, f), [f]), w = war(c);
+  heed(); const [, tick] = useReducer((n: number) => n + 1, 0), [end, setEnd] = useState<Result & { /** what is to be learnt from it (engine/conquest/advice.ts) */ say?: string }>(), [lining, setLining] = useState(false), [evening, setEve] = useState<string>(), top = useRef<HTMLDivElement>(null), view = useMemo(() => viewOf(c, f), [f]), look = useMemo(() => lookOf(c, f), [f]), w = war(c);
   const names = useMemo(() => { const me = c.armies.find((a) => a.id === f.mine), him = c.armies.find((a) => a.id === f.foe), p = placeOf(c, f.at); return { me: me?.chief, meAide: me?.aide, him: him?.chief, himAide: him?.aide, mineUnits: me ? me.units.map((u) => ({ ...u })) : garrisonMen(c.towns[f.at].garr), hisUnits: him ? him.units.map((u) => ({ ...u })) : garrisonMen(f.garr ?? 0), hisName: f.kind === 'sea' && (f.attack || f.fleet) ? `the ships of ${sideOf(c, other(c.me)).name.replace(/^The /, 'the ')}` : him?.chief.name ?? (c.towns[f.at].owner === 2 ? p.folk ?? p.name : `The men of ${p.name}`), myName: f.kind === 'sea' && (!f.attack || f.fleet) ? 'Your ships' : me?.chief.name ?? `The men of ${p.name}` }; }, [f]);
   const seen = useMemo(() => (f.a && !showsNext(c) ? asSeen(f.a) : f.a), [f.a]);
   const redraw = () => { commit(); tick(0); };

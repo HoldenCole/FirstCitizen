@@ -18,6 +18,11 @@ import { hides, lying, POOR, sally } from './orders';
 import { blown, dawn, thin, tollOf } from './seasons';
 import { TWISTS } from './twists';
 import { duxAfter, duxFree, duxTook, duxWake } from './duxWar';
+import { befall, LEANS } from './begin';
+import { dashes } from './habits';
+import { isFirst } from './first';
+import { look } from './sight';
+import { shortOf } from './strategy';
 import { armiesOf, armyAt, CAP, dice, did, eats, fed, has, held, income, near, other, placeOf, sideOf, steps, war, worthOf, yearAt, type Army, type Conquest, type Fight, type FightKind, type Level, type News, type Strat, type Unit, type Who } from './state';
 
 export const FULL = { open: 0, walls: 3, seat: 5 } as const;
@@ -102,11 +107,11 @@ export function nightMarch(c: Conquest, a: Army): boolean { if (c.strat[a.side] 
 export const thirds = (c: Conquest): string[] => Object.keys(c.towns).filter((k) => c.towns[k].owner === 2);
 export const WOO = 3;
 /** The chance that a place of neither side comes over: how the war goes, and whom you have marched against. */
-export const wooChance = (c: Conquest, side: Who): number => clamp(0.4 + (worthOf(c, side) - worthOf(c, other(side))) * 0.012 + (side === c.me ? c.tally.won - c.tally.lost : c.tally.lost - c.tally.won) * 0.04 - c.ill[side] * 0.25, 0.08, 0.85);
+export const wooChance = (c: Conquest, side: Who, at?: string): number => clamp((at !== undefined && c.lean?.[at] !== undefined ? (c.lean[at] === side ? LEANS : -LEANS) : 0) + 0.4 + (worthOf(c, side) - worthOf(c, other(side))) * 0.012 + (side === c.me ? c.tally.won - c.tally.lost : c.tally.lost - c.tally.won) * 0.04 - c.ill[side] * 0.25, 0.08, 0.85);
 export function woo(c: Conquest, side: Who, at: string): boolean | undefined {
   if (c.sent[side] || c.silver[side] < WOO || c.towns[at]?.owner !== 2 || armyAt(c, at)) return undefined;
   c.silver[side] -= WOO; c.sent[side] = true;
-  const p = placeOf(c, at), ok = rand(dice(c)) < wooChance(c, side);
+  const p = placeOf(c, at), ok = rand(dice(c)) < wooChance(c, side, at); did(c, side, 'woo');
   if (!ok) { say(c, { at, by: side, kind: 'refuse', text: `${p.folk ?? p.name} will wait and see`, good: side !== c.me }); return false; }
   c.towns[at].owner = side; join(c, side, at); if (masters(c, side) && !fightsOn(c, other(side))) end(c, side, 'map');
   return true;
@@ -114,7 +119,7 @@ export function woo(c: Conquest, side: Who, at: string): boolean | undefined {
 function join(c: Conquest, side: Who, at: string): void {
   const p = placeOf(c, at), d = steps(c, at), a = armiesOf(c, side).filter((x) => x.units.length < CAP).sort((x, y) => (d[x.at] ?? 99) - (d[y.at] ?? 99))[0];
   if (p.sends && a) a.units.push(band(...p.sends));
-  say(c, { at, by: side, kind: 'join', text: `${p.folk ?? p.name} ${plural(p.folk ?? p.name) ? 'come' : 'comes'} over to ${side === c.me ? 'you' : sideOf(c, side).name}${p.sends && a ? `: ${p.sends[1]} for ${a.chief.name}` : ''}`, good: side === c.me });
+  say(c, { at, by: side, kind: 'join', text: `${p.folk ?? p.name} ${plural(p.folk ?? p.name) ? 'join' : 'joins'} ${side === c.me ? 'you' : sideOf(c, side).name}${p.sends && a ? `: ${p.sends[1]} for ${shortOf(a.chief.name)}` : ''}`, good: side === c.me });
 }
 const plural = (t: string): boolean => /^The (?!Rhine)|s$/.test(t) && !/Rhodes|Massilia/.test(t);
 export const say = (c: Conquest, n: News): void => { c.news.push(n); if (c.news.length > 24) c.news.shift(); };
@@ -164,7 +169,7 @@ function arrive(c: Conquest, a: Army, to: string): void {
 }
 /** He is there, with nobody in the way: an open town is his, and walls are looked at from outside. */
 function stand(c: Conquest, a: Army, to: string): void {
-  const t = c.towns[to]; a.from = a.at; a.at = to;
+  const t = c.towns[to]; a.from = a.at; a.at = to; a.went = c.turn; if (a.side === c.me && dashes(c, to)) did(c, c.me, 'dash');
   if (t.owner === a.side) return;
   if (placeOf(c, to).rank === 'open' || t.garr <= 0) take(c, a.side, to);
   else { a.steps = 0; a.camped = true; }
@@ -339,7 +344,7 @@ function flee(c: Conquest, a: Army, not?: string): void {
   const by = refuge(c, a, not) ?? refuge(c, a), off = !by && c.turn < firmOf(c) ? farRefuge(c, a.side, a.at) : undefined, to = by ?? off; delete a.dug;
   // in the first turns nobody is shut in for good: he gets away by night, and leaves half his bands behind
   if (off && a.units.length) { a.units = a.units.slice().sort((x, y) => y.men - x.men).slice(0, Math.max(1, Math.ceil(a.units.length / 2))); say(c, { at: off, by: a.side, kind: 'battle', text: `${a.chief.name} slips away to ${placeOf(c, off).name} with half his men`, good: a.side !== c.me }); }
-  if (to) { a.from = a.at; a.at = to; a.steps = 0; if (c.towns[to].owner !== a.side) { c.towns[to].owner = a.side; c.towns[to].garr = 0; } } else { a.units = []; say(c, { at: a.at, by: a.side, kind: 'battle', text: `${a.chief.name} has nowhere to go: his army surrenders`, good: a.side !== c.me }); }
+  if (to) { a.from = a.at; a.at = to; a.went = c.turn; a.steps = 0; if (c.towns[to].owner !== a.side) { c.towns[to].owner = a.side; c.towns[to].garr = 0; } } else { a.units = []; say(c, { at: a.at, by: a.side, kind: 'battle', text: `${a.chief.name} has nowhere to go: his army surrenders`, good: a.side !== c.me }); }
 }
 /** An army without men is off the map. */
 function drop(c: Conquest, a: Army): void { if (!a.units.length) c.armies = c.armies.filter((x) => x !== a); }
@@ -359,7 +364,7 @@ function fightsOn(c: Conquest, side: Who, bare = false): boolean {
   if (!bare && !n) say(c, { at: seatOf(c, other(side)), by: side, kind: 'word', text: side === c.me ? `The war is not lost: take a place back before turn ${FIRM}` : `Hold what you have until turn ${FIRM}, and it is won`, good: side !== c.me });
   if (n && !bare) return true;
   const s = sideOf(c, side), g = s.general, seat = seatOf(c, side), at = !armyAt(c, seat) && c.towns[seat].owner === side ? seat : farRefuge(c, side, seat) ?? (bare ? farRefuge(c, side, seat, true) : undefined), led = c.armies.some((a) => a.chief.name === g.name) || (!TWISTS[c.war]?.gone && !!c.held?.some((q) => q.name === g.name));
-  c.levies[side]++; if (!at || armiesOf(c, side).length >= MOST_ARMIES) return !!armiesOf(c, side).length;
+  c.levies[side]++; if (!at || armiesOf(c, side).length >= MOST_ARMIES) return (!bare && !isFirst(c)) || !!armiesOf(c, side).length; // nowhere to stand is not the end yet: armiesGone finds him a place
   const old = !led && ((g.from ?? -999) <= yearAt(c) || !!TWISTS[c.war]?.gone), x = old ? g : offered(c, side)[0];
   if (old) { c.hired = c.hired.filter((q) => q !== `+${g.name}`); if (c.held) c.held = c.held.filter((q) => q.name !== g.name); c.asks = c.asks?.filter((q) => q.who !== g.name); }
   const units = (['foot', 'foot', 'foot', 'foot', s.units.horse ? 'horse' : 'foot', s.units.guard ? 'guard' : 'foot'] as const).slice(0, n ? 4 : 6).map((k) => band(k));
@@ -392,5 +397,5 @@ export function nextTurn(c: Conquest): void {
   if (c.phase === 'over') return;
   if (c.turn >= c.of) { const m = held(c, 0).length, h = held(c, 1).length, own = TWISTS[c.war]?.last?.(c); end(c, own !== undefined ? own : m === h ? other(c.me) : m > h ? 0 : 1, 'end'); return; }
   closeAsks(c); c.turn++; c.phase = 'mine'; if (c.turn === FIRM) for (const w of [0, 1] as const) if (masters(c, w)) return end(c, w, 'map');
-  wake(c, c.me); if ((c.phase as string) !== 'over') morning(c);
+  wake(c, c.me); if ((c.phase as string) !== 'over') { befall(c); morning(c); look(c); }
 }

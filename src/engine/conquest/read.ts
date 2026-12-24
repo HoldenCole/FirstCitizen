@@ -6,6 +6,7 @@ import * as Field from '../acies';
 import * as Siege from '../obsidio';
 import * as Sea from '../navalia';
 import { canGo, oddsAt } from './rules';
+import { sees } from './sight';
 import { other, placeOf, type Army, type Conquest, type Fight } from './state';
 
 const WHOLE = Symbol('whole');
@@ -47,6 +48,6 @@ export function forWhat(f: Fight, act: string): string | undefined {
 /** a man by the name he goes by */
 export const short = (t: string): string => (/^(The|A) /.test(t) ? t : t.replace(/ the .*$/, '').split(' ').pop()!);
 /** An army of his that could stand at a place next turn, the most dangerous of them: whoever is one march away may come, or not. */
-export function reachOf(c: Conquest, at: string): Army | undefined { const l = c.armies.filter((x) => x.side === other(c.me) && x.at !== at && canGo(c, { ...x, steps: 1 }).some((w) => w.to === at)), p = (x: Army): number => oddsAt(c, x, at) ?? 1; return l.sort((x, y) => p(y) - p(x))[0]; }
+export function reachOf(c: Conquest, at: string): Army | undefined { const l = c.armies.filter((x) => x.side === other(c.me) && x.at !== at && sees(c, x.at) && canGo(c, { ...x, steps: 1 }).some((w) => w.to === at)), p = (x: Army): number => oddsAt(c, x, at) ?? 1; return l.sort((x, y) => p(y) - p(x))[0]; }
 /** the places that he can reach in one march, yours first */
 export const reaches = (c: Conquest, x: Army): { name: string; yours: boolean }[] => canGo(c, { ...x, steps: 1 }).map((w) => ({ name: placeOf(c, w.to).name, yours: c.towns[w.to].owner === c.me })).sort((p, q) => +q.yours - +p.yours);

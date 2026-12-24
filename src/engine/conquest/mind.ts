@@ -8,6 +8,7 @@ import { canDig, canForce, canJoin, canRaid, canSplit, canWatch, dig, force, hid
 import { chanceFor } from './proelium';
 import { march, say, seaChance, take, type Buy } from './rules';
 import type { Choice } from './foe';
+import { bentDeed, wants as means } from './strategy';
 import { armiesOf, armyAt, CAP, dice, held, near, often, other, placeOf, type Army, type Conquest, type Level, type Who } from './state';
 
 export const mannerOf = (a: Army): Manner => MANNERS[a.chief.name]?.[0] ?? (a.chief.gift ? BY_GIFT[a.chief.gift] : 'bold');
@@ -44,6 +45,7 @@ export function deeds(c: Conquest, a: Army, lvl: Level, h: Scales): Choice[] {
     if (a.units.length <= 3 && canJoin(c, a, n.to)) { const b = armyAt(c, n.to, side)!; if (a.units.length + b.units.length <= CAP) out.push({ deed: 'join', to: n.to, v: h.stay + 0.2 + d0 + (foes.length ? 1.4 : 0) - (a.at === h.seat ? 5 : 0) }); }
     if (a.units.length >= 6 && canSplit(c, a, n.to) && c.towns[n.to].owner !== side && !comesTo(c, n.to, side)) out.push({ deed: 'split', to: n.to, v: h.stay + h.value(n.to) * 1.5 + 1.1 - (foes.length ? 3 : 0) });
   }
+  for (const x of out) if (x.deed) x.v += bentDeed(c, side, x.deed);
   return out;
 }
 const comesTo = (c: Conquest, at: string, side: Who): boolean => near(c, at).some((n) => !!armyAt(c, n.to, other(side)));
@@ -69,6 +71,7 @@ export function tastes(c: Conquest, side: Who, wants: { b: Buy; a?: Army; v: num
   for (const w of wants) {
     const { b } = w;
     if (b.what === 'ships' && men.includes('ships')) w.v += 1.1;
+    if (b.what === 'ships' && means(c, side, 'sea')) w.v += 1.2;
     if (b.what === 'strat' && b.strat === 'ambush' && men.includes('snare')) w.v += 0.6;
     if (b.what === 'strat' && b.strat === 'gate' && men.includes('storm')) w.v += 0.6;
     if (b.what === 'band' && b.kind === 'horse' && men.includes('raid')) w.v += 0.4;
@@ -87,7 +90,7 @@ export function learns(c: Conquest): void {
 export function fleetTurn(c: Conquest, side: Who, lvl: Level): void {
   if (lvl === 'easy' && c.turn % 2) return;
   const ports = Object.keys(c.towns).map((k) => ({ k, way: sailTo(c, side, k) })).filter((x) => x.way && c.towns[x.k].owner !== 2); if (!ports.length) return;
-  const keen = armiesOf(c, side).some((a) => ways(c, a) === 'ships'), p = seaChance(c, side), best = ports.sort((x, y) => placeOf(c, y.k).worth - placeOf(c, x.k).worth || Number(x.k > y.k) - 0.5)[0], guards = armiesOf(c, other(side)).some((a) => near(c, a.at).some((n) => n.sea && c.towns[n.to].owner === side && !armyAt(c, n.to)));
+  const keen = armiesOf(c, side).some((a) => ways(c, a) === 'ships') || means(c, side, 'sea'), p = seaChance(c, side), best = ports.sort((x, y) => placeOf(c, y.k).worth - placeOf(c, x.k).worth || Number(x.k > y.k) - 0.5)[0], guards = armiesOf(c, other(side)).some((a) => near(c, a.at).some((n) => n.sea && c.towns[n.to].owner === side && !armyAt(c, n.to)));
   if (best.way === 'raid' ? rand(dice(c)) < (guards && !keen ? 0.35 : 0.75) : p >= (keen ? 0.38 : 0.49) && c.ships[side] >= 2 && rand(dice(c)) < (keen ? 0.6 : 0.3)) sail(c, side, best.k, say);
 }
 

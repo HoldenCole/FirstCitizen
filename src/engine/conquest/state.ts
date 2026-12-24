@@ -6,6 +6,9 @@ import type { Ordo } from '../ordo';
 import type { Slip } from './advice';
 import type { GameState } from '../types';
 import { cornAt, harvest, mined } from './boons';
+import type { Habits } from './habits';
+import type { Glimpse } from './sight';
+import type { Bent } from './strategy';
 import type { FoeLine, Line, Shape } from './line';
 import type { DuxIn } from './duxWar';
 import type { Fame } from '../consuetudo';
@@ -18,11 +21,11 @@ export interface Unit { k: Kind; /** out of a hundred */ men: number; /** battle
 /** What a commander learns by winning, beside the gifts that a man may be born with (honours.ts). */
 export type Lesson = Gift | 'rock' | 'snare' | 'purse' | 'care';
 export interface Leader { name: string; gift?: Gift; health: number; general?: true; /** what he has learnt in this war, and the battles he has won in it */ knows?: Lesson[]; wins?: number }
-export interface Army { id: number; side: Who; at: string; units: Unit[]; chief: Leader; aide?: Chief; /** steps left this turn, and whether it has fought */ steps: number; struck?: true; /** he came before these walls this turn, and has no ladders yet */ camped?: true; hungry?: number; /** where it came from last */ from?: string;
+export interface Army { id: number; side: Who; at: string; units: Unit[]; chief: Leader; aide?: Chief; /** steps left this turn, and whether it has fought */ steps: number; struck?: true; /** he came before these walls this turn, and has no ladders yet */ camped?: true; hungry?: number; /** where it came from last, and on which turn it came */ from?: string; went?: number;
   /** what it was told to do besides marching (orders.ts): it has dug in; it has gone farther than men can go; it lies in wait on the road to a neighbouring place, or covers it; and it goes back to where it lay */ dug?: true; tired?: true; watch?: string; back?: string; marched?: true; /** turns that it has not marched */ sat?: number; /** its heart is low until this turn */ shaken?: number }
 export interface Town { owner: 0 | 1 | 2; /** the men on its walls: 1 to 5 bands */ garr: number; /** it pays nothing before this turn: it was burnt, or it was taken by force */ poor?: number }
-/** What an army of the other side means to do, as it can be seen from yours. */
-export interface Intent { army: number; to: string; p?: number; /** he wants you to think so */ feint?: true; /** he comes to burn it, not to take it */ raid?: true }
+/** What an army of the other side means to do: his orders for the next turn, given before you move and unseen by you. */
+export interface Intent { army: number; to: string; p?: number; /** kept by older saves */ feint?: true; /** he comes to burn it, not to take it */ raid?: true; /** what he had before him when he gave the order (foe.ts) */ mark?: string }
 export type FightKind = 'field' | 'siege' | 'sea';
 /** A battle that waits for you, or is being fought. `p` is your chance, as the staff see it. */
 export interface Fight { kind: FightKind; at: string; from: string; mine: number; foe?: number; /** you came to him */ attack: boolean; p: number; garr?: number; a?: Acies; o?: Ordo; /** where he went down into the line, and how often today (rank.ts) */ lane?: number; downs?: number; /** the module that fights it, when it is not a field (seam.ts) */ x?: unknown; /** how it stood when it began (acies.ts tide) */ t0?: number; used: Strat[]; hisUsed: Strat[]; /** the turns that could have gone better, for the advice at its end (advice.ts) */ slips?: Slip[]; /** what each of his did in the last turn (read.ts) */ did?: string[];
@@ -40,6 +43,8 @@ export interface Conquest {
   phase: 'mine' | 'his' | 'over'; /** his armies that have still to move */ queue: number[]; fight?: Fight; plan: Intent[]; news: News[]; /** how you have stood in your last battles: he remembers it (line.ts); wars begun since R743 keep it in `ways` */ habit?: Shape[]; /** what he has heard of how you fight (wits.ts) */ ways?: Fame; won?: Who; how?: 'map' | 'army' | 'end' | 'terms'; tally: Tally;
   /** since R735, and not in a war that was begun before it: what waits for an answer, the news that has been told, what each side has done and how often, the ships that have been out this turn, the men who are held by the other side, the standards that were lost, and a word that was given */
   asks?: Ask[]; heard?: string[]; did?: [Record<string, number>, Record<string, number>]; sailed?: [boolean, boolean]; held?: { name: string; of: Who; general?: true }[]; lost?: { of: Who; title: string; k: Kind }[]; vow?: { until: number; won: number }; shut?: { a: string; b: string; until: number }; /** how often a side has called up every man */ levies?: [number, number];
+  /** since R743: what each side has set out to do (strategy.ts); how the peoples of neither side lean, and what is coming that nobody looks for (begin.ts); what you are known for (habits.ts); where his armies were seen last, and where riders are now (sight.ts) */
+  bent?: Partial<Record<Who, Bent>>; lean?: Record<string, Who>; luck?: { turn: number; id: number }; habits?: Habits; seen?: Record<number, Glimpse>; riders?: { at: string; turn: number };
   /** what the rule that belongs to this war alone keeps in mind (twists.ts) */ own?: Kept;
   /** the player's own commander, if he is there (R740, duxWar.ts) */ dux?: DuxIn;
 }

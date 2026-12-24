@@ -28,10 +28,10 @@ export function weighField(f: Fight, a: Field.Acies, given: readonly Field.Order
   const words = (o: Field.Order): string | undefined => {
     const L = brief(Field.laneName(a, o.lane)), his = a.plan[o.lane]?.act, was = at(o, given), now = at(o, Field.giveOrder(a, given, o));
     switch (o.act) {
-      case 'give': return now.me < was.me ? `${T}, ${L}: a step back costs ${now.me}, not ${was.me}` : undefined;
-      case 'hold': return his === 'feign' ? `${T}, ${L}: that was a trick. Holding costs ${now.me}` : now.me < was.me ? `${T}, ${L}: holding costs ${now.me} heart, not ${was.me}` : undefined;
-      case 'press': return now.he > was.he ? `${T}, ${L}: ${his === 'rest' ? 'they were spent. Pressing' : 'pressing'} takes ${now.he}, not ${was.he}` : undefined;
-      case 'wheel': return !a.foe[o.lane].up ? `${T}: ${L} stood free. Wheeled in, it takes ${now.he}` : `${T}: ${L} could wheel in, for ${now.he}`;
+      case 'give': return now.me < was.me ? `${T}, ${L}: a step back saves ${was.me - now.me}` : undefined;
+      case 'hold': return his === 'feign' ? `${T}, ${L}: a trick. Holding costs ${now.me}` : now.me < was.me ? `${T}, ${L}: holding costs ${now.me}, not ${was.me}` : undefined;
+      case 'press': return now.he > was.he ? `${T}, ${L}: ${his === 'rest' ? `pressing spent men takes ${now.he}` : `pressing takes ${now.he}, not ${was.he}`}` : undefined;
+      case 'wheel': return !a.foe[o.lane].up ? `${T}: ${L} stood free to take ${now.he}` : `${T}: ${L} could wheel in, for ${now.he}`;
       case 'reserve': return a.mine[o.lane].up ? `${T}: ${L} wavered. The reserve stood idle` : `${T}: ${L} had a hole. The reserve stood idle`;
       case 'volley': return `${T}, ${L}: a volley there takes ${now.he} hearts, not ${was.he}`;
       case 'loose': return `${T}: send the elephants at ${L}`;

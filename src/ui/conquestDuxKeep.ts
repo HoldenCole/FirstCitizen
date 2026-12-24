@@ -5,7 +5,8 @@ import { FIRST, warOf, type War, type WarId } from '../data/conquest';
 import { canServe, manOf, newHouse, whoGoes, type House, type Man } from '../engine/conquest/dux';
 import { choose, comeHome, deal, enlist, type Letter } from '../engine/conquest/duxRoad';
 import type { Way } from '../engine/conquest/duxWays';
-import { newConquest } from '../engine/conquest/rules';
+import { openWar } from '../engine/conquest/begin';
+import type { Habits } from '../engine/conquest/habits';
 import type { Conquest, Level, Who } from '../engine/conquest/state';
 
 const KEY = 'first-citizen-conquest-dux-v1', MOST = 8;
@@ -41,9 +42,9 @@ export function joins(c: Conquest, from?: Conquest): Conquest {
 }
 const again = (): void => { turn = 0; names = 0; faces = 0; dice = Math.floor(Math.random() * 2 ** 31); };
 /** The war that a letter speaks of, with the house to which it was written. */
-export function follow(seed: number, l: Letter, level: Level): Conquest | undefined {
+export function follow(seed: number, l: Letter, level: Level, known?: Habits): Conquest | undefined {
   const h = houseOf(seed); if (!h || !canServe(h, warOf(l.war), l.me)) return undefined; for (const x of read().houses) delete x.away;
-  const c = newConquest(l.war, l.me, level, Math.floor(Math.random() * 2 ** 31)), x = JSON.parse(JSON.stringify(h)) as House; enlist(c, x, l); putHouse(x); again(); return c;
+  const c = openWar(l.war, l.me, level, Math.floor(Math.random() * 2 ** 31), known), x = JSON.parse(JSON.stringify(h)) as House; enlist(c, x, l); putHouse(x); again(); return c;
 }
 /** For keepWar: whatever has become of him is written down at once, so that no going back undoes it. */
 export function homeward(c: Conquest): House | undefined {

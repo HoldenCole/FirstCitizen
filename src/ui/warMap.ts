@@ -39,7 +39,7 @@ export function layMap(towns: readonly MapTown[], armies: readonly MapArmy[], bo
   // What a place costs by itself is counted once: how far it is from the best one, off the map, on a town, in the smoke.
   type Piece = { name: boolean; id: string | number; own: string; spots: [Box, number][]; at: number };
   const alone = (b: Box, cost: number, own: string, name: boolean): number => {
-    let s = cost + out(b); towns.forEach((t, i) => { if (t.sign) s += over(b, t.sign, 1) * (name ? 16 : 3); if (!name || t.k !== own) s += over(b, blocks[i], 1) * (name ? 9 : 3); if (t.smoke) s += over(b, { x: t.x - 12, y: t.y - t.half * 2.3, w: 34, h: t.half }) * 2; }); return s;
+    let s = cost + out(b); towns.forEach((t, i) => { if (t.sign) s += over(b, t.sign, 1) * (name ? 40 : 3); if (!name || t.k !== own) s += over(b, blocks[i], 1) * (name ? 9 : 3); if (t.smoke) s += over(b, { x: t.x - 12, y: t.y - t.half * 2.3, w: 34, h: t.half }) * 2; }); return s;
   };
   const piece = (name: boolean, id: string | number, own: string, l: [Box, number][]): Piece => { const spots = l.map(([b, cost]): [Box, number] => [b, alone(b, cost, own, name)]).sort((a, b) => a[1] - b[1]); return { name, id, own, spots, at: 0 }; };
   const all: Piece[] = [...armies.filter((a) => by.has(a.at)).map((a) => piece(false, a.id, a.at, armySpots(a))), ...towns.map((t) => piece(true, t.k, t.k, nameSpots(t)))];

@@ -7,7 +7,7 @@ export const MITHRIDATES: War = {
       chiefs: [c('Bruttius Sura', 'march'), c('Lucius Lucullus', 'store'), c('Licinius Murena', 'foot'), c('Lucius Hortensius', 'horse'), c('Servius Galba', 'foot'), c('Flavius Fimbria', 'voice', -86)],
       armies: [{ at: 'dyrrachium', chief: 'Cornelius Sulla', units: [['guard', 2], ['foot', 4], ['horse', 1]] }, { at: 'thessalonica', or: 'delphi', chief: 'Bruttius Sura', units: [['guard', 1], ['foot', 4], ['light', 1], ['horse', 1]] }],
       units: { foot: 'Legionaries', guard: 'Veterans of the Social War', horse: 'Thracian horse', light: 'Slingers' }, say: 'Five legions, an empty chest, and all Asia lost.' },
-    { name: 'Pontus', people: 'Pontic', colour: '#6d5614', dark: '#c9a052', look: 'pikes', style: 'pikes', silver: 12, ships: 3, general: c('Mithridates', 'store'),
+    { name: 'Pontus', people: 'Pontic', colour: '#6d5614', dark: '#c9a052', look: 'pikes', style: 'pikes', silver: 14, ships: 3, general: c('Mithridates', 'store'),
       chiefs: [c('Archelaus', 'walls'), c('Neoptolemus', 'horse'), c('Arcathias', 'march'), c('Taxiles', 'foot', -87), c('Dorylaus', 'horse', -86), c('Metrophanes', 'voice')],
       armies: [{ at: 'pergamum', or: 'ephesus', chief: 'Mithridates', units: [['foot', 4], ['horse', 2]] }, { at: 'athenae', chief: 'Archelaus', units: [['foot', 3], ['light', 1], ['horse', 1]] }],
       units: { foot: 'The phalanx', guard: 'Bronze Shields', horse: 'Armenian horse', light: 'Archers of the steppe' }, say: 'Asia, the sea and its gold, against better soldiers.' },
@@ -25,7 +25,8 @@ export const MITHRIDATES: War = {
     nicomedia: { name: 'Nicomedia', at: [29.92, 40.6], rank: 'open', worth: 1, ground: 'hills', of: 2, port: true, folk: 'Bithynia', sends: ['horse', 'Bithynian horse'], look: 'pikes', style: 'pikes', tag: 'r' },
     rhodus: { name: 'Rhodus', at: [28.22, 36.44], rank: 'walls', worth: 2, ground: 'hills', of: 2, port: true, folk: 'Rhodes', sends: ['light', 'Rhodian slingers'], look: 'pikes', style: 'pikes', tag: 'l', gives: 'docks' },
     ancyra: { name: 'Ancyra', at: [32.86, 39.93], rank: 'open', worth: 1, ground: 'hills', of: 2, folk: 'The Galatians', sends: ['foot', 'Galatian swordsmen'], look: 'tribes', style: 'host', tag: 'b', gives: 'recruits' },
-    mazaca: { name: 'Mazaca', at: [35.48, 38.72], rank: 'open', worth: 1, ground: 'plain', of: 2, folk: 'Cappadocia', sends: ['horse', 'Cappadocian horse'], look: 'mailed', style: 'riders', tag: 'b', gives: 'stud' },
+    // Cappadocia: he had put a son of his own upon its throne (Appian, Mithr. 15)
+    mazaca: { name: 'Mazaca', at: [35.48, 38.72], rank: 'open', worth: 1, ground: 'plain', of: 1, tag: 'b', gives: 'stud' },
     sinope: { name: 'Sinope', at: [35.15, 42.03], rank: 'seat', worth: 3, ground: 'hills', of: 1, port: true, tag: 'l' },
     amaseia: { name: 'Amaseia', at: [35.83, 40.65], rank: 'walls', worth: 2, ground: 'hills', of: 1, tag: 'r' },
   },

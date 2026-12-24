@@ -12,8 +12,9 @@ import { whyAt, whyBuy, whyFight, whyPlan, whyWoo, type Reason, type Why } from 
 import { seatCounts } from '../engine/conquest/ownFirsts';
 import { showsNext } from '../engine/conquest/first';
 import { forWhat, reachOf } from '../engine/conquest/read';
+import { seenAt } from '../engine/conquest/sight';
 import { twistOf } from '../engine/conquest/twists';
-import { armyAt, held, income, near, other, placeOf, worthOf, type Army, type Conquest, type Fight } from '../engine/conquest/state';
+import { held, income, near, other, placeOf, worthOf, type Army, type Conquest, type Fight } from '../engine/conquest/state';
 import { chiefArt, manArt, townArt } from './conquestArt';
 import { pct, surname, TRICKS } from './conquestKit';
 import { typing } from './keys';
@@ -27,7 +28,7 @@ const oddsLine = (w: Why, at: string): string => { const x = w.l[0]; return !x |
 
 const place = (o: Of, k: string): Answer => { const x = placeSays(o, k), { c } = o, s = k === seatOf(c, other(c.me)), m = k === seatOf(c, c.me); const mine = s ? seatCounts(c, c.me) : undefined, his = m ? seatCounts(c, other(c.me)) : undefined; return mine && c.towns[k].owner !== c.me ? { ...x, more: mine === 'alone' ? 'The wreath is his seat: take it, and you win.' : `The wreath is his seat: with it and ${toWin(c)} places you win.` } : his === 'alone' ? { ...x, more: 'The wreath is your seat. Lose it, and the war is lost.' } : his ? { ...x, more: 'The wreath is your seat. Do not lose it.' } : x; };
 const placeSays = (o: Of, k: string): Answer => {
-  const { c, a } = o, p = placeOf(c, k), t = c.towns[k], he = armyAt(c, k, other(c.me)), plan = c.plan.find((x) => x.to === k), w = a && a.at !== k && near(c, a.at).some((x) => x.to === k) ? whyAt(c, a, k) ?? (t.owner !== c.me && t.garr > 0 ? whyAt(c, { ...a, at: k }, k) : undefined) : a?.at === k && t.owner !== c.me ? whyAt(c, a, k) : undefined;
+  const { c, a } = o, p = placeOf(c, k), t = c.towns[k], he = seenAt(c, k), plan = c.plan.find((x) => x.to === k), w = a && a.at !== k && near(c, a.at).some((x) => x.to === k) ? whyAt(c, a, k) ?? (t.owner !== c.me && t.garr > 0 ? whyAt(c, { ...a, at: k }, k) : undefined) : a?.at === k && t.owner !== c.me ? whyAt(c, a, k) : undefined;
   if (w) return { head: oddsLine(w, he ? `Against ${surname(he.chief.name)}` : t.garr && p.rank !== 'open' ? 'Over its walls' : `Against ${p.folk ?? p.name}`), why: w };
   const q = plan && whyPlan(c, plan); if (q) return { head: oddsLine(q, `If ${surname(c.armies.find((x) => x.id === plan.army)!.chief.name)} comes`), why: q };
   return { head: `${p.name}: ${p.worth} silver every two turns to whoever holds it`, more: p.rank === 'open' ? 'No walls. It falls to whoever marches in.' : `${bands(t.garr)} on its walls. Each turn of hunger takes one.` };

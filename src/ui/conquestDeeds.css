@@ -2,6 +2,8 @@
 :root { --cq-silver: #c9ccc6; --cq-corn: #d2a94c; --cq-snow: #fbfaf5; --cq-sign: #f8f2e3; }
 html[data-theme="dark"] { --cq-silver: #9ca19e; --cq-corn: #b48c3a; --cq-snow: #d9dcdb; --cq-sign: #c9b994; }
 .cq-army.away { opacity: .42; }
+.cq-army.gone { opacity: .26; } .cq .cq-who.gone { font-weight: 500; font-style: italic; opacity: .82; }
+.cq-trail path { stroke: var(--cq-his); opacity: .62; } .cq-reach path { stroke: var(--cq-his); opacity: .55; stroke-dasharray: 1.6 1.9; } .cq-reach ellipse { stroke: var(--cq-his); opacity: .8; }
 .cq-gives { display: flex; align-items: center; gap: 8px; } .cq-gives svg { flex: none; width: 26px; height: 26px; }
 .cq-asked { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 22px; align-items: center; grid-column: 1 / 3; min-width: 0; }
 .cq-asked > .cq-fig { height: 118px; } .cq-foot .cq-asked h2 { margin: 0 0 8px; } .cq-asked > div { animation: cq-in .35s ease-out; }
@@ -10,3 +12,4 @@ html[data-theme="dark"] { --cq-silver: #9ca19e; --cq-corn: #b48c3a; --cq-snow: #
 @media (min-width: 721px) and (pointer: fine) { .cq-foot .fg-verb { min-height: 42px; padding: 2px 0 3px; } }
 @media (max-width: 720px) { .cq-asked { grid-column: auto; gap: 4px 12px; } .cq-asked > .cq-fig { height: 62px; } .cq-foot .cq-verbs, .cq-foot .cq-asked .cq-verbs { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 16px; } .cq-foot .cq-verbs > :not(.fg-verb) { grid-column: 1 / -1; } }
 html[data-still] .cq-asked > div { animation: none; }
+.cq-stalk.gone { opacity: .5; }
