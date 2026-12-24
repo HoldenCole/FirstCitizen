@@ -20,7 +20,8 @@ import { planOf } from './fieldArt';
 import './war.css';
 import { called, FieldPicture, sceneOf, type Horizon, type Ranked } from './warField';
 import { fieldLand } from './warLand';
-import { before, useShow, type Before } from './warPlay';
+import { before, useShow, type Before, moves } from './warPlay';
+import { useHeard } from './warSound';
 import { Siege } from './siegeGame';
 import { Sea } from './seaGame';
 import { farShift, RANK, rankBack, rankFront, spot, STANDARD_AT } from './rankArt';
@@ -82,9 +83,10 @@ export function Field({ a, look, send, done, down, far, bands }: { a: Acies; loo
   const tall = useTall(), p = useMemo(() => planOf(a.mine.length, tall), [a.mine.length, tall]);
   const [pick, setPick] = useState(Math.floor(a.mine.length / 2)), [given, setGiven] = useState<Order[]>([]), [beat, setBeat] = useState<{ b: Beat; n: number } | undefined>(undefined);
   const show = useShow<Before>();
+  useHeard(show, { close: () => ['march', 'call'], fight: () => (show.was?.plan.some((q) => q.act === 'shoot') || show.was?.orders.some((o) => o.act === 'volley') ? ['shoot', 'clash'] : ['clash']) }, look.us ?? 'romans', a.over);
   const left = ordersLeft(a, given), can = ordersFor(a, pick), sees = (i: number) => seesPlan(a, i), home = p.W / 2 + (tall ? 120 : 170);
   const give = (o: Order) => { if (a.over) return; setGiven(given.some((x) => same(x, o)) ? given.filter((x) => !same(x, o)) : giveOrder(a, given, o)); play('click'); };
-  const sound = () => { if (show.skip()) return; if (a.over) { done(); return; } const was = before(a, given); send(given); setGiven([]); setBeat({ b: a.last!, n: a.turn + (a.over ? 1 : 0) }); show.begin(was); play(a.over ? (a.over === 'won' ? 'victory' : 'defeat') : 'battle'); };
+  const sound = () => { if (show.skip()) return; if (a.over) { done(); return; } const was = before(a, given); send(given); setGiven([]); setBeat({ b: a.last!, n: a.turn + (a.over ? 1 : 0) }); show.begin(was); if (!moves()) play(a.over ? (a.over === 'won' ? 'victory' : 'defeat') : 'battle'); };
   const act = useRef({ give, sound, can, pick }); act.current = { give, sound, can, pick };
   useEffect(() => {
     const key = (e: KeyboardEvent) => {

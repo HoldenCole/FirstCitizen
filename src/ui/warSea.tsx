@@ -2,6 +2,7 @@
 // coast and its town over them. What a squadron has lost can be seen: oars that are stumps, empty decks, ships going down by the
 // stern, fire. `seaMeeting` says where they row to in a turn; ui/seaGame.tsx has the buttons, ui/seaArt.ts the signals.
 import { useMemo } from 'preact/hooks';
+import type { FoeLook } from '../engine/stage';
 import type { Navalia, Signal, Squad } from '../engine/navalia';
 import { area, blowArt, path, series, type Plan } from './fieldArt';
 import { allLanes, seaY, signalsArt, windArt } from './seaArt';
@@ -12,12 +13,12 @@ import type { Show } from './warPlay';
 import { burning, farTown, type WallKind } from './warWalls';
 
 /** the coast a battle is fought off: its town, if it has one, and how that is built */
-export interface Coast { name?: string; walls?: WallKind; winter?: boolean; year?: number }
+export interface Coast { name?: string; walls?: WallKind; winter?: boolean; year?: number; /** whose oars these are, for the horns */ us?: FoeLook }
 const fill = (d: string, c: string, w = 1.4, o = ''): string => `<path d="${d}" fill="var(--fg-${c})" stroke="var(--fg-line)" stroke-width="${w}" stroke-linejoin="round"${o}/>`;
 const HZ = 124;
 /** The sky, the land over the water with the town on it, the near shore if the fleet lies under one, and the sea itself. */
 export function seaLand(p: Plan, shallows: boolean, seed: number, coast: Coast = {}): string {
-  const r = series(seed * 5 + 3), W = p.W, H = p.H, hz = HZ + (p.bw < 120 ? 26 : 0), left = shallows || seed % 2 === 0, x0 = left ? -40 : W * 0.4, x1 = left ? W * 0.62 : W + 40; let s = `<rect x="-800" width="${W + 1600}" height="${H}" fill="var(--fg-sky)"/>`, d = '';
+  const r = series(seed * 5 + 3), W = p.W, H = p.H, hz = HZ + (p.bw < 120 ? 66 : 0), left = shallows || seed % 2 === 0, x0 = left ? -40 : W * 0.4, x1 = left ? W * 0.62 : W + 40; let s = `<rect x="-800" width="${W + 1600}" height="${H}" fill="var(--fg-sky)"/>`, d = '';
   for (let k = 0; k < 7; k++) { const x = r() * W, y = 14 + r() * (hz - 60), q = 60 + r() * 90; s += `<path d="M${n(x - q)} ${n(y)}q${n(q * 0.3)} -16 ${n(q * 0.6)} -7q${n(q * 0.34)} -20 ${n(q * 0.7)} -2q${n(q * 0.4)} -8 ${n(q * 0.7)} 9z" fill="var(--fg-snow)" opacity=".7"/>`; }
   // far hills, and the low land the town stands on
   let hill = `M${n(x0 - 30)} ${hz}`; for (let x = x0; x < x1; x += 120) hill += `q${n(30 + r() * 20)} ${n(-(24 + r() * 44) * (1 - ((x - x0) / (x1 - x0)) ** 3 * (left ? 1 : 0)))} 120 0`; s += fill(`${hill}V${hz + 4}H${n(x0 - 30)}z`, 'ridge', 1.2);

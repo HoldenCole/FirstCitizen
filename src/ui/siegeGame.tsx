@@ -8,7 +8,8 @@ import { Board, place, useTall } from './fieldGame';
 import { planOf } from './fieldArt';
 import { groundOf, isCamp } from './siegeArt';
 import type { Horizon } from './warField';
-import { useShow } from './warPlay';
+import { moves, useShow } from './warPlay';
+import { useHeard, type WarCue } from './warSound';
 import { layOf, siegeBefore, SiegePicture, type SiegeBefore } from './warSiege';
 import { typing } from './keys';
 import { play } from './sound';
@@ -62,9 +63,11 @@ export function Siege({ o, look, turn, done, name, far }: { o: Obsidio; look: Pu
   const tall = useTall(), out = o.side === 'out', p = useMemo(() => planOf(3, tall), [tall]), g = useMemo(() => groundOf(p, tall), [p]);
   const [pick, setPick] = useState(1), [given, setGiven] = useState<Move[]>([]), [beat, setBeat] = useState(0), camp = isCamp(o, look), box = useRef<HTMLDivElement>(null);
   const b = beat ? o.last : undefined, show = useShow<SiegeBefore>(), L = layOf(g, out);
+  const did = (...acts: Move['act'][]) => !!show.was && [...show.was.given, ...show.was.o.plan].some((m) => acts.includes(m.act)), fell = () => !!show.was && o.posts.some((x, i) => x.wall < BREACH && show.was!.o.posts[i].wall >= BREACH);
+  useHeard(show, { close: () => (did('storm', 'sally') ? ['march', 'call'] : ['march']), fight: () => [...(did('storm', 'sally') ? ['clash'] : did('shoot') ? ['shoot'] : []), ...(did('ram') ? ['ram'] : []), ...(did('fire') ? ['fire'] : [])] as WarCue[], bleed: () => (fell() ? ['wall'] : []) }, look.us ?? 'romans', o.over);
   const can = movesFor(o, pick), left = movesLeft(given);
   const give = (m: Move) => { if (o.over) return; setGiven(given.some((x) => same(x, m)) ? given.filter((x) => !same(x, m)) : giveMove(given, m)); play('click'); };
-  const sound = () => { if (show.skip()) return; if (o.over) { done(); return; } const was = siegeBefore(o, given); turn(given); setGiven([]); setBeat(beat + 1); show.begin(was); play(o.over ? (o.over === 'won' ? 'victory' : 'defeat') : 'battle'); };
+  const sound = () => { if (show.skip()) return; if (o.over) { done(); return; } const was = siegeBefore(o, given); turn(given); setGiven([]); setBeat(beat + 1); show.begin(was); if (!moves()) play(o.over ? (o.over === 'won' ? 'victory' : 'defeat') : 'battle'); };
   const act = useRef({ give, sound, can, pick }); act.current = { give, sound, can, pick };
   useEffect(() => {
     const key = (e: KeyboardEvent) => {

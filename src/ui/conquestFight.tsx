@@ -23,6 +23,7 @@ import { remember } from './warStory';
 import { farTown, wallKind } from './warWalls';
 import { bandName, VET } from './conquestKit';
 import { play } from './sound';
+import { cue } from './warSound';
 import { playsWar } from './playing';
 
 /** The windows of the battles that are not fields (engine/conquest/seam.ts MODULES): each draws `f.x`, and calls `done` at its end. */
@@ -49,7 +50,7 @@ export function Fight({ c, f, commit, close }: { c: Conquest; f: FightState; com
   const scene = (e?: Result) => ({ look: { ground: look.ground === 'walls' ? 'plain' : look.ground, foe: look.foe, age: w.age, year: w.year, winter: !!look.winter, ...(look.dry ? { dry: true } : {}) } as never, us: { ...armies[0], ...(e ? { left: e.men } : {}) }, them: { ...armies[1], ...(e ? { left: e.his } : {}) }, town: placeOf(c, f.at).name, ...(f.kind === 'sea' ? { sea: { ships: [c.ships[c.me], c.ships[other(c.me)]] as [number, number], lost: [e && !e.won ? e.sunk ?? 0 : 0, e?.won ? e.sunk ?? 0 : 0] as [number, number] } } : {}), ...(f.kind === 'siege' ? { wall: f.attack ? 'them' as const : 'us' as const } : {}), ...(e ? { end: e.won ? 'won' as const : 'lost' as const } : {}) });
   const faces = (e?: Result): [ReturnType<typeof chiefFace> | undefined, ReturnType<typeof chiefFace> | undefined] => [names.me && chiefFace(names.me.name, sideOf(c, c.me).look, w.year, rgbOf(sideOf(c, c.me).colour), e ? (e.won ? 1 : -1) : undefined), names.him && chiefFace(names.him.name, sideOf(c, other(c.me)).look, w.year, rgbOf(sideOf(c, other(c.me)).colour), e ? (e.won ? -1 : 1) : undefined)];
   const eve = useMemo(() => scene(), [f]), shut = useMemo(() => (end ? scene(end) : undefined), [end]), eveFaces = useMemo(() => faces(), [f]), endFaces = useMemo(() => (end ? faces(end) : undefined), [end]);
-  useEffect(() => { play('battle'); }, []);
+  useEffect(() => { cue('theme', f.attack || f.foe === undefined ? sideOf(c, c.me).look : foeOf(c, f).look); }, []);
   const step = end ? 'end' : f.o ? 'rank' : f.a || f.x ? 'field' : 'eve';
   useEffect(() => { top.current?.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true }); }, [step]);
   const settle = () => { const r = settleFight(c); if (r) { tell(r); setEnd(r); play(r.won ? 'victory' : 'defeat'); } commit(); };

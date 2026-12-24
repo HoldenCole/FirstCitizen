@@ -1,6 +1,6 @@
 // The end of a war as a picture and a story (R737): the triumph at Rome, or the entry through the other side's gate, or the
 // flight at nightfall with the town burning behind; the battles in their order, and what became of the men who led.
-import { useMemo } from 'preact/hooks';
+import { useEffect, useMemo } from 'preact/hooks';
 import type { StageView } from '../engine/stage';
 import { seatOf } from '../engine/conquest/rules';
 import { armiesOf, other, placeOf, sideOf, war, type Conquest } from '../engine/conquest/state';
@@ -12,6 +12,7 @@ import { Cast, falling, H, W } from './stageKit';
 import { DEFS, drawn, hatch, line, n, rect, series } from './titleScene';
 import { fallen } from './warMen';
 import { chiefFace, ChiefFace, facesHere, rgbOf } from './warScene';
+import { cue } from './warSound';
 import { deedsOf, fates, lineOf } from './warStory';
 import { burning, gate, stretch, tower, town, wallKind } from './warWalls';
 
@@ -50,6 +51,7 @@ export function endPlate(c: Conquest): string {
 /** The picture at the head of the page, with the name of the war over it. */
 export function EndScene({ c }: { c: Conquest }) {
   const art = useMemo(() => endPlate(c), [c]), kind = endKind(c), s = sideOf(c, c.me), w = war(c), won = c.won === c.me;
+  useEffect(() => { const t = setTimeout(() => cue('theme', sideOf(c, c.won ?? c.me).look), 2400); return () => clearTimeout(t); }, [c]);
   const face = useMemo(() => chiefFace(s.general.name, s.look, w.year, rgbOf(s.colour), won ? 1 : -1), [c]);
   return <div class={`ws-scene ws-end-${kind}`}><div class={`ws-art fg${placeOf(c, seatOf(c, other(c.me))).dry ? ' fg-dry' : ''}`} dangerouslySetInnerHTML={{ __html: art }} />{facesHere() && <ChiefFace q={face} cls="ws-face mine" />}</div>;
 }

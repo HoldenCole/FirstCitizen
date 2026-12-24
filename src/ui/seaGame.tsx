@@ -6,7 +6,8 @@ import { foresee, FRESH, giveSignal, gripOf, laneName, same, signalsFor, signals
 import { Board, place, useTall } from './fieldGame';
 import { planOf } from './fieldArt';
 import { seaY } from './seaArt';
-import { useShow } from './warPlay';
+import { moves, useShow } from './warPlay';
+import { useHeard, type WarCue } from './warSound';
 import { seaBefore, SeaPicture, type Coast, type SeaBefore } from './warSea';
 import { typing } from './keys';
 import { play } from './sound';
@@ -36,11 +37,12 @@ export const seaEndLine = (n: Navalia): string => n.how === 'dusk' ? (n.over ===
 
 /** One battle at sea. `turn` carries the signals out (engine/navalia.ts takeTurn) and saves; `done` is what comes after it. */
 export function Sea({ n, turn, done, coast }: { n: Navalia; turn: (signals: Signal[]) => void; done: () => void; /** the shore it is fought off */ coast?: Coast }) {
-  const tall = useTall(), p = useMemo(() => { const q = planOf(5, tall); return tall ? { ...q, fy: 350, my: 610, sy: 206, ry: 790 } : { ...q, fy: 288, my: 536, sy: 164, ry: 692 }; }, [tall]);
+  const tall = useTall(), p = useMemo(() => { const q = planOf(5, tall); return tall ? { ...q, fy: 368, my: 614, sy: 238, ry: 790 } : { ...q, fy: 288, my: 536, sy: 164, ry: 692 }; }, [tall]);
   const [pick, setPick] = useState(2), [given, setGiven] = useState<Signal[]>([]), [beat, setBeat] = useState(0), box = useRef<HTMLDivElement>(null);
-  const show = useShow<SeaBefore>(), b = beat ? n.last : undefined, can = signalsFor(n, pick), left = signalsLeft(given), names = n.shallows ? SHORT : LANDLESS;
+  const show = useShow<SeaBefore>(), did = (...acts: Signal['act'][]) => !!show.was && [...show.was.orders, ...show.was.plan].some((o) => acts.includes(o.act)), b = beat ? n.last : undefined, can = signalsFor(n, pick), left = signalsLeft(given), names = n.shallows ? SHORT : LANDLESS;
+  useHeard(show, { close: () => ['oars'], fight: () => [did('ram', 'round', 'shear') ? 'ram' : 'shoot', ...(did('board') || show.was?.locked.some(Boolean) ? ['clash'] : []), ...(did('fire') ? ['fire'] : [])] as WarCue[] }, coast?.us ?? 'romans', n.over);
   const give = (o: Signal) => { if (n.over) return; setGiven(given.some((x) => same(x, o)) ? given.filter((x) => !same(x, o)) : giveSignal(given, o)); play('click'); };
-  const sound = () => { if (show.skip()) return; if (n.over) { done(); return; } const was = seaBefore(n, given); turn(given); show.begin(was); setGiven([]); setBeat(beat + 1); play(n.over ? (n.over === 'won' ? 'victory' : 'defeat') : 'battle'); };
+  const sound = () => { if (show.skip()) return; if (n.over) { done(); return; } const was = seaBefore(n, given); turn(given); show.begin(was); setGiven([]); setBeat(beat + 1); if (!moves()) play(n.over ? (n.over === 'won' ? 'victory' : 'defeat') : 'battle'); };
   const act = useRef({ give, sound, can, pick }); act.current = { give, sound, can, pick };
   useEffect(() => {
     const key = (e: KeyboardEvent) => {

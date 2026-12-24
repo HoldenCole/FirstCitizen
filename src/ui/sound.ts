@@ -1085,7 +1085,7 @@ let bed: MusicBed | undefined;
 let timer: ReturnType<typeof setInterval> | undefined;
 let suspendTimer: ReturnType<typeof setTimeout> | undefined;
 let currentMood: Mood = 'peace';
-const lastPlayed = new Map<SoundKind, number>();
+const lastPlayed = new Map<string, number>();
 let lastAny = -Infinity;
 
 type AudioContextClass = new () => AudioContext;
@@ -1239,6 +1239,20 @@ export function play(kind: SoundKind | Cue): boolean {
   } catch {
     return false;
   }
+}
+
+/** The voices, for the sounds of a war (ui/warSound.ts). */
+export const VOICES = { lyre, horn, drum, crowd, clink, to: sfxDest };
+/** Play a sound made elsewhere from these voices, `secs` long at the most, under the same rules as `play`. */
+export function playOn(key: string, secs: number, big: boolean, make: (r: Rig, t: number) => void): boolean {
+  try {
+    const r = rig, now = Date.now();
+    if (!getSfx() || hidden() || !running(r) || now - (lastPlayed.get(key) ?? -Infinity) < RATE_LIMIT_MS) return false;
+    lastPlayed.set(key, now); lastAny = now;
+    const t = r.ctx.currentTime + 0.02;
+    make(r, t); if (big) duck(r, t, secs * 0.7);
+    return true;
+  } catch { return false; }
 }
 
 /** The music's mode and pace: peace, war (lower, drum and horn), mourning (slow, minor, sparse), triumph (bright, quick). */
